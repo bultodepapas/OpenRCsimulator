@@ -13860,8 +13860,8 @@ msgstr "地面细节"
 msgid "Tree rendering only. The field and its physical obstacles stay the same."
 msgstr "只改变树木的绘制方式。飞行场地及其物理障碍物保持原样。"
 
-msgid "Simple reduces grass shading. Ultra adds dry patches and curved mowing lines."
-msgstr "简易模式简化草地着色。超高模式增加枯草斑块和弧形割草纹路。"
+msgid "Simple reduces grass shading. Ultra adds mowing patterns and Club foothills. Set Tree detail to Full for Club field hedges."
+msgstr "简易模式简化草地着色。超高模式会增加割草纹路和俱乐部周边的丘陵。将树木细节设为“完整”即可看到俱乐部田间的树篱。"
 
 msgid "Simple"
 msgstr "简易"

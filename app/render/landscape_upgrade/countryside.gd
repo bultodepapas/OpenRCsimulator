@@ -16,7 +16,7 @@ static var _stats: Dictionary = {}
 
 static func _load() -> bool:
 	var raw: Variant = JSON.parse_string(FileAccess.get_file_as_string(PATH))
-	if not raw is Dictionary or raw.get("format") != "openrc-countryside v1" \
+	if not raw is Dictionary or raw.get("format") != "openrc-countryside v2" \
 			or not raw.get("cells") is Dictionary or raw.cells.size() > MAX_CELLS:
 		push_error("Countryside: missing or incompatible visual layout")
 		return false
@@ -44,7 +44,7 @@ static func _load() -> bool:
 		var uv := PackedVector2Array()
 		var uv2 := PackedVector2Array()
 		for item: Variant in cell.vertices:
-			if not item is Array or item.size() != 10:
+			if not item is Array or item.size() != 11:
 				push_error("Countryside: invalid vertex")
 				return false
 			for value: Variant in item:
@@ -55,7 +55,12 @@ static func _load() -> bool:
 			normals.append(Vector3.UP)
 			uv.append(Vector2(item[3], item[4]))
 			uv2.append(Vector2(item[5], item[6]))
-			colors.append(Color(item[7], item[8], item[9]))
+			# One byte stores each whole-metre cross-row extent, including
+			# across cell boundaries. Zero is reserved for the road network.
+			if item[10] < 0.0 or item[10] > 255.0 or item[10] != floor(float(item[10])):
+				push_error("Countryside: invalid cross-row extent")
+				return false
+			colors.append(Color(item[7], item[8], item[9], item[10] / 255.0))
 		var indices := PackedInt32Array()
 		for index: Variant in cell.indices:
 			if not (index is float or index is int) or index != floor(float(index)) \

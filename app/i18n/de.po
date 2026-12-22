@@ -14805,8 +14805,8 @@ msgstr "Bodendetails"
 msgid "Tree rendering only. The field and its physical obstacles stay the same."
 msgstr "Ändert nur die Darstellung der Bäume. Das Flugfeld und seine physischen Hindernisse bleiben erhalten."
 
-msgid "Simple reduces grass shading. Ultra adds dry patches and curved mowing lines."
-msgstr "Einfach reduziert die Grasschattierung. Ultra ergänzt trockene Stellen und geschwungene Mähstreifen."
+msgid "Simple reduces grass shading. Ultra adds mowing patterns and Club foothills. Set Tree detail to Full for Club field hedges."
+msgstr "Einfach reduziert die Grasschattierung. Ultra ergänzt Mähstreifen und Hügel am Clubgelände. Für Hecken an den Feldern die Baumdetails auf Vollständig stellen."
 
 msgid "Simple"
 msgstr "Einfach"

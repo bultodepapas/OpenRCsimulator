@@ -28,6 +28,7 @@ const Windsock = preload("res://render/windsock.gd")
 const Scenery = preload("res://scenery/scenery.gd") # SC-02a: on by default; explicit scenery-off remains a no-op.
 const PeopleGaze = preload("res://scenery/people_gaze.gd")
 const LandscapeOptions = preload("res://render/landscape_upgrade/options.gd")
+const Valley := preload("res://render/landscape_upgrade/valley.gd")
 const DistantRidges = preload("res://render/landscape_upgrade/ridges.gd")
 const Countryside = preload("res://render/landscape_upgrade/countryside.gd")
 const RcTrackField = preload("res://render/rc_track_field.gd")
@@ -431,7 +432,9 @@ static func _advance_build(context: _BuildContext) -> void:
 			if context.build_ridges:
 				var ridges := DistantRidges.build(context.lighting)
 				context.result.add_child(ridges)
-				context.materials.append(ridges.get_meta("lighting_material") as ShaderMaterial)
+				var material := ridges.get_meta("lighting_material") as ShaderMaterial
+				context.materials.append(material)
+				Valley.attach(context.result, material)
 			context.phase = _BuildPhase.COUNTRYSIDE
 		_BuildPhase.COUNTRYSIDE:
 			if context.build_countryside:
@@ -529,7 +532,7 @@ static func _attach_treeline_ground(context: _BuildContext) -> void:
 		if material.shader == Atmosphere.GROUND_SHADER or material.shader == Countryside.SHADER:
 			targets.append(material)
 	var cover := TreelineGround.new()
-	cover.setup(trees, grove.positions, targets)
+	cover.setup(trees, grove.positions, targets, context.build_countryside)
 	context.result.add_child(cover)
 
 

@@ -495,7 +495,7 @@ func _build() -> void:
 	_set_localized_tooltip(_tree_detail_picker, "Tree rendering only. The field and its physical obstacles stay the same.")
 	_ground_detail_picker = _camera_picker("GroundDetail", "ground_detail", DisplayPreferences.GROUND_DETAILS)
 	_add_row(_shadow_group, "Ground detail", _ground_detail_picker)
-	_set_localized_tooltip(_ground_detail_picker, "Simple reduces grass shading. Ultra adds dry patches and curved mowing lines.")
+	_set_localized_tooltip(_ground_detail_picker, "Simple reduces grass shading. Ultra adds mowing patterns and Club foothills. Set Tree detail to Full for Club field hedges.")
 	_mountain_rainbow_toggle = _camera_toggle("MountainRainbow", "mountain_rainbow",
 		"Allow occasional rainbows over the Club ridges on your next flight. Try Northern winter noon with a clear sky.")
 	_add_row(_shadow_group, "Mountain rainbow", _mountain_rainbow_toggle)

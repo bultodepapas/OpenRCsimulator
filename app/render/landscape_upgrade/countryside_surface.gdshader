@@ -142,7 +142,7 @@ vec3 cultivated_field(vec3 palette, float kind, float row_length_m, vec2 field_u
 // The long pass runs in the crop's own metre coordinates, continuous at cell
 // boundaries. Limit the 2K soil map to broad tones, then filter further as
 // each pixel covers more ground. Keep raw soil grain at its natural scale.
-vec3 field_finish(vec3 base, float kind, vec2 p, float row_length, vec2 span) {
+vec3 field_finish(vec3 base, float kind, vec2 p, float row_length, float row_width, vec2 span) {
 	float footprint = max(span.x, span.y);
 	if (footprint >= 32.0) return base;
 	float moisture_lod = log2(max(48.0, footprint * (2048.0 / 475.0)));
@@ -160,20 +160,26 @@ vec3 field_finish(vec3 base, float kind, vec2 p, float row_length, vec2 span) {
 	bool pasture = kind == 7.0;
 	if (soil) tint = vec3(0.80, 0.77, 0.72);
 	if (pasture || kind == 6.0) tint = vec3(1.10, 0.54, 0.24);
-	// The bake uses dark pasture for narrow drainage strips. Let the
-	// surrounding grass show through so they don't read as drop shadows.
-	vec3 verge = farm_colour(vec3(0.42, 0.49, 0.30));
+	// Cross-row extent comes from the same parcel as the longitudinal UVs.
+	// Vary the grass lip on all four sides, keeping the tractor lanes inside it.
+	vec2 edge = min(p, vec2(row_width, row_length) - p);
+	float end = min(edge.x, edge.y);
+	float width = max(0.36, 0.55 * footprint);
+	float lip = 1.3 + 3.5 * variation;
+	float cover = 1.0 - smoothstep(lip - width, lip + width, end);
+	float bank = 1.0 - smoothstep(0.0, 3.0 + width, abs(end - lip - 0.85));
+	vec3 verge = farm_colour(vec3(0.38, 0.45, 0.26));
 	if (pasture) {
-		base = mix(base, verge, 0.56 * resolved);
+		base = mix(base, verge, 0.36 * resolved);
 	} else {
-		// A broken grass lip where cultivated rows meet the rough.
-		float end = min(p.y, row_length - p.y);
-		float width = max(0.45, 0.5 * span.y);
-		float lip = 1.2 + 3.0 * variation;
-		float cover = 1.0 - smoothstep(lip - width, lip + width, end);
-		base = mix(base, verge, cover * (1.0 - smoothstep(1.5, 8.0, footprint)));
+		base = mix(base, farm_colour(vec3(0.39, 0.315, 0.19)), bank * 0.42 * resolved);
 	}
-	vec3 result = base * (1.0 + tint * variation * strength);
+	base = mix(base, verge, cover * (1.0 - smoothstep(2.0, 10.0, footprint)));
+	// Larger, irregular islands of mature crop and cool, damp soil. Retain
+	// the orientation of the finer harvested passes and avoid cell seams.
+	float damp = clamp((moisture - mean) * 15.0, -0.5, 0.5);
+	vec3 ripeness = soil ? vec3(0.68, 0.61, 0.52) : vec3(1.0, 0.43, 0.08);
+	vec3 result = base * (1.0 + (tint * variation + ripeness * damp) * strength);
 	// Paired tyre arcs join the 14 m tramlines. Offset alternate ends
 	// by one lane, so each turn leads to the next pass on the way back.
 	if (!pasture && !soil && footprint < 1.8) {
@@ -261,7 +267,7 @@ void fragment() {
 	}
 
 	if (openrc_ground_ultra && (kind < 1.5 || kind > 5.5)) {
-		albedo = field_finish(albedo, kind, UV, full_width_m, span);
+		albedo = field_finish(albedo, kind, UV, full_width_m, round(COLOR.a * 255.0), span);
 	}
 	float direct_light;
 	ALBEDO = grove_floor(albedo, world_pos.xz, sun_dir, direct_light);

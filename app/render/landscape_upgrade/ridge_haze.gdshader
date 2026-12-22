@@ -29,9 +29,15 @@ void vertex() {
 }
 
 void fragment() {
-	vec2 terrain_uv = vec2((world_pos.x + 6500.0) / 13000.0, (-world_pos.z - 1600.0) / 7000.0);
+	// The curved outer foothills carry the source UV and local east vector.
+	// The original northern range retains its exact world-space projection.
+	bool curved = dot(UV2, UV2) > 0.5;
+	vec2 terrain_uv = curved ? UV : vec2((world_pos.x + 6500.0) / 13000.0, (-world_pos.z - 1600.0) / 7000.0);
 	vec4 detail = texture(relief, terrain_uv);
 	vec3 terrain_normal = normalize(detail.rgb * 2.0 - 1.0);
+	if (curved) {
+		terrain_normal.xz = mat2(UV2, vec2(-UV2.y, UV2.x)) * terrain_normal.xz;
+	}
 	NORMAL = normalize((VIEW_MATRIX * vec4(terrain_normal, 0.0)).xyz);
 	vec3 biome = texture(habitat, terrain_uv).rgb;
 	// World coordinates keep all chunk edges continuous. Different orientations
@@ -47,6 +53,12 @@ void fragment() {
 	vegetation *= clamp(grass_value * 3.0, 0.55, 1.45);
 	vec3 outcrop = vec3(0.24, 0.225, 0.20) * clamp(stone_value * 2.6, 0.6, 1.4);
 	float rock_cover = smoothstep(0.18, 0.8, biome.r + (stone_value - 0.3) * 0.3);
+	// Low, sheltered spurs merge with the brighter valley grass.
+	if (curved) {
+		float pasture = 1.0 - smoothstep(32.0, 178.0, world_pos.y);
+		vegetation = mix(vegetation, vec3(0.32, 0.39, 0.20) * clamp(grass_value * 3.0, 0.68, 1.26), pasture * 0.76);
+		rock_cover *= 1.0 - pasture;
+	}
 	ALBEDO = mix(vegetation, outcrop, rock_cover) * detail.a;
 #if CURRENT_RENDERER != RENDERER_COMPATIBILITY
 	// Match the existing Compatibility material response. GLES3 applies this

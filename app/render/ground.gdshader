@@ -127,7 +127,7 @@ vec3 crop(vec2 id) {
 	return vec3(1.10, 1.06, 0.92);                     // young crop
 }
 
-vec3 parcel(vec2 p) {
+vec3 parcel(vec2 p, float pixel_m) {
 	vec2 cell = floor(p / field_size_m);
 	float d1 = 1e9;
 	float d2 = 1e9;
@@ -149,7 +149,45 @@ vec3 parcel(vec2 p) {
 			}
 		}
 	}
-	return mix(crop(id2), crop(id1), 0.5 + 0.5 * smoothstep(0.0, parcel_blend_m, d2 - d1));
+	float cell_gap_m = d2 - d1;
+	if (openrc_ground_ultra && club_field_detail) {
+		// Keep the identities of neighbouring fields across the middle distance.
+		// Integrate the narrow drainage margin into the meadow at grazing angles.
+		float blend_m = max(12.0, 1.5 * pixel_m);
+		vec3 fields = mix(crop(id2), crop(id1), 0.5 + 0.5 * smoothstep(0.0, blend_m, cell_gap_m));
+		float margin = (1.0 - smoothstep(0.0, 9.0 + pixel_m, cell_gap_m))
+			* (1.0 - smoothstep(4.0, 25.0, pixel_m));
+		return mix(fields, vec3(0.40, 0.58, 0.52), margin);
+	}
+	return mix(crop(id2), crop(id1), 0.5 + 0.5 * smoothstep(0.0, parcel_blend_m, cell_gap_m));
+}
+
+// Relief is the existing horizon mesh. Warm exposed shoulders contrast with
+// darker drainage folds. Use the true world height and slope, including when
+// the camera rolls. Never displace flight surfaces or the distant road network.
+vec3 valley_floor(vec3 turf, vec3 pos, vec3 up, float radius, float pixel_m) {
+	float zone = smoothstep(155.0, 410.0, radius) * (1.0 - smoothstep(2700.0, 4450.0, radius));
+	if (zone <= 0.0 || pixel_m > 180.0) return turf;
+	vec2 p = pos.xz;
+	float basin = vnoise(p / 335.0 + 12.7);
+	float fold = vnoise(p / 122.0 + vec2(basin * 1.6, 2.7));
+	float cover = mix(basin, fold, 0.57 * (1.0 - smoothstep(46.0, 122.0, pixel_m)));
+	float slope = length(up.xz);
+	float gravel = smoothstep(0.07, 0.26, slope + 0.095 * cover);
+	float high = smoothstep(4.0, 70.0, pos.y);
+	// No absolute contour bands. Shallow hollows shade only where
+	// the small drainage folds meet a broader, damp basin.
+	float bank = 0.48 * fold + 0.52 * basin + 0.0025 * pos.y;
+	float meadow = 1.0 - smoothstep(0.15, 0.50, bank);
+	float hollow = 1.0 - smoothstep(0.13, 0.27, bank);
+	float resolved = 1.0 - smoothstep(8.0, 65.0, pixel_m);
+	vec3 scrub = mix(vec3(0.71, 0.89, 0.81), vec3(1.23, 1.05, 0.84), smoothstep(0.18, 0.78, cover));
+	vec3 pigment = mix(scrub, vec3(0.44, 0.69, 0.60), meadow * resolved);
+	pigment = mix(pigment, vec3(0.40, 0.52, 0.39), hollow * resolved);
+	pigment = mix(pigment, vec3(0.46, 0.64, 0.59), high * (1.0 - gravel));
+	pigment = mix(pigment, vec3(1.21, 0.83, 0.64), gravel);
+	float strength = (OUTPUT_IS_SRGB ? 0.53 : 1.0) * zone * (1.0 - smoothstep(75.0, 180.0, pixel_m));
+	return turf * mix(vec3(1.0), pigment, strength);
 }
 
 // A square wave of period 1 (+1, then -1) box-filtered over du: the exact mean via its triangle-wave integral.
@@ -364,7 +402,11 @@ void fragment() {
 	float parcel_weight = far * parcel_strength;
 	// The parcel has no effect at zero weight; its nine-site search needs no derivatives.
 	if (!openrc_ground_simple && parcel_weight != 0.0) {
-		col *= mix(vec3(1.0), parcel(world_pos.xz), parcel_weight);
+		if (openrc_ground_ultra && club_field_detail) parcel_weight *= 1.55;
+		col *= mix(vec3(1.0), parcel(world_pos.xz, max(footprint.x, footprint.y)), parcel_weight);
+	}
+	if (openrc_ground_ultra && club_field_detail) {
+		col = valley_floor(col, world_pos, mat3(INV_VIEW_MATRIX) * NORMAL, dist_pilot, max(footprint.x, footprint.y));
 	}
 	// Derivatives must be evaluated before spatially varying branches/loops (including the bounds early-out).
 	// Explicit derivatives outside divergent surface/LOD branches.

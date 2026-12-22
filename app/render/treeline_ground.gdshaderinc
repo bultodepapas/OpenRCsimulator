@@ -14,7 +14,7 @@ vec3 grove_floor(vec3 colour, vec2 world_xz, vec3 to_sun, out float transmission
 	vec2 dy = dFdy(uv);
 	vec2 offset = world_xz - grove_clear.xy;
 	if (dot(offset, offset) < grove_clear.z) return colour;
-	float cover = textureGrad(grove_map, uv, dx, dy).r;
+	vec2 cover = textureGrad(grove_map, uv, dx, dy).rg;
 	if (grove_projected && to_sun.y > 0.08) {
 		// Integrate coverage up the light ray through representative crown
 		// heights. Limit the reach and fade the estimate at the horizon.
@@ -27,5 +27,10 @@ vec3 grove_floor(vec3 colour, vec2 world_xz, vec3 to_sun, out float transmission
 			* smoothstep(0.08, 0.38, to_sun.y);
 	}
 	vec3 shade = OUTPUT_IS_SRGB ? vec3(0.64, 0.68, 0.74) : vec3(0.36, 0.42, 0.51);
-	return colour * mix(vec3(1.0), shade, cover);
+	// Decaying leaves warm the soil near the trunks. Low coppice casts
+	// contact shade at its roots, never an eleven-metre crown projection.
+	float litter = smoothstep(0.22, 0.96, cover.r);
+	vec3 mulch = OUTPUT_IS_SRGB ? vec3(1.28, 0.91, 0.76) : vec3(1.65, 0.82, 0.57);
+	colour *= mix(vec3(1.0), mulch, litter);
+	return colour * mix(vec3(1.0), shade, max(cover.r, cover.g));
 }

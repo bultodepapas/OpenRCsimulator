@@ -13911,8 +13911,8 @@ msgstr "地面の詳細度"
 msgid "Tree rendering only. The field and its physical obstacles stay the same."
 msgstr "樹木の描画だけを変更します。飛行場と物理的な障害物はそのままです。"
 
-msgid "Simple reduces grass shading. Ultra adds dry patches and curved mowing lines."
-msgstr "簡易では草の陰影を簡略化します。ウルトラでは枯れ草の斑点やカーブした刈り跡が加わります。"
+msgid "Simple reduces grass shading. Ultra adds mowing patterns and Club foothills. Set Tree detail to Full for Club field hedges."
+msgstr "簡易では草の陰影を簡略化します。ウルトラでは芝の刈り跡とクラブの丘陵が加わります。クラブの畑の生け垣を表示するには、樹木の詳細を「すべて」に設定してください。"
 
 msgid "Simple"
 msgstr "簡易"

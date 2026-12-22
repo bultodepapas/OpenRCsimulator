@@ -3,7 +3,7 @@ extends RefCounted
 
 const RcGroundMaterial := preload("res://render/rc_ground_material.gd")
 const FLIGHT_TRACKS := &"openrc_flight_tracks"
-const TREELINE_GROUND := &"openrc_treeline_ground"
+const GROUND_CONSUMERS := &"openrc_ground_consumers"
 const TREES := &"openrc_visual_trees"
 const GROUND_SIMPLE := &"openrc_ground_simple"
 const GROUND_ULTRA := &"openrc_ground_ultra"
@@ -37,18 +37,22 @@ static func apply(tree: SceneTree, config: Dictionary) -> void:
 	_parked_detail = str(config.get("parked_detail", "auto"))
 	_balloon_model = str(config.get("balloon_model", "auto"))
 	var detail := str(config.get("tree_detail", "full"))
-	if detail != _tree_detail:
+	var ground: String = config.get("ground_detail", "full")
+	var previous_ground := _ground_detail
+	_ground_detail = ground # Visibility callbacks must see the final ground tier.
+	var tree_changed := detail != _tree_detail
+	if tree_changed:
 		_tree_detail = detail
 		for node: Node3D in tree.get_nodes_in_group(TREES):
 			_apply_tree(node)
-	var ground: String = config.get("ground_detail", "full")
-	if ground == _ground_detail:
+	if ground == previous_ground:
+		if tree_changed and ground == "ultra":
+			tree.call_group(GROUND_CONSUMERS, &"refresh")
 		return
-	var was_simple := _ground_detail == "simple"
-	_ground_detail = ground
+	var was_simple := previous_ground == "simple"
 	ensure_ground_global()
 	RenderingServer.global_shader_parameter_set(GROUND_ULTRA, ground == "ultra")
-	tree.call_group(TREELINE_GROUND, &"refresh")
+	tree.call_group(GROUND_CONSUMERS, &"refresh")
 	if was_simple != (ground == "simple"):
 		RenderingServer.global_shader_parameter_set(GROUND_SIMPLE, ground == "simple")
 		for surface: MeshInstance3D in tree.get_nodes_in_group(FLIGHT_TRACKS):
@@ -83,8 +87,12 @@ static func balloon_model(scenery_quality: String) -> String:
 	return _balloon_model if _balloon_model in ["classic", "detailed"] else "off"
 
 
+static func detailed_trees() -> bool:
+	return _tree_detail == "full"
+
+
 static func tree_half_angle(scene_angle: float) -> float:
-	return scene_angle if _tree_detail == "full" else 0.0
+	return scene_angle if detailed_trees() else 0.0
 
 
 ## The track owns a private material. Home may leave the tree while a flight changes detail.
@@ -106,6 +114,8 @@ static func _apply_flight_track(surface: MeshInstance3D) -> void:
 
 static func register_tree(node: Node3D) -> void:
 	node.add_to_group(TREES)
+	# Home can be detached while a flight changes the tree setting.
+	node.tree_entered.connect(_apply_tree.bind(node))
 	if node is GeometryInstance3D:
 		node.set_meta(&"openrc_tree_lod_bias", node.lod_bias)
 	_apply_tree(node)

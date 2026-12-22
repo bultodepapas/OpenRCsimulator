@@ -88,16 +88,16 @@ def generate():
     parcels = []
     roads = []
 
-    def quad(points, uvs, kind, width, tint, lift):
+    def quad(points, uvs, kind, width, tint, lift, across=0):
         centre_n = sum(p[0] for p in points) / 4
         centre_e = sum(p[1] for p in points) / 4
         key = f"{math.floor(centre_n / 600)}_{math.floor(centre_e / 600)}"
         cell = cells.setdefault(key, {"vertices": [], "indices": []})
         start = len(cell["vertices"])
         for (n, e), (u, v) in zip(points, uvs):
-            # [render xyz, UV metres, material kind/width, RGB]; normals are up.
+            # [render xyz, UV metres, material kind/width, RGB, cross-row extent]; normals are up.
             cell["vertices"].append([round(e, 4), round(height(n, e) + lift, 4), round(-n, 4),
-                                     round(u, 4), round(v, 4), kind, width, *[round(c, 5) for c in tint]])
+                                     round(u, 4), round(v, 4), kind, width, *[round(c, 5) for c in tint], across])
         # Correct both input orientations; Godot front faces are clockwise.
         p, q, r = cell["vertices"][start:start + 3]
         cross_y = (q[2] - p[2]) * (r[0] - p[0]) - (q[0] - p[0]) * (r[2] - p[2])
@@ -118,7 +118,9 @@ def generate():
                 # UV2.y is row length for fields, full width for roads/yards.
                 # Use the along-row dimension, including when the UV axes rotate.
                 extent = (e1 - e0 if rotate else n1 - n0) if kind < 2 or kind >= 6 else e1 - e0
-                quad(points, uvs, kind, extent, tint, lift)
+                across = n1 - n0 if rotate else e1 - e0
+                assert 0 < across <= 255 and int(across) == across
+                quad(points, uvs, kind, extent, tint, lift, across)
 
     def field_parcel(bounds, cover, tint, rotate=False, shear=0.0):
         rectangle(bounds, KINDS[cover], color(tint), rotate=rotate, shear=shear)
@@ -263,7 +265,7 @@ def generate():
     assert len(parcels) >= 20, "Layout unexpectedly lost most agricultural parcels"
     assert triangles < 14000 and len(cells) <= 40, "Countryside exceeded static geometry budget"
     return (json.dumps({
-        "format": "openrc-countryside v1", "generator": "tools/scenery/bake_countryside.py",
+        "format": "openrc-countryside v2", "generator": "tools/scenery/bake_countryside.py",
         "source": "Art-directed agricultural layout; estimated metres; existing visual horizon",
         "physical_terrain": False,
         "surface_style": {"headland_m": HEADLAND_M, "headland_fraction": HEADLAND_FRACTION,

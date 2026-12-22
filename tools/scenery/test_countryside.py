@@ -4,6 +4,7 @@ import json
 import math
 import unittest
 
+import bake_club_margins as margins
 import bake_countryside as bake
 
 
@@ -49,6 +50,30 @@ class CountrysideTest(unittest.TestCase):
         self.assertEqual(bake.generate(), bake.OUTPUT.read_bytes())
         for path, expected in self.data["source_sha256"].items():
             self.assertEqual(hashlib.sha256((bake.ROOT / path).read_bytes()).hexdigest(), expected)
+
+    def test_planted_margins(self):
+        retained = json.loads(margins.OUTPUT.read_bytes())
+        self.assertEqual(margins.generate(), retained)
+        plants = retained["plants"]
+        self.assertLess(len(plants), 9000)
+        for n, e, size, height, seed, hue in plants:
+            self.assertGreater(math.hypot(n, e) - size / 2, 235)
+            self.assertLess(math.hypot(n, e) + size / 2, 1450)
+            self.assertTrue(0 < size <= 16 and 0 < height <= 16)
+            self.assertTrue(0 <= seed <= 255 and 0 <= hue <= 255)
+        paths = [(road["centerline_ne_m"], road["width_m"]) for road in self.roads.values()]
+        for group in json.loads(bake.SCENERY.read_bytes())["groups"]:
+            if group["type"] in ("fence", "hedge", "track"):
+                paths.append((group["points"]["value"], group.get("width", {}).get("value", 0)))
+        for path, width in paths:
+            for a, b in zip(path, path[1:]):
+                # Bound candidate work independently by each segment's box.
+                n0, n1 = sorted((a[0], b[0]))
+                e0, e1 = sorted((a[1], b[1]))
+                band = width / 2 + 11
+                for n, e, size, *_ in plants:
+                    if n0 - band <= n <= n1 + band and e0 - band <= e <= e1 + band:
+                        self.assertGreater(distance((n, e), [a, b]), (width + size) / 2 + 2.9)
 
     def test_roads_clear_existing_trunks(self):
         for road in self.roads.values():
@@ -146,6 +171,7 @@ class CountrysideTest(unittest.TestCase):
                         self.assertAlmostEqual(v[3], n - n0 if rotated else e - e0, delta=.001)
                         self.assertAlmostEqual(v[4], e - e0 if rotated else n - n0, delta=.001)
                         self.assertAlmostEqual(v[6], row_length, delta=.001)
+                        self.assertEqual(v[10], n1 - n0 if rotated else e1 - e0)
                         along.append(v[4])
                     matched += 1
             self.assertGreater(matched, 0, parcel)

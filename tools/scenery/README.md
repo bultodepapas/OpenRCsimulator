@@ -5,6 +5,7 @@ Offline tools of the scenery track ([SCENERY-PLAN](../../docs/SCENERY-PLAN.md)).
 | Tool | What it does | Command |
 | --- | --- | --- |
 | `place.py` | Lays out the default field's scenery and writes `app/data/scenery/default.json` (`openrc-scenery v1`). Stdlib Python, integer hashes. It rebuilds the L6b treeline's tree heights and skyline so that landmarks go where the pilot can see them (`--report` prints the visibility table) | `python3 tools/scenery/place.py [--check] [--report]` |
+| `bake_club_margins.py` | LU-28 ornamental field hedges and understory. Run after the countryside bake. | `python3 tools/scenery/bake_club_margins.py [--check]` |
 | `bake_countryside.py` | LU-28 crop parcels, roads and yards; static spatial batches follow the existing visual horizon. Run after `place.py`. Layout is estimated and supplies no physical terrain or tire friction. | `python3 tools/scenery/bake_countryside.py [--check]` |
 | `balloon/bake.py` | Bakes both Club balloon models and their six cloth skins. Checks geometry budgets and the detailed envelope dimensions. | `python3 tools/scenery/balloon/bake.py [--check]` |
 | `bake_models.gd` | Converts the third-party CC0 models (Quaternius cars, cow, sheep) into `openrc-scenery-model v1` JSON in `app/data/scenery/models/`. Checks each download's SHA-256, poses skinned meshes at their rest, puts the front to −Z, scales to the catalog size, reduces with meshoptimizer, and marks the car paint | `godot --headless --path app --script $PWD/tools/scenery/bake_models.gd -- --src=<downloads> [--check]` |
@@ -66,7 +67,17 @@ The offline tests also check both row orientations across cell boundaries,
 headland endpoints, buffered field-entry clearance and actual rut-to-road
 triangle intersections. Rebuild through `bake_countryside.py`; its `surface_style`
 owns headland and harvested-strip dimensions used by the material. Field UV2.y
-stores the parent row length; road/yard UV2.y remains the full corridor width.
+stores the parent row length. Road and yard UV2.y remains the full corridor width.
+The v2 bake also stores the cross-row extent in whole metres in the last vertex
+slot. The loader packs it into the colour alpha byte so all four margins stay
+continuous across cell boundaries.
+
+The [margin bake](bake_club_margins.py) uses those parcels, the installed Club
+tree positions, buffered routes and scenery clearances. Each record contains
+north, east, diameter and height in metres, then seed and tint bytes. The plants
+use the [existing tree atlas](../../app/assets/landscape/trees/LICENSE.txt).
+They add no physical obstacles. Run the countryside tests after regenerating
+both files and check the [Ultra views](../../docs/plans/grass-quality.md#ground-detail).
 
 SC-09-R1 parked placements use the existing `fleet` group with optional unit-tagged
 `scale` (`1`, 0.25–1.5) and `elevation` (`m`, 0–1.5), plus `configuration`

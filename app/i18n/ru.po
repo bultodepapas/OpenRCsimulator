@@ -14661,8 +14661,8 @@ msgstr "Детализация поверхности"
 msgid "Tree rendering only. The field and its physical obstacles stay the same."
 msgstr "Меняет только отрисовку деревьев. Поле и его физические препятствия сохраняются."
 
-msgid "Simple reduces grass shading. Ultra adds dry patches and curved mowing lines."
-msgstr "Упрощённая детализация снижает сложность затенения травы. Ультра добавляет сухие участки и изогнутые полосы покоса."
+msgid "Simple reduces grass shading. Ultra adds mowing patterns and Club foothills. Set Tree detail to Full for Club field hedges."
+msgstr "Упрощённая детализация снижает сложность затенения травы. Ультра добавляет полосы покоса и холмы у клуба. Чтобы увидеть живые изгороди между полями клуба, выберите полный уровень детализации деревьев."
 
 msgid "Simple"
 msgstr "Упрощённая"

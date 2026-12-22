@@ -139,6 +139,8 @@ func _field(site: String, roll_only := false) -> void:
 	await _shot("harvest", cam, env, Vector3(270, 64, -606), Vector3(358, 0, -702), 52)
 	await _shot("valley", cam, env, Vector3(181, 212, 118), Vector3(659, 0, -189), 53)
 	await _shot("wood", cam, env, Vector3(-130, 59, 255), Vector3(-65, 4, 414), 52)
+	await _shot("foothills", cam, env, Vector3(354, 128, -416), Vector3(956, 19, -607), 45)
+	await _shot("hedges", cam, env, Vector3(513, 19, -568), Vector3(396, 7, -693), 45)
 	await _shot("runway", cam, env, Vector3(12, 1.1, 43), Vector3(15, 4, -30), 50)
 	await _shot("shelter", cam, env, Vector3(7.4, 2.1, 6.8), Vector3(0, 1.9, 20.3), 47)
 	await _shot("lake", cam, env, Vector3(113, 1.5, -78), Vector3(130, -0.45, -112), 58)

@@ -14699,8 +14699,8 @@ msgstr "Detalhe do terreno"
 msgid "Tree rendering only. The field and its physical obstacles stay the same."
 msgstr "Altera apenas a renderização das árvores. O campo e seus obstáculos físicos continuam os mesmos."
 
-msgid "Simple reduces grass shading. Ultra adds dry patches and curved mowing lines."
-msgstr "Simples reduz o sombreamento da grama. Ultra adiciona áreas secas e faixas curvas de corte."
+msgid "Simple reduces grass shading. Ultra adds mowing patterns and Club foothills. Set Tree detail to Full for Club field hedges."
+msgstr "Simples reduz o sombreamento da grama. Ultra adiciona faixas de corte e colinas no Clube. Defina o detalhe das árvores como Completo para ver as cercas vivas entre os campos do Clube."
 
 msgid "Simple"
 msgstr "Simples"

@@ -1,7 +1,8 @@
 ## Field-local canopy cover. Card and mesh trees share the same root positions,
 ## even when the FPV renderer changes their representation during a flight.
-extends Node
+extends Node3D
 
+const Margins := preload("res://render/landscape_upgrade/club_margins.gd")
 const ShadowSettings := preload("res://render/shadow_settings.gd")
 const Treeline := preload("res://render/treeline.gd")
 const Preferences := preload("res://render/field_detail_preferences.gd")
@@ -14,14 +15,17 @@ var _trees: Node3D
 var _positions: Array
 var _materials: Array[ShaderMaterial]
 var _cover: ImageTexture
+var _club: bool
+var _margins: Node3D
 
 
-func setup(trees: Node3D, positions: Array, materials: Array[ShaderMaterial]) -> void:
+func setup(trees: Node3D, positions: Array, materials: Array[ShaderMaterial], club := false) -> void:
 	name = "TreelineGround"
 	_trees = trees
 	_positions = positions
 	_materials = materials
-	add_to_group(Preferences.TREELINE_GROUND)
+	_club = club
+	add_to_group(Preferences.GROUND_CONSUMERS)
 	add_to_group(&"shadow_policy_consumers")
 	_trees.visibility_changed.connect(refresh)
 
@@ -44,13 +48,21 @@ func refresh() -> void:
 	# Follow the grove's own visibility, including capture overrides.
 	# Hiding an entire field temporarily should not rebuild its texture.
 	var active := _trees.visible and Preferences.ground_detail() == "ultra"
-	if active == (_cover != null):
+	var planted := active and _club and Preferences.detailed_trees()
+	if active == (_cover != null) and planted == (_margins != null):
 		if active:
 			apply_shadow_policy()
 		return
+	if _margins != null:
+		_margins.free()
+		_margins = null
 	if active:
-		var bounds := footprint(_positions)
-		var image := bake(_positions, bounds)
+		var plants := Margins.plants() if planted else []
+		if not plants.is_empty():
+			_margins = Margins.build(plants)
+			add_child(_margins)
+		var bounds := footprint(_positions, plants)
+		var image := bake(_positions, bounds, plants)
 		_cover = ImageTexture.create_from_image(image)
 		var pilot := Vector2(_trees.position.x, _trees.position.z)
 		var origin := bounds.position + pilot
@@ -59,6 +71,8 @@ func refresh() -> void:
 		var nearest_sq := INF
 		for point: Array in _positions:
 			nearest_sq = minf(nearest_sq, Vector2(point[0], point[1]).length_squared())
+		for plant: Array in plants:
+			nearest_sq = minf(nearest_sq, Vector2(plant[0], plant[1]).length_squared())
 		var clear := maxf(0.0, sqrt(nearest_sq) - 52.0)
 		for material in _materials:
 			material.set_shader_parameter("grove_map", _cover)
@@ -72,38 +86,53 @@ func refresh() -> void:
 		_cover = null
 
 
-static func footprint(positions: Array) -> Rect2:
+static func footprint(positions: Array, plants: Array = []) -> Rect2:
 	var bounds := Rect2(Vector2(positions[0][1], -positions[0][0]), Vector2.ZERO)
 	for point: Array in positions:
 		bounds = bounds.expand(Vector2(point[1], -point[0]))
+	for plant: Array in plants:
+		bounds = bounds.expand(Vector2(plant[1], -plant[0]))
 	return bounds.grow(MARGIN_M)
 
 
 ## Build small reusable radial stamps. Image blends overlapping crowns in native
-## code. The only retained storage is a single mipmapped R8 texture per field.
-static func bake(positions: Array, bounds: Rect2) -> Image:
+## code. The optional second channel stores low vegetation separately from trees.
+static func bake(positions: Array, bounds: Rect2, plants: Array = []) -> Image:
 	var scale := minf(1.0, MAX_SIZE / maxf(bounds.size.x, bounds.size.y))
 	var size := Vector2i((bounds.size * scale).ceil())
-	var cover := Image.create_empty(size.x, size.y, false, Image.FORMAT_LA8)
+	var format := Image.FORMAT_LA8 if plants.is_empty() else Image.FORMAT_RGBA8
+	var cover := Image.create_empty(size.x, size.y, false, format)
 	cover.fill(Color.BLACK)
-	var stamps := {}
-	for point: Array in positions:
-		var tree := Treeline.identity(point[0], point[1])
-		var radius := maxi(2, roundi((CROWN[tree.species] * tree.height + 1.5) * scale))
-		if not stamps.has(radius):
-			stamps[radius] = _stamp(radius)
-		var stamp: Image = stamps[radius]
-		var uv := (Vector2(point[1], -point[0]) - bounds.position) / bounds.size
-		var center := Vector2i(uv * Vector2(size))
-		cover.blend_rect(stamp, Rect2i(Vector2i.ZERO, stamp.get_size()), center - Vector2i.ONE * radius)
-	cover.convert(Image.FORMAT_R8)
+	if not plants.is_empty():
+		_paint(cover, bounds, scale, plants, Color.GREEN, true)
+	_paint(cover, bounds, scale, positions, Color.WHITE if plants.is_empty() else Color.RED, false)
+	cover.convert(Image.FORMAT_R8 if plants.is_empty() else Image.FORMAT_RG8)
 	cover.generate_mipmaps()
 	return cover
 
 
-static func _stamp(radius: int) -> Image:
+static func _paint(cover: Image, bounds: Rect2, scale: float, points: Array, tint: Color, low: bool) -> void:
+	var stamps := {}
+	var size := Vector2(cover.get_size())
+	for point: Array in points:
+		var width: float
+		if low:
+			width = point[2] * 0.65
+		else:
+			var tree := Treeline.identity(point[0], point[1])
+			width = CROWN[tree.species] * tree.height
+		var radius := maxi(2, roundi((width + 1.5) * scale))
+		if not stamps.has(radius):
+			stamps[radius] = _stamp(radius, cover.get_format(), tint)
+		var stamp: Image = stamps[radius]
+		var uv := (Vector2(point[1], -point[0]) - bounds.position) / bounds.size
+		var center := Vector2i(uv * size)
+		cover.blend_rect(stamp, Rect2i(Vector2i.ZERO, stamp.get_size()), center - Vector2i.ONE * radius)
+
+
+static func _stamp(radius: int, format: Image.Format, tint: Color) -> Image:
 	var side := radius * 2 + 1
-	var stamp := Image.create_empty(side, side, false, Image.FORMAT_LA8)
+	var stamp := Image.create_empty(side, side, false, format)
 	for y in side:
 		for x in side:
 			var r := Vector2(x - radius, y - radius).length() / radius
@@ -111,5 +140,5 @@ static func _stamp(radius: int) -> Image:
 			var variation := sin(x * 1.71 + y * 2.19) * sin(y * 1.47 - x * 0.83)
 			var cover := 0.64 * (1.0 - smoothstep(0.20, 1.0, r * (1.0 + 0.22 * variation)))
 			cover += 0.36 * (1.0 - smoothstep(0.0, 0.35, r))
-			stamp.set_pixel(x, y, Color(1, 1, 1, cover))
+			stamp.set_pixel(x, y, Color(tint, cover))
 	return stamp

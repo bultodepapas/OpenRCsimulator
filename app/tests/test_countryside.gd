@@ -1,6 +1,10 @@
 ## LU-28: bounded static surfaces, world-local light and field eligibility.
 extends SceneTree
 
+const Detail := preload("res://render/field_detail_preferences.gd")
+const Cover := preload("res://render/treeline_ground.gd")
+const Margins := preload("res://render/landscape_upgrade/club_margins.gd")
+const Valley := preload("res://render/landscape_upgrade/valley.gd")
 const Countryside := preload("res://render/landscape_upgrade/countryside.gd")
 const FieldBuilder := preload("res://render/field.gd")
 const FieldLoader := preload("res://data/field_loader.gd")
@@ -77,6 +81,7 @@ func _run() -> void:
 			(other.get_shader_parameter("sun_lin") as Vector3).distance_to(Atmosphere.sun_linear(noon)) < .00001)
 		second.free()
 	_check_crop_proxies(field, built.get_node("Scenery"))
+	_check_valley(field, built)
 	built.free()
 	OS.set_environment("OPENRC_SCENERY", "off")
 	var disabled := FieldBuilder.build(field)
@@ -97,6 +102,69 @@ func _run() -> void:
 		OS.set_environment(key, previous[key])
 	print("LU-28 countryside: %d checks, %d failed" % [checks, failures])
 	quit(1 if failures else 0)
+
+
+func _check_valley(field: Dictionary, built: Node3D) -> void:
+	var valley := built.get_node("Valley")
+	var cover := built.get_node("TreelineGround")
+	var trees := built.get_node(NodePath(field.objects[0].id)) as Node3D
+	var mat: ShaderMaterial = built.get_node("Countryside").get_meta("lighting_material")
+	check("Full omits extra geometry", valley.get_child_count() == 0 and cover.get_child_count() == 0)
+	Detail.apply(self, {ground_detail = "ultra"})
+	var ridges: ShaderMaterial = built.get_node("DistantRidges").get_meta("lighting_material")
+	var faces := valley.get_child_count() == Valley.SECTORS
+	var triangles := 0
+	var last := PackedVector3Array()
+	for chunk: MeshInstance3D in valley.get_children():
+		var arrays := chunk.mesh.surface_get_arrays(0)
+		var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+		triangles += indices.size() / 3
+		faces = faces and chunk.material_override == ridges and not chunk.is_processing() \
+			and chunk.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		for v in verts:
+			faces = faces and v.is_finite() and Vector2(v.x, v.z).length() > 1500.0
+		for i in range(0, indices.size(), 3):
+			var a := verts[indices[i]]
+			faces = faces and (verts[indices[i+1]] - a).cross(verts[indices[i+2]] - a).y < 0.0
+		if not last.is_empty():
+			faces = faces and last == verts.slice(0, Valley.ROWS + 1)
+		last = verts.slice(verts.size() - Valley.ROWS - 1)
+	check("backdrop joins cleanly, faces up and reuses live haze outside flying area",
+		faces and triangles > 0 and triangles <= 14000)
+	var margin := cover.get_node("ClubMargins") as Node3D
+	var plants := Margins.plants()
+	var bounds := Cover.footprint(field.objects[0].positions, plants)
+	var fits := true
+	for plant: Array in plants:
+		fits = fits and bounds.grow(-10.0).has_point(Vector2(plant[1], -plant[0]))
+	check("even the outermost shrub stamps have a black filtering margin", fits)
+	var count := 0
+	var batches := margin.get_child_count() <= 8
+	for batch: MultiMeshInstance3D in margin.get_children():
+		count += batch.multimesh.instance_count
+		batches = batches and not batch.is_processing() and batch.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	check("bounded batches match the retained layout", batches and count == plants.size() and count > 0)
+	var map := mat.get_shader_parameter("grove_map") as Texture2D
+	check("crops receive packed contact cover", map != null and map.get_width() <= 2048 and map.get_height() <= 2048)
+	built.hide()
+	check("hiding a field also hides the margins", not margin.is_visible_in_tree())
+	built.show()
+	Detail.apply(self, {ground_detail = "ultra", tree_detail = "simple"})
+	check("simple trees release shrubs only", cover.get_child_count() == 0 and valley.get_child_count() > 0
+		and mat.get_shader_parameter("grove_map") != null)
+	root.remove_child(built)
+	Detail.apply(self, {ground_detail = "ultra", tree_detail = "off"})
+	root.add_child(built)
+	check("detached trees and cover follow settings on return", not trees.visible
+		and mat.get_shader_parameter("grove_map") == null and cover.get_child_count() == 0)
+	Detail.apply(self, {ground_detail = "ultra", tree_detail = "full"})
+	check("tree detail returns planting exactly once", cover.get_child_count() == 1 and trees.visible)
+	root.remove_child(built)
+	Detail.apply(self, {ground_detail = "full"})
+	root.add_child(built)
+	check("leaving Ultra releases the terrain and foliage on return",
+		cover.get_child_count() == 0 and valley.get_child_count() == 0 and mat.get_shader_parameter("grove_map") == null)
 
 
 func _check_crop_proxies(field: Dictionary, scenery: Node3D) -> void:
