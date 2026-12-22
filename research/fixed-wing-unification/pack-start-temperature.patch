@@ -1,0 +1,395 @@
+diff --git a/app/physics/propulsion.gd b/app/physics/propulsion.gd
+index c4092531a55b625b4b7fa95298cc07dd29617d60..c927b309b16bd283fe9d1e4b8093fe55e136496f 100644
+--- a/app/physics/propulsion.gd
++++ b/app/physics/propulsion.gd
+@@ -16,7 +16,7 @@ const Turbine := preload("res://physics/turbine.gd")
+ const ElectricMotor := preload("res://physics/electric_motor.gd")
+ const ElectricSupply: Script = preload("res://physics/electric_supply.gd")
+ const PackEcm: Script = preload("res://physics/battery/pack_ecm.gd")
+-## BAT-06: trim and equilibrium evaluate the rested pack at the ISA sea-level temperature.
++## BAT-06: standalone queries default to a rested pack at ISA sea level.
+ const PACK_TRIM_AMBIENT_K: float = 288.15
+ 
+ ## Below this, the engine produces nothing (stopped).
+@@ -124,9 +124,9 @@ static func electric_pack_state(rpm: float, duty: float, prop: Dictionary, enabl
+ 	return point
+ 
+ 
+-## Rested initial pack at the ISA reference temperature: the trim and equilibrium operating point.
+-static func pack_trim_block(prop: Dictionary) -> PackedFloat64Array:
+-	var made: Dictionary = PackEcm.initial_block(prop.battery, prop.motor, prop.esc.low_voltage_cutoff, PACK_TRIM_AMBIENT_K)
++## The rested pack uses the same initial temperature as the session at connection.
++static func pack_trim_block(prop: Dictionary, ambient_k := PACK_TRIM_AMBIENT_K) -> PackedFloat64Array:
++	var made: Dictionary = PackEcm.initial_block(prop.battery, prop.motor, prop.esc.low_voltage_cutoff, ambient_k)
+ 	return made.block if made.get("ok", false) else PackedFloat64Array()
+ 
+ 
+@@ -187,7 +187,8 @@ static func electric_source_state(rpm: float, duty: float, prop: Dictionary, ena
+ ## Kv × V sets only the first search scale. The finite geometric search expands above it,
+ ## allowing airflow-driven RPM above electrical no-load speed without imposing a governor.
+ ## A root is accepted only when its residual is small and both local one-sided slopes are restoring.
+-static func steady_operating_point(duty: float, u: float, prop: Dictionary, rho: float) -> Dictionary:
++static func steady_operating_point(duty: float, u: float, prop: Dictionary, rho: float,
++		pack_ambient_k := PACK_TRIM_AMBIENT_K) -> Dictionary:
+ 	if not is_electric(prop):
+ 		return _electric_operating_failure("invalid", "source is not electric_prop", NAN, NAN, 0)
+ 	if not is_finite(duty) or duty < 0.0 or duty > 1.0:
+@@ -204,7 +205,7 @@ static func steady_operating_point(duty: float, u: float, prop: Dictionary, rho:
+ 		return _electric_operating_failure("invalid", "electric equilibrium needs motor and battery dictionaries", NAN, NAN, 0)
+ 	var motor: Dictionary = motor_value
+ 	var kv_value: Variant = motor.get("kv_rpm_per_volt")
+-	var equilibrium_context: Dictionary = {uses_pack_ecm = has_pack_ecm(prop)}
++	var equilibrium_context: Dictionary = {uses_pack_ecm = has_pack_ecm(prop), pack_ambient_k = pack_ambient_k}
+ 	var voltage_value: Variant = _electric_reference_voltage(prop, equilibrium_context)
+ 	if typeof(kv_value) not in [TYPE_INT, TYPE_FLOAT] or typeof(voltage_value) not in [TYPE_INT, TYPE_FLOAT]:
+ 		return _electric_operating_failure("invalid", "electric equilibrium needs numeric Kv and source voltage", NAN, NAN, 0)
+@@ -282,13 +283,14 @@ static func _electric_equilibrium_source_state(rpm: float, duty: float, prop: Di
+ 	if battery.get("kind") not in ["fixed_voltage", "ocv_resistance", "pack_ecm"] or esc.get("kind") != "ideal_motoring" \
+ 			or esc.get("command_mapping") != "identity":
+ 		return {ok = false, message = "unsupported electric battery or ESC mode"}
++	var ambient_k: float = equilibrium_context.get("pack_ambient_k", PACK_TRIM_AMBIENT_K)
+ 	var block: PackedFloat64Array = equilibrium_context.get("pack_trim_block", PackedFloat64Array())
+ 	if block.is_empty():
+-		block = pack_trim_block(prop)
++		block = pack_trim_block(prop, ambient_k)
+ 		if block.is_empty():
+ 			return {ok = false, message = "pack_ecm initial block could not be built"}
+ 		equilibrium_context["pack_trim_block"] = block
+-	return electric_pack_state(rpm, duty, prop, true, block, PACK_TRIM_AMBIENT_K, 0.0, false, dynamics_only)
++	return electric_pack_state(rpm, duty, prop, true, block, ambient_k, 0.0, false, dynamics_only)
+ 
+ 
+ static func _electric_search_points(lower_rpm: float, upper_rpm: float, u: float, prop: Dictionary,
+@@ -510,12 +512,13 @@ static func shaft_rate(rpm: float, throttle: float, u: float, prop: Dictionary,
+ ## Bisection requires positive-to-negative net torque across the supported bracket. Returns NAN if no
+ ## finite equilibrium is established there; callers must refuse that start, not use a bracket endpoint.
+ ## Assumes a structurally valid loader model. Does not establish root uniqueness or measured engine validity.
+-static func steady_rpm(throttle: float, u: float, prop: Dictionary, rho: float, engine_charge_ratio: float = 1.0) -> float:
++static func steady_rpm(throttle: float, u: float, prop: Dictionary, rho: float, engine_charge_ratio: float = 1.0,
++		pack_ambient_k := PACK_TRIM_AMBIENT_K) -> float:
+ 	if is_glow(prop):
+ 		var point: Dictionary = GlowOperating.solve(prop, throttle, u, rho, RHO_REFERENCE * engine_charge_ratio)
+ 		return point.rpm if point.ok else NAN
+ 	if is_electric(prop):
+-		var operating_point: Dictionary = steady_operating_point(throttle, u, prop, rho)
++		var operating_point: Dictionary = steady_operating_point(throttle, u, prop, rho, pack_ambient_k)
+ 		return float(operating_point.rpm) if operating_point.get("ok", false) else NAN
+ 	if Turbine.is_turbine(prop): # AV-05
+ 		return Turbine.steady_rpm(throttle, prop)
+diff --git a/app/physics/trim.gd b/app/physics/trim.gd
+index 957fef6f97cedef643d0b4d13cb8ab01130472d1..ef2c03c0fdac353b3590e57e354fdf3f6635aaa6 100644
+--- a/app/physics/trim.gd
++++ b/app/physics/trim.gd
+@@ -87,7 +87,8 @@ static func _rpm(throttle: float, s: PackedFloat64Array, mode: String, model: Di
+ 	if mode != "level":
+ 		return 0.0
+ 	var u := M.dot(M.v3(s[RB.VEL], s[RB.VEL + 1], s[RB.VEL + 2]), Propulsion.axis(model.propulsion))
+-	return Propulsion.steady_rpm(throttle, u, model.propulsion, rho, engine_charge_ratio)
++	return Propulsion.steady_rpm(throttle, u, model.propulsion, rho, engine_charge_ratio,
++		model.get("trim_pack_ambient_k", Propulsion.PACK_TRIM_AMBIENT_K))
+ 
+ 
+ ## The steady rpm `_evaluate` uses at x. It depends on alpha, throttle and sideslip only: elevator, aileron and rudder
+@@ -335,7 +336,8 @@ static func _evaluate_electric(x: PackedFloat64Array, mode: String, V: float, mo
+ 		else:
+ 			var velocity: PackedFloat64Array = M.v3(state[RB.VEL], state[RB.VEL + 1], state[RB.VEL + 2])
+ 			var u: float = M.dot(velocity, Propulsion.axis(model.propulsion))
+-			var operating_point: Dictionary = Propulsion.steady_operating_point(throttle, u, model.propulsion, rho)
++			var operating_point: Dictionary = Propulsion.steady_operating_point(throttle, u, model.propulsion, rho,
++				model.get("trim_pack_ambient_k", Propulsion.PACK_TRIM_AMBIENT_K))
+ 			if not operating_point.get("ok", false):
+ 				return {ok = false, message = str(operating_point.get("message", "no stable electric equilibrium")), operating_point = operating_point}
+ 			rpm = float(operating_point.rpm)
+diff --git a/app/sim/flight_session.gd b/app/sim/flight_session.gd
+index 7e614fd365ed94b3ac3916a59d25b5e1dad285ce..999f7603b83165879cf1e604148be8e4dc3e9353 100644
+--- a/app/sim/flight_session.gd
++++ b/app/sim/flight_session.gd
+@@ -216,6 +216,7 @@ var _weather: WeatherField:
+ var weather_error: String = ""
+ var _trim_density: float = 1.225
+ var _trim_charge: float = 1.0
++var _trim_pack_ambient_k := Propulsion.PACK_TRIM_AMBIENT_K
+ var _weather_pending_reset: bool = false
+ var _turbulence_aux_index: int = -1 # derived layout cache; reset/restore only, excluded from snapshots
+ var _shaft_integrator: String = "split"
+@@ -1038,7 +1039,7 @@ func _selected_airborne_trim(model: Dictionary, down_m: float = -30.0) -> Dictio
+ 
+ ## Main-thread preparation shared by sync and staged setup. Only its object-free numeric request crosses the worker boundary.
+ func _selected_airborne_trim_request(model: Dictionary, down_m: float = -30.0) -> Dictionary:
+-	var query_model: Dictionary = _trim_model(model)
++	var query_model: Dictionary = _trim_model(model, down_m)
+ 	var speed: float = query_model.get("start_speed", 15.0)
+ 	var density: float = _weather.air_density(down_m)
+ 	var charge: float = _weather.engine_charge_ratio(down_m)
+@@ -1097,7 +1098,8 @@ func _refit_selected_trim() -> Dictionary:
+ 	var density: float = air_density(old_state)
+ 	var charge: float = engine_charge_ratio(old_state)
+ 	var throttle_changed: bool = old_start.get("requested_throttle", NAN) != selected_trim_throttle()
+-	var atmosphere_changed: bool = _trim_density != density or _trim_charge != charge
++	var ambient_k := _trim_temperature(aircraft.model, _atmosphere_down(old_state))
++	var atmosphere_changed := _trim_density != density or _trim_charge != charge or _trim_pack_ambient_k != ambient_k
+ 	if not throttle_changed and not atmosphere_changed:
+ 		return {ok = true, changed = false}
+ 	var refit: Dictionary = _selected_airborne_trim(aircraft.model, _atmosphere_down(old_state))
+@@ -1112,13 +1114,25 @@ func _refit_selected_trim() -> Dictionary:
+ 	start = refit
+ 	_trim_density = density
+ 	_trim_charge = charge
++	_trim_pack_ambient_k = ambient_k
+ 	trims = {roll = start.roll_command, pitch = start.pitch_command, yaw = start.get("yaw_command", 0.0)}
+ 	return {ok = true, changed = true}
+ 
+ 
++func _trim_temperature(model: Dictionary, down_m: float) -> float:
++	if not Propulsion.has_pack_ecm(model.propulsion):
++		return Propulsion.PACK_TRIM_AMBIENT_K
++	return float(_weather.atmosphere(down_m).get("temperature_k", NAN))
++
++
+ ## Detached static query only. The normalized aircraft and fixed datum never change.
+-func _trim_model(model: Dictionary) -> Dictionary:
++func _trim_model(model: Dictionary, down_m := -30.0) -> Dictionary:
+ 	var prop: Dictionary = model.get("propulsion", {})
++	if Propulsion.has_pack_ecm(prop):
++		# The detached model travels through the cruise worker and its exact cache key.
++		var electric_query := model.duplicate()
++		electric_query.trim_pack_ambient_k = _trim_temperature(model, down_m)
++		return electric_query
+ 	var properties: Dictionary = {}
+ 	if Propulsion.is_glow(prop):
+ 		var amounts := PackedFloat64Array([float(prop.glow.capacity_fuel_kg) * fuel_start_fill])
+@@ -1180,7 +1194,7 @@ func reset_closing_context() -> Dictionary:
+ const _START_OWNER_FIELDS := ["_weather", "fuel_start_fill", "input_enabled", "aircraft", "start", "trims", "commands", "raw", "pause_reason", "start_error",
+ 	"_launch_metadata", "_failures", "_gear_requested_down", "_wheel_brake_demand", "_gear_request_inhibited",
+ 	"_gear_cache_fraction", "_gear_cache", "_flap_requested", "_flap_mix_owner", "_accepted_flap_mix_owner", "_weather_pending_reset", "_shaft_pending_reset",
+-	"_shaft_integrator", "_shaft_explicit", "_turbulence_aux_index", "_trim_density", "_trim_charge",
++	"_shaft_integrator", "_shaft_explicit", "_turbulence_aux_index", "_trim_density", "_trim_charge", "_trim_pack_ambient_k",
+ 	"_fuel_start_fill_known", "_hull_contact", "_prop_disc", "_contact_bindings", "_ground_effect_reach",
+ 	"_deflection_key", "_deflection_cache", "_has_committed_aircraft", "_pending_controller_start",
+ 	"_scenery_damage", "soft_contacts", "prop_strike", "crash", "_last_scenery_event", "_last_lake_event",
+@@ -1757,6 +1771,10 @@ func _begin_setup(path: String, expected_id: String, frozen_data: Dictionary) ->
+ func _finish_setup(prepared: Dictionary, reset_invalid := true) -> void:
+ 	if prepared.ok:
+ 		_commit_aircraft(prepared)
++		# A staged solve may have started before a new weather selection. Force
++		# reset to refit before publishing the first frame in the new air.
++		if _weather_pending_reset:
++			_trim_density = NAN
+ 	else:
+ 		_set_initial_failure(prepared)
+ 	if not physics_enabled:
+@@ -2500,6 +2518,7 @@ func _commit_aircraft(prepared: Dictionary) -> void:
+ 	_has_committed_aircraft = true
+ 	_trim_density = air_density(start.state)
+ 	_trim_charge = engine_charge_ratio(start.state)
++	_trim_pack_ambient_k = _trim_temperature(aircraft.model, _atmosphere_down(start.state))
+ 	sim.mass = aircraft.model.mass_kg
+ 	sim.inertia = aircraft.model.inertia.duplicate()
+ 	_hull_contact = _prepare_hull_contact()
+@@ -3121,8 +3140,8 @@ func trim_at(speed: float, mode := "level") -> Dictionary:
+ 
+ 
+ func _trim_at_start_candidate(speed: float, mode: String) -> Dictionary:
+-	var m: Dictionary = _trim_model(aircraft.model)
+ 	var down_m: float = start.state[RB.POS + 2] if _has_valid_start() else -30.0
++	var m: Dictionary = _trim_model(aircraft.model, down_m)
+ 	var density: float = _weather.air_density(down_m)
+ 	var charge: float = _weather.engine_charge_ratio(down_m)
+ 	if not is_finite(density) or not is_finite(charge):
+@@ -3134,6 +3153,7 @@ func _trim_at_start_candidate(speed: float, mode: String) -> Dictionary:
+ 		start = t
+ 		_trim_density = density
+ 		_trim_charge = charge
++		_trim_pack_ambient_k = m.get("trim_pack_ambient_k", Propulsion.PACK_TRIM_AMBIENT_K)
+ 		trims = { roll = t.roll_command, pitch = t.pitch_command, yaw = t.get("yaw_command", 0.0) }
+ 	return t
+ 
+@@ -4866,9 +4886,12 @@ func _reset_impl(preserve_radio_readiness := false, supplied_transaction: Dictio
+ 		result = result.duplicate(true)
+ 		result.committed = bool(transaction.committed)
+ 	else:
+-		var start_density: float = air_density(start.get("state", PackedFloat64Array()))
+-		var start_charge: float = engine_charge_ratio(start.get("state", PackedFloat64Array()))
+-		if aircraft.get("ok", false) and (_trim_density != start_density or _trim_charge != start_charge):
++		var body: PackedFloat64Array = start.get("state", PackedFloat64Array())
++		var start_density := air_density(body)
++		var start_charge := engine_charge_ratio(body)
++		var ambient_k := _trim_temperature(aircraft.model, _atmosphere_down(body)) if aircraft.get("ok", false) else NAN
++		if aircraft.get("ok", false) and (_trim_density != start_density or _trim_charge != start_charge \
++				or _trim_pack_ambient_k != ambient_k):
+ 			var old_start: Dictionary = start
+ 			var speed: float = float(old_start.get("V", aircraft.model.get("start_speed", 15.0)))
+ 			if not is_finite(speed) or speed <= 0.0:
+@@ -4881,6 +4904,7 @@ func _reset_impl(preserve_radio_readiness := false, supplied_transaction: Dictio
+ 				start = refit
+ 				_trim_density = start_density
+ 				_trim_charge = start_charge
++				_trim_pack_ambient_k = ambient_k
+ 			if Sim.state_is_valid(old_start.get("state", PackedFloat64Array())):
+ 				for axis: int in 3:
+ 					start.state[RB.POS + axis] = old_start.state[RB.POS + axis]
+@@ -5031,7 +5055,8 @@ func _hand_launch_rpm(state: PackedFloat64Array) -> float:
+ 		return NAN
+ 	var u := M.dot(inflow.velocity_body, Propulsion.axis(prop))
+ 	if Propulsion.is_electric(prop):
+-		var point: Dictionary = Propulsion.steady_operating_point(HAND_LAUNCH_THROTTLE, u, prop, rho)
++		var ambient_k := _trim_temperature(aircraft.model, state[RB.POS + 2])
++		var point: Dictionary = Propulsion.steady_operating_point(HAND_LAUNCH_THROTTLE, u, prop, rho, ambient_k)
+ 		return float(point.rpm) if point.get("ok", false) else NAN
+ 	return Propulsion.steady_rpm(HAND_LAUNCH_THROTTLE, u, prop, rho, engine_charge_ratio(state))
+ 
+diff --git a/app/tests/test_pack_start_torque.gd b/app/tests/test_pack_start_torque.gd
+new file mode 100644
+index 0000000000000000000000000000000000000000..2524e8af96b2e8427f12aa67928a4b3c382f1913
+--- /dev/null
++++ b/app/tests/test_pack_start_torque.gd
+@@ -0,0 +1,142 @@
++## BAT-06 / FWU-36. Measure the actual accepted source against the propeller,
++## independent of the steady operating point used to select starting RPM.
++extends SceneTree
++
++const Flight := preload("res://sim/flight_session.gd")
++const Catalog := preload("res://app_state/aircraft_catalog.gd")
++const Field := preload("res://data/field_loader.gd")
++const Prop := preload("res://physics/propulsion.gd")
++const M := preload("res://physics/math3d.gd")
++const Weather := preload("res://physics/wind_config.gd")
++const Atmosphere := preload("res://physics/atmosphere.gd")
++const STIK := "stik-electric-6s"
++const WING := "moonrunner-x99"
++
++var checks := 0
++var failures := 0
++
++
++func _check(ok: bool, label: String) -> void:
++	checks += 1
++	if not ok:
++		failures += 1
++		printerr("FAIL ", label)
++
++
++func _initialize() -> void:
++	_run.call_deferred()
++
++
++func _run() -> void:
++	var field := Field.load_from()
++	_check(field.ok, "hand launch field")
++	if field.ok:
++		for id: String in Catalog.airplane_flyable_ids():
++			if not Catalog.has_battery_mode(id, "pack"):
++				continue
++			_exercise(id, "pack", Flight.START_AIRBORNE, field.field)
++		_exercise(WING, "pack", Flight.START_HAND_LAUNCH, field.field)
++		_exercise(STIK, "pack", Flight.START_HALF_POWER, field.field)
++		_exercise(STIK, "ideal", Flight.START_AIRBORNE, field.field)
++		await _staged_weather()
++		_refused_refit()
++	print("Pack start torque: %d checks, %d failed" % [checks, failures])
++	quit(int(failures != 0))
++
++
++func _exercise(id: String, battery: String, start_mode: String, field: Dictionary) -> void:
++	var flight := Flight.new()
++	flight.input_enabled = false
++	flight.crash_auto_restart = false
++	flight.start_choice = start_mode
++	flight.setup(Catalog.data_for(id, battery), id)
++	root.add_child(flight)
++	if start_mode == Flight.START_HAND_LAUNCH:
++		_check(flight.set_field(field), id + " install field")
++	var cases := ["calm", "cool-dense", "hot-high"]
++	if id == STIK and battery == "pack":
++		if start_mode == Flight.START_HALF_POWER:
++			cases = ["equal-cool", "equal-warm"]
++		else:
++			cases.append_array(["equal-cool", "equal-warm", "standard-column"])
++	for weather: String in cases:
++		var label := "%s/%s %s %s" % [id, battery, start_mode, weather]
++		var config := Weather.preset(weather)
++		if weather.begins_with("equal-"):
++			# Same dry density and charge ratio. Only the pack temperature invalidates trim.
++			var temp := 5.0 if weather == "equal-cool" else 25.0
++			var pressure := (temp + 273.15) * Atmosphere.DRY_AIR_GAS_CONSTANT_J_KG_K * 1.2
++			config = Weather.upgrade_atmosphere(Weather.defaults(), {atmosphere_mode = "custom",
++				temperature_c = temp, qnh_hpa = pressure / 100.0, relative_humidity_pct = 0.0})
++		_check(flight.setup_weather(config), label + " weather")
++		if weather == "standard-column":
++			flight.set_start_altitude(600.0)
++		flight.reset()
++		_check(flight.is_flyable() and flight.sim.tick == 0, label + " reset " + flight.start_error)
++		if not flight.is_flyable():
++			continue
++		var state: PackedFloat64Array = flight.sim.state
++		var prop: Dictionary = flight.aircraft.model.propulsion
++		var ambient: float = flight.environment_at(state).temperature_k
++		if weather.begins_with("equal-"):
++			_check(flight.air_density() == 1.2 and flight.engine_charge_ratio() == 1.2 / 1.225, label + " matched atmosphere")
++		var source := flight.electrical_state()
++		_check(source.get("ok", false), label + " accepted source")
++		if not source.get("ok", false):
++			continue
++		if battery == "pack":
++			_check(source.temperature_k == ambient, label + " connected at ambient")
++		if start_mode == Flight.START_HALF_POWER:
++			_check(absf(source.duty - 0.5) < 1e-6, label + " requested half power")
++		# No body rotation at release. The wind presets used here are uniform.
++		var axial := M.dot(flight.air_data(state).v_air, Prop.axis(prop))
++		var load := Prop.prop_torque(source.rpm, axial, prop, flight.air_density(state))
++		var residual: float = source.shaft_torque_nm - load
++		print("%s T=%.3f K duty=%.8f RPM=%.4f net=%s Nm" % [
++			label, ambient, source.duty, source.rpm, String.num_scientific(residual)])
++		_check(absf(residual) < 1e-9, label + " shaft equilibrium")
++		flight.reset()
++		var restarted := flight.electrical_state()
++		_check(restarted.get("ok", false) and restarted.rpm == source.rpm and restarted.duty == source.duty,
++			label + " repeated start")
++	flight.free()
++
++
++func _staged_weather() -> void:
++	var flight := Flight.new()
++	flight.input_enabled = false
++	flight.start_choice = Flight.START_HALF_POWER
++	var begun := flight.begin_staged_setup(Catalog.data_for(STIK, "pack"), STIK, {}, Callable())
++	_check(begun, "start asynchronous pack trim")
++	if begun:
++		_check(flight.setup_weather(Weather.preset("hot-high")), "select hot air during staging")
++		var finished := await flight.finish_staged_setup(process_frame, Callable())
++		_check(finished and flight.is_flyable(), "finish staged launch")
++		if finished and flight.is_flyable():
++			var source := flight.electrical_state()
++			var prop: Dictionary = flight.aircraft.model.propulsion
++			var axial := M.dot(flight.air_data(flight.sim.state).v_air, Prop.axis(prop))
++			var load := Prop.prop_torque(source.rpm, axial, prop, flight.air_density())
++			_check(source.temperature_k == 308.15 and absf(source.shaft_torque_nm - load) < 1e-9,
++				"staged launch matches the accepted atmosphere")
++	flight.free()
++
++
++func _refused_refit() -> void:
++	var flight := Flight.new()
++	flight.input_enabled = false
++	flight.setup(Catalog.data_for(STIK, "pack"), STIK)
++	var previous := var_to_bytes([flight.start, flight.sim.continuous, flight._trim_pack_ambient_k])
++	_check(flight.setup_weather(Weather.preset("cool-dense")), "select cold air before refusal")
++	var resets := [0]
++	flight.resetting.connect(func(): resets[0] += 1)
++	flight.start_choice = Flight.START_HAND_LAUNCH # Stik has gear. Refuse after refitting.
++	flight.reset()
++	_check(flight.start_error.contains("without landing gear") and resets[0] == 0 and
++		previous == var_to_bytes([flight.start, flight.sim.continuous, flight._trim_pack_ambient_k]),
++		"refused refit restores trim, battery and trim temperature without publication")
++	flight.start_choice = Flight.START_AIRBORNE
++	flight.reset()
++	_check(flight.is_flyable() and resets[0] == 1 and flight._trim_pack_ambient_k == 278.15,
++		"valid retry publishes the cold start once")
++	flight.free()
+diff --git a/app/tests/test_pack_start_torque.gd.uid b/app/tests/test_pack_start_torque.gd.uid
+new file mode 100644
+index 0000000000000000000000000000000000000000..7e8f9583ed1bec652f981b7eff1453187d292649
+--- /dev/null
++++ b/app/tests/test_pack_start_torque.gd.uid
+@@ -0,0 +1 @@
++uid://du7hdxsl4oc0g

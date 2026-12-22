@@ -70,6 +70,31 @@ python3 tools/godot/run_checked.py --timeout 120 -- \
   "$engine" --headless --path app --audio-driver Dummy --script res://tests/test_tailless_spatial_session.gd -- --legacy
 ```
 
+## Powered response and pack temperature (FWU-36)
+
+Use the verified baseline native installation for the [powered Stik comparisons](powered_response.gd). Each case records and verifies both backends. Keep the logs and reports outside Git. Read the [measured responses and scope](../../docs/research/fixed-wing-unification/FWU-36-powered-response.md) before interpreting the numbers.
+
+```sh
+engine="$(app/get-godot.sh)"
+study=research/fixed-wing-unification
+mkdir -p tmp
+out="$(mktemp -d "$PWD/tmp/fwu-power.XXXXXXXX")" || exit 1
+for mode in power left right; do
+  python3 tools/godot/run_checked.py --timeout 180 --require-text '5 conditions matched' -- \
+    "$engine" --headless --path app --audio-driver Dummy \
+    --script "$PWD/$study/powered_response.gd" -- "$out/$mode" "$mode" || exit 1
+done
+```
+
+The [temperature trial](pack-start-temperature.patch) builds on the hand-launch wind change. In the disposable candidate after applying both [preceding patches](#airframe-response-and-launch-wind-fwu-03), run the following. The new test reads the accepted battery and propeller loads. Renew native and replay evidence before promotion.
+
+```sh
+git apply --check --whitespace=error "$study/pack-start-temperature.patch"
+git apply --whitespace=error "$study/pack-start-temperature.patch"
+python3 tools/godot/run_checked.py --timeout 120 --require-text '0 failed' -- \
+  "$engine" --headless --path app --audio-driver Dummy --script res://tests/test_pack_start_torque.gd
+```
+
 ## Strip and tail evaluators (FWU-10/11)
 
 The [structural candidate](evaluators.patch) applies to the four source files at `f6d681fe4`. Use two disposable copies with identical imports, data, tools and engine. Carry the [strip test](../../app/tests/test_strip_evaluators.gd) and both probes into each. In the candidate copy only, run the following from the repository root.

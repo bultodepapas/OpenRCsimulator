@@ -415,3 +415,4 @@
 # Unified diff context carries the original GDScript indentation.
 /research/fixed-wing-unification/signed-onset.patch text eol=lf -whitespace
 /research/fixed-wing-unification/hand-launch-wind.patch text eol=lf -whitespace
+/research/fixed-wing-unification/pack-start-temperature.patch text eol=lf -whitespace
