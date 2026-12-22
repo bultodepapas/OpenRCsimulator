@@ -35,6 +35,41 @@ python3 tools/godot/run_checked.py --timeout 360 --require-text 'FWU-01 native e
 
 Keep the `.orfl` recordings and JSON reports together outside Git. The CSV files are disposable. Check the expected count when the roster changes. See the [dated scope and inputs](../../docs/research/fixed-wing-unification/FWU-01-native-baseline.md).
 
+## Airframe response and launch wind (FWU-03)
+
+The [fleet check](../../app/tests/test_fixed_wing_response.gd) compares unpowered accelerations and control authority. The [negative incidence probe](negative_incidence.gd) checks short free responses against integrated impulses and work. See [results and promotion gates](../../docs/research/fixed-wing-unification/FWU-03-signed-onset.md).
+
+Run from the root of each imported copy with the [checked runner](../../docs/tools/shared.md#one-godot-script). Use the pinned engine. Keep the C++ executable outside the source tree.
+
+```sh
+engine="$(app/get-godot.sh)"
+study=research/fixed-wing-unification
+study_bin="$(mktemp)" || exit 1
+for script in res://tests/test_fixed_wing_response.gd "$PWD/$study/negative_incidence.gd"; do
+  python3 tools/godot/run_checked.py --timeout 90 --require-text '0 failed' -- \
+    "$engine" --headless --path app --audio-driver Dummy --script "$script" || exit 1
+done
+c++ -std=c++17 -O0 -ffp-contract=off -fno-fast-math -Iresearch/native-kernel/src \
+  "$study/signed_onset.cpp" -o "$study_bin" || exit 1
+result=0
+"$study_bin" || result=$?
+rm -f "$study_bin"
+test "$result" -eq 0
+```
+
+The [C++ selector check](signed_onset.cpp) reproduces seven failures on `a438862dc`. In a disposable candidate copy only, apply the [signed onset](signed-onset.patch) and [launch flow](hand-launch-wind.patch) trials separately or together. Repeat the checks above and run the affected tests. The launch test defaults to spatial weather. Pass `-- --legacy` for the uniform wind and turbulence case.
+
+```sh
+git apply --check --whitespace=error "$study/signed-onset.patch" "$study/hand-launch-wind.patch"
+git apply --whitespace=error "$study/signed-onset.patch" "$study/hand-launch-wind.patch"
+for test in strip_evaluators aero_flow tailless_spatial_session; do
+  python3 tools/godot/run_checked.py --timeout 120 -- \
+    "$engine" --headless --path app --audio-driver Dummy --script "res://tests/test_$test.gd" || exit 1
+done
+python3 tools/godot/run_checked.py --timeout 120 -- \
+  "$engine" --headless --path app --audio-driver Dummy --script res://tests/test_tailless_spatial_session.gd -- --legacy
+```
+
 ## Strip and tail evaluators (FWU-10/11)
 
 The [structural candidate](evaluators.patch) applies to the four source files at `f6d681fe4`. Use two disposable copies with identical imports, data, tools and engine. Carry the [strip test](../../app/tests/test_strip_evaluators.gd) and both probes into each. In the candidate copy only, run the following from the repository root.

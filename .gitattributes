@@ -412,3 +412,6 @@
 /research/performance/raytracing/realism/h3-hit-data.patch text eol=lf -whitespace
 /research/performance/raytracing/realism/specialization/e1-vector-extract.patch text eol=lf -whitespace
 /research/performance/raytracing/realism/transitions/n1-disc-transition.patch text eol=lf -whitespace
+# Unified diff context carries the original GDScript indentation.
+/research/fixed-wing-unification/signed-onset.patch text eol=lf -whitespace
+/research/fixed-wing-unification/hand-launch-wind.patch text eol=lf -whitespace

@@ -1,0 +1,63 @@
+diff --git a/app/sim/flight_session.gd b/app/sim/flight_session.gd
+index 39af5d670dfc70e5cb8253ccb384b5e5820524d1..7e614fd365ed94b3ac3916a59d25b5e1dad285ce 100644
+--- a/app/sim/flight_session.gd
++++ b/app/sim/flight_session.gd
+@@ -5015,17 +5015,21 @@ func _reset_hand_launch_start(transaction: Dictionary) -> Dictionary:
+ ## axial airspeed). Non-electric shafts use the steady torque balance.
+ func _hand_launch_rpm(state: PackedFloat64Array) -> float:
+ 	var prop: Dictionary = aircraft.model.propulsion
+-	var u: float = M.dot(M.v3(state[RB.VEL], state[RB.VEL + 1], state[RB.VEL + 2]), Propulsion.axis(prop))
+ 	var rho: float = air_density(state)
++	var air: Dictionary
+ 	if _weather.is_spatial():
+ 		var stage := WindFlow.stage_air(state, aircraft.model, environment, 0.0, rho,
+ 			Aero.SPATIAL_CONTINUATION_LAW, false)
+ 		if not stage.ok:
+ 			return NAN
+-		var inflow := Propulsion.stage_air_velocity(state, stage.air, prop)
+-		if not inflow.get("ok", false):
+-			return NAN
+-		u = M.dot(inflow.velocity_body, Propulsion.axis(prop))
++		air = stage.air
++	else:
++		# The throw is ground-relative. Use the new wind window, never the previous flight's.
++		air = Air.compute(state, _initial_wind(state.slice(RB.POS, RB.POS + 3)), rho)
++	var inflow := Propulsion.stage_air_velocity(state, air, prop)
++	if not inflow.get("ok", false):
++		return NAN
++	var u := M.dot(inflow.velocity_body, Propulsion.axis(prop))
+ 	if Propulsion.is_electric(prop):
+ 		var point: Dictionary = Propulsion.steady_operating_point(HAND_LAUNCH_THROTTLE, u, prop, rho)
+ 		return float(point.rpm) if point.get("ok", false) else NAN
+diff --git a/app/tests/test_tailless_spatial_session.gd b/app/tests/test_tailless_spatial_session.gd
+index 06fa51951a8cd5d70bc5d58d72eac4d763cca5d0..16f7242780bcefc6b5be370ede482eb8e07a70eb 100644
+--- a/app/tests/test_tailless_spatial_session.gd
++++ b/app/tests/test_tailless_spatial_session.gd
+@@ -154,7 +154,7 @@ func _run_route(path: String, start_choice: String, weather: Dictionary, mode_na
+ 		return
+ 	_check_start_metadata(source, start_choice, label)
+ 	_check_session_weather(source, label)
+-	if start_choice == Flight.START_HAND_LAUNCH and not legacy_mode:
++	if start_choice == Flight.START_HAND_LAUNCH:
+ 		_check_release_flow(source, label)
+ 
+ 	var log_path: String = output_dir.path_join("%s-%s-%s.orfl" % [variant_name, route_name,
+@@ -251,13 +251,15 @@ func _check_release_flow(session: Node, label: String) -> void:
+ 	# Authored offsets use aft/right/up; the simulation arm uses forward/right/down.
+ 	var hub_arm := M.v3(-prop.offset[0], prop.offset[1], -prop.offset[2])
+ 	var hub_position := M.add(position, M.q_rotate(q, hub_arm))
+-	var hub_wind: PackedFloat64Array = session._weather.sample_world(hub_position, 0.0)
++	# Uniform weather includes the committed initial turbulence sample.
++	var hub_wind: PackedFloat64Array = session.wind_at(0.0, body) if legacy_mode else session._weather.sample_world(hub_position, 0.0)
+ 	# Released without body rotation: subtract the independently sampled hub wind directly.
+ 	var axial := M.dot(M.sub(velocity, M.q_rotate(M.q_conj(q), hub_wind)), Propulsion.axis(prop))
+ 	var point := Propulsion.steady_operating_point(Flight.HAND_LAUNCH_THROTTLE, axial, prop, session.air_density(body))
+ 	check(label + " starting motor solve uses local hub airspeed", point.get("ok", false)
+-		and absf(session._hand_launch_rpm(body) - float(point.get("rpm", NAN))) < 1e-7,
+-		"axial=%s expected=%s actual=%s" % [axial, point.get("rpm", NAN), session._hand_launch_rpm(body)])
++		and absf(session.sim.aux[Flight.AUX_RPM] - float(point.get("rpm", NAN))) < 1e-7
++		and session.sim.continuous[session._rotor_index()] == session.sim.aux[Flight.AUX_RPM],
++		"axial=%s expected=%s actual=%s" % [axial, point.get("rpm", NAN), session.sim.aux[Flight.AUX_RPM]])
+ 
+ 
+ func _advance(session: Node, ticks: int, first_tape_tick: int) -> bool:

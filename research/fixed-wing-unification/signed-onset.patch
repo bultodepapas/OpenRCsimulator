@@ -1,0 +1,203 @@
+diff --git a/app/physics/aero.gd b/app/physics/aero.gd
+index d1a5aedbb0e7f88196465b7f2b338c8fa46d09bd..55caa99d7007780383c916d2297ded99d7c2c6f4 100644
+--- a/app/physics/aero.gd
++++ b/app/physics/aero.gd
+@@ -18,7 +18,7 @@ const Flaps := preload("res://physics/flaps.gd")
+ 
+ ## Equal-area elements per wing side (numerical resolution, not an aircraft parameter).
+ const WING_STATIONS_PER_SIDE := 3
+-const LOADS_LAW := "section-plane-source-weighted-wake-velocity-v4"
++const LOADS_LAW := "section-plane-source-weighted-wake-velocity-v5"
+ const WAKE_STATE_UNIT := "m/s (equal-area mean of section Vp*CL)"
+ ## Experimental unwashed ambient-gradient bridge; not a saved weather or aircraft law.
+ const SPATIAL_LOADS_LAW := "matched-unwashed-station-delta-v1"
+@@ -857,14 +857,16 @@ static func local_flow_weight(s: PackedFloat64Array, air: Dictionary, d: Diction
+ 	var r: float = s[RB.RATE+2]
+ 	var a1: float = env.a1
+ 	var a1_span: float = a1 - limit
+-	var blend := maxf(_smoothstep((absf(air.alpha)-limit)/a1_span), sideslip_weight(air.beta, env))
++	var n1_span: float = float(env.n1) - limit
++	# The body follows the same signed onset as a wing station. Rate magnitudes remain unsigned.
++	var alpha_span := a1_span if air.alpha >= 0.0 else n1_span
++	var blend := maxf(_smoothstep((absf(air.alpha)-limit)/alpha_span), sideslip_weight(air.beta, env))
+ 	if blend == 1.0:
+ 		return blend
+ 	# H15: dictionary reads hoisted out of the loops; every product, sum and comparison is unchanged.
+ 	var v0: float = v[0]
+ 	var v1: float = v[1]
+ 	var v2: float = v[2]
+-	var n1_span: float = float(env.n1) - limit
+ 	var position: PackedFloat64Array = model.reference.arp_le
+ 	var cg: PackedFloat64Array = model.cg_le
+ 	var arm_x: float = -(position[0]-cg[0]) + 0.0
+diff --git a/research/native-kernel/src/nk_aero.hpp b/research/native-kernel/src/nk_aero.hpp
+index 329a49ec263c7c75d18c706c48f0783c4ecab498..7ef158a96edb65a9074b7daa9944115ee6579195 100644
+--- a/research/native-kernel/src/nk_aero.hpp
++++ b/research/native-kernel/src/nk_aero.hpp
+@@ -2,7 +2,7 @@
+ // operation by operation: app/physics/air_data.gd compute, app/physics/ground_effect.gd factors/law and
+ // app/physics/aero.gd loads (_global_loads, _local_loads, _wing_flow, local_flow_weight,
+ // _wing_lift_coefficient_with, _tail_surface_from_flow, _surface_with_flow, tail_lift, downwash_angle).
+-// Aero.LOADS_LAW "section-plane-source-weighted-wake-velocity-v4". Flaps, tailless elevons and the tabulated wing
++// Aero.LOADS_LAW "section-plane-source-weighted-wake-velocity-v5". Flaps, tailless elevons and the tabulated wing
+ // polar and optional station-delta raw evaluations are included for qualification; production admission remains
+ // the decoder's responsibility.
+ #pragma once
+@@ -529,14 +529,15 @@ inline R local_flow_weight(const R *s, const Air &air, const Deflections &d, con
+ 	const R r = s[12];
+ 	const R a1 = m.a1;
+ 	const R a1_span = a1 - limit;
+-	R blend = maxf(aero_smoothstep((absf(air.alpha) - limit) / a1_span), sideslip_weight(air.beta, m));
++	const R n1_span = m.n1 - limit;
++	const R alpha_span = air.alpha >= 0.0 ? a1_span : n1_span;
++	R blend = maxf(aero_smoothstep((absf(air.alpha) - limit) / alpha_span), sideslip_weight(air.beta, m));
+ 	if (blend == 1.0) {
+ 		return blend;
+ 	}
+ 	const R v0 = v[0];
+ 	const R v1 = v[1];
+ 	const R v2 = v[2];
+-	const R n1_span = m.n1 - limit;
+ 	const R arm_x = -(m.arp[0] - m.cg[0]) + 0.0;
+ 	const R arm_y = m.arp[1] - m.cg[1];
+ 	const R arm_z = -(m.arp[2] - m.cg[2]) + 0.0;
+diff --git a/research/native-kernel/src/nk_kernel.cpp b/research/native-kernel/src/nk_kernel.cpp
+index 89ab62a44b1945862137188b00121435b91154d0..1ba82a1a3c229862934f8daf20132eeea1ece404 100644
+--- a/research/native-kernel/src/nk_kernel.cpp
++++ b/research/native-kernel/src/nk_kernel.cpp
+@@ -91,7 +91,7 @@ constexpr const char *kBackend = "native";
+ constexpr const char *kBackendVersion = "openrc-native-kernel-stage-v2";
+ constexpr int kAbi = 2;
+ // Law identities the port mirrors; the oracle compares them with the loaded GDScript constants.
+-constexpr const char *kAeroLaw = "section-plane-source-weighted-wake-velocity-v4";
++constexpr const char *kAeroLaw = "section-plane-source-weighted-wake-velocity-v5";
+ constexpr const char *kRollingLaw = "wheel-positive-terrain-excess-v2";
+ 
+ struct Decoder {
+diff --git a/app/tools/flight_log_cli.gd b/app/tools/flight_log_cli.gd
+index 2061360a980d54ba551b80706e3f7b3fa4f9cff8..70a363bef9afdba1777d270f4c22e00d00515050 100644
+--- a/app/tools/flight_log_cli.gd
++++ b/app/tools/flight_log_cli.gd
+@@ -679,11 +679,14 @@ static func prepare_replay(header: Dictionary, candidate := "", experimental_nat
+ 			# Open-loop counterfactual: identical body/internal initial state, candidate mass/configuration.
+ 			# Existing restore validates laws, wheel identities, typed layouts and admissibility.
+ 			checkpoint.configuration = candidate_checkpoint.configuration
+-			# D8b-R2d-R1 changes only force coefficients, not the wake unit or state
+-			# layout. This explicit candidate-only experiment can retain the complete
+-			# v3 initial state under v4. Exact replay and live restore still reject v3.
+-			if checkpoint.get("aero_loads_law") == "section-plane-source-weighted-wake-velocity-v3" \
+-					and candidate_checkpoint.get("aero_loads_law") == "section-plane-source-weighted-wake-velocity-v4" \
++			# Only the force map and signed blend changed across v3, v4 and v5.
++			# Candidate replay retains the wake. Exact replay and live restore do not migrate it.
++			var recorded_aero: String = str(checkpoint.get("aero_loads_law", ""))
++			var current_aero: String = str(candidate_checkpoint.get("aero_loads_law", ""))
++			var v3 := "section-plane-source-weighted-wake-velocity-v3"
++			var v4 := "section-plane-source-weighted-wake-velocity-v4"
++			var v5 := "section-plane-source-weighted-wake-velocity-v5"
++			if ((recorded_aero == v3 and current_aero == v4) or (recorded_aero in [v3, v4] and current_aero == v5)) \
+ 					and checkpoint.get("wake_state_unit") == candidate_checkpoint.get("wake_state_unit"):
+ 				checkpoint.aero_loads_law = candidate_checkpoint.aero_loads_law
+ 			for key in ["mass", "inertia", "gravity"]:
+diff --git a/app/tests/check_trimmed_flight.py b/app/tests/check_trimmed_flight.py
+index 109414a718783f4b9ed3c97ee3a6f8e57f514468..ff27f27f0723913d82b58671fb4420deca3b5bd6 100644
+--- a/app/tests/check_trimmed_flight.py
++++ b/app/tests/check_trimmed_flight.py
+@@ -190,7 +190,8 @@ def check_metadata(metadata: dict, first: dict) -> None:
+         'aero_model': ('global-derivatives-v1', 'local-surfaces-v1 with bounded attached oracle',
+                        'section-plane-source-weighted-wake-velocity-v2 with bounded attached oracle',
+                        'section-plane-source-weighted-wake-velocity-v3 with bounded attached oracle',
+-                       'section-plane-source-weighted-wake-velocity-v4 with bounded attached oracle'),
++                       'section-plane-source-weighted-wake-velocity-v4 with bounded attached oracle',
++                       'section-plane-source-weighted-wake-velocity-v5 with bounded attached oracle'),
+         'propulsion_model': ('propeller-rpm-lag-v1', 'propeller-shaft-balance-v1', 'turbine-ecu-spool-v1',
+                              'turbine-rpm-governor-rk4-v1',
+                              'propeller-shaft-coupled-rk4-v1', 'electric-fixed-bus-coupled-stop-v1',
+diff --git a/app/tests/test_aero_flow.gd b/app/tests/test_aero_flow.gd
+index 1e3a6b17fe4bd0569288688a9896cde08622cfd5..c0a73be5f12f3e88ec0518465c7c0e77b108ad73 100644
+--- a/app/tests/test_aero_flow.gd
++++ b/app/tests/test_aero_flow.gd
+@@ -56,7 +56,15 @@ func _initialize() -> void:
+ 				model.cg_le[0] += rng.randf_range(-0.01, 0.01)
+ 				model.surfaces.horizontal.position[2] += rng.randf_range(-0.01, 0.01)
+ 			var air: Dictionary = Air.compute(state, PackedFloat64Array([0.0, 0.0, 0.0]), Air.RHO_SEA_LEVEL)
+-			var frozen_expected: float = Reference.local_flow_weight(state, air, d, model)
++			# Only the body guard uses air.alpha in the frozen oracle.
++			var frozen_air := air
++			if air.alpha < 0.0:
++				frozen_air = air.duplicate()
++				frozen_air.alpha = 0.0
++			var frozen_expected: float = Reference.local_flow_weight(state, frozen_air, d, model)
++			if air.alpha < 0.0:
++				var limit: float = model.surfaces.attached_limit
++				frozen_expected = maxf(frozen_expected, _smoothstep((-air.alpha - limit) / (model.envelope.n1 - limit)))
+ 			var expected: float = maxf(frozen_expected, _rate_guard_weight(state, air, model))
+ 			var actual: float = Aero.local_flow_weight(state, air, d, model)
+ 			checks += 1
+@@ -64,7 +72,7 @@ func _initialize() -> void:
+ 				failures += 1
+ 				printerr("FAIL ", id, " sample ", sample, ": ", actual, " != ", expected)
+ 		flight.free()
+-	print("H4 local flow: %d byte-exact comparisons, %d failed (legacy frozen weight plus independently evaluated R02 rate guard)" % [checks, failures])
++	print("H4 local flow: %d byte-exact comparisons, %d failed (frozen stations, signed body onset and R02 rate guard)" % [checks, failures])
+ 	_check_local_loads()
+ 	_check_wing_section_couple()
+ 	quit(1 if failures else 0)
+diff --git a/app/tests/test_strip_evaluators.gd b/app/tests/test_strip_evaluators.gd
+index 30883e38d01cf139067f0cdb49824f271f6ba489..d709c6b1170939a829dba46c01bdfd35b4e3dce7 100644
+--- a/app/tests/test_strip_evaluators.gd
++++ b/app/tests/test_strip_evaluators.gd
+@@ -7,6 +7,7 @@ const Air := preload("res://physics/air_data.gd")
+ const Catalog := preload("res://app_state/aircraft_catalog.gd")
+ const M := preload("res://physics/math3d.gd")
+ const RB := preload("res://physics/rigid_body.gd")
++const Surfaces := preload("res://physics/control_surfaces.gd")
+ const P51 := "p51d-mustang-120"
+ const WING := "moonrunner-x99"
+ 
+@@ -33,10 +34,46 @@ func _initialize() -> void:
+ 		_check_selector(id, model.duplicate(true))
+ 		if id != WING:
+ 			_check_tail(id, model)
++	for id: String in ["guaro3d-twin-porter", "turbo-lumber-evolution", Catalog.DEFAULT_ID, "big-gasser-123"]:
++		_check_signed_onset(id, AircraftData.load_file(Catalog.entry(id).data).model)
++	for battery: String in Catalog.BATTERY_MODES:
++		_check_elevon_onset(battery, AircraftData.load_file(Catalog.data_for(WING, battery)).model)
+ 	print("FWU-10 strip evaluators: %d checks, %d failed" % [checks, failures])
+ 	quit(1 if failures else 0)
+ 
+ 
++# At rest in roll, pitch and yaw, isolate the body guard by unloading the strips
++# and aligning the tail. Halfway to either stall onset the blend must be 1/2.
++func _check_signed_onset(id: String, model: Dictionary) -> void:
++	var d := {aileron_left = 0.0, aileron_right = 0.0, elevator = 0.0, rudder = 0.0}
++	var limit: float = model.surfaces.attached_limit
++	for sign_alpha: float in [-1.0, 1.0]:
++		var onset: float = model.envelope.n1 if sign_alpha < 0.0 else model.envelope.a1
++		var alpha := sign_alpha * 0.5 * (limit + onset)
++		var twist := PackedFloat64Array()
++		twist.resize(model.envelope.station_ys.size())
++		twist.fill(-alpha)
++		model.surfaces.station_incidence = twist
++		model.surfaces.horizontal.free_incidence = -alpha
++		var state := RB.make_state(M.v3(0, 0, -100), M.v3(20*cos(alpha), 0, 20*sin(alpha)),
++			M.q_identity(), M.v3(0, 0, 0))
++		var air := Air.compute(state, M.v3(0, 0, 0))
++		var weight := Aero.local_flow_weight(state, air, d, model, 0.0)
++		_check(absf(weight - 0.5) < 1e-12, "%s body alpha %.3f° weight %.8f" % [id, rad_to_deg(alpha), weight])
++
++
++# With both elevons down the body can lead all six strips, even with the installed twist.
++func _check_elevon_onset(battery: String, model: Dictionary) -> void:
++	var alpha: float = -0.5 * (model.surfaces.attached_limit + model.envelope.n1)
++	var state := RB.make_state(M.v3(0, 0, -100), M.v3(20*cos(alpha), 0, 20*sin(alpha)),
++		M.q_identity(), M.v3(0, 0, 0))
++	var air := Air.compute(state, M.v3(0, 0, 0))
++	var surfaces := Surfaces.surface_deflections_deg({pitch = -1.0, roll = 0.0, yaw = 0.0}, model.controls.throw_deg)
++	var d := Surfaces.deflections_from_surfaces(surfaces)
++	var weight := Aero.local_flow_weight(state, air, d, model)
++	_check(absf(weight - 0.5) < 1e-12, WING + "/" + battery + " negative body onset with elevons down")
++
++
+ func _check_wake(id: String, model: Dictionary) -> void:
+ 	var d := {aileron_left = 0.17, aileron_right = -0.11, elevator = 0.08, rudder = -0.03}
+ 	for flap: float in ([0.0, 0.47] if id == P51 else [0.0]):
