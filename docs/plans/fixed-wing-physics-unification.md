@@ -10,7 +10,7 @@ Apply the same physical mechanisms wherever the equipment and flight regime call
 
 **Next work within FWU**
 
-1. Complete the [FWU-01 baseline](#phase-a--baseline-and-visibility) on the current roster. Use the [v5 exceptions](../research/fixed-wing-unification/FWU-01-card-v5-exceptions.csv) when selecting follow-up checks. Verify the [fresh Linux campaign](#phase-g--native-first) as one aggregate and measure production cost per regime.
+1. Complete the [FWU-01 baseline](#phase-a--baseline-and-visibility) by measuring production cost per aircraft and regime under [FWU-61](#phase-g--native-first). Use the [v5 exceptions](../research/fixed-wing-unification/FWU-01-card-v5-exceptions.csv) when selecting follow-up checks.
 2. Use the [structure checks](#phase-b--structure) to protect unchanged behavior. Retain the [FWU-36 compatibility routes](../research/fixed-wing-unification/FWU-36-installed-checks.md#shaft-routes). Keep the proposed Stik roll-entry change behind owner review.
 3. Require a documented shortfall and an independent answer before starting a [new law](#phase-e--canonical-laws-when-an-adopter-needs-them). Keep the [FWU-50 gate](#phase-f--enforce) clean as each installation changes.
 
@@ -192,7 +192,7 @@ Use the [qualified native backend](../../research/native-kernel/README.md#normal
 
 **Native evidence.** The [16 December renewal](../research/fixed-wing-unification/2026-12-16-native-renewal.md), [17 December rebuild](../research/fixed-wing-unification/2026-12-17-native-renewal.md) and [second renewal](../research/fixed-wing-unification/2026-12-17-native-renewal-2.md) document successive Linux inputs. The [18 December paired runs](../research/mega-stick/2026-12-18-variants.md#native-gates-and-installation) supersede earlier Stik and P-51 runway refusal rows. They also record two remaining forward-sweep runway refusals. Separate fleet shards do not establish a complete campaign.
 
-**Campaign scope.** The [first full Linux run](../research/fixed-wing-unification/FWU-01-linux-campaign.md) found four more MoonRunner stops in ordinary crosswind. The [campaign driver](../../research/native-kernel/fleet_campaign.py) now distinguishes the pre-step session guard from accepted impacts, verifies the stock collision world and binds each report to the project inputs. Require the fresh aggregate on one frozen installation before claiming Linux fleet coverage.
+**Campaign scope.** The [22 December Linux campaign](../research/fixed-wing-unification/FWU-01-linux-campaign.md#result) passed all 2,564 rows on one frozen installation. It recorded 2,538 completed flights, 12 reset refusals, six runtime refusals and eight physical stops. The [campaign driver](../../research/native-kernel/fleet_campaign.py) distinguishes the pre-step session guard from accepted impacts, verifies the stock collision world and binds each report to the project inputs. This qualifies the recorded Linux inputs only. Repeat the aggregate when those inputs change.
 
 **Proposals for other owners.** NK owns receipt scope, production admission, package parity and [tick overhead](native-kernel-roadmap.md). Investigate per-aircraft data invalidation while retaining source pins and verifying all affected combinations. Check RC-track selection, skipped tests without a library and native golden coverage. UI owns fallback visibility. Before porting loader, trim or start logic, measure load time and check start residuals through the native stage. See the dated [implementation map](../research/native-kernel/2026-12-17-physics-implementation-map.md).
 
