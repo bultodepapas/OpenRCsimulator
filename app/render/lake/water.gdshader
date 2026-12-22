@@ -10,6 +10,7 @@ shader_type spatial;
 render_mode blend_mix, depth_draw_always, cull_back, diffuse_burley, specular_schlick_ggx;
 
 global uniform float sim_clock;
+#include "res://render/rotor/surface_wash.gdshaderinc"
 
 #ifdef OPENRC_LAKE_CAPTURE
 // M3 diagnostics are compiled only for still captures.
@@ -172,6 +173,28 @@ void fragment() {
 	vec2 shore_gradient_ne = shore_distance_gradient_ne(world_ne, shore_distance_m);
 	vec2 gradient_ne = shore_fade.x * raw_gradient_ne + raw_height * shore_fade.y * shore_gradient_ne;
 	vec3 wave_normal_world = normalize(vec3(-gradient_ne.y, 1.0, gradient_ne.x));
+	// Small, outward-running ripples perturb reflection and refraction.
+	// The analytic wave mesh, shore crossing and depth stay untouched.
+	float wash_roughness = 0.0;
+	if (openrc_rotor_wash.w > 0.0) {
+		vec2 flow = rotor_outflow(world_position.xz, sim_clock) * shore_fade.x;
+		float pixel = max(length(dFdx(world_position.xz)), length(dFdy(world_position.xz)));
+		float resolved = 1.0 - smoothstep(0.03, 0.085, pixel / openrc_rotor_wash.z);
+		if (dot(flow, flow) > 0.0) {
+			// Short crossing wave trains shear the outgoing wavefront into
+			// patches. Their slope stays in the lake's world XZ frame.
+			vec2 p = (world_position.xz - openrc_rotor_wash.xy) / openrc_rotor_wash.z;
+			vec2 eddy = sin(vec2(dot(p, vec2(4.2, 7.2)), dot(p, vec2(-6.4, 3.1)))
+				+ TAU * fract(vec2(0.625, 0.875) * sim_clock));
+			vec2 q = p + 0.067 * eddy;
+			vec2 chop = sin(vec2(dot(q, vec2(23.0, -16.0)), dot(q, vec2(11.0, 37.0)))
+				- TAU * fract(vec2(2.75, 3.5) * sim_clock));
+			float crest = sin(36.0 * length(p + 0.035 * eddy) + 1.2 * chop.x + 0.8 * chop.y - TAU * fract(4.5 * sim_clock));
+			vec2 slope = flow * (0.073 * crest) + 0.052 * chop * length(flow);
+			wave_normal_world = normalize(wave_normal_world + vec3(slope.x, 0.0, slope.y) * resolved);
+			wash_roughness = dot(flow, flow) * (0.16 - 0.08 * resolved);
+		}
+	}
 	vec3 wave_normal_view = normalize(mat3(VIEW_MATRIX) * wave_normal_world);
 	NORMAL = wave_normal_view;
 
@@ -203,7 +226,7 @@ void fragment() {
 	float transmission = 1.0 - 0.76 * fresnel;
 	ALBEDO = mix(depth_tint, transmitted_color, transmission);
 	METALLIC = 0.0;
-	ROUGHNESS = water_roughness;
+	ROUGHNESS = min(1.0, water_roughness + wash_roughness);
 	SPECULAR = water_specular;
 	ALPHA = 1.0;
 	if (planar_reflection_enabled) {

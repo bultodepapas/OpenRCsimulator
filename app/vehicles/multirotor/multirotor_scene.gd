@@ -10,6 +10,7 @@ const FlightLogFormat = preload("res://sim/flight_log.gd")
 const FC = preload("res://physics/multirotor/flight_controller.gd")
 const PilotInput = preload("res://input/multirotor_input.gd")
 const RcInput = preload("res://input/rc_input.gd")
+const SurfaceWash = preload("res://render/rotor/surface_wash.gd")
 const Visual = preload("res://vehicles/multirotor/multirotor_visual.gd")
 const ViewController = preload("res://vehicles/multirotor/multirotor_camera.gd")
 const Hud = preload("res://vehicles/multirotor/multirotor_hud.gd")
@@ -1262,7 +1263,15 @@ func _process(delta: float) -> void:
 	if _lens != null:
 		_lens.advance(delta, float(session.sim.time()), session.paused)
 	if _environment != null:
-		World.update(_environment, 37.0 + float(session.sim.time()), Vector3.ZERO, visual.root.position, camera)
+		var wind := Frames.ned_to_render(session.environment.wind_world(drawn.slice(0, 3), session.sim.time()))
+		if not wind.is_finite():
+			wind = Vector3.ZERO
+		var wash := Vector4.ZERO
+		if SurfaceWash.enabled() and session.crash.is_empty():
+			var velocity: Vector3 = visual.root.basis * Vector3(drawn[4], -drawn[5], -drawn[3])
+			wash = SurfaceWash.quad(visual.root.transform, session.data.rotors, t, _hover_speed,
+				_wash_height, velocity - wind)
+		World.update(_environment, 37.0 + float(session.sim.time()), wind, visual.root.position, camera, true, wash)
 	visual.update_lights()
 	var flight_s := float(_armed_ticks) * DT
 	var raw: Variant = _last_input.get("raw", {})
@@ -1329,6 +1338,10 @@ func _invalidate_telemetry() -> void:
 func _race_phase() -> String:
 	var race: Variant = _current_telemetry().get("race", {})
 	return str((race as Dictionary).get("phase", "")) if typeof(race) == TYPE_DICTIONARY else ""
+
+
+func _wash_height(x: float, z: float) -> float:
+	return SurfaceWash.surface_height(session.environment, x, z, 37.0 + float(session.sim.time()))
 
 
 func _ground_height_render(x: float, z: float) -> float:

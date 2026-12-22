@@ -6,6 +6,7 @@ render_mode cull_disabled, world_vertex_coords;
 #include "res://render/grass_canopy.gdshaderinc"
 
 global uniform float sim_clock;
+#include "res://render/rotor/surface_wash.gdshaderinc"
 global uniform vec3 wind_vec;
 uniform vec3 haze_lin = vec3(0.584, 0.768, 0.846);
 uniform vec3 sun_dir = vec3(0.0, 0.707, 0.707);
@@ -34,7 +35,12 @@ void vertex() {
 	float phase = fract(origin.x * 0.137 + origin.z * 0.719);
 	// 0.25 Hz = 256/1024: continuous across ShaderClock's wrap. Zero wind means zero sway until M5.
 	float sway = 0.035 * min(speed / 5.0, 1.0) * sin(TAU * fract(0.25 * sim_clock + phase));
-	offset.xz += direction * sway * UV.y * UV.y;
+	vec2 bend = direction * sway;
+	if (openrc_rotor_wash.w > 0.0) {
+		bend += 0.048 * rotor_outflow(origin.xz, sim_clock);
+		bend *= 0.048 / max(0.048, length(bend)); // 5 cm batch padding
+	}
+	offset.xz += bend * UV.y * UV.y;
 	VERTEX = origin + offset * shrink; // collapse the whole triangle at 30 m, no flat z-fighting remnant
 	world_pos = VERTEX;
 }

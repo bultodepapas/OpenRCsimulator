@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode cull_disabled, depth_draw_opaque, diffuse_burley, specular_schlick_ggx;
 
 global uniform float sim_clock;
+#include "res://render/rotor/surface_wash.gdshaderinc"
 global uniform vec3 wind_vec;
 
 uniform sampler2D albedo_texture : source_color, filter_linear_mipmap;
@@ -23,6 +24,7 @@ uniform float plant_height = 1.0;
 uniform float plant_base_y = 0.0;
 uniform vec2 wind_direction = vec2(0.8, 0.6);
 uniform float wind_strength = 0.0;
+uniform bool meadow_grass = false;
 // Tree wind (L15b-R2) uses imported_tree_wind*.gdshader; this shader is the legacy all-role path.
 
 void vertex() {
@@ -37,6 +39,12 @@ void vertex() {
 	float sway = phase_amplitude
 		* normalized_height * normalized_height;
 	VERTEX.xz += direction * sway;
+	if (meadow_grass && openrc_rotor_wash.w > 0.0) {
+		vec2 lean = 0.30 * rotor_lean(MODEL_MATRIX, plant_base_y, sim_clock);
+		VERTEX.xz += lean * plant_height * normalized_height * normalized_height;
+		NORMAL.y -= dot(NORMAL.xz, lean) * (2.0 * normalized_height);
+		NORMAL = normalize(NORMAL);
+	}
 }
 
 vec3 srgb_to_linear(vec3 value) {

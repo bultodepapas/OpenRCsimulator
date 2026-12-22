@@ -14,11 +14,13 @@
 // They first compute the rough grass exactly as the ground below does, then blend to mown turf inside a noisy border,
 // so the edge is soft and irregular and never a colour seam. The runway adds filtered mowing stripes (view-dependent,
 // as real stripes are) and worn touchdown zones. RC sessions optionally bind downloaded soil/grass detail maps.
-// No TIME: every value is a pure function of position and view.
+// Dynamic turf follows the accepted presentation clock and active rotor footprint.
 shader_type spatial;
 render_mode cull_back;
 
 #include "res://render/cloud_sunlight.gdshaderinc"
+global uniform float sim_clock;
+#include "res://render/rotor/surface_wash.gdshaderinc"
 #include "res://render/grass_surface.gdshaderinc"
 #include "res://render/treeline_ground.gdshaderinc"
 #include "res://render/turf_detail.gdshaderinc"
@@ -488,6 +490,16 @@ void fragment() {
 					rc_coverage, ALBEDO, ROUGHNESS);
 			}
 		}
+	}
+	// Wind lays the short turf in a different direction. Tilt its shading
+	// normal and reveal the paler underside toward the camera. Preserve
+	// the texture coordinates, painted soil and track markings.
+	if (openrc_rotor_wash.w > 0.0 && dirt_weight < 1.0) {
+		vec2 flow = rotor_outflow(world_pos.xz, sim_clock) * (1.0 - dirt_weight);
+		flow *= 1.0 - smoothstep(0.08, 0.32, max(footprint.x, footprint.y) / openrc_rotor_wash.z);
+		NORMAL = normalize(NORMAL + mat3(VIEW_MATRIX) * vec3(flow.x, 0.0, flow.y) * 0.46);
+		float nap = 0.21 * dot(flow, -v.xz) + 0.08 * dot(flow, flow);
+		ALBEDO *= 1.0 + nap * (OUTPUT_IS_SRGB ? 0.5 : 1.0);
 	}
 	float direct_light;
 	ALBEDO = grove_floor(ALBEDO, world_pos.xz, sun_dir, direct_light);

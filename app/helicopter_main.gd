@@ -7,6 +7,7 @@ const Catalog = preload("res://app_state/aircraft_catalog.gd")
 const AirplaneBuilder = preload("res://render/airplane.gd")
 const SkinQuality = preload("res://render/skin_quality.gd")
 const Builder = preload("res://aircraft/hx700_model.gd")
+const SurfaceWash = preload("res://render/rotor/surface_wash.gd")
 const RotorVisual = preload("res://render/rotor/heli_rotor_visual.gd")
 const NightLights = preload("res://render/rotor/heli_night_lights.gd")
 const CrashPresentation = preload("res://render/rotor/heli_crash_presentation.gd")
@@ -442,7 +443,11 @@ func _present(dt: float, requested_fraction: float=-1.0) -> void:
   _magnifier.mode=_rig.magnifier
   _magnifier.update(_camera,pos,1.55,_airplane.root,_rig.view=="pilot" and not wreck_active)
   _ray_tracing.hold_for_magnifier(_magnifier.shown) # VQ-RT-S3: the inset has no composite
- World.update(_environment,session.sim.time(),Frames.ned_to_render(wind),pos,_camera)
+ var wind_world := Frames.ned_to_render(wind)
+ var wash := Vector4.ZERO
+ if SurfaceWash.enabled() and session.crash.is_empty():
+  wash=SurfaceWash.helicopter(pos,body,session.aircraft.context.main_model,rotor_display,_wash_height,velocity-wind_world)
+ World.update(_environment,session.sim.time(),wind_world,pos,_camera,true,wash)
  if _night_kit!=null and not wreck_active:
   _night_kit.update_visual(NightLights.sun_elevation(_lighting_snapshot,World.Atmosphere.state),World.Exposure.last,rotor_display,phase[0],phase[1],session.power.armed,World.aircraft_local_seconds(lighting_config,session.sim.time()))
  if _hud_layer.visible: _update_hud(s,wreck_active)
@@ -480,6 +485,9 @@ func _update_hud(s: PackedFloat64Array,wreck_active: bool) -> void:
  if recorder.recording: text+="\nRecording %.1f s · T: stop"%recorder.seconds()
  elif not recorder.note.is_empty(): text+="\n"+recorder.note
  _hud.text=text
+
+func _wash_height(x: float,z: float) -> float:
+ return SurfaceWash.surface_height(session.environment,x,z,session.sim.time())
 
 func _ground_height(x: float,z: float) -> float:
  var height: float=session.environment.ground(-z,x)[0]
@@ -587,7 +595,7 @@ func _cache_presentation_telemetry(body: PackedFloat64Array,continuous: PackedFl
  _rotor_state={
   "omega_rad_s":continuous[0]*float(context.main_model.rotation_sense),
   "tail_omega_rad_s":continuous[0]*float(context.tail_model.tail_to_main_speed_ratio)*float(context.tail_model.rotation_sense),
-  "a1":continuous[1],"b1":continuous[2],"collective":collective,
+  "a1":continuous[1],"b1":continuous[2],"collective":collective,"induced_mps":continuous[3],
  }
  _rotor_envelope_flags=main_rotor_envelope_flags(body,continuous,context,session.wind_at(t))
 

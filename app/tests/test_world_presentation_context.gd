@@ -41,7 +41,8 @@ func _run() -> void:
 	var previous_environment: Environment = previous_built.environment
 	var previous_sun: DirectionalLight3D = previous_built.sun
 	var previous_stars: Node3D = previous_owner.get_node_or_null("Stars") as Node3D
-	World.update(previous_environment, 1.5, Vector3(0.5, 0.0, 0.0), Vector3(0.0, 0.0, 0.0))
+	var wash := Vector4(12, -8, 0.7, 0.6)
+	World.update(previous_environment, 1.5, Vector3(0.5, 0.0, 0.0), Vector3.ZERO, null, true, wash)
 	var previous_state: Dictionary = Atmosphere.state.duplicate(true)
 	var previous_hour := World.flow_hour()
 	var previous_exposure := Exposure.last
@@ -70,6 +71,7 @@ func _run() -> void:
 	_check("trial world replaced the active state", not Atmosphere.state.is_empty() and str(Atmosphere.state) != str(previous_state))
 	_check("trial flow points to trial environment before teardown", World._flow.get("environment") == trial_built.environment)
 	World.update(trial_built.environment, 4.5, Vector3(2.0, 0.0, 0.0))
+	_check("trial view starts without rotor wash", ShaderClock.last_wash == Vector4.ZERO)
 	var trial_moon := MoonConfig.defaults()
 	trial_moon.moon = "off"
 	MoonConfig.session_config = trial_moon.duplicate(true)
@@ -85,6 +87,7 @@ func _run() -> void:
 	_check("flow hour returns to retained world's step", is_equal_approx(World.flow_hour(), previous_hour))
 	_check("atmosphere state returns to retained world", str(Atmosphere.state) == str(previous_state))
 	_check("retained world restores the eye used for cloud parallax", World._cloud_eye == eye.position)
+	_check("active rotor wash follows the restored clock", ShaderClock.last_wash == wash)
 	eye.free()
 	_check("global exposure returns to retained world", is_equal_approx(Exposure.last, previous_exposure))
 	_check("eye adaptation clock returns to retained world", is_equal_approx(World._adapt_clock, previous_adapt_clock))

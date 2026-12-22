@@ -1262,6 +1262,7 @@ static func ground_material(grass: Texture2D, lighting: Dictionary = {}) -> Shad
 	var mat: ShaderMaterial = ShaderMaterial.new()
 	_set_cloud_offset(last_cloud_offset) # register before assigning a shader, also in an empty-project pack probe
 	FieldDetailPreferences.ensure_ground_global()
+	preload("res://render/shader_clock.gd").register()
 	mat.shader = GROUND_SHADER
 	mat.set_shader_parameter("grass", grass)
 	mat.set_shader_parameter("tile_m", Spec.GROUND.tile_m)

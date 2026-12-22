@@ -549,10 +549,13 @@ static func _dryness(north: float, east: float) -> float:
 static func _enable_instance_tint(batch: MultiMeshInstance3D) -> void:
 	if batch.multimesh == null or batch.multimesh.mesh == null or not str(batch.name).begins_with("grass_lolipop_"):
 		return
+	# Meadow cards are below 0.7 m. Pad for 30% lean plus their ambient sway.
+	batch.extra_cull_margin = 0.26
 	var mesh := batch.multimesh.mesh
 	for surface: int in mesh.get_surface_count():
 		var material := mesh.surface_get_material(surface) as ShaderMaterial
 		if material != null:
+			material.set_shader_parameter("meadow_grass", true)
 			material.set_shader_parameter("use_vertex_color", true)
 			material.set_shader_parameter("vertex_color_is_srgb", false)
 

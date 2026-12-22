@@ -128,6 +128,8 @@ func _test_variable_rpm_and_render_rates(session: Node, live: Variant, capture: 
 	var half_pose: Dictionary=live._rotor_state_at_fraction(0.5)
 	_check("rotor telemetry interpolates with body and shaft phase", half_pose.omega_rad_s ==
 		float(previous.omega_rad_s)+(float(current.omega_rad_s)-float(previous.omega_rad_s))*0.5)
+	_check("wash uses interpolated accepted inflow", current.induced_mps == session.sim.continuous[3]
+		and is_equal_approx(half_pose.induced_mps, lerpf(previous.induced_mps, current.induced_mps, 0.5)))
 	var endpoint_phase: PackedFloat64Array = live._rotor_phase_at_fraction(1.0)
 	var halfway_phase: PackedFloat64Array = live._rotor_phase_at_fraction(0.5)
 	visual_a.update(live._rotor_state, endpoint_phase[0], endpoint_phase[1])

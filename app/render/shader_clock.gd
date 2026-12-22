@@ -12,6 +12,7 @@ const LightingPolicy := preload("res://render/lighting/lighting_policy.gd")
 ## they print an engine error and return null, so tests and captures read these instead).
 static var last_clock := 0.0
 static var last_wind := Vector3.ZERO
+static var last_wash := Vector4.ZERO
 static var _registered := false
 
 
@@ -22,6 +23,7 @@ static func register() -> void:
 		return
 	RenderingServer.global_shader_parameter_add(&"sim_clock", RenderingServer.GLOBAL_VAR_TYPE_FLOAT, 0.0)
 	RenderingServer.global_shader_parameter_add(&"wind_vec", RenderingServer.GLOBAL_VAR_TYPE_VEC3, Vector3.ZERO)
+	RenderingServer.global_shader_parameter_add(&"openrc_rotor_wash", RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO)
 	_registered = true
 
 
@@ -30,8 +32,11 @@ static func value(sim_time: float) -> float:
 	return fposmod(sim_time, WRAP_S)
 
 
-static func update(sim_time: float, wind := Vector3.ZERO) -> void:
+static func update(sim_time: float, wind := Vector3.ZERO, wash := Vector4.ZERO) -> void:
 	last_clock = value(sim_time)
 	last_wind = wind
+	if last_wash != wash:
+		last_wash = wash
+		RenderingServer.global_shader_parameter_set(&"openrc_rotor_wash", wash)
 	RenderingServer.global_shader_parameter_set(&"sim_clock", last_clock)
 	RenderingServer.global_shader_parameter_set(&"wind_vec", wind)

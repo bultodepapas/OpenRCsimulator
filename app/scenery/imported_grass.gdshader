@@ -3,6 +3,7 @@ shader_type spatial;
 render_mode cull_disabled, depth_draw_opaque, diffuse_burley, specular_schlick_ggx;
 
 global uniform float sim_clock;
+#include "res://render/rotor/surface_wash.gdshaderinc"
 global uniform vec3 wind_vec;
 
 uniform sampler2D albedo_texture : source_color, filter_linear_mipmap, repeat_enable;
@@ -29,6 +30,12 @@ void vertex() {
 	float flutter = sin(6.28318530718 * ((256.0 / 1024.0) * sim_clock + INSTANCE_CUSTOM.r));
 	float response = min(length(wind_vec.xz) / 5.0, 1.0) * (0.55 + 0.25 * gust + 0.20 * flutter);
 	float bend = clamp(wind_strength, 0.0, 0.12) * response;
+	if (openrc_rotor_wash.w > 0.0) {
+		vec2 combined = direction * bend + 0.12 * rotor_lean(MODEL_MATRIX, plant_base_y, sim_clock);
+		float magnitude = length(combined);
+		direction = combined / max(magnitude, 0.00001);
+		bend = min(magnitude, 0.12); // retain the validated cull bounds
+	}
 	if (bend > 0.0) {
 		VERTEX.xz += direction * plant_height * bend * blade_height * blade_height;
 		// Inverse-transpose of the height-weighted shear keeps lighting attached to the bent blade.
