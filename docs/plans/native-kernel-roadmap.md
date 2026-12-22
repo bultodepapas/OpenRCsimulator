@@ -15,8 +15,8 @@ Consequence: measure the split, remove or decimate work, collapse crossings, and
 
 ## Targets and stop rule
 
-- **Gate P governs.** The roadmap defines it: at most 500 µs per complete tick at the p95 of 120-tick batch averages on the accepted host, per aircraft and regime, with p50 and individual-tick tails reported separately and the observed backend recorded ([Gate P](../../ROADMAP.md#phase-h--state-contract-and-measured-headroom) · [method](../research/simulation-state/Gate-P/README.md)). NK neither restates nor relaxes it. Gate P is open.
-- **NK's evidence for it.** NK-10 reports that statistic for the native backend on the accepted host, covering airborne, powered-ground, active-wake, electrical-event and sustained-hull-contact cases. The M1 and the Windows workstation are added as scoped observations. The tour figures above are medians of live frames; they do not answer Gate P.
+- **Gate P governs.** The roadmap defines it: at most 500 µs per complete tick at the p95 of 120-tick batch averages on each [accepted target](../decisions/native-execution.md#gate-p-targets), per aircraft and regime, with p50 and individual-tick tails reported separately and the observed backend recorded ([Gate P](../../ROADMAP.md#phase-h--state-contract-and-measured-headroom) · [method](../research/simulation-state/Gate-P/README.md)). NK neither restates nor relaxes it. Gate P is open.
+- **NK's evidence for it.** NK-10 reports that statistic for the native backend on each target, covering airborne, powered-ground, active-wake, electrical-event and sustained-hull-contact cases. M1 results remain scoped observations. The tour figures above are medians of live frames; they do not answer Gate P.
 - **Stop rule.** When the native backend passes Gate P for every aircraft and regime it names, and no candidate clears admission, NK ports nothing further for performance. Parity, platform and package work continue.
 - **Frame.** VQ owns the per-frame script budget. NK reports the per-frame cost of kernel-facing consumers and does not set that budget.
 
@@ -59,7 +59,7 @@ The instrument exists and has measured its first rows ([record](../research/nati
 
 Open work, in order:
 
-1. **Gate P host rows.** Host (the Gate P host first, then the M1 and the Windows workstation) × aircraft (glow Stik, finite-pack electric, Corsair, Avanti) × regime (airborne, rolling, hull contact). Each row gives the Gate P statistic plus p50/p95/p99 of individual ticks, split into kernel self time, callbacks, crossing and marshalling, GDScript transaction, and observers.
+1. **Gate P host rows.** Host (Primis, Uranio, Windows) × aircraft (glow Stik, finite-pack electric, Corsair, Avanti) × regime (airborne, rolling, hull contact). Each row gives the Gate P statistic plus p50/p95/p99 of individual ticks, split into kernel self time, callbacks, crossing and marshalling, GDScript transaction, and observers.
 2. **Exact callback time (done on Windows).** The pristine probe switches the kernel timers on; the [rows](../research/native-kernel/NK-10/README.md#exact-callbacks) put the GDScript inside `integrate_tick` at 15.5–44.2 µs airborne and 114.0 µs on the Corsair's runway. Open: the timers' own cost, and an eligible-call counter beside each switch's answer counter so rule 5 can be judged.
 3. **Frame path.** Collect the rows of the kernel instances the audio, shadow and statistics owners hold, and time each kernel-facing per-frame consumer and each `stepped` observer by connection in a rendered session. Expose the rows through the debug bridge for NK-9c.
 4. **M1 rows (pristine rows done).** The [M1 rows](../research/native-kernel/NK-10/README.md#m1-rows-3-december) exist. They had been blocked because the ledger tools could not pass the Mac research opt-in, not by the rebound receipt; the passthrough is in. Instrumented GDScript ledger rows on the M1 are still to be taken, and the `app/tests/test_native_*.gd` scripts cannot exercise native on macOS.
@@ -67,7 +67,7 @@ Open work, in order:
 
 **Transaction costs are reported, not changed.** `Simulation` keeps commit, publication, checkpoint and rollback. A large bucket there goes to the owner as a decision.
 
-**Done when:** rows for the Gate P host exist for every aircraft and regime above; buckets sum to within 5% of the independently timed tick; timer overhead is measured with timers on and off; frame rows exist for a rendered session. The ledger is re-run after every merged batch.
+**Done when:** rows for each Gate P target exist for every aircraft and regime above; buckets sum to within 5% of the independently timed tick; timer overhead is measured with timers on and off; frame rows exist for a rendered session. The ledger is re-run after every merged batch.
 
 ### NK-11 · One tick, one context
 

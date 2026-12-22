@@ -207,6 +207,8 @@ The headings below preserve incoming links. Each opens its authoritative subject
 
 ### [A native flight freezes its weather containers](decisions/native-execution.md#a-native-flight-freezes-its-weather-containers)
 
+### [Gate P targets](decisions/native-execution.md#gate-p-targets)
+
 ## Maintaining this record
 
 Follow the [decision-record conventions](DOCUMENTATION.md#decision-records). Historical dates and measurements do not establish present-day implementation.

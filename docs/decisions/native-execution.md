@@ -91,3 +91,7 @@ Test hook: `NativeWeather.freeze_weather_containers` (off keeps the providers wr
 comparison). Switch: `NativeStage.native_weather_frozen_enabled` chooses between the frozen plan and the snapshot plan,
 both built at preparation ([test](../../app/tests/test_native_frozen_weather.gd)). Revisit if weather must change in
 place during a native flight: it should install a new provider at an accepted boundary instead.
+
+## Gate P targets
+
+**NK-10 / FWU-61, owner direction on 22 December 2026.** Use Primis and Uranio on Linux and DEVIL on Windows for [Gate P](../../ROADMAP.md#phase-h--state-contract-and-measured-headroom). The original Linux KVM remains part of the [October record](../research/simulation-state/Gate-P/README.md). Current [host rules](../tools/test-hosts.md#benchmark-turns) exclude benchmarking on Megatrón. Keep comparisons on one physical host and report each target separately. Revisit the baseline if its hardware or execution environment changes.
