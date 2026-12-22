@@ -24,7 +24,7 @@ The scenery track is on by default, but Gate SC acceptance remains open. It alre
 
 The old source-asset plan was careful about license proof. It replaced people and farm-building downloads with original procedural models while exact archive license files were unavailable. The Quaternius farm-animal archive did have a CC0 license read and recorded. This is why the existing field can already look populated without distributing uncertain source archives.
 
-Other open work is owned elsewhere: `SC-18` has turbine and flag motion but awaits some wind-driven props; animated spectators are optional `SC-21`; `L15` vegetation motion waits for the wind track. `TIME-OF-DAY-PLAN` owns time, twilight, night progression, and optional glare. `FIELD-WORLD-PLAN` already has a first field-light and aircraft-night-kit slice, with owner flight gates still open. Do not create a second clock, sun, or night-lighting system in the landscape-upgrade track. [TOD status](../../../TIME-OF-DAY-PLAN.md) · [field-world status](../../../FIELD-WORLD-PLAN.md)
+Other open work is owned elsewhere: `SC-18` has turbine and flag motion but awaits some wind-driven props; animated spectators are optional `SC-21`; `L15` vegetation motion waits for the wind track. The time-of-day track owns time, twilight, night progression, and optional glare. `FIELD-WORLD-PLAN` already has a first field-light and aircraft-night-kit slice, with owner flight gates still open. Do not create a second clock, sun, or night-lighting system in the landscape-upgrade track. [TOD status](../../../plans/dynamic-lighting.md#time-of-day-steps) · [field-world status](../../../FIELD-WORLD-PLAN.md)
 
 ## Sources worth carrying forward
 

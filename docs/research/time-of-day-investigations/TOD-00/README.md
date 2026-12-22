@@ -2,7 +2,7 @@
 
 2026-10-10 · **Status: repository inspection and primary-source research recorded; no implementation, rendered experiment or flight validation.**
 
-Owning plan: [TIME-OF-DAY-PLAN](../../../TIME-OF-DAY-PLAN.md). Scope: expand the time-of-day part of [Landscape L19](../../../LANDSCAPE-PLAN.md) into incremental deliveries that preserve existing simulation and visual contracts.
+Owning plan: [time-of-day steps](../../../plans/dynamic-lighting.md#time-of-day-steps). Scope: expand the time-of-day part of [Landscape L19](../../../LANDSCAPE-PLAN.md) into incremental deliveries that preserve existing simulation and visual contracts.
 
 ## Work and evidence
 

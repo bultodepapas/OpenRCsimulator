@@ -23,7 +23,8 @@ const RING_SEGMENTS := 48
 
 const FX_SHADER_CODE := """
 shader_type spatial;
-render_mode unshaded, blend_mix, depth_draw_never, cull_disabled;
+// LGT-03: spray and foam reflect light. Unshaded, their fixed tint would glow at a night exposure.
+render_mode blend_mix, depth_draw_never, cull_disabled, diffuse_lambert_wrap, specular_disabled;
 
 uniform vec4 tint : source_color = vec4(0.39, 0.68, 0.68, 0.42);
 uniform float effect_alpha : hint_range(0.0, 1.0) = 0.0;
@@ -57,6 +58,8 @@ void vertex() {
 
 void fragment() {
 	ALBEDO = tint.rgb * COLOR.rgb;
+	ROUGHNESS = 1.0;
+	BACKLIGHT = vec3(0.45);
 	ALPHA = tint.a * clamp(effect_alpha, 0.0, 1.0) * COLOR.a;
 	if (spray_mask) {
 		float height = clamp((spray_position.y + 0.18) / 0.36, 0.0, 1.0);
@@ -386,7 +389,10 @@ func _ensure_nodes() -> void:
 	_droplets.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_droplet_material = StandardMaterial3D.new()
 	_droplet_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_droplet_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_droplet_material.diffuse_mode = BaseMaterial3D.DIFFUSE_LAMBERT_WRAP
+	_droplet_material.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+	_droplet_material.backlight_enabled = true
+	_droplet_material.backlight = Color(0.45, 0.45, 0.45)
 	_droplet_material.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
 	_droplet_material.vertex_color_use_as_albedo = true
 	_droplet_material.albedo_color = Color(0.48, 0.72, 0.72, 0.78)

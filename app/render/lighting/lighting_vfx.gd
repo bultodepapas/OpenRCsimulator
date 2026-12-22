@@ -537,7 +537,8 @@ func _apply_tip(source: Dictionary, granted: bool) -> bool:
 		light.global_transform = target
 	if light.light_color != source.color: light.light_color = source.color
 	var energy := LampWash.exposure_cap(_tip_exposure) * _spill_fade * minf(source.power, LampWash.MAX_EMISSION)
-	if not is_equal_approx(light.light_energy, energy): light.light_energy = energy
+	# Compare in proportion: night energies sit below is_equal_approx()'s fixed 0.00001 tolerance.
+	if absf(light.light_energy - energy) > 0.0001 * maxf(light.light_energy, energy): light.light_energy = energy
 	var casts_shadow := energy > 0.0 and _supports_spill_shadows and SceneLightPolicy.admits_detail(5) and LightingPolicy.quality == "high" and ShadowSettings.native_enabled()
 	if light.shadow_enabled != casts_shadow: light.shadow_enabled = casts_shadow
 	if light.visible != (energy > 0.0): light.visible = energy > 0.0

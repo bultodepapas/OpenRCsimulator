@@ -1,10 +1,19 @@
 # OpenRC Simulator
 
-Fly radio-controlled airplanes, race FPV drones and drive monster trucks. Free for Windows, Linux and macOS, with [open-source code](#license). Play with a USB transmitter, gamepad or keyboard.
+**The RC flying field on your computer.** Fly aerobats, warbirds and a turbine jet, race an FPV quad, hover a helicopter, steer a five-metre blimp or go bashing with a monster truck. Free, with [open-source code](#license), for Windows, Linux and macOS. Bring your own transmitter, or play with a gamepad or keyboard.
 
-**[Download and fly](#download-and-fly)** · [First flight](#your-first-flight) · [Aircraft](#aircraft) · [FPV racing and RC blimp](#fpv-racing-and-rc-blimp) · [Player guide](docs/FIRST-LAUNCH.md) · [Website](https://bultodepapas.github.io/OpenRCsimulator/?utm_source=github&utm_medium=referral&utm_campaign=readme&utm_content=hero)
+**[Download and fly](#download-and-fly)** · [First flight](#your-first-flight) · [Aircraft](#aircraft) · [Skins](#skins) · [FPV, blimp and trucks](#fpv-racing-and-rc-blimp) · [Places and weather](#landscapes) · [Player guide](docs/FIRST-LAUNCH.md) · [Website](https://bultodepapas.github.io/OpenRCsimulator/?utm_source=github&utm_medium=referral&utm_campaign=readme&utm_content=hero)
 
-[![A red and white Ugly Stick ready for takeoff on the grass runway at Club field](docs/media/v0614-runway.png)](#download-and-fly)
+[![Animation: a red and white Extra 300 EP rolls above the Kamo river in Kyoto with the low sun behind the city](docs/media/flight-roll-kyoto.webp)](#download-and-fly)
+
+*Rolling the 1.03 m Extra 300 EP over the river in Kyoto · Pontocho.*
+
+| | |
+| --- | --- |
+| ![P-51D Mustang banking against a golden-hour sun](docs/media/flight-p51-golden-hour.webp)<br>**P-51D Mustang**, 2.82 m and 120 cc, at golden hour | ![Big Gasser 123 with a faceted diamond finish under dark storm clouds](docs/media/flight-big-gasser-storm.webp)<br>**Big Gasser 123** in its DIAMOND finish, in an electrical storm |
+| ![F4U Corsair in Navy blue climbing past the setting sun](docs/media/flight-corsair-golden-hour.webp)<br>**F4U Corsair**, with a big radial and folding wings | ![Mega Stick silhouetted over an orange valley at blue hour](docs/media/flight-mega-stick-blue-hour.webp)<br>**Mega Stick** in the last light of the day |
+
+Every aircraft picture on this page comes from the simulator or its models. The flight pictures use high graphics settings on an RTX 3090 and hide the on-screen display. [How they were made](docs/media/README.md#high-detail-flight-gallery)
 
 ## Download and fly
 
@@ -20,7 +29,7 @@ Fly radio-controlled airplanes, race FPV drones and drive monster trucks. Free f
 
 **New in v0.6.15.** The Mac download page now shows a three-step Finder guide. Copy the entire folder to record and replay flights.
 
-Flight models are experimental. [Tell us how your aircraft handles](#help-shape-the-flight-model) if you fly RC in real life.
+Flight models are experimental: they come from estimates and published data and have not been validated against real aircraft. [Tell us how your aircraft handles](#help-shape-the-flight-model) if you fly RC in real life.
 
 <details>
 <summary>Checksums, platform permissions and updating from v4.0.2</summary>
@@ -37,7 +46,7 @@ If you use v4.0.2, download v0.6.15 manually. The in-app update notice follows s
 
 1. On **Home**, select **Ugly Stick** and **Club field**. Choose **Start: in the air**, **Calm** and **Day**.
 2. Check your controls, press **Fly**, then press **2** for the chase camera. Try a gentle turn and level the wings again.
-3. Press **1** to fly from the ground pilot’s view. Use **C** and **Shift+C** to cycle cameras, **Esc** to pause and **R** to restart.
+3. Press **1** to fly from the ground, where a real RC pilot stands. **C** and **Shift+C** cycle the cameras, **Esc** pauses and **R** restarts.
 
 | Pick your plane on Home | Follow it in chase view |
 | --- | --- |
@@ -62,174 +71,128 @@ If you use v4.0.2, download v0.6.15 manually. The in-app update notice follows s
 | If you like… | Try this |
 | --- | --- |
 | Touch-and-goes | Choose **Club field** and **Start: runway**. Fly a circuit and line up with the grass strip again. |
-| Aerobatics | Try the **Big Gasser 123**. Press **2** twice for a chase camera that banks with the airplane. |
+| Aerobatics | Take up the **Extra 300 EP** or the **Big Gasser 123**. Press **2** twice for a chase camera that banks with the airplane. |
 | Warbirds | Stop the **F4U Corsair** on the ground and press **O** to fold or spread its wings. Spread and lock them before takeoff. |
-| Racing against the clock | Pick the [ION R5](#fpv-racing-and-rc-blimp) and try a three-lap run through the gates. |
-| Building and painting | [Open the Workshop](#make-a-model-your-own) to change the look and setup of your aircraft. |
-| Driving | [Take a monster truck](#other-experimental-activities) around the driving course. |
+| Short takeoffs | Load the **Turbo Lumber**, press **F** for flaps and see how little runway you need. |
+| Something different | Hand-launch the **MoonRunner X99** flying wing. |
+| Racing against the clock | Pick the [ION R5](#fpv-racing-and-rc-blimp) and fly three laps through the gates. |
+| Taking things apart | Select the **Mega Stick** and open **Explore This Model** for an exploded view of its parts. |
+| Driving | [Take a monster truck](#other-experimental-activities) around the dirt circuit. |
 
-[Roadmap and donations](#roadmap-and-donations) · [Supporters](#sponsors-and-supporters) · [For developers](#develop-and-contribute)
-
-The gallery below follows current development. Check the [release notes](https://github.com/bultodepapas/OpenRCsimulator/releases/latest) for your download.
+> **What is in your download?** The pictures and lists below follow current development. **Not in v0.6.15 yet:** the Sendero 318 crawler, the Mega Stick skins beyond its standard finish, and three newer truck skins. The [release notes](https://github.com/bultodepapas/OpenRCsimulator/releases/latest) describe each build.
 
 ## Aircraft
 
-Home offers stock airplane configurations with different installations and airframes. The basic Ugly Stick is the reference model; the other choices are experimental. Each guide covers the model's equipment and handling limits.
+The **Ugly Stick** is the reference model, and every other aircraft is experimental. Names link to each model's guide, with its equipment and known limits.
 
-### MoonRunner X99
+| Aircraft | Size and power | Why fly it |
+| --- | --- | --- |
+| **[Ugly Stick](docs/UGLY-STIK-PLAN.md)** | 1.52 m · .61 glow | The classic sport model, and the best place to start |
+| **[Ugly Stick Electric 6S](docs/UGLY-STIK-PLAN.md#stock-configurations)** | 1.52 m · 6S electric | The same airframe on a 4,000 mAh pack |
+| **[Extra 300S .60](docs/EXTRA-300-PLAN.md)** | 1.63 m · .61 glow | An aerobatic taildragger that gets lighter as it burns fuel |
+| **[Extra 300 EP](research/extra-300-electric/README.md)** | 1.03 m · 3S electric | A small, light balsa aerobat with working servo linkages |
+| **[Big Gasser 123](docs/plans/big-gasser.md)** | 2.64 m · 123 cc gasoline | Giant-scale aerobatics |
+| **[Mega Stick](docs/plans/mega-stick.md)** | 2.06 m · 123 cc twin | Six wing layouts, including a biplane and a 3.07 m extended wing |
+| **[P-51D Mustang 1/4](docs/P51-PLAN.md)** | 2.82 m · 120 cc gasoline | Flaps, retracts and warbird manners |
+| **[F4U-1D Corsair 1/4.5](docs/F4U-PLAN.md)** | 2.78 m · Moki S250 radial | Folding wings, flaps, retracts, tailhook and 13 paint schemes |
+| **[Vantage Jet](docs/AVANTI-S-PLAN.md)** | 2.00 m · JetCat P100-RX turbine | Turbine spool-up, flaps and retracts |
+| **[Turbo Lumber Evolution](docs/TIMBER-INTEGRATION-PLAN.md)** | 1.55 m · 4S electric | Short takeoffs and landings |
+| **[Twin Porter RC](docs/plans/guaro3d-twin-porter.md)** | 1.60 m · 4S electric twin | Two propellers on a slim utility wing |
+| **[MoonRunner X99](docs/X8-PLAN.md)** | 2.12 m · 6S electric pusher | A flying wing with elevons and a simulated hand launch |
 
-**2.12 m · 6S electric pusher · elevons.** Start in the air or choose a simulated hand launch and fly the wing from release. [MoonRunner guide](docs/X8-PLAN.md) · [Model and asset pipeline](tools/aircraft/moonrunner/README.md).
-
-| MoonRunner X99 over Club field | MoonRunner X99 model close-up |
+| | |
 | --- | --- |
-| ![MoonRunner X99 in a simulator flight over Club field](docs/media/flight-moonrunner-x99.png) | ![MoonRunner X99 model with swept wings, winglets and rear propeller](docs/media/studio-moonrunner-x99.png) |
+| ![Twin Porter RC above the clubhouse, pits and car park at Club field](docs/media/flight-twin-porter-club-field.webp)<br>**Twin Porter RC** passing the pits | ![MoonRunner X99 flying wing banking above the club buildings](docs/media/flight-moonrunner-club-field.webp)<br>**MoonRunner X99**, all wing |
+| ![Extra 300S standing on its wingtip, seen from below](docs/media/flight-extra-300s-knife-edge.webp)<br>**Extra 300S .60** on its wingtip | ![Yellow and black Ugly Stick flying toward the camera with the sun behind it](docs/media/flight-ugly-stick-sunset.webp)<br>**Ugly Stick** heading home at sunset |
 
-### Extra 300 EP
+<details>
+<summary>More studio views</summary>
 
-![The Extra 300 EP with its red-and-white covering and clear canopy](research/extra-300-electric/studio.webp)
+| | | |
+| --- | --- | --- |
+| ![Vantage Jet, studio view](docs/media/studio-sebart-avanti-s-a200-p100rx.png)<br>Vantage Jet | ![Turbo Lumber Evolution, studio view](docs/media/studio-turbo-lumber-evolution.png)<br>Turbo Lumber Evolution | ![F4U Corsair in its Midnight scheme, studio view](docs/media/studio-f4u-corsair-250.png)<br>F4U Corsair |
+| ![P-51D Mustang, studio view](docs/media/studio-p51d-mustang-120.png)<br>P-51D Mustang | ![Extra 300S, studio view](docs/media/studio-gp-extra-300s-60.png)<br>Extra 300S .60 | ![Ugly Stick, studio view](docs/media/studio-jensen-das-ugly-stik-60.png)<br>Ugly Stick |
 
-Roger Hardie's 1.03 m balsa aerobat flies on a 3S pack and an APC 9×6E propeller. The four control surfaces drive visible servo arms, rods and clevises. Its flight model is experimental. [Airframe and flight-test notes](research/extra-300-electric/README.md)
+</details>
 
-### Sport models, warbirds and jet
+## Skins
 
-<table>
-  <tr>
-    <td width="33%" align="center" valign="top">
-      <a href="docs/UGLY-STIK-PLAN.md"><img src="docs/media/studio-jensen-das-ugly-stik-60.png" alt="Red and white Jensen Das Ugly Stik 60, studio model view" width="288"></a><br>
-      <a href="docs/UGLY-STIK-PLAN.md"><strong>Jensen Das Ugly Stik 60</strong></a><br>
-      1.52 m · .61 glow · tricycle gear<br>
-      The reference sport model.
-    </td>
-    <td width="33%" align="center" valign="top">
-      <a href="docs/EXTRA-300-PLAN.md"><img src="docs/media/studio-gp-extra-300s-60.png" alt="Great Planes Extra 300S, studio model view" width="288"></a><br>
-      <a href="docs/EXTRA-300-PLAN.md"><strong>Extra 300S .60</strong></a><br>
-      1.63 m · .61 glow · taildragger<br>
-      An aerobatic airframe with finite fuel.
-    </td>
-    <td width="33%" align="center" valign="top">
-      <a href="docs/TIMBER-INTEGRATION-PLAN.md"><img src="docs/media/studio-turbo-lumber-evolution.png" alt="Turbo Lumber Evolution, studio model view" width="288"></a><br>
-      <a href="docs/TIMBER-INTEGRATION-PLAN.md"><strong>Turbo Lumber Evolution</strong></a><br>
-      1.55 m · 4S electric · fixed wheels<br>
-      Finite battery or optional ideal supply.
-    </td>
-  </tr>
-  <tr>
-    <td align="center" valign="top">
-      <a href="docs/P51-PLAN.md"><img src="docs/media/studio-p51d-mustang-120.png" alt="P-51D Mustang warbird, studio model view" width="288"></a><br>
-      <a href="docs/P51-PLAN.md"><strong>P-51D Mustang 1/4</strong></a><br>
-      2.82 m · 120 cc gasoline<br>
-      Flaps and retractable taildragger gear.
-    </td>
-    <td align="center" valign="top">
-      <a href="docs/F4U-PLAN.md"><img src="docs/media/studio-f4u-corsair-250.png" alt="F4U Corsair in its Midnight paint scheme, current studio model view" width="288"></a><br>
-      <a href="docs/F4U-PLAN.md"><strong>F4U-1D Corsair 1/4.5</strong></a><br>
-      2.78 m · Moki S250 radial<br>
-      Flaps, retracts, folding wings and 13 paint schemes.
-    </td>
-    <td align="center" valign="top">
-      <a href="docs/AVANTI-S-PLAN.md"><img src="docs/media/studio-sebart-avanti-s-a200-p100rx.png" alt="Vantage Jet, studio model view" width="288"></a><br>
-      <a href="docs/AVANTI-S-PLAN.md"><strong>Vantage Jet</strong></a><br>
-      2.00 m · JetCat P100-RX turbine<br>
-      Spooling turbine, flaps and retracts.
-    </td>
-  </tr>
-</table>
+![Animation: the Mega Stick in the same pose while its covering changes through seven finishes, from translucent red film to marbled colors, shark teeth, goldfish, feathers and racing stripes](docs/media/skins-mega-stick.webp)
 
-**Ugly Stick · Electric 6S** is the second Stik in the Home selector. It shares the 1.52 m airframe with the pictured glow trainer and pairs a 540 Kv motor with a 12×8 electric propeller. Normal flight draws from a 4,000 mAh pack by default. The Workshop trial uses fixed voltage. [Stik configurations](docs/UGLY-STIK-PLAN.md#stock-configurations)
+*Seven of the Mega Stick's 62 finishes: Stik Rubí y Cromo, Derrame Cromático, Tigres Voladores, Acuario cristal, Águila de Luz, Curare Jade and Azul y oro. On the translucent ones you can see the wooden structure through the film.*
 
-At **Club field**, geared airplanes offer runway or airborne starts. At **Green paradise**, they start airborne; MoonRunner X99 retains its hand-launch option. Aircraft equipment varies: use the in-game control guide for the selected model.
-
-[Full-size model views and capture details](docs/media/README.md#aircraft-stills). Studio views show the current models; the MoonRunner X99 flight image comes from the running simulator.
-
-## FPV racing and RC blimp
-
-In v0.6.15, open **Home → Vehicles**, select **ION R5** or **RC blimp**, then choose **Fly**. Both are experimental.
-
-| ION R5 · FPV racing quad | 5 m RC blimp · Tiburón Blanco |
-| --- | --- |
-| ![ION R5 with four propellers, a forward-facing camera and a battery strapped to the top](site/assets/ion-r5-studio.webp) | ![Tiburón Blanco blimp with a shark-mouth paint scheme and gondola below the envelope](site/assets/rc-blimp-studio.webp) |
-| Fly this 5-inch, 6S quad from its onboard camera in Acro or self-levelling Angle mode. At Club field, **T** selects a course, including Tower Sprint. Arm on the pad at low throttle, press **G** and wait for **GO**. Fly the gates in order for three laps to set a local time. | Start on the wheels or release the blimp at **6 m**. Use the pause menu to set ballast and steady wind, then tilt the electric rotors to climb or brake. Home offers three finishes: **Tiburón Blanco**, **Histórico** and **Cromo Carbono Azul**. |
-
-[ION R5 model](research/drone-racing/DR-29/ION_R5.md) · [Race courses and records](docs/plans/drone-racing.md) · [Current blimp launch and start behavior](docs/plans/rc-airship.md#15-bl-20-stock-blimp-launch-and-flight-audit). Both images are studio views of the models included in the simulator.
-
-## Current features
-
-| For the pilot | What you can explore |
-| --- | --- |
-| **Fly from the flightline** | Ground-pilot, chase, fly-by, orbit and close-up cameras; manual/automatic zoom and a ground-shadow aid. |
-| **Set up your controls** | Calibrate and remap a radio or gamepad. The EdgeTX USB Joystick (Classic) guide walks through stick calibration and checks switches for gear, flaps, smoke and restart. [Radio setup](docs/FIRST-LAUNCH.md#radio-setup) |
-| **Manage the model** | Aircraft-specific flaps, retracts, brakes, glow-engine controls, fuel and electric batteries. Source/configuration determines which equipment is available. |
-| **Change the conditions** | Wind, gusts, turbulence and atmosphere settings; separate day, dusk and night lighting. Restart repeats the selected conditions. |
-| **Practice and review** | Optional trim and emergency practice, local flight statistics, flight overlays, and fixed-wing logs: **F10** records, **F11** marks a maneuver. [Flight logging](docs/FLIGHT-LOGGING.md) |
-| **Companion circuits** | Experimental settings support one to three Ugly Stik companions at Club field. Current source pins match the renewed qualification. Aircraft, field, backend and session checks retain a bounded operating envelope; rendered and package acceptance remain separate. [Current admission and setup](docs/AI-FLIGHT-COMPANIONS.md#current-admission) |
-| **Hear and see the aircraft** | Positional engine/propeller sounds, field ambience, aircraft lights and supported exhaust/show-smoke effects. |
-| **Choose the graphics** | Automatic graphics recommends settings and shows how much confidence to place in the estimate. Standard and High/Forward+ modes are available. Developers can also build a separate [Windows NVIDIA edition](tools/graphics/native/README.md) with DLSS, DLAA and Reflex. |
-
-The current interface offers **English, Español, 简体中文, Português (Brasil), Deutsch, Français, Italiano, Русский and 日本語**. The v0.6.15 download includes all nine.
+Choose **Change skin** on Home to try paint schemes on the workbench before you fly. Each vehicle has at least two looks, from club-field classics to chrome, carbon and faceted diamond. Paint never changes how a model flies.
 
 ### Make a model your own
 
-The experimental **Aircraft Workshop** lets you save local builds, adjust supported setup parameters, customize supported paint/smoke/lighting options and launch test flights. You can compare changes and export/import builds. Available adjustments depend on the aircraft.
-
-To bring in your own model, open **Workshop → Create aircraft… → Import**. Choose a Phoenix RC `.mod` from your installation, a ClearView aircraft ZIP, an STL or a self-contained GLB. Review the proposed OpenRC setup before a test flight. Saved Creator aircraft reopen in the Workshop. [Aircraft Creator guide](docs/AIRCRAFT-WORKSHOP.md#aircraft-creator-experimental)
+The experimental **Aircraft Workshop** lets you customize paint, smoke and lights, adjust the setup, save your builds and take them on test flights. You can also export a build and share it. The options depend on the aircraft.
 
 | Appearance | Flight setup |
 | --- | --- |
 | ![Workshop appearance page with paint and registration controls](docs/media/ui-workshop-appearance.png) | ![Workshop flight-setup page with airframe scale and mass settings](docs/media/ui-workshop-setup.png) |
 
-[Workshop guide](docs/AIRCRAFT-WORKSHOP.md) · [Supported adjustments](docs/AIRCRAFT-WORKSHOP.md#supported-adjustments). These tools explore simulated configurations; they do not certify a real build.
+**Bring your own model.** Open **Workshop → Create aircraft… → Import** and choose a Phoenix RC `.mod` from your installation, a ClearView aircraft ZIP, an STL or a self-contained GLB. Review the proposed setup before the test flight. [Aircraft Creator guide](docs/AIRCRAFT-WORKSHOP.md#aircraft-creator-experimental)
 
-## Landscapes
+[Workshop guide](docs/AIRCRAFT-WORKSHOP.md) · [Supported adjustments](docs/AIRCRAFT-WORKSHOP.md#supported-adjustments). The Workshop explores simulated setups. It does not certify a real build.
 
-**Club field** has the runway, flightline, vegetation, lake, buildings and night fixtures. **Green paradise** offers an open, flat grass surface without scenery obstacles or a lake. Select the landscape on Home; to change it after flying, return to Home first.
+## FPV racing and RC blimp
 
-For a Phoenix panorama, open **Home → Flight → Import scenery**. The calibrated revisions of Airfield, Aircraft Carrier X98, Frönäs, Farmland and Aero Club Dolores offer a runway trial in calm conditions. Other site revisions open as previews. [Scenery import guide](docs/PHOENIX-SCENERY.md)
+Open **Home → Vehicles**, select **ION R5** or **RC blimp**, then choose **Fly**. Both are experimental.
 
-| Club field | Green paradise |
+| ION R5 · FPV racing quad | 5 m RC blimp · Tiburón Blanco |
 | --- | --- |
-| ![Club field runway and surrounding scenery, captured in the application](docs/media/landscape-club-field.png) | ![Green paradise flat grass landscape, captured in the application](docs/media/landscape-green-paradise.png) |
+| ![ION R5 with four propellers, a forward-facing camera and a battery strapped to the top](site/assets/ion-r5-studio.webp) | ![Tiburón Blanco blimp with a shark-mouth paint scheme and gondola below the envelope](site/assets/rc-blimp-studio.webp) |
+| Fly this 5-inch, 6S quad through its onboard camera, in Acro or self-levelling Angle mode. At Club field, **T** selects a course, including Tower Sprint. Arm on the pad at low throttle, press **G** and wait for **GO**. Fly the gates in order for three laps to set a local time. | Start on the wheels or release the blimp at **6 m**. Set the ballast and a steady wind in the pause menu, then tilt the electric rotors to climb or brake. |
 
-*Matching elevated views captured in the running simulator. Green paradise intentionally has no scenery obstacles.*
-
-[Landscape guide](docs/LANDSCAPES.md) · [Weather](docs/WIND-ATMOSPHERE-REFERENCE.md) · [Time of day](docs/TIME-OF-DAY-PLAN.md). Natural Random briefings use Club field; RC-car courses are separate.
-
-### Display targets
-
-Apple Silicon with a Retina display has a separate target: native panel pixels for full-screen output and the internal 3D result after MetalFX where available. Record output, drawable and internal dimensions separately; macOS display scaling can make them differ. See the [display policy](AGENTS.md#display-resolution-priorities).
-
-For other displays, **1920×1080 is the primary development target** for clarity, visual quality and performance. Higher resolutions, including 1440p and 4K, come next; 720p is the fallback priority. These are targets, not a hardware-performance guarantee. [Resolution policy](AGENTS.md#display-resolution-priorities).
-
-### Help shape the flight model
-
-RC experience is especially valuable here. Tell us the build, aircraft, controller and operating system, then describe the maneuver, your inputs, expected response and observed response. A flight log with a maneuver marker makes feedback easier to investigate.
-
-**[Send pilot feedback](https://github.com/bultodepapas/OpenRCsimulator/issues/new?template=pilot_feedback.md)** · **[Report a bug](https://github.com/bultodepapas/OpenRCsimulator/issues/new?template=bug_report.md)** · [How pilots can contribute](CONTRIBUTING.md#help-as-a-pilot).
-
-Handling, takeoffs/landings, controller compatibility and target-machine performance still need evaluation. Collision and repair-cost models are estimates, and flyable structural damage remains unfinished. [Roadmap](ROADMAP.md).
+[ION R5 model](research/drone-racing/DR-29/ION_R5.md) · [Race courses and records](docs/plans/drone-racing.md) · [Blimp guide](docs/plans/rc-airship.md#15-bl-20-stock-blimp-launch-and-flight-audit)
 
 ## Other experimental activities
 
-<table>
-  <tr>
-    <td width="33%" align="center" valign="top">
-      <a href="docs/HELICOPTER.md"><img src="docs/media/studio-xcell-60-research.png" alt="HX-700 visual surrogate used by the X-Cell helicopter research trainer" width="288"></a><br>
-      <a href="docs/HELICOPTER.md"><strong>RC Helicopter Research Trainer</strong></a><br>
-      X-Cell .60 reference physics with HX-700 surrogate visuals. Ground-pad or hover starts.
-    </td>
-    <td width="33%" align="center" valign="top">
-      <a href="research/rc-monster-truck/README.md"><img src="docs/media/studio-mt8-bisonte.png" alt="Bisonte MT8 RC monster truck, studio model view" width="288"></a><br>
-      <a href="research/rc-monster-truck/README.md"><strong>Bisonte MT8</strong></a><br>
-      Selectable in Home beside the aircraft, with its own driving course and keyboard or gamepad controls.
-    </td>
-    <td width="33%" align="center" valign="top">
-      <a href="research/rc-monster-truck/README.md"><img src="docs/media/studio-monster-car-2.png" alt="MONSTER CAR 2 RC truck, studio model view" width="288"></a><br>
-      <a href="research/rc-monster-truck/README.md"><strong>MONSTER CAR 2</strong></a><br>
-      The second truck adds nitro propulsion and fuel state.
-    </td>
-  </tr>
-</table>
+| Helicopter | Bisonte MT8 | MONSTER CAR 2 |
+| --- | --- | --- |
+| [![HX-700 helicopter model used by the X-Cell trainer](docs/media/studio-xcell-60-research.png)](docs/HELICOPTER.md) | [![Bisonte MT8 monster truck](docs/media/studio-mt8-bisonte.png)](research/rc-monster-truck/README.md) | [![MONSTER CAR 2 monster truck](docs/media/studio-monster-car-2.png)](research/rc-monster-truck/README.md) |
+| **[X-Cell .60 Trainer](docs/HELICOPTER.md).** Practice hovering from the pad or start in the air. It uses X-Cell .60 physics with an HX-700 body. | **[Electric 4WD](research/rc-monster-truck/README.md).** Jumps, a dirt circuit, the lake shore, and damage when it goes wrong. | **[Nitro 4WD](research/rc-monster-truck/README.md).** The loud one, with a fuel tank to watch. |
 
-The X-Cell .60 trainer above is the playable helicopter. The advanced HX-700 candidate remains a laboratory project.
+In current development, the **Sendero 318** adds a 1:10 electric crawler for slow, technical driving.
+
+## Landscapes
+
+| Club field | Kyoto · Pontocho | Green paradise |
+| --- | --- | --- |
+| ![Club field runway and surrounding scenery](docs/media/landscape-club-field.png) | ![Extra 300 EP above the Kamo river and the Kyoto skyline after sunset](docs/media/flight-extra-300-ep-kyoto.webp) | ![Green paradise, a flat grass landscape](docs/media/landscape-green-paradise.png) |
+| Your home club: grass runway, pits, pilots, trees, a lake and night lighting. | An experimental city field with a turf strip beside the river, among buildings made from Kyoto's open 3D city model. | Flat grass in every direction. Nothing to hit but the ground. |
+
+**Pick your sky.** Fly in the day, at dawn, golden hour, sunset, blue hour or under a full moon. Choose clear air, fair-weather cumulus, overcast or an electrical storm, then set the wind, gusts and turbulence.
+
+![Extra 300S with blue light strips under its wings, flying under the stars](docs/media/flight-night-lights.webp)
+
+**Bring a Phoenix field.** Open **Home → Flight → Import scenery** to use a panorama you own. Some calibrated sites offer a runway trial in calm conditions, and the others open as previews. [Scenery import guide](docs/PHOENIX-SCENERY.md)
+
+[Landscape guide](docs/LANDSCAPES.md) · [Weather](docs/WIND-ATMOSPHERE-REFERENCE.md) · [Lighting and time of day](docs/LIGHTING.md) · [Kyoto data credits: PLATEAU, GSI and Copernicus](app/landscapes/kyoto_pontocho/NOTICE.txt)
+
+<a id="current-features"></a>
+
+## For people who fly the real thing
+
+- **Stand where the pilot stands.** The ground view has manual and automatic zoom, and an optional ground-shadow aid helps you judge height. Chase, fly-by, orbit, close-up and nose cameras are one key away.
+- **Use your own radio.** Your transmitter keeps its rates and curves. The EdgeTX guide covers stick calibration and switches for gear, flaps, smoke and restart. [Radio setup](docs/FIRST-LAUNCH.md#radio-setup)
+- **Manage the whole model.** Depending on the aircraft: flaps, retracts, brakes, glow starts and idle, fuel that runs out and packs that sag.
+- **Feel the air.** Stalls, ground effect, wind, gusts and turbulence act on the model. The physics runs 240 times a second, whatever your frame rate.
+- **Practice the bad days.** Try a model that is out of trim, or rehearse an emergency.
+- **Review your flying.** See local flight statistics and on-screen overlays. In fixed-wing flights **F10** records a log and **F11** marks a maneuver. [Flight logging](docs/FLIGHT-LOGGING.md)
+- **Share the sky.** An experimental option adds one to three Ugly Stik companions flying circuits at Club field. [Companion setup](docs/AI-FLIGHT-COMPANIONS.md#current-admission)
+
+**Graphics that fit your computer.** Automatic graphics recommends settings, or you can choose between Standard and High yourself. Graphics settings never change the physics.
+
+**Nine languages:** English, Español, 简体中文, Português (Brasil), Deutsch, Français, Italiano, Русский and 日本語.
+
+### Help shape the flight model
+
+If you fly RC, your experience is what this project needs most. Tell us the build, aircraft, controller and operating system. Then describe the maneuver, your inputs, what you expected and what happened. A flight log with a marker makes it much easier to investigate.
+
+**[Send pilot feedback](https://github.com/bultodepapas/OpenRCsimulator/issues/new?template=pilot_feedback.md)** · **[Report a bug](https://github.com/bultodepapas/OpenRCsimulator/issues/new?template=bug_report.md)** · [How pilots can contribute](CONTRIBUTING.md#help-as-a-pilot)
+
+This is an early alpha. Handling, takeoffs and landings, controller compatibility and performance still need testing by pilots on real machines. Collisions and repair costs are estimates, and flying on with structural damage is unfinished. [Roadmap](ROADMAP.md)
 
 ## Roadmap and donations
 

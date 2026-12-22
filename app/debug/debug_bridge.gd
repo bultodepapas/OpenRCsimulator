@@ -2445,7 +2445,7 @@ func _cmd_profile(request: Dictionary) -> Dictionary:
 				functions[current] = entry
 				current = ""
 	if samples == 0:
-		return _fail("no script profile in the log: launch with debugctl.py launch --profile")
+		return _fail("no script profile in the log: launch with debugctl.py launch --script-profile")
 	var key := "total_ms" if str(request.get("sort", "self")) == "total" else "self_ms"
 	var rows: Array = functions.values()
 	for row: Dictionary in rows:

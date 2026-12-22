@@ -1,6 +1,6 @@
 # TOD-03 — Scene-local lighting
 
-Status: implemented; focused and rendered checks pass, 2026-10-10. Parent: [time-of-day plan](../../../TIME-OF-DAY-PLAN.md).
+Status: implemented; focused and rendered checks pass, 2026-10-10. Parent: [time-of-day plan](../../../plans/dynamic-lighting.md#time-of-day-steps).
 
 `render/time_of_day_lighting.gd` maps validated civil time and solar geometry to one scene-local dictionary. `Atmosphere` accepts that dictionary when creating the sky, fog, sun and ground. An omitted dictionary preserves `Spec.ATMOSPHERE` exactly. Home and flight create independent resources; time is fixed throughout each flight. Cloud animation retains the existing simulation clock and one-second update cadence.
 

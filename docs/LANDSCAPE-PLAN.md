@@ -1,6 +1,6 @@
 # Landscape integration and qualification
 
-Landscape owns field geometry, water, vegetation and wind cues. Scenery owns placed assets, field world owns composition and time of day owns lighting transitions. Ground-contact and vehicle owners qualify the physical response. Use the [contributor guide](LANDSCAPES.md) to add or select a field and the [project roadmap](../ROADMAP.md) for priorities. [Track boundaries](TRACKS.md) · [Scenery](SCENERY-PLAN.md) · [Field world](FIELD-WORLD-PLAN.md) · [Time of day](TIME-OF-DAY-PLAN.md)
+Landscape owns field geometry, water, vegetation and wind cues. Scenery owns placed assets, field world owns composition and time of day owns lighting transitions. Ground-contact and vehicle owners qualify the physical response. Use the [contributor guide](LANDSCAPES.md) to add or select a field and the [project roadmap](../ROADMAP.md) for priorities. [Track boundaries](TRACKS.md) · [Scenery](SCENERY-PLAN.md) · [Field world](FIELD-WORLD-PLAN.md) · [Lighting](LIGHTING.md)
 
 ## Landscape integration
 

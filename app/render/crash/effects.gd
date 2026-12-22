@@ -5,6 +5,9 @@ extends Node3D
 const MAX_MARKS := 16
 const MAX_DECALS := 8 # Godot 4.8 Compatibility limit per receiving geometry instance.
 const Ground := preload("res://render/ground.gd")
+const Exposure := preload("res://render/world/exposure.gd")
+const LightingPolicy := preload("res://render/lighting/lighting_policy.gd")
+const FLAME_SHADER := preload("res://render/crash/flame.gdshader")
 const DECAL_GROUP := &"openrc_crash_ground_decals"
 const MAX_SPLINTERS := 160
 # CR-03b: surfaces that throw no dust (hard paving, structures); sparks need a metal part sliding fast on one.
@@ -39,6 +42,15 @@ const CENTRAL_GROUPS := ["fuselage", "engine", "propeller"]
 const FLASH_ATOMISED_FRACTION := 0.01
 const FLASH_MIN_S := 0.35
 const FLASH_MAX_RADIUS_M := 1.2
+# LGT-03: light cast by the fire, in candela (one scene unit is 100,000 lx, docs/LIGHTING.md). Estimates: a sooty fuel
+# flame near 1,400 K has a luminance of a few thousand cd/m2, over about 0.5 m2 of flame or 3 m2 of fireball.
+const CANDELA_PER_UNIT := 100_000.0
+const FIRE_CD := 1000.0
+const FLASH_CD := 10_000.0
+# Display limits: light times exposure on a surface one metre away. A pilot's eye would adapt to a fire this close, but
+# the exposure does not see crash fires yet, and without a limit they turn a night field white. Remove with LGT-13.
+const FIRE_ON_SCREEN := 1.5
+const FLASH_ON_SCREEN := 4.0
 var vent: CPUParticles3D # CR-22b: grey-white smoke from a damaged LiPo pack
 var _vent_start_s := INF
 var _vent_end_s := INF
@@ -152,7 +164,7 @@ func prepare(use_generic_splinters := true) -> void:
 	fireball.scale_amount_curve = _curve([Vector2(0,0.4),Vector2(0.3,1.0),Vector2(1,0.2)])
 	fireball.color_ramp = _gradient([Color(1,1,0.9,1.0),Color(1,0.85,0.45,1.0),Color(1,0.4,0.08,0.8),Color(0.2,0.06,0.02,0)], [0.0,0.15,0.55,1.0])
 	# The flash is light from burning fuel: draw it after the dust thrown at the same instant, not under it.
-	((fireball.mesh as QuadMesh).material as StandardMaterial3D).render_priority = 2
+	(fireball.mesh as QuadMesh).material.render_priority = 2
 	vent.initial_velocity_min = 0.4
 	vent.initial_velocity_max = 1.2
 	vent.spread = 12.0
@@ -192,6 +204,7 @@ func prepare(use_generic_splinters := true) -> void:
 	light = OmniLight3D.new()
 	light.light_color = Color(1,0.28,0.05)
 	light.omni_range = 7.0
+	light.omni_attenuation = 2.0
 	light.shadow_enabled = false
 	light.visible = false
 	add_child(light)
@@ -215,16 +228,7 @@ func _particles(count: int, lifetime_s: float, texture: Texture2D, hot: bool) ->
 	p.angular_velocity_max = 35.0
 	p.use_fixed_seed = true
 	p.seed = 6300 + emitters.size()
-	var material := StandardMaterial3D.new()
-	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.vertex_color_use_as_albedo = true
-	material.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	material.billboard_keep_scale = true
-	material.albedo_texture = texture
-	material.cull_mode = BaseMaterial3D.CULL_DISABLED
-	if hot:
-		material.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	var material: Material = _flame_material(texture) if hot else _dust_material(texture)
 	var mesh := QuadMesh.new()
 	mesh.size = Vector2.ONE
 	mesh.material = material
@@ -232,6 +236,36 @@ func _particles(count: int, lifetime_s: float, texture: Texture2D, hot: bool) ->
 	add_child(p)
 	emitters.append(p)
 	return p
+
+## LGT-03: dust and smoke only reflect light. Unshaded, their fixed colour becomes white at a night exposure.
+static func _dust_material(texture: Texture2D) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.vertex_color_use_as_albedo = true
+	material.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	material.billboard_keep_scale = true
+	material.albedo_texture = texture
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	material.diffuse_mode = BaseMaterial3D.DIFFUSE_LAMBERT_WRAP
+	material.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+	material.backlight_enabled = true
+	material.backlight = Color(0.45, 0.45, 0.45)
+	return material
+
+
+static func _flame_material(texture: Texture2D) -> ShaderMaterial:
+	Exposure.register()
+	var material := ShaderMaterial.new()
+	material.shader = FLAME_SHADER
+	if texture != null:
+		material.set_shader_parameter("flame", texture)
+	return material
+
+
+## Light energy of a source of `candela`, held below `on_screen` at the present exposure.
+static func _cast_energy(candela: float, on_screen: float) -> float:
+	return minf(candela / CANDELA_PER_UNIT, on_screen / maxf(Exposure.last, Exposure.DAY))
+
 
 func _gradient(colors: Array, offsets: Array) -> Gradient:
 	var g := Gradient.new()
@@ -253,7 +287,8 @@ func _build_marks() -> void:
 		plane.size = Vector2.ONE * 2
 		mark.mesh = plane
 		var mat := StandardMaterial3D.new()
-		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.diffuse_mode = BaseMaterial3D.DIFFUSE_LAMBERT
+		mat.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
 		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		mat.albedo_texture = load("res://assets/crash/smoke.png")
 		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
@@ -513,11 +548,13 @@ func update(delta: float, paused: bool) -> void:
 	_emit(flame, burning > 0)
 	_emit(smoke, burning > 0)
 	light.visible = burning > 0
-	light.light_energy = burning*(1.7+0.35*sin(_age*19.0)+0.25*sin(_age*31.0))
-	var flash := flash_strength()
+	# With reduced flashes the fire burns steadily and the ignition lights nothing: only its flame is drawn.
+	var flicker := 1.0 if LightingPolicy.reduced_flashes else 1.0 + 0.2 * sin(_age * 19.0) + 0.15 * sin(_age * 31.0)
+	light.light_energy = burning * flicker * _cast_energy(FIRE_CD, FIRE_ON_SCREEN)
+	var flash := 0.0 if LightingPolicy.reduced_flashes else flash_strength()
 	if flash > 0.0:
 		light.visible = true
-		light.light_energy = maxf(light.light_energy, 8.0 * flash)
+		light.light_energy = maxf(light.light_energy, flash * _cast_energy(FLASH_CD, FLASH_ON_SCREEN))
 	if _age - supplied < 12.0 and not _fragments_settled:
 		var steps := clampi(int(ceil(supplied / MAX_MOTION_STEP_S)), 1, MAX_MOTION_SUBSTEPS)
 		var dt := minf(supplied / steps, MAX_MOTION_STEP_S)
@@ -673,6 +710,7 @@ func reset() -> void:
 		fragments.multimesh.visible_instance_count = 0
 	if light != null:
 		light.visible = false
+		light.light_energy = 0.0 # a new fire must not start at the previous level
 
 func stats() -> Dictionary:
 	return {particles=emitters.reduce(func(total: int, p: CPUParticles3D) -> int: return total + p.amount, 0), splinters=_fragment_count, marks=mini(_mark_index,MAX_MARKS), fire=fire_strength(), update_usec=last_update_usec}

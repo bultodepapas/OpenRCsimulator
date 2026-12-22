@@ -2,7 +2,7 @@
 
 2026-10-10 · Status: implemented and software-verified; full regression passed. Visible progression is not enabled.
 
-[Plan](../../../TIME-OF-DAY-PLAN.md) · [Render consumer audit](render-update-audit.md)
+[Plan](../../../plans/dynamic-lighting.md#time-of-day-steps) · [Render consumer audit](render-update-audit.md)
 
 ## Scope and integration boundary
 

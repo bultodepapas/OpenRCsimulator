@@ -1,6 +1,7 @@
 extends SceneTree
 
 const GroundSceneLights := preload("res://render/lighting/scene_light_policy.gd")
+const Exposure := preload("res://render/world/exposure.gd")
 
 const Model := preload("res://vehicles/ground/mt8_model.gd")
 const MODEL_SOURCE := "res://assets/vehicles/mt8-bisonte/MT8_Bisonte.glb"
@@ -172,7 +173,7 @@ func _run() -> void:
 		and effects._tail_materials[0].albedo_color == effects._tail_lens_colors[0]
 		and is_equal_approx(effects._tail_materials[0].emission_energy_multiplier, 2.1),
 		"braking lights restore their red lens color and emission")
-	check(is_equal_approx(float(day_lights.headlight_energy), 2.4)
+	check(is_equal_approx(float(day_lights.headlight_energy), 100.0 / 100000.0)
 		and effects._headlight_materials[0].albedo_color == effects._headlight_lens_colors[0]
 		and is_equal_approx(effects._headlight_materials[0].emission_energy_multiplier, 1.9),
 		"daylight headlights retain their powered lens color and output")
@@ -194,6 +195,29 @@ func _run() -> void:
 		and effects._tail_materials[0].emission_energy_multiplier > 0.5
 		and effects._tail_materials[0].emission_energy_multiplier < 0.7,
 		"night headlights retain their output while brake lenses dim")
+	# LGT-02: the beam is a real lamp and ignores the eye; the lens keeps its level on screen; the cue cannot clip.
+	# Standard converts emission from sRGB, so compare the light that leaves the lens, not the material value.
+	var encoded := RenderingServer.get_current_rendering_method() == "gl_compatibility"
+	var lens_light := func(material: StandardMaterial3D) -> float:
+		return Exposure.from_engine(material.emission_energy_multiplier) if encoded else material.emission_energy_multiplier
+	var lens_day: float = lens_light.call(effects._headlight_materials[0]) * Exposure.last
+	for light: float in [1e-7, 1e-4, 0.02, 1.0, 5.0]:
+		check(absf(Exposure.from_engine(Exposure.to_engine(light)) / light - 1.0) < 0.001, "the emission curve inverts at %.7f" % light)
+	var saved_exposure := Exposure.last
+	for night_exposure: float in [37.0, 6800.0, 90000.0]:
+		Exposure.set_value(night_exposure)
+		effects.update_render(0.0, telemetry, {"brake": 0.0, "reverse": true}, road, false, 1.0)
+		var adapted: Dictionary = effects.diagnostic_snapshot()
+		check(is_equal_approx(float(adapted.headlight_energy), float(day_lights.headlight_energy))
+			and is_equal_approx(effects._reverse_beams[0].light_energy, 10.0 / 100000.0),
+			"beams keep their candela at exposure %.0f" % night_exposure)
+		check(absf(lens_light.call(effects._headlight_materials[0]) * night_exposure / lens_day - 1.0) < 0.03
+			and effects._headlight_materials[0].emission_energy_multiplier > effects._reverse_materials[0].emission_energy_multiplier
+			and effects._reverse_materials[0].emission_energy_multiplier > effects._tail_materials[0].emission_energy_multiplier,
+			"lenses keep their level and order on screen at exposure %.0f" % night_exposure)
+		check(effects._night_fill.light_energy * night_exposure < 0.3, "the night cue stays faint at exposure %.0f" % night_exposure)
+	Exposure.set_value(saved_exposure)
+	effects.update_render(0.0, telemetry, {"brake": 0.0, "reverse": true}, road, false, 1.0)
 	check(night_dust_color.is_equal_approx(day_dust_color),
 		"dust density and pigment follow accepted slip independently of ambient light")
 	effects.headlights_enabled = false

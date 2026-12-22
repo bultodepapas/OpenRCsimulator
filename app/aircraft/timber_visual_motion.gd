@@ -356,7 +356,8 @@ func _make_dust_emitter(role: String) -> CPUParticles3D:
 	var dust_shader := Shader.new()
 	dust_shader.code = """
 	shader_type spatial;
-	render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, skip_vertex_transform;
+	// LGT-03: dust reflects light. Unshaded, its fixed colour would glow at a night exposure.
+	render_mode blend_mix, depth_draw_never, cull_disabled, skip_vertex_transform, diffuse_lambert_wrap, specular_disabled;
 	uniform sampler2D dust_texture : source_color, filter_linear, repeat_disable;
 	void vertex() {
 		// Shader materials replace StandardMaterial3D's particle billboard mode, so rebuild
@@ -372,6 +373,8 @@ func _make_dust_emitter(role: String) -> CPUParticles3D:
 		float radial_fade = 1.0 - smoothstep(0.54, 1.0, length(centered_uv));
 		vec4 dust = texture(dust_texture, UV);
 		ALBEDO = dust.rgb * COLOR.rgb;
+		ROUGHNESS = 1.0;
+		BACKLIGHT = vec3(0.45);
 		ALPHA = dust.a * COLOR.a * radial_fade;
 	}
 	"""

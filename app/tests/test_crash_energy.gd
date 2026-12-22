@@ -138,12 +138,46 @@ func _instance() -> void:
 	fx.apply_energy(jet_outcome)
 	_check("ignition throws a fireball", fx.fireball.emitting)
 	_step(fx, 0.05)
-	_check("the flash lights the scene far brighter than the fire", fx.light.visible and fx.light.light_energy >= 6.0, "%.1f" % fx.light.light_energy)
+	_check("the flash lights the scene far brighter than the fire", fx.light.visible and fx.light.light_energy >= 5.0 * Effects.FIRE_CD / Effects.CANDELA_PER_UNIT, "%.4f" % fx.light.light_energy)
 	_step(fx, float(jet_outcome.flash_s) + 0.1)
-	_check("the flash is over, the fire burns on", fx.flash_strength() == 0.0 and fx.fire_strength() > 0.0 and fx.light.light_energy < 3.0, "%.2f" % fx.light.light_energy)
+	_check("the flash is over, the fire burns on", fx.flash_strength() == 0.0 and fx.fire_strength() > 0.0 and fx.light.light_energy > 0.0 and fx.light.light_energy <= 1.36 * Effects.FIRE_CD / Effects.CANDELA_PER_UNIT, "%.4f" % fx.light.light_energy)
+	_night_light(fx, jet_report, jet_outcome)
 	fx.reset()
 	_check("reset clears pending venting", not fx.vent.emitting and fx._vent_start_s == INF and fx.flash_strength() == 0.0)
 	fx.free()
+
+
+## LGT-03: flame keeps its colour, light stays below its display limit and only matter reflects at a night exposure.
+func _night_light(fx: Variant, report: Dictionary, outcome: Dictionary) -> void:
+	var previous: float = Effects.Exposure.last
+	var shared: Dictionary = {}
+	for exposure: float in [0.6, 37.0, 6800.0, 90000.0]:
+		Effects.Exposure.last = exposure
+		fx.start(Vector3.ZERO, Vector3(20, -10, 0), report, 1.28, true, Vector3.ZERO)
+		_check("a new fire starts dark at exposure %.1f" % exposure, fx.light.light_energy == 0.0)
+		fx.apply_energy(outcome)
+		_step(fx, 0.05)
+		var flash: float = fx.light.light_energy * exposure
+		_step(fx, 1.0)
+		var fire: float = fx.light.light_energy * exposure
+		_check("the flash outshines the fire and both stay below their limit at exposure %.1f" % exposure,
+			fire > 0.0 and flash > 1.5 * fire and flash <= Effects.FLASH_ON_SCREEN and fire <= 1.36 * Effects.FIRE_ON_SCREEN, "%.3f %.3f" % [flash, fire])
+	for emitter: CPUParticles3D in [fx.dust, fx.smoke, fx.vent, fx.touch_dust]:
+		shared[emitter] = ((emitter.mesh as QuadMesh).material as StandardMaterial3D).shading_mode
+	_check("flame, sparks and fireball glow by themselves", [fx.flame, fx.sparks, fx.fireball].all(func(emitter: CPUParticles3D) -> bool:
+		return ((emitter.mesh as QuadMesh).material as ShaderMaterial).shader == Effects.FLAME_SHADER))
+	_check("dust and smoke reflect the scene light", shared.values().all(func(mode: int) -> bool: return mode == BaseMaterial3D.SHADING_MODE_PER_PIXEL))
+	_check("a scorch reflects the scene light", (fx.marks[0].material_override as StandardMaterial3D).shading_mode == BaseMaterial3D.SHADING_MODE_PER_PIXEL)
+	Effects.LightingPolicy.reduced_flashes = true
+	fx.start(Vector3.ZERO, Vector3(20, -10, 0), report, 1.28, true, Vector3.ZERO)
+	fx.apply_energy(outcome)
+	_step(fx, 0.05)
+	var first: float = fx.light.light_energy
+	_step(fx, 0.5)
+	_check("reduced flashes: the ignition does not flash and the fire does not flicker", first > 0.0 and is_equal_approx(first / fx.light.light_energy, 1.0), "%f %f" % [first, fx.light.light_energy])
+	Effects.LightingPolicy.reduced_flashes = false
+	Effects.Exposure.last = previous
+	fx.reset()
 
 
 func _step(fx: Variant, seconds: float) -> void:

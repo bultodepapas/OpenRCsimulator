@@ -90,14 +90,20 @@ static var _live := {}
 
 const PRESENTATION_CONTEXT_FORMAT := "openrc-world-presentation v1"
 const SkyRetirement := preload("res://render/world/sky_retirement.gd")
+const StoredLight := preload("res://render/world/stored_light.gd")
 
 
 ## A detached world can be restored by Workshop; only destruction releases its active flow cache.
 ## Keep this on the environment owner so every World.build caller has the same lifetime contract.
 class OwnedWorldEnvironment extends WorldEnvironment:
 	var release_flow: Callable
+	var stored_light := StoredLight.new()
 
 	func _notification(what: int) -> void:
+		if what == NOTIFICATION_ENTER_TREE:
+			stored_light.attach(self)
+		elif what == NOTIFICATION_EXIT_TREE:
+			stored_light.detach()
 		if what == NOTIFICATION_PREDELETE:
 			var flow_sky: Sky = release_flow.call() if release_flow.is_valid() else null
 			var owned_sky: Sky = environment.sky if environment != null else null

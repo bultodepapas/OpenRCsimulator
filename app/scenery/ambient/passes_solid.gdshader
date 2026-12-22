@@ -18,7 +18,7 @@ void fragment() {
         float aperture = mix(.48,1.-smoothstep(.22,.26,abs(fract(sector)-.5)),resolved);
         float gain = reduced ? .39 : .50+.35*cos(TAU*(floor(sector)+.5-rim_phase)/16.);
         vec3 tint = mix(vec3(.20,.64,.68),vec3(.88,.67,.35),step(.9,fract(floor(sector)*.28125)));
-        EMISSION = encode_for_engine(tint*gain*aperture*UV.y*mix(.025,.15,rim_night));
+        EMISSION = encode_lit_for_engine(tint*gain*aperture*UV.y*mix(.025,.15,rim_night));
     }
     ALPHA = visibility_gain;
 }

@@ -123,6 +123,11 @@ func _initialize() -> void:
 	var outcome := AirshipLog._replay(probe, field, crash_read.header, no_crash, {identity_match = false, exact = false, ok = false, first_mismatch_tick = -1, error = ""})
 	probe.free()
 	_check("a replay whose terminal outcome differs is refused", not outcome.ok, str(outcome.error))
+	probe = Session.new()
+	var other_solver := AirshipLog._replay(probe, field, read.header, read, {solver_changed = true, identity_match = false, exact = false, ok = false, first_mismatch_tick = -1, error = ""})
+	probe.free()
+	_check("matching frames from another solver are not an exact replay", not other_solver.exact and not other_solver.ok
+		and other_solver.first_mismatch_tick == -1 and str(other_solver.error).contains("solver identity"), str(other_solver.error))
 	_check_refused_restore(s)
 	_check_wave_clock(field)
 	_clean()

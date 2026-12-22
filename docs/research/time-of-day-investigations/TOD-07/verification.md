@@ -1,6 +1,6 @@
 # TOD-07 — Integration verification
 
-Status: all app-check blocks pass across split execution; focused checks and Linux export pass, 2026-10-10. See [rendered evidence](README.md) and the [owning plan](../../../TIME-OF-DAY-PLAN.md).
+Status: all app-check blocks pass across split execution; focused checks and Linux export pass, 2026-10-10. See [rendered evidence](README.md) and the [owning plan](../../../plans/dynamic-lighting.md#time-of-day-steps).
 
 The delivery selects a fixed local civil time before flight. Legacy daylight remains the default. No physics, aircraft data or simulation module changed. Lighting owns separate configuration and scene resources; Home, direct flight, traces and captures use that selection.
 

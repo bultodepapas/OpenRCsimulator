@@ -1,12 +1,46 @@
-# Local lights with ray tracing off
+# Local lights in the normal renderer
 
-**Purpose.** Real local light on the aircraft, vehicles, people and ground in the normal renderer: a lamp must light what it points at, with the right colour, from the right aperture. Most sources below are in the code. Exposure calibration, occlusion gates and device cost are open.
+This page covers real lamps with ray tracing off: which lamps light their surroundings, how many are drawn, and what is left to do. A lamp must light what it points at, with the right colour, from the right place.
 
-Field World owns allocation, vehicle and scenery owners supply installations and state, VQ qualifies each renderer. The work extends FW-RGB-17/18, FW-23, FW-35, FW-91–94, RCV-38, DR-32, SC-09, L15c and FW-84. [Owners](../TRACKS.md) · [Light budget](adaptive-lighting-budget.md) · [Night-flight qualification](night-flight-lighting.md) · [Ray tracing](optional-ray-tracing.md)
+[How lighting works](../LIGHTING.md) · [Plan and order (Phase 5)](dynamic-lighting.md#phase-5--night-and-lamps) · [Pilot controls](../AIRCRAFT-LIGHTING.md) · [Night-flight qualification](night-flight-lighting.md) · [Ray tracing](optional-ray-tracing.md)
 
-## Implementation and verification
+**State.** Most lamps below work. Brightness calibration, blocking by solid parts and cost on real devices are open. Field World owns the shared budget, vehicle and scenery owners supply lamps and their state, and VQ checks each renderer. The work extends FW-RGB-17/18, FW-23, FW-35, FW-91–94, RCV-38, DR-32, SC-09, L15c and FW-84. [Owners](../TRACKS.md)
 
-The lens or halo shader is unshaded and additive, so it lights nothing. Each visible source needs a native light bound to the same optical state.
+## Levels and budget
+
+**Settings → Graphics → Scene lights** sets how many local lights are drawn, for the normal renderer and for ray tracing.
+
+| Level | Adds |
+| --- | --- |
+| 1 · Essential | The fitted landing or guidance light. No optional lights |
+| 2 · Nearby | Useful lights near the player |
+| 3 · Balanced | Local scenery lights |
+| 4 · Decorative | Accents |
+| 5 · Maximum | Every installed, powered light, up to the renderer's limits |
+
+- A level adds capacity. It never changes how bright a lamp is, or the player's switches.
+- **Manual** keeps the chosen level, even below 60 FPS.
+- **Automatic** should pick the highest level that holds 60 FPS at 1920×1080 (16.67 ms per frame) in the full scene. If even Essential misses that, it should use Essential and report the measured FPS. **Today Automatic keeps the original light allocation**, because no recommendation has been measured. `-- --managed-scene-lights` tests the experimental one.
+
+- [Policy](../../app/render/lighting/scene_light_policy.gd): levels, **provisional count caps** per renderer and light type, and the experimental recommendation. That recommendation only maps the graphics detail level to a lighting level; it measures nothing.
+- [Selector](../../app/render/lighting/scene_light_selector.gd): ranks fixtures by reservation, importance, visible contribution and coverage, keeps current lights when tied, and protects landing and guidance lights. A refused lamp can keep its visible lens or marker.
+- [RT selection](../../app/render/ray_tracing/light_selection.gd) uses the lights actually admitted. At Maximum it offers all of them.
+- Level changes were verified on an [RTX 3060 Ti](../research/night-flight-lighting/adaptive-uranio.json) and an [Intel UHD 630](../research/night-flight-lighting/adaptive-primis.json)
+
+**Maximum at 1080p**, dark Club scene with 17 powered local lights, 60 s of active simulation. P95 is whole-frame time.
+
+| Device and renderer | Active lights | Mean FPS | P95 |
+| --- | ---: | ---: | ---: |
+| RTX 3090, normal | 17 | 372.92 | 3.19 ms |
+| RTX 3090, Full RT | 17 | 164.04 | 7.14 ms |
+| Apple M1, Forward+ Metal | 17 | 29.49 | 36.23 ms |
+| Apple M1, Mobile Metal | 13 | 54.67 | 20.15 ms |
+
+The normal Windows row used production physics and the RT package reference physics, so the two rows are not a pair. On the RT package itself, Full added 0.55 ms at p95. On Mobile, four shelter spots hit the per-surface limit. [Windows, with receiver checks to 32 lights](../research/night-flight-lighting/adaptive-windows-maximum.json) · [M1, including Retina](../research/night-flight-lighting/adaptive-angela.json)
+
+## What each lamp lights
+
+The lens or halo shader adds light to the picture but lights nothing. Each visible source needs a real light that follows the same state.
 
 | Source | In the code | Evidence |
 | --- | --- | --- |
@@ -14,7 +48,7 @@ The lens or halo shader is unshaded and additive, so it lights nothing. Each vis
 | Wingtip, tail and strobe | One spot per aperture, driven by the lens material and the displayed clock. The [wash](../../app/render/lighting/lamp_wash.gd) remains for tape that leaves a grant free and as the lamp the RT selector knows. [Aperture lights](../../app/render/lighting/lighting_vfx.gd) | [Receiver fixture](../../app/tests/test_lighting_spill_receivers.gd) |
 | Landing beams (FW-35) | 16° half-angle, inverse-square, 80 m, aimed 6° down; 700 cd shared between the accepted apertures. The spot starts at the lens apex. | [Falloff and integration](../research/night-flight-lighting/landing-beam-2026-12-12.json) · [Approach readbacks](../research/night-flight-lighting/landing-approach-2026-12-12.json) |
 | Helicopter and electronics | A real spot per navigation lamp and [equipment indicators](../../app/render/lighting/equipment_indicator.gd) for the HX-700 and ION. [Helicopter](../../app/render/rotor/heli_night_lights.gd) | [Fixture](../../app/tests/test_heli_night_lights.gd) |
-| Trucks (RCV-38) | Night weight follows the World's sun, also in legacy mode. MT8 head, brake and reverse lamps are bound to its lens surfaces; Monster Car 2 keeps its beams, neon and rear spill. Dust, exhaust and wet effects use lit materials. [Activity](../../app/vehicles/ground/ground_scene.gd) · [MT8](../../app/vehicles/ground/ground_effects.gd) · [Monster Car 2](../../app/vehicles/ground/monster_car_2_lights.gd) | [Road receivers](../../app/tests/test_rcv_ground_effects.gd) · [Paint and neon](../../app/tests/test_rcv38_lights.gd) |
+| Trucks (RCV-38) | **Known fault:** lamps and night fill are far too bright at night ([LGT-02](dynamic-lighting.md#phase-0--repair-and-measure)). Night weight follows the World's sun, also in legacy mode. MT8 head, brake and reverse lamps are bound to its lens surfaces; Monster Car 2 keeps its beams, neon and rear spill. Dust, exhaust and wet effects use lit materials. [Activity](../../app/vehicles/ground/ground_scene.gd) · [MT8](../../app/vehicles/ground/ground_effects.gd) · [Monster Car 2](../../app/vehicles/ground/monster_car_2_lights.gd) | [Road receivers](../../app/tests/test_rcv_ground_effects.gd) · [Paint and neon](../../app/tests/test_rcv38_lights.gd) |
 | Race course (DR-32) | A light on the next gate's top rail and a spot per start lamp, on the accepted race clock. [Course](../../app/vehicles/multirotor/race_course_visual.gd) | [Race fixture](../../app/tests/test_mr_activity_race.gd) |
 | Runway | Real edge, threshold and REIL lamps and an aerodrome beacon; `--runway-lamps=off`. The nearest powered stake replaces its painted pool. [Lamps](../../app/render/landscape_upgrade/runway_lamps.gd) | [Runway fixture](../../app/tests/test_landscape_lighting.gd) |
 | Club (SC-09, FW-92, L15c) | Two work lights per pit shelter, and a red flagpole beacon with a 2 s cycle and a steady dim state for reduced flashes. On High with native shadows nearby parked aircraft, shelter and cloth cast. [Fixtures](../../app/render/landscape_upgrade/club_fixtures.gd) | [Receivers and occlusion](../../app/tests/test_club_fixture_receivers.gd) |
@@ -24,16 +58,39 @@ The lens or halo shader is unshaded and additive, so it lights nothing. Each vis
 
 ## Open work
 
-### Next: exposure milestone
+### Brightness and exposure
 
-The lamp signal reaches the turf, but the display does not always show it. On Forward+ at 2 m the landing light measured the same scene-linear peak with the field on and off (0.00075) while adapted exposure moved from 49,131 to 5,881, and at fixed-SDR night the footprint stayed black. [Readbacks](../research/night-flight-lighting/landing-footprint-hdr-2026-12-12.json) · [Probe](../../app/tests/probe_landing_approach_hdr.gd)
+**Moved to the [dynamic lighting plan](dynamic-lighting.md#phase-1--one-scale-and-one-exposure):** candela data (LGT-11), one display limit (LGT-12) and exposure that sees nearby lamps (LGT-13). Truck lamps come first (LGT-02). These facts and tests still apply:
 
-- Calibrate the selector's sky, field fixtures and landing spot together, with one neutral card and the pilot view at noon, blue hour and night. Log pre-display ON−OFF, exposure and 8-bit output per source.
-- Hold beam power, the paired-aperture budget and falloff fixed.
-- Require a resolved turf signal at 5 m at night. Check near-footprint peak, p99 and newly saturated area. Rerun the seven [approach comparisons](../../app/tests/test_landing_approach_lighting.gd) on both renderers.
-- Then migrate one source at a time from capped energy to uncapped contribution with a single adaptation model. Receiver irradiance before exposure must stay constant across the exposure sweep.
+- The lamp signal reaches the turf, but the display does not always show it. On Forward+ at 2 m the landing light measured the same linear peak with the field on and off (0.00075) while exposure moved from 49,131 to 5,881. On the snapshot route at night the footprint stayed black. [Readbacks](../research/night-flight-lighting/landing-footprint-hdr-2026-12-12.json) · [Probe](../../app/tests/probe_landing_approach_hdr.gd)
+- Calibrate sky, field fixtures and landing spot together, with one neutral card and the pilot view, at noon, blue hour and night. Log light on minus light off, exposure and the 8-bit result for each source. Hold beam power, the paired-aperture budget and falloff fixed.
+- Require a visible turf signal at 5 m at night. Check near-footprint peak, p99 and newly clipped area. Rerun the seven [approach comparisons](../../app/tests/test_landing_approach_lighting.gd) on both renderers.
+- Light arriving at a surface, before exposure, must stay constant while exposure changes.
+- 700 cd is an estimate for a 3 W LED behind a 15° lens. It needs a documented peak and beam shape from a real RC lamp.
 
-**Absolute photometry.** 700 cd is an estimate for a 3 W LED behind a 15° lens. It needs a documented peak intensity and angular distribution from a representative RC lamp.
+### Measure cost against light count
+
+**LGT-51.** Use a fixed 1920×1080 night scene with the same camera, exposure and settings on every device.
+
+1. Start at zero local lights, add one, then double. Add samples where cost jumps or crosses the target. Continue past the target to measure Maximum.
+2. Stop when fixtures run out, the renderer admits no more, or a resource or thermal limit is reached. Record the reason. Running out of fixtures gives only a lower bound.
+3. Test lights overlapping on one surface and lights spread out, to separate per-surface limits from scene capacity.
+4. Measure unshadowed spots, then omnis, then the shadowed classes the game uses.
+
+| Hardware | Runs |
+| --- | --- |
+| RTX 3090 (Windows) and RTX 3060 Ti (Linux) | Normal and RT, each with its own zero-light baseline |
+| Intel UHD 630 and other Intel GPUs | Each supported renderer. Mark thermal interruptions as incomplete. |
+
+Record requested, rendered and traced counts, GPU ms, frame p50 and p95, and repeat variation. Marginal cost is the change in GPU time divided by the change in active lights. Publish the highest count that meets the target and the highest count actually drawn or traced. Label any projection to an untested GPU as an estimate and name its benchmark.
+
+### Cost classes and budgets
+
+**LGT-52.** Fixture groups already declare importance, minimum level and reservation. **Missing: a cost class**, meaning native type, shadow mode and expected screen coverage. One shared lookup maps it to a normal and an RT cost from LGT-51. Measure a new class when no sample represents it.
+
+Set five increasing budgets per renderer from those costs. Admit powered lights in priority order while they fit. Keep the current selector and the hard device limits. Until then the count caps stay provisional.
+
+**Then verify and ship.** On each measured renderer switch between Automatic, Essential and Maximum in the loaded Club. Confirm real light counts, GPU cost and frame p95; that a decorative light yields to a functional one; and that manual Maximum survives low FPS and a restart. Publish the budget table with the settings change. Keep the original allocation for unsupported configurations.
 
 ### Aircraft
 
@@ -62,6 +119,8 @@ The lamp signal reaches the turf, but the display does not always show it. On Fo
 - **Shelter and flag in motion.** Require > 0.01 linear at wing and bench height, no spill above the roof and preserved spill through open sides. View both flag faces in wind, with another country texture, on pause, with reduced flashes and with field lights off.
 - **Overlap on shared ground.** Mobile and Compatibility allow eight spots and eight omnis per mesh. Reserve landing, head and brake lights first. If runway coverage fails, split the rendered ground and measure the draws.
 
+Physics records must stay identical with lights on and off. [Replay independence test](../../app/tests/test_lighting_flight_independence.gd)
+
 ## Contracts
 
 - **Installation is not power.** Time of day, a flash's dark interval, reduced flashes and quality never install or remove hardware. A fitted, unpowered lamp stays visible and reflects light. None means no bulb, tape, halo or grant. Saves without the choice keep legacy behaviour until the player changes it. [State contract](night-flight-lighting.md#installation-state-and-attachment-contracts)
@@ -69,7 +128,7 @@ The lamp signal reaches the turf, but the display does not always show it. On Fo
 - **Seating.** Prefer builder sockets and authored overrides, then derived candidates on rigid skin. Project the contact pad onto the mesh and require full coverage: ≤ 0.5 mm gap, ≤ 0.15 mm unintended penetration. If neither package fits, omit the zone and show why. Beam pose within 0.5 mm and 2° through articulation.
 - **One state for lens and light.** Same pattern, pulse and displayed pose, on the accepted flight clock or Workshop's isolated clock. Combine colours in linear RGB; normalize chromaticity to unit luminance before applying candela measured on a coloured source. One light contribution per aperture.
 - **Passive finishes stay passive.** Pigment, vinyl and livery maps are not light sources. Exclude 2D widgets and passive markings from source discovery.
-- **Grants.** Levels, caps and priorities belong to the [light budget](adaptive-lighting-budget.md). Revoke before granting, darken lost sources at once, reuse nodes, and hold a strobe's assignment between pulses. A disabled feature allocates nothing per frame.
+- **Grants.** Levels, caps and priorities belong to the [policy](#levels-and-budget). Revoke before granting, darken lost sources at once, reuse nodes, and hold a strobe's assignment between pulses. A disabled feature allocates nothing per frame.
 - **RT handoff.** The [controller](../../app/render/ray_tracing/controller.gd) scans `NightKit` and named field roots and rescans every 120 frames. Before sharing a new light agree its ID, role, node, aperture pose and release notice with the RT owner. Test move, role change, teardown and fallback for stale or duplicate light.
 
 ## Acceptance

@@ -211,7 +211,8 @@ void fragment() {
 	if (view_depth_at(refracted_uv, INV_PROJECTION_MATRIX) + 0.015 < surface_depth_view) {
 		refracted_uv = SCREEN_UV;
 	}
-	vec3 scene_color = textureLod(screen_texture, refracted_uv, 0.0).rgb;
+	// EXPOSURE takes out the factor that night light is stored with (world/stored_light.gd). It is 1 by day.
+	vec3 scene_color = textureLod(screen_texture, refracted_uv, 0.0).rgb * EXPOSURE;
 #ifdef OPENRC_LAKE_CAPTURE
 	if (lake_term == 1) {
 		scene_color = vec3(0.0);

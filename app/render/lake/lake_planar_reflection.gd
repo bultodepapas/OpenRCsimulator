@@ -3,6 +3,7 @@ extends "res://render/lake/vendor/smart_planar_reflector/planar_reflector.gd"
 
 const AmbientLayers := preload("res://scenery/ambient/layers.gd")
 const HighGraphics := preload("res://render/high_graphics_profile.gd")
+const StoredLight := preload("res://render/world/stored_light.gd")
 const ENVIRONMENT_KEY := "OPENRC_LAKE_REFLECTIONS"
 const BASIN_LAYER := 4
 const MARK_RECEIVER_LAYER := preload("res://render/ground.gd").MARK_RECEIVER_LAYER
@@ -123,6 +124,7 @@ func _sync_environment(source: Environment) -> void:
 		_capture_environment.glow_enabled = false
 		_capture_environment.adjustment_enabled = false
 		_capture_environment.ssr_enabled = false
+		StoredLight.follow(_capture_environment)
 	if source != null:
 		for property: String in LIVE_ENVIRONMENT_PROPERTIES:
 			var value: Variant = source.get(property)

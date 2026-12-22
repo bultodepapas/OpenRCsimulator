@@ -2,7 +2,7 @@
 
 2026-10-10 · Status: archived same-process discrepancy and renderer-context controls; independent-process acceptance is tracked in the parent report.
 
-[TOD-09b report](../README.md) · [Time-of-day plan](../../../../TIME-OF-DAY-PLAN.md)
+[TOD-09b report](../README.md) · [Time-of-day plan](../../../../plans/dynamic-lighting.md#time-of-day-steps)
 
 The Compatibility capture compares an in-place legacy field with a fresh `FieldBuilder` field at 960×540. The legacy call reports `field_changed=false`, yet the pair differs at `(121,311)`, `(121,312)` and `(576,312)` by at most 4 channel values. Two independently rebuilt fresh fields match exactly. The false pixel-match results and their PNGs are retained under [`runs/`](runs/).
 

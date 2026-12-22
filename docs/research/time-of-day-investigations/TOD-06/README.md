@@ -1,6 +1,6 @@
 # TOD-06 — Fixed time selection UI
 
-Status: implemented and verified, 2026-10-10. Parent: [time-of-day plan](../../../TIME-OF-DAY-PLAN.md).
+Status: implemented and verified, 2026-10-10. Parent: [time-of-day plan](../../../plans/dynamic-lighting.md#time-of-day-steps).
 
 The WeatherDialog now has a **Time of day** tab. It keeps the old weather `applied(Dictionary)` contract and edits lighting as a separate draft. Legacy daylight remains the default. Astronomical mode accepts an explicit local civil time, date, UTC offset, and coordinates; the slider selects whole minutes and the text field also accepts seconds. The date/location controls are under Advanced, while the predicted phase and `local time · date · location · UTC offset` summary stay visible when Advanced is closed. No operating-system clock or timezone is read.
 

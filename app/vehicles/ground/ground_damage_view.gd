@@ -289,7 +289,8 @@ static func _add_face_normal(
 	if index_a < 0 or index_a >= vertices.size() or index_b < 0 or index_b >= vertices.size() \
 			or index_c < 0 or index_c >= vertices.size():
 		return
-	var normal := (vertices[index_b] - vertices[index_a]).cross(vertices[index_c] - vertices[index_a])
+	# Godot front faces wind clockwise, so the outward normal is (c - a) x (b - a).
+	var normal := (vertices[index_c] - vertices[index_a]).cross(vertices[index_b] - vertices[index_a])
 	normals[index_a] += normal
 	normals[index_b] += normal
 	normals[index_c] += normal

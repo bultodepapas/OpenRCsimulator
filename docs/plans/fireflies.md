@@ -18,7 +18,7 @@
 
 **Known defects and limits**
 
-- **The hedge is never found.** The survey looks for nodes named exactly `ImportedHedge`, but the scenery builder names them `ImportedHedge_<id>`. The [test](../../app/tests/test_fireflies.gd) uses the unsuffixed name, so it passes. The record also reports that woodland edges were not found on Club.
+- **Hedges are found since 2026-12-22.** The survey used to look for nodes named exactly `ImportedHedge` while the builder names them `ImportedHedge_<id>`. Hedge fireflies have not been reviewed on screen yet. The record also reports that woodland edges were not found on Club; that is still open.
 - Edge and tree-crown sites skip the grass rules. Nothing yet protects the approach or the runway view beyond those rules and the 6 m pilot clearance.
 - Fixture changes after flight start do not repeat the survey.
 

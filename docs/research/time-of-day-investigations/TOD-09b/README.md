@@ -2,7 +2,7 @@
 
 2026-10-10 · Status: implemented and software-verified; full regression, exported interactions and 22/22 independent-process pixel pairs pass. Continuous solar progression remains disabled.
 
-[Plan](../../../TIME-OF-DAY-PLAN.md) · [Prior consumer audit](../TOD-09a/render-update-audit.md)
+[Plan](../../../plans/dynamic-lighting.md#time-of-day-steps) · [Prior consumer audit](../TOD-09a/render-update-audit.md)
 
 ## Change and ownership
 

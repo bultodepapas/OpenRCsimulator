@@ -4,7 +4,7 @@ UI-20…40. An aircraft-led RC club experience: a believable field, a well-lit m
 
 **Status.** The core redesign is in source: grounded Home, bounded navigation, 1080p reference scaling, graphite and green glass theme, sectioned Pause, Settings categories, Hangar with filters and Help tabs. Open: extended native, accessibility and first-time-user acceptance, and the remaining [UI-40 steps](#11-ui-30-audit-repairs). The [product shell page](../MENU-PLAN.md) describes current behavior and saved state. This page holds the design rules and what is left.
 
-UI owns `app/app_root.*`, `app/ui/`, shell preferences, localization and UI tests. Coordinate scenery with [SC](../SCENERY-PLAN.md), [L/LU](../LANDSCAPE-PLAN.md) and [FW](../FIELD-WORLD-PLAN.md), lighting with [TOD](../TIME-OF-DAY-PLAN.md), rendering with [VQ](global-performance-visual-quality.md), controllers with [D6-GP](controller-support.md) and Workshop with [AE](aircraft-editor.md). [Ownership registry](../TRACKS.md).
+UI owns `app/app_root.*`, `app/ui/`, shell preferences, localization and UI tests. Coordinate scenery with [SC](../SCENERY-PLAN.md), [L/LU](../LANDSCAPE-PLAN.md) and [FW](../FIELD-WORLD-PLAN.md), lighting with [LGT/TOD](dynamic-lighting.md), rendering with [VQ](global-performance-visual-quality.md), controllers with [D6-GP](controller-support.md) and Workshop with [AE](aircraft-editor.md). [Ownership registry](../TRACKS.md).
 
 ## Design rules
 

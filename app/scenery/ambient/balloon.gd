@@ -72,7 +72,7 @@ void fragment() {
 			vec3 radiance = dye * vec3(2.6, 1.45, 0.79);
 			float throat = 1.0 - smoothstep(0.07, 0.33, UV.y);
 			radiance = mix(radiance, vec3(2.6, 1.58, 0.82), 0.24 * throat);
-			EMISSION = encode_for_engine(radiance * cloth.a * glow / max(1.0, world_exposure));
+			EMISSION = encode_lit_for_engine(radiance * cloth.a * glow / max(1.0, world_exposure));
 		}
 	} else if (UV.y < -1.5) {
 		if (flame <= 0.001) { discard; }
@@ -82,7 +82,7 @@ void fragment() {
 		if (COLOR.b > COLOR.r) { jet = vec3(0.53, 1.62, 3.75); }
 		// The glowing gas is optically thinner at the sides of the column.
 		float thickness = mix(0.24, 1.0, abs(dot(NORMAL, VIEW)));
-		EMISSION = encode_for_engine(jet * thickness * flame / max(1.0, world_exposure));
+		EMISSION = encode_lit_for_engine(jet * thickness * flame / max(1.0, world_exposure));
 	} else {
 		// Hardware colour is linear in the glTF. Wicker ribbing tapers out
 		// across a pixel footprint before the repeating pattern can alias.
@@ -92,7 +92,7 @@ void fragment() {
 		float resolved = 1.0 - smoothstep(0.4, 2.2, fwidth(course));
 		ALBEDO *= 1.0 - 0.12 * basket_wall * resolved * (0.5 + 0.5 * cos(course));
 		if (glow > 0.0) {
-			EMISSION = encode_for_engine(COLOR.rgb * vec3(1.24, 0.54, 0.21) * burner_spill
+			EMISSION = encode_lit_for_engine(COLOR.rgb * vec3(1.24, 0.54, 0.21) * burner_spill
 					* glow / max(1.0, world_exposure));
 		}
 	}

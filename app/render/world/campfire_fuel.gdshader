@@ -59,5 +59,5 @@ void fragment() {
 #endif
 	ALBEDO = albedo;
 	ROUGHNESS = 0.94;
-	EMISSION = encode_for_engine(glow / max(exposure_value, 1.0));
+	EMISSION = encode_lit_for_engine(glow / max(exposure_value, 1.0));
 }

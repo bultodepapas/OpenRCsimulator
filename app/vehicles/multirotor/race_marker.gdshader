@@ -42,5 +42,5 @@ void fragment() {
 	float wave = shape == 1 ? 1.0 : 0.35 + 0.65 * pow(fract(flow * 4.0 - sim_clock * rate), 3.0);
 	// Path dots fade out within a few metres of the camera (a dot at the lens would fill the picture).
 	wave *= shape == 1 ? 1.0 : smoothstep(1.2, 3.5, view_depth);
-	ALBEDO = marker_color.rgb * alpha * energy * wave * race_exposure_comp;
+	ALBEDO = marker_color.rgb * alpha * energy * wave * race_exposure_comp / EXPOSURE; // world/stored_light.gd
 }

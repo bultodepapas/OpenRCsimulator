@@ -299,6 +299,18 @@ func _test_separate_nav_cones(stage: Node3D) -> void:
 		vfx.advance(BETWEEN_S, _telemetry())
 		vfx.set_mode("off")
 		_check("power off releases both grants immediately", _grant(vfx) == 0 and not port.visible and not starboard.visible)
+		# At a night exposure the energy is about 0.000001: switching back on must still light the lamp.
+		var night := _telemetry(0.0, 49000.0)
+		vfx.set_mode("nav")
+		vfx.advance(BETWEEN_S, night)
+		var night_energy := starboard.light_energy
+		vfx.set_mode("off")
+		vfx.set_mode("nav")
+		vfx.advance(BETWEEN_S, night)
+		_check("a night spill relights after power off", starboard.visible and night_energy > 0.0 and night_energy < 0.00001
+			and absf(starboard.light_energy / night_energy - 1.0) < 0.001)
+		vfx.set_mode("off")
+		vfx.advance(BETWEEN_S, _telemetry())
 		left.visible = false
 		vfx.set_mode("nav")
 		_check("hidden port stays dark independently while starboard reuses its light", _grant(vfx) == 1 and not port.visible and starboard.visible and right.get_node("nav_spill") == starboard)

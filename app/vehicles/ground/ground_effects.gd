@@ -14,6 +14,8 @@ const FULL_SHELL_GRIME_OPACITY_GAIN := 1.8
 
 # Layer 15 isolates reflected night light from the track and signs.
 const NIGHT_RECEIVER := 1 << 14
+## Light on a surface that faces the cue, times exposure. A mid-grey panel then shows at about 5% of white.
+const NIGHT_FILL_ON_SCREEN := 0.28
 var _night_fill: OmniLight3D
 var _receivers: Array[MeshInstance3D] = []
 var _prepared := false
@@ -52,6 +54,7 @@ var _amber_marker: StandardMaterial3D
 var _authored_lenses := {}
 var _electric_applied := false
 var _scene_light_revision := -1
+var _lens_gain := 1.0
 var _last_heads := false
 var _brake_beams: Array[SpotLight3D] = []
 var _reverse_beams: Array[SpotLight3D] = []
@@ -698,8 +701,9 @@ func refresh_lights(controls: Dictionary) -> void:
 		_update_lights(controls, _night_weight)
 
 
-## Approximate the cool sky reflection missing on dark metal in the fixed
-## night sky. Keep its direction in world space even as the chassis rolls.
+## A faint cool cue, so dark metal and tyres keep a shape where nothing lights the truck. The eye adapts to the
+## floodlit runway, not to the truck, until LGT-13; tie the cue to that exposure so it can never clip (LGT-02).
+## Keep its direction in world space even as the chassis rolls.
 func _update_night_fill(night: float) -> void:
 	if night <= 0.0 or not SceneLights.admits_detail(3):
 		if _night_fill != null and _night_fill.visible:
@@ -709,7 +713,7 @@ func _update_night_fill(night: float) -> void:
 		_night_fill = OmniLight3D.new()
 		_night_fill.name = "NightSkyFill"
 		_night_fill.light_color = Color("#b7d3ff")
-		_night_fill.light_specular = 1.8
+		_night_fill.light_specular = 1.0
 		_night_fill.omni_range = 1.6
 		_night_fill.light_cull_mask = NIGHT_RECEIVER
 		_night_fill.shadow_enabled = false
@@ -725,7 +729,7 @@ func _update_night_fill(night: float) -> void:
 				_receivers.append(mesh)
 		add_child(_night_fill)
 	_night_fill.global_position = _vehicle_root.global_position + Vector3(-0.42, 0.85, 0.32)
-	Lamps.power(_night_fill, 0.85 * night)
+	Lamps.power(_night_fill, NIGHT_FILL_ON_SCREEN * night / maxf(Lamps.Exposure.last, Lamps.DAY_EXPOSURE))
 
 
 func _update_lights(controls: Dictionary, night_weight: float) -> void:
@@ -743,29 +747,33 @@ func _update_lights(controls: Dictionary, night_weight: float) -> void:
 	var reversing: bool = controls.get("reverse", false) == true
 	var heads_changed := not _electric_applied or _last_heads != headlights_enabled
 	var policy_changed := _scene_light_revision != SceneLights.revision
-	if heads_changed:
-		_last_headlight_energy = 2.4 if headlights_enabled else 0.0
+	var gain := Lamps.lens_gain()
+	var lens_changed := not _electric_applied or Lamps.lens_moved(_lens_gain, gain)
+	if lens_changed:
+		_lens_gain = gain
+	if heads_changed or lens_changed:
+		_last_headlight_energy = Lamps.energy(Lamps.HEAD_CD) if headlights_enabled else 0.0
 		if _amber_marker != null:
-			_amber_marker.emission_energy_multiplier = 1.15 if headlights_enabled else 0.0
+			_amber_marker.emission_energy_multiplier = Lamps.lens_energy(1.15) if headlights_enabled else 0.0
 		for light in _headlight_lights:
 			Lamps.power(light, _last_headlight_energy)
 		for i in _headlight_materials.size():
-			_headlight_materials[i].emission_energy_multiplier = 1.9 if headlights_enabled else 0.0
+			_headlight_materials[i].emission_energy_multiplier = Lamps.lens_energy(1.9) if headlights_enabled else 0.0
 			_headlight_materials[i].albedo_color = _headlight_lens_colors[i] if headlights_enabled else _headlight_lens_colors[i] * 0.12
-	if heads_changed or policy_changed or _brake_lights != braking:
-		var energy := 0.30 if braking else 0.035 if headlights_enabled else 0.0
+	if heads_changed or policy_changed or lens_changed or _brake_lights != braking:
+		var energy := Lamps.energy(Lamps.STOP_CD if braking else Lamps.TAIL_CD if headlights_enabled else 0.0)
 		if not SceneLights.admits_detail(2): energy = 0.0
 		for beam in _brake_beams:
 			Lamps.power(beam, energy)
 		for i in _tail_materials.size():
-			_tail_materials[i].emission_energy_multiplier = Lamps.tail_energy(braking, headlights_enabled)
+			_tail_materials[i].emission_energy_multiplier = Lamps.lens_energy(Lamps.tail_energy(braking, headlights_enabled))
 			_tail_materials[i].albedo_color = _tail_lens_colors[i] if braking else _tail_lens_colors[i] * 0.14
-	if not _electric_applied or policy_changed or _reverse_lights != reversing:
-		var energy := 0.35 if reversing and SceneLights.admits_detail(2) else 0.0
+	if not _electric_applied or policy_changed or lens_changed or _reverse_lights != reversing:
+		var energy := Lamps.energy(Lamps.REVERSE_CD) if reversing and SceneLights.admits_detail(2) else 0.0
 		for beam in _reverse_beams:
 			Lamps.power(beam, energy)
 		for i in _reverse_materials.size():
-			_reverse_materials[i].emission_energy_multiplier = 1.25 if reversing else 0.0
+			_reverse_materials[i].emission_energy_multiplier = Lamps.lens_energy(1.25) if reversing else 0.0
 			_reverse_materials[i].albedo_color = _reverse_lens_colors[i] if reversing else _reverse_lens_colors[i] * 0.10
 	_scene_light_revision = SceneLights.revision
 	_electric_applied = true

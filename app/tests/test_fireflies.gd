@@ -84,7 +84,7 @@ func _test() -> void:
 		_plant(meadow, at)
 	meadow.add_child(_batch([Vector3(30, 0, 30)])) # read in the real renderer; all at the origin here
 	var hedge := Node3D.new()
-	hedge.name = "ImportedHedge"
+	hedge.name = "ImportedHedge_test" # scenery.gd names every hedge "ImportedHedge_<group id>"
 	field.add_child(hedge)
 	var clump := MeshInstance3D.new()
 	clump.mesh = BoxMesh.new()

@@ -116,7 +116,7 @@ func setup(field: Node3D, field_data: Dictionary, seed: int) -> bool:
 static func survey(field: Node3D, field_data: Dictionary, light_data: Dictionary, max_sites: int) -> PackedFloat64Array:
 	var cells := {} # Vector3i(kind, cx, cz) -> [sum Vector3, count]
 	var root := field.get_parent() if field.get_parent() != null else field
-	var sources := [["RunwayMeadow", Kind.MEADOW], ["ImportedHedge", Kind.EDGE], ["WoodlandEdges", Kind.EDGE],
+	var sources := [["RunwayMeadow", Kind.MEADOW], [StaticCasters.HEDGE_PREFIX + "*", Kind.EDGE], ["WoodlandEdges", Kind.EDGE],
 		["SparseImportedHedgeTrees", Kind.CANOPY], ["ImportedVegetationBatches", Kind.CANOPY],
 		["EmergentReeds", Kind.REEDS]]
 	for source: Array in sources:

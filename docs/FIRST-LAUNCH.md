@@ -241,7 +241,7 @@ The [overlay guide](plans/flight-overlays.md#presets-and-settings) covers every 
 ### Conditions
 
 - **Weather** sets wind, gusts, turbulence, field elevation, temperature, pressure and humidity. The wind direction is where it comes from. Restart repeats the same conditions. [Wind and atmosphere](WIND-ATMOSPHERE-REFERENCE.md)
-- **Time of day** changes only what you see. **Evening** advances at 20 times the flight clock. Adjust the sky in **Pause → Time of day & sky**. [Lighting](TIME-OF-DAY-PLAN.md)
+- **Time of day** changes only what you see. **Evening** advances at 20 times the flight clock. Adjust the sky in **Pause → Time of day & sky**. [Lighting](LIGHTING.md#choose-the-light)
 - **Battery.** Electric airplanes fly on a finite pack: voltage sags under load, and the speed controller cuts power when a cell gets too low. To fly without depletion, choose **Battery: ideal** under **More flight details** on Home. [Battery guide](plans/battery-realism.md#2-current-delivery)
 - **Crashes.** Light wingtip, tail or belly touches continue the flight and hard impacts end it. The wreck stays until you restart. [Crash scope](CRASH-DAMAGE-PLAN.md)
 - **Aircraft Workshop** builds and tests your own variants. [Workshop guide](AIRCRAFT-WORKSHOP.md)

@@ -2,7 +2,7 @@
 
 Programmable aircraft lighting works in flight and in the Workshop. This plan owns what is left: fitting accuracy, light leakage, target-hardware cost, imports and pilot readability. **Gate FW-N stays open until pilots can read the aircraft throughout a dusk or night flight.**
 
-[Current lighting guide](../AIRCRAFT-LIGHTING.md) · [Ownership](../TRACKS.md) · [Roadmap](../../ROADMAP.md) · [Field acceptance](../FIELD-WORLD-PLAN.md#acceptance-and-research) · [Raster local lights](raster-local-lighting.md)
+[How lighting works](../LIGHTING.md) · [Pilot controls](../AIRCRAFT-LIGHTING.md) · [Ownership](../TRACKS.md) · [Roadmap](../../ROADMAP.md) · [Field acceptance](../FIELD-WORLD-PLAN.md#acceptance-and-research) · [Local lights](local-lights.md)
 
 ## Status
 
@@ -104,7 +104,7 @@ Main tests: [geometry](../../app/tests/test_lighting_physical_geometry.gd) · [f
 
 ## Lamps that light their surroundings (FW-RGB-18)
 
-Origin: the [night light audit](../research/night-flight-lighting/night-light-audit-2026-12-11.md). Normal flights use one outward light per lamp, owned by the [raster plan](raster-local-lighting.md). The older single [lamp wash](../../app/render/lighting/lamp_wash.gd) remains for Workshop trials and configured rigs. No current session hands these lamps to ray tracing.
+Origin: the [night light audit](../research/night-flight-lighting/night-light-audit-2026-12-11.md). Normal flights use one outward light per lamp, owned by the [local-lights plan](local-lights.md). The older single [lamp wash](../../app/render/lighting/lamp_wash.gd) remains for Workshop trials and configured rigs. No current session hands these lamps to ray tracing.
 
 | Step | State | Remaining work and proof |
 | --- | --- | --- |

@@ -85,7 +85,7 @@ Proposed image targets, on a fixed clear night: lower panels gain at least 0.02 
 
 ## N5 — Prove isolation in raster and ray tracing
 
-Follow [local raster lighting](raster-local-lighting.md), [night flight](night-flight-lighting.md) and [ray tracing](optional-ray-tracing.md). A saved preference or launch option does not prove that tracing ran; keep the [controller's](../../app/render/ray_tracing/controller.gd) effective state with each capture.
+Follow [local lights](local-lights.md), [night flight](night-flight-lighting.md) and [ray tracing](optional-ray-tracing.md). A saved preference or launch option does not prove that tracing ran; keep the [controller's](../../app/render/ray_tracing/controller.gd) effective state with each capture.
 
 | Step | Prove | State |
 | --- | --- | --- |

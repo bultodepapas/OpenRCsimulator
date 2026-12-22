@@ -5,6 +5,7 @@ const GroundSceneLights := preload("res://render/lighting/scene_light_policy.gd"
 const Model := preload("res://vehicles/ground/monster_car_2_model.gd")
 const Effects := preload("res://vehicles/ground/ground_effects.gd")
 const Lights := preload("res://vehicles/ground/monster_car_2_lights.gd")
+const Exposure := preload("res://render/world/exposure.gd")
 const Activity := preload("res://vehicles/ground/ground_scene.gd")
 
 const LENS_NAMES := [
@@ -158,6 +159,16 @@ func _run() -> void:
 	var running_tail := _group_emission_level("stop", mesh_a, source_a)
 	var head_on := _role_energy(spots_a, "head")
 	check(is_equal_approx(head_on, head_day), "switched headlight output is independent of solar elevation")
+	# LGT-02: the same lamp at a night exposure. Beams hold; lenses keep their level on screen.
+	var lens_day := _group_emission_level("head", mesh_a, source_a)
+	var saved_exposure := Exposure.last
+	Exposure.set_value(6800.0)
+	nitro_lights_a.observe({}, 1.0, true, false, false)
+	check(is_equal_approx(_role_energy(spots_a, "head"), head_day), "headlight output is independent of exposure")
+	check(absf(_group_emission_level("head", mesh_a, source_a) / lens_day / (Exposure.lens_energy(4.0) / 4.0) - 1.0) < 0.03,
+		"the lit lens keeps its level on screen instead of clipping")
+	Exposure.set_value(saved_exposure)
+	nitro_lights_a.observe({}, 1.0, true, false, false)
 	check(_group_emission_level("head", mesh_a, source_a) > head_material_off,
 		"head lamp lens emission brightens when headlights switch on")
 	check(_group_emission_level("running", mesh_a, source_a) > 0.0,
@@ -475,8 +486,8 @@ func _activity_ui_test() -> void:
 	english.set_physics_process(false)
 	check(english.startup_error.is_empty() and english.session.tick == 0,
 		"nitro Activity prepares with audio/course visuals disabled and no physics ticks")
-	check(english._environment != null and english._environment.glow_enabled,
-		"Nitro Activity enables local Environment glow for its authored emissive lamps")
+	check(english._environment != null and not english._environment.glow_enabled,
+		"Nitro Activity follows the shared rule: no Environment glow (LGT-05)")
 	check(english._nitro_sound == null and english._sound == null,
 		"lighting Activity test does not create engine audio")
 	check(english._effects.headlights_enabled and not english._effects.auxiliary_enabled

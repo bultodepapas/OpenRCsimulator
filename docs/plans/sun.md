@@ -1,6 +1,6 @@
 # Sun: disc, glare and afterimage
 
-The sun disc, glare and optional afterimage are implemented. **Open:** SUN-08 pilot acceptance and target-device cost, and SUN-D1 eyewear. The [roadmap](../../ROADMAP.md) sets priority. [Moon](moon.md) owns the night source, and [time of day](../TIME-OF-DAY-PLAN.md) owns the clock.
+The sun disc, glare and optional afterimage are implemented. **Open:** SUN-08 pilot acceptance and target-device cost, and SUN-D1 eyewear. The [roadmap](../../ROADMAP.md) sets priority. [Moon](moon.md) owns the night source, and the [lighting guide](../LIGHTING.md#clock-pause-and-saved-flights) describes the clock.
 
 ## 1. Goal
 

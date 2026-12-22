@@ -1287,7 +1287,7 @@ uniform float opacity : hint_range(0.0, 0.35) = 0.0;
 void fragment() {
 	float radius = length(UV - vec2(0.5)) * 2.0;
 	float soft_edge = 1.0 - smoothstep(0.16, 1.0, radius);
-	ALBEDO = vec3(0.025, 0.031, 0.04);
+	ALBEDO = vec3(0.0); // unshaded: any other colour would glow at a night exposure
 	ALPHA = soft_edge * opacity;
 }
 """

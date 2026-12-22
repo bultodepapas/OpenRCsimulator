@@ -26,12 +26,12 @@ void fragment() {
 	float flute = 0.5 + 0.5 * cos(UV.x * 6.2831853 * 8.0);
 	flute = mix(flute, 0.5, smoothstep(0.2, 0.65, fwidth(UV.x) * 8.0));
 	vec3 opal = vec3(0.50, 0.52, 0.48) * (0.82 + 0.18 * flute);
-	ALBEDO = encode_for_engine(mix(opal, glass, glazing) * (1.0 - night_glow));
+	ALBEDO = encode_lit_for_engine(mix(opal, glass, glazing) * (1.0 - night_glow));
 	SPECULAR = mix(0.32, 0.5, glazing) * (1.0 - night_glow);
 	ROUGHNESS = mix(0.38, pane_roughness, glazing);
 	float night_detail = mix(0.70 + 0.30 * flute, 0.76 + 0.24 * (1.0 - UV.y), glazing);
 	float brightest = max(max(warm_tint.r, warm_tint.g), warm_tint.b);
 	vec3 capped = warm_tint * min(night_glow, display_cap * night_glow / max(brightest * world_exposure, 0.0001));
-	EMISSION = encode_for_engine(capped * night_detail);
+	EMISSION = encode_lit_for_engine(capped * night_detail);
 	ALPHA = pane * mix(mix(0.25, 0.70, grazing * glazing), mix(0.64, 0.48, glazing), night_glow);
 }

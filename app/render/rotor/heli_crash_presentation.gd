@@ -40,10 +40,6 @@ func configure(model: Dictionary,context: Dictionary) -> bool:
  effects.dust.scale_amount_max=.18
  effects.dust.initial_velocity_min=.35
  (effects.fragments.multimesh.mesh as BoxMesh).size=Vector3(.008,.003,.035)
- # Nonthermal ejecta receive the same field lighting as the wreck at night.
- for emitter: CPUParticles3D in [effects.dust,effects.touch_dust]:
-  var material: StandardMaterial3D=emitter.mesh.material
-  material.shading_mode=BaseMaterial3D.SHADING_MODE_PER_PIXEL
  audio=CrashAudio.new(); audio.name="HelicopterImpactAudio"; add_child(audio); audio.setup()
  _composite_dust=effects._particles(32,1.7,load("res://assets/crash/smoke.png"),false)
  _composite_dust.name="CompositeImpactDust"
@@ -57,7 +53,6 @@ func configure(model: Dictionary,context: Dictionary) -> bool:
  _composite_dust.scale_amount_max=.11
  _composite_dust.scale_amount_curve=effects._curve([Vector2(0,.4),Vector2(.5,1.5),Vector2(1,2.4)])
  _composite_dust.color_ramp=effects._gradient([Color(.38,.39,.40,0),Color(.46,.47,.48,.24),Color(.55,.56,.57,0)],[0.0,.08,1.0])
- (_composite_dust.mesh.material as StandardMaterial3D).shading_mode=BaseMaterial3D.SHADING_MODE_PER_PIXEL
  for emitter: CPUParticles3D in effects.emitters:
   _emitter_defaults.append({node=emitter,direction=emitter.direction,gravity=emitter.gravity})
  reset()

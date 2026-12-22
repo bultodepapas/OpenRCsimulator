@@ -30,5 +30,5 @@ void fragment() {
 	float run = 0.8 + 0.2 * smoothstep(0.2, 0.8, fract(along * edge.z - sim_clock * rate));
 	float modulation = mix(1.0, run, chase);
 	vec3 colour = mix(glow_color.rgb, vec3(1.0), clamp(flash, 0.0, 1.0));
-	ALBEDO = colour * falloff * (energy * modulation + flash * 1.5) * race_exposure_comp;
+	ALBEDO = colour * falloff * (energy * modulation + flash * 1.5) * race_exposure_comp / EXPOSURE; // world/stored_light.gd
 }

@@ -1,6 +1,6 @@
 # Visual quality and renderer selection
 
-Use this guide to identify the renderer a player actually runs and the evidence needed for a visual change. The [project roadmap](../ROADMAP.md) sets priorities. The [graphics tools](tools/graphics.md) cover capture and frame diagnosis.
+Use this guide to identify the renderer a player actually runs and the evidence needed for a visual change. The [project roadmap](../ROADMAP.md) sets priorities. The [graphics tools](tools/graphics.md) cover capture and frame diagnosis. [How dynamic lighting works](LIGHTING.md) explains light, exposure and lamps, and the [lighting plan](plans/dynamic-lighting.md) orders their improvement.
 
 ## Current implementation
 

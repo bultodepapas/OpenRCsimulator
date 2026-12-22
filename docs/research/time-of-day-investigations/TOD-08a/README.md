@@ -1,6 +1,6 @@
 # TOD-08a — Paired visual checkpoints
 
-Status: implemented and software-verified, 2026-10-10. Parent: [time-of-day plan](../../../TIME-OF-DAY-PLAN.md).
+Status: implemented and software-verified, 2026-10-10. Parent: [time-of-day plan](../../../plans/dynamic-lighting.md#time-of-day-steps).
 
 ## TOD-08a-R1 — Finite-fuel checkpoint integration
 

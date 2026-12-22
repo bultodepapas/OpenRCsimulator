@@ -343,8 +343,6 @@ func prepare_activity() -> void:
 		# Keep the close-course cap when global shadow preferences are previewed or reverted.
 		Atmosphere.ShadowSettings.set_distance_cap(sun, 35.0)
 		if enable_course_visual: CourseView.build(self, _course)
-	if _vehicle_entry.get("nitro", false) and enable_vehicle_effects:
-		GroundEffects.NitroLights.configure_environment(_environment)
 	camera = Camera3D.new()
 	camera.set_meta(CameraSettings.SUN_AFTERIMAGE_META, camera_preferences.get("camera_sun_afterimage", false))
 	# CAM-26: 5 cm, not 1 cm. The 24-bit depth step grows as z²/near (6 m at 1 km with 1 cm); the closest camera

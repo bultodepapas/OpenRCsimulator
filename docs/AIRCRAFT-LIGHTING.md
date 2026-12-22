@@ -1,6 +1,6 @@
 # Aircraft lighting
 
-Fixed-wing aircraft and the helicopter share a flight-local light selector. Fixed-wing Workshop builds can also save RGB strips, lamp colors and wingtip effects. Lights read the displayed aircraft pose and accepted telemetry. They consume no simulated battery or fuel and write no forces, controls or checkpoint state. [Presentation decisions](decisions/presentation.md#effects-consume-accepted-observations-and-per-instance-state) · [Night-flight qualification](plans/night-flight-lighting.md)
+Fixed-wing aircraft and the helicopter share a flight-local light selector. Fixed-wing Workshop builds can also save RGB strips, lamp colors and wingtip effects. Lights read the displayed aircraft pose and accepted telemetry. They consume no simulated battery or fuel and write no forces, controls or checkpoint state. [Presentation decisions](decisions/presentation.md#effects-consume-accepted-observations-and-per-instance-state) · [Night-flight qualification](plans/night-flight-lighting.md) · [How all lighting works](LIGHTING.md)
 
 ## Pilot controls and defaults
 

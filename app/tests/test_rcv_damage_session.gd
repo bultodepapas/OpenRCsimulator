@@ -169,6 +169,17 @@ func _run() -> void:
 		and impact.damage_visual_state().body_damage == 0.0 and impact.damage_visual_state().drive_scale == 1.0)
 	_check("reset restores intact initial condition", impact.reset() and impact.tick == 0
 		and impact.damage_visual_state().body_damage == 0.0)
+	_check("fault session steps before the observer fault", _resume(impact) and impact.tick_once(NEUTRAL))
+	var rollback: Dictionary = impact.sim.checkpoint()
+	var committed: PackedFloat64Array = impact.state_snapshot()
+	impact.sim.step()
+	impact._fail_tick(rollback, "observer")
+	_check("a rejected tick returns to the committed state", impact.fault_reason == "observer"
+		and impact.state_snapshot().to_byte_array() == committed.to_byte_array() and impact.paused)
+	impact.fault_reason = ""
+	impact._fail_tick({}, "observer")
+	_check("a refused rollback is reported in the fault", impact.fault_reason.begins_with("observer; ")
+		and impact.fault_reason.contains("refused the rollback"))
 	impact.free()
 	print("RCV damage Session: %d/%d checks passed" % [checks-failures, checks])
 	quit(1 if failures else 0)

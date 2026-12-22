@@ -539,14 +539,12 @@ func tick_once(sample: Dictionary) -> bool:
 		return false
 	var next_telemetry: Dictionary = _telemetry_for_model(next_state, _model, _road, effective_controls)
 	if not _telemetry_is_valid(next_telemetry):
-		sim.restore_checkpoint(rollback)
-		_fail_safe(str(next_telemetry.get("error", "ground-vehicle telemetry failed")))
+		_fail_tick(rollback, str(next_telemetry.get("error", "ground-vehicle telemetry failed")))
 		return false
 	var previous_damage: Dictionary = _damage.visual_state()
 	if not _damage.advance(_damage_observer_state(previous_state), _damage_observer_state(next_state),
 			_last_telemetry, next_telemetry, _model, DT):
-		sim.restore_checkpoint(rollback)
-		_fail_safe("ground-vehicle damage observer rejected the tick")
+		_fail_tick(rollback, "ground-vehicle damage observer rejected the tick")
 		return false
 	var next_damage: Dictionary = _damage.visual_state()
 	next_telemetry["damage"] = next_damage
@@ -750,7 +748,8 @@ func replay(controls: Variant, actions: Array = []) -> bool:
 		load_error = ""
 		return true
 	var replay_error := load_error
-	restore_checkpoint(before)
+	if not restore_checkpoint(before):
+		replay_error += "; the session before the replay could not be restored: " + load_error
 	load_error = replay_error
 	return false
 
@@ -2443,6 +2442,14 @@ func _set_paused(value: bool) -> void:
 		paused = value
 		if not _suppress_signals:
 			pause_changed.emit(paused)
+
+
+## An observer rejected a committed tick: return the kernel to `rollback`, then stop. A refused rollback leaves the
+## rejected tick in the kernel, so the fault says so.
+func _fail_tick(rollback: Dictionary, reason: String) -> void:
+	if not sim.restore_checkpoint(rollback):
+		reason += "; the kernel refused the rollback and still holds the rejected tick"
+	_fail_safe(reason)
 
 
 func _fail_safe(reason: String) -> void:

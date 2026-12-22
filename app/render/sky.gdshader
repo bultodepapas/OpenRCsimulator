@@ -29,6 +29,7 @@ uniform float column_weight = 1.0;
 #else
 const float column_weight = 1.0;
 #endif
+uniform float stored_gain = 1.0;                   // LGT-04: night light is stored brighter (world/stored_light.gd)
 uniform vec3 zenith_lin = vec3(0.076, 0.138, 0.287);
 uniform vec3 haze_lin = vec3(0.584, 0.768, 0.846); // fog_light_color.srgb_to_linear() * fog_light_energy
 uniform vec3 sun_dir = vec3(0.0, 0.707, 0.707);    // toward the sun == the light's basis.z
@@ -418,6 +419,6 @@ void sky() {
 #if CURRENT_RENDERER == RENDERER_COMPATIBILITY
 	COLOR = encode_for_engine(col);
 #else
-	COLOR = col;
+	COLOR = col * stored_gain;
 #endif
 }

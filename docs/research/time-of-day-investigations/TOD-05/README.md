@@ -1,6 +1,6 @@
 # TOD-05 — Direct flight and visual provenance
 
-Status: implemented; focused and rendered checks pass, 2026-10-10. Parent: [time-of-day plan](../../../TIME-OF-DAY-PLAN.md).
+Status: implemented; focused and rendered checks pass, 2026-10-10. Parent: [time-of-day plan](../../../plans/dynamic-lighting.md#time-of-day-steps).
 
 Direct launch accepts `--time-of-day=HH:MM[:SS]`, optional `--date=YYYY-MM-DD`, or a complete `--lighting-config=/absolute/path.json`. The complete format is the same validated `openrc-lighting v1` dictionary used by Home. File input cannot be combined with individual lighting overrides. `--lighting=legacy` selects the existing appearance; no lighting flags preserve the old default. Technical routes never load the player's preferences. Malformed explicit input fails before a flight or trace starts.
 

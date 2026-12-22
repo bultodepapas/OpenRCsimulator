@@ -344,6 +344,9 @@ static func _replay(session: Node, field: Dictionary, head: Dictionary, read: Di
 			or (not recorded_crash.is_empty() and int(recorded_crash.tick) != int(replayed_crash.tick) + offset):
 		report.error = "Replay terminal outcome differs from the recording."
 		return report
+	if bool(report.get("solver_changed", true)):
+		report.error = "Every frame matched, but the solver identity changed: not an exact replay."
+		return report
 	report.exact = true
 	report.ok = true
 	return report

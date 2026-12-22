@@ -257,7 +257,7 @@ Start a new tier only when captures show its trigger. Write its specification fi
 | VQ-RT-P1 · NVIDIA path tracer | [Trial stopped](../research/ray-tracing/VQ-RT-P1/README.md): the game's shaders do not compile there | Reopen if the fork gains ray-differential support for custom shaders |
 | VQ-RT-P2 · Reference renderer | [Offline accumulation](../research/ray-tracing/VQ-RTL-P2/README.md) as VQ-RTL-P2 | A paused-view mode needs its own plan |
 
-New lights come from their owners: [FW-RGB-18](night-flight-lighting.md#lamps-that-light-their-surroundings-fw-rgb-18) for aircraft and [FW-91 to FW-96](../FIELD-WORLD-PLAN.md#night-light-review-fw-9196) for the field. The [scene-light setting](adaptive-lighting-budget.md) governs how many are drawn; at Maximum, submit every eligible active light that fits the renderer and record any limit. [Content census for tiers 3 to 6](../research/ray-tracing/2026-12-11-next-tier-inputs.md)
+New lights come from their owners: [FW-RGB-18](night-flight-lighting.md#lamps-that-light-their-surroundings-fw-rgb-18) for aircraft and [FW-91 to FW-96](../FIELD-WORLD-PLAN.md#night-light-review-fw-9196) for the field. The [scene-light setting](local-lights.md#levels-and-budget) governs how many are drawn; at Maximum, submit every eligible active light that fits the renderer and record any limit. [Content census for tiers 3 to 6](../research/ray-tracing/2026-12-11-next-tier-inputs.md)
 
 ### 6.5 Platforms
 

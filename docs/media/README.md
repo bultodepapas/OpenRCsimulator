@@ -2,7 +2,7 @@
 
 ## README gallery
 
-The [root README](../../README.md) opens with four unedited 1280×720 PNGs from the [v0.6.14 visual capture run](https://github.com/bultodepapas/OpenRCsimulator/actions/runs/50562848350) at `c69691162`. The screenshots come from the tagged source running in CI. The runway and chase views show the same scripted Ugly Stick takeoff at 0 and 10 seconds in Godot 4.8 beta2 with llvmpipe. Home and Controls are separate interface captures. The originals in `captures-app` matched their scenario and UI SHA-256 records.
+The [root README](../../README.md) uses three of these four unedited 1280×720 PNGs (Home, Chase and Controls) from the [v0.6.14 visual capture run](https://github.com/bultodepapas/OpenRCsimulator/actions/runs/50562848350) at `c69691162`. The screenshots come from the tagged source running in CI. The runway and chase views show the same scripted Ugly Stick takeoff at 0 and 10 seconds in Godot 4.8 beta2 with llvmpipe. Home and Controls are separate interface captures. The originals in `captures-app` matched their scenario and UI SHA-256 records.
 
 | View | Source frame | SHA-256 prefix |
 | --- | --- | --- |
@@ -10,6 +10,31 @@ The [root README](../../README.md) opens with four unedited 1280×720 PNGs from 
 | [Home](v0614-home.png) | `ui-home-en.png` | `0236be1d90f5b7d1` |
 | [Chase](v0614-chase.png) | `chase/t010.0.png` | `49a72a9f50da035d` |
 | [Controls](v0614-controls.png) | `ui-hint-en.png` | `d95c7ab5ec241aa5` |
+
+### High-detail flight gallery
+
+Captured on 2026-12-22 on native Windows with an RTX 3090, from source `7ddc5a357` and Godot 4.8 beta2. The capture copy set the renderer to Forward+. Window 2560×1440, render scale 1.5, MSAA 8×, with Scene detail Extreme, Aircraft detail Full, Skin quality High, Ground and Shadows Ultra, Photographic daylight and High lens effects.
+
+Scripted stick inputs flew each model in the running simulator. The flight was paused for each picture, with an orbit camera and the interface hidden. The stills were scaled to 1920×1080 and saved as WebP, with no color or content edits. These pictures show appearance only: they are not evidence of flight accuracy or frame rate.
+
+| Image | View | SHA-256 prefix |
+| --- | --- | --- |
+| [flight-roll-kyoto.webp](flight-roll-kyoto.webp) | Extra 300 EP, Radiolink T16D livery, rolling over Kyoto · Pontocho; golden hour | `039e440d39067d41` |
+| [skins-mega-stick.webp](skins-mega-stick.webp) | Mega Stick, seven finishes in one pose over Club field | `aa6e382e23a3458a` |
+| [flight-extra-300-ep-kyoto.webp](flight-extra-300-ep-kyoto.webp) | Extra 300 EP, Radiolink T16D livery, Kyoto · Pontocho; sunset | `12cf8ca0706639a2` |
+| [flight-p51-golden-hour.webp](flight-p51-golden-hour.webp) | P-51D Mustang, Club field; golden hour | `0911e314e04c75fb` |
+| [flight-corsair-golden-hour.webp](flight-corsair-golden-hour.webp) | F4U Corsair, Club field; golden hour | `436835f589b23d24` |
+| [flight-mega-stick-blue-hour.webp](flight-mega-stick-blue-hour.webp) | Mega Stick, Stik Rubí y Cromo; blue hour | `98e55cf7ee0a240a` |
+| [flight-big-gasser-storm.webp](flight-big-gasser-storm.webp) | Big Gasser 123, DIAMOND; electrical storm | `2dede2e2fa3e6721` |
+| [flight-twin-porter-club-field.webp](flight-twin-porter-club-field.webp) | Twin Porter RC, Noche de Marfil; golden hour | `7836a3e3b7ca5051` |
+| [flight-moonrunner-club-field.webp](flight-moonrunner-club-field.webp) | MoonRunner X99; golden hour | `0ff2184617568ace` |
+| [flight-extra-300s-knife-edge.webp](flight-extra-300s-knife-edge.webp) | Extra 300S .60, Jumper RC T15; golden hour | `e62da0c0dd00d470` |
+| [flight-ugly-stick-sunset.webp](flight-ugly-stick-sunset.webp) | Ugly Stick, Honeybee covering; golden hour | `685c50441d95297b` |
+| [flight-night-lights.webp](flight-night-lights.webp) | Extra 300S .60 with its light strips on; night | `3ee5f5d1b2869263` |
+
+- **Roll animation.** 96 frames, one every 8 physics ticks (30 frames per second of simulated time), at 1280×720. The last 8 frames fade into the first 8 so that it loops.
+- **Skins animation.** Seven paused flights in the same pose, cropped to the aircraft, with short cross-fades between them. The background moves slightly because each finish was flown separately.
+- **Liveries.** The partner liveries shown are recorded in [brand permissions](../../site/BRANDS.md). The FAUXRARI and JETI finishes were left out because no permission is recorded there.
 
 ### Earlier captures
 

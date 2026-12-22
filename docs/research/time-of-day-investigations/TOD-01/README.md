@@ -2,7 +2,7 @@
 
 2026-10-10 · **Status: rendered Compatibility experiment complete; no production renderer changes.**
 
-Owning plan: [TIME-OF-DAY-PLAN](../../../TIME-OF-DAY-PLAN.md). The probe compares the pinned production sky's QUALITY, INCREMENTAL and REALTIME radiance update modes, and records the existing app's default legacy capture before implementation.
+Owning plan: [time-of-day steps](../../../plans/dynamic-lighting.md#time-of-day-steps). The probe compares the pinned production sky's QUALITY, INCREMENTAL and REALTIME radiance update modes, and records the existing app's default legacy capture before implementation.
 
 ## Result
 

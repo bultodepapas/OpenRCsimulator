@@ -2,7 +2,7 @@
 
 2026-10-10 · **Status: implementation integrated; focused tests pass; all post-integration app-check blocks pass across split execution.**
 
-Step prefix: TOD. Owning plan: [TIME-OF-DAY-PLAN](../../../TIME-OF-DAY-PLAN.md). This report covers TOD-02a (validated configuration and fixed local time) and TOD-02b (float64 solar position and event presets).
+Step prefix: TOD. Owning plan: [time-of-day steps](../../../plans/dynamic-lighting.md#time-of-day-steps). This report covers TOD-02a (validated configuration and fixed local time) and TOD-02b (float64 solar position and event presets).
 
 ## Configuration contract
 

@@ -1,0 +1,382 @@
+## LGT-01 · The lighting reference set: the same views and grey cards at every hour, with numbers beside the images.
+## One command, one fresh directory. Rendered runs only; nothing here steps the simulation.
+##
+##   godot --path app --rendering-method gl_compatibility --script res://tests/capture_lighting.gd -- \
+##       --out=/abs/new-dir [--times=day,night] [--subjects=field,crash,mt8-bisonte] [--size=1920x1080] [--sun=2] [--stored=0]
+##
+## `--sun=2` is the control: it doubles the direct light, and the card readings must report it.
+## `--stored=0` turns off the factor that Forward+ and Mobile store night light with (render/world/stored_light.gd).
+## Apart from bands in very dark areas, both images must match. A difference means a light source missed the factor.
+extends SceneTree
+
+const Atmosphere := preload("res://render/atmosphere.gd")
+const SkyConfig := preload("res://environment/sky_appearance_config.gd")
+const Flight := preload("res://main.gd")
+const Conditions := preload("res://render/world/conditions.gd")
+const World := preload("res://render/world/world.gd")
+const Frames := preload("res://render/frames.gd")
+const ViewportColor := preload("res://render/viewport_color.gd")
+const CrashEffects := preload("res://render/crash/effects.gd")
+const GROUND_SCENE := "res://vehicles/ground/ground_scene.gd"
+const TRUCKS := ["mt8-bisonte", "monster-car-2", "sendero-318"]
+
+## Label -> [time preset ("" = the fixed Day), sky card].
+const TIMES := {
+	day = ["", "classic"],
+	golden_hour = ["golden_hour", "classic"],
+	sunset = ["sunset", "classic"],
+	blue_hour = ["blue_hour", "classic"],
+	night = ["night", "classic"],
+	night_dark = ["night_dark", "classic"],
+	overcast_noon = ["noon", "overcast"],
+	storm_night = ["night", "electrical_storm"],
+}
+## Lambert cards in linear light. Black and white bracket the grey, so clipping and a wrong scale both show.
+const CARDS := {grey = 0.18, white = 0.90, black = 0.03}
+const CARD_M := 0.30
+## Open turf beside the pilot station, clear of masts, people and the runway edge (render space).
+const CARD_AT := Vector3(6.0, 1.2, 6.0)
+const NEAR_WHITE := 250
+const NEAR_BLACK := 3
+
+var _out := ""
+var _size := Vector2i(1920, 1080)
+var _sun_scale := 1.0
+var _errors: Array[String] = []
+var _report := {}
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	var times: Array = TIMES.keys()
+	var subjects: Array = ["field"]
+	for arg in OS.get_cmdline_user_args():
+		var kv := arg.trim_prefix("--").split("=", true, 1)
+		if kv.size() != 2:
+			continue
+		match kv[0]:
+			"out": _out = kv[1]
+			"times": times = Array(kv[1].split(","))
+			"subjects": subjects = Array(kv[1].split(","))
+			"sun": _sun_scale = float(kv[1])
+			"stored": World.StoredLight.enabled = kv[1] != "0"
+			"size":
+				var wh := kv[1].split("x")
+				_size = Vector2i(int(wh[0]), int(wh[1])) if wh.size() == 2 else Vector2i.ZERO
+	for time: String in times:
+		if not TIMES.has(time):
+			_errors.append("unknown time " + time)
+	for subject: String in subjects:
+		if subject not in ["field", "crash"] and subject not in TRUCKS:
+			_errors.append("unknown subject " + subject)
+	if DisplayServer.get_name() == "headless" or _size.x < 320 or _size.y < 180 or _sun_scale <= 0.0 \
+			or not _out.is_absolute_path() or DirAccess.dir_exists_absolute(_out) or not _errors.is_empty() \
+			or DirAccess.make_dir_recursive_absolute(_out) != OK:
+		printerr("Needs a display, known --times and --subjects, and a fresh absolute --out directory. ", _errors)
+		quit(2)
+		return
+	root.size = _size
+	root.msaa_3d = Viewport.MSAA_4X
+	root.scaling_3d_scale = 1.0
+	for time: String in times:
+		_report[time] = {}
+		for subject: String in subjects:
+			if subject in ["field", "crash"]:
+				await _field(time, subject == "crash")
+			else:
+				await _truck(time, subject)
+	Conditions.session_preset = ""
+	var file := FileAccess.open(_out.path_join("report.json"), FileAccess.WRITE)
+	if file == null:
+		quit(2)
+		return
+	file.store_string(JSON.stringify({format = "openrc-lighting-reference v1", size = [_size.x, _size.y],
+		renderer = RenderingServer.get_current_rendering_method(), device = RenderingServer.get_video_adapter_name(),
+		engine = Engine.get_version_info().string, sun_scale = _sun_scale, stored = World.StoredLight.supported(), times = _report, errors = _errors}, "  ", true, true))
+	file.close()
+	print("Lighting reference: ", times.size(), " times, ", subjects, ", errors=", _errors)
+	quit(0 if _errors.is_empty() else 1)
+
+
+func _field(time: String, crash: bool) -> void:
+	Conditions.session_preset = TIMES[time][0]
+	var flight := Flight.new()
+	flight.interactive_start = true
+	flight.user_args = PackedStringArray(["--soundscape=off"])
+	flight.start_choice = Flight.FlightSession.START_RUNWAY
+	flight.sky_config = SkyConfig.for_preset(TIMES[time][1])
+	root.add_child(flight)
+	if not flight.startup_error.is_empty() or flight.session == null:
+		_errors.append("%s flight: %s" % [time, flight.startup_error])
+		flight.free()
+		return
+	flight.process_mode = Node.PROCESS_MODE_DISABLED
+	flight.recorder.detach()
+	flight.set_overlays_visible(false)
+	for layer: Node in flight.find_children("*", "CanvasLayer", true, false):
+		(layer as CanvasLayer).visible = false
+	flight.session.sim.set_paused(true)
+	var pose := flight._pose_of(flight.session.sim.state)
+	flight._render_pose(pose, flight.session.surfaces(), 0.0)
+	flight._sun.light_energy *= _sun_scale
+	var out := {}
+	var at: Vector3 = pose.pos
+	if crash:
+		_report[time].crash = await _crash(time, flight, at)
+		flight.free()
+		await process_frame
+		return
+	out.pilot = await _shot(time + "-pilot", flight._camera, flight._env, at)
+	_aim(flight._camera, at + Vector3(1.4, 0.62, 2.5), at, 40.0)
+	out.chase = await _shot(time + "-chase", flight._camera, flight._env, at)
+	# Straight north, well above the ridge: only sky, so its colour count exposes bands.
+	_aim(flight._camera, CARD_AT, CARD_AT + Vector3(0, 0.9, -1), 60.0)
+	out.sky = await _shot(time + "-sky", flight._camera, flight._env, at)
+	out.cards = await _cards(flight, time)
+	_report[time].field = out
+	flight.free()
+	await process_frame
+
+
+## The stock fuel-fire presentation on a parked aircraft: first the ignition flash, then the steady fire and smoke.
+## The particles are advanced by preprocessing, so the picture does not depend on the frame rate.
+func _crash(time: String, flight: Flight, at: Vector3) -> Dictionary:
+	var fx := CrashEffects.new()
+	flight.add_child(fx)
+	fx.process_mode = Node.PROCESS_MODE_ALWAYS
+	fx.prepare()
+	var report := {"class": 4, "severity": 1.0, "component_group": "fuselage", "tank_ruptured": true, "surface": "grass"}
+	fx.start(Vector3(at.x, 0.0, at.z) + Vector3(0.5, 0, 0), Vector3(6, -6, 0), report, 1.28, true, Vector3.ZERO)
+	fx.apply_energy(CrashEffects.energy_outcome({kerosene = 1.28}, report, true, true))
+	_aim(flight._camera, at + Vector3(1.9, 1.1, 3.4), at + Vector3(0, 0.35, 0), 48.0)
+	_settle(flight._camera, flight._env, at)
+	var out := {}
+	for moment: Array in [["flash", 0.06, 0.12], ["fire", 1.6, 1.6]]:
+		fx.update(float(moment[1]), false)
+		for emitter: CPUParticles3D in fx.emitters:
+			if emitter.emitting:
+				emitter.speed_scale = 1.0 # preprocessing scales with it, so freeze only after that frame
+				emitter.preprocess = float(moment[2])
+				emitter.restart()
+		await process_frame
+		await process_frame
+		for emitter: CPUParticles3D in fx.emitters:
+			emitter.speed_scale = 0.0
+		out[moment[0]] = await _shot("%s-crash-%s" % [time, moment[0]], flight._camera, flight._env, at)
+		out[moment[0]].light_energy = fx.light.light_energy
+	return out
+
+
+func _truck(time: String, id: String) -> void:
+	Conditions.session_preset = TIMES[time][0]
+	var scene: Node = load(GROUND_SCENE).new()
+	scene.enable_audio = false
+	scene.vehicle_id = id
+	scene.checkpoint_path = "user://lighting-reference/%s.json" % id
+	scene.sky_config = SkyConfig.for_preset(TIMES[time][1])
+	root.add_child(scene)
+	if not scene.startup_error.is_empty() or scene.camera == null or scene._environment == null:
+		_errors.append("%s %s: %s" % [time, id, scene.startup_error])
+		scene.free()
+		return
+	scene._process(0.0)
+	scene.process_mode = Node.PROCESS_MODE_DISABLED
+	for layer: Node in scene.find_children("*", "CanvasLayer", true, false):
+		(layer as CanvasLayer).visible = false
+	var vehicle: Node3D = scene.visual.root
+	var frame := vehicle.global_transform
+	var centre := frame.origin + Vector3(0, 0.12, 0)
+	var fx: Node = scene._effects
+	var out := {}
+	fx.headlights_enabled = true
+	fx.auxiliary_enabled = true
+	fx.neon_enabled = true
+	_aim(scene.camera, centre + frame.basis * Vector3(-0.85, 0.42, -1.25), centre + frame.basis * Vector3(0, 0, -0.15), 48.0)
+	_settle(scene.camera, scene._environment, centre)
+	fx.refresh_lights({})
+	out.front = await _shot("%s-%s-front" % [time, id], scene.camera, scene._environment, centre, vehicle)
+	_aim(scene.camera, centre + frame.basis * Vector3(0.85, 0.42, 1.25), centre, 48.0)
+	_settle(scene.camera, scene._environment, centre)
+	fx.refresh_lights({"brake": 1.0})
+	out.rear = await _shot("%s-%s-rear" % [time, id], scene.camera, scene._environment, centre, vehicle)
+	fx.headlights_enabled = false
+	fx.auxiliary_enabled = false
+	fx.neon_enabled = false
+	fx.refresh_lights({})
+	out.unlit = await _shot("%s-%s-unlit" % [time, id], scene.camera, scene._environment, centre, vehicle)
+	_report[time][id] = out
+	scene.free()
+	await process_frame
+
+
+static func _aim(camera: Camera3D, eye: Vector3, target: Vector3, fov: float) -> void:
+	camera.fov = fov
+	camera.look_at_from_position(eye, target, Vector3.UP)
+
+
+## Snap the exposure to its settled value for this view. Lamps that follow exposure must be updated after it.
+static func _settle(camera: Camera3D, env: Environment, target: Vector3) -> void:
+	if not Atmosphere.state.is_empty():
+		World._adapt_clock = -1.0
+		World.adapt(env, target, 0.0, World.ground_share(camera))
+
+
+## Settle the exposure on `target`, draw, save the display image and measure it.
+func _shot(label: String, camera: Camera3D, env: Environment, target: Vector3, subject: Node3D = null) -> Dictionary:
+	_settle(camera, env, target)
+	var image := ViewportColor.display_image(await _frame(), root.use_hdr_2d)
+	image.convert(Image.FORMAT_RGB8)
+	if image.get_size() != _size or image.save_png(_out.path_join(label + ".png")) != OK:
+		_errors.append("invalid capture " + label)
+		return {}
+	var result := _measure(image, Rect2i(Vector2i.ZERO, _size))
+	result.exposure = env.tonemap_exposure
+	if subject != null:
+		result.subject = _measure(image, _screen_box(camera, subject))
+	return result
+
+
+func _frame() -> Image:
+	for i in 6:
+		await RenderingServer.frame_post_draw
+	return root.get_texture().get_image()
+
+
+## Shares of near-white and near-black pixels, the mean level, and how many different colours the area holds.
+static func _measure(image: Image, area: Rect2i) -> Dictionary:
+	area = area.intersection(Rect2i(Vector2i.ZERO, image.get_size()))
+	var data := image.get_data()
+	var width := image.get_width()
+	var white := 0
+	var black := 0
+	var total := 0
+	var colours := {}
+	for y in range(area.position.y, area.end.y):
+		var at := (y * width + area.position.x) * 3
+		for x in area.size.x:
+			var r := data[at]
+			var g := data[at + 1]
+			var b := data[at + 2]
+			at += 3
+			if r >= NEAR_WHITE and g >= NEAR_WHITE and b >= NEAR_WHITE:
+				white += 1
+			elif r <= NEAR_BLACK and g <= NEAR_BLACK and b <= NEAR_BLACK:
+				black += 1
+			total += r + g + b
+			colours[(r << 16) | (g << 8) | b] = true
+	var pixels := maxi(area.get_area(), 1)
+	return {near_white_pct = 100.0 * white / pixels, near_black_pct = 100.0 * black / pixels,
+		mean = total / (3.0 * pixels), colours = colours.size()}
+
+
+static func _screen_box(camera: Camera3D, subject: Node3D) -> Rect2i:
+	var box := Rect2()
+	var first := true
+	for node: Node in subject.find_children("*", "MeshInstance3D", true, false):
+		var mesh := node as MeshInstance3D
+		if mesh.mesh == null or not mesh.is_visible_in_tree():
+			continue
+		var bounds := mesh.get_aabb()
+		for i in 8:
+			var point := mesh.global_transform * bounds.get_endpoint(i)
+			if camera.is_position_behind(point):
+				continue
+			var at := camera.unproject_position(point)
+			box = Rect2(at, Vector2.ZERO) if first else box.expand(at)
+			first = false
+	return Rect2i(box)
+
+
+## Card luminance in scene units (1.0 = a perfect white surface under 100,000 lx), read before the tone curve.
+## `up` faces the sky, `down` faces the ground, `sun` and `shade` stand upright toward and away from the light.
+## Each reading holds the fill (sky and ambient) and the sun or moon apart. Compatibility needs that: it adds a
+## shadowed sun after encoding to sRGB, so its total is brighter than the sum of the two.
+func _cards(flight: Flight, time: String) -> Dictionary:
+	var holder := Node3D.new()
+	flight.add_child(holder)
+	var camera := Camera3D.new()
+	camera.near = 0.05
+	camera.far = 4000.0
+	camera.fov = 30.0
+	holder.add_child(camera)
+	var previous := flight._camera
+	var env := flight._env
+	_settle(previous, env, CARD_AT)
+	camera.make_current()
+	var exposure := env.tonemap_exposure
+	var tone := env.tonemap_mode
+	var hdr := root.use_hdr_2d
+	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
+	root.use_hdr_2d = true
+	var sun := flight._sun
+	var toward := sun.global_transform.basis.z
+	var level := Vector3(toward.x, 0, toward.z).normalized()
+	var facing := {up = Vector3.UP, down = Vector3.DOWN, sun = level, shade = -level}
+	var encoded := RenderingServer.get_current_rendering_method() == "gl_compatibility"
+	var compensation := Atmosphere.shadow_compensation()
+	var out := {exposure = exposure, light_up = maxf(toward.y, 0.0), encoded = encoded}
+	for id: String in facing:
+		for tone_id: String in (CARDS if id == "up" else {grey = CARDS.grey}):
+			var card := _card(float(CARDS[tone_id]))
+			holder.add_child(card)
+			var normal: Vector3 = facing[id]
+			var up := Vector3.FORWARD if absf(normal.y) > 0.9 else Vector3.UP
+			# A quad faces +Z and looking_at aims -Z, so aim it away from the reader.
+			card.global_transform = Transform3D(Basis.looking_at(-normal, up), CARD_AT)
+			camera.look_at_from_position(CARD_AT + normal * 0.35, CARD_AT, up)
+			var total := _patch(await _frame())
+			var shown := sun.visible
+			sun.visible = false
+			var fill := _patch(await _frame())
+			sun.visible = shown
+			var light := total - fill
+			if encoded:
+				light = _decode(light) / compensation
+				fill = _decode(fill)
+			out[id if tone_id == "grey" else id + "_" + tone_id] = {fill = _list(fill / exposure), light = _list(light / exposure)}
+			card.free()
+	root.use_hdr_2d = hdr
+	env.tonemap_mode = tone
+	previous.make_current()
+	holder.free()
+	return out
+
+
+static func _card(reflectance: float) -> MeshInstance3D:
+	var card := MeshInstance3D.new()
+	var quad := QuadMesh.new()
+	quad.size = Vector2.ONE * CARD_M
+	card.mesh = quad
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color(reflectance, reflectance, reflectance).linear_to_srgb()
+	material.diffuse_mode = BaseMaterial3D.DIFFUSE_LAMBERT
+	material.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+	material.metallic_specular = 0.0
+	card.material_override = material
+	return card
+
+
+## Mean of the image centre, as stored.
+static func _patch(image: Image) -> Vector3:
+	var sum := Vector3.ZERO
+	var centre := image.get_size() / 2
+	for y in range(-20, 20, 2):
+		for x in range(-20, 20, 2):
+			var pixel := image.get_pixelv(centre + Vector2i(x, y))
+			sum += Vector3(pixel.r, pixel.g, pixel.b)
+	return sum / 400.0
+
+
+## The inverse of Compatibility's own sRGB fit, which has no linear toe.
+static func _decode(value: Vector3) -> Vector3:
+	var out := Vector3.ZERO
+	for i in 3:
+		out[i] = pow((value[i] + 0.055) / 1.055, 2.4) if value[i] > 0.0 else 0.0
+	return out
+
+
+static func _list(value: Vector3) -> Array:
+	return [value.x, value.y, value.z]

@@ -2,7 +2,7 @@
 
 2026-10-10 · **Status: rendered matrix and production-sky controls complete; hardware and pilot validation remain open.**
 
-Owning plan: [TIME-OF-DAY-PLAN](../../../TIME-OF-DAY-PLAN.md). This report records the integrated render captures and a bounded cloud/horizon shader control. It does not claim calibrated sky radiance, aircraft visibility acceptance, or target-GPU performance.
+Owning plan: [time-of-day steps](../../../plans/dynamic-lighting.md#time-of-day-steps). This report records the integrated render captures and a bounded cloud/horizon shader control. It does not claim calibrated sky radiance, aircraft visibility acceptance, or target-GPU performance.
 
 ## Render matrix
 

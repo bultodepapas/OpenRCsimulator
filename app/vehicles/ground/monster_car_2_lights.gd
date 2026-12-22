@@ -28,6 +28,7 @@ var _group_energy := {}
 var _body: MeshInstance3D
 var _prepared := false
 var _last_night := -1.0
+var _lens_gain := 1.0
 var _last_heads := false
 var _last_aux := false
 var _last_neon := false
@@ -112,7 +113,6 @@ func prepare(visual: Dictionary) -> bool:
 	var roof := _center_in_vehicle(meshes.LED_Techo, vehicle)
 	_auxiliary = Lamps.spot(self, "AuxiliaryRoofBeam", roof + Vector3(0, 0, -0.012),
 		Vector3(0, -0.065, -1), AUX_WHITE, 11.0, 16.0, 22.0, 10.0)
-	_auxiliary.spot_attenuation = 0.88
 	var neon_center := _center_in_vehicle(meshes.Neon_Lateral, vehicle)
 	_underglow = Lamps.spot(self, "NeonGroundWash", neon_center + Vector3(0, -0.008, 0),
 		Vector3.DOWN, neon_color, 0.8, 78.0, 6.0, 4.0)
@@ -138,10 +138,12 @@ func observe(controls: Dictionary, night_weight: float, heads: bool, auxiliary: 
 	var brake := Lamps.braking(controls)
 	var shown := _body.is_visible_in_tree()
 	_last_night = night
-	if _scene_light_revision == SceneLights.revision and heads == _last_heads and auxiliary == _last_aux \
+	var gain := Lamps.lens_gain()
+	if not Lamps.lens_moved(_lens_gain, gain) and _scene_light_revision == SceneLights.revision and heads == _last_heads and auxiliary == _last_aux \
 			and neon == _last_neon and brake == _last_brake and shown == _last_visible:
 		return
 	_scene_light_revision = SceneLights.revision
+	_lens_gain = gain
 	_last_heads = heads
 	_last_aux = auxiliary
 	_last_neon = neon
@@ -154,13 +156,16 @@ func observe(controls: Dictionary, night_weight: float, heads: bool, auxiliary: 
 	_set_group("tail", Lamps.tail_energy(brake, heads))
 	_set_group("neon", 2.4 if neon else 0.0)
 	_set_group("accent", 0.35 if neon else 0.0)
-	for light in headlights: Lamps.power(light, 2.1 if heads and shown else 0.0)
-	Lamps.power(_auxiliary, 3.2 if auxiliary and shown and SceneLights.admits_detail(2) else 0.0)
-	Lamps.power(_underglow, 0.65 if neon and shown and SceneLights.admits_detail(4) else 0.0)
-	Lamps.power(_stop_spill, (0.65 if brake else 0.07 if heads else 0.0) if shown and SceneLights.admits_detail(2) else 0.0)
+	for light in headlights: Lamps.power(light, Lamps.energy(Lamps.HEAD_CD) if heads and shown else 0.0)
+	Lamps.power(_auxiliary, Lamps.energy(Lamps.ROOF_BAR_CD) if auxiliary and shown and SceneLights.admits_detail(2) else 0.0)
+	Lamps.power(_underglow, Lamps.energy(Lamps.NEON_CD) if neon and shown and SceneLights.admits_detail(4) else 0.0)
+	# One spill stands for both rear clusters.
+	var rear_cd := 2.0 * (Lamps.STOP_CD if brake else Lamps.TAIL_CD if heads else 0.0)
+	Lamps.power(_stop_spill, Lamps.energy(rear_cd) if shown and SceneLights.admits_detail(2) else 0.0)
 
 
-func _set_group(group: String, energy: float) -> void:
+func _set_group(group: String, day_level: float) -> void:
+	var energy := Lamps.lens_energy(day_level)
 	if _group_energy[group] == energy: return
 	_group_energy[group] = energy
 	for material: StandardMaterial3D in _groups[group]:
@@ -188,13 +193,3 @@ func diagnostic_snapshot() -> Dictionary:
 
 static func _center_in_vehicle(mesh: MeshInstance3D, vehicle: Node3D) -> Vector3:
 	return vehicle.to_local(mesh.to_global(mesh.get_aabb().get_center()))
-
-
-## Only this activity's Environment; no global renderer or shared world settings change.
-static func configure_environment(environment: Environment) -> void:
-	if environment == null: return
-	environment.glow_enabled = true
-	environment.glow_intensity = 0.28
-	environment.glow_bloom = 0.0
-	environment.glow_hdr_threshold = 0.92
-	environment.glow_hdr_scale = 0.3

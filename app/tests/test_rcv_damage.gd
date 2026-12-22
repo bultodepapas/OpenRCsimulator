@@ -465,6 +465,15 @@ func _test_view() -> void:
 			var z_shift := copied_vertices[vertex_index].z - source_vertices[vertex_index].z
 			largest_front_z_shift = maxf(largest_front_z_shift, z_shift)
 			smallest_front_z_shift = minf(smallest_front_z_shift, z_shift)
+	var mean_facing := 1.0
+	for surface in source_mesh.get_surface_count():
+		var source_normals: PackedVector3Array = source_mesh.surface_get_arrays(surface)[Mesh.ARRAY_NORMAL]
+		var dented_normals: PackedVector3Array = body.mesh.surface_get_arrays(surface)[Mesh.ARRAY_NORMAL]
+		var facing := 0.0
+		for vertex_index in source_normals.size():
+			facing += source_normals[vertex_index].dot(dented_normals[vertex_index])
+		mean_facing = minf(mean_facing, facing / source_normals.size())
+	_check(mean_facing > 0.9, "dented surfaces keep facing outward (worst surface mean %.3f)" % mean_facing)
 	_check(largest_front_z_shift > 1.0e-6 and smallest_front_z_shift >= -1.0e-7,
 		"front shell deformation recedes inward along positive local Z")
 	var source_unchanged := true

@@ -124,7 +124,7 @@ void fragment() {
 	vec3 colour = OUTPUT_IS_SRGB ? crystal : pow(max(crystal,vec3(0.0)),vec3(2.2));
 #ifdef DIAMOND_DISPERSION
 	ALBEDO = vec3(0.035,0.048,0.065);
-	EMISSION = colour;
+	EMISSION = colour * EXPOSURE; // the backdrop already holds stored light (world/stored_light.gd)
 #else
 	// Without an opaque colour buffer, use the scene lighting for brightness.
 	ALBEDO = colour;

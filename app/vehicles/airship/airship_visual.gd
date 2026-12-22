@@ -181,7 +181,11 @@ func _make_disc(binding: Dictionary, mesh: Mesh, reactor: bool) -> MeshInstance3
 	var material := StandardMaterial3D.new()
 	material.vertex_color_use_as_albedo = reactor
 	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	# LGT-03: lit like the blades it stands for. Unshaded, its fixed grey would glow at a night exposure.
+	material.diffuse_mode = BaseMaterial3D.DIFFUSE_LAMBERT_WRAP
+	material.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+	material.backlight_enabled = true
+	material.backlight = Color(0.45, 0.45, 0.45)
 	material.albedo_color = Color(0.85, 0.87, 0.9, 0.0)
 	material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	disc.material_override = material

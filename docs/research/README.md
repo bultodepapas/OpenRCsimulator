@@ -335,6 +335,10 @@ The [companion evidence index](ai-companions/README.md) separates dated behavior
 
 [CAM-00…10 first delivery](camera-views/CAM-01-10/README.md) records camera math, routing, native comparisons, trace identity and measured cost in its stated environment. The [2026-10-24 camera audit](camera-views/CAM-AUD-2026-10-24/README.md) measures the remaining defects (resolution-dependent auto-zoom, chase frame-rate dependence, overhead flip, crash and route bypasses) and surveys simulators, real cameras, comfort and Godot 4.7/4.8. [CAM-23…27](camera-views/CAM-23-27/README.md) fixes its first findings: resolution-independent auto-zoom and FAR, frame-rate-independent chase, wreck framing after a crash, helicopter camera parity, truck near plane and the jitter-fix setting. [CAM-02b/17/29](camera-views/CAM-02b-17-29/README.md) adds per-view near planes, the Settings Camera page and eased orbit controls; [CAM-06/06b/28/14](camera-views/CAM-06-28/README.md) the pilot-view aids as options and the fly-by view; [CAM-09](camera-views/CAM-09/README.md) obstacle clearance for chase, orbit and fly-by and the 3D-follow chase. The [camera plan](../plans/camera-views.md) owns remaining view, audio-listener and pilot-acceptance work.
 
+### Dynamic lighting
+
+[Dynamic lighting audit, 22 December 2026](dynamic-lighting/audit-2026-12-22.md) compares calculated light levels with published values, lists every local light, shows the night defects on trucks and in the High sky, and grades the public sources. It supports the [plan](../plans/dynamic-lighting.md).
+
 ### Visual quality and landscape
 
 [Flight image and lighting](moonshot/flight-image-2026-12-21.md) and [field rendering](moonshot/field-rendering-2026-12-21.md), 21 December 2026, connect retained views, screen size, lighting samples and production techniques to the [graphics moonshot](../plans/graphics-moonshot.md).
@@ -395,7 +399,7 @@ Current implementation guidance is in the [visual quality guide](../VISUAL-QUALI
 
 ### Time of day
 
-The [time-of-day guide](../TIME-OF-DAY-PLAN.md) owns selectable time, editing and progression. Begin with [TOD-00 architecture and sources](time-of-day-investigations/TOD-00/README.md), then [TOD-09b lighting updates](time-of-day-investigations/TOD-09b/README.md) and [TOD-09c1 clock/checkpoint evidence](time-of-day-investigations/TOD-09c1/README.md). Primary field-world sources are in [2026-10-10 research](field-world/web-research-2026-10-10.md); the related world-flow and night kit are indexed below.
+The [lighting guide](../LIGHTING.md) describes selectable time and the [dynamic lighting plan](../plans/dynamic-lighting.md#time-of-day-steps) owns the open steps. Begin with [TOD-00 architecture and sources](time-of-day-investigations/TOD-00/README.md), then [TOD-09b lighting updates](time-of-day-investigations/TOD-09b/README.md) and [TOD-09c1 clock/checkpoint evidence](time-of-day-investigations/TOD-09c1/README.md). Primary field-world sources are in [2026-10-10 research](field-world/web-research-2026-10-10.md); the related world-flow and night kit are indexed below.
 
 ### Scenery and field life
 
