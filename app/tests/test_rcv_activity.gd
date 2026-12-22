@@ -4,6 +4,11 @@ const M = preload("res://physics/math3d.gd")
 const VehicleDynamics = preload("res://physics/ground_vehicle/vehicle_dynamics.gd")
 const TICK_DT := 1.0 / 240.0
 const JUMP_APPROACH_SPEED_MPS := 4.55
+# On the figure-eight, takeoff already precedes the old circuit's tick 280.
+# Sample the approach at one second and the flight near its midpoint.
+const APPROACH_CHECKPOINT := 240
+const AIRBORNE_CHECKPOINT := 330
+const SETTLING_CHECKPOINT := 486
 var failures := 0
 var checks := 0
 const NEUTRAL := {"throttle": 0.0, "steering": 0.0, "brake": 0.0, "reverse": false, "armed": true}
@@ -235,7 +240,7 @@ func _test_jump_restore() -> void:
 	var landing_tick := -1
 	for i in 900:
 		activity._physics_process(TICK_DT)
-		if activity.session.tick in [280, 375]:
+		if activity.session.tick in [APPROACH_CHECKPOINT, AIRBORNE_CHECKPOINT]:
 			checkpoints.append(activity.session.checkpoint())
 		if activity._jump_time >= 0.0 and takeoff_tick < 0:
 			takeoff_tick = activity.session.tick
@@ -249,13 +254,14 @@ func _test_jump_restore() -> void:
 		var airtime := float(landing_tick) * TICK_DT - float(takeoff_tick) * TICK_DT
 		for i in range(landing_tick + 1, award_tick + 1):
 			activity._physics_process(TICK_DT)
-			if activity.session.tick == 486:
+			if activity.session.tick == SETTLING_CHECKPOINT:
 				checkpoints.append(activity.session.checkpoint())
 		var reference: PackedByteArray = activity.session.state_snapshot().to_byte_array()
 		check(activity._best_jump == airtime and activity.dashboard.toast.text.contains("Landed!"),
 			"uninterrupted run scores the exact flight interval")
 		checkpoints.append(activity.session.checkpoint())
-		check(checkpoints.size() == 4 and takeoff_tick > 280 and takeoff_tick < 375 and landing_tick > 375 and landing_tick < 486,
+		check(checkpoints.size() == 4 and APPROACH_CHECKPOINT < takeoff_tick and takeoff_tick < AIRBORNE_CHECKPOINT
+			and AIRBORNE_CHECKPOINT < landing_tick and landing_tick < SETTLING_CHECKPOINT and SETTLING_CHECKPOINT < award_tick,
 			"checkpoints bracket takeoff, flight, settling and completed award")
 		for saved: Dictionary in checkpoints:
 			activity._best_jump = 0.0
@@ -263,7 +269,7 @@ func _test_jump_restore() -> void:
 			activity._checkpoint = saved
 			activity.handle_action("restore")
 			check(activity.session.tick == saved.tick, "restore jump checkpoint at %d" % saved.tick)
-			if saved.tick == 486:
+			if saved.tick == SETTLING_CHECKPOINT:
 				check(activity._landing_pending, "the restored landing is settling")
 				activity._event({type = "jump", tick = saved.tick, time_s = saved.tick * TICK_DT})
 				check(not activity._landing_pending and activity._jump_time == saved.tick * TICK_DT,

@@ -1046,6 +1046,14 @@ func _check_cars() -> void:
 		check("MT8 builds with paint %s" % skin.id, built.ok and built.skin == str(skin.id))
 		if built.ok:
 			var shell := _materials_named(built.root, "MT8_Paint_Orange")
+			var board := _node_material(built.root, "Body", "MT8_Decal_Black")
+			var number := _node_material(built.root, "Body", "MT8_Decal_White")
+			var trim := _node_material(built.root, "Body", "MT8_Plastic_Black")
+			check("MT8 %s trim artwork follows the grille UVs" % skin.id,
+				trim != null and trim.albedo_texture != null and not trim.uv1_triplanar)
+			check("MT8 %s numbers contrast with a clean board without a projected grille" % skin.id,
+				board != null and number != null and board.albedo_texture == null
+				and absf(board.albedo_color.get_luminance() - number.albedo_color.get_luminance()) > 0.45)
 			if skin.id == "azul_glaciar":
 				for tier in SkinQuality.TIERS:
 					SkinQuality.mode = tier

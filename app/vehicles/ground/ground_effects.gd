@@ -500,7 +500,7 @@ func _build_vehicle_lights(visual: Dictionary) -> bool:
 	var host := _body_mesh as Node3D if _body_mesh != null else _vehicle_root
 	host.add_child(_lamp_mount)
 	_lamp_mount.global_transform = _vehicle_root.global_transform
-	# The immutable MT8 GLB has two white headlamps and one shared amber roof/rear marker material.
+	# Both pairs of projectors share a lens material, as do the amber markers.
 	var authored_head := _bind_lens_surface("MT8_Light_White")
 	_amber_marker = _bind_lens_surface("MT8_Light_Amber")
 	if _amber_marker != null:
@@ -518,7 +518,7 @@ func _build_vehicle_lights(visual: Dictionary) -> bool:
 		var head_position := Vector3(side * half_width, body_y, front_z)
 		var head_color := Color(1.0, 0.79, 0.48)
 		if authored_head != null:
-			head_position = _lamp_mount.to_local(_body_mesh.to_global(Vector3(side * 0.150, 0.110, -0.292)))
+			head_position = _lamp_mount.to_local(_body_mesh.to_global(Vector3(side * 0.127, 0.114, -0.2925)))
 		else:
 			var head_material := _make_lens_material(head_color, 0.25)
 			_headlight_materials.append(head_material)
@@ -528,16 +528,15 @@ func _build_vehicle_lights(visual: Dictionary) -> bool:
 		var label := "HeadlightBeamLeft" if side < 0 else "HeadlightBeamRight"
 		_headlight_lights.append(Lamps.low_beam(_lamp_mount, label, head_position + Vector3.FORWARD * 0.012, tint, 8.0))
 		var tail_position := Vector3(side * half_width * 0.83, body_y, rear_z)
-		# Rear-facing shell triangles at y=150 mm intersect z=282.3 mm. Seat the inserts
-		# into that panel, clear of the separate amber markers immediately below.
+		# Seat the inserts in the pickup's tailgate bezels above the amber strip.
 		if authored_head != null:
-			tail_position = _lamp_mount.to_local(_body_mesh.to_global(Vector3(side * 0.120, 0.150, 0.284)))
+			tail_position = _lamp_mount.to_local(_body_mesh.to_global(Vector3(side * 0.123, 0.137, 0.2875)))
 		var tail_color := Color(1.0, 0.025, 0.012)
 		var tail_material := _make_lens_material(tail_color, 0.18)
 		tail_material.emission = tail_color.darkened(0.25)
 		_tail_materials.append(tail_material)
 		_tail_lens_colors.append(tail_color)
-		_add_lens(sphere, tail_material, tail_position, Vector3(0.78, 0.65, 0.55), "TailLightLens")
+		_add_lens(sphere, tail_material, tail_position, Vector3(0.88, 0.86, 0.29), "TailLightLens")
 		var reverse_color := Color(0.91, 0.94, 1.0)
 		var reverse_material := _make_lens_material(reverse_color, 0.0)
 		_reverse_materials.append(reverse_material)

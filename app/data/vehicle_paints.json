@@ -2748,6 +2748,10 @@
 					"albedo": "#18181a",
 					"roughness": 0.55
 				},
+				"MT8_Decal_Black": {
+					"albedo": "#16191e",
+					"roughness": 0.32
+				},
 				"MT8_Plastic_Grey": {
 					"albedo": "#2a2e32",
 					"roughness": 0.5
@@ -2907,7 +2911,7 @@
 							"albedo": "#292932"
 						},
 						"MT8_Decal_Black": {
-							"albedo": "#141416"
+							"albedo": "#ffe996"
 						}
 					},
 					"nodes": {
@@ -2999,13 +3003,7 @@
 				"Body": {
 					"MT8_Plastic_Black": {
 						"albedo": "#ffffff",
-						"albedo_texture": "res://assets/vehicle-paints/rc-trucks/mt8_trim.png",
-						"triplanar_scale": 1.5625
-					},
-					"MT8_Decal_Black": {
-						"albedo": "#ffffff",
-						"albedo_texture": "res://assets/vehicle-paints/rc-trucks/mt8_trim.png",
-						"triplanar_scale": 1.5625
+						"albedo_texture": "res://assets/vehicle-paints/rc-trucks/mt8_trim.png"
 					}
 				}
 			},

@@ -3,6 +3,7 @@ from pathlib import Path
 import argparse
 import hashlib
 import json
+from bisonte_shell import pickup
 
 ROOT = Path(__file__).resolve().parents[2]
 DELIVERY = ROOT / 'assets/source-deliveries/mt8-bisonte/MT8_Bisonte_entrega1_1/MT8_Bisonte'
@@ -19,8 +20,12 @@ def outputs():
     for source, (target, expected) in FILES.items():
         payload = (DELIVERY / source).read_bytes()
         assert hashlib.sha256(payload).hexdigest() == expected, f'Unreviewed source: {source}'
+        record = dict(source=source, target=target)
+        if source == 'out/MT8_Bisonte.glb':
+            record.update(source_sha256=expected, generator='research/rc-monster-truck/bisonte_shell.py')
+            payload = pickup(payload)
         result[target] = payload
-        records.append(dict(source=source, target=target, sha256=expected, bytes=len(payload)))
+        records.append(dict(record, sha256=hashlib.sha256(payload).hexdigest(), bytes=len(payload)))
     manifest = dict(format='openrc-visual-source', version=1, id='mt8-bisonte',
                     delivery=DELIVERY.relative_to(ROOT).as_posix(), files=records,
                     authorization={'date': '2026-10-13', 'by': 'project owner',
@@ -32,7 +37,8 @@ def outputs():
         'On 2026-10-13 the owner confirmed original authorship and authorized inclusion\n'
         'and modification in OpenRC. No third-party brand affiliation is claimed.\n'
         'Source: assets/source-deliveries/mt8-bisonte/MT8_Bisonte_entrega1_1/MT8_Bisonte in the source repository.\n'
-        'Generated runtime copies: research/rc-monster-truck/build_visual.py.\n'
+        'Runtime pickup body: research/rc-monster-truck/bisonte_shell.py, retaining the original lettering.\n'
+        'Rebuild with research/rc-monster-truck/build_visual.py.\n'
         'This authorization does not invent a separate general-purpose asset license.\n'
     ).encode()
     return result
@@ -46,10 +52,12 @@ def main():
         target = ROOT / relative
         if args.check:
             assert target.is_file() and target.read_bytes() == payload, f'Stale bundle: {relative}'
-        else:
+        elif not target.is_file() or target.read_bytes() != payload:
             target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_bytes(payload)
-    print('Bisonte visual bundle: exact source bytes verified' if args.check else 'Bisonte visual bundle written')
+            temporary = target.with_suffix(target.suffix + '.tmp')
+            temporary.write_bytes(payload)
+            temporary.replace(target)
+    print('Bisonte visual bundle verified' if args.check else 'Bisonte visual bundle written')
 
 
 if __name__ == '__main__':

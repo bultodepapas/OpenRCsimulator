@@ -634,6 +634,9 @@ func _physics_process(_delta: float) -> void:
 	var controls := _read_controls()
 	if scripted_controls.is_valid():
 		controls = scripted_controls.call(session.tick)
+	elif not session.paused:
+		# Resume must see the raw neutral state, including a held direction button.
+		Driver.apply_direction(controls, session.forward_speed_m_per_s(), _vehicle_entry.get("nitro", false))
 	_last_controls = controls
 	if not controls.get("armed", false) and not session.paused:
 		open_garage()
@@ -671,10 +674,6 @@ func _read_controls() -> Dictionary:
 	if controller_registry != null:
 		keys.blocked = keys.blocked or _controller_requires_selection or _keyboard_neutral_gate
 	var controls: Dictionary = driver.sample(keys, joy)
-	if _vehicle_entry.get("nitro", false) and controls.get("reverse", false):
-		controls.brake = maxf(float(controls.brake), float(controls.throttle))
-		controls.throttle = 0.0
-		controls.reverse = false
 	if controller_registry != null and _keyboard_neutral_gate:
 		_keyboard_neutral_gate = false
 	return controls

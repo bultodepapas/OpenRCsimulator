@@ -4,6 +4,8 @@ extends RefCounted
 
 const STEERING_DEADZONE := 0.12
 const TRIGGER_NEUTRAL := 0.04
+## Allow the electric truck to change direction despite slight creep on uneven ground.
+const REVERSAL_CRAWL_M_PER_S := 0.20
 
 var _keyboard_armed := true
 var _gamepad_armed := false
@@ -82,6 +84,18 @@ func sample(keys: Dictionary, joy: Dictionary) -> Dictionary:
 		"source": "keyboard",
 		"armed": true,
 	}
+
+
+## Condition the fresh device sample before the session records its effective
+## command. A held request crosses into drive at crawl without a second press.
+static func apply_direction(controls: Dictionary, forward_m_per_s: float, nitro: bool) -> void:
+	var backward: bool = controls.reverse
+	var opposing_speed := forward_m_per_s if backward else -forward_m_per_s
+	var brake_requested := backward if nitro else opposing_speed > REVERSAL_CRAWL_M_PER_S
+	if brake_requested:
+		controls.brake = maxf(controls.brake, controls.throttle)
+		controls.throttle = 0.0
+		controls.reverse = false
 
 
 func reset() -> void:

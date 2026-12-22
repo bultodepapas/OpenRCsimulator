@@ -11,6 +11,7 @@ const VEHICLE_DATA := "res://data/vehicles/ground/monster_car_2.json"
 const DATUM_HEIGHT_M := 0.087
 const ART_BASIS := Basis(Vector3.UP, PI / 2.0)
 const CORNERS := ["FL", "FR", "RL", "RR"]
+const AXLE_SUFFIXES := ["Del_Izq", "Del_Der", "Tras_Izq", "Tras_Der"]
 const STATE_TRAVEL_START := 13
 const STATE_WHEEL_ANGLE_START := 25
 const STEER_STATE_INDEX := 29
@@ -140,9 +141,17 @@ static func build(skin := "") -> Dictionary:
 	var spinning := {}
 	var draw_wheel_groups: Array[Dictionary] = []
 	var wheel_groups: Dictionary = bindings.get("wheel_groups", {})
-	for corner in CORNERS:
+	for index in CORNERS.size():
+		var corner: String = CORNERS[index]
 		var group: Dictionary = wheel_groups.get(corner, {})
 		var pivot_track := str(group.get("pivot_track", ""))
+		var suffix: String = AXLE_SUFFIXES[index]
+		var dogbone := "Palier_" + suffix
+		var cup := "Diferencial_Salida_" + suffix
+		if not animated.has(dogbone) or not mesh_nodes.has(cup):
+			root.free()
+			return {"ok": false, "error": "Missing nitro driveshaft binding: " + suffix}
+		spinning[dogbone] = true
 		var draw_meshes: Array[Dictionary] = []
 		for name_value in group.get("mesh_nodes", []):
 			var name := str(name_value)
@@ -153,6 +162,10 @@ static func build(skin := "") -> Dictionary:
 				"base": base_transforms[name],
 			})
 		draw_wheel_groups.append({
+			"shaft": mesh_nodes[dogbone],
+			"shaft_track": animated[dogbone],
+			"cup": mesh_nodes[cup],
+			"cup_rest": base_transforms[cup],
 			"sampler": _compile_track(track_nodes[pivot_track], rig_bytes, samplers, grids),
 			"spin_sign": float(group.get("spin_sign", 1.0)),
 			"meshes": draw_meshes,
@@ -427,8 +440,14 @@ static func draw(visual: Dictionary, state: PackedFloat64Array, cg_height_m: flo
 		var sampler: TrackSampler = group.sampler
 		var pivot := sampler.pose
 		var spin_sign := float(group.spin_sign)
-		var angle := spin_sign * state[STATE_WHEEL_ANGLE_START + corner_index]
-		var wheel_spin := pivot * Transform3D(Basis(Vector3.FORWARD, angle), Vector3.ZERO) * pivot.affine_inverse()
+		var angle := spin_sign * fmod(state[STATE_WHEEL_ANGLE_START + corner_index], TAU)
+		# Control_Avance uses Blender local +Y (glTF -Z) on all three
+		# components. Keep the baked plunge and pin alignment at zero roll.
+		var roll := Transform3D(Basis(Vector3.FORWARD, angle), Vector3.ZERO)
+		var shaft_track: TrackSampler = group.shaft_track
+		group.shaft.transform = shaft_track.pose * roll
+		group.cup.transform = group.cup_rest * roll
+		var wheel_spin := pivot * roll * pivot.affine_inverse()
 		for mesh_item: Dictionary in group.meshes:
 			var wheel_mesh := mesh_item.mesh as MeshInstance3D
 			var base: Transform3D = mesh_item.sampler.pose if mesh_item.sampler != null else mesh_item.base

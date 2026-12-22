@@ -1,6 +1,7 @@
 extends SceneTree
 
 const Model := preload("res://vehicles/ground/mt8_model.gd")
+const Nitro := preload("res://vehicles/ground/monster_car_2_model.gd")
 const DamageView := preload("res://vehicles/ground/ground_damage_view.gd")
 
 const MODEL_SOURCE := "res://assets/vehicles/mt8-bisonte/MT8_Bisonte.glb"
@@ -98,10 +99,11 @@ func _run() -> void:
 		and rear_bumper.transform == rear_base and body.visible == body_visible,
 		"repair restores original mesh and poses without changing visibility")
 	await _test_live_dents(visual, "Bisonte")
-	var nitro := preload("res://vehicles/ground/monster_car_2_model.gd").build()
+	var nitro := Nitro.build()
 	check(nitro.ok, "Nitro visual builds")
 	if nitro.ok:
 		world.add_child(nitro.root)
+		_test_driveshafts(visual, nitro)
 		await _test_live_dents(nitro, "Nitro")
 		nitro.root.free()
 
@@ -201,6 +203,48 @@ func _telemetry(speed: float, slip: float) -> Dictionary:
 
 func _sample_road(_north: float, _east: float) -> Dictionary:
 	return {"surface_id": "rc_dirt", "height_m": road_height}
+
+
+func _test_driveshafts(electric: Dictionary, nitro: Dictionary) -> void:
+	for truck: Dictionary in [electric, nitro]:
+		var is_nitro := truck.has("_mesh_nodes")
+		var model := Nitro if is_nitro else Model
+		var state := PackedFloat64Array()
+		state.resize(33 if is_nitro else 31)
+		state[6] = 1.0
+		state[29] = 0.28
+		for i in 4:
+			state[13 + i] = 0.03 if i % 2 == 0 else -0.04
+		check(model.draw(truck, state, 0.0), "steered cross-axle pose")
+		for i in 4:
+			var corner: String = Model.CORNERS[i]
+			var parts: Array[Node3D] = []
+			if is_nitro:
+				var suffix: String = Nitro.AXLE_SUFFIXES[i]
+				parts.assign([truck._mesh_nodes["Palier_" + suffix], truck._mesh_nodes["Diferencial_Salida_" + suffix]])
+			else:
+				parts.assign([truck.nodes[corner + "_DriveshaftIn"], truck.nodes[corner + "_DriveshaftOut"]])
+			for part in parts:
+				var rest := part.global_transform
+				state[25 + i] = PI / 2.0
+				model.draw(truck, state, 0.0)
+				var rolled := part.global_transform
+				var axis := Vector3.FORWARD if is_nitro else Vector3.RIGHT
+				check(rolled.origin.is_equal_approx(rest.origin) and
+					(rolled.basis * axis).is_equal_approx(rest.basis * axis) and
+					absf(rolled.basis.y.dot(rest.basis.y)) < 0.001 and rolled.basis.y.z < -0.8,
+					str(part.name) + " rolls forward without disturbing the joint or shaft line")
+				model.draw(truck, state, 0.0)
+				check(part.global_transform.is_equal_approx(rolled), str(part.name) + " repeated draw is absolute")
+				state[25 + i] = 0.0
+				model.draw(truck, state, 0.0)
+		if not is_nitro:
+			state[29] = 0.54
+			model.draw(truck, state, 0.0)
+			check(truck.travel_outside_art, "MT8 steering clamp is reported")
+		state.fill(0.0)
+		state[6] = 1.0
+		model.draw(truck, state, 0.0)
 
 
 func _test_live_dents(visual: Dictionary, id: String) -> void:

@@ -370,6 +370,11 @@ func state_snapshot() -> PackedFloat64Array:
 	return _state.duplicate()
 
 
+## Signed body speed at the last accepted tick, including after recovery or restore.
+func forward_speed_m_per_s() -> float:
+	return float(_last_telemetry.get("forward_speed_m_per_s", 0.0))
+
+
 func telemetry_snapshot() -> Dictionary:
 	return _last_telemetry.duplicate(true)
 

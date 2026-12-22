@@ -21,6 +21,7 @@ var checks := 0
 var failures := 0
 var polled_ids: Array[int] = []
 var axis_values := {}
+var reverse_held := false
 
 func check(label: String, condition: bool) -> void:
 	checks += 1
@@ -46,9 +47,9 @@ func _run() -> void:
 	ground.joy_axis_reader = func(device_id: int, axis: JoyAxis) -> float:
 		polled_ids.append(device_id)
 		return float(axis_values.get(axis, 0.0))
-	ground.joy_button_reader = func(device_id: int, _button: JoyButton) -> bool:
+	ground.joy_button_reader = func(device_id: int, button: JoyButton) -> bool:
 		polled_ids.append(device_id)
-		return false
+		return reverse_held and button == JOY_BUTTON_B
 	ground._connect_controller_registry()
 	registry.select("ui", 8)
 	registry.select("flight", 7)
@@ -79,6 +80,7 @@ func _run() -> void:
 	axis_values[JOY_AXIS_TRIGGER_LEFT] = 0.3
 	var brake_controls: Dictionary = ground._read_controls()
 	check("LT brakes and overrides RT throttle", is_equal_approx(brake_controls.brake, (0.3 - 0.04) / 0.96) and brake_controls.throttle == 0.0)
+	_check_reversal(ground)
 
 	registry.select("flight", 9)
 	var radio_controls: Dictionary = ground._registry_joy_controls()
@@ -114,3 +116,39 @@ func _run() -> void:
 	ground.free()
 	print("Ground controller integration: %d/%d checks passed" % [checks - failures, checks])
 	quit(1 if failures else 0)
+
+
+func _check_reversal(ground: Ground) -> void:
+	var live := Ground.Session.new()
+	ground.session = live
+	axis_values.clear()
+	check("electric session arms", live.prepare_default() and live.tick_once(ground._read_controls()) and live.resume())
+	axis_values[JOY_AXIS_TRIGGER_RIGHT] = 0.7
+	for i in 96:
+		ground._physics_process(Ground.Session.DT)
+	check("electric truck is moving forward", live.forward_speed_m_per_s() > 0.5)
+	live.pause()
+	axis_values.clear()
+	reverse_held = true
+	ground._physics_process(Ground.Session.DT)
+	check("held direction alone blocks resume", not ground._controls_ready(ground._read_controls()) and not live.resume())
+	reverse_held = false
+	check("neutral re-arms without advancing", live.tick_once(ground._read_controls()) and live.resume() and live.tick == 96)
+	axis_values[JOY_AXIS_TRIGGER_RIGHT] = 1.0
+	reverse_held = true
+	ground._physics_process(Ground.Session.DT)
+	check("reverse while moving records brake", live.control_tape_snapshot().slice(-4) == PackedFloat64Array([0, 0, 1, 0]))
+	for i in 240:
+		ground._physics_process(Ground.Session.DT)
+		if live.forward_speed_m_per_s() < -0.2:
+			break
+	check("holding reverse drives backward after braking", live.forward_speed_m_per_s() < -0.2)
+	var replay := Ground.Session.new()
+	check("recorded direction change replays without the controller",
+		replay.prepare_default() and replay.replay(live.control_tape_snapshot()) and
+		replay.state_snapshot().to_byte_array() == live.state_snapshot().to_byte_array())
+	replay.free()
+	ground.session = null
+	live.free()
+	reverse_held = false
+	axis_values.clear()

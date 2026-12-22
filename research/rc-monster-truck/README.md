@@ -4,11 +4,20 @@ To use the integrated Bisonte, start with [Drive and experiment](#drive-and-expe
 
 The [RCV plan](../../docs/plans/rc-monster-truck.md) owns vehicle integration and remaining steps. This directory contains runnable research tools; dated results cover the [quarter car](../../docs/research/rc-monster-truck/RCV-04a/README.md), [four-corner support](../../docs/research/rc-monster-truck/RCV-04b/README.md) and [MT8 visual intake](../../docs/research/rc-monster-truck/RCV-14a/README.md).
 
-The second selectable car, **MONSTER CAR 2**, uses the supplied nitro Blender delivery. Select it in Home's RC car selector and open the garage, or launch with `-- --vehicle=monster-car-2`. Its [integration guide](monster-car-2/README.md) owns source reproduction, nitro behavior and verification. The Bisonte commands and electric controls below retain their existing behavior.
+The second selectable car, **MONSTER CAR 2**, uses the supplied nitro Blender delivery. Select it in Home's RC car selector and open the garage, or launch with `-- --vehicle=monster-car-2`. Its [integration guide](monster-car-2/README.md) owns source reproduction, nitro behavior and verification.
 
 ## RCV-14a MT8 visual inspection
 
-The supplied Bisonte MT8 draft can be inspected locally in Godot 4.7.2. The preview still loads the canonical `assets/source-deliveries/mt8-bisonte/MT8_Bisonte_entrega1_1/MT8_Bisonte/out/MT8_Bisonte.glb` and the author's generated rig directly. The user authorized inclusion and modification of this delivery; the reviewed [bundled GLB](../../app/assets/vehicles/mt8-bisonte/MT8_Bisonte.glb) and spec are pinned in the app, with the runtime [rig adapter](../../app/vehicles/ground/mt8_rig.gd) and [model adapter](../../app/vehicles/ground/mt8_model.gd). The runtime model is experimental and is not a calibration of a production RC truck.
+The standalone inspector loads the original owner delivery and rig. To see the pickup shell, open **Bisonte MT8** in the app. [build_visual.py](build_visual.py) verifies the delivery and replaces the seven body surfaces with the [pickup generator](bisonte_shell.py), retaining the raised lettering. The [runtime GLB](../../app/assets/vehicles/mt8-bisonte/MT8_Bisonte.glb) keeps the original chassis, suspension, wheels and collision proxies. The [model adapter](../../app/vehicles/ground/mt8_model.gd) adds wheel roll to both telescoping shaft halves after the [rig](../../app/vehicles/ground/mt8_rig.gd) positions them.
+
+The [T-Maxx reference](https://planet-rc.ch/Explosionszeichnungen/Traxxas/T-Maxx%203.3-49077-3/KD1753-R00-49077-TMaxx33-box-140602.pdf) informed the open arches and visible paired shocks. The [Revo parts list](https://resources.lprcs.com/manuals/traxxas/revo-3.3_tra53097-3/parts/53097-3_parts.pdf) illustrates the separate pushrod and rocker layout seen on Monster Car 2. Both OpenRC installations retain their own dimensions and experimental parameters.
+
+Run from the repository root. Omit `--check` to regenerate. The [Blender check](check_bisonte_clearance.py) sweeps the undamaged shell against the rotating tread envelope with 1 mm padding at 5 mm travel and 2° steering intervals. It checks sampled visual clearance only.
+
+```sh
+python3 research/rc-monster-truck/build_visual.py --check
+blender --background --factory-startup --disable-autoexec --python-exit-code 1 --python research/rc-monster-truck/check_bisonte_clearance.py
+```
 
 From the repository root on Windows:
 
@@ -178,6 +187,8 @@ The new generator uses only the Python standard library. Regenerate its fixture 
 The first ground-vehicle activity is now connected to the app. This research README is the canonical operating and experiment guide for the experimental Bisonte path. The dated [runtime evidence record](../../docs/research/rc-monster-truck/RCV-runtime/README.md) preserves garage, laboratory and drive captures, bounded checks, isolated package results and integration findings without duplicating operating commands.
 
 ### Drive and experiment
+
+On the electric Bisonte, hold the opposite direction to brake and then drive the other way. Above 0.20 m/s of opposing longitudinal speed, the live controls apply braking in proportion to the keyboard or trigger demand. The threshold is a control estimate to tolerate creep. Each tick uses the previous accepted body speed. Recordings store the resulting commands. Scripted drives and replay supply commands directly. The nitro truck uses the reverse input for braking only.
 
 The estimated drivetrain provides 5.2 N m per wheel and a 120 rad/s torque-fade endpoint. Its four curves imply 624 W peak mechanical power; tire grip still limits acceleration. The lower estimated CG and 85/15 front/rear brake allocation improve launch and stopping stability. Reduce speed before bends and ramps; large steering inputs can still produce a skid or rollover. See the [current driving comparisons, physical assumptions and optimization evidence](../../docs/research/rc-monster-truck/RCV-handling/README.md).
 

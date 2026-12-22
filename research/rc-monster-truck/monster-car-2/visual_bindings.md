@@ -30,7 +30,7 @@ The supplied physics geometry places the tire centers at X/Z = ±0.2 m and 0.000
 
 The bake covers 209 animated mesh/pivot transforms out of 441 GLB mesh nodes. Suspension travel uses 41 samples from -0.044 to +0.036 m at 0.002 m steps. Front wheel, steering, and linkage transforms use the authored suspension/steering driver results on a 41 × 43 grid. The signed inverse steering table maps the physical positive-right steering state to the supplied positive-left Blender control range. This keeps the physical steering limit inside the authored steering envelope.
 
-Wheel roll uses state angles 25–28 around each authored tire axle. The authored crank pivot and flywheel meshes use the render-only `visual.engine_phase_rad` supplied by the activity. These phases are applied after suspension and steering transforms.
+Wheel roll uses state angles 25–28 around each authored tire axle. Each dogbone and differential output cup receives that corner's signed roll about its local shaft axis, following the Blender delivery's `Control_Avance` drivers. The baked pose supplies plunge and pin alignment. This animation adds no differential torque law. The authored crank pivot and flywheel meshes use the render-only `visual.engine_phase_rad` supplied by the activity. These phases are applied after suspension and steering transforms.
 
 Bindings exposed to shared effects and damage code:
 

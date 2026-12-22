@@ -36,7 +36,10 @@ static func build(skin := "") -> Dictionary:
 	if not paint.ok:
 		rig.free()
 		return {"ok": false, "error": paint.error}
-	return {"ok": true, "error": "", "root": rig, "nodes": nodes, "travel_outside_art": false,
+	var shafts := {}
+	for corner in CORNERS:
+		shafts[corner] = [nodes[corner + "_DriveshaftIn"], nodes[corner + "_DriveshaftOut"]]
+	return {"ok": true, "error": "", "root": rig, "nodes": nodes, "shafts": shafts, "travel_outside_art": false,
 		"skin": str(paint.get("skin", ""))}
 
 static func _collect(node: Node, nodes: Dictionary) -> String:
@@ -55,7 +58,7 @@ static func _collect(node: Node, nodes: Dictionary) -> String:
 ## State is read-only. Compliant physical stops can exceed the authored art envelope;
 ## only the drawn linkage is saturated, with an explicit diagnostic flag.
 static func draw(visual: Dictionary, state: PackedFloat64Array, cg_height_m: float) -> bool:
-	if state.size() != 31 or not visual.get("ok", false):
+	if state.size() != 31 or not visual.get("ok", false) or not is_finite(cg_height_m):
 		return false
 	for value in state:
 		if not is_finite(value):
@@ -65,13 +68,19 @@ static func draw(visual: Dictionary, state: PackedFloat64Array, cg_height_m: flo
 	visual.root.transform = Frames.root_transform(rotation, position, Vector3(0, cg_height_m, 0))
 	var travel := {}
 	var spin := {}
-	visual.travel_outside_art = false
+	visual.travel_outside_art = absf(state[29]) > Rig.STEER_MAX + 0.000001
 	for i in 4:
-		travel[CORNERS[i]] = clampf(state[13 + i], -0.07, 0.05)
+		travel[CORNERS[i]] = clampf(state[13 + i], -Rig.TRAVEL_DROOP, Rig.TRAVEL_BUMP)
 		spin[CORNERS[i]] = -fmod(state[25 + i], TAU)
 		visual.travel_outside_art = visual.travel_outside_art or absf(travel[CORNERS[i]] - state[13 + i]) > 0.001
 	visual.root.set("travel", travel)
 	visual.root.set("spin", spin)
-	visual.root.set("steer", clampf(-state[29], -PI / 6.0, PI / 6.0))
+	visual.root.set("steer", clampf(-state[29], -Rig.STEER_MAX, Rig.STEER_MAX))
 	visual.root.call("_apply")
+	# The delivered rig aims both telescoping halves but leaves their roll at
+	# zero. Both use local X, including the outer half under the steering knuckle.
+	for corner in CORNERS:
+		var roll := Basis(Vector3.RIGHT, spin[corner])
+		for shaft: Node3D in visual.shafts[corner]:
+			shaft.basis = shaft.basis * roll
 	return true

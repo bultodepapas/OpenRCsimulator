@@ -12,6 +12,7 @@ func _initialize() -> void:
 	_test_modal_rearm_and_disconnect()
 	_test_malformed_gamepad_fails_safe()
 	_test_resting_deadzone_and_full_range()
+	_test_direction_change()
 	print("RCV input: %d checks, %d failed" % [checks, failures])
 	quit(0 if failures == 0 else 1)
 
@@ -21,6 +22,24 @@ func _check(label: String, passed: bool) -> void:
 	if not passed:
 		failures += 1
 		push_error("FAIL: " + label)
+
+
+func _test_direction_change() -> void:
+	for reverse: bool in [true, false]:
+		var speed := 6.0 if reverse else -6.0
+		var request := {"throttle": 0.65, "steering": -0.4, "brake": 0.0, "reverse": reverse}
+		var opposed := request.duplicate()
+		InputSampler.apply_direction(opposed, speed, false)
+		_check("opposing drive uses proportional brake and preserves steering",
+			opposed.brake == 0.65 and opposed.throttle == 0.0 and not opposed.reverse and opposed.steering == -0.4)
+		for allowed: float in [-speed, 0.0, signf(speed) * InputSampler.REVERSAL_CRAWL_M_PER_S]:
+			var drive := request.duplicate()
+			InputSampler.apply_direction(drive, allowed, false)
+			_check("same direction and crawl permit electric drive", drive == request)
+		var nitro := request.duplicate()
+		InputSampler.apply_direction(nitro, 0.0, true)
+		_check("nitro retains brake-only reverse even at rest", not nitro.reverse and
+			(nitro.brake == 0.65 and nitro.throttle == 0.0 if reverse else nitro == request))
 
 
 func _neutral() -> Dictionary:
