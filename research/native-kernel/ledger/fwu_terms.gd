@@ -9,16 +9,22 @@ const RAMP_LEAD := 600
 var _without := ""
 var _roll_percent := 0
 var _witness := false
+var _airborne := false
+var _air := {ticks = 0, min_height_m = INF, min_airspeed_m_s = INF, min_disc_w_m_s = 0.0}
 var _native_window: Dictionary = {}
 var _rolling := {ticks = 0, min_speed_m_s = INF, max_speed_m_s = 0.0, min_load_n = INF, min_rpm = INF,
 	max_slip_ratio = 0.0, min_thrust_n = INF, min_ground_speed_m_s = INF, ground_distance_m = 0.0}
 
 
 func _parse_extra(option: String, value: String) -> bool:
+	if option == "airborne" and not _witness and value in ["on", "witness"]:
+		_airborne = true
+		_witness = value == "witness"
+		return true
 	if option == "roll-percent" and value.is_valid_int():
 		_roll_percent = value.to_int()
 		return _roll_percent > 0 and _roll_percent <= 100
-	if option == "roll-witness" and value == "on":
+	if option == "roll-witness" and not _airborne and value == "on":
 		_witness = true
 		return true
 	if option != "without" or not value.begins_with("res://data/aircraft/fwu61-"):
@@ -32,8 +38,10 @@ func _parse() -> bool:
 		return false
 	if not _battery_explicit or _backend_requested != "native":
 		return _fail("FWU-61 requires explicit battery mode and native execution")
-	if _witness and (_roll_percent == 0 or _kernel_timing):
-		return _fail("rolling witness requires a rolling flight with timers off")
+	if _airborne and (_case != "trim" or _trim_profile != "production"):
+		return _fail("airborne requires production cruise trim")
+	if _witness and ((_roll_percent == 0 and not _airborne) or _kernel_timing):
+		return _fail("witness requires a rolling or airborne flight with timers off")
 	if _roll_percent > 0 and (_case != "runway" or _warmup < RAMP_LEAD):
 		return _fail("rolling requires a runway start and at least 600 warmup ticks")
 	if not _without.is_empty():
@@ -46,6 +54,9 @@ func _parse() -> bool:
 
 func _prepare() -> bool:
 	if not super._prepare(): return false
+	if _airborne:
+		_case = "airborne"
+		_session.cost_observations_enabled = true
 	if _roll_percent > 0:
 		_case = "rolling"
 		_session.cost_observations_enabled = true
@@ -89,6 +100,7 @@ func _advance(measure: bool) -> bool:
 	if not super._advance(measure): return false
 	if not measure or not _witness: return true
 	var sim: Node = _session.sim
+	if _airborne: return _check_airborne(sim)
 	if not _session.soft_contacts.is_empty():
 		return _fail("hull contact during rolling at tick %d" % sim.tick)
 	# A rotating aircraft can move one wheel without translating its centre.
@@ -110,6 +122,26 @@ func _advance(measure: bool) -> bool:
 		return _fail("no powered thrust at tick %d" % sim.tick)
 	_rolling.min_thrust_n = minf(_rolling.min_thrust_n, thrust)
 	return _check_wheels(sim, rpm)
+
+
+# Detached witness only. Check both boundaries against a conservative height
+# above field datum, and ask the installed C++ stage for its endpoint wake.
+func _check_airborne(sim: Node) -> bool:
+	var height := minf(-sim.previous[RB.POS + 2], -sim.state[RB.POS + 2])
+	if not is_finite(height) or height <= 5.0 or not _session.soft_contacts.is_empty():
+		return _fail("lost airborne clearance at tick %d" % sim.tick)
+	var speed: float = _session.air_data(sim.state, sim.time()).V
+	if not is_finite(speed) or speed <= 0.0:
+		return _fail("invalid airborne speed at tick %d" % sim.tick)
+	if _session.aircraft.model.propulsion.has("slipstream"):
+		var wash: PackedFloat64Array = _session.published_endpoint_wash(sim.state, sim.time(), sim.aux[Session.AUX_RPM])
+		if wash.size() != 1 or not is_finite(wash[0]) or wash[0] <= 0.0:
+			return _fail("missing positive native disc wake at tick %d" % sim.tick)
+		_air.min_disc_w_m_s = wash[0] if _air.ticks == 0 else minf(_air.min_disc_w_m_s, wash[0])
+	_air.min_height_m = minf(_air.min_height_m, height)
+	_air.min_airspeed_m_s = minf(_air.min_airspeed_m_s, speed)
+	_air.ticks += 1
+	return true
 
 
 func _running_thrust(rpm: float, throttle: float) -> float:
@@ -162,6 +194,9 @@ func _extend_report(report: Dictionary) -> void:
 	report.native_window = _native_window
 	if _roll_percent > 0:
 		report.roll_percent = _roll_percent
+	if _airborne or _roll_percent > 0:
 		report.cost_observations_enabled = _session != null and _session.cost_observations_enabled
+	if _witness and _air.ticks > 0:
+		report.airborne = _air
 	if _witness and _rolling.ticks > 0:
 		report.rolling = _rolling

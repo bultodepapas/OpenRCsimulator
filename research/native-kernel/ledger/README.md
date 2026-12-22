@@ -215,6 +215,29 @@ raw reports, `checks/` logs and any `without.json` beside the summary.
 The [Linux comparison](../../../docs/research/native-kernel/NK-10/2026-12-21-fwu-terms.md)
 documents the host, inputs and limits of those measurements.
 
+### Airborne cruise and propeller wake
+
+Use the same five installations as powered rolling, with no control
+pulses after the production trim solve. For example, run the finite pack
+with the following command.
+
+```sh
+python3 research/native-kernel/ledger/fwu_terms.py --godot "$ENGINE" --app "$APP" \
+  --aircraft stik-electric-6s --battery pack --case airborne \
+  --trim-profile production --samples 2400 --out "$OUT/electric"
+```
+
+Use 2,400 sampled ticks except for the Corsair, which needs 1,440 to
+end before the pylon on this flight path. Every arm has two flights
+with kernel timers off, one with timers on and a separate witness. All four use
+session contact observations. The witness requires both ends of each
+sampled tick above 5 m relative to field datum, no reported hull contact
+and positive endpoint airspeed. Where the aircraft installs slipstream,
+the native stage must return positive propeller disc induced velocity
+at every sampled endpoint. A zero in the CSV marks an installation
+without slipstream. The witness measures neither tail immersion nor
+individual surface loads. Its elapsed times never enter the cost rows.
+
 ### Verify a powered rolling campaign
 
 Keep the five output directories named `basic`, `glow`, `electric`, `corsair`
@@ -230,14 +253,16 @@ python3 research/native-kernel/ledger/rolling_report.py "$URANIO" \
 ```
 
 Use the same `--trim-profile` for the flights and report checker.
-For the original implicit reference runs omit it on both commands and
+For airborne flights add `--case airborne` to the checker command
+and use the windows above. The default remains `--case rolling`.
+For the original implicit reference runs omit `--trim-profile` on both commands and
 use the original script revisions. The [production trim study](../../../docs/research/native-kernel/NK-10/2026-12-22-fwu-production-trim.md)
 includes each solved start hash in its CSVs.
 
 The checker rebuilds all eight rows from the raw flights before writing a
 new file. `--match` requires another complete campaign on the same platform
 and build. It compares the workload, trajectory fingerprints and unrounded
-rolling evidence. Timings come only from the first directory. Omit
+regime observations. Timings come only from the first directory. Omit
 `--match` to verify one host independently. Keep measurements from a
 different platform or build separate.
 

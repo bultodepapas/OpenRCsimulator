@@ -1,5 +1,6 @@
 """FWU-61 data and measurement controls. No engine or native library needed."""
 import copy
+import hashlib
 import json
 from pathlib import Path
 import tempfile
@@ -81,6 +82,41 @@ class Timing(unittest.TestCase):
         for case, percent in [("runway", 12), ("rolling", None), ("rolling", 0), ("rolling", 101)]:
             with self.subTest(case=case, percent=percent), self.assertRaises(ValueError):
                 fwu.case_options(case, percent)
+
+    def test_airborne_requires_matching_production_flight_and_installed_wake(self):
+        self.assertEqual(fwu.case_options("airborne", None), ["--case=trim", "--airborne=on"])
+        self.assertEqual(fwu.case_options("airborne", None, True), ["--case=trim", "--airborne=witness"])
+        with self.assertRaises(ValueError):
+            fwu.case_options("airborne", 10)
+        source = (fwu.ROOT / "app/data/aircraft/jensen_ugly_stik_60.json").read_bytes()
+        reduced = fwu.without_terms(source, fwu.STIK)
+        flights = self.first, self.repeat, self.timed
+        for report in flights:
+            report.update(case_id="airborne", trim_profile="production", cost_observations_enabled=True,
+                          trim_start=dict(selected_throttle=0.5, requested_throttle=0.5, start_sha256="7" * 64,
+                                          backend_domain_guard=False, domain_guard_checks=5281),
+                          aircraft_sha256=hashlib.sha256(source).hexdigest())
+        row = dict(ticks=240, min_height_m=30, min_airspeed_m_s=21, min_disc_w_m_s=1.4)
+        witness = dict(self.first, airborne=row, tick_usec=[900] * 240)
+        summary = fwu.summarize(*flights, witness, source=source)
+        self.assertEqual(summary["airborne"], row)
+        self.assertEqual(summary["runs_over_budget"], 0)
+        for bad in (None, self.first, dict(witness, fingerprint="b" * 64), dict(witness, trim_profile="reference"),
+                    dict(witness, cost_observations_enabled=False)):
+            with self.assertRaises(ValueError):
+                fwu.summarize(*flights, bad, source=source)
+        for changes in (dict(ticks=239), dict(min_height_m=5), dict(min_airspeed_m_s=0),
+                        dict(min_height_m=float("inf")), dict(min_airspeed_m_s=float("nan")),
+                        dict(min_disc_w_m_s=0), dict(min_disc_w_m_s=float("nan"))):
+            with self.subTest(changes=changes), self.assertRaises(ValueError):
+                fwu.summarize(*flights, dict(witness, airborne=row | changes), source=source)
+        with self.assertRaisesRegex(ValueError, "matching aircraft"):
+            fwu.summarize(*flights, witness)
+        with self.assertRaisesRegex(ValueError, "matching aircraft"):
+            fwu.summarize(*flights, witness, source=reduced)
+        with self.assertRaisesRegex(ValueError, "disc wake"):
+            fwu.check_airborne(row, reduced)
+        fwu.check_airborne(dict(row, min_disc_w_m_s=0), reduced)
 
     def test_only_a_matched_full_window_can_establish_powered_rolling(self):
         for report in (self.first, self.repeat, self.timed):

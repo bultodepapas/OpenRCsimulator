@@ -39,6 +39,18 @@ class MatchingCampaigns(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "without"):
             rolling.match(self.first, self.other)
 
+    def test_airborne_comparison_uses_raw_wake_even_when_csv_rounds_it(self):
+        for proof in (self.first, self.other):
+            proof["context"]["regime"] = "airborne"
+            proof["arms"][self.arm].pop("rolling")
+            proof["arms"][self.arm]["airborne"] = {"min_disc_w_m_s": 1.0}
+        self.other["arms"][self.arm]["airborne"]["min_disc_w_m_s"] += 1e-9
+        with self.assertRaisesRegex(ValueError, "without"):
+            rolling.match(self.first, self.other)
+        self.other["context"]["regime"] = "rolling"
+        with self.assertRaisesRegex(ValueError, "regime"):
+            rolling.match(self.first, self.other)
+
     def test_reject_missing_or_changed_reduced_flight(self):
         for change in (dict(aircraft_sha256="d" * 64), dict(fingerprint="e" * 64),
                        dict(rolling={"min_thrust_n": 4.50000001}), None):
