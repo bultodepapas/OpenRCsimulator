@@ -25,6 +25,12 @@ func _run() -> void:
 		-float(parameters.cg_forward_from_datum_m.value),
 	)
 	root.add_child(visual.root)
+	if not _check_springs(visual, cg_height):
+		_fail("Nitro coil wire, seat alignment or independent damper fittings failed")
+		return
+	if not _check_wheel_ends(visual, cg_height, float(parameters.max_steer_angle_rad.value)):
+		_fail("Monster Car 2 wheel face, steering sleeve or flexible boot lost its mounting datum")
+		return
 	var state := PackedFloat64Array()
 	state.resize(33)
 	state[6] = 1.0
@@ -135,6 +141,101 @@ func _run() -> void:
 	visual.root.queue_free()
 	print("Monster Car 2 visual test passed: bindings, datum fit, four-wheel positive roll, independent wheel poses, suspension, symmetric steering limits, and flywheel phase")
 	quit(0)
+
+
+func _check_wheel_ends(visual: Dictionary, height: float, lock: float) -> bool:
+	var state := PackedFloat64Array()
+	state.resize(33)
+	state[6] = 1.0
+	for step in 3:
+		state[29] = (step - 1) * lock
+		for i in 4:
+			state[13 + i] = -0.044 if (step + i) % 2 == 0 else 0.036
+			state[25 + i] = i + step * 1.65
+		if not Adapter.draw(visual, state, height):
+			return false
+		for suffix: String in Adapter.AXLE_SUFFIXES:
+			var nodes: Dictionary = visual._mesh_nodes
+			var rim: MeshInstance3D = nodes["Rin_" + suffix]
+			var ring: MeshInstance3D = nodes["Rin_Beadlock_" + suffix]
+			var face := rim.get_node_or_null("WheelFace") as MeshInstance3D
+			if face == null or not face.global_transform.is_equal_approx(ring.global_transform):
+				return false
+			# The ring face must clear the sidewall at the screw circle (40.13 mm).
+			if -ring.get_aabb().position.z < 0.043:
+				return false
+			if suffix.begins_with("Del"):
+				var tie: MeshInstance3D = nodes["Bieleta_Direccion_" + suffix.get_slice("_", 1)]
+				if not tie.has_node("TieSleeve"):
+					return false
+			var cup: MeshInstance3D = nodes["Diferencial_Salida_" + suffix]
+			var shaft: MeshInstance3D = nodes["Palier_" + suffix]
+			var boot := cup.get_node_or_null("DriveBoot") as MeshInstance3D
+			if boot == null or not boot.global_position.is_equal_approx(cup.global_position):
+				return false
+			# Average the small cuff's end ring after applying the imported bend.
+			# Its centre must stay inside 0.1 mm of the rotating shaft axis.
+			var mesh := boot.mesh as ArrayMesh
+			var rest: PackedVector3Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+			var bent: PackedVector3Array = mesh.surface_get_blend_shape_arrays(0)[0][Mesh.ARRAY_VERTEX]
+			var centre := Vector3.ZERO
+			var count := 0
+			for j in rest.size():
+				if absf(rest[j].z + 0.0171) < 0.00001:
+					centre += rest[j].lerp(bent[j], boot.get_blend_shape_value(0))
+					count += 1
+			if count == 0:
+				return false
+			var tip := shaft.to_local(boot.to_global(centre / count))
+			if Vector2(tip.x, tip.y).length() > 0.0001 or absf(tip.z + 0.0206) > 0.0006:
+				return false
+	return true
+
+
+## Inspect the actual imported morph vertices, including the parked pose before
+## the first draw. Blender's local +Y points down glTF -Z from the moving cup.
+func _check_springs(visual: Dictionary, height: float) -> bool:
+	var state := PackedFloat64Array()
+	state.resize(33)
+	state[6] = 1.0
+	for step in 3:
+		if step > 0:
+			for i in 4:
+				state[13 + i] = -0.044 if (step + i) % 2 == 0 else 0.036
+			if not Adapter.draw(visual, state, height):
+				return false
+		for suffix: String in Adapter.AXLE_SUFFIXES:
+			var prefix := "Amort_" + suffix
+			var spring: MeshInstance3D = visual._mesh_nodes[prefix + "_Resorte"]
+			var body: MeshInstance3D = visual._mesh_nodes[prefix + "_Cuerpo_Malla"]
+			var cup: MeshInstance3D = visual._mesh_nodes[prefix + "_Copa"]
+			var rod: MeshInstance3D = visual._mesh_nodes["Varilla_Empuje_" + suffix]
+			if not body.has_node("Preload") or not cup.has_node("Retainer") or not rod.has_node("Pushrod"):
+				return false
+			var bump := spring.get_blend_shape_value(0)
+			var droop := spring.get_blend_shape_value(1)
+			if (step == 0 and bump + droop != 0.0) or bump * droop != 0.0:
+				return false
+			var mesh := spring.mesh as ArrayMesh
+			var base: PackedVector3Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+			var shapes := mesh.surface_get_blend_shape_arrays(0)
+			var target: PackedVector3Array = shapes[0 if bump > 0.0 else 1][Mesh.ARRAY_VERTEX]
+			var length := 0.0
+			var wire := 0.0
+			for j in base.size():
+				var point := base[j].lerp(target[j], bump + droop)
+				length = maxf(length, -point.z)
+				# The first end ring is on the positive X axis at the cup.
+				if point.x > 0.0 and absf(point.y) < 0.00001 and -point.z < 0.0026:
+					wire = maxf(wire, -point.z)
+			if absf(wire * spring.basis.z.length() - 0.0025) > 0.00001:
+				return false
+			if spring.position.distance_to(cup.transform * (Vector3.UP * 0.028)) > 0.00001:
+				return false
+			var end := spring.transform * (Vector3.FORWARD * length)
+			if end.distance_to(body.transform * (Vector3.UP * 0.032)) > 0.00001:
+				return false
+	return true
 
 
 ## Equal samples at different offsets can drive several meshes. A different grid, axis,

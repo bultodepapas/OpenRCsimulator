@@ -43,6 +43,26 @@ Bindings exposed to shared effects and damage code:
 - Exhaust outlet metadata: authored `Escape_Deflector` geometry.
 - `damage_basis`: imported GLB local coordinates to vehicle right/up/aft coordinates.
 
+## Inboard suspension
+
+The [Revo 3.3 rocker guide](https://traxxas.com/media/productattach/C-53097-3/2/53097-3-revo33-owners.pdf#page=38), [rocker close-up](https://www.astramodel.cz/fotogalerie/T/traxxas-5309-nitro-revo/800x600/c04.jpg) and [shock cutaway](https://www.astramodel.cz/fotogalerie/T/traxxas-5309-nitro-revo/800x600/c51.jpg) illustrate the arrangement. Dimensions come from the supplied [nitro rig](../../../assets/source-deliveries/monster-car-2/monster_truck_nitro.py). Each pushrod turns a rocker that compresses a longitudinal shock. The spring seats lie 32 mm from the chassis eye and 28 mm from the rocker eye. At rest their separation is 35.5 mm in front and 33 mm at the rear.
+
+[build_suspension.py](build_suspension.py) generates the [coil and fitting meshes](../../../app/assets/vehicles/monster-car-2/nitro_suspension.glb). The [visual adapter](../../../app/vehicles/ground/monster_car_2_model.gd) reads axial stretch from the original spring track. It uses the rigid pose for the mesh and interpolates the coil spacing between the Blender shapes at 60%, 100% and 140% of resting length. Each cross-section keeps its 2.5 mm diameter. The two axles share the fitting meshes. The preload ring, lower retainer and sleeve ride on the barrel, spring cup and pushrod respectively. These changes affect rendering only.
+
+The [visual test](../../../app/tests/test_rcv_nitro_visual.gd) checks the imported spring vertices against both seats at rest and with opposite wheels at the limits of travel. To check the generated GLB, run the following from the repository root. Omit `--check` to rebuild.
+
+```sh
+.tools/blender-5.2.2-linux-x64/blender -b --factory-startup --disable-autoexec --python-exit-code 1 --python research/rc-monster-truck/monster-car-2/build_suspension.py -- --check
+```
+
+## Wheel ends and steering
+
+The same suspension generator fits the six spoke inserts, hub trim, beadlock rings and steering sleeves. The [Revo wheel](https://www.astramodel.cz/fotogalerie/T/traxxas-5309-nitro-revo/800x600/c05.jpg) and [carrier detail](https://www.astramodel.cz/fotogalerie/T/traxxas-5608-e-revo-10/800x600/56XX_axlecarriers.jpg) informed the finish. The stock 39.8 mm ring face sat inside the tire at the screw circle. The new section seats at 34 mm on the barrel, follows the bead and puts the face at 43.45 mm. The ring and twelve screw heads use the original wheel tracks and paint names. The two steering sleeves follow their tie rods independently of wheel spin.
+
+Each inner boot mounts on the differential cup. In the cup frame, the shaft direction sets the bend plane. The angle between the two axes drives a 0–24° Blender shape around the dogbone pivot, 3.5 mm behind the mouth. The wide end stays fixed while the narrow seal follows the shaft. The visual test checks the deformed seal centre against the shaft at opposite wheel travel limits, steering lock and different wheel rotations.
+
+The original outer drive cups and shaft lengths remain unchanged. Near full front droop and steering lock, one end of a cross-pin can project past the cup mouth while the other stays inside. A longer lip would also need clearance for the angled shaft at compression. The render adapter does not model contact or torque transfer at that joint.
+
 ## Shell fittings and Baja 46
 
 [build_trim.py](build_trim.py) models the projector surrounds, lamp guards, hood vents, clips, wipers and twin fans in shell-local millimetres. The [trim mesh](../../../app/assets/vehicles/monster-car-2/nitro_trim.glb) uses three material surfaces. The fittings stay rigid when the body dents. The fans are static scale details. The trim adds no cooling, mass or collision model.

@@ -146,7 +146,7 @@ def audit(inventory=None):
              if key in MAPS | {"spatial_shader"} and value is not None}
     for entry in registry["vehicles"].values():
         for skin in entry["skins"]:
-            paths.update(skin[key] for key in ("covering", "display_engine") if key in skin)
+            paths.update(skin[key] for key in ("covering", "display_engine", "body_scene") if key in skin)
     result = {"format": "openrc-stock-paint-audit-v1", "rules": bindings,
               "registry_sha256": hashlib.sha256(raw).hexdigest(), "low_roughness_means": registry["detail_map_means"],
               "families": {family: {"base_family": entry.get("same_as", family),

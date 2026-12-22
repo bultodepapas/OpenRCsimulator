@@ -196,6 +196,7 @@ var _lighting: Dictionary = {}
 var _visual_timeline: Dictionary = {}
 var _visual_context_status: String = "present"
 var _field_world_lighting: bool = false
+var _stik_cloud_film: Node
 var _world_environment: WorldEnvironment
 var _sun: DirectionalLight3D
 var _mountain_shower: Node3D
@@ -1502,6 +1503,15 @@ func _prepare_flight() -> void:
 			push_error("Main: crash presentation context was refused; crash effects are unavailable.")
 			_crash_director.queue_free()
 			_crash_director = null
+	# S09 developer comparison. Leave the prepared wreck, previews and RT materials stock.
+	if OS.get_environment("OPENRC_STIK_CLOUD_FILM") == "1" and aircraft_id == AirplaneBuilder.STIK_ID \
+			and landscape_id == "club_field" and workshop_trial.is_empty() and donor_visual.is_empty() \
+			and livery.is_empty() and not _field_world_lighting and not is_instance_valid(_ray_tracing) \
+			and RenderingServer.get_current_rendering_method() in ["forward_plus", "gl_compatibility"]:
+		_stik_cloud_film = load("res://render/weather/stik_cloud_film.gd").new()
+		add_child(_stik_cloud_film)
+		_stik_cloud_film.bind(_airplane.root, _sun, sky_config.preset,
+			_lighting if lighting_config.get("mode", "legacy") != "legacy" else {})
 	_mark_sound_preparation(&"lens_effects")
 	_start_lens_effects(args)
 	_mark_sound_preparation(&"accident_ledger")
@@ -3146,6 +3156,8 @@ func _refresh_sky(retained_exposure: float = -1.0) -> void:
 	World.Exposure.set_value(_env.tonemap_exposure)
 	Atmosphere.update_sun(_sun, snapshot)
 	Atmosphere.update_cloud_appearance(_field_node)
+	if _stik_cloud_film != null:
+		_stik_cloud_film.refresh(sky_config.preset, snapshot)
 	Atmosphere.update_clouds(_env, session.sim.time())
 	World.refresh_star_cloud_appearance(_env)
 	World.refresh_weather_appearance(_env, session.sim.time())
@@ -3278,6 +3290,8 @@ func _commit_lighting(staged: Dictionary, config: Dictionary) -> bool:
 	Atmosphere.update_sun(_sun, staged.lighting)
 	lighting_config = config.duplicate(true)
 	_lighting = staged.lighting
+	if _stik_cloud_film != null:
+		_stik_cloud_film.refresh(sky_config.preset, _lighting)
 	_update_aircraft_lights()
 	var current_time: float = session.sim.time()
 	ShaderClock.update(current_time, _render_wind(current_time))

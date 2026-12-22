@@ -199,7 +199,7 @@ static func build(skin := "") -> Dictionary:
 			"base": base_transforms[name],
 			"bell": name == "Campana_Embrague",
 		})
-	var springs := _install_suspension(mesh_nodes, animated)
+	var springs := _install_suspension(mesh_nodes, animated, draw_wheel_groups)
 	if springs.size() != CORNERS.size():
 		root.free()
 		return {"ok": false, "error": "Missing Monster Car 2 damper or pushrod binding"}
@@ -223,19 +223,24 @@ static func build(skin := "") -> Dictionary:
 		root.free()
 		return {"ok": false, "error": "Monster Car 2 exhaust position metadata is malformed"}
 	var cg_source := _source_cg_offsets()
-	# The fittings share the shell datum and grime, but stay rigid like the authored
-	# lamps and glass. Keep them off the neon-controlled paint surfaces.
-	var trim_scene := load(TRIM_SCENE) as PackedScene
-	if trim_scene == null:
+	var shell_path := VehiclePaint.body_scene("monster-car-2", skin)
+	if shell_path.is_empty():
+		# The fittings share the shell datum and grime, but stay rigid like the authored
+		# lamps and glass. Keep them off the neon-controlled paint surfaces.
+		var trim_scene := load(TRIM_SCENE) as PackedScene
+		if trim_scene == null:
+			root.free()
+			return {"ok": false, "error": "Monster Car 2 trim resource is unavailable"}
+		var trim := trim_scene.instantiate()
+		nodes.Body.add_child(trim)
+		var fittings := trim.get_node_or_null("NitroTrim") as MeshInstance3D
+		if fittings == null or fittings.mesh == null:
+			root.free()
+			return {"ok": false, "error": "Missing Monster Car 2 trim mesh"}
+		body_nodes.append(fittings)
+	elif not _replace_body(shell_path, body_nodes, mesh_nodes):
 		root.free()
-		return {"ok": false, "error": "Monster Car 2 trim resource is unavailable"}
-	var trim := trim_scene.instantiate()
-	nodes.Body.add_child(trim)
-	var fittings := trim.get_node_or_null("NitroTrim") as MeshInstance3D
-	if fittings == null or fittings.mesh == null:
-		root.free()
-		return {"ok": false, "error": "Missing Monster Car 2 trim mesh"}
-	body_nodes.append(fittings)
+		return {"ok": false, "error": "Incomplete Monster Car 2 replacement shell"}
 	# Paint before the lights, damage and grime layers copy the body materials.
 	var paint: Dictionary = VehiclePaint.apply(root, "monster-car-2", skin)
 	if not paint.ok:
@@ -277,9 +282,36 @@ static func build(skin := "") -> Dictionary:
 	return visual
 
 
-## Share the five imported meshes across the corners. The spring nodes keep
+## Only the untracked body meshes are interchangeable. Keep the delivered
+## pivots and lamp names, and remove unused fittings from the visibility list.
+static func _replace_body(path: String, body: Array[MeshInstance3D], meshes: Dictionary) -> bool:
+	var scene := load(path) as PackedScene
+	if scene == null: return false
+	var shell := scene.instantiate()
+	var fitted: Array[MeshInstance3D] = []
+	for part in shell.get_children():
+		var target: MeshInstance3D = meshes.get(str(part.name))
+		if not part is MeshInstance3D or part.mesh == null or target not in body:
+			shell.free()
+			return false
+		target.mesh = part.mesh
+		target.transform = meshes.Carroceria_Casco.transform
+		fitted.append(target)
+	shell.free()
+	for group: Array in preload("res://vehicles/ground/monster_car_2_lights.gd").GROUPS.values():
+		for required: String in group:
+			if meshes.get(required) not in fitted: return false
+	for old in body:
+		if old not in fitted:
+			meshes.erase(str(old.name))
+			old.free()
+	body.assign(fitted)
+	return true
+
+
+## Share the imported meshes across the corners. The spring nodes keep
 ## their authored names for the stock paint rules and their independent weights.
-static func _install_suspension(nodes: Dictionary, animated: Dictionary) -> Dictionary:
+static func _install_suspension(nodes: Dictionary, animated: Dictionary, groups: Array[Dictionary]) -> Dictionary:
 	var packed := load(SUSPENSION_SCENE) as PackedScene
 	if packed == null:
 		return {}
@@ -289,8 +321,12 @@ static func _install_suspension(nodes: Dictionary, animated: Dictionary) -> Dict
 		if child is MeshInstance3D and child.mesh != null:
 			meshes[str(child.name)] = child.mesh
 	kit.free()
+	var boot_mesh: Mesh = meshes.get("DriveBoot")
+	if boot_mesh == null or boot_mesh.get_blend_shape_count() != 1 or boot_mesh.get_blend_shape_name(0) != &"Bend":
+		return {}
 	var springs := {}
-	for corner: String in AXLE_SUFFIXES:
+	for i in AXLE_SUFFIXES.size():
+		var corner: String = AXLE_SUFFIXES[i]
 		var prefix := "Amort_" + corner
 		var name := prefix + "_Resorte"
 		var coil: Mesh = meshes.get("FrontCoil" if corner.begins_with("Del") else "RearCoil")
@@ -300,15 +336,31 @@ static func _install_suspension(nodes: Dictionary, animated: Dictionary) -> Dict
 		var spring := nodes[name] as MeshInstance3D
 		spring.mesh = coil
 		springs[name] = {"mesh": spring, "sampler": animated[name]}
+		# Replace geometry only. The original wheel group still owns the
+		# twelve fasteners, their dark sockets, paint bindings and axle roll.
+		var ring_parts := {"ClampRing": "Rin_Beadlock_" + corner,
+			"ClampHeads": "Herraje_Rueda_" + corner + "_acero",
+			"ClampSockets": "Herraje_Rueda_" + corner + "_hueco"}
+		for part: String in ring_parts:
+			if not meshes.has(part) or not nodes.has(ring_parts[part]):
+				return {}
+			nodes[ring_parts[part]].mesh = meshes[part]
 		var mounts := {"Preload": prefix + "_Cuerpo_Malla", "Retainer": prefix + "_Copa",
-			"Pushrod": "Varilla_Empuje_" + corner}
+			"Pushrod": "Varilla_Empuje_" + corner, "WheelFace": "Rin_" + corner,
+			"DriveBoot": "Diferencial_Salida_" + corner}
+		if corner.begins_with("Del"):
+			mounts["TieSleeve"] = "Bieleta_Direccion_" + corner.get_slice("_", 1)
 		for part: String in mounts:
-			if not meshes.has(part) or not animated.has(mounts[part]):
+			if not meshes.has(part) or not nodes.has(mounts[part]):
+				return {}
+			if part != "DriveBoot" and not animated.has(mounts[part]):
 				return {}
 			var fitting := MeshInstance3D.new()
 			fitting.name = part
 			fitting.mesh = meshes[part]
 			nodes[mounts[part]].add_child(fitting)
+			if part == "DriveBoot":
+				groups[i].boot = fitting
 	return springs
 
 
@@ -530,6 +582,13 @@ static func draw(visual: Dictionary, state: PackedFloat64Array, cg_height_m: flo
 		var shaft_track: TrackSampler = group.shaft_track
 		group.shaft.transform = shaft_track.pose * roll
 		group.cup.transform = group.cup_rest * roll
+		# The boot's wide cuff stays on the cup. Aim its bend plane at the
+		# shaft in cup coordinates, then flex the ribs around the ball centre.
+		var boot: MeshInstance3D = group.boot
+		var cup: MeshInstance3D = group.cup
+		var axis := cup.basis.transposed() * -shaft_track.pose.basis.z
+		boot.basis = Basis(Vector3.BACK, atan2(axis.y, axis.x))
+		boot.set_blend_shape_value(0, minf(1.0, axis.angle_to(Vector3.FORWARD) / deg_to_rad(24.0)))
 		var wheel_spin := pivot * roll * pivot.affine_inverse()
 		for mesh_item: Dictionary in group.meshes:
 			var wheel_mesh := mesh_item.mesh as MeshInstance3D

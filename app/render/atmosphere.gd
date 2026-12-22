@@ -10,6 +10,7 @@ const Frames := preload("res://render/frames.gd")
 const SKY_SHADER := preload("res://render/sky.gdshader")
 const GROUND_SHADER := preload("res://render/ground.gdshader")
 const FIELD_SHADOW_SHADER := preload("res://render/field_shadow_receiver.gdshader")
+const STIK_FILM_PATH := "res://render/weather/stik_cloud_film.gdshader"
 const COUNTRYSIDE_SHADER := preload("res://render/landscape_upgrade/countryside_surface.gdshader")
 const RIDGE_SHADER := preload("res://render/landscape_upgrade/ridge_haze.gdshader")
 const NEAR_GRASS_SHADER := preload("res://render/near_grass.gdshader")
@@ -1312,7 +1313,7 @@ static func update_ground_material(mat: ShaderMaterial, lighting: Dictionary = {
 	mat.set_shader_parameter("cluster_strength", a.cloud_cluster_strength)
 	mat.set_shader_parameter("cloud_deck_m", a.cloud_deck_m)
 	mat.set_shader_parameter("cloud_shadow_strength", a.cloud_shadow_strength)
-	if mat.shader == FIELD_SHADOW_SHADER:
+	if mat.shader == FIELD_SHADOW_SHADER or (mat.shader != null and mat.shader.resource_path == STIK_FILM_PATH):
 		mat.set_shader_parameter("sun_dir", sun_direction(lighting))
 	else:
 		mat.set_shader_parameter("beta", visual_beta())
@@ -1348,7 +1349,8 @@ static func _apply_cloud_shadow_choice(mat: ShaderMaterial) -> void:
 static func is_cloud_receiver(mat: Material) -> bool:
 	var shader: Shader = (mat as ShaderMaterial).shader if mat is ShaderMaterial else null
 	return shader != null and (shader == GROUND_SHADER or shader == NEAR_GRASS_SHADER or shader == WATER_SHADER \
-		or shader == COUNTRYSIDE_SHADER or shader == RIDGE_SHADER or shader == FIELD_SHADOW_SHADER)
+		or shader == COUNTRYSIDE_SHADER or shader == RIDGE_SHADER or shader == FIELD_SHADOW_SHADER \
+		or shader.resource_path == STIK_FILM_PATH)
 
 
 static func _register_cloud_receiver(mat: ShaderMaterial) -> void:

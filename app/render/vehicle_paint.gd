@@ -67,6 +67,11 @@ static func resolve(vehicle_id: String, wanted: String) -> String:
 	return wanted if not wanted.is_empty() and not _skin(vehicle_id, wanted).is_empty() else ""
 
 
+## Clip-on geometry belongs to the vehicle builder, before material copies.
+static func body_scene(vehicle_id: String, skin_id: String) -> String:
+	return str(_skin(vehicle_id, skin_id).get("body_scene", ""))
+
+
 static func label(vehicle_id: String, skin_id: String) -> String:
 	for choice: Dictionary in choices(vehicle_id):
 		if choice.id == skin_id:
@@ -97,6 +102,8 @@ static func _resource_paths(vehicle_id: String, skin_id: String, level: String) 
 	if family == "mega-stick":
 		for path in MegaStickCovering.resources(vehicle_id, AircraftDetail.level(), skin_id):
 			paths[path] = true
+	if skin.has("body_scene"):
+		paths[str(skin.body_scene)] = true
 	if skin.has("display_engine"):
 		paths[str(skin.display_engine)] = true
 	if skin.has("covering"):
@@ -206,7 +213,7 @@ static func can_repaint(root: Node3D, vehicle_id: String, paint: String) -> bool
 		return false
 	for id: String in [str(root.get_meta("vehicle_paint")), paint]:
 		var skin := _skin(family, id)
-		if not contains(family, id) or skin.has("covering"):
+		if not contains(family, id) or skin.has("covering") or skin.has("body_scene"):
 			return false
 		for group: Dictionary in _stock_groups(family, skin):
 			for binding: Dictionary in group.values():
@@ -269,6 +276,8 @@ static func _apply(root: Node, vehicle_id: String, skin_id: String, layers: Arra
 		return {ok = false, skin = "", materials = 0, error = "no stock paint for " + vehicle_id}
 	var resolved := resolve(vehicle_id, skin_id)
 	var skin := _skin(vehicle_id, resolved)
+	if root.has_meta("vehicle_paint") and body_scene(family, str(root.get_meta("vehicle_paint"))) != skin.get("body_scene", ""):
+		return {ok = false, skin = resolved, materials = 0, error = "Body change requires a fresh vehicle build"}
 	if family == TimberPaint.FAMILY:
 		return TimberPaint.apply(root as Node3D, resolved, str(skin.get("covering", "")), level != "low")
 	if family != "big-gasser-123" or parked:

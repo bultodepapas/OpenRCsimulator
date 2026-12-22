@@ -100,7 +100,7 @@ static func _scene_inputs(id: String, paint: String, needs_scene: bool) -> Packe
 	var paths := PackedStringArray()
 	if needs_scene:
 		paths.append(PreviewResources.path_for(id, paint))
-		paths.append_array(VehiclePreview.extra_scene_paths(id))
+		paths.append_array(VehiclePreview.extra_scene_paths(id, paint))
 	if not paint.is_empty():
 		for path in VehiclePaint.resource_paths(PreviewResources._paint_family(id), paint):
 			if path.ends_with(".glb"): paths.append(path)

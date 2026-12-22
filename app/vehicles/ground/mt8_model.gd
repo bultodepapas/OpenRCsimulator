@@ -34,6 +34,17 @@ static func build(skin := "") -> Dictionary:
 	rig.add_child(imported)
 	rig.set("root_path", rig.get_path_to(nodes.MT8_Root))
 	nodes.Collision.visible = false
+	var shell_path := VehiclePaint.body_scene("mt8-bisonte", skin)
+	if not shell_path.is_empty():
+		var shell_scene := load(shell_path) as PackedScene
+		var shell := shell_scene.instantiate() if shell_scene != null else null
+		var body := shell.get_node_or_null("Body") as MeshInstance3D if shell != null else null
+		if body == null or body.mesh == null:
+			if shell != null: shell.free()
+			rig.free()
+			return {"ok": false, "error": "Missing MT8 replacement Body"}
+		nodes.Body.mesh = body.mesh
+		shell.free()
 	var paint: Dictionary = VehiclePaint.apply(rig, "mt8-bisonte", skin)
 	if not paint.ok:
 		rig.free()

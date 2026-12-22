@@ -2967,6 +2967,29 @@
 							}
 						}
 					}
+				},
+				{
+					"id": "sierra_74",
+					"label": "Sierra 74",
+					"body_scene": "res://assets/vehicles/mt8-bisonte/sierra_74.glb",
+					"materials": {
+						"MT8_Paint_Orange": {
+							"albedo": "#138984"
+						},
+						"MT8_Plastic_Orange": {
+							"albedo": "#14847f"
+						},
+						"MT8_Rim_Bronze": {
+							"albedo": "#dfc997",
+							"metallic": 0.46
+						},
+						"MT8_Spring_Yellow": {
+							"albedo": "#ff6927"
+						},
+						"MT8_Decal_White": {
+							"albedo": "#fff8df"
+						}
+					}
 				}
 			],
 			"base_nodes": {
@@ -3269,6 +3292,11 @@
 						"Aluminio_Amarillo": {
 							"albedo": "#928567"
 						},
+						"NitroMachined": {
+							"albedo": "#a49c6c",
+							"metallic": 0.28,
+							"roughness": 0.58
+						},
 						"Nylon_Amarillo": {
 							"albedo": "#45473b",
 							"roughness": 0.61
@@ -3369,10 +3397,54 @@
 						}
 					},
 					"nodes": {
+						"Amort_*_Cuerpo_Malla": {
+							"Aluminio_Amarillo": {
+								"albedo": "#435766",
+								"metallic": 0.64,
+								"roughness": 0.33
+							}
+						},
 						"Rin_Beadlock_*": {
 							"Aluminio_Anodizado": {
 								"albedo": "#e45421"
 							}
+						}
+					}
+				},
+				{
+					"id": "manta_09",
+					"label": "Manta 09",
+					"body_scene": "res://assets/vehicles/monster-car-2/manta_09.glb",
+					"materials": {
+						"MantaLacquer": {
+							"albedo": "#ed3515",
+							"roughness": 0.22,
+							"clearcoat": 0.7,
+							"clearcoat_roughness": 0.16
+						},
+						"MantaStrip": {
+							"albedo": "#42edec",
+							"emission": "#42edec"
+						},
+						"Rin_Negro_Cromado": {
+							"albedo": "#495569",
+							"metallic": 0.55,
+							"roughness": 0.28
+						},
+						"Aluminio_Anodizado": {
+							"albedo": "#ff8629"
+						},
+						"Aluminio_Verde": {
+							"albedo": "#365367"
+						},
+						"Aluminio_Amarillo": {
+							"albedo": "#ec9840"
+						},
+						"Nylon_Amarillo": {
+							"albedo": "#273343"
+						},
+						"Resorte_Azul": {
+							"albedo": "#f44b1a"
 						}
 					}
 				}

@@ -1039,7 +1039,74 @@ func _check_suspension() -> void:
 	monster.root.free()
 
 
+func _check_clip_on_body(id: String, skin: String, builder: Script) -> void:
+	var stock: Dictionary = builder.call("build")
+	var truck: Dictionary = builder.call("build", skin)
+	check(skin + " builds alongside factory", truck.ok and stock.ok and truck.skin == skin)
+	if not truck.ok or not stock.ok:
+		if truck.ok: truck.root.free()
+		if stock.ok: stock.root.free()
+		return
+	var body: MeshInstance3D = truck.nodes.Body
+	var fitted := body.mesh
+	var path := VehiclePaint.body_scene(id, skin)
+	check(skin + " loads its own mesh only when selected", path.ends_with(".glb")
+		and path in VehiclePaint.resource_paths(id, skin) and path not in VehiclePaint.resource_paths(id, "")
+		and fitted != stock.nodes.Body.mesh and truck.nodes.FL_WheelMesh.mesh == stock.nodes.FL_WheelMesh.mesh)
+	check(skin + " requires a rebuild both ways", not VehiclePaint.can_repaint(stock.root, id, skin)
+		and not VehiclePaint.can_repaint(truck.root, id, "")
+		and not VehiclePaint.apply(stock.root, id, skin).ok and not VehiclePaint.apply(truck.root, id, "").ok)
+	var prior := SkinQuality.mode
+	for tier in ["high", "low", "medium", "high"]:
+		SkinQuality.mode = tier
+		check(skin + " keeps its shell on " + tier, VehiclePaint.apply(truck.root, id, skin).ok
+			and body.mesh == fitted and not truck.root.has_meta("vehicle_paint_fallbacks"))
+	SkinQuality.mode = prior
+	root.add_child(truck.root)
+	var damage := preload("res://vehicles/ground/ground_damage_view.gd").new()
+	check(skin + " dents the installed shell", damage.prepare(truck)
+		and damage.update({"body_front_damage": 0.65}) and body.mesh != fitted)
+	damage.reset()
+	check(skin + " repairs to the same mesh", body.mesh == fitted)
+	var effects := preload("res://vehicles/ground/ground_effects.gd").new()
+	check(skin + " prepares grime and lights", effects.prepare(truck, root))
+	var shell: Array = truck.get("body_nodes", [body])
+	var report := effects.diagnostic_snapshot()
+	check(skin + " covers all fitted pieces", body in shell and report.grime_shell_mesh_count == shell.size()
+		and report.headlights_enabled)
+	if id == "monster-car-2":
+		var strip := _node_material(truck.root, "Neon_Lateral", "MantaStrip")
+		var lacquer := _node_material(truck.root, "Carroceria_Casco", "MantaLacquer")
+		var glass := _node_material(truck.root, "Carroceria_Casco", "Vidrio_Polarizado")
+		check("Manta neon lights the strip without lighting ordinary pigment or glass",
+			strip != null and strip.emission_enabled and strip.emission_energy_multiplier > 0.0
+			and lacquer != null and not lacquer.emission_enabled and glass != null and not glass.emission_enabled)
+		check("Manta discards the old blower and trim", not truck._mesh_nodes.has("Soplador")
+			and truck.root.find_child("NitroTrim", true, false) == null)
+		for group: Array in MonsterCar2Lights.GROUPS.values():
+			for lens: String in group:
+				check("Manta switches " + lens + " with the body", truck._mesh_nodes[lens] in shell)
+	else:
+		effects.headlights_enabled = false
+		effects.refresh_lights({"reverse": true})
+		var rear_only := false
+		for i in fitted.get_surface_count():
+			var lamp := body.get_active_material(i) as StandardMaterial3D
+			if lamp.resource_name == "MT8_Light_Reverse":
+				rear_only = lamp.emission_energy_multiplier > 0.0
+				for point: Vector3 in fitted.surface_get_arrays(i)[Mesh.ARRAY_VERTEX]:
+					rear_only = rear_only and point.z > 0.0
+		check("Sierra reversing lamps illuminate only the tail", rear_only)
+		effects.refresh_lights({})
+		check("Sierra reverse clears", not effects.diagnostic_snapshot().reverse_lights)
+	effects.free()
+	truck.root.free()
+	stock.root.free()
+
+
 func _check_cars() -> void:
+	_check_clip_on_body("mt8-bisonte", "sierra_74", Mt8Model)
+	_check_clip_on_body("monster-car-2", "manta_09", MonsterCar2Model)
 	var prior_mode := SkinQuality.mode
 	for skin: Dictionary in VehiclePaint.choices("mt8-bisonte"):
 		var built: Dictionary = Mt8Model.build(str(skin.id))
@@ -1128,6 +1195,10 @@ func _check_cars() -> void:
 		lights.observe({}, 1.0, true, true, true)
 		var paint := _node_material(field.root, "Carroceria_Casco", "Pintura_Livery")
 		var spring := _node_material(field.root, "Amort_Del_Izq_Resorte", "Resorte_Azul")
+		var collar := _node_material(field.root, "Preload", "NitroMachined")
+		check("field damper fittings retain their machined detail under the muted finish",
+			collar != null and collar.vertex_color_use_as_albedo and collar.albedo_color.b < 0.5
+			and collar.roughness > 0.5)
 		check("field springs override the gloss of the stock suspension",
 			spring != null and not spring.clearcoat_enabled and spring.roughness > 0.5)
 		check("camouflage stays matte and dark under the active accent circuit",
@@ -1146,6 +1217,11 @@ func _check_cars() -> void:
 		var trim := _node_material(baja.root, "NitroTrim", "Aluminio_Rojo")
 		var plate := _node_material(baja.root, "Placa_Matricula", "Placa")
 		var banner := _node_material(baja.root, "Banda_Parabrisas", "Banda_Parabrisas")
+		var barrel := _node_material(baja.root, "Amort_Tras_Der_Cuerpo_Malla", "Aluminio_Amarillo")
+		var coil := _node_material(baja.root, "Amort_Tras_Der_Resorte", "Resorte_Azul")
+		check("Baja 46 contrasts orange wire against the blue-grey damper barrel",
+			barrel != null and barrel.albedo_color.b > barrel.albedo_color.r
+			and coil != null and coil.albedo_color.r > coil.albedo_color.b)
 		check("Baja 46 replaces both the registration and the windscreen graphic",
 			plate != null and plate.albedo_texture != null
 			and plate.albedo_texture.resource_path.ends_with("/baja_46_plate.png")

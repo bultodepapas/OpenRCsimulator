@@ -68,6 +68,70 @@ scenery-free comparison. See the [scenery tools](../scenery/README.md).
 
 Evidence and limits: [VQ-04a](../../docs/research/visual-quality-implementation/VQ-04a/README.md).
 
+## Cloud shade on the Stik wing
+
+For [S09](../../docs/plans/shadows.md#s11d--restore-direct-lighting-and-realistic-edges), use the pinned editor, a rendered Forward+ display and the verified native Stik with Club scenery installed. On a standalone Linux host with a fresh absolute output root in `OUT`, run three launches from the same imported checkout. Keep the RC track off to retain native physics. Leave sky experiments and custom paint unset.
+
+```bash
+set -eu
+export OPENRC_GRAPHICS_PROFILE=high OPENRC_SCENE_DETAIL=high OPENRC_RC_TRACK=off
+for arm in stock film repeat; do
+    export OPENRC_STIK_CLOUD_FILM=0
+    if [ "$arm" = film ]; then export OPENRC_STIK_CLOUD_FILM=1; fi
+    python3 tools/godot/run_checked.py --timeout 900 --require-text 'captures, errors []' -- \
+        "$(app/get-godot.sh)" --path app --audio-driver Dummy --rendering-method forward_plus \
+        --rendering-driver vulkan --resolution 1920x1080 --script res://tests/capture_sunbreak_flight.gd \
+        -- --out="${OUT:?}/$arm"
+done
+python3 tools/shadows/compare_sunbreak.py "$OUT/stock" "$OUT/film" "$OUT/repeat" > "$OUT/comparison.json"
+```
+
+The [capture](../../app/tests/capture_sunbreak_flight.gd) uses two independent practice starts. One flies a bank reversal, the other uses the existing landing pilot through ground roll. It verifies Automatic fallback, switches to Hard for all samples, then restores Automatic. Each native tick contributes accepted inputs, state and auxiliary state to a trace hash. Pilot images include 480 × 480 center crops. Full frames have a second draw at the same tick. The film launch disables only the wing's cloud strength for this draw. The stock launches repeat the unmodified view.
+
+The [comparison](compare_sunbreak.py) requires the pinned Pillow above. It checks matching traces, sources, settings, camera, light, wheel positions and PNG hashes. Review the two stock images and their redraws for noise. Counts use any RGB channel changing by more than four 8-bit levels. The isolated counts cover the central half of each axis and keep pixels where all four stock samples agree with the unshaded film within one level per channel. Their bounds include the entire frame to locate unexpected changes. The analytic sample at one wing vertex is context only. Inspect the images before judging bank visibility. These sparse captures do not measure frame pacing or GPU cost.
+
+### Pilot motion and viewport samples
+
+The [motion capture](../../app/tests/capture_sunbreak_motion.gd) shares the two flight paths above. It advances the pilot rig every eight accepted ticks from the practice start, draws 24 lead-in frames, then takes 90 consecutive samples per clip. The airborne pass covers ticks 2,408–3,120 and the separate rollout covers 2,648–3,360. Each clip lasts three seconds at 30 Hz. The pilot camera stays in place. Full frames at 2,840 and 3,120 preserve scale. Other frames retain the center 480 × 480 pixels.
+
+Use a fresh absolute directory in `OUT` on a standalone rendered Linux host. Follow [host turns](../../docs/tools/test-hosts.md#benchmark-turns) for the separate viewport runs. The third visual launch keeps the experimental material and removes cloud shade only from that material. The two stock launches show redraw noise.
+
+```bash
+set -eu
+export OPENRC_GRAPHICS_PROFILE=high OPENRC_SCENE_DETAIL=high OPENRC_RC_TRACK=off
+capture_stik_motion() {
+    local name="$1" film="$2"
+    shift 2
+    OPENRC_STIK_CLOUD_FILM="$film" python3 tools/godot/run_checked.py --timeout 900 \
+        --require-text 'VQ-04b-S09-motion 180 captures, errors []' -- \
+        "$(app/get-godot.sh)" --path app --audio-driver Dummy --rendering-method forward_plus \
+        --rendering-driver vulkan --resolution 1920x1080 --script res://tests/capture_sunbreak_motion.gd \
+        -- --out="${OUT:?}/$name" "$@"
+}
+capture_stik_motion stock 0
+capture_stik_motion film 1
+capture_stik_motion lit 1 --unshaded
+capture_stik_motion repeat 0
+python3 tools/shadows/compare_sunbreak_motion.py "$OUT"/{stock,film,lit,repeat} \
+    --review "$OUT/review.html" > "$OUT/motion.json"
+```
+
+Open `review.html` alongside the four directories. The [review](sunbreak_review.html) shuffles both bank directions for the two stock flights and the experimental flight. Answer from the aircraft's perspective. The timer starts at the freeze. Save the responses after the last trial. A viewer can skip the quiz to compare synchronized clips. Check reported skips and display scaling. Repeating the same route can teach the answer.
+
+The [reducer](compare_sunbreak_motion.py) checks exact traces, settings, frame ticks, camera and light, then verifies each image hash and size. It compares all images at the same 480 × 480 crop. `stock_repeat`, `material` and `shade` count changes over four levels in any channel between stock launches, stock and unshaded film, and unshaded and shaded film respectively. The darker and brighter counts use only the middle 240 × 240 pixels where both stock flights agree with the unshaded film within one level in every channel. These counts include scenery. Do not attribute differences within stock variation to cloud shade.
+
+For a separate diagnostic on the same device, repeat the two paths without image readbacks. The timing switch excludes the unshaded control.
+
+```bash
+capture_stik_motion gpu-stock 0 --profile
+capture_stik_motion gpu-film 1 --profile
+capture_stik_motion gpu-repeat 0 --profile
+python3 tools/shadows/compare_sunbreak_motion.py "$OUT"/{stock,film,lit,repeat} \
+    --profiles "$OUT"/{gpu-stock,gpu-film,gpu-repeat} > "$OUT/combined.json"
+```
+
+The viewport arrays report median and nearest-rank p95 GPU milliseconds and peak renderer-reported video bytes in launch order. GPU queries may lag the draw, so compare distributions across a clip. Shared GPU memory can include system RAM. These short, manually stepped clips do not measure live frame pacing or meet the [performance protocol](../../docs/plans/game-feature-plan.md#decision-after-each-change).
+
 ## Offline vehicle caster cook
 
 `cook_casters.gd` builds the stock Ugly Stik through `Airplane.build` with its

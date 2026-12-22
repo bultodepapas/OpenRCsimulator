@@ -80,6 +80,10 @@ func prepare(visual: Dictionary) -> bool:
 			var mesh := meshes[mesh_name] as MeshInstance3D
 			for surface in mesh.mesh.get_surface_count():
 				var source := mesh.get_active_material(surface) as StandardMaterial3D
+				# Replacement shells can group opaque trim and glass with the
+				# painted panel. Only authored emission belongs on the neon circuit.
+				if group == "accent" and not source.emission_enabled:
+					continue
 				var key := source.get_instance_id()
 				if not copies.has(key):
 					var material := source.duplicate() as StandardMaterial3D

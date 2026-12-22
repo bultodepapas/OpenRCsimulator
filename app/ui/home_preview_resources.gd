@@ -89,7 +89,7 @@ func warm_vehicle(id: String, paint: String, completed: Callable, paint_known :=
 		paths = VehiclePaint.resource_paths(family, paint) if paint_known else VehiclePaint.common_resource_paths(family)
 	var scene := "" if part == &"maps" else home_path_for(id, paint if paint_known else "", not paint_known)
 	if not scene.is_empty():
-		paths.append_array(VehiclePreview.extra_scene_paths(id))
+		paths.append_array(VehiclePreview.extra_scene_paths(id, paint, not paint_known))
 	if not scene.is_empty() and not _resources.has(scene):
 		paths.insert(0, scene)
 	if paths.is_empty() and scene.is_empty() and (idle or not paint_known):
@@ -163,7 +163,7 @@ func _vehicle_scene_ready(ok: bool, id: String, paint: String, source: String, r
 		return
 	var paths := VehiclePaint.resource_paths(_paint_family(id), paint)
 	if not source.is_empty():
-		paths.append_array(VehiclePreview.extra_scene_paths(id))
+		paths.append_array(VehiclePreview.extra_scene_paths(id, paint))
 	_dependencies.begin(paths, _paint_ready, true)
 	set_process(is_busy())
 

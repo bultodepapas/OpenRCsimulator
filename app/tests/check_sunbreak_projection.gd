@@ -110,6 +110,19 @@ func _run() -> void:
 			success = success and ok
 	# Compare actual shade pixels with an independently specified aloft wind.
 	probe.set_shader_parameter("cloud_shadow_strength", ground.get_shader_parameter("cloud_shadow_strength"))
+	# The missing-seed and Off controls changed the sampler key and bypassed the tile.
+	if cached:
+		probe.set_shader_parameter("cloud_shadow_map_seed", ground.get_shader_parameter("cloud_shadow_map_seed"))
+	for use_cache in ([false, true] if cached else [false]):
+		var drift_ok := await _check_motion(target, probe, env, use_cache)
+		success = success and drift_ok
+	target.free()
+	print("Sunbreak projection ", "PASS" if success else "FAIL", " cache=", cached)
+	quit(0 if success else 1)
+
+
+func _check_motion(target: SubViewport, probe: ShaderMaterial, env: Environment, cached: bool) -> bool:
+	probe.set_shader_parameter("cloud_shadow_map_enabled", cached)
 	var mean := SkyConfig.mean_wind_ned(Weather.preset("spatial-light-breeze-v1"))
 	var masks := {}
 	for motion in ["still", "follow_wind", "aloft"]:
@@ -119,8 +132,7 @@ func _run() -> void:
 			selection.wind_aloft_from_deg = 90.0
 			selection.wind_aloft_speed_mps = 2.5
 		if not Atmosphere.configure_appearance(selection, mean):
-			success = false
-			break
+			return false
 		Atmosphere.update_clouds(env, 20.5)
 		for frame in 2:
 			await RenderingServer.frame_post_draw
@@ -129,8 +141,5 @@ func _run() -> void:
 			break
 		masks[motion] = image.get_data()
 	var drift_ok: bool = masks.size() == 3 and masks.follow_wind == masks.aloft and masks.follow_wind != masks.still
-	print("Spatial cloud shade matches 2.5 m/s FROM east and differs from Still: ", drift_ok)
-	success = success and drift_ok
-	target.free()
-	print("Sunbreak projection ", "PASS" if success else "FAIL", " cache=", cached)
-	quit(0 if success else 1)
+	print("Spatial cloud shade matches 2.5 m/s FROM east and differs from Still: ", drift_ok, " cache=", cached)
+	return drift_ok

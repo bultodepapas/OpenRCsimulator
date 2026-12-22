@@ -4,6 +4,7 @@
 # The dictionary mirrors the parts of an AirplaneBuilder model that Home uses: {root, aircraft_id, livery, vehicle}.
 extends RefCounted
 
+const VehiclePaint := preload("res://render/vehicle_paint.gd")
 const Roster := preload("res://app_state/vehicle_roster.gd")
 const GroundCatalog := preload("res://vehicles/ground/vehicle_catalog.gd")
 const AirshipCatalog := preload("res://vehicles/airship/airship_catalog.gd")
@@ -32,8 +33,10 @@ static func resource_path(id: String, skin := "") -> String:
 
 
 ## Geometry installed by the activity adapter in addition to its main scene.
-static func extra_scene_paths(id: String) -> PackedStringArray:
+static func extra_scene_paths(id: String, paint := "", common_only := false) -> PackedStringArray:
 	if id == "monster-car-2":
+		if common_only or not VehiclePaint.body_scene(id, paint).is_empty():
+			return PackedStringArray([MonsterCar2Model.SUSPENSION_SCENE])
 		return PackedStringArray([MonsterCar2Model.TRIM_SCENE, MonsterCar2Model.SUSPENSION_SCENE])
 	return PackedStringArray()
 

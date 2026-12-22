@@ -101,6 +101,16 @@ func _code_identity() -> void:
 		and nitro.has("res://assets/vehicles/monster-car-2/nitro_suspension.glb")
 		and nitro == GeometryCache._scene_inputs("monster-car-2", "baja_46", true)
 		and GeometryCache._scene_revision(nitro) != GeometryCache._scene_revision(nitro.slice(0, 2)))
+	var manta := GeometryCache._scene_inputs("monster-car-2", "manta_09", true)
+	var common := preload("res://ui/home_vehicle_preview.gd").extra_scene_paths("monster-car-2", "", true)
+	_check("only the suspension is common to both nitro shells",
+		common == PackedStringArray(["res://assets/vehicles/monster-car-2/nitro_suspension.glb"])
+		and manta.has(common[0]) and manta.size() == 3
+		and manta.has("res://assets/vehicles/monster-car-2/manta_09.glb")
+		and not manta.has("res://assets/vehicles/monster-car-2/nitro_trim.glb"))
+	_check("the electric wagon enters the geometry proof only when selected",
+		GeometryCache._scene_inputs("mt8-bisonte", "sierra_74", true).has("res://assets/vehicles/mt8-bisonte/sierra_74.glb")
+		and GeometryCache._scene_inputs("mt8-bisonte", "", true).size() == 1)
 	var engine := "res://assets/vehicle-paints/big-gasser-123/gp123.glb"
 	_check("the insert is part of the selected skin's geometry proof",
 		GeometryCache._scene_inputs("big-gasser-123", "diamond_gp123", false).has(engine)

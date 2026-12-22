@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Club Field · Pilot review</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101b22;color:#edf5f9;font:16px/1.45 system-ui,sans-serif}
+main{max-width:1060px;margin:auto;padding:20px}
+header,.row,.views{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{border-bottom:1px solid #3d515d;justify-content:space-between;padding-bottom:14px}
+header,small,output{font:600 13px/1.6 ui-monospace,monospace;letter-spacing:.05em;color:#86e2c9}
+h1{font-size:clamp(26px,4vw,38px);line-height:1.1;margin:22px 0 8px}
+p{max-width:76ch;color:#c0cfd7;margin:8px 0 16px}
+button,select{padding:11px 15px;background:#263843;color:inherit;border:1px solid #536b78;border-radius:7px;font:600 15px system-ui;cursor:pointer}
+button.primary{background:#90ead2;color:#0d2729;border-color:#90ead2}
+button:hover,select:hover{border-color:white}
+button:disabled{opacity:.5;cursor:wait}
+[hidden]{display:none!important}
+.views{align-items:start;justify-content:center;gap:16px;margin:16px 0}
+figure{margin:0;max-width:100%;width:480px}
+canvas{width:100%;display:block;background:#081013}
+figcaption{padding:6px 0;font:600 14px system-ui}
+#quiz{text-align:center}
+#quiz p,#quiz figure{margin-inline:auto}
+#quiz .row{justify-content:center}
+#scrub{min-width:120px;flex:1;accent-color:#90ead2}
+#report{white-space:pre-wrap;color:#e2efe7;font:14px/1.6 ui-monospace,monospace}
+#warning{color:#ffce94}
+details{margin-top:20px;padding:14px 0;border-top:1px solid #3d515d}
+summary{cursor:pointer}
+</style>
+<main>
+<header><span>OPENRC &nbsp; / &nbsp; CLUB FIELD</span><span>UGLY STIK &nbsp; · &nbsp; S09</span></header>
+<div id="quiz">
+<h1>Which wing is lower?</h1>
+<p>Watch from the pilot station. When the image freezes, choose the lower wing as if you were sitting in the aircraft. Six shuffled clips include repeat flights. The material stays hidden until the end.</p>
+<output id="trial"></output>
+<figure><canvas id="blind" width="480" height="480"></canvas></figure>
+<div class="row" id="launch"><button class="primary" id="next">Play clip</button><button id="skip">Go to comparisons</button></div>
+<div class="row" id="answers" hidden><button data-answer="Left">Left wing</button><button data-answer="Right">Right wing</button><button data-answer="Unsure">Unsure</button></div>
+</div>
+<div id="review" hidden>
+<h1>Pilot view at flying speed</h1>
+<p>Follow the red wing through the bank, then check the rollout against the grass. Compare the stock repeats to see how much changes on its own.</p>
+<div class="row">
+<select id="route" aria-label="Maneuver"><option value="pass">Bank reversal</option><option value="landing">Rollout</option></select>
+<select id="pair" aria-label="Comparison"><option>Stock and cloud film</option><option>Film shading off and on</option><option>Two stock flights</option><option>Stock and unshaded film</option></select>
+<button id="swap">Swap sides</button><button id="save" hidden>Save responses</button>
+</div>
+<div class="views">
+<figure><figcaption id="alegend"></figcaption><canvas id="a" width="480" height="480"></canvas></figure>
+<figure><figcaption id="blegend"></figcaption><canvas id="b" width="480" height="480"></canvas></figure>
+</div>
+<div class="row"><button class="primary" id="play">Play</button><input type="range" min="0" max="89" id="scrub" aria-label="Frame"><output id="stamp"></output></div>
+<p id="measure"></p><div id="report"></div>
+</div>
+<p id="warning" role="status"></p>
+<details><summary>Playback and limits</summary>
+<p>These 480 × 480 center crops preserve source resolution from 1920 × 1080 frames. A narrow screen scales them down. Use 100% browser zoom on a standard display for a one-to-one view. Each clip samples the native 240 Hz simulation every eight ticks. Playback targets 30 frames per second and can skip frames on a slow browser.</p>
+<p>The pass and rollout come from separate practice starts. The two stock launches show redraw variation. The unshaded control keeps the new material and zeroes only its cloud strength. Counts include scenery. The quiz records your choice and time after each freeze locally. Repeated views of this route can teach the answer. This short exercise cannot establish pilot acceptance, live performance or touchdown judgement.</p>
+</details>
+</main>
+<script>
+'use strict';
+const data = __FLIGHT__;
+const el = id => document.getElementById(id);
+const labels = ['Stock', 'Cloud film', 'Film without cloud shade', 'Stock repeat'];
+const games = [0,1,3].flatMap(arm => [2640,2840].map(tick =>
+  ({arm, end:data.pass.findIndex(f=>f.tick===tick)})));
+for(let i = games.length - 1; i > 0; i--){
+  const j = Math.floor(Math.random() * (i + 1));
+  [games[i],games[j]] = [games[j],games[i]];
+}
+const answers = [];
+let started, sequence = 0, playing = false, swapped = false, images, view;
+function project(id, image){
+  const x = (image.naturalWidth - 480) / 2, y = (image.naturalHeight - 480) / 2;
+  el(id).getContext('2d').drawImage(image,x,y,480,480,0,0,480,480);
+}
+async function load(route, arms, count){
+  const request = ++sequence;
+  images = null;
+  el('warning').textContent = 'Preparing frames…';
+  try {
+    const loaded = await Promise.all(arms.map(arm => Promise.all(data[route].slice(0,count).map(async frame => {
+      const img = new Image();
+      img.src = frame.files[arm];
+      await img.decode();
+      return img;
+    }))));
+    if(request !== sequence) return false;
+    images = loaded;
+    el('warning').textContent = '';
+    return true;
+  } catch(error) {
+    if(request === sequence) el('warning').textContent = 'Could not load the frames. Extract the complete archive before opening the review.';
+    return false;
+  }
+}
+function animate(first, last, draw, done){
+  const request = ++sequence;
+  let start, prior = first - 1, skips = 0;
+  function step(time){
+    if(request !== sequence) return;
+    start ??= time;
+    const frame = Math.min(last, first + Math.floor((time - start) * .03));
+    if(frame !== prior){
+      skips += frame - prior - 1;
+      draw(frame);
+      prior = frame;
+    }
+    if(frame < last) requestAnimationFrame(step);
+    else done(skips);
+  }
+  requestAnimationFrame(step);
+}
+function promptTrial(){
+  el('trial').textContent = 'CLIP ' + (answers.length + 1) + ' / ' + games.length;
+  if(preview.naturalWidth) project('blind',preview);
+  el('launch').hidden = false;
+  el('answers').hidden = true;
+}
+el('next').onclick = async () => {
+  const {arm,end} = games[answers.length];
+  el('launch').hidden = true;
+  if(!await load('pass',[arm],end+1)){ promptTrial(); return; }
+  animate(0,end,i=>project('blind',images[0][i]),skips=>{
+    games[answers.length].skips = skips;
+    started = performance.now();
+    el('answers').hidden = false;
+  });
+};
+el('answers').onclick = event => {
+  const choice = event.target.dataset.answer;
+  if(!choice || el('answers').hidden) return;
+  const {arm,end,skips} = games[answers.length], frame = data.pass[end];
+  const truth = frame.bank < 0 ? 'Left' : 'Right';
+  answers.push({trial:answers.length+1,material:labels[arm],tick:frame.tick,bank_deg:frame.bank,range_m:frame.range,choice,truth,
+    device_pixel_ratio:devicePixelRatio,display_width:el('blind').clientWidth,
+    response_ms:Math.round(performance.now()-started),skipped_frames:skips});
+  el('next').textContent = 'Play next clip';
+  if(answers.length === games.length) reveal();
+  else promptTrial();
+};
+function pause(){
+  sequence++;
+  playing = false;
+  el('play').textContent = 'Play';
+}
+function draw(i){
+  const frame = data[view][i];
+  project('a',images[0][i]);
+  project('b',images[1][i]);
+  el('scrub').value = i;
+  el('stamp').textContent = 'TICK ' + frame.tick + '  /  BANK ' + frame.bank.toFixed(1) + '°  /  ' + frame.range.toFixed(1) + ' m';
+  el('measure').textContent = frame.darker + ' stable pixels in the central 240 × 240 area darkened by more than four levels in at least one RGB channel with cloud shade.';
+}
+async function refresh(){
+  pause();
+  el('play').disabled = el('scrub').disabled = true;
+  view = el('route').value;
+  const arms = [[0,1],[2,1],[0,3],[0,2]][el('pair').selectedIndex];
+  if(swapped) arms.reverse();
+  if(!await load(view,arms,90)) return;
+  el('alegend').textContent = labels[arms[0]];
+  el('blegend').textContent = labels[arms[1]];
+  el('play').disabled = el('scrub').disabled = false;
+  draw(+el('scrub').value);
+}
+function reveal(){
+  el('quiz').hidden = true;
+  el('review').hidden = false;
+  el('save').hidden = !answers.length;
+  el('report').textContent = answers.map(r=>r.trial+'. '+r.material+' · '+r.choice+' (actual '+r.truth+') · '+r.response_ms+' ms · '+r.skipped_frames+' frames skipped').join('\n');
+  el('scrub').value = 0;
+  refresh();
+}
+el('play').onclick = () => {
+  if(playing){ pause(); return; }
+  playing = true;
+  el('play').textContent = 'Pause';
+  const i = +el('scrub').value;
+  animate(i === 89 ? 0 : i,89,draw,skips=>{
+    pause();
+    el('warning').textContent = skips ? 'Playback skipped '+skips+' frames.' : '';
+  });
+};
+el('save').onclick = () => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(answers,null,2)],{type:'application/json'}));
+  a.download = 'stik-bank-responses.json';
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+};
+el('skip').onclick = reveal;
+el('route').onchange = () => {el('scrub').value = 0; refresh()};
+el('pair').onchange = refresh;
+el('swap').onclick = () => {swapped = !swapped; refresh()};
+el('scrub').oninput = () => {pause(); draw(+el('scrub').value)};
+const preview = new Image();
+preview.onload = () => { if(!el('launch').hidden) project('blind',preview); };
+preview.src = data.pass[0].files[0];
+promptTrial();
+</script></html>

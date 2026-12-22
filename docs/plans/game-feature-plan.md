@@ -23,7 +23,7 @@ A suggested timebox for one developer with a free test machine. End with a decis
 1. Run the [appearance](../../app/tests/test_sky_appearance_config.gd) and [transport](../../app/tests/test_cloud_transport.gd) checks for `spatial-light-breeze-v1`. Retain Still, explicit aloft, legacy, reversed and calm controls.
 2. Verify the [checkpoint comparison](../../app/tests/test_sky_checkpoint.gd) on the Stik and P-51. Keep physics bytes identical with cloud updates on and off. Verify old stationary decks survive restore and subsequent edits use the new policy.
 3. Compare Fair-Weather Cumulus in Follow wind with Wind aloft set to 2.5 m/s FROM east and with Still. Check the [rendered shadow masks](../../app/tests/check_sunbreak_projection.gd), then inspect the visible deck and shade in flight through pause and resume.
-4. For #54 the projection check covers synthetic surfaces. Prove a painted wing separately before extending cloud shade across materials.
+4. For #54 the [painted wing reference](shadows.md#s11d--restore-direct-lighting-and-realistic-edges) isolates the missing response on stock Stik film. Use the [native Club comparison](../../tools/shadows/README.md#cloud-shade-on-the-stik-wing) to separate film shading from stock redraw noise. Next, inspect the same bank and rollout at normal speed from the pilot view and measure cost before expanding coverage.
 
 ## How to work through the list
 
@@ -253,7 +253,7 @@ Use the first five days to pick the highest-impact failure. Then take the next a
 | 61 | Distance Field AO | Hold | Reuse distance data only if #51 justifies it independently. Check open grass for broad false darkening. |
 | 180 | Weather System | Check | Apply, cancel and restore clear, broken and electrical presets. Verify identical physical weather and command results. |
 | 182 | Wind System | Improve | Verify the repaired v5 Follow wind motion on a live circuit against Still and explicit aloft controls. Include pause, reversal and restore. |
-| 54 | Cloud Shadows | Improve | Trace one sun ray from a wing to turf. Compare transmission at both points and attenuate direct light once, preserving sky and lamps. |
+| 54 | Cloud Shadows | Improve | Judge the Classic Red wing at pilot distance in continuous motion. Compare bank cues, highlights and untreated tail contrast, then measure GPU cost with captures disabled. |
 | 176 | Cloud Shadows | Share | Reuse #54 for the sky view. Translate the camera and compare the same deck intersection before adding a second layer. |
 | 169 | Height Fog | Trial | For a confirmed low mist gap, compare one bounded layer against existing haze. Keep runway and ridge depth ordered. |
 | 170 | Exponential Height Fog | Hold | Compare an exponential falloff only if #169 needs it. Inspect transitions at ground level and from altitude. |

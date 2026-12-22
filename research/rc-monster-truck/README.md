@@ -6,6 +6,18 @@ The [RCV plan](../../docs/plans/rc-monster-truck.md) owns vehicle integration an
 
 The second selectable car, **MONSTER CAR 2**, uses the supplied nitro Blender delivery. Select it in Home's RC car selector and open the garage, or launch with `-- --vehicle=monster-car-2`. Its [integration guide](monster-car-2/README.md) owns source reproduction, nitro behavior and verification.
 
+## Optional RC bodies
+
+In Home, select **Sierra 74** for Bisonte MT8 or **Manta 09** for Monster Car 2 in the paint picker. Select any previous finish to restore the original body. The [Blender generator](build_shells.py) creates both shells, including original geometry, stencil lettering and number panels. The [stock registry](../../app/data/vehicle_paints.json) supplies each `body_scene` path and coordinates the wheel and suspension colours. The builders install the replacement before the material, lamp, damage and grime passes. Home rebuilds the parked model when crossing between bodies.
+
+The Sierra uses the MT8 Body datum and lamp surfaces. The Manta uses the nitro shell datum, body posts and named light groups. The replacement shells share each truck's existing handling, mass and collision probes. The rack and wing have no separate contact shapes and can pass into the ground in a rollover.
+
+From the repository root with Blender 5.2.2, omit `-- --check` to regenerate both GLBs.
+
+```sh
+blender --background --factory-startup --disable-autoexec --python-exit-code 1 --python research/rc-monster-truck/build_shells.py -- --check
+```
+
 ## RCV-14a MT8 visual inspection
 
 The standalone inspector loads the original delivery. Open **Bisonte MT8** in the app to see the revised truck. [build_visual.py](build_visual.py) verifies the owner's files and runs the [pickup generator](bisonte_shell.py). The [runtime GLB](../../app/assets/vehicles/mt8-bisonte/MT8_Bisonte.glb) adds a sculpted pickup shell, integral lamp lenses, split-spoke wheels with directional tread and paired steering links. The [suspension generator](bisonte_suspension.py) replaces the solid towers and eight dampers, adds post supports and covers the differential housings. The lettering, suspension pivots, frame rails and collision proxies retain their delivered geometry.

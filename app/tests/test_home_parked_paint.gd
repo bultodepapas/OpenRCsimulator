@@ -103,6 +103,21 @@ func _run() -> void:
 			fresh.root.free()
 			keep.clear()
 		_check(id + " returned to original", original == _snapshot(scene.airplane.root))
+		var body: String = {"mt8-bisonte": "sierra_74", "monster-car-2": "manta_09"}.get(id, "")
+		if not body.is_empty():
+			scene.request_aircraft(id, body)
+			await _wait(scene)
+			var swapped: Node3D = scene.airplane.root
+			var fresh := HomeScene._build_model(id, body)
+			_check(body + " installs its own shell and geometry", scene.preview_state() == "ready"
+				and scene._shown_key == HomeScene._preview_key(id, body) and swapped != model
+				and not is_same(scene._preview_geometry[scene._shown_key].shape, shape)
+				and _snapshot(swapped) == _snapshot(fresh.root))
+			fresh.root.free()
+			scene.request_aircraft(id, "")
+			await _wait(scene)
+			_check(body + " restores the factory shell", scene.preview_state() == "ready"
+				and scene.airplane.root != swapped and _snapshot(scene.airplane.root) == original)
 	# Reject even after staging a change to an earlier surface.
 	var base: Node3D = scene.airplane.root
 	var saved := _snapshot(base)

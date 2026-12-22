@@ -451,6 +451,9 @@ static func inputs_resident(id: String, paint: String) -> bool:
 	var scene := PreviewResources.home_path_for(id, paint)
 	if not scene.is_empty() and not ResourceLoader.has_cached(scene):
 		return false
+	for path in VehiclePreview.extra_scene_paths(id, paint):
+		if not ResourceLoader.has_cached(path):
+			return false
 	for path: String in VehiclePaint.resource_paths(PreviewResources._paint_family(id), paint):
 		if not ResourceLoader.has_cached(path):
 			return false
