@@ -154,6 +154,13 @@ static func validate(raw: Variant) -> bool:
 	return true
 
 
+## A cardinal wind can leave a tiny negative transverse velocity. Adding
+## the period in fposmod then rounds to exactly PERIOD, an invalid checkpoint.
+static func _wrap(value: float) -> float:
+	var wrapped := fposmod(value, PERIOD)
+	return 0.0 if wrapped == PERIOD else wrapped
+
+
 static func _offset(anchor: Vector2, velocity: Vector2, state: Dictionary, sim_time_s: float) -> Vector2:
 	if not is_finite(sim_time_s):
 		return anchor
@@ -162,8 +169,8 @@ static func _offset(anchor: Vector2, velocity: Vector2, state: Dictionary, sim_t
 	var t0 := floorf(at / step) * step
 	var t := floorf(sim_time_s / step) * step
 	var elapsed := t - t0
-	return Vector2(fposmod(anchor.x + velocity.x * elapsed, PERIOD),
-		fposmod(anchor.y + velocity.y * elapsed, PERIOD))
+	return Vector2(_wrap(anchor.x + velocity.x * elapsed),
+		_wrap(anchor.y + velocity.y * elapsed))
 
 
 ## Keep checkpoint rebasing in scalar float64 arithmetic; Vector2 is only the GPU-facing representation.
@@ -173,12 +180,12 @@ static func _offset_pair(anchor_raw: Variant, velocity_raw: Variant, state: Dict
 	var velocity_x := float(velocity_raw[0])
 	var velocity_y := float(velocity_raw[1])
 	if not is_finite(sim_time_s):
-		return [fposmod(anchor_x, PERIOD), fposmod(anchor_y, PERIOD)]
+		return [_wrap(anchor_x), _wrap(anchor_y)]
 	var step := maxf(float(state.get("step_s", 1.0)), 0.001)
 	var t0 := floorf(float(state.get("anchor_time_s", 0.0)) / step) * step
 	var time := floorf(sim_time_s / step) * step
 	var elapsed := time - t0
-	return [fposmod(anchor_x + velocity_x * elapsed, PERIOD), fposmod(anchor_y + velocity_y * elapsed, PERIOD)]
+	return [_wrap(anchor_x + velocity_x * elapsed), _wrap(anchor_y + velocity_y * elapsed)]
 
 
 static func _wind_array(raw: Array) -> Array:
@@ -208,9 +215,9 @@ static func _offset_at(offsets_value: Array, index: int) -> Array:
 	var source_index := mini(index, offsets_value.size() - 1)
 	var value: Variant = offsets_value[source_index]
 	if value is Vector2:
-		return [fposmod(value.x, PERIOD), fposmod(value.y, PERIOD)]
+		return [_wrap(value.x), _wrap(value.y)]
 	if _valid_vector(value, 2, -1.0e9, 1.0e9):
-		return [fposmod(float(value[0]), PERIOD), fposmod(float(value[1]), PERIOD)]
+		return [_wrap(float(value[0])), _wrap(float(value[1]))]
 	return [0.0, 0.0]
 
 

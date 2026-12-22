@@ -9,6 +9,8 @@ const Spec := preload("res://spec.gd")
 const Frames := preload("res://render/frames.gd")
 const SKY_SHADER := preload("res://render/sky.gdshader")
 const GROUND_SHADER := preload("res://render/ground.gdshader")
+const COUNTRYSIDE_SHADER := preload("res://render/landscape_upgrade/countryside_surface.gdshader")
+const RIDGE_SHADER := preload("res://render/landscape_upgrade/ridge_haze.gdshader")
 const NEAR_GRASS_SHADER := preload("res://render/near_grass.gdshader")
 ## SA-16: the lake water also receives the ground's spatial cloud shade (render/lake/water.gdshader).
 const WATER_SHADER := preload("res://render/lake/water.gdshader")
@@ -16,6 +18,7 @@ const SkyConfig := preload("res://environment/sky_appearance_config.gd")
 const SkyAppearance := preload("res://render/weather/sky_appearance.gd")
 const CloudTransport := preload("res://render/weather/cloud_transport.gd")
 const SkyState := preload("res://render/world/sky_state.gd")
+const SkyMirror := preload("res://render/sun/sky_mirror.gd")
 const SunOptics := preload("res://render/sun/sun_optics.gd")
 const HighGraphics := preload("res://render/high_graphics_profile.gd")
 const FieldDetailPreferences := preload("res://render/field_detail_preferences.gd")
@@ -95,6 +98,8 @@ static func _column_scale(column: Daylight, lighting: Dictionary) -> float:
 # mown/runway materials. Register lazily before any ground material is rendered.
 static var _cloud_registered := false
 static var last_cloud_offset := Vector2.ZERO
+# XY in cells since the last radiance update, Z is the selected layer.
+static var cloud_phase := Vector3.ZERO
 
 ## Visual sky configuration is intentionally separate from the validated flight/weather state.
 static var _appearance_selection: Dictionary = {}
@@ -220,6 +225,7 @@ static func commit_appearance(prepared: Dictionary) -> void:
 	_cloud_transport = prepared.transport
 	_last_cloud_sim_time = prepared.time
 	_invalidate_cloud_derived_cache()
+	_set_cloud_phase(_display_phase(prepared.time))
 	if prepared.time == 0.0:
 		_set_cloud_offset(Vector2.ZERO)
 
@@ -297,6 +303,7 @@ static func restore_cloud_transport(raw: Variant) -> bool:
 	_cloud_transport = restored
 	_last_cloud_sim_time = float(restored.anchor_time_s)
 	_invalidate_cloud_derived_cache()
+	_set_cloud_phase(_display_phase(_last_cloud_sim_time))
 	return true
 
 
@@ -1131,6 +1138,62 @@ static func apply_light(light: DirectionalLight3D) -> void:
 	light.transform = Transform3D(Basis.looking_at(-d, Vector3.UP if absf(d.y) < 0.999 else Vector3.FORWARD), d * 100.0)
 
 
+## S09. Analytic counterpart of cloud_sunlight.gdshaderinc for a small moving
+## caster. Never read the GPU cache back or use the disc's optical extinction.
+static func cloud_sunlight(point: Vector3, lighting: Dictionary = {}) -> float:
+	if not ShadowSettings.cloud_shadows_enabled() or (_uses_flow_state(lighting) and state.light_source != "sun"):
+		return 1.0
+	var sun := sun_direction(lighting)
+	if sun.y <= 0.01:
+		return 1.0
+	var a := parameters(lighting)
+	var altitude := float(a.cloud_deck_m)
+	var scale_m := altitude / float(a.cloud_scale)
+	var strength := float(a.cloud_shadow_strength)
+	var seed := selected_cloud_seed(int(a.cloud_seed))
+	var cover := float(a.cloud_coverage)
+	var cluster := float(a.cloud_cluster_strength)
+	if _appearance_enabled:
+		var index := _shadow_layer_index()
+		if index < 0 or _appearance.cloud_cover <= 0.0:
+			return 1.0
+		var layer: Dictionary = _appearance.cloud_layers[index]
+		altitude = layer.altitude_m
+		scale_m = maxf(layer.scale_m, 1.0)
+		strength = _appearance.cloud_shadow * layer.density * _appearance.cloud_density
+		seed = layer.seed
+		cover = layer.coverage + (_appearance.cloud_cover - 0.5) * 0.5
+		cluster = layer.cluster_strength
+	if point.y >= altitude or strength <= 0.0 or cover <= 0.0:
+		return 1.0
+	var deck := SkyMirror.intercept(point, sun, altitude)
+	var cells := deck / scale_m + last_cloud_offset + Vector2(cloud_phase.x, cloud_phase.y)
+	var density := SkyMirror.cloud_density(cells, seed, cover, cluster)
+	return 1.0 - clampf(strength * density, 0.0, 1.0) * smoothstep(0.01, 0.1, sun.y)
+
+
+static func _set_cloud_phase(phase: Vector3) -> void:
+	if cloud_phase != phase:
+		cloud_phase = phase
+		RenderingServer.global_shader_parameter_set(&"openrc_cloud_phase", phase)
+
+
+## The transport checkpoint and radiance stay quantized. Advance only the
+## displayed deck between those samples, from absolute presentation time.
+static func _display_phase(seconds: float) -> Vector3:
+	if not is_finite(seconds) or not _cloud_transport_valid():
+		return Vector3.ZERO
+	var index := _shadow_layer_index() if _appearance_enabled else -1
+	var velocity: Array = _cloud_transport.legacy_velocity_cells_s
+	if _appearance_enabled:
+		if index < 0 or index >= _cloud_transport.layers.size():
+			return Vector3.ZERO
+		velocity = _cloud_transport.layers[index].velocity_cells_s
+	var step := float(_cloud_transport.step_s)
+	var elapsed := seconds - floorf(seconds / step) * step
+	return Vector3(float(velocity[0]) * elapsed, float(velocity[1]) * elapsed, index)
+
+
 static func _set_cloud_offset(off: Vector2) -> void:
 	if not _cloud_registered:
 		RenderingServer.global_shader_parameter_add(&"cloud_drift_offset", RenderingServer.GLOBAL_VAR_TYPE_VEC2, off)
@@ -1155,6 +1218,7 @@ static func update_clouds(env: Environment, sim_time: float) -> bool:
 	var mat: ShaderMaterial = env.sky.sky_material
 	var offsets := _cloud_offsets_at(sim_time)
 	var off := _selected_cloud_offset(sim_time, offsets)
+	_set_cloud_phase(_display_phase(sim_time))
 	var global_offset_changed: bool = last_cloud_offset != off
 	_set_cloud_offset(off) # also updates all ground surfaces, even when the sky is already at this time
 	var sky_changed := _apply_cloud_uniforms(mat, sim_time, offsets, true)
@@ -1229,10 +1293,11 @@ static func _apply_cloud_shadow_choice(mat: ShaderMaterial) -> void:
 		CloudShadowMap.clear_ground(mat)
 
 
-## Materials that draw the spatial cloud shade: ground, near grass and (SA-16) lake water.
+## Materials that draw the spatial cloud shade: turf, blades, lake and distant land.
 static func is_cloud_receiver(mat: Material) -> bool:
 	var shader: Shader = (mat as ShaderMaterial).shader if mat is ShaderMaterial else null
-	return shader != null and (shader == GROUND_SHADER or shader == NEAR_GRASS_SHADER or shader == WATER_SHADER)
+	return shader != null and (shader == GROUND_SHADER or shader == NEAR_GRASS_SHADER or shader == WATER_SHADER \
+		or shader == COUNTRYSIDE_SHADER or shader == RIDGE_SHADER)
 
 
 static func _register_cloud_receiver(mat: ShaderMaterial) -> void:

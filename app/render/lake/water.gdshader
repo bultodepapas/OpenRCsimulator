@@ -28,22 +28,7 @@ float water_fresnel(float cosine) {
 // SA-16: the ground's spatial cloud shade also removes the sun's direct light from the water. Same field, same
 // shared tile (render/cloud_shadow_map.gd) and the same uniforms the atmosphere already commits to the ground;
 // strength 0 (the default, Cloud shadows Off, or no clouds) skips it, leaving the transmission at 1.
-#include "res://render/cloud_field.gdshaderinc"
-#include "res://render/cloud_shadow_map.gdshaderinc"
-global uniform vec2 cloud_drift_offset;
-uniform float cloud_coverage = 0.35;
-uniform float cloud_scale = 6.0;
-uniform uint cloud_seed = 1253u;
-uniform float cluster_strength = 0.0;
-uniform float cloud_deck_m = 1500.0;
-uniform float cloud_shadow_strength = 0.0;
-uniform bool appearance_cloud_shadow = false;
-uniform float appearance_shadow_scale_m = 250.0;
-uniform float appearance_shadow_coverage = 0.35;
-uniform float appearance_shadow_density = 1.0;
-uniform uint appearance_shadow_seed = 1253u;
-uniform float appearance_shadow_cluster = 0.0;
-varying float cloud_transmission;
+#include "res://render/cloud_sunlight.gdshaderinc"
 
 uniform sampler2D screen_texture : hint_screen_texture, repeat_disable, filter_linear;
 uniform sampler2D depth_texture : hint_depth_texture, repeat_disable, filter_nearest;
@@ -273,19 +258,7 @@ void fragment() {
 	}
 #endif
 	// SA-16: the ground's cloud transmission (render/ground.gdshader), evaluated at the water surface.
-	cloud_transmission = 1.0;
-	if (cloud_shadow_strength > 0.0 && cloud_coverage > 0.0 && sun_dir.y > 0.01) {
-		vec2 deck = world_position.xz + max(cloud_deck_m - world_position.y, 0.0) * sun_dir.xz / sun_dir.y;
-		float density;
-		if (appearance_cloud_shadow) {
-			density = cloud_shadow_density(deck / max(appearance_shadow_scale_m, 1.0) + cloud_drift_offset,
-				appearance_shadow_seed, appearance_shadow_coverage, appearance_shadow_cluster) * appearance_shadow_density;
-		} else {
-			density = cloud_shadow_density(deck * (cloud_scale / cloud_deck_m) + cloud_drift_offset,
-				cloud_seed, cloud_coverage, cluster_strength);
-		}
-		cloud_transmission -= clamp(cloud_shadow_strength, 0.0, 1.0) * density * smoothstep(0.01, 0.1, sun_dir.y);
-	}
+	cloud_transmission = cloud_sunlight(world_position, sun_dir);
 }
 
 // SA-16: the engine's own diffuse_burley + specular_schlick_ggx direct light (scene_forward_lights_inc.glsl and the
@@ -300,7 +273,7 @@ float water_schlick(float u) {
 }
 
 void light() {
-	float transmission = LIGHT_IS_DIRECTIONAL ? cloud_transmission : 1.0;
+	float transmission = LIGHT_IS_DIRECTIONAL && dot(LIGHT, mat3(VIEW_MATRIX) * sun_dir) > 0.9999 ? cloud_transmission : 1.0;
 #ifdef OPENRC_LAKE_CAPTURE
 	if (lake_term == 3) {
 		transmission = 0.0;

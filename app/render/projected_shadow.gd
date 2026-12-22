@@ -38,6 +38,7 @@ const ROTOR_META := &"shadow_rotor"
 const BLADE_SHARE := 0.5
 
 var source: Node3D
+var vehicle_contact := false
 ## SA-04: world height of the receiving plane. Field casters keep the fixed datum; the aircraft and vehicle cues
 ## move it to the terrain under their shadow.
 var receiver_height: float = HEIGHT
@@ -664,6 +665,8 @@ func refresh(height: float, direction: Vector3, opacity: float, shown: bool) -> 
 	var material := receiver.material_override as ShaderMaterial
 	material.set_shader_parameter("opacity", opacity)
 	material.set_shader_parameter("blur_uv", blur / frame.size.x)
+	if vehicle_contact:
+		material.set_shader_parameter("root_clearance", maxf(height, 0.0))
 	if reuse:
 		return # the receiver moved with the aircraft; the mask on it is still the right shape
 	_frame_bounds = bounds

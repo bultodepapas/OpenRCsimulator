@@ -75,7 +75,10 @@ const float SUN_LIMB_V = -0.23;
 // L4 fair-weather deck, now able to group into larger patches while keeping the old setting at zero strength.
 uniform vec3 cloud_lin = vec3(0.9);         // lit cloud colour, linear
 uniform float cloud_coverage = 0.35;        // 0 clear … 1 overcast
-uniform float cloud_scale = 6.0;            // noise cells per unit of deck coordinate (dir.xz / dir.y)
+uniform float cloud_scale = 6.0;
+uniform float cloud_deck_m = 1500.0;
+global uniform vec3 openrc_cloud_eye;
+global uniform vec3 openrc_cloud_phase;            // noise cells per unit of deck coordinate (dir.xz / dir.y)
 uniform vec2 cloud_offset = vec2(0.0);      // drift in cells, wrapped to [0, CLOUD_FIELD_PERIOD) on the CPU from SIM time
 uniform uint cloud_seed = 1u;
 uniform float cluster_strength : hint_range(0.0, 1.0) = 0.0;
@@ -209,6 +212,8 @@ vec3 encode_for_engine(vec3 x) {
 }
 
 void sky() {
+	// Avoid invalidating radiance on every camera translation.
+	vec3 eye = AT_CUBEMAP_PASS ? vec3(0.0) : openrc_cloud_eye;
 	float elevation_sine = EYEDIR.y;
 	float y = max(elevation_sine, 0.0);
 	float integrated_sky = 0.0;
@@ -268,8 +273,8 @@ void sky() {
 					continue;
 				}
 				uint layer_seed = uint(max(appearance_layer_seeds[layer_index], 0));
-				vec2 deck = (EYEDIR.xz / max(EYEDIR.y, 0.02)) * (layer.x / max(layer.y, 1.0));
-				vec2 cells = mod(deck + layer_motion.xy, float(CLOUD_FIELD_PERIOD));
+				vec2 deck = cloud_intercept(eye, vec3(EYEDIR.x, max(EYEDIR.y, 0.02), EYEDIR.z), layer.x) / max(layer.y, 1.0);
+				vec2 cells = mod(deck + layer_motion.xy + (!AT_CUBEMAP_PASS && layer_index == int(openrc_cloud_phase.z) ? openrc_cloud_phase.xy : vec2(0.0)), float(CLOUD_FIELD_PERIOD));
 				float body;
 				if (shape == 1) {
 					body = cloud_stretched_density(cells, layer_seed, layer.z, vec2(3.0, 51.0) / 64.0);
@@ -319,8 +324,8 @@ void sky() {
 			}
 		}
 	} else if (EYEDIR.y > 0.02 && cloud_coverage > 0.0) {
-		vec2 deck = EYEDIR.xz / max(EYEDIR.y, 0.02);                    // flat layer
-		vec2 cells = mod(deck * cloud_scale + cloud_offset, float(CLOUD_FIELD_PERIOD));
+		vec2 deck = cloud_intercept(eye, vec3(EYEDIR.x, max(EYEDIR.y, 0.02), EYEDIR.z), cloud_deck_m) / cloud_deck_m;                    // flat layer
+		vec2 cells = mod(deck * cloud_scale + cloud_offset + (AT_CUBEMAP_PASS ? vec2(0.0) : openrc_cloud_phase.xy), float(CLOUD_FIELD_PERIOD));
 		if (EYEDIR.y > 0.03) {
 			float body;
 			// Twilight and the solar disc share the analytic mask with stars and the CPU glare mirror.

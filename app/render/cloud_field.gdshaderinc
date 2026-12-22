@@ -5,6 +5,12 @@
 // Positive offset moves the pattern opposite its apparent drift: the current +0.004/+0.0015 cells/s is -1/-0.375 m/s.
 const int CLOUD_FIELD_PERIOD = 64;
 
+// The eye ray and the light ray must meet the same point on the deck.
+// Callers reject grazing and downward rays before intersecting.
+vec2 cloud_intercept(vec3 origin, vec3 ray, float height_m) {
+	return origin.xz + (height_m - origin.y) * ray.xz / ray.y;
+}
+
 float cloud_field_hash2(ivec2 c, uint seed) {
 	uvec2 q = uvec2(c) * uvec2(1597334677u, 3812015801u);
 	uint n = (q.x ^ q.y ^ (seed * 2654435761u)) * 1597334677u;

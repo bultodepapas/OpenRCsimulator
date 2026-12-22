@@ -16,7 +16,7 @@ uniform bool high_detail;
 varying vec3 pivot;
 
 bool gear_part() {
-	return part == 9 || part == 13 || part == 17 || part == 21;
+	return (part >= 50 && part < 60) || part == 9 || part == 13 || part == 17 || part == 21;
 }
 
 void vertex() {
@@ -44,7 +44,50 @@ void fragment() {
 	// Fold the small satin hardware's coat into one highlight on High.
 	// Approximate normal-incidence reflectance with sqrt(0.48 * 0.48 + 0.25 * coat).
 	SPECULAR = 0.5;
-	if (part == 18) {
+	if (part >= 30) {
+		// Collection layers use the same finish index for every pivot.
+		int style = part % 10;
+		bool bronze = style >= 2 && style <= 4;
+		vec3 copper = vec3(0.602, 0.337, 0.164);
+		ALBEDO = base_color;
+		METALLIC = style >= 1 && style <= 4 ? 0.72 : 0.19;
+		ROUGHNESS = high_detail ? 0.21 : 0.31;
+		if (part < 40) {
+			float t = pivot.x / 0.143;
+			float aa = fwidth(t);
+			if (style == 3 || style == 4) {
+				METALLIC = 0.055;
+				if (fine_detail) {
+					// Crossed graphite strands fade to their mean before aliasing.
+					vec2 weave = pivot.yz * (style == 3 ? 170.0 : 270.0);
+					float fade = 1.0 - smoothstep(0.18, 0.6, length(fwidth(weave)));
+					float thread = sin(6.28 * (weave.x + weave.y)) * sin(6.28 * (weave.x - weave.y));
+					ALBEDO *= 1.0 + 0.47 * thread * fade;
+				}
+			}
+			if (bronze || style >= 5) {
+				vec3 ring = bronze ? copper : (style == 5 ? vec3(0.92,0.126,0.068) : vec3(0.88,0.84,0.73));
+				ALBEDO = mix(ALBEDO, ring, satin_band(t,0.207,0.027,0.045,aa));
+			}
+			if (style == 9) {
+				vec2 p = pivot.yz / 0.042;
+				float star = 0.6 + 0.23 * sin(5.0 * atan(p.y,p.x+1e-6));
+				ALBEDO = mix(ALBEDO, vec3(1.0,0.57,0.18), (1.0-smoothstep(star-0.04,star+0.04,length(p)))*step(0.51,t));
+			}
+		} else if (part >= 70) {
+			bool tail = part >= 90;
+			float r = length(pivot.yz) / (tail ? 0.02369 : diameter * 0.5);
+			float aa = max(fwidth(r), 0.01);
+			float tire = smoothstep(0.48-aa, 0.48+aa, r);
+			vec3 hub = bronze ? copper : vec3(0.667,0.689,0.711);
+			if (fine_detail) { hub *= 1.0-0.46*satin_band(r,0.35,0.014,0.038,aa); }
+			if (high_detail) { hub = mix(vec3(0.28),hub,smoothstep(0.09-aa,0.09+aa,r)); }
+			ALBEDO = mix(hub,vec3(0.012,0.014,0.018),tire);
+			METALLIC *= 1.0-tire;
+			ROUGHNESS = mix(ROUGHNESS, 0.756, tire);
+			if (tail && r > 1.07) { ALBEDO = hub; METALLIC = 0.43; ROUGHNESS = 0.33; }
+		}
+	} else if (part == 18) {
 		float t = pivot.x / 0.143;
 		float aa = fwidth(t);
 		vec3 cone = mix(OJO_INDIGO, OJO_WINE, smoothstep(0.29, 0.443, t));

@@ -199,6 +199,7 @@ static func _install_shape(shadow: MeshInstance3D, model: Node3D, shape: Diction
 	var policy := shadow.get_meta("shadow_cue_policy", null) as _CuePolicy
 	projected.track_planar_camera = policy != null and policy.track_planar_camera
 	shadow.add_child(projected)
+	projected.vehicle_contact = true
 	projected.setup(model, shape)
 	if policy != null and policy.allow_depth:
 		projected.process_priority = 99

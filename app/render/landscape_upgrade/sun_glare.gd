@@ -200,7 +200,7 @@ func _process(_delta: float) -> void:
 	var dir: Vector3 = src.dir
 	var radius := float(src.radius)
 	var kappa := float(src.kappa)
-	var clouds := _clouds(sky, dir)
+	var clouds := _clouds(sky, dir, camera.get_camera_transform().origin)
 	var optics := str(camera.get_meta(OPTICS_META, "eye"))
 	var lens := optics == "lens"
 	var perspective := camera.projection == Camera3D.PROJECTION_PERSPECTIVE
@@ -285,13 +285,14 @@ func _hide() -> void:
 		_after_layer.visible = false
 
 
-func _clouds(sky: ShaderMaterial, dir: Vector3) -> float:
-	var key := [dir.snapped(Vector3.ONE * 1e-5)]
+func _clouds(sky: ShaderMaterial, dir: Vector3, origin: Vector3) -> float:
+	var phase := preload("res://render/atmosphere.gd").cloud_phase
+	var key := [origin, phase, dir.snapped(Vector3.ONE * 1e-5)]
 	for uniform_name: StringName in CLOUD_UNIFORMS:
 		key.append(sky.get_shader_parameter(uniform_name))
 	if key != _cloud_key:
 		_cloud_key = key
-		_cloud_transmission = SkyMirror.transmission(sky, dir)
+		_cloud_transmission = SkyMirror.transmission(sky, dir, origin, phase)
 	return _cloud_transmission
 
 

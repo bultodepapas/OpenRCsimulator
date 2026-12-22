@@ -52,22 +52,28 @@ static func _lobe(sky: ShaderMaterial, d: Vector3, lin_name: StringName, dir_nam
 	return lin * pow(az, float(_param(sky, k_name, 8.0))) * exp(-maxf(asin(clampf(d.y, -1.0, 1.0)), 0.0) / float(_param(sky, height_name, 1.5708)))
 
 
+static func intercept(eye: Vector3, ray: Vector3, height_m: float) -> Vector2:
+	return Vector2(eye.x, eye.z) + Vector2(ray.x, ray.z) * ((height_m - eye.y) / ray.y)
+
+
 ## The sky disc's transmission toward `dir` (render axes, unit) for the cloud uniforms on `sky`: 1 = clear.
-static func transmission(sky: ShaderMaterial, dir: Vector3) -> float:
-	return exp(-DISC_OPTICAL_SCALE * optical_density(sky, dir))
+static func transmission(sky: ShaderMaterial, dir: Vector3, eye := Vector3.ZERO, phase := Vector3.ZERO) -> float:
+	return exp(-DISC_OPTICAL_SCALE * optical_density(sky, dir, eye, phase))
 
 
 ## density + cirrus amount at `dir`, as sky.gdshader accumulates them before the disc.
-static func optical_density(sky: ShaderMaterial, dir: Vector3) -> float:
+static func optical_density(sky: ShaderMaterial, dir: Vector3, eye := Vector3.ZERO, phase := Vector3.ZERO) -> float:
 	if sky == null or not dir.is_finite() or dir.y <= 0.0:
 		return 0.0
 	if bool(_param(sky, &"layered_appearance", false)):
-		return _layered(sky, dir)
+		return _layered(sky, dir, eye, phase)
 	var coverage := float(_param(sky, &"cloud_coverage", 0.35))
 	if coverage <= 0.0:
 		return 0.0
-	var deck := Vector2(dir.x, dir.z) / maxf(dir.y, 0.02)
+	var height := float(_param(sky, &"cloud_deck_m", 1500.0))
+	var deck := intercept(eye, Vector3(dir.x, maxf(dir.y, 0.02), dir.z), height) / height
 	var offset: Vector2 = _param(sky, &"cloud_offset", Vector2.ZERO)
+	offset += Vector2(phase.x, phase.y)
 	var cells := (deck * float(_param(sky, &"cloud_scale", 6.0)) + offset).posmod(float(PERIOD))
 	var seed := int(_param(sky, &"cloud_seed", 1)) & MASK32
 	var body := cloud_density(cells, seed, coverage, float(_param(sky, &"cluster_strength", 0.0)))
@@ -82,7 +88,7 @@ static func optical_density(sky: ShaderMaterial, dir: Vector3) -> float:
 
 
 ## The layered decks (weather profiles), upper first, composited as sky.gdshader and stars.gdshader do.
-static func _layered(sky: ShaderMaterial, dir: Vector3) -> float:
+static func _layered(sky: ShaderMaterial, dir: Vector3, eye := Vector3.ZERO, phase := Vector3.ZERO) -> float:
 	var count := int(_param(sky, &"appearance_layer_count", 0))
 	var parameters: Variant = _param(sky, &"appearance_layer_parameters", [])
 	var motion: Variant = _param(sky, &"appearance_layer_motion", [])
@@ -96,7 +102,9 @@ static func _layered(sky: ShaderMaterial, dir: Vector3) -> float:
 		var layer: Vector4 = parameters[index]
 		var layer_motion: Vector4 = motion[index]
 		var layer_seed := maxi(int(seeds[index]), 0) & MASK32
-		var deck := Vector2(dir.x, dir.z) / maxf(dir.y, 0.02) * (layer.x / maxf(layer.y, 1.0))
+		var deck := intercept(eye, Vector3(dir.x, maxf(dir.y, 0.02), dir.z), layer.x) / maxf(layer.y, 1.0)
+		if index == int(phase.z):
+			deck += Vector2(phase.x, phase.y)
 		var cells := (deck + Vector2(layer_motion.x, layer_motion.y)).posmod(float(PERIOD))
 		var shape := int(floorf(layer_motion.w + 0.5))
 		var body: float

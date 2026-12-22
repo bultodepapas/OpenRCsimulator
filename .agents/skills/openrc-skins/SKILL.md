@@ -87,6 +87,10 @@ and [adaptation guide](../../../assets/aircraft/mega-stick/SKINS.md). Work one
 selector at a time. Verify its Blender revision, active sockets and packed
 images. A selector number, material revision and runtime part can differ.
 
+- Check the [procedural selector table](../../../assets/aircraft/mega-stick/README.md#procedural-collection)
+  before assigning a new ID. Keep alpha writes in the outer shader so
+  projected shadows classify it correctly. Test frame tint restoration,
+  hardware swaps and both shell programs on the installed aircraft.
 - Compare both sides and the underside against the source. Check the firewall
   mask against the forward normal. Keep the motor and fasteners separate.
   Use face orientation for chart selection at smooth corners. Check round

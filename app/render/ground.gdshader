@@ -18,8 +18,7 @@
 shader_type spatial;
 render_mode cull_back;
 
-#include "res://render/cloud_field.gdshaderinc"
-#include "res://render/cloud_shadow_map.gdshaderinc"
+#include "res://render/cloud_sunlight.gdshaderinc"
 #include "res://render/grass_surface.gdshaderinc"
 #include "res://render/treeline_ground.gdshaderinc"
 #include "res://render/turf_detail.gdshaderinc"
@@ -27,22 +26,6 @@ render_mode cull_back;
 #include "res://render/grass_canopy.gdshaderinc"
 #include "res://vehicles/ground/track_surface_detail.gdshaderinc"
 
-// L15d: the same cumulus density as the sky, projected along the sun ray to a 1.5 km deck.
-// Only direct sunlight is attenuated. Ambient light and the calibrated haze keep their energy.
-global uniform vec2 cloud_drift_offset;
-uniform float cloud_coverage = 0.35;
-uniform float cloud_scale = 6.0;
-uniform uint cloud_seed = 1253u;
-uniform float cluster_strength = 0.0;
-uniform float cloud_deck_m = 1500.0;
-uniform float cloud_shadow_strength = 0.0;
-uniform bool appearance_cloud_shadow = false;
-uniform float appearance_shadow_scale_m = 250.0;
-uniform float appearance_shadow_coverage = 0.35;
-uniform float appearance_shadow_density = 1.0;
-uniform uint appearance_shadow_seed = 1253u;
-uniform float appearance_shadow_cluster = 0.0;
-varying float cloud_transmission;
 // Both low-sun models exclude bare soil. The M2 trial replaces the ordinary canopy term.
 varying float grass_canopy_weight;
 uniform float canopy_fraction : hint_range(0.0, 1.0) = 0.0;
@@ -426,19 +409,7 @@ void fragment() {
 			}
 		}
 	}
-	cloud_transmission = 1.0;
-	if (cloud_shadow_strength > 0.0 && cloud_coverage > 0.0 && sun_dir.y > 0.01) {
-		vec2 deck = world_pos.xz + max(cloud_deck_m - world_pos.y, 0.0) * sun_dir.xz / sun_dir.y;
-		float density;
-		if (appearance_cloud_shadow) {
-			density = cloud_shadow_density(deck / max(appearance_shadow_scale_m, 1.0) + cloud_drift_offset,
-				appearance_shadow_seed, appearance_shadow_coverage, appearance_shadow_cluster) * appearance_shadow_density;
-		} else {
-			density = cloud_shadow_density(deck * (cloud_scale / cloud_deck_m) + cloud_drift_offset,
-				cloud_seed, cloud_coverage, cluster_strength);
-		}
-		cloud_transmission -= clamp(cloud_shadow_strength, 0.0, 1.0) * density * smoothstep(0.01, 0.1, sun_dir.y);
-	}
+	cloud_transmission = cloud_sunlight(world_pos, sun_dir);
 	float detail_weight = openrc_ground_simple ? 0.0 : turf_weight(turf_dx, turf_dy, d);
 	float photo_weight = (rc_surface_enabled || (!openrc_ground_simple && grass_photo_enabled)) ? rc_near_weight(turf_dx, turf_dy, d) : 0.0;
 	detail_weight *= 1.0 - photo_weight;
@@ -543,7 +514,7 @@ void light() {
 		float side = (2.0 / PI) * sqrt(max(0.0, 1.0 - sun_dir.y * sun_dir.y));
 		diffuse = mix(diffuse, side / PI, canopy_weight);
 	}
-	float transmission = LIGHT_IS_DIRECTIONAL ? cloud_transmission * grove_light : 1.0;
+	float transmission = LIGHT_IS_DIRECTIONAL && dot(LIGHT, mat3(VIEW_MATRIX) * sun_dir) > 0.9999 ? cloud_transmission * grove_light : 1.0;
 	DIFFUSE_LIGHT += LIGHT_COLOR * diffuse * ATTENUATION * transmission;
 	// Dry soil's weak dielectric reflection, with the downloaded roughness.
 	// Zero outside the RC dirt; the accepted field lighting remains exact there.

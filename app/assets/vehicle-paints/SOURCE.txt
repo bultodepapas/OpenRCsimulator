@@ -1,5 +1,10 @@
 Stock vehicle paint textures
 
+- Mega Stick procedural collection (panels, glass, display, plumes) uses
+  original shader artwork based on the owner's Ultra Stick delivery notes.
+  See assets/source-deliveries/ultra-stick-delivery/skins-index.csv and
+  tools/skins/recipes.md for selector mapping and neutral replacements.
+
 - mega-stick/abisal*.png, mega-stick/lazos_de_palacio*.png,
   mega-stick/vuelo_rosa*.png, mega-stick/armadura_carmesi*.png and
   mega-stick/ojo_del_tiempo*.png use the owner's Ultra Stick delivery,

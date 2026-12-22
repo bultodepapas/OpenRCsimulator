@@ -8,6 +8,8 @@ render_mode cull_back;
 global uniform bool openrc_ground_ultra;
 #include "res://render/treeline_ground.gdshaderinc"
 
+#include "res://render/cloud_sunlight.gdshaderinc"
+
 uniform sampler2D grass_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D soil_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D asphalt_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -200,6 +202,7 @@ vec3 field_finish(vec3 base, float kind, vec2 p, float row_length, float row_wid
 }
 
 void fragment() {
+	cloud_transmission = cloud_sunlight(world_pos, sun_dir);
 	float kind = floor(UV2.x + 0.5);
 	float full_width_m = max(UV2.y, 0.001);
 	float cross_m = UV.x;
@@ -286,6 +289,6 @@ void fragment() {
 }
 
 void light() {
-	float transmission = LIGHT_IS_DIRECTIONAL ? grove_light : 1.0;
+	float transmission = LIGHT_IS_DIRECTIONAL && dot(LIGHT, mat3(VIEW_MATRIX) * sun_dir) > 0.9999 ? cloud_transmission * grove_light : 1.0;
 	DIFFUSE_LIGHT += LIGHT_COLOR * max(dot(NORMAL, LIGHT), 0.0) * (1.0 / PI) * ATTENUATION * transmission;
 }

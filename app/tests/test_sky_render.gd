@@ -93,8 +93,75 @@ func _run() -> void:
 	var second_offset: Vector2 = Atmosphere.cloud_state_snapshot().cloud_layers[0].offset
 	_check("wind-driven sky and shared cloud snapshot advance together", first_offset != second_offset)
 	await _test_lake_reflection_invalidation(env, fair, mean_wind)
+	_test_sunbreak()
 	print("sky render contract: %d checks, %d failed" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
+
+
+func _test_sunbreak() -> void:
+	var fair := SkyConfig.for_preset("fair_cumulus")
+	fair.motion = "aloft"
+	fair.wind_aloft_speed_mps = 20.0
+	fair.wind_aloft_from_deg = 90.0
+	_check("explicit aloft", Atmosphere.configure_appearance(fair))
+	var env := Atmosphere.environment()
+	var sky := env.sky.sky_material as ShaderMaterial
+	var lighting: Dictionary = Spec.ATMOSPHERE.duplicate()
+	lighting.sun_elevation_deg = 30.0
+	lighting.sun_azimuth_deg = 90.0
+	var sun := Atmosphere.sun_direction(lighting)
+	var shift := Vector3(sun.x, 0, sun.z) * (10.0 / sun.y)
+	_check("ten metres at thirty degrees", absf(shift.length() - 17.32051) < 0.001)
+	var mirror := Atmosphere.SkyMirror
+	Atmosphere.update_clouds(env, 4.0)
+	var at_four := Atmosphere.last_cloud_offset
+	_check("substep keeps radiance inputs", not Atmosphere.update_clouds(env, 4.5))
+	var midway := Atmosphere.cloud_phase
+	_check("half step in cells", absf(midway.x - 10.0 / 275.0) < 0.00001)
+	var checkpoint := Atmosphere.cloud_transport_checkpoint()
+	var error := 0.0
+	var displaced := 0.0
+	var darkest := 1.0
+	var point := Vector3.ZERO
+	for i in range(-75, 76):
+		var wing := Vector3(i * 8.0, 10.0, 11.0)
+		var intercept := wing - Vector3.UP * 10.0 - shift
+		var transmission := Atmosphere.cloud_sunlight(wing, lighting)
+		if transmission < darkest:
+			point = wing
+			darkest = transmission
+		error = maxf(error, absf(transmission - Atmosphere.cloud_sunlight(intercept, lighting)))
+		# Negative control. Project vertically instead of along the sun.
+		displaced = maxf(displaced, absf(transmission - Atmosphere.cloud_sunlight(wing - Vector3.UP * 10.0, lighting)))
+	_check("wing and sun-ray intercept agree", error < 0.0001 and darkest < 0.95)
+	_check("a vertical projection fails", displaced > 0.01)
+	var optical := mirror.optical_density(sky, sun, point, midway)
+	_check("translated eye sees the same deck", absf(darkest - (1.0 - 0.2 * optical)) < 0.0001)
+	_check("above deck", Atmosphere.cloud_sunlight(Vector3(0, 1651, 0), lighting) == 1.0)
+	Atmosphere.update_clouds(env, 4.5)
+	_check("paused", Atmosphere.cloud_phase == midway)
+	Atmosphere.update_clouds(env, 5.0)
+	_check("continuous across radiance step", Atmosphere.last_cloud_offset.is_equal_approx(
+		(at_four + 2.0 * Vector2(midway.x, midway.y)).posmod(64.0)))
+	Atmosphere.update_clouds(env, 55.75)
+	_check("restore selected deck", Atmosphere.restore_cloud_transport(checkpoint))
+	Atmosphere.update_clouds(env, 4.5)
+	_check("seek and restore keep edge", Atmosphere.cloud_phase == midway and Atmosphere.cloud_sunlight(point, lighting) == darkest)
+	for shader: Shader in [Atmosphere.COUNTRYSIDE_SHADER, Atmosphere.RIDGE_SHADER]:
+		var material := ShaderMaterial.new()
+		material.shader = shader
+		Atmosphere.update_ground_material(material)
+		_check("shared valley layer", material.get_shader_parameter("appearance_cloud_shadow") == true
+			and is_equal_approx(material.get_shader_parameter("cloud_deck_m"), 1650.0))
+		Atmosphere.ShadowSettings.apply({shadow_cloud = "off"})
+		_check("off releases valley shade", material.get_shader_parameter("cloud_shadow_strength") == 0.0
+			and Atmosphere.cloud_sunlight(point, lighting) == 1.0)
+		Atmosphere.ShadowSettings.apply({shadow_cloud = "on"})
+		_check("weather strength restored", is_equal_approx(material.get_shader_parameter("cloud_shadow_strength"), 0.2))
+	fair.wind_aloft_from_deg = 270.0
+	_check("reverse aloft", Atmosphere.configure_appearance(fair) and is_equal_approx(Atmosphere._display_phase(4.5).x, -midway.x))
+	fair.motion = "still"
+	_check("still after reset", Atmosphere.configure_appearance(fair) and Atmosphere._display_phase(8.75).is_zero_approx())
 
 
 func _check(label: String, condition: bool) -> void:

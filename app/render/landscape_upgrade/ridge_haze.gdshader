@@ -14,6 +14,8 @@ uniform float lobe_height = 1.5708;
 uniform float beta = 0.00017;
 // LU-16-R1: offline source-derived normals/cavities, shared by all four chunks.
 // Data texture (not sRGB); no displacement, parallax or per-frame terrain work.
+#include "res://render/cloud_sunlight.gdshaderinc"
+
 uniform sampler2D relief : filter_linear_mipmap_anisotropic, repeat_disable;
 // LU-16-R2: offline habitat classification + two shared CC0 photographic tiles.
 uniform sampler2D habitat : filter_linear_mipmap_anisotropic, repeat_disable;
@@ -29,6 +31,7 @@ void vertex() {
 }
 
 void fragment() {
+	cloud_transmission = cloud_sunlight(world_pos, sun_dir);
 	// The curved outer foothills carry the source UV and local east vector.
 	// The original northern range retains its exact world-space projection.
 	bool curved = dot(UV2, UV2) > 0.5;
@@ -79,5 +82,6 @@ void fragment() {
 
 // Match the field's dry diffuse response; distant rock does not need specular work.
 void light() {
-	DIFFUSE_LIGHT += LIGHT_COLOR * max(dot(NORMAL, LIGHT), 0.0) * (1.0 / PI) * ATTENUATION;
+	DIFFUSE_LIGHT += LIGHT_COLOR * max(dot(NORMAL, LIGHT), 0.0) * (1.0 / PI) * ATTENUATION
+		* (LIGHT_IS_DIRECTIONAL && dot(LIGHT, mat3(VIEW_MATRIX) * sun_dir) > 0.9999 ? cloud_transmission : 1.0);
 }

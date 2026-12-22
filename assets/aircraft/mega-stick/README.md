@@ -43,7 +43,7 @@ In Home, choose **Mega Stick** → **Variants** → **Change skin**. The [paint 
 | Balanced | Timber visible within 18 m. |
 | Full | Timber visible at all distances. |
 
-Rojo clásico and selectors 7–10 and 12 stay opaque and skip timber. Armadura Carmesí shows timber only inside fixed wings on Balanced and Full. A live downgrade hides already loaded timber. [Runtime binding](../../../app/aircraft/mega_stick_covering.gd) refreshes the projected shadow in Home and flight when the visible structure changes.
+Solid finishes skip timber. See the [collection table](#procedural-collection) for the frame mode of each procedural interpretation. Armadura Carmesí shows timber only inside fixed wings on Balanced and Full. A live downgrade hides already loaded timber. [Runtime binding](../../../app/aircraft/mega_stick_covering.gd) refreshes the projected shadow in Home and flight when the visible structure changes.
 
 Balanced and Full use [Revision B](../../../docs/research/mega-stick/2026-12-21-mechanical-audit.md) for the engine, gear and both wheels, even with an opaque finish. Four replacement meshes share the existing nodes, section assignments and axle pivots. Low uses the compact hardware in the flight GLB. The Home and flight builders load only the batched libraries. **Explore This Model** opens the individual parts, including the flexing GP123 reeds.
 
@@ -53,7 +53,7 @@ The versioned visual layers carry a digest of section names, mesh arrays and piv
 
 ### Finishes from the Blender delivery
 
-The [V109_Skin selectors](../../source-deliveries/ultra-stick-delivery/skins-index.csv) below use the neutral pose, with corrections for sweep and extended span. The [procedural film shader](../../../app/assets/vehicle-paints/mega-stick/original.gdshaderinc) handles 2, 3, 6, 44 and 45. It approximates transmission with alpha and edge highlights and omits factory lettering. Selectors 7–12 share the [five-chart projection](../../../app/assets/vehicle-paints/mega-stick/charts.gdshaderinc). Only 7 and 8 share the same hardware colors. See the [adaptation guide](SKINS.md#check-the-result) for verification and the [original covering checks](../../../docs/research/mega-stick/2026-12-20-covering.md) for their scope.
+The [V109_Skin selectors](../../source-deliveries/ultra-stick-delivery/skins-index.csv) below use the neutral pose, with corrections for sweep and extended span. The [procedural film shader](../../../app/assets/vehicle-paints/mega-stick/original.gdshaderinc) handles 2, 3, 6, 44 and 45. It approximates transmission with alpha and edge highlights and omits factory lettering. Selectors 7–12 share the [five-chart projection](../../../app/assets/vehicle-paints/mega-stick/charts.gdshaderinc). Selectors 7 and 8 share hardware. The [procedural collection](#procedural-collection) covers the other 48 selectors. See the [adaptation guide](SKINS.md#check-the-result) for verification and the [original covering checks](../../../docs/research/mega-stick/2026-12-20-covering.md) for their scope.
 
 | Selector | In-game finish | Visual check |
 | --- | --- | --- |
@@ -68,6 +68,61 @@ The [V109_Skin selectors](../../source-deliveries/ultra-stick-delivery/skins-ind
 | 12 | [Ojo del Tiempo](../../../tools/skins/recipes.md#ojo-del-tiempo) | Opaque indigo and burgundy film, circular wing seals, brass trim, emerald and amber lights and gold blade tips |
 | 44 | Stik Rubí y Cromo | Translucent ruby with ivory fields and reflective crosses |
 | 45 | Stik Rubí Cristalino | Clear fields with the final airframe's black crosses. V142 used chrome. V276 moved the wing marks 18 mm outboard and 12 mm forward. |
+
+### Procedural collection
+
+These are original game interpretations of the [delivery notes](../../source-deliveries/ultra-stick-delivery/skins-index.csv). Use the selector to match a neutral Home label to the source. “Clear” means parts of the film reveal structure on Balanced and Full. See the [recipe](../../../tools/skins/recipes.md#mega-stick-procedural-collection) for artistic substitutions, tier behavior and limitations.
+
+| Selector | Home label | Stock ID | Film | Hardware layer | Shell |
+| --- | --- | --- | --- | --- | --- |
+| 0 | Acuario cristal | `acuario_cristal` | glass | coral | Clear |
+| 1 | Verde clásico | `verde_clasico` | panels | jade | Clear |
+| 4 | Curare Jade | `curare_jade` | panels | jade | Solid |
+| 5 | Plata estelar | `plata_estelar` | panels | red | Solid |
+| 13 | Invierno bordado | `invierno_bordado` | panels | winter | Solid |
+| 14 | Cromo espejo | `cromo_espejo` | panels | chrome | Solid |
+| 15 | Cromo texturado y bronce | `cromo_bronce` | panels | bronze | Solid |
+| 16 | Cromo y bronce · placa con film | `cromo_placa` | panels | bronze | Solid |
+| 17 | Chapa remachada | `chapa_remachada` | panels | bronze | Solid |
+| 18 | Ojiva carbono y hélice de hierro | `carbono_hierro` | panels | graphite | Solid |
+| 19 | Ojiva de fibra de carbono negra | `carbono_negro` | panels | twill | Solid |
+| 20 | Derrame Cromático | `derrame` | glass | spill | Clear |
+| 21 | Derrame · carbono negro interior | `derrame_carbono` | glass | spill | Clear |
+| 22 | Derrame · metales pulidos | `derrame_plata` | glass | spill | Clear |
+| 23 | Derrame · policromía interior | `derrame_policromo` | glass | spill | Clear |
+| 24 | Policromía · spinner azul y coral | `derrame_cobalto` | glass | cobalt | Clear |
+| 25 | Cristal interior | `cristal_interior` | glass | cobalt | Clear |
+| 26 | Cristal · rines y spinner | `cristal_rines` | glass | glass | Clear |
+| 27 | Cristal · tripala carbono y tren acrílico | `cristal_acrilico` | glass | acrylic | Clear |
+| 28 | Cristal · goma principal afinada | `cristal_goma` | glass | acrylic | Clear |
+| 29 | Acuario · proa de estrella de mar | `acuario_coral` | glass | coral | Clear |
+| 30 | Libélula Anax · sólo piel | `anax` | glass | jade | Clear |
+| 31 | Dona Exprés / Cielo y Rosquilla | `dona_expres` | display | icing | Solid |
+| 32 | Correo estelar | `correo_estelar` | display | mint | Solid |
+| 33 | Orbital Courier | `orbital_courier` | display | mint | Solid |
+| 34 | Hangar gris | `hangar_gris` | display | shuttle | Solid |
+| 35 | Cruz alpina | `cruz_alpina` | display | red | Solid |
+| 36 | Azul y oro | `azul_oro` | display | navy | Solid |
+| 37 | Aire 37 | `aire_37` | display | red | Solid |
+| 38 | Tigres Voladores | `tigres` | display | olive | Solid |
+| 39 | Tigres Voladores · Taller | `tigres_taller` | display | olive | Solid |
+| 40 | Tigres Voladores · Verde Ahumado | `tigres_humo` | display | olive | Clear |
+| 41 | Tigres Voladores · Verde Ahumado · cantos repasados R2 | `tigres_humo_r2` | display | olive | Clear |
+| 42 | Tigres Voladores Digital | `tigres_digital` | display | olive | Clear |
+| 43 | Tigres Voladores Marino Digital | `tigres_marino` | display | marine | Clear |
+| 46 | Plumas de Vuelo | `plumas` | plumes | indigo | Solid |
+| 47 | Plumas de Vuelo · Edición Exhibición | `plumas_exhibicion` | plumes | indigo | Solid |
+| 48 | Plumas de Vuelo · Perfil de Águila | `perfil_aguila` | plumes | indigo | Solid |
+| 49 | Plumas de Vuelo · Águila de Luz | `aguila_luz` | plumes | indigo | Solid |
+| 50 | Águila de Luz · Cola en Abanico | `aguila_abanico` | plumes | indigo | Solid |
+| 51 | Águila de Luz · Espectro | `aguila_espectro` | plumes | azure | Solid |
+| 52 | Águila de Luz · Perfil Real | `aguila_perfil` | plumes | azure | Solid |
+| 53 | Águila · Carriles | `aguila_carriles` | plumes | azure | Solid |
+| 54 | Águila de Luz · Pico y Abanico | `aguila_pico` | plumes | azure | Solid |
+| 55 | Águila de Luz · Film translúcido | `aguila_film` | plumes | azure | Clear |
+| 56 | Orbital blanco | `orbital_blanco` | plumes | shuttle | Solid |
+| 57 | Orbital · Teselas | `orbital_teselas` | plumes | shuttle | Solid |
+| 58 | Orbital · Reentrada | `orbital_reentrada` | plumes | shuttle | Solid |
 
 ## Regenerate
 

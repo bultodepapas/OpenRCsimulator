@@ -17,6 +17,9 @@ uniform float extinction_mag = 0.2;        // V-band extinction per airmass (bor
 uniform float scintillation = 0.18;        // relative flicker amplitude at the horizon (estimate)
 uniform float cloud_coverage = 0.35;
 uniform float cloud_scale = 6.0;
+uniform float cloud_deck_m = 1500.0;
+global uniform vec3 openrc_cloud_eye;
+global uniform vec3 openrc_cloud_phase;
 uniform vec2 cloud_offset = vec2(0.0);
 uniform uint cloud_seed = 1u;
 uniform float cluster_strength = 0.0;
@@ -43,8 +46,9 @@ float layered_cloud_occlusion(vec3 dir) {
 		vec4 layer = appearance_layer_parameters[layer_index];
 		vec4 layer_motion = appearance_layer_motion[layer_index];
 		uint layer_seed = uint(max(appearance_layer_seeds[layer_index], 0));
-		vec2 deck = (dir.xz / max(dir.y, 0.02)) * (layer.x / max(layer.y, 1.0));
-		vec2 cells = mod(deck + layer_motion.xy, float(CLOUD_FIELD_PERIOD));
+		vec3 eye = openrc_cloud_eye;
+		vec2 deck = cloud_intercept(eye, vec3(dir.x, max(dir.y, 0.02), dir.z), layer.x) / max(layer.y, 1.0);
+		vec2 cells = mod(deck + layer_motion.xy + (layer_index == int(openrc_cloud_phase.z) ? openrc_cloud_phase.xy : vec2(0.0)), float(CLOUD_FIELD_PERIOD));
 		int shape = int(floor(layer_motion.w + 0.5));
 		float body;
 		if (shape == 1) {
@@ -87,8 +91,9 @@ void vertex() {
 	if (layered_appearance) {
 		flux *= 1.0 - layered_cloud_occlusion(dir);
 	} else if (dir.y > 0.0 && cloud_coverage > 0.0) {
-		vec2 deck = dir.xz / max(dir.y, 0.02);
-		vec2 cells = mod(deck * cloud_scale + cloud_offset, float(CLOUD_FIELD_PERIOD));
+		vec3 eye = openrc_cloud_eye;
+		vec2 deck = cloud_intercept(eye, vec3(dir.x, max(dir.y, 0.02), dir.z), cloud_deck_m) / cloud_deck_m;
+		vec2 cells = mod(deck * cloud_scale + cloud_offset + openrc_cloud_phase.xy, float(CLOUD_FIELD_PERIOD));
 		float density = cloud_density(cells, cloud_seed, cloud_coverage, cluster_strength) * smoothstep(0.03, 0.25, dir.y);
 		flux *= 1.0 - density;
 	}

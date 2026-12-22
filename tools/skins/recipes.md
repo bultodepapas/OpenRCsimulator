@@ -176,6 +176,21 @@ visual venv. Use `--check` to verify the generated files.
 
 ## Fixed wing
 
+### Mega Stick procedural collection
+
+Map each [selector](../../assets/aircraft/mega-stick/README.md#procedural-collection) to the matching shader part. These finishes use original vector-like shader patterns guided by the [delivery descriptions](../../assets/source-deliveries/ultra-stick-delivery/skins-index.csv). They have no pigment textures or offline bake. Neutral markings replace brands and squadron lettering. Winter embroidery and an original star courier replace character artwork and franchise graphics on 13 and 32.
+
+| Program | Design and review points |
+| --- | --- |
+| [panels](../../app/assets/vehicle-paints/mega-stick/panels.gdshaderinc) | Early wraps, festive trim and V77–82 metal studies. Compare panel joints, dorsal lip, bronze hubs, graphite weave and iron blades. Check chrome without sky reflections. |
+| [glass](../../app/assets/vehicle-paints/mega-stick/glass.gdshaderinc) | Aquarium, ribbons, crystal and Anax. Fish are printed silhouettes. Frame color changes by mesh batch. Inspect [acrylic](../../app/assets/vehicle-paints/mega-stick/acrylic.gdshader) beside the opaque tire, axle and gear fittings. |
+| [display](../../app/assets/vehicle-paints/mega-stick/display.gdshaderinc) | Icing, couriers, display teams and tigers. Compare smooth and pixelated camouflage, belly coverage, roundels and jaw alignment. |
+| [plumes](../../app/assets/vehicle-paints/mega-stick/plumes.gdshaderinc) | Feather fans and orbital ceramic panels. Compare upper and lower feathers, head profiles, tile patina and leading-edge heat stains. |
+
+Low keeps the main shapes. Medium enables fine trim where authored. High adds coat, polished seams and hardware highlights. Aircraft detail governs timber separately. Solid shells approximate the colored inserts without exposed ribs. Gloss and edge highlights approximate reflections and transmission. Artwork, numbered markings, internal structures and small hardware can differ from the Blender originals.
+
+[Hardware](../../app/assets/vehicle-paints/mega-stick/parts.gdshader) uses style offsets of 30 for spinners, 50 for gear, 70 for main wheels and 90 for tailwheels. Unspecified wheels retain factory paint. Part 78 refines the main tire on selector 28. Blade parts 6–8 select iron, carbon and winter paint through [all blur phases](../../app/assets/vehicle-paints/mega-stick/prop.gdshaderinc).
+
 ### Mega Stick mapped film
 
 Use the [adaptation guide](../../assets/aircraft/mega-stick/SKINS.md) for projection, assembly and review. Use Blender 5.2.2 and the pinned visual environment. Set `master` to `Ultra_Stick_Final_V142.blend` and `high_wing` to `Ultra_Stick_Lite_V249_Ala_Alta.blend`. The [generator](build_mega_stick_film.py) verifies the [delivery hash](../../assets/source-deliveries/ultra-stick-delivery/README.md) before loading images. Run the command for the selector you changed. Omit `--check` to regenerate.

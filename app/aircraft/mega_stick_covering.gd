@@ -8,7 +8,16 @@ const GROUP := &"mega_stick_covering"
 
 
 static func _show_frame(level: String, paint: String) -> bool:
-	return level != "low" and paint not in ["classic_red", "abisal", "abisal_organico", "lazos_de_palacio", "vuelo_rosa", "ojo_del_tiempo"]
+	return level != "low" and paint not in ["classic_red", "abisal", "abisal_organico", "lazos_de_palacio", "vuelo_rosa", "ojo_del_tiempo",
+		"curare_jade", "plata_estelar", "invierno_bordado", "cromo_espejo",
+		"cromo_bronce", "cromo_placa", "chapa_remachada", "carbono_hierro",
+		"carbono_negro", "dona_expres", "correo_estelar", "orbital_courier",
+		"hangar_gris", "cruz_alpina", "azul_oro", "aire_37",
+		"tigres", "tigres_taller", "plumas", "plumas_exhibicion",
+		"perfil_aguila", "aguila_luz", "aguila_abanico", "aguila_espectro",
+		"aguila_perfil", "aguila_carriles", "aguila_pico", "orbital_blanco",
+		"orbital_teselas", "orbital_reentrada",
+	]
 
 
 static func resources(family: String, level: String, paint: String) -> PackedStringArray:
@@ -197,8 +206,45 @@ static func ensure_frame(root: Node3D, level: String, paint: String) -> bool:
 	for i in carriers:
 		var layer := _layer(carriers[i], "frame_" + frame.get_item_name(i), frame.get_item_mesh(i), wood)
 		layer.set_meta("airframe_scuff_skip", true)
+	root.set_meta("frame_wood", wood)
 	root.set_meta("frame_library", frame)
 	return true
+
+
+# The frame library is shared. Tint only the installed instance, including
+# timber first loaded by a Low → Full switch after the skin was applied.
+static func _frame_finish(root: Node3D, paint: String) -> void:
+	if not root.has_meta("frame_library") or root.get_meta("frame_finish", "") == paint:
+		return
+	var colors := PackedStringArray()
+	var metal := 0.0
+	match paint:
+		"derrame_carbono":
+			colors.append("28292e")
+			metal = 0.21
+		"derrame_plata":
+			colors.append("d4d8de")
+			metal = 0.69
+		"derrame_policromo", "derrame_cobalto", "cristal_interior", "cristal_rines", "cristal_acrilico", "cristal_goma":
+			colors = PackedStringArray(["1baeba", "c94d86", "eab038"])
+	var wood: StandardMaterial3D = root.get_meta("frame_wood")
+	var finishes: Array = root.get_meta("frame_palette", [])
+	# Keep the palette alive for the lifetime of the installed geometry.
+	# No additional material is needed until the first tinted repaint.
+	while finishes.size() < colors.size():
+		finishes.append(wood.duplicate())
+	if not colors.is_empty():
+		root.set_meta("frame_palette", finishes)
+		for i in colors.size():
+			var finish: StandardMaterial3D = finishes[i]
+			finish.albedo_color = Color(colors[i])
+			finish.metallic = metal
+			finish.roughness = 0.27 if metal > 0.0 else 0.43
+	var index := 0
+	for layer: MeshInstance3D in root.find_children("frame_*", "MeshInstance3D", true, false):
+		layer.set_surface_override_material(0, wood if colors.is_empty() else finishes[index % colors.size()])
+		index += 1
+	root.set_meta("frame_finish", paint)
 
 
 ## Called on paint and live settings changes only. Keep already-bound nodes
@@ -207,6 +253,7 @@ static func set_detail(root: Node3D, level: String) -> bool:
 	var paint := str(root.get_meta("vehicle_paint", ""))
 	if not ensure_frame(root, level, paint): return false
 	var clear := _show_frame(level, paint)
+	if clear: _frame_finish(root, paint)
 	var film: MeshLibrary = root.get_meta("film_library")
 	var wings_only := paint == "armadura_carmesi"
 	var identity := str(film.get_meta("geometry_sha256")) + _hardware_detail(root, level)

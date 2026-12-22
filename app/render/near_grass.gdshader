@@ -2,13 +2,11 @@
 shader_type spatial;
 render_mode cull_disabled, world_vertex_coords;
 #include "res://render/grass_surface.gdshaderinc"
-#include "res://render/cloud_field.gdshaderinc"
-#include "res://render/cloud_shadow_map.gdshaderinc"
+#include "res://render/cloud_sunlight.gdshaderinc"
 #include "res://render/grass_canopy.gdshaderinc"
 
 global uniform float sim_clock;
 global uniform vec3 wind_vec;
-global uniform vec2 cloud_drift_offset;
 uniform vec3 haze_lin = vec3(0.584, 0.768, 0.846);
 uniform vec3 sun_dir = vec3(0.0, 0.707, 0.707);
 uniform vec3 sun_lin = vec3(3.14159);
@@ -19,23 +17,10 @@ uniform vec3 lobe_dir = vec3(1.0, 0.0, 0.0);
 uniform float lobe_k = 8.0;
 uniform float lobe_height = 1.5708;          // rad; the vertical e-folding of the lobe
 uniform float beta = 0.00017;
-uniform float cloud_coverage = 0.35;
-uniform float cloud_scale = 6.0;
-uniform uint cloud_seed = 1253u;
-uniform float cluster_strength = 0.0;
-uniform float cloud_deck_m = 1500.0;
-uniform float cloud_shadow_strength = 0.0;
-uniform bool appearance_cloud_shadow = false;
-uniform float appearance_shadow_scale_m = 250.0;
-uniform float appearance_shadow_coverage = 0.35;
-uniform float appearance_shadow_density = 1.0;
-uniform uint appearance_shadow_seed = 1253u;
-uniform float appearance_shadow_cluster = 0.0;
 uniform float fade_start_m = 22.0;
 uniform float fade_end_m = 30.0;
 uniform bool club_field_detail = false;
 varying vec3 world_pos;
-varying float cloud_transmission;
 uniform float grass_canopy : hint_range(0.0, 1.0) = 0.9; // low-sun lawn floor, render/grass_canopy.gdshaderinc
 
 void vertex() {
@@ -71,19 +56,7 @@ void fragment() {
 	ROUGHNESS = 1.0;
 	METALLIC = 0.0;
 	SPECULAR = 0.0;
-	cloud_transmission = 1.0;
-	if (cloud_shadow_strength > 0.0 && cloud_coverage > 0.0 && sun_dir.y > 0.01) {
-		vec2 deck = world_pos.xz + max(cloud_deck_m - world_pos.y, 0.0) * sun_dir.xz / sun_dir.y;
-		float density;
-		if (appearance_cloud_shadow) {
-			density = cloud_shadow_density(deck / max(appearance_shadow_scale_m, 1.0) + cloud_drift_offset,
-				appearance_shadow_seed, appearance_shadow_coverage, appearance_shadow_cluster) * appearance_shadow_density;
-		} else {
-			density = cloud_shadow_density(deck * (cloud_scale / cloud_deck_m) + cloud_drift_offset,
-				cloud_seed, cloud_coverage, cluster_strength);
-		}
-		cloud_transmission -= clamp(cloud_shadow_strength, 0.0, 1.0) * density * smoothstep(0.01, 0.1, sun_dir.y);
-	}
+	cloud_transmission = cloud_sunlight(world_pos, sun_dir);
 	vec3 to_frag = world_pos - CAMERA_POSITION_WORLD;
 	float d = length(to_frag);
 	vec3 v = to_frag / max(d, 1e-3);
@@ -95,5 +68,5 @@ void light() {
 	float nl = max(dot(NORMAL, LIGHT), 0.0);
 	// The blades share the lawn's up normal; a low sun still lights them (render/grass_canopy.gdshaderinc).
 	float diffuse = (LIGHT_IS_DIRECTIONAL ? grass_canopy_nl(nl, grass_canopy) : nl) * (1.0 / PI);
-	DIFFUSE_LIGHT += LIGHT_COLOR * diffuse * ATTENUATION * (LIGHT_IS_DIRECTIONAL ? cloud_transmission : 1.0);
+	DIFFUSE_LIGHT += LIGHT_COLOR * diffuse * ATTENUATION * (LIGHT_IS_DIRECTIONAL && dot(LIGHT, mat3(VIEW_MATRIX) * sun_dir) > 0.9999 ? cloud_transmission : 1.0);
 }

@@ -30,7 +30,15 @@ void fragment() {
 	vec3 blade_color;
 	bool vuelo = part == 3;
 	bool satin = part == 2 || vuelo;
-	if (part == 5) {
+	if (part >= 6) {
+		blade_color = base_color;
+		if (part == 8) {
+			blade_color = mix(base_color, vec3(0.93,0.846,0.721),smoothstep(0.83,0.87,r));
+		}
+		if (fine_detail && part == 7) {
+			blade_color += vec3(0.067) * satin_band(r,0.88,0.017,0.036,fwidth(r));
+		}
+	} else if (part == 5) {
 		float aa = fwidth(r);
 		blade_color = mix(OJO_INDIGO, OJO_WINE, smoothstep(0.46, 0.83, r));
 		if (fine_detail) {
@@ -79,7 +87,10 @@ void fragment() {
 	SPECULAR = satin ? (high_detail ? 0.53 : 0.48) : 0.5;
 	METALLIC = satin ? 0.051 : 0.075;
 	ROUGHNESS = high_detail ? (satin ? 0.293 : 0.255) : 0.32;
-	if (part == 5) {
+	if (part == 6) {
+		METALLIC = 0.74;
+		ROUGHNESS = high_detail ? 0.19 : 0.28;
+	} else if (part == 5) {
 		METALLIC = 0.277 * smoothstep(0.055, 0.078, radius);
 		ROUGHNESS = high_detail ? 0.327 : 0.36;
 		SPECULAR = high_detail ? 0.536 : 0.48;

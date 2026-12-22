@@ -14,6 +14,57 @@ const HomeScene := preload("res://ui/home_scene.gd")
 const Costs := preload("res://ui/home_preview_costs.gd")
 const Wreck := preload("res://render/crash/wreck.gd")
 const ORIGINALS := {"prisma": 2, "clear_film": 3, "classic_red": 6, "ruby_chrome": 44, "ruby_crystal": 45}
+# Delivery selector, film program, frame visibility, hardware palette.
+const COLLECTION := {
+	"acuario_cristal": [0, "glass", true, 9],
+	"verde_clasico": [1, "panels", true, 0],
+	"curare_jade": [4, "panels", false, 0],
+	"plata_estelar": [5, "panels", false, 0],
+	"invierno_bordado": [13, "panels", false, 8],
+	"cromo_espejo": [14, "panels", false, 1],
+	"cromo_bronce": [15, "panels", false, 2],
+	"cromo_placa": [16, "panels", false, 2],
+	"chapa_remachada": [17, "panels", false, 2],
+	"carbono_hierro": [18, "panels", false, 3],
+	"carbono_negro": [19, "panels", false, 4],
+	"derrame": [20, "glass", true, 0],
+	"derrame_carbono": [21, "glass", true, 0],
+	"derrame_plata": [22, "glass", true, 0],
+	"derrame_policromo": [23, "glass", true, 0],
+	"derrame_cobalto": [24, "glass", true, 5],
+	"cristal_interior": [25, "glass", true, 5],
+	"cristal_rines": [26, "glass", true, 6],
+	"cristal_acrilico": [27, "glass", true, 7],
+	"cristal_goma": [28, "glass", true, 7],
+	"acuario_coral": [29, "glass", true, 9],
+	"anax": [30, "glass", true, 0],
+	"dona_expres": [31, "display", false, 0],
+	"correo_estelar": [32, "display", false, 0],
+	"orbital_courier": [33, "display", false, 0],
+	"hangar_gris": [34, "display", false, 0],
+	"cruz_alpina": [35, "display", false, 0],
+	"azul_oro": [36, "display", false, 0],
+	"aire_37": [37, "display", false, 0],
+	"tigres": [38, "display", false, 0],
+	"tigres_taller": [39, "display", false, 0],
+	"tigres_humo": [40, "display", true, 0],
+	"tigres_humo_r2": [41, "display", true, 0],
+	"tigres_digital": [42, "display", true, 0],
+	"tigres_marino": [43, "display", true, 0],
+	"plumas": [46, "plumes", false, 0],
+	"plumas_exhibicion": [47, "plumes", false, 0],
+	"perfil_aguila": [48, "plumes", false, 0],
+	"aguila_luz": [49, "plumes", false, 0],
+	"aguila_abanico": [50, "plumes", false, 0],
+	"aguila_espectro": [51, "plumes", false, 0],
+	"aguila_perfil": [52, "plumes", false, 0],
+	"aguila_carriles": [53, "plumes", false, 0],
+	"aguila_pico": [54, "plumes", false, 0],
+	"aguila_film": [55, "plumes", true, 0],
+	"orbital_blanco": [56, "plumes", false, 0],
+	"orbital_teselas": [57, "plumes", false, 0],
+	"orbital_reentrada": [58, "plumes", false, 0],
+}
 const MAPPED := {
 	"abisal": 7, "abisal_organico": 8, "lazos_de_palacio": 9,
 	"vuelo_rosa": 10, "armadura_carmesi": 11, "ojo_del_tiempo": 12,
@@ -127,7 +178,7 @@ func _variant(id: String) -> void:
 		_expect(not labels.has(choice.label), id + " unique stock label " + choice.label)
 		labels[choice.label] = choice.id
 	_expect(labels.get("Ojo del Tiempo") == "ojo_del_tiempo", id + " V75 picker label")
-	_expect(choices.size() == 3 + ORIGINALS.size() + MAPPED.size() and Builder.resolve_livery(id, "azure_circuit") == "azure_circuit"
+	_expect(choices.size() == 3 + ORIGINALS.size() + MAPPED.size() + COLLECTION.size() and Builder.resolve_livery(id, "azure_circuit") == "azure_circuit"
 		and Builder.resolve_livery(id, "solar_racer") == "solar_racer", id + " stock picker")
 	Detail.apply(self, {aircraft_detail = "low"})
 	var model := Builder.build(id, NAN, {}, "azure_circuit")
@@ -218,8 +269,19 @@ func _paint_tiers(plane: Node3D, wing: MeshInstance3D, frame: MeshInstance3D, id
 		var skin: String = choice.id
 		var mapped := MAPPED.has(skin)
 		var hardware_parts: Dictionary = HARDWARE.get(skin, {})
+		var design: Array = COLLECTION.get(skin, [])
+		var styled := not design.is_empty()
+		var style := int(design[3]) if styled else -1
+		if styled:
+			var colored_hubs := style in [1, 2, 3, 4, 6, 7]
+			hardware_parts = {
+				spinner = 30 + style, gear = 50 + style,
+				hub = 78 if skin == "cristal_goma" else (70 + style if colored_hubs else 3),
+				fork = 90 + style if colored_hubs else 4,
+				blade = {3: 6, 4: 6, 7: 7, 8: 8}.get(style, 0),
+			}
 		var windows := skin == "armadura_carmesi"
-		var opaque := (mapped and not windows) or skin == "classic_red"
+		var opaque: bool = (mapped and not windows) or skin == "classic_red" or (styled and not design[2])
 		for mode: String in ["scene", "high", "low", "medium"]:
 			SkinQuality.mode = mode
 			var tier := SkinQuality.level()
@@ -235,12 +297,16 @@ func _paint_tiers(plane: Node3D, wing: MeshInstance3D, frame: MeshInstance3D, id
 			var fork := tail.get_active_material(0) as ShaderMaterial
 			_expect(fork.get_shader_parameter("part") == hardware_parts.get("fork", 5 if mapped else 4)
 				and fork.get_shader_parameter("paint_to_pivot") == Projection(tail.transform), label + " tailwheel and fork")
-			if mapped:
+			if mapped or styled:
 				var cone := spinner.get_active_material(0) as ShaderMaterial
 				_expect(cone != null and cone.get_shader_parameter("part") == hardware_parts.get("spinner", 0),
 					label + " spinner finish")
 			var leg := gear.get_active_material(0) as ShaderMaterial
-			if not hardware_parts.is_empty():
+			if style in [6, 7]:
+				var resin := "res://assets/vehicle-paints/mega-stick/acrylic.gdshader"
+				_expect(hub.shader.resource_path == resin and fork.shader.resource_path == resin
+					and (leg.shader.resource_path == resin) == (style == 7), label + " acrylic parts")
+			if HARDWARE.has(skin):
 				_expect(CasterColor.resolve(prop).color.is_equal_approx(hardware_parts.tip)
 					and CasterColor.resolve(spinner).color.is_equal_approx(hardware_parts.cone_color)
 					and CasterColor.resolve(gear).color.is_equal_approx(hardware_parts.gear_color),
@@ -248,6 +314,7 @@ func _paint_tiers(plane: Node3D, wing: MeshInstance3D, frame: MeshInstance3D, id
 				_expect(CasterColor.resolve(tail).color.is_equal_approx(hardware_parts.tail_color)
 					and CasterColor.resolve(wheel).color.is_equal_approx(hardware_parts.wheel_color),
 					label + " wheel reflections include painted hubs")
+			if not hardware_parts.is_empty():
 				_expect(leg != null and leg.get_shader_parameter("part") == hardware_parts.gear
 					and is_equal_approx(leg.get_shader_parameter("mesh_y_min"), gear.get_aabb().position.y)
 					and is_equal_approx(leg.get_shader_parameter("diameter"), gear.get_aabb().size.y)
@@ -260,7 +327,7 @@ func _paint_tiers(plane: Node3D, wing: MeshInstance3D, frame: MeshInstance3D, id
 			for hardware in [blade, hub, fork]:
 				_expect(hardware.get_shader_parameter("high_detail") == (tier == "high")
 					and hardware.get_shader_parameter("fine_detail") == (tier != "low"), label + " hardware detail")
-			_expect((spinner.get_active_material(0) is ShaderMaterial) == mapped
+			_expect((spinner.get_active_material(0) is ShaderMaterial) == (mapped or styled)
 				and engine.get_active_material(0) is StandardMaterial3D
 				and is_equal_approx(engine.get_active_material(0).roughness, 0.37), label + " isolated spinner")
 			# Changing preferences must not re-tier an installed aircraft on a live carrier swap.
@@ -275,6 +342,15 @@ func _paint_tiers(plane: Node3D, wing: MeshInstance3D, frame: MeshInstance3D, id
 				_expect(frame.visible == clear and Shadow.surface_casts(wing, 0) == (windows or not clear), label + " shadow " + aircraft)
 				if not clear and not mapped:
 					_expect(not CasterColor.resolve(wing).fallback, label + " opaque film color")
+				if clear:
+					var tinted := skin in ["derrame_carbono", "derrame_plata", "derrame_policromo", "derrame_cobalto",
+						"cristal_interior", "cristal_rines", "cristal_acrilico", "cristal_goma"]
+					_expect((frame.get_active_material(0) != plane.get_meta("frame_wood")) == tinted, label + " installed frame tint")
+				if styled:
+					var suffix := "" if clear else "_solid"
+					var program := "res://assets/vehicle-paints/mega-stick/%s%s.gdshader" % [design[1], suffix]
+					_expect(film is ShaderMaterial and film.shader.resource_path == program
+						and film.get_shader_parameter("part") == design[0], label + " collection program")
 				if skin.is_empty():
 					_expect(film is StandardMaterial3D and film.clearcoat_enabled == (tier == "high")
 						and is_equal_approx(film.albedo_color.a, 0.46 if clear else 1.0), label + " Ruby " + aircraft)

@@ -96,6 +96,15 @@ enabled=PackedStringArray("res://addons/build_info/plugin.cfg", "res://addons/ai
 
 [shader_globals]
 
+openrc_cloud_phase={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+openrc_cloud_eye={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+
 openrc_ground_simple={
 "type": "bool",
 "value": false

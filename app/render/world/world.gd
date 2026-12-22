@@ -863,7 +863,7 @@ static func _capture_refresh_appearance() -> Dictionary:
 		offsets = Atmosphere._last_cloud_offsets.duplicate(true), offsets_valid = Atmosphere._last_cloud_offsets_valid,
 		arrays = Atmosphere._cloud_arrays_cache.duplicate(true), arrays_offsets = Atmosphere._cloud_arrays_cache_offsets.duplicate(true),
 		arrays_valid = Atmosphere._cloud_arrays_cache_valid, offset = Atmosphere.last_cloud_offset,
-		registered = Atmosphere._cloud_registered}
+		phase = Atmosphere.cloud_phase, registered = Atmosphere._cloud_registered}
 
 
 static func _restore_refresh_appearance(saved: Dictionary) -> void:
@@ -878,6 +878,7 @@ static func _restore_refresh_appearance(saved: Dictionary) -> void:
 	Atmosphere._cloud_arrays_cache = saved.arrays
 	Atmosphere._cloud_arrays_cache_offsets = saved.arrays_offsets
 	Atmosphere._cloud_arrays_cache_valid = saved.arrays_valid
+	Atmosphere._set_cloud_phase(saved.phase)
 	if saved.registered:
 		Atmosphere._set_cloud_offset(saved.offset)
 	elif Atmosphere._cloud_registered:
@@ -1053,6 +1054,11 @@ static func update(environment: Environment, clock_s: float, wind := Vector3.ZER
 		if is_instance_valid(markers):
 			markers.update_marker_target(view_target if raster_markers else null)
 	ShaderClock.update(clock_s, wind)
+	# The visible sky follows the primary camera. Keep its radiance anchored to the field.
+	var eye := Vector3.ZERO
+	if camera != null:
+		eye = camera.get_camera_transform().origin if camera.is_inside_tree() else camera.position
+	RenderingServer.global_shader_parameter_set(&"openrc_cloud_eye", eye)
 	if environment.has_meta("club_fixture_clock"):
 		var fixtures: Variant = environment.get_meta("club_fixture_clock").get_ref()
 		if is_instance_valid(fixtures):
