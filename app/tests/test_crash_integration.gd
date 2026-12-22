@@ -9,9 +9,20 @@ const RB = preload("res://physics/rigid_body.gd")
 const HullContact = preload("res://physics/hull_contact.gd")
 const CrashDirector = preload("res://render/crash/director.gd")
 const CrashPresentationContext = preload("res://render/crash/presentation_context.gd")
-const CrashFlightSession = preload("res://sim/flight_session.gd")
 const CrashSimulation = preload("res://sim/simulation.gd")
 const CrashImpactSnapshot = preload("res://physics/impact_snapshot.gd")
+const SceneryCollision = preload("res://sim/scenery_collision.gd")
+
+
+class CrashFlightSession extends "res://sim/flight_session.gd":
+	var shifted := false
+
+	func mass_properties() -> Dictionary:
+		var sample := super.mass_properties()
+		if shifted:
+			sample.finite_fuel = true
+			sample.cg_body_m = PackedFloat64Array([0.5, 0.0, 0.0])
+		return sample
 
 
 class QuietWreck extends "res://render/crash/wreck.gd":
@@ -335,6 +346,7 @@ func _test_director_normal_and_scenery() -> void:
 	_check("restarting replaces rather than accumulates the scenery contacts", int(director.stats().scenery_contacts) == 1
 		and director.get_child_count() == 1)
 
+	_gear_reports(director, session)
 	director.wreck = null
 	director.effects = null
 	session.sim = null
@@ -344,6 +356,62 @@ func _test_director_normal_and_scenery() -> void:
 	source.free()
 	sim.free()
 	session.free()
+
+
+func _gear_reports(director: Variant, session: Variant) -> void:
+	# A gear datum is not a rigid impact point. At 2 kg and 4 m/s down, the proxy has 16 J.
+	var state := RB.make_state(M.v3(0, 0, -0.09994), M.v3(3, 0, 4), M.q_identity(), M.v3(0, 2, 0))
+	var gear := {reach=1.1, contacts=[{name="main_left", position=M.v3(0, -1, 0.2), max_compression=0.1}]}
+	var hit := CrashImpactSnapshot.gear_limit(state, 42, gear)
+	session.crash = {impact=hit}
+	var normal := M.v3(0, 0, -1)
+	var flat := _director_report(director, hit, normal)
+	_check("gear proxy uses whole mass and never splits off a second impact",
+		flat.kinematics_is_proxy and flat.effective_mass_kg == 2.0 and flat.normal_energy_j == 16.0
+		and flat.slapdown_energy_j == 0.0 and flat.mass_basis.begins_with("whole aircraft mass"))
+	var card: String = director.description()
+	_check("gear report identifies the limit without inventing a wheel speed or structural failure",
+		card.contains("Left main") and card.contains("100 mm") and card.contains("<0.1 mm")
+		and card.contains("Aircraft speed 5.0 m/s") and card.contains("Estimated damage") and not card.contains("collapsed"))
+	# Pitch rate about the fixed datum subtracts 1 m/s at the shifted CG.
+	session.shifted = true
+	var shifted := _director_report(director, hit, normal)
+	_check("dynamic gear proxy uses velocity at the selected center of mass",
+		shifted.normal_energy_j == 9.0 and shifted.slapdown_energy_j == 0.0 and shifted.effective_mass_kg == 2.0)
+	_shifted_reports(director, session, state, normal)
+	session.shifted = false
+	state[RB.VEL + 2] = -4.0
+	hit = CrashImpactSnapshot.gear_limit(state, 43, gear)
+	session.crash = {impact=hit}
+	var separating := _director_report(director, hit, normal)
+	_check("separating motion contributes to aircraft speed but no closing energy",
+		separating.normal_energy_j == 0.0 and director.description().contains("Aircraft speed 5.0 m/s"))
+
+
+func _shifted_reports(director: Variant, session: Variant, state: PackedFloat64Array, normal: PackedFloat64Array) -> void:
+	# The same rigid probe moves down at 2 m/s. Its 0.5 m lever arm engages 4/3 kg.
+	var hull := CrashImpactSnapshot.hull_point(state, 42, M.v3(1, 0, 0), 0)
+	session.crash = {impact=hull}
+	var flat := _director_report(director, hull, normal)
+	_check("hull grades rigid point energy and bounds slapdown by closing CG energy",
+		not flat.kinematics_is_proxy and absf(flat.normal_energy_j - 8.0 / 3.0) < 1e-12
+		and absf(flat.slapdown_energy_j - (9.0 - 8.0 / 3.0) * 0.88) < 1e-12)
+	# At the swept contact the CG was at 0.25 m, closing at 3.5 m/s. Its kinetic energy was 12.25 J.
+	var obstacle := SceneryCollision.Event.new()
+	obstacle._state_at_contact = state.duplicate()
+	obstacle.contact_mass_properties = session.mass_properties()
+	obstacle.contact_mass_properties.cg_body_m = M.v3(0.25, 0, 0)
+	obstacle.obstacle_kind = "building"
+	obstacle.effective_mass_kg = 16.0 / 17.0
+	obstacle.has_kinematics = true
+	obstacle.body_point = hull.body_point
+	obstacle.point_ned = hull.point_ned
+	obstacle.velocity_ned = hull.velocity_ned
+	session.crash = {impact=obstacle}
+	var swept := _director_report(director, obstacle, normal)
+	_check("obstacle slapdown uses the contact sample rather than endpoint CG or datum",
+		absf(swept.normal_energy_j - 32.0 / 17.0) < 1e-12
+		and absf(swept.slapdown_energy_j - (12.25 - 32.0 / 17.0)) < 1e-12)
 
 
 func _director_report(director: Variant, snapshot: Variant, normal: PackedFloat64Array) -> Dictionary:

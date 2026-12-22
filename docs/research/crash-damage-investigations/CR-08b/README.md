@@ -60,3 +60,19 @@ Healthy flight is untouched. The estimator runs only after a crash, and `test_cr
 Integrated `487b513` (local smoke, scenery destruction and overlay fixes) with `9cc60a6` (CR-08b and the camera proposal). Both decision sets and the CR-17a evidence remain linked. On the fresh LF WSL checkout with pinned Godot 4.7.2, import and the five changed/new application scripts parse; the transcendental guard passes. All 13 focused tests pass: crash, crash audio/effects/integration/pose/proportional/severity/snapshot/wreck, scenery damage session/runtime, engine smoke and overlay manager. CR-08b reports 49 checks, severity 44, overlays 64, with no failures.
 
 The unchanged CR-17a capture harness renders before/impact/after/reset under software OpenGL with successful exit and no script/shader errors; local impact/aftermath views were inspected. These checks verify integration, not physical strength, hardware timing or pilot acceptance. The five pre-existing full-suite failures documented in [HUD integration](../../flight-overlays/HUD-01-10/README.md#hud-030611-merge-integration-2026-10-13) remain outside this change.
+
+## Gear travel and moving CG correction · 2026-12-22
+
+A gear travel snapshot stores the undeformed location of the named leg. Using this arm as a rigid collision point reduced the participating mass even though the velocity came from the aircraft datum. The [crash director](../../../../app/render/crash/director.gd) now pairs the whole aircraft mass with the CG velocity for this proxy. A rotating body with a shifted CG uses the velocity at that offset for the remaining normal energy estimate. The wreck still launches from its original datum state.
+
+In a short Linux headless check with Godot 4.8 beta 2, the [five liquid and glow hard landings](../../../../app/tests/test_native_liquid_terminal.gd) used the qualified native stage. The fixture raises the aircraft 1.2 m and sets body down speed to 7 m/s at idle. The director from `5565b6928` and the candidate each graded the same frozen observation with effects and wreck launches stubbed and audio disabled. Each kernel answered every accepted tick. Every nonempty checkpoint was byte-identical before and after grading. All grades remained C2.
+
+| Installation | Tick | Detected contact | Previous normal energy (J) | Corrected normal energy (J) |
+| --- | ---: | --- | ---: | ---: |
+| Big Gasser 123 | 41 | Left main gear | 69.98 | 114.26 |
+| Corsair | 42 | Left main gear | 217.27 | 458.19 |
+| Stik 61FX | 43 | Nose gear | 36.90 | 49.31 |
+| Stik FS64V | 44 | Left main gear | 20.95 | 34.29 |
+| Mustang | 43 | Rigid hull probe | 152.33 | 152.33 |
+
+Normal energy here precedes material transfer. It does not measure wheel work, broken parts or repair cost. The [director tests](../../../../app/tests/test_crash_integration.gd) check the analytical cases for gear travel, separating motion, a rigid probe and a swept obstacle. The [cause tests](../../../../app/tests/test_crash_cause.gd) distinguish ground handling, hard descent and missing history.

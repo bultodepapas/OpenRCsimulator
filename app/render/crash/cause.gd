@@ -45,11 +45,13 @@ static func classify(samples: Array, impact: Dictionary, reference: Dictionary) 
 		return _cause("obstacle", "Hit a %s" % obstacle, "%.1f m/s" % float(impact.get("speed_mps", 0.0)), factors)
 	if samples.is_empty():
 		if trigger == "gear_limit":
-			return _cause("gear_collapse", "Hard landing: landing gear collapsed", "", factors)
+			return _cause("gear_collapse", "Landing gear reached its travel limit", "", factors)
 		return _cause("unknown", "Crash", "no flight history", factors)
 	if _all_within(samples, t_end - GROUND_TIME_S, func(s: Dictionary) -> bool: return float(s.height_agl) < GROUND_HEIGHT_M):
 		if group == "propeller":
 			return _cause("prop_strike", "Prop strike on the ground", _state_text(last), factors)
+		if trigger == "gear_limit":
+			return _cause("ground_handling", "Gear travel limit during ground handling", _state_text(last), factors)
 		return _cause("ground_handling", "Nose-over or ground loop on the ground", _state_text(last), factors)
 	if _all_within(samples, t_end - DEAD_STICK_S, func(s: Dictionary) -> bool: return not bool(s.engine_running)):
 		return _cause("dead_stick", "Engine stopped: dead-stick landing failed", _state_text(last), factors)
@@ -85,12 +87,36 @@ static func classify(samples: Array, impact: Dictionary, reference: Dictionary) 
 			return _cause("dive", "Steep high-speed dive into the ground", "path %.0f°, %.1f m/s" % [path_deg, float(last.airspeed)], factors)
 		return _cause("dive", "Too late to pull out of a dive", "path %.0f° → %.0f°, %.1f m/s" % [steepest, path_deg, float(last.airspeed)], factors)
 	if trigger == "gear_limit":
-		return _cause("gear_collapse", "Hard landing: landing gear collapsed", "sink %.1f m/s, %.1f m/s" % [-float(last.vertical_speed), float(last.airspeed)], factors)
+		if float(last.vertical_speed) <= -HARD_SINK_MPS:
+			return _cause("gear_collapse", "Hard landing", "at %.1f m/s sink" % -float(last.vertical_speed), factors)
+		return _cause("gear_collapse", "Landing gear reached its travel limit", _state_text(last), factors)
 	if absf(float(last.pitch_deg)) <= LEVEL_PITCH_DEG and absf(float(last.bank_deg)) <= LEVEL_BANK_DEG and float(last.vertical_speed) <= -HARD_SINK_MPS:
 		return _cause("hard_landing", "Landed too hard", "sink %.1f m/s, %.1f m/s" % [-float(last.vertical_speed), float(last.airspeed)], factors)
 	if absf(float(last.bank_deg)) >= STEEP_BANK_DEG:
 		return _cause("steep_bank", "Steep bank too close to the ground", _state_text(last), factors)
 	return _cause("flew_into_ground", "Flew into the ground", _state_text(last), factors)
+
+
+## The detector picks one over-limit leg in data order. This is its sampled travel,
+## not the maximum during the impact or a measurement of permanent deformation.
+static func gear_travel(impact: Object) -> String:
+	var leg := "Landing gear"
+	match impact.component_name:
+		"main_left": leg = "Left main gear"
+		"main_right": leg = "Right main gear"
+		"nose": leg = "Nose gear"
+		"tail": leg = "Tail gear"
+		_:
+			var name := str(impact.component_name).strip_escapes().strip_edges()
+			if not name.is_empty():
+				leg = name.left(24).capitalize()
+	if not impact.has_compression or not is_finite(impact.compression_m) or not is_finite(impact.travel_limit_m) \
+			or impact.travel_limit_m <= 0.0 or impact.compression_m <= impact.travel_limit_m:
+		return leg
+	var excess_mm: float = (impact.compression_m - impact.travel_limit_m) * 1000.0
+	var excess := "<0.1 mm" if excess_mm < 0.1 else "%.1f mm" % excess_mm
+	var limit := String.num(impact.travel_limit_m * 1000.0, 2).trim_suffix(".0")
+	return "%s · %s over %s mm travel" % [leg, excess, limit]
 
 
 ## One crash-card / log line: "Tip stall at 4 m: α 17°, 8.2 m/s, bank 35° (throttle closed)".

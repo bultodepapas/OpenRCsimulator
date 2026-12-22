@@ -227,14 +227,11 @@ func _start() -> void:
 	# CR-AUD-28: every snapshot kind reports against its own validated contact normal (the RC-track producer
 	# stores the composed terrain normal); a missing, non-finite or zero normal keeps the flat NED "up" convention.
 	var contact_normal := _contact_normal(impact)
-	var signed_closing := -M.dot(point_velocity, contact_normal)
-	var normal_speed := maxf(0.0,signed_closing)
-	var tangent_speed := sqrt(maxf(0.0,M.dot(point_velocity,point_velocity)-signed_closing*signed_closing))
 	var model: Dictionary = context.session.aircraft.model
 	var named := component_for(str(impact.trigger), int(impact.point_index), impact.body_point,
 		model.get("crash_hull_components", PackedStringArray()), float(model.reference.b), float(model.reference.c))
 	var component: String = named.component
-	var surface := surface_at(context.field,point[0],point[1])
+	var surface: String
 	# Prefer the swept-contact sample used by a dynamic scenery/water response. Its
 	# within-step inventory is linearly interpolated and remains an approximation.
 	# Static hull/gear snapshots have no sample, so finite-fuel reports use the accepted endpoint.
@@ -245,31 +242,46 @@ func _start() -> void:
 	var mass_is_dynamic := bool(selected_mass.get("dynamic", false))
 	var live_ok: bool = live.get("ok", false)
 	var mass := float(live.mass_kg) if live_ok else float(context.session.sim.mass)
-	# CR-08b: the struck point engages only its effective mass; a gear-limit snapshot has no
-	# contact point, so it keeps the whole mass (reported by the estimator's mass_basis).
-	var effective_mass := -1.0
-	if not impact.body_point.is_empty():
-		if live_ok and (mass_is_dynamic or bool(live.get("finite_fuel", false))):
-			# The contact arm is measured from the live CG, not the fixed datum (R05-B).
-			effective_mass = float(EffectiveMass.at_point_properties(q, impact.body_point, contact_normal, live).effective_mass_kg)
-		else:
-			effective_mass = EffectiveMass.at_point(q, impact.body_point, contact_normal, mass, context.session.sim.inertia)
-	# The CG's own normal velocity bounds the slapdown that follows a first contact off the CG.
-	# X8-08: a tolerant airframe (EPO foam) declares its presentation durability; balsa/ply keep 1.
+	# Finite-fuel state velocity belongs to the fixed aircraft datum. Use the selected
+	# mass sample for both the CG proxy and the normal energy available for slapdown.
+	var cg_velocity := v_ned
+	if mass_is_dynamic:
+		var rotation := M.cross(RB._slice3(s, RB.RATE), live.cg_body_m)
+		cg_velocity = M.q_rotate(q, M.add(RB._slice3(s, RB.VEL), rotation))
+	var cg_normal := -M.dot(cg_velocity, contact_normal)
 	var durability := float(model.get("crash_tolerance", {}).get("presentation_durability", 1.0))
-	report = Severity.estimate(mass, normal_speed,tangent_speed,rad_to_deg(atan2(normal_speed,tangent_speed)),surface,component,effective_mass,durability,-M.dot(v_ned,contact_normal))
 	if impact.trigger == "scenery":
-		# Preserve the actual obstacle normal and height; ground-only projections would misreport a wall hit.
+		# The sweep already has the point velocity, effective mass and obstacle material.
 		surface = str(impact.obstacle_kind)
-		var cg_normal := -M.dot(v_ned, impact.normal_ned) if impact.normal_ned.size() == 3 else -1.0
-		report = Severity.estimate_snapshot(impact, mass, surface, component, PackedFloat64Array(), float(impact.effective_mass_kg), durability, cg_normal)
+		report = Severity.estimate_snapshot(impact, mass, surface, component, PackedFloat64Array(),
+			float(impact.effective_mass_kg), durability, cg_normal)
 		report["obstacle_id"] = str(impact.obstacle_id)
 		report["response_class"] = str(impact.response_class)
 		report["mass_basis"] = "rigid-body effective mass at the swept contact; material transfer remains estimated"
+	else:
+		surface = surface_at(context.field, point[0], point[1])
+		# A gear snapshot carries an undeformed reference arm, not rigid wheel kinematics.
+		# Pair the CG proxy with the whole aircraft mass.
+		var effective_mass := -1.0
+		if not impact.has_kinematics:
+			point_velocity = cg_velocity
+		elif not impact.body_point.is_empty():
+			if mass_is_dynamic:
+				effective_mass = float(EffectiveMass.at_point_properties(q, impact.body_point, contact_normal, live).effective_mass_kg)
+			else:
+				effective_mass = EffectiveMass.at_point(q, impact.body_point, contact_normal, mass, context.session.sim.inertia)
+		var closing := -M.dot(point_velocity, contact_normal)
+		var normal_speed := maxf(0.0, closing)
+		var tangent_speed := sqrt(maxf(0.0, M.dot(point_velocity, point_velocity) - closing * closing))
+		report = Severity.estimate(mass, normal_speed, tangent_speed, rad_to_deg(atan2(normal_speed, tangent_speed)),
+			surface, component, effective_mass, durability, cg_normal)
 	# CR-AUD-11: the bounded aftermath scenery neighbourhood is provisioned for any non-water crash, not only
 	# a scenery-triggered one, so debris from a ground or hull crash meets nearby obstacles too.
 	_provision_scenery_contacts(point)
 	report["trigger"] = impact.trigger
+	if impact.trigger == "gear_limit":
+		report["aircraft_speed_mps"] = M.norm(cg_velocity)
+		report["gear_travel"] = CrashCause.gear_travel(impact)
 	# E3d1: the soft-contact rule ends a flight only at C2 energy (transfer-free), so it never shows as a scrape.
 	var soft_rule := str(impact.get("soft_rule")) if impact.get("soft_rule") != null else ""
 	if not soft_rule.is_empty():
@@ -821,7 +833,17 @@ func description() -> String:
 			float(report.get("speed_mps", 0.0)), float(report.get("impact_depth_m", 0.0))]
 	var names := ["Touch, no damage","Scrape","Damage","Structural breakup","Destroyed"]
 	var cause_line := "\nCause: %s" % CrashCause.line(report.cause) if report.has("cause") else ""
-	return "%s\nImpact %.1f m/s · %s\nEstimated %s damage%s\n\n[R] Restart flight   [C] Change view\n[Esc] Menu" % [names[clampi(int(report.get("class",0)),0,4)],float(report.get("speed_mps",0.0)),str(report.get("surface","ground")),str(report.get("component","airframe")),cause_line]
+	var grade := clampi(int(report.get("class", 0)), 0, 4)
+	var surface := str(report.get("surface", "ground"))
+	var lines: String
+	if report.has("gear_travel"):
+		var outcome := ["low severity", "scrape", "damage", "breakup", "destruction"]
+		lines = "Gear travel exceeded\n%s\nAircraft speed %.1f m/s · Estimated %s" % [
+			report.gear_travel, report.aircraft_speed_mps, outcome[grade]]
+	else:
+		lines = "%s\nImpact %.1f m/s · %s\nEstimated %s damage" % [
+			names[grade], float(report.get("speed_mps", 0.0)), surface, str(report.get("component", "airframe"))]
+	return lines + cause_line + "\n\n[R] Restart flight   [C] Change view\n[Esc] Menu"
 
 func reset() -> void:
 	_touch_feedback_tick = -1

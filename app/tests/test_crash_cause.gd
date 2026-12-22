@@ -3,6 +3,7 @@
 extends SceneTree
 
 const CrashCause = preload("res://render/crash/cause.gd")
+const Impact = preload("res://physics/impact_snapshot.gd")
 const MainScene = preload("res://main.tscn")
 const M = preload("res://physics/math3d.gd")
 const RB = preload("res://physics/rigid_body.gd")
@@ -54,7 +55,13 @@ func _id(samples: Array, impact := {trigger = "hull_contact"}, reference := REF)
 
 func _rules() -> void:
 	_check("an obstacle hit names the obstacle", CrashCause.classify(_history({}), {trigger = "scenery", obstacle_kind = "tree_trunk", speed_mps = 12.0}, REF).label == "Hit a tree trunk")
-	_check("gear overtravel in a landing attitude is a collapsed-gear hard landing", _id(_history({}, {vertical_speed = -3.0, height_agl = 0.3}, 0.5), {trigger = "gear_limit"}) == "gear_collapse")
+	var hard := CrashCause.classify(_history({}, {vertical_speed = -3.0, height_agl = 0.3}, 0.5), {trigger = "gear_limit"}, REF)
+	_check("gear overtravel with a heavy sink identifies a hard landing", hard.id == "gear_collapse" and hard.label == "Hard landing")
+	var roll := CrashCause.classify(_history({height_agl=0.2}), {trigger="gear_limit"}, REF)
+	_check("overtravel on a ground roll does not infer a ground loop", roll.id == "ground_handling" and roll.label.contains("travel limit"))
+	var unknown := CrashCause.classify([], {trigger="gear_limit"}, REF)
+	_check("overtravel alone cannot prove a hard landing or structural collapse",
+		unknown.id == "gear_collapse" and unknown.label.contains("travel limit") and not unknown.label.contains("collapsed"))
 	_check("gear overtravel at the end of a dive is still a dive", _id(_history({}, {vertical_speed = -28.0, ground_speed = 12.0, airspeed = 30.0}, 0.5), {trigger = "gear_limit"}) == "dive")
 	_check("a long nose-up stall straight ahead is a stall", _id(_history({}, {alpha_deg = 18.0, airspeed = 9.0, vertical_speed = -6.0}, 1.0)) == "stall")
 	_check("a stall with a fast roll-off is a tip stall", _id(_history({}, {alpha_deg = 18.0, airspeed = 9.0, roll_rate_dps = 200.0}, 1.0)) == "tip_stall")
@@ -92,6 +99,16 @@ func _formatting() -> void:
 	var line := CrashCause.line(cause)
 	_check("the line names cause, height, α, speed and bank", line.begins_with("Tip stall at 4 m: α 18°, 8.2 m/s, bank 35°"), line)
 	_check("the line lists contributing factors", line.contains("throttle closed") and line.contains("low airspeed"), line)
+	var impact := Impact.Snapshot.new()
+	impact.component_name = "front_steer"
+	_check("custom leg names survive missing measurements", CrashCause.gear_travel(impact) == "Front Steer")
+	impact.component_name = "nose"
+	impact.has_compression = true
+	impact.compression_m = 0.124
+	impact.travel_limit_m = 0.12
+	_check("known leg and travel use millimetres", CrashCause.gear_travel(impact) == "Nose gear · 4.0 mm over 120 mm travel")
+	impact.compression_m = NAN
+	_check("invalid compression leaves only the leg", CrashCause.gear_travel(impact) == "Nose gear")
 
 
 func _real_flights() -> void:
