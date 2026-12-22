@@ -15,6 +15,7 @@ var checks: int = 0
 func _initialize() -> void:
 	_test_effective_mass_fixed_datum()
 	_test_hull_dynamic_contact()
+	_test_rotating_impact()
 	_test_scenery_sample_and_impulse()
 	_test_lake_sample()
 	print("R05-B draft: %d checks, %d failures" % [checks, failures])
@@ -124,6 +125,37 @@ func _test_hull_dynamic_contact() -> void:
 		str(terminal))
 	var bad_terminal: Dictionary = HullContact.terminal_at_properties(previous, current, point_geometry, invalid_properties)
 	_check("invalid soft-terminal sample cannot become a valid no-event", not bool(bad_terminal.ok), str(bad_terminal))
+
+
+func _test_rotating_impact() -> void:
+	# Datum O is 0.5 m aft of the CG. The point is 1 m forward of O. With m = 4 kg
+	# and Iyy = 3 kg m², vertical effective mass = 1 / (1/4 + 0.5²/3) = 3 kg.
+	var properties := _properties()
+	var geometry := HullContact.prepare_geometry(M.v3(1, 0, 0))
+	var before := _state([0, 0, -0.001], [80, 0, 1], [0, -2, 0])
+	var after := _state([0.33, 0, 0.002], [80, 0, -1], [0, 0, 0])
+	var hit := HullContact.terminal_at_properties(before, after, geometry, properties)
+	# Approach at the point = 1 + 2 * 1 = 3 m/s. The post-contact rebound must not erase it.
+	_check("pitch contributes through the datum arm, impact inertia through the CG arm",
+		hit.ok and hit.event.rule == "impact" and hit.event.normal_speed_mps == 3.0
+		and absf(hit.event.specific_j_per_kg - 3.375) < 1.0e-12, str(hit))
+	var fixed := HullContact.prepare(M.v3(0.5, 0, 0), 4.0, properties.inertia)
+	var cg_before := _state([0.5, 0, -0.001], [80, 0, 2], [0, -2, 0])
+	var cg_after := _state([0.83, 0, 0.002], [80, 0, -1], [0, 0, 0])
+	_check("the equivalent fixed-CG impact gives the same decision and energy",
+		HullContact.terminal(cg_before, cg_after, fixed) == hit.event)
+	before[RB.RATE + 1] = 0.0
+	var brush := HullContact.terminal_at_properties(before, after, geometry, properties)
+	_check("80 m/s tangential motion alone cannot escalate a 1 m/s brush",
+		brush.ok and brush.event.index == -1)
+	before[RB.POS + 2] = 0.001
+	before[RB.RATE + 1] = -2.0
+	var ongoing := HullContact.terminal_at_properties(before, after, geometry, properties)
+	_check("an already touching point does not incur a second impact",
+		ongoing.ok and ongoing.event.index == -1)
+	after[RB.POS + 2] = HullContact.CRASH_DEPTH_M + 0.001
+	var crush := HullContact.terminal_at_properties(before, after, geometry, properties)
+	_check("deep crush can still terminate an ongoing contact", crush.ok and crush.event.rule == "depth")
 
 
 func _test_scenery_sample_and_impulse() -> void:
