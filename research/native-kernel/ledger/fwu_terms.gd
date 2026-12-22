@@ -42,6 +42,9 @@ func _parse() -> bool:
 		return false
 	if not _battery_explicit or _backend_requested != "native":
 		return _fail("FWU-61 requires explicit battery mode and native execution")
+	# The macOS start screen sees the runway start, before the custom body reset.
+	if _regime == "hull" and (_experimental_native_macos or OS.get_name() == "macOS"):
+		return _fail("inverted hull drop is outside the screened macOS start domain")
 	if not _regime.is_empty():
 		var start := "trim" if _regime == "airborne" else "runway"
 		if _case != start or _trim_profile != "production" or _roll_percent != 0:

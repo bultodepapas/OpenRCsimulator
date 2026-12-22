@@ -14,12 +14,12 @@ Exclusive per-bucket timings of the production tick, measured in a **disposable 
 
 ## Buckets
 
-`buckets.json` lists 100 buckets in 22 files. Each has an id, a group, a file and a function. `simulation.step` is the tick root. `tick_entries` names the buckets outside the root that `session_probe`'s whole-tick stopwatch brackets (`flight_session._physics_process`).
+`buckets.json` lists 103 buckets in 24 files. Each has an id, a group, a file and a function. `simulation.step` is the tick root. `tick_entries` names the buckets outside the root that `session_probe`'s whole-tick stopwatch brackets (`flight_session._physics_process`).
 
 | Group | Count | Contents |
 | --- | ---: | --- |
 | transaction | 21 | `Simulation.step` and its guard, dispatch, commit, remember and reference-path phases |
-| session | 13 | `FlightSession` input, guards, pre-step and contact bookkeeping |
+| session | 16 | `FlightSession` input, guards, pre-step and contact bookkeeping, including hull event normalization, construction and validation |
 | crossing | 33 | `native_stage.gd` functions that call `_native.*` on tick or published-endpoint paths, and the four stage adapters' `set_context` |
 | callback | 14 | What the kernel calls back during `integrate_tick`, or the reference integration calls in its place |
 | observer | 19 | Every method connected to `Simulation.stepped` or `before_step` under `app/` |
@@ -272,6 +272,7 @@ trajectories against another host on the same build.
 ### Sustained hull contact
 
 Use the five directories and battery modes from the rolling campaign.
+The custom inverted start is outside the screened macOS domain.
 For each aircraft run the following command with its own output directory.
 
 ```sh
