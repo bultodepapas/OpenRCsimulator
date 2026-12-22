@@ -210,12 +210,33 @@ raw reports, `checks/` logs and any `without.json` beside the summary.
 The [Linux comparison](../../../docs/research/native-kernel/NK-10/2026-12-21-fwu-terms.md)
 documents the host, inputs and limits of those measurements.
 
+### Verify a powered rolling campaign
+
+Keep the five output directories named `basic`, `glow`, `electric`, `corsair`
+and `avanti` under one directory per host. Use the aircraft, battery,
+throttle and sample count from the [Primis table and CSV](../../../docs/research/native-kernel/NK-10/2026-12-22-fwu-rolling.md#results).
+Run the offline [report checker](rolling_report.py) with the same aircraft
+files, research scripts and platform receipt as the original measurements.
+
+```sh
+python3 research/native-kernel/ledger/rolling_report.py "$URANIO" \
+  --receipt app/native/kernel/build-receipt.json --match "$PRIMIS" --out "$OUT/uranio.csv"
+```
+
+The checker rebuilds all eight rows from the raw flights before writing a
+new file. `--match` requires another complete campaign on the same platform
+and build. It compares the workload, trajectory fingerprints and unrounded
+rolling evidence. Timings come only from the first directory. Omit
+`--match` to verify one host independently. Keep measurements from a
+different platform or build separate.
+
 ## Tests
 
 ```sh
 python3 research/native-kernel/ledger/test_instrument.py
 python3 research/native-kernel/ledger/test_reduce.py
 python3 research/native-kernel/ledger/test_fwu_terms.py
+python3 research/native-kernel/ledger/test_rolling_report.py
 python3 research/native-kernel/ledger/test_switch_ab.py
 ```
 

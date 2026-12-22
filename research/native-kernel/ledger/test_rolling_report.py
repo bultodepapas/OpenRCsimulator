@@ -1,0 +1,44 @@
+"""The FWU-61 host comparison admits hardware changes, never different flights."""
+import copy
+import unittest
+
+import rolling_report as rolling
+
+
+class MatchingCampaigns(unittest.TestCase):
+    def setUp(self):
+        machine = dict(processor="host A", logical_cpu_count=6, os="Linux", architecture="x86_64")
+        self.arm = ("basic", "without")
+        self.first = dict(context=dict(machine=machine, solver_sha256="a" * 64, world={"proxies": 6214}),
+                          arms={self.arm: dict(fingerprint="b" * 64, aircraft_sha256="c" * 64,
+                                               rolling={"min_thrust_n": 4.5})})
+        self.other = copy.deepcopy(self.first)
+        self.other["context"]["machine"].update(processor="host B", logical_cpu_count=12)
+
+    def test_hardware_can_differ_on_the_same_platform(self):
+        rolling.match(self.first, self.other)
+        self.other["context"]["machine"]["os"] = "Windows"
+        with self.assertRaisesRegex(ValueError, "machine"):
+            rolling.match(self.first, self.other)
+
+    def test_reject_mismatched_workload(self):
+        for key in ("world", "solver_sha256"):
+            other = copy.deepcopy(self.other)
+            other["context"][key] = None
+            with self.subTest(key=key), self.assertRaisesRegex(ValueError, key):
+                rolling.match(self.first, other)
+
+    def test_reject_missing_or_changed_reduced_flight(self):
+        for change in (dict(aircraft_sha256="d" * 64), dict(fingerprint="e" * 64),
+                       dict(rolling={"min_thrust_n": 4.50000001}), None):
+            other = copy.deepcopy(self.other)
+            if change:
+                other["arms"][self.arm].update(change)
+            else:
+                other["arms"].clear()
+            with self.subTest(change=change), self.assertRaisesRegex(ValueError, "without"):
+                rolling.match(self.first, other)
+
+
+if __name__ == "__main__":
+    unittest.main()
