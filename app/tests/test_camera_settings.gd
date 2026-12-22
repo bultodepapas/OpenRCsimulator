@@ -226,6 +226,14 @@ func _settings_page() -> void:
 	screen._camera_zoom_picker.select(off)
 	screen._camera_zoom_picker.item_selected.emit(off)
 	_check("auto zoom Off keeps the chosen law", previews.back().camera_auto_zoom == false and previews.back().camera_zoom_law == "constant")
+	var large := PilotCamera.ZOOM_LAWS.find("large") + 1 # Off comes first.
+	screen._camera_zoom_picker.select(large)
+	screen._camera_zoom_picker.item_selected.emit(large)
+	_check("the large target is labelled and enables auto zoom", large > 0
+		and screen._camera_zoom_picker.get_item_text(large).ends_with("×1.5")
+		and previews.back().camera_auto_zoom and previews.back().camera_zoom_law == "large")
+	screen.keep_changes()
+	_check("the large target survives reload", DisplayPreferences.load_from(path).camera_zoom_law == "large")
 	var partial := 2
 	screen._camera_zoom_picker.select(partial)
 	screen._camera_zoom_picker.item_selected.emit(partial)

@@ -42,7 +42,7 @@ static func errors(raw: Dictionary) -> PackedStringArray:
 	if typeof(raw.get("camera_magnifier", DEFAULTS.camera_magnifier)) != TYPE_STRING or raw.get("camera_magnifier", DEFAULTS.camera_magnifier) not in MAGNIFIER_MODES:
 		out.append("camera_magnifier must be off, auto or on")
 	if typeof(raw.get("camera_zoom_law", DEFAULTS.camera_zoom_law)) != TYPE_STRING or raw.get("camera_zoom_law", DEFAULTS.camera_zoom_law) not in PilotCamera.ZOOM_LAWS:
-		out.append("camera_zoom_law must be constant, partial or gentle")
+		out.append("camera_zoom_law must be one of %s" % ", ".join(PilotCamera.ZOOM_LAWS))
 	for key: String in ["camera_auto_zoom", "camera_invert_y", "camera_horizon_bias", "camera_overhead_smoothing", "camera_sun_afterimage"]:
 		if typeof(raw.get(key, DEFAULTS[key])) != TYPE_BOOL:
 			out.append("%s must be a boolean" % key)

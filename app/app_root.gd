@@ -434,7 +434,7 @@ func _ready() -> void:
 	if _home_idle_cap_experiment:
 		screens.surface_opened.connect(_wake_home_idle_cap.unbind(3))
 		screens.surface_closed.connect(_wake_home_idle_cap.unbind(2))
-	if user_args.has("--vehicle=mt8-bisonte") or user_args.has("--vehicle=monster-car-2"):
+	if VehicleRoster.GroundCatalog.IDS.any(func(id: String) -> bool: return user_args.has("--vehicle=" + id)):
 		TranslationServer.set_locale("en")
 		if user_args.size() != 1:
 			printerr("The RC route accepts exactly one --vehicle=<id> option")
@@ -459,7 +459,7 @@ func _ready() -> void:
 		return
 	for arg in user_args:
 		if arg.begins_with("--vehicle"):
-			printerr("Unknown RC vehicle; expected mt8-bisonte or monster-car-2")
+			printerr("Unknown RC vehicle; expected " + ", ".join(VehicleRoster.GroundCatalog.IDS))
 			get_tree().quit(ERR_INVALID_PARAMETER)
 			return
 	if wants_direct_flight(user_args):
@@ -4674,8 +4674,9 @@ func _help_controls_text(vehicle_id: String) -> String:
 			return preload("res://vehicles/airship/airship_hud.gd").controls_help(profile, device)
 		VehicleRoster.GROUND:
 			var gamepad := device if device.get("kind", "") == "gamepad" and device.get("known") == true else {}
+			var car := VehicleRoster.GroundCatalog.entry(vehicle_id)
 			return preload("res://vehicles/ground/ground_dashboard.gd").controls_help(
-				bool(VehicleRoster.GroundCatalog.entry(vehicle_id).get("nitro", false)), gamepad)
+				bool(car.get("nitro", false)), gamepad, bool(car.get("has_shell", true)))
 		VehicleRoster.MULTIROTOR:
 			var bindings: Dictionary
 			if is_instance_valid(ground_vehicle):

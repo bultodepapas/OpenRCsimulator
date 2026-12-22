@@ -39,10 +39,7 @@ func _sequence() -> void:
 	_gear.set_process(false)
 	session.crash_auto_restart = false
 	session.sim.set_paused(true)
-	var fair := SkyConfig.for_preset("fair_cumulus")
-	fair.motion = "aloft"
-	fair.wind_aloft_speed_mps = 18.0
-	fair.wind_aloft_from_deg = 165.0
+	var fair := _trial_sky()
 	var initial := var_to_bytes(session.checkpoint())
 	if not _flight.apply_sky_config(fair).ok or _flight._sun.light_angular_distance <= 0.0 \
 			or _panel.get_active_material(0) != Finish.covering():
@@ -62,13 +59,25 @@ func _sequence() -> void:
 	if not trim.ok:
 		_report.errors.append("Approach trim unavailable")
 		return
+	await _maneuvers(trim)
+	Shadows.apply(_report.shadows.requested)
+	if _panel.get_active_material(0) != Finish.covering():
+		_report.errors.append("Automatic shadow restore left an override")
+
+
+func _trial_sky() -> Dictionary:
+	var fair := SkyConfig.for_preset("fair_cumulus")
+	fair.motion = "aloft"
+	fair.wind_aloft_speed_mps = 18.0
+	fair.wind_aloft_from_deg = 165.0
+	return fair
+
+
+func _maneuvers(trim: Dictionary) -> void:
 	for landing in [false, true]:
 		await _fly(landing, trim)
 		if not _report.errors.is_empty():
 			return
-	Shadows.apply(_report.shadows.requested)
-	if _panel.get_active_material(0) != Finish.covering():
-		_report.errors.append("Automatic shadow restore left an override")
 
 
 func _bound() -> bool:
@@ -78,7 +87,7 @@ func _bound() -> bool:
 	return film != null and _panel.get_active_material(0) == film and film.get_shader_parameter("film") == Finish.covering().albedo_texture
 
 
-func _fly(landing: bool, trim: Dictionary) -> void:
+func _fly(landing: bool, trim: Dictionary, track := "", roll_sign := 1.0) -> void:
 	var session := _flight.session
 	var sim: Node = session.sim
 	var generation: int = session.statistics_generation
@@ -93,7 +102,8 @@ func _fly(landing: bool, trim: Dictionary) -> void:
 		_report.errors.append("Practice reset failed")
 		return
 	var pilot := Pilot.new(sim.state[0], true, trim.throttle, trim.pitch_command)
-	var track := "landing" if landing else "pass"
+	if track.is_empty():
+		track = "landing" if landing else "pass"
 	var touchdown := -1
 	var peak_bank := 0.0
 	var compression := Array(session.gear_compressions(sim.state))
@@ -112,6 +122,7 @@ func _fly(landing: bool, trim: Dictionary) -> void:
 				session.commands.roll = -0.48
 			elif i >= 2832 and i < 2940:
 				session.commands.roll = 0.32
+			session.commands.roll *= roll_sign
 		sim.inputs = session._inputs()
 		if not session.holds.is_empty() or not session._session_after_input():
 			_report.errors.append("%s refused tick %d" % [track, i + 1])

@@ -43,6 +43,12 @@ const ACTIVITIES := [
 		summary = "RC monster truck · nitro 4WD",
 		status_note = "Experimental: supplied nitro 4WD estimate; engine, clutch, fuel and tires are simulated estimates, not measured. The car setup opens before you drive.",
 	},
+	{
+		id = "sendero-318", family = GROUND,
+		name = "Sendero 318", short_name = "Sendero 318",
+		summary = "1:10 RC crawler · electric 4WD · exposed chassis",
+		status_note = "Experimental crawler with estimated tires and gearing. The displayed solid axles follow four independent wheel contacts.",
+	},
 ]
 
 

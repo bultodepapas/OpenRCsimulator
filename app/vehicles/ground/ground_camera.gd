@@ -20,6 +20,7 @@ var mode := 0
 var orbit_yaw := PI + 0.65
 var orbit_pitch := 0.28
 var distance := 2.0
+var _vehicle_scale := 1.0
 var pilot_position := Vector3(4.0, 1.6, 2.0)
 var track_center := Vector3(0.0, 0.0, -45.0)
 var _front_mount := Transform3D.IDENTITY
@@ -31,11 +32,16 @@ func _init() -> void:
 	chase.distance = 2.0
 	chase.height = 0.8
 
-## Both stock adapters bind the front bumper. Resolve the fixed lens once in chassis coordinates,
+## Stock adapters bind the front bumper. Resolve the fixed lens once in chassis coordinates,
 ## including Monster Car 2's imported art rotation and vertical datum correction.
 func bind_front(vehicle_id: String, visual: Dictionary) -> bool:
 	if not VehicleCatalog.contains(vehicle_id) or not visual.get("ok", false):
 		return false
+	var car := VehicleCatalog.entry(vehicle_id)
+	_vehicle_scale = car.get("camera_scale", 1.0)
+	orbit_yaw = car.get("garage_yaw", orbit_yaw)
+	orbit_pitch = car.get("garage_pitch", orbit_pitch)
+	zoom(2.0 * _vehicle_scale / distance)
 	var chassis := visual.get("root") as Node3D
 	var bumper := visual.get("nodes", {}).get("Bumper_F") as MeshInstance3D
 	if chassis == null or not chassis.is_inside_tree() or bumper == null or bumper.mesh == null \
@@ -114,14 +120,14 @@ func update(camera: Camera3D, target: Vector3, body: Basis, dt: float, menu: boo
 		camera.global_basis = CameraMath.look_basis(position, target)
 		camera.fov = clampf(rad_to_deg(2.0 * atan(2.0 / maxf(position.distance_to(target), 0.1))), 18.0, 65.0)
 	else:
-		var radius := distance if not menu else 1.65
+		var radius := distance if not menu else 1.65 * _vehicle_scale
 		position = target + Vector3(sin(orbit_yaw) * cos(orbit_pitch), sin(orbit_pitch), cos(orbit_yaw) * cos(orbit_pitch)) * radius
 		position.y = maxf(position.y, float(terrain.call(position.x, position.z)) + 0.12)
 		camera.global_position = position
 		var look_target := target + Vector3(0, 0.01, 0)
 		# Shift the truck left while the garage panel occupies the right third.
 		if menu:
-			look_target += Vector3.UP.cross(position - target).normalized() * 0.28
+			look_target += Vector3.UP.cross(position - target).normalized() * 0.28 * _vehicle_scale
 		camera.global_basis = CameraMath.look_basis(position, look_target)
 		camera.fov = 46.0
 	# The garage shows an external inspection view even when Drive will start in FPV.

@@ -6,6 +6,40 @@ The [RCV plan](../../docs/plans/rc-monster-truck.md) owns vehicle integration an
 
 The second selectable car, **MONSTER CAR 2**, uses the supplied nitro Blender delivery. Select it in Home's RC car selector and open the garage, or launch with `-- --vehicle=monster-car-2`. Its [integration guide](monster-car-2/README.md) owns source reproduction, nitro behavior and verification.
 
+## Wheel contact on all three trucks
+
+Bisonte, MONSTER CAR 2 and Sendero share [the truck solver](../../app/physics/ground_vehicle/vehicle_dynamics.gd). Aircraft and truck wheels use the same [field rectangle lookup](../../app/physics/ground_terrain.gd) and [damping ramp](../../app/physics/contact_damping.gd). Each truck retains its own suspension, tire rates and powertrain.
+
+Ground solver v8 brings tire damping up to full strength at half the estimated static tire compression. The reference load uses one quarter of the sprung mass plus one wheel assembly at standard gravity. The lab gravity slider leaves that reference unchanged. The damping ramp also applies to tire contact with barriers, where damping acts only during approach.
+
+A fast wheel approaching the road can request up to eight internal steps per 240 Hz tick. The estimate uses the tangent plane under the chassis and nominal lateral wheel positions. It can miss an abrupt height change away from the chassis. Each integration stage samples the road at the actual hubs. [Touchdown checks](../../app/tests/test_rcv_touchdown.gd) exercise all three models, including a 40 mm drop. These parameters remain estimates.
+
+Rebuild the [native ground extension](native/README.md) to use v8 acceleration. Earlier builds fall back to the script solver. Use the matching older build for v7 recordings and checkpoints.
+
+## Sendero 318 crawler
+
+Select **Sendero 318** in Home and press **Drive**, or launch with `-- --vehicle=sendero-318`. Choose Graphite & bronze or Cobalt anodized. Both finishes expose the chassis. The garage omits the body and headlight controls. Release the throttle to engage drag braking. Use Space for full braking. On loose ground the crawler can still slide.
+
+The [Blender source](sendero-318/rest_pose.py) reconstructs the bare chassis from the owner’s multi-view reference set. The [SCX10 PRO kit](https://www.axialadventure.com/product/axial-1-10-scx10-pro-4x4-kit/AXI03028.html) supplies the 318 mm wheelbase reference. Wheel centres are 212 mm apart across the rig and tire diameter is 116 mm. The game datum is 20 mm above the neutral axle line. The source contains no photos, studio or demonstration animation.
+
+The [model adapter](../../app/vehicles/ground/sendero_318_model.gd) draws the axles from mean travel and left/right height differences. The links fit the displayed pin positions. The [vehicle data](../../app/data/vehicles/ground/sendero_318.json) estimates the mass, tire, suspension, drive and brake parameters for the existing four-contact solver. Equal wheel torque and independent hub paths approximate a crawler. Axle roll, shaft and spur reduction are visual. Locked differentials and rigid suspension constraints remain unmodelled. Water response uses the shared truck approximation.
+
+The simulated electronic speed controller samples mean wheel speed at 240 Hz. Throttle sets a target in the selected direction. The controller adds motor voltage under load and applies proportional braking above target. Near neutral, braking eases off as throttle rises. The existing wheel solver limits braking by torque and available grip. All three controller settings are estimates. The input tape keeps the driver's commands.
+
+### Rebuild the crawler
+
+Run from the repository root with Blender 5.2.2 and an isolated Python 3.13 environment. Use a scratch directory outside the checkout for the intermediate export. Leave off `--check` to write the optimized mesh and refresh the source and mesh hashes in the authored vehicle data.
+
+```sh
+python -m pip install numpy==2.3.3 meshoptimizer==0.2.30a0
+src=research/rc-monster-truck/sendero-318
+scratch="$(mktemp -d)"
+blender --background --threads 2 --factory-startup --disable-autoexec --python-exit-code 1 --python "$src/rest_pose.py" -- "$scratch/Ruedas.glb"
+OPENBLAS_NUM_THREADS=1 python "$src/build_vehicle.py" "$scratch/Ruedas.glb" --check
+```
+
+Import the GLB with the pinned engine. [Sendero activity checks](../../app/tests/test_rcv_sendero.gd) exercise Home, direct launch, ride height, articulation, driving and replay. [Crawler drive checks](../../app/tests/test_rcv_crawler_drive.gd) cover the tabletop climb, restart, descent, grip loss and timestep refinement. [Native step checks](../../app/tests/test_rcv_native_steps.gd) compare the installed ground backend with the reference.
+
 ## Optional RC bodies
 
 In Home, select **Sierra 74** for Bisonte MT8 or **Manta 09** for Monster Car 2 in the paint picker. Select any previous finish to restore the original body. The [Blender generator](build_shells.py) creates both shells, including original geometry, stencil lettering and number panels. The [stock registry](../../app/data/vehicle_paints.json) supplies each `body_scene` path and coordinates the wheel and suspension colours. The builders install the replacement before the material, lamp, damage and grime passes. Home rebuilds the parked model when crossing between bodies.

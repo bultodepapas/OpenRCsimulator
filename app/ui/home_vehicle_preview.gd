@@ -12,6 +12,7 @@ const MultirotorCatalog := preload("res://vehicles/multirotor/multirotor_catalog
 const MultirotorData := preload("res://physics/multirotor_data.gd")
 const MultirotorVisual := preload("res://vehicles/multirotor/multirotor_visual.gd")
 const AirshipVisual := preload("res://vehicles/airship/airship_visual.gd")
+const SenderoModel := preload("res://vehicles/ground/sendero_318_model.gd")
 const Mt8Model := preload("res://vehicles/ground/mt8_model.gd")
 const MonsterCar2Model := preload("res://vehicles/ground/monster_car_2_model.gd")
 
@@ -24,7 +25,10 @@ static func handles(id: String) -> bool:
 static func resource_path(id: String, skin := "") -> String:
 	match Roster.family(id):
 		Roster.GROUND:
-			return Mt8Model.SCENE if id == "mt8-bisonte" else MonsterCar2Model.SCENE if id == "monster-car-2" else ""
+			match id:
+				"mt8-bisonte": return Mt8Model.SCENE
+				"monster-car-2": return MonsterCar2Model.SCENE
+				"sendero-318": return SenderoModel.SCENE
 		Roster.MULTIROTOR:
 			return MultirotorVisual.MODEL_PATH
 		Roster.AIRSHIP:

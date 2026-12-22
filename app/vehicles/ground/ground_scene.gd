@@ -282,12 +282,14 @@ func prepare_activity() -> void:
 	preload("res://render/vehicle_shadow_cue.gd").attach(self, visual.root, _lighting,
 		func(x: float, z: float) -> float: return _drawn_surface(-z, x).height_m)
 	if _vehicle_entry.nitro: visual["gear_ratio"] = float(_model.powertrain.gear_ratio)
-	_damage_view = DamageView.new()
-	if not _damage_view.prepare(visual):
-		startup_error = "Vehicle damage bindings are unavailable"
-		set_physics_process(false)
-		set_process(false)
-		return
+	visual["has_shell"] = _vehicle_entry.get("has_shell", true)
+	if visual.has_shell:
+		_damage_view = DamageView.new()
+		if not _damage_view.prepare(visual):
+			startup_error = "Vehicle damage bindings are unavailable"
+			set_physics_process(false)
+			set_process(false)
+			return
 	if enable_vehicle_effects:
 		_effects = GroundEffects.new()
 		if not _effects.prepare(visual, self):
@@ -355,6 +357,7 @@ func prepare_activity() -> void:
 	dashboard = Dashboard.new()
 	dashboard.vehicle_name = _vehicle_entry.name
 	dashboard.nitro = _vehicle_entry.nitro
+	dashboard.has_shell = visual.has_shell
 	dashboard.airfield = not use_practice_fixture
 	dashboard.track_available = _course.has("track")
 	for spawn: Dictionary in _course.get("spawns", []):
@@ -963,7 +966,8 @@ func _process(delta: float) -> void:
 	var telemetry: Dictionary = session.telemetry_snapshot()
 	telemetry.surface_id = _drawn_surface(drawn[0], drawn[1]).surface_id
 	telemetry["service_stationary"] = session.nitro_service_stationary()
-	_damage_view.update(session.damage_visual_state(), true)
+	if _damage_view != null:
+		_damage_view.update(session.damage_visual_state(), true)
 	var simulated_delta := maxf(0.0, session.time_s() - _effects_time_s)
 	_effects_time_s = session.time_s()
 	if _nitro_exhaust != null:
@@ -1199,6 +1203,7 @@ func handle_action(action: String) -> void:
 				camera_rig.reset()
 				_update_camera_status()
 		"body":
+			if not visual.has_shell: return
 			var shown: bool = not visual.nodes.Body.visible
 			for body_node: Node3D in visual.get("body_nodes", [visual.nodes.Body]):
 				body_node.visible = shown
@@ -1210,6 +1215,7 @@ func handle_action(action: String) -> void:
 			enable_audio = not enable_audio
 			if enable_audio and _car_audio() == null: _build_audio()
 		"lights", "aux_lights", "neon":
+			if not visual.has_shell: return
 			if _effects != null and (action == "lights" or _vehicle_entry.get("nitro", false)):
 				match action:
 					"lights": _effects.headlights_enabled = not _effects.headlights_enabled

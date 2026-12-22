@@ -856,6 +856,9 @@ inline bool evaluate(const std::array<double, kStateSize> &state, const Model &m
 	std::array<double, 4> tire_slip_long{};
 	std::array<double, 4> tire_slip_lateral{};
 	std::array<double, 4> tire_mu_normal{};
+	// E1b. Match the reference nominal load even in reduced-gravity experiments.
+	const double tire_onset = 0.5 * (m.sprung_mass_kg / kCornerCount + m.unsprung_mass_kg)
+		* 9.80665 / m.tire_stiffness_n_per_m;
 
 	for (std::size_t corner = 0; corner < 4; ++corner) {
 		const double travel = state[13 + corner];
@@ -895,9 +898,15 @@ inline bool evaluate(const std::array<double, kStateSize> &state, const Model &m
 		const double signed_distance = dot(sample.normal_ned, sub(hub_world, surface_point));
 		const double penetration = maxf(m.tire_radius_m - signed_distance, 0.0);
 		const double hub_normal_speed = dot(hub_velocity_ned, sample.normal_ned);
-		const double normal_load = penetration > 0.0
-			? maxf(0.0, m.tire_stiffness_n_per_m * penetration - m.tire_damping_n_s_per_m * hub_normal_speed)
-			: 0.0;
+		double normal_load = 0.0;
+		if (penetration > 0.0) {
+			double tire_damping = m.tire_damping_n_s_per_m;
+			if (penetration < tire_onset) {
+				const double x = penetration / tire_onset;
+				tire_damping = tire_damping * x * (2.0 - x);
+			}
+			normal_load = maxf(0.0, m.tire_stiffness_n_per_m * penetration - tire_damping * hub_normal_speed);
+		}
 		result.wheel_load_n[corner] = normal_load;
 		result.wheel_in_contact[corner] = normal_load > 0.0;
 		tire_mu_normal[corner] = maxf(0.0, sample.mu * m.tire_friction_scale * normal_load);

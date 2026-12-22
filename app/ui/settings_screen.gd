@@ -1073,7 +1073,7 @@ func _choice_caption(key: String, value: Variant) -> String:
 			both = tr("Both")}.get(value, str(value))
 		"camera_view": return {pilot = tr("Pilot"), chase = tr("Chase"), flyby = tr("Fly-by"), orbit = tr("Orbit"), fpv = tr("FPV (when available)")}.get(value, str(value))
 		"camera_zoom": return {off = tr("Off"), constant = tr("%s (default)") % tr("Constant size"), partial = tr("Keeps looming"),
-			gentle = tr("Gentle")}.get(value, str(value))
+			gentle = tr("Gentle"), large = tr("Constant size") + " ×%.1f" % PilotCamera.LARGE_SPAN_FACTOR}.get(value, str(value))
 		"camera_fov":
 			var degrees := "%d°" % int(value)
 			return tr("%s (default)") % degrees if int(value) == int(CameraSettings.DEFAULTS.camera_fov) else degrees

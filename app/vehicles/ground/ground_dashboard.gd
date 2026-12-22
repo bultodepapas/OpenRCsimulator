@@ -13,6 +13,7 @@ signal controller_selected(device_id: int)
 var menu_visible := true
 var vehicle_name := "Bisonte MT8"
 var nitro := false
+var has_shell := true
 var fuel_status: Label
 var fuel_gauge: ProgressBar
 var engine_start_button: Button
@@ -139,7 +140,12 @@ func _ready() -> void:
 	column.add_theme_constant_override("separation", 10)
 	scroll.add_child(column)
 	header.add_child(_label(vehicle_name, 28))
-	header.add_child(_label(words("1:8 · Nitro 4WD · Experimental", "1:8 · Nitro 4×4 · Experimental") if nitro else words("1:8 · Electric 4WD · Experimental", "1:8 · Eléctrico 4×4 · Experimental"), 14))
+	var description := words("1:8 · Electric 4WD · Experimental", "1:8 · Eléctrico 4×4 · Experimental")
+	if nitro:
+		description = words("1:8 · Nitro 4WD · Experimental", "1:8 · Nitro 4×4 · Experimental")
+	elif not has_shell:
+		description = words("1:10 · Electric 4WD crawler · Experimental", "1:10 · Crawler eléctrico 4×4 · Experimental")
+	header.add_child(_label(description, 14))
 	if nitro:
 		fuel_status = _label("", 15)
 		fuel_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -235,13 +241,15 @@ func _ready() -> void:
 		column.add_child(overview_button)
 	update_camera(0)
 	var toggles := HBoxContainer.new()
-	toggles.add_child(_button(words("Body", "Carrocería"), "body"))
+	if has_shell:
+		toggles.add_child(_button(words("Body", "Carrocería"), "body"))
 	toggles.add_child(_button(words("Contacts", "Contactos"), "contacts"))
 	toggles.add_child(_button(words("Sound", "Sonido"), "sound"))
 	column.add_child(toggles)
 	column.add_child(_button(words("Clean vehicle", "Limpiar carro"), "clean"))
-	headlights_button = _button(words("Headlights on · L", "Faros encendidos · L"), "lights")
-	column.add_child(headlights_button)
+	if has_shell:
+		headlights_button = _button(words("Headlights on · L", "Faros encendidos · L"), "lights")
+		column.add_child(headlights_button)
 	if nitro:
 		auxiliary_button = _button(words("Auxiliary lights off · K", "Exploradoras apagadas · K"), "aux_lights")
 		column.add_child(auxiliary_button)
@@ -322,7 +330,7 @@ static func keyboard_help(nitro_engine: bool) -> String:
 	return TranslationServer.translate("W/S or ↑/↓: forward / reverse · A/D or ←/→: steer · Space: brake\nC: camera · R: recover · Esc: garage · Enter: continue")
 
 
-static func controls_help(nitro_engine: bool, current: Dictionary) -> String:
+static func controls_help(nitro_engine: bool, current: Dictionary, lights := true) -> String:
 	if current.is_empty():
 		return keyboard_help(nitro_engine)
 	var text: String
@@ -337,6 +345,8 @@ static func controls_help(nitro_engine: bool, current: Dictionary) -> String:
 		text = TranslationServer.translate("Left stick: steer · %s: accelerate · %s: brake · Hold %s + %s: reverse\n%s: camera · %s: recover · %s: garage / continue") % [rt, lt, reverse, rt, camera_button, recover_button, start]
 	else:
 		text = TranslationServer.translate("Left stick: steer · %s: accelerate · %s: brake · No reverse\n%s: camera · %s: recover · %s: garage / continue") % [rt, lt, camera_button, recover_button, start]
+	if not lights:
+		return text + TranslationServer.translate("\n%s: restart") % _button_name(JOY_BUTTON_BACK, current)
 	text += TranslationServer.translate("\n%s: restart · %s: headlights") % [_button_name(JOY_BUTTON_BACK, current), _button_name(JOY_BUTTON_LEFT_SHOULDER, current)]
 	if nitro_engine:
 		text += TranslationServer.translate(" · %s: auxiliary lights") % _button_name(JOY_BUTTON_RIGHT_SHOULDER, current)
@@ -362,7 +372,7 @@ func set_controllers(devices: Array, selected: int, needs_selection: bool) -> vo
 		controller_choice.select(controller_choice.item_count - 1)
 	else:
 		controller_choice.select(maxi(0, _controller_ids.find(selected)))
-	control_hint.text = controls_help(nitro, current)
+	control_hint.text = controls_help(nitro, current, has_shell)
 	if _using_gamepad:
 		var start := _button_name(JOY_BUTTON_START, current)
 		resume_button.text = words("DRIVE · ", "CONDUCIR · ") + start

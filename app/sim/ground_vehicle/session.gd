@@ -19,6 +19,7 @@ const FORMAT := "openrc-ground-vehicle-checkpoint v4"
 const LEGACY_FORMAT := "openrc-ground-vehicle-checkpoint v3"
 const CHECKPOINT_CHUNK_TICKS := 4096
 const RECORDING_FORMAT := "openrc-ground-vehicle-recording v4"
+const CONTACT_DAMPING_PATH := "res://physics/contact_damping.gd"
 const FIXED_HZ := 240
 const DT := 1.0 / float(FIXED_HZ)
 const STATE_SIZE := VehicleDynamics.STATE_SIZE
@@ -103,6 +104,7 @@ var _model_identity: Dictionary = {}
 var _vehicle_id := ""
 var _course_identity: Dictionary = {}
 var _prepared_backend_identity: Dictionary = {}
+var _prepared_damping_artifact: Dictionary = {}
 ## Memoized body-backend selection bound with `_prepared_backend_identity`; the tick guard compares only this.
 var _prepared_body_backend_identity: Dictionary = {}
 ## Counts tick_once calls, paused ones included, to schedule the full guard. Not simulation state.
@@ -225,6 +227,7 @@ func _stage_session(vehicle_result: Dictionary, course_result: Dictionary, reque
 	var course_result_copy: Dictionary = _course_result if reuse_airfield else course_result.duplicate(true)
 	var backend_identity := _backend_identity_for_model(model_copy)
 	var body_backend_identity := VehicleDynamics.backend_identity()
+	var damping := VehicleDynamics._reference_implementation_artifact(CONTACT_DAMPING_PATH)
 	if not _backend_identity_is_valid(backend_identity) or not _backend_identity_is_valid(body_backend_identity):
 		return {"ok": false, "errors": PackedStringArray(["vehicle dynamics backend identity is malformed"])}
 	var staged_spawn := _find_spawn(course_copy, requested_spawn)
@@ -234,6 +237,19 @@ func _stage_session(vehicle_result: Dictionary, course_result: Dictionary, reque
 		return {"ok": false, "errors": PackedStringArray(["spawn CG-height adjustment must be finite"])}
 	var spawn_pose: Dictionary = staged_spawn.pose.duplicate(true)
 	var road := _road if reuse_airfield else SimEnvironment.course_road(course_copy, true)
+	# The practice pads specify a truck CG altitude. Fit the crawler's base
+	# ride height at this heading, then apply any experiment or caller offset.
+	# Keep the fitted pose on the private course for manual recovery.
+	var base_id: Variant = base_vehicle_copy.get("identity", {})
+	if course_id_value.id == "mt8-practice-course-estimate-v1" and base_id is Dictionary \
+			and base_id.get("id") == "sendero-318":
+		var supported := VehicleDynamics.make_terrain_state(base_vehicle_copy.get("model", {}), spawn_pose, road)
+		if supported.is_empty():
+			return {"ok": false, "errors": PackedStringArray(["Could not fit practice ride height"])}
+		spawn_pose.vehicle_up_m = -supported[2]
+		for pad: Dictionary in course_copy.spawns:
+			if pad.id == spawn_pose.id:
+				pad.vehicle_up_m = spawn_pose.vehicle_up_m
 	var initial: Variant = _make_spawn_state(model_copy, course_copy, spawn_pose, road, pose_up_delta_m)
 	if not _state_is_valid_for_model(initial, model_copy):
 		return {"ok": false, "errors": PackedStringArray(["vehicle kernel could not initialize the selected course spawn"])}
@@ -241,7 +257,8 @@ func _stage_session(vehicle_result: Dictionary, course_result: Dictionary, reque
 	if not _telemetry_is_valid_for_model(telemetry, model_copy):
 		return {"ok": false, "errors": PackedStringArray([str(telemetry.get("error", "initial vehicle telemetry is invalid"))])}
 	if not _backend_identities_equal(backend_identity, _backend_identity_for_model(model_copy)) \
-			or not _backend_identities_equal(body_backend_identity, VehicleDynamics.backend_identity()):
+			or not _backend_identities_equal(body_backend_identity, VehicleDynamics.backend_identity()) \
+			or not _implementation_artifact_matches(damping, VehicleDynamics._reference_implementation_artifact(CONTACT_DAMPING_PATH)):
 		return {"ok": false, "errors": PackedStringArray(["vehicle dynamics backend changed during session preparation"])}
 	return {
 		"ok": true,
@@ -254,6 +271,7 @@ func _stage_session(vehicle_result: Dictionary, course_result: Dictionary, reque
 		"course_identity": course_id_value.duplicate(true),
 		"backend_identity": backend_identity.duplicate(true),
 		"body_backend_identity": body_backend_identity.duplicate(true),
+		"damping_artifact": damping,
 		"road": road,
 		"initial_state": initial.duplicate(),
 		"telemetry": telemetry.duplicate(true),
@@ -277,6 +295,7 @@ func _commit_prepared(staged: Dictionary) -> void:
 			_vehicle_id = str(base_identity.get("id", _vehicle_id))
 	_course_identity = staged.course_identity
 	_prepared_backend_identity = staged.backend_identity
+	_prepared_damping_artifact = staged.damping_artifact
 	_prepared_body_backend_identity = staged.body_backend_identity
 	_road = staged.road
 	environment.road = _road
@@ -1942,6 +1961,7 @@ func _solver_identity() -> Dictionary:
 	return {
 		"solver_version": str(backend_identity.get("solver_version", VehicleDynamics.SOLVER_VERSION)),
 		"environment_version": WetPhysics.VERSION,
+		"damping_artifact": _prepared_damping_artifact.duplicate(),
 		"environment_artifact": VehicleDynamics._reference_implementation_artifact("res://physics/ground_vehicle/vehicle_environment.gd"),
 		"integration_artifact": VehicleDynamics._reference_implementation_artifact(implementation_path),
 		"damage_version": Damage.SNAPSHOT_VERSION,
@@ -1958,6 +1978,7 @@ func _solver_identity_matches(value: Variant) -> bool:
 	var current := _solver_identity()
 	var old_solver_fields_match: bool = value.get("solver_version") == current.solver_version \
 		and value.get("environment_version") == current.environment_version \
+		and _implementation_artifact_matches(value.get("damping_artifact"), current.damping_artifact) \
 		and value.get("environment_artifact") == current.environment_artifact \
 		and _implementation_artifact_matches(value.get("integration_artifact"), current.integration_artifact) \
 		and value.get("damage_version") == current.damage_version \
@@ -1995,7 +2016,8 @@ func _implementation_artifact_matches(value: Variant, current: Variant) -> bool:
 ## starts, resumes, restores, replays, checkpoints or ends a recording of this session.
 func _active_backend_matches_prepared() -> bool:
 	return prepared and not _prepared_backend_identity.is_empty() \
-		and _backend_identities_equal(_prepared_backend_identity, _backend_identity_for_model(_model))
+		and _backend_identities_equal(_prepared_backend_identity, _backend_identity_for_model(_model)) \
+		and _prepared_damping_artifact == VehicleDynamics._reference_implementation_artifact(CONTACT_DAMPING_PATH)
 
 
 ## 240 Hz guard: compares only the memoized body-backend selection, which still rejects an in-session

@@ -6,6 +6,7 @@ extends RefCounted
 const FORMAT := "openrc-ground-vehicle"
 const VERSION := 1
 const DEFAULT_PATH := "res://data/vehicles/ground/mt8_bisonte.json"
+const SENDERO_PATH := "res://data/vehicles/ground/sendero_318.json"
 const MONSTER_CAR_2_PATH := "res://data/vehicles/ground/monster_car_2.json"
 const KINDS := ["manual", "measured", "derived", "borrowed", "estimated"]
 const TOP_KEYS := ["format", "version", "id", "name", "description", "drive_configuration", "geometry_source", "parameters", "powertrain"]
@@ -34,7 +35,8 @@ const POWERTRAIN_PARAMETER_UNITS := {
 	"engine_curve_torque_nm": "N m",
 }
 const POWERTRAIN_ARRAY_SIZES := {"engine_curve_rpm": 11, "engine_curve_torque_nm": 11}
-const OPTIONAL_CHASSIS := [
+const ESC_FIELDS := ["esc_drag_brake_fraction", "esc_overrun_band_rad_s", "esc_speed_gain"]
+const OPTIONAL_CHASSIS := ESC_FIELDS + [
 	"axle_damping_n_s_per_m",
 	"anti_roll_n_per_m",
 	"steering_split_at_lock_rad",
@@ -43,6 +45,9 @@ const OPTIONAL_CHASSIS := [
 	"bumper_cubic_n_per_m3",
 ]
 const PARAMETER_UNITS := {
+	"esc_drag_brake_fraction": "1",
+	"esc_speed_gain": "1",
+	"esc_overrun_band_rad_s": "rad/s",
 	"axle_damping_n_s_per_m": "N s/m",
 	"anti_roll_n_per_m": "N/m",
 	"steering_split_at_lock_rad": "rad",
@@ -119,7 +124,7 @@ static func load_default() -> Dictionary:
 	return load_file(DEFAULT_PATH)
 
 
-## Resolve only the two application vehicle IDs. `load_default()` remains the
+## Resolve application vehicle IDs. `load_default()` remains the
 ## historical Bisonte entry point and is intentionally byte/model compatible.
 static func load_vehicle(vehicle_id: String) -> Dictionary:
 	match vehicle_id:
@@ -127,6 +132,8 @@ static func load_vehicle(vehicle_id: String) -> Dictionary:
 			return load_default()
 		"monster-car-2":
 			return load_file(MONSTER_CAR_2_PATH)
+		"sendero-318":
+			return load_file(SENDERO_PATH)
 		_:
 			return _result(PackedStringArray(["Unknown ground vehicle id: %s" % vehicle_id]))
 
@@ -238,6 +245,11 @@ static func validate(data: Variant) -> Dictionary:
 			values[key] = float(value)
 	if not errors.is_empty():
 		return _result(errors)
+	if values.has("esc_drag_brake_fraction") or values.has("esc_overrun_band_rad_s") or values.has("esc_speed_gain"):
+		if drive_configuration != "electric_4wd" or not values.has_all(ESC_FIELDS):
+			errors.append("ESC speed control requires all settings on an electric vehicle")
+		elif values.esc_drag_brake_fraction > 1.0:
+			errors.append("ESC brake fraction cannot exceed full brake")
 	_validate_values(values, errors)
 	if not errors.is_empty():
 		return _result(errors)

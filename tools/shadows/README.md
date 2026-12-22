@@ -100,10 +100,11 @@ Use a fresh absolute directory in `OUT` on a standalone rendered Linux host. Fol
 set -eu
 export OPENRC_GRAPHICS_PROFILE=high OPENRC_SCENE_DETAIL=high OPENRC_RC_TRACK=off
 capture_stik_motion() {
-    local name="$1" film="$2"
+    local name="$1" film="$2" expected='VQ-04b-S09-motion 180 captures, errors []'
     shift 2
+    if [[ "${1:-}" == --ranges ]]; then expected='VQ-04b-S09-ranges 288 captures, errors []'; fi
     OPENRC_STIK_CLOUD_FILM="$film" python3 tools/godot/run_checked.py --timeout 900 \
-        --require-text 'VQ-04b-S09-motion 180 captures, errors []' -- \
+        --require-text "$expected" -- \
         "$(app/get-godot.sh)" --path app --audio-driver Dummy --rendering-method forward_plus \
         --rendering-driver vulkan --resolution 1920x1080 --script res://tests/capture_sunbreak_motion.gd \
         -- --out="${OUT:?}/$name" "$@"
@@ -116,7 +117,7 @@ python3 tools/shadows/compare_sunbreak_motion.py "$OUT"/{stock,film,lit,repeat} 
     --review "$OUT/review.html" > "$OUT/motion.json"
 ```
 
-Open `review.html` alongside the four directories. The [review](sunbreak_review.html) shuffles both bank directions for the two stock flights and the experimental flight. Answer from the aircraft's perspective. The timer starts at the freeze. Save the responses after the last trial. A viewer can skip the quiz to compare synchronized clips. Check reported skips and display scaling. Repeating the same route can teach the answer.
+Open `review.html` alongside the four directories. The [review](sunbreak_review.html) shuffles both bank directions for the two stock flights and the experimental flight. Each direction uses a randomly selected endpoint with at least 10° of bank. All three flights use the same endpoints and each trial shows 24 frames. Answer from the aircraft's perspective. The timer starts at the freeze. Save the responses and the four flight receipt hashes after the last trial. A viewer can skip the quiz to compare synchronized clips. Check reported skips and display scaling. Repeating the same route can teach the answer.
 
 The [reducer](compare_sunbreak_motion.py) checks exact traces, settings, frame ticks, camera and light, then verifies each image hash and size. It compares all images at the same 480 × 480 crop. `stock_repeat`, `material` and `shade` count changes over four levels in any channel between stock launches, stock and unshaded film, and unshaded and shaded film respectively. The darker and brighter counts use only the middle 240 × 240 pixels where both stock flights agree with the unshaded film within one level in every channel. These counts include scenery. Do not attribute differences within stock variation to cloud shade.
 
@@ -130,7 +131,26 @@ python3 tools/shadows/compare_sunbreak_motion.py "$OUT"/{stock,film,lit,repeat} 
     --profiles "$OUT"/{gpu-stock,gpu-film,gpu-repeat} > "$OUT/combined.json"
 ```
 
-The viewport arrays report median and nearest-rank p95 GPU milliseconds and peak renderer-reported video bytes in launch order. GPU queries may lag the draw, so compare distributions across a clip. Shared GPU memory can include system RAM. These short, manually stepped clips do not measure live frame pacing or meet the [performance protocol](../../docs/plans/game-feature-plan.md#decision-after-each-change).
+The viewport arrays report median and nearest-rank p95 GPU milliseconds and peak renderer-reported video bytes in launch order. The comparison measures the whole material change. GPU queries may lag the draw, so compare distributions across a clip. Shared GPU memory can include system RAM. These short, manually stepped clips do not measure live frame pacing or meet the [performance protocol](../../docs/plans/game-feature-plan.md#decision-after-each-change).
+
+### Bank direction at 50, 100 and 200 m
+
+Use the same exports and Bash function above with a fresh absolute `OUT`. Keep the pilot at the Club station. The range trials use the normal constant auto zoom and a fixed 50° vertical field of view. Each pair repeats the same native 12 m/s eastbound flight. Both roll directions start from trim at the same tick. Only the last frame targets the named distance. Use the default cloud caches. Fair-Weather Cumulus seed 1254 shades all routes. The reducer requires matching ready sky and ground caches, a matching film binding in both experimental launches and analytic transmission of 90% or less at a wing vertex.
+
+```bash
+capture_stik_motion stock 0 --ranges
+capture_stik_motion film 1 --ranges
+capture_stik_motion lit 1 --ranges --unshaded
+capture_stik_motion repeat 0 --ranges
+python3 tools/shadows/compare_sunbreak_motion.py "$OUT"/{stock,film,lit,repeat} \
+    --review "$OUT/review.html" > "$OUT/ranges.json"
+```
+
+Each launch records 12 clips of 24 frames from ticks 2,456–2,640, after 12 lead-in draws. The final frame retains the full 1920 × 1080 view. The reducer checks the pilot eye against the accepted center of gravity, with final tolerances of 1 m in distance and 1° each in bearing (−45°) and elevation (+8°). It checks actual bank against the lower rendered wingtip and the 3,120-tick flight trace across zoom modes and materials. Projected tip separation includes foreshortening. Changing zoom also changes the background visible in the crop.
+
+Open the review before inspecting filenames or measurements. The 36 shuffled trials cover both stock launches and the shaded film. Scores separate wrong, unsure and skipped-playback trials. Save the raw responses before closing the page. The final comparison pairs both zoom modes on the same stock flight. Only two poses contribute to each distance, zoom and material group. A repeat can teach the answer.
+
+The `center` results repeat the threshold comparisons above in a 64 × 64 square centered on the aircraft. `above_controls` requires stable darkening and more changed pixels with shade than with either stock repetition or unshaded material substitution. This square includes background. A weak or absent signal leaves the shade comparison inconclusive. Review the full clip before interpreting any pilot response. Run the [range control tests](test_compare_sunbreak_motion.py) with `python3 -m unittest tools.shadows.test_compare_sunbreak_motion`.
 
 ## Offline vehicle caster cook
 

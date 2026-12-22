@@ -166,6 +166,17 @@ func _zoom_laws() -> void:
 	for d in range(5, 2001, 9):
 		exact = exact and PilotCamera.law_fov("constant", span, d) == PilotCamera.auto_fov(span, d)
 	_check("CAM-06 constant law is today's auto-zoom, bit for bit", exact)
+	# The large target is a share of the viewport height. Preserve the pilot's
+	# wide near view and the original 6 degree floor, even with custom base FOVs.
+	for base in [30.0, 50.0, 70.0]:
+		var fov := PilotCamera.law_fov("large", span, 200.0, base)
+		var scaled := true
+		for height in [720.0, 1080.0, 2160.0]:
+			scaled = scaled and absf(PilotCamera.projected_px(span, 200.0, fov, height) - height / 24.0) < 0.001
+		_check("CAM-06 large target at %d degrees" % base, scaled
+			and PilotCamera.law_fov("large", span, 10.0, base) == base
+			and PilotCamera.law_fov("large", span, 350.0, base) == Spec.AUTO_ZOOM.min_fov_deg
+			and PilotCamera.law_fov("constant", span, 350.0, base) > Spec.AUTO_ZOOM.min_fov_deg)
 	# Partial: beyond where the constant law starts, on-screen size falls as d^-0.5 (looming kept), within 5 %.
 	var worst := 0.0
 	var at_start := PilotCamera.projected_px(span, start, PilotCamera.law_fov("partial", span, start), 1080.0)
@@ -180,6 +191,15 @@ func _zoom_laws() -> void:
 	var cam := _camera()
 	var rig := CameraRig.new(cam, span)
 	var target := Vector3(0, 40, -250)
+	rig.update(target, Transform3D(Basis.IDENTITY, target), Basis.IDENTITY, 1.0 / 60.0, false, _flat)
+	var before := cam.fov
+	rig.set_zoom_law("large")
+	rig.update(target, Transform3D(Basis.IDENTITY, target), Basis.IDENTITY, 1.0 / 60.0, false, _flat)
+	_check("CAM-06 live switch to large keeps the first projection", is_equal_approx(cam.fov, before))
+	for i in 240:
+		rig.update(target, Transform3D(Basis.IDENTITY, target), Basis.IDENTITY, 1.0 / 60.0, false, _flat)
+	_check("CAM-06 large settles on the larger span", absf(PilotCamera.projected_px(span,
+		cam.position.distance_to(target), cam.fov, 1080.0) - 45.0) < 0.001)
 	rig.set_zoom_law("partial")
 	for i in 240:
 		rig.update(target, Transform3D(Basis.IDENTITY, target), Basis.IDENTITY, 1.0 / 60.0, false, _flat)

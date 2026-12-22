@@ -23,6 +23,7 @@ canvas{width:100%;display:block;background:#081013}
 figcaption{padding:6px 0;font:600 14px system-ui}
 #quiz{text-align:center}
 #quiz p,#quiz figure{margin-inline:auto}
+#quiz figure{margin-bottom:14px}
 #quiz .row{justify-content:center}
 #scrub{min-width:120px;flex:1;accent-color:#90ead2}
 #report{white-space:pre-wrap;color:#e2efe7;font:14px/1.6 ui-monospace,monospace}
@@ -34,7 +35,7 @@ summary{cursor:pointer}
 <header><span>OPENRC &nbsp; / &nbsp; CLUB FIELD</span><span>UGLY STIK &nbsp; · &nbsp; S09</span></header>
 <div id="quiz">
 <h1>Which wing is lower?</h1>
-<p>Watch from the pilot station. When the image freezes, choose the lower wing as if you were sitting in the aircraft. Six shuffled clips include repeat flights. The material stays hidden until the end.</p>
+<p>When the image freezes, choose the lower wing as if you were sitting in the aircraft. The shuffled clips include repeat flights. The material stays hidden until the end.</p>
 <output id="trial"></output>
 <figure><canvas id="blind" width="480" height="480"></canvas></figure>
 <div class="row" id="launch"><button class="primary" id="next">Play clip</button><button id="skip">Go to comparisons</button></div>
@@ -42,7 +43,7 @@ summary{cursor:pointer}
 </div>
 <div id="review" hidden>
 <h1>Pilot view at flying speed</h1>
-<p>Follow the red wing through the bank, then check the rollout against the grass. Compare the stock repeats to see how much changes on its own.</p>
+<p id="instructions">Follow the red wing through the bank, then check the rollout against the grass. Compare the stock repeats to see how much changes on its own.</p>
 <div class="row">
 <select id="route" aria-label="Maneuver"><option value="pass">Bank reversal</option><option value="landing">Rollout</option></select>
 <select id="pair" aria-label="Comparison"><option>Stock and cloud film</option><option>Film shading off and on</option><option>Two stock flights</option><option>Stock and unshaded film</option></select>
@@ -58,7 +59,7 @@ summary{cursor:pointer}
 <p id="warning" role="status"></p>
 <details><summary>Playback and limits</summary>
 <p>These 480 × 480 center crops preserve source resolution from 1920 × 1080 frames. A narrow screen scales them down. Use 100% browser zoom on a standard display for a one-to-one view. Each clip samples the native 240 Hz simulation every eight ticks. Playback targets 30 frames per second and can skip frames on a slow browser.</p>
-<p>The pass and rollout come from separate practice starts. The two stock launches show redraw variation. The unshaded control keeps the new material and zeroes only its cloud strength. Counts include scenery. The quiz records your choice and time after each freeze locally. Repeated views of this route can teach the answer. This short exercise cannot establish pilot acceptance, live performance or touchdown judgement.</p>
+<p>The clips come from separate practice starts. The two stock launches show redraw variation. The unshaded control keeps the new material and zeroes only its cloud strength. Counts include scenery. The quiz records your choice and time after each freeze locally. Repeated views of this route can teach the answer. This short exercise cannot establish pilot acceptance, live performance or touchdown judgement.</p>
 </details>
 </main>
 <script>
@@ -66,29 +67,57 @@ summary{cursor:pointer}
 const data = __FLIGHT__;
 const el = id => document.getElementById(id);
 const labels = ['Stock', 'Cloud film', 'Film without cloud shade', 'Stock repeat'];
-const games = [0,1,3].flatMap(arm => [2640,2840].map(tick =>
-  ({arm, end:data.pass.findIndex(f=>f.tick===tick)})));
+// Equal playback duration for both directions. Use the same two poses for all materials.
+const lengthFrames = 24;
+const ranged = !data.pass;
+const routes = Object.keys(data).filter(key=>key !== 'receipts');
+function routeName(route){
+  const [mode, distance, side] = route.split('_');
+  return distance+' m · '+(mode === 'auto' ? 'Auto zoom' : 'Fixed 50°')+' · '+side+' bank';
+}
+if(ranged){
+  el('route').replaceChildren(...routes.map(route=>new Option(routeName(route),route)));
+  el('pair').add(new Option('Auto and fixed zoom · stock'));
+  el('instructions').textContent = 'Compare the same bank with and without cloud shade. Switch between auto zoom and a fixed 50° field of view to check how the wingspan changes. The center crop can exclude the horizon.';
+}
+const poses = ranged ? routes.map(route=>({route,end:data[route].length-1})) : [-1,1].map(sign=>{
+  const candidates = data.pass.map((f,i)=>i).filter(i=>
+    i>=lengthFrames-1 && data.pass[i].bank*sign>=10);
+  return {route:'pass',end:candidates[Math.floor(Math.random()*candidates.length)]};
+});
+const games = [0,1,3].flatMap(arm => poses.map(pose=>({arm,...pose})));
 for(let i = games.length - 1; i > 0; i--){
   const j = Math.floor(Math.random() * (i + 1));
   [games[i],games[j]] = [games[j],games[i]];
 }
 const answers = [];
-let started, sequence = 0, playing = false, swapped = false, images, view;
+let started, sequence = 0, playing = false, swapped = false, images, view, other;
 function project(id, image){
-  const x = (image.naturalWidth - 480) / 2, y = (image.naturalHeight - 480) / 2;
-  el(id).getContext('2d').drawImage(image,x,y,480,480,0,0,480,480);
+  el(id).getContext('2d').drawImage(image,0,0);
 }
-async function load(route, arms, count){
+async function load(route, arms, count, first=0, second=route){
   const request = ++sequence;
+  images?.flat().forEach(image=>image.close());
   images = null;
   el('warning').textContent = 'Preparing frames…';
   try {
-    const loaded = await Promise.all(arms.map(arm => Promise.all(data[route].slice(0,count).map(async frame => {
-      const img = new Image();
-      img.src = frame.files[arm];
-      await img.decode();
-      return img;
-    }))));
+    const loaded = arms.map(()=>[]);
+    for(let start=0; start<count; start+=6){
+      if(request !== sequence) return false;
+      await Promise.all(arms.flatMap((arm,j)=>{
+        const batch = data[j ? second : route].slice(first+start,first+Math.min(start+6,count));
+        return batch.map(async (frame,i) => {
+          const img = new Image();
+          await new Promise((resolve,reject)=>{
+            img.onload = resolve;
+            img.onerror = reject;
+            img.src = frame.files[arm];
+          });
+          loaded[j][start+i] = await createImageBitmap(img,
+            (img.naturalWidth-480)/2,(img.naturalHeight-480)/2,480,480);
+        });
+      }));
+    }
     if(request !== sequence) return false;
     images = loaded;
     el('warning').textContent = '';
@@ -122,10 +151,10 @@ function promptTrial(){
   el('answers').hidden = true;
 }
 el('next').onclick = async () => {
-  const {arm,end} = games[answers.length];
+  const {arm,end,route} = games[answers.length];
   el('launch').hidden = true;
-  if(!await load('pass',[arm],end+1)){ promptTrial(); return; }
-  animate(0,end,i=>project('blind',images[0][i]),skips=>{
+  if(!await load(route,[arm],lengthFrames,end+1-lengthFrames)){ promptTrial(); return; }
+  animate(0,lengthFrames-1,i=>project('blind',images[0][i]),skips=>{
     games[answers.length].skips = skips;
     started = performance.now();
     el('answers').hidden = false;
@@ -134,9 +163,10 @@ el('next').onclick = async () => {
 el('answers').onclick = event => {
   const choice = event.target.dataset.answer;
   if(!choice || el('answers').hidden) return;
-  const {arm,end,skips} = games[answers.length], frame = data.pass[end];
+  const {arm,end,skips,route} = games[answers.length], frame = data[route][end];
   const truth = frame.bank < 0 ? 'Left' : 'Right';
-  answers.push({trial:answers.length+1,material:labels[arm],tick:frame.tick,bank_deg:frame.bank,range_m:frame.range,choice,truth,
+  answers.push({trial:answers.length+1,route,material:labels[arm],tick:frame.tick,bank_deg:frame.bank,range_m:frame.range,choice,truth,
+    fov_deg:frame.fov,projected_span_px:frame.tip_px,
     device_pixel_ratio:devicePixelRatio,display_width:el('blind').clientWidth,
     response_ms:Math.round(performance.now()-started),skipped_frames:skips});
   el('next').textContent = 'Play next clip';
@@ -155,25 +185,65 @@ function draw(i){
   el('scrub').value = i;
   el('stamp').textContent = 'TICK ' + frame.tick + '  /  BANK ' + frame.bank.toFixed(1) + '°  /  ' + frame.range.toFixed(1) + ' m';
   el('measure').textContent = frame.darker + ' stable pixels in the central 240 × 240 area darkened by more than four levels in at least one RGB channel with cloud shade.';
+  if(view !== other){
+    const spans = [frame,data[other][i]].map(f=>f.tip_px.toFixed(1)+' px at '+f.fov.toFixed(1)+'°');
+    el('measure').textContent = 'Projected wingtip separation and vertical FOV from left to right · '+spans.join(' / ')+
+      '. Both views use the same stock flight. At 50 m both reach the widest field of view.';
+  } else if(ranged){
+    const c = frame.center;
+    const count = data[view].filter(f=>f.center.above_controls).length;
+    el('measure').textContent = frame.tip_px.toFixed(1)+' px between projected wingtips · '+frame.fov.toFixed(1)+'° vertical FOV. '+
+      'In the center 64 × 64 pixels, '+c.shade+' changed with shade, '+c.material+' with material alone and '+c.stock_repeat+' between stock flights. '+
+      (c.above_controls ? c.darker+' stable pixels darkened.' : 'Shade is inconclusive in this frame.')+
+      ' Shade exceeded both controls with stable darkening in '+count+' of '+data[view].length+' frames. This area includes sky.';
+  }
 }
 async function refresh(){
   pause();
   el('play').disabled = el('scrub').disabled = true;
   view = el('route').value;
-  const arms = [[0,1],[2,1],[0,3],[0,2]][el('pair').selectedIndex];
-  if(swapped) arms.reverse();
-  if(!await load(view,arms,90)) return;
-  el('alegend').textContent = labels[arms[0]];
-  el('blegend').textContent = labels[arms[1]];
+  other = view;
+  const pair = el('pair').selectedIndex;
+  const arms = [[0,1],[2,1],[0,3],[0,2],[0,0]][pair];
+  if(pair === 4){
+    other = view.replace(/^auto/,'fixed');
+    view = view.replace(/^fixed/,'auto');
+  }
+  if(swapped){
+    arms.reverse();
+    [view,other] = [other,view];
+  }
+  const count = data[view].length;
+  el('scrub').max = count-1;
+  if(!await load(view,arms,count,0,other)) return;
+  el('alegend').textContent = pair === 4 ? routeName(view) : labels[arms[0]];
+  el('blegend').textContent = pair === 4 ? routeName(other) : labels[arms[1]];
   el('play').disabled = el('scrub').disabled = false;
   draw(+el('scrub').value);
+}
+function scores(){
+  if(answers.length !== games.length) return [];
+  const rows = ['Correct / wrong / unsure / excluded for skipped frames'];
+  if(answers.some(r=>r.skipped_frames)) rows.unshift('Incomplete playback. Excluded clips remain in the response file.');
+  const groups = new Map();
+  for(const r of answers){
+    const [mode,distance] = r.route.split('_');
+    const key = (ranged ? distance+' m · '+mode+' · ' : '')+r.material;
+    if(!groups.has(key)) groups.set(key,[0,0,0,0]);
+    const outcome = r.choice === 'Unsure' ? 2 : r.choice === r.truth ? 0 : 1;
+    groups.get(key)[r.skipped_frames ? 3 : outcome]++;
+  }
+  for(const key of [...groups.keys()].sort((a,b)=>a.localeCompare(b,'en',{numeric:true}))){
+    rows.push(key+'   '+groups.get(key).join(' / '));
+  }
+  return [...rows,''];
 }
 function reveal(){
   el('quiz').hidden = true;
   el('review').hidden = false;
   el('save').hidden = !answers.length;
-  el('report').textContent = answers.map(r=>r.trial+'. '+r.material+' · '+r.choice+' (actual '+r.truth+') · '+r.response_ms+' ms · '+r.skipped_frames+' frames skipped').join('\n');
-  el('scrub').value = 0;
+  el('report').textContent = scores().concat(answers.map(r=>r.trial+'. '+r.material+' · '+r.choice+' (actual '+r.truth+') · '+r.response_ms+' ms · '+r.skipped_frames+' frames skipped')).join('\n');
+  el('scrub').value = ranged ? lengthFrames-1 : 0;
   refresh();
 }
 el('play').onclick = () => {
@@ -181,25 +251,28 @@ el('play').onclick = () => {
   playing = true;
   el('play').textContent = 'Pause';
   const i = +el('scrub').value;
-  animate(i === 89 ? 0 : i,89,draw,skips=>{
+  const last = data[view].length-1;
+  animate(i === last ? 0 : i,last,draw,skips=>{
     pause();
     el('warning').textContent = skips ? 'Playback skipped '+skips+' frames.' : '';
   });
 };
 el('save').onclick = () => {
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([JSON.stringify(answers,null,2)],{type:'application/json'}));
+  const result = {format:'VQ-04b-S09-responses',receipts_sha256:Object.fromEntries(
+    labels.map((label,i)=>[label,data.receipts[i]])),answers};
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(result,null,2)],{type:'application/json'}));
   a.download = 'stik-bank-responses.json';
   a.click();
   setTimeout(()=>URL.revokeObjectURL(a.href),5000);
 };
 el('skip').onclick = reveal;
-el('route').onchange = () => {el('scrub').value = 0; refresh()};
+el('route').onchange = () => {if(!ranged) el('scrub').value = 0; refresh()};
 el('pair').onchange = refresh;
 el('swap').onclick = () => {swapped = !swapped; refresh()};
 el('scrub').oninput = () => {pause(); draw(+el('scrub').value)};
 const preview = new Image();
 preview.onload = () => { if(!el('launch').hidden) project('blind',preview); };
-preview.src = data.pass[0].files[0];
+preview.src = data[routes[0]][0].files[0];
 promptTrial();
 </script></html>

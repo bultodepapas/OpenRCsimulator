@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OpenRC · Pilot zoom</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0d1921;color:#f2f7f9;font:16px/1.5 system-ui,sans-serif}
+main{max-width:1060px;margin:auto;padding:20px}
+header,.bar,.pair{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{justify-content:space-between;border-bottom:1px solid #354b56;padding-bottom:16px}
+header,output,small{color:#85e8ce;font:600 13px/1.55 ui-monospace,monospace;letter-spacing:.06em}
+h1{line-height:1.15;margin:24px 0 10px;font-size:clamp(27px,4vw,38px)}
+p,details{color:#bbced9;margin:8px 0 16px}
+button,select{border:1px solid #536975;color:#f2f7f9;background:#233844;font:600 15px system-ui;padding:11px 16px;border-radius:7px;cursor:pointer}
+button:hover,select:hover{border-color:#fcfcfc}
+button.primary{background:#8cead2;color:#0d2127;border-color:#8cead2}
+button:disabled{opacity:.55;cursor:wait}
+[hidden]{display:none!important}
+figure{margin:0;width:480px;max-width:100%}
+canvas{display:block;background:#061117;width:100%}
+figcaption{display:flex;justify-content:space-between;font-weight:600;margin-bottom:6px}
+.pair{align-items:start;gap:20px;margin:20px 0;justify-content:center}
+#quiz{text-align:center}
+#quiz figure,#quiz p{margin:12px auto;max-width:min(100%,700px)}
+#quiz .bar{justify-content:center}
+#position{flex:1;min-width:130px;accent-color:#8cead2}
+#scores{white-space:pre-wrap;font:14px/1.65 ui-monospace,monospace}
+#status{color:#ffd697}
+details{border-top:1px solid #354b56;padding:12px 0}
+summary{cursor:pointer}
+</style>
+<main>
+<header><span>OPENRC &nbsp; / &nbsp; CLUB FIELD</span><span>UGLY STIK &nbsp; · &nbsp; CAM-22</span></header>
+<section id="quiz">
+<h1>Which wing is lower?</h1>
+<p>Watch the aircraft from the ground. When it freezes, choose the lower wing as if you were sitting aboard. Hold Space whenever you lose sight of it. The 24 shuffled clips include repeats.</p>
+<output id="trial"></output>
+<figure><canvas id="single" width="480" height="480"></canvas></figure>
+<div class="bar" id="start"><button id="next" class="primary">Play clip</button><button id="skip">Compare zoom settings</button></div>
+<div class="bar" id="answers" hidden><button>Left</button><button>Right</button><button>Unsure</button></div>
+</section>
+<section id="review" hidden>
+<h1>One flight, two zoom settings</h1>
+<p>Compare the wing angle and the terrain still visible around the aircraft. Both cameras use the same pilot station. The distance shown in the menu is the target at the end of the clip.</p>
+<div class="bar">
+<select id="route" aria-label="Flight and bank"></select><button id="swap">Swap sides</button><button id="save" hidden>Save responses</button>
+</div>
+<div class="pair">
+<figure><figcaption><span id="leftName"></span><small id="leftScale"></small></figcaption><canvas id="left" width="480" height="480"></canvas></figure>
+<figure><figcaption><span id="rightName"></span><small id="rightScale"></small></figcaption><canvas id="right" width="480" height="480"></canvas></figure>
+</div>
+<div class="bar"><button class="primary" id="play">Play</button><input id="position" type="range" min="0" max="23" value="23" aria-label="Frame"><output id="pose"></output></div>
+<p id="gain"></p><div id="scores"></div>
+</section>
+<p id="status" role="status"></p>
+<details><summary>How to read this comparison</summary>
+<p>Each square shows the central 480 × 480 source pixels from a 1920 × 1080 render. Use a standard-density display at 100% browser zoom. A narrow window scales the images down. The full frames in the evidence archive show more terrain.</p>
+<p>The flights sample every eight accepted ticks at 240 Hz. Playback targets 30 frames per second. Span is projected tip separation and FOV is the vertical field of view. The larger setting narrows the view earlier and can hide landmarks.</p>
+<p>Each pose appears twice with the default camera and once with the larger setting. Repeats can teach the answer. Scores separate skipped clips. Response time begins at the freeze. The optional Space measurement covers reported loss during playback only. Save results locally after the last answer.</p>
+</details>
+</main>
+<script>
+'use strict';
+const {receipt,clips,pixels}=__DATA__;
+const el=id=>document.getElementById(id);
+const modes=['auto','large'], names=['Constant size','Constant size ×1.5'];
+const routes=Object.keys(clips).filter(k=>k.startsWith('auto_')).map(k=>k.slice(5));
+for(const route of routes){
+  const [side,distance,low]=route.split('_').reverse();
+  el('route').add(new Option(distance+' m · '+(low?'Low crossing':'High crossing')+' · '+side+' bank',route));
+}
+el('route').value='200_left';
+const trials=[0,1,0].flatMap((mode,arm)=>routes.map(route=>({mode,route,arm})));
+for(let i=trials.length-1;i>0;--i){
+  const j=Math.floor(Math.random()*(i+1));
+  [trials[i],trials[j]]=[trials[j],trials[i]];
+}
+const results=[];
+let generation=0,playing=false,swapped=false,pair,freeze,lostAt=null,longest=0;
+function paint(id,img){el(id).getContext('2d').drawImage(img,0,0)}
+async function load(key){
+  return Promise.all(clips[key].map(async f=>{
+    const img=new Image();
+    img.src='data:image/png;base64,'+pixels[key+'_'+f.tick];
+    await img.decode();
+    return img;
+  }));
+}
+function animate(first,draw,done){
+  const current=++generation;
+  let start,last=first-1,missed=0;
+  function frame(now){
+    if(current!==generation)return;
+    start??=now;
+    const i=Math.min(23,first+Math.floor((now-start)*.03));
+    if(i!==last){missed+=i-last-1;draw(i);last=i}
+    if(i===23)done(missed);else requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
+function promptTrial(){
+  el('trial').textContent='CLIP '+(results.length+1)+' / '+trials.length;
+  el('start').hidden=false;
+  el('answers').hidden=true;
+  el('single').getContext('2d').clearRect(0,0,480,480);
+}
+function found(){
+  if(lostAt!==null)longest=Math.max(longest,performance.now()-lostAt);
+  lostAt=null;
+}
+document.onkeydown=e=>{
+  if(e.code==='Space' && playing && !el('quiz').hidden){
+    e.preventDefault();
+    lostAt??=performance.now();
+  }
+};
+document.onkeyup=e=>{if(e.code==='Space')found()};
+window.onblur=found;
+el('next').onclick=async()=>{
+  const t=trials[results.length];
+  el('start').hidden=true;
+  const frames=await load(modes[t.mode]+'_'+t.route);
+  longest=0;playing=true;
+  animate(0,i=>paint('single',frames[i]),missed=>{
+    found();playing=false;t.missed=missed;freeze=performance.now();
+    el('answers').hidden=false;
+  });
+};
+el('answers').onclick=e=>{
+  if(el('answers').hidden||e.target.tagName!=='BUTTON')return;
+  const t=trials[results.length],key=modes[t.mode]+'_'+t.route,f=clips[key].at(-1);
+  results.push({trial:results.length+1,clip:key,repeat:t.arm===2,choice:e.target.textContent,
+    truth:f.bank<0?'Left':'Right',response_ms:Math.round(performance.now()-freeze),
+    longest_reported_loss_ms:Math.round(longest),skipped_frames:t.missed,
+    display_width:el('single').clientWidth,device_pixel_ratio:devicePixelRatio,freeze:f});
+  if(results.length===trials.length)reveal();else promptTrial();
+};
+function stop(){
+  generation++;playing=false;el('play').textContent='Play';
+}
+function draw(i){
+  const route=el('route').value;
+  const rows=modes.map(mode=>clips[mode+'_'+route][i]);
+  for(const [slot,id] of ['left','right'].entries()){
+    const index=swapped?1-slot:slot,f=rows[index];
+    el(id+'Name').textContent=names[index];
+    el(id+'Scale').textContent=f.tip_px.toFixed(1)+' px · '+f.fov.toFixed(1)+'° FOV';
+    paint(id,pair[index][i]);
+  }
+  el('position').value=i;
+  const f=rows[0];
+  el('pose').textContent='TICK '+f.tick+'  /  '+f.range.toFixed(1)+' m  /  BANK '+f.bank.toFixed(1)+'°';
+  el('gain').textContent='Projected wingtip separation increases by '+(rows[1].tip_px-f.tip_px).toFixed(1)+' pixels with the larger setting.';
+}
+async function refresh(){
+  stop();
+  const current=generation;
+  el('position').disabled=el('play').disabled=el('swap').disabled=true;
+  el('status').textContent='Loading frames…';
+  const loaded=await Promise.all(modes.map(mode=>load(mode+'_'+el('route').value)));
+  if(current!==generation)return;
+  pair=loaded;el('status').textContent='';
+  el('position').disabled=el('play').disabled=el('swap').disabled=false;
+  draw(+el('position').value);
+}
+function reveal(){
+  el('quiz').hidden=true;el('review').hidden=false;
+  el('save').hidden=!results.length;
+  if(results.length===trials.length){
+    const lines=['Correct / wrong / unsure / excluded for skipped frames'];
+    for(const [name,arm] of [['Default',0],['Larger',1],['Default repeat',2]]){
+      const counts=[0,0,0,0];
+      results.forEach((r,i)=>{
+        if(trials[i].arm===arm)counts[r.skipped_frames?3:r.choice==='Unsure'?2:r.choice===r.truth?0:1]++;
+      });
+      lines.push(name+'   '+counts.join(' / '));
+    }
+    el('scores').textContent=lines.join('\n');
+  }
+  refresh();
+}
+el('save').onclick=()=>{
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify({format:'CAM-22-zoom-v1',receipt,results},null,2)],{type:'application/json'}));
+  a.download='pilot-zoom-responses.json';a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+};
+el('skip').onclick=reveal;
+el('route').onchange=refresh;
+el('position').oninput=()=>{stop();draw(+el('position').value)};
+el('swap').onclick=()=>{stop();swapped=!swapped;draw(+el('position').value)};
+el('play').onclick=()=>{
+  if(playing){stop();return}
+  playing=true;el('play').textContent='Pause';el('status').textContent='';
+  const i=+el('position').value;
+  animate(i===23?0:i,draw,missed=>{stop();if(missed)el('status').textContent=missed+' frames skipped.'});
+};
+window.onunhandledrejection=()=>{el('status').textContent='Could not decode the clip. Reopen the complete file.'};
+promptTrial();
+load('auto_50_left').then(frames=>{if(!el('start').hidden&&!results.length)paint('single',frames[0])});
+</script></html>

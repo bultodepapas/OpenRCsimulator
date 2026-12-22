@@ -334,7 +334,7 @@ def run_smoke_test(library: Path, godot_arg: Path | None, lock: dict) -> None:
         '\t\tpush_error("Native probe does not report IEEE-754 float64")\n'
         '\t\tquit(1)\n'
         '\t\treturn\n'
-        '\tif int(info.get("abi_version", 0)) != 1 or str(info.get("solver_version", "")) != "openrc-ground-vehicle-dynamics-rk4-v7":\n'
+        '\tif int(info.get("abi_version", 0)) != 1 or str(info.get("solver_version", "")) != "openrc-ground-vehicle-dynamics-rk4-v8":\n'
         '\t\tpush_error("Native ABI/solver identity mismatch")\n'
         '\t\tquit(1)\n'
         '\t\treturn\n'
@@ -391,6 +391,7 @@ def run_parity_test(library: Path, godot_arg: Path | None, lock: dict) -> None:
         "physics/rigid_body.gd",
         "physics/integrator.gd",
         "physics/generalized_coordinates.gd",
+        "physics/contact_damping.gd",
         "physics/ground_terrain.gd",
         "physics/lake_surface.gd",
         "physics/ground_vehicle/vehicle_dynamics.gd",

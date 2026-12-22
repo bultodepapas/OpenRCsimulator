@@ -3,7 +3,7 @@ extends Node
 ## OPENRC_GODTEST_CONFIG names a runner-owned manifest and its optional rendering experiment.
 
 const PILOT_PHASES := ["club_pass", "takeoff", "climb_right", "farmhouse", "flag", "right_circuit", "runway_circuit", "roll", "recover", "large_loop", "approach", "landing", "stop", "rotor_takeoff", "rotor_hover", "car_drive", "airship_cruise"]
-const CARS := ["mt8-bisonte", "monster-car-2"]
+const CARS := preload("res://vehicles/ground/vehicle_catalog.gd").IDS
 const CAR_SPAWNS := {"runway": "start", "track": "track_start"}
 const AIRSHIP := "rc-blimp-5m"
 const HELI := "xcell-60-research"
@@ -797,7 +797,7 @@ func _prepare_car(activity: Node, session: Node) -> bool:
 	var spawn := str(CAR_SPAWNS[config.start])
 	activity.dashboard.spawn_selected.emit(spawn)
 	var physics: Dictionary = session.identities_snapshot()
-	var expected := "mt8-bisonte-electric-4wd-estimate-v1" if config.aircraft == "mt8-bisonte" else "monster-car-2"
+	var expected := "mt8-bisonte-electric-4wd-estimate-v1" if config.aircraft == "mt8-bisonte" else str(config.aircraft)
 	if session.spawn_id != spawn or physics.vehicle_id != config.aircraft or physics.model.id != expected:
 		_fail("garage did not prepare the requested car model at " + spawn)
 		return false

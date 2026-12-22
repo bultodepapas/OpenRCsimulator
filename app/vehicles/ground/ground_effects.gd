@@ -139,7 +139,8 @@ func prepare(visual: Dictionary, scene_parent: Node = null) -> bool:
 	if _body_mesh != null:
 		_append_shell_mesh(_body_mesh)
 	_full_shell_grime = _shell_meshes.size() > 1
-	if not _build_grime_overlay():
+	var has_shell: bool = visual.get("has_shell", true)
+	if (has_shell and _shell_meshes.is_empty()) or not _build_grime_overlay():
 		_vehicle_root = null
 		_shell_meshes.clear()
 		_wheel_nodes.clear()
@@ -149,7 +150,8 @@ func prepare(visual: Dictionary, scene_parent: Node = null) -> bool:
 	if scene_parent != null and get_parent() == null:
 		scene_parent.add_child(self)
 	_build_dust_emitters()
-	if not _build_vehicle_lights(visual):
+	headlights_enabled = has_shell
+	if has_shell and not _build_vehicle_lights(visual):
 		return false
 	_prepared = true
 	return true
@@ -348,18 +350,17 @@ func diagnostic_snapshot() -> Dictionary:
 
 
 func _build_grime_overlay() -> bool:
-	if _shell_meshes.is_empty():
-		return false
 	var shader := ResourceLoader.load(GRIME_SHADER_PATH, "Shader") as Shader
 	if shader == null:
 		return false
-	var shell_bounds := _body_bounds_in_vehicle_space() if _full_shell_grime else _body_mesh.get_aabb()
-	# MODEL_MATRIX is supplied per draw by Godot. All shell uniforms use the
-	# same vehicle-space bounds, so sharing within this vehicle is exact.
-	_grime_material = _make_grime_material(shader, shell_bounds, false, _full_shell_grime)
-	_grime_update_materials.append(_grime_material)
-	for _index in _shell_meshes.size():
-		_grime_materials.append(_grime_material)
+	if not _shell_meshes.is_empty():
+		var shell_bounds := _body_bounds_in_vehicle_space() if _full_shell_grime else _body_mesh.get_aabb()
+		# MODEL_MATRIX is supplied per draw by Godot. All shell uniforms use the
+		# same vehicle-space bounds, so sharing within this vehicle is exact.
+		_grime_material = _make_grime_material(shader, shell_bounds, false, _full_shell_grime)
+		_grime_update_materials.append(_grime_material)
+		for _index in _shell_meshes.size():
+			_grime_materials.append(_grime_material)
 	for wheel_value in _wheel_nodes:
 		var wheel_mesh := wheel_value as MeshInstance3D
 		if wheel_mesh == null:
@@ -660,6 +661,7 @@ func refresh_lights(controls: Dictionary) -> void:
 
 
 func _update_lights(controls: Dictionary, night_weight: float) -> void:
+	if _headlight_lights.is_empty(): return
 	var night := clampf(night_weight, 0.0, 1.0) if is_finite(night_weight) else 0.0
 	_night_weight = night
 	if _nitro_lights != null:

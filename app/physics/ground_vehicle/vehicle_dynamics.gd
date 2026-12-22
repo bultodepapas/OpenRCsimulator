@@ -21,6 +21,7 @@ extends RefCounted
 ## gearing dynamics, and axial-only wheel inertia. Terrain callbacks must be
 ## deterministic and return a unit outward/up normal in NED.
 
+const Damping := preload("res://physics/contact_damping.gd")
 const M := preload("res://physics/math3d.gd")
 const Integrator := preload("res://physics/integrator.gd")
 const Generalized := preload("res://physics/generalized_coordinates.gd")
@@ -39,8 +40,9 @@ const STEER_RATE := 30
 const STATE_SIZE := 31
 const CORNER_COUNT := 4
 const GENERALIZED_SIZE := 14
-const SOLVER_VERSION := "openrc-ground-vehicle-dynamics-rk4-v7"
+const SOLVER_VERSION := "openrc-ground-vehicle-dynamics-rk4-v8"
 const SUBSTEPS_PER_TICK := 1
+const MAX_TOUCHDOWN_SUBSTEPS := 8
 const WALL_MAX_INTEGRATION_STEP_S := 1.0 / 120.0
 const FRICTION_SWEEPS := 128
 const FRICTION_CONVERGENCE_FORCE_TOLERANCE_N := 0.000001
@@ -59,10 +61,10 @@ const MAC_NATIVE_DIRECTORY := NATIVE_DIRECTORY + "/macos"
 const MAC_NATIVE_LIBRARY := MAC_NATIVE_DIRECTORY + "/libopenrc_ground_vehicle.dylib"
 
 ## Content-keyed digest reuse: files are reopened and fully read on every lookup.
-## Keep body, engine, carburetor and environment together. Retain at most
+## Keep body, engine, carburetor, damping and environment together. Retain at most
 ## 512 KiB total. Larger individual files still use streaming SHA-256.
 const MAX_CACHED_ARTIFACT_BYTES := 262144
-const MAX_CACHED_ARTIFACTS := 4
+const MAX_CACHED_ARTIFACTS := 5
 const MAX_TOTAL_ARTIFACT_BYTES := 524288
 static var _artifact_content_cache: Dictionary = {}
 static var _native_backend_identity: Dictionary = {}
@@ -582,8 +584,37 @@ class ContactRoad extends RefCounted:
 ## controls stay constant through all RK stages. Input arrays are never edited.
 ## Returns an empty array on malformed inputs, road samples, or a singular
 ## generalized mass matrix so a Session can reject the tick transactionally.
+## Estimate whether a hub can cross the damping ramp in one tick. Use the
+## tangent plane already sampled at the chassis and nominal lateral stations
+## only for scheduling. Each RK stage still solves the actual arm and road.
+## This is a bounded refinement heuristic, not a collision time guarantee.
+static func _touchdown_substeps(state: PackedFloat64Array, model: Dictionary, surface: Dictionary, dt: float) -> int:
+	var onset := _tire_damping_onset(model)
+	if onset <= 0.0 or model.tire_damping_n_s_per_m == 0.0:
+		return 1
+	var normal: PackedFloat64Array = surface.normal_ned
+	var n := M.q_rotate(M.q_conj(M.q_normalized(_state_quaternion(state))), normal)
+	var closing := -M.dot(n, _slice3(state, VEL))
+	var rotation := M.cross(_slice3(state, RATE), n)
+	var clearance: float = (state[POS + 2] + surface.height_m) * normal[2] - model.tire_radius_m
+	var rest: float = model.cg_height_above_chassis_datum_m + model.wheel_center_rest_below_chassis_datum_m
+	var count := 1
+	for i in CORNER_COUNT:
+		var x: float = model.corner_x_m[i]
+		var y: float = model.corner_y_m[i]
+		var z := rest - state[TRAVEL + i]
+		var distance := dt * (closing + rotation[0] * x + rotation[1] * y + rotation[2] * z
+			+ n[2] * state[TRAVEL_RATE + i])
+		if distance <= 0.5 * onset:
+			continue
+		var gap := clearance + n[0] * x + n[1] * y + n[2] * z
+		if gap >= -onset and gap <= distance + onset:
+			count = maxi(count, ceili(minf(2.0 * distance / onset, MAX_TOUCHDOWN_SUBSTEPS)))
+	return count
+
+
 ## SF-03: validate one tick's inputs and resolve its integration plan: the initial road sample is cached for
-## every stage that lands on the start position, and the substep count follows the wet zone and wall boxes.
+## every stage that lands on the start position, and the substep count follows tire approach, water and walls.
 ## The returned model, controls, road closure and substep count describe this tick only.
 static func begin_tick(
 	state: PackedFloat64Array,
@@ -608,9 +639,9 @@ static func begin_tick(
 	if not bool(initial_walls.get("ok", false)):
 		return {"ok": false}
 	var wall_boxes: Array = initial_walls["walls"]
-	var step_substeps := SUBSTEPS_PER_TICK
-	if not WetPhysics.surface_is_valid(initial_wall_surface):
+	if not WetPhysics.surface_is_valid(initial_wall_surface) or not _surface_error(initial_wall_surface).is_empty():
 		return {"ok": false}
+	var step_substeps := maxi(SUBSTEPS_PER_TICK, _touchdown_substeps(state, model, initial_wall_surface, dt))
 	if bool(initial_wall_surface.get("wet_zone", false)):
 		step_substeps = maxi(step_substeps, ceili(dt / WetPhysics.WET_MAX_STEP_S))
 	if not wall_boxes.is_empty():
@@ -624,7 +655,37 @@ static func begin_tick(
 	if not provider.is_empty():
 		integration_road = ContactRoad.create(integration_road, provider.batch, cached_north, cached_east, provider.lake_batch)
 	return {"ok": true, "substeps": step_substeps, "road": integration_road,
-		"model": model, "controls": controls}
+		"model": model, "controls": _esc_controls(state, model, controls)}
+
+
+## Sample the electronic speed controller once per tick. Its output is held for
+## every integration stage on both backends. The driver's tape stays unchanged.
+## A single motor sees mean wheel speed. The existing brake constraints oppose
+## each rotor, including at rest, subject to the available torque and grip.
+static func _esc_controls(state: PackedFloat64Array, model: Dictionary, controls: Dictionary) -> Dictionary:
+	if not model.has("esc_drag_brake_fraction"):
+		return controls
+	var duty: float = controls.throttle
+	var fade: float = model.drive_torque_fade_rad_s
+	var band: float = model.esc_overrun_band_rad_s
+	var target := duty * fade
+	var speed := 0.0
+	for i in CORNER_COUNT:
+		speed += state[WHEEL_SPIN + i] / CORNER_COUNT
+	var aligned := -speed if controls.reverse else speed
+
+	# Ease out of neutral over the same speed band used for overrun.
+	var hold := maxf(0.0, 1.0 - target / band)
+	var overrun := clampf((aligned - target) / band, 0.0, 1.0)
+	var applied := controls.duplicate()
+	applied.brake = maxf(controls.brake, model.esc_drag_brake_fraction * maxf(hold * hold, overrun))
+	if aligned < target and controls.brake == 0.0:
+		# Take a fraction of the remaining voltage headroom under load.
+		# Response stays monotonic in duty even after damage derating.
+		var error := duty - maxf(0.0, aligned) / fade
+		var gain: float = model.esc_speed_gain * error
+		applied.throttle = duty + (1.0 - duty) * gain / (1.0 + gain)
+	return applied
 
 
 ## Translate a coupled power source's signed total wheel torque to the same
@@ -642,6 +703,13 @@ static func coupled_drive(model: Dictionary, controls: Dictionary, wheel_torque_
 	if wheel_torque_nm < 0.0:
 		_add_corner_load(command, 10, wheel_torque_nm / CORNER_COUNT)
 	return {"model": driven, "controls": command}
+
+
+## Same nominal quarter load as the level spawn. Standard gravity keeps the
+## material response fixed when the lab changes gravity, even in free fall.
+static func _tire_damping_onset(model: Dictionary) -> float:
+	var mass: float = model.sprung_mass_kg / CORNER_COUNT + model.unsprung_mass_kg
+	return Damping.ONSET_FRACTION * mass * 9.80665 / model.tire_stiffness_n_per_m
 
 
 ## Write only to a private command. Never mutate the caller's force vector.
@@ -830,7 +898,7 @@ static func derivative(
 		return PackedFloat64Array()
 	if not road.is_valid() or not _finite_array(state) or not _valid_attitude(state):
 		return PackedFloat64Array()
-	return _derivative_core(state, model, controls, road)
+	return _derivative_core(state, model, _esc_controls(state, model, controls), road)
 
 
 static func _derivative_core(
@@ -896,7 +964,9 @@ static func telemetry(
 ) -> Dictionary:
 	if state.size() != STATE_SIZE or not _valid_model(model) or not road.is_valid() or not _valid_controls(controls) or not _finite_array(state) or not _valid_attitude(state):
 		return {"ok": false, "error": "Invalid telemetry input"}
-	var evaluated := _evaluate_active(state, model, controls, road)
+	# Instantaneous forces at the sampled state, as for derivative(). The
+	# preceding tick held its command from the start of that interval.
+	var evaluated := _evaluate_active(state, model, _esc_controls(state, model, controls), road)
 	if not bool(evaluated["ok"]):
 		return {"ok": false, "error": str(evaluated["error"])}
 	var velocity: PackedFloat64Array = _slice3(state, VEL)
@@ -1114,6 +1184,7 @@ static func _apply_wall_contacts(
 	var wall_damping := float(model["hull_contact_damping_n_s_per_m"])
 	var tire_wall_stiffness := float(model["tire_stiffness_n_per_m"])
 	var tire_wall_damping := float(model["tire_damping_n_s_per_m"])
+	var tire_onset := _tire_damping_onset(model)
 	var tire_friction_scale := float(model["tire_friction_scale"])
 	var hull_friction_scale := float(model["hull_contact_friction_scale"])
 	var tire_radius := float(model["tire_radius_m"])
@@ -1138,7 +1209,8 @@ static func _apply_wall_contacts(
 			var normal: PackedFloat64Array = contact["normal_ned"]
 			var penetration := float(contact["penetration_m"])
 			var normal_speed := M.dot(hub_velocity_world, normal)
-			var normal_load := maxf(0.0, tire_wall_stiffness * penetration - tire_wall_damping * minf(normal_speed, 0.0))
+			var damping := Damping.coefficient(tire_wall_damping, penetration, tire_onset)
+			var normal_load := maxf(0.0, tire_wall_stiffness * penetration - damping * minf(normal_speed, 0.0))
 			if normal_load <= 0.0:
 				continue
 			wall_count += 1
@@ -1557,6 +1629,7 @@ static func _evaluate(
 	var bars: PackedFloat64Array = model.get("anti_roll_n_per_m", PackedFloat64Array())
 	var tire_k := float(model["tire_stiffness_n_per_m"])
 	var tire_c := float(model["tire_damping_n_s_per_m"])
+	var tire_onset := _tire_damping_onset(model)
 	var radius := float(model["tire_radius_m"])
 	var bump_k := float(model["bump_stop_stiffness_n_per_m"])
 	var bump_c := float(model["bump_stop_damping_n_s_per_m"])
@@ -1650,7 +1723,8 @@ static func _evaluate(
 		var hub_normal_speed := M.dot(hub_velocity_ned, normal)
 		var normal_load := 0.0
 		if penetration > 0.0:
-			normal_load = maxf(0.0, tire_k * penetration - tire_c * hub_normal_speed)
+			var tire_damping := Damping.coefficient(tire_c, penetration, tire_onset)
+			normal_load = maxf(0.0, tire_k * penetration - tire_damping * hub_normal_speed)
 		tire_load[corner] = normal_load
 		tire_contact[corner] = 1 if normal_load > 0.0 else 0
 		tire_mu_normal[corner] = maxf(0.0, float(sample["mu"]) * tire_mu_scale * normal_load)
@@ -2497,6 +2571,14 @@ static func _valid_model(model: Dictionary) -> bool:
 	]
 	for key in nonnegative:
 		if float(model[key]) < 0.0:
+			return false
+	if model.has("esc_drag_brake_fraction") or model.has("esc_overrun_band_rad_s") or model.has("esc_speed_gain"):
+		if model.get("drive_configuration") != "electric_4wd":
+			return false
+		for key in ["esc_drag_brake_fraction", "esc_overrun_band_rad_s", "esc_speed_gain"]:
+			if typeof(model.get(key)) not in [TYPE_INT, TYPE_FLOAT] or not is_finite(model[key]) or model[key] <= 0.0:
+				return false
+		if model.esc_drag_brake_fraction > 1.0 or model.drive_torque_fade_rad_s <= 0.0:
 			return false
 	var brake_split: Variant = model.get("brake_front_fraction", 0.5)
 	if typeof(brake_split) not in [TYPE_INT, TYPE_FLOAT] or not is_finite(float(brake_split)) \

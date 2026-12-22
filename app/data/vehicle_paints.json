@@ -2745,6 +2745,21 @@
 				}
 			}
 		},
+		"sendero-318": {
+			"default_label": "Graphite & bronze",
+			"base": {},
+			"skins": [
+				{
+					"id": "cobalt",
+					"label": "Cobalt anodized",
+					"materials": {
+						"Sendero_Rails": {"albedo": "#275688"},
+						"Sendero_Damper": {"albedo": "#3e92cf"},
+						"Sendero_Beadlock": {"albedo": "#c4d1de"}
+					}
+				}
+			]
+		},
 		"mt8-bisonte": {
 			"default_label": "Naranja Bisonte",
 			"base": {

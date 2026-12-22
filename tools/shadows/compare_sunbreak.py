@@ -32,15 +32,16 @@ def delta(before, after):
             "bounds": maximum.getbbox()}
 
 
-def isolated(stock, film):
-    # Restrict the count to the central half of each axis to reduce background
+def isolated(stock, film, center=None):
+    # Default to the central half of each axis to reduce background
     # motion. This rectangle contains scenery too, so it is not a wing mask.
     lit, shade = film
     noise = Image.new("L", lit.size)
     for image in stock:
         noise = ImageChops.lighter(noise, strongest(ImageChops.difference(lit, image)))
     stable = noise.point(lambda value: 255 if value <= 1 else 0)
-    center = (lit.width // 4, lit.height // 4, 3 * lit.width // 4, 3 * lit.height // 4)
+    if center is None:
+        center = (lit.width // 4, lit.height // 4, 3 * lit.width // 4, 3 * lit.height // 4)
     result = {}
     for name, a, b in (("darker", lit, shade), ("brighter", shade, lit)):
         change = strongest(ImageChops.subtract(a, b)).point(lambda value: 255 if value > 4 else 0)

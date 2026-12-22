@@ -23,7 +23,7 @@ func _initialize() -> void:
 		print("SKIP installed native ground integration unavailable")
 		quit(0)
 		return
-	for id in ["mt8-bisonte", "monster-car-2"]:
+	for id in preload("res://vehicles/ground/vehicle_catalog.gd").IDS:
 		_session(id)
 		_wrapped_stage(id)
 		_wall_stages(id)
@@ -110,7 +110,7 @@ func _wall_stages(id: String) -> void:
 	session.free()
 	var wall := func(n: float, e: float) -> Dictionary:
 		var sample := _flat(n, e)
-		sample.walls = [{"id": "barrier", "north_min_m": 0.28, "north_max_m": 0.6,
+		sample.walls = [{"id": "barrier", "north_min_m": 0.19 if id == "sendero-318" else 0.28, "north_max_m": 0.6,
 			"east_min_m": -1.0, "east_max_m": 1.0, "bottom_up_m": 0.0, "top_up_m": 0.7, "mu": 0.8}]
 		return sample
 	var batch := func(xy: PackedFloat64Array) -> PackedFloat64Array:

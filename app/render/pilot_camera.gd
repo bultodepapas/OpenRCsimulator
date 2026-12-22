@@ -42,7 +42,8 @@ static func auto_fov(span: float, distance: float, target_px := float(Spec.AUTO_
 ## height (today's law, which removes looming between ~58 and ~523 m at 1080p); "partial" lets the span shrink as
 ## d^-PARTIAL_K beyond the distance where the constant law starts, so approach and retreat still read from size;
 ## "gentle" is CRRCSim's form, fov = atan(tan(base)·d0 / (d0 + (d − d0)·a)), which reproduces its 35° → 26° → 20°.
-const ZOOM_LAWS: Array[String] = ["constant", "partial", "gentle"]
+const ZOOM_LAWS: Array[String] = ["constant", "partial", "gentle", "large"]
+const LARGE_SPAN_FACTOR := 1.5
 const PARTIAL_K := 0.5
 const GENTLE_D0_M := 21.5
 const GENTLE_SLOPE := 0.05
@@ -54,6 +55,11 @@ static func law_fov(law: String, span: float, distance: float, base_fov := float
 	var d := maxf(distance, 1e-6)
 	var min_fov := float(Spec.AUTO_ZOOM.min_fov_deg)
 	match law:
+		"large":
+			# Increase the distant span target only. Near the pilot the chosen
+			# base FOV still wins, and both laws share the same telephoto limit.
+			return auto_fov(span, d, float(Spec.AUTO_ZOOM.target_px) * LARGE_SPAN_FACTOR,
+				float(Spec.AUTO_ZOOM.reference_height_px), base_fov, min_fov)
 		"partial":
 			var target := float(Spec.AUTO_ZOOM.target_px)
 			var height := float(Spec.AUTO_ZOOM.reference_height_px)

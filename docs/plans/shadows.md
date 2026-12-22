@@ -75,7 +75,23 @@ The [film shader](../../app/render/weather/stik_cloud_film.gdshader) reuses the 
 
 **Native Club flight · S09.** The [off/on/off comparison](../../tools/shadows/README.md#cloud-shade-on-the-stik-wing) used Linux, Intel UHD 630, Godot 4.8 beta 2 and 1920×1080 Vulkan Forward+ High with 4× MSAA, Hard shadows and RC track off. Each launch produced 38 images and matching input, state and auxiliary traces over a 3,120-tick low pass and a separate 3,840-tick landing. First runway contact was at tick 2,004.
 
-At tick 2,840 of the pass (−12.94° bank), 51,879 stable pixels darkened in the inspection view and 42 in the pilot view. At tick 3,120 of rollout the counts were 21,444 and 147. At first contact no stable pixel in the central inspection region darkened beyond the threshold. The counts describe the sampled images and include scenery. Keep the film opt-in. Review continuous motion at pilot distance for bank cues, reflections, shadow transitions and contrast with the untreated tail and fuselage. Measure GPU time and memory on target hardware with readbacks disabled before expanding coverage.
+At tick 2,840 of the pass (−12.94° bank), 51,879 stable pixels darkened in the inspection view and 42 in the pilot view. At tick 3,120 of rollout the counts were 21,444 and 147. At first contact no stable pixel in the central inspection region darkened beyond the threshold. The counts describe the sampled images and include scenery.
+
+**Pilot motion · S09.** The [30 Hz review](../../tools/shadows/README.md#pilot-motion-and-viewport-samples) samples the same pass and rollout at about 15–28 m. Check bank direction before revealing the material, then inspect highlights, shadow transitions and contrast with the untreated tail and fuselage. The rollout begins after touchdown.
+
+All four visual launches matched over 180 sampled poses. In every 480 × 480 crop, enabling cloud shade changed more pixels above the four-level threshold than either repeating stock or changing the unshaded material alone. The median counts for shade were 27 in the pass and 109 during rollout. The central region includes scenery. Five rollout frames each contained one brightening pixel well above the aircraft. The change is measurable, but a benefit to pilots remains unproven.
+
+On the same Intel configuration, three separate launches without image readbacks measured viewport GPU time with the original, experimental and original materials in order. The pass medians were 86.52, 86.48 and 86.41 ms. Rollout medians were 103.02, 104.07 and 103.68 ms. Peak renderer-reported video memory was about 1.56 GB in each launch. A 5 fps cap, cooling pauses and short capture windows leave live cost unresolved. Keep the film opt-in pending pilot scores at longer distances and [sustained measurements](game-feature-plan.md#decision-after-each-change).
+
+**Distant banks · S09.** The [range review](../../tools/shadows/README.md#bank-direction-at-50-100-and-200-m) repeats 12 clips across four launches on the same 1080p Intel configuration. With the original seed 1253, analytic transmission at the wing vertex exceeded 99% throughout the 100 and 200 m clips. Seed 1254 gave 86.32% in all 288 samples per launch. Changing the deck preserved all 12 native flight traces and camera poses. Each final bank was about 14° at the intended range within 0.05 m.
+
+| Target range at freeze | Projected span with auto zoom | Fixed 50° span | Frames above controls with auto zoom | Fixed 50° frames above controls |
+| --- | --- | --- | --- | --- |
+| 50 m | 23.6–27.9 px | 23.6–27.9 px | 48/48 | 48/48 |
+| 100 m | 20.1–23.8 px | 11.8–14.0 px | 47/48 | 16/48 |
+| 200 m | 20.1–23.8 px | 5.9–7.0 px | 46/48 | 0/48 |
+
+Each count pools 24 frames per bank direction. In the center 64 × 64 pixels neither repeating stock nor changing the material alone produced a difference above four RGB levels. Median stable darkening with auto zoom covered just two pixels at 50 and 100 m and one at 200 m. Both modes reached 50° at the near range. The distant auto-zoom crops lose ground context. These sky-backed clips cannot establish a pilot benefit. Keep the material opt-in and avoid extending coverage pending blind responses and live measurements.
 
 **VQ, GDU and sky/material owners · S03, S05, S09.** Prototype on one painted wing and one runway patch before extending to scenery. Follow the [direct-light contract](native-shadows/lighting.md#one-direct-light-evaluation). Apply visibility to the selected primary light's linear diffuse and specular response before exposure. Hold ambient, bounce, emission, fog, other lights and spatial cloud shade separate. Preserve one owner per light and receiver. If a renderer cannot separate these terms, label the current composite approximation and retain Automatic.
 

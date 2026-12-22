@@ -37,7 +37,10 @@ func _test_track_lighting(car: Activity, id: String) -> void:
 			lit = lit and (board.layers & light.light_cull_mask) != 0 \
 				and ((label.layers & light.light_cull_mask) == 0) == compatibility
 	check(visible, id + " camera sees both lines on all circuit signs")
-	check(lit, id + " car beams light boards and skip unshaded text on Compatibility")
+	if car.visual.has_shell:
+		check(lit, id + " car beams light boards and skip unshaded text on Compatibility")
+	else:
+		check(lights.is_empty(), id + " chassis has no lamps")
 	track.free()
 
 
@@ -115,7 +118,7 @@ func _test_drive_entry(id: String) -> void:
 
 
 func _run() -> void:
-	for id in ["mt8-bisonte", "monster-car-2"]:
+	for id in Activity.VehicleCatalog.IDS:
 		await _test_drive_entry(id)
 	root.size = Vector2i(1280, 720)
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED

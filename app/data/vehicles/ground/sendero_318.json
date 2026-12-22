@@ -1,0 +1,382 @@
+{
+  "format": "openrc-ground-vehicle",
+  "version": 1,
+  "id": "sendero-318",
+  "name": "Sendero 318",
+  "description": "Open chassis 1/10 electric crawler. Estimated equal-torque 4WD and independent wheel travel approximate the two articulated axles. No measured handling data.",
+  "drive_configuration": "electric_4wd",
+  "geometry_source": {
+    "spec_path": "research/rc-monster-truck/sendero-318/rest_pose.py",
+    "spec_sha256": "d0abfa270c771592eb69932229cf357c81392cfbd884d03750ca267d0f749c48",
+    "glb_path": "assets/vehicles/sendero-318/sendero_318.glb",
+    "glb_sha256": "e291d772e7a31f9caf3b7bb0c67392883fff800f4077d8550a13067c2d5feae5",
+    "asset_frame": {
+      "right": "+X",
+      "up": "+Y",
+      "forward": "-Z"
+    },
+    "physics_frame": {
+      "forward": "+X",
+      "right": "+Y",
+      "down": "+Z"
+    },
+    "rights_status": "Original OpenRC Blender geometry. Photographic references excluded."
+  },
+  "parameters": {
+    "sprung_mass_kg": {
+      "value": 1.8,
+      "unit": "kg",
+      "kind": "estimated",
+      "source": "Sendero 318 engineering estimate for the electric four-contact model, pending physical measurement."
+    },
+    "unsprung_mass_kg": {
+      "value": 0.16,
+      "unit": "kg",
+      "kind": "estimated",
+      "source": "Sendero 318 engineering estimate for the electric four-contact model, pending physical measurement."
+    },
+    "sprung_inertia_kg_m2": {
+      "value": [
+        0.006,
+        0.018,
+        0.021,
+        0,
+        0,
+        0
+      ],
+      "unit": "kg m^2",
+      "kind": "estimated",
+      "source": "Sendero 318 engineering estimate for the electric four-contact model, pending physical measurement."
+    },
+    "wheel_spin_inertia_kg_m2": {
+      "value": 0.00032,
+      "unit": "kg m^2",
+      "kind": "estimated",
+      "source": "Sendero 318 engineering estimate for the electric four-contact model, pending physical measurement."
+    },
+    "gravity_m_per_s2": {
+      "value": 9.80665,
+      "unit": "m/s^2",
+      "kind": "borrowed",
+      "source": "Standard nominal terrestrial gravitational acceleration."
+    },
+    "corner_x_datum_frd_m": {
+      "value": [
+        0.159,
+        0.159,
+        -0.159,
+        -0.159
+      ],
+      "unit": "m",
+      "kind": "derived",
+      "source": "Sendero Rev B neutral rig, 20 mm raised chassis datum, 21 degree steering sweep."
+    },
+    "corner_y_datum_frd_m": {
+      "value": [
+        -0.106,
+        0.106,
+        -0.106,
+        0.106
+      ],
+      "unit": "m",
+      "kind": "derived",
+      "source": "Sendero Rev B neutral rig, 20 mm raised chassis datum, 21 degree steering sweep."
+    },
+    "corner_z_datum_frd_m": {
+      "value": [
+        0.02,
+        0.02,
+        0.02,
+        0.02
+      ],
+      "unit": "m",
+      "kind": "derived",
+      "source": "Sendero Rev B neutral rig, 20 mm raised chassis datum, 21 degree steering sweep."
+    },
+    "cg_forward_from_datum_m": {
+      "value": 0,
+      "unit": "m",
+      "kind": "estimated",
+      "source": "Sendero 318 engineering estimate for the electric four-contact model, pending physical measurement."
+    },
+    "cg_right_from_datum_m": {
+      "value": 0,
+      "unit": "m",
+      "kind": "estimated",
+      "source": "Sendero 318 engineering estimate for the electric four-contact model, pending physical measurement."
+    },
+    "cg_height_above_chassis_datum_m": {
+      "value": 0.025,
+      "unit": "m",
+      "kind": "estimated",
+      "source": "Sendero 318 engineering estimate for the electric four-contact model, pending physical measurement."
+    },
+    "arm_inner_offset_m": {
+      "value": 0.006,
+      "unit": "m",
+      "kind": "estimated",
+      "source": "Sendero 318 engineering estimate for the electric four-contact model, pending physical measurement."
+    },
+    "arm_length_m": {
+      "value": 0.1,
+      "unit": "m",
+      "kind": "estimated",
+      "source": "Sendero 318 engineering estimate for the electric four-contact model, pending physical measurement."
+    },
+    "wheel_center_rest_below_chassis_datum_m": {
+      "value": 0.02,
+      "unit": "m",
+      "kind": "derived",
+      "source": "Sendero Rev B neutral rig, 20 mm raised chassis datum, 21 degree steering sweep."
+    },
+    "tire_radius_m": {
+      "value": 0.058,
+      "unit": "m",
+      "kind": "derived",
+      "source": "Sendero Rev B neutral rig, 20 mm raised chassis datum, 21 degree steering sweep."
+    },
+    "suspension_stiffness_n_per_m": {
+      "value": 465,
+      "unit": "N/m",
+      "kind": "estimated",
+      "source": "Sendero 318 engineering estimate for the electric four-contact model, pending physical measurement."
+    },
+    "suspension_damping_n_s_per_m": {
+      "value": 19,
+      "unit": "N s/m",
+      "kind": "estimated",
+      "source": "Sendero 318 engineering estimate for the electric four-contact model, pending physical measurement."
+    },
+    "tire_stiffness_n_per_m": {
+      "value": 3600,
+      "unit": "N/m",
+      "kind": "estimated",
+      "source": "Sendero 318 engineering estimate for the electric four-contact model, pending physical measurement."
+    },
+    "tire_damping_n_s_per_m": {
+      "value": 16,
+      "unit": "N s/m",
+      "kind": "estimated",
+      "source": "Sendero 318 engineering estimate for the electric four-contact model, pending physical measurement."
+    },
+    "tire_slip_relaxation_s": {
+      "value": 0.04,
+      "unit": "s",
+      "kind": "estimated",
+      "source": "Sendero 318 engineering estimate for the electric four-contact model, pending physical measurement."
+    },
+    "travel_droop_m": {
+      "value": 0.006,
+      "unit": "m",
+      "kind": "estimated",
+      "source": "Sendero 318 engineering estimate for the electric four-contact model, pending physical measurement."
+    },
+    "travel_bump_m": {
+      "value": 0.021,
+      "unit": "m",
+      "kind": "estimated",
+      "source": "Sendero 318 engineering estimate for the electric four-contact model, pending physical measurement."
+    },
+    "bump_stop_stiffness_n_per_m": {
+      "value": 4600,
+      "unit": "N/m",
+      "kind": "estimated",
+      "source": "Sendero 318 engineering estimate for the electric four-contact model, pending physical measurement."
+    },
+    "bump_stop_damping_n_s_per_m": {
+      "value": 38,
+      "unit": "N s/m",
+      "kind": "estimated",
+      "source": "Sendero 318 engineering estimate for the electric four-contact model, pending physical measurement."
+    },
+    "droop_stop_stiffness_n_per_m": {
+      "value": 4900,
+      "unit": "N/m",
+      "kind": "estimated",
+      "source": "Sendero 318 engineering estimate for the electric four-contact model, pending physical measurement."
+    },
+    "droop_stop_damping_n_s_per_m": {
+      "value": 38,
+      "unit": "N s/m",
+      "kind": "estimated",
+      "source": "Sendero 318 engineering estimate for the electric four-contact model, pending physical measurement."
+    },
+    "drive_torque_per_wheel_nm": {
+      "value": 0.46,
+      "unit": "N m",
+      "kind": "estimated",
+      "source": "Sendero 318 engineering estimate for the electric four-contact model, pending physical measurement."
+    },
+    "brake_torque_per_wheel_nm": {
+      "value": 0.32,
+      "unit": "N m",
+      "kind": "estimated",
+      "source": "Sendero 318 engineering estimate for the electric four-contact model, pending physical measurement."
+    },
+    "brake_front_fraction": {
+      "value": 0.58,
+      "unit": "1",
+      "kind": "estimated",
+      "source": "Sendero 318 engineering estimate for the electric four-contact model, pending physical measurement."
+    },
+    "reverse_torque_fraction": {
+      "value": 0.7,
+      "unit": "1",
+      "kind": "estimated",
+      "source": "Sendero 318 engineering estimate for the electric four-contact model, pending physical measurement."
+    },
+    "drive_torque_fade_rad_s": {
+      "value": 43,
+      "unit": "rad/s",
+      "kind": "estimated",
+      "source": "Sendero 318 engineering estimate for the electric four-contact model, pending physical measurement."
+    },
+    "rolling_resistance_coefficient": {
+      "value": 0.035,
+      "unit": "1",
+      "kind": "estimated",
+      "source": "Sendero 318 engineering estimate for the electric four-contact model, pending physical measurement."
+    },
+    "tire_friction_scale": {
+      "value": 1.15,
+      "unit": "1",
+      "kind": "estimated",
+      "source": "Sendero 318 engineering estimate for the electric four-contact model, pending physical measurement."
+    },
+    "max_steer_angle_rad": {
+      "value": 0.3665191429188092,
+      "unit": "rad",
+      "kind": "derived",
+      "source": "Sendero Rev B neutral rig, 20 mm raised chassis datum, 21 degree steering sweep."
+    },
+    "steer_servo_natural_frequency_rad_s": {
+      "value": 18,
+      "unit": "rad/s",
+      "kind": "estimated",
+      "source": "Sendero 318 engineering estimate for the electric four-contact model, pending physical measurement."
+    },
+    "steer_servo_damping_ratio": {
+      "value": 0.95,
+      "unit": "1",
+      "kind": "estimated",
+      "source": "Sendero 318 engineering estimate for the electric four-contact model, pending physical measurement."
+    },
+    "hull_probe_centers_datum_frd_m": {
+      "value": [
+        0.186,
+        0,
+        -0.042,
+        -0.192,
+        0,
+        -0.042,
+        0,
+        0,
+        -0.019,
+        0,
+        0,
+        -0.048,
+        0,
+        -0.067,
+        -0.031,
+        0,
+        0.067,
+        -0.031,
+        0.106,
+        -0.044,
+        -0.062,
+        0.106,
+        0.044,
+        -0.062,
+        -0.1,
+        -0.044,
+        -0.062,
+        -0.1,
+        0.044,
+        -0.062
+      ],
+      "unit": "m",
+      "kind": "estimated",
+      "source": "Sendero 318 engineering estimate for the electric four-contact model, pending physical measurement."
+    },
+    "hull_probe_radii_m": {
+      "value": [
+        0.014,
+        0.014,
+        0.022,
+        0.024,
+        0.014,
+        0.014,
+        0.015,
+        0.015,
+        0.015,
+        0.015
+      ],
+      "unit": "m",
+      "kind": "estimated",
+      "source": "Sendero 318 engineering estimate for the electric four-contact model, pending physical measurement."
+    },
+    "hull_contact_stiffness_n_per_m": {
+      "value": 8000,
+      "unit": "N/m",
+      "kind": "estimated",
+      "source": "Sendero 318 engineering estimate for the electric four-contact model, pending physical measurement."
+    },
+    "hull_contact_damping_n_s_per_m": {
+      "value": 70,
+      "unit": "N s/m",
+      "kind": "estimated",
+      "source": "Sendero 318 engineering estimate for the electric four-contact model, pending physical measurement."
+    },
+    "hull_contact_friction_scale": {
+      "value": 0.6,
+      "unit": "1",
+      "kind": "estimated",
+      "source": "Sendero 318 engineering estimate for the electric four-contact model, pending physical measurement."
+    },
+    "anti_roll_n_per_m": {
+      "value": [
+        25,
+        25
+      ],
+      "unit": "N/m",
+      "kind": "estimated",
+      "source": "Estimated progressive stops and weak axle coupling for trail articulation."
+    },
+    "bumper_onset_m": {
+      "value": 0.016,
+      "unit": "m",
+      "kind": "estimated",
+      "source": "Estimated progressive stops and weak axle coupling for trail articulation."
+    },
+    "bumper_linear_n_per_m": {
+      "value": 320,
+      "unit": "N/m",
+      "kind": "estimated",
+      "source": "Estimated progressive stops and weak axle coupling for trail articulation."
+    },
+    "bumper_cubic_n_per_m3": {
+      "value": 18000000,
+      "unit": "N/m^3",
+      "kind": "estimated",
+      "source": "Estimated progressive stops and weak axle coupling for trail articulation."
+    },
+    "esc_drag_brake_fraction": {
+      "value": 0.9,
+      "unit": "1",
+      "kind": "estimated",
+      "source": "Estimated crawler ESC neutral and maximum overrun brake, as a fraction of service brake capacity."
+    },
+    "esc_overrun_band_rad_s": {
+      "value": 8.0,
+      "unit": "rad/s",
+      "kind": "estimated",
+      "source": "Estimated neutral release and overrun range in wheel speed, equivalent to 0.46 m/s at the tread."
+    },
+    "esc_speed_gain": {
+      "value": 12.0,
+      "unit": "1",
+      "kind": "estimated",
+      "source": "Estimated gain for load compensation within remaining voltage headroom."
+    }
+  }
+}
