@@ -17,6 +17,7 @@ import zlib
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from tools.testqueue.common import inherited, write_json
+from tools.testqueue import native_windows
 
 
 def prepare_history(preset, directory, request):
@@ -44,6 +45,16 @@ def main(directory: Path) -> int:
     verdict = {"ok": False, "complete": False, "preset": preset}
     code = 2
     try:
+        part = request.get("environment", {}).get("OPENRC_TEST_PART")
+        if preset == "suite" and part in native_windows.PARTS:
+            if options["argv"] or set(request["environment"]) != {"OPENRC_TEST_PART"}:
+                raise ValueError("native partitions take no arguments or additional suite settings")
+            if part == "nk4-qualify":
+                prepare_history(preset, directory, request)
+            evidence = native_windows.run_partition(directory, part)
+            verdict.update(ok=True, complete=True, evidence=evidence)
+            code = 0
+            return code
         prepare_history(preset, directory, request)
         if preset in {"debug-session", "debug-smoke", "checked", "godtest", "aircraft-screenshot"}:
             from tools.godot.run_checked import run_checked

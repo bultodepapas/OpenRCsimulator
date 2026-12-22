@@ -830,6 +830,16 @@ compete. Prepare snapshots before a timing campaign and keep that host otherwise
 quiet. Per-copy disk checks are not atomic reservations across concurrent copies.
 Increasing slot counts is an opt-in capacity setting, not hardware qualification.
 
+The [Windows native partitions](../../research/native-kernel/ledger/README.md#managed-windows-campaign)
+use the existing exclusive `suite` preset. They accept one fixed
+`OPENRC_TEST_PART` and reject arguments and additional partition settings.
+The worker still requires an available desktop for this preset. The
+native jobs run Godot headless and validate the live performance and
+headless grants. As with other adapter updates, parallel aircraft
+screenshots require the worker and snapshot to have matching reviewed
+Python files. Update the worker during an idle maintenance window before
+using that preset with a newer adapter.
+
 The named research launchers `session_baseline.py` and `run_visibility_capture.py`
 now refuse standalone execution on enrolled hosts. They require both an exclusive
 inherited grant and their actual headless/rendered scope, including engine identity

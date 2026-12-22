@@ -6,6 +6,14 @@ import rolling_report as rolling
 
 
 class MatchingCampaigns(unittest.TestCase):
+    def test_production_workloads(self):
+        for case in ("hull", "rolling", "airborne"):
+            rows = list(rolling.workloads(case))
+            self.assertEqual([row[:3] for row in rows], [row[:3] for row in rolling.CASES])
+            self.assertEqual([r[3] for r in rows], [10, 4, 25, 6, 15] if case == "rolling" else [None] * 5)
+            self.assertEqual([r[4] for r in rows], [2400, 2400, 2400, 1440 if case == "airborne" else 2400, 2400])
+        self.assertEqual(list(rolling.workloads("soft_cut")), [("electric", "stik-electric-6s", "pack", None, 4800)])
+
     def setUp(self):
         machine = dict(processor="host A", logical_cpu_count=6, os="Linux", architecture="x86_64")
         self.arm = ("basic", "without")

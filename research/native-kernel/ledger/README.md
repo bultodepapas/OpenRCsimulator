@@ -215,6 +215,58 @@ raw reports, `checks/` logs and any `without.json` beside the summary.
 The [Linux comparison](../../../docs/research/native-kernel/NK-10/2026-12-21-fwu-terms.md)
 documents the host, inputs and limits of those measurements.
 
+### Managed Windows campaign
+
+On DEVIL use the [local queue](../../../tools/testqueue/README.md#parallel-and-exclusive-admission)
+from a dedicated Windows checkout. Check the worker, available desktop,
+queue volume and disk space first. The `suite` preset freezes the full
+source scope and reserves the desktop slot even though Godot runs
+headless. Keep the checkout through completion. Use fresh scratch
+storage [off C:](../../../docs/TOOLS.md#scratch-and-caches) and keep the
+submission receipt and handle private.
+
+Use the [Windows installer](../README.md#windows-build-nk-4) inputs for
+the selected source. Prepare matching Godot imports in the dedicated
+checkout before qualification. The queue captures the existing import
+cache and the first stage check needs the project classes. The timing
+partition runs a checked import if the snapshot has no cache.
+The qualification partition uses the pinned MinGW
+compiler on PATH or DEVIL's installation under
+`D:\OpenRC\nk-toolchain\mingw\components-20.0`. It can reuse the pinned
+godot-cpp checkout and SCons wheel from `D:\OpenRC\nk-toolchain\tool-root-final`
+by copying into private build storage. The builder checks their identities.
+
+Run one partition at a time in a clean PowerShell environment with no
+other suite settings. For example, to qualify a new Windows build,
+
+```powershell
+$env:OPENRC_TEST_PART = 'nk4-qualify'
+python tools/testqueue/entry.py suite
+```
+
+Wait for `PASSED`, complete evidence and confirmed cleanup. The
+attempt's `nk4` folder contains the installer gate JSONs and five
+installation files. In the dedicated checkout, copy only `.gdignore`,
+`LICENSE.godot-cpp.md`, `openrc_native_kernel.dll`,
+`openrc_native_kernel_windows.gdextension` and
+`build-receipt-windows.json` into an empty `app/native/kernel`. Keep
+the same source and engine. With an existing qualified installation,
+start here.
+
+```powershell
+$env:OPENRC_TEST_PART = 'fwu61'
+python tools/testqueue/entry.py suite
+```
+
+The campaign checks native stage, session and replay markers before
+timing. It uses the engine executable bound by the receipt and the
+production trim profile. Choose `fwu61-hull`, `fwu61-rolling`,
+`fwu61-airborne` or `fwu61-soft-cut` to run just one case. The
+attempt's `fwu61` folder holds the Windows receipt, raw reports and
+verified CSVs. Success establishes complete collection. Evaluate each
+timer-off run separately against the performance budget. Keep Windows
+results separate from Linux and macOS.
+
 ### Airborne cruise and propeller wake
 
 Use the same five installations as powered rolling, with no control

@@ -22,6 +22,17 @@ CASES = (
 SAMPLES = 2400
 
 
+def workloads(regime: str):
+    """Use the same installed inputs and complete batch windows for collection and verification."""
+    if regime == "soft_cut":
+        yield "electric", soft_cut.AIRCRAFT, "pack", None, soft_cut.SAMPLES
+        return
+    for name, aircraft, battery, percent in CASES:
+        # End before the Corsair reaches the pylon at tick 3934.
+        samples = 1440 if regime == "airborne" and name == "corsair" else SAMPLES
+        yield name, aircraft, battery, percent if regime == "rolling" else None, samples
+
+
 def csv_row(summary: dict, arm: str) -> dict:
     result = summary[arm]
     regime = summary["case_id"]
@@ -63,18 +74,10 @@ def campaign(root: Path, receipt_path: Path, trim_profile: str | None = None,
     common = None
     evidence = {}
     rows = []
-    cases = CASES
     if regime == "soft_cut":
-        cases = (("electric", soft_cut.AIRCRAFT, "pack", None),)
         catalog = fwu.ROOT / "app" / soft_cut.CATALOG
         pins.update(catalog=fwu.sha(catalog), esc_checker=fwu.sha(Path(soft_cut.__file__)))
-    for name, aircraft, battery, percent in cases:
-        # End before the Corsair reaches the pylon at tick 3934.
-        samples = 1440 if regime == "airborne" and name == "corsair" else SAMPLES
-        if regime != "rolling":
-            percent = None
-        if regime == "soft_cut":
-            samples = soft_cut.SAMPLES
+    for name, aircraft, battery, percent, samples in workloads(regime):
         directory = root / name
         summary = json.loads((directory / "summary.json").read_bytes())
         expected = dict(aircraft_id=aircraft, battery=battery, case_id=regime, observer=True,
@@ -176,7 +179,16 @@ if __name__ == "__main__":
     parser.add_argument("--case", choices=fwu.WITNESSED_CASES, default="rolling")
     parser.add_argument("--match", type=Path, help="other raw campaign on the same build")
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--collect-with", type=Path, metavar="GODOT",
+                        help="first collect production flights from this disposable installation")
     args = parser.parse_args()
+    if args.collect_with:
+        if args.trim_profile != "production" or args.root.exists() or args.out.exists():
+            parser.error("collection requires production trim and fresh output paths")
+        for name, aircraft, battery, percent, samples in workloads(args.case):
+            fwu.run(argparse.Namespace(godot=args.collect_with, app=fwu.ROOT / "app", out=args.root / name,
+                                       case=args.case, aircraft=aircraft, battery=battery, roll_percent=percent,
+                                       samples=samples, trim_profile="production", experimental_native_macos=False))
     proof, rows = campaign(args.root, args.receipt, args.trim_profile, args.case)
     if args.match:
         match(proof, campaign(args.match, args.receipt, args.trim_profile, args.case)[0])
