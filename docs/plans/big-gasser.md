@@ -12,7 +12,7 @@ Build one original, experimental 3D aerobat around the owner's Extra 300 v19 art
 
 [Delivery and Blender evidence](../research/big-gasser/2026-12-16-delivery.md) · [Roadmap and acceptance](../../ROADMAP.md) · [Aircraft contract](../AIRCRAFT_CONTRACT.md) · [Track owners](../TRACKS.md) · [One-engine review rule](one-engine.md#decision)
 
-[BG-09 fleet contact measurements](../research/ground-physics/GP-04/2026-12-22-fleet-touchdown.md) compare full and half fuel, landing loads, propeller strikes and gear limits.
+[BG-09 fleet contact measurements](../research/ground-physics/GP-04/2026-12-22-fleet-touchdown.md) compare full and half fuel, landing loads, propeller strikes and gear limits. [BG-02c runway samples](../research/ground-physics/GP-04/2026-12-22-fleet-touchdown.md#windows-runway-clearance) cover straight rolls and a forced nose-over. Braking, crosswind, rough grass, flare, go-around and reserve drop still need separate clearance checks.
 
 [BG-03 and BG-09 follow-up](../research/big-gasser/2026-12-16-hub-sources.md) covers hub damping, spin recovery and the remaining high-angle pitch deficit.
 

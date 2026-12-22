@@ -3,7 +3,7 @@ extends SceneTree
 ## sample at fraction 0 only where the reference returns {ok, no event} (FlightSession._native_terminal_quiet).
 ## - Random tick pairs touching the field and the lake, with random start stores: every quiet answer matches the
 ##   reference's {ok, no event}; new penetrations, deep points and lake-covered points are left to the reference.
-## - Takeoff rolls, a hard landing and a nose-over fly byte-identical with the answer on and off.
+## - Takeoff rolls, a hard landing, a nose-over and a powered terminal disc hit agree with the answer on and off.
 ## Skips (passes) without a verified native library.
 
 const Flight := preload("res://sim/flight_session.gd")
@@ -12,6 +12,7 @@ const FieldLoader := preload("res://data/field_loader.gd")
 const LakeLoader := preload("res://data/lake_loader.gd")
 const NativeStage := preload("res://sim/native_stage.gd")
 const HullContact := preload("res://physics/hull_contact.gd")
+const ContactEvents := preload("res://sim/aircraft_contact_events.gd")
 const LiquidFlight := preload("res://sim/liquid_fuel_flight.gd")
 const LakeCollision := preload("res://sim/lake_collision.gd")
 const M := preload("res://physics/math3d.gd")
@@ -60,6 +61,8 @@ func _run() -> void:
 		_pair(id, "roll")
 		_pair(id, "hard_landing")
 		_pair(id, "nose_over")
+		if id == "big-gasser-123":
+			_pair(id, "held_pull_up")
 	if tested == 0:
 		print("NK6H_LIQUID_TERMINAL_SKIP no native liquid session")
 	print("native liquid terminal: %d checks, %d failed" % [_checks, _failures])
@@ -215,6 +218,8 @@ func _pair(id: String, scenario: String) -> void:
 		raw = func() -> Dictionary: return {roll = 0.0, pitch = 0.0, yaw = 0.0, throttle = 0.0}
 	elif scenario == "nose_over":
 		raw = func() -> Dictionary: return {roll = 0.0, pitch = -1.0, yaw = 0.0, throttle = 1.0}
+	elif scenario == "held_pull_up":
+		raw = func() -> Dictionary: return {roll = 0.0, pitch = 0.25, yaw = 0.0, throttle = 1.0}
 	a.read_raw = raw
 	b.read_raw = raw
 	var same := true
@@ -249,6 +254,16 @@ func _pair(id: String, scenario: String) -> void:
 	if scenario == "hard_landing":
 		var trigger := "hull_contact" if id == "p51d-mustang-120" else "gear_limit"
 		_check(id + ": impact after a descent", a.sim.tick > 1 and not a.crash.is_empty() and a.crash.impact.trigger == trigger)
+	elif scenario == "held_pull_up":
+		var contacts: Dictionary = a.contact_events()
+		var hits := 0
+		for event: Dictionary in contacts.events:
+			if event.format == ContactEvents.TERMINAL_PROP_FORMAT and event.tick == a.sim.tick \
+					and event.measure.rpm == a.sim.aux[Flight.AUX_RPM]:
+				hits += 1
+		_check(id + ": simultaneous powered disc and hull contact freezes without an earlier cut",
+			not a.crash.is_empty() and a.crash.impact.trigger == "hull_contact" and a.crash.impact.tick == a.sim.tick
+			and contacts.tick == a.sim.tick and hits == 1 and a.prop_strike.is_empty() and a.engine_running)
 	elif scenario == "nose_over":
 		_check(id + ": strike without terminal crash", a.sim.tick == 2000 and not a.prop_strike.is_empty()
 			and a.crash.is_empty() and not a.engine_running)
