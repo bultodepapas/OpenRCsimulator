@@ -80,7 +80,7 @@ Use the first five days to pick the highest-impact failure. Then take the next a
 | ---: | --- | --- | --- |
 | 335 | Frame Budget | Check | Freeze the Club circuit and the cap. Record cold launch, steady flight and the slowest landing frame separately. |
 | 336 | GPU Profiling | Check | Time one suspect pass with it on and off. Confirm the same stall moves in a complete flight without instrumentation. |
-| 332 | Silhouette Readability | Check | Blind the labels on reverse banks against trees, cloud and sky. Record wrong answers and the longest lost sighting at 100 m. |
+| 332 | Silhouette Readability | Check | Score the [paired pilot zoom clips](../../tools/graphics/README.md#pilot-zoom-comparison) before revealing the settings. Log errors and longest loss at 100 m. Repeat live on reverse banks against trees, cloud and sky. |
 | 301 | Responsive Controls | Check | Film transmitter movement and display together. Repeat after focus loss and reconnect with the same device and rates. |
 | 245 | MSAA | Check | Use native 4× as the High reference. Compare 2× on struts and moving leaves at fixed pixels before reducing cost. |
 | 339 | Shader Caching | Check | Compare private cold and warm caches through the first close pass. Separate driver compilation from scene construction. |

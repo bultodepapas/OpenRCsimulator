@@ -47,6 +47,8 @@ func _sequence() -> void:
 	_report.sources[parent] = FileAccess.get_sha256(parent)
 	var expected := DISTANCES.size() * 4 * RANGE_FRAMES if _ranges else 2 * FRAMES
 	if _zoom_pairs:
+		# Leave the final frame_post_draw callback before freeing the flight and quitting.
+		await process_frame
 		_report.format = "CAM-22-zoom"
 		expected += 4 * RANGE_FRAMES # Extra low crossing at 100 m.
 		for path in ["res://render/pilot_camera.gd", "res://render/camera/camera_rig.gd"]:

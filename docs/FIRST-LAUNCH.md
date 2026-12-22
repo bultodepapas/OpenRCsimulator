@@ -270,12 +270,13 @@ recommendation. [Implementation and remaining qualification](research/visual-qua
 (30–70°, default 50°; about 30° shows the model at its real size on a 24–27-inch screen at arm's length), **Auto zoom**,
 **Chase distance**, **Orbit sensitivity** and **Invert orbit up/down**. Changes apply at once, also from Pause; first view
 waits for the next flight, and auto zoom and chase distance apply only when they change, so a view or zoom chosen in
-flight with the keys stays. Command-line flights keep `--view` and `--autozoom`. Three pilot-view aids are off until
-you try them: **Auto zoom** offers *Keeps looming* (the model still shrinks as it flies away) and *Gentle* beside the
-default *Constant size*; **Keep the horizon in view** tilts the view down so the ground stays visible under a high
-model; **Smooth overhead passes** stops the picture flipping when the model passes overhead (both share the **Pilot view
-aids** picker); **Magnifier** adds a small window at the top that shows the model up close in the pilot view (Auto shows it
-when the model gets small). [Camera plan](plans/camera-views.md).
+flight with the keys stays. Command-line flights keep `--view` and `--autozoom`. For a larger aircraft at a distance, try
+**Auto zoom → Constant size ×1.5**. The close view stays wide. Farther out you see less surrounding terrain.
+The default is *Constant size*. *Keeps looming* lets the model shrink slowly as it flies away. *Gentle* zooms less.
+
+The **Pilot view aids** picker can keep the horizon in view or smooth overhead passes. **Magnifier** adds a small
+window at the top that shows the model up close. Automatic mode shows it when the model gets small. These aids
+start off. [Camera plan](plans/camera-views.md).
 
 In every stock airplane, press **3** for the nose camera. Hold the right mouse button and drag to look up, down or sideways. Press **Backspace** to recenter the gimbal or **1** to return to pilot view.
 

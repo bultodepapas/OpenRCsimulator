@@ -383,3 +383,21 @@ reference anchors and a 2/255 per-channel tolerance.
 against native StandardMaterial references. Run both profiles with
 `--script ../tools/graphics/test_lily_color.gd -- --out=<new absolute directory>`.
 [1080p evidence and integration captures](../../docs/research/visual-quality-implementation/VQ-07/lily-color-2026-10-22/README.md).
+
+## Pilot zoom comparison
+
+CAM-06 / CAM-22 tests the optional **Constant size ×1.5** setting from the same pilot station as **Constant size**. Use the [native Club setup](../shadows/README.md#cloud-shade-on-the-stik-wing), a new absolute directory in `OUT` and the [pinned Pillow](../shadows/requirements.txt). Run from the repository root on a standalone rendered Linux host.
+
+```bash
+OPENRC_GRAPHICS_PROFILE=high OPENRC_SCENE_DETAIL=high OPENRC_RC_TRACK=off OPENRC_STIK_CLOUD_FILM=0 \
+    python3 tools/godot/run_checked.py --timeout 1000 \
+    --require-text 'CAM-22-zoom 384 captures, errors []' -- \
+    "$(app/get-godot.sh)" --path app --audio-driver Dummy --rendering-method forward_plus \
+    --rendering-driver vulkan --resolution 1920x1080 --script res://tests/capture_sunbreak_motion.gd \
+    -- --out="${OUT:?}" --zoom-pairs
+python3 -m tools.graphics.compare_pilot_zoom "$OUT" --review "$OUT/review.html" > "$OUT/zoom.json"
+```
+
+The [capture](../../app/tests/capture_sunbreak_motion.gd) uses the stock wing and the [same range trajectories](../shadows/README.md#bank-direction-at-50-100-and-200-m). An extra pair at 100 m targets 2.3° elevation to bring the ridge and trees into view. The [comparison](compare_pilot_zoom.py) verifies the accepted flight traces, camera position and aim, actual bank, lens law, projected span and PNGs before creating a self-contained [review](pilot_zoom.html).
+
+Use a desktop browser at 100% zoom. Report the lower wing from the aircraft's perspective. Hold Space while the aircraft is lost. The optional loss interval is self-reported and bounded by clip playback. Use the default repeats to check consistency. The zoom difference itself can be visible, and repeated clips can teach the answers. Check the original 1080p frames at tick 2640 for landmarks beyond the crop. A larger projection alone cannot establish pilot benefit.

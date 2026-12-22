@@ -28,7 +28,9 @@ Scope: consequential choices and trade-offs for world presentation and accepted 
 
 ## One read-only camera rig, with a ground-pilot reference
 
-**CAM.** Cameras share the presented aircraft pose and query the existing collision world for clearance; they do not alter simulation or require a duplicate obstacle scene. Ground-pilot view remains the reference. Auto-zoom and FAR use one size target relative to 1080p, so higher-resolution displays preserve screen-relative readability. Optional aids and magnification retain their own pilot/performance gates. [Camera principles](../plans/camera-views.md#3-principles), [clearance](../research/camera-views/CAM-09/README.md), [reference-height correction](../research/camera-views/CAM-23-27/README.md).
+**CAM.** Cameras share the presented aircraft pose and query the existing collision world for clearance; they do not alter simulation or require a duplicate obstacle scene. Ground-pilot view remains the reference. Default auto-zoom and FAR use one size target relative to 1080p, so higher-resolution displays preserve screen-relative readability. Optional aids and magnification retain their own pilot/performance gates. [Camera principles](../plans/camera-views.md#3-principles), [clearance](../research/camera-views/CAM-09/README.md), [reference-height correction](../research/camera-views/CAM-23-27/README.md).
+
+**CAM-06 / CAM-22.** Offer [Constant size ×1.5](../plans/camera-views.md#51-pilot-v1) as a saved pilot option. Increase the span target before applying the existing lens limits so close passes keep the selected wide view. A narrower lens also removes ground references. Keep FAR at the original 30 px per 1080 px readability threshold across zoom laws. Revisit the default only after blinded orientation checks and a live circuit.
 
 ## Solar glare and Day calibration
 
