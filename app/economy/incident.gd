@@ -586,7 +586,8 @@ func _support_samples_only(snapshot: Dictionary) -> bool:
 				or typeof(event.get("point_index")) != TYPE_INT or not event.get("measure") is Dictionary:
 			return false
 		var compression: Variant = event.measure.get("compression_m")
-		if typeof(compression) != TYPE_FLOAT or not is_finite(compression) or compression < 0.0:
+		# A release must be validated now. A later positive peak could mask a false persistent sample.
+		if typeof(compression) != TYPE_FLOAT or not is_finite(compression) or compression <= 0.0:
 			return false
 	return true
 

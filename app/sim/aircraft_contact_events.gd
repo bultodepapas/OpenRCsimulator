@@ -59,37 +59,26 @@ static func hull_events(records: Array, bindings: Dictionary, previous_ids: Pack
 		var errors: PackedStringArray = normalized.get("errors", PackedStringArray())
 		return {"ok": false, "events": empty_events, "active_ids": empty_ids, "errors": errors.duplicate()}
 
+	# Normalization has checked every index and ID for uniqueness and separated
+	# active and ended probes. Only the source measurements still need validation.
+	# Keep validate_events at the boundary for externally supplied event arrays.
 	var events: Array[Dictionary] = []
-	for record_value: Variant in normalized.get("events", []):
-		if typeof(record_value) != TYPE_DICTIONARY:
-			return _failure("normalized hull record is not a Dictionary", empty_events, empty_ids)
-		var record: Dictionary = record_value
-		var contact_id: String = str(record.get("contact_id", ""))
-		var lifecycle: String = str(record.get("contact_lifecycle", ""))
-		var event := _base_event("hull_contact", "hull", contact_id, lifecycle, tick,
-			HullContact.law(), "contact")
-		if record.has("index"):
-			event["point_index"] = record.get("index")
-		var measure := _record_measure(record)
-		if not measure.is_empty():
-			event["measure"] = measure
-		_copy_record_vectors(record, event)
+	var policy := HullContact.law()
+	for record: Dictionary in normalized.events:
+		var event := _base_event("hull_contact", "hull", record.contact_id, record.contact_lifecycle,
+			tick, policy, "contact")
+		event["point_index"] = record.index
+		if not _copy_contact_measurements(record, event):
+			return _failure("normalized hull events failed strict validation", empty_events, empty_ids)
 		events.append(event)
 
-	for ended_value: Variant in normalized.get("ended", []):
-		if typeof(ended_value) != TYPE_DICTIONARY:
-			return _failure("normalized ended hull record is not a Dictionary", empty_events, empty_ids)
-		var ended: Dictionary = ended_value
-		var event := _base_event("hull_contact", "hull", str(ended.get("contact_id", "")),
-			str(ended.get("contact_lifecycle", "")), tick, HullContact.law(), "contact")
-		if ended.has("point_index"):
-			event["point_index"] = ended.get("point_index")
+	for ended: Dictionary in normalized.ended:
+		var event := _base_event("hull_contact", "hull", ended.contact_id, ended.contact_lifecycle,
+			tick, policy, "contact")
+		event["point_index"] = ended.point_index
 		events.append(event)
 
-	if not validate_events(events, tick, bindings):
-		return _failure("normalized hull events failed strict validation", empty_events, empty_ids)
-	var active_ids: PackedStringArray = normalized.get("active_ids", PackedStringArray())
-	return {"ok": true, "events": events, "active_ids": active_ids.duplicate(), "errors": PackedStringArray()}
+	return {"ok": true, "events": events, "active_ids": normalized.active_ids, "errors": PackedStringArray()}
 
 
 ## Serializes one typed impact snapshot. `tick` on the snapshot and its observed fields are authoritative.
@@ -192,11 +181,7 @@ static func strike_event(strike: Dictionary, tick: int, policy: String, bindings
 		return {}
 	var event := _base_event("strike", "propeller", rotor_id, "new", tick,
 		policy, "engine_stop_continue")
-	var measure := _record_measure(strike)
-	if not measure.is_empty():
-		event["measure"] = measure
-	_copy_record_vectors(strike, event)
-	if not _event_keys_are_known(event) or not _optional_fields_are_valid(event):
+	if not _copy_contact_measurements(strike, event):
 		return {}
 	return event
 
@@ -323,7 +308,8 @@ static func _support_event_is_valid(event: Dictionary, tick: int, bindings: Dict
 	var measure: Variant = event.get("measure")
 	return measure is Dictionary and measure.size() == 2 and measure.has("compression_m") \
 		and measure.has("travel_limit_m") and _optional_fields_are_valid(event) \
-		and measure.compression_m >= 0.0 and measure.travel_limit_m > 0.0
+		and measure.compression_m >= 0.0 and measure.travel_limit_m > 0.0 \
+		and (event.lifecycle == "ended") == (measure.compression_m == 0.0)
 
 
 static func _event_reference_is_valid(event: Dictionary, event_type: String, source: String,
@@ -417,8 +403,7 @@ static func _optional_fields_are_valid(event: Dictionary) -> bool:
 		for key: Variant in measure.keys():
 			if typeof(key) != TYPE_STRING or str(key) not in _MEASURE_KEYS:
 				return false
-			var scalar: Variant = measure.get(key)
-			if typeof(scalar) not in [TYPE_INT, TYPE_FLOAT] or not is_finite(float(scalar)):
+			if not _finite_measure(measure.get(key)):
 				return false
 	for key: String in ["probe_source", "probe_id", "lake_id", "material", "obstacle_kind",
 			"obstacle_part", "response_class", "response_status", "rule", "crossing_probe_id"]:
@@ -550,19 +535,27 @@ static func _event_add_impact_details(event: Dictionary, impact: ImpactSnapshot.
 		event["measure"] = measure
 
 
-static func _record_measure(record: Dictionary) -> Dictionary:
+static func _finite_measure(value: Variant) -> bool:
+	return typeof(value) in [TYPE_INT, TYPE_FLOAT] and is_finite(float(value))
+
+
+static func _copy_contact_measurements(record: Dictionary, event: Dictionary) -> bool:
 	var measure: Dictionary = {}
 	for key: String in _MEASURE_KEYS:
 		if record.has(key):
-			measure[key] = record.get(key)
-	return measure
-
-
-static func _copy_record_vectors(record: Dictionary, event: Dictionary) -> void:
+			var scalar: Variant = record.get(key)
+			if not _finite_measure(scalar):
+				return false
+			measure[key] = scalar
+	if not measure.is_empty():
+		event["measure"] = measure
 	for key: String in _VECTOR_KEYS:
 		if record.has(key):
 			var vector: Variant = record.get(key)
-			event[key] = vector.duplicate() if typeof(vector) == TYPE_PACKED_FLOAT64_ARRAY else vector
+			if not _finite_vector(vector):
+				return false
+			event[key] = vector.duplicate()
+	return true
 
 
 static func _base_event(event_type: String, source: String, contact_id: String, lifecycle: String,

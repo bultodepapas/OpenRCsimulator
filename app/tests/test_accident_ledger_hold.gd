@@ -136,6 +136,13 @@ func _run() -> void:
 	var next := held.observe({format = bad.format, tick = session.sim.tick + 11, active_hull_ids = [], events = [],
 		prop_strike = {}}, bindings, false)
 	check("the refusal of a released sample reaches the next observe()", not next.get("ok", true), str(next))
+	# Never merge a contradictory release with the next compression peak.
+	var zero := Events.support_event(0, 0.01, 0.01, travel, base_tick, bindings)
+	zero.measure.compression_m = 0.0
+	var invalid := _ledger(session, true)
+	var refusal := invalid.observe({tick = base_tick, events = [zero]}, bindings, false)
+	check("zero compression cannot be held as persistent support",
+		refusal.get("status") == "invalid_events" and invalid._held.is_empty())
 	print("Accident ledger hold: %d checks, %d failed" % [checks, failed])
 	session.queue_free()
 	quit(1 if failed > 0 else 0)

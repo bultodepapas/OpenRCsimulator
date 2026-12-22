@@ -32,6 +32,7 @@ class RejectReloadSession extends "res://sim/flight_session.gd":
 
 func _initialize() -> void:
 	_initial_checkpoint()
+	_wheel_transitions()
 	_hull_lifecycle()
 	_accepted_collision()
 	_rejected_collision()
@@ -80,6 +81,31 @@ func _initial_checkpoint() -> void:
 	check("touching reset seeds identities without events", not s.contact_events().active_hull_ids.is_empty()
 		and s.contact_events().events.is_empty() and not s.checkpoint().is_empty())
 	s.free()
+
+func _wheel_transitions() -> void:
+	# Prescribed vertical motion isolates accepted endpoint history from the suspension law.
+	var s := _session(true)
+	s.cost_observations_enabled = true
+	var wheel_down: float = s.current_landing_gear().contacts[0].position[2]
+	check("start just clear of the runway", s.sim.reset(_state(-wheel_down - 0.001, 0.0, 0.5)))
+	for phase: String in ["new", "persistent", "ended"]:
+		if phase == "ended":
+			s.sim.state[RB.VEL + 2] = -1.0
+		s.sim.step()
+		var saved: Dictionary = s.checkpoint()
+		var events: Array = s.contact_events().events
+		check("wheel transition " + phase, not saved.is_empty() and not events.is_empty()
+			and events[0].source == "gear" and events[0].lifecycle == phase)
+		if saved.is_empty() or events.is_empty():
+			break
+		var bad := saved.duplicate(true)
+		bad.contact_state.events[0].measure.compression_m = 0.001 if phase == "ended" else 0.0
+		check("reject contradictory wheel compression on restore: " + phase,
+			not s.restore_checkpoint(bad) and var_to_bytes(s.checkpoint()) == var_to_bytes(saved))
+	s.sim.step()
+	check("liftoff ends wheel observations once", s.contact_events().events.is_empty())
+	s.free()
+
 
 func _hull_lifecycle() -> void:
 	var s := _session(true)

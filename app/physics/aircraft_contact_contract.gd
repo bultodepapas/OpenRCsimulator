@@ -238,7 +238,6 @@ static func normalize_hull_contact_events(records_value: Variant, hull_points_va
 		return _empty_event_result(errors, diagnostics)
 
 	var records: Array = records_value if typeof(records_value) == TYPE_ARRAY else []
-	var seen_current: Dictionary = {}
 	var current_set: Dictionary = {}
 	var normalized: Array[Dictionary] = []
 	for event_index in records.size():
@@ -255,15 +254,13 @@ static func normalize_hull_contact_events(records_value: Variant, hull_points_va
 		if point_index < 0 or point_index >= points.size():
 			_add_error(errors, diagnostics, "unknown_contact_reference", "contacts[%d].index" % event_index, "hull point index %d is outside the described hull" % point_index)
 			continue
-		var point: Dictionary = points[point_index]
-		var contact_id := str(point.id)
-		if seen_current.has(contact_id):
+		var contact_id := ids[point_index]
+		if current_set.has(contact_id):
 			_add_error(errors, diagnostics, "duplicate_contact_reference", "contacts[%d].index" % event_index, "duplicate active contact for hull point '%s'" % contact_id)
 			continue
 		if typeof(record.get("new")) != TYPE_BOOL:
 			_add_error(errors, diagnostics, "invalid_contact_lifecycle", "contacts[%d].new" % event_index, "expected the source HullContact.contacts new flag")
 			continue
-		seen_current[contact_id] = true
 		current_set[contact_id] = true
 		var normalized_record: Dictionary = record.duplicate(true)
 		normalized_record.contact_id = contact_id
@@ -274,9 +271,9 @@ static func normalize_hull_contact_events(records_value: Variant, hull_points_va
 
 	var active_ids := PackedStringArray()
 	var ended: Array[Dictionary] = []
-	for point_index in points.size():
-		var point: Dictionary = points[point_index]
-		var point_id := str(point.id)
+	# Walk the validated binding order, independent of the order of incoming records.
+	for point_index in ids.size():
+		var point_id := ids[point_index]
 		if current_set.has(point_id):
 			active_ids.append(point_id)
 		elif prior_set.has(point_id):

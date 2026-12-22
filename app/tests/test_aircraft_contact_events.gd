@@ -390,9 +390,52 @@ func _initialize() -> void:
 		object_value["point_ned"] = ImpactSnapshot.Snapshot.new()
 		_check("Object values are rejected from snapshots", not EventNormalizer.validate_events([object_value], 7, bindings))
 
+	_test_hull_transitions()
 	_test_support_events_valid_by_construction()
 	print("%d checks, %d failed" % [_count, _failures])
 	quit(1 if _failures else 0)
+
+
+func _test_hull_transitions() -> void:
+	var ids := PackedStringArray(["tail", "wing:left", "wing:right"])
+	var bindings := {"hull_probes": [{"id": ids[0]}, {"id": ids[1]}, {"id": ids[2]}]}
+	var accepted := 0
+	# Every subset can touch or release in one tick. Source order differs from binding order.
+	for before in 8:
+		var prior := PackedStringArray()
+		for i in 3:
+			if before & (1 << i):
+				prior.append(ids[i])
+		for after in 8:
+			var records: Array[Dictionary] = []
+			var active := PackedStringArray()
+			var phases := PackedStringArray()
+			for i in [2, 1, 0]:
+				if after & (1 << i):
+					records.append({index = i, new = true, depth_m = 0.001, point_ned = M.v3(i, 0, 0.001)})
+					active.insert(0, ids[i])
+					phases.append(ids[i] + (":persistent" if prior.has(ids[i]) else ":new"))
+			for id in prior:
+				if not active.has(id):
+					phases.append(id + ":ended")
+			var result := EventNormalizer.hull_events(records, bindings, prior, 17)
+			var actual := PackedStringArray()
+			for event: Dictionary in result.events:
+				actual.append(event.contact_id + ":" + event.lifecycle)
+			if result.ok and actual == phases and result.active_ids == active \
+					and EventNormalizer.validate_events(result.events, 17, bindings):
+				accepted += 1
+	_check("all 64 hull transitions have ordered unique events and active IDs", accepted == 64)
+	var source := {index = 0, new = false, point_ned = M.v3(1, 2, 3)}
+	var detached := EventNormalizer.hull_events([source], bindings, ids, 18)
+	detached.events[0].point_ned[0] = -1.0
+	_check("a published point cannot change source kinematics",
+		detached.events[0].point_ned[0] == -1.0 and source.point_ned[0] == 1.0)
+	for bad: Dictionary in [{index = 0, new = true}, {index = 1, new = true, rpm = "fast"},
+			{index = 1, new = false, normal_ned = M.v3(0, INF, 1)}, {index = 2, new = true, velocity_ned = [0, 0, 0]}]:
+		var rejected := EventNormalizer.hull_events([source, bad], bindings, ids, 19)
+		_check("invalid contact discards the entire batch", not rejected.ok and rejected.events.is_empty()
+			and rejected.active_ids.is_empty() and not rejected.errors.is_empty())
 
 
 ## support_event returns its event without re-validating it: every event it builds must pass
