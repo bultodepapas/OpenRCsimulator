@@ -234,7 +234,7 @@ The links preserve the predictions, isolated comparisons and limits for each rev
 | --- | --- |
 | Law-to-installation index, propagation proof, retirement | [ONE-2d, ONE-8f, ONE-9d](one-engine-physics.md#delivery-order) |
 | Turbo Lumber flaps; repeated propulsion installations; contact profiles | [AS-15, AS-16, AS-17](aircraft-standardization.md#implementation-sequence) |
-| Twin Porter wakes and propulsors | [GTP-08…14](guaro3d-twin-porter-flight-realism.md) |
+| Twin Porter wakes and propulsors | [GTP-08…14](guaro3d-twin-porter.md) |
 | Hinge moments, servo load and blowback | [D6-SRV](servo-dynamics.md) |
 | Tire law, caster, differential braking, wheel-body energy | [Ground physics](advanced-ground-flight-physics.md) and ONE-7f |
 | Stik post-stall polar | [D8b-R2](ugly-stik-pullup.md) |

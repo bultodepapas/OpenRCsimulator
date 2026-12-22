@@ -162,7 +162,7 @@ The broader run retains two existing controller-section viewport-enclosure failu
 
 ## Complete flight button defaults (2026-10-15, D6-GP-06-R2)
 
-The owner requested useful automatic buttons plus a saved, remappable flight restart on a button or radio channel. Standard gamepad profiles now inherit A/Cross for implemented flap detents and View/Share for restart, alongside B/Circle gear and RB/R1 smoke. Equipment defaults follow the active aircraft. Explicit remaps, explicit Clear and AUX ownership take precedence; unknown raw layouts retain explicit configuration. The current [player guide](../../FIRST-LAUNCH.md#controller-settings-current-source) owns the control list.
+The owner requested useful automatic buttons plus a saved, remappable flight restart on a button or radio channel. Standard gamepad profiles now inherit A/Cross for implemented flap detents and View/Share for restart, alongside B/Circle gear and RB/R1 smoke. Equipment defaults follow the active aircraft. Explicit remaps, explicit Clear and AUX ownership take precedence; unknown raw layouts retain explicit configuration. The current [player guide](../../FIRST-LAUNCH.md#controller-settings) owns the control list.
 
 Restart is routed by AppRoot through the existing Pause → Restart operation, including when a different menu pad owns the accident report. It resets the selected start and requires Continue. Its own source latch observes menu input without executing a restart there; repeated presses and axis jitter cannot queue repeated resets. Calibration, ordinary menu actions and the ground activity retain their existing routing. No simulation equations, aircraft data, conditioning curves or golden flights changed.
 
@@ -287,7 +287,7 @@ Whole-profile validation rejects primary-axis/action collisions, shared AUX sour
 
 For radio/joystick profiles whose existing AUX occupies the inherited Pause button, the effective Pause binding uses physical Escape, preserving both AUX and keyboard recovery. Explicit Pause overrides are never replaced, and the setup shows the effective key. Gamepad Pause/AUX collisions still require an explicit remap.
 
-The capability audit found all current v2 airplane data declare `flaps = not_simulated`. Gear capability is fixed/locked; the contact solver has no retraction state. Avanti/Timber visual flap setters are insufficient physical implementations. Flap/gear requests therefore have live preview and explicit unsupported-physics notices, with no solver, contact, geometry, dataset, checkpoint or golden-flight changes. They are not advertised as working aerodynamic flaps or retracts. The [player guide](../../FIRST-LAUNCH.md#controller-settings-current-source) owns setup and current limitations.
+The capability audit found all current v2 airplane data declare `flaps = not_simulated`. Gear capability is fixed/locked; the contact solver has no retraction state. Avanti/Timber visual flap setters are insufficient physical implementations. Flap/gear requests therefore have live preview and explicit unsupported-physics notices, with no solver, contact, geometry, dataset, checkpoint or golden-flight changes. They are not advertised as working aerodynamic flaps or retracts. The [player guide](../../FIRST-LAUNCH.md#controller-settings) owns setup and current limitations.
 
 The engine's 10 axis slots and 128 button slots are API bounds, not a guarantee that a particular radio exposes that many channels; SDL standardizes six gamepad axes. See the [Godot enum reference](https://docs.godotengine.org/en/stable/classes/class_%40globalscope.html#enum-globalscope-joyaxis) and the native API probe below. No engine/backend upgrade or physical hardware qualification is part of this extension.
 
@@ -341,7 +341,7 @@ The [native reproduction](pause-recovery-native.json) first disables the verifie
 
 ## UI-15-GP-01: preflight radio calibration (GitHub #5)
 
-2026-10-26. Home's Controls hid calibration behind `flight != null`; the action handler also required a flight. The initial Home regression failed before correction. A separate setup screen now reuses `RcCalibration` without starting a session or writing a profile. **Use calibration** merges captured AETR ranges and eligible AUX into the existing draft; normal **Save** retains transactional persistence and device selection. The in-flight wizard remains unchanged. [Player workflow](../../FIRST-LAUNCH.md#controller-settings-current-source).
+2026-10-26. Home's Controls hid calibration behind `flight != null`; the action handler also required a flight. The initial Home regression failed before correction. A separate setup screen now reuses `RcCalibration` without starting a session or writing a profile. **Use calibration** merges captured AETR ranges and eligible AUX into the existing draft; normal **Save** retains transactional persistence and device selection. The in-flight wizard remains unchanged. [Player workflow](../../FIRST-LAUNCH.md#controller-settings).
 
 The capture pins the connection ID and generation. Disconnect, replacement, invalid raw samples, focus loss and suspension discard it. Completed drafts, including duplicates, retain the generation check until saved. Identity, names, actions, presentation and channel shaping survive calibration; AUX consumed by a new flight axis is removed with a visible warning. The 5% idle gate and fresh low-throttle evidence remain unchanged.
 
@@ -368,7 +368,7 @@ Checked with repository-pinned Godot 4.8-beta1:
 - The maintained `tools/debug/scenarios/controller_field_errors.txt` exercises Save focus, correction, hidden-action reveal and Cancel in the running app. The debug smoke pass completed 40 steps with no failures, no growing soak counters and no leaked objects at exit. Local run: `tmp/debug-bridge/20261026-134727-47870`.
 - The whole-project load/parse pass loaded 1,450 scripts / 1,543 resources with zero failures. The full `app/test.sh` attempt stopped at the 180-second resource-import timeout; a complete suite pass is not claimed. Local logs: `/tmp/openrc-issue3-parse.log`, `/tmp/openrc-issue3-full-suite.log`; focused batch: `tmp/issue3-checks-20261026-133839/`.
 
-Current player instructions live in [First launch](../../FIRST-LAUNCH.md#controller-settings-current-source). The implementation plan has been consolidated here; the controller plan retains native qualification work.
+Current player instructions live in [First launch](../../FIRST-LAUNCH.md#controller-settings). The implementation plan has been consolidated here; the controller plan retains native qualification work.
 
 ## Current upstream findings
 

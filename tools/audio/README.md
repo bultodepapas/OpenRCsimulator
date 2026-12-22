@@ -120,7 +120,7 @@ python tools/audio/check_fleet_sequence.py --out-dir tmp/audio-aud15/fleet --ana
 godot --display-driver headless --audio-driver WASAPI --max-fps 60 --path app --script /absolute/repo/tools/audio/contact_mix_probe.gd -- --out=/absolute/output/mix.json
 ```
 
-The wrapper resolves a nonempty, unique live catalog instead of requiring a historical fleet count. Repeated `--aircraft` selections qualify only the requested captures. The report distinguishes `all_requested_*` success from `covers_active_catalog` and legacy `all_*` full-catalog flags; a successful subset cannot establish complete fleet coverage.
+The wrapper resolves a nonempty, unique live catalog instead of requiring a historical fleet count. Repeated `--aircraft` selections qualify only the requested captures. The report separates `all_requested_*` success from the `catalog_coverage_complete` and `all_*` flags, which need every catalog aircraft.
 
 Run native captures sequentially on a quiet host. The fleet wrapper accepts repeated `--aircraft=<catalog ID>` arguments for targeted reruns. Phase boundaries use accepted simulation ticks; PCM and event timestamps use elapsed wall time. Session epochs preserve the tick history across explicitly marked fixture resets. Compare sample duration, capture discards, accepted simulation ticks and observed contact events. `--wall-timeout=360 --timeout=420` bounds stalled sessions and the containing Godot process.
 

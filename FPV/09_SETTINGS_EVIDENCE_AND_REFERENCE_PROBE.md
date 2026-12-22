@@ -1,21 +1,10 @@
-# Settings research — source audit and executed reference probe
+# Settings research: source audit and throttle probe
 
-**Date:** 11 November 2026. **Companion documents:** [07 — 34 investigations](07_BETAFLIGHT_INAV_SETTINGS_RESEARCH.md) and [08 — implementation/import contract](08_SETTINGS_SCHEMA_IMPORT_AND_TESTS.md). This dossier supplements the earlier OpenRC kernel/math evidence in [06](06_SOURCE_AUDIT_AND_EVIDENCE.md); those earlier tests were not rerun or reclassified for this follow-up.
+**Status:** evidence from 11 November 2026 for [07](07_BETAFLIGHT_INAV_SETTINGS_RESEARCH.md). It covers source reading and one small extracted-code experiment. No firmware was built or flashed, and nothing here tests OpenRC, a radio or an aircraft.
 
-## 1. What was investigated and checked
+The audit checked 177 pinned links across 50 primary files for valid paths and lines. That checks the references, not every reading of them. Betaflight 4.5.2 links were outside it. Release metadata came from the official release pages.
 
-The follow-up contains **34 distinct settings investigations**, with **81 named proposed setting cases** and **18 additional proposed import/configuration cases**. Each investigation compares relevant Betaflight and INAV semantics, identifies source keys and version limits, explains racing relevance, selects an OpenRC disposition, and names state/schema/test implications. Investigation count is not a count of searches or test executions.
-
-| Evidence ID | Work actually performed | Result and limit |
-| --- | --- | --- |
-| S-E01 | Queried official release metadata and obtained exact source checkouts | BF 2026.6.2 and INAV 9.1.0 were the current stable releases returned on the research date; checkout HEADs matched the named source commits. No board firmware was built or flashed. |
-| S-E02 | Read implementation, reset/configuration declarations and relevant official documentation; audited document references | 34 cards, A/B coverage for every card, 81 distinct proposed setting cases, 177 current immutable source links with valid local paths/line anchors across 50 distinct primary source files; no structural/source-anchor errors. This audit checks reference structure, while claim interpretation required manual source review. |
-| S-E03 | Compiled and executed narrowly extracted BF throttle functions and initializer | 14 host C evaluations, repeated with identical output; exact script, assumptions, toolchain, source hashes and observations below. Not full firmware, receiver, flight-controller or OpenRC parity. |
-| S-E04 | Independent adversarial review of the integration proposal | Corrected profile apply/hold ordering, unknown-default reset invalidation, partial-import uncertainty, postcommit observer failures, sampling labels, and the faster-controller dependency path. These are specification corrections, not implemented fixes. |
-
-The retained BF 4.5.2 references are historical baseline evidence. The current-source anchor audit explicitly excludes those old-line checks rather than pretending they were part of the new two-checkout audit.
-
-### Exact release/source identities
+## 1. Exact release/source identities
 
 | Firmware | Stable release metadata | Source commit |
 | --- | --- | --- |
@@ -26,7 +15,7 @@ Release candidates/nightlies are separate products for this investigation. Runti
 
 ## 2. Documentation conflicts resolved by pinned source
 
-| Topic | Conflict or trap | Resolution used in the plan |
+| Topic | Conflict or trap | Resolution |
 | --- | --- | --- |
 | BF launch control | A live guide labels NORMAL as default; the inspected reset source selects PITCHONLY. | Use the pin's initializer and record target/build qualifiers; see SET-12. |
 | INAV RC smoothing | Settings description calls the filter biquad; inspected implementation uses PT3. | Version the executed algorithm and schedule, not the description; see SET-04. |
@@ -36,42 +25,44 @@ Release candidates/nightlies are separate products for this investigation. Runti
 | Old rate compatibility versus current throttle | Same Actual expression does not imply the same throttle algorithm. | Preserve independent rate/throttle/quantization identities; see SET-01/03 and the probe below. |
 | Compatible diff versus unchanged defaults | INAV 9.1 accepts 9.0.x diff syntax but changes some omitted GPS defaults. | Exact default provenance or unresolved fields; see SET-33. |
 
-The exact source links for each finding are attached to its card in 07. Live official documentation is useful for terminology and use cases, but its location under a current guide path does not establish the version of every example. None of these discrepancies establishes a recommended real-aircraft tune.
-
 ## 3. Extracted throttle-path experiment
 
-### Question
+**Question.** Does the continuous Betaflight throttle curve give the same output as its default lookup table?
 
-Does evaluating the continuous current BF throttle curve give the exact same output as its default lookup implementation? This matters because a simulator could correctly draw the curve and still import a different command response while claiming exact firmware behavior.
+**Answer: no.** With mid/hover/expo 30/70/0, a 30% input gives 1663 PWM, not 1700. Even 50/50/0 is one unit off at 75%. So a correct curve plot does not prove the firmware's command.
 
-### Method and scope
+**Method.** The script checks the commit and compares the three source files with the committed blobs. It extracts the Bézier helper, lookup, scaling and initialization code, compiles them with 12 nodes and 1000–2000 PWM, and runs 14 inputs twice. Receiver processing, smoothing, PID, mixer, ESC and target flags are left out. Repeating proves a stable result on that host only.
 
-The script below checks the checkout commit and byte-compares its three source files against the committed blobs. It extracts the pinned quadratic Bézier helper, throttle lookup, scaling/clamping helpers and the throttle-initialization portion of `initRcProcessing`. It retains the original source notice in the generated C file. It supplies a minimal rate structure and the explicitly declared 12-node/1000–2000 PWM constants, compiles a host executable, sets round-to-nearest, and runs 14 selected configurations/inputs twice.
+| Mid / hover / expo | Input | Output PWM |
+| --- | --- | --- |
+| 50 / 50 / 0 | 0.0 | 1000 |
+| 50 / 50 / 0 | 0.25 | 1250 |
+| 50 / 50 / 0 | 0.5 | 1500 |
+| 50 / 50 / 0 | 0.75 | 1749 |
+| 50 / 50 / 0 | 1.0 | 2000 |
+| 30 / 70 / 0 | 0.0 | 1000 |
+| 30 / 70 / 0 | 0.3 | 1663 |
+| 30 / 70 / 0 | 1.0 | 2000 |
+| 50 / 40 / 0 | 0.25 | 1199 |
+| 50 / 40 / 0 | 0.5 | 1409 |
+| 50 / 40 / 0 | 0.75 | 1700 |
+| 50 / 50 / 50 | 0.25 | 1311 |
+| 50 / 50 / 50 | 0.5 | 1500 |
+| 50 / 50 / 50 | 0.75 | 1688 |
 
-This is an extraction experiment, not an independent implementation of the same formula. Its purpose is to retain observations from the pinned source path for later differential tests. It omits receiver normalization, input smoothing, other RC processing, PID, mixers, ESC protocols, target firmware flags beyond stated constants, physical hardware and OpenRC. Compiler/architecture and floating/integer rounding remain part of the result identity. Repetition establishes deterministic output on this host, not 14 separate acceptance-test passes or cross-target bitwise equivalence.
+Compiler: `cc (Debian 14.2.0-19) 14.2.0`, flags `-std=c11 -O0 -fno-fast-math -ffp-contract=off`, rounding `FE_TONEAREST`. Script SHA-256 `0a6f96ba21eeb24e8237a7ae133a3abca1fddce846f24121f9e8e2761e6cf977`; generated C SHA-256 `dea24c15a94902d217804d5149e0916bcf69c28526267ee6bf0e8143b8abaaab`; both runs identical.
 
-### Selected observations
+| Source file | SHA-256 |
+| --- | --- |
+| `src/main/fc/rc.c` | `2033b72105de21449f0389665cebd47486ab7a53d3174262bd56f52dd9a96dee` |
+| `src/main/common/maths.c` | `c5439f80fde7510d900188d1cac8f78433120c2537211507ebfc4f94512cdfd8` |
+| `src/main/common/maths.h` | `f36a91f29147747dc11aed4400ac6dde74e82a89447185961a35e205cec8fa0a` |
 
-| Mid / hover / expo | Input | Extracted output PWM | Normalized output | Why it matters |
-| --- | --- | --- | --- | --- |
-| 30 / 70 / 0 | 0.30 | 1663 | 0.663 | The continuous curve's defining point would be 0.70; the default coarse table/interpolation does not retain that point exactly. |
-| 50 / 40 / 0 | 0.50 | 1409 | 0.409 | Even zero expo does not make an arbitrary mid/hover configuration the identity curve, and midpoint lookup interpolation differs from continuous 0.40. |
-| 50 / 50 / 0 | 0.75 | 1749 | 0.749 | Integer table/interpolation introduces a one-PWM-unit difference from the ideal linear 0.75 in this case. |
-| 50 / 50 / 50 | 0.25 | 1311 | 0.311 | Nonzero expo has its own quantized output; a curve plot is not sufficient validation. |
-
-These are research inputs, not suggested racer settings. The full result records all 14 evaluations below.
-
-### Reproduction
-
-Use a local checkout of the exact BF commit and a C compiler. Save the complete Python block below as `run_throttle_source_probe.py`, then run:
+**Reproduce** with a checkout of the exact commit and a C compiler. The generated C contains upstream GPL code: keep its notice, and do not copy it into the simulator.
 
 ```sh
 python3 run_throttle_source_probe.py /absolute/path/to/betaflight /absolute/path/to/probe-output
 ```
-
-The script refuses a different HEAD or edited input file. Generated C contains upstream GPL code with its notice; preserve the applicable license when redistributing that generated source. The handoff embeds only the extraction script and observations, not a source-code port into the simulator.
-
-### Complete extraction script
 
 ```python
 #!/usr/bin/env python3
@@ -219,156 +210,6 @@ if __name__ == "__main__":
     main()
 ```
 
-### Complete observed result
-
-```json
-{
-  "scope": "Pinned extracted throttle functions and initializer only; not full firmware, receiver path, OpenRC, or hardware",
-  "firmware": "Betaflight 2026.6.2",
-  "commit": "e0b7bb01b17b21351057e9ead2d1ab39dd44fa16",
-  "compiler": "cc (Debian 14.2.0-19) 14.2.0",
-  "compiler_flags": [
-    "-std=c11",
-    "-O0",
-    "-fno-fast-math",
-    "-ffp-contract=off"
-  ],
-  "rounding_mode": "FE_TONEAREST",
-  "assumptions": {
-    "THROTTLE_LOOKUP_LENGTH": 12,
-    "PWM_RANGE_MIN": 1000,
-    "PWM_RANGE_MAX": 2000,
-    "input_to_lookup_range": [
-      0,
-      1000
-    ]
-  },
-  "source_sha256": {
-    "src/main/fc/rc.c": "2033b72105de21449f0389665cebd47486ab7a53d3174262bd56f52dd9a96dee",
-    "src/main/common/maths.c": "c5439f80fde7510d900188d1cac8f78433120c2537211507ebfc4f94512cdfd8",
-    "src/main/common/maths.h": "f36a91f29147747dc11aed4400ac6dde74e82a89447185961a35e205cec8fa0a"
-  },
-  "script_sha256": "0a6f96ba21eeb24e8237a7ae133a3abca1fddce846f24121f9e8e2761e6cf977",
-  "generated_c_sha256": "dea24c15a94902d217804d5149e0916bcf69c28526267ee6bf0e8143b8abaaab",
-  "repeat_identical": true,
-  "evaluations": 14,
-  "rows": [
-    {
-      "thr_mid": 50,
-      "thr_hover": 50,
-      "thr_expo": 0,
-      "normalized_input": 0.0,
-      "firmware_path_pwm": 1000,
-      "normalized_output": 0.0
-    },
-    {
-      "thr_mid": 50,
-      "thr_hover": 50,
-      "thr_expo": 0,
-      "normalized_input": 0.25,
-      "firmware_path_pwm": 1250,
-      "normalized_output": 0.25
-    },
-    {
-      "thr_mid": 50,
-      "thr_hover": 50,
-      "thr_expo": 0,
-      "normalized_input": 0.5,
-      "firmware_path_pwm": 1500,
-      "normalized_output": 0.5
-    },
-    {
-      "thr_mid": 50,
-      "thr_hover": 50,
-      "thr_expo": 0,
-      "normalized_input": 0.75,
-      "firmware_path_pwm": 1749,
-      "normalized_output": 0.749
-    },
-    {
-      "thr_mid": 50,
-      "thr_hover": 50,
-      "thr_expo": 0,
-      "normalized_input": 1.0,
-      "firmware_path_pwm": 2000,
-      "normalized_output": 1.0
-    },
-    {
-      "thr_mid": 30,
-      "thr_hover": 70,
-      "thr_expo": 0,
-      "normalized_input": 0.0,
-      "firmware_path_pwm": 1000,
-      "normalized_output": 0.0
-    },
-    {
-      "thr_mid": 30,
-      "thr_hover": 70,
-      "thr_expo": 0,
-      "normalized_input": 0.3,
-      "firmware_path_pwm": 1663,
-      "normalized_output": 0.663
-    },
-    {
-      "thr_mid": 30,
-      "thr_hover": 70,
-      "thr_expo": 0,
-      "normalized_input": 1.0,
-      "firmware_path_pwm": 2000,
-      "normalized_output": 1.0
-    },
-    {
-      "thr_mid": 50,
-      "thr_hover": 40,
-      "thr_expo": 0,
-      "normalized_input": 0.25,
-      "firmware_path_pwm": 1199,
-      "normalized_output": 0.199
-    },
-    {
-      "thr_mid": 50,
-      "thr_hover": 40,
-      "thr_expo": 0,
-      "normalized_input": 0.5,
-      "firmware_path_pwm": 1409,
-      "normalized_output": 0.409
-    },
-    {
-      "thr_mid": 50,
-      "thr_hover": 40,
-      "thr_expo": 0,
-      "normalized_input": 0.75,
-      "firmware_path_pwm": 1700,
-      "normalized_output": 0.7
-    },
-    {
-      "thr_mid": 50,
-      "thr_hover": 50,
-      "thr_expo": 50,
-      "normalized_input": 0.25,
-      "firmware_path_pwm": 1311,
-      "normalized_output": 0.311
-    },
-    {
-      "thr_mid": 50,
-      "thr_hover": 50,
-      "thr_expo": 50,
-      "normalized_input": 0.5,
-      "firmware_path_pwm": 1500,
-      "normalized_output": 0.5
-    },
-    {
-      "thr_mid": 50,
-      "thr_hover": 50,
-      "thr_expo": 50,
-      "normalized_input": 0.75,
-      "firmware_path_pwm": 1688,
-      "normalized_output": 0.688
-    }
-  ]
-}
-```
-
 ## 4. Current source-file integrity ledger
 
 These are the 50 distinct primary files referenced by current-commit blob links in 07. SHA-256 identifies the local source bytes read. Multiple anchored claims can refer to one file; 177 links do not mean 177 independent sources.
@@ -425,17 +266,3 @@ These are the 50 distinct primary files referenced by current-commit blob links 
 | iNavFlight/inav/src/main/sensors/boardalignment.c | `a411d2e6d4b83ffadeee85343011be0dccdd2fdcfe82432f0c51204e5062821c` |
 | iNavFlight/inav/src/main/sensors/esc_sensor.c | `9baa5b77ff8c4c07ec58dbb5a0086480e69d9481dc7beecdc606e4acc741dd10` |
 | iNavFlight/inav/src/main/sensors/gyro.c | `fc28ed2ea104aabbbffaf6380b5c816b647aa7560ac09385c57628ac9b1efb80` |
-
-## 5. Review corrections and remaining qualification
-
-The final contract in 08 addresses the reviewed counterexamples:
-
-1. Opening settings while armed holds the old accepted state. It cannot accept a disarm merely by polling a switch. An explicitly labeled reset/apply action prepares and atomically commits a disarmed candidate; ordinary Apply cannot silently reset the flight.
-2. A defaults marker with an unknown baseline invalidates affected previous values, selectors and links. Later explicit assignments resolve only their own fields; unknowns do not inherit stale data.
-3. An unknown statement blocks even a partial import unless the versioned grammar establishes that its effect is outside the chosen scope.
-4. Failure before commit preserves the old session; failure in a postcommit observer keeps the new accepted configuration, pauses it and marks an affected recording incomplete.
-5. Every Nyquist statement identifies its sampled stream. A faster sensor path requires its own filtering/decimation evidence and does not arise from RK substeps.
-6. If the 240 Hz controller screen fails, conditional P19a can deliver the generic faster-sampled-event protocol before P06 closes. It does not wait for P11, and it does not silently alter the once-per-tick baseline protocol.
-7. Profiles initially change through the reset/apply transaction; live switching, extra filter state and advanced control modifiers require separate capability/layout admission.
-
-No full BF/INAV build, hardware tuning, real radio, native OpenRC settings UI, new Godot controller/importer, or physical flight was qualified in this follow-up. The 81 setting cases and 18 integration cases are proposed implementation gates. The selected aircraft's physical calibration and supported flight envelope remain the original M4/DR-40 work.

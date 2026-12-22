@@ -1,6 +1,6 @@
 # What the existing RT experiments establish
 
-**11 December 2026 · VQ-04b-S11 and VQ-RT-F0–S3** · [Native integration](../../plans/native-shadows/ray-tracing.md) · [Device decisions](../../plans/native-shadows/gpu-routing.md) · [Earlier intake audit](internal.md#registry-and-composite-follow-up)
+**11 December 2026 · VQ-04b-S11 and VQ-RT-F0–S3** · [Native integration](../../plans/native-shadows/gpu-routing.md) · [Device decisions](../../plans/native-shadows/gpu-routing.md) · [Earlier intake audit](internal.md#registry-and-composite-follow-up)
 
 This follow-up recalculates statistics from ten existing JSON reports and adds independent C++ controls. No new GPU run. The branch is based on an earlier application snapshot, so application links below pin [main at 54cab7a](https://github.com/bultodepapas/OpenRCsimulator/tree/54cab7a4a09c31fd324dba1319e0da0c432448b9). The [current RT plan](https://github.com/bultodepapas/OpenRCsimulator/blob/54cab7a4a09c31fd324dba1319e0da0c432448b9/docs/plans/optional-ray-tracing.md) is the reference for the existing engine work.
 
@@ -87,4 +87,4 @@ PY
 
 ## New CPU checks
 
-[hybrid.cpp](../../../research/native-shadows/hybrid.cpp) tests the proposed resolver model, per-direction distance fade, a hidden blocker, integer memory boundaries and a thin strip. [Build instructions and results](../../../research/native-shadows/README.md) describe its scope. The [integration plan](../../plans/native-shadows/ray-tracing.md#two-cases-that-break-shortcuts) derives the cases. No GPU or driver capability follows from those results.
+[hybrid.cpp](../../../research/native-shadows/hybrid.cpp) tests the proposed resolver model, per-direction distance fade, a hidden blocker, integer memory boundaries and a thin strip. [Build instructions and results](../../../research/native-shadows/README.md) describe its scope. The [integration plan](../../plans/native-shadows/gpu-routing.md#two-cases-that-break-shortcuts) derives the cases. No GPU or driver capability follows from those results.

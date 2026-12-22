@@ -439,7 +439,7 @@ The [smoke guide](../SMOKE.md) owns current behavior; the [remaining plan](../SM
 
 ### Wind and atmosphere
 
-The [technical reference](../WIND-ATMOSPHERE-REFERENCE.md) owns implemented environmental physics, source-grounded findings and the consolidated [historical evidence index](../WIND-ATMOSPHERE-REFERENCE.md#historical-evidence), including the acquired wind/thermal/terrain source collection. The [phased engineering roadmap](../WIND-ATMOSPHERE-ROADMAP.md) owns remaining work. Earlier dedicated narratives were consolidated; their data, source overlays, recordings and provenance remain at their original paths.
+The [technical reference](../WIND-ATMOSPHERE-REFERENCE.md) owns implemented environmental physics, source-grounded findings and the consolidated [historical evidence index](../WIND-ATMOSPHERE-REFERENCE.md#historical-evidence), including the acquired wind/thermal/terrain source collection. The [airfield wind plan](../plans/rc-airfield-wind.md#open-work) owns remaining work. Earlier dedicated narratives were consolidated; their data, source overlays, recordings and provenance remain at their original paths.
 
 ### Helicopter and shared rotor foundations
 

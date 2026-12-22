@@ -1,6 +1,6 @@
 # JETI input and setup implementation
 
-Date: 2026-10-19. Scope: D6-JETI-01…03 and UI-15-JETI-01…02 software. The [active plan](../../../plans/jeti-support.md) owns remaining device/package qualification; [First launch](../../../FIRST-LAUNCH.md#controller-settings-current-source) owns usage. The [original email, PDF, CFG and USB descriptors](../D6-JETI-00/README.md) remain unchanged.
+Date: 2026-10-19. Scope: D6-JETI-01…03 and UI-15-JETI-01…02 software. The [active plan](../../../plans/jeti-support.md) owns remaining device/package qualification; [First launch](../../../FIRST-LAUNCH.md#controller-settings) owns usage. The [original email, PDF, CFG and USB descriptors](../D6-JETI-00/README.md) remain unchanged.
 
 ## Delivered behavior
 

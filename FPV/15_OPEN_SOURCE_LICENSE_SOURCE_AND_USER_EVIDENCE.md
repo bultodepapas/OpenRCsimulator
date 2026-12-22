@@ -1,16 +1,14 @@
-# Open-source license, source and user evidence ledger
+# Open-source ledger: pins, licenses and user reports
 
-**Checked:** 11 November 2026. **OpenRC baseline:** [`7bff78490f9af5c1664f47c8ba865a92b3430920`](https://github.com/bultodepapas/OpenRCsimulator/tree/7bff78490f9af5c1664f47c8ba865a92b3430920). **Companions:** [13 approaches](13_OPEN_SOURCE_FPV_AND_DRONE_APPROACHES.md), [14 decisions and experiments](14_OPEN_SOURCE_REUSE_AND_INTEGRATION_PLAN.md). This file owns the evidence for this open-source follow-up; 06, 09 and 12 retain the earlier OpenRC, firmware-settings and broader product evidence.
+**Checked:** 11 November 2026, by reading source at exact commits. Nothing was built or run. This is the evidence behind the [25 projects](13_OPEN_SOURCE_FPV_AND_DRONE_APPROACHES.md). What to do with it: [05 §8](05_VALIDATION_AND_IMPLEMENTATION_BACKLOG.md#external-code-rules).
 
 ## 1. Method and limits
 
-The investigation inspected exact repository revisions, literal license/notice files and selected implementation paths. Bare/sparse Git objects or retrieved primary source files supplied the evidence; no third-party build scripts were executed. The audit checks code presence and implementation structure, not a running binary, accuracy, performance, complete dependency closure or every asset's provenance. Source pin/path checks and document checks are distinct from simulation tests.
-
-**Admission rule:** count a separately identified project with inspectable source, a recognizable open-source grant for the scoped project code, and a concrete implemented capability or machine-readable protocol definition relevant to FPV/drone development. Do not count every fork, edition, README feature or reused physics law as an independent project/validation. The set contains 25 admitted project investigations, plus eight excluded or qualified examples. A source-available repository without an established grant, or one with use restrictions, is not admitted just because its README calls it open source. The [Open Source Definition](https://opensource.org/osd) distinguishes source availability from distribution/modification rights and unrestricted fields of endeavor.
-
-Licenses below describe inspected evidence and scope, not a certification of every file or a particular future distribution. A root license does not automatically cover dependencies, firmware blobs, fonts, audio, trademarks, scanned scenes, datasets or trained weights. Where a GPL license text alone does not settle “only” versus “or later,” that uncertainty is retained. Historical pins are not claims of abandonment; development HEADs are not promises of stable release compatibility.
-
-OpenRC's own [pinned LICENSE](https://github.com/bultodepapas/OpenRCsimulator/blob/7bff78490f9af5c1664f47c8ba865a92b3430920/LICENSE) is MIT. Its assets have separate provenance. Copying/porting/linking a component needs a component-specific decision; a process boundary alone does not settle combination/redistribution questions. The [GNU GPL FAQ on aggregation](https://www.gnu.org/licenses/gpl-faq.html#MereAggregation) is a primary explanation of why architecture and license scope must both be examined.
+- **A record shows that code is present,** not that a build works, is accurate, or has every asset cleared.
+- **A project counts** when it is separately identified, has inspectable source and a recognizable open-source grant for its code, and contains a concrete capability useful to FPV work. Calling itself "open source" is not enough; see the [Open Source Definition](https://opensource.org/osd). Eight excluded or limited examples are in §3.
+- **Licenses describe the inspected scope.** A root license does not cover dependencies, firmware blobs, fonts, audio, trademarks, scans, datasets or trained weights. Where a GPL text does not settle "only" or "or later", the doubt is kept.
+- **Pins are snapshots.** An old pin does not mean an abandoned project, and a development commit is not a stable release.
+- OpenRC's own [LICENSE](https://github.com/bultodepapas/OpenRCsimulator/blob/7bff78490f9af5c1664f47c8ba865a92b3430920/LICENSE) is MIT; its assets have separate provenance. Every copied, ported or linked part needs its own decision, and a process boundary alone settles nothing ([GNU FAQ on aggregation](https://www.gnu.org/licenses/gpl-faq.html#MereAggregation)).
 
 ## 2. Source records for the 25 counted approaches
 
@@ -635,24 +633,6 @@ Every interpretation below is our inference. Requests support a need to test or 
 
 **OpenRC implication:** Compare committed decisions and reconstruction, but do not import RF-peak timing into geometric gate scoring or assert a current defect.
 
-## 5. Evidence-to-plan traceability
+## 5. What was not done
 
-| Finding | Implementation consequence | Plan owner / proposed checks |
-| --- | --- | --- |
-| SimITL/libfpv own complete simulated aircraft; Open FPV Sim has a different integrator/scheduler | One plant authority; distinct solver identity for foreign experiments | P25/P26; OSS-REF/BRIDGE |
-| Several projects reuse firmware or rotor-law lineage | Do not call agreement independent validation without a dependency map | P25 source manifest |
-| Manual stepping does not establish hidden-state restore | Full state inventory, idempotence and candidate rejection handling before production use | P26; OSS-BRIDGE-02…07 |
-| Input shape/mapping can originate in transmitter firmware | Raw and normalized diagnostics; one declared curve chain | P10/P18/P22; OSS-UX-01 |
-| User reports confuse transport availability with meaningful data | Distinct process, packet, sample, clock and actuator health | P26; OSS-BRIDGE-01/03 |
-| Geometry scale and timing reconstruction cause practical confusion | Qualified metric scene/course identities and accepted decision evidence | P14/P15/P24; OSS-WORLD-01/02 |
-| Graph auto-ranging can mislead comparison | Shared axes, units, sample/processing labels and read-only views | P23; OSS-UX-02/03 |
-| Actual firmware and richer equations do not identify a selected physical build | Matched-subset software comparisons and separate physical campaign | P16/P25; OSS-DATA-01 plus PHYS cases |
-| Licenses differ across code, generator output, fonts, assets and data | Component-specific reuse record; uncertain/restricted parts excluded | P01/P25; OSS-REF-01 |
-
-## 6. Executed versus proposed
-
-**Executed in this follow-up:** source and license inspection; frozen commit/source-path checks; qualitative discussion coding; cross-project synthesis; independent critical review; Markdown/count/link/archive validation. No downloaded external build or test was run.
-
-**Proposed:** P25 matched-model comparisons, P26 firmware bridge experiments, the 21 cases in 14, physical validation, hardware latency/calibration, runtime source ports and any foreign-controller transaction support. Upstream reported tests, synthetic examples and benchmark claims were not promoted to our own results.
-
-The earlier executed OpenRC probes remain exactly as documented in 06 and 09. This follow-up adds no new claim of playable FPV, a qualified exported drone route, passing full CI, native 1080p performance, or measured physical accuracy. Before implementation, rebase the plan against the then-current OpenRC branch and preserve the existing DR ownership and milestones.
+No external build, test, benchmark, radio session or physical measurement was run. Results and tests reported by the projects themselves are not OpenRC results. Before reusing any part, inspect the current version again and record its license.

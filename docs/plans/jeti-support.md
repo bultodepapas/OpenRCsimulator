@@ -1,6 +1,6 @@
 # JETI transmitter support plan
 
-**Scope:** JETI DC/DS USB input, setup and maintained switches under [controller support](controller-support.md). Input/UI software is delivered; native device mapping, exported-package acceptance and physical latency remain open. [First launch](../FIRST-LAUNCH.md#controller-settings-current-source) owns player instructions; [the roadmap](../../ROADMAP.md) owns priority.
+**Scope:** JETI DC/DS USB input, setup and maintained switches under [controller support](controller-support.md). Input/UI software is delivered; native device mapping, exported-package acceptance and physical latency remain open. [First launch](../FIRST-LAUNCH.md#controller-settings) owns player instructions; [the roadmap](../../ROADMAP.md) owns priority.
 
 ## Ownership and scope
 

@@ -1,52 +1,54 @@
-# Adaptive Scene Lighting Budget
+# Adaptive scene lighting budget
 
-**Settings → Graphics → Scene lights** offers two choices for native raster and ray tracing (RT):
+**Settings → Graphics → Scene lights** sets how many local lights are drawn, for normal rendering and ray tracing (RT). RT has its own control.
 
-- **Automatic** targets **60 FPS at 1920×1080** on every GPU. Recommend the highest measured lighting level that sustains that target in the full scene (16.67 ms per frame). If even Essential misses it, use Essential and report the measured FPS.
-- **Manual** lets the player choose **1 Essential** through **5 Maximum**. A player can choose more lights and accept lower FPS. Keep that choice across restarts and leave it in effect even below 60 FPS.
+- **Manual** offers **1 Essential, 2 Nearby, 3 Balanced, 4 Decorative and 5 Maximum**. The choice persists and stays in effect even below 60 FPS.
+- **Automatic** should recommend the highest level that holds **60 FPS at 1920×1080** (16.67 ms per frame) in the full scene. If even Essential misses it, use Essential and report the measured FPS. **Today Automatic keeps the original light allocation**, because the recommendations are not measured. `-- --managed-scene-lights` tests the experimental recommendation.
 
-RT stays under its own graphics control.
+A higher level adds capacity. It never changes a lamp's brightness or the player's switches. Essential keeps the fitted landing or guidance light and allows no optional lights. Nearby adds functional lights, Balanced local scenery, Decorative accents. Maximum admits every installed, powered light up to the renderer's limits.
 
-At Essential, allow zero optional direct lights and keep the active landing or guidance light where fitted. Nearby adds functional lights, Balanced adds local scenery, and Decorative adds accents. At Maximum, every installed, powered light is eligible, up to the measured budget and renderer limits. A higher level increases capacity while preserving each lamp’s brightness and the player’s switches.
+## In the code
 
-## Phase 1 · Controls and priorities
+- [Policy](../../app/render/lighting/scene_light_policy.gd): levels, **provisional count caps** per renderer and light type, and the experimental recommendation. That recommendation only maps the graphics detail level to a lighting level; it measures nothing.
+- [Selector](../../app/render/lighting/scene_light_selector.gd): ranks fixtures by reservation, importance, visible contribution and coverage, keeps current lights when tied, and protects landing and guidance lights. A refused lamp can keep its visible lens or marker.
+- [RT selection](../../app/render/ray_tracing/light_selection.gd) uses the lights actually admitted. At Maximum it offers all of them.
+- [Player guide](../AIRCRAFT-LIGHTING.md) · level changes verified on an [RTX 3060 Ti](../research/night-flight-lighting/adaptive-uranio.json) and an [Intel UHD 630](../research/night-flight-lighting/adaptive-primis.json)
 
-- The Graphics picker supports Automatic and five persistent manual levels, with preview, Keep and Revert. Automatic starts low on modest or unknown GPUs. Manual levels work in a normal launch. Automatic uses the original allocation by default while the hardware recommendations are being measured. Use `-- --managed-scene-lights` to test the experimental Automatic recommendation. [Current policy and trial caps](../../app/render/lighting/scene_light_policy.gd)
-- The Club allocator already ranks fixtures by importance and visible contribution, accounts for spot and omni lights, and protects landing and guidance cues before spending capacity on scenery. Aircraft, vehicles, FPV gates and field fixtures already use the detail setting. Denied lamps can retain visible lenses or markers. RT uses the lights actually admitted to the scene. [Selector](../../app/render/lighting/scene_light_selector.gd) · [Aircraft lighting](../AIRCRAFT-LIGHTING.md) · [RT selection](../../app/render/ray_tracing/light_selection.gd)
-- Earlier Essential and Maximum captures verified level changes on the RTX 3060 Ti and Intel UHD 630. PRIMIS supplied the low-end GPU checks in place of Megatrón. [Uranio](../research/night-flight-lighting/adaptive-uranio.json) · [PRIMIS](../research/night-flight-lighting/adaptive-primis.json)
+**Maximum at 1080p**, dark Club scene with 17 powered local lights, 60 s of active simulation. P95 is whole-frame time.
 
-**Measured Maximum at 1080p.** The dark Club scene had 17 powered local lights. Each timing covered 60 seconds of active simulation. P95 is whole-frame time.
-
-| Device and renderer | Active local lights | Mean FPS | P95 |
+| Device and renderer | Active lights | Mean FPS | P95 |
 | --- | ---: | ---: | ---: |
-| Windows RTX 3090, native raster | 17 | 372.92 | 3.19 ms |
-| Windows RTX 3090, Full RT | 17 | 164.04 | 7.14 ms |
-| Ángela M1, Forward+ Metal | 17 | 29.49 | 36.23 ms |
-| Ángela M1, Mobile Metal | 13 | 54.67 | 20.15 ms |
+| RTX 3090, normal | 17 | 372.92 | 3.19 ms |
+| RTX 3090, Full RT | 17 | 164.04 | 7.14 ms |
+| Apple M1, Forward+ Metal | 17 | 29.49 | 36.23 ms |
+| Apple M1, Mobile Metal | 13 | 54.67 | 20.15 ms |
 
-The Windows native renderer used production physics. The RT package used reference physics. On that same package and physics backend, RT Off measured 187.00 FPS and 6.59 ms p95. Enabling Full RT added 0.55 ms to p95 in this run. In the close-up, the RT renderer matched 14 of the 17 submitted lights in its last light-buffer update. A wide view within range of the shelter lamps matched all 17. An isolated receiver test matched all 32 test lights and verified the shadow from light 32. On Mobile, four shelter spots reached the per-surface limit. The macOS package supports raster lighting. [Windows timing and receiver checks](../research/night-flight-lighting/adaptive-windows-maximum.json) · [Ángela timing, including Retina](../research/night-flight-lighting/adaptive-angela.json)
+The normal Windows row used production physics and the RT package reference physics, so the two rows are not a pair. On the RT package itself, Full added 0.55 ms at p95. On Mobile, four shelter spots hit the per-surface limit. [Windows, with receiver checks to 32 lights](../research/night-flight-lighting/adaptive-windows-maximum.json) · [M1, including Retina](../research/night-flight-lighting/adaptive-angela.json)
 
-## Phase 2 · Measure how cost scales with light count — next
+## Next · Measure cost against light count (phase 2)
 
-Start at zero local lights in a fixed 1920×1080 night scene. Add one light, then double the requested count to cover the range efficiently. Add intermediate samples where frame cost changes sharply or crosses the target. Continue beyond the frame target to measure Maximum separately. End the sweep when all available test fixtures are active, the renderer stops admitting more lights, or the device reaches a resource or thermal limit. Record the stopping reason. If the test runs out of fixtures, the last result is a lower bound on capacity.
+Use a fixed 1920×1080 night scene with the same camera, exposure and settings on every device.
 
-Use identical camera, exposure and render settings across devices. Test overlapping lights on one surface and lights spread across visible surfaces to distinguish per-surface limits from whole-scene capacity. Start with unshadowed spots, repeat with omnis, then measure the shadowed classes the game uses.
+1. Start at zero local lights, add one, then double. Add samples where cost jumps or crosses the target. Continue past the target to measure Maximum.
+2. Stop when fixtures run out, the renderer admits no more, or a resource or thermal limit is reached. Record the reason. Running out of fixtures gives only a lower bound.
+3. Test lights overlapping on one surface and lights spread out, to separate per-surface limits from scene capacity.
+4. Measure unshadowed spots, then omnis, then the shadowed classes the game uses.
 
 | Hardware | Runs |
 | --- | --- |
-| Windows RTX 3090 and Uranio RTX 3060 Ti | Native raster and RT, each with its own zero-light baseline. Compare common counts, then extend each sweep independently. |
-| PRIMIS Intel UHD 630 and other available Intel GPUs | Run each supported raster route and record the GPU and renderer. Mark thermal interruptions as incomplete. |
+| RTX 3090 (Windows) and RTX 3060 Ti (Linux) | Normal and RT, each with its own zero-light baseline |
+| Intel UHD 630 and other Intel GPUs | Each supported renderer. Mark thermal interruptions as incomplete. |
 
-At each step record the requested, rendered and traced counts, GPU milliseconds per frame, whole-frame p50/p95 and repeat variation. Estimate marginal cost between neighboring samples by dividing the change in GPU time by the change in active count for that route. Report where cost changes with load and where active count plateaus. Publish both the highest tested count meeting the frame target and the highest count actually rendered or traced. Any projection for an untested GPU such as the RTX 5090 must name its benchmark and be labeled an estimate.
+Record requested, rendered and traced counts, GPU ms, frame p50 and p95, and repeat variation. Marginal cost is the change in GPU time divided by the change in active lights. Publish the highest count that meets the target and the highest count actually drawn or traced. Label any projection to an untested GPU as an estimate and name its benchmark.
 
-## Phase 3 · Give each light a cost and set the budgets
+## Then · Cost classes and budgets (phase 3)
 
-When adding a light, its owner declares **role, priority (1 highest to 5 lowest), minimum level, and cost class**. The class describes its native type, shadow mode and expected screen coverage. A shared lookup maps that class to a **raster cost** and an **RT cost** from Phase 2. Lights can reuse a measured class. Measure a new class when the existing samples do not represent it. For example, a landing spot and a decorative spot can cost the same while the landing spot wins the last available slot.
+Fixture groups already declare importance, minimum level and reservation. **Missing: a cost class**, meaning native type, shadow mode and expected screen coverage. One shared lookup maps it to a normal and an RT cost from phase 2. Measure a new class when no sample represents it.
 
-Use those costs to set five increasing budgets per renderer. Keep the current selector and hard device limits. Admit powered lights in priority order while their cost fits. Until measured, the existing count caps are provisional.
+Set five increasing budgets per renderer from those costs. Admit powered lights in priority order while they fit. Keep the current selector and the hard device limits. Until then the count caps stay provisional.
 
-## Phase 4 · Verify and ship
+## Finally · Verify and ship (phase 4)
 
-On each measured route, switch between Automatic, Essential and Maximum in the loaded Club. Confirm the actual light counts, GPU cost and frame p95, that a decorative light yields to a functional light under pressure, and that manual Maximum stays selected below 60 FPS and after restart. Publish the measured budget table with the settings change. Keep the original route available for unsupported configurations.
+On each measured renderer switch between Automatic, Essential and Maximum in the loaded Club. Confirm real light counts, GPU cost and frame p95; that a decorative light yields to a functional one; and that manual Maximum survives low FPS and a restart. Publish the budget table with the settings change. Keep the original allocation for unsupported configurations.
 
-Existing work on receiver limits, field switching, exposure, replay and pilot visibility remains available. The Forward+ near-field clipping issue is tracked with the raster lighting work. [Raster findings](raster-local-lighting.md#implementation-and-verification) · [Replay check](../../app/tests/test_lighting_flight_independence.gd) · [Earlier detailed plan and phase IDs](https://github.com/bultodepapas/OpenRCsimulator/blob/964432aa7093b2d23c1465de69060efd37f82121/docs/plans/adaptive-lighting-budget.md)
+Related: [near-field exposure and receiver work](raster-local-lighting.md#implementation-and-verification) · [Replay independence](../../app/tests/test_lighting_flight_independence.gd) · [Earlier plan and phase IDs](https://github.com/bultodepapas/OpenRCsimulator/blob/964432aa7093b2d23c1465de69060efd37f82121/docs/plans/adaptive-lighting-budget.md)

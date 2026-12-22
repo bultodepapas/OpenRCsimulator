@@ -1,6 +1,6 @@
 # Controls setup UX plan
 
-The graphical Controls workspace, radio calibration and assignment assistant are implemented. [First launch](../FIRST-LAUNCH.md#controller-settings-current-source) explains how to use them. This plan owns the setup interface and its remaining usability work. [Controller support](controller-support.md) owns input behavior and qualification on physical devices. See the [roadmap](../../ROADMAP.md) for project priority.
+The graphical Controls workspace, radio calibration and assignment assistant are implemented. [First launch](../FIRST-LAUNCH.md#controller-settings) explains how to use them. This plan owns the setup interface and its remaining usability work. [Controller support](controller-support.md) owns input behavior and qualification on physical devices. See the [roadmap](../../ROADMAP.md) for project priority.
 
 ## Ownership and step IDs
 
@@ -36,6 +36,6 @@ The [implementation record](../research/controls-ux-2026-11-12/README.md#impleme
 
 ## Explicitly out of scope
 
-Profiles have no vehicle field. Activity filtering and the approved airplane/quad AUX sharing rules cover the current need. Transmitter mixing stays with the radio unless a documented ownership setting selects simulator aircraft rates or flap compensation. [EdgeTX decisions](edgetx-airplane-controls.md#decisions) · [Flap compensation](../FIRST-LAUNCH.md#controller-settings-current-source)
+Profiles have no vehicle field. Activity filtering and the approved airplane/quad AUX sharing rules cover the current need. Transmitter mixing stays with the radio unless a documented ownership setting selects simulator aircraft rates or flap compensation. [EdgeTX decisions](edgetx-airplane-controls.md#decisions) · [Flap compensation](../FIRST-LAUNCH.md#controller-settings)
 
 Hardware mappings belong to SDL/Godot. Optional effects belong to the [controller plan](controller-support.md). Use existing glyphs and generic transmitter art. A branded JETI representation requires the [separate asset and permission review](jeti-support.md#steps-and-acceptance).

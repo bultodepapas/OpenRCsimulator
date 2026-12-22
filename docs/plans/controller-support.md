@@ -1,6 +1,6 @@
 # Xbox, DualSense and general controller qualification plan
 
-Windows Xbox and DualSense are the first release targets. Profiles, guided setup, recovery, optional radio menus and diagnostic export are implemented. Full device, exported-package and physical latency qualification remains open. [First launch](../FIRST-LAUNCH.md#controller-settings-current-source) owns player instructions. The [Controls UX plan](controls-setup-ux.md) owns interface acceptance. The [roadmap](../../ROADMAP.md) sets project priority.
+Windows Xbox and DualSense are the first release targets. Profiles, guided setup, recovery, optional radio menus and diagnostic export are implemented. Full device, exported-package and physical latency qualification remains open. [First launch](../FIRST-LAUNCH.md#controller-settings) owns player instructions. The [Controls UX plan](controls-setup-ux.md) owns interface acceptance. The [roadmap](../../ROADMAP.md) sets project priority.
 
 ## Ownership and delivered scope
 
@@ -13,7 +13,7 @@ Input owns D6-GP, F1-GP, F3-GP, F4-GP and F6-GP. The product shell owns UI-10/12
 | D6-GP-03 | Scalar conditioning supports Mode 1/2 rate throttle and fixed-wing absolute-trigger throttle. Absolute throttle uses calibrated endpoints directly. The preset is selectable before physical trigger independence is known. Generic joystick `stick_rate` is rejected. [Conditioning tests](../../app/tests/test_controller_conditioning.gd) |
 | D6-GP-06, UI-15-GP-02 | Equipment commands follow vehicle capabilities and preserve explicit remaps, clears and AUX ownership. D6-GP-06-R1 / HUD-11-R2 covers gear and smoke, D6-GP-06-R2 flaps and restart, D6-GP-06-R3 / RCV-05-R2 helicopter and car actions, D6-GP-06-R4 / D6e-R6 airplane rates, and D6-GP-06-R5 flap/gear target retention across holds. A fresh OFF re-arms bound equipment. Smoke turns off at the hold boundary. [Action validation](../../app/input/controller_actions.gd) · [AUX retention tests](../../app/tests/test_aux_pause_retention.gd) |
 | UI-12-GP-01, UI-12-GP-02 | A selected gamepad navigates menus. An explicitly verified radio can navigate via calibrated roll/pitch and separate physical Accept, Back and Pause bindings. Keyboard/mouse remain available. [Menu verification and journey](../research/controller-support-2026-10-14/README.md#radio-menus-and-diagnostics-2026-11-09) |
-| F1-GP-01, F1-GP-02, F6-GP-01 | The [bounded F1 report](../TOOLS.md#radio-diagnostics) and [redacted Controls export](../FIRST-LAUNCH.md#controller-diagnostics-current-source) record observations. The [input-cost comparison](../research/controller-support-2026-10-14/cost/README.md) times synthetic callbacks through command generation on its recorded host and engine. |
+| F1-GP-01, F1-GP-02, F6-GP-01 | The [bounded F1 report](../TOOLS.md#radio-diagnostics) and [redacted Controls export](../FIRST-LAUNCH.md#controller-diagnostics) record observations. The [input-cost comparison](../research/controller-support-2026-10-14/cost/README.md) times synthetic callbacks through command generation on its recorded host and engine. |
 
 ### Input and recovery rules
 

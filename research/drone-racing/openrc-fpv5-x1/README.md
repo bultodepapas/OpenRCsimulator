@@ -7,7 +7,7 @@ The build is family `openrc-fpv5`, variant `openrc-fpv5-f50-2150-f5146-6s-x1`: a
 F5146 prop (5.1 in = 129.54 mm), a 6S 1300 mAh pack and the 205.32 mm square-X hub geometry of the downloaded OpenRacer frame (DR-29). `x1` is the estimate
 revision. Its status is `experimental-estimates`. It is **not** a measured or validated aircraft. It stays separate
 from the lab fixture `Plant.research_quad()` and any published research-aircraft reproduction (decision D-DR-C,
-[FPV/01](../../../FPV/01_FPV_MASTER_PLAN.md)).
+[FPV/02 §11](../../../FPV/02_ENGINEERING_CONTRACTS.md#11-decisions-carried-over-from-the-master-plan)).
 
 ## Provenance classes
 

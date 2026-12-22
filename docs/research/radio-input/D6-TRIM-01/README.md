@@ -4,7 +4,7 @@
 
 ## What it does
 
-A built RC model never flies straight with its controls at neutral. Wing warps and panel incidence, stabiliser and fin offsets and linkage neutrals leave steady roll, pitch and yaw moments that the pilot trims out on the first flight. Trim practice (Home → Practice → Trim practice; [player guide](../../../FIRST-LAUNCH.md#trim-practice-current-source)) reproduces that:
+A built RC model never flies straight with its controls at neutral. Wing warps and panel incidence, stabiliser and fin offsets and linkage neutrals leave steady roll, pitch and yaw moments that the pilot trims out on the first flight. Trim practice (Home → Practice → Trim practice; [player guide](../../../FIRST-LAUNCH.md#trim-practice)) reproduces that:
 
 - A checkbox enables it; an intensity of 0–100 % scales it (0 % is perfectly trimmed).
 - **First flight only:** the airframe is drawn once per aircraft for the app session. The pilot's trims survive restarts and crashes, and the next Home flight of the same aircraft.

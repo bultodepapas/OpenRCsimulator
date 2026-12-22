@@ -1,311 +1,283 @@
-# Wind at RC flying height
+<a id="wind-atmosphere-and-airflow-phased-engineering-roadmap"></a>
 
-**Start with an eastbound and a westbound final in the same air mass.** A steady crosswind should require a different heading to hold the runway. An upgust reaching the right wing first should initially lift that wing. Descending through a fading headwind should briefly cost airspeed, and passing from lift into sink should change the flight path. Each effect has a different cause and a different test. This plan develops those cases in that order, from an open strip to a measured obstacle wake.
+# Airfield wind: practice conditions and qualification plan
 
-The Jensen Ugly Stik now has repeatable eastbound and westbound approaches, a seeded gusty final and a matched thermal glide experiment. A selectable traveling band now lets the pilot enter, move with or leave a gust. The station bench measures its arrival at each wing and tail, and the production flight card measures the yaw response. [Fly the approach](#fly-the-crosswind-approach) · [Measured Stik response](#measured-stik-response)
+This plan owns open wind, thermal and atmosphere work: the M5-W audit steps, the crosswind practice flights and the gates for promoting a preset. The [technical reference](../WIND-ATMOSPHERE-REFERENCE.md) describes the laws in use today and lists findings F01–F17. The [roadmap](../../ROADMAP.md) sets priority.
 
-The initial fixed-wing M5-W audit used production source at `a44ea03fed69`. The flight results below identify the later tested builds. The owning qualification plan sets dependencies and the project roadmap sets priority. Field comparisons use public measurements. Local aircraft validation, pilot ratings and display-target timings have separate gates. [M5-W qualification](../WIND-ATMOSPHERE-ROADMAP.md) · [Implemented laws and route matrix](../WIND-ATMOSPHERE-REFERENCE.md) · [Project priorities](../../ROADMAP.md)
+## Status
 
-For implementation, start with the [landing cards](#landing-cards) and [delivery order](#delivery-order-and-stop-conditions). For model selection, see the [wind-field candidates](#which-wind-to-simulate), [load calculation](#from-an-eddy-to-a-wing-load) and [field measurements](#field-measurements-that-can-decide-between-models).
+| Topic | State |
+| --- | --- |
+| Approaches in both runway directions, gusty final, traveling band, thermal transect | Available from the command line on the Jensen Ugly Stik |
+| Traveling band law | Admitted as an opt-in law for flat-site fixed-wing practice |
+| Turbulence spectrum | Keep the equal-mode spectrum. Field data did not justify a change |
+| Thermals | Keep the single balanced cell. No evidence yet for a population or stronger low-level lift |
+| Terrain, ridge, rotor, obstacle wakes | Research only. Not released |
+| Pilot comparison deck | Ready. Human ratings are pending |
+| **Open** | Field calibration, blinded pilot ratings, display-target timings and the audit steps below |
 
 ## Fly the crosswind approach
 
-From the repository root on Linux, launch the stock Jensen Ugly Stik on final with a north wind. Use `west` to fly the reciprocal approach in the same weather. The simulator places the aircraft 94 m before the threshold, 6 m above the default field, at a trimmed 12 m/s airspeed. Its initial heading compensates for the local wind and trim sideslip. You fly the descent, flare, touchdown and rollout with your usual controls. Restart repeats the approach with the same selected weather. [Approach setup](../../app/scenarios/runway_approach.gd) · [Direct flight entry](../../app/main.gd)
+The aircraft starts 94 m before the threshold, 6 m above the field, trimmed at 12 m/s, with its heading corrected for the wind. The pilot flies the descent, flare and rollout. Restart repeats the same weather. A start with too much crosswind, or with no forward ground speed, is refused. [Setup](../../app/scenarios/runway_approach.gd)
 
 ```sh
 "$(app/get-godot.sh)" --path app -- --approach=east --weather=spatial-crosswind-v1
 ```
 
-For a more demanding final, fly the following authored exercise. It combines a 5 m/s north wind at 10 m with twelve seeded turbulence modes spanning 5–40 m. A lull, an oblique crosswind gust and a second lull peak at simulation times 2.75, 7.5 and 15.5 s. The gusts weaken near the ground. The modes supply rising and sinking air. Each restart repeats the weather so a pilot can compare two flares. Changing the approach direction changes the encounter with the same field. [Gusty crosswind exercise](../../app/data/scenarios/gusty_crosswind_final_v1.json)
+Use `--approach=west` for the reciprocal final. Other conditions:
 
-```sh
-"$(app/get-godot.sh)" --path app -- --approach=east --weather-file=res://data/scenarios/gusty_crosswind_final_v1.json
-```
+| Exercise | Options after `--` | What it teaches |
+| --- | --- | --- |
+| Head or tailwind | `--approach=west --weather=steady`, or `east` for the tailwind | 3 m/s from the west; ground speed at touchdown and roll distance |
+| [Gusty final](../../app/data/scenarios/gusty_crosswind_final_v1.json) | `--approach=east --weather-file=res://data/scenarios/gusty_crosswind_final_v1.json` | 5 m/s north wind, twelve modes, and gusts peaking at 2.75, 7.5 and 15.5 s |
+| [Traveling band](../../app/data/scenarios/traveling_crosswind_final_v1.json) | `--approach=east --weather-file=res://data/scenarios/traveling_crosswind_final_v1.json` | Flying into, with and out of a gust. The band is 200 m wide and moves east at 1 m/s |
+| [Thermal transect](../../app/data/scenarios/convective_core_transect_v1.json) | `--alt=100 --weather-file=res://data/scenarios/convective_core_transect_v1.json` | Lift, then sink, across one 45 m cell |
+| Control | `--approach=east --weather=calm` | Comparison |
 
-To isolate **gust penetration**, fly the traveling band. A 1.5 m/s reference wind blows from north, and a band 200 m wide moves east at 1 m/s. Inside the band its southward increment can reach 2 m/s before ground taper. The eastbound and westbound entries begin outside opposite edges. In the automated eastbound run at 240 Hz, first wheel contact was at 9.000 s with a maximum wheel sink of 0.358 m/s over the 14 s card. The aircraft reached a different part of the band on each approach. [Authored field](../../app/data/scenarios/traveling_crosswind_final_v1.json) · [Equation and input bounds](../WIND-ATMOSPHERE-REFERENCE.md#spatial-parameters)
+### Repeat the measurements
 
-```sh
-"$(app/get-godot.sh)" --path app -- --approach=east --weather-file=res://data/scenarios/traveling_crosswind_final_v1.json
-```
-
-For a **lift-and-sink transect**, start the ordinary eastbound flight at 100 m. A mature, 45 m-radius cell drifts west across the flight path. Its maximum prescribed updraft is 2.5 m/s. Starting at the same location in a stopped-prop 15 m/s glide, the Stik climbed for 2.86 s with a peak climb of 1.13 m/s, then sank at 2.39 m/s as it crossed the return ring. The cell-free control descended throughout. The interactive launch starts in powered level trim, so throttle and flight path affect the encounter. [Convective exercise](../../app/data/scenarios/convective_core_transect_v1.json) · [Matched glide test](../../app/tests/test_thermal_glide_card.gd)
-
-```sh
-"$(app/get-godot.sh)" --path app -- --alt=100 --weather-file=res://data/scenarios/convective_core_transect_v1.json
-```
-
-For comparison, use `--weather=calm`. The wind triangle holds at the initial instant. Wind can change as the aircraft descends or as weather evolves. A start with excessive crosswind or no positive groundspeed along the final is refused. [Available spatial weather](../../app/physics/wind_spatial_presets.gd)
-
-### Land into the wind or with a tailwind
-
-The stock **Steady breeze** preset blows **from the west at 3 m/s**. Fly the two commands separately to feel the change on the same strip. The westbound approach has a headwind and the eastbound approach has a tailwind. Use `--weather=calm` for the middle condition.
-
-```sh
-"$(app/get-godot.sh)" --path app -- --approach=west --weather=steady
-"$(app/get-godot.sh)" --path app -- --approach=east --weather=steady
-```
-
-At the same airspeed, the along-runway ground speed equals the along-runway air velocity plus the wind component. Aerodynamic forces use air-relative velocity. Tire slip and rolling resistance use each wheel’s ground-relative velocity. A steady tailwind therefore carries the aircraft farther during a given flare and gives the wheels more ground speed to dissipate on contact. In wind shear the airspeed can also change during the approach. [Air data](../../app/physics/air_data.gd) · [Wheel kinematics](../../app/physics/ground_wheels.gd)
-
-The following controlled eastbound Stik flights used the same 12 m/s trimmed entry, 6 m above the field and 94 m before the threshold. Each flight received the same recorded sequence of stick and throttle commands through touchdown. Touchdown location is the first wheel crossing relative to the near threshold. Negative distances are short of the runway.
-
-| Uniform wind along the runway | Ground speed at entry | Airspeed at contact | Ground speed at contact | First wheel contact from threshold |
-| --- | ---: | ---: | ---: | ---: |
-| 3 m/s headwind | 9.0 m/s | 10.4 m/s | 7.40 m/s | −16.2 m |
-| Calm | 12.0 m/s | 10.4 m/s | 10.40 m/s | +10.8 m |
-| 3 m/s tailwind | 15.0 m/s | 10.4 m/s | 13.40 m/s | +38.0 m |
-
-On the 100 m strip, the tailwind left 62 m of runway ahead at first contact. The headwind touchdown fell short of the threshold. Pilots can change the aim point, power and flare when flying the same conditions by hand.
-
-To isolate ground roll, the test extends the runway material to 500 m while keeping the original world coordinates at entry. On this surface the simulated Stik rolled **31.0 m**, **87.9 m** and **232.6 m** from first contact to rest in headwind, calm and tailwind respectively, with the engine idling. Distances follow the aircraft CG along the runway. Each stop requires a two-second stationary hold on the wheels. These distances depend on this aircraft, its idle thrust and the simulator’s estimated surface coefficients. [Landing regression](../../app/tests/test_longitudinal_wind_landing.gd) · [Surface coefficients](../../app/data/ground/surface_friction.json)
-
-A separate first-contact check used the Great Planes Extra 300S .60 on the same field. It entered eastbound at N 15 m, E −40 m, 1.2 m above the runway, with the 18 m/s level trim rotated to a −3° flight path and its controls held. At 240 Hz the first wheel touched on tick 250 in all three cases. The along-runway ground speeds were 15.49, 18.49 and 21.49 m/s, while all three true airspeeds rounded to 18.51 m/s. The reference and Linux native solvers agreed to the shown precision. This check ends at first contact. [Extra 300S aircraft definition](../../app/data/aircraft/gp_extra_300s_60.json) · [Trim state construction](../../app/physics/trim.gd)
-
-Run the comparison through a full stop with the following command on a qualified Linux native build. Add `--west` for the reciprocal course. The default CI case measures ground roll from touchdown down to 4 m/s on the uniform runway.
-
-```sh
-python3 tools/godot/run_checked.py --timeout 600 -- "$(app/get-godot.sh)" --headless --path app --audio-driver Dummy \
-  --script res://tests/test_longitudinal_wind_landing.gd -- --backend=native --until-stop
-```
-
-### Repeat the instrumented cases
-
-The headless landing card flies both directions at 240 Hz. It holds the solved commands for the first 0.5 s and compares the air-relative response in calm and uniform wind. Four controlled finals exercise a 1.5 m/s uniform wind and the 5 m/s reference-height spatial preset. A separate fixed-command case holds idle throttle and neutral trimmed axes after the initial hold. The report includes the actual backend, wind, air and ground tracks, sideslip, commands, servo positions, per-wheel contacts and sampled rollout forces. An optional `--record=/absolute/path/to/a-new.orfl` records the complete eastbound controlled spatial case. [Landing card](../../app/tests/test_crosswind_landing.gd) · [Flight log and replay](../FLIGHT-LOGGING.md)
-
-The traveling gust bench moves a prescribed transverse band past a mast, a moving Stik and individual stations on its wing and tail. A separate frozen-tail test reverses the gust and checks that the resulting side force and yaw moment also reverse. The bench checks the production field against a manufactured solution and a matched background. The thermal card uses the installed soaring preset and a matched background with its cell removed. It flies both with the propeller stopped, measuring air-relative sink, ground-relative sink and specific energy. [Band bench](../../app/tests/test_traveling_crosswind_band.gd) · [Thermal glide card](../../app/tests/test_thermal_glide_card.gd)
-
-### Measured Stik response
-
-On Linux x86-64 with Godot 4.8 beta 2, the reference solver and the qualified C++ stage produced identical final state arrays for all eight 240 Hz cases on the default field. This initial eight-case comparison used the native binary with SHA-256 prefix `ea7e8cb02884`. The controlled runs began in trim at 12 m/s. The table reports the initial **air-track** correction, the CG's signed ground velocity toward runway right at first contact, the highest wheel sink at a recorded contact and the smallest wheel-to-edge margin during rollout. A complete exact replay reproduced the eastbound spatial run from tick 0 through tick 11,040. [Landing assertions](../../app/tests/test_crosswind_landing.gd) · [Wheel force diagnostics](../../app/tests/crosswind_wheel_metrics.gd)
-
-| Wind | Final | Air-track correction | Touchdown drift | Max wheel sink | Min runway margin |
-| --- | --- | ---: | ---: | ---: | ---: |
-| Uniform 1.5 m/s | East | −7.18° | +0.51 m/s | 0.35 m/s | 1.43 m |
-| Uniform 1.5 m/s | West | +7.18° | −0.50 m/s | 0.35 m/s | 1.19 m |
-| Spatial 5 m/s at 10 m | East | −22.34° | +0.82 m/s | 0.39 m/s | 2.78 m |
-| Spatial 5 m/s at 10 m | West | +22.34° | −0.81 m/s | 0.39 m/s | 2.84 m |
-
-At matched CG heights on the two spatial finals, the lateral ground velocity was +0.04 m/s eastbound and +0.01 m/s westbound at 3 m. At 0.5 m it had reached +0.96 and −0.93 m/s while the crosswind had fallen to 2.42 m/s. These values use linear interpolation between the 10 Hz observations before first contact. They show the drift that developed while the test pilot aligned the fuselage during the flare.
-
-The spatial wind at the datum fell from 4.56 m/s at entry to about 1.86 m/s at first contact. The eastbound left main wheel was moving 1.85 m/s to its right at contact, and its sampled lateral force opposed that motion. The westbound right main wheel showed the opposite signs. Holding idle and neutral trimmed axes after 0.5 s produced a different result in the same field. Both aircraft contacted the ground short of the runway and subsequently struck the airframe. Their maximum wheel sinks were 2.39 and 2.59 m/s. Throttle, elevator and lateral control all differed from the controlled flights. This comparison measures their combined effect.
-
-In the authored gusty exercise the eastbound controlled flight first touched at 8.90 s, with 0.39 m/s maximum wheel sink over its first 12 s. In a separate dead-stick soaring run the Stik still descended at 0.29 m/s in a 1.20 m/s rising core. It sank at 1.78 and 1.93 m/s in the inbound and outbound return ring. The matched background glide averaged 1.62 m/s of sink. These are simulated responses for the tested aircraft, clocks and controls. Field calibration, blinded pilot evaluations and target-device timing remain open. [Gusty exercise](../../app/data/scenarios/gusty_crosswind_final_v1.json) · [Soaring comparison and energy budget](../../app/tests/test_thermal_glide_card.gd)
-
-At 45° bank with the propeller stopped, the still-air sink was 1.674, 1.796 and 1.977 m/s at 13, 14 and 15 m/s respectively, in both turn directions (rounded). At 13 m/s a 12 s centered turn stayed inside the drifting 35 m core throughout. The Stik sampled a mean 0.69 m/s updraft and descended at 0.915–0.917 m/s. Shifting the orbit center 55 m put both turns outside the core for the entire scan. The mean wind there was 0.092 m/s down and the Stik sank at 1.774–1.776 m/s. Each run measured actual bank, airspeed, sideslip, control margin and energy height. At 11 and 12 m/s the tested 45° trim search failed to converge. Those two points do not establish a stall boundary. [Stopped-prop banked glide card](../../app/tests/test_banked_thermal_glide.gd)
-
-A separate 4 m band crossed the Stik at 2 m/s peak gust while the aircraft held its trim commands. Peak body yaw rates were 0.11211, 0.11211 and 0.11212 rad/s at 240, 480 and 960 Hz. At the common 1.25 s endpoint the successive trajectory position differences fell from 0.91 to 0.25 µm. Integrating the first-stage force in fixed NED axes gave successive impulse differences of 0.000810 and 0.000405 N·s. The corresponding moment-impulse differences were 0.0000404 and 0.0000202 N·m·s. On the wider authored final, the same 240 Hz command tape first contacted at 9.0000, 9.0229 and 9.0281 s. The 28 ms coarse-to-fine difference is material for interpreting flare timing. These refinements use the same continuous field and leave normal flight at 240 Hz. [Free-flight and touchdown refinement](../../app/tests/test_traveling_band_flight.gd)
-
-The Linux build that includes the traveling band passed 19 native installation gates, including detection of a deliberately altered kernel. Across the weather-stage suite, all 59,612 comparisons matched the reference. A 64-tick crossing exercised 256 C++ stages while the band increment reached 1.99995 m/s. Each backend recorded and exactly replayed its own 3,360-tick landing. The two exported trajectories were byte-identical from entry through rollout. The traveling-band and convective player launch commands also recorded and exactly replayed 3,276 ticks through the native backend in headless runs. The older 11,040-tick reference tape retained zero measured trajectory and attitude error in candidate replay. [Engine and solver identities, replay hashes and measured errors](../../research/rc-airfield-wind/linux-flight-results.json)
-
-To repeat the controlled landing, run the following from the repository root with a qualified Linux native build. Use a fresh output name each time. Replace `native` with `gdscript_reference` and choose a second output name for the reference run.
+Use a qualified Linux native build and a new output name each time.
 
 ```sh
 mkdir -p tmp
+python3 tools/godot/run_checked.py --timeout 600 -- "$(app/get-godot.sh)" --headless --path app --audio-driver Dummy \
+  --script res://tests/test_longitudinal_wind_landing.gd -- --backend=native --until-stop
 python3 tools/godot/run_checked.py --timeout 360 -- "$(app/get-godot.sh)" --headless --path app --audio-driver Dummy \
   --script res://tests/test_traveling_band_flight.gd -- --backend=native --contact-refinement --record="$PWD/tmp/band-native.orfl"
 python3 tools/flight_log/flight_log.py replay tmp/band-native.orfl --godot "$(app/get-godot.sh)" --out tmp/band-native-replay
 ```
 
-### Public field comparisons and release decisions
+Other cards: [crosswind landing](../../app/tests/test_crosswind_landing.gd) · [band arrival](../../app/tests/test_traveling_crosswind_band.gd) · [thermal glide](../../app/tests/test_thermal_glide_card.gd) · [banked thermal glide](../../app/tests/test_banked_thermal_glide.gd)
 
-The SPLASH sonic measured three velocity components at a nominal 4.62 m at Kettle Ponds Annex, Colorado. We fitted the current equal-mode spectrum, four wavelength-group weights and an independent temporal OU spectrum to one hour on June 15, 2022. For the mean-speed-matched June 25 hour, relative band-energy RMSE was 0.793, 0.722 and 0.694 respectively. On the same-clock June 25 holdout it was 3.225, 4.597 and 5.418. In the matched case, measured along-wind energy at 0.02–0.10 Hz was 0.162 m²/s². The equal and weighted fields delivered only 0.00355 and 0.00938 m²/s². The weighted candidate gains on one comparison and loses on the other. Keep the existing production spectrum. The sonic measures one point on an alpine meadow, so this experiment leaves spanwise coherence, station-load spectra and near-runway gust rates unresolved. [Measurements and processing](https://doi.org/10.5281/zenodo.10313895) · [Reproduce the field comparisons](../../research/rc-airfield-wind/field/README.md)
+### Measured Stik response
 
-A second experiment addresses the wingspan scale. HATS measured two sonics 0.63 m apart across the mean wind at approximately 5.15 m AGL. At nondimensional streamwise wavenumber near one, the published vertical-velocity coherence curves read roughly 0.15–0.25 in the stable case and 0.25–0.35 in the unstable case. With the same spacing and an assumed 3.8 m/s mean, both simulated spectra gave about 0.714. The comparison suggests too much spanwise coherence for these cases, even after reweighting the energy bands. The plotted ranges are visual estimates. The original high-rate records, inflow and uncertainty for those runs would be needed to fit the field. [HATS observations, Fig. 11](https://backend.orbit.dtu.dk/ws/files/132539279/Chougule_us_2017_JAS_buoyRDT_5param_.pdf#page=17) · [Reproduce the two-point comparison](../../research/rc-airfield-wind/field/hats_coherence.py)
+These are simulated results for the recorded build and test pilot, not measurements of a real aircraft. [Identities, hashes and errors](../../research/rc-airfield-wind/linux-flight-results.json)
 
-The Askervein benchmark tests whether topography can explain a measured spatial change in wind. On a 10 m mast transect held out from fitting, a simple elevation-and-grade regression reduced fractional speed-up RMSE from 0.347 for the flat baseline to 0.204. Its largest miss was 0.424. The stations shared one inflow event. These data support terrain-dependent mean flow at that hill. They supply neither an independently verified three-dimensional velocity field for the default runway nor a time-resolved rotor. Keep the terrain model offline. [Wakebench measurements and terrain](https://zenodo.org/records/4095052) · [Transect comparison](../../research/rc-airfield-wind/field/askervein.py)
+| Wind | Final | Air-track correction | Touchdown drift | Max wheel sink |
+| --- | --- | ---: | ---: | ---: |
+| Uniform 1.5 m/s | East / West | −7.18° / +7.18° | +0.51 / −0.50 m/s | 0.35 m/s |
+| Spatial 5 m/s at 10 m | East / West | −22.34° / +22.34° | +0.82 / −0.81 m/s | 0.39 m/s |
 
-NASA flew a modified 4.27 m, 6.8 kg RC sailplane with a measured minimum sink near 0.4 m/s and a reported mean height gain of 172 m across 23 thermal encounters. This provides a physical check on the distinction between updraft speed and aircraft climb. Applying that sailplane’s minimum sink to the Stik would overpredict its climb. Use each airframe’s own banked sink polar and centerline history. The NASA encounter series covers a different aircraft, terrain and altitude range. [Allen, *Guidance and Control of an Autonomous Soaring UAV*, pp. 4, 14–22](https://ntrs.nasa.gov/api/citations/20070005019/downloads/20070005019.pdf)
+- With the same recorded commands, first contact was at −16.2 m with a 3 m/s headwind, +10.8 m in calm and +38.0 m with a tailwind. On a 500 m test strip the roll was 31.0, 87.9 and 232.6 m.
+- Holding idle and neutral controls in the spatial crosswind ended with the airframe striking the ground, in both directions.
+- In a dead-stick glide the Stik still sank at 0.29 m/s inside a 1.20 m/s core. Updraft speed is not climb rate.
+- Refining the band flight from 240 to 960 Hz moved first contact by 28 ms. That matters when judging flare timing.
+- The compared native and reference trajectories were identical.
 
-### Fly the masked pilot comparison
+## Public field comparisons and release decisions
 
-One pilot flies twelve short trials. The first four in each direction cover calm, the steady reference profile, the traveling band and the turbulent final. Two more in that direction repeat one exact weather file and introduce a new realization. A transfer band moves its leading edge by 24–40 m. A transfer turbulent final changes its mode seed. Groups of eight participants balance condition order and runway direction. Use a fresh seed and the next zero-based participant number on enrollment. [Deck generator and launcher](../../research/rc-airfield-wind/pilot_deck.py)
+| Data | Result | Decision |
+| --- | --- | --- |
+| [SPLASH sonic, 4.62 m](https://doi.org/10.5281/zenodo.10313895) | Band-energy error for equal modes, weighted modes and OU: 0.793, 0.722, 0.694 on the matched hour; 3.225, 4.597, 5.418 on the holdout | Keep the production spectrum. One sensor cannot settle wing-to-wing coherence |
+| [HATS, two sonics 0.63 m apart](https://backend.orbit.dtu.dk/ws/files/132539279/Chougule_us_2017_JAS_buoyRDT_5param_.pdf#page=17) | Measured coherence read by eye: 0.15–0.35. Simulated: about 0.714 | The field is probably too coherent across a wing. The original records are needed to fit it |
+| [Askervein hill](https://zenodo.org/records/4095052) | Speed-up error fell from 0.347 to 0.204 with a simple terrain fit; largest miss 0.424 | Keep the terrain model offline |
+| [NASA soaring UAV](https://ntrs.nasa.gov/api/citations/20070005019/downloads/20070005019.pdf) | Mean gain 172 m over 23 thermals with a 0.4 m/s sink sailplane | Use each airframe's own banked sink. Do not apply this to the Stik |
+
+[Reproduce the comparisons](../../research/rc-airfield-wind/field/README.md)
+
+## Open work
+
+Rules for every step:
+
+- Freeze source, configuration, engine, backend and inputs first. Contract fixes, law changes and optimizations go in separate commits.
+- A changed law gets a new version. Old recordings replay under their own law or are refused with a message.
+- For forces or handling, compare a baseline and a candidate flight log on the same ticks and command tape, and record `solver_changed`. A changed start needs separate resets. [Workflow](../FLIGHT-LOGGING.md#compare-a-physics-change)
+- A failed comparison narrows the claim or repairs the responsible law. Never add shake, attitude kicks, lift bonuses or weather multipliers per aircraft.
+- `M5-W-AUD-22` names two things: the finished **WOPT-02 observer reuse**, and the open **Phase 5 field calibration**. Always say which one.
+
+### Phase 0 — Freeze a useful baseline
+
+| Step | Work | Done when |
+| --- | --- | --- |
+| M5-W-AUD-00 | Record provider, aircraft, session and native inputs for each run | A manifest identifies every input |
+| M5-W-AUD-01 | Add failing tests for F01–F10 and a vehicle/weather route matrix | Each defect has a test that fails before its fix |
+| M5-W-AUD-02 | Record calm, OU, spatial, gust, thermal and powered-gradient tapes for conventional, tailless, glow, shaft, electric and turbine aircraft | All replay exactly, and each tape is shown to meet its gust or gradient |
+
+### Phase 1 — Correct route, cue and planning inputs
+
+Physics laws stay unchanged.
+
+| Step | Work | Done when |
+| --- | --- | --- |
+| M5-W-AUD-03 · F03 | Share the airplane's weather command-line parser with the helicopter launch | Helicopter options apply or fail visibly. No silent calm |
+| M5-W-AUD-04a · F17 | Hand launch uses the initial combined wind for RPM and heading. Launch velocity stays ground-relative | MoonRunner headwind, tailwind and seeded turbulence starts match an independent calculation. Compare fresh resets, because replay does not rerun the start |
+| M5-W-AUD-06 · F05 | Put the player's `wind_ned` at the common tick in the companion snapshot. The pilot code already reads it | Predictions use the player's wind. Observers change no physics or random state |
+| M5-W-AUD-07 · F08 | Sample wind at the listener, vegetation and campfire instead of at the aircraft. Sock and flags already do this. Aircraft airflow sound stays separate | Moving the aircraft does not move fixed cues. Bad samples have a safe fallback. Reviewed at 1080p with sound |
+| M5-W-AUD-08 · F09 | Remove the windsock's frame-rate dependence | 30, 60 and 144 FPS agree, or a stated bound holds. Pause, rewind and gaps over 0.5 s stay defined |
+| M5-W-AUD-09 · F10, F16 | Show domain limits, usable horizon and finite gust or thermal life. Mark "Realistic" as unvalidated. The gust-replacement warning exists | Leaving the domain gives a clear message. Thermal scenarios have clearance above their useful region |
+
+Smoke and debris may keep an approximate wind.
+
+### Phase 2 — Enforce field and stage contracts
+
+| Step | Work | Done when |
+| --- | --- | --- |
+| M5-W-AUD-10 · F06 | `matches_stage` also checks time, model and provider, including the native preview | Stale time, model or provider is refused. Valid reuse still works |
+| M5-W-AUD-11 · F07 | Validation and evaluation use the same interval test | `start=.2, duration=.5, new_start=.7` and thermal `999.9, 120.2, 1120.1` agree. Other configurations keep their bytes |
+| M5-W-AUD-12 · F01 | Correct the wrong smoothness comments. If smooth crossing is needed, use a height envelope whose first and second derivatives vanish at floor and top, under a new law name | Slopes, divergence and flux converge at `h=0,H` and `r=0,4R,5R` |
+| M5-ATM-AUD-01 · F11 | Measure `div(rho W)` with the vertical air column. Accept a bound or build a density-weighted law | Mass residuals are reported on boxes that cut the core. Constant density gives the reference result |
+| M5-W-AUD-13 · F14 | Settle the weak `Environment.wind` noise check | Both functions handle bad noise in a declared way. Valid input is unchanged |
+
+### Phase 3 — Qualify numerics and force ownership
+
+Required before claiming strong gradients, realistic soaring or more vehicles.
+
+| Step | Work | Done when |
+| --- | --- | --- |
+| M5-W-AUD-14 · F12 | Measure component RMS, covariance, spectra and time behavior over several seeds | Results match independent finite-mode and OU statistics within stated uncertainty |
+| M5-W-AUD-15 | Fly the same analytic field at 240, 480 and 960 Hz across joins, rings, gust ends and domain edges | Errors converge in a declared norm. Tolerances are fixed first. Do not claim fourth order |
+| M5-W-AUD-16 | Add a ledger of each force's owner | The parts sum to the total. Rotation, wash and moment transfer each appear once. Mirrored gradients mirror the roll |
+| M5-W-AUD-17 | Measure how the point-inflow law differs from older routes at nonzero body rate | The hub `omega × r` effect is known. Any unification is a new version |
+| M5-W-AUD-18 | Test wing-to-tail response in gradients | The held-wake domain has stated limits. New wake transport must not count tail force twice |
+| M5-W-AUD-19 | Make native weather coverage explicit in the oracles | Both weather oracles pass with `include-spatial=true`. A missing platform counts as unavailable, not passed |
+
+### Phase 4 — Optimize measured cost without changing the field
+
+| Step | Work | Done when |
+| --- | --- | --- |
+| M5-W-AUD-20 | Profile full sessions on a quiet host with 8, 24 and 64 modes, active gusts and thermals | Distributions name the backend, host and workload, and separate physics, observers and rendering. 1920×1080 comes first |
+| M5-W-AUD-21 · F14 | Remove the largest repeated work, such as fixed station geometry and batched points. WOPT-01 is done | Paired runs show identical bytes and a full-session gain. No stale geometry after fuel, damage or reset |
+
+An optimization must not lower modes, skip stations, vary weather by aircraft, reduce the physics rate or change interpolation. Gate P asks for ≤500 µs per tick at the p95 of 120-tick batch averages. Report single-tick tails separately and compare them with the 4,167 µs tick. [Gate P](../../ROADMAP.md#phase-h--state-contract-and-measured-headroom) · [Workloads](../tools/physics.md#spatial-wind-workload-verification-and-timing)
+
+Four native approaches on a shared i5-10500 gave a p95 of 1.055–1.822 ms, above the target. The noise hides the band's own cost. Repeat on an idle host:
+
+```sh
+python3 tools/godot/run_checked.py --timeout 240 -- "$(app/get-godot.sh)" --headless --path app --audio-driver Dummy \
+  --script "$PWD/research/rc-airfield-wind/probe_band_cost.gd" -- --output="$PWD/tmp/band-cost.json"
+```
+
+### Phase 5 — Validate physical claims and release presets
+
+| Step | Work | Done when |
+| --- | --- | --- |
+| M5-W-AUD-22 · field calibration | Compare public wind data with the profile, modes and thermals | Calibration and holdout records are separate. Uncertainty and valid heights are stated, and failed fits are kept |
+| M5-W-AUD-23 | Compare trim, crosswind landing, gust response and thermal glide with an identified real aircraft | Mass, CG, propeller and controls match. Climb is compared only after subtracting banked still-air sink |
+| M5-W-AUD-24 | Close the W-A steady and W-B variable wind pilot gates | Order is masked, calm is included and disagreement is recorded. Changing a default also needs a preference migration |
+
+### Phase 6 — Extend only demonstrated missing capabilities
+
+Each step waits for a scenario that needs it.
+
+| Step | Trigger and work | Required evidence |
+| --- | --- | --- |
+| M5-W-AUD-25 | Companions need spatial weather: share one provider and world epoch | Equal wind at the same point and time, whatever the query order. Resetting one agent does not reset the world |
+| M5-W-AUD-26 | Thermals must evolve: add explicit surface heating | Heat source and zero-heat case are defined. Held-out drift, radius, strength and life match. Never infer heat from a sunny sky |
+| M5-W-AUD-27 | A site needs ridge or obstacle flow | See [obstacle rules](#terrain-and-obstacle-rules) |
+| M5-W-AUD-28 · F15 | Rotorcraft need richer weather: add disk sampling and rotor laws that respond to density and axial inflow | Thrust, torque and hover match at equal density. Start, trim, replay and native parity pass |
+| M5-W-AUD-29 | Data shows the mode spectrum is inadequate: test an existing reference first | Two-point and time statistics improve at acceptable full cost. A path-filtered Dryden trace stays an analysis tool |
+
+**Finished:** M5-W-AUD-04 Home check for helicopter weather · M5-W-AUD-05 cloud reference wind · WOPT-01 (part of M5-W-AUD-21) · WOPT-02 (recorded as M5-W-AUD-22). Evidence is in the [reference](../WIND-ATMOSPHERE-REFERENCE.md#historical-evidence). M5-W00…08 and M5-ATM-1…4 keep their original meanings.
+
+## Rules for the physics
+
+### Signs on an approach
+
+For runway bearing `chi`, `t = (cos chi, sin chi)` points along the runway and `r = (-sin chi, cos chi)` points right. Headwind is `H = -W·t`. Crosswind toward the right is `C = W·r`. In level flight at airspeed `V` with zero sideslip:
+
+```text
+correction = arcsin(-C / V)
+ground speed along runway = V cos(correction) - H
+```
+
+The approach is possible only if `|C| ≤ V` and that ground speed is positive. For the crosswind preset at 12 m/s, the correction is 24.6° at 10 m, 22.3° at 6 m, 17.5° at 2 m and 11.6° at 0.5 m. A pilot who holds the high crab angle into the flare will overcorrect.
+
+A steady crosswind costs no lift. Losing 2 m/s of headwind at 12 m/s cuts dynamic pressure to 0.694 of its value. Wind test pilots must control airspeed and sideslip from **air** data. Tire slip and track use **ground** velocity. [FAA glider handbook, chapter 5](https://www.faa.gov/regulations_policies/handbooks_manuals/aviation/glider_handbook/gfh_chapter_5.pdf)
+
+### From a gust to a load
+
+- Each station's air velocity includes its own wind and `omega × r`. Forces are moved to the CG with the full arm.
+- A small upgust changes incidence by about `w/V` radians. At 12 m/s, 1 m/s gives about 4.8°, and near stall the linear estimate already fails.
+- An upgust on the right wing gives a **negative** roll moment. For a rectangular strip wing with `w = a·y`, lift does not change and `ΔMx = -q S CLα a b² / (12V)`. Use this as an independent test of sign and geometry.
+- Test a narrow gust between the six wing stations too. It can load a real wing and miss every station.
+- For load statistics use `J Σ Jᵀ` with the cross-station terms. Dropping them underestimated roll variance by 44.4% in one audit. [Audit](../../external%20Audits/seeded-wind-joint-statistics-cusp-timestep-review-181d7ca.md)
+- If errors survive station refinement, compare a Küssner response with the quasi-steady sections. Stateful corrections belong to the aircraft and need replay support. [Wing–gust experiment](https://link.springer.com/article/10.1007/s00348-018-2586-0)
+
+### Choosing a wind model
+
+| Candidate | Rule |
+| --- | --- |
+| Existing curl modes | Keep them if calibrated parameters fit held-out data. The 2 m minimum wavelength and wall taper limit detail near the flare |
+| Dryden or von Kármán path spectra | Cheap comparison only. They cannot say which wing meets a gust first. Adding angular gusts to station gradients counts roll twice. [NASA](https://ntrs.nasa.gov/citations/20190000875) |
+| Weighted spatial modes | First replacement to try. Verify the covariance after the wall taper. [Mann](https://doi.org/10.1017/S0022112094001886) · [Kaimal et al.](https://doi.org/10.1002/qj.49709841707) |
+| Offline wind box, such as TurbSim | Independent comparison. Record scale, wraparound and coordinates. [Guide](https://openfast.readthedocs.io/en/v4.0.5/_downloads/cb14d3e2d3533d76e405d730fea19846/TurbSim_v2.00.pdf) |
+
+- Fit the neutral height profile first. Add stability only if errors follow it. Roughness length is neither grass height nor tire friction. [NCAR method](https://www.eol.ucar.edu/content/calculation-roughness-length-and-displacement-height)
+- Keep a stationary background as the control. Add bursts only if they improve held-out gust and calm durations. [Observed intermittency](https://repository.library.noaa.gov/view/noaa/43129/noaa_43129_DS1.pdf)
+- A finite gust patch needs a return flow. Multiplying wind by a footprint creates air. The band avoids this because its flow runs along the band.
+- State averaging time and sensor bandwidth for every quoted gust. Compare models after the same filtering, and keep phase as well as coherence. [Spanwise measurements](https://doi.org/10.1017/S0001924000006412) · [HATS array study](https://researchmgt.monash.edu/ws/portalfiles/portal/41411526/41411442_oa.pdf)
+- Epoch and seed mix into 32 bits, so two configurations can share a mode pattern. Check for duplicates in statistical runs.
+
+### Thermals and energy
+
+The stock cell gives 0.115 m/s of lift at 20 m, 0.600 at 50 m and 1.200 at 100 m on its axis. Weak lift at circuit height is expected.
+
+1. Qualify one cell with the propeller stopped: measure still-air sink, then straight crossings and circles both ways.
+2. Change the vertical shape only if measured profiles justify it. Derive both velocities from one streamfunction. A second uniform sink would break the balance. [NASA updraft model](https://ntrs.nasa.gov/citations/20060004052)
+3. Build a population only after that, from a physical surface buoyancy flux `B0` and mixed depth `zi`, with `w* = (B0·zi)^(1/3)`. Zero flux gives no new cells. [Scaling](https://journals.ametsoc.org/abstract/journals/atsc/55/4/1520-0469_1998_055_0580_tsadri_2.0.co_2.xml)
+4. If shear tilts the core by `c(h,t)`, add `w·∂c/∂h` to the horizontal velocity to conserve volume. [Lidar observations](https://amt.copernicus.org/articles/16/5103/2023/)
+
+Check flights with energy height `He = -D + |v_air|²/(2g)`, at constant mass with the datum at the CG:
+
+```text
+dHe/dt = v_air·F/(m g) - W_D - v_air·[∂W/∂t + (∇W) v_ground]/g
+```
+
+`F` excludes gravity. This is a diagnostic. Never add the wind derivative as a force. [Derivation](../../external%20Audits/wind-production-experiments-sensitivities-energy-347905c.md)
+
+### Terrain and obstacle rules
+
+Start with one obstacle whose shape and inflow can be measured. Soil microrelief and tree meshes are not wind geometry.
+
+| Mechanism | Required before release |
+| --- | --- |
+| Porous fence or tree belt | Reproduce measured mean deficit, vertical flow and fluctuations at several distances, with a held-out transect. A mean deficit alone releases mean shelter only. [USDA fences](https://www.ars.usda.gov/ARSUserFiles/30200525/1124%20Turbulent%20velocity%20fluctuations%20and%20vertical%20flow%20as%20affected%20by%20windbreak%20porosity.pdf) |
+| Attached ridge lift | Flow follows the slope, vanishes on flat ground, reverses with the wind and converges with the grid. A log law by local height fails this. A separated rotor or valley wind needs its own evidence |
+| Rotating eddy | A smooth finite core with zero speed on its axis, finite life and closed support. [Vortex measurements](https://doi.org/10.1029/2003JE002161) |
+| Downburst | A separate storm scenario checked against an independent event at real scale. A signed thermal or a drawn storm does not qualify. [NASA model](https://ntrs.nasa.gov/citations/19880018674) · [JAWS](https://ntrs.nasa.gov/citations/19840064034) · [Sky plan](sky-clouds-weather.md) |
+
+## Acceptance
+
+### Landing cards
+
+Record aircraft, controls, start, field and runway with every result. Include calm runs and failed approaches. A crash rate is never a tuning target.
+
+| Card | Change | Compare |
+| --- | --- | --- |
+| Steady crosswind, both ways | Low wind first, then the preset | Heading, air track, ground track and sideslip at matched heights |
+| Shear, lull and gust | Onset before flare, in flare and after contact. Never triggered by the player's action | Local wind, airspeed, peak and time of roll, pitch and yaw, sink, control left |
+| Aligned or drifting touchdown | Crab removal, wing-low, rollout, go-around | Control limits, wheel order, per-wheel slip and force, bounce, runway margin. Tire work must oppose slip |
+| Uneven gust along the span | Narrow upward patch from tip to tip | Fine integral against six stations. Report the smallest resolved width |
+
+### Field measurements
+
+- Record sensor height, exposure, surface, clock, response and averaging. Proposed start: 20 Hz sonic wind and 50–100 Hz motion and controls. A 20 ms timing error is 7.2° of phase at 1 Hz.
+- One sonic measures one point. Two synchronized sonics can measure shear or coherence along their separation. A pitot cannot give three wind components.
+- CASES-99 removes mean vertical wind, so it cannot show ridge lift. [CASES-99](https://www.eol.ucar.edu/content/sample-rate-isff-data-cases99) · [TRACER UAS](https://essd.copernicus.org/articles/16/2525/2024/) · [Data inventory](../research/flight-dynamics/rc-validation-library-2026-10-18/wind-weather/sources.json)
+- Set tolerances before fitting. Hold out whole days and wind sectors. If two models tie, keep the cheaper one. If none fits, narrow the claim. [Motion bias](https://amt.copernicus.org/articles/14/173/2021/) · [SUMO trial](https://amt.copernicus.org/articles/9/4901/2016/)
+
+### Masked pilot comparison
+
+Each pilot flies twelve trials: calm, steady, band and turbulent in both directions, plus one repeat and one new realization per direction. Groups of eight balance the order. Use the next participant number and a fresh seed. [Deck](../../research/rc-airfield-wind/pilot_deck.py)
 
 ```sh
 python3 research/rc-airfield-wind/pilot_deck.py prepare tmp/pilot-001 --participant 0 --seed 814205
 python3 research/rc-airfield-wind/pilot_deck.py fly tmp/pilot-001 --trial 1 --godot "$(app/get-godot.sh)"
 ```
 
-The facilitator keeps `operator-key.csv` and starts each numbered trial. Leave the normal field cues visible. Record transmitter, calibration profile, rates, camera, assistance, display configuration and executing physics backend once per block and check them again after reconnects. End each trial normally so its numbered ORFL closes. Before revealing the key, record the outcome, 0–10 workload and realism ratings, perceived wind and cue or control comments in `pilot-ratings.csv`. The two short scales are local questions. Report individual ratings, go-arounds and excursions, alongside contact drift and wheel sink where available. Published soaring flights and automated approach cards cannot supply pilot ratings for this build. [ORFL verification](../FLIGHT-LOGGING.md) · [NASA’s separate multidimensional workload instrument](https://www.nasa.gov/human-systems-integration-division/nasa-task-load-index-tlx/)
+The facilitator keeps `operator-key.csv` and starts each trial. Record transmitter, calibration, rates, camera, display and backend once per block. Before revealing the key, enter outcome, workload (0–10), realism (0–10), perceived wind and comments in `pilot-ratings.csv`. Report individual ratings, go-arounds and excursions. Automated flights cannot replace pilot ratings.
 
-## What the airplane encounters today
+### Practice conditions to offer
 
-| Path | Implemented behavior | Consequence for this work |
-| --- | --- | --- |
-| Uniform wind | Mean wind, repeating cosine gusts and optional three-component Ornstein–Uhlenbeck (OU) noise. The session owns the seeded OU endpoints and interpolates inside a tick. Fresh interactive flights use the Normal preset. [Configuration](../../app/physics/wind_config.gd) · [OU process](../../app/physics/wind_turbulence.gd) | A useful temporal control. All stations see the same ambient disturbance. A uniform updraft can test drift and energy but cannot roll the airplane by lifting one wing first. |
-| Spatial wind | Weather v5 selects a bounded flat-site provider. It combines a neutral height profile, smooth shear layers, finite horizontal gust events, and up to 64 seeded curl modes. The agenda events cover the horizontal plane at once. Nested v3 also admits one translating transverse band with compact normal support. Modes vary across space and have intrinsic time evolution and reference-wind advection. Legacy gust and OU amplitudes must be zero in v5. [Provider](../../app/physics/wind_spatial_field.gd) · [Admission](../../app/physics/wind_spatial_config.gd) | The Crosswind preset is 5 m/s FROM north at 10 m. Gusty has 24 events with a last end near 1,797 s. The day-long validity horizon supplies no further gust events. Modal RMS and the coherence-time input do not specify a measured component spectrum or decorrelation time. |
-| Thermals and air | A spatial v2 cell has a core, a return annulus, radial flow, finite life and horizontal drift. The soaring preset has one 35 m-radius, 200 m-top cell, peak 1.2 m/s, born at 15 s and active for 360 s. Atmosphere can supply uniform or column density independently. [Cell](../../app/physics/wind_thermal_field.gd) · [Presets](../../app/physics/wind_spatial_presets.gd) · [Atmosphere](../../app/physics/atmosphere.gd) | Working rise and sink provide the control for a population of thermals. No buoyancy forcing, evolving population, terrain rotor or valley wind is qualified. The cell top equals this preset's domain ceiling. A banked aircraft can put a station outside before its datum reaches the ceiling. |
-| Aircraft and ground | At each spatial RK stage the adapter samples the datum, six wing stations, applicable tail and propulsion points. Wash can request the ambient flow at its own force arms. Spatial aero adds the difference between perturbed and reference section loads to the baseline, with reference wing wake held. Ground contact uses ground-relative point velocities. [Station geometry](../../app/physics/wind_aircraft_flow.gd) · [Aerodynamics](../../app/physics/aero.gd) · [Slipstream](../../app/physics/slipstream.gd) · [Contact](advanced-ground-flight-physics.md) | Differential loads already exist. Fast gust penetration, gradient-driven wing-to-tail wake and separated flow need independent evidence. Spatial hub inflow can include rotational velocity where a legacy route uses datum inflow. Uniform-field equality applies to the matched aero increment within its law. |
-| Session, scenarios and observers | The session installs accepted weather at reset. Spatial queries use NED metres and simulation seconds, including stage position and world epoch. Native code receives the prepared coefficients. Natural Random's existing recipe uses v3. Pole heads and flags can read local spatial wind, while other scenery, sound and cloud transport have separate sampling paths. [Flight session](../../app/sim/flight_session.gd) · [Native snapshot](../../app/sim/native/weather_adapter.gd) · [Scenario admission](../../app/scenarios/scenario_config.gd) · [Observer audit](../WIND-ATMOSPHERE-REFERENCE.md#ui-scenarios-companions-and-presentation) | Preserve a common world for every physical query. A moving aircraft, a mast, a listener and a cloud layer need explicit observation locations. Confirm the actual backend and each consumer's admitted weather. |
-
-Fixed-wing flight is the first deployment. The playable helicopter admits a narrower uniform-weather set, the FPV quad and blimp admit bounded calm/steady wind, and road vehicles have their own environment. Companions currently refuse v5. Richer rotor inflow, a common companion epoch and aircraft-generated trailing wakes would each require a separate coupling and qualification decision. Atmospheric eddies and the airplane's own propwash already have different owners. [Vehicle boundaries](../WIND-ATMOSPHERE-REFERENCE.md#helicopter-multirotor-airship-and-ground-vehicles) · [Companion and rotor gates](../WIND-ATMOSPHERE-ROADMAP.md#phase-6--extend-only-demonstrated-missing-capabilities)
-
-## A checkable approach on an open strip
-
-Use horizontal north/east axes, bearing $\chi$ clockwise from north, runway unit vector $\mathbf t=(\cos\chi,\sin\chi)$ and rightward vector $\mathbf r=(-\sin\chi,\cos\chi)$. A meteorological wind **from** $\theta$ gives $\mathbf W_h=-U(\cos\theta,\sin\theta)$. Report $H=-\mathbf W_h\cdot\mathbf t$ as positive headwind and $C=\mathbf W_h\cdot\mathbf r$ as positive air motion toward runway right. In steady level flight, holding the centerline at horizontal airspeed $V_{a,h}$ requires an air-track correction $\delta=\arcsin(-C/V_{a,h})$. Heading equals that air track in zero sideslip. Check feasibility $|C|\le V_{a,h}$ and positive forward ground speed $V_{a,h}\cos\delta-H$. Report an infeasible track explicitly.
-
-For the current crosswind preset and the Stik test pilot's illustrative 12 m/s, the neutral profile gives the following instantaneous wind triangle. The row at 0.5 m describes the **wind sample**, not a trim target for a wheel in contact. These values follow from $U(h)=5\ln(h/0.03)/\ln(10/0.03)$ in the logarithmic portion of this preset. [Preset parameters](../../app/physics/wind_spatial_presets.gd) · [Stik approach fixture](../../app/sim/landing_maneuver.gd)
-
-| Height above the preset datum | Crosswind toward the right on the eastbound final | Required upwind correction at 12 m/s |
-| --- | ---: | ---: |
-| 10 m | 5.00 m/s | 24.6° left |
-| 6 m | 4.56 m/s | 22.3° left |
-| 2 m | 3.61 m/s | 17.5° left |
-| 0.5 m | 2.42 m/s | 11.6° left |
-
-On the reciprocal final the signs reverse. A pilot holding the 10 m crab angle into the flare would overcorrect as the crosswind diminishes. A loss of **headwind** gives a different response. At fixed inertial velocity and attitude, a headwind decrease of 2 m/s from a 12 m/s axial airspeed reduces dynamic pressure to $(10/12)^2=0.694$ of its previous value, before the aircraft accelerates or the pilot responds. A steady crosswind alone creates no mandatory loss of lift in a properly trimmed crab. Use these as independent inputs. The FAA describes headwind loss near the surface and unequal wind on the wings of a banked glider. Its examples inform the mechanism. The Stik supplies its own trim, control authority and speeds. [FAA Glider Flying Handbook, chapter 5](https://www.faa.gov/regulations_policies/handbooks_manuals/aviation/glider_handbook/gfh_chapter_5.pdf)
-
-The existing landing driver already measures wheel contact, sink, runway margin and stop position. Its experimental pilot uses the magnitude of body **ground** velocity for speed control and ground-relative components for its sideslip estimate. Keep that calm regression and use accepted air data for the new windy test pilot's speed and sideslip loops. Track and tire slip retain ground velocity. Otherwise a controller responding to the wrong speed can look like a weather defect. Use a fixed-command window before the closed-loop test so controller gain changes cannot conceal a load error. [Driver](../../app/tests/landing_test_driver.gd) · [Calm landing regression](../../app/tests/test_landing_maneuver.gd) · [Air data](../../app/physics/air_data.gd)
-
-## From an eddy to a wing load
-
-Let $R$ rotate body forward/right/down to NED. For a body-fixed station at $\mathbf r_i$ relative to datum O, with ground velocity $\mathbf v_{g,O}^{B}$ at that datum,
-
-$$
-\mathbf x_i=\mathbf x_O+R\mathbf r_i,\qquad
-\mathbf v_{a,i}^{B}=\mathbf v_{g,O}^{B}+\boldsymbol\omega^{B}\times\mathbf r_i-R^T\mathbf W(\mathbf x_i,t).
-$$
-
-In forward local flow, incidence and sideslip follow the velocity components, $\alpha_i=\operatorname{atan2}(w_i,u_i)$ and $\beta_i=\operatorname{atan2}(v_i,\sqrt{u_i^2+w_i^2})$. A horizontal gust at the fin changes side force and yaw moment. If the same gust reaches the fin after the wing, the aircraft can yaw and roll at different times. Local force and moment must include the force arm about the same datum before shifting the total wrench to the current CM.
-
-Dynamic pressure is $q_i=\rho |\mathbf v_{a,i}|^2/2$. In symmetric attached forward flight a small upward gust $w_g>0$ changes incidence by approximately $w_g/V_a$ radians. The first lift estimate for a coherent gust is $\Delta L\simeq q S C_{L_\alpha} w_g/V_a$, using the installed wing's slope per radian. Compare $\Delta L/(mg)$ across wing loadings and the initial roll angular acceleration against $M_x/I_{xx}$ for a near-level, low-rate fixture with negligible inertia cross-coupling. The full model uses its inertia tensor and section forces and moments. At 12 m/s a 1 m/s upward gust produces about 4.8° of incidence at entry. Near stall the slope approximation can already fail.
-
-The Stik's documented span is 1.524 m and mean chord is 0.3048 m. At 12 m/s and illustrative kinematic viscosity $1.5\times10^{-5}$ m²/s, $Re\simeq2.44\times10^5$. Compare gust amplitude/speed, correlated width/span and encounter time/chord-transit time before transferring results between airframes. A wide gust can lift both wings together. On an initially level symmetric airplane, extra **upward lift on the right wing** gives a negative body roll moment. Pitch and yaw depend on when flow reaches the tail, fin and hub, control deflections, CG and propwash. Test a conventional Stik and a swept, tailless MoonRunner separately. Wheel-contact cases belong to aircraft with the corresponding gear. [Stik data and provenance](../../app/data/aircraft/jensen_ugly_stik_60.json) · [MoonRunner data](../../app/data/aircraft/moonrunner_x99.json)
-
-1. Start with an ideal rectangular wing of span $b$ and constant lift slope. In the linear strip model a uniform upgust gives zero roll. A signed upgust $w_g(y)=a y$ with rightward span coordinate $y$ and gradient $a$ (s⁻¹) gives zero net lift increment and $\Delta M_x=-q S C_{L_\alpha} a b^2/(12V_a)$ because the roll moment weights lift by $-y$. Use this as an independent test of sign, geometry and quadrature. Then sweep even and odd vertical gusts across a symmetric, engine-off, attached-flow aircraft fixture. Integrate the continuous reference load and first span moment separately, then sample the production stations. Reverse the gradient and halve the amplitude. Compare lift, roll, signs, units and convergence. Tail-only and powered repetitions isolate fin, tail and slipstream. A whole-force match can hide a wrong moment arm.
-2. On a frozen state, form a vector of datum wind and station differences using the same coordinates as the load sensitivity matrix $J$. For small perturbations the load covariance is $J\Sigma J^T$. Retain cross-station terms and compute $\Sigma$ on the actual seed, trajectory and observation window before comparing it with a multi-seed ensemble. An earlier single-fixture audit found that dropping cross-block covariance underestimated roll-moment variance by 44.4%. Reproduce it on the candidate. At a tied maximum in a section law, use both one-sided sensitivities and the actual nonlinear ensemble. [Seeded wind and load audit](../../external%20Audits/seeded-wind-joint-statistics-cusp-timestep-review-181d7ca.md) · [Force and energy experiments](../../external%20Audits/wind-production-experiments-sensitivities-energy-347905c.md)
-3. Exercise gusts with several $k=\pi f c/V_a$ (reduced frequency), holding Reynolds number, amplitude and geometry explicit. If peak or phase errors survive station refinement, compare a small-disturbance Küssner gust response against quasi-steady sections. A stateful correction belongs to the aircraft and requires reset, rollback and replay coverage. Strong separated flow needs its own data. A towing-tank transverse-gust experiment found different agreement with linear theory during entry and exit. [Wing–gust experiment](https://link.springer.com/article/10.1007/s00348-018-2586-0)
-
-## Which wind to simulate
-
-### Mean wind, vertical shear and gust fronts
-
-Start on a flat strip with measured upwind exposure. Fit the neutral profile at a declared height, with aerodynamic roughness length and displacement distinct from grass blade height and tire friction. Fit a direction change with height only when measurements resolve it. Compare the existing neutral law with a stability-corrected surface-layer profile if neutral residuals vary systematically with stability. Estimate friction velocity and stability from independent multi-height or flux measurements. Log-profile extrapolation through the roughness sublayer, shelter or a temperature inversion has no general validity. Keep the lower smooth join explicit. [NCAR roughness and displacement method](https://www.eol.ucar.edu/content/calculation-roughness-length-and-displacement-height) · [Kansas surface-layer spectra and stability observations](https://doi.org/10.1002/qj.49709841707)
-
-The implemented spatial v3 gust is an analytic transverse band. Let horizontal unit vector $\mathbf n$ be normal to a band, $\mathbf e$ its horizontal tangent, $\ell>0$ its width and $c_f$ its signed propagation speed. A transverse band with displacement $\mathbf x_0$ is
-
-$$
-s=\frac{\mathbf n\cdot(\mathbf x_h-\mathbf x_0)-c_f(t-t_0)}{\ell},\qquad
-\delta\mathbf W=A\,\mathbf e\,B(s)G(h),\qquad
-B(s)=64s^3(1-s)^3\quad(0<s<1).
-$$
-
-Set $B=0$ outside the band and use the existing smooth wall taper for $G$. This bounded-width idealization is horizontally divergence-free because $\mathbf e\cdot\mathbf n=0$. It extends along the entire tangent. For a pure crosswind pulse, orient the band across the runway. Its tangent and gust velocity point across the strip. Its normal lies along the strip, which is also its direction of propagation for positive $c_f$. A fixed mast and an approaching airplane encounter the same band at different times. Use an oblique band to test left/right arrival. This example imposes lateral wind and excites sideslip. Use the separate vertical-gust fixture to isolate differential lift. At constant ground velocity the encounter duration is $\ell/|\mathbf n\cdot\mathbf v_g-c_f|$ for a complete crossing. For a 12 m band moving at 3 m/s, a stationary mast sees a 4 s pulse. A point moving in the normal direction at 12 m/s over the ground crosses in 1.33 s. A probe moving with the band at a fixed height sees constant phase. Signed amplitude allows lulls and changes in direction as well as reinforcement.
-
-This exercise supplies one prescribed encounter. Fitting a distribution of gust fronts needs independent observations. A finite patch, a normal-velocity jump or a vertical burst needs a compatible return flow, for example a compact vector potential. Simply multiplying every component by a footprint can introduce a source of air. For an irregular day, generate event time or position, width, direction, travel speed and amplitude jointly by weather regime. Retain quiet intervals, sequences of gusts and gaps in the evidence. Compare waiting times, event duration, signed component peaks and direction changes on withheld records. State gust averaging interval and sensor bandwidth whenever quoting a maximum.
-
-### Background turbulence and intermittency
-
-Treat the wind at the two wings as a **joint** physical observation. Four pressure probes spaced 0.014–0.45 m apart found variations in flow pitch and longitudinal speed even at the smallest spacings in an open-field study. The HATS crosswind sonic arrays also show how instrument spacing can alias vertical velocity and gradients. Both inform the scales to test. Neither supplies universal Stik turbulence settings. [Thompson et al., spanwise wind measurements](https://doi.org/10.1017/S0001924000006412) · [Horst et al., HATS array and sampling study](https://researchmgt.monash.edu/ws/portalfiles/portal/41411526/41411442_oa.pdf)
-
-| Candidate | Use and decision |
-| --- | --- |
-| Existing finite curl modes | First measure energy by band, anisotropy and wing-to-wing coherence as a function of height, speed and heading. If calibrated parameters fit the holdouts and loads, retain this law for that domain. The current 2 m minimum allowed wavelength and per-mode wall taper limit what can be fitted near the flare. |
-| Dryden or von Kármán trajectory spectra | Cheap independent straight-path benchmarks at specified speed, component RMS and length scales. Dryden's rational filters are especially economical. A one-dimensional trace cannot specify which wing encounters a feature first, what a stationary sock sees, or the wind on a return pass. NASA's linear and angular gust filters give verification examples. Adding angular gusts to resolved station gradients would count roll excitation twice. [NASA Dryden verification](https://ntrs.nasa.gov/citations/20190000875) |
-| Weighted spatial modes | First replacement candidate if measurements reject the present spectrum. Fit independent target variances and integral scales along, across and vertically relative to the mean. Integrate target energy over each retained wave-number band, allocate directions/polarizations from a positive semidefinite spectral tensor, and verify the **realized** covariance after applying the wall boundary in the potential. Compare a shear-aware Mann tensor for near-neutral conditions and Kaimal component spectra plus measured cross-spectra. A one-point PSD alone leaves spatial phase and cross-component stress undetermined. [Mann, neutral surface-layer spectral tensor](https://doi.org/10.1017/S0022112094001886) · [Kaimal et al., field spectra](https://doi.org/10.1002/qj.49709841707) |
-| Offline full-field box | Use a tool such as TurbSim for an independent synthetic comparison at matched scales. A sampled box can be configured against target cross-spectra, with storage, resolution, wraparound and interpolation costs. Document boundary conditions, repeated encounters, coordinate transform and usable duration. Turbine design inputs describe a different engineering environment. [TurbSim guide](https://openfast.readthedocs.io/en/v4.0.5/_downloads/cb14d3e2d3533d76e405d730fea19846/TurbSim_v2.00.pdf) |
-
-For one-sided spectra in Hz require $\int_0^\infty S_{ii}(f)\,df=\sigma_i^2$. At separation $r$, compare the same component's squared increment $D_i(r)=E[(u_i(x+r)-u_i(x))^2]$ and magnitude-squared coherence $|S_{12}|^2/(S_{11}S_{22})$, retaining cross-spectral phase for arrival time. High coherence with the wrong phase can still reverse the order in which the wing and tail respond. Check Reynolds stresses, component means and variance in height bands and the distributions of short increments, peaks and quiet periods. Report sampling uncertainty across independent blocks or days. Name the window, detrend, overlap, averaging and coordinate rotation. Compare models and observations after the same instrument filtering. [Existing SciPy analysis and detrending example](../research/wind-investigations/scipy-wind-analysis-results.json)
-
-For advection velocity $\mathbf U_c$ and intrinsic angular frequency $\omega_0$, the encounter frequency of a plane mode along a locally straight constant-height path is $|\mathbf k\cdot(\mathbf v_g-\mathbf U_c)+\omega_0|/(2\pi)$. A sinusoid of wavelength 0.1 m crossed at 20 m/s would yield 200 Hz on-axis, above the 120 Hz Nyquist frequency of a 240 Hz endpoint trace. That is a proposed stress example outside the present wavelength bounds. Resolve both aerodynamic averaging and time integration before admitting shorter wavelengths. Slow telemetry needs its own anti-alias filter. A parked aircraft still sees advecting/evolving weather, and a plane traveling with the mean sees reduced passage frequency.
-
-Keep a stationary background as the first control. Add nonstationarity only where it improves held-out gust and calm-duration distributions. One candidate is smoothly varying energy in bands or a sequence of decorrelating mode blocks, prepared over a finite horizon with phases tied to world time. Varying the vector potential and then taking its curl preserves volume continuity. Overlap changes variance and derivative energy, so measure the transition intervals too. Budget variance between background, fronts and thermal edges using their **combined** signal and correlations. Turning up every component independently can manufacture extremes. [Observed intermittency in a stable boundary layer](https://repository.library.noaa.gov/view/noaa/43129/noaa_43129_DS1.pdf)
-
-### Thermals, surrounding sink and gliding energy
-
-For the current cell let $R_c$ be core radius, $P$ its signed peak and $A=P L(t)\sin^2(\pi h/H_t)$ with life envelope $L$ and cell top $H_t$. Within $r\le4R_c$, upward air speed is $w=A(1-r^2/R_c^2)e^{-r^2/R_c^2}$. At peak life the stock cell gives only **0.115 m/s up at 20 m**, 0.600 at 50 m and 1.200 at 100 m on axis. At 100 m its peak ring sink is 0.162 m/s down at $r=\sqrt{2}R_c$. This explains why a field can offer lift aloft and very little at circuit height even when the pilot hits the center. The return ring and radial taper already close volume flux. [Implemented streamfunction](../../app/physics/wind_thermal_field.gd)
-
-1. **Qualify one cell.** Cross the core and ring at known ages/heights with the engine off or at a declared low-power state. Measure the airplane's still-air sink polar first, including prop state, bank and turns. At steady coordinated level-turn kinematics $r_{turn}=V_{a,h}^2/(g\tan|\phi|)$, approximately 11 and 25 m at 8 and 12 m/s respectively at 30° bank. Test straight crossings, centered and offset circles in both directions. Different circles sample different fractions of a 35 m core. With vertical wind roughly uniform across the airframe and nearly constant speed, observed climb is approximately local updraft minus the positive still-air sink at that speed and bank.
-2. **Improve the vertical shape if data warrants it.** Specify independent lower and upper growth depths. One smooth test envelope is $F(h)=S(h/h_\ell)S((H_t-h)/h_u)$ with clamped quintic smoothstep $S$ and positive joins satisfying $h_\ell+h_u\le H_t$. Derive radial and upward velocities from the same streamfunction, $u_r=-\partial_h\Psi/r$, $w=\partial_r\Psi/r$, with analytic axis limits. Compare near-ground rise, circulation and floor/top one-sided derivatives with the current law, whose radial velocity has a slope kink at those boundaries. Decide whether to repartition compensation over a broader region using measured profiles. A second uniform sink added to an already balanced cell would change net flux. Specify the flux across the domain edges as well. [NASA desert updraft and environmental sink model](https://ntrs.nasa.gov/citations/20060004052)
-3. **Generate a population after single-cell acceptance.** Use explicit physical surface buoyancy flux $B_0$ (m²/s³), mixed-layer depth $z_i$ (m), background shear and surface patches. For positive buoyancy, $w_*=(B_0 z_i)^{1/3}$ gives a velocity scale from which to fit strengths. Record the conditional distributions of radius, spacing, lifetime, growth, drift and sink coverage. Zero positive forcing yields no new convective cells in this generator. Mechanical turbulence may persist. A visible sunny sky supplies no measured heat flux. Pre-resolve births and drift over the session horizon, with complete moving support inside the domain. Use an extra clearance margin above the highest aircraft station. [Convective scaling and experiments](https://journals.ametsoc.org/abstract/journals/atsc/55/4/1520-0469_1998_055_0580_tsadri_2.0.co_2.xml) · [NASA updraft model and scope](https://ntrs.nasa.gov/citations/20060004052)
-4. **Test tilt with shear.** Estimate the displacement of the core with height from transects or lidar and distinguish it from whole-cell drift with time. If $\mathbf c(h,t)$ shifts each horizontal slice of a divergence-free column, add $w\,\partial_h\mathbf c$ to its horizontal velocity to keep the transformed field volume-divergence-free in height-up coordinates. Check the local derivatives and closed-surface flux after the transformation. With varying density test $\nabla\cdot(\rho\mathbf W)$ separately in boxes intersecting one side of the core. Normalize by one-way mass throughput and repeat at finer spatial resolution. If the residual exceeds the predeclared budget, construct the perturbation mass flux from a potential and divide by the reference density. Test the constant-density limit. [Dual-lidar observations of evolving updrafts](https://amt.copernicus.org/articles/16/5103/2023/) · [M5 mass-flux qualification](../WIND-ATMOSPHERE-ROADMAP.md#phase-2--enforce-field-and-stage-contracts)
-
-For an independent trajectory diagnostic in free flight at constant mass with datum at CM, use specific energy height $H_e=-D+|\mathbf v_a|^2/(2g)$. With NED vectors, non-gravity force $\mathbf F$ and constant $g$,
-
-$$
-\dot H_e=\frac{\mathbf v_a\cdot\mathbf F}{mg}-W_D-\frac{\mathbf v_a\cdot[\partial_t\mathbf W+(\nabla\mathbf W)\mathbf v_g]}{g}.
-$$
-
-Compare the integral with the measured change in energy height over the crossing. The path derivative uses ground velocity. This separates vertical transport, traversal of shear, explicit time change and aircraft work. Use a constant-mass airborne fixture for this check, and keep it diagnostic. Applying the wind derivative as an extra force would change the aircraft equations. [OpenRC energy budget and frame conversion](../../external%20Audits/wind-production-experiments-sensitivities-energy-347905c.md)
-
-### Shelter, terrain rotors and isolated vortices
-
-Start with one obstacle whose geometry and inflow can be measured. Record surveyed terrain and datum, canopy or fence height, footprint, orientation, porosity, roughness sectors and upwind fetch. The contact model's millimetre-scale soil variation and the visual tree LODs describe other phenomena. Phoenix runway trials qualify specific runway revisions, with full-site airflow still open. [Physical terrain](../../app/physics/ground_terrain.gd) · [Phoenix site scope](phoenix-scenery-import.md)
-
-| Mechanism | Bounded experiment | Evidence that would justify admission |
-| --- | --- | --- |
-| Porous fence or tree belt | Compare the flat profile with a measured mean-velocity deficit and enhanced fluctuations in the lee. Fit nondimensional position $x/H_o,z/H_o$, inflow angle and porosity for one barrier of height $H_o$. Include speed recovery and vertical deflection. | USDA measured full-scale 2.44 m fences with different porosities and sensors near RC height. Reproduce a case at measured downstream stations, then withhold a sector or transect. Compare deficit, vertical flow, RMS and coherence. A mean deficit qualifies only mean shelter. [USDA windbreak measurements](https://www.ars.usda.gov/ARSUserFiles/30200525/1124%20Turbulent%20velocity%20fluctuations%20and%20vertical%20flow%20as%20affected%20by%20windbreak%20porosity.pdf) |
-| Attached ridge lift and lee separation | For terrain height $g_s(N,E)$, above-ground height is $h=-D-g_s$. Tangency at the resolved slope requires $W_D=-W_N\partial_Ng_s-W_E\partial_Eg_s$. A horizontal log law evaluated at local height still violates that condition on an upslope. Compare an offline mass-consistent mean map with a measured ridge transect. | Verify flat limit, inflow reversal on symmetric geometry, crest speedup, decay, grid refinement and local normal flux. Askervein is a hill-flow benchmark. A separated lee rotor requires independent recirculation, vorticity, reattachment and fluctuation measurements. Keep valley channeling behind its own directional and topographic tests. [Askervein terrain and validation data](https://zenodo.org/records/4095052) |
-| Rotating eddy | Use a manufactured smooth finite core before attempting a physical preset. A candidate tangential speed is $v_\theta=\Gamma[1-e^{-r^2/a^2}]/(2\pi r)$ with signed circulation $\Gamma$ (m²/s), core scale $a$ (m), and zero speed on axis. Give the field a finite life and controlled outer support. | Verify the linear near-axis limit, opposite swirl signs at mirrored points, smooth entry and separate vertical/radial circulation. A vertical-axis convective vortex and horizontal-axis lee rotor need different geometry and evidence. Terrestrial vortex measurements include translation, rotation and vertical motion. [Tratt et al., in-situ vortex measurements](https://doi.org/10.1029/2003JE002161) |
-| Convective downburst | A separate storm scenario can combine descending air and radial near-ground outflow. Compare a bounded version of the Oseguera–Bowles stagnation-flow model against an independent JAWS event. | Reproduce vertical and horizontal transects and, for a suitable center crossing, headwind gain, downdraft and headwind loss. Report real spatial scale, travel time and which portion an RC circuit can encounter. Shrinking an airport downburst to fit a runway changes its gradients. A signed thermal or a rendered storm cannot establish this law. [NASA downburst model](https://ntrs.nasa.gov/citations/19880018674) · [JAWS Doppler observations](https://ntrs.nasa.gov/citations/19840064034) · [FW storm admission](sky-clouds-weather.md) |
-
-## How to tell whether it flies better
-
-### Landing cards
-
-Keep the aircraft installation, control mapping, start type, field and runway identity with each result. At reset, verify achieved airspeed, sideslip, signed crab and cross-track ground speed. For a crabbed approach the reset already adds wind to the air-relative start. A runway-start refusal and an airborne landing have different causes. Recheck the historically limited Stik equilibrium case separately before interpreting a refused start as a wind limit. [Reset and start contract](../WIND-ATMOSPHERE-REFERENCE.md#lifecycle-publication-and-reproducibility) · [Runway equilibrium evidence](../research/physics-audit-2026-10-14/remediation/R04/README.md)
-
-| Card and control | What changes | What to record and compare |
-| --- | --- | --- |
-| Calm, then steady crosswind both ways | Hold 12 m/s horizontal airspeed in the ideal fixture. In the flown case use measured descent angle, airspeed and bank. Use reduced mean wind first, then the authored crosswind preset. | Heading, air track, ground track, sideslip and cross-track velocity at matched heights. Correct sign in both directions and analytic magnitude in the level fixture. Repeat the final with fixed controls and with a crosswind-capable pilot. |
-| Headwind shear, lull and lateral gust | Isolate fading headwind, transverse pulse and rising/falling vertical air. Vary onset before flare, during flare and after first contact in controlled separate runs. Vary the world epoch or initial approach position. | Local three-component wind and airspeed, section pressure, peak and time of roll/pitch/yaw response, sink, height loss and remaining control travel. A preset must never trigger a gust because the player pressed flare or flew well. |
-| Aligned touchdown versus residual side drift | Same aircraft, gear state and surface. Mirror wind direction. Exercise crab removal and a wing-low case, followed by rollout or go-around. Compare a case with control margin and one that runs out of authority. | Actual versus commanded rudder/aileron, time at limits, bank, wheel contact order and each wheel’s ground-relative lateral/longitudinal speed, rim speed, normal load, tangential components and anchor state. Record bounce, runway margin and stop position. Check that sliding tire forces dissipate work against slip, using longitudinal speed minus rim speed. Check total traction against its bound and account separately for rolling losses and any stored or released anchor energy. Upwind wheel first is specific to a wing-low touchdown. |
-| Unequal spanwise gust, later sheltered approach | Sweep a narrow upward patch from tip to tip on the bench, including a position between all six stations. On a qualified site cross the measured wake edge from either direction during a low pass, then attempt the landing. | Compare converged spanwise integrals of force and moment with the six-station result. A narrow patch can produce finite load while missing every station. Report the smallest resolved width and sensitivity to phase. In flight separate atmospheric error from station quadrature and pilot corrections. |
-
-Use accepted ticks and synchronized markers at entry, flare, first contact, recontact, go-around and stop. Include a calm negative control and unsuccessful approaches. Preserve raw dimensional errors alongside normalized quantities, such as lateral touchdown speed divided by approach speed and lateral offset divided by runway half-width. Report distributions of workload and available margin for each condition. Landings, go-arounds and runway excursions are meaningful outcomes. A target crash rate would encourage tuning the wrong quantities.
-
-### Field measurements that can decide between models
-
-* **Start with instruments a club can repeat.** Record surveyed sensor heights, runway bearing, upwind exposure, surface, weather regime, clock, units, sensor response, corrections and averaging interval. One stationary sonic measures one point. Two synchronized three-axis sonics, cross-checked together first and then separated by a known distance or height, can constrain shear or cross-point coherence in that direction. For gust work, a proposed starting acquisition is 20 Hz sonic wind and 50–100 Hz motion/control logging, with GNSS at its actual rate. Restrict claims to the measured usable common bandwidth. As an example, 20 ms of timing error means 7.2° of phase error at 1 Hz. A slow club weather station can still supply mean direction and speed.
-* **Use existing data to test the analysis.** HATS supplies near-span comparisons. CASES-99 supplies candidate high-rate multi-height series, with sensor flags, mast sectors and tilt correction to inspect. Its corrected sonic frame forces mean vertical wind to zero and cannot establish mean ridge lift. TRACER provides airborne boundary-layer sampling, with its own height, motion and instrument response. Preserve source version, license, sensor metadata and an acquisition recipe before adopting a dataset. [CASES-99 sample-rate data](https://www.eol.ucar.edu/content/sample-rate-isff-data-cases99) · [TRACER UAS data and methods](https://essd.copernicus.org/articles/16/2525/2024/) · [OpenRC wind data inventory](../research/flight-dynamics/rc-validation-library-2026-10-18/wind-weather/sources.json)
-* **Observe aircraft and weather independently where possible.** Record weight, CG, prop state, rates/expo, receiver commands, surface travel/lag, GNSS/IMU and calibrated-distance video. Collect low-wind trim and control responses, then reciprocal legs and approaches in comparable conditions. A calibrated multi-hole probe can estimate local wind with GNSS, attitude, time alignment, probe offset and propwash screening. A scalar pitot cannot recover three components. A remote mast and ground track alone leave wind, control and aerodynamic errors confounded. Compare conditional distributions there. Matching an individual measured gust requires independent local observations and a compatible prescribed-field experiment. [Aircraft-motion bias study](https://amt.copernicus.org/articles/14/173/2021/) · [SUMO small-aircraft measurement trial](https://amt.copernicus.org/articles/9/4901/2016/)
-* **Freeze the decision before fitting.** Hold out entire days, wind sectors and transects, with repeated seeds within each regime. Define tolerances for band energy, coherence, load phase and touchdown error from instrument uncertainty and a practically meaningful difference before inspecting candidate results. Report intervals accounting for correlation and day-to-day variability. If two models agree within measurement uncertainty, keep the cheaper one. If neither fits a regime, narrow the admitted envelope or collect the missing measurement. Use aircraft energy and still-air sink to evaluate the thermal flight outcome. [NASA measured soaring encounters](https://ntrs.nasa.gov/citations/20070022339) · [M5-W physical and pilot gates](../WIND-ATMOSPHERE-ROADMAP.md#phase-5--validate-physical-claims-and-release-presets)
-
-### What the pilot sees and can repeat
-
-Propose three practice conditions using qualified envelopes. **Steady crosswind** shows runway-relative wind and allows reciprocal approaches. **Gusty final** adds traveling bands, periods of smooth air and measured variability. **Convective afternoon** includes patchy lift, surrounding sink and drift. Reserve an exposed-to-sheltered final for a site with admitted obstacle flow. Show reference height, FROM direction, mean speed, gust averaging period or authored peak increment, and the relevant runway component. Offer the same resolved conditions on retry and a new seed for a new day. Weather belongs to the world. Aircraft admission can restrict which combinations are offered without altering the wind seen by different aircraft at a coincident point.
-
-Use the windsock's mast-head sample and physical response time, anchor vegetation and fabric sound to their locations, and keep aircraft-relative airflow sound separate from wind at the listener. For v5 cloud motion, select an explicitly defined background at a supported height or a separate aloft input. Treat birds circling or smoke bending as local airflow cues only when their positions and timing support that interpretation. A diagnostic overlay can show mast wind, aircraft wind, gust passage and lift/sink, with normal visual cues available during a blind trial. Test cues on/off and at 30/60/144 render FPS with identical physics. Randomize pilot order, hide the tested law, log corrections/go-arounds and ask which cue prompted each correction before revealing the seed. Follow a same-seed retry with an unfamiliar seed to detect memorization. [Cue and route tasks](../WIND-ATMOSPHERE-ROADMAP.md#phase-1--correct-route-cue-and-planning-inputs) · [Natural Random recipe and persistence](natural-random-flight.md)
-
-## Deterministic implementation and cost
-
-Own the provider in M5-W and the loads in the vehicle adapter. Build an immutable field from validated, detached configuration at scenario preparation. Bind field frame/datum, domain, site revision, epoch and horizon, provider law, spectrum, seed algorithm, resolved coefficients/events and their canonical identities. Derive reproducible independent streams for modes, gust agendas and thermal births. Pin their byte encoding and ordering. A seed identifies a recipe only with its algorithm and complete world configuration. In the existing modes, epoch and seed mix into a 32-bit initial state, so distinct receipts can yield identical modal realizations. Detect duplicate realizations in a statistical ensemble. Reset repeats the resolved weather. Pause freezes simulation time. A render query, a rejected stage or a new observer consumes no draws. The existing temporal OU route retains its transactional previous/current sample and RNG state. Make any new law or incompatible preset a new identity. Check invalid inputs, exhausted horizon, overlapping events, conservative bounds and full station support before publication and during sampling. At a fault restore the last accepted state and future RNG sequence. [Spatial and thermal contracts](../../app/physics/wind_spatial_config.gd) · [Shared simulation](../../app/sim/simulation.gd)
-
-Keep a float64 reference specification and implement the qualified production evaluator in the existing C++/GDExtension boundary. Profile first. The native path already takes detached mode coefficients, and the reference has packed mode/gust preparation and an index for expired events. For $P$ sample points, $M$ modes and $K$ thermal cells tested, direct mode and cell evaluation costs roughly $O(P(M+K))$ per stage, plus profile and gust search/scan. WOPT-01 and WOPT-02 already avoid specific thermal and observer work on their recorded paths. Count all stages, propulsion/wash queries and accepted observers. Consider immutable station geometry, preallocated point/result buffers and reuse of exact time-only terms within a stage. Keep distinct midpoint **positions** even when RK stages share a time. Index event supports at build time for larger agendas only when profiling justifies the memory. Preserve the existing floating-point order and refusal semantics for an equivalent optimization. A grid interpolant, reduced sampling or fast math requires a separate numerical and identity decision. [Native field](../../research/native-kernel/src/nk_spatial_weather.hpp) · [Retained stage-temporal experiment](../../research/wind/temporal_phase_candidate.patch) · [Native selection policy](../../research/native-kernel/README.md#normal-flight-backend-selection)
-
-The full-session benchmark now accepts 8, 24 and 64 modes with empty agendas, active gusts, an active thermal or their combination. Its coverage check measures whether the active components reach the aircraft. These reference-session timings report percentiles of batch means. For a native performance claim, record the **executing backend**, pinned build/platform and per-tick and frame distributions in a live Stik approach with contact, plus a powered or tailless holdout. Run matched warm and cold sessions, cues enabled/disabled, and maximum admitted overlap. Report median/p95/p99 and worst bursts, setup cost, allocation/retained memory, accepted ticks and simulation/wall time. Gate P targets ≤500 µs per complete physics tick at the p95 of 120-tick batch averages, per aircraft and regime on the accepted host. Report individual-tick tails separately and compare workload with the 4,167 µs tick interval. Measure frame delivery at 1920×1080 and native-pixel Apple Silicon Retina where applicable. Presentation presets may scale effects independently. Weather quality used by flight follows the selected physical law. [Spatial wind workloads](../tools/physics.md#spatial-wind-workload-verification-and-timing) · [Gate P workload and statistic](../../ROADMAP.md#phase-h--state-contract-and-measured-headroom)
-
-On a shared Linux i5-10500 host, four complete native Stik approaches gave p95 batch means of 1.115, 1.055, 1.501 and 1.822 ms in background/band/band/background order. Each trial covered 3,360 accepted ticks and first wheel contact. All four exceeded the 0.5 ms Gate P target on that host. The within-condition spread and concurrent workload leave the incremental cost of the band unresolved. The timing window includes input conditioning, simulation, session physics and the post-step gear query. Pilot computation, recording and rendering are outside it. [CPU sample and per-tick tails](../../research/rc-airfield-wind/linux-flight-results.json) · [Measurement harness](../../research/rc-airfield-wind/probe_band_cost.gd)
-
-Repeat this cost sample on an idle host, writing to a new output file. Keep the host, binary and display configuration with any target qualification.
-
-```sh
-mkdir -p tmp
-python3 tools/godot/run_checked.py --timeout 240 -- "$(app/get-godot.sh)" --headless --path app --audio-driver Dummy \
-  --script "$PWD/research/rc-airfield-wind/probe_band_cost.gd" -- --output="$PWD/tmp/band-cost.json"
-```
-
-For every new law, compare independent analytic fixtures, then reference/native field samples, station flows, wrenches and complete trajectories. Exercise shuffled/repeated queries, near-wall and axis limits, invalid station with valid datum, pause, checkpoint restore, reset and a fault just before an event boundary. Test exact zero increments and identical legacy flight bytes where that law promises them. Run the **same continuous field** at 240/480/960 Hz, hold command event times fixed, and report convergence of force impulses, trajectory and contact times separately. Do not assume fourth order at a contact or held subsystem. For legacy OU, changing step size changes the sampled stochastic path, so an ordinary same-seed rerun is not a refinement oracle. [Numerical checks](../tools/physics.md#numerical-change-checks) · [Field oracle](../../research/native-kernel/weather_oracle.gd) · [Stage oracle with spatial cases](../../research/native-kernel/weather_stage_oracle.gd)
-
-Retain a complete exact baseline ORFL on its matching engine, backend and physical identities. Compare compatible changes at identical ticks and post-conditioning command tape and record the actual `solver_changed`. If a new weather identity cannot restore the original checkpoint, run two separately initialized scenarios with an identical prescribed command sequence and document their start states. Distinguish these comparisons from exact replay. Verify the old recording still targets its recorded law or receives an explicit incompatibility error. A live pilot or device change requires a fresh piloted comparison. [Flight log workflow and compatibility](../FLIGHT-LOGGING.md#compare-a-physics-change)
+Three proposed conditions, once their gates pass: **steady crosswind**, **gusty final** and **convective afternoon**. Show reference height, FROM direction, mean speed, gust definition and runway component. Retry repeats the weather; a new day uses a new seed. Weather belongs to the world and never adapts to the aircraft or the player's skill.
 
 ## Delivery order and stop conditions
 
-The work packages below record both the intended gates and the decisions reached. The stock-aircraft flight cards, versioned band, field comparisons and pilot deck are reproducible. Calibration holds apply to the named environment and use case.
-
-| Package | Decision reached |
-| --- | --- |
-| 1. Baseline | Both runway directions, controlled and fixed-command failures, per-wheel telemetry and the archived 11,040-tick approach are available. Replaying the old tape against the revised reference solver in candidate mode reported `solver_changed=true`. The compared trajectory, attitude, velocity and angular-rate errors were zero. |
-| 2. Traveling gust | Admit one bounded opt-in law for flat-site fixed-wing practice. Arrival, yaw, force impulse, contact refinement, checkpoint continuation and refusal have dedicated regressions. |
-| 3. Turbulence | Retain equal-mode production turbulence. Four fitted wavelength weights improved one held-out hour and degraded another. A one-point sensor cannot decide wing-to-wing coherence. |
-| 4. Thermals | Retain the balanced single-cell law. Straight and turning Stik flights resolve core, ring and background sink. A stronger authored transect demonstrates net climb followed by descent. The available observations cannot establish an evolving thermal population or stronger near-ground profile for an RC strip. |
-| 5. Terrain | Keep the Askervein regression in research. Its remaining error, one inflow direction and lack of a vector wake preclude releasing ridge lift, a separated rotor or an obstacle preset. |
-| 6. Pilot and cost | Twelve masked trials per participant, repeat and transfer cases, normal controls and ORFL capture are available. Human ratings and display-target timings are pending. Keep the authored exercises optional. |
-
-| Order and owner | Reviewable deliverable | Decision to advance |
+| Order | Deliver | Continue only if |
 | --- | --- | --- |
-| 1 · M5-W-AUD-00/02/23, aircraft and ground owners | Freeze the physical baseline. Extend the calm Stik harness with air-relative control inputs, the signed wind triangle, airborne crosswind cases and contact telemetry. Begin collecting local wind early. | Both runway directions and reset state agree with the analytic fixtures. The force ledger and tire response explain the signed differences. A controller defect goes to the controller owner before any wind retune. |
-| 2 · M5-W and NK, using M5-W-AUD-10/11/14–19 as gates | Add the analytic transverse band as an isolated oracle, then as an opt-in versioned law if it adds a reproducible training case. Check gust arrival at mast, wings and tail, including misses, mirrored gradients, stationary and co-moving cases. | Correct arrival order and times, finite loads, resolved width, same-law replay, transaction refusal and native/reference checks. Hold default selection. |
-| 3 · M5-W-AUD-14/20/21/29 and M5-W-AUD-22 Phase 5 field calibration | Compare calibrated existing modes, trajectory references and one weighted spatial candidate on the same field data. Fit a burst model only if the stationary model misses measured intermittency. | Predeclared held-out field and load improvements justify the added full-session cost. Otherwise ship the smaller admitted law or retain the existing one. |
-| 4 · M5-W-AUD-12/15/18/23/26 and M5-ATM-AUD-01 | Qualify single-cell crossings and banked sink, then split vertical shape, compensation, population and tilt into reviewable changes. | Independent energy, local flux, drift and held-out lift/sink results resolve the proposed change. Keep a prescribed thermal exercise available if the population remains uncalibrated. |
-| 5 · M5-W-AUD-27 with Landscape, then FW-86/87 if warranted | Qualify one porous barrier or attached ridge using surveyed geometry and measured inflow. Separated rotors, convective vortices and downbursts each get their own law, domain and evidence. | An obstacle or storm appears in physical practice only for the domain that passes directional transects, time histories, sampling refinement and flight checks. A mean-flow-only result releases mean shelter only. |
-| 6 · W-A/W-B, M5-W-AUD-05/07–09/24, UI and field owners | Compare progressively harder practice conditions with the normal cues, a real transmitter, repeatable approach and fresh seeds. Record pilot disagreement, hardware cost and settings migration. | Promote an opt-in preset for a named aircraft/site envelope once field, pilot, replay and target-host gates pass. Revisit a saved default only with separate preference and compatibility evidence. |
+| 1. Baseline · M5-W-AUD-00, 02, 23 | Physical baseline and local wind records | Both directions match the sign equations. Controller faults go to the controller first |
+| 2. Traveling gust · M5-W-AUD-10, 11, 14–19 | Band law: delivered, opt-in | Arrival order, refusal and native checks pass. Do not make it a default |
+| 3. Turbulence · M5-W-AUD-14, 20, 21, 29, and 22 field calibration | Compare the present modes with one weighted candidate | Held-out field and load gains justify the full cost. Otherwise keep the present law |
+| 4. Thermals · M5-W-AUD-12, 15, 18, 23, 26, M5-ATM-AUD-01 | Shape, population and tilt as separate changes | Energy, flux and held-out lift agree. Otherwise keep the authored cell |
+| 5. Terrain · M5-W-AUD-27, then FW-86/87 | One barrier or attached ridge | Transects, time histories and flight checks pass for that domain |
+| 6. Pilot and cost · W-A, W-B, M5-W-AUD-05, 07–09, 24 | Harder conditions with real transmitters and fresh seeds | Field, pilot, replay and target-host gates pass for the named aircraft and site |

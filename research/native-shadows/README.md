@@ -121,7 +121,7 @@ The 11 December fault harness passed in that run. It covers the 11 historical fa
 
 ## Hybrid routing and visibility
 
-[hybrid.cpp](hybrid.cpp) ran with the same release and sanitized builds. [H01–H10](../../docs/plans/native-shadows/ray-tracing.md) define what a device implementation still has to demonstrate.
+[hybrid.cpp](hybrid.cpp) ran with the same release and sanitized builds. [H01–H10](../../docs/plans/native-shadows/gpu-routing.md) define what a device implementation still has to demonstrate.
 
 - 2,359,296 input tuples cover all combinations of 12 boolean gates, three base modes, three explicit requests including a lab-only union route, hard/soft and five domain bits. Only 13 combinations in the revised truth table select an RT estimator, comprising eight hard pairs, four clear-field actor cases and one union experiment. The previous table allowed five additional soft selections without a split backup. Counts reflect the synthetic input enumeration, never an activation rate. The capacity tests include equality, one byte over and overflow.
 - 327,680 joint visibility checks cover every pair of eight-bit masks at five world fades. A hidden second strip changes the four-direction reference from 0.5 to 0 with identical central depth. An unfiltered 16-direction estimator cannot reach 0.02 mean absolute error on the specified thin-strip crop. Its best pointwise error there is at least 0.026874.

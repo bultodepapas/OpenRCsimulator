@@ -154,7 +154,7 @@ Counterbalance AB and BA. Investigate thermal or order dependence before pooling
 
 ## M17 · Solid angle strip
 
-An exact scalar reference strengthens the [100 m thin-strip case](../../plans/native-shadows/ray-tracing.md#two-cases-that-break-shortcuts). Let k=tan α and c=cos α. In the slope disc x²+y²≤k² the solid-angle measure is `dx dy/(1+x²+y²)^(3/2)`. Integrating over y gives the marginal `2c √(k²−x²)/(1+x²)`. Substitute x=k sin θ. Integrating from zero yields twice the difference between `atan2(sin θ,c cos θ)` and `c θ`. To avoid cancellation use
+An exact scalar reference strengthens the [100 m thin-strip case](../../plans/native-shadows/gpu-routing.md#two-cases-that-break-shortcuts). Let k=tan α and c=cos α. In the slope disc x²+y²≤k² the solid-angle measure is `dx dy/(1+x²+y²)^(3/2)`. Integrating over y gives the marginal `2c √(k²−x²)/(1+x²)`. Substitute x=k sin θ. Integrating from zero yields twice the difference between `atan2(sin θ,c cos θ)` and `c θ`. To avoid cancellation use
 
 - `s=clamp(x/k,−1,1)`, `v=√max(0,1−s²)`, `δ=2 sin²(α/2)` and `e=δ/c`.
 - `H(x)=1/2+2[atan2(e s v,1+e s²)+δ asin s]/(2πδ)` for 0<α<π/2. Handle the hard direction separately.

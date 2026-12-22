@@ -1,252 +1,123 @@
 # Mega Stick · Experimental ultra-detailed aircraft
 
-**MGS-00…17 · Experimental · 20 December 2026**
+The owner's Ultra Stick Blender delivery as a flyable aircraft: an Ultra Stick 30cc-class airframe with a GP123 twin and a 26×12 three-blade propeller. Steps MGS-00…17. The Ugly Stik stays the flight reference.
 
-In Home, select **Mega Stick** → **Variants** to choose a wing, then **Change skin** to choose a stock finish. All six variants share the [stock covering and finish list](../../assets/aircraft/mega-stick/README.md#stock-covering-and-structure). Each has its own flight data and [custom paint kit](../../app/assets/skin-kit/). Custom skins still use the original UV shell and can show gaps or streaks.
+**Status.** Six wing variants fly, marked experimental, with stock finishes, working detail settings and native physics. Mass, balance, power and handling are estimates, and no real aircraft of this kind has been tested. Still open: linkages and fuel level on the flying model, swept control throws, custom-paint shell defects, rights review, performance and pilot acceptance.
 
-**Verified.** The [in-game checks](../research/mega-stick/2026-12-20-covering.md) cover all 48 stock combinations, detail switching and biplane shadows. The [initial flight cards](../research/mega-stick/2026-12-17-low-tier.md) and [variant record](../research/mega-stick/2026-12-18-variants.md) cover the estimates, native registration, fixed gear, runway restrictions and aerodynamic exceptions.
+**Try it.** Home → **Mega Stick** → **Variants** for the wing, **Change skin** for the finish, **Explore This Model** for the parts. [Asset guide and finishes](../../assets/aircraft/mega-stick/README.md) · [Exploration mode](aircraft-exploration-mode.md) · [Blender delivery contract](../aircraft/BLENDER-AIRCRAFT-DELIVERY.md)
 
-**Open.** Validate swept control throws separately from the corrected visual hinges. Finish the linkage and fuel displays, compare the finishes with the masters, review rights and obtain owner and pilot acceptance. Measure tier costs on target hardware before setting budgets.
+## What exists
 
-[Model review and measurements](../research/mega-stick/2026-12-17-delivery.md) · [Exploration mode plan](aircraft-exploration-mode.md) · [Aircraft contract](../AIRCRAFT_CONTRACT.md) · [Blender delivery contract](../aircraft/BLENDER-AIRCRAFT-DELIVERY.md) · [Model packages](../aircraft/model-packages.md) · [Fixed-wing physics baseline](fixed-wing-physics-unification.md) · [Roadmap](../../ROADMAP.md) · [Track owners](../TRACKS.md)
+| Area | Now | Owner |
+| --- | --- | --- |
+| Variants | High wing, low wing, 5° forward sweep, 7.5° aft sweep, extended wing and biplane. Each has its own ID, data, geometry, wheel profile and paint kit. All use fixed taildragger gear and no simulated flaps | [Catalog](../../app/app_state/aircraft_catalog.gd) · [data](../../app/data/aircraft/mega_stick.json) · [variant record](../research/mega-stick/2026-12-18-variants.md) |
+| Physics estimate | Ugly Stik family coefficients at geometric similarity, with planform, sweep, tail and ballast changes per variant. The biplane is an equivalent monoplane. The engine reuses the Big Gasser's estimated GP123 | [Generator](../../research/mega-stick/build_aircraft.py) · [evidence](../research/mega-stick/2026-12-17-evidence.md) |
+| Ground | Main legs 70 mm longer, raked forward on three variants, idle at 1,250 rpm so parked wheels hold the propeller | [Ground checks](../../app/tests/test_mega_stick_variants_ground.gd) |
+| Visual layers | Film, timber and Revision B hardware as mesh libraries over each variant's compact GLB | [Binding](../../app/aircraft/mega_stick_covering.gd) · [mechanical audit](../research/mega-stick/2026-12-21-mechanical-audit.md) |
+| Finishes | Ruby Film by default, plus the [paint registry](../../app/data/vehicle_paints.json) entries for every variant | [Skin guide](../../assets/aircraft/mega-stick/SKINS.md) |
+| Fleet | Native rosters, telemetry, economy, wheel profiles, FPV mounts, God Test and Workshop | [Generators](../../research/mega-stick/README.md) |
 
-## Pilot outcome
+**Aircraft detail** decides what the stock model loads:
 
-Balanced and Full show ribs and spars through translucent film. Low uses opaque film. The target is to show the control and throttle linkages and fuel level on capable machines while keeping flight physics identical across tiers.
-
-The aircraft is **experimental**: a first physics estimate, not flight-validated. The Ugly Stick stays the reference flight.
-
-## Starting point
-
-The [review](../research/mega-stick/2026-12-17-delivery.md) measured the delivery. The facts that drive this plan:
-
-- Six airframe variants, each 3,700 to 5,800 objects, 4.5 to 6.6 M visible triangles, about 300 visible materials and 220 MB of packed images.
-- 78 % of visible objects have fewer than 1,000 triangles and almost none share mesh data. Cost comes from object and material count first.
-- Geometry depends on about 1,700 modifiers per low-wing file (booleans, geometry nodes, bevels).
-- Motion comes from native drivers on root properties. There are no armatures and most parts have no pivot of their own.
-- Model units are nominal: 206 mm per unit from a 2,060 mm span.
-- The author states there is no mass, balance, strength or capacity data and that the drawn 123 cc engine on this airframe is not a flight project.
-- The drawn propeller (three blades, about 590 mm or 23 in) is smaller than the 25–26 in the engine maker lists for the drawn engine.
-
-Earlier integrations set the route and the lessons:
-
-| Precedent | Lesson used here |
-| --- | --- |
-| Corsair R59 master, 5.66 M triangles in 5,616 objects ([F4U-18](../research/f4u-corsair/F4U-18/README.md)) | 15 to 22 ms per frame as delivered, about 1 ms merged into 97 meshes; 83 k to 450 k triangles all cost about the same. Merge first, then reduce. Check face winding |
-| Turbo Lumber Evolution, 1.13 M → 42 k triangles in 21 meshes | A dedicated game revision, never the master |
-| Big Gasser 123 ([plan](big-gasser.md)) | Generator scripts with `--check`, imported-model route, GP123-class gasoline installation with finite liquid fuel, gasoline audio, experimental catalog entry, the full list of files a new aircraft touches |
-| Extra 300 EP and Gasser "transparent" finishes | Visible balsa structure through film already ships. [aircraft_detail.gd](../../app/render/aircraft_detail.gd) distance-culls enclosed parts on the Extra only; the Gasser uses its list only to skip scuff queries |
-| Ugly Stick maintenance installation ([controls](../../app/aircraft/ugly_stik_controls.gd)) | Servo arms, pushrods and horns already follow the sim's hinge pose through a crank-and-rod solve with two mechanism kinds (direct and cable). The Extra EP has a separate solver ([linkage](../../app/aircraft/extra_300_electric_linkage.gd)) |
-
-## Scope
-
-The high wing (`mega-stick`) is the reference installation for this family. The [aircraft generator](../../research/mega-stick/build_aircraft.py) matches Cm0 to the strip law at 20 m/s and sets idle to 1,250 rpm so parked wheels can hold the 26×12 propeller. See the [ground checks](../../app/tests/test_mega_stick_variants_ground.gd) for variant coverage.
-
-**Not in this plan:** the exploration mode (its [own plan](aircraft-exploration-mode.md) shares the source pipeline), new aerodynamic laws beyond what a variant strictly needs, and any change to the delivered Blender files.
-
-### Variant order
-
-The table records the original development sequence and target capabilities. All six current models use fixed taildragger gear. The biplane uses an equivalent monoplane estimate.
-
-| Order | Variant | Contract fit | New work |
+| Setting | Film | Timber | Engine, gear and wheels |
 | --- | --- | --- | --- |
-| 1 | 01 High wing | `conventional`, `fixed_taildragger`, `single_tractor`, `finite_liquid_fuel`; flaps `not_simulated` first | None in the contract |
-| 2 | 01 with flaps | `flaps: simulated` on the existing hinged trailing-edge law | Flap data and a fleet check on an aircraft that already uses the law. The optional wing-station slipstream block admits only a wing without flaps, so this variant either omits that block or waits for a contract extension |
-| 3 | 02 Low wing, straight | `retractable_taildragger`, as the P-51 and Corsair | Retract samples from the delivered 0–100 action; dihedral and wing-height terms |
-| 4 | 05 Extended high wing | Same as 1 with a 3.06 m wing | New span, inertia and structural limits for the estimate |
-| 5 | 03 and 04 Swept wings | The conventional strip law has no sweep input | A sweep term owned by the shared aero law, adopted under the [physics baseline](fixed-wing-physics-unification.md), exercised on another aircraft before use |
-| 6 | 06 Biplane | No biplane support | Two-wing interference, struts and a second set of ailerons: a capability extension with its own research and gates |
+| Low | Opaque | Not loaded | Compact, from the GLB |
+| Balanced | Translucent where the finish allows | Within 18 m | Revision B |
+| Full | Same | At every distance | Revision B |
 
-Each variant is its own catalog ID with its own physics file, geometry, hinge bindings and wheel profile. A shape change is a configuration, not a skin ([delivery contract](../aircraft/BLENDER-AIRCRAFT-DELIVERY.md#6-skins-one-airframe-reproducible-appearance-variants)). Shared fuselage, tail and engine sub-assets across variants are new: the manifest has no shared sub-asset today. Until that exists each variant exports whole GLBs, and package size is tracked per variant ([MGS-14](#delivery-sequence)).
+Solid finishes never load timber. Physics is the same at every setting. Custom paint kits keep the original shell and its atlas.
 
-## Architecture
+## Open work
 
-Target pipeline. The [current generators](../../research/mega-stick/README.md) build stock film and timber as mesh libraries over each variant’s GLB.
+| Step | Remaining |
+| --- | --- |
+| **MGS-04** | The remeshed shell used by custom kits still shows [streaks and gaps](../research/mega-stick/2026-12-17-low-tier.md#open-skin-defect-mgs-04). The stock layers avoid it but have no player atlas. Owner review of finishes against the masters |
+| **MGS-06** | Validate throws and flight for the swept wings. The generator turns one trailing-edge travel into degrees from each variant's measured chord, giving 16.9° (aft sweep) and 58.5° (forward sweep) of aileron against about 38° on the others. The masters measure the same [102 mm true chord](../../assets/aircraft/mega-stick/README.md#stock-covering-and-structure) on both sides, so these values are suspect. No clearance sweep has been run |
+| **MGS-07** | One shared, data-driven linkage solver, then visible servo arms, pushrods, horns and throttle linkage in flight. Today the [Stik](../../app/aircraft/ugly_stik_controls.gd) and [electric Extra](../../app/aircraft/extra_300_electric_linkage.gd) each have their own, and the flying Mega Stick has none |
+| **MGS-08** | Shared cull and shadow tags in [aircraft_detail.gd](../../app/render/aircraft_detail.gd), which still uses a material list for the Extra. A detail change after a wreck is prepared can keep the earlier hardware |
+| **MGS-09** | Fuel-level component on a bound tank |
+| **MGS-10** | Pilot flights and the open handling items. Fleet-check exceptions: `Cnp` on four variants and `CYβ` on the extended wing and biplane, all [recorded](../research/mega-stick/2026-12-18-variants.md#what-a-variant-changes) |
+| **MGS-11** | Exhaust or show smoke: the Mega Stick has no smoke outlet. Check sound at this engine speed |
+| **MGS-12** | Rights review per finish |
+| **MGS-13** | Frame cost, draw calls, memory, VRAM, load time and package size per setting and host |
+| **MGS-15** | Owner and pilot acceptance, reported as acceptance and not as validation |
+| **MGS-16** | Simulated flaps, retracting gear on the low, swept and biplane wings, and a true two-wing biplane model. Each is a separate capability |
 
-```text
-Owner delivery (immutable, outside Git)
-   └─ research/mega-stick/   tracked generators, Blender 5.2.2 headless
-        inventory  → inventory.json            every object, counts, hashes
-        export map → export-map.json           include / merge / simplify / instance / exclude, per tier
-        derive     → game .blend + GLBs        metres, pivots, hinges, sections, baked materials
-        measure    → geometry.json             span, areas, arms, hinge lines, wheel points, tank volume
-        verify     → verification.json         contract checks, counts, deviation
-   ├─ assets/aircraft/<family>/               pinned game sources, manifests, README
-   ├─ app/assets/aircraft/<family>/*.glb      runtime, per tier
-   ├─ app/data/aircraft_models/<family>.json  generated manifest (bindings, hashes)
-   ├─ app/data/aircraft/<id>.json             openrc-aircraft v2 physics data (generated)
-   └─ app/data/exploration/<family>.json      exploration pack (other plan), same export map
-```
+Known runway limits: some paved Phoenix strips and native test conditions refuse a start because idle thrust exceeds what the wheels hold. [Details](../research/mega-stick/2026-12-18-variants.md#runway-starts)
 
-The export map is the single place where a master object is named, assigned to a part, a section, a system and a tier. Both the flight asset and the exploration asset are built from it, so a pushrod has the same name and pivot in both.
+## Contracts
 
-### Source custody (MGS-00)
-
-- Record the delivery under `assets/source-deliveries/` with a README, the manifests, the SHA-256 inventory, the acquisition recipe and the author's limits text. The `.blend` files stay out of Git: each exceeds the [50 MiB allowance](../../tools/repo/check_large_files.py). The documentation rule for large inputs applies: hash plus acquisition recipe.
-- Keep one working copy location per host. On the owner's Windows workstation the copies go on `F:`, not `C:`.
-- State rights: owner-authored model; engine, carburettor, servo and kit brand names and several finishes carry third-party marks ([MGS-D5](#owner-decisions)).
+- The delivered `.blend` files stay unchanged and outside Git. Record hash and recipe in [custody](../../assets/source-deliveries/ultra-stick-delivery/README.md). Keep working copies on `F:` on the Windows workstation.
+- A shape change is a configuration with its own ID and data, never a skin.
+- Contact hull, wheel points and propeller disc come from one source that no visual setting changes. Physics never reads a render mesh.
+- Metres, +X right, +Y up, nose −Z, 0.206 m per model unit, applied once. Every mesh has an `openrc_section`, and interior parts leave with their section.
+- The simulation is the only source of hinge pose. Presentation follows it.
+- Each variant exports its own GLB, below 50 MiB. Godot makes the LODs.
+- Under clear film, interior parts must keep their shadows.
 
 ### Geometry and materials
 
-Work on evaluated meshes. Apply every modifier, then check materials on the result; the delivery's own audit found slots that change after a boolean.
+Rules for new exports from the masters, shared with the exploration packs:
 
-**Remove.** History and archive collections, cutters and tools, studio, cameras, lights, reference images, diagnostic objects, non-render sources, the aquarium fauna and water unless that finish is requested.
+1. Evaluate all modifiers first, then check materials. Remove archives, cutters, studio and diagnostic objects.
+2. Merge by section, motion group and material. Object and material count cost more than triangles. The [Corsair study](../research/f4u-corsair/F4U-18/README.md) went from 15–22 ms to about 1 ms after merging.
+3. Instance repeated fasteners. Bake bevels, threads and grain.
+4. Dissolve coplanar faces on flat wood and keep outlines and lightening holes. Never use global decimation: it dents skins and moves hinge lines.
+5. Rebuild film as a sparse grid in its own meshes, separate from timber.
+6. Remove a hidden face only after checking every pose, hatch and crash separation.
+7. Keep engine internals for the exploration asset.
 
-**Reduce, in this order.**
+Proposed ceilings until MGS-13 measures them: Low 60–90 k triangles, Balanced 250–350 k, Full 600–900 k, with at most 110 mesh nodes and 24 materials.
 
-1. **Merge by ownership.** One mesh per (crash section × motion group × material class × tier). The low wing's 2,033 visible objects become tens of meshes. This is the largest gain.
-2. **Instance repeats.** Screws, nuts, washers, collars, clevises and servo cases repeat. Export one mesh per kind and place instances; merge them into their section on the lower tiers.
-3. **Bake small relief.** Bevels, threads, knurls, grip ribs, laser-cut chamfers and wood grain go to normal and ambient-occlusion maps. A machine screw falls from about 5,000 triangles to under 100.
-4. **Planar reduction for flat stock.** Ribs, formers, doublers and sheeting are flat laser-cut wood. Dissolve coplanar faces and keep outlines and lightening holes exactly. No global decimation: it dents skins and moves hinge lines.
-5. **Covering film.** About 1.25 M triangles of nearly flat film. Rebuild each panel from its boundary with a regular sparse grid and carry the sag between ribs in a normal map. Keep film as its own meshes so finishes and transparency stay independent of the wood.
-6. **Curved hardware.** Wheels, spinner, propeller, cylinders and crankcase get curvature-aware reduction with silhouette checks.
-7. **Hidden faces.** Remove faces that no allowed pose or tier can show: mating faces inside glued joints, the inside of solid blocks. Check every moving pose, hatch state and crash separation face first.
-8. **Engine.** The flight asset keeps the exterior and what the cowl-less nose shows: cylinders, crankcase, carburettor exterior with moving throttle lever, plugs, leads, mufflers, mount. Pistons, rods, crank, bearings, reeds and carburettor internals are excluded from flight tiers and kept for the exploration asset.
+### Shared components
 
-**Materials.** About 300 visible procedural materials become a small set: wood atlas, hardware and metals, plastics and rubber, covering (per finish), clear film, engine metals, propeller and spinner. Target at most 24 materials on the top tier and 12 on the lowest. Bake to base colour, normal, and packed occlusion-roughness-metallic. Repack the irregular images into power-of-two atlases, VRAM-compressed with mipmaps, 2048 px maximum unless a close view proves a need.
+**Linkage solver (MGS-07).** Record a pose snapshot of every current consumer over full travel first. The shared solver must reproduce them within 1e-9 m and 1e-9 rad, report closure error, and stay within 0.25 mm on this aircraft. Inputs per surface are servo pivot, arm radius, rod ends and horn point. The throttle linkage follows the simulated opening. The [exploration mode](aircraft-exploration-mode.md) consumes it and adds no second solver.
 
-**Transparency.** Low uses opaque film. Balanced and Full use alpha blending for translucent finishes. Check sorting against sky, ground and internal structure. Compare dithering and a depth pre-pass only if measurements justify a change.
+**Fuel level (MGS-09).** A level plane clipped by the tank interior, with height from a fill table so volume is conserved, driven by simulated quantity and body specific force. Slosh is a render-side response only. A physical slosh needs its own law in the [fuel plan](fuel-mass-balance.md). A hidden tank costs nothing.
 
-### Detail tiers
+Both must leave the Stik and Extra unchanged before this aircraft uses them.
 
-Provisional targets with their reasons. They become limits only after [MGS-13](#delivery-sequence) measures them.
+## Acceptance
 
-| Tier | Content | Triangles | Mesh nodes | Materials | Basis |
-| --- | --- | ---: | ---: | ---: | --- |
-| **Low** | Exterior shell, opaque finish, moving surfaces, simple engine exterior, wheels. No interior | 60–90 k | ≤ 25 | ≤ 12 | Timber r2 (42 k, 21 meshes), X8 (38 k) |
-| **Balanced** | Low plus clear covering with merged wing, tail and fuselage structure, servos and moving linkages, tank with fuel level, fuller engine exterior | 250–350 k | ≤ 60 | ≤ 18 | Corsair g2 (338 k, 57 surfaces) |
-| **Full** | Balanced plus all visible internals merged per section, instanced fasteners, harness and radio, throttle linkage, clunk line, full engine exterior | 600–900 k | ≤ 110 | ≤ 24 | Gasser LOD2 (369–537 k); Corsair merged tests show triangle count is cheap when draw calls stay near 100 |
-| Exploration | Every part addressable; engine internals | 1.5–2.5 M, streamed | Per assembly | Shared atlas set | [Other plan](aircraft-exploration-mode.md#budgets-provisional) |
-
-Rules:
-
-- Tiers bind to the existing **Aircraft detail** setting (low, balanced, full). Recommend the initial value from hardware and measured performance; keep saved overrides.
-- Interior meshes carry two separate tags in the GLB node extras: a **cull class** (may be hidden beyond a distance) and a **shadow class** (may leave the shadow passes). [aircraft_detail.gd](../../app/render/aircraft_detail.gd) today derives one enclosed flag from a per-family material list, and only the Extra uses it for culling. Its shadow shortcut assumes an opaque covering casts the silhouette; under clear film that is false, so interior parts under clear film keep their shadows. Move both decisions to the tags in the owner of the behaviour and keep the Extra's appearance and cost unchanged as the existing installation.
-- Which rule governs: a tier decides what is **loaded**; the distance rule (4 m, 18 m, unlimited by setting) then applies only to interior parts that tier loaded. Low loads no interior, so nothing is culled there. Unused interior GLBs are not loaded and allocate nothing.
-- Godot generates LODs at import. No visible LOD copies inside a GLB.
-- Each GLB stays under 50 MiB. Split interior content into add-on GLBs per section that the top tiers load on demand.
-- Every tier has identical hinge nodes, pivots and wheel points. Contact hull, wheel points, propeller disc and any contact-mark structure come from one tier-independent source in `geometry.json` and are hash-pinned. Physics never reads a render tier.
-
-### Runtime model
-
-Use the imported-model route ([imported_model.gd](../../app/aircraft/imported_model.gd), bindings in `assets/aircraft/model-bindings.json`, generated manifest in `app/data/aircraft_models/`).
-
-- **Frame.** Metres, +X right, +Y up, nose −Z. Scale the master by 0.206 once in the generator and record the factor. Root at zero, unit scale. Define datum D0 and its offset to the wing leading edge. Do not bake the 6.17° ground attitude into the root.
-- **Names.** Unique stable ASCII. The adapter supplies `airplane` and `propeller`. Control surfaces get `*_hinge` nodes with local +X on the measured hinge line. The Spanish master names map to stable IDs in the export map.
-- **Sections.** `openrc_section` on every mesh and pivot: `core`, `wing_left`, `wing_right`, `horizontal_tail`, `vertical_tail`, `engine`, `propeller`, `gear`. Interior parts belong to the section they would leave with.
-- **Control surfaces.** Two ailerons, two flaps, two elevator halves, rudder. Derive each hinge from the master's control empties and horn pins; verify by sweeping the master rig and comparing the surface pose at sampled angles.
-- **Linkages.** Lift the Stik's crank-and-rod solve into a shared, data-driven solver: per surface a servo pivot, arm radius, rod end points and horn point from the manifest. First record a pose snapshot of every current consumer over a full-travel sweep (the glow and electric Stik models, the flight presenter, `verify_controls.gd` and `inspect_model.gd`); no such test exists today. The refactor must reproduce those poses within 1e-9 m and 1e-9 rad. The 0.25 mm figure in the Stik code is a verification target, so the shared solver reports closure error and the test enforces it. The Extra EP's separate solver stays as it is unless a later step adopts it. The sim remains the only source of the hinge pose. This step owns the solver; the exploration plan only consumes it ([XPL-08](aircraft-exploration-mode.md#delivery-sequence)).
-- **Throttle.** Servo arm, pushrod and carburettor lever follow the sim's carburettor opening through `apply_throttle`.
-- **Propeller.** Rotor separate from the engine, spin axis and sense recorded, blur through the existing propeller-blur path with a measured disc.
-- **Gear.** Wheel spin and tail-wheel steering helpers, contact landmarks and radii from the mesh. Strap flex only if the ground model supplies it. Retract variants export the stowed pose at frame 100 with all 101 samples, per the delivery contract.
-- **Fuel level.** This plan owns a shared render component ([XPL-11](aircraft-exploration-mode.md#delivery-sequence) consumes it) that draws the liquid in the tank from sim fuel quantity and the body-frame specific force: a level plane clipped by the tank interior, with plane height from a precomputed fill-to-height table so volume is conserved. Slosh is a render-side damped response, clearly not a physical law; the [fuel plan](fuel-mass-balance.md) states that slosh needs its own law before it can affect flight. The component is shared with the exploration mode and available to any aircraft with a bound tank.
-- **Lights, pilot.** None in the delivery; none added.
-
-### Physics data
-
-All values carry `{value, unit, kind, source}`. The model supplies geometry only.
-
-| Block | Source and method |
-| --- | --- |
-| Geometry | Measured from the game scene: span, chords, areas, tail arms, dihedral, incidence, hinge lines, thrust line, wheel points. The author's area note (84.2 dm² modelled, 87.8 dm² in the kit manual) is recorded as a discrepancy, not corrected by scaling |
-| Mass and balance | Inventory build-up from sourced component masses (kit manual range, published engine, servo, battery and propeller masses), positions from the model. Mesh volume and the engine's inherited part masses are not evidence. Balance point from the kit manual's range, recorded with its page |
-| Inertia | From the inventory, cross-checked against the fleet's scaling relations |
-| Aerodynamics | The shared fixed-wing law and the Stik-family coefficients as the first estimate, adopted in the order of the [physics baseline](fixed-wing-physics-unification.md). A thick symmetrical constant-chord wing with large surfaces; no aircraft-specific law |
-| Controls | Travels from the kit manual, checked against rig clearance. Rates and expo through the existing profiles. Servo timing from the [servo plan](servo-dynamics.md) defaults |
-| Propulsion | One coherent engine and propeller pair ([MGS-D3](#owner-decisions)). `glow_prop` solver with the gasoline installation used by the Big Gasser; its estimated engine block is the starting point, with the same "not validated" status |
-| Fuel | `finite_liquid_fuel` with one bound tank. Capacity from the closed inner tank volume of the game scene, source "mesh volume, interpretive model". Pickup at the clunk |
-| Ground | Wheel profiles and a contact hull from the drawn model; propeller ground clearance checked in level and three-point attitudes |
-| Damage | `terminal_hull` first |
-| Plausibility | Wing loading, power loading, static thrust to weight and stall speed stated in the data and in the catalog note |
-
-The data loads only if valid. It runs on the qualified native backend with the GDScript reference kept for parity.
-
-### Audio, smoke, cost
-
-- Gasoline twin audio from the Big Gasser installation, retimed to this engine speed range ([audio plan](audio-realism.md)). No new recording is claimed.
-- Exhaust smoke only if the existing system supports this outlet layout without a special case.
-- Economy and damage dossier entries through their generators.
-
-## Delivery sequence
-
-| Step | Output | Exit |
-| --- | --- | --- |
-| MGS-00 | Remaining owner decisions; source custody record with hashes and acquisition recipe | First variant, installation, finishes and rights recorded (the name is decided) |
-| MGS-01 | Tracked inventory generator and committed `inventory.json` for the first variant; evidence register for kit, engine, propeller, servo and fuel facts | Inventory reproduces from the pinned file hash |
-| MGS-02 | Game scene: metres, datum, pivots, hinges, sections, cleaned export set; `geometry.json` | Measurements within declared tolerances; rig sweep comparison passes; propeller clearance known |
-| MGS-03 | Export map and the **Low** tier GLB | Contract verifier passes; imports in the pinned Godot; winding and culling correct |
-| MGS-04 | Material bake and atlases | Close views at 1080p compared with the master under the same light: thresholds for colour difference and silhouette deviation are declared in the step record before baking; owner review of the image pairs |
-| MGS-05 | Model bindings, manifest, catalog entry hidden from players; Home and Workshop previews build; registration dry run | Every fleet-enumerating test in the [checklist](#fleet-registration-checklist) runs with the hidden entry and the failures are listed and fixed or assigned |
-| MGS-06 | Physics data v2 for the chosen installation; native build lists and hash pins; trim, runway start, airborne start; native and reference parity | Valid data; trims; exact native and reference agreement on the standard cards; the actual backend confirmed as native |
-| MGS-07 | Pose-snapshot test of current consumers, then the shared linkage solver; visible servo arms, pushrods, horns, throttle linkage | Existing consumers within 1e-9 of their snapshots; closure error at most 0.25 mm over full travel on this aircraft |
-| MGS-08 | **Balanced** and **Full** tiers; cull and shadow tags in the shared detail code | Extra captures and frame cost unchanged within noise; interior shadows present under clear film; tier switch leaves no stale nodes |
-| MGS-09 | Fuel-level component on the bound tank | Volume conserved over an attitude sweep; no cost when the tank is not visible |
-| MGS-10 | Flight cards, God Test scenario, first engineering flights | The standard card completes without a terminal event; trim, stall, roll and climb figures fall inside the plausibility block or the difference is explained; open handling items listed |
-| MGS-11 | Sound, wheel profiles, contact hull, economy and damage entries | Ground handling and crash cards pass |
-| MGS-12 | Default finish and agreed additional finishes | Per-finish parity and rights recorded |
-| MGS-13 | Performance and memory qualification per tier and host | Measured frame cost, draw calls, memory, VRAM, load time and package size; tiers accepted or revised |
-| MGS-14 | Final fleet registration: the remaining lists, pins and tests from the dry run | Required CI green |
-| MGS-15 | Experimental exposure decision | Catalog note states the limits; owner review and a recorded pilot flight, reported as acceptance and not as validation |
-| MGS-16 | The other five variants: low wing, 5° forward sweep, 7.5° aft sweep, extended wing, biplane, behind the Variants button | Per-variant repeat of MGS-01 to MGS-15 where affected |
-| MGS-17 | Assembly, mechanism and visual audit of every master against the manual, the plan and photos; repairs through the derivation generators | [Audit record](../research/mega-stick/2026-12-17-assembly-audit.md); no buried part, broken linkage or crank collision left unexplained |
-
-Experimental catalog availability precedes full qualification through MGS-15.
-
-MGS-03 to MGS-05 can proceed while MGS-06 research runs. MGS-07 and MGS-09 own the two components shared with the exploration plan. If the exploration slice is scheduled first, do these two steps early under their MGS IDs; they depend only on the Stik and a bound tank, not on this aircraft flying.
-
-## Fleet registration checklist
-
-Compiled from the Big Gasser and Corsair integrations. Verify each item against current source before relying on it; there is no single canonical list.
-
-- **Generated per aircraft:** `app/data/aircraft/<id>.json`, `app/data/workshop/<id>.json`, `app/data/aircraft_models/<family>.json`, `app/data/aircraft_customization.json` (through `assets/aircraft/customization-bindings.json`), `app/data/ground/<id>/wheel_profiles.json` and its map in `app/physics/wheel_profiles.gd`, economy catalog and cost profiles with their research sources.
-- **Generator registration:** `research/aircraft-standardization/build_models.py`; the `--check` lists in `tools/ci/check-sources.sh` and `tools/ci/test_phases.py`; generator order from the [model packages guide](../aircraft/model-packages.md).
-- **Catalog and lists:** `app/app_state/aircraft_catalog.gd`, telemetry contract and its generator, statistics profiles, stock FPV mounts, parked club models (opt in or exclude), audio installation tables, per-family hooks in `app/render/aircraft_detail.gd` (removed by the tag change in MGS-08).
-- **Native and fleet:** `research/native-kernel/build.py` lists including liquid-fuel IDs, fleet hash pins, campaign lists, macOS domain pins, the fixed-wing fleet profile.
-- **Paint:** `app/data/vehicle_paints.json`, paint assets and their build script and source note.
-- **God Test:** `tools/godtest/catalog.py` and its tests.
-- **Tests that enumerate the fleet:** catalog, crash energy, economy, powertrain audio, Workshop descriptor and experiments, trace metadata, render contract, UI aircraft, club pits, native start guard, telemetry contract, vehicle paint, scuff cache, statistics detector, FPV mounts, crash cost coverage.
-- **Check separately:** AI companion pins, Home preview costs and caches, package and export filters, `.gitattributes` line-ending rules. Natural Random keeps its own versioned aircraft list and is not updated.
-
-## Verification
-
-- **Asset.** The delivery contract's checklist on every GLB and tier: clean open, export, re-import, units, datum, names, rest poses, sections, motion sweeps, clearance, counts, deviation from the master (maximum and 95th percentile), silhouette overlays front, side and top. The verifier must fail on a removed node, a missing section tag and a missing texture, on disposable copies.
-- **Physics.** Data conformance; trim and standard flight cards; the [numerical checks](../tools/physics.md#numerical-change-checks) for any shared-law change; native and reference parity; replay of a preserved tape. Exact replay alone does not establish numerical correctness.
-- **Shared changes.** The linkage solver, the enclosed tag and the fuel-level component each prove an unchanged result on the existing consumer (Stik, Extra) before the new aircraft uses them.
-- **Graphics independence.** The same command tape gives identical simulation state on every detail tier. The hash of the contact hull, wheel points and propeller disc is equal across tiers, and a test fails if any of them is read from a tier mesh.
-- **Performance.** On real hardware at 1920×1080 first, then higher resolutions, 1280×720 last; Apple Silicon at native Retina pixels. Hosts: the integrated-GPU test hosts for the low end, a mid-range machine, the RTX desktop and an M1, following [host limits](../tools/test-hosts.md). Record output, drawable and internal 3D pixels, frame cost, draw calls, primitives, memory, VRAM, import and load time, Home switch time and package bytes. Each result qualifies only its configuration.
-- **Claims.** Software checks, physical validation, pilot acceptance and target-hardware performance are reported separately. Physical validation is not available: there is no flight data for this airframe with this engine.
-
-## Low-end outlook
-
-Realistic expectation before measurement, to be confirmed or corrected in MGS-13:
-
-- **High-end and mid-range:** Full or Balanced. Triangle counts of several hundred thousand are within what the fleet already draws when draw calls stay near 100.
-- **Low-end integrated GPUs:** the Low tier, opaque finish, should cost about what the Timber and X8 cost today. The clear-covering look does not reach this class at 1080p without the dithered film, and that needs measuring.
-- **What is lost on Low:** the see-through structure and visible linkages. What is kept: silhouette, moving surfaces, engine exterior, finish, sound, and identical flight.
-
-## Risks
-
-| Risk | Mitigation |
-| --- | --- |
-| Reduction effort is large and manual review is needed | Export map by collection and name pattern first; review by section; ship Low before the interior tiers |
-| Modifier evaluation changes materials or breaks manifold surfaces | Verify materials on evaluated meshes; per-object deviation report |
-| Pivots and hinges are implied by drivers, not stored | Derive from control empties and horn pins; sweep comparison against the master rig |
-| Memory during authoring (7.4 GB for one evaluated pass) | Run heavy steps on a larger host; process per section |
-| Engine and propeller mismatch produces an implausible aircraft | MGS-D3 before any physics data |
-| Estimated mass and balance on a model without them | Inventory with sources, plausibility block, experimental status and note |
-| Transparency cost and sorting | Check opaque and blended film at each tier before acceptance |
-| Package growth: tiers × variants × finishes | Shared interior add-on GLBs per section; size report per variant; limit finishes per variant |
-| Third-party marks | Rights review; neutral default finish and generic labels until cleared |
-| Disk on the development VM (7 GB free after the download) | Scratch on the larger hosts; delete working copies after each step |
+- **Asset:** clean export and re-import, names, datum, pivots, sections, motion sweeps, clearance, deviation from the master and silhouettes. The verifier must fail on a removed node, a missing section or a missing texture.
+- **Physics:** valid data, trim, standard cards, native and reference parity, and preserved replay. The same command tape gives the same state at every detail setting.
+- **Performance:** real hardware at 1920×1080 first, then higher, then 1280×720, and native Retina on Apple Silicon. Cover integrated graphics, a mid-range machine, the RTX desktop and an M1. [Hosts](../tools/test-hosts.md) Each result qualifies only its configuration.
+- Report software checks, physical validation, pilot acceptance and performance separately. There is no flight data for this airframe with this engine.
 
 ## Owner decisions
 
-| ID | Decision | Options | Recommendation |
-| --- | --- | --- | --- |
-| MGS-D1 | Catalog name and ID | **Decided by the owner, 17 December 2026** | **Mega Stick**, ID `mega-stick`. The source delivery keeps its own name in custody records only |
-| MGS-D2 | First variant | Any of the six | 01 High wing: fits the contract without new capabilities |
-| MGS-D3 | Installation the physics models | **Decided by the owner, 17 December 2026** | **GP123 with a 26×12 three-blade propeller**, main gear raised 70 mm for ground clearance, tail ballast for balance. The drawn propeller is scaled about its hub in the derived mesh; the GP123 curve reuses the Big Gasser's estimated installation. The catalog note states the estimate |
-| MGS-D4 | Hardware target for the first release | High and mid-range only; or all three tiers | Build Low first because it is the quickest path to flight, then decide exposure per tier from MGS-13 |
-| MGS-D5 | Finishes and marks | Which of the 59 finishes to port; whether brand names stay | Keep Ruby Film as the default. Review third-party marks before adding further designs. |
-| MGS-D6 | Where the master lives | Drive only; a release asset; external storage with hashes | Hashes and recipe in the repository, files outside Git |
-| MGS-D7 | Variant ambition | Stop at conventional variants; or fund sweep and biplane capabilities | Conventional variants first; treat sweep and biplane as separate physics work with their own gates |
+| ID | Decision | State |
+| --- | --- | --- |
+| MGS-D1 | Name and ID | **Decided, 17 December 2026.** Mega Stick, `mega-stick`. The delivery keeps its own name in custody records |
+| MGS-D2 | First variant | High wing, now the reference installation |
+| MGS-D3 | Installation | **Decided, 17 December 2026.** GP123 with a 26×12 three-blade, main gear 70 mm longer, tail ballast |
+| MGS-D4 | Hardware target of the first release | Pending. Decide exposure per detail setting from MGS-13 |
+| MGS-D5 | Finishes and third-party marks | Pending. Keep Ruby Film as default and use neutral labels until marks are cleared |
+| MGS-D6 | Where the masters live | Recommended and in use: hashes and recipe in the repository, files outside Git |
+| MGS-D7 | Variant ambition | All six fly as estimates. A dedicated sweep or biplane law remains separate work with its own gates |
+
+## Delivery sequence
+
+| Step | Delivered |
+| --- | --- |
+| MGS-00…01 | Custody record, inventory and evidence register |
+| MGS-02…03 | Geometry, pivots, sections and the compact GLB for each variant |
+| MGS-04, MGS-08, MGS-12 | Stock covering, timber, detail settings and finishes. [48 combinations checked](../research/mega-stick/2026-12-20-covering.md) on 20 December, before the later finishes |
+| MGS-05, MGS-14 | Bindings, manifests, catalog, costing and native registration |
+| MGS-06, MGS-10 | [First flight data and cards](../research/mega-stick/2026-12-17-low-tier.md) |
+| MGS-11 | Wheel profiles, contact hull, gasoline audio and economy |
+| MGS-16 | [Five more variants](../research/mega-stick/2026-12-18-variants.md) with corrected gear, hull and biplane height |
+| MGS-17 | [Assembly audit](../research/mega-stick/2026-12-17-assembly-audit.md), [mechanical Revision B](../research/mega-stick/2026-12-21-mechanical-audit.md) and its game integration |
+
+Sources: [delivery review](../research/mega-stick/2026-12-17-delivery.md) · [model packages and generator order](../aircraft/model-packages.md) · [aircraft contract](../AIRCRAFT_CONTRACT.md) · [physics baseline](fixed-wing-physics-unification.md)
+
+## Fleet registration checklist
+
+There is no single canonical list. Confirm each item in current source when adding an aircraft or variant.
+
+- **Per aircraft:** aircraft, Workshop, model, customization, wheel-profile, economy and cost records, each through its generator.
+- **Generators and CI:** `research/aircraft-standardization/build_models.py`, the check lists in `tools/ci/check-sources.sh` and `tools/ci/test_phases.py`.
+- **App lists:** catalog, telemetry contract, statistics profiles, FPV mounts, parked club models, audio tables, vehicle paints and detail hooks.
+- **Native:** rosters and pins in `research/native-kernel/build.py`, fleet hashes, campaign lists and the macOS domain.
+- **Tests that list the fleet:** catalog, crash energy and cost, economy, powertrain audio, Workshop, trace metadata, render contract, UI aircraft, club pits, native start guard, telemetry, paint, scuff cache, statistics and FPV mounts.
+- **Also check:** God Test catalog, AI companion pins, Home preview costs, package filters and `.gitattributes`. Natural Random keeps its own list.

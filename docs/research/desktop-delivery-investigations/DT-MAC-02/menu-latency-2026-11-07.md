@@ -8,7 +8,7 @@ an implemented performance repair.
 ## Identity and method
 
 - Source `997e212784dbf873a7b054ddbbc68e7905495adf`, from the frozen
-  [ANGEL setup](../../../tools/macos-m1.md#angel-windows-access-and-native-setup).
+  [ANGEL setup](../../../tools/macos-m1.md).
 - MacBookAir10,1, Apple M1, 8 GiB, native ARM64, macOS 27.0 / 26A5425a, AC power;
   Godot `4.8.beta2.official.cafc17a19`, Mobile/Metal, Standard profile, 4× MSAA.
 - Requested/reported viewport and window: 1920×1080, 3D scale 1.0. Native drawable

@@ -1,141 +1,85 @@
 # Solar rainbows at the Club
 
-**SC-RAINBOW · Developer plan**
+**SC-RAINBOW.** The mountain rainbow is a player feature. The storm rainbow and the farm sprinkler are developer studies. This plan owns their optical rules, open checks and cost limits. [Scenery plan](../SCENERY-PLAN.md#native-sky-passes) · [Sky and storms](sky-clouds-weather.md) · [Sun](sun.md)
 
-[Scenery and budgets](../SCENERY-PLAN.md#native-sky-passes) · [Storms](sky-clouds-weather.md) · [Sun](sun.md) · [Evidence and photographs](../research/scenery-investigations/SC-RAINBOW-00/README.md) · [Interactive study](../../research/scenery/rainbow/Rainbow-Study.html) · [C++ reference](../../research/scenery/rainbow/RainbowLab.cpp)
-
-A clear patch opens behind the pilot. A short red rim appears on the sunlit side of the distant shower. Green and soft blue follow underneath. The rim fades over a gap in the rain. The aircraft banks in front of it. From the cockpit, flying low past an irrigated field, a few degrees of the same spectrum appear against dark crops and slip away as the viewing angle changes.
-
-Alongside the mountain rainbow, the stock Club flight has two developer studies, `--ambient-study=rainbow` and `--ambient-study=spray`. The current implementation uses one spectral lookup, a finite illuminated storm volume and a separate pasture sprinkler. Both require the native Club flight on an admitted renderer. [Study controls and admission](../research/scenery-implementation/SC-SKY-01/README.md#run-a-study)
+| Effect | State | Code and evidence |
+| --- | --- | --- |
+| Mountain rainbow | In player flights at the Club | [mountain_shower.gd](../../app/render/weather/mountain_shower.gd) · [native schedule](../../research/native-kernel/src/mountain_shower.hpp) · [evidence](../research/scenery-implementation/SC-RAINBOW-RIDGE/README.md) |
+| Storm rainbow | `--ambient-study=rainbow`; needs a visible storm bank | One continuous rain volume (R3c). [Evidence](../research/scenery-implementation/SC-RAINBOW-R3/README.md) |
+| Farm sprinkler | `--ambient-study=spray`; one surveyed pasture nozzle | [Study controls](../research/scenery-implementation/SC-SKY-01/README.md#run-a-study) |
 
 ## A classic rainbow over the mountains
 
-In Home, choose **Club field → Time of day → Northern winter noon**. Leave the sky on **Classic**, choose **Calm** and fly. Look north over the runway with the pilot camera zoomed out. Fair Cumulus gives the colors a darker background. With the factory sky seed, distant drops begin to arrive after 64 seconds of simulation. The shower reaches full strength at 88 seconds and has passed by 191 seconds. Future showers vary in timing and strength on screen as the water and cloud cover move. The northern preset uses solar noon on 15 February at 62° N, 25° E. Other daylight selections can produce a bow when sunlight reaches the drops at a visible angle.
+In Home choose **Club field → Time of day → Northern winter noon**, sky **Classic**, wind **Calm**, and look north over the runway. With the factory sky seed, the first drops arrive at 64 s, reach full strength at 88 s and pass by 191 s. Fair Cumulus gives a darker background. Other daylight times work when the sun reaches the drops at a visible angle.
 
-**Settings → Graphics → Details → Mountain rainbow** controls the next flight. The box starts checked on medium and higher systems. GPUs assigned the lightweight graphics profile start with it unchecked. A saved choice takes precedence on subsequent flights. Technical launches can use `--time_of_day=winter_noon` and opt out with `--mountain-rainbow=off`. The native visual binding and the Club ridge geometry must be installed.
+- **Settings → Graphics → Details → Mountain rainbow** applies to the next flight. It starts on, except for GPUs given the lightweight profile. A saved choice wins. `--mountain-rainbow=off` turns it off for one launch.
+- It appears with the Classic, Clear, Cirrus, Fair Cumulus and Broken skies. Scripted flights, Workshop and ambient studies exclude it. It needs the native library and the Club ridge.
+- Showers come from the sky seed and simulation time: one 12-minute slot at a time, 75–135 s each, with 24 s of fade at both ends.
+- It is one depth-tested draw beyond the far ridge. The runway stays dry and flight is unaffected.
 
-Two Denali photographs guided the curve across the skyline and the way the color dies into the slopes. The Sun sits behind the observer. The red edge is about 42° from the antisolar direction, so the crown rises higher as the Sun drops. A distant mountain shower supplies the water while the runway stays dry. Cloud transmission and the rain texture vary the brightness along the arc. [Alaska Travel photograph](https://www.alaskatravel.com/advice/weather/) · [The Nature Conservancy photograph](https://www.nature.org/en-us/newsroom/tnc-supports-pride-month/) · [WMO primary rainbow](https://cloudatlas.wmo.int/en/primary-rainbow.html)
-
-The native scheduler reads the sky seed and unwrapped simulation time. During a visible episode a single depth-tested mesh beyond the far ridge samples the shared spectral lookup. The GPU estimates sunlight at its vertices and animates the water density. The presenter creates the mesh on first use. [Matched pilot views and verification](../research/scenery-implementation/SC-RAINBOW-RIDGE/README.md)
+References: [Alaska Travel photograph](https://www.alaskatravel.com/advice/weather/) · [The Nature Conservancy photograph](https://www.nature.org/en-us/newsroom/tnc-supports-pride-month/) · [WMO primary rainbow](https://cloudatlas.wmo.int/en/primary-rainbow.html)
 
 ## Visual priorities after the first playable pass
 
-The first side-by-side showed a smooth oval of light with an almost continuous colored rim. R3c now uses falling shafts at two scales inside the original wet bounds. The broad shaft interrupts the rim and the fine structure carries into the brighter interior. R4c keeps a neutral outer spray around a narrower color-bearing core. The relative drop fractions are art parameters. [Matched images, capture recipe and limits](../research/scenery-implementation/SC-RAINBOW-R3/README.md)
-
-| Order | Change to pursue | How to judge it |
+| Order | Open work | How to judge it |
 | --- | --- | --- |
-| 1 · R2c, R3c | Resolve a passing cloud shadow across the illuminated side of the shower. Compare spatial samples at the water with the denser reference before replacing the current conservative whole-patch light estimate. | From the repeatable Club view, one end of the rim should fade first. Inspect the off/on difference for light in a known shaded or dry gap. Repeat from a second bearing and after a camera cut. |
-| 2 · R0c, R6e | Follow the shower from the pilot and the Ugly Stik cockpit through a turn, with normal exposure. Record how much arc survives in the stock weather and for how long. | Inspect the original frames at 1080p and at pilot zoom. Track the red outer edge against the bank and ask a pilot to identify the aircraft's bank as it crosses the fragment. |
-| 3 · R4b–c | Survey the sprinkler at close range under steady and changing wind. Compare the neutral fringe, width and landing area with reference spray; calibrate the coarse fraction at fixed exposure. | Keep continuity from nozzle to ground in shade. From FPV, the colors should appear only on the appropriate viewing cone while the wet stream continues past it. |
-| 4 · R5–6 | Sweep the camera past the edge and inside the volume. Compare a higher depth-sample reference, resolve transparent storm/lake ordering and profile the two effects independently on hardware. | Look for shimmer or a doubled rim in motion. Record frame costs, display and internal pixel sizes, including an Apple Retina run, against the R5 budgets before admitting a player-facing option. |
-
-The sections below retain the optical contract, original alternatives and acceptance criteria. The installed storm path follows **R3c**. R3a and R3b describe the alternative sheet experiment.
+| 1 · R2c | Show a cloud shadow crossing the storm's rain. Today one conservative light value covers the whole patch | One end of the bow fades first. Shaded and dry gaps stay dark, also from a second bearing and after a camera cut |
+| 2 · R0c, R6e | Follow the shower from the pilot and the Ugly Stik cockpit through a turn. Record how much arc survives in stock weather | At 1080p and pilot zoom, a pilot can still name the bank direction as the aircraft crosses the bow |
+| 3 · R4b–c | Add gust history to the sprinkler and check it at close range | Water stays continuous from nozzle to ground in shade. Color appears only on the viewing cone |
+| 4 · R5–6 | Move the camera through the volume, settle transparent ordering and measure both effects on hardware | No shimmer or doubled rim. Costs meet R5b before any new player option |
 
 ## What should look convincing
 
-- Keep the outer red edge legible against a grey shower. Let the inner blue dissolve into a gently brighter interior. Preserve changes in the rain texture through every hue. Avoid seven hard stripes and a white neon core.
-- Break the bow wherever sunlight or water ends. A complete arch requires a wide shower. The current Club bank usually supports only a small piece. Never expand it to fill a screenshot.
-- The second bow is wider, softer, reversed and much fainter. The apparent dark band between the two comes from **less added light there**. Keep the underlying landscape and clouds untouched.
-- A low Sun can warm the whole spectrum. Use the existing direct solar color once. Preserve the hue of the RC aircraft, its silhouette, lamps and the pilot's ability to tell which wing is high.
-- From above, or through spray before it hits the ground, part of the bow can lie below the horizon. A high Sun alone cannot rule it out. Reserve the saturated response for rain-sized drops. Fine drifting mist gets a neutral veil until the diffraction model is validated.
-- For an immediate art review download the study and open it locally. Compare **Passing shower** with **Broken rain**, switch to **Club storm** for the actual curtain dimensions, then try **Farm sprinkler**. Move Sun height to 58° in both landscapes. Toggle sunlight, then set Droplets to zero. The background is an illustration with fixed lighting. The generous first shower and enlarged sprinkler are art references. Club storm uses synthetic texture and lighting with the current bank dimensions.
+- The outer red edge is clear against grey rain. Blue fades into a slightly brighter interior. No hard stripes or neon core.
+- The bow breaks where sunlight or water ends. Never widen a shower to complete an arch.
+- The second bow is wider, reversed and much fainter. Do not darken the sky between the bows; that band only receives less added light.
+- Low sun warms the whole spectrum once. The aircraft, its lamps and its bank stay easy to read.
+- From above, or through close spray, part of the bow can lie below the horizon. Only rain-sized drops get saturated color; fine mist stays neutral.
 
-## R0 · Establish a repeatable view
+## Optical contract
 
-| Step | Work and owner | Required evidence |
-| --- | --- | --- |
-| R0a · Baseline | Graphics extends the [storm capture](../../tools/atmosphere/storm_bank_capture.gd) with a rain target. Keep the existing cloud target. Save the active route, camera transform and projection, internal resolution, Sun vector, offsets, weather ID, haze, exposure and presentation stamp | Repeated control frames at identical time and pose, linear before tonemapping plus final display. Repeat with normal adaptation |
-| R0b · Positive | In a test world select `distant_storm`, zero transport offset, eye (0, 1.7, 0) m and aim at (−6800, 1295, −8500) m. Set the apparent Sun to azimuth 141.340° clockwise from north, elevation 34.2°. Force a clear incident path in the harness only | Center ray is 40.976° from antisolar. A vertical scan near the center crosses the first peak. The same scene with the Sun on the opposite bearing has zero bow there |
-| R0c · Real opportunity | Remove all overrides. Sweep clock and layer offsets in the capture tool. Record which real presets, views and times yield illuminated rain, the visible arc length and duration. Repeat after a weather switch and with field rain at zero | At least one reproducible unforced positive and a paired dry or shaded negative. If none occur, document the missing light or geometric overlap and author a reproducible sunshower scenario through the weather owner before promotion |
-| R0d · Close reference | Scenery places a temporary eight-metre-wide fan at 25 m against dark crops, with a verified unobstructed solar path. For the first shot center the wet fan 25 m due north at eye height. Use Sun azimuth 180°, elevation 41.68°. For the second, keep the same bearing, set the Sun to 58° and aim 16.32° down at the wet center 23.99 m north and 7.03 m below the eye. Record lateral FPV, top-down, a foreground wing and the pilot at about 480 m | At the pilot the entire fan spans about 0.95°. At 25 m it spans 18.18°. Judge color in the close view. Keep actual scale |
+These rules bind all three effects.
 
-## R1 · Build one native reference and one cheap lookup
+- **R1a–b · spectrum.** The C++ [reference](../../research/scenery/rainbow/RainbowLab.cpp) is baked into one linear lookup, 2048 samples over 0–90° and zero from 78°. It includes a 0.53° solar disc and assumes round drops. Do not blur the sun twice. [Numerical checks](../research/scenery-investigations/SC-RAINBOW-00/README.md#numerical-checks)
+- **R1c · geometry.** The angle is between the ray from the **rendering eye** to the drop and the direction away from the apparent sun. The primary red edge is near 42°. Filter by pixel footprint; never widen bands to hide low resolution.
+- **R1d · brightness.** One shared response scale. Keep the relative strength of the second bow fixed.
+- **R2a · inputs.** Use the visible sun disc's direction and unshadowed color for the current frame. The global light can be the Moon and must not be used. Refraction is already included. Refresh after edits, restore, cuts and preset changes.
+- **R2b · sunlight.** Light is tested **at the drops**, not at the observer. A shaded pilot can see a lit bow. Clouds, the storm itself and terrain can block it. Unknown cover, darkness or a missing disc gives zero. Moon, lightning and lamps never create a bow.
+- **R2d · culling.** Reject a volume only when its whole cone misses the bow angles or the view. Never cull by horizon height.
+- **R3 · storm.** R3c is installed: one finite volume with its own rain mask and depth clipping. R3a and R3b, the crossed-sheet alternative, are not used because the sheets overlap and overstate water. Never change baseline rain to hide a seam.
+- **R4a · sprinkler placement.** Only a surveyed parcel, clear of runway, access, water, roads and fences. It stops outside its approved wind and does not collide.
+- **R4b · water motion.** Under constant wind `w` with exit speed `v` and drag time `T`: `x(τ) = x0 + wτ + (v − w)T(1 − exp(−τ/T))`. Gusts need time-stamped wind history. Never apply the latest gust to the whole plume.
+- **R4c · depth.** Integrate along the same ray from `max(0, t_entry)` to `min(t_exit, t_hit)`. Coverage is `1 − exp(−σL)`, applied once. Invalid depth removes the effect. Shaded water stays neutral.
+- **R4d · distance.** Fade spray detail as it becomes too small to resolve. Keep the bow's angular size.
 
-**R1a · Optical reference.** Start with [RainbowLab.cpp](../../research/scenery/rainbow/RainbowLab.cpp). Keep the spectral integrator offline. Freeze the wavelength grid, refractive index, solar radius, channel transform, table revision and conventions alongside the bake. Reproduce the [measured results](../research/scenery-investigations/SC-RAINBOW-00/README.md#numerical-checks) before changing any parameter. The lab is a relative response for approximately spherical drops. It omits multiple scattering, shape distortion and interference.
+## Integration and cost
 
-**R1b · Texture.** Bake one linear data texture, 2048 × 1 RGBA16F, centered samples from 0° to 90°. RGB contains the summed response for one and two internal reflections. Reserve A. Clamp edges, disable repeat, compression and sRGB conversion. The base level is 16 KiB. A complete mip chain holds 32,760 bytes before driver overhead. Bake linear area averages. Hash the data and validate the import with endpoint and dominant-channel probes. If the requested filter or format is unavailable, keep ordinary rain until a separately tested alternative exists.
+**R5a · views.** A bow depends on the eye. Keep it out of sky radiance, reflection probes, GI, shadows and ray-tracing geometry. Lake, magnifier, menu and recovery views must not show another view's bow. Check windshields, water, canopy and cloud in front of it.
 
-**R1c · Pixel math.** In the existing spatial material, evaluate a unit ray from the rendering eye through the droplet position. The Sun vector points **toward the apparent Sun**. Use full precision. This sketch assumes valid, finite inputs from R2, a perspective camera and a normalized Sun. It illustrates a linear source term before coverage.
+**R5b · limits (proposed, not measured on target hardware).** No new full-screen pass, traced light, shadow map, viewport or per-frame allocation. Each visible effect takes one [draw allocation](../SCENERY-PLAN.md#draw-allocation).
 
-```glsl
-vec3 d = normalize(world_position - CAMERA_POSITION_WORLD);
-float mu = clamp(dot(d, -toward_sun), -1.0, 1.0);
-float u = acos(mu) * (2.0 / PI);
-vec3 phase = texture(bow_lut, vec2(u, 0.5)).rgb;
-vec3 source = phase * direct_rgb * incident_visibility * response_scale;
-```
-
-At θ = (j + 0.5) × 90° / 2048 the lookup lands on texel j. The far tail tapers to zero by 78°. Keep the base-level last texel black. Mask the filtered response for θ ≥ 78° to prevent coarse mips from leaking light into the back hemisphere. Use a conservative angular early reject per volume. Evaluate derivatives before any nonuniform fragment branch. Filter by the per-pixel angular footprint, compare to a supersampled reference at zoom and wide FOV. Test the axis where `acos` is steep. Avoid an unstable derivative at the center by using a finite neighboring-ray cone if needed. Do not globally widen the bands to rescue low resolution.
-
-**R1d · Calibration.** Set one common response scale using a neutral grey shower, fixed exposure and the three photographic controls. Keep the relative shape and secondary peak locked. Record the chosen scale with the sky units, exposure, reference frames and a clipped-pixel count. The lab assumes a uniform 0.53° solar diameter. Measure the apparent radius in supported sky states. Bake additional profiles only for a measured difference that survives display comparison. Never convolve the same disc twice.
-
-## R2 · Supply the correct light at the correct time
-
-**R2a · Ownership.** The scene thread publishes one immutable sample to a small native C++ evaluator. Reuse the [presentation stamp and final view](../SCENERY-PLAN.md#native-sky-passes). A direct synchronous call is enough for the initial two bounds. No engine objects in the evaluator. No new thread, file IO or allocation during flight. A thin bridge binds only changed uniforms to scene-local materials. The existing weather owner retains the storm. The scenery owner handles optional spray.
-
-| Proposed value | Source and invariant |
+| Case | Limit over the matching baseline at 1080p |
 | --- | --- |
-| View and clock | Final primary eye after [camera focus](../../app/main.gd), frustum, internal pixel scale, accepted simulation tick and presentation fraction. Bind session, transition, view, world and settings revisions plus serial. Reject stale results |
-| Solar | Copy the values that feed [the visible disc](../../app/render/sky.gdshader) when the sky is written. Use `disc_cloud_occlusion ? disc_dir : sun_dir`, `sun_disc`, `sun_radius` and linear sunlight with the [shadow compensation](../../app/render/landscape_upgrade/sun_glare.gd) removed once. Use unoccluded solar color and direct strength relative to the calibrated daytime value. Remove any observer-specific cover factor at the producer. Apply transmission at the drops only once. Skip the glare routine's Moon fallback and the disc display multiplier |
-| Rain | Nearest [periodic cell](../../app/render/weather/storm_cell.gd), actual curtain extent, transport and cover revision from the same presentation. No dependency on [lens precipitation](../../app/render/lens/rain_model.gd) at the pilot |
-| Spray | Approved anchor, bounds, water flow, coarse-drop fraction, wind, phase and near depth validity. Absence is an empty source |
+| Off | No draw, lookup, sampling or resident texture |
+| Storm | At most one extra draw; ≤0.10 ms GPU p95 |
+| Close spray | One draw; ≤0.20 ms GPU p95, including depth access |
+| Combined | ≤0.05 ms CPU p95 and ≤0.25 ms GPU p95 |
 
-Feed fixed and flowing sky updates. In [world.gd](../../app/render/world/world.gd) capture the interpolated solar values before `_apply_frame_sky` restores the stepped state. Do not cache the global light direction as the Sun, apply a second refraction correction or poll GPU state. Refresh on held edits, cut, restore, wrap, preset change, sky replacement and reconfiguration. Independently key the new uniforms in [StormBank](../../app/render/weather/storm_bank.gd). Its existing cloud and haze equality check misses a moving Sun. Include the ordinary storm, independently of electrical flashes.
+**R5c · measurement.** At least five alternating pairs with off/off controls, 30 s of warm-up and 120 s runs, plus a view inside the spray. Cover RTX 3090, MacBook Air M1 and Intel integrated graphics. Noise wider than the limit leaves the gate open.
 
-**R2b · Incident sunlight.** A lit pilot can see shaded rain. A shaded pilot can see lit rain. For a coarse sample P on the wet surface trace toward S. For each relevant horizontal deck above P, evaluate `t = (deck_y - P.y) / S.y` only when `S.y` is safely positive and t is forward. Sample the same world scale, offsets, coverage and optical thickness as the sky, starting at P. Review [SkyMirror](../../app/render/sun/sky_mirror.gd) before sharing its math. A sky sample from the observer's origin cannot answer this query. Include a conservative shadow for the bank itself and terrain along the incident path. At close range include nearby opaque blockers or restrict the approved anchor to open directions.
+## Acceptance
 
-**R2c · Bounded visibility.** Start with a shared 5 × 3 grid in the rain cross-section facing the Sun and three samples along the local fan. Project points consistently onto each grid, use a common field for all rain sheets and interpolate transmission. Compare against a denser 33 × 17 grid and a reference march along selected rays. Refresh at most 10 Hz for slow motion, interpolate on simulation time, and invalidate immediately for discontinuities. Increase resolution or reject the approximation at steep shadow boundaries. Cache only when all causal inputs match. Unknown cover, invalid data, a missing disc, darkness or a grazing ray outside the supported range yields zero direct contribution. No Moon, lightning or RC lamp can turn the effect on.
+R0 supplies the views. **R0a:** repeatable linear and final frames with sky, sun and camera saved. **R0b:** eye (0, 1.7, 0), aim (−6800, 1295, −8500), sun azimuth 141.340° and elevation 34.2°; the center ray is 40.976° from antisolar, and the opposite sun gives no bow. **R0c:** at least one unforced view with lit rain and a dry or shaded pair. **R0d:** an eight-metre fan at 25 m with the sun at 41.68° and at 58°.
 
-**R2d · Finite visibility.** Bound each emitter in C++. For center distance D and radius R < D, the ray cone half-width is `asin(R / D)`. Expand for motion, projection footprint and the active lookup tail. If inside, retain the volume and clip from the eye. Reject only when the entire cone misses the relevant angular interval or the frustum. Use the same eye and nearest periodic copy for culling and rendering. Do not cull a lower arc by horizon height.
-
-## R3 · Make the existing storm convincing
-
-**R3 entry gate.** Bind the projection from the final effective eye. Reconcile it with [storm copy selection](../../app/render/weather/storm_bank.gd) after a focus change. The three curtains share a material. Prove primary-only spectral evaluation against a simultaneous secondary view before changing that material. A global “active camera” uniform is insufficient. Keep the original storm intact on every route. Where depth intersections are possible start the R3c reference alongside the R3b blocker sweep. Skip R3a promotion on that route unless the discrepancy is resolved.
-
-**R3a · First change.** Add the term from R1 to `lit_rain` in the [rain curtain shader](../../app/render/weather/rain_curtain.gdshader) just before `mix(haze_lin, lit_rain, transmission)`. Preserve the existing shaft texture, taper, edge, haze and `encode_for_engine`. The original `ALPHA` weights the source once. Avoid another opacity factor in `source`. Keep `flash_radiance` separate. An off shader variant must reproduce the existing rain without a spectrum fetch. Preserve the existing three curtains and 30 puffs and the [storm tests](../../app/tests/test_storm_bank.gd).
-
-**R3b · Remove seams before promotion.** Three crossed planes can overstate water. In a diagnostic frame freeze the source and replace texture variation with constant 0.58 alpha. Triple overlap reaches about 0.926 effective coverage. Sweep headings through a full turn with fine steps around each crossing and sort transition. Compare the optical increment (linear on minus off) against a single continuous reference volume at matched column density. Inspect moving footage for doubled rims, sheet-shaped edges and step changes. Sweep an opaque blocker through the full rain depth along a fixed ray as well. The [idealized sweep](../research/scenery-investigations/SC-RAINBOW-00/README.md#numerical-checks) already shows a 0.13449 absolute coverage error even with correctly split opacity. Treat R3c as the expected path where objects can enter the rain. If that overlap is impossible for an admitted route, document the bound. The continuity test still applies to camera motion. Do not divide every pixel by three or change baseline rain opacity to disguise a seam.
-
-**R3c · Continuous volume.** When overlap fails, retire the sheet contribution. Evaluate one finite analytic rain volume against a bounded proxy, with its own wetness mask, per-ray entry and exit and scene depth as in R4. Establish transparent ordering against the original unmodified rain, haze and puffs. Match the reference without duplicate attenuation or color. Count the extra draw and any depth copy. If it cannot pass within budget, keep the original shower and ship no distant bow for that route. A new sky dome would lose finite depth.
-
-## R4 · Make the sprinkler worth flying past
-
-**R4a · Placement.** Only use a surveyed, eligible Club crop parcel. Add an explicit candidate in the [countryside bake](../../tools/scenery/bake_countryside.py) with transform, ground height, shear, crop clearance, throw radius and safe wind envelope. Recheck the [field presence guard](../../app/render/field.gd) on scene changes. Keep clear of runway, taxiways, access routes, lakes, roads, fences and terrain seams. The [parcel data](../../app/data/scenery/countryside.json) is visual scenery. Maintain the [static countryside tests](../../app/tests/test_countryside.gd) and its collision behavior.
-
-**R4b · Motion.** Bind one optional dynamic sibling through the scenery host. Author a compact fixed nozzle with the scenery batch if possible and charge its triangles. For the droplets, evaluate a few parabolic centerlines in C++ from accepted time. Let the head sweep a finite sector with eased turns. Integrate a horizontal wind response per flight age τ using the existing wind sample, with a drag time T. For constant wind w and horizontal exit speed v use `x(τ) = x0 + wτ + (v − w)T(1 − exp(−τ/T))`. For gusts, advance velocity and position piecewise over time-stamped wind samples in a fixed ring covering the longest flight. Carry the end velocity into the next interval. Never apply the latest gust retroactively to the whole plume. After a seek, regenerate samples from the authoritative timeline or fade in only supported ages. Use gravity for vertical fall. Evaluate nozzle direction at emission time, end the stream on the surveyed ground, widen downstream and break up the edges. This is a visual approximation. Test calm, reversed wind, a gust, pause, rewind and identical replay. Suppress operation beyond the approved footprint. In the [shared interval test](../SCENERY-PLAN.md#time-and-history), a 6 m/s one-tick gust integrates to 0.025 m of wind input even with calm endpoints. Compare the resulting position and velocity against a piecewise drag reference. The 0.025 m value is not predicted droplet displacement.
-
-**R4c · Local rendering.** One tightly bounded proxy covers the fan. Transform each ray into emitter space and intersect a tapered envelope around the centerlines. Start with four stratified deterministic samples across the clipped interval. Compare to 32. Anchor fine density variation to water motion. No per-drop nodes, physics bodies, bright glitter sprites or shader wall clock. Keep a neutral, low-opacity water layer in shade. Only the illuminated coarse fraction contributes spectral light.
-
-For an opaque blocker distance `t_hit` along the **same unit ray**, integrate from `max(0, t_entry)` to `min(t_exit, t_hit)`. Decode a valid clear-depth pixel as no blocker and pass finite `t_exit` as the limit. Keep missing or invalid depth distinct and suppress the contribution. Test sky, distant surfaces, oblique edges and MSAA resolves. Reconstruct distance from the live inverse projection and renderer depth convention, including reversed Z. Never compare raw depth or camera-axis Z with ray distance. For constant extinction σ and positive length L, coverage is `1 − exp(−σL)`. For varying density composite front to back with accumulated transmittance. Do not multiply by that coverage again at output. Verify near clipping and only one evaluation when the eye enters. If a valid depth path needs an unbudgeted copy, disable the local effect for that route.
-
-**R4d · Scale and culling.** Estimate projected area from the active view, including optical zoom. Fade spray detail smoothly as it becomes unresolved. Qualify with a slow in-out pass through the threshold. Keep the angular spectrum the same size. An FPV pass should briefly reveal color against the field, then only water as the aircraft moves sideways. A second farm and real irrigation scheduling are outside this change.
-
-## R5 · Integrate without disturbing flight
-
-**R5a · Views and reflections.** Do not bake a camera-dependent bow into sky radiance, reflection probes, GI, shadows or RT acceleration structures. Audit the [lake probe](../../app/render/lake/lake_reflection.gd) and [planar camera](../../app/render/lake/lake_planar_reflection.gd), their masks and cached views, magnifier, menu and recovery views. Exclude the local proxy explicitly. The existing rain must remain visible where it was visible before. For shared curtain materials, prove a per-view discriminator or separate binding that suppresses only the added term in auxiliary views. A global material toggle during two renders is unsafe. If isolation fails, retain baseline curtains there and disable the change for that configuration. Verify a foreground transparent windshield, water, canopy and cloud. Opaque depth alone cannot resolve their ordering.
-
-**R5b · Cost targets.** Treat these figures as proposed admission limits. They are unmeasured. Respect the existing [scene budget](../../tools/scenery/scene_budget.json) and [night study limits](ambient-night-lighting.md#n6--promotion-and-rollback) across all active subjects. Count actual passes and resident bytes. No new full-screen pass, traced light, shadow map, viewport or per-frame allocation. No change to the 240 Hz simulation, flight RNG, replay payload, input latency path or exposure policy. Issue one [allocation request](../SCENERY-PLAN.md#draw-allocation) for visible spray even when only neutral water remains, and another for a separate R3c volume. Never grant both distant optical paths. If R3c is denied, retain the ordinary shower and turn off the optical term. Hold the field placement until the current hedge and nozzle sweep pass together.
-
-| Configuration | Proposed incremental limit over matching baseline |
+| Test | Pass |
 | --- | --- |
-| Off or absent package | No new draw, GPU lookup, per-frame optical sampling or resident effect texture |
-| Storm on existing geometry | Zero extra draws, one filtered lookup per eligible rain fragment plus bounded light interpolation. The R3c alternative can use at most one extra draw within the same timing and total scene limits. Target ≤ 0.10 ms GPU p95 at 1080p |
-| Single close spray | One added transparent draw if the nozzle fits the existing batch. Target ≤ 0.20 ms GPU p95 at 1080p including depth access. Charge the rain fallback separately if active |
-| Combined | Target ≤ 0.05 ms CPU p95 and ≤ 0.25 ms GPU p95 at 1080p. Measure the combined scene independently. No repeatable whole-frame p99 or cold-start regression beyond measured control noise |
+| R6a · geometry | Bow peak within the larger of 0.1° or one internal pixel of the reference, through roll, pitch and zoom. Red edges on the correct sides |
+| R6b · light | Dry gap, shaded water, hidden sun, night, bright Moon and lightning alone add nothing. A shaded observer facing lit drops still sees a bow |
+| R6c · depth | An opaque wing in front, inside and behind gives none, part and all of the effect. No outline, ghost or doubled image |
+| R6d · motion | p95 error ≤5% of the reference peak in slow and fast camera moves. A visible seam or shimmer fails |
+| R6e · flight | From pilot and FPV views the reviewer keeps contact and names the bank. Flight checksums match with the effect on and off |
+| R6f · lifecycle | Field changes, pause, seek, restore and a stripped package leave no stale sample or resource |
 
-**R5c · Measure.** Use the same route, weather phase and input trace for at least five alternating baseline/candidate pairs. Include off/off pairs to estimate noise, cold start, first sight, 30 s warm-up, 120 s runs and an extreme view inside the fan. Record per-frame CPU and GPU timings, p50/p95/p99, frame spikes, shader compilation, draws, overdraw, copies, texture bytes and allocations. Compare paired run statistics with uncertainty. Missing timestamps or noise wider than the target leaves the gate open. Profile Windows RTX 3090, MacBook Air M1 8 GB and Intel integrated graphics on supported routes. Add Linux, 720p, Retina/native and 4K coverage. Exercise Forward+, Mobile and supported Compatibility paths, with and without optional RT and upscaling where available. Record unsupported combinations explicitly.
+A failing renderer goes back to ordinary rain and frees the effect. Promote the storm and the sprinkler separately. Wave-optics fringes for small drops and a reflected bow over the lake are later work with their own evidence.
 
-## R6 · Review and release
-
-| Test | Acceptance before enabling |
-| --- | --- |
-| R6a · Geometry | Compare reconstructed rays with the C++ table under yaw, roll, pitch, camera translation and zoom. At resolved scale, peak center within the greater of 0.1° or one internal pixel of the filtered reference. Correct red edge in both orders. No reflection of the primary on the Sun side |
-| R6b · Light | Dry gap, shadow at water, disabled disc, night, bright Moon and flash-only controls have zero optical difference with fixed exposure. Shaded observer looking toward lit drops remains positive. Test a moving cloud shadow, wrapped offsets, paused edits and sunset in both directions |
-| R6c · Depth | Opaque wing before, inside and behind the source gives zero, partial and full path respectively. Include a ridge, mast, propeller, cockpit, lake, transparent layers and eye inside spray. Reject any foreground outline, one-frame ghost after a cut or double image |
-| R6d · Temporal quality | Compare a slow heading sweep and rapid roll with a high-sample reference. Initial target for resolved wet pixels is p95 absolute error ≤ 5% of the reference peak optical increment in fixed linear exposure. Include coverage and sort transitions. A visible seam, shimmer or hue jump still blocks promotion |
-| R6e · Flight | Fly final approach and a low pass across the strongest arc with a small dark RC plane. Record both pilot and FPV views with normal adaptation. The reviewer must identify bank direction and retain visual contact. Verify matching flight state checksums across off/on runs |
-| R6f · Lifecycle | Repeat field changes, 12-tick catch-up, pause, reset without a tick, seek and restore. No stale world sample or resource leak. Compare default and stripped packages. Run the original storm, scenery, sky and replay checks before adding new image baselines |
-
-**Rollout.** Land the native reference and controls first, then the light packet and the distant opt-in path. Promote a qualified distant result independently. Add the single spray anchor and local renderer behind a separate developer gate. Keep a known-good rain material and a teardown path for the optional proxy. On each failing renderer restore the original rain, free the affected resources and rerun off/off comparisons. File captures, hashes, timing traces, route decisions and reviewer sign-off with the scenery evidence before changing defaults.
-
-**Later optical work.** If close photos show visible differences, compare radius distributions with a wave-optics bake for the small droplets and faint extra fringes. Keep this separate from first release. A special reflected bow over the lake requires a different illumination path and independent evidence.
+[Art study](../../research/scenery/rainbow/Rainbow-Study.html) · [Original evidence and photographs](../research/scenery-investigations/SC-RAINBOW-00/README.md)

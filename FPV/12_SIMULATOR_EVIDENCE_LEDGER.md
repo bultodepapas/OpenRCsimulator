@@ -1,18 +1,14 @@
-# FPV simulator research — product comparison, user evidence and sources
+# FPV simulator evidence: products, users and sources
 
-**Snapshot:** 11 November 2026. **Purpose:** auditable evidence for [28 approach investigations](10_FPV_SIMULATOR_APPROACHES.md) and [OpenRC decisions/experiments](11_FPV_PRODUCT_DECISIONS_AND_EXPERIMENTS.md). Technical/product evidence is primary-source documentation or author/developer material. Community evidence is labeled separately. No competitor was installed, flown or benchmarked in this study.
+**Snapshot:** 11 November 2026. This ledger backs the [28 approaches](10_FPV_SIMULATOR_APPROACHES.md). No competitor was installed, flown or benchmarked.
 
 ## 1. Method and limits
 
-Searches covered named simulator products, official manuals/releases, racing-league pages, open/developer repositories, research-group papers/docs and task-specific community discussions. Current feature claims were checked against dated release notes where available, particularly Liftoff, EreaDrone, TRYP and DJI. SEO buying guides and product superlatives were discovery leads rather than evidence of physics accuracy.
-
-The community sample deliberately includes racing, freestyle, cinematic, indoor-micro, beginner, radio-setup and modest-hardware concerns. It contains **23 opened and coded source threads**: 14 Reddit, seven Steam Community, one IntoFPV and one Drone Hub. It is purposive, English-heavy, self-selected and search-accessible; it is neither exhaustive nor representative. It does not count unique pilots, votes or all comments. Extra discovery links outside this coded set are not counted as user observations in the handoff.
-
-Each user entry preserves its date/qualification, report and limitation. The OpenRC recommendations are our inferences, not claims that the commenters requested this exact product design. No vendor testimonial is counted as an independent user observation. A later thread date does not identify an installed software version, and self-reported aircraft/pilot experience was not verified.
+Product facts come from official documentation, release notes and author repositories. The user sample is **23 opened threads**: 14 Reddit, seven Steam Community, one IntoFPV and one Drone Hub. It is self-selected and mostly English. It counts threads, not pilots, and supports no percentages or rankings. A thread date does not identify an installed version, and nobody's experience was checked. OpenRC conclusions are ours, not requests from the commenters.
 
 **Two distinct Liftoff version boundaries:** FPV Drone Racing introduced Physics 6.0 on **10 February 2026** [S02](#s02); Micro Drones introduced it on **1 June 2026** [R07](#r07). Do not use an old subjective handling report as a test of those releases. Likewise, EreaDrone's October notes distinguish V2 default from opt-in V3 beta; a title name alone is insufficient comparison identity. [S29](#s29), [S30](#s30)
 
-Sources in this document were accessed on the snapshot date. A `master`, `main`, `stable`, store, manual or product URL is a moving reference. Freeze exact commits/builds, configs, data/license versions and content hashes before implementation or a benchmark. The OpenRC implementation baseline remains the exact commit in 00/06; these new external links do not imply that every competitor has been source-audited at an immutable commit.
+Sources in this document were accessed on the snapshot date. A `master`, `main`, `stable`, store, manual or product URL is a moving reference. Freeze exact commits/builds, configs, data/license versions and content hashes before implementation or a benchmark. No competitor was audited at a fixed commit here.
 
 ## 2. Consumer-facing comparison: 22 products or standalone editions
 
@@ -71,7 +67,7 @@ These are examined for their architecture or research method. Their inclusion do
 
 ## 4. Community evidence: the 23 coded threads
 
-No exact product defect, common cause, preference prevalence or skill-transfer effect is inferred solely from these reports. Dates may identify the opening post rather than every selected reply; uncertainty is preserved below. Use these entries to choose experiments in 11, not as firmware/physics tuning recipes.
+No exact product defect, common cause, preference prevalence or skill-transfer effect is inferred solely from these reports. Dates may identify the opening post rather than every selected reply; uncertainty is preserved below. Use these entries to choose experiments, not as tuning recipes.
 
 ### U01
 
@@ -662,11 +658,3 @@ The IDs here use **A** to distinguish them from the product sources. Branch and 
 [Liftoff: Micro Drones milestone 1.1.0 — 1 June 2026](https://www.liftoff-game.com/news/milestone-110-released) — Official dated release note.
 
 **Supports:** Introduced Micro Drones Physics 6.0, changed flight-model components and archived older leaderboard scores. **Limit:** Separate release history from Liftoff: FPV Drone Racing; old micro user reports are not current handling measurements.
-
-## 8. Research disposition and remaining evidence
-
-**Completed in this task:** primary-source and community reading; source classification; 28 investigation cards; a 22-product/edition coverage inventory; the 23-thread coded qualitative sample; dated feature/version corrections; product/engineering recommendations; 12 proposed experiments, 13 proposed acceptance cases and P22–P24; independent review for factual and architecture consistency.
-
-**Not completed or claimed:** hands-on competitor comparison, installed-version confirmation on a local test machine, measured input/graphics latency, a representative survey, real-pilot recruitment, physical aircraft measurements, implementation of new OpenRC runtime features, or empirical proof of training transfer. Existing OpenRC and extracted-firmware probes are recorded separately in 06/09 and were not rerun for this desk study.
-
-To adopt the research, update the existing canonical drone plan and link these decisions under the original DR ownership. Keep descriptive market research dated; keep current runtime instructions and actual acceptance results in their existing authoritative homes. The full proposal must be reconciled with any repository changes after the frozen OpenRC commit.

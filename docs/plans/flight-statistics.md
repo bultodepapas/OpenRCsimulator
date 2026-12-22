@@ -22,7 +22,6 @@ This page owns the metric definitions, the event rules, the open work and accept
 | Packaged upgrade (A12) | `user://` history survives supported upgrades |
 | Full test run (A12) | A successful complete `app/test.sh` run or equivalent required CI for this feature is not recorded in the evidence |
 | Landing validation | Annotated fleet replays for the classifier thresholds; real pilot or measurement review stays separate |
-| Restart and streaks | The plan says a ground restart before any flight does not break a streak. [`reducer.gd`](../../app/statistics/reducer.gd) resets both streaks on every restart record, including a restart after a completed flight. Decide the rule, then align the code or M11 |
 | Unexpected exit | The original offer to continue or start a new session was not built. The service keeps the previous session; the player can reset it from Home. Decide whether that is enough |
 | Unreviewed aircraft | The electric Stik 6S, Twin Porter and MoonRunner X99 have neither a reviewed entry in `profiles.gd` nor an authored hull-support binding in their data, so they earn no landing credit. Add reviewed support roles before claiming coverage |
 | UI-FS-07, optional | Goals, milestones and saved-variant recording ([section 7](#7-interface-acceptance)) |
@@ -72,7 +71,7 @@ Let `Q` be the matching records. Use float64 seconds and m/s, and round only for
 | M8 Restarts | Successful reinitializations of an existing eligible activity, by cause | Setup, failed resets, checkpoint inspection and state-preserving reload do not count |
 | M9 Maximum valid speed | Largest 0.25 s median TAS that passes the filter; groundspeed is kept separately | Never summed or averaged across aircraft; earns no reward |
 | M10 Touchdown success | `100 × L / (L + F)`, where F is failed resolved contact episodes of a started flight | A bounce sequence is one episode. Unknown contacts, go-arounds and obstacle strikes aloft are outside the denominator. Not a whole-flight safety rate |
-| M11 Crash-free completed streak | Consecutive completed flights in event order, current and best | An M7 accident, a flight restarted, abandoned, damaged or interrupted, or a deletion gap breaks it. A touch-and-go does not extend it. See the restart question in section 1 |
+| M11 Crash-free completed streak | Consecutive completed flights in event order, current and best | An M7 accident, any restart (including one on the ground), a flight abandoned, damaged or interrupted, or a deletion gap breaks it. A touch-and-go does not extend it |
 | M12 Crash-free airborne time | M1 since the last streak break, current and best | Same breaks as M11; no countdown or pressure to keep flying |
 
 Invariants:
@@ -171,7 +170,7 @@ Deletion commits a durable fence first, then publishes survivors, then purges ol
 
 ### Optional practice and recognition (P1)
 
-UI-FS-07 may offer one selected goal at a time: a clean takeoff, circuit and full stop; three controlled full stops; three touch-and-goes then a full stop; or a repeated landing in the same conditions. The existing [Landing practice](../FIRST-LAUNCH.md#landing-practice-current-source) lesson is separate and does not close this step.
+UI-FS-07 may offer one selected goal at a time: a clean takeoff, circuit and full stop; three controlled full stops; three touch-and-goes then a full stop; or a repeated landing in the same conditions. The existing [Landing practice](../FIRST-LAUNCH.md#landing-practice) lesson is separate and does not close this step.
 
 - A circuit goal needs its own tested route and altitude envelope. Precision, crosswind, engine-out and approach goals need validated aircraft-specific references.
 - Personal bests keep aircraft, configuration, conditions, assistance and date. Milestones at 3, 5 and 10 clean flights get one modest acknowledgement.

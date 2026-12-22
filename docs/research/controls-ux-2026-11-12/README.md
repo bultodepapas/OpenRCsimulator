@@ -1,6 +1,6 @@
 # Controls setup UX audit and references (2026-11-12)
 
-Dated evidence for the [Controls setup UX plan](../../plans/controls-setup-ux.md). It records the current-source audit, the native screenshots taken and the external patterns that justify the plan. Current behavior lives in [First launch: controller settings](../../FIRST-LAUNCH.md#controller-settings-current-source); controller contracts and hardware gates live in [controller support](../../plans/controller-support.md).
+Dated evidence for the [Controls setup UX plan](../../plans/controls-setup-ux.md). It records the current-source audit, the native screenshots taken and the external patterns that justify the plan. Current behavior lives in [First launch: controller settings](../../FIRST-LAUNCH.md#controller-settings); controller contracts and hardware gates live in [controller support](../../plans/controller-support.md).
 
 ## Method
 
