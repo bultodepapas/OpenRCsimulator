@@ -356,11 +356,16 @@ def validate_probe_report(
                 backend_proof = report.get("backend")
                 role = backend_proof.get("requested") if isinstance(backend_proof, dict) else None
                 guard = start.get("backend_domain_guard")
-                if type(guard) is not bool or role not in ("native", "gdscript_reference") or guard != (role == "native"):
-                    errors.append("production trim domain guard does not match the requested backend")
-                if role == "native" and (not isinstance(machine, dict) or machine.get("os") != "macOS"
-                        or machine.get("architecture") != "arm64" or report.get("experimental_native_macos") is not True):
-                    errors.append("production native domain proof requires opted-in Mac ARM64")
+                platform = machine.get("os") if isinstance(machine, dict) else None
+                guarded = role == "native" and platform == "macOS"
+                if type(guard) is not bool or role not in ("native", "gdscript_reference") or guard != guarded:
+                    errors.append("production trim domain guard does not match the platform and backend")
+                if guarded:
+                    if machine.get("architecture") != "arm64" or report.get("experimental_native_macos") is not True:
+                        errors.append("production native domain proof requires opted-in Mac ARM64")
+                elif role == "native" and (platform not in ("Linux", "Windows")
+                        or machine.get("architecture") != "x86_64" or report.get("experimental_native_macos") is not False):
+                    errors.append("unguarded production native trim requires Linux or Windows x86_64")
                 count = start.get("domain_guard_checks")
                 if not _is_int(count) or completed is None or count < 1 + 2 * sum(completed.values()):
                     errors.append("production domain guard checks must cover both boundaries of every tick")

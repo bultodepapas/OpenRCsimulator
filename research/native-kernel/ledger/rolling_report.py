@@ -26,6 +26,10 @@ def csv_row(summary: dict, arm: str) -> dict:
     row = dict(aircraft=summary["aircraft_id"], battery=summary["battery"], regime="rolling", data=arm,
                roll_percent=summary["roll_percent"], samples=SAMPLES,
                input_sha256=result["aircraft_sha256"], fingerprint=result["fingerprint"])
+    if "trim_profile" in summary:
+        row["trim_profile"] = summary["trim_profile"]
+    if "trim_start" in result:
+        row["start_sha256"] = result["trim_start"]["start_sha256"]
     row.update({k: round(v, 6) for k, v in sorted(result["rolling"].items()) if k != "ticks"})
     for i, (tick, batch) in enumerate(zip(result["individual_ticks"], result["batches"]), 1):
         for stat in ("p50", "p95", "p99", "max"):
@@ -37,7 +41,7 @@ def csv_row(summary: dict, arm: str) -> dict:
     return row
 
 
-def campaign(root: Path, receipt_path: Path) -> tuple[dict, list[dict]]:
+def campaign(root: Path, receipt_path: Path, trim_profile: str | None = None) -> tuple[dict, list[dict]]:
     """Validate all eight arms before returning any rows. Retain unrounded comparison evidence."""
     receipt = json.loads(receipt_path.read_bytes())
     pins = {key: fwu.sha(path) for key, path in {
@@ -52,9 +56,10 @@ def campaign(root: Path, receipt_path: Path) -> tuple[dict, list[dict]]:
         directory = root / name
         summary = json.loads((directory / "summary.json").read_bytes())
         expected = dict(aircraft_id=aircraft, battery=battery, case_id="rolling", observer=True,
-                        physics_backend="native", trim_profile=None, godot=fwu.session_baseline.REQUIRED_GODOT_REPORT,
+                        physics_backend="native", trim_profile=trim_profile, godot=fwu.session_baseline.REQUIRED_GODOT_REPORT,
                         requested=dict(warmup_ticks=fwu.WARMUP, sample_ticks=SAMPLES))
         if (summary["format"] != "openrc-fwu61 v1" or summary["budget_usec"] != fwu.BUDGET
+                or summary.get("trim_profile") != trim_profile
                 or summary["roll_percent"] != percent or summary["cost_observations_enabled"] is not True
                 or summary["removed"] != list(fwu.TERMS[aircraft])
                 or ("without" in summary) != bool(fwu.TERMS[aircraft])):
@@ -65,6 +70,7 @@ def campaign(root: Path, receipt_path: Path) -> tuple[dict, list[dict]]:
             raise ValueError(f"{name}: different build receipt or research scripts")
         context = {k: summary[k] for k in ("machine", "world", "solver_identity_kind", "solver_sha256",
                                           "native", "input_sha256", "tick_hz", "experimental_native_macos")}
+        context["trim_profile"] = trim_profile
         if common is None:
             common = context
         elif common != context:
@@ -99,6 +105,8 @@ def campaign(root: Path, receipt_path: Path) -> tuple[dict, list[dict]]:
                         or hashlib.sha256(reduced).hexdigest() != result["aircraft_sha256"]):
                     raise ValueError(f"{name}: reduced data changed")
             evidence[name, arm] = {k: result[k] for k in ("aircraft_sha256", "fingerprint", "rolling")}
+            if "trim_start" in result:
+                evidence[name, arm]["trim_start"] = result["trim_start"]
             rows.append(csv_row(summary, arm))
     return dict(context=common, arms=evidence), rows
 
@@ -123,12 +131,14 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", type=Path)
     parser.add_argument("--receipt", type=Path, required=True)
+    parser.add_argument("--trim-profile", choices=("reference", "production"),
+                        help="require this explicit trim profile on every flight, omit for legacy reports")
     parser.add_argument("--match", type=Path, help="other raw campaign on the same build")
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
-    proof, rows = campaign(args.root, args.receipt)
+    proof, rows = campaign(args.root, args.receipt, args.trim_profile)
     if args.match:
-        match(proof, campaign(args.match, args.receipt)[0])
+        match(proof, campaign(args.match, args.receipt, args.trim_profile)[0])
     with args.out.open("x", encoding="utf-8", newline="") as output:
         writer = csv.DictWriter(output, fieldnames=list(rows[0]), lineterminator="\n")
         writer.writeheader()

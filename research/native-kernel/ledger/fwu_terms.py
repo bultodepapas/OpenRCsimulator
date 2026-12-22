@@ -68,6 +68,8 @@ def identity(report: dict) -> dict:
     # Aircraft bytes and trajectory can differ between arms. Everything here must match.
     keys = ("machine", "world", "solver_identity_kind", "solver_sha256", "probe_sha256",
             "aircraft_id", "case_id", "tick_hz", "requested", "experimental_native_macos")
+    if "trim_profile" in report:
+        keys += ("trim_profile",)
     return {**{k: report[k] for k in keys}, "native": report["backend"]["actual"],
             "battery": report["battery"]["mode"]}
 
@@ -120,6 +122,8 @@ def check_rolling(witness: dict, timed: dict) -> dict:
 
 def summarize(first: dict, repeat: dict, timed: dict, witness: dict | None = None) -> dict:
     evidence = {}
+    if first.get("trim_profile") == "production":
+        evidence["trim_start"] = first["trim_start"]
     if first.get("case_id") == "rolling":
         percent = first.get("roll_percent")
         case_options("rolling", percent)
@@ -168,12 +172,15 @@ def run(args: argparse.Namespace) -> None:
     if not 0 < args.samples <= 72000 or args.samples % reduce.BATCH_TICKS:
         raise ValueError("samples must be a positive multiple of 120 up to 72000")
     case = case_options(args.case, args.roll_percent)
+    if args.trim_profile is not None:
+        case.append(f"--trim-profile={args.trim_profile}")
     out = args.out.resolve()
     app = args.app.resolve()
     check_paths(app, out)
     out.mkdir(parents=True, exist_ok=False)
     engine = args.godot.resolve()
     expected = dict(aircraft_id=args.aircraft, case_id=args.case, battery=args.battery, observer=True,
+                    trim_profile=args.trim_profile,
                     physics_backend="native", godot=session_baseline.REQUIRED_GODOT_REPORT,
                     requested=dict(warmup_ticks=WARMUP, sample_ticks=args.samples))
     inputs = {"engine": engine, "session_probe": SESSION, "probe": PROBE,
@@ -275,5 +282,7 @@ if __name__ == "__main__":
     parser.add_argument("--experimental-native-macos", action="store_true")
     parser.add_argument("--case", choices=(*session_baseline.CASES, "rolling"), default="trim")
     parser.add_argument("--roll-percent", type=int, help="required for rolling only, throttle in 1..100")
+    parser.add_argument("--trim-profile", choices=("reference", "production"),
+                        help="production solves the Home/Quick Flight cruise trim before runway placement")
     parser.add_argument("--samples", type=int, default=14400)
     run(parser.parse_args())

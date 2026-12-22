@@ -75,10 +75,14 @@ def main() -> int:
                 ("native-control", "", "on", "native", root / "app", ""),
                 ("native-absent", "", "on", "native", absent_app, ""),
                 ("native-stale", "", "on", "native", stale_app, ""),
-                ("native-refused-aircraft", "", "on", "native", root / "app", "p51d-mustang-120"),
+                ("native-p51", "", "on", "native", root / "app", "p51d-mustang-120"),
+                ("native-refused-owner", "unqualified-owner", "on", "native", root / "app", ""),
                 ("native-displaced", "native-displaced", "on", "native", root / "app", ""),
                 ("native-uncovered", "native-uncovered", "on", "native", root / "app", ""),
             ])
+            if args.trim_guards:
+                cases.extend([("runway-" + backend, "", "on", backend, root / "app", "")
+                              for backend in ("gdscript_reference", "native")])
         for name, edit, observer, backend, app, aircraft in cases:
             script = probe
             if edit:
@@ -87,10 +91,13 @@ def main() -> int:
                     needle = "\t\tvar middle: int = Time.get_ticks_usec()"
                     mutated = mutated.replace(needle, "\t\t_session.sim.inputs[0] += 0.1\n" + needle, 1)
                 elif edit == "altered-warmup":
-                    needle = "\t\t\t_hash_tick(digest)\n\t\tif _failure.is_empty():"
-                    mutated = mutated.replace(needle, "\t\t\t_session.sim.inputs[0] += 0.1\n"
-                                              "\t\t\t_hash_tick(digest)\n\t\t\t_session.sim.inputs[0] -= 0.1\n"
-                                              "\t\tif _failure.is_empty():", 1)
+                    needle = "\t\t\t_warmup_done += 1\n\t\t\t_hash_tick(digest)"
+                    mutated = mutated.replace(needle, "\t\t\t_session.sim.inputs[0] += 0.1\n" + needle
+                                              + "\n\t\t\t_session.sim.inputs[0] -= 0.1", 1)
+                elif edit == "unqualified-owner":
+                    # P-51 is now admitted. A subclass is outside NativeStage's exact session allowlist.
+                    mutated = mutated.replace("_session = Session.new()", "_session = OtherSession.new()", 1)
+                    mutated += "\n\nclass OtherSession:\n\textends Session\n"
                 elif edit in ("native-displaced", "native-uncovered"):
                     needle = "\tif _session.sim.tick != tick + 1 or _input_reads != reads + 1:"
                     action = ("_session.sim.model.stage = Callable(_session, \"_wheel_evaluate\")"
@@ -107,6 +114,10 @@ def main() -> int:
                        "--script", str(script), "--", f"--output={path}",
                        "--warmup-ticks=2", "--sample-ticks=8", f"--observer={observer}",
                        f"--physics-backend={backend}"]
+            expected = {"physics_backend": backend}
+            if name.startswith("runway-"):
+                command.extend(["--case=runway", "--trim-profile=production"])
+                expected.update(case_id="runway", trim_profile="production")
             if aircraft:
                 command.append(f"--aircraft={aircraft}")
             run = subprocess.run(command, capture_output=True, timeout=120)
@@ -114,17 +125,18 @@ def main() -> int:
             (out / (name + ".log")).write_bytes(log)
             report = json.loads(path.read_text(encoding="utf-8"))
             reports[name] = report
-            expected_success = name in ("control-on", "control-off", "native-control", "altered-observer", "altered-warmup")
+            expected_success = name.startswith("runway-") or name in (
+                "control-on", "control-off", "native-control", "native-p51", "altered-observer", "altered-warmup")
             passed = ((run.returncode == 0) == expected_success
                       and report.get("complete") is expected_success
                       and not ENGINE_ERROR_RE.search(log.decode("utf-8", errors="replace"))
-                      and not validate_probe_report(report, allow_incomplete=not expected_success))
+                      and not validate_probe_report(report, expected=expected, allow_incomplete=not expected_success))
             refusal = {"native-absent": "not installed", "native-stale": "mirrored source differs",
-                       "native-refused-aircraft": "only the stock Ugly Stik",
+                       "native-refused-owner": "unsupported session owner",
                        "native-displaced": "stage backend changed", "native-uncovered": "did not cover tick"}
             if name in refusal:
                 passed = passed and refusal[name] in report.get("failure", "")
-                if name in ("native-absent", "native-stale", "native-refused-aircraft"):
+                if name in ("native-absent", "native-stale", "native-refused-owner"):
                     passed = passed and report.get("backend", {}).get("actual", {}).get("backend") == "gdscript_reference"
             results.append({"case": name, "passed": passed, "exit_code": run.returncode,
                             "failure": report.get("failure"), "command": command,
@@ -183,11 +195,11 @@ def main() -> int:
                     passed = (clean and run.returncode != 0 and report is None
                               and "trim-profile must be reference or production" in log.decode("utf-8", errors="replace"))
                 results.append({"case": name, "passed": bool(passed), "exit_code": run.returncode, "command": command})
-            needle = 'if _trim_explicit and _trim_profile == "production": _session.trim_throttle = 0.5'
+            needle = "_session.trim_throttle = Session.CRUISE_TRIM_THROTTLE"
             if source.count(needle) != 1:
                 raise RuntimeError("production trim mutation seam changed")
             mutated_script = temporary_path / "trim-selector-mutated.gd"
-            mutated_script.write_text(source.replace(needle, needle.replace("= 0.5", "= 0.4"), 1), encoding="utf-8")
+            mutated_script.write_text(source.replace(needle, "_session.trim_throttle = 0.4", 1), encoding="utf-8")
             path = out / "trim-selector-mutated.json"
             command = [str(engine), "--headless", "--path", str(root / "app"), "--script", str(mutated_script), "--",
                        f"--output={path}", "--warmup-ticks=2", "--sample-ticks=8", "--observer=on",
@@ -213,6 +225,9 @@ def main() -> int:
     if args.native_guards:
         pair = reduce_backend_pair(reports["control-on"], reports["native-control"])
         results.append({"case": "production-backend-parity", "passed": pair["comparable"], "pair": pair})
+        if args.trim_guards:
+            pair = reduce_backend_pair(reports["runway-gdscript_reference"], reports["runway-native"])
+            results.append({"case": "production-runway-parity", "passed": pair["comparable"], "pair": pair})
     complete = all(case["passed"] for case in results)
     verification = {
         "format": "openrc-session-probe-verification v1", "complete": complete,

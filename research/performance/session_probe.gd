@@ -148,7 +148,7 @@ func _prepare() -> bool:
 	if _world.get("proxies", []).is_empty(): return _fail("full scenery inventory is required")
 	_session = Session.new()
 	_session.experimental_native_macos = _experimental_native_macos
-	if _trim_explicit and _trim_profile == "production": _session.trim_throttle = 0.5
+	if _trim_explicit and _trim_profile == "production": _session.trim_throttle = Session.CRUISE_TRIM_THROTTLE
 	if not _session.setup_stage_backend(_backend_requested):
 		return _fail("backend selection failed: " + str(_session.stage_backend_error))
 	# Never attach to the tree: real devices and scheduler cannot interfere with the declared input sequence.
@@ -254,10 +254,14 @@ func _backend_healthy() -> bool:
 		return _fail("stage backend changed during the run")
 	if _trim_explicit and _trim_profile == "production":
 		var guard := _domain_guard_active()
-		if guard != (_backend_requested == "native"):
+		if guard != _requires_domain_guard():
 			return _fail("production Mac domain guard is missing or changed")
 		_domain_guard_checks += 1
 	return true
+
+
+func _requires_domain_guard() -> bool:
+	return _backend_requested == "native" and OS.get_name() == "macOS"
 
 
 func _domain_guard_active() -> bool:
@@ -308,7 +312,7 @@ func _run() -> void:
 		_domain_guard_final = _domain_guard_active()
 		if _session.selected_trim_throttle() != 0.5 or _session.start.get("requested_throttle") != 0.5 \
 				or MacosDomain.start_sha256(_session.start, true) != _start_sha256 \
-				or _domain_guard_final != (_backend_requested == "native"):
+				or _domain_guard_final != _requires_domain_guard():
 			_fail("production start or Mac domain guard changed during the probe")
 	var log_script: Script = FlightLog
 	var accepts_backend := false

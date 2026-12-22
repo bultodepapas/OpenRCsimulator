@@ -1778,6 +1778,29 @@ class TrimProfileTests(unittest.TestCase):
         native["experimental_native_macos"] = False
         self.assertTrue(validate_probe_report(native))
 
+    def test_production_native_trim_on_linux_and_windows_has_no_mac_guard(self):
+        for platform in ("Linux", "Windows"):
+            report = self.report("native")
+            report["machine"].update(os=platform, architecture="x86_64")
+            report["experimental_native_macos"] = False
+            report["trim_start"]["backend_domain_guard"] = False
+            expected = {"trim_profile": "production", "physics_backend": "native"}
+            self.assertEqual(validate_probe_report(report, expected=expected), [])
+            for mutation in (
+                lambda r: r["trim_start"].update(backend_domain_guard=True),
+                lambda r: r["trim_start"].update(domain_guard_checks=18),
+                lambda r: r["trim_start"].update(requested_throttle=0.6),
+                lambda r: r.update(experimental_native_macos=True),
+                lambda r: r["machine"].update(os="macOS", architecture="arm64"),
+                lambda r: r["machine"].update(architecture="arm64"),
+                lambda r: r["machine"].update(os="unsupported"),
+                lambda r: r["backend"]["actual"].update(backend="gdscript_reference"),
+            ):
+                changed = copy.deepcopy(report)
+                mutation(changed)
+                with self.subTest(platform=platform, changed=changed):
+                    self.assertTrue(validate_probe_report(changed, expected=expected))
+
     def test_legacy_absence_and_explicit_reference_are_distinct(self):
         legacy = valid_current_report()
         self.assertEqual(validate_probe_report(legacy, expected={"trim_profile": None}), [])

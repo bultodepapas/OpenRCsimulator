@@ -117,6 +117,17 @@ class Timing(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     fwu.check_receipt(receipt, "d" * 64, report)
 
+    def test_production_start_must_match_within_each_arm(self):
+        start = dict(selected_throttle=0.5, requested_throttle=0.5, start_sha256="7" * 64,
+                     backend_domain_guard=False, domain_guard_checks=5281)
+        flights = self.first, self.repeat, self.timed
+        for report in flights:
+            report.update(trim_profile="production", trim_start=start.copy())
+        self.assertEqual(fwu.summarize(*flights)["trim_start"], start)
+        self.repeat["trim_start"]["start_sha256"] = "8" * 64
+        with self.assertRaisesRegex(ValueError, "trim_start"):
+            fwu.summarize(*flights)
+
     def test_repeat_must_match_the_same_flight(self):
         for key in ("fingerprint", "aircraft_sha256"):
             with self.subTest(key=key), self.assertRaises(ValueError):

@@ -28,6 +28,17 @@ class MatchingCampaigns(unittest.TestCase):
             with self.subTest(key=key), self.assertRaisesRegex(ValueError, key):
                 rolling.match(self.first, other)
 
+    def test_profile_and_solved_start_are_separate_comparison_inputs(self):
+        self.first["context"]["trim_profile"] = "production"
+        self.other["context"]["trim_profile"] = "reference"
+        with self.assertRaisesRegex(ValueError, "trim_profile"):
+            rolling.match(self.first, self.other)
+        self.other["context"]["trim_profile"] = "production"
+        self.first["arms"][self.arm]["trim_start"] = {"start_sha256": "a" * 64}
+        self.other["arms"][self.arm]["trim_start"] = {"start_sha256": "b" * 64}
+        with self.assertRaisesRegex(ValueError, "without"):
+            rolling.match(self.first, self.other)
+
     def test_reject_missing_or_changed_reduced_flight(self):
         for change in (dict(aircraft_sha256="d" * 64), dict(fingerprint="e" * 64),
                        dict(rolling={"min_thrust_n": 4.50000001}), None):
