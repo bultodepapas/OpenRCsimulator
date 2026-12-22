@@ -1,5 +1,6 @@
 ## LU-25: one bounded cubemap, refreshed by lighting changes or explicit sky edits.
 extends ReflectionProbe
+const FieldReflection := preload("res://render/field_reflection.gd")
 const PlanarReflection := preload("res://render/lake/lake_planar_reflection.gd")
 var water_material: ShaderMaterial
 var _signature := PackedByteArray()
@@ -23,13 +24,7 @@ func sync_capture() -> void:
 	_sync_color_ambient(get_world_3d().environment,
 		RenderingServer.get_current_rendering_method() == "gl_compatibility")
 	if not _static_layers_ready:
-		# Reflect the field, excluding the moving flight aircraft and the water surface itself.
-		var pending: Array[Node] = [get_parent().get_parent()]
-		while not pending.is_empty():
-			var item: Node = pending.pop_back()
-			pending.append_array(item.get_children())
-			if item is GeometryInstance3D and item != get_parent().get_node("Water"):
-				item.layers |= 8
+		FieldReflection.mark_field(get_parent().get_parent(), get_parent().get_node("Water"))
 		_static_layers_ready = true
 		if PlanarReflection.requested():
 			var planar := PlanarReflection.new()

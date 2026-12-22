@@ -5,6 +5,26 @@
 		"openrc-fpv5-x1": {
 			"default_label": "Factory",
 			"base": {},
+			"default_nodes": {
+				"ION_R5_body": {
+					"ION_Carbon_16": {
+						"albedo": "#bfced2",
+						"albedo_texture": "res://assets/vehicle-paints/shared/carbon_twill_albedo.jpg",
+						"normal_texture": "res://assets/vehicle-paints/shared/carbon_twill_normal.jpg",
+						"normal_scale": 0.24,
+						"triplanar_scale": 24.0
+					},
+					"ION_Carbon_17": {
+						"albedo": "#c3dcec",
+						"albedo_texture": "res://assets/vehicle-paints/shared/carbon_twill_albedo.jpg",
+						"normal_texture": "res://assets/vehicle-paints/shared/carbon_twill_normal.jpg",
+						"normal_scale": 0.4,
+						"triplanar_scale": 24.0,
+						"clearcoat": 0.25,
+						"clearcoat_roughness": 0.25
+					}
+				}
+			},
 			"skins": [
 				{
 					"id": "apex_solar",
@@ -2781,9 +2801,9 @@
 				},
 				"MT8_Rim_Bronze": {
 					"roughness_texture": "res://assets/vehicle-paints/shared/brushed_metal_roughness.jpg",
-					"roughness": 0.58,
+					"roughness": 0.49,
 					"triplanar_scale": 6.944444,
-					"metallic": 0.55,
+					"metallic": 0.45,
 					"albedo_texture": "res://assets/vehicle-paints/rc-trucks/rim.png"
 				},
 				"MT8_Motor_Red": {
@@ -2794,6 +2814,17 @@
 				"MT8_Chrome": {
 					"roughness": 0.06,
 					"metallic": 0.7
+				},
+				"MT8_Carbon": {
+					"albedo": "#e8eaee",
+					"albedo_texture": "res://assets/vehicle-paints/shared/carbon_twill_albedo.jpg",
+					"normal_texture": "res://assets/vehicle-paints/shared/carbon_twill_normal.jpg",
+					"normal_scale": 0.55,
+					"roughness_texture": "res://assets/vehicle-paints/shared/carbon_twill_roughness.jpg",
+					"roughness": 1.0,
+					"triplanar_scale": 17.0,
+					"clearcoat": 0.48,
+					"clearcoat_roughness": 0.19
 				}
 			},
 			"skins": [
@@ -3005,6 +3036,16 @@
 						"albedo": "#ffffff",
 						"albedo_texture": "res://assets/vehicle-paints/rc-trucks/mt8_trim.png"
 					}
+				},
+				"*_TieRod": {
+					"MT8_Alu_Teal": {
+						"metallic": 0.53,
+						"roughness": 0.44
+					},
+					"MT8_Steel": {
+						"albedo": "#b2bdc9",
+						"metallic": 0.59
+					}
 				}
 			},
 			"default_nodes": {
@@ -3016,6 +3057,11 @@
 					"MT8_Alu_Raw": {
 						"albedo": "#0f5d73",
 						"metallic": 0.95
+					}
+				},
+				"*_WheelMesh": {
+					"MT8_Rim_Bronze": {
+						"albedo": "#db9754"
 					}
 				}
 			}
@@ -3131,6 +3177,13 @@
 						"Rin_Negro_Cromado": {
 							"albedo": "#a6b4c7"
 						}
+					},
+					"nodes": {
+						"Rin_Beadlock_*": {
+							"Aluminio_Anodizado": {
+								"albedo": "#337cc9"
+							}
+						}
 					}
 				},
 				{
@@ -3168,6 +3221,13 @@
 						},
 						"Rin_Negro_Cromado": {
 							"albedo": "#895b42"
+						}
+					},
+					"nodes": {
+						"Rin_Beadlock_*": {
+							"Aluminio_Anodizado": {
+								"albedo": "#ed752f"
+							}
 						}
 					}
 				},
@@ -3237,6 +3297,11 @@
 								"roughness": 0.52,
 								"clearcoat": 0.0
 							}
+						},
+						"Rin_Beadlock_*": {
+							"Aluminio_Anodizado": {
+								"albedo": "#938669"
+							}
 						}
 					}
 				}
@@ -3291,8 +3356,8 @@
 				},
 				"Rin_Beadlock_*": {
 					"Aluminio_Anodizado": {
-						"metallic": 0.56,
-						"roughness": 0.66
+						"metallic": 0.47,
+						"roughness": 0.53
 					}
 				},
 				"Tuerca_*": {
@@ -3300,6 +3365,25 @@
 						"albedo": "#ced1d6",
 						"metallic": 0.48,
 						"roughness": 0.24
+					}
+				},
+				"Freno_Disco": {
+					"Acero_Oscuro": {
+						"albedo": "#9c9d9e",
+						"metallic": 0.68,
+						"roughness": 0.69,
+						"roughness_texture": "res://assets/vehicle-paints/shared/brushed_metal_roughness.jpg",
+						"triplanar_scale": 32.0
+					}
+				},
+				"Parachoques_*": {
+					"Plastico_Gris": {
+						"albedo": "#424951",
+						"metallic": 0.0,
+						"roughness": 0.62,
+						"normal_texture": "res://assets/vehicle-paints/shared/rubber_normal.jpg",
+						"normal_scale": 0.28,
+						"triplanar_scale": 26.0
 					}
 				}
 			}

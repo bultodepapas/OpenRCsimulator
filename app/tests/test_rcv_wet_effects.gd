@@ -298,7 +298,7 @@ func _run() -> void:
 		"body source mesh and material override remain untouched")
 	for surface in body.mesh.get_surface_count():
 		var original := source_materials[surface]
-		if original.resource_name in ["MT8_Light_White", "MT8_Light_Amber"]:
+		if original.resource_name in ["MT8_Light_White", "MT8_Light_Amber", "MT8_Light_Stop", "MT8_Light_Reverse"]:
 			check(body.mesh.surface_get_material(surface) == original, "wet effects preserve source optical materials")
 		else:
 			check(body.get_active_material(surface) == original, "wet effects preserve the applied vehicle paint")

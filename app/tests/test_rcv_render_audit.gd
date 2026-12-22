@@ -104,6 +104,8 @@ func _run() -> void:
 	if nitro.ok:
 		world.add_child(nitro.root)
 		_test_driveshafts(visual, nitro)
+		_test_steering_links(visual)
+		_test_center_drives(nitro)
 		await _test_live_dents(nitro, "Nitro")
 		nitro.root.free()
 
@@ -203,6 +205,72 @@ func _telemetry(speed: float, slip: float) -> Dictionary:
 
 func _sample_road(_north: float, _east: float) -> Dictionary:
 	return {"surface_id": "rc_dirt", "height_m": road_height}
+
+
+func _test_steering_links(truck: Dictionary) -> void:
+	var state := PackedFloat64Array()
+	state.resize(31)
+	state[6] = 1.0
+	var max_gap := 0.0
+	var max_jump := 0.0
+	var valid := true
+	var rest_length := Vector3(0.121, 0.023, -0.080).length()
+	for mm in range(-70, 51, 5):
+		state[13] = mm * 0.001
+		state[14] = (-20 - mm) * 0.001
+		var previous := {}
+		for lock in range(-30, 31, 2):
+			state[29] = deg_to_rad(lock)
+			valid = valid and Model.draw(truck, state, 0.0)
+			for prefix in ["FL_", "FR_"]:
+				var rod: Node3D = truck.nodes[prefix + "TieRod"]
+				var inner: Node3D = truck.nodes[prefix + "HornEye"]
+				var outer: Node3D = truck.nodes[prefix + "TieEye"]
+				var end := rod.to_global(Vector3.RIGHT * rest_length)
+				max_gap = maxf(max_gap, rod.global_position.distance_to(inner.global_position))
+				max_gap = maxf(max_gap, end.distance_to(outer.global_position))
+				valid = valid and rod.basis.get_scale().is_equal_approx(Vector3.ONE)
+				if previous.has(prefix):
+					max_jump = maxf(max_jump, inner.global_position.distance_to(previous[prefix]))
+				previous[prefix] = inner.global_position
+	check(valid and max_gap < 0.00001, "both rigid tie rods close at both eyes throughout travel and lock")
+	check(max_jump > 0.0005 and max_jump < 0.006, "servo horns move continuously on the aft branch")
+	state.fill(0.0)
+	state[6] = 1.0
+	Model.draw(truck, state, 0.0)
+
+
+func _test_center_drives(truck: Dictionary) -> void:
+	var state := PackedFloat64Array()
+	state.resize(33)
+	state[6] = 1.0
+	Nitro.draw(truck, state, 0.0)
+	var nodes: Dictionary = truck._mesh_nodes
+	var front: Transform3D = nodes.Cardan_Central_Del.transform
+	var rear: Transform3D = nodes.Cardan_Central_Tras.transform
+	var disc: Transform3D = front.affine_inverse() * nodes.Freno_Disco.transform
+	var caliper: Transform3D = nodes.Freno_Pinza.transform
+	state[25] = TAU
+	state[26] = -TAU
+	Nitro.draw(truck, state, 0.0)
+	check(nodes.Cardan_Central_Del.transform.is_equal_approx(front),
+		"opposite wheel motion cancels at the front differential")
+	state[28] = TAU
+	Nitro.draw(truck, state, 0.0)
+	var expected := rear * Transform3D(Basis(Vector3.BACK, TAU * 43.0 / 52.0), Vector3.ZERO)
+	check(nodes.Cardan_Central_Tras.transform.is_equal_approx(expected)
+		and nodes.Cardan_Copas_Tras.transform.is_equal_approx(expected),
+		"one complete wheel turn advances rear shaft and cups by a quarter of the final drive ratio")
+	expected = front * Transform3D(Basis(Vector3.FORWARD, TAU * 43.0 / 52.0), Vector3.ZERO)
+	check(nodes.Cardan_Central_Del.transform.is_equal_approx(expected)
+		and nodes.Cardan_Copas_Del.transform.is_equal_approx(expected)
+		and nodes.Freno_Disco.transform.is_equal_approx(expected * disc)
+		and nodes.Freno_Pinza.transform.is_equal_approx(caliper), "disc follows front shaft while caliper stays fixed")
+	state.fill(0.0)
+	state[6] = 1.0
+	Nitro.draw(truck, state, 0.0)
+	check(nodes.Cardan_Central_Tras.transform.is_equal_approx(rear)
+		and nodes.Freno_Disco.transform.is_equal_approx(front * disc), "rewind restores center drives and disc")
 
 
 func _test_driveshafts(electric: Dictionary, nitro: Dictionary) -> void:

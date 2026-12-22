@@ -14,6 +14,8 @@ const CORNERS := ["FL", "FR", "RL", "RR"]
 const AXLE_SUFFIXES := ["Del_Izq", "Del_Der", "Tras_Izq", "Tras_Der"]
 const STATE_TRAVEL_START := 13
 const STATE_WHEEL_ANGLE_START := 25
+# Tooth counts from the owner's Blender Control_Avance driver (RATIO_DIF).
+const FINAL_DRIVE := 43.0 / 13.0
 const STEER_STATE_INDEX := 29
 const ENGINE_PHASE_KEY := "engine_phase_rad"
 const TRAVEL_INPUT_NAMES := ["h_FL", "h_FR", "h_RL", "h_RR"]
@@ -129,6 +131,21 @@ static func build(skin := "") -> Dictionary:
 	var base_transforms := {}
 	for name: String in mesh_nodes:
 		base_transforms[name] = (mesh_nodes[name] as MeshInstance3D).transform
+	var center_drives := []
+	for axle in ["Del", "Tras"]:
+		var shaft := "Cardan_Central_" + str(axle)
+		var parts := [shaft, "Cardan_Copas_" + str(axle)]
+		if axle == "Del":
+			parts.append("Freno_Disco")
+		for part in parts:
+			if not mesh_nodes.has(part) or track_nodes.has(part):
+				root.free()
+				return {"ok": false, "error": "Missing or conflicting center drive binding: " + part}
+		var pivot: Transform3D = base_transforms[shaft]
+		var group := []
+		for part in parts:
+			group.append({"mesh": mesh_nodes[part], "offset": pivot.affine_inverse() * base_transforms[part]})
+		center_drives.append({"pivot": pivot, "parts": group})
 	var samplers := {}
 	var grids := {}
 	var animated := {}
@@ -233,6 +250,7 @@ static func build(skin := "") -> Dictionary:
 		"_draw_samplers": samplers.values(),
 		"_draw_grids": grids.values(),
 		"_draw_wheel_groups": draw_wheel_groups,
+		"_center_drives": center_drives,
 		"_draw_engine_nodes": draw_engine_nodes,
 		"_draw_inputs": {"h_FL": 0.0, "h_FR": 0.0, "h_RL": 0.0, "h_RR": 0.0, "steer": 0.0},
 	}
@@ -453,6 +471,20 @@ static func draw(visual: Dictionary, state: PackedFloat64Array, cg_height_m: flo
 			var base: Transform3D = mesh_item.sampler.pose if mesh_item.sampler != null else mesh_item.base
 			wheel_mesh.transform = wheel_spin * base
 
+	# Both output shafts share the gearbox. Use the same four-wheel mean as
+	# the clutch, including under cross-axle slip. Preserve whole wheel turns
+	# through the non-integer reduction. The imported shafts point opposite ways.
+	var mean_angle := 0.0
+	for corner_index in 4:
+		mean_angle += state[STATE_WHEEL_ANGLE_START + corner_index] * 0.25
+	var phase := fmod(mean_angle, 13.0 * TAU) * FINAL_DRIVE
+	for axle in 2:
+		var drive: Dictionary = visual._center_drives[axle]
+		var roll := Basis(Vector3.FORWARD, phase if axle == 0 else -phase)
+		var pose: Transform3D = drive.pivot * Transform3D(roll, Vector3.ZERO)
+		for part: Dictionary in drive.parts:
+			part.mesh.transform = pose * part.offset
+
 	var engine_phase := float(visual.get(ENGINE_PHASE_KEY, 0.0))
 	if not is_finite(engine_phase):
 		return false
@@ -461,9 +493,7 @@ static func draw(visual: Dictionary, state: PackedFloat64Array, cg_height_m: flo
 	var engine_spin := engine_pivot * Transform3D(Basis(Vector3.FORWARD, engine_phase), Vector3.ZERO) * engine_pivot_inverse
 	# The authored bell shares the crank pivot but belongs to the transmission
 	# output. At idle it stays still while the flywheel rotates inside it.
-	var bell_phase := 0.0
-	for corner_index in 4: bell_phase += state[STATE_WHEEL_ANGLE_START + corner_index] * 0.25
-	bell_phase *= float(visual.get("gear_ratio", 0.0))
+	var bell_phase := mean_angle * float(visual.get("gear_ratio", 0.0))
 	var bell_spin := engine_pivot * Transform3D(Basis(Vector3.FORWARD, fposmod(bell_phase, TAU)), Vector3.ZERO) * engine_pivot_inverse
 	for engine_item: Dictionary in visual.get("_draw_engine_nodes", []):
 		var engine_mesh := engine_item.mesh as MeshInstance3D

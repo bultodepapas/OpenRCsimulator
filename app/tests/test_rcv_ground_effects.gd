@@ -79,6 +79,10 @@ func _run() -> void:
 	check(prepared.get("headlights_enabled", false), "two projected headlights prepared")
 	check(body.material_overlay == null, "clean body skips the transparent pass")
 	check(effects._headlight_lights.size() == 2, "headlights use two projected lights")
+	check(effects._tail_materials.size() == 1 and effects._reverse_materials.size() == 1
+		and effects._tail_materials[0].emission_enabled and effects._reverse_materials[0].emission_enabled
+		and effects._lamp_mount.find_children("*", "MeshInstance3D", true, false).is_empty(),
+		"paired rear optics use the imported shell and share a private material per circuit")
 	for wheel: MeshInstance3D in wheel_meshes:
 		check(wheel.material_overlay == null, "clean tire skips the transparent pass")
 	for light: SpotLight3D in effects._headlight_lights:
@@ -213,7 +217,7 @@ func _run() -> void:
 	check(body.material_overlay == null, "reset removes body grime overlay")
 	for surface in body.mesh.get_surface_count():
 		var source: Material = body_materials_before[surface]
-		if source.resource_name in ["MT8_Light_White", "MT8_Light_Amber"]:
+		if source.resource_name in ["MT8_Light_White", "MT8_Light_Amber", "MT8_Light_Stop", "MT8_Light_Reverse"]:
 			check(body.mesh.surface_get_material(surface) == source and body.get_active_material(surface) != source,
 				"only the instance controls the imported " + source.resource_name)
 		else:

@@ -1060,6 +1060,12 @@ func _check_cars() -> void:
 					var applied := VehiclePaint.apply(built.root, "mt8-bisonte", skin.id)
 					var windows := _materials_named(built.root, "MT8_Glass_Dark")
 					var bodies := _materials_named(built.root, "MT8_Paint_Orange")
+					var composite := _node_material(built.root, "Body", "MT8_Carbon")
+					check(tier + " MT8 keeps the carbon weave and scales its relief", composite != null
+						and composite.albedo_texture.resource_path.ends_with("/carbon_twill_albedo.jpg")
+						and composite.uv1_triplanar and composite.clearcoat_enabled
+						and composite.normal_enabled == (tier != "low")
+						and (composite.roughness_texture != null) == (tier != "low"))
 					check(tier + " MT8 keeps printed smoke and lacquer without opening the shell", applied.ok
 						and windows.size() == 1 and windows[0].transparency == BaseMaterial3D.TRANSPARENCY_DISABLED
 						and windows[0].albedo_texture.resource_path.ends_with("/smoke.png") and Shadow.material_casts(windows[0])
@@ -1088,6 +1094,9 @@ func _check_cars() -> void:
 	root.add_child(blue.root)
 	for skin: String in ["azul_electrico", "naranja_lava"]:
 		VehiclePaint.apply(green.root, "monster-car-2", skin)
+		var ring := _node_material(green.root, "Rin_Beadlock_Del_Izq", "Aluminio_Anodizado")
+		check(skin + " outside ring follows livery", ring != null and ring.metallic > 0.4
+			and (ring.albedo_color.b > ring.albedo_color.r) == (skin == "azul_electrico"))
 		var side := _node_material(green.root, "Neon_Lateral", "Neon_Rosa")
 		var end := _node_material(green.root, "Neon_Frente_Cola", "Neon_Verde")
 		var banner := _node_material(green.root, "Banda_Parabrisas", "Banda_Parabrisas")

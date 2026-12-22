@@ -32,6 +32,8 @@ The bake covers 209 animated mesh/pivot transforms out of 441 GLB mesh nodes. Su
 
 Wheel roll uses state angles 25–28 around each authored tire axle. Each dogbone and differential output cup receives that corner's signed roll about its local shaft axis, following the Blender delivery's `Control_Avance` drivers. The baked pose supplies plunge and pin alignment. This animation adds no differential torque law. The authored crank pivot and flywheel meshes use the render-only `visual.engine_phase_rad` supplied by the activity. These phases are applied after suspension and steering transforms.
 
+Both center shafts use the same mean of the four unwrapped wheel angles as the transmission bell. The [owner script](../../../assets/source-deliveries/monster-car-2/monster_truck_nitro.py) supplies the 43/13 final drive and opposite local axis signs. Each pair of cups turns with its shaft. The brake disc rotates around the front shaft pivot with its imported offset, while the caliper stays fixed.
+
 Bindings exposed to shared effects and damage code:
 
 - `Body`: `Carroceria_Casco`; `body_nodes`: the 66 authored body/accessory meshes.

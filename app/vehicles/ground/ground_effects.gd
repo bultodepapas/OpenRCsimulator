@@ -509,11 +509,27 @@ func _build_vehicle_lights(visual: Dictionary) -> bool:
 	if authored_head != null:
 		_headlight_materials.append(authored_head)
 		_headlight_lens_colors.append(authored_head.albedo_color)
-	var sphere := SphereMesh.new()
-	sphere.radius = 0.013
-	sphere.height = 0.026
-	sphere.radial_segments = 10
-	sphere.rings = 6
+	var tail_color := Color(1.0, 0.025, 0.012)
+	var reverse_color := Color(0.91, 0.94, 1.0)
+	var stop := _bind_lens_surface("MT8_Light_Stop")
+	var backup := _bind_lens_surface("MT8_Light_Reverse")
+	if stop != null:
+		stop.emission_enabled = true
+		stop.emission = tail_color.darkened(0.25)
+		_tail_materials.append(stop)
+		_tail_lens_colors.append(tail_color)
+	if backup != null:
+		backup.emission_enabled = true
+		backup.emission = reverse_color
+		_reverse_materials.append(backup)
+		_reverse_lens_colors.append(reverse_color)
+	var sphere: SphereMesh
+	if authored_head == null or stop == null or backup == null:
+		sphere = SphereMesh.new()
+		sphere.radius = 0.013
+		sphere.height = 0.026
+		sphere.radial_segments = 10
+		sphere.rings = 6
 	for side in [-1.0, 1.0]:
 		var head_position := Vector3(side * half_width, body_y, front_z)
 		var head_color := Color(1.0, 0.79, 0.48)
@@ -530,19 +546,19 @@ func _build_vehicle_lights(visual: Dictionary) -> bool:
 		var tail_position := Vector3(side * half_width * 0.83, body_y, rear_z)
 		# Seat the inserts in the pickup's tailgate bezels above the amber strip.
 		if authored_head != null:
-			tail_position = _lamp_mount.to_local(_body_mesh.to_global(Vector3(side * 0.123, 0.137, 0.2875)))
-		var tail_color := Color(1.0, 0.025, 0.012)
-		var tail_material := _make_lens_material(tail_color, 0.18)
-		tail_material.emission = tail_color.darkened(0.25)
-		_tail_materials.append(tail_material)
-		_tail_lens_colors.append(tail_color)
-		_add_lens(sphere, tail_material, tail_position, Vector3(0.88, 0.86, 0.29), "TailLightLens")
-		var reverse_color := Color(0.91, 0.94, 1.0)
-		var reverse_material := _make_lens_material(reverse_color, 0.0)
-		_reverse_materials.append(reverse_material)
-		_reverse_lens_colors.append(reverse_color)
-		var reverse_position := tail_position + Vector3(-side * 0.018, 0.0, 0.0)
-		_add_lens(sphere, reverse_material, reverse_position, Vector3(0.48, 0.38, 0.28), "ReverseLightLens")
+			tail_position = _lamp_mount.to_local(_body_mesh.to_global(Vector3(side * 0.123, 0.137, 0.2913)))
+		if stop == null:
+			var tail_material := _make_lens_material(tail_color, 0.18)
+			tail_material.emission = tail_color.darkened(0.25)
+			_tail_materials.append(tail_material)
+			_tail_lens_colors.append(tail_color)
+			_add_lens(sphere, tail_material, tail_position, Vector3(0.88, 0.86, 0.29), "TailLightLens")
+		var reverse_position := tail_position + Vector3(-side * 0.019, 0.0, 0.0)
+		if backup == null:
+			var reverse_material := _make_lens_material(reverse_color, 0.0)
+			_reverse_materials.append(reverse_material)
+			_reverse_lens_colors.append(reverse_color)
+			_add_lens(sphere, reverse_material, reverse_position, Vector3(0.48, 0.38, 0.28), "ReverseLightLens")
 		_brake_beams.append(_rear_spot("BrakeSpill", tail_position, tail_color, 0.8))
 		_reverse_beams.append(_rear_spot("ReverseSpill", reverse_position, reverse_color, 1.4))
 	_update_lights({}, _night_weight)
@@ -668,14 +684,16 @@ func _update_lights(controls: Dictionary, night_weight: float) -> void:
 	if heads_changed or policy_changed or _brake_lights != braking:
 		var energy := 0.30 if braking else 0.035 if headlights_enabled else 0.0
 		if not SceneLights.admits_detail(2): energy = 0.0
+		for beam in _brake_beams:
+			Lamps.power(beam, energy)
 		for i in _tail_materials.size():
-			Lamps.power(_brake_beams[i], energy)
 			_tail_materials[i].emission_energy_multiplier = 2.1 if braking else 0.24 if headlights_enabled else 0.0
 			_tail_materials[i].albedo_color = _tail_lens_colors[i] if braking else _tail_lens_colors[i] * 0.14
 	if not _mt8_applied or policy_changed or _reverse_lights != reversing:
 		var energy := 0.35 if reversing and SceneLights.admits_detail(2) else 0.0
+		for beam in _reverse_beams:
+			Lamps.power(beam, energy)
 		for i in _reverse_materials.size():
-			Lamps.power(_reverse_beams[i], energy)
 			_reverse_materials[i].emission_energy_multiplier = 1.25 if reversing else 0.0
 			_reverse_materials[i].albedo_color = _reverse_lens_colors[i] if reversing else _reverse_lens_colors[i] * 0.10
 	_scene_light_revision = SceneLights.revision

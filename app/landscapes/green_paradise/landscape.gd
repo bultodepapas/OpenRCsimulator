@@ -1,5 +1,6 @@
 extends RefCounted
 
+const FieldReflection := preload("res://render/field_reflection.gd")
 const Frames = preload("res://render/frames.gd")
 const Ground = preload("res://render/ground.gd")
 
@@ -53,6 +54,7 @@ static func build(field: Dictionary, lighting: Dictionary = {}, _rc_track: Dicti
 	var materials: Array[ShaderMaterial] = [grass]
 	result.set_meta("lighting_materials", materials)
 	result.set_meta("lighting_snapshot", lighting.duplicate(true))
+	FieldReflection.attach(result, field, grass)
 	return result
 
 

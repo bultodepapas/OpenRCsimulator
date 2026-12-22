@@ -22,8 +22,10 @@ static func build(skin := "") -> Dictionary:
 		for part in ["Suspension", "Spin", "WheelMesh", "ArmLower", "ArmUpper", "DriveshaftIn", "DriveshaftOut", "ShockA_Body", "ShockA_Spring", "ShockA_Shaft", "ShockB_Body", "ShockB_Spring", "ShockB_Shaft"]:
 			if not nodes.has(corner + "_" + part):
 				error = "Missing MT8 binding: " + corner + "_" + part
-		if corner in ["FL", "FR"] and not nodes.has(corner + "_Steer"):
-			error = "Missing MT8 binding: " + corner + "_Steer"
+		if corner in ["FL", "FR"]:
+			for part in ["Steer", "Horn", "HornEye", "TieEye", "TieRod"]:
+				if not nodes.has(corner + "_" + part):
+					error = "Missing MT8 binding: " + corner + "_" + part
 	if not error.is_empty():
 		imported.free()
 		return {"ok": false, "error": error}
@@ -39,7 +41,18 @@ static func build(skin := "") -> Dictionary:
 	var shafts := {}
 	for corner in CORNERS:
 		shafts[corner] = [nodes[corner + "_DriveshaftIn"], nodes[corner + "_DriveshaftOut"]]
-	return {"ok": true, "error": "", "root": rig, "nodes": nodes, "shafts": shafts, "travel_outside_art": false,
+	var links := []
+	for corner in ["FL", "FR"]:
+		var suspension: Node3D = nodes[corner + "_Suspension"]
+		var steer: Node3D = nodes[corner + "_Steer"]
+		var eye: Vector3 = nodes[corner + "_TieEye"].position
+		var horn: Node3D = nodes[corner + "_Horn"]
+		var pin: Vector3 = nodes[corner + "_HornEye"].position
+		var outer := suspension.transform * (steer.transform * eye)
+		links.append({"suspension": suspension, "steer": steer, "eye": eye, "horn": horn,
+			"rod": nodes[corner + "_TieRod"], "side": Rig.side_of(corner), "radius": pin.z,
+			"length_squared": outer.distance_squared_to(horn.transform * pin)})
+	return {"ok": true, "error": "", "root": rig, "nodes": nodes, "shafts": shafts, "links": links, "travel_outside_art": false,
 		"skin": str(paint.get("skin", ""))}
 
 static func _collect(node: Node, nodes: Dictionary) -> String:
@@ -77,6 +90,8 @@ static func draw(visual: Dictionary, state: PackedFloat64Array, cg_height_m: flo
 	visual.root.set("spin", spin)
 	visual.root.set("steer", clampf(-state[29], -Rig.STEER_MAX, Rig.STEER_MAX))
 	visual.root.call("_apply")
+	for link: Dictionary in visual.links:
+		_draw_link(link)
 	# The delivered rig aims both telescoping halves but leaves their roll at
 	# zero. Both use local X, including the outer half under the steering knuckle.
 	for corner in CORNERS:
@@ -84,3 +99,21 @@ static func draw(visual: Dictionary, state: PackedFloat64Array, cg_height_m: flo
 		for shaft: Node3D in visual.shafts[corner]:
 			shaft.basis = shaft.basis * roll
 	return true
+
+
+## Solve the two independent servo horns from the accepted wheel poses.
+## Project each fixed-length rod onto the horn plane and intersect circles.
+## The aft-facing branch stays continuous from full droop to full bump.
+static func _draw_link(link: Dictionary) -> void:
+	var horn: Node3D = link.horn
+	var outer: Vector3 = link.suspension.transform * (link.steer.transform * link.eye)
+	var delta := outer - horn.position
+	var flat := Vector3(delta.x, 0.0, delta.z)
+	var radius: float = link.radius
+	var along := (delta.length_squared() + radius * radius - float(link.length_squared)) / (2.0 * flat.length())
+	var across := sqrt(maxf(0.0, radius * radius - along * along)) * float(link.side)
+	var direction := flat.normalized()
+	var arm := direction * along + Vector3(-direction.z, 0.0, direction.x) * across
+	horn.basis = Basis(Vector3.UP, atan2(arm.x, arm.z))
+	var inner := horn.position + arm
+	link.rod.transform = Transform3D(Basis(Quaternion(Vector3.RIGHT, (outer - inner).normalized())), inner)

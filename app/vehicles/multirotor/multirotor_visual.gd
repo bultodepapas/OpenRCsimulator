@@ -66,14 +66,13 @@ func build(data: Dictionary, frame_model: String = MODEL_PATH, with_rotor_blur :
 	root.add_child(model)
 	if complete_rotors:
 		# Bind while all four blades still belong to the frame, before lights and blur take their copies.
-		if not skin.is_empty():
-			var paint := VehiclePaint.apply(model, Catalog.ID, skin)
-			if not paint.ok:
-				error = paint.error
-				root.free()
-				root = null
-				model = null
-				return false
+		var paint := VehiclePaint.apply(model, Catalog.ID, skin)
+		if not paint.ok:
+			error = paint.error
+			root.free()
+			root = null
+			model = null
+			return false
 		var body := model.find_child("ION_R5_body", true, false) as MeshInstance3D
 		_bind_electronics(body, electronics_powered)
 	fpv_mount_frd = (data.camera.mount_frd as PackedFloat64Array).duplicate()

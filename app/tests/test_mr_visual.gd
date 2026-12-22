@@ -4,6 +4,7 @@ extends SceneTree
 const ViewportColor := preload("res://render/viewport_color.gd")
 const Exposure := preload("res://render/world/exposure.gd")
 const ScenePolicy := preload("res://render/lighting/scene_light_policy.gd")
+const Quality := preload("res://render/skin_quality.gd")
 const Visual = preload("res://vehicles/multirotor/multirotor_visual.gd")
 const Data = preload("res://physics/multirotor_data.gd")
 const Catalog = preload("res://vehicles/multirotor/multirotor_catalog.gd")
@@ -43,7 +44,8 @@ static func visible_geometry(node: Node3D) -> Dictionary:
 				continue
 			var material := active as BaseMaterial3D
 			surfaces.append([var_to_bytes(item.mesh.surface_get_arrays(surface)), material.albedo_color,
-				material.metallic, material.roughness, material.transparency])
+				material.metallic, material.roughness, material.transparency, material.albedo_texture,
+				material.normal_texture, material.uv1_scale, material.clearcoat])
 		out[str(node.get_path_to(item))] = [Blur.relative(node, item), surfaces]
 	return out
 
@@ -58,13 +60,43 @@ func _run() -> void:
 	_check_diode_banks(prepared.prepared)
 	if DisplayServer.get_name() != "headless":
 		await _check_diode_pixels(prepared.prepared)
-	for path: String in [Visual.MODEL_PATH, "res://assets/multirotors/missing-preview.glb"]:
-		await compare(prepared.prepared, path)
-	await compare(prepared.prepared, Visual.MODEL_PATH, "apex_solar")
-	await compare(prepared.prepared, Visual.MODEL_PATH, "copperline")
-	await compare(prepared.prepared, Visual.MODEL_PATH, "prism_venom")
+	await compare(prepared.prepared, "res://assets/multirotors/missing-preview.glb")
+	var saved := Quality.mode
+	for tier: String in Quality.TIERS:
+		Quality.mode = tier
+		for skin: String in ["apex_solar", "copperline", "prism_venom", ""]:
+			await compare(prepared.prepared, Visual.MODEL_PATH, skin)
+	Quality.mode = saved
 	print("MR visual: %d checks, %d failures" % [checks, failures])
 	quit(1 if failures > 0 else 0)
+
+
+func _check_carbon(body: MeshInstance3D, skin: String) -> void:
+	var tier := Quality.level()
+	var found := 0
+	for i in body.mesh.get_surface_count():
+		var source := body.mesh.surface_get_material(i) as StandardMaterial3D
+		if source.resource_name not in ["ION_Carbon_16", "ION_Carbon_17"]:
+			continue
+		found += 1
+		var face := source.resource_name == "ION_Carbon_17"
+		var active := body.get_active_material(i)
+		var label := "%s %s %s" % [tier, skin, source.resource_name]
+		check(label + " imported carbon stays unpainted",
+			source.albedo_texture == null and source.normal_texture == null)
+		if skin.is_empty():
+			var carbon := active as StandardMaterial3D
+			check(label + " twill follows the frame and retains the cut edge",
+				carbon != null and carbon.albedo_texture != null and carbon.uv1_triplanar
+				and not carbon.uv1_world_triplanar and carbon.roughness == source.roughness
+				and carbon.clearcoat_enabled == face
+				and carbon.normal_enabled == (tier != "low")
+				and (carbon.normal_texture != null) == (tier != "low"))
+		elif face and skin != "apex_solar":
+			check(label + " uses its authored shader", active is ShaderMaterial)
+		elif skin != "prism_venom":
+			check(label + " keeps unmodified carbon", active == source)
+	check("both carbon finishes found", found == 2)
 
 
 func compare(data: Dictionary, path: String, skin := "") -> void:
@@ -90,6 +122,7 @@ func compare(data: Dictionary, path: String, skin := "") -> void:
 	parked.pose(body, stopped, 0.0)
 	flight.pose(body, stopped, 0.0)
 	if flight.complete_rotors:
+		_check_carbon(parked.root.find_child("ION_R5_body", true, false), skin)
 		var saved_level := ScenePolicy.level
 		ScenePolicy.level = 1
 		flight.update_lights()

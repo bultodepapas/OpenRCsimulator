@@ -37,7 +37,7 @@ def outputs():
         'On 2026-10-13 the owner confirmed original authorship and authorized inclusion\n'
         'and modification in OpenRC. No third-party brand affiliation is claimed.\n'
         'Source: assets/source-deliveries/mt8-bisonte/MT8_Bisonte_entrega1_1/MT8_Bisonte in the source repository.\n'
-        'Runtime pickup body: research/rc-monster-truck/bisonte_shell.py, retaining the original lettering.\n'
+        'Pickup body, wheels and steering links: research/rc-monster-truck/bisonte_shell.py.\n'
         'Rebuild with research/rc-monster-truck/build_visual.py.\n'
         'This authorization does not invent a separate general-purpose asset license.\n'
     ).encode()
