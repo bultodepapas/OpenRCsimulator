@@ -104,7 +104,11 @@ func _vehicle_cue() -> void:
 			and is_equal_approx((projected.get("receiver") as MeshInstance3D).global_position.y, 1.5 + Spec.SHADOW.height))
 		var alpha_now := float((cue.carrier.material_override as StandardMaterial3D).albedo_color.a)
 		_check("SA-04: height fade is terrain-relative (2.5 m above a 1.5 m bank)",
-			is_equal_approx(alpha_now, Shadow.alpha(2.5)), str(alpha_now))
+			is_equal_approx(alpha_now, Shadow.alpha(2.5) * VehicleShadowCue.Atmosphere.cloud_sunlight(vehicle.global_position)), str(alpha_now))
+		ShadowSettings.apply({shadow_technique = "projected", shadow_cloud = "off"})
+		cue._process(0.0)
+		_check("unshaded terrain-relative cue returns with clouds off", is_equal_approx(
+			float((cue.carrier.material_override as StandardMaterial3D).albedo_color.a), Shadow.alpha(2.5)))
 	_select("projected", "off")
 	cue._process(0.0)
 	_check("SA-08: the saved Off cue hides the vehicle cue", not cue.carrier.visible

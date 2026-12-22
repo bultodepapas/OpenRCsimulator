@@ -34,9 +34,7 @@ void fragment() {
 		discard;
 	}
 	// Match sky.gdshader's cloud ray projection, including its absolute deck altitude.
-	vec2 cells = mod((ray_direction.xz / max(ray_direction.y, 0.02))
-		* (cloud_altitude_m / max(cloud_scale_m, 1.0)) + cloud_offset,
-		float(CLOUD_FIELD_PERIOD));
+	vec2 cells = cloud_view_cells(CAMERA_POSITION_WORLD, ray_direction, cloud_altitude_m, cloud_scale_m, cloud_offset);
 	float cloud_mask = cloud_density(cells, cloud_seed, cloud_coverage, cluster_strength);
 	cloud_mask *= clamp(cloud_density_scale, 0.0, 1.0);
 	cloud_mask *= smoothstep(0.03, 0.25, ray_direction.y);

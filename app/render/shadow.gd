@@ -4,6 +4,7 @@
 # existing visual consumers; they never feed simulation state.
 extends RefCounted
 
+const Atmosphere := preload("res://render/atmosphere.gd")
 const Projected = preload("res://render/projected_shadow.gd")
 const AircraftShadowProxy = preload("res://render/aircraft_shadow_proxy.gd")
 const CookedCaster = preload("res://render/cooked_shadow_caster.gd")
@@ -86,7 +87,7 @@ class _CuePolicy:
 		revision = ShadowSettings.revision
 		if not last_update.is_empty() and is_instance_valid(carrier):
 			shadow_api.call("update", carrier, last_update[0], last_update[1], last_update[2],
-				last_update[3], last_update[4], last_update[5], last_update[6], last_update[7])
+				last_update[3], last_update[4], last_update[5], last_update[6], last_update[7], last_update[8])
 		elif is_instance_valid(carrier) and (not ShadowSettings.projected_enabled() or ShadowSettings.aircraft_cue() == "off"):
 			(carrier.material_override as StandardMaterial3D).albedo_color.a = 0.0
 			var projected := carrier.get_node_or_null("ProjectedShadow")
@@ -269,12 +270,13 @@ static func cue_strength(cue: String, celestial_strength: float) -> float:
 ## SA-04: `ground_y` (from receiving_ground()) puts the receiver on the terrain under the shadow and makes the
 ## height fade and blur terrain-relative; NAN keeps the historical flat field at y = 0.
 static func update(shadow: MeshInstance3D, b: Basis, pos: Vector3, span: float, length: float,
-		along := Vector3.UP, strength: float = 1.0, cue_override: String = "auto", ground_y: float = NAN) -> void:
+		along := Vector3.UP, strength: float = 1.0, cue_override: String = "auto", ground_y: float = NAN,
+		lighting: Variant = null) -> void:
 	var cue := cue_override if cue_override in ["sun", "vertical", "off"] else ShadowSettings.aircraft_cue()
 	var enabled := ShadowSettings.projected_enabled() and cue != "off"
 	var policy := shadow.get_meta("shadow_cue_policy", null) as _CuePolicy
 	if policy != null:
-		policy.last_update = [b, pos, span, length, along, strength, cue_override, ground_y]
+		policy.last_update = [b, pos, span, length, along, strength, cue_override, ground_y, lighting]
 		policy.revision = ShadowSettings.revision
 	var direction: Vector3 = along
 	if cue == "vertical":
@@ -287,6 +289,10 @@ static func update(shadow: MeshInstance3D, b: Basis, pos: Vector3, span: float, 
 	var depth_shadow := policy != null and policy.allow_depth and cue != "vertical" and ShadowSettings.shadow_core_enabled()
 	var density := float(Spec.SHADOW.alpha_low) if depth_shadow else alpha(height)
 	var opacity := density * clampf(strength, 0.0, 1.0) * handoff if enabled else 0.0
+	# One small-caster estimate, only for the planar Sun cue. The vertical
+	# pilot aid, native shadow maps and ShadowCore have independent owners.
+	if lighting != null and cue != "vertical" and not depth_shadow and opacity > 0.0 and shadow.visible:
+		opacity *= Atmosphere.cloud_sunlight(pos, lighting)
 	(shadow.material_override as StandardMaterial3D).albedo_color.a = opacity
 	var shown := shadow.is_visible_in_tree() if shadow.is_inside_tree() else shadow.visible
 	if enabled and shown and opacity > 0.0:

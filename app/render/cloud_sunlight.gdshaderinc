@@ -12,6 +12,7 @@ uniform float cluster_strength = 0.0;
 uniform float cloud_deck_m = 1500.0;
 uniform float cloud_shadow_strength = 0.0;
 uniform bool appearance_cloud_shadow = false;
+uniform bool appearance_shadow_stratus = false;
 uniform float appearance_shadow_scale_m = 250.0;
 uniform float appearance_shadow_coverage = 0.35;
 uniform float appearance_shadow_density = 1.0;
@@ -27,7 +28,9 @@ float cloud_sunlight(vec3 point, vec3 sun) {
 	float density;
 	if (appearance_cloud_shadow) {
 		density = cloud_shadow_density(deck / max(appearance_shadow_scale_m, 1.0) + cloud_drift_offset + openrc_cloud_phase.xy,
-			appearance_shadow_seed, appearance_shadow_coverage, appearance_shadow_cluster) * appearance_shadow_density;
+			appearance_shadow_seed, appearance_shadow_coverage, appearance_shadow_cluster);
+		if (appearance_shadow_stratus) density = stratus_body(density, sun.y, appearance_shadow_coverage);
+		density *= appearance_shadow_density;
 	} else {
 		density = cloud_shadow_density(deck * (cloud_scale / cloud_deck_m) + cloud_drift_offset + openrc_cloud_phase.xy,
 			cloud_seed, cloud_coverage, cluster_strength);

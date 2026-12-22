@@ -19,7 +19,7 @@ const MoonGlare := preload("res://render/world/moon_glare.gd")
 const Skyline := preload("res://render/sun/skyline.gd")
 
 ## The sky uniforms SkyMirror.transmission reads.
-const CLOUD_UNIFORMS: Array[StringName] = [&"layered_appearance", &"cloud_coverage", &"cloud_offset", &"cloud_scale",
+const CLOUD_UNIFORMS: Array[StringName] = [&"layered_appearance", &"cloud_coverage", &"cloud_offset", &"cloud_scale", &"cloud_deck_m",
 	&"cloud_seed", &"cluster_strength", &"cirrus_strength", &"cirrus_coverage", &"appearance_layer_count",
 	&"appearance_layer_parameters", &"appearance_layer_motion", &"appearance_layer_seeds", &"appearance_cloud_density"]
 ## Camera metadata naming its optics: "eye" (the pilot; the default) or "lens" (camera_rig.gd sets it per view).
@@ -286,7 +286,7 @@ func _hide() -> void:
 
 
 func _clouds(sky: ShaderMaterial, dir: Vector3, origin: Vector3) -> float:
-	var phase := preload("res://render/atmosphere.gd").cloud_phase
+	var phase := Atmosphere.cloud_phase
 	var key := [origin, phase, dir.snapped(Vector3.ONE * 1e-5)]
 	for uniform_name: StringName in CLOUD_UNIFORMS:
 		key.append(sky.get_shader_parameter(uniform_name))

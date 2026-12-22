@@ -359,6 +359,14 @@ static func _apply_light(light: DirectionalLight3D, source_enabled: bool) -> voi
 		light.directional_shadow_split_3 = 0.50
 	var distance: float = float(base.distance) if _requested.shadow_distance == "auto" else float(state.distance_m)
 	light.directional_shadow_max_distance = minf(distance, float(light.get_meta(LIGHT_DISTANCE_CAP, INF)))
+	# RC-scale detail without another cascade. A long-range first split
+	# covered 18 m at Club, wasting most texels outside a close vehicle view.
+	# Leave short course caps and the two-split profiles alone.
+	if state.high_profile and light.directional_shadow_mode == DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS \
+			and light.directional_shadow_max_distance >= 200.0:
+		light.directional_shadow_split_1 = 0.02
+		light.directional_shadow_split_2 = 0.10
+		light.directional_shadow_split_3 = 0.36
 	light.light_angular_distance = float(base.angular_distance) if _requested.shadow_softness == "auto" else float(state.angular_distance)
 	if _requested.shadow_softness == "hard":
 		light.light_angular_distance = 0.0

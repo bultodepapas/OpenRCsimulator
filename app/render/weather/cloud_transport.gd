@@ -98,6 +98,21 @@ static func offsets(state: Dictionary, sim_time_s: float) -> Array:
 	return result
 
 
+## A live motion edit retains the displayed deck, including travel within
+## the current radiance step. Only write the new, unpublished transport.
+static func continue_deck(previous: Dictionary, prepared: Dictionary, index: int) -> void:
+	var step := float(prepared.step_s)
+	var at := float(prepared.anchor_time_s)
+	var elapsed := at - floorf(at / step) * step
+	if elapsed == 0.0 or index >= previous.layers.size() or index >= prepared.layers.size():
+		return
+	var anchor: Array = prepared.legacy_anchor_offset if index < 0 else prepared.layers[index].anchor_offset
+	var before: Array = previous.legacy_velocity_cells_s if index < 0 else previous.layers[index].velocity_cells_s
+	var after: Array = prepared.legacy_velocity_cells_s if index < 0 else prepared.layers[index].velocity_cells_s
+	for axis in 2:
+		anchor[axis] = _wrap(float(anchor[axis]) + (float(before[axis]) - float(after[axis])) * elapsed)
+
+
 static func rebase(state: Dictionary, sim_time_s: float) -> Dictionary:
 	if not validate(state) or not is_finite(sim_time_s):
 		return {}

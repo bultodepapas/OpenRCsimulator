@@ -208,7 +208,8 @@ func _test_field_integration() -> void:
 		return
 	var scenery_root := Scenery.build(field, scenery_data.scenery, OPTS, daylight)
 	field_node.add_child(scenery_root)
-	FieldShadows.attach(field_node, field, daylight)
+	var weather: Array = []
+	FieldShadows.attach(field_node, field, daylight, weather)
 	root.add_child(field_node)
 	await process_frame
 
@@ -218,6 +219,12 @@ func _test_field_integration() -> void:
 		field_node.free()
 		return
 	var projectors: Array = manager.get("projectors")
+	var receiving := weather.size() == projectors.size()
+	for projector: Node in projectors:
+		var surface := projector.receiver.material_override as ShaderMaterial
+		receiving = receiving and surface in weather and Atmosphere.is_cloud_receiver(surface) \
+			and surface.get_shader_parameter("mask") == projector.viewport.get_texture()
+	_check("field weather updates reach each admitted shadow without losing its mask", receiving)
 	var cue_projectors := 0
 	for cue: Dictionary in field.flight_cues:
 		var source := field_node.get_node_or_null(NodePath(str(cue.id))) as Node3D

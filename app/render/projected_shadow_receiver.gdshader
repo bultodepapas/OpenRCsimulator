@@ -5,8 +5,8 @@ uniform sampler2D mask : source_color, filter_linear, repeat_disable;
 uniform float opacity = 0.5;
 uniform float blur_uv = 0.01;
 
-// Negative selects the original fixed kernel for scenery and authored proxies.
-uniform float root_clearance = -1.0;
+// Values outside the encoded range keep the fixed kernel for scenery.
+uniform float root_clearance = -4.0;
 
 void fragment() {
 	// The existing outer six taps double as a blocker search outside the
@@ -20,7 +20,7 @@ void fragment() {
 		axis = turn * axis;
 	}
 	float spread = 1.0;
-	if (root_clearance >= 0.0 && root_clearance < 2.5) {
+	if (root_clearance >= -2.0 && root_clearance < 2.5) {
 		float nearby = ring.x / max(ring.y, 0.001);
 		float encoded = mix(nearby, centre.r / max(centre.a, 0.001), centre.a);
 		float gap = root_clearance + 4.0 * (encoded - 0.5);

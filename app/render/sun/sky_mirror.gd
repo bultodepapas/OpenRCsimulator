@@ -71,6 +71,8 @@ static func optical_density(sky: ShaderMaterial, dir: Vector3, eye := Vector3.ZE
 	if coverage <= 0.0:
 		return 0.0
 	var height := float(_param(sky, &"cloud_deck_m", 1500.0))
+	if eye.y >= height:
+		return 0.0
 	var deck := intercept(eye, Vector3(dir.x, maxf(dir.y, 0.02), dir.z), height) / height
 	var offset: Vector2 = _param(sky, &"cloud_offset", Vector2.ZERO)
 	offset += Vector2(phase.x, phase.y)
@@ -100,6 +102,8 @@ static func _layered(sky: ShaderMaterial, dir: Vector3, eye := Vector3.ZERO, pha
 	for order in count:
 		var index := count - 1 - order
 		var layer: Vector4 = parameters[index]
+		if eye.y >= layer.x:
+			continue
 		var layer_motion: Vector4 = motion[index]
 		var layer_seed := maxi(int(seeds[index]), 0) & MASK32
 		var deck := intercept(eye, Vector3(dir.x, maxf(dir.y, 0.02), dir.z), layer.x) / maxf(layer.y, 1.0)
@@ -115,13 +119,17 @@ static func _layered(sky: ShaderMaterial, dir: Vector3, eye := Vector3.ZERO, pha
 		else:
 			body = cloud_density(cells, layer_seed, layer.z, layer_motion.z)
 		if shape == 3:
-			body = maxf(body, 0.90 * smoothstep(0.02, 0.13, dir.y) * smoothstep(0.52, 0.94, layer.z))
+			body = stratus_body(body, dir.y, layer.z)
 		var optical := clampf(layer.w, 0.0, 1.0) * cloud_density_scale
 		var layer_horizon_fade := smoothstep(0.005, 0.11, dir.y) if shape == 3 else horizon_fade
 		var tower_height := lerpf(0.68, 1.0, smoothstep(0.025, 0.52, dir.y)) if shape == 4 else 1.0
 		var alpha := clampf(body * optical * layer_horizon_fade * tower_height, 0.0, 0.98)
 		total = 1.0 - (1.0 - total) * (1.0 - alpha)
 	return total
+
+
+static func stratus_body(body: float, y: float, cover: float) -> float:
+	return maxf(body, 0.90 * smoothstep(0.02, 0.13, y) * smoothstep(0.52, 0.94, cover))
 
 
 ## cloud_field.gdshaderinc cloud_density().

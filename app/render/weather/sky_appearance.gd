@@ -101,6 +101,7 @@ static func shader_arrays(layers: Array, offsets: Array, cloud_cover: float, clo
 		seeds.append(0)
 	return {
 		"layer_count": count,
+		"source_indices": order,
 		"layer_parameters": parameters,
 		"layer_motion": motion,
 		"layer_seeds": seeds,

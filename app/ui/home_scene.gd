@@ -346,8 +346,10 @@ func update_showcase(delta: float, travel: bool, area: Rect2) -> void:
 	if showcase.manual and showcase.moving:
 		_render_budget.view_changed()
 	_render_budget.camera_moving = showcase.moving
-	if _pose_showcase(get_viewport().get_visible_rect().size) and is_instance_valid(_navigation_kit):
-		_update_navigation(_navigation_kit)
+	if _pose_showcase(get_viewport().get_visible_rect().size):
+		World.update_cloud_eye(camera)
+		if is_instance_valid(_navigation_kit):
+			_update_navigation(_navigation_kit)
 
 
 func preview_cached(id: String, paint: String) -> bool:
@@ -592,7 +594,8 @@ func _refresh_shown_presentation() -> void:
 	_shadow.visible = strength > 0.0
 	# SA-06: the same bounded planar direction as flight and the field cues, in fixed and flowing time.
 	var direction: Vector3 = Atmosphere.shadow_direction(_lighting) if snapshot_lighting else Atmosphere.shadow_direction()
-	Shadow.update(_shadow, model.basis, model.position, extent.x, extent.y, direction, strength * 0.65)
+	Shadow.update(_shadow, model.basis, model.position, extent.x, extent.y, direction, strength * 0.65,
+		"auto", NAN, _lighting if snapshot_lighting else {})
 	if _bench != null:
 		_bench.light(_shadow, direction, celestial)
 	if is_inside_tree() and camera != null:

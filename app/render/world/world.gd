@@ -53,6 +53,7 @@ static var _night_fire: WeakRef
 static var _night_legacy_lights: WeakRef
 static var _lights := {}
 static var _ground_light := 0.0 # floods' light on the runway centre (scene units), computed once per build
+static var _cloud_eye := Vector3.ZERO
 static var _adapt_clock := -1.0
 static var _adapt_log := 0.0
 ## The night kit is fitted from dusk (FW-35): sun below this elevation in time-of-day mode.
@@ -144,7 +145,7 @@ static func presentation_context() -> Dictionary:
 		"live": _live.duplicate(true),
 		"atmosphere_state": Atmosphere.state.duplicate(true),
 		"exposure": Exposure.last,
-		"shader_clock": {"clock": ShaderClock.last_clock, "wind": ShaderClock.last_wind},
+		"shader_clock": {"clock": ShaderClock.last_clock, "wind": ShaderClock.last_wind, "cloud_eye": _cloud_eye},
 	}
 
 
@@ -168,6 +169,9 @@ static func restore_presentation_context(context: Variant) -> bool:
 	if not shader_clock.get("clock", NAN) is float and not shader_clock.get("clock", NAN) is int:
 		return false
 	if not shader_clock.get("wind", null) is Vector3:
+		return false
+	var eye: Variant = shader_clock.get("cloud_eye", Vector3.ZERO)
+	if not eye is Vector3 or not eye.is_finite():
 		return false
 	var flow_raw: Variant = context.get("flow")
 	if not flow_raw is Dictionary:
@@ -216,6 +220,7 @@ static func restore_presentation_context(context: Variant) -> bool:
 	Atmosphere.state = state.duplicate(true)
 	Exposure.set_value(exposure_value)
 	ShaderClock.update(float(shader_clock.clock), shader_clock.wind)
+	_apply_cloud_eye(eye)
 	# Reapply the restored selection to the still-live scene-owned helpers and owner metadata.
 	set_night_options(_night_profile, bool(_night_options.campfire), str(_night_options.get("field_activation", "auto")))
 	return flow_ok
@@ -1032,6 +1037,20 @@ static func view_exposure(target: Vector3, ground_share := 0.0) -> float:
 	return float(SkyState.adapt(visual_state(), extra).exposure) # FW-MOON-06d: the eye follows the frame's sky
 
 
+## The visible sky follows the primary camera. Radiance stays anchored to the field.
+static func update_cloud_eye(camera: Camera3D) -> void:
+	var eye := Vector3.ZERO
+	if camera != null:
+		eye = camera.get_camera_transform().origin if camera.is_inside_tree() else camera.position
+	_apply_cloud_eye(eye)
+
+
+static func _apply_cloud_eye(eye: Vector3) -> void:
+	if _cloud_eye != eye:
+		_cloud_eye = eye
+		RenderingServer.global_shader_parameter_set(&"openrc_cloud_eye", eye)
+
+
 ## Share of a camera's picture below the horizon (0 looking well above it, 1 looking well below), from its pitch and
 ## vertical field of view.
 static func ground_share(camera: Camera3D) -> float:
@@ -1054,11 +1073,7 @@ static func update(environment: Environment, clock_s: float, wind := Vector3.ZER
 		if is_instance_valid(markers):
 			markers.update_marker_target(view_target if raster_markers else null)
 	ShaderClock.update(clock_s, wind)
-	# The visible sky follows the primary camera. Keep its radiance anchored to the field.
-	var eye := Vector3.ZERO
-	if camera != null:
-		eye = camera.get_camera_transform().origin if camera.is_inside_tree() else camera.position
-	RenderingServer.global_shader_parameter_set(&"openrc_cloud_eye", eye)
+	update_cloud_eye(camera)
 	if environment.has_meta("club_fixture_clock"):
 		var fixtures: Variant = environment.get_meta("club_fixture_clock").get_ref()
 		if is_instance_valid(fixtures):

@@ -12,6 +12,7 @@ uniform vec3 sun_direction;
 uniform vec3 direct_rgb;
 uniform float haze_density;
 global uniform float sim_clock;
+global uniform vec3 openrc_cloud_phase;
 uniform bool layered;
 uniform int appearance_layer_count;
 uniform vec4 appearance_layer_parameters[8];
@@ -39,14 +40,17 @@ void vertex() {
 			if (world_p.y >= layer.x) { continue; }
 			vec4 flow = appearance_layer_motion[i];
 			vec2 cells = (world_p.xz + slope * (layer.x - world_p.y)) / layer.y + flow.xy;
+			if (i == int(openrc_cloud_phase.z)) cells += openrc_cloud_phase.xy;
 			uint seed = uint(appearance_layer_seeds[i]);
 			float density = int(round(flow.w)) == 1
 					? cloud_stretched_density(cells, seed, layer.z, vec2(3.0, 51.0) / 64.0)
 					: cloud_density(cells, seed, layer.z, flow.z);
+			if (int(round(flow.w)) == 3) density = stratus_body(density, sun_direction.y, layer.z);
 			clear *= 1.0 - clamp(density * layer.w * appearance_cloud_density, 0.0, 1.0);
 		}
 	} else if (world_p.y < cloud_deck_m) {
-		vec2 cells = (world_p.xz + slope * (cloud_deck_m - world_p.y)) * cloud_scale / cloud_deck_m + cloud_offset;
+		vec2 cells = (world_p.xz + slope * (cloud_deck_m - world_p.y)) * cloud_scale / cloud_deck_m
+				+ cloud_offset + openrc_cloud_phase.xy;
 		clear -= cloud_density(cells, uint(cloud_seed), cloud_coverage, cluster_strength);
 		clear -= cirrus_strength * cloud_stretched_density(cells, uint(cloud_seed) + 15485863u,
 				cirrus_coverage, vec2(3.0, 51.0) / 64.0);

@@ -196,6 +196,7 @@ static func _apply_cloud_snapshot(material: ShaderMaterial, snapshot: Dictionary
 	var spec_atmosphere: Dictionary = Spec.ATMOSPHERE
 	material.set_shader_parameter("cloud_coverage", float(spec_atmosphere.cloud_coverage))
 	material.set_shader_parameter("cloud_scale", float(spec_atmosphere.cloud_scale))
+	material.set_shader_parameter("cloud_deck_m", float(spec_atmosphere.cloud_deck_m))
 	material.set_shader_parameter("cloud_seed", int(snapshot.get("seed", spec_atmosphere.cloud_seed)))
 	material.set_shader_parameter("cluster_strength", float(spec_atmosphere.cloud_cluster_strength))
 	material.set_shader_parameter("cloud_offset", _offset(snapshot.get("offset", Vector2.ZERO)))

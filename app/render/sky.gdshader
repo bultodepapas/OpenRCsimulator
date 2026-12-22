@@ -78,7 +78,7 @@ uniform float cloud_coverage = 0.35;        // 0 clear … 1 overcast
 uniform float cloud_scale = 6.0;
 uniform float cloud_deck_m = 1500.0;
 global uniform vec3 openrc_cloud_eye;
-global uniform vec3 openrc_cloud_phase;            // noise cells per unit of deck coordinate (dir.xz / dir.y)
+global uniform vec3 openrc_cloud_phase;     // XY fractional drift in cells, Z sorted deck index
 uniform vec2 cloud_offset = vec2(0.0);      // drift in cells, wrapped to [0, CLOUD_FIELD_PERIOD) on the CPU from SIM time
 uniform uint cloud_seed = 1u;
 uniform float cluster_strength : hint_range(0.0, 1.0) = 0.0;
@@ -214,6 +214,7 @@ vec3 encode_for_engine(vec3 x) {
 void sky() {
 	// Avoid invalidating radiance on every camera translation.
 	vec3 eye = AT_CUBEMAP_PASS ? vec3(0.0) : openrc_cloud_eye;
+	vec3 phase = AT_CUBEMAP_PASS ? vec3(0.0) : openrc_cloud_phase;
 	float elevation_sine = EYEDIR.y;
 	float y = max(elevation_sine, 0.0);
 	float integrated_sky = 0.0;
@@ -266,15 +267,16 @@ void sky() {
 				vec4 layer_motion = appearance_layer_motion[layer_index];
 				int shape = int(floor(layer_motion.w + 0.5));
 				float layer_horizon_fade = shape == 3 ? smoothstep(0.005, 0.11, EYEDIR.y) : horizon_fade;
-				if (optical == 0.0 || layer_horizon_fade == 0.0) {
+				if (eye.y >= layer.x || optical == 0.0 || layer_horizon_fade == 0.0) {
 					// Audit 2026-11-19 F31: an exactly transparent deck has alpha 0, so col = mix(col, c, 0) is unchanged.
 					// Skip its density/relief work; keep the composite's own rounding of the density.
 					density = 1.0 - (1.0 - density);
 					continue;
 				}
 				uint layer_seed = uint(max(appearance_layer_seeds[layer_index], 0));
-				vec2 deck = cloud_intercept(eye, vec3(EYEDIR.x, max(EYEDIR.y, 0.02), EYEDIR.z), layer.x) / max(layer.y, 1.0);
-				vec2 cells = mod(deck + layer_motion.xy + (!AT_CUBEMAP_PASS && layer_index == int(openrc_cloud_phase.z) ? openrc_cloud_phase.xy : vec2(0.0)), float(CLOUD_FIELD_PERIOD));
+				vec2 drift = layer_motion.xy;
+				if (layer_index == int(phase.z)) drift += phase.xy;
+				vec2 cells = cloud_view_cells(eye, EYEDIR, layer.x, layer.y, drift);
 				float body;
 				if (shape == 1) {
 					body = cloud_stretched_density(cells, layer_seed, layer.z, vec2(3.0, 51.0) / 64.0);
@@ -283,10 +285,7 @@ void sky() {
 				} else {
 					body = cloud_density(cells, layer_seed, layer.z, layer_motion.z);
 				}
-				if (shape == 3) { // low stratus: soften the mottling and keep a continuous near-horizon ceiling
-					float ceiling = smoothstep(0.02, 0.13, EYEDIR.y) * smoothstep(0.52, 0.94, layer.z);
-					body = max(body, 0.90 * ceiling);
-				}
+				if (shape == 3) body = stratus_body(body, EYEDIR.y, layer.z);
 				float tower_height = shape == 4 ? mix(0.68, 1.0, smoothstep(0.025, 0.52, EYEDIR.y)) : 1.0;
 				float alpha = clamp(body * optical * layer_horizon_fade * tower_height, 0.0, 0.98);
 				float lighting = 0.68 + 0.32 * (light1_weight * max(dot(EYEDIR, sun_dir), 0.0) + light2_weight * max(dot(EYEDIR, light2_dir), 0.0));
@@ -323,9 +322,9 @@ void sky() {
 				density = 1.0 - (1.0 - density) * (1.0 - alpha);
 			}
 		}
-	} else if (EYEDIR.y > 0.02 && cloud_coverage > 0.0) {
-		vec2 deck = cloud_intercept(eye, vec3(EYEDIR.x, max(EYEDIR.y, 0.02), EYEDIR.z), cloud_deck_m) / cloud_deck_m;                    // flat layer
-		vec2 cells = mod(deck * cloud_scale + cloud_offset + (AT_CUBEMAP_PASS ? vec2(0.0) : openrc_cloud_phase.xy), float(CLOUD_FIELD_PERIOD));
+	} else if (eye.y < cloud_deck_m && EYEDIR.y > 0.02 && cloud_coverage > 0.0) {
+		vec2 cells = cloud_view_cells(eye, EYEDIR, cloud_deck_m, cloud_deck_m / max(cloud_scale, 0.001),
+			cloud_offset + phase.xy);
 		if (EYEDIR.y > 0.03) {
 			float body;
 			// Twilight and the solar disc share the analytic mask with stars and the CPU glare mirror.

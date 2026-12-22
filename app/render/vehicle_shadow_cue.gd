@@ -84,4 +84,4 @@ func _process(_delta: float) -> void:
 	var receiving := Shadow.receiving_ground(pose.origin, Vector3.UP if cue == "vertical" else direction,
 		ground_height if carrier.visible else Callable(), maxf(_extent.x, _extent.y))
 	Shadow.update(carrier, pose.basis, pose.origin, _extent.x, _extent.y, direction, strength * float(receiving.fit),
-		"auto", float(receiving.y))
+		"auto", float(receiving.y), lighting)

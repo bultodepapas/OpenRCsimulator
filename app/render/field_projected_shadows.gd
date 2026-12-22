@@ -25,7 +25,7 @@ var _light_signature: Array = []
 var _suppressed: Dictionary = {}
 
 
-static func attach(field_node: Node3D, field: Dictionary, lighting: Dictionary) -> void:
+static func attach(field_node: Node3D, field: Dictionary, lighting: Dictionary, materials: Array = []) -> void:
 	if OS.get_cmdline_user_args().has("--field-shadows=off"):
 		return # explicit evidence/recovery route keeps the legacy contact shadows
 	var manager := new()
@@ -86,6 +86,14 @@ static func attach(field_node: Node3D, field: Dictionary, lighting: Dictionary) 
 	if manager.projectors.is_empty():
 		manager.free()
 		return
+	# Bind only the admitted casters. Rejected cells must leave no live
+	# cloud bindings. The field owns weather changes and cache publication.
+	for projector in manager.projectors:
+		var material := projector.receiver.material_override as ShaderMaterial
+		material.shader = Atmosphere.FIELD_SHADOW_SHADER
+		material.set_shader_parameter("mask", projector.viewport.get_texture())
+		Atmosphere.update_ground_material(material, lighting)
+		materials.append(material)
 	manager.apply(lighting)
 
 
@@ -332,7 +340,11 @@ func apply(lighting: Dictionary) -> void:
 		strength *= clampf(Atmosphere.light_energy() / float(Atmosphere.Spec.ATMOSPHERE.sun_energy), 0.0, 1.0)
 	_light_signature = [direction, Atmosphere.light_energy(lighting), Atmosphere.shadow_strength(lighting)]
 	_update_club_map(direction, OPACITY * strength)
+	var sun := Atmosphere.sun_direction(lighting)
 	for projector in projectors:
+		var material := projector.receiver.material_override as ShaderMaterial
+		if material != null and material.shader == Atmosphere.FIELD_SHADOW_SHADER:
+			material.set_shader_parameter("sun_dir", sun)
 		var covered: bool = club_map != null and club_map.replaced.has(projector)
 		projector.refresh(float(projector.get_meta("soft_height")), direction,
 			OPACITY * strength, strength > 0.0 and not covered)

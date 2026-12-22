@@ -48,7 +48,11 @@ func _run() -> void:
 	var previous_adapt_clock := World._adapt_clock
 	var previous_shader_clock := ShaderClock.last_clock
 	var previous_shader_wind := ShaderClock.last_wind
+	var eye := Camera3D.new()
+	eye.position = Vector3(25, 6, -90)
+	World.update_cloud_eye(eye)
 	var context: Dictionary = World.presentation_context()
+	World.update_cloud_eye(null)
 	var previous_when := World.shown_when()
 	_check("retained flow context stores weak environment and sun references",
 		context.flow.get("environment") is WeakRef and context.flow.get("sun") is WeakRef)
@@ -80,6 +84,8 @@ func _run() -> void:
 		and MoonConfig.session_config == context.moon_session and World.shown_when() == previous_when)
 	_check("flow hour returns to retained world's step", is_equal_approx(World.flow_hour(), previous_hour))
 	_check("atmosphere state returns to retained world", str(Atmosphere.state) == str(previous_state))
+	_check("retained world restores the eye used for cloud parallax", World._cloud_eye == eye.position)
+	eye.free()
 	_check("global exposure returns to retained world", is_equal_approx(Exposure.last, previous_exposure))
 	_check("eye adaptation clock returns to retained world", is_equal_approx(World._adapt_clock, previous_adapt_clock))
 	_check("shader clock and wind return to retained world",

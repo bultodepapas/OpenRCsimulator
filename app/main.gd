@@ -1763,6 +1763,7 @@ func _process(delta: float) -> void:
 		_history_crash_camera_active = crash_camera_active
 	# Crash focus can place the camera again after _render_pose(). Submit only
 	# after its final pose, before this frame is drawn.
+	World.update_cloud_eye(_camera)
 	if not _rig.pending_history_reset.is_empty():
 		for ambient in _ambient_views:
 			ambient.invalidate_view()
@@ -4157,7 +4158,7 @@ func _update_aircraft_shadow(pose: Dictionary, snapshot_lighting: bool) -> void:
 			receiving = Shadow.receiving_ground(pose.pos, Vector3.UP if _shadow_mode == "vertical" else cue_direction,
 				Callable(self, "_ground_height"), maxf(_extent.x, _extent.y))
 	Shadow.update(_shadow, pose.basis, pose.pos, _extent.x, _extent.y, cue_direction, strength * float(receiving.fit),
-		_shadow_mode, float(receiving.y))
+		_shadow_mode, float(receiving.y), _lighting if snapshot_lighting else {})
 
 
 ## Setting transform and then scale makes Godot rebuild the basis using the node's Euler order.
@@ -4301,6 +4302,9 @@ func _capture(t: float, c: Dictionary, out: String) -> void:
 		_camera.look_at_from_position(fixture.eye, fixture.aim, Vector3.UP)
 	var clock_s: float = t if _scripted else sim.time()
 	World.update(_env, clock_s, _render_wind(clock_s), pose.pos, _camera, not _trace_carried_lights())
+	# Scripted captures establish their presentation time after positioning
+	# the camera. Refresh the planar cue against this frame's deck as well.
+	_update_aircraft_shadow(pose, lighting_config.get("mode", "legacy") != "legacy")
 	_update_aircraft_lights(clock_s)
 	if is_instance_valid(_rgb_lighting): # the per-frame update returns early while capturing: light the rig here
 		_rgb_lighting.advance(clock_s, {"raster_navigation": true, "lighting_priority": 100, "exposure": World.Exposure.last,

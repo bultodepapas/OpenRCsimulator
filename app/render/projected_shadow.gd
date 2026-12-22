@@ -666,7 +666,9 @@ func refresh(height: float, direction: Vector3, opacity: float, shown: bool) -> 
 	material.set_shader_parameter("opacity", opacity)
 	material.set_shader_parameter("blur_uv", blur / frame.size.x)
 	if vehicle_contact:
-		material.set_shader_parameter("root_clearance", maxf(height, 0.0))
+		# Height is measured at the CG. The mask uses the actual model origin,
+		# which moves around the CG during a roll. Undo the receiver's lift.
+		material.set_shader_parameter("root_clearance", pose.origin.y - (receiver_height - HEIGHT))
 	if reuse:
 		return # the receiver moved with the aircraft; the mask on it is still the right shape
 	_frame_bounds = bounds

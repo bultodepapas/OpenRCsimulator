@@ -9,6 +9,7 @@ const Spec := preload("res://spec.gd")
 const Frames := preload("res://render/frames.gd")
 const SKY_SHADER := preload("res://render/sky.gdshader")
 const GROUND_SHADER := preload("res://render/ground.gdshader")
+const FIELD_SHADOW_SHADER := preload("res://render/field_shadow_receiver.gdshader")
 const COUNTRYSIDE_SHADER := preload("res://render/landscape_upgrade/countryside_surface.gdshader")
 const RIDGE_SHADER := preload("res://render/landscape_upgrade/ridge_haze.gdshader")
 const NEAR_GRASS_SHADER := preload("res://render/near_grass.gdshader")
@@ -212,6 +213,8 @@ static func prepare_appearance(selection: Dictionary, mean_wind_ned: Array = [0.
 		float(Spec.ATMOSPHERE.cloud_deck_m) / maxf(float(Spec.ATMOSPHERE.cloud_scale), 1.0e-6))
 	if transport.is_empty():
 		return {ok = false}
+	if anchor_time_s > 0.0 and _cloud_transport_valid() and checked.config.preset == _appearance_selection.get("preset"):
+		CloudTransport.continue_deck(_cloud_transport, transport, _shadow_layer_index() if _appearance_enabled else -1)
 	return {ok = true, config = checked.config.duplicate(true), profile = checked.profile.duplicate(true),
 		appearance = resolved.duplicate(true), transport = transport, time = anchor_time_s}
 
@@ -844,6 +847,7 @@ static func _set_profile_shadow_uniforms(mat: ShaderMaterial, lighting: Dictiona
 	mat.set_shader_parameter("cloud_deck_m", float(layer.altitude_m))
 	mat.set_shader_parameter("cloud_shadow_strength", float(_appearance.cloud_shadow))
 	mat.set_shader_parameter("appearance_shadow_scale_m", float(layer.scale_m))
+	mat.set_shader_parameter("appearance_shadow_stratus", layer.type == "stratus")
 	mat.set_shader_parameter("appearance_shadow_coverage", cover)
 	mat.set_shader_parameter("appearance_shadow_density", float(layer.density) * float(_appearance.cloud_density))
 	mat.set_shader_parameter("appearance_shadow_seed", int(layer.seed))
@@ -868,6 +872,7 @@ static func update_sky_material(mat: ShaderMaterial, lighting: Dictionary = {}) 
 	mat.set_shader_parameter("cloud_lin", Vector3(cl.r, cl.g, cl.b))
 	mat.set_shader_parameter("cloud_coverage", a.cloud_coverage)
 	mat.set_shader_parameter("cloud_scale", a.cloud_scale)
+	mat.set_shader_parameter("cloud_deck_m", a.cloud_deck_m)
 	mat.set_shader_parameter("cloud_seed", selected_cloud_seed(int(a.cloud_seed)))
 	mat.set_shader_parameter("cluster_strength", a.cloud_cluster_strength)
 	# Low scene detail omits the thin cirrus deck: its stretched five-octave noise runs on every sky pixel and cost
@@ -1141,7 +1146,9 @@ static func apply_light(light: DirectionalLight3D) -> void:
 ## S09. Analytic counterpart of cloud_sunlight.gdshaderinc for a small moving
 ## caster. Never read the GPU cache back or use the disc's optical extinction.
 static func cloud_sunlight(point: Vector3, lighting: Dictionary = {}) -> float:
-	if not ShadowSettings.cloud_shadows_enabled() or (_uses_flow_state(lighting) and state.light_source != "sun"):
+	# The existing field uses the primary celestial direction, including
+	# the moon in flowing time. Shadow strength owns the night fade.
+	if not ShadowSettings.cloud_shadows_enabled():
 		return 1.0
 	var sun := sun_direction(lighting)
 	if sun.y <= 0.01:
@@ -1153,6 +1160,7 @@ static func cloud_sunlight(point: Vector3, lighting: Dictionary = {}) -> float:
 	var seed := selected_cloud_seed(int(a.cloud_seed))
 	var cover := float(a.cloud_coverage)
 	var cluster := float(a.cloud_cluster_strength)
+	var stratus := false
 	if _appearance_enabled:
 		var index := _shadow_layer_index()
 		if index < 0 or _appearance.cloud_cover <= 0.0:
@@ -1164,11 +1172,14 @@ static func cloud_sunlight(point: Vector3, lighting: Dictionary = {}) -> float:
 		seed = layer.seed
 		cover = layer.coverage + (_appearance.cloud_cover - 0.5) * 0.5
 		cluster = layer.cluster_strength
+		stratus = layer.type == "stratus"
 	if point.y >= altitude or strength <= 0.0 or cover <= 0.0:
 		return 1.0
 	var deck := SkyMirror.intercept(point, sun, altitude)
 	var cells := deck / scale_m + last_cloud_offset + Vector2(cloud_phase.x, cloud_phase.y)
 	var density := SkyMirror.cloud_density(cells, seed, cover, cluster)
+	if stratus:
+		density = SkyMirror.stratus_body(density, sun.y, cover)
 	return 1.0 - clampf(strength * density, 0.0, 1.0) * smoothstep(0.01, 0.1, sun.y)
 
 
@@ -1180,7 +1191,7 @@ static func _set_cloud_phase(phase: Vector3) -> void:
 
 ## The transport checkpoint and radiance stay quantized. Advance only the
 ## displayed deck between those samples, from absolute presentation time.
-static func _display_phase(seconds: float) -> Vector3:
+static func _display_phase(seconds: float, offsets: Array = []) -> Vector3:
 	if not is_finite(seconds) or not _cloud_transport_valid():
 		return Vector3.ZERO
 	var index := _shadow_layer_index() if _appearance_enabled else -1
@@ -1189,6 +1200,9 @@ static func _display_phase(seconds: float) -> Vector3:
 		if index < 0 or index >= _cloud_transport.layers.size():
 			return Vector3.ZERO
 		velocity = _cloud_transport.layers[index].velocity_cells_s
+		# Transport follows the catalog. Sky and stars paint in altitude order.
+		var arrays := _cloud_shader_arrays(offsets if not offsets.is_empty() else _cloud_offsets_at(seconds))
+		index = arrays.source_indices.find(index)
 	var step := float(_cloud_transport.step_s)
 	var elapsed := seconds - floorf(seconds / step) * step
 	return Vector3(float(velocity[0]) * elapsed, float(velocity[1]) * elapsed, index)
@@ -1218,7 +1232,7 @@ static func update_clouds(env: Environment, sim_time: float) -> bool:
 	var mat: ShaderMaterial = env.sky.sky_material
 	var offsets := _cloud_offsets_at(sim_time)
 	var off := _selected_cloud_offset(sim_time, offsets)
-	_set_cloud_phase(_display_phase(sim_time))
+	_set_cloud_phase(_display_phase(sim_time, offsets))
 	var global_offset_changed: bool = last_cloud_offset != off
 	_set_cloud_offset(off) # also updates all ground surfaces, even when the sky is already at this time
 	var sky_changed := _apply_cloud_uniforms(mat, sim_time, offsets, true)
@@ -1264,13 +1278,16 @@ static func update_ground_material(mat: ShaderMaterial, lighting: Dictionary = {
 	mat.set_shader_parameter("cluster_strength", a.cloud_cluster_strength)
 	mat.set_shader_parameter("cloud_deck_m", a.cloud_deck_m)
 	mat.set_shader_parameter("cloud_shadow_strength", a.cloud_shadow_strength)
-	mat.set_shader_parameter("beta", visual_beta())
+	if mat.shader == FIELD_SHADOW_SHADER:
+		mat.set_shader_parameter("sun_dir", sun_direction(lighting))
+	else:
+		mat.set_shader_parameter("beta", visual_beta())
+		_set_haze_uniforms(mat, lighting)
 	if mat.shader == GROUND_SHADER:
 		# L7: spread the artistic rim closure in inverse distance at high visibility.
 		mat.set_shader_parameter("rim_start", a.rim_start_m if visibility_m <= a.visibility_m else 3000.0)
 		mat.set_shader_parameter("rim_end", a.rim_end_m)
 		mat.set_shader_parameter("rim_angular", visibility_m > a.visibility_m)
-	_set_haze_uniforms(mat, lighting)
 	_set_profile_shadow_uniforms(mat, lighting)
 	if is_cloud_receiver(mat):
 		# SA-15: remember the weather's strength so the saved Cloud shadows choice can restore it.
@@ -1297,7 +1314,7 @@ static func _apply_cloud_shadow_choice(mat: ShaderMaterial) -> void:
 static func is_cloud_receiver(mat: Material) -> bool:
 	var shader: Shader = (mat as ShaderMaterial).shader if mat is ShaderMaterial else null
 	return shader != null and (shader == GROUND_SHADER or shader == NEAR_GRASS_SHADER or shader == WATER_SHADER \
-		or shader == COUNTRYSIDE_SHADER or shader == RIDGE_SHADER)
+		or shader == COUNTRYSIDE_SHADER or shader == RIDGE_SHADER or shader == FIELD_SHADOW_SHADER)
 
 
 static func _register_cloud_receiver(mat: ShaderMaterial) -> void:

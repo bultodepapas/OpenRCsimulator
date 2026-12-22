@@ -11,6 +11,20 @@ vec2 cloud_intercept(vec3 origin, vec3 ray, float height_m) {
 	return origin.xz + (height_m - origin.y) * ray.xz / ray.y;
 }
 
+// The visible sky and star mask share the near-horizon limit and offset.
+// A cubemap receives a zero eye and phase to keep field lighting steady.
+vec2 cloud_view_cells(vec3 eye, vec3 ray, float height_m, float scale_m, vec2 offset) {
+	ray.y = max(ray.y, 0.02);
+	vec2 deck = cloud_intercept(eye, ray, height_m);
+	return mod(deck / max(scale_m, 1.0) + offset, float(CLOUD_FIELD_PERIOD));
+}
+
+// Keep continuous low stratus in both the visible sky and its direct shade.
+float stratus_body(float body, float y, float cover) {
+	float ceiling = smoothstep(0.02, 0.13, y) * smoothstep(0.52, 0.94, cover);
+	return max(body, 0.90 * ceiling);
+}
+
 float cloud_field_hash2(ivec2 c, uint seed) {
 	uvec2 q = uvec2(c) * uvec2(1597334677u, 3812015801u);
 	uint n = (q.x ^ q.y ^ (seed * 2654435761u)) * 1597334677u;

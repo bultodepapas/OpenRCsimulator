@@ -445,7 +445,7 @@ static func _advance_build(context: _BuildContext) -> void:
 			context.phase = _BuildPhase.PROJECTED_SHADOWS
 		_BuildPhase.PROJECTED_SHADOWS:
 			_attach_treeline_ground(context)
-			FieldProjectedShadows.attach(context.result, context.field, context.lighting)
+			FieldProjectedShadows.attach(context.result, context.field, context.lighting, context.materials)
 			ShadowFieldPolicy.attach(context.result, context.field)
 			context.result.set_meta("lighting_materials", context.materials)
 			context.result.set_meta("lighting_snapshot", context.lighting.duplicate(true))

@@ -142,7 +142,7 @@ func _test_sunbreak() -> void:
 	_check("paused", Atmosphere.cloud_phase == midway)
 	Atmosphere.update_clouds(env, 5.0)
 	_check("continuous across radiance step", Atmosphere.last_cloud_offset.is_equal_approx(
-		(at_four + 2.0 * Vector2(midway.x, midway.y)).posmod(64.0)))
+		at_four + 2.0 * Vector2(midway.x, midway.y)))
 	Atmosphere.update_clouds(env, 55.75)
 	_check("restore selected deck", Atmosphere.restore_cloud_transport(checkpoint))
 	Atmosphere.update_clouds(env, 4.5)
@@ -158,8 +158,41 @@ func _test_sunbreak() -> void:
 			and Atmosphere.cloud_sunlight(point, lighting) == 1.0)
 		Atmosphere.ShadowSettings.apply({shadow_cloud = "on"})
 		_check("weather strength restored", is_equal_approx(material.get_shader_parameter("cloud_shadow_strength"), 0.2))
+	var stopped := fair.duplicate(true)
+	stopped.motion = "still"
+	_check("live Still edit", Atmosphere.configure_appearance(stopped, [0, 0, 0], 4.5))
+	Atmosphere.update_clouds(env, 6.5)
+	var held := at_four + Vector2(midway.x, midway.y)
+	_check("Still retains fractional travel", Atmosphere.last_cloud_offset.is_equal_approx(held))
 	fair.wind_aloft_from_deg = 270.0
+	_check("live reversal", Atmosphere.configure_appearance(fair, [0, 0, 0], 6.5))
+	Atmosphere.update_clouds(env, 6.5)
+	var reversed_phase := Atmosphere.cloud_phase
+	_check("reverse without a step", (Atmosphere.last_cloud_offset + Vector2(reversed_phase.x, reversed_phase.y)).is_equal_approx(held))
 	_check("reverse aloft", Atmosphere.configure_appearance(fair) and is_equal_approx(Atmosphere._display_phase(4.5).x, -midway.x))
+	var storm := SkyConfig.for_preset("electrical_storm")
+	storm.motion = "aloft"
+	storm.wind_aloft_speed_mps = 10.0
+	_check("stock storm configures", Atmosphere.configure_appearance(storm))
+	var storm_env := Atmosphere.environment()
+	Atmosphere.update_clouds(storm_env, 2.5)
+	var decks: PackedVector4Array = storm_env.sky.sky_material.get_shader_parameter("appearance_layer_parameters")
+	var slot := int(Atmosphere.cloud_phase.z)
+	_check("storm residual follows the sorted stratus deck", slot >= 0 and slot < decks.size()
+		and decks[slot].x == Atmosphere.cloud_state_snapshot().deck_height_m and absf(Atmosphere.cloud_phase.y) > 0.0)
+	var storm_ground := Atmosphere.ground_material(null)
+	_check("stratus ceiling reaches ground", storm_ground.get_shader_parameter("appearance_shadow_stratus") == true
+		and mirror.stratus_body(0.0, 0.5, 0.96) > 0.89)
+	_check("overcast configures", Atmosphere.configure_appearance(SkyConfig.for_preset("overcast")))
+	var overcast := Atmosphere.environment()
+	Atmosphere.update_clouds(overcast, 4.5)
+	# Isolate the lowest deck on a detached copy. Upper layers remain visible only.
+	var ceiling := overcast.sky.sky_material.duplicate() as ShaderMaterial
+	ceiling.set_shader_parameter("appearance_layer_count", 1)
+	var deck_density := mirror.optical_density(ceiling, sun, point, Atmosphere.cloud_phase)
+	var strength := float(Atmosphere.cloud_state_snapshot().cloud_shadow)
+	_check("single stratus deck matches projected shade",
+		absf(Atmosphere.cloud_sunlight(point, lighting) - (1.0 - strength * deck_density)) < 0.0001)
 	fair.motion = "still"
 	_check("still after reset", Atmosphere.configure_appearance(fair) and Atmosphere._display_phase(8.75).is_zero_approx())
 

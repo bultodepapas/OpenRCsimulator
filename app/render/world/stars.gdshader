@@ -44,11 +44,12 @@ float layered_cloud_occlusion(vec3 dir) {
 			break;
 		}
 		vec4 layer = appearance_layer_parameters[layer_index];
+		if (openrc_cloud_eye.y >= layer.x) continue;
 		vec4 layer_motion = appearance_layer_motion[layer_index];
 		uint layer_seed = uint(max(appearance_layer_seeds[layer_index], 0));
-		vec3 eye = openrc_cloud_eye;
-		vec2 deck = cloud_intercept(eye, vec3(dir.x, max(dir.y, 0.02), dir.z), layer.x) / max(layer.y, 1.0);
-		vec2 cells = mod(deck + layer_motion.xy + (layer_index == int(openrc_cloud_phase.z) ? openrc_cloud_phase.xy : vec2(0.0)), float(CLOUD_FIELD_PERIOD));
+		vec2 drift = layer_motion.xy;
+		if (layer_index == int(openrc_cloud_phase.z)) drift += openrc_cloud_phase.xy;
+		vec2 cells = cloud_view_cells(openrc_cloud_eye, dir, layer.x, layer.y, drift);
 		int shape = int(floor(layer_motion.w + 0.5));
 		float body;
 		if (shape == 1) {
@@ -58,10 +59,7 @@ float layered_cloud_occlusion(vec3 dir) {
 		} else {
 			body = cloud_density(cells, layer_seed, layer.z, layer_motion.z);
 		}
-		if (shape == 3) {
-			float ceiling = smoothstep(0.02, 0.13, dir.y) * smoothstep(0.52, 0.94, layer.z);
-			body = max(body, 0.90 * ceiling);
-		}
+		if (shape == 3) body = stratus_body(body, dir.y, layer.z);
 		float optical = clamp(layer.w, 0.0, 1.0) * clamp(appearance_cloud_density, 0.0, 1.0);
 		float layer_horizon_fade = shape == 3 ? smoothstep(0.005, 0.11, dir.y) : horizon_fade;
 		float tower_height = shape == 4 ? mix(0.68, 1.0, smoothstep(0.025, 0.52, dir.y)) : 1.0;
@@ -90,10 +88,9 @@ void vertex() {
 	// Match the sky mask, including the layered physical decks and their transported offsets.
 	if (layered_appearance) {
 		flux *= 1.0 - layered_cloud_occlusion(dir);
-	} else if (dir.y > 0.0 && cloud_coverage > 0.0) {
-		vec3 eye = openrc_cloud_eye;
-		vec2 deck = cloud_intercept(eye, vec3(dir.x, max(dir.y, 0.02), dir.z), cloud_deck_m) / cloud_deck_m;
-		vec2 cells = mod(deck * cloud_scale + cloud_offset + openrc_cloud_phase.xy, float(CLOUD_FIELD_PERIOD));
+	} else if (openrc_cloud_eye.y < cloud_deck_m && dir.y > 0.0 && cloud_coverage > 0.0) {
+		vec2 cells = cloud_view_cells(openrc_cloud_eye, dir, cloud_deck_m, cloud_deck_m / max(cloud_scale, 0.001),
+			cloud_offset + openrc_cloud_phase.xy);
 		float density = cloud_density(cells, cloud_seed, cloud_coverage, cluster_strength) * smoothstep(0.03, 0.25, dir.y);
 		flux *= 1.0 - density;
 	}

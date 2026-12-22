@@ -95,7 +95,17 @@ func run() -> void:
 	check("off disables both direct routes", not sun.shadow_enabled and not Settings.projected_enabled())
 	Settings.apply({})
 	check("revert restores original local settings", sun.shadow_enabled and sun.directional_shadow_mode == base_mode and sun.directional_shadow_blend_splits == base_blend and sun.directional_shadow_max_distance == base_distance and sun.light_angular_distance == base_angle)
+	Settings.apply({shadow_quality = "high", shadow_distance = "far"})
+	Settings.ensure_configured(true)
+	check("long High views concentrate existing cascades around the model",
+		is_equal_approx(sun.directional_shadow_split_1, 0.02)
+		and is_equal_approx(sun.directional_shadow_split_2, 0.10)
+		and is_equal_approx(sun.directional_shadow_split_3, 0.36))
 	Settings.set_distance_cap(sun, 35.0)
+	check("local course cap restores the short-range cascade layout",
+		is_equal_approx(sun.directional_shadow_split_1, 0.06)
+		and is_equal_approx(sun.directional_shadow_split_2, 0.20)
+		and is_equal_approx(sun.directional_shadow_split_3, 0.50))
 	Settings.apply({shadow_distance = "far"})
 	Atmosphere.update_sun(sun)
 	check("close activity range cap survives live changes and flow", sun.directional_shadow_max_distance == 35.0)

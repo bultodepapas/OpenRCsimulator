@@ -646,6 +646,22 @@ func _test_framing_reuse_inputs() -> void:
 		projected.receiver.transform != first_transform and signature == var_to_bytes(projected._last_signature)
 		and projected.viewport.render_target_update_mode == SubViewport.UPDATE_DISABLED
 		and projected.receiver.material_override.get_shader_parameter("opacity") == 0.7)
+	# The equipment origin is not the flight CG. Roll a lateral offset into
+	# the vertical axis and lift the receiver above a nonzero terrain datum.
+	projected.vehicle_contact = true
+	projected.receiver_height = 2.0 + Projected.HEIGHT
+	model.rotation.z = PI / 6.0
+	model.position = Vector3(4, 2.3, -2) - model.basis * Vector3(0.2, 0.0, 0.0)
+	projected.refresh(0.3, direction, 0.7, true)
+	var mat := projected.receiver.material_override as ShaderMaterial
+	_check("blocker and contact clearance use the same rolled model origin",
+		is_equal_approx(mat.get_shader_parameter("root_clearance"), 0.2))
+	var count := projected.redraw_count
+	model.position.y += 0.01
+	projected.refresh(0.31, direction, 0.7, true)
+	_check("clearance updates even on a reused mask", projected.redraw_count == count
+		and is_equal_approx(mat.get_shader_parameter("root_clearance"), 0.21))
+	projected.receiver_height = Projected.HEIGHT
 	for change: String in ["basis", "direction", "height", "bounds"]:
 		if change == "basis": model.rotation = Vector3(0.2, 0.3, -0.1)
 		elif change == "direction": direction = Vector3(-0.5, 0.01, 0.4)
