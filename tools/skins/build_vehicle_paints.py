@@ -532,6 +532,141 @@ def mt8_olive():
     return Image.fromarray(np.rint(255 * palette[np.digitize(edge, [-0.97, 0.18, 1.0])]).astype(np.uint8))
 
 
+def monster_baja(part="shell") -> Image.Image:
+    """Baja 46. The five projection rectangles follow the delivered _liv_uv in millimetres."""
+    from PIL import ImageDraw
+
+    petrol, mint, cream, ink = "#006779", "#17d1bd", "#fff4d2", "#101e2b"
+    sunset = ("#fa3930", "#ff7724", "#ffbe28", cream)
+    sizes = {"shell": (4096, 4096), "banner": (2048, 128), "plate": (512, 256)}
+    image = Image.new("RGB", sizes[part], petrol if part == "shell" else ink)
+    pen = ImageDraw.Draw(image)
+    # Stroke lettering on a 6 x 8 grid, with a sheared baseline and clipped corners.
+    paths = {
+        "4": "000464 5058",
+        "6": "60100107185867655404",
+        "B": "08005061635404 5465675808",
+        "A": "080220406268 0464",
+        "J": "00606758180706",
+        "R": "08005061635404 3468",
+        "C": "601001071868",
+    }
+
+    def polygon(project, points, color):
+        pen.polygon([project(x, y) for x, y in points], fill=color)
+
+    def word(project, x, y, text, height, color):
+        step = height / 10
+        # Convert the thickness independently along each projection axis.
+        dx = abs(project(1.05 * step, 0)[0] - project(0, 0)[0])
+        dy = abs(project(0, 1.05 * step)[1] - project(0, 0)[1])
+        for index, char in enumerate(text):
+            for stroke in paths[char].split():
+                line = []
+                for u, v in zip(stroke[::2], stroke[1::2]):
+                    px = (index - (len(text) - 1) / 2) * 9 + int(u) - 3 + (4 - int(v)) * 0.19
+                    line.append(project(x + step * px, y + step * (4 - int(v))))
+                for (a, b), (c, d) in zip(line, line[1:]):
+                    if abs(c - a) * dy > abs(d - b) * dx:
+                        pen.polygon([(a, b - dy), (c, d - dy), (c, d + dy), (a, b + dy)], color)
+                    else:
+                        pen.polygon([(a - dx, b), (a + dx, b), (c + dx, d), (c - dx, d)], color)
+                for a, b in line:
+                    pen.ellipse((a - dx, b - dy, a + dx, b + dy), color)
+
+    if part == "plate":
+        pen.rounded_rectangle((8, 8, 503, 247), radius=24, fill=cream)
+        pen.rectangle((34, 22, 477, 66), fill=petrol)
+        word(lambda x, y: (256 + x, 44 - y), 0, 0, "BAJA", 31, cream)
+        word(lambda x, y: (256 + x, 152 - y), 0, 0, "46", 128, ink)
+        for x in (42, 470):
+            for y in (87, 219):
+                pen.ellipse((x - 9, y - 9, x + 9, y + 9), ink)
+        return image.resize((256, 128), Image.Resampling.LANCZOS)
+
+    if part == "banner":
+
+        def screen(x, y):
+            return 1024 + 14 * x, 64 - 10 * y
+
+        for i, color in enumerate(sunset):
+            for side_sign in (-1, 1):
+                x = side_sign * (34 + 8 * i)
+                polygon(screen, [(x, -4.5), (x + 5, -4.5), (x + 7, 4.5), (x + 2, 4.5)], color)
+        word(screen, -10, 0, "BAJA", 9, cream)
+        word(screen, 16, 0, "RC", 9, mint)
+        return image.resize((1024, 64), Image.Resampling.LANCZOS)
+
+    for sign, origin in ((1, 0), (-1, 1100)):
+
+        def side(x, z):
+            return (335 + sign * x) * 4096 / 670, origin + (360 - z) * 5
+
+        def label(x, z):
+            return side(sign * x, z)
+
+        # A rising stripe follows each shoulder. The opposite door gets forward-reading type.
+        polygon(side, [(-335, 141), (335, 141), (335, 180), (-335, 206)], ink)
+        rail = [(-335, 219), (-146, 207), (-52, 176), (62, 177), (162, 209), (335, 194)]
+        for i, color in enumerate(sunset):
+            polygon(
+                side, [(x, h + 6 * i) for x, h in rail] + [(x, h + 6 * i + 5) for x, h in reversed(rail)], color
+            )
+        polygon(side, [(-335, 244), (-140, 232), (-66, 207), (-126, 244), (-335, 260)], mint)
+        for x in (-61, 56):
+            polygon(side, [(x, 159), (x + 1, 159), (x + 1, 232), (x, 232)], ink)
+        polygon(side, [(-55, 172), (41, 172), (54, 224), (46, 230), (-44, 230)], ink)
+        word(label, -sign * 2, 201, "46", 47, cream)
+        polygon(side, [(-233, 209), (-149, 209), (-140, 234), (-224, 234)], ink)
+        word(label, -sign * 187, 221.5, "BAJA", 19, cream)
+        for i, color in enumerate(sunset):
+            x = 68 + i * 8
+            polygon(side, [(x, 188), (x + 5, 188), (x + 14, 209), (x + 9, 209)], color)
+        # Wing end plates have their own number and a striped trailing edge.
+        polygon(side, [(-335, 282), (-247, 282), (-247, 359), (-335, 359)], ink)
+        word(label, -sign * 290, 323, "46", 28, cream)
+        for i, color in enumerate(sunset):
+            x = -335 + 4 * i
+            polygon(side, [(x, 290), (x + 4, 290), (x + 11, 355), (x + 7, 355)], color)
+
+    def top(x, y):
+        return (335 + x) * 4096 / 670, 2200 + (200 - y) * 1100 / 400
+
+    polygon(top, [(-260, -150), (-108, -150), (-108, 150), (-260, 150)], ink)
+    polygon(top, [(-94, -57), (291, -57), (291, 57), (-94, 57)], ink)
+    for side_sign in (-1, 1):
+        for i, color in enumerate(sunset):
+            a = 60 + 7 * i
+            polygon(
+                top,
+                [
+                    (x, side_sign * y)
+                    for x, y in [(-94, a), (155, a), (291, a + 30), (291, a + 36), (155, a + 6), (-94, a + 6)]
+                ],
+                color,
+            )
+        for i in range(3):
+            x = 246 - i * 12
+            polygon(
+                top, [(x, 0), (x - 23, side_sign * 48), (x - 14, side_sign * 48), (x + 9, 0)], sunset[2 - i]
+            )
+    word(top, -36, 0, "46", 47, cream)
+    pen.rectangle((0, 3300, 2047, 4095), ink)
+    pen.rectangle((2048, 3300, 3967, 4095), petrol)
+    pen.rectangle((3968, 3300, 4095, 4095), ink)
+
+    def tail(y, z):
+        return 2048 + (200 + y) * 4.8, 3300 + (360 - z) * 796 / 220
+
+    polygon(tail, [(-134, 201), (134, 201), (134, 232), (-134, 232)], ink)
+    word(tail, 0, 216, "BAJA", 22, cream)
+    for i, color in enumerate(sunset):
+        for s in (-1, 1):
+            a = 58 + i * 17
+            polygon(tail, [(s * a, 204), (s * (a + 13), 204), (s * (a + 27), 229), (s * (a + 14), 229)], color)
+    return image.resize((2048, 2048), Image.Resampling.LANCZOS)
+
+
 def build_monster(tint: dict, source: Path = MC_LIVERY) -> Image.Image:
     """Work in strips to bound memory for the 4K shell and its matching glow."""
     image = Image.open(source).convert("RGB")
@@ -3685,6 +3820,9 @@ def outputs() -> dict:
     files["mt8-bisonte/azul_glaciar.png"] = lambda: encode(mt8_stripes(lightning=False), ".png")
     files["mt8-bisonte/amarillo_rayo.png"] = lambda: encode(mt8_stripes(lightning=True), ".png")
     files["mt8-bisonte/verde_militar.png"] = lambda: encode(mt8_olive(), ".png")
+    files["monster-car-2/baja_46_plate.png"] = lambda: encode(monster_baja("plate"), ".png")
+    files["monster-car-2/baja_46_banner.png"] = lambda: encode(monster_baja("banner"), ".png")
+    files["monster-car-2/baja_46.jpg"] = lambda: encode(monster_baja(), ".jpg")
     banner = MC_LIVERY.with_name("monster_truck_nitro_1_banda_parabrisas.png")
     for skin, tint in MONSTER_TINTS.items():
         files[f"monster-car-2/{skin}_banner.png"] = lambda t=tint: encode(build_monster(t, banner), ".png")

@@ -1,6 +1,6 @@
 # Monster Car 2 visual adapter
 
-The runtime model uses the supplied `monster_truck_nitro_1.glb` geometry and the supplied `monster_truck_nitro_1.blend` rig. No replacement vehicle geometry was created. `visual_bake.py` samples the original Blender drivers into a compact transform table; the source `.blend` and GLB are not modified.
+The runtime model uses the supplied `monster_truck_nitro_1.glb` geometry and the supplied `monster_truck_nitro_1.blend` rig. `visual_bake.py` samples the original Blender drivers into a compact transform table. The adapter attaches the shell fittings separately and preserves both source files.
 
 The source files were supplied with this task. The committed GLB and `datos_simulacion_1.json` copies are byte-identical to those supplied under `assets/source-deliveries/monster-car-2/`; see [SOURCE.txt](../../../assets/vehicles/monster-car-2/SOURCE.txt) for the asset provenance record:
 
@@ -36,12 +36,25 @@ Both center shafts use the same mean of the four unwrapped wheel angles as the t
 
 Bindings exposed to shared effects and damage code:
 
-- `Body`: `Carroceria_Casco`; `body_nodes`: the 66 authored body/accessory meshes.
+- `Body` is `Carroceria_Casco`. The adapter appends `NitroTrim` to the 66 authored meshes in `body_nodes` for shell visibility and grime.
 - `Bumper_F` / `Bumper_R`: the authored `Parachoques_Del.001` / `Parachoques_Tras.001` meshes. Godot imports Blender's `.001` suffix with `_001`; the adapter preserves the source alias.
 - `FL_WheelMesh`, `FR_WheelMesh`, `RL_WheelMesh`, `RR_WheelMesh`: the four authored `Llanta_*` tire meshes.
-- Headlight lenses: `Faros`, `Faros_Diurna`, `LED_Frontal`, `Focos_Antivuelco_LED`; tail/brake lenses: `Calaveras`.
+- [Lamp groups](../../../app/vehicles/ground/monster_car_2_lights.gd) use the existing lenses and five-light budget. L switches the headlights, K the auxiliary lamps and N the neon. Braking brightens `Calaveras`.
 - Exhaust outlet metadata: authored `Escape_Deflector` geometry.
 - `damage_basis`: imported GLB local coordinates to vehicle right/up/aft coordinates.
+
+## Shell fittings and Baja 46
+
+[build_trim.py](build_trim.py) models the projector surrounds, lamp guards, hood vents, clips, wipers and twin fans in shell-local millimetres. The [trim mesh](../../../app/assets/vehicles/monster-car-2/nitro_trim.glb) uses three material surfaces. The fittings stay rigid when the body dents. The fans are static scale details. The trim adds no cooling, mass or collision model.
+
+The [Revo](https://www.astramodel.cz/en/catalog/traxxas/traxxas-nitro-revo-1-8-tqi-s-bluetooth-rtr-p58790.html) and [T-Maxx](https://www.astramodel.cz/en/catalog/traxxas/traxxas-nitro-t-maxx-3-3-1-8-s-bluetooth-rtr-p58047.html) galleries informed the grille, hood and paint layout. The [paint generator](../../../tools/skins/build_vehicle_paints.py) draws original stripes, numbers, lettering, banner and plate on the supplied UV layout. [Baja 46](../../../app/data/vehicle_paints.json) clears the stock emissive and metallic masks so the graphics retain their lacquer finish with the neon on.
+
+From the repository root, check both generated outputs with the pinned tools. Omit `--check` to rebuild.
+
+```sh
+.tools/blender-5.2.2-linux-x64/blender -b --factory-startup --disable-autoexec --python-exit-code 1 --python research/rc-monster-truck/monster-car-2/build_trim.py -- --check
+.tools/visual-venv/bin/python tools/skins/build_vehicle_paints.py --only baja_46 --check
+```
 
 ## Rebuild and verification
 

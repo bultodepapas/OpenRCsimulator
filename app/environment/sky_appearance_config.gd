@@ -1,6 +1,7 @@
 extends RefCounted
 class_name SkyConfig
 
+const Weather := preload("res://physics/wind_config.gd")
 const FORMAT := "openrc-sky-appearance v1"
 const PRESET_FORMAT := "openrc-sky-weather-presets v1"
 const PRESET_PATH := "res://data/sky/weather_presets.json"
@@ -197,11 +198,17 @@ static func identity(config: Dictionary) -> String:
 	return hasher.finish().hex_encode()
 
 
-static func mean_wind_ned(weather: Dictionary) -> Array[float]:
-	if weather.is_empty():
-		return [0.0, 0.0, 0.0]
+## Follow wind uses the authored reference mean as a visual proxy. Cloud decks
+## can sit above the spatial field's domain. Never sample flight wind there.
+static func mean_wind_ned(weather: Dictionary, use_spatial_reference := true) -> Array[float]:
 	var speed_value: Variant = weather.get("speed_mps", NAN)
 	var from_value: Variant = weather.get("from_deg", NAN)
+	if use_spatial_reference and weather.get("format") == Weather.SPATIAL_FORMAT:
+		var spatial: Variant = weather.get("spatial_wind")
+		if not spatial is Dictionary or not spatial.get("profile") is Dictionary:
+			return [0.0, 0.0, 0.0]
+		speed_value = spatial.profile.get("reference_speed_mps", NAN)
+		from_value = spatial.profile.get("reference_from_deg", NAN)
 	if not _is_finite_number(speed_value) or not _is_finite_number(from_value):
 		return [0.0, 0.0, 0.0]
 	var speed := float(speed_value)

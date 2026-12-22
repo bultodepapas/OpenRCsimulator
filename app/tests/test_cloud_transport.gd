@@ -2,6 +2,8 @@ extends SceneTree
 
 const CloudTransport = preload("res://render/weather/cloud_transport.gd")
 const Atmosphere = preload("res://render/atmosphere.gd")
+const SkyConfig := preload("res://environment/sky_appearance_config.gd")
+const Weather := preload("res://physics/wind_config.gd")
 
 var _failures := 0
 var _checks := 0
@@ -69,9 +71,27 @@ func _initialize() -> void:
 	var classic_aloft_offset := CloudTransport.legacy_offset(classic_aloft, 1.0)
 	_check("classic aloft mode uses the selected aloft wind",
 		is_equal_approx(classic_aloft_offset.x, 3.04) and absf(classic_aloft_offset.y - 4.0) < 1e-6)
+	_spatial_motion()
 	_atmosphere_validation_cache(state)
 	print("cloud transport: %d checks, %d failed" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
+
+
+func _spatial_motion() -> void:
+	var weather := Weather.preset("spatial-light-breeze-v1")
+	var fair := SkyConfig.for_preset("fair_cumulus")
+	for from_deg: float in [90.0, 270.0]:
+		weather.spatial_wind.profile.reference_from_deg = from_deg
+		var mean := SkyConfig.mean_wind_ned(weather)
+		var prepared := Atmosphere.prepare_appearance(fair, mean)
+		var deck: Dictionary = prepared.transport.layers[0]
+		# Texture coordinates move opposite the wind. Undo wrapping for the reverse pass.
+		var offset := CloudTransport.layer_offset(prepared.transport, 0, 4.0)
+		var travel_m := wrapf(offset.x, -32.0, 32.0) * float(deck.scale_m)
+		var expected_m := 10.0 if from_deg == 90.0 else -10.0
+		_check("spatial breeze FROM %d drives four seconds of cloud travel" % from_deg,
+			absf(travel_m - expected_m * float(deck.drift_multiplier)) < 0.001)
+		_check("spatial mean matches the prepared deck", Atmosphere.validate_cloud_transport_for(fair, prepared.transport, mean))
 
 
 ## F5b: Atmosphere keeps CloudTransport.validate's answer for the same transport; reassignment and edits in place

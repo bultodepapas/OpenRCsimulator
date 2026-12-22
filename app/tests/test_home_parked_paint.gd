@@ -67,7 +67,7 @@ func _run() -> void:
 	root.add_child(scene)
 	await process_frame
 	for route: Array in [[STIK, "silver_ace", "honeybee", ""], [JET, "elan_35", "jeti_ruby", ""],
-			["monster-car-2", "azul_electrico", "field_service_27", "naranja_lava", ""],
+			["monster-car-2", "azul_electrico", "field_service_27", "baja_46", "naranja_lava", ""],
 			["mt8-bisonte", "azul_glaciar", "verde_militar", "amarillo_rayo", ""]]:
 		var id: String = route[0]
 		_check(id + " base", scene.show_aircraft(id))

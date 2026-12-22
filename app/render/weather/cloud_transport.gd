@@ -2,7 +2,10 @@ extends RefCounted
 
 ## Deterministic presentation-only cloud advection. Offsets are in base-noise cells, with the
 ## positive direction matching the shader's texture offset (and therefore opposite cloud motion).
-const VERSION := 1
+## Each saved edit carries its own wind policy. V1 used the legacy weather
+## speed even for spatial profiles. V2 uses their reference speed and bearing.
+const LEGACY_MEAN_VERSION := 1
+const VERSION := 2
 const PERIOD := 64.0
 const MAX_LAYERS := 8
 const VALID_MOTIONS := ["legacy", "still", "follow_wind", "aloft"]
@@ -131,7 +134,7 @@ static func validate(raw: Variant) -> bool:
 		return false
 	var value: Dictionary = raw
 	if not _has_exact_keys(value, STATE_KEYS) or typeof(value.get("version")) != TYPE_INT \
-			or int(value.version) != VERSION or not VALID_MOTIONS.has(value.get("motion", "")):
+			or value.version not in [LEGACY_MEAN_VERSION, VERSION] or not VALID_MOTIONS.has(value.get("motion", "")):
 		return false
 	if not _finite_in_range(value.get("anchor_time_s"), 0.0, 1.0e15):
 		return false

@@ -95,6 +95,12 @@ func _round_trip(home: Node3D, id: String, paint: String, share: bool) -> void:
 
 
 func _code_identity() -> void:
+	var nitro := GeometryCache._scene_inputs("monster-car-2", "", true)
+	_check("the nitro shell, fittings and suspension enter the source proof across paints",
+		nitro.has("res://assets/vehicles/monster-car-2/nitro_trim.glb") and nitro.size() == 3
+		and nitro.has("res://assets/vehicles/monster-car-2/nitro_suspension.glb")
+		and nitro == GeometryCache._scene_inputs("monster-car-2", "baja_46", true)
+		and GeometryCache._scene_revision(nitro) != GeometryCache._scene_revision(nitro.slice(0, 2)))
 	var engine := "res://assets/vehicle-paints/big-gasser-123/gp123.glb"
 	_check("the insert is part of the selected skin's geometry proof",
 		GeometryCache._scene_inputs("big-gasser-123", "diamond_gp123", false).has(engine)

@@ -40,6 +40,9 @@ func _run() -> void:
 	if body == null:
 		quit(1)
 		return
+	var trim := body.find_child("NitroTrim", true, false) as MeshInstance3D
+	check(trim != null and body_nodes.count(trim) == 1 and trim.global_transform.is_equal_approx(body.global_transform),
+		"nitro fittings follow the shell datum and receive grime once")
 	var shell_meshes: Array[MeshInstance3D] = []
 	for mesh_value in body_nodes:
 		if mesh_value is MeshInstance3D and not shell_meshes.has(mesh_value):

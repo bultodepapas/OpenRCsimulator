@@ -5,6 +5,8 @@ extends RefCounted
 const Frames = preload("res://render/frames.gd")
 const VehiclePaint = preload("res://render/vehicle_paint.gd")
 const SCENE := "res://assets/vehicles/monster-car-2/monster_truck_nitro_1.glb"
+const TRIM_SCENE := "res://assets/vehicles/monster-car-2/nitro_trim.glb"
+const SUSPENSION_SCENE := "res://assets/vehicles/monster-car-2/nitro_suspension.glb"
 const RIG_MANIFEST := "res://assets/vehicles/monster-car-2/visual_rig.json"
 const RIG_BINARY := "res://assets/vehicles/monster-car-2/visual_rig.bin"
 const VEHICLE_DATA := "res://data/vehicles/ground/monster_car_2.json"
@@ -197,9 +199,13 @@ static func build(skin := "") -> Dictionary:
 			"base": base_transforms[name],
 			"bell": name == "Campana_Embrague",
 		})
+	var springs := _install_suspension(mesh_nodes, animated)
+	if springs.size() != CORNERS.size():
+		root.free()
+		return {"ok": false, "error": "Missing Monster Car 2 damper or pushrod binding"}
 	var draw_tracks: Array[Dictionary] = []
 	for name: String in animated:
-		if not spinning.has(name):
+		if not spinning.has(name) and not springs.has(name):
 			draw_tracks.append({"mesh": mesh_nodes[name], "sampler": animated[name]})
 	var engine_pivot := _transform_from_floats(PackedFloat32Array(bindings.engine_pivot_gltf))
 	var headlight_positions: Array[Vector3] = []
@@ -217,6 +223,19 @@ static func build(skin := "") -> Dictionary:
 		root.free()
 		return {"ok": false, "error": "Monster Car 2 exhaust position metadata is malformed"}
 	var cg_source := _source_cg_offsets()
+	# The fittings share the shell datum and grime, but stay rigid like the authored
+	# lamps and glass. Keep them off the neon-controlled paint surfaces.
+	var trim_scene := load(TRIM_SCENE) as PackedScene
+	if trim_scene == null:
+		root.free()
+		return {"ok": false, "error": "Monster Car 2 trim resource is unavailable"}
+	var trim := trim_scene.instantiate()
+	nodes.Body.add_child(trim)
+	var fittings := trim.get_node_or_null("NitroTrim") as MeshInstance3D
+	if fittings == null or fittings.mesh == null:
+		root.free()
+		return {"ok": false, "error": "Missing Monster Car 2 trim mesh"}
+	body_nodes.append(fittings)
 	# Paint before the lights, damage and grime layers copy the body materials.
 	var paint: Dictionary = VehiclePaint.apply(root, "monster-car-2", skin)
 	if not paint.ok:
@@ -247,6 +266,7 @@ static func build(skin := "") -> Dictionary:
 		"_engine_pivot": engine_pivot,
 		"_engine_pivot_inverse": engine_pivot.affine_inverse(),
 		"_draw_tracks": draw_tracks,
+		"_springs": springs.values(),
 		"_draw_samplers": samplers.values(),
 		"_draw_grids": grids.values(),
 		"_draw_wheel_groups": draw_wheel_groups,
@@ -255,6 +275,41 @@ static func build(skin := "") -> Dictionary:
 		"_draw_inputs": {"h_FL": 0.0, "h_FR": 0.0, "h_RL": 0.0, "h_RR": 0.0, "steer": 0.0},
 	}
 	return visual
+
+
+## Share the five imported meshes across the corners. The spring nodes keep
+## their authored names for the stock paint rules and their independent weights.
+static func _install_suspension(nodes: Dictionary, animated: Dictionary) -> Dictionary:
+	var packed := load(SUSPENSION_SCENE) as PackedScene
+	if packed == null:
+		return {}
+	var kit := packed.instantiate()
+	var meshes := {}
+	for child in kit.get_children():
+		if child is MeshInstance3D and child.mesh != null:
+			meshes[str(child.name)] = child.mesh
+	kit.free()
+	var springs := {}
+	for corner: String in AXLE_SUFFIXES:
+		var prefix := "Amort_" + corner
+		var name := prefix + "_Resorte"
+		var coil: Mesh = meshes.get("FrontCoil" if corner.begins_with("Del") else "RearCoil")
+		if not animated.has(name) or coil == null or coil.get_blend_shape_count() != 2 \
+				or coil.get_blend_shape_name(0) != &"Bump" or coil.get_blend_shape_name(1) != &"Droop":
+			return {}
+		var spring := nodes[name] as MeshInstance3D
+		spring.mesh = coil
+		springs[name] = {"mesh": spring, "sampler": animated[name]}
+		var mounts := {"Preload": prefix + "_Cuerpo_Malla", "Retainer": prefix + "_Copa",
+			"Pushrod": "Varilla_Empuje_" + corner}
+		for part: String in mounts:
+			if not meshes.has(part) or not animated.has(mounts[part]):
+				return {}
+			var fitting := MeshInstance3D.new()
+			fitting.name = part
+			fitting.mesh = meshes[part]
+			nodes[mounts[part]].add_child(fitting)
+	return springs
 
 
 static func _bind_aliases(imported_nodes: Dictionary, aliases: Dictionary) -> String:
@@ -451,6 +506,16 @@ static func draw(visual: Dictionary, state: PackedFloat64Array, cg_height_m: flo
 		var mesh: MeshInstance3D = track_item.mesh
 		var sampler: TrackSampler = track_item.sampler
 		mesh.transform = sampler.pose
+
+	# The bake stretches Blender +Y (glTF -Z). Apply that travel to coil
+	# spacing alone. The two Blender shapes span 60% to 140% of seat distance.
+	for item: Dictionary in visual._springs:
+		var spring: MeshInstance3D = item.mesh
+		var pose: Transform3D = item.sampler.pose
+		var extension := (pose.basis.z.length() - 1.0) / 0.4
+		spring.transform = pose.orthonormalized()
+		spring.set_blend_shape_value(0, clampf(-extension, 0.0, 1.0))
+		spring.set_blend_shape_value(1, clampf(extension, 0.0, 1.0))
 
 	var draw_wheel_groups: Array = visual.get("_draw_wheel_groups", [])
 	for corner_index in CORNERS.size():

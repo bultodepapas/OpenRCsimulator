@@ -98,7 +98,9 @@ static func key_for(id: String, paint: String, model: Dictionary, rotor: bool, s
 ## the skin, e.g. the GP123 engine under the transparent covering.
 static func _scene_inputs(id: String, paint: String, needs_scene: bool) -> PackedStringArray:
 	var paths := PackedStringArray()
-	if needs_scene: paths.append(PreviewResources.path_for(id, paint))
+	if needs_scene:
+		paths.append(PreviewResources.path_for(id, paint))
+		paths.append_array(VehiclePreview.extra_scene_paths(id))
 	if not paint.is_empty():
 		for path in VehiclePaint.resource_paths(PreviewResources._paint_family(id), paint):
 			if path.ends_with(".glb"): paths.append(path)

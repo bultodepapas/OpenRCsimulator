@@ -31,6 +31,13 @@ static func resource_path(id: String, skin := "") -> String:
 	return ""
 
 
+## Geometry installed by the activity adapter in addition to its main scene.
+static func extra_scene_paths(id: String) -> PackedStringArray:
+	if id == "monster-car-2":
+		return PackedStringArray([MonsterCar2Model.TRIM_SCENE, MonsterCar2Model.SUSPENSION_SCENE])
+	return PackedStringArray()
+
+
 ## The parked model, or {} when it cannot be built (Home then reports the preview as failed).
 static func build(id: String, skin := "") -> Dictionary:
 	var root: Node3D = null

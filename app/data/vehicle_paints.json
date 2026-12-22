@@ -3304,6 +3304,77 @@
 							}
 						}
 					}
+				},
+				{
+					"id": "baja_46",
+					"label": "Baja 46",
+					"materials": {
+						"Pintura_Livery": {
+							"albedo_texture": "res://assets/vehicle-paints/monster-car-2/baja_46.jpg",
+							"metallic_texture": null,
+							"roughness_texture": null,
+							"metallic": 0.18,
+							"roughness": 0.32,
+							"clearcoat": 0.72,
+							"clearcoat_roughness": 0.18,
+							"emission_texture": null,
+							"emission": "#000000"
+						},
+						"Placa": {
+							"albedo_texture": "res://assets/vehicle-paints/monster-car-2/baja_46_plate.png"
+						},
+						"Banda_Parabrisas": {
+							"albedo_texture": "res://assets/vehicle-paints/monster-car-2/baja_46_banner.png",
+							"albedo": "#ffffff",
+							"roughness": 0.46
+						},
+						"Neon_Verde": {
+							"albedo": "#16ccbb",
+							"emission": "#16ccb4"
+						},
+						"Neon_Rosa": {
+							"albedo": "#16ccbb",
+							"emission": "#16ccb4"
+						},
+						"Neon_Azul": {
+							"albedo": "#ffb546",
+							"emission": "#ffae41"
+						},
+						"Aluminio_Verde": {
+							"albedo": "#157789"
+						},
+						"Aluminio_Rojo": {
+							"albedo": "#d34b1e"
+						},
+						"Aluminio_Amarillo": {
+							"albedo": "#d07c36",
+							"metallic": 0.62
+						},
+						"Nylon_Amarillo": {
+							"albedo": "#283141",
+							"roughness": 0.55
+						},
+						"Resorte_Azul": {
+							"albedo": "#ff6b20"
+						},
+						"Rin_Negro_Cromado": {
+							"albedo": "#d2b278",
+							"metallic": 0.54,
+							"roughness": 0.32
+						},
+						"Plastico_Cromado": {
+							"albedo": "#b5c7c9",
+							"metallic": 0.5,
+							"roughness": 0.26
+						}
+					},
+					"nodes": {
+						"Rin_Beadlock_*": {
+							"Aluminio_Anodizado": {
+								"albedo": "#e45421"
+							}
+						}
+					}
 				}
 			],
 			"base_nodes": {

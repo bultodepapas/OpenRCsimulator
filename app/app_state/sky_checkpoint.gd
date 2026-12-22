@@ -2,6 +2,7 @@
 extends RefCounted
 const SkyConfig := preload("res://environment/sky_appearance_config.gd")
 const Atmosphere := preload("res://render/atmosphere.gd")
+const CloudTransport := preload("res://render/weather/cloud_transport.gd")
 const VisualCheckpoint := preload("res://app_state/visual_checkpoint.gd")
 const FORMAT := "openrc-sky-checkpoint v1"
 const FIELDS := ["format", "visual", "config", "profile", "transport", "edits", "payload_sha256"]
@@ -47,6 +48,13 @@ static func read(raw: Variant) -> Dictionary:
 		return {ok = false, errors = ["sky edit history disagrees with current selection"]}
 	return {ok = true, legacy = false, visual = raw.visual.duplicate(true), config = checked.config,
 		transport = raw.transport.duplicate(true), edits = raw.edits.duplicate(true)}
+
+
+## Called after read() validates the transport and its enclosing digest.
+## A restored v1 deck can coexist with later v2 edits in the same history.
+static func matches_weather(config: Dictionary, transport: Dictionary, weather: Dictionary) -> bool:
+	var mean := SkyConfig.mean_wind_ned(weather, transport.version != CloudTransport.LEGACY_MEAN_VERSION)
+	return Atmosphere.validate_cloud_transport_for(config, transport, mean)
 
 
 static func _digest(value: Dictionary) -> String:

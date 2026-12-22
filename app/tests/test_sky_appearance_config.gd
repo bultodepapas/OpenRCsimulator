@@ -1,6 +1,7 @@
 extends SceneTree
 
 const Config = preload("res://environment/sky_appearance_config.gd")
+const Weather := preload("res://physics/wind_config.gd")
 
 var _checks := 0
 var _failures := 0
@@ -189,6 +190,14 @@ func _check_mean_wind() -> void:
 	_check("FROM south points north in NED", _vector_near(Config.mean_wind_ned({"speed_mps": 5.0, "from_deg": 180.0}), [5.0, 0.0, 0.0]))
 	_check("FROM west points east in NED", _vector_near(Config.mean_wind_ned({"speed_mps": 5.0, "from_deg": 270.0}), [0.0, 5.0, 0.0]))
 	_check("zero speed has exact zero wind", Config.mean_wind_ned({"speed_mps": 0.0, "from_deg": 135.0}) == [0.0, 0.0, 0.0])
+	var breeze := Weather.preset("spatial-light-breeze-v1")
+	_check("spatial east wind uses the profile despite zero legacy speed",
+		breeze.speed_mps == 0.0 and _vector_near(Config.mean_wind_ned(breeze), [0.0, -2.5, 0.0]))
+	_check("spatial north wind points south",
+		_vector_near(Config.mean_wind_ned(Weather.preset("spatial-crosswind-v1")), [-5.0, 0.0, 0.0]))
+	_check("zero spatial reference holds clouds", Config.mean_wind_ned(Weather.spatial_defaults()) == [0.0, 0.0, 0.0])
+	breeze.spatial_wind.profile = null
+	_check("malformed spatial profile is safe before checkpoint validation", Config.mean_wind_ned(breeze) == [0.0, 0.0, 0.0])
 
 
 func _check_invalid(label: String, value: Variant) -> void:

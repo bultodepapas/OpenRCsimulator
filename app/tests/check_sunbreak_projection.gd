@@ -4,6 +4,7 @@ extends SceneTree
 
 const Atmosphere := preload("res://render/atmosphere.gd")
 const SkyConfig := preload("res://environment/sky_appearance_config.gd")
+const Weather := preload("res://physics/wind_config.gd")
 const SOURCE := """
 shader_type spatial;
 render_mode unshaded, fog_disabled, cull_disabled, shadows_disabled;
@@ -107,6 +108,29 @@ func _run() -> void:
 				ok = ok and fallback[seconds] == pixels.get_data()
 			print("Sunbreak ", mode, " ", seconds, " mismatch, negative control, shaded ", counts)
 			success = success and ok
+	# Compare actual shade pixels with an independently specified aloft wind.
+	probe.set_shader_parameter("cloud_shadow_strength", ground.get_shader_parameter("cloud_shadow_strength"))
+	var mean := SkyConfig.mean_wind_ned(Weather.preset("spatial-light-breeze-v1"))
+	var masks := {}
+	for motion in ["still", "follow_wind", "aloft"]:
+		var selection := SkyConfig.for_preset("fair_cumulus")
+		selection.motion = motion
+		if motion == "aloft":
+			selection.wind_aloft_from_deg = 90.0
+			selection.wind_aloft_speed_mps = 2.5
+		if not Atmosphere.configure_appearance(selection, mean):
+			success = false
+			break
+		Atmosphere.update_clouds(env, 20.5)
+		for frame in 2:
+			await RenderingServer.frame_post_draw
+		var image := target.get_texture().get_image()
+		if image == null or image.get_size() != target.size:
+			break
+		masks[motion] = image.get_data()
+	var drift_ok: bool = masks.size() == 3 and masks.follow_wind == masks.aloft and masks.follow_wind != masks.still
+	print("Spatial cloud shade matches 2.5 m/s FROM east and differs from Still: ", drift_ok)
+	success = success and drift_ok
 	target.free()
 	print("Sunbreak projection ", "PASS" if success else "FAIL", " cache=", cached)
 	quit(0 if success else 1)

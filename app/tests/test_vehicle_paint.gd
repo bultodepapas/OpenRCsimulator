@@ -1135,6 +1135,29 @@ func _check_cars() -> void:
 			and paint.metallic == 0.0 and paint.roughness > 0.6 and paint.emission_energy_multiplier > 0.0
 			and paint.emission == Color.BLACK and paint.emission_texture == null)
 		field.root.free()
+	var baja := MonsterCar2Model.build("baja_46")
+	check("Monster Car 2 offers Baja 46", baja.ok and baja.skin == "baja_46")
+	if baja.ok:
+		root.add_child(baja.root)
+		var lights := MonsterCar2Lights.new()
+		check("Baja 46 keeps the stock lamp rig", lights.prepare(baja))
+		lights.observe({}, 1.0, true, true, true)
+		var paint := _node_material(baja.root, "Carroceria_Casco", "Pintura_Livery")
+		var trim := _node_material(baja.root, "NitroTrim", "Aluminio_Rojo")
+		var plate := _node_material(baja.root, "Placa_Matricula", "Placa")
+		var banner := _node_material(baja.root, "Banda_Parabrisas", "Banda_Parabrisas")
+		check("Baja 46 replaces both the registration and the windscreen graphic",
+			plate != null and plate.albedo_texture != null
+			and plate.albedo_texture.resource_path.ends_with("/baja_46_plate.png")
+			and banner != null and banner.albedo_texture != null
+			and banner.albedo_texture.resource_path.ends_with("/baja_46_banner.png"))
+		check("Baja 46 clears factory flame and camouflage masks under the lacquer",
+			paint != null and paint.albedo_texture != null and paint.albedo_texture.resource_path.ends_with("/baja_46.jpg")
+			and paint.emission_texture == null and paint.emission == Color.BLACK
+			and paint.metallic_texture == null and paint.roughness_texture == null and paint.clearcoat_enabled)
+		check("the cooler picks up the copper finish without becoming a lamp",
+			trim != null and trim.albedo_color.r > trim.albedo_color.g and not trim.emission_enabled)
+		baja.root.free()
 
 
 func _check_stik_gear() -> void:

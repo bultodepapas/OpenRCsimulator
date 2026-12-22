@@ -3007,12 +3007,12 @@ func restore_checkpoint(candidate: Variant) -> Dictionary:
 		if not prepared_economics.ok:
 			return prepared_economics
 	var restored_time: float = float(decoded.physics.simulation.tick) * float(decoded.physics.simulation.dt)
-	var restored_mean: Array = SkyConfig.mean_wind_ned(decoded.physics.get("weather_config", {}))
+	var restored_weather: Dictionary = decoded.physics.get("weather_config", {})
 	if not sky_restore.legacy and (float(sky_restore.transport.anchor_time_s) > restored_time + 1.0e-9 \
-			or not Atmosphere.validate_cloud_transport_for(sky_restore.config, sky_restore.transport, restored_mean)):
+			or not SkyCheckpoint.matches_weather(sky_restore.config, sky_restore.transport, restored_weather)):
 		return {ok = false, errors = ["cloud transport disagrees with checkpoint time or weather"]}
 	for edit: Dictionary in sky_restore.edits:
-		if edit.tick > decoded.physics.simulation.tick or not Atmosphere.validate_cloud_transport_for(edit.config, edit.transport, restored_mean):
+		if edit.tick > decoded.physics.simulation.tick or not SkyCheckpoint.matches_weather(edit.config, edit.transport, restored_weather):
 			return {ok = false, errors = ["sky edit disagrees with checkpoint tick or weather"]}
 	# TOD-09c1 defines progressing records before the live controller consumes them.
 	# Refuse even a stopped v2 history: its restart selection and fractional phase

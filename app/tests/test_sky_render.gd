@@ -2,6 +2,7 @@ extends SceneTree
 
 const Atmosphere := preload("res://render/atmosphere.gd")
 const SkyConfig := preload("res://environment/sky_appearance_config.gd")
+const Weather := preload("res://physics/wind_config.gd")
 const Spec := preload("res://spec.gd")
 const ShaderClock := preload("res://render/shader_clock.gd")
 const LakeReflection := preload("res://render/lake/lake_reflection.gd")
@@ -59,7 +60,7 @@ func _run() -> void:
 	_check("clear disables custom ground cloud shadow", float(clear_ground.get_shader_parameter("cloud_shadow_strength")) == 0.0)
 
 	var fair := SkyConfig.for_preset("fair_cumulus")
-	var mean_wind := [10.0, 0.0, 0.0]
+	var mean_wind := SkyConfig.mean_wind_ned(Weather.preset("spatial-light-breeze-v1"))
 	_check("fair cumulus appearance configures", Atmosphere.configure_appearance(fair, mean_wind, 0.0))
 	var fair_sky := Atmosphere.sky_material()
 	var parameters: PackedVector4Array = fair_sky.get_shader_parameter("appearance_layer_parameters")
@@ -92,6 +93,10 @@ func _run() -> void:
 	Atmosphere.update_clouds(env, 2.0)
 	var second_offset: Vector2 = Atmosphere.cloud_state_snapshot().cloud_layers[0].offset
 	_check("wind-driven sky and shared cloud snapshot advance together", first_offset != second_offset)
+	var moved: PackedVector4Array = env.sky.sky_material.get_shader_parameter("appearance_layer_motion")
+	_check("spatial breeze advances the same deck in sky and ground shade",
+		second_offset.x > first_offset.x and Vector2(moved[0].x, moved[0].y) == second_offset
+		and Atmosphere.last_cloud_offset == second_offset)
 	await _test_lake_reflection_invalidation(env, fair, mean_wind)
 	_test_sunbreak()
 	print("sky render contract: %d checks, %d failed" % [_checks, _failures])

@@ -165,7 +165,7 @@ The truck uses `θ″ = ω²(target − θ) − 2ζωθ′`. The prescribed-angl
 | [Airship](../../app/sim/airship/session.gd) captures steady wind and a release atmosphere. | Preserve release ballast. Changing density in flight requires validated displacement, buoyancy, added-mass and factor updates, including momentum terms appropriate to the new assumptions. Repeating release weigh-off in flight would erase the effect. |
 | [Ground](../../app/physics/ground_vehicle/airfield_course.gd) shares the bed and field. The current environmental load models water. | Bind common terrain now. Dry aerodynamic drag requires an authored chassis or component, measured area and pressure-center evidence. Test zero-area reduction, headwind, tailwind and lateral response. Separate rolling loss from air resistance with multi-speed, bidirectional coastdowns. |
 
-**Visible follow-up.** The [spatial wind configuration](../../app/physics/wind_config.gd) requires a zero legacy speed. [Sky mean wind](../../app/environment/sky_appearance_config.gd) reads that speed and [cloud transport](../../app/render/weather/cloud_transport.gd) can therefore show stationary clouds in follow-wind mode. Route it to an explicit background observation at a supported height. Retain manual aloft, still and legacy modes. Test it independently of flight physics.
+**Visible follow-up.** [Follow wind](sky-clouds-weather.md#cloud-transport-and-restore) now uses the spatial reference profile for visual drift. Verify the deck and its shade separately from flight physics with Still and manual aloft controls.
 
 ## Aerodynamics and rotating components
 

@@ -86,9 +86,86 @@ func _run() -> void:
 	check("running flight refuses visual edit", not flight.apply_sky_config(SkyConfig.for_preset("clear")).ok and _observed(flight) == before)
 	root.remove_child(flight)
 	flight.free()
+	_test_spatial_sky("jensen-das-ugly-stik-60")
+	_test_spatial_sky("p51d-mustang-120")
 	_test_adapted_sky_edits()
 	print("sky checkpoint checks=%d failures=%d" % [checks, failures])
 	quit(1 if failures else 0)
+
+
+func _test_spatial_sky(aircraft: String) -> void:
+	var flight := Main.new()
+	flight.user_args = PackedStringArray(["--soundscape=off"])
+	flight.interactive_start = true
+	flight.aircraft_id = aircraft
+	flight.weather_config = Weather.preset("spatial-light-breeze-v1")
+	flight.sky_config = SkyConfig.for_preset("fair_cumulus")
+	root.add_child(flight)
+	flight.set_process(false)
+	if not flight.startup_error.is_empty() or flight.session == null:
+		check(aircraft + " spatial sky startup: " + flight.startup_error, false)
+		flight.free()
+		return
+	flight.session.physics_enabled = false
+	flight.session.input_enabled = false
+	flight.recorder.detach()
+	flight.session.sim.set_paused(true)
+	var start: Dictionary = flight.checkpoint()
+	if not start.has("transport"):
+		check(aircraft + " spatial sky checkpoint", false)
+		flight.free()
+		return
+	print(aircraft, " spatial sky backend=", flight.session.stage_backend_identity().backend)
+	check(aircraft + " startup uses spatial east wind", start.transport.mean_wind_ned[1] == -2.5
+		and start.transport.layers[0].velocity_cells_s[0] > 0.0)
+	var control := _advance(flight, false)
+	check(aircraft + " restores spatial sky", flight.restore_checkpoint(start).ok)
+	check(aircraft + " cloud observation preserves physics bytes", _advance(flight, true) == control)
+	var phase := Atmosphere.cloud_phase
+	check(aircraft + " moves at fractional simulation time", phase.x > 0.0)
+	Atmosphere.update_clouds(flight._env, flight.session.sim.time())
+	check(aircraft + " pause freezes cloud phase", Atmosphere.cloud_phase == phase)
+	check(aircraft + " paused edit uses reference wind", flight.apply_sky_config(SkyConfig.for_preset("broken")).ok
+		and flight.checkpoint().transport.mean_wind_ned[1] == -2.5)
+	if aircraft == "jensen-das-ugly-stik-60":
+		_test_transport_versions(flight, start)
+	flight.free()
+
+
+func _advance(flight: Node, observe: bool) -> PackedByteArray:
+	flight.session.sim.set_paused(false)
+	for tick in 24:
+		flight.session.sim.step()
+		if observe:
+			Atmosphere.update_clouds(flight._env, flight.session.sim.time())
+	flight.session.sim.set_paused(true)
+	check("all observed ticks committed", flight.session.sim.tick == 24)
+	return var_to_bytes(flight.session.checkpoint())
+
+
+func _test_transport_versions(flight: Node, start: Dictionary) -> void:
+	# Before M5-W-AUD-05 every spatial preset recorded the required-zero legacy mean.
+	var old := start.duplicate(true)
+	old.transport = Atmosphere.prepare_appearance(old.config).transport
+	old.transport.version = 1
+	old.edits = [{tick = 0, config = old.config.duplicate(true), transport = old.transport.duplicate(true)}]
+	old.payload_sha256 = SkyCheckpoint._digest(old)
+	check("v1 spatial record restores its original stationary deck", flight.restore_checkpoint(old).ok
+		and flight.checkpoint().transport == old.transport)
+	flight.restore_sky_presentation(old.transport)
+	check("Workshop return preserves the old wind policy", flight.checkpoint().transport == old.transport)
+	check("new edit on restored flight adopts reference wind", flight.apply_sky_config(SkyConfig.for_preset("broken")).ok)
+	var mixed: Dictionary = flight.checkpoint()
+	check("mixed history round trips without rewriting old edits", mixed.edits.front() == old.edits.front()
+		and mixed.transport.version == 2 and mixed.transport.mean_wind_ned[1] == -2.5
+		and flight.restore_checkpoint(mixed).ok and flight.checkpoint().edits == mixed.edits)
+	var before := _observed(flight)
+	for target: Dictionary in [mixed.transport, mixed.edits.front().transport]:
+		var version: int = target.version
+		target.version = 1 if version == 2 else 2
+		mixed.payload_sha256 = SkyCheckpoint._digest(mixed)
+		check("wrong wind policy rejected before mutation", not flight.restore_checkpoint(mixed).ok and _observed(flight) == before)
+		target.version = version
 
 
 func _test_adapted_sky_edits() -> void:
