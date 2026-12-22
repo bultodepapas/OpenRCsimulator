@@ -83,6 +83,48 @@ class Timing(unittest.TestCase):
             with self.subTest(case=case, percent=percent), self.assertRaises(ValueError):
                 fwu.case_options(case, percent)
 
+    def test_hull_requires_matching_settled_flight_and_strike_history(self):
+        self.assertEqual(fwu.case_options("hull", None), ["--case=runway", "--hull=on"])
+        self.assertEqual(fwu.case_options("hull", None, True), ["--case=runway", "--hull=witness"])
+        with self.assertRaises(ValueError):
+            fwu.case_options("hull", 10)
+        source = (fwu.ROOT / "app/data/aircraft/jensen_ugly_stik_60.json").read_bytes()
+        flights = self.first, self.repeat, self.timed
+        for report in flights:
+            report.update(case_id="hull", trim_profile="production", trim_start={}, strike_tick=21,
+                          cost_observations_enabled=True, aircraft_sha256=hashlib.sha256(source).hexdigest())
+            report["requested"]["warmup_ticks"] = 2400
+        points = [dict(tick=tick, loads_n={"wing": 19.0, "fin": 8.0}, speed_m_s=0.0,
+                       rate_rad_s=0.01, depth_m=0.002) for tick in range(2401, 2641)]
+        points[100]["loads_n"] = {"wing": 26.0}
+        witness = dict(self.first, hull=dict(ticks=240, endpoints=points), tick_usec=[999] * 240)
+        summary = fwu.summarize(*flights, witness, source=source)
+        self.assertEqual(summary["hull"]["loaded_ids"], ["fin", "wing"])
+        self.assertEqual(summary["hull"]["min_total_normal_n"], 26)
+        self.assertEqual(summary["hull"]["max_total_normal_n"], 27)
+        self.assertEqual(summary["hull"]["min_contacts"], 1)
+        self.assertEqual(summary["runs_over_budget"], 0)
+        for bad in (None, dict(witness, strike_tick=-1), dict(witness, fingerprint="b" * 64),
+                    dict(witness, cost_observations_enabled=False)):
+            with self.assertRaises(ValueError):
+                fwu.summarize(*flights, bad, source=source)
+        for report in (*flights, witness):
+            report["strike_tick"] = 2401
+        with self.assertRaisesRegex(ValueError, "strike"):
+            fwu.summarize(*flights, witness, source=source)
+
+    def test_hull_rejects_a_single_unloaded_stale_or_moving_endpoint(self):
+        point = dict(tick=2401, loads_n={"wing": 3.0}, speed_m_s=0.0, rate_rad_s=0.0, depth_m=0.001)
+        with self.assertRaises(ValueError):
+            fwu.check_hull(dict(ticks=2, endpoints=[point]), 2400)
+        for change in (dict(tick=2401), dict(loads_n={}), dict(loads_n={"wing": 0.0}),
+                       dict(loads_n={"wing": float("nan")}), dict(loads_n={"wing": 2.0, "fin": -1.0}),
+                       dict(depth_m=0), dict(speed_m_s=0.02), dict(rate_rad_s=0.05),
+                       dict(speed_m_s=float("inf"))):
+            bad = dict(point, tick=2402) | change
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                fwu.check_hull(dict(ticks=3, endpoints=[point, bad, dict(point, tick=2403)]), 2400)
+
     def test_airborne_requires_matching_production_flight_and_installed_wake(self):
         self.assertEqual(fwu.case_options("airborne", None), ["--case=trim", "--airborne=on"])
         self.assertEqual(fwu.case_options("airborne", None, True), ["--case=trim", "--airborne=witness"])

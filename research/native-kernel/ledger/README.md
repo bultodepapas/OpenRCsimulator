@@ -269,6 +269,31 @@ mean of the 120-tick batch containing the decision for each timer-off
 run. Add `--match "$OTHER"` to compare all electrical endpoints and both
 trajectories against another host on the same build.
 
+### Sustained hull contact
+
+Use the five directories and battery modes from the rolling campaign.
+For each aircraft run the following command with its own output directory.
+
+```sh
+python3 research/native-kernel/ledger/fwu_terms.py --godot "$ENGINE" --app "$APP" \
+  --aircraft "$AIRCRAFT" --battery "$BATTERY" --case hull \
+  --trim-profile production --samples 2400 --out "$OUT/$NAME"
+```
+
+The probe starts from production runway initialization at idle. It resets
+the body inverted, at rest, with 1 cm clearance at the lowest hull or
+wheel point. Pitch is zero except for the stopped 61FX (−0.10 rad).
+The start hash describes the trim solution before the drop. Keep the
+probe revision and trajectory fingerprint to identify the actual run.
+
+Allow 2,400 ticks to settle. The separate witness requires fresh native
+force rows on active hull points, positive load and penetration, no
+wheel support and the [inverted rest](../../../app/tests/test_airframe_contacts.gd)
+speed and rate limits at each sampled endpoint. A propeller strike may
+occur during settling. `strike_tick` is −1 when none occurred. This
+fixture measures sustained rest and excludes the impact from timing.
+Use the checker below with `--case hull --trim-profile production`.
+
 ### Verify a powered rolling campaign
 
 Keep the five output directories named `basic`, `glow`, `electric`, `corsair`

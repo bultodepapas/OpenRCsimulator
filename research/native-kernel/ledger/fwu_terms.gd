@@ -3,14 +3,15 @@
 extends "../../performance/session_probe.gd"
 
 const Spec := preload("res://spec.gd")
+const M := preload("res://physics/math3d.gd")
 const Wheels := preload("res://physics/ground_wheels.gd")
 const RAMP_LEAD := 600
 
 var _variant := ""
 var _roll_percent := 0
 var _witness := false
-var _airborne := false
-var _soft_cut := false
+var _regime := ""
+var _hull: Array[Dictionary] = []
 var _electrical: Array[Dictionary] = []
 var _air := {ticks = 0, min_height_m = INF, min_airspeed_m_s = INF, min_disc_w_m_s = 0.0}
 var _native_window: Dictionary = {}
@@ -19,16 +20,15 @@ var _rolling := {ticks = 0, min_speed_m_s = INF, max_speed_m_s = 0.0, min_load_n
 
 
 func _parse_extra(option: String, value: String) -> bool:
-	if option in ["airborne", "soft-cut"] and value in ["on", "witness"]:
-		if _witness or _airborne or _soft_cut: return false
-		_airborne = option == "airborne"
-		_soft_cut = option == "soft-cut"
+	if option in ["airborne", "soft-cut", "hull"] and value in ["on", "witness"]:
+		if _witness or not _regime.is_empty(): return false
+		_regime = option.replace("-", "_")
 		_witness = value == "witness"
 		return true
 	if option == "roll-percent" and value.is_valid_int():
 		_roll_percent = value.to_int()
 		return _roll_percent > 0 and _roll_percent <= 100
-	if option == "roll-witness" and not _airborne and not _soft_cut and value == "on":
+	if option == "roll-witness" and _regime.is_empty() and value == "on":
 		_witness = true
 		return true
 	if option not in ["without", "fixture"] or not _variant.is_empty() or not value.begins_with("res://data/aircraft/fwu61-"):
@@ -42,12 +42,13 @@ func _parse() -> bool:
 		return false
 	if not _battery_explicit or _backend_requested != "native":
 		return _fail("FWU-61 requires explicit battery mode and native execution")
-	if _airborne and (_case != "trim" or _trim_profile != "production"):
-		return _fail("airborne requires production cruise trim")
-	if _soft_cut and (_case != "runway" or _roll_percent != 0 or _aircraft != "stik-electric-6s" \
-			or _trim_profile != "production" or _battery_mode != "pack" or _variant.is_empty()):
+	if not _regime.is_empty():
+		var start := "trim" if _regime == "airborne" else "runway"
+		if _case != start or _trim_profile != "production" or _roll_percent != 0:
+			return _fail(_regime + " requires production trim and " + start + " without a rolling command")
+	if _regime == "soft_cut" and (_aircraft != "stik-electric-6s" or _battery_mode != "pack" or _variant.is_empty()):
 		return _fail("soft cut requires a finite-pack Stik runway fixture with production trim")
-	if _witness and ((_roll_percent == 0 and not _airborne and not _soft_cut) or _kernel_timing):
+	if _witness and ((_roll_percent == 0 and _regime.is_empty()) or _kernel_timing):
 		return _fail("witness requires a supported flight with timers off")
 	if _roll_percent > 0 and (_case != "runway" or _warmup < RAMP_LEAD):
 		return _fail("rolling requires a runway start and at least 600 warmup ticks")
@@ -61,12 +62,10 @@ func _parse() -> bool:
 
 func _prepare() -> bool:
 	if not super._prepare(): return false
-	if _airborne:
-		_case = "airborne"
+	if not _regime.is_empty():
+		_case = _regime
 		_session.cost_observations_enabled = true
-	if _soft_cut:
-		_case = "soft_cut"
-		_session.cost_observations_enabled = true
+		if _case == "hull": return _inverted_drop()
 	if _roll_percent > 0:
 		_case = "rolling"
 		_session.cost_observations_enabled = true
@@ -75,9 +74,29 @@ func _prepare() -> bool:
 	return true
 
 
+# GP-07's inverted rest fixture at the runway threshold. On the stopped 61FX,
+# start nearer the resting attitude to stay within the crank's static hold.
+func _inverted_drop() -> bool:
+	var sim: Node = _session.sim
+	var points: PackedFloat64Array = _session.aircraft.model.crash_hull.duplicate()
+	for wheel: Dictionary in _session.current_landing_gear().contacts:
+		points.append_array(wheel.position)
+	var q := M.q_from_euler(0.0, -0.1 if _session.glow_is_active() else 0.0, PI)
+	var lowest := -INF
+	for i in range(0, points.size(), 3):
+		lowest = maxf(lowest, M.q_rotate(q, points.slice(i, i + 3))[2])
+	var position := M.v3(sim.state[RB.POS], sim.state[RB.POS + 1], -lowest - 0.01)
+	var zero := M.v3(0, 0, 0)
+	if not sim.reset(RB.make_state(position, zero, q, zero)):
+		return _fail("inverted hull drop reset failed")
+	return _healthy()
+
+
 func _read_raw() -> Dictionary:
 	var raw := super._read_raw()
-	if _soft_cut:
+	if _case == "hull":
+		raw.throttle = -1.0
+	if _case == "soft_cut":
 		raw.throttle = -1.0 if _session.sim.tick < _warmup else 1.0
 	if _roll_percent > 0:
 		# Open-loop command tape, identical across arms. Raw throttle is a rate.
@@ -112,7 +131,8 @@ func _advance(measure: bool) -> bool:
 	if not super._advance(measure): return false
 	if not measure or not _witness: return true
 	var sim: Node = _session.sim
-	if _soft_cut:
+	if _case == "hull": return _check_hull(sim)
+	if _case == "soft_cut":
 		var point: Dictionary = _session.electrical_state()
 		if not point.ok or not point.enabled or point.exhausted or point.tick != sim.tick:
 			return _fail("invalid pack endpoint at tick %d" % sim.tick)
@@ -120,7 +140,7 @@ func _advance(measure: bool) -> bool:
 			cutoff_v = point.esc_cutoff_voltage_v, limit = point.esc_limit, duty = point.duty,
 			effective = point.effective_duty, shaft_w = point.shaft_power_w, motor_a = point.motor_current_a})
 		return true
-	if _airborne: return _check_airborne(sim)
+	if _case == "airborne": return _check_airborne(sim)
 	if not _session.soft_contacts.is_empty():
 		return _fail("hull contact during rolling at tick %d" % sim.tick)
 	# A rotating aircraft can move one wheel without translating its centre.
@@ -142,6 +162,36 @@ func _advance(measure: bool) -> bool:
 		return _fail("no powered thrust at tick %d" % sim.tick)
 	_rolling.min_thrust_n = minf(_rolling.min_thrust_n, thrust)
 	return _check_wheels(sim, rpm)
+
+
+# Penetration alone can coexist with zero force as the damper unloads.
+# Require fresh native force rows bound to this accepted tick's active IDs.
+func _check_hull(sim: Node) -> bool:
+	var events: Dictionary = _session.contact_events()
+	var before: int = _session.native_hull_row_answers
+	var observation: Dictionary = _session.hull_scrape_observation()
+	if not observation.available or observation.tick != sim.tick or events.tick != sim.tick \
+			or _session.native_hull_row_answers != before + 1 or observation.contacts.is_empty():
+		return _fail("missing native hull support at tick %d" % sim.tick)
+	if _session.propulsion_throttle() != 0.0 or _session.last_scenery_event() != null \
+			or _session.last_lake_event() != null or events.prop_strike.get("tick", -1) > _warmup:
+		return _fail("unexpected command or impact during hull rest at tick %d" % sim.tick)
+	if M.q_rotate(RB._att(sim.state), M.v3(0, 0, 1))[2] >= 0.0:
+		return _fail("aircraft no longer inverted at tick %d" % sim.tick)
+	for compression: float in _session.gear_compressions(sim.state):
+		if not is_finite(compression) or compression > 0.0:
+			return _fail("wheel support at tick %d" % sim.tick)
+	var loads := {}
+	for contact: Dictionary in observation.contacts:
+		if contact.contact_id not in events.active_hull_ids or loads.has(contact.contact_id):
+			return _fail("unbound or duplicate hull force at tick %d" % sim.tick)
+		loads[contact.contact_id] = contact.normal_force_n
+	var depth := 0.0
+	for point: Dictionary in _session.soft_contacts:
+		depth = maxf(depth, point.depth_m)
+	_hull.append({tick = sim.tick, loads_n = loads, depth_m = depth,
+		speed_m_s = M.norm(RB._slice3(sim.state, RB.VEL)), rate_rad_s = M.norm(RB._slice3(sim.state, RB.RATE))})
+	return true
 
 
 # Detached witness only. Check both boundaries against a conservative height
@@ -214,8 +264,12 @@ func _extend_report(report: Dictionary) -> void:
 	report.native_window = _native_window
 	if _roll_percent > 0:
 		report.roll_percent = _roll_percent
-	if _airborne or _soft_cut or _roll_percent > 0:
+	if not _regime.is_empty() or _roll_percent > 0:
 		report.cost_observations_enabled = _session != null and _session.cost_observations_enabled
+	if _case == "hull":
+		report.strike_tick = _session.prop_strike.get("tick", -1)
+		if not _hull.is_empty():
+			report.hull = {ticks = _hull.size(), endpoints = _hull}
 	if not _electrical.is_empty():
 		report.soft_cut = {ticks = _electrical.size(), endpoints = _electrical}
 	if _witness and _air.ticks > 0:

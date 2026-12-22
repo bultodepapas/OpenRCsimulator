@@ -42,6 +42,8 @@ TERMS = {
 }
 BUDGET = 500
 WARMUP = 2400
+PRODUCTION_CASES = ("airborne", "soft_cut", "hull")
+WITNESSED_CASES = ("rolling", *PRODUCTION_CASES)
 RECEIPTS = {"linux": "build-receipt.json", "win32": "build-receipt-windows.json",
             "darwin": "build-receipt-macos.json"}
 
@@ -95,8 +97,8 @@ def case_options(case: str, percent: int | None, witness: bool = False) -> list[
         raise ValueError("--roll-percent requires --case rolling")
     if case == "airborne":
         return ["--case=trim", "--airborne=witness" if witness else "--airborne=on"]
-    if case == "soft_cut":
-        return ["--case=runway", "--soft-cut=witness" if witness else "--soft-cut=on"]
+    if case in ("soft_cut", "hull"):
+        return ["--case=runway", f"--{case.replace('_', '-')}={'witness' if witness else 'on'}"]
     return [f"--case={case}"]
 
 
@@ -131,13 +133,46 @@ def check_rolling(row: dict) -> None:
         raise ValueError("invalid rolling speed range")
 
 
+def check_hull(row: dict, warmup: int) -> dict:
+    points = row.get("endpoints")
+    if not isinstance(points, list) or not points or len(points) != row["ticks"]:
+        raise ValueError("incomplete hull trace")
+    totals = []
+    counts = []
+    ids = set()
+    for tick, point in enumerate(points, warmup + 1):
+        if not isinstance(point, dict) or point.get("tick") != tick:
+            raise ValueError("nonconsecutive hull trace")
+        loads = point.get("loads_n")
+        if not isinstance(loads, dict) or not loads:
+            raise ValueError(f"no hull support at tick {tick}")
+        for key, force in loads.items():
+            if not key or type(force) not in (float, int) or not math.isfinite(force) or force <= 0:
+                raise ValueError(f"invalid normal force at tick {tick}")
+        for key in ("depth_m", "speed_m_s", "rate_rad_s"):
+            value = point.get(key)
+            if type(value) not in (float, int) or not math.isfinite(value) or value < 0:
+                raise ValueError(f"invalid {key} at tick {tick}")
+        # Same rest criteria as test_airframe_contacts.gd, required on every sampled tick.
+        if point["depth_m"] <= 0 or point["speed_m_s"] >= 0.02 or point["rate_rad_s"] >= 0.05:
+            raise ValueError(f"lost hull rest at tick {tick}")
+        ids.update(loads)
+        counts.append(len(loads))
+        totals.append(math.fsum(loads.values()))
+    return dict(ticks=len(points), loaded_ids=sorted(ids), min_contacts=min(counts), max_contacts=max(counts),
+                min_total_normal_n=min(totals), max_total_normal_n=max(totals),
+                max_depth_m=max(p["depth_m"] for p in points),
+                max_speed_m_s=max(p["speed_m_s"] for p in points),
+                max_rate_rad_s=max(p["rate_rad_s"] for p in points))
+
+
 def summarize(first: dict, repeat: dict, timed: dict, witness: dict | None = None,
               *, source: bytes | None = None) -> dict:
     evidence = {}
     if first.get("trim_profile") == "production":
         evidence["trim_start"] = first["trim_start"]
     case = first.get("case_id")
-    if case in ("rolling", "airborne", "soft_cut"):
+    if case in WITNESSED_CASES:
         if witness is None:
             raise ValueError(f"missing {case} witness")
         if any(r.get("cost_observations_enabled") is not True for r in (first, repeat, timed, witness)):
@@ -160,6 +195,13 @@ def summarize(first: dict, repeat: dict, timed: dict, witness: dict | None = Non
                 raise ValueError(f"{case} requires production trim and matching aircraft data")
             if case == "airborne":
                 check_airborne(row, source)
+            elif case == "hull":
+                warmup = first["requested"]["warmup_ticks"]
+                strike = first.get("strike_tick")
+                if (type(strike) is not int or not -1 <= strike <= warmup
+                        or any(r.get("strike_tick") != strike for r in (repeat, timed, witness))):
+                    raise ValueError("late or inconsistent propeller strike")
+                row = dict(check_hull(row, warmup), strike_tick=strike)
             else:
                 row = soft_cut.check(row, source, first["requested"]["warmup_ticks"])
         evidence[case] = row
@@ -207,12 +249,12 @@ def run(args: argparse.Namespace) -> None:
     admission.require_exclusive("headless")
     if not 0 < args.samples <= 72000 or args.samples % reduce.BATCH_TICKS:
         raise ValueError("samples must be a positive multiple of 120 up to 72000")
-    if args.case in ("airborne", "soft_cut") and args.trim_profile != "production":
+    if args.case in PRODUCTION_CASES and args.trim_profile != "production":
         raise ValueError(f"{args.case} requires --trim-profile production")
     if args.case == "soft_cut" and (args.aircraft != soft_cut.AIRCRAFT or args.battery != "pack"):
         raise ValueError("soft_cut requires --aircraft stik-electric-6s --battery pack")
     base_case = case_options(args.case, args.roll_percent)
-    witnessed = args.case in ("rolling", "airborne", "soft_cut")
+    witnessed = args.case in WITNESSED_CASES
     out = args.out.resolve()
     app = args.app.resolve()
     check_paths(app, out)
@@ -331,7 +373,7 @@ if __name__ == "__main__":
     parser.add_argument("--aircraft", choices=TERMS, default=STIK)
     parser.add_argument("--battery", choices=("ideal", "pack"), default="ideal")
     parser.add_argument("--experimental-native-macos", action="store_true")
-    parser.add_argument("--case", choices=(*session_baseline.CASES, "rolling", "airborne", "soft_cut"), default="trim")
+    parser.add_argument("--case", choices=(*session_baseline.CASES, *WITNESSED_CASES), default="trim")
     parser.add_argument("--roll-percent", type=int, help="required for rolling only, throttle in 1..100")
     parser.add_argument("--trim-profile", choices=("reference", "production"),
                         help="production solves the Home/Quick Flight cruise trim before runway placement")

@@ -34,7 +34,8 @@ def csv_row(summary: dict, arm: str) -> dict:
         row["trim_profile"] = summary["trim_profile"]
     if "trim_start" in result:
         row["start_sha256"] = result["trim_start"]["start_sha256"]
-    row.update({k: round(v, 6) for k, v in sorted(result[regime].items()) if k != "ticks"})
+    row.update({k: "|".join(v) if k == "loaded_ids" else round(v, 6)
+                for k, v in sorted(result[regime].items()) if k != "ticks"})
     for i, (tick, batch) in enumerate(zip(result["individual_ticks"], result["batches"]), 1):
         for stat in ("p50", "p95", "p99", "max"):
             row[f"run{i}_tick_{stat}_us"] = tick[f"{stat}_usec"]
@@ -51,7 +52,7 @@ def csv_row(summary: dict, arm: str) -> dict:
 def campaign(root: Path, receipt_path: Path, trim_profile: str | None = None,
              regime: str = "rolling") -> tuple[dict, list[dict]]:
     """Validate all arms before returning any rows. Retain unrounded comparison evidence."""
-    if regime in ("airborne", "soft_cut") and trim_profile != "production":
+    if regime in fwu.PRODUCTION_CASES and trim_profile != "production":
         raise ValueError(f"{regime} requires production trim")
     receipt = json.loads(receipt_path.read_bytes())
     pins = {key: fwu.sha(path) for key, path in {
@@ -70,7 +71,7 @@ def campaign(root: Path, receipt_path: Path, trim_profile: str | None = None,
     for name, aircraft, battery, percent in cases:
         # End before the Corsair reaches the pylon at tick 3934.
         samples = 1440 if regime == "airborne" and name == "corsair" else SAMPLES
-        if regime == "airborne":
+        if regime != "rolling":
             percent = None
         if regime == "soft_cut":
             samples = soft_cut.SAMPLES
@@ -133,7 +134,7 @@ def campaign(root: Path, receipt_path: Path, trim_profile: str | None = None,
             if result != summary[arm]:
                 raise ValueError(f"{name}/{arm}: summary differs from raw flights")
             evidence[name, arm] = {k: result[k] for k in ("aircraft_sha256", "fingerprint", regime)}
-            if regime == "soft_cut":
+            if regime in ("soft_cut", "hull"):
                 evidence[name, arm]["endpoints"] = flights[-1][regime]["endpoints"]
             if "trim_start" in result:
                 evidence[name, arm]["trim_start"] = result["trim_start"]
@@ -172,7 +173,7 @@ if __name__ == "__main__":
     parser.add_argument("--receipt", type=Path, required=True)
     parser.add_argument("--trim-profile", choices=("reference", "production"),
                         help="require this explicit trim profile on every flight, omit for legacy reports")
-    parser.add_argument("--case", choices=("rolling", "airborne", "soft_cut"), default="rolling")
+    parser.add_argument("--case", choices=fwu.WITNESSED_CASES, default="rolling")
     parser.add_argument("--match", type=Path, help="other raw campaign on the same build")
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
