@@ -13,6 +13,7 @@ const LightingPolicy := preload("res://render/lighting/lighting_policy.gd")
 static var last_clock := 0.0
 static var last_wind := Vector3.ZERO
 static var last_wash := Vector4.ZERO
+static var last_prop_axis := Vector2.ZERO
 static var _registered := false
 
 
@@ -24,6 +25,7 @@ static func register() -> void:
 	RenderingServer.global_shader_parameter_add(&"sim_clock", RenderingServer.GLOBAL_VAR_TYPE_FLOAT, 0.0)
 	RenderingServer.global_shader_parameter_add(&"wind_vec", RenderingServer.GLOBAL_VAR_TYPE_VEC3, Vector3.ZERO)
 	RenderingServer.global_shader_parameter_add(&"openrc_rotor_wash", RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO)
+	RenderingServer.global_shader_parameter_add(&"openrc_prop_axis", RenderingServer.GLOBAL_VAR_TYPE_VEC2, Vector2.ZERO)
 	_registered = true
 
 
@@ -32,9 +34,12 @@ static func value(sim_time: float) -> float:
 	return fposmod(sim_time, WRAP_S)
 
 
-static func update(sim_time: float, wind := Vector3.ZERO, wash := Vector4.ZERO) -> void:
+static func update(sim_time: float, wind := Vector3.ZERO, wash := Vector4.ZERO, prop_axis := Vector2.ZERO) -> void:
 	last_clock = value(sim_time)
 	last_wind = wind
+	if last_prop_axis != prop_axis:
+		last_prop_axis = prop_axis
+		RenderingServer.global_shader_parameter_set(&"openrc_prop_axis", prop_axis)
 	if last_wash != wash:
 		last_wash = wash
 		RenderingServer.global_shader_parameter_set(&"openrc_rotor_wash", wash)

@@ -28,6 +28,7 @@ func _initialize() -> void:
 	var have := RenderingServer.global_shader_parameter_get_list() # fine headless; editor-only under a real renderer
 	_check("sim_clock and wind_vec registered once", have.count(&"sim_clock") == 1 and have.count(&"wind_vec") == 1, str(have))
 	_check("rotor wash registered once", have.count(&"openrc_rotor_wash") == 1)
+	_check("propeller axis registered once", have.count(&"openrc_prop_axis") == 1)
 	ShaderClock.update(2049.5)
 	_check("update remembers the value it sent", ShaderClock.last_clock == 1.5 and ShaderClock.last_wind == Vector3.ZERO)
 	print("%d checks, %d failed" % [_count, _failures])

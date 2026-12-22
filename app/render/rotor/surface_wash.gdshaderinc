@@ -2,12 +2,29 @@
 // centre on XZ, z the spreading radius in metres, w the surface response.
 global uniform vec4 openrc_rotor_wash;
 
+// A nonzero XZ axis selects a propeller jet instead of radial downwash.
+global uniform vec2 openrc_prop_axis;
+
+vec2 propeller_outflow(vec2 p, float clock_s) {
+	float behind = dot(p, openrc_prop_axis);
+	if (behind <= 0.0 || behind >= 13.0) return vec2(0.0);
+	vec2 side = vec2(-openrc_prop_axis.y, openrc_prop_axis.x);
+	float lateral = dot(p, side) / (0.85 + 0.16 * behind);
+	if (abs(lateral) >= 1.35) return vec2(0.0);
+	float eddy = sin(2.4 * behind + 1.6 * lateral - TAU * fract(clock_s * 3.0));
+	float edge = 1.0 - smoothstep(0.32, 1.35, abs(lateral + 0.12 * eddy));
+	float reach = smoothstep(0.0, 2.5, behind) * (1.0 - smoothstep(4.0, 13.0, behind));
+	vec2 flow = openrc_prop_axis + side * (0.25 * lateral + 0.12 * eddy);
+	return flow * (openrc_rotor_wash.w * reach * edge * (0.80 + 0.18 * eddy));
+}
+
 // Radial outflow breaks up into advecting lobes. The fixed spatial phase
 // keeps the small eddies on the field as the disc moves past. Frequencies
 // are exact multiples of 1/1024 Hz to match the accepted clock wrap.
 vec2 rotor_outflow(vec2 point, float clock_s) {
 	if (openrc_rotor_wash.w <= 0.0) return vec2(0.0);
 	vec2 p = (point - openrc_rotor_wash.xy) / max(openrc_rotor_wash.z, 0.01);
+	if (dot(openrc_prop_axis, openrc_prop_axis) > 0.5) return propeller_outflow(p, clock_s);
 	float r2 = dot(p, p);
 	if (r2 >= 6.25) return vec2(0.0);
 	float r = sqrt(r2);

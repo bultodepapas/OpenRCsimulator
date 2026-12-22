@@ -146,7 +146,7 @@ static func presentation_context() -> Dictionary:
 		"atmosphere_state": Atmosphere.state.duplicate(true),
 		"exposure": Exposure.last,
 		"shader_clock": {"clock": ShaderClock.last_clock, "wind": ShaderClock.last_wind,
-			"wash": ShaderClock.last_wash, "cloud_eye": _cloud_eye},
+			"wash": ShaderClock.last_wash, "prop_axis": ShaderClock.last_prop_axis, "cloud_eye": _cloud_eye},
 	}
 
 
@@ -173,6 +173,9 @@ static func restore_presentation_context(context: Variant) -> bool:
 		return false
 	var wash: Variant = shader_clock.get("wash", Vector4.ZERO)
 	if not wash is Vector4 or not wash.is_finite() or wash.z < 0.0 or wash.w < 0.0 or wash.w > 1.0:
+		return false
+	var prop_axis: Variant = shader_clock.get("prop_axis", Vector2.ZERO)
+	if not prop_axis is Vector2 or not prop_axis.is_finite() or (prop_axis != Vector2.ZERO and not prop_axis.is_normalized()):
 		return false
 	var eye: Variant = shader_clock.get("cloud_eye", Vector3.ZERO)
 	if not eye is Vector3 or not eye.is_finite():
@@ -223,7 +226,7 @@ static func restore_presentation_context(context: Variant) -> bool:
 	_replace_flow(restored_flow if flow_ok else {})
 	Atmosphere.state = state.duplicate(true)
 	Exposure.set_value(exposure_value)
-	ShaderClock.update(float(shader_clock.clock), shader_clock.wind, wash)
+	ShaderClock.update(float(shader_clock.clock), shader_clock.wind, wash, prop_axis)
 	_apply_cloud_eye(eye)
 	# Reapply the restored selection to the still-live scene-owned helpers and owner metadata.
 	set_night_options(_night_profile, bool(_night_options.campfire), str(_night_options.get("field_activation", "auto")))
@@ -1071,12 +1074,12 @@ static func ground_share(camera: Camera3D) -> float:
 ## flowing, the sky steps (flow_to) and the moon and stars move every frame between steps (flow_frame).
 ## Returns true when the sky was re-rendered.
 static func update(environment: Environment, clock_s: float, wind := Vector3.ZERO, view_target: Variant = null,
-		camera: Camera3D = null, raster_markers := true, wash := Vector4.ZERO) -> bool:
+		camera: Camera3D = null, raster_markers := true, wash := Vector4.ZERO, prop_axis := Vector2.ZERO) -> bool:
 	if environment.has_meta("runway_markers"):
 		var markers := (environment.get_meta("runway_markers") as WeakRef).get_ref() as AirfieldLighting
 		if is_instance_valid(markers):
 			markers.update_marker_target(view_target if raster_markers else null)
-	ShaderClock.update(clock_s, wind, wash)
+	ShaderClock.update(clock_s, wind, wash, prop_axis)
 	update_cloud_eye(camera)
 	if environment.has_meta("club_fixture_clock"):
 		var fixtures: Variant = environment.get_meta("club_fixture_clock").get_ref()

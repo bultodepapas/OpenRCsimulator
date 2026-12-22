@@ -330,6 +330,23 @@ func _approach_option_error(args: Dictionary) -> String:
 	return ""
 
 
+func _update_field_world(clock_s: float, position: Variant, pose: Dictionary) -> void:
+	var wash := Vector4.ZERO
+	var axis := Vector2.ZERO
+	if not _scripted and SurfaceWash.enabled() and _airplane.get("has_propeller", true) \
+			and _airplane.get("propeller") is Node3D and _airplane.get("visual_propellers", []).size() <= 1:
+		if _propeller_wash == null:
+			_propeller_wash = PropellerWash.new()
+		# The scene nodes still hold the previous frame here. Project the
+		# displayed hub from the same interpolated pose as _render_pose.
+		var model := Frames.root_transform(pose.basis, pose.pos, _cg_model)
+		model.basis = model.basis.scaled(Vector3.ONE * float(workshop_trial.get("scale", 1.0)))
+		_propeller_wash.update(session, model * PropellerBlur.relative(_airplane.root, _airplane.propeller))
+		wash = _propeller_wash.footprint
+		axis = _propeller_wash.axis
+	World.update(_env, clock_s, _render_wind(clock_s), position, _camera, not _trace_carried_lights(), wash, axis)
+
+
 func _render_wind(time_s: float) -> Vector3:
 	if _scripted or session == null:
 		return Vector3.ZERO
@@ -570,6 +587,9 @@ var _note := ""
 var _wheel_brake_key_held := false
 var _visual_pose: Dictionary = {}
 const ProfileSmoke := preload("res://render/smoke/smoke_system.gd")
+const SurfaceWash := preload("res://render/rotor/surface_wash.gd")
+const PropellerWash := preload("res://render/rotor/propeller_wash.gd")
+var _propeller_wash: PropellerWash
 const SmokeWash := preload("res://render/smoke/smoke_wash.gd")
 const StockSmoke := preload("res://render/smoke/stock_profile.gd")
 const ControllerProfile := preload("res://input/controller_profile.gd")
@@ -1674,7 +1694,10 @@ func _process(delta: float) -> void:
 	var visual_clock_s: float = session.sim.time()
 	if _frametimes_scripted_fixed:
 		visual_clock_s = _frametimes_elapsed
-	World.update(_env, visual_clock_s, _render_wind(visual_clock_s), _last_render_pose.get("pos"), _camera, not _trace_carried_lights()) # deterministic wind and field-world adaptation
+	# Only the wake needs the pose early. Scripted pilots advance _t below.
+	var early_pose := not _scripted and SurfaceWash.enabled()
+	var pose := _current_pose() if early_pose else _last_render_pose
+	_update_field_world(visual_clock_s, _last_render_pose.get("pos"), pose)
 	_update_aircraft_lights(visual_clock_s, false)
 	_frame_times.append(delta)
 	if _frame_times.size() > Hud.FRAMES:
@@ -1715,7 +1738,7 @@ func _process(delta: float) -> void:
 		InputPanel.update(_panel, session.raw, session.commands, _view_name(), _status(), surfaces, session.throws_deg())
 	_camera_dt = dt
 	CameraRig.release_cursor_if_up()
-	_render_pose(_current_pose(), surfaces, _prop_angle, true)
+	_render_pose(pose if early_pose else _current_pose(), surfaces, _prop_angle, true)
 	_update_storm(visual_clock_s, frozen)
 	var smoke_clock_s: float = sim.time()
 	if not _scripted and _visual_pose.is_empty() and session.crash.is_empty() and sim.tick > 0:
@@ -4301,7 +4324,7 @@ func _capture(t: float, c: Dictionary, out: String) -> void:
 		_camera.fov = 50.0
 		_camera.look_at_from_position(fixture.eye, fixture.aim, Vector3.UP)
 	var clock_s: float = t if _scripted else sim.time()
-	World.update(_env, clock_s, _render_wind(clock_s), pose.pos, _camera, not _trace_carried_lights())
+	_update_field_world(clock_s, pose.pos, pose)
 	# Scripted captures establish their presentation time after positioning
 	# the camera. Refresh the planar cue against this frame's deck as well.
 	_update_aircraft_shadow(pose, lighting_config.get("mode", "legacy") != "legacy")
