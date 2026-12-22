@@ -1,6 +1,6 @@
 # FWU · One physical baseline for every airplane
 
-**Fixed-wing physics unification · In progress · Reviewed 21 December 2026**
+**Fixed-wing physics unification · In progress · Reviewed 22 December 2026**
 
 [Track owners](../TRACKS.md#simulation-measurement-and-input) · [Aircraft contract](../AIRCRAFT_CONTRACT.md) · [Fleet ledger](../../research/fixed-wing-unification/README.md) · [Adoptions by aircraft](#per-aircraft-route) · [Roadmap](../../ROADMAP.md#aircraft-and-vehicle-priorities)
 
@@ -10,7 +10,7 @@ Apply the same physical mechanisms wherever the equipment and flight regime call
 
 **Next work within FWU**
 
-1. Complete the [FWU-01 baseline](#phase-a--baseline-and-visibility) on the current roster. Use the [v5 exceptions](../research/fixed-wing-unification/FWU-01-card-v5-exceptions.csv) when selecting follow-up checks. Retain matching conformance, measure each regime and run the [complete native campaign](#phase-g--native-first) before claiming fleet-wide native coverage.
+1. Complete the [FWU-01 baseline](#phase-a--baseline-and-visibility) on the current roster. Use the [v5 exceptions](../research/fixed-wing-unification/FWU-01-card-v5-exceptions.csv) when selecting follow-up checks. Verify the [fresh Linux campaign](#phase-g--native-first) as one aggregate and measure production cost per regime.
 2. Use the [structure checks](#phase-b--structure) to protect unchanged behavior. Retain the [FWU-36 compatibility routes](../research/fixed-wing-unification/FWU-36-installed-checks.md#shaft-routes). Keep the proposed Stik roll-entry change behind owner review.
 3. Require a documented shortfall and an independent answer before starting a [new law](#phase-e--canonical-laws-when-an-adopter-needs-them). Keep the [FWU-50 gate](#phase-f--enforce) clean as each installation changes.
 
@@ -92,7 +92,7 @@ The [track registry](../TRACKS.md#simulation-measurement-and-input) assigns laws
 | Step | State and exit |
 | --- | --- |
 | **FWU-00** | [Original fleet audit](../research/fixed-wing-unification/2026-12-16-fleet-audit.md) recorded. Its counts apply to its source revision. |
-| **FWU-01** | **Open.** The [20 December baseline](../research/fixed-wing-unification/FWU-01-native-baseline.md) established file identities, reference trim and short exact native replay. The [21 December v5 card](../research/fixed-wing-unification/FWU-01-card-v5.md) matched all 1,000 results between reference and native stage across 25 inputs, including rejected steps and unsupported cases. Retain conformance on matching inputs and record cost per regime. [FT-05](../research/flight-test/FT-05/README.md) covers earlier inputs. |
+| **FWU-01** | **Open.** The [20 December baseline](../research/fixed-wing-unification/FWU-01-native-baseline.md) established file identities, reference trim and short exact native replay. The [21 December v5 card](../research/fixed-wing-unification/FWU-01-card-v5.md) matched all 1,000 results between reference and native stage across 25 inputs, including rejected steps and unsupported cases. The [matching conformance run](../research/fixed-wing-unification/FWU-01-linux-campaign.md#matching-conformance) passed 57 checks and reproduced 50 flights and seven contact cases exactly. Per-regime cost remains open. [FT-05](../research/flight-test/FT-05/README.md) covers earlier inputs. |
 | **FWU-02** | [Ledger and profile](../../research/fixed-wing-unification/README.md) implemented. Review presence changes and reasons together. This supplies the fixed-wing inventory for [ONE-2d](one-engine-physics.md#delivery-order), which also needs actual bindings, tests and routes. |
 | **FWU-03** | [Reference comparisons](#regime-checks) implemented. Trace remaining exceptions to their owners. Establish equivalent native sampling and account explicitly for electric Stik, Twin Porter and both non-catalog APC files. [Propeller coverage](../../research/native-kernel/build.py) includes the first two but tests a different quantity. |
 
@@ -192,7 +192,7 @@ Use the [qualified native backend](../../research/native-kernel/README.md#normal
 
 **Native evidence.** The [16 December renewal](../research/fixed-wing-unification/2026-12-16-native-renewal.md), [17 December rebuild](../research/fixed-wing-unification/2026-12-17-native-renewal.md) and [second renewal](../research/fixed-wing-unification/2026-12-17-native-renewal-2.md) document successive Linux inputs. The [18 December paired runs](../research/mega-stick/2026-12-18-variants.md#native-gates-and-installation) supersede earlier Stik and P-51 runway refusal rows. They also record two remaining forward-sweep runway refusals. Separate fleet shards do not establish a complete campaign.
 
-**Campaign scope.** The [20 December Linux checks](../research/fixed-wing-unification/FWU-01-native-baseline.md) qualify MoonRunner's two spatial hand-launch impacts and the hot-high half-power reset refusals on MoonRunner and Twin Porter with both contact settings. The [campaign driver](../../research/native-kernel/fleet_campaign.py) keeps these outcomes separate from completed flights and rejects historical X8 evidence for MoonRunner. The complete matrix still needs a run on one frozen installation.
+**Campaign scope.** The [first full Linux run](../research/fixed-wing-unification/FWU-01-linux-campaign.md) found four more MoonRunner stops in ordinary crosswind. The [campaign driver](../../research/native-kernel/fleet_campaign.py) now distinguishes the pre-step session guard from accepted impacts, verifies the stock collision world and binds each report to the project inputs. Require the fresh aggregate on one frozen installation before claiming Linux fleet coverage.
 
 **Proposals for other owners.** NK owns receipt scope, production admission, package parity and [tick overhead](native-kernel-roadmap.md). Investigate per-aircraft data invalidation while retaining source pins and verifying all affected combinations. Check RC-track selection, skipped tests without a library and native golden coverage. UI owns fallback visibility. Before porting loader, trim or start logic, measure load time and check start residuals through the native stage. See the dated [implementation map](../research/native-kernel/2026-12-17-physics-implementation-map.md).
 

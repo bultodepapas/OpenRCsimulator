@@ -1,0 +1,54 @@
+# FWU-01 · Linux fleet campaign
+
+21–22 December 2026 · [Plan](../../plans/fixed-wing-physics-unification.md#phase-g--native-first) · [Native guide](../../../research/native-kernel/README.md#linux-release-packages) · [Flight card v5](FWU-01-card-v5.md)
+
+## What the first run found
+
+The first campaign failed. Of 2,564 declared rows, 2,538 completed as flights, 12 refused reset, six refused a trial at runtime and four reached known physical stops. The remaining four were MoonRunner hand launches in ordinary `crosswind`. The [fleet harness](../../../research/native-kernel/fleet.gd) stops an ordinary comparison when native cannot finish, so those four failures had no reference result. The failed MoonRunner report has SHA-256 `63e3b922986ce2b27222b22646304fdf39e9b1c924eddd8d97e43dde2e49cec9`.
+
+Paired runs with the same aircraft, weather, commands and collision world reproduced the stops. The frame and contact histories agreed across backends. The behavior depends on both the supply and the contact setting.
+
+| Supply | Soft hull | Last accepted tick | Observed stop |
+| --- | --- | ---: | --- |
+| Pack | Off | 1,761 | Right wing tip trailing edge, `probe_wing_right_tip_te`. The crossing witness and the selected impact probe differ. |
+| Pack | On | 1,769 | Belly, `probe_belly`. The session upgrades one of eight ground contacts to a terminal event before the next kernel step. |
+| Ideal | Both | 2,047 | Left wing tip trailing edge, `probe_wing_left_tip_te`, hits tree crown 08. |
+
+The [session guard](../../../app/sim/flight_session.gd) samples the command for attempt 1,770 in the soft pack case. It publishes a crash without advancing the kernel. A run ending at 1,769 must still complete as a healthy flight. A longer run must show the additional input read, the unchanged frame, 1,769 native contexts and 7,076 stages. This distinguishes a session stop from an accepted impact or a rejected integration trial.
+
+The [verifier](../../../research/native-kernel/fleet_campaign.py) retains the separate [spatial-crosswind observations](FWU-01-native-baseline.md). It checks the observed configuration, typed frame and event bytes, complete paired histories, backend ownership and two further stopped attempts. No stop receives completed-flight credit. Both GDScripts parsed, 870 policy checks passed with the native impact and rejection proofs enabled, and 109 Python tests passed. No flight law, aircraft data, weather preset or control tape changed.
+
+## Matching conformance
+
+The [aircraft conformance runner](../../../research/aircraft-standardization/conformance.py) passed all 57 commands on Primis. The separate reference project matched all 2,723 shared project, script and JSON inputs. The native build receipt belongs only to the installed campaign. Both probes reported stable sources and matched the [20 December baseline](FWU-01-native-baseline.md) byte for byte.
+
+| Result | Scope | SHA-256 |
+| --- | --- | --- |
+| Flight | 50 cases, 240 ticks and 120 replayed ticks per case | `7add70e3a503d01c574be6e5e2d3c56b70c42385c62732b824cf50cf0de610a5` |
+| Contacts | Seven cases | `f743a9314cc15bfc1887b715374c34291afd2c38ae4fc183bfaec51f5a25da8f` |
+| Verification report | All command log hashes checked | `39f8d3da36dc78d53e980259bf143b18b11f3a3b87bb4357e3569dd8b2244d26` |
+
+## Frozen campaign
+
+The new run uses the application from `6b1de005d` and the four fleet scripts and tests from `db4e6bc48`. The first run used the verifier from `3cef616db`. Only the four ordinary crosswind rows changed classification. The new manifest declares 2,550 fixed-wing and 14 research helicopter rows. All 25 fixed-wing input hashes match the [v5 ledger](FWU-01-card-v5.csv). Qualification requires a fresh aggregate with no reused shards from the failed run.
+
+Primis CT405 ran headless Linux x86-64, Godot 4.8 beta 2 and stage ABI 2 at 240 Hz. The source archive included the project's scripts and data and the assets required for these headless runs. It was isolated from subsequent checkout changes.
+
+| Input | SHA-256 |
+| --- | --- |
+| Engine | `34d0599a1f17acc76583610969878065d1b1701615af77271e32201351b9c564` |
+| Native library | `831cd8dfb2dc0f90608dd581e1e6bc4a2a3a398ea7fd9c01ccc2a95d1d235dcc` |
+| Receipt | `7e49d09ed00f31fe9d4519b7aaeb2cb6628c73aec49b3052f585da50f2966241` |
+| Collision world | `f6b5825b0d10416d78981bcf2d4e8a1a26b3d905114fbdff4617f6a692aa3664` |
+| Fleet harness | `77c55d27177aba2de3fc31acce96fbd8e997da3cd34968ff25f0ba7a329497a1` |
+| Campaign verifier | `5486c93eea33a9fcaceae9a05c7b769d52f9ea56cf7a392b249d63d90fbcf983` |
+| Manifest | `832d9bf4f4949b0ca800e14d7544974e4c2616422e6a90acc40d1ee8fcde0988` |
+
+Run from the frozen tree with the qualified native library installed and a fresh output path.
+
+```bash
+python3 research/native-kernel/fleet_campaign.py --out tmp/verified \
+  --jobs 4 --keep-going --warmup 600 --samples 2400 --timeout 14400
+```
+
+Concurrent runs test software equivalence. Per-regime cost, hosted platform checks, physical calibration and pilot acceptance remain separate.
