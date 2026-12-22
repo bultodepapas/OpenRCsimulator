@@ -95,6 +95,53 @@ python3 tools/godot/run_checked.py --timeout 120 --require-text '0 failed' -- \
   "$engine" --headless --path app --audio-driver Dummy --script res://tests/test_pack_start_torque.gd
 ```
 
+### Glow throttle closure (FWU-36)
+
+Use a disposable, imported copy of the baseline app with its verified native installation. Set `frozen_app` to its absolute path. Run from the source checkout. Keep both installation files beside the frozen app's stock glow data, since the aircraft records resolve them through `res://data/glow`. See the [results and identities](../../docs/research/fixed-wing-unification/FWU-36-powered-response.md#glow-throttle-closure-and-the-61fx-propeller).
+
+```sh
+set -eu
+: "${frozen_app:?Set frozen_app to the disposable app directory}"
+engine="$(app/get-godot.sh)"
+mkdir -p tmp
+out="$(mktemp -d "$PWD/tmp/fwu-glow.XXXXXXXX")"
+id=stik-glow-61fx-2t
+python3 research/glow-engines/test_stik_section.py
+python3 research/glow-engines/stik_section.py "$out/section"
+python3 research/glow-engines/stik_section.py "$out/control" --fixed-linkage
+cp "$out/section/stik_61fx_2t_cambered.json" "$out/control/stik_61fx_2t_cambered_fixed.json" "$frozen_app/data/glow/"
+trial="$out/section/stik_glow_61fx_2t_cambered.json"
+control="$out/control/stik_glow_61fx_2t_cambered_fixed.json"
+glow_pulse() {
+  python3 tools/godot/run_checked.py --timeout 180 --require-text 'FWU-36 glow response matched' -- \
+    "$engine" --headless --path "$frozen_app" --audio-driver Dummy \
+    --script "$PWD/research/fixed-wing-unification/glow_response.gd" -- "$@"
+}
+for aircraft in "$id" stik-glow-55ax-2t stik-glow-fs64v-4t gp-extra-300s-60; do
+  glow_pulse "$out/$aircraft" "$aircraft"
+done
+glow_pulse "$out/refit" "$id" "$trial"
+glow_pulse "$out/fixed" "$id" "$control"
+for backend in native gdscript_reference; do
+  python3 tools/godot/run_checked.py --timeout 180 --require-text 'Flight log candidate: 541 rows verified' -- \
+    "$engine" --headless --path "$frozen_app" --audio-driver Dummy --script res://tools/flight_log_cli.gd -- \
+    --log="$out/$id/$backend.orfl" --replay --candidate="$trial" \
+    --report="$out/compare-$backend.json" --csv="$out/compare-$backend.csv"
+done
+cmp "$out/compare-native.csv" "$out/compare-gdscript_reference.csv"
+glow_card() {
+  python3 research/flight-test/run.py --app "$frozen_app" --godot "$engine" --aircraft "$id" \
+    --physics-backend native --jobs 1 --only throttle_response "$@"
+}
+glow_card --out "$out/card-stock"
+glow_card --out "$out/card-section" --data "$trial"
+glow_card --out "$out/card-fixed" --data "$control"
+python3 research/flight-test/compare.py "$out/card-stock" "$out/card-section" --abs 0 --rel 0
+python3 research/flight-test/compare.py "$out/card-section" "$out/card-fixed" --abs 0 --rel 0
+```
+
+The [pulse recorder](glow_response.gd) writes a shaft CSV from accepted states beside each exact log and replay CSV. Count peak delay from tick 60 at 240 Hz. Check the [candidate reports](../../docs/FLIGHT-LOGGING.md#compare-a-physics-change) for the aircraft hash, complete tick range and backend change. Keep those results separate from the fresh trims.
+
 ## Strip and tail evaluators (FWU-10/11)
 
 The [structural candidate](evaluators.patch) applies to the four source files at `f6d681fe4`. Use two disposable copies with identical imports, data, tools and engine. Carry the [strip test](../../app/tests/test_strip_evaluators.gd) and both probes into each. In the candidate copy only, run the following from the repository root.
