@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode cull_disabled;
+#include "res://render/world/steady_glow.gdshaderinc"
 
 uniform vec4 tint : source_color = vec4(1.0);
 uniform vec4 motion = vec4(1.0, 0.0, 0.0, 0.0);
@@ -159,6 +160,6 @@ void fragment() {
 		c = mix(c, insect, visible);
 	}
 	ALBEDO = c * tint.rgb;
-	EMISSION = ALBEDO * 0.34;
+	EMISSION = daylight_lift(ALBEDO * 0.34);
 	ROUGHNESS = 0.46;
 }

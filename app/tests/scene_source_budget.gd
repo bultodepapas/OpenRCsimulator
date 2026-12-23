@@ -2,7 +2,7 @@
 ## test_landscape_vegetation.gd. Source triangles bound vertex memory and first-load work; they do not
 ## predict per-frame cost, which tools/scenery/scene_budget.json budgets per view in drawn primitives,
 ## draw calls and shadow casters. The former single 725,000 non-fleet pool let one subsystem's growth
-## (people/cars use 371,573) block unrelated work. Counts follow the scenery tests' existing rule:
+## (people/cars used 371,573) block unrelated work. Counts follow the scenery tests' existing rule:
 ## mesh triangles, MultiMesh instances x mesh triangles, full detail before LOD.
 extends RefCounted
 
@@ -10,7 +10,7 @@ const Population := preload("res://scenery/population.gd")
 
 ## Measured 2026-10-21 (field build) in parentheses; imported subsystems carry generated LODs.
 const ALLOWANCES := {
-	"population": 380000, # imported people/cars/furniture, generated LODs (371,573)
+	"population": 430000, # imported people/cars/furniture, generated LODs (423,367; SC-HUM-14 High pilots add 58,000)
 	"parked_aircraft": 620000, # SC-09 parked exteriors, supports and transport at the nearest LOD
 	"cells": 175000, # merged procedural props, no LODs (168,031)
 	"vegetation": 150000, # imported close trees/shrubs, generated LODs (101,167); room for species variety

@@ -178,14 +178,13 @@ func bind_club_fixtures(scenery: Node3D) -> ClubFixtures:
 
 
 ## Binds to the actual world sky and the existing FieldLights root. The sky's own uniforms are the shared
-## day/night source for the fixed-FW and flowing/explicit-TOD paths.
+## day/night source for still and flowing time.
 func bind_environment(environment: Environment, field_lights_node: Node3D = null,
 		sdr_local_gain: float = 1.0) -> void:
 	_poll_valid = false
 	_polled_material = null
 	_environment = environment
-	# Static TOD snapshots retain their authored SDR exposure. This bounded view gain keeps local fittings useful
-	# on that path; output caps below still limit display contribution. It is not a photometric/lux correction.
+	# For views with a fixed daytime exposure (rendering checks): every world of the game adapts, and uses 1.
 	_sdr_local_gain = clampf(sdr_local_gain, 0.0, 1000.0)
 	set_meta("sdr_local_gain", _sdr_local_gain)
 	_last_night_factor = -1.0

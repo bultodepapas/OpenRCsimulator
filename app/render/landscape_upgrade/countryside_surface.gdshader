@@ -9,6 +9,7 @@ global uniform bool openrc_ground_ultra;
 #include "res://render/treeline_ground.gdshaderinc"
 
 #include "res://render/cloud_sunlight.gdshaderinc"
+#include "res://render/world/dark_haze.gdshaderinc"
 
 uniform sampler2D grass_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D soil_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -285,7 +286,11 @@ void fragment() {
 	float az = max(dot(v.xz / h, normalize(lobe_dir.xz + vec2(1e-6, 0.0))), 0.0);
 	vec3 lobe = lobe_lin * pow(az, lobe_k) * exp(-max(asin(clamp(v.y, -1.0, 1.0)), 0.0) / lobe_height);
 	vec3 haze = haze_lin + sun_lin * pow(max(dot(v, sun_dir), 0.0), 8.0) * sun_scatter + lobe;
-	FOG = vec4(haze, 1.0 - exp(-beta * d));
+	vec3 glow = vec3(0.0);
+	FOG = haze_fog(haze, 1.0 - exp(-beta * d), glow);
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	EMISSION = glow;
+#endif
 }
 
 void light() {

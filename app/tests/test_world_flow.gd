@@ -86,16 +86,77 @@ func _initialize() -> void:
 	var snapshot_holder := Node3D.new()
 	var snapshot_world: Dictionary = World.build(snapshot_holder, field, Callable(), c, snapshot)
 	_check("explicit snapshot retires prior world flow", not World.flow_to(300.0) and World.flow_hour() < 0.0)
-	_check("explicit snapshot clears global sky state", Atmosphere.state.is_empty())
+	# LGT-14: a chosen clock time shows the sky that the same moment has as a time of day, standing still.
+	var same_moment := World.SkyState.state(World.Ephemeris.sky(snapshot.when), World.moon_config())
+	_check("a snapshot shows the Field World sky of its moment", str(Atmosphere.state) == str(same_moment)
+		and is_equal_approx(snapshot_world.environment.tonemap_exposure, same_moment.exposure))
+	_check("a snapshot is marked: its clock may be edited", snapshot_world.conditions.get("snapshot", false) and snapshot_world.conditions.time_scale == 0.0)
 	_check("snapshot composition owns one environment", snapshot_world.world_environment.environment == snapshot_world.environment)
 	_check("snapshot light uses the selected solar direction", (snapshot_world.sun as DirectionalLight3D).transform.basis.z.distance_to(Atmosphere.sun_direction(snapshot)) < 1e-4)
 	_check("snapshot composition has no stale stars", snapshot_holder.get_node_or_null("Stars") == null)
 	_check("snapshot retains permanent field hardware", snapshot_holder.get_node_or_null("FieldLights") != null)
 	snapshot_holder.free()
 	flowing_holder.free()
+	_test_snapshot_night(field)
+	_test_following_shadows(field)
 	Atmosphere.state = {}
 	print("%d checks, %d failed" % [_count, _failures])
 	quit(1 if _failures > 0 else 0)
+
+
+## LGT-14: a chosen night has the moon, stars, lamps without a view gain, and an eye that adapts.
+func _test_snapshot_night(field: Dictionary) -> void:
+	var full_moon: Dictionary = LightingConfig.defaults()
+	full_moon.merge({"mode": "astronomical", "date": "2026-09-27", "local_seconds": 22 * 3600, "utc_offset_minutes": 120,
+		"latitude_deg": 40.0, "longitude_deg": -3.7}, true)
+	_check("the night is valid", LightingConfig.validate(full_moon).ok, str(LightingConfig.validate(full_moon).errors))
+	var night: Dictionary = SnapshotLighting.snapshot(full_moon)
+	var holder := Node3D.new()
+	root.add_child(holder)
+	var world: Dictionary = World.build(holder, field, Callable(), {}, night)
+	var moonlight := world.sun as DirectionalLight3D
+	_check("moonlight falls from the moon", Atmosphere.state.light_source == "moon" and moonlight.light_energy > 0.0
+		and moonlight.basis.z.distance_to(Atmosphere.state.moon_dir) < 0.01)
+	_check("the disc is drawn", (world.environment.sky.sky_material as ShaderMaterial).get_shader_parameter("moon_lin") != Vector3.ZERO)
+	_check("stars are out", holder.get_node_or_null("Stars") != null)
+	var gains := []
+	for node: Node in holder.find_children("*", "", true, false):
+		if node.has_meta("sdr_local_gain"):
+			gains.append(node.get_meta("sdr_local_gain"))
+	_check("field lamps have their real strength", gains == [1.0], str(gains))
+	var far := World.adapt(world.environment, Vector3(0, 60, -400), 0.0)
+	var floodlit := World.adapt(world.environment, Vector3(0, 2, -15), 10.0)
+	_check("the eye adapts between the floods and the dark", floodlit < far * 0.8, "%f %f" % [floodlit, far])
+	holder.free()
+
+
+## LGT-16: baked scenery shadows keep up with a flowing sun, two cells per sky step.
+func _test_following_shadows(field: Dictionary) -> void:
+	var holder := Node3D.new()
+	root.add_child(holder)
+	var world: Dictionary = World.build(holder, field, Callable(), Conditions.resolve(PackedStringArray(["--time_of_day=golden_hour", "--time_scale=20"])))
+	var scenery := (world.field as Node3D).get_node("Scenery") as Node3D
+	var cells := scenery.get_children().filter(func(node: Node) -> bool: return str(node.name).begins_with("shadows_") and node.visible)
+	var before := cells.map(func(node: MeshInstance3D) -> Mesh: return node.mesh)
+	_check("some baked cells are visible", cells.size() > 4, str(cells.size()))
+	World.flow_to(1.6)
+	var changed := range(cells.size()).filter(func(i: int) -> bool: return cells[i].mesh != before[i]).size()
+	_check("one sky step rebuilds two cells", changed == 2, str(changed))
+	for step in cells.size():
+		World.flow_to(1.6 + 1.5 * (step + 1))
+	_check("a cycle rebuilds every cell", range(cells.size()).all(func(i: int) -> bool: return cells[i].mesh != before[i]))
+	World.flow_to(0.0)
+	for step in cells.size():
+		World.SceneryLayer.follow_light(world.field)
+	World.flow_to(105.0) # a jump of 6 degrees in azimuth, to a sun near 0.5 degrees
+	var held := World.SceneryLayer.prepare_lighting(world.field, {})
+	var same := true
+	for batch: Dictionary in held.batches:
+		if cells.has(batch.node) and batch.mesh.get_surface_count() > 0:
+			same = same and batch.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] == batch.node.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	_check("after a jump the shadows match a held sunset", same)
+	_check("their strength is the hour's", is_equal_approx((scenery.get_meta("directional_shadow_material") as StandardMaterial3D).albedo_color.a, Atmosphere.shadow_strength()))
+	holder.free()
 
 
 func _test_shared_haze_shader() -> void:

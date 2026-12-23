@@ -70,8 +70,8 @@ func _edit_load(editor: Workshop, ui: UiDriver, count: OptionButton, hatch: Chec
 	second.grab_focus()
 	await ui.tap(KEY_SPACE)
 	_check("keyboard selects a pack without changing its recipe", second.button_pressed and not first.button_pressed
-		and sizes.selected == 1 and panel.trial_config() == _bright(2))
-	_choose(sizes, 2)
+		and sizes.selected == Choices.SIZES.find("medium") and panel.trial_config() == _bright(2))
+	_choose(sizes, Choices.SIZES.find("large"))
 	var colors := primary.get_picker().get_presets()
 	_check("opaque picker offers the standard fabrics", not primary.edit_alpha and not alternate.edit_alpha
 		and colors.has(Color(Loadout.COLORS[0])) and colors.has(Color(Loadout.CREAM)))
@@ -142,7 +142,7 @@ func _edit_load(editor: Workshop, ui: UiDriver, count: OptionButton, hatch: Chec
 		and stage.get_node("ToyCanopyPreview/Toy0/Canopy").material_override.get_shader_parameter(&"lamps") == Vector3.ZERO)
 	_choose(count, 0)
 	_check("shrinking selects a remaining pack without exporting hidden edits", first.button_pressed
-		and not second.visible and sizes.selected == 1 and not solid.button_pressed
+		and not second.visible and sizes.selected == Choices.SIZES.find("medium") and not solid.button_pressed
 		and panel.trial_config() == Choices.with_option(_bright(1), "lights", "off"))
 	_choose(count, 1)
 	second.button_pressed = true
@@ -160,7 +160,7 @@ func _edit_load(editor: Workshop, ui: UiDriver, count: OptionButton, hatch: Chec
 	_check("custom fabrics stay outside the build", editor._draft_payload() == draft and not editor.has_unsaved_changes())
 	fly.pressed.emit()
 	editor.set_note("")
-	_choose(sizes, 0) # small
+	_choose(sizes, Choices.SIZES.find("small"))
 	reset.pressed.emit()
 	_choose(lights, 0)
 	_check("restoring defaults leaves the launched load intact", panel.trial_config() == _bright(2)
@@ -210,11 +210,11 @@ func _run() -> void:
 	editor._preview.set_comparison_original(false)
 	_check("draft comparison restores the pod", _pod(editor) != null)
 	editor._preview.set_view_mode("inspect")
-	_check("all four load choices are available", count.item_count == 4)
-	for number in range(1, 5):
+	_check("every load choice is available", count.item_count == 12)
+	for number in [12, 5, 1, 2, 3, 4]:
 		count.select(number - 1)
 		count.item_selected.emit(number - 1)
-		_check("preview shows %d packed" % number, _packed(editor) == number and batch.disabled == (number == 1))
+		_check("preview shows %d packed" % number, _packed(editor) == mini(number, 4) and batch.disabled == (number == 1))
 	batch.button_pressed = true
 	_check("trial choices do not alter the saved draft", editor._draft_payload() == draft and not editor.has_unsaved_changes())
 	fly.pressed.emit()

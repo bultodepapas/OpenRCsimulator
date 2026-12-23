@@ -31,9 +31,9 @@ func _init() -> void:
 	print("card | sun deg | grey card | lit:shade | metered sky | drawn sky")
 	for id: String in SkyConfig.EXPECTED_PRESET_IDS:
 		Atmosphere.configure_appearance(SkyConfig.for_preset(id))
-		var card := Atmosphere.card_light()
 		for sun: float in CARD_HOURS:
 			var s := _state(sun)
+			var card := Atmosphere.card_light(s)
 			Atmosphere.state = s
 			var direct := float(s.meter_direct) * float(card.sun)
 			var fill := float(s.meter_fill) * float(card.fill)

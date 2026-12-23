@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Does the sky table's three-wavelength sampling cause the red twilight fill?
+"""Did three-wavelength sampling cause the red twilight fill? (Yes: LGT-31 moved the sky table to 15 wavelengths.)
 
-Runs the same atmosphere as tools/world/sky_table.py twice: at its own 680/550/440 nm, used directly as RGB, and at
-15 wavelengths from 410 to 690 nm turned into linear sRGB through the CIE 1931 observer. Both are divided by their
+Runs the atmosphere of tools/world/sky_table.py twice: at 680/550/440 nm used directly as RGB, as the table did until
+2026-12-23, and at 15 wavelengths from 410 to 690 nm turned into linear sRGB through the CIE 1931 observer. Both are divided by their
 own 45 degree value, as the game anchors its table. It writes nothing. About 15 seconds.
 
 Ozone cross sections and solar irradiance: E. Bruneton's 2017 reference implementation (BSD-3).
@@ -39,9 +39,11 @@ def sky(nm):
     spec = importlib.util.spec_from_file_location("sky_table", TABLE)
     model = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(model)
-    if nm != THREE:
-        ozone_scale = model.OZONE[1] / at(OZONE, 550)
-        model.RAYLEIGH = tuple(model.RAYLEIGH[1] * (550.0 / w) ** 4.08 for w in nm)
+    if nm == THREE:  # the constants the table had for them
+        model.RAYLEIGH, model.OZONE = (5.802e-6, 13.558e-6, 33.1e-6), (0.650e-6, 1.881e-6, 0.085e-6)
+    else:
+        ozone_scale = model.OZONE_550 / at(OZONE, 550)
+        model.RAYLEIGH = tuple(model.RAYLEIGH_550 * (550.0 / w) ** 4.08 for w in nm)
         model.OZONE = tuple(at(OZONE, w) * ozone_scale for w in nm)
     model.PSI_SUN = [float(e) for e in range(-24, 48, 2)]  # the lowest rows are enough up to 45 degrees
     psi = model.psi_table()

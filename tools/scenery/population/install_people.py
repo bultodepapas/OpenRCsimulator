@@ -1,30 +1,36 @@
-"""Installs the people packaged by rebuild_people.sh into app/ and refreshes their records.
+"""Installs people baked by bake_people.py into app/ and refreshes their records (SC-HUM-14).
 
-Copies the 11 GLBs and the two shared atlases and writes each atlas's import settings by its material role:
-VRAM-compressed with mipmaps, normal map or not, and size-limited to 2048 (diffuse) or 1024 (normal), which is
-indistinguishable at 5 m. It removes atlases no GLB references any more, refreshes the people entries of
-RUNTIME_MANIFEST.json and the outfit hashes and runtime textures in HUMAN_SOURCES.json, then runs test_outfits.py.
-Afterwards, import once and run the people tests (tools/scenery/population/README.md).
-If that import updates the tracked sidecars, `--refresh-manifest` refreshes only the existing people file hashes;
-it refuses missing or unexpected runtime files and does not install or remove assets.
-    python3 tools/scenery/population/install_people.py
+Reads <person>_medium.gltf (and <person>_high.gltf for pilots) plus <person>_low.json, packages the meshes, writes
+each atlas's import settings by its material role (VRAM-compressed with mipmaps, normal map or not) and removes people
+and atlases that population.gd no longer names. A partial set is fine as long as everything named is shipped. Then it
+refreshes the people entries of RUNTIME_MANIFEST.json and the spec hashes in HUMAN_SOURCES.json.
+Afterwards import once, bake the Low people with low_people.gd, run --refresh-manifest and test_outfits.py
+(tools/scenery/population/README.md). --refresh-manifest refreshes only the existing people file hashes; it refuses
+missing or unexpected runtime files and does not install or remove assets.
+    python3 tools/scenery/population/install_people.py BAKED_DIR
     python3 tools/scenery/population/install_people.py --refresh-manifest
 """
 import hashlib
 import json
+import re
 import shutil
 import struct
-import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
+if __package__:
+    from .package_population import package
+else:
+    from package_population import package
+
 ROOT = Path(__file__).resolve().parents[3]
-PACKAGED = ROOT / ".tools/sc-hum-authoring/packaged-people/people"
 PEOPLE = ROOT / "app/assets/scenery/population/people"
 RUNTIME_ROOT = ROOT / "app/assets/scenery/population"
 RUNTIME_MANIFEST = ROOT / "assets/scenery/population/RUNTIME_MANIFEST.json"
 HUMAN_SOURCES = ROOT / "assets/scenery/population/HUMAN_SOURCES.json"
 OUTFITS = ROOT / "tools/scenery/population/outfits"
+POPULATION_GD = ROOT / "app/scenery/population.gd"
 IMPORT = """[remap]
 
 importer="texture"
@@ -60,6 +66,29 @@ process/hdr_clamp_exposure=false
 process/size_limit={limit}
 detect_3d/compress_to=0
 """
+
+
+def population_outfits():
+    """Pose -> outfit ids from OUTFITS and ZONE_OUTFITS in population.gd."""
+    text = POPULATION_GD.read_text(encoding="utf-8")
+    used = {}
+    for block in ("OUTFITS", "ZONE_OUTFITS"):
+        body = re.search(r"const %s := \{(.*?)\n\}" % block, text, re.S).group(1)
+        for pose, names in re.findall(r'"(standing|sitting|pilot|working)":\s*\[([^\]]*)\]', body):
+            used.setdefault(pose, set()).update(re.findall(r'"([a-z_]+)"', names))
+    return used
+
+
+def shipped_names():
+    """{runtime GLB name: baked source stem} of every person the field can draw."""
+    names = {}
+    for pose, outfits in population_outfits().items():
+        for outfit in outfits:
+            if pose == "pilot":
+                names.update({"%s_%s.glb" % (outfit, tier): "%s_%s" % (outfit, tier) for tier in ("high", "medium")})
+            else:
+                names["%s_%s.glb" % (outfit, pose)] = "%s_%s_medium" % (outfit, pose)
+    return names
 
 
 def sha256(path):
@@ -172,49 +201,56 @@ def main(argv=None):
         except ManifestRefreshError as error:
             raise SystemExit(str(error))
         return 0
-    if args:
-        raise SystemExit("usage: install_people.py [--refresh-manifest]")
-
-    glbs = sorted(PACKAGED.glob("*.glb"))
-    if len(glbs) != 11:
-        sys.exit("expected 11 packaged GLBs in %s; run rebuild_people.sh" % PACKAGED)
-    roles = {}
-    for glb in glbs:
-        roles.update(atlas_roles(glb))
-    for glb in glbs:
-        shutil.copyfile(glb, PEOPLE / glb.name)
+    if len(args) != 1 or not Path(args[0]).is_dir():
+        raise SystemExit("usage: install_people.py BAKED_DIR | --refresh-manifest")
+    baked, names = Path(args[0]), shipped_names()
+    fresh = {name: baked / (stem + ".gltf") for name, stem in names.items() if (baked / (stem + ".gltf")).is_file()}
+    absent = sorted(name for name in names if name not in fresh and not (PEOPLE / name).is_file())
+    if not fresh or absent:
+        raise SystemExit("nothing baked in %s" % baked if not fresh else "neither baked nor shipped: " + ", ".join(absent))
+    manifest = json.loads(RUNTIME_MANIFEST.read_text(encoding="utf-8"))
     textures = PEOPLE / "textures"
-    for name, role in roles.items():
-        target = textures / name
-        if not target.exists():
-            shutil.copyfile(PACKAGED / "textures" / name, target)
-            normal = role == "normal"
-            (textures / (name + ".import")).write_text(IMPORT.format(name=name, normal=int(normal), limit=1024 if normal else 2048))
-            print("new atlas", role, name)
+    with tempfile.TemporaryDirectory() as scratch:
+        for name, source in sorted(fresh.items()):
+            packaged = Path(scratch) / name
+            package(source, packaged)
+            shutil.copyfile(packaged, PEOPLE / name)
+            for texture, role in atlas_roles(packaged).items():
+                normal = role == "normal"
+                if not (textures / texture).exists():
+                    shutil.copyfile(packaged.parent / "textures" / texture, textures / texture)
+                    (textures / (texture + ".import")).write_text(
+                        IMPORT.format(name=texture, normal=int(normal), limit=1024 if normal else 2048), encoding="utf-8", newline="\n")
+            entry = json.loads(packaged.with_suffix(".source.json").read_text(encoding="utf-8"))
+            entry["output"] = "people/" + entry["output"]
+            for image in entry["images"]:
+                image["path"] = "people/" + image["path"]
+            entry["step"] = "SC-HUM-14 baked person"
+            manifest["assets"]["people/" + name] = entry
+    roles = {}
+    for glb in sorted(PEOPLE.glob("*.glb")):
+        if glb.name in names:
+            roles.update(atlas_roles(glb))
+        else:
+            glb.unlink()
+            glb.with_name(glb.name + ".import").unlink(missing_ok=True)
+            manifest["assets"].pop("people/" + glb.name, None)
+            print("removed", glb.name)
     for stale in sorted(textures.glob("*.png")):
         if stale.name not in roles:
             stale.unlink()
             (textures / (stale.name + ".import")).unlink(missing_ok=True)
             print("removed atlas", stale.name)
-
-    manifest = json.loads(RUNTIME_MANIFEST.read_text())
-    for record in sorted(PACKAGED.glob("*.source.json")):
-        entry = json.loads(record.read_text())
-        key = "people/" + record.name[:-len(".source.json")]
-        entry["output"] = "people/" + entry["output"]
-        for image in entry["images"]:
-            image["path"] = "people/" + image["path"]
-        entry["step"] = manifest["assets"].get(key, {}).get("step", "SC-HUM-07 outfit variant (shared people atlas)")
-        manifest["assets"][key] = entry
     _refresh_people_file_inventory(manifest)
     _write_runtime_manifest(manifest)
 
-    sources = json.loads(HUMAN_SOURCES.read_text())
+    sources = json.loads(HUMAN_SOURCES.read_text(encoding="utf-8"))
     outfits = sources["sc_hum_07_outfits"]
     outfits["outfit_specs_sha256"] = {f.name: sha256(f) for f in sorted(OUTFITS.glob("*.json"))}
-    outfits["runtime_textures"] = sorted(roles, key=lambda name: roles[name])
-    HUMAN_SOURCES.write_text(json.dumps(sources, indent=2, ensure_ascii=False) + "\n")
-    return subprocess.call([sys.executable, str(ROOT / "tools/scenery/population/test_outfits.py")])
+    outfits["runtime_textures"] = sorted(roles, key=lambda name: (roles[name], name))
+    HUMAN_SOURCES.write_text(json.dumps(sources, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
+    print("installed %d meshes, %d atlases" % (len(fresh), len(roles)))
+    return 0
 
 
 if __name__ == "__main__":

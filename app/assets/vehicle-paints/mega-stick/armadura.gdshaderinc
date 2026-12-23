@@ -1,5 +1,6 @@
 // V74. Pigment alpha is a light mask, never window coverage.
 #include "res://assets/vehicle-paints/mega-stick/charts.gdshaderinc"
+#include "res://render/world/steady_glow.gdshaderinc"
 #include "res://assets/vehicle-paints/mega-stick/armadura_colors.gdshaderinc"
 uniform bool fixed_wing;
 #ifdef WING_WINDOWS
@@ -51,7 +52,7 @@ void fragment() {
 	ALBEDO = mix(ink.rgb, vec3(0.83, 0.475, 0.115), pane);
 	METALLIC = (0.465 + 0.39 * gold) * (1.0 - pane);
 	SPECULAR = 0.48;
-	EMISSION = vec3(0.37124, 0.69387, 0.80695) * (0.34 * ink.a);
+	EMISSION = steady_glow(vec3(0.37124, 0.69387, 0.80695) * (0.34 * ink.a));
 #ifdef SIMPLE_FILM
 	ROUGHNESS = mix(0.30542, 0.23, pane);
 #else

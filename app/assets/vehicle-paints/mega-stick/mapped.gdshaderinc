@@ -1,5 +1,6 @@
 // 7 Abisal, 8 Abisal Orgánico, 9 Lazos de Palacio, 10 Vuelo Rosa
 #include "res://assets/vehicle-paints/mega-stick/charts.gdshaderinc"
+#include "res://render/world/steady_glow.gdshaderinc"
 #include "res://assets/vehicle-paints/mega-stick/satin.gdshaderinc"
 
 void fragment() {
@@ -75,16 +76,16 @@ void fragment() {
 		if (organic) {
 			// V71 encodes hue around neutral alpha 72. Ignore one code of compression noise.
 			float glow = ink.a * 255.0 - 72.0;
-			EMISSION = max(glow - 1.0, 0.0) * (1.34 / 182.0) * cyan
-				+ max(-glow - 1.0, 0.0) * (0.48 / 71.0) * violet;
+			EMISSION = steady_glow(max(glow - 1.0, 0.0) * (1.34 / 182.0) * cyan
+				+ max(-glow - 1.0, 0.0) * (0.48 / 71.0) * violet);
 		} else {
-			EMISSION = ink.a * 1.34 * mix(cyan, violet, smoothstep(0.02, 0.11, ink.b - ink.g));
+			EMISSION = steady_glow(ink.a * 1.34 * mix(cyan, violet, smoothstep(0.02, 0.11, ink.b - ink.g)));
 		}
 		ROUGHNESS = organic ? 0.375 : 0.34;
 #else
 		CLEARCOAT = high_detail ? (organic ? 0.193 : 0.18) : 0.12;
 		CLEARCOAT_ROUGHNESS = organic ? mix(0.143, 0.295, clamp((signals.a - 0.139) / 0.299, 0.0, 1.0)) : 0.257;
-		EMISSION = signals.g * 1.34 * cyan + signals.b * 0.48 * violet;
+		EMISSION = steady_glow(signals.g * 1.34 * cyan + signals.b * 0.48 * violet);
 		ROUGHNESS = clamp(signals.a, 0.176, 0.59);
 #endif
 	}

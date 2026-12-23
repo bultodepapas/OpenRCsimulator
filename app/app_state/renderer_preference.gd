@@ -23,8 +23,7 @@ const RENDER_KEY := "renderer/rendering_method"
 const SETTING := "rendering/renderer/rendering_method"
 const STATE_SECTION := "openrc_renderer"
 ## Automatic High: a known dedicated GPU (data/gpu/capability.json) whose extrapolated High GPU time at the
-## screen's resolution (at least 1080p) stays within HIGH_BUDGET_MS. 4.3 ms is rel 0.25 at 1080p and keeps
-## more than 3.5x headroom inside a 60 Hz frame for heavier scenes and the estimate's error.
+## screen's resolution (at least 1080p) stays within HIGH_BUDGET_MS (value and reasons: the policy).
 const HIGH_BUDGET_MS := AutoGraphicsPolicy.HIGH_BUDGET_MS
 const MIN_HIGH_VRAM_GB := AutoGraphicsPolicy.MIN_HIGH_VRAM_GB
 const MIN_PIXELS := AutoGraphicsPolicy.MIN_PIXELS

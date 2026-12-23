@@ -1,17 +1,23 @@
+## LU-13: the palette changes only the colour of diffuse light, and only near twilight; everything else in the state
+## matches the committed reference. After an intended change of the sky table or the palette, record a new one:
+##   godot --headless --path . --script res://tests/test_landscape_twilight.gd -- --record
 extends SceneTree
+const REFERENCE := "res://tests/fixtures/landscape_twilight_reference.json"
 const SkyState := preload("res://render/world/sky_state.gd")
 const Palette := preload("res://render/landscape_upgrade/twilight_palette.gd")
 var checks := 0
 var failures := 0
 
 func _initialize() -> void:
-	var reference: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tests/fixtures/landscape_twilight_reference.json"))
+	var reference: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(REFERENCE))
+	if OS.get_cmdline_user_args().has("--record"):
+		_record(reference)
+		quit()
+		return
 	for row: Dictionary in reference.rows:
 		var state := SkyState.state(row.sky)
 		var elevation := float(row.sky.sun.elevation_deg)
 		for key: String in row.state:
-			if key in ["exposure", "gain", "adapt_y", "adapt_y_anchor"]:
-				continue # LGT-13 replaced the exposure law; test_exposure_meter.gd checks it
 			var value: Variant = state[key]
 			var old: Variant = row.state[key]
 			if value is Vector3:
@@ -20,7 +26,7 @@ func _initialize() -> void:
 				var previous := Vector3(packed[0], packed[1], packed[2])
 				if key in ["zenith_lin", "haze_lin", "cloud_lin"]:
 					_check("diffuse luminance %s at %s" % [key, elevation], absf(Palette.luminance(value) - Palette.luminance(previous)) <= maxf(1e-15, Palette.luminance(previous) * 0.000002))
-				if key not in ["zenith_lin", "haze_lin", "cloud_lin", "ambient_lin"] or elevation <= -10.0 or elevation >= 12.0:
+				if key not in ["zenith_lin", "haze_lin", "cloud_lin", "ambient_lin"] or elevation <= -14.0 or elevation >= 12.0:
 					_check("unchanged vector %s at %s" % [key, elevation], value == previous)
 			elif value is Color:
 				_check("direct light color unchanged", value == Color(old[0], old[1], old[2], old[3]))
@@ -32,14 +38,33 @@ func _initialize() -> void:
 		if elevation == 0.5:
 			_check("sunset zenith is cooler than red horizon sunlight", state.zenith_lin.z > state.zenith_lin.x and state.light_color.r > state.light_color.b)
 	var smooth := true
-	var prior := Palette.diffuse(Vector3(1, 0.06, 0.01), -10.01, Palette.ZENITH_TINT, 0.94)
-	for step in 2203:
-		var next := Palette.diffuse(Vector3(1, 0.06, 0.01), -10.0 + float(step) * 0.01, Palette.ZENITH_TINT, 0.94)
+	var prior := Palette.diffuse(Vector3(1, 0.06, 0.01), -14.01, Palette.ZENITH_TINT, 0.94)
+	for step in 2603:
+		var next := Palette.diffuse(Vector3(1, 0.06, 0.01), -14.0 + float(step) * 0.01, Palette.ZENITH_TINT, 0.94)
 		smooth = smooth and next.is_finite() and next.distance_to(prior) < 0.004
 		prior = next
-	_check("continuous twilight boundaries across 2203 samples", smooth)
+	_check("continuous twilight boundaries across 2603 samples", smooth)
 	print("landscape twilight: %d checks, %d failures" % [checks, failures])
 	quit(1 if failures else 0)
+
+## Rewrites the state of the same skies with the current table.
+func _record(reference: Dictionary) -> void:
+	for row: Dictionary in reference.rows:
+		var state := SkyState.state(row.sky)
+		for key: String in ["exposure", "gain", "adapt_y", "adapt_y_anchor"]:
+			row.state.erase(key) # LGT-13 replaced the exposure law; test_exposure_meter.gd checks it
+		for key: String in row.state:
+			var value: Variant = state[key]
+			if value is Vector3:
+				row.state[key] = [value.x, value.y, value.z]
+				row.vector_float32_le[key] = Marshalls.raw_to_base64(PackedFloat32Array([value.x, value.y, value.z]).to_byte_array())
+			else:
+				row.state[key] = [value.r, value.g, value.b, value.a] if value is Color else value
+	reference.engine = Engine.get_version_info().string
+	reference.source_sha256_lf = FileAccess.get_file_as_string("res://render/world/sky_state.gd").replace("\r\n", "\n").sha256_text()
+	reference.erase("source_commit")
+	FileAccess.open(REFERENCE, FileAccess.WRITE).store_string(JSON.stringify(reference, "  ", true, true) + "\n")
+
 
 func _check(label: String, ok: bool) -> void:
 	checks += 1

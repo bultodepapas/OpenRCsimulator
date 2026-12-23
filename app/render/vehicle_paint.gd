@@ -193,6 +193,7 @@ static func _bindings(family: String, skin: Dictionary, layers: Array) -> Dictio
 ## binding disappeared (a layer switched off) returns to its imported material.
 ## Returns {ok, skin, materials, quality}. Animated interiors use the same tier as their skin.
 static func apply(root: Node, vehicle_id: String, skin_id := "", layers: Array = []) -> Dictionary:
+	AircraftLights.Exposure.register() # before a glowing paint compiles
 	var level := SkinQuality.level()
 	var result := _apply(root, vehicle_id, skin_id, layers, false, level)
 	result.quality = level

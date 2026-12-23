@@ -9,9 +9,10 @@ const GpuCapability := preload("res://render/gpu_capability.gd")
 const FlightResolutionPolicy := preload("res://render/flight_resolution_policy.gd")
 
 # --- Renderer: Automatic High (Forward+) ---------------------------------------------------------------------
-## Extrapolated High GPU time at the screen's resolution (at least 1080p) must stay within this budget: rel 0.25
-## at 1080p, leaving more than 3.5x headroom inside a 60 Hz frame for heavier scenes and the estimate's error.
-const HIGH_BUDGET_MS := 4.3
+## Estimated High GPU time in ground views at the screen's resolution (at least 1080p) must stay within this budget:
+## rel 0.25 at 1080p and 0.63 at 4K. It leaves 1.7x headroom inside a 60 Hz frame for heavier scenes and the
+## estimate's error: docs/research/god-test/2026-12-23-graphics-options.md.
+const HIGH_BUDGET_MS := 9.6
 const MIN_HIGH_VRAM_GB := 4
 const MIN_PIXELS := 1920 * 1080
 ## Frozen when Home opens so the renderer and scene use the same planned output.

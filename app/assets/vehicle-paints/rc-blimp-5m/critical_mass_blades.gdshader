@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode cull_disabled;
+#include "res://render/world/steady_glow.gdshaderinc"
 
 uniform bool fine_detail = true;
 varying vec3 blade;
@@ -21,8 +22,8 @@ void fragment() {
 	}
 	ALBEDO = mix(alloy,vec3(0.012,0.022,0.018),edge);
 	float amber = 1.0-smoothstep(0.001,0.0025,abs(radius-0.062));
-	EMISSION = vec3(0.28,1.0,0.008)*(1.6*band + 0.18*edge)
-		+ vec3(1.0,0.37,0.003)*amber + alloy*0.19*(1.0-edge);
+	EMISSION = steady_glow(vec3(0.28,1.0,0.008)*(1.6*band + 0.18*edge) + vec3(1.0,0.37,0.003)*amber)
+		+ daylight_lift(alloy*0.19*(1.0-edge));
 	METALLIC = 0.9-0.6*edge;
 	ROUGHNESS = 0.21+0.17*edge;
 }

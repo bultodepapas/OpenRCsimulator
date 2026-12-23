@@ -5775,6 +5775,12 @@ msgstr "大きく"
 msgid "Tiny"
 msgstr "極小"
 
+msgid "Extra large"
+msgstr "特大"
+
+msgid "Huge"
+msgstr "超特大"
+
 msgid "Large"
 msgstr "大きい"
 

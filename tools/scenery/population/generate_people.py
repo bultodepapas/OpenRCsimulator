@@ -17,6 +17,9 @@ import bpy
 import addon_utils
 from mathutils import Matrix, Quaternion, Vector
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import pose_people
+
 
 def parse_arguments():
     if '--' not in sys.argv:
@@ -76,8 +79,8 @@ OUTFIT = dict(LU21_OUTFIT)
 if ARGS.outfit:
     OUTFIT.update(json.loads(ARGS.outfit.read_text()))
     print('OUTFIT=' + json.dumps(OUTFIT, sort_keys=True))
-# SC-HUM-13 pilots: 'full' keeps the complete MakeHuman body, undecimated clothes and the transmitter's rounded
-# edges, and stops at a frozen .blend that finish_pilot.py shapes, bakes and exports.
+# SC-HUM-14 pilots: 'full' keeps the complete MakeHuman body, undecimated clothes and the transmitter's rounded
+# edges, and stops at a frozen .blend that finish_people.py shapes, bakes and exports.
 FULL_DETAIL = OUTFIT.get('detail') == 'full'
 name_stem = 'person_' + (OUTFIT['id'] + '_' if OUTFIT['id'] else '')
 
@@ -137,7 +140,7 @@ rig = HumanService.add_builtin_rig(human, 'default')
 # Replace the detailed source surface with the official CC0 low-poly proxy
 # (LU-21: the 1,591-triangle male). This keeps a recognizable face and hands
 # while avoiding the 15k-triangle base body. Use the same skin material on the proxy.
-# The close-up pilots (SC-HUM-13) have no proxy: the body itself is their mesh.
+# The close-up pilots (SC-HUM-14) have no proxy: the body itself is their mesh.
 body_proxy = None
 if OUTFIT['proxy']:
     proxy_path = AssetService.find_asset_absolute_path(OUTFIT['proxy'], asset_subdir='proxymeshes')
@@ -241,9 +244,8 @@ def pose_fingers(side, curl, thumb_tuck_deg):
 
 FINGER_REST_GAP_M = 0.0025  # SC-HUM-07-R7: fingertips rest this far outside the held object's surface
 
-def fit_fingers_to_surface(objects):
-    """Scale each finger's flexion (0-2x its preset, in 0.05 steps) so its tip rests FINGER_REST_GAP_M outside the
-    surface of `objects` (world-space meshes), never inside. Measured on the posed rig through the Blender MCP."""
+def surface_tree(objects):
+    """Search tree over the world-space surface of `objects`."""
     import bmesh
     from mathutils.bvhtree import BVHTree
     surface = bmesh.new()
@@ -252,7 +254,12 @@ def fit_fingers_to_surface(objects):
         mesh.transform(obj.matrix_world)
         surface.from_mesh(mesh)
         bpy.data.meshes.remove(mesh)
-    tree = BVHTree.FromBMesh(surface)
+    return BVHTree.FromBMesh(surface)
+
+def fit_fingers_to_surface(objects):
+    """Scale each finger's flexion (0-2x its preset, in 0.05 steps) so its tip rests FINGER_REST_GAP_M outside the
+    surface of `objects` (world-space meshes), never inside. Measured on the posed rig through the Blender MCP."""
+    tree = surface_tree(objects)
     report = {}
     for side in ('L', 'R'):
         for finger in range(2, 6):
@@ -265,7 +272,8 @@ def fit_fingers_to_surface(objects):
                 tip = rig.matrix_world @ bones[2].tail
                 location, normal, _index, distance = tree.find_nearest(tip)
                 outside = location is not None and (tip - location).dot(normal) >= 0.0
-                return (abs(distance - FINGER_REST_GAP_M) if outside else distance + 1.0), distance
+                error = abs(distance - FINGER_REST_GAP_M) if outside else distance + 1.0
+                return error, distance
             best = min((apply(step / 20.0)[0], step / 20.0) for step in range(41))
             _error, distance = apply(best[1])
             report['%s%d' % (side, finger)] = [best[1], round(distance * 1000.0, 1)]
@@ -291,7 +299,7 @@ def build_neck_strap(transmitter_parts):
     from mathutils.bvhtree import BVHTree
     depsgraph = bpy.context.evaluated_depsgraph_get()
     surface = bmesh.new()
-    skip = ('low-poly', 'high-poly', 'eyebrow', 'eyelash', 'short', 'ponytail', 'glasses', 'fedora', 'cap', 'hair', 'beard')
+    skip = ('low-poly', 'high-poly', 'eyebrow', 'eyelash', 'short', 'ponytail', 'glasses', 'fedora', 'cap', 'hair', 'beard', 'moustache')
     body_proxy_stem = os.path.splitext(OUTFIT['proxy'])[0].lower() if OUTFIT['proxy'] else 'no proxy'
     for obj in ObjectService.get_list_of_children(rig):
         # Clothing only: the strap lies on the shirt, never on the body mesh underneath it.
@@ -388,6 +396,7 @@ TRANSMITTER_TILT_DEG = 35.0  # face elevation above horizontal, toward the pilot
 TRANSMITTER_WRIST = (0.10, 0.04, 0.02)
 TRANSMITTER_KNUCKLES = (0.085, 0.035, 0.12)
 TRANSMITTER_THUMB = (0.05, -0.034, 0.10)
+RADIO_ELBOW_POLE = (0.36, 0.22, 1.15)
 TRANSMITTER_MIN_PART_M = 0.002 if FULL_DETAIL else 0.010  # screws, LEDs, knobs and printed marks are below a pixel at field range
 TRANSMITTER_TRIANGLES = OUTFIT.get('transmitter_triangles', 560)  # keeps each pilot within the 8,000-triangle person cap; Godot adds automatic LODs
 TRANSMITTER_PART_FLOOR = 8  # triangles a small part keeps (a four-sided stick)
@@ -496,6 +505,26 @@ if pose_kind == 'seated':
             rest = hip_joint.lerp(knee, SEAT_HAND_ALONG_THIGH) + Vector((sign * 0.005, 0.0, SEAT_HAND_LIFT_M / pose_scale))
             make_ik_target('SeatHand_' + side, tuple(rest), 'lowerarm02.' + side, 4, (sign * 0.45 / pose_scale, 0.25 / pose_scale, rest.z + 0.25 / pose_scale))
             aim_bone('wrist.' + side, knee + Vector((sign * 0.02, -0.06, 0.02)) / pose_scale)
+elif pose_kind == 'pilot' and FULL_DETAIL:
+    # SC-HUM-15: a natural stance first; the transmitter then hangs in front of these shoulders and the hands close on it.
+    body = pose_people.Body(rig)
+    pose_people.show('STANCE', pose_people.stand(body, OUTFIT['stance']))
+    hold = OUTFIT['hold']
+    shoulders = (body.head('upperarm01.L') + body.head('upperarm01.R')) * 0.5
+    TRANSMITTER_HOLD = tuple(shoulders + Vector((hold.get('aside', 0.0), -hold['ahead'], -hold['below'])))
+    TRANSMITTER_TILT_DEG = hold['tilt']
+    radio_parts, radio_frame = import_transmitter(ARGS.transmitter)
+    # The same placement measured from the middle of the sticks, which is where pose_people counts its grip points from.
+    level = Matrix.Translation(TRANSMITTER_HOLD) @ Matrix.Rotation(math.radians(TRANSMITTER_TILT_DEG), 4, 'X') @ Matrix.Rotation(math.pi, 4, 'Z')
+    grip_frame = level @ Matrix.Rotation(math.radians(hold.get('roll', 0.0)), 4, 'Y')
+    radio_frame = grip_frame @ level.inverted() @ radio_frame
+    for part in radio_parts:
+        part.data.transform(radio_frame)
+    case = surface_tree([part for part in radio_parts if 'blanco' in part.data.materials[0].name])
+    pose_people.show('HOLD', pose_people.hold_transmitter(body, grip_frame, case, hold))
+    body.write()
+    bpy.context.view_layer.update()
+    radio_parts.append(build_neck_strap(radio_parts))
 elif pose_kind == 'pilot':
     # SC-HUM-01: the owner's transmitter, face tilted up toward the eyes, thumbs on the gimbals and the
     # wrists just outside its rear grips (IK). Both are placed from the transmitter frame, not by hand.
@@ -504,7 +533,8 @@ elif pose_kind == 'pilot':
         reset_pose_bones([part + '.' + side for part in ['clavicle', 'shoulder01', 'upperarm01', 'upperarm02', 'lowerarm01', 'lowerarm02']])
         # The pose faces -Y, so the pilot's left hand (+X) holds the transmitter's -X (left) side.
         wrist = radio_frame @ Vector((-sign * TRANSMITTER_WRIST[0], TRANSMITTER_WRIST[1], TRANSMITTER_WRIST[2]))
-        make_ik_target('RadioHand_' + side, tuple(wrist / pose_scale), 'lowerarm02.' + side, 4, (sign * 0.36 / pose_scale, 0.22 / pose_scale, 1.15 / pose_scale))
+        make_ik_target('RadioHand_' + side, tuple(wrist / pose_scale), 'lowerarm02.' + side, 4,
+                       (sign * RADIO_ELBOW_POLE[0] / pose_scale, RADIO_ELBOW_POLE[1] / pose_scale, RADIO_ELBOW_POLE[2] / pose_scale))
         # Aim the hand and the thumb at grip points; curl the other fingers behind the grip.
         targets = {}
         for bone_name, point in [('wrist.' + side, TRANSMITTER_KNUCKLES), ('finger1-1.' + side, TRANSMITTER_THUMB)]:
@@ -723,10 +753,19 @@ for image in bpy.data.images:
         images.append({'name': image.name, 'width': int(image.size[0]), 'height': int(image.size[1]), 'filepath': bpy.path.abspath(image.filepath), 'packed': bool(image.packed_file)})
 print('IMAGES=' + json.dumps(images, sort_keys=True))
 if FULL_DETAIL:
+    # Hats are modelled on a level head: pass on how the pose turned it, in the exported (half-turned) frame.
+    skull = rig.pose.bones['head']
+    half_turn = Matrix.Rotation(math.pi, 3, 'Z')
+    turn = half_turn @ (skull.matrix @ skull.bone.matrix_local.inverted()).to_3x3().normalized() @ half_turn.inverted()
+    bpy.context.scene['head_turn'] = list(turn.to_quaternion())
+    print('HEAD_TURN_DEG=%.1f' % math.degrees(turn.to_quaternion().angle))
     # Only the frozen meshes go to the finishing stage; every texture travels inside the file.
     for obj in list(bpy.data.objects):
         if obj not in static_meshes:
             bpy.data.objects.remove(obj, do_unlink=True)
+    for image in bpy.data.images:
+        if image.is_dirty:
+            image.pack()  # keep edited pixels; pack_all alone would read the untouched source file
     bpy.ops.file.pack_all()
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(stage, name_stem + pose_kind + '_full.blend'))
     print('FULL_DETAIL_BLEND=' + bpy.data.filepath)

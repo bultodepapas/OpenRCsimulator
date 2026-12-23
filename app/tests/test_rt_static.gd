@@ -1717,7 +1717,7 @@ func _test_club_census() -> void:
 
 
 ## Whole field on the Club (the full mode, static_casters.gd header): beside the projected cues the two cue cells with
-## people, both pit shelters and the policy's eight people batches are traced, each cue with all the people it may
+## people, both pit shelters and the policy's nine people batches are traced, each cue with all the people it may
 ## draw; everything else keeps its class, and the in-field trees keep their hull and shadow-map shadow.
 func _check_whole_field_census(technique: String, field: Node3D, observer: Vector3, plan: Dictionary) -> void:
 	var whole := StaticCasters.prepare(StaticCasters.collect(field, true, true, true), observer, StaticCasters.WORLD_REACH_M, true)
@@ -1762,14 +1762,14 @@ func _check_whole_field_census(technique: String, field: Node3D, observer: Vecto
 			kept_trees += 1 if not bool(entry.whole_field) else 0
 			others_changed = others_changed or bool(entry.whole_field)
 	joined.sort()
-	check("census %s whole field: the policy's eight people batches join for the cues-shown state" % technique, joined == [
-		"pilot_pilot_polo_0", "pilot_veteran_cap_0", "sitting_veteran_cap_0", "sitting_woman_tee_0",
+	check("census %s whole field: the policy's nine people batches join for the cues-shown state" % technique, joined == [
+		"pilot_pilot_polo_detailed_0", "pilot_pilot_veteran_detailed_0", "pilot_pilot_woman_detailed_0", "sitting_veteran_cap_0", "sitting_woman_tee_0",
 		"standing_casual_jacket_detailed_0", "standing_casual_shirt_0", "standing_mechanic_overalls_detailed_0", "standing_woman_tee_0"],
 		str(joined))
 	check("census %s whole field: the in-field trees keep their hull and shadow-map shadow" % technique,
 		kept_trees > 0 and not others_changed, str(kept_trees))
 	check("census %s whole field: both people cues can be hidden, none is kept" % technique,
-		whole.whole_field == {"nodes": 4, "batches": 8, "people_cues": 2, "people_cues_kept": 0}
+		whole.whole_field == {"nodes": 4, "batches": 9, "people_cues": 2, "people_cues_kept": 0}
 		and (whole.people_sources as Array).size() == 2, str(whole.whole_field))
 	check("census %s whole field: within the engine's instance cap" % technique,
 		int(whole.multimesh.instances) <= StaticCasters.MAX_MULTIMESH_INSTANCES, str(whole.multimesh.instances))

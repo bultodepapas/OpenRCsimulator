@@ -1,6 +1,6 @@
-## TPD-11. Cost of one tick of the toys' law with four toys in the air over the stock Club, both laws, in microseconds.
+## TPD-11. Cost of one tick of the toys' law with a full pod in the air over the stock Club, both laws, in microseconds.
 ## Meaningful only on a machine with nothing else running.
-## Run: godot --headless --path app --script "$PWD/research/toy-parachute/measure_law_cost.gd" [-- --rounds=20]
+## Run: godot --headless --path app --script "$PWD/research/toy-parachute/measure_law_cost.gd" [-- --rounds=20 --toys=12]
 extends SceneTree
 
 const Law := preload("res://accessories/parachute/toy_parachute.gd")
@@ -25,11 +25,16 @@ func _initialize() -> void:
 func _run() -> void:
 	NativeStage.library_status(true)
 	var rounds := 20
+	var toys := Law.MAX_TOYS
 	for argument: String in OS.get_cmdline_user_args():
 		rounds = argument.trim_prefix("--rounds=").to_int() if argument.begins_with("--rounds=") else rounds
+		toys = argument.trim_prefix("--toys=").to_int() if argument.begins_with("--toys=") else toys
 	var field: Dictionary = FieldLoader.load_from().field
 	var track: Dictionary = Track.load_default().track
-	var place := {start_tick = 0, diameters = PackedFloat64Array([0.35, 0.55, 0.80, 0.55]), release_all = true, carried = true, pod_scale = 1.0,
+	var sizes := [] # largest first, so that all are still falling when the last one leaves
+	for i in toys:
+		sizes.append([1.10, 0.80, 0.55, 0.80][i % 4])
+	var place := {start_tick = 0, diameters = PackedFloat64Array(sizes), release_all = true, carried = true, pod_scale = 1.0,
 		surfaces = Surfaces.build(Surfaces.load_table().table, field).rects, lake = LakeLoader.load_from(LakeLoader.DEFAULT_PATH).lake, track = track,
 		solids = Shapes.build(CollisionSetup.build(field, track).world).solids}
 	var calm := {format = "openrc-weather v1", speed_mps = 4.0, from_deg = 270.0, gust_mps = 0.0, gust_up_mps = 0.0,
@@ -51,7 +56,7 @@ func _run() -> void:
 	quit(0)
 
 
-## Ticks are counted while all four toys are in the air.
+## Ticks are counted while all toys are in the air.
 func _fly(kind: String, place: Dictionary, weather: RefCounted, height: float, seed_value: int, advance: PackedFloat64Array, pull: PackedFloat64Array) -> void:
 	var law: RefCounted = Law.new() if kind == "reference" else ClassDB.instantiate(Drop.NATIVE_CLASS)
 	var reason: String = law.configure(place, weather) if kind == "reference" \
@@ -78,7 +83,7 @@ func _fly(kind: String, place: Dictionary, weather: RefCounted, height: float, s
 		if law.remaining() == 0:
 			var rows: PackedFloat64Array = law.poses()
 			var flying := true
-			for slot in 4:
+			for slot in int(rows[4]):
 				flying = flying and int(rows[Law.POSE_HEAD + Law.POSE_STRIDE * slot]) == Law.State.AIR
 			if flying:
 				advance.append(cost)

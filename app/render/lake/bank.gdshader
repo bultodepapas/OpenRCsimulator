@@ -6,6 +6,7 @@ render_mode cull_back, diffuse_burley;
 #include "res://render/grass_surface.gdshaderinc"
 #include "res://render/turf_detail.gdshaderinc"
 #include "res://render/rc_ground_detail.gdshaderinc"
+#include "res://render/world/dark_haze.gdshaderinc"
 uniform vec3 haze_lin = vec3(0.584, 0.768, 0.846);
 uniform vec3 sun_dir = vec3(0.0, 0.707, 0.707);
 uniform vec3 sun_lin = vec3(3.14159);
@@ -111,6 +112,10 @@ void fragment() {
  float az = max(dot(v.xz / h, normalize(lobe_dir.xz + vec2(1e-6,0.0))), 0.0);
  vec3 haze = haze_lin + sun_lin * pow(max(dot(v,sun_dir),0.0),8.0)*sun_scatter
   + lobe_lin*pow(az,lobe_k)*exp(-max(asin(clamp(v.y,-1.0,1.0)),0.0)/lobe_height);
- FOG = vec4(haze, 1.0-exp(-beta*d));
+ vec3 glow = vec3(0.0);
+ FOG = haze_fog(haze, 1.0 - exp(-beta * d), glow);
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+ EMISSION = glow;
+#endif
  if (!inside_bank(world_pos.xz)) discard;
 }

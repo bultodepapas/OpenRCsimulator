@@ -104,6 +104,10 @@ enabled=PackedStringArray("res://addons/build_info/plugin.cfg", "res://addons/ai
 
 [shader_globals]
 
+world_exposure={
+"type": "float",
+"value": 0.6
+}
 openrc_cloud_phase={
 "type": "vec3",
 "value": Vector3(0, 0, 0)

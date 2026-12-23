@@ -1808,8 +1808,8 @@ func _build_gates() -> void:
 		return
 	_refresh_course_choice()
 	course_visual = CourseVisual.new()
-	# Light-only course elements (neon halos, guidance) brighten as the sun's energy falls.
-	var night: float = 1.0 - clampf(float(_lighting.get("sun_energy", 1.0)), 0.0, 1.0)
+	# Light-only course elements (neon halos, guidance) brighten as the sun sets.
+	var night: float = 1.0 - smoothstep(-0.8333, 6.0, World.aircraft_sun_elevation(_lighting))
 	course_visual.build(self, session.course, night)
 	_gate_views = course_visual.gate_views
 	_show_venue_gates()

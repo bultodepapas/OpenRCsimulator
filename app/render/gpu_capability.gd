@@ -1,7 +1,7 @@
 extends RefCounted
 ## VQ-07h: estimated GPU capability for Automatic graphics choices, from res://data/gpu/capability.json.
 ## The table's `rel` values are OpenRC estimates relative to the measured RTX 3090 anchor (see its provenance);
-## predicted High cost extrapolates the anchor's fixed + per-megapixel GPU time. Unknown GPUs return no match.
+## predicted High cost scales a fixed + per-megapixel GPU time measured in ground views. Unknown GPUs return no match.
 
 const DATA_PATH := "res://data/gpu/capability.json"
 const MetalFX := preload("res://render/metalfx_policy.gd")
@@ -128,9 +128,9 @@ static func _match_row(name_text: String) -> Dictionary:
 
 ## Extrapolated High-profile GPU milliseconds at `pixels` output pixels for a relative throughput `rel`.
 static func predicted_high_ms(rel: float, pixels: int) -> float:
-	var anchor: Dictionary = table().get("anchor", {})
+	var cost: Dictionary = table().get("high_cost", {})
 	if rel <= 0.0:
 		return INF
-	var fixed := float(anchor.get("fixed_ms", 0.40))
-	var per_megapixel := float(anchor.get("ms_per_megapixel", 0.325))
+	var fixed := float(cost.get("fixed_ms", 1.151))
+	var per_megapixel := float(cost.get("ms_per_megapixel", 0.591))
 	return (fixed + per_megapixel * float(maxi(pixels, 0)) / 1.0e6) / rel

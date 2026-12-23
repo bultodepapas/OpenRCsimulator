@@ -1,6 +1,6 @@
 shader_type spatial;
 render_mode cull_disabled, shadows_disabled, depth_draw_never;
-#include "res://render/world/engine_srgb.gdshaderinc"
+#include "res://render/world/steady_glow.gdshaderinc"
 uniform float visibility_gain = 1.;
 uniform float rim_phase = 0.;
 uniform float rim_night = 0.;
@@ -18,7 +18,7 @@ void fragment() {
         float aperture = mix(.48,1.-smoothstep(.22,.26,abs(fract(sector)-.5)),resolved);
         float gain = reduced ? .39 : .50+.35*cos(TAU*(floor(sector)+.5-rim_phase)/16.);
         vec3 tint = mix(vec3(.20,.64,.68),vec3(.88,.67,.35),step(.9,fract(floor(sector)*.28125)));
-        EMISSION = encode_lit_for_engine(tint*gain*aperture*UV.y*mix(.025,.15,rim_night));
+        EMISSION = encode_lit_for_engine(tint*gain*aperture*UV.y*mix(.025,.15,rim_night)*glow_gain());
     }
     ALPHA = visibility_gain;
 }

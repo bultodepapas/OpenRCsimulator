@@ -12,14 +12,16 @@ const THRUST := -0.005
 const MOUNT_AFT := 0.226
 const MOUNT_UP := -0.087752
 const HALF_HEIGHT := 0.035
+const BAYS := 4
 const EXIT_UP := MOUNT_UP - HALF_HEIGHT - Law.PROBE_M
 # Version 2 separates each roll at its own station. A v1 centre-exit checkpoint is incompatible.
 const RECIPE := "stik-sliding-pod-2"
 
 
-## Shared by the packed rolls and the release kinematics. In unscaled pod-local metres.
+## Shared by the packed rolls and the release kinematics. In unscaled pod-local metres. The pod has four places; more toys
+## share them, and the next one moves up when a toy leaves.
 static func station(index: int, count: int) -> float:
-	return (index - (count - 1) * 0.5) * 0.046
+	return (index % BAYS - (mini(count, BAYS) - 1) * 0.5) * 0.046
 
 
 static func resolve(aircraft_id: String, scale: float = 1.0) -> Dictionary:

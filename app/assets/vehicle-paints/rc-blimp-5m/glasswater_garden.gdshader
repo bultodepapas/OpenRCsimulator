@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode cull_back, depth_draw_never;
+#include "res://render/world/steady_glow.gdshaderinc"
 #include "pond.gdshaderinc"
 
 uniform vec4 tint : source_color = vec4(1.0);
@@ -35,7 +36,7 @@ void fragment() {
 	vec3 glass = mix(vec3(0.73,0.9,1.0),vec3(1.0),strip);
 	vec3 color = mix(glass,water,wet) + foam*vec3(0.62,1.0,0.91);
 	ALBEDO = color * tint.rgb;
-	EMISSION = ALBEDO * (0.2 + rim*0.43 + foam*0.3 + strip);
+	EMISSION = daylight_lift(ALBEDO * (0.2 + rim*0.43 + foam*0.3 + strip));
 	ROUGHNESS = 0.095;
 	ALPHA = clamp(glass_alpha + wet*(0.24+0.24*deep) + foam*0.52,0.0,0.97);
 }

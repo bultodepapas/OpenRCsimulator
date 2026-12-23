@@ -16,8 +16,10 @@ const EXPECTED_CAR_IDS := ["car_sedan", "car_hatch", "car_suv", "car_sport"]
 const EXPECTED_HUMAN_IDS := ["person_standing", "person_sitting", "person_pilot", "person_working"]
 const CAR_TRIANGLE_LIMIT := 30000
 const HUMAN_TRIANGLE_LIMIT := 8000
-## SC-HUM-01: pilots also hold the owner's transmitter (plan §7 allows up to 3k; the T12D ships at about 1.1k).
-const TRANSMITTER_TRIANGLE_ALLOWANCE := 1200
+## SC-HUM-14: the flight-line pilots are the closest people and hold the owner's transmitter. Medium keeps about 2k
+## triangles of it, High 3.6k; High is drawn at full detail only within a few metres (generated LODs).
+const PILOT_TRIANGLE_LIMIT := 11000
+const DETAILED_PILOT_TRIANGLE_LIMIT := 31000
 
 var _failures := 0
 
@@ -41,7 +43,7 @@ func _initialize() -> void:
 		source_assets[asset] = true
 	for asset: String in source_assets:
 		_test_source_asset(asset)
-	_test_shared_human_textures()
+	_test_human_textures()
 	var field_result: Dictionary = FieldLoader.load_from(FieldLoader.DEFAULT_PATH)
 	var loaded: Dictionary = Loader.load_from(Loader.DEFAULT_PATH, field_result.field)
 	_check("default population layout validates", loaded.get("ok", false), str(loaded.get("errors", [])))
@@ -131,7 +133,7 @@ func _inspect_mesh_data(asset: String, parts: Array[Dictionary]) -> void:
 	var is_car := CAR_ASSETS.has(asset)
 	var limit := CAR_TRIANGLE_LIMIT if is_car else HUMAN_TRIANGLE_LIMIT
 	if Population.pose_of(asset) == "pilot":
-		limit += TRANSMITTER_TRIANGLE_ALLOWANCE
+		limit = DETAILED_PILOT_TRIANGLE_LIMIT if asset.ends_with(Population.DETAILED) else PILOT_TRIANGLE_LIMIT
 	_check("%s stays within its source triangle cap (%d <= %d)" % [asset, triangle_total, limit],
 		triangle_total > 0 and triangle_total <= limit, str(triangle_total))
 	_check("%s retains usable textured surfaces and UVs" % asset,
@@ -187,24 +189,16 @@ func _human_texture_paths(asset: String) -> Dictionary:
 	return paths
 
 
-func _test_shared_human_textures() -> void:
-	var all_paths: Array[Dictionary] = []
+## SC-HUM-14: each person has one diffuse and one normal atlas of its own, so a field loads only what it draws.
+func _test_human_textures() -> void:
+	var seen := {}
 	for asset: String in Population.human_assets():
 		var paths := _human_texture_paths(asset)
-		_check("%s resolves shared shader textures" % asset, not paths.is_empty())
-		if paths.is_empty():
-			continue
-		all_paths.append(paths)
-	if all_paths.size() != Population.human_assets().size():
-		_check("standing, sitting, and pilot assets share PBR textures", false, "missing human texture set")
-		return
-	var common := all_paths[0].duplicate()
-	for paths: Dictionary in all_paths.slice(1):
-		for path: String in common.keys():
-			if not paths.has(path):
-				common.erase(path)
-	_check("standing, sitting, and pilot reuse at least one PBR texture resource",
-		not common.is_empty(), str(common.keys()))
+		_check("%s uses one diffuse and one normal atlas" % asset, paths.size() == 2, str(paths.keys()))
+		for path: String in paths:
+			_check("%s does not load another person's atlas" % asset, not seen.has(path), path)
+			seen[path] = true
+	_check("the shared LU-21 atlas pair is gone", seen.size() == 2 * Population.human_assets().size(), str(seen.size()))
 
 
 func _record_asset_expectations(groups: Array) -> Dictionary:

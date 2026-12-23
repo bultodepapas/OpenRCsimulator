@@ -53,6 +53,8 @@ func _initialize() -> void:
 			_check("centred roll inside sill", absf(z) + 0.022 <= 0.092 and z == -Mount.station(count - 1 - i, count))
 			if i:
 				_check("separate rolls", absf(z - Mount.station(i - 1, count) - 0.046) < 1e-12)
+	for i in 12:
+		_check("a full pod shares four places", Mount.station(i, 12) == Mount.station(i % 4, 4))
 	print("Toy parachute mounts: %d checks, %d failed" % [_checks, _failures])
 	quit(1 if _failures else 0)
 

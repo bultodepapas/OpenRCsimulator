@@ -2,7 +2,7 @@
 // sampler. Divide the homogeneous age pair after perspective interpolation.
 shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
-#include "res://render/world/engine_srgb.gdshaderinc"
+#include "res://render/world/steady_glow.gdshaderinc"
 uniform vec4 corners[18];
 uniform vec2 parcels[18];
 uniform float local_time;
@@ -29,6 +29,7 @@ void fragment() {
     float source = (1.0-smoothstep(150.,180.,abs(s)))*smoothstep(6.,10.,abs(s-gap));
     float density = sqrt(7./(7.+0.58*a))*(1.0-smoothstep(.55*life,life,a))*source*onset;
     vec3 sun_tint = mix(vec3(.88,.91,.96),vec3(.85,.48,.28),night);
-    ALBEDO = encode_for_engine(mix(vec3(.09,.11,.15),sun_tint,sunlight));
+    // LGT-17: the moonlit and the sunlit trail are levels on the screen, authored at Day.
+    ALBEDO = encode_for_engine(mix(vec3(.09,.11,.15),sun_tint,sunlight)*glow_gain());
     ALPHA = .50*coverage*density*mix(.09*moonlight,1.0,sunlight);
 }

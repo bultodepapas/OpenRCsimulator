@@ -76,7 +76,7 @@ func _test_auto_policy() -> void:
 	_check("a small window is judged at 1080p", _auto("NVIDIA GeForce RTX 3060", "NVIDIA", "Windows", false, 1280 * 720) == "high")
 	var detail := RendererPreference.auto_profile({os = "Windows", adapter = "NVIDIA GeForce RTX 3090", pixels = 1920 * 1080})
 	_check("the decision explains its GPU entry and estimate", str(detail.reason).begins_with("rtx_3090")
-		and absf(float(detail.predicted_ms) - 1.07) < 0.05, detail)
+		and absf(float(detail.predicted_ms) - 2.38) < 0.05, detail)
 	_check("too little video memory keeps Standard", str(RendererPreference.auto_profile({os = "Windows",
 		adapter = "NVIDIA GeForce GT 1030"}).reason).contains("video memory"))
 

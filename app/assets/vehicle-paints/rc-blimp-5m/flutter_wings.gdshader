@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled;
+#include "res://render/world/steady_glow.gdshaderinc"
 #include "flutter.gdshaderinc"
 
 void vertex() {
@@ -46,5 +47,5 @@ void fragment() {
 	vec3 motif = mix(wing,ink,1.0-smoothstep(0.15,0.19,dist));
 	motif += vec3(1.5,0.96,0.26)*(1.0-smoothstep(0.015,0.046,abs(dist-0.112)));
 	motif += vec3(1.7)*(1.0-smoothstep(0.015,0.055,length(eye-vec2(0.025,0.03))));
-	ALBEDO = UV.x < 0.0 ? ink : mix(wing,motif,detail)*pulse;
+	ALBEDO = steady_unshaded(UV.x < 0.0 ? ink : mix(wing,motif,detail)*pulse);
 }

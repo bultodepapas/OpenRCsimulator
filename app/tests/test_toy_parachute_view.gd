@@ -158,15 +158,17 @@ func _run() -> void:
 	_check("two draws near", canopy.visible and figure.visible and not far.visible)
 	_check("leans with the airflow", body.global_basis.y.x > 0.0 and body.global_basis.y.y > 0.5)
 	_check("lantern lights its cloth", cloth.get_shader_parameter(&"lantern").x > 0.0)
+	var flying_glow: float = cloth.get_shader_parameter(&"lantern").x
 	var day: Vector3 = cloth.get_shader_parameter(&"lamp_light")
 	view.present(frame, 1.0, true, 0, 6000.0)
 	var night: Vector3 = cloth.get_shader_parameter(&"lamp_light")
 	_check("a lens keeps its brightness on screen", absf(night.x * 6000.0 / (day.x * Exposure.DAY) - 1.0) < 0.001)
 	view.present(frame, 1.0, true, 1)
-	_check("low detail: no enlarged lens, no glow", cloth.get_shader_parameter(&"lamp_min_px") == 0.0
-			and cloth.get_shader_parameter(&"lantern") == Vector3.ZERO)
+	_check("low detail: no enlarged lens, the glow stays", cloth.get_shader_parameter(&"lamp_min_px") == 0.0
+			and cloth.get_shader_parameter(&"lantern").x > 0.0 and cloth.get_shader_parameter(&"hem_lights").x > 0.0)
 	view.present(frame, 0.0, true)
-	_check("unlit by day", cloth.get_shader_parameter(&"lamp_light") == Vector3.ZERO)
+	_check("unlit by day", cloth.get_shader_parameter(&"lamp_light") == Vector3.ZERO
+			and cloth.get_shader_parameter(&"lantern") == Vector3.ZERO and cloth.get_shader_parameter(&"hem_lights") == Vector3.ZERO)
 	camera.position.z = 300.0
 	view.present(frame, 0.0, true)
 	_check("one draw far away", far.visible and not canopy.visible and not figure.visible)
@@ -180,7 +182,8 @@ func _run() -> void:
 	frame.slots[0] = _slot("landed", 1.0, 1.0)
 	view.present(frame, 1.0, false)
 	_check("cloth lies downwind", body.global_basis.x.is_equal_approx(Vector3.RIGHT))
-	_check("no glow on the ground", cloth.get_shader_parameter(&"lantern") == Vector3.ZERO)
+	_check("a weaker glow on the ground", cloth.get_shader_parameter(&"lantern").x > 0.0
+			and cloth.get_shader_parameter(&"lantern").x < flying_glow)
 	var slope := Vector3(-0.4, 1, 0).normalized()
 	frame.slots[0].normal = slope
 	view.present(frame, 1.0, false)

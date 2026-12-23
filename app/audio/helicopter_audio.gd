@@ -1,5 +1,6 @@
 ## AUD-15: the rotorcraft route shares the spatial mix; rotor speed stays authoritative.
 extends Node
+const World := preload("res://render/world/world.gd")
 const Soundscape = preload("res://audio/soundscape.gd")
 const Powertrain = preload("res://audio/powertrain_audio.gd")
 const Frames = preload("res://render/frames.gd")
@@ -60,7 +61,7 @@ func snapshot() -> Dictionary:
 		source = Frames.ned_to_render(position), listener = flight._camera.global_position,
 		source_velocity = hub_velocity, time = session.sim.time(), paused = session.sim.paused,
 		airspeed = (velocity - wind).length(), wind_speed = wind.length(), wind_direction = wind,
-		blades = 2, sun_elevation = float(flight._lighting_snapshot.get("sun_elevation_deg", 45.0)),
+		blades = 2, sun_elevation = World.aircraft_sun_elevation(flight._lighting_snapshot),
 	}
 
 

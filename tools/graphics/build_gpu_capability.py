@@ -269,8 +269,16 @@ DOCUMENT = {
     "anchor": {
         "gpu": "NVIDIA GeForce RTX 3090", "rel": 1.0,
         "high_gpu_ms_1080p": 1.07, "high_gpu_ms_2160p": 3.09,
-        "fixed_ms": 0.40, "ms_per_megapixel": 0.325,
         "source": "docs/research/visual-quality-implementation/VQ-07/rtx3090-matrix-2026-11-17/README.md",
+    },
+    # Automatic High's cost: (fixed_ms + ms_per_megapixel * MP) / rel. Fitted to ground views, the heaviest ordinary
+    # ones; the anchor's scripted circle looks mostly at the sky and predicted about half of this.
+    "high_cost": {
+        "gpu": "NVIDIA GeForce RTX 3060 Ti", "rel": 0.60,
+        "fixed_ms": 1.151, "ms_per_megapixel": 0.591,
+        "measured_gpu_ms": {"1920x1080": 3.91, "2560x1440": 5.69, "3840x2160": 9.98},
+        "note": "mean of runway and chase views, Forward+, Extreme detail, MSAA 4x, High shadows, classic sky by day",
+        "source": "docs/research/god-test/2026-12-23-graphics-options.md",
     },
     "cross_checks": [{
         "gpu": "Apple M1", "renderer": "mobile/metal", "gpu_ms": 23.44, "pixels": [2560, 1600],

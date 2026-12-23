@@ -210,7 +210,7 @@ Require identical source and import hashes, and the same machine and boot (`host
 
 One caster, receiver and light combination has [one direct-shadow owner](../decisions/graphics-policy.md#one-owner-and-one-strength-for-direct-shadows).
 
-**Fixed-wing cue.** In Automatic, a casting world light owns the nearby aircraft shadow. The [Sun cue](../../app/render/shadow.gd) enters across Godot's fade band with `smoothstep(fade_start × range, range, view_depth)` and owns the ground beyond it. Its light direction never drops below 12° elevation, so it can separate from the native shadow at low sun.
+**Fixed-wing cue.** In Automatic, a casting world light owns the nearby aircraft shadow. The [Sun cue](../../app/render/shadow.gd) enters across Godot's fade band with `smoothstep(fade_start × range, range, view_depth)` and owns the ground beyond it. Its light direction never drops below 12° elevation, like every shadow drawn on the ground, so it can separate from the native shadow at low sun. The azimuth is the true one.
 
 **Other vehicles.** The [vehicle cue](../../app/render/vehicle_shadow_cue.gd) works only when projection is enabled and native maps are off, including under ShadowCore. A dirty mask outside the view waits for the next visible pose.
 

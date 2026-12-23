@@ -101,7 +101,9 @@ func _run() -> void:
 	check("history survives checkpoint emission", flight.checkpoint().timeline == timeline)
 	var recorded_history: Variant = JSON.parse_string(flight._trace_meta().get("visual_timeline", ""))
 	check("restored trace embeds the ordered history", Timeline.validate(recorded_history).ok and Timeline.evaluate(recorded_history, sim.tick).config == night)
-	check("replacement keeps scene child count stable", flight.get_child_count() == before.children)
+	var stars: Node = flight.get_node_or_null("Stars")
+	check("LGT-14: a restored night has stars", stars != null and stars.visible)
+	check("replacement adds only the stars", flight.get_child_count() == before.children + 1)
 	flight.lighting_config.local_seconds = 123
 	check("checkpoint refuses unrecorded config edits", flight.checkpoint().is_empty())
 	flight.lighting_config.local_seconds = 0

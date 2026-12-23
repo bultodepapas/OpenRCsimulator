@@ -27,6 +27,7 @@ global uniform float sim_clock;
 #include "res://render/rc_ground_detail.gdshaderinc"
 #include "res://render/grass_canopy.gdshaderinc"
 #include "res://vehicles/ground/track_surface_detail.gdshaderinc"
+#include "res://render/world/dark_haze.gdshaderinc"
 
 // Both low-sun models exclude bare soil. The M2 trial replaces the ordinary canopy term.
 varying float grass_canopy_weight;
@@ -515,7 +516,11 @@ void fragment() {
 	float rim = rim_angular
 		? 1.0 - smoothstep(1.0 / rim_end, 1.0 / rim_start, 1.0 / max(d, 1e-3))
 		: smoothstep(rim_start, rim_end, d);
-	FOG = vec4(haze, max(1.0 - exp(-beta * d), rim));
+	vec3 glow = vec3(0.0);
+	FOG = haze_fog(haze, max(1.0 - exp(-beta * d), rim), glow);
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	EMISSION = glow;
+#endif
 	// DT-MAC-06b D1: no shoreline `discard`. Its mere presence disabled hidden-surface removal on Apple GPUs
 	// (≈ 2 ms per frame at 2560×1600 on an M1); render/lake/lake_world.gd cuts the bank polygon from the mesh.
 }

@@ -72,6 +72,7 @@ static func update_lighting(material: ShaderMaterial, lighting: Dictionary = {})
 		effective_lighting.merge(lighting, true)
 	Atmosphere.apply_haze_uniforms(material, effective_lighting)
 	material.set_shader_parameter("beta", Atmosphere.visual_beta())
+	Atmosphere.update_cloud_shade(material, effective_lighting)
 	_set_lighting_override(material, lighting, "water_roughness", PARAMETER_RANGES.water_roughness)
 	_set_lighting_override(material, lighting, "water_specular", PARAMETER_RANGES.water_specular)
 

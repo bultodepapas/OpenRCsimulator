@@ -1,18 +1,20 @@
 ## TPD-02. Keep the aircraft recipe separate from the optional load. Slot order is release order.
 extends RefCounted
 
-const SIZES := {"small": 0.35, "medium": 0.55, "large": 0.80}
+const Law := preload("res://accessories/parachute/toy_parachute.gd")
+const SIZES := {"tiny": 0.25, "small": 0.35, "medium": 0.55, "large": 0.80, "extra_large": 1.10, "giant": 1.50}
+# These three repeat along the load.
 const ORDER := ["small", "medium", "large", "medium"]
-const COLORS := ["f65a49", "4244a5", "00af9b", "f7b329"]
+const COLORS := ["f65a49", "4244a5", "00af9b", "f7b329", "e83e8c", "2f9e44", "3aa7e8", "8e44ad"]
 const KITS := ["firefly", "lantern", "twin", "lantern"]
 const CREAM := "fff0cc"
 
 
 static func default_slots(count: int) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
-	if count in range(1, ORDER.size() + 1):
+	if count in range(1, Law.MAX_TOYS + 1):
 		for i in count:
-			result.append({size = ORDER[i], primary = COLORS[i], secondary = CREAM})
+			result.append({size = ORDER[i % ORDER.size()], primary = COLORS[i % COLORS.size()], secondary = CREAM})
 	return result
 
 
@@ -29,7 +31,7 @@ static func _rgb(value: Variant) -> bool:
 ## substitute defaults for an explicitly supplied but malformed slot or lamp.
 static func valid(value: Variant) -> bool:
 	if not value is Dictionary or not value.get("count") is int or not value.get("batch") is bool \
-			or value.count < 1 or value.count > ORDER.size() \
+			or value.count < 1 or value.count > Law.MAX_TOYS \
 			or value.size() != 2 + int(value.has("slots")) + int(value.has("lights")) + int(value.has("realism")):
 		return false
 	if value.has("realism") and not value.realism is bool:
@@ -55,7 +57,7 @@ static func recipes(config: Dictionary) -> Array[Dictionary]:
 	for i: int in slots_in_order.size():
 		var spec: Dictionary = slots_in_order[i]
 		result.append({diameter = SIZES[spec["size"]], primary = Color(spec.primary), secondary = Color(spec.secondary),
-			light = KITS[i] if config.get("lights", "auto") != "off" else "off"})
+			light = KITS[i % KITS.size()] if config.get("lights", "auto") != "off" else "off"})
 	return result
 
 

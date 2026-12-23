@@ -6,7 +6,6 @@ that rejected assets do not return, and that the source and runtime manifests st
 """
 import hashlib
 import json
-import re
 import struct
 import tempfile
 import unittest
@@ -20,7 +19,6 @@ else:
 
 ROOT = Path(__file__).resolve().parents[3]
 OUTFITS_DIR = ROOT / "tools/scenery/population/outfits"
-POPULATION_GD = ROOT / "app/scenery/population.gd"
 PEOPLE_DIR = ROOT / "app/assets/scenery/population/people"
 RUNTIME_ROOT = ROOT / "app/assets/scenery/population"
 HUMAN_SOURCES = ROOT / "assets/scenery/population/HUMAN_SOURCES.json"
@@ -36,16 +34,6 @@ def sha256(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def population_outfits():
-    """Pose -> outfit ids from OUTFITS and ZONE_OUTFITS in population.gd."""
-    text = POPULATION_GD.read_text()
-    used = {}
-    for block in ("OUTFITS", "ZONE_OUTFITS"):
-        body = re.search(r"const %s := \{(.*?)\n\}" % block, text, re.S).group(1)
-        for pose, names in re.findall(r'"(standing|sitting|pilot|working)":\s*\[([^\]]*)\]', body):
-            used.setdefault(pose, set()).update(re.findall(r'"([a-z_]+)"', names))
-    return used
-
 
 class OutfitSpecs(unittest.TestCase):
     def setUp(self):
@@ -57,7 +45,8 @@ class OutfitSpecs(unittest.TestCase):
             with self.subTest(outfit=stem):
                 self.assertEqual(spec["id"], stem)
                 self.assertEqual(spec["height"], "natural")
-                self.assertTrue(spec["proxy"].endswith(".proxy"))
+                self.assertEqual(spec["detail"], "full")
+                self.assertIsNone(spec["proxy"], "the finishing stage needs the complete body")
                 self.assertTrue(spec["skin"].endswith(".mhmat"))
                 for key, value in spec["macros"].items():
                     if key == "race":
@@ -65,27 +54,28 @@ class OutfitSpecs(unittest.TestCase):
                     else:
                         self.assertTrue(0.0 <= value <= 1.0, key)
                 files = [asset[1] for asset in spec["assets"]]
-                self.assertIn("low-poly.mhclo", files, "the head rig needs the low-poly eye proxy")
+                self.assertIn("high-poly.mhclo", files, "the head rig is measured on the eyes")
                 for subdir, name, kind in spec["assets"]:
                     self.assertIn(subdir, SUBDIRS)
                     self.assertTrue(name.endswith(".mhclo"))
                     self.assertNotIn(name, REJECTED)
                     self.assertIn(kind, {"Eyes", "Eyebrows", "Eyelashes", "Hair", "Clothes"})
-                for ratio in spec["decimate"].values():
-                    self.assertTrue(0.0 < ratio <= 1.0)
-                for edge in spec["image_max_edge"].values():
-                    self.assertIn(edge, {128, 256, 512, 1024})
+                self.assertEqual(spec["decimate"], {}, "bake_people.py reduces the finished person")
+                self.assertFalse("cap" in spec and "field_hat" in spec)
+                for part in ("cap", "field_hat", "sunglasses"):
+                    for key, value in spec.get(part, {}).items():
+                        if isinstance(value, str):
+                            self.assertRegex(value, r"^#[0-9a-f]{6}$", part + "." + key)
                 for pose_kind in spec.get("pose_files", {}):
                     self.assertIn(pose_kind, {"standing", "seated", "pilot", "working"})
 
     def test_population_and_shipped_files_agree(self):
-        used = population_outfits()
+        used = install_people.population_outfits()
         self.assertEqual(set(used), POSES)
-        expected = set()
-        for pose, outfits in used.items():
+        for outfits in used.values():
             for outfit in outfits:
                 self.assertIn(outfit, self.specs, "Population lists an outfit without a spec: " + outfit)
-                expected.add("%s_%s.glb" % (outfit, pose))
+        expected = set(install_people.shipped_names())
         self.assertEqual({o for names in used.values() for o in names}, set(self.specs), "every outfit spec is used")
         shipped = {path.name for path in PEOPLE_DIR.glob("*.glb")}
         self.assertEqual(shipped, expected, "shipped people GLBs must match Population exactly (no missing, no orphans)")
@@ -110,7 +100,7 @@ class Manifests(unittest.TestCase):
         recorded = json.loads(HUMAN_SOURCES.read_text())["sc_hum_01_transmitter"]["files"]
         current = {path.name: sha256(path) for path in sorted(TRANSMITTER_DIR.glob("Radiolink_T12D.*"))}
         self.assertEqual({name: entry["sha256"] for name, entry in recorded.items()}, current,
-                         "a new transmitter delivery: regenerate both pilots, merge all poses and update HUMAN_SOURCES.json")
+                         "a new transmitter delivery: regenerate the pilots and update HUMAN_SOURCES.json")
 
     def test_atlas_imports_match_their_material_role(self):
         # The normal atlas must import as a normal map and the diffuse atlas must not (a swapped pair renders yellow skin).
@@ -132,7 +122,7 @@ class Manifests(unittest.TestCase):
                 self.assertEqual(len(used_as), 1, "a texture is both diffuse and normal")
                 text = (PEOPLE_DIR / (uri + ".import")).read_text()
                 self.assertIn("compress/normal_map=%d" % (1 if used_as == {"normal"} else 0), text)
-                # People are seen at 2-32 px heads; a 2048 diffuse / 1024 normal import is indistinguishable at
+                # People are seen at 2-52 px heads; a 2048 diffuse / 1024 normal import is indistinguishable at
                 # 5 m and saves 13.7 MB of VRAM (optimization round, 2026-10-25).
                 self.assertIn("process/size_limit=%d" % (1024 if used_as == {"normal"} else 2048), text)
 
@@ -153,8 +143,6 @@ class ManifestRefresh(unittest.TestCase):
         self.people_dir = self.runtime_root / "people"
         self.manifest_path = base / "assets/scenery/population/RUNTIME_MANIFEST.json"
         self.human_sources = base / "assets/scenery/population/HUMAN_SOURCES.json"
-        self.packaged = base / ".tools/sc-hum-authoring/packaged-people/people"
-        self.packaged.mkdir(parents=True)
         self.people_dir.mkdir(parents=True)
         (self.people_dir / "textures").mkdir()
         self.manifest_path.parent.mkdir(parents=True)
@@ -194,7 +182,6 @@ class ManifestRefresh(unittest.TestCase):
             PEOPLE=self.people_dir,
             RUNTIME_MANIFEST=self.manifest_path,
             HUMAN_SOURCES=self.human_sources,
-            PACKAGED=self.packaged,
         ):
             return install_people.main(["--refresh-manifest"])
 

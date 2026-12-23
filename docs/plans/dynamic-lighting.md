@@ -5,43 +5,42 @@
 Step prefix: **LGT**. Owner: Field World with Visual Quality. The [roadmap](../../ROADMAP.md#graphics-landscape-and-readability) sets project priority.
 
 - **How it works today:** [lighting guide](../LIGHTING.md)
-- **Evidence:** [audit](../research/dynamic-lighting/audit-2026-12-22.md) · [repairs](../research/dynamic-lighting/phase-0-2026-12-22.md) · [lamp scale](../research/dynamic-lighting/phase-1-2026-12-23.md) · [exposure](../research/dynamic-lighting/exposure-2026-12-23.md) · [every hour and sky](../research/dynamic-lighting/review-2026-12-23.md)
+- **Evidence:** [audit](../research/dynamic-lighting/audit-2026-12-22.md) · [repairs](../research/dynamic-lighting/phase-0-2026-12-22.md) · [lamp scale](../research/dynamic-lighting/phase-1-2026-12-23.md) · [exposure](../research/dynamic-lighting/exposure-2026-12-23.md) · [every hour and sky, before Phase A](../research/dynamic-lighting/review-2026-12-23.md) · [Phase A](../research/dynamic-lighting/phase-a-2026-12-23.md)
 
-**Status.** The [foundation](#foundation--delivered) is in the game: one lamp scale, exposure that follows the ground, and smooth nights. Phases A to F are open. No pilot has reviewed the new light. Values marked *proposed* are starting points to test.
+**Status.** The [foundation](#foundation--delivered) and [Phase A](#phase-a--right-at-every-hour) are in the game: one lamp scale, exposure that follows the ground, one light calculation for every time choice, and a twilight checked against published measurements. Phases B to F are open. No pilot has reviewed the new light, and High and Mobile have not been drawn since Phase A. Values marked *proposed* are starting points to test.
 
-**Next: [Phase A](#phase-a--right-at-every-hour).** The first flight of a new player uses Evening with a random sky, so the player soon meets a sunset under heavy cloud. That is one of the scenes that looks wrong today.
+**Next: [Phase B](#phase-b--believable-daylight).** Every hour is now plausible, and daylight is the weakest part: shadows are pale, aircraft bellies are flat and an overcast sky still casts a firm shadow. Most flights happen by day.
 
 ## Where we stand
 
 | Subject | Works today | Missing or wrong |
 | --- | --- | --- |
-| Sun, moon, stars | Real positions for a date and place, phases, eclipses, glare that hides a model crossing the sun | Natural Random and paused time edits have no moon (LGT-14) |
-| Exposure | Follows the light on the ground, the sky card and the floods in view. Ignores flashes | Late twilight comes out darker than a moonless night (LGT-31). Fixed Day does not adapt to a storm (LGT-23) |
+| Sun, moon, stars | Real positions for a date and place, phases, eclipses, glare that hides a model crossing the sun. The same in every session with a clock time | – |
+| Exposure | Follows the light on the ground, the sky card and the floods in view. Ignores flashes. The ground only gets darker as the sun goes down | Fixed Day does not adapt to a storm (LGT-23) |
 | Daylight | Total light is close to published values | Fill is too strong and has no direction, so shadows are pale and bellies are flat (LGT-21, LGT-22) |
-| Weather | Nine sky cards dim sun, fill and sky. Clouds move and shade the ground | Clouds do not soften shadows (LGT-23). The sunset glow ignores the card (LGT-15). Vehicles, trees and buildings receive no cloud shade (LGT-24) |
-| Twilight | Smooth change from sun to moon | Light is 3 to 10 times too strong, then turns magenta and red (LGT-31) |
-| Air | One haze colour that matches the horizon, warmer toward the sun | On Standard it breaks into red bands in late twilight and goes black at night (LGT-18). No change of colour with distance, no height, no morning haze (LGT-32, LGT-33) |
+| Weather | Nine sky cards dim sun, fill, sky and the sunset glow. Clouds move and shade ground and lake | Clouds do not soften shadows (LGT-23). Vehicles, trees and buildings receive no cloud shade (LGT-24) |
+| Twilight | Smooth and blue from sunset to night. Its fall and its directions follow published measurements | Its level is several times too strong at sunset, because it is tied to the Day fill (LGT-21). On a held time the tone curve changes at −1° (LGT-26) |
+| Air | One haze colour that matches the horizon, warmer toward the sun, at every hour | No change of colour with distance, no height, no morning haze (LGT-32, LGT-33) |
 | Contact | Sun shadows on every renderer. Ambient occlusion on High | Nothing holds a vehicle to the ground once the sun shadow is gone (LGT-43) |
 | Lamps | One table in candela and one limit for pools of light | Lenses, halos, switching hours and light budgets still differ by family (Phase E) |
 
 ### By hour and sky
 
-This table shows where to look first. Levels were [calculated for every hour and card](../research/dynamic-lighting/review-2026-12-23.md), and the main cases were drawn. *Flat* means that light and shade differ too little. On Standard, distant land also turns black at every night hour (LGT-18).
+This table shows where to look first. An [automatic check](../../app/tests/test_exposure_meter.gd) covers every card at every sun height. *Flat* means that light and shade differ too little.
 
-| Sky | Day | Golden hour | Sunset, blue hour | Sun −8° to −13° | Full moon | No moon |
+| Sky | Day | Golden hour | Sunset, blue hour | Late twilight | Full moon | No moon |
 | --- | --- | --- | --- | --- | --- | --- |
-| Open: Classic, Clear, Cirrus, Fair cumulus, Distant storm | Flat | Flat | Good colour; the horizon is close to white | **Wrong:** dark field, red fill and red bands | Works | Works |
-| Heavy: Broken, Overcast, Building and Electrical storm | **Wrong:** firm sun shadow | **Wrong:** firm shadow, glow through the deck | **Wrong:** white horizon, black field | **Wrong** | Firm moon shadow | Works |
-| Any sky in Natural Random or after a paused time edit | As above, constant exposure | Too dark | **Wrong:** almost black | **Wrong** | **Wrong:** no moon | **Wrong:** lamps 1,000 times too weak or too strong |
+| Open: Classic, Clear, Cirrus, Fair cumulus, Distant storm | Flat | Flat | Good | Good | Works | Works |
+| Heavy: Broken, Overcast, Building and Electrical storm | **Wrong:** firm sun shadow | **Wrong:** firm shadow | Good | Good | Firm moon shadow | Works |
 
 ### By place
 
 | Place | Light today | Missing |
 | --- | --- | --- |
-| Club field | Everything in this plan, all lamps and the campfire | RC circuit tunnel glows with a fixed level (LGT-17) |
+| Club field | Everything in this plan, all lamps and the campfire | – |
 | Green Paradise | Sun, sky and haze | No field lamps, so night has only the vehicle's own (LGT-59) |
 | Kyoto (experimental) | Sun and sky over photographs with sunlight already in them | Lanterns do not glow; no cloud shade (LGT-59) |
-| Phoenix imports | A fixed photograph as sky and distance | The photograph ignores the hour and burns white at night (LGT-17) |
+| Phoenix imports | A photograph as sky and distance. It darkens and takes colour with the horizon of the chosen hour | The sun, clouds and shadows in the photograph never move. No stars |
 
 ## Working decisions
 
@@ -64,11 +63,11 @@ The owner can change them; note the reason here.
 | Phase | What the player gains | Subphases | Needs | Size¹ |
 | --- | --- | --- | --- | --- |
 | [Foundation](#foundation--delivered) **(delivered)** | Night driving, readable dusk, smooth night skies | – | – | – |
-| [A · Right at every hour](#phase-a--right-at-every-hour) | No sky or hour looks broken | A1 check · A2 sunset and twilight · A3 one route · A4 stale light | – | Medium |
-| [B · Believable daylight](#phase-b--believable-daylight) | Deep shadows, shaped aircraft, real overcast | B1 sky light · B2 clouds · B3 final look | A1, A2 | Medium |
-| [C · Air and golden hours](#phase-c--air-and-golden-hours) | Blue distance, sunsets and dawns worth a flight | C1 distance · C2 low sun · C3 night eyes | A2, B1 | Large |
+| [A · Right at every hour](#phase-a--right-at-every-hour) **(delivered)** | No sky or hour looks broken | – | – | – |
+| [B · Believable daylight](#phase-b--believable-daylight) | Deep shadows, shaped aircraft, real overcast | B1 sky light · B2 clouds · B3 final look | – | Medium |
+| [C · Air and golden hours](#phase-c--air-and-golden-hours) | Blue distance, sunsets and dawns worth a flight | C1 distance · C2 low sun · C3 night eyes | B1 | Large |
 | [D · Contact and surfaces](#phase-d--contact-and-surfaces) | Vehicles sit on the ground; paint and film react to light | D1 shadows · D2 highlights and film | B1 | Medium |
-| [E · Night and lamps](#phase-e--night-and-lamps) | Lamps light the world around them, everywhere | E1 one look · E2 one budget · E3 real spill · E4 every vehicle and place | A3 for the snapshot route | Large |
+| [E · Night and lamps](#phase-e--night-and-lamps) | Lamps light the world around them, everywhere | E1 one look · E2 one budget · E3 real spill · E4 every vehicle and place | – | Large |
 | [F · Spectacle](#phase-f--spectacle) | Sunbreaks, storm light, wet runways, HDR | – | B, C, E | Large |
 
 ¹ Small: a few files, one owner. Medium: several owners. Large: a new subsystem. Planning estimates.
@@ -84,7 +83,7 @@ The owner can change them; note the reason here.
 
 | Step | In the game | Left open |
 | --- | --- | --- |
-| **LGT-01** · Reference set | [capture_lighting.gd](../../app/tests/capture_lighting.gd) draws field, crash and trucks at eight times, with grey-card readings. [How to run it](../tools/graphics.md#lighting-reference-set) | Heavy cloud at sunset, dawn and late twilight are not in the set (LGT-07) |
+| **LGT-01** · Reference set | [capture_lighting.gd](../../app/tests/capture_lighting.gd) draws field, crash and trucks at twelve times, with grey-card readings. [How to run it](../tools/graphics.md#lighting-reference-set) | – |
 | **LGT-02, 03, 05** · Trucks, crash fire, glow | Beams in candela, lenses and flames that keep their brightness on screen, no glow pass | Trucks still carry one hidden fill lamp, `NightSkyFill` (LGT-12) |
 | **LGT-04** · Smooth night | High and Mobile store night light brighter and divide exposure by the same factor. [How](../LIGHTING.md#night-light-on-high-and-mobile) | The ray-tracing engine build, with [ray-traced realism](ray-traced-realism.md) |
 | **LGT-06** · Cost baseline | [benchmark_lighting.gd](../../app/tests/benchmark_lighting.gd), measured on an RTX 3060 Ti | UHD 630 and M1 |
@@ -99,45 +98,33 @@ Linear value of an 18% grey card on level ground, after exposure and before the 
 | Time | Target | Now |
 | --- | ---: | ---: |
 | Day, sun 45° | 0.12–0.14 | 0.127 |
-| Golden hour, 5° | 0.08 or more | 0.062 |
-| Sunset, 0° | 0.05 or more | 0.037 |
-| Blue hour, −4° | 0.025 or more | 0.024 |
-| Late twilight, −8° to −13° | Never below the moonless night | **0.001–0.003** |
+| Golden hour, 6° | 0.08 or more | 0.059 |
+| Sunset, 0° | 0.05 or more | 0.043 |
+| Blue hour, −4° | 0.025 or more | 0.031 |
+| Late twilight, −8° to −13° | Never below the moonless night | 0.018–0.004 |
 | Full moon | 0.015–0.025 | 0.016 |
 | No moon, floods off | 0.003–0.005 | 0.003 |
 
 Golden hour and sunset stay below target on purpose: more exposure [bleached the sky](../research/dynamic-lighting/exposure-2026-12-23.md#against-the-targets). Try again after LGT-21 lowers the sky's share of the light.
 
+<a id="a1--check-first"></a>
+<a id="a2--sunset-and-twilight"></a>
+<a id="a3--one-route"></a>
+<a id="a4--stale-light"></a>
+
 ## Phase A · Right at every hour
 
-**Exit.** An automatic check passes for every sky card at every sun height, and no scene in the extended reference set has a white horizon under a full deck, a red field, banded haze or a lamp that ignores the hour.
+Delivered. [Results, pictures and what was not checked](../research/dynamic-lighting/phase-a-2026-12-23.md)
 
-### A1 · Check first
-
-| Step | Work | Done when |
+| Step | In the game | Left open |
 | --- | --- | --- |
-| **LGT-07** · Every hour, every sky | Extend [test_exposure_meter.gd](../../app/tests/test_exposure_meter.gd) to nine cards, sun from 60° to −18°, with and without a moon. Today it checks that *exposure* only rises, not that the *ground* looks right, and only for Classic. Check that the grey card never falls below its moonless-night value, that the drawn sky stays under the limit the meter assumes, and that the fill colour is never redder than it is blue below −4°. Add Dawn, late twilight (−10°), and Overcast and Electrical Storm at sunset to the LGT-01 set | The test names the card and hour that fail. It fails today for LGT-15 and LGT-31 and passes after them |
-
-### A2 · Sunset and twilight
-
-| Step | Work | Done when |
-| --- | --- | --- |
-| **LGT-15** · Weather dims the glow | The meter assumes that a card dims the whole sky. The sunward glow is drawn at full strength (`_visual_lobe_linear()` in [atmosphere.gd](../../app/render/atmosphere.gd)), so it burns out: 2 times over the limit under Overcast and 5.6 times under Electrical Storm. Scale the glow by the card and by cloud cover in the sky and in the haze shaders. Under a full deck, take the pink off the cloud base as well | Drawn and metered sky agree within 5% for all nine cards. An overcast sunset is grey and dim, with a readable field |
-| **LGT-31** · Honest twilight | Repair the cause, the offline [sky table](../../tools/world/sky_table.py), at no runtime cost. **Colour:** it samples 680, 550 and 440 nm and uses them as red, green and blue. That turns the fill magenta at −8° and red at −10°. [Fifteen wavelengths](../../research/dynamic-lighting/twilight_spectrum.py) keep it blue to −8° and remove most of the red below. **Level:** compare sunset and −6° with published light. **Glow:** below −4° the sunward horizon is 26 to 900 times brighter than the fill, and the sky limit then darkens the field. Check that ratio against a measured twilight sky before changing it. Then remove the hand-set [twilight palette](../../app/render/landscape_upgrade/twilight_palette.gd) if it is no longer needed | Light at sunset and −6° within a factor of two of published values. Zenith stays blue at sunset. LGT-07 passes for late twilight. Noon and night do not change |
-| **LGT-18** · Haze that survives the dark | On Standard the engine packs `FOG` into 16-bit floats before exposure. Below 0.000061 a colour channel becomes zero, so in late twilight the mountain turns [red with a straight edge](../research/dynamic-lighting/review-2026-12-23.md#haze-that-breaks-into-bands), and at night distant land fades to black. Mix the haze inside our six haze shaders at full precision on that renderer. Then measure what remains on ordinary materials, which use the engine's own fog | No band or straight edge on ridge and ground from −4° to −18°. At full moon a far wall reads within 20% of High |
-
-### A3 · One route
-
-| Step | Work | Done when |
-| --- | --- | --- |
-| **LGT-14** · Snapshots use the Field World sky | Natural Random, paused time edits and **View at night** use a second calculation with constant exposure. Send them through [sky_state.gd](../../app/render/world/sky_state.gd). Keep their clock, checks and saved format. This removes five faults at once: no moon; landing lights close to invisible; field lamps multiplied by 1,000, but not updated after a paused edit; real runway lamps that miss the gain and still [hide the painted pools](../../app/render/landscape_upgrade/runway_lamps.gd); and daytime fill at night under every card except Classic | Natural Random at night has a moon, working lamps and a dark storm. Old configurations load. This is the lighting part of [FW-MOON-09](moon.md#open-work-and-owner-decisions) |
-
-### A4 · Stale light
-
-| Step | Work | Done when |
-| --- | --- | --- |
-| **LGT-16** · Light that stays up to date | **Lake:** the [water material](../../app/render/lake/water_material.gd) receives no cloud shade until the player edits the sky. **Evening flow:** baked ground shadows of scenery keep the direction and strength of the first minute, because time flow never calls `commit_lighting` in [field.gd](../../app/render/field.gd). Update them in steps, or fade them out where real shadow maps cover them. **Low sun:** projected shadows hold the sun at 12° or higher, so below that they point away from the lit side; choose one rule with [shadows](shadows.md) | One cloud edge crosses shore and lake together. After an Evening flow the scenery shadows match a held Sunset |
-| **LGT-17** · Nothing glows by accident | Fixed glow turns white at night exposure. Found in the [circuit tunnel](../../app/vehicles/ground/track_tunnel.gdshader), the [Phoenix panorama](../../app/landscapes/phoenix_flight.gdshader), the HX-700 status lens and 16 paint shaders for the Ion R5, the airship, Mega Stick and Turbo Lumber. Give each a level on screen through [exposure.gd](../../app/render/world/exposure.gd). Add a test that fails for `EMISSION` or an unshaded colour without an exposure term | The test passes with a short list of reasons. Each paint is drawn at Day and No moon |
+| **LGT-07** · Every hour, every sky | [test_exposure_meter.gd](../../app/tests/test_exposure_meter.gd) checks nine cards, sun from 60° to −18°, with and without a moon. It names the card and hour that fail | – |
+| **LGT-15** · Weather dims the glow | A card and its cloud deck dim the sunset glow in sky and haze. The exposure meter reads the same values that are drawn | The deck still lets a firm sun shadow through (LGT-23) |
+| **LGT-31** · Honest twilight | The [sky table](../../tools/world/sky_table.py) uses 15 wavelengths and a glow fitted to measurements from 1952. [twilight_check.py](../../tools/world/twilight_check.py) compares it with published light in every test run | The table is anchored to the Day look, so its level keeps the excess of the Day fill (LGT-21) |
+| **LGT-18** · Haze that survives the dark | Six haze shaders mix dark haze at full precision on Standard. [How](../LIGHTING.md#shadows-clouds-and-air) | Ordinary materials still use the engine's 16-bit fog. Compare a far wall with High at full moon |
+| **LGT-14** · One route | Natural Random, paused time edits and **View at night** use the Field World sky, exposure, moon and lamps. Their clock, checks and saved format did not change | Saving a resolved moon: [FW-MOON-09](moon.md#open-work-and-owner-decisions) |
+| **LGT-16** · Light that stays up to date | The lake has cloud shade from the first frame. Baked scenery shadows follow a flowing sun. One rule holds for low sun: [shadows drawn on the ground keep the sun at 12° or higher](../LIGHTING.md#shadows-clouds-and-air) | – |
+| **LGT-17** · Nothing glows by accident | Paints, imported glowing materials, lenses, the circuit tunnel and the Phoenix photograph follow exposure or the light of the hour. [test_steady_glow.gd](../../app/tests/test_steady_glow.gd) fails for a shader with a fixed glow | A pilot's view of the glowing paints at night |
 
 <a id="phase-2--believable-daylight"></a>
 
@@ -251,14 +238,14 @@ Try 2 as an experiment with a clear stop: if any distant object pulses, choose 3
 | Step | Work | Done when |
 | --- | --- | --- |
 | **LGT-51** · Cost per lamp | [Measure](local-lights.md#measure-cost-against-light-count) time against lamp count and type | A cost table per renderer replaces the provisional limits |
-| **LGT-52** · One allocator | Merge the two budget systems in [app/render/lighting/](../../app/render/lighting/) into one list that ranks every lamp. Today one ranks field lamps, the other ranks aircraft spill, the rest are only [counted](../../app/render/lighting/scene_light_occupancy.gd), and with the default Automatic neither the ranking nor the count runs. Correct the limit for Compatibility: the project sets 16 lamps per mesh, but code and data still plan for 8 and drop truck tail pools. Eleven files in that folder are [pinned by hash](../../app/data/aircraft_customization.json), so refresh the pins in the same change | One list, one priority order, no lamp counted twice. Landing light, head and brake lamps always win |
+| **LGT-52** · One allocator | Merge the two budget systems in [app/render/lighting/](../../app/render/lighting/) into one list that ranks every lamp. Today one ranks field lamps, the other ranks aircraft spill, the rest are only [counted](../../app/render/lighting/scene_light_occupancy.gd), and with the default Automatic only the aircraft ranking runs. Correct the limit for Compatibility: the project sets 16 lamps per mesh, but code and data still plan for 8 and drop truck tail pools. Eleven files in that folder are [pinned by hash](../../app/data/aircraft_customization.json), so refresh the pins in the same change | One list, one priority order, no lamp counted twice. Landing light, head and brake lamps always win |
 
 ### E3 · Light that lands on things
 
 | Step | Work | Done when |
 | --- | --- | --- |
 | **LGT-53** · Lamps that light their surroundings | Finish the open rows in [local lights](local-lights.md#open-work): strobes on the ground, helicopter tail, beacon and blade lamps, airship, hangar, parked aircraft, and the tunnel lamps of the RC circuit | Receiver tests pass on Compatibility, Mobile and Forward+ |
-| **LGT-54** · A few real shadows at night | High and Ultra already draw shadows for shelter lamps, the flag beacon and aircraft spill. Add people, and grant one shared budget to the most important nearby lamps, redrawn only when something moves. Landing-light shadows on Standard were rejected for cost | A person and a wing cast a shadow from the shelter lamp. At most 0.5 ms p95 |
+| **LGT-54** · A few real shadows at night | Shelter lamps and the flag beacon already cast at High and Ultra shadow quality, on High and Mobile. Aircraft spill casts there too, when aircraft lighting quality is High. Add people, and grant one shared budget to the most important nearby lamps, redrawn only when something moves. Landing-light shadows on Standard were rejected for cost | A person and a wing cast a shadow from the shelter lamp. At most 0.5 ms p95 |
 | **LGT-55** · Beams in the air | Simple light cones for landing lights, headlights and the beacon, stronger in haze (LGT-33). No volumetric fog | The approach beam is visible from the side in haze and absent in clear air |
 | **LGT-57** · Soft smoke and flame edges | Smoke and flame sprites end in a [hard straight line](../research/dynamic-lighting/phase-0-2026-12-22.md#new-findings) where they meet the ground. Try Godot's proximity fade and measure it on each renderer | No straight edge at a night crash or behind a truck. Cost recorded |
 
@@ -266,7 +253,7 @@ Try 2 as an experiment with a clear stop: if any distant object pulses, choose 3
 
 | Step | Work | Done when |
 | --- | --- | --- |
-| **LGT-59** · Night for everyone | **Vehicles:** orientation lamps for multirotors, which have only status LEDs; a light key for the airship pilot. **Places:** runway and pilot-station lamps for Green Paradise; glowing lanterns in Kyoto. **Sessions:** runway stakes, beacon and fireflies appear only in airplane flights; decide which belong in the others | Each vehicle family can be flown at night at the Club field and Green Paradise, and the pilot can tell which way it points |
+| **LGT-59** · Night for everyone | **Vehicles:** orientation lamps for multirotors, which have only status LEDs; a light key for the airship pilot. **Places:** runway and pilot-station lamps for Green Paradise; glowing lanterns in Kyoto. **Sessions:** a real lamp on every stake, REIL, the beacon and fireflies appear only in airplane flights. Other sessions have stake markers, painted pools and one real light at the nearest stake. Decide what belongs in each | Each vehicle family can be flown at night at the Club field and Green Paradise, and the pilot can tell which way it points |
 
 ## Phase F · Spectacle
 
@@ -290,10 +277,10 @@ These steps keep their IDs from the former time-of-day plan. Clock, controls and
 | --- | --- | --- |
 | TOD-01 | Compare sky update modes on UHD 630 and M1 | LGT-06 |
 | TOD-03b | Calibrate daylight, twilight and night curves on a reference display | LGT-31, LGT-21 |
-| TOD-07 | Owner review of selectable time, night readability and an exported build | Exit of Phase A |
-| TOD-09c2 | Run a flowing sky through Home, pause, restart and saved checkpoints: exact fractional time, edits, midnight and year change. The Evening flow (FW-61) does not prove this | Stays TOD, after LGT-14 |
+| TOD-07 | Owner review of selectable time, night readability and an exported build | Now possible |
+| TOD-09c2 | Run a flowing sky through Home, pause, restart and saved checkpoints: exact fractional time, edits, midnight and year change. The Evening flow (FW-61) does not prove this | Stays TOD |
 | TOD-09d | Choose further time speeds. 30× is a candidate | Stays TOD, with LGT-36 |
-| TOD-10, 11, 12 | Moon, night and glare on the snapshot route | LGT-14 |
+| TOD-10, 11, 12 | Night and glare review for Natural Random and paused edits, which now use the Field World sky and moon | – |
 
 Keep sky time outside the physical weather identity and aircraft state. Compare captures at equal simulation ticks.
 

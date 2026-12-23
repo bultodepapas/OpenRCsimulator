@@ -1,4 +1,5 @@
-## Bake the working and standing SC-HUM-07 variants into unindexed, local-space cell arrays.
+## Superseded by tools/scenery/population/low_people.gd (SC-HUM-14), which also ships the pilots and seated people.
+## Do not run this over the current resource. It baked the working and standing SC-HUM-07 variants into unindexed, local-space cell arrays.
 extends SceneTree
 
 const Reduce := preload("reduce_indices.gd")

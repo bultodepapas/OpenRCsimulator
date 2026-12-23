@@ -76,7 +76,7 @@ struct Flight {
 
 // An open canopy settles where weight equals drag; the exact split has a small, known offset at this tick length.
 void settling() {
-	for (const double size : {0.35, 0.55, 0.80}) {
+	for (const double size : kSizes) {
 		Flight flight(config({size}));
 		flight.drop_from(0, 0, 150, 20, -2);
 		flight.run(12 * 240);
@@ -182,7 +182,7 @@ void malformed() {
 	check(drop.advance(1, nullptr, 0) == -1 && !drop.press(0), "an unconfigured law refuses");
 	std::vector<double> rows(drop.poses_size());
 	drop.poses(rows.data());
-	for (auto sizes : {std::vector<double>{}, {0.35, 0.35, 0.35, 0.35, 0.35}, {0.5}, {nan}}) {
+	for (auto sizes : {std::vector<double>{}, std::vector<double>(kMaxToys + 1, 0.35), {0.5}, {nan}}) {
 		check(*drop.configure(config(sizes)) != '\0', "refuses sizes");
 	}
 	for (const double scale : {nan, inf, 0.0, 5.1}) {

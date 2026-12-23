@@ -1,6 +1,6 @@
 {
   "id": "woman_tee",
-  "notes": "Club member: tucked t-shirt, cargo pants, sneakers, ponytail. Fuller eyebrows instead of a thin line (SC-HUM-07-R2). Stands with her weight on one leg (CC0 standing03, SC-HUM-07-R3).",
+  "notes": "Club member: teal t-shirt, jeans, sneakers, sunglasses and a ponytail.",
   "macros": {
     "gender": 0.0,
     "age": 0.45,
@@ -13,13 +13,17 @@
       "african": 0.2
     }
   },
-  "proxy": "female1605.proxy",
   "skin": "young_caucasian_female.mhmat",
   "assets": [
     [
       "eyes",
-      "low-poly.mhclo",
+      "high-poly.mhclo",
       "Eyes"
+    ],
+    [
+      "eyelashes",
+      "eyelashes01.mhclo",
+      "Eyelashes"
     ],
     [
       "eyebrows",
@@ -33,49 +37,48 @@
     ],
     [
       "clothes",
-      "toigo_basic_tucked_t-shirt.mhclo",
+      "male_casualsuit06.mhclo",
       "Clothes"
     ],
     [
       "clothes",
-      "cortu_cargo_pants.mhclo",
-      "Clothes"
-    ],
-    [
-      "clothes",
-      "shoes03.mhclo",
+      "shoes06.mhclo",
       "Clothes"
     ]
   ],
   "image_max_edge": {
-    "skins": 512,
-    "clothes": 512,
-    "hair": 512,
-    "eyes": 256,
-    "other": 256
+    "skins": 2048,
+    "clothes": 2048,
+    "hair": 2048,
+    "eyes": 2048,
+    "other": 2048
   },
   "height": "natural",
-  "decimate": {
-    "male1591": 0.62,
-    "female1605": 0.62,
-    "polo": 0.5,
-    "cargo": 0.75,
-    "shorts": 0.7,
-    "t-shirt": 0.6,
-    "worksuit": 0.6,
-    "casualsuit": 0.6,
-    "boots": 0.25,
-    "shoes": 0.35,
-    "flats": 0.45,
-    "short0": 0.3,
-    "ponytail": 0.3,
-    "cap": 0.5,
-    "beard": 0.4,
-    "glasses": 0.35
-  },
   "pose_files": {
     "seated": "callharvey3d_sittingnatural",
     "standing": "standing03"
   },
-  "eye_texture": "blue_eye.png"
+  "eye_texture": "blue_eye.png",
+  "proxy": null,
+  "detail": "full",
+  "decimate": {},
+  "skin_tone": [
+    0.92,
+    0.83,
+    0.78
+  ],
+  "smile_m": 0.002,
+  "sunglasses": {
+    "frame": "#1c1c20",
+    "lens": "#1a1c20",
+    "width": 0.026,
+    "height": 0.018
+  },
+  "split_suit": [
+    "top",
+    "bottom"
+  ],
+  "reweave": {
+    "suit_top": "#4f7f7a"
+  }
 }

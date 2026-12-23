@@ -54,11 +54,17 @@ class GpuCapabilityTableTests(unittest.TestCase):
             self.assertGreater(abs(check["anchor_ms"] / m1["rel"] / check["frame_ms"] - 1.0), 0.05, check["renderer"])
         self.assertEqual(next(row for row in document["rows"] if row["id"] == "apple_m2")["correction"], 1.0)
 
-    def test_anchor_fit_reproduces_both_measurements(self) -> None:
-        anchor = json.loads(TABLE.read_text(encoding="utf-8"))["anchor"]
-        for pixels, measured in ((1920 * 1080, anchor["high_gpu_ms_1080p"]), (3840 * 2160, anchor["high_gpu_ms_2160p"])):
-            predicted = anchor["fixed_ms"] + anchor["ms_per_megapixel"] * pixels / 1e6
-            self.assertAlmostEqual(predicted, measured, delta=0.05)
+    def test_high_cost_reproduces_its_measurements(self) -> None:
+        # In-sample consistency (not validation): one GPU at three output sizes, within 3%.
+        document = json.loads(TABLE.read_text(encoding="utf-8"))
+        cost = document["high_cost"]
+        row = next(row for row in document["rows"] if row["id"] == "rtx_3060_ti")
+        self.assertEqual(cost["rel"], row["rel"] * row["correction"], "refit high_cost when this card's rel changes")
+        self.assertEqual(len(cost["measured_gpu_ms"]), 3)
+        for size, measured in cost["measured_gpu_ms"].items():
+            width, height = map(int, size.split("x"))
+            predicted = (cost["fixed_ms"] + cost["ms_per_megapixel"] * width * height / 1e6) / cost["rel"]
+            self.assertLess(abs(predicted / measured - 1.0), 0.03, size)
 
 
 if __name__ == "__main__":

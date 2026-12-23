@@ -23,11 +23,16 @@ uniform vec3 lamps = vec3(0.0); // right, left and top lamp fitted
 uniform vec3 lamp_light = vec3(0.0); // linear, already divided by exposure
 uniform float lamp_min_px = 0.0;
 uniform vec3 lantern = vec3(0.0); // linear light that the lantern throws into the cloth
+uniform vec3 hem_lights = vec3(0.0); // linear light of the small lamps sewn round the hem
 
 const float LINE_WIDTH = 0.0011;
 const float LINE_SHOWS_PX = 30.0; // canopy size where thin lines have faded out, and where they are complete
 const float LINE_FULL_PX = 90.0;
 const float LENS_R = 0.0036;
+const float HEM_LAMPS = 3.0; // in each of the eight panels
+const float HEM_LAMP_R = 0.009;
+const float HEM_HALO_R = 0.038; // the cloth that each one lights round itself
+const vec2 PANEL_M = vec2(0.39, 0.60); // one panel's width at the hem and its length, for a canopy of 1 m
 const float GLOW_R = 0.013; // a lens spread wider than this gets dimmer, like the aircraft's lamps
 
 varying flat int kind; // 0 cloth, 1 line, 2 figure
@@ -120,8 +125,19 @@ void fragment() {
 		BACKLIGHT = cloth * 0.42; // thin nylon against the sun
 		ROUGHNESS = 0.78;
 		SPECULAR = 0.35;
-		float lit = (1.0 - smoothstep(0.15, 1.0, UV.y)) * (FRONT_FACING ? 0.45 : 1.0);
-		EMISSION = encode_lit_for_engine(lantern * (cloth + 0.04) * lit);
+		float lit = mix(1.0, 0.45, smoothstep(0.15, 1.0, UV.y)) * (FRONT_FACING ? 0.70 : 1.0);
+		vec3 glow = lantern * (cloth + 0.04) * lit;
+		if (hem_lights.r > 0.0) {
+			// A lamp smaller than a pixel spreads over it and gets dimmer, so the ring neither flickers nor grows.
+			vec2 off = vec2((fract(UV.x * HEM_LAMPS) - 0.5) / HEM_LAMPS, UV.y - 0.965) * PANEL_M * size;
+			float pixel = length(fwidth(UV) * PANEL_M) * size;
+			float radius = max(HEM_LAMP_R, 0.8 * pixel);
+			float away = length(off);
+			float lamp = (1.0 - smoothstep(0.6 * radius, radius, away)) * min(1.0, GLOW_R * GLOW_R / (radius * radius));
+			float halo = exp(-away * away / (HEM_HALO_R * HEM_HALO_R)) * (1.0 - smoothstep(0.5, 2.0, pixel / HEM_HALO_R));
+			glow += hem_lights * (lamp + 0.30 * halo * cloth);
+		}
+		EMISSION = encode_lit_for_engine(glow);
 	} else if (kind == 1) {
 		ALBEDO = vec3(0.80, 0.80, 0.76);
 		ROUGHNESS = 0.9;

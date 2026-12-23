@@ -135,7 +135,8 @@ func _check_shelter_tiers(field: Dictionary, source: Dictionary, layout: Diction
 
 func _check_static_crew() -> void:
 	var crew := load(Scenery.PitCrew.PATH) as Scenery.PitCrew
-	check(crew != null and crew.poses.size() == 5, "five baked pit outfits")
+	check(crew != null and crew.poses.size() == Population.human_assets().filter(func(key: String) -> bool: return not "@" in key).size(),
+		"a baked Low mesh for every person")
 	if not crew: return
 	for key: String in crew.poses:
 		var pose: Dictionary = crew.poses[key]
@@ -152,7 +153,7 @@ func _check_static_crew() -> void:
 				bounds = bounds.expand(pos[j])
 				if face.length_squared() >= 1e-12 and face.dot(normals[j]) <= 0.0: reversed += 1
 		check(reversed == 0, "static crew face normals " + key)
-		check(absf(bounds.position.y) < 0.003 and bounds.end.y > 1.5, "grounded crew silhouette " + key)
+		check(absf(bounds.position.y) < 0.003 and bounds.end.y > (1.2 if key.begins_with("sitting/") else 1.5), "grounded crew silhouette " + key)
 
 
 func _check_loaded_tier(root: Node3D, tier: String) -> void:

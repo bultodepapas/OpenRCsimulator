@@ -638,6 +638,591 @@
         }
       ],
       "step": "SC-HUM-06 work pose (shared people atlas)"
+    },
+    "people/pilot_polo_high.glb": {
+      "source": "pilot_polo_high.gltf",
+      "source_sha256": "224ad9dc318aadf956da0c16a4c60022cfb97c336e4929be9bb95a6ebd4d56d4",
+      "output": "people/pilot_polo_high.glb",
+      "output_sha256": "56f286ceb5af5251fe9514c81c6f832249bbae39e9a5bbc7513a30f4278130a3",
+      "geometry_bytes": 1192456,
+      "images": [
+        {
+          "name": "",
+          "path": "people/textures/e2f0069b35bc2e09b5751244daaed3d3fd1c69d30e7e1d826a2c71ea4520543b.png",
+          "sha256": "e2f0069b35bc2e09b5751244daaed3d3fd1c69d30e7e1d826a2c71ea4520543b",
+          "bytes": 4200908
+        },
+        {
+          "name": "",
+          "path": "people/textures/4c2f78c9f54b2e0c61c2b8797736c5e33ffb3b9a0e81edadf0ecdb53092866fe.png",
+          "sha256": "4c2f78c9f54b2e0c61c2b8797736c5e33ffb3b9a0e81edadf0ecdb53092866fe",
+          "bytes": 800958
+        }
+      ],
+      "source_dependencies": [
+        {
+          "file": "pilot_polo_high.bin",
+          "sha256": "1d86c0a4b6b343bfa7e3c3f974878636f56028dd6fc8aee1e62b6bd835e056e6",
+          "bytes": 1190756
+        },
+        {
+          "file": "pilot_polo_high_diffuse.png",
+          "sha256": "e2f0069b35bc2e09b5751244daaed3d3fd1c69d30e7e1d826a2c71ea4520543b",
+          "bytes": 4200908
+        },
+        {
+          "file": "pilot_polo_high_normal.png",
+          "sha256": "4c2f78c9f54b2e0c61c2b8797736c5e33ffb3b9a0e81edadf0ecdb53092866fe",
+          "bytes": 800958
+        }
+      ],
+      "step": "SC-HUM-14 baked person"
+    },
+    "people/pilot_polo_medium.glb": {
+      "source": "pilot_polo_medium.gltf",
+      "source_sha256": "9c3c08452eb77a68efdefefa44c873cfe6a84e6824af05a6ee6ef33e7af353cd",
+      "output": "people/pilot_polo_medium.glb",
+      "output_sha256": "b68a87939f333e509f2ba5d61fcfe77f571c371ef87027a1ad1af06eacefb0fe",
+      "geometry_bytes": 486076,
+      "images": [
+        {
+          "name": "",
+          "path": "people/textures/7bfc7291a8d105960feb262b55e3931e8bfd6c5102efeec21b7dcd159f6843c6.png",
+          "sha256": "7bfc7291a8d105960feb262b55e3931e8bfd6c5102efeec21b7dcd159f6843c6",
+          "bytes": 1160989
+        },
+        {
+          "name": "",
+          "path": "people/textures/2794bf43b1ad8d90705afa112e0ed774376bfa9c84bf33ec9d6c442401bd779d.png",
+          "sha256": "2794bf43b1ad8d90705afa112e0ed774376bfa9c84bf33ec9d6c442401bd779d",
+          "bytes": 224991
+        }
+      ],
+      "source_dependencies": [
+        {
+          "file": "pilot_polo_medium.bin",
+          "sha256": "0c4868e7253133365a16e9e1a567713bc350911ce0e3bfe1d66263f5bcea405b",
+          "bytes": 484384
+        },
+        {
+          "file": "pilot_polo_medium_diffuse.png",
+          "sha256": "7bfc7291a8d105960feb262b55e3931e8bfd6c5102efeec21b7dcd159f6843c6",
+          "bytes": 1160989
+        },
+        {
+          "file": "pilot_polo_medium_normal.png",
+          "sha256": "2794bf43b1ad8d90705afa112e0ed774376bfa9c84bf33ec9d6c442401bd779d",
+          "bytes": 224991
+        }
+      ],
+      "step": "SC-HUM-14 baked person"
+    },
+    "people/pilot_veteran_high.glb": {
+      "source": "pilot_veteran_high.gltf",
+      "source_sha256": "6c1453caecd66961f828f64d4f85ab4c135d2f2085c976c26cc7f92de454d703",
+      "output": "people/pilot_veteran_high.glb",
+      "output_sha256": "f5bb3cba7f64970a13fc87df9128ea6150531be553e77a94a7561b826558e503",
+      "geometry_bytes": 1325436,
+      "images": [
+        {
+          "name": "",
+          "path": "people/textures/3bd04090fa18b47107d7f35cb9a1a780c9ee46e11d8e8321ed7afae80dfed78d.png",
+          "sha256": "3bd04090fa18b47107d7f35cb9a1a780c9ee46e11d8e8321ed7afae80dfed78d",
+          "bytes": 4508222
+        },
+        {
+          "name": "",
+          "path": "people/textures/5f8f45031b337814ad41b1441698b326676a89b30bbe8df81aafe4e6ebdb3555.png",
+          "sha256": "5f8f45031b337814ad41b1441698b326676a89b30bbe8df81aafe4e6ebdb3555",
+          "bytes": 881629
+        }
+      ],
+      "source_dependencies": [
+        {
+          "file": "pilot_veteran_high.bin",
+          "sha256": "5374f299142e6b5494fb36da582f2b20c23d0752a65091dedcee74f35256ff7a",
+          "bytes": 1323740
+        },
+        {
+          "file": "pilot_veteran_high_diffuse.png",
+          "sha256": "3bd04090fa18b47107d7f35cb9a1a780c9ee46e11d8e8321ed7afae80dfed78d",
+          "bytes": 4508222
+        },
+        {
+          "file": "pilot_veteran_high_normal.png",
+          "sha256": "5f8f45031b337814ad41b1441698b326676a89b30bbe8df81aafe4e6ebdb3555",
+          "bytes": 881629
+        }
+      ],
+      "step": "SC-HUM-14 baked person"
+    },
+    "people/pilot_veteran_medium.glb": {
+      "source": "pilot_veteran_medium.gltf",
+      "source_sha256": "d9fa2c09f355f916aded76f0c03f1b9c8cd0cae715c97f8e541d48e650a931e8",
+      "output": "people/pilot_veteran_medium.glb",
+      "output_sha256": "16c95318466a2906319a10cdcb7d90c10138cd7be6f3556f2fad5bc542ccd8f3",
+      "geometry_bytes": 499812,
+      "images": [
+        {
+          "name": "",
+          "path": "people/textures/67a2e7288bb57e4c64fbc110bd892e62d2269dd4e95c6f337a09a38b580ce0ad.png",
+          "sha256": "67a2e7288bb57e4c64fbc110bd892e62d2269dd4e95c6f337a09a38b580ce0ad",
+          "bytes": 1271164
+        },
+        {
+          "name": "",
+          "path": "people/textures/a0dbddc093460f13b360b9535d6d6c84204a826b23d0ba692b41155299e540c5.png",
+          "sha256": "a0dbddc093460f13b360b9535d6d6c84204a826b23d0ba692b41155299e540c5",
+          "bytes": 268913
+        }
+      ],
+      "source_dependencies": [
+        {
+          "file": "pilot_veteran_medium.bin",
+          "sha256": "a5a89f0267ea0b8dc00ef3c861466fe88f1b2e32a5f54973b9a3de8fdc7ae09c",
+          "bytes": 498120
+        },
+        {
+          "file": "pilot_veteran_medium_diffuse.png",
+          "sha256": "67a2e7288bb57e4c64fbc110bd892e62d2269dd4e95c6f337a09a38b580ce0ad",
+          "bytes": 1271164
+        },
+        {
+          "file": "pilot_veteran_medium_normal.png",
+          "sha256": "a0dbddc093460f13b360b9535d6d6c84204a826b23d0ba692b41155299e540c5",
+          "bytes": 268913
+        }
+      ],
+      "step": "SC-HUM-14 baked person"
+    },
+    "people/pilot_woman_high.glb": {
+      "source": "pilot_woman_high.gltf",
+      "source_sha256": "e05121ace1453c8f2edb28c12ab73b818fe89dbbb1e87a41f0a167ded33a698c",
+      "output": "people/pilot_woman_high.glb",
+      "output_sha256": "0834f36ea824bfbecf48013244148ad464384b0e3e2eb857ab5edebba4654df3",
+      "geometry_bytes": 1099120,
+      "images": [
+        {
+          "name": "",
+          "path": "people/textures/80293d8cfe424ee0e9ab6ee094f1479acdc11c61db4e62d154662c60a67d35bb.png",
+          "sha256": "80293d8cfe424ee0e9ab6ee094f1479acdc11c61db4e62d154662c60a67d35bb",
+          "bytes": 4193166
+        },
+        {
+          "name": "",
+          "path": "people/textures/d88671bb772a5d2ff8931515ec02eeb31f1733a30c0239f96bd1fb74511e276b.png",
+          "sha256": "d88671bb772a5d2ff8931515ec02eeb31f1733a30c0239f96bd1fb74511e276b",
+          "bytes": 766992
+        }
+      ],
+      "source_dependencies": [
+        {
+          "file": "pilot_woman_high.bin",
+          "sha256": "4606ce4077e134d5ddd9be4bce1aeafc0ac51dd62c8eed7dcae1f01662e624d6",
+          "bytes": 1097420
+        },
+        {
+          "file": "pilot_woman_high_diffuse.png",
+          "sha256": "80293d8cfe424ee0e9ab6ee094f1479acdc11c61db4e62d154662c60a67d35bb",
+          "bytes": 4193166
+        },
+        {
+          "file": "pilot_woman_high_normal.png",
+          "sha256": "d88671bb772a5d2ff8931515ec02eeb31f1733a30c0239f96bd1fb74511e276b",
+          "bytes": 766992
+        }
+      ],
+      "step": "SC-HUM-14 baked person"
+    },
+    "people/pilot_woman_medium.glb": {
+      "source": "pilot_woman_medium.gltf",
+      "source_sha256": "4b635bbffdf6e05c6ba4ba3c7562784883418d2f7d7727d1df022ff8dcce4c73",
+      "output": "people/pilot_woman_medium.glb",
+      "output_sha256": "359a17382c116919d6b4c5f5b3cd5823ee7a475cf21f32e2b2cce1ed517b96ea",
+      "geometry_bytes": 433852,
+      "images": [
+        {
+          "name": "",
+          "path": "people/textures/66c8e8b212caf814d26baea5935754be012aa5dbbea11051c78be38e7396c532.png",
+          "sha256": "66c8e8b212caf814d26baea5935754be012aa5dbbea11051c78be38e7396c532",
+          "bytes": 1210445
+        },
+        {
+          "name": "",
+          "path": "people/textures/978ecd54ecb607f16f504de27917dd4e8b2aa657866a99e36767c8b032081f4d.png",
+          "sha256": "978ecd54ecb607f16f504de27917dd4e8b2aa657866a99e36767c8b032081f4d",
+          "bytes": 227812
+        }
+      ],
+      "source_dependencies": [
+        {
+          "file": "pilot_woman_medium.bin",
+          "sha256": "7b917df8976b10aab55f99fa2d74d92a0d151adf71117b3304530ee0591ee5ab",
+          "bytes": 432164
+        },
+        {
+          "file": "pilot_woman_medium_diffuse.png",
+          "sha256": "66c8e8b212caf814d26baea5935754be012aa5dbbea11051c78be38e7396c532",
+          "bytes": 1210445
+        },
+        {
+          "file": "pilot_woman_medium_normal.png",
+          "sha256": "978ecd54ecb607f16f504de27917dd4e8b2aa657866a99e36767c8b032081f4d",
+          "bytes": 227812
+        }
+      ],
+      "step": "SC-HUM-14 baked person"
+    },
+    "people/casual_jacket_standing.glb": {
+      "source": "casual_jacket_standing_medium.gltf",
+      "source_sha256": "c1092265f7094d8470e53a37069f83273b5a19573fd6e5e681fbb8656259748f",
+      "output": "people/casual_jacket_standing.glb",
+      "output_sha256": "5be8623789fb4516d4150df5bd10ad15ad88cf1bd59b42d3d7f46c6c3ec33aa4",
+      "geometry_bytes": 249600,
+      "images": [
+        {
+          "name": "",
+          "path": "people/textures/aaa99a89be5f2f169b203954b2b5f1f1c8216702768f357ed0ca697909680d60.png",
+          "sha256": "aaa99a89be5f2f169b203954b2b5f1f1c8216702768f357ed0ca697909680d60",
+          "bytes": 1100189
+        },
+        {
+          "name": "",
+          "path": "people/textures/58e3424c8a3cfa58588505b710f939f2e230e9f95ba7b469bda4af75dda3dc6e.png",
+          "sha256": "58e3424c8a3cfa58588505b710f939f2e230e9f95ba7b469bda4af75dda3dc6e",
+          "bytes": 228724
+        }
+      ],
+      "source_dependencies": [
+        {
+          "file": "casual_jacket_standing_medium.bin",
+          "sha256": "b0df8b571683caea7321b40c1cab76633c06ed08ad4efd48e25a1926d1b16369",
+          "bytes": 247916
+        },
+        {
+          "file": "casual_jacket_standing_medium_diffuse.png",
+          "sha256": "aaa99a89be5f2f169b203954b2b5f1f1c8216702768f357ed0ca697909680d60",
+          "bytes": 1100189
+        },
+        {
+          "file": "casual_jacket_standing_medium_normal.png",
+          "sha256": "58e3424c8a3cfa58588505b710f939f2e230e9f95ba7b469bda4af75dda3dc6e",
+          "bytes": 228724
+        }
+      ],
+      "step": "SC-HUM-14 baked person"
+    },
+    "people/casual_shirt_standing.glb": {
+      "source": "casual_shirt_standing_medium.gltf",
+      "source_sha256": "89df988a78b9cc788d08d838017281c62bba518e56f11696e1a505e6b9508a7e",
+      "output": "people/casual_shirt_standing.glb",
+      "output_sha256": "9f969a24d2a817020f6a0da172a57b23276f7fa2348693cd4d4110a6a0f3b592",
+      "geometry_bytes": 251960,
+      "images": [
+        {
+          "name": "",
+          "path": "people/textures/a2b4a36ee15adff60787b9b8d7908fe3714638c144f3d892b0c5c578f5395d3c.png",
+          "sha256": "a2b4a36ee15adff60787b9b8d7908fe3714638c144f3d892b0c5c578f5395d3c",
+          "bytes": 1133160
+        },
+        {
+          "name": "",
+          "path": "people/textures/099d47106639219d36fa6c3cb04a8aae82bbd553f60f09beef3e6a66d3512734.png",
+          "sha256": "099d47106639219d36fa6c3cb04a8aae82bbd553f60f09beef3e6a66d3512734",
+          "bytes": 223516
+        }
+      ],
+      "source_dependencies": [
+        {
+          "file": "casual_shirt_standing_medium.bin",
+          "sha256": "1b4f179ec232e4d9ec7f6a5593828329351a27b2769f10b3847a271424bbc768",
+          "bytes": 250272
+        },
+        {
+          "file": "casual_shirt_standing_medium_diffuse.png",
+          "sha256": "a2b4a36ee15adff60787b9b8d7908fe3714638c144f3d892b0c5c578f5395d3c",
+          "bytes": 1133160
+        },
+        {
+          "file": "casual_shirt_standing_medium_normal.png",
+          "sha256": "099d47106639219d36fa6c3cb04a8aae82bbd553f60f09beef3e6a66d3512734",
+          "bytes": 223516
+        }
+      ],
+      "step": "SC-HUM-14 baked person"
+    },
+    "people/casual_shirt_working.glb": {
+      "source": "casual_shirt_working_medium.gltf",
+      "source_sha256": "3391ac942e7848aca0cd6f48c619a7f1516628f19cc493cedf9a54a0138f69b3",
+      "output": "people/casual_shirt_working.glb",
+      "output_sha256": "c25592caeb707f5308b33b1bba0de1241aca5bb0865ebafbab79e6b8e023bdae",
+      "geometry_bytes": 248568,
+      "images": [
+        {
+          "name": "",
+          "path": "people/textures/9aa21b5e10a505f49897f06848783e940d51407f21da184cac03c974e24ee131.png",
+          "sha256": "9aa21b5e10a505f49897f06848783e940d51407f21da184cac03c974e24ee131",
+          "bytes": 1115970
+        },
+        {
+          "name": "",
+          "path": "people/textures/21561cbdfa5467f47f0dc358824de6d188cfe07554b24221d769e102ac339633.png",
+          "sha256": "21561cbdfa5467f47f0dc358824de6d188cfe07554b24221d769e102ac339633",
+          "bytes": 218022
+        }
+      ],
+      "source_dependencies": [
+        {
+          "file": "casual_shirt_working_medium.bin",
+          "sha256": "b3fb02e264dee390c99de25a0a7e857c091b9dcdd4f0cc26dd11d37fef0f81ba",
+          "bytes": 246884
+        },
+        {
+          "file": "casual_shirt_working_medium_diffuse.png",
+          "sha256": "9aa21b5e10a505f49897f06848783e940d51407f21da184cac03c974e24ee131",
+          "bytes": 1115970
+        },
+        {
+          "file": "casual_shirt_working_medium_normal.png",
+          "sha256": "21561cbdfa5467f47f0dc358824de6d188cfe07554b24221d769e102ac339633",
+          "bytes": 218022
+        }
+      ],
+      "step": "SC-HUM-14 baked person"
+    },
+    "people/mechanic_overalls_standing.glb": {
+      "source": "mechanic_overalls_standing_medium.gltf",
+      "source_sha256": "9cfc169e1de28003440631c39a820308bdda72d18854dc8fd4c291a990a3d96a",
+      "output": "people/mechanic_overalls_standing.glb",
+      "output_sha256": "0aca0ef4aa0b9a5bb1c0fe40fca5998a3966a653ab1657f58fdeb8183110ab36",
+      "geometry_bytes": 249564,
+      "images": [
+        {
+          "name": "",
+          "path": "people/textures/ca7dde948f519228d7f8b160f37ef52729c318feb202879b5fa7dc1254b16b9e.png",
+          "sha256": "ca7dde948f519228d7f8b160f37ef52729c318feb202879b5fa7dc1254b16b9e",
+          "bytes": 1175112
+        },
+        {
+          "name": "",
+          "path": "people/textures/07654879d9b99ef066be6d1ca11358f7b6154425a1991a593e3d4cccbd3ad60d.png",
+          "sha256": "07654879d9b99ef066be6d1ca11358f7b6154425a1991a593e3d4cccbd3ad60d",
+          "bytes": 216755
+        }
+      ],
+      "source_dependencies": [
+        {
+          "file": "mechanic_overalls_standing_medium.bin",
+          "sha256": "c88f7c036d050b7652ae2e554f9853751946995c9d347151e802dca6bd5e5335",
+          "bytes": 247876
+        },
+        {
+          "file": "mechanic_overalls_standing_medium_diffuse.png",
+          "sha256": "ca7dde948f519228d7f8b160f37ef52729c318feb202879b5fa7dc1254b16b9e",
+          "bytes": 1175112
+        },
+        {
+          "file": "mechanic_overalls_standing_medium_normal.png",
+          "sha256": "07654879d9b99ef066be6d1ca11358f7b6154425a1991a593e3d4cccbd3ad60d",
+          "bytes": 216755
+        }
+      ],
+      "step": "SC-HUM-14 baked person"
+    },
+    "people/mechanic_overalls_working.glb": {
+      "source": "mechanic_overalls_working_medium.gltf",
+      "source_sha256": "bca7c42913bf5671bab006e265b78e35daacd9144d476161d73e42c236a189ec",
+      "output": "people/mechanic_overalls_working.glb",
+      "output_sha256": "3c3b4f2536a14b62c3fddb8f0ad89cb21e5d2e6cd56139e50c7affb1cbb64b59",
+      "geometry_bytes": 249348,
+      "images": [
+        {
+          "name": "",
+          "path": "people/textures/8e196928bbb4b5e982320963b0172ff47b20491c6fb029227c07f120042aaf2b.png",
+          "sha256": "8e196928bbb4b5e982320963b0172ff47b20491c6fb029227c07f120042aaf2b",
+          "bytes": 1112212
+        },
+        {
+          "name": "",
+          "path": "people/textures/72891465503885dc7800943d8bbbc2e95e43368f014c069bb9ae7896645d6260.png",
+          "sha256": "72891465503885dc7800943d8bbbc2e95e43368f014c069bb9ae7896645d6260",
+          "bytes": 205563
+        }
+      ],
+      "source_dependencies": [
+        {
+          "file": "mechanic_overalls_working_medium.bin",
+          "sha256": "f4b6567d88db79c4ca794bd585f6e3a86c0e38041fb8ba56178ab02387c671cb",
+          "bytes": 247660
+        },
+        {
+          "file": "mechanic_overalls_working_medium_diffuse.png",
+          "sha256": "8e196928bbb4b5e982320963b0172ff47b20491c6fb029227c07f120042aaf2b",
+          "bytes": 1112212
+        },
+        {
+          "file": "mechanic_overalls_working_medium_normal.png",
+          "sha256": "72891465503885dc7800943d8bbbc2e95e43368f014c069bb9ae7896645d6260",
+          "bytes": 205563
+        }
+      ],
+      "step": "SC-HUM-14 baked person"
+    },
+    "people/veteran_cap_sitting.glb": {
+      "source": "veteran_cap_sitting_medium.gltf",
+      "source_sha256": "05632901134c47de12d716ae9a6d199af637535121ce4ff79e52be2294496145",
+      "output": "people/veteran_cap_sitting.glb",
+      "output_sha256": "8f7685b02f63a4ec27b5767bd55eca1c7d1e64fb498aa6ca5dd04e1106cf300b",
+      "geometry_bytes": 245204,
+      "images": [
+        {
+          "name": "",
+          "path": "people/textures/fce4d465ea95c54996efabaca589de9d35d34a61ba0a2a0542c9beb3ce09cd8e.png",
+          "sha256": "fce4d465ea95c54996efabaca589de9d35d34a61ba0a2a0542c9beb3ce09cd8e",
+          "bytes": 1259967
+        },
+        {
+          "name": "",
+          "path": "people/textures/62ed0f73946ba920a087092f877d95a1b115cc89dcd4d2c7cdbba45be62b610f.png",
+          "sha256": "62ed0f73946ba920a087092f877d95a1b115cc89dcd4d2c7cdbba45be62b610f",
+          "bytes": 220785
+        }
+      ],
+      "source_dependencies": [
+        {
+          "file": "veteran_cap_sitting_medium.bin",
+          "sha256": "5995b994d1c5b36055eeff1f2a7f7203289656eec3cff1ccefb07444719abf46",
+          "bytes": 243516
+        },
+        {
+          "file": "veteran_cap_sitting_medium_diffuse.png",
+          "sha256": "fce4d465ea95c54996efabaca589de9d35d34a61ba0a2a0542c9beb3ce09cd8e",
+          "bytes": 1259967
+        },
+        {
+          "file": "veteran_cap_sitting_medium_normal.png",
+          "sha256": "62ed0f73946ba920a087092f877d95a1b115cc89dcd4d2c7cdbba45be62b610f",
+          "bytes": 220785
+        }
+      ],
+      "step": "SC-HUM-14 baked person"
+    },
+    "people/woman_tee_sitting.glb": {
+      "source": "woman_tee_sitting_medium.gltf",
+      "source_sha256": "973056eb1689519b4b23cac7e9bc6331b5d8b3f25c4966364fb25395675b91ea",
+      "output": "people/woman_tee_sitting.glb",
+      "output_sha256": "c61f2a74c87f9eca37992611667450ffe650ee77513e1ed179b7713d95f3caaa",
+      "geometry_bytes": 263824,
+      "images": [
+        {
+          "name": "",
+          "path": "people/textures/6dcb28eb349e7af14e93c4a41842404aa562e18faaf5ae7a885c3aa99201b71e.png",
+          "sha256": "6dcb28eb349e7af14e93c4a41842404aa562e18faaf5ae7a885c3aa99201b71e",
+          "bytes": 1191669
+        },
+        {
+          "name": "",
+          "path": "people/textures/7c6566fe06189873041c973cb5b252deb64f25c6a3be82929164aa7fd35e29dd.png",
+          "sha256": "7c6566fe06189873041c973cb5b252deb64f25c6a3be82929164aa7fd35e29dd",
+          "bytes": 211941
+        }
+      ],
+      "source_dependencies": [
+        {
+          "file": "woman_tee_sitting_medium.bin",
+          "sha256": "0de6f82bdf9b1a091657290d80924ed86699ad4213e453c7fbc63c16f5bd7765",
+          "bytes": 262140
+        },
+        {
+          "file": "woman_tee_sitting_medium_diffuse.png",
+          "sha256": "6dcb28eb349e7af14e93c4a41842404aa562e18faaf5ae7a885c3aa99201b71e",
+          "bytes": 1191669
+        },
+        {
+          "file": "woman_tee_sitting_medium_normal.png",
+          "sha256": "7c6566fe06189873041c973cb5b252deb64f25c6a3be82929164aa7fd35e29dd",
+          "bytes": 211941
+        }
+      ],
+      "step": "SC-HUM-14 baked person"
+    },
+    "people/woman_tee_standing.glb": {
+      "source": "woman_tee_standing_medium.gltf",
+      "source_sha256": "f91920208637f5e0cdbc561daf254e3f60cf8b0cc094595506ead4b4ed791183",
+      "output": "people/woman_tee_standing.glb",
+      "output_sha256": "679ddd419bc5b822056fa4ae4624a32a5439f157419b7d64f8a75bd46a3e1b7e",
+      "geometry_bytes": 261964,
+      "images": [
+        {
+          "name": "",
+          "path": "people/textures/94bada6740f72a4894bf9e871f32c84e82ed02c57aca68e8bc581a40bac285b6.png",
+          "sha256": "94bada6740f72a4894bf9e871f32c84e82ed02c57aca68e8bc581a40bac285b6",
+          "bytes": 1176547
+        },
+        {
+          "name": "",
+          "path": "people/textures/9738f7aec4ec4ab66583ae131257ce4580ec616a74a931997a4bdc009c6c8303.png",
+          "sha256": "9738f7aec4ec4ab66583ae131257ce4580ec616a74a931997a4bdc009c6c8303",
+          "bytes": 207381
+        }
+      ],
+      "source_dependencies": [
+        {
+          "file": "woman_tee_standing_medium.bin",
+          "sha256": "028cf3478e75a01e991f574d412914436ed5e20e223cba696783f7d7f5459280",
+          "bytes": 260276
+        },
+        {
+          "file": "woman_tee_standing_medium_diffuse.png",
+          "sha256": "94bada6740f72a4894bf9e871f32c84e82ed02c57aca68e8bc581a40bac285b6",
+          "bytes": 1176547
+        },
+        {
+          "file": "woman_tee_standing_medium_normal.png",
+          "sha256": "9738f7aec4ec4ab66583ae131257ce4580ec616a74a931997a4bdc009c6c8303",
+          "bytes": 207381
+        }
+      ],
+      "step": "SC-HUM-14 baked person"
+    },
+    "people/woman_tee_working.glb": {
+      "source": "woman_tee_working_medium.gltf",
+      "source_sha256": "d6df1db9511e9faf3d7ad0f1bdeee10906c47b8e0056415fb6cde0ebe05e11f0",
+      "output": "people/woman_tee_working.glb",
+      "output_sha256": "bf870a92e57e9ba94c6360b52fa550b50a50e556d89f8e00c9cca5c8520f7cfd",
+      "geometry_bytes": 260776,
+      "images": [
+        {
+          "name": "",
+          "path": "people/textures/5117cadda660ef070f4605f2699e46d51292dcfeac8db609bc7cd37563df56f3.png",
+          "sha256": "5117cadda660ef070f4605f2699e46d51292dcfeac8db609bc7cd37563df56f3",
+          "bytes": 1139689
+        },
+        {
+          "name": "",
+          "path": "people/textures/3b722026c3171fc5ba98527f34d28982cff5438af423fcd16029b13d7bea107f.png",
+          "sha256": "3b722026c3171fc5ba98527f34d28982cff5438af423fcd16029b13d7bea107f",
+          "bytes": 200744
+        }
+      ],
+      "source_dependencies": [
+        {
+          "file": "woman_tee_working_medium.bin",
+          "sha256": "2d00203b5808abcc1f7ef9a7e9e1472e983c0e2bd6ef2d8d5498e25b04de018a",
+          "bytes": 259088
+        },
+        {
+          "file": "woman_tee_working_medium_diffuse.png",
+          "sha256": "5117cadda660ef070f4605f2699e46d51292dcfeac8db609bc7cd37563df56f3",
+          "bytes": 1139689
+        },
+        {
+          "file": "woman_tee_working_medium_normal.png",
+          "sha256": "3b722026c3171fc5ba98527f34d28982cff5438af423fcd16029b13d7bea107f",
+          "bytes": 200744
+        }
+      ],
+      "step": "SC-HUM-14 baked person"
     }
   },
   "files": [
@@ -663,8 +1248,8 @@
     },
     {
       "path": "people/casual_jacket_standing.glb",
-      "bytes": 307188,
-      "sha256": "cc0e16dae5b7a295187b3d01e8528eaf7ac4b1d858ac6088c71583b5234bb174"
+      "bytes": 249600,
+      "sha256": "5be8623789fb4516d4150df5bd10ad15ad88cf1bd59b42d3d7f46c6c3ec33aa4"
     },
     {
       "path": "people/casual_jacket_standing.glb.import",
@@ -673,8 +1258,8 @@
     },
     {
       "path": "people/casual_shirt_standing.glb",
-      "bytes": 276624,
-      "sha256": "6db04cef5e8eea353ef3b1f505d6778341956e984e634b1e471f6bbeea521e10"
+      "bytes": 251960,
+      "sha256": "9f969a24d2a817020f6a0da172a57b23276f7fa2348693cd4d4110a6a0f3b592"
     },
     {
       "path": "people/casual_shirt_standing.glb.import",
@@ -683,8 +1268,8 @@
     },
     {
       "path": "people/casual_shirt_working.glb",
-      "bytes": 276684,
-      "sha256": "a557c7352b00d45dcdc2222c841d4120c55f9bde20c40521ec72472807f7598f"
+      "bytes": 248568,
+      "sha256": "c25592caeb707f5308b33b1bba0de1241aca5bb0865ebafbab79e6b8e023bdae"
     },
     {
       "path": "people/casual_shirt_working.glb.import",
@@ -693,13 +1278,13 @@
     },
     {
       "path": "people/club_pit_crew.res",
-      "bytes": 222527,
-      "sha256": "9550cd589447754718f76037f02529b24dc47439c296f9f19bb301334970efe9"
+      "bytes": 835101,
+      "sha256": "7a92e8b84679824462c28176dfb6a97f0bc077e230866ef1b1bd365edcc5d314"
     },
     {
       "path": "people/mechanic_overalls_standing.glb",
-      "bytes": 276160,
-      "sha256": "007ed54fa85cb861aa9f8134915e557de1ca8a75a7e46ce8fe329075b8b470bd"
+      "bytes": 249564,
+      "sha256": "0aca0ef4aa0b9a5bb1c0fe40fca5998a3966a653ab1657f58fdeb8183110ab36"
     },
     {
       "path": "people/mechanic_overalls_standing.glb.import",
@@ -708,8 +1293,8 @@
     },
     {
       "path": "people/mechanic_overalls_working.glb",
-      "bytes": 276132,
-      "sha256": "4b0f5521c04404092b2b348953679e3676de8a0fd148df28b55cf510c306df39"
+      "bytes": 249348,
+      "sha256": "3c3b4f2536a14b62c3fddb8f0ad89cb21e5d2e6cd56139e50c7affb1cbb64b59"
     },
     {
       "path": "people/mechanic_overalls_working.glb.import",
@@ -717,49 +1302,369 @@
       "sha256": "e65afc2b789ab557c4e0a5856b379a3888deb19b6a7aab407cc4cb3237776c1c"
     },
     {
-      "path": "people/pilot_polo_pilot.glb",
-      "bytes": 399796,
-      "sha256": "1bd42c26f4d729cff8bced6fee5109e49aed41d98d94882bffe18ffd698ee039"
+      "path": "people/pilot_polo_high.glb",
+      "bytes": 1192456,
+      "sha256": "56f286ceb5af5251fe9514c81c6f832249bbae39e9a5bbc7513a30f4278130a3"
     },
     {
-      "path": "people/pilot_polo_pilot.glb.import",
-      "bytes": 1246,
-      "sha256": "e1d284fb6fe095cb05e8bddc959173772182e2a0935ee3234b9d2ee12fc340be"
+      "path": "people/pilot_polo_high.glb.import",
+      "bytes": 1244,
+      "sha256": "5629d565caaaedd9b1dfe88f2c390563d1e0bd42bc0c393f6cd90b4dd13b1049"
     },
     {
-      "path": "people/textures/2bf58eced3b3df3b099ac9307e5456f0ff1ca1e123d7bd7ee6db4b3900c7cf80.png",
-      "bytes": 697419,
-      "sha256": "2bf58eced3b3df3b099ac9307e5456f0ff1ca1e123d7bd7ee6db4b3900c7cf80"
+      "path": "people/pilot_polo_medium.glb",
+      "bytes": 486076,
+      "sha256": "b68a87939f333e509f2ba5d61fcfe77f571c371ef87027a1ad1af06eacefb0fe"
     },
     {
-      "path": "people/textures/2bf58eced3b3df3b099ac9307e5456f0ff1ca1e123d7bd7ee6db4b3900c7cf80.png.import",
+      "path": "people/pilot_polo_medium.glb.import",
+      "bytes": 1250,
+      "sha256": "f2084567219e555430ed7eee0657d2bf2fe43895f71edb0894efed5655b3466a"
+    },
+    {
+      "path": "people/pilot_veteran_high.glb",
+      "bytes": 1325436,
+      "sha256": "f5bb3cba7f64970a13fc87df9128ea6150531be553e77a94a7561b826558e503"
+    },
+    {
+      "path": "people/pilot_veteran_high.glb.import",
+      "bytes": 1254,
+      "sha256": "6a83eed681f77b0c90f8e32d6b73084521096972f6c180c7c7ab04ef6c244994"
+    },
+    {
+      "path": "people/pilot_veteran_medium.glb",
+      "bytes": 499812,
+      "sha256": "16c95318466a2906319a10cdcb7d90c10138cd7be6f3556f2fad5bc542ccd8f3"
+    },
+    {
+      "path": "people/pilot_veteran_medium.glb.import",
+      "bytes": 1260,
+      "sha256": "21da23be3740cb5350c97aa5911474dc80fc6308cda4877ada1cd2f5f7800184"
+    },
+    {
+      "path": "people/pilot_woman_high.glb",
+      "bytes": 1099120,
+      "sha256": "0834f36ea824bfbecf48013244148ad464384b0e3e2eb857ab5edebba4654df3"
+    },
+    {
+      "path": "people/pilot_woman_high.glb.import",
+      "bytes": 1248,
+      "sha256": "13f59f61d6a20ea5117a340a2cc67a8777b061919206ecc38411e2874ebb4c72"
+    },
+    {
+      "path": "people/pilot_woman_medium.glb",
+      "bytes": 433852,
+      "sha256": "359a17382c116919d6b4c5f5b3cd5823ee7a475cf21f32e2b2cce1ed517b96ea"
+    },
+    {
+      "path": "people/pilot_woman_medium.glb.import",
+      "bytes": 1254,
+      "sha256": "6074dd0a4042e86962685f0469a30007759e37f5147da4a42b4d1d300f427a88"
+    },
+    {
+      "path": "people/textures/07654879d9b99ef066be6d1ca11358f7b6154425a1991a593e3d4cccbd3ad60d.png",
+      "bytes": 216755,
+      "sha256": "07654879d9b99ef066be6d1ca11358f7b6154425a1991a593e3d4cccbd3ad60d"
+    },
+    {
+      "path": "people/textures/07654879d9b99ef066be6d1ca11358f7b6154425a1991a593e3d4cccbd3ad60d.png.import",
+      "bytes": 1590,
+      "sha256": "81935281aeefbc3640e789aa80f5c6c30f263f92c405cc378fdad0b03c0318c8"
+    },
+    {
+      "path": "people/textures/099d47106639219d36fa6c3cb04a8aae82bbd553f60f09beef3e6a66d3512734.png",
+      "bytes": 223516,
+      "sha256": "099d47106639219d36fa6c3cb04a8aae82bbd553f60f09beef3e6a66d3512734"
+    },
+    {
+      "path": "people/textures/099d47106639219d36fa6c3cb04a8aae82bbd553f60f09beef3e6a66d3512734.png.import",
       "bytes": 1589,
-      "sha256": "7b351d73708f85e27e8394e9c4f4196804a209d033fc3aebc1812df4da3f22f0"
+      "sha256": "161e9720f21792753ffeeb776723664d4dce5618eb477250f65bcb67f9d38b2b"
     },
     {
-      "path": "people/textures/422b4a26924743194596fa3df3609a45594da959344a5448ed498a4e14ad8206.png",
-      "bytes": 11683681,
-      "sha256": "422b4a26924743194596fa3df3609a45594da959344a5448ed498a4e14ad8206"
+      "path": "people/textures/21561cbdfa5467f47f0dc358824de6d188cfe07554b24221d769e102ac339633.png",
+      "bytes": 218022,
+      "sha256": "21561cbdfa5467f47f0dc358824de6d188cfe07554b24221d769e102ac339633"
     },
     {
-      "path": "people/textures/422b4a26924743194596fa3df3609a45594da959344a5448ed498a4e14ad8206.png.import",
+      "path": "people/textures/21561cbdfa5467f47f0dc358824de6d188cfe07554b24221d769e102ac339633.png.import",
+      "bytes": 1590,
+      "sha256": "62f5755ae1cc3b4f0b6ded15f0872c26fd817db32777d39f00357d30fe82d4da"
+    },
+    {
+      "path": "people/textures/2794bf43b1ad8d90705afa112e0ed774376bfa9c84bf33ec9d6c442401bd779d.png",
+      "bytes": 224991,
+      "sha256": "2794bf43b1ad8d90705afa112e0ed774376bfa9c84bf33ec9d6c442401bd779d"
+    },
+    {
+      "path": "people/textures/2794bf43b1ad8d90705afa112e0ed774376bfa9c84bf33ec9d6c442401bd779d.png.import",
       "bytes": 1589,
-      "sha256": "e75a7ed6b52721a702f1985916f62044ca9d59c6b63a41607de007bc6d143649"
+      "sha256": "5576334edd477e2a8f686696c00c9189c5ef48e26fa5582024710b267b323064"
     },
     {
-      "path": "people/veteran_cap_pilot.glb",
-      "bytes": 439864,
-      "sha256": "6af4038f9f756c4d3476bc9e0f9bc94fdc930d47b2bd0b3fc2d1bd88a2fd115c"
+      "path": "people/textures/3b722026c3171fc5ba98527f34d28982cff5438af423fcd16029b13d7bea107f.png",
+      "bytes": 200744,
+      "sha256": "3b722026c3171fc5ba98527f34d28982cff5438af423fcd16029b13d7bea107f"
     },
     {
-      "path": "people/veteran_cap_pilot.glb.import",
-      "bytes": 1251,
-      "sha256": "0bec0a5c4cbfb0b87868a7424d8aff4d3696e7231174d1e59a456b9a528d56db"
+      "path": "people/textures/3b722026c3171fc5ba98527f34d28982cff5438af423fcd16029b13d7bea107f.png.import",
+      "bytes": 1590,
+      "sha256": "3348958bb15606ced6e1dc0aa72b4b3fc9f88e5f75f1242bdd7b7f07df81f991"
+    },
+    {
+      "path": "people/textures/3bd04090fa18b47107d7f35cb9a1a780c9ee46e11d8e8321ed7afae80dfed78d.png",
+      "bytes": 4508222,
+      "sha256": "3bd04090fa18b47107d7f35cb9a1a780c9ee46e11d8e8321ed7afae80dfed78d"
+    },
+    {
+      "path": "people/textures/3bd04090fa18b47107d7f35cb9a1a780c9ee46e11d8e8321ed7afae80dfed78d.png.import",
+      "bytes": 1590,
+      "sha256": "18c17d86874e4bdc64a0089031ea2a4f04f77d18bd6c0b912186a1ee859f8dc1"
+    },
+    {
+      "path": "people/textures/4c2f78c9f54b2e0c61c2b8797736c5e33ffb3b9a0e81edadf0ecdb53092866fe.png",
+      "bytes": 800958,
+      "sha256": "4c2f78c9f54b2e0c61c2b8797736c5e33ffb3b9a0e81edadf0ecdb53092866fe"
+    },
+    {
+      "path": "people/textures/4c2f78c9f54b2e0c61c2b8797736c5e33ffb3b9a0e81edadf0ecdb53092866fe.png.import",
+      "bytes": 1590,
+      "sha256": "f20cd92cf33a10859cd9fde032577fb764cef73c3e294d51cddc2a0da38e13d5"
+    },
+    {
+      "path": "people/textures/5117cadda660ef070f4605f2699e46d51292dcfeac8db609bc7cd37563df56f3.png",
+      "bytes": 1139689,
+      "sha256": "5117cadda660ef070f4605f2699e46d51292dcfeac8db609bc7cd37563df56f3"
+    },
+    {
+      "path": "people/textures/5117cadda660ef070f4605f2699e46d51292dcfeac8db609bc7cd37563df56f3.png.import",
+      "bytes": 1589,
+      "sha256": "5701f00300107556b382ac605b8372eec745a6931b3e0db5d5cf9fd85e30b618"
+    },
+    {
+      "path": "people/textures/58e3424c8a3cfa58588505b710f939f2e230e9f95ba7b469bda4af75dda3dc6e.png",
+      "bytes": 228724,
+      "sha256": "58e3424c8a3cfa58588505b710f939f2e230e9f95ba7b469bda4af75dda3dc6e"
+    },
+    {
+      "path": "people/textures/58e3424c8a3cfa58588505b710f939f2e230e9f95ba7b469bda4af75dda3dc6e.png.import",
+      "bytes": 1590,
+      "sha256": "a9e74a5d40fe9063fb100272bd853b6a497a83c58fe457f14855cff7b88dd862"
+    },
+    {
+      "path": "people/textures/5f8f45031b337814ad41b1441698b326676a89b30bbe8df81aafe4e6ebdb3555.png",
+      "bytes": 881629,
+      "sha256": "5f8f45031b337814ad41b1441698b326676a89b30bbe8df81aafe4e6ebdb3555"
+    },
+    {
+      "path": "people/textures/5f8f45031b337814ad41b1441698b326676a89b30bbe8df81aafe4e6ebdb3555.png.import",
+      "bytes": 1590,
+      "sha256": "94660bdc77817ab5b3ac832339b9f457ee5c8dacd7a26d0d0f47617cc1938c57"
+    },
+    {
+      "path": "people/textures/62ed0f73946ba920a087092f877d95a1b115cc89dcd4d2c7cdbba45be62b610f.png",
+      "bytes": 220785,
+      "sha256": "62ed0f73946ba920a087092f877d95a1b115cc89dcd4d2c7cdbba45be62b610f"
+    },
+    {
+      "path": "people/textures/62ed0f73946ba920a087092f877d95a1b115cc89dcd4d2c7cdbba45be62b610f.png.import",
+      "bytes": 1590,
+      "sha256": "7e6be2488d416049e6995349b725fc1565bc725b959898adaaafede125344e88"
+    },
+    {
+      "path": "people/textures/66c8e8b212caf814d26baea5935754be012aa5dbbea11051c78be38e7396c532.png",
+      "bytes": 1210445,
+      "sha256": "66c8e8b212caf814d26baea5935754be012aa5dbbea11051c78be38e7396c532"
+    },
+    {
+      "path": "people/textures/66c8e8b212caf814d26baea5935754be012aa5dbbea11051c78be38e7396c532.png.import",
+      "bytes": 1589,
+      "sha256": "744566ad55ad5e16ac23cc7b922b9ecbeb50a893e87f30f4d8c4b98e0afba40b"
+    },
+    {
+      "path": "people/textures/67a2e7288bb57e4c64fbc110bd892e62d2269dd4e95c6f337a09a38b580ce0ad.png",
+      "bytes": 1271164,
+      "sha256": "67a2e7288bb57e4c64fbc110bd892e62d2269dd4e95c6f337a09a38b580ce0ad"
+    },
+    {
+      "path": "people/textures/67a2e7288bb57e4c64fbc110bd892e62d2269dd4e95c6f337a09a38b580ce0ad.png.import",
+      "bytes": 1590,
+      "sha256": "c61a5ce717bb689119fb21912f5f60352437187a49c415ebb4070320220791b3"
+    },
+    {
+      "path": "people/textures/6dcb28eb349e7af14e93c4a41842404aa562e18faaf5ae7a885c3aa99201b71e.png",
+      "bytes": 1191669,
+      "sha256": "6dcb28eb349e7af14e93c4a41842404aa562e18faaf5ae7a885c3aa99201b71e"
+    },
+    {
+      "path": "people/textures/6dcb28eb349e7af14e93c4a41842404aa562e18faaf5ae7a885c3aa99201b71e.png.import",
+      "bytes": 1589,
+      "sha256": "358c31e7f446e44d97af3ebe9f55ce41df40e6f1a1593332870c763923cd39d3"
+    },
+    {
+      "path": "people/textures/72891465503885dc7800943d8bbbc2e95e43368f014c069bb9ae7896645d6260.png",
+      "bytes": 205563,
+      "sha256": "72891465503885dc7800943d8bbbc2e95e43368f014c069bb9ae7896645d6260"
+    },
+    {
+      "path": "people/textures/72891465503885dc7800943d8bbbc2e95e43368f014c069bb9ae7896645d6260.png.import",
+      "bytes": 1590,
+      "sha256": "a42d4db9b638eb3a0f6c4f7938b49d29dbe62297dc4376550b8bd107185de2b5"
+    },
+    {
+      "path": "people/textures/7bfc7291a8d105960feb262b55e3931e8bfd6c5102efeec21b7dcd159f6843c6.png",
+      "bytes": 1160989,
+      "sha256": "7bfc7291a8d105960feb262b55e3931e8bfd6c5102efeec21b7dcd159f6843c6"
+    },
+    {
+      "path": "people/textures/7bfc7291a8d105960feb262b55e3931e8bfd6c5102efeec21b7dcd159f6843c6.png.import",
+      "bytes": 1590,
+      "sha256": "58f3d1853cb8ad4797b01009c746186a5e254354911b9aeae96f5abbadfcf51a"
+    },
+    {
+      "path": "people/textures/7c6566fe06189873041c973cb5b252deb64f25c6a3be82929164aa7fd35e29dd.png",
+      "bytes": 211941,
+      "sha256": "7c6566fe06189873041c973cb5b252deb64f25c6a3be82929164aa7fd35e29dd"
+    },
+    {
+      "path": "people/textures/7c6566fe06189873041c973cb5b252deb64f25c6a3be82929164aa7fd35e29dd.png.import",
+      "bytes": 1590,
+      "sha256": "4c455e5df4db8065821c1bfa3dea113e2c44ad21e69f9d2db2506736346986cd"
+    },
+    {
+      "path": "people/textures/80293d8cfe424ee0e9ab6ee094f1479acdc11c61db4e62d154662c60a67d35bb.png",
+      "bytes": 4193166,
+      "sha256": "80293d8cfe424ee0e9ab6ee094f1479acdc11c61db4e62d154662c60a67d35bb"
+    },
+    {
+      "path": "people/textures/80293d8cfe424ee0e9ab6ee094f1479acdc11c61db4e62d154662c60a67d35bb.png.import",
+      "bytes": 1589,
+      "sha256": "ccc803cc9ca1b75fdc624642ca7929e2fa676edb6ce1339b29c99f7337df4bf3"
+    },
+    {
+      "path": "people/textures/8e196928bbb4b5e982320963b0172ff47b20491c6fb029227c07f120042aaf2b.png",
+      "bytes": 1112212,
+      "sha256": "8e196928bbb4b5e982320963b0172ff47b20491c6fb029227c07f120042aaf2b"
+    },
+    {
+      "path": "people/textures/8e196928bbb4b5e982320963b0172ff47b20491c6fb029227c07f120042aaf2b.png.import",
+      "bytes": 1589,
+      "sha256": "d1a6b9fe4bc1ac4c357dcb9fea909b0c2f1396ce9c0ba2c5b0bf5aa238e052fb"
+    },
+    {
+      "path": "people/textures/94bada6740f72a4894bf9e871f32c84e82ed02c57aca68e8bc581a40bac285b6.png",
+      "bytes": 1176547,
+      "sha256": "94bada6740f72a4894bf9e871f32c84e82ed02c57aca68e8bc581a40bac285b6"
+    },
+    {
+      "path": "people/textures/94bada6740f72a4894bf9e871f32c84e82ed02c57aca68e8bc581a40bac285b6.png.import",
+      "bytes": 1590,
+      "sha256": "4d5372e665c7e32f3c8d799bdbb84a00b1e6163230b3ee1c1054f12c8c7c2dc5"
+    },
+    {
+      "path": "people/textures/9738f7aec4ec4ab66583ae131257ce4580ec616a74a931997a4bdc009c6c8303.png",
+      "bytes": 207381,
+      "sha256": "9738f7aec4ec4ab66583ae131257ce4580ec616a74a931997a4bdc009c6c8303"
+    },
+    {
+      "path": "people/textures/9738f7aec4ec4ab66583ae131257ce4580ec616a74a931997a4bdc009c6c8303.png.import",
+      "bytes": 1590,
+      "sha256": "a7bf627d50ebe4d5a8ef742a103ae21a104fed4b41a87524a237832a35ecf6d7"
+    },
+    {
+      "path": "people/textures/978ecd54ecb607f16f504de27917dd4e8b2aa657866a99e36767c8b032081f4d.png",
+      "bytes": 227812,
+      "sha256": "978ecd54ecb607f16f504de27917dd4e8b2aa657866a99e36767c8b032081f4d"
+    },
+    {
+      "path": "people/textures/978ecd54ecb607f16f504de27917dd4e8b2aa657866a99e36767c8b032081f4d.png.import",
+      "bytes": 1590,
+      "sha256": "badfbf798fe83c0a85e2b3abc7862b3a1dc3292e1442a909b9d28a886e46db47"
+    },
+    {
+      "path": "people/textures/9aa21b5e10a505f49897f06848783e940d51407f21da184cac03c974e24ee131.png",
+      "bytes": 1115970,
+      "sha256": "9aa21b5e10a505f49897f06848783e940d51407f21da184cac03c974e24ee131"
+    },
+    {
+      "path": "people/textures/9aa21b5e10a505f49897f06848783e940d51407f21da184cac03c974e24ee131.png.import",
+      "bytes": 1590,
+      "sha256": "2e8be8c9eeddc990f1c6b7f5ad45090783b92e909f17347836c5620357a0c117"
+    },
+    {
+      "path": "people/textures/a0dbddc093460f13b360b9535d6d6c84204a826b23d0ba692b41155299e540c5.png",
+      "bytes": 268913,
+      "sha256": "a0dbddc093460f13b360b9535d6d6c84204a826b23d0ba692b41155299e540c5"
+    },
+    {
+      "path": "people/textures/a0dbddc093460f13b360b9535d6d6c84204a826b23d0ba692b41155299e540c5.png.import",
+      "bytes": 1590,
+      "sha256": "b3e8b30ac7585bfe68e2b275d802a7f5a0930152c8883dd67f03c2a95125d9f9"
+    },
+    {
+      "path": "people/textures/a2b4a36ee15adff60787b9b8d7908fe3714638c144f3d892b0c5c578f5395d3c.png",
+      "bytes": 1133160,
+      "sha256": "a2b4a36ee15adff60787b9b8d7908fe3714638c144f3d892b0c5c578f5395d3c"
+    },
+    {
+      "path": "people/textures/a2b4a36ee15adff60787b9b8d7908fe3714638c144f3d892b0c5c578f5395d3c.png.import",
+      "bytes": 1590,
+      "sha256": "b7af5cb7d8e79944d7c5a41dbf9c8515cc8708585527d3dada70e5d85b49d070"
+    },
+    {
+      "path": "people/textures/aaa99a89be5f2f169b203954b2b5f1f1c8216702768f357ed0ca697909680d60.png",
+      "bytes": 1100189,
+      "sha256": "aaa99a89be5f2f169b203954b2b5f1f1c8216702768f357ed0ca697909680d60"
+    },
+    {
+      "path": "people/textures/aaa99a89be5f2f169b203954b2b5f1f1c8216702768f357ed0ca697909680d60.png.import",
+      "bytes": 1589,
+      "sha256": "2205d7a730d32886408a099c7a6ab8bbaad5542e65b08d80da370d18b5c73c14"
+    },
+    {
+      "path": "people/textures/ca7dde948f519228d7f8b160f37ef52729c318feb202879b5fa7dc1254b16b9e.png",
+      "bytes": 1175112,
+      "sha256": "ca7dde948f519228d7f8b160f37ef52729c318feb202879b5fa7dc1254b16b9e"
+    },
+    {
+      "path": "people/textures/ca7dde948f519228d7f8b160f37ef52729c318feb202879b5fa7dc1254b16b9e.png.import",
+      "bytes": 1590,
+      "sha256": "8f40be6469cf7274006f84c0b11e4d7aef6a18100a74c36aac5ec074b3d890ad"
+    },
+    {
+      "path": "people/textures/d88671bb772a5d2ff8931515ec02eeb31f1733a30c0239f96bd1fb74511e276b.png",
+      "bytes": 766992,
+      "sha256": "d88671bb772a5d2ff8931515ec02eeb31f1733a30c0239f96bd1fb74511e276b"
+    },
+    {
+      "path": "people/textures/d88671bb772a5d2ff8931515ec02eeb31f1733a30c0239f96bd1fb74511e276b.png.import",
+      "bytes": 1589,
+      "sha256": "c5d17b1527837aafb6cbe0d0f0642e17fe080d0a258b1db2c6756ee9537111c0"
+    },
+    {
+      "path": "people/textures/e2f0069b35bc2e09b5751244daaed3d3fd1c69d30e7e1d826a2c71ea4520543b.png",
+      "bytes": 4200908,
+      "sha256": "e2f0069b35bc2e09b5751244daaed3d3fd1c69d30e7e1d826a2c71ea4520543b"
+    },
+    {
+      "path": "people/textures/e2f0069b35bc2e09b5751244daaed3d3fd1c69d30e7e1d826a2c71ea4520543b.png.import",
+      "bytes": 1589,
+      "sha256": "760c63691f6f58be19722fb67c5234c68b1e2cd80aa282cb90e147acc59a8af6"
+    },
+    {
+      "path": "people/textures/fce4d465ea95c54996efabaca589de9d35d34a61ba0a2a0542c9beb3ce09cd8e.png",
+      "bytes": 1259967,
+      "sha256": "fce4d465ea95c54996efabaca589de9d35d34a61ba0a2a0542c9beb3ce09cd8e"
+    },
+    {
+      "path": "people/textures/fce4d465ea95c54996efabaca589de9d35d34a61ba0a2a0542c9beb3ce09cd8e.png.import",
+      "bytes": 1589,
+      "sha256": "44b26ecffcd6d7939a19f55c5398e8e069b92a6754ab59c1ebf35be66225a4b5"
     },
     {
       "path": "people/veteran_cap_sitting.glb",
-      "bytes": 314768,
-      "sha256": "7d6c2709e44f35d2ba3e0581f98010049e69edf8baeb2ca2e348d09f2db96135"
+      "bytes": 245204,
+      "sha256": "8f7685b02f63a4ec27b5767bd55eca1c7d1e64fb498aa6ca5dd04e1106cf300b"
     },
     {
       "path": "people/veteran_cap_sitting.glb.import",
@@ -768,8 +1673,8 @@
     },
     {
       "path": "people/woman_tee_sitting.glb",
-      "bytes": 289956,
-      "sha256": "9e2647bc8b11e6e553b2e5e909c65d11f3e663ea7e25bfae783f41e844711be6"
+      "bytes": 263824,
+      "sha256": "c61f2a74c87f9eca37992611667450ffe650ee77513e1ed179b7713d95f3caaa"
     },
     {
       "path": "people/woman_tee_sitting.glb.import",
@@ -778,8 +1683,8 @@
     },
     {
       "path": "people/woman_tee_standing.glb",
-      "bytes": 290100,
-      "sha256": "6ad89f9a0ee759536f175bf69cd00a03f319d23a27d52a50600f01d7c10ac16a"
+      "bytes": 261964,
+      "sha256": "679ddd419bc5b822056fa4ae4624a32a5439f157419b7d64f8a75bd46a3e1b7e"
     },
     {
       "path": "people/woman_tee_standing.glb.import",
@@ -788,8 +1693,8 @@
     },
     {
       "path": "people/woman_tee_working.glb",
-      "bytes": 290652,
-      "sha256": "403ae820bafdf2b0047960fdd5bf4321db8dfbb1f19c136adae0685766f1af25"
+      "bytes": 260776,
+      "sha256": "bf870a92e57e9ba94c6360b52fa550b50a50e556d89f8e00c9cca5c8520f7cfd"
     },
     {
       "path": "people/woman_tee_working.glb.import",

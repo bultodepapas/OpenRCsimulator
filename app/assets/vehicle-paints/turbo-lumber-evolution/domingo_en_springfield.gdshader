@@ -1,4 +1,5 @@
 shader_type spatial;
+#include "res://render/world/steady_glow.gdshaderinc"
 
 uniform int part;
 uniform mat3 rest_basis;
@@ -142,7 +143,7 @@ void fragment() {
 	}
 	ALBEDO = c;
 	// Keep the flat colours readable with normal aircraft lighting.
-	EMISSION = c * 0.045;
+	EMISSION = daylight_lift(c * 0.045);
 	ROUGHNESS = part == 4 ? 0.26 : 0.66;
 	SPECULAR = part == 4 ? 0.31 : 0.19;
 }

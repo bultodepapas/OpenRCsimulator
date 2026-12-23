@@ -472,9 +472,10 @@ class RowMark extends Widgets.RowGlyph:
 			super()
 
 
-## Little canopies in the toys' real colours and relative sizes.
+## Little canopies in the toys' real colours and relative sizes. More than four overlap in the room of four.
 class Canopies extends Control:
-	const SPAN := {"small": 0.76, "medium": 0.9, "large": 1.04}
+	const SPAN := {"tiny": 0.62, "small": 0.76, "medium": 0.9, "large": 1.04, "extra_large": 1.16, "giant": 1.28}
+	const ROOM := 4
 	const GORES := 5
 	const STEPS := 7
 	var opening := 1.0:
@@ -491,7 +492,7 @@ class Canopies extends Control:
 	func show_slots(slots: Array) -> void:
 		_slots = slots
 		var cell := 26.0 * minf(UiTheme.text_scale, 1.5)
-		custom_minimum_size = Vector2(cell * slots.size() + 6.0, cell * 1.15)
+		custom_minimum_size = Vector2(cell * mini(slots.size(), ROOM) + 6.0, cell * 1.15)
 		queue_redraw()
 
 	func open_up() -> void:
@@ -502,12 +503,13 @@ class Canopies extends Control:
 		_tween.tween_property(self, "opening", 1.0, 0.55)
 
 	func _draw() -> void:
-		var cell := (custom_minimum_size.x - 6.0) / maxi(_slots.size(), 1)
+		var cell := (custom_minimum_size.x - 6.0) / clampi(_slots.size(), 1, ROOM)
+		var stride := cell * minf(1.0, (ROOM - 1.0) / maxi(_slots.size() - 1, 1))
 		var top := (size.y - custom_minimum_size.y) * 0.5
 		for i in _slots.size():
 			# One after another, like the drop itself.
 			var spread := smoothstep(0.0, 1.0, clampf(opening * (1.0 + 0.3 * (_slots.size() - 1)) - 0.3 * i, 0.0, 1.0))
-			_canopy(Vector2(cell * (i + 0.5), top), cell, _slots[i], spread)
+			_canopy(Vector2(cell * 0.5 + stride * i, top), cell, _slots[i], spread)
 
 	func _canopy(at: Vector2, cell: float, slot: Dictionary, spread: float) -> void:
 		var radius: float = 0.5 * cell * SPAN[slot["size"]]

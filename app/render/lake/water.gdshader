@@ -30,6 +30,7 @@ float water_fresnel(float cosine) {
 // shared tile (render/cloud_shadow_map.gd) and the same uniforms the atmosphere already commits to the ground;
 // strength 0 (the default, Cloud shadows Off, or no clouds) skips it, leaving the transmission at 1.
 #include "res://render/cloud_sunlight.gdshaderinc"
+#include "res://render/world/dark_haze.gdshaderinc"
 
 uniform sampler2D screen_texture : hint_screen_texture, repeat_disable, filter_linear;
 uniform sampler2D depth_texture : hint_depth_texture, repeat_disable, filter_nearest;
@@ -271,7 +272,11 @@ void fragment() {
 	vec3 view_ray = to_fragment / max(camera_distance, 1e-3);
 	vec3 haze = haze_lin + sun_lin * pow(max(dot(view_ray, sun_dir), 0.0), 8.0) * sun_scatter
 		+ lobe_term(view_ray);
-	FOG = vec4(haze, 1.0 - exp(-beta * camera_distance));
+	vec3 glow = EMISSION;
+	FOG = haze_fog(haze, 1.0 - exp(-beta * camera_distance), glow);
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	EMISSION = glow;
+#endif
 
 #ifdef OPENRC_LAKE_CAPTURE
 #ifdef OPENRC_LAKE_SPLIT

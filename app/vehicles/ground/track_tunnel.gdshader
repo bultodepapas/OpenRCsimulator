@@ -1,6 +1,7 @@
 // Local metres. Z runs through the west bend. The face colour tags the
 // material, so the complete structure can share one opaque surface.
 shader_type spatial;
+#include "res://render/world/steady_glow.gdshaderinc"
 uniform sampler2D aggregate : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec3 bounds;
 uniform vec3 patina : source_color = vec3(0.27, 0.40, 0.395);
@@ -31,7 +32,7 @@ void fragment() {
 	ROUGHNESS = 0.87;
 	if (part.r + part.g + part.b > 2.5) {
 		paint = vec3(0.86, 0.81, 0.70);
-		EMISSION = vec3(1.0, 0.78, 0.46) * 2.0;
+		EMISSION = steady_glow(vec3(1.0, 0.78, 0.46) * 2.0);
 	} else if (part.r + part.g > 1.5) {
 		// Rubber corner guards, with a battered foot and a steel top plate.
 		float band = fract((p.y + (abs(p.x) - bounds.x) * 0.70) * 2.6);
@@ -61,7 +62,7 @@ void fragment() {
 			float pool = 1.0 - smoothstep(0.15, 0.50, length(vec2(max(abs(abs(p.x) - 1.35) - 0.45, 0.0),
 				abs(mod(p.z, 1.46) - 0.73))));
 			paint += pool * vec3(0.25, 0.15, 0.07);
-			EMISSION = paint * (0.055 + 0.16 * beam);
+			EMISSION = steady_glow(paint * (0.055 + 0.16 * beam));
 		}
 		METALLIC = 0.32;
 	} else if (part.g > 0.5) {
@@ -107,7 +108,7 @@ void fragment() {
 			float reflector = 1.0 - smoothstep(0.018, 0.025 + span.y, abs(p.y - 1.075));
 			paint = mix(paint, safety, reflector * 0.8);
 			shade += 0.45 * smoothstep(0.42, bounds.y, p.y) * (0.56 - 0.44 * cos(p.z * 4.304));
-			EMISSION = paint * (0.04 + 0.25 * reflector);
+			EMISSION = steady_glow(paint * (0.04 + 0.25 * reflector));
 		}
 	}
 	ALBEDO = paint * shade;

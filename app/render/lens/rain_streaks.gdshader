@@ -7,6 +7,8 @@
 shader_type spatial;
 render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
 
+#include "res://render/world/steady_glow.gdshaderinc"
+
 uniform vec3 travel = vec3(0.0);                      // accumulated fall (render metres), integrated on the CPU
 uniform vec3 box_centre = vec3(0.0);
 uniform vec3 box_size = vec3(36.0, 24.0, 36.0);
@@ -71,6 +73,6 @@ void fragment() {
 	// A falling drop refracts and reflects its surroundings: a streak is a brighter, blurred copy of what lies behind.
 	vec3 behind = textureLod(screen_texture, SCREEN_UV, 2.0).rgb;
 	// The image behind already holds stored light (world/stored_light.gd); the flash needs the same factor.
-	ALBEDO = behind * 1.5 + vec3(0.7, 0.8, 1.0) * flash * 0.6 / EXPOSURE;
+	ALBEDO = behind * 1.5 + vec3(0.7, 0.8, 1.0) * flash * 0.6 * glow_gain() / EXPOSURE;
 	ALPHA = opacity * fade * across * along;
 }

@@ -71,7 +71,10 @@ const MOON_ALBEDO_NEAR_SIDE_MEAN := 0.3967
 ## is that light in lux and the linear value a grey card (18%) should reach on the display before the tone curve; log-log
 ## between rows. The first row is the 45° anchor, where the calibrated Day exposure already applies. The rest are
 ## estimates judged on captures (docs/research/dynamic-lighting/exposure-2026-12-23.md): dim light must look dim.
-const METER_TABLE: Array[Vector2] = [Vector2(117700.0, 0.127), Vector2(37500.0, 0.062), Vector2(4000.0, 0.06),
+## LGT-31: dusk and a floodlit field can put the same light on the ground, so lamp light has its own, brighter rows.
+const METER_TABLE: Array[Vector2] = [Vector2(117700.0, 0.127), Vector2(37500.0, 0.06), Vector2(7000.0, 0.045),
+	Vector2(500.0, 0.038), Vector2(80.0, 0.031), Vector2(8.0, 0.023), Vector2(1.0, 0.018), Vector2(0.26, 0.0165), Vector2(0.0029, 0.003)]
+const METER_LAMP_TABLE: Array[Vector2] = [Vector2(117700.0, 0.127), Vector2(37500.0, 0.062), Vector2(4000.0, 0.06),
 	Vector2(100.0, 0.06), Vector2(1.0, 0.04), Vector2(0.26, 0.0165), Vector2(0.0029, 0.003)]
 const METER_GREY := 0.18
 const LUX_PER_UNIT := 100000.0
@@ -255,28 +258,35 @@ static func _moon(sky: Dictionary) -> Dictionary:
 
 ## Exposure relative to the calibrated Day for `ground` light on level ground and a brightest sky band of `sky` radiance
 ## (scene units). See METER_TABLE and METER_SKY_MAX.
-static func meter_gain(ground: float, sky: float) -> float:
+## `lamps`: the part of `ground` that comes from lamps.
+static func meter_gain(ground: float, sky: float, lamps := 0.0) -> float:
 	var day := float(Spec.ATMOSPHERE.exposure)
 	var lux := maxf(ground, 1e-30) * LUX_PER_UNIT
-	var grey := METER_TABLE[0].y
-	if lux <= METER_TABLE[-1].x:
-		grey = METER_TABLE[-1].y
-	elif lux < METER_TABLE[0].x:
-		var i := 1
-		while lux < METER_TABLE[i].x:
-			i += 1
-		var bright := METER_TABLE[i - 1]
-		var dim := METER_TABLE[i]
-		grey = dim.y * pow(bright.y / dim.y, log(lux / dim.x) / log(bright.x / dim.x))
+	var grey := _meter_grey(METER_TABLE, lux)
+	if lamps > 0.0:
+		grey = lerpf(grey, _meter_grey(METER_LAMP_TABLE, lux), minf(lamps / ground, 1.0))
 	var wanted := grey / (METER_GREY * lux / LUX_PER_UNIT * day)
 	return clampf(minf(wanted, METER_SKY_MAX / (maxf(sky, 1e-30) * day)), 1.0, ADAPT_MAX_GAIN)
+
+
+static func _meter_grey(table: Array[Vector2], lux: float) -> float:
+	if lux <= table[-1].x:
+		return table[-1].y
+	if lux >= table[0].x:
+		return table[0].y
+	var i := 1
+	while lux < table[i].x:
+		i += 1
+	var bright := table[i - 1]
+	var dim := table[i]
+	return dim.y * pow(bright.y / dim.y, log(lux / dim.x) / log(bright.x / dim.x))
 
 
 ## The gain for `state` under a sky card (`card`: factors of Atmosphere.card_light()) and `lamps`, the extra light of
 ## lamps where the camera looks (scene units).
 static func adapted_gain(state: Dictionary, card: Dictionary, lamps: float) -> float:
 	return meter_gain(float(state.meter_direct) * float(card.sun) + float(state.meter_fill) * float(card.fill) + maxf(lamps, 0.0),
-		float(state.meter_sky) * float(card.sky))
+		float(state.meter_sky) * float(card.sky), maxf(lamps, 0.0))
 
 
 ## The world's light and colour for a sky from Ephemeris.sky(). `moon_config`: MoonConfig choices (empty = defaults):

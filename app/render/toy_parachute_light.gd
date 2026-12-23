@@ -1,47 +1,68 @@
-## TPD-19a. At night the lowest lit toy lights the ground a little, once it is close to it. One lamp for all toys, and only
-## where it cannot take a slot from an aircraft or field lamp: Forward+ at High scene lights or above.
+## TPD-19a. At night a lit toy lights what is under it once it is close. One lamp per toy, up to a number that the Scene
+## lights level sets, in Forward+ only: there a lamp takes no place from an aircraft or field lamp.
 extends RefCounted
 
 const LampTable := preload("res://render/lighting/lamp_table.gd")
 const Detail := preload("res://render/lighting/scene_light_policy.gd")
 const COLOR := Color("ffc472")
-const REACH_M := 4.0
+const REACH_M := 5.0
 const NEAR_GROUND_M := 6.0
 const LAMP_UP_M := 0.25 # the lantern hangs over the toy's head
+## Lamps by Scene lights level; 0 is Automatic.
+const LAMPS: Array[int] = [4, 0, 2, 4, 8, 12]
 
-var _light: OmniLight3D
 var _lamp: LampTable.Lamp
+var _lights: Array[OmniLight3D] = []
+var _toys := PackedInt32Array() # the toy that each lamp belongs to, -1 when free
 
 
-static func allowed() -> bool:
-	return RenderingServer.get_current_rendering_method() == "forward_plus" and Detail.level >= 3
+static func allowed() -> int:
+	return LAMPS[clampi(Detail.level, 0, LAMPS.size() - 1)] if RenderingServer.get_current_rendering_method() == "forward_plus" else 0
 
 
 ## `heights` holds each toy's height over what is under it, INF for a toy that shows no lamp.
 func present(owner: Node3D, slots: Array, heights: PackedFloat64Array, night: float, exposure: float) -> void:
-	var lowest := -1
-	if night > 0.0 and allowed():
-		for i in heights.size():
-			if heights[i] < NEAR_GROUND_M and (lowest < 0 or heights[i] < heights[lowest]):
-				lowest = i
-	if lowest < 0:
-		if _light != null:
-			_light.visible = false
-		return
-	if _light == null:
+	var most := allowed() if night > 0.0 else 0
+	# A lamp stays with its toy while it is needed. Handing it to the lowest toy would flicker between two landed ones.
+	for i in _toys.size():
+		if i >= most or (_toys[i] >= 0 and heights[_toys[i]] >= NEAR_GROUND_M):
+			_toys[i] = -1
+	for toy in heights.size() if most > 0 else 0:
+		if heights[toy] >= NEAR_GROUND_M or toy in _toys:
+			continue
+		var free := _toys.find(-1)
+		if free < 0 and _toys.size() < most:
+			free = _add(owner)
+		if free < 0 or free >= most:
+			break
+		_toys[free] = toy
+	for i in _lights.size():
+		var toy := _toys[i]
+		_lights[i].visible = toy >= 0
+		if toy >= 0:
+			_lights[i].global_position = slots[toy].position + Vector3(0, LAMP_UP_M, 0)
+			_lights[i].light_energy = _lamp.energy(exposure,
+				night * (1.0 - smoothstep(0.7 * NEAR_GROUND_M, NEAR_GROUND_M, heights[toy])))
+
+
+func _add(owner: Node3D) -> int:
+	if _lamp == null:
 		_lamp = LampTable.lamp("toy_lantern")
-		_light = OmniLight3D.new()
-		_light.name = "ToyLantern"
-		_light.light_color = COLOR
-		_light.omni_range = REACH_M
-		_light.shadow_enabled = false
-		_lamp.apply_falloff(_light)
-		owner.add_child(_light)
-	_light.visible = true
-	_light.global_position = slots[lowest].position + Vector3(0, LAMP_UP_M, 0)
-	_light.light_energy = _lamp.energy(exposure, night * (1.0 - smoothstep(0.7 * NEAR_GROUND_M, NEAR_GROUND_M, heights[lowest])))
+	var light := OmniLight3D.new()
+	light.name = "ToyLantern%d" % (_lights.size() + 1)
+	light.light_color = COLOR
+	light.omni_range = REACH_M
+	light.shadow_enabled = false
+	_lamp.apply_falloff(light)
+	owner.add_child(light)
+	_lights.append(light)
+	_toys.append(-1)
+	return _toys.size() - 1
 
 
 func dispose() -> void:
-	if is_instance_valid(_light):
-		_light.free()
+	for light in _lights:
+		if is_instance_valid(light):
+			light.free()
+	_lights.clear()
+	_toys.clear()

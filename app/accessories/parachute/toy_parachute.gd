@@ -8,12 +8,12 @@ const Lake := preload("res://physics/lake_surface.gd")
 const Track := preload("res://physics/ground_vehicle/airfield_track.gd")
 
 ## Raise it with any change of motion, contact or saved layout.
-const REVISION := 2
+const REVISION := 3
 const MAGIC := 0x31445054 # "TPD1"
 const H := 1.0 / 240.0
 const TICK_LIMIT := 1 << 51 # keeps half a tick exact in the weather clock
 const REACH := 100000.0 # largest coordinate, speed or saved value accepted, so the broad search stays small
-const MAX_TOYS := 4
+const MAX_TOYS := 12
 
 # Estimates for a small plastic figure under a cloth canopy.
 const MASS_KG := 0.050
@@ -21,7 +21,7 @@ const PACKED_CDA := 0.002
 const OPEN_CD := 1.2
 const GRAVITY := 9.80665
 const PROBE_M := 0.035
-const SIZES_M: Array[float] = [0.35, 0.55, 0.80]
+const SIZES_M: Array[float] = [0.25, 0.35, 0.55, 0.80, 1.10, 1.50]
 
 const OPEN_TICKS := 48
 const STAGGER := 60
@@ -71,7 +71,7 @@ const MAX_SOLID_REACH_M := 1000.0
 
 # Saved layout, little endian: HEAD int64, REAL float64, then one record per released toy.
 const HEAD := 10
-const REAL := 8
+const REAL := MAX_TOYS + 4 # diameters, the load's last velocity and whether it is known
 const SLOT_INTS := 9
 const SLOT_REALS := 18
 const HEADER_BYTES := (HEAD + REAL) * 8
@@ -141,7 +141,7 @@ func configure(config: Dictionary, weather: RefCounted) -> String:
 	var sizes: Variant = config.get("diameters")
 	var start: Variant = config.get("start_tick")
 	if not sizes is PackedFloat64Array or sizes.is_empty() or sizes.size() > MAX_TOYS:
-		return "one to four sizes are required"
+		return "one to twelve sizes are required"
 	for size: float in sizes:
 		if size not in SIZES_M:
 			return "unknown size"
@@ -780,8 +780,8 @@ func snapshot() -> PackedByteArray:
 	for i in MAX_TOYS:
 		out.encode_double((HEAD + i) * 8, _diameters[i] if i < _diameters.size() else 0.0)
 	for axis in 3:
-		out.encode_double((HEAD + 4 + axis) * 8, _load_velocity[axis])
-	out.encode_double((HEAD + 7) * 8, 1.0 if _load_known else 0.0)
+		out.encode_double((HEAD + MAX_TOYS + axis) * 8, _load_velocity[axis])
+	out.encode_double((HEAD + MAX_TOYS + 3) * 8, 1.0 if _load_known else 0.0)
 	for i in _slots.size():
 		var slot := _slots[i]
 		var at := HEADER_BYTES + SLOT_BYTES * i
@@ -842,8 +842,8 @@ func restore(bytes: PackedByteArray) -> bool:
 	_request = head[4]
 	_first = head[5]
 	_cancel = head[6]
-	_load_velocity = reals.slice(4, 7)
-	_load_known = reals[7] != 0.0
+	_load_velocity = reals.slice(MAX_TOYS, MAX_TOYS + 3)
+	_load_known = reals[MAX_TOYS + 3] != 0.0
 	_slots = slots
 	_before = slots
 	_door_before = _door()

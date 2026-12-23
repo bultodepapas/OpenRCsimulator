@@ -1,0 +1,143 @@
+{
+  "id": "pilot_woman",
+  "notes": "Pilot in a t-shirt and jeans, club cap over a ponytail.",
+  "macros": {
+    "gender": 0.0,
+    "age": 0.46,
+    "muscle": 0.52,
+    "weight": 0.47,
+    "height": 0.55,
+    "race": {
+      "caucasian": 0.6,
+      "asian": 0.1,
+      "african": 0.3
+    }
+  },
+  "skin": "young_caucasian_female.mhmat",
+  "assets": [
+    [
+      "eyes",
+      "high-poly.mhclo",
+      "Eyes"
+    ],
+    [
+      "eyelashes",
+      "eyelashes01.mhclo",
+      "Eyelashes"
+    ],
+    [
+      "eyebrows",
+      "eyebrow010.mhclo",
+      "Eyebrows"
+    ],
+    [
+      "hair",
+      "ponytail01.mhclo",
+      "Hair"
+    ],
+    [
+      "clothes",
+      "male_casualsuit06.mhclo",
+      "Clothes"
+    ],
+    [
+      "clothes",
+      "shoes06.mhclo",
+      "Clothes"
+    ]
+  ],
+  "proxy": null,
+  "height": "natural",
+  "detail": "full",
+  "transmitter_triangles": 5200,
+  "decimate": {},
+  "image_max_edge": {
+    "skins": 2048,
+    "clothes": 2048,
+    "hair": 2048,
+    "eyes": 2048,
+    "other": 2048
+  },
+  "eye_texture": "brown_eye.png",
+  "dye": {},
+  "skin_tone": [
+    0.88,
+    0.79,
+    0.74
+  ],
+  "brow_lift_m": 0.002,
+  "cap": {
+    "colour": "#d9d4c6",
+    "thread": "#2b3b52",
+    "badge": "#2b3b52",
+    "emblem": "#efe9da",
+    "bill_colour": "#2b3b52"
+  },
+  "sunglasses": {
+    "frame": "#3a2417",
+    "lens": "#241a12",
+    "width": 0.026,
+    "height": 0.019
+  },
+  "smile_m": 0.0015,
+  "texture_patches": {
+    "male_casualsuit06_diffuse.png": [
+      [
+        0.44,
+        0.115,
+        0.625,
+        0.2,
+        0.1
+      ],
+      [
+        0.195,
+        0.112,
+        0.295,
+        0.165,
+        0.08
+      ],
+      [
+        0.734,
+        0.152,
+        0.752,
+        0.178,
+        0.04
+      ]
+    ]
+  },
+  "split_suit": [
+    "top",
+    "bottom"
+  ],
+  "untucked": [
+    "suit_top",
+    "suit_bottom"
+  ],
+  "reweave": {
+    "suit_top": "#a8503c"
+  },
+  "stance": {
+    "weight": "R",
+    "width": 0.19,
+    "ahead": 0.08,
+    "toes": [
+      6,
+      22
+    ],
+    "drop": 5.5,
+    "pelvis_yaw": 5,
+    "chest_yaw": -3,
+    "counter": 3.5,
+    "slouch": 2,
+    "head": [
+      0,
+      -4,
+      0
+    ]
+  },
+  "hold": {
+    "ahead": 0.3,
+    "below": 0.27,
+    "tilt": 48
+  }
+}

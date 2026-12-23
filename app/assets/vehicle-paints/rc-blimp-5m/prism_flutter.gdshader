@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode cull_back, depth_draw_never;
+#include "res://render/world/steady_glow.gdshaderinc"
 
 uniform vec4 tint : source_color = vec4(1.0);
 uniform vec4 motion = vec4(1.0,0.0,0.0,0.0);
@@ -43,8 +44,8 @@ void fragment() {
 	thread *= 1.0-smoothstep(0.02,0.07,width);
 	float fleck = dust(hull.zy);
 	ALBEDO = mix(vec3(0.024,0.008,0.095),pearl,rim) * tint.rgb;
-	EMISSION = (pearl*(rim*1.2+thread*0.69) + vec3(0.75,0.93,1.0)*arc*0.53
-		+ vec3(1.8,1.2,0.56)*fleck) * tint.rgb;
+	EMISSION = steady_glow((pearl*(rim*1.2+thread*0.69) + vec3(0.75,0.93,1.0)*arc*0.53
+		+ vec3(1.8,1.2,0.56)*fleck) * tint.rgb);
 	ROUGHNESS = 0.086;
 	ALPHA = min(0.97,0.16+0.81*rim+0.29*arc+0.47*thread+fleck);
 }

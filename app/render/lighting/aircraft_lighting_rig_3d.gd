@@ -243,6 +243,8 @@ func advance(presentation_seconds: float, telemetry: Dictionary = {}) -> void:
 			binding["stale"] = true
 			continue
 		_update_material_binding(binding, seconds, exposure, telemetry)
+	if _emission_bindings.get("exposure", 0.0) != AircraftLights.Exposure.last:
+		_apply_emission_mode() # LGT-17: imported lenses follow the eye
 	_apply_profile_emission(seconds, telemetry)
 	_advance_skins(seconds, telemetry)
 	if _vfx != null:
@@ -793,7 +795,7 @@ func _apply_profile_emission(seconds: float, telemetry: Dictionary) -> void:
 			var reaction := LightingPolicy.reaction(zone.get("reactive", {}), telemetry)
 			var enabled := bool(zone.get("enabled", true)) and _profile_group_on(group)
 			material.emission_enabled = enabled
-			material.emission_energy_multiplier = float(binding.get("energy", 0.0)) * _zone_gain(zone_id) * float(reaction.get("multiplier", 1.0)) if enabled else 0.0
+			material.emission_energy_multiplier = AircraftLights.Exposure.lens_energy(float(binding.get("energy", 0.0)) * _zone_gain(zone_id) * float(reaction.get("multiplier", 1.0))) if enabled else 0.0
 			continue
 		if zone_id.is_empty() and _all_group_zones_disabled(group):
 			material.emission_enabled = false

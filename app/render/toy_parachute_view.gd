@@ -14,7 +14,11 @@ const FAR_PX := 30.0
 const NEAR_PX := 36.0
 ## Brightness on screen of a lit lens and of the cloth under a lantern, before the tone curve. Aircraft lamps allow 2.5.
 const LENS_SCREEN := 2.0
-const LANTERN_SCREEN := 0.55
+const LANTERN_SCREEN := 0.95
+const HEM_SCREEN := 3.0
+const POD_SCREEN := 0.5
+## Share of the glow that stays once a toy has landed, so the pilot finds it in the dark.
+const LANDED_GLOW := 0.5
 const LENS_MIN_PX := 3.0
 const GRAVITY := 9.80665
 const WARM := Color("ffc472")
@@ -52,6 +56,7 @@ var _art: Art
 var _pod: Pod
 var _world: Node3D
 var _toys: Array[Toy] = []
+var _lit := false # some toy carries lights
 var _warm := 0
 
 
@@ -130,6 +135,7 @@ func dispose() -> void:
 	_pod = null
 	_world = null
 	_toys.clear()
+	_lit = false
 	_art = null
 
 
@@ -137,6 +143,7 @@ func _add_toy(spec: Dictionary) -> void:
 	var toy := Toy.new()
 	toy.diameter = spec.diameter
 	toy.light = spec.get("light", "off")
+	_lit = _lit or toy.light != "off"
 	toy.material = ShaderMaterial.new()
 	toy.material.shader = _art.toy_shader
 	toy.send(&"shapes", _art.shapes)
@@ -175,14 +182,15 @@ func present(frame: Dictionary, night: float, _reduced_flashes: bool, detail: in
 	if _pod == null or not is_instance_valid(_pod.node) or not is_instance_valid(_world):
 		return
 	_pod.slide(frame.door)
-	var loaded := Vector4()
+	var loaded := []
+	loaded.resize(_toys.size())
 	var camera := _world.get_viewport().get_camera_3d() if _world.is_inside_tree() else null
 	for i in _toys.size():
 		var toy := _toys[i]
 		var sample: Dictionary = frame.slots[i]
 		var phase: String = sample.phase
 		var stowed := phase == "stowed"
-		loaded[i] = float(stowed)
+		loaded[i] = stowed
 		var shown := not stowed and phase != "lost" and phase != "retired"
 		if _warm > 0 and not shown:
 			toy.body.transform = Transform3D(Basis.from_scale(Vector3.ONE * 0.001), _pod.node.global_position)
@@ -207,10 +215,11 @@ func present(frame: Dictionary, night: float, _reduced_flashes: bool, detail: in
 		var pose := Transform3D(_stance(state, moment, fill, sample.age, sample.flow, normal, i), sample.position)
 		if toy.body.transform != pose:
 			toy.body.transform = pose
-		_light(toy, clampf(night, 0.0, 1.0), detail, fill * (1.0 - moment), exposure)
+		_light(toy, clampf(night, 0.0, 1.0), detail, fill * lerpf(1.0, LANDED_GLOW, moment), exposure)
 		if camera != null:
 			_choose_mesh(toy, camera, pose.origin)
 	_pod.load_slots(loaded)
+	_pod.light(_linear(WARM) * (POD_SCREEN * float(_lit) * clampf(night, 0.0, 1.0) / maxf(exposure, Exposure.DAY)))
 	_warm = maxi(0, _warm - 1)
 
 
@@ -324,10 +333,11 @@ static func _light(toy: Toy, night: float, detail: int, open: float, exposure: f
 	if min_px != toy.min_px:
 		toy.min_px = min_px
 		toy.send(&"lamp_min_px", min_px)
-	var glow := open * level if warm and (detail == 0 or detail >= 3) else 0.0
+	var glow := open * level
 	if glow != toy.glow:
 		toy.glow = glow
 		toy.send(&"lantern", _linear(WARM) * (LANTERN_SCREEN * glow))
+		toy.send(&"hem_lights", _linear(WARM) * (HEM_SCREEN * glow))
 
 
 static func _linear(color: Color) -> Vector3:

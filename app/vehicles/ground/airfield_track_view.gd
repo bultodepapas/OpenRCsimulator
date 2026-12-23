@@ -14,6 +14,7 @@ const SAFETY_PAINT := preload("res://vehicles/ground/track_safety_paint.gdshader
 const TRACK_BARRIER := preload("res://assets/landscape/track-barrier/concrete-road-barrier-lod2.glb")
 const TRACK_TYRE := preload("res://assets/landscape/track-tyre/old-tyre-1k.glb")
 const TRACK := preload("res://physics/ground_vehicle/airfield_track.gd")
+const EXPOSURE := preload("res://render/world/exposure.gd")
 const GRID_STEP_M := 0.10
 ## Extra samples keep the steep outer lip within the 8 mm drive-view tolerance.
 const BANKED_GRID_STEP_M := 0.08
@@ -692,6 +693,7 @@ static func _add_tunnel(root: Node3D, walls: Array, ground: ShaderMaterial) -> v
 				Color.GREEN if wall == roof else Color.BLACK, true)
 		tunnel.mesh = kit.to_mesh(null)
 	var material := ShaderMaterial.new()
+	EXPOSURE.register() # before the tunnel lamps compile
 	material.shader = load("res://vehicles/ground/track_tunnel.gdshader")
 	material.set_shader_parameter("aggregate", load("res://assets/landscape/pilot-station/Concrete034_1K-JPG_Color.jpg"))
 	material.set_shader_parameter("bounds", Vector3(width * 0.5, soffit, half))

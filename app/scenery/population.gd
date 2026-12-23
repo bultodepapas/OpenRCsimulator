@@ -15,7 +15,8 @@ const DIR := "res://assets/scenery/population/"
 ## variants in turn per pose and zone, so neighbours differ. Every listed variant must ship (tested).
 const HUMAN_POSES: Array[String] = ["standing", "sitting", "pilot", "working"]
 const OUTFITS := {
-	"pilot": ["pilot_polo", "veteran_cap"],
+	# Companion roster order: west, far east, then the bay next to the player.
+	"pilot": ["pilot_woman", "pilot_veteran", "pilot_polo"],
 	"standing": ["casual_shirt", "woman_tee", "casual_jacket", "mechanic_overalls"],
 	"sitting": ["woman_tee", "veteran_cap"],
 	"working": ["mechanic_overalls", "casual_shirt", "woman_tee"],
@@ -25,11 +26,16 @@ const ZONE_OUTFITS := {
 	# their own shelter (west: mechanic and striped shirt, east: woman).
 	"pits": {"standing": ["mechanic_overalls", "casual_jacket"]},
 }
+## SC-HUM-14: the flight-line pilots are the people players see closest, so each has its own atlas and two meshes
+## (tools/scenery/population/bake_people.py). "@detailed" is High; without it a pilot is Medium. Low scenery uses
+## the static crew mesh in the cells instead.
+const DETAILED := "@detailed"
 const VARIANT_COUNTS := "__variant_counts"
-## SC-HUM-02 merged people (tools/scenery/population/merge_people_atlas.py): UV2.x shading class.
+## One mesh and material per person (tools/scenery/population/bake_people.py): UV2.x shading class.
 const MERGED_MATERIAL := "Human.atlas"
 const CLASS_EYES := 3
 const CLASS_FLAT := 4
+const CLASS_CLOTH := 5 # undyed clothes and hats (SC-HUM-14)
 const SHIRT_TINTS: Array[Color] = [Color("#66829b"), Color("#a88966"), Color("#628071"), Color("#ad6b58"), Color("#b4b0a0"), Color("#606c7f")]
 static var _cache: Dictionary = {}
 
@@ -39,12 +45,14 @@ static func handles(id: String) -> bool:
 
 
 static func queue(batches: Dictionary, id: String, xf: Transform3D, seed: int, size: Vector3, foot_height: float = 0.0,
-		zone: String = "", companion_slot: int = -1, pit_detail := "") -> void:
+		zone: String = "", companion_slot: int = -1, detail := "") -> void:
 	var asset: String = ASSETS[id]
 	if OUTFITS.has(asset):
 		asset = _outfit_variant(batches, asset, zone)
-		if pit_detail in ["standard", "detailed"]:
-			asset += "@" + pit_detail
+		if asset.begins_with("pilot/"):
+			asset += DETAILED if detail == "detailed" else ""
+		elif detail in ["standard", "detailed"]:
+			asset += "@" + detail
 	if not batches.has(asset):
 		batches[asset] = []
 	xf.origin.y += foot_height
@@ -75,6 +83,8 @@ static func human_assets() -> Array[String]:
 			var key := pose + "/" + str(outfit)
 			if not keys.has(key):
 				keys.append(key)
+				if pose == "pilot":
+					keys.append(key + DETAILED)
 	return keys
 
 
@@ -90,7 +100,15 @@ static func pose_of(asset: String) -> String:
 	return asset.get_slice("/", 0)
 
 
+## Mesh identity of a batch key: pit members differ only in LOD bias between tiers, pilots have a mesh per tier.
+static func source_key(asset: String) -> String:
+	return asset if asset.begins_with("pilot/") else asset.get_slice("@", 0)
+
+
 static func asset_path(asset: String) -> String:
+	if asset.begins_with("pilot/"):
+		return DIR + "people/%s_%s.glb" % [asset.get_slice("/", 1).get_slice("@", 0),
+			"high" if asset.ends_with(DETAILED) else "medium"]
 	if "/" in asset:
 		return DIR + "people/" + asset.get_slice("/", 1) + "_" + asset.get_slice("/", 0) + ".glb"
 	return DIR + asset + ".glb"
@@ -108,7 +126,7 @@ static func build(batches: Dictionary) -> Node3D:
 	for asset: String in batches:
 		if asset == VARIANT_COUNTS:
 			continue
-		var source := _source(asset.get_slice("@", 0))
+		var source := _source(source_key(asset))
 		if source.is_empty():
 			continue
 		var placements: Array = batches[asset]
@@ -168,7 +186,9 @@ static func build(batches: Dictionary) -> Node3D:
 			var node := MultiMeshInstance3D.new()
 			node.name = "%s_%d" % [asset.replace("/", "_"), part_index]
 			node.multimesh = mm
-			if "@" in asset:
+			if pose == "pilot":
+				node.lod_bias = 1.25 if asset.ends_with(DETAILED) else 1.0
+			elif "@" in asset:
 				node.lod_bias = 2.5 if asset.ends_with("@detailed") else 0.75
 			# People: room for the head and neck turning up to ±75° (SC-HUM-03) as well as the sway.
 			node.custom_aabb = combined.grow(0.15 if human else 0.0)
@@ -316,6 +336,9 @@ static func head_rig(parts: Array[Dictionary]) -> Dictionary:
 	var body := PackedVector3Array()
 	var eye_low := INF
 	var eye_high := -INF
+	var eyes := Vector2.ZERO
+	var eye_count := 0
+	var hat_top := -INF
 	for part: Dictionary in parts:
 		var name := str(part.name).to_lower()
 		if "transmitter" in name:
@@ -335,12 +358,20 @@ static func head_rig(parts: Array[Dictionary]) -> Dictionary:
 				if "low-poly" in name or shading == CLASS_EYES:
 					eye_low = minf(eye_low, v.y)
 					eye_high = maxf(eye_high, v.y)
+					eyes += Vector2(v.x, v.z)
+					eye_count += 1
+				elif shading == CLASS_CLOTH:
+					hat_top = maxf(hat_top, v.y)
 	if body.is_empty():
 		return {}
 	var top := -INF
 	for v: Vector3 in body:
 		top = maxf(top, v.y)
 	var eye_y: float = (eye_low + eye_high) * 0.5 if is_finite(eye_low) else top - 0.12
+	if hat_top > eye_y + 0.05:
+		# A cap's bill would pull the average forward: the neck stands 85 mm behind the eyes (faces look along -Z).
+		var eye_middle := eyes / float(eye_count)
+		return _rig(Vector2(eye_middle.x, eye_middle.y + 0.085), eye_y)
 	var sum := Vector2.ZERO
 	var count := 0
 	for v: Vector3 in body:
@@ -350,17 +381,25 @@ static func head_rig(parts: Array[Dictionary]) -> Dictionary:
 	if count == 0:
 		return {}
 	var axis := sum / float(count)
+	return _rig(axis, eye_y)
+
+
+static func _rig(axis: Vector2, eye_y: float) -> Dictionary:
 	return {pivot = Vector3(axis.x, eye_y - 0.07, axis.y), band = Vector2(eye_y - 0.15, eye_y - 0.06),
 		radius = Vector2(0.13, 0.18), eye_y = eye_y}
 
 
 ## CPU copy of the shader's head weight, for tests and diagnostics.
-static func head_weight(head: Dictionary, vertex: Vector3) -> float:
+static func head_weight(head: Dictionary, vertex: Vector3, shading: int = -1) -> float:
+	if shading == CLASS_FLAT:
+		return 0.0 # the transmitter and the strap around the neck stay where they are
 	var band: Vector2 = head.band
 	var radius: Vector2 = head.radius
 	var pivot: Vector3 = head.pivot
 	var r := Vector2(vertex.x - pivot.x, vertex.z - pivot.z).length()
-	return smoothstep(band.x, band.y, vertex.y) * (1.0 - smoothstep(radius.x, radius.y, r))
+	# Above the jaw there is only the head: a hat brim wider than the radius turns with it (SC-HUM-14).
+	var beyond := smoothstep(radius.x, radius.y, r) * (1.0 - smoothstep(band.y, band.y + 0.04, vertex.y))
+	return smoothstep(band.x, band.y, vertex.y) * (1.0 - beyond)
 
 
 ## CPU mirror of the shader's head rotation (pitch about X, then yaw about Y, around the pivot).

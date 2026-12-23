@@ -17,17 +17,30 @@ Repeat packaging for hatch and crossover. The conversion checks source/license h
 
 Use Blender **5.2.2**, **MPFB 2.0.18**, and the exact CC0 system archive pinned in `HUMAN_SOURCES.json`. Install it into an isolated MPFB data directory. Start Blender with a separate user configuration for asset authoring; do not reuse interactive preferences. The generator redirects MPFB's data preference for the process and does not save Blender preferences.
 
-The shipped people are six club members ([SC-HUM-07](../../../docs/research/scenery-implementation/SC-HUM-07/README.md)), each defined by an outfit file in [outfits/](outfits/): MPFB macros (gender, age, weight, height, ethnicity), proxy, skin, clothing, accessories, decimation, texture sizes and, optionally, a CC0 pose per pose kind. Generate each outfit and pose, merge all of them into one shared atlas, then package each pose:
+Eight club members cover 12 poses ([SC-HUM-14](../../../docs/research/scenery-implementation/SC-HUM-14/README.md)). Each is defined by a file in [outfits/](outfits/): MPFB macros, skin and clothes, plus how to dye, drape or trim them and which cap, field hat or sunglasses to model. `Population.OUTFITS` lists who appears in which pose and zone, and every listed person must ship.
 
-```text
-blender --background --factory-startup --python tools/scenery/population/generate_people.py -- --pose standing --outfit tools/scenery/population/outfits/woman_tee.json --mpfb-user-data /your/isolated/mpfb-data --output-dir /your/out/woman_tee
-blender --background --factory-startup --python tools/scenery/population/merge_people_atlas.py -- --shared /your/merged people /your/out/*/person_*.gltf
-python tools/scenery/population/package_population.py /your/merged/person_woman_tee_standing.gltf /your/staged/assets/people/woman_tee_standing.glb
+```sh
+tools/scenery/population/rebuild_people.sh [outfit:pose ...]     # all 12 without arguments
+python3 tools/scenery/population/install_people.py .tools/sc-hum-authoring/baked
+"$(app/get-godot.sh)" --headless --path app --audio-driver Dummy --import
+"$(app/get-godot.sh)" --headless --path app --audio-driver Dummy --script "$PWD/tools/scenery/population/low_people.gd" -- "$PWD/.tools/sc-hum-authoring/baked"
+python3 tools/scenery/population/install_people.py --refresh-manifest
+python3 tools/scenery/population/test_outfits.py
 ```
 
-Poses are `standing`, `seated` (packaged as `<outfit>_sitting.glb`), `working` and `pilot`. The pilot pose imports the owner's transmitter (default: the Radiolink T12D delivery in `assets/source-deliveries/radiolink-t12d/`; `--transmitter <file.blend>` overrides it), keeps it rigid and aims the hands at its grips ([SC-HUM-01](../../../docs/research/scenery-implementation/SC-HUM-01/README.md)). After a new transmitter, regenerate both pilot outfits, then merge all poses again: the shared atlas changes. Hands use the `FINGERS_RELAXED` and `FINGERS_GRIP` presets, and seated hands rest on the thighs ([SC-HUM-07-R1](../../../docs/research/scenery-implementation/SC-HUM-07-R1/README.md)). To review or tune a pose, add `--save-posed <file.blend>` and open the file through the [Blender MCP](../../blender/README.md). An outfit's `texture_patches` covers areas of a source texture, such as a logo, with nearby fabric. `Population.OUTFITS` lists which outfit appears in which pose and zone; every listed variant must ship. Set the two atlas textures' import to VRAM compressed with mipmaps (`compress/mode=2`, `mipmaps/generate=true`; `compress/normal_map=1` for the normal atlas), size-limited to 2048 px for the diffuse atlas and 1024 px for the normal atlas, and update `RUNTIME_MANIFEST.json`.
+| Stage | Does |
+| --- | --- |
+| `generate_people.py` | Poses and dresses the person at full detail. Poses are `standing`, `seated`, `working` and `pilot`; pilots hold the owner's transmitter with fitted fingers. |
+| `finish_people.py` | Simulates loose cloth, removes covered skin, lays the neck strap and models headgear and sunglasses around the actual skull. |
+| `bake_people.py` | Removes faces nobody can see, bakes colour, shade and normals to one atlas per person, and writes the tiers. |
+| `install_people.py` | Packages the meshes, writes texture import settings, removes what `population.gd` no longer names and refreshes the manifests. A partial set is fine. |
+| `low_people.gd` | Writes the vertex-coloured Low people into `club_pit_crew.res`. |
 
-**Routine rebuild.** `tools/scenery/population/rebuild_people.sh [outfit:pose ...]` regenerates the requested poses (all 11 without arguments) into persistent sources in `.tools/sc-hum-authoring/outfits/`, merges and packages them, and lists the shipped files that would change. Unchanged outfits regenerate byte for byte, so after a transmitter change `rebuild_people.sh pilot_polo:pilot veteran_cap:pilot` is enough. Then `python3 tools/scenery/population/install_people.py` copies the GLBs and atlases into `app/`, writes each atlas's import settings by its material role, removes unreferenced atlases, refreshes `RUNTIME_MANIFEST.json` and `HUMAN_SOURCES.json`, and runs `test_outfits.py`. Import once. If the import updates people sidecars, run `python3 tools/scenery/population/install_people.py --refresh-manifest` to refresh only the existing people file hashes, then run the people tests. This mode refuses missing or unexpected runtime files and preserves the other manifest entries. Each person must stay within 8,000 triangles (pilots 9,200 with the transmitter) and, at natural size, inside its prefab's collision envelope (`test_scenery_build.gd` enforces both the envelope and a cap of at most 8 % shrink). Check the materials of new assets: an `.mhclo` without a `material` line exports untextured, and the merge refuses it.
+Install a new transmitter delivery by rebuilding the three `:pilot` people. To tune a pose, add `--save-posed <file.blend>` to the generator and open the file through the [Blender MCP](../../blender/README.md). Results repeat closely, but not byte for byte, between machines because the bake uses the GPU when there is one. An `.mhclo` without a `material` line exports untextured. Read each new asset's licence header as well as its catalog entry.
+
+Limits enforced by the tests: 8,000 triangles per person, 11,000 for a Medium pilot and 31,000 for a High pilot, and every person inside its prefab's collision envelope with at most 8 % shrink. `--refresh-manifest` refreshes only existing people hashes; it refuses missing or unexpected files and preserves other entries.
+
+`merge_people_atlas.py` built the earlier shared atlas and is kept to reproduce the SC-HUM-02 and SC-HUM-07 records.
 
 Without `--outfit` the generator reproduces the LU-21 person exactly; with `--outfit`, people keep MPFB's metric height instead of LU-21's 1.75 m normalization. An explicit `--pose-file` overrides the outfit's pose: review its license and record it in the source manifest before distributing its output. On 2026-10-24 the default recipe regenerated the LU-21 poses on Linux within float noise of the frozen meshes; only the primitive-built pilot transmitter, since replaced by the owner's model, changed vertex order between runs ([SC-HUM-00](../../../docs/research/scenery-implementation/SC-HUM-00/README.md), which also gives the Linux setup). Prefer the `files.makehumancommunity.org` mirror; `files2` was about 50× slower.
 
@@ -45,6 +58,6 @@ godot --headless --path app --script $PWD/tools/scenery/population/camera_census
 
 `camera_census.gd` drives the production camera rig along a reference sortie and reports, per view and person, the share of the flight each person is in frame and their head size in 1080p pixels (geometry only, no occlusion; [SC-HUM-00](../../../docs/research/scenery-implementation/SC-HUM-00/README.md#camera-census-2026-10-24)).
 
-`test_field_people_gaze.gd` checks the head weight derived from each regenerated pose ([SC-HUM-03](../../../docs/research/scenery-implementation/SC-HUM-03/README.md)). A new pose must keep an eye proxy named `low-poly` and its parts' rotations at identity, or the head rig falls back to an estimate.
+`test_field_people_gaze.gd` checks the head weight derived from each regenerated pose ([SC-HUM-03](../../../docs/research/scenery-implementation/SC-HUM-03/README.md)). A new person must keep the eyes in shading class 3, or the head rig falls back to an estimate.
 
 The native test is required for real MultiMesh readback; the headless dummy renderer skips that subset explicitly. Captures check 5/15/40/120 m LOD and all three poses' motion/pause/reset/clock wrap. PNG-per-frame runs are visual evidence, not frame-time benchmarks. See [LU-21](../../../docs/research/landscape-upgrade/LU-21/README.md) for actual measurements and limits.

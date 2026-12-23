@@ -75,7 +75,7 @@ func _sync(force: bool) -> void:
 	# During time flow the ground uniform can follow the moon at night.
 	var sun: Vector3 = _grass.get_shader_parameter(&"sun_dir")
 	var daylight := sun.y > sin(deg_to_rad(2.0))
-	if not Atmosphere.state.is_empty() and get_parent().get_meta(&"lighting_snapshot", {}).is_empty():
+	if Atmosphere._uses_flow_state(get_parent().get_meta(&"lighting_snapshot", {})):
 		daylight = daylight and Atmosphere.state.light_source == "sun"
 	if not daylight:
 		hide()

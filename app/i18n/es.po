@@ -5539,6 +5539,12 @@ msgstr "Más grande"
 msgid "Tiny"
 msgstr "Diminuto"
 
+msgid "Extra large"
+msgstr "Muy grande"
+
+msgid "Huge"
+msgstr "Enorme"
+
 msgid "Large"
 msgstr "Grande"
 

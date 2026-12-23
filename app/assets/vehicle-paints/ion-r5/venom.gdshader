@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode specular_schlick_ggx;
+#include "res://render/world/steady_glow.gdshaderinc"
 
 // Prism Venom. Project in local millimetres so gold stays on the moving bells.
 uniform int part; // 0 opal, 1 polished gold, 2 satin gold, 3 pack end cap, 4 lens
@@ -48,7 +49,7 @@ void fragment() {
 		}
 		float fade = smoothstep(0.6, 1.8, fwidth(p.x) + fwidth(p.y));
 		paint = mix(paint, vec3(0.23, 0.42, 0.83), fade);
-		EMISSION = paint * 0.35;
+		EMISSION = daylight_lift(paint * 0.35);
 		ROUGHNESS = mix(0.33, 0.1, flash);
 		METALLIC = 0.35;
 		CLEARCOAT = 0.9;
@@ -70,7 +71,7 @@ void fragment() {
 		glow += vec3(0.95) * (1.0 - smoothstep(0.6, 1.1, length(eye - vec2(2.1, 3.4))));
 		paint = mix(vec3(0.026, 0.008, 0.064), glow, mask);
 		float outline = line(lid - 8.35, 0.32) * panel * (1.0 - smoothstep(12.5, 13.5, abs(eye.x)));
-		EMISSION = glow * mask * 0.8 + vec3(0.16, 1.0, 0.52) * outline;
+		EMISSION = steady_glow(glow * mask * 0.8 + vec3(0.16, 1.0, 0.52) * outline);
 		ROUGHNESS = mix(0.46, 0.12, mask);
 	} else if (part == 4) {
 		// A second, violet iris inside the camera's tilted lens.
@@ -79,7 +80,7 @@ void fragment() {
 		float halo = line(r - 3.2, 0.32);
 		vec3 lens = mix(vec3(0.006, 0.002, 0.036), vec3(0.46, 0.014, 1.0), smoothstep(0.7, 3.8, r));
 		paint = mix(lens, vec3(0.04, 0.96, 0.99), halo);
-		EMISSION = paint * 0.28;
+		EMISSION = steady_glow(paint * 0.28);
 		SPECULAR = 0.62;
 		ROUGHNESS = 0.08;
 	} else {

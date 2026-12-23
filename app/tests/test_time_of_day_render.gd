@@ -46,7 +46,8 @@ func run() -> void:
 		check("surface copy shares haze %d" % hour, surface.get_shader_parameter("haze_lin").is_equal_approx(ground.get_shader_parameter("haze_lin")))
 		check("light/scatter snapshot %d" % hour, is_equal_approx(sun.light_energy, Atmosphere.light_energy(a)) and is_equal_approx(env.fog_sun_scatter, Atmosphere.sun_scatter(a)))
 		check("sun direction agrees %d" % hour, sun.basis.z.distance_to(ground.get_shader_parameter("sun_dir")) < 1e-6)
-		check("fixed exposure %d" % hour, is_equal_approx(env.tonemap_exposure, Spec.ATMOSPHERE.exposure))
+		check("exposure follows the hour %d" % hour, is_equal_approx(env.tonemap_exposure, a.exposure)
+			and (a.exposure > 100.0 * Spec.ATMOSPHERE.exposure) == (a.sun_elevation_deg < 1.0 and a.solar.elevation_deg < -6.0))
 		check("finite sun transform %d" % hour, sun.transform.is_finite())
 		# SA-21: fixed time shares flowing time's direct-shadow contract: full while the disc is 0.5 deg up, never
 		# weighted by sun energy, and the native opacity follows it.

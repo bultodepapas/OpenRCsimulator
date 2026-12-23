@@ -15,11 +15,12 @@
 
 namespace nk::toy {
 
-constexpr int64_t kRevision = 2;
+constexpr int64_t kRevision = 3;
 constexpr int64_t kMagic = 0x31445054;
 constexpr double kH = 1.0 / 240.0;
 constexpr int64_t kTickLimit = int64_t(1) << 51;
-constexpr int kMaxToys = 4;
+constexpr int kMaxToys = 12;
+constexpr double kSizes[] = {0.25, 0.35, 0.55, 0.80, 1.10, 1.50};
 constexpr double kReach = 100000.0;
 
 constexpr double kMass = 0.050, kPackedCda = 0.002, kOpenCd = 1.2, kGravity = 9.80665, kProbe = 0.035;
@@ -43,7 +44,7 @@ enum Event { E_CONTACT = 1, E_OPENED = 2, E_LOST = 4, E_SLIPPED = 8 };
 
 constexpr int kSolidStride = 12;
 constexpr double kCell = 8.0, kMaxSolidReach = 1000.0;
-constexpr std::size_t kHead = 10, kReal = 8, kSlotInts = 9, kSlotReals = 18;
+constexpr std::size_t kHead = 10, kReal = std::size_t(kMaxToys) + 4, kSlotInts = 9, kSlotReals = 18;
 constexpr std::size_t kHeaderBytes = (kHead + kReal) * 8, kSlotBytes = (kSlotInts + kSlotReals) * 8;
 constexpr int kPoseHead = 8, kPoseStride = 28;
 
@@ -558,9 +559,9 @@ public:
 
 	const char *configure(Config &&config) {
 		diameters_.clear();
-		if (config.diameters.empty() || config.diameters.size() > std::size_t(kMaxToys)) return "one to four sizes are required";
+		if (config.diameters.empty() || config.diameters.size() > std::size_t(kMaxToys)) return "one to twelve sizes are required";
 		for (const double size : config.diameters) {
-			if (size != 0.35 && size != 0.55 && size != 0.80) return "unknown size";
+			if (std::find(std::begin(kSizes), std::end(kSizes), size) == std::end(kSizes)) return "unknown size";
 		}
 		if (config.start_tick < 0 || config.start_tick >= kTickLimit) return "invalid start tick";
 		if (!(config.pod_scale >= 0.5 && config.pod_scale <= 5.0)) return "invalid pod scale";
@@ -795,8 +796,8 @@ public:
 		request_ = head[4];
 		first_ = head[5];
 		cancel_ = head[6];
-		load_velocity_ = {reals[4], reals[5], reals[6]};
-		load_known_ = reals[7] != 0.0;
+		load_velocity_ = {reals[kMaxToys], reals[kMaxToys + 1], reals[kMaxToys + 2]};
+		load_known_ = reals[kMaxToys + 3] != 0.0;
 		slots_ = before_ = slots;
 		count_ = before_count_ = count;
 		door_before_ = door();

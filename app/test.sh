@@ -392,6 +392,7 @@ fi
 
 section "FW-21/FW-24 sky table and star list match their generators"; section_body() {
 python3 "$HERE/../tools/world/sky_table.py" --check
+python3 "$HERE/../tools/world/twilight_check.py"
 python3 "$HERE/../tools/world/stars.py" --check
 }; end_section
 

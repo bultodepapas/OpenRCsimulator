@@ -14,6 +14,7 @@ const ROUND_TICKS := 1200
 const SPATIAL := ["wheel", "electric", "electric-wing", "liquid-gas", "liquid-turbine", "glow", "glow-extra"]
 
 var _load_from_tick := 0
+var _hard := PackedInt32Array() # where each solid that is not a tree starts
 
 
 func _checks() -> void:
@@ -31,6 +32,8 @@ func _checks() -> void:
 	_course_world = CollisionSetup.build(_course_field, _course).world
 	var place := {surfaces = GroundSurfaces.build(GroundSurfaces.load_table().table, _course_field).rects,
 		lake = LakeLoader.load_from(LakeLoader.DEFAULT_PATH).lake, track = _course, solids = Shapes.build(_course_world).solids}
+	for at: int in range(0, place.solids.size(), Law.SOLID_STRIDE):
+		if int(place.solids[at + 11]) != Law.Surface.TREE: _hard.append(at)
 	for weather: Array in _weathers():
 		_check_law(weather[0], weather[1], place)
 	_check_law_refusals(place)
@@ -82,7 +85,7 @@ func _pair_of_laws(config: Dictionary, weather: RefCounted) -> Array:
 
 func _check_round(row: Dictionary, weather: RefCounted, place: Dictionary) -> void:
 	var sizes := PackedFloat64Array()
-	for i: int in _rng.randi_range(1, 4): sizes.append(Law.SIZES_M[_rng.randi_range(0, 2)])
+	for i: int in _rng.randi_range(1, Law.MAX_TOYS): sizes.append(Law.SIZES_M[_rng.randi_range(0, Law.SIZES_M.size() - 1)])
 	var start := _rng.randi_range(0, 5000)
 	var config := {start_tick = start, diameters = sizes, release_all = row.rounds % 2 == 0, carried = row.rounds % 3 != 1,
 		pod_scale = _rng.randf_range(0.5, 2.0)}
@@ -157,7 +160,15 @@ func _outlet(solids: PackedFloat64Array, high: bool) -> PackedFloat64Array:
 		east = solids[at + 2] + _rng.randf_range(-1.0, 1.0)
 		top = solids[at + 5] - solids[at + 3]
 	var height := 4000.0 if high and _rng.randf() < 0.3 else maxf(top, 0.0) + _rng.randf_range(0.5, 9.0)
-	return PackedFloat64Array([north, east, -height, _rng.randf_range(-20.0, 20.0), _rng.randf_range(-20.0, 20.0), _rng.randf_range(-6.0, 6.0)])
+	var speed := 1.0
+	if pick >= 0.7 and pick < 0.85 and not _hard.is_empty(): # low and slow over a roof or a vehicle, to come to rest on it
+		var at: int = _hard[_rng.randi_range(0, _hard.size() - 1)]
+		north = solids[at + 1]
+		east = solids[at + 2]
+		height = solids[at + 5] - solids[at + 3] + _rng.randf_range(0.3, 1.0)
+		speed = 0.05
+	return PackedFloat64Array([north, east, -height, speed * _rng.randf_range(-20.0, 20.0), speed * _rng.randf_range(-20.0, 20.0),
+		speed * _rng.randf_range(-6.0, 6.0)])
 
 
 ## What both laws must refuse, with the same answer and an unchanged state.
@@ -190,8 +201,10 @@ func _check_law_refusals(place: Dictionary) -> void:
 		short_state = func(law: RefCounted) -> Variant: return law.restore(before.slice(0, before.size() - 8)),
 		empty_state = func(law: RefCounted) -> Variant: return law.restore(PackedByteArray()),
 	}
+	var velocity := (Law.HEAD + Law.MAX_TOYS) * 8
+	var toy := Law.HEADER_BYTES
 	for edit: Array in [["magic", 0, 1], ["revision", 8, 99], ["future_request", 32, 5000], ["count", 56, 2], ["size", 80, 0.8],
-			["load_nan", 112, NAN], ["state", 144, 77], ["solid", 144 + 56, 1 << 40], ["far_toy", 144 + 72 + 16, 2.0 * Law.REACH]]:
+			["load_nan", velocity, NAN], ["state", toy, 77], ["solid", toy + 56, 1 << 40], ["far_toy", toy + Law.SLOT_INTS * 8 + 16, 2.0 * Law.REACH]]:
 		var changed: PackedByteArray = before.duplicate()
 		if edit[2] is float: changed.encode_double(edit[1], edit[2])
 		else: changed.encode_s64(edit[1], edit[2])
@@ -209,8 +222,11 @@ func _check_law_refusals(place: Dictionary) -> void:
 	decoded.weather = WeatherAdapter.snapshot(weather)
 	var missing := decoded.duplicate()
 	missing.erase("solids")
+	var too_many := PackedFloat64Array()
+	too_many.resize(Law.MAX_TOYS + 1)
+	too_many.fill(0.35)
 	var changes := {missing_key = missing, extra_key = {camber_m = 0.1}, text_sizes = {diameters = "0.55"}, no_toys = {diameters = none},
-		five_toys = {diameters = PackedFloat64Array([0.35, 0.35, 0.35, 0.35, 0.35])}, odd_size = {diameters = PackedFloat64Array([0.5])},
+		too_many_toys = {diameters = too_many}, odd_size = {diameters = PackedFloat64Array([0.5])},
 		float_start = {start_tick = 0.0}, negative_start = {start_tick = -1}, integer_flag = {carried = 1}, nan_scale = {pod_scale = NAN},
 		short_solid = {solids = PackedFloat64Array([0, 0, 0])}, huge_solid = {solids = PackedFloat64Array([0, 0, 0, 0, 1.0e6, 1, 1, 0, 1, 0, 0, 4])},
 		unknown_solid = {solids = PackedFloat64Array([9, 0, 0, 0, 1, 1, 1, 0, 1, 0, 0, 4])}, bad_weather = {weather = {}},

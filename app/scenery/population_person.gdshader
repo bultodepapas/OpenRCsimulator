@@ -16,10 +16,11 @@ uniform bool fabric = false;
 uniform bool skin = false;
 uniform float shirt_start = 0.90;
 // SC-HUM-02 merged pose: one atlas material; UV2.x is the shading class (0 skin, 1 fabric, 2 plain,
-// 3 eyes, 4 flat) and UV2.y the roughness, replacing the per-part fabric/skin/roughness uniforms.
+// 3 eyes, 4 flat; SC-HUM-14 pilots add 5 undyed cloth and 6 gloss) and UV2.y the roughness, replacing
+// the per-part fabric/skin/roughness uniforms.
 uniform bool merged = false;
 // SC-HUM-07 faces: warm backlight on skin, wet eyes and the alpha cut that keeps thin brows and hair.
-uniform vec3 skin_backlight = vec3(0.42, 0.20, 0.14);
+uniform vec3 skin_backlight = vec3(0.24, 0.15, 0.12);
 uniform float alpha_cut = 0.3;
 uniform float eye_specular = 0.6;
 uniform float eye_roughness = 0.18;
@@ -46,9 +47,11 @@ void vertex() {
 	shirt_tint = vertex_color_to_linear(COLOR.rgb);
 	skin_tone = INSTANCE_CUSTOM.z;
 	float head_w = 0.0;
-	if (head_enabled && (INSTANCE_CUSTOM.w != 0.0 || COLOR.a != 0.5)) {
+	bool rigid = merged && floor(UV2.x + 0.5) == 4.0; // transmitter and neck strap
+	if (head_enabled && !rigid && (INSTANCE_CUSTOM.w != 0.0 || COLOR.a != 0.5)) {
 		head_w = smoothstep(head_band.x, head_band.y, VERTEX.y)
-			* (1.0 - smoothstep(head_radius.x, head_radius.y, length(VERTEX.xz - head_pivot.xz)));
+			* (1.0 - smoothstep(head_radius.x, head_radius.y, length(VERTEX.xz - head_pivot.xz))
+				* (1.0 - smoothstep(head_band.y, head_band.y + 0.04, VERTEX.y)));
 	}
 	// Untouched vertices (rest heads, w = 0) keep their exact geometry.
 	if (head_w > 0.0) {
@@ -71,8 +74,9 @@ void vertex() {
 	}
 	// SC-HUM-08: shirt hems and loose shirt fronts move with the field wind; shoulders and collars stay
 	// pinned (weight falls to zero towards the chest). The flutter uses whole cycles of the 1024 s clock.
-	bool tinted = merged ? (floor(UV2.x + 0.5) == 1.0) : fabric;
-	if (tinted && dot(wind_vec, wind_vec) > 0.0) {
+	float cloth = floor(UV2.x + 0.5);
+	bool loose = merged ? (cloth == 1.0 || cloth == 5.0) : fabric;
+	if (loose && dot(wind_vec, wind_vec) > 0.0) {
 		float hem = shirt_weight * (1.0 - smoothstep(shirt_start + 0.10, shirt_start + 0.40, VERTEX.y));
 		// People are placed by rotation × uniform scale, so the inverse is the scaled transpose.
 		mat3 model = mat3(MODEL_MATRIX);
@@ -105,6 +109,9 @@ void fragment() {
 	ROUGHNESS = merged ? UV2.y : roughness_value;
 	METALLIC = 0.0;
 	SPECULAR = 0.22;
+	if (shading == 6.0) {
+		SPECULAR = 0.5; // sunglasses
+	}
 	if (shading == 3.0 && eye_roughness >= 0.0) {
 		// Eyes: a small wet highlight keeps them alive instead of reading as dark holes.
 		ROUGHNESS = eye_roughness;

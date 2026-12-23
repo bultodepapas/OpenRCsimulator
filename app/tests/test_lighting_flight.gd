@@ -1,6 +1,7 @@
 extends SceneTree
 
 const Presentation := preload("res://workshop/presentation.gd")
+const Exposure := preload("res://render/world/exposure.gd")
 const Trial := preload("res://workshop/trial.gd")
 const Catalog := preload("res://app_state/aircraft_catalog.gd")
 const Customization := preload("res://render/aircraft_customization.gd")
@@ -129,6 +130,7 @@ func _verify_mode_dispatch(flight: TestFlight) -> void:
 	var kit := rig.get_kit()
 	var material := lens.get_active_material(0) as BaseMaterial3D
 	var telemetry := {"throttle": 1.0, "exposure": 1.0, "effects_allowed": true}
+	# LGT-17: a lens keeps its Day brightness on the screen, so its energy follows the flight's exposure.
 	rig.advance(0.5, telemetry)
 	var energized := material.emission_energy_multiplier
 	before = rig.mode_calls
@@ -136,12 +138,12 @@ func _verify_mode_dispatch(flight: TestFlight) -> void:
 		flight._update_aircraft_lights(0.5, false)
 	print("lighting mode dispatch: unchanged_updates=30 set_mode_calls=%d" % (rig.mode_calls - before))
 	_check("unchanged frame updates skip mode and preserve reactive emission",
-		rig.mode_calls == before and is_equal_approx(energized, 4.0) \
+		rig.mode_calls == before and is_equal_approx(energized, Exposure.lens_energy(4.0)) \
 		and is_equal_approx(material.emission_energy_multiplier, energized))
 	rig.advance(0.5, {"throttle": 0.0, "exposure": 1.0, "effects_allowed": true})
-	_check("telemetry still advances while the mode is unchanged", is_equal_approx(material.emission_energy_multiplier, 2.0))
+	_check("telemetry still advances while the mode is unchanged", is_equal_approx(material.emission_energy_multiplier, Exposure.lens_energy(2.0)))
 	rig.advance(0.5, telemetry)
-	_check("reactive emission returns with throttle", is_equal_approx(material.emission_energy_multiplier, 4.0))
+	_check("reactive emission returns with throttle", is_equal_approx(material.emission_energy_multiplier, Exposure.lens_energy(4.0)))
 	before = rig.mode_calls
 	for i in 5:
 		flight._process(0.01)
@@ -149,7 +151,7 @@ func _verify_mode_dispatch(flight: TestFlight) -> void:
 	# Force a known last sample after the flight loop supplied its own telemetry.
 	rig.advance(0.5, telemetry)
 	rig.set_mode("all", 0.25)
-	_check("explicit gain scales the current imported lens reaction", is_equal_approx(material.emission_energy_multiplier, 1.0))
+	_check("explicit gain scales the current imported lens reaction", is_equal_approx(material.emission_energy_multiplier, Exposure.lens_energy(1.0)))
 	rig.set_mode("all", 1.0)
 	_check("direct set_mode restores the current reaction synchronously", is_equal_approx(material.emission_energy_multiplier, energized))
 	rig.advance(0.5, telemetry)
@@ -234,7 +236,7 @@ func _verify_mode_dispatch(flight: TestFlight) -> void:
 	flight._update_aircraft_lights(0.5)
 	rig.advance(0.5, telemetry)
 	_check("explicit update reconciles a reconfigured profile on the same rig", configured.ok \
-		and rig.mode_calls == before + 1 and is_equal_approx(material.emission_energy_multiplier, 2.0))
+		and rig.mode_calls == before + 1 and is_equal_approx(material.emission_energy_multiplier, Exposure.lens_energy(2.0)))
 
 	var disabled := Presentation.LightingProfile.defaults()
 	disabled.selection = "disabled"

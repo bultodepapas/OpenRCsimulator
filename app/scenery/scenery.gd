@@ -289,6 +289,13 @@ static func keep_instance(prefab: String, tier: String, seed: int, quality: Stri
 	return CollisionWorld.instance_has_collision(prefab) or keep(tier, seed, quality)
 
 
+## Pilots follow Scenery detail, the pits follow Club pit detail and everyone else has one mesh.
+static func _person_detail(prefab: String, quality: String, pit_tier: String) -> String:
+	if prefab == "person_pilot":
+		return "detailed" if quality == "high" else "standard"
+	return pit_tier
+
+
 static func _cell(n: float, e: float) -> Vector2i:
 	var far := Vector2(n, e).length() > FAR_M
 	var size := FAR_CELL_M if far else CELL_M
@@ -591,7 +598,7 @@ static func _setup_build(context: _SceneryBuild) -> void:
 	var quality: String = opts.quality if QUALITIES.has(opts.quality) else "high"
 	var opaque := opaque_material()
 	var shade := shadow_material()
-	var sun := Atmosphere.sun_direction(lighting)
+	var sun := Atmosphere.shadow_direction(lighting)
 	var shadow_strength: float = Atmosphere.shadow_strength(lighting)
 	shade.albedo_color.a = shadow_strength
 	# Capture birds' atmosphere, cloud and preference state alongside the shadows before any yield.
@@ -820,7 +827,7 @@ static func _build_instance(context: _SceneryBuild, group: Dictionary, placement
 		if prefab == "person_sitting":
 			foot_height += SupportSurfaces.SEATED_OFFSET_M
 		Population.queue(population_batches, prefab, xf, pl.seed, spec.size, foot_height,
-			str(group.get("zone", "")), int(pl.get("companion_slot", -1)), pit_tier)
+			str(group.get("zone", "")), int(pl.get("companion_slot", -1)), _person_detail(prefab, quality, pit_tier))
 	elif Prefabs.CATALOG.has(prefab):
 		var prefab_xf := xf
 		if prefab.begins_with("person_"):
@@ -833,14 +840,17 @@ static func _build_instance(context: _SceneryBuild, group: Dictionary, placement
 		# Explicit Off keeps the basic prefab. The pinned stock layout has no club_pits record.
 		var static_worker: bool = pit_tier == "lightweight" and prefab in ["person_working", "person_standing"] \
 			and context.scenery.get("club_pits", {}).get("enabled", true)
-		if static_worker and not context.pit_crew and ResourceLoader.exists(PitCrew.PATH):
+		# Low draws the same people as posed, vertex-coloured meshes inside the cells (SC-HUM-14).
+		var static_person: bool = static_worker or (quality == "low" and prefab.begins_with("person_") and group.get("zone") != "pits")
+		if static_person and not context.pit_crew and ResourceLoader.exists(PitCrew.PATH):
 			context.pit_crew = load(PitCrew.PATH)
-		if static_worker and context.pit_crew:
-			# Five static poses share the cell's existing submission and damage ranges.
-			var outfit := Population._outfit_variant(population_batches, Population.ASSETS[prefab], "pits")
+		if static_person and context.pit_crew:
+			# Static poses share the cell's existing submission and damage ranges.
+			var outfit := Population._outfit_variant(population_batches, Population.ASSETS[prefab], str(group.get("zone", "")))
 			var pose: Dictionary = context.pit_crew.poses[outfit]
 			kit.append_arrays(pose.pos, pose.nrm, pose.col, Transform3D.IDENTITY)
-			stats["static_pit_crew"] = stats.get("static_pit_crew", 0) + 1
+			var counter := "static_pit_crew" if static_worker else "static_people"
+			stats[counter] = stats.get(counter, 0) + 1
 		else:
 			moving = Prefabs.build(prefab, kit, pl.seed, theme, true, west_pit_chairs, pit_tier)
 		if person_quality == "low" and prefab.begins_with("person_"):
@@ -1190,7 +1200,7 @@ static func prepare_lighting(field_node: Node3D, lighting: Dictionary, force_geo
 	var groups: Dictionary = root.get_meta("directional_shadow_groups")
 	var population_groups: Array = root.get_meta("directional_population_shadow_groups", [])
 	var population_node: MeshInstance3D = root.get_meta("directional_population_shadow_node") as MeshInstance3D if root.has_meta("directional_population_shadow_node") else null
-	var sun: Vector3 = Atmosphere.sun_direction(lighting)
+	var sun: Vector3 = Atmosphere.shadow_direction(lighting)
 	var strength: float = Atmosphere.shadow_strength(lighting)
 	var signature: Dictionary = _shadow_signature(sun, strength)
 	var geometry_changed: bool = force_geometry or signature != root.get_meta("directional_shadow_signature", {})
@@ -1202,21 +1212,11 @@ static func prepare_lighting(field_node: Node3D, lighting: Dictionary, force_geo
 		var keys: Array = nodes.keys()
 		keys.sort()
 		for key: Vector2i in keys:
-			var kit := MeshKit.new()
-			if strength > 0.0:
-				for source: Dictionary in groups.get(key, []):
-					if damage.get(source.get("damage_id", ""), {}).get("state", "") == "broken":
-						continue
-					GroundFeatures.contact_shadow(kit, source.transform, source.size, source.mode, sun)
+			var kit := _shadow_kit(groups.get(key, []), damage, sun, strength)
 			triangles += kit.triangle_count()
 			prepared_batches.append({node = nodes[key], mesh = kit.to_mesh(material)})
 		if population_node != null:
-			var population_kit := MeshKit.new()
-			if strength > 0.0:
-				for source: Dictionary in population_groups:
-					if damage.get(source.get("damage_id", ""), {}).get("state", "") == "broken":
-						continue
-					GroundFeatures.contact_shadow(population_kit, source.transform, source.size, source.mode, sun)
+			var population_kit := _shadow_kit(population_groups, damage, sun, strength)
 			triangles += population_kit.triangle_count()
 			prepared_batches.append({node = population_node, mesh = population_kit.to_mesh(material)})
 	return {
@@ -1235,6 +1235,54 @@ static func prepare_lighting(field_node: Node3D, lighting: Dictionary, force_geo
 		prepare_ms = float(Time.get_ticks_usec() - started) / 1000.0,
 		lighting = lighting.duplicate(true),
 	}
+
+
+static func _shadow_kit(sources: Array, damage: Dictionary, sun: Vector3, strength: float) -> MeshKit:
+	var kit := MeshKit.new()
+	if strength > 0.0:
+		for source: Dictionary in sources:
+			if damage.get(source.get("damage_id", ""), {}).get("state", "") != "broken":
+				GroundFeatures.contact_shadow(kit, source.transform, source.size, source.mode, sun)
+	return kit
+
+
+## LGT-16: baked shadows while time flows; World calls this once per sky step. The strength follows at once. The
+## direction follows FOLLOW_CELLS per step (about 0.3 ms each; all 22 of the Club take 7 ms). At x20 over a midsummer day
+## the tip of a shadow then trails by at most 0.4 of the object's height, on a shadow five heights long. A jump, or a light that appears, rebuilds every cell: the sun hands over to the moon unseen.
+const FOLLOW_JUMP_DEG := 4.0
+const FOLLOW_CELLS := 2
+
+
+static func follow_light(field_node: Node3D) -> void:
+	var root: Node3D = _find_scenery(field_node)
+	if root == null or not root.has_meta("directional_shadow_nodes"):
+		return
+	var sun: Vector3 = Atmosphere.shadow_direction()
+	var strength: float = Atmosphere.shadow_strength()
+	var signature: Dictionary = _shadow_signature(sun, strength)
+	var baked: Dictionary = root.get_meta("directional_shadow_signature", {})
+	if not signature.visible and not baked.get("visible", false):
+		return
+	var material: StandardMaterial3D = root.get_meta("directional_shadow_material") as StandardMaterial3D
+	material.albedo_color.a = strength
+	root.set_meta("directional_shadow_strength", strength)
+	# Not equal to any whole bake: the next explicit lighting commit rebuilds every cell.
+	signature.following = true
+	root.set_meta("directional_shadow_signature", signature)
+	if not signature.visible:
+		return # invisible at zero strength; the next light rebuilds
+	var nodes: Dictionary = root.get_meta("directional_shadow_nodes")
+	var groups: Dictionary = root.get_meta("directional_shadow_groups")
+	var damage: Dictionary = root.get_meta("damage_state", {})
+	var keys: Array = nodes.keys().filter(func(key: Vector2i) -> bool: return nodes[key].visible)
+	var first := int(root.get_meta("directional_shadow_next", 0))
+	var last := first + mini(FOLLOW_CELLS, keys.size())
+	if not baked.get("visible", false) or absf((baked.cast as Vector2).angle_to(signature.cast)) > deg_to_rad(FOLLOW_JUMP_DEG):
+		last = first + keys.size()
+	for i in range(first, last):
+		var key: Vector2i = keys[i % keys.size()]
+		(nodes[key] as MeshInstance3D).mesh = _shadow_kit(groups.get(key, []), damage, sun, strength).to_mesh(material)
+	root.set_meta("directional_shadow_next", last % maxi(keys.size(), 1))
 
 
 ## Commit a prepared scenery-lighting update. The existing shadow material and per-cell nodes stay stable; only their

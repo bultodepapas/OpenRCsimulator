@@ -3,6 +3,8 @@
 shader_type spatial;
 render_mode cull_disabled;
 
+#include "res://render/world/engine_srgb.gdshaderinc"
+
 uniform sampler2D atlas : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform bool rolls = false;
 uniform float door : hint_range(0.0, 1.0) = 0.0;
@@ -11,6 +13,7 @@ uniform vec4 loaded = vec4(0.0);
 uniform vec4 stations = vec4(0.0);
 uniform vec4 primary[4] : source_color;
 uniform vec4 secondary[4] : source_color;
+uniform vec3 lamp = vec3(0.0); // linear light inside the bay at night
 
 // tools/toy_parachute/toy_models.py: rail(), SHUTTER and TRAVEL.
 const float FLOOR_Y = -0.0337;
@@ -55,7 +58,10 @@ void fragment() {
 		vec3 cloth = mix(primary[slot].rgb, secondary[slot].rgb, strap);
 		ALBEDO = cloth * mix(0.80, 1.0, max(fold, strap)) * mix(1.0, 0.72, smoothstep(0.90, 0.97, x));
 		ROUGHNESS = 0.8;
+		EMISSION = encode_lit_for_engine(lamp * ALBEDO);
 	} else {
-		ALBEDO = texture(atlas, UV).rgb * (FRONT_FACING ? 1.0 : 0.35);
+		vec3 paint = texture(atlas, UV).rgb;
+		ALBEDO = paint * (FRONT_FACING ? 1.0 : 0.35);
+		EMISSION = encode_lit_for_engine(FRONT_FACING ? vec3(0.0) : lamp * paint);
 	}
 }

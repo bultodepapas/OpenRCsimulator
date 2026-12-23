@@ -28,29 +28,28 @@ Light is presentation only. It reads accepted simulation state, never writes it,
 
 [Time names](../app/render/world/conditions.gd) · [Sky cards](plans/sky-clouds-weather.md#what-the-player-can-change) · [Moon options](plans/moon.md#5-options-and-menu)
 
-## Three routes build the light
+<a id="three-routes-build-the-light"></a>
 
-The same scene can be lit by three different paths. They do not agree on exposure, moonlight or lamp brightness. Know which one you are looking at before you tune anything.
+## Two routes build the light
 
-| | Fixed Day | Field World time | Time-of-day snapshot (TOD) |
-| --- | --- | --- | --- |
-| Used by | Home → Day, launches with no time | Every other Home time, `--time_of_day`, `--time` | Natural Random, a paused time edit, a lighting config |
-| Sun | Fixed: azimuth 225°, elevation 45° | From date, time and place | From date, time and place |
-| Moon | None | Real phases, moonlight, eclipses | None; the sky is moonless |
-| Sky colour | Calibrated constants | [Sky table](../app/data/sky/sky_table.json) by sun elevation, anchored to the Day look at 45° | Curves with hand-set colours |
-| Exposure | Constant 0.6 | [Adapts](#exposure-and-tone-curve) from 0.6 to about 600,000 | Constant 0.6 at every hour |
-| Tone curve | ACES | ACES by day, AgX at low sun and night | ACES at every hour |
-| Floods, windsock, clubhouse and campfire | As authored | As authored | Multiplied by 1,000 before their display limits. Set when the flight is built; a paused edit does not update it |
-| Every other lamp, with landing lights and real runway lamps | As authored | As authored | As authored, so close to invisible |
-| Fill light under a card other than Classic | Dimmed by the card | Dimmed by the card | The card's daytime level, also at night |
+| | Fixed Day | Field World sky |
+| --- | --- | --- |
+| Used by | Home → Day, launches with no time | Every other time: Home choices, `--time_of_day`, `--time`, and snapshots |
+| Sun | Fixed: azimuth 225°, elevation 45° | From date, time and place |
+| Moon | None | Real phases, moonlight, eclipses |
+| Sky colour | Calibrated constants | [Sky table](../app/data/sky/sky_table.json) by sun elevation, anchored to the Day look at 45° |
+| Exposure | Constant 0.6 | [Adapts](#exposure-and-tone-curve) from 0.6 to about 600,000 |
+| Tone curve | ACES | ACES by day, AgX at low sun and night |
 
-[LGT-14](plans/dynamic-lighting.md#a3--one-route) replaces the snapshot column. Every airplane, helicopter, multirotor, airship and truck session builds its outdoor world through [world.gd](../app/render/world/world.gd), so a change there reaches them all.
+A **snapshot** is a held hour that Natural Random, a paused time edit, `--time-of-day` or a lighting config chooses. [time_of_day_lighting.gd](../app/render/time_of_day_lighting.gd) keeps its clock, checks and saved format, and takes every light value from the Field World sky. A legacy config without a clock keeps the Day light. A paused edit goes through `World.refresh_presentation()`, so stars, lamps and exposure change with the sky.
+
+Every airplane, helicopter, multirotor, airship and truck session builds its outdoor world through [world.gd](../app/render/world/world.gd), so a change there reaches them all.
 
 **From the sky to the screen:**
 
 1. [conditions.gd](../app/render/world/conditions.gd) turns a choice into a date, time and place.
-2. [sky_state.gd](../app/render/world/sky_state.gd) computes sky, sun, moon, ambient light and exposure on the CPU. With the sun between −10° and 12°, a [hand-set palette](../app/render/landscape_upgrade/twilight_palette.gd) cools the colour of the fill and keeps its brightness. [time_of_day_lighting.gd](../app/render/time_of_day_lighting.gd) does this work for snapshots.
-3. [atmosphere.gd](../app/render/atmosphere.gd) applies the sky card and writes the result to the sky shader, the one directional light and the environment. `card_light()` tells the exposure how much the card dims.
+2. [sky_state.gd](../app/render/world/sky_state.gd) computes sky, sun, moon, ambient light and exposure on the CPU. With the sun between −14° and 12°, a [palette](../app/render/landscape_upgrade/twilight_palette.gd) cools the colour of the fill and keeps its brightness.
+3. [atmosphere.gd](../app/render/atmosphere.gd) applies the sky card and writes the result to the sky shader, the one directional light and the environment. Under a card, haze and glow both dim, and a closed deck hides most of the sunset glow. `card_light()` gives the exposure the same dimmed values that are drawn.
 4. [world.gd](../app/render/world/world.gd) adapts exposure to the current view and publishes it to shaders as `world_exposure`.
 5. Each lamp owner sets its own lights. See [local lights](#local-lights).
 
@@ -70,7 +69,7 @@ Every lamp follows it, through one [table](#lamp-table).
 
 ## Exposure and tone curve
 
-**Exposure (Field World only).** The game calculates the light on level ground, then looks up how bright a grey card should be in that light (`METER_TABLE` in [sky_state.gd](../app/render/world/sky_state.gd)). The card gets darker with the light, so night stays darker than day. A second rule keeps the brightest band of the sky below 2.6 on screen (`METER_SKY_MAX`); between about 3° and −13° this rule decides. The view adapts to brighter light at 2.0 per second and to darker light at 0.35 per second.
+**Exposure (Field World sky only).** The game calculates the light on level ground, then looks up how bright a grey card should be in that light (`METER_TABLE` in [sky_state.gd](../app/render/world/sky_state.gd)). The card gets darker with the light, so night stays darker than day. The same amount of light can come from dusk or from floods, and a floodlit field should look brighter, so lamp light has its own row set (`METER_LAMP_TABLE`), mixed in by its share. A second rule keeps the brightest band of the sky below 2.6 on screen (`METER_SKY_MAX`). It is a guard: no stock card reaches it today. The view adapts to brighter light at 2.0 per second and to darker light at 0.35 per second.
 
 - It **sees** the sky, the sun or moon on the ground, how much the selected sky card dims them, and the runway floods on the aircraft and on the ground in the picture.
 - It **does not see** lamps on aircraft or vehicles, shelter and clubhouse lamps, the race ground, the campfire, crash fire, strobes, lightning or the moving shade of single clouds. Most of these would make the whole picture jump. [Reasons and measurements](research/dynamic-lighting/exposure-2026-12-23.md#the-rule)
@@ -79,7 +78,7 @@ Pass the camera to `World.adapt()` in a new view. Without it, only the light at 
 
 Exposure is calculated, not measured from the image. Godot's automatic exposure works only on Forward+ and averages the whole screen, so it is not used.
 
-**Tone curve (Field World).** A held time uses ACES down to a sun elevation of −1° and AgX below it. A flowing time picks one curve at the start and keeps it: AgX if it starts below 10°. So Golden hour uses ACES while Evening, which starts with the same sun, uses AgX. ACES was chosen in a daylight readability sweep; AgX keeps detail in the dark and rolls off bright lamps. [Decision and open test](decisions/graphics-policy.md#ray-traced-realism-adds-light)
+**Tone curve (Field World sky).** A held time uses ACES down to a sun elevation of −1° and AgX below it. A flowing time picks one curve at the start and keeps it: AgX if it starts below 10°. So Golden hour uses ACES while Evening, which starts with the same sun, uses AgX. ACES was chosen in a daylight readability sweep; AgX keeps detail in the dark and rolls off bright lamps. [Decision and open test](decisions/graphics-policy.md#ray-traced-realism-adds-light)
 
 **Glow** is off in every activity.
 
@@ -101,7 +100,7 @@ After adding a shader that makes its own light, run the [stored-light check](too
 
 ## Ambient light and reflections
 
-| Renderer | Classic sky, on fixed Day or a snapshot | Field World times, and every other sky card |
+| Renderer | Classic sky, on fixed Day | Field World sky, and every other sky card |
 | --- | --- | --- |
 | Compatibility and Mobile | Light from the sky's own cubemap | One flat colour from every direction. Sky reflections are also off at Field World times |
 | Forward+ (High) | Light from the sky's own cubemap | One flat colour; sky reflections stay on |
@@ -113,9 +112,11 @@ Reflections come from the sky only. Trials for the runway and the lake are off b
 
 ## Shadows, clouds and air
 
-- **Sun and moon shadows.** One directional light follows whichever is brighter. Moon shadows fade as the moon's share of the light falls. Sun shadows stay full until the disc sets. Neither reads cloud cover, so an overcast sky still casts a firm shadow. The projected shadows of scenery are built once and do not follow a flowing time. [Shadow settings and work](plans/shadows.md)
-- **Cloud shade** moves across terrain, grass, distant ridges and projected shadows. Lake water joins after the first sky edit. The race ground, lake bank, buildings, trees, people and vehicles do not receive it, except in a Stik wing trial. [Cloud motion](plans/sky-clouds-weather.md#cloud-transport-and-restore)
-- **Haze** has one base colour, matched to the horizon. The terrain, grass, ridge and water shaders warm it toward the sun; the engine fog on trees, buildings and vehicles does not. It does not change colour with distance or thin out with height. On Compatibility the engine stores fog in 16 bits and drops a colour channel below 0.000061, so haze breaks into red bands in late twilight and turns black at night ([LGT-18](plans/dynamic-lighting.md#a2--sunset-and-twilight)).
+- **Sun and moon shadows.** One directional light follows whichever is brighter. Moon shadows fade as the moon's share of the light falls. Sun shadows stay full until the disc sets. Neither reads cloud cover, so an overcast sky still casts a firm shadow. [Shadow settings and work](plans/shadows.md)
+- **Shadows drawn on the ground** (projected, baked and the pilot's cue) use the true direction of the sun but keep it at 12° or higher, because a flat patch cannot stretch without end. Real shadow maps use the true height. The baked shadows of scenery follow a flowing sun: their strength changes at once, their shape two ground cells at each sky step.
+- **Cloud shade** moves across terrain, grass, distant ridges, projected shadows and lake water. The race ground, lake bank, buildings, trees, people and vehicles do not receive it, except in a Stik wing trial. [Cloud motion](plans/sky-clouds-weather.md#cloud-transport-and-restore)
+- **Haze** has one base colour, matched to the horizon. The terrain, grass, ridge and water shaders warm it toward the sun; the engine fog on trees, buildings and vehicles does so only on fixed Day. Haze does not change colour with distance or thin out with height.
+- **Dark haze on Compatibility.** The engine packs `FOG` into 16-bit floats before exposure and loses a colour channel below 0.000061. Our six haze shaders therefore send dark haze through `EMISSION`, at full precision, with `haze_fog()` in [dark_haze.gdshaderinc](../app/render/world/dark_haze.gdshaderinc). Use it in every new shader that writes `FOG`. Ordinary materials still use the packed engine fog.
 - **Lightning** is one shadowless directional light, tied to the storm's own schedule. Reduced and Off flash settings are always respected. [Storms](plans/sky-clouds-weather.md#distant-and-electrical-storms)
 - **Sun and moon glare** is an overlay on the camera, not a light. [Sun](plans/sun.md) · [Moon](plans/moon.md)
 
@@ -130,10 +131,10 @@ A visible lamp has two parts: a **lens or halo** drawn by a shader, which lights
 | Helicopter and race course | [heli_night_lights.gd](../app/render/rotor/heli_night_lights.gd) · [race_course_visual.gd](../app/vehicles/multirotor/race_course_visual.gd) |
 | Field floods, runway, clubhouse | [airfield_lighting.gd](../app/render/landscape_upgrade/airfield_lighting.gd) · [runway_lamps.gd](../app/render/landscape_upgrade/runway_lamps.gd) · [club_fixtures.gd](../app/render/landscape_upgrade/club_fixtures.gd) |
 | Drone race ground: baked mast light, gate light computed from the LED frames, one real lamp for the nearest vehicle | [race_venue_view.gd](../app/render/race_venue/race_venue_view.gd) · [light.gdshaderinc](../app/render/race_venue/light.gdshaderinc) |
-| Lantern under the lowest [toy parachute](plans/toy-parachute-drop.md), Forward+ with Scene lights at 3 or above, so not with Automatic | [toy_parachute_light.gd](../app/render/toy_parachute_light.gd) |
+| Lanterns of [toy parachutes](TOY-PARACHUTES.md) within 6 m of the ground, Forward+ only: 4 in Automatic, then 0, 2, 4, 8 and 12 by Scene lights level | [toy_parachute_light.gd](../app/render/toy_parachute_light.gd) |
 | Campfire, crash fire, lightning | [campfire.gd](../app/render/world/campfire.gd) · [effects.gd](../app/render/crash/effects.gd) · [lightning.gd](../app/render/weather/lightning.gd) |
 
-**How many are drawn.** **Settings → Graphics → Scene lights** sets the level. The [policy](../app/render/lighting/scene_light_policy.gd) holds a limit per renderer. From level 1 to 5 the [selector](../app/render/lighting/scene_light_selector.gd) ranks field lamps, aircraft spill has a [budget of its own](../app/render/lighting/lighting_scene_budget.gd), and other lamps only take up slots. With the default **Automatic** none of this runs and every family keeps its original lamps. [Levels and open work](plans/local-lights.md)
+**How many are drawn.** **Settings → Graphics → Scene lights** sets the level. The [policy](../app/render/lighting/scene_light_policy.gd) holds a limit per renderer. From level 1 to 5 the [selector](../app/render/lighting/scene_light_selector.gd) ranks field lamps, aircraft spill has a [budget of its own](../app/render/lighting/lighting_scene_budget.gd), and other lamps only take up slots. With the default **Automatic** the selector and the count do not run, so field lamps keep their original set. Aircraft spill is still ranked by priority and distance, and limited to 0, 2 or 4 lights by aircraft lighting quality. [Levels and open work](plans/local-lights.md)
 
 **Lamps per mesh.** Mobile lights one mesh with at most 8 spots and 8 omnis, Compatibility with 16 of each. The engine counts every lamp whose bounding box touches the mesh's box and drops the weakest without a warning. A large mesh under many lamps therefore loses light. [ground_tiles.gd](../app/render/ground_tiles.gd) cuts the Club turf for this reason, except on High. [Evidence](research/dynamic-lighting/phase-1-2026-12-23.md#lamps-that-never-reached-the-ground-lgt-12)
 
@@ -144,12 +145,19 @@ A visible lamp has two parts: a **lens or halo** drawn by a shader, which lights
 | Airplane, airship and toy lamps, in Auto | At once with the sun below 6°, and from 17:30 local time even in full sun |
 | Helicopter | Fades in from 3° to −4°, or at 17:30 |
 | Field floods, clubhouse, campfire | Fade in from 3° to −4°, or as chosen in Conditions |
-| Race ground | At once when exposure passes 2.2, so never on the snapshot route |
+| Race ground | At once when exposure passes 2.2 |
 | Trucks | Beams and neon stay on until the driver turns them off. Daylight hides them |
 
 A dark storm by day turns no lamp on.
 
-**Lenses and flames.** A lit lens or a flame is brighter than any screen can show. [Exposure.lens_energy()](../app/render/world/exposure.gd) keeps it at its Day brightness on screen at every hour. Trucks and crash fire use it.
+**Everything that glows.** Night exposure is thousands of times higher than Day, so a fixed glow burns white. Choose one meaning for each glow:
+
+| Meaning | In a shader | In a material |
+| --- | --- | --- |
+| A lamp, a screen or luminous paint: same brightness on screen at every hour | `steady_glow()`, or `steady_unshaded()` for an unshaded shader | `Exposure.lens_energy()` each frame, or `Exposure.hold_glow()` once |
+| A lift that only keeps paint or glass readable by day: leaves with the daylight | `daylight_lift()` | `Exposure.hold_glow(material, true)` |
+
+The shader functions are in [steady_glow.gdshaderinc](../app/render/world/steady_glow.gdshaderinc), the others in [exposure.gd](../app/render/world/exposure.gd). By day they change nothing. `AircraftLights.prepare_emission()` holds the glowing materials of an imported aircraft, airship or helicopter, so a new livery needs no code. A material with its own driver sets the meta `driven_emission`. [test_steady_glow.gd](../app/tests/test_steady_glow.gd) fails for a shader with a fixed glow.
 
 ### Lamp table
 
@@ -196,7 +204,7 @@ A dark storm by day turns no lamp on.
 ## Rules that keep the picture correct
 
 - Compute light in linear colour. Convert to sRGB only for a property that expects it.
-- Give smoke, dust and shadow decals a lit material or pure black. An unshaded grey turns white at night, and so does a fixed `EMISSION`, also in a paint.
+- Give smoke, dust and shadow decals a lit material or pure black. An unshaded grey turns white at night, and so does a fixed `EMISSION`, also in a paint. [Choose a meaning for each glow](#local-lights).
 - Never multiply a surface colour or a lamp by exposure to "fix" a dark view. Change the light or the exposure rule.
 - Compare images at one tick, camera, exposure and tone curve, with one change at a time.
 - Judge at 1920×1080 from the pilot camera first. Orientation of a small aircraft matters more than any effect.

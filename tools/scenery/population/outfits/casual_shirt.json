@@ -13,13 +13,17 @@
       "asian": 0.15
     }
   },
-  "proxy": "male1591.proxy",
   "skin": "young_caucasian_male2.mhmat",
   "assets": [
     [
       "eyes",
-      "low-poly.mhclo",
+      "high-poly.mhclo",
       "Eyes"
+    ],
+    [
+      "eyelashes",
+      "eyelashes01.mhclo",
+      "Eyelashes"
     ],
     [
       "eyebrows",
@@ -48,33 +52,27 @@
     ]
   ],
   "image_max_edge": {
-    "skins": 512,
-    "clothes": 512,
-    "hair": 512,
-    "eyes": 256,
-    "other": 256
+    "skins": 2048,
+    "clothes": 2048,
+    "hair": 2048,
+    "eyes": 2048,
+    "other": 2048
   },
   "height": "natural",
-  "decimate": {
-    "male1591": 0.62,
-    "female1605": 0.62,
-    "polo": 0.5,
-    "cargo": 0.75,
-    "shorts": 0.7,
-    "t-shirt": 0.6,
-    "worksuit": 0.6,
-    "casualsuit": 0.6,
-    "boots": 0.25,
-    "shoes": 0.35,
-    "flats": 0.45,
-    "short0": 0.3,
-    "ponytail": 0.3,
-    "cap": 0.5,
-    "beard": 0.1,
-    "glasses": 0.35
-  },
   "pose_files": {
     "standing": "standing04"
   },
-  "eye_texture": "green_eye.png"
+  "eye_texture": "green_eye.png",
+  "proxy": null,
+  "detail": "full",
+  "decimate": {},
+  "skin_tone": [
+    0.92,
+    0.83,
+    0.78
+  ],
+  "smile_m": 0.002,
+  "dye": {
+    "beard": "#4a382b"
+  }
 }

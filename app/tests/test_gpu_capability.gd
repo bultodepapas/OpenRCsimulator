@@ -146,8 +146,8 @@ func _test_extreme() -> void:
 		return bool(AutoGraphicsPolicy.extreme(facts.call(adapter, pixels, threads, os_name)).extreme)
 	_check("an RTX 5090 runs Extreme at 4K", extreme.call("NVIDIA GeForce RTX 5090", p2160))
 	_check("the measured RTX 3090 runs Extreme at 4K", extreme.call("NVIDIA GeForce RTX 3090", p2160))
-	_check("an RTX 4070 runs Extreme at 1440p but not at 4K",
-		extreme.call("NVIDIA GeForce RTX 4070", p1440) and not extreme.call("NVIDIA GeForce RTX 4070", p2160))
+	_check("an RTX 4070 runs Extreme at 1440p and at 4K",
+		extreme.call("NVIDIA GeForce RTX 4070", p1440) and extreme.call("NVIDIA GeForce RTX 4070", p2160))
 	_check("an RTX 3060 keeps High at 1080p and 1440p",
 		not extreme.call("NVIDIA GeForce RTX 3060", p1080) and not extreme.call("NVIDIA GeForce RTX 3060", p1440))
 	_check("6 GB cards stay at High", not extreme.call("NVIDIA GeForce GTX 1660 SUPER", p1080)
@@ -183,12 +183,19 @@ func _test_extreme() -> void:
 		or SceneDetail.extreme_facts().is_empty())
 	_check("scene detail without host facts never chooses Extreme",
 		AutoGraphicsPolicy.scene_detail("NVIDIA GeForce RTX 5090", "NVIDIA Corporation").level == "high")
-	# The 4K boundary: the RTX 3080 (0.87x) still runs High there, but 1.25x its estimate exceeds the budget.
-	var rtx_3080_4k := GpuCapability.predicted_high_ms(0.87, p2160)
-	_check("an RTX 3080 runs High but just misses Extreme at 4K", rtx_3080_4k <= AutoGraphicsPolicy.HIGH_BUDGET_MS
-		and rtx_3080_4k * AutoGraphicsPolicy.EXTREME_WORST_CASE_FACTOR > AutoGraphicsPolicy.HIGH_BUDGET_MS
-		and not extreme.call("NVIDIA GeForce RTX 3080", p2160)
-		and AutoGraphicsPolicy.renderer(facts.call("NVIDIA GeForce RTX 3080", p2160)).profile == "high")
+	# The 4K boundary: the RTX 3070 Ti (0.74x) still runs High there, but 1.25x its estimate exceeds the budget.
+	var rtx_3070_ti_4k := GpuCapability.predicted_high_ms(0.74, p2160)
+	_check("an RTX 3070 Ti runs High but just misses Extreme at 4K", rtx_3070_ti_4k <= AutoGraphicsPolicy.HIGH_BUDGET_MS
+		and rtx_3070_ti_4k * AutoGraphicsPolicy.EXTREME_WORST_CASE_FACTOR > AutoGraphicsPolicy.HIGH_BUDGET_MS
+		and not extreme.call("NVIDIA GeForce RTX 3070 Ti", p2160)
+		and AutoGraphicsPolicy.renderer(facts.call("NVIDIA GeForce RTX 3070 Ti", p2160)).profile == "high")
+	# The slowest cards that get High at each output size, and the next ones down. The decision snapshot cannot show
+	# 1440p and 4K outputs, because larger desktops open a 1080p window.
+	for bound: Array in [["GTX 980", p1080, "high"], ["RTX 3050", p1080, "high"], ["GTX 1650 SUPER", p1080, "standard"],
+			["RTX 2060", p1440, "high"], ["GTX 1070", p1440, "standard"],
+			["RTX 3070", p2160, "high"], ["RTX 3060 Ti", p2160, "standard"]]:
+		_check("automatic renderer at the budget: %s at %.1f MP" % [bound[0], float(bound[1]) / 1.0e6],
+			AutoGraphicsPolicy.renderer(facts.call("NVIDIA GeForce " + str(bound[0]), bound[1])).profile == bound[2])
 
 
 func _test_mac_native() -> void:
@@ -398,8 +405,8 @@ func _test_first_run() -> void:
 func _test_prediction() -> void:
 	var p1080 := GpuCapability.predicted_high_ms(1.0, 1920 * 1080)
 	var p2160 := GpuCapability.predicted_high_ms(1.0, 3840 * 2160)
-	_check("the anchor reproduces its measured 1080p High GPU time", absf(p1080 - 1.07) < 0.05, p1080)
-	_check("the anchor reproduces its measured 4K High GPU time", absf(p2160 - 3.09) < 0.05, p2160)
+	_check("the RTX 3060 Ti reproduces its measured 1080p ground views", absf(p1080 / 0.60 - 3.91) < 0.12, p1080)
+	_check("the RTX 3060 Ti reproduces its measured 4K ground views", absf(p2160 / 0.60 - 9.98) < 0.30, p2160)
 	_check("half the throughput doubles the predicted time",
 		is_equal_approx(GpuCapability.predicted_high_ms(0.5, 1920 * 1080), 2.0 * p1080))
 	_check("no throughput predicts no frame", is_inf(GpuCapability.predicted_high_ms(0.0, 1920 * 1080)))

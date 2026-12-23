@@ -5,9 +5,9 @@ extends RefCounted
 const Loadout := preload("res://accessories/parachute/toy_parachute_loadout.gd")
 const Mount := preload("res://accessories/parachute/toy_parachute_mount.gd")
 const Catalog := preload("res://app_state/aircraft_catalog.gd")
-const MAX_TOYS := 4
-const SIZES: Array[String] = ["small", "medium", "large"]
-const SIZE_LABELS := {"small": "Small", "medium": "Medium", "large": "Large"}
+const MAX_TOYS := Loadout.Law.MAX_TOYS
+const SIZES: Array[String] = ["tiny", "small", "medium", "large", "extra_large", "giant"]
+const SIZE_LABELS := {"tiny": "Tiny", "small": "Small", "medium": "Medium", "large": "Large", "extra_large": "Extra large", "giant": "Huge"}
 const LIGHTS: Array[String] = ["auto", "on", "off"]
 const LIGHT_LABELS := {"auto": "Auto", "on": "Always on", "off": "Always off"}
 ## Two fabrics that alternate from toy to toy. "bright" is the default: one strong colour per toy with cream panels.
@@ -54,7 +54,7 @@ static func palette_slots(id: String, count: int, size: String) -> Array:
 	var slots := []
 	for i in count:
 		var fabrics: Array = PALETTES[id]
-		slots.append({size = size, primary = Loadout.COLORS[i] if id == "bright" else fabrics[1 + i % 2],
+		slots.append({size = size, primary = Loadout.COLORS[i % Loadout.COLORS.size()] if id == "bright" else fabrics[1 + i % 2],
 			secondary = Loadout.CREAM if id == "bright" else fabrics[2 - i % 2]})
 	return slots
 

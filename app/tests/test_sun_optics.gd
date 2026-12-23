@@ -342,7 +342,7 @@ func _source() -> void:
 	var when := {year = 2026, month = 6, day = 21, utc_offset_h = 2.0, latitude_deg = 40.0, longitude_deg = -3.7}
 	var previous := INF
 	var falls := true
-	for hour: float in [17.0, 19.0, 20.5, 21.4]:
+	for hour: float in [17.0, 19.0, 20.5, 21.4, 21.6]: # 52, 29, 12.5, 3.2 and 1.4 degrees up
 		when.hour = hour
 		Atmosphere.state = SkyState.state(preload("res://render/world/ephemeris.gd").sky(when))
 		var evening: Dictionary = SunGlare.source(Atmosphere.sky_material(), Atmosphere.shadow_compensation())

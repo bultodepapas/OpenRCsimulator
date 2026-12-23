@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode unshaded, blend_add, cull_disabled, depth_draw_never;
+#include "res://render/world/steady_glow.gdshaderinc"
 #include "flutter.gdshaderinc"
 
 void vertex() {
@@ -17,6 +18,6 @@ void vertex() {
 void fragment() {
 	vec2 d = UV*2.0-1.0;
 	float falloff = max(0.0,1.0-dot(d,d));
-	ALBEDO = pigment;
+	ALBEDO = steady_unshaded(pigment);
 	ALPHA = 0.47*pulse*falloff*falloff*falloff;
 }

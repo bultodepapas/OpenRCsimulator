@@ -1,4 +1,5 @@
-## TPD-12b: the pod under the carrier, with its shutters and packed toys. Two draws.
+## TPD-12b: the pod under the carrier, with its shutters and packed toys. Two draws. Its four places show the next toy of
+## each place; the others wait behind it.
 extends RefCounted
 
 const Art := preload("res://render/toy_parachute_mesh.gd")
@@ -9,7 +10,9 @@ var node: Node3D
 var opening := 0.0
 var _body: ShaderMaterial
 var _rolls: ShaderMaterial
-var _loaded := Vector4(-1, -1, -1, -1)
+var _slots: Array
+var _lamp := Vector3.ZERO
+var _next := PackedInt32Array() # the toy shown in each place, -1 for none
 
 
 func _init(art: Art, carrier: Node3D, mount_local: Vector3, slots: Array, pod_scale: float, filler: Vector2) -> void:
@@ -26,20 +29,15 @@ func _init(art: Art, carrier: Node3D, mount_local: Vector3, slots: Array, pod_sc
 		shell.custom_aabb.size.y += maxf(filler.x, filler.y)
 	_rolls = _part(art, "Rolls", "Rolls")
 	_rolls.set_shader_parameter(&"rolls", true)
+	_slots = slots
 	var stations := Vector4()
-	var loaded := Vector4()
-	var primary := PackedColorArray()
-	var secondary := PackedColorArray()
-	for i in 4:
-		var spec: Dictionary = slots[mini(i, slots.size() - 1)]
-		stations[i] = Mount.station(i, slots.size())
-		loaded[i] = float(i < slots.size())
-		primary.append(spec.primary)
-		secondary.append(spec.secondary)
+	for bay in Mount.BAYS:
+		stations[bay] = Mount.station(bay, slots.size())
 	_rolls.set_shader_parameter(&"stations", stations)
-	_rolls.set_shader_parameter(&"primary", primary)
-	_rolls.set_shader_parameter(&"secondary", secondary)
-	load_slots(loaded)
+	var stowed := []
+	stowed.resize(slots.size())
+	stowed.fill(true)
+	load_slots(stowed)
 
 
 ## The carrier's own shadow already covers the pod. Casting nothing also keeps it out of the traced aircraft.
@@ -66,7 +64,31 @@ func slide(value: float) -> void:
 		_body.set_shader_parameter(&"door", value)
 
 
-func load_slots(loaded: Vector4) -> void:
-	if loaded != _loaded:
-		_loaded = loaded
-		_rolls.set_shader_parameter(&"loaded", loaded)
+## `stowed` tells for each toy whether it is still in the pod.
+func load_slots(stowed: Array) -> void:
+	var next := PackedInt32Array([-1, -1, -1, -1])
+	for i in range(stowed.size() - 1, -1, -1):
+		if stowed[i]:
+			next[i % Mount.BAYS] = i
+	if next == _next:
+		return
+	_next = next
+	var loaded := Vector4()
+	var primary := PackedColorArray()
+	var secondary := PackedColorArray()
+	for bay in Mount.BAYS:
+		loaded[bay] = float(next[bay] >= 0)
+		var spec: Dictionary = _slots[maxi(next[bay], 0)]
+		primary.append(spec.primary)
+		secondary.append(spec.secondary)
+	_rolls.set_shader_parameter(&"loaded", loaded)
+	_rolls.set_shader_parameter(&"primary", primary)
+	_rolls.set_shader_parameter(&"secondary", secondary)
+
+
+## Linear light inside the bay, already divided by exposure.
+func light(value: Vector3) -> void:
+	if value != _lamp:
+		_lamp = value
+		_body.set_shader_parameter(&"lamp", value)
+		_rolls.set_shader_parameter(&"lamp", value)

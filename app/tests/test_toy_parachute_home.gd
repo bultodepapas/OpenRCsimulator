@@ -83,7 +83,14 @@ func _card(home: Home) -> void:
 	_check("the card stays on screen", home.get_global_rect().encloses(card.get_global_rect()), card.get_global_rect())
 	_check("the weight is told", card._realism_note.text.contains(str(Choices.grams(card.launch_load()))) and card._hint.text.contains("I"))
 	card.more_button.pressed.emit()
-	_check("a fourth toy, then no more", card.launch_load().count == 4 and card.more_button.disabled)
+	_check("a fourth toy", card.launch_load().count == 4 and not card.more_button.disabled)
+	var narrow := card.size.x
+	for press in Choices.MAX_TOYS:
+		card.more_button.pressed.emit()
+	await _frames()
+	_check("twelve, then no more, in the same card", card.launch_load().count == 12 and card.more_button.disabled
+		and card.size.x == narrow, [card.launch_load().count, card.size.x, narrow])
+	card._commit(Choices.with_count(card._toys, 4))
 	card.size_button.pressed.emit()
 	card.colors_button.pressed.emit()
 	card.drop_button.pressed.emit()

@@ -118,6 +118,20 @@ func _hatch() -> void:
 			closed = tick
 	_check("batch trace", left == [148, 208, 268, 328] and closed == 376, [left, closed])
 	_check("an empty pod ignores a press", law.remaining() == 0 and not law.press(399))
+	var full := []
+	full.resize(Law.MAX_TOYS)
+	full.fill(1.5)
+	law = _law(_config(full, true))
+	law.press(0)
+	for tick in range(1, 49 + 60 * Law.MAX_TOYS):
+		law.advance(tick, PackedFloat64Array())
+		if law.next_due() == tick:
+			law.release(tick, _out(0, 0, 100, 15), true)
+	_check("a full pod empties in one go", law.remaining() == 0 and not law.busy())
+	var twin := _law(_config(full, true))
+	_check("and its state is saved whole", twin.restore(law.snapshot()) and twin.snapshot() == law.snapshot())
+	full.append(1.5)
+	_check("one more is refused", not Law.new().configure(_config(full), _calm).is_empty())
 	law = _law(_config([0.35, 0.55]))
 	law.press(0)
 	for tick in range(1, 49):
@@ -235,7 +249,7 @@ func _saved() -> void:
 	_check("all landed", range(4).all(func(i: int) -> bool: return int(_row(straight, i, 0)[0]) == S.GROUND))
 	var bytes: PackedByteArray = straight.snapshot()
 	var before: PackedByteArray = bytes.duplicate()
-	for edit: Array in [[0, 0], [8, 99], [56, 3], [80 + 32, NAN], [144, 77]]:
+	for edit: Array in [[0, 0], [8, 99], [56, 3], [(Law.HEAD + Law.MAX_TOYS) * 8, NAN], [Law.HEADER_BYTES, 77]]:
 		var bad: PackedByteArray = bytes.duplicate()
 		if edit[1] is float:
 			bad.encode_double(edit[0], edit[1])
@@ -334,8 +348,8 @@ func _native() -> void:
 			var rng := RandomNumberGenerator.new()
 			rng.seed = which * 1000 + round_index
 			var sizes := []
-			for i in rng.randi_range(1, 4):
-				sizes.append(Law.SIZES_M[rng.randi_range(0, 2)])
+			for i in rng.randi_range(1, Law.MAX_TOYS):
+				sizes.append(Law.SIZES_M[rng.randi_range(0, Law.SIZES_M.size() - 1)])
 			var config := _config(sizes, round_index % 2 == 0, club)
 			config.carried = round_index % 3 == 0
 			var slow := _law(config, weathers[which])

@@ -5672,6 +5672,12 @@ msgstr "放大"
 msgid "Tiny"
 msgstr "极小"
 
+msgid "Extra large"
+msgstr "特大"
+
+msgid "Huge"
+msgstr "超大"
+
 msgid "Large"
 msgstr "大"
 

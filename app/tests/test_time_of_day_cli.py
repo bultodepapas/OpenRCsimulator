@@ -56,7 +56,7 @@ class TimeOfDayCLI(unittest.TestCase):
                     self.assertEqual(result, baseline)
                     self.assertEqual(context['format'], 'openrc-visual-context v1')
                     self.assertEqual(context['config']['mode'], 'astronomical')
-                    self.assertEqual(context['moon'], 'not-modelled')
+                    self.assertEqual(context['moon'], 'field-world')
                     self.assertEqual(len(context['config_sha256']), 64)
 
     def test_unseeded_trace_repeats_the_stock_world(self):

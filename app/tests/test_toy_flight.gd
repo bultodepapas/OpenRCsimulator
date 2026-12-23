@@ -289,7 +289,7 @@ func _sound_and_lamp() -> void:
 	_check("a restart ends them", voices.all(func(v: Node) -> bool: return not v.playing))
 	var light := Light.new()
 	light.present(world, [{position = Vector3.ZERO}], PackedFloat64Array([1.0]), 1.0, 1.0)
-	_check("this renderer gets no lamp", Light.allowed() == (world.find_children("ToyLantern", "", true, false).size() == 1))
+	_check("this renderer gets no lamp", mini(Light.allowed(), 1) == world.find_children("ToyLantern*", "", true, false).size())
 	light.dispose()
 	sound.dispose()
 	world.free()

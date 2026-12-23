@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode specular_schlick_ggx;
+#include "res://render/world/steady_glow.gdshaderinc"
 
 // The green shell is translucent. A second, recessed pattern seen through
 // it gives the six cells parallax without a screen copy or extra meshes.
@@ -28,7 +29,7 @@ void fragment() {
 	vec3 color = mix(vec3(0.001, 0.24, 0.088), vec3(0.048, 1.0, 0.026), plasma);
 	color = mix(color, vec3(0.006, 0.095, 0.042), ribs);
 	ALBEDO = OUTPUT_IS_SRGB ? sqrt(color) : color;
-	EMISSION = color * (0.58 + 0.26 * plasma) + vec3(0.1, 0.84, 0.52) * rim;
+	EMISSION = steady_glow(color * (0.58 + 0.26 * plasma) + vec3(0.1, 0.84, 0.52) * rim);
 	ROUGHNESS = 0.115;
 	CLEARCOAT = 0.88;
 	CLEARCOAT_ROUGHNESS = 0.075;

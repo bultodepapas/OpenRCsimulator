@@ -389,22 +389,25 @@
     "step": "SC-HUM-07",
     "observed_on": "2026-10-24",
     "pipeline": [
-      "tools/scenery/population/generate_people.py --outfit tools/scenery/population/outfits/<id>.json",
-      "tools/scenery/population/merge_people_atlas.py -- --shared <dir> people <all outfit poses> (sources sorted by file name; reproducible byte for byte)",
-      "tools/scenery/population/package_population.py"
+      "tools/scenery/population/rebuild_people.sh (generate_people.py, finish_people.py, bake_people.py; SC-HUM-14)",
+      "tools/scenery/population/install_people.py (packages with package_population.py)",
+      "tools/scenery/population/low_people.gd (Low meshes in club_pit_crew.res)"
     ],
     "outfit_specs_sha256": {
-      "casual_jacket.json": "95947329655375db42a4363d4ba99970a9514174c1f9d72a8a5781aa6726cdec",
-      "casual_shirt.json": "b9ac43c6ffb979ffeeb6ab18f3d207f6d4ccc085cdc81bc024290641878074fb",
-      "mechanic_overalls.json": "da51c1ce4b6d9ab0ad532360e84f22ab7b4dadc94dcb02f41616adfd304151e1",
-      "pilot_polo.json": "78a44031a675cc0dbafb32146245eafe5e3695211c4f1b141c71857d50b2284e",
-      "veteran_cap.json": "11321f10cdbe3036eb83c0374f57d545897d4db5651c9bcc6d4b7da6a7d0d2f2",
-      "woman_tee.json": "fbe2fb8631a05a5cb8c9a35d11c28a1605ebdb71d457c990b595bd884cc086b2"
+      "casual_jacket.json": "6d7fcbb0bef7354ece21429a0d76e78d974b3bfccef5f272eb4957bc403192ed",
+      "casual_shirt.json": "72f8067c8c578e45cada6bd800111a5a972e329ab1831c183033747b044ba488",
+      "mechanic_overalls.json": "532c6217e92e09ba2eb1c8249a0d793e0ee683a1f51b2a902a3f72b3a85946ee",
+      "pilot_polo.json": "63788d67c6deedc80075e6f68d55d01f752b44bdd0e0d836c0e58b538991a211",
+      "pilot_veteran.json": "93a73811797e7e749a1063f4b31ec86ad98e3be89fb8db6622706675d7fb76f2",
+      "pilot_woman.json": "948e0aefe1f6b212a62e2e88945b5d25dee8fa3ba390dbad3a24d187b4faac46",
+      "veteran_cap.json": "81024e830a56cc8e050c1ae9c835fd66bb693c6d2c7d49e71357623900f140d6",
+      "woman_tee.json": "100f3cb5fde4e95726d3eae6dde332649c403c64d7891bd37355984bf4ffeab2"
     },
     "poses": {
       "pilot": [
-        "pilot_polo",
-        "veteran_cap (standing03 weight shift under the transmitter hold; SC-HUM-07-R6)"
+        "pilot_woman",
+        "pilot_veteran",
+        "pilot_polo"
       ],
       "standing": [
         "casual_shirt (standing04, hand on hip; SC-HUM-07-R3)",
@@ -461,7 +464,7 @@
         "sha256": "262bba42246f85b2a91f493dd920296b258a3b4544eb495c91c4d08e57c528fd",
         "bytes": 6616507,
         "license": "CC0-1.0",
-        "evidence": "catalog lists every asset as CC0 ('A set of beards and moustaches shared under CC0'); used asset culturalibre_faun_beard ('# license CC-0' in its .mhclo). wdg_scruffy_beard (legacy AGPL3 header) is no longer used, from SC-HUM-07-R2"
+        "evidence": "catalog lists every asset as CC0 ('A set of beards and moustaches shared under CC0'); used assets culturalibre_faun_beard, rehmanpolanski_beard_viking and rehmanpolanski_moustache_viking also say CC0 in their .mhclo. wdg_scruffy_beard and grinsegold_beard_sigmund_wip carry a legacy AGPL3 header and are not used"
       }
     },
     "also_uses_pinned_archives": [
@@ -475,13 +478,42 @@
       "toigo_flats": "25,920 triangles after decimation",
       "male_casualsuit06 MakeHuman logo": "kept: the CC0 tee is used with its logo patched out by generate_people.py (outfit texture_patches, SC-HUM-07-R1)"
     },
-    "runtime": "app/assets/scenery/population/people/: eight GLBs, one 2720x4064 diffuse and one 1360x2032 normal atlas (VRAM-compressed, mipmaps)",
-    "retires": "SC-HUM-02 standing/sitting/pilot GLBs and their atlas (the LU-21 person stays reproducible from the default recipe)",
-    "evidence": "docs/research/scenery-implementation/SC-HUM-07/README.md; work poses: docs/research/scenery-implementation/SC-HUM-06/README.md",
+    "runtime": "app/assets/scenery/population/people/: 15 GLBs; each person has its own atlas pair (High pilots 2048 px diffuse and 1024 px normal, everyone else 1024/512; VRAM-compressed, mipmaps)",
+    "retires": "SC-HUM-02 standing/sitting/pilot GLBs and, from SC-HUM-14, the shared people atlas",
+    "evidence": "docs/research/scenery-implementation/SC-HUM-07/README.md; work poses: docs/research/scenery-implementation/SC-HUM-06/README.md; SC-HUM-14: docs/research/scenery-implementation/SC-HUM-14/README.md",
     "runtime_textures": [
-      "422b4a26924743194596fa3df3609a45594da959344a5448ed498a4e14ad8206.png",
-      "2bf58eced3b3df3b099ac9307e5456f0ff1ca1e123d7bd7ee6db4b3900c7cf80.png"
-    ]
+      "3bd04090fa18b47107d7f35cb9a1a780c9ee46e11d8e8321ed7afae80dfed78d.png",
+      "5117cadda660ef070f4605f2699e46d51292dcfeac8db609bc7cd37563df56f3.png",
+      "66c8e8b212caf814d26baea5935754be012aa5dbbea11051c78be38e7396c532.png",
+      "67a2e7288bb57e4c64fbc110bd892e62d2269dd4e95c6f337a09a38b580ce0ad.png",
+      "6dcb28eb349e7af14e93c4a41842404aa562e18faaf5ae7a885c3aa99201b71e.png",
+      "7bfc7291a8d105960feb262b55e3931e8bfd6c5102efeec21b7dcd159f6843c6.png",
+      "80293d8cfe424ee0e9ab6ee094f1479acdc11c61db4e62d154662c60a67d35bb.png",
+      "8e196928bbb4b5e982320963b0172ff47b20491c6fb029227c07f120042aaf2b.png",
+      "94bada6740f72a4894bf9e871f32c84e82ed02c57aca68e8bc581a40bac285b6.png",
+      "9aa21b5e10a505f49897f06848783e940d51407f21da184cac03c974e24ee131.png",
+      "a2b4a36ee15adff60787b9b8d7908fe3714638c144f3d892b0c5c578f5395d3c.png",
+      "aaa99a89be5f2f169b203954b2b5f1f1c8216702768f357ed0ca697909680d60.png",
+      "ca7dde948f519228d7f8b160f37ef52729c318feb202879b5fa7dc1254b16b9e.png",
+      "e2f0069b35bc2e09b5751244daaed3d3fd1c69d30e7e1d826a2c71ea4520543b.png",
+      "fce4d465ea95c54996efabaca589de9d35d34a61ba0a2a0542c9beb3ce09cd8e.png",
+      "07654879d9b99ef066be6d1ca11358f7b6154425a1991a593e3d4cccbd3ad60d.png",
+      "099d47106639219d36fa6c3cb04a8aae82bbd553f60f09beef3e6a66d3512734.png",
+      "21561cbdfa5467f47f0dc358824de6d188cfe07554b24221d769e102ac339633.png",
+      "2794bf43b1ad8d90705afa112e0ed774376bfa9c84bf33ec9d6c442401bd779d.png",
+      "3b722026c3171fc5ba98527f34d28982cff5438af423fcd16029b13d7bea107f.png",
+      "4c2f78c9f54b2e0c61c2b8797736c5e33ffb3b9a0e81edadf0ecdb53092866fe.png",
+      "58e3424c8a3cfa58588505b710f939f2e230e9f95ba7b469bda4af75dda3dc6e.png",
+      "5f8f45031b337814ad41b1441698b326676a89b30bbe8df81aafe4e6ebdb3555.png",
+      "62ed0f73946ba920a087092f877d95a1b115cc89dcd4d2c7cdbba45be62b610f.png",
+      "72891465503885dc7800943d8bbbc2e95e43368f014c069bb9ae7896645d6260.png",
+      "7c6566fe06189873041c973cb5b252deb64f25c6a3be82929164aa7fd35e29dd.png",
+      "9738f7aec4ec4ab66583ae131257ce4580ec616a74a931997a4bdc009c6c8303.png",
+      "978ecd54ecb607f16f504de27917dd4e8b2aa657866a99e36767c8b032081f4d.png",
+      "a0dbddc093460f13b360b9535d6d6c84204a826b23d0ba692b41155299e540c5.png",
+      "d88671bb772a5d2ff8931515ec02eeb31f1733a30c0239f96bd1fb74511e276b.png"
+    ],
+    "modelled_here": "SC-HUM-14: caps with the club emblem, field hats, sunglasses and the pilots' neck straps are procedural geometry from finish_people.py; no downloaded asset"
   },
   "sc_hum_01_transmitter": {
     "step": "SC-HUM-01",
@@ -501,9 +533,10 @@
     "license": "owner-authored for OpenRC Simulator; redistribution terms to be confirmed by the owner",
     "used_by": [
       "pilot/pilot_polo",
-      "pilot/veteran_cap"
+      "pilot/pilot_veteran",
+      "pilot/pilot_woman"
     ],
-    "recipe": "tools/scenery/population/generate_people.py --pose pilot (import_transmitter): parts under T12D_root at least 10 mm, bevels dropped, planar merge, area-weighted collapse to about 1.1k triangles, rigid class 4 in the merged atlas",
+    "recipe": "generate_people.py --pose pilot keeps the delivery's bevels and every part of at least 2 mm; bake_people.py merges flat areas to about 3.6k triangles (High) or 2k (Medium), rigid class 4",
     "hold": "Mode 2: thumb tips on both stick tips (IK), fingers fitted 2-4 mm outside the transmitter surface (SC-HUM-07-R7); face elevated 35 degrees toward the eyes, gimbal midpoint 0.255 m ahead of and 1.11 m above the feet; black nylon neck strap (240 triangles) from a loop on the shirt below the head-turn band to the handle (SC-HUM-07-R8)",
     "pilot_depth_m": 0.465,
     "prefab_envelope": "person_pilot depth 0.45 -> 0.47 m (SC-HUM-01) -> 0.57 m (SC-HUM-07-R6 veteran weight-shift stance, 0.556 m); the collision capsule radius (0.335 m from the 0.67 m width) is unchanged"

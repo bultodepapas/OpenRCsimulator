@@ -1,6 +1,8 @@
 ## A floating lotus and pond life inside the airship.
 extends "res://vehicles/airship/liquid_tank.gd"
 
+const Exposure := preload("res://render/world/exposure.gd")
+
 var _pad := Node3D.new()
 var _eyes := Node3D.new()
 var _throat := Node3D.new()
@@ -28,6 +30,8 @@ func _init(model: Node3D, fine: bool) -> void:
 	_skin.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
 	_skin.emission = Color.WHITE
 	_skin.emission_energy_multiplier = 0.25
+	_skin.set_meta(&"driven_emission", true)
+	Exposure.hold_glow(_skin, true)
 	_sphere = _unit_sphere(16 if fine else 10, 9 if fine else 6)
 	_small = _unit_sphere(10 if fine else 8, 5 if fine else 3)
 	_builder.begin(Mesh.PRIMITIVE_TRIANGLES)

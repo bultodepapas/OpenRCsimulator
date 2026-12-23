@@ -30,9 +30,6 @@ const WaterMaterial := preload("res://render/lake/water_material.gd")
 
 ## The club switches its field lights on at dusk (FW-31…34): sun below this elevation in time-of-day mode.
 const FIELD_LIGHTS_BELOW_SUN_DEG := 3.0
-## LU-03: explicit TOD uses fixed SDR exposure rather than FW eye adaptation. View-light gain is an
-## appearance estimate; the helper applies the same bounded displayed energy in either lighting path.
-const SNAPSHOT_LOCAL_LIGHT_GAIN := 1000.0
 ## Eye adaptation to what the camera looks at (FW-23): the exposure follows the light falling on the view target (the
 ## airplane) in log space, fast toward light and slow back to dark, on simulation time so pauses and replays hold it.
 ## Rates are game estimates (real dark adaptation takes minutes). A first call, a restart or a jump > MAX_STEP_S snaps.
@@ -302,7 +299,7 @@ static func _restore_flow_context(raw: Dictionary) -> Dictionary:
 ## `build_field`, when valid, replaces the production field: it must add its own nodes to `parent` (main.gd's seam,
 ## overridden by the frozen L1–L4 atmosphere fixture). Otherwise the field is built from `field` (openrc-field data).
 ## `conditions` (FW-03): Conditions.resolve() output; empty = resolve from the command line and environment.
-## A nonempty `lighting` snapshot selects the TOD renderer and clears field-world flow.
+## A nonempty `lighting` snapshot replaces `conditions`: its clock time is shown by the same sky, standing still (LGT-14).
 ## Returns {environment, world_environment, field (null when replaced), field_build_ms, sun, conditions, sky (time-of-day state or {})}.
 static func build(parent: Node, field: Dictionary, build_field := Callable(), conditions: Dictionary = {}, lighting: Dictionary = {}, night_options: Dictionary = {}) -> Dictionary:
 	var context := _new_build_context(parent, field, build_field, conditions, lighting, night_options)
@@ -409,8 +406,9 @@ static func _build_environment_stage(context: Dictionary) -> void:
 	_night_fire = null
 	_night_legacy_lights = null
 	ShaderClock.register() # before any material that reads sim_clock / wind_vec compiles
+	Exposure.register()
 	if not lighting.is_empty():
-		conditions = {time_of_day = false}
+		conditions = snapshot_conditions(lighting)
 	elif conditions.is_empty():
 		conditions = Conditions.resolve()
 	# FW-MOON-12: the moon choices; a phase choice moves the date to the nearest night with that phase.
@@ -576,7 +574,7 @@ static func _build_airfield_stage(context: Dictionary) -> void:
 		airfield_lighting = AirfieldLighting.build(field, lights, scenery, regional)
 		parent.add_child(airfield_lighting)
 		environment.set_meta("runway_markers", weakref(airfield_lighting))
-		airfield_lighting.bind_environment(environment, lights_node, SNAPSHOT_LOCAL_LIGHT_GAIN if not lighting.is_empty() else 1.0)
+		airfield_lighting.bind_environment(environment, lights_node)
 		var field_ref: WeakRef = environment.get_meta("fw_wind_field") if environment.has_meta("fw_wind_field") else null
 		var host := field_ref.get_ref() as Node3D if field_ref != null else null
 		var placed := host.get_node_or_null("Scenery") as Node3D if host != null else null
@@ -602,7 +600,7 @@ static func _build_airfield_stage(context: Dictionary) -> void:
 				fire.set_meta("installation_id", str(installation.id))
 				break
 		parent.add_child(fire)
-		fire.configure(bool(_night_options.campfire), environment, SNAPSHOT_LOCAL_LIGHT_GAIN if not lighting.is_empty() else 1.0)
+		fire.configure(bool(_night_options.campfire), environment, 1.0)
 		_night_fire = weakref(fire)
 		environment.set_meta("fw_night_fire", _night_fire)
 	context.airfield_lighting = airfield_lighting
@@ -644,11 +642,36 @@ static func _build_result(context: Dictionary) -> Dictionary:
 	}
 
 
+## The conditions of a lighting snapshot (time_of_day_lighting.gd): its moment, frozen. `snapshot` marks a scene whose
+## clock the player may still edit. A snapshot without a moment keeps its own fixed colours (test fixtures).
+static func snapshot_conditions(lighting: Dictionary) -> Dictionary:
+	if not lighting.has("when"):
+		return {time_of_day = false}
+	return {time_of_day = true, preset = "", when = lighting.when.duplicate(), time_scale = 0.0, snapshot = true}
+
+
+## The scenery shadows of a snapshot, before anything is published: refresh_presentation() accepts them as `scenery`.
+static func prepare_snapshot(field_node: Node3D, lighting: Dictionary) -> Dictionary:
+	var moon := MoonConfig.resolve()
+	var state := SkyState.state(Ephemeris.sky(MoonConfig.apply_phase(lighting.when, moon)), moon) if lighting.has("when") else {}
+	return _prepare_scenery(field_node, lighting, state)
+
+
+## Scenery preparation reads Atmosphere.state, but constructs detached meshes and changes no field nodes. No other code
+## can observe the temporary state.
+static func _prepare_scenery(field_node: Node3D, lighting: Dictionary, state: Dictionary) -> Dictionary:
+	var previous: Dictionary = Atmosphere.state
+	Atmosphere.state = state
+	var prepared: Dictionary = SceneryLayer.prepare_lighting(field_node, lighting)
+	Atmosphere.state = previous
+	return prepared
+
+
 ## Refresh one active world's appearance without rebuilding its field or aircraft. A custom field builder
 ## passes its own Field node, since the historical build result deliberately reports field = null for callbacks.
 ## All validation and scenery-shadow preparation precedes publication; this function never yields.
 static func refresh_presentation(parent: Node, field_node: Node3D, world: Dictionary, conditions: Dictionary = {},
-		lighting: Dictionary = {}, night_options: Dictionary = {}, sky: Dictionary = {}) -> Dictionary:
+		lighting: Dictionary = {}, night_options: Dictionary = {}, sky: Dictionary = {}, scenery: Dictionary = {}) -> Dictionary:
 	var owner: WorldEnvironment = world.get("world_environment") as WorldEnvironment
 	var environment: Environment = world.get("environment") as Environment
 	var sun: DirectionalLight3D = world.get("sun") as DirectionalLight3D
@@ -674,7 +697,7 @@ static func refresh_presentation(parent: Node, field_node: Node3D, world: Dictio
 		checked_sky = Atmosphere.SkyConfig.validate(sky)
 		if not checked_sky.ok:
 			return {ok = false, error = "invalid sky appearance"}
-	var selected_conditions: Dictionary = {time_of_day = false} if not lighting.is_empty() else \
+	var selected_conditions: Dictionary = snapshot_conditions(lighting) if not lighting.is_empty() else \
 		(Conditions.resolve() if conditions.is_empty() else conditions.duplicate(true))
 	if not _refresh_conditions_valid(selected_conditions):
 		return {ok = false, error = "invalid world conditions"}
@@ -692,12 +715,9 @@ static func refresh_presentation(parent: Node, field_node: Node3D, world: Dictio
 		if flowing:
 			candidate_state.tonemapper = "agx" if float(candidate_state.sun_elevation_deg) < FLOW_AGX_BELOW_SUN_DEG else "aces"
 
-	# Scenery preparation reads Atmosphere.state, but constructs detached meshes and changes no field nodes.
-	# Restore the old state before any possible rejection; no other code can observe the temporary value.
 	var previous_state: Dictionary = Atmosphere.state
-	Atmosphere.state = candidate_state
-	var scenery: Dictionary = SceneryLayer.prepare_lighting(field_node, lighting)
-	Atmosphere.state = previous_state
+	if scenery.is_empty():
+		scenery = _prepare_scenery(field_node, lighting, candidate_state)
 	if not bool(scenery.get("ok", false)):
 		return {ok = false, error = "could not prepare scenery lighting"}
 
@@ -765,11 +785,10 @@ static func refresh_presentation(parent: Node, field_node: Node3D, world: Dictio
 
 	var helper: Variant = _resolve_context_ref(_night_helper)
 	var fire: Variant = _resolve_context_ref(_night_fire)
-	var local_gain := SNAPSHOT_LOCAL_LIGHT_GAIN if not lighting.is_empty() else 1.0
 	if helper != null:
-		helper.bind_environment(environment, null, local_gain)
+		helper.bind_environment(environment)
 	if fire != null:
-		fire.configure(bool(_night_options.campfire), environment, local_gain)
+		fire.configure(bool(_night_options.campfire), environment, 1.0)
 	set_night_options(_night_profile, bool(_night_options.campfire), str(_night_options.field_activation))
 	refresh_weather_appearance(environment, 0.0)
 	# Water is built with its own haze adapter. Refresh probes after a sky or lighting edit.
@@ -1043,8 +1062,8 @@ static func view_exposure(target: Vector3, camera: Camera3D = null) -> float:
 			for point: Vector3 in ground_in_view(camera):
 				lamps += _flood_light(point, Vector3.UP) * ADAPT_GROUND_WEIGHT / ADAPT_VIEW_ROWS.size()
 			lamps *= light_gain
-	# FW-MOON-06d: the eye follows the frame's sky.
-	return float(Spec.ATMOSPHERE.exposure) * SkyState.adapted_gain(visual_state(), Atmosphere.card_light(), lamps)
+	var sky := visual_state() # FW-MOON-06d: the eye follows the frame's sky.
+	return float(Spec.ATMOSPHERE.exposure) * SkyState.adapted_gain(sky, Atmosphere.card_light(sky), lamps)
 
 
 ## `normal`: the surface that receives the light; zero for a body lit from any side.
@@ -1251,6 +1270,9 @@ static func flow_to(clock_s: float) -> bool:
 	Atmosphere.apply_state_to_environment(env)
 	Atmosphere.apply_light(_flow.sun)
 	Atmosphere._set_haze_uniforms_all(_flow.materials)
+	var field_node: Node3D = _resolve_context_ref(env.get_meta("fw_wind_field")) as Node3D if env.has_meta("fw_wind_field") else null
+	if field_node != null:
+		SceneryLayer.follow_light(field_node)
 	if _flow.lights_node != null and not _flow.get("upgraded_lights", false):
 		_set_legacy_lights_active(_flow.lights_node as Node3D, _legacy_lights_enabled(float(state.sun_elevation_deg)))
 	_turn_stars(float(state.lst_deg))
@@ -1513,7 +1535,7 @@ static func set_moon_config(config: Dictionary) -> bool:
 	Atmosphere.state = state
 	# Star vertices stay in their build-time equatorial basis. Recompute from
 	# that fixed reference after a phase/date edit, including frozen worlds.
-	var stars: Node3D = _resolve_context_ref(env.get_meta("fw_star_field", null)) as Node3D
+	var stars: Node3D = _resolve_context_ref(env.get_meta("fw_star_field")) as Node3D if env.has_meta("fw_star_field") else null
 	if stars != null and stars.has_meta("fw_equatorial_basis"):
 		stars.basis = Stars.equatorial_basis(float(state.lst_deg), float(when.latitude_deg)) \
 			* (stars.get_meta("fw_equatorial_basis") as Basis).inverse()

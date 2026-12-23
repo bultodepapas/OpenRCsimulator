@@ -12,7 +12,7 @@ const World := preload("res://render/world/world.gd")
 
 ## [sun, moon elevation, lowest and highest grey card on the display before the tone curve].
 const TARGETS: Array[Array] = [[60.0, -30.0, 0.12, 0.145], [45.0, -30.0, 0.12, 0.14], [5.0, -30.0, 0.055, 0.09],
-	[0.0, -30.0, 0.035, 0.06], [-4.0, -30.0, 0.02, 0.035], [-30.0, 45.0, 0.015, 0.025], [-30.0, -30.0, 0.0025, 0.005]]
+	[0.0, -30.0, 0.035, 0.06], [-4.0, -30.0, 0.03, 0.045], [-8.0, -30.0, 0.012, 0.022], [-30.0, 45.0, 0.015, 0.025], [-30.0, -30.0, 0.0025, 0.005]]
 const FRAME_S := 1.0 / 60.0
 
 var _checks := 0
@@ -30,6 +30,7 @@ func _run() -> void:
 		_check("grey card with the sun at %s°, moon at %s°" % [row[0], row[1]], grey >= row[2] and grey <= row[3], "%.4f" % grey)
 	_curve()
 	_card()
+	_every_hour_every_sky()
 	_views()
 	print("Exposure meter: %d checks, %d failures" % [_checks, _failures])
 	quit(1 if _failures else 0)
@@ -65,6 +66,56 @@ func _card() -> void:
 	_check("the eye opens under it", gain > float(night.gain) * 1.5, "%.2f" % (gain / float(night.gain)))
 	_check("the storm still looks darker", gain * share < float(night.gain) * 0.9, "%.2f" % (gain * share / float(night.gain)))
 	Atmosphere.commit_appearance(Atmosphere.prepare_appearance(SkyConfig.for_preset("classic")))
+
+
+## LGT-07: every sky card from high sun to deep night, with and without a moon, through the functions that draw the sky.
+func _every_hour_every_sky() -> void:
+	for id: String in SkyConfig.EXPECTED_PRESET_IDS:
+		Atmosphere.configure_appearance(SkyConfig.for_preset(id))
+		for moon: float in [-30.0, 45.0]:
+			var where := "%s, moon at %.0f°: " % [id, moon]
+			var floor_grey := _under_sky(_sky(-30.0, -30.0)).grey as float
+			var worst := {agree = 0.0, sky = 0.0, grey = INF, red = 0.0, rise = 0.0}
+			var at := {agree = 0.0, sky = 0.0, grey = 0.0, red = 0.0, rise = 0.0}
+			var last := INF
+			for i in 157:
+				var sun := 60.0 - i * 0.5
+				var now := _under_sky(_sky(sun, moon))
+				_keep(worst, at, "agree", absf(float(now.drawn) / float(now.metered) - 1.0), sun)
+				_keep(worst, at, "sky", float(now.drawn) * float(now.exposure), sun)
+				if float(now.grey) < float(worst.grey):
+					worst.grey = now.grey
+					at.grey = sun
+				if sun <= -4.0:
+					_keep(worst, at, "red", (now.fill as Vector3).x / (now.fill as Vector3).z, sun)
+				_keep(worst, at, "rise", float(now.grey) / last - 1.0, sun)
+				last = now.grey
+			_check(where + "the meter sees the sky that is drawn", worst.agree < 0.05, "%.3f at %.1f°" % [worst.agree, at.agree])
+			_check(where + "the horizon keeps its colour", worst.sky <= SkyState.METER_SKY_MAX * 1.01, "%.2f at %.1f°" % [worst.sky, at.sky])
+			_check(where + "never darker than a moonless night", worst.grey >= floor_grey * 0.99, "%.4f of %.4f at %.1f°" % [worst.grey, floor_grey, at.grey])
+			_check(where + "no red fill in twilight", worst.red <= 1.0, "%.2f at %.1f°" % [worst.red, at.red])
+			_check(where + "the field does not brighten as the sun sinks", worst.rise < 0.01, "%.3f at %.1f°" % [worst.rise, at.rise])
+	Atmosphere.state = {}
+	Atmosphere.configure_appearance(SkyConfig.for_preset("classic"))
+
+
+static func _keep(worst: Dictionary, at: Dictionary, key: String, value: float, sun: float) -> void:
+	if value > float(worst[key]):
+		worst[key] = value
+		at[key] = sun
+
+
+static func _under_sky(state: Dictionary) -> Dictionary:
+	Atmosphere.state = state
+	var card := Atmosphere.card_light(state)
+	var exposure := float(Atmosphere.Spec.ATMOSPHERE.exposure) * SkyState.adapted_gain(state, card, 0.0)
+	var env := Environment.new()
+	Atmosphere.apply_state_to_environment(env)
+	var fill := env.ambient_light_color.srgb_to_linear()
+	return {exposure = exposure, fill = Vector3(fill.r, fill.g, fill.b),
+		grey = (float(state.meter_direct) * float(card.sun) + float(state.meter_fill) * float(card.fill)) * exposure * SkyState.METER_GREY,
+		metered = float(state.meter_sky) * float(card.sky),
+		drawn = (Atmosphere.visual_haze_linear() + Atmosphere._visual_lobe_linear()).dot(Vector3(0.2126, 0.7152, 0.0722))}
 
 
 func _views() -> void:

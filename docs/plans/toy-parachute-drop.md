@@ -1,34 +1,45 @@
 # Toy parachutes
 
-**TPD.** Fit a small pod under an airplane, load one to four toy parachutists, and drop them with one key on a pass. Each toy leaves with the airplane's motion, opens and drifts in the field's real wind. It may land on the grass, float on the lake, sit on a roof or hang in a tree, and it stays there so the pilot can fly back and find it.
+**TPD.** Fit a small pod under an airplane, load one to twelve toy parachutists, and drop them with one key on a pass. Each toy leaves with the airplane's motion, opens and drifts in the field's real wind. It may land on the grass, float on the lake, sit on a roof or hang in a tree, and it stays there so the pilot can fly back and find it.
 
-**Status, 23 December 2026: built on `main` and checked on three systems. It stays experimental until a pilot approves it.** [How to use it, and where the code is](../TOY-PARACHUTES.md). [ROADMAP](../../ROADMAP.md) owns priority. The [first version](https://github.com/bultodepapas/OpenRCsimulator/tree/39847e4b1ca1240a1f2e5d65ff63f578c63692dd) on `feature/toy-parachute-drop` is history: never merge it.
+**Status, 23 December 2026: built on `main`. The current version is checked on Linux and Windows, an earlier one also on macOS. It stays experimental until a pilot approves it.** [How to use it, and where the code is](../TOY-PARACHUTES.md). [ROADMAP](../../ROADMAP.md) owns priority. The [first version](https://github.com/bultodepapas/OpenRCsimulator/tree/39847e4b1ca1240a1f2e5d65ff63f578c63692dd) on `feature/toy-parachute-drop` is history: never merge it.
 
 | Phase | State | Still open |
 | --- | --- | --- |
 | 10 Base | Done | |
-| 11 Native law | Done on Linux, Windows and macOS: every library gate is bit-identical and the broken copies are caught | |
+| 11 Native law | Done. Revision 3, with up to twelve toys and six sizes, passes every library gate on Linux and Windows. macOS passed with revision 2 | Check the macOS library. A machine that still has a library from before revision 3 flies on the slower GDScript physics until it is rebuilt |
 | 12 Models | Done. Two full builds give the same game files | |
-| 13 Drawing | Done. Day, sunset and night looked at on an RTX 3090, day also on an M1 | Owner's approval of the look |
+| 13 Drawing | Done. Day, sunset and night looked at on an RTX 3090, day also on an M1 before the night lights changed | Owner's approval of the look |
 | 14 Home and saving | Done. v0.1.10 opens, edits and saves the same files without harming them | |
 | 15 Logs and replay | Done | |
 | 16 Fleet | Done: 17 airplanes have a pod, 3 refuse with a reason | |
 | 17 Trees, roofs, water | Done on all fields. AI companions fly bit-identically with toys around | Review in a real flight |
 | 18 Realism | Done: off changes nothing; on, the airplane stays native and matches a heavier one within 0.13% | The owner's feel |
-| 19 Light and sound | Written | Nobody has listened to it or looked at the lantern's pool of light |
+| 19 Light and sound | Night lights done and looked at on an RTX 3090 with High, Mobile and Compatibility | Owner's approval of the lights. Nobody has listened to the sound |
 | 20 Release | Long session passes on three systems, guide written | Packages, people with a radio and a gamepad, release notes |
 
-**Measured on 23 December 2026**, four toys in the air:
+**Measured on 23 December 2026**, on a Ryzen 5900X and RTX 3090 with twelve toys at night:
 
 | Item | Result | Limit |
 | --- | --- | --- |
-| Native law, p95 per tick, Ryzen 5900X and Apple M1 | 3 µs or less, plus 1 µs for Realism. The timer counts whole microseconds | 25 µs |
-| GDScript reference, p95 per tick, 5900X | 48 µs in steady wind, 114 µs in gusts, **338 µs among trees** | 100 µs |
-| Frame p95 at 1080p, RTX 3090, toys 3, 15 and 80 m away | Forward+ +0.06 ms at most. Mobile +0.15 ms at 3 m, +0.02 ms farther away | +0.15 ms |
+| Native law, p95 per tick | 1 µs in steady wind, 2 µs in gusts, 6 µs among trees, plus 1 µs for Realism. The timer counts whole microseconds | 25 µs |
+| GDScript reference, p95 per tick | **120 µs in steady wind, 190 µs in gusts, 630 µs among trees.** With four toys: 48, 114 and 338 µs | 100 µs |
+| Forward+, median GPU time added at 1080p | +0.03 ms with toys 9 m away in the air, under +0.01 ms at 80 m. Near the ground +0.17 ms with four lamps (Automatic) and **+0.35 ms** with twelve (highest Scene lights) | +0.15 ms for four toys |
+| Mobile, median GPU time added at 1080p | +0.03 ms at most. The slowest frames varied by up to 0.9 ms, so p95 is not settled | +0.15 ms for four toys |
 | Draw calls | Near toy 2, far toy 1 | 2 and 1 |
 | Textures | 0.74 MB | About 2 MB |
 
-The reference misses its limit in gusts and among trees. It runs only when the native library is missing, as in generic macOS exports, so the limit stays and this is a known gap.
+The reference misses its limit everywhere with twelve toys. It runs only when the native library is missing, as in generic macOS exports, so the limit stays and this is a known gap.
+
+**All 1,386 unit tests ran on Windows** before the change to twelve toys. After it, only the toy, language, companion-manifest and native-flight tests ran again. The full run found one fault from this work: opening **Controls** from Home failed. It is fixed. The failures below also happen without the toys, on a copy of `ec54fe672`, and belong to other work:
+
+| Test | Where it fails | Why |
+| --- | --- | --- |
+| `test_ui_sky` | Everywhere | Home's weather button is 54 px high and the test asks for 60 |
+| `test_shaft_publication`, `test_weather_publication` | Everywhere | Their fixture is tied to an older `flight_session.gd` |
+| `test_spatial_wind_start`, `test_thermal_glide_card`, `test_runway_meadow` | Windows only | Not investigated |
+
+Two more were not run on that copy, but the files they check did not change here: `test_horizon` fails only on Windows, and `test_fixed_gear_brake_input` looks for text that `aircraft_data.gd` no longer has.
 
 [What exists](#what-exists) · [What changes](#what-changes-from-the-old-plan) · [Design](#design) · [Phases](#phases) · [Budgets and checks](#budgets-and-checks) · [Risks](#gaps-and-risks) · [Decisions](#decisions)
 
@@ -36,7 +47,7 @@ The reference misses its limit in gusts and among trees. It runs only when the n
 
 | Part | On the branch | Reuse |
 | --- | --- | --- |
-| Descent law | GDScript, float64, 240 Hz, 1–4 toys | Keep as the reference. The contact search and pause rule change |
+| Descent law | GDScript, float64, 240 Hz, 1–4 toys then, 1–12 now | Keep as the reference. The contact search and pause rule change |
 | Field queries | Wind, density, dry ground, lake | Rewrite. It refuses any RC circuit |
 | Session | A subclass of `FlightSession` that joins the physics commit | Delete |
 | Pod seats | Ugly Stick family, Extra 300S, Turbo Lumber, Corsair, P-51D, Vantage Jet | Keep the table and measure it again. Aircraft data changed since |
@@ -380,7 +391,8 @@ This is the only phase that edits the airplane's physics code. It landed togethe
 
 | Step | Work | Done when |
 | --- | --- | --- |
-| 19a One real light | The lowest visible lantern may light the ground. Add it to the [lamp table](../LIGHTING.md#add-or-change-a-lamp) with lower priority than any aircraft light | No aircraft light is lost. Zero cost when off |
+| 19a Real light | Lanterns within 6 m of the ground light it, one lamp per toy up to a number set by **Scene lights**. Values are in the [lamp table](../LIGHTING.md#add-or-change-a-lamp). Forward+ only, where they take no place from an aircraft light | No aircraft light is lost. Zero cost when off |
+| 19c Glow | The canopy glows in its own colors, small lights ring the hem, and the open pod is lit inside. Landed toys stay lit | Visible at night from the pilot's place without burning out |
 | 19b Sound | A short fabric rustle near the pilot, and the hatch | Clear under engine sound. Silent on pause, restore and replay |
 
 ### TPD-20 · Release
@@ -399,7 +411,7 @@ The first public version needs phases 10–18 and 20. TPD-19 can follow. If TPD-
 | Item | Limit |
 | --- | --- |
 | No pod fitted | No toy object, signal, query or draw |
-| Four toys airborne, native | p95 ≤ 25 µs per tick, including the call from GDScript, nearby trees and roofs, and Realism |
+| Twelve toys airborne, native | p95 ≤ 25 µs per tick, including the call from GDScript, nearby trees and roofs, and Realism |
 | Four toys airborne, reference | p95 ≤ 100 µs per tick. It fails among trees: see the status above |
 | All landed, hanging or floating | No physics, weather or ground queries. Hanging toys keep only their timer |
 | Four toys and pod visible, 1080p | Frame p95 +0.15 ms at most, out of the [+0.5 ms allowed for all new visuals](global-performance-visual-quality.md) |
@@ -452,6 +464,8 @@ Settled by the owner on 23 December 2026. Nothing is waiting for an answer.
 | Trees, water and roofs? | Yes, in the first version, with simple rules and no complex simulation |
 | Do toys travel with exported builds? | No. Left to engineering: the load is a flight choice, and leaving it out keeps the build format and older apps safe |
 | Do toys affect the airplane? | Only with **Realism** on: a little weight and drag |
+| How many, and how big? | Up to twelve toys in six sizes, 25 cm to 1.5 m, on the owner's request for more. The pod keeps four visible places, each showing the next toy |
+| Lights at night? | Yes, clearly visible and on by default, on the owner's request |
 | How are the models made? | In Blender on the Windows PC, from a script |
 
 ## Old step names

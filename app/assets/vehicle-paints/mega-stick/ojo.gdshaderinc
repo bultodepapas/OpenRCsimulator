@@ -1,5 +1,6 @@
 // V75 Ojo del Tiempo. The film and its two light masks are opaque.
 #include "res://assets/vehicle-paints/mega-stick/charts.gdshaderinc"
+#include "res://render/world/steady_glow.gdshaderinc"
 #include "res://assets/vehicle-paints/mega-stick/satin.gdshaderinc"
 
 // The circle is drawn on a 2 by 5 chart. Locally undo the span stretch
@@ -56,8 +57,8 @@ void fragment() {
 	METALLIC = 0.044 + 0.775 * brass;
 	ROUGHNESS = clamp(roughness, 0.205, 0.615);
 	SPECULAR = 0.48;
-	EMISSION = vec3(0.371238, 0.904661, 0.40724) * (1.05 * lights.x)
-		+ vec3(1.0, 0.417885, 0.090842) * (0.38 * lights.y);
+	EMISSION = steady_glow(vec3(0.371238, 0.904661, 0.40724) * (1.05 * lights.x)
+		+ vec3(1.0, 0.417885, 0.090842) * (0.38 * lights.y));
 #ifndef SIMPLE_FILM
 	float polished = max(brass, jade);
 	CLEARCOAT = (0.046 + 0.247 * polished) * (high_detail ? 1.0 : 0.65);

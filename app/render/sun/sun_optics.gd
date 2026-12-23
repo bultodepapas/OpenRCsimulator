@@ -29,7 +29,7 @@ const VEIL_CUT_DEG := 45.0
 ## The veil scales with E/B: the sun's illuminance at the eye over the luminance of the clear sky around it (aureole
 ## excluded), both read from the live sky (SkyMirror). The calibrated day gives ≈ 9, noon at the reference field ≈ 14,
 ## 100 klx against measured clear skies ≈ 12–20; a low sun against the bright horizon of the sky table falls to ≈ 1–3
-## at 5–15° and below 0.5 near the horizon, where a red sun can be looked at. Exposure plays no part: the eye's
+## at 3–15°, below 1 under 2.5° and to 0.3 at the horizon, where a red sun can be looked at. Exposure plays no part: the eye's
 ## straylight and the background it veils are both absolute.
 ## The day reference for the afterimage dose, which depends on the absolute illuminance (the bleaching threshold is
 ## absolute): Spec.ATMOSPHERE's sun, see day_illuminance().

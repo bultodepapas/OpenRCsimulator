@@ -174,13 +174,15 @@ static func engine_shadows_enabled(args: Dictionary = {}, interactive: bool = tr
 	return ["on", "1", "true", "yes"].has(str(args.get("engine_shadows", fallback)).to_lower())
 
 
-## Defaults preserve the fixed daylight; an explicit scene snapshot takes precedence over the flowing FW state.
+## Defaults preserve the fixed daylight; an explicit scene snapshot takes precedence.
 static func parameters(lighting: Dictionary = {}) -> Dictionary:
 	return Spec.ATMOSPHERE if lighting.is_empty() else lighting
 
 
+## Whether `state` draws this world: time of day passes no lighting, and a snapshot of a chosen clock time (LGT-14)
+## carries its moment as `when`, whose sky World installs in `state`.
 static func _uses_flow_state(lighting: Dictionary = {}) -> bool:
-	return lighting.is_empty() and not state.is_empty()
+	return not state.is_empty() and (lighting.is_empty() or lighting.has("when"))
 
 
 ## Validate and install one visual preset without touching the flight/weather configuration.
@@ -236,17 +238,61 @@ static func commit_appearance(prepared: Dictionary) -> void:
 
 ## LGT-13: light under the selected sky card relative to the same hour without one: the sun or moon on level ground, the
 ## fill, and the horizon band. The exposure meter uses it, so a storm looks heavy instead of merely dark.
-static func card_light() -> Dictionary:
+## LGT-15: `at` (a SkyState) goes through the functions that draw the sky, so the meter sees the horizon on screen.
+static func card_light(at: Dictionary = {}) -> Dictionary:
 	if not _appearance_enabled:
 		return {sun = 1.0, fill = 1.0, sky = 1.0}
-	var haze := _linear_color(Spec.ATMOSPHERE.haze)
+	var haze: Vector3 = at.get("haze_lin", _linear_color(Spec.ATMOSPHERE.haze))
+	var glow: Vector3 = at.get("lobe_lin", Vector3.ZERO)
+	var ambient: Vector3 = at.get("ambient_lin", _ambient_reference())
 	return {sun = float(_appearance.sun_intensity) * _relative_luminance(_appearance.sun_lin, _linear_color(Spec.ATMOSPHERE.sun_color)),
-		fill = float(_appearance.ambient_intensity) * _relative_luminance(_appearance.ambient_lin, haze * 0.6 + _linear_color(Spec.ATMOSPHERE.zenith) * 0.4),
-		sky = _relative_luminance(_appearance.horizon_lin, haze)}
+		fill = float(_appearance.ambient_intensity) * _relative_luminance(_under_card(ambient, _appearance.ambient_lin, _ambient_reference()), ambient),
+		sky = _relative_luminance(_profile_haze_linear(haze, _sky_level({}, at) if at.has("zenith_lin") else -1.0) + _profile_glow_linear(glow), haze + glow)}
+
+
+## The daylight colour that the cards' ambient values were chosen against.
+static func _ambient_reference() -> Vector3:
+	return _linear_color(Spec.ATMOSPHERE.haze) * 0.6 + _linear_color(Spec.ATMOSPHERE.zenith) * 0.4
+
+
+## LGT-15: how much of the sky's own colour and sunward glow the clouds hide: 0 under an open card, 1 under a closed
+## deck. From the share of sunlight that the card blocks; DECK_CLOSED is the blocked share that counts as closed.
+const DECK_CLOSED := 0.65 # estimate: Broken 0.2, Building Storm 0.8, Overcast and Electrical Storm 1
+const DECK_GLOW := 0.08 # the glow left under a closed deck (estimate: a bright patch, not a sunset)
+
+
+static func _deck_cover() -> float:
+	if not _appearance_enabled:
+		return 0.0
+	var beam := float(_appearance.sun_intensity) * _relative_luminance(_appearance.sun_lin, _linear_color(Spec.ATMOSPHERE.sun_color))
+	return clampf((1.0 - beam) / DECK_CLOSED, 0.0, 1.0)
+
+
+## A colour of the hour as the card shows it. The card's colours were chosen by day, against `reference`; `base` is the
+## same quantity at this hour. Cloud light is a mix of the whole sky, so under a deck a colour redder than daylight turns
+## to the card's own at the same luminance: the hour sets how bright, the card sets the colour. Blue dusk stays blue.
+## `level` (_sky_level): a deck also evens out the sky, so horizon, zenith and clouds share the brightness of the light
+## that comes through. Negative: `base` keeps its own.
+static func _under_card(base: Vector3, card: Vector3, reference: Vector3, level := -1.0) -> Vector3:
+	var cover := _deck_cover()
+	if cover > 0.0 and level >= 0.0:
+		base *= lerpf(1.0, level / maxf(_relative_luminance(base, reference), 1.0e-30), cover)
+	if cover > 0.0 and base.x > 0.0 and base.z > 0.0:
+		var redder := log(base.x * reference.z / (base.z * reference.x))
+		base = base.lerp(reference * _relative_luminance(base, reference), cover * smoothstep(0.0, 0.35, redder))
+	return base * _profile_ratio(card, reference)
+
+
+## Brightness of the whole sky at this hour relative to the calibrated day.
+static func _sky_level(lighting: Dictionary = {}, at: Dictionary = {}) -> float:
+	var now: Dictionary = at if not at.is_empty() else state if _uses_flow_state(lighting) else {}
+	var zenith: Vector3 = now.zenith_lin if not now.is_empty() else _linear_color(parameters(lighting).zenith)
+	var haze: Vector3 = now.haze_lin if not now.is_empty() else haze_linear(lighting)
+	return _relative_luminance(haze * 0.6 + zenith * 0.4, _ambient_reference())
 
 
 static func _relative_luminance(colour: Vector3, reference: Vector3) -> float:
-	return colour.dot(Daylight.LUMA) / maxf(reference.dot(Daylight.LUMA), 1.0e-6)
+	return colour.dot(Daylight.LUMA) / maxf(reference.dot(Daylight.LUMA), 1.0e-30)
 
 
 static func appearance_config() -> Dictionary:
@@ -441,10 +487,15 @@ static func _profile_ratio(target: Vector3, reference: Vector3) -> Vector3:
 	return Vector3(target.x / maxf(reference.x, 1.0e-6), target.y / maxf(reference.y, 1.0e-6), target.z / maxf(reference.z, 1.0e-6))
 
 
-static func _profile_haze_linear(base: Vector3) -> Vector3:
+static func _profile_haze_linear(base: Vector3, level := -1.0) -> Vector3:
 	if not _appearance_enabled:
 		return base
-	return base * _profile_ratio(_appearance.horizon_lin, _linear_color(Spec.ATMOSPHERE.haze))
+	return _under_card(base, _appearance.horizon_lin, _linear_color(Spec.ATMOSPHERE.haze), level)
+
+
+## LGT-15: the glow toward the sun or moon. It is dimmed and tinted like the horizon it lies on, and a deck hides it.
+static func _profile_glow_linear(glow: Vector3) -> Vector3:
+	return _profile_haze_linear(glow) * lerpf(1.0, DECK_GLOW, _deck_cover()) if _appearance_enabled else glow
 
 
 static func _profile_sky_tints(mat: ShaderMaterial, lighting: Dictionary = {}) -> void:
@@ -452,8 +503,10 @@ static func _profile_sky_tints(mat: ShaderMaterial, lighting: Dictionary = {}) -
 		return
 	var base_zenith: Vector3 = state.zenith_lin if _uses_flow_state(lighting) else _linear_color(parameters(lighting).zenith)
 	var base_cloud: Vector3 = state.cloud_lin if _uses_flow_state(lighting) else _linear_color(parameters(lighting).cloud_color)
-	mat.set_shader_parameter("zenith_lin", base_zenith * _profile_ratio(_appearance.zenith_lin, _linear_color(Spec.ATMOSPHERE.zenith)))
-	mat.set_shader_parameter("cloud_lin", base_cloud * _profile_ratio(_appearance.cloud_lin, _linear_color(Spec.ATMOSPHERE.cloud_color)))
+	# LGT-15: the sun reaches the top of a closed deck, not its underside, which is as bright as the sky the deck makes.
+	var level := _sky_level(lighting)
+	mat.set_shader_parameter("zenith_lin", _under_card(base_zenith, _appearance.zenith_lin, _linear_color(Spec.ATMOSPHERE.zenith), level))
+	mat.set_shader_parameter("cloud_lin", _under_card(base_cloud, _appearance.cloud_lin, _linear_color(Spec.ATMOSPHERE.cloud_color), level))
 
 
 static func _apply_profile_environment(env: Environment, lighting: Dictionary = {}) -> void:
@@ -465,9 +518,7 @@ static func _apply_profile_environment(env: Environment, lighting: Dictionary = 
 	env.fog_density = visual_beta()
 	var ambient: Vector3 = _appearance.ambient_lin * float(_appearance.ambient_intensity)
 	if _uses_flow_state(lighting):
-		var current: Vector3 = state.ambient_lin
-		var reference := _linear_color(Spec.ATMOSPHERE.haze) * 0.6 + _linear_color(Spec.ATMOSPHERE.zenith) * 0.4
-		ambient = current * _profile_ratio(_appearance.ambient_lin, reference) * float(_appearance.ambient_intensity)
+		ambient = _under_card(state.ambient_lin, _appearance.ambient_lin, _ambient_reference()) * float(_appearance.ambient_intensity)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(ambient.x, ambient.y, ambient.z).linear_to_srgb()
 	env.ambient_light_energy = 1.0
@@ -531,7 +582,7 @@ static func sky_ambient_linear(lighting: Dictionary = {}) -> Vector3:
 		return column.ambient * _column_scale(column, lighting)
 	var zenith: Vector3 = state.zenith_lin if _uses_flow_state(lighting) else _linear_color(parameters(lighting).zenith)
 	if _appearance_enabled:
-		zenith *= _profile_ratio(_appearance.zenith_lin, _linear_color(Spec.ATMOSPHERE.zenith))
+		zenith = _under_card(zenith, _appearance.zenith_lin, _linear_color(Spec.ATMOSPHERE.zenith), _sky_level(lighting))
 	# The 0.77 share was fitted on 2026-12-11 so that a composited shadow matches the shadow map's umbra on the Club
 	# field at the default daytime sky (docs/research/ray-tracing/VQ-RT-S1). Other skies are not yet checked.
 	var base := (visual_haze_linear(lighting) * 0.5 + zenith * 0.5) * 0.77
@@ -544,7 +595,7 @@ static func sky_ambient_linear(lighting: Dictionary = {}) -> Vector3:
 
 ## The accepted appearance tint in the same linear units as Environment fog.
 static func visual_haze_linear(lighting: Dictionary = {}) -> Vector3:
-	var haze := _profile_haze_linear(haze_linear(lighting))
+	var haze := _profile_haze_linear(haze_linear(lighting), _sky_level(lighting) if _appearance_enabled else -1.0)
 	var column := _column(lighting)
 	if column != null:
 		# Fit the shared achromatic engine fog to the 1 km air colour.
@@ -727,8 +778,9 @@ static func light_color(lighting: Dictionary = {}) -> Color:
 	return Color(tinted.x, tinted.y, tinted.z).linear_to_srgb()
 
 
-## Direction for the planar pilot-aid shadow: the light, with its elevation held at ≥ SHADOW_MIN_ELEVATION_DEG so a
-## low sun gives a long but bounded shadow instead of one stretched to the horizon (estimate).
+## Direction of every shadow drawn on the ground (projected, planar and baked): the light, with its elevation held at
+## ≥ SHADOW_MIN_ELEVATION_DEG so a low sun gives a long but bounded shadow instead of one stretched to the horizon
+## (estimate). It keeps the true azimuth. Real shadow maps use the true direction.
 const SHADOW_MIN_ELEVATION_DEG := 12.0
 
 
@@ -741,20 +793,21 @@ static func shadow_direction(lighting: Dictionary = {}) -> Vector3:
 	return Vector3(flat.x, min_y, flat.y)
 
 
+## LGT-15: the sunward glow as drawn by the sky and the haze, under the selected card.
 ## At low sun the time-of-day table and the column both brighten the
 ## sunward horizon. Bound the table's contribution relative to the local
 ## air colour so adaptation cannot turn the horizon into a second sun.
 static func _visual_lobe_linear(lighting: Dictionary = {}) -> Vector3:
 	if not _uses_flow_state(lighting):
-		return lighting.get("lobe_lin", Vector3.ZERO)
-	var lobe: Vector3 = state.lobe_lin
+		return _profile_glow_linear(lighting.get("lobe_lin", Vector3.ZERO))
+	var lobe := _profile_glow_linear(state.lobe_lin)
 	if not _photographic():
 		return lobe
 	var weight := _daylight_weight(lighting)
 	if weight <= 0.0:
 		return lobe
 	weight *= _low_sun(lighting)
-	var air: Vector3 = state.haze_lin
+	var air := _profile_haze_linear(state.haze_lin, _sky_level() if _appearance_enabled else -1.0)
 	var ratio := lobe.dot(Daylight.LUMA) / maxf(0.00001, air.dot(Daylight.LUMA))
 	return lobe.lerp(lobe / (1.0 + ratio), weight)
 
@@ -1016,7 +1069,7 @@ static func apply_state_to_sky(mat: ShaderMaterial) -> void:
 	_set_sun_uniforms(mat)
 	# FW-MOON-06c: the other source's horizon lobe and both sources' weights in the clouds' directional shading, so the
 	# sky keeps both at twilight.
-	mat.set_shader_parameter("lobe2_lin", state.get("sky_lobe2_lin", Vector3.ZERO))
+	mat.set_shader_parameter("lobe2_lin", _profile_glow_linear(state.get("sky_lobe2_lin", Vector3.ZERO)))
 	mat.set_shader_parameter("lobe2_dir", state.get("sky_lobe2_dir", Vector3(1.0, 0.0, 0.0)))
 	mat.set_shader_parameter("lobe2_k", state.get("sky_lobe2_k", 8.0))
 	mat.set_shader_parameter("lobe2_height", state.get("sky_lobe2_height", 1.5708))
@@ -1322,12 +1375,6 @@ static func ground_material(grass: Texture2D, lighting: Dictionary = {}) -> Shad
 ## Shared by each ground surface and near-grass material; placement and texture uniforms remain scene-owned.
 static func update_ground_material(mat: ShaderMaterial, lighting: Dictionary = {}) -> void:
 	var a: Dictionary = parameters(lighting)
-	mat.set_shader_parameter("cloud_coverage", a.cloud_coverage)
-	mat.set_shader_parameter("cloud_scale", a.cloud_scale)
-	mat.set_shader_parameter("cloud_seed", selected_cloud_seed(int(a.cloud_seed)))
-	mat.set_shader_parameter("cluster_strength", a.cloud_cluster_strength)
-	mat.set_shader_parameter("cloud_deck_m", a.cloud_deck_m)
-	mat.set_shader_parameter("cloud_shadow_strength", a.cloud_shadow_strength)
 	if mat.shader == FIELD_SHADOW_SHADER or (mat.shader != null and mat.shader.resource_path == STIK_FILM_PATH):
 		mat.set_shader_parameter("sun_dir", sun_direction(lighting))
 	else:
@@ -1338,6 +1385,18 @@ static func update_ground_material(mat: ShaderMaterial, lighting: Dictionary = {
 		mat.set_shader_parameter("rim_start", a.rim_start_m if visibility_m <= a.visibility_m else 3000.0)
 		mat.set_shader_parameter("rim_end", a.rim_end_m)
 		mat.set_shader_parameter("rim_angular", visibility_m > a.visibility_m)
+	update_cloud_shade(mat, lighting)
+
+
+## The selected sky's cloud shade on one receiver. The lake calls it too, so one cloud edge crosses shore and water.
+static func update_cloud_shade(mat: ShaderMaterial, lighting: Dictionary = {}) -> void:
+	var a: Dictionary = parameters(lighting)
+	mat.set_shader_parameter("cloud_coverage", a.cloud_coverage)
+	mat.set_shader_parameter("cloud_scale", a.cloud_scale)
+	mat.set_shader_parameter("cloud_seed", selected_cloud_seed(int(a.cloud_seed)))
+	mat.set_shader_parameter("cluster_strength", a.cloud_cluster_strength)
+	mat.set_shader_parameter("cloud_deck_m", a.cloud_deck_m)
+	mat.set_shader_parameter("cloud_shadow_strength", a.cloud_shadow_strength)
 	_set_profile_shadow_uniforms(mat, lighting)
 	if is_cloud_receiver(mat):
 		# SA-15: remember the weather's strength so the saved Cloud shadows choice can restore it.

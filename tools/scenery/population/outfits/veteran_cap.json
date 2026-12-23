@@ -1,6 +1,6 @@
 {
   "id": "veteran_cap",
-  "notes": "Older club member: fedora, white t-shirt and jeans, cloth shoes. (The CC0 newsboy cap ships without a material line.) The MakeHuman logo on the CC0 t-shirt is patched out (front, back, sleeve). Short01 hair stays under the fedora (short03's fringe covered one eye, SC-HUM-07-R2). Flies with his weight on one leg (CC0 standing03 under the transmitter hold, SC-HUM-07-R6).",
+  "notes": "Older club member: straw field hat, plain t-shirt, jeans and leather shoes.",
   "macros": {
     "gender": 1.0,
     "age": 0.82,
@@ -13,13 +13,17 @@
       "asian": 0.0
     }
   },
-  "proxy": "male1591.proxy",
   "skin": "old_caucasian_male.mhmat",
   "assets": [
     [
       "eyes",
-      "low-poly.mhclo",
+      "high-poly.mhclo",
       "Eyes"
+    ],
+    [
+      "eyelashes",
+      "eyelashes01.mhclo",
+      "Eyelashes"
     ],
     [
       "eyebrows",
@@ -33,74 +37,49 @@
     ],
     [
       "clothes",
-      "fedora01.mhclo",
-      "Clothes"
-    ],
-    [
-      "clothes",
       "male_casualsuit06.mhclo",
       "Clothes"
     ],
     [
       "clothes",
-      "toigo_mj_cloth_shoes.mhclo",
+      "shoes01.mhclo",
       "Clothes"
     ]
   ],
   "image_max_edge": {
-    "skins": 1024,
-    "clothes": 512,
-    "hair": 512,
-    "eyes": 256,
-    "other": 256
+    "skins": 2048,
+    "clothes": 2048,
+    "hair": 2048,
+    "eyes": 2048,
+    "other": 2048
   },
   "height": "natural",
-  "decimate": {
-    "male1591": 0.62,
-    "female1605": 0.62,
-    "polo": 0.5,
-    "cargo": 0.75,
-    "shorts": 0.7,
-    "t-shirt": 0.6,
-    "worksuit": 0.6,
-    "casualsuit": 0.55,
-    "boots": 0.25,
-    "shoes": 0.35,
-    "flats": 0.45,
-    "short0": 0.3,
-    "ponytail": 0.3,
-    "cap": 0.5,
-    "beard": 0.4,
-    "glasses": 0.35,
-    "fedora": 0.5
-  },
-  "texture_patches": {
-    "male_casualsuit06_diffuse.png": [
-      [
-        0.44,
-        0.115,
-        0.625,
-        0.2,
-        0.1
-      ],
-      [
-        0.195,
-        0.112,
-        0.295,
-        0.165,
-        0.08
-      ],
-      [
-        0.734,
-        0.152,
-        0.752,
-        0.178,
-        0.04
-      ]
-    ]
-  },
   "eye_texture": "grey_eye.png",
   "pose_files": {
     "pilot": "standing03"
+  },
+  "proxy": null,
+  "detail": "full",
+  "decimate": {},
+  "skin_tone": [
+    0.95,
+    0.86,
+    0.81
+  ],
+  "smile_m": 0.003,
+  "split_suit": [
+    "top",
+    "bottom"
+  ],
+  "reweave": {
+    "suit_top": "#c9c4b4"
+  },
+  "dye": {
+    "short01": "#a8a59d",
+    "eyebrow": "#8d8a82"
+  },
+  "field_hat": {
+    "colour": "#cdbf98",
+    "band": "#2f3b4a"
   }
 }

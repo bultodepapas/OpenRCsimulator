@@ -334,7 +334,7 @@ func apply(lighting: Dictionary) -> void:
 	snapshot = lighting.duplicate(true)
 	var direction := Atmosphere.shadow_direction(lighting)
 	var strength: float = Atmosphere.shadow_strength(lighting)
-	var flowing := lighting.is_empty() and not Atmosphere.state.is_empty()
+	var flowing := Atmosphere._uses_flow_state(lighting)
 	set_process(flowing)
 	if flowing:
 		strength *= clampf(Atmosphere.light_energy() / float(Atmosphere.Spec.ATMOSPHERE.sun_energy), 0.0, 1.0)

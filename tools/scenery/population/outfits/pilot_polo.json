@@ -1,25 +1,29 @@
 {
   "id": "pilot_polo",
-  "notes": "Experienced pilot: polo shirt, cargo pants, ankle boots, dark glasses.",
+  "notes": "Experienced pilot: polo shirt, chinos, club cap and sunglasses.",
   "macros": {
     "gender": 1.0,
-    "age": 0.62,
-    "muscle": 0.5,
-    "weight": 0.58,
-    "height": 0.42,
+    "age": 0.58,
+    "muscle": 0.56,
+    "weight": 0.56,
+    "height": 0.45,
     "race": {
-      "caucasian": 0.9,
-      "african": 0.05,
+      "caucasian": 0.85,
+      "african": 0.1,
       "asian": 0.05
     }
   },
-  "proxy": "male1591.proxy",
   "skin": "middleage_caucasian_male.mhmat",
   "assets": [
     [
       "eyes",
-      "low-poly.mhclo",
+      "high-poly.mhclo",
       "Eyes"
+    ],
+    [
+      "eyelashes",
+      "eyelashes01.mhclo",
+      "Eyelashes"
     ],
     [
       "eyebrows",
@@ -38,45 +42,110 @@
     ],
     [
       "clothes",
-      "cortu_cargo_pants.mhclo",
+      "male_casualsuit06.mhclo",
       "Clothes"
     ],
     [
       "clothes",
-      "toigo_ankle_boots_male.mhclo",
-      "Clothes"
-    ],
-    [
-      "clothes",
-      "frankyaye_glasses_library_male.mhclo",
+      "shoes05.mhclo",
       "Clothes"
     ]
   ],
-  "image_max_edge": {
-    "skins": 1024,
-    "clothes": 512,
-    "hair": 512,
-    "eyes": 256,
-    "other": 256
-  },
+  "proxy": null,
   "height": "natural",
-  "decimate": {
-    "male1591": 0.62,
-    "female1605": 0.62,
-    "polo": 0.5,
-    "cargo": 0.75,
-    "shorts": 0.7,
-    "t-shirt": 0.6,
-    "worksuit": 0.6,
-    "casualsuit": 0.6,
-    "boots": 0.25,
-    "shoes": 0.35,
-    "flats": 0.45,
-    "short0": 0.3,
-    "ponytail": 0.3,
-    "cap": 0.5,
-    "beard": 0.4,
-    "glasses": 0.35
+  "detail": "full",
+  "transmitter_triangles": 5200,
+  "decimate": {},
+  "image_max_edge": {
+    "skins": 2048,
+    "clothes": 2048,
+    "hair": 2048,
+    "eyes": 2048,
+    "other": 2048
   },
-  "eye_texture": "brownlight_eye.png"
+  "eye_texture": "brownlight_eye.png",
+  "drape": {
+    "polo": {
+      "kind": "shirt",
+      "spare": 0.04
+    }
+  },
+  "dye": {
+    "polo": "#2f4a6b",
+    "suit_bottom": "#9c8762"
+  },
+  "skin_tone": [
+    0.9,
+    0.8,
+    0.74
+  ],
+  "brow_lift_m": 0.004,
+  "cap": {
+    "colour": "#26303f",
+    "thread": "#e8e2d0",
+    "badge": "#a8322a"
+  },
+  "sunglasses": {
+    "frame": "#17181a",
+    "lens": "#1b1a16",
+    "width": 0.0265,
+    "height": 0.0175
+  },
+  "untucked": [
+    "polo",
+    "suit_bottom"
+  ],
+  "smile_m": 0.002,
+  "texture_patches": {
+    "male_casualsuit06_diffuse.png": [
+      [
+        0.44,
+        0.115,
+        0.625,
+        0.2,
+        0.1
+      ],
+      [
+        0.195,
+        0.112,
+        0.295,
+        0.165,
+        0.08
+      ],
+      [
+        0.734,
+        0.152,
+        0.752,
+        0.178,
+        0.04
+      ]
+    ]
+  },
+  "split_suit": [
+    "bottom"
+  ],
+  "stance": {
+    "weight": "L",
+    "width": 0.25,
+    "ahead": 0.05,
+    "toes": [
+      8,
+      20
+    ],
+    "drop": 3.5,
+    "pelvis_yaw": -3,
+    "chest_yaw": 2,
+    "counter": 2.0,
+    "slouch": 4,
+    "head": [
+      0,
+      -4,
+      0
+    ]
+  },
+  "hold": {
+    "ahead": 0.32,
+    "below": 0.3,
+    "tilt": 50
+  }
 }

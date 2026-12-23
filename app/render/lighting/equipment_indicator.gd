@@ -3,6 +3,7 @@ extends RefCounted
 const ScenePolicy := preload("res://render/lighting/scene_light_policy.gd")
 const Policy := preload("res://render/lighting/lighting_policy.gd")
 const LampTable := preload("res://render/lighting/lamp_table.gd")
+const Exposure := preload("res://render/world/exposure.gd")
 
 var _material: BaseMaterial3D
 var _nominal := 0.0
@@ -25,7 +26,8 @@ func bind(host: MeshInstance3D, material_name: String, normal: Vector3, split_ba
 		if source == null or source.resource_name != material_name or not source.emission_enabled:
 			continue
 		_material = source.duplicate() as BaseMaterial3D
-		_nominal = _material.emission_energy_multiplier
+		_nominal = Exposure.day_energy(source)
+		_material.set_meta(&"driven_emission", true)
 		host.set_surface_override_material(index, _material)
 		if not install_spill:
 			return true
@@ -87,7 +89,7 @@ func set_power(gain: float, exposure: float, allowed := spill_allowed()) -> void
 	if _material == null:
 		return
 	var eye := maxf(exposure, 0.001)
-	var emission := gain * _nominal
+	var emission := gain * Exposure.lens_energy(_nominal) # LGT-17: as bright on the screen as by day
 	if not _banks.is_empty():
 		# Compatibility applies material emission gain before its sRGB conversion.
 		var cap := minf(0.7, 0.45 / eye)

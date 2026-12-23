@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode cull_disabled;
+#include "res://render/world/steady_glow.gdshaderinc"
 
 uniform vec4 tint : source_color = vec4(1.0);
 uniform vec4 motion = vec4(1.0, 0.0, 0.0, 0.0);
@@ -64,7 +65,7 @@ void fragment() {
 	float rim = 1.0 - abs(dot(NORMAL, VIEW));
 	ink += vec3(0.026, 0.24, 0.41) * rim * rim * rim;
 	ALBEDO = ink * tint.rgb;
-	EMISSION = ink * tint.rgb * (0.23 + 0.27 * energy + flare);
+	EMISSION = steady_glow(ink * tint.rgb * (0.23 + 0.27 * energy + flare));
 	METALLIC = 0.22;
 	ROUGHNESS = 0.29;
 }

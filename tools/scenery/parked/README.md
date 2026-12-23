@@ -41,14 +41,11 @@ python3 tools/godot/run_checked.py --timeout 150 --require-text "PARKED SHELL PA
 python3 tools/godot/run_checked.py --timeout 420 --require-text "PARKED STIK EXTERIORS COMPLETE" -- \
   "$(app/get-godot.sh)" --rendering-driver opengl3 --path app --audio-driver Dummy \
   --script "$PWD/tools/scenery/parked/stik_exterior.gd" -- "$pit_work/reduce"
-python3 tools/godot/run_checked.py --timeout 90 --require-text "CLUB PIT CREW COMPLETE" -- \
-  "$(app/get-godot.sh)" --rendering-driver opengl3 --path app --audio-driver Dummy \
-  --script "$PWD/tools/scenery/parked/pit_crew.gd" -- "$pit_work/reduce"
 ```
 
 To cook only one player-selectable airplane, add `--aircraft=<catalog-id>` after the scratch directory in the extraction command. Reduce the resulting `.bin` and package from that otherwise-empty directory; this leaves other aircraft resources and contact records untouched. Verify its wheel support, footprint and all three tiers before admitting it to the Club roster.
 
-The component cooks exchange float32 positions and uint32 indices with the native reducer. Fittings and outfits send RGBA, engine castings send UVs and the muffler sends normals. The fittings pass protects the three tread contacts. The nose wire and composite blades join the hardware draw after this pass so the per-part reduction controls their silhouettes. The outfit pass samples the existing SC-HUM-07 atlas offline and favours the silhouette over small colour seams. Low incorporates the five static outfits into their ordinary cell meshes. Medium and High use the existing textured population batches.
+The component cooks exchange float32 positions and uint32 indices with the native reducer. Fittings send RGBA, engine castings send UVs and the muffler sends normals. The fittings pass protects the three tread contacts. The nose wire and composite blades join the hardware draw after this pass so the per-part reduction controls their silhouettes. The people at Low are baked by the [population pipeline](../population/README.md#people) and join the ordinary cell meshes. Medium and High use the existing textured population batches.
 
 The general native reducer tests visibility from fourteen directions, discards fully enclosed connected components, then simplifies with position, colour and print error. Sparse locks protect the tread contacts and the extrema of individual struts, blades and tyres. The Avanti has a short sealed outlet to prevent a clear view through the pipe. The package check verifies recorded tire contacts at every tier. Godot generates the final LOD indices. The five additional airplane records use bounded span/chord cells fitted to the high exterior; MoonRunner adds two padded ground supports. Physics reads these records without loading render meshes. Parked geometries are scenery adaptations of their stock sources. The [asset-specific notices](../../../ASSET-LICENSES.md) continue to apply.
 

@@ -1,6 +1,6 @@
-## LU-13: artistic diffuse-light chromaticity for the simplified FW atmosphere table.
-## The table omits multiple scattering. Keep warm direct sunlight and the sunward lobe,
-## but avoid making the entire sky hemisphere and every shadow saturated orange.
+## LU-13: artistic diffuse-light chromaticity for the FW atmosphere table.
+## The table samples the horizon 1 degree up, which is redder than the ring of sky that lights the ground.
+## Keep warm direct sunlight and the sunward lobe, but avoid making the entire sky hemisphere and every shadow orange.
 ## Original MIT; colors/weights are art estimates, not a physical atmosphere model.
 extends RefCounted
 
@@ -10,7 +10,7 @@ const CLOUD_TINT := Vector3(0.80, 0.83, 0.90)
 
 
 static func weight(elevation_deg: float) -> float:
-	return smoothstep(-10.0, -4.0, elevation_deg) * (1.0 - smoothstep(4.0, 12.0, elevation_deg))
+	return smoothstep(-14.0, -8.0, elevation_deg) * (1.0 - smoothstep(4.0, 12.0, elevation_deg))
 
 
 static func luminance(rgb: Vector3) -> float:
@@ -18,7 +18,7 @@ static func luminance(rgb: Vector3) -> float:
 
 
 ## Preserve the scalar irradiance used for adaptation; adjust only chromaticity.
-## Exact early-out outside twilight keeps daylight and deep-night values untouched.
+## Exact early-out outside -14 to 12 degrees keeps daylight and deep-night values untouched.
 static func diffuse(rgb: Vector3, elevation_deg: float, tint: Vector3, strength: float) -> Vector3:
 	var blend := weight(elevation_deg) * clampf(strength, 0.0, 1.0)
 	if blend <= 0.0:

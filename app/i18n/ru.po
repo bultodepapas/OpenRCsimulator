@@ -6143,6 +6143,12 @@ msgstr "Больше"
 msgid "Tiny"
 msgstr "Крошечный"
 
+msgid "Extra large"
+msgstr "Очень большой"
+
+msgid "Huge"
+msgstr "Огромный"
+
 msgid "Large"
 msgstr "Большой"
 

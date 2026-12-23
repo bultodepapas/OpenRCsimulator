@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode cull_back, depth_draw_never;
+#include "res://render/world/steady_glow.gdshaderinc"
 #include "pond.gdshaderinc"
 
 uniform vec4 tint : source_color = vec4(1.0);
@@ -129,7 +130,7 @@ void fragment() {
 		lamps = sign_color*0.69;
 	}
 	ALBEDO = mix(light*(1.0-0.64*wet)*tint.rgb,trim,cover);
-	EMISSION = mix(glow*tint.rgb,lamps,cover);
+	EMISSION = steady_glow(mix(glow*tint.rgb,lamps,cover));
 	METALLIC = metallic;
 	ROUGHNESS = mix(0.083,0.29,cover);
 	ALPHA = mix(opacity,1.0,cover);

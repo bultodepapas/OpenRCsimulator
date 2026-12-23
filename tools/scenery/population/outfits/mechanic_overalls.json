@@ -1,6 +1,6 @@
 {
   "id": "mechanic_overalls",
-  "notes": "Pits mechanic: denim work overalls over a t-shirt, work shoes.",
+  "notes": "Pits mechanic: denim work overalls over a t-shirt, red club cap, work shoes.",
   "macros": {
     "gender": 1.0,
     "age": 0.42,
@@ -13,13 +13,17 @@
       "asian": 0.0
     }
   },
-  "proxy": "male1591.proxy",
   "skin": "young_african_male.mhmat",
   "assets": [
     [
       "eyes",
-      "low-poly.mhclo",
+      "high-poly.mhclo",
       "Eyes"
+    ],
+    [
+      "eyelashes",
+      "eyelashes01.mhclo",
+      "Eyelashes"
     ],
     [
       "eyebrows",
@@ -43,30 +47,22 @@
     ]
   ],
   "image_max_edge": {
-    "skins": 512,
-    "clothes": 512,
-    "hair": 512,
-    "eyes": 256,
-    "other": 256
+    "skins": 2048,
+    "clothes": 2048,
+    "hair": 2048,
+    "eyes": 2048,
+    "other": 2048
   },
   "height": "natural",
-  "decimate": {
-    "male1591": 0.62,
-    "female1605": 0.62,
-    "polo": 0.5,
-    "cargo": 0.75,
-    "shorts": 0.7,
-    "t-shirt": 0.6,
-    "worksuit": 0.6,
-    "casualsuit": 0.6,
-    "boots": 0.25,
-    "shoes": 0.35,
-    "flats": 0.45,
-    "short0": 0.3,
-    "ponytail": 0.3,
-    "cap": 0.5,
-    "beard": 0.4,
-    "glasses": 0.35
-  },
-  "eye_texture": "mindfront_brown_eye_02/brown_eye_02.png"
+  "eye_texture": "mindfront_brown_eye_02/brown_eye_02.png",
+  "proxy": null,
+  "detail": "full",
+  "decimate": {},
+  "smile_m": 0.002,
+  "cap": {
+    "colour": "#8c2f28",
+    "thread": "#e8e2d2",
+    "badge": "#e8e2d2",
+    "emblem": "#8c2f28"
+  }
 }

@@ -2,7 +2,7 @@
 
 23 December 2026, source `56dcd5cd4`. One option was changed at a time from the settings Automatic chooses, on an RTX 3060 Ti, a UHD 630 and an M1. The aim was to improve the [automatic defaults](../../plans/automatic-graphics.md). The [four-host tour](2026-12-23-four-host-tours.md) measured the same build.
 
-**Result.** The sky costs the weak GPUs more than any graphics option. The player's sky is [random at every start](../../../app/app_state/preferences.gd), and storm skies add 10–11 ms per frame on the M1 and the UHD 630. Lower settings do not win that time back. A shader change did: a prototype took the M1 from 37 to 60 FPS in flight under `prestorm`, with an image that looks the same. The finished version now ships, together with two changes to the automatic settings, which were otherwise close to right.
+**Result.** The sky costs the weak GPUs more than any graphics option. The player's sky is [random at every start](../../../app/app_state/preferences.gd), and storm skies add 10–11 ms per frame on the M1 and the UHD 630. Lower settings do not win that time back. A shader change did: a prototype took the M1 from 37 to 60 FPS in flight under `prestorm`, with an image that looks the same. The finished version now ships, together with three changes to the automatic settings, which were otherwise close to right.
 
 ## Method
 
@@ -135,7 +135,17 @@ The [shipped shader](../../../app/render/sky.gdshader) follows variant B on ever
 - **Masks:** a deliberately wrong texture changes the clouds but not the sun's disc or a twilight sky. A layer without a texture matches the old path.
 - **Defect found:** on the UHD 630 the sun's disc was not protected, because `cos()` of that small angle rounds to 1 there. The classic sky had the same fault since 11 December. Both skies now compare distances, and both checks pass on the UHD 630. The sun veil used the same comparison and got the same repair; that one was not checked on Intel hardware.
 
-@@INGAME@@
+In the game on Ángela, with the new 2× MSAA default and MetalFX Quality as Automatic chooses, each pair ran the same build with the old and the new path:
+
+| Sky and time | Air view, computed → texture | Chase view, computed → texture |
+| --- | ---: | ---: |
+| `prestorm`, day | 38 → 60 FPS (26.4 → 16.3 ms) | 53 → 60 FPS |
+| `overcast`, day | 50 → 73 FPS (20.5 → 12.9 ms) | 56 → 62 FPS |
+| `broken`, day | 53 → 80 FPS (19.1 → 11.8 ms) | 57 → 62 FPS |
+| `prestorm`, sunset | 36 → 42 FPS (27.8 → 24.2 ms) | 50 → 52 FPS |
+| `broken`, night | 52 → 58 FPS (19.6 → 17.7 ms) | 53 → 54 FPS |
+
+The gain is smaller at sunset and at night because only the relief uses the texture then. The pictures look the same: the mean difference was at most 0.6 levels, and at most 0.02% of the pixels differed by more than 12. These are single runs of paused views. The copy had no native physics library, so the flight ran the reference physics; that does not affect the GPU times. The finished version was not flown in motion; the 60 FPS lap above belongs to the prototype.
 
 ## Changes to the automatic defaults
 
@@ -144,9 +154,44 @@ The [shipped shader](../../../app/render/sky.gdshader) follows variant B on ever
 | 1 | Read layered clouds from their textures on every renderer | Applied |
 | 2 | M1 class: start with 2× MSAA instead of 4×. It leaves about 1.2 ms more headroom at 60 Hz in ground views | Applied below `rel` 0.06: base M1 and A18 Pro. Only the M1 was measured, so faster Apple GPUs keep 4× |
 | 3 | Desktop cards that pass the Extreme gate: High aircraft lighting and Many birds. No measurable cost on the RTX 3060 Ti by day, at sunset or at night | Applied, including the 0.75–1.50 band, so that a weaker card does not start above a stronger one |
-| 4 | Refit the High cost model on ground views. It predicts 1.8 ms for this card at 1080p and 5.2 ms at 4K; runway and chase measured 3.9 and 10 ms | Open, needs the owner's decision |
+| 4 | Refit the High cost model on ground views. It predicts 1.8 ms for this card at 1080p and 5.2 ms at 4K; runway and chase measured 3.9 and 10 ms | Applied with a 9.6 ms budget: [High cost estimate](#high-cost-estimate) |
 
 These are starting values: a setting the player chose is kept. Keep the rest. On the RTX 3060 Ti, 8× MSAA and Ultra/Far shadows cost 1.4 ms for little visible change. On the UHD 630 no single option except the render scale gives useful time back, and its scale already adapts.
+
+## High cost estimate
+
+**Fit.** The mean of runway and chase on the RTX 3060 Ti (`rel` 0.60), over the reference runs, gives `(1.151 + 0.591 × MP) / rel`. The formula before was `(0.40 + 0.325 × MP) / rel`.
+
+| Output | Before | Fitted | Measured |
+| --- | ---: | ---: | ---: |
+| 1920×1080 | 1.8 ms | 4.0 ms | 3.9 ms |
+| 2560×1440 | 2.7 ms | 5.6 ms | 5.7 ms |
+| 3840×2160 | 5.2 ms | 10.1 ms | 10.0 ms |
+
+**High against Standard.** Later runs of commit `542244afc` compared both renderers with the settings a card below the Extreme gate gets: High scene detail, 2× MSAA and Medium shadows. The worst case is night under `electrical_storm`. GPU ms, runway / chase:
+
+| Output and scene | High (Forward+) | Standard (Compatibility) |
+| --- | ---: | ---: |
+| 1080p day, mean of two runs | 2.98 / 2.83 | 2.57 / 1.86 |
+| 1080p worst case | 3.63 / 3.06 | 3.02 / 2.38 |
+| 1440p day | 4.41 / 4.34 | 3.52 / 2.88 |
+| 4K day | 8.63 / 8.69 | 5.91 / 5.09 |
+| 4K worst case | 11.74 / 11.36 | 7.52 / 6.69 |
+
+Standard uses less GPU time in every ground view, most of all at 4K. In the air at 1080p by day High was faster, 583 against 394 FPS, because it needs less CPU time. The worst case raised the reference bundle by 1.26 and 1.20 at 1080p, which supports the existing 1.25 factor.
+
+**Budget.** The 4.3 ms budget was set for the old, lower estimate. Kept with the new one, it moves the 1080p High limit from `rel` 0.25 to 0.55. 39 of the 181 surveyed GPUs would have lost High on Windows, although a card at 0.25 should still need only about 7 ms in these ground views. A budget of **9.6 ms** keeps the 1080p limit where it was. Compared with the old rule, the policy now gives:
+
+| Output | Changes on Windows |
+| --- | --- |
+| 1080p, and all 1,558 decisions in the snapshot | None |
+| 1440p, Standard → High | RTX 2060, RTX 3060 Laptop, RTX 5050 Laptop, GTX 1070 Ti, RX 5600 XT |
+| 4K, Standard → High | RTX 5060 Ti, RTX 3070, RTX 2080 Ti, RTX 5070 Ti Laptop, RX 6700 XT, RX 6750 XT, RX 6750 GRE |
+| 4K, High → Extreme | RTX 4070, RTX 3080, RX 6800 |
+
+The table lists surveyed names. The RX 9060 and two Radeon laptop chips, absent from the survey, also move to High. Larger desktops start in a 1080p window, so 1440p and 4K apply after the player chooses that size.
+
+**Limits.** One GPU sets the fit, and `rel` is an estimate for almost every other card. The RTX 3090 could not be measured in these views because another job was using it. The game still rejects automatic High when the first calibrated flight exceeds 16.7 ms.
 
 ## Limits
 

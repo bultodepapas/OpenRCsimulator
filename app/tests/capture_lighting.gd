@@ -26,15 +26,19 @@ const HelicopterLights := preload("res://render/rotor/heli_night_lights.gd")
 const GROUND_SCENE := "res://vehicles/ground/ground_scene.gd"
 const TRUCKS := ["mt8-bisonte", "monster-car-2", "sendero-318"]
 
-## Label -> [time preset ("" = the fixed Day), sky card].
+## Label -> [time preset ("" = the fixed Day), sky card, clock time on 15 June where no preset has that hour].
 const TIMES := {
+	dawn = ["dawn", "classic"],
 	day = ["", "classic"],
 	golden_hour = ["golden_hour", "classic"],
 	sunset = ["sunset", "classic"],
 	blue_hour = ["blue_hour", "classic"],
+	late_twilight = ["night_dark", "classic", "22:45"], # sun at -10 degrees
 	night = ["night", "classic"],
 	night_dark = ["night_dark", "classic"],
 	overcast_noon = ["noon", "overcast"],
+	overcast_sunset = ["sunset", "overcast"],
+	storm_sunset = ["sunset", "electrical_storm"],
 	storm_night = ["night", "electrical_storm"],
 }
 ## Lambert cards in linear light. Black and white bracket the grey, so clipping and a wrong scale both show.
@@ -55,6 +59,17 @@ var _report := {}
 
 func _initialize() -> void:
 	_run.call_deferred()
+
+
+## A scene's preset, and its own clock time where no preset has that hour.
+static func _select(time: String) -> void:
+	var scene: Array = TIMES.get(time, ["", ""])
+	Conditions.session_preset = scene[0]
+	OS.unset_environment("OPENRC_TIME")
+	OS.unset_environment("OPENRC_DATE")
+	if scene.size() > 2:
+		OS.set_environment("OPENRC_DATE", "2026-06-15")
+		OS.set_environment("OPENRC_TIME", scene[2])
 
 
 func _run() -> void:
@@ -96,7 +111,7 @@ func _run() -> void:
 				await _field(time, subject)
 			else:
 				await _truck(time, subject)
-	Conditions.session_preset = ""
+	_select("")
 	var file := FileAccess.open(_out.path_join("report.json"), FileAccess.WRITE)
 	if file == null:
 		quit(2)
@@ -110,7 +125,7 @@ func _run() -> void:
 
 
 func _field(time: String, subject: String) -> void:
-	Conditions.session_preset = TIMES[time][0]
+	_select(time)
 	var flight := Flight.new()
 	flight.interactive_start = true
 	flight.user_args = PackedStringArray(["--soundscape=off"])
@@ -252,7 +267,7 @@ func _crash(time: String, flight: Flight, at: Vector3) -> Dictionary:
 
 
 func _truck(time: String, id: String) -> void:
-	Conditions.session_preset = TIMES[time][0]
+	_select(time)
 	var scene: Node = load(GROUND_SCENE).new()
 	scene.enable_audio = false
 	scene.vehicle_id = id

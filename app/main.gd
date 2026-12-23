@@ -3395,12 +3395,10 @@ func _publish_lighting_edit(prepared: Dictionary) -> void:
 
 ## TOD-09b: publish in place; no await or physical-session mutation here.
 func _commit_lighting(staged: Dictionary, config: Dictionary) -> bool:
-	var updated: bool = FieldBuilder.commit_lighting(_field_node, staged.field)
-	if staged.field.changed and not updated:
-		return false
-	Atmosphere.update_environment(_env, staged.lighting)
-	World.Exposure.set_value(_env.tonemap_exposure)
-	Atmosphere.update_sun(_sun, staged.lighting)
+	if staged.changed:
+		var world := {world_environment = _world_environment, environment = _env, sun = _sun}
+		if not World.refresh_presentation(self, _field_node, world, {time_of_day = false}, staged.snapshot, night_options, {}, staged.scenery).ok:
+			return false
 	lighting_config = config.duplicate(true)
 	_lighting = staged.lighting
 	if _stik_cloud_film != null:
@@ -3425,9 +3423,12 @@ func _field_identity() -> String:
 
 ## Prepare the only replaceable geometry before publishing; the field, Sun and Environment retain ownership.
 func _prepare_checkpoint_lighting(config: Dictionary) -> Dictionary:
-	var snapshot: Dictionary = TimeOfDayLighting.snapshot(config)
-	var prepared_field: Dictionary = FieldBuilder.prepare_lighting(_field_node, snapshot)
-	return {ok = prepared_field.ok, field = prepared_field, lighting = snapshot}
+	if config == lighting_config:
+		return {ok = true, changed = false, lighting = _lighting}
+	var lighting: Dictionary = TimeOfDayLighting.snapshot(config)
+	var snapshot: Dictionary = lighting if config.mode != "legacy" else {}
+	var scenery: Dictionary = World.prepare_snapshot(_field_node, snapshot)
+	return {ok = scenery.ok, changed = true, scenery = scenery, snapshot = snapshot, lighting = lighting}
 
 
 ## The session's trace header plus which build flew it (UI-04a): the exported smoke test compares app_build with
@@ -4076,7 +4077,7 @@ func _build_world() -> bool:
 		built = World.build(self, field, _build_field, {}, snapshot, night_options)
 	if _field_node == null and not _phoenix_calibration.is_empty():
 		return false
-	_field_world_lighting = bool(built.conditions.time_of_day)
+	_field_world_lighting = built.conditions.time_of_day and not built.conditions.get("snapshot", false)
 	_env = built.environment
 	_world_environment = built.world_environment
 	_sun = built.sun
@@ -4849,7 +4850,7 @@ func capture_evidence() -> Dictionary:
 	var basis: Basis = _last_render_pose.get("basis", Basis.IDENTITY)
 	return {
 		format = "openrc-visual-evidence v1", lighting = TimeOfDayLighting.context(lighting_config, _lighting),
-		world_lighting = {enabled = _field_world_lighting, state = Atmosphere.state.duplicate(true) if _field_world_lighting else {}},
+		world_lighting = {enabled = _field_world_lighting, state = Atmosphere.state.duplicate(true)},
 		storm_bank = World.weather_snapshot(_env),
 		electrical_storm = _storm_fx.snapshot() if _storm_fx != null else {},
 		sky = _sky_context(),

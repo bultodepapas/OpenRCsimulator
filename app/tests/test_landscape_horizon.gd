@@ -67,7 +67,7 @@ func _run() -> void:
 		_check("explicit TOD sun radiance matches snapshot",
 			_vector_close(explicit_material.get_shader_parameter("sun_lin"), Atmosphere.sun_linear(noon)))
 		_check("explicit TOD twilight lobe matches snapshot",
-			_vector_close(explicit_material.get_shader_parameter("lobe_lin"), noon.get("lobe_lin", Vector3.ZERO)))
+			_vector_close(explicit_material.get_shader_parameter("lobe_lin"), Atmosphere._visual_lobe_linear(noon)))
 		var explicit_material_id: int = explicit_material.get_instance_id()
 		var explicit_mesh_ids: Array = explicit_info.get("mesh_ids", [])
 		var explicit_node_count: int = _descendant_count(explicit_holder)

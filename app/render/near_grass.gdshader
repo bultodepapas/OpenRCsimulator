@@ -7,6 +7,7 @@ render_mode cull_disabled, world_vertex_coords;
 
 global uniform float sim_clock;
 #include "res://render/rotor/surface_wash.gdshaderinc"
+#include "res://render/world/dark_haze.gdshaderinc"
 global uniform vec3 wind_vec;
 uniform vec3 haze_lin = vec3(0.584, 0.768, 0.846);
 uniform vec3 sun_dir = vec3(0.0, 0.707, 0.707);
@@ -67,7 +68,11 @@ void fragment() {
 	float d = length(to_frag);
 	vec3 v = to_frag / max(d, 1e-3);
 	vec3 haze = haze_lin + sun_lin * pow(max(dot(v, sun_dir), 0.0), 8.0) * sun_scatter + lobe_term(v);
-	FOG = vec4(haze, 1.0 - exp(-beta * d));
+	vec3 glow = vec3(0.0);
+	FOG = haze_fog(haze, 1.0 - exp(-beta * d), glow);
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	EMISSION = glow;
+#endif
 }
 
 void light() {

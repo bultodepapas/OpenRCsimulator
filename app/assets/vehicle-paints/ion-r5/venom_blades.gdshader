@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode depth_prepass_alpha, cull_disabled, specular_schlick_ggx;
+#include "res://render/world/steady_glow.gdshaderinc"
 
 uniform int part;
 uniform float rotor_opacity = 1.0;
@@ -26,7 +27,7 @@ void fragment() {
 	}
 	film = mix(film, vec3(1.0, 0.89, 0.52), stripe);
 	ALBEDO = OUTPUT_IS_SRGB ? sqrt(film) * 0.88 : film;
-	EMISSION = film * 0.09;
+	EMISSION = daylight_lift(film * 0.09);
 	ROUGHNESS = swept_disc ? 0.36 : 0.15;
 	METALLIC = 0.48;
 	CLEARCOAT = 0.72;

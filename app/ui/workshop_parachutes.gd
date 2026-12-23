@@ -24,7 +24,7 @@ var _unavailable: Label
 var _options := VBoxContainer.new()
 var _count := OptionButton.new()
 var _lights := OptionButton.new()
-var _swatches := HBoxContainer.new()
+var _swatches := GridContainer.new()
 var _size := OptionButton.new()
 var _primary := ColorPickerButton.new()
 var _secondary := ColorPickerButton.new()
@@ -58,6 +58,7 @@ func _init() -> void:
 	_hatch = _toggle(_options, "ToyParachuteHatch", "Open hatch in preview")
 	_options.add_child(HSeparator.new())
 	_options.add_child(Widgets.label("Edit parachute", "SectionLabel", true))
+	_swatches.columns = 4
 	_options.add_child(_swatches)
 	for id: String in Choices.SIZES:
 		_size.add_item(Choices.SIZE_LABELS[id])

@@ -83,7 +83,7 @@ func _initialize() -> void:
 	for source: String in ["res://render/gpu_capability.gd", "res://render/scene_detail.gd", "res://app_state/renderer_preference.gd"]:
 		checks += 1
 		var text := FileAccess.get_file_as_string(source)
-		if text.contains("SCENE_LOW_BELOW := 0") or text.contains("MSAA_OFF_BELOW := 0") or text.contains("HIGH_BUDGET_MS := 4"):
+		if text.contains("SCENE_LOW_BELOW := 0") or text.contains("MSAA_OFF_BELOW := 0") or text.contains("HIGH_BUDGET_MS := 9"):
 			failures += 1
 			printerr("FAIL: %s holds its own copy of a policy threshold" % source)
 	# A7: the player-facing summary Settings shows.

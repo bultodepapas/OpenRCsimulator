@@ -811,22 +811,27 @@ static func prepare_emission(root: Node3D) -> Dictionary:
 		return root.get_meta("aircraft_light_emission")
 	var names: Dictionary = root.get_meta("light_material_groups", MATERIAL_GROUPS)
 	var private_materials := {}
-	var bindings := {materials = [], mode = "", gain = -1.0, supported = root.get_meta("light_groups", GROUPS)}
+	var bindings := {materials = [], mode = "", gain = -1.0, exposure = -1.0, supported = root.get_meta("light_groups", GROUPS)}
 	for node: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
 		if node.mesh == null:
 			continue
 		for surface: int in (1 if node.material_override != null else node.mesh.get_surface_count()):
 			var source := node.get_active_material(surface) as BaseMaterial3D
-			if source == null or not source.emission_enabled or not names.has(source.resource_name):
+			if source == null or not source.emission_enabled or source.has_meta(&"driven_emission"):
 				continue
-			var group := str(names[source.resource_name])
-			if group not in GROUPS:
+			var group := str(names.get(source.resource_name, ""))
+			if group.is_empty() and not _makes_light(source):
+				continue
+			if not group.is_empty() and group not in GROUPS:
 				continue
 			var id := source.get_instance_id()
 			if not private_materials.has(id):
 				var material := source.duplicate() as BaseMaterial3D
 				private_materials[id] = material
-				bindings.materials.append({material = material, group = group, energy = source.emission_energy_multiplier})
+				if group.is_empty():
+					Exposure.hold_glow(material) # LGT-17: a glowing livery or display that no switch drives
+				else:
+					bindings.materials.append({material = material, group = group, energy = source.emission_energy_multiplier})
 			if node.material_override != null:
 				node.material_override = private_materials[id]
 			else:
@@ -835,16 +840,22 @@ static func prepare_emission(root: Node3D) -> Dictionary:
 	return bindings
 
 
+static func _makes_light(material: BaseMaterial3D) -> bool:
+	return material.emission_energy_multiplier > 0.0 and (material.emission_texture != null
+		or material.emission.r + material.emission.g + material.emission.b > 0.0)
+
+
 static func set_emission_mode(bindings: Dictionary, mode: String, gain: float = 1.0) -> void:
-	if mode not in MODES or (bindings.mode == mode and bindings.gain == gain):
+	if mode not in MODES or (bindings.mode == mode and bindings.gain == gain and bindings.exposure == Exposure.last):
 		return
 	for binding: Dictionary in bindings.materials:
 		var enabled: bool = mode != "off" and binding.group in bindings.supported and (mode == "all" or binding.group in ["navigation", "strobe"])
 		var material: BaseMaterial3D = binding.material
 		material.emission_enabled = enabled
-		material.emission_energy_multiplier = float(binding.energy) * gain if enabled else 0.0
+		material.emission_energy_multiplier = Exposure.lens_energy(float(binding.energy) * gain) if enabled else 0.0
 	bindings.mode = mode
 	bindings.gain = gain
+	bindings.exposure = Exposure.last
 
 
 ## P51-V13: the anchored position of one kit light, or the bounds-derived fallback.

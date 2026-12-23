@@ -15,6 +15,7 @@ uniform float beta = 0.00017;
 // LU-16-R1: offline source-derived normals/cavities, shared by all four chunks.
 // Data texture (not sRGB); no displacement, parallax or per-frame terrain work.
 #include "res://render/cloud_sunlight.gdshaderinc"
+#include "res://render/world/dark_haze.gdshaderinc"
 
 uniform sampler2D relief : filter_linear_mipmap_anisotropic, repeat_disable;
 // LU-16-R2: offline habitat classification + two shared CC0 photographic tiles.
@@ -77,7 +78,11 @@ void fragment() {
 	float az = max(dot(v.xz / h, normalize(lobe_dir.xz + vec2(1e-6, 0.0))), 0.0);
 	vec3 lobe = lobe_lin * pow(az, lobe_k) * exp(-max(asin(clamp(v.y, -1.0, 1.0)), 0.0) / lobe_height);
 	vec3 haze = haze_lin + sun_lin * pow(max(dot(v, sun_dir), 0.0), 8.0) * sun_scatter + lobe;
-	FOG = vec4(haze, 1.0 - exp(-beta * d));
+	vec3 glow = vec3(0.0);
+	FOG = haze_fog(haze, 1.0 - exp(-beta * d), glow);
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	EMISSION = glow;
+#endif
 }
 
 // Match the field's dry diffuse response; distant rock does not need specular work.

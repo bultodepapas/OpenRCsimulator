@@ -6289,6 +6289,12 @@ msgstr "Maior"
 msgid "Tiny"
 msgstr "Muito pequeno"
 
+msgid "Extra large"
+msgstr "Muito grande"
+
+msgid "Huge"
+msgstr "Enorme"
+
 msgid "Large"
 msgstr "Grande"
 

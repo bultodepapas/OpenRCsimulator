@@ -99,14 +99,14 @@ func _test_head_mask(asset: String) -> void:
 		_check("%s part transform is identity rotation" % asset, (part.transform as Transform3D).basis.is_equal_approx(Basis.IDENTITY), str(part.name))
 	# Works for LU-21 separate parts (by name) and SC-HUM-02 merged poses (by UV2 class).
 	var groups := _classified_vertices(source)
-	var stats := func(points: PackedVector3Array, filter: Callable) -> Vector3i:
+	var stats := func(points: PackedVector3Array, filter: Callable, shading: int = -1) -> Vector3i:
 		var total := 0
 		var full := 0
 		var any := 0
 		for v: Vector3 in points:
 			if not filter.call(v):
 				continue
-			var w := Population.head_weight(head, v)
+			var w := Population.head_weight(head, v, shading)
 			total += 1
 			full += 1 if w > 0.99 else 0
 			any += 1 if w > 0.0 else 0
@@ -121,8 +121,13 @@ func _test_head_mask(asset: String) -> void:
 	_check("%s shoes never move" % asset, feet.x > 0 and feet.z == 0, str(feet))
 	if Population.pose_of(asset) == "pilot":
 		# SC-HUM-01: every pilot holds the owner's transmitter (rigid class, screen included) in front of the waist.
-		var radio: Vector3i = stats.call(groups.get(Population.CLASS_FLAT, PackedVector3Array()), all)
+		var radio: Vector3i = stats.call(groups.get(Population.CLASS_FLAT, PackedVector3Array()), all, Population.CLASS_FLAT)
 		_check("%s holds a transmitter that never moves" % asset, radio.x > 0 and radio.z == 0, str(radio))
+	# SC-HUM-14: caps and field hats turn with the head, brim included.
+	var hat: Vector3i = stats.call(groups.get(Population.CLASS_CLOTH, PackedVector3Array()), func(v: Vector3) -> bool: return v.y > eye_y + 0.02)
+	_check("%s hat turns rigidly with the head" % asset, hat.y == hat.x, str(hat))
+	var clothes: Vector3i = stats.call(groups.get(Population.CLASS_CLOTH, PackedVector3Array()), func(v: Vector3) -> bool: return v.y < (head.band as Vector2).x)
+	_check("%s undyed clothing below the neck band is fixed" % asset, clothes.z == 0, str(clothes))
 	# Only collars inside the neck band may follow the neck; garments below it never move.
 	var below_band := func(v: Vector3) -> bool: return v.y < (head.band as Vector2).x
 	var cloth: Vector3i = stats.call(groups.get(1, PackedVector3Array()), below_band)
@@ -133,7 +138,7 @@ func _test_head_mask(asset: String) -> void:
 	_check("%s body below the neck band is fixed" % asset, low_skin.x > 0 and low_skin.z == 0, str(low_skin))
 
 
-## Vertices by shading class: 0 skin, 1 fabric, 2 plain (hair, brows, shoes), 3 eyes, 4 flat transmitter.
+## Vertices by shading class: 0 skin, 1 fabric, 2 plain (hair, brows, shoes), 3 eyes, 4 flat transmitter, 5 undyed cloth, 6 gloss.
 func _classified_vertices(source: Dictionary) -> Dictionary:
 	var by_name := {"male1591": 0, "casualsuit": 1, "eyebrow": 2, "short01": 2, "shoes": 2, "low-poly": 3, "transmitter": 4}
 	var groups := {}

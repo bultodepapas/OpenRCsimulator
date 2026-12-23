@@ -39,7 +39,7 @@ func _freeze() -> void:
 		str(equipped.get("errors")))
 	_check("load has no effect on aircraft identity", plain.ok and equipped.ok and plain.identity == equipped.identity \
 		and plain.presentation_identity == equipped.presentation_identity and not plain.has("toy_parachutes"))
-	for invalid in [null, {}, {count = 0, batch = false}, {count = 5, batch = true}, {count = 2.5, batch = false},
+	for invalid in [null, {}, {count = 0, batch = false}, {count = 13, batch = true}, {count = 2.5, batch = false},
 			{count = 2, batch = 1}, {count = 2, batch = true, hatch = true}]:
 		payload.toy_parachutes = invalid
 		_check("malformed load refused", not Trial.freeze(payload).ok, str(invalid))

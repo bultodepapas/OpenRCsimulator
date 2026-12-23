@@ -59,7 +59,7 @@ func _saving() -> void:
 	var taken := store.toys(key)
 	taken.slots[0].primary = "000000"
 	_check("callers get a copy", store.toys(key) == custom)
-	for invalid: Dictionary in [{count = 5, batch = false}, {count = 2}, {count = 1, batch = false, extra = 1}]:
+	for invalid: Dictionary in [{count = Choices.MAX_TOYS + 1, batch = false}, {count = 2}, {count = 1, batch = false, extra = 1}]:
 		_check("an invalid load is refused", store.put(key, invalid) == ERR_INVALID_PARAMETER and store.toys(key) == custom)
 	_check("a removed load leaves the file", store.put(key, {}) == OK and Store.new(path).toys(key).is_empty()
 		and not FileAccess.get_file_as_string(path).contains(key))
@@ -76,7 +76,7 @@ func _damage() -> void:
 	var bright := Choices.default_load()
 	var count := 0
 	for text: String in ["", "{", "[]", '{"format":"other","version":1,"loads":{}}', '{"format":"openrc-toy-loads","version":1,"loads":[]}',
-			'{"format":"openrc-toy-loads","version":1,"loads":{"aircraft:x":{"count":9,"batch":false}}}',
+			'{"format":"openrc-toy-loads","version":1,"loads":{"aircraft:x":{"count":99,"batch":false}}}',
 			'{"format":"openrc-toy-loads","version":1,"loads":{},"draft":{"digest":3}}']:
 		count += 1
 		var path := _folder.path_join("damaged%d.json" % count)
@@ -116,8 +116,8 @@ func _choices() -> void:
 	_check("three medium toys, one bright colour each", toys == {count = 3, batch = false, slots = toys.slots}
 		and Choices.Loadout.valid(toys) and Choices.size_of(toys) == "medium" and Choices.palette_of(toys) == "bright")
 	for id: String in Choices.PALETTES:
-		var dressed := Choices.with_count(Choices.with_palette(toys, id), 4)
-		_check("a fourth toy follows " + id, Choices.Loadout.valid(dressed) and Choices.palette_of(dressed) == id
+		var dressed := Choices.with_count(Choices.with_palette(toys, id), Choices.MAX_TOYS)
+		_check("every new toy follows " + id, Choices.Loadout.valid(dressed) and Choices.palette_of(dressed) == id
 			and Choices.palette_of(Choices.with_count(dressed, 1)) == id)
 	var mixed := Choices.with_size(toys, "large")
 	mixed.slots[1]["size"] = "small"
