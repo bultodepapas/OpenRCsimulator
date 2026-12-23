@@ -18,6 +18,7 @@ render_mode use_debanding;
 #define OPENRC_CLOUD_SKY
 #include "res://render/cloud_shadow_map.gdshaderinc"
 uniform float daylight_relief = 0.0;
+uniform bool layered_appearance = false;
 #include "res://render/cloud_relief.gdshaderinc"
 uniform float cloud_relief_strength : hint_range(0.0, 1.0) = 1.0;
 uniform bool classic_cloud_body_cached = false;
@@ -86,8 +87,8 @@ uniform float cluster_strength : hint_range(0.0, 1.0) = 0.0;
 uniform float cirrus_strength : hint_range(0.0, 0.12) = 0.0; // maximum sky blend for the thin layer
 uniform float cirrus_coverage : hint_range(0.0, 1.0) = 0.34;
 uniform float silver_strength : hint_range(0.0, 1.0) = 0.0;
-// Weather presets use up to eight independent 2D decks. The classic branch below remains the calibrated L4c path.
-uniform bool layered_appearance = false;
+// Weather presets use up to eight independent 2D decks (layered_appearance, declared above the relief include that
+// reads it). The classic branch below remains the calibrated L4c path.
 uniform int appearance_layer_count = 0;
 uniform vec4 appearance_layer_parameters[8]; // altitude m, metres per noise cell, coverage, density
 uniform vec4 appearance_layer_motion[8]; // offset cells x/y, cluster strength, shape code
@@ -284,6 +285,9 @@ void sky() {
 	}
 	float density = 0.0;
 	float cirrus_amount = 0.0;
+	// Twilight and the solar disc share the analytic cloud mask with the stars and the CPU glare mirror; the radiance
+	// cubemap keeps its calibrated path. Elsewhere a ready noise tile may supply the cloud body.
+	bool body_from_tile = !AT_CUBEMAP_PASS && disc_dir.y > 0.035 && dot(EYEDIR, disc_dir) < cos(1.25 * sun_radius);
 	if (layered_appearance) {
 		if (EYEDIR.y > 0.0 && appearance_layer_count > 0) {
 			float horizon_fade = smoothstep(0.03, 0.25, EYEDIR.y);
@@ -312,6 +316,8 @@ void sky() {
 					body = cloud_stretched_density(cells, layer_seed, layer.z, vec2(3.0, 51.0) / 64.0);
 				} else if (shape == 2) {
 					body = cloud_stretched_density(cells, layer_seed, layer.z, vec2(7.0, 45.0) / 64.0);
+				} else if (layered_cloud_tiles && body_from_tile) {
+					body = cloud_layer_tile_density(cells, layer_seed, layer.z, layer_motion.z); // PERF-SKY-01
 				} else {
 					body = cloud_density(cells, layer_seed, layer.z, layer_motion.z);
 				}
@@ -357,9 +363,8 @@ void sky() {
 			cloud_offset + phase.xy);
 		if (EYEDIR.y > 0.03) {
 			float body;
-			// Twilight and the solar disc share the analytic mask with stars and the CPU glare mirror.
-			if (!AT_CUBEMAP_PASS && classic_cloud_body_cached && cloud_shadow_map_enabled && cloud_shadow_map_detail_enabled
-					&& cloud_seed == cloud_shadow_map_seed && disc_dir.y > 0.035 && dot(EYEDIR, disc_dir) < cos(1.25 * sun_radius)) {
+			if (body_from_tile && classic_cloud_body_cached && cloud_shadow_map_enabled && cloud_shadow_map_detail_enabled
+					&& cloud_seed == cloud_shadow_map_seed) {
 				body = cloud_tile_density(cells, cloud_seed, cloud_coverage, cluster_strength);
 			} else {
 				body = cloud_density(cells, cloud_seed, cloud_coverage, cluster_strength);

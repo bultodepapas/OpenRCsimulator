@@ -259,7 +259,7 @@ func _log_and_replay() -> void:
 
 func _replay(checked: Dictionary, events: Array) -> Dictionary:
 	var toys: RefCounted = ToyLog.Replay.new(events, 0)
-	var prepared: Dictionary = Reader.prepare_replay(checked.header)
+	var prepared: Dictionary = Reader.prepare_replay(checked.header, "", OS.get_name() == "macOS")
 	if not prepared.ok:
 		return {error = prepared.error, toys = toys, bytes = PackedByteArray()}
 	var flight: Node = prepared.flight

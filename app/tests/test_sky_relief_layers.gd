@@ -13,6 +13,8 @@ func _run() -> void:
 	var old_global := OS.get_environment(Cache.ENVIRONMENT_KEY)
 	var old_ground := OS.get_environment(Cache.GROUND_ENVIRONMENT_KEY)
 	var old_sky := OS.get_environment(Cache.SKY_ENVIRONMENT_KEY)
+	var old_layered := OS.get_environment(Cache.LAYERED_TILES_KEY)
+	OS.unset_environment(Cache.LAYERED_TILES_KEY)
 	OS.set_environment(Cache.ENVIRONMENT_KEY, "1")
 	OS.set_environment(Cache.GROUND_ENVIRONMENT_KEY, "1")
 	OS.set_environment(Cache.SKY_ENVIRONMENT_KEY, "1")
@@ -76,6 +78,17 @@ func _run() -> void:
 			and material.get_shader_parameter(Cache._slot_parameter(slot, "_seed")) == expected[slot]
 			and material.get_shader_parameter(Cache._slot_parameter(slot, "")) == Cache.texture_for(expected[slot]))
 	check("diagnostics report all live layers ready", Cache.diagnostics().effective.sky == "ready")
+	var layered_bound := func() -> Array:
+		return Cache.diagnostics().consumers.sky.map(func(binding: Dictionary) -> bool: return binding.layered_tile_bound)
+	check("ready layers may use their tiles by default", layered_bound.call() == [true, true, true])
+	OS.set_environment(Cache.LAYERED_TILES_KEY, "analytic")
+	Atmosphere.update_sky_material(material)
+	check("the analytic switch returns every layer to per-pixel noise and keeps the relief bindings",
+		material.get_shader_parameter("layered_cloud_tiles") == false and layered_bound.call() == [false, false, false]
+		and Cache.diagnostics().effective.sky == "ready")
+	OS.unset_environment(Cache.LAYERED_TILES_KEY)
+	Atmosphere.update_sky_material(material)
+	check("removing the switch restores the tiles", layered_bound.call() == [true, true, true])
 	check("clear preset configures", Atmosphere.configure_appearance(SkyConfig.for_preset("clear")))
 	Atmosphere.update_sky_material(material)
 	Atmosphere.update_ground_material(ground)
@@ -125,6 +138,8 @@ func _run() -> void:
 	OS.set_environment(Cache.ENVIRONMENT_KEY, old_global)
 	OS.set_environment(Cache.GROUND_ENVIRONMENT_KEY, old_ground)
 	OS.set_environment(Cache.SKY_ENVIRONMENT_KEY, old_sky)
+	if not old_layered.is_empty():
+		OS.set_environment(Cache.LAYERED_TILES_KEY, old_layered)
 	print("sky relief layers: %d checks, %d failed" % [checks, failures])
 	quit(1 if failures else 0)
 

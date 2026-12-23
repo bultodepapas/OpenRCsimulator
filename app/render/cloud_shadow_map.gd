@@ -10,6 +10,8 @@ const ENVIRONMENT_KEY := "OPENRC_CLOUD_SHADOW_MAP"
 const GROUND_ENVIRONMENT_KEY := "OPENRC_CLOUD_SHADOW_MAP_GROUND"
 const SKY_ENVIRONMENT_KEY := "OPENRC_CLOUD_SHADOW_MAP_SKY"
 const CLASSIC_BODY_KEY := "OPENRC_CLASSIC_CLOUD_BODY"
+## PERF-SKY-01: "analytic" returns layered skies to per-pixel cloud noise (body and fine relief octaves).
+const LAYERED_TILES_KEY := "OPENRC_LAYERED_CLOUD_TILES"
 const STOCK_SEED := 1253
 const STOCK_TILE := "res://assets/sky/cloud-cache/1253.res"
 const STOCK_RECIPE := 1
@@ -60,6 +62,10 @@ static func enabled() -> bool:
 
 static func classic_body_requested() -> bool:
 	return OS.get_environment(CLASSIC_BODY_KEY) in ["", "cached"]
+
+
+static func layered_tiles_requested() -> bool:
+	return OS.get_environment(LAYERED_TILES_KEY) in ["", "cached"]
 
 
 ## Return only a published, validated texture. A first request starts an asynchronous bake and returns null.
@@ -139,6 +145,8 @@ static func apply_sky(mat: ShaderMaterial, seeds: Array) -> void:
 		return
 	if _set_parameter(mat, "classic_cloud_body_cached", classic_body_requested()):
 		_generation += 1
+	if _set_parameter(mat, "layered_cloud_tiles", layered_tiles_requested()):
+		_generation += 1
 	var unique: Array[int] = []
 	for raw: Variant in seeds:
 		if typeof(raw) == TYPE_INT and not unique.has(int(raw)):
@@ -216,6 +224,9 @@ static func diagnostics() -> Dictionary:
 			# Binding readiness; the shader also selects by pass, solar elevation and view direction.
 			binding.classic_body_bound = status == "ready" and mat.get_shader_parameter("classic_cloud_body_cached") == true \
 				and mat.get_shader_parameter("layered_appearance") != true and mat.get_shader_parameter("cloud_seed") == seed
+		if mode == "sky":
+			binding.layered_tile_bound = status == "ready" and mat.get_shader_parameter("layered_cloud_tiles") == true \
+				and mat.get_shader_parameter("layered_appearance") == true
 		consumers[mode].append(binding)
 		if not required_seeds[mode].has(seed):
 			required_seeds[mode].append(seed)

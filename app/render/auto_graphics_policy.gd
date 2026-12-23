@@ -39,6 +39,9 @@ const MAX_QUALITY_MIN_REL := 1.50
 ## ENHANCED_SETTINGS: one step under the product defaults that stronger cards keep (4x MSAA, standard shadows).
 const REDUCED_EFFECTS_BELOW := 0.75
 const ENHANCED_SETTINGS := {"msaa_3d": Viewport.MSAA_4X, "shadow_quality": "high"}
+## Every card that passes Extreme's gate also gets these. On an RTX 3060 Ti, the slowest such card, both stayed within
+## run-to-run noise by day, at sunset, at night and at 1440p: docs/research/god-test/2026-12-23-graphics-options.md.
+const EXTREME_EXTRAS := {"aircraft_lighting_quality": "high", "birds": "many"}
 const BASIC_SETTINGS := {
 	"msaa_3d": Viewport.MSAA_DISABLED, "shadow_quality": "low", "shadow_technique": "projected",
 	"shadow_cloud": "off", "runway_meadow": "off", "birds": "few",
@@ -89,6 +92,9 @@ static func needs_fallback(gpu: Dictionary) -> bool:
 # --- First-launch display values ---------------------------------------------------------------------------------
 ## Shared-memory integrated GPUs below this start without MSAA.
 const MSAA_OFF_BELOW := 0.10
+## Apple GPUs below this (the base M1 and the A18 Pro) start with 2x MSAA; faster ones keep the product 4x. On an M1 at
+## native Retina, 2x saved 1.2-1.3 ms of a 15.0-15.4 ms GPU frame: docs/research/god-test/2026-12-23-graphics-options.md.
+const APPLE_MSAA_2X_BELOW := 0.06
 ## GFX-IGPU-01: recognized integrated or software GPUs below SCENE_LOW_BELOW start at this 3D render scale (percent,
 ## Native reconstruction). On a UHD 630 (0.03x) the basic settings gave 25 flight FPS at 100 % and 39 at 75 %, above
 ## the 20 FPS real-time floor of the 240 Hz simulation (docs/research/god-test/2026-11-22-linux-uhd630-comparison.md).
@@ -256,22 +262,25 @@ static func first_run(adapter: String, os_name: String = "", screen_scale: float
 			settings["render_scale"] = LOW_GPU_RENDER_SCALE
 		return settings
 	if apple or str(gpu.id).begins_with("adreno_"):
+		if apple and float(gpu.rel) < APPLE_MSAA_2X_BELOW:
+			settings["msaa_3d"] = Viewport.MSAA_2X
 		return settings
-	if str(gpu["class"]) == "integrated":
+	if gpu_class == "integrated":
 		settings["msaa_3d"] = Viewport.MSAA_DISABLED if float(gpu.rel) < MSAA_OFF_BELOW else Viewport.MSAA_2X
 		settings["shadow_quality"] = "low"
-	elif float(gpu.rel) < REDUCED_EFFECTS_BELOW:
-		if float(gpu.rel) >= EXTREME_MIN_REL and bool(extreme({adapter = adapter, os = os_name, pixels = target_pixels,
-				arm64 = arm64, cpu_threads = int(facts.get("cpu_threads", 0)),
-				forward_plus = bool(facts.get("forward_plus", false))}).extreme):
+		return settings
+	var passes_extreme := bool(extreme({adapter = adapter, os = os_name, pixels = target_pixels, arm64 = arm64,
+		cpu_threads = int(facts.get("cpu_threads", 0)), forward_plus = bool(facts.get("forward_plus", false))}).extreme)
+	if passes_extreme:
+		settings.merge(EXTREME_EXTRAS)
+	if float(gpu.rel) < REDUCED_EFFECTS_BELOW:
+		if passes_extreme:
 			settings.merge(ENHANCED_SETTINGS)
 		else:
 			settings["msaa_3d"] = Viewport.MSAA_DISABLED if float(gpu.rel) < SCENE_MEDIUM_BELOW else Viewport.MSAA_2X
 			settings["shadow_quality"] = "low" if float(gpu.rel) < SCENE_MEDIUM_BELOW else "medium"
-	elif float(gpu.rel) >= MAX_QUALITY_MIN_REL and extreme({adapter = adapter, os = os_name, pixels = target_pixels, arm64 = arm64,
-			cpu_threads = int(facts.get("cpu_threads", 0)), forward_plus = bool(facts.get("forward_plus", false))}).extreme:
-		settings.merge({"msaa_3d": Viewport.MSAA_8X, "shadow_quality": "ultra", "shadow_distance": "far",
-			"aircraft_lighting_quality": "high", "birds": "many"})
+	elif float(gpu.rel) >= MAX_QUALITY_MIN_REL and passes_extreme:
+		settings.merge({"msaa_3d": Viewport.MSAA_8X, "shadow_quality": "ultra", "shadow_distance": "far"})
 	return settings
 
 

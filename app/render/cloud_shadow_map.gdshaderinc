@@ -18,6 +18,8 @@ uniform uint cloud_relief_map_2_seed = 0u;
 uniform sampler2D cloud_relief_map_3 : filter_linear, repeat_enable;
 uniform bool cloud_relief_map_3_enabled = false;
 uniform uint cloud_relief_map_3_seed = 0u;
+// PERF-SKY-01: layered skies read the whole five-octave noise from each layer's tile. False keeps the per-pixel path.
+uniform bool layered_cloud_tiles = false;
 #endif
 
 // Exactly cloud_density()'s cluster shift: one per-pixel value-noise sample, only when clustering is on.
@@ -47,6 +49,31 @@ float cloud_shadow_density(vec2 cells, uint seed, float coverage, float cluster_
 	}
 	return cloud_density(cells, seed, coverage, cluster_strength);
 }
+
+#ifdef OPENRC_CLOUD_SKY
+// PERF-SKY-01: cloud_density() with all five octaves from the tile that holds this layer's seed. A layer without a
+// ready tile (pending, over capacity, disabled) stays exactly analytic.
+float cloud_layer_tile_density(vec2 cells, uint seed, float coverage, float cluster_strength) {
+	float bounded_coverage = clamp(coverage, 0.0, 1.0);
+	if (bounded_coverage <= 0.0) {
+		return 0.0;
+	}
+	vec2 uv = cells / float(CLOUD_FIELD_PERIOD);
+	float noise;
+	if (cloud_shadow_map_enabled && cloud_shadow_map_detail_enabled && seed == cloud_shadow_map_seed) {
+		noise = texture(cloud_shadow_map, uv).r;
+	} else if (cloud_relief_map_1_enabled && seed == cloud_relief_map_1_seed) {
+		noise = texture(cloud_relief_map_1, uv).r;
+	} else if (cloud_relief_map_2_enabled && seed == cloud_relief_map_2_seed) {
+		noise = texture(cloud_relief_map_2, uv).r;
+	} else if (cloud_relief_map_3_enabled && seed == cloud_relief_map_3_seed) {
+		noise = texture(cloud_relief_map_3, uv).r;
+	} else {
+		return cloud_density(cells, seed, coverage, cluster_strength);
+	}
+	return cloud_field_threshold(noise, _cloud_tile_coverage(cells, seed, bounded_coverage, cluster_strength));
+}
+#endif
 
 
 // C5b: cloud_density() with octaves 0-2 from the tile's half-float G channel and octaves 3-4 evaluated here,

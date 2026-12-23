@@ -137,7 +137,7 @@ func _automatic_cases() -> void:
 		_check("Automatic picks nothing for ray tracing on " + adapter, not first.has("ray_tracing")
 			and not first.has("ray_tracing_quality"))
 	for bundle: Dictionary in [AutoGraphicsPolicy.BASIC_SETTINGS, AutoGraphicsPolicy.LIGHTWEIGHT_SETTINGS,
-			AutoGraphicsPolicy.ENHANCED_SETTINGS]:
+			AutoGraphicsPolicy.ENHANCED_SETTINGS, AutoGraphicsPolicy.EXTREME_EXTRAS]:
 		_check("no Automatic bundle names ray tracing", not bundle.has("ray_tracing") and not bundle.has("ray_tracing_quality"))
 	var defaults := DisplayPreferences.recommended_defaults()
 	var custom := defaults.duplicate(true)

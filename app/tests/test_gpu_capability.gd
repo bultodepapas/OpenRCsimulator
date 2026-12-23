@@ -208,14 +208,16 @@ func _test_mac_native() -> void:
 	retina.metalfx_spatial_available = true
 	_check("M1 Retina forecasts use the available spatial scaler", full_pixels.scene_detail == "low"
 		and AutoGraphicsPolicy.decide(retina).scene_detail == "medium")
-	_check("a base M1 Air starts full screen at its native resolution",
-		AutoGraphicsPolicy.first_run("Apple M1 (Apple7)", "macOS", 2.0, 60.0) == {"window_mode": "borderless"})
+	_check("a base M1 Air starts full screen at its native resolution with 2x MSAA",
+		AutoGraphicsPolicy.first_run("Apple M1 (Apple7)", "macOS", 2.0, 60.0)
+		== {"window_mode": "borderless", "msaa_3d": Viewport.MSAA_2X})
 	_check("a base M5 on a 120 Hz ProMotion panel is capped at 60 fps",
 		AutoGraphicsPolicy.first_run("Apple M5 (Apple10)", "macOS", 2.0, 120.0) == {"window_mode": "borderless", "max_fps": 60})
 	_check("a Max chip keeps 120 Hz", AutoGraphicsPolicy.first_run("Apple M5 Max (Apple10)", "macOS", 2.0, 120.0)
 		== {"window_mode": "borderless"})
 	_check("a Mac on a non-Retina external display keeps the windowed defaults",
-		AutoGraphicsPolicy.first_run("Apple M1 (Apple7)", "macOS", 1.0, 60.0).is_empty())
+		AutoGraphicsPolicy.first_run("Apple M2 (Apple8)", "macOS", 1.0, 60.0).is_empty()
+		and AutoGraphicsPolicy.first_run("Apple M1 (Apple7)", "macOS", 1.0, 60.0) == {"msaa_3d": Viewport.MSAA_2X})
 	_check("an Intel Mac on a Retina panel keeps the window (no MetalFX, weak GPU)",
 		not AutoGraphicsPolicy.first_run("Intel(R) Iris(TM) Plus Graphics 655", "macOS", 2.0, 60.0).has("window_mode"))
 	_check("without MetalFX the native panel is rendered in full",
@@ -280,7 +282,7 @@ func _test_first_run() -> void:
 	var cases := {"NVIDIA GeForce RTX 3090": {}, "NVIDIA GeForce GTX 1650": {"msaa_3d": Viewport.MSAA_2X, "shadow_quality": "medium"},
 		"Example Accelerator 9000": basic, "NVIDIA GeForce RTX 6060": basic, "NVIDIA RTX A2000": basic,
 		"Intel(R) UHD Graphics 630": basic_scaled, "llvmpipe (LLVM 15.0.7, 256 bits)": basic_scaled,
-		"Apple M1 (Apple7)": {}, "Qualcomm(R) Adreno(TM) X1-85 GPU": basic_scaled,
+		"Apple M1 (Apple7)": {"msaa_3d": Viewport.MSAA_2X}, "Apple M1 Pro (Apple7)": {}, "Apple M2 (Apple8)": {}, "Qualcomm(R) Adreno(TM) X1-85 GPU": basic_scaled,
 		"AMD Radeon Graphics (radeonsi, gfx9999, LLVM 21.0.0)": basic,
 		"AMD Radeon(TM) 890M Graphics": {"msaa_3d": Viewport.MSAA_2X, "shadow_quality": "low"}}
 	for raw: String in cases:
@@ -315,7 +317,8 @@ func _test_first_run() -> void:
 	var top := AutoGraphicsPolicy.decide(hardware)
 	_check("desktop flagship opens a 1080p window with Extreme, 8x AA and Ultra shadows",
 		top.scene_detail == "extreme" and top.first_run.window_resolution == "1920x1080" and
-		top.first_run.msaa_3d == Viewport.MSAA_8X and top.first_run.shadow_quality == "ultra", top)
+		top.first_run.msaa_3d == Viewport.MSAA_8X and top.first_run.shadow_quality == "ultra"
+		and top.first_run.aircraft_lighting_quality == "high" and top.first_run.birds == "many", top)
 	hardware.output_pixels = 7680 * 4320
 	var ultra_hd := AutoGraphicsPolicy.decide(hardware)
 	_check("a saved native 8K output is budgeted before applying flagship effects",
@@ -328,14 +331,15 @@ func _test_first_run() -> void:
 	# Desktop RTX 3060 Ti, Linux, 12 threads, 1080p screen: Extreme, one step under the product defaults.
 	var ti := AutoGraphicsPolicy.decide({adapter = "NVIDIA GeForce RTX 3060 Ti", os = "Linux", cpu_threads = 12,
 		screen = Vector2i(1920, 1080)})
-	_check("the RTX 3060 Ti starts at Extreme with 4x MSAA and High shadows",
+	_check("the RTX 3060 Ti starts at Extreme with 4x MSAA, High shadows and lighting, and Many birds",
 		ti.renderer == "high" and ti.scene_detail == "extreme" and ti.first_run == {"window_mode": "borderless",
-		"msaa_3d": Viewport.MSAA_4X, "shadow_quality": "high"}, ti)
+		"msaa_3d": Viewport.MSAA_4X, "shadow_quality": "high", "aircraft_lighting_quality": "high", "birds": "many"}, ti)
 	var ti_six := AutoGraphicsPolicy.decide({adapter = "NVIDIA GeForce RTX 3060 Ti", os = "Linux", cpu_threads = 6,
 		screen = Vector2i(1920, 1080)})
 	_check("with 6 CPU threads the RTX 3060 Ti keeps High, 2x MSAA and Medium shadows",
 		ti_six.scene_detail == "high" and ti_six.first_run.msaa_3d == Viewport.MSAA_2X
-		and ti_six.first_run.shadow_quality == "medium", ti_six)
+		and ti_six.first_run.shadow_quality == "medium" and not ti_six.first_run.has("birds")
+		and not ti_six.first_run.has("aircraft_lighting_quality"), ti_six)
 	var ti_uhd := AutoGraphicsPolicy.decide({adapter = "NVIDIA GeForce RTX 3060 Ti", os = "Linux", cpu_threads = 12,
 		screen = Vector2i(3840, 2160), output_pixels = 3840 * 2160})
 	_check("a native 4K output keeps the RTX 3060 Ti in Standard with 2x MSAA and Medium shadows",
@@ -343,9 +347,10 @@ func _test_first_run() -> void:
 		and ti_uhd.first_run.shadow_quality == "medium", ti_uhd)
 	var mid_band := AutoGraphicsPolicy.decide({adapter = "NVIDIA GeForce RTX 3090", os = "Windows", cpu_threads = 12,
 		screen = Vector2i(1920, 1080)})
-	_check("the RTX 3090 band keeps the product defaults (Extreme, no first-run MSAA or shadow keys)",
+	_check("the RTX 3090 band keeps the product MSAA and shadows and adds High lighting and Many birds",
 		mid_band.scene_detail == "extreme" and not mid_band.first_run.has("msaa_3d")
-		and not mid_band.first_run.has("shadow_quality"), mid_band)
+		and not mid_band.first_run.has("shadow_quality") and mid_band.first_run.aircraft_lighting_quality == "high"
+		and mid_band.first_run.birds == "many", mid_band)
 	hardware.adapter = "NVIDIA GeForce RTX 5090 Laptop GPU"
 	_check("the laptop flagship does not inherit desktop maximums", not AutoGraphicsPolicy.decide(hardware).first_run.has("shadow_quality"))
 	for panel: Vector2i in [Vector2i(1920, 1080), Vector2i(1366, 768)]:
