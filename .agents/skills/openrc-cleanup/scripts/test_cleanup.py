@@ -206,6 +206,22 @@ class Cleanup(unittest.TestCase):
         plain = tool("hashes", self.old)
         self.assertIn("a.txt", tool("missing", "--repo", main, stdin=plain.stdout).stdout)
 
+    def test_hashes_nested_checkouts(self):
+        main = self.repo("main")
+        outer, bare = self.root / "box/outer", self.root / "box/bare"
+        git(self.base, "clone", "-q", str(main), str(outer))
+        git(self.base, "clone", "-q", str(main), str(outer / "tmp/inner"))
+        git(self.base, "clone", "-q", "--bare", str(main), str(bare))
+        self.file("box/outer/tmp/inner/new.txt", "inner note\n")
+        self.file("box/outer/.godot/cache.bin", "generated\n")
+        self.file("box/loose.txt", "loose note\n")
+        listing = tool("hashes", self.root / "box")
+        self.assertEqual(listing.returncode, 0, listing.stderr)
+        lines = tool("missing", "--repo", main, stdin=listing.stdout).stdout.splitlines()
+        names = sorted(Path(line.split("\t")[2]).name for line in lines)
+        self.assertEqual(names, ["loose.txt", "new.txt"])
+        self.assertNotIn("tracked.txt", listing.stdout)  # Covered by the commit, so it is not hashed again.
+
     def test_reflog_only_commits(self):
         main = self.repo("main")
         copy = self.root / "copy"

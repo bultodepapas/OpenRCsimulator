@@ -338,6 +338,25 @@ def files_below(path, skip=()):
                     yield child
 
 
+def changed_files(folder, checkouts):
+    """Files of a checkout that its commit does not cover: changed, staged, untracked and ignored ones.
+    Ignored files count, because evidence and notes often live in ignored folders."""
+    def listed(*arguments):
+        found = git(folder, *arguments, "-z").split("\0")
+        return {os.path.normpath(os.path.join(folder, name)) for name in found if name}
+
+    deleted = listed("ls-files", "--deleted") | listed("diff", "--cached", "--name-only", "--diff-filter=D")
+    names = listed("ls-files", "--modified") | listed("ls-files", "--others")
+    names |= listed("diff", "--cached", "--name-only")
+    for name in sorted(names):
+        if name in checkouts:
+            continue  # A repository inside this one, which is listed on its own.
+        if GENERATED & set(os.path.relpath(name, folder).split(os.sep)):
+            continue
+        if name not in deleted or os.path.lexists(long_path(name)):
+            yield name
+
+
 def hashes(options):
     total = 0
     for raw in options.paths:
@@ -349,30 +368,17 @@ def hashes(options):
         for folder in checkouts:
             commits = set(git(folder, "for-each-ref", "--format=%(objectname) %(*objectname)").split())
             commits.update(git(folder, "rev-list", "--no-walk", "--ignore-missing", "HEAD").split())
-            commits.update(git(folder, "stash", "list", "--format=%H").split())
+            if folder not in bare:  # `git stash` needs a work tree. The newest stash is also a ref.
+                commits.update(git(folder, "stash", "list", "--format=%H").split())
             for commit in sorted(commits):
                 print(f"object\t{commit}\t-\t{folder}")
                 total += 1
             # Commits left behind by a reset, a rebase or a deleted branch. Many are only old drafts.
             for commit in set(git(folder, "rev-list", "--reflog", "--not", "--all").split()) - commits:
                 print(f"reflog\t{commit}\t-\t{folder}")
-        # A tracked and unchanged file is covered by its commit, so only the other files are hashed.
-        # Ignored files count too: evidence and notes often live in ignored folders.
-        if path in bare:
-            names = []
-        elif checkouts == [path]:
-            listed = set()
-            for extra in (["--modified"], ["--others"]):
-                listed.update(filter(None, git(path, "ls-files", "-z", *extra).split("\0")))
-            staged = git(path, "diff", "--cached", "--name-only", "-z").split("\0")
-            listed.update(filter(None, staged))
-            names = [os.path.join(path, n) for n in sorted(listed) if not GENERATED & set(n.split("/"))]
-            deleted = {os.path.join(path, n) for n in git(path, "ls-files", "-z", "--deleted").split("\0") if n}
-            deleted.update(os.path.join(path, n) for n in
-                           git(path, "diff", "--cached", "--name-only", "--diff-filter=D", "-z").split("\0") if n)
-            names = [n for n in names if n not in deleted or os.path.lexists(long_path(n))]
-        else:
-            names = files_below(path, bare)
+        names = [name for folder in checkouts if folder not in bare for name in changed_files(folder, checkouts)]
+        if path not in checkouts:
+            names.extend(files_below(path, checkouts))
         for name in names:
             if is_link(os.lstat(long_path(name))):  # Raises if Git listed a file that cannot be found.
                 print(f"note\t-\t-\tlink not followed: {name}")

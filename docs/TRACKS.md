@@ -62,6 +62,7 @@ Airframe owners maintain their source pipeline, geometry, declared bindings and 
 | CR | [Crash handling](CRASH-DAMAGE-PLAN.md), `app/render/crash/`; [repair estimates](plans/crash-damage-economics.md), `app/economy/`, `app/data/economy/` | Contact owns physical outcomes. AS/AE own bindings and saved builds. UI and audio consume incident data. |
 | CAM, HUD, LENS | [Cameras](plans/camera-views.md), [overlays](plans/flight-overlays.md) and [lens effects](plans/lens-screen-effects.md) in their respective `app/render/` subtrees | Coordinate session/main hooks, crash events, audio listener, menus and HUD settings. |
 | CAM-FPV | [Universal FPV, gimbals and OSD](plans/universal-fpv.md), `app/render/camera/fpv_*.gd`, activity adapters and focused FPV tests | CAM/DR own camera writers; AS owns mounts and cockpit geometry; HUD/UI/input own interaction and instruments; NK/DT own optional native packaging. |
+| TPD | [Toy parachutes](plans/toy-parachute-drop.md) in `app/accessories/parachute/`, their drawing in `app/render/toy_parachute_*.gd` and the Workshop panel | Reads accepted session state only. AS owns seats, AE saved builds, NK the native library, FW light allocation and SC collision shapes. |
 
 ## Graphics, world and sound
 
