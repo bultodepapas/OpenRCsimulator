@@ -147,13 +147,26 @@ External torque includes prop aerodynamic reaction and thrust-arm moments. Motor
 
 ## 8. Racing
 
-Two courses ship on the default field (practice oval and Tower sprint) with local rules `openrc-local-race-v1`: staged start, gates in order, missed-gate retry, three laps and pad reset. They claim no FAI or MultiGP compliance.
+Two courses ship on the default field (Club race circuit and Tower sprint), both on the permanent [race ground](#race-ground), with local rules `openrc-local-race-v1`: staged start, gates in order, missed-gate retry, three laps and pad reset. They claim no FAI or MultiGP compliance.
 
 - Time comes from simulation. Race state commits with the accepted physics tick. Path policy `openrc-chord-path-v2` judges the integrator chord and needs the accepted endpoint past the plane. A crash or depletion on a tick voids that tick's crossings, because its time within the tick is unknown.
 - Gates collide exactly where their panels are drawn, and course identity hashes the resolved solids and rules. Changed identities start new records; older ones stay as history and are not re-ranked.
 - Results carry a stable publication ID with no-clobber writes. The local record book keeps a verified previous copy. Replays do not publish.
 
 [Race decisions](../decisions/drone-racing.md#race-state-commits-with-the-physics-tick)
+
+### Race ground
+
+DR-42. The drone course stands at the front right of the pilot station, beside the RC car circuit, in every flight and activity on the club field. It is solid for every vehicle.
+
+- **Course.** The Club race circuit keeps the six gates of the first practice oval by name and adds eight: 14 gates, about 198 m a lap (the oval had 107 m), from 1.05 m hurdles to a 4.7 m tower. [Course file](../../app/data/race/tracks/openrc-club-circuit-1.json)
+- **Around it.** Start arch, lit turn pylons, timing tents, pilots' row, course map screen, safety net, flags and four light masts, on a mown and worn racing line. [Layout](../../app/data/race/venue.json) · [how to change and rebuild it](../../tools/scenery/race_venue/README.md)
+- **Light.** Lamps come on at dusk. Mast, arch and pylon light is baked. Each gate lights its surroundings from its LED frame, in the colour the LEDs show at that moment: magenta or blue when calm, green or amber when next in line, white when passed. Ground, props, nets and gate feet receive it in the shaders. One real spot lamp, on the gate nearest the vehicle, carries the colour onto the vehicle. [Shader light](../../app/render/race_venue/light.gdshaderinc)
+- **Limits of the light.** Nothing blocks it, so a gate also lights what stands behind a tent. The masts do not light vehicles. Trees and meadow plants take no gate light.
+- **Cost.** 1920×1080, RTX 3090, 2026-12-23, three views at night, median of 300 frames, one run: 63–91 more draw calls and 0.09–0.22 ms in Compatibility; 80–110 more and 0.03–0.30 ms in Forward+. Weaker GPUs are unmeasured. [capture_race_venue.gd](../../app/tests/capture_race_venue.gd) repeats it with `--samples`.
+- **One record.** The ground is part of the visit's club installation record, which every flight log already stores. [race_venue.gd](../../app/scenery/race_venue.gd) owns the rules. The quad's session owns the gates of the selected course, so its world carries only the props.
+- **Off by default in tools.** Traces, captures and scripted tests keep the stock obstacles. `--race_venue=on|off` or `OPENRC_RACE_VENUE` overrides that.
+- **Old courses.** The first practice oval and Tower sprint stay in the data for recorded flights. The new places are new course identities, so their records start empty.
 
 ## 9. FPV and presentation
 
@@ -179,6 +192,7 @@ Evidence is in the [M1–M3 record](../research/drone-racing/M1-M3-2026-11-11/RE
 | DR-23, DR-24, DR-25, DR-26, DR-32, DR-36b | Track format, obstacles, gate director, results, panel gates |
 | DR-26a | Local records and medals. Historical evidence and some code call this DR-40 (records); DR-40 now means physical validation. |
 | DR-28 (partial) | Tower sprint course and course cycling |
+| DR-42 | [Permanent race ground](#race-ground) at the front right of the field, longer course |
 | DR-29, DR-30, DR-31, DR-35, DR-36a, DR-37 | ION R5 visual, RPM-driven rotors, FPV and OSD, Home and direct routes, crash and restart flow |
 | DR-31b, DR-31c, DR-31d | Betaflight/INAV-style OSD, layouts, custom elements and [drawing cost](../../research/drone-racing/DR-31c/README.md) |
 | DR-14d, DR-19c, DR-19d, DR-19e, DR-19f | [Controls preset](#171-dr-14d-preconfigured-controls), [graded crashes](#172-dr-19c-graded-crashes), [presentation](#18-crash-presentation-and-touchdowns-dr-19d), [turtle and collision](#19-turtle-mode-sound-mix-and-collision-dr-19e), [grazes](#20-grazes-and-material-dr-19f) |

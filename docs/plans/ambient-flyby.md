@@ -11,7 +11,7 @@ It is a surprise. Keep it out of menus, the handbook, achievements and notificat
 | Item | Current behavior |
 | --- | --- |
 | Chance | One roll per launch at 1%, on a private random generator. No saved timer |
-| Eligibility | Interactive or quick flight, stock Club, native airplane backend, still air, no wind aloft, Classic or Clear sky, sun above 3°, pilot view, RC car circuit off. Captures, traces, scripted flights, approach practice and Workshop trials are excluded |
+| Eligibility | Interactive or quick flight, stock Club, native airplane backend, still air, no wind aloft, Classic or Clear sky, sun above 3°, pilot view, with or without the RC car circuit. Captures, traces, scripted flights, approach practice and Workshop trials are excluded |
 | Weather note | The default Normal weather has gusts. Choose Calm to be eligible |
 | Time | Closest point 14–44 s after launch on the accepted clock. The visible segment lasts 3.2 s |
 | Safety | The RC aircraft must have spent five continuous seconds above 10 m and inside the flat 800 m Club disk. A crash, reset, restore, moved listener or manual stepping discards the pass |

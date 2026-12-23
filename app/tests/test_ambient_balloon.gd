@@ -56,6 +56,16 @@ func _run() -> void:
 	detailed.configure(Layers.PRIMARY)
 	root.add_child(detailed)
 	var detailed_draw := detailed.get_child(0) as MeshInstance3D
+	# A private world must not draw the flight's Sky: the reflection map belongs to the first world that builds it.
+	var flight_environment := Environment.new()
+	flight_environment.background_mode = Environment.BG_SKY
+	flight_environment.sky = Sky.new()
+	flight_environment.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+	var detached: Environment = Layers._detached_environment(flight_environment)
+	assert(detached != flight_environment and detached.sky == null and detached.background_mode == Environment.BG_COLOR)
+	assert(detached.reflected_light_source == Environment.REFLECTION_SOURCE_DISABLED)
+	assert(flight_environment.sky != null and flight_environment.background_mode == Environment.BG_SKY)
+	assert(Layers._detached_environment(null) == null)
 	var prepared := detailed.prepare_draw(null, 8, -1)
 	if DisplayServer.get_name() != "headless" and RenderingServer.get_current_rendering_method() == "forward_plus":
 		assert(prepared != null and not detailed.visible)

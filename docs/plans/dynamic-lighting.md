@@ -5,11 +5,11 @@
 Step prefix: **LGT**. Owner: Field World with Visual Quality. The [roadmap](../../ROADMAP.md#graphics-landscape-and-readability) sets project priority.
 
 - **How it works today:** [lighting guide](../LIGHTING.md)
-- **Evidence and sources:** [audit](../research/dynamic-lighting/audit-2026-12-22.md) and [Phase 0 results](../research/dynamic-lighting/phase-0-2026-12-22.md), 22 December 2026
+- **Evidence and sources:** [audit](../research/dynamic-lighting/audit-2026-12-22.md), [Phase 0](../research/dynamic-lighting/phase-0-2026-12-22.md), [Phase 1](../research/dynamic-lighting/phase-1-2026-12-23.md) and [exposure](../research/dynamic-lighting/exposure-2026-12-23.md) results, 22 and 23 December 2026
 
-**Status.** Phase 0 is delivered, except the cost baseline on two devices. No pilot has reviewed it yet. Phases 1 to 6 are not started. Targets and limits marked *proposed* are starting points to test, not results.
+**Status.** Phase 0 is delivered, except the cost baseline on two devices. In Phase 1, LGT-11, LGT-13 and the pool half of LGT-12 are delivered and checked on one real GPU. No pilot has reviewed either phase. Phases 2 to 6 are not started. Targets and limits marked *proposed* are starting points to test, not results.
 
-**Next:** [LGT-11](#phase-1--one-scale-and-one-exposure), then LGT-12 and LGT-13. The [open cost runs](#phase-0--repair-and-measure) can happen at any time.
+**Next:** the open half of [LGT-12](#phase-1--one-scale-and-one-exposure), then LGT-14. The [open cost runs](#phase-0--repair-and-measure) can happen at any time.
 
 ## What we have and what is missing
 
@@ -20,10 +20,9 @@ Step prefix: **LGT**. Owner: Field World with Visual Quality. The [roadmap](../.
 | Gap | What the player sees | Fixed by |
 | --- | --- | --- |
 | Fill light is too strong and comes from everywhere | Pale shadows and a flat underside in daylight at Field World times | LGT-21, LGT-22 |
-| Exposure follows the bright horizon | At blue hour the field is [darker than at night](../research/dynamic-lighting/audit-2026-12-22.md#five-times-of-day) | LGT-13 |
 | Clouds do not block the sun properly | Hard shadows under an overcast sky; a bright aircraft inside a cloud's shade | LGT-23, LGT-24 |
 | Haze does not change colour with distance | Ridges fade to grey by day, and far hills glow orange at dusk | LGT-32 |
-| Lamps use different scales | Each new lamp needs tuning by eye at every hour | LGT-11, LGT-12 |
+| Lenses and halos still have separate limits | Lamp heads differ in brightness by habit, not by power | LGT-12 |
 
 ## Working decisions
 
@@ -85,25 +84,25 @@ Phases 0 to 2 mostly change numbers and data, so they improve **every** renderer
 
 | Step | Work | Done when |
 | --- | --- | --- |
-| **LGT-11** · Lamp data | Put lamp intensities in one data file with value, unit, kind and source. Move one family at a time: aircraft spill, helicopter lamps, runway lamps, pilot-station and veranda lamps, campfire, shelter lights, race lamps, lightning. Use falloff 2 unless a reason is written down | Every real light has an entry. A test fails for a light without one. The [audit table](../research/dynamic-lighting/audit-2026-12-22.md#3-local-lights) shows "Yes" on every row |
-| **LGT-12** · One display limit | Replace the 20 or more separate limits with one shared rule: one value for lenses, one for pools of light. Lamps with a real candela value need no limit on the light they cast; trucks already follow that rule. An exception needs a written reason. Also count lamps per surface: Standard and Mobile light one mesh with at most eight spots and [drop the rest without a warning](../research/dynamic-lighting/phase-0-2026-12-22.md#trucks-and-crash-fire-lgt-02-lgt-03). Monster Car 2 can still pass that limit when it brakes with every lamp on. Remove a limit when LGT-13 makes it unnecessary | One function serves every lamp that still needs a limit. Changing exposure tenfold keeps the order of brightness between lamps |
-| **LGT-13** · Exposure that follows the pilot | Add the sky card, cloud shade, and lamps near the view target to the [calculation](../../app/render/world/world.gd). Weigh the ground more and the horizon band less at twilight. Replace the single power curve with a small table of light level against [target brightness](#target-brightness). Never react to lightning, strobes or a flash. Check two known cases: truck beams are almost invisible at Blue hour, and a night storm leaves the field almost black ([findings](../research/dynamic-lighting/phase-0-2026-12-22.md#new-findings)) | Grey card meets the targets. No visible pumping in a loop past the sun, a pass over the floods or a storm. Two replays give the same exposure |
+| **LGT-11** · Lamp data | **Delivered.** One [data file](../../app/data/lighting/lamps.json) with value, unit, kind and source for every lamp, all with falloff 2. Lightning stays outside: it is a directional light. [Results](../research/dynamic-lighting/phase-1-2026-12-23.md#one-table-for-every-lamp-lgt-11) | Met: a test fails for a lamp without an entry |
+| **LGT-12** · One display limit | **Delivered:** one rule for pools of light, and turf cut into pieces so that [every lamp reaches the ground](../research/dynamic-lighting/phase-1-2026-12-23.md#lamps-that-never-reached-the-ground-lgt-12). **Open:** one rule for lenses and halos. Fewer aircraft spots on the turf on Mobile, where a parked aircraft [hides the pools of the threshold stakes](../research/dynamic-lighting/exposure-2026-12-23.md#stake-pools-that-mobile-drops); Monster Car 2 can also pass eight spots per mesh there. Remove any limit that LGT-13 made unnecessary | One function serves every lamp that still needs a limit. Changing exposure tenfold keeps the order of brightness between lamps |
+| **LGT-13** · Exposure that follows the pilot | **Delivered.** Exposure follows the ground the camera shows, the sky card and the floods in view, through a table of light against [target brightness](#target-brightness). It ignores strobes, lightning and vehicle lamps. [Results](../research/dynamic-lighting/exposure-2026-12-23.md). Cloud shade waits for LGT-24, the race ground's masts are not metered, and truck beams stay faint at Blue hour until LGT-21 | Met in tests: no pumping past the sun, over the floods or in a flash, and two replays agree. Two targets were lowered. **Open:** a pilot's view |
 | **LGT-14** · One route | Send time-of-day snapshots through the same sky calculation as Field World. Remove the 1,000× lamp gain and the fixed night exposure. Until then, repair a small fault: a paused time edit in [main.gd](../../app/main.gd) (`_commit_lighting`) does not update the gain, so lamps stay almost invisible after Day → night. Keep the snapshot's clock, checks and saved configuration | Natural Random at night has a moon and working landing lights. Old configurations still load. This covers the lighting part of [FW-MOON-09](moon.md#open-work-and-owner-decisions); saving the Moon stays there |
 
 ### Target brightness
 
-Linear value of a grey card after exposure, before the tone curve. "Now" is calculated for the Classic sky.
+Linear value of a grey card after exposure, before the tone curve, calculated for the Classic sky.
 
-| Time | Now | Proposed |
-| --- | ---: | ---: |
-| Day, sun 45° | 0.127 | 0.12–0.14 |
-| Sun 5° (near Golden hour) | 0.039 | 0.08 or more |
-| Sunset, 0° | 0.018 | 0.05 or more |
-| Blue hour, −4° | 0.007 | 0.025 or more |
-| Full moon | 0.017 | 0.015–0.025 |
-| No moon, floods off | 0.0005 | 0.003–0.005 |
+| Time | Before LGT-13 | First target | Now |
+| --- | ---: | ---: | ---: |
+| Day, sun 45° | 0.127 | 0.12–0.14 | 0.127 |
+| Sun 5° (near Golden hour) | 0.039 | 0.08 or more | 0.062 |
+| Sunset, 0° | 0.018 | 0.05 or more | 0.039 |
+| Blue hour, −4° | 0.007 | 0.025 or more | 0.024 |
+| Full moon | 0.017 | 0.015–0.025 | 0.017 |
+| No moon, floods off | 0.0005 | 0.003–0.005 | 0.003 |
 
-Night must still feel like night. If a target makes dusk look like day, lower it and record why.
+Golden hour and sunset stop below the first target on purpose. More exposure [bleached the sky](../research/dynamic-lighting/exposure-2026-12-23.md#against-the-targets) and made dusk look like noon. Try again after LGT-21 lowers the sky's share of the light.
 
 ## Phase 2 · Believable daylight
 
@@ -115,8 +114,8 @@ Night must still feel like night. If a target makes dusk look like day, lower it
 | --- | --- | --- |
 | **LGT-22** · Fill light with direction | Replace the flat colour with the light of the drawn sky, which is also [40% weaker](../research/dynamic-lighting/audit-2026-12-22.md#2-light-from-the-sky): blue from above, haze from the side, light returned from the ground below. The sky shader already has a ground half for [Photographic daylight](../VISUAL-QUALITY-PLAN.md#photographic-daylight); extend it to every sky card and Field World time on High, then to Mobile once a test shows that Mobile does not apply exposure twice. The ground's return follows sun, cloud shade and field colour. **Compatibility keeps the flat colour at every Field World time:** it [multiplies sky light by exposure twice](../../app/render/world/sky_state.gd), which would wash out surfaces from dusk on | On High and Mobile, cards facing up, sideways and down give three different, correct values. A down-facing card under the wing keeps at least 25% of the up-facing shaded card (*proposed*) |
 | **LGT-21** · Sun and sky in proportion | Correct what LGT-22 leaves. Raise the sun so the total on the ground stays the same. Aim for sunlit ground 4 to 5 times brighter than shade under a clear sky (today 2.0 to 2.9) | Card ratios within 20% of target. Shadow detail survives on dark aircraft. Pilot contrast is not worse |
-| **LGT-23** · Clouds that block the sun | Drive direct light and shadow strength from cloud cover and thickness. Under full cover the direct share falls below 10%. This replaces the sky card's own sun factor (`sun_intensity`). Ground that already receives cloud shade must not be dimmed twice. Exposure adapts through LGT-13, so storms look heavy, not just dark. Ship together with LGT-43, or vehicles will seem to float | Overcast shows no firm shadow. Building Storm no longer has the hardest shadows. Closes the known defect in [sky and clouds](sky-clouds-weather.md#remaining-work-and-acceptance) |
-| **LGT-24** · Cloud shade on everything | See [three routes](#cloud-shade-on-vehicles-lgt-24). Buildings and trees first, vehicles second | One cloud edge crosses strip, tree, building and wing at matching times. Lamps and sky fill do not dim |
+| **LGT-23** · Clouds that block the sun | Drive direct light and shadow strength from cloud cover and thickness. Under full cover the direct share falls below 10%. This replaces the sky card's own sun factor (`sun_intensity`). Ground that already receives cloud shade must not be dimmed twice. Exposure already follows the sky card at Field World times (LGT-13); give fixed Day the same rule here, so a daytime storm looks heavy, not just dark. Ship together with LGT-43, or vehicles will seem to float | Overcast shows no firm shadow. Building Storm no longer has the hardest shadows. Closes the known defect in [sky and clouds](sky-clouds-weather.md#remaining-work-and-acceptance) |
+| **LGT-24** · Cloud shade on everything | See [three routes](#cloud-shade-on-vehicles-lgt-24). Buildings and trees first, vehicles second | One cloud edge crosses strip, tree, building and wing at matching times. Lamps and sky fill do not dim. Exposure then follows the shade without pumping |
 | **LGT-25** · One tone curve | Compare AgX with raised contrast, ACES and Khronos Neutral on the new light, not the old one. Remove the difference between Golden hour and Evening | One curve for all hours, or a recorded reason for two |
 | **LGT-26** · Make it the default | Merge the winning parts of Photographic daylight into the standard look on each renderer. Keep one switch back to the old Day for a release | Owner and pilot review passed on Standard, Mobile and High |
 

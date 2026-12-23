@@ -151,7 +151,7 @@ func _test_moving_strips(stage: Node3D) -> void:
 		and int(vfx.budget_info().scene_grant.spill_lights) == 0)
 	vfx.advance(1.0, _telemetry(0.0, 10000.0))
 	_check("night exposure cap remains active after attachment", left_light.visible
-		and absf(left_light.light_energy - 0.000005) < 0.0000000001)
+		and absf(left_light.light_energy - Vfx.LampWash.spill_energy(10000.0)) < 0.0000000001)
 	Policy.quality = "low"
 	vfx.advance(1.0, _telemetry())
 	_check("Low quality suppresses transformed spills", not left_light.visible and not right_light.visible

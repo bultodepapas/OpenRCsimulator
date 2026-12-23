@@ -7230,6 +7230,9 @@ msgstr "Résolution du décor du terrain"
 msgid "Building field scenery"
 msgstr "Construction du décor du terrain"
 
+msgid "Drone race ground"
+msgstr "Terrain de course de drones"
+
 msgid "Building field lake"
 msgstr "Construction du lac du terrain"
 
@@ -12517,6 +12520,9 @@ msgstr "Record de course non enregistré"
 
 msgid "T: next race course (back on the pad)."
 msgstr "T : parcours de course suivant (retour sur la plateforme)."
+
+msgid "Club race circuit"
+msgstr "Circuit de course du club"
 
 msgid "Practice oval 1"
 msgstr "Ovale d'entraînement 1"

@@ -27,9 +27,9 @@ const STAKE_REQUIRED: Array[String] = ["points", "height", "intensity", "size"]
 const FLOOD_HEAD_SIZE_M := 0.5
 const POLE_RADIUS_M := 0.07
 ## FW-93: the pilot-station lamp also lights its surroundings with one shadowless warm Omni (starts dark; the night
-## driver in landscape_upgrade/airfield_lighting.gd sets the energy under its display cap, like the veranda pools).
+## driver in landscape_upgrade/airfield_lighting.gd sets its energy from data/lighting/lamps.json, like the veranda pools).
 const PILOT_LAMP_NODE := "PilotStationLamp"
-const PILOT_LAMP_ENERGY := 0.05 # base, before the exposure display cap; art-directed, not a lux claim.
+const LampTable := preload("res://render/lighting/lamp_table.gd")
 const PILOT_LAMP_RANGE_M := 4.5
 const PILOT_LAMP_WHITE_MIX := 0.25 # the light takes the marker's own colour, desaturated toward white.
 const PILOT_LAMP_LIFT_M := 0.35 # above the stake's top so the light clears the slatted barrier; the sprite stays put.
@@ -413,29 +413,40 @@ static func angular_transport(cos_angle: float, half_angle_deg: float, angle_att
 
 ## Illuminance (scene units) at a render-space point, using the pinned engine's radial/cone transport.
 static func illuminance_point(lights: Dictionary, point: Vector3) -> float:
-	return _illuminance(lights, point, Vector3.ZERO)
+	return metered(meter(lights), point)
 
 
 ## Lambertian plane irradiance in scene units at a render-space point (used for analytic runway coverage).
 static func illuminance_surface(lights: Dictionary, point: Vector3, normal: Vector3) -> float:
-	return _illuminance(lights, point, normal.normalized())
+	return metered(meter(lights), point, normal.normalized())
 
 
-static func _illuminance(lights: Dictionary, point: Vector3, normal: Vector3) -> float:
-	var total := 0.0
+## The floods as [position, aim, range, distance attenuation, beam half-angle, angular attenuation, energy], for callers
+## that measure many points (the exposure meter, every frame).
+static func meter(lights: Dictionary) -> Array[Array]:
+	var rows: Array[Array] = []
 	for fx: Dictionary in lights.get("fixtures", []):
 		if fx.type != "flood":
 			continue
 		var pos := _render(fx.north, fx.east, fx.height)
 		var aim := (_render(fx.aim_north, fx.aim_east, float(fx.get("aim_height", 0.0))) - pos).normalized()
-		var to_point := point - pos
+		rows.append([pos, aim, float(fx.range), float(fx.get("distance_attenuation", 1.0)), float(fx.beam_half_angle),
+			float(fx.get("angular_attenuation", 1.0)), float(fx.intensity) / float(lights.conversion)])
+	return rows
+
+
+static func metered(rows: Array[Array], point: Vector3, normal := Vector3.ZERO) -> float:
+	var total := 0.0
+	for row: Array in rows:
+		var to_point: Vector3 = point - (row[0] as Vector3)
 		var d := to_point.length()
-		if d <= 0.0:
+		if d <= 0.0 or d >= float(row[2]):
 			continue
-		var angle := angular_transport(aim.dot(to_point / d), float(fx.beam_half_angle), float(fx.get("angular_attenuation", 1.0)))
-		var radial := radial_transport(d, float(fx.range), float(fx.get("distance_attenuation", 1.0)))
+		var angle := angular_transport((row[1] as Vector3).dot(to_point / d), row[4], row[5])
+		if angle <= 0.0:
+			continue
 		var incidence := 1.0 if normal.is_zero_approx() else maxf(normal.dot(-to_point / d), 0.0)
-		total += float(fx.intensity) / float(lights.conversion) * radial * angle * incidence
+		total += float(row[6]) * radial_transport(d, row[2], row[3]) * angle * incidence
 	return total
 
 
@@ -468,7 +479,8 @@ static func build(lights: Dictionary) -> Node3D:
 			light.light_color = kelvin_color(fx.color_temperature)
 			light.spot_angle = fx.beam_half_angle
 			light.spot_range = fx.range
-			light.spot_attenuation = float(fx.get("distance_attenuation", 1.0))
+			LampTable.lamp("windsock_flood" if str(fx.get("role", "")) == "windsock_flood" else "field_flood").apply_falloff(light)
+			light.spot_attenuation = float(fx.get("distance_attenuation", 1.0)) # the exposure meter reads the same field data
 			light.spot_angle_attenuation = float(fx.get("angular_attenuation", 1.0))
 			light.shadow_enabled = false
 			light.set_meta("role", str(fx.get("role", "")))
@@ -524,7 +536,7 @@ static func _pilot_station_omni(position: Vector3, color: Color) -> OmniLight3D:
 	omni.light_specular = 0.05
 	omni.shadow_enabled = false
 	omni.visible = false
-	omni.set_meta("lu03_base_energy", PILOT_LAMP_ENERGY)
+	LampTable.lamp("pilot_lamp").apply_falloff(omni)
 	omni.set_meta("role", "pilot_station")
 	return omni
 

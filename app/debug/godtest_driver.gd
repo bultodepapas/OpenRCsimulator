@@ -14,6 +14,7 @@ const MAX_TRAJECTORY := 200000
 const DisplayPreferences := preload("res://app_state/display_preferences.gd")
 const AutoGraphicsPolicy := preload("res://render/auto_graphics_policy.gd")
 const GodTestGraphics := preload("res://debug/godtest_graphics.gd")
+const RcTrack := preload("res://physics/ground_vehicle/airfield_track.gd")
 const ShadowSettings := preload("res://render/shadow_settings.gd")
 const ProjectedShadow := preload("res://render/projected_shadow.gd")
 const CueShadow := preload("res://render/shadow.gd")
@@ -216,7 +217,7 @@ func _run() -> void:
 		instrumentation = "frames_diagnostics_pilot_v1", physical_presentation = "not_observed",
 		profile_overrides = {first_flight_hint_seen = true, update_checks = false,
 			window_mode = str(config.get("window_mode", "windowed")), master_volume = 0.0}}
-	for key: String in ["max_fps", "vsync_mode", "render_scale", "dynamic_resolution_fps"]:
+	for key: String in ["max_fps", "vsync_mode", "render_scale", "dynamic_resolution_fps", "rc_track"]:
 		if config.has(key): identity.profile_overrides[key] = config[key]
 	identity.profile_overrides.merge(GodTestGraphics.select(DisplayPreferences.SHADOW_FILE_KEYS, config))
 	if not paint_favorites.is_empty():
@@ -428,6 +429,7 @@ func _prepare_profile(profile_root: String = "user://") -> void:
 		display.set_value("graphics", "render_scale", 100)
 	if config.has("dynamic_resolution_fps"):
 		display.set_value("graphics", "dynamic_resolution_fps", dynamic_resolution_fps)
+	if config.has("rc_track"): display.set_value("graphics", "rc_track", str(config.rc_track))
 	if config.has("max_fps"): display.set_value("graphics", "max_fps", int(config.max_fps))
 	if config.has("vsync_mode"): display.set_value("graphics", "vsync_mode", str(config.vsync_mode))
 	display.set_value("camera", "view", str(config.get("camera", "pilot")))
@@ -655,6 +657,7 @@ func _load_flight(pilot_script: Script) -> bool:
 		return false
 	identity.backend = session.stage_backend_identity()
 	identity.physics = session.stage_backend_status() if session.has_method("stage_backend_status") else identity.backend
+	if not _check_rc_track(session): return false
 	identity.field = {path = str(app.field_path), sha256 = FileAccess.get_sha256(str(app.field_path))}
 	identity.scenery_sha256 = FileAccess.get_sha256("res://data/scenery/default.json")
 	identity.initial_state = Array(session.sim.state)
@@ -668,6 +671,19 @@ func _load_flight(pilot_script: Script) -> bool:
 	await get_tree().process_frame
 	if not running: return false
 	_event("flight_draw_observed", {drawn = Engine.get_frames_drawn()})
+	return true
+
+
+## NK-15b: which terrain the flight really has. A default menu flight at Club carries the RC circuit.
+func _check_rc_track(session: Node) -> bool:
+	var installed := ""
+	if session.has_method("rc_track_identity"): installed = str(session.rc_track_identity())
+	elif config.aircraft == DRONE: installed = RcTrack.identity(session.options.get("rc_track", {}))
+	else: return true
+	identity.rc_track = {requested = str(config.get("rc_track", "default")), identity = installed}
+	if config.has("rc_track") and (config.rc_track != "off") == installed.is_empty():
+		_fail("the RC circuit differs from the requested rc_track=" + str(config.rc_track))
+		return false
 	return true
 
 
@@ -714,6 +730,7 @@ func _load_activity(pilot_script: Script) -> bool:
 			model_variant = str(session.data.identity.variant), data_sha256 = session.source_sha256}
 		identity.backend = {backend = "gdscript_reference", source = "multirotor activity"}
 		identity.physics = session.identity()
+		if not _check_rc_track(session): return false
 		identity.effective_weather = {source = "multirotor session", wind = identity.physics.wind}
 		for _index: int in 3:
 			if activity.view.view_name() == config.camera: break

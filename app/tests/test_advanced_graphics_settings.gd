@@ -143,7 +143,7 @@ func _run() -> void:
 		home_field.set_activation("on")
 		var maximum: Dictionary = home_field.get_meta("scene_light_budget")
 		_check("the Home field applies the preview before Keep", maximum.ok and not maximum.grants.is_empty()
-			and home_field.metered_light(Vector3.ZERO, 0.5) > 0.0)
+			and home_field.metered_light(Vector3(20.0, 0.0, -10.0)) > 0.0)
 	settings._revert()
 	_check("reverting a scene-light preview selects Automatic", settings._scene_lights_picker.selected == 0)
 	settings._scene_lights_picker.select(1)
@@ -152,7 +152,7 @@ func _run() -> void:
 		await process_frame # Home can withdraw aircraft lamps in the same presentation transaction.
 		var essential: Dictionary = home_field.get_meta("scene_light_budget")
 		_check("Essential clears direct field grants and exposure on the same Home world",
-			essential.ok and essential.grants.is_empty() and is_zero_approx(home_field.metered_light(Vector3.ZERO, 0.5)))
+			essential.ok and essential.grants.is_empty() and is_zero_approx(home_field.metered_light(Vector3(20.0, 0.0, -10.0))))
 		home_field.set_activation("auto")
 	settings.keep_changes()
 	_check("Keep records Essential separately from Automatic", DisplayPreferences.load_from(PREFS + ".display").scene_lights == "1")

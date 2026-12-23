@@ -562,6 +562,9 @@ jobs:
           python3 tools/godot/run_checked.py --timeout 90 --out-dir tmp/nk3-ci/checks --label nk3-wreck-clusters \
             --require-text 'native wreck clusters:' -- \
             "$godot" --headless --path app --audio-driver Dummy --script res://tests/test_native_wreck_clusters.gd -- --require-native
+          python3 tools/godot/run_checked.py --timeout 360 --out-dir tmp/nk3-ci/checks --label nk3-rc-circuit \
+            --require-text 'NK15_NATIVE verdict=pass' -- \
+            "$godot" --headless --path app --audio-driver Dummy --script res://tests/test_native_rc_track.gd -- --require-native
           python3 tools/godot/run_checked.py --timeout 180 --out-dir tmp/nk3-ci/checks --label nk3-method-stats \
             --require-text 'NK10_METHOD_STATS_NATIVE verdict=pass' -- \
             "$godot" --headless --path app --audio-driver Dummy --script res://tests/test_native_method_stats.gd -- --require-native
@@ -852,6 +855,9 @@ jobs:
           python tools/godot/run_checked.py --timeout 90 --out-dir tmp/nk4-ci/checks --label nk4-wreck-clusters \
             --require-text 'native wreck clusters:' -- \
             "$godot" --headless --path app --audio-driver Dummy --script res://tests/test_native_wreck_clusters.gd -- --require-native
+          python tools/godot/run_checked.py --timeout 360 --out-dir tmp/nk4-ci/checks --label nk4-rc-circuit \
+            --require-text 'NK15_NATIVE verdict=pass' -- \
+            "$godot" --headless --path app --audio-driver Dummy --script res://tests/test_native_rc_track.gd -- --require-native
           python tools/godot/run_checked.py --timeout 180 --out-dir tmp/nk4-ci/checks --label nk4-method-stats \
             --require-text 'NK10_METHOD_STATS_NATIVE verdict=pass' -- \
             "$godot" --headless --path app --audio-driver Dummy --script res://tests/test_native_method_stats.gd -- --require-native

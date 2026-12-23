@@ -15,8 +15,8 @@ from pathlib import Path
 APP = Path(__file__).resolve().parents[2] / "app"
 LUX = 100_000.0
 CD_M2 = LUX / math.pi
-# sky_state.gd: ADAPT_POWER, ADAPT_MAX_GAIN, moonlight and airglow scales, AMBIENT_ZENITH_SHARE.
-ADAPT_POWER, ADAPT_MAX_GAIN, MOON, FLOOR, ZENITH_SHARE = 0.84, 1.5e5, 2.5e-6, 5e-8, 0.4
+# sky_state.gd: moonlight and airglow scales, AMBIENT_ZENITH_SHARE.
+MOON, FLOOR, ZENITH_SHARE = 2.5e-6, 5e-8, 0.4
 MOON_TINT = (0.62, 0.78, 1.0)
 GREY = 0.18
 
@@ -72,8 +72,22 @@ K_ZENITH, K_HAZE = ratio(ZENITH, ANCHOR["zenith"]), ratio(HAZE, ANCHOR["haze"])
 K_SUN = ratio([c * number("sun_energy") for c in SUN], ANCHOR["sun"])
 MIX = [z * ZENITH_SHARE + h * (1 - ZENITH_SHARE) for z, h in zip(ZENITH, HAZE)]
 K_AMBIENT = ratio([encoded(c * EXPOSURE) for c in MIX], MIX)
-Y_ANCHOR = luminance(ZENITH) + luminance(HAZE) + 0.5 * luminance(times(K_HAZE, ANCHOR["lobe"])) \
-    + luminance(SUN) * math.sin(math.radians(45))
+SKY_STATE = (APP / "render/world/sky_state.gd").read_text(encoding="utf-8")
+METER = [tuple(map(float, pair)) for pair in re.findall(
+    r"Vector2\(([\d.]+), ([\d.]+)\)", re.search(r"const METER_TABLE.*?\]\s*\n", SKY_STATE, re.S).group(0))]
+SKY_MAX, MAX_GAIN = (float(re.search(r"const %s := ([\d.e]+)" % key, SKY_STATE).group(1))
+                     for key in ("METER_SKY_MAX", "ADAPT_MAX_GAIN"))
+
+
+def meter_gain(ground, sky):
+    """sky_state.gd, meter_gain: exposure relative to Day for light on level ground and the brightest sky band."""
+    lux = max(ground, 1e-30) * LUX
+    grey = METER[0][1] if lux >= METER[0][0] else METER[-1][1]
+    for bright, dim in zip(METER, METER[1:]):
+        if dim[0] < lux < bright[0]:
+            grey = dim[1] * (bright[1] / dim[1]) ** (math.log(lux / dim[0]) / math.log(bright[0] / dim[0]))
+    wanted = grey / (GREY * lux / LUX * EXPOSURE)
+    return min(max(min(wanted, SKY_MAX / (max(sky, 1e-30) * EXPOSURE)), 1.0), MAX_GAIN)
 
 
 def state(sun_elevation, moon_elevation=None):
@@ -93,8 +107,10 @@ def state(sun_elevation, moon_elevation=None):
         direct = luminance(times(K_SUN, m["sun"])) * MOON
         horizontal = direct * math.sin(math.radians(moon_elevation))
     ambient = luminance(times(K_AMBIENT, [z * ZENITH_SHARE + h * (1 - ZENITH_SHARE) for z, h in zip(zenith, haze)]))
-    y = luminance(zenith) + luminance(haze) + 0.5 * luminance(times(K_HAZE, s["lobe"])) + horizontal
-    gain = min(max((Y_ANCHOR / max(y, 1e-30)) ** ADAPT_POWER, 1.0), ADAPT_MAX_GAIN)
+    lobe = luminance(times(K_HAZE, s["lobe"]))
+    if m:
+        lobe = max(lobe, luminance(times(K_HAZE, MOON_TINT, [MOON * c for c in m["lobe"]])))
+    gain = meter_gain(horizontal + ambient, luminance(haze) + lobe)
     return direct, horizontal, ambient, luminance(zenith), gain * EXPOSURE
 
 

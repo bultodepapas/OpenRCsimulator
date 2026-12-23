@@ -138,8 +138,9 @@ func _test() -> void:
 	var original_exposure := Exposure.last
 	Exposure.set_value(10000.0)
 	lamps.present(camera, 0.6)
-	_check(is_equal_approx(lamps.stake_lights[0].light_energy * Exposure.last, AirfieldLighting.EDGE_SPILL_DISPLAY_CAP),
-		"high night exposure caps edge spill independently of the flashers")
+	var edge: float = lamps.stake_lamp.energy_of(5.0, 10000.0)
+	_check(lamps.stake_lights.all(func(lamp: Light3D) -> bool: return is_equal_approx(lamp.light_energy, edge)) and edge < 5.0 / 100000.0,
+		"high night exposure bends every stake to the shared pool limit, independently of the flashers")
 	Exposure.set_value(original_exposure)
 	# Put the eye where the white beam points at t = 0 (heading 0: along -Z), level with the lens.
 	camera.global_position = lamps.beacon_at + Vector3(0.0, 0.0, -200.0)

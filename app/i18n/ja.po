@@ -6558,6 +6558,9 @@ msgstr "フィールドの風景を処理中"
 msgid "Building field scenery"
 msgstr "フィールドの風景を構築中"
 
+msgid "Drone race ground"
+msgstr "ドローンレース場"
+
 msgid "Building field lake"
 msgstr "フィールドの湖を構築中"
 
@@ -11596,6 +11599,9 @@ msgstr "レース記録を保存できませんでした"
 
 msgid "T: next race course (back on the pad)."
 msgstr "T: 次のレースコース（パッドに戻ります）。"
+
+msgid "Club race circuit"
+msgstr "クラブレースコース"
 
 msgid "Practice oval 1"
 msgstr "練習用オーバル 1"

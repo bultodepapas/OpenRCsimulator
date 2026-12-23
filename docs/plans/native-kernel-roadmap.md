@@ -42,7 +42,7 @@ Write no C++ for a performance batch until all five hold. A batch that fails rul
 | 1 | [NK-10](#nk-10--cost-ledger) | A measured split of every tick and frame into kernel, crossing, callback, transaction and observer time | Instrument and rows exist for the Windows workstation, [uranio](../research/native-kernel/NK-10/README.md#linux-host-rows-3-december), [megatron](../research/native-kernel/NK-10/README.md#megatron-rows-3-december) and the [M1](../research/native-kernel/NK-10/README.md#m1-rows-3-december). [Linux hull rows](#nk-10--cost-ledger) include timer controls. [Windows production timings](../research/native-kernel/NK-10/2026-12-22-fwu-windows.md) cover four regimes. Detailed Windows hull costs, lake, active-wake loads, further electrical events and rendered frame costs remain open. NK-12 needs cost observations on and a rendered session |
 | 1 | [NK-13](#nk-13--kernel-engineering-baseline) | Pinned flags, protected inlining, warnings, sanitizers and allocation rules for the kernel | Flags and inlining pinned and confirmed by Windows and two Linux builds; CI and macOS pending. The allocation-free steady tick landed with its counter ([record](../research/native-kernel/NK-13/README.md)) and the [audit](../research/native-kernel/NK-13/audit.md) is recorded. Open: warnings as errors, a reproducible library, the thread contract, a Linux or macOS probe |
 | 2 | [NK-11](#nk-11--one-tick-one-context) | A steady tick with no kernel-to-GDScript re-entry and no rebuilt plans | Absorbs NK-6x, NK-6y and the tick side of NK-5h-R2. Landed and on by default: NK-11d, the guard call, pre-tick answers, `rotor_momentum`, the tick context, the clear marker, the [electric](../research/native-kernel/NK-11/README.md#nk-11a--the-electric-step-plan-bound-at-installation) and [glow](../research/native-kernel/NK-11/README.md#nk-11a--the-glow-step-plan-bound-at-installation) plans, the [guard leaf references](../research/native-kernel/NK-11/README.md#guard-leaf-references--packed-leaves-of-read-only-parents-compared-through-held-references), the collision-world and weather freezes and the [glow finish with the engine off](../research/native-kernel/NK-11/README.md#nk-11g--the-glow-finish-answered-with-the-engine-off). Qualified on Windows, Linux and the M1; on Linux the ten switches together save 22–102 µs per tick and every measured row stands at 94–131 µs ([final rows](../research/native-kernel/NK-10/README.md#final-rows-4-december)). Open: the post-tick contact step and the 70–75 µs of each tick spent outside the kernel and its callbacks |
-| 1 | [NK-15](#nk-15--club-circuit-terrain) | Default Club flights on the native stage: the RC car circuit's relief in the kernel | Not started. Measured first row below; design needs an owner decision because it changes the [circuit rule](../decisions/ground-contact.md) |
+| 1 | [NK-15](#nk-15--club-circuit-terrain) | Default Club flights on the native stage, and a cheap hull check over the RC car circuit | 15a and 15c–15f landed and are on by default on Linux. Open in 15g: the Windows gate run, the M1, and the 15b rows on player hardware |
 | 2 | [NK-12](#nk-12--one-endpoint-record) | One native evaluation of each published endpoint, read by every consumer | Absorbs NK-7n and NK-7o. [Inventory](../research/native-kernel/NK-12/README.md) written; not priced, not started |
 | 3 | [NK-M1](#nk-m1--mac-guard-and-setup) | Mac start guard without per-tick serialization; setup priced against the loading target | Start guard and leaf watch landed and measured on the M1: the Mac guard fell from 35.5–38.9 to 13.1–13.6 µs per tick ([record](../research/native-kernel/NK-M1/README.md)). Setup not started. DT-MAC owners |
 | 3 | [NK-14](#nk-14--exactness-tax) | A measured decision on the cost of left-first scalar arithmetic | Closed at the spike: [record](../research/native-kernel/NK-14/README.md) |
@@ -108,27 +108,96 @@ The [design inventory](../research/native-kernel/NK-12/README.md) lists every en
 
 ### NK-15 · Club circuit terrain
 
-**Problem.** The RC car circuit is Automatic, which means on, in every menu flight at Club. `FlightSession._prepare_stage_backend` refuses native whenever a circuit is installed, so an ordinary flight runs the GDScript reference for its whole length, even far from the circuit. Tours, traces and benchmarks leave the circuit off, so their native rows do not describe that flight.
+**Outcome.** An ordinary menu flight at Club, with the RC car circuit shown, runs on the native stage and stays within Gate P everywhere, including low over the circuit.
 
-Physics cost per tick, 23 December 2026, on the Linux development VM. Headless, two sessions of the same aircraft stepped in 24 interleaved blocks of 20 ticks, level at 30 m, no input, no presentation. Both sessions ended in the same state, bit for bit.
+**Status, 23 December 2026.** On Linux a Club flight with the circuit runs entirely on the native stage. Every installer gate is bit-identical, including the new [`rc_track` gate](../../research/native-kernel/rc_track_oracle.gd) (149,833 comparisons), and [test_native_rc_track.gd](../../app/tests/test_native_rc_track.gd) flies the whole fixed-wing catalog on the circuit against the reference. Windows uses the same source and has not run the gates yet. macOS keeps the reference with a circuit.
 
-| Aircraft | Native, circuit off: median (min) | Reference, circuit on: median (min) | At 60 FPS, 4 ticks per frame |
-| --- | --- | --- | --- |
-| Ugly Stik | 101 (88) µs | 1365 (1245) µs | 0.4 → 5.5 ms |
-| P-51D | 153 (134) µs | 2339 (2031) µs | 0.6 → 9.4 ms |
-| Extra 300S | 158 (140) µs | 3088 (2690) µs | 0.6 → 12.4 ms |
+**Problem (before 15c–15f).** The circuit is Automatic, which means on, in every menu flight at Club. `FlightSession._prepare_stage_backend` refused native whenever a circuit was installed. Traces and headless benchmarks leave the circuit off, so their native rows do not describe the flight a player gets. Automatic changed from off to on on 21 December, and GOD TEST tours follow the menu default; the native-required ones fell back to the reference until 15b made the circuit an explicit setting. There are two separate costs:
 
-These rows come from a shared VM. They establish the size of the gap; they are not Gate P rows. Player hardware has not been measured.
+1. **The whole stage runs in GDScript**, for the whole flight, even far from the circuit.
+2. **The hull sweep** ([rc_track_crossing.gd](../../app/physics/rc_track_crossing.gd)) searched every hull point on every tick inside the circuit's padded bounds and below about 8.2 m, at 1.4–5 ms per tick. A native stage does not remove it, because contact resolution runs after the stage. 15a reduces it to 0.11–0.17 ms in flight, but not while the hull is close to raised dirt.
 
-**Direction.** Give the kernel the relief itself. [airfield_geometry.hpp](../../research/rc-monster-truck/native/src/airfield_geometry.hpp) already samples the same course in C++ for the ground vehicles; share that one implementation instead of writing a second.
+Median cost per tick in µs after 15a, 23 December 2026, Linux development VM, headless ([method](../../research/native-kernel/ledger/README.md#club-flights-with-the-rc-circuit), two repeats):
 
-1. Decode the installed circuit at preparation, and put its identity in the configuration guard and the backend text.
-2. Apply it wherever the reference composes terrain: wheels, compressions, substep counts, ground effect and the dirt sweep. Then remove the `_rc_track` refusals in [flight_session.gd](../../app/sim/flight_session.gd) one consumer at a time.
-3. Requalify on Windows, Linux and macOS. Until then a refused preparation keeps today's reference path.
+| Aircraft | Regime | Circuit off, native | Circuit on, reference |
+| --- | --- | ---: | ---: |
+| Ugly Stik | Cruise, 30 m | 160 | 1,825 |
+| | Low pass, 4 m over the circuit | 180 | 3,876 |
+| | Parked on the dirt | 187 | 3,959 |
+| P-51D | Cruise | 223 | 2,627 |
+| | Low pass | 192 | 4,012 |
+| | Parked on the dirt | 194 | 6,830 |
+| Extra 300S | Cruise | 190 | 2,934 |
+| | Low pass | 190 | 4,676 |
+| | Parked on the dirt | 188 | 5,488 |
 
-Switching backend during a flight, native away from the circuit and reference near it, was considered as a shortcut. It is not recommended: a flight log and its checkpoints pin one backend for the whole flight.
+The same rows with 15c–15f installed, same VM and method:
 
-**Done when:** states, contacts, logs and checkpoints match the reference bit for bit airborne, rolling, on every relief feature and across the circuit's bounds, for each installed aircraft family; a changed circuit is refused before use; a default Club flight reports the native backend; and the table above is repeated on player hardware.
+| Aircraft | Regime | Circuit off | Circuit on, native |
+| --- | --- | ---: | ---: |
+| Ugly Stik | Cruise | 153 | 154 |
+| | Low pass | 150 | 164 |
+| | Parked on the dirt | 164 | 172 |
+| P-51D | Cruise | 200 | 241 |
+| | Low pass | 195 | 198 |
+| | Parked on the dirt | 206 | 224 |
+| Extra 300S | Cruise | 189 | 198 |
+| | Low pass | 198 | 202 |
+| | Parked on the dirt | 197 | 203 |
+
+The highest p95 of 120-tick means with the circuit on is 281 µs, against the 500 µs budget.
+
+Before 15a, an earlier probe measured 8,064, 7,701 and 8,176 µs for the low pass. At 60 FPS a frame holds four ticks, so 4 ms per tick still takes 16 ms of a 16.7 ms frame. The VM is shared: these rows size the gap, are not Gate P rows, and player hardware has not been measured.
+
+**Design.**
+
+- **The kernel samples the relief itself.** [airfield_geometry.hpp](../../research/rc-monster-truck/native/src/airfield_geometry.hpp) already evaluates the same course for the trucks. A comparable 30-mound course cost 131 ns per sample on the VM, against 25–29 µs in GDScript. Both libraries compile that one header, so there is no second formula to keep in step. The libraries stay separate; merging them is [ONE-7c](one-engine-propulsion.md).
+- **The reference stays the specification.** Every answer matches it bit for bit, and a circuit the kernel cannot decode refuses before the flight and names the reason.
+- **One backend for the whole flight.** Logs and checkpoints pin it.
+- **Data may change freely; formulas may not.** Moving a mound needs no new library. A new key or a new shape makes the decoder refuse, and a test on the shipped course must fail so that nobody returns players to GDScript unnoticed.
+
+#### Steps
+
+| Step | Work | Done when |
+| --- | --- | --- |
+| **15a** Hull proof, GDScript (**landed**) | Before the per-point search, bound the whole hull at once: `height_upper_bound` over the hull radius plus the tick's motion, against the lowest possible hull point. If nothing can touch, return "no contact". Keep the search for every other tick. | Randomized poses, both course layouts, with and without the lake: no proved tick has a contact in the full search. Rows repeated. Ships alone and helps every backend. The proof does not fire when the hull's bounding circle covers dirt higher than its lowest point: a parked P-51D or Extra still spends 3–5 ms in the search, which 15e removes. |
+| **15b** Stop the blind spot (**tools landed, rows open**) | [circuit_rows.py](../../research/native-kernel/ledger/README.md#club-flights-with-the-rc-circuit) flies a cruise, a low pass and a parked start on the dirt with the circuit off and on. The [`club-circuit`](../../tools/godtest/README.md#rc-car-circuit) tour renders the default flight. Both record the backend that flew. | A default Club flight is a named, repeatable benchmark row on Primis, Uranio and DEVIL. |
+| **15c** Shared sampler (**landed**) | Make the track part of the header generic over its scalar, with `double` for the trucks and the ordered `R` for the kernel. Add the height bounds that 15a and 15e use. Decode against a closed key list. Hash the header in both builders and add the two GDScript references to the kernel's mirrored sources. | Truck results are byte-identical before and after. The kernel oracle matches GDScript over the footprint, every feature edge, adjacent floats, signed zero and malformed input, and catches a mutation. |
+| **15d** Stage consumers (**landed**) | Compose the relief at each point listed below. | Loads, wheel rates, compressions, anchors, substep counts and full trajectories match for every installed fixed-wing propulsion family. |
+| **15e** Native hull sweep (**landed**) | Port the 15a proof and the interval search. Let the kernel's clear marker cover the circuit. | Fraction, point, uncertainty and refusals match over grazing, rolling, bank, lake-edge and budget-exhaustion cases. |
+| **15f** Open the gate (**landed**) | Freeze the circuit when `set_rc_track` accepts it, as for the [collision world](../decisions/native-execution.md#a-sessions-collision-world-is-frozen-on-acceptance), and guard it by identity. Remove the `_rc_track` refusals one consumer at a time, each with its answer counter, behind `native_rc_track_enabled`, off by default. | With the switch on, a Club flight reports native and rule 5's 99% holds. With it off, behavior is unchanged. A changed circuit refuses. |
+| **15g** Qualify and turn on (**Linux passed; Windows, M1 and player hardware open**) | Run the [qualification](#qualification) on Linux and Windows, then macOS. Turn the switch on per platform as each passes. Update the [circuit rule](../decisions/ground-contact.md#the-rc-circuit-is-terrain-under-aircraft-never-decoration) and test the native balloon and flyby with the circuit shown. Then let the native-required GOD TEST tours fly with the circuit. | The 15b rows pass Gate P on each accepted target, and a menu flight reports the native backend. |
+
+**As built.** One library candidate holds 15c–15f. The configuration guard compares the installed circuit on every tick, so 15f did not need to freeze it. `native_rc_track_enabled` is on by default: a platform's library installs only after its own gates pass, and macOS still refuses in [native_macos_domain.gd](../../app/sim/native_macos_domain.gd). An unknown course key is reported to the player as an outdated native build. The [native circuit test](../../app/tests/test_native_rc_track.gd) fails if the shipped course cannot be decoded.
+
+#### Where the relief enters
+
+| Consumer | Reference | Kernel |
+| --- | --- | --- |
+| Wheel frame, normal, dirt grip and rolling factors | `ground_wheels.gd` `frame`, `_track_coefficients` | `nk_wheels.hpp` `wheel_frame`, `wheel_coefficients` |
+| Height reject and compressions | `evaluate`, `compressions` | `wheels_evaluate`, `wheels_compressions` |
+| Aircraft without wheel states | `ground_contact.gd` `_loads_with_lake` | `nk_legacy_ground.hpp`; the flat path must not be taken with a circuit |
+| Wheel anchors | `anchor_step` | `nk_pre_step.hpp` |
+| Contact substeps | `Ground.substeps`, with `max_height_m` | `nk_substeps.hpp` plan and its two `_rc_track` reads in `nk_kernel.cpp` |
+| Ground effect | `_ground_up`, from `environment.ground` | `nk_stage.hpp`, height gate and sample |
+| Endpoint facts, gear collapse, audio rows, glow answers | the `_rc_track.is_empty()` conditions in [flight_session.gd](../../app/sim/flight_session.gd) | the matching `stage_*` answers |
+| Raised dirt against the hull | `_rc_track_hit` | new in 15e |
+
+Walls, bridge, tyres and posts are collision boxes and already pass through the native contact reach. The soft-hull laws stay on the flat datum in both backends.
+
+#### Risks
+
+- **The hull and the wheels must see the same footprint.** The sweep kept its own copy of the circuit's edge and missed the mounds beyond the dirt shoulder until 23 December. [test_rc_track_crossing.gd](../../app/tests/test_rc_track_crossing.gd) now drops a hull point on the whole relief. Port the corrected law, and keep one edge calculation in the shared header.
+- **Scalar order.** The truck build uses plain `double`; the kernel's rule is ordered scalars. Finite results should agree, but the malformed corpus decides.
+- **Old recordings.** Circuit flights recorded on the reference must replay on it. Keep the [original oval](../../app/tests/fixtures/rc_track_oval.json) in the oracle.
+- **macOS.** [native_macos_domain.gd](../../app/sim/native_macos_domain.gd) refuses any circuit in two places. Admit only the stock circuit's identity there, and keep the reference until the M1 passes.
+
+#### Not in this step
+
+- Switching backend during a flight, or replacing the relief with collision boxes.
+- Turning the circuit off by default. Players can already choose Off.
+- A tighter substep height gate. Today the 8.2 m bound applies across the whole field, and a local one would change result bits. Price it after 15g as a versioned law.
+- The FPV quad, which uses the same relief in its own controller loop. On the VM the circuit adds nothing measurable in the air (914 against 944 µs per tick at 3 m), but resting on uneven dirt costs 5,722 against 1,447 µs. Profile that ground case before planning any work.
 
 ### NK-13 · Kernel engineering baseline
 

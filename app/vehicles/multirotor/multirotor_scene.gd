@@ -50,9 +50,11 @@ const DT := 1.0 / 240.0
 const MOTOR_AUDIO := "res://assets/audio/powertrains/electric_quad.wav"
 ## Simulation seconds the crash or depletion aftermath keeps running before the menu opens.
 const AFTERMATH_S := 2.0
-const RACE_TRACK := "res://data/race/tracks/openrc-practice-oval-1.json"
+## DR-42: both courses stand on the club's race ground, front right of the pilot station (scenery/race_venue.gd).
+## The first practice oval and tower sprint stay in data/race/tracks for their recorded flights.
+const RACE_TRACK := "res://data/race/tracks/openrc-club-circuit-1.json"
 ## DR-28/32 courses the pilot cycles with T on this field (each is offered only on the field it was authored for).
-const RACE_TRACKS := [RACE_TRACK, "res://data/race/tracks/openrc-tower-sprint-1.json"]
+const RACE_TRACKS := [RACE_TRACK, "res://data/race/tracks/openrc-tower-sprint-2.json"]
 const OSD_PREFS := "user://multirotor_osd.cfg"
 const READY_TEXT := "Ready. Cycle the arm switch OFF then ON at low throttle."
 const CHANGED_TEXT := "The controller changed: restart on the pad to fly with it."
@@ -232,7 +234,7 @@ func prepare_activity() -> void:
 	add_child(session)
 	# Menu flights follow the saved preference. Direct play uses Automatic unless explicitly overridden.
 	_rc_track = RcTrackOption.resolve(field, departure_managed and not _command_line_launch())
-	var obstacles: Dictionary = CollisionSetup.build(field, _rc_track)
+	var obstacles: Dictionary = CollisionSetup.build(field, _rc_track, _installation())
 	if not obstacles.ok or not session.set_collision_world(obstacles.world):
 		startup_error = "FPV quad obstacle inventory refused: " + "; ".join(obstacles.get("errors", []))
 		_disable()
@@ -413,6 +415,15 @@ func _load_field() -> bool:
 	return true
 
 
+## The visit's club installation for this flight. The session adds the selected course's gates as race solids, so the
+## race ground then brings only its props.
+func _installation() -> Dictionary:
+	var layout: Dictionary = Scenery.options().club_pits
+	if layout.has("race_venue") and not _race_option.is_empty():
+		layout.race_venue = Scenery.ClubPits.RaceVenue.record(false)
+	return layout
+
+
 ## The course path to prepare: `path` when it loads and belongs to the loaded field, else "" (plain free flight).
 func _course_option(path: String) -> String:
 	if path.is_empty():
@@ -460,6 +471,15 @@ func _attach_field(field_node: Node3D) -> void:
 	add_child(field_node)
 	_field_node = field_node
 	_lake_ambience = LakeWorld.ambience_player(field_node)
+	_show_venue_gates()
+
+
+## The race ground draws its gates for every other vehicle; here the course visual draws the selected course, and the
+## ground takes light from it.
+func _show_venue_gates() -> void:
+	var venue := _field_node.get_node_or_null("RaceVenue") if is_instance_valid(_field_node) else null
+	if venue != null and not _race_option.is_empty():
+		venue.use_gates_of(course_visual)
 
 
 ## True when the app was started straight into this activity from the command line (--multirotor=<id>).
@@ -1717,6 +1737,7 @@ func _sync_course_visual() -> void:
 		course_visual.free_nodes()
 		course_visual = null
 	_gate_views = []
+	_show_venue_gates()
 	if session.race == null:
 		_refresh_course_choice()
 	else:
@@ -1791,6 +1812,7 @@ func _build_gates() -> void:
 	var night: float = 1.0 - clampf(float(_lighting.get("sun_energy", 1.0)), 0.0, 1.0)
 	course_visual.build(self, session.course, night)
 	_gate_views = course_visual.gate_views
+	_show_venue_gates()
 
 
 ## Audit: a crossing of the next gate the director could not resolve (oblique or under 1 m/s through the plane, or

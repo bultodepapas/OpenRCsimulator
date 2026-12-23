@@ -240,7 +240,7 @@ func _run() -> void:
 		cv._start_spots.all(func(spot: SpotLight3D) -> bool: return spot.visible and spot.light_energy > 0.0))
 	ScenePolicy.level = saved_level
 	_check("DR-28 the pause menu offers the field's other course", _scene.hud.course_button.visible
-		and _scene.hud.course_button.text == "Course: Practice oval 1", _scene.hud.course_button.text)
+		and _scene.hud.course_button.text == "Course: Club race circuit", _scene.hud.course_button.text)
 	cv.gate_passed(3)
 	cv.update(0.1, {})
 	_check("DR-32 a scored gate flashes white, then fades", float(cv.gate_materials[3][0].get_shader_parameter("flash")) > 0.5)
@@ -249,7 +249,7 @@ func _run() -> void:
 	var racing: bool = await _until(func() -> bool: return _phase() == Director.PHASE_RACING, 1500)
 	await _settle()
 	_check("GO after the countdown with the motors armed: RACING and the lap line on the OSD", racing
-		and s.sim.modes[FC.MODE_MOTOR] == FC.MOTOR_ARMED and _scene.hud.race_label.text.begins_with("Lap 1/3   Gate 1/6"),
+		and s.sim.modes[FC.MODE_MOTOR] == FC.MOTOR_ARMED and _scene.hud.race_label.text.begins_with("Lap 1/3   Gate 1/14"),
 		_scene.hud.race_label.text)
 	_scene.request_race()
 	await _until(func() -> bool: return _phase() == Director.PHASE_ABORTED, 240)
@@ -293,7 +293,7 @@ func _run() -> void:
 	_scene.cycle_course()
 	await _settle()
 	await process_frame
-	var tower: bool = str(s.course.track_id) == "openrc-tower-sprint-1" and str(s.course.identity) != oval
+	var tower: bool = str(s.course.track_id) == "openrc-tower-sprint-2" and str(s.course.identity) != oval
 	_check("T switches to the tower sprint: prepared on the pad, its seven gates drawn at their collision boxes", tower
 		and int(s.sim.tick) == 0 and s.paused and _phase() == Director.PHASE_IDLE
 		and _scene.course_visual.course_identity == str(s.course.identity) and _scene._gate_views.size() == 7
@@ -307,7 +307,7 @@ func _run() -> void:
 	_scene.cycle_course()
 	await _settle()
 	await process_frame
-	_check("T again returns to the practice oval", str(s.course.track_id) == "openrc-practice-oval-1" and _scene._gate_views.size() == 6
+	_check("T again returns to the club circuit", str(s.course.track_id) == "openrc-club-circuit-1" and _scene._gate_views.size() == 14
 		and _scene.find_children("RaceCourse", "Node3D", false, false).size() == 1)
 	_test_result_reset()
 	_scene.race_track = ""

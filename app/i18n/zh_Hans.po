@@ -6453,6 +6453,9 @@ msgstr "正在解析机场景物"
 msgid "Building field scenery"
 msgstr "正在生成机场景物"
 
+msgid "Drone race ground"
+msgstr "无人机竞速场"
+
 msgid "Building field lake"
 msgstr "正在生成机场湖泊"
 
@@ -11545,6 +11548,9 @@ msgstr "比赛记录未保存"
 
 msgid "T: next race course (back on the pad)."
 msgstr "T：下一条比赛赛道（回到起飞台）。"
+
+msgid "Club race circuit"
+msgstr "俱乐部竞速赛道"
 
 msgid "Practice oval 1"
 msgstr "练习椭圆 1"

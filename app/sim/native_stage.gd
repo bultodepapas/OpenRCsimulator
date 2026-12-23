@@ -861,6 +861,13 @@ func clear_contact_step(session: Node, previous: PackedFloat64Array, candidate: 
 		previous_values, candidate_values, mode, store_index, hull_reach))
 
 
+## NK-15e: FlightSession._rc_track_hit's gates and hull sweep for this tick from the installed circuit: [1, fraction,
+## hull point index (-1: no contact), uncertainty], [0] where the sweep refuses the tick, or [] to run the reference.
+func rc_track_hit(previous: PackedFloat64Array, candidate: PackedFloat64Array, hull: PackedFloat64Array) -> PackedFloat64Array:
+	if not _installed or _native == null or _family == "helicopter": return PackedFloat64Array()
+	return _native.stage_rc_track_hit(previous, candidate, hull)
+
+
 ## NK-11 step 6: the session bits of this tick's clear proof for set_flight_tick: 4 (the session's conditions hold), with
 ## 8 for a collision world with proxies and 16 when that world is valid (SceneryCollision._world_is_valid), as
 ## _clear_contact_step computes its mode bits. The bits follow the world by identity, as the reach world does, and

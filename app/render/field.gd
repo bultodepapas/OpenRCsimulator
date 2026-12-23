@@ -33,7 +33,9 @@ const Valley := preload("res://render/landscape_upgrade/valley.gd")
 const DistantRidges = preload("res://render/landscape_upgrade/ridges.gd")
 const Countryside = preload("res://render/landscape_upgrade/countryside.gd")
 const RcTrackField = preload("res://render/rc_track_field.gd")
+const RaceVenueView = preload("res://render/race_venue/race_venue_view.gd")
 const Skyline = preload("res://render/sun/skyline.gd")
+const GroundTiles = preload("res://render/ground_tiles.gd")
 # Legacy fallback separation only; ordinary fields paint their surfaces in the rough ground pass.
 const SURFACE_LIFT: Dictionary = {"rough": 0.0, "mown": 0.015, "runway": 0.03, "rotorpad": 0.015}
 const GROUND_SUBDIVISIONS := 63
@@ -53,6 +55,7 @@ enum _BuildPhase {
 	SCENERY_ATTACH,
 	LAKE_ATTACH,
 	RC_TRACK,
+	RACE_VENUE,
 	CUE_SHADOWS,
 	POPULATION,
 	NEAR_GRASS,
@@ -93,6 +96,7 @@ class _BuildContext:
 	var build_ridges: bool = false
 	var build_countryside: bool = false
 	var rc_track: Dictionary
+	var race_venue := {} # DR-42: the installed race ground's record.
 	var external_circuit := false # Ground vehicles attach their own full-resolution road.
 	var camera_local_trees := false
 	var use_stock_ground := true
@@ -225,6 +229,11 @@ static func _next_build_stage(context: _BuildContext) -> String:
 			_BuildPhase.RC_TRACK:
 				if not context.rc_track.is_empty() and not context.external_circuit:
 					return "RC car circuit"
+				context.phase = _BuildPhase.RACE_VENUE
+				continue
+			_BuildPhase.RACE_VENUE:
+				if not context.race_venue.is_empty():
+					return "Drone race ground"
 				context.phase = _BuildPhase.CUE_SHADOWS
 				continue
 			_BuildPhase.CUE_SHADOWS:
@@ -316,6 +325,8 @@ static func _advance_build(context: _BuildContext) -> void:
 			context.scenery_options.audio = context.standalone_ambience and context.scenery_options.audio
 			# A single detached mask list feeds scenery, the staged meadow and the synchronous fallback.
 			context.extra_grass_exclusions.append_array(RcTrackField.grass_exclusions(context.rc_track))
+			context.race_venue = Scenery.race_venue(context.field, context.scenery_options)
+			context.extra_grass_exclusions.append_array(RaceVenueView.grass_exclusions(context.race_venue))
 			if str(context.field.get("id", "")) == "default":
 				context.field_light_exclusions = _default_field_light_exclusions()
 			var lake_resolution: Dictionary = LakeWorld.resolve(context.field, context.scenery_options)
@@ -328,8 +339,10 @@ static func _advance_build(context: _BuildContext) -> void:
 				# It must not cast a solid lid over the excavated bank and bed.
 				for surface: Dictionary in context.field.surfaces:
 					if surface.type == "rough":
-						(context.result.get_node(surface.id) as MeshInstance3D).cast_shadow = \
-							GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+						var turf := context.result.get_node(surface.id) as MeshInstance3D
+						turf.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+						for tile: Node in turf.find_children("*_tile_*", "MeshInstance3D", false, false):
+							(tile as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			context.phase = _BuildPhase.SCENERY_ATTACH
 		_BuildPhase.SCENERY_ATTACH:
 			var started := Time.get_ticks_usec()
@@ -389,6 +402,11 @@ static func _advance_build(context: _BuildContext) -> void:
 				context.result.set_meta("rc_track_identity", circuit.get_meta("rc_track_identity"))
 				if circuit.has_meta("lighting_material"):
 					context.materials.append(circuit.get_meta("lighting_material") as ShaderMaterial)
+			context.phase = _BuildPhase.RACE_VENUE
+		_BuildPhase.RACE_VENUE:
+			var race_ground := RaceVenueView.build(context.field, context.race_venue)
+			if race_ground != null:
+				context.result.add_child(race_ground)
 			context.phase = _BuildPhase.CUE_SHADOWS
 		_BuildPhase.CUE_SHADOWS:
 			context.scenery_node = context.result.get_node_or_null("Scenery") as Node3D
@@ -573,12 +591,17 @@ static func _build_ground_surface(context: _BuildContext, surface: Dictionary) -
 	# L7: replace the default footprint, never stack hills over the old plane. Small/custom rectangles
 	# retain L5's flat contract. No collision or simulation heights are introduced by this renderer.
 	var far_sectors: Array = []
+	var near_tiles: Array = []
 	if surface.type == "rough" and plane.size == Vector2(40000.0, 40000.0):
 		# The near disc stays on this node; far sectors become children below (_add_horizon_sectors).
 		var pieces: Dictionary = Horizon.split_far(HORIZON_NEAR_RADIUS_M, HORIZON_SECTORS)
 		if not pieces.is_empty() and pieces.inner != null:
 			mesh_instance.mesh = pieces.inner
 			far_sectors = pieces.sectors
+			var cut: Dictionary = GroundTiles.split(pieces.inner) if GroundTiles.needed() else {}
+			if not cut.is_empty():
+				mesh_instance.mesh = cut.outer
+				near_tiles = cut.tiles
 		else:
 			mesh_instance.mesh = Horizon.mesh()
 	mesh_instance.position = Frames.ned_to_render([surface.center_north, surface.center_east,
@@ -589,6 +612,7 @@ static func _build_ground_surface(context: _BuildContext, surface: Dictionary) -
 	if not context.materials.has(mesh_instance.material_override):
 		context.materials.append(mesh_instance.material_override as ShaderMaterial)
 	_add_horizon_sectors(mesh_instance, far_sectors)
+	_add_ground_children(mesh_instance, near_tiles, "tile", false)
 	context.result.add_child(mesh_instance)
 
 
@@ -596,10 +620,14 @@ static func _build_ground_surface(context: _BuildContext, surface: Dictionary) -
 ## the same material and layers, so frustum culling skips the sectors behind the view (Horizon.split_far).
 static func _add_horizon_sectors(ground: MeshInstance3D, sectors: Array) -> void:
 	var report := not sectors.is_empty() and OS.get_environment("OPENRC_RT_HORIZON") == "on"
-	for index: int in sectors.size():
+	_add_ground_children(ground, sectors, "sector", report)
+
+
+static func _add_ground_children(ground: MeshInstance3D, meshes: Array, label: String, report: bool) -> void:
+	for index: int in meshes.size():
 		var sector := MeshInstance3D.new()
-		sector.name = "%s_sector_%02d" % [ground.name, index]
-		sector.mesh = sectors[index]
+		sector.name = "%s_%s_%02d" % [ground.name, label, index]
+		sector.mesh = meshes[index]
 		if report:
 			sector.set_meta("rt_horizon_sector", true)
 		sector.material_override = ground.material_override

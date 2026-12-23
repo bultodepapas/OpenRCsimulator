@@ -61,6 +61,8 @@
 #include "nk_macos_start_guard.hpp"
 #include "nk_stage_snapshot.hpp"
 #include "nk_contact_reach.hpp"
+#include "nk_rc_track_binding.hpp"
+#include "nk_rc_track_crossing.hpp"
 #include "nk_pre_step.hpp"
 #include "nk_tick.hpp"
 #include "nk_glow_voice.hpp"
@@ -708,6 +710,12 @@ bool decode_hull(Decoder &dec, const Dictionary &prepared, nk::HullPrepared &out
 	return true;
 }
 
+// NK-15c: the RC circuit under the wheels and the hull (nk_rc_track_binding.hpp); an empty dictionary is none.
+bool decode_rc_track(Decoder &dec, const Dictionary &track, nk::RcTrackRef &out) {
+	nk::RcTrackDecoder decoder;
+	return decoder.decode(track, out) || dec.fail(decoder.error);
+}
+
 bool layout_int(Decoder &dec, const Dictionary &layout, const char *key, int &out) {
 	if (!layout.has(key) || layout[key].get_type() != Variant::INT) {
 		return dec.fail(std::string("layout.") + key + " must be an int");
@@ -887,6 +895,12 @@ bool decode_stage(Decoder &dec, const Dictionary &config, nk::StageModel &m) {
 	if (!m.ground.lake_valid) m.ground.lake.present = !lake.is_empty();
 	if (m.ground.lake_valid && !decode_lake(dec, lake, m.ground.lake)) {
 		return false;
+	}
+	Dictionary rc_track;
+	if (!dec.dict(config, "rc_track", rc_track, false) || !decode_rc_track(dec, rc_track, m.ground.track)) return false;
+	if (m.ground.track && (!dec.number(config, "rc_relief_min_m", m.rc_relief_min, true) ||
+			!nk::is_finite(m.rc_relief_min) || m.rc_relief_min.v < 0.0)) {
+		return dec.fail("rc_relief_min_m");
 	}
 	if (static_cast<bool>(config["retractable"])) {
 		if (!model.has("landing_gear") || !nk::stage_snapshot_exact(gear, model["landing_gear"])) return dec.fail("retractable snapshot differs from committed model");
@@ -1182,11 +1196,12 @@ class OpenRCNativeKernel : public godot::RefCounted {
 	enum ClearReason : int {
 		kClearAnswer, kClearQuiet, kClearUnbound, kClearStale, kClearDisabled, kClearForeign, kClearGear, kClearNoMass,
 		kClearStore, kClearScenery, kClearLake, kClearWorldInvalid, kClearLakeInputs, kClearSceneryState, kClearTerminal,
+		kClearCircuit,
 		kClearReasonCount
 	};
 	static constexpr const char *kClearReasonNames[kClearReasonCount] = {"answers", "quiet", "unbound", "stale",
 		"disabled", "foreign_callback", "gear", "no_mass_family", "store", "scenery_reach", "lake_reach", "world_invalid",
-		"lake_inputs", "scenery_state", "terminal"};
+		"lake_inputs", "scenery_state", "terminal", "rc_track"};
 	struct ClearPlan {
 		bool ready = false;
 		uint64_t session_id = 0;
@@ -1397,6 +1412,15 @@ protected:
 		godot::ClassDB::bind_method(D_METHOD("wheels_evaluate", "s", "steer", "anchors", "speeds", "brake"),
 			&OpenRCNativeKernel::wheels_evaluate);
 		godot::ClassDB::bind_method(D_METHOD("wheels_compressions", "s"), &OpenRCNativeKernel::wheels_compressions);
+		godot::ClassDB::bind_method(D_METHOD("prepare_rc_track", "track"), &OpenRCNativeKernel::prepare_rc_track);
+		godot::ClassDB::bind_method(D_METHOD("rc_track_bounds"), &OpenRCNativeKernel::rc_track_bounds);
+		godot::ClassDB::bind_method(D_METHOD("rc_track_sample", "north", "east"), &OpenRCNativeKernel::rc_track_sample);
+		godot::ClassDB::bind_method(D_METHOD("rc_track_upper_bound", "north", "east", "reach"),
+			&OpenRCNativeKernel::rc_track_upper_bound);
+		godot::ClassDB::bind_method(D_METHOD("rc_track_crossing", "previous", "candidate", "hull", "minimum_relief", "budget",
+				"prove"), &OpenRCNativeKernel::rc_track_crossing);
+		godot::ClassDB::bind_method(D_METHOD("stage_rc_track_hit", "previous", "candidate", "hull"),
+			NK_TIMED(kStageRcTrackHit, stage_rc_track_hit));
 		godot::ClassDB::bind_method(D_METHOD("prepare_aero", "model"), &OpenRCNativeKernel::prepare_aero);
 		godot::ClassDB::bind_method(D_METHOD("prepare_propeller", "model"), &OpenRCNativeKernel::prepare_propeller);
 		godot::ClassDB::bind_method(D_METHOD("prepare_weather", "config"), &OpenRCNativeKernel::prepare_weather);
@@ -1749,6 +1773,88 @@ public:
 		return out;
 	}
 
+	// NK-15c/15e component entry points for the oracle: the circuit on the ground prepare_ground decoded.
+	Dictionary prepare_rc_track(const Dictionary &track) {
+		Decoder dec;
+		nk::RcTrackRef candidate;
+		const bool ok = ground_ready_ && decode_rc_track(dec, track, candidate);
+		if (ok) ground_.track = candidate;
+		Dictionary out;
+		out["ok"] = ok;
+		out["error"] = ground_ready_ ? String(dec.error.c_str()) : String("ground not prepared");
+		return out;
+	}
+
+	// [max height, north min, north max, east min, east max, mu factor, rolling factor].
+	PackedFloat64Array rc_track_bounds() const {
+		if (!ground_ready_ || !ground_.track) return PackedFloat64Array();
+		const nk::RcTrack &t = *ground_.track;
+		const nk::R out[7] = {t.max_height, t.bounds[0], t.bounds[1], t.bounds[2], t.bounds[3], t.mu_factor, t.rolling_factor};
+		return pack(out, 7);
+	}
+
+	// AirfieldTrack.composed over the prepared field and lake.
+	PackedFloat64Array rc_track_sample(double north, double east) const {
+		if (!ground_ready_ || !ground_.track) return PackedFloat64Array();
+		const nk::GroundSample s = nk::ground_sample(north, east, ground_.surfaces, ground_.lake, ground_.track);
+		const nk::R out[4] = {s.terrain[0], s.terrain[1], s.terrain[2], s.coverage};
+		return pack(out, 4);
+	}
+
+	double rc_track_upper_bound(double north, double east, double reach) const {
+		if (!ground_ready_ || !ground_.track) return nk::kNan;
+		return nk::course::height_upper_bound(ground_.track->geometry, nk::R(north), nk::R(east), nk::R(reach)).v;
+	}
+
+	// RcTrackCrossing.first: [ok (1/0), fraction, hull point index, uncertainty]; [0] where it refuses, [] for a state size.
+	PackedFloat64Array rc_track_crossing(const PackedFloat64Array &previous, const PackedFloat64Array &candidate,
+			const PackedFloat64Array &hull, double minimum_relief, int64_t budget, bool prove) const {
+		if (!ground_ready_ || !ground_.track || !read_state(previous) || !read_state(candidate)) return PackedFloat64Array();
+		return pack_crossing(nk::rc_track_first(previous.ptr(), candidate.ptr(), hull.ptr(), hull.size(),
+			crossing_ground(ground_), minimum_relief, budget, prove));
+	}
+
+	static nk::CrossingGround crossing_ground(const nk::GroundContext &ground) {
+		return {&ground.surfaces, &ground.lake, ground.track.get(), nk::crossing_terrain_gradient(ground.surfaces.values)};
+	}
+
+	static PackedFloat64Array pack_crossing(const nk::CrossingResult &result) {
+		if (!result.ok) return PackedFloat64Array({0.0});
+		return PackedFloat64Array({1.0, result.fraction.v, static_cast<double>(result.index), result.uncertainty.v});
+	}
+
+	// NK-15e: FlightSession._rc_track_hit's gates and sweep on the installed stage's ground, in pack_crossing's shape
+	// (index -1: no contact). Empty: the reference answers (no circuit, or a state or hull the reference must judge).
+	PackedFloat64Array stage_rc_track_hit(const PackedFloat64Array &previous, const PackedFloat64Array &candidate,
+			const PackedFloat64Array &hull) const {
+		nk::CrossingResult result;
+		if (!rc_track_sweep(previous, candidate, hull, result)) return PackedFloat64Array();
+		return pack_crossing(result);
+	}
+
+	bool rc_track_sweep(const PackedFloat64Array &previous, const PackedFloat64Array &candidate,
+			const PackedFloat64Array &hull, nk::CrossingResult &result) const {
+		const nk::GroundContext &ground = stage_.ground;
+		if (!stage_ready_ || heli_stage_ready_ || !ground.track || !ground.surfaces.valid || !ground.lake_valid ||
+				!read_state(previous) || !read_state(candidate) || hull.is_empty() || hull.size() % 3 != 0) {
+			return false;
+		}
+		const nk::CrossingGround sweep = crossing_ground(ground);
+		if (nk::rc_track_out_of_reach(previous.ptr(), candidate.ptr(), hull.ptr(), hull.size(), sweep)) {
+			result = {true, nk::kInf, -1, 0.0};
+		} else {
+			result = nk::rc_track_first(previous.ptr(), candidate.ptr(), hull.ptr(), hull.size(), sweep,
+				stage_.rc_relief_min, nk::kCrossingMaxIntervals, true);
+		}
+		return true;
+	}
+
+	// The installed ground carries the session's circuit: the configuration guard proves its content each tick, so a
+	// per-tick reader only checks that both have one or neither does.
+	bool rc_track_matches(const Variant &track) const {
+		return track.get_type() == Variant::DICTIONARY && Dictionary(track).is_empty() == !stage_.ground.track;
+	}
+
 	bool surface_table_is_valid(const PackedFloat64Array &surfaces) const {
 		std::vector<double> values;
 		if (!surfaces.is_empty()) values.assign(surfaces.ptr(), surfaces.ptr() + surfaces.size());
@@ -1757,7 +1863,7 @@ public:
 
 	// NK-8b: GroundTerrain.sample(north, east, surfaces) without a lake, for render callers, from the installed
 	// fixed-wing stage's prepared ground when `surfaces` holds that table's exact bytes; empty otherwise (the caller
-	// samples in GDScript). An empty table is GDScript's flat fixture and stays there.
+	// samples in GDScript). An empty table is GDScript's flat fixture and stays there. The caller adds the RC circuit.
 	PackedFloat64Array stage_terrain_sample(double north, double east, const PackedFloat64Array &surfaces) const {
 		if (!stage_ready_ || heli_stage_ready_) return PackedFloat64Array();
 		const nk::SurfaceTable &table = stage_.ground.surfaces;
@@ -2492,13 +2598,16 @@ public:
 		const Variant law = support.get("geometry_law", Variant());
 		const Variant prepared = support.get("surfaces", Variant());
 		const Variant regions = support.get("regions", Variant());
-		if (!same_table(surfaces) || ok.get_type() != Variant::BOOL || !static_cast<bool>(ok) ||
+		// NK-15: with the RC circuit sample_support refuses before it reads its table, so nothing here is compared.
+		const bool refused = static_cast<bool>(ground->track);
+		if (!refused && (!same_table(surfaces) || ok.get_type() != Variant::BOOL || !static_cast<bool>(ok) ||
 				format.get_type() != Variant::STRING || godot::String(format) != godot::String("openrc-ground-support v1") ||
 				law.get_type() != Variant::STRING || godot::String(law) != godot::String("legacy-field-relief-v1") ||
 				prepared.get_type() != Variant::PACKED_FLOAT64_ARRAY || !same_table(prepared) ||
-				regions.get_type() != Variant::ARRAY) {
+				regions.get_type() != Variant::ARRAY)) {
 			return out;
 		}
+		const godot::Array region_rows = refused ? godot::Array() : godot::Array(regions);
 		if (!row_keys_) row_keys_ = std::make_unique<nk::sound::RowKeys>();
 		godot::Array audio;
 		int64_t count = 0;
@@ -2507,16 +2616,18 @@ public:
 			// lake route checks reach + the table's height bound, the plain route reach alone.
 			const nk::R down = s[2];
 			const nk::R reach = ground->gear.reach;
-			if (!(-down > reach + nk::max_height_validated(table)) || !(-down > reach)) return out;
+			// NK-15: with the RC circuit every contact takes the sampled route, whose bound adds the course's.
+			if (!(-down > reach + nk::max_height_validated(table) + nk::rc_track_max_height(ground->track)) ||
+					!(-down > reach)) return out;
 			if (!endpoint_frames(s, steer, arms, *ground, audio_frames_)) return out;
 			count = static_cast<int64_t>(audio_frames_.size());
 			audio = nk::sound::band_rows(*row_keys_, s, audio_frames_, arms, ids, reference_load, time_s, table,
-				ground->lake, regions);
+				ground->lake, region_rows, refused);
 		} else {
 			count = static_cast<int64_t>(rows[1]);
 			if (rows.size() != 2 + count * nk::kWheelRowSize) return out;
 			audio = nk::sound::loaded_rows(*row_keys_, s, rows.ptr() + 2, count, arms, ids, reference_load, time_s, table,
-				ground->lake, regions);
+				ground->lake, region_rows, refused);
 		}
 		if (audio.size() != count) return out;
 		out.append_array(audio);
@@ -2973,7 +3084,7 @@ public:
 		load(s, state);
 		nk::Air air;
 		if (!nk::pre_step_air(state, nk::R(time_s), facts_aux_, stage_, air)) return PackedFloat64Array();
-		const nk::Vec3 terrain = nk::terrain_sample_validated(state[0], state[1], ground.surfaces, ground.lake);
+		const nk::Vec3 terrain = nk::ground_sample(state[0], state[1], ground.surfaces, ground.lake, ground.track).terrain;
 		bool collapsed = false;
 		for (int64_t i = 0; i < compressions.size(); ++i) {
 			const double limit = ground.gear.contacts[static_cast<size_t>(i)].max_compression.v;
@@ -3122,6 +3233,10 @@ public:
 			{"1e-30", nk::kGd1eMinus30}, {"1.0e-30", 1.0e-30},
 			// NK-6q: scenery_collision.gd _state_is_valid.
 			{"1.0e-9", 1.0e-9},
+			// NK-15: physics/ground_vehicle/airfield_track.gd and physics/rc_track_crossing.gd.
+			{"5.960464477539063e-8", nk::kCrossingFractionTolerance}, {"9.094947017729282e-13", nk::kCrossingLeafWidth},
+			{"1.0e-12", nk::kCrossingRounding}, {"1.0e-6", nk::kCrossingPoseResolution},
+			{"0.85", 0.85}, {"3.5", 3.5}, {"1e-12", 1e-12}, {"12.0", 12.0}, {"6.0", 6.0}, {"4.0", 4.0},
 			// NK-7a: audio/soundscape_model.gd, wildlife.gd and powertrain_audio.gd (nk_soundscape.hpp).
 			{"300.0", 300.0}, {"380.0", 380.0}, {"0.65", 0.65}, {"293.15", 293.15}, {"273.16", 273.16},
 			{"101325.0", 101325.0}, {"16000.0", 16000.0}, {"6.8346", 6.8346}, {"1.261", 1.261}, {"4.6151", 4.6151},
@@ -3856,6 +3971,11 @@ public:
 				if (!scenery_state_valid(previous) || !scenery_state_valid(candidate)) return -kClearSceneryState;
 			}
 		}
+		if (stage_.ground.track) {
+			// NK-15e: _rc_track_hit finds nothing. A contact, a refused sweep or an unanswered one runs the reference step.
+			nk::CrossingResult crossing;
+			if (!rc_track_sweep(previous, candidate, hull, crossing) || !crossing.ok || crossing.index >= 0) return -kClearCircuit;
+		}
 		if (sampled && (mode & 128) != 0 && state_valid(candidate) && -candidate[2] <= hull_reach) {
 			// The soft hull terminal at the contact sample's fraction 0 (NK-6h, NK-6i).
 			int64_t quiet = 0;
@@ -3944,7 +4064,7 @@ public:
 	}
 
 	// NK-6u: the session's own substep count for this tick from its plan, or -1 when its callback must decide: another
-	// owner's callback, an RC-track overlay, or a tick the plan does not cover (nk_substeps.hpp).
+	// owner's callback, an RC circuit the stage does not hold, or a tick the plan does not cover (nk_substeps.hpp).
 	int64_t tick_substeps(const godot::Callable &policy, const godot::Callable &joint, const godot::Callable &plain,
 			const nk::StageResult &current, const nk::R *combined, int size, const PackedFloat64Array &aux, double dt) const {
 		if (!substep_plan_.ready || !substep_names_) return -1;
@@ -3956,7 +4076,7 @@ public:
 		const nk::OutsideMark outside = nk::outside_begin(method_timer_);
 		const Variant track = session->get(n.rc_track);
 		nk::outside_end(method_timer_, outside, nk::Outside::kEngine);
-		if (track.get_type() != Variant::DICTIONARY || !Dictionary(track).is_empty()) return -1;
+		if (!rc_track_matches(track)) return -1;
 		const bool electric = policy.is_valid() && policy == godot::Callable(session, n.electric);
 		nk::SubstepPreview preview;
 		if (use_joint && current.has_preview) {
@@ -4061,7 +4181,8 @@ public:
 
 	// NK-11a: native_electric_step_plan(combined, dt) for the bound session's own _electric_step: the binding plus the
 	// contact pieces, counted from the NK-6u plan, the tick's body and its aux. false leaves the plan to the session:
-	// another owner, native_electric_step_enabled cleared, no substep plan for the session, or an RC-track overlay.
+	// another owner, native_electric_step_enabled cleared, no substep plan for the session, or an RC circuit the
+	// stage does not hold.
 	bool tick_electric_plan(godot::Object *owner, const PackedFloat64Array &state, const PackedFloat64Array &aux,
 			double dt, int64_t (&out)[4]) {
 		static const godot::StringName k_enabled("native_electric_step_enabled");
@@ -4077,7 +4198,7 @@ public:
 				outside = nk::outside_begin(method_timer_);
 				const Variant track = owner->get(substep_names_->rc_track);
 				nk::outside_end(method_timer_, outside, nk::Outside::kEngine);
-				if (track.get_type() != Variant::DICTIONARY || !Dictionary(track).is_empty()) return false;
+				if (!rc_track_matches(track)) return false;
 				nk::R body[kStateSize];
 				load(state, body);
 				count = nk::substep_gear_count(substep_plan_, body, aux.ptr(), aux.size(), nk::R(dt));
@@ -4177,7 +4298,7 @@ public:
 		}
 		if (ok) {
 			const Variant track = owner->get(k_track);
-			ok = track.get_type() == Variant::DICTIONARY && Dictionary(track).is_empty();
+			ok = rc_track_matches(track);
 		}
 		if (ok) {
 			const Variant endpoint = owner->get(k_endpoint);

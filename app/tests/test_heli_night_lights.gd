@@ -36,7 +36,7 @@ func run() -> void:
  check("night exposes both rotors, body and ground lamp",kit.visible and kit._rotors.size()==2 and kit._landing.visible and kit._beacon.visible)
  check("navigation follows aircraft coordinates",kit.get_node("nav_port").position.x<0 and kit.get_node("nav_starboard").position.x>0 and kit.get_node("nav_tail").position.z>0)
  check("landing cone aims forward and down",(-kit._landing.basis.z).y<-.5 and (-kit._landing.basis.z).z<-.5 and not kit._landing.shadow_enabled)
- check("local lights are exposure bounded",kit._landing.light_energy*2000<=.12001 and kit._nav_spots.all(func(s: SpotLight3D) -> bool: return s.light_energy*2000<=.09001))
+ check("local lights are exposure bounded",is_equal_approx(kit._landing.light_energy,kit._landing_lamp.energy(2000.0)) and kit._nav_spots.all(func(s: SpotLight3D) -> bool: return is_equal_approx(s.light_energy,kit._nav_lamp.energy(2000.0))))
  check("canopy strip follows multiple surface stations",kit.get_node("canopy_port").mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX].size()>=72)
  var saved_level:=ScenePolicy.level
  var saved_inherited:=ScenePolicy.inherited_aircraft_quality

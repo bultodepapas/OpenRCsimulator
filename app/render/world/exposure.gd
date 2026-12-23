@@ -9,6 +9,8 @@ const DAY := 0.6
 static var last := DAY
 ## LGT-04: factor applied to light before it is stored (stored_light.gd). An unshaded StandardMaterial3D must use it.
 static var stored := 1.0
+## Render-space point the eye is adapted to: the vehicle. INF until a world with a changing sky has a view.
+static var view_target := Vector3.INF
 static var _registered := false
 
 

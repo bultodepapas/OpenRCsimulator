@@ -67,6 +67,8 @@ def parser():
         command.add_argument("--sky", choices=sorted(catalog.SKIES))
         command.add_argument("--start", choices=("runway", "airborne", "hand_launch", "track"))
         command.add_argument("--landscape", choices=("club_field", "green_paradise"))
+        command.add_argument("--rc-track", choices=catalog.RC_TRACK_CHOICES,
+                             help="RC car circuit at Club Field; the product default is on")
         command.add_argument("--resolution", default=None, help="1920x1080 is primary")
         shadows = command.add_argument_group("shadow overrides", "Omitted options keep the selected graphics policy.")
         for key, values in catalog.SHADOW_CHOICES.items():
@@ -520,12 +522,14 @@ def _cadence_pairs(args, overrides: dict) -> list[dict]:
     for name in args.scenarios:
         fixed = catalog.scenario(name, dict(settings, dynamic_resolution_fps=0))
         fixed["require_native"] = fixed["aircraft"] != catalog.AIRSHIP
+        if fixed["aircraft"] in catalog.AIRCRAFT:
+            fixed.setdefault("rc_track", "off")
         cases.extend((fixed, dict(fixed, dynamic_resolution_fps=args.cadence_pair)))
     return cases
 
 
 def plan(args) -> list[dict]:
-    overrides = {key: getattr(args, key) for key in ("aircraft", "paint", "time", "weather", "sky", "start", "landscape", "scene_detail", *catalog.SHADOW_CHOICES, "camera", "entry", "seed", "cycles", "sample_s", "pause_s", "timeout_s", "phase_timeout_s", "headless", "rendering_method", "rendering_driver", "render_thread", "window_mode", "max_fps", "vsync_mode", "graphics", "render_scale", "dynamic_resolution_fps", "dynamic_resolution_source", "fail_fast") if getattr(args, key, None) is not None}
+    overrides = {key: getattr(args, key) for key in ("aircraft", "paint", "time", "weather", "sky", "start", "landscape", "rc_track", "scene_detail", *catalog.SHADOW_CHOICES, "camera", "entry", "seed", "cycles", "sample_s", "pause_s", "timeout_s", "phase_timeout_s", "headless", "rendering_method", "rendering_driver", "render_thread", "window_mode", "max_fps", "vsync_mode", "graphics", "render_scale", "dynamic_resolution_fps", "dynamic_resolution_source", "fail_fast") if getattr(args, key, None) is not None}
     if args.resolution:
         try:
             overrides["resolution"] = [int(n) for n in args.resolution.lower().split("x")]

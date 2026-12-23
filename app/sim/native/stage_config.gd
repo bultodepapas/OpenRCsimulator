@@ -29,6 +29,8 @@ static func config_for(session: Node) -> Dictionary:
 		surfaces = session.ground_surfaces,
 		lake = lake,
 		lake_valid = lake.is_empty() or LakeSurface.is_valid_definition(lake),
+		# NK-15: the RC circuit under the wheels and the hull, and the least relief its hull sweep counts as solid.
+		rc_track = session._rc_track, rc_relief_min_m = float(constants.get("RC_RELIEF_MIN_M", NAN)),
 		hull = session._hull_contact,
 		soft_hull = session.soft_hull_contacts,
 		density = session.air_density(),

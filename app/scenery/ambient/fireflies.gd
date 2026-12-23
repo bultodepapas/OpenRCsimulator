@@ -16,12 +16,13 @@ const LightingPolicy := preload("res://render/lighting/lighting_policy.gd")
 const StaticCasters := preload("res://render/ray_tracing/static_casters.gd")
 const SHADER := preload("res://scenery/ambient/fireflies.gdshader")
 const Exposure := preload("res://render/world/exposure.gd")
+const LampTable := preload("res://render/lighting/lamp_table.gd")
 
 const NATIVE_CLASS := &"OpenRCNativeFireflies"
 const NODE_NAME := "Fireflies"
 ## Peak luminous intensity of one flash, cd (Coblentz 1912: 1/400 cd typical). A 2026 photon count puts it up to
 ## ~100x lower; this keeps the classical measurement, which matches what observers report seeing on near leaves.
-const INTENSITY_CD := 0.0025
+static var intensity_cd := LampTable.lamp("firefly").candela()
 ## Equivalent lantern disc, m.
 const LANTERN_M := 0.004
 ## Lux per scene unit (app/data/fields/lights.json "conversion"), used when the lights file is unavailable.
@@ -208,7 +209,7 @@ func _build_draw() -> void:
 	_bugs.multimesh = mm
 	_material = ShaderMaterial.new()
 	_material.shader = SHADER
-	_material.set_shader_parameter(&"radiance", INTENSITY_CD / (pow(LANTERN_M * 0.5, 2.0) * _conversion))
+	_material.set_shader_parameter(&"radiance", intensity_cd / (pow(LANTERN_M * 0.5, 2.0) * _conversion))
 	_material.set_shader_parameter(&"size_m", LANTERN_M)
 	_material.set_shader_parameter(&"male_color", MALE_COLOR)
 	_material.set_shader_parameter(&"female_color", FEMALE_COLOR)
@@ -225,7 +226,7 @@ func _build_lights() -> void:
 		light.name = "FireflyLight%d" % i
 		light.set_meta("role", "firefly")
 		light.omni_range = LIGHT_RANGE_M
-		light.omni_attenuation = 1.0
+		LampTable.lamp("firefly").apply_falloff(light)
 		light.light_size = LANTERN_M
 		light.shadow_enabled = false # the ray-tracing lane traces it; raster keeps it shadowless
 		light.light_energy = 0.0
@@ -270,7 +271,7 @@ func present(camera: Camera3D, sim_time_s: float, lighting: Dictionary, sky_conf
 		if lent < LIGHT_POOL and frame[k + 5] <= LIGHT_RADIUS_M:
 			var light := _lights[lent]
 			light.global_position = at
-			light.light_energy = INTENSITY_CD / _conversion * strength
+			light.light_energy = intensity_cd / _conversion * strength
 			light.light_color = FEMALE_COLOR if female else MALE_COLOR
 			light.visible = true
 			lent += 1

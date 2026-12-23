@@ -1008,7 +1008,10 @@ def report(directory: Path, *, write: bool = True, on_chunk=None) -> dict:
                 coverage = "partial"
     watched = watch_report(directory, execution, runtime, problems) if manifest.get("watch_frames") else {"status": "not_requested"}
     if manifest.get("require_native") and requested_rendered and runtime.get("identity", {}).get("backend", {}).get("backend") != "native":
-        problems.append("rendered performance workload requires actual native physics; reference fallback was observed")
+        status = runtime.get("identity", {}).get("physics")
+        reason = status.get("reason") if isinstance(status, dict) else None
+        cause = f" ({reason})" if isinstance(reason, str) and reason else ""
+        problems.append("rendered performance workload requires actual native physics; reference fallback was observed" + cause)
     # A loss inside startup precedes any flight session (macOS can briefly move focus
     # while the window is created); the driver then requires a focused window before
     # selection, and later losses or pauses still fail.
@@ -1243,7 +1246,7 @@ def compare(baseline: Path, candidate: Path, phase_name: str | None = None, *, v
                 reasons.append("other display settings differ")
     if {k: v for k, v in manifests[0].items() if k not in ignored} != {k: v for k, v in manifests[1].items() if k not in ignored}:
         reasons.append("requested workload differs")
-    for key in ("actual_resolution", "viewport_size", "selection", "backend", "scenery_sha256", "field", "pilot", "camera", "effective_weather", "effective_lighting", "effective_sky", "graphics"):
+    for key in ("actual_resolution", "viewport_size", "selection", "backend", "rc_track", "scenery_sha256", "field", "pilot", "camera", "effective_weather", "effective_lighting", "effective_sky", "graphics"):
         values = [rt.get("identity", {}).get(key) for rt in runtimes]
         if key == "graphics" and varied:
             # Preserve the original recommendation, policy inputs and all unvaried settings.

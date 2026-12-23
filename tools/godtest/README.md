@@ -77,7 +77,7 @@ fixed rosters and phases, so they refuse `--phase` or `--vehicle` overrides; `ca
 
 | Group | Options |
 | --- | --- |
-| Conditions | `--vehicle` (or `--aircraft`), `--start runway\|airborne\|hand_launch\|track`, `--landscape club_field\|green_paradise`, `--time`, `--weather`, `--sky`, `--seed`; `--paint ID` (`run` only) |
+| Conditions | `--vehicle` (or `--aircraft`), `--start runway\|airborne\|hand_launch\|track`, `--landscape club_field\|green_paradise`, `--rc-track auto\|on\|off`, `--time`, `--weather`, `--sky`, `--seed`; `--paint ID` (`run` only) |
 | Display | `--headless`, `--resolution` (1920x1080), `--window-mode windowed\|borderless`, `--camera`, `--max-fps` (0 is uncapped), `--vsync-mode` |
 | Rendering | `--rendering-method`, `--rendering-driver`, `--render-thread`, `--scene-detail`, `--render-scale 100\|85\|75\|67\|50`, `--dynamic-resolution-fps`, `--dynamic-resolution-source`, [shadow options](#compare-in-game-shadows) |
 | Graphics policy | `--graphics fixed` (default) keeps the comparison workload; `automatic` uses the product's own choice for this GPU |
@@ -103,6 +103,7 @@ fixed rosters and phases, so they refuse `--phase` or `--vehicle` overrides; `ca
 | `ugly-club-short` | Stik takeoff, climb, flag, pause and right circuit. |
 | `stik-club` | Take off, turn right, cross the pavilion westbound and stabilize. |
 | `jet-circuit`, `runway-menus` | Avanti right circuit; one tour case with a runway circuit and menus. |
+| `club-circuit` | The flight a player gets by default: the Stik flies around the runway with the [RC car circuit](#rc-car-circuit) installed. |
 | `transitions`, `green-paradise` | Settings and environment changes; a flight at the second landscape. |
 | `porter-pass`, `mustang-pass` | Short airborne flights. |
 | `big-gasser-pass`, `mega-stick-pass` | Short airborne flights of **experimental** aircraft. See [Big Gasser flight limits](../../docs/research/big-gasser/2026-12-16-flight.md). |
@@ -124,6 +125,19 @@ Only the stock Stik has takeoff, aerobatic and landing profiles. Pass criteria f
 - **`blimp-turn`:** within 50 m of the pilot, above 3 m, finishing within 12 m. Event ticks are in `pilot.maneuver`.
 - **`stik-club`:** within 220 m of the pilot, crossing at 30–60 m, within 60 simulation seconds. The report checks the gates
   against `trajectory.csv`.
+
+### RC car circuit
+
+Flights from Home have the RC car circuit at Club Field by default, and scenarios follow that default. Native fixed-wing physics
+flies it on Linux and Windows with a current native library. On macOS such a flight runs on the GDScript reference
+([NK-15](../../docs/plans/native-kernel-roadmap.md#nk-15--club-circuit-terrain)).
+
+- Comparable baselines keep `rc_track: off`: `runway-menus`, `performance-tour`, the two airplane cases of
+  `graphics-standard`, and airplane `--cadence-pair` runs. Their frame rates do not describe a default Club flight. `run
+  runway-menus --rc-track on` measures that flight and still requires native physics, so it fails on macOS.
+- `club-circuit` measures the default flight. `--rc-track` selects the circuit for other airplane and FPV scenarios.
+- `SETUP` in the summary shows the backend and circuit that were flown; `identity.rc_track` has the course identity. A flight that
+  differs from the request fails.
 
 ### Compare fixed and adaptive resolution
 

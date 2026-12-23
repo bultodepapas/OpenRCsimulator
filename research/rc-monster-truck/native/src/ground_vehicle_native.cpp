@@ -69,6 +69,7 @@ bool read_earthworks(const godot::Dictionary &dictionary, openrc::airfield_geome
 			!read_number(dictionary, "mound_cap_m", cap) ||
 			track.berm_back < track.shoulder || track.berm_back > 6.0 ||
 			track.relief_margin < track.berm_back || track.relief_margin > 8.0 || cap < 0.0 || cap > 3.0) return false;
+	track.mound_cap = cap;
 	const godot::Variant value = lookup(dictionary, "mounds");
 	if (value.get_type() != godot::Variant::ARRAY) return false;
 	const godot::Array mounds = static_cast<godot::Array>(value);

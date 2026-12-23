@@ -16,6 +16,9 @@ const Frames := preload("res://render/frames.gd")
 const Exposure := preload("res://render/world/exposure.gd")
 const LandscapeOptions := preload("res://render/landscape_upgrade/options.gd")
 
+## Ground that a Club flood lights (render space).
+const LIT_GROUND := Vector3(20.0, 0.0, -10.0)
+
 var _failures := 0
 var _count := 0
 
@@ -272,41 +275,49 @@ func _initialize() -> void:
 	_check("toward dark: slower, at ADAPT_TO_DARK_PER_S",
 		absf(log(back) - (log(World.view_exposure(dark)) + (log(light_goal) - log(World.view_exposure(dark))) * k_dark)) < 0.021, "%f" % back)
 	_check("the light shaders see the exposure in use", is_equal_approx(Exposure.last, env.tonemap_exposure))
-	_check("looking down at the lit field lowers the exposure", World.view_exposure(dark, 1.0) < World.view_exposure(dark, 0.0) * 0.5)
+	var over_lit := Camera3D.new()
+	adapt_holder.add_child(over_lit)
+	over_lit.look_at_from_position(LIT_GROUND + Vector3(0.0, 8.0, 6.0), LIT_GROUND, Vector3.UP)
+	_check("looking down at the lit field lowers the exposure", World.view_exposure(dark, over_lit) < World.view_exposure(dark) * 0.5)
+	var over_dark := Camera3D.new()
+	adapt_holder.add_child(over_dark)
+	over_dark.look_at_from_position(Vector3(300.0, 8.0, 306.0), Vector3(300.0, 0.0, 300.0), Vector3.UP)
+	_check("looking down at dark ground does not, wherever the floods are", World.view_exposure(dark, over_dark) == World.view_exposure(dark))
 	# Zero-gain daylight must ignore target/ground lighting, then resume it immediately at dusk.
 	# Retain the night adaptation state here to make any leaked artificial term observable.
 	var saved_sun_elevation: float = Atmosphere.state.sun_elevation_deg
 	var saved_profile: String = World._night_profile
-	var powered_exposure := World.view_exposure(lit, 1.0)
+	var powered_exposure := World.view_exposure(lit, over_lit)
 	World._night_profile = "off"
-	var unlit_exposure := World.view_exposure(lit, 1.0)
+	var unlit_exposure := World.view_exposure(lit, over_lit)
 	World._night_profile = saved_profile
 	for elevation: float in [3.0, 3.001, 45.0]:
 		Atmosphere.state.sun_elevation_deg = elevation
 		_check("automatic daylight switch excludes both field contributions at %.3f degrees" % elevation,
-			World.view_exposure(lit, 1.0) == unlit_exposure)
+			World.view_exposure(lit, over_lit) == unlit_exposure)
 	World.set_night_options(saved_profile, false, "on")
-	_check("forced daylight floods enter the eye target", is_equal_approx(World.view_exposure(lit, 1.0), powered_exposure))
+	_check("forced daylight floods enter the eye target", is_equal_approx(World.view_exposure(lit, over_lit), powered_exposure))
 	World.set_night_options(saved_profile, false, "off")
 	Atmosphere.state.sun_elevation_deg = -4.0
-	_check("forced-off night floods leave the eye target dark", is_equal_approx(World.view_exposure(lit, 1.0), unlit_exposure))
+	_check("forced-off night floods leave the eye target dark", is_equal_approx(World.view_exposure(lit, over_lit), unlit_exposure))
 	World.set_night_options(saved_profile, false, "auto")
 	_check("artificial adaptation resumes after crossing from day to night",
-		World.view_exposure(lit, 1.0) < unlit_exposure)
+		World.view_exposure(lit, over_lit) < unlit_exposure)
 	World._night_profile = "off"
-	_check("disabled night lights do not affect exposure", World.view_exposure(lit, 1.0) == unlit_exposure)
+	_check("disabled night lights do not affect exposure", World.view_exposure(lit, over_lit) == unlit_exposure)
 	World._night_profile = saved_profile
 	Atmosphere.state.sun_elevation_deg = saved_sun_elevation
 	var cam := Camera3D.new()
 	cam.fov = 50.0
 	adapt_holder.add_child(cam)
 	cam.look_at_from_position(Vector3(0, 2, 0), Vector3(0, 2 + tan(deg_to_rad(40.0)) * 10.0, -10.0), Vector3.UP)
-	var up_share := World.ground_share(cam)
+	_check("no ground in a view 40° up", World.ground_in_view(cam).is_empty())
 	cam.look_at_from_position(Vector3(0, 2, 0), Vector3(0, 2 - tan(deg_to_rad(40.0)) * 10.0, -10.0), Vector3.UP)
-	var down_share := World.ground_share(cam)
+	var down := World.ground_in_view(cam)
+	_check("a view 40° down is all ground, centred where it looks", down.size() == 5 and down[2].distance_to(Vector3(0, 0, -2.0 / tan(deg_to_rad(40.0)))) < 0.001, str(down))
 	cam.look_at_from_position(Vector3(0, 2, 0), Vector3(0, 2, -10.0), Vector3.UP)
-	_check("ground share: none 40° up, all 40° down, half level", up_share == 0.0 and down_share == 1.0 and absf(World.ground_share(cam) - 0.5) < 1e-4,
-		"%f %f %f" % [up_share, down_share, World.ground_share(cam)])
+	var level := World.ground_in_view(cam)
+	_check("a level view meets the ground in its lower rows only", level.size() == 2 and level[0].z < -4.0 and level[1].z < level[0].z, str(level))
 	adapt_holder.free()
 	Atmosphere.state = {}
 	var legacy_env := Atmosphere.environment() # the calibrated fixed sun

@@ -17,6 +17,7 @@ extends RefCounted
 
 const SPRITE_SHADER := preload("res://render/world/light_sprite.gdshader")
 const LightingPolicy := preload("res://render/lighting/lighting_policy.gd")
+const LampTable := preload("res://render/lighting/lamp_table.gd")
 const STRIP_SHADER := preload("res://render/world/led_strip.gdshader")
 const Exposure := preload("res://render/world/exposure.gd")
 
@@ -73,10 +74,10 @@ const SURFACE_QUERY_SCALE := 1000.0 # TriangleMesh tolerances are in input units
 const LANDING_PITCH_RAD := -6.0 * PI / 180.0
 ## A 3 W LED landing light behind a 15 deg lens: about 150 lm in 0.21 sr, so about 700 cd on axis (estimate; it was
 ## 2000 cd, which lit the whole field from 30 m, owner review 2026-12-13).
-const LANDING_PEAK_CD := 700.0
+static var landing_lamp := LampTable.lamp("aircraft_landing")
 ## Neutral-white LED (about 4800 K): less blue than a cool-white 5700 K die, not yellow.
 const LANDING_COLOR := Color(1.0, 0.878, 0.78)
-const LANDING_ENERGY := LANDING_PEAK_CD / 100000.0
+static var LANDING_ENERGY := landing_lamp.base
 const LANDING_RANGE_M := 80.0
 const LANDING_ANGLE_DEG := 16.0
 const AUTHORED_ANCHORS := ["nav_left", "nav_right", "nav_tail", "strobe_left", "strobe_right", "strobe_dorsal", "strobe_ventral", "landing", "landing_right"]
@@ -1341,7 +1342,7 @@ static func _landing_beam(label: String, aperture: Vector3) -> SpotLight3D:
 	beam.light_energy = LANDING_ENERGY
 	beam.spot_range = LANDING_RANGE_M
 	beam.spot_angle = LANDING_ANGLE_DEG
-	beam.spot_attenuation = 2.0
+	landing_lamp.apply_falloff(beam)
 	beam.spot_angle_attenuation = 1.0
 	return beam
 

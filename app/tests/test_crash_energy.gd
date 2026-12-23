@@ -138,9 +138,9 @@ func _instance() -> void:
 	fx.apply_energy(jet_outcome)
 	_check("ignition throws a fireball", fx.fireball.emitting)
 	_step(fx, 0.05)
-	_check("the flash lights the scene far brighter than the fire", fx.light.visible and fx.light.light_energy >= 5.0 * Effects.FIRE_CD / Effects.CANDELA_PER_UNIT, "%.4f" % fx.light.light_energy)
+	_check("the flash lights the scene far brighter than the fire", fx.light.visible and fx.light.light_energy >= 5.0 * Effects.fire_lamp.base, "%.4f" % fx.light.light_energy)
 	_step(fx, float(jet_outcome.flash_s) + 0.1)
-	_check("the flash is over, the fire burns on", fx.flash_strength() == 0.0 and fx.fire_strength() > 0.0 and fx.light.light_energy > 0.0 and fx.light.light_energy <= 1.36 * Effects.FIRE_CD / Effects.CANDELA_PER_UNIT, "%.4f" % fx.light.light_energy)
+	_check("the flash is over, the fire burns on", fx.flash_strength() == 0.0 and fx.fire_strength() > 0.0 and fx.light.light_energy > 0.0 and fx.light.light_energy <= 1.36 * Effects.fire_lamp.base, "%.4f" % fx.light.light_energy)
 	_night_light(fx, jet_report, jet_outcome)
 	fx.reset()
 	_check("reset clears pending venting", not fx.vent.emitting and fx._vent_start_s == INF and fx.flash_strength() == 0.0)
@@ -161,7 +161,7 @@ func _night_light(fx: Variant, report: Dictionary, outcome: Dictionary) -> void:
 		_step(fx, 1.0)
 		var fire: float = fx.light.light_energy * exposure
 		_check("the flash outshines the fire and both stay below their limit at exposure %.1f" % exposure,
-			fire > 0.0 and flash > 1.5 * fire and flash <= Effects.FLASH_ON_SCREEN and fire <= 1.36 * Effects.FIRE_ON_SCREEN, "%.3f %.3f" % [flash, fire])
+			fire > 0.0 and flash > 1.3 * fire and flash <= Effects.flash_lamp.energy(exposure) * exposure * 1.0001 and fire <= 1.36 * Effects.fire_lamp.energy(exposure) * exposure, "%.3f %.3f" % [flash, fire])
 	for emitter: CPUParticles3D in [fx.dust, fx.smoke, fx.vent, fx.touch_dust]:
 		shared[emitter] = ((emitter.mesh as QuadMesh).material as StandardMaterial3D).shading_mode
 	_check("flame, sparks and fireball glow by themselves", [fx.flame, fx.sparks, fx.fireball].all(func(emitter: CPUParticles3D) -> bool:

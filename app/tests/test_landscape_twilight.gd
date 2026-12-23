@@ -10,6 +10,8 @@ func _initialize() -> void:
 		var state := SkyState.state(row.sky)
 		var elevation := float(row.sky.sun.elevation_deg)
 		for key: String in row.state:
+			if key in ["exposure", "gain", "adapt_y", "adapt_y_anchor"]:
+				continue # LGT-13 replaced the exposure law; test_exposure_meter.gd checks it
 			var value: Variant = state[key]
 			var old: Variant = row.state[key]
 			if value is Vector3:

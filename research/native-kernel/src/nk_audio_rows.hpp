@@ -62,8 +62,8 @@ struct RowKeys {
 	godot::String hard_materials[3] = {"dry_pavement", "asphalt", "concrete"};
 };
 
-// NK-7j: GroundSupport.sample's LEGACY law as Environment.sample_support evaluates it (no road or track overlay; the
-// stage's validated table and lake): the surface row of a successful sample (-1 where it fails) and whether the lake
+// NK-7j: GroundSupport.sample's LEGACY law as Environment.sample_support evaluates it (no road; the stage's validated
+// table and lake; with the RC circuit sample_support refuses every query, which append_row's `refused` reproduces): the surface row of a successful sample (-1 where it fails) and whether the lake
 // covers the point. Doubles follow ground_support.gd's operation order; only finiteness reaches the answer besides.
 struct SupportAnswer {
 	int64_t row = -1;
@@ -134,12 +134,12 @@ inline V3d point_velocity(const double *s, const R q[4], const V3d &arm) {
 // strings.
 inline bool append_row(godot::Array &rows, const RowKeys &k, const godot::String &id, const RowInput &in,
 		const V3d &velocity, double reference_load, double time_s, const SurfaceTable &table, const LakeTerrain &lake,
-		const godot::Array &regions) {
+		const godot::Array &regions, bool refused) {
 	const R zero = 0.0;
 	const R approach = maxf(zero, -v3_dot(velocity, in.normal));
 	const R normal_force = maxf(zero, v3_dot(in.force, in.normal));
 	const R rolling = maxf(R(godot::UtilityFunctions::absf(in.long_speed.v)), R(godot::UtilityFunctions::absf(in.rim)));
-	const SupportAnswer support = support_sample(in.position, velocity, time_s, table, lake);
+	const SupportAnswer support = refused ? SupportAnswer() : support_sample(in.position, velocity, time_s, table, lake);
 	godot::String region_id, material = k.unspecified, surface = k.hard;
 	bool resolved = false, fallback = true;
 	if (support.row >= 0) {
@@ -187,7 +187,7 @@ inline bool append_row(godot::Array &rows, const RowKeys &k, const godot::String
 // and ids: every contact's position and identity. Empty for malformed input or an unreadable region entry.
 inline godot::Array loaded_rows(const RowKeys &k, const godot::PackedFloat64Array &state, const double *wheel_rows,
 		int64_t count, const godot::PackedFloat64Array &arms, const godot::PackedStringArray &ids, double reference_load,
-		double time_s, const SurfaceTable &table, const LakeTerrain &lake, const godot::Array &regions) {
+		double time_s, const SurfaceTable &table, const LakeTerrain &lake, const godot::Array &regions, bool refused) {
 	godot::Array rows;
 	if (state.size() < 13 || wheel_rows == nullptr || count <= 0 || count != ids.size() || arms.size() != count * 3 ||
 			table.values.empty()) {
@@ -209,7 +209,7 @@ inline godot::Array loaded_rows(const RowKeys &k, const godot::PackedFloat64Arra
 		in.force = v3_add(v3_scale(in.normal, normal_load), v3_add(v3_scale(heading, R(w[1])), v3_scale(side, R(w[2]))));
 		in.rim = w[3];
 		const V3d velocity = point_velocity(s, q, V3d{arms[i * 3], arms[i * 3 + 1], arms[i * 3 + 2]});
-		if (!append_row(rows, k, ids[i], in, velocity, reference_load, time_s, table, lake, regions)) return godot::Array();
+		if (!append_row(rows, k, ids[i], in, velocity, reference_load, time_s, table, lake, regions, refused)) return godot::Array();
 	}
 	return rows;
 }
@@ -221,7 +221,7 @@ inline godot::Array loaded_rows(const RowKeys &k, const godot::PackedFloat64Arra
 inline godot::Array band_rows(const RowKeys &k, const godot::PackedFloat64Array &state,
 		const std::vector<WheelFrame> &frames, const godot::PackedFloat64Array &arms, const godot::PackedStringArray &ids,
 		double reference_load, double time_s, const SurfaceTable &table, const LakeTerrain &lake,
-		const godot::Array &regions) {
+		const godot::Array &regions, bool refused) {
 	godot::Array rows;
 	const int64_t count = static_cast<int64_t>(frames.size());
 	if (state.size() < 13 || count <= 0 || count != ids.size() || arms.size() != count * 3 || table.values.empty()) {
@@ -238,7 +238,7 @@ inline godot::Array band_rows(const RowKeys &k, const godot::PackedFloat64Array 
 		in.long_speed = f.long_speed;
 		in.force = V3d{0.0, 0.0, 0.0};
 		const V3d velocity = point_velocity(s, q, V3d{arms[i * 3], arms[i * 3 + 1], arms[i * 3 + 2]});
-		if (!append_row(rows, k, ids[i], in, velocity, reference_load, time_s, table, lake, regions)) return godot::Array();
+		if (!append_row(rows, k, ids[i], in, velocity, reference_load, time_s, table, lake, regions, refused)) return godot::Array();
 	}
 	return rows;
 }

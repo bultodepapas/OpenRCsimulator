@@ -17,6 +17,8 @@ const ROUNDING := 1.0e-12
 ## unresolved instant (pass 2). Hull and relief are authored to millimetres;
 ## the allowance is 5e-11 m at 51 m. 1 um admits grazing down to ~0.006 deg.
 const POSE_RESOLUTION_M := 1.0e-6
+## NK-15a test and measurement switch: false always runs the full search.
+static var hull_proof_enabled := true
 
 
 ## ok=false means unresolved/invalid: the owning transaction must refuse the tick.
@@ -56,6 +58,9 @@ static func first(previous: PackedFloat64Array, current: PackedFloat64Array,
 	var vertical_translation: float = absf(translation[2])
 	var terrain_gradient := _terrain_gradient_bound(surfaces)
 	if not is_finite(angular_bound + horizontal_translation + vertical_translation + terrain_gradient): return {ok = false}
+	if hull_proof_enabled and _hull_clear(a, translation, hull, track, surfaces, minimum_relief,
+			angular_bound, horizontal_translation, vertical_translation):
+		return none
 	# Pass 1 resolves contact timing to 2^-24 tick. Near an entry whose normal
 	# approach is slow, the 1e-12 |p| rounding allowance leaves a band of about
 	# 2 ROUNDING |p| / (depth rate) that no refinement can prove clear; below
@@ -89,6 +94,44 @@ static func first(previous: PackedFloat64Array, current: PackedFloat64Array,
 		if int(best.index) >= 0: best.uncertainty = maxf(0.0, float(best.fraction) - lower_bound)
 		return best
 	return {ok = false}
+
+
+## NK-15a: true proves that no hull point can meet raised dirt anywhere in the tick, so the search would find
+## nothing. False decides nothing. One height envelope over the whole hull replaces a search per point.
+## Every point starts at its rotated place on the hull and moves at most the tick's translation plus
+## angular_bound |p|, so the tick stays inside the box tested here. The base is at most the microrelief bound:
+## the lake only fades microrelief and lowers the bed.
+static func _hull_clear(start: PackedFloat64Array, translation: PackedFloat64Array, hull: PackedFloat64Array,
+		track: Dictionary, surfaces: PackedFloat64Array, minimum_relief: float,
+		angular_bound: float, horizontal_translation: float, vertical_translation: float) -> bool:
+	var q := RB._att(start)
+	var w: float = q[0]
+	var x: float = q[1]
+	var y: float = q[2]
+	var z: float = q[3]
+	# Third row of the attitude matrix: the point's "down" offset from the centre of gravity.
+	var row_x := 2.0 * (x * z - w * y)
+	var row_y := 2.0 * (y * z + w * x)
+	var row_z := 1.0 - 2.0 * (x * x + y * y)
+	var lowest := -INF
+	var radius_squared := 0.0
+	for at: int in range(0, hull.size(), 3):
+		var px: float = hull[at]
+		var py: float = hull[at + 1]
+		var pz: float = hull[at + 2]
+		lowest = maxf(lowest, row_x * px + row_y * py + row_z * pz)
+		radius_squared = maxf(radius_squared, px * px + py * py + pz * pz)
+	var radius := sqrt(radius_squared)
+	var turn := angular_bound * radius
+	var north: float = start[RB.POS] + 0.5 * translation[0]
+	var east: float = start[RB.POS + 1] + 0.5 * translation[1]
+	# Rounding: well above the few operations here, and above the 1e-12 allowance of the search.
+	var slack := 1.0e-9 * (1.0 + absf(north) + absf(east) + absf(start[RB.POS + 2]) + radius)
+	var top: float = Track.height_upper_bound(track, north, east, radius + turn + 0.5 * horizontal_translation + slack) + slack
+	if top < minimum_relief:
+		return true
+	var lowest_up: float = -start[RB.POS + 2] - lowest - turn - vertical_translation - slack
+	return top + Terrain.max_height_validated(surfaces) <= lowest_up
 
 
 static func _point_first(previous: PackedFloat64Array, current: PackedFloat64Array,
@@ -133,10 +176,12 @@ static func _point_first(previous: PackedFloat64Array, current: PackedFloat64Arr
 		var error: float = ROUNDING * maxf(1.0, M.norm(point) + radius)
 		# Public sample's clipping planes are exact zero-support bounds, even
 		# when an authored custom feature extends beyond that footprint.
+		# Sculpted relief (berm backs, mounds) reaches past the dirt shoulder, as in Track.sample.
+		var skirt: float = maxf(float(track.shoulder_m), float(track.get("relief_margin_m", 0.0)))
 		var east_limit: float = float(track.half_straight_m) + float(track.radius_m) \
-			+ float(track.lane_width_m) * 0.5 + float(track.shoulder_m)
+			+ float(track.lane_width_m) * 0.5 + skirt
 		var north_limit: float = float(track.center_north_m) + float(track.radius_m) \
-			+ float(track.lane_width_m) * 0.5 + float(track.shoulder_m)
+			+ float(track.lane_width_m) * 0.5 + skirt
 		if absf(point[1] - float(track.center_east_m)) - radius - error > east_limit \
 				or point[0] + radius + error < float(track.access.north_min_m) - float(track.shoulder_m) \
 				or point[0] - radius - error > north_limit:

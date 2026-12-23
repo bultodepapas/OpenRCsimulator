@@ -185,7 +185,7 @@ func _test_adapted_sky_edits() -> void:
 	flight.recorder.detach()
 	flight.session.sim.set_paused(true)
 	var clock_s: float = flight.session.sim.time()
-	World.adapt(flight._env, Vector3(0.0, 0.5, 0.0), clock_s, 1.0)
+	World.adapt(flight._env, Vector3(20.0, 0.5, -10.0), clock_s) # under a flood
 	var adapted_exposure: float = flight._env.tonemap_exposure
 	var adapt_clock: float = World._adapt_clock
 	var adapt_log: float = World._adapt_log

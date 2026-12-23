@@ -10,6 +10,7 @@ const Frames := preload("res://render/frames.gd")
 const FieldLights := preload("res://render/world/field_lights.gd")
 const Exposure := preload("res://render/world/exposure.gd")
 const ClubFixtures := preload("res://render/landscape_upgrade/club_fixtures.gd")
+const LampTable := preload("res://render/lighting/lamp_table.gd")
 const ScenePolicy := preload("res://render/lighting/scene_light_policy.gd")
 const Occupancy := preload("res://render/lighting/scene_light_occupancy.gd")
 const Selector := preload("res://render/lighting/scene_light_selector.gd")
@@ -27,11 +28,7 @@ const FULL_NIGHT_ELEVATION_DEG := -4.0
 ## not the floods' candela, sets how bright the floodlit field reads: 800 washed the whole field (owner review
 ## 2026-12-13), 400 keeps a lit runway with the field around it falling off.
 const RUNWAY_SPOT_DISPLAY_CAP := 400.0
-const AUXILIARY_SPOT_DISPLAY_CAP := 0.6 # windsock flood; lower local display cap, not a lux claim.
-const VERANDA_OMNI_DISPLAY_CAP := 0.12 # per light, scene-linear after current view exposure; art-directed, not a lux claim.
-const PILOT_LAMP_DISPLAY_CAP := 0.10 # FW-93 pilot-station Omni, scene-linear after exposure; art-directed, not a lux claim.
 const VERANDA_MAX_PAVILIONS := 2 # FW-92: pavilions that get the two veranda Omnis (build order); the rest keep glow and painted spill only.
-const VERANDA_OMNI_ENERGY := 0.032 # authored base energy per veranda Omni, before the display cap.
 const VERANDA_OMNI_RANGE_M := 8.0
 const WINDOW_SPILL_SHADER: Shader = RUNWAY_GROUND_SPILL_SHADER # FW-92: existing soft pool shader, reused unchanged; no TIME read.
 const WINDOW_SPILL_TINT := Color(1.0, 0.62, 0.34) # window_glow.gdshader warm_tint
@@ -49,7 +46,6 @@ const SPILL_PORCH_DEPTH_M := 2.4 # starts at the wall
 const SPILL_SCONCE_SIZE_M := 1.6
 const SPILL_OUTSIDE_WIDTH_SCALE := 1.6 # ground pool width = window width * scale
 const SPILL_OUTSIDE_DEPTH_M := 2.0 # centred 1.0 m beyond the slab edge
-const EDGE_SPILL_DISPLAY_CAP := 0.06
 const RUNWAY_MARKER_DISPLAY_CAP := 1.0 # bounded screen contribution after exposure; art-directed, not a photometric claim.
 const RUNWAY_MARKER_CORE_MIN_PX := 3.8 # practical optical core estimate, measured in the active viewport.
 const RUNWAY_MARKER_HALO_MIN_PX := 12.0 # subdued glow diameter estimate; no bloom/post-process dependency.
@@ -117,9 +113,7 @@ var _budget_powered := false
 var manages_direct_lights := false
 var _grants: Dictionary = {}
 var _meter_source: Dictionary = {}
-var _meter_lights: Dictionary = {}
-var _meter_center := Vector3.ZERO
-var _meter_ground := 0.0
+var _meter_floods: Array[Array] = []
 var _target_cell := Vector3i.ZERO
 var _rank_cell := Vector3i.ZERO
 var _marker_has_direct := false
@@ -128,6 +122,10 @@ var _marker_has_direct := false
 var _real_stake_lamps := false
 var _marker_fade := 0.0
 var _marker_energy := -1.0
+var _stake_lamp := LampTable.lamp("runway_stake")
+var _windsock_lamp := LampTable.lamp("windsock_flood")
+var _veranda_lamp := LampTable.lamp("veranda_lamp")
+var _pilot_station_lamp := LampTable.lamp("pilot_lamp")
 var _last_night_factor := -1.0
 var _last_exposure := -1.0
 var _sdr_local_gain := 1.0
@@ -153,10 +151,6 @@ static func build(field: Dictionary, field_lights: Dictionary = {}, validated_sc
 	var node: Variant = helper_script.new()
 	node.name = "AirfieldLighting"
 	node._meter_source = fixture_data
-	for surface: Dictionary in field.get("surfaces", []):
-		if surface.get("id", "") == field.get("runway", ""):
-			node._meter_center = Frames.ned_to_render([float(surface.center_north), float(surface.center_east), -0.5])
-			break
 	node._build_fixture_hardware(fixture_data)
 	node._build_clubhouse(validated_scenery)
 	if regional:
@@ -376,15 +370,15 @@ func _refresh_budget(index: int, powered: bool) -> bool:
 		for fx: Dictionary in _meter_source.get("fixtures", []):
 			if fx.type == "flood" and _grants.has("flood/" + str(fx.id)):
 				active.append(fx)
-		_meter_lights = {"fixtures": active, "conversion": _meter_source.get("conversion", 1.0)}
+		_meter_floods = FieldLights.meter({"fixtures": active, "conversion": _meter_source.get("conversion", 1.0)})
 	else:
-		_meter_lights = _meter_source
-	_meter_ground = FieldLights.illuminance_point(_meter_lights, _meter_center)
+		_meter_floods = FieldLights.meter(_meter_source)
 	return true
 
 
-func metered_light(target: Vector3, ground_weight: float) -> float:
-	return FieldLights.illuminance_point(_meter_lights, target) + ground_weight * _meter_ground
+## Light of the admitted floods at a render-space point (scene units), for the exposure meter.
+func metered_light(point: Vector3, normal := Vector3.ZERO) -> float:
+	return FieldLights.metered(_meter_floods, point, normal)
 
 
 ## LU-RT: true while runway_lamps.gd gives every stake its own light (painted pools and borrowed light retire).
@@ -401,7 +395,7 @@ func set_real_stake_lamps(active: bool) -> void:
 func _apply_marker(index: int, fade: float) -> void:
 	var energy := 0.0
 	if index >= 0:
-		energy = minf(_marker_energies[index] * _sdr_local_gain, EDGE_SPILL_DISPLAY_CAP / maxf(_last_exposure, 0.001)) * _last_night_factor * fade
+		energy = _stake_lamp.limited(_marker_energies[index] * _sdr_local_gain, _last_exposure) * _last_night_factor * fade
 	var admitted := index >= 0 and (not manages_direct_lights or _grants.has(_marker_id(index)))
 	var changed := index != _selected_marker or admitted != _marker_has_direct
 	_marker_has_direct = admitted
@@ -418,7 +412,7 @@ func _apply_marker(index: int, fade: float) -> void:
 		_marker_edge = OmniLight3D.new()
 		_marker_edge.name = "NearEdgeMarker"
 		_marker_edge.omni_range = MARKER_RANGE_M
-		_marker_edge.omni_attenuation = 2.0
+		_stake_lamp.apply_falloff(_marker_edge)
 		add_child(_marker_edge, false, Node.INTERNAL_MODE_BACK)
 	if _marker_edge != null:
 		_marker_edge.visible = edge and energy > 0.0
@@ -450,7 +444,7 @@ func _threshold_face(label: String, tint: Color) -> SpotLight3D:
 	spot.name = label
 	spot.spot_range = MARKER_RANGE_M
 	spot.spot_angle = 83.0
-	spot.spot_attenuation = 2.0
+	_stake_lamp.apply_falloff(spot)
 	spot.light_color = tint
 	add_child(spot, false, Node.INTERNAL_MODE_BACK)
 	return spot
@@ -493,8 +487,12 @@ func apply_lighting(snapshot: Dictionary) -> void:
 		var spot: SpotLight3D = binding.node
 		if is_instance_valid(spot):
 			spot.visible = factor > 0.0 and (not manages_direct_lights or _grants.has(binding.id))
-			spot.light_energy = minf(float(binding.energy) * _sdr_local_gain,
-				float(binding.display_cap) / exposure) * factor if spot.visible else 0.0
+			var wanted := float(binding.energy) * _sdr_local_gain
+			if spot.visible:
+				spot.light_energy = factor * (_windsock_lamp.limited(wanted, exposure) if binding.windsock
+					else minf(wanted, float(binding.display_cap) / exposure))
+			else:
+				spot.light_energy = 0.0
 	for binding: Dictionary in _sprite_bindings:
 		var material: ShaderMaterial = binding.material
 		if is_instance_valid(material):
@@ -510,13 +508,9 @@ func apply_lighting(snapshot: Dictionary) -> void:
 		var omni := _omnis[i]
 		if is_instance_valid(omni):
 			omni.visible = factor > 0.0 and (not manages_direct_lights or _grants.has("veranda/%d" % i))
-			var base_energy := float(omni.get_meta("lu03_base_energy", 0.0))
-			# Scene exposure reaches ~10^4 at night. These two view lights are absent from the FW adaptation
-			# irradiance model, so cap their per-light displayed contribution to avoid clipped wall/pool patches.
-			omni.light_energy = minf(base_energy * _sdr_local_gain, VERANDA_OMNI_DISPLAY_CAP / exposure) * factor if omni.visible else 0.0
+			omni.light_energy = _veranda_lamp.energy(exposure, _sdr_local_gain) * factor if omni.visible else 0.0
 	if is_instance_valid(_pilot_lamp):
-		_pilot_lamp.light_energy = minf(float(_pilot_lamp.get_meta("lu03_base_energy", 0.0)) * _sdr_local_gain,
-			PILOT_LAMP_DISPLAY_CAP / exposure) * factor
+		_pilot_lamp.light_energy = _pilot_station_lamp.energy(exposure, _sdr_local_gain) * factor
 		_pilot_lamp.visible = (not manages_direct_lights or _grants.has("pilot")) and factor > 0.0
 	for material: ShaderMaterial in _window_materials:
 		if is_instance_valid(material):
@@ -635,7 +629,7 @@ func _bind_field_lights(field_lights_node: Node3D) -> void:
 			if not spot.has_meta("lu03_base_energy"):
 				spot.set_meta("lu03_base_energy", spot.light_energy)
 			_spot_bindings.append({"id": "flood/" + str(spot.name), "node": spot, "energy": float(spot.get_meta("lu03_base_energy")),
-				"display_cap": _spot_display_cap(spot), "color": spot.get_meta("fw_base_color", spot.light_color)})
+				"display_cap": _spot_display_cap(spot), "windsock": str(spot.get_meta("role", "")) == "windsock_flood", "color": spot.get_meta("fw_base_color", spot.light_color)})
 			spot.set_meta("fw_base_color", _spot_bindings.back().color)
 		elif candidate is GeometryInstance3D:
 			var mesh: Mesh = null
@@ -713,7 +707,7 @@ static func _runway_marker_material(source: ShaderMaterial, row_name: String) ->
 static func _spot_display_cap(spot: SpotLight3D) -> float:
 	if not str(spot.get_meta("installation_id", "")).is_empty() and str(spot.get_meta("role", "")) in ["runway_flood", "club_flood"]:
 		return RUNWAY_SPOT_DISPLAY_CAP
-	return 24.0 if spot.name.begins_with("flood_") else AUXILIARY_SPOT_DISPLAY_CAP
+	return 24.0
 
 
 func _build_fixture_hardware(lights: Dictionary) -> void:
@@ -1120,14 +1114,11 @@ func _add_veranda_omnis(parent: Node3D) -> void:
 		omni.name = "VerandaPool_%s" % ("West" if side < 0.0 else "East")
 		omni.position = Vector3(side * 4.18, 1.95, -3.32)
 		omni.light_color = Color("#ffd0a0")
-		omni.light_energy = VERANDA_OMNI_ENERGY
-		# LU-19: overlap the existing sconces across the entry and veranda edge without
-		# extra lights or a higher exposure cap. Authored visibility estimate, not lux data.
+		omni.light_energy = 0.0
 		omni.omni_range = VERANDA_OMNI_RANGE_M
-		omni.omni_attenuation = 1.1
+		_veranda_lamp.apply_falloff(omni)
 		omni.light_specular = 0.05
 		omni.shadow_enabled = false
-		omni.set_meta("lu03_base_energy", omni.light_energy)
 		parent.add_child(omni)
 		_omnis.append(omni)
 

@@ -47,6 +47,8 @@ def _planned(index: dict, problems: list[str]) -> list[dict]:
         # into the recorded manifest.
         options = {key: first[key] for key in OVERRIDES if key in first}
         canonical = catalog.performance_tour(options)
+        if "rc_track" not in first:  # Tours recorded before the circuit became an explicit setting.
+            canonical = [{key: item for key, item in row.items() if key != "rc_track"} for row in canonical]
         expected = canonical * (len(value) // 3)
         if value != expected:
             problems.append("planned roster differs from the ordered tour, its requested options, or mandatory defaults/phases")

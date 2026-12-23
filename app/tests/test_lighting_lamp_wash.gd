@@ -99,14 +99,14 @@ func _test_flash_coupling_and_weighting(stage: Node3D) -> void:
 		light.position.is_equal_approx(expected))
 	_check("between flashes the colour is the emission-weighted navigation mean",
 		light.light_color.is_equal_approx(Color(linear.x, linear.y, linear.z).linear_to_srgb()))
-	var expected_between := minf(LampWash.ENERGY, Vfx.SPILL_MAX_EXPOSED_ENERGY) * 3.0 * 0.15
+	var expected_between := LampWash.spill_energy(1.0) * 3.0 * 0.15
 	_check("steady energy is the capped base times the summed emission", absf(between_energy - expected_between) < 0.000001)
 	var strobe_mid := Vector3(0.0, 0.0, 0.1)
 	_check("during a flash the wash moves toward the flashing strobes and whitens",
 		flash_position.distance_to(strobe_mid) < light.position.distance_to(strobe_mid)
 		and flash_color.g > light.light_color.g * 0.99 and flash_color.b > light.light_color.b)
 	_check("flash energy is bounded by the summed-emission cap", absf(flash_energy
-		- minf(LampWash.ENERGY, Vfx.SPILL_MAX_EXPOSED_ENERGY) * LampWash.MAX_EMISSION) < 0.000001)
+		- LampWash.spill_energy(1.0) * LampWash.MAX_EMISSION) < 0.000001)
 	vfx.advance(SECOND_PULSE_S, _telemetry())
 	_check("the second strobe pulse flashes the wash too", light.light_energy > between_energy * 3.0)
 	vfx.advance(FLASH_PEAK_S, _telemetry()) # a rewind resets and resamples the same clock value
@@ -114,7 +114,7 @@ func _test_flash_coupling_and_weighting(stage: Node3D) -> void:
 		and light.position.is_equal_approx(flash_position) and light.light_color.is_equal_approx(flash_color))
 	vfx.advance(FLASH_PEAK_S, _telemetry(0.0, 10000.0))
 	_check("night exposure caps the wash like spill", absf(light.light_energy
-		- Vfx.SPILL_MAX_EXPOSED_ENERGY / 10000.0 * LampWash.MAX_EMISSION) < 0.0000000001)
+		- LampWash.spill_energy(10000.0) * LampWash.MAX_EMISSION) < 0.0000000001)
 	vfx.advance(FLASH_PEAK_S, _telemetry(30.0))
 	_check("the spill distance fade dims the wash", light.light_energy > 0.0 and light.light_energy < flash_energy)
 	vfx.advance(FLASH_PEAK_S, _telemetry(40.0))
@@ -426,15 +426,11 @@ func _test_two_aircraft(stage: Node3D) -> void:
 
 
 func _test_module_helpers() -> void:
-	_check("module cap and fade constants are LightingVfx's spill values", LampWash.ENERGY == Vfx.SPILL_ENERGY
-		and LampWash.MAX_EXPOSED_ENERGY == Vfx.SPILL_MAX_EXPOSED_ENERGY and LampWash.SPECULAR == Vfx.SPILL_SPECULAR
+	_check("module fade constants are LightingVfx's spill values", LampWash.SPECULAR == Vfx.SPILL_SPECULAR
 		and LampWash.FULL_DISTANCE_M == Vfx.SPILL_FULL_DISTANCE_M and LampWash.OFF_DISTANCE_M == Vfx.SPILL_OFF_DISTANCE_M
 		and LampWash.RANGE_M > Vfx.SPILL_RANGE_M)
-	var cap_ok := true
-	for exposure: float in [0.0, 0.5, 1.0, 8.0, 10000.0]:
-		cap_ok = cap_ok and is_equal_approx(LampWash.exposure_cap(exposure),
-			minf(Vfx.SPILL_ENERGY, Vfx.SPILL_MAX_EXPOSED_ENERGY / maxf(exposure, 0.0001)))
-	_check("the exposure cap is LightingVfx's spill formula", cap_ok)
+	_check("spill follows the lamp table, also for an exposure that is not a number",
+		LampWash.spill_energy(8.0) == LampWash.spill_lamp.energy(8.0) and LampWash.spill_energy(NAN) == LampWash.spill_lamp.energy(1.0))
 	Policy.quality = "standard"
 	_check("distance fade: full to 20 m, half at 30 m, none from 40 m", is_equal_approx(LampWash.distance_fade(0.0), 1.0)
 		and is_equal_approx(LampWash.distance_fade(20.0), 1.0) and absf(LampWash.distance_fade(30.0) - 0.5) < 0.000001
@@ -471,7 +467,7 @@ func _test_module_evaluate(stage: Node3D) -> void:
 	_check("create adds one hidden, bounded, shadowless internal kit child", wash != null and not wash.visible
 		and wash.name == LampWash.NAME and wash.get_parent() == kit and kit.get_children().all(func(child: Node) -> bool: return child != wash)
 		and is_equal_approx(wash.omni_range, LampWash.RANGE_M) and not wash.shadow_enabled and wash.is_scale_disabled())
-	var cap := LampWash.exposure_cap(1.0)
+	var cap := LampWash.spill_energy(1.0)
 	var ok := LampWash.evaluate(wash, kit, lamps, BETWEEN_S, cap, 1.0)
 	var centroid := Vector3.ZERO
 	var linear := Vector3.ZERO
@@ -556,7 +552,7 @@ func _test_stock_kit(stage: Node3D) -> void:
 	stock.drive(model, kit, STOCK_BETWEEN_S, 8.0, 5.0)
 	var between := stock.light.light_energy
 	_check("flash coupling on the kit clock: tick 1922 flashes, tick 2040 is the steady navigation term",
-		absf(flash - LampWash.exposure_cap(8.0) * LampWash.MAX_EMISSION) < 0.0000001 and between > 0.0 and flash > between * 3.0)
+		absf(flash - LampWash.spill_energy(8.0) * LampWash.MAX_EMISSION) < 0.0000001 and between > 0.0 and flash > between * 3.0)
 	stock.drive(model, kit, STOCK_FLASH_S, 8.0, 5.0)
 	_check("the same kit clock gives the same stock wash", is_equal_approx(stock.light.light_energy, flash))
 	Lights.set_mode(kit, "off")

@@ -3,6 +3,7 @@ extends Node3D
 
 const ShaderClock := preload("res://render/shader_clock.gd")
 const ScenePolicy := preload("res://render/lighting/scene_light_policy.gd")
+const LampTable := preload("res://render/lighting/lamp_table.gd")
 const BASE_SCENE: PackedScene = preload("res://assets/landscape/night-lighting/campfire-pit.glb")
 const SPILL_SHADER: Shader = preload("res://render/world/campfire_spill.gdshader")
 const FUEL_SHADER: Shader = preload("res://render/world/campfire_fuel.gdshader")
@@ -12,8 +13,6 @@ const VISUAL_SCALE := 3.6
 const FLAME_SPRITE_COUNT := 5
 const EMBER_COUNT := 8
 const PARTICLE_COUNT := FLAME_SPRITE_COUNT + EMBER_COUNT
-const OMNI_BASE_ENERGY := 0.75
-const OMNI_DISPLAY_CAP := 0.35
 const OMNI_RANGE_M := 4.2
 ## Centre of the luminous column above the 0.39 m log pile.
 const OMNI_BASE_POSITION := Vector3(0.0, 0.62, 0.0)
@@ -36,6 +35,7 @@ var _fuel_materials: Array[ShaderMaterial] = []
 var _spill: MeshInstance3D
 var _spill_material: ShaderMaterial
 var _firelight: OmniLight3D
+var _lamp := LampTable.lamp("campfire")
 var _environment: Environment
 var _enabled := false
 var _local_gain := 1.0
@@ -124,6 +124,7 @@ func _build_light() -> void:
 	_firelight.light_color = Color("#ff9559")
 	_firelight.light_energy = 0.0
 	_firelight.omni_range = OMNI_RANGE_M
+	_lamp.apply_falloff(_firelight)
 	_firelight.shadow_enabled = false
 	_firelight.position = OMNI_BASE_POSITION
 	add_child(_firelight)
@@ -223,8 +224,7 @@ func _update_light(exposure: float, dusk: float, horizontal: Vector3) -> void:
 		return
 	_lighting_revision = ScenePolicy.revision
 	var direct := ScenePolicy.level == 0 or ScenePolicy.level >= 4
-	var cap_energy := OMNI_DISPLAY_CAP / exposure
-	var energy := minf(OMNI_BASE_ENERGY * _local_gain, cap_energy / FLICKER_MAX) * dusk * _heat
+	var energy := _lamp.energy(exposure, _local_gain) * dusk * _heat
 	var active := energy > 0.0
 	_firelight.visible = direct and active
 	_firelight.light_energy = energy if direct else 0.0

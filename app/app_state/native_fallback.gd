@@ -19,6 +19,7 @@ const STALE_MARKERS: Array[String] = [
 	"requires the exact verified macos version", "restart required", "loaded before verification",
 	"receipt differs from the loaded library", "contract differs from the loaded application",
 	"package default changed after admission",
+	"rc circuit:", # NK-15: a course format this library cannot decode; the reference flies it at several times the cost
 ]
 ## Reasons that mean no native library is installed or loadable.
 const MISSING_MARKERS: Array[String] = ["library not installed", "library failed to load", "class is missing"]

@@ -116,7 +116,7 @@ static func _install(flight: Node, args: Dictionary, opts: Dictionary, model: St
 			or not flight.donor_visual.is_empty() or flight.landscape_id != "club_field" \
 			or flight.field_path != flight.FieldLoader.DEFAULT_PATH or not is_instance_valid(flight._field_node) \
 			or not opts.enabled or opts.file_explicit or not opts.theme.is_empty() \
-			or not Scenery.layout_file_applies(flight.field, opts) or not flight._rc_track.is_empty() \
+			or not Scenery.layout_file_applies(flight.field, opts) \
 			or flight.session.stage_backend_identity().get("backend") != "native" \
 			or not ClassDB.class_exists(&"OpenRCNativeAmbient"):
 		print("ambient sky refused: stock Club flight and installed native class required")

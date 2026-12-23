@@ -237,7 +237,7 @@ func _reconfigure_attempt() -> void:
 		if name.begins_with("race-"):
 			attempts.append(JSON.parse_string(FileAccess.get_file_as_string(activity.results_directory.path_join(name))))
 	_check("the old course receives one abort and the new pad stays clear", saved.ok and saved.records.size() == 1
-		and saved.records.get(old_key, {}).get("track_id") == "openrc-practice-oval-1"
+		and saved.records.get(old_key, {}).get("track_id") == "openrc-club-circuit-1"
 		and attempts.size() == 1 and attempts[0].records_identity == old_key and attempts[0].terminal_tick == previous_tick
 		and s.results.is_empty() and activity.hud.race_card_text().title == "")
 

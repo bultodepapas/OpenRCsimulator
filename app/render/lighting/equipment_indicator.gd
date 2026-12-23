@@ -2,6 +2,7 @@ extends RefCounted
 ## Small authored electronics apertures. Bind only the named powered material on the selected host.
 const ScenePolicy := preload("res://render/lighting/scene_light_policy.gd")
 const Policy := preload("res://render/lighting/lighting_policy.gd")
+const LampTable := preload("res://render/lighting/lamp_table.gd")
 
 var _material: BaseMaterial3D
 var _nominal := 0.0
@@ -11,6 +12,7 @@ var _banks: Array[Transform3D] = []
 var _host: MeshInstance3D
 var _compatibility := false
 var _last_energy := -1.0
+var _lamp := LampTable.lamp("equipment_diffuser")
 
 
 ## The quad's two banks per face are separated across local X. Its cover lies beyond the dies.
@@ -46,6 +48,7 @@ func bind(host: MeshInstance3D, material_name: String, normal: Vector3, split_ba
 			diffuser.position = contact
 			_install(diffuser)
 			return true
+		_lamp = LampTable.lamp("equipment_bank")
 		_compatibility = RenderingServer.get_current_rendering_method() == "gl_compatibility"
 		for side in (2 if split_banks else 1):
 			var bounds := AABB()
@@ -64,6 +67,7 @@ func bind(host: MeshInstance3D, material_name: String, normal: Vector3, split_ba
 
 
 func _install(light: Light3D) -> void:
+	_lamp.apply_falloff(light)
 	light.visible = false
 	light.name = _material.resource_name + "_spill"
 	light.light_color = _material.emission
@@ -95,16 +99,13 @@ func set_power(gain: float, exposure: float, allowed := spill_allowed()) -> void
 		_last_emission = emission
 	if _host == null:
 		return
-	# Estimated 0.8 cd per quad bank in the world's sun-relative units. Bound nearby reflections at night.
-	var spill := minf(0.000008, 0.0006 / eye) if not _banks.is_empty() else minf(0.012, 0.015 / eye)
-	var energy := gain * spill if allowed else 0.0
+	var energy := gain * _lamp.energy(eye) if allowed else 0.0
 	if energy == _last_energy:
 		return
 	if energy > 0.0 and _lights.is_empty():
 		for bank: Transform3D in _banks:
 			var diode := SpotLight3D.new()
 			diode.spot_range = 0.12
-			diode.spot_attenuation = 2.0
 			diode.spot_angle = 68.0
 			diode.transform = bank
 			_install(diode)

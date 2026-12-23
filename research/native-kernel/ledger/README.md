@@ -156,6 +156,26 @@ $NK_LOCK --mode exclusive --label <name>:ab -- python research/native-kernel/led
 
 Outputs in `--out`: `abba.json`, `all-a.json`, `all-b.json` (or `pNNN-A|B.json` in process mode), `row.json` and `row.md`; `checks/` holds each flight's checked-runner log. `switch_ab.py reduce` re-reduces existing outputs. The exit status is 0 only when the row has no errors; the verdict is in the row.
 
+## Club flights with the RC circuit
+
+[circuit_rows.py](circuit_rows.py) prices the flight a player gets at Club, where the RC car circuit is on by default ([NK-15](../../../docs/plans/native-kernel-roadmap.md#nk-15--club-circuit-terrain)). It flies the same start with the circuit off and on, always requests native, and records the backend that really flew.
+
+```sh
+python3 research/native-kernel/ledger/circuit_rows.py --godot "$ENGINE" --out tmp/circuit-rows
+```
+
+| Regime | Flight |
+| --- | --- |
+| `cruise` | 30 m up, eastbound across the circuit |
+| `low-pass` | 4 m up, eastbound across the circuit |
+| `parked` | Standing on the flat dirt of the access road, idle command |
+
+- The defaults are the Ugly Stik, P-51D and Extra 300S, three repeats, and 120 warm-up plus 240 measured ticks: 54 short processes. Narrow them with `--aircraft`, `--regime` and `--repeats`. The arms alternate their order between repeats.
+- A row is refused when the circuit is not the requested one, the flight leaves its regime, or repeats differ in backend or trajectory. The circuit-off and circuit-on trajectories may differ, because the relief enters ground effect and wheel contact.
+- `rows.json` and `rows.md` hold p50, p99, maximum and the p95 of 120-tick means. The last one uses only two batches per process, so it screens the 500 µs budget and does not replace a Gate P campaign.
+- Both arms should now fly native on Linux and Windows. A `gdscript_reference` row means a missing or outdated library.
+- For rendered frames use the GOD TEST scenario [`club-circuit`](../../../tools/godtest/README.md#rc-car-circuit).
+
 ## FWU-61 campaign terms
 
 Use [fwu_terms.py](fwu_terms.py) to repeat the [December 18 comparison](../../../docs/research/native-kernel/NK-10/2026-12-18-fwu-terms.md).

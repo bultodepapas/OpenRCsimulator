@@ -316,6 +316,34 @@ def make_legacy_ground():
     return finish(data)
 
 
+def make_rc_track():
+    data = base("rc_track")
+    ground = dict(states=1000, samples=5000, raised=9, dirt=9, malformed=9, wheel_loaded=9, wheel_dirt=9, legacy_loaded=9,
+                  crossings=1000, crossing_clear=900, crossing_hit=50, crossing_refused=50, lake=9)
+    courses = {name: {under: dict(ground) for under in builder.CIRCUIT_GROUNDS} for name in builder.CIRCUIT_COURSES}
+
+    def flight(name, **fields):
+        crashed = name.startswith(("wheel", "glow/", "electric/")) and name.endswith("impact")
+        return dict(name=name, requested_ticks=72, ticks_run=50 if crashed else 72, crashed=crashed, complete=True,
+                    first_divergence=-1, fault="", over_circuit=9, owned_ticks=72, context_calls=72, stage_calls=288,
+                    grounded_ticks=9, backend="native", reason="", sweep=dict(eligible=4, answers=4),
+                    clear_marker=dict(eligible=72, answers=60, disabled={})) | fields
+
+    flights = [flight(family + "/" + regime) for family in sorted(builder.CIRCUIT_FLIGHTS)
+               for regime in sorted(builder.CIRCUIT_REGIMES)]
+    sweep_off = flight("wheel/impact/reference-sweep", sweep=dict(eligible=4, answers=0))
+    data["rc_track"] = dict(courses=courses, flights=flights, stage_hits=dict(clear=900, hit=50, refused=50),
+        refusals={name: dict(refused=True, error="RC circuit: no") for name in builder.CIRCUIT_REFUSALS},
+        switches=dict(stage_off=dict(refused=True), sweep_off=sweep_off, changed_circuit=dict(started=True, refused=True)))
+    comparisons(data, ("rc_track_bounds",), 9)
+    comparisons(data, ("rc_track_sample", "rc_track_upper_bound"), 45000)
+    comparisons(data, ("rc_track_wheel_loads", "rc_track_wheel_derivative", "rc_track_compressions",
+                       "rc_track_legacy_loads", "rc_track_crossing"), 9000)
+    comparisons(data, ("rc_track_stage_hit", "stage_shape", "stage_bytes"), 1000)
+    comparisons(data, ("rc_track_flight_tick",), sum(row["ticks_run"] + 1 for row in [*flights, sweep_off]))
+    return finish(data)
+
+
 def make_electric_propeller_terms():
     data = base("electric_propeller_terms")
     terms = {"extra-ep-all-ideal": ["normal_force", "pfactor_moment", "slipstream"], "extra-ep-control-ideal": [],
@@ -387,6 +415,7 @@ class FamilyPromotion(unittest.TestCase):
                 "weather_stage": make_weather(True), "wake": make_other("wake"),
                 "wake_spatial": make_other("wake_spatial"), "gear": make_other("gear"),
                 "prescribed_stage": make_prescribed_stage(), "legacy_ground": make_legacy_ground(),
+                "rc_track": make_rc_track(),
                 "electric_propeller_terms": make_electric_propeller_terms()}
 
     def test_complete_family_evidence_qualifies(self):
@@ -424,6 +453,7 @@ class FamilyPromotion(unittest.TestCase):
             "gear": lambda d: d["gear_cases"].pop(),
             "prescribed_stage": lambda d: d["prescribed_stage"]["cases"].pop(),
             "legacy_ground": lambda d: d["legacy_ground"]["cases"].pop(),
+            "rc_track": lambda d: d["rc_track"]["flights"].pop(),
             "electric_propeller_terms": lambda d: d["fwu20"]["grid"][0].update(mismatched=1),
         }
         for family in ("electric", "liquid", "glow"):

@@ -1,0 +1,346 @@
+{
+  "format": "openrc-lamps v1",
+  "notes": "Light output of every lamp that can light the scene. app/render/lighting/lamp_table.gd reads it; docs/LIGHTING.md explains how to add one.",
+  "lamps": {
+    "club_work_light": {
+      "label": "Shelter work light",
+      "intensity": {
+        "value": 1200,
+        "unit": "cd",
+        "kind": "estimated",
+        "source": "A 1.2 m LED batten of about 4,000 lm; a flat diffuser gives lumens / pi straight down."
+      },
+      "pool_distance": {
+        "value": 2.8,
+        "unit": "m",
+        "kind": "estimated",
+        "source": "Lamp face to the shelter floor."
+      }
+    },
+    "flag_beacon": {
+      "label": "Flagpole beacon",
+      "intensity": {
+        "value": 20,
+        "unit": "cd",
+        "kind": "estimated",
+        "source": "ICAO low-intensity red obstruction class, 10 to 32 cd; SC-FIREFLY-RT research."
+      },
+      "pool_distance": {
+        "value": 1.0,
+        "unit": "m",
+        "kind": "estimated",
+        "source": "Lens to the middle of the flag."
+      }
+    },
+    "veranda_lamp": {
+      "label": "Clubhouse veranda lamp",
+      "intensity": {
+        "value": 65,
+        "unit": "cd",
+        "kind": "derived",
+        "source": "An 800 lm household bulb divided by 4 pi."
+      },
+      "pool_distance": {
+        "value": 0.8,
+        "unit": "m",
+        "kind": "estimated",
+        "source": "Lamp to the wall behind it."
+      }
+    },
+    "pilot_lamp": {
+      "label": "Pilot station lantern",
+      "intensity": {
+        "value": 30,
+        "unit": "cd",
+        "kind": "derived",
+        "source": "A 400 lm camping lantern divided by 4 pi."
+      },
+      "pool_distance": {
+        "value": 1.0,
+        "unit": "m",
+        "kind": "estimated",
+        "source": "Lantern to the table and the turf below."
+      }
+    },
+    "campfire": {
+      "label": "Campfire",
+      "intensity": {
+        "value": 300,
+        "unit": "cd",
+        "kind": "estimated",
+        "source": "A candle gives 1 cd for about 80 W, so a 25 kW wood fire gives about 300 cd."
+      },
+      "pool_distance": {
+        "value": 1.0,
+        "unit": "m",
+        "kind": "estimated",
+        "source": "Flame to the turf outside the stones."
+      }
+    },
+    "runway_stake": {
+      "label": "Runway edge and threshold stake",
+      "intensity_from": "caller",
+      "pool_distance": {
+        "value": 0.4,
+        "unit": "m",
+        "kind": "estimated",
+        "source": "The turf just outside the stake; the intensity comes from the field lights file."
+      }
+    },
+    "runway_reil": {
+      "label": "Runway end strobe",
+      "intensity": {
+        "value": 40,
+        "unit": "cd",
+        "kind": "estimated",
+        "source": "Small LED strobe unit; SC-FIREFLY-RT research."
+      },
+      "pool_distance": {
+        "value": 0.6,
+        "unit": "m",
+        "kind": "estimated",
+        "source": "Head 0.35 m up to the turf in front of it."
+      }
+    },
+    "aerodrome_beacon": {
+      "label": "Aerodrome beacon beam",
+      "intensity": {
+        "value": 15000,
+        "unit": "cd",
+        "kind": "estimated",
+        "source": "Small aerodrome beacon; SC-FIREFLY-RT research."
+      },
+      "unlimited_reason": "The beam points 5 degrees up and only meets trees and hills hundreds of metres away."
+    },
+    "windsock_flood": {
+      "label": "Windsock flood",
+      "intensity_from": "caller",
+      "pool_distance": {
+        "value": 3.3,
+        "unit": "m",
+        "kind": "estimated",
+        "source": "Lamp to the sleeve; the intensity comes from the field lights file."
+      }
+    },
+    "race_gate": {
+      "label": "Next race gate",
+      "intensity": {
+        "value": 200,
+        "unit": "cd",
+        "kind": "estimated",
+        "source": "About 5 m of LED strip at 500 lm per metre, divided by 4 pi."
+      },
+      "pool_distance": {
+        "value": 1.6,
+        "unit": "m",
+        "kind": "estimated",
+        "source": "Top rail to the banner and the turf below."
+      }
+    },
+    "race_start_lamp": {
+      "label": "Race start lamp",
+      "intensity": {
+        "value": 200,
+        "unit": "cd",
+        "kind": "estimated",
+        "source": "A 200 mm signal lamp with a clear lens."
+      },
+      "pool_distance": {
+        "value": 1.5,
+        "unit": "m",
+        "kind": "estimated",
+        "source": "Lamp bar to the gate plate and the turf."
+      }
+    },
+    "helicopter_landing": {
+      "label": "Helicopter landing lamp",
+      "intensity": {
+        "value": 700,
+        "unit": "cd",
+        "kind": "borrowed",
+        "source": "The fixed-wing landing light, LANDING_PEAK_CD in aircraft_lights.gd."
+      },
+      "pool_distance": {
+        "value": 1.5,
+        "unit": "m",
+        "kind": "estimated",
+        "source": "A low hover, along the beam."
+      }
+    },
+    "helicopter_navigation": {
+      "label": "Helicopter navigation lamp",
+      "intensity": {
+        "value": 3,
+        "unit": "cd",
+        "kind": "estimated",
+        "source": "A 1 W coloured LED behind a wide lens."
+      },
+      "pool_distance": {
+        "value": 0.25,
+        "unit": "m",
+        "kind": "estimated",
+        "source": "Lamp to the canopy and skid."
+      }
+    },
+    "equipment_bank": {
+      "label": "Electronics status bank",
+      "intensity": {
+        "value": 0.8,
+        "unit": "cd",
+        "kind": "estimated",
+        "source": "Quad status LED bank behind a diffuser."
+      },
+      "pool_distance": {
+        "value": 0.03,
+        "unit": "m",
+        "kind": "estimated",
+        "source": "Diode to the board beside it."
+      }
+    },
+    "equipment_diffuser": {
+      "label": "Electronics status lamp",
+      "intensity": {
+        "value": 0.5,
+        "unit": "cd",
+        "kind": "estimated",
+        "source": "One indicator LED behind a case diffuser."
+      },
+      "pool_distance": {
+        "value": 0.03,
+        "unit": "m",
+        "kind": "estimated",
+        "source": "Case lens to the cover beside it."
+      }
+    },
+    "field_flood": {
+      "label": "Field and runway flood",
+      "intensity_from": "caller",
+      "unlimited_reason": "The eye adapts to these lamps, so they are never brighter than the exposure allows; airfield_lighting.gd keeps their display cap."
+    },
+    "aircraft_landing": {
+      "label": "Airplane landing light",
+      "intensity": {
+        "value": 700,
+        "unit": "cd",
+        "kind": "estimated",
+        "source": "RC landing LED; owner review 2026-12-13 lowered it from 1,800 cd."
+      },
+      "unlimited_reason": "The beam must reach 80 m on approach, and the eye should be dazzled when it stands in it."
+    },
+    "aircraft_spill": {
+      "label": "Aircraft lamp and LED strip light",
+      "intensity": {
+        "value": 60,
+        "unit": "cd",
+        "kind": "estimated",
+        "source": "Strobe and LED strip modules for models; the light that reaches the skin beside the lamp."
+      },
+      "pool_distance": {
+        "value": 0.3,
+        "unit": "m",
+        "kind": "estimated",
+        "source": "Lamp to the skin and the ground of a parked model."
+      }
+    },
+    "crash_fire": {
+      "label": "Fuel fire",
+      "intensity": {
+        "value": 1000,
+        "unit": "cd",
+        "kind": "estimated",
+        "source": "A candle gives 1 cd for about 80 W, so an 80 kW fuel fire gives about 1,000 cd."
+      },
+      "pool_distance": {
+        "value": 2.0,
+        "unit": "m",
+        "kind": "estimated",
+        "source": "Flames to the wreck and the turf around it."
+      }
+    },
+    "crash_flash": {
+      "label": "Fuel ignition flash",
+      "intensity": {
+        "value": 10000,
+        "unit": "cd",
+        "kind": "estimated",
+        "source": "About ten times the steady fire for a fraction of a second."
+      },
+      "pool_distance": {
+        "value": 3.0,
+        "unit": "m",
+        "kind": "estimated",
+        "source": "Fireball to the ground below it."
+      }
+    },
+    "firefly": {
+      "label": "Firefly flash",
+      "intensity": {
+        "value": 0.0025,
+        "unit": "cd",
+        "kind": "measured",
+        "source": "Coblentz 1912: 1/400 cd typical."
+      },
+      "unlimited_reason": "Far too dim to burn out at any exposure."
+    },
+    "truck_head": {
+      "label": "Truck headlight",
+      "intensity": {
+        "value": 100,
+        "unit": "cd",
+        "kind": "estimated",
+        "source": "Visual estimate between LED data sheets: Cree C513A and C503, 2 to 65 cd by beam width."
+      },
+      "unlimited_reason": "A truck lights its own ground a few metres ahead, where the beam must stay as bright as a real one (LGT-02)."
+    },
+    "truck_roof_bar": {
+      "label": "Truck roof bar",
+      "intensity": {
+        "value": 300,
+        "unit": "cd",
+        "kind": "estimated",
+        "source": "Visual estimate between LED data sheets: Cree C513A and C503, 2 to 65 cd by beam width."
+      },
+      "unlimited_reason": "A truck lights its own ground a few metres ahead, where the beam must stay as bright as a real one (LGT-02)."
+    },
+    "truck_stop": {
+      "label": "Truck stop lamp",
+      "intensity": {
+        "value": 5,
+        "unit": "cd",
+        "kind": "estimated",
+        "source": "Visual estimate between LED data sheets: Cree C513A and C503, 2 to 65 cd by beam width."
+      },
+      "unlimited_reason": "A truck lights its own ground a few metres ahead, where the beam must stay as bright as a real one (LGT-02)."
+    },
+    "truck_tail": {
+      "label": "Truck tail lamp",
+      "intensity": {
+        "value": 0.6,
+        "unit": "cd",
+        "kind": "estimated",
+        "source": "Visual estimate between LED data sheets: Cree C513A and C503, 2 to 65 cd by beam width."
+      },
+      "unlimited_reason": "A truck lights its own ground a few metres ahead, where the beam must stay as bright as a real one (LGT-02)."
+    },
+    "truck_reverse": {
+      "label": "Truck reversing lamp",
+      "intensity": {
+        "value": 10,
+        "unit": "cd",
+        "kind": "estimated",
+        "source": "Visual estimate between LED data sheets: Cree C513A and C503, 2 to 65 cd by beam width."
+      },
+      "unlimited_reason": "A truck lights its own ground a few metres ahead, where the beam must stay as bright as a real one (LGT-02)."
+    },
+    "truck_neon": {
+      "label": "Truck underglow",
+      "intensity": {
+        "value": 0.7,
+        "unit": "cd",
+        "kind": "estimated",
+        "source": "The point source that gives the pool of a 0.4 m neon tube 0.1 m above the ground."
+      },
+      "unlimited_reason": "A truck lights its own ground a few metres ahead, where the beam must stay as bright as a real one (LGT-02)."
+    }
+  }
+}

@@ -6,13 +6,11 @@ extends RefCounted
 ## stock kit owns its single light). This file is deliberately outside the hashed presentation-source inventory.
 
 const LightingPolicy := preload("res://render/lighting/lighting_policy.gd")
+const LampTable := preload("res://render/lighting/lamp_table.gd")
 
 const NAME := "lamp_wash"
 const RANGE_M := 3.0 # spill's 2.7 m plus enough to reach the ground under a low aircraft
-const ATTENUATION := 2.0 # spill's curve
-## The spill exposure cap and distance fade (LightingVfx SPILL_*; test_lighting_lamp_wash checks they agree).
-const ENERGY := 0.08
-const MAX_EXPOSED_ENERGY := 0.05
+## The spill distance fade (LightingVfx SPILL_*; test_lighting_lamp_wash checks they agree).
 const FULL_DISTANCE_M := 20.0
 const OFF_DISTANCE_M := 40.0
 const SPECULAR := 0.35
@@ -24,6 +22,9 @@ const MIN_NORMAL_COHERENCE := 0.25
 const LAMPS := {"strobe_left": 1.0, "strobe_right": 1.0, "strobe_dorsal": 1.0, "strobe_ventral": 1.0,
 	"nav_left": 0.15, "nav_right": 0.15, "nav_tail": 0.15}
 const DEFAULT_GROUPS := ["navigation", "strobe", "landing", "orientation"]
+
+## Every lamp and LED strip on an aircraft (LGT-11), before its own brightness.
+static var spill_lamp := LampTable.lamp("aircraft_spill")
 
 var light: OmniLight3D
 var lamps: Array[Dictionary] = []
@@ -78,10 +79,9 @@ static func distance_fade(distance_m: float) -> float:
 	return 1.0 - t * t * (3.0 - 2.0 * t)
 
 
-## LightingVfx's spill energy cap for the displayed exposure.
-static func exposure_cap(exposure: float) -> float:
-	var checked := exposure if is_finite(exposure) else 1.0
-	return minf(ENERGY, MAX_EXPOSED_ENERGY / clampf(checked, 0.0001, 1000000.0))
+## The energy of a spill light of normal brightness at the displayed exposure.
+static func spill_energy(exposure: float) -> float:
+	return spill_lamp.energy(exposure if is_finite(exposure) else 1.0)
 
 
 static func shown(lamp: MeshInstance3D, kit: Node3D) -> bool:
@@ -124,7 +124,7 @@ static func create(kit: Node3D) -> OmniLight3D:
 	wash.name = NAME
 	wash.light_energy = 0.0
 	wash.omni_range = RANGE_M
-	wash.omni_attenuation = ATTENUATION
+	spill_lamp.apply_falloff(wash)
 	wash.shadow_enabled = false
 	wash.light_specular = SPECULAR
 	wash.visible = false
@@ -135,7 +135,7 @@ static func create(kit: Node3D) -> OmniLight3D:
 
 
 ## Writes the emission-weighted position, colour and energy of the shown lamps into `wash` (a child of `kit`).
-## `cap` is the exposure cap, `fade` the distance fade, `gain` applies to lamps without an `effect_gain` uniform.
+## `cap` is the energy of a nominal lamp (spill_energy), `fade` the distance fade, `gain` applies to lamps without an `effect_gain` uniform.
 ## Returns false only when the kit transform cannot place the light; zero emission keeps a dark light.
 static func evaluate(wash: OmniLight3D, kit: Node3D, lamp_bindings: Array[Dictionary], seconds: float, cap: float,
 		fade: float, gain := 1.0) -> bool:
@@ -270,7 +270,7 @@ func drive(root: Variant, kit_value: Variant, seconds: float, exposure: float, d
 	var kit: Node3D = kit_value
 	if kit != _kit or root != _root:
 		bind(root, kit)
-	advance(str(kit.get_meta("mode", "all")), 1.0, seconds, exposure_cap(exposure), distance_fade(distance_m))
+	advance(str(kit.get_meta("mode", "all")), 1.0, seconds, spill_energy(exposure), distance_fade(distance_m))
 	apply(true)
 	if ensure_node():
 		apply(true)

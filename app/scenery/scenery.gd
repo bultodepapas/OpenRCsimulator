@@ -232,7 +232,7 @@ static func resolved_scenery(scenery: Dictionary, opts: Dictionary) -> Dictionar
 	return ClubPits.apply(scenery, opts.get("club_pits", {}))
 
 
-## DR-41: the installed race ground's record for `field`, or {} when this field or launch has none.
+## DR-42: the installed race ground's record for `field`, or {} when this field or launch has none.
 static func race_venue(field: Dictionary, opts: Dictionary) -> Dictionary:
 	if not opts.enabled or opts.get("file_explicit", false) or not layout_file_applies(field, opts):
 		return {}

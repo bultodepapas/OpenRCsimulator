@@ -381,6 +381,9 @@ class RenderingEvidenceTests(unittest.TestCase):
             result = report(path, write=False)
             for reason in ("window dimensions", "native physics"):
                 self.assertIn(reason, " ".join(result["issues"]))
+            runtime["identity"]["physics"] = {"requested": "native", "reason": "native stage library not installed"}
+            write_json(path / "runtime.json", runtime)
+            self.assertIn("(native stage library not installed)", " ".join(report(path, write=False)["issues"]))
             # A software renderer is valid data that cannot stand for the target GPU.
             self.assertIn("software renderer", " ".join(result["performance_issues"]))
             self.assertEqual(result["performance"], "not_qualified")

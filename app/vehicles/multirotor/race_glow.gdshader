@@ -4,14 +4,15 @@
 // ((0,-1) top, (0,1) bottom, (-1,0) left, (1,0) right), b = chase segments / 64.
 shader_type spatial;
 render_mode blend_add, unshaded, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
+#include "res://render/race_venue/light.gdshaderinc"
 
 uniform vec4 glow_color : source_color = vec4(0.3, 1.0, 0.2, 1.0);
 uniform float energy = 0.5;
 uniform float chase = 0.0;
 uniform float chase_speed = 1.6;
 uniform float flash = 0.0;
+uniform float halo_night = 0.4; // on-screen level at night
 global uniform float race_exposure_comp;
-global uniform float sim_clock;
 // Match the gate strip and ShaderClock's 1024-second wrap.
 const float CLOCK_PERIOD = 1024.0;
 
@@ -30,5 +31,7 @@ void fragment() {
 	float run = 0.8 + 0.2 * smoothstep(0.2, 0.8, fract(along * edge.z - sim_clock * rate));
 	float modulation = mix(1.0, run, chase);
 	vec3 colour = mix(glow_color.rgb, vec3(1.0), clamp(flash, 0.0, 1.0));
-	ALBEDO = colour * falloff * (energy * modulation + flash * 1.5) * race_exposure_comp / EXPOSURE; // world/stored_light.gd
+	vec3 by_day = decode_from_engine(colour * falloff * (energy * modulation + flash * 1.5) * race_exposure_comp);
+	vec3 at_night = venue_light(decode_from_engine(colour) * falloff * (halo_night * modulation + flash * 1.5));
+	ALBEDO = encode_for_engine(mix(by_day, at_night, venue_night()));
 }

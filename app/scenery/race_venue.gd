@@ -1,4 +1,4 @@
-## DR-41: the club's drone race ground, front right of the pilot station, as permanent field scenery.
+## DR-42: the club's drone race ground, front right of the pilot station, as permanent field scenery.
 ## One record per visit ({version, gates}) travels inside the club installation record (club_pits.gd), so the
 ## collision inventory, the drawn field and every flight log rebuild the same place without a second channel.
 ## `gates` is false for the FPV quad: its session adds the selected course's gates as race solids itself.
@@ -74,7 +74,7 @@ const SOLIDS := {
 	],
 	"feather_flag_a": [
 		["pole", 0.0, 1.50, 0.0, 0.05, 3.00, 0.05, LIGHT, "none"],
-		["sail", 0.42, 1.80, 0.0, 0.80, 2.70, 0.10, SOFT, "none"],
+		["sail", 0.35, 1.80, 0.0, 0.68, 2.70, 0.10, SOFT, "none"],
 		["base", 0.0, 0.05, 0.0, 0.48, 0.10, 0.48, FRAME, "none"],
 	],
 	"net_bay": [
@@ -119,8 +119,10 @@ static func record(gates := true) -> Dictionary:
 
 
 static func valid(value: Variant) -> bool:
-	return typeof(value) == TYPE_DICTIONARY and value.size() == 2 and value.get("version") in PATHS.keys() \
-		and typeof(value.get("gates")) == TYPE_BOOL
+	# A flight log's JSON gives the version back as a float.
+	return typeof(value) == TYPE_DICTIONARY and value.size() == 2 and typeof(value.get("gates")) == TYPE_BOOL \
+		and typeof(value.get("version")) in [TYPE_INT, TYPE_FLOAT] and value.version == int(value.version) \
+		and PATHS.has(int(value.version))
 
 
 ## {ok, errors, venue}: the checked layout for a record version. `venue.track` is the loaded course.
@@ -219,6 +221,8 @@ static func mown_polygons(venue: Dictionary) -> Array:
 		result.append(["race-line-%03d" % i, _strip(line[i], line[(i + 1) % line.size()], LINE_WIDTH_M)])
 	for i in venue.trail.size() - 1:
 		result.append(["race-trail-%02d" % i, _strip(venue.trail[i], venue.trail[i + 1], TRAIL_WIDTH_M)])
+	var pad: Dictionary = venue.track.pad
+	result.append(["race-pad", _strip([pad.north_m, pad.east_m - 1.8], [pad.north_m, pad.east_m + 3.0], 7.0)])
 	for prop: Dictionary in venue.props:
 		var box := Rect2()
 		for part: Array in parts(str(prop.kind)):

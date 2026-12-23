@@ -35,12 +35,16 @@ TOOL_ROOT = Path(os.environ.get("OPENRC_NK_TOOL_ROOT", ROOT / "tmp/native-kernel
 locked.LOCK_PATH = HERE / "toolchain-lock.json"
 locked.TOOL_ROOT = TOOL_ROOT
 locked.SOURCES = HERE / "src"
+# NK-15c: the RC circuit's geometry is the ground vehicles' header, included by relative path (nk_rc_track.hpp).
+SHARED_HEADERS = (ROOT / "research/rc-monster-truck/native/src/airfield_geometry.hpp",)
 NAME = "openrc_native_kernel"
 # GDScript sources whose current HEAD arithmetic the port mirrors, operation by operation (identity only:
 # the oracle, not this hash, establishes bit identity against whatever app/ holds at run time).
 REFERENCE_SOURCES = [
     "app/physics/math3d.gd", "app/physics/ground_terrain.gd", "app/physics/lake_surface.gd",
     "app/physics/lake_shape_sweep.gd", "app/physics/ground_wheels.gd", "app/physics/ground_contact.gd", "app/physics/air_data.gd",
+    "app/physics/ground_vehicle/airfield_track.gd", "app/physics/rc_track_crossing.gd",
+    "app/sim/scenery_collision.gd",
     "app/physics/ground_effect.gd", "app/physics/aero.gd", "app/physics/propulsion.gd", "app/physics/dynamics.gd",
     "app/physics/hull_contact.gd", "app/physics/wind_field.gd", "app/sim/environment.gd", "app/sim/flight_session.gd",
     "app/sim/simulation.gd", "app/sim/native_stage.gd", "app/app_state/native_package.gd",
@@ -212,6 +216,7 @@ VERIFICATIONS = {
     "weather_stage": "weather-stage-[0-9]*.json", "wake": "wake-[0-9]*.json",
     "wake_spatial": "wake-spatial-[0-9]*.json", "gear": "gear-[0-9]*.json",
     "prescribed_stage": "prescribed-stage-[0-9]*.json", "legacy_ground": "legacy-ground-[0-9]*.json",
+    "rc_track": "rc-track-[0-9]*.json",
     "negative_control": "stage_mutant-[0-9]*.json",
 }
 ORACLE_SCRIPTS = {
@@ -219,7 +224,7 @@ ORACLE_SCRIPTS = {
     **{name: name + "_oracle.gd" for name in (
         "propeller", "electric", "electric_stage", "liquid", "liquid_stage", "glow", "glow_stage",
         "helicopter", "helicopter_stage", "weather", "weather_stage", "wake", "wake_spatial", "gear",
-        "prescribed_stage", "legacy_ground", "electric_propeller_terms")},
+        "prescribed_stage", "legacy_ground", "rc_track", "electric_propeller_terms")},
     "negative_control": "stage_oracle.gd",
 }
 ORACLE_ARGUMENTS = {
@@ -233,6 +238,7 @@ ORACLE_ARGUMENTS = {
     "weather_stage": "--states 12000 --option ticks=64 --option include-spatial=true",
     "prescribed_stage": "--states 250 --option ticks=64", "legacy_ground": "--states 1200 --option ticks=64",
     "electric_propeller_terms": "--states 200 --option ticks=64",
+    "rc_track": "--states 1000 --option ticks=72",
 }
 MIN_TRAJECTORY_TICKS = 960
 MIN_STAGE_STATES = 10000
@@ -256,6 +262,14 @@ LIQUID_IDS = RETRACTABLE_IDS | {"big-gasser-123"} | MEGA_STICK_IDS
 GLOW_IDS = {"stik-glow-61fx-2t", "stik-glow-55ax-2t", "stik-glow-fs64v-4t", "gp-extra-300s-60"}
 PRESCRIBED_MODES = {"shaft-split", "shaft-coupled", "shaft-split-transport", "shaft-coupled-transport",
                     "turbine-sampled", "turbine-continuous"}
+# NK-15: rc_track_oracle.gd's courses, the ground under them, and the flights over the stock circuit.
+CIRCUIT_COURSES = {"figure-eight", "figure-eight-plain", "oval"}
+CIRCUIT_GROUNDS = {"field", "lake", "flat"}
+CIRCUIT_FLIGHTS = {"wheel", "electric", "electric-wing", "liquid-gas", "liquid-turbine", "glow", "glow-extra", "legacy",
+                   "prescribed"}
+CIRCUIT_REGIMES = {"low-pass", "ground", "impact"}
+CIRCUIT_REFUSALS = {"unknown_key", "unknown_ramp_key", "unknown_mound_key", "unknown_access_key", "format", "layout",
+                    "missing_radius", "text_height", "nan_center", "missing_access", "too_many_ramps", "diagonal"}
 TRAJECTORY_CASES = {"trim", "runway", "maneuver", "takeoff", "lake"}
 # trajectory.gd injects each fault after 1,200 healthy ticks; its report records the expected rejection branch.
 FAULT_REASONS = {
@@ -465,7 +479,7 @@ def check_effective_flags(observed: object, platform: str, lock: dict, context: 
 
 def source_digest() -> str:
     digest = hashlib.sha256()
-    for path in sorted([*locked.SOURCES.glob("*.cpp"), *locked.SOURCES.glob("*.hpp")]):
+    for path in [*sorted([*locked.SOURCES.glob("*.cpp"), *locked.SOURCES.glob("*.hpp")]), *SHARED_HEADERS]:
         digest.update(path.name.encode() + b"\0" + path.read_bytes() + b"\0")
     return digest.hexdigest()
 
@@ -800,6 +814,66 @@ def _legacy_ground_verification(data: dict, components: dict) -> None:
     _route_tapes(tapes, "legacy_ground_tape_tick", components, contact=True)
 
 
+def _circuit_flight_ok(row: dict) -> bool:
+    ticks = row.get("ticks_run")
+    crashed = row.get("crashed") is True
+    return (_positive(ticks) and type(row.get("requested_ticks")) is int and row["requested_ticks"] >= MIN_FAMILY_TICKS
+            and (crashed or ticks == row["requested_ticks"]) and row.get("complete") is True
+            and row.get("first_divergence") == -1 and row.get("fault") == "" and _positive(row.get("over_circuit"))
+            and _positive(row.get("owned_ticks"), ticks) and _positive(row.get("context_calls"), ticks)
+            and _positive(row.get("stage_calls"), 4 * ticks))
+
+
+def _rc_track_verification(data: dict, components: dict) -> None:
+    evidence = data["rc_track"]
+    _require(set(evidence["courses"]) == CIRCUIT_COURSES, "missing circuit courses")
+    rows = []
+    for name, grounds in evidence["courses"].items():
+        _require(set(grounds) == CIRCUIT_GROUNDS, "missing ground under circuit: " + name)
+        for ground, row in grounds.items():
+            _require(_positive(row["states"], MIN_COMPONENT_STATES) and row["samples"] == 5 * row["states"]
+                     and row["crossings"] == row["states"]
+                     and all(_positive(row[field]) for field in
+                             ("raised", "dirt", "malformed", "wheel_loaded", "wheel_dirt", "legacy_loaded",
+                              "crossing_clear", "crossing_hit", "crossing_refused"))
+                     and (ground != "lake" or _positive(row["lake"]) and row["lake"] < row["samples"]),
+                     f"missing circuit branches: {name}/{ground}")
+            rows.append(row)
+    states = sum(row["states"] for row in rows)
+    _counts(components, ("rc_track_bounds",), len(rows))
+    _counts(components, ("rc_track_sample", "rc_track_upper_bound"), 5 * states)
+    _counts(components, ("rc_track_wheel_loads", "rc_track_wheel_derivative", "rc_track_compressions",
+                         "rc_track_legacy_loads", "rc_track_crossing"), states)
+    hits = evidence["stage_hits"]
+    _require(all(_positive(hits[field]) for field in ("clear", "hit", "refused")), "missing whole-tick circuit sweeps")
+    _counts(components, ("rc_track_stage_hit",), sum(hits[field] for field in ("clear", "hit", "refused")))
+    _require(components["stage_shape"]["count"] >= MIN_COMPONENT_STATES
+             and components["stage_bytes"]["count"] > 0, "missing joint stages on the circuit")
+    refusals = evidence["refusals"]
+    _require(set(refusals) == CIRCUIT_REFUSALS and all(row["refused"] is True and row["error"].startswith("RC circuit: ")
+                                                       for row in refusals.values()), "circuit data was not refused by name")
+    flights = _named(evidence["flights"], {family + "/" + regime for family in CIRCUIT_FLIGHTS for regime in CIRCUIT_REGIMES})
+    for name, row in flights.items():
+        sweep = row["sweep"]
+        _require(_circuit_flight_ok(row) and row["backend"] == "native" and row["reason"] == ""
+                 and type(sweep["eligible"]) is int and sweep["answers"] == sweep["eligible"]
+                 and "rc_track" not in row["clear_marker"]["disabled"], "incomplete circuit flight: " + name)
+    for family in CIRCUIT_FLIGHTS - {"electric-wing"}:  # the flying wing has no landing gear
+        _require(_positive(flights[family + "/ground"]["grounded_ticks"]), "no wheels on the circuit: " + family)
+    _require(sum(row["crashed"] for row in flights.values()) >= 3
+             and sum(_positive(row["sweep"]["answers"]) for row in flights.values()) >= 5,
+             "too few contacts with the raised dirt")
+    switches = evidence["switches"]
+    sweep_off = switches["sweep_off"]
+    _require(switches["stage_off"]["refused"] is True and _circuit_flight_ok(sweep_off)
+             and sweep_off["sweep"]["answers"] == 0 and _positive(sweep_off["sweep"]["eligible"])
+             and switches["changed_circuit"]["started"] is True and switches["changed_circuit"]["refused"] is True,
+             "circuit switches or identity guard were not exercised")
+    ticks = components.get("rc_track_flight_tick", {}).get("count")
+    _require(_positive(ticks, sum(row["ticks_run"] + 1 for row in [*flights.values(), sweep_off])),
+             "missing circuit flight comparisons")
+
+
 def _prescribed_stage_verification(data: dict, components: dict) -> None:
     evidence = data["prescribed_stage"]
     cases = _named(evidence["cases"], {mode + "/" + weather for mode in PRESCRIBED_MODES for weather in FAMILY_WEATHER})
@@ -989,6 +1063,8 @@ def _extended_verification(key: str, data: dict, components: dict) -> str:
                 _counts(components, ("glow_multi_mass_values", "glow_multi_body_derivative"), multi["accepted"])
         elif key == "legacy_ground":
             _legacy_ground_verification(data, components)
+        elif key == "rc_track":
+            _rc_track_verification(data, components)
         elif key == "prescribed_stage":
             _prescribed_stage_verification(data, components)
         elif key in {"electric_stage", "liquid_stage", "glow_stage"}:
@@ -1278,6 +1354,7 @@ def find_verification(key: str, pattern: str, binary_sha256: str, sources: dict[
             if key == "electric_propeller_terms":
                 harness += ["research/native-kernel/electric_stage_oracle.gd", "research/native-kernel/electric_oracle.gd"]
             if key == "helicopter_stage": harness.append("research/native-kernel/helicopter_oracle.gd")
+            if key == "rc_track": harness.append("research/native-kernel/legacy_ground_oracle.gd")
             if key == "wake_spatial": harness += ["research/native-kernel/weather_oracle.gd", "research/native-kernel/wake_oracle.gd"]
             if any(data["harness_sources"].get(name) != sha256_file(ROOT / name) for name in harness):
                 continue

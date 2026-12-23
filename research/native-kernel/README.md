@@ -500,6 +500,7 @@ diagnostic prefix. See [flight logging](../../docs/FLIGHT-LOGGING.md).
 | `nk_electric*`, `nk_liquid*`, `nk_glow*`, `nk_prescribed*` | Electric motor/battery, finite gas/turbine, glow lifecycle and prescribed-fuel shaft/turbine laws |
 | `nk_weather*`, `nk_spatial*`, `nk_wake*` | Stage-time weather, atmosphere, local spatial flow and transported/quasistatic wake |
 | `nk_helicopter*` | Helicopter controls, rotor/airframe forces, drive, body derivatives and ground contact |
+| `nk_rc_track*.hpp`, [`airfield_geometry.hpp`](../rc-monster-truck/native/src/airfield_geometry.hpp) | `airfield_track.gd` samples, bounds and height factors (one header shared with the truck library), `rc_track_crossing.gd` hull proof and search, and the circuit's closed key list |
 | `nk_legacy_ground.hpp` | Legacy no-wheel-state flat/lake contact law for valid older or workshop models |
 | `nk_tick.hpp` | `simulation.gd` legacy joint tick (`_rk4_substeps`, `_locate_substeps`, stage validity), `rigid_body.gd` `derivative`, `integrator.gd` RK4, `event_step.gd` and `event_bracket.gd` (NK-6a); `electric_battery_step.gd`, `electric_stop.gd` and `electric_contact_step.gd` for the finite-pack policy (NK-6c); `resource_event_step.gd` with the stock glow surfaces (NK-6d) |
 | `nk_kernel.cpp` | `OpenRCNativeKernel` (RefCounted): prepare, per-call and per-tick methods, probes, counters, benches |
@@ -554,7 +555,7 @@ ground effect, downwash lag, twist, `wing_cm_ac`, body terms, E0a2 or legacy tai
   in one call: `air_data(s, t).V` (the NK-5g air sample with the endpoint aux), `Environment.ground` (stage surfaces
   and lake), `Ground.collapsed`'s comparison with each posed contact's decoded `max_compression`, and the endpoint
   compressions. `FlightSession.published_endpoint_facts` asks only within the `stepped` publication of a natively
-  measured endpoint, without an RC track or pending weather reset; the sampler evaluates the reference on an empty
+  measured endpoint, with the stage holding any installed RC circuit and no pending weather reset; the sampler evaluates the reference on an empty
   answer ([evidence](../../docs/research/native-kernel/NK-5i/README.md)).
 - `integrate_tick(model, state, continuous, aux, t, dt, tick, mass, gravity, inertia, inertia_inv)` (NK-6a,
   `nk_tick.hpp`) integrates a legacy, endpoint-free joint tick without a step policy whose stage is this kernel's

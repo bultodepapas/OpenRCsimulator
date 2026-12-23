@@ -83,6 +83,25 @@ class ManifestTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             plan(parser().parse_args(["graphics-standard", "--phase", "recover"]))
 
+    def test_rc_circuit_is_explicit_wherever_native_physics_is_required(self):
+        # NK-15: a Home flight has the circuit by default; a workload states which flight it measures.
+        cases = plan(parser().parse_args(["performance-tour"])) + plan(parser().parse_args(["graphics-standard"]))[:2]
+        cases += plan(parser().parse_args(["campaign", "smoke", "--cadence-pair", "30"]))
+        for case in cases:
+            self.assertTrue(case["require_native"])
+            self.assertEqual(case["rc_track"], "off")
+        circuit = plan(parser().parse_args(["run", "club-circuit"]))[0]
+        self.assertEqual((circuit["rc_track"], circuit.get("require_native")), ("on", None))
+        self.assertIn("runway_circuit", circuit["phases"])
+        self.assertNotIn("rc_track", catalog.scenario("smoke"))
+        self.assertEqual(plan(parser().parse_args(["run", "drone-hover", "--rc-track", "off"]))[0]["rc_track"], "off")
+        with_circuit = catalog.scenario("runway-menus", {"rc_track": "on"})
+        self.assertEqual((with_circuit["rc_track"], with_circuit["require_native"]), ("on", True))
+        for name, options in (("bisonte-drive", {"rc_track": "off"}), ("blimp-cruise", {"rc_track": "on"}),
+                              ("green-paradise", {"rc_track": "on"}), ("smoke", {"rc_track": True})):
+            with self.subTest(name=name, options=options), self.assertRaisesRegex(ValueError, "circuit|rc_track"):
+                catalog.scenario(name, options)
+
     def test_stock_paint_requires_an_airplane_and_loaded_model(self):
         case = plan(parser().parse_args(["run", "big-gasser-pass", "--paint", "diamond_gp123"]))[0]
         self.assertEqual(case["paint"], "diamond_gp123")

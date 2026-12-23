@@ -2,8 +2,9 @@
 ## One command, one fresh directory. Rendered runs only; nothing here steps the simulation.
 ##
 ##   godot --path app --rendering-method gl_compatibility --script res://tests/capture_lighting.gd -- \
-##       --out=/abs/new-dir [--times=day,night] [--subjects=field,crash,mt8-bisonte] [--size=1920x1080] [--sun=2] [--stored=0]
+##       --out=/abs/new-dir [--times=day,night] [--subjects=field,lamps,crash,mt8-bisonte] [--size=1920x1080] [--sun=2] [--stored=0] [--views=shelter,gate]
 ##
+## `--views=` limits the `lamps` subject to the named pictures.
 ## `--sun=2` is the control: it doubles the direct light, and the card readings must report it.
 ## `--stored=0` turns off the factor that Forward+ and Mobile store night light with (render/world/stored_light.gd).
 ## Apart from bands in very dark areas, both images must match. A difference means a light source missed the factor.
@@ -17,6 +18,11 @@ const World := preload("res://render/world/world.gd")
 const Frames := preload("res://render/frames.gd")
 const ViewportColor := preload("res://render/viewport_color.gd")
 const CrashEffects := preload("res://render/crash/effects.gd")
+const RunwayLamps := preload("res://render/landscape_upgrade/runway_lamps.gd")
+const CourseVisual := preload("res://vehicles/multirotor/race_course_visual.gd")
+const Track := preload("res://sim/race/track.gd")
+const Helicopter := preload("res://aircraft/hx700_model.gd")
+const HelicopterLights := preload("res://render/rotor/heli_night_lights.gd")
 const GROUND_SCENE := "res://vehicles/ground/ground_scene.gd"
 const TRUCKS := ["mt8-bisonte", "monster-car-2", "sendero-318"]
 
@@ -42,6 +48,7 @@ const NEAR_BLACK := 3
 var _out := ""
 var _size := Vector2i(1920, 1080)
 var _sun_scale := 1.0
+var _views: Array = [] # empty = all
 var _errors: Array[String] = []
 var _report := {}
 
@@ -61,6 +68,7 @@ func _run() -> void:
 			"out": _out = kv[1]
 			"times": times = Array(kv[1].split(","))
 			"subjects": subjects = Array(kv[1].split(","))
+			"views": _views = Array(kv[1].split(","))
 			"sun": _sun_scale = float(kv[1])
 			"stored": World.StoredLight.enabled = kv[1] != "0"
 			"size":
@@ -70,7 +78,7 @@ func _run() -> void:
 		if not TIMES.has(time):
 			_errors.append("unknown time " + time)
 	for subject: String in subjects:
-		if subject not in ["field", "crash"] and subject not in TRUCKS:
+		if subject not in ["field", "lamps", "crash"] and subject not in TRUCKS:
 			_errors.append("unknown subject " + subject)
 	if DisplayServer.get_name() == "headless" or _size.x < 320 or _size.y < 180 or _sun_scale <= 0.0 \
 			or not _out.is_absolute_path() or DirAccess.dir_exists_absolute(_out) or not _errors.is_empty() \
@@ -84,8 +92,8 @@ func _run() -> void:
 	for time: String in times:
 		_report[time] = {}
 		for subject: String in subjects:
-			if subject in ["field", "crash"]:
-				await _field(time, subject == "crash")
+			if subject in ["field", "lamps", "crash"]:
+				await _field(time, subject)
 			else:
 				await _truck(time, subject)
 	Conditions.session_preset = ""
@@ -101,7 +109,7 @@ func _run() -> void:
 	quit(0 if _errors.is_empty() else 1)
 
 
-func _field(time: String, crash: bool) -> void:
+func _field(time: String, subject: String) -> void:
 	Conditions.session_preset = TIMES[time][0]
 	var flight := Flight.new()
 	flight.interactive_start = true
@@ -114,6 +122,9 @@ func _field(time: String, crash: bool) -> void:
 		flight.free()
 		return
 	flight.process_mode = Node.PROCESS_MODE_DISABLED
+	# The field lamps follow exposure in their own _process. Frozen with the flight they would keep a night limit.
+	for node: Node in flight.find_children("AirfieldLighting", "", true, false):
+		node.process_mode = Node.PROCESS_MODE_ALWAYS
 	flight.recorder.detach()
 	flight.set_overlays_visible(false)
 	for layer: Node in flight.find_children("*", "CanvasLayer", true, false):
@@ -124,8 +135,8 @@ func _field(time: String, crash: bool) -> void:
 	flight._sun.light_energy *= _sun_scale
 	var out := {}
 	var at: Vector3 = pose.pos
-	if crash:
-		_report[time].crash = await _crash(time, flight, at)
+	if subject != "field":
+		_report[time][subject] = await _crash(time, flight, at) if subject == "crash" else await _lamps(time, flight)
 		flight.free()
 		await process_frame
 		return
@@ -139,6 +150,76 @@ func _field(time: String, crash: bool) -> void:
 	_report[time].field = out
 	flight.free()
 	await process_frame
+
+
+## LGT-11: every kind of installed lamp, seen close enough to judge its pool. The campfire, a race course and a parked
+## helicopter join the same flight, so one start covers them all.
+func _lamps(time: String, flight: Flight) -> Dictionary:
+	flight.set_night_options("club", true, "auto")
+	var clock_s := 0.08 # inside the REIL strobe
+	var course := CourseVisual.new()
+	var track := Track.load_file("res://data/race/tracks/openrc-practice-oval-1.json")
+	var prepared := Track.prepare(track.track, flight.field, _level_ground) if track.ok else {ok = false}
+	if not prepared.ok:
+		_errors.append("%s race course: %s %s" % [time, track.get("errors", []), prepared.get("errors", [])])
+	else:
+		course.build(flight, prepared.course)
+		course.set_next(0)
+	var helicopter := Helicopter.build()
+	flight.add_child(helicopter.root)
+	helicopter.root.position = Vector3(9.0, 0.02, 7.0)
+	var kit := HelicopterLights.attach(helicopter)
+	var out := {}
+	for view: Array in _lamp_views(flight, course, helicopter.root):
+		if not _views.is_empty() and view[0] not in _views:
+			continue
+		var at: Vector3 = view[2]
+		_aim(flight._camera, view[1], at, 50.0)
+		_settle(flight._camera, flight._env, at)
+		var exposure := flight._env.tonemap_exposure
+		if not Atmosphere.state.is_empty():
+			World.update(flight._env, clock_s, Vector3.ZERO, at, flight._camera)
+		for node: Node in flight.find_children("*", "", true, false):
+			if node.has_method("beacon_pulse"):
+				node.set_clock(0.45) # the flagpole beacon at full output
+			elif node.get_script() == RunwayLamps:
+				node.present(flight._camera, clock_s)
+		kit.update_visual(float(Atmosphere.state.get("sun_elevation_deg", 45.0)), exposure, {}, 0.0, 0.0, true)
+		if prepared.ok:
+			course.set_exposure(exposure)
+			course.update(0.0, {phase = "COUNTDOWN", countdown_s_left = 1.0}, clock_s)
+		out[view[0]] = await _shot("%s-lamps-%s" % [time, view[0]], flight._camera, flight._env, at)
+	return out
+
+
+static func _level_ground(_north: float, _east: float) -> PackedFloat64Array:
+	return PackedFloat64Array([0.0, 0.0, 0.0])
+
+
+## [label, eye, target] per lamp. Positions come from the lamps themselves, so a moved fixture stays in view.
+func _lamp_views(flight: Flight, course: CourseVisual, helicopter: Node3D) -> Array:
+	var views: Array = []
+	for row: Array in [["shelter", "WorkLight", Vector3(5.5, -1.0, 5.5), Vector3(0, -2.2, 0)],
+			["flag", "FlagBeacon", Vector3(2.2, -0.6, 3.0), Vector3(0, -0.3, 0)],
+			["pilot", "PilotStationLamp", Vector3(3.0, 1.1, 3.4), Vector3(0, -0.4, 0)],
+			["veranda", "VerandaPool_West", Vector3(-1.5, 0.3, -7.0), Vector3(1.8, -0.9, 0)],
+			["campfire", "WarmFireLight", Vector3(3.0, 1.0, 3.2), Vector3(0, -0.2, 0)],
+			["threshold", "runway_threshold_*", Vector3(-3.2, 1.0, 3.0), Vector3(1.0, 0, 0)],
+			["edge", "runway_edge_*", Vector3(2.2, 0.8, 2.2), Vector3(0, -0.1, 0)],
+			["windsock", "windsock_flood", Vector3(4.5, 1.2, 5.0), Vector3(-1.2, 2.2, 0)]]:
+		var found := flight.find_children(row[1], "Light3D", true, false)
+		if found.is_empty():
+			_errors.append("no lamp called " + str(row[1]))
+			continue
+		var at: Vector3 = (found[0] as Node3D).global_position
+		views.append([row[0], at + (row[2] as Vector3), at + (row[3] as Vector3)])
+	var ground := helicopter.global_position
+	views.append(["helicopter", ground + Vector3(-1.3, 0.75, -1.9), ground + Vector3(0, 0.05, -0.35)])
+	if not course.gate_frames.is_empty():
+		var gate: Dictionary = course.gate_frames[0]
+		var centre: Vector3 = gate.centre
+		views.append(["gate", centre - (gate.normal as Vector3) * 6.0 + Vector3(0, 0.8, 0), centre])
+	return views
 
 
 ## The stock fuel-fire presentation on a parked aircraft: first the ignition flash, then the steady fire and smoke.
@@ -221,7 +302,7 @@ static func _aim(camera: Camera3D, eye: Vector3, target: Vector3, fov: float) ->
 static func _settle(camera: Camera3D, env: Environment, target: Vector3) -> void:
 	if not Atmosphere.state.is_empty():
 		World._adapt_clock = -1.0
-		World.adapt(env, target, 0.0, World.ground_share(camera))
+		World.adapt(env, target, 0.0, camera)
 
 
 ## Settle the exposure on `target`, draw, save the display image and measure it.

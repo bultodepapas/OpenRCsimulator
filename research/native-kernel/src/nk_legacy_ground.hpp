@@ -1,6 +1,6 @@
 // NK-3: legacy no-wheel-state contact in app/physics/ground_contact.gd.
-// The flat path deliberately does not sample terrain relief; the lake path
-// uses its sampled tangent plane. PreparedGear is shared with the modern path.
+// The flat path deliberately does not sample terrain relief; a lake or the
+// RC circuit (NK-15) selects the sampled tangent plane (_loads_with_lake). PreparedGear is shared with the modern path.
 #pragma once
 
 #include "nk_wheels.hpp"
@@ -14,12 +14,13 @@ inline bool legacy_ground_loads(const R *s, const GroundContext &ctx, R steer,
 		const double *anchors, int anchor_count, std::vector<R> &loads) {
 	loads.clear();
 	const PreparedGear &gear = ctx.gear;
-	const bool lake = ctx.lake.present;
-	if (lake && (!ctx.lake_valid || !ctx.surfaces.valid)) {
+	const bool sampled = ctx.lake.present || ctx.track;
+	if (sampled && (!ctx.lake_valid || !ctx.surfaces.valid)) {
 		loads.assign(1, kNan);
 		return false;
 	}
-	if (gear.empty || -s[2] > (lake ? gear.reach + max_height_validated(ctx.surfaces) : gear.reach)) {
+	if (gear.empty || -s[2] > (sampled ? gear.reach + max_height_validated(ctx.surfaces) + rc_track_max_height(ctx.track) :
+			gear.reach)) {
 		return true;
 	}
 	const Rotation rotation = wheel_rotation(s);
@@ -37,7 +38,7 @@ inline bool legacy_ground_loads(const R *s, const GroundContext &ctx, R steer,
 		const std::size_t anchor_at = static_cast<std::size_t>(index) * 3;
 		const WheelContact &contact = gear.contacts[index];
 		const R *r = contact.position;
-		if (!lake) {
+		if (!sampled) {
 			const R compression = s[2] + down[0] * r[0] + down[1] * r[1] + down[2] * r[2];
 			if (compression <= 0.0) continue;
 			const R vx = s[3] + s[11] * r[2] - s[12] * r[1];
@@ -117,11 +118,13 @@ inline bool legacy_ground_loads(const R *s, const GroundContext &ctx, R steer,
 		const R p_n = s[0] + north[0] * r[0] + north[1] * r[1] + north[2] * r[2];
 		const R p_e = s[1] + east[0] * r[0] + east[1] * r[1] + east[2] * r[2];
 		const R p_d = s[2] + down[0] * r[0] + down[1] * r[1] + down[2] * r[2];
-		const Vec3 terrain = terrain_sample_validated(p_n, p_e, ctx.surfaces, ctx.lake);
-		if (!is_finite(terrain[0]) || !is_finite(terrain[1]) || !is_finite(terrain[2])) {
+		const Vec3 field = terrain_sample_validated(p_n, p_e, ctx.surfaces, ctx.lake);
+		if (!is_finite(field[0]) || !is_finite(field[1]) || !is_finite(field[2])) {
 			loads.assign(1, kNan);
 			return false;
 		}
+		const GroundSample ground = rc_track_composed(field, ctx.track, p_n, p_e);
+		const Vec3 &terrain = ground.terrain;
 		const R norm = sqrt_(1.0 + terrain[1] * terrain[1] + terrain[2] * terrain[2]);
 		Vec3 normal;
 		if (!normal_from_up_slopes(terrain[1], terrain[2], normal)) {
@@ -163,7 +166,17 @@ inline bool legacy_ground_loads(const R *s, const GroundContext &ctx, R steer,
 			const R v_lat = dot3(velocity, side);
 			R mu_n = mu * normal_load;
 			R rolling = c_rr;
-			if (!ctx.surfaces.values.empty()) {
+			if (ctx.track && ground.coverage > 0.0) {
+				R mu_factor = 1.0;
+				R rolling_factor = 1.0;
+				if (!ctx.surfaces.values.empty()) {
+					const std::size_t i = wheel_surface_at(ctx.surfaces.values, p_n, p_e);
+					mu_factor = ctx.surfaces.values[i + 4];
+					rolling_factor = ctx.surfaces.values[i + 5];
+				}
+				mu_n *= lerpf(mu_factor, ctx.track->mu_factor, ground.coverage);
+				rolling *= lerpf(rolling_factor, ctx.track->rolling_factor, ground.coverage);
+			} else if (!ctx.surfaces.values.empty()) {
 				const std::size_t i = wheel_surface_at(ctx.surfaces.values, p_n, p_e);
 				if (i + 5 >= ctx.surfaces.values.size()) {
 					loads.assign(1, kNan);

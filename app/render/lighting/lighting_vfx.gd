@@ -25,9 +25,7 @@ const MANEUVER_TRIGGER := 0.72
 const TRAIL_MANEUVER_THRESHOLD := 0.35
 const SPARK_COOLDOWN_S := 0.45
 const SPILL_RANGE_M := 2.7
-const SPILL_ENERGY := 0.08
 const SPILL_LIMIT := 2
-const SPILL_MAX_EXPOSED_ENERGY := 0.05
 const SPILL_FULL_DISTANCE_M := 20.0
 const SPILL_OFF_DISTANCE_M := 40.0
 const SPILL_SPECULAR := 0.35
@@ -282,7 +280,7 @@ func advance(presentation_seconds: float, telemetry: Dictionary = {}) -> void:
 	_update_spills(seconds, telemetry, exposure)
 	_tip_exposure = exposure
 	_last_seconds = seconds
-	_wash.advance(_mode, _gain, seconds, minf(SPILL_ENERGY, SPILL_MAX_EXPOSED_ENERGY / maxf(exposure, 0.0001)), _spill_fade)
+	_wash.advance(_mode, _gain, seconds, LampWash.spill_energy(exposure), _spill_fade)
 	_refresh_scene_budget()
 	if _wash.ensure_node(): apply_scene_budget(_scene_grant) # created only once the tape leaves a grant free
 
@@ -527,7 +525,7 @@ func _apply_tip(source: Dictionary, granted: bool) -> bool:
 		light.name = "strobe_spill" if source.strobe else "nav_spill"
 		light.spot_range = LampWash.RANGE_M
 		light.spot_angle = 75.0
-		light.spot_attenuation = 2.0
+		LampWash.spill_lamp.apply_falloff(light)
 		light.light_specular = LampWash.SPECULAR
 		light.set_disable_scale(true)
 		lamp.add_child(light, false, Node.INTERNAL_MODE_BACK)
@@ -536,7 +534,7 @@ func _apply_tip(source: Dictionary, granted: bool) -> bool:
 	if not light.global_transform.is_equal_approx(target):
 		light.global_transform = target
 	if light.light_color != source.color: light.light_color = source.color
-	var energy := LampWash.exposure_cap(_tip_exposure) * _spill_fade * minf(source.power, LampWash.MAX_EMISSION)
+	var energy := LampWash.spill_energy(_tip_exposure) * _spill_fade * minf(source.power, LampWash.MAX_EMISSION)
 	# Compare in proportion: night energies sit below is_equal_approx()'s fixed 0.00001 tolerance.
 	if absf(light.light_energy - energy) > 0.0001 * maxf(light.light_energy, energy): light.light_energy = energy
 	var casts_shadow := energy > 0.0 and _supports_spill_shadows and SceneLightPolicy.admits_detail(5) and LightingPolicy.quality == "high" and ShadowSettings.native_enabled()
@@ -743,13 +741,12 @@ func _create_spill_lights(profile: Dictionary) -> void:
 			var spot := SpotLight3D.new()
 			spot.spot_range = SPILL_RANGE_M
 			spot.spot_angle = 82.0
-			spot.spot_attenuation = 2.0
 			light = spot
 		else:
 			var omni := OmniLight3D.new()
 			omni.omni_range = SPILL_RANGE_M
-			omni.omni_attenuation = 2.0
 			light = omni
+		LampWash.spill_lamp.apply_falloff(light)
 		light.name = "strip_spill_%s" % side
 		light.light_color = color
 		light.light_energy = 0.0 # Wait for the displayed exposure sample before enabling local spill.
@@ -766,7 +763,7 @@ func _create_spill_lights(profile: Dictionary) -> void:
 		strip.add_child(light, false, Node.INTERNAL_MODE_BACK)
 		# Remember identity without extending mesh/material lifetimes beyond the source node.
 		_spills.append({"light": light, "strip": strip, "source_mesh_id": strip.mesh.get_instance_id(), "mount": mount,
-			"zone": zone, "zone_id": zone_id, "base_energy": SPILL_ENERGY * brightness * zone_brightness})
+			"zone": zone, "zone_id": zone_id, "level": brightness * zone_brightness})
 
 
 ## Resolve immutable local geometry once; each displayed update follows the actual strip node.
@@ -1156,9 +1153,9 @@ func _update_spills(seconds: float, telemetry: Dictionary, exposure: float) -> v
 		var pattern: Dictionary = zone.get("pattern", {})
 		light.light_color = LightingPolicy.sample(pattern, seconds, float(binding.mount.sample_u), _profile.get("sequence", []), zone_id)
 		var reaction := LightingPolicy.reaction(zone.get("reactive", {}), telemetry)
-		var modulation := float(binding.get("base_energy", SPILL_ENERGY)) / SPILL_ENERGY * _gain * _spill_fade * float(reaction.get("multiplier", 1.0))
+		var modulation := float(binding.get("level", 1.0)) * _gain * _spill_fade * float(reaction.get("multiplier", 1.0))
 		# Preserve user brightness and telemetry response after adapting to night exposure.
-		light.light_energy = minf(SPILL_ENERGY, SPILL_MAX_EXPOSED_ENERGY / maxf(exposure, 0.0001)) * modulation
+		light.light_energy = LampWash.spill_energy(exposure) * modulation
 		binding["wants_visible"] = _mode == "all" and _gain > 0.0 and _spill_fade > 0.0 and _kit.visible and bool(light.get_meta("gate_open", true))
 
 

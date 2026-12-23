@@ -258,8 +258,9 @@ inline bool pre_step(const StageModel &m, const PreStepModel &p, const PreStepIn
 	for (int i = 0; i < 13; ++i) state[i] = in.state[i];
 	const int anchors_end = L.anchors + L.anchor_count * 3;
 	if (anchors_end > L.anchors) {
-		// Ground.anchor_step(enhanced = wheel_count() > 0): ground_wheels.gd anchor_step with wheels or a lake.
-		if (L.wheel_count <= 0 && !p.lake_present) return false;
+		// Ground.anchor_step(enhanced = wheel_count() > 0): ground_wheels.gd anchor_step with wheels, a lake or the
+		// RC circuit.
+		if (L.wheel_count <= 0 && !p.lake_present && !m.ground.track) return false;
 		if (!m.ground.lake_valid || !m.ground.surfaces.valid || anchors_end > in.aux_size) return false;
 		// current_landing_gear(aux): the retractable pose of the incoming extension.
 		const PreparedGear *gear = &m.ground.gear;
@@ -281,14 +282,15 @@ inline bool pre_step(const StageModel &m, const PreStepModel &p, const PreStepIn
 			speed_count = end - begin;
 		}
 		if (!gear->empty && anchor_values == contacts * 3 &&
-				!((-state[2]).v > (gear->reach + max_height_validated(m.ground.surfaces) + R(0.0)).v)) {
+				!((-state[2]).v > (gear->reach + max_height_validated(m.ground.surfaces) +
+					rc_track_max_height(m.ground.track)).v)) {
 			const R steer = aux[L.servo + 2];
 			const Rotation rotation = wheel_rotation(state);
 			for (int i = 0; i < contacts; ++i) {
 				const WheelContact &c = gear->contacts[static_cast<size_t>(i)];
 				const WheelFrame f = wheel_frame(state, c, steer, m.ground, rotation);
 				R mu = 0.0, rolling = 0.0, index = 0.0;
-				wheel_coefficients(*gear, c, m.ground.surfaces.values, f.position, mu, rolling, index);
+				wheel_coefficients(*gear, c, m.ground, f.position, f.track_coverage, mu, rolling, index);
 				const R n = f.normal_load;
 				if (n.v <= 0.0 || mu.v <= 0.0 || !f.valid_heading) continue;
 				// A stopped axle with a spinning tire is sliding, not a static contact.

@@ -2,19 +2,19 @@
 extends RefCounted
 
 const Exposure := preload("res://render/world/exposure.gd")
+const LampTable := preload("res://render/lighting/lamp_table.gd")
 
 ## LGT-02: one scene unit is 100,000 lx, so a light's energy is its candela divided by this (docs/LIGHTING.md).
 const CANDELA_PER_UNIT := 100_000.0
-## Peak intensities in candela. Visual estimates: no datasheet for a complete RC truck lamp was found. LED sheets
-## bound them: a 5 mm white LED gives 2-12 cd at 55 deg or 28-65 cd at 15 deg, a 5 mm red one 4-7 cd at 30 deg
-## (Cree C513A, C503). 100 cd over this beam is about 65 lm, one small power LED behind a reflector.
-const HEAD_CD := 100.0
-const ROOF_BAR_CD := 300.0
-const STOP_CD := 5.0
-const TAIL_CD := 0.6
-const REVERSE_CD := 10.0
-## The neon tubes are 0.4 m long and sit 0.1 m above the ground. This is the point source that gives a similar pool.
-const NEON_CD := 0.7
+## Peak intensities in candela, from data/lighting/lamps.json with their sources. Visual estimates: no datasheet for a
+## complete RC truck lamp was found. LED sheets bound them: a 5 mm white LED gives 2-12 cd at 55 deg or 28-65 cd at
+## 15 deg, a 5 mm red one 4-7 cd at 30 deg (Cree C513A, C503).
+static var HEAD_CD := LampTable.lamp("truck_head").candela()
+static var ROOF_BAR_CD := LampTable.lamp("truck_roof_bar").candela()
+static var STOP_CD := LampTable.lamp("truck_stop").candela()
+static var TAIL_CD := LampTable.lamp("truck_tail").candela()
+static var REVERSE_CD := LampTable.lamp("truck_reverse").candela()
+static var NEON_CD := LampTable.lamp("truck_neon").candela()
 ## A lit lens is brighter than any screen can show, so it keeps its daylight level on screen at every exposure.
 ## The order of brightness between lenses therefore never changes. Lamps that light a surface have no such limit.
 const DAY_EXPOSURE := Exposure.DAY
@@ -44,7 +44,7 @@ static func spot(parent: Node3D, label: String, aperture: Vector3, direction: Ve
 	light.shadow_enabled = false
 	light.spot_range = range_m
 	light.spot_angle = angle
-	light.spot_attenuation = 2.0
+	LampTable.lamp("truck_head").apply_falloff(light)
 	light.spot_angle_attenuation = 1.6
 	light.distance_fade_enabled = true
 	light.distance_fade_begin = fade_begin

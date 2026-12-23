@@ -130,7 +130,7 @@ func _test_flicker() -> void:
 	var hi := -INF
 	var max_wobble := 0.0
 	var colour_ok := true
-	var cap := Campfire.OMNI_DISPLAY_CAP / 4.0
+	var most: float = Campfire.LampTable.lamp("campfire").energy(4.0) * Campfire.FLICKER_MAX
 	var dips := 0
 	var capped_ok := true
 	for step in 4000:
@@ -140,10 +140,10 @@ func _test_flicker() -> void:
 		max_wobble = maxf(max_wobble, (light.position - Campfire.OMNI_BASE_POSITION).length())
 		var c := light.light_color
 		colour_ok = colour_ok and is_equal_approx(c.r, 1.0) and c.g >= 0.49 and c.g <= 0.66 and c.b >= 0.24 and c.b <= 0.42
-		capped_ok = capped_ok and light.light_energy <= cap + 1e-9
+		capped_ok = capped_ok and light.light_energy <= most + 1e-9
 		if Campfire.flicker_factor(float(step) * 0.05) < 0.85:
 			dips += 1
-	_check("energy never exceeds the exposure cap", capped_ok)
+	_check("energy never exceeds the lamp table's fire at full flicker", capped_ok)
 	_check("position wobble stays within 4 cm", max_wobble <= 0.04 and max_wobble > 0.005, str(max_wobble))
 	_check("colour stays in the warm range", colour_ok)
 	_check("flicker swings about +-15 percent with rare deeper dips", lo > 0.0 and hi / maxf(lo, 1e-9) > 1.3 and dips > 0 and dips < 800, "%f %f %d" % [lo, hi, dips])
@@ -234,7 +234,8 @@ func _run() -> void:
 	env.tonemap_exposure = 6600.0
 	fire.update_visual(12.375, Vector3.LEFT * 8)
 	rgb = spill.get_shader_parameter("energy_rgb")
-	_check("fallback respects the night exposure cap", rgb.x > 0.0 and rgb.x * env.tonemap_exposure <= Campfire.OMNI_DISPLAY_CAP)
+	_check("the painted pool keeps the shared limit at night", rgb.x > 0.0
+		and rgb.x <= Campfire.LampTable.lamp("campfire").energy(env.tonemap_exposure) * Campfire.FLICKER_MAX)
 	fire.set_enabled(false)
 	_check("extinguishing hides both sources", not patch.visible and not light.visible)
 	fire.set_enabled(true)
@@ -242,7 +243,8 @@ func _run() -> void:
 	ScenePolicy.level = 5
 	ScenePolicy.revision += 1
 	fire.refresh_scene_lights()
-	_check("Maximum retires the patch and restores capped spill", not patch.visible and light.visible and light.light_energy > 0.0 and light.light_energy * env.tonemap_exposure <= 0.350001)
+	_check("Maximum retires the patch and restores the real light", not patch.visible and light.visible and light.light_energy > 0.0
+		and light.light_energy <= Campfire.LampTable.lamp("campfire").energy(env.tonemap_exposure) * Campfire.FLICKER_MAX)
 	ScenePolicy.level = saved_level
 	ScenePolicy.revision += 1
 	var child_count := fire.get_child_count()

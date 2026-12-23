@@ -2,6 +2,7 @@ extends Node3D
 ## Work lights and a red pole beacon on the actual, damageable scenery placements.
 const ScenePolicy := preload("res://render/lighting/scene_light_policy.gd")
 const Policy := preload("res://render/lighting/lighting_policy.gd")
+const LampTable := preload("res://render/lighting/lamp_table.gd")
 const ParkedAircraft := preload("res://scenery/parked_aircraft.gd")
 const ShadowSettings := preload("res://render/shadow_settings.gd")
 const FieldPolicy := preload("res://render/shadow_field_policy.gd")
@@ -22,7 +23,11 @@ const BEACON_DARK_S := 1.5
 
 var _fixtures: Array[Dictionary] = []
 var _beacons: Array[Dictionary] = []
-var _base_energy := 0.0
+var _work_lamp := LampTable.lamp("club_work_light")
+var _flag_lamp := LampTable.lamp("flag_beacon")
+var _lens := 0.0 # emission of a lit lens, bounded for the current eye
+var _work_energy := 0.0
+var _flag_energy := 0.0
 var _last_pulse := -1.0
 var _clock_s := 0.0
 var _candidates := {} # mount -> existing GeometryInstance3D nodes
@@ -84,7 +89,7 @@ func _work_light(mount: Node3D, x: float) -> void:
 	light.rotation.x = -PI / 2.0
 	light.light_color = Color("#fff5e6")
 	light.spot_angle = 65.0
-	light.spot_attenuation = 0.75
+	_work_lamp.apply_falloff(light)
 	light.spot_range = 7.0
 	light.distance_fade_enabled = true
 	light.distance_fade_shadow = 35.0
@@ -118,7 +123,7 @@ func _flag_beacon(mount: Node3D) -> void:
 	light.position = face.position
 	light.light_color = Color("#ff211a")
 	light.omni_range = 2.3
-	light.omni_attenuation = 1.8
+	_flag_lamp.apply_falloff(light)
 	light.distance_fade_enabled = true
 	light.distance_fade_begin = 55.0
 	light.distance_fade_shadow = 35.0
@@ -166,11 +171,12 @@ func set_direct_grants(managed: bool, grants: Dictionary) -> void:
 
 
 func set_power(factor: float, exposure: float, view_gain: float) -> void:
-	# Bound fixture output in the same eye-adaptation space as the veranda lighting.
-	_base_energy = factor * minf(2.0 * view_gain, 1.2 / exposure)
+	_lens = factor * minf(2.0 * view_gain, 1.2 / exposure)
+	_work_energy = factor * _work_lamp.energy(exposure, view_gain)
+	_flag_energy = factor * _flag_lamp.energy(exposure, view_gain)
 	_refresh_shadows()
 	for fixture: Dictionary in _fixtures:
-		_drive(fixture, _base_energy)
+		_drive(fixture, _work_energy, _lens)
 	_last_pulse = -1.0
 	set_clock(_clock_s)
 
@@ -182,13 +188,13 @@ func set_clock(clock_s: float) -> void:
 	if _beacons.is_empty():
 		return
 	var pulse := 0.0
-	if _base_energy > 0.0:
+	if _lens > 0.0:
 		pulse = 0.24 if Policy.reduced_flashes else beacon_pulse(clock_s)
 	if pulse == _last_pulse:
 		return
 	_last_pulse = pulse
 	for fixture: Dictionary in _beacons:
-		_drive(fixture, _base_energy * 0.45 * pulse)
+		_drive(fixture, _flag_energy * pulse, _lens * 0.45 * pulse)
 
 
 ## The beacon's relative output at a clock time (0 dark, 1 full): smooth rise, hold, smooth fall, rest.
@@ -201,15 +207,15 @@ static func beacon_pulse(clock_s: float) -> float:
 	return 1.0 - smoothstep(BEACON_RISE_S + BEACON_HOLD_S, BEACON_RISE_S + BEACON_HOLD_S + BEACON_FALL_S, t)
 
 
-func _drive(fixture: Dictionary, energy: float) -> void:
+func _drive(fixture: Dictionary, energy: float, lens: float) -> void:
 	var light: Light3D = fixture.light
 	var mat: StandardMaterial3D = fixture.material
 	light.light_energy = energy
 	light.visible = energy > 0.0 and (not _managed or _grants.has(fixture.id))
 	light.shadow_enabled = _shadow_active and light.visible and (light.get_parent() as Node3D).visible
-	mat.emission_enabled = energy > 0.0
+	mat.emission_enabled = lens > 0.0
 	mat.emission = light.light_color
-	mat.emission_energy_multiplier = energy
+	mat.emission_energy_multiplier = lens
 
 
 func apply_damage(damage: Dictionary) -> void:
@@ -274,7 +280,7 @@ func _refresh_shadows(force := false) -> void:
 		var state := ShadowSettings.effective()
 		_quality_allows_shadows = state.native and (state.quality in ["high", "ultra"] or (state.quality == "current" and state.high_profile))
 		_shadow_revision = ShadowSettings.revision
-	var active := _quality_allows_shadows and _base_energy > 0.0 and (not _managed or ScenePolicy.admits_detail(5))
+	var active := _quality_allows_shadows and _lens > 0.0 and (not _managed or ScenePolicy.admits_detail(5))
 	if active == _shadow_active and not force: return
 	_shadow_active = active
 	if active and not _candidates_ready:

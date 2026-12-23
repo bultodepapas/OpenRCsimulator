@@ -22,6 +22,8 @@ RTX 3060 Ti, Forward+, 1920×1080, Full ground, same cameras and light.
 ## What is physical and what is only drawn
 
 - **Physical:** the mounds and berm backs. They are part of the [course data](../../../../app/data/ground_vehicle/airfield_track.json), so trucks, aircraft wheels, hulls and the quad meet the same surface. The GDScript reference and C++ use the same float64 formula. The lane's centre height is unchanged; within the lane the edge moves by at most 38 mm. Dirt coverage and grip are unchanged.
+- **Hull contact, corrected the same day:** the first version left the [aircraft hull sweep](../../../../app/physics/rc_track_crossing.gd) stopping at the dirt shoulder, so airplane hulls passed through relief beyond it. A parallel review found 977 of 9,094 sampled raised points affected, up to 1.43 m high. The sweep now uses the sampler's own margin, and the crossing test drops a hull on raised points across the whole circuit.
+- **Settled interface:** no further change to the sampler formulas or the JSON keys `berm_back_m`, `relief_margin_m`, `mound_cap_m` and `mounds` is planned. Mound positions and heights may still change after a driver review. [NK-15](../../../plans/native-kernel-roadmap.md#nk-15--club-circuit-terrain) can build on them.
 - **Drawn only:** mud, puddles, tyre marks, plants, flowers and stones. A puddle does not change grip, and plants have no collision.
 - **Settings:** plants follow the Runway meadow setting and Scene detail. High draws about 5,900 plants, 2,400 flowers and 206,000 triangles. Simple ground keeps the relief and drops the fine finish.
 
@@ -34,7 +36,7 @@ Heights, plant density and wetness are estimates from photographs, not a survey.
 | [Relief contract](../../../../app/tests/test_rcv_track_relief.gd): lane, limits, invalid data, slopes, plants | 27 passed |
 | [Native and script geometry](../../../../research/rc-monster-truck/native/geometry_parity.gd), Linux | 87,780 passed, equal by float64 bytes |
 | [Course driving](../../../../app/tests/test_rcv_airfield_track.gd), both trucks, full lap | 51 passed |
-| Native truck steps, aircraft on the circuit, crossing, scenery collision, quad session | 207, 134, 102, 41 and 67 passed |
+| Native truck steps, aircraft on the circuit, crossing, scenery collision, quad session | 207, 134, 103, 41 and 67 passed |
 | Driving session on Uranio, native backend | Two recorded starts ran and rendered |
 
 `test_landscape_collision_setup` has one failure, an expected obstacle count of 17 against 16. The club boundary work recorded the same failure separately from this step.

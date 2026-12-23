@@ -569,7 +569,7 @@ static func _add_rc_track(proxies: Array[Dictionary], track: Dictionary) -> void
 		proxies.back()["damage_profile"] = str(item.damage_profile)
 
 
-## DR-41: the drone race ground's props, and its course gates unless the quad's session owns them.
+## DR-42: the drone race ground's props, and its course gates unless the quad's session owns them.
 static func _add_race_venue(proxies: Array[Dictionary], field: Dictionary, installed: Dictionary) -> String:
 	if installed.is_empty():
 		return ""

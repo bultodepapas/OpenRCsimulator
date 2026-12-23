@@ -29,6 +29,11 @@ For the shared-field FPS comparison across fixed-wing, drone and airship activit
 
 ## Run the complete workload
 
+The tour flies **without the RC car circuit**, so its results stay comparable with earlier tours and across platforms. A
+default Club flight has the circuit; measure it with
+[`club-circuit`](README.md#rc-car-circuit). Tours frozen between 21 and 23 December 2026 got the circuit by default, so their
+rendered runs report the reference fallback and are ineligible.
+
 For multiple targets, follow [benchmark turns](../../docs/tools/test-hosts.md#benchmark-turns). Run the complete workload on each machine. Match baseline and candidate settings within each pair and record each target's actual pixels, renderer and backend.
 
 Use a prepared checkout, the repository's pinned engine, and the Python environment

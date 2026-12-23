@@ -8,6 +8,7 @@
 // mesh's boxes are the collision boxes.
 shader_type spatial;
 render_mode cull_back;
+#include "res://render/race_venue/light.gdshaderinc"
 
 uniform vec4 color_a : source_color = vec4(0.95, 0.18, 0.55, 1.0);
 uniform vec4 color_b : source_color = vec4(0.12, 0.12, 0.14, 1.0);
@@ -17,6 +18,8 @@ uniform float stripe_period = 0.6;
 uniform float led_width = 0.025;
 uniform float led_energy = 1.0;
 uniform float panel_glow = 0.0;
+// On-screen level of the strip at night: the same colour in every renderer, below the level where it turns white.
+uniform float strip_night = 1.5;
 uniform bool checker = false;
 uniform float checker_cell = 0.09;
 // LED animation: chase runs segments along the strip (the next gate); flash is a short white burst (a gate passed);
@@ -34,7 +37,6 @@ uniform float tube_m = 0.04;
 // 1 / the scene's tonemap exposure ^ gamma (race_course_visual.gd): LED emission keeps its on-screen level and hue
 // under eye adaptation. One value for every gate, set once per frame.
 global uniform float race_exposure_comp;
-global uniform float sim_clock;
 // ShaderClock wraps at 1024 seconds; whole cycles keep the animation continuous across the wrap.
 const float CLOCK_PERIOD = 1024.0;
 const float BREATHE_RATE = 6.283185307179586 * 277.0 / CLOCK_PERIOD;
@@ -50,11 +52,15 @@ varying vec3 local_normal;
 varying float post;
 varying vec3 axis_x;
 varying vec3 axis_y;
+varying vec3 world;
+varying float facing;
 
 void vertex() {
 	local_pos = VERTEX;
 	local_normal = NORMAL;
 	post = UV.x;
+	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	facing = 0.55 + 0.35 * abs(NORMAL.y);
 	axis_x = (MODELVIEW_MATRIX * vec4(1.0, 0.0, 0.0, 0.0)).xyz;
 	axis_y = (MODELVIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz;
 }
@@ -121,6 +127,9 @@ void fragment() {
 	float level = led_energy * mix(1.0, run, chase) * swell + flash * 2.0;
 	vec3 albedo;
 	vec3 emission = vec3(0.0);
+	vec3 at_night = vec3(0.0); // on-screen light of the LEDs
+	vec3 led_linear = decode_from_engine(led_rgb);
+	float steps = (mix(1.0, run, chase) * swell + flash * 2.0) * strip_night;
 	float roughness = 0.8;
 	float metallic = 0.0;
 	if (connector) {
@@ -142,6 +151,7 @@ void fragment() {
 		float core = 0.55 + 0.45 * (1.0 - t * t);
 		albedo = mix(vec3(0.82), led_rgb, 0.4);
 		emission = led_rgb * level * core * dots;
+		at_night = mix(led_linear, vec3(1.0), 0.12 * core * core) * steps * core * dots;
 		roughness = 0.25;
 	} else if (white_tube) {
 		albedo = PVC;
@@ -182,9 +192,12 @@ void fragment() {
 		// LED light spilling onto the fabric beside the strip (steady: a chase there reads as blocks).
 		if (!leg) {
 			float steady = led_energy * swell + flash * 2.0;
-			emission = led_rgb * steady * 0.18 * exp(-max(d_in - tube_m, 0.0) / max(led_width, 1.0e-3));
+			float spill = 0.18 * exp(-max(d_in - tube_m, 0.0) / max(led_width, 1.0e-3));
+			emission = led_rgb * steady * spill;
+			at_night = led_linear * strip_night * swell * 1.6 * exp(-max(d_in - tube_m, 0.0) / 0.09) * (0.25 + decode_from_engine(albedo));
 		}
 		emission += albedo * panel_glow;
+		at_night += decode_from_engine(albedo) * panel_glow;
 	}
 	if (front && (tilt.x != 0.0 || tilt.y != 0.0)) {
 		vec3 side = normalize(axis_x * tilt.x + axis_y * tilt.y);
@@ -193,5 +206,8 @@ void fragment() {
 	ALBEDO = albedo;
 	ROUGHNESS = roughness;
 	METALLIC = metallic;
-	EMISSION = emission * race_exposure_comp;
+	// By day the LEDs follow the eye gently; at night they hold an on-screen level, and the masts light the gate.
+	vec3 by_day = decode_from_engine(emission * race_exposure_comp);
+	vec3 seen = at_night + decode_from_engine(albedo) * (1.0 - metallic) * facing * fixture_at(world);
+	EMISSION = encode_lit_for_engine(mix(by_day, venue_light(seen), venue_night()));
 }

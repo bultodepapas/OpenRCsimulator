@@ -7208,6 +7208,9 @@ msgstr "Flugplatzkulisse wird aufgelöst"
 msgid "Building field scenery"
 msgstr "Flugplatzkulisse wird erstellt"
 
+msgid "Drone race ground"
+msgstr "Drohnen-Rennplatz"
+
 msgid "Building field lake"
 msgstr "Flugplatzsee wird erstellt"
 
@@ -12490,6 +12493,9 @@ msgstr "Rennrekord nicht gespeichert"
 
 msgid "T: next race course (back on the pad)."
 msgstr "T: nächste Rennstrecke (zurück auf dem Startplatz)."
+
+msgid "Club race circuit"
+msgstr "Club-Rennkurs"
 
 msgid "Practice oval 1"
 msgstr "Übungsoval 1"

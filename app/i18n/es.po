@@ -6314,6 +6314,9 @@ msgstr "Comprobando objetos del campo"
 msgid "Building field scenery"
 msgstr "Construyendo objetos del campo"
 
+msgid "Drone race ground"
+msgstr "Zona de carreras de drones"
+
 msgid "Building field lake"
 msgstr "Construyendo lago"
 
@@ -11137,6 +11140,9 @@ msgstr "Récord de carrera no guardado"
 
 msgid "T: next race course (back on the pad)."
 msgstr "T: siguiente recorrido de carrera (de vuelta en la plataforma)."
+
+msgid "Club race circuit"
+msgstr "Circuito de carreras del club"
 
 msgid "Practice oval 1"
 msgstr "Óvalo de práctica 1"

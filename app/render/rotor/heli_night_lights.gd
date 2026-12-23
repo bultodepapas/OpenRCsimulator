@@ -5,6 +5,7 @@ const AircraftLights=preload("res://render/world/aircraft_lights.gd")
 const Indicator=preload("res://render/lighting/equipment_indicator.gd")
 const ScenePolicy=preload("res://render/lighting/scene_light_policy.gd")
 const LightingPolicy=preload("res://render/lighting/lighting_policy.gd")
+const LampTable=preload("res://render/lighting/lamp_table.gd")
 const LightState=preload("res://render/world/aircraft_light_state.gd")
 const Exposure=preload("res://render/world/exposure.gd")
 const Clock=preload("res://render/shader_clock.gd")
@@ -25,6 +26,8 @@ var model: Dictionary={}
 var _optics: Array[Dictionary]=[]
 var _rotors: Array[Dictionary]=[]
 var _landing: SpotLight3D
+var _landing_lamp:=LampTable.lamp("helicopter_landing")
+var _nav_lamp:=LampTable.lamp("helicopter_navigation")
 var _indicator: Indicator
 var _nav_spots: Array[SpotLight3D]=[]
 var _beacon: MeshInstance3D
@@ -84,14 +87,11 @@ func update_visual(sun_deg: float, exposure: float, telemetry: Dictionary={}, ma
  _landing.visible=active_mode=="all"
  # Two small, outward-facing lobes keep each navigation colour on its own side.
  var nav_allowed: bool=LightingPolicy.quality!="low" if ScenePolicy.level==0 else ScenePolicy.aircraft_spill_limit(LightingPolicy.quality)>=2
- var nav_energy: float=minf(.04,.09/safe_exposure)*factor if active_mode!="off" and nav_allowed else 0.0
+ var nav_energy: float=_nav_lamp.energy(safe_exposure)*factor if active_mode!="off" and nav_allowed else 0.0
  for spot: SpotLight3D in _nav_spots:
   spot.light_energy=nav_energy
   spot.visible=nav_energy>0.0
- # Bounded display contribution across both fixed SDR and adapted night worlds.
- # These caps are visual estimates, not a calibrated lumen/photometry model. 700 cd matches the fixed-wing landing
- # light (render/world/aircraft_lights.gd LANDING_PEAK_CD; it was 1800 cd, too strong, owner review 2026-12-13).
- _landing.light_energy=minf(.007,.12/safe_exposure)*factor
+ _landing.light_energy=_landing_lamp.energy(safe_exposure)*factor
  for binding: Dictionary in _rotors:
   var light: Node3D=binding.node
   light.visible=active_mode=="all"
@@ -135,6 +135,7 @@ func _build() -> void:
  _landing.rotation.x=deg_to_rad(-40.0)
  _landing.light_color=Color(1.0,.878,.78) # neutral-white LED, about 4800 K, as the fixed-wing lamp
  _landing.spot_range=12.0
+ _landing_lamp.apply_falloff(_landing)
  _landing.spot_angle=32.0
  _landing.spot_angle_attenuation=1.0
  _landing.shadow_enabled=false
@@ -146,7 +147,7 @@ func _build() -> void:
   spot.light_color=PORT if id=="nav_port" else STARBOARD
   spot.spot_range=.85
   spot.spot_angle=72.0
-  spot.spot_attenuation=2.0
+  _nav_lamp.apply_falloff(spot)
   spot.basis=Basis.looking_at(Vector3(signf(lamp.position.x),-.15,-.2).normalized(),Vector3.UP)
   spot.distance_fade_enabled=true
   spot.distance_fade_begin=20.0

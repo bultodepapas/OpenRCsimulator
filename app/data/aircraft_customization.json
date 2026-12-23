@@ -81,7 +81,7 @@
         },
         {
           "path": "res://render/lighting/lighting_vfx.gd",
-          "sha256": "78a02e3d42adc960ce6e5c9f7b1c051ba89d5faf3c577808557eeccc889f43d4"
+          "sha256": "f3d0fe346dd19bfa8b6c97aa97f32aa90e0fdda8ad19d2235eec8f3be737d5c4"
         },
         {
           "path": "res://render/lighting/rgb_lamp.gdshader",
@@ -137,7 +137,7 @@
         },
         {
           "path": "res://render/world/aircraft_lights.gd",
-          "sha256": "25c38f53872460eb5b16a5c25f8d21953ce6f95b085d1ca2d337c297b351b795"
+          "sha256": "808c2a7dd1adc0aea0773b1a92ee23ba6cc2d052f993bf6019bcc382421f0b12"
         },
         {
           "path": "res://render/world/engine_srgb.gdshaderinc",
@@ -145,7 +145,7 @@
         },
         {
           "path": "res://render/world/exposure.gd",
-          "sha256": "0a8fc9d75ba3c75a8005ce7d57b1a6ca6816eea71b675c51602b9d41aeead4ad"
+          "sha256": "a0fd91aac7a22bbd5a73e112dfa8a75c2aa9748f83889b6fff714b78e1e229d6"
         },
         {
           "path": "res://render/world/led_strip.gdshader",
@@ -160,7 +160,7 @@
           "sha256": "92d6e2fd8ec76d01516af83187bdfecac566062f80765dcd007b509dd3fec880"
         }
       ],
-      "slots_sha256": "c018f4328c548413e10e21a19bf7155d865bed840055c319ae2aae0856856253"
+      "slots_sha256": "2846be7035928ba8fce4df367568b9a7991dd3392cfe6f4efbbb11438ebafc9c"
     },
     {
       "format": "openrc-aircraft-customization-bindings",
@@ -307,7 +307,7 @@
         },
         {
           "path": "res://render/lighting/lighting_vfx.gd",
-          "sha256": "78a02e3d42adc960ce6e5c9f7b1c051ba89d5faf3c577808557eeccc889f43d4"
+          "sha256": "f3d0fe346dd19bfa8b6c97aa97f32aa90e0fdda8ad19d2235eec8f3be737d5c4"
         },
         {
           "path": "res://render/lighting/rgb_lamp.gdshader",
@@ -363,7 +363,7 @@
         },
         {
           "path": "res://render/world/aircraft_lights.gd",
-          "sha256": "25c38f53872460eb5b16a5c25f8d21953ce6f95b085d1ca2d337c297b351b795"
+          "sha256": "808c2a7dd1adc0aea0773b1a92ee23ba6cc2d052f993bf6019bcc382421f0b12"
         },
         {
           "path": "res://render/world/engine_srgb.gdshaderinc",
@@ -371,7 +371,7 @@
         },
         {
           "path": "res://render/world/exposure.gd",
-          "sha256": "0a8fc9d75ba3c75a8005ce7d57b1a6ca6816eea71b675c51602b9d41aeead4ad"
+          "sha256": "a0fd91aac7a22bbd5a73e112dfa8a75c2aa9748f83889b6fff714b78e1e229d6"
         },
         {
           "path": "res://render/world/led_strip.gdshader",
@@ -386,7 +386,7 @@
           "sha256": "92d6e2fd8ec76d01516af83187bdfecac566062f80765dcd007b509dd3fec880"
         }
       ],
-      "slots_sha256": "9a971b682962afe62190c344ba8985e57316f9e44abebab7c63a5d7c50d7d412"
+      "slots_sha256": "ec08d34bed32505d9c7277a77ca90a38421e39a9a2890d8b861b04a580192a51"
     },
     {
       "format": "openrc-aircraft-customization-bindings",
@@ -756,7 +756,7 @@
         },
         {
           "path": "res://render/lighting/lighting_vfx.gd",
-          "sha256": "78a02e3d42adc960ce6e5c9f7b1c051ba89d5faf3c577808557eeccc889f43d4"
+          "sha256": "f3d0fe346dd19bfa8b6c97aa97f32aa90e0fdda8ad19d2235eec8f3be737d5c4"
         },
         {
           "path": "res://render/lighting/rgb_lamp.gdshader",
@@ -812,7 +812,7 @@
         },
         {
           "path": "res://render/world/aircraft_lights.gd",
-          "sha256": "25c38f53872460eb5b16a5c25f8d21953ce6f95b085d1ca2d337c297b351b795"
+          "sha256": "808c2a7dd1adc0aea0773b1a92ee23ba6cc2d052f993bf6019bcc382421f0b12"
         },
         {
           "path": "res://render/world/engine_srgb.gdshaderinc",
@@ -820,7 +820,7 @@
         },
         {
           "path": "res://render/world/exposure.gd",
-          "sha256": "0a8fc9d75ba3c75a8005ce7d57b1a6ca6816eea71b675c51602b9d41aeead4ad"
+          "sha256": "a0fd91aac7a22bbd5a73e112dfa8a75c2aa9748f83889b6fff714b78e1e229d6"
         },
         {
           "path": "res://render/world/led_strip.gdshader",
@@ -835,7 +835,7 @@
           "sha256": "92d6e2fd8ec76d01516af83187bdfecac566062f80765dcd007b509dd3fec880"
         }
       ],
-      "slots_sha256": "865adcf8aee546916f78b1e4dcbdc89b623c6b68747514ad19134b637b48bbc5"
+      "slots_sha256": "6dcabfdbd2c1fd5ec5d6c7c5cdcc33442cac44f0cd22f99dc836909975f9a63f"
     },
     {
       "format": "openrc-aircraft-customization-bindings",
@@ -1155,7 +1155,7 @@
         },
         {
           "path": "res://render/lighting/lighting_vfx.gd",
-          "sha256": "78a02e3d42adc960ce6e5c9f7b1c051ba89d5faf3c577808557eeccc889f43d4"
+          "sha256": "f3d0fe346dd19bfa8b6c97aa97f32aa90e0fdda8ad19d2235eec8f3be737d5c4"
         },
         {
           "path": "res://render/lighting/rgb_lamp.gdshader",
@@ -1211,7 +1211,7 @@
         },
         {
           "path": "res://render/world/aircraft_lights.gd",
-          "sha256": "25c38f53872460eb5b16a5c25f8d21953ce6f95b085d1ca2d337c297b351b795"
+          "sha256": "808c2a7dd1adc0aea0773b1a92ee23ba6cc2d052f993bf6019bcc382421f0b12"
         },
         {
           "path": "res://render/world/engine_srgb.gdshaderinc",
@@ -1219,7 +1219,7 @@
         },
         {
           "path": "res://render/world/exposure.gd",
-          "sha256": "0a8fc9d75ba3c75a8005ce7d57b1a6ca6816eea71b675c51602b9d41aeead4ad"
+          "sha256": "a0fd91aac7a22bbd5a73e112dfa8a75c2aa9748f83889b6fff714b78e1e229d6"
         },
         {
           "path": "res://render/world/led_strip.gdshader",
@@ -1234,7 +1234,7 @@
           "sha256": "92d6e2fd8ec76d01516af83187bdfecac566062f80765dcd007b509dd3fec880"
         }
       ],
-      "slots_sha256": "652104253227ef74b2920ee0bc9678391df86597335153bc5b86a936b53cb87a"
+      "slots_sha256": "312859146906cb4883b93584481fc1c3c334646b9691f7b22e9f41fcb2833884"
     },
     {
       "format": "openrc-aircraft-customization-bindings",
@@ -1555,7 +1555,7 @@
         },
         {
           "path": "res://render/lighting/lighting_vfx.gd",
-          "sha256": "78a02e3d42adc960ce6e5c9f7b1c051ba89d5faf3c577808557eeccc889f43d4"
+          "sha256": "f3d0fe346dd19bfa8b6c97aa97f32aa90e0fdda8ad19d2235eec8f3be737d5c4"
         },
         {
           "path": "res://render/lighting/rgb_lamp.gdshader",
@@ -1611,7 +1611,7 @@
         },
         {
           "path": "res://render/world/aircraft_lights.gd",
-          "sha256": "25c38f53872460eb5b16a5c25f8d21953ce6f95b085d1ca2d337c297b351b795"
+          "sha256": "808c2a7dd1adc0aea0773b1a92ee23ba6cc2d052f993bf6019bcc382421f0b12"
         },
         {
           "path": "res://render/world/engine_srgb.gdshaderinc",
@@ -1619,7 +1619,7 @@
         },
         {
           "path": "res://render/world/exposure.gd",
-          "sha256": "0a8fc9d75ba3c75a8005ce7d57b1a6ca6816eea71b675c51602b9d41aeead4ad"
+          "sha256": "a0fd91aac7a22bbd5a73e112dfa8a75c2aa9748f83889b6fff714b78e1e229d6"
         },
         {
           "path": "res://render/world/led_strip.gdshader",
@@ -1634,7 +1634,7 @@
           "sha256": "92d6e2fd8ec76d01516af83187bdfecac566062f80765dcd007b509dd3fec880"
         }
       ],
-      "slots_sha256": "f4775d6d738d82158659d23373a2b9bcd8e23551fd552f2c33620fdc2148f1e3"
+      "slots_sha256": "0fea9820c4fa1f19e87104985ecb4669f4043643890e0f6be70916c0baa7825a"
     },
     {
       "format": "openrc-aircraft-customization-bindings",
@@ -2073,7 +2073,7 @@
         },
         {
           "path": "res://render/lighting/lighting_vfx.gd",
-          "sha256": "78a02e3d42adc960ce6e5c9f7b1c051ba89d5faf3c577808557eeccc889f43d4"
+          "sha256": "f3d0fe346dd19bfa8b6c97aa97f32aa90e0fdda8ad19d2235eec8f3be737d5c4"
         },
         {
           "path": "res://render/lighting/rgb_lamp.gdshader",
@@ -2129,7 +2129,7 @@
         },
         {
           "path": "res://render/world/aircraft_lights.gd",
-          "sha256": "25c38f53872460eb5b16a5c25f8d21953ce6f95b085d1ca2d337c297b351b795"
+          "sha256": "808c2a7dd1adc0aea0773b1a92ee23ba6cc2d052f993bf6019bcc382421f0b12"
         },
         {
           "path": "res://render/world/engine_srgb.gdshaderinc",
@@ -2137,7 +2137,7 @@
         },
         {
           "path": "res://render/world/exposure.gd",
-          "sha256": "0a8fc9d75ba3c75a8005ce7d57b1a6ca6816eea71b675c51602b9d41aeead4ad"
+          "sha256": "a0fd91aac7a22bbd5a73e112dfa8a75c2aa9748f83889b6fff714b78e1e229d6"
         },
         {
           "path": "res://render/world/led_strip.gdshader",
@@ -2152,7 +2152,7 @@
           "sha256": "92d6e2fd8ec76d01516af83187bdfecac566062f80765dcd007b509dd3fec880"
         }
       ],
-      "slots_sha256": "5c80ffea513a93a058e21d75aa9652574ce9e7addc7a21d684970af1d0ee7b5c"
+      "slots_sha256": "edbccfe17e686e956e3097379c12ba47293b605d8d645c473ab85e85b7e1a7c2"
     },
     {
       "format": "openrc-aircraft-customization-bindings",
@@ -2215,7 +2215,7 @@
         },
         {
           "path": "res://render/lighting/lighting_vfx.gd",
-          "sha256": "78a02e3d42adc960ce6e5c9f7b1c051ba89d5faf3c577808557eeccc889f43d4"
+          "sha256": "f3d0fe346dd19bfa8b6c97aa97f32aa90e0fdda8ad19d2235eec8f3be737d5c4"
         },
         {
           "path": "res://render/lighting/rgb_lamp.gdshader",
@@ -2271,7 +2271,7 @@
         },
         {
           "path": "res://render/world/aircraft_lights.gd",
-          "sha256": "25c38f53872460eb5b16a5c25f8d21953ce6f95b085d1ca2d337c297b351b795"
+          "sha256": "808c2a7dd1adc0aea0773b1a92ee23ba6cc2d052f993bf6019bcc382421f0b12"
         },
         {
           "path": "res://render/world/engine_srgb.gdshaderinc",
@@ -2279,7 +2279,7 @@
         },
         {
           "path": "res://render/world/exposure.gd",
-          "sha256": "0a8fc9d75ba3c75a8005ce7d57b1a6ca6816eea71b675c51602b9d41aeead4ad"
+          "sha256": "a0fd91aac7a22bbd5a73e112dfa8a75c2aa9748f83889b6fff714b78e1e229d6"
         },
         {
           "path": "res://render/world/led_strip.gdshader",
@@ -2294,7 +2294,7 @@
           "sha256": "92d6e2fd8ec76d01516af83187bdfecac566062f80765dcd007b509dd3fec880"
         }
       ],
-      "slots_sha256": "fa3f8a2ed3636a9d5ae60eefb7ca158a502293be1d371499997f0614a5362aef"
+      "slots_sha256": "16e7e7a914cc033801724ae5a13f69193ca58b46f62dd655e0b7885013601f7f"
     },
     {
       "format": "openrc-aircraft-customization-bindings",
@@ -2367,7 +2367,7 @@
         },
         {
           "path": "res://render/lighting/lighting_vfx.gd",
-          "sha256": "78a02e3d42adc960ce6e5c9f7b1c051ba89d5faf3c577808557eeccc889f43d4"
+          "sha256": "f3d0fe346dd19bfa8b6c97aa97f32aa90e0fdda8ad19d2235eec8f3be737d5c4"
         },
         {
           "path": "res://render/lighting/rgb_lamp.gdshader",
@@ -2423,7 +2423,7 @@
         },
         {
           "path": "res://render/world/aircraft_lights.gd",
-          "sha256": "25c38f53872460eb5b16a5c25f8d21953ce6f95b085d1ca2d337c297b351b795"
+          "sha256": "808c2a7dd1adc0aea0773b1a92ee23ba6cc2d052f993bf6019bcc382421f0b12"
         },
         {
           "path": "res://render/world/engine_srgb.gdshaderinc",
@@ -2431,7 +2431,7 @@
         },
         {
           "path": "res://render/world/exposure.gd",
-          "sha256": "0a8fc9d75ba3c75a8005ce7d57b1a6ca6816eea71b675c51602b9d41aeead4ad"
+          "sha256": "a0fd91aac7a22bbd5a73e112dfa8a75c2aa9748f83889b6fff714b78e1e229d6"
         },
         {
           "path": "res://render/world/led_strip.gdshader",
@@ -2446,7 +2446,7 @@
           "sha256": "92d6e2fd8ec76d01516af83187bdfecac566062f80765dcd007b509dd3fec880"
         }
       ],
-      "slots_sha256": "d1b173cdfad84d72daa4e4b1bdb1e13add774bc15924a51f859f38a5fd02c482"
+      "slots_sha256": "c9827ff4c881a32c2774cfa6462ef0e6882b244228b1599b97b2343269f6005e"
     },
     {
       "format": "openrc-aircraft-customization-bindings",
@@ -2539,7 +2539,7 @@
         },
         {
           "path": "res://render/lighting/lighting_vfx.gd",
-          "sha256": "78a02e3d42adc960ce6e5c9f7b1c051ba89d5faf3c577808557eeccc889f43d4"
+          "sha256": "f3d0fe346dd19bfa8b6c97aa97f32aa90e0fdda8ad19d2235eec8f3be737d5c4"
         },
         {
           "path": "res://render/lighting/rgb_lamp.gdshader",
@@ -2595,7 +2595,7 @@
         },
         {
           "path": "res://render/world/aircraft_lights.gd",
-          "sha256": "25c38f53872460eb5b16a5c25f8d21953ce6f95b085d1ca2d337c297b351b795"
+          "sha256": "808c2a7dd1adc0aea0773b1a92ee23ba6cc2d052f993bf6019bcc382421f0b12"
         },
         {
           "path": "res://render/world/engine_srgb.gdshaderinc",
@@ -2603,7 +2603,7 @@
         },
         {
           "path": "res://render/world/exposure.gd",
-          "sha256": "0a8fc9d75ba3c75a8005ce7d57b1a6ca6816eea71b675c51602b9d41aeead4ad"
+          "sha256": "a0fd91aac7a22bbd5a73e112dfa8a75c2aa9748f83889b6fff714b78e1e229d6"
         },
         {
           "path": "res://render/world/led_strip.gdshader",
@@ -2618,7 +2618,7 @@
           "sha256": "92d6e2fd8ec76d01516af83187bdfecac566062f80765dcd007b509dd3fec880"
         }
       ],
-      "slots_sha256": "6af99c5c1bb8315085cc855ad6deb2089063dde8cc470a00f184a3e6a23d1f87"
+      "slots_sha256": "7a72d45ca36898e8c3cb2a7de4308a5dc002b9a4a107538f33c1d8c4761ef066"
     },
     {
       "format": "openrc-aircraft-customization-bindings",
@@ -2681,7 +2681,7 @@
         },
         {
           "path": "res://render/lighting/lighting_vfx.gd",
-          "sha256": "78a02e3d42adc960ce6e5c9f7b1c051ba89d5faf3c577808557eeccc889f43d4"
+          "sha256": "f3d0fe346dd19bfa8b6c97aa97f32aa90e0fdda8ad19d2235eec8f3be737d5c4"
         },
         {
           "path": "res://render/lighting/rgb_lamp.gdshader",
@@ -2737,7 +2737,7 @@
         },
         {
           "path": "res://render/world/aircraft_lights.gd",
-          "sha256": "25c38f53872460eb5b16a5c25f8d21953ce6f95b085d1ca2d337c297b351b795"
+          "sha256": "808c2a7dd1adc0aea0773b1a92ee23ba6cc2d052f993bf6019bcc382421f0b12"
         },
         {
           "path": "res://render/world/engine_srgb.gdshaderinc",
@@ -2745,7 +2745,7 @@
         },
         {
           "path": "res://render/world/exposure.gd",
-          "sha256": "0a8fc9d75ba3c75a8005ce7d57b1a6ca6816eea71b675c51602b9d41aeead4ad"
+          "sha256": "a0fd91aac7a22bbd5a73e112dfa8a75c2aa9748f83889b6fff714b78e1e229d6"
         },
         {
           "path": "res://render/world/led_strip.gdshader",
@@ -2760,7 +2760,7 @@
           "sha256": "92d6e2fd8ec76d01516af83187bdfecac566062f80765dcd007b509dd3fec880"
         }
       ],
-      "slots_sha256": "4ff918132ef2e992d21e8d2f6c3841ea96543f31fb8c0ff2efa02c6b30c35663"
+      "slots_sha256": "882d7b9eb17dacc1c7f9e0372d84aea20d487a5416d77b889b586f28fa70b2b6"
     },
     {
       "format": "openrc-aircraft-customization-bindings",
@@ -2833,7 +2833,7 @@
         },
         {
           "path": "res://render/lighting/lighting_vfx.gd",
-          "sha256": "78a02e3d42adc960ce6e5c9f7b1c051ba89d5faf3c577808557eeccc889f43d4"
+          "sha256": "f3d0fe346dd19bfa8b6c97aa97f32aa90e0fdda8ad19d2235eec8f3be737d5c4"
         },
         {
           "path": "res://render/lighting/rgb_lamp.gdshader",
@@ -2889,7 +2889,7 @@
         },
         {
           "path": "res://render/world/aircraft_lights.gd",
-          "sha256": "25c38f53872460eb5b16a5c25f8d21953ce6f95b085d1ca2d337c297b351b795"
+          "sha256": "808c2a7dd1adc0aea0773b1a92ee23ba6cc2d052f993bf6019bcc382421f0b12"
         },
         {
           "path": "res://render/world/engine_srgb.gdshaderinc",
@@ -2897,7 +2897,7 @@
         },
         {
           "path": "res://render/world/exposure.gd",
-          "sha256": "0a8fc9d75ba3c75a8005ce7d57b1a6ca6816eea71b675c51602b9d41aeead4ad"
+          "sha256": "a0fd91aac7a22bbd5a73e112dfa8a75c2aa9748f83889b6fff714b78e1e229d6"
         },
         {
           "path": "res://render/world/led_strip.gdshader",
@@ -2912,7 +2912,7 @@
           "sha256": "92d6e2fd8ec76d01516af83187bdfecac566062f80765dcd007b509dd3fec880"
         }
       ],
-      "slots_sha256": "50b92c4ac3dc261dccb6e37ca8504fd65cf36c6d6af929b43083e711624c99dc"
+      "slots_sha256": "f5d7567763309ced02201567c81b4febb740fee92027c22cb5854ebecb636e4b"
     },
     {
       "format": "openrc-aircraft-customization-bindings",
@@ -2995,7 +2995,7 @@
         },
         {
           "path": "res://render/lighting/lighting_vfx.gd",
-          "sha256": "78a02e3d42adc960ce6e5c9f7b1c051ba89d5faf3c577808557eeccc889f43d4"
+          "sha256": "f3d0fe346dd19bfa8b6c97aa97f32aa90e0fdda8ad19d2235eec8f3be737d5c4"
         },
         {
           "path": "res://render/lighting/rgb_lamp.gdshader",
@@ -3051,7 +3051,7 @@
         },
         {
           "path": "res://render/world/aircraft_lights.gd",
-          "sha256": "25c38f53872460eb5b16a5c25f8d21953ce6f95b085d1ca2d337c297b351b795"
+          "sha256": "808c2a7dd1adc0aea0773b1a92ee23ba6cc2d052f993bf6019bcc382421f0b12"
         },
         {
           "path": "res://render/world/engine_srgb.gdshaderinc",
@@ -3059,7 +3059,7 @@
         },
         {
           "path": "res://render/world/exposure.gd",
-          "sha256": "0a8fc9d75ba3c75a8005ce7d57b1a6ca6816eea71b675c51602b9d41aeead4ad"
+          "sha256": "a0fd91aac7a22bbd5a73e112dfa8a75c2aa9748f83889b6fff714b78e1e229d6"
         },
         {
           "path": "res://render/world/led_strip.gdshader",
@@ -3074,7 +3074,7 @@
           "sha256": "92d6e2fd8ec76d01516af83187bdfecac566062f80765dcd007b509dd3fec880"
         }
       ],
-      "slots_sha256": "9d5c62d87dd8c81466f177f8ed2509834df3b46a1a119f95b2e276be45b1d359"
+      "slots_sha256": "7172c7f391fd920e3e8ee20714096a98c7984bb2bac7cf0e285028d29c062905"
     },
     {
       "format": "openrc-aircraft-customization-bindings",
@@ -3389,7 +3389,7 @@
         },
         {
           "path": "res://render/lighting/lighting_vfx.gd",
-          "sha256": "78a02e3d42adc960ce6e5c9f7b1c051ba89d5faf3c577808557eeccc889f43d4"
+          "sha256": "f3d0fe346dd19bfa8b6c97aa97f32aa90e0fdda8ad19d2235eec8f3be737d5c4"
         },
         {
           "path": "res://render/lighting/rgb_lamp.gdshader",
@@ -3445,7 +3445,7 @@
         },
         {
           "path": "res://render/world/aircraft_lights.gd",
-          "sha256": "25c38f53872460eb5b16a5c25f8d21953ce6f95b085d1ca2d337c297b351b795"
+          "sha256": "808c2a7dd1adc0aea0773b1a92ee23ba6cc2d052f993bf6019bcc382421f0b12"
         },
         {
           "path": "res://render/world/engine_srgb.gdshaderinc",
@@ -3453,7 +3453,7 @@
         },
         {
           "path": "res://render/world/exposure.gd",
-          "sha256": "0a8fc9d75ba3c75a8005ce7d57b1a6ca6816eea71b675c51602b9d41aeead4ad"
+          "sha256": "a0fd91aac7a22bbd5a73e112dfa8a75c2aa9748f83889b6fff714b78e1e229d6"
         },
         {
           "path": "res://render/world/led_strip.gdshader",
@@ -3468,7 +3468,7 @@
           "sha256": "92d6e2fd8ec76d01516af83187bdfecac566062f80765dcd007b509dd3fec880"
         }
       ],
-      "slots_sha256": "c0211bc6aa9ea041b7d4077c7d9129b052e0fe25d6ab9d32b2b837beccd89d69"
+      "slots_sha256": "609bbd7948c7d277d52d78aee5d062ea69007ab43e20acd7232d37d3643a4528"
     },
     {
       "format": "openrc-aircraft-customization-bindings",
@@ -3680,7 +3680,7 @@
         },
         {
           "path": "res://render/lighting/lighting_vfx.gd",
-          "sha256": "78a02e3d42adc960ce6e5c9f7b1c051ba89d5faf3c577808557eeccc889f43d4"
+          "sha256": "f3d0fe346dd19bfa8b6c97aa97f32aa90e0fdda8ad19d2235eec8f3be737d5c4"
         },
         {
           "path": "res://render/lighting/rgb_lamp.gdshader",
@@ -3736,7 +3736,7 @@
         },
         {
           "path": "res://render/world/aircraft_lights.gd",
-          "sha256": "25c38f53872460eb5b16a5c25f8d21953ce6f95b085d1ca2d337c297b351b795"
+          "sha256": "808c2a7dd1adc0aea0773b1a92ee23ba6cc2d052f993bf6019bcc382421f0b12"
         },
         {
           "path": "res://render/world/engine_srgb.gdshaderinc",
@@ -3744,7 +3744,7 @@
         },
         {
           "path": "res://render/world/exposure.gd",
-          "sha256": "0a8fc9d75ba3c75a8005ce7d57b1a6ca6816eea71b675c51602b9d41aeead4ad"
+          "sha256": "a0fd91aac7a22bbd5a73e112dfa8a75c2aa9748f83889b6fff714b78e1e229d6"
         },
         {
           "path": "res://render/world/led_strip.gdshader",
@@ -3759,7 +3759,7 @@
           "sha256": "92d6e2fd8ec76d01516af83187bdfecac566062f80765dcd007b509dd3fec880"
         }
       ],
-      "slots_sha256": "1519e79039fb38138d9d8d08ebf48239ce7a0b18e917f304022060228fee735a"
+      "slots_sha256": "3d0b66e710720d6c787dbfa806aa9df728d28df8a09d4be16a3237875672a091"
     },
     {
       "format": "openrc-aircraft-customization-bindings",
@@ -3875,7 +3875,7 @@
         },
         {
           "path": "res://render/lighting/lighting_vfx.gd",
-          "sha256": "78a02e3d42adc960ce6e5c9f7b1c051ba89d5faf3c577808557eeccc889f43d4"
+          "sha256": "f3d0fe346dd19bfa8b6c97aa97f32aa90e0fdda8ad19d2235eec8f3be737d5c4"
         },
         {
           "path": "res://render/lighting/rgb_lamp.gdshader",
@@ -3931,7 +3931,7 @@
         },
         {
           "path": "res://render/world/aircraft_lights.gd",
-          "sha256": "25c38f53872460eb5b16a5c25f8d21953ce6f95b085d1ca2d337c297b351b795"
+          "sha256": "808c2a7dd1adc0aea0773b1a92ee23ba6cc2d052f993bf6019bcc382421f0b12"
         },
         {
           "path": "res://render/world/engine_srgb.gdshaderinc",
@@ -3939,7 +3939,7 @@
         },
         {
           "path": "res://render/world/exposure.gd",
-          "sha256": "0a8fc9d75ba3c75a8005ce7d57b1a6ca6816eea71b675c51602b9d41aeead4ad"
+          "sha256": "a0fd91aac7a22bbd5a73e112dfa8a75c2aa9748f83889b6fff714b78e1e229d6"
         },
         {
           "path": "res://render/world/led_strip.gdshader",
@@ -3954,7 +3954,7 @@
           "sha256": "92d6e2fd8ec76d01516af83187bdfecac566062f80765dcd007b509dd3fec880"
         }
       ],
-      "slots_sha256": "847eebf474e255b9fc8e0f354d66fb0f4c7bf8b7ba5a71966d38618701e17a49"
+      "slots_sha256": "8579d718f21814afebb40334eea089ebe406ac16994b0c660a18eaf4386f6dcb"
     },
     {
       "format": "openrc-aircraft-customization-bindings",
@@ -4216,7 +4216,7 @@
         },
         {
           "path": "res://render/lighting/lighting_vfx.gd",
-          "sha256": "78a02e3d42adc960ce6e5c9f7b1c051ba89d5faf3c577808557eeccc889f43d4"
+          "sha256": "f3d0fe346dd19bfa8b6c97aa97f32aa90e0fdda8ad19d2235eec8f3be737d5c4"
         },
         {
           "path": "res://render/lighting/rgb_lamp.gdshader",
@@ -4272,7 +4272,7 @@
         },
         {
           "path": "res://render/world/aircraft_lights.gd",
-          "sha256": "25c38f53872460eb5b16a5c25f8d21953ce6f95b085d1ca2d337c297b351b795"
+          "sha256": "808c2a7dd1adc0aea0773b1a92ee23ba6cc2d052f993bf6019bcc382421f0b12"
         },
         {
           "path": "res://render/world/engine_srgb.gdshaderinc",
@@ -4280,7 +4280,7 @@
         },
         {
           "path": "res://render/world/exposure.gd",
-          "sha256": "0a8fc9d75ba3c75a8005ce7d57b1a6ca6816eea71b675c51602b9d41aeead4ad"
+          "sha256": "a0fd91aac7a22bbd5a73e112dfa8a75c2aa9748f83889b6fff714b78e1e229d6"
         },
         {
           "path": "res://render/world/led_strip.gdshader",
@@ -4295,7 +4295,7 @@
           "sha256": "92d6e2fd8ec76d01516af83187bdfecac566062f80765dcd007b509dd3fec880"
         }
       ],
-      "slots_sha256": "0a383fa6a3473b94209bb411ac5711ffdd8647e77ab346e2be468518e5856da5"
+      "slots_sha256": "7b2dfe51165f0f30bacf74f105f5c3ae7fb6743bdbfedab6af7e584af27ab71e"
     }
   ]
 }

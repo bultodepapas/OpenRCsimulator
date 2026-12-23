@@ -46,6 +46,8 @@ func _run() -> void:
 		return
 	var eight: Dictionary = loaded.track
 	_test_height_envelopes(eight)
+	_test_sculpted_support(eight)
+	_test_hull_proof(eight)
 	var tight := eight.duplicate(true)
 	tight.half_straight_m = 10.0
 	tight.radius_m = 9.0
@@ -87,8 +89,10 @@ func _run() -> void:
 		track, PackedFloat64Array(), 0.05, {}, 1).ok)
 	var many := PackedFloat64Array()
 	for index in 20: many.append_array(point)
-	_check("one budget covers all hull points", not Crossing.first(_state(0.0, 0.0, 10.0),
-		_state(0.0, 0.0, 10.1), many, track, PackedFloat64Array(), 0.05, {}, 12).ok)
+	# A climb just above the crest: clear, but too close for the whole-hull proof, so every point takes from the budget.
+	var climb := _state(51.0, -3.5, 0.158)
+	_check("one point clears within the budget", Crossing.first(clear_a, climb, point, track, PackedFloat64Array(), 0.05, {}, 20).ok)
+	_check("one budget covers all hull points", not Crossing.first(clear_a, climb, many, track, PackedFloat64Array(), 0.05, {}, 20).ok)
 	var outside := track.duplicate(true)
 	outside.ramps[0].east_m = 21.0
 	_check("custom clipped feature remains valid", Track.valid(outside))
@@ -98,6 +102,7 @@ func _run() -> void:
 	_check("out-of-footprint uncut feature cannot exhaust a clear sweep", clipped.ok and clipped.index == -1)
 	_test_rotation(track)
 	_test_height_envelopes(track)
+	_test_hull_proof(track)
 	_test_threshold(track)
 	_test_rounding_limited_entry(track)
 	_test_stock_hull(track)
@@ -107,6 +112,101 @@ func _run() -> void:
 	_test_lake(track)
 	print("CF-05 track crossing: %d checks, %d failed" % [checks, failures])
 	quit(1 if failures else 0)
+
+
+## RCV-52 berm backs and mounds reach past the dirt shoulder. Every raised point must stop a falling hull.
+func _test_sculpted_support(track: Dictionary) -> void:
+	var bounds := Track.bounds_ne(track)
+	var limit := float(track.half_straight_m) + (float(track.radius_m) + float(track.lane_width_m) * 0.5 + float(track.shoulder_m))
+	var raised := 0
+	var beyond := 0
+	var missed := PackedStringArray()
+	var north := bounds[0]
+	while north <= bounds[1]:
+		var east := bounds[2]
+		while east <= bounds[3]:
+			var height: float = Track.sample(track, north, east).height_m
+			if height >= 0.08:
+				raised += 1
+				beyond += 1 if absf(east - float(track.center_east_m)) > limit else 0
+				var hit := Crossing.first(_state(north, east, height + 0.03), _state(north, east, height - 0.02),
+					point, track, PackedFloat64Array(), 0.05)
+				if not hit.ok or int(hit.index) != 0:
+					missed.append("%.1f,%.1f" % [north, east])
+			east += 0.8
+		north += 0.8
+	_check("every raised point of the circuit stops a falling hull (%d of %d missed: %s)" % [missed.size(), raised,
+		", ".join(missed.slice(0, 5))], raised > 100 and beyond > 0 and missed.is_empty())
+
+
+## NK-15a: the whole-hull proof may only skip a search that finds nothing.
+func _test_hull_proof(track: Dictionary) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 151223
+	var bounds := Track.bounds_ne(track)
+	var rough := PackedFloat64Array([-INF, INF, -INF, INF, 0.8, 7.5])
+	var loaded := LakeLoader.load_from("res://data/fields/lake.json")
+	_check("hull proof lake loads", loaded.ok)
+	if not loaded.ok: return
+	# The stock lake, moved over the middle of the circuit.
+	var shifted: Dictionary = loaded.lake
+	for key: String in ["shoreline_ne_m", "bank_ne_m"]:
+		for offset in range(0, shifted[key].size(), 2):
+			shifted[key][offset] -= 71.0
+			shifted[key][offset + 1] -= 129.0
+	var session := Session.new()
+	session.input_enabled = false
+	session.setup()
+	var stock: PackedFloat64Array = session.aircraft.model.crash_hull.duplicate()
+	session.free()
+	var proved := 0
+	var sampled := 0
+	var touching := 0
+	var high := 0
+	var high_proved := 0
+	var wrong := PackedStringArray()
+	for trial in 700:
+		var hull := stock
+		if trial % 2 == 1:
+			hull = PackedFloat64Array()
+			for index in 6:
+				hull.append_array(PackedFloat64Array([rng.randf_range(-1.2, 0.8), rng.randf_range(-1.5, 1.5), rng.randf_range(-0.4, 0.4)]))
+		var level: bool = trial % 4 < 2
+		var up: float = rng.randf_range(0.1, 1.5) if trial % 3 else rng.randf_range(4.0, 9.0)
+		var a := _state(rng.randf_range(bounds[0] - 1.0, bounds[1] + 1.0), rng.randf_range(bounds[2] - 1.0, bounds[3] + 1.0), up)
+		var tilt := 0.15 if level else PI
+		var angles := [rng.randf_range(-tilt, tilt), rng.randf_range(-tilt, tilt) * 0.5, rng.randf_range(-PI, PI)]
+		var b := a.duplicate()
+		var fast := 6.0 if trial % 10 == 0 else 1.0
+		for axis in 3: b[RB.POS + axis] += rng.randf_range(-0.15, 0.15) * fast
+		var qa := M.q_from_euler(angles[0], angles[1], angles[2])
+		var qb := M.q_from_euler(angles[0] + rng.randf_range(-0.05, 0.05) * fast, angles[1] + rng.randf_range(-0.05, 0.05) * fast,
+			angles[2] + rng.randf_range(-0.05, 0.05) * fast)
+		for axis in 4:
+			a[RB.ATT + axis] = qa[axis]
+			b[RB.ATT + axis] = qb[axis]
+		var surfaces := rough if trial % 5 < 3 else PackedFloat64Array()
+		var lake := shifted if trial % 7 == 0 else {}
+		if up >= 4.0: high += 1
+		if not _all_clear(a, hull, track, surfaces): touching += 1
+		# One interval cannot finish a search, so only the proof can answer "clear" here.
+		var alone := Crossing.first(a, b, hull, track, surfaces, 0.05, lake, 1)
+		if not alone.ok or int(alone.index) != -1: continue # Not proved: the search answers, as before.
+		proved += 1
+		if up >= 4.0: high_proved += 1
+		Crossing.hull_proof_enabled = false
+		var full := Crossing.first(a, b, hull, track, surfaces, 0.05, lake, 3000)
+		Crossing.hull_proof_enabled = true
+		var clear: bool = full.ok and int(full.index) == -1
+		if not full.ok:
+			clear = true # The search ran out of budget; sampled poses stand in for it.
+			for step in 41: clear = clear and _all_clear(Pose.state_at_fraction(a, b, step / 40.0), hull, track, surfaces)
+			sampled += 1
+		if not clear: wrong.append("%d" % trial)
+	_check("whole-hull proof never hides a contact (trials %s)" % ", ".join(wrong), wrong.is_empty())
+	_check("hull proof trials cover contacts and clear ticks (%d touching, %d proved, %d sampled)" % [touching, proved, sampled],
+		touching > 40 and proved > 200 and sampled < 10)
+	_check("hull proof clears ordinary flight above the circuit (%d of %d)" % [high_proved, high], high_proved > high * 0.9)
 
 
 func _test_rotation(track: Dictionary) -> void:

@@ -808,7 +808,7 @@ func _prepare_stage_backend(time_now := NAN, backend := "") -> void:
 	if _weather_pending_reset or _shaft_pending_reset:
 		stage_backend_error = "pending configuration requires reset"
 		return
-	if not _rc_track.is_empty():
+	if not _rc_track.is_empty() and not native_rc_track_enabled:
 		stage_backend_error = "native stage does not model the RC circuit terrain"
 		return
 	var candidate := NativeStage.new()
@@ -835,6 +835,8 @@ func _prepare_stage_backend(time_now := NAN, backend := "") -> void:
 		stage_backend_error = candidate.reason
 		candidate.uninstall(self)
 		_native_stage = null
+		return
+	_native_circuit_ready = true
 
 
 func _refresh_stage_backend() -> void:
@@ -1527,6 +1529,14 @@ var _rc_track: Dictionary:
 		return environment.terrain_overlay
 	set(value):
 		environment.terrain_overlay = value
+		_native_circuit_ready = value.is_empty()
+## NK-15f switch, read when the native stage is prepared (an install boundary): false refuses the native stage while a
+## circuit is installed, so the whole flight runs on the reference.
+var native_rc_track_enabled := true
+## NK-15f: the installed native stage holds this session's circuit, or there is none. False from the moment another
+## circuit is installed until a native stage has been prepared with it. The configuration guard proves its content on
+## every tick; the native consumers below test only this.
+var _native_circuit_ready := true
 var _last_lake_event: LakeCollision.WaterEvent = null
 var _scenery_damage: Dictionary = {}
 var _pending_scenery_damage: Dictionary = {}
@@ -2755,10 +2765,10 @@ func hull_scrape_observation() -> Dictionary:
 ## for the accepted endpoint now being published, from the native stage with the same rows; it costs about 0.5 ms per
 ## touching point in GDScript (26 effective-mass inversions). False: evaluate the reference, which also answers a
 ## refused live sample. Only under published_endpoint_facts' conditions (this publication's natively measured endpoint,
-## no RC track, pending weather reset or derived session class).
+## a circuit the stage holds or none, no pending weather reset or derived session class).
 func _native_hull_scrape_diagnostics(finite: bool, properties: Dictionary, diagnostics: Dictionary) -> bool:
 	if not native_hull_rows_enabled or _native_facts_tick <= 0 or _native_facts_tick != sim.tick or _native_stage == null \
-			or not cost_observations_enabled or _cost_support_tick != sim.tick or not _rc_track.is_empty() \
+			or not cost_observations_enabled or _cost_support_tick != sim.tick or not _native_circuit_ready \
 			or _weather_pending_reset or get_script().resource_path != SELF_PATH \
 			or not _same_bits(sim.state, _cost_support_state) or not _same_bits(sim.aux, _cost_support_aux):
 		return false
@@ -3528,11 +3538,11 @@ func _check_prop_strike() -> bool:
 ## NK-6l: the native stage's answer for the guard's hull checks of this endpoint (bit 1: HullContact.terminal has no
 ## event, bit 2: HullContact.contacts has no contact; 0: evaluate both), while the endpoint is the one being natively
 ## published (_native_endpoint_admitted) or the last one natively published (_native_facts_tick), with its
-## installation's hull, without an RC track, for this class.
+## installation's hull, with the stage holding any RC circuit, for this class.
 func _native_hull_guard() -> int:
 	if not native_hull_guard_enabled or _native_stage == null or sim.tick <= 0 \
 			or not (_native_endpoint_admitted or _native_facts_tick == sim.tick) \
-			or not _rc_track.is_empty() or get_script().resource_path != SELF_PATH:
+			or not _native_circuit_ready or get_script().resource_path != SELF_PATH:
 		return 0
 	var bits: int = _native_stage.hull_guard(sim.previous, sim.state, _hull_contact)
 	if bits != 0:
@@ -3578,11 +3588,11 @@ var native_pretick_share_answers: int:
 
 
 ## NK-6k: the native stage proves HullContact.prop_disc_depth's depth <= 0 for the endpoint it published
-## (_native_facts_tick, as NK-6j), with its installation's disc and lake, without an RC track, for this class. The
+## (_native_facts_tick, as NK-6j), with its installation's disc and lake, with the stage holding any RC circuit, for this class. The
 ## reference answers every refusal, every strike among them.
 func _native_prop_strike_clear() -> bool:
 	if not native_prop_strike_enabled or _native_stage == null or sim.tick <= 0 or _native_facts_tick != sim.tick \
-			or not _rc_track.is_empty() or get_script().resource_path != SELF_PATH:
+			or not _native_circuit_ready or get_script().resource_path != SELF_PATH:
 		return false
 	if _native_stage.prop_strike_clear(sim.state, _prop_disc, _lake) != 1:
 		return false
@@ -3601,10 +3611,10 @@ var native_prop_strike_answers := 0
 ## and evaluates them itself otherwise; both follow Ground.collapsed's checks in its order.
 ## NK-6j: the native stage answers from the endpoint compressions of the tick context it installed for this endpoint
 ## (_native_facts_tick: the last publication's natively measured endpoint, dropped by resets and restores), without an
-## RC track, for this class; the reference answers every refusal.
+## RC circuit the stage does not hold, for this class; the reference answers every refusal.
 func _guard_gear_collapsed() -> bool:
 	if native_guard_collapse_enabled and _native_stage != null and sim.tick > 0 and _native_facts_tick == sim.tick \
-			and _rc_track.is_empty() and get_script().resource_path == SELF_PATH:
+			and _native_circuit_ready and get_script().resource_path == SELF_PATH:
 		var answer: int = _native_stage.guard_collapsed(sim.state, sim.aux)
 		if answer >= 0:
 			native_guard_collapse_answers += 1
@@ -3629,11 +3639,11 @@ func gear_collapsed(s: PackedFloat64Array) -> bool:
 
 
 ## NK-5e: gear_compressions(sim.state) for the accepted endpoint under observation. The native stage answers only
-## for the tick whose guarded pre-step installed its context and when no RC track overlay is composed; the reference
+## for the tick whose guarded pre-step installed its context and when the stage holds any RC circuit; the reference
 ## evaluates every refusal.
 func _endpoint_compressions() -> PackedFloat64Array:
 	if _native_endpoint_admitted and native_endpoint_compressions_enabled and _native_stage != null \
-			and _rc_track.is_empty():
+			and _native_circuit_ready:
 		var native: PackedFloat64Array = _native_stage.endpoint_compressions(sim.state, sim.aux)
 		if not native.is_empty():
 			native_endpoint_answers += 1
@@ -3656,7 +3666,7 @@ func published_gear_compressions(s: PackedFloat64Array) -> PackedFloat64Array:
 ## one answer: [air_data(s, sim.time()).V, environment.ground(s[0], s[1]) as height, slope north, slope east,
 ## published_gear_collapsed(s) as 1.0 or 0.0, then gear_compressions(s)]. The values equal those calls'. Empty unless
 ## the native stage measured this publication's endpoint (the guarded tick context of sim.tick, with `s` and sim.aux
-## carrying the published bits), and there is no RC track, pending weather reset or derived session class (whose
+## carrying the published bits), and there is no RC circuit the stage does not hold, pending weather reset or derived class (whose
 ## air_data may differ); the caller then evaluates the reference. For `stepped` observers after the session's handler.
 ## NK-7i: wind_at(sim.time()) and air_data(sim.state)'s v_air and V for the accepted endpoint now published, from the
 ## native stage in one answer: [wind north, east, down, v_air x, y, z, V]. The same conditions as
@@ -3666,7 +3676,7 @@ func published_gear_compressions(s: PackedFloat64Array) -> PackedFloat64Array:
 func published_endpoint_air() -> PackedFloat64Array:
 	if not native_endpoint_air_enabled or _native_facts_tick <= 0 or _native_facts_tick != sim.tick \
 			or _native_stage == null or not cost_observations_enabled or _cost_support_tick != sim.tick \
-			or not _rc_track.is_empty() or _weather_pending_reset or get_script().resource_path != SELF_PATH \
+			or not _native_circuit_ready or _weather_pending_reset or get_script().resource_path != SELF_PATH \
 			or not _same_bits(sim.state, _cost_support_state) or not _same_bits(sim.aux, _cost_support_aux):
 		return PackedFloat64Array()
 	return _native_stage.endpoint_air(sim.state, sim.aux, sim.time())
@@ -3682,7 +3692,7 @@ var native_endpoint_air_enabled := true
 func published_endpoint_torques(rpm: float) -> PackedFloat64Array:
 	if not native_endpoint_torques_enabled or not native_endpoint_air_enabled or _native_facts_tick <= 0 \
 			or _native_facts_tick != sim.tick or _native_stage == null or not cost_observations_enabled \
-			or _cost_support_tick != sim.tick or not _rc_track.is_empty() or _weather_pending_reset \
+			or _cost_support_tick != sim.tick or not _native_circuit_ready or _weather_pending_reset \
 			or get_script().resource_path != SELF_PATH or not _same_bits(sim.state, _cost_support_state) \
 			or not _same_bits(sim.aux, _cost_support_aux):
 		return PackedFloat64Array()
@@ -3701,7 +3711,7 @@ var native_endpoint_torques_enabled := true
 func published_endpoint_wash(s: PackedFloat64Array, time_s: float, rpm: float) -> PackedFloat64Array:
 	if not native_endpoint_wash_enabled or not native_endpoint_air_enabled or _native_facts_tick <= 0 \
 			or _native_facts_tick != sim.tick or _native_stage == null or not cost_observations_enabled \
-			or _cost_support_tick != sim.tick or not _rc_track.is_empty() or _weather_pending_reset \
+			or _cost_support_tick != sim.tick or not _native_circuit_ready or _weather_pending_reset \
 			or get_script().resource_path != SELF_PATH or time_s != sim.time() \
 			or not _same_bits(s, _cost_support_state) or not _same_bits(sim.aux, _cost_support_aux):
 		return PackedFloat64Array()
@@ -3715,7 +3725,7 @@ var native_endpoint_wash_enabled := true
 func published_endpoint_facts(s: PackedFloat64Array) -> PackedFloat64Array:
 	if not native_endpoint_facts_enabled or _native_facts_tick <= 0 or _native_facts_tick != sim.tick \
 			or _native_stage == null or not cost_observations_enabled or _cost_support_tick != sim.tick \
-			or not _rc_track.is_empty() or _weather_pending_reset or get_script().resource_path != SELF_PATH \
+			or not _native_circuit_ready or _weather_pending_reset or get_script().resource_path != SELF_PATH \
 			or not _same_bits(s, _cost_support_state) or not _same_bits(sim.aux, _cost_support_aux):
 		return PackedFloat64Array()
 	var facts: PackedFloat64Array = _native_stage.endpoint_facts(s, sim.aux, sim.time())
@@ -3733,7 +3743,7 @@ func published_wheel_rows(s: PackedFloat64Array, steer: float, anchors: PackedFl
 		brake: float) -> PackedFloat64Array:
 	if not native_wheel_rows_enabled or _native_facts_tick <= 0 or _native_facts_tick != sim.tick \
 			or _native_stage == null or not cost_observations_enabled or _cost_support_tick != sim.tick \
-			or not _rc_track.is_empty() or _weather_pending_reset or get_script().resource_path != SELF_PATH \
+			or not _native_circuit_ready or _weather_pending_reset or get_script().resource_path != SELF_PATH \
 			or not _same_bits(s, _cost_support_state) or not _same_bits(sim.aux, _cost_support_aux):
 		return PackedFloat64Array()
 	var rows: PackedFloat64Array = _native_stage.wheel_rows(s, sim.aux, steer, anchors, speeds, brake)
@@ -3776,10 +3786,10 @@ func published_approach_speeds(s: PackedFloat64Array, steer: float, arms: Packed
 
 
 ## published_wheel_rows' publication conditions for the endpoint `s`: this tick's guarded native context and cost
-## observation, `s` and `sim.aux` carrying their bits, no RC track, no pending weather reset, no derived class.
+## observation, `s` and `sim.aux` carrying their bits, no RC circuit the stage does not hold, no pending weather reset, no derived class.
 func _published_wheel_endpoint(s: PackedFloat64Array) -> bool:
 	return _native_facts_tick > 0 and _native_facts_tick == sim.tick and _native_stage != null \
-		and cost_observations_enabled and _cost_support_tick == sim.tick and _rc_track.is_empty() \
+		and cost_observations_enabled and _cost_support_tick == sim.tick and _native_circuit_ready \
 		and not _weather_pending_reset and get_script().resource_path == SELF_PATH \
 		and _same_bits(s, _cost_support_state) and _same_bits(sim.aux, _cost_support_aux)
 
@@ -3827,10 +3837,10 @@ func _native_glow_mass_check(values: PackedFloat64Array, with_mass: bool) -> int
 
 ## NK-6b: GlowFlight.point(self, body, values, time_s).firing_fraction for the step policy's accepted endpoint and
 ## counted segments, from the native glow stage that evaluates this tick's RK stages. Only inside the tick whose guarded
-## pre-step installed the native context, without injected failures, an RC track, a pending weather reset or a derived
+## pre-step installed the native context, without injected failures, a circuit it does not hold, a pending weather reset or a derived
 ## session class (whose point inputs may differ). NaN means "evaluate point()".
 func native_glow_firing(body: PackedFloat64Array, values: PackedFloat64Array, time_s: float) -> float:
-	if not native_glow_firing_enabled or _native_stage == null or _native_endpoint_tick != sim.tick + 1 			or _failures != null or not _rc_track.is_empty() or _weather_pending_reset 			or get_script().resource_path != SELF_PATH:
+	if not native_glow_firing_enabled or _native_stage == null or _native_endpoint_tick != sim.tick + 1 			or _failures != null or not _native_circuit_ready or _weather_pending_reset 			or get_script().resource_path != SELF_PATH:
 		return NAN
 	var fraction: float = _native_stage.glow_firing(body, values, time_s)
 	if is_finite(fraction):
@@ -3841,7 +3851,7 @@ func native_glow_firing(body: PackedFloat64Array, values: PackedFloat64Array, ti
 ## F5b: GlowFlight.point(...).firing_fraction at the accepted endpoint for presentation (flight audio), from the native
 ## glow stage outside the tick. The stage keeps the context of the last guarded pre-step, which produced this endpoint:
 ## the inputs are unchanged until the next session tick, and every other reading point() makes must match it too, so
-## this answers only without failures, an RC track or a pending weather reset, unpaused and with no hold, and with the
+## this answers only without failures, a circuit the stage does not hold or a pending weather reset, unpaused and with no hold, and with the
 ## engine running now and at that pre-step. NaN: evaluate GlowFlight.telemetry.
 func presented_glow_firing() -> float:
 	if not _presented_glow_allowed():
@@ -3850,7 +3860,7 @@ func presented_glow_firing() -> float:
 
 
 func _presented_glow_allowed() -> bool:
-	return native_glow_audio_enabled and _native_stage != null and _failures == null and _rc_track.is_empty() \
+	return native_glow_audio_enabled and _native_stage != null and _failures == null and _native_circuit_ready \
 		and not _weather_pending_reset and not sim.paused and holds.is_empty() and engine_running \
 		and _context_engine_running and get_script().resource_path == SELF_PATH and glow_is_active() and _flight_ready()
 
@@ -4416,11 +4426,11 @@ var native_clear_contact_answers := 0
 ## path makes: the stores the sampler validates, the scenery and lake reach proofs with the sampled sweeps' own input
 ## checks, and the soft hull terminal. On a proof it leaves exactly that path's bookkeeping and the caller returns the
 ## candidate; otherwise the reference step runs. Only inside the guarded tick, for this class, with soft hull contacts,
-## no RC track and every native check it composes enabled.
+## the stage holding any RC circuit and every native check it composes enabled.
 func _clear_contact_step(previous: PackedFloat64Array, candidate: PackedFloat64Array, next_tick: int,
 		previous_values: PackedFloat64Array, candidate_values: PackedFloat64Array, sampled: bool) -> bool:
 	if not native_clear_contact_enabled or _native_stage == null or _native_endpoint_tick != sim.tick + 1 \
-			or get_script().resource_path != SELF_PATH or not soft_hull_contacts or not _rc_track.is_empty() \
+			or get_script().resource_path != SELF_PATH or not soft_hull_contacts or not _native_circuit_ready \
 			or not aircraft.get("ok", false) or not native_contact_reach_enabled or not native_state_checks_enabled \
 			or not native_terminal_quiet_enabled:
 		return false
@@ -4521,14 +4531,14 @@ func native_clear_plan() -> Dictionary:
 func _native_clear_bits() -> int:
 	if native_clear_contact_enabled and soft_hull_contacts and native_contact_reach_enabled and native_state_checks_enabled \
 			and native_terminal_quiet_enabled and native_liquid_store_enabled and native_glow_mass_enabled \
-			and lake_bank_proof_enabled and _rc_track.is_empty() and aircraft.get("ok", false):
+			and lake_bank_proof_enabled and _native_circuit_ready and aircraft.get("ok", false):
 		return _native_stage.clear_world_bits(self)
 	var reason := "rc_track"
 	for condition: Array in [[native_clear_contact_enabled, "clear_contact_hook"], [soft_hull_contacts, "soft_hull"],
 			[native_contact_reach_enabled, "contact_reach_hook"], [native_state_checks_enabled, "state_checks_hook"],
 			[native_terminal_quiet_enabled, "terminal_quiet_hook"], [native_liquid_store_enabled, "liquid_store_hook"],
 			[native_glow_mass_enabled, "glow_mass_hook"], [lake_bank_proof_enabled, "lake_bank_hook"],
-			[_rc_track.is_empty(), "rc_track"], [aircraft.get("ok", false), "aircraft"]]:
+			[_native_circuit_ready, "rc_track"], [aircraft.get("ok", false), "aircraft"]]:
 		if not condition[0]:
 			reason = condition[1]
 			break
@@ -4694,19 +4704,21 @@ func _rc_track_hit(previous: PackedFloat64Array, candidate: PackedFloat64Array, 
 	if _rc_track.is_empty() or not aircraft.get("ok", false):
 		return none
 	var hull: PackedFloat64Array = aircraft.model.crash_hull
-	var reach: float = 0.0
-	for at: int in range(0, hull.size(), 3):
-		reach = maxf(reach, M.norm(hull.slice(at, at + 3)))
-	# Whole-tick gates: below the circuit's height bound and over its footprint, padded by the hull radius.
-	if minf(-previous[RB.POS + 2], -candidate[RB.POS + 2]) > RcTrack.max_height_m(_rc_track) + GroundTerrain.max_height_validated(ground_surfaces) + reach:
-		return none
-	var bounds: PackedFloat64Array = RcTrack.bounds_ne(_rc_track)
-	if maxf(previous[RB.POS], candidate[RB.POS]) < bounds[0] - reach or minf(previous[RB.POS], candidate[RB.POS]) > bounds[1] + reach \
-			or maxf(previous[RB.POS + 1], candidate[RB.POS + 1]) < bounds[2] - reach \
-			or minf(previous[RB.POS + 1], candidate[RB.POS + 1]) > bounds[3] + reach:
-		return none
-	var crossing_result: Dictionary = RcTrackCrossing.first(previous, candidate, hull, _rc_track,
-		ground_surfaces, RC_RELIEF_MIN_M, _lake)
+	var crossing_result: Dictionary = _native_rc_track_sweep(previous, candidate, hull)
+	if crossing_result.is_empty():
+		var reach: float = 0.0
+		for at: int in range(0, hull.size(), 3):
+			reach = maxf(reach, M.norm(hull.slice(at, at + 3)))
+		# Whole-tick gates: below the circuit's height bound and over its footprint, padded by the hull radius.
+		if minf(-previous[RB.POS + 2], -candidate[RB.POS + 2]) > RcTrack.max_height_m(_rc_track) + GroundTerrain.max_height_validated(ground_surfaces) + reach:
+			return none
+		var bounds: PackedFloat64Array = RcTrack.bounds_ne(_rc_track)
+		if maxf(previous[RB.POS], candidate[RB.POS]) < bounds[0] - reach or minf(previous[RB.POS], candidate[RB.POS]) > bounds[1] + reach \
+				or maxf(previous[RB.POS + 1], candidate[RB.POS + 1]) < bounds[2] - reach \
+				or minf(previous[RB.POS + 1], candidate[RB.POS + 1]) > bounds[3] + reach:
+			return none
+		crossing_result = RcTrackCrossing.first(previous, candidate, hull, _rc_track,
+			ground_surfaces, RC_RELIEF_MIN_M, _lake)
 	if not crossing_result.ok:
 		return {ok = false, impact = null, fraction = INF, state = PackedFloat64Array()}
 	var best_index: int = crossing_result.index
@@ -4733,6 +4745,33 @@ func _rc_track_hit(previous: PackedFloat64Array, candidate: PackedFloat64Array, 
 	impact.detected_state = state.duplicate()
 	return {ok = true, impact = impact, fraction = best_fraction, state = state,
 		uncertainty = crossing_result.uncertainty}
+
+
+## NK-15e: _rc_track_hit's gates and RcTrackCrossing.first for the tick whose guarded pre-step installed the native
+## context, from the stage that holds this circuit; {} to evaluate the reference. A tick the gates clear answers no
+## contact, as the gates do.
+func _native_rc_track_sweep(previous: PackedFloat64Array, candidate: PackedFloat64Array, hull: PackedFloat64Array) -> Dictionary:
+	if _native_stage == null or not _native_circuit_ready or _native_endpoint_tick != sim.tick + 1 \
+			or get_script().resource_path != SELF_PATH:
+		return {}
+	native_rc_track_sweep_eligible += 1
+	if not native_rc_track_sweep_enabled or not RcTrackCrossing.hull_proof_enabled:
+		return {}
+	var answer: PackedFloat64Array = _native_stage.rc_track_hit(previous, candidate, hull)
+	if answer.is_empty():
+		return {}
+	native_rc_track_sweep_answers += 1
+	if answer.size() != 4:
+		return {ok = false}
+	return {ok = true, fraction = answer[1], index = int(answer[2]), uncertainty = answer[3]}
+
+
+## NK-15e switch: false leaves the circuit's hull sweep to RcTrackCrossing.first.
+var native_rc_track_sweep_enabled := true
+## NK-15e diagnostics: contact steps that reached the sweep under the native context, whatever the switch, and those the
+## stage answered. A tick the clear proof covers never reaches it.
+var native_rc_track_sweep_eligible := 0
+var native_rc_track_sweep_answers := 0
 
 
 ## Do not arbitrate a rounded upper contact estimate as if its true order were known.
@@ -6316,7 +6355,7 @@ var native_electric_plan_enabled := true:
 ## NK-11a: the entries of native_electric_step_plan that only the guarded configuration decides, bound at native
 ## installation (NativeStage.install): [battery dynamic (1/0), combined rotor index, pack supervision (1/0)]. The kernel
 ## counts the contact pieces itself from the NK-6u substep plan and the tick's body and aux, and calls
-## native_electric_step_plan on any tick it cannot count (an RC-track overlay, no substep plan) and while
+## native_electric_step_plan on any tick it cannot count (a circuit the stage does not hold, no substep plan) and while
 ## native_electric_step_enabled is cleared. The configuration guard refuses a tick after any change to these entries.
 ## Empty keeps the per-tick plan.
 func native_electric_plan_binding() -> PackedInt64Array:
@@ -6382,7 +6421,7 @@ func native_glow_plan_binding() -> Dictionary:
 func _native_glow_finish_terms() -> PackedFloat64Array:
 	if not native_glow_finish_enabled or not native_glow_firing_enabled or not _native_glow_engine_admitted() \
 			or _failures != null \
-			or not _rc_track.is_empty() or _weather_pending_reset or _native_endpoint_tick != sim.tick + 1:
+			or not _native_circuit_ready or _weather_pending_reset or _native_endpoint_tick != sim.tick + 1:
 		return PackedFloat64Array()
 	if get_meta(GlowFlight.EVALUATOR_IDENTITY_META, {}) != aircraft.model.propulsion.glow.identity:
 		return PackedFloat64Array()
@@ -6414,7 +6453,7 @@ func _native_glow_bits() -> int:
 		return 0
 	var bits := 128
 	if native_glow_finish_enabled and native_glow_firing_enabled and _native_glow_engine_admitted() \
-			and _failures == null and _rc_track.is_empty() and not _weather_pending_reset:
+			and _failures == null and _native_circuit_ready and not _weather_pending_reset:
 		bits |= 32
 	if is_same(get_meta(GlowFlight.EVALUATOR_META, null), _native_stage._glow_bound_evaluator) \
 			and get_meta(GlowFlight.EVALUATOR_IDENTITY_META, {}) == aircraft.model.propulsion.glow.identity:
@@ -6681,7 +6720,8 @@ func native_substep_plan() -> Dictionary:
 			or not aircraft.get("ok", false):
 		return {}
 	var plan := {battery_dynamic = battery_is_dynamic(), gear_mode = 0, gear_count = 1, reach = 0.0,
-		terrain = 0.0 if ground_surfaces.is_empty() else GroundTerrain.max_height_validated(ground_surfaces),
+		terrain = (0.0 if ground_surfaces.is_empty() else GroundTerrain.max_height_validated(ground_surfaces)) \
+			+ RcTrack.max_height_m(_rc_track),
 		gear_aux_index = gear_aux_index(), gear_aux_size = GEAR_AUX_SIZE, shaft_base = false,
 		liquid = liquid_fuel_is_active(), rotor_index = _rotor_index(), stopped_rpm = Propulsion.STOPPED_RPM,
 		max_substeps = Sim.MAX_SUBSTEPS, margin = Ground.SUBSTEP_REACH_MARGIN_M}
@@ -6740,9 +6780,9 @@ func _kernel_pre_step(aux: PackedFloat64Array, inputs: PackedFloat64Array, dt: f
 	_native_wake_admitted = _native_stage != null
 	var next := PackedFloat64Array()
 	# NK-5g: the guarded tick's whole pre-step through the prepared native stage. The reference evaluates every
-	# refusal and every branch the native pre-step does not cover (failures, pending resets, an RC-track overlay).
+	# refusal and every branch the native pre-step does not cover (failures, pending resets, a circuit the stage does not hold).
 	if _native_wake_admitted and native_pre_step_enabled and _failures == null and not _weather_pending_reset \
-			and not _shaft_pending_reset and _rc_track.is_empty():
+			and not _shaft_pending_reset and _native_circuit_ready:
 		next = _native_stage.pre_step(self, aux, inputs, dt)
 		if not next.is_empty():
 			native_pre_step_answers += 1

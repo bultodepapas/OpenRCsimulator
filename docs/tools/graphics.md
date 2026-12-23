@@ -81,6 +81,7 @@ Complete assertion inventory and performance qualification remain pending, as do
   ```
 - **Result:** PNG images and `report.json`. For each view it gives the share of near-white and near-black pixels, the mean level and the exposure. `cards` holds grey-card readings in scene units, before the tone curve. The stored-light check exits nonzero if a light source misses the factor.
 - **Gotchas:**
+  - `--subjects=lamps` draws every kind of installed lamp close up (about three minutes on software). Add `--views=edge,gate` to draw only some of them.
   - The output directory must not exist. [capture_lighting.gd](../../app/tests/capture_lighting.gd) and [capture_stored_light.gd](../../app/tests/capture_stored_light.gd) list every time and option.
   - `--sun=2` is the control: it doubles the direct light and the card readings must show it.
   - Each full-scene process needs about 2 GB. On a small machine run two at most; four were killed for lack of memory.

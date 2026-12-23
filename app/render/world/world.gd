@@ -41,9 +41,10 @@ const ADAPT_TO_DARK_PER_S := 0.35
 const ADAPT_MAX_STEP_S := 5.0
 ## Exposure changes below this (log) are not pushed to the renderer.
 const ADAPT_PUSH_LOG := 0.02
-## Share of the lit ground's light that counts when the ground fills the whole view (estimate, from captures: the
-## floodlit ground clipped while the eye followed a dark airplane). Scaled by the screen share below the horizon.
+## How much floodlit ground counts beside the target when it fills the whole view (estimate, from captures: the ground
+## clipped while the eye followed a dark airplane), and the picture rows where it is measured (−1 bottom, 1 top).
 const ADAPT_GROUND_WEIGHT := 0.5
+const ADAPT_VIEW_ROWS: Array[float] = [-0.8, -0.4, 0.0, 0.4, 0.8]
 
 static var _night_profile := "club"
 static var _night_options := {field_lighting = "club", field_activation = "auto", campfire = false}
@@ -52,7 +53,7 @@ static var _night_helper: WeakRef
 static var _night_fire: WeakRef
 static var _night_legacy_lights: WeakRef
 static var _lights := {}
-static var _ground_light := 0.0 # floods' light on the runway centre (scene units), computed once per build
+static var _flood_meter: Array[Array] = [] # FieldLights.meter(_lights)
 static var _cloud_eye := Vector3.ZERO
 static var _adapt_clock := -1.0
 static var _adapt_log := 0.0
@@ -71,7 +72,7 @@ const FLOW_AGX_BELOW_SUN_DEG := 10.0
 ## directions above LOBE_SWAP_DOT; one step moves it ~0.1°).
 const FRAME_COLOUR_KEYS := ["zenith_lin", "haze_lin", "cloud_lin", "ambient_lin", "moon_lin", "moon_earthshine", "moon_aureole_lin",
 	"moon_eclipse_factor"]
-const FRAME_SCALAR_KEYS := ["exposure", "gain", "adapt_y", "adapt_y_anchor", "moon_display_scale"]
+const FRAME_SCALAR_KEYS := ["exposure", "gain", "meter_direct", "meter_fill", "meter_sky", "moon_display_scale"]
 const FRAME_LINEAR_KEYS := ["moon_radius", "moon_squash", "moon_display_gamma", "moon_phase_l", "moon_phase_k", "moon_umbra_radius",
 	"moon_penumbra_radius"]
 const LOBE_SWAP_DOT := 0.99
@@ -141,7 +142,6 @@ static func presentation_context() -> Dictionary:
 		"night_fire": _weak_context_ref(_night_fire),
 		"night_legacy_lights": _weak_context_ref(_night_legacy_lights),
 		"lights": _lights.duplicate(true),
-		"ground_light": _ground_light,
 		"adapt_clock": _adapt_clock,
 		"adapt_log": _adapt_log,
 		"flow": _capture_flow_context(),
@@ -194,10 +194,9 @@ static func restore_presentation_context(context: Variant) -> bool:
 	var exposure_value := float(context.get("exposure", NAN))
 	if is_nan(exposure_value) or is_inf(exposure_value):
 		return false
-	var ground_light := float(context.get("ground_light", NAN))
 	var adapt_clock := float(context.get("adapt_clock", NAN))
 	var adapt_log := float(context.get("adapt_log", NAN))
-	if is_nan(ground_light) or is_inf(ground_light) or is_nan(adapt_clock) or is_inf(adapt_clock) \
+	if is_nan(adapt_clock) or is_inf(adapt_clock) \
 			or is_nan(adapt_log) or is_inf(adapt_log):
 		return false
 	var restored_moon := MoonConfig.validate(context.get("moon_config", _moon_config))
@@ -226,7 +225,7 @@ static func restore_presentation_context(context: Variant) -> bool:
 	_night_fire = _weak_context_ref(context.get("night_fire"))
 	_night_legacy_lights = _weak_context_ref(context.get("night_legacy_lights"))
 	_lights = lights.duplicate(true)
-	_ground_light = ground_light
+	_flood_meter = FieldLights.meter(_lights)
 	_adapt_clock = adapt_clock
 	_adapt_log = adapt_log
 	_replace_flow(restored_flow if flow_ok else {})
@@ -442,12 +441,7 @@ static func _build_environment_stage(context: Dictionary) -> void:
 		else:
 			push_warning("field lights refused, flying without them: " + "; ".join(loaded.errors))
 	_lights = lights
-	_ground_light = 0.0
-	if not lights.is_empty():
-		for surface: Dictionary in field.get("surfaces", []):
-			if surface.get("id", "") == field.get("runway", ""):
-				_ground_light = FieldLights.illuminance_point(lights,
-					Frames.ned_to_render([float(surface.center_north), float(surface.center_east), -0.5]))
+	_flood_meter = FieldLights.meter(lights)
 	_adapt_clock = -1.0 # the first update() with a view target snaps the adaptation
 	if not Atmosphere.state.is_empty():
 		Exposure.set_value(Atmosphere.state.exposure)
@@ -1030,28 +1024,34 @@ static func aircraft_sun_elevation(snapshot: Dictionary = {}) -> float:
 	return float(Atmosphere.state.get("sun_elevation_deg", 45.0))
 
 
-## The exposure an eye adapted to `target` (render space) would use: the hour's sky and light, the floods' light on
-## the target, and the lit ground in proportion to the view's share below the horizon (`ground_share`, 0–1). The
-## calibrated fixed sun (no time chosen) keeps its constant exposure.
-static func view_exposure(target: Vector3, ground_share := 0.0) -> float:
+## The exposure an eye adapted to this view would use: the hour's light under the selected sky card, plus the floods'
+## light on `target` (render space) and on the ground that `camera` shows. Only installed, steady floods are metered:
+## a strobe, a lightning flash or a lamp carried by a vehicle never moves the exposure (each lamp has its own display
+## limit instead, lamp_table.gd). The calibrated fixed sun (no time chosen) keeps its constant exposure.
+static func view_exposure(target: Vector3, camera: Camera3D = null) -> float:
 	if Atmosphere.state.is_empty():
 		return float(Spec.ATMOSPHERE.exposure)
-	var extra := 0.0
+	var lamps := 0.0
 	var activation: String = _night_options.field_activation
 	if not _lights.is_empty() and _night_profile != "off" and activation != "off":
 		var light_gain := 1.0
 		if activation == "auto":
 			var elevation := float(Atmosphere.state.sun_elevation_deg)
 			light_gain = AirfieldLighting._night_factor({sun_elevation_deg = elevation}) if LandscapeOptions.enabled() else float(_legacy_lights_enabled(elevation))
-		# Extinguished fixtures contribute neither target light nor runway light.
-		if light_gain != 0.0 or not is_finite(ground_share) or not target.is_finite():
-			var ground_weight := clampf(ground_share, 0.0, 1.0) * ADAPT_GROUND_WEIGHT
-			var field_helper := _night_helper.get_ref() as AirfieldLighting if _night_helper != null else null
-			if is_instance_valid(field_helper) and field_helper.manages_direct_lights:
-				extra = light_gain * field_helper.metered_light(target, ground_weight)
-			else:
-				extra = light_gain * (FieldLights.illuminance_point(_lights, target) + ground_weight * _ground_light)
-	return float(SkyState.adapt(visual_state(), extra).exposure) # FW-MOON-06d: the eye follows the frame's sky
+		if light_gain > 0.0: # extinguished floods light neither the target nor the ground
+			lamps = _flood_light(target)
+			for point: Vector3 in ground_in_view(camera):
+				lamps += _flood_light(point, Vector3.UP) * ADAPT_GROUND_WEIGHT / ADAPT_VIEW_ROWS.size()
+			lamps *= light_gain
+	# FW-MOON-06d: the eye follows the frame's sky.
+	return float(Spec.ATMOSPHERE.exposure) * SkyState.adapted_gain(visual_state(), Atmosphere.card_light(), lamps)
+
+
+## `normal`: the surface that receives the light; zero for a body lit from any side.
+static func _flood_light(point: Vector3, normal := Vector3.ZERO) -> float:
+	var helper := _night_helper.get_ref() as AirfieldLighting if _night_helper != null else null
+	return helper.metered_light(point, normal) if is_instance_valid(helper) and helper.manages_direct_lights \
+		else FieldLights.metered(_flood_meter, point, normal)
 
 
 ## The visible sky follows the primary camera. Radiance stays anchored to the field.
@@ -1068,15 +1068,22 @@ static func _apply_cloud_eye(eye: Vector3) -> void:
 		RenderingServer.global_shader_parameter_set(&"openrc_cloud_eye", eye)
 
 
-## Share of a camera's picture below the horizon (0 looking well above it, 1 looking well below), from its pitch and
-## vertical field of view.
-static func ground_share(camera: Camera3D) -> float:
+## Points where the middle of the picture meets the ground (render space), one for each of ADAPT_VIEW_ROWS that lies
+## below the horizon. Ground outside the picture never counts.
+static func ground_in_view(camera: Camera3D) -> PackedVector3Array:
+	var points := PackedVector3Array()
 	if camera == null:
-		return 0.0
+		return points
 	# Home builds its world before entering the tree: the local transform is the global one there (child of the root).
-	var forward := -(camera.global_transform.basis.z if camera.is_inside_tree() else camera.transform.basis.z)
-	var pitch := asin(clampf(forward.y, -1.0, 1.0))
-	return clampf(0.5 + tan(-pitch) / (2.0 * tan(deg_to_rad(camera.fov) / 2.0)), 0.0, 1.0)
+	var view := camera.global_transform if camera.is_inside_tree() else camera.transform
+	var half := tan(deg_to_rad(camera.fov) / 2.0)
+	var height := maxf(view.origin.y, 0.1)
+	for row: float in ADAPT_VIEW_ROWS:
+		var ray := view.basis.y * (row * half) - view.basis.z
+		if ray.y < -0.001:
+			var hit := view.origin + ray * (height / -ray.y)
+			points.append(Vector3(hit.x, 0.0, hit.z))
+	return points
 
 
 ## Advances the world's visual clock: the shader clock every call, the cloud drift at most once per
@@ -1105,7 +1112,7 @@ static func update(environment: Environment, clock_s: float, wind := Vector3.ZER
 		flow_to(clock_s)
 		flow_frame(clock_s)
 	if view_target is Vector3 and not Atmosphere.state.is_empty():
-		adapt(environment, view_target, clock_s, ground_share(camera))
+		adapt(environment, view_target, clock_s, camera)
 	var fire_ref: Variant = environment.get_meta("fw_night_fire") if environment.has_meta("fw_night_fire") else null
 	if fire_ref is WeakRef:
 		var fire: Variant = fire_ref.get_ref()
@@ -1168,9 +1175,10 @@ static func refresh_star_cloud_appearance(environment: Environment) -> void:
 		Stars.update_cloud_appearance(stars, Atmosphere.cloud_state_snapshot())
 
 
-## Moves the exposure toward view_exposure(target) (see ADAPT_*). Returns the exposure now in use.
-static func adapt(environment: Environment, target: Vector3, clock_s: float, share := 0.0) -> float:
-	var goal := log(view_exposure(target, share))
+## Moves the exposure toward view_exposure(target, camera) (see ADAPT_*). Returns the exposure now in use.
+static func adapt(environment: Environment, target: Vector3, clock_s: float, camera: Camera3D = null) -> float:
+	Exposure.view_target = target
+	var goal := log(view_exposure(target, camera))
 	var dt := clock_s - _adapt_clock
 	var snap := _adapt_clock < 0.0 or dt < 0.0 or dt > ADAPT_MAX_STEP_S
 	if snap:

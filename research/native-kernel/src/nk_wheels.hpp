@@ -5,6 +5,7 @@
 
 #include <vector>
 
+#include "nk_rc_track.hpp"
 #include "nk_terrain.hpp"
 
 namespace nk {
@@ -45,6 +46,7 @@ struct GroundContext {
 	SurfaceTable surfaces;
 	LakeTerrain lake;
 	bool lake_valid = true;
+	RcTrackRef track; // NK-15: the RC circuit on this field (Environment.terrain_overlay); null without one
 };
 
 using Rotation = std::array<R, 9>;
@@ -89,6 +91,7 @@ struct WheelFrame {
 	R long_speed = 0.0;
 	R side_speed = 0.0;
 	bool valid_heading = false;
+	R track_coverage = 0.0; // the circuit's dirt under the contact
 };
 
 inline Vec3 cross3(const Vec3 &a, const Vec3 &b) {
@@ -104,7 +107,9 @@ inline WheelFrame wheel_frame(const R *s, const WheelContact &c, R steer, const 
 	const R *r = c.position;
 	f.position = {s[0] + a[0] * r[0] + a[1] * r[1] + a[2] * r[2], s[1] + a[3] * r[0] + a[4] * r[1] + a[5] * r[2],
 		s[2] + a[6] * r[0] + a[7] * r[1] + a[8] * r[2]};
-	const Vec3 terrain = terrain_sample_validated(f.position[0], f.position[1], ctx.surfaces, ctx.lake);
+	const GroundSample ground = ground_sample(f.position[0], f.position[1], ctx.surfaces, ctx.lake, ctx.track);
+	const Vec3 &terrain = ground.terrain;
+	f.track_coverage = ground.coverage;
 	const R norm = sqrt_(1.0 + terrain[1] * terrain[1] + terrain[2] * terrain[2]);
 	if (!normal_from_up_slopes(terrain[1], terrain[2], f.normal)) {
 		f.normal = {kNan, kNan, kNan};
@@ -149,9 +154,29 @@ inline WheelFrame wheel_frame(const R *s, const WheelContact &c, R steer, const 
 	return f;
 }
 
-// ground_wheels.gd coefficients(): [mu, rolling, surface index].
-inline void wheel_coefficients(const PreparedGear &gear, const WheelContact &c, const std::vector<double> &surfaces,
-		const Vec3 &p, R &mu, R &rolling, R &index) {
+// ground_wheels.gd coefficients(): [mu, rolling, surface index]. On the circuit's dirt, _track_coefficients().
+inline void wheel_coefficients(const PreparedGear &gear, const WheelContact &c, const GroundContext &ctx,
+		const Vec3 &p, R coverage, R &mu, R &rolling, R &index) {
+	const std::vector<double> &surfaces = ctx.surfaces.values;
+	if (ctx.track && coverage > 0.0) {
+		R mu_factor = 1.0;
+		R rolling_factor = 1.0;
+		index = -1.0;
+		if (!surfaces.empty()) {
+			const std::size_t row = wheel_surface_at(surfaces, p[0], p[1]);
+			index = static_cast<double>(row);
+			mu_factor = surfaces[row + 4];
+			rolling_factor = surfaces[row + 5];
+		}
+		mu_factor = lerpf(mu_factor, ctx.track->mu_factor, coverage);
+		rolling_factor = lerpf(rolling_factor, ctx.track->rolling_factor, coverage);
+		mu = gear.side_friction * mu_factor;
+		rolling = gear.rolling_resistance;
+		rolling *= rolling_factor < 1.0
+			? rolling_factor
+			: 1.0 + (rolling_factor - 1.0) * sqrt_(gear.rolling_reference_radius / c.wheel_radius);
+		return;
+	}
 	mu = gear.side_friction;
 	rolling = gear.rolling_resistance;
 	std::size_t at = 0;
@@ -189,7 +214,7 @@ inline bool wheels_evaluate(const R *s, const GroundContext &ctx, R steer, const
 		rates.assign(1, kNan);
 		return false;
 	}
-	if (-s[2] > gear.reach + max_height_validated(ctx.surfaces)) {
+	if (-s[2] > gear.reach + max_height_validated(ctx.surfaces) + rc_track_max_height(ctx.track)) {
 		return true;
 	}
 	const Rotation rotation = wheel_rotation(s);
@@ -197,7 +222,7 @@ inline bool wheels_evaluate(const R *s, const GroundContext &ctx, R steer, const
 		const WheelContact &c = gear.contacts[i];
 		const WheelFrame f = wheel_frame(s, c, steer, ctx, rotation);
 		R cf0, cf1, cf2;
-		wheel_coefficients(gear, c, ctx.surfaces.values, f.position, cf0, cf1, cf2);
+		wheel_coefficients(gear, c, ctx, f.position, f.track_coverage, cf0, cf1, cf2);
 		const R n = f.normal_load;
 		const R rim = speeds[i];
 		const R slip = f.long_speed - rim;
@@ -289,7 +314,7 @@ inline bool wheels_compressions(const R *s, const GroundContext &ctx, std::vecto
 		const R north = s[0] + a[0] * r[0] + a[1] * r[1] + a[2] * r[2];
 		const R east = s[1] + a[3] * r[0] + a[4] * r[1] + a[5] * r[2];
 		const R down = s[2] + a[6] * r[0] + a[7] * r[1] + a[8] * r[2];
-		const Vec3 terrain = terrain_sample_validated(north, east, ctx.surfaces, ctx.lake);
+		const Vec3 terrain = ground_sample(north, east, ctx.surfaces, ctx.lake, ctx.track).terrain;
 		out.push_back((down + terrain[0]) / sqrt_(1.0 + terrain[1] * terrain[1] + terrain[2] * terrain[2]));
 	}
 	return true;

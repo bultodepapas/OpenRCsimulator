@@ -11,7 +11,7 @@ The balloon is scenery. It has no collision, wake, score, target, damage or vehi
 | Part | Current behavior | Code |
 | --- | --- | --- |
 | Player option | **Settings → Graphics → Details → Hot air balloon**: Off, Automatic, Lightweight, Detailed 3D. Automatic is off at Low, Lightweight at Medium, Detailed 3D at High and Extreme | [field_detail_preferences.gd](../../app/render/field_detail_preferences.gd) |
-| Admission | Bundled Club field and standard scenery layout, airplane flight on the native backend, RC car circuit off, no Workshop trial or scripted flight, clear obstacle survey | [ambient_sky.gd](../../app/scenery/ambient_sky.gd) · [balloon_route.gd](../../app/scenery/ambient/balloon_route.gd) |
+| Admission | Bundled Club field and standard scenery layout, airplane flight on the native backend, with or without the RC car circuit, no Workshop trial or scripted flight, clear obstacle survey | [ambient_sky.gd](../../app/scenery/ambient_sky.gd) · [balloon_route.gd](../../app/scenery/ambient/balloon_route.gd) |
 | Weather | Calm, or steady uniform horizontal wind up to 5 m/s. Gusts, turbulence, vertical air and spatial wind are refused | `eligible` in [ambient_balloon.hpp](../../research/native-kernel/src/ambient_balloon.hpp) |
 | Route | One pass per start through an ellipse centered 520 m north of the pilot. In calm air the balloon stays aloft in place. After an exit the sky stays clear | [Flight paths and altitude trace](../research/scenery-implementation/SC-BAL-models/README.md#flight-path) |
 | Motion | Native heat, buoyancy, slip drag, burner pulses and a damped basket suspension on the accepted 240 Hz clock | [ambient_balloon.hpp](../../research/native-kernel/src/ambient_balloon.hpp) |

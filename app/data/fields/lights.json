@@ -494,10 +494,10 @@
         "source": "Local sleeve beam estimate."
       },
       "range": {
-        "value": 15,
+        "value": 8,
         "unit": "m",
         "kind": "estimated",
-        "source": "Local lamp range."
+        "source": "Reaches past the sleeve 3.3 m away; a longer beam box also claimed a lamp slot on the turf (LGT-12)."
       },
       "color_temperature": {
         "value": 3500,

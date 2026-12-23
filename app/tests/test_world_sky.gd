@@ -111,7 +111,8 @@ func _initialize() -> void:
 	_check("moonlight ~10⁻⁶ of noon sun", night.state.light_energy < noon.state.light_energy * 1e-5 and night.state.light_energy > noon.state.light_energy * 1e-8,
 		"%s vs %s" % [String.num_scientific(night.state.light_energy), String.num_scientific(noon.state.light_energy)])
 	_check("moonlit night brighter than moonless", _lum(night.state.zenith_lin) > 10.0 * _lum(dark.state.zenith_lin))
-	_check("moonless night hits the adaptation limit", is_equal_approx(dark.state.gain, SkyState.ADAPT_MAX_GAIN))
+	_check("moonless night opens the eye furthest, inside the limit", dark.state.gain > 10.0 * night.state.gain
+		and dark.state.gain <= SkyState.ADAPT_MAX_GAIN, "%s vs %s" % [dark.state.gain, night.state.gain])
 	_check("moon disc drawn when up, not when down", (night.state.moon_lin as Vector3).length() > 0.0)
 	_check("sun disc off while the moon lights", night.state.sun_disc == 0.0 and noon.state.sun_disc == 1.0)
 	_check("AgX at night and in the blue hour, ACES by day and at sunset (L1b calibration)",

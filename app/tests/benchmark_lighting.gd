@@ -76,7 +76,7 @@ func _time(time: String) -> Dictionary:
 	flight._render_pose(pose, flight.session.surfaces(), 0.0)
 	if not Atmosphere.state.is_empty():
 		World._adapt_clock = -1.0
-		World.adapt(flight._env, pose.pos, 0.0, World.ground_share(flight._camera))
+		World.adapt(flight._env, pose.pos, 0.0, flight._camera)
 	var env: Environment = flight._env
 	var lamps: Array[Node] = flight.find_children("*", "OmniLight3D", true, false) + flight.find_children("*", "SpotLight3D", true, false)
 	lamps = lamps.filter(func(lamp: Node) -> bool: return (lamp as Light3D).is_visible_in_tree())

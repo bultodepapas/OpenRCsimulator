@@ -205,7 +205,7 @@ func _run() -> void:
 		float(helper.get_meta("night_factor")) > 0.45 and float(helper.get_meta("night_factor")) < 0.55,
 		str(helper.get_meta("night_factor")))
 	var dusk_factor := float(helper.get_meta("night_factor"))
-	var dusk_expected_omni := minf(float(omnis[0].get_meta("lu03_base_energy")), 0.12 / day_exposure) * dusk_factor
+	var dusk_expected_omni := AirfieldLighting.LampTable.lamp("veranda_lamp").energy(day_exposure) * dusk_factor
 	_check("first nonzero dusk factor applies the latest daytime exposure",
 		absf(omnis[0].light_energy - dusk_expected_omni) < 1e-9)
 	sky_shader.set_shader_parameter("disc_cloud_occlusion", true)
@@ -223,7 +223,7 @@ func _run() -> void:
 	day_env.tonemap_exposure = 10000.0
 	helper.call("_update_from_environment")
 	_check("unchanged night direction observes changed exposure",
-		omnis[0].light_energy < uncapped_energy and omnis[0].light_energy <= 0.0000121)
+		omnis[0].light_energy < uncapped_energy and is_equal_approx(omnis[0].light_energy, AirfieldLighting.LampTable.lamp("veranda_lamp").energy(10000.0)))
 	day_env.tonemap_exposure = 1.0
 	var replacement := sky_shader.duplicate() as ShaderMaterial
 	replacement.set_shader_parameter("disc_dir", Vector3.UP)
@@ -259,7 +259,7 @@ func _run() -> void:
 		and is_equal_approx(float(helper.get_meta("night_factor")), 1.0)
 		and existing_spots.all(func(s: SpotLight3D) -> bool: return s.visible and s.light_energy > 0.0)
 		and omnis.all(func(light: OmniLight3D) -> bool: return light.visible and light.light_energy > 0.0))
-	var manual_on_expected_omni := minf(float(omnis[0].get_meta("lu03_base_energy")), 0.12 / 3.0)
+	var manual_on_expected_omni := AirfieldLighting.LampTable.lamp("veranda_lamp").energy(3.0)
 	_check("manual on after a zero-output exposure poll uses the latest exposure",
 		is_equal_approx(float(helper.get("_last_exposure")), 3.0)
 		and absf(omnis[0].light_energy - manual_on_expected_omni) < 1e-9)
@@ -286,8 +286,8 @@ func _run() -> void:
 		and is_zero_approx(float(helper.get_meta("night_factor"))))
 	_check("auto restores full night", helper.set_activation("auto")
 		and is_equal_approx(float(helper.get_meta("night_factor")), 1.0))
-	_check("pilot-station lamp lights at night within its display cap", pilot_lamp.visible and pilot_lamp.light_energy > 0.0
-		and pilot_lamp.light_energy <= AirfieldLighting.PILOT_LAMP_DISPLAY_CAP / maxf(day_env.tonemap_exposure, 0.001) + 1e-6,
+	_check("pilot-station lamp lights at night at its table level", pilot_lamp.visible and pilot_lamp.light_energy > 0.0
+		and is_equal_approx(pilot_lamp.light_energy, AirfieldLighting.LampTable.lamp("pilot_lamp").energy(day_env.tonemap_exposure)),
 		"%s %s %s" % [pilot_lamp.visible, pilot_lamp.light_energy, day_env.tonemap_exposure])
 	_check("off profile switches the pilot-station lamp light off", helper.set_profile("off") and pilot_lamp.light_energy == 0.0
 		and not pilot_lamp.visible)
@@ -299,18 +299,17 @@ func _run() -> void:
 	_check("two veranda pools brighten at night", omnis.all(func(node: OmniLight3D) -> bool: return node.light_energy > 0.0))
 	var spots_restore := true
 	for i in existing_spots.size():
-		spots_restore = spots_restore and absf((existing_spots[i] as SpotLight3D).light_energy - original_spot_energies[i]) < 1e-6
+		spots_restore = spots_restore and absf((existing_spots[i] as SpotLight3D).light_energy - _expected_spot(existing_spots[i], original_spot_energies[i], day_env.tonemap_exposure)) < 1e-6
 	_check("night restores the five original spot energies before high-exposure capping", spots_restore)
 	day_env.tonemap_exposure = 10000.0
 	Exposure.set_value(10000.0)
 	helper.apply_lighting({"sun_elevation_deg": -8.0})
 	_check("night pool energy is capped against the live exposure",
-		omnis.all(func(node: OmniLight3D) -> bool: return node.light_energy > 0.0 and node.light_energy <= 0.0000121))
+		omnis.all(func(node: OmniLight3D) -> bool: return is_equal_approx(node.light_energy, AirfieldLighting.LampTable.lamp("veranda_lamp").energy(10000.0))))
 	var spots_capped := true
 	var runway_spots_visible := true
 	for spot: SpotLight3D in existing_spots:
-		var cap := _expected_spot_cap(spot)
-		var expected_cap_energy := minf(original_spot_energies[existing_spots.find(spot)], cap / 10000.0)
+		var expected_cap_energy := _expected_spot(spot, original_spot_energies[existing_spots.find(spot)], 10000.0)
 		spots_capped = spots_capped and spot.light_energy > 0.0 and absf(spot.light_energy - expected_cap_energy) < 1e-8
 		if spot.name.begins_with("flood_"):
 			# At exposure 1e4 the display cap (RUNWAY_SPOT_DISPLAY_CAP / exposure) still leaves the data energy whole.
@@ -322,8 +321,7 @@ func _run() -> void:
 	var spot_factor := float(helper.get_meta("night_factor"))
 	for i in existing_spots.size():
 		var spot: SpotLight3D = existing_spots[i]
-		var cap := _expected_spot_cap(spot)
-		var expected := minf(original_spot_energies[i], cap / 10000.0) * spot_factor
+		var expected := _expected_spot(spot, original_spot_energies[i], 10000.0) * spot_factor
 		spot_transition = spot_transition and absf(spot.light_energy - expected) < 1e-8
 	_check("existing spot energy fades continuously under high exposure", spot_transition)
 	_check("existing sprites restore their original radiance", float(flood_material.get_shader_parameter("radiance")) > 0.0)
@@ -343,12 +341,11 @@ func _run() -> void:
 	var sdr_spots_bounded := true
 	for i in existing_spots.size():
 		var spot: SpotLight3D = existing_spots[i]
-		var cap := _expected_spot_cap(spot)
-		var expected := minf(original_spot_energies[i] * 1000.0, cap / 0.6)
+		var expected := _expected_spot(spot, original_spot_energies[i] * 1000.0, 0.6)
 		sdr_spots_bounded = sdr_spots_bounded and absf(spot.light_energy - expected) < 5e-6
 	_check("SDR gain cannot exceed the runway and auxiliary output caps", sdr_spots_bounded)
 	_check("SDR gain keeps veranda pools within their live-exposure cap",
-		omnis.all(func(node: OmniLight3D) -> bool: return node.light_energy > 0.0 and node.light_energy <= 0.200001))
+		omnis.all(func(node: OmniLight3D) -> bool: return is_equal_approx(node.light_energy, AirfieldLighting.LampTable.lamp("veranda_lamp").energy(0.6, 1000.0))))
 	var sdr_sprite_bounded := float(flood_material.get_shader_parameter("radiance")) > 0.0
 	for surface in flood_sprite.mesh.get_surface_count():
 		var material := flood_sprite.mesh.surface_get_material(surface) as ShaderMaterial
@@ -410,13 +407,13 @@ func _check_field_switch(club: Dictionary) -> void:
 	World.build(alternate_root, alternate.field, field_geometry_supplied, night, {}, options)
 	var active := World.presentation_context()
 	_check("Green Paradise inherits neither Club fixtures nor their exposure",
-		active.night_helper == null and active.lights.is_empty() and is_zero_approx(active.ground_light)
+		active.night_helper == null and active.lights.is_empty() and World._flood_meter.is_empty()
 		and alternate_root.get_node_or_null("FieldLights") == null)
 	alternate_root.free()
 	_check("discarding the alternate world restores the retained Club installation",
 		World.restore_presentation_context(saved) and owner != null
 		and World._resolve_context_ref(World.presentation_context().night_helper) == owner
-		and owner.manages_direct_lights and owner.metered_light(Vector3.ZERO, 0.5) > 0.0)
+		and owner.manages_direct_lights and owner.metered_light(Vector3(20.0, 0.0, -10.0)) > 0.0)
 	club_root.free()
 	_check("teardown drops the last Club light owner", World.presentation_context().night_helper == null)
 	ScenePolicy.level = prior_level
@@ -462,7 +459,7 @@ func _check_near_markers(helper: AirfieldLighting) -> void:
 		and helper._occupancy._patches.is_empty())
 	_check("Essential restores edge paint at a stationary target", not near_edge.visible
 		and pool.get_shader_parameter("direct_index") == -1 and is_zero_approx(float(pool.get_shader_parameter("direct_mix"))))
-	_check("denied floods withdraw both exposure terms", is_zero_approx(helper.metered_light(edge, 0.5)))
+	_check("denied floods withdraw from the exposure meter", is_zero_approx(helper.metered_light(edge)))
 	ScenePolicy.level = 3
 	ScenePolicy.revision += 1
 	helper.update_marker_target(edge)
@@ -522,10 +519,9 @@ func _check_near_markers(helper: AirfieldLighting) -> void:
 		ScenePolicy.level == 3 and not helper.manages_direct_lights and not receipt.ok and overfull
 		and receipt.field_route == "legacy" and receipt.reason == "fixed_overflow"
 		and receipt.grants.is_empty() and receipt.used.is_empty() and inward.visible and outward.visible)
-	var legacy_meter := FieldLights.illuminance_point(helper._meter_source, edge) \
-		+ 0.5 * FieldLights.illuminance_point(helper._meter_source, helper._meter_center)
-	_check("fallback restores target and ground metering inputs", legacy_meter > 0.0
-		and is_equal_approx(helper.metered_light(edge, 0.5), legacy_meter))
+	var lit_ground := Vector3(20.0, 0.0, -10.0)
+	var legacy_meter := FieldLights.illuminance_point(helper._meter_source, lit_ground)
+	_check("fallback restores the flood meter", legacy_meter > 0.0 and is_equal_approx(helper.metered_light(lit_ground), legacy_meter))
 	var old_id: String = inward.get_meta("scene_light_fixture_id")
 	var old_revision: int = inward.get_meta("scene_light_binding_revision")
 	var far_threshold := threshold
@@ -636,7 +632,7 @@ func _marker_samples(view: SubViewport, camera: Camera3D, cards: Array[MeshInsta
 
 
 ## The four heads share 1600 display units in proportion to their 6000/2000 cd ratings.
-func _expected_spot_cap(spot: SpotLight3D) -> float:
+func _expected_spot(spot: SpotLight3D, wanted: float, exposure: float) -> float:
 	if spot.name == "windsock_flood":
-		return 0.6
-	return 200.0 if spot.name.begins_with("flood_inner_") else 600.0
+		return AirfieldLighting.LampTable.lamp("windsock_flood").limited(wanted, exposure)
+	return minf(wanted, (200.0 if spot.name.begins_with("flood_inner_") else 600.0) / exposure)

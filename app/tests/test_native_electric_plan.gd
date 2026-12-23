@@ -10,7 +10,7 @@ extends SceneTree
 ##    airborne climb into battery exhaustion and an unpowered landing (the switch off for 300 ticks mid-flight), and
 ##    the kernel counts one native plan and no plan call per kernel tick, the reference the reverse;
 ## 3. the refusals: native_electric_step_enabled cleared mid-flight keeps the reference policy (no kernel tick), as
-##    test_native_tick_driver expects; an RC-track overlay on a dynamic battery's tick reaches the plan callback, and
+##    test_native_tick_driver expects; with the RC circuit installed the kernel still answers every plan, and
 ##    both sessions stay byte-identical;
 ## 4. the guard: replacing the bound battery mid-flight refuses the next tick on both sides before the kernel runs.
 ## Skips (passes) without a library that binds the electric plan.
@@ -265,12 +265,16 @@ func _refusals(spec: String) -> void:
 	s.free()
 
 
-## An RC-track overlay set on the environment mid-flight (set_rc_track would reinstall the stage): a dynamic battery's
-## contact count reads it, so the bound session calls the plan on those ticks; a fixed bus never counts contacts.
+## NK-15: with the RC circuit installed for the flight, the kernel's own plan counts the contacts over its relief, for a
+## dynamic battery and for a fixed bus. A circuit replaced behind the guard refuses the next tick on both sides.
 func _overlay_case(spec: String) -> void:
+	var track: Dictionary = Track.load_default().track
+	var install := func(s: Node) -> void:
+		s.set_rc_track(track)
+		s._prepare_stage_backend()
 	var pair: Array = []
 	for native_plan: bool in [true, false]:
-		var s := _session(spec, Flight.START_RUNWAY, native_plan)
+		var s := _session(spec, Flight.START_RUNWAY, native_plan, install)
 		if s == null:
 			_check(spec + " overlay: the session starts", false)
 			for other: Node in pair:
@@ -278,32 +282,32 @@ func _overlay_case(spec: String) -> void:
 			return
 		s.read_raw = func() -> Dictionary: return {roll = 0.0, pitch = 0.0, yaw = 0.0, throttle = 0.6}
 		pair.append(s)
-	for i: int in 20:
-		for s: Node in pair:
-			_tick(s)
-	var track: Dictionary = Track.load_default().track
-	var before: Array = [_stats(pair[0]), _stats(pair[1])]
+	var before: Dictionary = _stats(pair[0])
 	var mismatched := -1
-	for i: int in 60:
+	for i: int in 80:
 		for s: Node in pair:
-			s.environment.terrain_overlay = track.duplicate(true)
 			_tick(s)
 		if _snapshot(pair[0]) != _snapshot(pair[1]):
 			mismatched = i
 			break
-	var after: Array = [_stats(pair[0]), _stats(pair[1])]
-	var calls: int = int(after[0].calls) - int(before[0].calls)
-	var answers: int = int(after[0].electric_plan_answers) - int(before[0].electric_plan_answers)
-	var plan_calls: int = int(after[0].electric_plan_calls) - int(before[0].electric_plan_calls)
-	var dynamic: bool = pair[0].battery_is_dynamic()
+	var after: Dictionary = _stats(pair[0])
+	var calls: int = int(after.calls) - int(before.calls)
+	var answers: int = int(after.electric_plan_answers) - int(before.electric_plan_answers)
+	var plan_calls: int = int(after.electric_plan_calls) - int(before.electric_plan_calls)
 	var detail := "kernel ticks %d native plans %d plan calls %d dynamic %s mismatch at %d fault '%s'" % [calls, answers,
-		plan_calls, dynamic, mismatched, pair[0].sim.fault_reason]
+		plan_calls, pair[0].battery_is_dynamic(), mismatched, pair[0].sim.fault_reason]
 	print("NK11A_ELECTRIC_OVERLAY %s %s" % [spec, detail])
-	_check(spec + " overlay: byte-identical with the overlay on both sides", mismatched < 0 and calls > 0, detail)
-	if dynamic:
-		_check(spec + " overlay: every overlay tick called the plan", plan_calls == calls and answers == 0, detail)
-	else:
-		_check(spec + " overlay: a fixed bus answers natively", answers == calls and plan_calls == 0, detail)
+	_check(spec + " overlay: byte-identical with the circuit on both sides", mismatched < 0 and calls > 0
+		and not pair[0]._rc_track.is_empty(), detail)
+	_check(spec + " overlay: the kernel answers every plan", answers == calls and plan_calls == 0, detail)
+	var other_track := track.duplicate(true)
+	other_track.pad_height_m = float(other_track.pad_height_m) + 0.001
+	for s: Node in pair:
+		var tick: int = s.sim.tick
+		s.environment.terrain_overlay = other_track
+		_tick(s)
+		_check(spec + " overlay: a circuit replaced behind the guard refuses the tick", s.sim.tick == tick
+			and not str(s.sim.fault_reason).is_empty(), str(s.sim.fault_reason))
 	for s: Node in pair:
 		s.free()
 

@@ -4,7 +4,6 @@
 
 Reads app/data/race/venue.json and the course it names, and writes:
   ground-mask.png    RGB = mown racing line, worn soil, chalk paint
-  gate-light.png     light from the calm gates' LED edges on the ground (square-root encoded, sRGB-style colour)
   fixture-light.png  light from the masts, start arch and lit pylons (same encoding)
   course-map.png     the timing screen's course map
   arch-banner.png    the start arch's banner
@@ -150,10 +149,12 @@ def bake_mask(gates, venue, pad):
     # Everything ends inside the overlay's border.
     border = np.minimum.reduce([plan.north - REGION[0], REGION[1] - plan.north, plan.east - REGION[2], REGION[3] - plan.east])
     fade = np.clip(border / 1.5, 0, 1)
+    # The start pad's own mat shows through a hole.
+    fade = fade * ((np.abs(plan.north - pad["north_m"]) > 0.72) | (np.abs(plan.east - pad["east_m"]) > 0.72))
     return np.stack([mown * fade, np.clip(dirt, 0, 1) * fade, paint * fade], -1)
 
 
-def bake_light(gates, venue):
+def bake_light(venue):
     plan = Plan(LIGHT_PX)
 
     def points(samples, colour):
@@ -163,15 +164,7 @@ def bake_light(gates, venue):
             r2 = (plan.north - n) ** 2 + (plan.east - e) ** 2 + h * h
             total += h / r2**1.5
         return (total / len(samples))[..., None] * np.array(colour)
-    gate_light = np.zeros((LIGHT_PX, LIGHT_PX, 3))
-    for i, g in enumerate(gates):
-        n, w, h = normal(g["heading_deg"]), g["width_m"] / 2, g["height_m"] / 2
-        samples = []
-        for s in np.linspace(-1, 1, 9):
-            for c, z in ((s * w, h), (s * w, -h), (-w, s * h), (w, s * h)):
-                samples.append((g["north_m"] - n[1] * c, g["east_m"] + n[0] * c, max(0.3, g["center_height_m"] + z)))
-        gate_light += points(samples, [0.65 * a + 0.35 * b for a, b in zip((MAGENTA, BLUE)[i % 2], LED_WHITE)]) * 1.0
-    fixed = np.zeros_like(gate_light)
+    fixed = np.zeros((LIGHT_PX, LIGHT_PX, 3))
     for p in venue["props"]:
         n, north, east = normal(p["heading_deg"]), p["north_m"], p["east_m"]
         at = lambda right, fwd: (north + n[0] * fwd - n[1] * right, east + n[1] * fwd + n[0] * right)
@@ -181,16 +174,20 @@ def bake_light(gates, venue):
             fixed += points([(*at(s * 3.2, 0), z) for s in (-1, 1) for z in np.linspace(0.5, 4.6, 7)], LED_WHITE) * 1.2
             for side in (-1.9, 1.9):
                 for way in (-1, 1):
-                    fixed += beam(plan, at(side, 0.33 * way), 5.1, (n[0] * way, n[1] * way), 52, 24, LED_WHITE, 26)
+                    fixed += beam(plan, at(side, 0.33 * way), 5.1, (n[0] * way, n[1] * way), 38, 34, LED_WHITE, 30)
         elif p["kind"] == "race_tent":
-            fixed += points([(*at(s, f), 2.0) for s in (-1.2, 0, 1.2) for f in (-1.2, 0, 1.2)], (1.0, 0.86, 0.66)) * 2.2
+            fixed += points([(*at(s, f), 2.0) for s in (-1.2, 0, 1.2) for f in (-1.2, 0, 1.2)], (1.0, 0.86, 0.66)) * 6.0
         elif p["kind"] == "course_board":
             fixed += points([(*at(s, 0.8), 1.9) for s in (-1, 0, 1)], (0.35, 0.65, 1.0)) * 1.0
         elif p["kind"] == "light_mast":
             for k in range(4):
                 turn = math.radians(p["heading_deg"] + 9 * (k - 1.5) * 1.6)
-                fixed += beam(plan, at(-0.66 + 0.44 * k, 0.1), 6.5, (math.cos(turn), math.sin(turn)), 36, 30, (1.0, 0.90, 0.74), 34)
-    return gate_light, fixed
+                fixed += beam(plan, at(-0.66 + 0.44 * k, 0.1), 6.5, (math.cos(turn), math.sin(turn)), 24, 34, (1.0, 0.90, 0.74), 62)
+    # The floods reach past the map: fade them out before its border instead of cutting a straight edge into the grass.
+    border = np.minimum.reduce([plan.north - REGION[0], REGION[1] - plan.north, plan.east - REGION[2], REGION[3] - plan.east])
+    fade = np.clip(border / 5.0, 0, 1)
+    fade = (fade * fade * (3 - 2 * fade))[..., None]
+    return fixed * fade
 
 
 def beam(plan, at, height, direction, down_deg, half_deg, colour, power):
@@ -269,10 +266,9 @@ def main():
     gates = track["gates"]
     save = lambda name, value: Image.fromarray((np.clip(value, 0, 1) * 255 + 0.5).astype(np.uint8)).save(out / name, optimize=True)
     save("ground-mask.png", bake_mask(gates, venue, track["pad"]))
-    gate_light, fixed = bake_light(gates, venue)
-    save("gate-light.png", np.sqrt(gate_light))
+    fixed = bake_light(venue)
     save("fixture-light.png", np.sqrt(fixed))
-    print("peak light: gates %.2f, fixtures %.2f" % (gate_light.max(), fixed.max()))
+    print("peak fixture light: %.2f" % fixed.max())
     course_map(gates, track).save(out / "course-map.png", optimize=True)
     arch_banner().save(out / "arch-banner.png", optimize=True)
     sha = lambda path: hashlib.sha256(path.read_bytes()).hexdigest()

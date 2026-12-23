@@ -10,12 +10,14 @@ uniform vec3 energy_rgb;
 varying vec2 offset_m;
 varying vec2 turf_uv;
 varying flat vec3 tint;
+// The pool under the flame is this much brighter than the light itself, so ALPHA stays below 1.
+const float PEAK = 4.0;
 
 void vertex() {
 	offset_m = VERTEX.xz;
 	turf_uv = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz / 1.5;
 	// Encode once per corner. The texture only modulates the dry grass response.
-	tint = encode_for_engine(energy_rgb * vec3(0.16, 0.235, 0.052));
+	tint = encode_for_engine(PEAK * energy_rgb * vec3(0.16, 0.235, 0.052));
 }
 
 void fragment() {
@@ -24,7 +26,8 @@ void fragment() {
 	float d2 = r2 + light_position.y * light_position.y;
 	// Let the grass blades catch grazing light. The soil nearest the
 	// stones is sheltered, even when the flame moves in a gust.
-	float response = light_position.y / d2;
+	// Inverse square times the cosine on level ground, like the lamp it stands in for.
+	float response = light_position.y / (d2 * sqrt(d2)) / PEAK;
 	float shade = smoothstep(0.12, 0.32, dot(offset_m, offset_m));
 	float fade = 1.0 - smoothstep(4.0, 8.41, r2);
 	float grass = texture(turf, turf_uv).g;

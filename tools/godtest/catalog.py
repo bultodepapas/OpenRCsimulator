@@ -17,6 +17,10 @@ SHADOW_CHOICES = {
     "shadow_cloud": ("on", "off"),
 }
 
+# The RC car circuit on the club field. Omission keeps the product default, which is on. Native fixed-wing
+# physics refuses the circuit until NK-15 lands, so workloads that require native ask for "off".
+RC_TRACK_CHOICES = ("auto", "on", "off")
+
 SCHEMA = "openrc-godtest-scenario-v1"
 STIK = "jensen-das-ugly-stik-60"
 BIG_GASSER = "big-gasser-123"
@@ -66,8 +70,10 @@ SCENARIOS = {
     "ugly-club-short": dict(phases=["startup", "selection", "loading", "takeoff", "climb_right", "flag", "pause", "right_circuit", "home", "shutdown"]),
     "jet-circuit": dict(aircraft=JET, start="airborne", phases=["startup", "selection", "loading", "recover", "right_circuit", "pause", "home", "shutdown"]),
     "runway-menus": dict(start="airborne", phases=TOUR_PHASES, timeout_s=900, phase_timeout_s=300,
-                         watch_frames=True, require_native=True, monitor_hardware=True,
+                         watch_frames=True, require_native=True, monitor_hardware=True, rc_track="off",
                          rendering_method="auto", rendering_driver="auto", window_mode="windowed"),
+    "club-circuit": dict(start="airborne", phases=["startup", "selection", "loading", "recover", "runway_circuit", "home", "shutdown"],
+                         timeout_s=600, phase_timeout_s=300, watch_frames=True, rc_track="on"),
     "transitions": dict(start="airborne", phases=["startup", "selection", "loading", "recover", "settings", "environment", "home", "shutdown"]),
     "green-paradise": dict(landscape="green_paradise", start="airborne", phases=["startup", "selection", "loading", "recover", "pause", "home", "shutdown"]),
     "memory": dict(start="airborne", cycles=10, timeout_s=1800, phases=["startup", "selection", "loading", "recover", "home", "shutdown"]),
@@ -119,7 +125,7 @@ def validate(value: dict, *, resolved: bool = False) -> None:
         raise ValueError("manifest must be an object")
     allowed = set(BASE) | set(SHADOW_CHOICES) | {"id", "phases", "paint", "output_dir", "watch_frames", "require_native", "monitor_hardware", "fail_fast",
                            "rendering_method", "rendering_driver", "render_thread", "window_mode", "max_fps", "vsync_mode", "graphics", "render_scale",
-                           "dynamic_resolution_fps", "dynamic_resolution_source"}
+                           "dynamic_resolution_fps", "dynamic_resolution_source", "rc_track"}
     if value.get("views") == "club":
         allowed.update(("views", "captures"))
         if "captures" in value and type(value["captures"]) is not bool:
@@ -231,6 +237,13 @@ def validate(value: dict, *, resolved: bool = False) -> None:
             raise ValueError("unsupported rendering or backend requirement for this activity")
     elif value["start"] == "track" or any(phase in ACTIVITY_PHASES for phase in phases):
         raise ValueError("track starts and car/airship maneuvers require their matching vehicle")
+    if "rc_track" in value:
+        if value["rc_track"] not in RC_TRACK_CHOICES:
+            raise ValueError(f"unsupported rc_track: {value['rc_track']!r}")
+        if value["aircraft"] not in (*AIRCRAFT, DRONE):
+            raise ValueError("rc_track applies to fixed-wing and FPV flights")
+        if value["rc_track"] != "off" and value["landscape"] != "club_field":
+            raise ValueError("the RC circuit exists only at Club Field")
     if value["aircraft"] in ROTOR_AIRCRAFT:
         if set(phases) - {"startup", "selection", "loading", *ROTOR_PHASES, "home", "shutdown"}:
             raise ValueError("rotor flights support takeoff and hover phases")

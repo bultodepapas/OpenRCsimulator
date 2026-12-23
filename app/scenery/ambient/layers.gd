@@ -11,7 +11,7 @@ static func prepare_draw(parent: Node3D, source: MeshInstance3D, sun: Directiona
 	var viewport := SubViewport.new()
 	viewport.size = Vector2i(32, 32)
 	viewport.world_3d = World3D.new()
-	viewport.world_3d.environment = source.get_world_3d().environment
+	viewport.world_3d.environment = _detached_environment(source.get_world_3d().environment)
 	viewport.scaling_3d_mode = source.get_viewport().scaling_3d_mode
 	viewport.scaling_3d_scale = source.get_viewport().scaling_3d_scale
 	viewport.msaa_3d = source.get_viewport().msaa_3d
@@ -36,3 +36,17 @@ static func prepare_draw(parent: Node3D, source: MeshInstance3D, sun: Directiona
 	# would synchronously render every active viewport, including the Club.
 	RenderingServer.frame_post_draw.connect(viewport.queue_free, CONNECT_ONE_SHOT)
 	return viewport
+
+
+## The renderer keeps one reflection map per Sky, built by the first world that draws it with that world's camera
+## attributes. A private world that shared the flight's sky built it without the night storage factor
+## (render/world/stored_light.gd) and left every reflection dark until the sky next changed. The draw needs no sky.
+static func _detached_environment(source: Environment) -> Environment:
+	if source == null:
+		return null
+	var environment := source.duplicate() as Environment
+	environment.background_mode = Environment.BG_COLOR
+	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	environment.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
+	environment.sky = null
+	return environment

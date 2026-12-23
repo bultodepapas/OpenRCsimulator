@@ -112,6 +112,12 @@ def root_cause(case: dict, execution: dict, runtime: dict) -> dict | None:
     return {"kind": "verdict", "text": f"data={case.get('data')} coverage={case.get('coverage')} flight={case.get('flight')}", "where": "report.json"}
 
 
+def _circuit(runtime: dict) -> dict:
+    """The RC circuit the flight really had; absent in runs recorded before the driver reported it."""
+    record = (runtime.get("identity") or {}).get("rc_track")
+    return {"circuit": "on" if record.get("identity") else "off"} if isinstance(record, dict) else {}
+
+
 def _phase_rows(case: dict) -> list[dict]:
     rows = []
     for phase in case.get("phases", []):
@@ -190,7 +196,7 @@ def summarize(case: dict, run_dir: Path | None = None) -> dict:
         "run_dir": str(directory) if directory.name else None,
         "html": str(directory / "report.html") if directory.name and (directory / "report.html").is_file() else None,
         "root_cause": cause,
-        "setup": {"backend": backend.get("backend", "unavailable"), "headless": case.get("requested_headless"),
+        "setup": {"backend": backend.get("backend", "unavailable"), **_circuit(runtime), "headless": case.get("requested_headless"),
                   "rendering_status": (case.get("rendering") or {}).get("status"),
                   "rendering_method": diagnostics.get("rendering_method"), "rendering_driver": diagnostics.get("rendering_driver"),
                   "adapter": diagnostics.get("adapter_name"), "resolution": (runtime.get("identity") or {}).get("actual_resolution"),
@@ -286,7 +292,7 @@ def render(summary: dict, *, compact: bool = False, monitor: bool = True) -> str
     render_text = "headless" if setup.get("headless") else (f"{setup.get('rendering_method') or '?'}/{setup.get('rendering_driver') or '?'}"
                                                              + (f" {setup['adapter']}" if setup.get("adapter") else ""))
     resolution = setup.get("resolution")
-    lines.append(f"SETUP    backend={setup.get('backend')}  render={render_text}"
+    lines.append(f"SETUP    backend={setup.get('backend')}" + (f"  circuit={setup['circuit']}" if setup.get("circuit") else "") + f"  render={render_text}"
                  + (f"  actual={resolution[0]}x{resolution[1]}" if isinstance(resolution, list) and len(resolution) == 2 else "")
                  + f"  wall={_num(setup.get('wall_s'), 1, ' s')}  frames={setup.get('frames') if setup.get('frames') is not None else '-'}"
                  + (f"  bridge_ready={_num(setup.get('launch_to_bridge_s'), 1, ' s')}" if setup.get("launch_to_bridge_s") is not None else ""))

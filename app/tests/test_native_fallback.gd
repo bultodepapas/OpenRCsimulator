@@ -45,7 +45,9 @@ func _test_kinds() -> void:
 		_fallback("helicopter weather provider differs from the supported session")) == "domain")
 	_check("Mac custom spawn is domain",
 		NativeFallback.classify(_fallback("custom spawn is outside the screened stock scope")) == "domain")
-	_check("RC circuit is domain",
+	_check("an undecodable RC circuit means an outdated library", NativeFallback.classify(
+		_fallback("native stage refused: RC circuit: unsupported key circuit.camber_m")) == "stale")
+	_check("the RC circuit switch is domain",
 		NativeFallback.classify(_fallback("native stage does not model the RC circuit terrain")) == "domain")
 	_check("Intel Mac is domain", NativeFallback.classify(
 		_fallback("Mac native stage requires an Apple Silicon app session or explicit research opt-in")) == "domain")

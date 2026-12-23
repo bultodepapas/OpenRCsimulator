@@ -1,0 +1,9 @@
+Club race ground props and textures
+
+Original OpenRC Simulator work, MIT License (see the repository LICENSE).
+Lettering in course-map.png and arch-banner.png is drawn with Noto Sans CJK SC (SIL Open Font License 1.1,
+assets/fonts/OFL-NotoSansCJK.txt).
+
+Sources, regenerate rather than edit:
+  *.glb   tools/scenery/race_venue/build_props.py (Blender 5.3)
+  *.png   tools/scenery/race_venue/bake_ground.py (from data/race/venue.json and its course)

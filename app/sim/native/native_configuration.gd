@@ -22,7 +22,7 @@ const SESSION_FIELDS := ["aircraft", "_hull_contact", "_airframe_surfaces", "_gr
 ## the hull contact and the lake), so the guard keeps their deep comparison.
 const INSTALLATION_FIELDS := ["_prop_disc", "_lake_bank_bounds"]
 const HELICOPTER_SESSION_FIELDS := ["aircraft", "_trim", "start_choice", "_ready_to_fly"]
-const ENVIRONMENT_FIELDS := ["surfaces", "lake"]
+const ENVIRONMENT_FIELDS := ["surfaces", "lake", "terrain_overlay"]
 const SIM_FIELDS := ["mass", "inertia", "gravity"]
 # Stage is intentionally excluded: NativeStage installs and verifies it itself.
 const VEHICLE_FIELDS := ["input_size", "aux_size", "modes_size", "continuous_size", "identity", "state_layout_identity",
@@ -102,13 +102,14 @@ static func prepare(session: Node, builder: Callable) -> Dictionary:
 			or session.sim.model.block_derivative != Callable(session, "_wash_derivative")):
 		return {ok = false, reason = "mismatched reference split callback owner"}
 	var config: Variant = builder.call(session)
-	if not config is Dictionary or config.is_empty() or not config.has_all(["model", "hull", "surfaces", "lake",
+	if not config is Dictionary or config.is_empty() or not config.has_all(["model", "hull", "surfaces", "lake", "rc_track",
 			"soft_hull", "ground_effect_reach", "weather", "dt", "layout"]) or not config.layout is Dictionary:
 		return {ok = false, reason = "native stage builder returned an incomplete config"}
 	if var_to_bytes(config.model) != var_to_bytes(session.aircraft.model) \
 			or var_to_bytes(config.hull) != var_to_bytes(session._hull_contact) \
 			or var_to_bytes(config.surfaces) != var_to_bytes(session.environment.surfaces) \
 			or var_to_bytes(config.lake) != var_to_bytes(session.environment.lake) \
+			or var_to_bytes(config.rc_track) != var_to_bytes(session.environment.terrain_overlay) \
 			or var_to_bytes(config.soft_hull) != var_to_bytes(session.soft_hull_contacts) \
 			or var_to_bytes(config.ground_effect_reach) != var_to_bytes(session._ground_effect_reach) \
 			or var_to_bytes(config.weather) != var_to_bytes(weather.snapshot) \

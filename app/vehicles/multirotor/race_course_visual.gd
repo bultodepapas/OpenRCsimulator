@@ -25,6 +25,7 @@ extends RefCounted
 const ShaderClock := preload("res://render/shader_clock.gd")
 
 const ScenePolicy := preload("res://render/lighting/scene_light_policy.gd")
+const LampTable := preload("res://render/lighting/lamp_table.gd")
 const Frames = preload("res://render/frames.gd")
 const Track = preload("res://sim/race/track.gd")
 const GateShader = preload("res://vehicles/multirotor/race_gate.gdshader")
@@ -44,6 +45,8 @@ const PLATE_BACK := Color(0.42, 0.03, 0.03)
 const PLATE_MARGIN_M := 0.045
 const STRIPE_DARK := Color(0.07, 0.07, 0.09)
 const LED_CALM := Color(0.75, 0.92, 1.0)
+## Share of white in a calm gate's LEDs: more washes magenta and blue out under the night exposure.
+const CALM_WHITE := 0.14
 const LED_NEXT := Color(0.3, 1.0, 0.2)
 const LED_AFTER := Color(1.0, 0.72, 0.1)
 const STRIPE_PERIOD_M := 0.6
@@ -84,9 +87,13 @@ const CHEVRON_SIZE := Vector2(0.75, 0.55)
 const CHEVRON_LIFT_M := 0.8
 const GATE_LIGHT_RANGE_M := 7.0
 const GATE_LIGHT_STANDOFF_M := 0.06 # optical face on the top rail
-const GATE_LIGHT_ENERGY := 0.05
 ## Seconds a passed gate flashes white.
 const FLASH_S := 0.45
+## What the LEDs show at night per state, in on-screen terms (light.gdshaderinc): the strip, the halo, and the light
+## they give their surroundings relative to a calm gate.
+const STRIP_NIGHT := [1.5, 2.6, 2.0]
+const HALO_NIGHT := [0.40, 0.75, 0.60]
+const LIGHT_SHARE := [1.0, 1.6, 1.3]
 
 enum GateState { CALM, NEXT, AFTER }
 
@@ -115,6 +122,9 @@ var lamps: MultiMeshInstance3D
 var pad: MeshInstance3D
 var chevron: MeshInstance3D
 var gate_light: OmniLight3D
+var _gate_lamp := LampTable.lamp("race_gate")
+var _start_lamp := LampTable.lamp("race_start_lamp")
+var _exposure := 1.0
 var _start_spots: Array[SpotLight3D] = []
 var _visual_clock := 0.0
 var path: MultiMeshInstance3D
@@ -138,6 +148,9 @@ var _lamp_colour := Color()
 var _lamp_comp := -1.0
 var _start_spill_allowed := false
 var _energy_night := -1.0
+## Per gate: the light its LEDs send out now (linear RGB, a calm gate = 1), and a counter that grows when any changes.
+var led_light: Array[Color] = []
+var led_revision := 0
 ## Lamp k -> its instance indices in the lamp MultiMesh, and the colour it shows (kept here: the rendering server
 ## owns the instance buffer, and a headless one keeps none).
 var _lamp_instances: Array = []
@@ -229,6 +242,7 @@ func _build_gate(index: int, gate: Dictionary, foot_transforms: Array[Transform3
 	gate_materials.append([material])
 	gate_states.append(GateState.CALM)
 	_flash.append(0.0)
+	led_light.append(Color.BLACK)
 	for box: Dictionary in drawn:
 		if (box.size as Vector3).y > (box.size as Vector3).x:
 			# A foot tube lying on the ground along the gate normal under each post (its axis is the mesh's y).
@@ -513,6 +527,7 @@ func _build_lamps(transforms: Array[Transform3D]) -> void:
 		spot.basis = Basis.looking_at(lens.basis.z, lens.basis.y)
 		spot.spot_angle = 68.0
 		spot.spot_range = 3.5
+		_start_lamp.apply_falloff(spot)
 		spot.distance_fade_enabled = true
 		spot.distance_fade_begin = 15.0
 		spot.distance_fade_length = 10.0
@@ -587,6 +602,7 @@ func _build_guidance() -> void:
 	gate_light.name = "NextGateLight"
 	gate_light.light_color = LED_NEXT
 	gate_light.omni_range = GATE_LIGHT_RANGE_M
+	_gate_lamp.apply_falloff(gate_light)
 	gate_light.shadow_enabled = false
 	gate_light.visible = false
 	root.add_child(gate_light)
@@ -651,7 +667,7 @@ func _apply_energies() -> void:
 	for index in gate_views.size():
 		var state: int = gate_states[index]
 		# Calm LEDs carry the gate's own colour (a coloured outline at night); next and after keep theirs.
-		var calm: Color = (PANEL_COLORS[index % PANEL_COLORS.size()] as Color).lerp(LED_CALM, 0.35)
+		var calm: Color = (PANEL_COLORS[index % PANEL_COLORS.size()] as Color).lerp(LED_CALM, CALM_WHITE)
 		var led: Color = [calm, LED_NEXT, LED_AFTER][state]
 		var panel: Color = [PANEL_COLORS[index % PANEL_COLORS.size()], PANEL_NEXT, PANEL_AFTER][state]
 		# Daylight emission stays below saturation so the LED keeps its hue (white means overexposed).
@@ -661,23 +677,35 @@ func _apply_energies() -> void:
 		# Panel glow keeps the colour readable by day; at night the LEDs and the light carry it (it would burn to white).
 		material.set_shader_parameter("panel_glow", [0.0, 0.18, 0.05][state] * lerpf(1.0, 0.12, night))
 		material.set_shader_parameter("led_width", [0.02, 0.06, 0.04][state])
+		material.set_shader_parameter("strip_night", STRIP_NIGHT[state])
 		material.set_shader_parameter("color_a", panel)
 		material.set_shader_parameter("chase", 1.0 if state == GateState.NEXT else 0.0)
 		material.set_shader_parameter("breathe", 1.0 if state == GateState.CALM else 0.0)
 		var halo: ShaderMaterial = halo_materials[index][0]
 		halo.set_shader_parameter("glow_color", led)
+		halo.set_shader_parameter("halo_night", HALO_NIGHT[state])
 		halo.set_shader_parameter("energy", float(HALO_ENERGY[state]) * light_scale)
 		halo.set_shader_parameter("chase", 1.0 if state == GateState.NEXT else 0.0)
 		halo_nodes[index].visible = state != GateState.CALM or night >= CALM_HALO_NIGHT or _flash[index] > 0.0
+		_set_led_light(index)
 	(chevron.material_override as ShaderMaterial).set_shader_parameter("energy", 0.6 + 2.0 * night)
 	(path.material_override as ShaderMaterial).set_shader_parameter("energy", 1.1 + 1.9 * night)
 	_apply_light()
 
 
+func _set_led_light(index: int) -> void:
+	var state: int = gate_states[index]
+	var calm: Color = PANEL_COLORS[index % PANEL_COLORS.size()] # the strip's pure colour: its white core lights little
+	var shown: Color = ([calm, LED_NEXT, LED_AFTER][state] as Color).srgb_to_linear()
+	var flash: float = _flash[index] / FLASH_S
+	led_light[index] = shown.lerp(Color.WHITE, flash) * (float(LIGHT_SHARE[state]) + 2.0 * flash)
+	led_revision += 1
+
+
 func _apply_light() -> void:
 	# Lit surfaces take the full exposure (about 50x at night against the compensated 1 / sqrt): a small energy washes
 	# the gate and pools on the ground without burning the fabric to white.
-	gate_light.light_energy = GATE_LIGHT_ENERGY * exposure_comp
+	gate_light.light_energy = _gate_lamp.energy(_exposure)
 	gate_light.visible = next_gate >= 0 and next_gate < gate_frames.size() and night >= GATE_LIGHT_NIGHT
 
 
@@ -726,6 +754,7 @@ func _place_guidance(next: int) -> void:
 func set_exposure(exposure: float) -> void:
 	var value: float = exposure if is_finite(exposure) and exposure > 0.0 else 1.0
 	var comp: float = pow(value, -exposure_gamma)
+	_exposure = value
 	if absf(comp / exposure_comp - 1.0) > 0.01 or _lamp_comp < 0.0:
 		exposure_comp = comp
 		RenderingServer.global_shader_parameter_set(EXPOSURE_PARAM, comp)
@@ -764,6 +793,7 @@ func update(delta: float, race: Dictionary = {}, clock_s := NAN) -> void:
 		var level: float = _flash[index] / FLASH_S
 		(gate_materials[index][0] as ShaderMaterial).set_shader_parameter("flash", level)
 		(halo_materials[index][0] as ShaderMaterial).set_shader_parameter("flash", level)
+		_set_led_light(index)
 		if level == 0.0:
 			halo_nodes[index].visible = gate_states[index] != GateState.CALM or night >= CALM_HALO_NIGHT
 	_update_lamps(race)
@@ -803,7 +833,7 @@ func _update_lamps(race: Dictionary) -> void:
 	for spot: SpotLight3D in _start_spots:
 		spot.visible = lit > 0 and allow_spill
 		spot.light_color = colour
-		spot.light_energy = 0.18 * exposure_comp * float(lit) / LAMPS_PER_SIDE if spot.visible else 0.0
+		spot.light_energy = _start_lamp.energy(_exposure) * float(lit) / LAMPS_PER_SIDE if spot.visible else 0.0
 	_lamp_shown.resize(_lamp_instances.size())
 	for k in _lamp_instances.size():
 		# An unlit lens is a dark surface: compensated twice (exposure ^ -1 at the default gamma 0.5), so it stays dark.

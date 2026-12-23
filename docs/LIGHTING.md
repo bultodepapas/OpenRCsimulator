@@ -38,7 +38,7 @@ The same scene can be lit by three different paths. They do not agree on exposur
 | Sun | Fixed: azimuth 225°, elevation 45° | From date, time and place | From date, time and place |
 | Moon | None | Real phases, moonlight, eclipses | None; the sky is moonless |
 | Sky colour | Calibrated constants | [Sky table](../app/data/sky/sky_table.json) by sun elevation, anchored to the Day look at 45° | Curves with hand-set colours |
-| Exposure | Constant 0.6 | [Adapts](#exposure-and-tone-curve) from 0.6 to about 90,000 | Constant 0.6 at every hour |
+| Exposure | Constant 0.6 | [Adapts](#exposure-and-tone-curve) from 0.6 to about 600,000 | Constant 0.6 at every hour |
 | Tone curve | ACES | ACES by day, AgX at low sun and night | ACES at every hour |
 | Field lamps and campfire | As authored | As authored | Multiplied by 1,000 before their display limits. Set when the flight is built; a paused edit [does not update it](plans/dynamic-lighting.md#phase-1--one-scale-and-one-exposure) (LGT-14) |
 | Aircraft landing light | As authored | As authored | As authored, so it is close to invisible |
@@ -65,14 +65,16 @@ Every airplane, helicopter, multirotor, airship and truck session builds its out
 
 So a 700 cd landing light has energy 0.007. Godot's own physical light units stay off.
 
-This is a convention, not a guarantee. Airplane landing lights, field floods, truck lamps and crash fire follow it. Runway lamps and fireflies use candela values but fade with distance more slowly than real light. Helicopter lamps are limited by exposure. Shelter lamps and the campfire do not follow it. The [audit](research/dynamic-lighting/audit-2026-12-22.md#3-local-lights) lists every value as it was before [Phase 0](research/dynamic-lighting/phase-0-2026-12-22.md).
+Every lamp follows it, through one [table](#lamp-table). Lightning does not: it is a directional light with an artistic level.
 
 ## Exposure and tone curve
 
-**Exposure (Field World only).** The game computes how bright the current sky and ground should be, then sets `gain = (reference / current)^0.84`, limited to 1–150,000. Because the power is below 1, night stays darker than day. The view adapts to brighter light at 2.0 per second and to darker light at 0.35 per second.
+**Exposure (Field World only).** The game calculates the light on level ground, then looks up how bright a grey card should be in that light (`METER_TABLE` in [sky_state.gd](../app/render/world/sky_state.gd)). The card gets darker with the light, so night stays darker than day. A second rule keeps the brightest band of the sky below 2.6 on screen (`METER_SKY_MAX`); at dusk this rule decides. The view adapts to brighter light at 2.0 per second and to darker light at 0.35 per second.
 
-- It **sees** the sky, the sun or moon on the ground, and the field floods near the view target.
-- It **does not see** lamps on aircraft or vehicles, the campfire, crash fire, lightning, the selected sky card or cloud shade.
+- It **sees** the sky, the sun or moon on the ground, how much the selected sky card dims them, and the runway floods on the aircraft and on the ground in the picture.
+- It **does not see** lamps on aircraft or vehicles, shelter and clubhouse lamps, the race ground, the campfire, crash fire, strobes, lightning or the moving shade of single clouds. Most of these would make the whole picture jump. [Reasons and measurements](research/dynamic-lighting/exposure-2026-12-23.md#the-rule)
+
+Pass the camera to `World.adapt()` in a new view. Without it, only the light at the target counts.
 
 Exposure is calculated, not measured from the image. Godot's automatic exposure works only on Forward+ and averages the whole screen, so it is not used.
 
@@ -126,17 +128,31 @@ A visible lamp has two parts: a **lens or halo** drawn by a shader, which lights
 | Truck and car lamps | [ground_effects.gd](../app/vehicles/ground/ground_effects.gd) · [monster_car_2_lights.gd](../app/vehicles/ground/monster_car_2_lights.gd) |
 | Helicopter and race course | [heli_night_lights.gd](../app/render/rotor/heli_night_lights.gd) · [race_course_visual.gd](../app/vehicles/multirotor/race_course_visual.gd) |
 | Field floods, runway, clubhouse | [airfield_lighting.gd](../app/render/landscape_upgrade/airfield_lighting.gd) · [runway_lamps.gd](../app/render/landscape_upgrade/runway_lamps.gd) · [club_fixtures.gd](../app/render/landscape_upgrade/club_fixtures.gd) |
+| Drone race ground: baked mast light, gate light computed from the LED frames, one real lamp for the nearest vehicle | [race_venue_view.gd](../app/render/race_venue/race_venue_view.gd) · [light.gdshaderinc](../app/render/race_venue/light.gdshaderinc) |
 | Campfire, crash fire, lightning | [campfire.gd](../app/render/world/campfire.gd) · [effects.gd](../app/render/crash/effects.gd) · [lightning.gd](../app/render/weather/lightning.gd) |
 
-**How many are drawn.** **Settings → Graphics → Scene lights** sets the level. The [policy](../app/render/lighting/scene_light_policy.gd) holds a limit per renderer and the [selector](../app/render/lighting/scene_light_selector.gd) ranks field and aircraft lamps; other lamps only take up slots. Engine limits still apply: Mobile and Compatibility draw at most eight spots and eight omnis on one mesh. [Levels and open work](plans/local-lights.md)
+**How many are drawn.** **Settings → Graphics → Scene lights** sets the level. The [policy](../app/render/lighting/scene_light_policy.gd) holds a limit per renderer and the [selector](../app/render/lighting/scene_light_selector.gd) ranks field and aircraft lamps; other lamps only take up slots. [Levels and open work](plans/local-lights.md)
+
+**Lamps per mesh.** Mobile lights one mesh with at most 8 spots and 8 omnis, Compatibility with 16 of each. The engine counts every lamp whose bounding box touches the mesh's box and drops the weakest without a warning. A large mesh under many lamps therefore loses light. [ground_tiles.gd](../app/render/ground_tiles.gd) cuts the Club turf for this reason, except on High. [Evidence](research/dynamic-lighting/phase-1-2026-12-23.md#lamps-that-never-reached-the-ground-lgt-12)
 
 **Lenses and flames.** A lit lens or a flame is brighter than any screen can show. [Exposure.lens_energy()](../app/render/world/exposure.gd) keeps it at its Day brightness on screen at every hour. Trucks and crash fire use it.
 
-**Display limits.** At night one unit of light is multiplied by tens of thousands. Lamps that are not in real candela yet cap their energy at `limit / exposure` so they do not turn white. Each owner has its own limit. Truck beams have none and need none.
+### Lamp table
+
+[lamps.json](../app/data/lighting/lamps.json) describes each kind of lamp once. [lamp_table.gd](../app/render/lighting/lamp_table.gd) turns it into light.
+
+| Field | Meaning |
+| --- | --- |
+| `intensity` | Peak intensity in candela, with kind and source. `intensity_from: "caller"` means that the [field data](../app/data/fields/lights.json) holds it |
+| `pool_distance` | Metres from the lamp to the surface that shows its pool of light |
+| `unlimited_reason` | Used in place of `pool_distance` for a lamp with no display limit |
+| `falloff` | Left out for inverse square. Any other value needs a `falloff_reason` |
+
+**Display limit.** At night exposure multiplies light by tens of thousands, so a lamp near the ground would turn it white. `Lamp.energy(exposure, gain)` bends the light so that a pool is never brighter on screen than ground in direct noon sun. A dim lamp keeps its real light, and the brighter of two pools always stays brighter. Runway floods keep their own limits, because exposure already follows them. Lenses and halos still have separate limits.
 
 ### Add or change a lamp
 
-1. Write the intensity in candela with its source, and divide by 100,000. Use attenuation 2 (inverse square). Never scale the beam with exposure.
+1. Add it to the [lamp table](#lamp-table). Call `apply_falloff()` on the light once and set `light_energy` from `energy()`. A test fails for a lamp that skips the table.
 2. Set the lens with `Exposure.lens_energy(day_level)`. Drive the lens and the light from the same state, on the simulation clock.
 3. Compare energies as a ratio, not with `is_equal_approx()`: night lamps are smaller than its fixed tolerance.
 4. Check it at Day, Golden hour, Night full moon and Night no moon with the [reference set](tools/graphics.md#lighting-reference-set). A value tuned at Day can be 100,000 times too bright at night.
@@ -147,7 +163,7 @@ A visible lamp has two parts: a **lens or halo** drawn by a shader, which lights
 
 | | Compatibility (Standard) | Mobile (Apple Standard) | Forward+ (High) |
 | --- | --- | --- | --- |
-| Lights per mesh | 8 omni + 8 spot | 8 omni + 8 spot | 512 clustered elements in view |
+| Lights per mesh | 16 omni + 16 spot | 8 omni + 8 spot. At night this [drops the threshold stakes' pools](research/dynamic-lighting/exposure-2026-12-23.md#stake-pools-that-mobile-drops) beside an aircraft | 512 clustered elements in view |
 | Sky reflections at Field World times | Off | Off | On |
 | Ambient occlusion | Off | Not available in the engine | On, with multiple bounces |
 | Soft sun shadow edges (PCSS) | No | No | On |

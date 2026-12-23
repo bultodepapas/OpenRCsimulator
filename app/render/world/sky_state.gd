@@ -67,12 +67,19 @@ const MOON_DISPLAY_GAMMA := 0.55
 ## measured in docs/research/field-world/FW-MOON-05): texels divided by it average 1, so the textured disc keeps
 ## the phase law's brightness.
 const MOON_ALBEDO_NEAR_SIDE_MEAN := 0.3967
-## Scripted adaptation (auto-exposure is Forward+ only in 4.7): gain = (Y_anchor / Y)^p, limited. p < 1 compresses
-## the 10^8 range from noon to moonless night into what a display shows. p = 0.84 maps the scene key to roughly
-## sunset 0.6, blue hour 0.45, full-moon night 0.12 of noon; the cap leaves a moonless night near black, where stars
-## and field lights carry the scene (estimates, tuned on captures).
-const ADAPT_POWER := 0.84
-const ADAPT_MAX_GAIN := 1.5e5
+## LGT-13: exposure from the light on level ground (auto-exposure is Forward+ only, and reads the image back). Each row
+## is that light in lux and the linear value a grey card (18%) should reach on the display before the tone curve; log-log
+## between rows. The first row is the 45° anchor, where the calibrated Day exposure already applies. The rest are
+## estimates judged on captures (docs/research/dynamic-lighting/exposure-2026-12-23.md): dim light must look dim.
+const METER_TABLE: Array[Vector2] = [Vector2(117700.0, 0.127), Vector2(37500.0, 0.062), Vector2(4000.0, 0.06),
+	Vector2(100.0, 0.06), Vector2(1.0, 0.04), Vector2(0.26, 0.0165), Vector2(0.0029, 0.003)]
+const METER_GREY := 0.18
+const LUX_PER_UNIT := 100000.0
+## Highest display value, before the tone curve, of the brightest band of the sky: haze plus the lobe toward the sun or
+## moon. At dusk the ground gets little light while that band stays bright, so this limit sets the exposure there and
+## keeps the colours of the sunset. Light from lamps has no such band, so a floodlit field is not held down.
+const METER_SKY_MAX := 2.6
+const ADAPT_MAX_GAIN := 1.0e6
 ## Below this sun elevation the tonemapper is AgX (FW-26): Godot's AgX (allenwp curve: sigmoid toe, Reinhard-like
 ## shoulder) has no black point, unlike its ACES fit, which renders linear values under ~0.002 black, and it rolls off
 ## floodlights instead of clipping them. Day keeps ACES, chosen for readability by measurement in L1b.
@@ -246,15 +253,30 @@ static func _moon(sky: Dictionary) -> Dictionary:
 		earthshine = 0.0, sun_dir = Vector3.ZERO, lunar = {}}
 
 
-## Re-adapts to extra artificial irradiance (scene units, e.g. floodlights on the runway): the eye adapts to what it
-## looks at, so a floodlit field lowers the exposure. Returns a copy of `state` with the new gain and exposure.
-static func adapt(state: Dictionary, extra_irradiance: float) -> Dictionary:
-	var out := state.duplicate()
-	var y: float = float(state.adapt_y) + maxf(extra_irradiance, 0.0)
-	out.gain = clampf(pow(float(state.adapt_y_anchor) / maxf(y, 1e-30), ADAPT_POWER), 1.0, ADAPT_MAX_GAIN)
-	out.exposure = float(Spec.ATMOSPHERE.exposure) * out.gain
-	out.artificial_irradiance = maxf(extra_irradiance, 0.0)
-	return out
+## Exposure relative to the calibrated Day for `ground` light on level ground and a brightest sky band of `sky` radiance
+## (scene units). See METER_TABLE and METER_SKY_MAX.
+static func meter_gain(ground: float, sky: float) -> float:
+	var day := float(Spec.ATMOSPHERE.exposure)
+	var lux := maxf(ground, 1e-30) * LUX_PER_UNIT
+	var grey := METER_TABLE[0].y
+	if lux <= METER_TABLE[-1].x:
+		grey = METER_TABLE[-1].y
+	elif lux < METER_TABLE[0].x:
+		var i := 1
+		while lux < METER_TABLE[i].x:
+			i += 1
+		var bright := METER_TABLE[i - 1]
+		var dim := METER_TABLE[i]
+		grey = dim.y * pow(bright.y / dim.y, log(lux / dim.x) / log(bright.x / dim.x))
+	var wanted := grey / (METER_GREY * lux / LUX_PER_UNIT * day)
+	return clampf(minf(wanted, METER_SKY_MAX / (maxf(sky, 1e-30) * day)), 1.0, ADAPT_MAX_GAIN)
+
+
+## The gain for `state` under a sky card (`card`: factors of Atmosphere.card_light()) and `lamps`, the extra light of
+## lamps where the camera looks (scene units).
+static func adapted_gain(state: Dictionary, card: Dictionary, lamps: float) -> float:
+	return meter_gain(float(state.meter_direct) * float(card.sun) + float(state.meter_fill) * float(card.fill) + maxf(lamps, 0.0),
+		float(state.meter_sky) * float(card.sky))
 
 
 ## The world's light and colour for a sky from Ephemeris.sky(). `moon_config`: MoonConfig choices (empty = defaults):
@@ -330,11 +352,11 @@ static func state(sky: Dictionary, moon_config: Dictionary = {}) -> Dictionary:
 	var k_ambient := _ratio(_engine_linear_to_srgb(mix_legacy * float(a.exposure)), mix_legacy)
 	var ambient: Vector3 = k_ambient * (zenith * AMBIENT_ZENITH_SHARE + haze * (1.0 - AMBIENT_ZENITH_SHARE))
 
-	# Scripted adaptation from the scene's brightness: sky (with half the sunward lobe) plus direct light on the ground.
-	var y_anchor := _lum(_lin(a.zenith)) + _lum(_lin(a.haze)) + 0.5 * _lum(k_haze * anchor.lobe) 		+ _lum(_lin(a.sun_color)) * sin(deg_to_rad(ANCHOR_ELEVATION_DEG))
 	var lobe: Vector3 = moon_lobe if lobe_from_moon else sun_lobe
-	var y := _lum(zenith) + _lum(haze) + 0.5 * _lum(lobe) + _lum(light_rgb) * maxf(sin(deg_to_rad(light_el)), 0.0)
-	var gain := clampf(pow(y_anchor / maxf(y, 1e-30), ADAPT_POWER), 1.0, ADAPT_MAX_GAIN)
+	var direct := _lum(light_rgb) * maxf(sin(deg_to_rad(light_el)), 0.0) # on level ground
+	var fill := _lum(ambient)
+	var brightest_sky := _lum(haze) + _lum(lobe)
+	var gain := meter_gain(direct + fill, brightest_sky)
 
 	# FW-MOON-03: the disc. Surface radiance, not the disc-integrated flux: K(α) restores the phase law; the colour is
 	# the sky table's direct beam at the moon's elevation relative to the 45° anchor (the moon reddens like the sun).
@@ -347,7 +369,6 @@ static func state(sky: Dictionary, moon_config: Dictionary = {}) -> Dictionary:
 	# relative to that share for the anchored 45° sun. The sun keeps full-strength shadows while its disc is up, and
 	# FW-MOON-06b fades them with its direct beam as the disc crosses the horizon (sun_shadow_strength), so the light
 	# passes to the moon with no shadow on either side.
-	var direct := _lum(light_rgb) * maxf(sin(deg_to_rad(light_el)), 0.0)
 	var direct_anchor := _lum(_lin(a.sun_color)) * sin(deg_to_rad(ANCHOR_ELEVATION_DEG))
 	var share := direct / maxf(direct + _lum(zenith) + _lum(haze), 1e-30)
 	var share_anchor := direct_anchor / (direct_anchor + _lum(_lin(a.zenith)) + _lum(_lin(a.haze)))
@@ -396,8 +417,9 @@ static func state(sky: Dictionary, moon_config: Dictionary = {}) -> Dictionary:
 		ambient_lin = ambient,
 		exposure = float(a.exposure) * gain,
 		gain = gain,
-		adapt_y = y,
-		adapt_y_anchor = y_anchor,
+		meter_direct = direct,
+		meter_fill = fill,
+		meter_sky = brightest_sky,
 		sun_dir = sun_dir,
 		sun_disc = 1.0 if not moon_lights else 0.0,
 		moon_dir = direction(moon.azimuth_deg, moon_el),

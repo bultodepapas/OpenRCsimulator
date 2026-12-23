@@ -93,7 +93,7 @@ func _draw(time: String, stored: bool) -> Dictionary:
 	camera.make_current()
 	if not Atmosphere.state.is_empty():
 		World._adapt_clock = -1.0
-		World.adapt(world.environment, EYE, 0.0, World.ground_share(camera))
+		World.adapt(world.environment, EYE, 0.0, camera)
 	for i in 8:
 		await RenderingServer.frame_post_draw
 	var image := ViewportColor.display_image(root.get_texture().get_image(), root.use_hdr_2d)

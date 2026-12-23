@@ -277,6 +277,15 @@ class TourReportTests(unittest.TestCase):
                 self.assertNotEqual((result["data"], result["coverage"]), ("valid", "complete"))
                 self.assertEqual(result["performance"], "not_qualified")
 
+    def test_tour_recorded_before_the_circuit_setting_stays_readable(self):
+        old = [{key: item for key, item in case.items() if key != "rc_track"} for case in catalog.performance_tour()]
+        problems = []
+        self.assertEqual(tour_report._planned({"planned_cases": old}, problems), old)
+        self.assertEqual(problems, [])
+        old[1]["rc_track"] = "off"
+        tour_report._planned({"planned_cases": old}, problems)
+        self.assertIn("planned roster differs", " ".join(problems))
+
     def test_manifest_mismatch_and_actual_aircraft_substitution(self):
         with tempfile.TemporaryDirectory() as temporary:
             suite, index = fixture(Path(temporary))

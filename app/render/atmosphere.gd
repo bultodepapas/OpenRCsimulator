@@ -234,6 +234,21 @@ static func commit_appearance(prepared: Dictionary) -> void:
 		_set_cloud_offset(Vector2.ZERO)
 
 
+## LGT-13: light under the selected sky card relative to the same hour without one: the sun or moon on level ground, the
+## fill, and the horizon band. The exposure meter uses it, so a storm looks heavy instead of merely dark.
+static func card_light() -> Dictionary:
+	if not _appearance_enabled:
+		return {sun = 1.0, fill = 1.0, sky = 1.0}
+	var haze := _linear_color(Spec.ATMOSPHERE.haze)
+	return {sun = float(_appearance.sun_intensity) * _relative_luminance(_appearance.sun_lin, _linear_color(Spec.ATMOSPHERE.sun_color)),
+		fill = float(_appearance.ambient_intensity) * _relative_luminance(_appearance.ambient_lin, haze * 0.6 + _linear_color(Spec.ATMOSPHERE.zenith) * 0.4),
+		sky = _relative_luminance(_appearance.horizon_lin, haze)}
+
+
+static func _relative_luminance(colour: Vector3, reference: Vector3) -> float:
+	return colour.dot(Daylight.LUMA) / maxf(reference.dot(Daylight.LUMA), 1.0e-6)
+
+
 static func appearance_config() -> Dictionary:
 	return SkyConfig.defaults() if _appearance_selection.is_empty() else _appearance_selection.duplicate(true)
 

@@ -14,7 +14,9 @@ const ViewportColor := preload("res://render/viewport_color.gd")
 const SIZE := Vector2i(1920, 1080)
 const EXPOSED := Vector3(-0.30, 0.0, 0.0)
 const BLOCKED := Vector3(0.30, 0.0, 0.0)
-const TELEMETRY := {"effects_allowed": false, "distance_m": 0.0, "exposure": 1.0}
+## Lamps are read at a night exposure: by day their real light is far below the 8-bit readback.
+const NIGHT_EXPOSURE := 1000.0
+const TELEMETRY := {"effects_allowed": false, "distance_m": 0.0, "exposure": NIGHT_EXPOSURE}
 const SIGNAL_MIN := 0.01 # linear blue, above the noise floor of the 8-bit readback
 const MAX_LEAK_FRACTION := 0.05 # FW-RGB-17D.1 acceptance criterion
 
@@ -34,7 +36,7 @@ func _run() -> void:
 		quit(0)
 		return
 	Clock.register()
-	Exposure.set_value(1.0)
+	Exposure.set_value(NIGHT_EXPOSURE)
 	Policy.apply({"aircraft_lighting_quality": "standard"})
 	ShadowSettings.apply({"shadow_technique": "native"})
 	_create_scene()
@@ -205,6 +207,8 @@ func _check_fitted_navigation() -> void:
 func _check_landing_beam() -> void:
 	var env := _viewport.find_world_3d().environment
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_DISABLED
+	env.tonemap_exposure = 1.0
+	Exposure.set_value(1.0)
 	var aircraft := Node3D.new()
 	_viewport.add_child(aircraft)
 	aircraft.set_meta("light_anchors", {"landing": {"position": Vector3.ZERO}})
@@ -285,6 +289,8 @@ func _create_scene() -> void:
 	lighting.ambient_light_color = Color.WHITE
 	lighting.ambient_light_energy = 0.025
 	lighting.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
+	lighting.tonemap_exposure = NIGHT_EXPOSURE
+	lighting.ambient_light_energy /= NIGHT_EXPOSURE
 	var world := WorldEnvironment.new()
 	world.environment = lighting
 	_viewport.add_child(world)

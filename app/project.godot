@@ -79,6 +79,9 @@ anti_aliasing/quality/msaa_3d=2
 reflections/reflection_atlas/reflection_count=2
 ; Required by Godot's macOS exporter for universal/arm64 builds (PT1); the app imports no textures, so nothing else changes.
 textures/vram_compression/import_etc2_astc=true
+; LGT-12: lamps of each type that may light one mesh on Compatibility (engine default 8, extras are dropped without a
+; warning). The shader loops only over the lamps that reach the mesh. Mobile is fixed at 8 in the engine.
+limits/opengl/max_lights_per_object=16
 ; VQ-RT: the ray-tracing engine lane (tools/graphics/raytracing) reads this startup setting and then offers its scene
 ; queries without an override.cfg. The official engine has no such setting and ignores the key.
 openrc/ray_tracing/scene_queries=true

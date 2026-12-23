@@ -17,6 +17,7 @@ const Airfield := preload("res://render/landscape_upgrade/airfield_lighting.gd")
 const FieldLights := preload("res://render/world/field_lights.gd")
 const Exposure := preload("res://render/world/exposure.gd")
 const LightingPolicy := preload("res://render/lighting/lighting_policy.gd")
+const LampTable := preload("res://render/lighting/lamp_table.gd")
 const POINT_SHADER := preload("res://render/landscape_upgrade/runway_lamp_point.gdshader")
 
 const NODE_NAME := "RunwayLamps"
@@ -28,8 +29,7 @@ const STAKE_RANGE_M := 1.6
 const THRESHOLD_GREEN := Color("#22e66d")
 const THRESHOLD_RED := Color("#ff453c")
 const THRESHOLD_FACE_DEG := 83.0
-## REIL: small LED units, 40 cd peak, 0.35 m up, 1.2 m outboard of the edge line and 1.5 m before the threshold.
-const REIL_INTENSITY_CD := 40.0
+## REIL: small LED units, 0.35 m up, 1.2 m outboard of the edge line and 1.5 m before the threshold.
 const REIL_HEIGHT_M := 0.35
 const REIL_OUTBOARD_M := 1.2
 const REIL_BEFORE_M := 1.5
@@ -39,9 +39,8 @@ const REIL_PERIOD_S := 1.0
 const REIL_RISE_S := 0.06
 const REIL_HOLD_S := 0.06
 const REIL_FALL_S := 0.22
-## Beacon: two opposed heads, 15 rpm; a small aerodrome beacon of 15,000 cd per beam, 5 deg half-angle, aimed 5 deg
+## Beacon: two opposed heads, 15 rpm; a small aerodrome beacon, 5 deg half-angle, aimed 5 deg
 ## up like real beacons (their beam sits above the horizon), so it sweeps tree crowns and hills, not the turf.
-const BEACON_INTENSITY_CD := 15000.0
 const BEACON_RPM := 15.0
 const BEACON_SPOT_DEG := 5.0
 const BEACON_ELEVATION_DEG := 5.0
@@ -53,9 +52,10 @@ const BEACON_LOBE_SIGMA_DEG := 7.0
 const BEACON_REDUCED_LEVEL := 0.12
 const WHITE := Color(1.0, 0.95, 0.88)
 const GREEN := Color(0.15, 1.0, 0.35)
-## Display ceiling for a lamp's light after exposure, so a lamp keeps its hue at night (as club_fixtures.gd).
-const LIGHT_DISPLAY_CAP := 0.6
 
+var stake_lamp := LampTable.lamp("runway_stake")
+var reil_lamp := LampTable.lamp("runway_reil")
+var beacon_lamp := LampTable.lamp("aerodrome_beacon")
 var stake_lights: Array[Light3D] = []
 var reil_lights: Array[OmniLight3D] = []
 var beacon_spots: Array[SpotLight3D] = []
@@ -143,18 +143,17 @@ func _stake(at: Vector3, color: Color, intensity_cd: float, role: String) -> voi
 		for face in [[THRESHOLD_GREEN, outward], [THRESHOLD_RED, -outward]]:
 			var spot := SpotLight3D.new()
 			spot.spot_angle = THRESHOLD_FACE_DEG
-			spot.spot_attenuation = 2.0
 			spot.spot_range = STAKE_RANGE_M
 			spot.basis = Basis.looking_at(face[1])
 			_add_stake_light(spot, at, face[0], intensity_cd, role)
 		return
 	var light := OmniLight3D.new()
 	light.omni_range = STAKE_RANGE_M
-	light.omni_attenuation = 1.0
 	_add_stake_light(light, at, color, intensity_cd, role)
 
 
 func _add_stake_light(light: Light3D, at: Vector3, color: Color, intensity_cd: float, role: String) -> void:
+	stake_lamp.apply_falloff(light)
 	light.name = "%s_%d" % [role, stake_lights.size()]
 	light.position = at
 	light.light_color = color
@@ -196,6 +195,7 @@ func _build_reil(edge_rows: Array, threshold_rows: Array) -> void:
 		light.position = at
 		light.light_color = WHITE
 		light.omni_range = REIL_RANGE_M
+		reil_lamp.apply_falloff(light)
 		light.light_size = REIL_LENS_M
 		light.set_meta("lamp_diameter_m", REIL_LENS_M)
 		light.shadow_enabled = false
@@ -203,7 +203,7 @@ func _build_reil(edge_rows: Array, threshold_rows: Array) -> void:
 		light.visible = false
 		add_child(light)
 		reil_lights.append(light)
-	_points = _point_batch("REILHeads", heads, REIL_LENS_M, REIL_INTENSITY_CD)
+	_points = _point_batch("REILHeads", heads, REIL_LENS_M, reil_lamp.candela())
 	_point_material = _points.material_override as ShaderMaterial
 
 
@@ -217,6 +217,7 @@ func _build_beacon(at: Vector3) -> void:
 		spot.spot_angle = BEACON_SPOT_DEG
 		spot.spot_angle_attenuation = 1.0
 		spot.spot_range = BEACON_RANGE_M
+		beacon_lamp.apply_falloff(spot)
 		spot.light_size = BEACON_LENS_M
 		spot.set_meta("lamp_diameter_m", BEACON_LENS_M)
 		spot.shadow_enabled = false
@@ -224,7 +225,7 @@ func _build_beacon(at: Vector3) -> void:
 		spot.visible = false
 		add_child(spot)
 		beacon_spots.append(spot)
-	_beacon_point = _point_batch("BeaconLens", [at], BEACON_LENS_M, BEACON_INTENSITY_CD)
+	_beacon_point = _point_batch("BeaconLens", [at], BEACON_LENS_M, beacon_lamp.candela())
 	_beacon_material = _beacon_point.material_override as ShaderMaterial
 
 
@@ -288,17 +289,14 @@ func present(camera: Camera3D, clock_s: float) -> void:
 		if is_instance_valid(_airfield) and _airfield.has_method("set_real_stake_lamps"):
 			_airfield.set_real_stake_lamps(on)
 	var exposure := maxf(Exposure.last, 1e-6)
-	var cap := LIGHT_DISPLAY_CAP / exposure
-	var edge_cap := Airfield.EDGE_SPILL_DISPLAY_CAP / exposure
 	for i in stake_lights.size():
 		stake_lights[i].visible = on
-		var limit := edge_cap if stake_lights[i] is OmniLight3D else cap
-		stake_lights[i].light_energy = minf(_stake_energy[i], limit) * factor if on else 0.0
+		stake_lights[i].light_energy = stake_lamp.limited(_stake_energy[i], exposure) * factor if on else 0.0
 	var reduced := LightingPolicy.reduced_flashes
 	var reil := reil_pulse(clock_s) if on and not reduced else 0.0
 	for light in reil_lights:
 		light.visible = reil > 0.0
-		light.light_energy = minf(REIL_INTENSITY_CD / _conversion, cap) * factor * reil
+		light.light_energy = reil_lamp.energy(exposure) * factor * reil
 	if _points != null:
 		_points.visible = reil > 0.0
 		for i in _points.multimesh.instance_count:
@@ -312,7 +310,7 @@ func present(camera: Camera3D, clock_s: float) -> void:
 		var heading := azimuth + PI * float(i)
 		spot.basis = Basis.from_euler(Vector3(deg_to_rad(BEACON_ELEVATION_DEG), heading, 0.0))
 		spot.visible = sweep
-		spot.light_energy = BEACON_INTENSITY_CD / _conversion * factor if sweep else 0.0
+		spot.light_energy = beacon_lamp.energy(exposure) * factor if sweep else 0.0
 	var lens := 0.0
 	var tint := WHITE
 	if on and is_instance_valid(camera) and beacon_at.is_finite():

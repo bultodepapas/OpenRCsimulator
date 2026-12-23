@@ -56,6 +56,7 @@ struct StageModel {
 	StageLayout layout;
 	R density = 0.0;            // weather.air_density(): uniform field, no vertical column
 	R ground_effect_reach = 0.0; // FlightSession._ground_effect_reach
+	R rc_relief_min = 0.0; // FlightSession.RC_RELIEF_MIN_M, read only with a circuit (ground.track)
 	bool has_weather = false;
 	WeatherModel weather;
 	bool spatial_weather = false;
@@ -159,11 +160,12 @@ inline R stage_ground_up(const R *s, const StageModel &m) {
 	if (m.ground_effect_reach.v <= 0.0) {
 		return kNan;
 	}
-	if ((-s[2]).v >= (m.ground_effect_reach + max_height_validated(m.ground.surfaces)).v) {
+	if ((-s[2]).v >= (m.ground_effect_reach + (max_height_validated(m.ground.surfaces) +
+			rc_track_max_height(m.ground.track))).v) {
 		return kNan;
 	}
 	static const LakeTerrain kNoLake;
-	return terrain_sample_validated(s[0], s[1], m.ground.surfaces, kNoLake)[0];
+	return ground_sample(s[0], s[1], m.ground.surfaces, kNoLake, m.ground.track).terrain[0];
 }
 
 // FlightSession._ground_evaluation for fixed gear: false = {ok: false}.

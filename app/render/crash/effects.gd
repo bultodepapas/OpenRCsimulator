@@ -7,6 +7,7 @@ const MAX_DECALS := 8 # Godot 4.8 Compatibility limit per receiving geometry ins
 const Ground := preload("res://render/ground.gd")
 const Exposure := preload("res://render/world/exposure.gd")
 const LightingPolicy := preload("res://render/lighting/lighting_policy.gd")
+const LampTable := preload("res://render/lighting/lamp_table.gd")
 const FLAME_SHADER := preload("res://render/crash/flame.gdshader")
 const DECAL_GROUP := &"openrc_crash_ground_decals"
 const MAX_SPLINTERS := 160
@@ -42,15 +43,10 @@ const CENTRAL_GROUPS := ["fuselage", "engine", "propeller"]
 const FLASH_ATOMISED_FRACTION := 0.01
 const FLASH_MIN_S := 0.35
 const FLASH_MAX_RADIUS_M := 1.2
-# LGT-03: light cast by the fire, in candela (one scene unit is 100,000 lx, docs/LIGHTING.md). Estimates: a sooty fuel
-# flame near 1,400 K has a luminance of a few thousand cd/m2, over about 0.5 m2 of flame or 3 m2 of fireball.
-const CANDELA_PER_UNIT := 100_000.0
-const FIRE_CD := 1000.0
-const FLASH_CD := 10_000.0
-# Display limits: light times exposure on a surface one metre away. A pilot's eye would adapt to a fire this close, but
-# the exposure does not see crash fires yet, and without a limit they turn a night field white. Remove with LGT-13.
-const FIRE_ON_SCREEN := 1.5
-const FLASH_ON_SCREEN := 4.0
+# LGT-03/11: light cast by the fire (data/lighting/lamps.json). A pilot's eye would adapt to a fire this close, but the
+# exposure does not see crash fires until LGT-13. Until then the shared pool limit keeps them from whitening a night field.
+static var fire_lamp := LampTable.lamp("crash_fire")
+static var flash_lamp := LampTable.lamp("crash_flash")
 var vent: CPUParticles3D # CR-22b: grey-white smoke from a damaged LiPo pack
 var _vent_start_s := INF
 var _vent_end_s := INF
@@ -204,7 +200,7 @@ func prepare(use_generic_splinters := true) -> void:
 	light = OmniLight3D.new()
 	light.light_color = Color(1,0.28,0.05)
 	light.omni_range = 7.0
-	light.omni_attenuation = 2.0
+	fire_lamp.apply_falloff(light)
 	light.shadow_enabled = false
 	light.visible = false
 	add_child(light)
@@ -263,10 +259,6 @@ static func _flame_material(texture: Texture2D) -> ShaderMaterial:
 
 
 ## Light energy of a source of `candela`, held below `on_screen` at the present exposure.
-static func _cast_energy(candela: float, on_screen: float) -> float:
-	return minf(candela / CANDELA_PER_UNIT, on_screen / maxf(Exposure.last, Exposure.DAY))
-
-
 func _gradient(colors: Array, offsets: Array) -> Gradient:
 	var g := Gradient.new()
 	g.colors = PackedColorArray(colors)
@@ -550,11 +542,11 @@ func update(delta: float, paused: bool) -> void:
 	light.visible = burning > 0
 	# With reduced flashes the fire burns steadily and the ignition lights nothing: only its flame is drawn.
 	var flicker := 1.0 if LightingPolicy.reduced_flashes else 1.0 + 0.2 * sin(_age * 19.0) + 0.15 * sin(_age * 31.0)
-	light.light_energy = burning * flicker * _cast_energy(FIRE_CD, FIRE_ON_SCREEN)
+	light.light_energy = burning * flicker * fire_lamp.energy(Exposure.last)
 	var flash := 0.0 if LightingPolicy.reduced_flashes else flash_strength()
 	if flash > 0.0:
 		light.visible = true
-		light.light_energy = maxf(light.light_energy, flash * _cast_energy(FLASH_CD, FLASH_ON_SCREEN))
+		light.light_energy = maxf(light.light_energy, flash * flash_lamp.energy(Exposure.last))
 	if _age - supplied < 12.0 and not _fragments_settled:
 		var steps := clampi(int(ceil(supplied / MAX_MOTION_STEP_S)), 1, MAX_MOTION_SUBSTEPS)
 		var dt := minf(supplied / steps, MAX_MOTION_STEP_S)
