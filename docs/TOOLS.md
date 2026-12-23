@@ -44,7 +44,7 @@ Set `TEMP`/`TMP` (and tool output options) to a directory on `F:` for long or la
 
 Honor each tool's cache/output contract. `app/get-godot.sh` keeps its verified binaries in `.tools/`; changing generic temporary-directory variables does not relocate that cache. The [test queue](../tools/testqueue/README.md) owns its enrolled-host storage, and the [CI guide](../tools/ci/README.md) explains temporary space for artifact downloads. Do not relocate those paths as a side effect of setup.
 
-Cleanup must preserve source deliveries, `references/`, tool environments and registered worktrees (`git worktree list`), including those inside scratch directories. Captures and performance evidence follow the [resolution policy](../AGENTS.md#display-resolution-priorities), including native pixels on Apple Silicon Retina displays.
+Leftovers that nobody used for **48 hours** can be deleted on any of our machines. Follow the [cleanup skill](../.agents/skills/openrc-cleanup/SKILL.md), which checks age, use and unique work first. The test queue keeps its [own age rules](../tools/testqueue/README.md#operator-storage-and-reconciliation-tools). Cleanup must preserve source deliveries, `references/`, tool environments and registered worktrees (`git worktree list`), including those inside scratch directories. Captures and performance evidence follow the [resolution policy](../AGENTS.md#display-resolution-priorities), including native pixels on Apple Silicon Retina displays.
 
 ## App and release commands
 

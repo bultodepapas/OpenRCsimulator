@@ -53,6 +53,7 @@ Check the [tool index](docs/tools/README.md) before writing a probe. Open the ma
 | Repeatable scenarios and performance tours | [openrc-godtest](.agents/skills/openrc-godtest/SKILL.md) |
 | Paints, liveries and material finishes | [openrc-skins](.agents/skills/openrc-skins/SKILL.md) |
 | Blender assets and export | [openrc-blender](.agents/skills/openrc-blender/SKILL.md), before any general Blender skill |
+| Free disk space or delete old leftovers on any machine | [openrc-cleanup](.agents/skills/openrc-cleanup/SKILL.md) |
 | Prepare, monitor or publish a release | [openrc-release](.agents/skills/openrc-release/SKILL.md) |
 | Trailer production or CodeRabbit review | [Trailer skills](tools/trailer/README.md) · [CodeRabbit](docs/TOOLS.md#local-cli-and-agents) |
 
