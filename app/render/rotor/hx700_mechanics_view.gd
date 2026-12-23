@@ -1,6 +1,7 @@
 # HELI-26a: interactive advanced HX-700 mechanical inspection, separate from flight.
 extends Node3D
 
+const Wheel := preload("res://input/wheel.gd")
 const Model := preload("res://aircraft/hx700_articulated_model.gd")
 const Mechanism := preload("res://render/rotor/hx700_mechanism.gd")
 const Motion := preload("res://render/rotor/hx700_inspection_motion.gd")
@@ -751,7 +752,7 @@ func _layout_zoom_scale_for_size(viewport_size: Vector2) -> float:
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
 		if event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
-			distance = clampf(distance * (0.9 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1.1), 0.12, 12)
+			distance = clampf(distance * pow(0.9 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1.1, Wheel.notches(event)), 0.12, 12)
 			_update_camera()
 	if event is InputEventMouseMotion and (event.button_mask & MOUSE_BUTTON_MASK_RIGHT) != 0:
 		yaw -= event.relative.x * 0.006

@@ -1057,14 +1057,17 @@ static func _resolve_workshop_descriptor(
 	return {"ok": true, "errors": PackedStringArray(), "descriptor": loaded["descriptor"]}
 
 
-static func _resolve_customization_bindings(base_id: String, descriptor: Dictionary) -> Dictionary:
+## The one rule for which customization companion describes a base: the blimp's own presentation module, a registered
+## overlay, or the shared registry. {ok, missing, bindings, errors}; `missing` means no companion exists (not an invalid
+## one). A supplied descriptor must also match the companion's visual family and model manifest.
+static func _resolve_customization_bindings(base_id: String, descriptor: Dictionary = {}) -> Dictionary:
 	if not ResourceLoader.exists("res://render/aircraft_customization.gd"):
 		return {"ok": false, "missing": not ModelRegistry.OVERLAY_FAMILIES.has(base_id), "errors": PackedStringArray(["Customization companion is unavailable."])}
 	var customization_script: Script = load("res://render/aircraft_customization.gd")
 	if customization_script == null:
 		return {"ok": false, "missing": not ModelRegistry.OVERLAY_FAMILIES.has(base_id), "errors": PackedStringArray(["Customization companion is unavailable."])}
 	var described: Dictionary
-	if AirshipFamily.is_descriptor(descriptor):
+	if AirshipFamily.is_descriptor(descriptor) or AirshipFamily.is_stock_id(base_id):
 		described = AirshipFamily.customization()
 		if not described.get("ok", false):
 			return described

@@ -6,6 +6,7 @@ const AppRoot := preload("res://app_root.gd")
 const Creator := preload("res://ui/aircraft_creator.gd")
 const UiTheme := preload("res://ui/ui_theme.gd")
 const FlightMain := preload("res://helicopter_main.gd")
+const Projected := preload("res://render/projected_shadow.gd")
 const HeliDonor := preload("res://workshop/creator/clearview/heli_donor.gd")
 const Setup := preload("res://workshop/creator/clearview/setup.gd")
 const Package := preload("res://workshop/creator/clearview/package.gd")
@@ -119,6 +120,16 @@ func _placement(heli: RefCounted, sized: RefCounted) -> void:
 		var parts: Dictionary = visual.rotor_parts
 		check("ClearView rotor parts are found by name", parts.main[0].size() == 1 and parts.main[1].size() == 1
 			and parts.tail[0].size() == 1 and parts.tail[1].is_empty())
+		HeliDonor.tag_shadow(parts)
+		HeliDonor.show_rotors(parts, 0.0, 0.0)
+		var parked: Array = Projected.mesh_entries(visual.root)
+		HeliDonor.show_rotors(parts, 167.0, 778.0)
+		var spinning: Array = Projected.mesh_entries(visual.root)
+		check("the planar shadow holds the same casters whenever it is bound", parked.size() == spinning.size() and not parked.is_empty())
+		check("a rotor disc never casts and a blade is a live part, never frozen into the silhouette", parked.all(func(entry: Dictionary) -> bool:
+			var under_disc: bool = entry.instance == parts.main[0][0] or (parts.main[0][0] as Node).is_ancestor_of(entry.instance)
+			var under_blade: bool = entry.instance == parts.main[1][0] or (parts.main[1][0] as Node).is_ancestor_of(entry.instance)
+			return not under_disc and (not under_blade or entry.part != null)))
 		HeliDonor.show_rotors(parts, 0.0, 0.0)
 		var tail_disc: Node3D = parts.tail[0][0]
 		check("a slow rotor shows its blades, not its disc", not (parts.main[0][0] as Node3D).visible and (parts.main[1][0] as Node3D).visible)

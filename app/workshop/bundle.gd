@@ -11,6 +11,7 @@ const StrictJSON := preload("res://workshop/strict_json.gd")
 const AircraftData := preload("res://physics/aircraft_data.gd")
 const Catalog := preload("res://app_state/aircraft_catalog.gd")
 const ModelRegistry := preload("res://aircraft/model_registry.gd")
+const AirshipFamily := preload("res://workshop/airship_family.gd")
 
 const FORMAT: String = "openrc-aircraft-variant-bundle"
 const VERSION: int = 1
@@ -104,7 +105,7 @@ static func decode(bytes: PackedByteArray) -> Dictionary:
 		"variant_revision": 0,
 	}
 	return {"ok": true, "errors": PackedStringArray(), "payload": payload,
-		"compiler_compatible": str(value["compiler_version"]) == Compiler.version_for_recipe(value["recipe"]),
+		"compiler_compatible": str(value["compiler_version"]) == Compiler.version_for(content["base"], value["recipe"]),
 		"presentation_profile_available": bool(content.get("profile_available", false))}
 
 
@@ -136,7 +137,7 @@ static func import_variant(bytes: PackedByteArray, store_root: String = Store.DE
 	if not bool(decoded.get("ok", false)):
 		return decoded
 	var payload: Dictionary = decoded["payload"]
-	if str(payload.get("compiler_version", "")) != Compiler.version_for_recipe(payload.recipe):
+	if str(payload.get("compiler_version", "")) != Compiler.version_for(payload.base, payload.recipe):
 		return _failure("This bundle is pinned to a different Workshop compiler version and cannot be imported without migration.")
 	var profile_check: Dictionary = PresentationProfile.validate_stored(payload.get("presentation_profile", null))
 	if not bool(profile_check.get("ok", false)) or bool(profile_check.get("newer_version", false)):
@@ -178,32 +179,12 @@ static func _resolve_current_profile(payload: Dictionary) -> Dictionary:
 	if not bool(physical.get("ok", false)):
 		return physical
 	var base_id := str(payload["base_id"])
-	if not ResourceLoader.exists("res://render/aircraft_customization.gd"):
-		if ModelRegistry.OVERLAY_FAMILIES.has(base_id):
-			return _failure("Overlay customization dependency is unavailable.")
-		var legacy: Dictionary = PresentationProfile.validate(payload["presentation_profile"])
-		if not bool(legacy.get("ok", false)) or not bool(legacy.get("available", false)):
-			return _failure("The current customization companion is required for this profile.")
-		if not _is_unbound_stock_profile(legacy["profile"]):
-			return _failure("The current customization companion is required for this pinned profile.")
-		return {"ok": true, "errors": PackedStringArray(), "profile": legacy["profile"]}
-	var customization: Script = load("res://render/aircraft_customization.gd")
-	if customization == null:
-		return _failure("Customization dependency cannot be loaded.")
-	var described: Dictionary
-	if ModelRegistry.OVERLAY_FAMILIES.has(base_id):
-		var overlay_path := "res://aircraft/customization_overlay.gd"
-		if not ResourceLoader.exists(overlay_path):
-			return _failure("Overlay customization resolver is unavailable.")
-		var overlay: Script = load(overlay_path)
-		if overlay == null or not overlay.has_method("describe"):
-			return _failure("Overlay customization resolver cannot be loaded.")
-		described = overlay.describe(base_id)
-	else:
-		described = customization.describe(base_id)
-	if not bool(described.get("ok", false)) or typeof(described.get("bindings", null)) != TYPE_DICTIONARY:
+	var described: Dictionary = Store._resolve_customization_bindings(base_id, payload["workshop_descriptor"])
+	if not bool(described.get("ok", false)):
 		if ModelRegistry.OVERLAY_FAMILIES.has(base_id):
 			return _failure("The registered customization overlay is invalid.")
+		if not bool(described.get("missing", false)):
+			return described
 		var unavailable: Dictionary = PresentationProfile.validate(payload["presentation_profile"])
 		if not bool(unavailable.get("ok", false)) or not bool(unavailable.get("available", false)) \
 				or not _is_unbound_stock_profile(unavailable["profile"]):
@@ -230,7 +211,8 @@ static func _validate_content(name: String, compiler_version: String, base_id: S
 		errors.append("Bundle build name is invalid.")
 	if compiler_version.strip_edges().is_empty() or compiler_version.length() > 128:
 		errors.append("Bundle compiler version is malformed.")
-	if not Catalog.has(base_id) or Catalog.is_rotorcraft(base_id):
+	var airship: bool = AirshipFamily.is_stock_id(base_id)
+	if not airship and (not Catalog.has(base_id) or Catalog.is_rotorcraft(base_id)):
 		errors.append("Bundle base ID is not a registered fixed-wing aircraft.")
 	if not _valid_sha256(base_sha256) or not _valid_sha256(recipe_sha256):
 		errors.append("Bundle source or recipe SHA-256 is malformed.")
@@ -260,7 +242,11 @@ static func _validate_content(name: String, compiler_version: String, base_id: S
 	var parsed_base: Dictionary = Store._parse_base_snapshot(base_id, base_bytes)
 	if not bool(parsed_base.get("ok", false)):
 		errors.append_array(parsed_base.get("errors", PackedStringArray()))
-	var aircraft_check: Dictionary = AircraftData.validate_and_derive(base)
+	# BL-19: the blimp family validates through its own closed reader; its ID accepts no other family's base.
+	if airship and not AirshipFamily.is_base(base):
+		errors.append("Bundle base snapshot is not an RC blimp.")
+		return _result(false, errors)
+	var aircraft_check: Dictionary = AirshipFamily.validate_base(base) if airship else AircraftData.validate_and_derive(base)
 	if not bool(aircraft_check.get("ok", false)):
 		errors.append_array(aircraft_check.get("errors", PackedStringArray()))
 	var recipe: Dictionary = recipe_value

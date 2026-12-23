@@ -1,0 +1,26 @@
+{
+	"format": "openrc-race-track v1",
+	"id": "openrc-club-circuit-1",
+	"name": "Club race circuit",
+	"field_id": "default",
+	"ruleset": "openrc-local-race-v1",
+	"laps": 3,
+	"origin": "pilot",
+	"pad": {"north_m": 32.0, "east_m": 31.0, "heading_deg": 90.0},
+	"gates": [
+		{"id": "south-west", "north_m": 32.0, "east_m": 52.0, "center_height_m": 2.0, "heading_deg": 90.0, "width_m": 3.0, "height_m": 2.0},
+		{"id": "south-hurdle", "north_m": 32.0, "east_m": 63.0, "center_height_m": 1.05, "heading_deg": 90.0, "width_m": 5.0, "height_m": 1.3},
+		{"id": "south-east", "north_m": 33.0, "east_m": 74.0, "center_height_m": 2.4, "heading_deg": 80.0, "width_m": 3.0, "height_m": 2.0},
+		{"id": "east-turn", "north_m": 43.0, "east_m": 83.0, "center_height_m": 2.0, "heading_deg": 0.0, "width_m": 3.0, "height_m": 2.0},
+		{"id": "east-tower", "north_m": 56.0, "east_m": 83.0, "center_height_m": 4.7, "heading_deg": 350.0, "width_m": 3.0, "height_m": 2.0},
+		{"id": "north-east", "north_m": 68.0, "east_m": 72.0, "center_height_m": 3.2, "heading_deg": 280.0, "width_m": 3.0, "height_m": 2.0},
+		{"id": "low-north", "north_m": 70.0, "east_m": 57.0, "center_height_m": 1.35, "heading_deg": 270.0, "width_m": 4.0, "height_m": 1.4},
+		{"id": "north-west", "north_m": 63.0, "east_m": 37.0, "center_height_m": 2.2, "heading_deg": 197.0, "width_m": 3.0, "height_m": 2.0},
+		{"id": "infield-entry", "north_m": 55.0, "east_m": 47.0, "center_height_m": 2.0, "heading_deg": 90.0, "width_m": 3.0, "height_m": 2.0},
+		{"id": "infield-high", "north_m": 55.0, "east_m": 60.0, "center_height_m": 3.8, "heading_deg": 90.0, "width_m": 3.0, "height_m": 2.0},
+		{"id": "infield-turn", "north_m": 49.0, "east_m": 70.0, "center_height_m": 2.4, "heading_deg": 190.0, "width_m": 3.0, "height_m": 2.0},
+		{"id": "infield-return", "north_m": 43.5, "east_m": 58.0, "center_height_m": 1.6, "heading_deg": 270.0, "width_m": 4.0, "height_m": 1.6},
+		{"id": "west-turn", "north_m": 39.0, "east_m": 34.0, "center_height_m": 1.9, "heading_deg": 205.0, "width_m": 3.0, "height_m": 2.0},
+		{"id": "west-finish", "north_m": 32.0, "east_m": 41.0, "center_height_m": 2.4, "heading_deg": 90.0, "width_m": 4.0, "height_m": 2.4}
+	]
+}

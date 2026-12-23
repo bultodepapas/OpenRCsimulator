@@ -423,6 +423,8 @@ static func _build_environment_stage(context: Dictionary) -> void:
 		_base_when = conditions.when.duplicate()
 		conditions.when = MoonConfig.apply_phase(conditions.when, _moon_config)
 		conditions.moon = _moon_config.duplicate()
+	if parent.is_inside_tree():
+		ViewportColor.dither_night_sky(parent.get_viewport(), conditions.time_of_day)
 	# FW-22/23: every material built below reads the chosen hour; no time = the calibrated fixed sun.
 	Atmosphere.state = SkyState.state(Ephemeris.sky(conditions.when), _moon_config) if conditions.time_of_day else {}
 	var flowing: bool = conditions.time_of_day and float(conditions.get("time_scale", 0.0)) > 0.0
@@ -735,6 +737,8 @@ static func refresh_presentation(parent: Node, field_node: Node3D, world: Dictio
 			new_stars.free()
 		return {ok = false, error = "field changed during lighting preparation"}
 
+	if parent.is_inside_tree():
+		ViewportColor.dither_night_sky(parent.get_viewport(), selected_conditions.time_of_day)
 	_moon_config = selected_moon
 	_base_when = base_when
 	_live = {}

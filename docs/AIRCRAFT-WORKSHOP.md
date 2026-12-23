@@ -97,7 +97,7 @@ These changes retain estimated aerodynamic coefficients and do not model Reynold
 
 ### RC blimp family
 
-The experimental RC blimp is a second Workshop family, listed after the airplanes as **RC blimp (experimental)**. It is not an aircraft-catalog entry. Its base is `openrc-airship v1` ([airship plan](plans/rc-airship.md#14-implementation-status)). The shared compiler, descriptor, dependency, store, trial and mass-edit entry points delegate to `app/workshop/airship_*.gd` when the pinned base is an airship. Fixed-wing behaviour and identities are unchanged.
+The experimental RC blimp is a second Workshop family, listed after the airplanes as **RC blimp (experimental)**. It is not an aircraft-catalog entry. Its base is `openrc-airship v1` ([airship plan](plans/rc-airship.md#14-implementation-status)). The shared compiler, descriptor, dependency, store, trial, bundle, draft-recovery and mass-edit entry points delegate to `app/workshop/airship_*.gd` when the pinned base is an airship. Fixed-wing behaviour and identities are unchanged.
 
 | Control | Blimp meaning |
 | --- | --- |

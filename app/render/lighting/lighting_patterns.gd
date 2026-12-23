@@ -109,6 +109,15 @@ static func sample(pattern: Dictionary, presentation_seconds: float, arc_u: floa
 			return _to_srgb(base)
 
 
+## Text identity of a resolved pattern, used to skip unchanged uniform writes. The binding remembers the last text, so
+## the JSON is built when the pattern changes and not on every frame. `resolved` must be resolve()'s own copy.
+static func signature(resolved: Dictionary, binding: Dictionary) -> String:
+	if not binding.has("signature_text") or binding.signature_pattern != resolved:
+		binding["signature_pattern"] = resolved
+		binding["signature_text"] = JSON.stringify(resolved)
+	return binding.signature_text
+
+
 static func uniforms(pattern: Dictionary) -> Dictionary:
 	var pattern_id := str(pattern.get("id", "steady"))
 	var index := pattern_index(pattern_id)

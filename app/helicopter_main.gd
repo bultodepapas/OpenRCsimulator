@@ -37,6 +37,7 @@ const LensStack = preload("res://render/lens/lens_stack.gd")
 const LensSettings = preload("res://render/lens/lens_settings.gd")
 const HeliDonor = preload("res://workshop/creator/clearview/heli_donor.gd")
 const RayTracingSession = preload("res://render/ray_tracing/flight_session.gd")
+const PeopleWatch = preload("res://render/field_people_watch.gd")
 signal pause_requested
 ## UI-31 (UI-30 PS-7): R uses the shell's restart transaction, like the airplane route.
 signal restart_requested
@@ -85,6 +86,7 @@ var _sun: DirectionalLight3D
 ## VQ-RT: this flight's optional ray tracing (render/ray_tracing/flight_session.gd, shared by every vehicle family).
 var _ray_tracing := RayTracingSession.new()
 var _field_node: Node3D
+var _people_watch: RefCounted=PeopleWatch.new()
 var _field_world_lighting: bool=false
 var _overlays: RefCounted
 var _hud_layer: CanvasLayer
@@ -286,6 +288,7 @@ func _build_creator_visual() -> bool:
  if not built.ok: _refuse(str(built.diagnostics[0].message)); return false
  _airplane=built.value
  add_child(_airplane.root)
+ HeliDonor.tag_shadow(_airplane.rotor_parts)
  var shadow_cue: Script=preload("res://render/vehicle_shadow_cue.gd")
  shadow_cue.attach(self,_airplane.root,_lighting_snapshot,Callable(self,"_ground_height"))
  var shown: String=str(creator_visual.get("name",""))
@@ -437,6 +440,8 @@ func _present(dt: float, requested_fraction: float=-1.0) -> void:
   pos=_crash_presentation.focus_position()
  # CAM-24: the chase settles its look-ahead from the state velocity (body FRD → render); a wreck focus has none.
  var velocity: Vector3=Vector3.INF if wreck_active else body*Frames.ned_to_render(s.slice(3,6))
+ # CAM-14: the fly-by stands with the sun behind it (raw sun in fixed time, bounded direction in flowing time).
+ _rig.light_direction=World.Atmosphere.sun_direction(_lighting_snapshot) if lighting_config.get("mode","legacy")!="legacy" else World.Atmosphere.shadow_direction()
  _rig.update(pos,Frames.root_transform(body,pos,_airplane.cg_model_m),body,dt,presentation_paused if wreck_active else session.sim.paused,_ground_height,velocity,
   _camera_clearance)
  if _magnifier!=null:
@@ -447,6 +452,8 @@ func _present(dt: float, requested_fraction: float=-1.0) -> void:
  var wash := Vector4.ZERO
  if SurfaceWash.enabled() and session.crash.is_empty():
   wash=SurfaceWash.helicopter(pos,body,session.aircraft.context.main_model,rotor_display,_wash_height,velocity-wind_world)
+ if session.physics_enabled: # captures and traces keep the exact rest poses
+  _people_watch.update(_field_node,session.sim.time(),s,not session.crash.is_empty(),presentation_paused,dt)
  World.update(_environment,session.sim.time(),wind_world,pos,_camera,true,wash)
  if _night_kit!=null and not wreck_active:
   _night_kit.update_visual(NightLights.sun_elevation(_lighting_snapshot,World.Atmosphere.state),World.Exposure.last,rotor_display,phase[0],phase[1],session.power.armed,World.aircraft_local_seconds(lighting_config,session.sim.time()))
@@ -755,8 +762,8 @@ func _unhandled_input(event: InputEvent) -> void:
      session.advance_calibration()
      if session.calibration==null: pause_requested.emit() # UI-31: the result shows in Pause
    KEY_T:
-    if recorder.recording: recorder.stop()
-    else: recorder.start(session.trace_meta(),true)
+    if recorder.recording: recorder.stop_in_background()
+    elif not recorder.saving(): recorder.start(session.trace_meta(),true)
 
 func _cycle_night_lights() -> void:
  if _night_kit!=null:

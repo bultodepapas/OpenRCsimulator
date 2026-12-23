@@ -511,6 +511,22 @@ func _test_recording_export(session) -> void:
 		DirAccess.remove_absolute(csv_abs)
 		DirAccess.remove_absolute(json_abs)
 	_check("export rejects traversal-like names", not session.export_recording("../bad").get("ok", false))
+	# The same files from a worker, while the car keeps driving and nothing can replace the recording.
+	_check("background fixture records", session.start_recording() and session.tick_once(_neutral()) and session.stop_recording())
+	var samples: PackedFloat64Array = session._record_samples.duplicate()
+	var background_name := unique_name + "-background"
+	_check("a background export starts and stays unexported until collected",
+		session.begin_recording_export(background_name).ok and session.has_unexported_recording())
+	_check("a recording being saved cannot be replaced or saved twice", not session.start_recording()
+		and not session.export_recording(background_name + "-twin").ok)
+	_check("driving continues during the export", session.tick_once(_neutral()) and session._record_samples == samples)
+	var saved: Dictionary = session.finish_recording_export()
+	_check("the collected export is complete", saved.ok and saved.samples == samples.size() / session._record_sample_width
+		and not session.has_unexported_recording() and session.finish_recording_export().is_empty())
+	if saved.ok:
+		for path: String in [saved.csv_path, saved.metadata_path]:
+			_check("background export wrote " + path.get_extension(), FileAccess.file_exists(path))
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	if exported.get("ok", false):
 		_test_fresh_name_retry(session, unique_name + "_next")
 	_test_recording_limit(session)

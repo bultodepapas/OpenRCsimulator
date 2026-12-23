@@ -4,6 +4,7 @@ extends RefCounted
 const Catalog := preload("res://app_state/aircraft_catalog.gd")
 const Models := preload("res://scenery/club_parked_models.gd")
 const Equipment := preload("res://scenery/club_pit_equipment.gd")
+const RaceVenue := preload("res://scenery/race_venue.gd")
 
 const MacSource := preload("res://sim/native_macos_admission.gd")
 const MacPackage := preload("res://sim/native_macos_package_admission.gd")
@@ -15,7 +16,15 @@ static var _installation_complete := false
 static func next_visit() -> void:
 	_visit_seed = int(Time.get_ticks_usec())
 
+## The visit's installation: the parked layout, plus `race_venue` when the drone race ground stands (race_venue.gd).
 static func selection(enabled: bool, seed_text: String = "", launch: Dictionary = {}) -> Dictionary:
+	var layout := _parked_selection(enabled, seed_text, launch)
+	if RaceVenue.wanted(launch, _visit_seed >= 0, _uses_pinned_mac_layout()):
+		layout.race_venue = RaceVenue.record()
+	return layout
+
+
+static func _parked_selection(enabled: bool, seed_text: String, launch: Dictionary) -> Dictionary:
 	if not enabled:
 		return {version = 1, enabled = false}
 	# Packaged diagnostics pass through Home startup. Ignore the visit clock
@@ -83,6 +92,9 @@ static func _draw(seed_value: String, stream: String, count: int) -> int:
 
 static func valid(layout: Variant) -> bool:
 	if typeof(layout) != TYPE_DICTIONARY: return false
+	if layout.has("race_venue"):
+		if not RaceVenue.valid(layout.race_venue): return false
+		layout = parked(layout)
 	if layout.is_empty(): return true # legacy stock inventory
 	if layout.get("version") != 1 or typeof(layout.get("enabled")) != TYPE_BOOL: return false
 	if not layout.enabled: return layout.size() == 2
@@ -90,8 +102,23 @@ static func valid(layout: Variant) -> bool:
 	return layout.get("cargo") in ["blimp", "fuselage"] and typeof(layout.get("paint")) == TYPE_STRING and (
 		layout.paint == "" or layout.paint in Models.paints(layout.aircraft))
 
+## The parked-aircraft part of an installation record.
+static func parked(layout: Dictionary) -> Dictionary:
+	var result := layout.duplicate()
+	result.erase("race_venue")
+	return result
+
+
 ## The loader result is immutable to its other users. Decorate only its top-level group list.
 static func apply(scenery: Dictionary, layout: Dictionary) -> Dictionary:
+	var result := _apply_parked(scenery, parked(layout))
+	if layout.has("race_venue"):
+		if is_same(result, scenery): result = scenery.duplicate()
+		result.race_venue = layout.race_venue.duplicate()
+	return result
+
+
+static func _apply_parked(scenery: Dictionary, layout: Dictionary) -> Dictionary:
 	if layout.is_empty(): return scenery
 	var result := scenery.duplicate()
 	var groups: Array = []

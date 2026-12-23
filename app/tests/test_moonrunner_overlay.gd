@@ -83,7 +83,8 @@ func _test_missing_resolvers() -> void:
 	var scripts := {}
 	for name: String in ["store", "bundle", "trial"]:
 		var source := FileAccess.get_file_as_string("res://workshop/" + name + ".gd")
-		var target := "res://aircraft/customization_overlay.gd"
+		# The bundle asks the store's resolver, so its disposable copy uses the disposable store.
+		var target := "res://workshop/store.gd" if name == "bundle" else "res://aircraft/customization_overlay.gd"
 		_check("consumer has one explicit overlay resolver " + name, source.count(target) == 1)
 		if source.count(target) != 1: continue
 		var path := directory.path_join(name + ".gd")
@@ -91,7 +92,7 @@ func _test_missing_resolvers() -> void:
 		if file == null:
 			_check("disposable consumer writes " + name, false)
 			continue
-		file.store_string(source.replace(target, "res://aircraft/missing_overlay_control.gd"))
+		file.store_string(source.replace(target, directory.path_join("store.gd") if name == "bundle" else "res://aircraft/missing_overlay_control.gd"))
 		file.close()
 		var script: Script = load(path)
 		_check("disposable consumer compiles " + name, script != null)
@@ -136,12 +137,13 @@ func _test_invalid_resolver() -> void:
 	var scripts := {}
 	for name: String in ["store", "bundle", "trial"]:
 		var source := FileAccess.get_file_as_string("res://workshop/" + name + ".gd")
-		var target := "res://aircraft/customization_overlay.gd"
+		# The bundle asks the store's resolver, so its disposable copy uses the disposable store.
+		var target := "res://workshop/store.gd" if name == "bundle" else "res://aircraft/customization_overlay.gd"
 		_check("invalid control finds overlay resolver " + name, source.count(target) == 1)
 		if source.count(target) != 1: continue
 		var path := directory.path_join(name + ".gd")
 		file = FileAccess.open(path, FileAccess.WRITE)
-		file.store_string(source.replace(target, resolver_path))
+		file.store_string(source.replace(target, directory.path_join("store.gd") if name == "bundle" else resolver_path))
 		file.close()
 		var script: Script = load(path)
 		_check("invalid control consumer compiles " + name, script != null)

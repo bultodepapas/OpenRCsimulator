@@ -366,11 +366,11 @@
         },
         {
           "path": "res://render/lighting/aircraft_lighting_rig_3d.gd",
-          "sha256": "eab5bbd98f43a88d7a9a02b1c2ae84d9d5154dd11ca63a73a804c562e5c93b48"
+          "sha256": "38d931540133678ad09eeac8dd75eb181405b3c3d5431eed893b820e4ecdcab3"
         },
         {
           "path": "res://render/lighting/lighting_patterns.gd",
-          "sha256": "b85510348bcec11e0f730de03cf1ccb4725af4e9b000747da727ba49316fc468"
+          "sha256": "9cb589bc1af7a8bacf35ed67b0b8e74b2d6a38603d4343f0c3838fb06bb440ac"
         },
         {
           "path": "res://render/lighting/lighting_policy.gd",
@@ -386,7 +386,7 @@
         },
         {
           "path": "res://render/lighting/lighting_skins.gd",
-          "sha256": "236251a7c6a185a168a657c20c998cd0b4bc119d1b745740d95065def71721fa"
+          "sha256": "814a965453907ff03fa1f44f27ba05a7a23b3a01c43025975a9c8b617965561d"
         },
         {
           "path": "res://render/lighting/lighting_vfx.gd",
@@ -469,7 +469,7 @@
           "sha256": "92d6e2fd8ec76d01516af83187bdfecac566062f80765dcd007b509dd3fec880"
         }
       ],
-      "slots_sha256": "d1d6737295868c18ee9c56cd8d30555ce09aff696fab16019d42018e86ff8cdc"
+      "slots_sha256": "520f98ac9172938a3f322b9aa4664577155c785e219c573980019bdaef68c6b4"
     }
   ]
 }

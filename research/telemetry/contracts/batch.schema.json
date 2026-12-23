@@ -317,7 +317,8 @@
                   "openrc-fpv5-x1",
                   "rc-blimp-5m",
                   "mt8-bisonte",
-                  "monster-car-2"
+                  "monster-car-2",
+                  "sendero-318"
                 ]
               },
               "phase": {
@@ -488,7 +489,8 @@
                   "openrc-fpv5-x1",
                   "rc-blimp-5m",
                   "mt8-bisonte",
-                  "monster-car-2"
+                  "monster-car-2",
+                  "sendero-318"
                 ]
               },
               "active_seconds": {

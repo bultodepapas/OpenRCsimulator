@@ -160,7 +160,7 @@ func observe(controls: Dictionary, night_weight: float, heads: bool, auxiliary: 
 	Lamps.power(_auxiliary, Lamps.energy(Lamps.ROOF_BAR_CD) if auxiliary and shown and SceneLights.admits_detail(2) else 0.0)
 	Lamps.power(_underglow, Lamps.energy(Lamps.NEON_CD) if neon and shown and SceneLights.admits_detail(4) else 0.0)
 	# One spill stands for both rear clusters.
-	var rear_cd := 2.0 * (Lamps.STOP_CD if brake else Lamps.TAIL_CD if heads else 0.0)
+	var rear_cd := 2.0 * (Lamps.STOP_CD if brake else Lamps.TAIL_CD if heads and Lamps.tail_pool_fits() else 0.0)
 	Lamps.power(_stop_spill, Lamps.energy(rear_cd) if shown and SceneLights.admits_detail(2) else 0.0)
 
 

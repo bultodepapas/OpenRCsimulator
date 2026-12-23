@@ -9,6 +9,7 @@ const FORMAT := "openrc-airfield-track v1"
 const DRY_PAVEMENT_MU := 0.85
 # Largest hub/hull distance is <0.6 m. Also cover RK stage motion at the supported speeds.
 const WALL_QUERY_MARGIN_M := 1.0
+const MAX_MOUNDS := 32
 
 static func load_default() -> Dictionary:
 	var bytes := FileAccess.get_file_as_bytes(PATH)
@@ -86,7 +87,78 @@ static func valid(track: Dictionary) -> bool:
 				return false
 			ends += 1
 		if ends != 2: return false
-	return not track.spawns.is_empty() and track.walls.size() <= 8
+	return _earthworks_are_valid(track) and not track.spawns.is_empty() and track.walls.size() <= 8
+
+## RCV-52: grass-covered relief beside the lane. `berm_back_m` is the run of the banked turns' outer
+## slope, `mounds` are smooth elliptical earth heaps and `relief_margin_m` is the band outside the
+## lane that contains both. `mound_cap_m` bounds overlapping mounds for the contact broadphases.
+static func _earthworks_are_valid(track: Dictionary) -> bool:
+	if not sculpted(track): return true
+	if not is_eight(track): return false
+	for key in ["berm_back_m", "relief_margin_m", "mound_cap_m"]:
+		if not _number(track.get(key)): return false
+	if float(track.berm_back_m) < float(track.shoulder_m) or float(track.berm_back_m) > 6.0 \
+			or float(track.relief_margin_m) < float(track.berm_back_m) or float(track.relief_margin_m) > 8.0 \
+			or float(track.mound_cap_m) < 0.0 or float(track.mound_cap_m) > 3.0: return false
+	if typeof(track.get("mounds")) != TYPE_ARRAY or track.mounds.size() > MAX_MOUNDS: return false
+	for mound in track.mounds:
+		if typeof(mound) != TYPE_DICTIONARY: return false
+		for key in ["north_m", "east_m", "height_m", "along_m", "across_m", "dir_north", "dir_east"]:
+			if not _number(mound.get(key)): return false
+		if float(mound.height_m) <= 0.0 or float(mound.height_m) > 2.0 \
+				or float(mound.across_m) < 0.5 or float(mound.along_m) < float(mound.across_m) or float(mound.along_m) > 8.0 \
+				or absf(float(mound.dir_north) * float(mound.dir_north) + float(mound.dir_east) * float(mound.dir_east) - 1.0) > 1.0e-9:
+			return false
+	var bounds := bounds_ne(track)
+	for mound: Dictionary in track.mounds:
+		var reach := float(mound.along_m)
+		var a_n := reach * float(mound.dir_north)
+		var a_e := reach * float(mound.dir_east)
+		var b_n := float(mound.across_m) * float(mound.dir_east)
+		var b_e := float(mound.across_m) * float(mound.dir_north)
+		var reach_n := sqrt(a_n * a_n + b_n * b_n)
+		var reach_e := sqrt(a_e * a_e + b_e * b_e)
+		if float(mound.north_m) - reach_n < bounds[0] or float(mound.north_m) + reach_n > bounds[1] \
+				or float(mound.east_m) - reach_e < bounds[2] or float(mound.east_m) + reach_e > bounds[3]: return false
+		var stacked := 0.0
+		for other: Dictionary in track.mounds:
+			var dn := float(other.north_m) - float(mound.north_m)
+			var de := float(other.east_m) - float(mound.east_m)
+			if sqrt(dn * dn + de * de) < reach + float(other.along_m): stacked += float(other.height_m)
+		if stacked > float(track.mound_cap_m): return false
+	return true
+
+
+static func sculpted(track: Dictionary) -> bool:
+	return track.has("berm_back_m") or track.has("mounds") or track.has("relief_margin_m") or track.has("mound_cap_m")
+
+
+## Added height and its north/east derivatives of every mound: height * (1 - q)^2 inside an ellipse,
+## where q is the squared normalized distance. Height and slope are zero on the rim.
+static func _mound_sample(track: Dictionary, north: float, east: float) -> PackedFloat64Array:
+	var height := 0.0
+	var slope_n := 0.0
+	var slope_e := 0.0
+	for mound: Dictionary in track.mounds:
+		var dn := north - float(mound.north_m)
+		var de := east - float(mound.east_m)
+		var along := float(mound.along_m)
+		if absf(dn) >= along or absf(de) >= along: continue
+		var across := float(mound.across_m)
+		var axis_n := float(mound.dir_north)
+		var axis_e := float(mound.dir_east)
+		var a := (dn * axis_n + de * axis_e) / along
+		var b := (de * axis_n - dn * axis_e) / across
+		var q := a * a + b * b
+		if q >= 1.0: continue
+		var fall := 1.0 - q
+		var rise := float(mound.height_m)
+		height += rise * fall * fall
+		var slope := -4.0 * rise * fall
+		slope_n += slope * (a * axis_n / along - b * axis_e / across)
+		slope_e += slope * (a * axis_e / along + b * axis_n / across)
+	return PackedFloat64Array([height, slope_n, slope_e])
+
 
 ## Only the authored default field geometry receives this course; custom fields remain untouched.
 static func matches_field(field: Dictionary) -> bool:
@@ -216,19 +288,22 @@ static func bounds_ne(track: Dictionary) -> PackedFloat64Array:
 	var half := float(track.lane_width_m) * 0.5
 	var reach := float(track.half_straight_m) + float(track.radius_m) + half + shoulder
 	var technical := float(track.technical_width_m) * 0.5 + shoulder
-	var north_max := maxf(float(track.center_north_m) + float(track.radius_m) + half + shoulder,
+	var extra := maxf(0.0, float(track.get("relief_margin_m", shoulder)) - shoulder)
+	reach += extra
+	var north_max := maxf(float(track.center_north_m) + float(track.radius_m) + half + shoulder + extra,
 		float(track.center_north_m) + technical)
 	north_max = maxf(north_max, float(track.access.north_max_m) + shoulder)
 	return PackedFloat64Array([float(track.access.north_min_m) - shoulder, north_max,
 		float(track.center_east_m) - reach, float(track.center_east_m) + reach])
 
 
-## Upper bound of the additive elevation (m): the pad, the bank and every ramp and roller stacked.
+## Upper bound of the additive elevation (m): the pad, the bank, the mound cap and every ramp and roller stacked.
 ## Contact broadphases add it to the field's own bound, so it must never be below the true maximum.
 static func max_height_m(track: Dictionary) -> float:
 	if track.is_empty():
 		return 0.0
-	var bound := float(track.pad_height_m) + float(track.bank_height_m) + float(track.get("east_lip_m", 0.0))
+	var bound := float(track.pad_height_m) + float(track.bank_height_m) + float(track.get("east_lip_m", 0.0)) \
+		+ float(track.get("mound_cap_m", 0.0))
 	for group in ["ramps", "rollers"]:
 		for ramp: Dictionary in track[group]:
 			bound += float(ramp.height_m)
@@ -276,7 +351,9 @@ static func sample(track: Dictionary, north: float, east: float) -> Dictionary:
 	var radius := float(track.radius_m)
 	var half := float(track.lane_width_m) * 0.5
 	var shoulder := float(track.shoulder_m)
-	if absf(e) > length + radius + half + shoulder or north < float(track.access.north_min_m) - shoulder or absf(n) > radius + half + shoulder and north > float(track.center_north_m):
+	# Grassed relief can reach beyond the dirt shoulder. Coverage still ends there.
+	var skirt := maxf(shoulder, float(track.get("relief_margin_m", 0.0)))
+	if absf(e) > length + radius + half + skirt or north < float(track.access.north_min_m) - shoulder or absf(n) > radius + half + skirt and north > float(track.center_north_m):
 		return {"height_m": 0.0, "dn": 0.0, "de": 0.0, "coverage": 0.0, "feature_id": ""}
 	# Reflect the two lobes into one quadrant. The two diagonals are the
 	# internal common tangents of the end circles. Distance and its gradient
@@ -370,9 +447,13 @@ static func sample(track: Dictionary, north: float, east: float) -> Dictionary:
 		var rise := float(track.east_lip_m)
 		bank += rise * lip * lip * (3.0 - 2.0 * lip)
 		bank_d += rise * 12.0 * lip * (1.0 - lip) * across_d
-	height += bank * turn_value * strip[0]
-	dn += turn_value * (bank_d * strip[0] + bank * strip[1]) * radial_n
-	de += turn_value * (bank_d * strip[0] + bank * strip[1]) * radial_e + bank * turn_e * strip[0]
+	# The outer embankment settles over its own, longer run than the dirt feather.
+	var back := strip
+	if lateral > half and track.has("berm_back_m"):
+		back = _band(lateral, half, float(track.berm_back_m))
+	height += bank * turn_value * back[0]
+	dn += turn_value * (bank_d * back[0] + bank * back[1]) * radial_n
+	de += turn_value * (bank_d * back[0] + bank * back[1]) * radial_e + bank * turn_e * back[0]
 	if turn_value * strip[0] > 0.05: feature = "banked_turn"
 	for group in ["ramps", "rollers"]:
 		for ramp: Dictionary in track[group]:
@@ -415,6 +496,11 @@ static func sample(track: Dictionary, north: float, east: float) -> Dictionary:
 			dn += along_n * slope + across_n * cosine if eight else across_n
 			de += along_n * cosine - across_n * slope if eight else along_n
 			if cross[0] > 0.0: feature = str(ramp.id)
+	if track.has("mounds"):
+		var mound := _mound_sample(track, north, east)
+		height += mound[0]
+		dn += mound[1]
+		de += mound[2]
 	return {"height_m": height, "dn": dn, "de": de, "coverage": coverage, "feature_id": feature}
 
 
@@ -430,9 +516,10 @@ static func height_upper_bound(track: Dictionary, north: float, east: float, rea
 	var radius: float = float(track.radius_m)
 	var half: float = float(track.lane_width_m) * 0.5
 	var shoulder: float = float(track.shoulder_m)
-	if absf(e) - reach > length + radius + half + shoulder \
+	var skirt: float = maxf(shoulder, float(track.get("relief_margin_m", 0.0)))
+	if absf(e) - reach > length + radius + half + skirt \
 			or north + reach < float(track.access.north_min_m) - shoulder \
-			or n - reach > radius + half + shoulder:
+			or n - reach > radius + half + skirt:
 		return 0.0
 	if is_eight(track):
 		return _eight_upper(track, north, east, reach, n, e, length, radius, half, shoulder)
@@ -493,7 +580,18 @@ static func _eight_upper(track: Dictionary, north: float, east: float, reach: fl
 	if e + reach > 0.0 and across > 0.5:
 		var lip := 2.0 * across - 1.0
 		bank += float(track.get("east_lip_m", 0.0)) * lip * lip * (3.0 - 2.0 * lip)
-	height += bank * (turn * turn * (3.0 - 2.0 * turn)) * strip
+	var back := strip
+	if track.has("berm_back_m"):
+		back = _band(maxf(0.0, absf(lateral) - buffer), half, float(track.berm_back_m))[0]
+	height += bank * (turn * turn * (3.0 - 2.0 * turn)) * back
+	for mound: Dictionary in track.get("mounds", []):
+		# Project the square's circumcircle onto the ellipse axes.
+		var mn := north - float(mound.north_m)
+		var me := east - float(mound.east_m)
+		var a := maxf(0.0, absf(mn * float(mound.dir_north) + me * float(mound.dir_east)) - buffer) / float(mound.along_m)
+		var b := maxf(0.0, absf(me * float(mound.dir_north) - mn * float(mound.dir_east)) - buffer) / float(mound.across_m)
+		var fall := maxf(0.0, 1.0 - a * a - b * b)
+		height += float(mound.height_m) * fall * fall
 	for group in ["ramps", "rollers"]:
 		for ramp: Dictionary in track[group]:
 			var slope := float(ramp.diagonal) * sine

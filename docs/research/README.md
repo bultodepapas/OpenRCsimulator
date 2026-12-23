@@ -164,6 +164,8 @@ unqualified for full hardware acceptance.
 
 ### RC monster truck
 
+[RCV-52 natural ground](rc-monster-truck/RCV-52/README.md) records the reference photographs, matched before/after captures, checks and frame cost of the mounds, soil finish and plants around the airfield circuit.
+
 [RCV-45 prepared native geometry](rc-monster-truck/RCV-45/README.md) ports the unchanged terrain and track calculations into a session-owned native context, with exact sampler comparisons, two-car controls and qualified-scope performance evidence.
 
 [RCV-44 cost diagnosis](rc-monster-truck/RCV-44/README.md) separates the missing native source installation from solver CPU cost, records matched reference/native session trajectories and adds explicit two-car benchmark admission and recording completeness checks. Rendered target qualification remains open.
@@ -337,7 +339,7 @@ The [companion evidence index](ai-companions/README.md) separates dated behavior
 
 ### Dynamic lighting
 
-[Dynamic lighting audit, 22 December 2026](dynamic-lighting/audit-2026-12-22.md) compares calculated light levels with published values, lists every local light, shows the night defects on trucks and in the High sky, and grades the public sources. It supports the [plan](../plans/dynamic-lighting.md).
+[Dynamic lighting audit, 22 December 2026](dynamic-lighting/audit-2026-12-22.md) compares calculated light levels with published values, lists every local light, shows the night defects on trucks and in the High sky, and grades the public sources. [Phase 0 results](dynamic-lighting/phase-0-2026-12-22.md) of the same date hold the night repairs for trucks, crash fire and the High sky, the grey-card checks and the first cost table. Both support the [plan](../plans/dynamic-lighting.md).
 
 ### Visual quality and landscape
 

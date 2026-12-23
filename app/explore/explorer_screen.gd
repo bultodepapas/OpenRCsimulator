@@ -14,6 +14,7 @@
 ## from `tick` only (TICK_HZ per second), never from frame time or a shader's TIME.
 extends CanvasLayer
 
+const Wheel := preload("res://input/wheel.gd")
 const Screen = preload("res://ui/screen.gd")
 const Widgets = preload("res://ui/widgets.gd")
 const Pack = preload("res://explore/exploration_pack.gd")
@@ -1299,9 +1300,9 @@ func _on_view_input(event: InputEvent) -> void:
 					select_part(pick(button.position))
 				_drag_button = MOUSE_BUTTON_NONE
 		elif button.pressed and button.button_index == MOUSE_BUTTON_WHEEL_UP:
-			_zoom(0.9)
+			_zoom(pow(0.9, Wheel.notches(button)))
 		elif button.pressed and button.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-			_zoom(1.0 / 0.9)
+			_zoom(pow(0.9, -Wheel.notches(button)))
 		_view.accept_event()
 	elif event is InputEventMouseMotion and _drag_button == MOUSE_BUTTON_NONE:
 		_hover_point = (event as InputEventMouseMotion).position

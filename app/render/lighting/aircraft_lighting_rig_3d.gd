@@ -283,7 +283,7 @@ func _update_material_binding(binding: Dictionary, seconds: float, exposure: flo
 	var zone: Dictionary = binding.get("zone", {})
 	var resolved := LightingPolicy.resolve(binding.get("pattern", {}), seconds, _profile.get("sequence", []), zone_id)
 	var active_pattern: Dictionary = resolved.get("pattern", {})
-	var signature := JSON.stringify(active_pattern)
+	var signature := Patterns.signature(active_pattern, binding)
 	if signature != str(binding.get("pattern_signature", "")):
 		complete = _apply_pattern_uniforms(material, binding, active_pattern, signature, write_limit) and complete
 	complete = _set_param(material, binding, "pattern_phase", float(resolved.get("phase", 0.0)), write_limit) and complete

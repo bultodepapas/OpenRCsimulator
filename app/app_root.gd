@@ -370,7 +370,7 @@ var _workshop_screens: Array[Dictionary] = []
 var _last_workshop_page := "setup"
 ## UI-40q: the player's own (non-preset) wind, kept for the session when Home's Wind row cycles away from it.
 var _custom_wind: Dictionary = {}
-var _first_flight_hint_save_pending := false
+var _preferences_save_pending := false
 var _workshop_previous_flight: Node
 var _workshop_previous_keyboard: Callable
 var _workshop_previous_sky_transport: Dictionary = {}
@@ -2595,7 +2595,7 @@ func start_flight(request: Dictionary = {}, imported_landscape := "", landing_di
 			if flight.has_signal("latency_marker_changed"):
 				flight.latency_marker_changed.connect(func(on: bool) -> void:
 					preferences.latency_marker = on
-					Preferences.save_to(preferences_path, preferences))
+					_save_preferences_after_flying())
 			if flight.has_signal("scenario_changed"):
 				flight.scenario_changed.connect(_on_scenario_changed)
 		_keyboard_reader = flight.session.read_raw
@@ -4063,7 +4063,7 @@ func _on_scenario_changed(scenario: Dictionary) -> void:
 
 func _on_overlay_settings_changed(settings: Dictionary) -> void:
 	preferences.hud = settings.duplicate(true)
-	Preferences.save_to(preferences_path, preferences) # a failed save only means the old layout returns next flight
+	_save_preferences_after_flying()
 
 
 func _hint_input_kind() -> String:
@@ -4097,22 +4097,29 @@ func _on_first_flight_hint_done(key: String) -> void:
 	preferences.first_flight_hints[key] = true
 	if key.ends_with("/keyboard"):
 		preferences.first_flight_hint_seen = true
-	# Persist on Pause or departure to keep the write off a flying frame.
-	_first_flight_hint_save_pending = true
+	_save_preferences_after_flying()
 
 
 func _show_hint_again(family: String) -> void:
 	preferences.first_flight_hints[family + "/" + _hint_input_kind()] = false
-	_first_flight_hint_save_pending = true
-	_flush_first_flight_hint()
+	_preferences_save_pending = true
+	_flush_preferences()
 	_refresh_first_flight_hint()
 
 
-func _flush_first_flight_hint() -> void:
-	if not _first_flight_hint_save_pending:
+## The verified settings write (lock, read back, backup, rename) runs on Pause or departure, never on a flying frame.
+## Every other save of `preferences` carries the change too. A failed save only means the old choice returns next flight.
+func _save_preferences_after_flying() -> void:
+	_preferences_save_pending = true
+	if not is_instance_valid(flight) or pause_menu != null:
+		_flush_preferences()
+
+
+func _flush_preferences() -> void:
+	if not _preferences_save_pending:
 		return
-	_first_flight_hint_save_pending = false
-	Preferences.save_to(preferences_path, preferences) # a failed save only means the hint shows again next time
+	_preferences_save_pending = false
+	Preferences.save_to(preferences_path, preferences)
 
 
 ## UI-16: one update check per launch, only on the interactive route, only in exported builds (a development run
@@ -4582,7 +4589,7 @@ func open_pause() -> void:
 		return
 	if flight == null or pause_menu != null or _quit_audio_pending:
 		return
-	_flush_first_flight_hint()
+	_flush_preferences()
 	_release_controller_holds()
 	var session: Node = flight.session
 	session.cancel_calibration()
@@ -5191,7 +5198,7 @@ func _commit_return_to_workshop() -> void:
 
 
 func _exit_tree() -> void:
-	_flush_first_flight_hint()
+	_flush_preferences()
 	if _rotorcraft_prewarm == 1:
 		ResourceLoader.load_threaded_get(ROTORCRAFT_SESSION) # drain the UI-39-S9 loader thread before release
 		_rotorcraft_prewarm = 2
@@ -6102,7 +6109,7 @@ func _flight_identity(trial: bool) -> String:
 
 ## End a flight or return from a trial only after a trace is saved or explicitly resolved.
 func end_flight() -> void:
-	_flush_first_flight_hint()
+	_flush_preferences()
 	if _loading_active:
 		cancel_flight_loading()
 		return

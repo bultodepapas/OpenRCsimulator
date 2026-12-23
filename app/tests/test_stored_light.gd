@@ -45,7 +45,7 @@ func _run() -> void:
 		_check_step(next, current)
 		changes += int(next != current)
 		current = next
-	_check("dusk moves through single powers of two", changes >= 10 and changes <= 18 and current > 60000.0, "%d changes, %.0f" % [changes, current])
+	_check("dusk moves through single powers of two", changes >= 10 and changes <= 18 and current == StoredLight.MAX_GAIN, "%d changes, %.0f" % [changes, current])
 	for bad: float in [NAN, INF, 0.0, -1.0]:
 		_check("an invalid exposure keeps the factor (%s)" % bad, StoredLight.gain_for(bad, 64.0) == 64.0)
 	var owner := World.OwnedWorldEnvironment.new()

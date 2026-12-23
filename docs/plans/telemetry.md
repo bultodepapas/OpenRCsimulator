@@ -71,7 +71,7 @@ The purpose is to use consenting observations to investigate slow configurations
 Changes that need coordination:
 
 - **Godot minor version:** update the generator, client constant and receiver together. Otherwise admission fails closed.
-- **New stock vehicle:** add a reviewed wire ID, or it reports as `unknown`. Deploy a receiver that accepts the new schema before tagging. The contract gained Big Gasser 123 and Mega Stick IDs on 16–18 December, and this repository holds no receiver deployment receipt newer than 12 December. Confirm the installed schema digest and record it under TELEM-21-R1.
+- **New stock vehicle:** add a reviewed wire ID, or it reports as `unknown`. Deploy a receiver that accepts the new schema before tagging. The contract gained Big Gasser 123 and Mega Stick IDs on 16–18 December and Sendero 318 on 23 December, and this repository holds no receiver deployment receipt newer than 12 December. Confirm the installed schema digest and record it under TELEM-21-R1.
 - **AppRoot:** renew the [companion source pins](../COMPANION-ARCHITECTURE.md) where they apply.
 
 <a id="completion-plan-telem-1626"></a>

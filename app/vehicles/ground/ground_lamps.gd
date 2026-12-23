@@ -60,6 +60,12 @@ static func low_beam(parent: Node3D, label: String, aperture: Vector3, tint: Col
 	return spot(parent, label, aperture, aim, tint, range_m, 26.0, 18.0, 8.0)
 
 
+## Compatibility and Mobile light one mesh with at most eight spots, and drop the rest without a warning. Beside the
+## field floods, a truck with five spots lost a headlight to its own faint tail pool. The lens still glows without it.
+static func tail_pool_fits() -> bool:
+	return RenderingServer.get_current_rendering_method() == "forward_plus"
+
+
 static func energy(candela: float) -> float:
 	return candela / CANDELA_PER_UNIT
 

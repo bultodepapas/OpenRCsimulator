@@ -5,6 +5,7 @@ extends Node3D
 signal activity_reset
 
 const LANDING_SETTLE_TICKS := 120
+const Wheel := preload("res://input/wheel.gd")
 const Session = preload("res://sim/ground_vehicle/session.gd")
 const Driver = preload("res://input/ground_vehicle_input.gd")
 const Registry = preload("res://input/controller_registry.gd")
@@ -174,6 +175,7 @@ var _lighting := {}
 var _environment: Environment
 var _sun: DirectionalLight3D
 var _field_node: Node3D
+var _lake_ambience: AudioStreamPlayer3D
 ## VQ-RT: this activity's optional ray tracing (render/ray_tracing/flight_session.gd, shared by every vehicle family).
 var _ray_tracing := RayTracingSession.new()
 var _presentation_context := {}
@@ -537,6 +539,7 @@ func _attach_airfield(field_node: Node3D) -> void:
 		return
 	add_child(field_node)
 	_field_node = field_node
+	_lake_ambience = LakeWorld.ambience_player(field_node)
 	var ground_material := RcGroundMaterial.configure_field(field_node)
 	if _course.has("track"):
 		var track_view := TrackView.build(_course, _render_road, ground_material, {track_bands = true})
@@ -962,6 +965,8 @@ func _process(delta: float) -> void:
 	visual.root.transform = Frames.root_transform(basis, target, visual_cg)
 	_update_camera(target, basis, delta, dashboard.menu_visible)
 	World.update(_environment, 37.0 + session.time_s(), Vector3.ZERO, target, camera)
+	if is_instance_valid(_lake_ambience):
+		_lake_ambience.stream_paused = session.paused or not enable_audio
 	var telemetry: Dictionary = session.telemetry_snapshot()
 	telemetry.surface_id = _drawn_surface(drawn[0], drawn[1]).surface_id
 	telemetry["service_stationary"] = session.nitro_service_stationary()
@@ -1222,9 +1227,7 @@ func handle_action(action: String) -> void:
 				_effects.refresh_lights(_last_controls)
 				dashboard.update_lights(_effects.headlights_enabled, _effects.auxiliary_enabled, _effects.neon_enabled)
 		"record":
-			if session.recording:
-				_finish_recording()
-			elif not session.has_unexported_recording():
+			if not session.recording and not session.has_unexported_recording():
 				if session.start_recording():
 					_record_export_pending = false
 					_last_export = {}
@@ -1232,7 +1235,7 @@ func handle_action(action: String) -> void:
 				else:
 					dashboard.message("Recording could not start. Reset the run and try again.", "No se pudo iniciar la grabación. Reinicia el recorrido e inténtalo de nuevo.")
 			else:
-				_finish_recording()
+				_save_recording()
 		"save":
 			if _checkpoint_writer != null: return
 			dashboard.message("Saving the current run…", "Guardando el recorrido actual…")
@@ -1353,18 +1356,56 @@ func _publish_checkpoint(job: CheckpointWriter, destination: String, error: Erro
 func _move_checkpoint_file(from: String, to: String) -> Error:
 	return DirAccess.rename_absolute(from, to)
 
+## Stop the recording and leave it saved before a reset, repair or departure replaces it. Waits for the files.
 func _finish_recording() -> bool:
 	if not is_instance_valid(session):
 		return false
+	if _recording_save_polled():
+		return _publish_recording_save(session.finish_recording_export())
+	if not _stop_recording():
+		return true
+	return _publish_recording_save(session.export_recording(_recording_name()))
+
+
+## The driver's own stop and save: the files are written on a worker while the car keeps driving.
+func _save_recording() -> void:
+	if _recording_save_polled() or not _stop_recording():
+		return
+	var started: Dictionary = session.begin_recording_export(_recording_name())
+	if not started.ok:
+		_publish_recording_save(started)
+		return
+	get_tree().process_frame.connect(_poll_recording_save)
+	dashboard.message("Saving the recording…", "Guardando la grabación…")
+
+
+func _poll_recording_save() -> void:
+	if not session.recording_export_running():
+		_publish_recording_save(session.finish_recording_export())
+
+
+func _recording_save_polled() -> bool:
+	return is_inside_tree() and get_tree().process_frame.is_connected(_poll_recording_save)
+
+
+## Whether a stopped recording is left to export.
+func _stop_recording() -> bool:
 	if session.recording:
 		session.stop_recording()
-	if not session.has_unexported_recording():
-		_record_export_pending = false
+	_record_export_pending = session.has_unexported_recording()
+	if not _record_export_pending:
 		_set_record_button_idle()
-		return true
-	_record_export_pending = true
-	var name := "%s-%d-%d" % [vehicle_id, int(Time.get_unix_time_from_system()), Time.get_ticks_msec()]
-	_last_export = session.export_recording(name)
+	return _record_export_pending
+
+
+func _recording_name() -> String:
+	return "%s-%d-%d" % [vehicle_id, int(Time.get_unix_time_from_system()), Time.get_ticks_msec()]
+
+
+func _publish_recording_save(result: Dictionary) -> bool:
+	if _recording_save_polled():
+		get_tree().process_frame.disconnect(_poll_recording_save)
+	_last_export = result
 	if not _last_export.ok:
 		open_garage()
 		if is_instance_valid(dashboard):
@@ -1533,6 +1574,9 @@ func _start_ray_tracing() -> void:
 func _exit_tree() -> void:
 	if _damage_view != null:
 		_damage_view.finish_pending()
+	if _recording_save_polled():
+		get_tree().process_frame.disconnect(_poll_recording_save)
+		if is_instance_valid(session): session.finish_recording_export()
 	if _checkpoint_writer != null:
 		# Managed navigation drains a requested save. A forced detach cancels publication and owns cleanup.
 		var job := _checkpoint_writer
@@ -1617,5 +1661,6 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventMouseMotion and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
 		camera_rig.drag(event.relative)
 	elif event is InputEventMouseButton and event.pressed:
-		if event.button_index == MOUSE_BUTTON_WHEEL_UP: camera_rig.zoom(0.9)
-		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN: camera_rig.zoom(1.1)
+		var notches: float = Wheel.notches(event)
+		if event.button_index == MOUSE_BUTTON_WHEEL_UP: camera_rig.zoom(pow(0.9, notches))
+		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN: camera_rig.zoom(pow(1.1, notches))

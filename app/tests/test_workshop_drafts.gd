@@ -5,6 +5,8 @@ const Store = preload("res://workshop/store.gd")
 const Bundle = preload("res://workshop/bundle.gd")
 const Compiler = preload("res://workshop/compiler.gd")
 const Dependencies = preload("res://workshop/dependencies.gd")
+const Catalog = preload("res://app_state/aircraft_catalog.gd")
+const AirshipCatalog = preload("res://vehicles/airship/airship_catalog.gd")
 const BASE_PATH: String = "res://data/aircraft/jensen_ugly_stik_60.json"
 
 var _library_root: String = ""
@@ -73,6 +75,7 @@ func _initialize() -> void:
 	_test_fault_matrix(build, editor, variant)
 	_test_discard_collision_preflight()
 	_test_compare_and_swap(build, editor)
+	_test_every_family(editor)
 	_finish()
 
 
@@ -184,6 +187,34 @@ func _test_surface_control_pending_buffer(build: Dictionary, editor: Dictionary)
 		and loaded_buffers.get("control_multiplier_elevator", "") == pending_text)
 	var discarded: Dictionary = DraftStore.discard_snapshot(_surface_root)
 	_check("surface-control recovery fixture can be discarded", discarded.ok and discarded.discarded)
+
+
+## Recovery and the portable bundle serve every Workshop family: the blimp has its own data reader, compiler version and
+## customization module, and overlay families keep their slots outside the shared registry.
+func _test_every_family(editor: Dictionary) -> void:
+	for id: String in ["rc-blimp-5m", "moonrunner-x99", "stik-electric-6s"]:
+		var path: String = AirshipCatalog.DATA_PATH if AirshipCatalog.is_stock_id(id) else str(Catalog.entry(id).data)
+		var library := _library_root + "_" + id
+		var drafts := _draft_root + "_" + id
+		var saved: Dictionary = Store.save_variant("Family fixture", id, FileAccess.get_file_as_bytes(path), Compiler.defaults(), "", library)
+		_check(id + " fixture saves", bool(saved.get("ok", false)), str(saved.get("errors", [])))
+		if not bool(saved.get("ok", false)):
+			continue
+		var build: Dictionary = _ui_build(saved.variant)
+		for i in 3: # the second and third save rotate the primary and the backup
+			var state := editor.duplicate(true)
+			state.name = "Edit %d" % i
+			var snapshot: Dictionary = DraftStore.save_snapshot(drafts, build, state)
+			_check("%s draft %d saves" % [id, i], bool(snapshot.get("ok", false)), str(snapshot.get("errors", [])))
+		var loaded: Dictionary = DraftStore.load_snapshot(drafts)
+		_check(id + " draft can be restored", bool(loaded.get("ok", false)) and bool(loaded.get("compatible", false))
+			and loaded.editor.name == "Edit 2" and loaded.payload.base_bytes == build.base_bytes, str(loaded.get("compatibility_errors", [])))
+		var exported: Dictionary = Bundle.export_variant(saved.variant)
+		var imported: Dictionary = Bundle.import_variant(exported.get("bytes", PackedByteArray()), library)
+		_check(id + " exports and imports", bool(exported.get("ok", false)) and bool(imported.get("ok", false)),
+			str(exported.get("errors", [])) + str(imported.get("errors", [])))
+		_remove_tree(library)
+		_remove_tree(drafts)
 
 
 func _test_stale_dependencies(build: Dictionary, editor: Dictionary, variant: Dictionary) -> void:

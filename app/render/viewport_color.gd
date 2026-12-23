@@ -9,6 +9,14 @@ static func configure(viewport: Viewport) -> void:
 		viewport.use_hdr_2d = true
 
 
+## LGT-04: at night the sky covers only a few of the 255 display levels, so its steps can be seen. Forward+ and Mobile
+## then dither by less than one level after the tone curve. Compatibility already dithers its sky, and the fixed Day
+## keeps its exact image. Called when a sky is built or edited, because a change reallocates the scene buffers.
+static func dither_night_sky(viewport: Viewport, time_of_day: bool) -> void:
+	if viewport != null and RenderingServer.get_rendering_device() != null and viewport.use_debanding != time_of_day:
+		viewport.use_debanding = time_of_day
+
+
 ## HDR viewport readback is linear. Encode before quantizing to 8-bit display PNG/JPEG.
 ## This is capture-only work; SDR images retain their existing bytes and ownership.
 static func display_image(source: Image, linear_hdr: bool) -> Image:

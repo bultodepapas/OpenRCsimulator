@@ -12,6 +12,7 @@ var _reserve := NAN
 var _reserve_estimated := false
 var _empty := false
 var _face_key: Array = []
+var _subtitle_color := Color.TRANSPARENT
 var _motion_time := -INF
 var _tilt := 0.0
 var _velocity := 0.0
@@ -120,7 +121,10 @@ func refresh(t: Dictionary, system: String, peak: float, battery: Dictionary, fu
 		# Restore the ordinary subtitle when a refuel changes only usable fuel.
 		subtitle.text = tr("Tank level · remaining fuel")
 		subtitle.tooltip_text = subtitle.text
-	subtitle.add_theme_color_override("font_color", LOW_COLOR if available and (empty or fuel.get("low_fuel", false)) else MUTED)
+	var subtitle_color: Color = LOW_COLOR if available and (empty or fuel.get("low_fuel", false)) else MUTED
+	if subtitle_color != _subtitle_color: # an override reshapes the label even when the color is the same
+		_subtitle_color = subtitle_color
+		subtitle.add_theme_color_override("font_color", subtitle_color)
 	_update_motion(t, available)
 
 

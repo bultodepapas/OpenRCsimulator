@@ -38,6 +38,7 @@ func _run() -> void:
 	await ui.tap(KEY_T)
 	check("Pilot shows both recordings", main.recorder.recording and main._flight_log_label.text.contains("Trace REC") and main._flight_log_label.text.contains("F10"))
 	await ui.tap(KEY_T)
+	while main.recorder.saving(): await process_frame
 	check("Pilot confirms the saved trace", main._flight_log_label.text.contains("trace saved"))
 	await ui.tap(KEY_F10)
 	check("F10 stops", not main.flight_log.recording)

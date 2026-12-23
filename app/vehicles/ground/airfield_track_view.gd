@@ -9,6 +9,7 @@ const Scenery := preload("res://scenery/scenery.gd")
 const TRACK_FURNITURE := preload("res://vehicles/ground/track_furniture.gd")
 const TRACK_SERVICE := preload("res://vehicles/ground/track_service_detail.gd")
 const MARK_PAINT := preload("res://vehicles/ground/track_mark_paint.gdshader")
+const TRACK_VEGETATION := preload("res://vehicles/ground/track_vegetation.gd")
 const SAFETY_PAINT := preload("res://vehicles/ground/track_safety_paint.gdshader")
 const TRACK_BARRIER := preload("res://assets/landscape/track-barrier/concrete-road-barrier-lod2.glb")
 const TRACK_TYRE := preload("res://assets/landscape/track-tyre/old-tyre-1k.glb")
@@ -17,7 +18,10 @@ const GRID_STEP_M := 0.10
 ## Extra samples keep the steep outer lip within the 8 mm drive-view tolerance.
 const BANKED_GRID_STEP_M := 0.08
 ## The flight view keeps its coarser dirt grid and shares the same bridge batch.
-const FLIGHT_GRID_STEP_M := 0.20
+const FLIGHT_GRID_STEP_M := 0.21
+## RCV-52: the relief casts its shadow from a coarse copy sunk below the lit surface, so slopes never shade themselves.
+const SHADOW_GRID_STEP_M := 0.32
+const SHADOW_SINK_M := 0.04
 ## Flight profile visibility: fine hardware fades out by these camera distances (m); see _apply_flight_ranges.
 const FLIGHT_FINE_RANGE_M := 30.0
 const FLIGHT_LABEL_RANGE_M := 45.0
@@ -89,6 +93,8 @@ static func build(course: Dictionary, road: Callable, ground_material: ShaderMat
 		surface.material_override = material
 		surface.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		root.add_child(surface)
+		if TRACK.sculpted(track):
+			_add_relief_shadow(root, track, road)
 	# The eight carries its flush rubber edging and start grid in the road material.
 	if not TRACK.is_eight(track):
 		if flight:
@@ -111,6 +117,7 @@ static func build(course: Dictionary, road: Callable, ground_material: ShaderMat
 		_apply_flight_ranges(root)
 	if TRACK.is_eight(track):
 		_add_infield_contacts(root, track, road)
+	TRACK_VEGETATION.add(root, track, road, cache_key)
 	return root
 
 
@@ -287,11 +294,17 @@ static func _dirt_mesh(track: Dictionary, road: Callable, step: float, cache_key
 	var access_reach := float(track.access.width_m) * 0.5 + shoulder
 	var access_min := float(track.access.north_min_m) - shoulder
 	var access_max := float(track.access.north_max_m) + shoulder
-	var eight := track_bands and TRACK.is_eight(track)
+	var eight := TRACK.is_eight(track)
 	var grass_slalom: bool = track.get("infield_line") == "grass_slalom"
 	var length := float(track.half_straight_m)
 	var sine := radius / length if eight else 0.0
 	var cosine := sqrt(1.0 - sine * sine)
+	# RCV-52: grassed relief joins the mesh although it carries no dirt coverage.
+	var sculpted := TRACK.sculpted(track) and TRACK.is_eight(track)
+	var mounds := _mound_cells(track, norths, easts) if sculpted else PackedByteArray()
+	var turn_start := float(track.half_straight_m) - 2.0
+	var lip := radius + float(track.lane_width_m) * 0.5
+	var foot := lip + float(track.get("berm_back_m", 0.0))
 	var columns_e := PackedFloat64Array()
 	var end_squared := PackedFloat64Array()
 	var access_column := PackedByteArray()
@@ -320,7 +333,18 @@ static func _dirt_mesh(track: Dictionary, road: Callable, step: float, cache_key
 		var high := outer * outer - n * n
 		for ei in range(columns):
 			var from_trail := absf(easts[ei] - trail_e) * trail_scale if wear > 0.0 else INF
-			if track_bands and from_trail > 0.88 and not (in_access and access_column[ei]):
+			var raised := false
+			if sculpted:
+				raised = mounds[ni * columns + ei] == 1
+				if not raised and columns_e[ei] > turn_start:
+					# Distance across the outer embankment, on the tangent or on the arc.
+					if columns_e[ei] * cosine + absf(n) * sine < length * cosine:
+						var beyond := absf(n) * cosine - columns_e[ei] * sine + radius
+						raised = beyond > lip and beyond < foot
+					else:
+						var squared := end_squared[ei] + n * n
+						raised = squared > lip * lip and squared < foot * foot
+			if track_bands and not raised and from_trail > 0.88 and not (in_access and access_column[ei]):
 				if eight and columns_e[ei] * cosine + absf(n) * sine < length * cosine:
 					if absf(absf(n) * cosine - columns_e[ei] * sine) > margin:
 						continue
@@ -332,7 +356,7 @@ static func _dirt_mesh(track: Dictionary, road: Callable, step: float, cache_key
 				var rut := 1.0 - smoothstep(0.045, 0.20, absf(from_trail - 0.245))
 				var scuff := 1.0 - smoothstep(0.27, 0.88, from_trail)
 				coverage = maxf(coverage, wear * (0.51 * scuff + 0.37 * rut))
-			if coverage <= 0.0001 or not _valid_height(sample):
+			if (coverage <= 0.0001 and not raised) or not _valid_height(sample):
 				continue
 			remap[ni * columns + ei] = vertices.size()
 			vertices.append(Vector3(easts[ei], float(sample.height_m) + 0.002, -norths[ni]))
@@ -365,6 +389,23 @@ static func _dirt_mesh(track: Dictionary, road: Callable, step: float, cache_key
 	indices.resize(cursor)
 	if indices.is_empty():
 		return null
+	if sculpted:
+		# A thin mound rim can hold single points that close no quad. Drop them from the buffer.
+		var used := PackedInt32Array()
+		used.resize(vertices.size())
+		for index in indices: used[index] = 1
+		var kept := 0
+		for index in vertices.size():
+			if used[index] == 0: continue
+			vertices[kept] = vertices[index]
+			normals[kept] = normals[index]
+			colors[kept] = colors[index]
+			used[index] = kept
+			kept += 1
+		for index in indices.size(): indices[index] = used[indices[index]]
+		vertices.resize(kept)
+		normals.resize(kept)
+		colors.resize(kept)
 	var arrays: Array = []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = vertices
@@ -379,6 +420,86 @@ static func _dirt_mesh(track: Dictionary, road: Callable, step: float, cache_key
 	return mesh
 
 
+## Grid points inside a mound, plus one step so its flat rim closes on the surrounding turf.
+static func _mound_cells(track: Dictionary, norths: Array[float], easts: Array[float]) -> PackedByteArray:
+	var cells := PackedByteArray()
+	cells.resize(norths.size() * easts.size())
+	var step_n := norths[1] - norths[0]
+	var step_e := easts[1] - easts[0]
+	var rim := maxf(step_n, step_e)
+	for mound: Dictionary in track.get("mounds", []):
+		var along := float(mound.along_m)
+		var across := float(mound.across_m)
+		var reach := along + rim
+		for ni in range(maxi(0, ceili((mound.north_m - reach - norths[0]) / step_n)),
+				mini(norths.size() - 1, floori((mound.north_m + reach - norths[0]) / step_n)) + 1):
+			var dn := norths[ni] - float(mound.north_m)
+			for ei in range(maxi(0, ceili((mound.east_m - reach - easts[0]) / step_e)),
+					mini(easts.size() - 1, floori((mound.east_m + reach - easts[0]) / step_e)) + 1):
+				var de := easts[ei] - float(mound.east_m)
+				var a := (dn * float(mound.dir_north) + de * float(mound.dir_east)) / (along + rim)
+				var b := (de * float(mound.dir_north) - dn * float(mound.dir_east)) / (across + rim)
+				if a * a + b * b < 1.0:
+					cells[ni * easts.size() + ei] = 1
+	return cells
+
+
+## Low-cost caster for the banks and hills. It holds only cells that stand clear of the field.
+static func _add_relief_shadow(root: Node3D, track: Dictionary, road: Callable) -> void:
+	var bounds := _bounds(track)
+	var norths := _coordinates(bounds.north_min_m, bounds.north_max_m, SHADOW_GRID_STEP_M)
+	var easts := _coordinates(bounds.east_min_m, bounds.east_max_m, SHADOW_GRID_STEP_M)
+	var vertices := PackedVector3Array()
+	var highest := PackedFloat32Array()
+	for north in norths:
+		for east in easts:
+			var sample := _sample(road, east, north)
+			var height := float(sample.height_m) if _valid_height(sample) else 0.0
+			vertices.append(Vector3(east, height - SHADOW_SINK_M, -north))
+			highest.append(height)
+	var indices := PackedInt32Array()
+	var columns := easts.size()
+	# A chord across a hollow lies above the ground. Sink each point by its local curvature.
+	for ni in range(1, norths.size() - 1):
+		for ei in range(1, columns - 1):
+			var at := ni * columns + ei
+			var bend := 0.0
+			for step: int in [1, columns, columns + 1, columns - 1]:
+				bend = maxf(bend, absf(highest[at + step] - 2.0 * highest[at] + highest[at - step]))
+			vertices[at].y -= 0.5 * bend
+	for ni in range(norths.size() - 1):
+		for ei in range(columns - 1):
+			var a := ni * columns + ei
+			var c := a + columns
+			if minf(minf(highest[a], highest[a + 1]), minf(highest[c], highest[c + 1])) < 0.14:
+				continue
+			indices.append_array(PackedInt32Array([a, c, a + 1, a + 1, c, c + 1]))
+	if indices.is_empty(): return
+	# Drop the unused grid points, so the caster's bounds stay tight.
+	var new_index := {}
+	var packed := PackedVector3Array()
+	for i in indices.size():
+		var old := indices[i]
+		if not new_index.has(old):
+			new_index[old] = packed.size()
+			packed.append(vertices[old])
+		indices[i] = new_index[old]
+	var arrays: Array = []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = packed
+	arrays[Mesh.ARRAY_INDEX] = indices
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	var caster := MeshInstance3D.new()
+	caster.name = "ReliefShadow"
+	caster.mesh = mesh
+	var material := StandardMaterial3D.new()
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	caster.material_override = material
+	caster.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	root.add_child(caster)
+
+
 static func _bounds(track: Dictionary) -> Dictionary:
 	var cn := float(track.get("center_north_m", 45.0))
 	var ce := float(track.get("center_east_m", 0.0))
@@ -389,6 +510,7 @@ static func _bounds(track: Dictionary) -> Dictionary:
 	var nmax := cn + radius + margin
 	var emin := ce - half - radius - margin
 	var emax := ce + half + radius + margin
+	var relief := TRACK.bounds_ne(track) if TRACK.sculpted(track) else PackedFloat64Array()
 	var access: Variant = track.get("access", {})
 	if typeof(access) == TYPE_DICTIONARY:
 		nmin = minf(nmin, float(access.get("north_min_m", cn)) - margin)
@@ -400,6 +522,13 @@ static func _bounds(track: Dictionary) -> Dictionary:
 	var technical := float(track.get("technical_width_m", 3.8)) * 0.5 + float(track.get("shoulder_m", 1.2))
 	nmin = minf(nmin, cn - technical)
 	nmax = maxf(nmax, cn + technical)
+	if not relief.is_empty():
+		return {
+			"north_min_m": maxf(20.0, minf(nmin, relief[0])),
+			"north_max_m": maxf(nmax, relief[1]),
+			"east_min_m": minf(emin, relief[2]),
+			"east_max_m": maxf(emax, relief[3]),
+		}
 	return {
 		"north_min_m": maxf(20.0, nmin),
 		"north_max_m": minf(55.0, nmax),

@@ -11,6 +11,7 @@ const R := preload("res://workshop/creator/result.gd")
 const Setup := preload("res://workshop/creator/clearview/setup.gd")
 const VisualBuilder := preload("res://workshop/creator/visual_builder.gd")
 const InspectedSource := preload("res://workshop/creator/inspected_source.gd")
+const Projected := preload("res://render/projected_shadow.gd")
 
 const DONOR_ID := "xcell-60-research"
 const OFFER := "Fly as a helicopter (X-Cell .60 donor)"
@@ -114,6 +115,24 @@ static func rotor_parts(root: Node3D) -> Dictionary:
 			if kind >= 0 and _family(root, node.get_parent(), prefixes) < 0:
 				parts[key][kind].append(node)
 	return parts
+
+
+## SA-19 for a donor rotor: the discs never cast, and a blade casts only while show_rotors() shows it. The planar cue
+## reads live visibility from the mesh itself, so blades grouped under a named parent stay out instead of freezing on
+## the ground. A rotor without both kinds of part is never switched and keeps its whole silhouette.
+static func tag_shadow(parts: Dictionary) -> void:
+	for key: String in ["main", "tail"]:
+		var groups: Array = parts.get(key, [[], []])
+		if (groups[0] as Array).is_empty() or (groups[1] as Array).is_empty():
+			continue
+		for disc: Node3D in groups[0]:
+			disc.set_meta(Projected.EXCLUDED_META, true)
+		for blade: Node3D in groups[1]:
+			if blade is MeshInstance3D and blade.find_children("*", "MeshInstance3D", true, false).is_empty():
+				blade.set_meta(Projected.ARTICULATED_META, true)
+				blade.set_meta(Projected.ROTOR_META, true)
+			else:
+				blade.set_meta(Projected.EXCLUDED_META, true)
 
 
 ## ClearView shows a rotor's disc parts while it turns and its blades while it is slow. Presentation only:

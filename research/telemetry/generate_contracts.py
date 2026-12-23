@@ -27,7 +27,7 @@ FIXED_WING_VEHICLES = [
 ]
 VEHICLES = [
     "none", "custom", "unknown", *FIXED_WING_VEHICLES, "xcell-60-research",
-    "openrc-fpv5-x1", "rc-blimp-5m", "mt8-bisonte", "monster-car-2",
+    "openrc-fpv5-x1", "rc-blimp-5m", "mt8-bisonte", "monster-car-2", "sendero-318",
 ]
 GPU_FAMILIES = [
     "nvidia_gtx", "nvidia_rtx", "amd_radeon", "intel_arc",

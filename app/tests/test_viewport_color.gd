@@ -111,6 +111,12 @@ func _test_actual_renderer_configuration() -> void:
 	viewport.use_hdr_2d = true
 	ViewportColor.configure(viewport)
 	_check("configuration preserves an existing HDR setting", viewport.use_hdr_2d)
+	ViewportColor.dither_night_sky(viewport, true)
+	_check("a Field World sky is dithered only by a renderer that stores light first",
+		viewport.use_debanding == (RenderingServer.get_rendering_device() != null))
+	ViewportColor.dither_night_sky(viewport, false)
+	_check("the fixed Day is never dithered", not viewport.use_debanding)
+	ViewportColor.dither_night_sky(null, true)
 	viewport.free()
 
 

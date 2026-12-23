@@ -8,6 +8,7 @@ extends RefCounted
 
 const Compiler := preload("res://workshop/airship_compiler.gd")
 const Catalog := preload("res://vehicles/airship/airship_catalog.gd")
+const AirshipData := preload("res://physics/airship/airship_data.gd")
 
 const DESCRIPTOR_FORMAT := "openrc-airship-workshop v1"
 const DEPENDENCIES_FORMAT := "openrc-airship-workshop-dependencies v1"
@@ -18,6 +19,15 @@ const DESCRIPTOR_KEYS := ["format", "base_id", "base_sha256", "presentation"]
 
 static func is_base(base: Dictionary) -> bool:
 	return Compiler.is_family(base)
+
+
+static func is_stock_id(base_id: String) -> bool:
+	return Catalog.is_stock_id(base_id)
+
+
+## The family's closed reader, as AircraftData.validate_and_derive is for airplanes: {ok, errors, ...}.
+static func validate_base(base: Dictionary) -> Dictionary:
+	return AirshipData.parse(base.duplicate(true))
 
 
 static func is_descriptor(value: Variant) -> bool:

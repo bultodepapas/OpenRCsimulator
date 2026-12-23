@@ -766,7 +766,10 @@ func summary(aircraft_id: String = "", period: String = "session") -> Dictionary
 	var key := aircraft_id + ":" + period
 	if not _summary_cache.has(key):
 		_update_active()
-		var result: Dictionary = load("res://statistics/reducer.gd").query(data, aircraft_id, period, "", false)
+		# Every flight event clears this cache: validating the whole history again here would stall the frame. Only a
+		# read-only store can hold records this build did not validate when it opened or appended them.
+		var trusted: bool = not persistent or store.writable
+		var result: Dictionary = load("res://statistics/reducer.gd").query(data, aircraft_id, period, "", false, trusted)
 		_summary_cache[key] = _summary_entry(result, aircraft_id, {"id": str(_active_record.get("id", "")),
 			"aircraft_id": _aircraft_id, "seconds": float(_active_record.get("airborne_seconds", 0.0))})
 	var cached: Dictionary = _summary_cache[key]

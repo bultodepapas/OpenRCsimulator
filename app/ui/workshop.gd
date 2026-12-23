@@ -17,7 +17,6 @@ const LibrarySearch := preload("res://workshop/library_search.gd")
 const ProfileTransfer := preload("res://workshop/profile_transfer.gd")
 const Presentation := preload("res://workshop/presentation.gd")
 const PresentationRebind := preload("res://workshop/presentation_rebind.gd")
-const Customization := preload("res://render/aircraft_customization.gd")
 const CustomizationPanel := preload("res://ui/workshop_customization.gd")
 const LightingPanel := preload("res://ui/workshop_lighting.gd")
 ## UI-40j: task order — how it looks, how it flies, then lights, smoke, sound and the comparison.
@@ -3549,12 +3548,12 @@ func _autosave_draft() -> bool:
 			set_note("Automatic draft recovery is unavailable for this older build. Save a copy to keep your changes.")
 			return false
 		var pinned_recipe: Dictionary = baseline_recipe
-		if baseline_compiler != Compiler.version_for_recipe(pinned_recipe):
+		if baseline_compiler != Compiler.version_for(_base, pinned_recipe):
 			set_note("Automatic draft recovery is unavailable for this older build. Save a copy to keep your changes.")
 			return false
 	# Recovery is a detached candidate. Keep the library pin on the loaded build,
 	# but bind this snapshot to the current evaluator for its edited recipe.
-	build.compiler = Compiler.version_for_recipe(_recipe)
+	build.compiler = Compiler.version_for(_base, _recipe)
 	var state := _recovery_editor_state()
 	var snapshot := {"build": build, "editor": state}
 	if snapshot == _recovery_last: return true
@@ -3799,14 +3798,4 @@ func _refresh_recovery_after_conflict() -> void:
 
 
 func _describe_customization(base_id: String) -> Dictionary:
-	if AirshipCatalog.is_stock_id(base_id):
-		return AirshipFamily.customization()
-	if base_id in ["moonrunner-x99", "stik-electric-6s"]:
-		var overlay_path := "res://aircraft/customization_overlay.gd"
-		if not ResourceLoader.exists(overlay_path):
-			return {"ok": false, "errors": PackedStringArray(["Overlay customization resolver is unavailable."])}
-		var overlay: Script = load(overlay_path)
-		if overlay == null or not overlay.has_method("describe"):
-			return {"ok": false, "errors": PackedStringArray(["Overlay customization resolver cannot be loaded."])}
-		return overlay.describe(base_id)
-	return Customization.describe(base_id)
+	return Store._resolve_customization_bindings(base_id)

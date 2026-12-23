@@ -42,6 +42,7 @@ Write no C++ for a performance batch until all five hold. A batch that fails rul
 | 1 | [NK-10](#nk-10--cost-ledger) | A measured split of every tick and frame into kernel, crossing, callback, transaction and observer time | Instrument and rows exist for the Windows workstation, [uranio](../research/native-kernel/NK-10/README.md#linux-host-rows-3-december), [megatron](../research/native-kernel/NK-10/README.md#megatron-rows-3-december) and the [M1](../research/native-kernel/NK-10/README.md#m1-rows-3-december). [Linux hull rows](#nk-10--cost-ledger) include timer controls. [Windows production timings](../research/native-kernel/NK-10/2026-12-22-fwu-windows.md) cover four regimes. Detailed Windows hull costs, lake, active-wake loads, further electrical events and rendered frame costs remain open. NK-12 needs cost observations on and a rendered session |
 | 1 | [NK-13](#nk-13--kernel-engineering-baseline) | Pinned flags, protected inlining, warnings, sanitizers and allocation rules for the kernel | Flags and inlining pinned and confirmed by Windows and two Linux builds; CI and macOS pending. The allocation-free steady tick landed with its counter ([record](../research/native-kernel/NK-13/README.md)) and the [audit](../research/native-kernel/NK-13/audit.md) is recorded. Open: warnings as errors, a reproducible library, the thread contract, a Linux or macOS probe |
 | 2 | [NK-11](#nk-11--one-tick-one-context) | A steady tick with no kernel-to-GDScript re-entry and no rebuilt plans | Absorbs NK-6x, NK-6y and the tick side of NK-5h-R2. Landed and on by default: NK-11d, the guard call, pre-tick answers, `rotor_momentum`, the tick context, the clear marker, the [electric](../research/native-kernel/NK-11/README.md#nk-11a--the-electric-step-plan-bound-at-installation) and [glow](../research/native-kernel/NK-11/README.md#nk-11a--the-glow-step-plan-bound-at-installation) plans, the [guard leaf references](../research/native-kernel/NK-11/README.md#guard-leaf-references--packed-leaves-of-read-only-parents-compared-through-held-references), the collision-world and weather freezes and the [glow finish with the engine off](../research/native-kernel/NK-11/README.md#nk-11g--the-glow-finish-answered-with-the-engine-off). Qualified on Windows, Linux and the M1; on Linux the ten switches together save 22–102 µs per tick and every measured row stands at 94–131 µs ([final rows](../research/native-kernel/NK-10/README.md#final-rows-4-december)). Open: the post-tick contact step and the 70–75 µs of each tick spent outside the kernel and its callbacks |
+| 1 | [NK-15](#nk-15--club-circuit-terrain) | Default Club flights on the native stage: the RC car circuit's relief in the kernel | Not started. Measured first row below; design needs an owner decision because it changes the [circuit rule](../decisions/ground-contact.md) |
 | 2 | [NK-12](#nk-12--one-endpoint-record) | One native evaluation of each published endpoint, read by every consumer | Absorbs NK-7n and NK-7o. [Inventory](../research/native-kernel/NK-12/README.md) written; not priced, not started |
 | 3 | [NK-M1](#nk-m1--mac-guard-and-setup) | Mac start guard without per-tick serialization; setup priced against the loading target | Start guard and leaf watch landed and measured on the M1: the Mac guard fell from 35.5–38.9 to 13.1–13.6 µs per tick ([record](../research/native-kernel/NK-M1/README.md)). Setup not started. DT-MAC owners |
 | 3 | [NK-14](#nk-14--exactness-tax) | A measured decision on the cost of left-first scalar arithmetic | Closed at the spike: [record](../research/native-kernel/NK-14/README.md) |
@@ -104,6 +105,30 @@ The [design inventory](../research/native-kernel/NK-12/README.md) lists every en
 - **Unchanged conditions.** Every answer keeps the [published-endpoint conditions](../learnings/physics.md#native-answers-for-published-endpoints); each refusal reaches the unchanged reference.
 
 **Done when:** the whole consumer output is byte-identical with the record on, off and full-reference, in the air, on the ground, beyond terrain reach, over lake-covered ground and in spatial weather, including a stale or unavailable endpoint; hand-over and rendered PCM match the reference with a running voice; `pre_step_air` runs at most once per published endpoint by counter; hand-over cost per frame is reported separately from worker cost per block; the ledger delta clears rule 4.
+
+### NK-15 · Club circuit terrain
+
+**Problem.** The RC car circuit is Automatic, which means on, in every menu flight at Club. `FlightSession._prepare_stage_backend` refuses native whenever a circuit is installed, so an ordinary flight runs the GDScript reference for its whole length, even far from the circuit. Tours, traces and benchmarks leave the circuit off, so their native rows do not describe that flight.
+
+Physics cost per tick, 23 December 2026, on the Linux development VM. Headless, two sessions of the same aircraft stepped in 24 interleaved blocks of 20 ticks, level at 30 m, no input, no presentation. Both sessions ended in the same state, bit for bit.
+
+| Aircraft | Native, circuit off: median (min) | Reference, circuit on: median (min) | At 60 FPS, 4 ticks per frame |
+| --- | --- | --- | --- |
+| Ugly Stik | 101 (88) µs | 1365 (1245) µs | 0.4 → 5.5 ms |
+| P-51D | 153 (134) µs | 2339 (2031) µs | 0.6 → 9.4 ms |
+| Extra 300S | 158 (140) µs | 3088 (2690) µs | 0.6 → 12.4 ms |
+
+These rows come from a shared VM. They establish the size of the gap; they are not Gate P rows. Player hardware has not been measured.
+
+**Direction.** Give the kernel the relief itself. [airfield_geometry.hpp](../../research/rc-monster-truck/native/src/airfield_geometry.hpp) already samples the same course in C++ for the ground vehicles; share that one implementation instead of writing a second.
+
+1. Decode the installed circuit at preparation, and put its identity in the configuration guard and the backend text.
+2. Apply it wherever the reference composes terrain: wheels, compressions, substep counts, ground effect and the dirt sweep. Then remove the `_rc_track` refusals in [flight_session.gd](../../app/sim/flight_session.gd) one consumer at a time.
+3. Requalify on Windows, Linux and macOS. Until then a refused preparation keeps today's reference path.
+
+Switching backend during a flight, native away from the circuit and reference near it, was considered as a shortcut. It is not recommended: a flight log and its checkpoints pin one backend for the whole flight.
+
+**Done when:** states, contacts, logs and checkpoints match the reference bit for bit airborne, rolling, on every relief feature and across the circuit's bounds, for each installed aircraft family; a changed circuit is refused before use; a default Club flight reports the native backend; and the table above is repeated on player hardware.
 
 ### NK-13 · Kernel engineering baseline
 

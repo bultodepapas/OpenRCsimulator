@@ -100,12 +100,16 @@ func _run() -> void:
 			_check("repeated render frames do not replay touch audio", director.audio._rng.state == sound_state)
 			session.hold("scuff-regression")
 			for frame in 12: director.update(1.0 / 60.0)
+			_check("a hold freezes touch dust without a crash", director.effects.emitters.all(
+				func(p: CPUParticles3D) -> bool: return p.speed_scale == 0.0))
 			_check("a hold does not repeat scuffs or marks", director.scuffs._serial == serial and director.effects._mark_index == marks_before)
 			session.release("scuff-regression")
 			# Releasing a shell hold deliberately leaves the simulator paused until resume.
 			session.sim.set_paused(false)
 			director.update(1.0 / 60.0)
 			_check("resume without a new tick does not repeat a touch", director.scuffs._serial == serial)
+			_check("touch dust moves again after the hold", director.effects.emitters.all(
+				func(p: CPUParticles3D) -> bool: return p.speed_scale == 1.0))
 			_check("feedback does not change the solver checkpoint", session.sim.checkpoint() == checkpoint)
 			director.reset()
 			director.update(session.sim.dt())

@@ -206,6 +206,8 @@ func update(pose: PackedFloat64Array, mount_frd: PackedFloat64Array, delta: floa
 		return
 	if sun_afterimage:
 		camera.set_meta(CameraSettings.SUN_AFTERIMAGE_META, VIEWS[view] == "pilot")
+	# Undeclared optics count as the pilot's eye, whose sun veil rebuilds the skyline as the camera travels.
+	camera.set_meta(&"openrc_optics", "eye" if VIEWS[view] == "pilot" else "lens")
 	var position := PackedFloat64Array([pose[0], pose[1], pose[2]])
 	var attitude := pose.slice(6, 10)
 	var target := Frames.ned_to_render([pose[0], pose[1], pose[2]])

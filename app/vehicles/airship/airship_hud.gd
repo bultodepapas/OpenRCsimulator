@@ -262,11 +262,15 @@ var menu_visible: bool:
 		return menu_backdrop != null and menu_backdrop.visible
 
 
+var _menu_reason := ""
+
+
 func show_menu(reason: String, can_resume: bool) -> void:
 	menu_backdrop.show()
 	readout.get_parent().hide()
 	help.hide()
 	message.hide()
+	_menu_reason = reason
 	menu_reason.text = reason
 	resume_button.disabled = not can_resume
 	(resume_button if can_resume else menu.find_child("Restart", true, false)).grab_focus()
@@ -285,7 +289,7 @@ func hide_menu() -> void:
 
 func flash(text: String, seconds := 4.0) -> void:
 	if menu_visible:
-		menu_reason.text = text
+		menu_reason.text = _menu_reason + "\n" + text # a note never replaces why the flight is held
 	message.text = text
 	_message_until_usec = Time.get_ticks_usec() + roundi(seconds * 1_000_000.0)
 

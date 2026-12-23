@@ -146,9 +146,14 @@ static func _build_uncached(field: Dictionary, scenery: Dictionary, lights: Dict
 	_add_scenery(proxies, scenery, support_surfaces, parked_info)
 	_add_lights(proxies, lights)
 	_add_rc_track(proxies, rc_track)
+	var venue_error := _add_race_venue(proxies, field, scenery.get("race_venue", {}))
+	if not venue_error.is_empty():
+		return _failure(venue_error)
 	var result := _index_proxies(proxies)
-	if result.ok and scenery.has("club_pits"):
-		result.world.club_pits = scenery.club_pits.duplicate()
+	if result.ok and (scenery.has("club_pits") or scenery.has("race_venue")):
+		result.world.club_pits = scenery.get("club_pits", {}).duplicate()
+		if scenery.has("race_venue"):
+			result.world.club_pits.race_venue = scenery.race_venue.duplicate()
 	return result
 
 
@@ -562,6 +567,35 @@ static func _add_rc_track(proxies: Array[Dictionary], track: Dictionary) -> void
 			float(item.north), float(item.east), -(float(item.up) + float(item.height) * 0.5),
 			float(item.width), float(item.height), float(item.length), float(item.heading_deg))
 		proxies.back()["damage_profile"] = str(item.damage_profile)
+
+
+## DR-41: the drone race ground's props, and its course gates unless the quad's session owns them.
+static func _add_race_venue(proxies: Array[Dictionary], field: Dictionary, installed: Dictionary) -> String:
+	if installed.is_empty():
+		return ""
+	var RaceVenue := ClubPits.RaceVenue
+	var loaded: Dictionary = RaceVenue.load_version(int(installed.version))
+	if not loaded.ok:
+		return "race venue refused: " + "; ".join(loaded.errors)
+	for prop: Dictionary in loaded.venue.props:
+		for part: Array in RaceVenue.parts(str(prop.kind)):
+			_placement_box(proxies, "race:%s:%s" % [prop.id, part[0]], "race_venue", str(part[0]), str(part[7]),
+				float(prop.north_m), float(prop.east_m), float(prop.heading_deg), [part[1], part[2], part[3]],
+				[part[4], part[5], part[6]], 1.0, 0.0)
+			proxies.back()["damage_profile"] = str(part[8])
+	if not installed.gates:
+		return ""
+	var resolved: Dictionary = RaceVenue.course(loaded.venue, field)
+	if not resolved.ok:
+		return "race venue course refused: " + "; ".join(resolved.errors)
+	for gate: Dictionary in resolved.course.gates:
+		for index: int in gate.frames.size():
+			var box: Dictionary = gate.frames[index]
+			_add_box_at_down(proxies, "race:gate:%s:%d" % [gate.id, index], "race_venue", "gate_frame", RaceVenue.LIGHT,
+				float(box.north), float(box.east), float(box.down), 2.0 * float(box.half_z), 2.0 * float(box.half_down),
+				2.0 * float(box.half_x), float(box.heading_deg))
+			proxies.back()["damage_profile"] = "none"
+	return ""
 
 
 static func _add_field_tree_proxies(proxies: Array[Dictionary], id: String, north: float, east: float,

@@ -4,7 +4,9 @@ const Catalog := preload("res://app_state/aircraft_catalog.gd")
 const Customization := preload("res://render/aircraft_customization.gd")
 const Trial := preload("res://workshop/trial.gd")
 const Presentation := preload("res://workshop/presentation.gd")
+const Store := preload("res://workshop/store.gd")
 const FINITE_GLOW_ID := "stik-glow-61fx-2t"
+const OVERLAY_ID := "stik-electric-6s"
 
 var checks := 0
 var failures := 0
@@ -123,14 +125,40 @@ func _run() -> void:
 
 	flight.queue_free()
 	await process_frame
+	await _test_overlay_family_smoke()
 	_finish()
 
 
-func _start_trial(frozen: Dictionary, args: PackedStringArray) -> Node:
+## An overlay family's slots are not in the shared registry; its flight must use the airplane it built.
+func _test_overlay_family_smoke() -> void:
+	var bindings: Dictionary = Store._resolve_customization_bindings(OVERLAY_ID).get("bindings", {})
+	var show: Array = bindings.get("smoke_slots", []).filter(func(slot: Dictionary) -> bool: return str(slot.kind) == "show")
+	check("overlay family declares a show smoke slot", not show.is_empty())
+	if show.is_empty():
+		return
+	var profile: Dictionary = Presentation.defaults(bindings)
+	profile.smoke = [_smoke_entry(str(show[0].id))]
+	var frozen: Dictionary = Trial.freeze({
+		"base_id": OVERLAY_ID,
+		"base_bytes": FileAccess.get_file_as_bytes(Catalog.entry(OVERLAY_ID).data),
+		"recipe": {},
+		"presentation_profile": profile,
+	})
+	check("overlay family smoke freezes for a trial", bool(frozen.get("ok", false)), str(frozen.get("errors", [])))
+	if not bool(frozen.get("ok", false)):
+		return
+	var flight: Node = await _start_trial(frozen, PackedStringArray(["--smoke-pump=on"]), OVERLAY_ID)
+	check("overlay family flies with its show smoke", str(flight.get("startup_error")).is_empty()
+		and flight.get("_profile_smoke") != null, str(flight.get("startup_error")))
+	flight.queue_free()
+	await process_frame
+
+
+func _start_trial(frozen: Dictionary, args: PackedStringArray, id := FINITE_GLOW_ID) -> Node:
 	var flight: Node = load("res://main.tscn").instantiate()
 	flight.set_user_args(args)
 	flight.set("workshop_trial", frozen.duplicate(true))
-	flight.set("aircraft_id", FINITE_GLOW_ID)
+	flight.set("aircraft_id", id)
 	flight.set("interactive_start", true)
 	flight.set("start_choice", "airborne")
 	flight.set("crash_effects_enabled", false)

@@ -81,8 +81,8 @@ func _run() -> void:
 	root.add_child(sim)
 	_test_recorder(AirRecorder.new(sim), sim, "trace")
 	_test_recorder(HeliRecorder.new(sim), sim, "helicopter")
-	_test_input(AirInput.new(), AirRecorder.new(sim), sim, "trace")
-	_test_input(HeliInput.new(), HeliRecorder.new(sim), sim, "helicopter")
+	await _test_input(AirInput.new(), AirRecorder.new(sim), sim, "trace")
+	await _test_input(HeliInput.new(), HeliRecorder.new(sim), sim, "helicopter")
 	_test_publication()
 	sim.free()
 	await _test_recovery_ui()
@@ -114,6 +114,15 @@ func _test_recorder(recorder: RefCounted, sim: FakeSimulation, prefix: String) -
 	var first := _path(recorder.note)
 	var first_bytes := FileAccess.get_file_as_bytes(first)
 	check(prefix + " complete first output and old files survive", first_bytes.size() > 100 and FileAccess.get_file_as_string(flat) == "legacy" and FileAccess.get_file_as_string(occupied.path_join(prefix + ".csv")) == "prior")
+	recorder.start({"test": "first"})
+	recorder.stop_in_background()
+	check(prefix + " background save keeps the recording until collected", recorder.saving() and recorder.has_unsaved_recording()
+		and not recorder.discard_unsaved(recorder.recording_generation))
+	check(prefix + " a caller that needs the file waits for it", recorder.stop() == OK and not recorder.saving()
+		and not recorder.has_unsaved_recording())
+	var background := FileAccess.get_file_as_bytes(_path(recorder.note))
+	check(prefix + " saving again writes the same bytes", recorder.stop() == OK and not background.is_empty()
+		and FileAccess.get_file_as_bytes(_path(recorder.note)) == background)
 	recorder.start({"test": "second"})
 	check(prefix + " second save succeeds at identical timestamp", recorder.stop() == OK)
 	var second := _path(recorder.note)
@@ -167,6 +176,10 @@ func _test_input(flight: Node, recorder: RefCounted, sim: FakeSimulation, prefix
 	var generation: int = recorder.recording_generation
 	var original := _rows(recorder, prefix)
 	flight._unhandled_input(event) # T stops and the automatic write fails.
+	check(prefix + " T during the save keeps the recording and starts nothing", recorder.saving() and recorder.has_unsaved_recording())
+	flight._unhandled_input(event)
+	check(prefix + " the pending save still owns the first generation", recorder.saving() and recorder.recording_generation == generation)
+	while recorder.saving(): await process_frame
 	flight._unhandled_input(event) # T retries; failure must retain the first generation.
 	check(prefix + " actual T handler preserves failed recording", not recorder.recording and recorder.recording_generation == generation and _rows(recorder, prefix) == original and recorder.has_unsaved_recording())
 	recorder.output_dir = folder.path_join(prefix + "-input-success")

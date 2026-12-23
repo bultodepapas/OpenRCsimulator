@@ -142,6 +142,26 @@ func _run() -> void:
 	await process_frame
 	check(silk.get_shader_parameter("motion") != frozen, "flight resumes paint motion")
 	check(not activity.session.paused and activity.session.sim.tick > paused_tick, "explicit resume continues the flight")
+	# The menu of a finished flight keeps its cause: focus and controller changes are external, and only Restart is left.
+	activity.session.crash = {"tick": activity.session.sim.tick}
+	activity.session.pause("Tree strike")
+	activity._on_crash("Tree strike")
+	var cause: String = activity.hud.menu_reason.text
+	root.propagate_notification(NOTIFICATION_APPLICATION_FOCUS_OUT)
+	activity.input.source_generation += 1
+	activity._source_changed(activity.input.source_generation - 1)
+	check("Tree strike" in cause and activity.hud.menu_reason.text == cause and activity.hud.resume_button.disabled,
+		"losing focus or the controller keeps the crash reason on screen")
+	activity.handle_action("resume")
+	check(activity.hud.menu_reason.text == cause, "the pause key keeps the crash reason: " + activity.hud.menu_reason.text)
+	activity.hud.flash("Recording stopped")
+	check(activity.hud.menu_reason.text == cause + "\nRecording stopped", "a note joins the crash reason: " + activity.hud.menu_reason.text)
+	activity.scripted_sticks = Callable() # scripted flights keep the people at rest
+	await process_frame
+	await process_frame
+	check(is_equal_approx(activity._people_watch._last_sim_s, activity.session.sim.time()), "people at the field follow the blimp")
+	check(activity._lake_ambience == null or activity._lake_ambience.stream_paused, "the lake is silent behind the menu")
+	activity.session.crash = {}
 	app.flight_loading_enabled = false
 	activity.handle_action("home")
 	for i in 8:

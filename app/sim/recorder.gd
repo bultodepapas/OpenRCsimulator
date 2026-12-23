@@ -4,6 +4,10 @@ extends RefCounted
 
 const Trace := preload("res://sim/trace.gd")
 const ManualTraceSave := preload("res://sim/manual_trace_save.gd")
+const SaveWorker := preload("res://sim/trace_save_worker.gd")
+
+## A background save reported its result in `note`.
+signal save_finished
 
 var trace := Trace.new()
 var recording := false
@@ -12,6 +16,8 @@ var recording_generation := 0
 ## Result of the last save, for the panel ("" before any).
 var note := ""
 var _unsaved := false
+var _save := SaveWorker.new()
+var _background_error: Error = OK
 var _sim: Node
 var _mass_sample: Callable
 
@@ -54,6 +60,10 @@ func start(meta: Dictionary, use_chunks := false) -> void:
 ## Saves to `path`, by default user://traces/ (on Linux: ~/.local/share/godot/app_userdata/OpenRC Simulator/traces/).
 func stop(path := "") -> Error:
 	recording = false
+	if _save.running():
+		_save.finish()
+		if path == "":
+			return _background_error
 	var err: Error
 	if path == "":
 		var result := _save_automatic()
@@ -61,6 +71,29 @@ func stop(path := "") -> Error:
 		path = result.path
 	else:
 		err = trace.save(path)
+	return _publish(err, path)
+
+
+## The pilot's own stop: save like stop(), without holding the frame. The recording stays unsaved until it is written.
+func stop_in_background() -> void:
+	if _save.running():
+		return
+	recording = false
+	note = "saving trace…"
+	if not _save.start(_save_automatic, _background_saved):
+		stop()
+
+
+func saving() -> bool:
+	return _save.running()
+
+
+func _background_saved(result: Dictionary) -> void:
+	_background_error = _publish(result.error, result.path)
+	save_finished.emit()
+
+
+func _publish(err: Error, path: String) -> Error:
 	if err == OK:
 		_unsaved = false
 		trace.mark_saved()
@@ -80,7 +113,7 @@ func has_unsaved_recording() -> bool:
 
 
 func discard_unsaved(expected_generation: int) -> bool:
-	if recording or not _unsaved or expected_generation != recording_generation:
+	if recording or _save.running() or not _unsaved or expected_generation != recording_generation:
 		return false
 	var clear_error := trace.clear()
 	if clear_error != OK:
@@ -94,9 +127,15 @@ func discard_unsaved(expected_generation: int) -> bool:
 	return true
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		_save.abandon()
+
+
 ## Stops listening to the simulation (a recorder made for one scripted flight).
 func detach() -> void:
 	recording = false
+	_save.finish()
 	if _sim.stepped.is_connected(_on_stepped):
 		_sim.stepped.disconnect(_on_stepped)
 

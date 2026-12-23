@@ -1340,6 +1340,7 @@ func _prepare_flight() -> void:
 		latency_marker_enabled = true
 		latency_patch.closed.connect(func() -> void: set_latency_marker_enabled(false))
 	recorder = Recorder.new(session.sim, session.electrical_state, session.mass_properties)
+	recorder.save_finished.connect(_update_flight_log_label)
 	session.resetting.connect(_on_resetting)
 	if str(args.get("soundscape", "on")) == "legacy" and session.aircraft.ok and not _scripted and session.aircraft.model.propulsion.get("kind", "glow_prop") != "electric_prop":
 		_engine_audio = EngineSound.create(_airplane.root, session.sim, session.aircraft.model.propulsion.max_rpm)
@@ -1364,11 +1365,14 @@ func _prepare_flight() -> void:
 	if not profile_smoke_entries.is_empty():
 		if str(args.get("smoke", "on")) != "off":
 			_smoke_key_on = str(args.get("smoke-pump", "off")) == "on"
-			var described := AircraftCustomization.describe(aircraft_id)
+			# The slots of the airplane just built: overlay families are not in the shared registry.
+			var smoke_bindings: Dictionary = _airplane.get("customization_bindings", {})
+			if smoke_bindings.is_empty():
+				smoke_bindings = AircraftCustomization.describe(aircraft_id).get("bindings", {})
 			_profile_smoke = ProfileSmoke.new()
 			_profile_smoke.name = "Smoke"
 			add_child(_profile_smoke)
-			if not described.get("ok", false) or not _profile_smoke.configure(selected_smoke_profile, described.get("bindings", {})):
+			if smoke_bindings.is_empty() or not _profile_smoke.configure(selected_smoke_profile, smoke_bindings):
 				startup_error = "The aircraft smoke profile is no longer available."
 				return
 			_profile_smoke.play()
@@ -2571,8 +2575,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				session.resume()
 			KEY_T:
 				if recorder.recording:
-					recorder.stop()
-				elif not _scripted:
+					recorder.stop_in_background()
+				elif not _scripted and not recorder.saving():
 					recorder.start(_trace_meta(), true)
 				if flight_log != null:
 					_update_flight_log_label()

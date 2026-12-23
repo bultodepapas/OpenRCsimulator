@@ -1,6 +1,7 @@
 # HELI-16: complete rotorcraft telemetry; no airplane engine/servo column aliases.
 extends RefCounted
 const ManualTraceSave=preload("res://sim/manual_trace_save.gd")
+const SaveWorker=preload("res://sim/trace_save_worker.gd")
 const ChunkStore=preload("res://sim/trace_chunk_store.gd")
 
 class FlightRows extends RefCounted:
@@ -188,6 +189,8 @@ var recording: bool=false
 var recording_generation: int=0
 var note: String=""
 var _unsaved: bool=false
+var _save: SaveWorker=SaveWorker.new()
+var _background_error: Error=OK
 var _recording_error: String=""
 var _sim: Node
 var _controls: Callable
@@ -223,6 +226,9 @@ func start(meta: Dictionary,use_chunks: bool=false) -> void:
  _record(_sim.tick,_sim.time(),_sim.state,_sim.last_loads,_sim.inputs,_sim.aux)
 func stop(path: String="") -> Error:
  recording=false
+ if _save.running():
+  _save.finish()
+  if path.is_empty(): return _background_error
  if not _recording_error.is_empty():
   note="helicopter trace rejected: %s"%_recording_error
   print(note)
@@ -238,6 +244,23 @@ func stop(path: String="") -> Error:
   path=result.path
  else:
   error=trace.save(path)
+ return _publish(error,path)
+
+## The pilot's own stop: save like stop(), without holding the frame. The recording stays unsaved until it is written.
+func stop_in_background() -> void:
+ if _save.running(): return
+ recording=false
+ if not _recording_error.is_empty() or trace.row_count()==0:
+  stop()
+  return
+ note="saving helicopter trace…"
+ if not _save.start(_save_automatic,_background_saved): stop()
+func saving() -> bool: return _save.running()
+func _background_saved(result: Dictionary) -> void: _background_error=_publish(result.error,result.path)
+func _notification(what: int) -> void:
+ if what==NOTIFICATION_PREDELETE: _save.abandon()
+
+func _publish(error: Error,path: String) -> Error:
  if error==OK:
   trace.mark_saved()
   _unsaved=false
@@ -253,7 +276,7 @@ func stop(path: String="") -> Error:
 func _save_automatic() -> Dictionary: return ManualTraceSave.save(trace,"helicopter")
 func has_unsaved_recording() -> bool: return _unsaved
 func discard_unsaved(expected_generation: int) -> bool:
- if recording or not _unsaved or expected_generation!=recording_generation: return false
+ if recording or _save.running() or not _unsaved or expected_generation!=recording_generation: return false
  var error: Error=trace.clear()
  if error!=OK:
   note="helicopter trace discard failed: %d"%error
@@ -267,6 +290,7 @@ func discard_unsaved(expected_generation: int) -> bool:
  return true
 func detach() -> void:
  recording=false
+ _save.finish()
  if _sim.stepped.is_connected(_record): _sim.stepped.disconnect(_record)
 func seconds() -> float: return maxi(0,trace.row_count()-1)*_sim.dt()
 func _record(tick: int,t: float,body: PackedFloat64Array,loads: PackedFloat64Array,inputs: PackedFloat64Array,_aux: PackedFloat64Array) -> void:

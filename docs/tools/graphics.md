@@ -66,6 +66,27 @@ Complete assertion inventory and performance qualification remain pending, as do
   - A fresh checkout or app copy must be imported first (see the [index rules](README.md#rules-for-every-tool)).
   - For a before/after pair, copy `app/` to `tmp/cand/app/` and symlink the repository's `assets/` to `tmp/cand/assets` (the app reads `res://../assets/`); otherwise the copy exits 30 with "authoring source is missing". Run the engine and visual venv from the repository root.
 
+## Lighting reference set
+
+- **Purpose:** show one lighting change at every hour, with numbers beside the images. Three tools: the full scene, a small scene that checks only how night light is stored, and a GPU cost table.
+- **When:** before and after a change to a light, a sky, exposure, an unshaded shader or a tone curve.
+- **Command:**
+  ```sh
+  "$(app/get-godot.sh)" --path app --rendering-method gl_compatibility --script res://tests/capture_lighting.gd -- \
+    --out="$PWD/tmp/lighting-after" --times=day,night --subjects=field,crash,mt8-bisonte
+  "$(app/get-godot.sh)" --path app --rendering-method forward_plus --script res://tests/capture_stored_light.gd -- \
+    --out="$PWD/tmp/stored-light"
+  "$(app/get-godot.sh)" --path app --rendering-method forward_plus --resolution 1920x1080 \
+    --script res://tests/benchmark_lighting.gd -- --out="$PWD/tmp/lighting-cost.json"
+  ```
+- **Result:** PNG images and `report.json`. For each view it gives the share of near-white and near-black pixels, the mean level and the exposure. `cards` holds grey-card readings in scene units, before the tone curve. The stored-light check exits nonzero if a light source misses the factor.
+- **Gotchas:**
+  - The output directory must not exist. [capture_lighting.gd](../../app/tests/capture_lighting.gd) and [capture_stored_light.gd](../../app/tests/capture_stored_light.gd) list every time and option.
+  - `--sun=2` is the control: it doubles the direct light and the card readings must show it.
+  - Each full-scene process needs about 2 GB. On a small machine run two at most; four were killed for lack of memory.
+  - [benchmark_lighting.gd](../../app/tests/benchmark_lighting.gd) needs a real GPU and the machine to itself. Discard a row when `steady` is false: the GPU clock moved during it. [First results](../research/dynamic-lighting/phase-0-2026-12-22.md#cost-baseline-lgt-06)
+  - Forward+ and Mobile need Vulkan or Metal. Mesa's software Vulkan driver is enough for the small scene (about one minute), not for the full one.
+
 ## Compare captures
 
 - **Purpose:** decide whether two capture sets differ.

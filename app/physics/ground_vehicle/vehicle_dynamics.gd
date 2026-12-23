@@ -271,6 +271,8 @@ static func prepare_airfield_geometry(surfaces: PackedFloat64Array, track: Dicti
 	var method := "prepare_airfield_geometry"
 	if eight:
 		method = "prepare_banked_eight_geometry" if track.has("east_lip_m") else "prepare_figure_eight_geometry"
+		# RCV-52: an extension without the earthworks would drop the mounds and back slope.
+		if track.has("berm_back_m") or track.has("mounds"): method = "prepare_sculpted_eight_geometry"
 		if not native.has_method(method): return null
 	var prepared: Variant
 	if not lake.is_empty() and native.has_method("prepare_lake_geometry"):

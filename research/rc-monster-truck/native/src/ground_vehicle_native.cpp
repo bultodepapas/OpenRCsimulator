@@ -57,6 +57,40 @@ bool read_number(const godot::Dictionary &dictionary, const char *key, double &o
 	return std::isfinite(out);
 }
 
+// RCV-52 grassed relief. All four keys arrive together; bounds and stacking
+// limits belong to AirfieldTrack.valid, which admits every session track.
+bool read_earthworks(const godot::Dictionary &dictionary, openrc::airfield_geometry::Track &track) {
+	using namespace openrc::airfield_geometry;
+	if (!dictionary.has("berm_back_m") && !dictionary.has("mounds") &&
+			!dictionary.has("relief_margin_m") && !dictionary.has("mound_cap_m")) return true;
+	double cap = 0.0;
+	if (!track.figure_eight || !read_number(dictionary, "berm_back_m", track.berm_back) ||
+			!read_number(dictionary, "relief_margin_m", track.relief_margin) ||
+			!read_number(dictionary, "mound_cap_m", cap) ||
+			track.berm_back < track.shoulder || track.berm_back > 6.0 ||
+			track.relief_margin < track.berm_back || track.relief_margin > 8.0 || cap < 0.0 || cap > 3.0) return false;
+	const godot::Variant value = lookup(dictionary, "mounds");
+	if (value.get_type() != godot::Variant::ARRAY) return false;
+	const godot::Array mounds = static_cast<godot::Array>(value);
+	if (mounds.size() > static_cast<int64_t>(kMaximumMounds)) return false;
+	for (int64_t index = 0; index < mounds.size(); ++index) {
+		const godot::Variant entry = mounds[index];
+		if (entry.get_type() != godot::Variant::DICTIONARY) return false;
+		const godot::Dictionary item = static_cast<godot::Dictionary>(entry);
+		Mound &mound = track.mounds[track.mound_count];
+		if (!read_number(item, "north_m", mound.north) || !read_number(item, "east_m", mound.east) ||
+				!read_number(item, "height_m", mound.height) || !read_number(item, "along_m", mound.along) ||
+				!read_number(item, "across_m", mound.across) || !read_number(item, "dir_north", mound.axis_north) ||
+				!read_number(item, "dir_east", mound.axis_east) ||
+				mound.height <= 0.0 || mound.height > 2.0 || mound.across < 0.5 ||
+				mound.along < mound.across || mound.along > 8.0 ||
+				std::fabs(mound.axis_north * mound.axis_north + mound.axis_east * mound.axis_east - 1.0) > 1.0e-9) return false;
+		++track.mound_count;
+	}
+	track.sculpted = true;
+	return true;
+}
+
 // Only decode geometry fields. Track metadata, walls and spawns are handled by
 // their existing callers; an unsupported shape falls back to the reference.
 bool read_airfield_track(const godot::Dictionary &dictionary, openrc::airfield_geometry::Track &track,
@@ -128,7 +162,7 @@ bool read_airfield_track(const godot::Dictionary &dictionary, openrc::airfield_g
 			++track.feature_count;
 		}
 	}
-	return true;
+	return read_earthworks(dictionary, track);
 }
 
 bool read_airfield_coordinates(const godot::Variant &north_value, const godot::Variant &east_value,
@@ -1033,6 +1067,8 @@ protected:
 		// Older extensions silently decode the eight as an oval. Advertise the updated decoder explicitly.
 		godot::ClassDB::bind_method(godot::D_METHOD("prepare_figure_eight_geometry", "surfaces", "track"), &OpenRCGroundVehicleNative::prepare_airfield_geometry);
 		godot::ClassDB::bind_method(godot::D_METHOD("prepare_banked_eight_geometry", "surfaces", "track"), &OpenRCGroundVehicleNative::prepare_airfield_geometry);
+		// RCV-52: this name marks an extension that also samples the earthworks.
+		godot::ClassDB::bind_method(godot::D_METHOD("prepare_sculpted_eight_geometry", "surfaces", "track"), &OpenRCGroundVehicleNative::prepare_airfield_geometry);
 		godot::ClassDB::bind_method(godot::D_METHOD("prepare_lake_geometry", "surfaces", "track", "lake"), &OpenRCGroundVehicleNative::prepare_lake_geometry);
 		godot::ClassDB::bind_method(godot::D_METHOD("integrate_body", "state", "model", "controls", "road_stage",
 				"dt", "substeps", "first"), &OpenRCGroundVehicleNative::integrate_body);

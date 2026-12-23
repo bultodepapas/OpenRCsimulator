@@ -46,7 +46,7 @@ fails the required marker check.
 
 ## Prepared airfield geometry
 
-Current builds also expose `prepare_airfield_geometry(surface_rects, track)`. It validates and copies the legacy float64 surface table and the track's geometry once, returning a session-owned `OpenRCAirfieldGeometry` context. `sample(north, east)` returns separate dry terrain and track overlay channels; it does not cache coordinates or sampled values. The optional stateless `sample_airfield_geometry` entry exercises the same calculations with per-call decoding for comparison checks. Unsupported preparation returns null, and malformed queries return an empty dictionary.
+Current builds also expose `prepare_airfield_geometry(surface_rects, track)`. It validates and copies the legacy float64 surface table and the track's geometry once, returning a session-owned `OpenRCAirfieldGeometry` context. `sample(north, east)` returns separate dry terrain and track overlay channels; it does not cache coordinates or sampled values. The optional stateless `sample_airfield_geometry` entry exercises the same calculations with per-call decoding for comparison checks. Unsupported preparation returns null, and malformed queries return an empty dictionary. A course with `mounds` or `berm_back_m` needs `prepare_sculpted_eight_geometry`, which adds the [RCV-52 earthworks](../../../docs/research/rc-monster-truck/RCV-52/README.md) to the figure eight. A build without that method leaves the course on the script samplers.
 
 Ground sessions opt into `AirfieldCourse.prepare_road`, which owns a separate snapshot of the sampler inputs, including explicit copies of packed leaves. Public `AirfieldCourse.sample` and the default `Environment.course_road` continue to observe their caller's current course.
 

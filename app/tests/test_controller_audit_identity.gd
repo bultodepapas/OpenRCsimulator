@@ -114,6 +114,36 @@ func _run() -> void:
 	service.free()
 	clean()
 
+	# A twin gamepad renews the flying pad's generation: its live-connection verifier must follow, or its input is refused.
+	var pad := func(id: int) -> Dictionary:
+		return {"id": id, "name": "Twin pad", "raw_name": "Twin pad", "guid": "twin-pad-guid", "vendor_id": 1118,
+			"product_id": 654, "kind": "gamepad", "known": true, "serial_number": ""}
+	observed = [pad.call(1)]
+	service = Service.new()
+	service.store = Service.Store.new(PATH, LEGACY)
+	service.enumerate_devices = func() -> Array: return observed
+	service.refresh()
+	session = FakeSession.new()
+	service.attach_session(session)
+	check("twin pad fixture selects the first pad", service.select_devices(1, -1) and session.radio.connected)
+	var verifier_current := func() -> bool:
+		var bound: Array = session.radio.confirmed_gamepad_connection.get_bound_arguments()
+		return bound == [1, service.registry.connection_generation(1)]
+	var single: int = service.registry.connection_generation(1)
+	observed.append(pad.call(2))
+	service.refresh()
+	check("the twin renews the flying pad's generation", service.registry.connection_generation(1) > single)
+	check("the flying pad stays verified when a twin arrives", session.radio.connected and verifier_current.call())
+	service.registry.disconnect_device(2)
+	check("the flying pad stays verified when the twin leaves", session.radio.connected and verifier_current.call())
+	service.registry.disconnect_device(1)
+	check("losing the flying pad never verifies another connection", service.registry.selected_device_id("flight") == -1
+		and not session.radio.connected)
+	service.attach_session(null)
+	session.free()
+	service.free()
+	clean()
+
 	# Family duplicates do not prevent matching a distinct, serial-qualified V2 profile.
 	var strong := Profile.defaults("radio", "radio_custom")
 	strong.association = {"guid": "duplicate-radio-guid", "vendor_id": 4617, "product_id": 20308, "serial_number": "serial-A"}

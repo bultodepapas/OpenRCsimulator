@@ -360,8 +360,11 @@ void fragment() {
 	// End the bank lighting before the last stepped grid cell. Apply field
 	// relief only to the exposed turf side, before the shared detail normals.
 	float exposed_turf = 0.0;
+	float bank_steepness = 0.0;
+	if (rc_track_surface) bank_steepness = 1.0 - (mat3(INV_VIEW_MATRIX) * normalize(NORMAL)).y;
 	if (rc_track_surface && rc_coverage < 0.38) {
-		exposed_turf = 1.0 - smoothstep(0.12, 0.38, rc_coverage);
+		// RCV-52: grassed banks and mounds keep the normal of their own slope.
+		exposed_turf = (1.0 - smoothstep(0.12, 0.38, rc_coverage)) * (1.0 - smoothstep(0.012, 0.05, world_pos.y));
 		vec3 field_up = (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz;
 		NORMAL = normalize(mix(NORMAL, field_up, exposed_turf));
 	}
@@ -435,7 +438,8 @@ void fragment() {
 	if (rc_track_surface) {
 		track_pixel = max(length(turf_dx), length(turf_dy));
 		lane_profile = rc_lane_profile(world_pos.xz, turf_dx, turf_dy);
-		dirt_weight = rc_surface_enabled ? rc_shoulder(world_pos.xz, rc_coverage, track_pixel, col)
+		dirt_weight = rc_surface_enabled ? rc_shoulder(world_pos.xz, rc_coverage, track_pixel, lane_profile.x,
+				world_pos.y, bank_steepness, col)
 			: smoothstep(0.0, 1.0, rc_coverage);
 	}
 	ALBEDO = col;
@@ -484,10 +488,13 @@ void fragment() {
 			ROUGHNESS = mix(ROUGHNESS, clamp(dirt_roughness, 0.65, 1.0), dirt_weight);
 			rc_soil_specular = dirt_weight;
 			if (rc_track_surface) {
-				rc_track_surface_finish(world_pos.xz, turf_dx, turf_dy, lane_profile, d,
-					rc_coverage, VIEW_MATRIX, ALBEDO, NORMAL, ROUGHNESS);
+				vec2 damp = rc_damp(world_pos.xz, lane_profile.x, track_pixel, world_pos.y);
+				rc_track_surface_finish(world_pos.xz, turf_dx, turf_dy, lane_profile, d, dirt_weight,
+					damp, world_pos.y, VIEW_MATRIX, ALBEDO, NORMAL, ROUGHNESS);
 				rc_track_paint_lane(world_pos.xz, lane_profile, track_pixel,
-					rc_coverage, ALBEDO, ROUGHNESS);
+					dirt_weight, ALBEDO, ROUGHNESS);
+				// Puddles mirror the sky. Every other ground pixel keeps zero ambient reflection.
+				SPECULAR = damp.y > 0.0 ? 0.5 * damp.y * dirt_weight * mix(0.35, 1.0, rc_open_sky(world_pos.xz)) : 0.0;
 			}
 		}
 	}
@@ -535,7 +542,7 @@ void light() {
 		float nl = max(dot(NORMAL, LIGHT), 0.0);
 		float nv = max(dot(NORMAL, VIEW), 0.001);
 		float nh = max(dot(NORMAL, half_vector), 0.0);
-		float vh = max(dot(VIEW, half_vector), 0.0);
+		float vh = clamp(dot(VIEW, half_vector), 0.0, 1.0);
 		float a2 = pow(ROUGHNESS, 4.0);
 		float denominator = nh * nh * (a2 - 1.0) + 1.0;
 		float distribution = a2 / max(PI * denominator * denominator, 0.0001);

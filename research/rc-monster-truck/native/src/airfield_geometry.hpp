@@ -15,6 +15,7 @@ namespace openrc::airfield_geometry {
 constexpr std::size_t kSurfaceStride = 6;
 constexpr std::size_t kMaximumSurfaceRows = 4096;
 constexpr std::size_t kMaximumFeaturesPerGroup = 16;
+constexpr std::size_t kMaximumMounds = 32;
 constexpr double kTau = 6.2831853071795864769;
 constexpr double kEdgeBlend = 0.5;
 
@@ -27,6 +28,17 @@ struct Feature {
 	double descent = 0.0;
 	double width = 0.0;
 	double diagonal = 0.0;
+};
+
+// RCV-52: AirfieldTrack._mound_sample. The axis is a unit north/east vector.
+struct Mound {
+	double north = 0.0;
+	double east = 0.0;
+	double height = 0.0;
+	double along = 1.0;
+	double across = 1.0;
+	double axis_north = 1.0;
+	double axis_east = 0.0;
 };
 
 struct Track {
@@ -50,6 +62,11 @@ struct Track {
 	double access_width = 0.0;
 	std::array<Feature, 2 * kMaximumFeaturesPerGroup> features{};
 	std::size_t feature_count = 0;
+	bool sculpted = false;
+	double berm_back = 0.0;
+	double relief_margin = 0.0;
+	std::array<Mound, kMaximumMounds> mounds{};
+	std::size_t mound_count = 0;
 };
 
 enum class FeatureId { NONE, DIRT_LOOP, WALL_SLALOM, ACCESS, BANKED_TURN, CUSTOM };
@@ -193,8 +210,9 @@ inline Overlay sample_track(const Track &track, double north, double east) {
 	const double radius = track.radius;
 	const double half = track.lane_width * 0.5;
 	const double shoulder = track.shoulder;
-	if (std::fabs(e) > length + radius + half + shoulder || north < track.access_north_min - shoulder ||
-			(std::fabs(n) > radius + half + shoulder && north > track.center_north)) return out;
+	const double skirt = track.relief_margin > shoulder ? track.relief_margin : shoulder;
+	if (std::fabs(e) > length + radius + half + skirt || north < track.access_north_min - shoulder ||
+			(std::fabs(n) > radius + half + skirt && north > track.center_north)) return out;
 	double radial_n, radial_e, lateral;
 	if (track.figure_eight && std::fabs(e) * track.cosine + std::fabs(n) * track.sine < length * track.cosine) {
 		// Straight tangent to each mirrored lobe of the eight.
@@ -283,9 +301,10 @@ inline Overlay sample_track(const Track &track, double north, double east) {
 		bank += track.east_lip * lip * lip * (3.0 - 2.0 * lip);
 		bank_d += track.east_lip * 12.0 * lip * (1.0 - lip) * across_d;
 	}
-	height += bank * turn_value * strip[0];
-	dn += turn_value * (bank_d * strip[0] + bank * strip[1]) * radial_n;
-	de += turn_value * (bank_d * strip[0] + bank * strip[1]) * radial_e + bank * turn_e * strip[0];
+	const auto back = track.sculpted && lateral > half ? band(lateral, half, track.berm_back) : strip;
+	height += bank * turn_value * back[0];
+	dn += turn_value * (bank_d * back[0] + bank * back[1]) * radial_n;
+	de += turn_value * (bank_d * back[0] + bank * back[1]) * radial_e + bank * turn_e * back[0];
 	if (turn_value * strip[0] > 0.05) feature = FeatureId::BANKED_TURN;
 	for (std::size_t i = 0; i < track.feature_count; ++i) {
 		const Feature &ramp = track.features[i];
@@ -334,6 +353,29 @@ inline Overlay sample_track(const Track &track, double north, double east) {
 			feature = FeatureId::CUSTOM;
 			out.custom_feature = i;
 		}
+	}
+	if (track.sculpted) {
+		double mound_height = 0.0;
+		double mound_n = 0.0;
+		double mound_e = 0.0;
+		for (std::size_t i = 0; i < track.mound_count; ++i) {
+			const Mound &mound = track.mounds[i];
+			const double delta_n = north - mound.north;
+			const double delta_e = east - mound.east;
+			if (std::fabs(delta_n) >= mound.along || std::fabs(delta_e) >= mound.along) continue;
+			const double a = (delta_n * mound.axis_north + delta_e * mound.axis_east) / mound.along;
+			const double b = (delta_e * mound.axis_north - delta_n * mound.axis_east) / mound.across;
+			const double q = a * a + b * b;
+			if (q >= 1.0) continue;
+			const double fall = 1.0 - q;
+			mound_height += mound.height * fall * fall;
+			const double slope = -4.0 * mound.height * fall;
+			mound_n += slope * (a * mound.axis_north / mound.along - b * mound.axis_east / mound.across);
+			mound_e += slope * (a * mound.axis_east / mound.along + b * mound.axis_north / mound.across);
+		}
+		height += mound_height;
+		dn += mound_n;
+		de += mound_e;
 	}
 	out.height = height;
 	out.dn = dn;

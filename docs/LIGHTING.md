@@ -3,7 +3,7 @@
 This guide explains the light the game draws today: where it comes from, what units it uses, how exposure works and how to add a lamp without breaking the picture. Start here before you change a light, a sky or a tone curve.
 
 - **What to improve next:** [dynamic lighting plan](plans/dynamic-lighting.md) (steps `LGT-…`)
-- **Measurements behind both pages:** [lighting audit, 22 December 2026](research/dynamic-lighting/audit-2026-12-22.md)
+- **Measurements behind both pages:** [lighting audit](research/dynamic-lighting/audit-2026-12-22.md) and [Phase 0 results](research/dynamic-lighting/phase-0-2026-12-22.md), 22 December 2026
 
 Light is presentation only. It reads accepted simulation state, never writes it, and never changes how a vehicle moves.
 
@@ -65,7 +65,7 @@ Every airplane, helicopter, multirotor, airship and truck session builds its out
 
 So a 700 cd landing light has energy 0.007. Godot's own physical light units stay off.
 
-This is a convention, not a guarantee. Airplane landing lights and field floods follow it. Runway lamps and fireflies use candela values but fade with distance more slowly than real light. Helicopter lamps are limited by exposure. Truck lamps, crash fire, shelter lamps and the campfire do not; the [audit](research/dynamic-lighting/audit-2026-12-22.md#3-local-lights) lists every value.
+This is a convention, not a guarantee. Airplane landing lights, field floods, truck lamps and crash fire follow it. Runway lamps and fireflies use candela values but fade with distance more slowly than real light. Helicopter lamps are limited by exposure. Shelter lamps and the campfire do not follow it. The [audit](research/dynamic-lighting/audit-2026-12-22.md#3-local-lights) lists every value as it was before [Phase 0](research/dynamic-lighting/phase-0-2026-12-22.md).
 
 ## Exposure and tone curve
 
@@ -78,7 +78,23 @@ Exposure is calculated, not measured from the image. Godot's automatic exposure 
 
 **Tone curve (Field World).** A held time uses ACES down to a sun elevation of −1° and AgX below it. A flowing time picks one curve at the start and keeps it: AgX if it starts below 10°. So Golden hour uses ACES while Evening, which starts with the same sun, uses AgX. ACES was chosen in a daylight readability sweep; AgX keeps detail in the dark and rolls off bright lamps. [Decision and open test](decisions/graphics-policy.md#ray-traced-realism-adds-light)
 
-**Glow** is off, except in Monster Car 2 sessions, which switch it on for themselves.
+**Glow** is off in every activity.
+
+### Night light on High and Mobile
+
+Forward+ and Mobile store light in a 16-bit image first and apply exposure later. A full-moon sky is only a few steps above zero in that image, so it broke into bands. [stored_light.gd](../app/render/world/stored_light.gd) fixes this: at low light it stores everything brighter by a power of two, up to 32,768, and divides exposure by the same number. Day is stored as before. Compatibility applies exposure first and never needs it.
+
+The picture stays the same only if **every** light uses the factor:
+
+| Light | Who applies it |
+| --- | --- |
+| Lamps, sun, moon, and the `EMISSION` of shaded materials | The engine, through the world's camera attributes |
+| Sky, fill colour, haze and exposure | `stored_light.gd`, sent straight to the renderer. The `Environment` keeps its true values, so read those |
+| Unshaded shaders | `encode_for_engine()` in [engine_srgb.gdshaderinc](../app/render/world/engine_srgb.gdshaderinc) |
+| Shaded shaders that glow | `encode_lit_for_engine()` in the same file. Using the other one applies the factor twice |
+| Shaded shaders that read the scene image | Multiply the sample by `EXPOSURE` |
+
+After adding a shader that makes its own light, run the [stored-light check](tools/graphics.md#lighting-reference-set). The ray-tracing engine build does not use the factor yet, so its night skies still show bands.
 
 ## Ambient light and reflections
 
@@ -114,15 +130,18 @@ A visible lamp has two parts: a **lens or halo** drawn by a shader, which lights
 
 **How many are drawn.** **Settings → Graphics → Scene lights** sets the level. The [policy](../app/render/lighting/scene_light_policy.gd) holds a limit per renderer and the [selector](../app/render/lighting/scene_light_selector.gd) ranks field and aircraft lamps; other lamps only take up slots. Engine limits still apply: Mobile and Compatibility draw at most eight spots and eight omnis on one mesh. [Levels and open work](plans/local-lights.md)
 
-**Display limits.** At night one unit of light is multiplied by tens of thousands. Most lamps therefore cap their energy at `limit / exposure` so they do not turn white. Each owner has its own limit.
+**Lenses and flames.** A lit lens or a flame is brighter than any screen can show. [Exposure.lens_energy()](../app/render/world/exposure.gd) keeps it at its Day brightness on screen at every hour. Trucks and crash fire use it.
+
+**Display limits.** At night one unit of light is multiplied by tens of thousands. Lamps that are not in real candela yet cap their energy at `limit / exposure` so they do not turn white. Each owner has its own limit. Truck beams have none and need none.
 
 ### Add or change a lamp
 
-1. Write the intensity in candela with its source, and divide by 100,000. Use attenuation 2 (inverse square).
-2. Drive the lens and the light from the same state, on the simulation clock.
-3. Check it at Day, Golden hour, Night full moon and Night no moon. A value tuned at Day can be 100,000 times too bright at night.
-4. Register it with the selector, and make it cost nothing when it is off.
-5. Test the light on a surface, not only the lens. [Receiver tests](plans/local-lights.md#acceptance)
+1. Write the intensity in candela with its source, and divide by 100,000. Use attenuation 2 (inverse square). Never scale the beam with exposure.
+2. Set the lens with `Exposure.lens_energy(day_level)`. Drive the lens and the light from the same state, on the simulation clock.
+3. Compare energies as a ratio, not with `is_equal_approx()`: night lamps are smaller than its fixed tolerance.
+4. Check it at Day, Golden hour, Night full moon and Night no moon with the [reference set](tools/graphics.md#lighting-reference-set). A value tuned at Day can be 100,000 times too bright at night.
+5. Register it with the selector, and make it cost nothing when it is off.
+6. Test the light on a surface, not only the lens. [Receiver tests](plans/local-lights.md#acceptance)
 
 ## What each renderer can draw
 
@@ -147,6 +166,7 @@ A visible lamp has two parts: a **lens or halo** drawn by a shader, which lights
 ## Rules that keep the picture correct
 
 - Compute light in linear colour. Convert to sRGB only for a property that expects it.
+- Give smoke, dust and shadow decals a lit material or pure black. An unshaded grey turns white at night.
 - Never multiply a surface colour or a lamp by exposure to "fix" a dark view. Change the light or the exposure rule.
 - Compare images at one tick, camera, exposure and tone curve, with one change at a time.
 - Judge at 1920×1080 from the pilot camera first. Orientation of a small aircraft matters more than any effect.

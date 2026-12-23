@@ -171,7 +171,9 @@ func update(delta: float) -> void:
 		_record_sample()
 		_prop_strike_feedback()
 		_touch_feedback()
-		audio.update(delta, context.session.sim.paused or not context.session.holds.is_empty(), 0.0)
+		var held: bool = context.session.sim.paused or not context.session.holds.is_empty()
+		effects.update(delta, held) # touch dust and propeller chips freeze with the flight that threw them
+		audio.update(delta, held, 0.0)
 		return
 	if _water_checkpoint_latched:
 		# A later replayed collision supersedes the restored render-only aftermath.

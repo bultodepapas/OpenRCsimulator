@@ -11,9 +11,10 @@ class ExportSession extends "res://sim/ground_vehicle/session.gd":
 	func stop_recording() -> bool:
 		stop_calls += 1
 		return super.stop_recording()
-	func export_recording(_name: String) -> Dictionary:
+	func begin_recording_export(_name: String) -> Dictionary:
 		export_attempts += 1
-		if not allow_export: return {ok = false, error = "injected export failure"}
+		return {ok = true} if allow_export else {ok = false, error = "injected export failure"}
+	func finish_recording_export() -> Dictionary:
 		_recording_exported = true
 		return {ok = true, csv_path = "memory://recording.csv", metadata_path = "memory://recording.json"}
 
@@ -158,6 +159,8 @@ func _run() -> void:
 	check("releasing after Stay rearms the pad shortcut", not ground._shortcut_buttons.has("42:6"))
 	session.allow_export = true
 	ground.handle_action("record")
+	await process_frame
+	await process_frame
 	check("manual save resolves the failed generation", not session.has_unexported_recording() and session.export_attempts == 2)
 	ground.handle_action("home")
 	await ui.settle()

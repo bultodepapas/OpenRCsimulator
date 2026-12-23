@@ -228,30 +228,28 @@ func _equipment_rows(profile: Dictionary, bindings: Dictionary, gamepad: bool, f
 
 func _update_equipment_state() -> void:
 	var names := {up = "Up", down = "Down", extending = "Extending", retracting = "Retracting", on = "On", off = "Off"}
+	# HUD-ETX-03: a bound radio switch has no command until it is seen at OFF (fresh-OFF arming).
+	var waiting: Variant = _equipment_state.get("waiting", {})
 	for channel: String in _equipment_labels:
 		var entry: Dictionary = _equipment_labels[channel]
 		var state: Variant = _equipment_state.get(channel, "")
+		var line := ""
 		if channel == "rates":
-			entry.label.text = entry.caption + ("\n" + tr(str(state)) if not str(state).is_empty() else "")
-			continue
-		if channel == "flaps" and state is Dictionary:
-			var state_line := tr("Requested %.0f%% · actual %.1f°") % [float(state.get("requested", 0.0)) * 100.0, float(state.get("angle_deg", 0.0))]
+			line = tr(str(state)) if not str(state).is_empty() else ""
+		elif channel == "flaps" and state is Dictionary:
+			line = tr("Requested %.0f%% · actual %.1f°") % [float(state.get("requested", 0.0)) * 100.0, float(state.get("angle_deg", 0.0))]
 			if bool(state.get("moving", false)):
-				state_line += " · " + tr("Moving")
+				line += " · " + tr("Moving")
 			if bool(state.get("overspeed", false)):
-				state_line += " · " + tr("Overspeed advisory")
-			entry.label.text = entry.caption + "\n" + state_line
-			continue
-		var state_name := str(state)
-		entry.label.text = entry.caption + ("\n" + tr(names[state_name]) if names.has(state_name) else "")
-	# HUD-ETX-03: a bound radio switch has no command until it is seen at OFF (fresh-OFF arming).
-	var waiting: Variant = _equipment_state.get("waiting", {})
-	if waiting is Dictionary:
-		for channel: String in _equipment_labels:
-			if bool((waiting as Dictionary).get(channel, false)):
-				var switch_name := str(_equipment_labels[channel].get("switch_name", ""))
-				_equipment_labels[channel].label.text += "\n" + (tr("Move %s to OFF to take control") % switch_name \
-					if not switch_name.is_empty() else tr("Move its switch to OFF to take control"))
+				line += " · " + tr("Overspeed advisory")
+		elif names.has(str(state)):
+			line = tr(names[str(state)])
+		if waiting is Dictionary and bool((waiting as Dictionary).get(channel, false)):
+			var switch_name := str(entry.get("switch_name", ""))
+			line += ("\n" if not line.is_empty() else "") + (tr("Move %s to OFF to take control") % switch_name \
+				if not switch_name.is_empty() else tr("Move its switch to OFF to take control"))
+		# One assignment: the label skips its layout only when the complete text is unchanged.
+		entry.label.text = entry.caption + ("\n" + line if not line.is_empty() else "")
 
 
 func _section(caption: String) -> void:

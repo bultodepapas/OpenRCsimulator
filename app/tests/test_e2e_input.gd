@@ -220,6 +220,7 @@ func _run() -> void:
 	_key(KEY_T, true)
 	_key(KEY_T, false)
 	await process_frame
+	while _main.recorder.saving(): await process_frame
 	var note: String = _main.recorder.note
 	var path := note.get_slice("trace saved: ", 1).get_slice(" (", 0)
 	var rows := int(note.get_slice("(", 1).get_slice(" rows", 0))

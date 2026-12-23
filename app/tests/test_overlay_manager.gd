@@ -882,7 +882,12 @@ func _pause_preview() -> void:
 	_check("continue shows them at the flight layer", overlays.visible and overlays.layer == Manager.FLIGHT_LAYER)
 	_check("continue shows the enabled camera marker", patch.visible and patch.is_physics_processing())
 	patch.close_button.pressed.emit()
-	_check("camera close saves opt-out", not patch.visible and not Preferences.load_from(PREFS).latency_marker)
+	_check("camera close opts out without a settings write on a flying frame", not patch.visible
+		and not app.preferences.latency_marker and Preferences.load_from(PREFS).latency_marker)
+	app.open_pause()
+	_check("the pause menu saves the opt-out", not Preferences.load_from(PREFS).latency_marker)
+	await ui.tap(KEY_ESCAPE)
+	await ui.settle()
 	app.flight.set_overlays_visible(false)
 	app.flight.set_overlays_visible(true)
 	_check("closed marker stays closed after a menu", not patch.visible and not patch.is_physics_processing())

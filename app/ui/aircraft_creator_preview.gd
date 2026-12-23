@@ -11,6 +11,7 @@ extends Control
 ## is the source file's own coordinates before the placement transform.
 signal point_picked(source_point: Vector3)
 
+const Wheel := preload("res://input/wheel.gd")
 const Widgets := preload("res://ui/widgets.gd")
 
 const CAPTION := "Visual preview · no flight simulation"
@@ -607,11 +608,11 @@ func _on_surface_input(event: InputEvent) -> void:
 				_surface.accept_event()
 			MOUSE_BUTTON_WHEEL_UP:
 				if button.pressed:
-					zoom_by(1.12)
+					zoom_by(pow(1.12, Wheel.notches(button)))
 				_surface.accept_event()
 			MOUSE_BUTTON_WHEEL_DOWN:
 				if button.pressed:
-					zoom_by(1.0 / 1.12)
+					zoom_by(pow(1.12, -Wheel.notches(button)))
 				_surface.accept_event()
 	elif event is InputEventMouseMotion and _dragging:
 		var motion := event as InputEventMouseMotion

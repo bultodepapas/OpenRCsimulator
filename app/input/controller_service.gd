@@ -38,7 +38,12 @@ func _init() -> void:
 	registry.selection_changed.connect(_selection_changed)
 	registry.devices_changed.connect(func() -> void:
 		_profile_misses.clear()
-		_defaults_pending = true)
+		_defaults_pending = true
+		# A matching device arriving or leaving renews the generation of an uninterrupted connection. A lost or
+		# replaced device has already cleared the selection here, so what remains selected is still the same one.
+		var id: int = registry.selected_device_id("flight")
+		if id >= 0:
+			_bind_gamepad_confirmation(id))
 
 
 func _ready() -> void:

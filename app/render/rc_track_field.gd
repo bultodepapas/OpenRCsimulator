@@ -15,6 +15,7 @@ const Atmosphere := preload("res://render/atmosphere.gd")
 ## where the dirt coverage exceeds about one third; the outer shoulder keeps a worn grass edge.
 const GRASS_SHOULDER_FRACTION := 0.6
 const TURN_SEGMENTS := 12
+const MOUND_SEGMENTS := 10
 
 
 ## The circuit node for `field`, or null when the field's surfaces cannot be mapped (the flight then shows none).
@@ -75,6 +76,22 @@ static func grass_exclusions(track: Dictionary) -> Array[Dictionary]:
 	var radius := float(track.radius_m)
 	var reach := float(track.lane_width_m) * 0.5 + float(track.shoulder_m) * GRASS_SHOULDER_FRACTION
 	var eight := Track.is_eight(track)
+	# RCV-52: field plants stand at the flat datum. Keep them out of the raised banks and mounds,
+	# where the circuit's own vegetation follows the relief.
+	var sculpted := eight and Track.sculpted(track)
+	var back := float(track.lane_width_m) * 0.5 + float(track.berm_back_m) * 0.9 if sculpted else 0.0
+	if sculpted:
+		var index := 0
+		for mound: Dictionary in track.mounds:
+			var points := PackedVector2Array()
+			for corner in MOUND_SEGMENTS:
+				var turn := TAU * float(corner) / MOUND_SEGMENTS
+				var a := 0.92 * float(mound.along_m) * cos(turn)
+				var b := 0.92 * float(mound.across_m) * sin(turn)
+				points.append(Vector2(mound.north_m + a * mound.dir_north - b * mound.dir_east,
+					mound.east_m + a * mound.dir_east + b * mound.dir_north))
+			records.append(GrassMask._record("rc-track-mound-%02d" % index, "dirt_track", points))
+			index += 1
 	var angle := asin(radius / length) if eight else 0.0
 	# A pair of full tangent strips through the level crossing, or the
 	# parallel lanes of a legacy recording. NE coordinates for GrassMask.
@@ -100,7 +117,7 @@ static func grass_exclusions(track: Dictionary) -> Array[Dictionary]:
 			var a0 := -sweep * 0.5 + sweep * float(segment) / segments
 			var a1 := -sweep * 0.5 + sweep * float(segment + 1) / segments
 			var inner := radius - reach
-			var outer := (radius + reach) / cos(sweep * 0.5 / segments) # chords enclose the outer arc
+			var outer := (radius + maxf(reach, back)) / cos(sweep * 0.5 / segments) # chords enclose the outer arc
 			var points := PackedVector2Array()
 			for corner: Array in [[inner, a0], [outer, a0], [outer, a1], [inner, a1]]:
 				points.append(Vector2(cn + float(corner[0]) * sin(float(corner[1])),

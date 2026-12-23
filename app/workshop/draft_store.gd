@@ -71,6 +71,7 @@ static func save_snapshot(root: String = Store.DEFAULT_ROOT, accepted_build: Dic
 	var snapshot_check: Dictionary = _decode_snapshot(snapshot_bytes)
 	if not bool(snapshot_check.get("ok", false)):
 		return _result(false, snapshot_check.get("errors", PackedStringArray()))
+	_remember_validated(_sha256(snapshot_bytes))
 
 	var paths_result: Dictionary = _paths(root)
 	if not bool(paths_result.get("ok", false)):
@@ -154,8 +155,7 @@ static func load_snapshot(root: String = Store.DEFAULT_ROOT) -> Dictionary:
 			"compatible": false, "launchable": false, "recovered_from_backup": false,
 			"digest": invalid_digest, "writer_active": writer_active, "errors": errors, "compatibility_errors": PackedStringArray()}
 
-	var compatibility: Dictionary = _check_current_compatibility(
-		selected["payload"], bool(selected.get("profile_available", false)))
+	var compatibility: Dictionary = _check_current_compatibility(selected["payload"])
 	var compatible: bool = bool(compatibility.get("compatible", false))
 	return {
 		"ok": true,
@@ -192,8 +192,8 @@ static func discard_snapshot(root: String = Store.DEFAULT_ROOT, expected_digest:
 	if not bool(lock_result.get("ok", false)):
 		return _result(false, lock_result.get("errors", PackedStringArray()))
 	if not expected_digest.is_empty():
-		var current := _read_record(str(paths["primary"]))
-		var backup := _read_record(str(paths["backup"]))
+		var current := _read_record(str(paths["primary"]), true)
+		var backup := _read_record(str(paths["backup"]), true)
 		var compared: Dictionary = _compare_expected_digest(paths, expected_digest, current, backup, true)
 		if not bool(compared.get("ok", false)):
 			DirAccess.remove_absolute(str(paths["lock"]))
@@ -296,6 +296,7 @@ static func _bundle_record(build: Dictionary) -> Dictionary:
 	var base_result: Dictionary = StrictJSON.parse(base_bytes, Store.MAX_BASE_BYTES, Store.MAX_JSON_DEPTH, Store.MAX_JSON_NODES)
 	if not bool(base_result.get("ok", false)) or typeof(base_result.get("data", null)) != TYPE_DICTIONARY:
 		return _result(false, base_result.get("errors", PackedStringArray(["Recovery base snapshot is invalid."])))
+	var base: Dictionary = base_result["data"]
 	var recipe_result: Dictionary = _normalize_json_object(recipe_value, "physical recipe")
 	if not bool(recipe_result.get("ok", false)):
 		return recipe_result
@@ -325,12 +326,11 @@ static func _bundle_record(build: Dictionary) -> Dictionary:
 	var compiler_value: Variant = _build_value(build, "compiler_version", _build_value(build, "compiler", ""))
 	var compiler_version: String = str(compiler_value) if typeof(compiler_value) == TYPE_STRING else ""
 	if compiler_version.is_empty():
-		compiler_version = Compiler.version_for_recipe(recipe)
+		compiler_version = Compiler.version_for(base, recipe)
 	var name_value: Variant = _build_value(build, "name", "")
 	var bundle_name: String = str(name_value) if typeof(name_value) == TYPE_STRING else ""
 	if not Bundle._valid_name(bundle_name):
 		bundle_name = "Recovered draft"
-	var base: Dictionary = base_result["data"]
 	var variant: Dictionary = {
 		"id": str(id_value),
 		"revision": int(revision_value),
@@ -397,7 +397,7 @@ static func _decode_snapshot(bytes: PackedByteArray) -> Dictionary:
 	}
 
 
-static func _read_record(path: String) -> Dictionary:
+static func _read_record(path: String, identity_only: bool = false) -> Dictionary:
 	if DirAccess.dir_exists_absolute(path):
 		return {"ok": false, "exists": true, "errors": PackedStringArray(["Recovery file path collides with a folder."])}
 	if not FileAccess.file_exists(path):
@@ -419,10 +419,28 @@ static func _read_record(path: String) -> Dictionary:
 	file.close()
 	if read_error != OK or bytes.size() != length:
 		return {"ok": false, "exists": true, "errors": PackedStringArray(["Recovery snapshot could not be read completely."])}
+	var digest: String = _sha256(bytes)
+	if identity_only and _validated_digests.has(digest):
+		return {"ok": true, "exists": true, "digest": digest, "errors": PackedStringArray()}
 	var decoded: Dictionary = _decode_snapshot(bytes)
 	decoded["exists"] = true
-	decoded["digest"] = _sha256(bytes)
+	decoded["digest"] = digest
+	if bool(decoded.get("ok", false)):
+		_remember_validated(digest)
 	return decoded
+
+
+## Decoding is a pure function of the bytes, and one snapshot costs hundreds of milliseconds of it. An autosave needs only
+## the identity of the records it rotates, so bytes this process already decoded are recognized by their SHA-256.
+static var _validated_digests := PackedStringArray()
+
+
+static func _remember_validated(digest: String) -> void:
+	if _validated_digests.has(digest):
+		return
+	if _validated_digests.size() >= 8:
+		_validated_digests.remove_at(0)
+	_validated_digests.append(digest)
 
 
 static func _save_locked(paths: Dictionary, snapshot_bytes: PackedByteArray, fault_at: String,
@@ -430,8 +448,8 @@ static func _save_locked(paths: Dictionary, snapshot_bytes: PackedByteArray, fau
 	var primary_path: String = str(paths["primary"])
 	var backup_path: String = str(paths["backup"])
 	var temporary_path: String = str(paths["temporary"])
-	var current: Dictionary = _read_record(primary_path)
-	var backup: Dictionary = _read_record(backup_path)
+	var current: Dictionary = _read_record(primary_path, true)
+	var backup: Dictionary = _read_record(backup_path, true)
 	if not expected_digest.is_empty():
 		var compared: Dictionary = _compare_expected_digest(paths, expected_digest, current, backup, false)
 		if not bool(compared.get("ok", false)):
@@ -451,11 +469,7 @@ static func _save_locked(paths: Dictionary, snapshot_bytes: PackedByteArray, fau
 		return write_result
 	if fault_at == "after_temp_write":
 		return {"ok": false, "errors": PackedStringArray(["Injected recovery interruption after temporary write."]), "leave_lock": true}
-	var readback: Dictionary = _read_record(temporary_path)
-	if not bool(readback.get("ok", false)) or readback.get("bundle_bytes", PackedByteArray()) == PackedByteArray():
-		# _read_record's parser verifies the whole envelope and Bundle payload.
-		DirAccess.remove_absolute(temporary_path)
-		return _result(false, readback.get("errors", PackedStringArray(["Recovery temporary could not be validated."])))
+	# save_snapshot decoded these exact bytes: the byte comparison below is the whole validation of the temporary.
 	var readback_file: FileAccess = FileAccess.open(temporary_path, FileAccess.READ)
 	if readback_file == null:
 		DirAccess.remove_absolute(temporary_path)
@@ -495,10 +509,10 @@ static func _save_locked(paths: Dictionary, snapshot_bytes: PackedByteArray, fau
 	return {"ok": true, "errors": PackedStringArray(), "saved": true}
 
 
-static func _check_current_compatibility(payload: Dictionary, profile_available: bool) -> Dictionary:
+static func _check_current_compatibility(payload: Dictionary) -> Dictionary:
 	var errors := PackedStringArray()
 	var recipe: Dictionary = payload.get("recipe", {})
-	var expected_compiler: String = Compiler.version_for_recipe(recipe)
+	var expected_compiler: String = Compiler.version_for(payload.get("base", {}), recipe)
 	if str(payload.get("compiler_version", "")) != expected_compiler:
 		errors.append("Saved recipe uses a different Workshop compiler version.")
 	var dependency_check: Dictionary = Dependencies.verify(payload.get("base", {}), payload.get("dependencies", {}))
@@ -508,17 +522,14 @@ static func _check_current_compatibility(payload: Dictionary, profile_available:
 	if not bool(descriptor_check.get("ok", false)):
 		errors.append_array(descriptor_check.get("errors", PackedStringArray(["Pinned model presentation is stale."])))
 	var profile: Dictionary = payload.get("presentation_profile", {})
-	if ResourceLoader.exists("res://render/aircraft_customization.gd"):
-		var customization: Script = load("res://render/aircraft_customization.gd")
-		var described: Dictionary = customization.describe(str(payload.get("base_id", "")))
-		if bool(described.get("ok", false)) and typeof(described.get("bindings", null)) == TYPE_DICTIONARY:
-			var profile_check: Dictionary = Presentation.validate(profile, described["bindings"])
-			if not bool(profile_check.get("ok", false)) or not bool(profile_check.get("available", false)):
-				errors.append_array(profile_check.get("errors", PackedStringArray(["Pinned presentation profile is stale or unavailable."])))
-		else:
-			errors.append_array(described.get("errors", PackedStringArray(["Current presentation bindings are unavailable."])))
-	elif not profile_available:
-		errors.append("Pinned presentation profile is unavailable without its current companion.")
+	var described: Dictionary = Store._resolve_customization_bindings(
+		str(payload.get("base_id", "")), payload.get("workshop_descriptor", {}))
+	if bool(described.get("ok", false)):
+		var profile_check: Dictionary = Presentation.validate(profile, described["bindings"])
+		if not bool(profile_check.get("ok", false)) or not bool(profile_check.get("available", false)):
+			errors.append_array(profile_check.get("errors", PackedStringArray(["Pinned presentation profile is stale or unavailable."])))
+	else:
+		errors.append_array(described.get("errors", PackedStringArray(["Current presentation bindings are unavailable."])))
 	return {"compatible": errors.is_empty(), "errors": errors}
 
 

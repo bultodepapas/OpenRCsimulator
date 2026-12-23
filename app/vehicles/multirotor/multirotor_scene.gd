@@ -27,6 +27,7 @@ const Frames = preload("res://render/frames.gd")
 const Spec = preload("res://spec.gd")
 const CollisionSetup = preload("res://scenery/collision_setup.gd")
 const LakeWorld = preload("res://render/lake/lake_world.gd")
+const PeopleWatch = preload("res://render/field_people_watch.gd")
 const Scenery = preload("res://scenery/scenery.gd")
 const Track = preload("res://sim/race/track.gd")
 const RaceDirector = preload("res://sim/race/race_director.gd")
@@ -116,6 +117,8 @@ var _lighting := {}
 var _environment: Environment
 var _sun: DirectionalLight3D
 var _field_node: Node3D
+var _lake_ambience: AudioStreamPlayer3D
+var _people_watch := PeopleWatch.new()
 ## VQ-RT: this activity's optional ray tracing (render/ray_tracing/flight_session.gd, shared by every vehicle family).
 var _ray_tracing := RayTracingSession.new()
 var _last_input := {}
@@ -456,6 +459,7 @@ func _attach_field(field_node: Node3D) -> void:
 		push_warning("FPV quad field lake refused: " + lake_error)
 	add_child(field_node)
 	_field_node = field_node
+	_lake_ambience = LakeWorld.ambience_player(field_node)
 
 
 ## True when the app was started straight into this activity from the command line (--multirotor=<id>).
@@ -866,6 +870,11 @@ func _flash_view() -> void:
 func _open_menu(reason: String) -> void:
 	# A race start or cancel the pilot asked for belongs to that moment, never to a later resume.
 	_race_action = RaceDirector.ACTION_NONE
+	if _aftermath_until >= 0.0 and _terminal_state() == "crash":
+		# A pause, focus loss or controller change during the crash aftermath: this menu offers no resume, so the
+		# delayed crash message would never follow it.
+		_aftermath_until = -1.0
+		reason = _terminal_text
 	if session.prepared and not session.paused:
 		session.pause(reason)
 		input.begin_hold()
@@ -1262,6 +1271,10 @@ func _process(delta: float) -> void:
 		crash_fx.update(delta, session.paused)
 	if _lens != null:
 		_lens.advance(delta, float(session.sim.time()), session.paused)
+	if is_instance_valid(_lake_ambience):
+		_lake_ambience.stream_paused = session.paused
+	if not scripted_pilot.is_valid():
+		_people_watch.update(_field_node, float(session.sim.time()), drawn, not session.crash.is_empty(), session.paused, delta)
 	if _environment != null:
 		var wind := Frames.ned_to_render(session.environment.wind_world(drawn.slice(0, 3), session.sim.time()))
 		if not wind.is_finite():
@@ -1271,7 +1284,7 @@ func _process(delta: float) -> void:
 			var velocity: Vector3 = visual.root.basis * Vector3(drawn[4], -drawn[5], -drawn[3])
 			wash = SurfaceWash.quad(visual.root.transform, session.data.rotors, t, _hover_speed,
 				_wash_height, velocity - wind)
-		World.update(_environment, 37.0 + float(session.sim.time()), wind, visual.root.position, camera, true, wash)
+		World.update(_environment, float(session.sim.time()), wind, visual.root.position, camera, true, wash)
 	visual.update_lights()
 	var flight_s := float(_armed_ticks) * DT
 	var raw: Variant = _last_input.get("raw", {})
@@ -1341,7 +1354,7 @@ func _race_phase() -> String:
 
 
 func _wash_height(x: float, z: float) -> float:
-	return SurfaceWash.surface_height(session.environment, x, z, 37.0 + float(session.sim.time()))
+	return SurfaceWash.surface_height(session.environment, x, z, float(session.sim.time()))
 
 
 func _ground_height_render(x: float, z: float) -> float:

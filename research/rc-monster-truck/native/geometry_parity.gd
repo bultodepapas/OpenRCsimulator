@@ -12,7 +12,7 @@ static func run(native: Object) -> Dictionary:
 func _initialize() -> void:
 	var native := VehicleDynamics._load_native_backend()
 	if native == null or not native.has_method("sample_airfield_geometry") \
-			or not native.has_method("prepare_banked_eight_geometry") \
+			or not native.has_method("prepare_sculpted_eight_geometry") \
 			or not native.has_method("prepare_airfield_geometry") or not native.has_method("prepare_lake_geometry"):
 		push_error("OPENRC_NATIVE_GEOMETRY_PARITY: verified installed backend or geometry method unavailable")
 		quit(1)
@@ -46,6 +46,9 @@ class NativeProbe extends RefCounted:
 
 	func prepare_banked_eight_geometry(surfaces: PackedFloat64Array, track: Dictionary) -> Variant:
 		return _counting(native.call("prepare_banked_eight_geometry", surfaces, track))
+
+	func prepare_sculpted_eight_geometry(surfaces: PackedFloat64Array, track: Dictionary) -> Variant:
+		return _counting(native.call("prepare_sculpted_eight_geometry", surfaces, track))
 
 	func prepare_lake_geometry(surfaces: PackedFloat64Array, track: Dictionary, lake: Dictionary) -> Variant:
 		return _counting(native.call("prepare_lake_geometry", surfaces, track, lake))
@@ -115,6 +118,9 @@ class MalformedNativeProbe extends RefCounted:
 	func prepare_banked_eight_geometry(surfaces: PackedFloat64Array, track: Dictionary) -> Object:
 		return prepare_airfield_geometry(surfaces, track)
 
+	func prepare_sculpted_eight_geometry(surfaces: PackedFloat64Array, track: Dictionary) -> Object:
+		return prepare_airfield_geometry(surfaces, track)
+
 	func prepare_airfield_geometry(_surfaces: PackedFloat64Array, _track: Dictionary) -> Object:
 		context = MalformedContext.new()
 		context.output = output
@@ -137,7 +143,7 @@ class GeometrySuite extends RefCounted:
 	func run_core(native: Object) -> Dictionary:
 		_native = native
 		if _native == null or not _native.has_method("sample_airfield_geometry") \
-				or not _native.has_method("prepare_banked_eight_geometry") \
+				or not _native.has_method("prepare_sculpted_eight_geometry") \
 				or not _native.has_method("prepare_airfield_geometry"):
 			_fail("native geometry methods unavailable")
 			return _result()
@@ -231,6 +237,7 @@ class GeometrySuite extends RefCounted:
 			_geometry(tie_point, surfaces, tie)
 		var zero_track: Dictionary = track.duplicate(true)
 		zero_track.erase("bridge")
+		zero_track.mounds = [] # their absolute positions belong to the installed centre
 		zero_track.center_north_m = 0.0
 		zero_track.center_east_m = 0.0
 		zero_track.access.north_min_m = -10.0
@@ -244,6 +251,16 @@ class GeometrySuite extends RefCounted:
 			for north: float in [0.0, _negative_zero()]:
 				for east: float in [0.0, _negative_zero()]:
 					_geometry({"label": "active-ramp-signed-zero", "n": north, "e": east}, surfaces, zero_track)
+		# Recorded circuits without RCV-52 earthworks keep their original embankments.
+		var plain: Dictionary = track.duplicate(true)
+		for key: String in ["berm_back_m", "relief_margin_m", "mound_cap_m", "mounds"]: plain.erase(key)
+		if not Track.valid(plain) or Track.sculpted(plain):
+			_fail("a circuit without earthworks must stay valid")
+		else:
+			_set_context(surfaces, plain)
+			for point: Dictionary in _points(plain, surfaces, false):
+				_geometry(point, surfaces, plain)
+		_set_context(surfaces, track)
 		_invalids(surfaces, track)
 		_prepared_invalids(surfaces, track)
 		_context_detachment(surfaces, track, alternate, changed)
@@ -739,6 +756,7 @@ class GeometrySuite extends RefCounted:
 
 	func _set_context(surfaces: PackedFloat64Array, track: Dictionary) -> void:
 		var method := "prepare_banked_eight_geometry" if Track.is_eight(track) else "prepare_airfield_geometry"
+		if Track.sculpted(track): method = "prepare_sculpted_eight_geometry"
 		var result: Variant = _native.call(method, surfaces, track)
 		_checks += 1
 		if typeof(result) != TYPE_OBJECT or result == null or not result.has_method("sample"):
@@ -852,6 +870,21 @@ class GeometrySuite extends RefCounted:
 						for e: float in _neighbors(east):
 							for n: float in _neighbors(north):
 								_add(result, group + "-transition", n, e)
+		# Mound centres, rims on both axes and points between them.
+		for mound: Dictionary in track.get("mounds", []):
+			for along: float in [-1.0, -0.6, 0.0, 0.45, 1.0]:
+				for across: float in [-1.0, -0.35, 0.0, 0.7, 1.0]:
+					var a := along * float(mound.along_m)
+					var b := across * float(mound.across_m)
+					var mound_n := float(mound.north_m) + a * float(mound.dir_north) - b * float(mound.dir_east)
+					var mound_e := float(mound.east_m) + a * float(mound.dir_east) + b * float(mound.dir_north)
+					for value: float in _neighbors(mound_n): _add(result, "mound", value, mound_e)
+					for value: float in _neighbors(mound_e): _add(result, "mound", mound_n, value)
+		if track.has("berm_back_m"):
+			var foot := half + float(track.berm_back_m)
+			for sign_e: float in [-1.0, 1.0]:
+				for value: float in _neighbors(ce + sign_e * (length + radius + foot)): _add(result, "berm-foot", cn, value)
+				for value: float in _neighbors(cn + radius + foot): _add(result, "berm-foot", value, ce + sign_e * length)
 		# Surface endpoints and both ends of the 0.5 m feather on each finite rectangle.
 		for row in range(0, surfaces.size() - 6, 6):
 			var mid_n := (surfaces[row] + surfaces[row + 1]) * 0.5
@@ -893,6 +926,7 @@ class GeometrySuite extends RefCounted:
 		# Legacy oval descriptors lack a layout key and retain the technical lane.
 		tie.erase("layout")
 		tie.erase("east_lip_m")
+		for key: String in ["berm_back_m", "relief_margin_m", "mound_cap_m", "mounds"]: tie.erase(key)
 		tie.erase("bridge")
 		tie.technical_width_m = 20.0
 		tie.access = {"north_min_m": 35.0, "north_max_m": 55.0, "east_m": 0.0, "width_m": 10.0}

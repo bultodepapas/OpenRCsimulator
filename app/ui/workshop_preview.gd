@@ -2,6 +2,7 @@ extends Control
 
 signal lighting_capability_changed(report: Dictionary)
 
+const Wheel := preload("res://input/wheel.gd")
 const AirplaneBuilder := preload("res://render/airplane.gd")
 const HighGraphics := preload("res://render/high_graphics_profile.gd")
 const SkinQuality := preload("res://render/skin_quality.gd")
@@ -1197,10 +1198,10 @@ func _input(event: InputEvent) -> void:
 				get_viewport().set_input_as_handled()
 		elif mouse_button.pressed and _is_in_aircraft_viewport(mouse_button.global_position):
 			if mouse_button.button_index == MOUSE_BUTTON_WHEEL_UP:
-				zoom_by(1.12)
+				zoom_by(pow(1.12, Wheel.notches(mouse_button)))
 				get_viewport().set_input_as_handled()
 			elif mouse_button.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-				zoom_by(1.0 / 1.12)
+				zoom_by(pow(1.12, -Wheel.notches(mouse_button)))
 				get_viewport().set_input_as_handled()
 	elif event is InputEventMouseMotion and _dragging:
 		var motion := event as InputEventMouseMotion
@@ -1389,13 +1390,13 @@ func _configure_smoke() -> void:
 		_sync_playback_controls()
 		_sync_rate_feedback()
 		return
-	var described := Customization.describe(_requested_id)
-	if not described.get("ok", false):
+	var smoke_bindings: Dictionary = _airplane.get("customization_bindings", {})
+	if smoke_bindings.is_empty():
 		_sync_rate_feedback()
 		return
 	_smoke = ProfileSmoke.new()
 	_stage.add_child(_smoke)
-	if not _smoke.configure(_profile, described.bindings):
+	if not _smoke.configure(_profile, smoke_bindings):
 		_smoke.queue_free()
 		_smoke = null
 	_sync_playback_controls()

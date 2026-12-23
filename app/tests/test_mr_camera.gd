@@ -111,6 +111,8 @@ func _inspection_views(view: RefCounted, pose: PackedFloat64Array, mount: Packed
 		view.update(pose, mount, 0.016, Callable())
 		_check("sun afterimage only in pilot view: %s" % view.view_name(),
 			view.camera.get_meta(Cam.CameraSettings.SUN_AFTERIMAGE_META) == (view.view_name() == "pilot"))
+		_check("only the pilot view is an eye, the others are lenses: %s" % view.view_name(),
+			view.camera.get_meta(&"openrc_optics", "") == ("eye" if view.view_name() == "pilot" else "lens"))
 	view.view = 0
 	for d: float in [20.0, 30.0, 40.0]:
 		var vfov := Cam.pilot_vfov_deg(d)

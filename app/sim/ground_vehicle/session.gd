@@ -130,6 +130,9 @@ var _recording_run_valid := true
 var _recording_limit_hit := false
 var _recorded_controls_sha256 := ""
 var _recording_exported := false
+## The worker writing the stopped recording (null: none). Its buffer stays frozen until finish_recording_export().
+var _export_thread: Thread
+var _export_result := {}
 var _recording_generation := 0
 var _suppress_signals := false
 var _damage = Damage.new()
@@ -281,6 +284,7 @@ func _stage_session(vehicle_result: Dictionary, course_result: Dictionary, reque
 
 
 func _commit_prepared(staged: Dictionary) -> void:
+	_join_recording_export()
 	_model = staged.model
 	_course = staged.course
 	_vehicle_result = staged.vehicle_result
@@ -494,6 +498,8 @@ func _notification(what: int) -> void:
 		add_pause_hold("focus")
 	elif what == NOTIFICATION_APPLICATION_FOCUS_IN:
 		release_pause_hold("focus")
+	elif what == NOTIFICATION_PREDELETE:
+		_join_recording_export()
 
 
 ## Called exactly once by the scene's 240 Hz physics tick. The last neutral+armed sample is
@@ -991,6 +997,7 @@ func restore_checkpoint(candidate: Variant) -> bool:
 	run_valid = bool(candidate.run_valid)
 	fault_reason = ""
 	pause_reason = "checkpoint restored"
+	_join_recording_export()
 	_record_samples.clear()
 	_record_sample_width = 0
 	_record_hull_contact_count = 0
@@ -1071,6 +1078,7 @@ func has_unexported_recording() -> bool:
 
 ## A discard only applies to the stopped generation the caller explicitly chose.
 func discard_recording(expected_generation: int) -> bool:
+	_join_recording_export()
 	if recording or expected_generation != _recording_generation or not _has_unexported_recording():
 		return false
 	_record_samples.clear()
@@ -1091,6 +1099,15 @@ func discard_recording(expected_generation: int) -> bool:
 
 ## Export only to user://rcv/. `name` is a basename, never a path. Existing files are preserved.
 func export_recording(name: String) -> Dictionary:
+	var started := begin_recording_export(name)
+	return finish_recording_export() if started.ok else started
+
+
+## Start the same export on a worker: every recorded tick costs about 0.1 ms of text, seconds for a long run.
+## The recording counts as unexported, so it cannot be replaced, until finish_recording_export() collects the result.
+func begin_recording_export(name: String) -> Dictionary:
+	if _export_thread != null:
+		return {"ok": false, "error": "the recording is already being saved"}
 	var sample_count := _recording_sample_count()
 	if recording or sample_count <= 0:
 		return {"ok": false, "error": "stop a non-empty recording before export"}
@@ -1101,6 +1118,39 @@ func export_recording(name: String) -> Dictionary:
 	var mkdir_error := DirAccess.make_dir_recursive_absolute(directory)
 	if mkdir_error != OK and not DirAccess.dir_exists_absolute(directory):
 		return {"ok": false, "error": "could not create user://rcv/ (%s)" % error_string(mkdir_error)}
+	_export_thread = Thread.new()
+	var error := _export_thread.start(_write_recording.bind(directory, safe_name, sample_count, _recording_metadata()),
+		Thread.PRIORITY_LOW)
+	if error != OK:
+		_export_thread = null
+		return {"ok": false, "error": "could not start saving the recording (%s)" % error_string(error)}
+	return {"ok": true}
+
+
+func recording_export_running() -> bool:
+	return _export_thread != null and _export_thread.is_alive()
+
+
+## Collect the export's result, waiting for it if needed; {} when none was started.
+func finish_recording_export() -> Dictionary:
+	_join_recording_export()
+	var result := _export_result
+	_export_result = {}
+	return result
+
+
+## Leave the recording buffer to its owner again, keeping an uncollected result.
+func _join_recording_export() -> void:
+	if _export_thread == null:
+		return
+	_export_result = _export_thread.wait_to_finish()
+	_export_thread = null
+	if _export_result.ok:
+		_recording_exported = true
+
+
+## Worker: reads only the frozen recording and the prepared model, which every writer releases after the export.
+func _write_recording(directory: String, safe_name: String, sample_count: int, metadata: Dictionary) -> Dictionary:
 	var csv_path := directory.path_join(safe_name + ".csv")
 	var json_path := directory.path_join(safe_name + ".json")
 	for path: String in [csv_path, json_path, csv_path + ".tmp", json_path + ".tmp"]:
@@ -1120,7 +1170,8 @@ func export_recording(name: String) -> Dictionary:
 	var csv_error := _write_recording_csv(csv_temp)
 	if not csv_error.is_empty():
 		return _recording_export_failure(csv_error, cleanup)
-	var json_text := JSON.stringify(_recording_metadata(), "\t", true, true) + "\n"
+	metadata["recorded_samples_sha256"] = _hash_bytes(_record_samples.to_byte_array())
+	var json_text := JSON.stringify(metadata, "\t", true, true) + "\n"
 	var json_error := _write_new_file(json_temp, json_text)
 	if not json_error.is_empty():
 		return _recording_export_failure(json_error, cleanup)
@@ -1137,7 +1188,6 @@ func export_recording(name: String) -> Dictionary:
 		return _recording_export_failure("could not commit JSON metadata (%s)" % error_string(rename_error), cleanup)
 
 	var cleanup_warning := _cleanup_recording_export(PackedStringArray([stage]))
-	_recording_exported = true
 	return {"ok": true, "csv_path": "user://rcv/" + safe_name + ".csv",
 		"metadata_path": "user://rcv/" + safe_name + ".json", "samples": sample_count,
 		"cleanup_warning": cleanup_warning}
@@ -1451,7 +1501,6 @@ func _recording_metadata() -> Dictionary:
 		"recording_limit_seconds": float(MAX_RECORDING_DURATION_TICKS) * DT,
 		"events": _recording_events.duplicate(true),
 		"control_tape_sha256": _recorded_controls_sha256,
-		"recorded_samples_sha256": _hash_bytes(_record_samples.to_byte_array()),
 	}
 
 

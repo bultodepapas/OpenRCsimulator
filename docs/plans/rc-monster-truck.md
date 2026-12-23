@@ -44,7 +44,7 @@ P2, P3 and P4 are all required. The first release does not need multiplayer, def
 | Physical validation | Measurement campaign and held-out comparison | RCV-26, 27 |
 | Cost and release | 500 µs tick target, worst ticks, frame pacing, full application export, Linux and macOS packages, clean clone and CI | RCV-28…31 |
 | Nitro | Physical calibration and fuel-mass coupling | RCV-32, 35, 36 |
-| Airfield circuit | 1080p GPU qualification and aircraft-on-dirt feel | RCV-43 |
+| Airfield circuit | 1080p qualification on integrated and Apple GPUs, aircraft-on-dirt feel, driver review of the raised verges, Windows and macOS extension rebuild | RCV-43, 52 |
 | Later | Advanced soil, tire and damage models; then consolidate this plan into the operating guide | RCV-33, 34 |
 
 ## 2. Fit with the repository
@@ -270,6 +270,7 @@ Finish contact and suspension qualification before the full jump curriculum, the
 | RCV-48 | Cost investigation, shared chassis audit and native dry/wet contact batches; further steps in the performance plan | [48](../research/rc-monster-truck/RCV-48/README.md), [chassis](../research/rc-monster-truck/RCV-48-chassis/README.md), [48b](../research/rc-monster-truck/RCV-48b/README.md), [dry](../research/rc-monster-truck/RCV-48b-dry/README.md), [wet](../research/rc-monster-truck/RCV-48b-wet/README.md) |
 | RCV-49 | Suspension linkage, dampers, bars, brakes and powertrain tuning | [49](../research/rc-monster-truck/RCV-49/README.md) |
 | RCV-50, 51 | Powertrain voices; wheel, water and collision audio | [50](../research/rc-monster-truck/RCV-50/README.md), [51](../research/rc-monster-truck/RCV-51/README.md) |
+| RCV-52 | Natural ground around the airfield circuit: mounds, berm backs, loam and mud finish, trackside plants | [52](../research/rc-monster-truck/RCV-52/README.md) |
 
 ## 12. Decisions
 

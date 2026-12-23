@@ -158,6 +158,9 @@ func _run() -> void:
 	nitro_lights_a.observe({}, 1.0, true, false, false)
 	var running_tail := _group_emission_level("stop", mesh_a, source_a)
 	var head_on := _role_energy(spots_a, "head")
+	# LGT-02: a ninth spot on one mesh would push out a headlight on Compatibility and Mobile.
+	check((_role_energy(spots_a, "stop") > 0.0) == (RenderingServer.get_current_rendering_method() == "forward_plus"),
+		"the faint tail pool is drawn only where a mesh can take more than eight spots")
 	check(is_equal_approx(head_on, head_day), "switched headlight output is independent of solar elevation")
 	# LGT-02: the same lamp at a night exposure. Beams hold; lenses keep their level on screen.
 	var lens_day := _group_emission_level("head", mesh_a, source_a)

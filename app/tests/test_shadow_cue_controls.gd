@@ -164,7 +164,7 @@ func _cue_rules() -> void:
 	flight._initialize_shadow_mode({})
 	flight._airplane = {"root": model}
 	flight._shadow = carrier
-	flight._lighting = {"sun_elevation_deg": 2.0, "sun_azimuth_deg": 250.0, "shadow_strength": 1.0}
+	flight._lighting = Atmosphere.parameters().merged({"sun_elevation_deg": 2.0, "sun_azimuth_deg": 250.0, "shadow_strength": 1.0}, true) # as a real snapshot, it carries the cloud deck
 	var pose := {"basis": Basis.IDENTITY, "pos": Vector3(1, 3, 2)}
 	var returned: Vector3 = flight._camera_light_direction(true)
 	flight._update_aircraft_shadow(pose, true)
@@ -421,7 +421,7 @@ func _first_fade_frame() -> void:
 	flight._airplane = {"root": model}
 	flight._shadow = Shadow.create(host)
 	Shadow.bind_model(flight._shadow, model)
-	flight._lighting = {"sun_elevation_deg": 90.0, "sun_azimuth_deg": 0.0, "shadow_strength": 1.0}
+	flight._lighting = Atmosphere.parameters().merged({"sun_elevation_deg": 90.0, "sun_azimuth_deg": 0.0, "shadow_strength": 1.0}, true) # as a real snapshot, it carries the cloud deck
 	var receiver: MeshInstance3D = flight._shadow.get_node("ProjectedShadow").receiver
 	for depth in [100.0, 270.0]:
 		model.position = Vector3(0, 5, -depth)

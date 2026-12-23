@@ -347,6 +347,13 @@ func _flight(activity: Node) -> void:
 		_check("the OSD names the crash cause", str(activity.session.crash.reason) in activity.hud.hint_label.text, activity.hud.hint_label.text)
 		_check("the warning matches the accepted impact", activity.hud.warning_label.text == "CRASH", activity.hud.warning_label.text)
 		_check("the session's terminal state is a crash", activity._terminal_state() == "crash")
+		# Focus loss (or the pause key) while the aftermath still runs: this menu cannot resume, so it must name the cause.
+		var cause: String = activity.hud.menu_reason.text
+		activity.hud.hide_menu()
+		activity._aftermath_until = INF
+		activity._hold("Paused: the window lost focus.")
+		_check("a hold during the crash aftermath opens the crash menu", activity.hud.menu_visible
+			and activity.hud.menu_reason.text == cause and activity._aftermath_until < 0.0, activity.hud.menu_reason.text)
 	_terminal_menus(activity)
 
 

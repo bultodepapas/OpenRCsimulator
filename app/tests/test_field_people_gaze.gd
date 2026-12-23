@@ -6,6 +6,7 @@ extends SceneTree
 
 const Population = preload("res://scenery/population.gd")
 const PeopleGaze = preload("res://scenery/people_gaze.gd")
+const PeopleWatch = preload("res://render/field_people_watch.gd")
 const Scenery = preload("res://scenery/scenery.gd")
 const Loader = preload("res://scenery/scenery_loader.gd")
 const FieldLoader = preload("res://data/field_loader.gd")
@@ -36,6 +37,7 @@ func _initialize() -> void:
 	_test_companion_pilots()
 	_test_crash_glance()
 	_test_worker()
+	_test_activity_watch()
 	for asset: String in _human_assets():
 		_test_shader_mirror(asset)
 	_test_rotated_person()
@@ -44,6 +46,30 @@ func _initialize() -> void:
 	_test_default_scenery()
 	print("people gaze: %s" % ("PASS" if _failures == 0 else "FAIL (%d)" % _failures))
 	quit(1 if _failures > 0 else 0)
+
+
+## The helicopter, blimp and quad sample once per drawn frame through FieldPeopleWatch.
+func _test_activity_watch() -> void:
+	var field := Node3D.new()
+	var gaze := PeopleGaze.new()
+	gaze.configure([], {})
+	field.set_meta("people_gaze", gaze)
+	var watch := PeopleWatch.new()
+	var at := PackedFloat64Array([10.0, 0.0, -5.0, 1.0])
+	for i in 31:
+		watch.update(field, i / 30.0, at, false, false, 1.0 / 30.0)
+	_check("watch: heads run on the accepted clock", absf(gaze.simulated_time_s - 1.0) < 0.02, str(gaze.simulated_time_s))
+	watch.update(field, 1.0, at, false, true, 5.0)
+	_check("watch: a pause menu holds the heads", absf(gaze.simulated_time_s - 1.0) < 0.02, str(gaze.simulated_time_s))
+	for i in 30:
+		watch.update(field, 1.0, at, true, false, 1.0 / 30.0)
+	_check("watch: the crash glance outlives the stopped simulation", absf(gaze.simulated_time_s - 2.0) < 0.05, str(gaze.simulated_time_s))
+	watch.update(field, 1.0, at, true, true, 5.0)
+	_check("watch: a menu holds the crash glance", absf(gaze.simulated_time_s - 2.0) < 0.05, str(gaze.simulated_time_s))
+	watch.update(field, 0.0, at, false, false, 1.0 / 30.0)
+	_check("watch: a restart returns the heads to rest", gaze.simulated_time_s == 0.0, str(gaze.simulated_time_s))
+	watch.update(null, 0.0, at, false, false, 0.0) # no field, no work
+	field.free()
 
 
 ## Every shipped outfit variant (SC-HUM-07); a missing one fails the population asset test.

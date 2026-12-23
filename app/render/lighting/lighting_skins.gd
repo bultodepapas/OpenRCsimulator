@@ -281,7 +281,7 @@ func advance(seconds: float, telemetry: Dictionary, mode: String, gain: float) -
 				material.next_pass = overlay
 				_last_advance_writes += 1
 			_active_emission_passes += 1
-			var signature := JSON.stringify(resolved.pattern)
+			var signature := LightingPolicy.Patterns.signature(resolved.pattern, binding)
 			if signature != str(binding.get("pattern_signature", "")):
 				var uniforms := LightingPolicy.Patterns.uniforms(resolved.pattern)
 				for parameter: String in ["pattern_settings", "pattern_extras", "palette"]:

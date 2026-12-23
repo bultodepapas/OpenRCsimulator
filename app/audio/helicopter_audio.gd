@@ -91,7 +91,7 @@ func contact_snapshot() -> Array:
 	var state: PackedFloat64Array = session.sim.state
 	var continuous: PackedFloat64Array = session.sim.continuous
 	var result: Dictionary = Skids.evaluate(state, session.aircraft.skids, session.ground_surfaces, true,
-		continuous.slice(6) if continuous.size() == 14 else PackedFloat64Array(), session.lake_context())
+		continuous.slice(6) if continuous.size() == 14 else PackedFloat64Array(), session.environment.lake)
 	var contacts: Array = []
 	if not bool(result.get("ok", false)):
 		return contacts

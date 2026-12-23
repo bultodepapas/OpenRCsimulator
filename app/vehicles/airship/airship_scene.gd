@@ -25,6 +25,7 @@ const CameraCollision = preload("res://render/camera/camera_collision.gd")
 const PilotCamera = preload("res://render/pilot_camera.gd")
 const CollisionSetup = preload("res://scenery/collision_setup.gd")
 const LakeWorld = preload("res://render/lake/lake_world.gd")
+const PeopleWatch = preload("res://render/field_people_watch.gd")
 const Scenery = preload("res://scenery/scenery.gd")
 const AirshipLog = preload("res://sim/airship/flight_log.gd")
 const Catalog = preload("res://vehicles/airship/airship_catalog.gd")
@@ -98,6 +99,8 @@ var _lighting := {}
 var _environment: Environment
 var _sun: DirectionalLight3D
 var _field_node: Node3D
+var _lake_ambience: AudioStreamPlayer3D
+var _people_watch := PeopleWatch.new()
 ## VQ-RT: this activity's optional ray tracing (render/ray_tracing/flight_session.gd, shared by every vehicle family).
 var _ray_tracing := RayTracingSession.new()
 var _last_input := {}
@@ -358,7 +361,7 @@ func _notification(what: int) -> void:
 		_pause_held.clear()
 		_pause_off_seen.clear()
 		input.reset_throttle()
-		_open_menu(Session.FOCUS_PAUSE)
+		_hold(Session.FOCUS_PAUSE)
 
 
 ## VQ-RT: the blimp's optional ray tracing, by the routes and defaults of fixed-wing flight
@@ -448,6 +451,7 @@ func _attach_field(field_node: Node3D) -> void:
 		push_warning("Blimp field lake refused: " + lake_error)
 	add_child(field_node)
 	_field_node = field_node
+	_lake_ambience = LakeWorld.ambience_player(field_node)
 
 
 func _session_options() -> Dictionary:
@@ -542,7 +546,7 @@ func _source_changed(before: int) -> void:
 	input.reset_virtual_for_pause()
 	_refresh_pause_bindings()
 	if session != null and session.prepared and hud != null:
-		_open_menu(input.message)
+		_hold(input.message)
 
 
 func _joy_connection_changed(id: int, connected: bool) -> void:
@@ -687,6 +691,14 @@ func _unhandled_input(event: InputEvent) -> void:
 				_rig.zoom(notches if event.button_index == MOUSE_BUTTON_WHEEL_UP else -notches)
 
 
+## Hold the flight behind the menu for an external reason, keeping the crash or fault message the pilot still needs
+## (the menu already offers only the restart there).
+func _hold(reason: String) -> void:
+	if hud.menu_visible and not (session.crash.is_empty() and str(session.fault_reason).is_empty()):
+		return
+	_open_menu(reason)
+
+
 func _open_menu(reason: String) -> void:
 	if session.prepared and not session.paused:
 		input.reset_virtual_for_pause()
@@ -699,8 +711,7 @@ func handle_action(action: String) -> void:
 	match action:
 		"resume":
 			if not session.crash.is_empty():
-				hud.flash("Restart to fly again.")
-				return
+				return # the menu already gives the cause and asks for the restart
 			var sample: Dictionary = input.sample(1.0 / 240.0, false)
 			if not sample.armed:
 				var reason := str(sample.get("error", ""))
@@ -832,8 +843,17 @@ func _process(delta: float) -> void:
 	# The inspection boom has its own scale. FPV already binds the scaled shell in the visual root's frame.
 	_rig.update(target, pose if _rig.view == "fpv" else inspection, body_basis, delta, session.paused,
 		_ground_height_render, velocity, _camera_clearance)
+	if is_instance_valid(_lake_ambience):
+		_lake_ambience.stream_paused = session.paused
+	if not scripted_sticks.is_valid():
+		# A crash pauses the session at once; people still glance at it, as the lens shows its aftermath.
+		_people_watch.update(_field_node, session.sim.time(), drawn, not session.crash.is_empty(),
+			session.paused and session.crash.is_empty(), delta)
 	if _environment != null:
-		World.update(_environment, 37.0 + session.sim.time(), Vector3.ZERO, target, camera)
+		var wind := Frames.ned_to_render(session.environment.wind_world(drawn.slice(0, 3), session.sim.time()))
+		# The drawn waves run on the clock the water contact samples, restored checkpoints included.
+		World.update(_environment, session.flight_tick() * session.sim.dt(), wind if wind.is_finite() else Vector3.ZERO,
+			target, camera)
 	if _lens != null:
 		# A crash pauses the session; the lens keeps presenting its aftermath, and holds only for a real pause.
 		_lens.advance(delta, session.sim.time(), session.paused and session.crash.is_empty())
