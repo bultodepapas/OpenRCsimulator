@@ -3259,7 +3259,7 @@ func open_controls(from: Control = null) -> void:
 	setup.calibration_saves_first = flight != null
 	setup.save_and_apply = func(candidate: Dictionary, flight_id: int, ui_id: int) -> Dictionary:
 		return controllers.save_settings_from_setup(candidate, flight_id, ui_id, setup.connection_leases())
-	var capabilities := _controls_capabilities()
+	var capabilities := _controls_capabilities().duplicate() # the catalog's own table is read-only
 	setup.diagnostic_capabilities = capabilities.duplicate()
 	if capabilities.has("toy_release"):
 		capabilities.toy_release = true # an airplane's control can be assigned before a pod is fitted

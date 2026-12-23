@@ -76,6 +76,9 @@ OUTFIT = dict(LU21_OUTFIT)
 if ARGS.outfit:
     OUTFIT.update(json.loads(ARGS.outfit.read_text()))
     print('OUTFIT=' + json.dumps(OUTFIT, sort_keys=True))
+# SC-HUM-13 pilots: 'full' keeps the complete MakeHuman body, undecimated clothes and the transmitter's rounded
+# edges, and stops at a frozen .blend that finish_pilot.py shapes, bakes and exports.
+FULL_DETAIL = OUTFIT.get('detail') == 'full'
 name_stem = 'person_' + (OUTFIT['id'] + '_' if OUTFIT['id'] else '')
 
 def preference(name):
@@ -134,10 +137,13 @@ rig = HumanService.add_builtin_rig(human, 'default')
 # Replace the detailed source surface with the official CC0 low-poly proxy
 # (LU-21: the 1,591-triangle male). This keeps a recognizable face and hands
 # while avoiding the 15k-triangle base body. Use the same skin material on the proxy.
-proxy_path = AssetService.find_asset_absolute_path(OUTFIT['proxy'], asset_subdir='proxymeshes')
-if not proxy_path:
-    raise RuntimeError('missing proxy ' + OUTFIT['proxy'])
-body_proxy = HumanService.add_mhclo_asset(proxy_path, human, asset_type='Proxymeshes', subdiv_levels=0, material_type='NONE')
+# The close-up pilots (SC-HUM-13) have no proxy: the body itself is their mesh.
+body_proxy = None
+if OUTFIT['proxy']:
+    proxy_path = AssetService.find_asset_absolute_path(OUTFIT['proxy'], asset_subdir='proxymeshes')
+    if not proxy_path:
+        raise RuntimeError('missing proxy ' + OUTFIT['proxy'])
+    body_proxy = HumanService.add_mhclo_asset(proxy_path, human, asset_type='Proxymeshes', subdiv_levels=0, material_type='NONE')
 skin = AssetService.find_asset_absolute_path(OUTFIT['skin'], asset_subdir='skins')
 if not skin:
     raise RuntimeError('missing skin asset ' + OUTFIT['skin'])
@@ -274,7 +280,7 @@ STRAP_LIFT_M = 0.004  # off the shirt surface
 STRAP_LOOP = ((0.0, -0.06, -0.13), (0.035, -0.05, -0.065), (0.05, -0.01, -0.03), (0.035, 0.05, -0.02),
               (0.0, 0.065, -0.015), (-0.035, 0.05, -0.02), (-0.05, -0.01, -0.03), (-0.035, -0.05, -0.065),
               (0.0, -0.06, -0.13))
-STRAP_LOOP_STEPS = 3
+STRAP_LOOP_STEPS = 12 if FULL_DETAIL else 3
 STRAP_TAIL_SEGMENTS = 6
 STRAP_HEAD_BAND_M = 0.15  # Population.head_rig: the head turn starts this far below the eyes
 STRAP_BAND_MARGIN_M = 0.003
@@ -285,8 +291,8 @@ def build_neck_strap(transmitter_parts):
     from mathutils.bvhtree import BVHTree
     depsgraph = bpy.context.evaluated_depsgraph_get()
     surface = bmesh.new()
-    skip = ('low-poly', 'eyebrow', 'eyelash', 'short', 'ponytail', 'glasses', 'fedora', 'cap', 'hair', 'beard')
-    body_proxy_stem = os.path.splitext(OUTFIT['proxy'])[0].lower()
+    skip = ('low-poly', 'high-poly', 'eyebrow', 'eyelash', 'short', 'ponytail', 'glasses', 'fedora', 'cap', 'hair', 'beard')
+    body_proxy_stem = os.path.splitext(OUTFIT['proxy'])[0].lower() if OUTFIT['proxy'] else 'no proxy'
     for obj in ObjectService.get_list_of_children(rig):
         # Clothing only: the strap lies on the shirt, never on the body mesh underneath it.
         if obj.type == 'MESH' and obj != human and body_proxy_stem not in obj.name.lower() and not any(key in obj.name.lower() for key in skip):
@@ -312,7 +318,7 @@ def build_neck_strap(transmitter_parts):
     # stay below that band, or the neck would turn through it.
     eye_heights = []
     for obj in ObjectService.get_list_of_children(rig):
-        if obj.type == 'MESH' and 'low-poly' in obj.name.lower():
+        if obj.type == 'MESH' and ('low-poly' in obj.name.lower() or 'high-poly' in obj.name.lower()):
             posed = bpy.data.meshes.new_from_object(obj.evaluated_get(depsgraph))  # posed, not the rest mesh
             eye_heights += [(obj.matrix_world @ vertex.co).z for vertex in posed.vertices]
             bpy.data.meshes.remove(posed)
@@ -382,8 +388,8 @@ TRANSMITTER_TILT_DEG = 35.0  # face elevation above horizontal, toward the pilot
 TRANSMITTER_WRIST = (0.10, 0.04, 0.02)
 TRANSMITTER_KNUCKLES = (0.085, 0.035, 0.12)
 TRANSMITTER_THUMB = (0.05, -0.034, 0.10)
-TRANSMITTER_MIN_PART_M = 0.010  # screws, LEDs, knobs and printed marks are below a pixel at field range
-TRANSMITTER_TRIANGLES = 560  # keeps each pilot within the 8,000-triangle person cap; Godot adds automatic LODs
+TRANSMITTER_MIN_PART_M = 0.002 if FULL_DETAIL else 0.010  # screws, LEDs, knobs and printed marks are below a pixel at field range
+TRANSMITTER_TRIANGLES = OUTFIT.get('transmitter_triangles', 560)  # keeps each pilot within the 8,000-triangle person cap; Godot adds automatic LODs
 TRANSMITTER_PART_FLOOR = 8  # triangles a small part keeps (a four-sided stick)
 
 def import_transmitter(path):
@@ -413,7 +419,7 @@ def import_transmitter(path):
         if obj.type not in ('MESH', 'CURVE') or not under_root(obj) or max(obj.dimensions) < TRANSMITTER_MIN_PART_M:
             continue
         for modifier in list(obj.modifiers):
-            if modifier.type in ('BEVEL', 'WEIGHTED_NORMAL'):
+            if modifier.type in ('BEVEL', 'WEIGHTED_NORMAL') and not FULL_DETAIL:
                 obj.modifiers.remove(modifier)  # edge rounding is invisible at field range
         mesh = evaluated_copy(obj)
         mesh.transform(obj.matrix_world)
@@ -516,7 +522,14 @@ elif pose_kind == 'pilot':
         thumb.iterations = 200
     for part in radio_parts:
         part.data.transform(Matrix.Scale(1.0 / pose_scale, 4) @ radio_frame)
+    # The fit only needs the bones: hidden meshes are not re-evaluated on each of its 328 steps.
+    worn = [obj for obj in ObjectService.get_list_of_children(rig) if obj.type == 'MESH' and not obj.hide_viewport]
+    for obj in worn:
+        obj.hide_viewport = True
     fit_fingers_to_surface(radio_parts)
+    for obj in worn:
+        obj.hide_viewport = False
+    bpy.context.view_layer.update()
     radio_parts.append(build_neck_strap(radio_parts))
 elif pose_kind == 'standing' and ARGS.outfit and os.path.basename(pose_path) in ARM_HANG_POSES:
     # Hang the arms beside the thighs (IK), elbows bending back toward a pole behind the shoulder.
@@ -650,7 +663,7 @@ export_objects += radio_parts
 depsgraph = bpy.context.evaluated_depsgraph_get()
 static_meshes = []
 for obj in list(export_objects):
-    if obj.type != 'MESH' or obj == export_base:
+    if obj.type != 'MESH' or (obj == export_base and body_proxy is not None):
         continue
     for key, ratio in OUTFIT['decimate'].items():
         if key in obj.name:
@@ -709,6 +722,15 @@ for image in bpy.data.images:
     if image.source == 'FILE' and image.size[0] > 0 and image.size[1] > 0:
         images.append({'name': image.name, 'width': int(image.size[0]), 'height': int(image.size[1]), 'filepath': bpy.path.abspath(image.filepath), 'packed': bool(image.packed_file)})
 print('IMAGES=' + json.dumps(images, sort_keys=True))
+if FULL_DETAIL:
+    # Only the frozen meshes go to the finishing stage; every texture travels inside the file.
+    for obj in list(bpy.data.objects):
+        if obj not in static_meshes:
+            bpy.data.objects.remove(obj, do_unlink=True)
+    bpy.ops.file.pack_all()
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(stage, name_stem + pose_kind + '_full.blend'))
+    print('FULL_DETAIL_BLEND=' + bpy.data.filepath)
+    sys.exit(0)
 
 # Set a one-frame keyed standing pose so the glTF contains the posed rig state.
 if rig.animation_data is None:

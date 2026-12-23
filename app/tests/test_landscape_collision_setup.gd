@@ -71,7 +71,7 @@ func _test_landscape_disabled(field: Dictionary) -> void:
 		for proxy: Dictionary in with_track.world.proxies:
 			if proxy.kind == "rc_track": track_count += 1
 	_check("explicit circuit keeps its visible solid hazards in the landscape baseline",
-		with_track.ok and track_count == 17 and with_track.world.identity != baseline.world.identity)
+		with_track.ok and track_count > 0 and track_count == Track.dressing(track.track).size() and with_track.world.identity != baseline.world.identity)
 	_set_options("off", "off", "high")
 	var bare: Dictionary = CollisionSetup.build(field)
 	var bare_kinds := {}

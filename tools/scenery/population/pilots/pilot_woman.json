@@ -1,0 +1,67 @@
+{
+  "id": "pilot_woman",
+  "notes": "Pilot in a t-shirt and jeans, club cap over a ponytail.",
+  "macros": {
+    "gender": 0.0,
+    "age": 0.46,
+    "muscle": 0.52,
+    "weight": 0.47,
+    "height": 0.55,
+    "race": {
+      "caucasian": 0.6,
+      "asian": 0.1,
+      "african": 0.3
+    }
+  },
+  "skin": "young_caucasian_female.mhmat",
+  "assets": [
+    [
+      "eyes",
+      "high-poly.mhclo",
+      "Eyes"
+    ],
+    [
+      "eyelashes",
+      "eyelashes01.mhclo",
+      "Eyelashes"
+    ],
+    [
+      "eyebrows",
+      "eyebrow010.mhclo",
+      "Eyebrows"
+    ],
+    [
+      "hair",
+      "ponytail01.mhclo",
+      "Hair"
+    ],
+    [
+      "clothes",
+      "toigo_basic_tucked_t-shirt.mhclo",
+      "Clothes"
+    ],
+    [
+      "clothes",
+      "toigo_wool_pants.mhclo",
+      "Clothes"
+    ],
+    [
+      "clothes",
+      "shoes06.mhclo",
+      "Clothes"
+    ]
+  ],
+  "proxy": null,
+  "height": "natural",
+  "detail": "full",
+  "transmitter_triangles": 5200,
+  "decimate": {},
+  "image_max_edge": {
+    "skins": 2048,
+    "clothes": 2048,
+    "hair": 2048,
+    "eyes": 2048,
+    "other": 2048
+  },
+  "eye_texture": "brown_eye.png"
+}

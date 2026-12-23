@@ -79,6 +79,7 @@ Complete assertion inventory and performance qualification remain pending, as do
   "$(app/get-godot.sh)" --path app --rendering-method forward_plus --resolution 1920x1080 \
     --script res://tests/benchmark_lighting.gd -- --out="$PWD/tmp/lighting-cost.json"
   ```
+- **Levels only:** [light_by_hour.gd](../../research/dynamic-lighting/light_by_hour.gd) prints ground light, exposure, grey card and sky for 17 sun heights and all nine sky cards. It runs headless in a few seconds. Use it before you draw anything.
 - **Result:** PNG images and `report.json`. For each view it gives the share of near-white and near-black pixels, the mean level and the exposure. `cards` holds grey-card readings in scene units, before the tone curve. The stored-light check exits nonzero if a light source misses the factor.
 - **Gotchas:**
   - `--subjects=lamps` draws every kind of installed lamp close up (about three minutes on software). Add `--views=edge,gate` to draw only some of them.

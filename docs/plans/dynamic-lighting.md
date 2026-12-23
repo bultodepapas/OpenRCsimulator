@@ -20,17 +20,17 @@ Step prefix: **LGT**. Owner: Field World with Visual Quality. The [roadmap](../.
 | Daylight | Total light is close to published values | Fill is too strong and has no direction, so shadows are pale and bellies are flat (LGT-21, LGT-22) |
 | Weather | Nine sky cards dim sun, fill and sky. Clouds move and shade the ground | Clouds do not soften shadows (LGT-23). The sunset glow ignores the card (LGT-15). Vehicles, trees and buildings receive no cloud shade (LGT-24) |
 | Twilight | Smooth change from sun to moon | Light is 3 to 10 times too strong, then turns magenta and red (LGT-31) |
-| Air | One haze colour that matches the horizon, warmer toward the sun | No change of colour with distance, no height, no morning haze (LGT-32, LGT-33) |
+| Air | One haze colour that matches the horizon, warmer toward the sun | On Standard it breaks into red bands in late twilight and goes black at night (LGT-18). No change of colour with distance, no height, no morning haze (LGT-32, LGT-33) |
 | Contact | Sun shadows on every renderer. Ambient occlusion on High | Nothing holds a vehicle to the ground once the sun shadow is gone (LGT-43) |
 | Lamps | One table in candela and one limit for pools of light | Lenses, halos, switching hours and light budgets still differ by family (Phase E) |
 
 ### By hour and sky
 
-This table shows where to look first. Levels were [calculated for every hour and card](../research/dynamic-lighting/review-2026-12-23.md); eleven combinations were also drawn. *Flat* means that light and shade differ too little.
+This table shows where to look first. Levels were [calculated for every hour and card](../research/dynamic-lighting/review-2026-12-23.md), and the main cases were drawn. *Flat* means that light and shade differ too little. On Standard, distant land also turns black at every night hour (LGT-18).
 
 | Sky | Day | Golden hour | Sunset, blue hour | Sun −8° to −13° | Full moon | No moon |
 | --- | --- | --- | --- | --- | --- | --- |
-| Open: Classic, Clear, Cirrus, Fair cumulus, Distant storm | Flat | Flat | Good colour; the horizon burns out | **Wrong:** too dark, red fill | Works | Works |
+| Open: Classic, Clear, Cirrus, Fair cumulus, Distant storm | Flat | Flat | Good colour; the horizon is close to white | **Wrong:** dark field, red fill and red bands | Works | Works |
 | Heavy: Broken, Overcast, Building and Electrical storm | **Wrong:** firm sun shadow | **Wrong:** firm shadow, glow through the deck | **Wrong:** white horizon, black field | **Wrong** | Firm moon shadow | Works |
 | Any sky in Natural Random or after a paused time edit | As above, constant exposure | Too dark | **Wrong:** almost black | **Wrong** | **Wrong:** no moon | **Wrong:** lamps 1,000 times too weak or too strong |
 
@@ -110,7 +110,7 @@ Golden hour and sunset stay below target on purpose: more exposure [bleached the
 
 ## Phase A · Right at every hour
 
-**Exit.** An automatic check passes for every sky card at every sun height, and no scene in the extended reference set has a white horizon band under a full deck, a red field or a lamp that ignores the hour.
+**Exit.** An automatic check passes for every sky card at every sun height, and no scene in the extended reference set has a white horizon under a full deck, a red field, banded haze or a lamp that ignores the hour.
 
 ### A1 · Check first
 
@@ -124,6 +124,7 @@ Golden hour and sunset stay below target on purpose: more exposure [bleached the
 | --- | --- | --- |
 | **LGT-15** · Weather dims the glow | The meter assumes that a card dims the whole sky. The sunward glow is drawn at full strength (`_visual_lobe_linear()` in [atmosphere.gd](../../app/render/atmosphere.gd)), so it burns out: 2 times over the limit under Overcast and 5.6 times under Electrical Storm. Scale the glow by the card and by cloud cover in the sky and in the haze shaders. Under a full deck, take the pink off the cloud base as well | Drawn and metered sky agree within 5% for all nine cards. An overcast sunset is grey and dim, with a readable field |
 | **LGT-31** · Honest twilight | Repair the cause, the offline [sky table](../../tools/world/sky_table.py), at no runtime cost. **Colour:** it samples 680, 550 and 440 nm and uses them as red, green and blue. That turns the fill magenta at −8° and red at −10°. [Fifteen wavelengths](../../research/dynamic-lighting/twilight_spectrum.py) keep it blue to −8° and remove most of the red below. **Level:** compare sunset and −6° with published light. **Glow:** below −4° the sunward horizon is 26 to 900 times brighter than the fill, and the sky limit then darkens the field. Check that ratio against a measured twilight sky before changing it. Then remove the hand-set [twilight palette](../../app/render/landscape_upgrade/twilight_palette.gd) if it is no longer needed | Light at sunset and −6° within a factor of two of published values. Zenith stays blue at sunset. LGT-07 passes for late twilight. Noon and night do not change |
+| **LGT-18** · Haze that survives the dark | On Standard the engine packs `FOG` into 16-bit floats before exposure. Below 0.000061 a colour channel becomes zero, so in late twilight the mountain turns [red with a straight edge](../research/dynamic-lighting/review-2026-12-23.md#haze-that-breaks-into-bands), and at night distant land fades to black. Mix the haze inside our six haze shaders at full precision on that renderer. Then measure what remains on ordinary materials, which use the engine's own fog | No band or straight edge on ridge and ground from −4° to −18°. At full moon a far wall reads within 20% of High |
 
 ### A3 · One route
 
@@ -195,7 +196,7 @@ Try 2 as an experiment with a clear stop: if any distant object pulses, choose 3
 
 | Step | Work | Done when |
 | --- | --- | --- |
-| **LGT-32** · Colour with distance | Add colour by distance: blue light scattered in, red light surviving longest. Use one function for terrain, grass, [ridge](../../app/render/landscape_upgrade/ridge_haze.gdshader), water, trees, aircraft and fog. Today the terrain shaders warm toward the sun and the engine fog on trees and vehicles does not, so a seam appears at dusk. Repair one defect in the same step: at night Standard draws haze on ordinary materials [as black](../research/dynamic-lighting/phase-0-2026-12-22.md#new-findings) | Three ridges separate by hue in the pilot view. No line where terrain meets sky, or where a tree meets terrain |
+| **LGT-32** · Colour with distance | Add colour by distance: blue light scattered in, red light surviving longest. Use one function for terrain, grass, [ridge](../../app/render/landscape_upgrade/ridge_haze.gdshader), water, trees, aircraft and fog. Today the terrain shaders warm toward the sun and the engine fog on trees and vehicles does not, so a seam appears at dusk. | Three ridges separate by hue in the pilot view. No line where terrain meets sky, or where a tree meets terrain |
 | **LGT-33** · Height and morning haze | Thin low haze that depends on time of day and weather card, with a strength option. It never hides an aircraft at normal flying distance | A dawn view shows trees rising from haze. A Stik at 100 m keeps at least 90% of its contrast |
 
 ### C2 · Low sun
