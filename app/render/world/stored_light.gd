@@ -16,6 +16,8 @@ const SKY_GAIN := &"stored_gain"
 ## Keep the present power of two while exposure stays within this ratio of the fixed Day.
 const KEEP_BELOW := 1.7
 const KEEP_ABOVE := 0.6
+## Mobile multiplies emission by the factor as a 16-bit float, which ends at 65,504. One step more turns lit lenses black.
+const MAX_GAIN := 32768.0
 
 ## Off only for a comparison capture (tests/capture_lighting.gd --stored=0). Set it before a world is built.
 static var enabled := true
@@ -27,8 +29,10 @@ var _owner: WeakRef
 var _attributes: CameraAttributesPractical
 
 
+## The ray-tracing engine build reads lamp, sun and fill energy from the scene and adds its light to the stored image,
+## so it does not know the factor. It keeps the engine's own levels, and with them the bands, until it does.
 static func supported() -> bool:
-	return enabled and RenderingServer.get_rendering_device() != null
+	return enabled and RenderingServer.get_rendering_device() != null and not RenderingServer.has_method(&"openrc_rt_get_status")
 
 
 static func follow(environment: Environment) -> void:
@@ -42,7 +46,7 @@ static func gain_for(exposure: float, current: float) -> float:
 	var ratio := exposure / (Exposure.DAY * current)
 	if not is_finite(ratio) or ratio <= 0.0 or (ratio > KEEP_ABOVE and ratio < KEEP_BELOW):
 		return current
-	return maxf(1.0, pow(2.0, roundf(log(exposure / Exposure.DAY) / log(2.0))))
+	return clampf(pow(2.0, roundf(log(exposure / Exposure.DAY) / log(2.0))), 1.0, MAX_GAIN)
 
 
 func attach(owner: WorldEnvironment) -> void:

@@ -1,7 +1,7 @@
 {
   "format": "openrc-airfield-track v1",
   "id": "club-figure-eight",
-  "club_boundary": "clipped-north-v1",
+  "club_boundary": "clipped-north-v2",
   "source": "Estimated gameplay geometry; pump-track and RC dirt-jump inspiration documented in docs/research/rc-monster-truck/RCV-track/README.md. Not measured vehicle validation.",
   "center_north_m": 39.6,
   "center_east_m": 0.0,

@@ -22,11 +22,13 @@ func _check(label: String, passed: bool, detail := "") -> void:
 
 func _run() -> void:
 	_check("the fixed Day is stored as it is", StoredLight.gain_for(0.6, 1.0) == 1.0 and StoredLight.gain_for(0.2, 1.0) == 1.0)
-	for exposure: float in [6.0, 37.2, 6272.0, 90000.0]:
+	for exposure: float in [6.0, 37.2, 6272.0, 20000.0]:
 		var gain := StoredLight.gain_for(exposure, 1.0)
 		var left := exposure / gain / 0.6
 		_check("exposure %.0f leaves a daylight-sized exposure" % exposure, left > 0.7 and left < 1.42 and fposmod(log(gain) / log(2.0), 1.0) < 1e-6, "gain %.0f" % gain)
 		_check("exposure %.0f settles in one step" % exposure, StoredLight.gain_for(exposure, gain) == gain)
+	_check("the factor fits the 16-bit float of the Mobile shader", StoredLight.gain_for(90000.0, 1.0) == StoredLight.MAX_GAIN
+		and StoredLight.gain_for(90000.0, StoredLight.MAX_GAIN) == StoredLight.MAX_GAIN and StoredLight.MAX_GAIN < 65504.0)
 	# Adaptation wanders by a few percent around a threshold: the factor must not follow it back and forth.
 	var current := 1.0
 	var changes := 0

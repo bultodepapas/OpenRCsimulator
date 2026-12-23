@@ -4,13 +4,28 @@ extends RefCounted
 
 const Palette := preload("res://scenery/palette.gd")
 
-# The circuit's clipped boundary fits between the lake bank and the hay rows.
+# The circuit's clipped boundary stands beyond the lake bank, which reaches N 145 m. A flight log carries its
+# circuit's `club_boundary` revision, so keep the older distances: they rebuild the world that was flown.
 const CIRCUIT_PREFIX := "circuit-"
-const CIRCUIT_SHIFT_M := 80.0
+const CIRCUIT_SHIFTS_M := {"clipped-north-v1": 80.0, "clipped-north-v2": 92.0}
+# Authored north limits of the wire and planting. Bales inside the moved strip step behind it.
+const STRIP_NORTH_MIN_M := 239.5
+const STRIP_NORTH_MAX_M := 247.0
+const BALE_STEP_M := 12.0
 const CLIPPED_HEIGHT_M := 1.5
 const MAX_HEIGHT_M := 2.3
 const MAX_WIDTH_M := 3.0
 const MAX_LENGTH_M := 600.0
+
+
+## Metres the boundary moves towards the runway; 0 keeps the authored full-height planting.
+static func shift(boundary: String) -> float:
+	return CIRCUIT_SHIFTS_M.get(boundary, 0.0)
+
+
+static func bale_north(north: float, shift_m: float) -> float:
+	var inside := north > STRIP_NORTH_MIN_M - shift_m and north < STRIP_NORTH_MAX_M - shift_m
+	return north + BALE_STEP_M if shift_m > 0.0 and inside else north
 
 
 static func spans(group_id: String, points: Array) -> Array[Dictionary]:

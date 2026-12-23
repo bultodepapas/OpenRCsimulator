@@ -40,7 +40,7 @@ void fragment() {
 		float pop = (1.0-smoothstep(0.0,0.055,abs(length(delta)-age*0.36)))*(1.0-age);
 		ALBEDO = mix(vec3(0.03,0.42,0.001),vec3(0.19,0.82,0.003),eddy);
 		EMISSION = ALBEDO*0.95 + vec3(0.6,1.0,0.12)*(edge*(1.0+energy)+pop);
-		float fresnel = pow(1.0-abs(dot(normalize(NORMAL),VIEW)),4.0);
+		float fresnel = pow(1.0-clamp(abs(dot(normalize(NORMAL),VIEW)),0.0,1.0),4.0);
 		EMISSION += vec3(0.22,0.39,0.12)*fresnel;
 		ROUGHNESS = 0.095+energy*0.13;
 	} else {

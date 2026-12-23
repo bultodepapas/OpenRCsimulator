@@ -24,17 +24,19 @@ const SURFACES: Array[String] = ["gravel", "dirt", "worn"]
 const MAX_POINTS := 4096
 
 
-static func load_from(path: String, field: Dictionary, circuit := false) -> Dictionary:
+## `boundary`: the circuit's `club_boundary` revision (club_hedge_profile.gd), or "" for the authored layout.
+static func load_from(path: String, field: Dictionary, boundary := "") -> Dictionary:
 	if not FileAccess.file_exists(path):
 		return {ok = false, errors = PackedStringArray(["%s: file not found" % path]), scenery = {}}
 	var text := FileAccess.get_file_as_string(path)
 	var json := JSON.new()
 	if json.parse(text) != OK:
 		return {ok = false, errors = PackedStringArray(["%s: JSON line %d: %s" % [path, json.get_error_line(), json.get_error_message()]]), scenery = {}}
-	return validate(json.data, field, circuit and path == DEFAULT_PATH)
+	return validate(json.data, field, boundary if path == DEFAULT_PATH else "")
 
 
-static func validate(raw: Variant, field: Dictionary, circuit := false) -> Dictionary:
+static func validate(raw: Variant, field: Dictionary, boundary := "") -> Dictionary:
+	var boundary_shift := ClubHedgeProfile.shift(boundary)
 	var errors := PackedStringArray()
 	if typeof(raw) != TYPE_DICTIONARY:
 		errors.append("root: expected an object")
@@ -76,7 +78,7 @@ static func validate(raw: Variant, field: Dictionary, circuit := false) -> Dicti
 			var gd: Dictionary = g
 			var id := str(gd.get("id", ""))
 			# The shorter planting has distinct obstacle identities in recordings and contacts.
-			if circuit and gd.get("planting") == "club_hedge" and not id.is_empty():
+			if boundary_shift > 0.0 and gd.get("planting") == "club_hedge" and not id.is_empty():
 				id = ClubHedgeProfile.CIRCUIT_PREFIX + id
 			if id.is_empty() or ids.has(id):
 				errors.append(path + ".id: missing or duplicate")
@@ -100,9 +102,9 @@ static func validate(raw: Variant, field: Dictionary, circuit := false) -> Dicti
 				group.pilot_bays = gd.pilot_bays
 			match gtype:
 				"instances", "fleet":
-					_instances(errors, path, gd, group, geometry, profile, trees)
+					_instances(errors, path, gd, group, geometry, profile, trees, boundary_shift)
 				"hedge", "fence", "track", "patch":
-					_line(errors, path, gd, group, geometry, profile, circuit)
+					_line(errors, path, gd, group, geometry, profile, boundary_shift)
 				"flowers":
 					_flowers(errors, path, gd, group, geometry)
 			groups.append(group)
@@ -330,7 +332,7 @@ static func _tree_clash(n: float, e: float, radius: float, trees: PackedVector2A
 
 
 static func _instances(errors: PackedStringArray, path: String, gd: Dictionary, group: Dictionary, geo: Dictionary,
-		profile: Dictionary, trees: PackedVector2Array) -> void:
+		profile: Dictionary, trees: PackedVector2Array, boundary_shift: float) -> void:
 	var placements: Array = []
 	if group.type == "fleet":
 		var ids: Variant = gd.get("aircraft")
@@ -395,6 +397,9 @@ static func _instances(errors: PackedStringArray, path: String, gd: Dictionary, 
 	group.prefab = choices[0]
 	group.choices = choices
 	var rows := _points(errors, path + ".placements", gd.get("placements"), 3, "m, m, deg")
+	if group.id == "hay-bales":
+		for row: Array in rows:
+			row[0] = ClubHedgeProfile.bale_north(row[0], boundary_shift)
 	var i := 0
 	for r: Array in rows:
 		var chosen: String = choices[i % choices.size()] if choices.size() == 1 else choices[int(_seed("%s/%d" % [group.id, i]) % choices.size())]
@@ -419,7 +424,7 @@ static func _instances(errors: PackedStringArray, path: String, gd: Dictionary, 
 	group.placements = placements
 
 
-static func _line(errors: PackedStringArray, path: String, gd: Dictionary, group: Dictionary, geo: Dictionary, profile: Dictionary, circuit: bool) -> void:
+static func _line(errors: PackedStringArray, path: String, gd: Dictionary, group: Dictionary, geo: Dictionary, profile: Dictionary, boundary_shift: float) -> void:
 	var rows := _points(errors, path + ".points", gd.get("points"), 2, "m")
 	var min_points := 3 if group.type == "patch" else 2
 	if rows.size() < min_points:
@@ -452,9 +457,9 @@ static func _line(errors: PackedStringArray, path: String, gd: Dictionary, group
 	# Move the two planted runs and their wire together before checking the flight box.
 	# The full-size envelope in the source remains mandatory even for the clipped version.
 	var declared_height := height
-	if circuit and (group.get("planting", "") == "club_hedge" or group.id == "fence-north"):
+	if boundary_shift > 0.0 and (group.get("planting", "") == "club_hedge" or group.id == "fence-north"):
 		for row: Array in rows:
-			row[0] -= ClubHedgeProfile.CIRCUIT_SHIFT_M
+			row[0] -= boundary_shift
 		if group.type == "hedge":
 			height = ClubHedgeProfile.CLIPPED_HEIGHT_M
 	group.height = height

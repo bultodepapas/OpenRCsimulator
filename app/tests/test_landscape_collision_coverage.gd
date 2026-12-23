@@ -13,8 +13,8 @@ var failures := 0
 func _initialize() -> void:
 	_test_tree_canopy_bounds_and_contacts()
 	_test_pavilion_parts_and_open_bays()
-	_test_club_hedge_opening(false)
-	_test_club_hedge_opening(true)
+	for boundary: String in ["", "clipped-north-v1", "clipped-north-v2"]:
+		_test_club_hedge_opening(boundary)
 	print("landscape collision coverage: %d checks, %d failures" % [checks, failures])
 	quit(1 if failures > 0 else 0)
 
@@ -346,22 +346,30 @@ func _check(label: String, condition: bool) -> void:
 		printerr("FAIL ", label)
 
 
-func _test_club_hedge_opening(circuit: bool) -> void:
+func _test_club_hedge_opening(boundary: String) -> void:
+	var circuit := not boundary.is_empty()
 	var field := preload("res://data/field_loader.gd").load_from()
 	var scenery := preload("res://scenery/scenery.gd")
 	var track: Dictionary = preload("res://physics/ground_vehicle/airfield_track.gd").load_default().track
+	_check("new flights use the current boundary", track.club_boundary == "clipped-north-v2")
+	track.club_boundary = boundary # Existing recordings keep the boundary they were flown with.
 	if not circuit:
-		track.erase("club_boundary") # Existing recordings retain the full-height planting.
+		track.erase("club_boundary")
 	var result := scenery.load_layout(field.field, {file = "res://data/scenery/default.json"}, track)
 	_check("stock scenery loads for north hedge contacts", result.ok)
 	if not result.ok:
 		return
 	var reaches := 0
-	var wire := 159.5 if circuit else 239.5
+	var wire: float = {"": 239.5, "clipped-north-v1": 159.5, "clipped-north-v2": 147.5}[boundary]
 	var wire_found := false
 	for group: Dictionary in result.scenery.groups:
 		if group.id == "fence-north":
 			wire_found = group.points == [Vector2(wire, -300), Vector2(wire, 300)]
+		if group.id == "hay-bales":
+			var bales_clear := true
+			for bale: Dictionary in group.placements:
+				bales_clear = bales_clear and (bale.north < wire - 1.0 or bale.north > wire + 7.0)
+			_check("bales stand clear of the wire and planting", bales_clear)
 		if group.get("planting", "") != "club_hedge":
 			continue
 		reaches += 1
@@ -389,4 +397,9 @@ func _test_club_hedge_opening(circuit: bool) -> void:
 			and -bounds.end.z > wire and -bounds.position.z < wire + 6.1)
 		hedge.free()
 	_check("wire follows the living fence", wire_found)
+	var lake: Dictionary = preload("res://data/lake_loader.gd").load_from().lake
+	var bank_north := -INF
+	for index in range(0, lake.bank_ne_m.size(), 2):
+		bank_north = maxf(bank_north, lake.bank_ne_m[index])
+	_check("boundary stays beyond the lake bank", bank_north + 2.0 < wire)
 	_check("both north reaches use the Club Field planting", reaches == 2)
