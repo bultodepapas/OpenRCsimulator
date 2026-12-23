@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Find and delete old OpenRC leftovers on Linux, macOS or Windows.
 
+  space                             read-only: tool caches, trash and space that a deletion did not free
   inventory ROOT...                 read-only: age, size, Git state and use of each entry in ROOT
   hashes PATH...                    read-only: commits and file blobs that PATH holds, one per line
   missing --repo REPO < hashes      read-only: the lines that REPO has in no branch, tag or stash
@@ -16,6 +17,7 @@ import os
 import re
 import shutil
 import stat
+import struct
 import subprocess
 import sys
 import time
@@ -72,36 +74,39 @@ class Scan:
     def __init__(self, path):
         self.newest = 0.0
         self.size = self.files = 0
+        self.generated = 0  # Bytes in folders that a tool rebuilds, such as .godot.
         self.errors = []
         self.checkouts = []  # Folders with a .git file or directory, and bare repositories.
         self.review = {}
         root = os.lstat(long_path(path))
         self.device = root.st_dev
         if stat.S_ISDIR(root.st_mode) and not is_link(root):
-            self._walk(str(path), inside_git=False)
+            self._walk(str(path))
             if not self.files:
                 self._date(root)
         else:
-            self._file(str(path), root, False)
+            self._file(str(path), root)
 
     def _date(self, entry_stat):
         # A copied or extracted file keeps its old mtime. ctime (creation time on Windows) shows when
         # it arrived here, so the later of both is the safe age.
         self.newest = max(self.newest, entry_stat.st_mtime, entry_stat.st_ctime)
 
-    def _file(self, name, entry_stat, inside_git):
+    def _file(self, name, entry_stat, inside_git=False, generated=False):
+        size = entry_stat.st_blocks * 512 if hasattr(entry_stat, "st_blocks") else entry_stat.st_size
         self.files += 1
-        self.size += entry_stat.st_blocks * 512 if hasattr(entry_stat, "st_blocks") else entry_stat.st_size
+        self.size += size
+        self.generated += size if generated else 0
         if not inside_git:
             self._date(entry_stat)
             suffix = os.path.splitext(name)[1].lower()
             if suffix in REVIEW:
                 self.review[suffix] = self.review.get(suffix, 0) + 1
 
-    def _walk(self, top, inside_git):
-        pending = [(top, inside_git)]
+    def _walk(self, top):
+        pending = [(top, False, os.path.basename(top) in GENERATED)]
         while pending:
-            folder, in_git = pending.pop()
+            folder, in_git, generated = pending.pop()
             names = set()
             try:
                 with os.scandir(long_path(folder)) as entries:
@@ -116,9 +121,10 @@ class Scan:
                                 self.errors.append(f"other volume mounted at {path}")
                                 continue
                             # Our own checks write to .git and __pycache__, so their dates say nothing.
-                            pending.append((path, in_git or entry.name in (".git", "__pycache__")))
+                            pending.append((path, in_git or entry.name in (".git", "__pycache__"),
+                                            generated or entry.name in GENERATED))
                         else:
-                            self._file(path, entry_stat, in_git or entry.name == ".git")
+                            self._file(path, entry_stat, in_git or entry.name == ".git", generated)
             except OSError as error:
                 self.errors.append(str(error))
             if not in_git and names >= {"HEAD", "objects", "refs"}:
@@ -289,6 +295,8 @@ def inventory(options):
                     details.append(f"git[{name}] UNKNOWN: {error}")
             if len(scan.checkouts) > 5:
                 details.append(f"+{len(scan.checkouts) - 5} more checkouts")
+            if scan.generated >= 2**27:
+                details.append(f"rebuildable: {gib(scan.generated)} GiB in .godot")
             if scan.review:
                 details.append("look: " + " ".join(f"{n}{suffix}" for suffix, n in sorted(scan.review.items())))
             if scan.errors:
@@ -345,6 +353,9 @@ def hashes(options):
             for commit in sorted(commits):
                 print(f"object\t{commit}\t-\t{folder}")
                 total += 1
+            # Commits left behind by a reset, a rebase or a deleted branch. Many are only old drafts.
+            for commit in set(git(folder, "rev-list", "--reflog", "--not", "--all").split()) - commits:
+                print(f"reflog\t{commit}\t-\t{folder}")
         # A tracked and unchanged file is covered by its commit, so only the other files are hashed.
         # Ignored files count too: evidence and notes often live in ignored folders.
         if path in bare:
@@ -377,7 +388,7 @@ def missing(options):
     for line in git(options.repo, "rev-list", "--all", "--objects").splitlines():
         known.add(line[:40])
     known.update(git(options.repo, "for-each-ref", "--format=%(objectname)").split())
-    total = absent = 0
+    total = absent = drafts = 0
     announced = None
     for raw in sys.stdin:
         fields = raw.rstrip("\r\n").split("\t", 3)
@@ -386,6 +397,11 @@ def missing(options):
         if fields[0] == "end":
             announced = (announced or 0) + int(fields[1])
             continue
+        if fields[0] == "reflog":
+            if fields[1] not in known:
+                drafts += 1
+                print(f"REFLOG-ONLY\t{fields[1]}\t{fields[3]}")
+            continue
         if fields[0] != "object":
             print(raw.rstrip())
             continue
@@ -393,7 +409,7 @@ def missing(options):
         if fields[1] not in known and fields[2] not in known:
             absent += 1
             print(f"MISSING\t{fields[1]}\t{fields[3]}")
-    print(f"{total} objects checked, {absent} missing", file=sys.stderr)
+    print(f"{total} objects checked, {absent} missing, {drafts} commits only in a reflog", file=sys.stderr)
     if announced != total:
         sys.exit("incomplete input: the check on the host failed, so nothing is proved")
     return 1 if absent else 0
@@ -511,7 +527,103 @@ def delete(options):
     if options.execute:
         now = shutil.disk_usage(roots[0]).free
         print(f"free on {roots[0]}: {gib(free_before)} -> {gib(now)} GiB")
+        if counts["DELETED"] and size > 2**28 and now - free_before < size / 2:
+            print("much less was freed than listed: `space` shows open files, snapshots and shared data")
     return 1 if counts["REFUSED"] or counts["FAILED"] else 0
+
+
+# (what, folders, official command that cleans it). Never delete inside these folders by hand.
+CACHES = (
+    ("uv", ("~/.cache/uv", "%LOCALAPPDATA%/uv/cache"), "uv cache prune"),
+    ("pip", ("~/.cache/pip", "~/Library/Caches/pip", "%LOCALAPPDATA%/pip/cache"), "python -m pip cache purge"),
+    ("npm", ("~/.npm/_cacache", "%LOCALAPPDATA%/npm-cache/_cacache"), "npm cache verify"),
+    ("Homebrew", ("~/Library/Caches/Homebrew",), "brew cleanup --prune=2 --dry-run"),
+    ("Playwright", ("~/.cache/ms-playwright", "~/Library/Caches/ms-playwright", "%LOCALAPPDATA%/ms-playwright"),
+     "npx playwright uninstall (other projects may use these browsers)"),
+    ("apt", ("/var/cache/apt/archives",), "apt-get clean"),
+    ("journal", ("/var/log/journal",), "journalctl --vacuum-time=14d"),
+    ("Godot editor", ("~/.cache/godot", "~/Library/Caches/Godot", "%TEMP%/Godot"), "rebuilt by the editor"),
+)
+
+
+def recycle_bin(drive):
+    """Yield (size, original path, $R file) from the $I records that this user can read."""
+    base = drive + "\\$Recycle.Bin"
+    try:
+        owners = [os.path.join(base, name) for name in os.listdir(base)]
+    except OSError:
+        return
+    for owner in owners:
+        try:
+            names = [name for name in os.listdir(owner) if name.upper().startswith("$I")]
+        except OSError:
+            continue  # Another user's bin.
+        for name in names:
+            path = os.path.join(owner, name)
+            try:
+                with open(path, "rb") as handle:
+                    yield (*recycle_record(handle.read()), os.path.join(owner, "$R" + name[2:]))
+            except (OSError, struct.error, UnicodeDecodeError):
+                yield 0, "unreadable record", path
+
+
+def recycle_record(data):
+    """(size, original path) of a $I file: version, size and date in 8 bytes each, then the path."""
+    version, size = struct.unpack_from("<QQ", data)
+    start = 28 if version == 2 else 24  # Version 2 (Windows 10 and later) stores the path length first.
+    return size, data[start:].decode("utf-16-le").split("\0", 1)[0]
+
+
+def space(_options):
+    """Report what a folder inventory cannot see. It changes nothing and only names the commands."""
+    home_disk = os.path.expanduser("~")
+    print(f"free\t{gib(shutil.disk_usage(home_disk).free)} GiB\t{home_disk}")
+    for name, folders, command in CACHES:
+        for folder in folders:
+            folder = os.path.expanduser(os.path.expandvars(folder))
+            if "%" in folder or not os.path.isdir(folder):
+                continue
+            size = Scan(os.path.realpath(folder)).size
+            if size >= 2**26:
+                print(f"cache\t{gib(size)} GiB\t{folder}\t{name}: {command}")
+    if WINDOWS:
+        for drive in (f"{letter}:" for letter in "CDEFGHIJKLMNOPQRSTUVWXYZ" if os.path.exists(f"{letter}:\\")):
+            print(f"free\t{gib(shutil.disk_usage(drive + chr(92)).free)} GiB\t{drive}")
+            for size, original, stored in recycle_bin(drive):
+                if re.search(r"openrc|godtest", original, re.I):
+                    print(f"trash\t{gib(size)} GiB\t{original}\tstored as {stored}")
+        return
+    trash = os.path.expanduser("~/.Trash" if sys.platform == "darwin" else "~/.local/share/Trash/files")
+    if os.path.isdir(trash):
+        scan = Scan(trash)
+        print(f"trash\t{gib(scan.size)} GiB\t{trash}\t" + (f"not readable: {scan.errors[0]}" if scan.errors else
+                                                           "review each entry; do not empty it"))
+    if sys.platform == "darwin":
+        lines = run(["tmutil", "listlocalsnapshots", "/System/Volumes/Data"]).stdout.decode("utf-8", "replace")
+        for line in lines.splitlines()[1:]:
+            print(f"snapshot\t-\t{line}\tkeeps deleted files until macOS removes it, usually within 24 hours")
+        return
+    held, hidden = {}, 0
+    for pid in filter(str.isdigit, os.listdir("/proc")):
+        try:
+            for number in os.listdir(f"/proc/{pid}/fd"):
+                link = f"/proc/{pid}/fd/{number}"
+                try:
+                    name, entry_stat = os.readlink(link), os.stat(link)
+                except OSError:
+                    continue
+                if entry_stat.st_nlink == 0 and stat.S_ISREG(entry_stat.st_mode) and \
+                        not name.startswith(("/memfd:", "/dev/shm/", "/SYSV")):
+                    held[entry_stat.st_dev, entry_stat.st_ino] = (entry_stat.st_blocks * 512, pid, name)
+        except PermissionError:
+            hidden += 1
+        except OSError:
+            pass
+    for size, pid, name in sorted(held.values(), reverse=True)[:10]:
+        if size >= 2**24:
+            print(f"open\t{gib(size)} GiB\t{name}\tfreed when its owner ends pid {pid}")
+    if hidden:
+        print(f"note: {hidden} processes of other users hide their open files", file=sys.stderr)
 
 
 def age(text):
@@ -526,6 +638,7 @@ def main():
         stream.reconfigure(encoding="utf-8", errors="surrogateescape" if stream is not sys.stderr else "replace")
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("space").set_defaults(call=space)
     sub = commands.add_parser("inventory")
     sub.add_argument("roots", nargs="+")
     sub.add_argument("--match", help="only names that match this regular expression")

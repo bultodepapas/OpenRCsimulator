@@ -9,7 +9,7 @@ description: Find and safely delete old OpenRC leftovers on our Windows, Linux a
 
 A request to clean one machine covers old, reproducible OpenRC material on that machine. It does not cover other projects, personal files, another machine or another session's work. [Ángel needs permission first](../../../docs/tools/test-hosts.md#using-ángel).
 
-[`cleanup.py`](scripts/cleanup.py) does the checks. It needs Python 3.9 and runs on a host without being installed, because it can be piped over SSH. Read the [host notes](references/hosts.md) before the first command on a machine.
+[`cleanup.py`](scripts/cleanup.py) does the checks. It needs Python 3.9 and runs on a host without being installed, because it can be piped over SSH. Read the [host notes](references/hosts.md) before the first command on a machine. For caches, logs, Git, or space that did not come back, use the [command guide](references/commands.md).
 
 ## Procedure
 
@@ -20,11 +20,12 @@ A request to clean one machine covers old, reproducible OpenRC material on that 
 
 ```sh
 S=.agents/skills/openrc-cleanup/scripts/cleanup.py
+python3 $S space
 python3 $S inventory tmp /var/tmp --match 'openrc|godtest'
 ssh HOST 'python3 -I - inventory /path/to/scratch' < $S
 ```
 
-It reports each entry as `OLD`, `RECENT`, `IN-USE`, `PROTECTED`, `LINK` or `ERROR`, with its size, Git state and files worth a look. `OLD` means old, not safe to delete. Entries in its `PROTECTED` list are not scanned.
+`space` reports free space, tool caches, trash, snapshots and deleted files that are still open. `inventory` reports each entry as `OLD`, `RECENT`, `IN-USE`, `PROTECTED`, `LINK` or `ERROR`, with its size, Git state and files worth a look. `OLD` means old, not safe to delete. Entries in its `PROTECTED` list are not scanned.
 
 ### 2. Classify
 
@@ -51,7 +52,7 @@ ssh HOST 'python3 -I - hashes /path/to/folder' < $S > held.txt
 python3 $S missing --repo . < held.txt
 ```
 
-`missing` prints commits and files that no branch, tag or stash contains. It rejects a listing that was cut off. It ignores Windows line endings, `.godot` and `__pycache__`. Generated `.import` and `.uid` files can appear and are noise. Commits that only the reflog holds are not listed.
+`missing` prints commits and files that no branch, tag or stash contains. It rejects a listing that was cut off. It ignores Windows line endings, `.godot` and `__pycache__`. Generated `.import` and `.uid` files can appear and are noise. `REFLOG-ONLY` lines are commits left behind by a reset or a deleted branch. Most are old drafts, so they do not fail the check. Read their subjects before you delete the repository.
 
 ### 4. Save the unique work, or ask
 
@@ -73,12 +74,12 @@ python3 $S delete --root /path/to/scratch --list targets.txt --execute
 - Before each deletion it checks the age, use, protected names, links, mounts and Git state again. It refuses what fails and continues with the rest.
 - `--saved` states that step 4 is done for **every** target in that command. Use a separate list for those targets.
 - `--protect PATH` keeps a path that another session named.
-- A refusal is information. Find the reason. Do not repeat the deletion with `rm -rf` or `rd`.
+- A refusal is information. Find the reason. Do not repeat the deletion with `rm -rf`, `rd` or `robocopy /MIR`.
 - For a remote host, copy the list there, or pass the paths as arguments.
 
 ### 6. Check and report
 
-1. Compare the free space, and confirm that the queue worker, pinned engine and other sessions still work.
+1. Compare the free space. If much less came back than was listed, [find out why](references/commands.md#space-that-did-not-come-back). Confirm that the queue worker, pinned engine and other sessions still work.
 2. Remove scheduled tasks that only served deleted runs, after reading what they start. Run `git worktree prune --dry-run` before the real prune.
 3. Report the space freed, what was saved and where, what was kept, and what waits for the owner. Do not count a refused or skipped item as cleaned.
 

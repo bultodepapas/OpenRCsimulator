@@ -20,7 +20,7 @@ Where leftovers collect on each kind of machine, and what went wrong there befor
   `ssh HOST "D:\OpenRC\tools\python312\tools\python.exe -I - inventory D:\OpenRC\scratch" < cleanup.py`
 - PowerShell reading a multi-line script from standard input can do nothing and report no error. Use `-EncodedCommand` with UTF-16LE base64, up to about 8 KB, or send Python.
 - Paths over 260 characters need the `\\?\` prefix. Junctions can lead outside the folder. The script handles both.
-- **Recycle bin:** each `$I…` file holds the original path of the matching `$R…` item. Remove only pairs that came from OpenRC. Do not empty the bin.
+- **Recycle bin:** `space` lists the OpenRC entries. Each `$I…` file holds the original path of the matching `$R…` item. Remove only pairs that came from OpenRC. Do not empty the bin.
 - **Scheduled tasks** can outlive their run folder. Check `schtasks /Query /FO LIST /V` for `openrc` and read the action before `schtasks /Delete /TN NAME`.
 
 ## Linux development VM (Megatrón)
@@ -42,15 +42,16 @@ Where leftovers collect on each kind of machine, and what went wrong there befor
 
 - Work inside the verified OpenRC guest. The parent node also runs other services, so touch only `openrc-*` files there.
 - Pipe the script through the node: `ssh NODE 'pct exec CTID -- python3 -I - inventory /srv/openrc' < cleanup.py`. Verify the guest number first ([Linux SSH](../../../../docs/tools/linux-ssh.md)).
+- Deleted files can still fill the node's thin pool. See [space that did not come back](commands.md#space-that-did-not-come-back).
 - Snapshot copies often have their own `.git` without a remote. The script then reports every commit as unpushed. Compare the files with `hashes` and `missing`, then use `--saved`.
 
-## macOS (Ángela)
+## macOS (Ángela, and Ángel with permission)
 
 **Look in:** `~/OpenRC-m1-work` and isolated test profiles in `~/Library/Application Support/Godot/app_userdata`.
 
 **Keep:** the pinned engine, which can sit inside an old-looking campaign folder, `~/OpenRC-m1-tools`, `~/OpenRC-testpool` and the profile `OpenRC Simulator`. To clean test profiles, pass `app_userdata` as the root and choose the profiles by name; the script always refuses the player's.
 
-- It is a personal computer. Stay inside the OpenRC folders.
+- Both are personal computers. Stay inside the OpenRC folders.
 - Engine paths change. Find the one that the pool and other sessions use before deleting a campaign ([workspace and tools](../../../../docs/tools/macos-m1.md#2-workspace-and-tools)).
 - APFS clones make `du` count the same data many times. One cleanup listed 165 GB and freed 22 GB.
 - `tar` over SSH is slow for many small files. Compress on the Mac first, in a few parts, with `COPYFILE_DISABLE=1 tar --no-xattrs -cJf`. Test each part with `xz -t` and list its contents after the copy.

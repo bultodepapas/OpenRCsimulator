@@ -206,6 +206,38 @@ class Cleanup(unittest.TestCase):
         plain = tool("hashes", self.old)
         self.assertIn("a.txt", tool("missing", "--repo", main, stdin=plain.stdout).stdout)
 
+    def test_reflog_only_commits(self):
+        main = self.repo("main")
+        copy = self.root / "copy"
+        git(self.base, "clone", "-q", str(main), str(copy))
+        self.commit(copy, "draft.txt")
+        draft = git(copy, "rev-parse", "HEAD")
+        git(copy, "reset", "-q", "--hard", "HEAD~1")
+        done = tool("missing", "--repo", main, stdin=tool("hashes", copy).stdout)
+        self.assertIn(f"REFLOG-ONLY\t{draft}", done.stdout)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+
+    @unittest.skipUnless(sys.platform.startswith("linux"), "reads /proc")
+    def test_space_shows_deleted_open_files(self):
+        path = self.file("held.bin", "x" * 2**25)
+        with open(path, "rb"):
+            path.unlink()
+            done = tool("space")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn("free\t", done.stdout)
+        self.assertRegex(done.stdout, r"open\t0\.03 GiB\t.*held\.bin")
+
+    def test_recycle_record(self):
+        sys.path.insert(0, str(HERE))
+        sys.dont_write_bytecode = True
+        import cleanup
+        name = "D:\\OpenRC\\scratch\\old"
+        text = (name + "\0").encode("utf-16-le")
+        new = (2).to_bytes(8, "little") + (77).to_bytes(8, "little") + bytes(8) + len(name).to_bytes(4, "little") + text
+        old = (1).to_bytes(8, "little") + (77).to_bytes(8, "little") + bytes(8) + text.ljust(520, b"\0")
+        self.assertEqual(cleanup.recycle_record(new), (77, name))
+        self.assertEqual(cleanup.recycle_record(old), (77, name))
+
     def test_inventory_from_stdin(self):
         self.file("references/a.txt")
         self.file("model/m.blend")
