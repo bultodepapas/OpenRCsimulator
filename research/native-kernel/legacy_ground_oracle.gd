@@ -194,6 +194,7 @@ func _legacy_flight(mode: String, contact_count: int) -> Node:
 	digest.update(JSON.stringify(raw, "", true, true).to_utf8_buffer())
 	checked.input_identity = {format = AircraftData.FORMAT, sha256 = digest.finish().hex_encode()}
 	var session: Node = Session.new()
+	session.experimental_native_macos = _experimental_native_macos
 	session.input_enabled = false
 	session.crash_auto_restart = false
 	session.soft_hull_contacts = true

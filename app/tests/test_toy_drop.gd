@@ -72,7 +72,8 @@ func _session(id: String, weather: Dictionary = {}, start := Flight.START_AIRBOR
 	s.input_enabled = true
 	s.crash_auto_restart = false
 	s.soft_hull_contacts = true
-	s.setup_stage_backend("native" if NativeStage.library_status().ok else "gdscript_reference")
+	s.experimental_native_macos = true
+	s.setup_stage_backend("native" if NativeStage.library_status(true).ok else "gdscript_reference")
 	s.setup(Catalog.data_for(id, Catalog.default_battery_mode(id)), id)
 	var ready: bool = s.set_field(_field) and s.set_lake_context(_lake) and s.set_collision_world(_world) and s.set_rc_track(_track)
 	if not weather.is_empty():
@@ -122,7 +123,7 @@ func _untouched(id: String) -> void:
 		if tick % 80 == 79:
 			_check("%s physics is untouched at %d" % [id, tick], var_to_bytes(plain.sim.checkpoint()) == var_to_bytes(equipped.sim.checkpoint()))
 	_check("%s release trace" % id, _ticks_of("press") == [100] and _ticks_of("release") == [148, 208, 268, 328], _seen)
-	if NativeStage.library_status().ok:
+	if NativeStage.library_status(true).ok:
 		_check("%s flies on the native stage" % id, backend == "native", plain.stage_backend_identity())
 	_check("%s keeps its backend" % id, equipped.stage_backend_identity().get("backend", "") == backend and equipped.crash.is_empty(), backend)
 	_check("%s flew without a toy fault" % id, drop.fault.is_empty() and drop.remaining() == 0, drop.fault)
@@ -303,7 +304,8 @@ func _other_fields() -> void:
 		var s: Node = Flight.new()
 		s.crash_auto_restart = false
 		s.soft_hull_contacts = true
-		s.setup_stage_backend("native" if NativeStage.library_status().ok else "gdscript_reference")
+		s.experimental_native_macos = true
+		s.setup_stage_backend("native" if NativeStage.library_status(true).ok else "gdscript_reference")
 		s.setup(Catalog.data_for(STIK, Catalog.default_battery_mode(STIK)), STIK)
 		_check("%s accepts the flight" % id, s.set_field(loaded.field) and s.set_lake_context(_lake_of(id)) and (picture or s.set_collision_world(world.world)))
 		s.start_choice = Flight.START_AIRBORNE

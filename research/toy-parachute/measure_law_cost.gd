@@ -23,7 +23,7 @@ func _initialize() -> void:
 
 
 func _run() -> void:
-	NativeStage.library_status()
+	NativeStage.library_status(true)
 	var rounds := 20
 	for argument: String in OS.get_cmdline_user_args():
 		rounds = argument.trim_prefix("--rounds=").to_int() if argument.begins_with("--rounds=") else rounds

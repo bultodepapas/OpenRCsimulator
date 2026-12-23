@@ -81,6 +81,8 @@ Use the existing library generator for its CSV/BibTeX outputs rather than editin
 
 ### God Test vehicle coverage
 
+The [23 December four-host tour](god-test/2026-12-23-four-host-tours.md) compares `56dcd5cd4` with the 11 December source on an RTX 3060 Ti, RTX 3090, UHD 630 and M1. The [graphics-option study](god-test/2026-12-23-graphics-options.md) measures each option on three of them, shows what layered skies cost, and proposes changes to the automatic defaults.
+
 The [16 December ShadowCore screen](god-test/2026-12-16-shadowcore.md) compares moving phases on Windows and macOS, localizes the Mustang's early slow frames and records which vehicles had depth maps installed.
 
 The [3 December three-host fleet run](god-test/2026-12-03-three-host-fleet.md) records the rendered scenarios for 15 vehicles on Megatron, Uranio and ANGEL, with a per-attempt ledger and the reasons for incomplete or ineligible results.

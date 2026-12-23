@@ -317,7 +317,7 @@ func _club() -> void:
 
 
 func _native() -> void:
-	NativeStage.library_status() # loads the installed library
+	NativeStage.library_status(true) # loads the installed library, on macOS too
 	if not ClassDB.class_exists(Drop.NATIVE_CLASS):
 		print("TPD_SKIP the installed library has no toy law")
 		_check("native law present", not ("--require-native" in OS.get_cmdline_user_args() or OS.get_environment("OPENRC_REQUIRE_NATIVE") == "1"))

@@ -128,6 +128,14 @@ func _scene() -> void:
 	_check("the flight continues bit for bit", drop.snapshot() == after and flight.session.sim.state == airplane)
 	_check("both toys are out", drop.remaining() == 0)
 	toys.present(1.0, 0.0, 1.0, true)
+	for proxy: Dictionary in flight.session._collision_world.proxies:
+		if proxy.shape != "box" or minf(proxy.half_x, proxy.half_z) < 1.5 or proxy.half_down < 1.0 or proxy.kind not in ["building", "vehicle"]: continue
+		var top := Vector3(proxy.east, proxy.half_down - proxy.down + 0.05, -proxy.north)
+		var out := Vector3(proxy.cos_heading, 0, proxy.sin_heading)
+		_check("cloth lies flat in the middle of a roof", not toys._over_edge(top, out, 0.55), proxy.id)
+		_check("and hangs over its edge", toys._over_edge(top + out * (proxy.half_x - 0.1), out, 0.55) \
+			or toys._over_edge(top + Vector3(out.x, 0, -out.z) * (proxy.half_x - 0.1), Vector3(out.x, 0, -out.z), 0.55), proxy.id)
+		break
 	flight.set_tentative_detach(true)
 	root.remove_child(flight)
 	flight.set_tentative_detach(false)

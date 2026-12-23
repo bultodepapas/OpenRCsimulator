@@ -1,0 +1,349 @@
+host,series,run,ok,view,fps,p50_ms,p95_ms,gpu_ms,gpu_p95_ms,root_cpu_ms,draw_calls,primitives,overrides,lap_fps,lap_1pct_low,lap_p99_ms,load_s,rss_mib
+uranio,main,REF1,True,runway,244.6,4.04,4.39,3.925,4.12,0.631,704.0,715209.0,"{""@laps"": 1}",368.1,229.3,4.05,5.54,3269
+uranio,main,REF1,True,air,543.4,1.77,2.23,1.301,1.5,0.443,632.0,412549.0,"{""@laps"": 1}",368.1,229.3,4.05,5.54,3269
+uranio,main,REF1,True,chase,246.1,4.02,4.36,3.926,4.28,0.632,809.0,736055.0,"{""@laps"": 1}",368.1,229.3,4.05,5.54,3269
+uranio,main,detail-high,True,runway,275.1,3.59,3.96,3.472,3.79,0.597,688.0,480914.0,"{""scene_detail"": ""high""}",,,,5.42,3257
+uranio,main,detail-high,True,air,534.5,1.8,2.24,1.257,1.26,0.437,626.0,390406.0,"{""scene_detail"": ""high""}",,,,5.42,3257
+uranio,main,detail-high,True,chase,283.7,3.48,3.87,3.352,3.7,0.567,788.0,622912.0,"{""scene_detail"": ""high""}",,,,5.42,3257
+uranio,main,detail-medium,True,runway,302.0,3.27,3.66,3.145,3.5,0.461,671.0,410613.0,"{""scene_detail"": ""medium""}",,,,5.39,3232
+uranio,main,detail-medium,True,air,539.3,1.78,2.21,1.215,1.22,0.43,618.0,359656.0,"{""scene_detail"": ""medium""}",,,,5.39,3232
+uranio,main,detail-medium,True,chase,285.9,3.44,3.89,3.279,3.58,0.603,786.0,610976.0,"{""scene_detail"": ""medium""}",,,,5.39,3232
+uranio,main,detail-low,True,runway,313.5,3.14,3.56,3.034,3.38,0.652,660.0,413332.0,"{""scene_detail"": ""low""}",,,,5.28,3166
+uranio,main,detail-low,True,air,497.4,1.94,2.37,1.017,1.03,0.619,614.0,365907.0,"{""scene_detail"": ""low""}",,,,5.28,3166
+uranio,main,detail-low,True,chase,287.8,3.41,3.82,3.28,3.61,0.679,782.0,605052.0,"{""scene_detail"": ""low""}",,,,5.28,3166
+uranio,main,msaa-off,True,runway,290.0,3.42,3.79,3.329,3.66,0.625,704.0,715209.0,"{""msaa_3d"": 0}",,,,5.59,3262
+uranio,main,msaa-off,True,air,545.2,1.76,2.23,1.116,1.42,0.45,632.0,412549.0,"{""msaa_3d"": 0}",,,,5.59,3262
+uranio,main,msaa-off,True,chase,302.0,3.27,3.59,3.152,3.47,0.62,809.0,736055.0,"{""msaa_3d"": 0}",,,,5.59,3262
+uranio,main,msaa-2x,True,runway,262.2,3.76,4.41,3.646,3.99,0.593,704.0,715209.0,"{""msaa_3d"": 1}",,,,5.6,3271
+uranio,main,msaa-2x,True,air,547.5,1.75,2.23,1.251,1.45,0.441,632.0,412549.0,"{""msaa_3d"": 1}",,,,5.6,3271
+uranio,main,msaa-2x,True,chase,269.5,3.66,4.03,3.54,3.88,0.65,809.0,736055.0,"{""msaa_3d"": 1}",,,,5.6,3271
+uranio,main,msaa-8x,True,runway,220.8,4.49,4.82,4.369,4.71,0.641,704.0,715209.0,"{""msaa_3d"": 3}",,,,5.63,3269
+uranio,main,msaa-8x,True,air,491.5,1.96,2.46,1.777,1.85,0.455,632.0,412549.0,"{""msaa_3d"": 3}",,,,5.63,3269
+uranio,main,msaa-8x,True,chase,216.2,4.58,4.95,4.479,4.83,0.652,809.0,736055.0,"{""msaa_3d"": 3}",,,,5.63,3269
+uranio,main,REF2,True,runway,243.1,4.06,4.46,3.938,4.26,0.61,704.0,715209.0,{},,,,5.55,3266
+uranio,main,REF2,True,air,544.4,1.77,2.23,1.301,1.31,0.442,632.0,412549.0,{},,,,5.55,3266
+uranio,main,REF2,True,chase,247.6,3.99,4.34,3.88,4.21,0.643,809.0,736055.0,{},,,,5.55,3266
+uranio,main,shadow-low,True,runway,268.2,3.68,4.15,3.562,3.91,0.611,556.0,615333.0,"{""shadow_quality"": ""low""}",,,,11.93,3464
+uranio,main,shadow-low,True,air,321.9,3.06,3.9,1.236,1.25,0.445,486.0,327052.0,"{""shadow_quality"": ""low""}",,,,11.93,3464
+uranio,main,shadow-low,True,chase,272.2,3.63,3.98,3.512,3.85,0.678,533.0,526213.0,"{""shadow_quality"": ""low""}",,,,11.93,3464
+uranio,main,shadow-medium,True,runway,262.0,3.76,4.28,3.652,4.0,0.564,556.0,615333.0,"{""shadow_quality"": ""medium""}",,,,5.5,3330
+uranio,main,shadow-medium,True,air,571.4,1.7,2.11,1.259,1.27,0.462,486.0,327052.0,"{""shadow_quality"": ""medium""}",,,,5.5,3330
+uranio,main,shadow-medium,True,chase,267.2,3.7,4.05,3.577,3.9,0.567,533.0,526213.0,"{""shadow_quality"": ""medium""}",,,,5.5,3330
+uranio,main,shadow-ultra,True,runway,203.2,4.86,5.49,4.737,5.09,0.625,704.0,715209.0,"{""shadow_quality"": ""ultra""}",,,,5.56,3340
+uranio,main,shadow-ultra,True,air,536.0,1.81,2.23,1.386,1.7,0.447,632.0,412549.0,"{""shadow_quality"": ""ultra""}",,,,5.56,3340
+uranio,main,shadow-ultra,True,chase,209.6,4.73,5.07,4.623,4.95,0.65,809.0,736055.0,"{""shadow_quality"": ""ultra""}",,,,5.56,3340
+uranio,main,shadow-ultra-far,True,runway,209.1,4.72,5.3,4.58,4.92,0.625,706.0,703001.0,"{""shadow_distance"": ""far"", ""shadow_quality"": ""ultra""}",,,,5.54,3327
+uranio,main,shadow-ultra-far,True,air,536.9,1.81,2.22,1.409,1.65,0.445,640.0,444683.0,"{""shadow_distance"": ""far"", ""shadow_quality"": ""ultra""}",,,,5.54,3327
+uranio,main,shadow-ultra-far,True,chase,202.7,4.89,5.23,4.781,5.13,0.649,704.0,715647.0,"{""shadow_distance"": ""far"", ""shadow_quality"": ""ultra""}",,,,5.54,3327
+uranio,main,ground-ultra,True,runway,236.6,4.17,4.57,4.044,4.4,0.667,710.0,731243.0,"{""ground_detail"": ""ultra""}",,,,5.55,3176
+uranio,main,ground-ultra,True,air,531.5,1.83,2.22,1.303,1.31,0.539,636.0,424047.0,"{""ground_detail"": ""ultra""}",,,,5.55,3176
+uranio,main,ground-ultra,True,chase,235.1,4.21,4.55,4.099,4.44,0.678,815.0,751647.0,"{""ground_detail"": ""ultra""}",,,,5.55,3176
+uranio,main,REF3,True,runway,243.8,4.06,4.38,3.939,4.28,0.59,704.0,715209.0,{},,,,5.61,3309
+uranio,main,REF3,True,air,544.0,1.77,2.24,1.301,1.3,0.441,632.0,412549.0,{},,,,5.61,3309
+uranio,main,REF3,True,chase,247.1,4.0,4.37,3.878,4.22,0.539,809.0,736055.0,{},,,,5.61,3309
+uranio,main,light-high,True,runway,244.7,4.05,4.37,3.933,4.27,0.474,704.0,715209.0,"{""aircraft_lighting_quality"": ""high""}",,,,5.48,3280
+uranio,main,light-high,True,air,556.6,1.74,2.2,1.3,1.31,0.44,632.0,412549.0,"{""aircraft_lighting_quality"": ""high""}",,,,5.48,3280
+uranio,main,light-high,True,chase,245.5,4.0,4.49,3.889,4.22,0.499,809.0,736055.0,"{""aircraft_lighting_quality"": ""high""}",,,,5.48,3280
+uranio,main,birds-many,True,runway,243.3,4.06,4.43,3.935,4.26,0.6,704.0,715209.0,"{""birds"": ""many""}",,,,5.54,3327
+uranio,main,birds-many,True,air,551.9,1.76,2.19,1.3,1.31,0.447,632.0,412549.0,"{""birds"": ""many""}",,,,5.54,3327
+uranio,main,birds-many,True,chase,246.9,4.01,4.38,3.883,4.21,0.507,809.0,736055.0,"{""birds"": ""many""}",,,,5.54,3327
+uranio,main,aircraft-full,True,runway,243.7,4.05,4.41,3.933,4.27,0.613,704.0,715209.0,"{""aircraft_detail"": ""full""}",,,,5.48,3058
+uranio,main,aircraft-full,True,air,553.0,1.75,2.21,1.301,1.54,0.439,632.0,412549.0,"{""aircraft_detail"": ""full""}",,,,5.48,3058
+uranio,main,aircraft-full,True,chase,246.5,4.01,4.38,3.892,4.23,0.657,809.0,736055.0,"{""aircraft_detail"": ""full""}",,,,5.48,3058
+uranio,main,daylight-on,True,runway,242.5,4.07,4.42,3.951,4.28,0.601,704.0,715209.0,"{""daylight"": ""on""}",,,,5.58,3072
+uranio,main,daylight-on,True,air,543.1,1.78,2.19,1.325,1.34,0.438,632.0,412549.0,"{""daylight"": ""on""}",,,,5.58,3072
+uranio,main,daylight-on,True,chase,246.1,4.01,4.4,3.887,4.22,0.647,809.0,736055.0,"{""daylight"": ""on""}",,,,5.58,3072
+uranio,main,daylight-bounce,True,runway,213.8,4.62,5.08,4.489,4.84,0.788,704.0,715209.0,"{""daylight"": ""bounce""}",,,,5.52,3329
+uranio,main,daylight-bounce,True,air,438.7,2.23,2.72,2.081,2.4,0.472,632.0,412549.0,"{""daylight"": ""bounce""}",,,,5.52,3329
+uranio,main,daylight-bounce,True,chase,217.4,4.55,4.92,4.44,4.78,0.694,809.0,736055.0,"{""daylight"": ""bounce""}",,,,5.52,3329
+uranio,main,rc-off,True,runway,245.4,4.03,4.35,3.913,4.26,0.463,691.0,626602.0,"{""rc_track"": ""off""}",,,,4.95,2924
+uranio,main,rc-off,True,air,536.5,1.81,2.28,1.266,1.5,0.42,625.0,332492.0,"{""rc_track"": ""off""}",,,,4.95,2924
+uranio,main,rc-off,True,chase,241.9,4.03,4.52,3.903,4.26,0.486,803.0,732959.0,"{""rc_track"": ""off""}",,,,4.95,2924
+uranio,main,REF4,True,runway,244.0,4.05,4.37,3.935,4.27,0.499,704.0,715209.0,"{""@laps"": 1}",370.6,235.4,3.95,5.63,3019
+uranio,main,REF4,True,air,533.9,1.8,2.24,1.303,1.51,0.443,632.0,412549.0,"{""@laps"": 1}",370.6,235.4,3.95,5.63,3019
+uranio,main,REF4,True,chase,245.7,4.0,4.49,3.882,4.22,0.501,809.0,736055.0,"{""@laps"": 1}",370.6,235.4,3.95,5.63,3019
+uranio,main,MAX,True,runway,189.2,5.22,5.72,5.105,5.45,0.655,706.0,703001.0,"{""@laps"": 1, ""aircraft_lighting_quality"": ""high"", ""birds"": ""many"", ""msaa_3d"": 3, ""shadow_distance"": ""far"", ""shadow_quality"": ""ultra""}",358.7,222.1,4.12,5.62,3087
+uranio,main,MAX,True,air,473.8,2.06,2.48,1.674,1.69,0.557,640.0,444683.0,"{""@laps"": 1, ""aircraft_lighting_quality"": ""high"", ""birds"": ""many"", ""msaa_3d"": 3, ""shadow_distance"": ""far"", ""shadow_quality"": ""ultra""}",358.7,222.1,4.12,5.62,3087
+uranio,main,MAX,True,chase,179.6,5.52,5.83,5.408,5.75,0.658,704.0,715647.0,"{""@laps"": 1, ""aircraft_lighting_quality"": ""high"", ""birds"": ""many"", ""msaa_3d"": 3, ""shadow_distance"": ""far"", ""shadow_quality"": ""ultra""}",358.7,222.1,4.12,5.62,3087
+uranio,main,sky-clear,True,runway,253.2,3.9,4.31,3.78,4.11,0.583,704.0,715209.0,"{""@sky"": ""clear""}",,,,5.54,3323
+uranio,main,sky-clear,True,air,543.7,1.77,2.21,1.145,1.15,0.446,632.0,412549.0,"{""@sky"": ""clear""}",,,,5.54,3323
+uranio,main,sky-clear,True,chase,256.7,3.85,4.19,3.754,4.09,0.627,809.0,736055.0,"{""@sky"": ""clear""}",,,,5.54,3323
+uranio,main,sky-broken,True,runway,234.8,4.22,4.59,4.113,4.45,0.624,704.0,715034.0,"{""@sky"": ""broken""}",,,,5.51,3327
+uranio,main,sky-broken,True,air,462.3,2.03,2.82,1.624,1.87,0.552,632.0,412374.0,"{""@sky"": ""broken""}",,,,5.51,3327
+uranio,main,sky-broken,True,chase,242.6,4.08,4.42,3.971,4.31,0.62,809.0,735880.0,"{""@sky"": ""broken""}",,,,5.51,3327
+uranio,main,sky-overcast,True,runway,235.9,4.2,4.53,4.084,4.43,0.602,704.0,714684.0,"{""@sky"": ""overcast""}",,,,5.56,3314
+uranio,main,sky-overcast,True,air,458.0,2.1,2.7,1.704,2.01,0.627,632.0,412024.0,"{""@sky"": ""overcast""}",,,,5.56,3314
+uranio,main,sky-overcast,True,chase,243.5,4.06,4.42,3.945,4.29,0.731,809.0,735530.0,"{""@sky"": ""overcast""}",,,,5.56,3314
+uranio,main,sky-prestorm,True,runway,217.8,4.55,4.89,4.432,4.79,0.655,705.0,718149.0,"{""@sky"": ""prestorm""}",,,,5.56,3341
+uranio,main,sky-prestorm,True,air,376.7,2.58,3.16,2.215,2.51,0.576,633.0,425569.0,"{""@sky"": ""prestorm""}",,,,5.56,3341
+uranio,main,sky-prestorm,True,chase,225.4,4.41,4.69,4.289,4.6,0.667,812.0,738995.0,"{""@sky"": ""prestorm""}",,,,5.56,3341
+uranio,main,sky-electrical_storm,True,runway,215.8,4.59,4.94,4.461,4.79,0.65,734.0,732168.0,"{""@sky"": ""electrical_storm""}",,,,5.55,3086
+uranio,main,sky-electrical_storm,True,air,387.9,2.52,3.03,2.373,2.53,0.46,633.0,483362.0,"{""@sky"": ""electrical_storm""}",,,,5.55,3086
+uranio,main,sky-electrical_storm,True,chase,221.0,4.49,4.82,4.389,4.71,0.681,812.0,753364.0,"{""@sky"": ""electrical_storm""}",,,,5.55,3086
+uranio,main,MAX-prestorm,True,runway,173.1,5.72,6.05,5.6,5.95,0.684,707.0,705941.0,"{""@sky"": ""prestorm"", ""aircraft_lighting_quality"": ""high"", ""birds"": ""many"", ""msaa_3d"": 3, ""shadow_distance"": ""far"", ""shadow_quality"": ""ultra""}",,,,5.56,3084
+uranio,main,MAX-prestorm,True,air,330.3,2.97,3.5,2.848,3.17,0.566,641.0,457703.0,"{""@sky"": ""prestorm"", ""aircraft_lighting_quality"": ""high"", ""birds"": ""many"", ""msaa_3d"": 3, ""shadow_distance"": ""far"", ""shadow_quality"": ""ultra""}",,,,5.56,3084
+uranio,main,MAX-prestorm,True,chase,169.0,5.86,6.21,5.73,6.08,0.828,707.0,718587.0,"{""@sky"": ""prestorm"", ""aircraft_lighting_quality"": ""high"", ""birds"": ""many"", ""msaa_3d"": 3, ""shadow_distance"": ""far"", ""shadow_quality"": ""ultra""}",,,,5.56,3084
+uranio,main,REF5,True,runway,244.2,4.05,4.37,3.932,4.27,0.5,704.0,715209.0,{},,,,5.53,3003
+uranio,main,REF5,True,air,534.5,1.78,2.25,1.3,1.32,0.442,632.0,412549.0,{},,,,5.53,3003
+uranio,main,REF5,True,chase,243.8,4.02,4.48,3.903,4.24,0.496,809.0,736055.0,{},,,,5.53,3003
+uranio,night,REF1,True,runway,246.8,4.0,4.33,3.875,4.21,0.491,704.0,715209.0,{},,,,5.59,3354
+uranio,night,REF1,True,air,542.3,1.77,2.22,1.293,1.48,0.442,632.0,412549.0,{},,,,5.59,3354
+uranio,night,REF1,True,chase,248.7,3.96,4.4,3.942,4.26,0.499,809.0,736055.0,{},,,,5.59,3354
+uranio,night,FREE,True,runway,246.1,4.02,4.33,3.905,4.24,0.494,704.0,715209.0,"{""aircraft_lighting_quality"": ""high"", ""birds"": ""many""}",,,,5.57,3360
+uranio,night,FREE,True,air,535.3,1.8,2.21,1.299,1.3,0.449,632.0,412549.0,"{""aircraft_lighting_quality"": ""high"", ""birds"": ""many""}",,,,5.57,3360
+uranio,night,FREE,True,chase,246.7,3.98,4.45,3.86,4.19,0.505,809.0,736055.0,"{""aircraft_lighting_quality"": ""high"", ""birds"": ""many""}",,,,5.57,3360
+uranio,night,night-REF,True,runway,223.2,4.42,4.8,4.311,4.65,0.784,861.0,912715.0,"{""@tod"": ""night""}",,,,6.4,3625
+uranio,night,night-REF,True,air,466.1,2.05,2.57,1.469,1.79,0.497,672.0,449862.0,"{""@tod"": ""night""}",,,,6.4,3625
+uranio,night,night-REF,True,chase,228.0,4.34,4.65,4.223,4.56,0.69,718.0,655423.0,"{""@tod"": ""night""}",,,,6.4,3625
+uranio,night,night-FREE,True,runway,221.7,4.45,4.85,4.336,4.67,0.809,861.0,912715.0,"{""@tod"": ""night"", ""aircraft_lighting_quality"": ""high"", ""birds"": ""many""}",,,,6.22,3509
+uranio,night,night-FREE,True,air,479.5,2.03,2.44,1.471,1.47,0.497,672.0,449862.0,"{""@tod"": ""night"", ""aircraft_lighting_quality"": ""high"", ""birds"": ""many""}",,,,6.22,3509
+uranio,night,night-FREE,True,chase,226.2,4.36,4.7,4.252,4.59,0.734,722.0,656153.0,"{""@tod"": ""night"", ""aircraft_lighting_quality"": ""high"", ""birds"": ""many""}",,,,6.22,3509
+uranio,night,night-light-high,True,runway,221.4,4.46,4.84,4.351,4.69,0.877,861.0,912715.0,"{""@tod"": ""night"", ""aircraft_lighting_quality"": ""high""}",,,,6.29,3513
+uranio,night,night-light-high,True,air,498.0,1.96,2.35,1.474,1.79,0.587,672.0,449862.0,"{""@tod"": ""night"", ""aircraft_lighting_quality"": ""high""}",,,,6.29,3513
+uranio,night,night-light-high,True,chase,225.2,4.4,4.74,4.29,4.62,0.701,722.0,656153.0,"{""@tod"": ""night"", ""aircraft_lighting_quality"": ""high""}",,,,6.29,3513
+uranio,night,night-MAX,True,runway,174.5,5.6,6.62,5.413,5.79,1.405,1032.0,1028025.0,"{""@tod"": ""night"", ""aircraft_lighting_quality"": ""high"", ""birds"": ""many"", ""msaa_3d"": 3, ""shadow_distance"": ""far"", ""shadow_quality"": ""ultra""}",,,,6.38,3714
+uranio,night,night-MAX,True,air,253.3,4.05,4.77,1.855,1.88,1.008,810.0,494805.0,"{""@tod"": ""night"", ""aircraft_lighting_quality"": ""high"", ""birds"": ""many"", ""msaa_3d"": 3, ""shadow_distance"": ""far"", ""shadow_quality"": ""ultra""}",,,,6.38,3714
+uranio,night,night-MAX,True,chase,172.1,5.76,6.09,5.64,5.99,0.792,731.0,660231.0,"{""@tod"": ""night"", ""aircraft_lighting_quality"": ""high"", ""birds"": ""many"", ""msaa_3d"": 3, ""shadow_distance"": ""far"", ""shadow_quality"": ""ultra""}",,,,6.38,3714
+uranio,night,sunset-REF,True,runway,196.8,5.05,5.43,4.598,4.98,0.872,877.0,778657.0,"{""@tod"": ""sunset""}",,,,6.24,3585
+uranio,night,sunset-REF,True,air,494.5,1.96,2.44,1.428,1.74,0.533,680.0,433807.0,"{""@tod"": ""sunset""}",,,,6.24,3585
+uranio,night,sunset-REF,True,chase,191.1,5.2,5.49,5.064,5.41,0.831,1068.0,966118.0,"{""@tod"": ""sunset""}",,,,6.24,3585
+uranio,night,sunset-FREE,True,runway,195.6,5.06,5.45,4.939,5.28,0.884,877.0,778657.0,"{""@tod"": ""sunset"", ""aircraft_lighting_quality"": ""high"", ""birds"": ""many""}",,,,6.19,3530
+uranio,night,sunset-FREE,True,air,487.9,1.97,2.41,1.425,1.44,0.48,680.0,433807.0,"{""@tod"": ""sunset"", ""aircraft_lighting_quality"": ""high"", ""birds"": ""many""}",,,,6.19,3530
+uranio,night,sunset-FREE,True,chase,189.7,5.22,5.58,5.105,5.45,0.81,1072.0,966848.0,"{""@tod"": ""sunset"", ""aircraft_lighting_quality"": ""high"", ""birds"": ""many""}",,,,6.19,3530
+uranio,night,REF2,True,runway,245.0,4.04,4.37,3.929,4.27,0.478,704.0,715209.0,{},,,,5.56,3417
+uranio,night,REF2,True,air,536.6,1.8,2.21,1.295,1.31,0.511,632.0,412549.0,{},,,,5.56,3417
+uranio,night,REF2,True,chase,243.7,4.05,4.48,3.99,4.33,0.493,809.0,736055.0,{},,,,5.56,3417
+uranio,1440p,REF1,True,runway,169.8,5.83,6.22,5.651,6.04,0.707,704.0,788779.0,{},,,,5.55,3572
+uranio,1440p,REF1,True,air,402.7,2.45,2.76,2.267,2.45,0.536,632.0,508638.0,{},,,,5.55,3572
+uranio,1440p,REF1,True,chase,168.7,5.87,6.22,5.71,6.07,0.674,809.0,740445.0,{},,,,5.55,3572
+uranio,1440p,FREE,True,runway,169.4,5.84,6.21,5.676,6.08,0.671,704.0,788779.0,"{""aircraft_lighting_quality"": ""high"", ""birds"": ""many""}",,,,5.58,3551
+uranio,1440p,FREE,True,air,399.3,2.46,2.81,2.269,2.46,0.454,632.0,508638.0,"{""aircraft_lighting_quality"": ""high"", ""birds"": ""many""}",,,,5.58,3551
+uranio,1440p,FREE,True,chase,168.3,5.88,6.26,5.703,6.08,0.704,809.0,740445.0,"{""aircraft_lighting_quality"": ""high"", ""birds"": ""many""}",,,,5.58,3551
+uranio,1440p,msaa8,True,runway,150.9,6.56,6.94,6.369,6.76,0.723,704.0,788779.0,"{""msaa_3d"": 3}",,,,5.58,3547
+uranio,1440p,msaa8,True,air,337.0,2.92,3.32,2.752,3.1,0.464,632.0,508638.0,"{""msaa_3d"": 3}",,,,5.58,3547
+uranio,1440p,msaa8,True,chase,146.0,6.78,7.15,6.615,7.0,0.844,809.0,740445.0,"{""msaa_3d"": 3}",,,,5.58,3547
+uranio,1440p,MAX,True,runway,130.3,7.61,7.97,7.434,7.79,0.801,706.0,779497.0,"{""aircraft_lighting_quality"": ""high"", ""birds"": ""many"", ""msaa_3d"": 3, ""shadow_distance"": ""far"", ""shadow_quality"": ""ultra""}",,,,5.78,3537
+uranio,1440p,MAX,True,air,323.0,3.05,3.47,2.891,3.24,0.585,640.0,541942.0,"{""aircraft_lighting_quality"": ""high"", ""birds"": ""many"", ""msaa_3d"": 3, ""shadow_distance"": ""far"", ""shadow_quality"": ""ultra""}",,,,5.78,3537
+uranio,1440p,MAX,True,chase,120.9,8.21,8.57,8.01,8.38,0.729,704.0,721253.0,"{""aircraft_lighting_quality"": ""high"", ""birds"": ""many"", ""msaa_3d"": 3, ""shadow_distance"": ""far"", ""shadow_quality"": ""ultra""}",,,,5.78,3537
+uranio,1440p,MAX-prestorm,True,runway,117.6,8.43,8.8,8.233,8.6,0.728,707.0,782437.0,"{""@sky"": ""prestorm"", ""aircraft_lighting_quality"": ""high"", ""birds"": ""many"", ""msaa_3d"": 3, ""shadow_distance"": ""far"", ""shadow_quality"": ""ultra""}",,,,5.68,3580
+uranio,1440p,MAX-prestorm,True,air,210.3,4.7,5.05,4.53,4.9,0.649,641.0,554962.0,"{""@sky"": ""prestorm"", ""aircraft_lighting_quality"": ""high"", ""birds"": ""many"", ""msaa_3d"": 3, ""shadow_distance"": ""far"", ""shadow_quality"": ""ultra""}",,,,5.68,3580
+uranio,1440p,MAX-prestorm,True,chase,113.2,8.78,9.12,8.568,8.93,0.768,707.0,724193.0,"{""@sky"": ""prestorm"", ""aircraft_lighting_quality"": ""high"", ""birds"": ""many"", ""msaa_3d"": 3, ""shadow_distance"": ""far"", ""shadow_quality"": ""ultra""}",,,,5.68,3580
+uranio,1440p,REF2,True,runway,169.0,5.85,6.25,5.689,6.09,0.722,704.0,788779.0,{},,,,5.58,3528
+uranio,1440p,REF2,True,air,400.4,2.46,2.8,2.265,2.35,0.542,632.0,508638.0,{},,,,5.58,3528
+uranio,1440p,REF2,True,chase,168.1,5.9,6.26,5.709,6.08,0.669,809.0,740445.0,{},,,,5.58,3528
+uranio,4k,REF1,True,runway,96.5,10.26,10.69,9.917,10.39,0.726,688.0,629396.0,{},,,,5.49,3510
+uranio,4k,REF1,True,air,214.7,4.6,5.01,4.303,4.74,0.618,626.0,484807.0,{},,,,5.49,3510
+uranio,4k,REF1,True,chase,95.2,10.45,10.84,10.076,10.51,0.771,788.0,639622.0,{},,,,5.49,3510
+uranio,4k,detail-high,True,runway,95.4,10.37,10.82,10.03,10.52,0.701,688.0,629396.0,"{""scene_detail"": ""high""}",,,,5.45,3510
+uranio,4k,detail-high,True,air,213.8,4.62,5.04,4.308,4.74,0.523,626.0,484807.0,"{""scene_detail"": ""high""}",,,,5.45,3510
+uranio,4k,detail-high,True,chase,93.8,10.55,11.34,10.206,10.69,0.505,788.0,639622.0,"{""scene_detail"": ""high""}",,,,5.45,3510
+uranio,4k,msaa-2x,True,runway,101.6,9.73,10.21,9.411,9.91,0.729,688.0,629396.0,"{""msaa_3d"": 1}",,,,5.49,3549
+uranio,4k,msaa-2x,True,air,229.3,4.3,4.73,4.0,4.43,0.671,626.0,484807.0,"{""msaa_3d"": 1}",,,,5.49,3549
+uranio,4k,msaa-2x,True,chase,101.7,9.76,10.22,9.381,9.92,0.921,788.0,639622.0,"{""msaa_3d"": 1}",,,,5.49,3549
+uranio,4k,fsr2-quality,True,runway,120.7,8.08,8.6,7.794,8.33,0.774,692.0,629396.0,"{""msaa_3d"": 0, ""reconstruction"": ""fsr2_quality""}",,,,11.28,6652
+uranio,4k,fsr2-quality,True,air,183.6,5.37,5.82,5.085,5.51,0.639,630.0,484807.0,"{""msaa_3d"": 0, ""reconstruction"": ""fsr2_quality""}",,,,11.28,6652
+uranio,4k,fsr2-quality,True,chase,126.8,7.79,8.25,7.473,7.96,0.712,792.0,639622.0,"{""msaa_3d"": 0, ""reconstruction"": ""fsr2_quality""}",,,,11.28,6652
+uranio,4k,MAX,True,runway,73.4,13.66,13.96,13.306,13.62,0.516,690.0,621284.0,"{""aircraft_lighting_quality"": ""high"", ""birds"": ""many"", ""msaa_3d"": 3, ""shadow_distance"": ""far"", ""shadow_quality"": ""ultra""}",,,,5.61,3580
+uranio,4k,MAX,True,air,165.9,5.94,6.38,5.64,6.07,0.528,634.0,518111.0,"{""aircraft_lighting_quality"": ""high"", ""birds"": ""many"", ""msaa_3d"": 3, ""shadow_distance"": ""far"", ""shadow_quality"": ""ultra""}",,,,5.61,3580
+uranio,4k,MAX,True,chase,67.6,14.84,15.2,14.497,14.7,0.675,683.0,621016.0,"{""aircraft_lighting_quality"": ""high"", ""birds"": ""many"", ""msaa_3d"": 3, ""shadow_distance"": ""far"", ""shadow_quality"": ""ultra""}",,,,5.61,3580
+uranio,4k,REF2,True,runway,96.2,10.33,10.77,9.869,10.34,0.726,688.0,629396.0,{},,,,5.53,3584
+uranio,4k,REF2,True,air,212.9,4.63,5.05,4.326,4.76,0.528,626.0,484807.0,{},,,,5.53,3584
+uranio,4k,REF2,True,chase,92.9,10.49,12.61,10.073,10.5,0.505,788.0,639622.0,{},,,,5.53,3584
+primis,main,REF1,True,air,96.1,10.34,11.08,9.493,10.28,2.01,318.0,183934.0,{},,,,,2045
+primis,main,REF1,True,chase,48.4,20.66,21.39,19.207,20.24,2.242,363.0,282476.0,{},,,,,2045
+primis,main,scale-85,True,air,84.2,11.87,12.55,10.992,11.6,2.013,318.0,183934.0,"{""render_scale"": 85}",,,,,2251
+primis,main,scale-85,True,chase,42.1,23.77,24.82,22.705,23.33,2.183,363.0,282476.0,"{""render_scale"": 85}",,,,,2251
+primis,main,scale-100,True,air,73.9,13.55,14.3,12.669,13.34,1.625,318.0,183934.0,"{""render_scale"": 100}",,,,,2151
+primis,main,scale-100,True,chase,34.6,28.99,29.98,28.083,28.84,2.119,363.0,282476.0,"{""render_scale"": 100}",,,,,2151
+primis,main,scale-67,True,air,107.4,9.25,9.93,8.483,9.31,2.077,318.0,183934.0,"{""render_scale"": 67}",,,,,2090
+primis,main,scale-67,True,chase,54.8,18.3,18.85,16.753,18.4,2.334,363.0,282476.0,"{""render_scale"": 67}",,,,,2090
+primis,main,scale-50,True,air,135.1,7.29,8.02,6.449,7.36,2.099,318.0,183934.0,"{""render_scale"": 50}",,,,,2089
+primis,main,scale-50,True,chase,73.1,13.67,14.38,12.715,13.43,2.278,363.0,282476.0,"{""render_scale"": 50}",,,,,2089
+primis,main,msaa-2x,True,air,81.2,12.32,12.9,11.227,12.01,2.127,318.0,183934.0,"{""msaa_3d"": 1}",,,,,2326
+primis,main,msaa-2x,True,chase,40.4,24.76,25.47,23.643,24.36,2.282,363.0,282476.0,"{""msaa_3d"": 1}",,,,,2326
+primis,main,detail-medium,True,air,77.1,12.98,13.7,11.986,12.67,2.156,318.0,174023.0,"{""scene_detail"": ""medium""}",,,,,2241
+primis,main,detail-medium,True,chase,46.8,21.41,22.12,20.046,20.64,2.349,366.0,287432.0,"{""scene_detail"": ""medium""}",,,,,2241
+primis,main,tree-full,True,air,96.2,10.34,11.1,9.626,10.25,2.028,318.0,184052.0,"{""tree_detail"": ""full""}",,,,,2083
+primis,main,tree-full,True,chase,48.6,20.65,21.49,19.575,20.66,2.273,363.0,282476.0,"{""tree_detail"": ""full""}",,,,,2083
+primis,main,ground-full,True,air,96.4,10.32,10.99,9.402,10.22,2.047,318.0,183934.0,"{""ground_detail"": ""full""}",,,,,2085
+primis,main,ground-full,True,chase,39.5,25.25,25.92,23.826,24.7,2.271,363.0,282476.0,"{""ground_detail"": ""full""}",,,,,2085
+primis,main,shadow-native,True,air,88.9,11.22,12.13,10.26,11.18,2.455,466.0,314132.0,"{""shadow_technique"": ""native""}",,,,,2830
+primis,main,shadow-native,True,chase,42.9,23.34,24.05,22.259,23.12,2.622,610.0,486062.0,"{""shadow_technique"": ""native""}",,,,,2830
+primis,main,shadow-off,True,air,96.1,10.35,11.08,9.434,10.22,1.995,317.0,183264.0,"{""shadow_technique"": ""off""}",,,,,2231
+primis,main,shadow-off,True,chase,48.7,20.64,21.18,19.589,20.5,2.242,355.0,282152.0,"{""shadow_technique"": ""off""}",,,,,2231
+primis,main,cloud-on,True,air,94.2,10.54,11.28,9.702,10.47,2.005,318.0,183934.0,"{""shadow_cloud"": ""on""}",,,,,2246
+primis,main,cloud-on,True,chase,46.4,21.58,22.47,20.48,21.35,2.233,363.0,282476.0,"{""shadow_cloud"": ""on""}",,,,,2246
+primis,main,REF2,True,air,96.5,10.34,11.07,9.407,10.07,1.991,318.0,183934.0,{},,,,,2255
+primis,main,REF2,True,chase,48.7,20.61,21.11,19.577,20.53,2.293,363.0,282476.0,{},,,,,2255
+primis,main,meadow-on,True,air,94.9,10.45,11.21,9.587,10.33,2.058,324.0,187728.0,"{""runway_meadow"": ""on""}",,,,,2351
+primis,main,meadow-on,True,chase,48.4,20.66,21.22,19.01,19.99,2.285,363.0,282476.0,"{""runway_meadow"": ""on""}",,,,,2351
+primis,main,birds-normal,True,air,96.4,10.32,10.99,9.477,10.15,2.016,318.0,184060.0,"{""birds"": ""normal""}",,,,,2248
+primis,main,birds-normal,True,chase,48.7,20.57,21.19,19.483,20.09,2.195,363.0,282581.0,"{""birds"": ""normal""}",,,,,2248
+primis,main,lens-auto,True,air,96.4,10.32,10.98,9.547,10.1,2.007,318.0,183934.0,"{""impact_effects"": ""curtain"", ""lens_effects"": ""auto"", ""lens_grime"": ""on"", ""lens_rain"": ""on""}",,,,,2260
+primis,main,lens-auto,True,chase,48.6,20.65,21.57,19.278,19.89,2.293,363.0,282476.0,"{""impact_effects"": ""curtain"", ""lens_effects"": ""auto"", ""lens_grime"": ""on"", ""lens_rain"": ""on""}",,,,,2260
+primis,main,light-standard,True,air,96.1,10.34,11.08,9.407,10.16,2.071,318.0,183934.0,"{""aircraft_lighting_quality"": ""standard"", ""aircraft_lighting_show_vfx"": true}",,,,,2253
+primis,main,light-standard,True,chase,48.6,20.62,21.2,19.499,20.54,2.236,363.0,282476.0,"{""aircraft_lighting_quality"": ""standard"", ""aircraft_lighting_show_vfx"": true}",,,,,2253
+primis,main,glass-rainbow,True,air,96.6,10.31,11.04,9.503,10.17,1.998,318.0,183934.0,"{""advanced_glass"": true, ""mountain_rainbow"": true}",,,,,2279
+primis,main,glass-rainbow,True,chase,48.6,20.65,21.18,19.392,20.07,2.209,363.0,282476.0,"{""advanced_glass"": true, ""mountain_rainbow"": true}",,,,,2279
+primis,main,rc-off,True,air,97.6,10.18,10.98,9.373,10.13,1.993,317.0,139180.0,"{""rc_track"": ""off""}",,,,,2166
+primis,main,rc-off,True,chase,48.8,20.57,21.2,19.466,20.19,2.214,358.0,279440.0,"{""rc_track"": ""off""}",,,,,2166
+primis,main,sky-clear,True,air,112.1,8.82,9.55,8.047,8.6,1.953,318.0,183934.0,"{""@sky"": ""clear""}",,,,,2237
+primis,main,sky-clear,True,chase,51.0,19.69,20.25,18.399,19.12,2.281,363.0,282476.0,"{""@sky"": ""clear""}",,,,,2237
+primis,main,sky-overcast,True,air,43.0,23.34,23.85,22.219,22.86,1.997,318.0,183759.0,"{""@sky"": ""overcast""}",,,,,2255
+primis,main,sky-overcast,True,chase,43.5,22.97,23.82,21.727,22.42,2.24,363.0,282301.0,"{""@sky"": ""overcast""}",,,,,2255
+primis,main,sky-prestorm,True,air,33.8,29.64,30.33,28.526,29.25,2.01,318.0,183759.0,"{""@sky"": ""prestorm""}",,,,,2236
+primis,main,sky-prestorm,True,chase,41.3,24.27,25.22,23.123,24.83,2.243,363.0,282301.0,"{""@sky"": ""prestorm""}",,,,,2236
+primis,main,sky-electrical_storm,True,air,37.0,27.08,27.97,26.153,27.05,1.985,318.0,183759.0,"{""@sky"": ""electrical_storm""}",,,,,2327
+primis,main,sky-electrical_storm,True,chase,39.7,25.12,25.82,23.656,25.96,2.245,363.0,282301.0,"{""@sky"": ""electrical_storm""}",,,,,2327
+primis,main,REF3,True,air,95.9,10.38,11.14,9.38,10.17,2.042,318.0,183934.0,{},,,,,2248
+primis,main,REF3,True,chase,48.5,20.69,21.54,19.584,20.24,2.198,363.0,282476.0,{},,,,,2248
+primis,skies,REF1,True,air,96.8,10.31,11.02,9.444,10.05,2.005,318.0,183934.0,{},,,,,2251
+primis,skies,REF1,True,chase,48.8,20.57,21.18,19.424,20.12,2.25,363.0,282476.0,{},,,,,2251
+primis,skies,sky-cirrus,True,air,83.8,11.91,12.6,11.017,11.73,1.981,318.0,183934.0,"{""@sky"": ""cirrus""}",,,,,2228
+primis,skies,sky-cirrus,True,chase,49.4,20.26,21.25,19.249,19.81,2.224,363.0,282476.0,"{""@sky"": ""cirrus""}",,,,,2228
+primis,skies,sky-fair_cumulus,True,air,74.0,13.53,14.06,12.573,13.18,1.988,318.0,183934.0,"{""@sky"": ""fair_cumulus""}",,,,,2217
+primis,skies,sky-fair_cumulus,True,chase,47.9,20.92,21.64,19.796,20.61,2.235,363.0,282476.0,"{""@sky"": ""fair_cumulus""}",,,,,2217
+primis,skies,sky-broken,True,air,48.8,20.51,21.32,19.405,20.06,1.992,318.0,183864.0,"{""@sky"": ""broken""}",,,,,2241
+primis,skies,sky-broken,True,chase,44.6,22.44,23.3,21.314,22.07,2.227,363.0,282406.0,"{""@sky"": ""broken""}",,,,,2241
+primis,skies,sky-distant_storm,True,air,67.2,14.91,15.52,13.87,14.62,1.955,318.0,183934.0,"{""@sky"": ""distant_storm""}",,,,,2239
+primis,skies,sky-distant_storm,True,chase,47.5,21.11,22.14,20.0,20.71,2.183,363.0,282476.0,"{""@sky"": ""distant_storm""}",,,,,2239
+primis,skies,scale-50-prestorm,True,air,62.4,16.09,16.68,15.135,16.01,2.043,318.0,183759.0,"{""@sky"": ""prestorm"", ""render_scale"": 50}",,,,,2232
+primis,skies,scale-50-prestorm,True,chase,65.3,15.37,15.86,14.276,14.97,2.262,363.0,282301.0,"{""@sky"": ""prestorm"", ""render_scale"": 50}",,,,,2232
+primis,skies,scale-67-prestorm,True,air,40.5,24.72,25.31,23.457,24.3,2.016,318.0,183759.0,"{""@sky"": ""prestorm"", ""render_scale"": 67}",,,,,2221
+primis,skies,scale-67-prestorm,True,chase,47.7,21.0,21.82,20.035,20.77,2.203,363.0,282301.0,"{""@sky"": ""prestorm"", ""render_scale"": 67}",,,,,2221
+primis,skies,REF2,True,air,96.2,10.36,11.16,9.399,10.15,2.041,318.0,183934.0,{},,,,,2252
+primis,skies,REF2,True,chase,48.7,20.56,21.7,19.651,20.33,2.254,363.0,282476.0,{},,,,,2252
+primis,cloud-A,A-prestorm,True,air,39.0,25.63,26.32,23.993,25.05,2.069,318.0,183759.0,"{""@sky"": ""prestorm""}",,,,,2309
+primis,cloud-A,A-prestorm,True,chase,42.5,23.61,24.31,22.491,23.29,2.197,363.0,282301.0,"{""@sky"": ""prestorm""}",,,,,2309
+primis,cloud-A,A-overcast,True,air,48.9,20.55,21.05,19.425,19.95,1.979,318.0,183759.0,"{""@sky"": ""overcast""}",,,,,2298
+primis,cloud-A,A-overcast,True,chase,45.1,22.16,23.06,20.986,21.84,2.222,363.0,282301.0,"{""@sky"": ""overcast""}",,,,,2298
+primis,cloud-B,B-prestorm,True,air,49.5,20.29,20.84,19.255,19.93,2.038,318.0,183759.0,"{""@sky"": ""prestorm""}",,,,,2251
+primis,cloud-B,B-prestorm,True,chase,44.3,22.55,23.26,21.509,22.08,2.229,363.0,282301.0,"{""@sky"": ""prestorm""}",,,,,2251
+primis,cloud-B,B-overcast,True,air,59.8,16.77,17.49,15.6,16.59,2.056,318.0,183759.0,"{""@sky"": ""overcast""}",,,,,2306
+primis,cloud-B,B-overcast,True,chase,46.7,21.48,22.03,20.413,20.93,2.215,363.0,282301.0,"{""@sky"": ""overcast""}",,,,,2306
+angela,main,PROBE,True,runway,59.8,16.67,17.23,12.187,12.23,1.098,437.0,339923.0,{},,,,6.47,1554
+angela,main,PROBE,True,air,60.0,16.66,17.07,7.585,9.54,1.164,381.0,275888.0,{},,,,6.47,1554
+angela,main,PROBE,True,chase,60.0,16.65,17.01,13.693,13.8,1.039,316.0,398239.0,{},,,,6.47,1554
+angela,main,REF1,True,runway,63.4,15.66,15.84,15.5,15.55,1.022,436.0,324994.0,"{""@laps"": 1}",83.4,62.3,15.42,5.0,1743
+angela,main,REF1,True,air,87.3,11.46,11.61,11.304,11.36,0.76,381.0,275167.0,"{""@laps"": 1}",83.4,62.3,15.42,5.0,1743
+angela,main,REF1,True,chase,60.0,16.67,16.85,16.524,16.58,1.015,316.0,398239.0,"{""@laps"": 1}",83.4,62.3,15.42,5.0,1743
+angela,main,native,True,runway,49.1,20.24,20.46,20.126,20.19,1.307,431.0,319147.0,"{""@laps"": 1, ""reconstruction"": ""native""}",114.9,63.9,15.14,5.14,1704
+angela,main,native,True,air,135.5,7.38,7.48,7.257,7.29,0.617,377.0,282360.0,"{""@laps"": 1, ""reconstruction"": ""native""}",114.9,63.9,15.14,5.14,1704
+angela,main,native,True,chase,43.7,22.87,23.08,22.759,22.84,1.343,314.0,392925.0,"{""@laps"": 1, ""reconstruction"": ""native""}",114.9,63.9,15.14,5.14,1704
+angela,main,mfx-85,True,runway,51.7,19.24,19.41,19.073,19.18,1.148,431.0,319147.0,"{""reconstruction"": ""metalfx_spatial_85""}",,,,5.09,1596
+angela,main,mfx-85,True,air,106.8,9.37,9.46,9.213,9.26,0.637,377.0,282360.0,"{""reconstruction"": ""metalfx_spatial_85""}",,,,5.09,1596
+angela,main,mfx-85,True,chase,46.5,21.39,22.32,21.268,21.32,1.285,314.0,392925.0,"{""reconstruction"": ""metalfx_spatial_85""}",,,,5.09,1596
+angela,main,mfx-quality,True,runway,63.4,15.65,15.84,15.502,15.61,1.059,436.0,324994.0,"{""reconstruction"": ""metalfx_spatial_quality""}",,,,5.03,1843
+angela,main,mfx-quality,True,air,87.4,11.44,11.6,11.324,11.44,0.767,381.0,275167.0,"{""reconstruction"": ""metalfx_spatial_quality""}",,,,5.03,1843
+angela,main,mfx-quality,True,chase,59.9,16.65,16.99,16.498,16.53,0.975,316.0,398239.0,"{""reconstruction"": ""metalfx_spatial_quality""}",,,,5.03,1843
+angela,main,msaa-off,True,runway,69.2,14.33,14.51,14.193,14.24,0.957,436.0,324994.0,"{""msaa_3d"": 0}",,,,10.94,1897
+angela,main,msaa-off,True,air,96.8,10.32,10.47,10.197,10.23,0.741,381.0,275167.0,"{""msaa_3d"": 0}",,,,10.94,1897
+angela,main,msaa-off,True,chase,69.8,14.33,14.51,14.181,14.25,0.799,316.0,398239.0,"{""msaa_3d"": 0}",,,,10.94,1897
+angela,main,msaa-2x,True,runway,66.5,14.94,15.11,14.791,14.85,0.989,436.0,324994.0,"{""msaa_3d"": 1}",,,,14.52,1494
+angela,main,msaa-2x,True,air,91.2,10.96,11.1,10.836,10.87,0.753,381.0,275167.0,"{""msaa_3d"": 1}",,,,14.52,1494
+angela,main,msaa-2x,True,chase,64.4,15.45,16.0,15.302,15.32,0.984,316.0,398239.0,"{""msaa_3d"": 1}",,,,14.52,1494
+angela,main,msaa-8x,True,runway,63.5,15.63,15.82,15.465,15.54,1.0,436.0,324994.0,"{""msaa_3d"": 3}",,,,5.04,1849
+angela,main,msaa-8x,True,air,87.4,11.44,11.59,11.306,11.35,0.758,381.0,275167.0,"{""msaa_3d"": 3}",,,,5.04,1849
+angela,main,msaa-8x,True,chase,60.2,16.62,16.81,16.481,16.51,0.977,316.0,398239.0,"{""msaa_3d"": 3}",,,,5.04,1849
+angela,main,detail-low,True,runway,70.0,14.21,14.37,14.081,14.13,0.979,431.0,319147.0,"{""scene_detail"": ""low""}",,,,5.0,1777
+angela,main,detail-low,True,air,129.6,7.71,7.82,7.68,7.84,0.775,377.0,282360.0,"{""scene_detail"": ""low""}",,,,5.0,1777
+angela,main,detail-low,True,chase,62.7,15.93,16.11,15.853,15.91,1.009,314.0,392925.0,"{""scene_detail"": ""low""}",,,,5.0,1777
+angela,main,detail-high,True,runway,57.8,17.15,17.41,17.025,17.12,1.054,445.0,423851.0,"{""scene_detail"": ""high""}",,,,5.04,1867
+angela,main,detail-high,True,air,86.1,11.61,11.78,11.539,11.59,0.794,387.0,366944.0,"{""scene_detail"": ""high""}",,,,5.04,1867
+angela,main,detail-high,True,chase,59.6,16.78,16.97,16.686,16.74,0.995,317.0,416461.0,"{""scene_detail"": ""high""}",,,,5.04,1867
+angela,main,REF2,True,runway,63.4,15.64,15.86,15.482,15.55,1.025,436.0,324994.0,{},,,,5.05,1838
+angela,main,REF2,True,air,87.2,11.46,11.63,11.339,11.38,0.801,381.0,275167.0,{},,,,5.05,1838
+angela,main,REF2,True,chase,60.1,16.64,16.84,16.488,16.58,0.984,316.0,398239.0,{},,,,5.05,1838
+angela,main,shadow-low,True,runway,64.7,15.33,15.53,15.19,15.3,1.024,436.0,324994.0,"{""shadow_quality"": ""low""}",,,,5.47,1776
+angela,main,shadow-low,True,air,88.6,11.29,11.42,11.147,11.19,0.752,381.0,275167.0,"{""shadow_quality"": ""low""}",,,,5.47,1776
+angela,main,shadow-low,True,chase,61.4,16.27,16.52,16.137,16.19,0.998,316.0,398239.0,"{""shadow_quality"": ""low""}",,,,5.47,1776
+angela,main,shadow-high,True,runway,51.3,19.36,19.58,19.195,19.27,1.186,344.0,398785.0,"{""shadow_quality"": ""high""}",,,,5.65,1647
+angela,main,shadow-high,True,air,85.0,11.76,11.92,11.641,11.67,0.9,378.0,379513.0,"{""shadow_quality"": ""high""}",,,,5.65,1647
+angela,main,shadow-high,True,chase,46.5,21.47,21.7,21.357,21.45,1.553,316.0,508175.0,"{""shadow_quality"": ""high""}",,,,5.65,1647
+angela,main,shadow-off,True,runway,62.1,15.98,16.18,15.818,15.92,0.832,335.0,231095.0,"{""shadow_technique"": ""off""}",,,,5.64,1720
+angela,main,shadow-off,True,air,93.0,10.75,10.97,10.608,10.66,0.726,283.0,182773.0,"{""shadow_technique"": ""off""}",,,,5.64,1720
+angela,main,shadow-off,True,chase,58.0,17.19,17.63,17.507,17.66,0.805,306.0,287715.0,"{""shadow_technique"": ""off""}",,,,5.64,1720
+angela,main,cloud-off,True,runway,64.6,15.38,15.56,15.23,15.31,1.003,436.0,324994.0,"{""shadow_cloud"": ""off""}",,,,5.1,1638
+angela,main,cloud-off,True,air,87.8,11.38,11.55,11.24,11.28,0.749,381.0,275167.0,"{""shadow_cloud"": ""off""}",,,,5.1,1638
+angela,main,cloud-off,True,chase,61.2,16.29,16.77,16.145,16.52,0.971,316.0,398239.0,"{""shadow_cloud"": ""off""}",,,,5.1,1638
+angela,main,meadow-off,True,runway,64.4,15.36,16.01,15.184,15.24,0.927,415.0,307308.0,"{""runway_meadow"": ""off""}",,,,5.0,1689
+angela,main,meadow-off,True,air,88.0,11.36,11.52,11.226,11.24,0.74,372.0,269121.0,"{""runway_meadow"": ""off""}",,,,5.0,1689
+angela,main,meadow-off,True,chase,60.2,16.62,16.78,16.889,17.0,0.97,316.0,398239.0,"{""runway_meadow"": ""off""}",,,,5.0,1689
+angela,main,rc-off,True,runway,64.6,15.46,15.63,15.322,15.39,0.978,425.0,255248.0,"{""rc_track"": ""off""}",,,,4.75,1781
+angela,main,rc-off,True,air,89.0,11.24,11.39,11.102,11.13,0.701,353.0,161876.0,"{""rc_track"": ""off""}",,,,4.75,1781
+angela,main,rc-off,True,chase,60.2,16.61,16.82,16.469,16.51,0.963,312.0,395911.0,"{""rc_track"": ""off""}",,,,4.75,1781
+angela,main,tree-simple,True,runway,63.5,15.63,15.8,15.481,15.57,1.028,436.0,324994.0,"{""tree_detail"": ""simple""}",,,,5.02,1716
+angela,main,tree-simple,True,air,87.4,11.44,11.6,11.314,11.34,0.782,381.0,275167.0,"{""tree_detail"": ""simple""}",,,,5.02,1716
+angela,main,tree-simple,True,chase,60.1,16.62,16.88,16.493,16.55,0.994,316.0,398239.0,"{""tree_detail"": ""simple""}",,,,5.02,1716
+angela,main,ground-simple,True,runway,75.5,13.24,13.38,13.115,13.18,0.836,436.0,324994.0,"{""ground_detail"": ""simple""}",,,,5.0,1857
+angela,main,ground-simple,True,air,86.7,11.48,12.05,11.305,11.35,0.759,381.0,275167.0,"{""ground_detail"": ""simple""}",,,,5.0,1857
+angela,main,ground-simple,True,chase,69.3,14.41,14.64,14.288,14.36,0.826,316.0,398239.0,"{""ground_detail"": ""simple""}",,,,5.0,1857
+angela,main,birds-few,True,runway,63.4,15.67,15.84,15.525,15.61,1.009,436.0,324868.0,"{""birds"": ""few""}",,,,5.03,1768
+angela,main,birds-few,True,air,87.3,11.46,11.61,11.317,11.37,0.938,381.0,275041.0,"{""birds"": ""few""}",,,,5.03,1768
+angela,main,birds-few,True,chase,59.6,16.67,17.18,16.511,16.56,0.992,316.0,398134.0,"{""birds"": ""few""}",,,,5.03,1768
+angela,main,sky-clear,True,runway,74.9,13.35,13.51,13.232,13.28,0.824,436.0,324994.0,"{""@sky"": ""clear""}",,,,5.05,1802
+angela,main,sky-clear,True,air,118.4,8.45,8.53,8.317,8.36,0.773,381.0,275167.0,"{""@sky"": ""clear""}",,,,5.05,1802
+angela,main,sky-clear,True,chase,66.9,14.95,15.12,14.862,15.08,1.186,316.0,398239.0,"{""@sky"": ""clear""}",,,,5.05,1802
+angela,main,sky-overcast,True,runway,51.3,19.36,19.58,19.218,19.3,1.256,436.0,324644.0,"{""@sky"": ""overcast""}",,,,5.05,1821
+angela,main,sky-overcast,True,air,49.3,20.29,20.5,20.171,20.22,1.273,381.0,274817.0,"{""@sky"": ""overcast""}",,,,5.05,1821
+angela,main,sky-overcast,True,chase,54.7,18.27,18.5,18.151,18.2,1.233,316.0,397889.0,"{""@sky"": ""overcast""}",,,,5.05,1821
+angela,main,sky-prestorm,True,runway,43.4,22.86,23.16,22.688,22.84,1.306,437.0,325914.0,"{""@sky"": ""prestorm""}",,,,5.94,1294
+angela,main,sky-prestorm,True,air,37.2,26.88,27.2,26.731,26.83,1.419,382.0,279687.0,"{""@sky"": ""prestorm""}",,,,5.94,1294
+angela,main,sky-prestorm,True,chase,40.2,24.44,27.1,24.519,25.15,1.071,319.0,399159.0,"{""@sky"": ""prestorm""}",,,,5.94,1294
+angela,main,sky-electrical_storm,True,runway,40.8,24.0,25.31,23.964,24.05,1.131,466.0,330926.0,"{""@sky"": ""electrical_storm""}",,,,7.29,1340
+angela,main,sky-electrical_storm,True,air,39.9,25.14,25.44,25.002,25.32,1.326,382.0,300293.0,"{""@sky"": ""electrical_storm""}",,,,7.29,1340
+angela,main,sky-electrical_storm,True,chase,36.3,27.15,28.86,26.958,27.14,1.013,319.0,404257.0,"{""@sky"": ""electrical_storm""}",,,,7.29,1340
+angela,main,REF3,True,runway,61.5,15.9,17.29,15.729,15.9,1.066,436.0,324994.0,"{""@laps"": 1}",81.6,59.7,16.0,5.09,1017
+angela,main,REF3,True,air,85.9,11.61,11.95,11.431,11.47,0.938,381.0,275167.0,"{""@laps"": 1}",81.6,59.7,16.0,5.09,1017
+angela,main,REF3,True,chase,59.4,16.8,17.24,16.786,17.0,1.031,316.0,398239.0,"{""@laps"": 1}",81.6,59.7,16.0,5.09,1017
+angela,candidates,REF1,True,runway,63.3,15.68,15.89,15.531,15.56,1.007,436.0,324994.0,{},,,,5.15,1544
+angela,candidates,REF1,True,air,87.3,11.46,11.62,11.316,11.39,0.917,381.0,275167.0,{},,,,5.15,1544
+angela,candidates,REF1,True,chase,60.0,16.67,16.86,16.531,16.64,1.014,316.0,398239.0,{},,,,5.15,1544
+angela,candidates,sky-cirrus,True,runway,67.6,14.7,14.88,14.552,14.62,1.015,436.0,324994.0,"{""@sky"": ""cirrus""}",,,,5.05,1639
+angela,candidates,sky-cirrus,True,air,88.7,11.11,11.72,10.939,11.0,0.75,381.0,275167.0,"{""@sky"": ""cirrus""}",,,,5.05,1639
+angela,candidates,sky-cirrus,True,chase,63.5,15.72,16.0,15.576,15.63,0.969,316.0,398239.0,"{""@sky"": ""cirrus""}",,,,5.05,1639
+angela,candidates,sky-fair_cumulus,True,runway,61.4,16.19,16.38,16.014,16.12,1.021,436.0,324994.0,"{""@sky"": ""fair_cumulus""}",,,,5.03,1647
+angela,candidates,sky-fair_cumulus,True,air,77.7,12.87,13.06,12.739,12.78,0.903,381.0,275167.0,"{""@sky"": ""fair_cumulus""}",,,,5.03,1647
+angela,candidates,sky-fair_cumulus,True,chase,59.9,16.67,16.94,16.527,16.57,0.972,316.0,398239.0,"{""@sky"": ""fair_cumulus""}",,,,5.03,1647
+angela,candidates,sky-broken,True,runway,52.4,18.94,19.09,18.767,18.84,1.285,436.0,324924.0,"{""@sky"": ""broken""}",,,,5.08,1504
+angela,candidates,sky-broken,True,air,53.1,18.82,18.99,18.678,18.73,1.233,381.0,275097.0,"{""@sky"": ""broken""}",,,,5.08,1504
+angela,candidates,sky-broken,True,chase,55.4,18.0,18.32,18.314,18.48,1.023,316.0,398169.0,"{""@sky"": ""broken""}",,,,5.08,1504
+angela,candidates,sky-distant_storm,True,runway,59.3,16.75,16.99,16.615,16.72,1.035,465.0,325052.0,"{""@sky"": ""distant_storm""}",,,,5.05,1675
+angela,candidates,sky-distant_storm,True,air,70.0,14.29,14.44,14.163,14.22,0.912,381.0,275167.0,"{""@sky"": ""distant_storm""}",,,,5.05,1675
+angela,candidates,sky-distant_storm,True,chase,59.0,16.95,17.16,16.816,16.86,0.959,316.0,398239.0,"{""@sky"": ""distant_storm""}",,,,5.05,1675
+angela,candidates,detail-low-prestorm,True,runway,44.1,22.55,22.78,22.438,22.55,1.332,432.0,319382.0,"{""@sky"": ""prestorm"", ""scene_detail"": ""low""}",,,,5.04,1551
+angela,candidates,detail-low-prestorm,True,air,37.8,26.48,26.79,26.414,26.52,1.435,378.0,284035.0,"{""@sky"": ""prestorm"", ""scene_detail"": ""low""}",,,,5.04,1551
+angela,candidates,detail-low-prestorm,True,chase,44.4,22.53,22.71,22.405,22.46,1.039,316.0,393160.0,"{""@sky"": ""prestorm"", ""scene_detail"": ""low""}",,,,5.04,1551
+angela,candidates,msaa-off-prestorm,True,runway,46.3,21.43,21.64,21.341,21.45,1.389,437.0,325914.0,"{""@sky"": ""prestorm"", ""msaa_3d"": 0}",,,,5.29,1600
+angela,candidates,msaa-off-prestorm,True,air,39.3,25.43,25.7,25.275,25.41,1.414,382.0,279687.0,"{""@sky"": ""prestorm"", ""msaa_3d"": 0}",,,,5.29,1600
+angela,candidates,msaa-off-prestorm,True,chase,46.0,21.75,21.95,21.576,21.68,1.322,319.0,399159.0,"{""@sky"": ""prestorm"", ""msaa_3d"": 0}",,,,5.29,1600
+angela,candidates,C-msaa2,True,runway,66.5,14.94,15.12,14.786,14.84,0.998,436.0,324994.0,"{""@laps"": 1, ""msaa_3d"": 1}",86.5,63.5,15.07,5.1,1639
+angela,candidates,C-msaa2,True,air,91.2,10.97,11.1,10.83,10.91,0.762,381.0,275167.0,"{""@laps"": 1, ""msaa_3d"": 1}",86.5,63.5,15.07,5.1,1639
+angela,candidates,C-msaa2,True,chase,64.7,15.44,15.62,15.315,15.37,0.998,316.0,398239.0,"{""@laps"": 1, ""msaa_3d"": 1}",86.5,63.5,15.07,5.1,1639
+angela,candidates,C-msaa2-ground,True,runway,79.2,12.63,12.8,12.511,12.56,0.856,436.0,324994.0,"{""@laps"": 1, ""ground_detail"": ""simple"", ""msaa_3d"": 1}",86.5,63.4,15.1,5.08,1628
+angela,candidates,C-msaa2-ground,True,air,91.1,10.97,11.11,10.848,10.87,0.746,381.0,275167.0,"{""@laps"": 1, ""ground_detail"": ""simple"", ""msaa_3d"": 1}",86.5,63.4,15.1,5.08,1628
+angela,candidates,C-msaa2-ground,True,chase,74.1,13.48,13.64,13.334,13.4,0.798,316.0,398239.0,"{""@laps"": 1, ""ground_detail"": ""simple"", ""msaa_3d"": 1}",86.5,63.4,15.1,5.08,1628
+angela,candidates,C-msaa2-ground-prestorm,True,runway,50.2,19.77,19.98,19.586,19.73,1.049,437.0,325914.0,"{""@laps"": 1, ""@sky"": ""prestorm"", ""ground_detail"": ""simple"", ""msaa_3d"": 1}",37.7,29.4,33.67,5.47,1578
+angela,candidates,C-msaa2-ground-prestorm,True,air,38.4,26.02,26.32,25.893,25.95,1.676,382.0,279687.0,"{""@laps"": 1, ""@sky"": ""prestorm"", ""ground_detail"": ""simple"", ""msaa_3d"": 1}",37.7,29.4,33.67,5.47,1578
+angela,candidates,C-msaa2-ground-prestorm,True,chase,48.1,20.8,20.96,20.575,20.67,1.044,319.0,399159.0,"{""@laps"": 1, ""@sky"": ""prestorm"", ""ground_detail"": ""simple"", ""msaa_3d"": 1}",37.7,29.4,33.67,5.47,1578
+angela,candidates,REF-prestorm,True,runway,43.5,22.8,23.03,22.691,22.75,1.334,437.0,325914.0,"{""@laps"": 1, ""@sky"": ""prestorm""}",36.9,29.0,33.74,5.16,1573
+angela,candidates,REF-prestorm,True,air,37.4,26.72,27.06,26.58,26.7,1.428,382.0,279687.0,"{""@laps"": 1, ""@sky"": ""prestorm""}",36.9,29.0,33.74,5.16,1573
+angela,candidates,REF-prestorm,True,chase,41.7,24.02,24.2,23.852,23.91,1.325,319.0,399159.0,"{""@laps"": 1, ""@sky"": ""prestorm""}",36.9,29.0,33.74,5.16,1573
+angela,cloud-A,A-prestorm,True,runway,50.1,19.8,19.98,19.653,19.71,1.104,437.0,325914.0,"{""@laps"": 1, ""@sky"": ""prestorm""}",47.9,37.7,25.71,5.54,1541
+angela,cloud-A,A-prestorm,True,air,48.8,20.51,20.7,20.362,20.43,1.274,382.0,279687.0,"{""@laps"": 1, ""@sky"": ""prestorm""}",47.9,37.7,25.71,5.54,1541
+angela,cloud-A,A-prestorm,True,chase,44.3,22.45,23.15,22.238,22.34,1.155,319.0,399159.0,"{""@laps"": 1, ""@sky"": ""prestorm""}",47.9,37.7,25.71,5.54,1541
+angela,cloud-A,A-overcast,True,runway,57.4,17.26,17.49,17.141,17.23,1.017,436.0,324644.0,"{""@sky"": ""overcast""}",,,,5.07,1557
+angela,cloud-A,A-overcast,True,air,61.6,16.21,16.42,16.086,16.13,0.968,381.0,274817.0,"{""@sky"": ""overcast""}",,,,5.07,1557
+angela,cloud-A,A-overcast,True,chase,58.4,17.13,17.33,17.017,17.2,0.978,316.0,397889.0,"{""@sky"": ""overcast""}",,,,5.07,1557
+angela,cloud-A,A-electrical_storm,True,runway,45.8,21.66,21.89,21.573,21.67,1.376,466.0,330926.0,"{""@sky"": ""electrical_storm""}",,,,5.3,1518
+angela,cloud-A,A-electrical_storm,True,air,48.8,20.49,20.68,20.332,20.39,0.991,382.0,300293.0,"{""@sky"": ""electrical_storm""}",,,,5.3,1518
+angela,cloud-A,A-electrical_storm,True,chase,39.3,25.42,25.7,25.321,25.44,1.17,319.0,404257.0,"{""@sky"": ""electrical_storm""}",,,,5.3,1518
+angela,cloud-B,B-prestorm,True,runway,54.8,18.05,18.46,17.905,17.97,1.061,437.0,325914.0,"{""@laps"": 1, ""@sky"": ""prestorm""}",59.9,47.1,20.7,5.36,1446
+angela,cloud-B,B-prestorm,True,air,60.7,16.46,16.73,16.316,16.36,0.977,382.0,279687.0,"{""@laps"": 1, ""@sky"": ""prestorm""}",59.9,47.1,20.7,5.36,1446
+angela,cloud-B,B-prestorm,True,chase,46.2,21.63,21.84,21.439,21.53,1.069,319.0,399159.0,"{""@laps"": 1, ""@sky"": ""prestorm""}",59.9,47.1,20.7,5.36,1446
+angela,cloud-B,B-overcast,True,runway,61.8,16.07,16.28,15.947,16.06,1.025,436.0,324644.0,"{""@sky"": ""overcast""}",,,,5.09,1617
+angela,cloud-B,B-overcast,True,air,74.5,13.41,13.55,13.278,13.31,0.752,381.0,274817.0,"{""@sky"": ""overcast""}",,,,5.09,1617
+angela,cloud-B,B-overcast,True,chase,60.2,16.6,16.83,16.47,16.55,1.002,316.0,397889.0,"{""@sky"": ""overcast""}",,,,5.09,1617
+angela,cloud-B,B-electrical_storm,True,runway,48.3,20.56,20.79,20.381,20.5,1.092,466.0,330926.0,"{""@sky"": ""electrical_storm""}",,,,5.12,1602
+angela,cloud-B,B-electrical_storm,True,air,56.3,17.75,17.9,17.601,17.67,0.931,382.0,300293.0,"{""@sky"": ""electrical_storm""}",,,,5.12,1602
+angela,cloud-B,B-electrical_storm,True,chase,40.1,24.93,25.2,24.857,24.91,1.233,319.0,404257.0,"{""@sky"": ""electrical_storm""}",,,,5.12,1602

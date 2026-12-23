@@ -1,0 +1,70 @@
+host,source,output,sky,run,rc_circuit,aircraft,data,physics,circuit_fps,circuit_1pct_low,p50_ms,p95_ms,p99_ms,max_ms,recover_fps,startup_s,loading_s,return_home_worst_ms,settings_worst_ms,rss_median_mib,rss_max_mib,origin
+Angela M1,d73405fcd,2880x1800,classic,base-classic,off,f4u-corsair-250,valid,native,35.2,26.3,28.24,35.04,36.71,48.0,40.6,14.7,8.5,1450,1477,1600,1743,recovered from the printed summary
+Angela M1,d73405fcd,2880x1800,classic,base-classic,off,jensen-das-ugly-stik-60,valid,native,39.1,32.2,25.50,28.58,29.89,35.8,46.7,14.0,5.6,114,592,1355,1602,recovered from the printed summary
+Angela M1,d73405fcd,2880x1800,classic,base-classic,off,sebart-avanti-s-a200-p100rx,valid,native,35.1,24.0,28.31,35.08,37.24,92.3,41.3,14.3,5.7,707,796,973,1604,recovered from the printed summary
+Angela M1,56dcd5cd4,2880x1800,classic,head-classic,off,f4u-corsair-250,valid,native,44.0,35.0,22.96,25.82,26.96,44.6,42.4,11.7,8.1,1333,1417,1304,1594,recovered from the printed summary
+Angela M1,56dcd5cd4,2880x1800,classic,head-classic,off,jensen-das-ugly-stik-60,valid,native,46.0,38.2,21.62,25.02,25.81,27.2,45.7,11.4,6.6,973,622,1445,1640,recovered from the printed summary
+Angela M1,56dcd5cd4,2880x1800,classic,head-classic,off,sebart-avanti-s-a200-p100rx,valid,native,43.9,34.4,23.06,25.74,26.95,53.6,42.9,11.6,6.8,894,775,1350,1686,recovered from the printed summary
+Angela M1,d73405fcd,2880x1800,clear,base-clear,off,f4u-corsair-250,valid,native,44.0,32.2,22.41,29.20,30.41,33.6,57.5,14.4,8.3,1408,1351,1411,1617,recovered from the printed summary
+Angela M1,d73405fcd,2880x1800,clear,base-clear,off,jensen-das-ugly-stik-60,valid,native,55.9,45.5,18.04,19.82,20.66,25.5,74.2,14.0,5.7,115,566,1284,1508,recovered from the printed summary
+Angela M1,d73405fcd,2880x1800,clear,base-clear,off,sebart-avanti-s-a200-p100rx,valid,native,44.5,32.0,21.92,29.16,30.36,35.5,60.3,14.1,5.6,669,719,1382,1608,recovered from the printed summary
+Angela M1,d73405fcd,2880x1800,clear,base-clear-r2,off,f4u-corsair-250,valid,native,43.9,31.4,22.49,29.29,30.70,43.0,57.4,14.8,8.5,1466,1407,1610,1733,recovered from the printed summary
+Angela M1,d73405fcd,2880x1800,clear,base-clear-r2,off,jensen-das-ugly-stik-60,valid,native,55.9,46.9,18.06,19.76,20.40,28.7,74.3,14.1,5.5,118,636,1357,1585,recovered from the printed summary
+Angela M1,d73405fcd,2880x1800,clear,base-clear-r2,off,sebart-avanti-s-a200-p100rx,valid,native,44.5,32.2,21.89,29.12,30.32,35.5,60.2,14.4,5.8,687,752,1549,1635,recovered from the printed summary
+Angela M1,56dcd5cd4,2880x1800,clear,head-clear,off,f4u-corsair-250,valid,native,58.3,45.3,17.50,20.00,20.78,36.9,60.8,12.1,8.1,1384,1477,1151,1573,recovered from the printed summary
+Angela M1,56dcd5cd4,2880x1800,clear,head-clear,off,jensen-das-ugly-stik-60,valid,native,73.7,50.4,12.98,17.98,18.84,25.8,72.2,32.2,15.4,2234,653,982,1239,recovered from the printed summary
+Angela M1,56dcd5cd4,2880x1800,clear,head-clear,off,sebart-avanti-s-a200-p100rx,valid,native,58.4,45.8,17.60,19.94,20.84,25.8,63.1,12.7,6.9,952,730,1092,1532,recovered from the printed summary
+Angela M1,56dcd5cd4,2880x1800,clear,head-clear-r2,off,f4u-corsair-250,valid,native,58.2,46.3,17.54,20.08,20.89,36.5,60.9,11.9,8.2,1435,1572,1297,1682,recovered from the printed summary
+Angela M1,56dcd5cd4,2880x1800,clear,head-clear-r2,off,jensen-das-ugly-stik-60,valid,native,73.8,53.2,12.99,17.90,18.51,20.0,72.2,11.3,6.2,1016,638,1422,1795,recovered from the printed summary
+Angela M1,56dcd5cd4,2880x1800,clear,head-clear-r2,off,sebart-avanti-s-a200-p100rx,valid,native,58.4,47.2,17.61,19.94,20.72,24.1,63.4,11.5,6.7,949,802,1580,1714,recovered from the printed summary
+Uranio RTX 3060 Ti,d73405fcd,1920x1080,classic,base-classic,off,f4u-corsair-250,valid,native,266.5,137.4,3.69,4.82,5.81,66.8,284.4,14.3,4.4,1184,1210,2796,2956,recovered from the printed summary
+Uranio RTX 3060 Ti,d73405fcd,1920x1080,classic,base-classic,off,jensen-das-ugly-stik-60,valid,native,316.8,157.7,3.07,4.26,5.19,38.3,315.1,15.4,2.9,93,593,2664,2840,recovered from the printed summary
+Uranio RTX 3060 Ti,d73405fcd,1920x1080,classic,base-classic,off,sebart-avanti-s-a200-p100rx,valid,native,273.0,133.6,3.61,4.54,5.40,40.5,292.3,14.6,3.2,564,593,2674,2831,recovered from the printed summary
+Uranio RTX 3060 Ti,56dcd5cd4,1920x1080,classic,head-classic,off,f4u-corsair-250,valid,native,286.0,161.0,3.49,4.42,5.17,37.3,276.8,11.7,5.2,1310,1298,3353,3607,recovered from the printed summary
+Uranio RTX 3060 Ti,56dcd5cd4,1920x1080,classic,head-classic,off,jensen-das-ugly-stik-60,valid,native,314.4,153.9,3.08,4.30,5.11,38.6,302.7,12.6,3.6,108,653,3013,3288,recovered from the printed summary
+Uranio RTX 3060 Ti,56dcd5cd4,1920x1080,classic,head-classic,off,sebart-avanti-s-a200-p100rx,valid,native,286.3,153.7,3.47,4.44,5.26,66.4,278.5,11.7,4.9,615,636,3324,3552,recovered from the printed summary
+Uranio RTX 3060 Ti,56dcd5cd4,1920x1080,classic,head-classic-r2,off,f4u-corsair-250,valid,native,271.8,135.1,3.62,4.80,5.92,70.8,273.1,11.3,5.2,1281,1302,3392,3586,recovered from the printed summary
+Uranio RTX 3060 Ti,56dcd5cd4,1920x1080,classic,head-classic-r2,off,jensen-das-ugly-stik-60,valid,native,322.8,178.0,3.03,4.05,4.83,36.4,303.6,11.3,3.6,109,648,3012,3215,recovered from the printed summary
+Uranio RTX 3060 Ti,56dcd5cd4,1920x1080,classic,head-classic-r2,off,sebart-avanti-s-a200-p100rx,valid,native,277.9,154.6,3.53,4.71,5.62,38.7,263.5,11.8,5.2,613,633,3710,3877,recovered from the printed summary
+Uranio RTX 3060 Ti,56dcd5cd4,1920x1080,classic,head-classic-rcon,on,f4u-corsair-250,valid,native,280.0,156.5,3.56,4.49,5.17,39.1,279.8,14.4,5.9,1287,1296,3424,3614,recovered from the printed summary
+Uranio RTX 3060 Ti,56dcd5cd4,1920x1080,classic,head-classic-rcon,on,jensen-das-ugly-stik-60,valid,native,313.4,156.0,3.10,4.28,5.18,38.5,291.6,16.4,4.2,620,648,3176,3410,recovered from the printed summary
+Uranio RTX 3060 Ti,56dcd5cd4,1920x1080,classic,head-classic-rcon,on,sebart-avanti-s-a200-p100rx,valid,native,279.8,152.0,3.55,4.49,5.27,39.0,275.8,14.3,5.5,624,630,3415,3622,recovered from the printed summary
+Uranio RTX 3060 Ti,d73405fcd,1920x1080,clear,base-clear,off,f4u-corsair-250,valid,native,276.2,144.0,3.58,4.70,5.75,38.6,292.6,14.2,7.7,1348,1222,2934,3108,recovered from the printed summary
+Uranio RTX 3060 Ti,d73405fcd,1920x1080,clear,base-clear,off,jensen-das-ugly-stik-60,valid,native,330.7,166.7,2.94,4.01,4.76,36.7,233.5,37.9,6.5,94,594,3022,3176,recovered from the printed summary
+Uranio RTX 3060 Ti,d73405fcd,1920x1080,clear,base-clear,off,sebart-avanti-s-a200-p100rx,valid,native,282.4,138.4,3.49,4.54,5.54,90.4,302.1,14.4,3.2,572,606,2702,2890,recovered from the printed summary
+Uranio RTX 3060 Ti,d73405fcd,1920x1080,clear,base-clear-r2,off,f4u-corsair-250,valid,native,284.1,153.8,3.49,4.45,5.31,40.1,300.4,14.5,4.4,1196,1222,2770,2938,recovered from the printed summary
+Uranio RTX 3060 Ti,d73405fcd,1920x1080,clear,base-clear-r2,off,jensen-das-ugly-stik-60,valid,native,321.8,143.2,3.00,4.14,4.92,101.4,331.8,15.2,2.8,93,593,2624,2814,recovered from the printed summary
+Uranio RTX 3060 Ti,d73405fcd,1920x1080,clear,base-clear-r2,off,sebart-avanti-s-a200-p100rx,valid,native,282.1,138.9,3.50,4.52,5.57,39.8,291.4,14.4,3.2,575,593,2670,2836,recovered from the printed summary
+Uranio RTX 3060 Ti,56dcd5cd4,1920x1080,clear,head-clear,off,f4u-corsair-250,valid,native,294.9,162.2,3.35,4.44,5.29,41.1,288.0,13.0,6.1,1322,1319,3447,3603,recovered from the printed summary
+Uranio RTX 3060 Ti,56dcd5cd4,1920x1080,clear,head-clear,off,jensen-das-ugly-stik-60,valid,native,322.3,164.0,3.05,4.01,4.82,39.2,246.4,26.5,5.8,5150,641,3340,3573,recovered from the printed summary
+Uranio RTX 3060 Ti,56dcd5cd4,1920x1080,clear,head-clear,off,sebart-avanti-s-a200-p100rx,valid,native,300.6,151.5,3.30,4.27,5.11,39.2,296.8,11.5,4.0,611,637,3281,3527,recovered from the printed summary
+Uranio RTX 3060 Ti,56dcd5cd4,1920x1080,clear,head-clear-r2,off,f4u-corsair-250,valid,native,294.4,163.2,3.38,4.40,5.21,39.4,289.0,11.3,5.2,1298,1306,3115,3309,recovered from the printed summary
+Uranio RTX 3060 Ti,56dcd5cd4,1920x1080,clear,head-clear-r2,off,jensen-das-ugly-stik-60,valid,native,319.1,160.4,3.06,4.15,4.99,38.0,312.6,11.7,3.5,107,643,2952,3246,recovered from the printed summary
+Uranio RTX 3060 Ti,56dcd5cd4,1920x1080,clear,head-clear-r2,off,sebart-avanti-s-a200-p100rx,valid,native,293.8,150.1,3.37,4.36,5.14,39.5,279.8,11.6,4.8,615,634,3111,3306,recovered from the printed summary
+Windows RTX 3090,d73405fcd,1920x1080,classic,base-classic,off,f4u-corsair-250,valid,native,426.3,222.7,2.37,2.94,3.55,14.7,425.9,15.4,5.1,1097,1176,2446,2510,computed from the frame stream
+Windows RTX 3090,d73405fcd,1920x1080,classic,base-classic,off,jensen-das-ugly-stik-60,valid,native,421.6,222.0,2.38,2.89,3.63,14.2,428.4,15.8,3.9,101,591,2405,2436,computed from the frame stream
+Windows RTX 3090,d73405fcd,1920x1080,classic,base-classic,off,sebart-avanti-s-a200-p100rx,valid,native,437.0,231.5,2.28,2.84,3.35,12.8,440.6,15.5,4.4,532,598,2308,2445,computed from the frame stream
+Windows RTX 3090,56dcd5cd4,1920x1080,classic,head-classic,off,f4u-corsair-250,valid,native,435.2,262.0,2.36,2.83,3.26,13.6,419.9,12.2,6.2,1200,1231,2873,2975,computed from the frame stream
+Windows RTX 3090,56dcd5cd4,1920x1080,classic,head-classic,off,jensen-das-ugly-stik-60,valid,native,416.5,226.6,2.43,2.98,3.77,15.5,292.2,17.9,6.5,713,615,2835,2910,computed from the frame stream
+Windows RTX 3090,56dcd5cd4,1920x1080,classic,head-classic,off,sebart-avanti-s-a200-p100rx,valid,native,429.4,191.2,2.32,3.19,4.32,17.8,295.8,17.0,8.3,646,612,2906,3002,computed from the frame stream
+Windows RTX 3090,56dcd5cd4,1920x1080,classic,head-classic-r2,off,f4u-corsair-250,valid,native,423.1,240.3,2.4,3.16,3.84,14.4,408.3,12.1,6.2,1205,1243,2893,2918,computed from the frame stream
+Windows RTX 3090,56dcd5cd4,1920x1080,classic,head-classic-r2,off,jensen-das-ugly-stik-60,valid,native,422.9,258.6,2.41,2.83,3.33,5.7,403.5,13.0,4.3,613,648,2848,2866,computed from the frame stream
+Windows RTX 3090,56dcd5cd4,1920x1080,classic,head-classic-r2,off,sebart-avanti-s-a200-p100rx,valid,native,429.4,237.0,2.34,3.2,3.91,16.5,412.4,12.2,5.7,624,642,2950,3283,computed from the frame stream
+Windows RTX 3090,d73405fcd,1920x1080,clear,base-clear,off,f4u-corsair-250,valid,native,417.4,206.5,2.37,3.51,4.04,11.5,380.2,15.3,5.2,1096,1156,2435,2477,computed from the frame stream
+Windows RTX 3090,d73405fcd,1920x1080,clear,base-clear,off,jensen-das-ugly-stik-60,valid,native,424.3,220.9,2.38,2.79,3.47,26.6,409.9,18.5,3.9,101,581,2593,2869,computed from the frame stream
+Windows RTX 3090,d73405fcd,1920x1080,clear,base-clear,off,sebart-avanti-s-a200-p100rx,valid,native,442.5,226.1,2.25,2.77,3.45,15.1,436.5,15.4,3.8,565,590,2262,2408,computed from the frame stream
+Windows RTX 3090,d73405fcd,1920x1080,clear,base-clear-r2,off,f4u-corsair-250,valid,native,431.2,228.1,2.36,2.84,3.41,8.1,430.3,31.9,5.1,1105,1210,2394,2496,computed from the frame stream
+Windows RTX 3090,d73405fcd,1920x1080,clear,base-clear-r2,off,jensen-das-ugly-stik-60,valid,native,426.4,221.8,2.37,2.79,3.46,25.5,429.4,32.0,4.9,110,602,2385,2405,computed from the frame stream
+Windows RTX 3090,d73405fcd,1920x1080,clear,base-clear-r2,off,sebart-avanti-s-a200-p100rx,valid,native,441.6,227.9,2.26,2.77,3.29,18.5,438.5,32.8,5.4,542,605,2254,2398,computed from the frame stream
+Windows RTX 3090,56dcd5cd4,1920x1080,clear,head-clear,off,f4u-corsair-250,valid,native,445.5,266.6,2.32,2.7,3.13,14.2,425.0,12.4,5.8,1190,1213,2874,2970,computed from the frame stream
+Windows RTX 3090,56dcd5cd4,1920x1080,clear,head-clear,off,jensen-das-ugly-stik-60,valid,native,425.5,252.8,2.4,2.83,3.42,14.5,405.4,12.3,3.6,699,620,2827,2840,computed from the frame stream
+Windows RTX 3090,56dcd5cd4,1920x1080,clear,head-clear,off,sebart-avanti-s-a200-p100rx,valid,native,455.1,269.6,2.25,2.64,3.05,14.3,433.4,12.2,4.9,606,631,2652,2845,computed from the frame stream
+Windows RTX 3090,56dcd5cd4,1920x1080,clear,head-clear-r2,off,f4u-corsair-250,valid,native,444.1,267.6,2.33,2.72,3.13,14.7,427.2,12.8,3.0,1186,1248,2868,2933,computed from the frame stream
+Windows RTX 3090,56dcd5cd4,1920x1080,clear,head-clear-r2,off,jensen-das-ugly-stik-60,valid,native,429.4,259.5,2.38,2.77,3.21,29.1,407.1,13.3,3.4,705,622,2817,2836,computed from the frame stream
+Windows RTX 3090,56dcd5cd4,1920x1080,clear,head-clear-r2,off,sebart-avanti-s-a200-p100rx,valid,native,456.4,270.3,2.24,2.64,3.05,14.8,427.9,12.8,5.2,641,620,2708,2899,computed from the frame stream
+Windows RTX 3090,d73405fcd,3840x2160,clear,base-clear-4k,off,f4u-corsair-250,valid,native,196.5,146.5,5.05,6.04,6.43,15.9,239.3,15.6,5.1,1095,1365,2636,2717,computed from the frame stream
+Windows RTX 3090,d73405fcd,3840x2160,clear,base-clear-4k,off,jensen-das-ugly-stik-60,valid,native,281.7,176.0,3.46,4.57,4.96,15.2,315.1,16.0,4.0,120,581,2581,2605,computed from the frame stream
+Windows RTX 3090,d73405fcd,3840x2160,clear,base-clear-4k,off,sebart-avanti-s-a200-p100rx,valid,native,199.2,152.4,4.98,5.96,6.32,16.2,240.8,21.3,5.4,531,613,2430,2580,computed from the frame stream
+Windows RTX 3090,56dcd5cd4,3840x2160,clear,head-clear-4k,off,f4u-corsair-250,valid,native,201.4,153.6,4.96,5.79,6.14,17.9,232.0,12.2,6.2,1240,1213,2926,3021,computed from the frame stream
+Windows RTX 3090,56dcd5cd4,3840x2160,clear,head-clear-4k,off,jensen-das-ugly-stik-60,valid,native,322.7,190.8,2.94,4.66,4.98,16.1,295.3,14.1,4.9,896,629,3119,3132,computed from the frame stream
+Windows RTX 3090,56dcd5cd4,3840x2160,clear,head-clear-4k,off,sebart-avanti-s-a200-p100rx,valid,native,203.0,156.9,4.93,5.68,6.04,16.6,224.7,12.2,5.0,654,674,2748,2949,computed from the frame stream

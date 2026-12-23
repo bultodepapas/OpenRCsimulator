@@ -1,0 +1,41 @@
+--- a/app/render/sky.gdshader
++++ b/app/render/sky.gdshader
+@@ -313,7 +313,7 @@
+ 				} else if (shape == 2) {
+ 					body = cloud_stretched_density(cells, layer_seed, layer.z, vec2(7.0, 45.0) / 64.0);
+ 				} else {
+-					body = cloud_density(cells, layer_seed, layer.z, layer_motion.z);
++					body = AT_CUBEMAP_PASS ? cloud_density(cells, layer_seed, layer.z, layer_motion.z) : cloud_layer_tile_density(cells, layer_seed, layer.z, layer_motion.z);
+ 				}
+ 				if (shape == 3) body = stratus_body(body, EYEDIR.y, layer.z);
+ 				float tower_height = shape == 4 ? mix(0.68, 1.0, smoothstep(0.025, 0.52, EYEDIR.y)) : 1.0;
+--- a/app/render/cloud_shadow_map.gdshaderinc
++++ b/app/render/cloud_shadow_map.gdshaderinc
+@@ -49,9 +49,27 @@
+ }
+ 
+ 
++#ifdef OPENRC_CLOUD_SKY
++float cloud_layer_tile_density(vec2 cells, uint seed, float coverage, float cluster_strength) {
++	float bounded_coverage = clamp(coverage, 0.0, 1.0);
++	if (bounded_coverage <= 0.0) { return 0.0; }
++	vec2 uv = cells / float(CLOUD_FIELD_PERIOD);
++	float noise;
++	if (cloud_shadow_map_enabled && cloud_shadow_map_detail_enabled && seed == cloud_shadow_map_seed) { noise = texture(cloud_shadow_map, uv).r; }
++	else if (cloud_relief_map_1_enabled && seed == cloud_relief_map_1_seed) { noise = texture(cloud_relief_map_1, uv).r; }
++	else if (cloud_relief_map_2_enabled && seed == cloud_relief_map_2_seed) { noise = texture(cloud_relief_map_2, uv).r; }
++	else if (cloud_relief_map_3_enabled && seed == cloud_relief_map_3_seed) { noise = texture(cloud_relief_map_3, uv).r; }
++	else { return cloud_density(cells, seed, coverage, cluster_strength); }
++	return cloud_field_threshold(noise, _cloud_tile_coverage(cells, seed, bounded_coverage, cluster_strength));
++}
++#endif
++
+ // C5b: cloud_density() with octaves 0-2 from the tile's half-float G channel and octaves 3-4 evaluated here,
+ // exactly as cloud_field_fbm(); the per-pixel octaves keep the high-frequency detail that relief shading needs.
+ float cloud_detail_density(vec2 cells, uint seed, float coverage, float cluster_strength) {
++#ifdef OPENRC_CLOUD_SKY
++	if (true) { return cloud_layer_tile_density(cells, seed, coverage, cluster_strength); }
++#endif
+ 	bool primary = cloud_shadow_map_enabled && cloud_shadow_map_detail_enabled && seed == cloud_shadow_map_seed;
+ 	bool slot1 = false;
+ 	bool slot2 = false;

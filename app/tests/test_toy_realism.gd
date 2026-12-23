@@ -47,7 +47,8 @@ func _flight(id: String, backend: String, start := Flight.START_AIRBORNE, load_c
 	s.input_enabled = true
 	s.crash_auto_restart = false
 	s.soft_hull_contacts = true
-	s.setup_stage_backend(backend if NativeStage.library_status().ok else "gdscript_reference")
+	s.experimental_native_macos = true
+	s.setup_stage_backend(backend if NativeStage.library_status(true).ok else "gdscript_reference")
 	s.setup("synthetic://heavier" if not data.is_empty() else Catalog.data_for(id, Catalog.default_battery_mode(id)), id, data)
 	var ready: bool = s.set_field(_field) and s.set_lake_context(_lake) and s.set_collision_world(_world) and s.set_rc_track(_track)
 	s.start_choice = start
@@ -111,9 +112,9 @@ func _the_input() -> void:
 
 ## Whole flights with a full batch, native stage and native toys against both references, to the bit.
 func _native_matches(family: String, need_native: bool) -> void:
-	if not NativeStage.library_status().ok:
+	if not NativeStage.library_status(true).ok:
 		print("TPD_SKIP no native library for %s" % family)
-		_check("native library present", not need_native, NativeStage.library_status())
+		_check("native library present", not need_native, NativeStage.library_status(true))
 		return
 	var native := _flight(FAMILIES[family], "native", Flight.START_AIRBORNE, _load())
 	var slow := _flight(FAMILIES[family], "gdscript_reference", Flight.START_AIRBORNE, _load())

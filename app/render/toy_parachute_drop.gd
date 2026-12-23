@@ -12,6 +12,7 @@ const Light := preload("res://render/toy_parachute_light.gd")
 const Policy := preload("res://render/lighting/lighting_policy.gd")
 const Detail := preload("res://render/lighting/scene_light_policy.gd")
 const Lake := preload("res://physics/lake_surface.gd")
+const Obstacles := preload("res://render/camera/camera_collision.gd")
 
 const S := Law.State
 const F := Law.Surface
@@ -33,6 +34,7 @@ var _label: Label
 var _lights := "auto"
 var _news := ""
 var _news_until := -1
+var _recipes := []
 var _frame := {door = 0.0, slots = []}
 
 
@@ -50,7 +52,8 @@ func setup(owner: Node3D, carrier: Node3D, session: Node, config: Dictionary, ai
 	_heights.resize(drop.capacity())
 	_lights = config.get("lights", "auto")
 	var fit: Dictionary = drop.mount
-	reason = _view.setup(carrier, owner, Vector3(0, fit.mount_up, fit.mount_aft) / aircraft_scale, Loadout.recipes(config),
+	_recipes = Loadout.recipes(config)
+	reason = _view.setup(carrier, owner, Vector3(0, fit.mount_up, fit.mount_aft) / aircraft_scale, _recipes,
 		fit.pod_scale / aircraft_scale, fit.filler / aircraft_scale)
 	if not reason.is_empty():
 		drop.uninstall()
@@ -118,7 +121,7 @@ func present(fraction: float, night: float, exposure: float, hud: bool, aftermat
 	var share := 1.0 if aftermath_s > 0.0 else fraction
 	_frame.door = lerpf(rows[1], rows[2], share)
 	for i: int in drop.capacity():
-		_slot(_frame.slots[i], rows, Law.POSE_HEAD + Law.POSE_STRIDE * i, share)
+		_slot(i, _frame.slots[i], rows, Law.POSE_HEAD + Law.POSE_STRIDE * i, share)
 		_heights[i] = _height(_frame.slots[i], rows, Law.POSE_HEAD + Law.POSE_STRIDE * i) if night > 0.0 and _lights != "off" else INF
 	var lit: float = night if _lights == "auto" else float(_lights == "on")
 	_light.present(_owner, _frame.slots, _heights, minf(lit, night), exposure)
@@ -138,7 +141,7 @@ func _height(slot: Dictionary, rows: PackedFloat64Array, at: int) -> float:
 	return slot.position.y - float(_session.environment.ground(rows[at + 14], rows[at + 15])[0])
 
 
-func _slot(out: Dictionary, rows: PackedFloat64Array, at: int, share: float) -> void:
+func _slot(index: int, out: Dictionary, rows: PackedFloat64Array, at: int, share: float) -> void:
 	var state := int(rows[at])
 	var before: String = out.get("phase", "")
 	if not drop.fault.is_empty():
@@ -163,11 +166,32 @@ func _slot(out: Dictionary, rows: PackedFloat64Array, at: int, share: float) -> 
 	out.position = _render(rows, at + 11).lerp(_render(rows, at + 14), share)
 	out.flow = _render(rows, at + 17).lerp(_render(rows, at + 20), share)
 	out.normal = _render(rows, at + 23)
-	if state == S.WATER: # the law floats it on still water; the drawn toy rides the drawn waves
-		var lake: Dictionary = _session.environment.lake
-		var down: float = Lake.water_height_down(lake, rows[at + 14], rows[at + 15], (rows[0] - 1.0 + share) * Law.H)
+	if out.phase != before:
+		out.edge = state == S.REST and _over_edge(out.position, out.flow, _recipes[index].diameter)
+	if state == S.WATER:
+		out.position.y += _swell(_session.environment.lake, out.position, out.flow, _recipes[index].diameter, (rows[0] - 1.0 + share) * Law.H)
+
+
+## The law floats a toy on still water. The drawn one rides the drawn waves: the higher of the toy and the far rim of its
+## cloth, downwind, so no wave covers the canopy.
+static func _swell(lake: Dictionary, at: Vector3, flow: Vector3, diameter: float, time_s: float) -> float:
+	var rim := at + Vector3(flow.x, 0, flow.z).normalized() * (1.1 * diameter)
+	var up := -INF
+	for point: Vector3 in [at, rim]:
+		var down: float = Lake.water_height_down(lake, -point.z, point.x, time_s)
 		if is_finite(down):
-			out.position.y += float(lake.water_level_down_m) - down
+			up = maxf(up, float(lake.water_level_down_m) - down)
+	return up if is_finite(up) else 0.0
+
+
+## Looked up once per landing: is there nothing to lie on where the canopy falls, downwind?
+func _over_edge(at: Vector3, flow: Vector3, diameter: float) -> bool:
+	var downwind := Vector3(flow.x, 0, flow.z)
+	if downwind.length_squared() < 0.01:
+		return false
+	var tip := at + downwind.normalized() * (0.5 * diameter)
+	return tip.y - 0.5 > float(_session.environment.ground(-tip.z, tip.x)[0]) \
+		and Obstacles.free_fraction(_session._collision_world, tip + Vector3(0, 0.1, 0), tip - Vector3(0, 0.5, 0), 0.02, 0.0) >= 1.0
 
 
 # ---- words ----
