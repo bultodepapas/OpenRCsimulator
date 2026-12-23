@@ -248,7 +248,8 @@ void fragment() {
 		alpha = veil_alpha(ray, scale);
 		// The source's own disc outshines its straylight: no veil where the sky shows the disc (FW-MOON-08: the moon's
 		// veil colour is a fraction of its disc). A model in front of the disc is not sky and keeps its veil.
-		if (dot(ray, sun_view) > cos(source_radius) && sky_at(SCREEN_UV, INV_PROJECTION_MATRIX) > 0.5) {
+		// The chord stands in for the angle: Intel's cos() rounds this small angle's cosine to 1.
+		if (distance(ray, sun_view) < source_radius && sky_at(SCREEN_UV, INV_PROJECTION_MATRIX) > 0.5) {
 			alpha = 0.0;
 		}
 	} else {

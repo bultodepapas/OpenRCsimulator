@@ -30,7 +30,7 @@ Built-in fixed-wing aircraft come first. Imports come later. Close up, the pilot
 - Fitting projects stations at most 25 mm apart onto the skin, at most 192 per call. Search is ±120 mm for tape and 180 mm for bulbs. A path over budget is refused; a missed contact splits the run.
 - One strip belongs to one rigid host. A path across a hinge needs separate strips.
 - Spill uses one bounded real light per selected strip, never one per diode. It follows the strip's pattern and releases its grant when the source disappears.
-- OFF hides the whole kit. NAV hides orientation equipment. Builder-owned lenses stay visible without emission.
+- OFF removes the light. A fitted kit and builder-owned lenses stay visible without emission; the older kit without an installation choice is hidden. NAV also turns orientation equipment off.
 - Fitting uses Godot's native `TriangleMesh` queries. Add native project code only after measurement shows a need. [Decision](../decisions/presentation.md#physical-leds-use-native-meshes-and-surface-queries)
 - Known edge case: when a hinge moves late under a nonuniform scale, the spill light's clearance is corrected on the next update.
 
@@ -41,7 +41,7 @@ R numbers refer to the [research record](../research/night-flight-lighting/physi
 | Step | Priority | Work | Research |
 | --- | --- | --- | --- |
 | **17A.1** · installation description | P0 | Store lamp package, lens, seat, normal, tape section, pitch, cover and ends separately from halo size | R01, R03, R04, R16 |
-| **17A.2** · installed and lit states | P0, after 17A.1 | Allow hardware to stay visible while unlit. Needs a state table and a versioned migration | R01, R18 |
+| **17A.2** · installed and lit states | P0, after 17A.1 | Fitted hardware already stays visible while unlit. Still needed: a full state table and a versioned migration for older saves | R01, R18 |
 | **17A.3** · addressed LEDs | P1, only for a real installation | Separate physical pitch from logical groups, reverse and offset | R03, R18 |
 | **17B.1** · full tape footprint | P0 | Check both edges, backing, gaps, corners and disconnected shells. Report every unsupported zone | R08, R09 |
 | **17C.1** · host lifecycle | P0, after 17B.1 | Qualify joints, late scale changes, replacement, cancelled work and debris | R02, R08, R10, R20 |
@@ -104,7 +104,7 @@ Main tests: [geometry](../../app/tests/test_lighting_physical_geometry.gd) · [f
 
 ## Lamps that light their surroundings (FW-RGB-18)
 
-Origin: the [night light audit](../research/night-flight-lighting/night-light-audit-2026-12-11.md). Normal flights use one outward light per lamp, owned by the [local-lights plan](local-lights.md). The older single [lamp wash](../../app/render/lighting/lamp_wash.gd) remains for Workshop trials and configured rigs. No current session hands these lamps to ray tracing.
+Origin: the [night light audit](../research/night-flight-lighting/night-light-audit-2026-12-11.md). Normal flights use one outward light per lamp, owned by the [local-lights plan](local-lights.md). The older single [lamp wash](../../app/render/lighting/lamp_wash.gd) remains for Workshop trials and configured rigs. The [ray-tracing controller](../../app/render/ray_tracing/controller.gd) takes landing, navigation, strobe and tape lights; it leaves the wash out.
 
 | Step | State | Remaining work and proof |
 | --- | --- | --- |

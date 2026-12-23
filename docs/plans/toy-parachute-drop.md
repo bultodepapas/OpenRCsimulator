@@ -2,21 +2,33 @@
 
 **TPD.** Fit a small pod under an airplane, load one to four toy parachutists, and drop them with one key on a pass. Each toy leaves with the airplane's motion, opens and drifts in the field's real wind. It may land on the grass, float on the lake, sit on a roof or hang in a tree, and it stays there so the pilot can fly back and find it.
 
-**Status, 23 December 2026: built on `main`, still being checked.** [How to use it, and where the code is](../TOY-PARACHUTES.md). [ROADMAP](../../ROADMAP.md) owns priority. The [first version](https://github.com/bultodepapas/OpenRCsimulator/tree/39847e4b1ca1240a1f2e5d65ff63f578c63692dd) on `feature/toy-parachute-drop` is history: never merge it.
+**Status, 23 December 2026: built on `main` and checked on three systems. It stays experimental until a pilot approves it.** [How to use it, and where the code is](../TOY-PARACHUTES.md). [ROADMAP](../../ROADMAP.md) owns priority. The [first version](https://github.com/bultodepapas/OpenRCsimulator/tree/39847e4b1ca1240a1f2e5d65ff63f578c63692dd) on `feature/toy-parachute-drop` is history: never merge it.
 
 | Phase | State | Still open |
 | --- | --- | --- |
-| 10 Base | Done | Cost baseline on a free host |
-| 11 Native law | Linux done: bit-identical, all 21 library gates pass | macOS and Windows builds, cost on a free host ([tool](../../research/toy-parachute/measure_law_cost.gd)) |
-| 12 Models | Built and in the game | Final rebuild of the figure, and proof that two builds match |
-| 13 Drawing | Written. Day and night looked at on an M1 | NVIDIA, sunset, Compatibility at night, frame cost |
-| 14 Home and saving | Built, tests pass | Last small-window pictures, check with v0.1.10 |
+| 10 Base | Done | |
+| 11 Native law | Done on Linux, Windows and macOS: every library gate is bit-identical and the broken copies are caught | |
+| 12 Models | Done. Two full builds give the same game files | |
+| 13 Drawing | Done. Day, sunset and night looked at on an RTX 3090, day also on an M1 | Owner's approval of the look |
+| 14 Home and saving | Done. v0.1.10 opens, edits and saves the same files without harming them | |
 | 15 Logs and replay | Done | |
 | 16 Fleet | Done: 17 airplanes have a pod, 3 refuse with a reason | |
 | 17 Trees, roofs, water | Done on all fields. AI companions fly bit-identically with toys around | Review in a real flight |
-| 18 Realism | Linux done: off changes nothing; on, the airplane stays native and matches a heavier one within 0.13% | macOS and Windows, the owner's feel. After the commit, renew the companions' solver pin: `python3 tools/companions/rebind.py --accept`. Its nine tapes were identical |
-| 19 Light and sound | Written | Nobody has listened to it or looked at the lantern's pool |
-| 20 Release | Long session passes, guide written | Packages, people, release notes |
+| 18 Realism | Done: off changes nothing; on, the airplane stays native and matches a heavier one within 0.13% | The owner's feel |
+| 19 Light and sound | Written | Nobody has listened to it or looked at the lantern's pool of light |
+| 20 Release | Long session passes on three systems, guide written | Packages, people with a radio and a gamepad, release notes |
+
+**Measured on 23 December 2026**, four toys in the air:
+
+| Item | Result | Limit |
+| --- | --- | --- |
+| Native law, p95 per tick, Ryzen 5900X and Apple M1 | 3 µs or less, plus 1 µs for Realism. The timer counts whole microseconds | 25 µs |
+| GDScript reference, p95 per tick, 5900X | 48 µs in steady wind, 114 µs in gusts, **338 µs among trees** | 100 µs |
+| Frame p95 at 1080p, RTX 3090, toys 3, 15 and 80 m away | Forward+ +0.06 ms at most. Mobile +0.15 ms at 3 m, +0.02 ms farther away | +0.15 ms |
+| Draw calls | Near toy 2, far toy 1 | 2 and 1 |
+| Textures | 0.74 MB | About 2 MB |
+
+The reference misses its limit in gusts and among trees. It runs only when the native library is missing, as in generic macOS exports, so the limit stays and this is a known gap.
 
 [What exists](#what-exists) · [What changes](#what-changes-from-the-old-plan) · [Design](#design) · [Phases](#phases) · [Budgets and checks](#budgets-and-checks) · [Risks](#gaps-and-risks) · [Decisions](#decisions)
 
@@ -388,7 +400,7 @@ The first public version needs phases 10–18 and 20. TPD-19 can follow. If TPD-
 | --- | --- |
 | No pod fitted | No toy object, signal, query or draw |
 | Four toys airborne, native | p95 ≤ 25 µs per tick, including the call from GDScript, nearby trees and roofs, and Realism |
-| Four toys airborne, reference | p95 ≤ 100 µs per tick. Never measured; if it fails, report it before changing the limit |
+| Four toys airborne, reference | p95 ≤ 100 µs per tick. It fails among trees: see the status above |
 | All landed, hanging or floating | No physics, weather or ground queries. Hanging toys keep only their timer |
 | Four toys and pod visible, 1080p | Frame p95 +0.15 ms at most, out of the [+0.5 ms allowed for all new visuals](global-performance-visual-quality.md) |
 | Draw calls | Pod ≤ 4, near toy ≤ 2, far toy 1 |

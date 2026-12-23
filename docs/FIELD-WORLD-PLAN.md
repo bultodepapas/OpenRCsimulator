@@ -34,17 +34,16 @@ The [asset pipeline](../tools/night-lighting/README.md) documents the CC0 downlo
 
 ## Sky and cloud controls
 
-Home → **Conditions → Sky & clouds** selects the appearance for the next airplane flight. In flight, **Pause → Time & sky → Sky & clouds** changes it while the simulation is held. Both editors use the same nine-card gallery and detached draft: Apply saves the choice; Cancel leaves the world and preferences unchanged. Spanish labels are **Condiciones → Cielo y nubes** and **Hora y cielo**.
+**Home → Conditions → Sky & clouds** chooses the sky of the next flight. **Pause → Time of day & sky → Sky & clouds** changes it in flight. Both show the same nine cards; Apply saves the choice and Cancel changes nothing. In Spanish: **Condiciones → Cielo y nubes** and **Hora y cielo**.
 
-Home starts with **Random sky at startup** enabled. Each launch draws a profile other than the previous draw and carries it into ordinary flights. Choose a card and apply to keep that profile on future launches. Enable the checkbox again to resume random selection.
+- **Random sky at startup** is on by default. Each launch draws a card other than the previous one and carries it into ordinary flights. Apply a card to keep it; tick the box again to go back to random. Older preferences with a missing or stock Classic sky also use random; customized skies stay fixed.
+- **Cloud motion:** Still, Follow wind, Wind aloft (0–50 m/s and a FROM direction) or Classic motion. Clouds move in steps of one simulated second, so very fast winds can show stepping.
+- **Electrical Storm** adds flashes (Full, Reduced or Off), delayed thunder with its own volume, and **View at night**, which asks for the darkest hour of the chosen date. That shortcut is unavailable while a Field World clock is held, and where the Sun does not set far enough.
+- A card alone never changes the time, the wind or any force on a vehicle.
 
-The profiles are Classic clouds, Clear blue, High Cirrus, Fair-Weather Cumulus, Broken Cloud, Overcast, Building Storm, Distant Storm and Electrical Storm. Classic uses the calibrated original appearance. Clear removes every cloud layer and its ground shadow. Distant Storm and Electrical Storm add a world-anchored cloud tower northwest of the field, with a broad cap, dark base and distant rain shafts. They follow the selected cloud motion and the scene's day/night lighting. Their depth-separated cloud images are intended for distant views; they are not traversable cloud volumes. Other profiles retain their projected procedural decks.
+What each card does to light, cloud motion, storms and saved flights is in [sky, clouds and storms](plans/sky-clouds-weather.md); how light reaches the picture is in the [lighting guide](LIGHTING.md).
 
-Cloud motion offers **Still**, **Follow wind**, **Wind aloft**, and the original **Classic motion**. Follow wind uses the [configured mean or spatial profile’s reference wind](plans/sky-clouds-weather.md#cloud-transport-and-restore). Calm holds translation. Neither instantaneous turbulence nor the astronomical clock rate changes drift. Wind aloft is independently editable from 0 to 50 m/s with meteorological FROM direction. The current update quantum is one simulation second; very fast winds can show stepping.
-
-Electrical Storm lights the cloud tower from within and briefly reveals its rain shafts, with seeded branched lightning and distance-delayed CC0 thunder. Emitted channels keep their world position through camera changes. **Full / Reduced / Off** controls flashes, and thunder volume is independent. Full adds a brief shadowless scene light; Reduced keeps only dim cloud/rain pulses; Off removes lightning illumination. **View at night** explicitly requests the solar minimum for the selected date/place and can be unavailable when the Sun does not reach astronomical night. Every paused Field World time route disables this shortcut, including Evening, Moonrise and frozen Night. Selecting a sky card alone preserves time and physical weather. Pause suppresses transient peaks and holds thunder. The effects cannot change aerodynamic forces, trim, turbulence RNG or aircraft checkpoint bytes.
-
-Technical launches ignore Home preferences, for example:
+Technical launches ignore Home preferences:
 
 ```sh
 "$(app/get-godot.sh)" --path app -- --quick-flight --sky=clear
@@ -52,9 +51,9 @@ Technical launches ignore Home preferences, for example:
 "$(app/get-godot.sh)" --path app -- --quick-flight --sky=electrical_storm --time_of_day=night --storm-flashes=reduced --thunder-volume=0.5
 ```
 
-`--cloud-seed` accepts 0–2147483647; `--cloud-motion` accepts `legacy`, `still`, `follow_wind`, or `aloft`; flash values are `full`, `reduced`, `off`; thunder volume is 0–1. Invalid explicit sky options refuse startup. Older preferences with missing or stock Classic settings adopt random startup. Customized skies stay fixed. Old checkpoints with missing sky data restore Classic. Eligible fixed-time technical checkpoints freeze profile, transport and edit history; incompatible catalog retunes are rejected. Every Field World time selection, even a frozen Night preset, refuses paired checkpoint save/restore. Retained scene state is a separate in-memory mechanism. [Sky checkpoint boundaries](plans/sky-clouds-weather.md#cloud-transport-and-restore) · [Time-of-day progression and checkpoint work](plans/dynamic-lighting.md#time-of-day-steps).
+`--cloud-seed` accepts 0–2147483647, `--cloud-motion` accepts `legacy`, `still`, `follow_wind` or `aloft`, and thunder volume is 0–1. An invalid sky option refuses the launch. [Checkpoint limits](plans/sky-clouds-weather.md#cloud-transport-and-restore) · [Open clock work](plans/dynamic-lighting.md#time-of-day-steps)
 
-Ordinary airplane flights remember accepted sky choices. Natural Random launches classic but allows a session-only paused sky edit. Helicopter resets cloud appearance to classic and has no sky editor or storm consumer; its shared world can still inherit a Field World Moon. Tropical bands, tornadoes, storm-specific physical airflow, precipitation forces and volumetric traversal remain proposed. [Lens rain](plans/lens-screen-effects.md) and local rain audio already exist as presentation. The separate opt-in physical wind v5 already provides bounded spatial airflow; see the [wind reference](WIND-ATMOSPHERE-REFERENCE.md). [Implementation evidence](research/field-world/FW-78/README.md), [native gallery](research/field-world/FW-79/README.md), [distant bank and rain captures](research/field-world/FW-83/README.md), [electrical effects and licenses](research/field-world/FW-84/README.md).
+Evidence: [implementation](research/field-world/FW-78/README.md) · [gallery](research/field-world/FW-79/README.md) · [distant bank and rain](research/field-world/FW-83/README.md) · [electrical effects and licenses](research/field-world/FW-84/README.md).
 
 ## Current implementation
 
@@ -99,7 +98,7 @@ Added 2026-12-11 at the owner's request, from the [night light audit](research/n
 
 State on 2026-12-11: FW-93 and FW-94 are implemented with headless checks (`test_world_field_lights`, `test_field_light_contract`, `test_landscape_lighting`, `test_campfire`). A first [night capture](research/night-flight-lighting/night-light-audit-2026-12-11.md#first-captures-same-day) shows the pilot-station lamp lighting the station; the fire's flicker still needs a sequence. After that capture the lamp was corrected on 2026-12-12: it takes the red marker fixture's colour, mixed a quarter toward white, and sits 0.35 m above its stake so it clears the station's slatted barrier ([cause](research/night-flight-lighting/night-light-audit-2026-12-11.md#grain-in-traced-lamp-light)); not captured again yet. FW-91 has two views so far. FW-92 is implemented the same day with headless checks (`test_landscape_lighting` 83): one painted spill batch of ten pools per pavilion, and veranda lights for up to two pavilions; Club has one pavilion. A [first capture](research/night-flight-lighting/window-spill-2026-12-11.jpg) from the pilot station shows warm pools on the porch floor under the windows and sconces; the ground in front of the porch stays almost black, so the outside pools need more brightness or the veranda lights more reach. FW-95 is implemented with headless checks (`test_rt_light_priority` 21): landing lights and up to three aircraft lights keep reserved places, the rest of the eight go by estimated contribution at the pilot or the aircraft, with a 25 % margin before a light is swapped. Not yet run on the GPU.
 
-Distant houses, the runway edge pools and the edge markers stay painted. Shadow maps for positional lights stay off in the normal renderer, as decided in FW-67.
+Distant houses, the runway edge pools and the edge markers stay painted. In the normal renderer, shelter lamps, the flag beacon and aircraft spill cast shadows on High and Ultra only; field floods cast none (FW-67). [Night shadows](plans/dynamic-lighting.md#e3--light-that-lands-on-things) (LGT-54)
 
 ### FW-75 acceptance
 

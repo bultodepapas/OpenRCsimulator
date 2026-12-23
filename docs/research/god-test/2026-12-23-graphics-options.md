@@ -2,7 +2,7 @@
 
 23 December 2026, source `56dcd5cd4`. One option was changed at a time from the settings Automatic chooses, on an RTX 3060 Ti, a UHD 630 and an M1. The aim was to improve the [automatic defaults](../../plans/automatic-graphics.md). The [four-host tour](2026-12-23-four-host-tours.md) measured the same build.
 
-**Result.** The sky costs the weak GPUs more than any graphics option. The player's sky is [random at every start](../../../app/app_state/preferences.gd), and storm skies add 10–11 ms per frame on the M1 and the UHD 630. Lower settings do not win that time back. A small shader experiment did: the M1 flew under `prestorm` at 60 FPS instead of 37, with an image that looks the same. The automatic settings are otherwise close to right.
+**Result.** The sky costs the weak GPUs more than any graphics option. The player's sky is [random at every start](../../../app/app_state/preferences.gd), and storm skies add 10–11 ms per frame on the M1 and the UHD 630. Lower settings do not win that time back. A shader change did: a prototype took the M1 from 37 to 60 FPS in flight under `prestorm`, with an image that looks the same. The finished version now ships, together with two changes to the automatic settings, which were otherwise close to right.
 
 ## Method
 
@@ -32,7 +32,7 @@ GPU ms per view. Layers come from the [presets](../../../app/data/sky/weather_pr
 | `prestorm` | 3 | 4.4 / 2.2 / 4.3 | 22.7 / 26.7 / 24.5 | 28.5 / 23.1 |
 | `electrical_storm` | 3 | 4.5 / 2.4 / 4.4 | 24.0 / 25.0 / 27.0 | 26.2 / 23.7 |
 
-[`sky.gdshader`](../../../app/render/sky.gdshader) computes the shape of every cloud layer from five octaves of noise at every sky pixel. Only `classic` reads its shape from a cooked texture. The layered skies already load the same kind of texture for each layer, but use it only for part of the relief shading. Under `prestorm` on the M1, Low scene detail and no MSAA moved the air view from 26.7 ms to 26.4 and 25.3 ms.
+[`sky.gdshader`](../../../app/render/sky.gdshader) computes the shape of every cloud layer from five octaves of noise at every sky pixel. In the measured build only `classic` read its shape from a cooked texture. The layered skies already loaded the same kind of texture for each layer, but used it only for part of the relief shading. Under `prestorm` on the M1, Low scene detail and no MSAA moved the air view from 26.7 ms to 26.4 and 25.3 ms.
 
 ## RTX 3060 Ti, 1080p
 
@@ -102,7 +102,7 @@ With VSync on and the classic sky, the default already held 60 FPS. The GPU need
 
 ## Experiment: read the cloud shape from the cooked texture
 
-Two shader variants ran in private copies on Primis and Ángela. The repository shader is unchanged. The [patch](2026-12-23-layered-cloud-tiles.patch) is variant B.
+Two shader variants ran in private copies on Primis and Ángela. The shipped version is B plus the exceptions described in the next section.
 
 - **A:** each layer's shape comes from its cooked texture. Stretched cirrus layers and the reflection pass stay as they are.
 - **B:** A, and the relief shading also reads the texture alone instead of adding two octaves per sample.
@@ -119,20 +119,34 @@ FPS per view (M1: runway / air / chase; UHD 630: air / chase):
 
 In moving flight under `prestorm` the M1 went from 37 FPS (1% low 29) to 48 (38) with A and 60 (47) with B, one lap each. On the UHD 630 the air stills under `prestorm` and `overcast` differed from the current shader by at most 13 of 255 levels, with a mean below 0.3, and look the same. On the M1 the mean stayed below 0.5; under `electrical_storm` 0.06% of the pixels differed by more than 12 levels.
 
-Not checked: moving clouds, zoomed edges, twilight and night, the sun behind a layer, star and glare masking, Forward+, and the first seconds while a texture is still being made. The classic path keeps the computed shape near the sun and in twilight because stars and glare share that mask, so a finished version needs the same rule.
+## Result: layered clouds
 
-## Proposed changes
+The [shipped shader](../../../app/render/sky.gdshader) follows variant B on every renderer. The cloud shape is still computed per pixel near the sun, in twilight and in the reflection pass, because stars and glare use that same mask. A layer whose texture is not ready is also computed per pixel. `OPENRC_LAYERED_CLOUD_TILES=analytic` restores the old path.
 
-None is applied. Each needs the owner's decision, and a policy change must regenerate and review the [snapshot](../../../app/tests/test_auto_graphics_snapshot.gd).
+[`check_layered_cloud_tiles.gd`](../../../app/tests/check_layered_cloud_tiles.gd) draws the sky alone at 1920×1080 with both paths. It passed its 29 checks on all three GPUs and on software OpenGL.
 
-| Order | Proposal | Evidence |
+| GPU, renderer | `prestorm` sky, computed | From texture |
+| --- | ---: | ---: |
+| M1, Mobile (Metal) | 18.0 ms | 8.7 ms |
+| UHD 630, Compatibility (OpenGL) | 46.5 ms | 31.2 ms |
+| RTX 3060 Ti, Forward+ (Vulkan) | 1.5–1.7 ms | 0.9 ms |
+
+- **Image:** in 16 views (four presets; overhead, horizon, moved clouds and a 10° zoom) no pixel differed by more than 6 of 255 levels, and the mean difference stayed below 0.22.
+- **Masks:** a deliberately wrong texture changes the clouds but not the sun's disc or a twilight sky. A layer without a texture matches the old path.
+- **Defect found:** on the UHD 630 the sun's disc was not protected, because `cos()` of that small angle rounds to 1 there. The classic sky had the same fault since 11 December. Both skies now compare distances, and both checks pass on the UHD 630. The sun veil used the same comparison and got the same repair; that one was not checked on Intel hardware.
+
+@@INGAME@@
+
+## Changes to the automatic defaults
+
+| Order | Proposal | Status |
 | ---: | --- | --- |
-| 1 | Finish the cloud experiment and ship it for every renderer | Largest gain on both weak GPUs, no visible loss in the stills |
-| 2 | M1 class: start with 2× MSAA instead of 4× | About 1.2 ms of extra headroom at 60 Hz in ground views |
-| 3 | Desktop cards that pass the Extreme gate: High aircraft lighting and Many birds. Include the 0.75–1.50 band, so that a weaker card does not start above a stronger one | No measurable cost on the RTX 3060 Ti by day, at sunset or at night |
-| 4 | Refit the High cost model on ground views | It predicts 1.8 ms for this card at 1080p and 5.2 ms at 4K. Runway and chase measured 3.9 and 10 ms |
+| 1 | Read layered clouds from their textures on every renderer | Applied |
+| 2 | M1 class: start with 2× MSAA instead of 4×. It leaves about 1.2 ms more headroom at 60 Hz in ground views | Applied below `rel` 0.06: base M1 and A18 Pro. Only the M1 was measured, so faster Apple GPUs keep 4× |
+| 3 | Desktop cards that pass the Extreme gate: High aircraft lighting and Many birds. No measurable cost on the RTX 3060 Ti by day, at sunset or at night | Applied, including the 0.75–1.50 band, so that a weaker card does not start above a stronger one |
+| 4 | Refit the High cost model on ground views. It predicts 1.8 ms for this card at 1080p and 5.2 ms at 4K; runway and chase measured 3.9 and 10 ms | Open, needs the owner's decision |
 
-Keep the rest. On the RTX 3060 Ti, 8× MSAA and Ultra/Far shadows cost 1.4 ms for little visible change. On the UHD 630 no single option except the render scale gives useful time back, and its scale already adapts. If proposal 1 waits, the random startup sky could skip `broken`, `overcast`, `prestorm` and `electrical_storm` on the lightweight class and the M1.
+These are starting values: a setting the player chose is kept. Keep the rest. On the RTX 3060 Ti, 8× MSAA and Ultra/Far shadows cost 1.4 ms for little visible change. On the UHD 630 no single option except the render scale gives useful time back, and its scale already adapts.
 
 ## Limits
 

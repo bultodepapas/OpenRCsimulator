@@ -341,11 +341,12 @@ func _check_refusals_by_name(track: Dictionary, context: Dictionary) -> void:
 ## The application's loader, satisfied by the candidate this run loaded and its own build receipt.
 func _use_candidate_library() -> bool:
 	var receipt: Variant = JSON.parse_string(FileAccess.get_file_as_string(_extension.get_base_dir().path_join("build-receipt.json")))
+	if receipt is Dictionary and receipt.has("platforms"): receipt = receipt.platforms.get(OS.get_name().to_lower(), {}) # an installed library (--app-library)
 	if not receipt is Dictionary:
 		_failures.append("no readable build receipt beside the candidate")
 		return false
 	var row: Dictionary = receipt.duplicate(true)
-	row.mirrored_sources = receipt.get("reference_sources_sha256", {})
+	if not row.has("mirrored_sources"): row.mirrored_sources = receipt.get("reference_sources_sha256", {})
 	NativeStage._receipt_row = row
 	NativeStage._library_error = NativeStage._source_error(row)
 	NativeStage._library_checked = true

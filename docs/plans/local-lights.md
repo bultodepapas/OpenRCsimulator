@@ -2,7 +2,7 @@
 
 This page covers real lamps with ray tracing off: which lamps light their surroundings, how many are drawn, and what is left to do. A lamp must light what it points at, with the right colour, from the right place.
 
-[How lighting works](../LIGHTING.md) · [Plan and order (Phase 5)](dynamic-lighting.md#phase-5--night-and-lamps) · [Pilot controls](../AIRCRAFT-LIGHTING.md) · [Night-flight qualification](night-flight-lighting.md) · [Ray tracing](optional-ray-tracing.md)
+[How lighting works](../LIGHTING.md) · [Plan and order (Phase E)](dynamic-lighting.md#phase-e--night-and-lamps) · [Pilot controls](../AIRCRAFT-LIGHTING.md) · [Night-flight qualification](night-flight-lighting.md) · [Ray tracing](optional-ray-tracing.md)
 
 **State.** Most lamps below work. Brightness calibration, blocking by solid parts and cost on real devices are open. Field World owns the shared budget, vehicle and scenery owners supply lamps and their state, and VQ checks each renderer. The work extends FW-RGB-17/18, FW-23, FW-35, FW-91–94, RCV-38, DR-32, SC-09, L15c and FW-84. [Owners](../TRACKS.md)
 
@@ -23,7 +23,7 @@ This page covers real lamps with ray tracing off: which lamps light their surrou
 - **Automatic** should pick the highest level that holds 60 FPS at 1920×1080 (16.67 ms per frame) in the full scene. If even Essential misses that, it should use Essential and report the measured FPS. **Today Automatic keeps the original light allocation**, because no recommendation has been measured. `-- --managed-scene-lights` tests the experimental one.
 
 - [Policy](../../app/render/lighting/scene_light_policy.gd): levels, **provisional count caps** per renderer and light type, and the experimental recommendation. That recommendation only maps the graphics detail level to a lighting level; it measures nothing.
-- [Selector](../../app/render/lighting/scene_light_selector.gd): ranks fixtures by reservation, importance, visible contribution and coverage, keeps current lights when tied, and protects landing and guidance lights. A refused lamp can keep its visible lens or marker.
+- [Selector](../../app/render/lighting/scene_light_selector.gd): ranks **field** fixtures by reservation, importance, visible contribution and coverage, and keeps current lights when tied. Its only reservation is for runway markers. A refused lamp can keep its visible lens or marker. Aircraft spill has a [separate budget](../../app/render/lighting/lighting_scene_budget.gd), and every other lamp is only [counted](../../app/render/lighting/scene_light_occupancy.gd), so nothing yet protects landing, head or brake lights ([LGT-52](dynamic-lighting.md#e2--one-budget)). None of this runs in Automatic.
 - [RT selection](../../app/render/ray_tracing/light_selection.gd) uses the lights actually admitted. At Maximum it offers all of them.
 - Level changes were verified on an [RTX 3060 Ti](../research/night-flight-lighting/adaptive-uranio.json) and an [Intel UHD 630](../research/night-flight-lighting/adaptive-primis.json)
 
@@ -48,7 +48,7 @@ The lens or halo shader adds light to the picture but lights nothing. Each visib
 | Wingtip, tail and strobe | One spot per aperture, driven by the lens material and the displayed clock. The [wash](../../app/render/lighting/lamp_wash.gd) remains for tape that leaves a grant free and as the lamp the RT selector knows. [Aperture lights](../../app/render/lighting/lighting_vfx.gd) | [Receiver fixture](../../app/tests/test_lighting_spill_receivers.gd) |
 | Landing beams (FW-35) | 16° half-angle, inverse-square, 80 m, aimed 6° down; 700 cd shared between the accepted apertures. The spot starts at the lens apex. | [Falloff and integration](../research/night-flight-lighting/landing-beam-2026-12-12.json) · [Approach readbacks](../research/night-flight-lighting/landing-approach-2026-12-12.json) |
 | Helicopter and electronics | A real spot per navigation lamp and [equipment indicators](../../app/render/lighting/equipment_indicator.gd) for the HX-700 and ION. [Helicopter](../../app/render/rotor/heli_night_lights.gd) | [Fixture](../../app/tests/test_heli_night_lights.gd) |
-| Trucks (RCV-38) | Beams have estimated candela values and inverse-square falloff; there is no hidden night fill ([results](../research/dynamic-lighting/phase-0-2026-12-22.md#trucks-and-crash-fire-lgt-02-lgt-03)). Night weight follows the World's sun, also in legacy mode. MT8 head, brake and reverse lamps are bound to its lens surfaces. Monster Car 2 has beams, neon and brake light on every renderer, and a faint tail pool only on High: on Mobile it would pass the limit of eight spots per mesh. Dust, exhaust and wet effects use lit materials. [Lamp values](../../app/vehicles/ground/ground_lamps.gd) · [Activity](../../app/vehicles/ground/ground_scene.gd) · [MT8](../../app/vehicles/ground/ground_effects.gd) · [Monster Car 2](../../app/vehicles/ground/monster_car_2_lights.gd) | [Road receivers](../../app/tests/test_rcv_ground_effects.gd) · [Paint and neon](../../app/tests/test_rcv38_lights.gd) |
+| Trucks (RCV-38) | Beams have estimated candela values and inverse-square falloff ([results](../research/dynamic-lighting/phase-0-2026-12-22.md#trucks-and-crash-fire-lgt-02-lgt-03)). A faint sky-coloured fill (`NightSkyFill`) still follows the truck at night; LGT-12 removes it. Night weight follows the World's sun, also in legacy mode. MT8 head, brake and reverse lamps are bound to its lens surfaces. Monster Car 2 has beams, neon and brake light on every renderer, and a faint tail pool only on High. On Mobile it would pass the limit of eight spots per mesh; Compatibility allows 16 and could show it (LGT-52). Dust, exhaust and wet effects use lit materials. [Lamp values](../../app/vehicles/ground/ground_lamps.gd) · [Activity](../../app/vehicles/ground/ground_scene.gd) · [MT8](../../app/vehicles/ground/ground_effects.gd) · [Monster Car 2](../../app/vehicles/ground/monster_car_2_lights.gd) | [Road receivers](../../app/tests/test_rcv_ground_effects.gd) · [Paint and neon](../../app/tests/test_rcv38_lights.gd) |
 | Race course (DR-32) | A light on the next gate's top rail and a spot per start lamp, on the accepted race clock. [Course](../../app/vehicles/multirotor/race_course_visual.gd) | [Race fixture](../../app/tests/test_mr_activity_race.gd) |
 | Runway | Real edge, threshold and REIL lamps and an aerodrome beacon; `--runway-lamps=off`. The nearest powered stake replaces its painted pool. Their light reaches the turf on Standard and Mobile since the [turf was cut into pieces](../research/dynamic-lighting/phase-1-2026-12-23.md#lamps-that-never-reached-the-ground-lgt-12). [Lamps](../../app/render/landscape_upgrade/runway_lamps.gd) | [Runway fixture](../../app/tests/test_landscape_lighting.gd) |
 | Club (SC-09, FW-92, L15c) | Two work lights per pit shelter, and a red flagpole beacon with a 2 s cycle and a steady dim state for reduced flashes. On High with native shadows nearby parked aircraft, shelter and cloth cast. [Fixtures](../../app/render/landscape_upgrade/club_fixtures.gd) | [Receivers and occlusion](../../app/tests/test_club_fixture_receivers.gd) |
@@ -60,13 +60,26 @@ The lens or halo shader adds light to the picture but lights nothing. Each visib
 
 ### Brightness and exposure
 
-**Moved to the [dynamic lighting plan](dynamic-lighting.md#phase-1--one-scale-and-one-exposure):** one limit for lenses (LGT-12). Lamp data (LGT-11) and the limit for light pools are [delivered](../research/dynamic-lighting/phase-1-2026-12-23.md). So is [exposure that follows the floods in view](../research/dynamic-lighting/exposure-2026-12-23.md) (LGT-13); it leaves out vehicle lamps on purpose. These facts and tests still apply:
+The [dynamic lighting plan](dynamic-lighting.md) owns scale and exposure. Lamp data, one limit for light pools and exposure that follows the floods are in the game. One rule for lenses and halos is open (LGT-12), and so is the snapshot route, where a landing light leaves the turf black (LGT-14). These tests still apply:
 
-- The lamp signal reaches the turf, but the display does not always show it. On Forward+ at 2 m the landing light measured the same linear peak with the field on and off (0.00075) while exposure moved from 49,131 to 5,881. On the snapshot route at night the footprint stayed black. [Readbacks](../research/night-flight-lighting/landing-footprint-hdr-2026-12-12.json) · [Probe](../../app/tests/probe_landing_approach_hdr.gd)
-- Calibrate sky, field fixtures and landing spot together, with one neutral card and the pilot view, at noon, blue hour and night. Log light on minus light off, exposure and the 8-bit result for each source. Hold beam power, the paired-aperture budget and falloff fixed.
+- Repeat the [landing-light readings](../../app/tests/probe_landing_approach_hdr.gd): the [December values](../research/night-flight-lighting/landing-footprint-hdr-2026-12-12.json) predate the present exposure rule. Calibrate sky, field fixtures and landing spot together, with one neutral card and the pilot view, at noon, blue hour and night. Log light on minus light off, exposure and the 8-bit result for each source. Hold beam power, the paired-aperture budget and falloff fixed.
 - Require a visible turf signal at 5 m at night. Check near-footprint peak, p99 and newly clipped area. Rerun the seven [approach comparisons](../../app/tests/test_landing_approach_lighting.gd) on both renderers.
 - Light arriving at a surface, before exposure, must stay constant while exposure changes.
 - 700 cd is an estimate for a 3 W LED behind a 15° lens. It needs a documented peak and beam shape from a real RC lamp.
+
+### Lens and halo limits to replace
+
+**LGT-12.** A lens is drawn by a shader with a limit on screen. Each family chose its own, so lamps differ by habit, not by power.
+
+| Family | Limit on screen now |
+| --- | --- |
+| Aircraft [sprite](../../app/render/world/light_sprite.gdshader) · navigation · [strip](../../app/render/world/led_strip.gdshader) · fitted lens | 1.5 · 2.5 · 2.0 · 0.9 |
+| Programmable [lamp](../../app/render/lighting/rgb_lamp.gdshader) · [strip](../../app/render/lighting/rgb_strip.gdshader) · [film](../../app/render/lighting/lighting_skins.gd) | 1.5 · 2.0 · 0.15 |
+| Helicopter [lamps](../../app/render/rotor/heli_night_lights.gd) · [blade tips](../../app/render/rotor/heli_night_rotor.gd) | 0.65 · 1.35 |
+| Field [flood head](../../app/render/landscape_upgrade/field_lamp.gdshader) (set per lamp) · [stake](../../app/render/landscape_upgrade/runway_marker.gdshader) · [REIL and beacon](../../app/render/landscape_upgrade/runway_lamp_point.gdshader) · [window](../../app/render/landscape_upgrade/window_glow.gdshader) | 2.0 default · 1.0 · 2.0 · 0.55 |
+| [Lightning](../../app/render/weather/lightning.gd) · [fireflies](../../app/scenery/ambient/fireflies.gdshader) | 2.0 · 1.6 |
+| [Truck lenses](../../app/vehicles/ground/ground_effects.gd), through `Exposure.lens_energy()` | Day level 1.15 to 4.0 |
+| [Race ground](../../app/render/race_venue/race_venue_view.gd) · [race course](../../app/vehicles/multirotor/race_course_visual.gd) | By material · scaled by exposure^−0.5 |
 
 ### Measure cost against light count
 
@@ -100,7 +113,7 @@ Set five increasing budgets per renderer from those costs. Admit powered lights 
 - **Player evidence.** Record the wingtip at noon with the kit absent, fitted and off, on, and removed again, through the real controls; then dusk under AUTO, night, and two independent copies. Verify Home, Workshop, trial, flight and reload.
 - **Distance.** Drive the unresolved halo from directional intensity: equal candela with different diameters must agree within 10% in the far field. An unpowered lamp gets no halo.
 - **Factory apertures.** Verify Turbo Lumber's navigation and paired cowl beams under OFF and ALL with both kit choices: one light contribution per aperture.
-- **Helicopter and airship.** Test NAV, the armed beacon, and stopped and fast rotors. Replace the warm fill where coloured sources explain it. Cover the airship's inherited and preset profiles.
+- **Helicopter and airship.** Test NAV, the armed beacon, and stopped and fast rotors. On the helicopter only the port and starboard lamps cast light: add the tail and the beacon. Cover the airship's inherited and preset profiles.
 - **Clear optics.** On Compatibility, Mobile and Forward+ orbit the lens against canopy glass and an opaque blocker with bloom off. Reject sorting flicker and any lens seen through the blocker.
 
 ### Vehicles, weather and effects
@@ -117,7 +130,7 @@ Set five increasing budgets per renderer from those costs. Admit powered lights 
 - **Regional lights.** Façades and distant beacons have no local sources. Admit approachable ones by distance and fade each painted pool as its light gains power. A photographic panorama cannot be relit.
 - **Powered parked aircraft.** Placements are unpowered. For one ready-bay example, record equipment and power on the placement, export its aperture through the [baker](../../tools/scenery/bake_parked_aircraft.gd), use a small overlay and a pooled grant, and keep shared paint immutable. An energized copy must leave its neighbour's lenses dark.
 - **Shelter and flag in motion.** Require > 0.01 linear at wing and bench height, no spill above the roof and preserved spill through open sides. View both flag faces in wind, with another country texture, on pause, with reduced flashes and with field lights off.
-- **Overlap on shared ground.** Mobile and Compatibility allow eight spots and eight omnis per mesh. Reserve landing, head and brake lights first. If runway coverage fails, split the rendered ground and measure the draws.
+- **Overlap on shared ground.** Mobile allows eight spots and eight omnis per mesh, and Compatibility [16 of each](../LIGHTING.md#what-each-renderer-can-draw). Reserve landing, head and brake lights first.
 
 Physics records must stay identical with lights on and off. [Replay independence test](../../app/tests/test_lighting_flight_independence.gd)
 

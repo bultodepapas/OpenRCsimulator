@@ -287,7 +287,10 @@ void sky() {
 	float cirrus_amount = 0.0;
 	// Twilight and the solar disc share the analytic cloud mask with the stars and the CPU glare mirror; the radiance
 	// cubemap keeps its calibrated path. Elsewhere a ready noise tile may supply the cloud body.
-	bool body_from_tile = !AT_CUBEMAP_PASS && disc_dir.y > 0.035 && dot(EYEDIR, disc_dir) < cos(1.25 * sun_radius);
+	// The chord stands in for the angle: Intel's cos() rounds cos(1.25 * sun_radius) to 1, which removed this exception.
+	vec3 from_disc = EYEDIR - disc_dir;
+	bool body_from_tile = !AT_CUBEMAP_PASS && disc_dir.y > 0.035
+			&& dot(from_disc, from_disc) > 1.5625 * sun_radius * sun_radius;
 	if (layered_appearance) {
 		if (EYEDIR.y > 0.0 && appearance_layer_count > 0) {
 			float horizon_fade = smoothstep(0.03, 0.25, EYEDIR.y);

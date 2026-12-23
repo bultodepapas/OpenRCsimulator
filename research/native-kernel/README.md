@@ -157,6 +157,13 @@ the observed local diagnostic entitlement exception does not qualify delivery.
 The [release signing audit](../../tools/release/README.md#experimental-native-mac-bundle-identity-dt-mac-04n3)
 is separate from receipt consistency and actual loader execution remains required.
 
+**In a copied tree** rather than a checkout, two things stop the gates. The receipt needs `git rev-parse HEAD` to answer
+with the base commit. And `app/native/ground_vehicle/` from Linux or Windows makes the engine log a load error, which the
+checked runner refuses even when every value matches: leave that ignored folder out.
+
+A harness that creates its own flight must set `session.experimental_native_macos = _experimental_native_macos` before
+`setup()`. Without it the flight quietly runs on the reference, and the gate fails with zero owned ticks.
+
 After a verified installation, opt in per launch:
 
 ```sh

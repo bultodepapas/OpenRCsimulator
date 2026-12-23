@@ -94,6 +94,7 @@ seed-specific samples in both channels; it is not a complete image comparison.
 | `OPENRC_CLOUD_SHADOW_MAP_GROUND=0` / `1` | Override ground/near-grass caching independently |
 | `OPENRC_CLOUD_SHADOW_MAP_SKY=0` / `1` | Override sky relief and classic body caching independently of ground |
 | `OPENRC_CLASSIC_CLOUD_BODY=analytic` / `cached` | Unset enables the validated daytime classic body texture. Use `analytic` for the reference. Select before world construction |
+| `OPENRC_LAYERED_CLOUD_TILES=analytic` / `cached` | Unset lets layered weather skies read cloud shape and relief from each layer's ready tile. Use `analytic` for the reference. [`check_layered_cloud_tiles.gd`](../../app/tests/check_layered_cloud_tiles.gd) compares both on a real display |
 | `OPENRC_CLOUD_DENSITY_BOUNDS=off` / `three` / `two_three` | Sky analytic density baseline, bounds after octave three, or bounds after octaves two and three |
 
 Unset per-consumer cache overrides inherit the global setting. The bounds
