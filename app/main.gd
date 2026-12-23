@@ -77,6 +77,7 @@ const TimeOfDayLighting = preload("res://render/time_of_day_lighting.gd")
 const Atmosphere := preload("res://render/atmosphere.gd")
 const SkyConfig := preload("res://environment/sky_appearance_config.gd")
 const SkyCheckpoint := preload("res://app_state/sky_checkpoint.gd")
+const TOY_CHECKPOINT_FORMAT := "openrc-toy-flight v1"
 const Lightning := preload("res://render/weather/lightning.gd")
 const RayTracingSession := preload("res://render/ray_tracing/flight_session.gd")
 const ShaderClock := preload("res://render/shader_clock.gd")
@@ -132,6 +133,11 @@ var _flight_log_label: Label
 var aircraft_id := ""
 ## Detached Workshop compilation; aircraft_id remains the catalog visual identity.
 var workshop_trial: Dictionary = {}
+## TPD: the toy parachutes this flight carries (toy_parachute_loadout.gd), {} for none.
+var toy_load: Dictionary = {}
+var _toy_drop: RefCounted
+var _toy_crash_clock_s := 0.0
+var _toy_switch_on := false
 ## Donor flight (import closeout packet 6): a stock catalog aircraft flies with its exact physics
 ## record and an imported model's appearance {source, placement, bindings?, appearance?}. Display only:
 ## physics, controls and logs belong to `aircraft_id`. Empty for every ordinary flight.
@@ -1344,6 +1350,7 @@ func _prepare_flight() -> void:
 	session.resetting.connect(_on_resetting)
 	if str(args.get("soundscape", "on")) == "legacy" and session.aircraft.ok and not _scripted and session.aircraft.model.propulsion.get("kind", "glow_prop") != "electric_prop":
 		_engine_audio = EngineSound.create(_airplane.root, session.sim, session.aircraft.model.propulsion.max_rpm)
+	_choose_toy_parachutes(args)
 	session.reset()
 	_sync_radio_flap_detents()
 	GroundGear.attach(_airplane, session)
@@ -1561,6 +1568,7 @@ func _prepare_flight() -> void:
 		return
 	_companions_initialized = true
 	flight_log = FlightLog.new(session)
+	_fit_toy_parachutes()
 	var fleet_capture: Dictionary = CompanionConfig.recording_options(user_args)
 	if not str(fleet_capture.directory).is_empty():
 		var capture_started: Dictionary = companions.start_recording(str(fleet_capture.directory))
@@ -1753,6 +1761,9 @@ func _process(delta: float) -> void:
 	_camera_dt = dt
 	CameraRig.release_cursor_if_up()
 	_render_pose(pose if early_pose else _current_pose(), surfaces, _prop_angle, true)
+	if _toy_drop != null:
+		_poll_toy_switch()
+		_present_toys(1.0 if frozen else Engine.get_physics_interpolation_fraction(), dt)
 	_update_storm(visual_clock_s, frozen)
 	var smoke_clock_s: float = sim.time()
 	if not _scripted and _visual_pose.is_empty() and session.crash.is_empty() and sim.tick > 0:
@@ -2191,6 +2202,7 @@ func controller_capabilities() -> Dictionary:
 		"smoke": _supports_show_smoke(),
 		"flaps": session != null and session.flaps_available(),
 		"rates": session != null and session.aircraft.get("ok", false) and session.aircraft.model.controls.has("rates") and not session.external_driver_enabled,
+		"toy_release": _toy_drop != null,
 	}
 
 
@@ -2198,11 +2210,68 @@ func accident_menu_active() -> bool:
 	return _accident_report != null and _accident_report.wants_controller_menu() and session.holds.is_empty()
 
 
+## TPD: before the first reset, so that a start with Realism is already balanced for the load.
+func _choose_toy_parachutes(args: Dictionary) -> void:
+	if args.has("toy-parachutes"):
+		var chosen: Script = load("res://accessories/parachute/toy_parachute_loadout.gd")
+		toy_load = chosen.from_arguments(args)
+	if toy_load.get("realism", false) and not _scripted and _visual_pose.is_empty():
+		load("res://accessories/parachute/toy_drop.gd").prepare_start(session, toy_load, float(workshop_trial.get("scale", 1.0)))
+
+
+## TPD: hang the chosen toys under the airplane. An airplane or scene that cannot carry them flies without, and says why.
+func _fit_toy_parachutes() -> void:
+	if toy_load.is_empty():
+		return
+	var toys: RefCounted = load("res://render/toy_parachute_drop.gd").new()
+	var reason: String = "this flight does not support toys" if _scripted or not _visual_pose.is_empty() else \
+		toys.setup(self, _airplane.root, session, toy_load, float(workshop_trial.get("scale", 1.0)))
+	if reason.is_empty():
+		_toy_drop = toys
+		toys.record_with(flight_log)
+		if _soundscape_audio != null:
+			toys.sound_with(self, _soundscape_audio.soundscape)
+		return
+	_note = tr("Parachutes were left behind: %s") % tr(reason)
+	print("toy drop: " + reason)
+
+
+func discard_toy_press() -> void:
+	if _toy_drop != null:
+		_toy_drop.drop.discard_press()
+
+
+## A radio switch asks once each time it goes ON. The radio input wants a fresh OFF first, also after a pause.
+func _poll_toy_switch() -> void:
+	var radio: RefCounted = session.radio
+	var auxiliary: Variant = radio.profile.get("aux", {})
+	var binding: Dictionary = auxiliary.get("toy_release", {}) if auxiliary is Dictionary else {}
+	var valid: bool = not binding.is_empty() and radio.auxiliary_request_valid("toy_release")
+	var on: bool = valid and radio.auxiliary_amount("toy_release") >= 0.5
+	if valid and on != _toy_switch_on and (on or binding.get("mode", "") == "toggle_edge"):
+		controller_action("toy_release")
+	_toy_switch_on = on
+
+
+## The toys keep falling after a crash, on the clock the people and the wreck use.
+func _present_toys(fraction: float, dt: float) -> void:
+	if session.crash.is_empty():
+		_toy_crash_clock_s = 0.0
+	elif session.holds.is_empty():
+		_toy_crash_clock_s += maxf(0.0, dt)
+	_toy_drop.present(fraction, 1.0 if World.aircraft_sun_elevation(_lighting) < World.NIGHT_KIT_BELOW_SUN_DEG else 0.0,
+		World.Exposure.last, _failure_overlays_visible and session.crash.is_empty(), _toy_crash_clock_s)
+
+
 func controller_action(action: String) -> bool:
 	if session == null: return false
 	if _accident_report != null and _accident_report.controller_action(action):
 		return true
 	match action:
+		"toy_release":
+			if _toy_drop == null: return false
+			if _companions_application_focused and session.calibration == null and _smoke_assignment == null:
+				_toy_drop.drop.request()
 		"camera_cycle": _rig.cycle(1)
 		"camera_previous": _rig.cycle(-1)
 		"camera_pilot": _rig.set_view("pilot")
@@ -2472,6 +2541,7 @@ func _notification(what: int) -> void:
 		_companions_application_focused = false
 		_companions_resume_after_reset = false
 		_clear_wheel_brake()
+		discard_toy_press()
 	elif what == NOTIFICATION_APPLICATION_FOCUS_IN:
 		_companions_application_focused = true
 
@@ -2486,6 +2556,10 @@ func _request_restart() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if _smoke_assignment != null:
+		return
+	if _toy_drop != null and event.is_action_pressed("toy_release", false, true):
+		controller_action("toy_release")
+		get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed("smoke_pump") and not event.is_echo() and _supports_show_smoke() and not session.sim.paused and not session.radio.connected:
 		_smoke_key_on = not _smoke_key_on
@@ -2926,9 +3000,44 @@ func _forget_scenario() -> void:
 		scenario_changed.emit({})
 
 
+## TPD-15c: the toys wrap the airplane's own checkpoint, so every reader below them is unchanged.
+func checkpoint() -> Dictionary:
+	var paired := _flight_checkpoint()
+	if paired.is_empty() or _toy_drop == null:
+		return paired
+	var saved: PackedByteArray = _toy_drop.drop.snapshot()
+	var wrapped := {format = TOY_CHECKPOINT_FORMAT, flight = paired, toy_load = toy_load.duplicate(true), toys = saved}
+	wrapped.payload_sha256 = _toy_checkpoint_digest(wrapped)
+	return wrapped
+
+
+static func _toy_checkpoint_digest(wrapped: Dictionary) -> String:
+	var hashing := HashingContext.new()
+	hashing.start(HashingContext.HASH_SHA256)
+	hashing.update(var_to_bytes([wrapped.flight, wrapped.toy_load, wrapped.toys]))
+	return hashing.finish().hex_encode()
+
+
+## A flight without toys refuses a checkpoint with them. One saved without toys gives a full pod.
+func restore_checkpoint(candidate: Variant) -> Dictionary:
+	if not candidate is Dictionary or not is_same(candidate.get("format"), TOY_CHECKPOINT_FORMAT):
+		return _restore_flight_checkpoint(candidate)
+	if candidate.size() != 5 or not candidate.get("flight") is Dictionary or not candidate.get("toy_load") is Dictionary \
+			or not candidate.get("toys") is PackedByteArray or not is_same(candidate.get("payload_sha256"), _toy_checkpoint_digest(candidate)):
+		return {ok = false, errors = ["toy checkpoint envelope is invalid"]}
+	if _toy_drop == null or candidate.toy_load != toy_load:
+		return {ok = false, errors = ["this flight does not carry the toys in the checkpoint"]}
+	if not candidate.toys.is_empty() and not _toy_drop.drop.accepts(candidate.toys):
+		return {ok = false, errors = ["toy state is invalid or incompatible"]}
+	var result := _restore_flight_checkpoint(candidate.flight)
+	if result.ok and not candidate.toys.is_empty() and not _toy_drop.drop.restore(candidate.toys):
+		return {ok = false, physics_restored = true, errors = ["physics restored, but the toys could not be restored"]}
+	return result
+
+
 ## TOD-08a: paired technical replay checkpoint; native Variant encoding preserves physics bits.
 ## This is not a live-input save game or a rendered trace player.
-func checkpoint() -> Dictionary:
+func _flight_checkpoint() -> Dictionary:
 	if companions != null and not companions.agents.is_empty():
 		return {} # The paired checkpoint does not yet represent a fleet.
 	if session == null or _scripted or _capturing or _field_world_lighting or _capture_scene_id() != "field":
@@ -2968,7 +3077,7 @@ func checkpoint() -> Dictionary:
 
 ## Validate both halves and prepare detached shadow geometry before the physics owner commits.
 ## No await: an invalid record cannot change the live world, recording or simulation.
-func restore_checkpoint(candidate: Variant) -> Dictionary:
+func _restore_flight_checkpoint(candidate: Variant) -> Dictionary:
 	if companions != null and not companions.agents.is_empty():
 		return {ok = false, errors = ["Remove companions before restoring a player-only checkpoint."]}
 	if session == null or _scripted or _capturing or _field_world_lighting or _capture_scene_id() != "field" or not startup_error.is_empty():
@@ -3538,6 +3647,9 @@ func _exit_tree() -> void:
 		_preparing_session = null
 	if is_instance_valid(_rgb_lighting):
 		_rgb_lighting.dispose()
+	if _toy_drop != null and not _tentative_detach: # the host can attach this exact flight again
+		_toy_drop.dispose()
+		_toy_drop = null
 	_retire_ray_tracing() # VQ-RT-F4: a clean exit also closes the crash latch
 	CameraRig.hold_cursor(false) # never leave the menus with a held cursor (CAM-29)
 	# A cancelled staged build can stop before attaching these owners to the scene.
@@ -3798,6 +3910,7 @@ func _cycle_shadow_mode() -> void:
 ## --visual_pose=level --visual_distance=100 [--visual_elevation=1.6 --visual_azimuth=0] (synthetic inspection,
 ## with --scripted and an explicit --autozoom), --frametimes=<file.json>, --shadow=sun|vertical|off, --engine_shadows,
 ## --aircraft=<catalog id> (default the Ugly Stik; a preview aircraft only with --scripted),
+## --toy-parachutes[=small,medium,large] [--toy-batch] [--toy-lights=auto|on|off] [--toy-realism] (key I releases one),
 ## --approach=east|west (manual Stik approach at the default runway, 12 m/s and 6 m high),
 ## --quick-flight (runway default; every airplane trimmed for 50 % throttle like Home, D6e-R4),
 ## --start=runway|airborne|airborne_half_power|hand_launch (explicit launch override; without --quick-flight the reference trim;

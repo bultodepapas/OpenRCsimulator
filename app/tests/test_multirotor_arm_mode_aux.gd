@@ -158,7 +158,7 @@ func _capabilities() -> void:
 		and ControllerActions.aux_applies("gear", plane) and not ControllerActions.aux_applies("gear", quad)
 		and not ControllerActions.aux_applies("smoke", quad) and ControllerActions.aux_applies("unknown_future", {}))
 	_check("the shared AUX list keeps the airplane channels first", ControllerActions.AUX_CHANNEL_IDS
-		== PackedStringArray(["smoke", "flaps", "gear", "rates", "arm", "flight_mode"])) # D6-ETX-07 rate switch
+		== PackedStringArray(["smoke", "flaps", "gear", "rates", "arm", "flight_mode", "toy_release"])) # D6-ETX-07 rate switch, TPD-14f toys
 
 
 ## The hard requirement: a profile saved before D6-UX-01 with the arm switch on the Landing gear AUX still arms.

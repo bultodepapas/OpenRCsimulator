@@ -31,6 +31,7 @@
 #include <vector>
 
 #include "nk_aero.hpp"
+#include "nk_decoder.hpp"
 #include "nk_method_timing.hpp"
 #include "nk_stage.hpp"
 #include "nk_wheels.hpp"
@@ -96,86 +97,8 @@ constexpr int kAbi = 2;
 constexpr const char *kAeroLaw = "section-plane-source-weighted-wake-velocity-v4";
 constexpr const char *kRollingLaw = "wheel-positive-terrain-excess-v2";
 
-struct Decoder {
-	std::string error;
-
-	bool fail(const std::string &message) {
-		if (error.empty()) {
-			error = message;
-		}
-		return false;
-	}
-
-	bool number(const Dictionary &d, const char *key, nk::R &out, bool required, double fallback = 0.0) {
-		if (!d.has(key)) {
-			if (required) {
-				return fail(std::string("missing ") + key);
-			}
-			out = fallback;
-			return true;
-		}
-		const Variant value = d[key];
-		if (value.get_type() == Variant::FLOAT) {
-			out = static_cast<double>(value);
-			return true;
-		}
-		if (value.get_type() == Variant::INT) {
-			out = static_cast<double>(static_cast<int64_t>(value));
-			return true;
-		}
-		return fail(std::string("non-numeric ") + key);
-	}
-
-	template <typename T>
-	bool vec(const Dictionary &d, const char *key, std::vector<T> &out, bool required, int size = -1) {
-		out.clear();
-		if (!d.has(key)) {
-			return required ? fail(std::string("missing ") + key) : true;
-		}
-		const Variant value = d[key];
-		if (value.get_type() != Variant::PACKED_FLOAT64_ARRAY) {
-			return fail(std::string("expected PackedFloat64Array ") + key);
-		}
-		const PackedFloat64Array packed = value;
-		if (size >= 0 && packed.size() != size) {
-			return fail(std::string("unexpected size ") + key);
-		}
-		if (!packed.is_empty()) out.assign(packed.ptr(), packed.ptr() + packed.size());
-		return true;
-	}
-
-	bool dict(const Dictionary &d, const char *key, Dictionary &out, bool required) {
-		if (!d.has(key)) {
-			out = Dictionary();
-			return required ? fail(std::string("missing ") + key) : true;
-		}
-		const Variant value = d[key];
-		if (value.get_type() != Variant::DICTIONARY) {
-			return fail(std::string("expected Dictionary ") + key);
-		}
-		out = value;
-		return true;
-	}
-
-	// D6: a key the port does not know may carry a law the native code would silently ignore.
-	bool only(const Dictionary &d, const char *where, std::initializer_list<const char *> allowed) {
-		const Array keys = d.keys();
-		for (int64_t i = 0; i < keys.size(); ++i) {
-			const String key = keys[i];
-			bool known = false;
-			for (const char *name : allowed) {
-				if (key == String(name)) {
-					known = true;
-					break;
-				}
-			}
-			if (!known) {
-				return fail(std::string("unsupported key ") + where + "." + key.utf8().get_data());
-			}
-		}
-		return true;
-	}
-};
+using nk::Decoder;
+using nk::decode_lake;
 
 bool read_state(const PackedFloat64Array &s) { return s.size() == kStateSize; }
 
@@ -564,53 +487,6 @@ bool decode_gear(Decoder &dec, const Dictionary &gear, nk::PreparedGear &out) {
 		}
 		out.contacts.push_back(w);
 	}
-	return true;
-}
-
-bool decode_lake(Decoder &dec, const Dictionary &lake, nk::LakeTerrain &out) {
-	out = nk::LakeTerrain();
-	if (lake.is_empty()) {
-		return true;
-	}
-	out.present = true;
-	if (!dec.vec(lake, "shoreline_ne_m", out.shoreline, true) || !dec.vec(lake, "bank_ne_m", out.bank, true) ||
-			!dec.number(lake, "water_level_down_m", out.water_level_down, true)) {
-		return false;
-	}
-	if (out.shoreline.size() < 6 || out.shoreline.size() % 2 != 0 || out.bank.size() < 6 || out.bank.size() % 2 != 0) {
-		return dec.fail("lake polygons");
-	}
-	if (!lake.has("bed_profile") || lake["bed_profile"].get_type() != Variant::ARRAY) {
-		return dec.fail("lake bed_profile");
-	}
-	const Array profile = lake["bed_profile"];
-	if (profile.is_empty()) {
-		return dec.fail("empty lake bed_profile");
-	}
-	for (int64_t i = 0; i < profile.size(); ++i) {
-		if (profile[i].get_type() != Variant::DICTIONARY) {
-			return dec.fail("lake bed_profile row");
-		}
-		const Dictionary row = profile[i];
-		nk::R inset = 0.0, depth = 0.0;
-		if (!dec.number(row, "inset_m", inset, true) || !dec.number(row, "depth_m", depth, true)) {
-			return false;
-		}
-		out.profile_inset.push_back(inset);
-		out.profile_depth.push_back(depth);
-	}
-	// lake_surface.gd _polygon_aabb of the bank.
-	double north_min = nk::kInf, north_max = -nk::kInf, east_min = nk::kInf, east_max = -nk::kInf;
-	for (size_t index = 0; index < out.bank.size(); index += 2) {
-		north_min = nk::minf(north_min, out.bank[index]).v;
-		north_max = nk::maxf(north_max, out.bank[index]).v;
-		east_min = nk::minf(east_min, out.bank[index + 1]).v;
-		east_max = nk::maxf(east_max, out.bank[index + 1]).v;
-	}
-	out.bank_aabb[0] = north_min;
-	out.bank_aabb[1] = north_max;
-	out.bank_aabb[2] = east_min;
-	out.bank_aabb[3] = east_max;
 	return true;
 }
 
@@ -1591,6 +1467,7 @@ protected:
 		godot::ClassDB::bind_method(D_METHOD("bench_wheels", "s", "steer", "anchors", "speeds", "brake", "iterations"),
 			&OpenRCNativeKernel::bench_wheels);
 		godot::ClassDB::bind_method(D_METHOD("prepare_stage", "config"), &OpenRCNativeKernel::prepare_stage);
+		godot::ClassDB::bind_method(D_METHOD("set_carried_load", "values"), &OpenRCNativeKernel::set_carried_load);
 		godot::ClassDB::bind_method(D_METHOD("set_tick_context", "aux", "inputs", "deflections", "time_now"),
 			NK_TIMED(kSetTickContext, set_tick_context));
 		godot::ClassDB::bind_method(D_METHOD("set_power_context", "throttle", "enabled"), NK_TIMED(kSetPowerContext, set_power_context));
@@ -3341,6 +3218,20 @@ public:
 		out["error"] = String(dec.error.c_str());
 		out["law"] = "flight_session._wheel_evaluate/legacy-prop/soft-hull/gp02-wheels";
 		return out;
+	}
+
+	// FlightSession.set_carried_load: [force NED, arm body], or empty for none. prepare_stage clears it.
+	bool set_carried_load(const PackedFloat64Array &values) {
+		if (!stage_ready_ || (!values.is_empty() && values.size() != 6)) return false;
+		for (int64_t i = 0; i < values.size(); ++i) {
+			if (!std::isfinite(values[i])) return false;
+		}
+		tick_.carried = !values.is_empty();
+		for (int i = 0; tick_.carried && i < 3; ++i) {
+			tick_.carried_force[i] = values[i];
+			tick_.carried_arm[i] = values[3 + i];
+		}
+		return true;
 	}
 
 	// Once per tick, from the wrapped pre_tick: the aux the kernel installs, the inputs, the session's own
@@ -5507,11 +5398,13 @@ private:
 
 void register_openrc_native_ambient();
 void register_openrc_native_fireflies();
+void register_openrc_native_toy_drop();
 
 void initialize_openrc_native_kernel(godot::ModuleInitializationLevel level) {
 	if (level == godot::MODULE_INITIALIZATION_LEVEL_SCENE) {
 		register_openrc_native_ambient();
 		register_openrc_native_fireflies();
+		register_openrc_native_toy_drop();
 		godot::ClassDB::register_class<OpenRCNativePointSampler>();
 		godot::ClassDB::register_class<OpenRCNativeKernel>();
 	}

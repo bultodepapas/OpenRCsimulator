@@ -171,6 +171,9 @@ func _save_profile_locked(candidate: Variant, preference: Variant = null) -> Dic
 		return {"ok": false, "profile": {}, "error": "Existing controller profile storage is unreadable: " + "; ".join(loaded.errors)}
 	var profiles: Array = loaded.profiles.duplicate(true)
 	var saved_profile: Dictionary = candidate.duplicate(true)
+	# TPD-14f: v0.1.10 refuses the whole file over an action it does not know. A cleared toy button means the same absent.
+	if saved_profile.get("actions", {}).get("toy_release", {}).get("type", "") == "unbound":
+		saved_profile.actions.erase("toy_release")
 	var found := false
 	for index in profiles.size():
 		if profiles[index].profile_id == saved_profile.profile_id:

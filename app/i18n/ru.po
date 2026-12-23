@@ -15389,3 +15389,201 @@ msgstr "Вкл. + отражение"
 
 msgid "Requires High graphics and a restart. Bounce adds local indirect light at extra GPU cost."
 msgstr "Требуются высокое качество графики и перезапуск. Отражение добавляет локальное непрямое освещение и повышает нагрузку на видеокарту."
+
+msgid "Add parachutes"
+msgstr "Добавить парашюты"
+
+msgid "Parachutes"
+msgstr "Парашюты"
+
+msgid "1 parachute"
+msgstr "1 парашют"
+
+msgid "%d parachutes"
+msgstr "Парашюты: %d"
+
+msgid "Realism on"
+msgstr "Реализм включён"
+
+msgid "Realism"
+msgstr "Реализм"
+
+msgid "Toys"
+msgstr "Игрушки"
+
+msgid "Drop"
+msgstr "Сброс"
+
+msgid "One by one"
+msgstr "По одному"
+
+msgid "All together"
+msgstr "Все вместе"
+
+msgid "Lights"
+msgstr "Огни"
+
+msgid "Fewer parachutes"
+msgstr "Меньше парашютов"
+
+msgid "More parachutes"
+msgstr "Больше парашютов"
+
+msgid "Bright"
+msgstr "Яркие"
+
+msgid "Ocean"
+msgstr "Океан"
+
+msgid "Forest"
+msgstr "Лес"
+
+msgid "Candy"
+msgstr "Конфеты"
+
+msgid "+%d g and a little drag. Lighter after each drop."
+msgstr "+%d г и небольшое сопротивление. После каждого сброса легче."
+
+msgid "Too heavy for this airplane: the load is above 15% of its weight."
+msgstr "Слишком тяжело для этого самолёта: груз превышает 15 % его веса."
+
+msgid "Press %s to drop"
+msgstr "Нажмите %s для сброса"
+
+msgid "Saved by a newer version. Changes last for this session only."
+msgstr "Сохранено более новой версией. Изменения действуют только в этом сеансе."
+
+msgid "Increase the aircraft size to fit the parachute pod."
+msgstr "Увеличьте самолёт, чтобы установить контейнер с парашютами."
+
+msgid "Too little ground clearance for the pod"
+msgstr "Слишком малый просвет до земли для контейнера"
+
+msgid "This airplane lands on its belly"
+msgstr "Этот самолёт садится на брюхо"
+
+msgid "No place measured for the pod yet"
+msgstr "Место для контейнера ещё не измерено"
+
+msgid "Imported aircraft cannot carry it"
+msgstr "Импортированные самолёты не могут их нести"
+
+msgid "Number of parachutes"
+msgstr "Количество парашютов"
+
+msgid "Parachute lights"
+msgstr "Освещение парашютов"
+
+msgid "Release all in sequence"
+msgstr "Сбросить все по очереди"
+
+msgid "Open hatch in preview"
+msgstr "Открыть люк в окне просмотра"
+
+msgid "Edit parachute"
+msgstr "Настроить парашют"
+
+msgid "Primary color"
+msgstr "Основной цвет"
+
+msgid "Alternate color"
+msgstr "Второй цвет"
+
+msgid "Preview canopy"
+msgstr "Показать купол"
+
+msgid "Reset parachute"
+msgstr "Сбросить настройки парашюта"
+
+msgid "Toy parachutes"
+msgstr "Игрушечные парашюты"
+
+msgid "Toy parachutes need an airplane that can carry the pod."
+msgstr "Для игрушечных парашютов нужен самолёт, способный нести контейнер."
+
+msgid "Aircraft build exported. Its toy parachutes are not included."
+msgstr "Конфигурация самолёта экспортирована без игрушечных парашютов."
+
+msgid "Parachutes %d/%d"
+msgstr "Парашюты %d/%d"
+
+msgid "Release one"
+msgstr "Сбросить один"
+
+msgid "Release all"
+msgstr "Сбросить все"
+
+msgid "Opening"
+msgstr "Открывается"
+
+msgid "Closing"
+msgstr "Закрывается"
+
+msgid "Empty"
+msgstr "Пусто"
+
+msgid "Toy drop unavailable"
+msgstr "Сброс недоступен"
+
+msgid "Toy %d landed"
+msgstr "Игрушка %d приземлилась"
+
+msgid "Toy %d is stuck in a tree"
+msgstr "Игрушка %d застряла на дереве"
+
+msgid "Toy %d fell out of the tree"
+msgstr "Игрушка %d упала с дерева"
+
+msgid "Toy %d is on a roof"
+msgstr "Игрушка %d лежит на крыше"
+
+msgid "Toy %d is on a vehicle"
+msgstr "Игрушка %d лежит на машине"
+
+msgid "Toy %d is floating in the water"
+msgstr "Игрушка %d плавает в воде"
+
+msgid "Toy %d is on top of something"
+msgstr "Игрушка %d лежит на каком-то предмете"
+
+msgid "Toy %d drifted away"
+msgstr "Игрушку %d унесло ветром"
+
+msgid "%d on the ground"
+msgstr "%d на земле"
+
+msgid "%d in a tree"
+msgstr "%d на дереве"
+
+msgid "%d on a roof"
+msgstr "%d на крыше"
+
+msgid "%d in the water"
+msgstr "%d в воде"
+
+msgid "%d lost"
+msgstr "%d потеряно"
+
+msgid "%d on top of something"
+msgstr "%d на предмете"
+
+msgid "Release toy parachute"
+msgstr "Сбросить игрушечный парашют"
+
+msgid "Parachutes were left behind: %s"
+msgstr "Парашюты остались на земле: %s"
+
+msgid "this flight does not support toys"
+msgstr "этот полёт не поддерживает игрушки"
+
+msgid "this airplane has no place for the pod"
+msgstr "на этом самолёте нет места для контейнера"
+
+msgid "the parachutes are too heavy for this airplane"
+msgstr "парашюты слишком тяжелы для этого самолёта"
+
+msgid "invalid toy load"
+msgstr "недопустимый набор игрушек"
+
+msgid "unknown aircraft"
+msgstr "неизвестный самолёт"

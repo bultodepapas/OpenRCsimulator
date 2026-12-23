@@ -51,7 +51,7 @@ func _initialize() -> void:
 	var handled := stick_keys + shortcut_keys
 	# Shortcuts implemented through Input Map must also have their default physical keys listed.
 	var shortcut_source := _function_body(FileAccess.get_file_as_string("res://main.gd"), "func _unhandled_input")
-	for action_match in RegEx.create_from_string("is_action_pressed\\(\"([^\"]+)\"\\)").search_all(shortcut_source):
+	for action_match in RegEx.create_from_string("is_action_pressed\\(\"([^\"]+)\"[,)]").search_all(shortcut_source):
 		for event: InputEvent in InputMap.action_get_events(action_match.get_string(1)):
 			if event is InputEventKey:
 				var key: int = event.physical_keycode if event.physical_keycode != KEY_NONE else event.keycode

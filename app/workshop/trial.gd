@@ -6,7 +6,16 @@ const Store := preload("res://workshop/store.gd")
 const AirshipFamily := preload("res://workshop/airship_family.gd")
 
 static func freeze(payload: Dictionary) -> Dictionary:
-	return _freeze(payload, false)
+	var frozen := _freeze(payload, false)
+	if not payload.has("toy_parachutes") or not frozen.get("ok", false):
+		return frozen
+	# TPD-14: a load for this flight only. It stays outside every aircraft, recipe and presentation identity.
+	var loadout: Script = load("res://accessories/parachute/toy_parachute_loadout.gd")
+	var mount: Script = load("res://accessories/parachute/toy_parachute_mount.gd")
+	if frozen.vehicle != "airplane" or not loadout.valid(payload.toy_parachutes) or mount.resolve(str(payload.base_id), frozen.scale).is_empty():
+		return {ok = false, errors = PackedStringArray([TranslationServer.translate("Toy parachutes need an airplane that can carry the pod.")])}
+	frozen.toy_parachutes = payload.toy_parachutes.duplicate(true)
+	return frozen
 
 
 ## Only for locating previously rendered pixels. Verify current inputs just as for

@@ -15533,3 +15533,201 @@ msgstr "An + Reflexion"
 
 msgid "Requires High graphics and a restart. Bounce adds local indirect light at extra GPU cost."
 msgstr "Erfordert hohe Grafikqualität und einen Neustart. Die Reflexion ergänzt lokales indirektes Licht und erhöht die GPU-Last."
+
+msgid "Add parachutes"
+msgstr "Fallschirme hinzufügen"
+
+msgid "Parachutes"
+msgstr "Fallschirme"
+
+msgid "1 parachute"
+msgstr "1 Fallschirm"
+
+msgid "%d parachutes"
+msgstr "%d Fallschirme"
+
+msgid "Realism on"
+msgstr "Realismus an"
+
+msgid "Realism"
+msgstr "Realismus"
+
+msgid "Toys"
+msgstr "Anzahl"
+
+msgid "Drop"
+msgstr "Abwurf"
+
+msgid "One by one"
+msgstr "Einzeln"
+
+msgid "All together"
+msgstr "Alle zusammen"
+
+msgid "Lights"
+msgstr "Lichter"
+
+msgid "Fewer parachutes"
+msgstr "Weniger Fallschirme"
+
+msgid "More parachutes"
+msgstr "Mehr Fallschirme"
+
+msgid "Bright"
+msgstr "Leuchtend"
+
+msgid "Ocean"
+msgstr "Ozean"
+
+msgid "Forest"
+msgstr "Wald"
+
+msgid "Candy"
+msgstr "Bonbon"
+
+msgid "+%d g and a little drag. Lighter after each drop."
+msgstr "+%d g und etwas Luftwiderstand. Nach jedem Abwurf leichter."
+
+msgid "Too heavy for this airplane: the load is above 15% of its weight."
+msgstr "Zu schwer für dieses Flugzeug: Die Last übersteigt 15 % seines Gewichts."
+
+msgid "Press %s to drop"
+msgstr "Mit %s abwerfen"
+
+msgid "Saved by a newer version. Changes last for this session only."
+msgstr "Von einer neueren Version gespeichert. Änderungen gelten nur für diese Sitzung."
+
+msgid "Increase the aircraft size to fit the parachute pod."
+msgstr "Flugzeug vergrößern, damit der Fallschirmbehälter passt."
+
+msgid "Too little ground clearance for the pod"
+msgstr "Zu wenig Bodenfreiheit für den Behälter"
+
+msgid "This airplane lands on its belly"
+msgstr "Dieses Flugzeug landet auf dem Bauch"
+
+msgid "No place measured for the pod yet"
+msgstr "Noch kein Platz für den Behälter vermessen"
+
+msgid "Imported aircraft cannot carry it"
+msgstr "Importierte Flugzeuge können ihn nicht tragen"
+
+msgid "Number of parachutes"
+msgstr "Anzahl der Fallschirme"
+
+msgid "Parachute lights"
+msgstr "Fallschirmbeleuchtung"
+
+msgid "Release all in sequence"
+msgstr "Alle nacheinander abwerfen"
+
+msgid "Open hatch in preview"
+msgstr "Klappe in der Vorschau öffnen"
+
+msgid "Edit parachute"
+msgstr "Fallschirm bearbeiten"
+
+msgid "Primary color"
+msgstr "Hauptfarbe"
+
+msgid "Alternate color"
+msgstr "Zweitfarbe"
+
+msgid "Preview canopy"
+msgstr "Schirmkappe anzeigen"
+
+msgid "Reset parachute"
+msgstr "Fallschirm zurücksetzen"
+
+msgid "Toy parachutes"
+msgstr "Spielzeugfallschirme"
+
+msgid "Toy parachutes need an airplane that can carry the pod."
+msgstr "Spielzeugfallschirme brauchen ein Flugzeug, das den Behälter tragen kann."
+
+msgid "Aircraft build exported. Its toy parachutes are not included."
+msgstr "Modellkonfiguration exportiert. Ihre Spielzeugfallschirme sind nicht enthalten."
+
+msgid "Parachutes %d/%d"
+msgstr "Fallschirme %d/%d"
+
+msgid "Release one"
+msgstr "Einen abwerfen"
+
+msgid "Release all"
+msgstr "Alle abwerfen"
+
+msgid "Opening"
+msgstr "Öffnet sich"
+
+msgid "Closing"
+msgstr "Schließt sich"
+
+msgid "Empty"
+msgstr "Leer"
+
+msgid "Toy drop unavailable"
+msgstr "Abwurf nicht verfügbar"
+
+msgid "Toy %d landed"
+msgstr "Spielzeug %d ist gelandet"
+
+msgid "Toy %d is stuck in a tree"
+msgstr "Spielzeug %d hängt in einem Baum"
+
+msgid "Toy %d fell out of the tree"
+msgstr "Spielzeug %d ist aus dem Baum gefallen"
+
+msgid "Toy %d is on a roof"
+msgstr "Spielzeug %d liegt auf einem Dach"
+
+msgid "Toy %d is on a vehicle"
+msgstr "Spielzeug %d liegt auf einem Fahrzeug"
+
+msgid "Toy %d is floating in the water"
+msgstr "Spielzeug %d schwimmt im Wasser"
+
+msgid "Toy %d is on top of something"
+msgstr "Spielzeug %d liegt auf einem Gegenstand"
+
+msgid "Toy %d drifted away"
+msgstr "Spielzeug %d ist abgetrieben"
+
+msgid "%d on the ground"
+msgstr "%d am Boden"
+
+msgid "%d in a tree"
+msgstr "%d im Baum"
+
+msgid "%d on a roof"
+msgstr "%d auf einem Dach"
+
+msgid "%d in the water"
+msgstr "%d im Wasser"
+
+msgid "%d lost"
+msgstr "%d verloren"
+
+msgid "%d on top of something"
+msgstr "%d auf einem Gegenstand"
+
+msgid "Release toy parachute"
+msgstr "Spielzeugfallschirm abwerfen"
+
+msgid "Parachutes were left behind: %s"
+msgstr "Fallschirme blieben zurück: %s"
+
+msgid "this flight does not support toys"
+msgstr "dieser Flug unterstützt kein Spielzeug"
+
+msgid "this airplane has no place for the pod"
+msgstr "dieses Flugzeug hat keinen Platz für den Behälter"
+
+msgid "the parachutes are too heavy for this airplane"
+msgstr "die Fallschirme sind zu schwer für dieses Flugzeug"
+
+msgid "invalid toy load"
+msgstr "ungültige Fallschirmladung"
+
+msgid "unknown aircraft"
+msgstr "unbekanntes Flugzeug"

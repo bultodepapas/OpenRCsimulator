@@ -28,7 +28,7 @@ const HELD_DIRECTIONS := { roll = "right", pitch = "back", yaw = "right" }
 const OPPOSITE_DIRECTIONS := { roll = "left", pitch = "forward", yaw = "left" }
 ## AUX channels other than smoke that a recalibration keeps when they do not overlap the new flight axes. Mirrors
 ## ControllerActions.AUX_CHANNEL_IDS without "smoke" (checked by tests/test_multirotor_arm_mode_aux.gd).
-const EXTRA_AUX_CHANNELS: PackedStringArray = ["flaps", "gear", "rates", "arm", "flight_mode"]
+const EXTRA_AUX_CHANNELS: PackedStringArray = ["flaps", "gear", "rates", "arm", "flight_mode", "toy_release"]
 ## An axis must sweep at least this much (of the −1…+1 range) to count as moved.
 const MIN_SWEEP := 0.5
 ## A second moving channel or a stick left away from its starting position makes an assignment ambiguous.

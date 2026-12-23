@@ -19,6 +19,8 @@ const Presentation := preload("res://workshop/presentation.gd")
 const PresentationRebind := preload("res://workshop/presentation_rebind.gd")
 const CustomizationPanel := preload("res://ui/workshop_customization.gd")
 const LightingPanel := preload("res://ui/workshop_lighting.gd")
+const ParachutePanel := preload("res://ui/workshop_parachutes.gd")
+const ToyLoadStore := preload("res://app_state/toy_load_store.gd")
 ## UI-40j: task order — how it looks, how it flies, then lights, smoke, sound and the comparison.
 const PAGE_IDS := ["appearance", "setup", "lighting", "smoke", "audio", "compare"]
 const PAGE_TITLES := {"appearance": "Appearance", "setup": "Flight setup", "lighting": "Lighting", "smoke": "Smoke",
@@ -102,6 +104,13 @@ var trial_conditions := "":
 			_trial_conditions_label.text = value
 			_trial_conditions_label.visible = not value.is_empty()
 var trial_start_choice := "airborne"
+## TPD-14c: the toy parachutes of the open build. Home shares this store and the load of the stock airplane, so an edit
+## is kept at once. A recovered draft, or one whose build was deleted, has no key: its load waits for the next save.
+var toy_loads := ToyLoadStore.new()
+var _toys := {}
+var _toy_key := ""
+var _last_deleted_toys := {}
+var _parachutes: ParachutePanel
 var _baseline: Dictionary = {}
 var _library_dialog: AcceptDialog
 var _library_note: Label
@@ -541,6 +550,12 @@ func _build_ui() -> void:
 	setup.add_child(_label("Flight setup", "CardTitle", true))
 	setup.add_child(_label("Adjust the airframe, then review the changes before a trial.", "SecondaryLabel", true))
 	_build_presets_panel(setup)
+	_parachutes = ParachutePanel.new()
+	_parachutes.preview_changed.connect(_preview.set_toy_parachutes)
+	_parachutes.canopy_preview_changed.connect(_preview.set_toy_canopy)
+	_parachutes.load_changed.connect(_on_toys_edited)
+	_preview.toy_inspection_closed.connect(_parachutes.close_preview)
+	_section(setup, "ToyParachutes", "Toy parachutes").add_child(_parachutes)
 	_build_recipe_panel(setup)
 	var trial_settings: VBoxContainer = _section(setup, "TrialSettings", "Trial conditions")
 	_trial_conditions_label = _label(trial_conditions, "SecondaryLabel", true)
@@ -1097,6 +1112,7 @@ func _load_catalog_aircraft(id: String, preserve_recipe: bool, commit_replacemen
 	_saved_compiler_version = ""
 	_variant_dependencies.clear()
 	_base_id = str(entry.get("id", Catalog.DEFAULT_ID))
+	_open_toys(ToyLoadStore.aircraft_key(_base_id))
 	_select_base(_base_id)
 	_capabilities = {"scale": false, "weight": false, "power": false, "controls": false}
 	_update_capabilities()
@@ -1107,6 +1123,7 @@ func _load_catalog_aircraft(id: String, preserve_recipe: bool, commit_replacemen
 		_compiled = {"ok": false, "errors": ["This catalog entry has no flight data."]}
 		if is_instance_valid(_preview):
 			_preview.set_aircraft(_base_id, 1.0)
+		_fit_toys()
 		set_note("This aircraft is a visual preview and has no flight data.")
 		_update_aircraft_description(entry)
 		return true
@@ -1426,6 +1443,7 @@ func _load_variant_snapshot(selected_id: String) -> void:
 	var saved_descriptor: Variant = variant.get("workshop_descriptor", {})
 	_workshop_descriptor = saved_descriptor.duplicate(true) if saved_descriptor is Dictionary else {}
 	_saved_variant_id = str(variant.get("id", ""))
+	_open_toys(ToyLoadStore.build_key(_saved_variant_id))
 	_saved_variant_revision = int(variant.get("revision", 0))
 	_saved_compiler_version = str(variant.get("compiler_version", ""))
 	var saved_dependencies: Variant = variant.get("dependencies", {})
@@ -1486,6 +1504,9 @@ func _save_variant() -> bool:
 	var saved_dependencies: Variant = variant.get("dependencies", {})
 	_variant_dependencies = saved_dependencies.duplicate(true) if saved_dependencies is Dictionary else {}
 	_variant_name.text = str(variant.get("name", display_name))
+	# A new build or a copy takes the open load along; the airplane or build it came from keeps its own.
+	_toy_key = ToyLoadStore.build_key(_saved_variant_id)
+	toy_loads.put(_toy_key, _toys)
 	set_note(tr("Saved build: %s") % str(variant.get("name", display_name)))
 	_refresh_variants()
 	_select_variant(str(variant.get("id", "")))
@@ -1518,7 +1539,10 @@ func _delete_selected_variant() -> void:
 	_last_deleted_id = deleting_id
 	_last_deleted_generation = str(result.get("trash_generation", ""))
 	_restore_button.disabled = false
+	_last_deleted_toys = toy_loads.toys(ToyLoadStore.build_key(deleting_id))
+	toy_loads.put(ToyLoadStore.build_key(deleting_id), {})
 	if _saved_variant_id == deleting_id:
+		_toy_key = ""
 		_saved_variant_id = ""
 		_saved_variant_revision = 0
 		_saved_compiler_version = ""
@@ -1536,6 +1560,8 @@ func _restore_last_deleted() -> void:
 	if not bool(result.get("ok", false)):
 		set_note(_messages(result.get("errors", []), "The saved build could not be restored."))
 		return
+	toy_loads.put(ToyLoadStore.build_key(_last_deleted_id), _last_deleted_toys)
+	_last_deleted_toys = {}
 	_refresh_variants()
 	_select_variant(_last_deleted_id)
 	_sync_variant_actions()
@@ -1880,6 +1906,32 @@ func _set_recipe(next_recipe: Dictionary, remember_current: bool) -> void:
 	_compile_recipe()
 
 
+func _open_toys(key: String, toys := toy_loads.toys(key)) -> void:
+	_toy_key = key
+	_toys = toys
+	_parachutes.new_build(toys)
+
+
+func _on_toys_edited(next: Dictionary) -> void:
+	if next == _toys:
+		return
+	_capture_undo()
+	_keep_toys(next)
+	_schedule_recovery()
+
+
+func _keep_toys(next: Dictionary) -> void:
+	_toys = next
+	if not _toy_key.is_empty():
+		toy_loads.put(_toy_key, next)
+
+
+## Seat, size and weight decide whether this airplane takes the pod; the load itself stays.
+func _fit_toys() -> void:
+	var model: Variant = _compiled.get("data", {}).get("model", {})
+	_parachutes.configure(_base_id, _preview_scale(), float(model.get("mass_kg", 0.0)) if model is Dictionary else 0.0)
+
+
 func _preview_scale() -> float:
 	return float(_recipe.get("scale", 1.0)) if bool(_capabilities.get("scale", false)) else 1.0
 
@@ -2031,6 +2083,7 @@ func _compile_recipe() -> void:
 		_compiled.get("summary", {}),
 		compiled_model if compiled_model is Dictionary else {}
 	)
+	_fit_toys()
 	_refresh_issues()
 	_sync_save_button()
 	_refresh_comparison()
@@ -2186,7 +2239,7 @@ func _request_trial() -> void:
 	if recovery_enabled: _autosave_draft()
 	_trial_button.disabled = true
 	_trial_pending = true
-	trial_requested.emit({
+	var payload := {
 		"base_id": _base_id,
 		"recipe": _recipe.duplicate(true),
 		"base": _base.duplicate(true),
@@ -2204,7 +2257,11 @@ func _request_trial() -> void:
 			"baseline": _baseline.duplicate(true) if not _saved_variant_id.is_empty() else {},
 			"requires_copy": _recovery_requires_copy},
 		"start_choice": trial_start_choice,
-	})
+	}
+	var toys := _parachutes.trial_config()
+	if not toys.is_empty():
+		payload["toy_parachutes"] = toys
+	trial_requested.emit(payload)
 
 
 func _request_close() -> void:
@@ -2713,6 +2770,8 @@ func _set_page(page: String) -> void:
 			pending.grab_focus()
 			_body_scroll.ensure_control_visible(pending)
 		return
+	if page != "setup":
+		_parachutes.close_preview()
 	_active_page = page
 	_reset_button.visible = page != "compare"
 	_sync_page_selection()
@@ -3328,7 +3387,8 @@ func _bundle_file_selected(path: String) -> void:
 		set_note("The exported file failed its readback check.")
 		return
 	_bundle_export_bytes.clear()
-	set_note("Aircraft build exported.")
+	set_note("Aircraft build exported." if toy_loads.toys(ToyLoadStore.build_key(_selected_variant_id)).is_empty()
+		else "Aircraft build exported. Its toy parachutes are not included.")
 	_close_library()
 
 
@@ -3484,12 +3544,14 @@ func _sync_audio_panel() -> void:
 
 
 func _history_snapshot() -> Dictionary:
-	return {recipe = _recipe.duplicate(true), presentation_profile = _presentation.duplicate(true)}
+	return {recipe = _recipe.duplicate(true), presentation_profile = _presentation.duplicate(true), toys = _toys.duplicate(true)}
 
 
 func _restore_history(snapshot: Dictionary) -> void:
 	_recipe = snapshot.recipe.duplicate(true)
 	_presentation = snapshot.presentation_profile.duplicate(true)
+	_keep_toys(snapshot.toys.duplicate(true))
+	_parachutes.set_load(_toys)
 	_invalid_fields.clear()
 	_pending_numbers.clear()
 	_resolve_presentation()
@@ -3556,7 +3618,9 @@ func _autosave_draft() -> bool:
 	build.compiler = Compiler.version_for(_base, _recipe)
 	var state := _recovery_editor_state()
 	var snapshot := {"build": build, "editor": state}
-	if snapshot == _recovery_last: return true
+	if snapshot == _recovery_last:
+		toy_loads.put_draft(_recovery_digest, _toys)
+		return true
 	if build.descriptor.is_empty():
 		var descriptor: Dictionary = load("res://workshop/descriptor.gd").load_for(_base_id, _base_bytes)
 		if not descriptor.ok:
@@ -3577,6 +3641,7 @@ func _autosave_draft() -> bool:
 		set_note("Automatic draft recovery failed: " + _messages(result.errors, "Retry by editing the build."))
 		return false
 	_recovery_digest = str(result.digest)
+	toy_loads.put_draft(_recovery_digest, _toys)
 	_recovery_last = snapshot.duplicate(true)
 	return true
 
@@ -3717,6 +3782,7 @@ func _apply_recovered_draft() -> void:
 	_workshop_descriptor = payload.workshop_descriptor.duplicate(true)
 	_variant_dependencies = payload.dependencies.duplicate(true)
 	_saved_compiler_version = payload.compiler_version
+	_open_toys("", toy_loads.draft(_recovery_digest))
 	_saved_variant_id = ""
 	_saved_variant_revision = 0
 	_selected_variant_id = ""
@@ -3777,6 +3843,7 @@ func _discard_current_recovery() -> bool:
 		set_note("Recovered draft could not be discarded: " + _messages(result.errors, "Retry later."))
 		return false
 	_recovery_digest = "missing"
+	toy_loads.put_draft("", {})
 	if is_instance_valid(_recovery_timer): _recovery_timer.stop()
 	_recovery_last.clear()
 	return true

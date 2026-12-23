@@ -1,0 +1,37 @@
+{
+ "format": "openrc-toy-parachute-models v1",
+ "blender": "5.3.0",
+ "blender_build": "02f0899d78e3",
+ "licence": "Original OpenRC work. No third-party model, texture or scan.",
+ "sources": {
+  "build_toys.py": "d5952574d832b76330c9896f5a1d1c1a6dce6b3dfd27fb1704252e09a943e340",
+  "toy_cloth.py": "6e3f85988df8bea8ede1d72d93e5154badb24058d2a0a79f6d4aa009317953c9",
+  "toy_models.py": "7f015170b5ecc506baaa6c4ee04706c7ef5f79379238b11605941b9bc51ea4bf"
+ },
+ "outputs": {
+  "toys.glb": "f0b95886806d1d2eb15d7e31d657f058626dfa3c8136fc87fcf5d44a52003305",
+  "toy_shapes.tres": "10abb227b279b63ae00bd741dafd5b64ec9483647d91baff72fd3950027844c0",
+  "toy_normals.tres": "412349f0e1d9fdf0cd0d02d8a16f5343db2613b84b04255c5126f251b5c48462",
+  "toys.png": "f7f4f1b9d3d4fbe86f58a18f48f9c2a6a404a40f625aca16ab82a207b70a7f85"
+ },
+ "triangles": {
+  "Pod": 842,
+  "Rolls": 440,
+  "Canopy": 800,
+  "Figure": 630,
+  "Far": 76
+ },
+ "vertices": {
+  "Pod": 638,
+  "Rolls": 336,
+  "Canopy": 509,
+  "Figure": 565,
+  "Far": 95
+ },
+ "shapes": {
+  "width": 512,
+  "keys": 32,
+  "figure_poses": 4,
+  "figure_columns": 431
+ }
+}

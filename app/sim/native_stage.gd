@@ -649,6 +649,8 @@ func install(session: Node) -> Callable:
 			_clear_disc = session._prop_disc
 			_clear_bank = session._lake_bank_bounds.duplicate()
 	_installed = true
+	if session.get("_carried_load") is PackedFloat64Array and not session._carried_load.is_empty():
+		_native.set_carried_load(session._carried_load)
 	return _reference_stage
 
 ## NK-11: the kernel's bindings of the installed session's own tick callbacks, prepared at every installation so a
@@ -765,6 +767,11 @@ func uninstall(session: Node) -> Callable:
 	_reach_size = -1
 	reason = "uninstalled"
 	return previous
+
+
+## FlightSession.set_carried_load, already checked: six values, or empty for none.
+func set_carried_load(values: PackedFloat64Array) -> bool:
+	return bool(_native.set_carried_load(values))
 
 
 ## Per-tick context, once per kernel tick after the pre-step: the aux the kernel installs, the inputs, the

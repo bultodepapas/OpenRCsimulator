@@ -78,6 +78,7 @@ Start here and open the guide for your task. Follow its linked contract, source 
 | Change or qualify contact, crashes and repair estimates | [Current behavior and owners](CRASH-DAMAGE-PLAN.md) · [Contact/presentation work and gates](plans/crash-realism.md) · [Assessment, recovery and economic qualification](plans/crash-damage-economics.md) |
 | Author damage and repair costs | [Damage and cost dossiers](aircraft/damage-cost-dossiers.md) |
 | Edit an aircraft or import a source model | [Workshop](AIRCRAFT-WORKSHOP.md) · [Creator](plans/aircraft-creator.md) · [ClearView player guide](../site/clearview-import-en.md) · [Phoenix aircraft](plans/phoenix-aircraft-import.md) |
+| Drop toy parachutes, or give an airplane a pod | [Toy parachutes](TOY-PARACHUTES.md) |
 | Design or qualify Flight Simulator import | [Proposed architecture and AC-FS work](plans/flight-simulator-aircraft-import.md) · [Automatic wizard and editing](plans/flight-simulator-import-wizard.md) · [Milestones, budgets and independent proof](plans/flight-simulator-import-milestones.md) |
 | Set up a radio or check stick response | [Radio setup](FIRST-LAUNCH.md#radio-setup) · [Controller diagnostics](TOOLS.md#radio-diagnostics) |
 | Change or qualify controller support | [Shared input and recovery contract](plans/controller-support.md) · [EdgeTX layout, rate ownership and remaining checks](plans/edgetx-airplane-controls.md) · [JETI identity, maintained switches and device evidence](plans/jeti-support.md) |

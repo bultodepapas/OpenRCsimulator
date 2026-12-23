@@ -405,6 +405,20 @@ def make_prescribed_stage():
     return finish(data)
 
 
+def make_toy_drop():
+    data = base("toy_drop")
+    weathers = [dict(name=name, ticks=12000, released=20, blocked=4, contacts=9, opened=9, on_ground=9, restored=10, carried=9,
+                     lost=1, slipped=1, in_tree=1, at_rest=1, in_water=1, sliding=1, freed=1) for name in sorted(builder.TOY_WEATHERS)]
+    flights = [dict(name=name, requested_ticks=72, ticks_run=72, crashed=False, complete=True, first_divergence=-1, fault="",
+                    over_circuit=0, owned_ticks=72, context_calls=72, stage_calls=288, backend="native", reason="",
+                    load_changed_flight=True) for name in sorted(builder.TOY_FLIGHTS)]
+    data["toy_drop"] = dict(weathers=weathers, flights=flights, refusals={str(i): True for i in range(36)})
+    comparisons(data, ("toy_answers", "toy_state", "toy_load", "toy_poses"), 72000)
+    comparisons(data, ("toy_release",), 144)
+    comparisons(data, ("rc_track_flight_tick",), 73 * len(flights))
+    return finish(data)
+
+
 class FamilyPromotion(unittest.TestCase):
     def fixtures(self):
         return {"propeller": make_other("propeller"), "electric": make_electric(),
@@ -415,7 +429,7 @@ class FamilyPromotion(unittest.TestCase):
                 "weather_stage": make_weather(True), "wake": make_other("wake"),
                 "wake_spatial": make_other("wake_spatial"), "gear": make_other("gear"),
                 "prescribed_stage": make_prescribed_stage(), "legacy_ground": make_legacy_ground(),
-                "rc_track": make_rc_track(),
+                "rc_track": make_rc_track(), "toy_drop": make_toy_drop(),
                 "electric_propeller_terms": make_electric_propeller_terms()}
 
     def test_complete_family_evidence_qualifies(self):
@@ -454,6 +468,7 @@ class FamilyPromotion(unittest.TestCase):
             "prescribed_stage": lambda d: d["prescribed_stage"]["cases"].pop(),
             "legacy_ground": lambda d: d["legacy_ground"]["cases"].pop(),
             "rc_track": lambda d: d["rc_track"]["flights"].pop(),
+            "toy_drop": lambda d: d["toy_drop"]["flights"][3].update(load_changed_flight=False),
             "electric_propeller_terms": lambda d: d["fwu20"]["grid"][0].update(mismatched=1),
         }
         for family in ("electric", "liquid", "glow"):

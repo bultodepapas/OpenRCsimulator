@@ -47,6 +47,21 @@
         "source": "Lamp to the wall behind it."
       }
     },
+    "toy_lantern": {
+      "label": "Toy parachute lantern",
+      "intensity": {
+        "value": 2,
+        "unit": "cd",
+        "kind": "estimated",
+        "source": "A bright LED keyring lamp of about 25 lm divided by 4 pi."
+      },
+      "pool_distance": {
+        "value": 0.5,
+        "unit": "m",
+        "kind": "estimated",
+        "source": "Lantern to the grass beside a landed toy."
+      }
+    },
     "pilot_lamp": {
       "label": "Pilot station lantern",
       "intensity": {

@@ -14,6 +14,11 @@
 # X8-02 install_assets.py --check pins the delivered licence bytes (LF) on Windows and Linux.
 /app/assets/aircraft/skywalker-x8/LICENSE.txt text eol=lf
 /app/assets/aircraft-notices/*.txt text eol=lf
+# The toy models' manifest pins generator and output bytes.
+/app/assets/toy_parachute/*.tres text eol=lf
+/app/assets/toy_parachute/*.import text eol=lf
+/tools/toy_parachute/*.py text eol=lf
+/tools/toy_parachute/manifest.json text eol=lf
 # Grass placement is compared byte-for-byte with its LF generator output.
 /app/data/fields/grass.json text eol=lf
 # The countryside bake hashes the scenery layout and compares its own output byte-for-byte.

@@ -85,7 +85,7 @@ python3 $S delete --root /path/to/scratch --list targets.txt --execute
 
 ## What the script cannot see
 
-- **Age** is the newest file date, or the date it arrived on this disk if that is later. `.git` and `__pycache__` do not count, because looking at a checkout changes them.
+- **Age** is the newest file date, or the date it arrived on this disk if that is later. `.git` and `__pycache__` do not count, because looking at a checkout changes them. A hard-linked file is dated by its content and its folder, because another tree that links it changes its other date.
 - **Use** covers command lines on every system. Windows does not show the working directory or open files. Without root, Linux and macOS hide other users' files.
 - **Value:** it reports `.blend`, video, document and archive files under `look:`, but it does not refuse them. That decision is yours.
 - **Space:** hard links and APFS clones share data, so the listed size can be much more than what is freed. Trust the free space.

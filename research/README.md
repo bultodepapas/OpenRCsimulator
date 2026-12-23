@@ -87,6 +87,7 @@ Folder names can differ between tools and reports. Use this map rather than rena
 | [camera-views](camera-views/) | [Camera audit](../docs/research/camera-views/CAM-AUD-2026-10-24/README.md), [CAM-23…27 fixes](../docs/research/camera-views/CAM-23-27/README.md), [CAM-02b/17/29](../docs/research/camera-views/CAM-02b-17-29/README.md), [CAM-06/06b/28](../docs/research/camera-views/CAM-06-28/README.md), [CAM-09](../docs/research/camera-views/CAM-09/README.md), [remaining plan](../docs/plans/camera-views.md) |
 | [field-world](field-world/) | [World evidence](../docs/research/field-world/), [current guide](../docs/FIELD-WORLD-PLAN.md) |
 | [dynamic-lighting](dynamic-lighting/photometric_audit.py) | [Lighting audit](../docs/research/dynamic-lighting/audit-2026-12-22.md), [plan](../docs/plans/dynamic-lighting.md) |
+| [toy-parachute](toy-parachute/) | [Descent and mount study](../docs/research/toy-parachute-2026-12-12.md), [design studies](../docs/research/toy-parachute-studies-2026-12-12.md), [plan](../docs/plans/toy-parachute-drop.md). `measure_seats.gd` measures pod seats on the current models |
 | [time-of-day](time-of-day/) | [TOD evidence](../docs/research/time-of-day-investigations/), [current guide](../docs/LIGHTING.md) |
 | [RC airfield field comparisons](rc-airfield-wind/field/README.md) | [Turbulence, terrain and pilot exercises](../docs/plans/rc-airfield-wind.md) |
 | [wind](wind/) | [Wind evidence](../docs/WIND-ATMOSPHERE-REFERENCE.md#evidence-wind-implementation), [current guide](../docs/WIND-ATMOSPHERE-REFERENCE.md) |

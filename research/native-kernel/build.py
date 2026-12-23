@@ -216,7 +216,7 @@ VERIFICATIONS = {
     "weather_stage": "weather-stage-[0-9]*.json", "wake": "wake-[0-9]*.json",
     "wake_spatial": "wake-spatial-[0-9]*.json", "gear": "gear-[0-9]*.json",
     "prescribed_stage": "prescribed-stage-[0-9]*.json", "legacy_ground": "legacy-ground-[0-9]*.json",
-    "rc_track": "rc-track-[0-9]*.json",
+    "rc_track": "rc-track-[0-9]*.json", "toy_drop": "toy-drop-[0-9]*.json",
     "negative_control": "stage_mutant-[0-9]*.json",
 }
 ORACLE_SCRIPTS = {
@@ -224,7 +224,7 @@ ORACLE_SCRIPTS = {
     **{name: name + "_oracle.gd" for name in (
         "propeller", "electric", "electric_stage", "liquid", "liquid_stage", "glow", "glow_stage",
         "helicopter", "helicopter_stage", "weather", "weather_stage", "wake", "wake_spatial", "gear",
-        "prescribed_stage", "legacy_ground", "rc_track", "electric_propeller_terms")},
+        "prescribed_stage", "legacy_ground", "rc_track", "toy_drop", "electric_propeller_terms")},
     "negative_control": "stage_oracle.gd",
 }
 ORACLE_ARGUMENTS = {
@@ -238,7 +238,7 @@ ORACLE_ARGUMENTS = {
     "weather_stage": "--states 12000 --option ticks=64 --option include-spatial=true",
     "prescribed_stage": "--states 250 --option ticks=64", "legacy_ground": "--states 1200 --option ticks=64",
     "electric_propeller_terms": "--states 200 --option ticks=64",
-    "rc_track": "--states 1000 --option ticks=72",
+    "rc_track": "--states 1000 --option ticks=72", "toy_drop": "--states 12000 --option ticks=72",
 }
 MIN_TRAJECTORY_TICKS = 960
 MIN_STAGE_STATES = 10000
@@ -270,6 +270,14 @@ CIRCUIT_FLIGHTS = {"wheel", "electric", "electric-wing", "liquid-gas", "liquid-t
 CIRCUIT_REGIMES = {"low-pass", "ground", "impact"}
 CIRCUIT_REFUSALS = {"unknown_key", "unknown_ramp_key", "unknown_mound_key", "unknown_access_key", "format", "layout",
                     "missing_radius", "text_height", "nan_center", "missing_access", "too_many_ramps", "diagonal"}
+# TPD-11/18: toy_drop_oracle.gd. The toys' law is bound to the evidence here and not to REFERENCE_SOURCES: an edit to
+# it must not take the airplane's native stage away.
+TOY_HARNESS = ["research/native-kernel/rc_track_oracle.gd", "research/native-kernel/legacy_ground_oracle.gd",
+               "research/native-kernel/weather_stage_oracle.gd",
+               "app/accessories/parachute/toy_parachute.gd", "app/accessories/parachute/toy_shapes.gd"]
+TOY_WEATHERS = {"calm", "gusts", "spatial-gusty", "thermal", "band", "turbulence"}
+TOY_FLIGHTS = {family + "/" + regime for family in CIRCUIT_FLIGHTS for regime in ("low-pass", "ground")} | {
+    family + "/low-pass/spatial" for family in CIRCUIT_FLIGHTS - {"legacy", "prescribed"}}
 TRAJECTORY_CASES = {"trim", "runway", "maneuver", "takeoff", "lake"}
 # trajectory.gd injects each fault after 1,200 healthy ticks; its report records the expected rejection branch.
 FAULT_REASONS = {
@@ -874,6 +882,27 @@ def _rc_track_verification(data: dict, components: dict) -> None:
              "missing circuit flight comparisons")
 
 
+def _toy_drop_verification(data: dict, components: dict) -> None:
+    evidence = data["toy_drop"]
+    weathers = _named(evidence["weathers"], TOY_WEATHERS)
+    for name, row in weathers.items():
+        _require(_positive(row["ticks"], 12000) and all(_positive(row[field]) for field in
+                 ("released", "blocked", "contacts", "opened", "on_ground", "restored", "carried")), "incomplete toy drops: " + name)
+    _require(all(sum(row[field] for row in weathers.values()) > 0 for field in
+                 ("lost", "slipped", "in_tree", "at_rest", "in_water", "sliding", "freed")), "a toy state was never reached")
+    ticks = sum(row["ticks"] for row in weathers.values())
+    _counts(components, ("toy_answers", "toy_state", "toy_load"), ticks)
+    _counts(components, ("toy_release",), sum(row["released"] + row["blocked"] for row in weathers.values()))
+    _require(components["toy_poses"]["count"] >= ticks // 8, "missing toy poses")
+    _require(len(evidence["refusals"]) >= 36 and all(value is True for value in evidence["refusals"].values()),
+             "a malformed toy load or state was accepted")
+    flights = _named(evidence["flights"], TOY_FLIGHTS)
+    for name, row in flights.items():
+        _require(_circuit_flight_ok(row | {"over_circuit": 1}) and row["backend"] == "native" and row["reason"] == ""
+                 and row["load_changed_flight"] is True, "incomplete carried flight: " + name)
+    _counts(components, ("rc_track_flight_tick",), sum(row["ticks_run"] + 1 for row in flights.values()))
+
+
 def _prescribed_stage_verification(data: dict, components: dict) -> None:
     evidence = data["prescribed_stage"]
     cases = _named(evidence["cases"], {mode + "/" + weather for mode in PRESCRIBED_MODES for weather in FAMILY_WEATHER})
@@ -1065,6 +1094,8 @@ def _extended_verification(key: str, data: dict, components: dict) -> str:
             _legacy_ground_verification(data, components)
         elif key == "rc_track":
             _rc_track_verification(data, components)
+        elif key == "toy_drop":
+            _toy_drop_verification(data, components)
         elif key == "prescribed_stage":
             _prescribed_stage_verification(data, components)
         elif key in {"electric_stage", "liquid_stage", "glow_stage"}:
@@ -1355,6 +1386,7 @@ def find_verification(key: str, pattern: str, binary_sha256: str, sources: dict[
                 harness += ["research/native-kernel/electric_stage_oracle.gd", "research/native-kernel/electric_oracle.gd"]
             if key == "helicopter_stage": harness.append("research/native-kernel/helicopter_oracle.gd")
             if key == "rc_track": harness.append("research/native-kernel/legacy_ground_oracle.gd")
+            if key == "toy_drop": harness += TOY_HARNESS
             if key == "wake_spatial": harness += ["research/native-kernel/weather_oracle.gd", "research/native-kernel/wake_oracle.gd"]
             if any(data["harness_sources"].get(name) != sha256_file(ROOT / name) for name in harness):
                 continue

@@ -105,6 +105,8 @@ The headings below preserve incoming links. Each opens its authoritative subject
 
 ### [Rigging offsets and loaded servos are different models](decisions/flight-sessions.md#rigging-offsets-and-loaded-servos-are-different-models)
 
+### [Something the airplane carries is an input, not part of its mass](decisions/flight-sessions.md#something-the-airplane-carries-is-an-input-not-part-of-its-mass)
+
 ### [Resolve random scenarios and failures before advancing physics](decisions/flight-sessions.md#resolve-random-scenarios-and-failures-before-advancing-physics)
 
 ### [Race state commits with the physics tick](decisions/drone-racing.md#race-state-commits-with-the-physics-tick)

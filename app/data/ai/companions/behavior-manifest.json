@@ -12,11 +12,11 @@
     "res://ai/companions/profile_loader.gd": "464bae461d41e6bdc992d239d4b4a9bee2c733981e0990199a0352d942ac5719",
     "res://ai/companions/seed_allocator.gd": "c1a7c3d95816cec771c4c8f9d3bd5268e6428f66f0025d1b6674336ac5e954a1",
     "res://ai/companions/static_trajectory.gd": "254792af7678f6ebb56be605ffecf241f72efcf2bad75dc8f424a31135c0f8a2",
-    "res://app_root.gd": "a1c183c9a0c5b873cba60eebf9effaee484600691d21be6b92e008a497fe1474",
+    "res://app_root.gd": "d14ded4b56a572ebd1d86b1d3251515d9a9622087766fb625a89aea473f7951a",
     "res://data/field_loader.gd": "3b6f797fa1a85f235a48eb1f3c5069d244ece212c6c1c2f21b3921ac749419e1",
     "res://data/lake_loader.gd": "793ade2b5c65695491489bb10cacf3562ca44488353c492fcf8551ddf1da51e6",
-    "res://main.gd": "883e881228cacb589f312ec82f5d34dbbcfcebfe53d5515e97f63dd144c4106c",
-    "res://scenery/collision_world.gd": "264e2a688098c3ae2dc64116e190c7d08faef5d6e401d9244f2df3861a3bcba3",
-    "res://workshop/strict_json.gd": "e0ef60d0d2fe9d0a4ed98df25d1dd684462fbc0db813a2da8ab14e41eb0d25c5"
+    "res://main.gd": "a9f50d1734bf439cccf224f1b83eaf6b18949ae0c5a32dd384ab98f7492e03bc",
+    "res://scenery/collision_world.gd": "e3d3373cbf1f9d9ce9757550e16c9e6f63fbe06b75ee1a1387cc67df2ea0d64b",
+    "res://workshop/strict_json.gd": "494d9fa9aa920e1ee00acc96c62e70091c5489778a6d19aa31019aec2692302d"
   }
 }

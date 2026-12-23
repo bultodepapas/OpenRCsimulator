@@ -129,6 +129,7 @@ A visible lamp has two parts: a **lens or halo** drawn by a shader, which lights
 | Helicopter and race course | [heli_night_lights.gd](../app/render/rotor/heli_night_lights.gd) · [race_course_visual.gd](../app/vehicles/multirotor/race_course_visual.gd) |
 | Field floods, runway, clubhouse | [airfield_lighting.gd](../app/render/landscape_upgrade/airfield_lighting.gd) · [runway_lamps.gd](../app/render/landscape_upgrade/runway_lamps.gd) · [club_fixtures.gd](../app/render/landscape_upgrade/club_fixtures.gd) |
 | Drone race ground: baked mast light, gate light computed from the LED frames, one real lamp for the nearest vehicle | [race_venue_view.gd](../app/render/race_venue/race_venue_view.gd) · [light.gdshaderinc](../app/render/race_venue/light.gdshaderinc) |
+| Lantern under the lowest [toy parachute](plans/toy-parachute-drop.md), Forward+ only | [toy_parachute_light.gd](../app/render/toy_parachute_light.gd) |
 | Campfire, crash fire, lightning | [campfire.gd](../app/render/world/campfire.gd) · [effects.gd](../app/render/crash/effects.gd) · [lightning.gd](../app/render/weather/lightning.gd) |
 
 **How many are drawn.** **Settings → Graphics → Scene lights** sets the level. The [policy](../app/render/lighting/scene_light_policy.gd) holds a limit per renderer and the [selector](../app/render/lighting/scene_light_selector.gd) ranks field and aircraft lamps; other lamps only take up slots. [Levels and open work](plans/local-lights.md)

@@ -60,9 +60,10 @@ const PROFILE_KIND_CHOICES: Array[Dictionary] = [
 ]
 const CHANNELS: Array[String] = ["roll", "pitch", "yaw", "throttle"]
 const CHANNEL_LABELS: Dictionary = {"roll": "Roll", "pitch": "Pitch", "yaw": "Yaw", "throttle": "Throttle"}
-const AUX_CHANNELS: Array[String] = ["smoke", "flaps", "gear", "rates", "arm", "flight_mode"]
+const AUX_CHANNELS: Array[String] = ["smoke", "flaps", "gear", "rates", "arm", "flight_mode", "toy_release"]
 const AUX_CHANNEL_LABELS: Dictionary = {"smoke": "Smoke", "flaps": "Flaps", "gear": "Landing gear",
-	"rates": "Dual-rate switch (simulated rates)", "arm": "Arm (FPV quad)", "flight_mode": "Flight mode (FPV quad)"}
+	"rates": "Dual-rate switch (simulated rates)", "arm": "Arm (FPV quad)", "flight_mode": "Flight mode (FPV quad)",
+	"toy_release": "Toy parachutes"}
 const AUX_LEGACY_ARM_HINT := "This profile arms the quad from the Landing gear switch. Assign Arm to make it explicit."
 ## UI-15-UX-03: full-screen workspace (menu-redesign safe inset at 1080p); beyond SPAN the text column stops growing.
 const WORKSPACE_INSET := 48.0
@@ -1916,7 +1917,7 @@ func _action_category(definition: Dictionary) -> int:
 	var action_id := str(definition.id)
 	if action_id.begins_with("camera_") or action_id == "view_reset":
 		return 2
-	if action_id in ["smoke_toggle", "flaps_up", "flaps_down", "flaps_cycle", "gear_toggle"]:
+	if action_id in ["smoke_toggle", "flaps_up", "flaps_down", "flaps_cycle", "gear_toggle", "toy_release"]:
 		return 3
 	if str(definition.context) in ["menu", "both"]:
 		return 4

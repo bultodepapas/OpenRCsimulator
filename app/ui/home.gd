@@ -38,6 +38,7 @@ const FailureConfig := preload("res://failures/config.gd")
 const CustomSkin := preload("res://aircraft/custom_skin.gd")
 const AirplaneBuilder := preload("res://render/airplane.gd")
 const HomePaints := preload("res://app_state/home_paints.gd")
+const Parachutes := preload("res://ui/home_parachutes.gd") # TPD-14a
 
 ## The Fly button was pressed (emitted once: further presses are ignored while the flight starts).
 signal fly_requested
@@ -53,6 +54,8 @@ signal multirotor_requested
 ## UI-39: the player chose a non-aircraft vehicle (a roster id); the owner remembers it and calls set_activity().
 signal activity_requested(id: String)
 signal workshop_requested(from: Control)
+## TPD-14a: open the Workshop on Flight setup, where each toy has its own size and colours.
+signal toy_workshop_requested(from: Control)
 signal landing_practice_requested(direction: String)
 signal natural_random_requested(from: Control)
 signal failures_requested(from: Control)
@@ -242,6 +245,9 @@ var _notice_scroll_from_action := false
 var _field_card: PanelContainer
 var _field_rows: VBoxContainer
 var _field_heading: Label
+## TPD-14a: the toy parachutes under Field & weather. Opening its options folds the field rows into this one button.
+var parachutes: Parachutes
+var _field_fold: Button
 var _change_aircraft: Button
 var _conditions_row: GridContainer
 var _nav_buttons: Array[Button] = []
@@ -503,6 +509,16 @@ func _init() -> void:
 	_field_heading = _label("Field & weather", "SectionLabel")
 	_field_heading.uppercase = true
 	_field_rows.add_child(_field_heading)
+	_field_fold = _button("Field & weather", "HomeChoice")
+	_field_fold.name = "UnfoldField"
+	_field_fold.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_field_fold.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_field_fold.hide()
+	Widgets.mark_row(_field_fold, "open")
+	_field_fold.pressed.connect(func() -> void:
+		parachutes.close_options()
+		landscape_button.grab_focus())
+	_field_rows.add_child(_field_fold)
 	_conditions_row = GridContainer.new()
 	_conditions_row.name = "FlightConditions"
 	_conditions_row.columns = 1
@@ -564,6 +580,16 @@ func _init() -> void:
 	# UI-40q: the quick choices first, then the two editors; in the compact two-column grid they share a row.
 	_conditions_row.add_child(weather_button)
 	_conditions_row.add_child(_landscape_import_button)
+	parachutes = Parachutes.new()
+	parachutes.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	parachutes.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	parachutes.opened_changed.connect(_fold_field)
+	parachutes.workshop_requested.connect(func(from: Control) -> void: toy_workshop_requested.emit(from))
+	add_child(parachutes)
+	_field_card.resized.connect(_stack_parachutes)
+	parachutes.item_rect_changed.connect(func() -> void:
+		if not parachutes.in_place and parachutes.row.has_focus():
+			_ensure_scrolled_focus.call_deferred())
 	control_label = _label("", "SecondaryLabel", false)
 	control_label.name = "FlightInputSummary"
 	control_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -1333,7 +1359,9 @@ func _on_back_requested() -> void:
 	elif not _pages[0].visible:
 		_select_page(0)
 		_focus_launch_action()
-	elif focused != null and _field_rows.is_ancestor_of(focused):
+	elif parachutes.is_open() and focused != null and parachutes.is_ancestor_of(focused):
+		parachutes.close_options()
+	elif focused != null and (_field_rows.is_ancestor_of(focused) or parachutes.is_ancestor_of(focused)):
 		_focus_launch_action()
 	elif _flight_details.visible:
 		_toggle_flight_details()
@@ -1432,7 +1460,7 @@ func _select_page(index: int) -> void:
 		_page_buttons[i].set_pressed_no_signal(i == selected)
 		if i == selected:
 			for label: Label in _pages[i].find_children("*", "Label", true, false):
-				if label == aircraft_count_label:
+				if label == aircraft_count_label or parachutes.owns_layout(label):
 					continue
 				label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 				label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1592,7 +1620,8 @@ func _apply_responsive_layout() -> void:
 	# Large text needs room to wrap inside the bounded rail. Save each button's authored wrap mode so a live
 	# return to normal text restores its original presentation, including after a language change.
 	for button: Button in find_children("*", "Button", true, false):
-		if button == language_button or button == settings_button or (update_notice != null and update_notice.is_ancestor_of(button)):
+		if button == language_button or button == settings_button or (update_notice != null and update_notice.is_ancestor_of(button)) \
+				or parachutes.owns_layout(button):
 			continue
 		if not button.has_meta(HOME_AUTOWRAP_META):
 			button.set_meta(HOME_AUTOWRAP_META, button.autowrap_mode)
@@ -1693,6 +1722,8 @@ func _apply_responsive_layout() -> void:
 		_set_responsive_font(button, 20 if compact else UiTheme.SIZE.nav)
 	if large_text:
 		for label: Label in _page_host.find_children("*", "Label", true, false):
+			if parachutes.owns_layout(label):
+				continue
 			label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_set_responsive_font(aircraft_name_label, 20 if compact else 28)
@@ -1754,10 +1785,65 @@ func _place_field_setup(viewport_size: Vector2, margin: float, compact: bool, la
 	for row: Button in [wind_button, time_button, weather_button, _landscape_import_button]:
 		var left_column := not compact or row == wind_button or row == weather_button
 		row.focus_neighbor_left = row.get_path_to(entry) if split and left_column else NodePath()
+	_place_parachutes(split, compact, large_text, entry)
+
+
+## TPD-14a. The card follows the field: under it beside the airplane, or as one row after it on the Flight page.
+func _place_parachutes(split: bool, compact: bool, large_text: bool, entry: Button) -> void:
+	var parent: Control = self if split else _pages[0]
+	if parachutes.in_place != split or parachutes.get_parent() != parent:
+		var focused := get_viewport().gui_get_focus_owner()
+		var restore := focused != null and parachutes.is_ancestor_of(focused)
+		parachutes.set_in_place(split)
+		if parachutes.get_parent() != parent:
+			parachutes.reparent(parent, false)
+			parent.move_child(parachutes, (_field_card if split else _field_rows).get_index() + 1)
+			if split:
+				parachutes.set_anchors_preset(Control.PRESET_TOP_RIGHT) # the page's container moved the anchors
+		if restore:
+			parachutes.row.grab_focus()
+			_ensure_scrolled_focus.call_deferred()
+	parachutes.visible = parachutes.offered() and (not split or _pages[0].visible)
+	if split:
+		parachutes.offset_left = _field_card.offset_left
+		parachutes.offset_right = _field_card.offset_right
+	for button: Button in parachutes.rows():
+		_set_compact_action_density(button, compact and not large_text)
+		_set_responsive_font(button, 18 if compact else UiTheme.SIZE.button)
+		button.custom_minimum_size.y = 34.0 if compact else 42.0
+		button.focus_neighbor_left = button.get_path_to(entry) if split and button.get_parent() is VBoxContainer else NodePath()
+	for label: Label in parachutes.small_texts():
+		_set_responsive_font(label, 16 if compact else UiTheme.SIZE.small)
+	_set_compact_action_density(_field_fold, compact and not large_text)
+	_set_responsive_font(_field_fold, 18 if compact else UiTheme.SIZE.button)
+	_fold_field()
+
+
+func _fold_field() -> void:
+	var folded := parachutes.is_open() and parachutes.in_place
+	var focused := get_viewport().gui_get_focus_owner() if is_inside_tree() else null
+	_field_fold.visible = folded
+	_field_heading.visible = parachutes.in_place and not folded
+	landscape_button.visible = not folded
+	_conditions_row.visible = not folded
+	if focused == _field_fold and not folded:
+		landscape_button.grab_focus()
+	if is_inside_tree():
+		for header_button: Button in [language_button, settings_button]:
+			header_button.focus_neighbor_bottom = header_button.get_path_to((_field_fold if folded else landscape_button)
+				if _field_card.visible else _page_buttons[0])
+	_stack_parachutes()
+
+
+func _stack_parachutes() -> void:
+	if parachutes.in_place:
+		parachutes.offset_top = _field_card.offset_top + _field_card.size.y + 12.0
+		parachutes.offset_bottom = parachutes.offset_top
 
 
 ## Called after a guarded flight departure, once the new Home owns focus.
 func focus_time_of_day() -> void:
+	parachutes.close_options()
 	if is_inside_tree() and _active and time_button.is_visible_in_tree():
 		time_button.grab_focus()
 		_ensure_scrolled_focus.call_deferred()
@@ -2033,6 +2119,8 @@ func _refresh_statistics_summary() -> void:
 func set_active(active: bool) -> void:
 	var returning := active and not _active
 	super(active)
+	if returning:
+		parachutes.reload() # the Workshop edits the same load
 	if returning and statistics_service != null and (statistics_service.revision != _statistics_card_revision
 			or selected_id() != _last_statistics_vehicle):
 		_refresh_statistics_summary()
@@ -2069,6 +2157,7 @@ func set_activity(id: String) -> void:
 ## Shows the selected vehicle on the card, catalog and launch controls.
 func _refresh_selection() -> void:
 	_refresh_statistics_summary()
+	parachutes.show_aircraft(aircraft_id if _airplane_selected() else "")
 	var focused_catalog_index := -1
 	for index in _catalog_buttons.size():
 		if _catalog_buttons[index].has_focus():
@@ -2134,6 +2223,8 @@ func set_preview_state(state: String) -> void:
 	for label: Label in [aircraft_preview_label, _catalog_preview_label]:
 		label.text = "Loading aircraft preview…" if state == "loading" else "Aircraft preview could not be loaded."
 		label.visible = state != "ready"
+	if state == "ready":
+		parachutes.sync_pod.call_deferred()
 
 
 ## The pilot's explicit start for the selected vehicle class (remembered for that class).

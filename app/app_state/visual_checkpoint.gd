@@ -13,6 +13,8 @@ const PHYSICS_FORMAT_SPATIAL: String = "openrc-flight-checkpoint v12"
 ## D6-TRIM-01: an out-of-trim airframe wraps any supported flight checkpoint, outermost.
 const PHYSICS_FORMAT_AIRFRAME: String = "openrc-flight-checkpoint v13"
 const PHYSICS_FORMAT_NATIVE: String = "openrc-flight-checkpoint v14"
+## TPD-18: a load hanging on the airplane wraps the airframe's checkpoint, inside the native one.
+const PHYSICS_FORMAT_CARRIED: String = "openrc-flight-checkpoint v17"
 
 const FORMAT: String = "openrc-visual-checkpoint v1"
 const FORMAT_PROGRESSING: String = "openrc-visual-checkpoint v2"
@@ -169,6 +171,20 @@ static func _physics_tick(raw: Variant) -> Dictionary:
 		return _physics_tick(unwrapped)
 	if checkpoint.has("stage_backend") or checkpoint.has("stage_physics_format"):
 		return {"ok": false, "errors": ["stage identity requires a native checkpoint"]}
+	if format_value == PHYSICS_FORMAT_CARRIED:
+		var carried_inner: Variant = checkpoint.get("carried_physics_format")
+		var held: Variant = checkpoint.get("carried_load")
+		if typeof(carried_inner) != TYPE_STRING or carried_inner == PHYSICS_FORMAT_CARRIED \
+				or not held is PackedFloat64Array or held.size() != 6 \
+				or not Array(held).all(func(value: float) -> bool: return is_finite(value)):
+			return {ok = false, errors = ["carried load checkpoint has an invalid physics format or load"]}
+		var unwrapped: Dictionary = checkpoint.duplicate(true)
+		unwrapped.format = carried_inner
+		unwrapped.erase("carried_physics_format")
+		unwrapped.erase("carried_load")
+		return _physics_tick(unwrapped)
+	if checkpoint.has("carried_load") or checkpoint.has("carried_physics_format"):
+		return {ok = false, errors = ["a carried load requires its own checkpoint format"]}
 	if format_value == PHYSICS_FORMAT_AIRFRAME:
 		var airframe_inner: Variant = checkpoint.get("airframe_physics_format")
 		if typeof(airframe_inner) != TYPE_STRING or airframe_inner == PHYSICS_FORMAT_AIRFRAME \

@@ -348,7 +348,7 @@ func _run() -> void:
 			"throttle_cut", "lights_cycle", "rates_toggle", "helicopter_arm", "helicopter_hold", "helicopter_mode", "helicopter_trainer"],
 		["camera_cycle", "view_reset", "camera_previous", "camera_pilot", "camera_chase", "camera_orbit",
 			"camera_zoom_in", "camera_zoom_out", "camera_auto_zoom"],
-		["smoke_toggle", "flaps_up", "flaps_down", "flaps_cycle", "gear_toggle"],
+		["smoke_toggle", "flaps_up", "flaps_down", "flaps_cycle", "gear_toggle", "toy_release"],
 		["accept", "back", "navigate_up", "navigate_down", "navigate_left", "navigate_right", "pause", "calibrate"],
 	]
 	for index in range(1, expected.size()):

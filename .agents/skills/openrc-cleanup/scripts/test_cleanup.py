@@ -85,6 +85,23 @@ class Cleanup(unittest.TestCase):
         os.utime(self.old / "sub/a.txt", (recent, recent))
         self.refused(self.old, "newest file is")
 
+    @unittest.skipIf(os.name == "nt", "Windows keeps the creation time")
+    def test_hard_links(self):
+        """Another tree that links the same file changes its ctime, but does not make this tree recent."""
+        sys.path.insert(0, str(HERE))
+        sys.dont_write_bytecode = True
+        import cleanup
+        source = self.old / "sub/a.txt"
+        os.utime(source, (1, 1))
+        time.sleep(1.1)
+        before = source.stat().st_ctime
+        copy = self.root / "copy"
+        copy.mkdir()
+        os.link(source, copy / "a.txt")
+        self.assertGreater(source.stat().st_ctime, before)
+        self.assertLessEqual(cleanup.Scan(self.old).newest, before)
+        self.assertGreater(cleanup.Scan(copy).newest, before)  # The new tree itself is recent.
+
     def test_git_dates_do_not_count(self):
         folder = self.repo()
         recent = time.time() + 360000

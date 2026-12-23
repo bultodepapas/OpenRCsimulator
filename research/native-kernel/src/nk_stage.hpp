@@ -86,6 +86,9 @@ struct TickContext {
 	bool capture_preview = false;
 	std::array<R, 13> preview_body{};
 	std::vector<R> preview_values;
+	// FlightSession.set_carried_load: a world force at a body point, held until it is set again.
+	bool carried = false;
+	std::array<R, 3> carried_force{}, carried_arm{};
 	// Allocated for the validated gear layout at preparation, then reused for
 	// every stage of the session. A kernel instance has one tick owner.
 	mutable std::vector<double> ground_anchors;
@@ -224,6 +227,22 @@ inline bool stage_ground(const R *s, const StageModel &m, const TickContext &ctx
 			}
 			has_hull = true;
 		}
+	}
+	if (ctx.carried) {
+		const R inverse[4] = {s[6], -s[7], -s[8], -s[9]};
+		const std::array<R, 3> f = q_rotate3(inverse, ctx.carried_force.data());
+		const std::array<R, 3> &arm = ctx.carried_arm;
+		const R load[6] = {f[0], f[1], f[2], arm[1] * f[2] - arm[2] * f[1], arm[2] * f[0] - arm[0] * f[2],
+			arm[0] * f[1] - arm[1] * f[0]};
+		for (int i = 0; i < 6; ++i) {
+			if (!is_finite(load[i])) return false;
+#ifdef NK_MUTATION
+			hull[i] = has_hull ? load[i] * (1.0 + 1.0e-15) + hull[i] : load[i] * (1.0 + 1.0e-15); // negative control
+#else
+			hull[i] = has_hull ? hull[i] + load[i] : load[i];
+#endif
+		}
+		has_hull = true;
 	}
 	if (L.wheel_count == 0) {
 		if (value_count != L.wheel_index) return false;

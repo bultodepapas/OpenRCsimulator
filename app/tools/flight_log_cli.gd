@@ -317,6 +317,13 @@ func _run() -> void:
 	file.seek(8)
 	Log.read_packet(file) # already validated in the first pass
 	var observer: RefCounted = Log.new(flight) if flight != null else null
+	# TPD-15b: loaded only for a log with toy parachutes. An open-loop candidate flies elsewhere, so they are left out.
+	var toys: RefCounted = null
+	if flight != null and checked.events.any(func(event: Dictionary) -> bool: return event.kind.begins_with("toy_")):
+		toys = load("res://accessories/parachute/toy_log.gd").Replay.new(checked.events, checked.get("events_omitted", 0))
+		if options.has("candidate"):
+			report.toys = {ok = false, error = "Toy parachutes are not repeated with a candidate airplane.", digests_compared = 0, backend = ""}
+			toys = null
 	var first := true
 	var error := ""
 	while file.get_position() < file.get_length():
@@ -349,6 +356,11 @@ func _run() -> void:
 			if flight != null and not options.has("candidate"):
 				error = disagreement(row, output)
 				if not error.is_empty(): break
+			if toys != null:
+				toys.at(flight, row.tick)
+				if toys.needed() and not toys.error.is_empty():
+					error = "This flight carried toy parachutes with Realism and they could not be repeated: " + toys.error
+					break
 			if not header.layout.has("flap_mix"):
 				output.erase("flap_mix")
 				output.erase("flap_mix_owner")
@@ -359,6 +371,8 @@ func _run() -> void:
 		error = "CSV write failed; discard incomplete output."
 	csv.close()
 	file.close()
+	if toys != null:
+		report.toys = toys.report()
 	if flight != null: flight.free()
 	if error.is_empty() and FileAccess.get_sha256(options.log) != report.source_sha256:
 		error = "Source changed during export/replay. Discard CSV."

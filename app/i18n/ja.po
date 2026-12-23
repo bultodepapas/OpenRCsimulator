@@ -14639,3 +14639,201 @@ msgstr "オン＋反射光"
 
 msgid "Requires High graphics and a restart. Bounce adds local indirect light at extra GPU cost."
 msgstr "高画質設定と再起動が必要です。反射光は局所的な間接照明を加え、GPU 負荷が増えます。"
+
+msgid "Add parachutes"
+msgstr "パラシュートを追加"
+
+msgid "Parachutes"
+msgstr "パラシュート"
+
+msgid "1 parachute"
+msgstr "パラシュート 1個"
+
+msgid "%d parachutes"
+msgstr "パラシュート %d個"
+
+msgid "Realism on"
+msgstr "リアル設定オン"
+
+msgid "Realism"
+msgstr "リアル設定"
+
+msgid "Toys"
+msgstr "おもちゃ"
+
+msgid "Drop"
+msgstr "投下"
+
+msgid "One by one"
+msgstr "1個ずつ"
+
+msgid "All together"
+msgstr "まとめて"
+
+msgid "Lights"
+msgstr "ライト"
+
+msgid "Fewer parachutes"
+msgstr "パラシュートを減らす"
+
+msgid "More parachutes"
+msgstr "パラシュートを増やす"
+
+msgid "Bright"
+msgstr "ビビッド"
+
+msgid "Ocean"
+msgstr "オーシャン"
+
+msgid "Forest"
+msgstr "フォレスト"
+
+msgid "Candy"
+msgstr "キャンディ"
+
+msgid "+%d g and a little drag. Lighter after each drop."
+msgstr "+%d g と少しの空気抵抗。投下するたびに軽くなります。"
+
+msgid "Too heavy for this airplane: the load is above 15% of its weight."
+msgstr "この飛行機には重すぎます。積載が機体重量の15 %を超えています。"
+
+msgid "Press %s to drop"
+msgstr "%s キーで投下"
+
+msgid "Saved by a newer version. Changes last for this session only."
+msgstr "新しいバージョンで保存されています。変更はこのセッションでのみ有効です。"
+
+msgid "Increase the aircraft size to fit the parachute pod."
+msgstr "パラシュートポッドを取り付けるには機体を大きくしてください。"
+
+msgid "Too little ground clearance for the pod"
+msgstr "地上高が足りず、ポッドを付けられません"
+
+msgid "This airplane lands on its belly"
+msgstr "この飛行機は胴体で着陸します"
+
+msgid "No place measured for the pod yet"
+msgstr "ポッドの取り付け位置はまだ測定されていません"
+
+msgid "Imported aircraft cannot carry it"
+msgstr "インポートした機体には搭載できません"
+
+msgid "Number of parachutes"
+msgstr "パラシュートの数"
+
+msgid "Parachute lights"
+msgstr "パラシュートのライト"
+
+msgid "Release all in sequence"
+msgstr "すべて順番に投下"
+
+msgid "Open hatch in preview"
+msgstr "プレビューでハッチを開く"
+
+msgid "Edit parachute"
+msgstr "パラシュートを編集"
+
+msgid "Primary color"
+msgstr "メインカラー"
+
+msgid "Alternate color"
+msgstr "交互に使う色"
+
+msgid "Preview canopy"
+msgstr "傘体をプレビュー"
+
+msgid "Reset parachute"
+msgstr "パラシュートをリセット"
+
+msgid "Toy parachutes"
+msgstr "おもちゃのパラシュート"
+
+msgid "Toy parachutes need an airplane that can carry the pod."
+msgstr "おもちゃのパラシュートには、ポッドを搭載できる飛行機が必要です。"
+
+msgid "Aircraft build exported. Its toy parachutes are not included."
+msgstr "機体設定をエクスポートしました。おもちゃのパラシュートは含まれません。"
+
+msgid "Parachutes %d/%d"
+msgstr "パラシュート %d/%d"
+
+msgid "Release one"
+msgstr "1個ずつ投下"
+
+msgid "Release all"
+msgstr "すべて投下"
+
+msgid "Opening"
+msgstr "開いています"
+
+msgid "Closing"
+msgstr "閉じています"
+
+msgid "Empty"
+msgstr "空"
+
+msgid "Toy drop unavailable"
+msgstr "投下できません"
+
+msgid "Toy %d landed"
+msgstr "おもちゃ%dが着地しました"
+
+msgid "Toy %d is stuck in a tree"
+msgstr "おもちゃ%dが木に引っかかりました"
+
+msgid "Toy %d fell out of the tree"
+msgstr "おもちゃ%dが木から落ちました"
+
+msgid "Toy %d is on a roof"
+msgstr "おもちゃ%dが屋根に乗りました"
+
+msgid "Toy %d is on a vehicle"
+msgstr "おもちゃ%dが車に乗りました"
+
+msgid "Toy %d is floating in the water"
+msgstr "おもちゃ%dが水に浮いています"
+
+msgid "Toy %d is on top of something"
+msgstr "おもちゃ%dが何かの上に乗りました"
+
+msgid "Toy %d drifted away"
+msgstr "おもちゃ%dが流されていきました"
+
+msgid "%d on the ground"
+msgstr "地上 %d"
+
+msgid "%d in a tree"
+msgstr "木の上 %d"
+
+msgid "%d on a roof"
+msgstr "屋根 %d"
+
+msgid "%d in the water"
+msgstr "水上 %d"
+
+msgid "%d lost"
+msgstr "紛失 %d"
+
+msgid "%d on top of something"
+msgstr "物の上 %d"
+
+msgid "Release toy parachute"
+msgstr "おもちゃのパラシュートを投下"
+
+msgid "Parachutes were left behind: %s"
+msgstr "パラシュートは搭載されませんでした：%s"
+
+msgid "this flight does not support toys"
+msgstr "このフライトではおもちゃを使えません"
+
+msgid "this airplane has no place for the pod"
+msgstr "この飛行機にはポッドの取り付け場所がありません"
+
+msgid "the parachutes are too heavy for this airplane"
+msgstr "パラシュートがこの飛行機には重すぎます"
+
+msgid "invalid toy load"
+msgstr "おもちゃの積載設定が無効です"
+
+msgid "unknown aircraft"
+msgstr "不明な機体です"

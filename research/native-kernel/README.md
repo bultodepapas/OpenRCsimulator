@@ -502,6 +502,8 @@ diagnostic prefix. See [flight logging](../../docs/FLIGHT-LOGGING.md).
 | `nk_helicopter*` | Helicopter controls, rotor/airframe forces, drive, body derivatives and ground contact |
 | `nk_rc_track*.hpp`, [`airfield_geometry.hpp`](../rc-monster-truck/native/src/airfield_geometry.hpp) | `airfield_track.gd` samples, bounds and height factors (one header shared with the truck library), `rc_track_crossing.gd` hull proof and search, and the circuit's closed key list |
 | `nk_legacy_ground.hpp` | Legacy no-wheel-state flat/lake contact law for valid older or workshop models |
+| `toy_drop.hpp`, `nk_toy_drop_binding.cpp` | `toy_parachute.gd` as `OpenRCNativeToyDrop`. `toy_drop_oracle.gd` compares it on every tick and flies each stage family with a carried load; its mutant must fail too. The law is bound to that evidence, not to `REFERENCE_SOURCES`: after an edit to it, run `test_toy_parachute.gd -- --require-native` |
+| `nk_decoder.hpp` | Checked reading of configuration dictionaries, shared by the bindings |
 | `nk_tick.hpp` | `simulation.gd` legacy joint tick (`_rk4_substeps`, `_locate_substeps`, stage validity), `rigid_body.gd` `derivative`, `integrator.gd` RK4, `event_step.gd` and `event_bracket.gd` (NK-6a); `electric_battery_step.gd`, `electric_stop.gd` and `electric_contact_step.gd` for the finite-pack policy (NK-6c); `resource_event_step.gd` with the stock glow surfaces (NK-6d) |
 | `nk_kernel.cpp` | `OpenRCNativeKernel` (RefCounted): prepare, per-call and per-tick methods, probes, counters, benches |
 

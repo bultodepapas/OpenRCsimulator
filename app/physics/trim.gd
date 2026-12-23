@@ -71,14 +71,19 @@ static func _evaluate(x: PackedFloat64Array, mode: String, V: float, model: Dict
 	var result: Dictionary = Dynamics.evaluate(s, model, _deflections(x, bank, model), rpm, rho, M.v3(0, 0, 0), g)
 	if Propulsion.is_electric(model.propulsion):
 		result["rpm"] = rpm
-	# A session may freeze its launch inventory for a static trim query. The original
-	# geometry stays at O; only the force moment and derivative move to the live CM.
-	if model.has("trim_mass_properties"):
-		var properties: Dictionary = model.trim_mass_properties
-		var force: PackedFloat64Array = result.loads.slice(0, 3)
-		var moment: PackedFloat64Array = M.sub(result.loads.slice(3, 6), M.cross(properties.cg_body_m, force))
-		result.derivative = FixedDatum.derivative(s, properties, force, moment, g, result.rotor_momentum)
+	_use_trim_mass(result, s, model, g)
 	return result
+
+
+# A session may freeze its launch inventory for a static trim query. The original
+# geometry stays at O; only the force moment and derivative move to the live CM.
+static func _use_trim_mass(result: Dictionary, s: PackedFloat64Array, model: Dictionary, g: float) -> void:
+	if not model.has("trim_mass_properties"):
+		return
+	var properties: Dictionary = model.trim_mass_properties
+	var force: PackedFloat64Array = result.loads.slice(0, 3)
+	var moment: PackedFloat64Array = M.sub(result.loads.slice(3, 6), M.cross(properties.cg_body_m, force))
+	result.derivative = FixedDatum.derivative(s, properties, force, moment, g, result.rotor_momentum)
 
 
 ## Steady engine rpm in the trimmed state: the lag model's target, or the shaft model's torque balance at the
@@ -340,6 +345,7 @@ static func _evaluate_electric(x: PackedFloat64Array, mode: String, V: float, mo
 				return {ok = false, message = str(operating_point.get("message", "no stable electric equilibrium")), operating_point = operating_point}
 			rpm = float(operating_point.rpm)
 	var result: Dictionary = Dynamics.evaluate(state, model, _deflections(x, bank, model), rpm, rho, M.v3(0, 0, 0), g)
+	_use_trim_mass(result, state, model, g)
 	result["ok"] = true
 	result["rpm"] = rpm
 	return result

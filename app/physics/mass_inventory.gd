@@ -23,6 +23,20 @@ static func parallel_axis_per_kg(center_body_m: PackedFloat64Array) -> PackedFlo
 		-x * y, -x * z, -y * z])
 
 
+## A sample {mass_kg, cg_body_m, inertia} of the vehicle with one more point mass at `at_body_m`, in the same shape as
+## evaluate_reference's result.
+static func with_point_mass(base: Dictionary, mass_kg: float, at_body_m: PackedFloat64Array) -> Dictionary:
+	var total: float = base.mass_kg + mass_kg
+	var cg: PackedFloat64Array = M.add(M.scale(base.cg_body_m, base.mass_kg / total), M.scale(at_body_m, mass_kg / total))
+	var still := PackedFloat64Array([0.0, 0.0, 0.0])
+	var moved: PackedFloat64Array = rectangular_box_per_kg(M.sub(base.cg_body_m, cg), still)
+	var added: PackedFloat64Array = rectangular_box_per_kg(M.sub(at_body_m, cg), still)
+	var inertia: PackedFloat64Array = base.inertia.duplicate()
+	for k: int in 6:
+		inertia[k] += base.mass_kg * moved[k] + mass_kg * added[k]
+	return {ok = true, mass_kg = total, cg_body_m = cg, inertia = inertia, inverse = RB.inertia_inverse(inertia)}
+
+
 ## Rectangular uniform-density component tensor per kilogram, about its center and then the fixed datum.
 ## This preserves the arithmetic/order used by the historical Glow helper.
 static func rectangular_box_per_kg(center_body_m: PackedFloat64Array,

@@ -53,6 +53,7 @@ UI-22-R4…R12 evidence: [crystal and sources](../research/menu-investigations/R
 | --- | --- |
 | Hangar | Name, selection and focus update at once, loading separately. Latest request wins. Preview failure and flight validity stay distinct |
 | Practice | Natural Random, failure practice and trim practice. No invented career or achievements |
+| Parachutes card | On Flight, under Field & weather. One press adds the default load and opens its options, folding Field & weather to its heading. [Layout and rules](toy-parachute-drop.md#tpd-14--home-card-saving-and-controls) |
 | Conditions | Home edits apply to the next flight. A staged edit must keep the active weather and failures until restart. Cancel preserves accepted state |
 | Workshop | AE owns its [interface contract](aircraft-editor.md#59-menus-workflow-and-visual-design). It reuses this shell, theme and scale, and never overwrites stock data |
 | Pause | Keeps the frozen pilot view. Restart, exit and vehicle change confirm only for real loss. Focus loss never resumes automatically. Transmitter axes never navigate menus |

@@ -89,25 +89,30 @@ class Scan:
 
     def _date(self, entry_stat):
         # A copied or extracted file keeps its old mtime. ctime (creation time on Windows) shows when
-        # it arrived here, so the later of both is the safe age.
-        self.newest = max(self.newest, entry_stat.st_mtime, entry_stat.st_ctime)
+        # it arrived here, so the later of both is the safe age. But ctime also moves when another tree
+        # adds or removes a hard link to the file. Then the folder that holds it is dated instead.
+        shared = not WINDOWS and stat.S_ISREG(entry_stat.st_mode) and entry_stat.st_nlink > 1
+        self.newest = max(self.newest, entry_stat.st_mtime, 0 if shared else entry_stat.st_ctime)
+        return shared
 
     def _file(self, name, entry_stat, inside_git=False, generated=False):
         size = entry_stat.st_blocks * 512 if hasattr(entry_stat, "st_blocks") else entry_stat.st_size
         self.files += 1
         self.size += size
         self.generated += size if generated else 0
+        shared = False
         if not inside_git:
-            self._date(entry_stat)
+            shared = self._date(entry_stat)
             suffix = os.path.splitext(name)[1].lower()
             if suffix in REVIEW:
                 self.review[suffix] = self.review.get(suffix, 0) + 1
+        return shared
 
     def _walk(self, top):
         pending = [(top, False, os.path.basename(top) in GENERATED)]
         while pending:
             folder, in_git, generated = pending.pop()
-            names = set()
+            names, shared = set(), False
             try:
                 with os.scandir(long_path(folder)) as entries:
                     for entry in entries:
@@ -124,7 +129,9 @@ class Scan:
                             pending.append((path, in_git or entry.name in (".git", "__pycache__"),
                                             generated or entry.name in GENERATED))
                         else:
-                            self._file(path, entry_stat, in_git or entry.name == ".git", generated)
+                            shared |= self._file(path, entry_stat, in_git or entry.name == ".git", generated)
+                if shared:
+                    self._date(os.lstat(long_path(folder)))
             except OSError as error:
                 self.errors.append(str(error))
             if not in_git and names >= {"HEAD", "objects", "refs"}:

@@ -74,6 +74,8 @@ func _failure_airborne() -> bool:
 const OutOfTrim := preload("res://sim/out_of_trim.gd")
 ## D6-TRIM-01: a non-zero airframe offset wraps the flight checkpoint, outermost, so a replay flies the same airframe.
 const OUT_OF_TRIM_CHECKPOINT_FORMAT := "openrc-flight-checkpoint v13"
+## TPD-18: a checkpoint of a flight that something hangs on, wrapped only while the load is set.
+const CARRIED_CHECKPOINT_FORMAT := "openrc-flight-checkpoint v17"
 ## D6-TRIM-01: the natural out-of-trim selection and its airframe draws ({} when off): config, seed, key, unit, drawn.
 var _out_of_trim: Dictionary = {}
 ## Offsets [roll, pitch, yaw] in maximum-throw units that the aerodynamics add to the actual servo positions this flight
@@ -82,6 +84,59 @@ var _airframe_offset := PackedFloat64Array([0.0, 0.0, 0.0])
 ## Shared with the shell for the app session, never copied: airframe key -> {unit, intensity_percent, pilot_trim}.
 var _out_of_trim_airframes: Dictionary = {}
 var out_of_trim_error: String = ""
+
+## TPD-18: the force NED (N) and its body arm from the CG datum (m) of something the airplane carries. Empty: none.
+var _carried_load := PackedFloat64Array()
+## Mass (kg) and body arm (m) of the carried thing for the start equilibrium only. Empty: none.
+var _start_load := PackedFloat64Array()
+
+
+## An input like the sticks: held for the next tick and those after it until it is set again, and allowed from
+## `before_step`. Two empty arrays clear it, and so does every reset. It enters beside the retracting gear's drag, turned
+## into the body at each stage's attitude. False, and nothing changes, for a malformed load or inside a stage callback.
+func set_carried_load(force_ned: PackedFloat64Array, arm_body: PackedFloat64Array) -> bool:
+	var held := force_ned.duplicate()
+	held.append_array(arm_body)
+	if not _carried_load_valid(held) or (not held.is_empty() and force_ned.size() != 3) or sim == null \
+			or sim._reject_endpoint_reentry():
+		return false
+	if _native_stage != null and not _native_stage.set_carried_load(held):
+		return false
+	_carried_load = held
+	return true
+
+
+static func _carried_load_valid(held: PackedFloat64Array) -> bool:
+	if held.size() not in [0, 6]:
+		return false
+	for value: float in held:
+		if not is_finite(value):
+			return false
+	return true
+
+
+func _carried_body_loads(s: PackedFloat64Array) -> PackedFloat64Array:
+	var force: PackedFloat64Array = M.q_rotate(M.q_conj(s.slice(RB.ATT, RB.ATT + 4)), _carried_load.slice(0, 3))
+	force.append_array(M.cross(_carried_load.slice(3, 6), force))
+	return force
+
+
+## The static start with this mass at this body arm: runway attitude and airborne trim. It applies from the next reset
+## on and stays until it is set again; 0 kg removes it. The load in flight is set_carried_load().
+func set_start_load(mass_kg: float, arm_body := PackedFloat64Array()) -> bool:
+	if _reject_reset_publication_reentry(): return false
+	if not is_finite(mass_kg) or mass_kg < 0.0 or (mass_kg > 0.0 and (arm_body.size() != 3 or not _carried_load_valid(arm_body + arm_body))):
+		return false
+	var held := PackedFloat64Array()
+	if mass_kg > 0.0:
+		held = PackedFloat64Array([mass_kg, arm_body[0], arm_body[1], arm_body[2]])
+	if held == _start_load:
+		return true
+	if _guarded_automatic_macos_live():
+		return false
+	_start_load = held
+	_trim_density = NAN
+	return true
 
 
 ## One selection per new flight at tick zero, like setup_failures(); the next reset rigs the airframe. First flight only
@@ -1130,6 +1185,9 @@ func _trim_model(model: Dictionary) -> Dictionary:
 	elif not prop.get("liquid_fuel", {}).is_empty():
 		properties = LiquidFuel.properties(prop.liquid_fuel,
 			{str(prop.liquid_fuel.tank_id): float(prop.liquid_fuel.capacity_kg) * fuel_start_fill})
+	if not _start_load.is_empty():
+		properties = MassInventory.with_point_mass(properties if properties.get("ok", false) else {mass_kg = model.mass_kg,
+			cg_body_m = PackedFloat64Array([0.0, 0.0, 0.0]), inertia = model.inertia}, _start_load[0], _start_load.slice(1, 4))
 	if not properties.get("ok", false):
 		return model
 	var query: Dictionary = model.duplicate()
@@ -1190,7 +1248,7 @@ const _START_OWNER_FIELDS := ["_weather", "fuel_start_fill", "input_enabled", "a
 	"_cost_support_previous", "_cost_support_tick", "_cost_support_state", "_cost_support_aux", "_native_facts_tick",
 	"_soft_contacts_cache_previous", "_soft_contacts_cache_state", "_pending_contact_tick", "_pending_crash",
 	"_pending_crash_state", "_pending_scenery_event", "_pending_lake_event", "_pending_scenery_damage", "_pending_scenery_tick",
-	"_out_of_trim", "_airframe_offset", "_native_stage", "stage_backend_error", "_stage_backend_requested", "_stage_backend_explicit"]
+	"_out_of_trim", "_airframe_offset", "_carried_load", "_native_stage", "stage_backend_error", "_stage_backend_requested", "_stage_backend_explicit"]
 
 
 func _begin_start_transaction() -> Dictionary:
@@ -4961,6 +5019,7 @@ func _reset_airborne_candidate(release := PackedFloat64Array(), release_throttle
 	var transaction := supplied_transaction if not supplied_transaction.is_empty() else _begin_start_transaction()
 	if not _has_valid_start():
 		return _refuse_start_transaction(transaction, _start_failure_reason())
+	_carried_load = PackedFloat64Array()
 	_flap_requested = 0.0
 	var gear_aux := _initial_gear_aux(false)
 	if not _stage_start_failures():
@@ -5100,6 +5159,7 @@ func _apply_runway_start(north: float, east: float, heading: float, supplied_tra
 	if not _has_valid_start() or anchor_count() == 0:
 		return {ok = false, status = "invalid_input", message = "runway start needs valid aircraft data, trim, and stiction gear"}
 	var transaction := supplied_transaction if not supplied_transaction.is_empty() else _begin_start_transaction()
+	_carried_load = PackedFloat64Array()
 	if _reset_transaction_reentry:
 		return _refuse_start_transaction(transaction, "reset preparation attempted owner transition reentry")
 	if ServoFlight.selected(aircraft.get("model")):
@@ -5874,6 +5934,11 @@ func _ground_evaluation(s: PackedFloat64Array, aux: PackedFloat64Array, values: 
 			if not is_finite(value):
 				return {ok = false, loads = PackedFloat64Array([NAN]), derivative = PackedFloat64Array([NAN])}
 		hull = _add_loads(hull, drag)
+	if not _carried_load.is_empty():
+		var carried: PackedFloat64Array = _carried_body_loads(s)
+		if not _carried_load_valid(carried):
+			return {ok = false, loads = PackedFloat64Array([NAN]), derivative = PackedFloat64Array([NAN])}
+		hull = _add_loads(hull, carried)
 	var wheel_total: int = wheel_count()
 	if wheel_total == 0:
 		return {ok = true, loads = _add_loads(Ground.loads(s, gear, steer, ground_surfaces, anchors,
@@ -7612,6 +7677,10 @@ func checkpoint() -> Dictionary:
 		boundary.airframe_physics_format = boundary.format
 		boundary.format = OUT_OF_TRIM_CHECKPOINT_FORMAT
 		boundary.airframe_trim_offset = _airframe_offset.duplicate()
+	if not _carried_load.is_empty():
+		boundary.carried_physics_format = boundary.format
+		boundary.format = CARRIED_CHECKPOINT_FORMAT
+		boundary.carried_load = _carried_load.duplicate()
 	var backend := stage_backend_identity()
 	if backend.backend == NativeStage.BACKEND_NATIVE:
 		boundary.stage_physics_format = boundary.format
@@ -7800,6 +7869,20 @@ func _restore_checkpoint_impl(candidate: Dictionary, transaction: Dictionary) ->
 	elif candidate.has("stage_backend") or candidate.has("stage_physics_format"):
 		return false
 	if recorded_backend != stage_backend_identity():
+		return false
+	var restored_carried_load := PackedFloat64Array()
+	if candidate.format == CARRIED_CHECKPOINT_FORMAT:
+		if typeof(candidate.get("carried_physics_format")) != TYPE_STRING \
+				or candidate.carried_physics_format == CARRIED_CHECKPOINT_FORMAT \
+				or not candidate.get("carried_load") is PackedFloat64Array or candidate.carried_load.is_empty() \
+				or not _carried_load_valid(candidate.carried_load):
+			return false
+		restored_carried_load = candidate.carried_load.duplicate()
+		candidate = candidate.duplicate(true)
+		candidate.format = candidate.carried_physics_format
+		candidate.erase("carried_physics_format")
+		candidate.erase("carried_load")
+	elif candidate.has("carried_load") or candidate.has("carried_physics_format"):
 		return false
 	# D6-TRIM-01: the outermost layer names the airframe the recorded flight flew; without it the airframe is true.
 	var restored_airframe_offset := PackedFloat64Array([0.0, 0.0, 0.0])
@@ -8062,6 +8145,7 @@ func _restore_checkpoint_impl(candidate: Dictionary, transaction: Dictionary) ->
 	_weather_pending_reset = false
 	_shaft_pending_reset = false
 	_airframe_offset = restored_airframe_offset
+	_carried_load = restored_carried_load
 	_deflection_key = PackedFloat64Array()
 	# Backend admission reads this cache as well as the staged aux layout. Stage
 	# both atomically; the start transaction restores the old cache on refusal.

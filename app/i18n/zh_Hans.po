@@ -14588,3 +14588,201 @@ msgstr "开启并启用反弹光"
 
 msgid "Requires High graphics and a restart. Bounce adds local indirect light at extra GPU cost."
 msgstr "需要高画质并重启游戏。反弹光可增加局部间接光照，但会提高 GPU 负载。"
+
+msgid "Add parachutes"
+msgstr "添加降落伞"
+
+msgid "Parachutes"
+msgstr "降落伞"
+
+msgid "1 parachute"
+msgstr "1 个降落伞"
+
+msgid "%d parachutes"
+msgstr "%d 个降落伞"
+
+msgid "Realism on"
+msgstr "真实效果已开启"
+
+msgid "Realism"
+msgstr "真实效果"
+
+msgid "Toys"
+msgstr "玩具"
+
+msgid "Drop"
+msgstr "投放"
+
+msgid "One by one"
+msgstr "逐个"
+
+msgid "All together"
+msgstr "一起"
+
+msgid "Lights"
+msgstr "灯光"
+
+msgid "Fewer parachutes"
+msgstr "减少降落伞"
+
+msgid "More parachutes"
+msgstr "增加降落伞"
+
+msgid "Bright"
+msgstr "鲜艳"
+
+msgid "Ocean"
+msgstr "海洋"
+
+msgid "Forest"
+msgstr "森林"
+
+msgid "Candy"
+msgstr "糖果"
+
+msgid "+%d g and a little drag. Lighter after each drop."
+msgstr "增加 %d 克和少许阻力。每次投放后都会变轻。"
+
+msgid "Too heavy for this airplane: the load is above 15% of its weight."
+msgstr "对这架飞机来说太重：载荷超过其重量的 15 %。"
+
+msgid "Press %s to drop"
+msgstr "按 %s 投放"
+
+msgid "Saved by a newer version. Changes last for this session only."
+msgstr "由较新版本保存。更改仅在本次会话中有效。"
+
+msgid "Increase the aircraft size to fit the parachute pod."
+msgstr "请增大飞机尺寸以安装降落伞吊舱。"
+
+msgid "Too little ground clearance for the pod"
+msgstr "离地间隙不足，无法安装吊舱"
+
+msgid "This airplane lands on its belly"
+msgstr "这架飞机用机腹着陆"
+
+msgid "No place measured for the pod yet"
+msgstr "尚未测定吊舱的安装位置"
+
+msgid "Imported aircraft cannot carry it"
+msgstr "导入的飞机无法携带"
+
+msgid "Number of parachutes"
+msgstr "降落伞数量"
+
+msgid "Parachute lights"
+msgstr "降落伞灯光"
+
+msgid "Release all in sequence"
+msgstr "依次投放全部降落伞"
+
+msgid "Open hatch in preview"
+msgstr "在预览中打开舱门"
+
+msgid "Edit parachute"
+msgstr "编辑降落伞"
+
+msgid "Primary color"
+msgstr "主色"
+
+msgid "Alternate color"
+msgstr "交替色"
+
+msgid "Preview canopy"
+msgstr "预览伞衣"
+
+msgid "Reset parachute"
+msgstr "重置降落伞"
+
+msgid "Toy parachutes"
+msgstr "玩具降落伞"
+
+msgid "Toy parachutes need an airplane that can carry the pod."
+msgstr "玩具降落伞需要能携带吊舱的飞机。"
+
+msgid "Aircraft build exported. Its toy parachutes are not included."
+msgstr "飞机构型已导出。其中不包含玩具降落伞。"
+
+msgid "Parachutes %d/%d"
+msgstr "降落伞 %d/%d"
+
+msgid "Release one"
+msgstr "投放一个"
+
+msgid "Release all"
+msgstr "全部投放"
+
+msgid "Opening"
+msgstr "正在打开"
+
+msgid "Closing"
+msgstr "正在关闭"
+
+msgid "Empty"
+msgstr "已空"
+
+msgid "Toy drop unavailable"
+msgstr "无法投放"
+
+msgid "Toy %d landed"
+msgstr "玩具 %d 已落地"
+
+msgid "Toy %d is stuck in a tree"
+msgstr "玩具 %d 卡在树上了"
+
+msgid "Toy %d fell out of the tree"
+msgstr "玩具 %d 从树上掉下来了"
+
+msgid "Toy %d is on a roof"
+msgstr "玩具 %d 落在屋顶上了"
+
+msgid "Toy %d is on a vehicle"
+msgstr "玩具 %d 落在车辆上了"
+
+msgid "Toy %d is floating in the water"
+msgstr "玩具 %d 漂在水面上"
+
+msgid "Toy %d is on top of something"
+msgstr "玩具 %d 落在某个物体上了"
+
+msgid "Toy %d drifted away"
+msgstr "玩具 %d 飘走了"
+
+msgid "%d on the ground"
+msgstr "地面 %d 个"
+
+msgid "%d in a tree"
+msgstr "树上 %d 个"
+
+msgid "%d on a roof"
+msgstr "屋顶 %d 个"
+
+msgid "%d in the water"
+msgstr "水中 %d 个"
+
+msgid "%d lost"
+msgstr "丢失 %d 个"
+
+msgid "%d on top of something"
+msgstr "物体上 %d 个"
+
+msgid "Release toy parachute"
+msgstr "投放玩具降落伞"
+
+msgid "Parachutes were left behind: %s"
+msgstr "未携带降落伞：%s"
+
+msgid "this flight does not support toys"
+msgstr "此次飞行不支持玩具"
+
+msgid "this airplane has no place for the pod"
+msgstr "这架飞机没有安装吊舱的位置"
+
+msgid "the parachutes are too heavy for this airplane"
+msgstr "降落伞对这架飞机来说太重"
+
+msgid "invalid toy load"
+msgstr "玩具载荷无效"
+
+msgid "unknown aircraft"
+msgstr "未知飞机"

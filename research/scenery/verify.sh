@@ -12,7 +12,7 @@ compile() { "${CXX:-g++}" "${flags[@]}" "$@"; }
 compile -O2 "$lab/balloon/BalloonLab.cpp" -o "$out/basic"
 "$out/basic" > "$out/basic.log"
 for id in fireflies rainbow balloon airliner passes night frame flyby \
-        ambient_balloon_test ambient_balloon_transfer_test ambient_habitat_test ambient_fireflies_test test_ambient_passes; do
+        ambient_balloon_test ambient_balloon_transfer_test ambient_habitat_test ambient_fireflies_test test_ambient_passes toy_drop_test; do
     case "$id" in
         fireflies) inputs=("$lab/fireflies/FireflyLab.cpp") ;;
         rainbow) inputs=("$lab/rainbow/RainbowLab.cpp") ;;

@@ -373,6 +373,7 @@ func _prescribed_flight(backend: String) -> Node:
 	checked.input_identity = {format = AircraftData.FORMAT, sha256 = digest.finish().hex_encode()}
 	var session: Node = Session.new()
 	session.crash_auto_restart = false
+	session.experimental_native_macos = _experimental_native_macos
 	session.setup_stage_backend(backend)
 	session.setup("synthetic://rc-track-oracle", raw.id, checked)
 	return session
@@ -390,6 +391,7 @@ func _circuit_flight(flight: Array, regime: String, native: bool) -> Node:
 	else:
 		session = Session.new()
 		session.crash_auto_restart = false
+		session.experimental_native_macos = _experimental_native_macos
 		session.setup_stage_backend(backend)
 		session.setup(Catalog.data_for(flight[1], flight[2]) if not str(flight[2]).is_empty() else Catalog.data_for(flight[1]), flight[1])
 	if session == null: return null

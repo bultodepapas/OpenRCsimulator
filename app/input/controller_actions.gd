@@ -2,7 +2,7 @@ extends RefCounted
 
 const SmokeAux := preload("res://input/smoke_aux.gd")
 const OPTIONAL_ACTION_IDS: PackedStringArray = [
-	"smoke_toggle", "flaps_up", "flaps_down", "flaps_cycle", "gear_toggle",
+	"smoke_toggle", "flaps_up", "flaps_down", "flaps_cycle", "gear_toggle", "toy_release",
 	"camera_previous", "camera_pilot", "camera_chase", "camera_orbit",
 	"camera_zoom_in", "camera_zoom_out", "camera_auto_zoom", "lights_cycle", "rates_toggle",
 	"helicopter_arm", "helicopter_hold", "helicopter_mode", "helicopter_trainer",
@@ -11,10 +11,11 @@ const OPTIONAL_ACTION_IDS: PackedStringArray = [
 ## D6-UX-01 adds the FPV quad's "arm" and "flight_mode" after the airplane channels. A profile without a key
 ## leaves that channel unbound; unlisted keys are ignored as before.
 ## D6-ETX-07 adds the airplane's dual-rate switch ("rates"), read only when OpenRC simulates the rates.
-const AUX_CHANNEL_IDS: PackedStringArray = ["smoke", "flaps", "gear", "rates", "arm", "flight_mode"]
+## TPD-14f adds the airplane's toy parachute switch: each new ON drops, after a fresh OFF.
+const AUX_CHANNEL_IDS: PackedStringArray = ["smoke", "flaps", "gear", "rates", "arm", "flight_mode", "toy_release"]
 ## D6-UX-01: the vehicle capability each AUX channel serves (presentation only, like required_capability).
 const AUX_CHANNEL_CAPABILITIES := {"smoke": "smoke", "flaps": "flaps", "gear": "gear", "rates": "rates", "arm": "multirotor",
-	"flight_mode": "multirotor"}
+	"flight_mode": "multirotor", "toy_release": "toy_release"}
 ## D6-ETX-05 (docs/plans/edgetx-airplane-controls.md): the FPV quad's AUX channels. One physical control may serve a
 ## quad channel and an airplane channel (CH5 arm / landing gear, CH6 flight mode / flaps), as each EdgeTX model gives
 ## a channel its own meaning; two channels of the same vehicle never share a control.
@@ -32,11 +33,11 @@ const AUTOMATIC_BUTTONS := {
 	"helicopter_mode": {"channel": "helicopter", "button": JOY_BUTTON_RIGHT_SHOULDER},
 	"helicopter_trainer": {"channel": "helicopter", "button": JOY_BUTTON_LEFT_STICK},
 }
-const AIRPLANE_CAPABILITIES := {"gear": true, "smoke": true, "flaps": true, "rates": true}
+const AIRPLANE_CAPABILITIES := {"gear": true, "smoke": true, "flaps": true, "rates": true, "toy_release": true}
 const HELICOPTER_CAPABILITIES := {"helicopter": true}
 const MULTIROTOR_CAPABILITIES := {"multirotor": true}
 ## UI-15-UX-02c: vehicle capabilities of actions that AUTOMATIC_BUTTONS does not already name.
-const ACTION_CAPABILITY_EXTRAS := {"flaps_up": "flaps", "flaps_down": "flaps"}
+const ACTION_CAPABILITY_EXTRAS := {"flaps_up": "flaps", "flaps_down": "flaps", "toy_release": "toy_release"}
 static var _definition_cache: Dictionary = {}
 
 ## Semantic gamepad actions are data, not synthetic keyboard events. The owning input router
@@ -67,6 +68,7 @@ const ACTIONS: Array[Dictionary] = [
 	{"id": "flaps_down", "label": "Flaps down", "context": "flight", "mode": "press"},
 	{"id": "flaps_cycle", "label": "Cycle flaps", "context": "flight", "mode": "press"},
 	{"id": "gear_toggle", "label": "Toggle landing gear", "context": "flight", "mode": "press"},
+	{"id": "toy_release", "label": "Release toy parachute", "context": "flight", "mode": "press"},
 	{"id": "camera_previous", "label": "Previous camera", "context": "flight", "mode": "press"},
 	{"id": "camera_pilot", "label": "Pilot camera", "context": "flight", "mode": "press"},
 	{"id": "camera_chase", "label": "Chase camera", "context": "flight", "mode": "press"},
@@ -115,6 +117,7 @@ static func clean_radio_bindings() -> Dictionary:
 	var bindings: Dictionary = {}
 	for definition in ACTIONS:
 		bindings[str(definition.id)] = {"type": "unbound"}
+	bindings.erase("toy_release") # TPD-14f: v0.1.10 refuses a file with an action it does not know
 	bindings.back = {"type": "key", "physical_keycode": KEY_BACKSPACE}
 	bindings.pause = {"type": "key", "physical_keycode": KEY_ESCAPE}
 	return bindings
@@ -171,6 +174,8 @@ static func effective_bindings(profile: Dictionary, capabilities: Dictionary = A
 	if explicit_actions is Dictionary:
 		for action_key: Variant in explicit_actions:
 			var action_id := str(action_key)
+			if action_id == "toy_release" and not capabilities.get("toy_release", false):
+				continue # TPD-14f: without a pod its button stays free for the vehicle's own actions
 			var value: Variant = explicit_actions[action_key]
 			bindings[action_id] = value.duplicate(true) if value is Dictionary or value is Array else value
 			explicit_ids[action_id] = true
@@ -617,8 +622,8 @@ static func aux_channels_share_vehicle(left: String, right: String) -> bool:
 
 static func _action_aux_semantic_conflict(action_id: String, aux_id: String) -> bool:
 	match aux_id:
-		"rates":
-			return action_id == "rates_toggle"
+		"rates", "toy_release":
+			return action_id == ("rates_toggle" if aux_id == "rates" else aux_id)
 		"smoke":
 			return action_id == "smoke_toggle"
 		"flaps":

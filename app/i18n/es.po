@@ -14178,3 +14178,201 @@ msgstr "Sí + rebote"
 
 msgid "Requires High graphics and a restart. Bounce adds local indirect light at extra GPU cost."
 msgstr "Requiere gráficos en Alta y reiniciar el juego. El rebote añade luz indirecta local y consume más recursos de la GPU."
+
+msgid "Add parachutes"
+msgstr "Añadir paracaídas"
+
+msgid "Parachutes"
+msgstr "Paracaídas"
+
+msgid "1 parachute"
+msgstr "1 paracaídas"
+
+msgid "%d parachutes"
+msgstr "%d paracaídas"
+
+msgid "Realism on"
+msgstr "Realismo activado"
+
+msgid "Realism"
+msgstr "Realismo"
+
+msgid "Toys"
+msgstr "Juguetes"
+
+msgid "Drop"
+msgstr "Suelta"
+
+msgid "One by one"
+msgstr "Uno a uno"
+
+msgid "All together"
+msgstr "Todos juntos"
+
+msgid "Lights"
+msgstr "Luces"
+
+msgid "Fewer parachutes"
+msgstr "Menos paracaídas"
+
+msgid "More parachutes"
+msgstr "Más paracaídas"
+
+msgid "Bright"
+msgstr "Vivos"
+
+msgid "Ocean"
+msgstr "Océano"
+
+msgid "Forest"
+msgstr "Bosque"
+
+msgid "Candy"
+msgstr "Caramelo"
+
+msgid "+%d g and a little drag. Lighter after each drop."
+msgstr "+%d g y un poco de resistencia. Más ligero tras cada suelta."
+
+msgid "Too heavy for this airplane: the load is above 15% of its weight."
+msgstr "Demasiado peso para este avión: la carga supera el 15 % de su peso."
+
+msgid "Press %s to drop"
+msgstr "Pulsa %s para soltar"
+
+msgid "Saved by a newer version. Changes last for this session only."
+msgstr "Guardado por una versión más reciente. Los cambios solo duran esta sesión."
+
+msgid "Increase the aircraft size to fit the parachute pod."
+msgstr "Aumenta el tamaño del avión para instalar el contenedor de paracaídas."
+
+msgid "Too little ground clearance for the pod"
+msgstr "Muy poca altura sobre el suelo para el contenedor"
+
+msgid "This airplane lands on its belly"
+msgstr "Este avión aterriza sobre la panza"
+
+msgid "No place measured for the pod yet"
+msgstr "Aún no se ha medido un lugar para el contenedor"
+
+msgid "Imported aircraft cannot carry it"
+msgstr "Los aviones importados no pueden llevarlos"
+
+msgid "Number of parachutes"
+msgstr "Número de paracaídas"
+
+msgid "Parachute lights"
+msgstr "Luces de los paracaídas"
+
+msgid "Release all in sequence"
+msgstr "Soltar todos en secuencia"
+
+msgid "Open hatch in preview"
+msgstr "Abrir la compuerta en la vista previa"
+
+msgid "Edit parachute"
+msgstr "Editar paracaídas"
+
+msgid "Primary color"
+msgstr "Color principal"
+
+msgid "Alternate color"
+msgstr "Color alterno"
+
+msgid "Preview canopy"
+msgstr "Vista previa de la campana"
+
+msgid "Reset parachute"
+msgstr "Restablecer paracaídas"
+
+msgid "Toy parachutes"
+msgstr "Paracaídas de juguete"
+
+msgid "Toy parachutes need an airplane that can carry the pod."
+msgstr "Los paracaídas de juguete necesitan un avión que pueda llevar el contenedor."
+
+msgid "Aircraft build exported. Its toy parachutes are not included."
+msgstr "Configuración de avión exportada. No incluye sus paracaídas de juguete."
+
+msgid "Parachutes %d/%d"
+msgstr "Paracaídas %d/%d"
+
+msgid "Release one"
+msgstr "Soltar uno"
+
+msgid "Release all"
+msgstr "Soltar todos"
+
+msgid "Opening"
+msgstr "Abriendo"
+
+msgid "Closing"
+msgstr "Cerrando"
+
+msgid "Empty"
+msgstr "Vacío"
+
+msgid "Toy drop unavailable"
+msgstr "Suelta no disponible"
+
+msgid "Toy %d landed"
+msgstr "El juguete %d aterrizó"
+
+msgid "Toy %d is stuck in a tree"
+msgstr "El juguete %d quedó atrapado en un árbol"
+
+msgid "Toy %d fell out of the tree"
+msgstr "El juguete %d cayó del árbol"
+
+msgid "Toy %d is on a roof"
+msgstr "El juguete %d está en un tejado"
+
+msgid "Toy %d is on a vehicle"
+msgstr "El juguete %d está sobre un vehículo"
+
+msgid "Toy %d is floating in the water"
+msgstr "El juguete %d flota en el agua"
+
+msgid "Toy %d is on top of something"
+msgstr "El juguete %d quedó encima de algo"
+
+msgid "Toy %d drifted away"
+msgstr "El juguete %d se alejó con el viento"
+
+msgid "%d on the ground"
+msgstr "%d en el suelo"
+
+msgid "%d in a tree"
+msgstr "%d en un árbol"
+
+msgid "%d on a roof"
+msgstr "%d en un tejado"
+
+msgid "%d in the water"
+msgstr "%d en el agua"
+
+msgid "%d lost"
+msgstr "%d sin recuperar"
+
+msgid "%d on top of something"
+msgstr "%d encima de algo"
+
+msgid "Release toy parachute"
+msgstr "Soltar paracaídas de juguete"
+
+msgid "Parachutes were left behind: %s"
+msgstr "Los paracaídas se quedaron en tierra: %s"
+
+msgid "this flight does not support toys"
+msgstr "este vuelo no admite juguetes"
+
+msgid "this airplane has no place for the pod"
+msgstr "este avión no tiene lugar para el contenedor"
+
+msgid "the parachutes are too heavy for this airplane"
+msgstr "los paracaídas pesan demasiado para este avión"
+
+msgid "invalid toy load"
+msgstr "carga de juguetes no válida"
+
+msgid "unknown aircraft"
+msgstr "avión desconocido"

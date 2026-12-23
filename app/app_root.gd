@@ -13,6 +13,7 @@ const ScreenStack := preload("res://ui/screen_stack.gd")
 const NativeFallback := preload("res://app_state/native_fallback.gd")
 const Home := preload("res://ui/home.gd")
 const HomeScene := preload("res://ui/home_scene.gd")
+const ToyLoadStore := preload("res://app_state/toy_load_store.gd")
 const AirplaneBuilder := preload("res://render/airplane.gd")
 const HomePreviewResources := preload("res://ui/home_preview_resources.gd")
 const HomePreviewGeometry := preload("res://ui/home_preview_geometry.gd")
@@ -193,6 +194,14 @@ var home: Control:
 	get:
 		return screens.get_screen("home") as Control
 var home_scene: Node3D
+## TPD-14b: the toy parachutes packed for each airplane and saved build. Read when Home or the Workshop first needs it.
+var toy_loads: ToyLoadStore:
+	get:
+		if toy_loads == null:
+			# Tests and tools use their own preference files and must not touch the player's loads.
+			toy_loads = ToyLoadStore.new(ToyLoadStore.DEFAULT_PATH if preferences_path == Preferences.DEFAULT_PATH
+				else preferences_path + ".toy_loads.json")
+		return toy_loads
 var _preview_stream := HomePreviewStream.new()
 var home_preview_lookahead := DisplayServer.get_name() != "headless" and OS.get_environment("OPENRC_HOME_PREVIEW_STREAM") != "off"
 var home_wait_for_predictions := true
@@ -600,7 +609,10 @@ func _initialize_controllers() -> void:
 	controllers.ui_selection_changed.connect(_controller_ui_changed)
 	controllers.flight_selection_changed.connect(_update_controller_home)
 	controllers.flight_selection_changed.connect(_refresh_first_flight_hint)
-	controllers.flight_selection_changed.connect(func() -> void: _clear_controller_actions(false))
+	controllers.flight_selection_changed.connect(func() -> void:
+		_clear_controller_actions(false)
+		if is_instance_valid(flight) and flight.has_method("discard_toy_press"):
+			flight.discard_toy_press())
 	controllers.registry.devices_changed.connect(_update_controller_home)
 	controllers.continuity_lost.connect(func() -> void:
 		if statistics_service != null:
@@ -1309,6 +1321,11 @@ func _install_home(setup: Dictionary) -> void:
 	home.airship_requested.connect(start_airship)
 	home.multirotor_requested.connect(start_multirotor)
 	home.workshop_requested.connect(open_workshop)
+	home.parachutes.scene_source = func() -> Node3D: return home_scene
+	home.parachutes.use_store(toy_loads)
+	home.toy_workshop_requested.connect(func(from: Control) -> void:
+		_last_workshop_page = "setup"
+		open_workshop(from))
 	home.landing_practice_requested.connect(func(direction: String) -> void: start_flight({}, "", direction))
 	home.natural_random_requested.connect(open_natural_random)
 	home.aircraft_requested.connect(set_aircraft)
@@ -2272,6 +2289,8 @@ func start_flight(request: Dictionary = {}, imported_landscape := "", landing_di
 	# UI-32: the pilot's preferences (not the per-aircraft effective values) are what a successful Fly saves.
 	var battery_preference: String = departing_home.battery_preference() if departing_home != null else Preferences.DEFAULTS.battery_mode
 	var fuel_preference: float = departing_home.fuel_preference() if departing_home != null else Preferences.DEFAULTS.fuel_fill
+	var chosen_toys: Dictionary = departing_home.parachutes.launch_load() \
+		if departing_home != null and not is_random and not lesson else {}
 	var saved_fixed_start: String = departing_home.start_preference(false) if departing_home != null else "airborne"
 	var saved_rotor_start: String = departing_home.start_preference(true) if departing_home != null else "runway"
 	var chosen_weather: Dictionary = WeatherSettings.defaults()
@@ -2446,6 +2465,8 @@ func start_flight(request: Dictionary = {}, imported_landscape := "", landing_di
 		flight.battery_mode = chosen_battery if has_home and not is_random and not lesson else ""
 	if "fuel_start_fill" in flight: # FUEL-07: Home's fuel choice; random and direct routes start full or use --fuel=
 		flight.fuel_start_fill = chosen_fuel if has_home and not is_random and not lesson else 1.0
+	if "toy_load" in flight:
+		flight.toy_load = chosen_toys
 	if "livery" in flight: # F4U-16: the pilot's paint scheme for this aircraft; the direct route uses --livery=
 		flight.livery = launch_livery
 	# UI-32 (UI-30 AS-3): rotorcraft fly without the turbulence they cannot use; the saved selection keeps it.
@@ -3240,6 +3261,8 @@ func open_controls(from: Control = null) -> void:
 		return controllers.save_settings_from_setup(candidate, flight_id, ui_id, setup.connection_leases())
 	var capabilities := _controls_capabilities()
 	setup.diagnostic_capabilities = capabilities.duplicate()
+	if capabilities.has("toy_release"):
+		capabilities.toy_release = true # an airplane's control can be assigned before a pod is fitted
 	setup.configure(controllers.registry, controllers.store, controllers.registry.selected_device_id("flight"), controllers.registry.selected_device_id("ui"), capabilities)
 	if flight != null and _has_property(flight.session, "pending_controller_calibration"):
 		var pending: Dictionary = flight.session.pending_controller_calibration
@@ -4736,6 +4759,7 @@ func open_workshop(from: Control = null) -> void:
 	var editor: CanvasLayer = load("res://ui/workshop.gd").new()
 	# Test/tool hosts use custom preference files and must not touch player recovery.
 	editor.set("recovery_enabled", preferences_path == Preferences.DEFAULT_PATH)
+	editor.set("toy_loads", toy_loads)
 	editor.initial_aircraft_id = flight.aircraft_id if flight != null else home.aircraft_id
 	if Catalog.is_rotorcraft(editor.initial_aircraft_id):
 		editor.initial_aircraft_id = Catalog.DEFAULT_ID # UI-34d: Workshop builds airplanes; start from the default one
@@ -4833,6 +4857,8 @@ func _start_workshop_trial(payload: Dictionary) -> void:
 	candidate.landscape_id = trial_landscape_id
 	candidate.aircraft_id = base_id
 	candidate.workshop_trial = trial.duplicate(true)
+	if "toy_load" in candidate:
+		candidate.toy_load = trial.get("toy_parachutes", {}).duplicate(true)
 	candidate.start_choice = chosen_start
 	candidate.trim_throttle = FlightSession.CRUISE_TRIM_THROTTLE # D6e-R4: workshop flights launch with Home's trim
 	candidate.interactive_start = true

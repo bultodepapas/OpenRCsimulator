@@ -67,6 +67,7 @@ HARNESS_OPTIONS = {
     "electric_propeller_terms_oracle.gd": {"ticks"},
     "prescribed_stage_oracle.gd": {"ticks"},
     "legacy_ground_oracle.gd": {"ticks"}, "rc_track_oracle.gd": {"ticks"},
+    "toy_drop_oracle.gd": {"ticks"},
     "trajectory.gd": {"ticks", "pairs", "warmup", "samples", "timing-cases", "skip-timing", "only", "repeats"},
     "fleet.gd": {"warmup", "samples", "aircraft", "weather", "soft-hull", "vehicle", "trim-profile"},
     "alloc_probe.gd": {"aircraft", "cases", "warmup", "samples", "assert"},
@@ -381,6 +382,9 @@ def main() -> int:
         harness_paths += [HERE / "electric_stage_oracle.gd", HERE / "electric_oracle.gd"]
     if args.script == "rc_track_oracle.gd":
         harness_paths += [HERE / "legacy_ground_oracle.gd"]
+    if args.script == "toy_drop_oracle.gd":
+        harness_paths += [HERE / name for name in ("rc_track_oracle.gd", "legacy_ground_oracle.gd", "weather_stage_oracle.gd")]
+        harness_paths += [ROOT / "app/accessories/parachute" / name for name in ("toy_parachute.gd", "toy_shapes.gd")]
     harness_paths += [ROOT / "app/sim/native_stage.gd", ROOT / "tools/godot/run_checked.py"]
     if platform_name == "macos":
         harness_paths.append(HERE / "build_macos.py")
@@ -394,7 +398,7 @@ def main() -> int:
             "glow_stage_oracle.gd": "glow-stage", "liquid_stage_oracle.gd": "liquid-stage", "liquid_oracle.gd": "liquid", "gear_oracle.gd": "gear", "helicopter_stage_oracle.gd": "helicopter-stage", "helicopter_oracle.gd": "helicopter", "electric_stage_oracle.gd": "electric-stage",
             "electric_propeller_terms_oracle.gd": "electric-propeller-terms",
             "prescribed_stage_oracle.gd": "prescribed-stage", "legacy_ground_oracle.gd": "legacy-ground",
-            "rc_track_oracle.gd": "rc-track",
+            "rc_track_oracle.gd": "rc-track", "toy_drop_oracle.gd": "toy-drop",
             "alloc_probe.gd": "alloc-probe"}[args.script]
     output = TOOL_ROOT / f"{stem}{variant}-{stamp}.json"
     marker = "NK3_ORACLE verdict=" if args.plain_double else "NK3_ORACLE verdict=fail" if args.mutant else "NK3_ORACLE verdict=pass"

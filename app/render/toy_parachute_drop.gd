@@ -1,0 +1,241 @@
+## TPD-10e. Shows one flight's toys: feeds the follower's poses to the view and tells the pilot what happened.
+## Created only for a flight with a pod. It never writes to the simulation.
+extends RefCounted
+
+const Drop := preload("res://accessories/parachute/toy_drop.gd")
+const Law := preload("res://accessories/parachute/toy_parachute.gd")
+const Loadout := preload("res://accessories/parachute/toy_parachute_loadout.gd")
+const ToyLog := preload("res://accessories/parachute/toy_log.gd")
+const View := preload("res://render/toy_parachute_view.gd")
+const Sound := preload("res://render/toy_parachute_sound.gd")
+const Light := preload("res://render/toy_parachute_light.gd")
+const Policy := preload("res://render/lighting/lighting_policy.gd")
+const Detail := preload("res://render/lighting/scene_light_policy.gd")
+const Lake := preload("res://physics/lake_surface.gd")
+
+const S := Law.State
+const F := Law.Surface
+const PHASES := {S.STOWED: "stowed", S.GROUND: "landed", S.TREE: "hanging", S.REST: "resting", S.WATER: "floating",
+	S.SLIDE: "sliding", S.LOST: "lost"}
+const NEWS_TICKS := 960
+
+var drop: RefCounted
+var _session: Node
+var _recorder: RefCounted
+var _sound: RefCounted
+var _carrier: Node3D
+var _owner: Node3D
+var _light := Light.new()
+var _heights := PackedFloat64Array()
+var _view := View.new()
+var _layer: CanvasLayer
+var _label: Label
+var _lights := "auto"
+var _news := ""
+var _news_until := -1
+var _frame := {door = 0.0, slots = []}
+
+
+## Returns "" or a reason in plain words; then nothing was created and the airplane flies without the pod.
+func setup(owner: Node3D, carrier: Node3D, session: Node, config: Dictionary, aircraft_scale := 1.0,
+		force_reference := false) -> String:
+	drop = Drop.new()
+	var reason: String = drop.install(session, config, aircraft_scale, force_reference)
+	if not reason.is_empty():
+		drop = null
+		return reason
+	_session = session
+	_carrier = carrier
+	_owner = owner
+	_heights.resize(drop.capacity())
+	_lights = config.get("lights", "auto")
+	var fit: Dictionary = drop.mount
+	reason = _view.setup(carrier, owner, Vector3(0, fit.mount_up, fit.mount_aft) / aircraft_scale, Loadout.recipes(config),
+		fit.pod_scale / aircraft_scale, fit.filler / aircraft_scale)
+	if not reason.is_empty():
+		drop.uninstall()
+		drop = null
+		return reason
+	drop.happened.connect(_tell)
+	session.resetting.connect(_forget)
+	for i: int in drop.capacity():
+		_frame.slots.append({})
+	_layer = CanvasLayer.new()
+	_layer.name = "ToyParachuteStatus"
+	_layer.layer = 24
+	owner.add_child(_layer)
+	_label = Label.new()
+	_layer.add_child(_label)
+	_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	_label.offset_top = -75
+	_label.offset_bottom = -42
+	_label.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	var backing := StyleBoxFlat.new()
+	backing.bg_color = Color(0.03, 0.05, 0.09, 0.91)
+	backing.set_corner_radius_all(7)
+	backing.content_margin_left = 14
+	backing.content_margin_right = 14
+	_label.add_theme_stylebox_override("normal", backing)
+	return ""
+
+
+## F10 logs carry the toys too.
+func record_with(flight_log: RefCounted) -> void:
+	_recorder = ToyLog.Recorder.new(flight_log, drop, _session)
+
+
+## Without a soundscape the toys stay silent.
+func sound_with(owner: Node3D, soundscape: Node) -> void:
+	_sound = Sound.new(owner, soundscape, drop.capacity())
+
+
+func dispose() -> void:
+	drop.uninstall()
+	_view.dispose()
+	_light.dispose()
+	if _sound != null:
+		_sound.dispose()
+	if is_instance_valid(_layer):
+		_layer.free()
+
+
+func _forget() -> void:
+	_news = ""
+	if _sound != null:
+		_sound.silence()
+
+
+static func _render(values: PackedFloat64Array, at: int) -> Vector3:
+	return Vector3(values[at + 1], -values[at + 2], -values[at])
+
+
+## `aftermath_s` is the time since a crash on the wreck's clock, 0 in flight.
+func present(fraction: float, night: float, exposure: float, hud: bool, aftermath_s := 0.0) -> void:
+	var rows: PackedFloat64Array = drop.poses(aftermath_s)
+	var share := 1.0 if aftermath_s > 0.0 else fraction
+	_frame.door = lerpf(rows[1], rows[2], share)
+	for i: int in drop.capacity():
+		_slot(_frame.slots[i], rows, Law.POSE_HEAD + Law.POSE_STRIDE * i, share)
+		_heights[i] = _height(_frame.slots[i], rows, Law.POSE_HEAD + Law.POSE_STRIDE * i) if night > 0.0 and _lights != "off" else INF
+	var lit: float = night if _lights == "auto" else float(_lights == "on")
+	_light.present(_owner, _frame.slots, _heights, minf(lit, night), exposure)
+	_view.present(_frame, lit, Policy.reduced_flashes, Detail.level, exposure)
+	if _sound != null:
+		_sound.pause(_session.sim.paused and _session.crash.is_empty())
+	_layer.visible = hud
+	if hud:
+		var line := _status(rows)
+		if line != _label.text:
+			_label.text = line
+
+
+func _height(slot: Dictionary, rows: PackedFloat64Array, at: int) -> float:
+	if slot.phase in ["stowed", "lost", "packed"]:
+		return INF
+	return slot.position.y - float(_session.environment.ground(rows[at + 14], rows[at + 15])[0])
+
+
+func _slot(out: Dictionary, rows: PackedFloat64Array, at: int, share: float) -> void:
+	var state := int(rows[at])
+	var before: String = out.get("phase", "")
+	if not drop.fault.is_empty():
+		state = S.LOST if state != S.STOWED else S.STOWED
+	out.fill = lerpf(rows[at + 7], rows[at + 8], share)
+	out.collapse = lerpf(rows[at + 9], rows[at + 10], share)
+	out.age = lerpf(rows[at + 5], rows[at + 6], share)
+	out.settle_s = lerpf(rows[at + 26], rows[at + 27], share)
+	if state == S.AIR:
+		out.phase = "open" if out.fill >= 1.0 else "inflating" if out.fill > 0.0 else "packed"
+	elif state == S.GROUND and out.collapse < 1.0:
+		out.phase = "collapsing"
+	else:
+		out.phase = PHASES[state]
+	if out.phase != before: # sliding off a roof onto the grass: the cloth starts from how it hung
+		out.from = before if before in ["sliding", "hanging", "resting"] and out.fill > 0.0 and state != S.AIR else ""
+	if state == S.STOWED:
+		out.position = Vector3.ZERO
+		out.flow = Vector3.ZERO
+		out.normal = Vector3.UP
+		return
+	out.position = _render(rows, at + 11).lerp(_render(rows, at + 14), share)
+	out.flow = _render(rows, at + 17).lerp(_render(rows, at + 20), share)
+	out.normal = _render(rows, at + 23)
+	if state == S.WATER: # the law floats it on still water; the drawn toy rides the drawn waves
+		var lake: Dictionary = _session.environment.lake
+		var down: float = Lake.water_height_down(lake, rows[at + 14], rows[at + 15], (rows[0] - 1.0 + share) * Law.H)
+		if is_finite(down):
+			out.position.y += float(lake.water_level_down_m) - down
+
+
+# ---- words ----
+
+func _tell(kind: String, detail: Dictionary) -> void:
+	if _sound != null:
+		if kind == "press":
+			_sound.hatch(_carrier.global_position)
+		elif kind in ["opened", "landed"]:
+			_sound.rustle(detail.slot, _render(drop.poses(), Law.POSE_HEAD + Law.POSE_STRIDE * int(detail.slot) + 14))
+	var text := ""
+	var toy: int = int(detail.get("slot", -1)) + 1
+	match kind:
+		"landed":
+			match int(detail.surface):
+				F.GROUND: text = tr("Toy %d landed") % toy
+				F.WATER: text = tr("Toy %d is floating in the water") % toy
+				F.TREE: text = tr("Toy %d is stuck in a tree") % toy
+				F.ROOF: text = tr("Toy %d is on a roof") % toy
+				F.VEHICLE: text = tr("Toy %d is on a vehicle") % toy
+				_: text = tr("Toy %d is on top of something") % toy
+			if int(detail.state) == S.SLIDE:
+				return # it is still on its way down
+		"slipped":
+			text = tr("Toy %d fell out of the tree") % toy
+		"lost":
+			text = tr("Toy %d drifted away") % toy
+		_:
+			return
+	_news = text
+	_news_until = int(detail.tick) + NEWS_TICKS
+
+
+func _status(rows: PackedFloat64Array) -> String:
+	if not drop.fault.is_empty():
+		return tr("Toy drop unavailable")
+	var tick := int(rows[0])
+	var left := int(rows[3])
+	var action := tr("Release all") if drop.load_config.batch else tr("Release one")
+	if rows[5] > 0.0:
+		action = tr("Opening") if rows[6] >= 0.0 else tr("Closing")
+	elif left == 0:
+		action = _summary(rows, tick)
+	elif drop.denied():
+		action = tr("On ground")
+	else:
+		action = "[I] " + action
+	if not _news.is_empty() and tick < _news_until:
+		action = _news
+	return tr("Parachutes %d/%d") % [left, drop.capacity()] + "   ·   " + action
+
+
+## "2 on the ground, 1 in a tree" once everybody has come to rest.
+func _summary(rows: PackedFloat64Array, tick: int) -> String:
+	var counts := {}
+	for i: int in drop.capacity():
+		var at := Law.POSE_HEAD + Law.POSE_STRIDE * i
+		var state := int(rows[at])
+		if state in [S.AIR, S.SLIDE]:
+			return tr("Empty")
+		var place := F.NONE if state == S.LOST else int(rows[at + 3])
+		counts[place] = counts.get(place, 0) + 1
+	var words := PackedStringArray()
+	for pair: Array in [[F.GROUND, tr("%d on the ground")], [F.TREE, tr("%d in a tree")], [F.ROOF, tr("%d on a roof")],
+			[F.WATER, tr("%d in the water")], [F.NONE, tr("%d lost")]]:
+		if counts.has(pair[0]):
+			words.append(pair[1] % counts[pair[0]])
+	var other: int = counts.get(F.VEHICLE, 0) + counts.get(F.OBJECT, 0)
+	if other > 0:
+		words.append(tr("%d on top of something") % other)
+	return ", ".join(words)

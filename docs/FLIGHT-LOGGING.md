@@ -134,6 +134,12 @@ matching solver fingerprints; verified package recordings instead bind the compl
 executable and use `--release-executable` as described above. Compatibility is
 checked rather than assumed.
 
+### Toy parachutes in a log
+
+A flight with [toy parachutes](plans/toy-parachute-drop.md) adds `toy_*` events: the starting state, each press, release and landing, and a digest of the toys every 240 ticks. Their text is encoded, so read them through the report. Recording can start with toys already in the air.
+
+Exact replay repeats the recorded releases and compares each digest. The report's `toys` entry holds the result apart from the airplane's, because the toys do not touch the airplane unless Realism is on. With Realism on they do, so replay stops with a clear message if it cannot repeat them. Candidate replay leaves the toys out. Logs without toys load none of this.
+
 ## Debrief marked maneuvers
 
 ```powershell

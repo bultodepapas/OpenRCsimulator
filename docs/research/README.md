@@ -413,6 +413,8 @@ The [night sky study](scenery-investigations/SC-SKY-NIGHT/README.md) links the f
 
 The [rare crossing study](scenery-investigations/SC-FLYBY-00/README.md) checks the aircraft outline, the available traffic window and the delayed pressure arrival.
 
+The [toy parachute study](toy-parachute-2026-12-12.md) holds the descent estimates and the pod's place on each airplane, and the [design studies](toy-parachute-studies-2026-12-12.md) compare drop rhythm, canopies and lights. Current work follows the [plan](../plans/toy-parachute-drop.md).
+
 The [combined ambient audit](scenery-investigations/SC-SKY-REVIEW/README.md) tracks the current native boundary, clock, draw grants, evidence and open device checks.
 
 The [joint native sky review](scenery-investigations/SC-SKY-00/README.md) records the recheck against the updated wind provider, presentation deadlines and subpixel tests.

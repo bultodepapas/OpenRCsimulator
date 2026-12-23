@@ -74,6 +74,10 @@ The scene-budgeted spill lights follow actual strips. High can use native positi
 
 **HUD integration.** F2 cycles presets because H already controls smoke. Overlay state reads accepted observations; changes must leave the appropriate family flight/replay record unchanged. Synchronous trace equality proves only that tested route, while rendering, listening, owner readability and target-hardware cost require separate observations. [Integration evidence](../research/flight-overlays/HUD-01-10/README.md#hud-030611-merge-integration-2026-10-13) · [Remaining HUD-12 acceptance](../plans/flight-overlays.md#2-steps)
 
+## Toy parachutes follow the flight
+
+**TPD-10 (2026-12-23).** Toy parachutes advance after each accepted airplane tick and only read it. The first version took part in the airplane's physics step through a session subclass, which put the whole flight on the GDScript backend and could reject an airplane tick. Following the flight keeps the native backend, leaves the airplane byte-identical, and lets a toy fault retire the toys while the flight continues. The cost is that toys react one tick later than a joint step would. Realism is the one exception: it adds a single force at the pod, never airplane mass. Contact uses the still water level and toy-only copies of the scenery shapes, because the shared ones decide airplane crashes. Revisit if a load must swing or pull hard enough to need a joint solution. [Design](../plans/toy-parachute-drop.md#design).
+
 ## Audio follows the installed source, with explicit fallbacks
 
 **AUD D1/D2 → AUD-15.** Accepted physical RPM, source state and contact observations drive sound; propulsion owns run-down. An audio-only continuation after physical RPM reaches zero would create contradictory engine states. Use licensed recordings where their source fit and redistribution rights are identified, superseding the initial generated-only choice; retain phase-aware procedural glow where an adequate recording is missing. Source fit, listening and target-driver latency remain separate gates. [Audio guide](../AUDIO-PLAN.md) · [Source choices and limits](../research/audio/AUD-15/sources.md).
