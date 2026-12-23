@@ -5778,6 +5778,18 @@ msgstr "極小"
 msgid "Extra large"
 msgstr "特大"
 
+msgid "Beacon"
+msgstr "ビーコン"
+
+msgid "Blinking"
+msgstr "点滅"
+
+msgid "Double flash"
+msgstr "2連フラッシュ"
+
+msgid "Amber"
+msgstr "アンバー"
+
 msgid "Huge"
 msgstr "超特大"
 

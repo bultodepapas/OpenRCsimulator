@@ -529,9 +529,10 @@ void fragment() {
 // LIGHT_COLOR includes PI; the renderer applies ALBEDO after accumulating diffuse light.
 // Explicit Burley changes grazing views even with clouds disabled; see the zero-strength A/B proof.
 void light() {
-	float nl = max(dot(NORMAL, LIGHT), 0.0);
+	float facing = dot(NORMAL, LIGHT);
+	float nl = max(facing, 0.0);
 	// A low sun still lights the blades of the lawn (render/grass_canopy.gdshaderinc); bare soil stays Lambert.
-	float diffuse = (LIGHT_IS_DIRECTIONAL && canopy_fraction == 0.0 ? mix(nl, grass_canopy_nl(nl, grass_canopy), grass_canopy_weight) : nl) * (1.0 / PI);
+	float diffuse = (LIGHT_IS_DIRECTIONAL && canopy_fraction == 0.0 ? mix(nl, grass_canopy_nl(facing, dot(VIEW_MATRIX[1].xyz, LIGHT), grass_canopy), grass_canopy_weight) : nl) * (1.0 / PI);
 	if (LIGHT_IS_DIRECTIONAL && canopy_weight > 0.0) {
 		// Mean absolute projected area of two-sided vertical blades with
 		// uniform azimuth is 2/pi times the horizontal light component.

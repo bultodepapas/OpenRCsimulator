@@ -66,8 +66,11 @@
   "eye_texture": "brownlight_eye.png",
   "drape": {
     "polo": {
-      "kind": "shirt",
-      "spare": 0.04
+      "kind": "collar",
+      "spare": 0.02,
+      "collar_m": 0.115,
+      "placket_m": 0.24,
+      "triangles": 10000
     }
   },
   "dye": {

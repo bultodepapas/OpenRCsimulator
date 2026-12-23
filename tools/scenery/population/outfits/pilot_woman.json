@@ -139,5 +139,13 @@
     "ahead": 0.3,
     "below": 0.27,
     "tilt": 48
+  },
+  "drape": {
+    "suit_top": {
+      "kind": "collar",
+      "spare": 0.0,
+      "bending": 0.6,
+      "triangles": 8000
+    }
   }
 }

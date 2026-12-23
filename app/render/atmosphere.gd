@@ -20,6 +20,7 @@ const SkyConfig := preload("res://environment/sky_appearance_config.gd")
 const SkyAppearance := preload("res://render/weather/sky_appearance.gd")
 const CloudTransport := preload("res://render/weather/cloud_transport.gd")
 const SkyState := preload("res://render/world/sky_state.gd")
+const SkyLight := preload("res://render/world/sky_light.gd")
 const SkyMirror := preload("res://render/sun/sky_mirror.gd")
 const SunOptics := preload("res://render/sun/sun_optics.gd")
 const HighGraphics := preload("res://render/high_graphics_profile.gd")
@@ -108,6 +109,8 @@ static var _appearance_selection: Dictionary = {}
 static var _appearance_profile: Dictionary = {}
 static var _appearance: Dictionary = {}
 static var _appearance_enabled := false
+static var _deck_arrays: Dictionary = {} # the card's decks without their drift, for natural_fill()
+static var _deck_through := 1.0 # share of the sun that these decks let through
 static var _cloud_transport: Dictionary = {}
 ## F5b: CloudTransport.validate's answer for the transport it last checked (identity and content hash). The cloud
 ## update asked it three times per frame for the same transport, about 27 µs each; every assignment replaces the
@@ -228,6 +231,9 @@ static func commit_appearance(prepared: Dictionary) -> void:
 	_appearance_profile = prepared.profile
 	_appearance = prepared.appearance
 	_appearance_enabled = not bool(_appearance.legacy)
+	_deck_arrays = SkyAppearance.shader_arrays(_appearance.cloud_layers, [], float(_appearance.cloud_cover),
+		float(_appearance.cloud_density)) if _appearance_enabled else {}
+	_deck_through = SkyLight.through(_deck_arrays) if _appearance_enabled else 1.0
 	_cloud_transport = prepared.transport
 	_last_cloud_sim_time = prepared.time
 	_invalidate_cloud_derived_cache()
@@ -245,8 +251,11 @@ static func card_light(at: Dictionary = {}) -> Dictionary:
 	var haze: Vector3 = at.get("haze_lin", _linear_color(Spec.ATMOSPHERE.haze))
 	var glow: Vector3 = at.get("lobe_lin", Vector3.ZERO)
 	var ambient: Vector3 = at.get("ambient_lin", _ambient_reference())
-	return {sun = float(_appearance.sun_intensity) * _relative_luminance(_appearance.sun_lin, _linear_color(Spec.ATMOSPHERE.sun_color)),
-		fill = float(_appearance.ambient_intensity) * _relative_luminance(_under_card(ambient, _appearance.ambient_lin, _ambient_reference()), ambient),
+	var fill := float(_appearance.ambient_intensity) * _relative_luminance(_under_card(ambient, _appearance.ambient_lin, _ambient_reference()), ambient)
+	if natural_light() and at.has("zenith_lin"):
+		fill = _relative_luminance(natural_fill({}, at), ambient)
+	return {sun = card_sun() * _relative_luminance(_appearance.sun_lin, _linear_color(Spec.ATMOSPHERE.sun_color)),
+		fill = fill,
 		sky = _relative_luminance(_profile_haze_linear(haze, _sky_level({}, at) if at.has("zenith_lin") else -1.0) + _profile_glow_linear(glow), haze + glow)}
 
 
@@ -289,6 +298,74 @@ static func _sky_level(lighting: Dictionary = {}, at: Dictionary = {}) -> float:
 	var zenith: Vector3 = now.zenith_lin if not now.is_empty() else _linear_color(parameters(lighting).zenith)
 	var haze: Vector3 = now.haze_lin if not now.is_empty() else haze_linear(lighting)
 	return _relative_luminance(haze * 0.6 + zenith * 0.4, _ambient_reference())
+
+
+## LGT-22, LGT-21: whether the fill is the light of the drawn sky and the sun is in proportion to it. Photographic
+## daylight keeps its own balance until LGT-26 merges the two.
+static func natural_light() -> bool:
+	return SkyLight.enabled and not _photographic()
+
+
+## The selected card's factor on the sun or moon. LGT-23: under natural light it comes from the clouds, not from a number
+## in the card. A card's own colour of the sun stays.
+static func card_sun() -> float:
+	if not _appearance_enabled:
+		return 1.0
+	return _deck_through if natural_light() else float(_appearance.sun_intensity)
+
+
+## The exposure of a sky without a clock time. LGT-23: under natural light a dark card opens the eye there too, by the
+## meter of every other hour, so a daytime storm looks heavy and not just dark. No sky goes below the calibrated Day.
+static func fixed_exposure(lighting: Dictionary = {}) -> float:
+	var day := float(parameters(lighting).exposure)
+	if not natural_light() or lighting.has("when"): # a chosen clock time comes already metered
+		return day
+	var direct := sun_linear(lighting).dot(Daylight.LUMA) / (PI * shadow_blend()) * maxf(sun_direction(lighting).y, 0.0)
+	var sky := (visual_haze_linear(lighting) + _visual_lobe_linear(lighting)).dot(Daylight.LUMA)
+	return day * SkyState.meter_gain(direct + natural_fill(lighting).dot(Daylight.LUMA), sky)
+
+
+## Light on level ground from the sky that is drawn (sky_light.gd), under the selected card. `at` (a SkyState) replaces
+## the current state, so the meter can ask for another moment.
+static func natural_fill(lighting: Dictionary = {}, at: Dictionary = {}) -> Vector3:
+	var now: Dictionary = at if not at.is_empty() else state if _uses_flow_state(lighting) else {}
+	if not now.is_empty() and not _appearance_enabled:
+		return now.ambient_lin # SkyState used the same functions
+	var a: Dictionary = parameters(lighting)
+	var zenith: Vector3 = now.zenith_lin if not now.is_empty() else _linear_color(a.zenith)
+	var haze: Vector3 = now.haze_lin if not now.is_empty() else haze_linear(lighting)
+	var cloud: Vector3 = now.cloud_lin if not now.is_empty() else _linear_color(a.cloud_color)
+	var glows: Array = [[lighting.get("lobe_lin", Vector3.ZERO), lighting.get("lobe_k", 8.0), lighting.get("lobe_height", 1.5708)]] if now.is_empty() \
+		else [[now.lobe_lin, now.lobe_k, now.lobe_height], [now.sky_lobe2_lin, now.sky_lobe2_k, now.sky_lobe2_height]]
+	if _appearance_enabled:
+		var level := _sky_level(lighting, at)
+		zenith = _under_card(zenith, _appearance.zenith_lin, _linear_color(Spec.ATMOSPHERE.zenith), level)
+		haze = _profile_haze_linear(haze, level)
+		cloud = _under_card(cloud, _appearance.cloud_lin, _linear_color(Spec.ATMOSPHERE.cloud_color), level)
+		for glow: Array in glows:
+			glow[0] = _profile_glow_linear(glow[0])
+	var clear := SkyLight.clear_sky(zenith, haze, glows)
+	if now.is_empty():
+		clear += sun_linear(lighting) * (sun_scatter(lighting) * SkyLight.scatter_share(sun_direction(lighting)))
+	return SkyLight.decks(clear, cloud, _deck_arrays) if _appearance_enabled else SkyLight.classic_deck(clear, cloud)
+
+
+## The fill for a renderer: by direction from the sky's cubemap, or the same light as one flat colour. The cubemap's
+## lower half is the sunlit field, so a belly gets the light that the ground returns.
+static func _apply_natural_fill(env: Environment, lighting: Dictionary) -> void:
+	var fill := natural_fill(lighting)
+	env.ambient_light_color = Color(fill.x, fill.y, fill.z).linear_to_srgb()
+	env.ambient_light_energy = 1.0
+	var mat := env.sky.sky_material as ShaderMaterial if env.sky != null else null
+	var by_direction := mat != null and SkyLight.by_direction()
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY if by_direction else Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_sky_contribution = 1.0
+	if by_direction:
+		var direct := sun_linear(lighting) * (maxf(sun_direction(lighting).y, 0.0) / PI)
+		_set_sky_uniform_if_changed(mat, &"omit_solar_disc_in_ibl", true)
+		_set_sky_uniform_if_changed(mat, &"field_hemisphere", true)
+		_set_sky_uniform_if_changed(mat, &"starlight_lin", SkyLight.STARLIGHT)
+		_set_sky_uniform_if_changed(mat, &"field_radiance", SkyLight.FIELD_ALBEDO * (direct + fill))
 
 
 static func _relative_luminance(colour: Vector3, reference: Vector3) -> float:
@@ -525,9 +602,11 @@ static func _apply_profile_environment(env: Environment, lighting: Dictionary = 
 
 
 static func shadow_strength(lighting: Dictionary = {}) -> float:
+	# LGT-23: no firm shadow under a closed deck.
+	var strength := card_sun() if _appearance_enabled and natural_light() else 1.0
 	if _uses_flow_state(lighting):
-		return float(state.get("shadow_strength", 1.0)) # FW-MOON-03: moon shadows fade with the light's direct share
-	return float(lighting.get("shadow_strength", 1.0))
+		return strength * float(state.get("shadow_strength", 1.0)) # FW-MOON-03: moon shadows fade with the light's direct share
+	return strength * float(lighting.get("shadow_strength", 1.0))
 
 
 ## Unit vector toward the sun in render axes (the light shines along the opposite direction).
@@ -577,6 +656,8 @@ static func haze_linear(lighting: Dictionary = {}) -> Vector3:
 ## VQ-RT-S1: sky radiance averaged over the upper hemisphere with a cosine weight, from the same horizon and zenith
 ## colours the sky material receives. An estimate for consumers that need the sun-to-sky balance; clouds are ignored.
 static func sky_ambient_linear(lighting: Dictionary = {}) -> Vector3:
+	if natural_light():
+		return natural_fill(lighting)
 	var column := _column(lighting)
 	if column != null and not _photographic() and _column_weight(lighting) >= 1.0:
 		return column.ambient * _column_scale(column, lighting)
@@ -614,8 +695,14 @@ static func visual_haze_linear(lighting: Dictionary = {}) -> Vector3:
 	return haze
 
 
-## Compensation for Compatibility's sRGB blending of shadowed lights, used only with engine shadows (L3).
+## Factor on the sun or moon that lights surfaces: LGT-21's balance with the sky, and Compatibility's shadow blending.
+## Haze, sky glow and glare divide it out again, so they do not change. The drawn disc and its thin halo follow it.
 static func shadow_compensation() -> float:
+	return shadow_blend() * (SkyLight.SUN_GAIN if natural_light() else 1.0)
+
+
+## Compensation for Compatibility's sRGB blending of shadowed lights, used only with engine shadows (L3).
+static func shadow_blend() -> float:
 	# Forward+ blends lighting in linear HDR: applying the GLES3 correction there
 	# dims even unoccluded surfaces when shadow maps are enabled (VQ-07).
 	return Spec.ATMOSPHERE.shadow_energy_compat \
@@ -630,7 +717,7 @@ static func _shadow_energy_source(lighting: Dictionary) -> Dictionary:
 	return {
 		"engine_shadows": engine_shadows,
 		"energy": float(state.light_energy if flowing else a.sun_energy),
-		"intensity": float(_appearance.sun_intensity) if _appearance_enabled else 1.0,
+		"intensity": card_sun(),
 	}
 
 
@@ -726,6 +813,8 @@ static func _refresh_shadow_lighting(native_enabled: bool) -> void:
 		var source: Dictionary = entry.source
 		var compensation: float = Spec.ATMOSPHERE.shadow_energy_compat \
 			if compatibility and bool(source.engine_shadows) and native_enabled else 1.0
+		if natural_light():
+			compensation *= SkyLight.SUN_GAIN
 		match entry.kind:
 			"light":
 				(resource as DirectionalLight3D).light_energy = float(source.energy) * compensation * float(source.intensity)
@@ -749,7 +838,7 @@ static func light_energy(lighting: Dictionary = {}) -> float:
 	var energy: float = state.light_energy if _uses_flow_state(lighting) else a.sun_energy
 	if _photographic():
 		energy *= 1.0 + 0.36 * _daylight_weight(lighting)
-	return energy * shadow_compensation() * (float(_appearance.sun_intensity) if _appearance_enabled else 1.0)
+	return energy * shadow_compensation() * card_sun()
 
 
 ## Fog sun scatter as set on the engine: divided by the compensation, so the haze's sun term never changes.
@@ -1098,6 +1187,9 @@ static func _finish_environment(env: Environment, lighting: Dictionary = {}) -> 
 		var daylight := float(state.sun_elevation_deg) > 0.0 if _uses_flow_state(lighting) else sun_direction(lighting).y > 0.0
 		HighGraphics.apply_shafts(env, daylight and engine_shadows and shadow_strength(lighting) > 0.0)
 	var photographic := _photographic()
+	if natural_light():
+		_apply_natural_fill(env, lighting)
+		return
 	if not photographic and sky_experiment.is_empty() and not env.has_meta(&"rt_sky_trial"):
 		return
 	if env.sky == null:
@@ -1517,7 +1609,7 @@ static func _update_environment_parameters(env: Environment, lighting: Dictionar
 	env.ambient_light_energy = 1.0
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.tonemap_mode = Environment.TONE_MAPPER_AGX if a.get("tonemapper", "aces") == "agx" else Environment.TONE_MAPPER_ACES
-	env.tonemap_exposure = state.exposure if _uses_flow_state(lighting) else a.exposure
+	env.tonemap_exposure = state.exposure if _uses_flow_state(lighting) else fixed_exposure(lighting)
 	env.tonemap_white = a.white
 	env.fog_density = visual_beta()
 	env.fog_light_color = a.haze

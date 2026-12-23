@@ -6292,6 +6292,18 @@ msgstr "Muito pequeno"
 msgid "Extra large"
 msgstr "Muito grande"
 
+msgid "Beacon"
+msgstr "Farol"
+
+msgid "Blinking"
+msgstr "Pisca"
+
+msgid "Double flash"
+msgstr "Flash duplo"
+
+msgid "Amber"
+msgstr "Âmbar"
+
 msgid "Huge"
 msgstr "Enorme"
 

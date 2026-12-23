@@ -62,6 +62,15 @@ func _freeze() -> void:
 	for invalid: Variant in [null, false, "never", 1]:
 		payload.toy_parachutes.lights = invalid
 		_check("reject unknown lighting policy", not Trial.freeze(payload).ok)
+	payload.toy_parachutes.lights = "on"
+	for key: String in ["beacon", "blink"]:
+		for id: String in Loadout.SHARED[key]:
+			payload.toy_parachutes[key] = id
+			_check("%s %s flies" % [key, id], Trial.freeze(payload).ok)
+		for invalid: Variant in [null, 1, "disco"]:
+			payload.toy_parachutes[key] = invalid
+			_check("reject an unknown " + key, not Trial.freeze(payload).ok)
+		payload.toy_parachutes.erase(key)
 	payload.toy_parachutes = selection
 	payload.toy_parachutes = Choices.with_option(Choices.default_load(), "realism", true)
 	_check("Realism travels with the load", Trial.freeze(payload).get("toy_parachutes") == payload.toy_parachutes)
@@ -89,6 +98,7 @@ func _launches() -> void:
 	prefs.first_flight_hint_seen = true
 	prefs.check_updates = false
 	prefs.start_choice = "airborne"
+	_sweep() # a run that was stopped halfway leaves its toy loads
 	_check("isolated preferences", Prefs.save_to(PREF_PATH, prefs) == OK)
 	var before := FileAccess.get_file_as_bytes(PREF_PATH)
 	var app := App.new()
@@ -116,12 +126,16 @@ func _launches() -> void:
 		await _fly_trial(app, editor, ui, CORSAIR, 1.0)
 		await _fly_trial(app, editor, ui, Catalog.DEFAULT_ID, 1.25)
 	await ui.close_app(app)
-	# The app names every companion file after the preferences file.
+	_sweep()
+	_check("no settings files stay behind", not Array(DirAccess.get_files_at("user://")).any(func(file: String) -> bool:
+		return file.begins_with(PREF_PATH.get_file())))
+
+
+## The app names every companion file after the preferences file.
+func _sweep() -> void:
 	for file: String in DirAccess.get_files_at("user://"):
 		if file.begins_with(PREF_PATH.get_file()):
 			DirAccess.remove_absolute("user://" + file)
-	_check("no settings files stay behind", not Array(DirAccess.get_files_at("user://")).any(func(file: String) -> bool:
-		return file.begins_with(PREF_PATH.get_file())))
 
 
 func _wait_flight(app: Node) -> Node:

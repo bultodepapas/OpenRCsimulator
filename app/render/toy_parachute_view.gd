@@ -4,6 +4,7 @@ extends RefCounted
 
 const Law := preload("res://accessories/parachute/toy_parachute.gd")
 const SceneLightPolicy := preload("res://render/lighting/scene_light_policy.gd")
+const LightingPolicy := preload("res://render/lighting/lighting_policy.gd")
 const Exposure := preload("res://render/world/exposure.gd")
 const Art := preload("res://render/toy_parachute_mesh.gd")
 const Pod := preload("res://render/toy_parachute_pod.gd")
@@ -19,6 +20,14 @@ const HEM_SCREEN := 3.0
 const POD_SCREEN := 0.5
 ## Share of the glow that stays once a toy has landed, so the pilot finds it in the dark.
 const LANDED_GLOW := 0.5
+## A beacon at the peak of its flash: its glare, and the cloth and figure that it lights.
+const BEACON_SCREEN := 2.6
+const BEACON_CLOTH_SCREEN := 1.5
+const BEACON_MIN_PX := 20.0 # most of it is faint glare; the bright middle is a quarter of that
+const BEACON_AT := Vector3(0, 0.075, 0) # over the helmet, under the cloth
+## Seconds from one blink to the next. At most two flashes a second, below the three that can trigger a seizure.
+const BLINK_S := {"slow": 1.0, "fast": 0.5, "double": 1.5, "pulse": 3.0}
+const BLINK_SHIFT := 0.37 # of a period from toy to toy, so a row of them twinkles
 const LENS_MIN_PX := 3.0
 const GRAVITY := 9.80665
 const WARM := Color("ffc472")
@@ -33,17 +42,23 @@ class Toy:
 	var canopy: MeshInstance3D
 	var figure: MeshInstance3D
 	var far: MeshInstance3D
+	var beacon: MeshInstance3D # null without one
 	var material: ShaderMaterial
 	var diameter := 0.55
 	var light := "off"
+	var colors: Array = []
+	var blink := "slow"
+	var flash := Vector3.INF
+	var cloth_flash := Vector4.INF
 	var is_far := false
+	var lies := false # drawn at rest: its pose and cloth stay until it moves
 	# Last values sent, so a resting toy sends nothing.
 	var cloth := Vector3(-1, -1, -1)
 	var posture := Vector3(-1, -1, -1)
 	var size := -1.0
 	var cloth_y := INF
 	var line_floor := INF
-	var tow := Vector3.INF
+	var swing := Transform3D.IDENTITY # of the figure
 	var level := -1.0
 	var glow := -1.0
 	var min_px := -1.0
@@ -54,6 +69,9 @@ class Toy:
 
 var _art: Art
 var _pod: Pod
+## Linear colour times strength of each toy's beacon in the last frame. Zero between flashes.
+var flashes: Array[Vector3] = []
+var _dot: QuadMesh
 var _world: Node3D
 var _toys: Array[Toy] = []
 var _lit := false # some toy carries lights
@@ -120,6 +138,7 @@ func present_sample(tick: int, night: float, exposure: float) -> void:
 	var fill := Law._fill(elapsed)
 	_shape(_toys[0], 0, "", fill, 0.0, elapsed * Law.H, 0.0, "")
 	_light(_toys[0], night, SceneLightPolicy.level, fill, exposure)
+	_beacon(0, night, LightingPolicy.reduced_flashes, SceneLightPolicy.level, fill, exposure, elapsed * Law.H)
 
 
 func preview_opening(value: float) -> void:
@@ -135,6 +154,8 @@ func dispose() -> void:
 	_pod = null
 	_world = null
 	_toys.clear()
+	flashes.clear()
+	_dot = null
 	_lit = false
 	_art = null
 
@@ -162,7 +183,26 @@ func _add_toy(spec: Dictionary) -> void:
 	toy.figure = _part(toy, "Figure", AABB(Vector3.ONE * -0.065, Vector3.ONE * 0.13), true)
 	toy.far = _part(toy, "Far", box, false)
 	toy.far.hide()
+	toy.colors = spec.get("beacon", [])
+	toy.blink = spec.get("blink", "slow")
+	if not toy.colors.is_empty():
+		_add_beacon(toy)
 	_toys.append(toy)
+	flashes.append(Vector3.ZERO)
+
+
+func _add_beacon(toy: Toy) -> void:
+	if _dot == null:
+		_dot = QuadMesh.new()
+	toy.beacon = MeshInstance3D.new()
+	toy.beacon.name = "Beacon"
+	toy.beacon.mesh = _dot
+	var material := ShaderMaterial.new()
+	material.shader = load("res://render/toy_parachute_beacon.gdshader")
+	toy.beacon.material_override = material
+	toy.beacon.position = BEACON_AT
+	toy.beacon.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	toy.body.add_child(toy.beacon)
 
 
 func _part(toy: Toy, mesh: String, box: AABB, shadow: bool) -> MeshInstance3D:
@@ -178,29 +218,52 @@ func _part(toy: Toy, mesh: String, box: AABB, shadow: bool) -> MeshInstance3D:
 
 ## frame = {door, slots: [{phase, fill, collapse, age, position, flow, normal, settle_s}]}. Two optional slot keys:
 ## `edge` (true where the cloth hangs over a roof edge downwind) and `from` (the phase that a second landing starts from).
-func present(frame: Dictionary, night: float, _reduced_flashes: bool, detail: int = 0, exposure: float = 1.0) -> void:
+## `still` tells that the toy has rested in the same place for a while, so its cloth has settled. In a tree and on the water
+## its figure and its position still move.
+## `clock` is the flight's time in seconds, for the beacons.
+func present(frame: Dictionary, night: float, reduced_flashes: bool, detail: int = 0, exposure: float = 1.0) -> void:
 	if _pod == null or not is_instance_valid(_pod.node) or not is_instance_valid(_world):
 		return
 	_pod.slide(frame.door)
 	var loaded := []
 	loaded.resize(_toys.size())
 	var camera := _world.get_viewport().get_camera_3d() if _world.is_inside_tree() else null
+	var eye := camera.global_position if camera != null else Vector3.ZERO
+	var pixels := _pixels(camera) if camera != null else 0.0 # of one metre, at one metre from a perspective camera
+	var flat := camera != null and camera.projection != Camera3D.PROJECTION_PERSPECTIVE
+	var clock: float = frame.get("clock", 0.0)
+	night = clampf(night, 0.0, 1.0)
 	for i in _toys.size():
 		var toy := _toys[i]
 		var sample: Dictionary = frame.slots[i]
 		var phase: String = sample.phase
 		var stowed := phase == "stowed"
 		loaded[i] = stowed
+		flashes[i] = Vector3.ZERO
 		var shown := not stowed and phase != "lost" and phase != "retired"
 		if _warm > 0 and not shown:
 			toy.body.transform = Transform3D(Basis.from_scale(Vector3.ONE * 0.001), _pod.node.global_position)
 			toy.body.show()
+			toy.lies = false
 			continue
 		if toy.body.visible != shown:
 			toy.body.visible = shown
 		if not shown:
+			toy.lies = false
 			continue
 		var fill := clampf(sample.fill, 0.0, 1.0)
+		if toy.lies and sample.get("still", false):
+			if camera != null:
+				_choose_mesh(toy, pixels if flat else pixels / maxf(eye.distance_to(sample.position), 0.01))
+			if phase == "hanging" or phase == "floating":
+				if not toy.is_far: # too small to see it otherwise
+					_rock(toy, i, phase, sample.settle_s)
+				if toy.body.position != sample.position:
+					toy.body.position = sample.position
+			_light(toy, night, detail, fill * LANDED_GLOW, exposure)
+			_beacon(i, night, reduced_flashes, detail, fill, exposure, clock)
+			continue
+		toy.lies = sample.get("still", false)
 		var settled: float = sample.get("settle_s", 0.0)
 		var normal: Vector3 = sample.get("normal", Vector3.UP)
 		var state: String = SURFACES.get(phase, "")
@@ -215,11 +278,12 @@ func present(frame: Dictionary, night: float, _reduced_flashes: bool, detail: in
 		var pose := Transform3D(_stance(state, moment, fill, sample.age, sample.flow, normal, i), sample.position)
 		if toy.body.transform != pose:
 			toy.body.transform = pose
-		_light(toy, clampf(night, 0.0, 1.0), detail, fill * lerpf(1.0, LANDED_GLOW, moment), exposure)
+		_light(toy, night, detail, fill * lerpf(1.0, LANDED_GLOW, moment), exposure)
+		_beacon(i, night, reduced_flashes, detail, fill, exposure, clock)
 		if camera != null:
-			_choose_mesh(toy, camera, pose.origin)
+			_choose_mesh(toy, pixels if flat else pixels / maxf(eye.distance_to(pose.origin), 0.01))
 	_pod.load_slots(loaded)
-	_pod.light(_linear(WARM) * (POD_SCREEN * float(_lit) * clampf(night, 0.0, 1.0) / maxf(exposure, Exposure.DAY)))
+	_pod.light(_linear(WARM) * (POD_SCREEN * float(_lit) * night / maxf(exposure, Exposure.DAY)))
 	_warm = maxi(0, _warm - 1)
 
 
@@ -246,7 +310,6 @@ func _shape(toy: Toy, slot: int, state: String, fill: float, moment: float, age:
 			posture = Vector3(hanging, _art.pose_row("floating" if state == "water" else "sitting"), smoothstep(0.0, 0.75, moment))
 			if state == "water":
 				swing = _bob(moment, settled, slot)
-	var tow := swing * RISER - RISER
 	if cloth != toy.cloth:
 		toy.cloth = cloth
 		toy.send(&"cloth_rows", cloth)
@@ -261,10 +324,25 @@ func _shape(toy: Toy, slot: int, state: String, fill: float, moment: float, age:
 		toy.line_floor = line_floor
 		toy.send(&"cloth_y", cloth_y)
 		toy.send(&"line_floor", line_floor)
-	if tow != toy.tow or swing != toy.figure.transform:
-		toy.tow = tow
-		toy.send(&"tow", tow)
-		toy.figure.transform = swing
+	_swing_figure(toy, swing)
+
+
+static func _swing_figure(toy: Toy, swing: Transform3D) -> void:
+	if swing == toy.swing:
+		return
+	toy.swing = swing
+	toy.send(&"tow", swing * RISER - RISER)
+	toy.figure.transform = swing
+
+
+## What still moves once the cloth has settled in a tree or on the water.
+static func _rock(toy: Toy, slot: int, phase: String, settled: float) -> void:
+	if phase == "hanging":
+		toy.posture.z = 0.5 + 0.5 * sin(settled * 1.9 + slot)
+		toy.send(&"figure_rows", toy.posture)
+		_swing_figure(toy, _swing(toy.diameter, 1.0, settled, slot))
+	else:
+		_swing_figure(toy, _bob(1.0, settled, slot))
 
 
 ## In a tree the cloth holds still and only the figure swings, more at first and then gently.
@@ -305,13 +383,16 @@ static func _stance(state: String, moment: float, fill: float, age: float, flow:
 	return lean
 
 
-static func _choose_mesh(toy: Toy, camera: Camera3D, at: Vector3) -> void:
+static func _pixels(camera: Camera3D) -> float:
 	var window := camera.get_viewport().get_visible_rect().size
 	var span := camera.size
 	if camera.projection == Camera3D.PROJECTION_PERSPECTIVE:
-		span = 2.0 * maxf(camera.global_position.distance_to(at), 0.01) * tan(deg_to_rad(camera.fov) * 0.5)
-	var pixels := toy.diameter * (window.x if camera.keep_aspect == Camera3D.KEEP_WIDTH else window.y) / span
-	var far := pixels < (NEAR_PX if toy.is_far else FAR_PX)
+		span = 2.0 * tan(deg_to_rad(camera.fov) * 0.5)
+	return (window.x if camera.keep_aspect == Camera3D.KEEP_WIDTH else window.y) / span
+
+
+static func _choose_mesh(toy: Toy, pixels_per_metre: float) -> void:
+	var far := toy.diameter * pixels_per_metre < (NEAR_PX if toy.is_far else FAR_PX)
 	if far != toy.is_far:
 		toy.is_far = far
 		toy.canopy.visible = not far
@@ -319,7 +400,7 @@ static func _choose_mesh(toy: Toy, camera: Camera3D, at: Vector3) -> void:
 		toy.far.visible = far
 
 
-## Steady lamps, so reduced flashes need nothing here. They light only their own cloth and take no shared light.
+## Steady lamps, so reduced flashes need nothing here (the beacon has its own rule). They light only their own cloth and take no shared light.
 ## Dividing by exposure keeps a lens equally bright on screen at every hour, like Exposure.lens_energy().
 static func _light(toy: Toy, night: float, detail: int, open: float, exposure: float) -> void:
 	if toy.light == "off":
@@ -338,6 +419,48 @@ static func _light(toy: Toy, night: float, detail: int, open: float, exposure: f
 		toy.glow = glow
 		toy.send(&"lantern", _linear(WARM) * (LANTERN_SCREEN * glow))
 		toy.send(&"hem_lights", _linear(WARM) * (HEM_SCREEN * glow))
+
+
+func _beacon(slot: int, night: float, reduced_flashes: bool, detail: int, open: float, exposure: float, clock: float) -> void:
+	var toy := _toys[slot]
+	if toy.beacon == null:
+		return
+	var light := blink_light(toy.colors, "pulse" if reduced_flashes else toy.blink, clock, slot) if night > 0.0 else Vector3.ZERO
+	flashes[slot] = light
+	if light == Vector3.ZERO and toy.flash == Vector3.ZERO:
+		return # still dark
+	light *= night / maxf(exposure, Exposure.DAY)
+	toy.beacon.visible = light != Vector3.ZERO
+	var at := toy.swing * BEACON_AT
+	if toy.beacon.position != at:
+		toy.beacon.position = at
+	if light != toy.flash:
+		toy.flash = light
+		toy.beacon.material_override.set_shader_parameter(&"light", light * BEACON_SCREEN)
+		toy.beacon.material_override.set_shader_parameter(&"min_px", BEACON_MIN_PX if detail != 1 else 0.5 * BEACON_MIN_PX)
+	var strength := maxf(flashes[slot].x, maxf(flashes[slot].y, flashes[slot].z)) * open
+	var cloth := Vector4(light.x, light.y, light.z, 0.0) * (BEACON_CLOTH_SCREEN * open) + Vector4(0, 0, 0, strength)
+	if cloth != toy.cloth_flash:
+		toy.cloth_flash = cloth
+		toy.send(&"beacon", cloth)
+
+
+## Linear colour times strength (0 to 1) of a beacon at `clock`. The next flash takes the next colour.
+static func blink_light(colors: Array, blink: String, clock: float, slot: int) -> Vector3:
+	var period: float = BLINK_S[blink]
+	var at := clock / period + BLINK_SHIFT * slot
+	var since := fposmod(at, 1.0) * period
+	var strength := _flash(since)
+	if blink == "double":
+		strength = maxf(strength, _flash(since - 0.35))
+	elif blink == "pulse":
+		strength = 0.5 - 0.5 * cos(TAU * since / period)
+	return _linear(colors[posmod(floori(at) + slot, colors.size())]) * strength if strength > 0.002 else Vector3.ZERO
+
+
+## Full for an eighth of a second, long enough to show at 30 frames a second, and then a quick fade.
+static func _flash(since: float) -> float:
+	return 1.0 - smoothstep(0.12, 0.30, since) if since >= 0.0 else 0.0
 
 
 static func _linear(color: Color) -> Vector3:

@@ -64,5 +64,38 @@
     "thread": "#d8d2bc",
     "badge": "#d8d2bc",
     "emblem": "#4a5a3c"
+  },
+  "posture": {
+    "standing": {
+      "stance": {
+        "weight": "L",
+        "width": 0.24,
+        "ahead": 0.06,
+        "toes": [
+          10,
+          22
+        ],
+        "drop": 4,
+        "pelvis_yaw": -3,
+        "chest_yaw": 2,
+        "counter": 2.5,
+        "slouch": 5,
+        "head": [
+          0,
+          0,
+          2
+        ]
+      },
+      "arms": {
+        "L": {
+          "kind": "behind"
+        },
+        "R": {
+          "kind": "behind",
+          "up": 0.045,
+          "back": 0.2
+        }
+      }
+    }
   }
 }

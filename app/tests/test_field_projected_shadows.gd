@@ -127,7 +127,7 @@ func _test_flowing_lighting(manager: Node, projectors: Array, lighting: Dictiona
 	var wind_before := ShaderClock.last_wind
 	manager.call("_process", 0.016)
 	var expected_direction := Atmosphere.shadow_direction()
-	var expected_opacity := 0.40 * clampf(Atmosphere.light_energy() / float(Spec.ATMOSPHERE.sun_energy), 0.0, 1.0)
+	var expected_opacity := 0.40 * _flow_scale()
 	var refreshed := true
 	for projector: Node in projectors:
 		var mask := projector.get("mask_material") as ShaderMaterial
@@ -141,6 +141,15 @@ func _test_flowing_lighting(manager: Node, projectors: Array, lighting: Dictiona
 			and ShaderClock.last_clock == clock_before and ShaderClock.last_wind == wind_before)
 	Atmosphere.state = saved_state
 	FieldShadows.apply_lighting(manager.get_parent() as Node3D, lighting)
+
+
+## The flowing light's factor on a drawn shadow. LGT-21: under natural light the sun has more of the light, so the
+## shadow is deeper, and the gain on the sun does not count as brighter daylight.
+func _flow_scale() -> float:
+	var day := float(Spec.ATMOSPHERE.sun_energy)
+	if Atmosphere.natural_light():
+		return clampf(float(Atmosphere.state.light_energy) / day, 0.0, 1.0) * Atmosphere.SkyLight.SHADE_DEPTH
+	return clampf(Atmosphere.light_energy() / day, 0.0, 1.0)
 
 
 func _test_flowing_strength_only(field: Dictionary) -> void:
@@ -165,7 +174,7 @@ func _test_flowing_strength_only(field: Dictionary) -> void:
 	var receiver: MeshInstance3D = projectors[0].get("receiver") as MeshInstance3D if not projectors.is_empty() else null
 	var receiver_mat := receiver.material_override as ShaderMaterial if receiver != null else null
 	var initial_opacity := float(receiver_mat.get_shader_parameter("opacity")) if receiver_mat != null else -1.0
-	var flow_scale := clampf(Atmosphere.light_energy() / float(Spec.ATMOSPHERE.sun_energy), 0.0, 1.0)
+	var flow_scale := _flow_scale()
 	var changed_state := Atmosphere.state.duplicate(true)
 	changed_state.shadow_strength = 0.35
 	Atmosphere.state = changed_state

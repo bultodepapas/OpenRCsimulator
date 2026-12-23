@@ -55,7 +55,8 @@ func _initialize() -> void:
 	var a: Dictionary = Spec.ATMOSPHERE
 	_check("legacy sun direction unchanged", Atmosphere.sun_direction() == SkyState.direction(a.sun_azimuth_deg, a.sun_elevation_deg))
 	_check("legacy shadow direction is the sun direction at 45°", Atmosphere.shadow_direction() == Atmosphere.sun_direction())
-	_check("legacy haze scatter unchanged", Atmosphere.sun_scatter() == a.sun_scatter)
+	_check("legacy haze scatter unchanged", is_equal_approx(Atmosphere.sun_scatter(),
+		a.sun_scatter / (Atmosphere.SkyLight.SUN_GAIN if Atmosphere.SkyLight.enabled else 1.0)))
 	Atmosphere.engine_shadows = original_engine_shadows
 
 	# Explicit clock and place.

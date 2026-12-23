@@ -580,8 +580,8 @@ elif "--export-release" in args:
 else:
     script = Path(args[args.index("--script") + 1]).name
     phase = {"check_field_pack.gd": "field", "rotorcraft_package_smoke.gd": "rotorcraft",
-             "check_native_pack.gd": "native"}[script]
-    target = platform(args[-2] if phase == "field" else args[args.index("--main-pack") + 1])
+             "check_native_pack.gd": "native", "check_scene_textures.gd": "textures"}[script]
+    target = "" if phase == "textures" else platform(args[-2] if phase == "field" else args[args.index("--main-pack") + 1])
 
 with Path(os.environ["PROBE_CALLS"]).open("a", encoding="utf-8") as stream:
     stream.write(f"{phase}:{target}\\n")
@@ -633,6 +633,8 @@ elif phase == "native":
         print('{"passed":true}')
     if mode == "duplicate_native":
         print(line)
+elif phase == "textures":
+    print("Scene textures: 3 scenes, 0 with repeated textures")
 else:
     print(f"fixture {phase} completed")
 sys.exit(23 if mode == "nonzero" else 0)
@@ -691,14 +693,14 @@ sys.exit(23 if mode == "nonzero" else 0)
                     self.assertIn("package_dir=", handoff.read_text())
                     self.assertFalse((root / "dist/export-failure.log").exists())
                     reports = list((root / "evidence/checks").rglob("report.json"))
-                    self.assertEqual(len(reports), 4 if section == "export" else 7)
+                    self.assertEqual(len(reports), 5 if section == "export" else 7)
                     self.assertTrue(all(json.loads(path.read_text())["ok"] for path in reports))
                     if mode == "warning":
                         self.assertEqual(sum(json.loads(path.read_text())["counts"]["warning"]
                                              for path in reports), 1)
 
     def test_zero_exit_engine_diagnostics_fail_every_branch(self):
-        branches = [("export", "import", "")]
+        branches = [("export", "import", ""), ("export", "textures", "")]
         branches += [("export", "export", target) for target in ("Linux", "Windows", "macOS")]
         branches += [("smoke", "field", "Linux"), ("smoke", "rotorcraft", "Windows"),
                      ("smoke", "native", "Linux")]
@@ -759,7 +761,7 @@ sys.exit(23 if mode == "nonzero" else 0)
                 self.assertIn("package_dir=", handoff.read_text())
 
     def test_nonzero_and_timeout_fail_and_keep_the_partial_log(self):
-        branches = (("export", "import", ""), ("export", "export", "Windows"),
+        branches = (("export", "import", ""), ("export", "textures", ""), ("export", "export", "Windows"),
                     ("smoke", "field", "macOS"), ("smoke", "rotorcraft", "Windows"),
                     ("smoke", "native", "Linux"))
         for section, phase, target in branches:

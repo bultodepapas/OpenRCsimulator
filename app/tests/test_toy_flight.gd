@@ -284,12 +284,23 @@ func _sound_and_lamp() -> void:
 		await physics_frame
 	sound.pause(true)
 	_check("a menu holds them", voices[0].stream_paused and voices[3].stream_paused)
+	for i in 6:
+		await physics_frame
 	sound.pause(false)
+	for i in 6:
+		await physics_frame
+	_check("closing the menu lets them go on", voices[3].playing and not voices[3].stream_paused)
+	sound.pause(true)
 	sound.silence()
+	sound.pause(false)
 	_check("a restart ends them", voices.all(func(v: Node) -> bool: return not v.playing))
 	var light := Light.new()
 	light.present(world, [{position = Vector3.ZERO}], PackedFloat64Array([1.0]), 1.0, 1.0)
 	_check("this renderer gets no lamp", mini(Light.allowed(), 1) == world.find_children("ToyLantern*", "", true, false).size())
+	var calm := Light.shine(Vector3.ZERO)
+	var blue := Light.shine(Vector3(0.0, 0.1, 1.0))
+	_check("the lamp is warm between flashes and takes the beacon's colour in one",
+		calm.x > 2.0 * calm.z and calm.z > 0.0 and blue.z > 4.0 * maxf(blue.x, blue.y), [calm, blue])
 	light.dispose()
 	sound.dispose()
 	world.free()

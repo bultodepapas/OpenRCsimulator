@@ -25,6 +25,8 @@ uniform float lamp_min_px = 0.0;
 uniform vec3 lantern = vec3(0.0); // linear light that the lantern throws into the cloth
 uniform vec3 hem_lights = vec3(0.0); // linear light of the small lamps sewn round the hem
 
+uniform vec4 beacon = vec4(0.0); // linear light of the blinking beacon on cloth and figure; alpha = strength of the flash
+
 const float LINE_WIDTH = 0.0011;
 const float LINE_SHOWS_PX = 30.0; // canopy size where thin lines have faded out, and where they are complete
 const float LINE_FULL_PX = 90.0;
@@ -127,6 +129,9 @@ void fragment() {
 		SPECULAR = 0.35;
 		float lit = mix(1.0, 0.45, smoothstep(0.15, 1.0, UV.y)) * (FRONT_FACING ? 0.70 : 1.0);
 		vec3 glow = lantern * (cloth + 0.04) * lit;
+		// Part of it leaves every fabric in its own colour, or a red flash would vanish on blue cloth. The steady glow
+		// steps back, so the colour stays pure.
+		glow = glow * (1.0 - 0.75 * beacon.a) + beacon.rgb * (0.4 + 0.6 * cloth) * lit;
 		if (hem_lights.r > 0.0) {
 			// A lamp smaller than a pixel spreads over it and gets dimmer, so the ring neither flickers nor grows.
 			vec2 off = vec2((fract(UV.x * HEM_LAMPS) - 0.5) / HEM_LAMPS, UV.y - 0.965) * PANEL_M * size;
@@ -149,6 +154,7 @@ void fragment() {
 		ALBEDO = paint.rgb * (suit * COLOR.r + hat * COLOR.g + vec3(max(0.0, 1.0 - COLOR.r - COLOR.g)));
 		ROUGHNESS = 0.42;
 		SPECULAR = 0.45;
+		EMISSION = encode_lit_for_engine(beacon.rgb * 0.5 * ALBEDO);
 		if (lens > 0.0) {
 			ALBEDO = vec3(0.55);
 			EMISSION = encode_lit_for_engine(lamp_light * lens * (0.65 + 0.35 * max(dot(NORMAL, VIEW), 0.0)));

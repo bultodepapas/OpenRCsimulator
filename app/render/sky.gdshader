@@ -40,6 +40,7 @@ uniform float gradient_curve = 2.6;
 uniform bool omit_solar_disc_in_ibl = false;
 uniform bool field_hemisphere = false;
 uniform vec3 field_radiance = vec3(0.0);
+uniform vec3 starlight_lin = vec3(0.0);            // LGT-22: stars are drawn as points outside this shader; their light on surfaces
 uniform bool disc_cloud_occlusion = false; // TOD: opt-in, legacy pixels unchanged
 uniform vec3 disc_dir = vec3(0.0, 0.707, 0.707); // apparent disc may straddle the horizon
 uniform float sun_radius = 0.0046251;              // rad: half of 0.53° (LIGHT0_SIZE defaults to 0)
@@ -420,6 +421,9 @@ void sky() {
 		solar *= exp(-8.0 * (density + cirrus_amount)) * step(0.0, EYEDIR.y);
 	}
 	col += solar * sun_disc;
+	if (AT_CUBEMAP_PASS) {
+		col += starlight_lin;
+	}
 	if (AT_CUBEMAP_PASS && field_hemisphere && elevation_sine < 0.0) {
 		// Blend across the first five degrees below the horizon. Forward+ owns the BRDF horizon factor.
 		col = mix(col, field_radiance, column_weight * smoothstep(0.0, 0.08716, -elevation_sine));

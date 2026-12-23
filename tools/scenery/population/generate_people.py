@@ -495,7 +495,12 @@ if pose_kind == 'seated':
     # to the field bench height before the final adult-scale bake.
     hip = rig.pose.bones['root'].head.z
     rig.location.z += (0.45 / pose_scale) - hip
-    if ARGS.outfit:
+    if pose_kind in OUTFIT.get('posture', {}):
+        bpy.context.view_layer.update()
+        body = pose_people.Body(rig)
+        pose_people.show('POSTURE', pose_people.pose_person(body, OUTFIT['posture'][pose_kind], -rig.location.z))
+        body.write()
+    elif ARGS.outfit:
         # Both hands rest on the thighs (the Anrico pose raises one hand beside the head, a frozen wave).
         bpy.context.view_layer.update()
         for side, sign in [('L', 1.0), ('R', -1.0)]:
@@ -525,6 +530,10 @@ elif pose_kind == 'pilot' and FULL_DETAIL:
     body.write()
     bpy.context.view_layer.update()
     radio_parts.append(build_neck_strap(radio_parts))
+elif pose_kind in OUTFIT.get('posture', {}):
+    body = pose_people.Body(rig)
+    pose_people.show('POSTURE', pose_people.pose_person(body, OUTFIT['posture'][pose_kind]))
+    body.write()
 elif pose_kind == 'pilot':
     # SC-HUM-01: the owner's transmitter, face tilted up toward the eyes, thumbs on the gimbals and the
     # wrists just outside its rear grips (IK). Both are placed from the transmitter frame, not by hand.
@@ -759,6 +768,22 @@ if FULL_DETAIL:
     turn = half_turn @ (skull.matrix @ skull.bone.matrix_local.inverted()).to_3x3().normalized() @ half_turn.inverted()
     bpy.context.scene['head_turn'] = list(turn.to_quaternion())
     print('HEAD_TURN_DEG=%.1f' % math.degrees(turn.to_quaternion().angle))
+    # The clothes assets mask the skin they cover, which leaves no shoulders or chest to drape cloth on. Pass the complete
+    # body along as a form: finish_people.py fits the clothes on it and drops it.
+    for modifier in human.modifiers:
+        if modifier.type == 'MASK' and modifier.name.startswith('Delete'):
+            modifier.show_viewport = False
+    human.hide_viewport = False
+    human.hide_set(False)
+    bpy.context.view_layer.update()
+    whole = human.evaluated_get(bpy.context.evaluated_depsgraph_get())
+    form = bpy.data.objects.new('Body_form', bpy.data.meshes.new_from_object(whole))
+    for vertex in form.data.vertices:
+        p = human.matrix_world @ vertex.co
+        vertex.co = (-(p.x - center_x) * height_scale, -(p.y - center_y) * height_scale, (p.z - min_z) * height_scale)
+    form.data.materials.clear()
+    bpy.context.scene.collection.objects.link(form)
+    static_meshes.append(form)
     # Only the frozen meshes go to the finishing stage; every texture travels inside the file.
     for obj in list(bpy.data.objects):
         if obj not in static_meshes:

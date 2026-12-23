@@ -23,6 +23,8 @@ var size_button: Button
 var colors_button: Button
 var drop_button: Button
 var lights_button: Button
+var beacon_button: Button
+var blink_button: Button
 var realism_button: Button
 var remove_button: Button
 ## Beside the airplane (true) or a row on the Flight page (false).
@@ -104,8 +106,11 @@ func _init() -> void:
 	drop_button = _choice(_options, "ParachuteDrop", "cycle")
 	drop_button.pressed.connect(func() -> void: _commit(Choices.with_option(_toys, "batch", not _toys.batch)))
 	lights_button = _choice(_options, "ParachuteLights", "cycle")
-	lights_button.pressed.connect(func() -> void: _commit(Choices.with_option(_toys, "lights",
-		_after(Choices.LIGHTS, _toys.get("lights", "auto")))))
+	lights_button.pressed.connect(_cycle_shared.bind("lights"))
+	beacon_button = _choice(_options, "ParachuteBeacon", "cycle")
+	beacon_button.pressed.connect(_cycle_shared.bind("beacon"))
+	blink_button = _choice(_options, "ParachuteBlink", "cycle")
+	blink_button.pressed.connect(_cycle_shared.bind("blink"))
 	realism_button = _choice(_options, "ParachuteRealism", "cycle")
 	realism_button.pressed.connect(func() -> void: _commit(Choices.with_option(_toys, "realism", not _toys.get("realism", false))))
 	_realism_note = Widgets.label("", "SecondaryLabel", true, false)
@@ -202,7 +207,7 @@ func remove() -> void:
 
 ## Buttons that take Home's responsive font and height.
 func rows() -> Array[Button]:
-	return [row, size_button, colors_button, drop_button, lights_button, realism_button, workshop_button, remove_button,
+	return [row, size_button, colors_button, drop_button, lights_button, beacon_button, blink_button, realism_button, workshop_button, remove_button,
 		fewer_button, more_button]
 
 
@@ -334,6 +339,10 @@ func _custom_with(custom: Array, keys: Array) -> Dictionary:
 	return Choices.with_slots(_toys, slots)
 
 
+func _cycle_shared(key: String) -> void:
+	_commit(Choices.with_option(_toys, key, _after(Choices.Loadout.SHARED[key], Choices.shared(_toys, key))))
+
+
 func _cycle_size() -> void:
 	_remember_custom()
 	var values: Array = Choices.SIZES.duplicate()
@@ -403,7 +412,11 @@ func _refresh_options() -> void:
 	colors_button.text = "%s: %s" % [tr("Colors"), tr(Choices.PALETTES[palette][0]) if not palette.is_empty() else tr("Custom")]
 	drop_button.text = "%s: %s" % [tr("Drop"), tr("All together") if _toys.batch else tr("One by one")]
 	drop_button.disabled = count == 1
-	lights_button.text = "%s: %s" % [tr("Lights"), tr(Choices.LIGHT_LABELS[_toys.get("lights", "auto")])]
+	lights_button.text = "%s: %s" % [tr("Lights"), tr(Choices.LIGHT_LABELS[Choices.shared(_toys, "lights")])]
+	beacon_button.text = "%s: %s" % [tr("Beacon"), tr(Choices.BEACON_LABELS[Choices.shared(_toys, "beacon")])]
+	beacon_button.disabled = Choices.shared(_toys, "lights") == "off"
+	blink_button.text = "%s: %s" % [tr("Blinking"), tr(Choices.BLINK_LABELS[Choices.shared(_toys, "blink")])]
+	blink_button.disabled = not Choices.blinks(_toys)
 	realism_button.text = "%s: %s" % [tr("Realism"), tr("On") if _toys.get("realism", false) else tr("Off")]
 	_realism_note.text = tr("Too heavy for this airplane: the load is above 15% of its weight.") if _realism_refused \
 		else tr("+%d g and a little drag. Lighter after each drop.") % Choices.grams(_toys)

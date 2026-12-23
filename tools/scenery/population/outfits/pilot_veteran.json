@@ -111,5 +111,15 @@
     "ahead": 0.29,
     "below": 0.36,
     "tilt": 54
+  },
+  "drape": {
+    "casualsuit": {
+      "kind": "collar",
+      "spare": 0.0,
+      "bending": 0.6,
+      "tucked_at": 0.66,
+      "levels": 1,
+      "triangles": 16000
+    }
   }
 }

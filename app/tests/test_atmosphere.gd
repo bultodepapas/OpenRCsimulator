@@ -61,8 +61,10 @@ func _initialize() -> void:
 	_check("ground fog density = engine fog density", absf(ground.get_shader_parameter("beta") - env.fog_density) < 1e-9)
 
 	# L3: the off reference and the on path retain the same haze sun term.
+	var sun_gain: float = Atmosphere.SkyLight.SUN_GAIN if Atmosphere.SkyLight.enabled else 1.0 # LGT-21
 	_check("engine shadows explicitly off for the reference", not sun.shadow_enabled
-		and sun.light_energy == Spec.ATMOSPHERE.sun_energy and Atmosphere.light_energy() == Spec.ATMOSPHERE.sun_energy)
+		and is_equal_approx(sun.light_energy, Spec.ATMOSPHERE.sun_energy * sun_gain)
+		and is_equal_approx(Atmosphere.light_energy(), Spec.ATMOSPHERE.sun_energy * sun_gain))
 	var product_off: float = Atmosphere.light_energy() * Atmosphere.sun_scatter()
 	Atmosphere.engine_shadows = true
 	var sun2 := Atmosphere.create_sun(holder)
@@ -72,7 +74,7 @@ func _initialize() -> void:
 	_check("engine shadows: PSSM 2 splits to 300 m, renderer-specific energy", sun2.shadow_enabled
 		and sun2.directional_shadow_mode == DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 		and sun2.directional_shadow_max_distance == Spec.ATMOSPHERE.shadow_max_distance_m
-		and absf(sun2.light_energy - Spec.ATMOSPHERE.sun_energy * expected_shadow_compensation) < 1e-6,
+		and absf(sun2.light_energy - Spec.ATMOSPHERE.sun_energy * sun_gain * expected_shadow_compensation) < 1e-6,
 		"renderer=%s energy=%s" % [actual_renderer, sun2.light_energy])
 	_check("engine shadows: fog sun term (energy × scatter) unchanged", absf(Atmosphere.light_energy() * Atmosphere.sun_scatter() - product_off) < 1e-9
 		and absf(env2.fog_sun_scatter * sun2.light_energy - product_off) < 1e-5)
@@ -139,6 +141,9 @@ func _initialize() -> void:
 func _test_daylight_horizon() -> void:
 	# Exercise the math and material refresh without requiring a Forward+ device.
 	var previous := High.daylight
+	# Natural light leaves photographic daylight alone, so "off" and "on" compare only under the old balance.
+	var natural: bool = Atmosphere.SkyLight.enabled
+	Atmosphere.SkyLight.enabled = false
 	var lighting := Spec.ATMOSPHERE.duplicate(true)
 	lighting.sun_elevation_deg = 8.0
 	High.daylight = "off"
@@ -198,6 +203,7 @@ func _test_daylight_horizon() -> void:
 	_check("off restores the original glow", sky.get_shader_parameter("lobe_lin") == Atmosphere.state.lobe_lin)
 	Atmosphere.state = state
 	High.daylight = previous
+	Atmosphere.SkyLight.enabled = natural
 
 
 func _test_profile_haze() -> void:

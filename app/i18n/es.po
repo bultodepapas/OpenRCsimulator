@@ -5542,6 +5542,18 @@ msgstr "Diminuto"
 msgid "Extra large"
 msgstr "Muy grande"
 
+msgid "Beacon"
+msgstr "Baliza"
+
+msgid "Blinking"
+msgstr "Parpadeo"
+
+msgid "Double flash"
+msgstr "Doble destello"
+
+msgid "Amber"
+msgstr "Ámbar"
+
 msgid "Huge"
 msgstr "Enorme"
 

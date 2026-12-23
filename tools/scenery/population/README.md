@@ -31,12 +31,15 @@ python3 tools/scenery/population/test_outfits.py
 | Stage | Does |
 | --- | --- |
 | `generate_people.py` | Poses and dresses the person at full detail. Poses are `standing`, `seated`, `working` and `pilot`; pilots hold the owner's transmitter with fitted fingers. |
-| `finish_people.py` | Simulates loose cloth, removes covered skin, lays the neck strap and models headgear and sunglasses around the actual skull. |
+| `pose_people.py` | Used by the generator: stance, arms, hands and the transmitter grip, solved without Blender's IK. |
+| `finish_people.py` | Simulates cloth over the complete body, fits untucked hems over the trousers, removes covered skin, lays the neck strap and models headgear and sunglasses around the actual skull. |
 | `bake_people.py` | Removes faces nobody can see, bakes colour, shade and normals to one atlas per person, and writes the tiers. |
 | `install_people.py` | Packages the meshes, writes texture import settings, removes what `population.gd` no longer names and refreshes the manifests. A partial set is fine. |
 | `low_people.gd` | Writes the vertex-coloured Low people into `club_pit_crew.res`. |
 
-Install a new transmitter delivery by rebuilding the three `:pilot` people. To tune a pose, add `--save-posed <file.blend>` to the generator and open the file through the [Blender MCP](../../blender/README.md). Results repeat closely, but not byte for byte, between machines because the bake uses the GPU when there is one. An `.mhclo` without a `material` line exports untextured. Read each new asset's licence header as well as its catalog entry.
+The outfit file also sets the pose ([SC-HUM-15](../../../docs/research/scenery-implementation/SC-HUM-15/README.md)). Pilots use `stance` (weight leg, foot placement, hip drop, spine, head) and `hold` (where the transmitter hangs from the shoulders, and its tilt). Everyone else uses `posture`, with an optional `stance` or `seat` and one arm entry per side: `hang`, `hip`, `behind`, `thigh` or `work`. `drape` sets how a garment is pinned and how many triangles it keeps after the simulation. A pose without an entry keeps its CC0 source pose.
+
+Install a new transmitter delivery by rebuilding the three `:pilot` people. Its grip points are `HAND` in `pose_people.py`, measured from the middle of the two sticks. To tune a pose, add `--save-posed <file.blend>` to the generator and open the file through the [Blender MCP](../../blender/README.md). Results repeat closely, but not byte for byte, between machines because the bake uses the GPU when there is one. An `.mhclo` without a `material` line exports untextured. Read each new asset's licence header as well as its catalog entry.
 
 Limits enforced by the tests: 8,000 triangles per person, 11,000 for a Medium pilot and 31,000 for a High pilot, and every person inside its prefab's collision envelope with at most 8 % shrink. `--refresh-manifest` refreshes only existing people hashes; it refuses missing or unexpected files and preserves other entries.
 

@@ -6378,6 +6378,18 @@ msgstr "Minuscule"
 msgid "Extra large"
 msgstr "Très grand"
 
+msgid "Beacon"
+msgstr "Balise"
+
+msgid "Blinking"
+msgstr "Clignotement"
+
+msgid "Double flash"
+msgstr "Double éclat"
+
+msgid "Amber"
+msgstr "Ambre"
+
 msgid "Huge"
 msgstr "Énorme"
 

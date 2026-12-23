@@ -12,7 +12,7 @@ const TERMS := ["steady_glow(", "daylight_lift(", "steady_unshaded(", "glow_gain
 const ALLOWED := {
 	"a mask or a shadow, no light": ["field_shadow_receiver", "projected_shadow_mask", "projected_shadow_receiver",
 		"shadow_core_depth", "shadow_core_receiver", "shadow_core_wind", "windsock_shadow_mask"],
-	"its owner sends light already divided by exposure": ["toy_parachute_pod", "toy_parachute_toy", "rgb_skin", "rgb_strip"],
+	"its owner sends light already divided by exposure": ["toy_parachute_pod", "toy_parachute_toy", "toy_parachute_beacon", "rgb_skin", "rgb_strip"],
 	"light of the sun, the moon, a star or a fire, in scene units": ["sun_glare", "stars", "mountain_shower",
 		"habitat_rain", "habitat_spray", "passes_meteor", "campfire_spill"],
 	"shows the scene behind it": ["diamond", "diamond_low"],

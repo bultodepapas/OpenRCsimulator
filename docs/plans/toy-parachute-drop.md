@@ -26,8 +26,18 @@
 | GDScript reference, p95 per tick | **120 µs in steady wind, 190 µs in gusts, 630 µs among trees.** With four toys: 48, 114 and 338 µs | 100 µs |
 | Forward+, median GPU time added at 1080p | +0.03 ms with toys 9 m away in the air, under +0.01 ms at 80 m. Near the ground +0.17 ms with four lamps (Automatic) and **+0.35 ms** with twelve (highest Scene lights) | +0.15 ms for four toys |
 | Mobile, median GPU time added at 1080p | +0.03 ms at most. The slowest frames varied by up to 0.9 ms, so p95 is not settled | +0.15 ms for four toys |
-| Draw calls | Near toy 2, far toy 1 | 2 and 1 |
+| Draw calls | Near toy 2, far toy 1. One more while its beacon flashes | 2 and 1 |
 | Textures | 0.74 MB | About 2 MB |
+
+**CPU time to draw the toys**, before and after the pass of the same day: median per frame with twelve toys and the counter on, in one headless flight on the busy development VM. Compare the columns; the values are not those of a player's computer, and frame rate was not measured.
+
+| Twelve toys | By day | At night |
+| --- | --- | --- |
+| In the pod | 40 → 38 µs | 47 → 39 µs |
+| In the air | 193 → 168 µs | 348 → 199 µs |
+| All landed | 237 → 77 µs | 412 → 107 µs |
+
+These night values are for a renderer without ground lamps. Forward+ still looks up the ground, but only when a toy has moved 0.5 m, which leaves about 11 µs of the former 97–175. The lamp height differed by 1 cm at most.
 
 The reference misses its limit everywhere with twelve toys. It runs only when the native library is missing, as in generic macOS exports, so the limit stays and this is a known gap.
 
@@ -393,6 +403,7 @@ This is the only phase that edits the airplane's physics code. It landed togethe
 | --- | --- | --- |
 | 19a Real light | Lanterns within 6 m of the ground light it, one lamp per toy up to a number set by **Scene lights**. Values are in the [lamp table](../LIGHTING.md#add-or-change-a-lamp). Forward+ only, where they take no place from an aircraft light | No aircraft light is lost. Zero cost when off |
 | 19c Glow | The canopy glows in its own colors, small lights ring the hem, and the open pod is lit inside. Landed toys stay lit | Visible at night from the pilot's place without burning out |
+| 19d Beacon | A blinking light on each toy, with a color and a blink pattern. It runs on the flight's clock, so a pause stops it. At most two flashes a second, and a slow pulse with reduced flashes | Visible from the pilot's place. No extra draw between flashes |
 | 19b Sound | A short fabric rustle near the pilot, and the hatch | Clear under engine sound. Silent on pause, restore and replay |
 
 ### TPD-20 · Release
@@ -415,7 +426,7 @@ The first public version needs phases 10–18 and 20. TPD-19 can follow. If TPD-
 | Four toys airborne, reference | p95 ≤ 100 µs per tick. It fails among trees: see the status above |
 | All landed, hanging or floating | No physics, weather or ground queries. Hanging toys keep only their timer |
 | Four toys and pod visible, 1080p | Frame p95 +0.15 ms at most, out of the [+0.5 ms allowed for all new visuals](global-performance-visual-quality.md) |
-| Draw calls | Pod ≤ 4, near toy ≤ 2, far toy 1 |
+| Draw calls | Pod ≤ 4, near toy ≤ 2, far toy 1. One more during a beacon's flash |
 | Models | One shared texture for cloth shapes and one for color, about 2 MB in total |
 
 | Check | What it proves |
@@ -465,7 +476,7 @@ Settled by the owner on 23 December 2026. Nothing is waiting for an answer.
 | Do toys travel with exported builds? | No. Left to engineering: the load is a flight choice, and leaving it out keeps the build format and older apps safe |
 | Do toys affect the airplane? | Only with **Realism** on: a little weight and drag |
 | How many, and how big? | Up to twelve toys in six sizes, 25 cm to 1.5 m, on the owner's request for more. The pod keeps four visible places, each showing the next toy |
-| Lights at night? | Yes, clearly visible and on by default, on the owner's request |
+| Lights at night? | Yes, clearly visible and on by default, on the owner's request. A colorful blinking beacon with options as well |
 | How are the models made? | In Blender on the Windows PC, from a script |
 
 ## Old step names

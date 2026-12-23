@@ -13,6 +13,7 @@ const Spec := preload("res://spec.gd")
 const Frames := preload("res://render/frames.gd")
 const Lunar := preload("res://render/world/lunar.gd")
 const Ephemeris := preload("res://render/world/ephemeris.gd")
+const SkyLight := preload("res://render/world/sky_light.gd")
 
 const TABLE_PATH := "res://data/sky/sky_table.json"
 const ANCHOR_ELEVATION_DEG := 45.0
@@ -82,7 +83,7 @@ const LUX_PER_UNIT := 100000.0
 ## moon. At dusk the ground gets little light while that band stays bright, so this limit sets the exposure there and
 ## keeps the colours of the sunset. Light from lamps has no such band, so a floodlit field is not held down.
 const METER_SKY_MAX := 2.6
-const ADAPT_MAX_GAIN := 1.0e6
+const ADAPT_MAX_GAIN := 2.0e6 # a moonless night asks for 0.96e6, and for 1.39e6 under natural light
 ## Below this sun elevation the tonemapper is AgX (FW-26): Godot's AgX (allenwp curve: sigmoid toe, Reinhard-like
 ## shoulder) has no black point, unlike its ACES fit, which renders linear values under ~0.002 black, and it rolls off
 ## floodlights instead of clipping them. Day keeps ACES, chosen for readability by measurement in L1b.
@@ -364,9 +365,14 @@ static func state(sky: Dictionary, moon_config: Dictionary = {}) -> Dictionary:
 
 	var lobe: Vector3 = moon_lobe if lobe_from_moon else sun_lobe
 	var direct := _lum(light_rgb) * maxf(sin(deg_to_rad(light_el)), 0.0) # on level ground
+	var on_ground := direct
+	if SkyLight.enabled: # LGT-22: the light of the sky that is drawn; LGT-21: the sun in proportion to it
+		ambient = SkyLight.classic_deck(SkyLight.clear_sky(zenith, haze, [
+			[sun_lobe, s.lobe_k, deg_to_rad(s.lobe_height_deg)], [moon_lobe, m.lobe_k, deg_to_rad(m.lobe_height_deg)]]), cloud) + SkyLight.STARLIGHT
+		on_ground *= SkyLight.SUN_GAIN
 	var fill := _lum(ambient)
 	var brightest_sky := _lum(haze) + _lum(lobe)
-	var gain := meter_gain(direct + fill, brightest_sky)
+	var gain := meter_gain(on_ground + fill, brightest_sky)
 
 	# FW-MOON-03: the disc. Surface radiance, not the disc-integrated flux: K(α) restores the phase law; the colour is
 	# the sky table's direct beam at the moon's elevation relative to the 45° anchor (the moon reddens like the sun).
@@ -427,7 +433,7 @@ static func state(sky: Dictionary, moon_config: Dictionary = {}) -> Dictionary:
 		ambient_lin = ambient,
 		exposure = float(a.exposure) * gain,
 		gain = gain,
-		meter_direct = direct,
+		meter_direct = on_ground,
 		meter_fill = fill,
 		meter_sky = brightest_sky,
 		sun_dir = sun_dir,

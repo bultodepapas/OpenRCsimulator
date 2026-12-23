@@ -195,6 +195,9 @@ python3 "$ROOT/research/native-kernel/package.py" prepare
 NK4_TOOL_ROOT="${OPENRC_NK4_TOOL_ROOT:-$ROOT/tmp/native-kernel-windows}"
 echo "== prepare verified NK-4 Windows export identity ($NK4_TOOL_ROOT)"
 python3 "$ROOT/research/native-kernel/package.py" prepare-windows --tool-root "$NK4_TOOL_ROOT"
+echo "== package size: imported scenes keep one copy of each embedded texture"
+run_checked export-scene-textures 180 --require-text "with repeated textures" -- "$GODOT" --headless --path "$HERE" --audio-driver Dummy \
+  --script res://tests/check_scene_textures.gd > "$LOG" 2>&1 || { cat "$LOG"; echo "an imported scene stores repeated textures"; exit 1; }
 for preset in Linux Windows macOS; do
   case "$preset" in
     Linux) out="$DIST/linux/openrc-simulator.x86_64" ;;

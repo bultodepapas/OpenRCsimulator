@@ -5675,6 +5675,18 @@ msgstr "极小"
 msgid "Extra large"
 msgstr "特大"
 
+msgid "Beacon"
+msgstr "信标灯"
+
+msgid "Blinking"
+msgstr "闪烁"
+
+msgid "Double flash"
+msgstr "双闪"
+
+msgid "Amber"
+msgstr "琥珀色"
+
 msgid "Huge"
 msgstr "超大"
 

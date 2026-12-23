@@ -50,6 +50,21 @@ class Body:
         self.pose = {}
         for name in self.order:
             self._place(name)
+        self.hinge = {}
+        for side, _ in SIDES:
+            for finger in range(1, 6):
+                self._find_hinge(side, finger)
+
+    def _find_hinge(self, side, finger):
+        """The rest hand is slightly curled, so the way each finger already bends shows the axis of its joints. MPFB's
+        bone rolls do not: its local Z lies up to 45 degrees off, and bending about it throws the thumb backward."""
+        names = ['finger%d-%d.%s' % (finger, joint, side) for joint in (1, 2, 3)]
+        along = [(self.rest[n].to_3x3().col[1]).normalized() for n in names]
+        axis = along[0].cross(along[2]).normalized()
+        for name in names:
+            local = self.rest[name].to_3x3().inverted() @ axis
+            local.y = 0.0
+            self.hinge[name] = local.normalized()
 
     def _place(self, name):
         parent = self.parent[name]
@@ -207,10 +222,14 @@ def stand(body, spec):
     chest = turn('Z', spec.get('chest_yaw', 0.0)) @ turn('Y', sign * spec.get('counter', 2.5)) @ turn('X', spec.get('lean', 0.0))
     start, stop = pelvis.to_quaternion(), chest.to_quaternion()
     slouch = spec.get('slouch', 3.0)
-    for name, part, curl in (('spine05', 0.15, 0.0), ('spine04', 0.35, 0.0), ('spine03', 0.6, 0.0), ('spine02', 0.85, 0.35), ('spine01', 1.0, 1.0)):
-        body.orient(name, start.slerp(stop, part).to_matrix() @ turn('X', slouch * curl))
+    set_spine(body, start, stop, slouch)
     look(body, spec.get('head', (0.0, 0.0, 0.0)), spec.get('neck_ahead', 5.0))
     return report
+
+
+def set_spine(body, start, stop, slouch):
+    for name, part, curl in (('spine05', 0.15, 0.0), ('spine04', 0.35, 0.0), ('spine03', 0.6, 0.0), ('spine02', 0.85, 0.35), ('spine01', 1.0, 1.0)):
+        body.orient(name, start.slerp(stop, part).to_matrix() @ turn('X', slouch * curl))
 
 
 def look(body, head, ahead=5.0):
@@ -228,28 +247,29 @@ def look(body, head, ahead=5.0):
 FLESH = (0.0095, 0.0082, 0.0070)
 
 
-def flex(side, spread, degrees):
-    """MPFB fingers flex about local Z (+ left, - right); local X spreads them."""
-    sign = 1.0 if side == 'L' else -1.0
-    return Quaternion((1.0, 0.0, 0.0), math.radians(spread)) @ Quaternion((0.0, 0.0, 1.0), math.radians(sign * degrees))
+def bend(body, name, degrees, spread=0.0, roll=0.0):
+    """Local turn of a finger bone: bend toward the palm, spread toward the thumb side, roll about its length."""
+    hinge, along = body.hinge[name], Vector((0.0, 1.0, 0.0))
+    return (Quaternion(along.cross(hinge), math.radians(spread)) @ Quaternion(hinge, math.radians(degrees))
+            @ Quaternion(along, math.radians(roll)))
 
 
 def set_finger(body, side, finger, values):
-    """values = (spread, knuckle, middle, tip) in degrees."""
-    body.basis['finger%d-2.%s' % (finger, side)] = flex(side, 0.0, values[2]).to_matrix().to_4x4()
-    body.basis['finger%d-3.%s' % (finger, side)] = flex(side, 0.0, values[3]).to_matrix().to_4x4()
-    body.set_local('finger%d-1.%s' % (finger, side), flex(side, values[0], values[1]))
+    """values = (spread, knuckle, middle, tip) in degrees; for the thumb a fifth value rolls its root."""
+    first, second, third = ('finger%d-%d.%s' % (finger, joint, side) for joint in (1, 2, 3))
+    body.basis[second] = bend(body, second, values[2]).to_matrix().to_4x4()
+    body.basis[third] = bend(body, third, values[3]).to_matrix().to_4x4()
+    body.set_local(first, bend(body, first, values[1], values[0], values[4] if len(values) > 4 else 0.0))
 
 
-def curl(body, side, amount, thumb=(-15.0, 8.0, 10.0, 12.0)):
+def curl(body, side, amount, thumb=(0.0, 6.0, 8.0, 10.0)):
     """Loose fingers: each a little more bent than the one before, from the index to the little finger."""
     for finger, extra in ((2, 0.0), (3, 5.0), (4, 9.0), (5, 13.0)):
-        spread = {2: -3.0, 3: -1.0, 4: 1.0, 5: 4.0}[finger]
-        set_finger(body, side, finger, (spread, amount + extra, amount * 1.35 + extra, amount * 0.7 + extra * 0.5))
+        set_finger(body, side, finger, (0.0, amount + extra, amount * 1.35 + extra, amount * 0.7 + extra * 0.5))
     set_finger(body, side, 1, thumb)
 
 
-def descend(cost, start, steps, rounds=60):
+def descend(cost, start, steps, rounds=60, fine=0.4):
     """Coordinate descent with shrinking steps: enough for four joint angles, and repeatable."""
     best, value = list(start), cost(start)
     steps = list(steps)
@@ -265,7 +285,7 @@ def descend(cost, start, steps, rounds=60):
                     break
         if not moved:
             steps = [s * 0.5 for s in steps]
-            if max(steps) < 0.4:
+            if max(steps) < fine:
                 break
     return best, value
 
@@ -294,40 +314,40 @@ def grip_finger(body, side, finger, tree, target, start):
         spread, knuckle, middle, tip = v
         set_finger(body, side, finger, v)
         pad = body.end('finger%d-3.%s' % (finger, side))
-        total = ((pad - target).length * 100.0) ** 2 * 0.6
+        total = ((pad - target).length * 100.0) ** 2 * (0.2 if finger == 5 else 0.6)  # a short little finger may rest beside its place
         for point, radius in finger_points(body, side, finger):
             gap = depth_outside(tree, point) - radius
             total += (gap * 1000.0) ** 2 * (2.0 if gap < 0.0 else 0.012)
         total += ((tip - 0.62 * middle) / 14.0) ** 2 + (spread / 7.0) ** 2
-        for angle, low, high in ((knuckle, -5.0, 88.0), (middle, 6.0, 100.0), (tip, 2.0, 62.0)):
+        for angle, low, high in ((spread, -10.0, 10.0), (knuckle, -5.0, 62.0), (middle, 6.0, 78.0), (tip, 2.0, 62.0)):
             total += max(0.0, low - angle, angle - high) ** 2
         return total
     best, value = min((descend(cost, s, (6.0, 12.0, 12.0, 10.0)) for s in start), key=lambda r: r[1])
     cost(best)
-    return [round(v, 1) for v in best], round(min(depth_outside(tree, p) - r for p, r in finger_points(body, side, finger)) * 1000, 1)
+    return [round(v, 1) for v in best], round(min(depth_outside(tree, p) - r for p, r in finger_points(body, side, finger)) * 1000, 1), value
 
 
-def thumb_pad(body, side):
-    """The skin point that touches the stick: 60 % along the last bone, on the side the thumb bends to."""
+THUMB_RADIUS = 0.0085
+
+
+def thumb_core(body, side):
+    """The point inside the last thumb bone that ends up above the stick, and the side its pad faces."""
     name = 'finger1-3.' + side
     head, end = body.head(name), body.end(name)
-    along = (end - head).normalized()
-    z = body.pose[name].to_3x3().col[2] * (1.0 if side == 'L' else -1.0)
-    return head.lerp(end, 0.62) + z.cross(along).normalized() * 0.0075
+    hinge = body.pose[name].to_3x3() @ body.hinge[name]
+    return head.lerp(end, 0.60), hinge.cross((end - head).normalized()).normalized()
 
 
-def place_thumb(body, side, tree, target, start):
-    """The thumb pad on the stick. Its root swings and turns; the two outer joints only bend."""
-    rest = [body.basis['finger1-%d.%s' % (j, side)].copy() for j in (1, 2, 3)]
+def place_thumb(body, side, tree, target, down, start):
+    """The thumb pad on the stick, facing `down` onto it. Its root swings and turns; the two outer joints only bend."""
+    above = target - down * THUMB_RADIUS
     def apply(v):
-        spread, bend, roll, middle, tip = v
-        sign = 1.0 if side == 'L' else -1.0
-        body.basis['finger1-2.' + side] = flex(side, 0.0, middle).to_matrix().to_4x4()
-        body.basis['finger1-3.' + side] = flex(side, 0.0, tip).to_matrix().to_4x4()
-        body.set_local('finger1-1.' + side, flex(side, spread, bend) @ Quaternion((0.0, 1.0, 0.0), math.radians(sign * roll)))
+        spread, bent, roll, middle, tip = v
+        set_finger(body, side, 1, (spread, bent, middle, tip, roll))
     def cost(v):
         apply(v)
-        total = ((thumb_pad(body, side) - target).length * 1000.0) ** 2 * 0.5
+        core, facing = thumb_core(body, side)
+        total = ((core - above).length * 1000.0) ** 2 * 1.6 + 12.0 * max(0.0, 0.75 - facing.dot(down)) ** 2
         for joint in (1, 2, 3):
             name = 'finger1-%d.%s' % (joint, side)
             head, end = body.head(name), body.end(name)
@@ -335,14 +355,14 @@ def place_thumb(body, side, tree, target, start):
                 gap = depth_outside(tree, head.lerp(end, along)) - (0.010, 0.0090, 0.0065)[joint - 1]
                 if gap < 0.0:
                     total += (gap * 1000.0) ** 2 * 1.5
-        spread, bend, roll, middle, tip = v
-        total += (spread / 25.0) ** 2 + (bend / 25.0) ** 2 + (roll / 22.0) ** 2 + ((middle - 18.0) / 14.0) ** 2 + ((tip - 22.0) / 14.0) ** 2
-        for angle, low, high in ((middle, -4.0, 52.0), (tip, -8.0, 65.0), (abs(spread), 0.0, 48.0), (abs(bend), 0.0, 45.0), (abs(roll), 0.0, 45.0)):
+        spread, bent, roll, middle, tip = v
+        total += (spread / 25.0) ** 2 + (bent / 25.0) ** 2 + (roll / 18.0) ** 2 + ((middle - 18.0) / 14.0) ** 2 + ((tip - 22.0) / 14.0) ** 2
+        for angle, low, high in ((middle, -4.0, 45.0), (tip, -8.0, 42.0), (abs(spread), 0.0, 55.0), (abs(bent), 0.0, 45.0), (abs(roll), 0.0, 40.0)):
             total += max(0.0, low - angle, angle - high) ** 2
         return total
-    best, _ = min((descend(cost, s, (10.0, 10.0, 10.0, 10.0, 10.0), 90) for s in start), key=lambda r: r[1])
+    best, value = min((descend(cost, s, (10.0, 10.0, 10.0, 10.0, 10.0), 90) for s in start), key=lambda r: r[1])
     apply(best)
-    return [round(v, 1) for v in best], round((thumb_pad(body, side) - target).length * 1000, 1)
+    return [round(v, 1) for v in best], round((thumb_core(body, side)[0] - above).length * 1000, 1), value
 
 
 # --- Pilot -------------------------------------------------------------------------------------------------------
@@ -350,12 +370,13 @@ def place_thumb(body, side, tree, target, start):
 # face toward the pilot, +Z up the case). The palm lies on the case's side, the last three fingers wrap onto the ridged
 # grips behind and the index finger lies high on the back, near the shoulder wheels, as thumb pilots hold it.
 HAND = {
-    'wrist': (0.1115, -0.036, -0.083),
-    'forward': (-0.05, 0.72, 0.69),
-    'index_side': (0.0, -0.69, 0.72),
+    'knuckle': (0.1080, 0.010, -0.044),  # middle knuckle; the fit below moves it a little for each person
+    'angle': 45.0,  # of the hand (wrist to knuckle) in the case's side plane: 0 = straight into the case, 90 = up along it
     'tips': {2: (0.058, 0.064, 0.022), 3: (0.056, 0.066, 0.000), 4: (0.056, 0.066, -0.019), 5: (0.062, 0.064, -0.037)},
     'thumb': (0.050, -0.048, 0.0),
 }
+FINGER_STARTS = ((0.0, 30.0, 35.0, 20.0), (0.0, 60.0, 50.0, 30.0), (0.0, 15.0, 65.0, 35.0))
+THUMB_STARTS = ((0.0, 0.0, 0.0, 15.0, 20.0), (25.0, 10.0, 0.0, 20.0, 20.0), (-25.0, 10.0, 0.0, 20.0, 20.0), (0.0, -25.0, 0.0, 25.0, 20.0))
 
 
 def hold_transmitter(body, radio_frame, tree, spec, scale=1.0):
@@ -363,23 +384,144 @@ def hold_transmitter(body, radio_frame, tree, spec, scale=1.0):
     report = {}
     spin = radio_frame.to_3x3().normalized()
     lead = spec.get('thumbs', ((0.0, 0.0), (0.0, 0.0)))
+    starts = [(0.0, 0.0, 0.0, 0.0), (0.012, 0.010, 0.0, -8.0), (0.020, 0.030, -0.003, 0.0)]
     for side, sign in SIDES:
         def at(p):  # the pilot faces the radio: their left hand holds its -X side
             return radio_frame @ Vector((-sign * p[0], p[1], p[2])) / scale
         def way(p):
             return spin @ Vector((-sign * p[0], p[1], p[2]))
         elbow = spec.get('elbow_out', 0.30)
-        arm = reach(body, side, at(HAND['wrist']), Vector((sign * elbow, 0.55, -0.8)), way(HAND['forward']), way(HAND['index_side']),
-                    shoulder=(spec.get('shoulder_lift', -4.0), spec.get('shoulder_ahead', 6.0)))
-        for finger in (2, 3, 4, 5):
-            arm['f%d' % finger] = grip_finger(body, side, finger, tree, at(HAND['tips'][finger]),
-                                              ((0.0, 30.0, 35.0, 20.0), (0.0, 60.0, 50.0, 30.0), (0.0, 15.0, 65.0, 35.0)))
+        length = (body.rest_head('finger3-1.' + side) - body.rest_head('wrist.' + side)).length
+        def arm_to(fit):
+            across, along, out, angle = fit
+            a = math.radians(HAND['angle'] + angle)
+            forward = Vector((-0.06, math.cos(a), math.sin(a))).normalized()
+            knuckle = Vector(HAND['knuckle']) + Vector((out, across, along))
+            return reach(body, side, at(knuckle - forward * length), Vector((sign * elbow, 0.55, -0.8)), way(forward),
+                         way((0.0, -math.sin(a), math.cos(a))),
+                         shoulder=(spec.get('shoulder_lift', -4.0), spec.get('shoulder_ahead', 6.0)))
         stick = lead[0 if side == 'L' else 1]
-        thumb = Vector(HAND['thumb']) + Vector((stick[0] * -sign, 0.0, stick[1]))
-        arm['thumb'] = place_thumb(body, side, tree, at(thumb),
-                                   ((-10.0, 0.0, 0.0, 15.0, 20.0), (-30.0, 15.0, 10.0, 20.0, 20.0), (15.0, -15.0, 0.0, 20.0, 25.0),
-                                    (-25.0, -20.0, -10.0, 25.0, 25.0), (0.0, 25.0, 15.0, 25.0, 25.0)))
+        thumb = at(Vector(HAND['thumb']) + Vector((stick[0] * -sign, 0.0, stick[1])))
+        down = way((0.0, 1.0, 0.0))
+        # Hands differ in size: move the palm on the case until the thumb lies on the stick with an easy bend, the fingers
+        # reach the grips, the wrist stays straight and the palm touches the case without sinking in.
+        def ease(fit):
+            arm_to(fit)
+            total = place_thumb(body, side, tree, thumb, down, THUMB_STARTS[:2])[2]
+            total += 0.6 * grip_finger(body, side, 2, tree, at(HAND['tips'][2]), FINGER_STARTS[:1])[2]
+            total += 0.3 * grip_finger(body, side, 4, tree, at(HAND['tips'][4]), FINGER_STARTS[:1])[2]
+            for finger, weight in ((2, 0.5), (3, 0.5), (4, 0.3), (5, 0.3)):
+                knuckle = body.head('finger%d-1.%s' % (finger, side))
+                for point in (knuckle, knuckle.lerp(body.head('wrist.' + side), 0.45)):
+                    gap = (depth_outside(tree, point) - 0.0125) * 1000.0
+                    total += gap * gap * (weight if gap < 0.0 else 0.02)
+            return total + (max(0.0, wrist_bend(body, side) - 18.0) / 4.0) ** 2 + sum((v / s) ** 2 for v, s in zip(fit, (0.02, 0.02, 0.01, 15.0)))
+        fit, strain = min((descend(ease, s, (0.010, 0.010, 0.004, 8.0), 14, 0.9) for s in starts), key=lambda r: r[1])
+        starts = [fit]  # the other hand holds the same way
+        arm = arm_to(fit)
+        arm['fit'], arm['strain'] = [round(v, 4) for v in fit], round(strain, 1)
+        for finger in (2, 3, 4, 5):
+            arm['f%d' % finger] = grip_finger(body, side, finger, tree, at(HAND['tips'][finger]), FINGER_STARTS)[:2]
+        arm['thumb'] = place_thumb(body, side, tree, thumb, down, THUMB_STARTS)[:2]
         report[side] = arm
+    return report
+
+
+# --- Everyone else -----------------------------------------------------------------------------------------------
+def hang(body, side, spec):
+    """An arm at rest beside the body: the elbow gives a little, the palm faces the thigh, the fingers curl."""
+    sign = 1.0 if side == 'L' else -1.0
+    root = body.head('upperarm01.' + side)
+    upper = (body.rest_head('lowerarm01.' + side) - body.rest_head('upperarm01.' + side)).length
+    lower = (body.rest_head('wrist.' + side) - body.rest_head('lowerarm01.' + side)).length
+    give = math.radians(spec.get('bend', 18.0))
+    length = math.sqrt(upper ** 2 + lower ** 2 + 2 * upper * lower * math.cos(give))
+    way = Vector((sign * spec.get('out', 0.13), -spec.get('ahead', 0.05), -1.0)).normalized()
+    turned_in = math.radians(spec.get('palm', 20.0))  # 0 = palm to the thigh, 90 = palm to the back
+    report = reach(body, side, root + way * length, Vector((sign * 0.35, 1.0, 0.0)), Vector((-sign * 0.03, -0.14, -1.0)),
+                   Vector((-sign * math.sin(turned_in), -math.cos(turned_in), 0.0)), shoulder=(spec.get('lift', -3.0), spec.get('forward', 2.0)))
+    curl(body, side, spec.get('curl', 9.0), spec.get('thumb', (0.0, 8.0, 10.0, 12.0)))
+    return report
+
+
+def on_hip(body, side, spec):
+    """A hand resting on the hip bone, fingers forward, elbow out and slightly back."""
+    sign = 1.0 if side == 'L' else -1.0
+    hip = body.head('upperleg01.' + side)
+    wrist = hip + Vector((sign * spec.get('out', 0.105), spec.get('back', 0.055), spec.get('up', 0.115)))
+    report = reach(body, side, wrist, Vector((sign, 0.55, 0.0)), Vector((-sign * 0.28, -0.80, -0.42)), Vector((-sign * 0.30, -0.45, 0.80)),
+                   shoulder=(2.0, 0.0))
+    curl(body, side, spec.get('curl', 24.0), (10.0, 0.0, 10.0, 12.0))
+    return report
+
+
+def behind(body, side, spec):
+    """Hands joined behind the back, the way spectators wait."""
+    sign = 1.0 if side == 'L' else -1.0
+    hips = (body.head('upperleg01.L') + body.head('upperleg01.R')) * 0.5
+    wrist = hips + Vector((sign * spec.get('out', 0.075), spec.get('back', 0.175), spec.get('up', 0.06)))
+    report = reach(body, side, wrist, Vector((sign * 0.9, 0.8, 0.0)), Vector((-sign * 0.85, 0.10, -0.50)), Vector((sign * 0.2, 0.25, -0.9)) * -1.0,
+                   shoulder=(-2.0, -6.0))
+    curl(body, side, spec.get('curl', 22.0))
+    return report
+
+
+def on_thigh(body, side, spec):
+    """Seated: the hand lies on the thigh, palm down, fingers toward the knee."""
+    sign = 1.0 if side == 'L' else -1.0
+    hip, knee = body.head('upperleg01.' + side), body.head('lowerleg01.' + side)
+    along = (knee - hip).normalized()
+    up = (Vector((0.0, 0.0, 1.0)) - along * along.z).normalized()
+    wrist = hip.lerp(knee, spec.get('along', 0.52)) + up * spec.get('above', 0.098) + Vector((sign * spec.get('out', 0.01), 0.0, 0.0))
+    inward = math.radians(spec.get('inward', 14.0))
+    forward = (along * math.cos(inward) + Vector((-sign * math.sin(inward), 0.0, 0.0)) - up * 0.16).normalized()
+    report = reach(body, side, wrist, Vector((sign * spec.get('elbow_out', 0.45), 1.0, -0.2)), forward, Vector((-sign, 0.0, 0.0)) + up * 0.10,
+                   shoulder=(-3.0, 3.0))
+    curl(body, side, spec.get('curl', 9.0), (-12.0, 2.0, 6.0, 8.0))
+    return report
+
+
+def at_work(body, side, spec):
+    """A hand on the model on the pit table: forearm low and tucked in, fingers over the work."""
+    sign = 1.0 if side == 'L' else -1.0
+    wrist = Vector((sign * spec.get('out', 0.11), -spec.get('ahead', 0.36), spec.get('height', 1.07)))
+    report = reach(body, side, wrist, Vector((sign * spec.get('elbow_out', 0.42), 0.50, -0.75)),
+                   Vector((-sign * spec.get('inward', 0.38), -1.0, -spec.get('down', 0.42))), Vector((-sign, -0.25, spec.get('open', 0.45))),
+                   shoulder=(-2.0, 6.0))
+    curl(body, side, spec.get('curl', 26.0), tuple(spec.get('thumb', (0.0, 12.0, 14.0, 16.0))))
+    return report
+
+
+def seat(body, spec, floor):
+    """Seated legs: both feet flat on the ground (`floor` = its height in the rig), knees over them, a little apart."""
+    report = {}
+    for side, sign in SIDES:
+        ahead, apart, toes = spec[side]
+        hip = body.head('upperleg01.' + side)
+        foot = Vector((hip.x + sign * apart, hip.y - ahead, floor + body.rest_head('foot.' + side).z))
+        yaw = turn('Z', sign * toes)
+        report['leg_' + side] = solve_limb(body, limb(LEG, side), foot, Vector((sign * spec.get('knees_out', 0.12), -0.6, 1.0)), yaw, share=(0.4, 0.3, 0.6))
+    return report
+
+
+ARMS = {'hang': hang, 'hip': on_hip, 'behind': behind, 'thigh': on_thigh, 'work': at_work}
+
+
+def pose_person(body, spec, floor=0.0):
+    """`stance` as in stand() (left out: keep the source pose's legs and spine), `head`, and one entry of ARMS per side."""
+    report = {}
+    if 'stance' in spec:
+        report.update(stand(body, spec['stance']))
+    if 'seat' in spec:
+        report.update(seat(body, spec['seat'], floor))
+    if 'lean' in spec:  # an upright back over a source pose that leans on something
+        set_spine(body, body.turned('root').to_quaternion(), turn('X', spec['lean']).to_quaternion(), spec.get('slouch', 5.0))
+    if 'head' in spec:
+        look(body, spec['head'], spec.get('neck_ahead', 5.0))
+    for side, _ in SIDES:
+        arm = spec.get('arms', {}).get(side)
+        if arm:
+            report['arm_' + side] = ARMS[arm['kind']](body, side, arm)
     return report
 
 

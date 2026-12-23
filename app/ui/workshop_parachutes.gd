@@ -23,7 +23,7 @@ var _enabled: CheckButton
 var _unavailable: Label
 var _options := VBoxContainer.new()
 var _count := OptionButton.new()
-var _lights := OptionButton.new()
+var _shared := {"lights": OptionButton.new(), "beacon": OptionButton.new(), "blink": OptionButton.new()}
 var _swatches := GridContainer.new()
 var _size := OptionButton.new()
 var _primary := ColorPickerButton.new()
@@ -50,10 +50,12 @@ func _init() -> void:
 		_add_swatch(index)
 	_count.item_selected.connect(_edited.unbind(1))
 	_field("Number of parachutes", "ToyParachuteCount", _count)
-	for mode: String in Choices.LIGHTS:
-		_lights.add_item(Choices.LIGHT_LABELS[mode])
-	_lights.item_selected.connect(_edited.unbind(1))
-	_field("Parachute lights", "ToyParachuteLights", _lights)
+	for field: Array in [["lights", "Parachute lights", "ToyParachuteLights", Choices.LIGHT_LABELS],
+			["beacon", "Beacon", "ToyParachuteBeacon", Choices.BEACON_LABELS], ["blink", "Blinking", "ToyParachuteBlink", Choices.BLINK_LABELS]]:
+		for id: String in Choices.Loadout.SHARED[field[0]]:
+			_shared[field[0]].add_item(field[3][id])
+		_shared[field[0]].item_selected.connect(_edited.unbind(1))
+		_field(field[1], field[2], _shared[field[0]])
 	_batch = _toggle(_options, "ToyParachuteBatch", "Release all in sequence")
 	_hatch = _toggle(_options, "ToyParachuteHatch", "Open hatch in preview")
 	_options.add_child(HSeparator.new())
@@ -177,7 +179,8 @@ func set_load(toys: Dictionary) -> void:
 		var slots := Choices.slots_of(toys)
 		_count.select(slots.size() - 1)
 		_batch.set_pressed_no_signal(toys.batch)
-		_lights.select(Choices.LIGHTS.find(toys.get("lights", "auto")))
+		for key: String in _shared:
+			_shared[key].select(Choices.Loadout.SHARED[key].find(Choices.shared(toys, key)))
 		_realism.set_pressed_no_signal(toys.get("realism", false))
 		for i in slots.size():
 			# Keep the alternate colour that "Single color" hides.
@@ -196,7 +199,8 @@ func new_build(toys: Dictionary) -> void:
 	_hatch.set_pressed_no_signal(false)
 	_canopy.set_pressed_no_signal(false)
 	_count.select(2)
-	_lights.select(0)
+	for key: String in _shared:
+		_shared[key].select(0)
 	_batch.set_pressed_no_signal(false)
 	_realism.set_pressed_no_signal(false)
 	set_load(toys)
@@ -216,7 +220,10 @@ func packed_load() -> Dictionary:
 	for index in slots.size():
 		if _solids[index]:
 			slots[index].secondary = slots[index].primary
-	return Choices.make(slots, _batch.button_pressed, Choices.LIGHTS[_lights.selected], _realism.button_pressed)
+	var options := {batch = _batch.button_pressed, realism = _realism.button_pressed}
+	for key: String in _shared:
+		options[key] = Choices.Loadout.SHARED[key][_shared[key].selected]
+	return Choices.make(slots, options)
 
 
 ## What this airplane can take along now.
@@ -257,6 +264,8 @@ func _refresh() -> void:
 	if _batch.disabled:
 		_batch.set_pressed_no_signal(false)
 	var config := trial_config()
+	_shared.beacon.disabled = _shared.lights.selected == Choices.Loadout.SHARED.lights.find("off")
+	_shared.blink.disabled = not Choices.blinks(packed_load())
 	_options.visible = not config.is_empty()
 	if config.is_empty():
 		_hatch.set_pressed_no_signal(false)

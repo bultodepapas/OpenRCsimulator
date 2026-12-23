@@ -128,6 +128,13 @@ func _choices() -> void:
 	_check("one toy has nothing to release together", not Choices.with_count(Choices.with_option(toys, "batch", true), 1).batch)
 	_check("defaults are left out, so equal choices are equal", Choices.with_option(Choices.with_option(toys, "realism", true), "realism", false) == toys
 		and Choices.with_option(Choices.with_option(toys, "lights", "on"), "lights", "auto") == toys)
+	var blue := Choices.with_option(Choices.with_option(toys, "beacon", "blue"), "blink", "double")
+	_check("the beacon stays with the load", Choices.Loadout.valid(blue) and Choices.with_count(Choices.with_size(blue, "tiny"), 9).beacon == "blue"
+		and Choices.with_palette(blue, "candy").blink == "double" and Choices.Loadout.recipes(blue)[2].beacon == [Color("2868ff")]
+		and Choices.Loadout.recipes(Choices.with_option(blue, "lights", "off"))[0].beacon.is_empty())
+	for key: String in Choices.Loadout.SHARED:
+		var labels: Dictionary = {"lights": Choices.LIGHT_LABELS, "beacon": Choices.BEACON_LABELS, "blink": Choices.BLINK_LABELS}[key]
+		_check("every %s choice has a name" % key, labels.keys() == Choices.Loadout.SHARED[key])
 	_check("grams grow with each toy", Choices.grams(Choices.with_count(toys, 4)) > Choices.grams(toys), Choices.grams(toys))
 
 

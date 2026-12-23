@@ -84,6 +84,15 @@ func _edit_load(editor: Workshop, ui: UiDriver, count: OptionButton, hatch: Chec
 	expected[1] = {"size": "large", "primary": "095f70", "secondary": "f8ac23"}
 	var custom := {"count": 2, "batch": false, "lights": "on", "slots": expected}
 	_check("independent colors and size, shared lights", panel.trial_config() == custom and Loadout.valid(custom))
+	var beacon := panel.find_child("ToyParachuteBeacon", true, false) as OptionButton
+	var blink := panel.find_child("ToyParachuteBlink", true, false) as OptionButton
+	_choose(beacon, 2)
+	_choose(blink, 1)
+	_check("beacon and blinking are chosen for all toys", panel.trial_config() == custom.merged({"beacon": "red", "blink": "fast"}))
+	_choose(beacon, beacon.item_count - 1)
+	_check("no blinking without a beacon", blink.disabled and panel.trial_config().beacon == "off")
+	_choose(beacon, 0)
+	_choose(blink, 0)
 	hatch.button_pressed = true
 	canopy.button_pressed = true
 	var cloth := stage.get_node_or_null("ToyCanopyPreview/Toy0/Canopy") as MeshInstance3D

@@ -80,5 +80,122 @@
   ],
   "reweave": {
     "suit_top": "#4f7f7a"
+  },
+  "posture": {
+    "standing": {
+      "stance": {
+        "weight": "R",
+        "width": 0.19,
+        "ahead": 0.08,
+        "toes": [
+          6,
+          22
+        ],
+        "drop": 5.5,
+        "pelvis_yaw": 5,
+        "chest_yaw": -3,
+        "counter": 3.5,
+        "slouch": 2,
+        "head": [
+          0,
+          -2,
+          3
+        ]
+      },
+      "arms": {
+        "L": {
+          "kind": "hang",
+          "bend": 22
+        },
+        "R": {
+          "kind": "hang",
+          "bend": 14,
+          "ahead": 0.02
+        }
+      }
+    },
+    "working": {
+      "stance": {
+        "weight": "R",
+        "width": 0.22,
+        "ahead": 0.06,
+        "toes": [
+          6,
+          18
+        ],
+        "drop": 4,
+        "lean": 10,
+        "slouch": 5,
+        "chest_yaw": -3,
+        "counter": 1,
+        "neck_ahead": 10,
+        "head": [
+          2,
+          25,
+          2
+        ]
+      },
+      "arms": {
+        "L": {
+          "kind": "work",
+          "ahead": 0.36,
+          "out": 0.12,
+          "height": 1.05
+        },
+        "R": {
+          "kind": "work",
+          "ahead": 0.32,
+          "out": 0.07,
+          "height": 1.07,
+          "curl": 34
+        }
+      }
+    },
+    "seated": {
+      "seat": {
+        "L": [
+          0.3,
+          0.03,
+          10
+        ],
+        "R": [
+          0.375,
+          0.05,
+          14
+        ]
+      },
+      "arms": {
+        "L": {
+          "kind": "thigh",
+          "along": 0.45,
+          "above": 0.112
+        },
+        "R": {
+          "kind": "thigh",
+          "along": 0.5,
+          "above": 0.105,
+          "inward": 20
+        }
+      },
+      "lean": 0,
+      "slouch": 7,
+      "head": [
+        0,
+        0,
+        2
+      ]
+    }
+  },
+  "untucked": [
+    "suit_top",
+    "suit_bottom"
+  ],
+  "drape": {
+    "suit_top": {
+      "kind": "collar",
+      "spare": 0.0,
+      "bending": 0.6,
+      "triangles": 8000
+    }
   }
 }

@@ -19,6 +19,9 @@ const F := Law.Surface
 const PHASES := {S.STOWED: "stowed", S.GROUND: "landed", S.TREE: "hanging", S.REST: "resting", S.WATER: "floating",
 	S.SLIDE: "sliding", S.LOST: "lost"}
 const NEWS_TICKS := 960
+const STATUS_TICKS := 24 # the counter is rewritten on every event, and otherwise ten times a second
+const STILL_S := 2.0 # the cloth of a toy at rest has settled by then, on every surface
+const GROUND_STEP_M := 0.5 # how far a toy moves before the ground under its lamp is looked up again
 
 var drop: RefCounted
 var _session: Node
@@ -34,6 +37,7 @@ var _label: Label
 var _lights := "auto"
 var _news := ""
 var _news_until := -1
+var _status_tick := -STATUS_TICKS
 var _recipes := []
 var _frame := {door = 0.0, slots = []}
 
@@ -107,6 +111,9 @@ func dispose() -> void:
 
 func _forget() -> void:
 	_news = ""
+	_status_tick = -STATUS_TICKS
+	for slot: Dictionary in _frame.slots:
+		slot.clear() # the weather or the field may have changed
 	if _sound != null:
 		_sound.silence()
 
@@ -119,17 +126,20 @@ static func _render(values: PackedFloat64Array, at: int) -> Vector3:
 func present(fraction: float, night: float, exposure: float, hud: bool, aftermath_s := 0.0) -> void:
 	var rows: PackedFloat64Array = drop.poses(aftermath_s)
 	var share := 1.0 if aftermath_s > 0.0 else fraction
+	var lit: float = night if _lights == "auto" else float(_lights == "on")
+	var lamps := minf(lit, night) > 0.0 and Light.allowed() > 0
 	_frame.door = lerpf(rows[1], rows[2], share)
 	for i: int in drop.capacity():
 		_slot(i, _frame.slots[i], rows, Law.POSE_HEAD + Law.POSE_STRIDE * i, share)
-		_heights[i] = _height(_frame.slots[i], rows, Law.POSE_HEAD + Law.POSE_STRIDE * i) if night > 0.0 and _lights != "off" else INF
-	var lit: float = night if _lights == "auto" else float(_lights == "on")
-	_light.present(_owner, _frame.slots, _heights, minf(lit, night), exposure)
+		_heights[i] = _height(_frame.slots[i], rows, Law.POSE_HEAD + Law.POSE_STRIDE * i) if lamps else INF
+	_frame.clock = (rows[0] - 1.0 + share) * Law.H + aftermath_s # the flight's own time: a pause stops the beacons
 	_view.present(_frame, lit, Policy.reduced_flashes, Detail.level, exposure)
+	_light.present(_owner, _frame.slots, _heights, minf(lit, night), exposure, _view.flashes)
 	if _sound != null:
 		_sound.pause(_session.sim.paused and _session.crash.is_empty())
 	_layer.visible = hud
-	if hud:
+	if hud and absi(int(rows[0]) - _status_tick) >= STATUS_TICKS:
+		_status_tick = int(rows[0])
 		var line := _status(rows)
 		if line != _label.text:
 			_label.text = line
@@ -138,14 +148,30 @@ func present(fraction: float, night: float, exposure: float, hud: bool, aftermat
 func _height(slot: Dictionary, rows: PackedFloat64Array, at: int) -> float:
 	if slot.phase in ["stowed", "lost", "packed"]:
 		return INF
-	return slot.position.y - float(_session.environment.ground(rows[at + 14], rows[at + 15])[0])
+	var north := rows[at + 14]
+	var east := rows[at + 15]
+	if maxf(absf(north - slot.get("north", INF)), absf(east - slot.get("east", INF))) > GROUND_STEP_M:
+		slot.north = north
+		slot.east = east
+		slot.ground = float(_session.environment.ground(north, east)[0])
+	return slot.position.y - slot.ground
 
 
 func _slot(index: int, out: Dictionary, rows: PackedFloat64Array, at: int, share: float) -> void:
 	var state := int(rows[at])
 	var before: String = out.get("phase", "")
+	var hit := rows[at + 2]
 	if not drop.fault.is_empty():
 		state = S.LOST if state != S.STOWED else S.STOWED
+	var moves := state == S.TREE or state == S.WATER
+	var still := (moves or state == S.GROUND or state == S.REST) and rows[at + 26] >= STILL_S
+	if still and out.get("still", false) and out.hit == hit:
+		if moves:
+			out.settle_s = lerpf(rows[at + 26], rows[at + 27], share)
+			_float(index, out, rows, at, share)
+		return
+	out.still = still
+	out.hit = hit
 	out.fill = lerpf(rows[at + 7], rows[at + 8], share)
 	out.collapse = lerpf(rows[at + 9], rows[at + 10], share)
 	out.age = lerpf(rows[at + 5], rows[at + 6], share)
@@ -163,12 +189,17 @@ func _slot(index: int, out: Dictionary, rows: PackedFloat64Array, at: int, share
 		out.flow = Vector3.ZERO
 		out.normal = Vector3.UP
 		return
-	out.position = _render(rows, at + 11).lerp(_render(rows, at + 14), share)
 	out.flow = _render(rows, at + 17).lerp(_render(rows, at + 20), share)
 	out.normal = _render(rows, at + 23)
+	_float(index, out, rows, at, share)
 	if out.phase != before:
 		out.edge = state == S.REST and _over_edge(out.position, out.flow, _recipes[index].diameter)
-	if state == S.WATER:
+
+
+## The toy's place now, on the drawn waves if it floats.
+func _float(index: int, out: Dictionary, rows: PackedFloat64Array, at: int, share: float) -> void:
+	out.position = _render(rows, at + 11).lerp(_render(rows, at + 14), share)
+	if out.phase == "floating":
 		out.position.y += _swell(_session.environment.lake, out.position, out.flow, _recipes[index].diameter, (rows[0] - 1.0 + share) * Law.H)
 
 
@@ -197,6 +228,7 @@ func _over_edge(at: Vector3, flow: Vector3, diameter: float) -> bool:
 # ---- words ----
 
 func _tell(kind: String, detail: Dictionary) -> void:
+	_status_tick = -STATUS_TICKS
 	if _sound != null:
 		if kind == "press":
 			_sound.hatch(_carrier.global_position)

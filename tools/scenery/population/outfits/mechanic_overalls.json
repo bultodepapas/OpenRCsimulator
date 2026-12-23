@@ -64,5 +64,73 @@
     "thread": "#e8e2d2",
     "badge": "#e8e2d2",
     "emblem": "#8c2f28"
+  },
+  "posture": {
+    "standing": {
+      "stance": {
+        "weight": "R",
+        "width": 0.27,
+        "ahead": 0.07,
+        "toes": [
+          12,
+          24
+        ],
+        "drop": 4.5,
+        "pelvis_yaw": 4,
+        "chest_yaw": -2,
+        "counter": 3,
+        "slouch": 3,
+        "head": [
+          0,
+          -2,
+          -2
+        ]
+      },
+      "arms": {
+        "L": {
+          "kind": "hang",
+          "bend": 16
+        },
+        "R": {
+          "kind": "hip"
+        }
+      }
+    },
+    "working": {
+      "stance": {
+        "weight": "L",
+        "width": 0.28,
+        "ahead": 0.07,
+        "toes": [
+          10,
+          18
+        ],
+        "drop": 3,
+        "lean": 12,
+        "slouch": 7,
+        "chest_yaw": 4,
+        "counter": 1,
+        "neck_ahead": 11,
+        "head": [
+          -3,
+          27,
+          2
+        ]
+      },
+      "arms": {
+        "L": {
+          "kind": "work",
+          "ahead": 0.35,
+          "out": 0.08,
+          "height": 1.09,
+          "curl": 34
+        },
+        "R": {
+          "kind": "work",
+          "ahead": 0.39,
+          "out": 0.13
+        }
+      }
+    }
   }
 }

@@ -78,6 +78,6 @@ void fragment() {
 void light() {
 	float nl = max(dot(NORMAL, LIGHT), 0.0);
 	// The blades share the lawn's up normal; a low sun still lights them (render/grass_canopy.gdshaderinc).
-	float diffuse = (LIGHT_IS_DIRECTIONAL ? grass_canopy_nl(nl, grass_canopy) : nl) * (1.0 / PI);
+	float diffuse = (LIGHT_IS_DIRECTIONAL ? grass_canopy_nl(nl, nl, grass_canopy) : nl) * (1.0 / PI);
 	DIFFUSE_LIGHT += LIGHT_COLOR * diffuse * ATTENUATION * (LIGHT_IS_DIRECTIONAL && dot(LIGHT, mat3(VIEW_MATRIX) * sun_dir) > 0.9999 ? cloud_transmission : 1.0);
 }

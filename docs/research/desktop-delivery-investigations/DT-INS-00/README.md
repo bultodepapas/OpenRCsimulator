@@ -92,6 +92,25 @@ Not usable: Git LFS (10 GiB storage and bandwidth per month), GitHub Pages (1 GB
 
 **Urgency.** The macOS ZIP has 187 MiB left and the Windows ZIP grew 63 MB in five days. The Corsair change alone restores about 500 MB.
 
+## Follow-up: 23 December 2026
+
+Measured on the v0.6.15 macOS PCK and on a Linux pack exported from the working tree of that day.
+
+| Step | Effect on each ZIP | Player-visible change |
+| --- | ---: | --- |
+| [One copy of each embedded texture](../../../../app/addons/scene_texture_dedup/post_import.gd) per imported scene | −486 MB | None. All 40 affected scenes compare equal in nodes, meshes, materials and texture bytes |
+| [Kit models recompressed](../../../../tools/skins/compact_kits.py) | −51 MB | None. The expanded `.blend` files are identical |
+
+**The Corsair was large for a different reason than the first study assumed.** Its mesh is about 8 MB per scheme. Godot 4.8-beta2 builds a new Basis Universal texture for every material slot, so a GLB with 6 textures became a scene with 28. The repeats also took load time and video memory. That saving has not been measured in the running game.
+
+**Result.** The exported payload deflates to 1.63 GB, for a ZIP of about 1.67 GB with the executable. Content added since v0.6.15 costs 127 MB, so without these steps the next ZIPs would have reached about 2.21 GB, over the limit. [Export](../../../../app/export.sh) now refuses a scene with repeated textures.
+
+**What remains**
+
+- **Package proofs, about 300 MB.** The runtime only hashes the packaged GLB copies, so a digest would do. The change edits `model_registry.gd`, whose hash is part of the MoonRunner X99 and electric Stik manifests. Workshop builds saved for those two aircraft pin the manifest and would stop matching. It needs a compatibility rule first.
+- **Corsair schemes** still repeat 70 MB of geometry and 36 MB of textures between files.
+- **Unused files are a small factor.** A search that follows scene dependencies left about 10 MB without a literal reference, and most of that is loaded through composed paths. The likely exceptions are the individual people GLBs behind `club_pit_crew.res` (2.3 MB) and `openrc_fpv5_frame.glb` (1.0 MB). Confirm them with their owners before excluding them.
+
 ## Method and limits
 
 - Listed the three ZIPs over HTTP range requests, downloaded the macOS ZIP, extracted its PCK, and read the PCK directory (pack format 4, engine 4.8.0, 4,403 files). Commands are in the [reproduction notes](../../../../research/desktop-installers/README.md).

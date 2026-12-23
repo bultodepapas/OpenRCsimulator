@@ -6146,6 +6146,18 @@ msgstr "Крошечный"
 msgid "Extra large"
 msgstr "Очень большой"
 
+msgid "Beacon"
+msgstr "Маячок"
+
+msgid "Blinking"
+msgstr "Мигание"
+
+msgid "Double flash"
+msgstr "Двойная вспышка"
+
+msgid "Amber"
+msgstr "Янтарный"
+
 msgid "Huge"
 msgstr "Огромный"
 

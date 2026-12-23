@@ -412,7 +412,7 @@ func _cards(flight: Flight, time: String) -> Dictionary:
 	var level := Vector3(toward.x, 0, toward.z).normalized()
 	var facing := {up = Vector3.UP, down = Vector3.DOWN, sun = level, shade = -level}
 	var encoded := RenderingServer.get_current_rendering_method() == "gl_compatibility"
-	var compensation := Atmosphere.shadow_compensation()
+	var compensation := Atmosphere.shadow_blend()
 	var out := {exposure = exposure, light_up = maxf(toward.y, 0.0), encoded = encoded}
 	for id: String in facing:
 		for tone_id: String in (CARDS if id == "up" else {grey = CARDS.grey}):

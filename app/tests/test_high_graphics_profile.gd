@@ -212,7 +212,7 @@ func _near(actual: float, expected: float, tolerance := 1.0e-5) -> bool:
 
 
 func _expected_sun_energy(engine_shadows: bool, lighting: Dictionary) -> float:
-	var energy := float(lighting.sun_energy)
+	var energy: float = float(lighting.sun_energy) * (Atmosphere.SkyLight.SUN_GAIN if Atmosphere.SkyLight.enabled else 1.0) # LGT-21
 	if engine_shadows and RenderingServer.get_current_rendering_method() == "gl_compatibility":
 		energy *= float(lighting.shadow_energy_compat)
 	return energy

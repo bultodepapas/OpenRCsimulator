@@ -195,7 +195,7 @@ The ZIP columns give the filename, bytes and distance to
 [GitHub's exclusive 2 GiB limit](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases#storage-and-bandwidth-quotas).
 The last line totals all release assets. Compare compressed changes in imported
 resources, including repeated liveries. Raw source size and the combined CI
-artifact size can both mislead. If growth threatens the smallest margin, use
+artifact size can both mislead. The [latest inventory](../../docs/research/desktop-delivery-investigations/DT-INS-00/README.md#follow-up-23-december-2026) names the largest remaining groups. If growth threatens the smallest margin, use
 available candidate ZIP sizes or measure a representative isolated import
 before tagging. Only the final ZIPs establish fit. [Tagged exports](../../app/export.sh)
 reject files at or above the limit before publication.

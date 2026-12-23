@@ -82,4 +82,9 @@ void fragment() {
 		NORMAL_MAP = texture(normal_texture, material_uv).rgb;
 		NORMAL_MAP_DEPTH = normal_scale;
 	}
+	if (meadow_grass) {
+		// Thin blades pass light, and stand in a lawn that is lit as level ground. By its own normal, a card turned from
+		// the sun is a black tuft on bright grass.
+		NORMAL = normalize(VIEW_MATRIX[1].xyz);
+	}
 }

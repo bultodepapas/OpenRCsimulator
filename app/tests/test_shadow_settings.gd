@@ -265,7 +265,8 @@ func _test_lighting_compensation() -> void:
 	check("live second snapshot matches fresh projected lighting", _lighting_bytes(b) == _lighting_bytes(fresh_b))
 	check("route changes preserve both adapted exposures", is_equal_approx(a.environment.tonemap_exposure, 0.43)
 		and is_equal_approx(b.environment.tonemap_exposure, 0.91))
-	check("retained flow light uses its own source state", is_equal_approx(retained.light_energy, 0.37))
+	check("retained flow light uses its own source state", is_equal_approx(retained.light_energy,
+		0.37 * (Atmosphere.SkyLight.SUN_GAIN if Atmosphere.SkyLight.enabled else 1.0)))
 	check("an explicit source-off light keeps its own uncompensated energy",
 		not source_disabled.shadow_enabled and source_disabled.light_energy == source_disabled_energy)
 	# An ordinary lighting update while projected is selected must replace the

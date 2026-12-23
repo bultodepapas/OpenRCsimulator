@@ -336,8 +336,13 @@ func apply(lighting: Dictionary) -> void:
 	var strength: float = Atmosphere.shadow_strength(lighting)
 	var flowing := Atmosphere._uses_flow_state(lighting)
 	set_process(flowing)
+	var natural := Atmosphere.natural_light()
 	if flowing:
-		strength *= clampf(Atmosphere.light_energy() / float(Atmosphere.Spec.ATMOSPHERE.sun_energy), 0.0, 1.0)
+		# Under natural light the strength already carries the clouds, and the gain on the sun is not brighter daylight.
+		var energy: float = Atmosphere.state.light_energy if natural else Atmosphere.light_energy()
+		strength *= clampf(energy / float(Atmosphere.Spec.ATMOSPHERE.sun_energy), 0.0, 1.0)
+	if natural:
+		strength *= Atmosphere.SkyLight.SHADE_DEPTH # LGT-21: the sun has more of the light, so its shadow is deeper
 	_light_signature = [direction, Atmosphere.light_energy(lighting), Atmosphere.shadow_strength(lighting)]
 	_update_club_map(direction, OPACITY * strength)
 	var sun := Atmosphere.sun_direction(lighting)

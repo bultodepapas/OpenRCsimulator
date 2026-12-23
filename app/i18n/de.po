@@ -6358,6 +6358,18 @@ msgstr "Winzig"
 msgid "Extra large"
 msgstr "Sehr groß"
 
+msgid "Beacon"
+msgstr "Blinklicht"
+
+msgid "Blinking"
+msgstr "Blinken"
+
+msgid "Double flash"
+msgstr "Doppelblitz"
+
+msgid "Amber"
+msgstr "Bernstein"
+
 msgid "Huge"
 msgstr "Riesengroß"
 

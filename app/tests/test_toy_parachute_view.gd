@@ -8,6 +8,7 @@ const Exposure := preload("res://render/world/exposure.gd")
 const Magnifier := preload("res://render/camera/magnifier.gd")
 const Law := preload("res://accessories/parachute/toy_parachute.gd")
 const LIMITS := {"Pod": 1500, "Rolls": 600, "Canopy": 900, "Figure": 700, "Far": 80}
+const Loadout := preload("res://accessories/parachute/toy_parachute_loadout.gd")
 const KEYS := 32
 
 var _checks := 0
@@ -94,6 +95,43 @@ func _slot(phase: String, fill := 0.0, collapse := 0.0) -> Dictionary:
 	return {phase = phase, fill = fill, collapse = collapse, age = 1.0, position = Vector3(7, 8, -3), flow = Vector3(0.5, 1.5, 0)}
 
 
+func _blinking() -> void:
+	var red := [Color.RED]
+	for blink: String in Loadout.SHARED.blink:
+		var dark := 0
+		var flashes := 0
+		var last := 0.0
+		for frame in 360: # 12 seconds at 30 frames a second
+			var light := View.blink_light(red, blink, frame / 30.0, 0).x
+			flashes += int(light > 0.5 and last <= 0.5)
+			dark += int(light < 0.05)
+			last = light
+		_check("%s blinks, at most twice a second" % blink, flashes == {slow = 12, fast = 24, double = 16, pulse = 4}[blink] and dark > 30)
+	var colors := Loadout.recipes({count = 1, batch = false})[0].beacon as Array
+	var seen := {}
+	for second in 6:
+		seen[View.blink_light(colors, "slow", second + 0.05, 0)] = true
+	_check("the rainbow goes through its colours", colors.size() == 6 and seen.size() == 6 and not seen.has(Vector3.ZERO))
+	_check("the same time gives the same light", View.blink_light(colors, "fast", 3.1, 2) == View.blink_light(colors, "fast", 3.1, 2))
+
+
+func _beacons(view: View, frame: Dictionary, toys: Node, cloth: ShaderMaterial) -> void:
+	var dot := toys.get_node("Toy0/Beacon") as MeshInstance3D
+	_check("only a toy with a beacon has the node", not toys.has_node("Toy1/Beacon") and dot.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+	frame.clock = 0.05
+	view.present(frame, 1.0, false)
+	_check("a flash lights the dot and the cloth", dot.visible and cloth.get_shader_parameter(&"beacon").x > 0.0 and view.flashes[0].x == 1.0)
+	frame.clock = 0.7
+	view.present(frame, 1.0, false)
+	_check("dark between flashes, without a draw", not dot.visible and cloth.get_shader_parameter(&"beacon") == Vector4.ZERO and view.flashes[0] == Vector3.ZERO)
+	view.present(frame, 1.0, true)
+	var soft: float = view.flashes[0].x
+	_check("reduced flashes fade in and out instead", dot.visible and soft > 0.0 and soft < 1.0)
+	frame.clock = 0.05
+	view.present(frame, 0.0, false)
+	_check("no beacon by day", not dot.visible and view.flashes[0] == Vector3.ZERO)
+
+
 func _run() -> void:
 	var art := Art.new()
 	if not art.fault.is_empty():
@@ -103,6 +141,7 @@ func _run() -> void:
 	_models(art)
 	_shapes(art)
 	_rows(art)
+	_blinking()
 
 	var carrier := Node3D.new()
 	var field := Node3D.new()
@@ -121,7 +160,7 @@ func _run() -> void:
 	var frame := {door = 0.0, slots = []}
 	for i in 4:
 		specs.append({diameter = [0.55, 0.35, 0.8, 0.55][i], primary = Color.CORAL, secondary = Color.IVORY,
-				light = ["lantern", "off", "firefly", "twin"][i]})
+				light = ["lantern", "off", "firefly", "twin"][i], beacon = [[Color.RED], [], [Color.BLUE], []][i], blink = "slow"})
 		frame.slots.append(_slot("stowed"))
 	var mount := Vector3(0, -0.087752, 0.226)
 	view.setup(carrier, field, mount, specs, 1.2)
@@ -154,6 +193,7 @@ func _run() -> void:
 			and pod.get_node("Shell").material_override.get_shader_parameter(&"door") == 1.0)
 	_check("detached pose", body.global_position.is_equal_approx(Vector3(7, 8, -3)))
 	frame.slots[0] = _slot("open", 1.0)
+	frame.clock = 0.7
 	view.present(frame, 1.0, false, 0, 0.6)
 	_check("two draws near", canopy.visible and figure.visible and not far.visible)
 	_check("leans with the airflow", body.global_basis.y.x > 0.0 and body.global_basis.y.y > 0.5)
@@ -169,6 +209,7 @@ func _run() -> void:
 	view.present(frame, 0.0, true)
 	_check("unlit by day", cloth.get_shader_parameter(&"lamp_light") == Vector3.ZERO
 			and cloth.get_shader_parameter(&"lantern") == Vector3.ZERO and cloth.get_shader_parameter(&"hem_lights") == Vector3.ZERO)
+	_beacons(view, frame, toys, cloth)
 	camera.position.z = 300.0
 	view.present(frame, 0.0, true)
 	_check("one draw far away", far.visible and not canopy.visible and not figure.visible)
@@ -188,6 +229,24 @@ func _run() -> void:
 	frame.slots[0].normal = slope
 	view.present(frame, 1.0, false)
 	_check("sits square on a slope", body.global_basis.y.is_equal_approx(slope))
+	# A toy at rest keeps its pose without work, but not its light, its distance or a new place.
+	frame.slots[0].still = true
+	view.present(frame, 1.0, false)
+	var resting := body.transform
+	view.present(frame, 0.0, false)
+	_check("a resting toy keeps its pose and still goes dark by day", body.transform == resting \
+			and cloth.get_shader_parameter(&"lantern") == Vector3.ZERO)
+	view.present(frame, 1.0, false)
+	_check("and lights up as before at night", cloth.get_shader_parameter(&"lantern").x > 0.0 \
+			and cloth.get_shader_parameter(&"lantern").x < flying_glow)
+	camera.position.z = 300.0
+	view.present(frame, 1.0, false)
+	_check("a resting toy still changes to the far version", far.visible and not canopy.visible)
+	camera.position.z = 1.0
+	frame.slots[0].still = false
+	frame.slots[0].position += Vector3.RIGHT
+	view.present(frame, 1.0, false)
+	_check("a toy that moves again is drawn there", body.position == frame.slots[0].position and canopy.visible)
 	frame.slots[0] = _slot("sliding", 1.0, 1.0)
 	frame.slots[0].normal = Vector3.BACK
 	view.present(frame, 1.0, false)

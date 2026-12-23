@@ -6270,6 +6270,18 @@ msgstr "Piccolissimo"
 msgid "Extra large"
 msgstr "Molto grande"
 
+msgid "Beacon"
+msgstr "Segnalatore"
+
+msgid "Blinking"
+msgstr "Lampeggio"
+
+msgid "Double flash"
+msgstr "Doppio lampo"
+
+msgid "Amber"
+msgstr "Ambra"
+
 msgid "Huge"
 msgstr "Enorme"
 

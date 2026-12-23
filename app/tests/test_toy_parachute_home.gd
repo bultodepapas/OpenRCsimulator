@@ -95,10 +95,23 @@ func _card(home: Home) -> void:
 	card.colors_button.pressed.emit()
 	card.drop_button.pressed.emit()
 	card.lights_button.pressed.emit()
+	card.beacon_button.pressed.emit()
+	card.blink_button.pressed.emit()
 	card.realism_button.pressed.emit()
 	var toys := card.launch_load()
 	_check("each row changes one thing", Choices.size_of(toys) == "large" and Choices.palette_of(toys) == "sunset" and toys.batch
-		and toys.lights == "on" and toys.realism, toys)
+		and toys.lights == "on" and toys.beacon == "white" and toys.blink == "fast" and toys.realism, toys)
+	card.lights_button.pressed.emit()
+	_check("without lights there is no beacon to choose", card.launch_load().lights == "off" and card.beacon_button.disabled
+		and card.blink_button.disabled and card.launch_load().beacon == "white")
+	for press in 2:
+		card.lights_button.pressed.emit()
+	for press in Choices.Loadout.SHARED.beacon.size() - 2:
+		card.beacon_button.pressed.emit()
+	_check("a beacon that is off does not blink", card.launch_load().beacon == "off" and not card.beacon_button.disabled and card.blink_button.disabled)
+	card.beacon_button.pressed.emit()
+	card.beacon_button.pressed.emit()
+	_check("and comes back", card.launch_load() == toys, card.launch_load())
 	home._field_fold.pressed.emit()
 	await _frames()
 	_check("opening the field again closes the options", not card.is_open() and home.landscape_button.visible
@@ -135,10 +148,10 @@ func _keyboard(home: Home) -> void:
 	await _frames()
 	_check("Enter adds and focuses the toys", card.is_open() and card.more_button.has_focus(), ui.focus_name())
 	var reached := {}
-	for press in 14:
+	for press in 16:
 		reached[ui.focus_name()] = true
 		await ui.tap(KEY_DOWN)
-	for wanted: String in ["ParachuteSize", "ParachuteColors", "ParachuteDrop", "ParachuteLights", "ParachuteRealism", "ParachuteWorkshop"]:
+	for wanted: String in ["ParachuteSize", "ParachuteColors", "ParachuteDrop", "ParachuteLights", "ParachuteBeacon", "ParachuteBlink", "ParachuteRealism", "ParachuteWorkshop"]:
 		_check("Down reaches " + wanted, reached.has(wanted), reached.keys())
 	card.size_button.grab_focus()
 	UiInput.set_gamepad(UiDriver.FAKE_DEVICE)

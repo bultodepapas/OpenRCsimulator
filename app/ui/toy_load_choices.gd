@@ -8,8 +8,9 @@ const Catalog := preload("res://app_state/aircraft_catalog.gd")
 const MAX_TOYS := Loadout.Law.MAX_TOYS
 const SIZES: Array[String] = ["tiny", "small", "medium", "large", "extra_large", "giant"]
 const SIZE_LABELS := {"tiny": "Tiny", "small": "Small", "medium": "Medium", "large": "Large", "extra_large": "Extra large", "giant": "Huge"}
-const LIGHTS: Array[String] = ["auto", "on", "off"]
 const LIGHT_LABELS := {"auto": "Auto", "on": "Always on", "off": "Always off"}
+const BEACON_LABELS := {"rainbow": "Rainbow", "white": "White", "red": "Red", "amber": "Amber", "green": "Green", "blue": "Blue", "off": "Off"}
+const BLINK_LABELS := {"slow": "Slow", "fast": "Fast", "double": "Double flash", "pulse": "Pulse"}
 ## Two fabrics that alternate from toy to toy. "bright" is the default: one strong colour per toy with cream panels.
 const PALETTES := {
 	"bright": ["Bright"],
@@ -27,13 +28,25 @@ static func default_load() -> Dictionary:
 
 
 ## Optional keys appear only when they differ from their default, so equal choices are equal dictionaries.
-static func make(slots: Array, batch := false, lights := "auto", realism := false) -> Dictionary:
-	var toys := {count = slots.size(), batch = batch and slots.size() > 1, slots = slots.duplicate(true)}
-	if lights != "auto":
-		toys.lights = lights
-	if realism:
+## `options` may hold batch, realism and the shared choices of toy_parachute_loadout.gd. Its other keys are ignored.
+static func make(slots: Array, options := {}) -> Dictionary:
+	var toys := {count = slots.size(), batch = options.get("batch", false) and slots.size() > 1, slots = slots.duplicate(true)}
+	for key: String in Loadout.SHARED:
+		if options.has(key) and options[key] != Loadout.SHARED[key][0]:
+			toys[key] = options[key]
+	if options.get("realism", false):
 		toys.realism = true
 	return toys
+
+
+## A choice that all toys share: lights, beacon or blink.
+static func shared(toys: Dictionary, key: String) -> String:
+	return toys.get(key, Loadout.SHARED[key][0])
+
+
+## Does this load blink at all?
+static func blinks(toys: Dictionary) -> bool:
+	return shared(toys, "lights") != "off" and shared(toys, "beacon") != "off"
 
 
 static func slots_of(toys: Dictionary) -> Array:
@@ -41,13 +54,11 @@ static func slots_of(toys: Dictionary) -> Array:
 
 
 static func with_slots(toys: Dictionary, slots: Array) -> Dictionary:
-	return make(slots, toys.get("batch", false), toys.get("lights", "auto"), toys.get("realism", false))
+	return make(slots, toys)
 
 
 static func with_option(toys: Dictionary, key: String, value: Variant) -> Dictionary:
-	var options := {batch = toys.get("batch", false), lights = toys.get("lights", "auto"), realism = toys.get("realism", false)}
-	options[key] = value
-	return make(slots_of(toys), options.batch, options.lights, options.realism)
+	return make(slots_of(toys), toys.merged({key: value}, true))
 
 
 static func palette_slots(id: String, count: int, size: String) -> Array:

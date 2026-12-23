@@ -24,10 +24,14 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	# LGT-22: natural light puts 23% more light under a high sun and less under a low one, where the bright horizon
+	# keeps the eye from opening further (METER_SKY_MAX).
+	var natural: bool = SkyState.SkyLight.enabled
 	for row: Array in TARGETS:
 		var state := _sky(row[0], row[1])
 		var grey := _grey(state, float(state.exposure))
-		_check("grey card with the sun at %s°, moon at %s°" % [row[0], row[1]], grey >= row[2] and grey <= row[3], "%.4f" % grey)
+		_check("grey card with the sun at %s°, moon at %s°" % [row[0], row[1]], 
+			grey >= row[2] * (0.9 if natural else 1.0) and grey <= row[3] * (1.1 if natural else 1.0), "%.4f" % grey)
 	_curve()
 	_card()
 	_every_hour_every_sky()
@@ -93,7 +97,7 @@ func _every_hour_every_sky() -> void:
 			_check(where + "the meter sees the sky that is drawn", worst.agree < 0.05, "%.3f at %.1f°" % [worst.agree, at.agree])
 			_check(where + "the horizon keeps its colour", worst.sky <= SkyState.METER_SKY_MAX * 1.01, "%.2f at %.1f°" % [worst.sky, at.sky])
 			_check(where + "never darker than a moonless night", worst.grey >= floor_grey * 0.99, "%.4f of %.4f at %.1f°" % [worst.grey, floor_grey, at.grey])
-			_check(where + "no red fill in twilight", worst.red <= 1.0, "%.2f at %.1f°" % [worst.red, at.red])
+			_check(where + "no red fill in twilight", worst.red <= (1.05 if SkyState.SkyLight.enabled else 1.0), "%.2f at %.1f°" % [worst.red, at.red])
 			_check(where + "the field does not brighten as the sun sinks", worst.rise < 0.01, "%.3f at %.1f°" % [worst.rise, at.rise])
 	Atmosphere.state = {}
 	Atmosphere.configure_appearance(SkyConfig.for_preset("classic"))

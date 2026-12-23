@@ -74,5 +74,52 @@
   "smile_m": 0.002,
   "dye": {
     "beard": "#4a382b"
+  },
+  "posture": {
+    "standing": {
+      "arms": {
+        "R": {
+          "kind": "hang",
+          "bend": 20,
+          "curl": 4
+        }
+      }
+    },
+    "working": {
+      "stance": {
+        "weight": "R",
+        "width": 0.26,
+        "ahead": 0.05,
+        "toes": [
+          8,
+          16
+        ],
+        "drop": 3,
+        "lean": 11,
+        "slouch": 7,
+        "chest_yaw": -3,
+        "counter": 1,
+        "neck_ahead": 11,
+        "head": [
+          2,
+          26,
+          -2
+        ]
+      },
+      "arms": {
+        "L": {
+          "kind": "work",
+          "ahead": 0.38,
+          "out": 0.13
+        },
+        "R": {
+          "kind": "work",
+          "ahead": 0.33,
+          "out": 0.07,
+          "height": 1.09,
+          "curl": 34
+        }
+      }
+    }
   }
 }

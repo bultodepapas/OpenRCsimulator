@@ -8,6 +8,8 @@ const COLOR := Color("ffc472")
 const REACH_M := 5.0
 const NEAR_GROUND_M := 6.0
 const LAMP_UP_M := 0.25 # the lantern hangs over the toy's head
+const FLASH := 2.0 # a beacon's flash on the ground, against the lantern
+const FLASH_DIMS := 0.85 # how far the lantern steps back meanwhile, so the colour stays pure
 ## Lamps by Scene lights level; 0 is Automatic.
 const LAMPS: Array[int] = [4, 0, 2, 4, 8, 12]
 
@@ -20,8 +22,9 @@ static func allowed() -> int:
 	return LAMPS[clampi(Detail.level, 0, LAMPS.size() - 1)] if RenderingServer.get_current_rendering_method() == "forward_plus" else 0
 
 
-## `heights` holds each toy's height over what is under it, INF for a toy that shows no lamp.
-func present(owner: Node3D, slots: Array, heights: PackedFloat64Array, night: float, exposure: float) -> void:
+## `heights` holds each toy's height over what is under it, INF for a toy that shows no lamp. `flashes` holds the linear
+## light of each toy's beacon now, or nothing: the same lamp flashes in that colour.
+func present(owner: Node3D, slots: Array, heights: PackedFloat64Array, night: float, exposure: float, flashes: Array[Vector3] = []) -> void:
 	var most := allowed() if night > 0.0 else 0
 	# A lamp stays with its toy while it is needed. Handing it to the lowest toy would flicker between two landed ones.
 	for i in _toys.size():
@@ -41,8 +44,18 @@ func present(owner: Node3D, slots: Array, heights: PackedFloat64Array, night: fl
 		_lights[i].visible = toy >= 0
 		if toy >= 0:
 			_lights[i].global_position = slots[toy].position + Vector3(0, LAMP_UP_M, 0)
+			var light := shine(flashes[toy] if toy < flashes.size() else Vector3.ZERO)
+			var peak := maxf(light.x, maxf(light.y, light.z))
+			_lights[i].light_color = Color(light.x / peak, light.y / peak, light.z / peak).linear_to_srgb()
 			_lights[i].light_energy = _lamp.energy(exposure,
-				night * (1.0 - smoothstep(0.7 * NEAR_GROUND_M, NEAR_GROUND_M, heights[toy])))
+				peak * night * (1.0 - smoothstep(0.7 * NEAR_GROUND_M, NEAR_GROUND_M, heights[toy])))
+
+
+## Linear light of one lamp: the warm lantern, or the beacon's colour while it flashes.
+static func shine(flash: Vector3) -> Vector3:
+	var warm := COLOR.srgb_to_linear()
+	var strength := maxf(flash.x, maxf(flash.y, flash.z))
+	return Vector3(warm.r, warm.g, warm.b) * (1.0 - FLASH_DIMS * strength) + flash * FLASH
 
 
 func _add(owner: Node3D) -> int:
@@ -50,7 +63,6 @@ func _add(owner: Node3D) -> int:
 		_lamp = LampTable.lamp("toy_lantern")
 	var light := OmniLight3D.new()
 	light.name = "ToyLantern%d" % (_lights.size() + 1)
-	light.light_color = COLOR
 	light.omni_range = REACH_M
 	light.shadow_enabled = false
 	_lamp.apply_falloff(light)

@@ -126,6 +126,19 @@ scratch. The generator checks imported GLB hashes or prepared-scene hashes again
 the registry, and writes each ZIP atomically. Source deliveries and stock GLBs
 are unchanged. `.blend` output need not be byte-identical across rebuilds.
 
+Then compact the new kits. [`compact_kits.py`](compact_kits.py) recompresses only
+`Aircraft.blend` with a long zstd window, checks that the expanded model and every
+other member are unchanged, and writes copies to scratch. It needs the `zstd`
+command. On 23 December 2026 it took the 18 kits from 199.8 to 148.3 MB, mostly
+from repeated packed images in Turbo Lumber.
+
+```sh
+python3 tools/skins/compact_kits.py --output-dir <fresh-external-scratch> [family ...]
+```
+
+Replace the stock ZIPs with the reviewed copies (move them, because other local
+checkouts can share the old files through hard links) and run `test_skin_kits.py`.
+
 Each kit contains `Aircraft.blend`, `Export OpenRC Skin.py`, `pack_image.py`,
 `kit.json`, numbered `Paint-NN.png` / `UV-NN.png` pairs, `README.txt` and `guide.html`.
 The guide is stamped with its aircraft family. `kit.json` records material groups,

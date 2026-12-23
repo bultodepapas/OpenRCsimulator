@@ -26,6 +26,8 @@ func _initialize() -> void:
 				var previous := Vector3(packed[0], packed[1], packed[2])
 				if key in ["zenith_lin", "haze_lin", "cloud_lin"]:
 					_check("diffuse luminance %s at %s" % [key, elevation], absf(Palette.luminance(value) - Palette.luminance(previous)) <= maxf(1e-15, Palette.luminance(previous) * 0.000002))
+				if key == "ambient_lin" and SkyState.SkyLight.enabled:
+					continue # LGT-22 computes the fill from the drawn sky: test_sky_light.gd
 				if key not in ["zenith_lin", "haze_lin", "cloud_lin", "ambient_lin"] or elevation <= -14.0 or elevation >= 12.0:
 					_check("unchanged vector %s at %s" % [key, elevation], value == previous)
 			elif value is Color:

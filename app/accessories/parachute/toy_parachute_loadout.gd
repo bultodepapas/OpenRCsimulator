@@ -8,6 +8,12 @@ const ORDER := ["small", "medium", "large", "medium"]
 const COLORS := ["f65a49", "4244a5", "00af9b", "f7b329", "e83e8c", "2f9e44", "3aa7e8", "8e44ad"]
 const KITS := ["firefly", "lantern", "twin", "lantern"]
 const CREAM := "fff0cc"
+## Choices that every toy of a load shares, each with its default first.
+const SHARED := {"lights": ["auto", "on", "off"], "beacon": ["rainbow", "white", "red", "amber", "green", "blue", "off"],
+	"blink": ["slow", "fast", "double", "pulse"]}
+## Colours of a beacon, one after the other.
+const BEACONS := {"rainbow": ["ff3020", "ffa010", "30ff50", "20d8ff", "3860ff", "ff38d0"], "white": ["ffffff"], "red": ["ff2818"],
+	"amber": ["ff9a10"], "green": ["28ff48"], "blue": ["2868ff"], "off": []}
 
 
 static func default_slots(count: int) -> Array[Dictionary]:
@@ -31,13 +37,18 @@ static func _rgb(value: Variant) -> bool:
 ## substitute defaults for an explicitly supplied but malformed slot or lamp.
 static func valid(value: Variant) -> bool:
 	if not value is Dictionary or not value.get("count") is int or not value.get("batch") is bool \
-			or value.count < 1 or value.count > Law.MAX_TOYS \
-			or value.size() != 2 + int(value.has("slots")) + int(value.has("lights")) + int(value.has("realism")):
+			or value.count < 1 or value.count > Law.MAX_TOYS:
+		return false
+	var known := 2 + int(value.has("slots")) + int(value.has("realism"))
+	for key: String in SHARED:
+		known += int(value.has(key))
+	if value.size() != known:
 		return false
 	if value.has("realism") and not value.realism is bool:
 		return false
-	if value.has("lights") and (not value.lights is String or value.lights not in ["auto", "on", "off"]):
-		return false
+	for key: String in SHARED:
+		if value.has(key) and (not value[key] is String or value[key] not in SHARED[key]):
+			return false
 	if not value.has("slots"):
 		return true
 	if not value.slots is Array or value.slots.size() != value.count:
@@ -53,16 +64,19 @@ static func recipes(config: Dictionary) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	if not valid(config):
 		return result
+	var lit: bool = config.get("lights", "auto") != "off"
+	var beacon: Array = BEACONS[config.get("beacon", "rainbow")] if lit else []
 	var slots_in_order: Array = config.slots if config.has("slots") else default_slots(config.count)
 	for i: int in slots_in_order.size():
 		var spec: Dictionary = slots_in_order[i]
 		result.append({diameter = SIZES[spec["size"]], primary = Color(spec.primary), secondary = Color(spec.secondary),
-			light = KITS[i % KITS.size()] if config.get("lights", "auto") != "off" else "off"})
+			light = KITS[i % KITS.size()] if lit else "off", beacon = beacon.map(func(hex: String) -> Color: return Color(hex)),
+			blink = config.get("blink", "slow")})
 	return result
 
 
-## --toy-parachutes[=small,medium,large] [--toy-batch] [--toy-lights=auto|on|off] [--toy-realism]. A mistake in the sizes
-## gives a load that valid() refuses, so the flight says so instead of guessing.
+## --toy-parachutes[=small,medium,large] [--toy-batch] [--toy-lights=auto|on|off] [--toy-beacon=rainbow|white|red|…|off]
+## [--toy-blink=slow|fast|double|pulse] [--toy-realism]. A mistake gives a load that valid() refuses, so the flight says so instead of guessing.
 static func from_arguments(args: Dictionary) -> Dictionary:
 	var names: Variant = args.get("toy-parachutes")
 	var chosen := default_slots(3)
@@ -72,4 +86,4 @@ static func from_arguments(args: Dictionary) -> Dictionary:
 		for i in chosen.size():
 			chosen[i]["size"] = sizes[i]
 	return {count = chosen.size(), batch = args.has("toy-batch"), slots = chosen, lights = str(args.get("toy-lights", "auto")),
-		realism = args.has("toy-realism")}
+		beacon = str(args.get("toy-beacon", "rainbow")), blink = str(args.get("toy-blink", "slow")), realism = args.has("toy-realism")}

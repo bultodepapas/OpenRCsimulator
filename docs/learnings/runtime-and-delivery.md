@@ -80,6 +80,8 @@ Observed failures that affect application behavior or its verification. The link
 
 - **Audio import format is part of the playback contract.** Default WAV compression produced QOA data, so byte length could not define a sample-frame loop endpoint. Pin the intended import format, derive endpoints from duration and rate, and verify the exported resource rather than only its source. [AUD-03](../research/audio/AUD-03/README.md).
 
+- **A paused player says that it is not playing.** In Godot 4.8 beta 2 `playing` is false while `stream_paused` is true, so `if player.playing: player.stream_paused = false` never resumes a sound. Set `stream_paused` on every player without asking.
+
 ## Clean builds and desktop evidence
 
 - **Native receipts pin raw bytes, and linkers stamp binaries.** The native install hashes each mirrored source's raw bytes. Restoring a file with different line endings (`git show` writes LF; an untouched checkout copy was CRLF) silently moved every flight to the reference backend, with no error. Verify every hash against the receipt after a revert. MinGW's linker writes a PE timestamp, checksum and export timestamp on each relink, so identical sources give a new binary hash; compare the DLLs with `cmp` before suspecting the sources. [Native kernel](../../research/native-kernel/README.md).

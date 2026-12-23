@@ -95,8 +95,11 @@ EYE_X = float((EYE[:, 0].min() + EYE[:, 0].max()) / 2)
 EYE_FRONT = float(EYE[:, 1].max())
 EYE_HALF = float(EYE[:, 0].max() - EYE_X) - 0.012  # half the distance between the pupils (12 mm eyeball radius)
 RADIO = parts('rc_transmitter')
+SEATED = '_seated_' in SOURCE.name
 GARMENTS = [o for o in SCENE.objects if o.type == 'MESH' and any(w in o.name.lower() for w in ('shirt', 'pants', 'suit', 'polo'))]
 BODY_TREE = tree_of(BODY)
+FORM = bpy.data.objects['Body_form']  # the complete body, also under the clothes; removed once they fit
+FORM_TREE = tree_of(FORM)
 BODY_Y = float(numpy.median(coords(BODY)[:, 1]))
 
 
@@ -113,7 +116,20 @@ def drape(obj, settings):
     points = coords(obj)
     top, low = points[:, 2].max(), points[:, 2].min()
     pin = obj.vertex_groups.new(name='pin')
-    if settings['kind'] == 'shirt':
+    if settings['kind'] == 'collar':
+        # Only the neckline holds: the shoulders and sleeves settle on the body instead of standing off like padding.
+        neck = numpy.median(points[points[:, 2] > top - 0.03][:, :2], axis=0)
+        away = numpy.linalg.norm(points[:, :2] - neck, axis=1)
+        wide = settings.get('collar_m', 0.085)
+        weight = (1.0 - smoothstep(wide, wide + 0.04, away)) * smoothstep(top - 0.16, top - 0.10, points[:, 2])
+        if 'placket_m' in settings:  # the buttoned strip is layered cloth: it hangs from the collar as one piece
+            strip = (1.0 - smoothstep(0.035, 0.065, numpy.abs(points[:, 0] - neck[0]))) * (points[:, 1] > neck[1])
+            weight = numpy.maximum(weight, strip * smoothstep(top - settings['placket_m'] - 0.05, top - settings['placket_m'], points[:, 2]))
+        if SEATED:  # a hem folded over the lap and the seat keeps its modelled shape
+            weight = numpy.maximum(weight, 1.0 - smoothstep(low + 0.18, low + 0.28, points[:, 2]))
+        if 'tucked_at' in settings:  # share of the eye height
+            weight = numpy.maximum(weight, 1.0 - smoothstep(settings['tucked_at'] * EYE_Z, settings['tucked_at'] * EYE_Z + 0.08, points[:, 2]))
+    elif settings['kind'] == 'shirt':
         weight = smoothstep(top - 0.20, top - 0.07, points[:, 2])
     else:
         weight = numpy.maximum(smoothstep(top - 0.10, top - 0.03, points[:, 2]), 1.0 - smoothstep(low + 0.01, low + 0.04, points[:, 2]))
@@ -242,7 +258,7 @@ def rebuild_strap(spec_width=0.020, thickness=0.0018, lift=0.0035):
             lifted.append(q if (q - p).dot(outward(p)) > 0 else p)
         path = lifted
     start = path[0]
-    tail = [start.lerp(hook, i / 12) + Vector((0, 0.010 * math.sin(math.pi * i / 12), 0)) for i in range(13)]
+    tail = [start.lerp(hook, i / 12) + Vector((0, 0.002 * math.sin(math.pi * i / 12), 0)) for i in range(13)]
     for i, p in enumerate(tail[:-1]):
         q = settle(p)
         if (q - p).y > 0 and (q - p).length < 0.05:
@@ -337,6 +353,71 @@ def push_out(obj, tree, gap):
     return moved
 
 
+def spread_shift(points, shift, radius):
+    """Blend a correction into its neighbourhood, so that seams, hems and buttons travel with the cloth around them."""
+    from mathutils.kdtree import KDTree
+    near = KDTree(len(points))
+    for i, p in enumerate(points):
+        near.insert(p, i)
+    near.balance()
+    out = numpy.zeros_like(shift)
+    for i, p in enumerate(points):
+        around = near.find_range(p, radius)
+        weights = numpy.array([(1 - (d / radius) ** 2) ** 2 for _, _, d in around])
+        out[i] = (shift[[k for _, k, _ in around]] * weights[:, None]).sum(0) / weights.sum()
+    return out
+
+
+def hang_over(shirt, trousers, gap):
+    """An untucked hem hangs outside the waistband all round. Nearest-point tests miss pockets and belts, so this
+    compares distances from the body's axis; trousers well above the hem are never seen and go."""
+    points, below = coords(shirt), coords(trousers)
+    axis = numpy.array([numpy.median(below[below[:, 2] > below[:, 2].max() - 0.12][:, k]) for k in (0, 1)])
+    tree = tree_of(trousers)
+    hem = points[:, 2].min()
+    shift = numpy.zeros_like(points)
+    for i, p in enumerate(points):
+        flat = p[:2] - axis
+        radius = numpy.linalg.norm(flat)
+        if p[2] > hem + 0.16 or radius < 0.03 or radius > 0.30:
+            continue
+        way = Vector((*(flat / radius), 0.0))
+        hit = tree.ray_cast(Vector((*axis, p[2])) + way * 0.35, -way, 0.35)[0]
+        if hit is not None:
+            short = (hit.xy - Vector(axis)).length + gap - radius
+            if short > 0.0:
+                shift[i] = way * short
+    out = spread_shift(points, shift, 0.025)
+    size, need = numpy.linalg.norm(out, axis=1), numpy.linalg.norm(shift, axis=1)
+    out = numpy.where((size < need)[:, None], shift, out)
+    set_coords(shirt, points + out)
+    mesh = bmesh.new()
+    mesh.from_mesh(trousers.data)
+    cover = tree_of(shirt)
+    unseen = [v for v in mesh.verts if v.co.z > hem + 0.05
+              and cover.ray_cast(Vector((*axis, v.co.z)), (Vector((v.co.x, v.co.y, 0)) - Vector((*axis, 0))).normalized(), 0.35)[0] is not None
+              and cover.ray_cast(Vector((v.co.x, v.co.y, v.co.z - 0.045)), (Vector((v.co.x, v.co.y, 0)) - Vector((*axis, 0))).normalized(), 0.2)[0] is not None]
+    count = len(unseen)
+    bmesh.ops.delete(mesh, geom=unseen, context='VERTS')
+    mesh.to_mesh(trousers.data)
+    mesh.free()
+    print('HUNG_OVER=%s:%.1f mm at most, %d hidden vertices removed' % (shirt.name, need.max() * 1000, count))
+
+
+def under_cloth(tree, vertex, reach):
+    """Is there cloth over this skin that faces the same way? Cloth facing the skin belongs to another part of the body:
+    counting it once deleted the inner arms beside the shirt."""
+    n, start, left = vertex.normal, vertex.co - vertex.normal * 0.012, reach
+    while left > 0.0:
+        hit, normal, _, distance = tree.ray_cast(start, n, left)
+        if hit is None:
+            return False
+        if normal.dot(n) > 0.0:
+            return True
+        start, left = hit + n * 0.0005, left - distance - 0.0005
+    return False
+
+
 def remove_hidden_skin():
     """Delete skin that clothes cover, keeping a margin at every opening (collar, sleeves, ankles)."""
     cover = tree_of(*GARMENTS, *parts('shoes'))
@@ -349,9 +430,7 @@ def remove_hidden_skin():
         if vertex.co.z > EYE_Z - 0.29:  # an open collar shows the whole neck and upper chest
             hidden.append(False)
             continue
-        n = vertex.normal
-        hit = cover.ray_cast(vertex.co - n * 0.012, n, 0.075)[0]
-        hidden.append(hit is not None)
+        hidden.append(under_cloth(cover, vertex, 0.075))
     # Erode: a vertex goes only when everything within the margin is hidden too.
     keep = [v.co for v, h in zip(mesh.verts, hidden) if not h]
     from mathutils.kdtree import KDTree
@@ -366,7 +445,7 @@ def remove_hidden_skin():
     mesh.verts.ensure_lookup_table()
     mesh.normal_update()
     for vertex in mesh.verts:
-        if vertex.co.z < EYE_Z - 0.16 and cover.ray_cast(vertex.co - vertex.normal * 0.012, vertex.normal, 0.03)[0] is not None:
+        if vertex.co.z < EYE_Z - 0.16 and under_cloth(cover, vertex, 0.03):
             vertex.co -= vertex.normal * 0.004
     mesh.to_mesh(BODY.data)
     mesh.free()
@@ -777,18 +856,30 @@ if 'trim_beard_m' in SPEC:
     for beard in parts('beard', 'moustache'):
         trim_beard(beard, SPEC['trim_beard_m'])
 if SPEC.get('drape'):
-    activate(BODY)
-    BODY.modifiers.new('collide', 'COLLISION')
-    BODY.collision.thickness_outer = 0.002
-    BODY.collision.cloth_friction = 12.0
+    activate(FORM)
+    FORM.modifiers.new('collide', 'COLLISION')
+    FORM.collision.thickness_outer = 0.002
+    FORM.collision.cloth_friction = 12.0
     for word, settings in SPEC['drape'].items():
         garment = one(word)
         drape(garment, settings)
-        print('PUSHED_OUT=%s:%d' % (garment.name, push_out(garment, BODY_TREE, 0.002)))
-    BODY.modifiers.clear()
+        print('PUSHED_OUT=%s:%d' % (garment.name, push_out(garment, FORM_TREE, 0.002)))
+    FORM.modifiers.clear()
 if 'untucked' in SPEC:
     shirt, trousers = one(SPEC['untucked'][0]), one(SPEC['untucked'][1])
     print('OVER_TROUSERS=%d' % push_out(shirt, tree_of(trousers), 0.006))
+    if not SEATED:
+        hang_over(shirt, trousers, 0.007)
+bpy.data.objects.remove(FORM, do_unlink=True)
+for word, settings in SPEC.get('drape', {}).items():
+    # The simulation needs a finer mesh than the High model may keep.
+    garment = one(word)
+    garment.data.calc_loop_triangles()
+    ratio = settings['triangles'] / len(garment.data.loop_triangles)
+    if ratio < 1.0:
+        reduce = garment.modifiers.new('reduce', 'DECIMATE')
+        reduce.ratio = ratio
+        apply_modifiers(garment)
 if parts('strap'):
     rebuild_strap()
 remove_hidden_skin()

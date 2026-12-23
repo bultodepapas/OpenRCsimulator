@@ -9,6 +9,8 @@ const RANGE_M := 90.0
 var _soundscape: Node
 var _hatch: AudioStreamPlayer3D
 var _cloth: Array[AudioStreamPlayer3D] = []
+var _all: Array[AudioStreamPlayer3D] = []
+var _held := false
 
 
 func _init(owner: Node3D, soundscape: Node, toys: int) -> void:
@@ -16,8 +18,10 @@ func _init(owner: Node3D, soundscape: Node, toys: int) -> void:
 	_hatch = _player(owner, "ToyHatchSound", HATCH, -10.0)
 	for slot in toys:
 		var player := _player(owner, "ToyClothSound%d" % (slot + 1), RUSTLE, -5.0)
-		player.pitch_scale = 0.92 + 0.06 * slot
+		player.pitch_scale = 0.92 + 0.06 * (slot % 4) # four voices that repeat, so none sounds shrill
 		_cloth.append(player)
+	_all.append(_hatch)
+	_all.append_array(_cloth)
 
 
 func _player(owner: Node3D, title: String, stream: AudioStream, level_db: float) -> AudioStreamPlayer3D:
@@ -49,17 +53,20 @@ func _play(player: AudioStreamPlayer3D, at: Vector3) -> void:
 
 ## A menu freezes a sound that is already playing.
 func pause(on: bool) -> void:
-	for player: AudioStreamPlayer3D in [_hatch] + _cloth:
-		if player.playing and player.stream_paused != on:
-			player.stream_paused = on
+	if on == _held:
+		return
+	_held = on
+	# Every player, because a paused one says that it is not playing.
+	for player in _all:
+		player.stream_paused = on
 
 
 func silence() -> void:
-	for player: AudioStreamPlayer3D in [_hatch] + _cloth:
+	for player in _all:
 		player.stop()
 
 
 func dispose() -> void:
-	for player: AudioStreamPlayer3D in [_hatch] + _cloth:
+	for player in _all:
 		if is_instance_valid(player):
 			player.queue_free()
