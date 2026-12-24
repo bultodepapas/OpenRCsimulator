@@ -612,7 +612,8 @@ func _inspect_grass(grass: Node3D) -> Dictionary:
 		return {}
 	var shader_text: String = FileAccess.get_file_as_string(GRASS_SHADER_PATH)
 	var fixed_root_contract: bool = shader_text.contains("world_vertex_coords") \
-		and shader_text.contains("offset.xz += direction * sway * UV.y * UV.y;") \
+		and shader_text.contains("vec2 bend = direction * sway;") \
+		and shader_text.contains("offset.xz += bend * UV.y * UV.y;") \
 		and shader_text.contains("VERTEX = origin + offset * shrink;") \
 		and not RegEx.create_from_string("\\bTIME\\b").search(shader_text)
 	if not fixed_root_contract:
