@@ -101,7 +101,7 @@ func _test_maneuvers() -> void:
 		ok = ok and pilot.done and pilot.reason.is_empty() and pilot.steer_ticks >= 60
 		if car:
 			ok = ok and pilot.landing - pilot.launch >= 20 and pilot.settled and pilot.stopped_ticks >= 60 \
-				and session.sim.state[0] >= 45.0 and session.sim.state[1] >= 15.0
+				and session.sim.state[0] <= 39.6 and session.sim.state[1] >= 15.0
 			if id == "bisonte-ramp-full":
 				ok = ok and pilot.full_ticks == pilot.launch - pilot.start_tick
 			else:

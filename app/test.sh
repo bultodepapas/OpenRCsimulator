@@ -573,7 +573,8 @@ for t in "${unit_tests[@]}"; do
     test_rcv_passivity.gd) test_timeout=300 ;; # RK-stage drive/reversal and 240/480 Hz checks took 52 s on a shared Windows host.
     test_session_reach_bounds.gd) test_timeout=180 ;; # NK-6e fleet reach sweeps (propeller, probe, takeoff pairs): 58.3 s on hosted Linux at 8d4169f8, over 60 s at c84c2f8b.
     # Full scene transitions and subprocess startup can exceed 60 s; benchmark tools own timing gates.
-    test_flight_loading.gd|test_flight_loading_cancel_wait.gd|test_ui_pause.gd|test_ui_screen_stack.gd|test_ui_time_of_day.gd|test_landing_variations.gd|test_input_report_cli.gd|test_latency_patch_cli.gd) test_timeout=180 ;;
+    test_flight_loading.gd|test_flight_loading_cancel_wait.gd|test_ui_pause.gd|test_ui_screen_stack.gd|test_ui_time_of_day.gd|test_landing_variations.gd|test_input_report_cli.gd) test_timeout=180 ;;
+    test_latency_patch_cli.gd) test_timeout=300 ;; # F6a: thirteen app starts, 138 s on a usual hosted runner and over 180 s on a slow one.
     test_ui_home_preview_cache.gd) test_timeout=180 ;; # F4U-20-R2: all 13 imported paints, fresh/cached light parity and eviction; 46 s natively.
     test_home_launch_conditions.gd) test_timeout=180 ;; # 1,329 two-locale layout and input checks: 74 s on the shared Linux VM, over 60 s on hosted Linux at 7fdc037f.
     test_ui_home_layout.gd|test_ui_update_notice.gd) test_timeout=180 ;; # Nine-locale layout matrices and real input routes exceed 60 s on Linux.

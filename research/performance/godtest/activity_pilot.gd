@@ -11,6 +11,15 @@ const MOVING_MPS := 0.35
 const STOPPED_MPS := 0.30
 const MIN_FORWARD_M := 0.5
 const MIN_CRUISE_AGL_M := 1.0
+# Stock Club figure eight: the lane over the tabletop crosses the centre along
+# (0.6 north, 0.8 east), then joins the eastern turn 9.6 m past the crossing.
+const TRACK_NORTH_M := 39.6
+const TURN_EAST_M := 12.0
+const TURN_RADIUS_M := 7.2
+const LANE_TO_TURN_M := 9.6
+# Lift-off window: 1 m before to 2 m past the tabletop, along the lane.
+const LAUNCH_FROM_EAST_M := -5.6
+const LAUNCH_TO_EAST_M := -3.2
 
 var session: Node
 var family := ""
@@ -86,9 +95,10 @@ func configure(owner: Node, _field: Dictionary, _scenery: Dictionary, options: D
 			return {ok = false, reason = "requires Bisonte south track start"}
 		else:
 			var track: Dictionary = owner.course_snapshot().get("track", {})
-			if track.get("center_north_m") != 45.0 or track.get("center_east_m") != 0.0 \
-					or track.get("radius_m") != 6.0 or track.get("half_straight_m") != 12.0 \
-					or not track.ramps.any(func(r: Dictionary) -> bool: return r.id == "tabletop" and r.north_m == 39.0 and r.east_m == -4.0):
+			if track.get("layout") != "figure_eight_v1" \
+					or track.get("center_north_m") != TRACK_NORTH_M or track.get("center_east_m") != 0.0 \
+					or track.get("radius_m") != TURN_RADIUS_M or track.get("half_straight_m") != TURN_EAST_M \
+					or not track.ramps.any(func(r: Dictionary) -> bool: return r.id == "tabletop" and r.north_m == 36.0 and r.east_m == -4.8):
 				return {ok = false, reason = "requires stock tabletop and eastern hairpin"}
 	session = owner
 	required_ticks = ceili(seconds * 240.0)
@@ -222,14 +232,14 @@ func _check_drive_stop(state: PackedFloat64Array, euler: PackedFloat64Array) -> 
 func _ramp(tick: int, state: PackedFloat64Array, euler: PackedFloat64Array) -> void:
 	var north := state[0]
 	var east := state[1]
-	if not (35.0 < north and north < 54.0 and -10.0 <= east and east < 22.0):
+	if not (30.0 < north and north < 49.0 and -10.0 <= east and east < 22.0):
 		reason = "left dirt circuit"
 		return
 	if landing < 0:
 		var report: Dictionary = session.telemetry_snapshot()
 		var wheels: int = report.wheel_in_contact.count(1)
-		if east < -5.0 and wheels > 0: supported = true
-		if supported and east > -5.0 and report.airborne and wheels == 0 and report.hull_in_contact.count(1) == 0:
+		if east < LAUNCH_FROM_EAST_M and wheels > 0: supported = true
+		if supported and east > LAUNCH_FROM_EAST_M and report.airborne and wheels == 0 and report.hull_in_contact.count(1) == 0:
 			if launch < 0:
 				launch = tick
 				launch_east = east
@@ -240,10 +250,11 @@ func _ramp(tick: int, state: PackedFloat64Array, euler: PackedFloat64Array) -> v
 				return
 			landing = tick
 			landing_east = east
-		elif east > -2.0:
+		elif east > LAUNCH_TO_EAST_M:
 			reason = "missed tabletop launch"
 		else:
-			var approach := PI / 2.0 + atan2(north - 39.0, 3.0)
+			var right_of_lane := 0.6 * east - 0.8 * (north - TRACK_NORTH_M)
+			var approach := atan2(0.8, 0.6) - atan2(right_of_lane, 3.0)
 			steering = clampf(1.6 * wrapf(approach - euler[0], -PI, PI), -0.5, 0.5)
 			throttle = 1.0 if route == "bisonte-ramp-full" else clampf((4.55 - absf(state[3])) * 0.8, 0.0, 1.0)
 			if throttle == 1.0: full_ticks += 1
@@ -254,17 +265,24 @@ func _ramp(tick: int, state: PackedFloat64Array, euler: PackedFloat64Array) -> v
 			if tick - landing > 360: reason = "failed to settle upright after tabletop"
 			return
 		settled = true
-	# Follow a point four metres ahead on the installed eastern hairpin.
-	var angle := clampf(atan2(east - 12.0, 45.0 - north), 0.0, PI)
-	var aim := angle + clampf(east - 8.0, 0.0, 4.0) / 6.0
-	var target_n := 45.0 - 6.0 * cos(aim)
-	var target_e := east + 4.0 if east < 8.0 else 12.0 + 6.0 * sin(aim)
+	# Follow a point three metres ahead along the lane and the eastern turn.
+	var joint := atan2(-0.6, 0.8)
+	var angle := atan2(east - TURN_EAST_M, north - TRACK_NORTH_M)
+	var ahead := 0.6 * (north - TRACK_NORTH_M) + 0.8 * east + 3.0
+	if ahead - 3.0 > LANE_TO_TURN_M or east > TURN_EAST_M:
+		ahead = LANE_TO_TURN_M + TURN_RADIUS_M * (angle - joint) + 3.0
+	var target_n := TRACK_NORTH_M + 0.6 * ahead
+	var target_e := 0.8 * ahead
+	if ahead > LANE_TO_TURN_M:
+		var aim := joint + (ahead - LANE_TO_TURN_M) / TURN_RADIUS_M
+		target_n = TRACK_NORTH_M + TURN_RADIUS_M * cos(aim)
+		target_e = TURN_EAST_M + TURN_RADIUS_M * sin(aim)
 	var error := wrapf(atan2(target_e - east, target_n - north) - euler[0], -PI, PI)
 	steering = clampf(error * 1.8, -1.0, 1.0)
-	if steering < -0.1: steer_ticks += 1
+	if steering > 0.1: steer_ticks += 1
 	throttle = clampf(0.4 * (2.5 - speed), 0.0, 0.75)
-	if east > 12.0 and entry < 0: entry = tick
-	if entry >= 0 and north > 45.0 and east > 15.0 and steer_ticks >= 60 and motion_ticks >= required_ticks:
+	if east > TURN_EAST_M and entry < 0: entry = tick
+	if entry >= 0 and north < TRACK_NORTH_M and east > 15.0 and steer_ticks >= 60 and motion_ticks >= required_ticks:
 		brake_start = tick
 		throttle = 0.0
 

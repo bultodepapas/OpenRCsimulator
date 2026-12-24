@@ -81,7 +81,7 @@ def _motion_receipt_valid(phase: dict, manifest: dict) -> bool:
                         for k in ("launch_east_m", "landing_east_m"))
                     or not ticks[1] < route["launch_tick"] <= route["landing_tick"] - 20 < route["entry_tick"] < ticks[2]
                     or not route["landing_tick"] + 120 <= route["entry_tick"]
-                    or not -5 <= route["launch_east_m"] < -2 or route["landing_east_m"] <= route["launch_east_m"]
+                    or not -5.6 <= route["launch_east_m"] < -3.2 or route["landing_east_m"] <= route["launch_east_m"]
                     or route.get("settled") is not True or type(pilot.get("brake_ticks")) is not int
                     or not 60 <= route["stopped_ticks"] <= pilot["brake_ticks"]
                     or route["entry_tick"] >= ticks[2] - pilot["brake_ticks"]
@@ -211,7 +211,7 @@ def _verify_trajectory(path: Path, phases: dict, state: list) -> None:
                 raise ValueError(f"{key}: invalid accepted trajectory sample")
             route = phase["pilot"].get("maneuver", {})
             if (route.get("id") in ("bisonte-ramp", "bisonte-ramp-full")
-                    and route["launch_tick"] <= tick < route["landing_tick"] and -5 <= east <= 1):
+                    and route["launch_tick"] <= tick < route["landing_tick"] and -5.6 <= east <= 1):
                 jump_heights[key] = max(jump_heights.get(key, 0), -down)
             point = (tick, north, east)
             if key in last and (tick < last[key][0] or when < last[key][1]):
