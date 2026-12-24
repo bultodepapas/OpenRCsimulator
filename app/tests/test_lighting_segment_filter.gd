@@ -25,7 +25,7 @@ func _run() -> void:
 		return
 	ShaderClock.register()
 	# The strip factory briefly creates its legacy material before the RGB override.
-	RenderingServer.global_shader_parameter_add(&"world_exposure", RenderingServer.GLOBAL_VAR_TYPE_FLOAT, 1.0)
+	RenderingServer.global_shader_parameter_set(&"world_exposure", 1.0) # declared in project.godot
 	viewport = SubViewport.new()
 	viewport.size = Vector2i(1920, 1080)
 	viewport.own_world_3d = true
