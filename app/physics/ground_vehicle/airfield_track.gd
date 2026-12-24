@@ -217,7 +217,7 @@ static func bridge_parts(track: Dictionary) -> Array[Dictionary]:
 	var half_width := float(track.lane_width_m) * 0.5
 	var sine := float(track.radius_m) / float(track.half_straight_m)
 	var cosine := sqrt(1.0 - sine * sine)
-	var heading := rad_to_deg(asin(sine))
+	var heading := rad_to_deg(M.asin_(sine))
 	var span := 2.0 * float(b.half_span_m)
 	var curb_width := 0.12
 	parts.append(_dressing_box("bridge:deck", "bridge_deck", track.center_north_m, track.center_east_m,

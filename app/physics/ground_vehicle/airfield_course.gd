@@ -414,7 +414,7 @@ static func _bridge_boxes(track: Dictionary) -> Array[Dictionary]:
 	for part: Dictionary in Track.bridge_parts(track):
 		var yaw := deg_to_rad(float(part.heading_deg))
 		var box := {"id": part.id, "mu": track.mu,
-			"frame": PackedFloat64Array([part.north, part.east, cos(yaw), sin(yaw)]),
+			"frame": PackedFloat64Array([part.north, part.east, M.cos_(yaw), M.sin_(yaw)]),
 			"north_min_m": -0.5 * part.length, "north_max_m": 0.5 * part.length,
 			"east_min_m": -0.5 * part.width, "east_max_m": 0.5 * part.width,
 			"bottom_up_m": part.up, "top_up_m": part.up + part.height,
