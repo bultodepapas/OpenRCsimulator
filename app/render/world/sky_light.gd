@@ -30,6 +30,8 @@ const DECK_TONE: PackedFloat32Array = [0.71, 0.71, 0.71, 0.77, 0.54, 0.67]
 const DECK_OPENS := 0.62
 const DECK_CLOSES := 0.90
 const DECK_LEAK := 0.02
+## Share of the direct light that a solid cloud keeps from the ground (estimate). LGT-24.
+const CLOUD_BLOCKS := 0.9
 ## The stars together, about 0.001 lx (estimate: starlight and unresolved stars without airglow, which the drawn night sky
 ## already has). They are drawn as points, so no fill contains them. By day it is ten million times below the sky.
 const STARLIGHT := Vector3(0.9, 1.0, 1.15) * 1.0e-8

@@ -97,7 +97,7 @@ func _initialize() -> void:
 	for uniform_name: String in ["cloud_seed", "cloud_scale", "cloud_coverage", "cluster_strength"]:
 		_check("clouds: ground shares sky " + uniform_name, ground.get_shader_parameter(uniform_name) == sky.get_shader_parameter(uniform_name))
 	_check("clouds: bounded production cloud shadow", float(ground.get_shader_parameter("cloud_shadow_strength")) > 0.0
-		and float(ground.get_shader_parameter("cloud_shadow_strength")) <= 0.3)
+		and float(ground.get_shader_parameter("cloud_shadow_strength")) <= Atmosphere.cloud_block(0.3))
 	_check("clouds: 1500 m deck estimate", ground.get_shader_parameter("cloud_deck_m") == 1500.0)
 	_check("clouds: grading remains off", not env.adjustment_enabled)
 	for t: float in [0.0, 5.0, 5.9, 1023.0, 1024.0, 16000.0, 864000000.0, 0.0]:

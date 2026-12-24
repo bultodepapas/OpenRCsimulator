@@ -62,10 +62,9 @@ func _run() -> void:
 	var owner := World.OwnedWorldEnvironment.new()
 	owner.environment = Environment.new()
 	owner.environment.tonemap_exposure = 6272.0
-	var connected := RenderingServer.frame_pre_draw.get_connections().size()
 	root.add_child(owner)
 	if not StoredLight.supported():
-		_check("a renderer without a device never uses it", RenderingServer.frame_pre_draw.get_connections().size() == connected)
+		_check("a renderer without a device never uses it", not RenderingServer.frame_pre_draw.is_connected(owner.stored_light._before_draw))
 	owner.stored_light._owner = weakref(owner)
 	owner.stored_light._before_draw()
 	_check("the environment keeps its true values", owner.environment.tonemap_exposure == 6272.0

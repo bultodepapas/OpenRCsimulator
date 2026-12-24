@@ -159,7 +159,7 @@ func _initialize() -> void:
 	var stars: Node3D = holder.get_node_or_null("Stars")
 	_check("flowing night with stars and a moon above the horizon", stars != null and float(Atmosphere.state.moon_elevation_deg) > 15.0
 		and Atmosphere.state.moon_lin != Vector3.ZERO, str(Atmosphere.state.get("moon_elevation_deg")))
-	_check("flow sky uses its renderer-specific radiance policy", World.radiance_unused(env) if not HighGraphics.active()
+	_check("flow sky uses its renderer-specific radiance policy", (World.radiance_unused(env) or World.spreads_radiance(env)) if not HighGraphics.active()
 		else env.reflected_light_source == Environment.REFLECTION_SOURCE_SKY and HighGraphics.supports_frame_sky(env))
 	_check("only flowing High uses realtime filtering", env.sky.process_mode ==
 		(Sky.PROCESS_MODE_REALTIME if HighGraphics.active() else Atmosphere.SKY_PROCESS_MODE))

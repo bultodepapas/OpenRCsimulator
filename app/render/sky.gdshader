@@ -30,6 +30,10 @@ uniform float column_weight = 1.0;
 #else
 const float column_weight = 1.0;
 #endif
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+global uniform float world_exposure;
+uniform float mirror_gain = 0.0;                   // LGT-45: level of the reflection map, 0 = the engine's own (world/stored_light.gd)
+#endif
 uniform float stored_gain = 1.0;                   // LGT-04: night light is stored brighter (world/stored_light.gd)
 uniform vec3 zenith_lin = vec3(0.076, 0.138, 0.287);
 uniform vec3 haze_lin = vec3(0.584, 0.768, 0.846); // fog_light_color.srgb_to_linear() * fog_light_energy
@@ -429,6 +433,9 @@ void sky() {
 		col = mix(col, field_radiance, column_weight * smoothstep(0.0, 0.08716, -elevation_sine));
 	}
 #if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	if (AT_CUBEMAP_PASS && mirror_gain > 0.0) {
+		col *= mirror_gain / world_exposure; // the engine multiplies by exposure here and again on reading
+	}
 	COLOR = encode_for_engine(col);
 #else
 	COLOR = col * stored_gain;

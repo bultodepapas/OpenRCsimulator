@@ -141,7 +141,7 @@ func _test_sunbreak() -> void:
 	_check("wing and sun-ray intercept agree", error < 0.0001 and darkest < 0.95)
 	_check("a vertical projection fails", displaced > 0.01)
 	var optical := mirror.optical_density(sky, sun, point, midway)
-	_check("translated eye sees the same deck", absf(darkest - (1.0 - 0.2 * optical)) < 0.0001)
+	_check("translated eye sees the same deck", absf(darkest - (1.0 - Atmosphere.cloud_block(0.2) * optical)) < 0.0001)
 	_check("above deck", Atmosphere.cloud_sunlight(Vector3(0, 1651, 0), lighting) == 1.0)
 	Atmosphere.update_clouds(env, 4.5)
 	_check("paused", Atmosphere.cloud_phase == midway)
@@ -162,7 +162,7 @@ func _test_sunbreak() -> void:
 		_check("off releases valley shade", material.get_shader_parameter("cloud_shadow_strength") == 0.0
 			and Atmosphere.cloud_sunlight(point, lighting) == 1.0)
 		Atmosphere.ShadowSettings.apply({shadow_cloud = "on"})
-		_check("weather strength restored", is_equal_approx(material.get_shader_parameter("cloud_shadow_strength"), 0.2))
+		_check("weather strength restored", is_equal_approx(material.get_shader_parameter("cloud_shadow_strength"), Atmosphere.cloud_block(0.2)))
 	var stopped := fair.duplicate(true)
 	stopped.motion = "still"
 	_check("live Still edit", Atmosphere.configure_appearance(stopped, [0, 0, 0], 4.5))
@@ -195,7 +195,7 @@ func _test_sunbreak() -> void:
 	var ceiling := overcast.sky.sky_material.duplicate() as ShaderMaterial
 	ceiling.set_shader_parameter("appearance_layer_count", 1)
 	var deck_density := mirror.optical_density(ceiling, sun, point, Atmosphere.cloud_phase)
-	var strength := float(Atmosphere.cloud_state_snapshot().cloud_shadow)
+	var strength := Atmosphere.cloud_block(float(Atmosphere.cloud_state_snapshot().cloud_shadow))
 	_check("single stratus deck matches projected shade",
 		absf(Atmosphere.cloud_sunlight(point, lighting) - (1.0 - strength * deck_density)) < 0.0001)
 	fair.motion = "still"

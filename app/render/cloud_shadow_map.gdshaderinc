@@ -22,25 +22,13 @@ uniform uint cloud_relief_map_3_seed = 0u;
 uniform bool layered_cloud_tiles = false;
 #endif
 
-// Exactly cloud_density()'s cluster shift: one per-pixel value-noise sample, only when clustering is on.
-float _cloud_tile_coverage(vec2 cells, uint seed, float bounded_coverage, float cluster_strength) {
-	float strength = clamp(cluster_strength, 0.0, 1.0);
-	if (strength <= 0.0) {
-		return bounded_coverage;
-	}
-	vec2 coarse_cells = mod(cells, float(CLOUD_FIELD_PERIOD)) / 16.0;
-	float cluster = smoothstep(0.2, 0.8, cloud_field_value_noise(coarse_cells, ivec2(4), seed + 104729u));
-	return clamp(bounded_coverage + (cluster - 0.5) * 0.7 * strength, 0.0, 1.0);
-}
-
-
 float cloud_tile_density(vec2 cells, uint seed, float coverage, float cluster_strength) {
 	float bounded_coverage = clamp(coverage, 0.0, 1.0);
 	if (bounded_coverage <= 0.0) {
 		return 0.0;
 	}
 	float noise = texture(cloud_shadow_map, cells / float(CLOUD_FIELD_PERIOD)).r;
-	return cloud_field_threshold(noise, _cloud_tile_coverage(cells, seed, bounded_coverage, cluster_strength));
+	return cloud_field_threshold(noise, cloud_cluster_coverage(cells, seed, bounded_coverage, cluster_strength));
 }
 
 float cloud_shadow_density(vec2 cells, uint seed, float coverage, float cluster_strength) {
@@ -71,7 +59,7 @@ float cloud_layer_tile_density(vec2 cells, uint seed, float coverage, float clus
 	} else {
 		return cloud_density(cells, seed, coverage, cluster_strength);
 	}
-	return cloud_field_threshold(noise, _cloud_tile_coverage(cells, seed, bounded_coverage, cluster_strength));
+	return cloud_field_threshold(noise, cloud_cluster_coverage(cells, seed, bounded_coverage, cluster_strength));
 }
 #endif
 
@@ -109,5 +97,5 @@ float cloud_detail_density(vec2 cells, uint seed, float coverage, float cluster_
 		sum += 0.5 / scale * cloud_field_value_noise(mod(cells * scale, period), ivec2(floor(period + vec2(0.5))),
 			seed + uint(octave) * 7919u);
 	}
-	return cloud_field_threshold(sum / 0.96875, _cloud_tile_coverage(cells, seed, bounded_coverage, cluster_strength));
+	return cloud_field_threshold(sum / 0.96875, cloud_cluster_coverage(cells, seed, bounded_coverage, cluster_strength));
 }

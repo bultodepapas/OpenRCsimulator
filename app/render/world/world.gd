@@ -89,6 +89,7 @@ static var _live := {}
 const PRESENTATION_CONTEXT_FORMAT := "openrc-world-presentation v1"
 const SkyRetirement := preload("res://render/world/sky_retirement.gd")
 const StoredLight := preload("res://render/world/stored_light.gd")
+const CloudShade := preload("res://render/world/cloud_shade.gd")
 
 
 ## A detached world can be restored by Workshop; only destruction releases its active flow cache.
@@ -96,12 +97,15 @@ const StoredLight := preload("res://render/world/stored_light.gd")
 class OwnedWorldEnvironment extends WorldEnvironment:
 	var release_flow: Callable
 	var stored_light := StoredLight.new()
+	var cloud_shade := CloudShade.new()
 
 	func _notification(what: int) -> void:
 		if what == NOTIFICATION_ENTER_TREE:
 			stored_light.attach(self)
+			cloud_shade.attach(self)
 		elif what == NOTIFICATION_EXIT_TREE:
 			stored_light.detach()
+			cloud_shade.detach()
 		if what == NOTIFICATION_PREDELETE:
 			var flow_sky: Sky = release_flow.call() if release_flow.is_valid() else null
 			var owned_sky: Sky = environment.sky if environment != null else null
@@ -1288,8 +1292,8 @@ static func flow_to(clock_s: float) -> bool:
 ## direction and orientation and the sidereal time are interpolated from this step's state toward the next step's, a
 ## pure function of the simulation clock that meets the stepped state at every step; everything slow (light, sky
 ## colours, exposure) keeps the step cadence except during twilight/low light. Sky uniform writes require unused
-## radiance or an explicitly configured High realtime sky. QUALITY radiance remains protected from per-frame
-## rebuilds. Returns true when it moved the moon, stars or interpolated twilight sky.
+## radiance, a High realtime sky or one that spreads its radiance (spreads_radiance). QUALITY radiance remains
+## protected from per-frame rebuilds. Returns true when it moved the moon, stars or interpolated twilight sky.
 static func flow_frame(clock_s: float) -> bool:
 	if _flow.is_empty() or Atmosphere.state.is_empty():
 		return false
@@ -1297,7 +1301,7 @@ static func flow_frame(clock_s: float) -> bool:
 	if position == float(_flow.get("frame_position", -1.0)):
 		return false # paused, or the same frame again
 	var env: Environment = _flow.environment
-	if not radiance_unused(env) and not HighGraphics.supports_frame_sky(env):
+	if not radiance_unused(env) and not HighGraphics.supports_frame_sky(env) and not spreads_radiance(env):
 		return false
 	_flow.frame_position = position
 	var step := int(_flow.step)
@@ -1467,6 +1471,13 @@ static func radiance_unused(env: Environment) -> bool:
 	var reflections := env.reflected_light_source == Environment.REFLECTION_SOURCE_SKY \
 		or (env.reflected_light_source == Environment.REFLECTION_SOURCE_BG and sky_bg)
 	return not ambient and not reflections
+
+
+## Natural light always uses the sky's light map. An incremental sky draws it again over several frames, one small slice
+## in each, so a sky that moves in every frame has a steady cost and a map a few frames old. Without this the moon, stars
+## and twilight moved in steps of 30 s.
+static func spreads_radiance(env: Environment) -> bool:
+	return Atmosphere.natural_light() and env.sky != null and env.sky.process_mode == Sky.PROCESS_MODE_INCREMENTAL
 
 
 ## The local date and time of flow step `step`.

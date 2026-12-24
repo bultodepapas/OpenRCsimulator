@@ -360,9 +360,9 @@ static func _apply_natural_fill(env: Environment, lighting: Dictionary) -> void:
 	var by_direction := mat != null and SkyLight.by_direction()
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY if by_direction else Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_sky_contribution = 1.0
-	if by_direction:
-		# The sky's light map is right on this renderer at every hour, so metal and gloss may mirror it (Compatibility
-		# must not: apply_state_to_environment).
+	if mat != null and (by_direction or not RenderingServer.has_method(&"openrc_rt_get_status")):
+		# Metal and gloss mirror the sky's light map at every hour. Compatibility takes only this from the map
+		# (stored_light.gd corrects its level): ten bits are too coarse for the fill.
 		env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 		var direct := sun_linear(lighting) * (maxf(sun_direction(lighting).y, 0.0) / PI)
 		_set_sky_uniform_if_changed(mat, &"omit_solar_disc_in_ibl", true)
@@ -1039,7 +1039,7 @@ static func _set_profile_shadow_uniforms(mat: ShaderMaterial, lighting: Dictiona
 	var cover := clampf(float(layer.coverage) + (float(_appearance.cloud_cover) - 0.5) * 0.5, 0.0, 1.0)
 	mat.set_shader_parameter("cloud_coverage", float(_appearance.cloud_cover))
 	mat.set_shader_parameter("cloud_deck_m", float(layer.altitude_m))
-	mat.set_shader_parameter("cloud_shadow_strength", float(_appearance.cloud_shadow))
+	mat.set_shader_parameter("cloud_shadow_strength", cloud_block(float(_appearance.cloud_shadow)))
 	mat.set_shader_parameter("appearance_shadow_scale_m", float(layer.scale_m))
 	mat.set_shader_parameter("appearance_shadow_stratus", layer.type == "stratus")
 	mat.set_shader_parameter("appearance_shadow_coverage", cover)
@@ -1340,6 +1340,13 @@ static func apply_light(light: DirectionalLight3D) -> void:
 	light.transform = Transform3D(Basis.looking_at(-d, Vector3.UP if absf(d.y) < 0.999 else Vector3.FORWARD), d * 100.0)
 
 
+## Share of the sun that a fully drawn cloud takes. The cards' own values were set for the old light, whose strong fill
+## hid them: Fair cumulus took 14% under a cloud that looks solid. Natural light uses one value and leaves the rest to
+## how solid each deck is drawn. A card without cloud shade keeps none.
+static func cloud_block(card: float) -> float:
+	return SkyLight.CLOUD_BLOCKS if natural_light() and card > 0.0 else card
+
+
 ## S09. Analytic counterpart of cloud_sunlight.gdshaderinc for a small moving
 ## caster. Never read the GPU cache back or use the disc's optical extinction.
 static func cloud_sunlight(point: Vector3, lighting: Dictionary = {}) -> float:
@@ -1353,7 +1360,7 @@ static func cloud_sunlight(point: Vector3, lighting: Dictionary = {}) -> float:
 	var a := parameters(lighting)
 	var altitude := float(a.cloud_deck_m)
 	var scale_m := altitude / float(a.cloud_scale)
-	var strength := float(a.cloud_shadow_strength)
+	var strength := cloud_block(float(a.cloud_shadow_strength))
 	var seed := selected_cloud_seed(int(a.cloud_seed))
 	var cover := float(a.cloud_coverage)
 	var cluster := float(a.cloud_cluster_strength)
@@ -1365,7 +1372,7 @@ static func cloud_sunlight(point: Vector3, lighting: Dictionary = {}) -> float:
 		var layer: Dictionary = _appearance.cloud_layers[index]
 		altitude = layer.altitude_m
 		scale_m = maxf(layer.scale_m, 1.0)
-		strength = _appearance.cloud_shadow * layer.density * _appearance.cloud_density
+		strength = cloud_block(float(_appearance.cloud_shadow)) * layer.density * _appearance.cloud_density
 		seed = layer.seed
 		cover = layer.coverage + (_appearance.cloud_cover - 0.5) * 0.5
 		cluster = layer.cluster_strength
@@ -1491,7 +1498,7 @@ static func update_cloud_shade(mat: ShaderMaterial, lighting: Dictionary = {}) -
 	mat.set_shader_parameter("cloud_seed", selected_cloud_seed(int(a.cloud_seed)))
 	mat.set_shader_parameter("cluster_strength", a.cloud_cluster_strength)
 	mat.set_shader_parameter("cloud_deck_m", a.cloud_deck_m)
-	mat.set_shader_parameter("cloud_shadow_strength", a.cloud_shadow_strength)
+	mat.set_shader_parameter("cloud_shadow_strength", cloud_block(float(a.cloud_shadow_strength)))
 	_set_profile_shadow_uniforms(mat, lighting)
 	if is_cloud_receiver(mat):
 		# SA-15: remember the weather's strength so the saved Cloud shadows choice can restore it.

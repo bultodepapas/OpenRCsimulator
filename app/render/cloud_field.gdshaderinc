@@ -79,6 +79,17 @@ float cloud_field_threshold(float noise, float coverage) {
 	return smoothstep(1.0 - bounded_coverage, 1.25 - bounded_coverage, noise);
 }
 
+// Exactly cloud_density()'s cluster shift: one per-pixel value-noise sample, only when clustering is on.
+float cloud_cluster_coverage(vec2 cells, uint seed, float bounded_coverage, float cluster_strength) {
+	float strength = clamp(cluster_strength, 0.0, 1.0);
+	if (strength <= 0.0) {
+		return bounded_coverage;
+	}
+	vec2 coarse_cells = mod(cells, float(CLOUD_FIELD_PERIOD)) / 16.0;
+	float cluster = smoothstep(0.2, 0.8, cloud_field_value_noise(coarse_cells, ivec2(4), seed + 104729u));
+	return clamp(bounded_coverage + (cluster - 0.5) * 0.7 * strength, 0.0, 1.0);
+}
+
 // One coarse, 16-cell cluster octave shifts the local coverage threshold to leave broad clear gaps.
 // cluster_strength=0 is exactly the L4 threshold and is the legacy A/B setting.
 float cloud_density_reference(vec2 cells, uint seed, float coverage, float cluster_strength) {

@@ -2,13 +2,14 @@
 ## One command, one fresh directory. Rendered runs only; nothing here steps the simulation.
 ##
 ##   godot --path app --rendering-method gl_compatibility --script res://tests/capture_lighting.gd -- \
-##       --out=/abs/new-dir [--times=day,night] [--subjects=field,lamps,crash,mt8-bisonte] [--size=1920x1080] [--sun=2] [--stored=0] [--views=shelter,gate] [--tone=agx:1.45]
+##       --out=/abs/new-dir [--times=day,night] [--subjects=field,lamps,crash,mt8-bisonte] [--size=1920x1080] [--sun=2] [--stored=0] [--shade=0] [--views=shelter,gate] [--tone=agx:1.45]
 ##
 ## `--views=` limits the `lamps` subject to the named pictures.
 ## `--tone=aces`, `agx` or `agx:<contrast>` holds one tone curve at every hour (LGT-25).
 ## `--sun=2` is the control: it doubles the direct light, and the card readings must report it.
 ## `--stored=0` turns off the factor that Forward+ and Mobile store night light with (render/world/stored_light.gd).
 ## Apart from bands in very dark areas, both images must match. A difference means a light source missed the factor.
+## `--shade=0` leaves cloud shade off trees, buildings and vehicles (render/world/cloud_shade.gd, natural light only).
 extends SceneTree
 
 const Atmosphere := preload("res://render/atmosphere.gd")
@@ -89,6 +90,7 @@ func _run() -> void:
 			"sun": _sun_scale = float(kv[1])
 			"tone": _tone = kv[1].split(":")
 			"stored": World.StoredLight.enabled = kv[1] != "0"
+			"shade": World.CloudShade.enabled = kv[1] != "0"
 			"size":
 				var wh := kv[1].split("x")
 				_size = Vector2i(int(wh[0]), int(wh[1])) if wh.size() == 2 else Vector2i.ZERO

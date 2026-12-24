@@ -12,6 +12,7 @@
 extends RefCounted
 
 const Exposure := preload("res://render/world/exposure.gd")
+const SkyLight := preload("res://render/world/sky_light.gd")
 const SKY_GAIN := &"stored_gain"
 ## Keep the present power of two while exposure stays within this ratio of the fixed Day.
 const KEEP_BELOW := 1.7
@@ -20,6 +21,11 @@ const MAX_GAIN := 16384.0
 ## Mobile multiplies sky light by twice the factor and by its inverse as 16-bit floats. Those end at 65,504, and below
 ## 1 / 16,384 an Apple M1 reads zero: the night fill went black. This keeps both ends one step or more away.
 const MAX_GAIN_MOBILE := 4096.0
+
+## LGT-45: Compatibility keeps its reflection map in 10 bits from 0 to 1. This level leaves room for a sky twice as bright
+## as white on the screen.
+const MIRROR_GAIN := &"mirror_gain"
+const MIRROR_ROOM := 0.5
 
 ## Off only for a comparison capture (tests/capture_lighting.gd --stored=0). Set it before a world is built.
 static var enabled := true
@@ -51,7 +57,15 @@ static func gain_for(exposure: float, current: float, most := MAX_GAIN) -> float
 	return clampf(pow(2.0, roundf(log(exposure / Exposure.DAY) / log(2.0))), 1.0, most)
 
 
+## Natural light mirrors the sky in metal and gloss on Compatibility too, which needs its own correction.
+static func mirrors() -> bool:
+	return SkyLight.enabled and RenderingServer.get_current_rendering_method() == "gl_compatibility" and DisplayServer.get_name() != "headless"
+
+
 func attach(owner: WorldEnvironment) -> void:
+	if mirrors() and not RenderingServer.frame_pre_draw.is_connected(_before_mirror):
+		_owner = weakref(owner)
+		RenderingServer.frame_pre_draw.connect(_before_mirror)
 	if not supported() or RenderingServer.frame_pre_draw.is_connected(_before_draw):
 		return
 	_owner = weakref(owner)
@@ -59,6 +73,8 @@ func attach(owner: WorldEnvironment) -> void:
 
 
 func detach() -> void:
+	if RenderingServer.frame_pre_draw.is_connected(_before_mirror):
+		RenderingServer.frame_pre_draw.disconnect(_before_mirror)
 	if not RenderingServer.frame_pre_draw.is_connected(_before_draw):
 		return
 	RenderingServer.frame_pre_draw.disconnect(_before_draw)
@@ -89,6 +105,25 @@ func _before_draw() -> void:
 		var environment := entry.get_ref() as Environment
 		if environment != null:
 			_push(environment, method, twice)
+
+
+## Compatibility multiplies the reflection map by exposure when it draws the map and again when a surface reads it, so
+## metal went black at night and dull at dusk. The sky shader takes the first one out and stores the sky at `level`.
+## A read is also multiplied by the background energy, which therefore holds 1 / level. Background intensity multiplies
+## only the sky itself, so it puts the visible sky back.
+func _before_mirror() -> void:
+	var owner := _owner.get_ref() as WorldEnvironment
+	if owner == null or owner.environment == null or owner.environment.sky == null \
+			or owner.environment.reflected_light_source != Environment.REFLECTION_SOURCE_SKY:
+		return
+	var sky := owner.environment.sky.sky_material as ShaderMaterial
+	if sky == null:
+		return
+	gain = gain_for(owner.environment.tonemap_exposure, gain)
+	var level := gain * MIRROR_ROOM
+	if sky.get_shader_parameter(MIRROR_GAIN) != level:
+		sky.set_shader_parameter(MIRROR_GAIN, level)
+	RenderingServer.environment_set_bg_energy(owner.environment.get_rid(), owner.environment.background_energy_multiplier / level, level)
 
 
 ## Mobile keeps the sky's light map at half its value and doubles it again on reading. With camera attributes the engine

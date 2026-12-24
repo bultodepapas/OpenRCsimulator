@@ -79,12 +79,19 @@ Complete assertion inventory and performance qualification remain pending, as do
   "$(app/get-godot.sh)" --path app --rendering-method forward_plus --resolution 1920x1080 \
     --script res://tests/benchmark_lighting.gd -- --out="$PWD/tmp/lighting-cost.json"
   ```
+- **Surface check:** [check_cloud_shade.gd](../../app/tests/check_cloud_shade.gd) draws every lit shader and a set of standard materials with the engine's surface model, then with ours for [cloud shade](../LIGHTING.md#cloud-shade-on-every-surface). Run it after an engine update or a new lit shader, on each renderer. It needs a window, and software rendering is enough for Compatibility. `--part=0/3` draws a third, so that three runs share the work.
+  ```sh
+  OPENRC_NATURAL_LIGHT=on "$(app/get-godot.sh)" --path app --rendering-method gl_compatibility \
+    --script res://tests/check_cloud_shade.gd -- --part=0/3
+  ```
 - **Levels only:** [light_by_hour.gd](../../research/dynamic-lighting/light_by_hour.gd) prints ground light, exposure, grey card and sky for 17 sun heights and all nine sky cards. It runs headless in a few seconds. Use it before you draw anything.
 - **Result:** PNG images and `report.json`. For each view it gives the share of near-white and near-black pixels, the mean level and the exposure. `cards` holds grey-card readings in scene units, before the tone curve. The stored-light check exits nonzero if a light source misses the factor.
 - **Gotchas:**
   - `--subjects=lamps` draws every kind of installed lamp close up (about three minutes on software). Add `--views=edge,gate` to draw only some of them.
   - The output directory must not exist. [capture_lighting.gd](../../app/tests/capture_lighting.gd) and [capture_stored_light.gd](../../app/tests/capture_stored_light.gd) list every time and option.
   - `OPENRC_NATURAL_LIGHT=on` draws the [new daylight](../LIGHTING.md#natural-light-not-the-default-yet). `--tone=aces`, `agx` or `agx:1.45` holds one tone curve at every hour.
+  - `--shade=0` leaves cloud shade off trees, buildings and vehicles, for a comparison with the new daylight.
+  - On Mobile the viewport returns a linear image. These tools convert it. A script that saves `get_image()` directly gets a picture that is far too dark.
   - `--sun=2` is the control: it doubles the direct light and the card readings must show it.
   - Each full-scene process needs about 2 GB. On a small machine run two at most; four were killed for lack of memory.
   - [benchmark_lighting.gd](../../app/tests/benchmark_lighting.gd) needs a real GPU and the machine to itself. Discard a row when `steady` is false: the GPU clock moved during it. [First results](../research/dynamic-lighting/phase-0-2026-12-22.md#cost-baseline-lgt-06)

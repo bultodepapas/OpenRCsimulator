@@ -1,0 +1,207 @@
+## LGT-24: which shaders receive cloud shade, how it finds them, and that it follows the ground's own values.
+## The headless renderer keeps no shader text, so there a stand-in replaces the include and the scene part is skipped.
+## Run it with --rendering-driver opengl3 for all of it. check_cloud_shade.gd compares the drawn light.
+extends SceneTree
+
+const CloudShade := preload("res://render/world/cloud_shade.gd")
+const SkyLight := preload("res://render/world/sky_light.gd")
+const Atmosphere := preload("res://render/atmosphere.gd")
+const SkyCards := preload("res://environment/sky_appearance_config.gd")
+const SkyMirror := preload("res://render/sun/sky_mirror.gd")
+const ShaderClock := preload("res://render/shader_clock.gd")
+const World := preload("res://render/world/world.gd")
+
+var _checks := 0
+var _failures := 0
+
+
+func _initialize() -> void:
+	_go.call_deferred()
+
+
+func _go() -> void:
+	create_timer(60.0).timeout.connect(quit.bind(3))
+	ShaderClock.register()
+	CloudShade.register()
+	var renderer := DisplayServer.get_name() != "headless"
+	if not renderer:
+		for key: String in ["", "OPENRC_SHADE_BURLEY", "OPENRC_SHADE_COAT OPENRC_SHADE_BURLEY"]:
+			CloudShade._endings[key] = "float openrc_cloud_shade() { return 1.0; }\nvoid light() { float os_%s; }" \
+				% ("edge" if "BURLEY" in key else "none")
+	_test_text()
+	_test_values()
+	_test_two_worlds()
+	if renderer:
+		await _test_world()
+	else:
+		print("headless: the scene part needs a renderer")
+	print("Cloud shade: %d checks, %d failures" % [_checks, _failures])
+	quit(1 if _failures > 0 else 0)
+
+
+func _check(what: String, good: bool, detail := "") -> void:
+	_checks += 1
+	if not good:
+		_failures += 1
+		print("FAIL ", what, " ", detail)
+
+
+func _test_text() -> void:
+	var plain := "shader_type spatial;\nrender_mode diffuse_burley;\nvarying vec3 point;\nvoid fragment() {\n\tif (UV.x > 0.5) { ALBEDO = vec3(1.0); }\n}\nfloat after() { return 1.0; }"
+	var out := CloudShade.shaded(plain)
+	var code: String = out.get("code", "")
+	_check("a plain surface is shaded", code.contains("void light()") and code.count("void fragment()") == 1)
+	_check("the position is stored inside fragment()", code.find("openrc_shade_point = ") > code.find("ALBEDO = vec3(1.0); }")
+		and code.find("openrc_shade_point = ") < code.find("float after()"))
+	_check("the functions come before the shader's own names", code.find("float openrc_cloud_shade") < code.find("varying vec3 point;"))
+	_check("no preprocessor line or include mark is left", not code.contains("#") and not code.contains("@@"))
+	_check("Burley only when the shader asks for it", code.contains("os_edge")
+		and not CloudShade.shaded(plain.replace("render_mode diffuse_burley;", "")).code.contains("os_edge"))
+	_check("a second pass changes nothing", CloudShade.shaded(code).get("why") == "own light()")
+	_check("clear coat is stored", CloudShade.shaded(plain.replace("ALBEDO = vec3(1.0);", "CLEARCOAT = 1.0;")).code.contains("openrc_shade_coat ="))
+	for row: Array in [
+		["unshaded", plain.replace("diffuse_burley", "unshaded")],
+		["vertex_lighting", plain.replace("diffuse_burley", "vertex_lighting")],
+		["own light()", plain + "\nvoid light() { DIFFUSE_LIGHT += vec3(1.0); }"],
+		["RIM", plain.replace("ALBEDO = vec3(1.0);", "RIM = 1.0;")],
+		["not a surface", "shader_type canvas_item;\nvoid fragment() { COLOR = vec4(1.0); }"],
+		["not a surface", "// shader_type spatial;\nshader_type sky;"],
+		["no fragment()", "shader_type spatial;\nvoid vertex() {}"],
+	]:
+		_check("left alone: %s" % row[0], CloudShade.shaded(row[1]).get("why") == row[0], str(CloudShade.shaded(row[1])))
+	# A comment or a brace in a comment must not move the end of fragment().
+	var comment := CloudShade.shaded("shader_type spatial;\n/* void light() { */\nvoid fragment() { // }\n\tALBEDO = vec3(0.5);\n}")
+	_check("comments are ignored", comment.has("code") and comment.code.find("ALBEDO") < comment.code.find("openrc_shade_point = "))
+
+
+## The numbers sent to all surfaces must give the ground's shade, which atmosphere.gd computes on the CPU.
+func _test_values() -> void:
+	var tile := ImageTexture.create_from_image(Image.create_empty(4, 4, false, Image.FORMAT_RGBA8))
+	for card: String in ["classic", "fair_cumulus", "broken", "overcast"]:
+		var config := SkyCards.for_preset(card)
+		_check(card + " configures", Atmosphere.configure_appearance(config))
+		var environment := Atmosphere.environment()
+		Atmosphere.update_clouds(environment, 7.25)
+		var ground := Atmosphere.ground_material(null)
+		_check(card + ": no tile, no shade", CloudShade.values_of(ground).is_empty())
+		var layered: bool = ground.get_shader_parameter("appearance_cloud_shadow") == true
+		ground.set_shader_parameter("cloud_shadow_map_enabled", true)
+		ground.set_shader_parameter("cloud_shadow_map_ground_enabled", true)
+		ground.set_shader_parameter("cloud_shadow_map", tile)
+		ground.set_shader_parameter("cloud_shadow_map_seed", ground.get_shader_parameter("appearance_shadow_seed" if layered else "cloud_seed"))
+		var values := CloudShade.values_of(ground)
+		_check(card + ": shade with a tile", not values.is_empty())
+		if values.is_empty():
+			continue
+		var worst := 0.0
+		var darkest := 1.0
+		for i in 60:
+			var point := Vector3(i * 37.0 - 1100.0, 12.0, i * 23.0)
+			var there := _shade(point, values)
+			worst = maxf(worst, absf(there - Atmosphere.cloud_sunlight(point)))
+			darkest = minf(darkest, there)
+		_check(card + ": the same shade as the ground", worst < 0.0005 and darkest < 0.99, "worst %.4f darkest %.2f" % [worst, darkest])
+		Atmosphere.ShadowSettings.apply({shadow_cloud = "off"})
+		Atmosphere.update_cloud_shade(ground)
+		_check(card + ": Cloud shadows Off removes it", CloudShade.values_of(ground).is_empty())
+		Atmosphere.ShadowSettings.apply({shadow_cloud = "on"})
+	Atmosphere.configure_appearance(SkyCards.for_preset("classic"))
+
+
+## Home and a flight share the values while one replaces the other.
+func _test_two_worlds() -> void:
+	Atmosphere.configure_appearance(SkyCards.for_preset("fair_cumulus"))
+	var environment := Atmosphere.environment()
+	Atmosphere.update_clouds(environment, 7.25)
+	var ground := Atmosphere.ground_material(null)
+	ground.set_shader_parameter("cloud_shadow_map_enabled", true)
+	ground.set_shader_parameter("cloud_shadow_map_seed", ground.get_shader_parameter("appearance_shadow_seed"))
+	var leaving := CloudShade.new()
+	var entering := CloudShade.new()
+	leaving._ground = weakref(ground)
+	leaving._follow_ground()
+	entering._follow_ground()
+	_check("a world without ground leaves the shade on", CloudShade._sent.get(&"openrc_shade_sun", CloudShade._off) != CloudShade._off)
+	entering._ground = weakref(ground)
+	entering._follow_ground()
+	leaving._let_go()
+	_check("the world that leaves does not take the shade along", CloudShade._sent.get(&"openrc_shade_sun", CloudShade._off) != CloudShade._off)
+	entering._let_go()
+	_check("the last one switches it off", CloudShade._sent.get(&"openrc_shade_sun", CloudShade._off) == CloudShade._off)
+	Atmosphere.configure_appearance(SkyCards.for_preset("classic"))
+
+
+func _shade(point: Vector3, values: Dictionary) -> float:
+	var sun: Vector4 = values[&"openrc_shade_sun"]
+	var deck: Vector4 = values[&"openrc_shade_deck"]
+	var look: Vector4 = values[&"openrc_shade_look"]
+	var ray := Vector3(sun.x, sun.y, sun.z)
+	var cells := SkyMirror.intercept(point, ray, deck.x) * deck.y + Vector2(look.x, look.y)
+	var density := SkyMirror.cloud_density(cells, values[&"openrc_shade_seed"], deck.z, deck.w)
+	if look.z > 0.5:
+		density = SkyMirror.stratus_body(density, ray.y, deck.z)
+	return 1.0 - clampf(sun.w * density * look.w, 0.0, 1.0) * smoothstep(0.01, 0.1, ray.y)
+
+
+func _test_world() -> void:
+	var before := SkyLight.enabled
+	var own := Shader.new()
+	own.code = "shader_type spatial;\nvoid fragment() { ALBEDO = vec3(0.2); }"
+	var text := own.code
+	var painted := MeshInstance3D.new()
+	painted.mesh = BoxMesh.new()
+	painted.material_override = ShaderMaterial.new()
+	painted.material_override.shader = own
+	root.add_child(painted)
+	SkyLight.enabled = false
+	var plain := World.OwnedWorldEnvironment.new()
+	plain.environment = Environment.new()
+	root.add_child(plain)
+	_check("the default light changes no shader", not RenderingServer.frame_pre_draw.is_connected(plain.cloud_shade._before_draw)
+		and not CloudShade.handled.has(own.get_rid()))
+	plain.free()
+	SkyLight.enabled = true
+	var world := World.OwnedWorldEnvironment.new()
+	world.environment = Environment.new()
+	root.add_child(world)
+	var late := MeshInstance3D.new()
+	late.mesh = BoxMesh.new()
+	var standard := StandardMaterial3D.new()
+	standard.metallic = 0.4
+	standard.albedo_color = Color.RED
+	late.mesh.material = standard
+	root.add_child(late)
+	for i in 4:
+		await process_frame
+		world.cloud_shade._before_draw()
+	_check("a shader in the scene is shaded", CloudShade.handled.get(own.get_rid()) == "shaded")
+	_check("the renderer holds the new text", RenderingServer.shader_get_code(own.get_rid()).contains("openrc_shade_point"))
+	_check("the game's shader keeps its text", own.code == text)
+	# Material classes hide their shader, so ask the engine the same way.
+	var ear := CloudShade.Ear.new()
+	root.add_child(ear)
+	standard.inspect_native_shader_code()
+	await process_frame
+	_check("the engine names a built-in shader", not ear.heard.is_empty())
+	_check("a node added later is shaded", not ear.heard.is_empty() and CloudShade.handled.get(ear.heard[0]) == "shaded")
+	var swapped := StandardMaterial3D.new() # new material and features on a known node
+	swapped.clearcoat_enabled = true
+	swapped.emission_enabled = true
+	late.material_override = swapped
+	for i in 6:
+		await process_frame
+		world.cloud_shade._before_draw()
+	ear.heard.clear()
+	swapped.inspect_native_shader_code()
+	await process_frame
+	_check("a new material on an old node is found", not ear.heard.is_empty() and CloudShade.handled.get(ear.heard[0]) == "shaded")
+	_check("no ground, no shade", CloudShade._sent.get(&"openrc_shade_sun", CloudShade._off) == CloudShade._off)
+	late.free()
+	world.cloud_shade._before_draw()
+	root.remove_child(world)
+	_check("leaving the scene lets go", not RenderingServer.frame_pre_draw.is_connected(world.cloud_shade._before_draw)
+		and not node_added.is_connected(world.cloud_shade._add))
+	root.add_child(world)
+	_check("and it can come back", RenderingServer.frame_pre_draw.is_connected(world.cloud_shade._before_draw))
+	world.free()
+	SkyLight.enabled = before
