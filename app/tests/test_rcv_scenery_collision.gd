@@ -5,6 +5,7 @@
 extends SceneTree
 
 const FieldLoader := preload("res://data/field_loader.gd")
+const AirfieldCourse := preload("res://physics/ground_vehicle/airfield_course.gd")
 const Track := preload("res://physics/ground_vehicle/airfield_track.gd")
 const CollisionSetup := preload("res://scenery/collision_setup.gd")
 const SceneryWalls := preload("res://physics/ground_vehicle/scenery_walls.gd")
@@ -79,6 +80,8 @@ func _run() -> void:
 			s.free()
 			continue
 		var course: Dictionary = s.course_snapshot()
+		if vehicle_id == "mt8-bisonte":
+			_check_batch_clearance(course.duplicate())
 		var summary: Dictionary = course.get("scenery_summary", {})
 		_check(vehicle_id + " course admits scenery walls and declares the rest", int(summary.get("admitted", 0)) > 0
 			and int(summary.get("drivable", 0)) > 0 and int(summary.get("walls", 0)) >= int(summary.admitted), str(summary))
@@ -167,6 +170,48 @@ func _check_conversion(world: Dictionary, rotated: Dictionary, capsule: Dictiona
 	var again: Dictionary = SceneryWalls.build(world, [])
 	var first: Dictionary = SceneryWalls.build(world, [])
 	_check("conversion of the stock world is deterministic", JSON.stringify(first.walls) == JSON.stringify(again.walls))
+
+
+func _check_batch_clearance(course: Dictionary) -> void:
+	# A dense cluster beside the driving line. Include its closed margin, a point just
+	# outside it, and an exact cache hit. Each unique overflowing sample counts once.
+	var walls := []
+	var room := VehicleDynamics.MAX_WALL_CONTACT_BOXES
+	var track_wall: Dictionary = course.track.walls[0]
+	var n := float(track_wall.north_min_m)
+	var e := float(track_wall.east_min_m)
+	for i in room + 1:
+		walls.append(SceneryWalls._box(1.0, 1.25, -2.0, -1.75, 0.0, 1.0))
+		walls.append(track_wall)
+		if i < room:
+			walls.append(SceneryWalls._box(3.0, 3.25, -6.0, -5.75, 0.0, 1.0))
+	course.scenery_walls = walls
+	course.scenery_bins = SceneryWalls._bins(walls)
+	var road := AirfieldCourse.prepare_road(course)
+	var provider := VehicleDynamics.ContactRoad.from_road(road)
+	var center := PackedFloat64Array([15.0, 0.0])
+	var overlap := int(road.call(n, e).walls_omitted)
+	_check("track wall occupies a slot before scenery", overlap > 1)
+	# Coordinates, omitted walls, expected native batches.
+	for sample: Array in [
+			[PackedFloat64Array([5.0, -2.0, 5.5, -2.5]), 0, 1],
+			[PackedFloat64Array([3.0, -6.0]), 0, 1],
+			[PackedFloat64Array([0.0, -3.0, 1.0, -2.0, -0.001, -3.0]), 2, 1],
+			[PackedFloat64Array([1.0, -2.0, n, e]), 1 + overlap, 0],
+			[PackedFloat64Array([0.0, -3.0, -0.0, -3.0]), 1, 0],
+			[PackedFloat64Array([1.0, -2.0, 15.0, 0.0]), 1, 0]]:
+		var points: PackedFloat64Array = sample[0]
+		var before := AirfieldCourse.walls_omitted_total
+		var expected := VehicleDynamics._sample_road_batch(VehicleDynamics._evaluation_road(road), points)
+		var omitted := AirfieldCourse.walls_omitted_total - before
+		var batches := VehicleDynamics.native_contact_batches
+		var actual := VehicleDynamics._contact_samples(provider, VehicleDynamics._evaluation_road(road), points, center)
+		_check("contact samples and omission counts match scalar queries " + str(points),
+			expected.ok and actual.ok and expected.samples.to_byte_array() == actual.samples.to_byte_array()
+			and omitted == sample[1] and AirfieldCourse.walls_omitted_total - before == 2 * omitted)
+		if not provider.is_empty():
+			_check("only independent dry contacts use the native batch " + str(points),
+				VehicleDynamics.native_contact_batches - batches == sample[2])
 
 
 func _course_walls_not_duplicated(sample: Dictionary) -> bool:

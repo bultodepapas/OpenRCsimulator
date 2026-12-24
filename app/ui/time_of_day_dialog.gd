@@ -33,6 +33,7 @@ var panel_column: VBoxContainer
 var body_scroll: ScrollContainer
 var _focus_order: Array[Control] = []
 var night_only: bool = false
+var preparing_lighting := false
 var _size_sync_queued: bool = false
 var applied_night_options: Dictionary = Preferences.NIGHT_DEFAULTS.duplicate(true)
 ## FW-MOON-13: the moon choices applied with the dialog (MoonConfig format).
@@ -171,11 +172,24 @@ func _update_texts() -> void:
 		else tr("Apply updates only this flight and its restarts.")
 	description_label.text = tr("Time of day is set at launch.") + " " + scope if night_only else scope
 	cancel_button.text = tr("Cancel")
-	apply_button.text = tr("Apply")
+	apply_button.text = tr("Preparing aircraft lighting") if preparing_lighting else tr("Apply")
+
+
+## Keep Cancel and Escape available while the owner prepares the submitted draft.
+func set_preparing_lighting(active: bool) -> void:
+	preparing_lighting = active
+	for page: Control in [body_scroll, visual_tabs]:
+		if page != null:
+			page.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED if active else Control.FOCUS_BEHAVIOR_INHERITED
+			page.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED if active else Control.MOUSE_BEHAVIOR_INHERITED
+	apply_button.disabled = active
+	_update_texts()
+	if active:
+		cancel_button.grab_focus()
 
 
 func _focus_initial_control() -> void:
-	if not is_inside_tree():
+	if not is_inside_tree() or preparing_lighting:
 		return
 	if controls != null and night_only and controls.field_lighting_picker != null:
 		controls.field_lighting_picker.grab_focus()
@@ -308,6 +322,8 @@ func _request_home_time() -> void:
 
 
 func _on_apply() -> void:
+	if preparing_lighting:
+		return
 	if sky_controls != null:
 		var checked_sky: Dictionary = sky_controls.call("read_draft")
 		if not checked_sky.ok:

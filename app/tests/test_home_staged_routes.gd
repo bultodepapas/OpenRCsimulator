@@ -7,6 +7,7 @@ extends SceneTree
 const App := preload("res://app_root.gd")
 const Preferences := preload("res://app_state/preferences.gd")
 const UiDriver := preload("res://tests/ui_driver.gd")
+const TimeOfDay := preload("res://environment/time_of_day_config.gd")
 const PREFS := "user://test_home_staged_routes.cfg"
 
 
@@ -97,15 +98,32 @@ func _run() -> void:
 	app.remove_child(app.home_scene)
 	app.home_scene.free()
 	app.home_scene = null
+	# Force a cold parked fit, even on a packaged device with cooked layouts.
+	App.HomeScene.Descriptor.enabled = false
+	App.HomeScene.discard_parked_preview()
+	app.preferences.lighting_config = TimeOfDay.preset(TimeOfDay.defaults(), "night").config
+	var jobs: int = app._home_preview_geometry.completed_jobs
 	var debriefs := [0]
+	# Reproduce the startup curtain's handoff, which disables AppRoot until
+	# the staged night view is complete.
+	var previous_mode := app.process_mode
+	app.process_mode = Node.PROCESS_MODE_DISABLED
 	app._return_home(func() -> void:
 		if app.home != null: debriefs[0] += 1)
 	check("the return shows the opaque Home surface first", app.home_build_pending and app.screens.is_top("loading")
 		and app.screens.top().backdrop.material.get_shader_parameter("opacity") in [null, 1.0])
+	check("the first night fit runs behind the loading surface",
+		await ui.wait_until(func() -> bool: return app._home_preview_geometry.busy())
+		and app.home_build_pending and app.screens.is_top("loading"))
 	built = await wait_built(app)
+	app.process_mode = previous_mode
 	check("the return installs Home once and runs the debrief after it exists", built and app.screens.is_top("home")
 		and app.home != null and debriefs[0] == 1 and home_scene_count(app) == 1
 		and app.home_scene.get("_source_landscape") == "green_paradise")
+	var kit: Node = app.home_scene.airplane.root.get_node_or_null("NightKit")
+	check("Home installs the prepared parked layout exactly once", app._home_preview_geometry.completed_jobs == jobs + 1
+		and kit != null and kit.visible and is_same(kit.get_meta("geometry_layout"),
+			app.home_scene._preview_geometry[app.home_scene._shown_key].light_layout))
 
 	# A close request during a landscape build stops it and takes the normal quit route.
 	check("a second landscape change starts", app.set_landscape("club_field") and app.home_build_pending)

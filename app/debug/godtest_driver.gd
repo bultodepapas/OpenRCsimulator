@@ -57,7 +57,13 @@ var started_usec := 0
 var previous_usec := 0
 var previous_drawn := 0
 var last_progress_usec := 0
+var _progress_writer := JsonWriter.new()
+var _progress_task := -1
+var _pending_progress := {}
+var _flush_task := -1
+var _queued_rows: Array[PackedStringArray] = []
 var last_telemetry_usec := 0
+var last_telemetry_tick := -1
 var event_count := 0
 var trajectory_count := 0
 var drawable_intervals := 0
@@ -984,6 +990,18 @@ func _pause_phase() -> void:
 	await _resume_after_pause(tick, minf(5.0, float(config.get("sample_s", 10))), "resume_tick_observed")
 
 
+func _wait_for_lighting(dialog: Node) -> bool:
+	while running and is_instance_valid(dialog) and app.time_of_day_dialog == dialog and dialog.preparing_lighting:
+		if _phase_expired():
+			# Withdraw the draft before returning Home. A late worker result
+			# must not commit after this phase has been recorded as failed.
+			app.close_time_of_day()
+			_end("failed", "paused aircraft lighting preparation timed out")
+			return false
+		await get_tree().process_frame
+	return running
+
+
 func _settings_phase() -> void:
 	if flight_lost or not _healthy_flight():
 		_end("failed", "no usable flight for paused lighting transition: " + (last_flight_problem if not last_flight_problem.is_empty() else "earlier flight loss"))
@@ -1016,9 +1034,12 @@ func _settings_phase() -> void:
 		dialog.controls.preset_picker.item_selected.emit(5)
 	dialog.sky_controls.select_preset("overcast")
 	dialog.apply_button.pressed.emit()
+	if not await _wait_for_lighting(dialog): return
 	await get_tree().process_frame
 	if not running: return
-	if app.time_of_day_dialog != null or str(app.flight.sky_config.preset) != "overcast":
+	if not _same_bound_session() or app.time_of_day_dialog != null or str(app.flight.sky_config.preset) != "overcast":
+		if is_instance_valid(dialog) and app.time_of_day_dialog == dialog:
+			app.close_time_of_day()
 		_end("failed", "paused lighting transition was refused")
 		return
 	_event("lighting_applied", {lighting = app.flight.lighting_config, sky = app.flight.sky_config,
@@ -1331,6 +1352,8 @@ func _capture_failure_snapshot(reason: String, detail: Dictionary = {}) -> void:
 
 
 func _process(delta: float) -> void:
+	if not _pending_progress.is_empty():
+		_dispatch_progress()
 	if finishing and Time.get_ticks_usec() - last_progress_usec >= 1000000:
 		last_progress_usec = Time.get_ticks_usec()
 		_progress("finishing")
@@ -1406,24 +1429,32 @@ func _process(delta: float) -> void:
 		phase_frame_count += 1
 		if phase.has("dynamic_resolution"):
 			_observe_dynamic_resolution(began)
-	if began - last_telemetry_usec >= 100000:
+	if _trajectory_due(began, tick):
 		last_telemetry_usec = began
+		last_telemetry_tick = tick
 		if is_instance_valid(bound_session) and bound_session.sim != null and bound_session.sim.state.size() >= 13:
 			if trajectory_count >= MAX_TRAJECTORY:
 				_fail("trajectory row bound reached")
 				return
 			var s: PackedFloat64Array = bound_session.sim.state
-			trajectory.store_csv_line(PackedStringArray([str(began), str(cycle), str(phase.get("name", "")), str(tick), str(sim_s), str(s[0]), str(s[1]), str(s[2]), str(s[3]), str(s[4]), str(s[5]), str(paused), str(crashed)]))
+			_record_row(PackedStringArray([str(began), str(cycle), str(phase.get("name", "")), str(tick), str(sim_s), str(s[0]), str(s[1]), str(s[2]), str(s[3]), str(s[4]), str(s[5]), str(paused), str(crashed)]))
 			trajectory_count += 1
 	if began - last_progress_usec >= 1000000:
 		last_progress_usec = began
 		_progress("running")
-		# A hard crash or forced kill then loses at most one second of diagnostics.
-		if events != null: events.flush()
-		if trajectory != null: trajectory.flush()
+		_flush_logs()
+
 	if float(began - started_usec) / 1000000.0 > float(config.get("timeout_s", 900)):
 		_fail("scenario wall deadline reached")
 	observer_usec += Time.get_ticks_usec() - began
+
+
+## The car pilot holds its stop for 60 ticks. Waiting 100 ms plus a slow frame
+## can leave only one sample in that window. Also sample every 12 simulated
+## ticks, rounded up to the next process callback, during the drive.
+func _trajectory_due(now: int, tick: int) -> bool:
+	return now - last_telemetry_usec >= 100000 or (phase.get("name") == "car_drive" \
+		and tick >= 0 and (last_telemetry_tick < 0 or tick - last_telemetry_tick >= 12))
 
 
 func _notification(what: int) -> void:
@@ -1435,6 +1466,7 @@ func _notification(what: int) -> void:
 func _begin(name_value: String) -> void:
 	if sealed and not finishing: return
 	if not phase.is_empty(): _end()
+	last_telemetry_tick = -1
 	phase = {name = name_value, id = "%d-%d-%s" % [cycle, phases.size(), name_value], index = phases.size(),
 		cycle = cycle, requested = requested_phases.has(name_value), start_usec = Time.get_ticks_usec(),
 		start_tick = bound_session.sim.tick if is_instance_valid(bound_session) else -1,
@@ -1602,7 +1634,36 @@ func _phase_expired() -> bool:
 	return Time.get_ticks_usec() - int(phase.start_usec) > int(float(config.get("phase_timeout_s", 180)) * 1000000)
 
 
+## The worker owns both file handles during the periodic flush. Telemetry
+## continues even when a storage write takes longer than a sample.
+func _record_row(row: PackedStringArray) -> void:
+	if _flush_task >= 0 and not WorkerThreadPool.is_task_completed(_flush_task):
+		_queued_rows.append(row)
+		return
+	_join_logs()
+	trajectory.store_csv_line(row)
+
+
+func _flush_logs() -> void:
+	if _flush_task >= 0 and not WorkerThreadPool.is_task_completed(_flush_task):
+		return
+	_join_logs()
+	_flush_task = WorkerThreadPool.add_task(_progress_writer.flush_logs.bind(events, trajectory), true, "God Test log flush")
+	if _flush_task < 0:
+		_progress_writer.flush_logs(events, trajectory)
+
+
+func _join_logs() -> void:
+	if _flush_task >= 0:
+		WorkerThreadPool.wait_for_task_completion(_flush_task)
+		_flush_task = -1
+	for row in _queued_rows:
+		trajectory.store_csv_line(row)
+	_queued_rows.clear()
+
+
 func _event(name_value: String, data: Dictionary) -> void:
+	_join_logs() # retain immediate publication for phase boundaries and accidents
 	if events == null or not events.is_open() or (sealed and not finishing): return
 	if event_count >= MAX_EVENTS:
 		_fail("event bound reached")
@@ -1615,12 +1676,39 @@ func _event(name_value: String, data: Dictionary) -> void:
 
 
 func _progress(state: String) -> void:
-	if sealed and not finishing: return
+	if output_dir.is_empty() or (sealed and not finishing): return
 	var live: bool = is_instance_valid(bound_session) and bound_session.sim != null and bound_session.sim.has_method("time")
-	_write_json("progress.json", {state = state, phase = phase.get("name", ""), cycle = cycle,
+	var snapshot := {state = state, phase = phase.get("name", ""), cycle = cycle,
 		reason = failure, elapsed_s = float(Time.get_ticks_usec() - started_usec) / 1000000.0,
 		tick = bound_session.sim.tick if live else -1, sim_s = bound_session.sim.time() if live else 0.0,
-		engine_errors = engine_errors.count})
+		engine_errors = engine_errors.count}
+	if state in ["completed", "failed"]:
+		_pending_progress = {}
+		_join_progress()
+		_write_json("progress.json", snapshot)
+		return
+	# Keep only the latest advisory snapshot behind one atomic replacement. Only
+	# a live main thread can submit a heartbeat. The worker never reads the scene.
+	_pending_progress = snapshot
+	_dispatch_progress()
+
+
+func _dispatch_progress() -> void:
+	if _progress_task >= 0 and not WorkerThreadPool.is_task_completed(_progress_task):
+		return
+	_join_progress()
+	var snapshot := _pending_progress
+	_pending_progress = {}
+	var path := output_dir.path_join("progress.json")
+	_progress_task = WorkerThreadPool.add_task(_progress_writer.heartbeat.bind(path, snapshot), true, "God Test progress")
+	if _progress_task < 0:
+		_progress_writer.heartbeat(path, snapshot)
+
+
+func _join_progress() -> void:
+	if _progress_task >= 0:
+		WorkerThreadPool.wait_for_task_completion(_progress_task)
+		_progress_task = -1
 
 
 ## Early refusal with a durable reason: the supervisor stops polling as soon as runtime.json exists.
@@ -1706,12 +1794,16 @@ func _finish(success: bool) -> void:
 				identity.audio_retirement = app.last_quit_audio_retirement.duplicate()
 		_drain_engine_errors()
 	# Close the streams before publishing the final report: its existence ends supervision.
+	_join_logs()
 	if events != null:
 		events.flush()
 		events.close()
 	if trajectory != null:
 		trajectory.flush()
 		trajectory.close()
+	_join_progress()
+	metrics.heartbeat_io = {publish_max_usec = _progress_writer.max_usec,
+		publish_over_20ms = _progress_writer.over_20ms, log_flush_max_usec = _progress_writer.log_flush_max_usec}
 	if error_logger != null:
 		OS.remove_logger(error_logger)
 		error_logger = null
@@ -1748,27 +1840,49 @@ func _unbind() -> void:
 	pilot = null
 
 
+class JsonWriter:
+	var max_usec := 0
+	var over_20ms := 0
+	var log_flush_max_usec := 0
+
+	func flush_logs(event_file: FileAccess, csv_file: FileAccess) -> void:
+		var started := Time.get_ticks_usec()
+		if event_file != null: event_file.flush()
+		if csv_file != null: csv_file.flush()
+		log_flush_max_usec = maxi(log_flush_max_usec, Time.get_ticks_usec() - started)
+
+	func heartbeat(path: String, value: Dictionary) -> void:
+		var started := Time.get_ticks_usec()
+		publish(path, value)
+		var elapsed := Time.get_ticks_usec() - started
+		max_usec = maxi(max_usec, elapsed)
+		if elapsed > 20000: over_20ms += 1
+
+	static func publish(path: String, value: Dictionary) -> String:
+		var staged := path + ".pending"
+		var file := FileAccess.open(staged, FileAccess.WRITE)
+		if file == null: return "cannot write " + path.get_file()
+		file.store_string(JSON.stringify(value, "  ", true, true) + "\n")
+		file.flush()
+		var error := file.get_error()
+		file.close()
+		if error != OK or DirAccess.rename_absolute(staged, path) != OK:
+			return "cannot publish " + path.get_file()
+		return ""
+
+
 func _write_json(filename: String, value: Dictionary) -> void:
 	if output_dir.is_empty(): return
-	var path := output_dir.path_join(filename)
-	var staged := path + ".pending"
-	var file := FileAccess.open(staged, FileAccess.WRITE)
-	if file == null:
-		if filename != "progress.json": failure = "cannot write " + filename
-		return
-	file.store_string(JSON.stringify(value, "  ", true, true) + "\n")
-	file.flush()
-	var error := file.get_error()
-	file.close()
-	if error != OK or DirAccess.rename_absolute(staged, path) != OK:
-		# Advisory progress may be briefly locked by a Windows reader. Retry on
-		# the next heartbeat; never convert that transient into a flight fault.
-		if filename != "progress.json": failure = "cannot publish " + filename
+	var problem := JsonWriter.publish(output_dir.path_join(filename), value)
+	# Advisory progress may be briefly locked by a Windows reader.
+	if not problem.is_empty() and filename != "progress.json": failure = problem
 
 
 func _exit_tree() -> void:
 	if running and not sealed:
 		_fail("application exited before scenario completion")
+	_join_logs()
+	_join_progress()
 	if error_logger != null:
 		OS.remove_logger(error_logger)
 		error_logger = null

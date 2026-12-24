@@ -52,22 +52,27 @@ class ActivityEvidenceTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as work:
             phase = dict(name="car_drive", start_tick=0, end_tick=3600, start_usec=0, end_usec=15000000,
                          pilot=dict(phase_start_tick=0, phase_end_tick=3600, brake_ticks=240,
-                                    motion_ticks=3120, peak_speed_mps=4, forward_displacement_m=26,
+                                    motion_ticks=3120, peak_speed_mps=4, forward_displacement_m=27.6,
                                     maneuver=dict(id="bisonte-ramp", launch_tick=540, landing_tick=720,
                                                   entry_tick=2520, stopped_ticks=60,
                                                   launch_east_m=-4.5, landing_east_m=-3)))
             path = Path(work) / "trajectory.csv"
             rows = ["wall_usec,cycle,phase,tick,sim_s,north_m,east_m,down_m,paused,crashed"]
+            reversed_bend = rows.copy()
             for tick in range(0, 3601, 24):
-                n = 39 + min(6.5, max(0, (tick - 2520) * 6.5 / 840))
-                e = -9 + min(26, tick/120)
+                turn = min(1, max(0, (tick - 2520) / 840))
+                n = 33.6 + min(12.7, tick * 12.7 / 2520) - 7 * turn
+                e = -9 + min(21, tick / 120) + 6.6 * turn
                 down = -0.9 if 480 < tick < 720 else -0.2
-                rows.append(f"{tick*1000000//240},0,car_drive,{tick},{tick/240},{n},{e},{down},0,0")
+                for target, north in ((rows, n), (reversed_bend, 39.3 + 7 * turn)):
+                    target.append(f"{tick*1000000//240},0,car_drive,{tick},{tick/240},{north},{e},{down},0,0")
             def check(data):
                 path.write_text(data, encoding="utf-8")
                 _verify_trajectory(path, {(0, "car_drive"): phase}, [0]*6 + [2**-.5, 0, 0, 2**-.5] + [0]*3)
             data = "\n".join(rows)
             check(data)
+            with self.assertRaisesRegex(ValueError, "eastern bend"):
+                check("\n".join(reversed_bend))
             with self.assertRaisesRegex(ValueError, "airtime"):
                 check(data.replace(",-0.9,", ",-0.2,"))
             with self.assertRaisesRegex(ValueError, "samples during stop"):

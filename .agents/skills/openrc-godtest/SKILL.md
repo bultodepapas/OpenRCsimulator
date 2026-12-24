@@ -11,6 +11,8 @@ Use the source checkout's launcher. From the repository root it is `.\tools\godt
 
 Check [host limits and benchmark turns](../../../docs/tools/test-hosts.md#benchmark-turns), including local runs. For multi-host requests, run complete tours on independent free targets in parallel. Wait for busy targets and follow each ticket through cleanup.
 
+For a gameplay investigation, use the [multi-device playbook](references/gameplay.md). It covers Ángel and Ángela, both Linux GPU guests, Windows and Megatrón, with vehicle-specific runs, manual impact checks, temperature and focus checks, and cold versus warm comparisons.
+
 - Use `godtest list --brief` to find scenario names. Narrow the list with `--family plane`, `helicopter`, `drone`, `car` or `airship`. Pass a **scenario name** to `run` or `campaign`. Use `run --vehicle` to override the model within a compatible scenario.
 - For Stik timing, use `godtest run stik-club` with automatic views and JPEGs off. Add `--no-captures` when reusing a saved manifest. For visual inspection run `godtest run stik-club --captures` and review the route and ten images in `report.html` even on PASS. Use `--camera fpv` or another single camera to skip the cuts and captures. Use `godtest campaign stik-club bisonte-ramp blimp-turn` for a mixed inspection. Select `bisonte-ramp-full` explicitly for stress and report damage.
 - For retained standalone shadow timings, [recheck native pairs](../../../tools/godtest/README.md#inspect-standalone-native-shadow-pairs). Preserve unresolved deltas and distinguish viewer evidence from Godot flights.

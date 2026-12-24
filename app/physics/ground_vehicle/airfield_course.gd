@@ -249,7 +249,7 @@ static func prepare_road(course: Dictionary) -> Callable:
 		for row in rows:
 			if typeof(row) != TYPE_DICTIONARY: return scalar
 		var contacts := func(xy: PackedFloat64Array) -> Variant:
-			# Only the scalar route may publish scenery overflow diagnostics.
+			# The ordinary batch is side-effect free, including in crowded bins.
 			if not crowded.is_empty() and SceneryWalls.batch_may_omit(crowded, xy):
 				return PackedFloat64Array()
 			return geometry.call(&"sample_dry_batch", xy, DRY_PAVEMENT_MU, track_mu, track_rolling, wet)
@@ -262,9 +262,41 @@ static func prepare_road(course: Dictionary) -> Callable:
 				if typeof(data) != TYPE_PACKED_FLOAT64_ARRAY:
 					return null
 				return _cell_samples(frozen, xy, data)
-		return VehicleDynamics.ContactRoad.create(scalar, contacts, NAN, NAN, lake_batch)
+		var crowded_batch := Callable()
+		if not crowded.is_empty():
+			crowded_batch = func(xy: PackedFloat64Array) -> Variant:
+				if not SceneryWalls.batch_may_omit(crowded, xy): return PackedFloat64Array()
+				var data: Variant = geometry.call(&"sample_dry_batch", xy, DRY_PAVEMENT_MU, track_mu, track_rolling, wet)
+				if typeof(data) != TYPE_PACKED_FLOAT64_ARRAY or data.size() != xy.size() * 3:
+					return data # Preserve native refusal and malformed-result checks in the caller.
+				if not _report_contact_omissions(crowded, xy, track, wall_bounds): return PackedFloat64Array()
+				return data
+		return VehicleDynamics.ContactRoad.create(scalar, contacts, NAN, NAN, lake_batch, crowded_batch)
 	return func(north: float, east: float) -> Dictionary:
 		return _sample(frozen, north, east, VehicleDynamics.sample_airfield_geometry(geometry, north, east))
+
+
+## Dry wheel and hull samples consume no wall metadata. Count the same omitted scenery without
+## sorting or copying the walls. Leave cache hits and overlaps with authored walls to the scalar path.
+static func _report_contact_omissions(crowded: Dictionary, xy: PackedFloat64Array, track: Dictionary,
+		wall_bounds: PackedFloat64Array) -> bool:
+	var counts := PackedInt32Array()
+	for i in range(0, xy.size(), 2):
+		var n := xy[i]
+		var e := xy[i + 1]
+		var excess := SceneryWalls.excess_at(crowded, n, e, VehicleDynamics.MAX_WALL_CONTACT_BOXES)
+		if excess < 0: continue
+		if not Track.nearby_walls(track, n, e, wall_bounds).is_empty(): return false
+		if track.has("bridge") and absf(n - track.center_north_m) < _bridge_reach(track) \
+				and absf(e - track.center_east_m) < _bridge_reach(track):
+			return false
+		if excess == 0: continue
+		for j in range(0, i, 2):
+			if xy[j] == n and xy[j + 1] == e: return false
+		counts.append(excess)
+	# Publish only after accepting the entire batch. The first warning is per point.
+	for count in counts: _note_omitted_walls(count)
+	return true
 
 
 ## Private evaluation cache entries. The center alone consumes wall and feature metadata.

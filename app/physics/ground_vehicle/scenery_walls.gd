@@ -98,7 +98,7 @@ static func _build_uncached(world: Dictionary, course_walls: Array, ground_up: C
 
 
 ## A bin cannot overflow if even its unfiltered contents fit after reserving
-## space for every authored wall. Keep the original point queries everywhere else.
+## space for every authored wall. Pack only the remaining bins for contact counts.
 static func crowded_bins(walls: Array, bins: Dictionary, room: int) -> Variant:
 	var crowded := {}
 	for wall in walls:
@@ -112,8 +112,28 @@ static func crowded_bins(walls: Array, bins: Dictionary, room: int) -> Variant:
 		for index: int in entries:
 			if index < 0 or index >= walls.size(): return null
 		if entries.size() > room:
-			crowded[key] = true
+			var bounds := PackedFloat64Array()
+			for index: int in entries:
+				var wall: Dictionary = walls[index]
+				bounds.append(wall.north_min_m)
+				bounds.append(wall.north_max_m)
+				bounds.append(wall.east_min_m)
+				bounds.append(wall.east_max_m)
+			crowded[key] = bounds
 	return crowded
+
+
+## Negative means that the bin fits even with the full track wall reserve.
+static func excess_at(crowded: Dictionary, n: float, e: float, limit: int) -> int:
+	var key := _bin_key(floori(n / BIN_SIZE_M), floori(e / BIN_SIZE_M))
+	if not crowded.has(key): return -1
+	var bounds: PackedFloat64Array = crowded[key]
+	var count := 0
+	for i in range(0, bounds.size(), 4):
+		if bounds[i] - n <= QUERY_MARGIN_M and n - bounds[i + 1] <= QUERY_MARGIN_M \
+				and bounds[i + 2] - e <= QUERY_MARGIN_M and e - bounds[i + 3] <= QUERY_MARGIN_M:
+			count += 1
+	return maxi(0, count - limit)
 
 
 static func batch_may_omit(crowded: Dictionary, xy: PackedFloat64Array) -> bool:

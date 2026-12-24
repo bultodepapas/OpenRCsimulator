@@ -62,11 +62,10 @@ var field_errors: PackedStringArray = PackedStringArray()
 # visible; UI-39-S2 keeps more where memory allows (Capacity.limit()) and returns here under pressure.
 const PREVIEW_MODEL_LIMIT := Capacity.BASE
 const POSE_BUDGET_USEC := 2000
-## UI-39-S4: idle time before a predicted build. A build measured below QUICK_BUILD_USEC may start
-## after IDLE_QUICK_MSEC; any other, including an unmeasured one, waits IDLE_SLOW_MSEC.
-const QUICK_BUILD_USEC := 80_000
+## UI-39-S4: allow about half a 60 Hz frame for a synchronous prediction.
+## Unknown builds first get measured under the startup cover or on demand.
+const QUICK_BUILD_USEC := 8_000
 const IDLE_QUICK_MSEC := 250
-const IDLE_SLOW_MSEC := 1200
 const IDLE_BUILD_LIMIT_USEC := 3_000_000
 var _preview_models: Dictionary = {}
 var _preview_geometry: Dictionary = {}
@@ -212,8 +211,27 @@ func build_world_staged(checkpoint: Callable) -> bool:
 	return true
 
 
-## Shadow, aircraft and camera after the world exists (synchronous; the aircraft is one indivisible build).
-func finish_construction() -> void:
+## A returning daytime aircraft may need its first night kit in the parked pose.
+## Keep drawing the loading surface during the fit. Never reuse the flight pose.
+func finish_staged_construction(worker: Node, checkpoint: Callable) -> bool:
+	finish_construction(true)
+	if airplane.is_empty():
+		return false
+	var geometry: Dictionary = _preview_geometry[_shown_key]
+	if not geometry.has("prepared_light_layout") and not geometry.has("light_layout") \
+			and not airplane.has("vehicle") and not Catalog.is_rotorcraft(requested_aircraft) \
+			and _needs_night_layout(lighting_config, Conditions.resolve()):
+		var receipt: Dictionary = await worker.fit_staged(airplane.root, checkpoint)
+		if receipt.get("cancelled", false):
+			return false
+		if not receipt.get("layout", {}).is_empty():
+			geometry.light_layout = receipt.layout
+	_refresh_shown_presentation()
+	return true
+
+
+## Shadow, aircraft and camera after the world exists.
+func finish_construction(defer_presentation := false) -> void:
 	if _staged_build.is_empty() or _world.is_empty():
 		return
 	var aircraft: String = _staged_build.aircraft
@@ -226,7 +244,7 @@ func finish_construction() -> void:
 	requested_aircraft = aircraft
 	requested_livery = livery
 	_requested_quality = SkinQuality.signature()
-	show_aircraft(aircraft, livery)
+	show_aircraft(aircraft, livery, defer_presentation)
 	camera = Camera3D.new()
 	_scene_mask = camera.cull_mask
 	camera.set_meta(SunGlare.OPTICS_META, "lens")
@@ -387,6 +405,10 @@ func _stage_detached(id: String, paint: String, deadline_usec: int) -> bool:
 	var share := _shares_meshes(built)
 	var source := _parked_inputs(id, built, paint, share, true)
 	if Time.get_ticks_usec() >= deadline_usec or (_needs_night_layout(lighting_config, Conditions.resolve()) and not source.has("prepared_light_layout")):
+		# Even a discarded build can disprove a cheap estimate.
+		var elapsed := Time.get_ticks_usec() - started
+		if elapsed > QUICK_BUILD_USEC:
+			BuildCosts.record(id, paint, elapsed)
 		built.root.free()
 		return false
 	var pose := _parked_pose(id, built, source)
@@ -405,7 +427,7 @@ func _stage_detached(id: String, paint: String, deadline_usec: int) -> bool:
 ## UI-39-S4: build a predicted stock appearance while Home is idle, so selecting it is a retained hit.
 ## Returns "built", "wait" (not idle long enough yet) or "skip". It never loads a file on this thread,
 ## never evicts a model to make room for a guess and stops under memory pressure. The build itself is
-## one synchronous call; the idle requirement grows with its measured cost.
+## one synchronous call, so waiting longer cannot make a slow build safe.
 func stage_idle_preview(id: String, paint: String, idle_msec: int) -> String:
 	var key := _preview_key(id, paint)
 	if not is_inside_tree() or preview_cached(id, paint) or CustomSkin.is_custom_id(paint) \
@@ -414,7 +436,9 @@ func stage_idle_preview(id: String, paint: String, idle_msec: int) -> String:
 	if preview_pending or presentation_pending:
 		return "wait"
 	var cost := BuildCosts.usec(id, paint)
-	if idle_msec < (IDLE_QUICK_MSEC if cost > 0 and cost <= QUICK_BUILD_USEC else IDLE_SLOW_MSEC):
+	if cost <= 0 or cost > QUICK_BUILD_USEC:
+		return "skip"
+	if idle_msec < IDLE_QUICK_MSEC:
 		return "wait"
 	if not inputs_resident(id, paint):
 		return "skip"
@@ -483,7 +507,7 @@ func _release_detached_previews() -> void:
 ## Shows `id` in the fixed pose, retaining recent models within the device budget.
 ## Flight still builds and validates independently.
 ## A non-default `livery` (F4U-16) is its own cached model.
-func show_aircraft(id: String, livery := "") -> bool:
+func show_aircraft(id: String, livery := "", defer_presentation := false) -> bool:
 	var key := _preview_key(id, livery)
 	var retained := _has_preview(key)
 	var started := Time.get_ticks_usec()
@@ -534,7 +558,8 @@ func show_aircraft(id: String, livery := "") -> bool:
 	if not retained:
 		if rotorcraft:
 			HeliNightLights.attach(airplane)
-	_refresh_shown_presentation()
+	if not defer_presentation:
+		_refresh_shown_presentation()
 	return true
 
 

@@ -3,6 +3,29 @@ extends RefCounted
 const LakeReflection := preload("res://render/lake/lake_reflection.gd")
 const SunGlare := preload("res://render/landscape_upgrade/sun_glare.gd")
 
+## The first draw can enqueue more surface pipelines. Let the real flight camera
+## draw through the render queue while the loading hold still owns the session.
+## Bound both the frame count and elapsed time, including on a throttled window.
+static func settle_flight(candidate: Node, ready: Callable) -> Dictionary:
+	var started := Time.get_ticks_usec()
+	var drawn := Engine.get_frames_drawn()
+	var previous := started
+	var settled := 0
+	var compilations := Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_DRAW)
+	for turn in 10:
+		if not is_instance_valid(candidate) or not candidate.is_inside_tree() or not ready.is_valid() or not ready.call():
+			break
+		await candidate.get_tree().process_frame
+		var now := Time.get_ticks_usec()
+		var count := Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_DRAW)
+		# The first callback can still be in the frame that submitted the covered view.
+		settled = settled + 1 if turn > 0 and count == compilations and now - previous < 50000 else 0
+		previous = now
+		compilations = count
+		if (settled >= 3 and Engine.get_frames_drawn() - drawn >= 3) or now - started >= 300000:
+			break
+	return {draws = Engine.get_frames_drawn() - drawn, wait_usec = Time.get_ticks_usec() - started}
+
 
 static func prepare(candidate: Node, ready: Callable, adaptive: bool) -> Dictionary:
 	if DisplayServer.get_name() == "headless":

@@ -169,7 +169,11 @@ def _verify_motion_window(phase: dict, samples: list, heading: float) -> None:
                     or any(math.hypot(n, e) > 50 for _, n, e in samples)):
                 raise ValueError("trajectory lacks a local blimp turn and return")
         else:
-            if (abs(ee - 12) > 1 or en > 41 or last[1] < 45 or last[2] < 15
+            # Stock figure eight. The pilot crosses the north side of the eastern
+            # hairpin at entry and brakes as it passes the easternmost point.
+            center_north, turn_east, radius, half_lane = 39.6, 12.0, 7.2, 1.6
+            if (abs(ee - turn_east) > 1 or abs(en - (center_north + radius)) > half_lane
+                    or abs(last[1] - center_north) > half_lane or abs(last[2] - (turn_east + radius)) > half_lane
                     or any(abs(nearest(route[leg + "_tick"])[2] - route[leg + "_east_m"]) > 1
                            for leg in ("launch", "landing"))):
                 raise ValueError("trajectory lacks tabletop approach or eastern bend")

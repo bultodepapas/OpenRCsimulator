@@ -1,4 +1,4 @@
-## Home-only geometry fitting. Mesh/Node snapshots and publication stay on main;
+## Home and paused-flight light fitting. Mesh/Node snapshots and publication stay on main;
 ## one owned worker receives only private value arrays and returns compact layout.
 extends Node
 
@@ -153,10 +153,34 @@ var completed_jobs := 0
 var last_worker_usec := 0
 
 func _init() -> void:
+	# Startup disables AppRoot until the first staged Home is ready. The
+	# geometry worker must still be able to deliver that Home's night kit.
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	set_process(false)
 
 func busy() -> bool:
 	return _thread != null or not _fallback.is_empty()
+
+
+## The loading surface or paused dialog owns the frozen model and yields one
+## frame per checkpoint. Cancellation leaves the worker to drain its private
+## arrays. Oversized snapshots retain the synchronous fit at attachment.
+func fit_staged(model: Node3D, checkpoint: Callable) -> Dictionary:
+	var snapshot := Snapshot.new(model)
+	var receipt := {}
+	var submitted := false
+	while receipt.is_empty():
+		if not await checkpoint.call() or not is_instance_valid(model):
+			return {cancelled = true}
+		if submitted or busy() or not snapshot.advance():
+			continue
+		if snapshot.failed:
+			break
+		submitted = request(snapshot.data, func(layout: Dictionary) -> void: receipt.layout = layout)
+		if not submitted:
+			break
+	return receipt
+
 
 ## No queue of model snapshots: callers wait with only their latest intent.
 func request(snapshot: Dictionary, callback: Callable) -> bool:

@@ -1,6 +1,7 @@
 extends SceneTree
 ## Event completion must not relabel interrupted fixed-duration benchmark data.
 const Samples := preload("frames.gd")
+const Driver := preload("res://debug/godtest_driver.gd")
 var failed := 0
 
 
@@ -33,8 +34,81 @@ func _initialize() -> void:
 	_check(not bounded.record_frame(0.01, 10000, 1010000, {}), "frame cap refused")
 	var capped := bounded.seal_event(true, "cannot repair a failed collector")
 	_check(not capped.complete and not capped.stream.complete, "event success cannot promote capped data")
+	_check_progress(output)
+	_check_logs(output)
+	_check_drive_sampling()
 	print("GOD_FRAME_TESTS: ", failed, " failed")
 	quit(0 if failed == 0 else 1)
+
+
+func _check_drive_sampling() -> void:
+	var driver := Driver.new()
+	driver.phase = {name = "car_drive"}
+	# Eleven ticks per draw used to give only one sample between 3002 and 3061.
+	var stopped := []
+	for tick in range(2999, 3062, 11):
+		var now := roundi(tick * 1000000.0 / 240.0)
+		if driver._trajectory_due(now, tick):
+			driver.last_telemetry_usec = now
+			driver.last_telemetry_tick = tick
+			if tick >= 3002: stopped.append(tick)
+	_check(stopped.size() >= 2, "independent samples cover a short stop at low frame rates")
+	driver.phase = {name = "rotor_hover"}
+	_check(not driver._trajectory_due(driver.last_telemetry_usec + 60000, 3100),
+		"rotor telemetry keeps its normal cadence")
+	driver.free()
+
+
+func _check_logs(output: String) -> void:
+	var driver := Driver.new()
+	var path := output.path_join("samples.csv")
+	driver.trajectory = FileAccess.open(path, FileAccess.WRITE)
+	driver.events = FileAccess.open(output.path_join("events.jsonl"), FileAccess.WRITE)
+	var gate := Semaphore.new()
+	driver._flush_task = WorkerThreadPool.add_task(gate.wait, true, "Hold log flush")
+	driver._record_row(PackedStringArray(["1", "a,b"]))
+	driver._record_row(PackedStringArray(["2", "c"]))
+	driver._flush_logs()
+	_check(driver._queued_rows.size() == 2, "a slow flush queues samples without replacing the worker")
+	gate.post()
+	driver._join_logs()
+	driver._flush_logs()
+	driver._event("phase_end", {})
+	_check(driver._queued_rows.is_empty() and driver._flush_task == -1, "a phase boundary reclaims both handles")
+	driver.trajectory.close()
+	driver.events.close()
+	_check(FileAccess.get_file_as_string(path) == '1,"a,b"\n2,c\n', "queued samples keep order and quoting")
+	driver.free()
+
+
+func _check_progress(output: String) -> void:
+	var driver := Driver.new()
+	driver.output_dir = output
+	var path := output.path_join("progress.json")
+	# Hold the slot to simulate a slow disk without relying on I/O timings.
+	var gate := Semaphore.new()
+	var held := WorkerThreadPool.add_task(gate.wait, true, "Hold progress writer")
+	driver._progress_task = held
+	driver.phase = {name = "recover"}
+	driver._progress("running")
+	driver.phase.name = "runway_circuit"
+	driver._progress("running")
+	driver.phase.clear()
+	_check(driver._progress_task == held and not FileAccess.file_exists(path), "only one writer runs at once")
+	gate.post()
+	driver._join_progress()
+	driver._dispatch_progress()
+	_check(driver._progress_task >= 0, "live progress leaves the main thread")
+	driver._join_progress()
+	var live: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+	_check(live.phase == "runway_circuit" and live.state == "running", "write the latest captured phase")
+	driver._progress("finishing")
+	driver._progress("completed")
+	var terminal: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+	_check(terminal.state == "completed" and driver._progress_task == -1 and driver._pending_progress.is_empty(),
+		"the final state supersedes all outstanding progress")
+	_check(not FileAccess.file_exists(path + ".pending"), "progress replacement finished")
+	driver.free()
 
 
 func _check(condition: bool, message: String) -> void:

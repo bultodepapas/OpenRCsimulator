@@ -60,7 +60,9 @@ The context is compiled into the existing ground extension, so its source and bi
 
 The optional [RCV-48b dry path](../../../docs/research/rc-monster-truck/RCV-48b-dry/README.md) pairs the full point sampler with `sample_dry_batch` on the same frozen context. Each eligible request returns height, three normal components, friction and rolling in solver order for up to four wheels and 64 hull probes. Scalar and batch queries share `compose_surface`. Duplicate coordinates reuse the first result within this request, including opposite signs of zero. Every center still gets a full observation.
 
-A cached center match, prior wet cell sampling or possible scenery overflow excludes the dry batch. Any point in the bank stencil or wet bounds declines the whole batch with an empty packed array. A null result or malformed channels refuse the evaluation. The forced reference path, older libraries and custom roads retain point queries. Rebuild and verify the development extension to enable this capability.
+A cached center match or prior wet cell sampling excludes the dry batch. Any point in the bank stencil or wet bounds declines the whole batch with an empty packed array. A null result or malformed channels refuse the evaluation. The forced reference path, older libraries and custom roads retain point queries. Rebuild and verify the development extension to enable this capability.
+
+The ordinary batch declines bins that could overflow the scenery wall budget. During contact evaluation the prepared course can still sample dry terrain in one native call. It counts nearby scenery from frozen box bounds and publishes omissions in sample order after accepting the whole batch. Overlapping track walls, a nearby bridge or a repeated overflowing point in those bins send the batch back to scalar queries. The center still selects the nearest walls for collision forces.
 
 ### Prepared wet queries
 

@@ -563,16 +563,19 @@ static func make_terrain_state(model: Dictionary, pose: Dictionary, road: Callab
 
 
 ## Only frozen, deterministic roads can supply a side-effect-free contact batch.
+## A declined dry batch can opt into a second callback that also reports scenery
+## omissions. Only actual contact evaluation may use that callback.
 ## The bound argument keeps the provider alive for the lifetime of the point Callable.
 class ContactRoad extends RefCounted:
 	func _prepared_point(north: float, east: float, binding: Dictionary) -> Dictionary:
 		return binding.point.call(north, east)
 
 	static func create(scalar: Callable, contacts: Callable, north := NAN, east := NAN,
-			lake_batch := Callable()) -> Callable:
+			lake_batch := Callable(), crowded_batch := Callable()) -> Callable:
 		var provider := ContactRoad.new()
 		var binding := {"owner": provider, "point": scalar, "batch": contacts,
-			"initial_north": north, "initial_east": east, "lake_batch": lake_batch}
+			"initial_north": north, "initial_east": east, "lake_batch": lake_batch,
+			"crowded_batch": crowded_batch}
 		binding.make_read_only()
 		return provider._prepared_point.bind(binding)
 
@@ -674,7 +677,8 @@ static func begin_tick(
 			return initial_wall_surface
 		return scalar.call(north, east)
 	if not provider.is_empty():
-		integration_road = ContactRoad.create(integration_road, provider.batch, cached_north, cached_east, provider.lake_batch)
+		integration_road = ContactRoad.create(integration_road, provider.batch, cached_north, cached_east,
+			provider.lake_batch, provider.crowded_batch)
 	return {"ok": true, "substeps": step_substeps, "road": integration_road,
 		"model": model, "controls": _esc_controls(state, model, controls)}
 
@@ -1500,6 +1504,8 @@ static func _contact_samples(provider: Dictionary, cached: Callable, xy: PackedF
 					or (xy[i] == provider.initial_north and xy[i + 1] == provider.initial_east):
 				return _sample_road_batch(cached, xy)
 		var result: Variant = provider.batch.call(xy)
+		if typeof(result) == TYPE_PACKED_FLOAT64_ARRAY and result.is_empty() and provider.crowded_batch.is_valid():
+			result = provider.crowded_batch.call(xy)
 		if typeof(result) != TYPE_PACKED_FLOAT64_ARRAY:
 			return _failure("Native contact batch failed")
 		var samples: PackedFloat64Array = result

@@ -14,6 +14,13 @@ var _failures: int = 0
 var ui: RefCounted
 
 
+class QuitProbe extends "res://app_root.gd":
+	var quit_requested := false
+
+	func _request_app_quit() -> void:
+		quit_requested = true
+
+
 func _check(label: String, ok: bool, detail: String = "") -> void:
 	if ok:
 		print("ok   ", label)
@@ -120,12 +127,18 @@ func _interactive_pause_edit() -> void:
 	await ui.settle()
 
 	var night_draft: Dictionary = _select_night(controls)
+	apply_button.pressed.emit()
+	_check("first night Apply remains cancellable without publishing any changes",
+		dialog.preparing_lighting and apply_button.disabled and not dialog.cancel_button.disabled
+		and flight._night_kit == null and session.sim.tick == initial_tick)
+	_check("night geometry starts on the shared worker",
+		await ui.wait_until(func() -> bool: return app._home_preview_geometry.busy()))
 	await ui.tap(KEY_ESCAPE)
-	await ui.settle()
+	_check("cancelled light job drains", await ui.wait_until(func() -> bool: return not app._home_preview_geometry.busy()))
 	_check("Esc cancels without resuming or changing lighting", app.time_of_day_dialog == null
 		and app.pause_menu != null and session.sim.paused and session.sim.tick == initial_tick
 		and session.sim.state == initial_state and flight.lighting_config == TimeOfDay.defaults()
-		and _timeline_event_count(flight) == 0 and night_draft.mode == "astronomical")
+		and _timeline_event_count(flight) == 0 and night_draft.mode == "astronomical" and flight._night_kit == null)
 	_check("Cancel restores focus to the pause action", ui.focus_name() == "TimeOfDay", ui.focus_name())
 
 	await ui.tap(KEY_ENTER)
@@ -204,7 +217,11 @@ func _interactive_pause_edit() -> void:
 			break
 	_check("preset mode change refreshes the keyboard focus chain", ui.focus_name() == "Apply", ui.focus_name())
 	apply_button = dialog.get("apply_button") as Button
+	var previous_jobs: int = app._home_preview_geometry.completed_jobs
 	await ui.tap(KEY_ENTER)
+	_check("first night Apply completes one geometry fit",
+		await ui.wait_until(func() -> bool: return app.time_of_day_dialog == null)
+		and app._home_preview_geometry.completed_jobs == previous_jobs + 1 and is_instance_valid(flight._night_kit))
 	await ui.settle()
 	_check("valid Apply changes lighting and leaves the pause menu held", app.time_of_day_dialog == null
 		and app.pause_menu != null and session.sim.paused and session.holds.has("menu")
@@ -247,7 +264,7 @@ func _direct_route_never_touches_preferences() -> void:
 	if file != null:
 		file.store_string(SENTINEL)
 		file.close()
-	var app: Node = load("res://app_root.tscn").instantiate()
+	var app := QuitProbe.new()
 	app.user_args = PackedStringArray(["--quick-flight"])
 	app.preferences_path = DIRECT_PREFS
 	root.add_child(app)
@@ -272,6 +289,15 @@ func _direct_route_never_touches_preferences() -> void:
 		app.flight.night_options == Preferences.NIGHT_DEFAULTS)
 	_check("direct route does not read or write the preference file", _read_text(DIRECT_PREFS) == SENTINEL
 		and not FileAccess.file_exists(DIRECT_PREFS + ".bad"), _read_text(DIRECT_PREFS))
+	app.open_time_of_day()
+	var pending := app.time_of_day_dialog
+	_select_night(pending.controls)
+	pending.apply_button.pressed.emit()
+	_check("direct route starts the night job", await ui.wait_until(func() -> bool: return app._home_preview_geometry.busy()))
+	app.quit_app()
+	_check("quit retires a pending fit without committing the draft",
+		await ui.wait_until(func() -> bool: return app.quit_requested)
+		and app.flight.lighting_config == noon and app.flight._night_kit == null)
 	await ui.close_app(app)
 
 

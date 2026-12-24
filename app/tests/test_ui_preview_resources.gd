@@ -155,6 +155,21 @@ func _warm_resources(paths: Array[String]) -> void:
 	inputs.begin(PackedStringArray([paths[2], paths[3]]), _complete.bind("cold paint"), true)
 	_check("tiny cold inputs reach the builder without a worker or a polling frame",
 		completions[-1] == "cold paint" and inputs.stats().started == before and not inputs.busy())
+	var covering := "res://assets/vehicle-paints/mega-stick/original.tres"
+	var shader := "res://assets/vehicle-paints/mega-stick/prop.gdshader"
+	inputs.begin(PackedStringArray([covering, shader, paths[3]]), _complete.bind("mixed"), false, true)
+	_check("a prediction leaves cold shaders to the builder and starts the independent scene",
+		inputs._tokens.keys() == [paths[3]] and inputs.stats().started == before + 1)
+	broker.set_process(true)
+	deadline = Time.get_ticks_msec() + 10000
+	while broker.is_busy() and Time.get_ticks_msec() < deadline:
+		await process_frame
+	_check("a partial prediction cannot publish a ready model",
+		completions[-1] == "failed:mixed" and inputs._resources.has(paths[3]))
+	var material := load(covering)
+	inputs.begin(PackedStringArray([covering]), _complete.bind("shared"), false)
+	_check("an already loaded material is reusable without a worker",
+		completions[-1] == "shared" and inputs._resources.get(covering) == material and inputs.stats().started == before + 1)
 	broker.free()
 
 func _paint_resources(paths: Array[String]) -> void:

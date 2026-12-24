@@ -85,8 +85,8 @@ func _home() -> void:
 	_hold_inputs(TRUCK)
 	_hold_inputs(QUAD)
 	_check("loaded inputs are resident", home.inputs_resident(TRUCK, "") and home.inputs_resident(QUAD, ""))
-	_check("an unmeasured build waits for a long pause", home.stage_idle_preview(TRUCK, "", home.IDLE_QUICK_MSEC) == "wait")
-	BuildCosts.record(TRUCK, "", 20_000)
+	_check("an unmeasured build stays out of visible Home", home.stage_idle_preview(TRUCK, "", 60_000) == "skip")
+	BuildCosts.record(TRUCK, "", home.QUICK_BUILD_USEC)
 	_check("a quick measured build waits for the short pause", home.stage_idle_preview(TRUCK, "", home.IDLE_QUICK_MSEC - 1) == "wait")
 	_check("a quick measured build starts after the short pause", home.stage_idle_preview(TRUCK, "", home.IDLE_QUICK_MSEC) == "built")
 	var truck: Dictionary = home._preview_models.get(TRUCK, {})
@@ -101,7 +101,10 @@ func _home() -> void:
 	home.preview_pending = true
 	_check("a pending selection makes a prediction wait", home.stage_idle_preview(QUAD, "", 60_000) == "wait")
 	home.preview_pending = false
-	_check("an unmeasured build starts after the long pause", home.stage_idle_preview(QUAD, "", home.IDLE_SLOW_MSEC) == "built")
+	BuildCosts.record(QUAD, "", home.QUICK_BUILD_USEC + 1)
+	_check("more idle time cannot admit a slow build", home.stage_idle_preview(QUAD, "", 60_000) == "skip")
+	BuildCosts.record(QUAD, "", 1_000)
+	_check("a cheaper estimate admits the model", home.stage_idle_preview(QUAD, "", 60_000) == "built")
 	_check("the prediction records its cost", BuildCosts.usec(QUAD, "") > 0)
 	_check("a full cache skips predictions instead of evicting", home._preview_models.size() == 3
 		and home.stage_idle_preview("rc-blimp-5m", "tiburon-blanco", 60_000) == "skip" and home._preview_models.size() == 3)

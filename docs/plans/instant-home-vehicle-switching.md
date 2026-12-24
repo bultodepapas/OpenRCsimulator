@@ -113,7 +113,7 @@ Implemented from the [RTX 3090 study](../research/menu-investigations/2026-12-16
 | UI-39-S1 | [Input memo](../../app/render/presentation_input_memo.gd): unchanged model, livery, customization and aircraft inputs are checked once per process | |
 | UI-39-S2 | [Device capacity](../../app/ui/home_preview_capacity.gd) for retained models | Pressure and smaller GPUs unmeasured. The two-scene bound stays (study C3) |
 | UI-39-S3 | [Measured build costs](../../app/ui/home_preview_build_costs.gd) per appearance drive startup staging | |
-| UI-39-S4 | Predicted models built while Home is idle | One synchronous call. Only builds measured at 80 ms or less start after a short pause. Night skips aircraft without a prepared light layout. A non-blocking build is study B6 |
+| UI-39-S4 | Predicted models built while Home is idle | After 250 ms, try one prediction per poll with a measured cost of at most 8 ms. Unknown and slower models still get resource prefetch. Night skips aircraft without a prepared light layout. A non-blocking build is study B6 |
 | UI-39-S5 | Recent models kept through a flight, released under pressure | |
 | UI-39-S6 | [Profile geometry cache](../../app/ui/home_preview_geometry_cache.gd), plain values with a digest per record | A package needs a cook stamp or a clean build commit. No exported build was measured |
 | UI-39-S7 | A miss with loaded inputs resumes right after its feedback draw | |

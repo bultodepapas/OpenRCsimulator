@@ -42,10 +42,16 @@ class FakeFlight extends Node:
 	var session: Node
 
 
+class PendingLighting extends Node:
+	var preparing_lighting := true
+
+
 class FakeApp extends Node:
 	var flight: Node
 	var pause_menu: Node
 	var screens := FakeScreenStack.new()
+	var time_of_day_dialog: Node
+	func close_time_of_day() -> void: time_of_day_dialog = null
 
 
 class FakeSession extends Node:
@@ -86,6 +92,7 @@ func _run() -> void:
 	for mode: String in ["pilot_failure", "crash", "fault", "session_replaced", "screen_remains", "paused_again", "tick_regressed", "stalled", "never_resumed"]:
 		await _case(mode, false)
 	await _test_end_home_refusal()
+	await _test_lighting_timeout()
 	_test_button_visibility()
 	_test_profile()
 	print("GOD_MENU_SAFETY_TESTS: ", failures, " failed")
@@ -122,6 +129,23 @@ func _case(mode: String, expected: bool) -> void:
 	driver.free()
 	session.free()
 	flight.free()
+	app.free()
+
+
+func _test_lighting_timeout() -> void:
+	var driver := ProbeDriver.new()
+	var app := FakeApp.new()
+	var pending := PendingLighting.new()
+	app.time_of_day_dialog = pending
+	driver.app = app
+	driver.running = true
+	driver.phase = {start_usec = Time.get_ticks_usec() - 2000000}
+	driver.config = {phase_timeout_s = 1}
+	var ready := await driver._wait_for_lighting(pending)
+	_check(not ready and driver.ended_status == "failed" and app.time_of_day_dialog == null,
+		"an expired lighting draft loses ownership before the return to Home")
+	pending.free()
+	driver.free()
 	app.free()
 
 

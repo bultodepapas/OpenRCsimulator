@@ -145,6 +145,19 @@ func test_field_warmup(view: SubViewport, launch: Shell, camera: Camera3D) -> vo
 	if stopped.passes != 0 or candidate.get_child_count() != 1:
 		printerr("Focus loss must dispose the temporary camera and particle pool")
 		failures += 1
+	launch._loading_focus_lost = false
+	var start := Engine.get_process_frames()
+	process_frame.connect(func() -> void: launch._loading_focus_lost = true, CONNECT_ONE_SHOT)
+	await AppRoot.FlightDrawWarmup.settle_flight(candidate, launch._covered_view_ready)
+	if not launch._loading_focus_lost or Engine.get_process_frames() - start > 1:
+		printerr("Covered flight draws must stop on focus loss")
+		failures += 1
+	launch._loading_focus_lost = false
+	start = Engine.get_process_frames()
+	await AppRoot.FlightDrawWarmup.settle_flight(candidate, launch._covered_view_ready)
+	if Engine.get_process_frames() - start > 10 or view.get_camera_3d() != camera or pool.emitting:
+		printerr("The covered flight must bound its wait and preserve the camera and live emitters")
+		failures += 1
 	candidate.free()
 
 

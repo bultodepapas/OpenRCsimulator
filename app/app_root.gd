@@ -686,8 +686,12 @@ func _dynamic_resolution_window_ready() -> bool:
 
 
 func _warmup_ready() -> bool:
+	return not is_instance_valid(_flight_graphics_calibration) and _covered_view_ready()
+
+
+func _covered_view_ready() -> bool:
 	return not _flight_loading_is_cancelled() and not _loading_focus_lost and not _loading_quit_requested \
-		and not is_instance_valid(_flight_graphics_calibration) and _dynamic_resolution_window_ready()
+		and _dynamic_resolution_window_ready()
 
 
 ## Draw the scaled scene and sky once behind the opaque cover, while the
@@ -807,14 +811,13 @@ func _prewarm_rotorcraft_session(now: int) -> void:
 ## UI-39-S4: build at most one predicted model per turn once its inputs are loaded and Home has stayed
 ## on the same intent long enough. HomeScene decides capacity, residency and the idle time it needs.
 func _stage_idle_preview(now: int) -> void:
-	while not _preview_stream.ready.is_empty():
-		var target: Dictionary = _preview_stream.ready[0]
-		var outcome: String = home_scene.stage_idle_preview(str(target.vehicle), str(target.paint), now - _preview_stream.context_since_msec)
-		if outcome == "wait":
-			return
+	if _preview_stream.ready.is_empty():
+		return
+	var target: Dictionary = _preview_stream.ready[0]
+	# A skipped prediction may already have built and discarded a whole model.
+	var outcome: String = home_scene.stage_idle_preview(str(target.vehicle), str(target.paint), now - _preview_stream.context_since_msec)
+	if outcome != "wait":
 		_preview_stream.ready.pop_front()
-		if outcome == "built":
-			return
 
 
 ## UI-39-S13: each shape owns a separate aircraft and session paint. Hovering
@@ -1162,8 +1165,10 @@ func _build_home_staged(progress: Callable, before_install: Callable, first_home
 		outcome = await _home_build_checkpoint("Preparing aircraft", true)
 		built = outcome is bool and outcome
 	if built and is_inside_tree():
-		scene.finish_construction()
-		if first_home:
+		outcome = await scene.finish_staged_construction(_light_geometry_worker(),
+			_home_build_checkpoint.bind("Preparing aircraft lighting", true))
+		built = outcome is bool and outcome
+		if built and first_home:
 			# Present the curtain between assembly and the first 3D pipeline uploads.
 			outcome = await _home_build_checkpoint("Preparing aircraft", true)
 			built = outcome is bool and outcome
@@ -1178,7 +1183,7 @@ func _build_home_staged(progress: Callable, before_install: Callable, first_home
 			_finish_home_build()
 			if not renderer_guard_path.is_empty():
 				RendererGuard.confirm(renderer_guard_path) # a deliberate quit is not a renderer failure
-			await shutdown_home_flight_preparation() # drain workers, as the normal quit does
+			await shutdown_home_for_exit() # drain workers, as the normal quit does
 			if is_inside_tree():
 				_finish_app_quit(false)
 			return
@@ -1453,6 +1458,11 @@ func _attach_activity_candidate(candidate: Node3D, departing_home: Control, stag
 				_flight_dynamic_resolution is FlightCompatibilityResolution)
 			if is_inside_tree() and is_instance_valid(candidate):
 				await _prepare_scaled_entry(candidate.session)
+				# Trucks already draw their drive view under cover. Keep the blimp and
+				# quad held while their first camera draws finish compiling pipelines.
+				if is_instance_valid(candidate) and RenderingServer.get_rendering_device() != null \
+						and not candidate.has_method("prepare_drive_view"):
+					last_flight_loading.draw_warmup = await FlightDrawWarmup.settle_flight(candidate, _covered_view_ready)
 		if not is_inside_tree() or not is_instance_valid(candidate):
 			return false
 		if _loading_cancelled:
@@ -2087,6 +2097,13 @@ func _tick_home_showcase(delta: float) -> void:
 	home_scene.update_showcase(delta, travel, area)
 
 
+func _light_geometry_worker() -> Node:
+	if not is_instance_valid(_home_preview_geometry):
+		_home_preview_geometry = HomePreviewGeometry.new()
+		add_child(_home_preview_geometry)
+	return _home_preview_geometry
+
+
 func _connect_home_preview(scene: Node3D) -> void:
 	if DisplayServer.get_name() != "headless" and user_args.is_empty() and not OS.get_cmdline_args().has("--write-movie") \
 			and not OS.get_cmdline_args().has("--script") and landscape_id in Landscapes.ids() \
@@ -2099,10 +2116,7 @@ func _connect_home_preview(scene: Node3D) -> void:
 		_home_preview_resources = HomePreviewResources.new()
 		add_child(_home_preview_resources)
 	scene.preview_resources = _home_preview_resources
-	if not is_instance_valid(_home_preview_geometry):
-		_home_preview_geometry = HomePreviewGeometry.new()
-		add_child(_home_preview_geometry)
-	scene.preview_geometry = _home_preview_geometry
+	scene.preview_geometry = _light_geometry_worker()
 	scene.presentation_refresh_failed.connect(func() -> void:
 		if scene == home_scene and home != null:
 			home.set_note(tr("Could not update Home lighting; the previous view remains active.")))
@@ -2658,6 +2672,10 @@ func start_flight(request: Dictionary = {}, imported_landscape := "", landing_di
 			if not is_inside_tree() or not is_instance_valid(flight):
 				return
 			await _prepare_scaled_entry(flight.session)
+			if RenderingServer.get_rendering_device() != null and not Catalog.is_rotorcraft(aircraft):
+				last_flight_loading.draw_warmup = await FlightDrawWarmup.settle_flight(flight, _covered_view_ready)
+				if not is_inside_tree() or not is_instance_valid(flight):
+					return
 		_remove_flight_loading_screen()
 		if flight.session != null:
 			flight.session.release("loading")
@@ -5471,15 +5489,43 @@ func _choose_time_on_home() -> void:
 	_begin_exit_request("end_flight", [_flight_recorder(flight)], _commit_end_flight.bind(FlightDestination.TIME_OF_DAY))
 
 
+func _paused_light_checkpoint(dialog: CanvasLayer, held: Node, tick: int) -> bool:
+	await get_tree().process_frame
+	return is_inside_tree() and is_instance_valid(dialog) and time_of_day_dialog == dialog \
+		and not _home_preparation_quit_pending and not _quit_audio_pending and screens.is_top("time_of_day") \
+		and is_instance_valid(held) and flight != null and flight.session == held \
+		and held.sim.paused and held.sim.tick == tick
+
+
 ## The flight owner validates and commits its visual snapshot/timeline atomically. Failures leave the draft open.
 func _on_time_of_day_applied(raw: Dictionary) -> void:
 	if time_of_day_dialog == null or pause_menu == null or flight == null or flight.session == null:
 		return
+	if time_of_day_dialog.preparing_lighting:
+		return
 	if not flight.session.sim.paused:
 		time_of_day_dialog.show_apply_error(["pause the flight before editing lighting"])
 		return
+	var layout := {}
+	var model: Node3D = null if time_of_day_dialog.night_only else flight.paused_light_fit_target(raw)
+	if model != null:
+		# Capture the paused pose in small slices. Only private arrays reach the worker.
+		# Cancel can close the draft at any point, even while the worker finishes.
+		var dialog := time_of_day_dialog
+		var held: Node = flight.session
+		var tick: int = held.sim.tick
+		dialog.set_preparing_lighting(true)
+		var receipt: Dictionary = await _light_geometry_worker().fit_staged(model,
+			_paused_light_checkpoint.bind(dialog, held, tick))
+		if not is_inside_tree() or not is_instance_valid(dialog) or time_of_day_dialog != dialog:
+			return
+		dialog.set_preparing_lighting(false)
+		if receipt.get("cancelled", false) or flight.paused_light_fit_target(raw) != model:
+			dialog.show_apply_error(["paused flight changed while preparing lights"])
+			return
+		layout = receipt.get("layout", {})
 	var result: Dictionary = flight.apply_visual_conditions(raw, time_of_day_dialog.applied_sky_config,
-		time_of_day_dialog.applied_night_options, time_of_day_dialog.applied_moon_config, time_of_day_dialog.night_only)
+		time_of_day_dialog.applied_night_options, time_of_day_dialog.applied_moon_config, time_of_day_dialog.night_only, layout)
 	if not result.get("ok", false):
 		time_of_day_dialog.show_apply_error(result.get("errors", []))
 		return
@@ -5952,6 +5998,10 @@ func _rebuild_home_scene_staged() -> void:
 	if built:
 		var stage: Variant = await _home_build_checkpoint("Preparing aircraft", true) # before the indivisible build
 		built = stage is bool and stage
+	if built and home_scene == previous:
+		var finished: Variant = await replacement.finish_staged_construction(_light_geometry_worker(),
+			_home_build_checkpoint.bind("Preparing aircraft lighting", true))
+		built = finished is bool and finished
 	if not is_inside_tree() or home_scene != previous:
 		if is_instance_valid(replacement):
 			replacement.free()
@@ -5973,7 +6023,6 @@ func _rebuild_home_scene_staged() -> void:
 		if not old_landscape.is_empty() and old_landscape != landscape_id:
 			set_landscape(old_landscape) # the selection follows the view that remains (a fast refresh)
 		return
-	replacement.finish_construction()
 	previous.retain_resources_on_exit = is_instance_valid(_home_flight_preparation)
 	remove_child(previous)
 	home_scene = replacement

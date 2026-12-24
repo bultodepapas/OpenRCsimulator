@@ -2752,7 +2752,7 @@ func _aircraft_lights_text() -> String:
 	return text + " · " + tr("Night lights: auto") if _aircraft_lights.selection == "auto" else text
 
 
-func _update_aircraft_lights(clock_s: float = -1.0, force_rgb := true) -> void:
+func _update_aircraft_lights(clock_s: float = -1.0, force_rgb := true, prepared_layout: Dictionary = {}) -> void:
 	if _airplane.is_empty():
 		return
 	if clock_s < 0.0:
@@ -2773,7 +2773,7 @@ func _update_aircraft_lights(clock_s: float = -1.0, force_rgb := true) -> void:
 			_stock_wash.release()
 		return
 	if not is_instance_valid(_night_kit) and _aircraft_lights.active_mode != "off":
-		_night_kit = World.AircraftLights.attach(_airplane.root)
+		_night_kit = World.AircraftLights.attach(_airplane.root, prepared_layout)
 		if is_instance_valid(_night_kit):
 			Magnifier.tag(_night_kit)
 	if is_instance_valid(_night_kit) and str(_night_kit.get_meta("mode", "")) != _aircraft_lights.active_mode:
@@ -3313,9 +3313,27 @@ func apply_lighting_config(raw: Variant) -> Dictionary:
 	return {ok = true, changed = true, errors = []}
 
 
+## Only the first switch to a lit stock kit requires a mesh fit. Predict it without
+## changing the accepted clock or the pilot's manual light selection.
+func paused_light_fit_target(raw: Dictionary) -> Node3D:
+	if is_instance_valid(_night_kit) or is_instance_valid(_rgb_lighting) or _airplane.is_empty() \
+			or _aircraft_lights.selection == "off" or raw == lighting_config:
+		return null
+	var checked: Dictionary = LightingConfig.validate(raw)
+	if not checked.ok or checked.config.mode == "legacy":
+		return null
+	var elevation := World.aircraft_sun_elevation(TimeOfDayLighting.snapshot(checked.config))
+	var lights := World.AircraftLightState.new()
+	lights.configure_evening(_aircraft_lights.evening_on_seconds)
+	lights.set_mode(_aircraft_lights.selection)
+	lights.update(float(checked.config.local_seconds), 1.0 if elevation < World.NIGHT_KIT_BELOW_SUN_DEG else 0.0)
+	return _airplane.root if lights.active_mode != "off" else null
+
+
 ## Stage the complete Pause draft before the first scene mutation. After the
 ## field commit succeeds all remaining operations publish already validated data.
-func apply_visual_conditions(raw: Variant, sky_raw: Variant, night_raw: Variant, moon_raw: Variant, night_only := false) -> Dictionary:
+func apply_visual_conditions(raw: Variant, sky_raw: Variant, night_raw: Variant, moon_raw: Variant,
+		night_only := false, prepared_layout: Dictionary = {}) -> Dictionary:
 	var sky := prepare_sky_edit(sky_raw)
 	if not sky.ok:
 		return sky
@@ -3340,8 +3358,10 @@ func apply_visual_conditions(raw: Variant, sky_raw: Variant, night_raw: Variant,
 		appearance = Atmosphere.prepare_appearance(sky.config, SkyConfig.mean_wind_ned(session.weather_configuration()), session.sim.time())
 		if not appearance.ok:
 			return {ok = false, errors = ["could not prepare cloud appearance"]}
-	if lighting.changed and not _commit_lighting(lighting.staged, lighting.config):
-		return {ok = false, errors = ["visual scene changed during lighting edit"]}
+	if lighting.changed:
+		lighting.staged.light_layout = prepared_layout
+		if not _commit_lighting(lighting.staged, lighting.config):
+			return {ok = false, errors = ["visual scene changed during lighting edit"]}
 	if sky_changed:
 		Atmosphere.commit_appearance(appearance)
 		sky_config = sky.config.duplicate(true)
@@ -3414,7 +3434,7 @@ func _commit_lighting(staged: Dictionary, config: Dictionary) -> bool:
 	_lighting = staged.lighting
 	if _stik_cloud_film != null:
 		_stik_cloud_film.refresh(sky_config.preset, _lighting)
-	_update_aircraft_lights()
+	_update_aircraft_lights(-1.0, true, staged.get("light_layout", {}))
 	var current_time: float = session.sim.time()
 	ShaderClock.update(current_time, _render_wind(current_time))
 	Atmosphere.update_clouds(_env, current_time)

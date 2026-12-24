@@ -259,6 +259,12 @@ func poll() -> void:
 		if existing != null:
 			_hold(path, cost, existing)
 			_hits += 1
+		# In Godot 4.8 beta 2, threaded shader loads (including dependencies
+		# of .tres materials) can leak RefCounteds at exit. Resolve cold ones
+		# in the selected model's builder. Keep warming independent maps.
+		elif path.get_extension() in ["tres", "gdshader", "gdshaderinc"]:
+			_skipped += 1
+			_complete = false
 		elif ResourceLoader.load_threaded_request(path) == OK:
 			_tokens[path] = cost
 			_reserved += cost
