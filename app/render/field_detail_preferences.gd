@@ -7,6 +7,7 @@ const GROUND_CONSUMERS := &"openrc_ground_consumers"
 const TREES := &"openrc_visual_trees"
 const GROUND_SIMPLE := &"openrc_ground_simple"
 const GROUND_ULTRA := &"openrc_ground_ultra"
+const CLOUD_PHASE := &"openrc_cloud_phase"
 
 static var mountain_rainbow := true
 static var _parked_enabled := true
@@ -17,17 +18,21 @@ static var _ground_detail := "full"
 static var _ground_registered := false
 
 
-## Every material including grass_surface.gdshaderinc needs both globals at compile time.
+## Every material including grass_surface.gdshaderinc needs both ground globals at compile time, and one including
+## cloud_sunlight.gdshaderinc needs the cloud phase.
 ## The exported headless field pack check can start without them. On real renderers
 ## only the editor can list globals, so use the project's startup declarations.
 static func ensure_ground_global() -> void:
 	if _ground_registered:
 		return
-	for param: StringName in [GROUND_SIMPLE, GROUND_ULTRA]:
+	for param: StringName in [GROUND_SIMPLE, GROUND_ULTRA, CLOUD_PHASE]:
 		var present := RenderingServer.global_shader_parameter_get_list().has(param) if DisplayServer.get_name() == "headless" \
 			else ProjectSettings.has_setting("shader_globals/%s" % param)
 		if not present:
-			RenderingServer.global_shader_parameter_add(param, RenderingServer.GLOBAL_VAR_TYPE_BOOL, false)
+			if param == CLOUD_PHASE:
+				RenderingServer.global_shader_parameter_add(param, RenderingServer.GLOBAL_VAR_TYPE_VEC3, Vector3.ZERO)
+			else:
+				RenderingServer.global_shader_parameter_add(param, RenderingServer.GLOBAL_VAR_TYPE_BOOL, false)
 	_ground_registered = true
 
 
