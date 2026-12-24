@@ -129,7 +129,7 @@
     },
     {
       "path": "assets/aircraft/stik-electric-6s/runtime-proof.json",
-      "sha256": "7f7013ce1d6f2d6e1558ed8d1e65002d1442c5056f6b4349b57efe485b8f2b37",
+      "sha256": "3c3c65e055befe3e1a99ee93af563a6e3ff701115613b819cffd1db0c5636b79",
       "hash_mode": "lf_text",
       "role": "overlay_runtime_proof"
     }

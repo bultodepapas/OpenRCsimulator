@@ -23,8 +23,8 @@ const CLASSIC_TONE := 0.88 # drawn cloud brightness / cloud_lin (sky.gdshader: 1
 ## Mean density of cloud_field.gdshaderinc cloud_density() at coverage 0, 0.1 ... 1 (500 points, five seeds).
 const DECK_BODY: PackedFloat32Array = [0.0, 0.0, 0.007, 0.034, 0.102, 0.245, 0.459, 0.667, 0.831, 0.942, 0.989]
 ## Mean brightness / cloud_lin of a layered deck by shape (SkyAppearance.shape_code): directional light 0.84, dark body
-## 0.85, then each shape's own shading.
-const DECK_TONE: PackedFloat32Array = [0.71, 0.71, 0.71, 0.64, 0.54, 0.67]
+## 0.85, then each shape's own shading. Stratus: set between the noon and evening skies drawn on two GPUs.
+const DECK_TONE: PackedFloat32Array = [0.71, 0.71, 0.71, 0.77, 0.54, 0.67]
 ## Cover at which decks begin to block the sun everywhere, and at which only DECK_LEAK of it is left (estimates). The
 ## cards: Fair cumulus 0.4, Broken 0.6, Building Storm 0.9, Overcast and Electrical Storm above 0.9.
 const DECK_OPENS := 0.62

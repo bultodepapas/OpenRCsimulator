@@ -191,7 +191,19 @@ Standard uses less GPU time in every ground view, most of all at 4K. In the air 
 
 The table lists surveyed names. The RX 9060 and two Radeon laptop chips, absent from the survey, also move to High. Larger desktops start in a 1080p window, so 1440p and 4K apply after the player chooses that size.
 
-**Limits.** One GPU sets the fit, and `rel` is an estimate for almost every other card. The RTX 3090 could not be measured in these views because another job was using it. The game still rejects automatic High when the first calibrated flight exceeds 16.7 ms.
+**Check on an RTX 3090.** The Windows PC (`rel` 1.00, driver 621.40, source `56dcd5cd4`, reference physics) ran the reference bundle twice at each size. The card was not part of the fit. Mean GPU ms of runway and chase:
+
+| Output | Predicted | Measured | Prediction error | RTX 3060 Ti / RTX 3090 |
+| --- | ---: | ---: | ---: | ---: |
+| 1920×1080 | 2.38 | 1.87 | +27% | 2.09 |
+| 2560×1440 | 3.33 | 2.67 | +24% | 2.13 |
+| 3840×2160 | 6.05 | 4.98 | +21% | 2.00 |
+
+The two runs of each size agreed within 0.1 ms. The estimate errs on the safe side for this card, and its automatic choice, Extreme at every size, is the same with either value. The RTX 3060 Ti takes about 2.0–2.1 times as long, while its `rel` implies 1.67. High needs more GPU time than Standard here too: 3.93 against 2.76 ms at 4K with the comparison settings above.
+
+The rule stays as it is, because two cards cannot show whether the RTX 3060 Ti is an exception or whether cost rises faster than `1 / rel` on every slower card. Those two readings move the limits in opposite directions. If the RTX 3060 Ti is the exception, about nine desktop cards with `rel` 0.65–0.78, from the RX 9060 to the RX 7700 XT, could have Extreme at 4K. If cost rises faster, cards near the High limits at 1080p and 1440p need more than the predicted 9.6 ms. A card with `rel` 0.25–0.35 would settle it.
+
+**Limits.** One GPU sets the fit and one checks it. `rel` is an estimate for almost every other card, and no card below 0.60 was measured in these views with this fit. The game still rejects automatic High when the first calibrated flight exceeds 16.7 ms.
 
 ## Limits
 

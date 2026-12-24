@@ -84,6 +84,7 @@ Complete assertion inventory and performance qualification remain pending, as do
 - **Gotchas:**
   - `--subjects=lamps` draws every kind of installed lamp close up (about three minutes on software). Add `--views=edge,gate` to draw only some of them.
   - The output directory must not exist. [capture_lighting.gd](../../app/tests/capture_lighting.gd) and [capture_stored_light.gd](../../app/tests/capture_stored_light.gd) list every time and option.
+  - `OPENRC_NATURAL_LIGHT=on` draws the [new daylight](../LIGHTING.md#natural-light-not-the-default-yet). `--tone=aces`, `agx` or `agx:1.45` holds one tone curve at every hour.
   - `--sun=2` is the control: it doubles the direct light and the card readings must show it.
   - Each full-scene process needs about 2 GB. On a small machine run two at most; four were killed for lack of memory.
   - [benchmark_lighting.gd](../../app/tests/benchmark_lighting.gd) needs a real GPU and the machine to itself. Discard a row when `steady` is false: the GPU clock moved during it. [First results](../research/dynamic-lighting/phase-0-2026-12-22.md#cost-baseline-lgt-06)

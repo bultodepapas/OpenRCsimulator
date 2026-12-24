@@ -5,11 +5,11 @@
 Step prefix: **LGT**. Owner: Field World with Visual Quality. The [roadmap](../../ROADMAP.md#graphics-landscape-and-readability) sets project priority.
 
 - **How it works today:** [lighting guide](../LIGHTING.md)
-- **Evidence:** [audit](../research/dynamic-lighting/audit-2026-12-22.md) · [repairs](../research/dynamic-lighting/phase-0-2026-12-22.md) · [lamp scale](../research/dynamic-lighting/phase-1-2026-12-23.md) · [exposure](../research/dynamic-lighting/exposure-2026-12-23.md) · [every hour and sky, before Phase A](../research/dynamic-lighting/review-2026-12-23.md) · [Phase A](../research/dynamic-lighting/phase-a-2026-12-23.md)
+- **Evidence:** [audit](../research/dynamic-lighting/audit-2026-12-22.md) · [repairs](../research/dynamic-lighting/phase-0-2026-12-22.md) · [lamp scale](../research/dynamic-lighting/phase-1-2026-12-23.md) · [exposure](../research/dynamic-lighting/exposure-2026-12-23.md) · [every hour and sky, before Phase A](../research/dynamic-lighting/review-2026-12-23.md) · [Phase A](../research/dynamic-lighting/phase-a-2026-12-23.md) · [Phase B, first results](../research/dynamic-lighting/phase-b-2026-12-24.md)
 
-**Status.** The [foundation](#foundation--delivered) and [Phase A](#phase-a--right-at-every-hour) are in the game: one lamp scale, exposure that follows the ground, one light calculation for every time choice, and a twilight checked against published measurements. Phases B to F are open. No pilot has reviewed the new light, and High and Mobile have not been drawn since Phase A. Values marked *proposed* are starting points to test.
+**Status.** The [foundation](#foundation--delivered) and [Phase A](#phase-a--right-at-every-hour) are in the game: one lamp scale, exposure that follows the ground, one light calculation for every time choice, and a twilight checked against published measurements. **Phase B is built except for LGT-24, behind `OPENRC_NATURAL_LIGHT=on`**, and has been drawn on an RTX 3060 Ti and an M1. Phases C to F are open. No pilot has reviewed the new light. Values marked *proposed* are starting points to test.
 
-**Next: [Phase B](#phase-b--believable-daylight).** Every hour is now plausible, and daylight is the weakest part: shadows are pale, aircraft bellies are flat and an overcast sky still casts a firm shadow. Most flights happen by day.
+**Next: the review in [LGT-26](#b3--final-look)**, which decides whether the new daylight becomes the default. LGT-24 can start beside it. The tables below describe the default light, which still has pale shadows, flat bellies and a firm shadow under overcast.
 
 ## Where we stand
 
@@ -54,7 +54,7 @@ The owner can change them; note the reason here.
 | D4 | Fix the light in the normal renderer first. Ray tracing builds on the same values | More rays cannot repair a wrong light level |
 | D5 | Compatibility gets corrected data, not new effects | It is the legacy base |
 | D6 | Keep the current Day as a control until the new daylight passes the [readability test](#how-each-step-is-accepted) | Day was chosen in a measured sweep |
-| D7 | Aim for one AgX tone curve all day, with ACES as control | Existing [policy](../decisions/graphics-policy.md#ray-traced-realism-adds-light) |
+| D7 | ACES until the sun is 6° below the horizon, AgX after it | [Compared on the new light](../research/dynamic-lighting/phase-b-2026-12-24.md#tone-curve-and-golden-hour): AgX greys the day, ACES loses the night sky |
 | D8 | Per-frame work goes in native C++; data files hold the values | Project rule |
 | D9 | Every sky card must look right at every hour | The default start draws a random card |
 
@@ -64,7 +64,7 @@ The owner can change them; note the reason here.
 | --- | --- | --- | --- | --- |
 | [Foundation](#foundation--delivered) **(delivered)** | Night driving, readable dusk, smooth night skies | – | – | – |
 | [A · Right at every hour](#phase-a--right-at-every-hour) **(delivered)** | No sky or hour looks broken | – | – | – |
-| [B · Believable daylight](#phase-b--believable-daylight) | Deep shadows, shaped aircraft, real overcast | B1 sky light · B2 clouds · B3 final look | – | Medium |
+| [B · Believable daylight](#phase-b--believable-daylight) **(built, needs review)** | Deep shadows, shaped aircraft, real overcast | B1 sky light · B2 clouds · B3 final look | – | Medium |
 | [C · Air and golden hours](#phase-c--air-and-golden-hours) | Blue distance, sunsets and dawns worth a flight | C1 distance · C2 low sun · C3 night eyes | B1 | Large |
 | [D · Contact and surfaces](#phase-d--contact-and-surfaces) | Vehicles sit on the ground; paint and film react to light | D1 shadows · D2 highlights and film | B1 | Medium |
 | [E · Night and lamps](#phase-e--night-and-lamps) | Lamps light the world around them, everywhere | E1 one look · E2 one budget · E3 real spill · E4 every vehicle and place | – | Large |
@@ -130,6 +130,8 @@ Delivered. [Results, pictures and what was not checked](../research/dynamic-ligh
 
 ## Phase B · Believable daylight
 
+Built behind `OPENRC_NATURAL_LIGHT=on`: LGT-22, 21, 23, 43 and 25. Open: LGT-24, and the review in LGT-26. [Results, pictures and what was not checked](../research/dynamic-lighting/phase-b-2026-12-24.md) · [What each part does](../LIGHTING.md#natural-light-not-the-default-yet)
+
 **Exit.** At noon the lit and shaded sides of a white wing differ clearly and both keep detail. Overcast looks overcast. The pilot reads bank at least as well as today.
 
 | Sky, sun at 45° | Lit ÷ shaded ground, now | Target (*proposed*) |
@@ -145,15 +147,15 @@ Delivered. [Results, pictures and what was not checked](../research/dynamic-ligh
 
 | Step | Work | Done when |
 | --- | --- | --- |
-| **LGT-22** · Fill with direction | Replace the flat colour with the light of the drawn sky, which is also [40% weaker](../research/dynamic-lighting/audit-2026-12-22.md#2-light-from-the-sky): blue from above, haze from the side, light returned by the ground below. The sky shader already has a ground half for [Photographic daylight](../VISUAL-QUALITY-PLAN.md#photographic-daylight). Extend it to every card and Field World time on High, then to Mobile once a test shows that Mobile does not apply exposure twice. The return follows sun, cloud shade and field colour. **Compatibility keeps the flat colour:** it [multiplies sky light by exposure twice](../../app/render/world/sky_state.gd). Give the meter the same fill that is drawn | On High and Mobile, cards facing up, sideways and down give three different, correct values. A down-facing card under the wing keeps at least 25% of the up-facing shaded card (*proposed*) |
-| **LGT-21** · Sun and sky in proportion | Correct what LGT-22 leaves. Raise the sun so the total on the ground stays the same. Photographic daylight already adds up to 36% sun that the meter does not see; settle both together | Ratios within 20% of the table above. Dark aircraft keep detail in shade. Golden hour and sunset are tried again against the [targets](#target-brightness) |
+| **LGT-22** · Fill with direction | Built. High and Mobile read the light of the drawn sky by direction, with the sunlit field below. Compatibility keeps the same amount as a flat colour, because it [multiplies sky light by exposure twice](../../app/render/world/sky_state.gd). The meter uses the same fill | Met: three different values up, sideways and down. A belly gets 70% of the shaded top by day and 18% under overcast, where 25% was proposed. Grass returns no more than that |
+| **LGT-21** · Sun and sky in proportion | Built. The sun is 1.56 times stronger, so the total at noon stays about the same. Golden hour got a slightly darker field to keep the sky | Day 4.1, overcast 1.06. Open: dark aircraft in shade, judged by a pilot. Photographic daylight still adds its own sun until LGT-26 |
 
 ### B2 · Light through clouds
 
 | Step | Work | Done when |
 | --- | --- | --- |
-| **LGT-23** · Clouds that block the sun | Drive direct light and shadow strength, for sun and moon, from cloud cover and thickness. This replaces the card's own sun factor (`sun_intensity`). Ground that already receives cloud shade must not be dimmed twice. Give fixed Day the exposure rule of Field World time, so a daytime storm looks heavy, not just dark. Ship together with LGT-43, or vehicles will seem to float | Direct share under 10% below a full deck, and no firm shadow. Closes the defect in [sky and clouds](sky-clouds-weather.md#remaining-work-and-acceptance) |
-| **LGT-43** · Soft contact on every renderer | A cheap soft patch of missing sky light under vehicles, people and parked aircraft. This changes the [decision](../decisions/graphics-policy.md) that leaves contact to ambient occlusion, which only High has | Under overcast, a car, a Stik and a person look grounded. It fades with height and never doubles a sun shadow |
+| **LGT-23** · Clouds that block the sun | Built. Closed decks take away sun and moon and their shadows, once. Fixed Day adapts its exposure to a heavy card | Met on the ground: no firm shadow under Overcast. The storm cards were calculated, not looked at. Closes the defect in [sky and clouds](sky-clouds-weather.md#remaining-work-and-acceptance) once it is the default |
+| **LGT-43** · Soft contact on every renderer | Built: [contact_patch.gd](../../app/render/contact_patch.gd). Ten level plates stand for a vehicle; people, cars and parked aircraft share one mesh | The Stik passes: 22–24% darker below the wing under overcast, faint beside a sun shadow, gone in flight. The MT8 truck looks right too. Look at a person, a parked car and a helicopter in the review |
 | **LGT-24** · Cloud shade on everything | See [three routes](#cloud-shade-on-vehicles-lgt-24). Terrain, grass, haze and lake have it. Add race ground, lake bank, buildings and trees first, vehicles second | One cloud edge crosses strip, tree, building and wing at matching times. Lamps and sky fill do not dim. Exposure then follows the shade without pumping |
 
 #### Cloud shade on vehicles (LGT-24)
@@ -170,8 +172,8 @@ Try 2 as an experiment with a clear stop: if any distant object pulses, choose 3
 
 | Step | Work | Done when |
 | --- | --- | --- |
-| **LGT-25** · One tone curve | Compare AgX with raised contrast, ACES and Khronos Neutral on the new light, not the old one. Remove the difference between Golden hour (ACES) and Evening (AgX), which start with the same sun | One curve for all hours, or a recorded reason for two |
-| **LGT-26** · Make it the default | Merge the winning parts of Photographic daylight into the standard look on each renderer. Keep one switch back to the old Day for a release | Owner and pilot review passed on Standard, Mobile and High, at the Club field and Green Paradise |
+| **LGT-25** · Tone curve | Built: two curves with one rule (D7) | Met: the reason for two is [recorded](../decisions/graphics-policy.md#ray-traced-realism-adds-light) |
+| **LGT-26** · Make it the default | Review with `OPENRC_NATURAL_LIGHT=on`. Then merge the winning parts of Photographic daylight into the standard look on each renderer, fix the black metal on Standard (LGT-45) and the stepping moon and stars on Mobile in flowing time, and keep one switch back to the old Day for a release | Owner and pilot review passed on Standard, Mobile and High, at the Club field and Green Paradise |
 
 <a id="phase-3--air-and-sky"></a>
 
@@ -216,7 +218,7 @@ Try 2 as an experiment with a clear stop: if any distant object pulses, choose 3
 | Step | Work | Done when |
 | --- | --- | --- |
 | **LGT-44** · Calm highlights | Reduce sparkle on thin, shiny parts by raising roughness where detail is smaller than a pixel. Try Godot's roughness limiter before [custom work](https://www.jcgt.org/published/0010/02/02/paper-lowres.pdf) | Less flicker at 50 and 100 m with 4× MSAA. The highlight still moves across the wing |
-| **LGT-45** · Reflections at every hour | Turn sky reflections back on for Mobile at Field World times: the reason they are off is a Compatibility fault. Confirm first that Mobile does not share it. Then decide the [runway trial](../VISUAL-QUALITY-PLAN.md#runway-reflections) | Metal and glass keep reflections at dusk on Mobile. Cost recorded |
+| **LGT-45** · Reflections at every hour | Mobile has them with natural light. **Standard still draws bare metal black at every clock time**, because Compatibility multiplies sky reflections by exposure twice. Undo one of the two in the sky shader, as `stored_light.gd` does for Mobile. Then decide the [runway trial](../VISUAL-QUALITY-PLAN.md#runway-reflections) | Metal and glass keep reflections at dusk on Standard. Cost recorded |
 | **LGT-46** · Light through film and leaves | Let a low sun glow through covered wings and leaves, using thickness data from the [skin contract](vehicle-skin-quality.md) | Visible from the pilot view with the sun behind the model. Opaque paint does not glow |
 
 <a id="phase-5--night-and-lamps"></a>

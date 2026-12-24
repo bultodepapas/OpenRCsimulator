@@ -6,6 +6,7 @@
 ## Geometry is collected on first activation, not when the cue is constructed.
 extends Node3D
 
+const ContactPatch = preload("res://render/contact_patch.gd")
 const Shadow = preload("res://render/shadow.gd")
 const Projected = preload("res://render/projected_shadow.gd")
 const ShadowSettings = preload("res://render/shadow_settings.gd")
@@ -58,6 +59,7 @@ func set_vehicle(vehicle_root: Node3D, rotors: Array = [], stock_vehicle_id := "
 		carrier.visible = false
 		Shadow.unbind_model(carrier)
 	_bound = null
+	ContactPatch.bind(self, vehicle, ground_height) # LGT-43: before the cue is first needed
 
 
 func _process(_delta: float) -> void:

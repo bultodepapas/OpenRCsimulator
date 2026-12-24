@@ -51,6 +51,7 @@ func _run() -> void:
 		and is_equal_approx(environment.ambient_light_energy, 1.2) and environment.tonemap_exposure == 150000.0)
 	probe.free()
 	_test_covered_capture()
+	_test_mirror()
 	print("Lake probe ambient: %d checks, %d failed" % [checks, failures])
 	quit(1 if failures else 0)
 
@@ -92,6 +93,24 @@ func _test_covered_capture() -> void:
 	probe._process(0.0)
 	check("later sky changes still refresh the capture", probe.get_meta("refreshes") == 2)
 	field.free()
+
+
+## Mobile has no usable probe: the water mirrors the sky map, or the haze where the world has no sky reflections.
+func _test_mirror() -> void:
+	check("only Mobile goes without the probe", not Probe.usable("mobile") and Probe.usable("forward_plus")
+		and Probe.usable("gl_compatibility"))
+	var probe := Probe.new()
+	probe.water_material = ShaderMaterial.new()
+	probe.water_material.shader = preload("res://render/lake/water.gdshader")
+	var environment := Environment.new()
+	for row: Array in [[true, Environment.REFLECTION_SOURCE_DISABLED, false], [false, Environment.REFLECTION_SOURCE_DISABLED, true],
+			[false, Environment.REFLECTION_SOURCE_SKY, false]]:
+		probe.visible = row[0]
+		environment.reflected_light_source = row[1]
+		probe._sync_mirror(environment)
+		check("mirrored haze with probe %s and reflection source %d" % [row[0], row[1]],
+			bool(probe.water_material.get_shader_parameter("mirror_haze")) == row[2])
+	probe.free()
 
 
 func check(label: String, ok: bool) -> void:

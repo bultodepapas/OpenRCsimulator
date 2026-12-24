@@ -22,13 +22,24 @@ func _check(label: String, passed: bool, detail := "") -> void:
 
 func _run() -> void:
 	_check("the fixed Day is stored as it is", StoredLight.gain_for(0.6, 1.0) == 1.0 and StoredLight.gain_for(0.2, 1.0) == 1.0)
-	for exposure: float in [6.0, 37.2, 6272.0, 20000.0]:
+	for exposure: float in [6.0, 37.2, 6272.0, 10000.0]:
 		var gain := StoredLight.gain_for(exposure, 1.0)
 		var left := exposure / gain / 0.6
 		_check("exposure %.0f leaves a daylight-sized exposure" % exposure, left > 0.7 and left < 1.42 and fposmod(log(gain) / log(2.0), 1.0) < 1e-6, "gain %.0f" % gain)
 		_check("exposure %.0f settles in one step" % exposure, StoredLight.gain_for(exposure, gain) == gain)
-	_check("the factor fits the 16-bit float of the Mobile shader", StoredLight.gain_for(90000.0, 1.0) == StoredLight.MAX_GAIN
-		and StoredLight.gain_for(90000.0, StoredLight.MAX_GAIN) == StoredLight.MAX_GAIN and StoredLight.MAX_GAIN < 65504.0)
+	for most: float in [StoredLight.MAX_GAIN, StoredLight.MAX_GAIN_MOBILE]:
+		_check("the factor stops at %.0f" % most, StoredLight.gain_for(900000.0, 1.0, most) == most
+			and StoredLight.gain_for(900000.0, most, most) == most)
+	# The largest 16-bit float, and the smallest that every GPU keeps.
+	_check("twice the factor and its inverse fit Mobile's 16-bit floats", StoredLight.MAX_GAIN_MOBILE * 2.0 < 65504.0
+		and 0.5 / StoredLight.MAX_GAIN_MOBILE > pow(2.0, -14.0))
+	_check("only Mobile's 16-bit image needs the second half taken out of sky light",
+		StoredLight.sky_reads_twice("mobile", true, 8.0) == 2.0 and StoredLight.sky_reads_twice("mobile", true, 1.0) == 1.0
+		and StoredLight.sky_reads_twice("mobile", false, 8.0) == 1.0 and StoredLight.sky_reads_twice("forward_plus", true, 8.0) == 1.0)
+	_check("Mobile reads the fill's direction by day and at golden hour", StoredLight.map_share("mobile", 0.086, 1.0) == 1.0
+		and StoredLight.map_share("mobile", 0.039, 2.0) == 1.0)
+	_check("and takes it from the flat colour at night", StoredLight.map_share("mobile", 1.0e-7, 4096.0) == 0.0)
+	_check("High always reads the map", StoredLight.map_share("forward_plus", 1.0e-7, 16384.0) == 1.0)
 	# Adaptation wanders by a few percent around a threshold: the factor must not follow it back and forth.
 	var current := 1.0
 	var changes := 0

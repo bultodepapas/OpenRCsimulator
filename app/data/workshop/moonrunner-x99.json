@@ -73,7 +73,7 @@
   ],
   "presentation": {
     "visual_family": "moonrunner-x99",
-    "model_manifest_sha256": "15ac988ef031678012ddf69d27fb3482388a355693ce771adb4f5d0d30ede0d7",
+    "model_manifest_sha256": "c10dd32e9127a198de015f3e30f50f1d5b112e73c144257449e5567c0a4981de",
     "scale_root": "airplane"
   }
 }

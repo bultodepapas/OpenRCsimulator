@@ -361,6 +361,9 @@ static func _apply_natural_fill(env: Environment, lighting: Dictionary) -> void:
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY if by_direction else Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_sky_contribution = 1.0
 	if by_direction:
+		# The sky's light map is right on this renderer at every hour, so metal and gloss may mirror it (Compatibility
+		# must not: apply_state_to_environment).
+		env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 		var direct := sun_linear(lighting) * (maxf(sun_direction(lighting).y, 0.0) / PI)
 		_set_sky_uniform_if_changed(mat, &"omit_solar_disc_in_ibl", true)
 		_set_sky_uniform_if_changed(mat, &"field_hemisphere", true)

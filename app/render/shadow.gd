@@ -7,6 +7,7 @@ extends RefCounted
 const Atmosphere := preload("res://render/atmosphere.gd")
 const Projected = preload("res://render/projected_shadow.gd")
 const AircraftShadowProxy = preload("res://render/aircraft_shadow_proxy.gd")
+const ContactPatch = preload("res://render/contact_patch.gd")
 const CookedCaster = preload("res://render/cooked_shadow_caster.gd")
 const ShadowSettings = preload("res://render/shadow_settings.gd")
 
@@ -152,6 +153,7 @@ static func unbind_model(shadow: MeshInstance3D) -> void:
 ## Cached Home geometry and callers without that context retain full collection.
 static func bind_model(shadow: MeshInstance3D, model: Node3D, shape: Dictionary = {}, proxy_context: Dictionary = {}, cue_override: String = "auto") -> void:
 	unbind_model(shadow)
+	ContactPatch.bind(shadow.get_parent(), model) # LGT-43: on every shadow route, with or without a cue
 	var policy := shadow.get_meta("shadow_cue_policy", null) as _CuePolicy
 	var mode := AircraftShadowProxy.requested()
 	if shape.is_empty():

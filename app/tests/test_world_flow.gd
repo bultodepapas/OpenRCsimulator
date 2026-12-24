@@ -46,7 +46,9 @@ func _initialize() -> void:
 	var stars: Node3D = holder.get_node_or_null("Stars")
 	_check("flowing session builds stars and lights at once", lights != null and stars != null)
 	_check("lights off in golden hour", lights != null and (is_zero_approx((lights.get_node("flood_west") as SpotLight3D).light_energy) if LandscapeOptions.enabled() else not (lights.get_node("flood_west") as SpotLight3D).visible))
-	_check("one tonemapper for the session (AgX from a 6° start)", env.tonemap_mode == Environment.TONE_MAPPER_AGX)
+	# LGT-25: natural light keeps ACES until the end of civil twilight.
+	var curve := Environment.TONE_MAPPER_ACES if Atmosphere.SkyLight.enabled else Environment.TONE_MAPPER_AGX
+	_check("one tonemapper for the session, from a 6° start", env.tonemap_mode == curve)
 	var mats := World.haze_materials(holder)
 	_check("haze materials found (ground and grass)", mats.size() >= 2, str(mats.size()))
 
@@ -60,7 +62,8 @@ func _initialize() -> void:
 	var night_el: float = Atmosphere.state.sun_elevation_deg
 	_check("golden hour reaches deep dusk", night_el < -6.0 and night_el < start_el, "%f -> %f" % [start_el, night_el])
 	_check("club lights on below 3°", lights.visible and (lights.get_node("flood_west") as SpotLight3D).light_energy > 0.0)
-	_check("tonemapper unchanged", env.tonemap_mode == Environment.TONE_MAPPER_AGX and Atmosphere.state.tonemapper == "agx")
+	_check("tonemapper unchanged", env.tonemap_mode == curve
+		and Atmosphere.state.tonemapper == ("aces" if Atmosphere.SkyLight.enabled else "agx"))
 	_check("haze materials follow the light", (mats[0] as ShaderMaterial).get_shader_parameter("sun_dir") == Atmosphere.sun_direction())
 	_check("environment follows the haze", env.fog_light_color.is_equal_approx(Color(Atmosphere.state.haze_lin.x, Atmosphere.state.haze_lin.y, Atmosphere.state.haze_lin.z).linear_to_srgb()))
 	var sun_light: DirectionalLight3D = built.sun

@@ -9,7 +9,7 @@ const ElectricSkin := preload("res://aircraft/stik_electric_skin.gd")
 const SharedSkin := preload("res://aircraft/procedural_skin.gd")
 const CustomSkin := preload("res://aircraft/custom_skin.gd")
 const PACKAGE_PROOF_PATH := "res://data/aircraft_models/package_proofs.json"
-const PACKAGE_PROOF_FORMAT := "openrc-aircraft-model-package v1"
+const PACKAGE_PROOF_FORMAT := "openrc-aircraft-model-package v2"
 const TEMP_ROOT := "user://aircraft-package-proof-tests"
 
 var _checks := 0
@@ -167,8 +167,9 @@ func _build_pack(temp_dir: String, case_name: String, marker: String, include_se
 	if case_name in ["deferred_glb", "deferred_porter_glb"]:
 		var family := "guaro3d-twin-porter" if case_name == "deferred_porter_glb" else "f4u-corsair-250"
 		var asset: Dictionary = _model_asset(family)
-		error = packer.add_file(_expected_proof_path(asset.path), ProjectSettings.globalize_path(asset.path))
-		_check("PCKPacker adds actual GLB proof: " + family, error == OK, error_string(error))
+		var receipt := Registry.package_receipt(asset.path, FileAccess.get_sha256(asset.path)).get_string_from_utf8()
+		error = packer.add_file(_expected_proof_path(asset.path), _write_source(temp_dir, case_name + "-receipt", receipt))
+		_check("PCKPacker adds the GLB receipt: " + family, error == OK, error_string(error))
 		if error != OK: return ""
 	error = packer.flush()
 	_check("PCKPacker flushes " + case_name, error == OK, error_string(error))
@@ -195,6 +196,9 @@ func _add_electric_proofs(packer: PCKPacker, temp_dir: String, case_name: String
 		var input := source if source.begins_with("res://") else ProjectSettings.globalize_path("res://").path_join("../" + source)
 		if case_name == "electric_changed_skin_proof" and source == ElectricSkin.SCRIPT_PATH:
 			input = _write_source(temp_dir, case_name + "-adapter", FileAccess.get_file_as_string(source) + "\n# changed proof\n")
+		if Registry.packages_receipt(source):
+			input = _write_source(temp_dir, case_name + "-" + source.sha256_text(),
+				Registry.package_receipt(source, FileAccess.get_sha256(source)).get_string_from_utf8())
 		var proof := Registry._expected_proof_path(source)
 		var error := packer.add_file(proof, ProjectSettings.globalize_path(input))
 		_check("pack contains electric model proof " + source, error == OK, error_string(error))
@@ -238,7 +242,16 @@ func _check_deferred_glb(family: String) -> void:
 	var errors := PackedStringArray()
 	var diagnostics: Array[Dictionary] = []
 	Registry._check_resource_record(asset, "$.asset", proofs, errors, diagnostics)
-	_check("packaged GLB proof verifies", errors.is_empty(), str(errors))
+	_check("packaged GLB receipt verifies", errors.is_empty(), str(errors))
+	_check("a packaged GLB receipt is not a copy of the model", FileAccess.get_file_as_bytes(proofs[asset.path]).size() < 512)
+	_check("a receipt cannot stand in for another model",
+		Registry.package_receipt(asset.path + ".glb", asset.sha256) != Registry.package_receipt(asset.path, asset.sha256))
+	var text_mode := asset.duplicate()
+	text_mode.hash_mode = "lf_text"
+	var mode_errors := PackedStringArray()
+	Registry._check_resource_record(text_mode, "$.asset", proofs, mode_errors, diagnostics)
+	_check("a GLB receipt requires the raw hash mode", not mode_errors.is_empty())
+	diagnostics.clear()
 	_check("checking provenance does not load an unselected paint", spy.loads == 0)
 	asset.sha256 = "0".repeat(64)
 	Registry._check_resource_record(asset, "$.asset", proofs, errors, diagnostics)

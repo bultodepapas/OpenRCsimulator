@@ -7,6 +7,27 @@ var _signature := PackedByteArray()
 var _offset_sign := 1.0
 var _static_layers_ready := false
 
+
+## Mobile cannot use a probe under this sky (4.8-beta2). It stores the picture whole but doubles it on reading, so the
+## lake was twice too bright by day. The picture is also taken without the night storage factor (world/stored_light.gd)
+## yet read with it, so light that carries the factor gets it twice: white water from sunset to night.
+static func usable(method: String) -> bool:
+	return method != "mobile"
+
+
+func _ready() -> void:
+	if not usable(RenderingServer.get_current_rendering_method()):
+		hide()
+
+
+## Without a probe the water mirrors the sky map. Where the world has no sky reflections, it mirrors the haze.
+func _sync_mirror(environment: Environment) -> void:
+	var haze := not visible and environment != null \
+		and environment.reflected_light_source == Environment.REFLECTION_SOURCE_DISABLED
+	if water_material.get_shader_parameter("mirror_haze") != haze:
+		water_material.set_shader_parameter("mirror_haze", haze)
+
+
 ## A paused sky edit can change clouds without changing any lighting uniform.
 ## Coalesce explicit edits with the ordinary lighting refresh on the next process.
 func request_refresh() -> void:
@@ -23,6 +44,7 @@ func sync_capture() -> void:
 		return
 	_sync_color_ambient(get_world_3d().environment,
 		RenderingServer.get_current_rendering_method() == "gl_compatibility")
+	_sync_mirror(get_world_3d().environment)
 	if not _static_layers_ready:
 		FieldReflection.mark_field(get_parent().get_parent(), get_parent().get_node("Water"))
 		_static_layers_ready = true

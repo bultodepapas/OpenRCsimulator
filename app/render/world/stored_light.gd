@@ -16,8 +16,10 @@ const SKY_GAIN := &"stored_gain"
 ## Keep the present power of two while exposure stays within this ratio of the fixed Day.
 const KEEP_BELOW := 1.7
 const KEEP_ABOVE := 0.6
-## Mobile multiplies emission by the factor as a 16-bit float, which ends at 65,504. One step more turns lit lenses black.
-const MAX_GAIN := 32768.0
+const MAX_GAIN := 16384.0
+## Mobile multiplies sky light by twice the factor and by its inverse as 16-bit floats. Those end at 65,504, and below
+## 1 / 16,384 an Apple M1 reads zero: the night fill went black. This keeps both ends one step or more away.
+const MAX_GAIN_MOBILE := 4096.0
 
 ## Off only for a comparison capture (tests/capture_lighting.gd --stored=0). Set it before a world is built.
 static var enabled := true
@@ -42,11 +44,11 @@ static func follow(environment: Environment) -> void:
 
 
 ## The power of two that brings `exposure` back near the fixed Day. It has hysteresis, so adaptation cannot flicker.
-static func gain_for(exposure: float, current: float) -> float:
+static func gain_for(exposure: float, current: float, most := MAX_GAIN) -> float:
 	var ratio := exposure / (Exposure.DAY * current)
 	if not is_finite(ratio) or ratio <= 0.0 or (ratio > KEEP_ABOVE and ratio < KEEP_BELOW):
 		return current
-	return clampf(pow(2.0, roundf(log(exposure / Exposure.DAY) / log(2.0))), 1.0, MAX_GAIN)
+	return clampf(pow(2.0, roundf(log(exposure / Exposure.DAY) / log(2.0))), 1.0, most)
 
 
 func attach(owner: WorldEnvironment) -> void:
@@ -68,38 +70,70 @@ func _before_draw() -> void:
 	var owner := _owner.get_ref() as WorldEnvironment
 	if owner == null or owner.environment == null:
 		return
-	var next := gain_for(owner.environment.tonemap_exposure, gain)
+	var method := RenderingServer.get_current_rendering_method()
+	var next := gain_for(owner.environment.tonemap_exposure, gain, MAX_GAIN_MOBILE if method == "mobile" else MAX_GAIN)
 	var changed := next != gain
 	if not changed and gain == 1.0:
 		return
 	gain = next
 	Exposure.stored = gain
 	if changed:
+		_refresh_sky(owner.environment)
 		if _attributes == null:
 			_attributes = CameraAttributesPractical.new()
 		_attributes.exposure_multiplier = gain
 		owner.camera_attributes = _attributes if gain != 1.0 else null
-	_push(owner.environment)
+	var twice := sky_reads_twice(method, owner.get_viewport().use_hdr_2d, gain)
+	_push(owner.environment, method, twice)
 	for entry: WeakRef in _followers:
 		var environment := entry.get_ref() as Environment
 		if environment != null:
-			_push(environment)
+			_push(environment, method, twice)
 
 
-func _push(environment: Environment) -> void:
+## Mobile keeps the sky's light map at half its value and doubles it again on reading. With camera attributes the engine
+## (4.8-beta2, render_scene_data_rd.cpp) also undoes the half itself, unless the scene image has 10 bits. Ours has 16
+## (viewport_color.gd), so sky light would come out twice as strong at every hour that uses the factor.
+static func sky_reads_twice(method: String, float_image: bool, factor: float) -> float:
+	return 2.0 if method == "mobile" and float_image and factor != 1.0 else 1.0
+
+
+## Mobile keeps that map in 10 bits from 0 to 2. By day the fill is some 40 steps of it, but at night less than one, and
+## the ground went black. The share of the fill to read from the map: the rest comes from the flat ambient colour, which
+## holds the same light without its direction.
+static func map_share(method: String, fill: float, factor: float) -> float:
+	return smoothstep(8.0, 24.0, fill * factor * 1023.0 / 2.0) if method == "mobile" else 1.0
+
+
+## The engine refreshes the sky's light map over several frames, and the roughest layer, which gives the fill, comes
+## last. After a step of the factor the fill would blink to half or double until then. Setting the material anew makes
+## the engine rebuild every layer in this frame.
+static func _refresh_sky(environment: Environment) -> void:
+	if environment.sky == null or environment.sky.sky_material == null or RenderingServer.get_rendering_device() == null:
+		return
+	if environment.ambient_light_source != Environment.AMBIENT_SOURCE_SKY \
+			and environment.reflected_light_source != Environment.REFLECTION_SOURCE_SKY:
+		return
+	RenderingServer.sky_set_material(environment.sky.get_rid(), RID())
+	RenderingServer.sky_set_material(environment.sky.get_rid(), environment.sky.sky_material.get_rid())
+
+
+func _push(environment: Environment, method := "", twice := 1.0) -> void:
 	var rid := environment.get_rid()
 	var energy := environment.background_energy_multiplier
 	var sky := environment.sky.sky_material as ShaderMaterial if environment.sky != null else null
 	if environment.background_mode == Environment.BG_SKY and sky != null:
 		# The engine applies the factor to sky light twice: when it stores the reflection map and when it reads it.
 		# So the sky shader brightens the light, and this energy cancels one of the two.
-		energy /= gain
-		if float(sky.get_shader_parameter(SKY_GAIN) if sky.get_shader_parameter(SKY_GAIN) != null else 1.0) != gain:
-			sky.set_shader_parameter(SKY_GAIN, gain)
+		var sky_gain := gain * twice
+		energy /= sky_gain
+		if float(sky.get_shader_parameter(SKY_GAIN) if sky.get_shader_parameter(SKY_GAIN) != null else 1.0) != sky_gain:
+			sky.set_shader_parameter(SKY_GAIN, sky_gain)
 	RenderingServer.environment_set_bg_energy(rid, energy, 1.0)
+	var fill := environment.ambient_light_color.srgb_to_linear().get_luminance() * environment.ambient_light_energy
 	RenderingServer.environment_set_ambient_light(rid, environment.ambient_light_color,
 		environment.ambient_light_source as RenderingServer.EnvironmentAmbientSource, environment.ambient_light_energy * gain,
-		environment.ambient_light_sky_contribution, environment.reflected_light_source as RenderingServer.EnvironmentReflectionSource)
+		environment.ambient_light_sky_contribution * map_share(method, fill, gain), environment.reflected_light_source as RenderingServer.EnvironmentReflectionSource)
 	RenderingServer.environment_set_fog(rid, environment.fog_enabled, environment.fog_light_color,
 		environment.fog_light_energy * gain, environment.fog_sun_scatter, environment.fog_density, environment.fog_height,
 		environment.fog_height_density, environment.fog_aerial_perspective, environment.fog_sky_affect,

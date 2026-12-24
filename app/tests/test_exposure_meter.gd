@@ -25,13 +25,13 @@ func _initialize() -> void:
 
 func _run() -> void:
 	# LGT-22: natural light puts 23% more light under a high sun and less under a low one, where the bright horizon
-	# keeps the eye from opening further (METER_SKY_MAX).
+	# keeps the eye from opening further. Golden hour is darker on purpose (METER_TABLE_NATURAL).
 	var natural: bool = SkyState.SkyLight.enabled
 	for row: Array in TARGETS:
 		var state := _sky(row[0], row[1])
 		var grey := _grey(state, float(state.exposure))
 		_check("grey card with the sun at %s°, moon at %s°" % [row[0], row[1]], 
-			grey >= row[2] * (0.9 if natural else 1.0) and grey <= row[3] * (1.1 if natural else 1.0), "%.4f" % grey)
+			grey >= row[2] * ((0.75 if row[0] == 5.0 else 0.9) if natural else 1.0) and grey <= row[3] * (1.1 if natural else 1.0), "%.4f" % grey)
 	_curve()
 	_card()
 	_every_hour_every_sky()

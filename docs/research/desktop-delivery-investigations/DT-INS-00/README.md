@@ -100,14 +100,16 @@ Measured on the v0.6.15 macOS PCK and on a Linux pack exported from the working 
 | --- | ---: | --- |
 | [One copy of each embedded texture](../../../../app/addons/scene_texture_dedup/post_import.gd) per imported scene | −486 MB | None. All 40 affected scenes compare equal in nodes, meshes, materials and texture bytes |
 | [Kit models recompressed](../../../../tools/skins/compact_kits.py) | −51 MB | None. The expanded `.blend` files are identical |
+| [Receipts instead of GLB copies](../../../aircraft/model-packages.md#regenerate-and-verify) in the package proofs | −302 MB | None. All 18 airplane families and every livery verify and load from the exported pack |
 
 **The Corsair was large for a different reason than the first study assumed.** Its mesh is about 8 MB per scheme. Godot 4.8-beta2 builds a new Basis Universal texture for every material slot, so a GLB with 6 textures became a scene with 28. The repeats also took load time and video memory. That saving has not been measured in the running game.
 
-**Result.** The exported payload deflates to 1.63 GB, for a ZIP of about 1.67 GB with the executable. Content added since v0.6.15 costs 127 MB, so without these steps the next ZIPs would have reached about 2.21 GB, over the limit. [Export](../../../../app/export.sh) now refuses a scene with repeated textures.
+**Result.** The exported Linux payload went from 2,642 MB to 2,162 MB unpacked with the last step, and deflates to 1.33 GB, for a ZIP of about 1.37 GB with the executable. Content added since v0.6.15 costs 127 MB, so without these steps the next ZIPs would have reached about 2.21 GB, over the limit. These are local packs. The three release ZIPs have not been built yet. [Export](../../../../app/export.sh) now refuses a scene with repeated textures.
+
+**Saved Workshop builds.** The receipts changed `model_registry.gd`, whose hash is part of the MoonRunner X99 and electric Stik manifests. [Model lineage](../../../../app/workshop/model_lineage.gd) keeps builds pinned to the earlier manifests usable. Nine builds saved with the v0.6.15 code (stock, painted and lit, for those two and the Ugly Stik as control) behaved the same before and after: they open, ask for the appearance review and then compile to the same aircraft, in the source tree and in the exported pack. The review itself is not new. The lighting work since v0.6.15 already asks for it on every aircraft, and bundles exported by v0.6.15 are refused for the same reason.
 
 **What remains**
 
-- **Package proofs, about 300 MB.** The runtime only hashes the packaged GLB copies, so a digest would do. The change edits `model_registry.gd`, whose hash is part of the MoonRunner X99 and electric Stik manifests. Workshop builds saved for those two aircraft pin the manifest and would stop matching. It needs a compatibility rule first.
 - **Corsair schemes** still repeat 70 MB of geometry and 36 MB of textures between files.
 - **Unused files are a small factor.** A search that follows scene dependencies left about 10 MB without a literal reference, and most of that is loaded through composed paths. The likely exceptions are the individual people GLBs behind `club_pit_crew.res` (2.3 MB) and `openrc_fpv5_frame.glb` (1.0 MB). Confirm them with their owners before excluding them.
 
@@ -118,7 +120,7 @@ Measured on the v0.6.15 macOS PCK and on a Linux pack exported from the working 
 - The Windows and Linux PCKs were not inventoried separately. Their sizes match the macOS PCK within 3%.
 - In the per-group table the two compressed figures for textures agree to 0.1 MB. That fits data that is part flat and part incompressible, but it was not examined further.
 - No Inno Setup, MSIX or disk image was built, so installer sizes are estimates from the `zstd` proxy.
-- The reason the Corsair schemes are full copies, and whether proofs can become digests, were not investigated. Those are questions for their owners.
+- The reason the Corsair schemes are full copies, and whether proofs can become digests, were not investigated in the first study. Those are questions for their owners.
 - Web facts come from one reading pass. Unverified items: Store availability in Colombia, Store certification of this game's mixed asset terms, SignPath's view of assets, `Open Anyway` for ad-hoc apps on macOS 26, the itch app's quarantine behaviour, and Inno's maximum dictionary size on the pinned version.
 
 ## Sources

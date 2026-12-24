@@ -83,11 +83,20 @@ const LUX_PER_UNIT := 100000.0
 ## moon. At dusk the ground gets little light while that band stays bright, so this limit sets the exposure there and
 ## keeps the colours of the sunset. Light from lamps has no such band, so a floodlit field is not held down.
 const METER_SKY_MAX := 2.6
+## LGT-25, under natural light (sky_light.gd): a darker field at golden hour, so the sky keeps its colour and the sun its
+## disc. A lower METER_SKY_MAX does that too, but then the field dips at 5 degrees and brightens as the sun sinks.
+const METER_TABLE_NATURAL: Array[Vector2] = [Vector2(117700.0, 0.127), Vector2(37500.0, 0.06), Vector2(16000.0, 0.044),
+	Vector2(7000.0, 0.043), Vector2(500.0, 0.038), Vector2(80.0, 0.031), Vector2(8.0, 0.023), Vector2(1.0, 0.018),
+	Vector2(0.26, 0.0165), Vector2(0.0029, 0.003)]
+const METER_SKY_MAX_NATURAL := 2.1
 const ADAPT_MAX_GAIN := 2.0e6 # a moonless night asks for 0.96e6, and for 1.39e6 under natural light
 ## Below this sun elevation the tonemapper is AgX (FW-26): Godot's AgX (allenwp curve: sigmoid toe, Reinhard-like
 ## shoulder) has no black point, unlike its ACES fit, which renders linear values under ~0.002 black, and it rolls off
 ## floodlights instead of clipping them. Day keeps ACES, chosen for readability by measurement in L1b.
 const AGX_BELOW_SUN_DEG := -1.0
+## LGT-25, under natural light: one height for held and flowing time, the end of civil twilight. ACES keeps the colours
+## of sunset and blue hour, where AgX greys them. At night ACES would lose a quarter of the sky to black.
+const AGX_BELOW_SUN_NATURAL_DEG := -6.0
 
 ## Ambient light. Godot 4.7.2 Compatibility renders the sky's radiance cubemap already multiplied by the exposure
 ## (drivers/gles3/shaders/sky.glsl, cubemap pass), and scene.glsl decodes it as ambient and multiplies by the
@@ -257,17 +266,22 @@ static func _moon(sky: Dictionary) -> Dictionary:
 		earthshine = 0.0, sun_dir = Vector3.ZERO, lunar = {}}
 
 
+## The tone curve for a sun height. `limit`: today's height, which is another one for a flowing start.
+static func tonemapper_for(sun_elevation_deg: float, limit := AGX_BELOW_SUN_DEG) -> String:
+	return "agx" if sun_elevation_deg < (AGX_BELOW_SUN_NATURAL_DEG if SkyLight.enabled else limit) else "aces"
+
+
 ## Exposure relative to the calibrated Day for `ground` light on level ground and a brightest sky band of `sky` radiance
 ## (scene units). See METER_TABLE and METER_SKY_MAX.
 ## `lamps`: the part of `ground` that comes from lamps.
 static func meter_gain(ground: float, sky: float, lamps := 0.0) -> float:
 	var day := float(Spec.ATMOSPHERE.exposure)
 	var lux := maxf(ground, 1e-30) * LUX_PER_UNIT
-	var grey := _meter_grey(METER_TABLE, lux)
+	var grey := _meter_grey(METER_TABLE_NATURAL if SkyLight.enabled else METER_TABLE, lux)
 	if lamps > 0.0:
 		grey = lerpf(grey, _meter_grey(METER_LAMP_TABLE, lux), minf(lamps / ground, 1.0))
 	var wanted := grey / (METER_GREY * lux / LUX_PER_UNIT * day)
-	return clampf(minf(wanted, METER_SKY_MAX / (maxf(sky, 1e-30) * day)), 1.0, ADAPT_MAX_GAIN)
+	return clampf(minf(wanted, (METER_SKY_MAX_NATURAL if SkyLight.enabled else METER_SKY_MAX) / (maxf(sky, 1e-30) * day)), 1.0, ADAPT_MAX_GAIN)
 
 
 static func _meter_grey(table: Array[Vector2], lux: float) -> float:
@@ -463,5 +477,5 @@ static func state(sky: Dictionary, moon_config: Dictionary = {}) -> Dictionary:
 		moon_config = moon_config.duplicate(),
 		shadow_strength = shadow,
 		lst_deg = sky.lst_deg,
-		tonemapper = "agx" if sun_el < AGX_BELOW_SUN_DEG else "aces",
+		tonemapper = tonemapper_for(sun_el),
 	}

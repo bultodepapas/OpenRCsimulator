@@ -3,7 +3,8 @@ extends RefCounted
 const Manifest := preload("res://aircraft/model_manifest.gd")
 const MANIFEST_ROOT := "res://data/aircraft_models/"
 const PACKAGE_PROOF_PATH := "res://data/aircraft_models/package_proofs.json"
-const PACKAGE_PROOF_FORMAT := "openrc-aircraft-model-package v1"
+const PACKAGE_PROOF_FORMAT := "openrc-aircraft-model-package v2"
+const PACKAGE_RECEIPT_FORMAT := "openrc-aircraft-source-receipt v1"
 const PACKAGE_PROOF_ROOT := "res://data/aircraft_models/proofs/"
 const TEXT_HASH := "lf_text"
 const BINARY_HASH := "raw"
@@ -349,9 +350,7 @@ static func _dependency_role(resource: String, manifest: Dictionary) -> String:
 static func _check_authoring_record(record: Dictionary, path: String, proofs: Dictionary, errors: PackedStringArray, diagnostics: Array[Dictionary]) -> void:
 	var source_path := str(record.get("path", ""))
 	if not proofs.is_empty():
-		var proof_path := _proof_for(source_path, proofs, path, errors, diagnostics)
-		if proof_path.is_empty(): return
-		_check_record_hash(proof_path, str(record.get("hash_mode", "")), str(record.get("sha256", "")), path, errors, diagnostics)
+		_check_packaged_record(record, path, proofs, errors, diagnostics)
 		return
 	var absolute := _authoring_file(source_path)
 	if absolute.is_empty() or not FileAccess.file_exists(absolute):
@@ -373,15 +372,39 @@ static func _check_resource_record(record: Dictionary, path: String, proofs: Dic
 			if not source_path.ends_with(".glb") and ResourceLoader.load(source_path) == null:
 				_fail(errors, diagnostics, "MODEL_PACKAGED_RESOURCE_LOAD", path + ".path", "packaged runtime resource failed to load: " + source_path)
 				return
-		var proof_path := _proof_for(source_path, proofs, path, errors, diagnostics)
-		if proof_path.is_empty(): return
-		_check_record_hash(proof_path, str(record.get("hash_mode", "")), str(record.get("sha256", "")), path, errors, diagnostics)
+		_check_packaged_record(record, path, proofs, errors, diagnostics)
 		return
 	var absolute := _resource_file(source_path)
 	if absolute.is_empty() or not FileAccess.file_exists(absolute):
 		_fail(errors, diagnostics, "MODEL_DEPENDENCY_MISSING", path + ".path", "bundled dependency is missing: " + source_path)
 		return
 	_check_record_hash(absolute, str(record.get("hash_mode", "")), str(record.get("sha256", "")), path, errors, diagnostics)
+
+
+## A packaged proof is the source itself, except for a GLB: the package already ships its imported scene, so the
+## exporter records a receipt of the source it hashed instead of a second copy of the model.
+static func _check_packaged_record(record: Dictionary, path: String, proofs: Dictionary, errors: PackedStringArray, diagnostics: Array[Dictionary]) -> void:
+	var source_path := str(record.get("path", ""))
+	var hash_mode := str(record.get("hash_mode", ""))
+	var expected := str(record.get("sha256", ""))
+	var proof_path := _proof_for(source_path, proofs, path, errors, diagnostics)
+	if proof_path.is_empty(): return
+	if not packages_receipt(source_path):
+		_check_record_hash(proof_path, hash_mode, expected, path, errors, diagnostics)
+	elif hash_mode != BINARY_HASH:
+		_fail(errors, diagnostics, "MODEL_HASH_MODE_UNKNOWN", path + ".hash_mode", "a packaged GLB receipt requires the raw hash mode")
+	elif FileAccess.get_file_as_bytes(proof_path) != package_receipt(source_path, expected):
+		_fail(errors, diagnostics, "MODEL_HASH_MISMATCH", path + ".sha256", "package receipt does not match the pinned source " + source_path)
+
+
+static func packages_receipt(source_path: String) -> bool:
+	return source_path.ends_with(".glb")
+
+
+## The exact proof bytes for a GLB whose exported source had this SHA-256. Naming the source stops a receipt from
+## standing in for another model.
+static func package_receipt(source_path: String, sha256: String) -> PackedByteArray:
+	return (PACKAGE_RECEIPT_FORMAT + "\n" + source_path + "\n" + sha256 + "\n").to_utf8_buffer()
 
 
 static func _check_record_hash(absolute: String, hash_mode: String, expected: String, path: String, errors: PackedStringArray, diagnostics: Array[Dictionary]) -> void:

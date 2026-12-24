@@ -3,6 +3,7 @@ extends RefCounted
 ## Call only from an explicit Workshop action; save the result as a separate build.
 
 const Presentation := preload("res://workshop/presentation.gd")
+const ModelLineage := preload("res://workshop/model_lineage.gd")
 const REPORT_FORMAT := "openrc-aircraft-presentation-rebind"
 const REPORT_VERSION := 1
 
@@ -33,7 +34,8 @@ static func propose(profile_value: Variant, current_bindings_value: Variant) -> 
 	var new_pins: Dictionary = current_profile.get("binding", {})
 	if str(old_pins.get("visual_family", "")) != str(new_pins.get("visual_family", "")):
 		return _failure("Rebinding cannot change the aircraft visual family.")
-	if str(old_pins.get("model_manifest_sha256", "")) != str(new_pins.get("model_manifest_sha256", "")):
+	if not ModelLineage.same_model(str(new_pins.get("visual_family", "")),
+			str(old_pins.get("model_manifest_sha256", "")), str(new_pins.get("model_manifest_sha256", ""))):
 		return _failure("Rebinding cannot change the physical model manifest.")
 	if str(old_pins.get("slots_sha256", "")) == str(new_pins.get("slots_sha256", "")):
 		return _failure("Presentation profile already matches the current companion.")
@@ -128,7 +130,8 @@ static func propose_stock_lighting(profile_value: Variant, current_bindings_valu
 	var new_pins: Dictionary = current_profile.get("binding", {})
 	if str(old_pins.get("visual_family", "")) != str(new_pins.get("visual_family", "")):
 		return _failure("Stock lighting cannot change the aircraft visual family.")
-	if str(old_pins.get("model_manifest_sha256", "")) != str(new_pins.get("model_manifest_sha256", "")):
+	if not ModelLineage.same_model(str(new_pins.get("visual_family", "")),
+			str(old_pins.get("model_manifest_sha256", "")), str(new_pins.get("model_manifest_sha256", ""))):
 		return _failure("Stock lighting cannot change the physical model manifest.")
 
 	var pins_changed := old_pins != new_pins

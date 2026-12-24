@@ -2,9 +2,10 @@
 ## One command, one fresh directory. Rendered runs only; nothing here steps the simulation.
 ##
 ##   godot --path app --rendering-method gl_compatibility --script res://tests/capture_lighting.gd -- \
-##       --out=/abs/new-dir [--times=day,night] [--subjects=field,lamps,crash,mt8-bisonte] [--size=1920x1080] [--sun=2] [--stored=0] [--views=shelter,gate]
+##       --out=/abs/new-dir [--times=day,night] [--subjects=field,lamps,crash,mt8-bisonte] [--size=1920x1080] [--sun=2] [--stored=0] [--views=shelter,gate] [--tone=agx:1.45]
 ##
 ## `--views=` limits the `lamps` subject to the named pictures.
+## `--tone=aces`, `agx` or `agx:<contrast>` holds one tone curve at every hour (LGT-25).
 ## `--sun=2` is the control: it doubles the direct light, and the card readings must report it.
 ## `--stored=0` turns off the factor that Forward+ and Mobile store night light with (render/world/stored_light.gd).
 ## Apart from bands in very dark areas, both images must match. A difference means a light source missed the factor.
@@ -50,6 +51,7 @@ const NEAR_WHITE := 250
 const NEAR_BLACK := 3
 
 var _out := ""
+var _tone := PackedStringArray() # "aces", "agx" or "agx:<contrast>"
 var _size := Vector2i(1920, 1080)
 var _sun_scale := 1.0
 var _views: Array = [] # empty = all
@@ -85,6 +87,7 @@ func _run() -> void:
 			"subjects": subjects = Array(kv[1].split(","))
 			"views": _views = Array(kv[1].split(","))
 			"sun": _sun_scale = float(kv[1])
+			"tone": _tone = kv[1].split(":")
 			"stored": World.StoredLight.enabled = kv[1] != "0"
 			"size":
 				var wh := kv[1].split("x")
@@ -137,9 +140,7 @@ func _field(time: String, subject: String) -> void:
 		flight.free()
 		return
 	flight.process_mode = Node.PROCESS_MODE_DISABLED
-	# The field lamps follow exposure in their own _process. Frozen with the flight they would keep a night limit.
-	for node: Node in flight.find_children("AirfieldLighting", "", true, false):
-		node.process_mode = Node.PROCESS_MODE_ALWAYS
+	_keep_running(flight)
 	flight.recorder.detach()
 	flight.set_overlays_visible(false)
 	for layer: Node in flight.find_children("*", "CanvasLayer", true, false):
@@ -148,6 +149,10 @@ func _field(time: String, subject: String) -> void:
 	var pose := flight._pose_of(flight.session.sim.state)
 	flight._render_pose(pose, flight.session.surfaces(), 0.0)
 	flight._sun.light_energy *= _sun_scale
+	if not _tone.is_empty(): # LGT-25: one tone curve at every hour, for comparison
+		flight._env.tonemap_mode = Environment.TONE_MAPPER_AGX if _tone[0] == "agx" else Environment.TONE_MAPPER_ACES
+		if _tone.size() > 1:
+			flight._env.tonemap_agx_contrast = float(_tone[1])
 	var out := {}
 	var at: Vector3 = pose.pos
 	if subject != "field":
@@ -266,6 +271,14 @@ func _crash(time: String, flight: Flight, at: Vector3) -> Dictionary:
 	return out
 
 
+## The field lamps follow exposure in their own _process, and soft contacts the vehicle. Frozen with the session, the
+## lamps would keep a night limit and the contacts would stay hidden.
+func _keep_running(session: Node) -> void:
+	for kind: String in ["AirfieldLighting", "ContactPatch*"]:
+		for node: Node in session.find_children(kind, "", true, false):
+			node.process_mode = Node.PROCESS_MODE_ALWAYS
+
+
 func _truck(time: String, id: String) -> void:
 	_select(time)
 	var scene: Node = load(GROUND_SCENE).new()
@@ -280,6 +293,7 @@ func _truck(time: String, id: String) -> void:
 		return
 	scene._process(0.0)
 	scene.process_mode = Node.PROCESS_MODE_DISABLED
+	_keep_running(scene)
 	for layer: Node in scene.find_children("*", "CanvasLayer", true, false):
 		(layer as CanvasLayer).visible = false
 	var vehicle: Node3D = scene.visual.root

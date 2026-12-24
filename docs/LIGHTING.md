@@ -53,6 +53,21 @@ Every airplane, helicopter, multirotor, airship and truck session builds its out
 4. [world.gd](../app/render/world/world.gd) adapts exposure to the current view and publishes it to shaders as `world_exposure`.
 5. Each lamp owner sets its own lights. See [local lights](#local-lights).
 
+## Natural light (not the default yet)
+
+`OPENRC_NATURAL_LIGHT=on` starts the game with the daylight that [Phase B](plans/dynamic-lighting.md#phase-b--believable-daylight) is building. The rest of this page describes the default light. With the switch on:
+
+| Subject | What changes |
+| --- | --- |
+| Light from the sky | Calculated from the sky that is drawn: zenith, haze, glow and cloud decks. High and Mobile read it by direction, and the lower half is the sunlit field, so a belly gets the light that the ground returns. Compatibility gets the same amount as one flat colour |
+| Sun | 1.56 times stronger, so level ground at noon keeps about the same total. Sunlit ground is about four times as bright as its shadow |
+| Clouds | Closed decks take away the sun and its shadow. Fixed Day adapts its exposure to a heavy card |
+| Contact | A soft patch of missing sky light under vehicles, people, cars and parked aircraft, on every renderer |
+| Reflections | On for Mobile at every hour. Still off on Compatibility at Field World times, so bare metal is black there |
+| Exposure and tone curve | A slightly darker field at golden hour. ACES until the sun is 6° below the horizon, then AgX, for held and flowing time |
+
+[sky_light.gd](../app/render/world/sky_light.gd) holds the sky's light, [contact_patch.gd](../app/render/contact_patch.gd) the contact. [Results and pictures](research/dynamic-lighting/phase-b-2026-12-24.md)
+
 ## Units
 
 **One scene unit is 100,000 lux.** The value is stored as `conversion` in [lights.json](../app/data/fields/lights.json). It gives three rules:
@@ -84,7 +99,7 @@ Exposure is calculated, not measured from the image. Godot's automatic exposure 
 
 ### Night light on High and Mobile
 
-Forward+ and Mobile store light in a 16-bit image first and apply exposure later. A full-moon sky is only a few steps above zero in that image, so it broke into bands. [stored_light.gd](../app/render/world/stored_light.gd) fixes this: at low light it stores everything brighter by a power of two, up to 32,768, and divides exposure by the same number. Day is stored as before. Compatibility applies exposure first and never needs it.
+Forward+ and Mobile store light in a 16-bit image first and apply exposure later. A full-moon sky is only a few steps above zero in that image, so it broke into bands. [stored_light.gd](../app/render/world/stored_light.gd) fixes this: at low light it stores everything brighter by a power of two, up to 16,384 (4,096 on Mobile, whose shader uses 16-bit floats), and divides exposure by the same number. Day is stored as before. Compatibility applies exposure first and never needs it.
 
 The picture stays the same only if **every** light uses the factor:
 
@@ -95,6 +110,8 @@ The picture stays the same only if **every** light uses the factor:
 | Unshaded shaders | `encode_for_engine()` in [engine_srgb.gdshaderinc](../app/render/world/engine_srgb.gdshaderinc) |
 | Shaded shaders that glow | `encode_lit_for_engine()` in the same file. Using the other one applies the factor twice |
 | Shaded shaders that read the scene image | Multiply the sample by `EXPOSURE` |
+
+Mobile also keeps the sky's light map in 10 bits, which is too coarse at night. There the fill fades to the flat ambient colour, which holds the same light without its direction.
 
 After adding a shader that makes its own light, run the [stored-light check](tools/graphics.md#lighting-reference-set). The ray-tracing engine build does not use the factor yet, so its night skies still show bands.
 
@@ -107,6 +124,8 @@ After adding a shader that makes its own light, run the [stored-light check](too
 | High with [Photographic daylight](VISUAL-QUALITY-PLAN.md#photographic-daylight) | 56% sky by direction, 44% fill colour, plus light returned by neutral ground | The same with the sun above 6°, fading out by 2°. Weaker under heavy cloud |
 
 A flat colour lights the belly and the back of an aircraft equally, so shapes lose depth.
+
+**The club lake** mirrors its surroundings through a reflection probe, except on Mobile. There the engine doubles a probe's light, and the night factor would apply twice. The lake mirrors the sky map instead, or the haze at Field World times ([lake_reflection.gd](../app/render/lake/lake_reflection.gd)).
 
 Reflections come from the sky only. Trials for the runway and the lake are off by default. [Runway trial](VISUAL-QUALITY-PLAN.md#runway-reflections)
 

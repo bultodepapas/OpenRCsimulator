@@ -35,7 +35,9 @@ func _initialize() -> void:
 			elif typeof(value) == TYPE_FLOAT:
 				_check("scalar unchanged %s at %s" % [key, elevation], absf(value - float(old)) <= maxf(1e-15, absf(float(old)) * 0.000002))
 			else:
-				_check("source/mode unchanged", value == old)
+				# LGT-25: natural light keeps ACES until the sun is 6 degrees down.
+				var expected: Variant = SkyState.tonemapper_for(elevation) if key == "tonemapper" and SkyState.SkyLight.enabled else old
+				_check("source/mode unchanged", value == expected)
 		_check("deterministic state", state == SkyState.state(row.sky))
 		if elevation == 0.5:
 			_check("sunset zenith is cooler than red horizon sunlight", state.zenith_lin.z > state.zenith_lin.x and state.light_color.r > state.light_color.b)

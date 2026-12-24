@@ -21,7 +21,7 @@ const STIK_LEGACY_PAINT_IDENTITY := "2ef3a67e9501f9f85c80f795303ac8cd49f3449563d
 const STIK_CURRENT_PAINT_IDENTITY := "7a266dac7cf607e9211fd86215c714902288f48f405e8552e0622556f447a6e7"
 # The film bake preserves the distributed electric kit UVs and all covering pixels.
 const ELECTRIC_STIK_TEMPLATE_IDENTITY := "1bbbc6972fb9c65b9308f04bdb57926fccd74403c002284584133c424fd0c30a"
-const ELECTRIC_STIK_CURRENT_PAINT_IDENTITY := "34b6768cd84cf8afed5d6c10b3edc89333ac9cb1f4ce281e5eedbf5069c946d9"
+const ELECTRIC_STIK_CURRENT_PAINT_IDENTITY := "e49879a13dd540d0e607a41ae65ce0c2181ae1ad0fbf2a007cc008b3e31ba666"
 const EXTRA_LEGACY_PAINT_IDENTITY := "7140c5cd31758a880f955bb13016a300847aee448e24692d2dd1b0cea00478d6"
 # 2026-11-18: the e300-07..13 cowl, gear and fitting details (from 273a7e4c0) add paint surfaces (canopy frame,
 # cowl face and lips, which now carry the (y, z) UVs the adapter keeps) and refine others, 14 -> 17. The Extra's

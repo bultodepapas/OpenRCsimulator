@@ -428,7 +428,7 @@ static func _build_environment_stage(context: Dictionary) -> void:
 	_replace_flow({})
 	if flowing:
 		var start_el: float = Atmosphere.state.sun_elevation_deg
-		Atmosphere.state.tonemapper = "agx" if start_el < FLOW_AGX_BELOW_SUN_DEG else "aces"
+		Atmosphere.state.tonemapper = SkyState.tonemapper_for(start_el, FLOW_AGX_BELOW_SUN_DEG)
 	# FW-31…34: keep default-field fixtures available for a manual daytime switch as well as dusk flow.
 	var lights := {}
 	var upgraded_lights: bool = LandscapeOptions.enabled() and field.get("id", "") == "default"
@@ -713,7 +713,7 @@ static func refresh_presentation(parent: Node, field_node: Node3D, world: Dictio
 		candidate_state = SkyState.state(Ephemeris.sky(selected_conditions.when), selected_moon)
 		flowing = float(selected_conditions.get("time_scale", 0.0)) > 0.0
 		if flowing:
-			candidate_state.tonemapper = "agx" if float(candidate_state.sun_elevation_deg) < FLOW_AGX_BELOW_SUN_DEG else "aces"
+			candidate_state.tonemapper = SkyState.tonemapper_for(float(candidate_state.sun_elevation_deg), FLOW_AGX_BELOW_SUN_DEG)
 
 	var previous_state: Dictionary = Atmosphere.state
 	if scenery.is_empty():

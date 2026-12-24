@@ -24,7 +24,7 @@
     },
     {
       "path": "res://aircraft/model_registry.gd",
-      "sha256": "2780fd6fe0561c4a6e1ec386ca76f62165cf9f019da059f027bcf6ab5a5526bd"
+      "sha256": "1c36b9cc90550e36da8b005b6c3423db90e08cb1a20f1957a0b0337606c7f684"
     },
     {
       "path": "res://aircraft/overlay_source_proof.gd",

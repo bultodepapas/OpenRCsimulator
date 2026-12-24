@@ -36,6 +36,8 @@ uniform sampler2D screen_texture : hint_screen_texture, repeat_disable, filter_l
 uniform sampler2D depth_texture : hint_depth_texture, repeat_disable, filter_nearest;
 // Optional native High capture; the normal probe path stays active by default.
 uniform bool planar_reflection_enabled = false;
+// Mirror the haze near the horizon where neither a probe nor the sky map can be used (lake_reflection.gd).
+uniform bool mirror_haze = false;
 // The adapter supplies linear HDR, not an sRGB/display-referred image.
 uniform sampler2D reflection_texture : repeat_disable, filter_linear;
 
@@ -238,6 +240,9 @@ void fragment() {
 			vec2(0.001), vec2(0.999));
 		// Replace environment radiance, retaining the engine's Fresnel and direct sun.
 		RADIANCE = vec4(texture(reflection_texture, reflection_uv).rgb, 1.0);
+	} else if (mirror_haze) {
+		vec3 mirrored = reflect(-normalize(VIEW), wave_normal_view);
+		RADIANCE = vec4((haze_lin + lobe_term(mat3(INV_VIEW_MATRIX) * mirrored)) / EXPOSURE, 1.0);
 	}
 
 	float shore_band = 1.0 - smoothstep(shore_foam_start_m, shore_foam_end_m, max(shore_distance_m, 0.0));

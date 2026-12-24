@@ -1,4 +1,5 @@
-## AS-09: preserve verified physical-model and presentation authoring bytes in exported packages.
+## AS-09: preserve verified physical-model and presentation authoring bytes in exported packages. GLB sources are
+## recorded as SHA-256 receipts, because the package already carries their imported scenes.
 ## These proofs identify exporter inputs; they do not claim byte identity with platform artifacts.
 @tool
 extends EditorExportPlugin
@@ -102,9 +103,12 @@ func _export_begin(_features: PackedStringArray, _is_debug: bool, _path: String,
 			_fail_export("Cannot export missing aircraft source proof: " + source)
 			return
 		var proof: String = registry._expected_proof_path(source)
+		# A GLB already ships as its imported scene; a receipt of the bytes read here replaces a second copy of the model.
+		if registry.packages_receipt(source):
+			bytes = registry.package_receipt(source, _sha256(bytes))
 		add_file(proof, bytes, false)
 		model_files[source] = proof
-	add_file(MODEL_MARKER, (JSON.stringify({format = "openrc-aircraft-model-package v1", files = model_files}, "\t", true) + "\n").to_utf8_buffer(), false)
+	add_file(MODEL_MARKER, (JSON.stringify({format = registry.PACKAGE_PROOF_FORMAT, files = model_files}, "\t", true) + "\n").to_utf8_buffer(), false)
 	var presentation_files := _collect_presentation_proofs(presentation_families, presentation_proof_version)
 	if not bool(presentation_files.get("ok", false)):
 		_fail_export("Cannot export presentation proofs: " + str(presentation_files.get("error", "invalid closed source set")))
@@ -139,6 +143,13 @@ func _collect_presentation_proofs(family_sources: Dictionary, version: int) -> D
 		add_file(proof_path, bytes, false)
 		files[source_path] = proof_path
 	return {"ok": true, "files": files}
+
+
+static func _sha256(bytes: PackedByteArray) -> String:
+	var context := HashingContext.new()
+	context.start(HashingContext.HASH_SHA256)
+	context.update(bytes)
+	return context.finish().hex_encode()
 
 
 func _fail_export(message: String) -> void:

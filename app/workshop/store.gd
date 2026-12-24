@@ -3,6 +3,7 @@ extends RefCounted
 ## All writes stay under user:// so shipped aircraft resources remain read-only.
 
 const WorkshopDescriptor = preload("res://workshop/descriptor.gd")
+const ModelLineage = preload("res://workshop/model_lineage.gd")
 const WorkshopDependencies = preload("res://workshop/dependencies.gd")
 const WorkshopCompiler = preload("res://workshop/compiler.gd")
 const AirshipFamily = preload("res://workshop/airship_family.gd")
@@ -1092,7 +1093,8 @@ static func _resolve_customization_bindings(base_id: String, descriptor: Diction
 			return {"ok": false, "missing": false,
 				"errors": PackedStringArray(["Customization bindings do not match the pinned Workshop visual family."])}
 		if physical_presentation.has("model_manifest_sha256") \
-				and physical_presentation["model_manifest_sha256"] != bindings.get("model_manifest_sha256", ""):
+				and not ModelLineage.same_model(str(bindings.get("visual_family", "")),
+					str(physical_presentation["model_manifest_sha256"]), str(bindings.get("model_manifest_sha256", ""))):
 			return {"ok": false, "missing": false,
 				"errors": PackedStringArray(["Customization bindings do not match the pinned Workshop model manifest."])}
 	return {"ok": true, "errors": PackedStringArray(), "bindings": bindings}

@@ -2,7 +2,7 @@
 
 **TPD.** Fit a small pod under an airplane, load one to twelve toy parachutists, and drop them with one key on a pass. Each toy leaves with the airplane's motion, opens and drifts in the field's real wind. It may land on the grass, float on the lake, sit on a roof or hang in a tree, and it stays there so the pilot can fly back and find it.
 
-**Status, 23 December 2026: built on `main`. The current version is checked on Linux and Windows, an earlier one also on macOS. It stays experimental until a pilot approves it.** [How to use it, and where the code is](../TOY-PARACHUTES.md). [ROADMAP](../../ROADMAP.md) owns priority. The [first version](https://github.com/bultodepapas/OpenRCsimulator/tree/39847e4b1ca1240a1f2e5d65ff63f578c63692dd) on `feature/toy-parachute-drop` is history: never merge it.
+**Status, 23 December 2026: built on `main`. The current version is checked on Linux and Windows. On macOS its tests pass with the GDScript physics; the native library was only checked for an earlier version. It stays experimental until a pilot approves it.** [How to use it, and where the code is](../TOY-PARACHUTES.md). [ROADMAP](../../ROADMAP.md) owns priority. The [first version](https://github.com/bultodepapas/OpenRCsimulator/tree/39847e4b1ca1240a1f2e5d65ff63f578c63692dd) on `feature/toy-parachute-drop` is history: never merge it.
 
 | Phase | State | Still open |
 | --- | --- | --- |
@@ -15,29 +15,39 @@
 | 16 Fleet | Done: 17 airplanes have a pod, 3 refuse with a reason | |
 | 17 Trees, roofs, water | Done on all fields. AI companions fly bit-identically with toys around | Review in a real flight |
 | 18 Realism | Done: off changes nothing; on, the airplane stays native and matches a heavier one within 0.13% | The owner's feel |
-| 19 Light and sound | Night lights done and looked at on an RTX 3090 with High, Mobile and Compatibility | Owner's approval of the lights. Nobody has listened to the sound |
+| 19 Light and sound | Night lights done and looked at on an RTX 3090 with High, Mobile and Compatibility, and with the beacons in a real flight on an RTX 3060 Ti and an M1 | Owner's approval of the lights. Nobody has listened to the sound |
 | 20 Release | Long session passes on three systems, guide written | Packages, people with a radio and a gamepad, release notes |
 
-**Measured on 23 December 2026**, on a Ryzen 5900X and RTX 3090 with twelve toys at night:
+**Physics and size, measured on 23 December 2026** on a Ryzen 5900X with twelve toys:
 
 | Item | Result | Limit |
 | --- | --- | --- |
 | Native law, p95 per tick | 1 µs in steady wind, 2 µs in gusts, 6 µs among trees, plus 1 µs for Realism. The timer counts whole microseconds | 25 µs |
 | GDScript reference, p95 per tick | **120 µs in steady wind, 190 µs in gusts, 630 µs among trees.** With four toys: 48, 114 and 338 µs | 100 µs |
-| Forward+, median GPU time added at 1080p | +0.03 ms with toys 9 m away in the air, under +0.01 ms at 80 m. Near the ground +0.17 ms with four lamps (Automatic) and **+0.35 ms** with twelve (highest Scene lights) | +0.15 ms for four toys |
-| Mobile, median GPU time added at 1080p | +0.03 ms at most. The slowest frames varied by up to 0.9 ms, so p95 is not settled | +0.15 ms for four toys |
 | Draw calls | Near toy 2, far toy 1. One more while its beacon flashes | 2 and 1 |
 | Textures | 0.74 MB | About 2 MB |
 
-**CPU time to draw the toys**, before and after the pass of the same day: median per frame with twelve toys and the counter on, in one headless flight on the busy development VM. Compare the columns; the values are not those of a player's computer, and frame rate was not measured.
+**Frame rate in a real flight**, 23 December 2026: commit `d2200cceb`, the club field at 1920×1080, 2× MSAA, no frame cap, twelve toys at night with their beacons. One run switched between no toys, the drawing code before that day's optimization, and the current code every 16 frames. Each cell gives the median FPS in that order.
 
-| Twelve toys | By day | At night |
-| --- | --- | --- |
-| In the pod | 40 → 38 µs | 47 → 39 µs |
-| In the air | 193 → 168 µs | 348 → 199 µs |
-| All landed | 237 → 77 µs | 412 → 107 µs |
+| Computer and renderer | Falling, toy 9 m away | Landed, toy 9 m away | Landed, from the pilot's place |
+| --- | --- | --- | --- |
+| RTX 3090, Ryzen 5900X · Forward+ | 500 / 437 / 464 | 543 / 447 / 515 | 493 / 484 / 490 |
+| RTX 3090 · Mobile | 610 / 471 / 509 | 643 / 488 / 602 | 695 / 550 / 652 |
+| RTX 3090 · Compatibility | 375 / 331 / 345 | 375 / 325 / 358 | 444 / 376 / 421 |
+| RTX 3060 Ti, Ryzen 5500 · Forward+ | 221 / 192 / 213 | 291 / 275 / 276 | 302 / 301 / 301 |
+| RTX 3060 Ti · Mobile | 232 / 208 / 210 | 429 / 372 / 419 | 447 / 403 / 440 |
+| RTX 3060 Ti · Compatibility | 320 / 279 / 299 | 321 / 289 / 319 | 357 / 326 / 343 |
+| M1 MacBook Air · Mobile, the default there | 66 / 67 / 67 | 69 / 69 / 69 | 65 / 65 / 65 |
+| M1 · Forward+ | 25 / 26 / 25 | 27 / 26 / 25 | 28 / 28 / 28 |
+| M1 · Compatibility | 35 / 35 / 35 | 36 / 36 / 36 | 37 / 36 / 36 |
 
-These night values are for a renderer without ground lamps. Forward+ still looks up the ground, but only when a toy has moved 0.5 m, which leaves about 11 µs of the former 97–175. The lamp height differed by 1 cm at most.
+- **Cost of twelve toys now:** at most 0.44 ms per frame at night on the two PCs, nearly all of it CPU time. By day it is 0.05 ms or less in Forward+, the only renderer timed by day on the PCs. On the M1 with Mobile it is too small to measure by day or night.
+- **Ground lamps in Forward+:** the four Automatic lamps add 0.09 ms of GPU time on the RTX 3090, 0.19 ms on the RTX 3060 Ti and **about 3 ms on the M1** (95% interval 1.4–4.0) next to the landed toys. A Mac has them only if the player chooses Forward+.
+- **Beacons:** 0.06 ms per frame at most on the RTX 3090, not measurable on the RTX 3060 Ti. Two M1 runs disagreed, so the cost there is not settled.
+- **Script time per frame at night,** before → now: falling 227–295 → 148–178 µs, landed 247–332 → 63–104 µs, over the three computers.
+- **Limits of this test:** the M1 flew on the GDScript physics because it has no native library for this version. Its frames vary by about 1 ms, so smaller differences are not settled. The M1 copy also held unfinished lighting files from other work, and the Windows copy lacked some of the field's people. Every compared state used the same scene. Integrated Intel graphics were not measured because those test computers were not free.
+
+All ten toy test runs pass on Linux, Windows (1,458 checks each) and macOS (1,311; the native checks are skipped there). The Windows library was built again from this commit and passes every gate.
 
 The reference misses its limit everywhere with twelve toys. It runs only when the native library is missing, as in generic macOS exports, so the limit stays and this is a known gap.
 

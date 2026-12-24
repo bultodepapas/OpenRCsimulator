@@ -7,7 +7,7 @@
       "version": 4,
       "source_proof_version": 3,
       "visual_family": "moonrunner-x99",
-      "model_manifest_sha256": "15ac988ef031678012ddf69d27fb3482388a355693ce771adb4f5d0d30ede0d7",
+      "model_manifest_sha256": "c10dd32e9127a198de015f3e30f50f1d5b112e73c144257449e5567c0a4981de",
       "paint_slots": [
         {
           "id": "body",
@@ -195,7 +195,7 @@
           "sha256": "92d6e2fd8ec76d01516af83187bdfecac566062f80765dcd007b509dd3fec880"
         }
       ],
-      "slots_sha256": "50994f7712c189feaf62fa895538348b7917f3eacb28b6edd471320d59115bf9"
+      "slots_sha256": "cf3e602f35011f6d9541606a73cd41dab1a85b9b924aa2b50c9e6b0a1274d30c"
     }
   ]
 }
