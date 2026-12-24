@@ -6,6 +6,7 @@ const AppRoot := preload("res://app_root.gd")
 const UiDriver := preload("res://tests/ui_driver.gd")
 const Dynamics := preload("res://physics/ground_vehicle/vehicle_dynamics.gd")
 const Model := preload("res://vehicles/ground/sendero_318_model.gd")
+const Lamps := preload("res://vehicles/ground/ground_lamps.gd")
 const ID := "sendero-318"
 const NEUTRAL := {"throttle": 0.0, "steering": 0.0, "brake": 0.0, "reverse": false, "armed": true}
 
@@ -93,7 +94,10 @@ func _exercise(activity: Node3D) -> void:
 		and pods.head.emission_energy_multiplier == 0.0 and pods.tail.emission_energy_multiplier == 0.0,
 		"lights switch off without hiding the chassis")
 	activity._effects.refresh_lights({"brake": 1.0})
-	check(pods.tail.emission_energy_multiplier > 1.0 and not beam.visible, "independent brake lamps")
+	# The lens follows the live exposure, which moves with the Home light: compare with the brake level at this exposure.
+	var brake_lens := Lamps.lens_energy(Lamps.tail_energy(true, false))
+	check(brake_lens > Lamps.lens_energy(Lamps.tail_energy(false, true))
+		and is_equal_approx(pods.tail.emission_energy_multiplier, brake_lens) and not beam.visible, "independent brake lamps")
 	activity._effects.refresh_lights({"reverse": true})
 	check(pods.backup.emission_energy_multiplier > 0.0 and pods.tail.emission_energy_multiplier == 0.0,
 		"independent reverse lamps")
