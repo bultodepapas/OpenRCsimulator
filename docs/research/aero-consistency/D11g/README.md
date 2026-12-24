@@ -623,3 +623,16 @@ All numerical and provenance fields matched. The new aggregate is
 The inventory caught disposable source and version edits. Generator and
 updater agreed on current values, refused altered CLq provenance and passed
 after restoration with a byte-identical report.
+
+### 2026-12-24 release v0.7.0
+
+The [candidate](2026-12-24-release-v070/candidate-report.json) was compared with the
+stored [v0.6.15 report](2026-12-20-release-v0615/candidate-report.json) on Linux beta2.
+The v0.6.15 project was not rebuilt. Both inventories hold the same 157 paths.
+Ten physics sources, the project version and the generator guard changed.
+Every numerical, condition, sensitivity and provenance field matched exactly;
+only the source hashes differ. The new aggregate is
+`3c77c309f297bd6cec8163725cc6be4715f5a59a8371f414d66e8ff61daf48f4`.
+On disposable copies, both current-law checks accepted a physics comment and
+a version change to 0.7.1, and both refused altered CLq provenance. An unmodified
+copy reproduced the report byte for byte.
