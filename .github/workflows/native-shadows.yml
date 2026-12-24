@@ -23,6 +23,7 @@ jobs:
           sparse-checkout: |
             native
             research/native-kernel/src
+            research/rc-monster-truck/native/src
             research/one-engine/stik
             research/native-shadows
             tools/shadows

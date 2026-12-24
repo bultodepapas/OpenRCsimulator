@@ -58,11 +58,12 @@ SPECIALISTS = {
         "tools/analytics/github_history.py", ".github/workflows/telemetry-contracts.yml",
     ),
     "native-shadows": (
-        "native/*", "research/native-kernel/src/*", "research/one-engine/stik/*",
+        "native/*", "research/native-kernel/src/*", "research/rc-monster-truck/native/src/airfield_geometry.hpp",
+        "research/one-engine/stik/*",
         "research/native-shadows/*", "tools/shadows/*", ".github/workflows/native-shadows.yml",
     ),
     "native-kernel-ubsan": (
-        "research/native-kernel/src/*", "research/native-kernel/*.gd",
+        "research/native-kernel/src/*", "research/rc-monster-truck/native/src/airfield_geometry.hpp", "research/native-kernel/*.gd",
         "research/native-kernel/devtools.py", "research/native-kernel/build.py",
         "research/native-kernel/toolchain-lock.json", "research/native-slipstream/build.py",
         "tools/godot/run_checked.py", "app/sim/native_stage.gd", "app/sim/native/*.gd",
