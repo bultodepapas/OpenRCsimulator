@@ -1540,6 +1540,51 @@ WING_STATIONS_BLOCK = (
 )
 FWU22_23_DECODER_EDITS = ((NORMAL_FORCE_LINE, NORMAL_FORCE_LINE + HOVER_DECODER), (SIDEWASH_COMMENT, SIDEWASH_COMMENT + WING_DECODER),
                           (PROPULSION_CALL, PROPULSION_CALL + WING_STATIONS_BLOCK))
+# FWU-12 folded the candidate's three propeller decoders into one (same bounds, key order and refusals), so the hover
+# decoder above is now the reference's backport only. These blocks carry the same rule on the candidate: which drives
+# have shaft dynamics, the quantity decoder, the ordered opt-in terms and their transfer into the normalized model.
+HOVER_CANDIDATE_DRIVE = (
+    b'\tvar drive := PropellerDrive.PRESCRIBED\n'
+    b'\tif e.has("shaft"):\n'
+    b'\t\tdrive = PropellerDrive.SHAFT\n'
+    b'\telif e.has("glow_installation"):\n'
+    b'\t\tdrive = PropellerDrive.INSTALLED_GLOW\n'
+)
+HOVER_CANDIDATE_QUANTITY = (
+    b'static func _propeller_quantity(errors: PackedStringArray, prop: Dictionary, key: String,\n'
+    b'\t\tunit: String, lo: float, hi: float, size: int, drive: PropellerDrive, domain: Dictionary) -> Variant:\n'
+    b'\tvar path := "propulsion.propeller." + key\n'
+    b'\tif drive == PropellerDrive.ELECTRIC:\n'
+    b'\t\treturn _electric_q(errors, path, prop.get(key), unit, lo, hi, size)\n'
+    b'\treturn _dq(domain, errors, path, prop.get(key), unit, lo, hi, size)\n'
+)
+HOVER_CANDIDATE_TERMS = (
+    b'static func _propeller_terms(errors: PackedStringArray, prop: Dictionary, drive: PropellerDrive,\n'
+    b'\t\taxis: PackedFloat64Array, offset: Variant, domain: Dictionary = {}) -> Dictionary:\n'
+    b'\tvar out := {}\n'
+    b'\tvar electric := drive == PropellerDrive.ELECTRIC\n'
+    b'\tvar authored_axis := prop.has("thrust_angles") and not axis.is_empty()\n'
+    b'\tvar keys := ["hover_h_force", "normal_force", "pfactor_moment"] if electric \\\n'
+    b'\t\telse ["normal_force", "hover_h_force", "pfactor_moment"]\n'
+    b'\tfor key: String in keys:\n'
+    b'\t\tif not prop.has(key):\n'
+    b'\t\t\tcontinue\n'
+    b'\t\tvar path := "propulsion.propeller." + key\n'
+    b'\t\tif key == "hover_h_force":\n'
+    b'\t\t\tif drive == PropellerDrive.PRESCRIBED or not prop.has("normal_force"):\n'
+    b'\t\t\t\terrors.append(path + (": requires normal_force" if electric else\n'
+    b'\t\t\t\t\t": requires shaft dynamics (engine.shaft or engine.glow_installation) and normal_force"))\n'
+    b'\t\t\tvar hover = _propeller_quantity(errors, prop, key, "1", .001, .1, 0, drive, {})\n'
+    b'\t\t\tif hover != null or not electric:\n'
+    b'\t\t\t\tout[key] = hover\n'
+    b'\t\t\tcontinue\n'
+)
+HOVER_CANDIDATE_TRANSFER = (
+    b'\tvar terms := _propeller_terms(errors, pr, drive, axis, core.offset, domain)\n'
+    b'\tfor key in terms:\n'
+    b'\t\tout[StringName(key)] = terms[key]\n'
+)
+HOVER_CANDIDATE_BLOCKS = (HOVER_CANDIDATE_DRIVE, HOVER_CANDIDATE_QUANTITY, HOVER_CANDIDATE_TERMS, HOVER_CANDIDATE_TRANSFER)
 PROPWASH_OLD = (b'\t\tpropwash_model = "tail-slipstream-axial-transport-v1" if WashTransport.enabled(prop) else (\n'
                 b'\t\t\t"none" if prop.get("slipstream", {}).is_empty() else "tail-slipstream-increment-v1"),\n')
 PROPWASH_DECLARATION = (b'\t\tpropwash_model = "tail-slipstream-axial-transport-v1" if WashTransport.enabled(prop) else (\n'
@@ -1593,7 +1638,7 @@ CANDIDATE_IDENTITY_MARKERS = {
                    TRACE_PROPULSION_MODEL + PROPELLER_H_FORCE_DECLARATION, PROPWASH_DECLARATION),
     AIRCRAFT_DATA_PATH: (EXTRA_DECODER, CROSSFLOW_DECODER, ELEVATOR_TAU_LINE + ELEVATOR_CAMBER_GAIN,
                          HORIZONTAL_RAW_LINE + ELEVATOR_CAMBER_DECODER, *(after for _, after in FWU38_STEP2_EDITS),
-                         *(after for _, after in FWU22_23_DECODER_EDITS)),
+                         *HOVER_CANDIDATE_BLOCKS, *(after for _, after in FWU22_23_DECODER_EDITS[1:])),
     TRACE_PATH: (TRACE_HEADER_ENCODING[1],),
 }
 CARB_R3 = "16d8065ae5ce49d1d79d8d6f14ea3f7e613983587b5b00eeb0f357e536505505"

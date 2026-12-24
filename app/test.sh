@@ -574,6 +574,7 @@ for t in "${unit_tests[@]}"; do
     # Full scene transitions and subprocess startup can exceed 60 s; benchmark tools own timing gates.
     test_flight_loading.gd|test_flight_loading_cancel_wait.gd|test_ui_pause.gd|test_ui_screen_stack.gd|test_ui_time_of_day.gd|test_landing_variations.gd|test_input_report_cli.gd|test_latency_patch_cli.gd) test_timeout=180 ;;
     test_ui_home_preview_cache.gd) test_timeout=180 ;; # F4U-20-R2: all 13 imported paints, fresh/cached light parity and eviction; 46 s natively.
+    test_home_launch_conditions.gd) test_timeout=180 ;; # 1,329 two-locale layout and input checks: 74 s on the shared Linux VM, over 60 s on hosted Linux at 7fdc037f.
     test_ui_home_layout.gd|test_ui_update_notice.gd) test_timeout=180 ;; # Nine-locale layout matrices and real input routes exceed 60 s on Linux.
     test_workshop_lighting_drafts.gd|test_workshop_recovery_ui.gd) test_timeout=180 ;; # Multiple complete Workshop drafts and recoveries reached the 60 s hosted limit.
     test_ui_modal_responsive.gd) test_timeout=600 ;; # Nine-locale modal matrix: 3,534 cases (incl. the telemetry notice), measured 309 s under shared-host load.
