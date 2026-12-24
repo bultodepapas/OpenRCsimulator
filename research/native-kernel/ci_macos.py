@@ -132,7 +132,8 @@ def main() -> int:
         run(list(command), label, logs, env)
 
     def import_project(label: str, project: Path) -> None:
-        execute(label, python, checked, "--out-dir", str(checks), "--label", label, "--timeout", "1800",
+        # A cold hosted import took 25 min at v0.6.15 and passed 30 min with v0.7.0's resources.
+        execute(label, python, checked, "--out-dir", str(checks), "--label", label, "--timeout", "3600",
                 "--resources", "--resource-disk-path", str(project), "--",
                 str(godot), "--verbose", "--headless", "--path", str(project), "--audio-driver", "Dummy", "--import")
 

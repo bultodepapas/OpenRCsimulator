@@ -11,7 +11,7 @@ jobs:
   native-macos:
     name: Experimental fixed-wing source correctness
     runs-on: xcode-27
-    timeout-minutes: 120
+    timeout-minutes: 180 # Two cold imports of 25 to 40 minutes each, plus about 40 minutes of builds and gates.
     env:
       # The image default can advance independently; the existing builder
       # still verifies the exact Apple Clang and SDK versions and fails closed.
