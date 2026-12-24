@@ -220,6 +220,19 @@ class ProbeReportValidationTests(unittest.TestCase):
         self.assertTrue(any("must be finite" in error for error in validate_probe_report(report)))
 
 
+class NativeSourceIdentityTests(unittest.TestCase):
+    def test_measured_digest_is_the_builders_digest(self):
+        # The library embeds the builder's digest: a source the builder adds but the probe omits refuses every native run.
+        root = Path(__file__).resolve().parents[2]
+        folder = root / "research/native-kernel"
+        with patch.object(sys, "path", [str(folder), *sys.path]):
+            spec = baseline.importlib.util.spec_from_file_location("openrc_native_kernel_build", folder / "build.py")
+            builder = baseline.importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(builder)
+        self.assertEqual([root / header for header in baseline.NATIVE_SHARED_HEADERS], list(builder.SHARED_HEADERS))
+        self.assertEqual(baseline.native_source_digest(root), builder.source_digest())
+
+
 class ReducerTests(unittest.TestCase):
     def test_identical_pair_reports_variation_only_for_matching_complete_on_runs(self):
         a = valid_current_report("native")

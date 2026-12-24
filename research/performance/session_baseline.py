@@ -728,6 +728,10 @@ def verify_macos_release_identities(executable: Path) -> tuple[dict[str, Any], d
     return reference, native
 
 
+# The kernel also compiles these headers from outside its own source folder (SHARED_HEADERS in the native build.py).
+NATIVE_SHARED_HEADERS = ("research/rc-monster-truck/native/src/airfield_geometry.hpp",)
+
+
 def native_source_digest(root: Path) -> str:
     """Match the native builder's digest, so receipt identity binds the measured sources."""
     source = root / "research/native-kernel/src"
@@ -735,7 +739,7 @@ def native_source_digest(root: Path) -> str:
     if not files:
         raise RuntimeError("native kernel source files are missing")
     digest = hashlib.sha256()
-    for path in files:
+    for path in [*files, *(root / header for header in NATIVE_SHARED_HEADERS)]:
         digest.update(path.name.encode() + b"\0" + path.read_bytes() + b"\0")
     return digest.hexdigest()
 
