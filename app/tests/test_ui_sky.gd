@@ -168,12 +168,23 @@ func _test_home_at_720() -> void:
 	var scroll_rect: Rect2 = scroll.get_global_rect() if scroll != null else Rect2()
 	_check("1280x720 Home weather affordance is visible and actionable", root.size == Vector2i(1280, 720)
 		and home.weather_button.is_visible_in_tree() and not home.weather_button.disabled
-		and weather_rect.size.y >= 60.0 and weather_rect.position.y >= 0.0 and weather_rect.end.y <= 720.0)
+		and weather_rect.size.y >= 44.0 and weather_rect.position.y >= 0.0 and weather_rect.end.y <= 720.0,
+		str(weather_rect))
 	_check("Home weather affordance fits the scroll viewport", scroll != null
 		and weather_rect.position.y >= scroll_rect.position.y
 		and weather_rect.end.y <= scroll_rect.end.y)
 	_check("Home weather summary exposes the selected sky", home.weather_button.text.contains("Conditions")
 		and home.weather_button.tooltip_text.contains("Distant Storm"))
+	# Calm is one line (54 px); any other weather adds its summary as a second line.
+	var gusty: Dictionary = WeatherSettings.defaults()
+	gusty.gust_mps = 4.0
+	home.set_weather_config(gusty)
+	for _index: int in 4:
+		await process_frame
+	weather_rect = home.weather_button.get_global_rect()
+	_check("Home weather affordance keeps room for a weather summary", home.weather_button.text.contains("\n")
+		and weather_rect.size.y >= 60.0 and weather_rect.end.y <= scroll_rect.end.y,
+		"%s %s" % [home.weather_button.text.c_escape(), weather_rect])
 	var requested := [0]
 	home.weather_requested.connect(func(_from: Control) -> void: requested[0] += 1)
 	home.weather_button.pressed.emit()
@@ -200,9 +211,9 @@ func _settle() -> void:
 	await process_frame
 
 
-func _check(label: String, passed: bool) -> void:
+func _check(label: String, passed: bool, detail := "") -> void:
 	_checks += 1
 	if passed:
 		return
 	_failures += 1
-	push_error("sky UI: %s" % label)
+	push_error("sky UI: %s %s" % [label, detail])
