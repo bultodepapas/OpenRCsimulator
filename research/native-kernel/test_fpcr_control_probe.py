@@ -91,7 +91,7 @@ class ControlProbeTests(unittest.TestCase):
         command, archives = probe.link_command(original, self.compiler, self.work, self.old_obj,
                                                self.out / "control.o", library)
         self.assertEqual(archives, [self.archive, *(self.work / name for name in bindings)])
-        self.assertEqual(command[-3:-1], bindings)
+        self.assertEqual(command[-1 - len(bindings):-1], bindings)
         self.assertIn(str(library), command)
         self.assertIn(str(self.out / "control.o"), command)
         for bad in (original + [bindings[0]], original + ["lib/obj/unknown.o"],
