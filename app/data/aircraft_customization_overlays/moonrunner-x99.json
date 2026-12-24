@@ -215,11 +215,11 @@
         },
         {
           "path": "res://render/smoke/profile_process.gdshader",
-          "sha256": "9dab3315fba4f3e132ab0a50c9b123783d9928f480d1da5d2b550534117f1808"
+          "sha256": "0d1edd2d30248a5987d7dd4d29889c2dae90055a699d7bc70419ac2d6b54b0c8"
         },
         {
           "path": "res://render/smoke/profile_smoke.gd",
-          "sha256": "a290594763eea1f718392013a1d46914c12dec49366eae90695463f6a9c59720"
+          "sha256": "1f51863823cb1de32be8a37e45124c0ab97a457b3f4eab22ab18698ee91e801c"
         },
         {
           "path": "res://render/smoke/profile_smoke_schedule.gd",
@@ -262,7 +262,7 @@
           "sha256": "ef8a4480fe4a9f1cdf46d2c407dbdd155e9ad10cec3ec230492611aef3651574"
         }
       ],
-      "slots_sha256": "28ec37f9ce5da2ba9ddf2279581bbc1eb568bbb62a48e894c17387722fa232b6"
+      "slots_sha256": "f3068028c3e7456b5c60e246c7a088c5f96953e3af884d2b7fd0c90cd942e5de"
     }
   ]
 }

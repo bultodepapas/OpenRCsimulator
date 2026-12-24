@@ -15,6 +15,12 @@ const MAX_ACTIVE_ENTRIES := 4
 const MAX_BIRTH_EVENTS := 32
 const MAX_HISTORY_SECONDS := 8.3
 const HISTORY_SAMPLE_S := 0.2
+const MAX_TURN_MPS2 := 300.0
+const TRAIL_WRAP_M := 1024.0
+const MAX_STIR := 2.0 # the most that windy air scales spread and swirl (smoke_air.gd)
+## Farthest that an airplane's wake carries a puff: the jet of a propeller, or a sinking vortex pair.
+const WAKE_REACH_M := 6.0
+const SHADOW_REACH_M := 120.0 # along the light, where SHADOW_CODE has faded it out
 
 ## The puff of v2 profiles: a quad that faces the camera and reaches back to the previous birth along the flown path,
 ## so a fast airplane leaves a line and not beads. It lives here, and not in a file of its own, because this script is
@@ -25,13 +31,16 @@ uniform sampler2D billows : repeat_enable, filter_linear_mipmap;
 #ifdef SOFT
 uniform sampler2D depth_texture : hint_depth_texture, repeat_disable, filter_nearest;
 #endif
+// Turns the billow texture on the trail, so that a long line does not show its repeats.
+const mat2 SKEW = mat2(vec2(0.8480, 0.5299), vec2(-0.5299, 0.8480));
 varying flat vec3 across;
 varying flat vec3 up;
 varying flat vec3 facing;
-varying flat vec4 look; // optical depth, age 0..1, and where in the billow texture this puff looks
-varying flat vec2 turn;
-varying vec2 swirl;
+varying flat vec4 look; // optical depth, how much the billows eat, how many puffs overlap, and 1 for a line of puffs
+varying flat vec3 octave; // 1 / size of the finer and the wider billows, and the share of the wider ones
+varying vec2 trail; // metres along the flown path and across it
 varying vec2 spot; // where on the puff, 1 at its rim
+varying vec4 lit; // the point inside the puff that light reaches the eye from (puff axes), and the smoke's thickness
 
 void vertex() {
 	vec3 centre = (VIEW_MATRIX * vec4(MODEL_MATRIX[3].xyz, 1.0)).xyz;
@@ -40,34 +49,55 @@ void vertex() {
 	float size = MODEL_MATRIX[1].x;
 	vec3 path = mat3(VIEW_MATRIX) * MODEL_MATRIX[0].xyz * 1.7;
 	float path_m = length(path);
-	vec3 back = path_m > 0.00001 ? -path / path_m * max(path_m - size, 0.0) : vec3(0.0);
-	centre += back * 0.5;
+	vec3 ahead = path_m > 0.00001 ? path / path_m : vec3(0.0);
+	float back_m = max(path_m - size, 0.0);
+	centre -= ahead * back_m * 0.5;
 	facing = flat_view ? vec3(0.0, 0.0, 1.0) : -centre / max(length(centre), 0.00001);
-	vec3 seen = back - facing * dot(back, facing);
-	float stretch = length(seen);
-	across = stretch > 0.0001 ? seen / stretch : normalize(cross(vec3(0.0, 1.0, 0.0001), facing));
+	vec3 seen = ahead - facing * dot(ahead, facing);
+	float side_on = length(seen);
+	float stretch = back_m * side_on;
+	across = side_on > 0.001 ? seen / side_on : normalize(cross(vec3(0.0, 1.0, 0.0001), facing));
 	up = cross(facing, across);
 	// Smoke that touches the lens fades out instead of covering the screen.
 	float alpha = COLOR.a * smoothstep(0.1, 0.9, distance_m);
-	turn = vec2(cos(INSTANCE_CUSTOM.x), sin(INSTANCE_CUSTOM.x));
-	look = vec4(-log(max(1.0 - alpha, 0.004)), INSTANCE_CUSTOM.y, INSTANCE_CUSTOM.z, fract(INSTANCE_CUSTOM.z * 57.3));
+	float depth = -log(max(1.0 - alpha, 0.004));
+	// A far line is never thinner than a pixel and a half. It gets fainter instead, or it would break into dots.
+	float wide = flat_view ? size : max(size, 3.0 * distance_m / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y));
+	depth *= size / max(wide, 0.00001);
+	float overlap = path_m > 0.00001 ? clamp(0.9 * (size + back_m) / path_m, 1.0, 6.0) : 1.0;
+	look = vec4(depth, mix(0.35, 0.75, smoothstep(0.0, 0.5, INSTANCE_CUSTOM.y)), overlap,
+		smoothstep(0.02, 0.1, path_m / max(size, 0.0001)) * smoothstep(0.0, 0.3, side_on));
+	// Billows are about as large as the trail is wide. While it widens, wider ones fade in over the finer ones, and
+	// each stays where it is in the smoke.
+	float level = log2(max(3.0 * size, 0.01));
+	octave = vec3(exp2(-floor(level)), 0.0, smoothstep(0.2, 0.8, fract(level)));
+	octave.y = octave.x * 0.5;
 	// The rim of thin smoke is too faint to see. The puff is drawn only as far as it shows, and costs fewer pixels.
-	float reach = sqrt(max(1.0 - sqrt(0.002 / max(look.x, 0.002)), 0.0));
+	float reach = sqrt(max(1.0 - sqrt(0.0007 / max(depth, 0.0007)), 0.0));
 	spot = VERTEX.xy * reach;
-	// Billows keep their shape on a stretched puff.
-	swirl = spot * vec2((size + stretch) / max(size, 0.0001), 1.0);
-	VERTEX = centre + (across * spot.x * (size + stretch) + up * spot.y * size) * (alpha > 0.004 ? 0.5 : 0.0);
+	vec2 offset = spot * vec2(wide + stretch, wide) * 0.5;
+	// Smoke that was drawn out after its birth takes its billows with it.
+	float drawn = path_m > 0.00001 ? min(MODEL_MATRIX[2].y * 1.7 / path_m, 4.0) : 1.0;
+	trail = vec2(MODEL_MATRIX[1].z + (offset.x / max(side_on, 0.25) - back_m * 0.5) * drawn, offset.y);
+	VERTEX = centre + (across * offset.x + up * offset.y) * (alpha > 0.004 ? 1.0 : 0.0);
 	NORMAL = facing;
 }
 
 void fragment() {
-	float r2 = dot(spot, spot);
-	vec2 spun = mat2(vec2(turn.x, turn.y), vec2(-turn.y, turn.x)) * swirl * 0.24 + look.zw;
-	vec4 billow = texture(billows, spun);
-	float body = max(1.0 - r2, 0.0);
-	// Young smoke is smooth and dense; old smoke breaks up into billows.
-	float broken = mix(0.35, 1.0, smoothstep(0.0, 0.45, look.y));
-	body *= body * mix(1.0, smoothstep(0.18, 0.78, billow.a) * 1.75, broken);
+	// SM-30: every puff reads the same billows, fixed to the flown path. Puffs that overlap show one body of smoke.
+	vec2 at = SKEW * trail;
+	vec4 billow = texture(billows, at * octave.x);
+	if (octave.z > 0.0) {
+		vec4 wider = texture(billows, at * octave.y + vec2(0.37, 0.71));
+		// Two patterns mixed are flatter than one.
+		billow = 0.5 + (mix(billow, wider, octave.z) - 0.5) / length(vec2(octave.z, 1.0 - octave.z));
+	}
+	// Billows eat the smoke from its rim, and reach the middle only when it is old. In a line they eat each slice of the
+	// tube alike, so that the ends of the puffs still add up to an even line.
+	float along = max(1.0 - spot.x * spot.x * look.w, 0.001);
+	float inside = (1.0 - dot(spot, spot)) / along;
+	float body = clamp((inside - look.y * (1.0 - billow.a)) / (1.0 - 0.5 * look.y), 0.0, 1.0) * along;
+	body *= body * (1.0 + 0.55 * look.y);
 	float alpha = 1.0 - exp(-look.x * body);
 #ifdef SOFT
 	float depth = textureLod(depth_texture, SCREEN_UV, 0.0).r;
@@ -77,9 +107,15 @@ void fragment() {
 	vec4 behind = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, depth, 1.0);
 	alpha *= clamp((VERTEX.z - behind.z / behind.w) / 0.12, 0.0, 1.0);
 #endif
-	vec2 bump = (billow.rg * 2.0 - 1.0) * broken;
-	bump = vec2(turn.x * bump.x + turn.y * bump.y, turn.x * bump.y - turn.y * bump.x);
-	vec2 dome = spot * 0.75 + bump * 0.9;
+	vec2 bump = ((billow.rg * 2.0 - 1.0) * SKEW) * look.y;
+	// A puff in a line is a slice of a tube: it has no ends of its own.
+	vec2 round_at = spot * vec2(1.0 - look.w, 1.0);
+	// Thin smoke is seen through its middle, thick smoke near the side that faces the eye.
+	float smoke = look.x * look.z;
+	float thick = smoke * body;
+	vec2 inner = round_at + bump * 0.3;
+	lit = vec4(inner, sqrt(max(1.0 - dot(round_at, round_at), 0.0)) * thick / (1.0 + thick), smoke * (0.4 + 1.2 * billow.a));
+	vec2 dome = round_at * 0.8 + bump * 0.7;
 	NORMAL = normalize(across * dome.x + up * dome.y + facing * sqrt(max(1.0 - dot(dome, dome), 0.05)));
 	ALBEDO = COLOR.rgb;
 	ALPHA = alpha;
@@ -87,19 +123,74 @@ void fragment() {
 }
 
 void light() {
-	// Light enters smoke, so it wraps past the terminator, and thin smoke glows when the sun is behind it.
-	float wrapped = clamp((dot(NORMAL, LIGHT) + 0.55) / 1.55, 0.0, 1.0);
-	float toward = max(dot(-VIEW, LIGHT), 0.0);
-	toward *= toward * toward;
-	float through = toward * toward * (1.0 - 0.7 * ALPHA);
-	DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION / PI * (wrapped + 0.8 * through);
+	// How much smoke the light crosses before it turns to the eye (Beer and Lambert). Along a line it crosses more. A
+	// second, softer share stands for light that was scattered more than once, which keeps thick smoke from going black.
+	vec3 beam = vec3(dot(LIGHT, across) * (1.0 - look.w), dot(LIGHT, up), dot(LIGHT, facing));
+	float a = max(dot(beam, beam), 0.06);
+	float b = dot(lit.xyz, beam);
+	float way = (sqrt(max(b * b + a * (1.0 - dot(lit.xyz, lit.xyz)), 0.0)) - b) / a;
+	float crossed = lit.w * max(way, 0.0);
+	float reached = 0.5 * exp(-crossed) + 0.5 * exp(-0.2 * crossed);
+	// Smoke sends most light onwards (Henyey and Greenstein, g = 0.6) over an even glow.
+	float c = dot(-VIEW, LIGHT);
+	float phase = 0.8 + 0.2 * min(0.64 * pow(1.36 - 1.2 * c, -1.5), 6.0);
+	DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION / PI * reached * phase;
+}
+"""
+
+## SM-29: the smoke's shadow on the ground. Each puff is drawn as the light sees it and laid along the light onto level
+## ground, so overlapping puffs dim the ground as they dim the light.
+const SHADOW_CODE := """shader_type spatial;
+render_mode unshaded, blend_mix, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled, skip_vertex_transform;
+uniform vec3 sun = vec3(0.0, 1.0, 0.0); // towards the light
+uniform float ground_m = 0.0;
+uniform float strength = 0.0;
+varying flat float thickness;
+varying vec2 spot;
+
+void vertex() {
+	vec3 centre = MODEL_MATRIX[3].xyz;
+	float size = MODEL_MATRIX[1].x;
+	vec3 path = MODEL_MATRIX[0].xyz * 1.7;
+	float path_m = length(path);
+	vec3 back = path_m > 0.00001 ? -path / path_m * max(path_m - size, 0.0) : vec3(0.0);
+	centre += back * 0.5;
+	float way = max(centre.y - ground_m, 0.0) / sun.y;
+	vec3 seen = back - sun * dot(back, sun);
+	float stretch = length(seen);
+	vec3 across = stretch > 0.0001 ? seen / stretch : normalize(cross(vec3(0.0, 1.0, 0.0001), sun));
+	vec3 up = cross(sun, across);
+	// The sun is half a degree wide: far from the ground the shadow is wider and fainter.
+	// Never thinner than a pixel or two, or the shadow of a far line breaks into dots.
+	float far = length((VIEW_MATRIX * vec4(centre - sun * way, 1.0)).xyz);
+	float soft = sqrt(size * size + pow(way * 0.0093, 2.0) + pow(far * 0.002, 2.0));
+	float dark = -log(max(1.0 - COLOR.a, 0.004)) * size * (size + stretch) / (soft * (soft + stretch));
+	spot = VERTEX.xy;
+	vec3 point = centre + (across * spot.x * (soft + stretch) + up * spot.y * soft) * 0.5;
+	point -= sun * ((point.y - ground_m - 0.03) / sun.y);
+	vec3 seen_at = (VIEW_MATRIX * vec4(point, 1.0)).xyz;
+	float distance_m = length(seen_at);
+	// Most light that smoke turns still goes on to the ground.
+	thickness = 0.55 * dark * (1.0 - smoothstep(60.0, 120.0, way)) * (1.0 - smoothstep(150.0, 400.0, distance_m));
+	// Towards the eye, over the small bumps of the ground.
+	VERTEX = thickness > 0.004 ? seen_at * (1.0 - min(0.004 + 0.1 / max(distance_m, 0.5), 0.1)) : vec3(0.0);
+}
+
+void fragment() {
+	float body = max(1.0 - dot(spot, spot), 0.0);
+	float dark = (1.0 - exp(-thickness * body * body)) * strength;
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	dark = 1.0 - pow(1.0 - dark, 1.0 / 2.2); // blended after encoding to sRGB
+#endif
+	ALBEDO = vec3(0.0);
+	ALPHA = dark;
 }
 """
 
 static var _shared_mask: ImageTexture
 static var _shared_billows: ImageTexture
-static var _shared_puff: ArrayMesh
-static var _puff_shaders := {}
+static var _shared_puffs := {}
+static var _shadow_shader: Shader
 
 var _event_buffers: Dictionary = {}
 var _resolved: Dictionary = {}
@@ -110,6 +201,14 @@ var _sent := {} # slot -> the last value sent to each shader parameter
 var _extents := {} # the profile's part of the plume bounds
 var _past := {} # the merged bounds history, renewed with each sample
 var _maximum_bore_radius := 0.0
+var _field_drift := Vector3.ZERO # of the visual eddies, with the wind
+var _air := {} # the last `pose.air` (smoke_air.gd)
+var _air_now := PackedVector4Array()
+var _shadow := {} # the last `pose.shadow`: {sun, ground_m, strength}
+var _shadow_drawn := {}
+var _shadow_mesh: ArrayMesh # made the first time that smoke casts a shadow
+var _trail_m := {} # slot -> how much smoke line the outlet has laid
+var _carrier := {} # slot -> its [velocity, smoothed acceleration]
 var _lod := 1.0
 var _schedule = Schedule.new()
 var _profile: Dictionary = {}
@@ -206,6 +305,15 @@ func advance_residuals(dt: float, wind: Vector3) -> bool:
 		return false
 	_last_presented_s += dt
 	_last_tick = floori(_last_presented_s * TICKS_PER_SECOND + 0.000001)
+	_field_drift += wind * dt
+	if not _air.is_empty():
+		# No airplane adds to the wake now. It drifts and dies with the smoke.
+		_air.clock_s += dt
+		_air.drift += wind * dt
+		var winds := PackedVector4Array(_air.winds)
+		winds.fill(Vector4(wind.x, wind.y, wind.z, winds[-1].w))
+		_air.winds = winds
+	_pack_air()
 	var live := false
 	for slot: String in _emitters:
 		var emitter: GPUParticles3D = _emitters[slot]
@@ -215,6 +323,7 @@ func advance_residuals(dt: float, wind: Vector3) -> bool:
 		if emitter.emitting:
 			_send(slot, material, "birth_event_count", 0)
 		_send(slot, material, "wind_velocity", wind)
+		_send_air(slot, material)
 		_present_pool(slot, emitter, _last_tick, dt, false)
 		live = live or emitter.visible
 	if live:
@@ -236,9 +345,14 @@ func reset() -> void:
 	_past.clear()
 	_last_birth_tick.clear()
 	_maximum_wash = 0.0
+	_field_drift = Vector3.ZERO
+	_air = {}
+	_shadow = {}
+	_shadow_drawn = {}
 	_maximum_bore_radius = 0.0
 	_last_transforms.clear()
 	_primed_slots.clear()
+	_carrier.clear()
 	_schedule.reset()
 	# Recreate the bounded GPU pools. GPUParticles3D restart can retain an
 	# already-rendered frame on the compatibility renderer; replacing each pool
@@ -342,6 +456,10 @@ func advance(dt: float, pose: Dictionary, wind: Vector3, request: Variant,
 		segment_data[slot] = {"valid": true, "primed": was_primed, "previous": previous, "current": current}
 		_last_transforms[slot] = current
 		_primed_slots[slot] = true
+	_field_drift += wind * interval_s
+	_air = pose.get("air", {})
+	_pack_air()
+	_shadow = pose.get("shadow", {})
 	_record_history(tick, segment_data, wind, interval_s)
 	if bool(schedule_result.get("ok", false)):
 		for slot: String in _emitters.keys():
@@ -354,9 +472,23 @@ func advance(dt: float, pose: Dictionary, wind: Vector3, request: Variant,
 	_last_tick = tick
 	_last_presented_s = presented_s
 	_last_interval_s = interval_s
+	_update_shadow()
 	_update_bounds(tick, segment_data, wind.length())
 	return {"ok": bool(schedule_result.get("ok", false)), "error": _fault,
 		"interval_ticks": interval_ticks, "interval_s": interval_s, "event_log": schedule_result.get("event_log", [])}
+
+
+## Of the longest-lived puff.
+func lifetime_s() -> float:
+	return _extents.get("lifetime", 0.0)
+
+
+## Whether any puff is in the air.
+func has_smoke() -> bool:
+	for emitter: GPUParticles3D in _emitters.values():
+		if emitter.visible:
+			return true
+	return false
 
 
 func budget_info() -> Dictionary:
@@ -528,15 +660,13 @@ func _make_emitter(slot: String, count: int, entry: Dictionary, mask: ImageTextu
 	process.set_shader_parameter("mass_scale", clampf(float(_resolved[slot].requested_hz) / maxf(float(_resolved[slot].resolved_hz), 0.001), 1.0, 4.0))
 	emitter.process_material = process
 	_sent[slot] = {}
-	var material: Material = _v1_material(mask) if int(_profile.get("version", 1)) == 1 else _puff_material()
 	if int(_profile.get("version", 1)) == 1:
 		var quad := QuadMesh.new()
 		quad.size = Vector2.ONE
-		quad.material = material
+		quad.material = _v1_material(mask)
 		emitter.draw_pass_1 = quad
 	else:
 		emitter.draw_pass_1 = _puff_mesh()
-		emitter.material_override = material
 	return emitter
 
 
@@ -554,35 +684,66 @@ static func _v1_material(mask: ImageTexture) -> StandardMaterial3D:
 	return material
 
 
-## An octagon around the unit circle: 17 % fewer pixels than a quad, whose corners are always empty.
+## An octagon around the unit circle: 17 % fewer pixels than a quad, whose corners are always empty. Every stream
+## shares one mesh and material for each kind of edge.
 static func _puff_mesh() -> ArrayMesh:
-	if _shared_puff == null:
-		var corners := PackedVector3Array()
-		var indices := PackedInt32Array()
-		for i in 8:
-			var angle := (i + 0.5) * TAU / 8.0
-			corners.append(Vector3(cos(angle), sin(angle), 0.0) / cos(PI / 8.0))
-			if i > 1:
-				indices.append_array([0, i - 1, i])
-		var arrays := []
-		arrays.resize(Mesh.ARRAY_MAX)
-		arrays[Mesh.ARRAY_VERTEX] = corners
-		arrays[Mesh.ARRAY_INDEX] = indices
-		_shared_puff = ArrayMesh.new()
-		_shared_puff.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	return _shared_puff
-
-
-static func _puff_material() -> ShaderMaterial:
 	var soft := SceneDetail.soft_particles()
-	if not _puff_shaders.has(soft):
+	if not _shared_puffs.has(soft):
 		var shader := Shader.new()
 		shader.code = PUFF_CODE.replace("shader_type spatial;", "shader_type spatial;\n#define SOFT") if soft else PUFF_CODE
-		_puff_shaders[soft] = shader
-	var material := ShaderMaterial.new()
-	material.shader = _puff_shaders[soft]
-	material.set_shader_parameter("billows", _billow_texture())
-	return material
+		var material := ShaderMaterial.new()
+		material.shader = shader
+		material.set_shader_parameter("billows", _billow_texture())
+		_shared_puffs[soft] = _octagon(material)
+	return _shared_puffs[soft]
+
+
+static func _octagon(material: ShaderMaterial) -> ArrayMesh:
+	var corners := PackedVector3Array()
+	var indices := PackedInt32Array()
+	for i in 8:
+		var angle := (i + 0.5) * TAU / 8.0
+		corners.append(Vector3(cos(angle), sin(angle), 0.0) / cos(PI / 8.0))
+		if i > 1:
+			indices.append_array([0, i - 1, i])
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = corners
+	arrays[Mesh.ARRAY_INDEX] = indices
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	mesh.surface_set_material(0, material)
+	return mesh
+
+
+## The second drawing of each puff, only while there is light to cast and smoke low enough to reach the ground.
+func _update_shadow() -> void:
+	if _shadow == _shadow_drawn:
+		return
+	_shadow_drawn = _shadow
+	var strength: float = _shadow.get("strength", 0.0)
+	var sun: Vector3 = _shadow.get("sun", Vector3.UP)
+	var ground_m: float = _shadow.get("ground_m", NAN)
+	strength *= smoothstep(0.08, 0.2, sun.y)
+	var shown := strength > 0.0 and is_finite(ground_m) and int(_profile.get("version", 1)) >= 2
+	if shown:
+		if _shadow_mesh == null:
+			if _shadow_shader == null:
+				_shadow_shader = Shader.new()
+				_shadow_shader.code = SHADOW_CODE
+			var made := ShaderMaterial.new()
+			made.shader = _shadow_shader
+			made.render_priority = -1 # under the smoke
+			_shadow_mesh = _octagon(made)
+		var material: ShaderMaterial = _shadow_mesh.surface_get_material(0)
+		material.set_shader_parameter(&"sun", sun)
+		material.set_shader_parameter(&"ground_m", ground_m)
+		material.set_shader_parameter(&"strength", strength)
+	for emitter: GPUParticles3D in _emitters.values():
+		if (emitter.draw_passes == 2) != shown:
+			emitter.draw_passes = 2 if shown else 1
+			if shown:
+				emitter.draw_pass_2 = _shadow_mesh
 
 
 ## Sends a shader parameter only when its value changed since the last time.
@@ -592,6 +753,36 @@ func _send(slot: String, material: ShaderMaterial, parameter: StringName, value:
 		return
 	sent[parameter] = value
 	material.set_shader_parameter(parameter, value)
+
+
+## The air that flying smoke meets, once for all streams. Rows as profile_process.gdshader names them.
+func _pack_air() -> void:
+	var now := PackedVector4Array()
+	if _air.is_empty():
+		now.resize(9)
+		now[4] = Vector4(_field_drift.x, _field_drift.y, _field_drift.z, 1.0)
+	else:
+		now.append_array(_air.head)
+		now.append(Vector4(_air.drift.x, _air.drift.y, _air.drift.z, _air.clock_s))
+		now.append(Vector4(_field_drift.x, _field_drift.y, _field_drift.z, _air.stir))
+		now.append_array(_air.winds)
+	_air_now = now
+
+
+## Nodes of the wing's path are sent once.
+func _send_air(slot: String, material: ShaderMaterial) -> void:
+	material.set_shader_parameter(&"air_now", _air_now)
+	var revision: int = _air.get("revision", -1)
+	if _sent[slot].get(&"air_revision") == revision:
+		return
+	_sent[slot][&"air_revision"] = revision
+	material.set_shader_parameter(&"air_age_step_s", _air.get("age_step_s", 0.0))
+	var nodes: PackedVector4Array = _air.get("nodes", PackedVector4Array())
+	@warning_ignore("integer_division")
+	material.set_shader_parameter(&"air_node_count", nodes.size() / 3)
+	if not nodes.is_empty():
+		material.set_shader_parameter(&"air_nodes", nodes)
+		material.set_shader_parameter(&"air_jet", _air.jet)
 
 
 func _update_emitter(slot: String, raw_events: Array, segment: Dictionary,
@@ -616,7 +807,17 @@ func _update_emitter(slot: String, raw_events: Array, segment: Dictionary,
 		_send(slot, material, &"segment_end", end_position)
 		_send(slot, material, &"direction_begin", begin_direction)
 		_send(slot, material, &"direction_end", end_direction)
-		_send(slot, material, &"carrier_velocity", (end_position - begin_position) / maxf(interval_s, 0.000001))
+		var velocity := (end_position - begin_position) / maxf(interval_s, 0.000001)
+		_send(slot, material, &"carrier_velocity", velocity)
+		# Smoothed: small errors in the frame's time are large in an acceleration.
+		var known: Array = _carrier.get(slot, [velocity, Vector3.ZERO])
+		var turn: Vector3 = (velocity - known[0]) / maxf(0.5 * (interval_s + _last_interval_s), 0.001) if bool(segment.get("primed", false)) else Vector3.ZERO
+		_carrier[slot] = [velocity, (known[1] as Vector3).lerp(turn, 1.0 - exp(-interval_s / 0.05)).limit_length(MAX_TURN_MPS2)]
+		_send(slot, material, &"carrier_acceleration", _carrier[slot][1])
+		# Each stream starts elsewhere in the billows. A parked airplane's smoke moves too. Wrapped for precision.
+		var laid := fposmod(_trail_m.get(slot, 97.3 * _emitters.keys().find(slot)), TRAIL_WRAP_M)
+		_trail_m[slot] = laid + maxf(begin_position.distance_to(end_position), 2.0 * interval_s)
+		_send(slot, material, &"trail_m", Vector2(laid, _trail_m[slot]))
 	var event_count := 0
 	var has_active_event := false
 	if can_birth:
@@ -627,6 +828,7 @@ func _update_emitter(slot: String, raw_events: Array, segment: Dictionary,
 			event_count = raw_events.size()
 			has_active_event = _send_births(slot, material, raw_events)
 	_send(slot, material, &"wind_velocity", wind)
+	_send_air(slot, material)
 	_send(slot, material, &"interval_s", interval_s)
 	_send(slot, material, &"lod", lod if can_birth else 0.0)
 	_send(slot, material, &"presentation_time_s", _presentation_time_s)
@@ -745,8 +947,8 @@ func _plume_extents() -> Dictionary:
 		if v2:
 			result.jet = maxf(result.jet, float(entry.jet_speed_mps))
 			result.drag = maxf(result.drag, float(entry.drag_s))
-			result.puff = maxf(result.puff, sqrt(width * width * 0.04 + 2.0 * float(entry.dispersion_m2_s) * lifetime) * 1.56)
-			result.flow = maxf(result.flow, absf(float(entry.buoyancy_mps)) + float(entry.turbulence_mps))
+			result.puff = maxf(result.puff, sqrt(width * width * 0.04 + 2.0 * float(entry.dispersion_m2_s) * MAX_STIR * lifetime) * 1.56)
+			result.flow = maxf(result.flow, absf(float(entry.buoyancy_mps)) + float(entry.turbulence_mps) * MAX_STIR)
 			# A stretched puff reaches back to the previous birth. Births thin to a quarter far away.
 			result.gap_s = maxf(result.gap_s, 1.7 * 4.0 / maxf(float(entry.emission_rate_hz), 1.0))
 		else:
@@ -783,7 +985,12 @@ func _update_bounds(tick: int, segments: Dictionary, wind_speed: float) -> void:
 	var puff_extent: float = _extents.puff + maxf(_extents.spawn, _maximum_bore_radius) + maximum_carrier * _extents.gap_s
 	var drag_s: float = minf(_extents.drag, active_lifetime)
 	var drift_extent: float = (maximum_wind + _extents.flow) * active_lifetime + (_extents.jet + _maximum_wash + maximum_carrier) * drag_s
+	if not _air.is_empty():
+		drift_extent += WAKE_REACH_M
 	box = box.grow(1.0 + puff_extent + drift_extent)
+	if not _emitters.is_empty() and _emitters.values()[0].draw_passes == 2:
+		var way := minf(maxf(box.end.y - float(_shadow.ground_m), 0.0) / _shadow.sun.y, SHADOW_REACH_M)
+		box = box.merge(AABB(box.position - _shadow.sun * way, box.size))
 	for emitter: GPUParticles3D in _emitters.values():
 		emitter.visibility_aabb = box
 

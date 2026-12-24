@@ -600,11 +600,13 @@ const SurfaceWash := preload("res://render/rotor/surface_wash.gd")
 const PropellerWash := preload("res://render/rotor/propeller_wash.gd")
 var _propeller_wash: PropellerWash
 const SmokeWash := preload("res://render/smoke/smoke_wash.gd")
+const SmokeAir := preload("res://render/smoke/smoke_air.gd")
 const StockSmoke := preload("res://render/smoke/stock_profile.gd")
 const ControllerProfile := preload("res://input/controller_profile.gd")
 const AircraftCustomization := preload("res://render/aircraft_customization.gd")
 var _crash_smoke_finished := false
 var _profile_smoke: Node3D
+var _smoke_air: SmokeAir
 var _stock_smoke_profile := false
 var _profile_smoke_tick := 0
 var _profile_last_accepted_tick := -1
@@ -4990,6 +4992,7 @@ func _update_profile_smoke(presentation_time_s: float = -1.0) -> void:
 		_profile_smoke.advance(clock_s - _profile_presented_s,
 			{tick = tick, presentation_time_s = clock_s, slot_transforms = transforms,
 			camera_distance_m = _camera.global_position.distance_to(_airplane.root.global_position),
+			air = _smoke_air_now(clock_s, transforms), shadow = _smoke_shadow(),
 			safety_stop = not session.crash.is_empty() or not session.sim.fault_reason.is_empty()},
 			_render_wind(clock_s), {level = _profile_presented_request, changes = request_changes},
 			{kind = sample.kind, running = sample.running, level = sample.level, changes = source_changes,
@@ -5005,6 +5008,41 @@ func _update_profile_smoke(presentation_time_s: float = -1.0) -> void:
 	_profile_source_tape = future_sources
 	_profile_smoke_tick = tick
 	_profile_presented_s = clock_s
+
+
+## SM-29: the wake that the airplane leaves in its own smoke. Nothing is followed while there is no smoke.
+func _smoke_air_now(clock_s: float, transforms: Dictionary) -> Dictionary:
+	if _smoke_air == null:
+		_smoke_air = SmokeAir.new()
+		_smoke_air.life_s = _profile_smoke.lifetime_s()
+		_smoke_air.tips = SmokeAir.wingtips(_airplane.get("customization_bindings", {}))
+		_smoke_air.spatial = session.environment.weather.is_spatial()
+		_smoke_air.wind_at = func(at: Vector3, time_s: float) -> Vector3:
+			return Frames.ned_to_render(Array(session.environment.wind_world(PackedFloat64Array([-at.z, at.x, -at.y]), time_s)))
+		_smoke_air.ground = _ground_height
+	var tips: PackedStringArray = _smoke_air.tips
+	if tips.is_empty() or not transforms.has(tips[0]) or not transforms.has(tips[1]) \
+			or not (_profile_request_active() or _profile_smoke.has_smoke()):
+		_smoke_air.clear()
+		return {}
+	var propellers: Array = _airplane.get("visual_propellers", [])
+	return _smoke_air.follow(clock_s, transforms[tips[0]].origin, transforms[tips[1]].origin, _render_wind(clock_s),
+		func() -> Dictionary: return SmokeAir.airplane_facts(session, propellers[0].global_position.distance_to(
+			propellers[1].global_position) * 0.5 if propellers.size() == 2 else 0.0))
+
+
+func _profile_request_active() -> bool:
+	return _profile_presented_request > 0.0 or _profile_presented_level > 0.0 or not _profile_request_tape.is_empty()
+
+
+## The light and the ground of the airplane's own Sun cue, so both shadows agree. {} without that cue.
+func _smoke_shadow() -> Dictionary:
+	if not _shadow.visible or _shadow_mode != "sun" or not SceneDetail.soft_particles():
+		return {}
+	var snapshot_lighting: bool = lighting_config.get("mode", "legacy") != "legacy"
+	var sun: Vector3 = Atmosphere.shadow_direction(_lighting) if snapshot_lighting else Atmosphere.shadow_direction()
+	var at: Vector3 = _airplane.root.global_position
+	return {sun = sun, ground_m = _ground_height(at.x, at.z), strength = _celestial_shadow_strength() * float(Shadow.Spec.SHADOW.alpha_low)}
 
 
 ## The stock tailpipe display follows accepted source state, including fuel exhaustion.
@@ -5023,6 +5061,7 @@ func _supports_show_smoke() -> bool:
 
 
 func _reset_profile_smoke() -> void:
+	_smoke_air = null
 	_crash_smoke_finished = false
 	_profile_smoke_tick = session.sim.tick if session != null else 0
 	_profile_last_accepted_tick = session.sim.tick if session != null else -1

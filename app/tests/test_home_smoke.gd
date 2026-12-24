@@ -294,5 +294,15 @@ func _flight() -> void:
 				break
 		_check("smoke leaves '%s' in flight" % case[0], flight._profile_smoke._fault.is_empty()
 			and flight._profile_smoke._emitters.values().any(func(emitter: GPUParticles3D) -> bool: return emitter.emitting), flight._profile_smoke._fault)
+		if not case[0].is_empty():
+			for frame in 60:
+				if not flight._profile_smoke._air.get("nodes", []).is_empty():
+					break
+				await process_frame
+			var air: Dictionary = flight._profile_smoke._air
+			_check("SM-29: the wake of the wing reaches '%s'" % case[0], not air.get("nodes", []).is_empty() and air.jet.x > 0.0, air)
+			var twin: bool = case.size() == 5 and case[4] == "guaro3d-twin-porter"
+			_check("two propellers blow two jets, one blows one", (air.jet.y > 0.1) == twin, air.jet)
+			_check("the plume reads the ground under it", air.winds[0].w > -100.0, air.winds)
 		flight.queue_free()
 		await _frames(3)

@@ -7,7 +7,7 @@ const Presentation := preload("res://workshop/presentation.gd")
 const StockSmoke := preload("res://render/smoke/stock_profile.gd")
 
 const WIDTH_M := {"small": 1.0, "medium": 1.4, "large": 2.0}
-const DISPERSION_M2_S := {"small": 0.06, "medium": 0.12, "large": 0.24}
+const DISPERSION_M2_S := {"small": 0.08, "medium": 0.18, "large": 0.36}
 ## At MAX_RATE_HZ. A stream with fewer puffs a second gets fuller ones, so every choice gives the same line.
 const DENSITY := 1.85
 ## An outlet near the motor blows into the propeller's wash. An estimate for the look, not a flow calculation.

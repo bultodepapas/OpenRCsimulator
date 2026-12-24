@@ -29,7 +29,7 @@ Use the appropriate script and completion marker. The checked runner's `report.j
 | Scope | Scripts under `app/tests/` |
 | --- | --- |
 | Profile schema, migration and authored transforms | `test_workshop_presentation.gd`, `test_aircraft_customization.gd`, `test_smoke_bindings.gd` |
-| Source, renderer and scheduling | `test_smoke_system.gd`, `test_smoke_renderer_v2.gd`, `test_smoke_profiles.gd`, `test_smoke_schedule_steady.gd` |
+| Source, renderer and scheduling | `test_smoke_system.gd`, `test_smoke_renderer_v2.gd`, `test_smoke_air.gd`, `test_smoke_profiles.gd`, `test_smoke_schedule_steady.gd` |
 | Native propeller wash | `test_native_endpoint_wash.gd`. Require `native endpoint wash: 13 checks, 0 failed` with the verified library. A successful process can report `NK8C_SKIP`. |
 | Presentation proof and package fixtures | `test_presentation_sources.gd` |
 | Workshop controls, preview and history | `test_workshop_smoke_controls.gd`, `test_workshop_customization.gd`, `test_workshop_smoke.gd`, `test_workshop_smoke_preview.gd` |

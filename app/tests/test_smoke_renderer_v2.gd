@@ -277,7 +277,8 @@ func _native_motion_probe(camera: Camera3D) -> Dictionary:
 	entry.color = "#FF0000FF"
 	entry.mode = "burst"
 	entry.burst_s = 0.05
-	entry.merge({"density": 2.0, "emission_rate_hz": 1.0, "jet_speed_mps": 2.0,
+	# One birth in the burst, and close enough to the next for a round puff: at 1 Hz it would reach 0.5 m downwind.
+	entry.merge({"density": 2.0, "emission_rate_hz": 10.0, "jet_speed_mps": 2.0,
 		"dispersion_m2_s": 0.0, "buoyancy_mps": 0.0, "turbulence_mps": 0.0,
 		"drag_s": 0.4, "velocity_inheritance": 0.0})
 	var endpoint := _show("oracle")

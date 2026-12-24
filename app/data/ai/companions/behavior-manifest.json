@@ -15,7 +15,7 @@
     "res://app_root.gd": "03f66f990cc8f5b8f56bf220cc800300c6820b5aecd639bc34091156b9125231",
     "res://data/field_loader.gd": "3b6f797fa1a85f235a48eb1f3c5069d244ece212c6c1c2f21b3921ac749419e1",
     "res://data/lake_loader.gd": "793ade2b5c65695491489bb10cacf3562ca44488353c492fcf8551ddf1da51e6",
-    "res://main.gd": "ca1bea3fc91e16c6c6116c468b19cd0116f22251e0990f5eae3fc37be5403c53",
+    "res://main.gd": "ab39820b52cf9e85e0b705b0754fffd0c8a0a8b7389c4d511d906a33f953f458",
     "res://scenery/collision_world.gd": "e3d3373cbf1f9d9ce9757550e16c9e6f63fbe06b75ee1a1387cc67df2ea0d64b",
     "res://workshop/strict_json.gd": "494d9fa9aa920e1ee00acc96c62e70091c5489778a6d19aa31019aec2692302d"
   }
