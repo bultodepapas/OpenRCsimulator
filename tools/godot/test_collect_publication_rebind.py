@@ -45,7 +45,7 @@ class ReconstructionTest(unittest.TestCase):
             self.assertFalse((root / "receipt").exists())
 
     def test_canonical_prior_is_exactly_the_qualified_fixture(self):
-        receipt = json.loads((ROOT / "docs/research/release-readiness/PT1-CI-00/publication-fwu-2026-12-21.json").read_text())
+        receipt = json.loads((ROOT / "docs/research/release-readiness/PT1-CI-00/publication-fwu-2026-12-24.json").read_text())
         self.assertEqual(collector.BASELINE, receipt["candidate_commit"])
         self.assertEqual(collector.PRIOR_FIXTURE_SHA256, receipt["candidate_fixture_sha256"])
         self.assertEqual(collector.load_prior_fixture()["candidate_commit"], collector.BASELINE)
