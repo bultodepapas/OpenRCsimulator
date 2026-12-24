@@ -135,6 +135,8 @@ var aircraft_id := ""
 var workshop_trial: Dictionary = {}
 ## TPD: the toy parachutes this flight carries (toy_parachute_loadout.gd), {} for none.
 var toy_load: Dictionary = {}
+## SM-27: the show smoke chosen on Home (smoke_choice.gd), {} for the standard smoke.
+var smoke_choice: Dictionary = {}
 var _toy_drop: RefCounted
 var _toy_crash_clock_s := 0.0
 var _toy_switch_on := false
@@ -1368,6 +1370,13 @@ func _prepare_flight() -> void:
 	if workshop_trial.is_empty() and donor_visual.is_empty() and str(args.get("smoke-backend", "profile")) != "legacy" and not _scripted and not args.has("capture") and not args.has("trace") and session.aircraft.get("ok", false):
 		selected_smoke_profile = StockSmoke.for_aircraft(_airplane.get("customization_bindings", {}), session.aircraft.model.propulsion)
 		_stock_smoke_profile = not selected_smoke_profile.is_empty()
+		if not smoke_choice.is_empty():
+			var chosen_smoke: Dictionary = load("res://render/smoke/home_profile.gd").for_aircraft(
+				_airplane.get("customization_bindings", {}), session.aircraft.model.propulsion, smoke_choice)
+			if not chosen_smoke.is_empty():
+				selected_smoke_profile = chosen_smoke
+				# Wingtip and tail smoke has its own canisters. Smoke from the exhaust keeps the stock engine rules.
+				_stock_smoke_profile = smoke_choice.outlet == "exhaust"
 	var profile_smoke_entries: Array = selected_smoke_profile.get("smoke", [])
 	if not profile_smoke_entries.is_empty():
 		if str(args.get("smoke", "on")) != "off":
@@ -4893,7 +4902,8 @@ func _smoke_evidence() -> Dictionary:
 		return {mode = "stock", preset = StockSmoke.preset_id(_airplane.get("customization_bindings", {}), session.aircraft.model.propulsion), disabled = _profile_smoke == null,
 			requested = _profile_smoke != null and _profile_smoke_request() > 0.0,
 			source_running = _profile_presented_running,
-			allocation = _profile_smoke.budget_info() if _profile_smoke != null else {}}
+			allocation = _profile_smoke.budget_info() if _profile_smoke != null else {}}.merged(
+				{choice = smoke_choice.duplicate()} if not smoke_choice.is_empty() else {})
 	if _profile_smoke != null:
 		return {mode = "profile", profile_identity = session.workshop_presentation_identity.duplicate(true),
 			requested = _smoke_requested_for_presentation(), source_running = _profile_presented_running,

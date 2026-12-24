@@ -22,6 +22,26 @@ Stock show smoke starts off. Press **H** in an unpaused flight with no radio con
 
 A Workshop trial owns its appearance, including an empty smoke selection or all-disabled entries. An invalid profile cannot substitute stock smoke. `--smoke=off` suppresses both runtimes. Stock selection skips scripted, capture, trace and donor-visual routes. An explicit trial profile can render in technical routes. `--smoke-pump=on` sets the keyboard-side request. `--smoke-backend=legacy` selects the old stock comparison for a matching single `glow_prop` exhaust. Legacy also checks the accepted running state. Its pump additionally uses RPM and throttle. Selecting one runtime allocates only its own pools. [Stock selection](../app/render/smoke/stock_profile.gd) · [Flight setup](../app/main.gd)
 
+<a id="add-smoke-on-home-sm-27"></a>
+
+## Add smoke on Home (SM-27)
+
+On Home, press **Add smoke** under the parachutes. One press adds a red, white and blue trail from the wingtips and tail, or from the exhaust on airplanes that only have that outlet, and opens the options. In flight, press **H**, RB/R1 on a gamepad, or the switch assigned to smoke. Each airplane remembers its own choice. **Remove** returns to the standard smoke in the table above.
+
+| Option | Choices |
+| --- | --- |
+| **Outlet** | Wingtips and tail, Wingtips, Tail, Exhaust. Only those the airplane has |
+| **Colors** | Tricolor, White, Red, Blue, Green, Sunset, Candy, Rainbow |
+| **Size** | Small, Medium, Large |
+| **Duration** | 2, 4 or 6 seconds |
+| **Style** | Continuous or Puffs |
+
+Several outlets share out the colors. A single outlet shows them one after the other. With three outlets, Small and 6 seconds, separate puffs show close to the airplane, because one airplane has at most 768 of them.
+
+Airplanes without an authored outlet explain why the card is unavailable: Extra 300 EP, Mega Stick, Twin Porter and MoonRunner. Workshop builds keep the smoke of their own profile. Lessons and Natural Random use the standard smoke.
+
+The choice is one entry per airplane in the `[smoke]` section of the preferences. [Choice and outlets](../app/app_state/smoke_choice.gd) · [Renderer profile](../app/render/smoke/home_profile.gd) · [Card](../app/ui/home_smoke.gd), which shares its [base](../app/ui/home_option_card.gd) with the parachutes · [Test](../app/tests/test_home_smoke.gd), run in parts with `--part=card`, `layouts` or `flight`. Do not add this to `stock_profile.gd`: its hash is part of every saved build's appearance.
+
 ## Profiles and visual controls
 
 The [presentation validator](../app/workshop/presentation.gd) reads versions 1–4 and defaults new profiles to v4. V2 introduced the current smoke fields. V3 adds lighting and v4 adds mechanical audio. V1 retains its `amount` policy, historical motion and equal allocation, with up to three show entries and one source entry. Later versions admit eight registered entries with any four enabled. They retain `amount` for compatibility and use `density` and `emission_rate_hz` to control new puffs.

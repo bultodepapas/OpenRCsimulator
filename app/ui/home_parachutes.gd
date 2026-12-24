@@ -1,21 +1,15 @@
 ## TPD-14a. Home's parachutes card: one press packs a default load under the airplane and opens its options in place.
-## Home owns placement (home.gd `_place_parachutes`): beside the airplane the options open inside the card; where there
-## is no room the card is a row on the Flight page and the options open in a dialog. The load goes to toy_load_store.gd
-## at once, and the pod hangs from the Home model without entering its preview cache.
-extends PanelContainer
+## The row, the options and the dialog are home_option_card.gd's. The load goes to toy_load_store.gd at once, and the pod
+## hangs from the Home model without entering its preview cache.
+extends "res://ui/home_option_card.gd"
 
-const Widgets := preload("res://ui/widgets.gd")
-const UiTheme := preload("res://ui/ui_theme.gd")
-const KeyLabels := preload("res://ui/key_labels.gd")
 const Choices := preload("res://ui/toy_load_choices.gd")
 const Store := preload("res://app_state/toy_load_store.gd")
 
-signal opened_changed
 signal workshop_requested(from: Control)
 
 ## Returns the Home scene on show (ui/home_scene.gd), or null.
 var scene_source := Callable()
-var row: Button
 var workshop_button: Button
 var fewer_button: Button
 var more_button: Button
@@ -26,62 +20,28 @@ var lights_button: Button
 var beacon_button: Button
 var blink_button: Button
 var realism_button: Button
-var remove_button: Button
-## Beside the airplane (true) or a row on the Flight page (false).
-var in_place := true
 
 var _store := Store.new()
-var _aircraft_id := ""
 var _toys := {}
-var _open := false
 var _refusal := ""
 var _realism_refused := false
 var _custom_sizes: Array = [] # slots set toy by toy in the Workshop, kept in the cycles for this visit
 var _custom_colors: Array = []
-var _stack := VBoxContainer.new()
-var _options := VBoxContainer.new()
-var _heading: Label
 var _toys_label: Label
 var _count_label: Label
 var _realism_note: Label
 var _hint: Label
-var _row_icon := Canopies.new()
+var _row_canopies := Canopies.new()
 var _icons := Canopies.new()
-var _row_glyph: RowMark
-var _icon_space := ImageTexture.new()
-var _dialog: AcceptDialog
-var _scroll: ScrollContainer
 var _pod: RefCounted
 var _carrier: Node3D
 var _pod_recipe: Array = []
 
 
 func _init() -> void:
-	name = "ToyParachutes"
-	theme_type_variation = "Card"
-	_stack.name = "ToyParachuteRows"
-	add_child(_stack)
-	row = _choice(_stack, "AddParachutes", "")
-	row.pressed.connect(_press_row)
-	row.icon = _icon_space
-	_row_icon.set_anchors_preset(Control.PRESET_LEFT_WIDE)
-	row.add_child(_row_icon)
-	_row_glyph = RowMark.new()
-	row.add_child(_row_glyph)
-
-	_options.name = "ToyParachuteOptions"
-	_options.add_theme_constant_override("separation", 2)
-	_options.hide()
-	_stack.add_child(_options)
-	var heading := HBoxContainer.new()
-	_heading = Widgets.label("Parachutes", "SectionLabel")
-	_heading.uppercase = true
-	_heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	heading.add_child(_heading)
-	remove_button = Widgets.button("Remove", "QuietButton", "RemoveParachutes")
-	remove_button.pressed.connect(remove)
-	heading.add_child(remove_button)
-	_options.add_child(heading)
+	_build("ToyParachutes", "AddParachutes", _row_canopies, "Parachutes", "RemoveParachutes")
+	_dialog_name = "ToyParachutesDialog"
+	_dialog_title = "Toy parachutes"
 	var amount := HBoxContainer.new()
 	amount.add_theme_constant_override("separation", 6)
 	_icons.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -130,18 +90,6 @@ func _init() -> void:
 	_refresh()
 
 
-func _choice(parent: Control, node_name: String, glyph: String) -> Button:
-	var button := Widgets.button("", "HomeChoice", node_name)
-	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	button.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED # built with tr()
-	if not glyph.is_empty():
-		Widgets.mark_row(button, glyph)
-	parent.add_child(button)
-	return button
-
-
 func _step(parent: Control, node_name: String, text: String, change: int) -> Button:
 	var button := Widgets.button(text, "", node_name)
 	button.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
@@ -160,14 +108,6 @@ func use_store(store: Store) -> void:
 	reload()
 
 
-## The airplane Home shows, or "" while another kind of vehicle is selected: those have no card.
-func show_aircraft(id: String) -> void:
-	if id != _aircraft_id:
-		_aircraft_id = id
-		_set_open(false)
-		reload()
-
-
 ## Reads the load again: the Workshop edits the same one.
 func reload() -> void:
 	_refusal = Choices.refusal(_aircraft_id) if not _aircraft_id.is_empty() else ""
@@ -178,25 +118,17 @@ func reload() -> void:
 	_refresh()
 
 
-func offered() -> bool:
-	return not _aircraft_id.is_empty()
+func _added() -> bool:
+	return not _toys.is_empty()
+
+
+func _first_option() -> Control:
+	return more_button
 
 
 ## What a flight takes along: {} without a pod, or on an airplane that cannot carry one.
 func launch_load() -> Dictionary:
 	return _toys.duplicate(true) if _refusal.is_empty() else {}
-
-
-func is_open() -> bool:
-	return _open
-
-
-func close_options() -> void:
-	var restore := _open and _options.is_visible_in_tree() and _options.is_ancestor_of(get_viewport().gui_get_focus_owner()) \
-		if is_inside_tree() and get_viewport().gui_get_focus_owner() != null else false
-	_set_open(false)
-	if restore:
-		row.grab_focus()
 
 
 func remove() -> void:
@@ -209,11 +141,6 @@ func remove() -> void:
 func rows() -> Array[Button]:
 	return [row, size_button, colors_button, drop_button, lights_button, beacon_button, blink_button, realism_button, workshop_button, remove_button,
 		fewer_button, more_button]
-
-
-## The options keep their own wrapping: Home wraps every text of a page, which would crush this card's buttons.
-func owns_layout(control: Control) -> bool:
-	return _options.is_ancestor_of(control) or (_dialog != null and _dialog.is_ancestor_of(control))
 
 
 func small_texts() -> Array[Label]:
@@ -230,17 +157,6 @@ func first_control() -> Control:
 	return remove_button if _open and in_place else row
 
 
-func set_in_place(value: bool) -> void:
-	if value == in_place:
-		return
-	_set_open(false)
-	in_place = value
-	if value:
-		remove_theme_stylebox_override("panel")
-	else:
-		add_theme_stylebox_override("panel", StyleBoxEmpty.new()) # the Flight page already is a panel of rows
-
-
 func _press_row() -> void:
 	var adding := _toys.is_empty()
 	if adding:
@@ -250,56 +166,6 @@ func _press_row() -> void:
 		_icons.open_up()
 	if in_place:
 		more_button.grab_focus()
-
-
-func _set_open(value: bool) -> void:
-	value = value and not _toys.is_empty()
-	if value == _open:
-		return
-	_open = value
-	if in_place:
-		row.visible = not value
-		_options.visible = value
-	elif value:
-		_open_dialog()
-	else:
-		_close_dialog()
-	opened_changed.emit()
-
-
-func _open_dialog() -> void:
-	if _dialog == null:
-		_dialog = AcceptDialog.new()
-		_dialog.name = "ToyParachutesDialog"
-		_dialog.exclusive = true
-		_scroll = ScrollContainer.new()
-		_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-		_scroll.follow_focus = true
-		_dialog.add_child(_scroll)
-		_dialog.visibility_changed.connect(func() -> void:
-			if not _dialog.visible: _set_open(false))
-		add_child(_dialog)
-	_dialog.title = tr("Toy parachutes")
-	_dialog.ok_button_text = tr("Close")
-	_options.reparent(_scroll, false)
-	_options.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_options.show()
-	var width := int(440 * UiTheme.text_scale)
-	_dialog.popup_centered_clamped(Vector2i(width, 400), 0.84)
-	more_button.grab_focus()
-	# The wrapped texts know their height only at the dialog's real width.
-	await get_tree().process_frame
-	if _dialog.visible:
-		var frame := _dialog.size.y - int(_scroll.size.y)
-		_dialog.popup_centered_clamped(Vector2i(width, int(_options.get_combined_minimum_size().y) + frame), 0.84)
-
-
-func _close_dialog() -> void:
-	if _options.get_parent() != _stack:
-		_options.reparent(_stack, false)
-	_options.hide()
-	if _dialog != null and _dialog.visible:
-		_dialog.hide()
 
 
 func _open_workshop() -> void:
@@ -317,10 +183,6 @@ func _commit(next: Dictionary) -> void:
 	_toys = next
 	_store.put(Store.aircraft_key(_aircraft_id), next)
 	_refresh()
-
-
-static func _after(values: Array, value: Variant) -> Variant:
-	return values[(values.find(value) + 1) % values.size()]
 
 
 ## Sizes and colours are remembered apart: cycling one of them must not replace the other's own choices.
@@ -387,7 +249,7 @@ func _refresh() -> void:
 	else:
 		row.text = tr("Add parachutes")
 	var sample := Choices.slots_of(_toys) if packed else Choices.palette_slots("sunset", 1, "medium")
-	_row_icon.show_slots(sample)
+	_row_canopies.show_slots(sample)
 	_row_icon.modulate.a = 0.45 if row.disabled else 1.0
 	_place_row_icon()
 	if packed:
@@ -423,16 +285,6 @@ func _refresh_options() -> void:
 	_hint.text = tr("Press %s to drop") % KeyLabels.label(KEY_I)
 	if _store.state == "newer":
 		_hint.text += "\n" + tr("Saved by a newer version. Changes last for this session only.")
-
-
-## The button's own icon slot reserves the room, so its text wraps beside the drawn canopies.
-func _place_row_icon() -> void:
-	var room := Vector2i(_row_icon.custom_minimum_size)
-	if room.x > 0 and _icon_space.get_size() != Vector2(room):
-		_icon_space.set_image(Image.create_empty(room.x, room.y, false, Image.FORMAT_RGBA8))
-	var left := row.get_theme_stylebox("normal").content_margin_left
-	_row_icon.offset_left = left
-	_row_icon.offset_right = left + room.x
 
 
 ## Hang the pod from the model on show. A Node3D of ours carries it at the model's pose, so the cached model, its
@@ -471,18 +323,6 @@ func _drop_pod() -> void:
 		_carrier.queue_free()
 	_carrier = null
 	_pod_recipe = []
-
-
-## Row glyphs of widgets.gd plus "add" (a plus) and "" (nothing).
-class RowMark extends Widgets.RowGlyph:
-	func _draw() -> void:
-		if kind == "add":
-			var c := size * 0.5
-			var color := get_theme_color("font_color", "Button")
-			draw_line(c - Vector2(6, 0), c + Vector2(6, 0), color, 2.0)
-			draw_line(c - Vector2(0, 6), c + Vector2(0, 6), color, 2.0)
-		elif not kind.is_empty():
-			super()
 
 
 ## Little canopies in the toys' real colours and relative sizes. More than four overlap in the room of four.

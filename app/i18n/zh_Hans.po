@@ -14804,3 +14804,36 @@ msgstr "玩具载荷无效"
 
 msgid "unknown aircraft"
 msgstr "未知飞机"
+
+msgid "Add smoke"
+msgstr "添加烟雾"
+
+msgid "No smoke outlet on this airplane yet"
+msgstr "此飞机暂无烟雾出口"
+
+msgid "Wingtips"
+msgstr "翼尖"
+
+msgid "Wingtips and tail"
+msgstr "翼尖和尾部"
+
+msgid "Exhaust"
+msgstr "排气口"
+
+msgid "Outlet"
+msgstr "出口"
+
+msgid "Duration"
+msgstr "持续时间"
+
+msgid "Style"
+msgstr "样式"
+
+msgid "Continuous"
+msgstr "连续"
+
+msgid "Puffs"
+msgstr "阵阵"
+
+msgid "Press %s in flight, or the smoke control of your radio or gamepad."
+msgstr "飞行中按 %s，或使用遥控器或手柄上的烟雾控制。"

@@ -67,7 +67,7 @@ It works on every field. Imported Phoenix fields have no trees or roofs that a t
 | Flight-log events and their replay | [toy_log.gd](../app/accessories/parachute/toy_log.gd) · [log format](FLIGHT-LOGGING.md#toy-parachutes-in-a-log) |
 | Drawing, counter, sound and lantern | `app/render/toy_parachute_*.gd` |
 | Saved loads: `user://toy_loads.json`, one per airplane (`aircraft:<id>`) or saved build (`build:<uuid>`) | [toy_load_store.gd](../app/app_state/toy_load_store.gd) |
-| Home card and Workshop panel | [home_parachutes.gd](../app/ui/home_parachutes.gd) · [workshop_parachutes.gd](../app/ui/workshop_parachutes.gd) |
+| Home card (the row, options and dialog it shares with the smoke are in [home_option_card.gd](../app/ui/home_option_card.gd)) and Workshop panel | [home_parachutes.gd](../app/ui/home_parachutes.gd) · [workshop_parachutes.gd](../app/ui/workshop_parachutes.gd) |
 
 - Toys move after the airplane's tick is accepted and only read it. A toy fault removes the toys and the flight goes on. [Why](decisions/presentation.md#toy-parachutes-follow-the-flight)
 - Launch options for tests: `--toy-parachutes[=tiny,small,medium,large,extra_large,giant]`, one name for each toy, up to twelve; `--toy-batch`, `--toy-lights=auto|on|off`, `--toy-beacon=rainbow|white|red|amber|green|blue|off`, `--toy-blink=slow|fast|double|pulse`, `--toy-realism`.

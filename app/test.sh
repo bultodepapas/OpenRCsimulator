@@ -577,7 +577,7 @@ for t in "${unit_tests[@]}"; do
     test_ui_home_layout.gd|test_ui_update_notice.gd) test_timeout=180 ;; # Nine-locale layout matrices and real input routes exceed 60 s on Linux.
     test_workshop_lighting_drafts.gd|test_workshop_recovery_ui.gd) test_timeout=180 ;; # Multiple complete Workshop drafts and recoveries reached the 60 s hosted limit.
     test_ui_modal_responsive.gd) test_timeout=600 ;; # Nine-locale modal matrix: 3,534 cases (incl. the telemetry notice), measured 309 s under shared-host load.
-    test_toy_load_store.gd|test_toy_parachute_home.gd|test_toy_parachute_workshop.gd) test_timeout=180 ;; # TPD-14: nine-locale card layouts and four Workshop editors.
+    test_toy_load_store.gd|test_toy_parachute_home.gd|test_home_smoke.gd|test_toy_parachute_workshop.gd) test_timeout=180 ;; # TPD-14: nine-locale card layouts and four Workshop editors.
     test_toy_drop.gd|test_toy_flight.gd|test_toy_realism.gd) test_timeout=300 ;; # TPD: whole flights over four fields, restarts and exact replays; --part= runs one part alone.
     test_toy_parachute_trial.gd) test_timeout=300 ;; # TPD-14: four complete flights from Home and the Workshop.
     test_heli_session.gd|test_heli_ground_session.gd|test_heli_ground_heading.gd) test_timeout=300 ;; # Actual hover/landing, signed ground-heading tapes, liftoff and checkpoint replay.

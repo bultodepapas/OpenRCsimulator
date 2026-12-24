@@ -1323,6 +1323,9 @@ func _install_home(setup: Dictionary) -> void:
 	home.workshop_requested.connect(open_workshop)
 	home.parachutes.scene_source = func() -> Node3D: return home_scene
 	home.parachutes.use_store(toy_loads)
+	home.smoke.saved_choice = func(id: String) -> Dictionary: return preferences.get("smoke", {}).get(id, {})
+	home.smoke.choice_changed.connect(set_smoke_choice)
+	home.smoke.reload()
 	home.toy_workshop_requested.connect(func(from: Control) -> void:
 		_last_workshop_page = "setup"
 		open_workshop(from))
@@ -1891,6 +1894,17 @@ func set_livery(livery: String) -> void:
 	_save_home_selection()
 
 
+## SM-27: the smoke card of Home. {} takes the smoke off.
+func set_smoke_choice(id: String, choice: Dictionary) -> void:
+	var smokes: Dictionary = preferences.get("smoke", {}).duplicate()
+	if choice.is_empty():
+		smokes.erase(id)
+	else:
+		smokes[id] = choice
+	preferences.smoke = smokes
+	_save_home_selection()
+
+
 func open_livery_picker(from: Control = null) -> void:
 	if _loading_active or home == null or not screens.is_top("home"): return
 	var choices: Array = home.livery_choices()
@@ -2291,6 +2305,8 @@ func start_flight(request: Dictionary = {}, imported_landscape := "", landing_di
 	var fuel_preference: float = departing_home.fuel_preference() if departing_home != null else Preferences.DEFAULTS.fuel_fill
 	var chosen_toys: Dictionary = departing_home.parachutes.launch_load() \
 		if departing_home != null and not is_random and not lesson else {}
+	var chosen_smoke: Dictionary = departing_home.smoke.launch_choice() \
+		if departing_home != null and not is_random and not lesson else {}
 	var saved_fixed_start: String = departing_home.start_preference(false) if departing_home != null else "airborne"
 	var saved_rotor_start: String = departing_home.start_preference(true) if departing_home != null else "runway"
 	var chosen_weather: Dictionary = WeatherSettings.defaults()
@@ -2467,6 +2483,8 @@ func start_flight(request: Dictionary = {}, imported_landscape := "", landing_di
 		flight.fuel_start_fill = chosen_fuel if has_home and not is_random and not lesson else 1.0
 	if "toy_load" in flight:
 		flight.toy_load = chosen_toys
+	if "smoke_choice" in flight:
+		flight.smoke_choice = chosen_smoke
 	if "livery" in flight: # F4U-16: the pilot's paint scheme for this aircraft; the direct route uses --livery=
 		flight.livery = launch_livery
 	# UI-32 (UI-30 AS-3): rotorcraft fly without the turbulence they cannot use; the saved selection keeps it.

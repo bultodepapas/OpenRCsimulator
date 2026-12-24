@@ -15605,3 +15605,36 @@ msgstr "недопустимый набор игрушек"
 
 msgid "unknown aircraft"
 msgstr "неизвестный самолёт"
+
+msgid "Add smoke"
+msgstr "Добавить дым"
+
+msgid "No smoke outlet on this airplane yet"
+msgstr "У этого самолёта пока нет выхода для дыма"
+
+msgid "Wingtips"
+msgstr "Законцовки крыла"
+
+msgid "Wingtips and tail"
+msgstr "Законцовки крыла и хвост"
+
+msgid "Exhaust"
+msgstr "Выхлоп"
+
+msgid "Outlet"
+msgstr "Выход"
+
+msgid "Duration"
+msgstr "Длительность"
+
+msgid "Style"
+msgstr "Стиль"
+
+msgid "Continuous"
+msgstr "Непрерывный"
+
+msgid "Puffs"
+msgstr "Клубы"
+
+msgid "Press %s in flight, or the smoke control of your radio or gamepad."
+msgstr "Нажмите %s в полёте или используйте управление дымом на пульте или геймпаде."

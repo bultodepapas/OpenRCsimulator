@@ -14855,3 +14855,36 @@ msgstr "おもちゃの積載設定が無効です"
 
 msgid "unknown aircraft"
 msgstr "不明な機体です"
+
+msgid "Add smoke"
+msgstr "煙を追加"
+
+msgid "No smoke outlet on this airplane yet"
+msgstr "この機体にはまだ煙の噴出口がありません"
+
+msgid "Wingtips"
+msgstr "翼端"
+
+msgid "Wingtips and tail"
+msgstr "翼端と尾部"
+
+msgid "Exhaust"
+msgstr "排気口"
+
+msgid "Outlet"
+msgstr "噴出口"
+
+msgid "Duration"
+msgstr "長さ"
+
+msgid "Style"
+msgstr "スタイル"
+
+msgid "Continuous"
+msgstr "連続"
+
+msgid "Puffs"
+msgstr "断続"
+
+msgid "Press %s in flight, or the smoke control of your radio or gamepad."
+msgstr "飛行中に %s を押すか、送信機またはゲームパッドの煙操作を使います。"

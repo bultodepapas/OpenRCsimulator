@@ -15749,3 +15749,36 @@ msgstr "ungültige Fallschirmladung"
 
 msgid "unknown aircraft"
 msgstr "unbekanntes Flugzeug"
+
+msgid "Add smoke"
+msgstr "Rauch hinzufügen"
+
+msgid "No smoke outlet on this airplane yet"
+msgstr "Dieses Flugzeug hat noch keinen Rauchauslass"
+
+msgid "Wingtips"
+msgstr "Flügelspitzen"
+
+msgid "Wingtips and tail"
+msgstr "Flügelspitzen und Leitwerk"
+
+msgid "Exhaust"
+msgstr "Auspuff"
+
+msgid "Outlet"
+msgstr "Auslass"
+
+msgid "Duration"
+msgstr "Dauer"
+
+msgid "Style"
+msgstr "Stil"
+
+msgid "Continuous"
+msgstr "Durchgehend"
+
+msgid "Puffs"
+msgstr "Rauchstöße"
+
+msgid "Press %s in flight, or the smoke control of your radio or gamepad."
+msgstr "Drücke im Flug %s oder nutze den Rauchschalter an Sender oder Gamepad."

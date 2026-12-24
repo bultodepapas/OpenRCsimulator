@@ -15776,3 +15776,36 @@ msgstr "chargement de jouets non valide"
 
 msgid "unknown aircraft"
 msgstr "avion inconnu"
+
+msgid "Add smoke"
+msgstr "Ajouter de la fumée"
+
+msgid "No smoke outlet on this airplane yet"
+msgstr "Cet avion n’a pas encore de sortie de fumée"
+
+msgid "Wingtips"
+msgstr "Bouts d’aile"
+
+msgid "Wingtips and tail"
+msgstr "Bouts d’aile et empennage"
+
+msgid "Exhaust"
+msgstr "Échappement"
+
+msgid "Outlet"
+msgstr "Sortie"
+
+msgid "Duration"
+msgstr "Durée"
+
+msgid "Style"
+msgstr "Style"
+
+msgid "Continuous"
+msgstr "Continu"
+
+msgid "Puffs"
+msgstr "Bouffées"
+
+msgid "Press %s in flight, or the smoke control of your radio or gamepad."
+msgstr "Appuyez sur %s en vol, ou utilisez la commande de fumée de votre radiocommande ou manette."

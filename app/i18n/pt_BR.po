@@ -15643,3 +15643,36 @@ msgstr "carga de brinquedos inválida"
 
 msgid "unknown aircraft"
 msgstr "avião desconhecido"
+
+msgid "Add smoke"
+msgstr "Adicionar fumaça"
+
+msgid "No smoke outlet on this airplane yet"
+msgstr "Este avião ainda não tem saída de fumaça"
+
+msgid "Wingtips"
+msgstr "Pontas das asas"
+
+msgid "Wingtips and tail"
+msgstr "Pontas das asas e cauda"
+
+msgid "Exhaust"
+msgstr "Escapamento"
+
+msgid "Outlet"
+msgstr "Saída"
+
+msgid "Duration"
+msgstr "Duração"
+
+msgid "Style"
+msgstr "Estilo"
+
+msgid "Continuous"
+msgstr "Contínuo"
+
+msgid "Puffs"
+msgstr "Baforadas"
+
+msgid "Press %s in flight, or the smoke control of your radio or gamepad."
+msgstr "Pressione %s em voo, ou o comando de fumaça do rádio ou controle."

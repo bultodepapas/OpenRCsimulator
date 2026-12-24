@@ -22,6 +22,7 @@ const OutOfTrim := preload("res://sim/out_of_trim.gd")
 const MoonConfig := preload("res://environment/moon_config.gd")
 const CompanionConfig := preload("res://ai/companions/config.gd")
 const ModelManifest := preload("res://aircraft/model_manifest.gd")
+const SmokeChoice := preload("res://app_state/smoke_choice.gd")
 
 const NIGHT_FIELD_LIGHTING_CHOICES: Array[String] = ["club", "airfield", "off"]
 const NIGHT_FIELD_ACTIVATION_CHOICES: Array[String] = ["auto", "on", "off"]
@@ -90,6 +91,8 @@ const DEFAULTS := {
 	# Stock paint per car or quad ([vehicle_skins] section, render/vehicle_paint.gd). Additive: no schema change. The
 	# delivered paint keeps no entry; an ID the vehicle no longer offers is dropped on load.
 	vehicle_skins = {},
+	# SM-27: the show smoke added per airplane on Home ([smoke] section, smoke_choice.gd). Additive: no schema change.
+	smoke = {},
 	# An absent key allows a random paint. An empty value pins factory paint.
 	paint_favorites = {},
 }
@@ -325,6 +328,11 @@ static func _load_locked(path: String) -> Dictionary:
 			var skin: Variant = cfg.get_value("vehicle_skins", vehicle_id)
 			if _valid_vehicle_skin(vehicle_id, skin):
 				prefs.vehicle_skins[vehicle_id] = skin
+	if cfg.has_section("smoke"):
+		for aircraft_id: String in cfg.get_section_keys("smoke"):
+			var smoke: Variant = cfg.get_value("smoke", aircraft_id)
+			if Catalog.has(aircraft_id) and SmokeChoice.valid(smoke):
+				prefs.smoke[Catalog.canonical_id(aircraft_id)] = smoke
 	if cfg.has_section("paint_favorites"):
 		for vehicle: String in cfg.get_section_keys("paint_favorites"):
 			var paint: Variant = cfg.get_value("paint_favorites", vehicle)
@@ -495,6 +503,13 @@ static func save_to(path: String, prefs: Dictionary, commit_aircraft := false) -
 		for vehicle_id: Variant in vehicle_ids:
 			if _valid_vehicle_skin(vehicle_id, vehicle_skins[vehicle_id]):
 				cfg.set_value("vehicle_skins", vehicle_id, vehicle_skins[vehicle_id])
+	var smokes: Variant = prefs.get("smoke", {})
+	if smokes is Dictionary:
+		var smoke_ids: Array = smokes.keys()
+		smoke_ids.sort()
+		for aircraft_id: Variant in smoke_ids:
+			if aircraft_id is String and Catalog.has(aircraft_id) and SmokeChoice.valid(smokes[aircraft_id]):
+				cfg.set_value("smoke", aircraft_id, smokes[aircraft_id])
 	var favorites: Variant = prefs.get("paint_favorites", {})
 	if not favorites is Dictionary:
 		return ERR_INVALID_DATA

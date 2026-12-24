@@ -14394,3 +14394,36 @@ msgstr "carga de juguetes no válida"
 
 msgid "unknown aircraft"
 msgstr "avión desconocido"
+
+msgid "Add smoke"
+msgstr "Añadir humo"
+
+msgid "No smoke outlet on this airplane yet"
+msgstr "Este avión aún no tiene salida de humo"
+
+msgid "Wingtips"
+msgstr "Puntas de ala"
+
+msgid "Wingtips and tail"
+msgstr "Puntas de ala y cola"
+
+msgid "Exhaust"
+msgstr "Escape"
+
+msgid "Outlet"
+msgstr "Salida"
+
+msgid "Duration"
+msgstr "Duración"
+
+msgid "Style"
+msgstr "Estilo"
+
+msgid "Continuous"
+msgstr "Continuo"
+
+msgid "Puffs"
+msgstr "Bocanadas"
+
+msgid "Press %s in flight, or the smoke control of your radio or gamepad."
+msgstr "Pulsa %s en vuelo, o el control de humo de tu emisora o mando."

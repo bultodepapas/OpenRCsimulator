@@ -15631,3 +15631,36 @@ msgstr "carico di giocattoli non valido"
 
 msgid "unknown aircraft"
 msgstr "aereo sconosciuto"
+
+msgid "Add smoke"
+msgstr "Aggiungi fumo"
+
+msgid "No smoke outlet on this airplane yet"
+msgstr "Questo aereo non ha ancora un’uscita per il fumo"
+
+msgid "Wingtips"
+msgstr "Estremità alari"
+
+msgid "Wingtips and tail"
+msgstr "Estremità alari e coda"
+
+msgid "Exhaust"
+msgstr "Scarico"
+
+msgid "Outlet"
+msgstr "Uscita"
+
+msgid "Duration"
+msgstr "Durata"
+
+msgid "Style"
+msgstr "Stile"
+
+msgid "Continuous"
+msgstr "Continuo"
+
+msgid "Puffs"
+msgstr "Sbuffi"
+
+msgid "Press %s in flight, or the smoke control of your radio or gamepad."
+msgstr "Premi %s in volo, o il comando del fumo della radio o del gamepad."
