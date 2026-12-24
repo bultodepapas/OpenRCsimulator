@@ -14,7 +14,7 @@ The current generator writes `app/data/aircraft/moonrunner_x99.json` and `app/da
 | Drag | CD0 0.0387 + 0.0637·CL², k from span efficiency 0.85 at AR 5.88, CD0 through the 2026 flight drag at its trim point | derived |
 | Moment reference | 425 mm from the nose: the flight-identified aerodynamic centre then sits at the tunnel neutral point | estimated |
 | Planform, stations | the author's leading/trailing-edge tables digitised from the Skywalker three-view; strip quarter chords −40/165/315 mm aft of D0 (root → tip; −47/158/308 mm after the loader's shift) | derived |
-| Elevons | span 244–878 mm: strip coverage 0.025 / 1.0 / 0.647; chord fraction 0.221 | derived |
+| Elevons | drawn span 244–878 mm, chord fraction 0.221; since [X8-13](../X8-13/README.md) the strip law uses the scanned span 500–987.5 mm: coverage 0 / 0.202 / 0.872 | derived |
 | Winglets | one centreline element of both winglets: 0.0679 m², quarter chord 0.485 m aft of D0, 0.101 m up; lift slope 1.28/rad solved for Cnβ 0.0198 | derived |
 | Side force and dihedral | body CYβ −0.154 (CYβ minus the winglets), wing-body Clβ −0.0592 (Clβ minus the winglets), crossflow area 0.057 m² | derived / estimated |
 | Crossflow point (FWU-25) | side-profile centroid of the drawn centre body, [0.0727, 0, 0.0122] m: 6.3 cm ahead of the CG | derived |
@@ -46,7 +46,7 @@ The current generator writes `app/data/aircraft/moonrunner_x99.json` and `app/da
 
 ## Open items
 
-- Roll damping and yaw damping in the strip model (−0.45, −0.016) differ from the 2026 flight identification (−0.21, −0.107). The blended model leaves the oracle only at large angles or rates. Pilot review should decide which roll response is realistic; other flight sets lie between.
+- Roll is settled since this table was written: FWU-38 set Clp to −0.4208 and [X8-13](../X8-13/README.md) set Clδa to 0.1426 from flight. Yaw damping remains open. The original note: roll damping and yaw damping in the strip model (−0.45, −0.016) differ from the 2026 flight identification (−0.21, −0.107). The blended model leaves the oracle only at large angles or rates. Pilot review should decide which roll response is realistic; other flight sets lie between.
 - The drive (Kv, resistance, no-load current, rotor inertia) and the throws are estimates; measured static thrust and current would calibrate the drive.
 - The X8 manual's CG marks and throws were unreadable (403). The elevon span differs between the NTNU scan and the asset.
 - The crash thresholds are estimates for EPO until drop tests exist.

@@ -2050,7 +2050,7 @@
       ],
       "notes": "Independent partial inventory costing of the X8 UAV build (X8-09), reviewed 2026-10-25. Known priced subtotal $1,090.05 across 12 of 19 physical lines (incl. the $402.27 parachute bundle). This is not a complete-build or replacement amount. The finite-pack variant binds to this dossier through the physical signature.",
       "dossier": {
-        "expected_source_sha256": "98d7a0d0b7a68f4a9cb0e10d251d22767388fc350ae8b87e490aafe7b0542854",
+        "expected_source_sha256": "e74ae2eac249e5ddebb84aecf332702a025baa3d4f865c0b244c4f5300d9d1bf",
         "lines": [
           {
             "id": "wing_left",

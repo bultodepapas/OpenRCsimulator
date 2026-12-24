@@ -36,7 +36,7 @@ const QUANTITIES := ["CYb", "Clb", "Cnb", "roll"]
 const BANDS := { CYb = 0.10, Clb = 0.10, Cnb = 0.10, roll = 0.15 }
 ## Absolute floors (per rad). At 10° of sideslip 0.002 is a moment coefficient of 0.00035: under 0.6° of rudder on the
 ## weakest rudder in the fleet (Turbo Lumber, Cnδr −0.035) and 0.5° of aileron on the weakest roll control (MoonRunner,
-## Clδa 0.043). 0.01 for side force is 0.0017·q·S at 10°, about 0.4 % of the weight at CL 0.4.
+## per-elevon Clδa 0.071). 0.01 for side force is 0.0017·q·S at 10°, about 0.4 % of the weight at CL 0.4.
 const FLOORS := { CYb = 0.01, Clb = 0.002, Cnb = 0.002, roll = 0.0 }
 ## Documented exceptions (aircraft id → { quantity: relative band }), measured 2026-12-16 with a 0.02–0.03 margin.
 ## Side force (FWU-37 with FWU-25): the Stik family adopted the body side force on 2026-12-17 (61FX witness, then the
@@ -73,6 +73,8 @@ const FLOORS := { CYb = 0.01, Clb = 0.002, Cnb = 0.002, roll = 0.0 }
 ## the oracle on EXG, P51, F4U and TL. The full-span aileron of audit F8 is therefore not the main cause here.
 ## MoonRunner roll (FWU-38 step 1, 2026-12-17): the oracle Clp is the κ-Weissinger wing term plus winglet and strip drag (−0.2124 → −0.4208), no longer the
 ## flight-identified value; Clδa stays as authored: helix 0.165/0.090 (0.55) → 0.083/0.090 (1.08); roll exception removed: docs/research/fixed-wing-unification/FWU-38-step1-moonrunner.md.
+## X8-13 (2026-12-24): Clδa 0.0865 → 0.1426 from the roll helix in NTNU's raw flight logs and the elevon span from the wing's 3-D scan: 0.138/0.117 (0.85), just inside
+## the band; the strips under-predict the measured roll power: docs/research/skywalker-x8/X8-13/README.md.
 ## MoonRunner CYβ (not in the audit): its fin + body keys equal CYb, but CD/|CYb| is, with the Turbo Lumber's, the fleet's largest (0.18), so the
 ## wing drag missing from the local side force (see above) puts it 14 % low. FWU-40 tests this offline.
 ## Mega Stick glider and biplane CYβ (MGS-16, 2026-12-18), oracle/local −0.2793/−0.2393 and −0.2030/−0.1773 (13–14 % low):

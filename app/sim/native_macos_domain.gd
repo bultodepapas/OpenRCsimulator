@@ -44,8 +44,8 @@ const AIRCRAFT := {
 		"ideal": ["res://data/aircraft/turbo_lumber_evolution.json", "14c2c4380fd7715fb19ef7b71f34e9e2ce2fb8b0280a57a5a1edf3612651965f"],
 		"pack": ["res://data/aircraft/battery/turbo_lumber_evolution_4s_pack.json", "d85336035179f692e0e0731814dbc0356a30e5464f85cbbab8dec81354020c05"]},
 	"moonrunner-x99": {
-		"ideal": ["res://data/aircraft/moonrunner_x99.json", "98d7a0d0b7a68f4a9cb0e10d251d22767388fc350ae8b87e490aafe7b0542854"],
-		"pack": ["res://data/aircraft/battery/moonrunner_x99_6s_pack.json", "ee71a47d82dce6897c7d94d9129a7996d9b3c2c65d9d0ab7f88d44e2933ea7bf"]},
+		"ideal": ["res://data/aircraft/moonrunner_x99.json", "e74ae2eac249e5ddebb84aecf332702a025baa3d4f865c0b244c4f5300d9d1bf"],
+		"pack": ["res://data/aircraft/battery/moonrunner_x99_6s_pack.json", "82de4da86ee5d6b562904bb373b38fad8f3bc526a79c8f7d535cad790d268d96"]},
 }
 const STIKS := ["jensen-das-ugly-stik-60", "stik-glow-61fx-2t", "stik-glow-55ax-2t", "stik-glow-fs64v-4t"]
 const GLOW_STIKS := ["stik-glow-61fx-2t", "stik-glow-55ax-2t", "stik-glow-fs64v-4t"]

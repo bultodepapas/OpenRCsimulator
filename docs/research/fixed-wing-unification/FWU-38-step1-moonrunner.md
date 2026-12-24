@@ -70,4 +70,4 @@ Renewed: the Workshop descriptor (`0e226bc7…2c14`); `aircraft-costing.json` an
 ## Open
 
 - Native step (not touched): `research/native-kernel/**` and `app/native/**` are stale; the library needs a rebuild, the verified-source receipt and the macOS domain hash pins renewed with these bytes. Not run: native oracle, exact `.orfl` replay, tick cost, fixed-brake gate (no gear), Windows and macOS receipts, the other 15 card tests, physical roll-rate validation.
-- Pilot review of the 83–91 °/s roll; re-derive the elevon roll power (`Clδa`) against the new damping; the winglets' tip lift in roll (about −0.006); a pilot-loop-robust `snap_roll` left case.
+- Elevon roll power (`Clδa`) re-derived from flight logs in [X8-13](../skywalker-x8/X8-13/README.md): the roll is now 144–149 °/s at the same speed. Still open: pilot review; the winglets' tip lift in roll (about −0.006); a pilot-loop-robust `snap_roll` left case.

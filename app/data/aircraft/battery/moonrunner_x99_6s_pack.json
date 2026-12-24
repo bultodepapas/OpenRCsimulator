@@ -865,16 +865,16 @@
         "source": "Løw-Hansen et al. 2026, Aeronautical Journal doi:10.1017/aer.2026.10234, Tables 11-12 clean X8 (S05, CC BY 4.0): Clr"
       },
       "Clda_right": {
-        "value": -0.04325,
+        "value": -0.071319007211,
         "unit": "1/rad",
         "kind": "derived",
-        "source": "research/skywalker-x8/X8-06/derive_physics.py: Løw-Hansen et al. 2026, Aeronautical Journal doi:10.1017/aer.2026.10234, Tables 11-12 clean X8 (S05, CC BY 4.0) Clδa 0.0865 with δa = (δel−δer)/2: per-elevon antisymmetric right term −Clδa/2"
+        "source": "research/skywalker-x8/X8-06/derive_physics.py: X8-13 (docs/research/skywalker-x8/X8-13/README.md): steady roll helix 0.339 per rad of δa identified from NTNU's raw flight logs (doi:10.18710/NNHVBP), times −Clp; supersedes S05's 0.0865, which belongs with S05's own Clp −0.2124; Clδa 0.1426 with δa = (δel−δer)/2: per-elevon antisymmetric right term −Clδa/2"
       },
       "Clda_left": {
-        "value": 0.04325,
+        "value": 0.071319007211,
         "unit": "1/rad",
         "kind": "derived",
-        "source": "research/skywalker-x8/X8-06/derive_physics.py: Løw-Hansen et al. 2026, Aeronautical Journal doi:10.1017/aer.2026.10234, Tables 11-12 clean X8 (S05, CC BY 4.0) Clδa 0.0865: left term +Clδa/2"
+        "source": "research/skywalker-x8/X8-06/derive_physics.py: X8-13 (docs/research/skywalker-x8/X8-13/README.md): steady roll helix 0.339 per rad of δa identified from NTNU's raw flight logs (doi:10.18710/NNHVBP), times −Clp; supersedes S05's 0.0865, which belongs with S05's own Clp −0.2124; Clδa 0.1426: left term +Clδa/2"
       },
       "Cldr": {
         "value": 0.0,
@@ -1116,13 +1116,13 @@
         },
         "elevon_coverage": {
           "value": [
-            0.024583155842,
-            1.0,
-            0.646688570847
+            0.0,
+            0.20182663179,
+            0.8716164865
           ],
           "unit": "1",
           "kind": "derived",
-          "source": "research/skywalker-x8/X8-06/derive_physics.py: r4 delivery source/scripts/x8_skywalker_blender.py (author's parametric master from the Skywalker three-view) elevons from 244 to 878 mm span over the equal-area strips of the S/b-consistent trapezoid (root 0.5443 m, tip 0.17 m), root → tip"
+          "source": "research/skywalker-x8/X8-06/derive_physics.py: Gryte 2015 MSc thesis (NTNU) Table E.1 3-D scan (S11): elevons from 500 to 987.5 mm span over the equal-area strips of the S/b-consistent trapezoid (root 0.5443 m, tip 0.17 m), root → tip; the drawn elevons span 244-878 mm"
         },
         "elevon_chord_fraction": {
           "value": 0.220870153147,

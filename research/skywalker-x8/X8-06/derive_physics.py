@@ -14,6 +14,7 @@ Inputs, all frozen in the repository:
     flight-identified coefficients (S05, CC BY 4.0), Gryte et al. 2018 wind tunnel (S01), bifilar inertia (S12);
     the roll damping Clp is the exception: FWU-38 replaces the identified value with the kappa-Weissinger lattice of
     research/aero/roll_damping.py (evidence table: docs/research/fixed-wing-unification/FWU-38-step1-moonrunner.md);
+    the elevon roll power Clδa follows from it and the roll rate measured in NTNU's raw flight logs (X8-13);
   * UIUC APC 12x6E measured propeller tables (references/rc-propellers-12x6/uiuc, local copies with SHA256SUMS) and
     APC's published 12x6E blade geometry (references/rc-propellers-12x6/pe0-extract/12x6E-PERF.PE0) for the propeller's
     normal force and P-factor (FWU-34);
@@ -66,6 +67,8 @@ S12 = "Gryte 2020 PhD thesis (NTNU) Table 6.1 bifilar-pendulum X8 inertia (S12)"
 S11 = "Gryte 2015 MSc thesis (NTNU) Tables 6.2/H.1 measured X8 part masses (S11)"
 AUTHOR = "r4 delivery source/scripts/x8_skywalker_blender.py (author's parametric master from the Skywalker three-view)"
 LEDGER = AUTHOR + " COMPONENTS/FIXED_MASSES ledger"
+X8_13 = ("X8-13 (docs/research/skywalker-x8/X8-13/README.md): steady roll helix 0.339 per rad of δa identified from NTNU's raw flight "
+         "logs (doi:10.18710/NNHVBP), times −Clp; supersedes S05's 0.0865, which belongs with S05's own Clp −0.2124")
 RETAIL = "Skywalker X8 retail listings (S20-S24): 2120 mm, 80 dm2, flying weight 2.5-3.0 kg, max AUW 3.5 kg, CG 430-440 mm"
 
 # NTNU coefficient reference: S 0.75 m2, b 2.10 m, c-bar 0.36 m (S05). The contract's chord is S/b.
@@ -80,6 +83,12 @@ R_C = C_NTNU / C_REF        # pitch-moment and q-hat conversion to the S/b chord
 ARP_MM = 425.0
 # Target balance: the middle of the manufacturer's 430-440 mm range (the author's ledger: 435 mm).
 CG_TARGET_MM = 435.0
+# X8-13: -Clδa/Clp, the steady roll helix pb/2V per radian of δa, identified by flight_id.py from the raw 2024 flight (90 %
+# interval 0.33-0.35; 0.35 in the independent 2023 flight). Flight fixes this ratio, not Clp or Clδa alone.
+ROLL_HELIX_PER_RAD = 0.339
+# Elevon span on the real X8 (mm from the centreline): NTNU 3-D scan, S11 Table E.1. Every elevon coefficient here was
+# measured on that wing, so the strips carry the elevons where that wing has them; the drawn model has them at 244-878 mm.
+ELEVON_SCAN_MM = (500.0, 987.5)
 
 
 def q(value, unit, kind, source):
@@ -541,12 +550,13 @@ def build():
     edges = station_edges(B_REF, [root_chord, tip_chord])
     station_x, coverage, twist = [], [], []
     e0, e1 = PLAN["elev_s0"] + PLAN["gap"], PLAN["elev_s1"]
+    scan0, scan1 = ELEVON_SCAN_MM
     for k in range(N_STATIONS):
         s_mm = centres[k] * 1000.0
         le, te = edge_x(LE_S, LE_X, s_mm), edge_x(TE_S, TE_X, s_mm)
         station_x.append(le_x(le + 0.25 * (te - le)))
         a, b = edges[k] * 1000.0, edges[k + 1] * 1000.0
-        coverage.append(max(0.0, min(b, e1) - max(a, e0)) / (b - a))
+        coverage.append(max(0.0, min(b, scan1) - max(a, scan0)) / (b - a))
         frac = np.clip((s_mm - PLAN["s_joint"]) / (PLAN["s_tip"] - PLAN["s_joint"]), 0.0, 1.0)
         twist.append(math.radians(PLAN["washout"]) * float(frac))
     mean_twist = sum(twist) / N_STATIONS
@@ -589,6 +599,7 @@ def build():
     clp_fin = 2.0 * (-fin_slope * fin_area / S_REF) * ((wl_z - arp[2]) / B_REF) ** 2
     clp_drag = -cd_ref * (1.0 + 3.0 * taper) / (12.0 * (1.0 + taper))
     clp = clp_wing + clp_fin + clp_drag
+    clda = -ROLL_HELIX_PER_RAD * clp
     ct, cp, prop_source = propeller_tables()
     hub = [le_x(846.0), 0.0, 0.0]
     nf_rows, pm_rows, prop_sigma = propeller_crossflow(ct)
@@ -620,8 +631,8 @@ def build():
         "Clb": b(clb, "1/rad", S05 + ": Clβ (winglets + wing-body sweep; split below)"),
         "Clp": der(clp, "1/rad", "FWU-38: kappa-Weissinger wing term (kappa 0.9, CLα 4.3993, taper %.4f, quarter-chord sweep %.2f°, dihedral 1.5°) %.4f + winglet side force 2·CYβ,v·(z_v/b)² %.4f + wing strip drag −CD_ref(1+3λ)/(12(1+λ)) %.4f at CD_ref %.4f; supersedes the flight-identified −0.2124 (S05 Table 12; other flight sets −0.16 to −0.47, XFLR5 and CFD −0.40 to −0.41): evidence table docs/research/fixed-wing-unification/FWU-38-step1-moonrunner.md" % (taper, quarter_chord_sweep_deg(), clp_wing, clp_fin, clp_drag, cd_ref)),
         "Clr": b(0.1135, "1/rad", S05 + ": Clr"),
-        "Clda_right": der(-0.0865 / 2.0, "1/rad", S05 + " Clδa 0.0865 with δa = (δel−δer)/2: per-elevon antisymmetric right term −Clδa/2"),
-        "Clda_left": der(0.0865 / 2.0, "1/rad", S05 + " Clδa 0.0865: left term +Clδa/2"),
+        "Clda_right": der(-clda / 2.0, "1/rad", X8_13 + "; Clδa %.4f with δa = (δel−δer)/2: per-elevon antisymmetric right term −Clδa/2" % clda),
+        "Clda_left": der(clda / 2.0, "1/rad", X8_13 + "; Clδa %.4f: left term +Clδa/2" % clda),
         "Cldr": der(0.0, "1/rad", "no rudder"),
         "Cm0": der(0.0067 * R_C, "1", S05 + " Cm0 0.0067 × c̄ 0.36/(S/b), about the ARP (estimated NTNU flight CG)"),
         "Cma": der(-0.3307 * R_C, "1/rad", S05 + " Cmα −0.3307 × c̄/(S/b)"),
@@ -657,7 +668,7 @@ def build():
         },
         "tailless": {
             "station_x": der(station_x, "m", AUTHOR + " planform quarter chord at the " + station + "; the loader shifts all stations together to the oracle's neutral point"),
-            "elevon_coverage": der(coverage, "1", AUTHOR + " elevons from %.0f to %.0f mm span over the %s" % (e0, e1, station)),
+            "elevon_coverage": der(coverage, "1", S11.replace("Tables 6.2/H.1 measured X8 part masses", "Table E.1 3-D scan") + ": elevons from %.0f to %.1f mm span over the %s; the drawn elevons span %.0f-%.0f mm" % (scan0, scan1, station, e0, e1)),
             "elevon_chord_fraction": der(chord_fraction, "1", AUTHOR + " elevon chord 70→58 mm over the local planform chord, span-averaged"),
         },
     }

@@ -53,6 +53,7 @@ func _initialize() -> void:
 		_tailless(loaded.model)
 		_trim(loaded.model)
 		_hull(loaded.model)
+		_measured_roll(loaded.model)
 	print("MoonRunner X99 flying wing: %d checks, %d failures" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
 
@@ -188,3 +189,20 @@ func _hull(model: Dictionary) -> void:
 	var balsa := HullContact.terminal(before, after, shared)
 	_check("a 3 m/s belly touchdown is terminal under the shared threshold", balsa.index >= 0 and balsa.rule == "impact", str(balsa))
 	_check("the same touchdown is survivable for the EPO hull", tolerant.index == -1, str(tolerant))
+
+
+## X8-13: NTNU's raw flight logs give the steady roll helix pb/2V per radian of antisymmetric elevon, -Clda/Clp. It lies in
+## 0.32-0.39 for every manoeuvre family and in both flights; 0.339 is the pooled fit. The strips predict their own value from
+## the scanned elevon span, so the slow and fast roll must not drift apart again.
+func _measured_roll(model: Dictionary) -> void:
+	var a: Dictionary = model.aero
+	var helix := (float(a.Clda_right) - float(a.Clda_left)) / float(a.Clp)
+	_check("the attached roll helix is the one measured in flight", absf(helix - 0.339) < 0.005, str(helix))
+	var v := 18.0
+	var h := 0.02
+	var s := RB.make_state(M.v3(0, 0, -100), M.v3(v, 0, 0), M.q_from_euler(0, 0, 0), M.v3(0, 0, 0))
+	var air: Dictionary = Air.compute(s, M.v3(0, 0, 0), Air.RHO_SEA_LEVEL)
+	var d := {elevator = 0.0, aileron_right = -h, aileron_left = h, rudder = 0.0}
+	var scale: float = 0.5 * Air.RHO_SEA_LEVEL * v * v * float(model.reference.S) * float(model.reference.b) * h
+	var local: float = Aero._local_loads(s, air, d, model, Air.RHO_SEA_LEVEL)[3] / scale
+	_check("the strips' own elevon roll power stays near the measured one", local > 0.11 and local < 0.15, str(local))
