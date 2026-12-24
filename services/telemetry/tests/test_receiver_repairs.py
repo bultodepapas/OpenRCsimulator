@@ -1,7 +1,9 @@
 """Release-catalogue admission, receipt coverage and boundary regressions."""
 
 from argparse import Namespace
+import asyncio
 from copy import deepcopy
+import gc
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -9,6 +11,7 @@ from tempfile import TemporaryDirectory
 import threading
 import unittest
 from unittest.mock import patch
+import weakref
 
 from starlette.testclient import TestClient
 
@@ -18,10 +21,39 @@ from openrc_telemetry.contract import ContractError
 from openrc_telemetry.counters import CounterCoverage, IngestCounters
 from openrc_telemetry.ingress import create_app
 from openrc_telemetry.limits import RateLimiter
-from openrc_telemetry.rollup import unique_events
+from openrc_telemetry.rollup import PackedPayloads, unique_events
 from openrc_telemetry.storage import AggStore, RawStore, StorageUnavailable
 
 from .support import FakeClock, FIXTURE, RELEASE, SCHEMA_DIR, batch, make_config, unix
+
+
+class StalledBody(unittest.IsolatedAsyncioTestCase):
+    async def test_stalled_body_is_released_and_counted(self):
+        with TemporaryDirectory() as directory:
+            counters = IngestCounters()
+            app = create_app(make_config(directory), counters=counters)
+            sent = []
+            first = [{"type": "http.request", "body": b"{", "more_body": True}]
+
+            async def receive():
+                if first:
+                    return first.pop()
+                await asyncio.Event().wait()  # the client never sends the rest
+
+            async def send(message):
+                sent.append(message)
+
+            scope = {"type": "http", "asgi": {"version": "3.0"}, "http_version": "1.1", "method": "POST",
+                     "scheme": "http", "path": "/v1/batches", "raw_path": b"/v1/batches", "query_string": b"",
+                     "headers": [(b"content-type", b"application/json"), (b"content-length", b"100")],
+                     "client": ("192.0.2.1", 1), "server": ("127.0.0.1", 8787)}
+            with patch("openrc_telemetry.ingress.BODY_TIMEOUT_S", 0.05):
+                await asyncio.wait_for(app(scope, receive, send), 5)
+            self.assertEqual(sent[0]["status"], 408)
+            self.assertIn((b"connection", b"close"), sent[0]["headers"])
+            self.assertEqual([(category, count) for _, category, count in counters.drain()], [("body_timeout", 1)])
+            app.state.raw.close()
+            app.state.aggregates.close()
 
 
 class ReceiverRepairs(unittest.TestCase):
@@ -217,12 +249,37 @@ class ReceiverRepairs(unittest.TestCase):
         self.assertEqual(agg.ingress_coverage(day), "partial")
         self.assertEqual(agg.report_coverage(day), "partial")
 
-    def test_common_rollup_events_do_not_need_serialization_and_collisions_keep_exact_identity(self):
+    def test_rollup_collisions_keep_exact_identity_without_retaining_payloads(self):
         first = batch(1)
-        with patch("openrc_telemetry.rollup.encode", side_effect=AssertionError("unexpected serialization")):
-            self.assertEqual(len(list(unique_events([first]))), 1)
+
+        class Payload(dict):  # a plain dict cannot be weakly referenced
+            pass
+
+        stream = unique_events(Payload(batch(session)) for session in (1, 2))
+        released = weakref.ref(next(stream)[0])
+        next(stream)
+        gc.collect()
+        self.assertIsNone(released())
         self.assertEqual(len(list(unique_events([first, deepcopy(first)]))), 1)
         alternate = deepcopy(first)
         alternate["events"][0]["interval_count"] = float(alternate["events"][0]["interval_count"])
         with self.assertRaisesRegex(ContractError, "conflicting_event"):
             list(unique_events([first, alternate]))
+
+    def test_packed_payloads_can_be_read_by_several_reducers(self):
+        packed = PackedPayloads()
+        payloads = [batch(session) for session in range(1, 4)]
+        for payload in payloads:
+            packed.append(json.dumps(payload, indent=4).encode("utf-8"))
+        self.assertEqual(list(packed), payloads)
+        self.assertEqual(list(packed), payloads)
+
+    def test_day_is_read_in_pages_without_loss_or_reordering(self):
+        store = RawStore(self.root / "raw.sqlite")
+        self.addCleanup(store.close)
+        now = unix("2026-12-23T10:00:00Z")
+        for number in range(1, 8):
+            store.ingest(f"{number:032x}", "d", f"{number:032x}", [1], b"%d" % number, now + 86400 * (number == 4))
+        expected = [("2026-12-23", b"%d" % number) for number in (1, 2, 3, 5, 6, 7)]
+        for page in (1, 2, 3, 6, 100):
+            self.assertEqual(list(store.iter_day("2026-12-23", page)), expected)

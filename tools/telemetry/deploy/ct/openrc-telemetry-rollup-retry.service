@@ -15,3 +15,5 @@ ProtectSystem=strict
 ProtectHome=yes
 ReadWritePaths=/var/lib/openrc-telemetry
 MemorySwapMax=0
+# Keeps an oversized day from taking memory away from the receiver.
+MemoryMax=256M

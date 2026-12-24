@@ -190,12 +190,22 @@ class RawStore(_Db):
         except _Conflict:
             return "conflict"
 
+    def iter_day(self, day, page=256):
+        """(receipt_day, body) pairs in ingestion order, read in short pages so a large day is never held at once
+        and no long read blocks the purge checkpoint. A closed day receives no new rows."""
+        last = 0
+        while True:
+            with self.connection() as conn:
+                rows = conn.execute("SELECT rowid, receipt_day, body FROM batches WHERE receipt_day=? AND rowid>? "
+                                    "ORDER BY rowid LIMIT ?", (day, last, page)).fetchall()
+            for _, receipt_day, body in rows:
+                yield receipt_day, bytes(body)
+            if len(rows) < page:
+                return
+            last = rows[-1][0]
+
     def records_for_day(self, day):
-        """(receipt_day, body) pairs in ingestion order."""
-        with self.connection() as conn:
-            rows = conn.execute("SELECT receipt_day, body FROM batches WHERE receipt_day=? ORDER BY rowid",
-                                (day,)).fetchall()
-        return [(row[0], bytes(row[1])) for row in rows]
+        return list(self.iter_day(day))
 
     def purge(self, now, ttl=RAW_TTL):
         """Delete records at or past their deadline, then overwrite/free pages. Idempotent."""
@@ -432,7 +442,7 @@ class AggStore(_Db):
             # A flush spanning midnight can persist a refusal before its day receives a heartbeat.
             interruption = conn.execute(
                 "SELECT 1 FROM ingest_counts WHERE day=? AND count>0 AND category IN "
-                "('rate_limited','storage_unavailable','internal_unavailable','suspended_all',"
+                "('rate_limited','body_timeout','storage_unavailable','internal_unavailable','suspended_all',"
                 "'suspended_release','rejected:unapproved_release','rejected:schema') LIMIT 1", (day,)).fetchone()
             return "partial" if interruption else "verified"
 

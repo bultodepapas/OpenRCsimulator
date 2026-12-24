@@ -112,9 +112,11 @@ def _serve(config, args):
                      name="telemetry-purge", daemon=True).start()
     try:
         # Access logs would record addresses and paths; proxy headers are handled by the app itself. Concurrency is
-        # bounded so slow request bodies cannot hold unlimited sockets (the TLS proxy also bounds body read time).
+        # bounded and the app limits body read time, so stalled clients cannot hold the service. The shutdown limit
+        # keeps a stalled client from delaying a restart.
         uvicorn.run(app, host=args.host, port=args.port, access_log=False, log_level="warning",
-                    server_header=False, proxy_headers=False, timeout_keep_alive=5, limit_concurrency=200)
+                    server_header=False, proxy_headers=False, timeout_keep_alive=5, limit_concurrency=200,
+                    timeout_graceful_shutdown=10)
     finally:
         stop.set()
     return 0

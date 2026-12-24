@@ -26,11 +26,14 @@ from .limits import RateLimiter
 from .preflight import receiver_compatibility
 from .storage import AggStore, RawStore, StorageUnavailable
 
+# A stalled body would otherwise hold one of the bounded connections for good. The client gives up after 5 s.
+BODY_TIMEOUT_S = 10
+
 log = logging.getLogger("openrc_telemetry")
 
 CODES = {400: "invalid_request", 401: "unauthorized", 404: "not_found", 405: "method_not_allowed",
-         409: "conflict", 410: "suspended", 413: "too_large", 415: "unsupported_media", 422: "invalid_request",
-         429: "rate_limited", 503: "unavailable"}
+         408: "timeout", 409: "conflict", 410: "suspended", 413: "too_large", 415: "unsupported_media",
+         422: "invalid_request", 429: "rate_limited", 503: "unavailable"}
 
 
 def error(status, headers=None):
@@ -128,11 +131,16 @@ def create_app(config=None, *, clock=time.time, monotonic=time.monotonic, limite
                 count("too_large")
                 return error(413)
         body = bytearray()
-        async for chunk in request.stream():
-            body += chunk
-            if len(body) > MAX_BODY:
-                count("too_large")
-                return error(413)
+        try:
+            async with asyncio.timeout(BODY_TIMEOUT_S):
+                async for chunk in request.stream():
+                    body += chunk
+                    if len(body) > MAX_BODY:
+                        count("too_large")
+                        return error(413)
+        except TimeoutError:
+            count("body_timeout")
+            return error(408, {"Connection": "close"})
         status = await run_in_threadpool(store, bytes(body))
         if status == 202:
             return Response(status_code=202)

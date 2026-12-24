@@ -6,6 +6,9 @@ ephemeral session tokens.
 from __future__ import annotations
 
 from datetime import date, datetime, timedelta, timezone
+from hashlib import sha256
+import json
+import zlib
 
 from .contract import HISTOGRAM_UPPER_US, ContractError, encode
 
@@ -52,21 +55,31 @@ def eligibility_window(day):
 
 def unique_events(payloads):
     """Yield (payload, event) once per (session, seq); a differing duplicate is an error."""
-    seen = {}
+    seen = {}  # session -> {seq: digest}; digests keep exact serialization identity without retaining payloads
     for payload in payloads:
-        session = payload["session_id"]
+        known = seen.setdefault(payload["session_id"], {})
         for event in payload["events"]:
-            key = (session, event["seq"])
-            previous = seen.get(key)
-            if previous is not None:
-                # Accepted raw data has unique keys. Only a collision needs exact numeric/serialization identity.
-                old_payload, old_event = previous
-                if encode([old_payload["build"], old_payload["context"], old_event]) != encode(
-                        [payload["build"], payload["context"], event]):
+            digest = sha256(encode([payload["build"], payload["context"], event])).digest()
+            previous = known.setdefault(event["seq"], digest)
+            if previous is not digest:
+                if previous != digest:
                     raise ContractError("conflicting_event")
                 continue
-            seen[key] = (payload, event)
             yield payload, event
+
+
+class PackedPayloads:
+    """Validated bodies of one release, compressed in memory. Each iteration decodes one payload at a time, so
+    several reducers can read a large day without holding it as Python objects."""
+
+    def __init__(self):
+        self._bodies = []
+
+    def append(self, body):
+        self._bodies.append(zlib.compress(body, 1))
+
+    def __iter__(self):
+        return (json.loads(zlib.decompress(body)) for body in self._bodies)
 
 
 def gpu_report(contracts, payloads, day, release_id, period, minimum=MIN_TOKENS):
@@ -175,9 +188,9 @@ def run_rollup(contracts, raw, agg, day, now, releases):
     as_of = utc_iso(now)
     _, period = check_eligible(day, as_of)
     by_release = {}
-    for receipt_day, body in raw.records_for_day(day):
+    for _, body in raw.iter_day(day):
         payload = contracts.validate_body(body)
-        by_release.setdefault(payload["build"]["release_id"], []).append(payload)
+        by_release.setdefault(payload["build"]["release_id"], PackedPayloads()).append(body)
     from .insights import daily_cells, encode_cells  # insights imports this module
     prepared, results = {}, []
     for release_id in sorted(set(by_release) | {r for r in releases if "*" not in r}):

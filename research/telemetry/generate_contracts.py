@@ -195,7 +195,7 @@ def schemas():
             "requestBody": {"required": True, "content": {"application/json": {"schema": {"$ref": "batch.schema.json"}}}},
             "responses": {
                 "202": {"description": "Whole batch durably accepted or identical retry. Empty response body."},
-                "408": {"description": "Intermediary timeout; opaque bounded response; retry within consent and queue limits."},
+                "408": {"description": "Body not received in time by the receiver or an intermediary; bounded response, body not assumed; retry within consent and queue limits."},
                 "5XX": {"description": "Opaque intermediary failure; retry within consent and queue limits. No response body is assumed."},
                 **{str(code): {"description": description, "content": {"application/json": {"schema": error}}}
                    for code, description in [
