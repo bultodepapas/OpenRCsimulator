@@ -82,7 +82,8 @@ class ControlProbeTests(unittest.TestCase):
                     "-Wl,-install_name,@rpath/libopenrc_native_kernel.dylib", "-shared", "lib/obj/nk_kernel.o",
                     "dependencies/godot-cpp/bin/libgodot-cpp.a"]
         bindings = ["lib/obj/nk_ambient_binding.cpp.macos.template_release.arm64.o",
-                    "lib/obj/nk_fireflies_binding.cpp.macos.template_release.arm64.o"]
+                    "lib/obj/nk_fireflies_binding.cpp.macos.template_release.arm64.o",
+                    "lib/obj/nk_toy_drop_binding.cpp.macos.template_release.arm64.o"]
         for binding in bindings:
             (self.work / binding).touch()
         original[-1:-1] = bindings
@@ -98,6 +99,11 @@ class ControlProbeTests(unittest.TestCase):
                     original + ["-Wl,-map,/tmp/map"], original + ["@response"], original + ["-o", "/tmp/x"]):
             with self.subTest(bad=bad[-1]), self.assertRaises(ValueError):
                 probe.link_command(bad, self.compiler, self.work, self.old_obj, self.out / "control.o", library)
+
+    def test_every_kernel_binding_source_is_retained(self):
+        # build_macos.py links every src/*.cpp, so a new binding missing here stops the Mac control at its relink.
+        sources = sorted(path.name for path in (HERE / "src").glob("*.cpp") if path.name != "nk_kernel.cpp")
+        self.assertEqual([f"nk_{name}_binding.cpp" for name in probe.RETAINED_BINDINGS], sources)
 
     def test_requires_observed_fz_mutation_and_restoration(self):
         initial, changed = 0, probe.FZ

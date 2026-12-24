@@ -117,6 +117,10 @@ def compile_command(row: dict, compiler: Path, work: Path, source: Path,
     return args, original_obj
 
 
+# Every binding source linked beside nk_kernel.cpp; the unit test compares this list with src/.
+RETAINED_BINDINGS = ("ambient", "fireflies", "toy_drop")
+
+
 def link_command(original: list[str], compiler: Path, work: Path, old_obj: Path,
                  obj: Path, library: Path) -> tuple[list[str], list[Path]]:
     if not original or Path(original[0]).absolute() != compiler.absolute():
@@ -133,10 +137,10 @@ def link_command(original: list[str], compiler: Path, work: Path, old_obj: Path,
     if not archives or any(not path.is_relative_to((work / "dependencies/godot-cpp/bin").resolve())
                            or not path.is_file() or path.is_symlink() for path in archives):
         raise ValueError("Expected retained godot-cpp archive is missing")
-    # Relink only the kernel. Keep both reviewed presentation objects from
+    # Relink only the kernel. Keep the other reviewed binding objects from
     # the validated candidate and include them in the before/after hashes.
     bindings = [f"lib/obj/nk_{name}_binding.cpp.macos.template_release.arm64.o"
-                for name in ("ambient", "fireflies")]
+                for name in RETAINED_BINDINGS]
     retained = []
     for binding in bindings:
         path = work / binding

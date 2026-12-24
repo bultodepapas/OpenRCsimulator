@@ -33,6 +33,7 @@ jobs:
         run: |
           python3 -c 'import platform, sys; assert sys.version_info[:3] == (3, 12, 10) and sys.platform == "darwin" and platform.machine() == "arm64"'
           python3 research/native-kernel/test_ci_macos.py
+          python3 research/native-kernel/test_fpcr_control_probe.py
           mkdir -p tmp/nk-macos-ci-bootstrap
           app/get-godot.sh > tmp/nk-macos-ci-bootstrap/godot-path.txt
           # Keep partial inventory if a host field is unavailable; it is diagnostic only.
