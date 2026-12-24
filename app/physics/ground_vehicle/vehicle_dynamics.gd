@@ -205,7 +205,9 @@ static func _load_native_backend() -> Object:
 	if _native_extension_checked:
 		return _native_backend_instance
 	_native_extension_checked = true
-	var platform := _native_platform_for(OS.get_name(), Engine.get_architecture_name(), OS.has_feature("editor"))
+	var platform := _native_platform_for(OS.get_name(), Engine.get_architecture_name(),
+		OS.has_feature("editor"), OS.has_feature("template_release"))
+	var mac_release := platform == "macos" and not OS.has_feature("editor")
 	if platform.is_empty():
 		return null
 	var directory := MAC_NATIVE_DIRECTORY if platform == "macos" else NATIVE_DIRECTORY
@@ -218,14 +220,22 @@ static func _load_native_backend() -> Object:
 		return null
 	var receipt_value: Variant = JSON.parse_string(receipt_file.get_as_text())
 	receipt_file.close()
-	var receipt := _native_platform_receipt(receipt_value, platform)
-	if receipt.is_empty() or not _native_binary_matches_receipt(_native_binary_candidate_paths(platform), str(receipt.binary_sha256)):
+	var receipt := _native_platform_receipt(receipt_value, platform, mac_release)
+	if receipt.is_empty(): return null
+	var signed_hash := ""
+	if mac_release:
+		# Godot re-signs the library in Contents/Frameworks during export.
+		# Refuse a resource shadow that would change the loader's search result.
+		if FileAccess.file_exists(MAC_NATIVE_LIBRARY): return null
+		var package := load("res://app_state/native_package.gd")
+		signed_hash = package.macos_ground_library_sha256()
+		if signed_hash.is_empty(): return null
+	elif not _native_binary_matches_receipt(_native_binary_candidate_paths(platform), str(receipt.binary_sha256)):
 		return null
 	if platform == "macos":
-		if FileAccess.get_sha256(OS.get_executable_path()) != receipt.engine_sha256:
+		if not mac_release and FileAccess.get_sha256(OS.get_executable_path()) != receipt.engine_sha256:
 			return null
-		# The source install is ignored by the editor scanner. Bind the checked
-		# bytes to a fresh load rather than a previously registered class.
+		# Both descriptors are manual. Only admit a fresh load of the checked bytes.
 		if GDExtensionManager.is_extension_loaded(extension_path) or ClassDB.class_exists("OpenRCGroundVehicleNative"):
 			return null
 		var descriptor := ConfigFile.new()
@@ -244,6 +254,8 @@ static func _load_native_backend() -> Object:
 	if not _native_identity_is_compatible(identity) or not _native_identities_match(identity, receipt):
 		return null
 	_native_backend_identity = identity.duplicate(true)
+	if mac_release:
+		_native_backend_identity.binary_sha256 = signed_hash
 	_native_backend_instance = candidate
 	return _native_backend_instance
 
@@ -318,11 +330,11 @@ static func sample_airfield_geometry(prepared: Object, north: float, east: float
 
 
 
-static func _native_platform_for(os_name: String, architecture: String, editor: bool) -> String:
+static func _native_platform_for(os_name: String, architecture: String, editor: bool, release := false) -> String:
 	match os_name:
 		"Windows": return "windows"
 		"Linux": return "linux"
-		"macOS": return "macos" if architecture == "arm64" and editor else ""
+		"macOS": return "macos" if architecture == "arm64" and (editor or release) else ""
 	return ""
 
 
@@ -363,7 +375,7 @@ static func _native_binary_matches_receipt(paths: PackedStringArray, expected_sh
 	return false
 
 
-static func _native_platform_receipt(value: Variant, platform: String) -> Dictionary:
+static func _native_platform_receipt(value: Variant, platform: String, mac_release := false) -> Dictionary:
 	if typeof(value) != TYPE_DICTIONARY or value.get("format") != "openrc-ground-vehicle-native-receipt" \
 			or value.get("backend") != BACKEND_NATIVE or value.get("backend_version") != BACKEND_NATIVE_VERSION \
 			or int(value.get("abi_version", 0)) != BACKEND_ABI_VERSION \
@@ -378,7 +390,8 @@ static func _native_platform_receipt(value: Variant, platform: String) -> Dictio
 			or int(record.get("abi_version", 0)) != BACKEND_ABI_VERSION \
 			or record.get("solver_version") != SOLVER_VERSION:
 		return {}
-	if platform == "macos" and (value.get("development_host_only") != true or platforms.size() != 1 \
+	if platform == "macos" and (value.get("development_host_only") != (not mac_release) \
+			or (mac_release and value.get("scope") != "macos-arm64-ground-release-v1") or platforms.size() != 1 \
 			or record.get("platform") != "macos" or record.get("architecture") != "arm64" \
 			or not _sha256_is_valid(record.get("engine_sha256"))):
 		return {}

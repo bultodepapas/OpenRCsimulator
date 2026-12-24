@@ -133,24 +133,54 @@ static func pin_macos_process_receipt() -> void:
 	_macos_process_receipt_sha256 = _macos_raw_receipt_sha256(OS.get_executable_path())
 
 
-static func _macos_raw_receipt_sha256(executable: String) -> String:
+static func _macos_raw_receipt(executable: String) -> PackedByteArray:
 	var macos := executable.get_base_dir()
 	var contents := macos.get_base_dir()
 	var bundle := contents.get_base_dir()
 	if macos.get_file() != "MacOS" or contents.get_file() != "Contents" or not bundle.get_file().ends_with(".app"):
-		return ""
+		return PackedByteArray()
 	var parent := DirAccess.open(bundle.get_base_dir())
 	var path := bundle + MAC_RECEIPT_SUFFIX
-	if parent == null or parent.is_link(bundle.get_file()) or parent.is_link(path.get_file()): return ""
+	if parent == null or parent.is_link(bundle.get_file()) or parent.is_link(path.get_file()): return PackedByteArray()
 	var file := FileAccess.open(path, FileAccess.READ)
-	if file == null or file.get_length() <= 0 or file.get_length() > MAC_MAX_RECEIPT: return ""
+	if file == null or file.get_length() <= 0 or file.get_length() > MAC_MAX_RECEIPT: return PackedByteArray()
 	var size := file.get_length()
 	var raw := file.get_buffer(size)
-	if raw.size() != size or parent.is_link(bundle.get_file()) or parent.is_link(path.get_file()): return ""
+	if raw.size() != size or parent.is_link(bundle.get_file()) or parent.is_link(path.get_file()): return PackedByteArray()
+	return raw
+
+
+static func _macos_raw_receipt_sha256(executable: String) -> String:
+	var raw := _macos_raw_receipt(executable)
+	if raw.is_empty(): return ""
 	var hash := HashingContext.new()
 	hash.start(HashingContext.HASH_SHA256)
 	hash.update(raw)
 	return hash.finish().hex_encode()
+
+
+## Check just the signed ground extension against the startup pin. Avoid a
+## multi-gigabyte PCK scan when entering a drive. Replay still checks the full bundle.
+static func macos_ground_library_sha256() -> String:
+	var executable := OS.get_executable_path()
+	var raw := _macos_raw_receipt(executable)
+	var text := raw.get_string_from_utf8()
+	if text.to_utf8_buffer() != raw or not _macos_process_receipt_error(
+			_macos_process_receipt_pinned, _macos_process_receipt_sha256, text.sha256_text()).is_empty():
+		return ""
+	var bundle := executable.get_base_dir().get_base_dir().get_base_dir()
+	var relative := "Contents/Frameworks/libopenrc_ground_vehicle.dylib"
+	var directory := DirAccess.open(bundle)
+	for part: String in relative.split("/"):
+		if directory == null or directory.is_link(part): return ""
+		if part != relative.get_file() and directory.change_dir(part) != OK: return ""
+	var digest := FileAccess.get_sha256(bundle.path_join(relative))
+	if not _sha256(digest): return ""
+	var header := MAC_RECEIPT_FORMAT + "\nbundle\t" + bundle.get_file() + "\n"
+	if not text.begins_with(header) or text.count("\t" + relative + "\n") != 1 \
+			or not text.contains("\nfile\t" + digest + "\t" + relative + "\n"):
+		return ""
+	return digest
 
 
 ## Use only with the result of the full reference reader, never a caller's
