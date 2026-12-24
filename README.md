@@ -17,17 +17,17 @@ Every aircraft picture on this page comes from the simulator or its models. The 
 
 ## Download and fly
 
-**v0.6.15 · Early alpha · About 2.1 GB per platform.** Extract the whole ZIP, keep the files together and launch the simulator. You don’t need to install Godot.
+**v0.7.0 · Early alpha · About 1.4 GB per platform.** Extract the whole ZIP, keep the files together and launch the simulator. You don’t need to install Godot.
 
 | Platform | Download and launch |
 | --- | --- |
-| **Windows · x86_64** | [Download ZIP](https://bultodepapas.github.io/OpenRCsimulator/en.html?download=windows&release=v0.6.15&utm_source=github&utm_medium=referral&utm_campaign=readme&utm_content=download_windows#download) · Open `OpenRC Simulator.exe`. |
-| **Linux · x86_64** | [Download ZIP](https://bultodepapas.github.io/OpenRCsimulator/en.html?download=linux&release=v0.6.15&utm_source=github&utm_medium=referral&utm_campaign=readme&utm_content=download_linux#download) · Run `openrc-simulator.x86_64`. |
-| **macOS · Apple Silicon / Intel** | [Download ZIP](https://bultodepapas.github.io/OpenRCsimulator/en.html?download=macos&release=v0.6.15&utm_source=github&utm_medium=referral&utm_campaign=readme&utm_content=download_macos#download) · [Install the complete folder and open the app](docs/FIRST-LAUNCH.md#install-on-macos). |
+| **Windows · x86_64** | [Download ZIP](https://bultodepapas.github.io/OpenRCsimulator/en.html?download=windows&release=v0.7.0&utm_source=github&utm_medium=referral&utm_campaign=readme&utm_content=download_windows#download) · Open `OpenRC Simulator.exe`. |
+| **Linux · x86_64** | [Download ZIP](https://bultodepapas.github.io/OpenRCsimulator/en.html?download=linux&release=v0.7.0&utm_source=github&utm_medium=referral&utm_campaign=readme&utm_content=download_linux#download) · Run `openrc-simulator.x86_64`. |
+| **macOS · Apple Silicon / Intel** | [Download ZIP](https://bultodepapas.github.io/OpenRCsimulator/en.html?download=macos&release=v0.7.0&utm_source=github&utm_medium=referral&utm_campaign=readme&utm_content=download_macos#download) · [Install the complete folder and open the app](docs/FIRST-LAUNCH.md#install-on-macos). |
 
-[Direct downloads](https://github.com/bultodepapas/OpenRCsimulator/releases/tag/v0.6.15) · [First-launch help](docs/FIRST-LAUNCH.md) · [Latest release](https://github.com/bultodepapas/OpenRCsimulator/releases/latest)
+[Direct downloads](https://github.com/bultodepapas/OpenRCsimulator/releases/tag/v0.7.0) · [First-launch help](docs/FIRST-LAUNCH.md) · [Latest release](https://github.com/bultodepapas/OpenRCsimulator/releases/latest)
 
-**New in v0.6.15.** The Mac download page now shows a three-step Finder guide. Copy the entire folder to record and replay flights.
+**New in v0.7.0.** Drop toy parachutes, add smoke to any airplane and drive the Sendero 318 crawler. The download is about a third smaller than v0.6.15. [All changes](https://github.com/bultodepapas/OpenRCsimulator/blob/v0.7.0/docs/releases/v0.7.0.md)
 
 Flight models are experimental: they come from estimates and published data and have not been validated against real aircraft. [Tell us how your aircraft handles](#help-shape-the-flight-model) if you fly RC in real life.
 
@@ -36,9 +36,9 @@ Flight models are experimental: they come from estimates and published data and 
 
 Archives are unsigned. The macOS app is ad-hoc signed and has not been notarized. See the first-launch guide for platform permissions.
 
-[Checksums](https://github.com/bultodepapas/OpenRCsimulator/releases/download/v0.6.15/SHA256SUMS) · [Release manifest](https://github.com/bultodepapas/OpenRCsimulator/releases/download/v0.6.15/release-manifest.json) · [Linux ABI report](https://github.com/bultodepapas/OpenRCsimulator/releases/download/v0.6.15/linux-abi.json) · [Download checks and first launch](docs/FIRST-LAUNCH.md#1-download-and-check) · [Release notes](https://github.com/bultodepapas/OpenRCsimulator/blob/v0.6.15/docs/releases/v0.6.15.md)
+[Checksums](https://github.com/bultodepapas/OpenRCsimulator/releases/download/v0.7.0/SHA256SUMS) · [Release manifest](https://github.com/bultodepapas/OpenRCsimulator/releases/download/v0.7.0/release-manifest.json) · [Linux ABI report](https://github.com/bultodepapas/OpenRCsimulator/releases/download/v0.7.0/linux-abi.json) · [Download checks and first launch](docs/FIRST-LAUNCH.md#1-download-and-check) · [Release notes](https://github.com/bultodepapas/OpenRCsimulator/blob/v0.7.0/docs/releases/v0.7.0.md)
 
-If you use v4.0.2, download v0.6.15 manually. The in-app update notice follows semantic version ordering, and the earlier 4.x number was a mistake.
+If you use v4.0.2, download v0.7.0 manually. The in-app update notice follows semantic version ordering, and the earlier 4.x number was a mistake.
 
 </details>
 
@@ -60,7 +60,7 @@ If you use v4.0.2, download v0.6.15 manually. The in-app update notice follows s
 | **Gamepad** | Mapped pads have a Mode 2 starting layout. Check the displayed bindings and remap buttons as needed. |
 | **Keyboard** | **← / →** roll, **↓ / ↑** pitch, **A / D** steer the rudder and **W / S** adjust throttle. Press **↓** to pull back. |
 
-[Radio setup for this release](https://github.com/bultodepapas/OpenRCsimulator/blob/v0.6.15/docs/FIRST-LAUNCH.md#radio-setup) covers calibration. [Controls, rates, trims and equipment](docs/FIRST-LAUNCH.md#3-fly). Controller compatibility depends on the device, firmware and operating system.
+[Radio setup for this release](https://github.com/bultodepapas/OpenRCsimulator/blob/v0.7.0/docs/FIRST-LAUNCH.md#radio-setup) covers calibration. [Controls, rates, trims and equipment](docs/FIRST-LAUNCH.md#3-fly). Controller compatibility depends on the device, firmware and operating system.
 
 ![The on-screen stick display, keyboard guide and wind indicator at Club field in low evening light](docs/media/v0614-controls.png)
 
@@ -79,7 +79,7 @@ If you use v4.0.2, download v0.6.15 manually. The in-app update notice follows s
 | Taking things apart | Select the **Mega Stick** and open **Explore This Model** for an exploded view of its parts. |
 | Driving | [Take a monster truck](#other-experimental-activities) around the dirt circuit. |
 
-> **What is in your download?** The pictures and lists below follow current development. **Not in v0.6.15 yet:** the Sendero 318 crawler, the Mega Stick skins beyond its standard finish, and three newer truck skins. The [release notes](https://github.com/bultodepapas/OpenRCsimulator/releases/latest) describe each build.
+> **What is in your download?** The pictures and lists below follow current development, which can run ahead of the published build. The [release notes](https://github.com/bultodepapas/OpenRCsimulator/releases/latest) describe each build.
 
 ## Aircraft
 
@@ -153,7 +153,7 @@ Open **Home → Vehicles**, select **ION R5** or **RC blimp**, then choose **Fly
 | [![HX-700 helicopter model used by the X-Cell trainer](docs/media/studio-xcell-60-research.png)](docs/HELICOPTER.md) | [![Bisonte MT8 monster truck](docs/media/studio-mt8-bisonte.png)](research/rc-monster-truck/README.md) | [![MONSTER CAR 2 monster truck](docs/media/studio-monster-car-2.png)](research/rc-monster-truck/README.md) |
 | **[X-Cell .60 Trainer](docs/HELICOPTER.md).** Practice hovering from the pad or start in the air. It uses X-Cell .60 physics with an HX-700 body. | **[Electric 4WD](research/rc-monster-truck/README.md).** Jumps, a dirt circuit, the lake shore, and damage when it goes wrong. | **[Nitro 4WD](research/rc-monster-truck/README.md).** The loud one, with a fuel tank to watch. |
 
-In current development, the **Sendero 318** adds a 1:10 electric crawler for slow, technical driving.
+The **Sendero 318** adds a 1:10 electric crawler for slow, technical driving.
 
 ## Landscapes
 
