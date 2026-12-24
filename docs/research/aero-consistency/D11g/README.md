@@ -636,3 +636,15 @@ only the source hashes differ. The new aggregate is
 On disposable copies, both current-law checks accepted a physics comment and
 a version change to 0.7.1, and both refused altered CLq provenance. An unmodified
 copy reproduced the report byte for byte.
+
+### 2026-12-24 release v0.7.1
+
+The [candidate](2026-12-24-release-v071/candidate-report.json) was compared with the
+stored [v0.7.0 report](2026-12-24-release-v070/candidate-report.json) on Linux beta2.
+Both inventories hold the same 157 paths. Three ground-vehicle sources, the
+project version and the generator guard changed. Every numerical, condition,
+sensitivity and provenance field matched exactly; only the source hashes differ.
+The new aggregate is
+`fc51d55b78ec4151dae738e7f6c011c085a21f40bce7a4530dc692773814dd30`.
+On disposable copies, both current-law checks accepted a physics comment and a
+version change to 0.7.2, and both refused altered CLq provenance.
