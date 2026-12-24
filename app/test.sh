@@ -548,6 +548,7 @@ for t in "${unit_tests[@]}"; do
   case "$(basename "$t")" in
     test_longitudinal_wind_landing.gd) test_timeout=360 ;; # Three matched command tapes and three same-surface rollouts at 240 Hz.
     test_crosswind_landing.gd) test_timeout=480 ;; # Four full 240 Hz finals, fixed-command controls and spatial rollouts.
+    test_exit_transaction.gd) test_timeout=180 ;; # Six app journeys; 42-53 s on hosted runners, and a 29 % slower one passed 60 s.
     test_spatial_weather_session.gd) test_timeout=180 ;; # The spatial session exceeded the hosted 60 s default.
     test_runway_approach.gd) test_timeout=180 ;; # Reciprocal practice starts, reset and direct Main; 53 s on the shared Linux host.
     test_banked_thermal_glide.gd) test_timeout=600 ;; # Matched, stopped-prop turning glides through the drifting cell.
