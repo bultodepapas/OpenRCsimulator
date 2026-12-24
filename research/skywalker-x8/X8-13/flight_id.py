@@ -67,11 +67,12 @@ def load26(folder, ids):
 
 
 def load24(folder):
+    """The airspeed is IndicatedSpeed (column 29). The column named TrueSpeed equals the ground speed."""
     out = []
     for path in sorted(glob.glob(os.path.join(folder, "**", "lateral_*.csv"), recursive=True)):
         d = np.array([[float(x) for x in row] for row in csv.reader(open(path, encoding="utf-8"))])
         out.append(Manoeuvre(os.path.basename(path)[:-4], d[:, 0], 1.23, p=d[:, 7], q=d[:, 8], r=d[:, 9],
-                             beta=d[:, 26], v=d[:, 27], da=d[:, 2]))
+                             beta=d[:, 26], v=d[:, 28], da=d[:, 2]))
     return out
 
 

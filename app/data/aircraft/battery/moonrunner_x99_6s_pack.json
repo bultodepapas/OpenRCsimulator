@@ -965,10 +965,10 @@
         "source": "Gryte et al. 2018, ICUAS doi:10.1109/ICUAS.2018.8453370, Table V wind tunnel (S01) lift linear to ~12°; CFD clean CLmax 1.1 at 18° (Winter 2019, S06)"
       },
       "CL_min": {
-        "value": -0.7,
+        "value": -0.85,
         "unit": "1",
         "kind": "estimated",
-        "source": "reflexed thin section inverted; unmeasured"
+        "source": "X8-14 (docs/research/skywalker-x8/X8-14/README.md): a bound, not a measured stall. NTNU's four hardest 2023 doublets (doi:10.18710/U4TLYV) stay attached to CL -0.80 or beyond; 6 % added for 3 % airspeed error"
       },
       "stall_blend_width": {
         "value": 8.0,

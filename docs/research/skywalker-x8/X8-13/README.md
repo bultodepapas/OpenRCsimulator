@@ -1,6 +1,6 @@
 # X8-13: MoonRunner X99 roll response from raw flight data
 
-Checked 2026-12-24 · Aircraft/model owner · Reference (GDScript) backend. The MoonRunner X99 rolled too slowly. Its roll control power is now set by the roll response measured on a real Skywalker X8, and its elevons sit where the real ones were scanned. On 23 real manoeuvres that the fit never saw, the simulator now explains 76 % and 89 % of the roll-rate variance, up from 59 % and 76 %.
+Checked 2026-12-24 · Aircraft/model owner · Reference (GDScript) backend. The MoonRunner X99 rolled too slowly. Its roll control power is now set by the roll response measured on a real Skywalker X8, and its elevons sit where the real ones were scanned. On 23 real manoeuvres that the fit never saw, the simulator now explains 76 % and 90 % of the roll-rate variance, up from 59 % and 80 %.
 
 This is a comparison with recorded flights of the same airframe type. No pilot has reviewed the result, and the [native fleet evidence](#identities-and-native-evidence) still has to be renewed.
 
@@ -29,7 +29,7 @@ The X8 is the only catalog airframe with tunnel tables, CFD and raw flight logs 
 | Clδa | 0.153 | 0.122 to 0.186 | follows from the ratio and Clp |
 | Clβ | −0.052 | −0.068 to −0.036 | agrees with the model |
 
-- **The ratio is firm.** It is 0.340 on the validation manoeuvres, 0.352 on the 2023 flight, 0.336 to 0.351 with one common delay, and 0.339 to 0.343 with a 30 or 50 rad/s servo. Single manoeuvre families give 0.324 to 0.393.
+- **The ratio is firm.** It is 0.340 on the validation manoeuvres, 0.341 on the 2023 flight, 0.336 to 0.341 with one common delay, and 0.339 to 0.343 with a 30 or 50 rad/s servo. Single manoeuvre families give 0.324 to 0.393.
 - **Clp alone is weak.** Subsets give −0.25 to −0.70, because more damping with proportionally more control power fits almost equally well. The published flight values scatter for the same reason. The theoretical damping stays, and the flights set the control power against it.
 - **Yaw is not identifiable here.** The yaw fit explains at most 16 % of the validation variance. Yaw coefficients are unchanged.
 
@@ -52,9 +52,11 @@ The strip law gets its own Clδa from geometry. It gave 0.093 with the drawn ele
 | Manoeuvres not used in the fit | R² before → after | Gain before → after | Error (rms) before → after |
 | --- | --- | --- | --- |
 | 2024 validation (15) | 0.586 → **0.755** | 0.44 → **0.75** | 10.7 → 8.2 °/s |
-| 2023 flight (8) | 0.759 → **0.889** | 0.56 → **0.86** | 18.5 → 12.5 °/s |
+| 2023 flight (8) | 0.795 → **0.904** | 0.62 → **0.94** | 17.0 → 11.7 °/s |
 
-The model still under-rolls by 14 % to 25 %.
+The model still under-rolls by 6 % to 25 %.
+
+**Correction, 2026-12-24.** The first version of the 2023 rows used the column `TrueSpeed`, which equals the ground speed. These rows use the airspeed, `IndicatedSpeed`. The fit and the adopted value use only 2024 data and did not change.
 
 ## Flight card
 
@@ -80,9 +82,9 @@ A set of repeats with ±1 % and ±3 % propeller inertia separates real changes f
 
 - **Chance:** the outcomes of `spin` and `stall_turn` flip between repeats in the old model too, so the changed `stall_turn` verdict is not evidence either way.
 - **Repeatable and worse:** after an engine cut with a 2 s pilot delay, height lost in 10 s rises from 41 m to 62–65 m.
-- **Repeatable:** the inverted spin now always enters and recovers in about 2.9 s.
+- **Repeatable:** the inverted spin now always enters and recovers in about 2.9 s. [X8-14](../X8-14/README.md) later traced this tumble to a negative stall that came too early; it no longer occurs.
 
-No X8 flight data beyond the stall was found to judge the last two.
+No X8 flight data beyond the stall was found to judge the last two. The 2023 longitudinal manoeuvres do reach high angles of attack, and X8-14 uses them.
 
 ## Verification
 
@@ -99,7 +101,7 @@ The aircraft files changed, so their pins changed in the native macOS domain, th
 ## Limits and next steps
 
 - Yaw damping still differs between the strip law (−0.016) and the oracle (−0.106). These logs cannot settle it; it needs a flight with yaw excitation.
-- The 2.5 % higher stall speed follows from the elevon position. There is no measurement to compare it with.
+- The 2.5 % higher stall speed follows from the elevon position. [X8-14](../X8-14/README.md) supports the positive lift limit from below only.
 - The propeller, motor and throws remain estimates, so the maximum roll rate also depends on an estimated elevon throw.
 - A pilot should review roll feel, the engine cut and the inverted spin.
 

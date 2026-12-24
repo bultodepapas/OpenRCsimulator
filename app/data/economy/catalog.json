@@ -4,7 +4,7 @@
   "price_date": "2026-10-25",
   "generated_from": {
     "price_catalog_sha256": "a4b6017efc68b5840d68a4701783f5b8b511d4d85aeb8304104a1dd416c06dea",
-    "aircraft_costing_sha256": "d480d68c8dff08ef4dab497df2168ec74cfc6e2000820119f9582e8eb6051bb0",
+    "aircraft_costing_sha256": "ccbdcd63c44b1d40ca4f9809edc45ae82422bcd8a89f5612e25cf3a71f721412",
     "aircraft_catalog_sha256": "fecc680f142a57968ac8c175d316daddef2764487ee7c75f1c29a0f94bf176a1",
     "price_research_components_sha256": "9e4fae3dc663ff8212604790b1c2a3308cc7923f1164d5f71419cd6a77600bdd",
     "price_research_fleet_sha256": "c8b34bac1aabf0ce74a9c696e8bb65c888b39021f50e350b01c67dd46a4a9708"
@@ -14658,7 +14658,7 @@
     {
       "format": "openrc-aircraft-economics v1",
       "aircraft_id": "moonrunner-x99",
-      "source_sha256": "e74ae2eac249e5ddebb84aecf332702a025baa3d4f865c0b244c4f5300d9d1bf",
+      "source_sha256": "63f5888c5e5a3d2fd06dead1f8f2f2e5b84d7f2524519744ae58fa1ac6b77116",
       "currency": "USD",
       "price_date": "2026-10-25",
       "valuation_kind": "independent_partial_inventory_costing",

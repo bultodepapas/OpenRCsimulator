@@ -20,7 +20,7 @@ The current generator writes `app/data/aircraft/moonrunner_x99.json` and `app/da
 | Crossflow point (FWU-25) | side-profile centroid of the drawn centre body, [0.0727, 0, 0.0122] m: 6.3 cm ahead of the CG | derived |
 | Ground effect (FWU-24/31) | induced pair only (tailless): c 17.344, e 1.1707 from the image-VLM fit [fit_ground_effect.py](../../../../research/skywalker-x8/X8-06/fit_ground_effect.py), supported from h/b 0.06; the belly rests at h/b ≈ 0.026 | derived |
 | Washout | −2.5° linear from root rib to tip, zero-mean per strip (+0.84°/+0.26°/−1.10° per strip, root → tip) | derived |
-| Envelope | CL_max 1.05, CL_min −0.70, 8° blend, CD90 1.2, sideslip blend 15–25° | estimated |
+| Envelope | CL_max 1.05, CL_min −0.85 (a flight bound, [X8-14](../X8-14/README.md)), 8° blend, CD90 1.2, sideslip blend 15–25° | estimated |
 | Mass | 3.132 kg: measured NTNU wings (2 × 459 g) and body (439 g), the author's equipment ledger, 6S pack 773 g, 69 g nose lead | measured / estimated |
 | CG | 435 mm from the nose, the middle of the manual 430–440 mm range (declared `cg_range`); pack at the front of its tray, then lead | derived |
 | Controls | per-elevon roll share 23.26°, pitch share 19.47°, end point 26.76° (the author's radio rig); servo full throw 0.075 s; expo 0.3 | estimated |

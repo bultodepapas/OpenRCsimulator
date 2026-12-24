@@ -69,6 +69,8 @@ AUTHOR = "r4 delivery source/scripts/x8_skywalker_blender.py (author's parametri
 LEDGER = AUTHOR + " COMPONENTS/FIXED_MASSES ledger"
 X8_13 = ("X8-13 (docs/research/skywalker-x8/X8-13/README.md): steady roll helix 0.339 per rad of δa identified from NTNU's raw flight "
          "logs (doi:10.18710/NNHVBP), times −Clp; supersedes S05's 0.0865, which belongs with S05's own Clp −0.2124")
+X8_14 = ("X8-14 (docs/research/skywalker-x8/X8-14/README.md): a bound, not a measured stall. NTNU's four hardest 2023 doublets "
+         "(doi:10.18710/U4TLYV) stay attached to CL -0.80 or beyond; 6 % added for 3 % airspeed error")
 RETAIL = "Skywalker X8 retail listings (S20-S24): 2120 mm, 80 dm2, flying weight 2.5-3.0 kg, max AUW 3.5 kg, CG 430-440 mm"
 
 # NTNU coefficient reference: S 0.75 m2, b 2.10 m, c-bar 0.36 m (S05). The contract's chord is S/b.
@@ -84,11 +86,15 @@ ARP_MM = 425.0
 # Target balance: the middle of the manufacturer's 430-440 mm range (the author's ledger: 435 mm).
 CG_TARGET_MM = 435.0
 # X8-13: -Clδa/Clp, the steady roll helix pb/2V per radian of δa, identified by flight_id.py from the raw 2024 flight (90 %
-# interval 0.33-0.35; 0.35 in the independent 2023 flight). Flight fixes this ratio, not Clp or Clδa alone.
+# interval 0.33-0.35; 0.34 in the independent 2023 flight). Flight fixes this ratio, not Clp or Clδa alone.
 ROLL_HELIX_PER_RAD = 0.339
 # Elevon span on the real X8 (mm from the centreline): NTNU 3-D scan, S11 Table E.1. Every elevon coefficient here was
 # measured on that wing, so the strips carry the elevons where that wing has them; the drawn model has them at 244-878 mm.
 ELEVON_SCAN_MM = (500.0, 987.5)
+
+
+# X8-14: the negative lift limit. With -0.70 the model stalls in flights where the real wing did not.
+CL_MIN = -0.85
 
 
 def q(value, unit, kind, source):
@@ -732,7 +738,7 @@ def build():
             "reference_coefficients": {"CLadot": est(0.0, "1/rad", "not identified for the X8; reference only, no consumer")},
             "envelope": {
                 "CL_max": est(1.05, "1", S01 + " lift linear to ~12°; CFD clean CLmax 1.1 at 18° (Winter 2019, S06)"),
-                "CL_min": est(-0.70, "1", "reflexed thin section inverted; unmeasured"),
+                "CL_min": est(CL_MIN, "1", X8_14),
                 "stall_blend_width": est(8.0, "deg", "attached-to-flat-plate width; unmeasured"),
                 "CD90": est(1.2, "1", "low-aspect flat plate normal force (fleet value)"),
                 "sideslip_blend": est([15, 25], "deg", S01 + " tunnel β ±15° linear; fleet blend end"),

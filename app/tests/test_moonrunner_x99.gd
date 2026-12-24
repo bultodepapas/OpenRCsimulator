@@ -54,6 +54,7 @@ func _initialize() -> void:
 		_trim(loaded.model)
 		_hull(loaded.model)
 		_measured_roll(loaded.model)
+		_measured_negative_lift(loaded.model)
 	print("MoonRunner X99 flying wing: %d checks, %d failures" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
 
@@ -206,3 +207,12 @@ func _measured_roll(model: Dictionary) -> void:
 	var scale: float = 0.5 * Air.RHO_SEA_LEVEL * v * v * float(model.reference.S) * float(model.reference.b) * h
 	var local: float = Aero._local_loads(s, air, d, model, Air.RHO_SEA_LEVEL)[3] / scale
 	_check("the strips' own elevon roll power stays near the measured one", local > 0.11 and local < 0.15, str(local))
+
+
+## X8-14: NTNU's hardest 2023 doublets push the wing to negative lift without stalling it. The model stalled there with
+## CL_min -0.70 and tracks the recorded pitch rate from -0.80 on.
+func _measured_negative_lift(model: Dictionary) -> void:
+	var lowest := 0.0
+	for i in 300:
+		lowest = minf(lowest, Aero.lift_alpha(-0.001 * i, model.aero, model.envelope))
+	_check("the wing carries the negative lift flown by the real one", lowest <= -0.80 and lowest >= -1.0, str(lowest))
