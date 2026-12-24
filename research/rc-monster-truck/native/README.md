@@ -110,7 +110,29 @@ python3 research/rc-monster-truck/native/build_macos.py --godot "$OPENRC_GODOT" 
 
 The other supported profile is `apple-clang-2100.3.34.2-sdk-27.0`. The builder checks the Mach-O slice, compiler flags, link command and ad-hoc signature, then runs the ground evaluator's load and parity checks. It prints the directory containing the build log, receipts and `parity-macos-latest.log` under `.tools/native-ground-vehicle/`.
 
-Successful host installation writes the dylib, manual descriptor, receipt and dependency license under `app/native/ground_vehicle/macos/`. The directory contains `.gdignore` to prevent automatic extension discovery. Restart the source project after installation and check the ground session's backend identity. The macOS export preset excludes the ground extension and uses the reference evaluator.
+Successful host installation writes the dylib, manual descriptor, receipt and dependency license under `app/native/ground_vehicle/macos/`. The directory contains `.gdignore` to prevent automatic extension discovery. Restart the source project after installation and check the ground session's backend identity. Release builds use a separate installation.
+
+## Apple Silicon releases
+
+Keep the app and its adjacent `.openrc-reference-receipt` together. A released
+arm64 process selects native ground physics automatically. Intel and Rosetta
+processes, missing receipts and mismatched libraries retain the reference path.
+Aircraft and display preferences have independent defaults.
+
+CI builds the `rc-native-macos` artifact after the Mac smoke and parity checks.
+For a local export use the [source build command](#apple-silicon-source-builds)
+with `--stage-export` in place of `--install-host-only`. Transfer
+`app/native/ground_vehicle/macos-release/` including `.gdignore` to the same
+location in the Linux export checkout. Install the Windows and Linux artifacts
+as usual. Run `app/export.sh` to check all three platforms.
+
+The Mac preset excludes loose desktop installations. The native export plugin
+places the arm64 library in `Contents/Frameworks` and embeds the manual descriptor,
+build receipt and dependency license in the pack. The export gate compares the
+library's arm64 code section and UUID across signing. Godot changes the file
+hash when signing. At startup the app pins the external bundle receipt. On
+first use the ground loader checks its signed library entry and records that
+hash for the session. Keep the same signed build for exact replay.
 
 ## Installing and exporting
 
@@ -122,7 +144,7 @@ Replacement is atomic per file, not across the whole installation. If staging fa
 
 This mode writes `development_host_only: true` and exactly one platform row. Any other library already present is left on disk but receives no qualification from this installation; native selection on the other OS falls back until a full matching installation is restored. The checked `app/export.sh` gate still requires both current-source platform rows and both matching exported binaries. `check_native_pack.gd` checks two-row identity consistency and the running host's sidecar. Use normal `--install-only` once both current builds are available for export.
 
-The descriptor selects the Windows DLL or Linux shared library, and Godot exports the library declared by its `.gdextension` entry. The Linux and Windows presets use `all_resources`, include the receipt JSON and license, and allow Godot's resource dependency export to carry the declared extension library. The macOS preset explicitly excludes `native/ground_vehicle/*`. At runtime, `VehicleDynamics` checks the receipt and binary SHA before loading; it searches the resource path and executable-relative native locations so a packaged library can load when Godot relocates it beside the executable. The Windows DLL currently depends only on `KERNEL32.dll`; it does not require an extra bundled runtime DLL. The native-enabled Windows RC-only release passed import, export, startup and backend-identified tick measurement; see the [dated evidence](../../../docs/research/rc-monster-truck/RCV-runtime/README.md#release-tick-cost). Its mean/p95 passed the 240 Hz interval, but its maximum ticks exceeded that interval and the 500 µs mean target remains open.
+The descriptor selects the Windows DLL or Linux shared library, and Godot exports the library declared by its `.gdextension` entry. The Linux and Windows presets use `all_resources`, include the receipt JSON and license, and allow Godot's resource dependency export to carry the declared extension library. On Windows and Linux, `VehicleDynamics` checks the receipt and binary SHA before loading; it searches the resource path and executable-relative native locations so a packaged library can load when Godot relocates it beside the executable. The Windows DLL currently depends only on `KERNEL32.dll`; it does not require an extra bundled runtime DLL. The native-enabled Windows RC-only release passed import, export, startup and backend-identified tick measurement; see the [dated evidence](../../../docs/research/rc-monster-truck/RCV-runtime/README.md#release-tick-cost). Its mean/p95 passed the 240 Hz interval, but its maximum ticks exceeded that interval and the 500 µs mean target remains open.
 
 Godot's [4.7 `.gdextension` file documentation](https://docs.godotengine.org/en/4.7/engine_details/engine_api/gdextension/gdextension_file.html) describes platform library selection, export and dependency placement. The native Windows and Linux CI jobs passed in [workflow run 38911589589](https://github.com/bultodepapas/OpenRCsimulator/actions/runs/38911589589), producing platform artifacts and receipts for that revision. A clean export preflight at commit `7a4db6e5` (`v0.1.1-97-g7a4db6e5`, numeric version `0.1.1`) exported all three desktop packages; the SHA-256 manifest and archive CRC checks passed, as did the field/rotorcraft pack checks and Linux native-package/trimmed-flight smoke. Windows and macOS binaries were not executed on those target systems. The preflight predates the pending v0.1.2 release commit, so the full application, capture and release gate remains pending. These software checks do not establish physical accuracy or target-machine performance.
 

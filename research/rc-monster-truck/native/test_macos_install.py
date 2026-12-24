@@ -1,4 +1,4 @@
-"""Verify the source-only Apple Silicon installation layout without a target host."""
+"""Verify Apple Silicon source and release installations without a target host."""
 
 import importlib.util
 import json
@@ -42,6 +42,32 @@ class MacSourceInstall(unittest.TestCase):
         self.assertEqual(descriptor.split("[libraries]\n")[1].splitlines(),
                          [f'macos.arm64 = "res://{builder.SUBDIR}/{builder.LIBRARY}"'])
         self.assertEqual(json.loads((self.install_root / "build-receipt.json").read_text()), self.receipt)
+
+    def test_release_does_not_replace_source_install_and_rechecks_inputs(self):
+        builder.install(self.binary, self.receipt, self.license)
+        stage = self.install_root.with_name("macos-release")
+        lock = builder.ground.locked.load_lock()
+        fields = dict(backend="native", backend_version=lock["backend_version"],
+                      solver_version=lock["solver_version"], abi_version=lock["native_abi_version"])
+        self.row.update(fields, platform="macos", architecture="arm64",
+                        toolchain={"profile": builder.mac.DEFAULT_TOOLCHAIN_PROFILE},
+                        engine_sha256=builder.mac.engine_policy.OFFICIAL_ARM64_SHA256,
+                        toolchain_sha256="a" * 64)
+        self.receipt.update(fields, format="openrc-ground-vehicle-native-receipt")
+        builder.install(self.binary, self.receipt, self.license, release=True)
+        (stage.parent / "LICENSE.godot-cpp.md").write_bytes(self.license.read_bytes())
+        builder.check_release(stage)
+        self.assertTrue(json.loads((self.install_root / "build-receipt.json").read_text())["development_host_only"])
+        for filename in ("openrc_ground_vehicle.gdextension", builder.LIBRARY, "LICENSE.godot-cpp.md"):
+            path = stage / filename
+            original = path.read_bytes()
+            with self.subTest(filename=filename), self.assertRaises(ValueError):
+                path.write_bytes(b"other")
+                builder.check_release(stage)
+            path.write_bytes(original)
+        (stage / "build-receipt.json").write_text(json.dumps(self.receipt))
+        with self.assertRaises(ValueError):
+            builder.check_release(stage)
 
     def test_source_and_binary_must_still_match_qualification_before_install(self):
         for key in ("source_sha256", "binary_sha256"):

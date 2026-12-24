@@ -50,6 +50,17 @@ jobs:
           .tools/nk-macos-resources-venv/bin/python research/native-kernel/ci_macos.py \
             --godot "$(cat tmp/nk-macos-ci-bootstrap/godot-path.txt)" \
             --out "$PWD/tmp/nk-macos-ci" --jobs 2
+      - name: Qualify the Apple Silicon ground evaluator
+        run: |
+          python3 research/rc-monster-truck/native/test_macos_install.py
+          python3 research/rc-monster-truck/native/build_macos.py --stage-export --jobs 2 \
+            --godot "$(cat tmp/nk-macos-ci-bootstrap/godot-path.txt)"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: rc-native-macos
+          path: app/native/ground_vehicle/macos-release/
+          include-hidden-files: true
+          if-no-files-found: error
       - name: Retain reports and diagnostic outputs
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -57,6 +68,7 @@ jobs:
           name: native-macos-correctness-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             tmp/nk-macos-ci-bootstrap/
+            .tools/native-ground-vehicle/macos-arm64-*/parity-macos-latest.log
             tmp/nk-macos-ci/logs/
             tmp/nk-macos-ci/before/research-preparation*.json
             tmp/nk-macos-ci/after/research-preparation*.json
@@ -76,5 +88,6 @@ jobs:
             tmp/nk-macos-ci/fpcr/*.gdextension
             tmp/nk-macos-ci/fpcr/checks/
             app/native/kernel/build-receipt-macos.json
+          include-hidden-files: true
           if-no-files-found: warn
           retention-days: 7

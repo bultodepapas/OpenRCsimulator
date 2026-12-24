@@ -52,8 +52,8 @@ func _export_begin(features: PackedStringArray, is_debug: bool, _path: String, _
 			push_error("Cannot read the Mac reference session probe")
 			return
 		add_file("res://native/kernel/qualification/session_probe.gd", FileAccess.get_file_as_bytes(probe), false)
-		# Ordinary Mac exports remain reference-only. This switch is for an
-		# explicitly prepared experimental package on the qualified editor.
+		_include_mac_ground()
+		# Aircraft native stages still require the experimental package.
 		if OS.get_environment("OPENRC_EXPERIMENTAL_NATIVE_MACOS_PACKAGE") == "1":
 			_mac_experimental = true
 			var parser := JSON.new()
@@ -104,6 +104,17 @@ func _export_begin(features: PackedStringArray, is_debug: bool, _path: String, _
 	for name: String in SOURCES:
 		var path := ProjectSettings.globalize_path("res://").path_join(SOURCES[name])
 		add_file("res://native/kernel/qualification/" + name, FileAccess.get_file_as_bytes(path), false)
+
+
+## Keep the descriptor out of the extension list. Only an arm64 process
+## with the matching signed library can load it through VehicleDynamics.
+func _include_mac_ground() -> void:
+	var stage := "res://native/ground_vehicle/macos-release/"
+	var library := stage + "libopenrc_ground_vehicle.dylib"
+	if not FileAccess.file_exists(stage + "build-receipt.json"): return
+	for name: String in ["openrc_ground_vehicle.gdextension", "build-receipt.json", "LICENSE.godot-cpp.md"]:
+		add_file("res://native/ground_vehicle/macos/" + name, FileAccess.get_file_as_bytes(stage + name), false)
+	add_shared_object(library, PackedStringArray(), "")
 
 
 func _inputs_match(platform := "linux") -> bool:

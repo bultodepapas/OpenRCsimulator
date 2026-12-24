@@ -179,6 +179,9 @@ if count != 1:
 PYCOMPLETION
 }
 
+echo "== verify Apple Silicon ground release inputs"
+python3 "$ROOT/research/rc-monster-truck/native/build_macos.py" --check-export
+
 echo "== import (a fresh clone has no .godot cache)"
 # Match the cold import budget of the hosted native and visual jobs.
 run_checked export-import 1800 -- "$GODOT" --headless --path "$HERE" --audio-driver Dummy --import > "$LOG" 2>&1 \
@@ -387,6 +390,8 @@ echo "exported binary reports build $VERSION; NK-3 evidence: $NK3_EVIDENCE"
 echo "== macOS bundle: universal and ad-hoc signed"
 python3 "$HERE/tests/check_macos_export.py" "$DIST/macos/OpenRC Simulator.zip"
 
+python3 "$ROOT/research/rc-monster-truck/native/build_macos.py" --check-export --archive "$DIST/macos/OpenRC Simulator.zip"
+
 echo "== version fields: .exe VERSIONINFO and Info.plist carry config/version $NUMERIC"
 python3 "$HERE/tests/check_build_versions.py" "$DIST/windows/OpenRC Simulator.exe" "$DIST/macos/OpenRC Simulator.zip" "$NUMERIC"
 
@@ -414,6 +419,10 @@ with zipfile.ZipFile(sys.argv[1]) as archive:
     assert len(packs) == 1, packs
     pathlib.Path(sys.argv[2]).write_bytes(archive.read(packs[0]))
 PYPACK
+run_checked export-mac-ground 60 --require-text "Mac ground release resources verified" -- \
+  "$GODOT" --headless --path "$PACK_PROBE" --audio-driver Dummy \
+  --script "$HERE/tests/check_mac_ground_pack.gd" -- "$PACK_PROBE/macos.pck" \
+  "$HERE/native/ground_vehicle/macos-release"
 for pack in "$DIST/linux/openrc-simulator.x86_64" "$DIST/windows/OpenRC Simulator.exe" "$PACK_PROBE/macos.pck"; do
   pack_label="$(basename "$pack")"
   run_checked "export-field-$pack_label" 60 --require-text "$FIELD_COMPLETION" -- \

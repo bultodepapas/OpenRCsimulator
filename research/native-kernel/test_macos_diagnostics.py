@@ -123,6 +123,10 @@ class DiagnosticPolicyTests(unittest.TestCase):
             identity = diag._arm64_text_identity(host)
             self.assertEqual(identity["architecture"], "arm64")
             self.assertEqual(identity["text_sha256"], hashlib.sha256(b"test executable code").hexdigest())
+            host.write_bytes(original[:12] + struct.pack("<I", 6) + original[16:])
+            with self.assertRaises(ValueError):
+                diag._arm64_text_identity(host)
+            self.assertEqual(diag._arm64_text_identity(host, dylib=True), identity)
             host.write_bytes(original + b"different signature material")
             self.assertEqual(diag._arm64_text_identity(host), identity)
             host.write_bytes(thin_arm64(b"changed code"))

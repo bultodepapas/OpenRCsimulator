@@ -162,11 +162,15 @@ static func _macos_raw_receipt_sha256(executable: String) -> String:
 ## Check just the signed ground extension against the startup pin. Avoid a
 ## multi-gigabyte PCK scan when entering a drive. Replay still checks the full bundle.
 static func macos_ground_library_sha256() -> String:
-	var executable := OS.get_executable_path()
+	if not _macos_process_receipt_pinned: return ""
+	return _macos_ground_library_sha256(OS.get_executable_path(), _macos_process_receipt_sha256)
+
+
+static func _macos_ground_library_sha256(executable: String, startup_sha: String) -> String:
 	var raw := _macos_raw_receipt(executable)
+	if raw.is_empty(): return ""
 	var text := raw.get_string_from_utf8()
-	if text.to_utf8_buffer() != raw or not _macos_process_receipt_error(
-			_macos_process_receipt_pinned, _macos_process_receipt_sha256, text.sha256_text()).is_empty():
+	if text.to_utf8_buffer() != raw or text.sha256_text() != startup_sha:
 		return ""
 	var bundle := executable.get_base_dir().get_base_dir().get_base_dir()
 	var relative := "Contents/Frameworks/libopenrc_ground_vehicle.dylib"
@@ -176,8 +180,9 @@ static func macos_ground_library_sha256() -> String:
 		if part != relative.get_file() and directory.change_dir(part) != OK: return ""
 	var digest := FileAccess.get_sha256(bundle.path_join(relative))
 	if not _sha256(digest): return ""
-	var header := MAC_RECEIPT_FORMAT + "\nbundle\t" + bundle.get_file() + "\n"
-	if not text.begins_with(header) or text.count("\t" + relative + "\n") != 1 \
+	var header := MAC_RECEIPT_FORMAT + "\nbundle\t" + bundle.get_file() + "\narchitectures\tarm64,x86_64\n"
+	if not text.begins_with(header + "executable\tContents/MacOS/" + executable.get_file() + "\n") \
+			or text.count("\t" + relative + "\n") != 1 \
 			or not text.contains("\nfile\t" + digest + "\t" + relative + "\n"):
 		return ""
 	return digest

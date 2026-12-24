@@ -28,6 +28,14 @@ adapter and binary digests distinguish builds. Keep the two desktop artifacts
 separate until [ONE-7c](../plans/one-engine-propulsion.md#native-cutover)
 qualifies their combined build and packaging.
 
+**Apple Silicon ground vehicles, 2026-12-24.** Use the [verified ground
+extension](../../research/rc-monster-truck/native/README.md#apple-silicon-releases)
+by default on arm64. The M1 driving trials showed a large improvement with the
+native evaluator. Godot signs the library again during export, so the ground
+session records the signed library identity. Intel and failed admission keep the
+reference solver. This choice leaves graphics defaults and aircraft selection
+unchanged.
+
 ## Default to native physics on supported Apple Silicon flights
 
 **DT-MAC-11a, 2026-11-16; explicit owner decision.** Normal macOS ARM64

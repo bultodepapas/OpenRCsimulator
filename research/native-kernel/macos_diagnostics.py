@@ -52,16 +52,16 @@ DOMAIN_GUARD_PROFILE_SCOPE = "isolated guard-call loop only; not inclusive tick 
 DOMAIN_GUARD_KINDS = frozenset(("byte", "int32", "int64", "float32", "float64"))
 
 
-def _arm64_text_identity(path: Path) -> dict:
-    """Hash the executable's actual ARM64 __TEXT,__text, excluding its signature."""
+def _arm64_text_identity(path: Path, *, dylib: bool = False) -> dict:
+    """Hash ARM64 __TEXT,__text in the selected Mach-O image, excluding its signature."""
     with path.open("rb") as stream:
         size = os.fstat(stream.fileno()).st_size
         header = stream.read(32)
         if len(header) != 32:
             raise ValueError("Truncated diagnostic host Mach-O header")
         magic, cpu, subtype, kind, count, commands_size, _flags, _reserved = struct.unpack("<IiiIIIII", header)
-        if magic != 0xFEEDFACF or cpu != 0x0100000C or kind != 2:
-            raise ValueError("Diagnostic host must be a thin ARM64 Mach-O executable")
+        if magic != 0xFEEDFACF or cpu != 0x0100000C or kind != (6 if dylib else 2):
+            raise ValueError("Expected a thin ARM64 Mach-O of the selected type")
         if not 0 < count <= 4096 or not 0 < commands_size <= 16 * 1024 * 1024 or 32 + commands_size > size:
             raise ValueError("Invalid diagnostic host Mach-O command table")
         commands = stream.read(commands_size)

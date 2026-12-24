@@ -193,7 +193,7 @@ func _mac_identity_tests() -> void:
 	var contents := {
 		"Contents/MacOS/openrc": _fixture_macho(),
 		"Contents/Resources/openrc.pck": _fixture_pack(),
-		"Contents/Frameworks/native.dylib": "native sidecar",
+		"Contents/Frameworks/libopenrc_ground_vehicle.dylib": "native sidecar",
 		"Contents/_CodeSignature/CodeResources": "signature",
 	}
 	var paths: Array = contents.keys()
@@ -215,6 +215,16 @@ func _mac_identity_tests() -> void:
 	var receipt_text := "\n".join(lines) + "\n"
 	_write_text(receipt, receipt_text)
 	var exe := bundle.path_join("Contents/MacOS/openrc")
+	var startup := receipt_text.sha256_text()
+	var ground := bundle.path_join("Contents/Frameworks/libopenrc_ground_vehicle.dylib")
+	check("Mac ground verifies the signed library at the startup pin",
+		Package._macos_ground_library_sha256(exe, startup) == "native sidecar".sha256_text())
+	_write_text(ground, "changed")
+	check("Mac ground rejects a changed library", Package._macos_ground_library_sha256(exe, startup).is_empty())
+	_write_text(ground, "native sidecar")
+	_write_text(receipt, receipt_text.replace("a".repeat(40), "b".repeat(40)))
+	check("Mac ground rejects a changed receipt", Package._macos_ground_library_sha256(exe, startup).is_empty())
+	_write_text(receipt, receipt_text)
 	var arm := Package.mac_reference_identity(exe, "arm64")
 	var intel := Package.mac_reference_identity(exe, "x86_64")
 	if arm.ok: _write_text(destination.path_join("fixture-identity.txt"), arm.sha256)

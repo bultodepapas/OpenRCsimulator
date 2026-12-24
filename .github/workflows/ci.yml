@@ -434,7 +434,7 @@ jobs:
           key: godot-editor-v2-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('app/get-godot.sh') }}
       - name: RC native Linux build, float64 loading and reference parity
         # This verifies the Linux host artifact. App installation requires the
-        # separately qualified Windows artifact as well; macOS uses GDScript.
+        # separately qualified Windows artifact. Apple Silicon builds on the Mac runner.
         run: python3 research/rc-monster-truck/native/build.py --jobs 2 --godot "$(app/get-godot.sh)"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
@@ -1340,7 +1340,7 @@ jobs:
     name: Release builds (Windows, Linux, macOS)
     if: needs.scope.outputs.export == 'true'
     # Package in parallel with app/visual/RC runtime checks; publication requires every check.
-    needs: [scope, native-linux, native-windows, native-kernel-linux, native-kernel-windows]
+    needs: [scope, native-linux, native-windows, native-kernel-linux, native-kernel-windows, native-kernel-macos]
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -1376,6 +1376,10 @@ jobs:
         with:
           name: nk3-native-linux-build
           path: tmp/native-kernel
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: rc-native-macos
+          path: app/native/ground_vehicle/macos-release
       - name: Install matching Windows and Linux native artifacts before export
         run: |
           native_tool_root=".tools/native-ground-vehicle"
