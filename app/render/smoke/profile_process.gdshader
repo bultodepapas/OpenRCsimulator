@@ -30,6 +30,10 @@ uniform float buoyancy_mps = 0.27;
 uniform float turbulence_mps = 0.22;
 uniform float drag_s = 0.4;
 uniform float velocity_inheritance = 1.0;
+// Puffs born each second at full level and nearby. With the carrier's speed it gives the gap between two births.
+uniform float birth_rate_hz = 48.0;
+// Smoke that each puff carries when the shared pool cannot hold the requested rate.
+uniform float mass_scale = 1.0;
 uniform vec4 birth_event_next_states[MAX_BIRTH_EVENTS];
 uniform float birth_event_transitions[MAX_BIRTH_EVENTS];
 uniform vec3 birth_event_wash[MAX_BIRTH_EVENTS];
@@ -42,6 +46,11 @@ float random_value(uint n) {
 	n = (n ^ (n >> 16u)) * 73244475u;
 	n = (n ^ (n >> 16u)) * 73244475u;
 	return float(n ^ (n >> 16u)) / 4294967295.0;
+}
+
+// SM-28: thinned births keep an even spacing (golden-ratio sequence). Independent draws left random holes.
+float even_value(uint n) {
+	return float(n * 2654435769u) / 4294967296.0;
 }
 
 vec3 finite_direction(vec3 a, vec3 b, float fraction) {
@@ -102,8 +111,9 @@ void start() {
 		}
 	}
 	float seed = random_value(NUMBER + RANDOM_SEED);
+	float pick = legacy_motion ? random_value(NUMBER + RANDOM_SEED + 103u) : even_value(NUMBER);
 	if (birth_level <= 0.0 || birth_state.a <= 0.0 || density <= 0.0 ||
-		random_value(NUMBER + RANDOM_SEED + 103u) > birth_level * amount * lod * rate_fraction) {
+		pick > birth_level * amount * lod * rate_fraction) {
 		ACTIVE = false;
 	}
 	float fraction = clamp(1.0 - DELTA / max(interval_s, 0.000001), 0.0, 1.0);
@@ -122,6 +132,12 @@ void start() {
 	}
 	TRANSFORM = mat4(1.0);
 	TRANSFORM[3].xyz = position;
+	if (!legacy_motion) {
+		// The draw shader reads these columns: [0] the path to the previous birth, [1].x size, [1].y mass.
+		TRANSFORM[0].xyz = carrier_velocity / max(birth_rate_hz * lod, 1.0);
+		TRANSFORM[1].xyz = vec3(0.0, mass_scale / max(lod, 0.05), 0.0);
+		TRANSFORM[2].xyz = vec3(0.0);
+	}
 	VELOCITY = carrier_velocity * velocity_inheritance + direction * (legacy_motion ? jet_speed : jet_speed_mps) + wash;
 	CUSTOM = vec4(seed * TAU, 0.0, seed, opacity * birth_level * birth_state.a);
 	COLOR = vec4(birth_state.rgb, 0.0);
@@ -134,7 +150,8 @@ void process() {
 	// A midpoint sample is consistent for newborn fractional and residual steps.
 	vec3 detail = legacy_motion
 		? vec3(sin(age * 2.3 + CUSTOM.x), sin(age * 1.7 + CUSTOM.x * 1.3), cos(age * 2.1 + CUSTOM.x))
-		: coherent_curl(TRANSFORM[3].xyz, presentation_time_s - DELTA * 0.5);
+		: (coherent_curl(TRANSFORM[3].xyz, presentation_time_s - DELTA * 0.5)
+			+ 0.4 * coherent_curl(TRANSFORM[3].zxy * 3.1, presentation_time_s * 1.7)) / 1.4;
 	float rise = legacy_motion ? buoyancy : buoyancy_mps * exp(-age / max(LIFETIME * 0.6, 0.1));
 	float turbulence = legacy_motion ? 0.22 : turbulence_mps;
 	vec3 target = wind_velocity + vec3(0.0, rise, 0.0) + detail * turbulence * (legacy_motion ? 1.0 : smoothstep(0.0, 0.3, age));
@@ -142,21 +159,29 @@ void process() {
 	float decay = exp(-DELTA / tau);
 	TRANSFORM[3].xyz += target * DELTA + (VELOCITY - target) * tau * (1.0 - decay);
 	VELOCITY = target + (VELOCITY - target) * decay;
-	float initial_size = max(width_m * 0.025, 0.004);
-	float size = legacy_motion ? initial_size + size_growth * width_m * sqrt(max(age, 0.0))
-		: sqrt(width_m * width_m * 0.04 + 2.0 * dispersion_m2_s * max(age, 0.0));
-	if (shape_mode == 1) { size *= 1.35; }
-	TRANSFORM[0].xyz = vec3(size, 0.0, 0.0);
-	TRANSFORM[1].xyz = vec3(0.0, size, 0.0);
-	TRANSFORM[2].xyz = vec3(0.0, 0.0, size);
 	float fade = 1.0 - smoothstep(0.12, 1.0, CUSTOM.y);
 	float onset = smoothstep(0.0, 0.035, age);
 	if (legacy_motion) {
+		float initial_size = max(width_m * 0.025, 0.004);
+		float size = initial_size + size_growth * width_m * sqrt(max(age, 0.0));
+		if (shape_mode == 1) { size *= 1.35; }
+		TRANSFORM[0].xyz = vec3(size, 0.0, 0.0);
+		TRANSFORM[1].xyz = vec3(0.0, size, 0.0);
+		TRANSFORM[2].xyz = vec3(0.0, 0.0, size);
 		COLOR.a = CUSTOM.w * onset * fade * fade / (1.0 + age * 0.65);
 	} else {
-		float dilution = width_m * width_m * 0.04 / max(size * size, 0.000001);
-		float optical_depth = density * CUSTOM.w * 4.0 * dilution * onset * fade * fade;
-		COLOR.a = 1.0 - exp(-optical_depth);
+		// SM-28: a thin jet at the outlet that mixes to the plume's core width in a few tenths of a second, then
+		// spreads by dispersion. No two puffs grow alike.
+		float core = width_m * width_m * 0.04;
+		float mixed = 1.0 - exp(-age / 0.22);
+		float size = sqrt(core * mix(0.05, 1.0, mixed) + 2.0 * dispersion_m2_s * age);
+		size *= mix(0.85, 1.15, fract(CUSTOM.z * 7.31)) * (shape_mode == 1 ? 1.35 : 1.0);
+		float gap = length(TRANSFORM[0].xyz) * 1.7;
+		TRANSFORM[1].x = size;
+		// One puff's smoke spread over the area it covers. Thinner births carry more each, so the line keeps its look.
+		float dilution = core / max(size * max(size, gap), 0.000001);
+		float optical_depth = density * CUSTOM.w * 4.0 * dilution * TRANSFORM[1].y * fade * fade;
+		COLOR.a = 1.0 - exp(-min(optical_depth, 5.0));
 	}
 	if (CUSTOM.y >= 1.0) { ACTIVE = false; }
 }

@@ -14817,6 +14817,12 @@ msgstr "翼尖"
 msgid "Wingtips and tail"
 msgstr "翼尖和尾部"
 
+msgid "Wingtips and motor"
+msgstr "翼尖和电机"
+
+msgid "Motor"
+msgstr "电机"
+
 msgid "Exhaust"
 msgstr "排气口"
 

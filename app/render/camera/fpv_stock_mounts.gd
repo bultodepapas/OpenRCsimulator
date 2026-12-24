@@ -17,7 +17,7 @@ const NOSES := {
 	# Both builders place the shaft at equipment.prop_z/shaft_y. The glow drive nut
 	# projects 22 mm beyond the hub. The electric uses its own adapter and blade geometry.
 	BASIC_STIK: {sha = BASIC_STIK_MANIFEST, station = STIK_HUB},
-	"stik-electric-6s": {sha = "40551c0087ece84262800d174d1a94e72de270b37ca0cbef18f665518548c00f", station = STIK_HUB},
+	"stik-electric-6s": {sha = "35592d3ab692c0c7ea12012e8b37c37466ae01c224254dcfa39353f553d90005", station = STIK_HUB},
 	# Measured foremost spinner vertex of the owner's Extra 300 EP visual, in model coordinates.
 	"extra-300-electric": {sha = "8ab44abe7f2a3b3ed4d05d04fd61753fc1ed4f76fc1e2b3b66a0203e84f4496f",
 		station = Vector3(0.000000075, 0.034150, -0.176575273)},
@@ -52,7 +52,7 @@ const NOSES := {
 	"turbo-lumber-evolution": {sha = "446d9d66373519a5a79e46fb1d799c3373ae7da1d5d0ddb9647cdfac2bfc46c8",
 		station = Vector3(0.001116, -0.001117, -0.283461)},
 	# The X99's nose_tip landmark is forward of its wing. The legacy visual has its own manifest.
-	"moonrunner-x99": {sha = "c10dd32e9127a198de015f3e30f50f1d5b112e73c144257449e5567c0a4981de", station = X99_NOSE},
+	"moonrunner-x99": {sha = "ad7ec43fb587fda3ffdd1af1ebc3d6f4be203c46c9b18692f1aa5de799cd3eca", station = X99_NOSE},
 	"skywalker-x8": {sha = "f735c4192228e5863323d7fa72a1d888c1ee98a4a36c4ffc40cff84d19cc7ae1", station = X99_NOSE},
 }
 

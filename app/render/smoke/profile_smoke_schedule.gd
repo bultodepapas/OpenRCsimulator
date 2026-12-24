@@ -15,6 +15,8 @@ var _plans: Array[Dictionary] = []
 ## (the parity test's reference).
 var skip_steady_ticks := true
 var _runtime: Dictionary = {}
+## SM-28: slot -> the inputs of a steady entry's last interval without changes, and the record they gave.
+var _steady: Dictionary = {}
 var _fault := ""
 var _last_tick := -1
 
@@ -23,6 +25,7 @@ func configure(profile_entries: Array[Dictionary], slot_info: Dictionary) -> boo
 	entries.clear()
 	_plans.clear()
 	_runtime.clear()
+	_steady.clear()
 	_fault = ""
 	_last_tick = -1
 	for entry: Dictionary in profile_entries:
@@ -65,6 +68,7 @@ func configure(profile_entries: Array[Dictionary], slot_info: Dictionary) -> boo
 
 func reset() -> void:
 	_fault = ""
+	_steady.clear()
 	_last_tick = -1
 	for entry: Dictionary in entries:
 		var slot := str(entry.slot)
@@ -113,7 +117,6 @@ func advance(start_tick: int, end_tick: int, request: Variant, source_sample: Va
 	if _last_tick >= 0 and start_tick != _last_tick:
 		return _latch_failure("non-contiguous tick interval; reset required")
 
-	var next_runtime: Dictionary = _runtime.duplicate(true)
 	var all_events: Dictionary = {}
 	var event_log: Array[Dictionary] = []
 	for entry_index: int in entries.size():
@@ -121,7 +124,16 @@ func advance(start_tick: int, end_tick: int, request: Variant, source_sample: Va
 		var plan: Dictionary = _plans[entry_index]
 		var steady: bool = skip_steady_ticks and bool(plan.steady)
 		var slot := str(entry.slot)
-		var current: Dictionary = next_runtime[slot]
+		# A fault latches until reset() rebuilds this state, so a failed interval may leave it half advanced.
+		var current: Dictionary = _runtime[slot]
+		var inputs: Array = _steady_inputs(entry, request, source_sample) if steady else []
+		if not inputs.is_empty() and _steady.has(slot) and _steady[slot].inputs == inputs:
+			# SM-28: the same inputs without a change give the same record, now at this interval's first tick.
+			var repeated: Dictionary = _steady[slot].record.duplicate()
+			repeated.tick = start_tick
+			var only: Array[Dictionary] = [repeated]
+			all_events[slot] = only
+			continue
 		var changes_result := _input_changes(entry, start_tick, end_tick, request, source_sample, current)
 		if not bool(changes_result.ok):
 			return _latch_failure(str(changes_result.error))
@@ -182,11 +194,32 @@ func advance(start_tick: int, end_tick: int, request: Variant, source_sample: Va
 		if per_slot.size() > MAX_EVENTS_PER_EMITTER:
 			return _latch_failure("per-birth event capacity exceeded for " + slot)
 		all_events[slot] = per_slot
-		next_runtime[slot] = current
+		_steady.erase(slot)
+		if not inputs.is_empty():
+			_steady[slot] = {"inputs": inputs.duplicate(true), "record": per_slot[0]}
 
-	_runtime = next_runtime
 	_last_tick = end_tick
 	return {"ok": true, "events": all_events, "event_log": event_log, "interval_ticks": end_tick - start_tick}
+
+
+## What a steady entry reads in an interval without changes, or [] when something changes in it or is out of the
+## ordinary. Everything that _input_changes() refuses must end up here as [], so that it is still refused.
+func _steady_inputs(entry: Dictionary, request: Variant, source_sample: Variant) -> Array:
+	var show := str(entry.kind) == "show"
+	var gated := str(entry.activation_policy) == "source_and_request"
+	var asked: Variant = _request_for_slot(request, str(entry.slot)) if show else null
+	if asked is Dictionary and (not asked.get("changes") is Array or not asked.changes.is_empty()):
+		return []
+	if show and not gated:
+		return [asked, null]
+	if not source_sample is Dictionary:
+		return []
+	var source: Variant = source_sample
+	if source_sample.get("sources") is Dictionary:
+		source = source_sample.sources.get(str(entry.source_id))
+	if not source is Dictionary or not source.get("changes") is Array or not source.changes.is_empty():
+		return []
+	return [asked, source]
 
 
 func _input_changes(entry: Dictionary, start_tick: int, end_tick: int, request: Variant,

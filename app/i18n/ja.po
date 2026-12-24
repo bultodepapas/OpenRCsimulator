@@ -14868,6 +14868,12 @@ msgstr "翼端"
 msgid "Wingtips and tail"
 msgstr "翼端と尾部"
 
+msgid "Wingtips and motor"
+msgstr "翼端とモーター"
+
+msgid "Motor"
+msgstr "モーター"
+
 msgid "Exhaust"
 msgstr "排気口"
 

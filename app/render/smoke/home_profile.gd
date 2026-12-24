@@ -8,12 +8,15 @@ const StockSmoke := preload("res://render/smoke/stock_profile.gd")
 
 const WIDTH_M := {"small": 1.0, "medium": 1.4, "large": 2.0}
 const DISPERSION_M2_S := {"small": 0.06, "medium": 0.12, "large": 0.24}
-## A stream with fewer puffs a second needs fuller ones to read as one line.
-const DENSITY := 1.8
+## At MAX_RATE_HZ. A stream with fewer puffs a second gets fuller ones, so every choice gives the same line.
+const DENSITY := 1.85
+## An outlet near the motor blows into the propeller's wash. An estimate for the look, not a flow calculation.
+const MOTOR_JET_MPS := 8.0
 const PUFF_PERIOD_S := 0.7
 const PUFF_DUTY := 0.45
 const COLOR_STEP_S := 0.6
-const MAX_RATE_HZ := 112.0
+## Enough for a closed line at any speed, because each puff reaches back to the one before it. More only costs pixels.
+const MAX_RATE_HZ := 40.0
 ## Of the renderer's 768 puffs for one airplane. The rest is for the engine's exhaust.
 const SHOW_PUFFS := 690.0
 
@@ -22,10 +25,9 @@ const SHOW_PUFFS := 690.0
 static func for_aircraft(bindings: Dictionary, propulsion: Dictionary, choice: Dictionary) -> Dictionary:
 	if not Choice.valid(choice):
 		return {}
-	var slots: Array = bindings.get("smoke_slots", []).filter(func(slot: Dictionary) -> bool: return Choice.covers(choice.outlet, slot))
-	if slots.size() < Choice.streams(choice.outlet):
+	var slots := Choice.picked(choice.outlet, bindings.get("smoke_slots", []))
+	if slots.is_empty():
 		return {}
-	slots.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return _across(a) < _across(b))
 	var result := Presentation.defaults(bindings)
 	result.visual_seed = 6103
 	var sources := {}
@@ -34,7 +36,7 @@ static func for_aircraft(bindings: Dictionary, propulsion: Dictionary, choice: D
 	result.smoke = StockSmoke.for_aircraft(bindings, propulsion).get("smoke", []).filter(
 		func(entry: Dictionary) -> bool: return sources.get(entry.slot, false))
 	for i in slots.size():
-		result.smoke.append(_entry(slots[i].id, choice, Choice.stream_colors(choice.colors, i, slots.size()), slots.size()))
+		result.smoke.append(_entry(slots[i], choice, Choice.stream_colors(choice.colors, i, slots.size()), slots.size()))
 	var checked := Presentation.validate(result, bindings)
 	if not checked.get("ok", false):
 		push_warning("Home smoke is unavailable: " + str(checked.get("errors", [])))
@@ -42,20 +44,18 @@ static func for_aircraft(bindings: Dictionary, propulsion: Dictionary, choice: D
 	return checked.profile
 
 
-static func _across(slot: Dictionary) -> int:
-	return {"wing_tip_left": -1, "wing_tip_right": 1}.get(slot.role, 0)
-
-
-static func _entry(slot: String, choice: Dictionary, colors: Array, count: int) -> Dictionary:
+static func _entry(slot: Dictionary, choice: Dictionary, colors: Array, count: int) -> Dictionary:
 	var palette := colors.map(func(color: String) -> String: return "#%sFF" % color)
 	var puffs: bool = choice.style == "puffs"
 	var lifetime: float = Choice.DURATIONS[choice.duration]
+	var rate := minf(MAX_RATE_HZ, floorf(SHOW_PUFFS / count / lifetime))
 	var entry := Presentation.smoke_v2_defaults()
-	entry.merge({"slot": slot, "enabled": true, "color": palette[0], "amount": 1.0, "width_m": WIDTH_M[choice.size],
+	if slot.role == "motor":
+		entry.jet_speed_mps = MOTOR_JET_MPS
+	entry.merge({"slot": slot.id, "enabled": true, "color": palette[0], "amount": 1.0, "width_m": WIDTH_M[choice.size],
 		"lifetime_s": lifetime, "shape": "ribbon", "mode": "pulse" if puffs else "hold", "burst_s": 0.0,
 		"pulse_period_s": PUFF_PERIOD_S if puffs else 0.0, "pulse_duty": PUFF_DUTY if puffs else 0.0,
 		"palette": palette if palette.size() > 1 else [], "step_s": COLOR_STEP_S if palette.size() > 1 else 0.0,
 		"palette_mode": "smooth" if choice.colors == "rainbow" else "step",
-		"emission_rate_hz": minf(MAX_RATE_HZ, floorf(SHOW_PUFFS / count / lifetime)),
-		"density": DENSITY, "dispersion_m2_s": DISPERSION_M2_S[choice.size]}, true)
+		"emission_rate_hz": rate, "density": DENSITY * MAX_RATE_HZ / rate, "dispersion_m2_s": DISPERSION_M2_S[choice.size]}, true)
 	return entry

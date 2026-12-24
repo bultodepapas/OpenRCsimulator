@@ -14407,6 +14407,12 @@ msgstr "Puntas de ala"
 msgid "Wingtips and tail"
 msgstr "Puntas de ala y cola"
 
+msgid "Wingtips and motor"
+msgstr "Puntas de ala y motor"
+
+msgid "Motor"
+msgstr "Motor"
+
 msgid "Exhaust"
 msgstr "Escape"
 

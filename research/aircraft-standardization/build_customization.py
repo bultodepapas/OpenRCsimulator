@@ -74,7 +74,7 @@ LABEL_RE = re.compile(r"^[ -~]{1,32}$")
 NODE_PATH_RE = re.compile(r"^[A-Za-z0-9_]+(?:/[A-Za-z0-9_]+)*$")
 PARAM_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,63}$")
 PAINT_KINDS = {"standard_albedo", "shader_color"}
-SMOKE_ROLES = {"wing_tip_left", "wing_tip_right", "tail", "tailpipe", "exhaust"}
+SMOKE_ROLES = {"wing_tip_left", "wing_tip_right", "tail", "tailpipe", "exhaust", "motor"}
 SOURCE_ANCHOR_REFS = {"exhausts[0]"}
 PHYSICAL_ID_REFS = {"propulsion.id"}
 PHYSICAL_KIND_REFS = {"propulsion.kind"}
@@ -579,8 +579,8 @@ def validate_smoke_v3(slot: dict[str, Any], label: str) -> None:
         _vector(slot["direction"], f"{label}.direction", unit=True)
     if role in {"wing_tip_left", "wing_tip_right"} and (kind != "show" or slot["pair"] != "wing_tips"):
         raise CustomizationError(f"{label} requires a paired show wingtip")
-    if role in {"tail", "tailpipe", "exhaust"} and slot["pair"]:
-        raise CustomizationError(f"{label} tail/exhaust endpoint must be unpaired")
+    if role in {"tail", "tailpipe", "exhaust", "motor"} and slot["pair"]:
+        raise CustomizationError(f"{label} tail/exhaust/motor endpoint must be unpaired")
 
 
 def presentation_sources(root: Path) -> list[dict[str, str]]:

@@ -26,7 +26,7 @@ const SMOKE_V2_BOUNDS := {
 	"density": [0.0, 2.0, 1.0], "emission_rate_hz": [1.0, 240.0, 48.0],
 	"jet_speed_mps": [0.0, 30.0, 0.65], "dispersion_m2_s": [0.0, 2.0, 0.1],
 	"buoyancy_mps": [-2.0, 3.0, 0.27], "turbulence_mps": [0.0, 5.0, 0.22],
-	"drag_s": [0.05, 3.0, 0.4], "velocity_inheritance": [0.0, 1.0, 1.0],
+	"drag_s": [0.05, 3.0, 0.12], "velocity_inheritance": [0.0, 1.0, 1.0],
 	"phase_offset_s": [0.0, 60.0, 0.0],
 }
 const MAX_PALETTE_COLORS: int = 8
@@ -768,7 +768,7 @@ static func _slot_map(value: Array, required_keys: PackedStringArray, optional_k
 			if slot["kind"] not in ["show", "source"] or typeof(slot["pair"]) != TYPE_STRING \
 					or (not str(slot["pair"]).is_empty() and not _valid_slot_id(str(slot["pair"]))) \
 					or typeof(slot["role"]) != TYPE_STRING \
-					or not ["wing_tip_left", "wing_tip_right", "tail", "tailpipe", "exhaust"].has(str(slot["role"])):
+					or not ["wing_tip_left", "wing_tip_right", "tail", "tailpipe", "exhaust", "motor"].has(str(slot["role"])):
 				errors.append("Customization smoke endpoint kind, pair, or role is invalid.")
 				return result
 			if slot["kind"] == "show":

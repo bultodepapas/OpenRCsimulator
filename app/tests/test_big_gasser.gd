@@ -434,7 +434,7 @@ func _presentations() -> void:
 			continue
 		var mounts := Custom.resolve_smoke_bindings(airplane)
 		var caps := Smoke.capabilities(airplane.customization_bindings)
-		check("source and show smoke " + paint.id, mounts.ok and mounts.handles.endpoints.size() == 2
+		check("source and show smoke " + paint.id, mounts.ok and mounts.handles.endpoints.size() == 5
 			and caps.source_available and caps.show_available and airplane.exhausts[0].pump)
 		check("rig " + paint.id, airplane.hinges.size() == 4 and airplane.propeller is Node3D)
 		_scuff_coverage(airplane.root, paint.id)

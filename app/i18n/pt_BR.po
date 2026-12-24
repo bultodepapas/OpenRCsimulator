@@ -15656,6 +15656,12 @@ msgstr "Pontas das asas"
 msgid "Wingtips and tail"
 msgstr "Pontas das asas e cauda"
 
+msgid "Wingtips and motor"
+msgstr "Pontas das asas e motor"
+
+msgid "Motor"
+msgstr "Motor"
+
 msgid "Exhaust"
 msgstr "Escapamento"
 

@@ -123,13 +123,13 @@
     },
     {
       "path": "assets/aircraft/stik-electric-6s/customization-bindings.json",
-      "sha256": "7765aae333f1810a4e00d56fc689d3e5f7a3bd136affa45dd676bdff12167164",
+      "sha256": "adc9cbfe97f7aca946efeb0ada3c3b42446bc783eda90587f285ed7892007985",
       "hash_mode": "lf_text",
       "role": "overlay_customization_source"
     },
     {
       "path": "assets/aircraft/stik-electric-6s/runtime-proof.json",
-      "sha256": "3c3c65e055befe3e1a99ee93af563a6e3ff701115613b819cffd1db0c5636b79",
+      "sha256": "985b2bd976d1cd2eb56e1bba4710394e05c2474f25a29754c86ae7739841043a",
       "hash_mode": "lf_text",
       "role": "overlay_runtime_proof"
     }

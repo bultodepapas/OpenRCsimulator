@@ -16,13 +16,99 @@ const MAX_BIRTH_EVENTS := 32
 const MAX_HISTORY_SECONDS := 8.3
 const HISTORY_SAMPLE_S := 0.2
 
+## The puff of v2 profiles: a quad that faces the camera and reaches back to the previous birth along the flown path,
+## so a fast airplane leaves a line and not beads. It lives here, and not in a file of its own, because this script is
+## already in the closed source set that every aircraft companion proves (presentation_sources.gd).
+const PUFF_CODE := """shader_type spatial;
+render_mode blend_mix, depth_draw_never, cull_disabled, skip_vertex_transform, specular_disabled;
+uniform sampler2D billows : repeat_enable, filter_linear_mipmap;
+#ifdef SOFT
+uniform sampler2D depth_texture : hint_depth_texture, repeat_disable, filter_nearest;
+#endif
+varying flat vec3 across;
+varying flat vec3 up;
+varying flat vec3 facing;
+varying flat vec4 look; // optical depth, age 0..1, and where in the billow texture this puff looks
+varying flat vec2 turn;
+varying vec2 swirl;
+varying vec2 spot; // where on the puff, 1 at its rim
+
+void vertex() {
+	vec3 centre = (VIEW_MATRIX * vec4(MODEL_MATRIX[3].xyz, 1.0)).xyz;
+	bool flat_view = PROJECTION_MATRIX[3][3] == 1.0;
+	float distance_m = flat_view ? 100.0 : length(centre);
+	float size = MODEL_MATRIX[1].x;
+	vec3 path = mat3(VIEW_MATRIX) * MODEL_MATRIX[0].xyz * 1.7;
+	float path_m = length(path);
+	vec3 back = path_m > 0.00001 ? -path / path_m * max(path_m - size, 0.0) : vec3(0.0);
+	centre += back * 0.5;
+	facing = flat_view ? vec3(0.0, 0.0, 1.0) : -centre / max(length(centre), 0.00001);
+	vec3 seen = back - facing * dot(back, facing);
+	float stretch = length(seen);
+	across = stretch > 0.0001 ? seen / stretch : normalize(cross(vec3(0.0, 1.0, 0.0001), facing));
+	up = cross(facing, across);
+	// Smoke that touches the lens fades out instead of covering the screen.
+	float alpha = COLOR.a * smoothstep(0.1, 0.9, distance_m);
+	turn = vec2(cos(INSTANCE_CUSTOM.x), sin(INSTANCE_CUSTOM.x));
+	look = vec4(-log(max(1.0 - alpha, 0.004)), INSTANCE_CUSTOM.y, INSTANCE_CUSTOM.z, fract(INSTANCE_CUSTOM.z * 57.3));
+	// The rim of thin smoke is too faint to see. The puff is drawn only as far as it shows, and costs fewer pixels.
+	float reach = sqrt(max(1.0 - sqrt(0.002 / max(look.x, 0.002)), 0.0));
+	spot = VERTEX.xy * reach;
+	// Billows keep their shape on a stretched puff.
+	swirl = spot * vec2((size + stretch) / max(size, 0.0001), 1.0);
+	VERTEX = centre + (across * spot.x * (size + stretch) + up * spot.y * size) * (alpha > 0.004 ? 0.5 : 0.0);
+	NORMAL = facing;
+}
+
+void fragment() {
+	float r2 = dot(spot, spot);
+	vec2 spun = mat2(vec2(turn.x, turn.y), vec2(-turn.y, turn.x)) * swirl * 0.24 + look.zw;
+	vec4 billow = texture(billows, spun);
+	float body = max(1.0 - r2, 0.0);
+	// Young smoke is smooth and dense; old smoke breaks up into billows.
+	float broken = mix(0.35, 1.0, smoothstep(0.0, 0.45, look.y));
+	body *= body * mix(1.0, smoothstep(0.18, 0.78, billow.a) * 1.75, broken);
+	float alpha = 1.0 - exp(-look.x * body);
+#ifdef SOFT
+	float depth = textureLod(depth_texture, SCREEN_UV, 0.0).r;
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	depth = depth * 2.0 - 1.0;
+#endif
+	vec4 behind = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, depth, 1.0);
+	alpha *= clamp((VERTEX.z - behind.z / behind.w) / 0.12, 0.0, 1.0);
+#endif
+	vec2 bump = (billow.rg * 2.0 - 1.0) * broken;
+	bump = vec2(turn.x * bump.x + turn.y * bump.y, turn.x * bump.y - turn.y * bump.x);
+	vec2 dome = spot * 0.75 + bump * 0.9;
+	NORMAL = normalize(across * dome.x + up * dome.y + facing * sqrt(max(1.0 - dot(dome, dome), 0.05)));
+	ALBEDO = COLOR.rgb;
+	ALPHA = alpha;
+	ROUGHNESS = 1.0;
+}
+
+void light() {
+	// Light enters smoke, so it wraps past the terminator, and thin smoke glows when the sun is behind it.
+	float wrapped = clamp((dot(NORMAL, LIGHT) + 0.55) / 1.55, 0.0, 1.0);
+	float toward = max(dot(-VIEW, LIGHT), 0.0);
+	toward *= toward * toward;
+	float through = toward * toward * (1.0 - 0.7 * ALPHA);
+	DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION / PI * (wrapped + 0.8 * through);
+}
+"""
+
 static var _shared_mask: ImageTexture
+static var _shared_billows: ImageTexture
+static var _shared_puff: ArrayMesh
+static var _puff_shaders := {}
 
 var _event_buffers: Dictionary = {}
 var _resolved: Dictionary = {}
 var _last_birth_tick: Dictionary = {}
 var _presentation_time_s := 0.0
 var _maximum_wash := 0.0
+var _sent := {} # slot -> the last value sent to each shader parameter
+var _extents := {} # the profile's part of the plume bounds
+var _past := {} # the merged bounds history, renewed with each sample
 var _maximum_bore_radius := 0.0
 var _lod := 1.0
 var _schedule = Schedule.new()
@@ -78,6 +164,8 @@ func configure(profile: Dictionary, bindings: Dictionary) -> bool:
 	if not _schedule.configure(active_entries, registered):
 		_fault = _schedule.fault_reason()
 		return false
+	_extents = _plume_extents()
+	_past.clear()
 	_allocate_emitters(active_entries)
 	_configured = true
 	_configuration_reset = false
@@ -125,8 +213,8 @@ func advance_residuals(dt: float, wind: Vector3) -> bool:
 			continue
 		var material := emitter.process_material as ShaderMaterial
 		if emitter.emitting:
-			material.set_shader_parameter("birth_event_count", 0)
-		material.set_shader_parameter("wind_velocity", wind)
+			_send(slot, material, "birth_event_count", 0)
+		_send(slot, material, "wind_velocity", wind)
 		_present_pool(slot, emitter, _last_tick, dt, false)
 		live = live or emitter.visible
 	if live:
@@ -145,6 +233,7 @@ func reset() -> void:
 	_presentation_time_s = 0.0
 	_fault = ""
 	_history.clear()
+	_past.clear()
 	_last_birth_tick.clear()
 	_maximum_wash = 0.0
 	_maximum_bore_radius = 0.0
@@ -435,7 +524,23 @@ func _make_emitter(slot: String, count: int, entry: Dictionary, mask: ImageTextu
 	states.resize(MAX_BIRTH_EVENTS)
 	_event_buffers[slot] = {"times": times, "states": states, "levels": times.duplicate(), "next_states": states.duplicate(), "transitions": times.duplicate(), "wash": PackedVector3Array()}
 	_event_buffers[slot].wash.resize(MAX_BIRTH_EVENTS)
+	process.set_shader_parameter("birth_rate_hz", float(_resolved[slot].resolved_hz))
+	process.set_shader_parameter("mass_scale", clampf(float(_resolved[slot].requested_hz) / maxf(float(_resolved[slot].resolved_hz), 0.001), 1.0, 4.0))
 	emitter.process_material = process
+	_sent[slot] = {}
+	var material: Material = _v1_material(mask) if int(_profile.get("version", 1)) == 1 else _puff_material()
+	if int(_profile.get("version", 1)) == 1:
+		var quad := QuadMesh.new()
+		quad.size = Vector2.ONE
+		quad.material = material
+		emitter.draw_pass_1 = quad
+	else:
+		emitter.draw_pass_1 = _puff_mesh()
+		emitter.material_override = material
+	return emitter
+
+
+static func _v1_material(mask: ImageTexture) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
 	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	material.vertex_color_use_as_albedo = true
@@ -446,16 +551,54 @@ func _make_emitter(slot: String, count: int, entry: Dictionary, mask: ImageTextu
 	material.roughness = 1.0
 	material.proximity_fade_enabled = SceneDetail.soft_particles()
 	material.proximity_fade_distance = 0.12
-	var quad := QuadMesh.new()
-	quad.size = Vector2.ONE
-	quad.material = material
-	emitter.draw_pass_1 = quad
-	return emitter
+	return material
+
+
+## An octagon around the unit circle: 17 % fewer pixels than a quad, whose corners are always empty.
+static func _puff_mesh() -> ArrayMesh:
+	if _shared_puff == null:
+		var corners := PackedVector3Array()
+		var indices := PackedInt32Array()
+		for i in 8:
+			var angle := (i + 0.5) * TAU / 8.0
+			corners.append(Vector3(cos(angle), sin(angle), 0.0) / cos(PI / 8.0))
+			if i > 1:
+				indices.append_array([0, i - 1, i])
+		var arrays := []
+		arrays.resize(Mesh.ARRAY_MAX)
+		arrays[Mesh.ARRAY_VERTEX] = corners
+		arrays[Mesh.ARRAY_INDEX] = indices
+		_shared_puff = ArrayMesh.new()
+		_shared_puff.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return _shared_puff
+
+
+static func _puff_material() -> ShaderMaterial:
+	var soft := SceneDetail.soft_particles()
+	if not _puff_shaders.has(soft):
+		var shader := Shader.new()
+		shader.code = PUFF_CODE.replace("shader_type spatial;", "shader_type spatial;\n#define SOFT") if soft else PUFF_CODE
+		_puff_shaders[soft] = shader
+	var material := ShaderMaterial.new()
+	material.shader = _puff_shaders[soft]
+	material.set_shader_parameter("billows", _billow_texture())
+	return material
+
+
+## Sends a shader parameter only when its value changed since the last time.
+func _send(slot: String, material: ShaderMaterial, parameter: StringName, value: Variant) -> void:
+	var sent: Dictionary = _sent[slot]
+	if sent.has(parameter) and sent[parameter] == value:
+		return
+	sent[parameter] = value
+	material.set_shader_parameter(parameter, value)
 
 
 func _update_emitter(slot: String, raw_events: Array, segment: Dictionary,
 		wind: Vector3, interval_s: float, lod: float, tick: int) -> void:
 	var emitter: GPUParticles3D = _emitters[slot]
+	if not emitter.visible and raw_events.size() == 1 and float(raw_events[0].level) <= 0.0:
+		return # nothing in the air and nothing to blow
 	var material := emitter.process_material as ShaderMaterial
 	var valid_pose := bool(segment.get("valid", false))
 	var can_birth := valid_pose and bool(segment.get("primed", false)) and lod > 0.0 and _fault.is_empty() and float(_resolved[slot].density) > 0.0
@@ -467,55 +610,66 @@ func _update_emitter(slot: String, raw_events: Array, segment: Dictionary,
 		var begin_direction := (-previous.basis.z).normalized()
 		var end_direction := (-current.basis.z).normalized()
 		var bore_radius := float(_resolved[slot].bore_radius_m) * current.basis.x.length()
-		material.set_shader_parameter("bore_radius_m", bore_radius)
 		_maximum_bore_radius = maxf(_maximum_bore_radius, bore_radius)
-		material.set_shader_parameter("segment_begin", begin_position)
-		material.set_shader_parameter("segment_end", end_position)
-		material.set_shader_parameter("direction_begin", begin_direction)
-		material.set_shader_parameter("direction_end", end_direction)
-		material.set_shader_parameter("carrier_velocity", (end_position - begin_position) / maxf(interval_s, 0.000001))
-	material.set_shader_parameter("wind_velocity", wind)
-	material.set_shader_parameter("interval_s", interval_s)
-	material.set_shader_parameter("lod", lod if can_birth else 0.0)
-	var buffers: Dictionary = _event_buffers[slot]
-	buffers.times.fill(0.0)
-	buffers.states.fill(Vector4.ZERO)
-	buffers.levels.fill(0.0)
-	buffers.next_states.fill(Vector4.ZERO)
-	buffers.transitions.fill(0.0)
-	buffers.wash.fill(Vector3.ZERO)
-	material.set_shader_parameter("presentation_time_s", _presentation_time_s)
+		_send(slot, material, &"bore_radius_m", bore_radius)
+		_send(slot, material, &"segment_begin", begin_position)
+		_send(slot, material, &"segment_end", end_position)
+		_send(slot, material, &"direction_begin", begin_direction)
+		_send(slot, material, &"direction_end", end_direction)
+		_send(slot, material, &"carrier_velocity", (end_position - begin_position) / maxf(interval_s, 0.000001))
 	var event_count := 0
 	var has_active_event := false
 	if can_birth:
-		for item: Dictionary in raw_events:
-			if event_count >= MAX_BIRTH_EVENTS:
-				_fault = "GPU birth-event buffer overflow"
-				can_birth = false
-				break
-			var color: Color = item.color
-			var level := clampf(float(item.level), 0.0, 1.0)
-			buffers.times[event_count] = float(item.tick) / TICKS_PER_SECOND - _last_presented_s
-			buffers.states[event_count] = Vector4(color.r, color.g, color.b, color.a)
-			buffers.levels[event_count] = level
-			var next_color: Color = item.get("next_color", color)
-			buffers.next_states[event_count] = Vector4(next_color.r, next_color.g, next_color.b, next_color.a)
-			buffers.transitions[event_count] = float(item.get("transition_s", 0.0))
-			buffers.wash[event_count] = item.get("wash_mps", Vector3.ZERO)
-			_maximum_wash = maxf(_maximum_wash, buffers.wash[event_count].length())
-			event_count += 1
-			has_active_event = has_active_event or (level > 0.0 and (color.a > 0.0 or next_color.a > 0.0))
-	material.set_shader_parameter("birth_event_times", buffers.times)
-	material.set_shader_parameter("birth_event_states", buffers.states)
-	material.set_shader_parameter("birth_event_levels", buffers.levels)
-	material.set_shader_parameter("birth_event_next_states", buffers.next_states)
-	material.set_shader_parameter("birth_event_transitions", buffers.transitions)
-	material.set_shader_parameter("birth_event_wash", buffers.wash)
-	material.set_shader_parameter("birth_event_count", event_count)
-	if not can_birth:
-		material.set_shader_parameter("birth_event_count", 0)
-		has_active_event = false
+		if raw_events.size() > MAX_BIRTH_EVENTS:
+			_fault = "GPU birth-event buffer overflow"
+			can_birth = false
+		else:
+			event_count = raw_events.size()
+			has_active_event = _send_births(slot, material, raw_events)
+	_send(slot, material, &"wind_velocity", wind)
+	_send(slot, material, &"interval_s", interval_s)
+	_send(slot, material, &"lod", lod if can_birth else 0.0)
+	_send(slot, material, &"presentation_time_s", _presentation_time_s)
+	_send(slot, material, &"birth_event_count", event_count)
 	_present_pool(slot, emitter, tick, interval_s, has_active_event)
+
+
+## The colour and level changes inside this interval. A steady stream repeats one record, which is sent once.
+func _send_births(slot: String, material: ShaderMaterial, raw_events: Array) -> bool:
+	var active := false
+	var key := []
+	for item: Dictionary in raw_events:
+		var color: Color = item.color
+		var next_color: Color = item.get("next_color", color)
+		var level := clampf(float(item.level), 0.0, 1.0)
+		var wash: Vector3 = item.get("wash_mps", Vector3.ZERO)
+		# The first record of an interval applies from its beginning, whatever the fraction of a tick.
+		var time_s := float(item.tick) / TICKS_PER_SECOND - _last_presented_s
+		if key.is_empty() and time_s <= 0.0 and float(item.get("transition_s", 0.0)) <= 0.0:
+			time_s = 0.0
+		key.append([time_s, color, level, next_color, float(item.get("transition_s", 0.0)), wash])
+		_maximum_wash = maxf(_maximum_wash, wash.length())
+		active = active or (level > 0.0 and (color.a > 0.0 or next_color.a > 0.0))
+	if _sent[slot].get(&"births") == key:
+		return active
+	_sent[slot][&"births"] = key
+	var buffers: Dictionary = _event_buffers[slot]
+	for i in key.size():
+		var record: Array = key[i]
+		buffers.times[i] = record[0]
+		buffers.states[i] = Vector4(record[1].r, record[1].g, record[1].b, record[1].a)
+		buffers.levels[i] = record[2]
+		buffers.next_states[i] = Vector4(record[3].r, record[3].g, record[3].b, record[3].a)
+		buffers.transitions[i] = record[4]
+		buffers.wash[i] = record[5]
+	# Records past birth_event_count are never read.
+	material.set_shader_parameter(&"birth_event_times", buffers.times)
+	material.set_shader_parameter(&"birth_event_states", buffers.states)
+	material.set_shader_parameter(&"birth_event_levels", buffers.levels)
+	material.set_shader_parameter(&"birth_event_next_states", buffers.next_states)
+	material.set_shader_parameter(&"birth_event_transitions", buffers.transitions)
+	material.set_shader_parameter(&"birth_event_wash", buffers.wash)
+	return active
 
 
 func _present_pool(slot: String, emitter: GPUParticles3D, tick: int, interval_s: float, has_active_event: bool) -> void:
@@ -572,48 +726,50 @@ func _record_history(tick: int, segments: Dictionary, wind: Vector3, interval_s:
 	_history.append({"tick": tick, "box": box, "wind": wind.length(), "carrier": carrier_speed})
 	while _history.size() > int(ceil(MAX_HISTORY_SECONDS / HISTORY_SAMPLE_S)) + 2:
 		_history.pop_front()
+	_past.clear()
+
+
+## What the profile alone adds to the plume bounds. It never changes while a profile is configured.
+func _plume_extents() -> Dictionary:
+	var v2 := int(_profile.get("version", 1)) >= 2
+	var result := {"lifetime": 0.0, "puff": 0.0, "spawn": 0.0, "flow": 0.0, "jet": 0.65, "drag": 0.65, "gap_s": 0.0}
+	for entry: Dictionary in _profile.smoke:
+		if not bool(entry.enabled):
+			continue
+		var lifetime := float(entry.lifetime_s)
+		var width := float(entry.width_m)
+		var ribbon := str(entry.shape) == "ribbon"
+		result.lifetime = maxf(result.lifetime, lifetime)
+		if str(entry.shape) == "cloud":
+			result.spawn = maxf(result.spawn, width * 0.71)
+		if v2:
+			result.jet = maxf(result.jet, float(entry.jet_speed_mps))
+			result.drag = maxf(result.drag, float(entry.drag_s))
+			result.puff = maxf(result.puff, sqrt(width * width * 0.04 + 2.0 * float(entry.dispersion_m2_s) * lifetime) * 1.56)
+			result.flow = maxf(result.flow, absf(float(entry.buoyancy_mps)) + float(entry.turbulence_mps))
+			# A stretched puff reaches back to the previous birth. Births thin to a quarter far away.
+			result.gap_s = maxf(result.gap_s, 1.7 * 4.0 / maxf(float(entry.emission_rate_hz), 1.0))
+		else:
+			result.puff = maxf(result.puff, width * (0.025 + (0.42 if ribbon else 0.7) * sqrt(lifetime)))
+			result.flow = maxf(result.flow, (0.18 if ribbon else 0.27) + sqrt(3.0) * 0.22)
+	return result
 
 
 func _update_bounds(tick: int, segments: Dictionary, wind_speed: float) -> void:
-	var active_lifetime := 0.0
-	var maximum_particle_extent := 0.0
-	var maximum_spawn_extent := _maximum_bore_radius
-	var maximum_intrinsic_flow_speed := 0.0
-	var maximum_jet := 0.65
-	var maximum_drag := 0.65
-	var v2 := int(_profile.get("version", 1)) >= 2
-	for entry: Dictionary in _profile.smoke:
-		if bool(entry.enabled):
-			var lifetime := float(entry.lifetime_s)
-			var width := float(entry.width_m)
-			var shape := str(entry.shape)
-			var growth := 0.42 if shape == "ribbon" else 0.7
-			var buoyancy := 0.18 if shape == "ribbon" else 0.27
-			if v2:
-				buoyancy = absf(float(entry.buoyancy_mps))
-				maximum_jet = maxf(maximum_jet, float(entry.jet_speed_mps))
-				maximum_drag = maxf(maximum_drag, float(entry.drag_s))
-			active_lifetime = maxf(active_lifetime, lifetime)
-			maximum_particle_extent = maxf(maximum_particle_extent,
-				(sqrt(width * width * 0.04 + 2.0 * float(entry.get("dispersion_m2_s", 0.1)) * lifetime) * 1.35) if v2 else width * (0.025 + growth * sqrt(lifetime)))
-			if shape == "cloud":
-				maximum_spawn_extent = maxf(maximum_spawn_extent, width * 0.71)
-			maximum_intrinsic_flow_speed = maxf(maximum_intrinsic_flow_speed,
-				buoyancy + (float(entry.get("turbulence_mps", 0.22)) if v2 else sqrt(3.0) * 0.22))
+	var active_lifetime: float = _extents.lifetime
 	while not _history.is_empty() and float(tick - int(_history.front().tick)) / TICKS_PER_SECOND > active_lifetime + 0.3:
 		_history.pop_front()
-	var box := AABB()
-	var first := true
-	var maximum_wind := wind_speed
-	var maximum_carrier := 0.0
-	for sample: Dictionary in _history:
-		if first:
-			box = sample.box
-			first = false
-		else:
-			box = box.merge(sample.box)
-		maximum_wind = maxf(maximum_wind, float(sample.wind))
-		maximum_carrier = maxf(maximum_carrier, float(sample.carrier))
+		_past.clear()
+	if _past.is_empty():
+		_past = {"box": _history[0].box if not _history.is_empty() else AABB(), "wind": 0.0, "carrier": 0.0}
+		for sample: Dictionary in _history:
+			_past.box = _past.box.merge(sample.box)
+			_past.wind = maxf(_past.wind, sample.wind)
+			_past.carrier = maxf(_past.carrier, sample.carrier)
+	var box: AABB = _past.box
+	var first := _history.is_empty()
+	var maximum_wind := maxf(wind_speed, _past.wind)
+	var maximum_carrier: float = _past.carrier
 	for slot: String in segments.keys():
 		var segment: Dictionary = segments[slot]
 		if bool(segment.get("valid", false)):
@@ -624,10 +780,9 @@ func _update_bounds(tick: int, segments: Dictionary, wind_speed: float) -> void:
 				box = box.expand(segment.current.origin)
 	if first:
 		box = AABB(Vector3.ZERO, Vector3.ONE)
-	var puff_extent := maximum_particle_extent + maximum_spawn_extent
-	var drift_extent := maximum_wind * active_lifetime \
-		+ maximum_intrinsic_flow_speed * active_lifetime + (maximum_jet + _maximum_wash) * minf(maximum_drag, active_lifetime) \
-		+ maximum_carrier * minf(maximum_drag, active_lifetime)
+	var puff_extent: float = _extents.puff + maxf(_extents.spawn, _maximum_bore_radius) + maximum_carrier * _extents.gap_s
+	var drag_s: float = minf(_extents.drag, active_lifetime)
+	var drift_extent: float = (maximum_wind + _extents.flow) * active_lifetime + (_extents.jet + _maximum_wash + maximum_carrier) * drag_s
 	box = box.grow(1.0 + puff_extent + drift_extent)
 	for emitter: GPUParticles3D in _emitters.values():
 		emitter.visibility_aabb = box
@@ -674,6 +829,31 @@ func _slot_seed(visual_seed: int, slot: String) -> int:
 	for index in slot.length():
 		hash = int((hash ^ slot.unicode_at(index)) * 16777619) & 0x7fffffff
 	return int((visual_seed ^ hash) & 0x7fffffff)
+
+
+## Tiling billows: the slope in red and green for the light, the thickness in alpha.
+static func _billow_texture() -> ImageTexture:
+	if is_instance_valid(_shared_billows):
+		return _shared_billows
+	const SIDE := 128
+	var noise := FastNoiseLite.new()
+	noise.seed = 6103
+	noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	noise.frequency = 0.03
+	noise.fractal_octaves = 2
+	var height := noise.get_seamless_image(SIDE, SIDE)
+	height.convert(Image.FORMAT_L8)
+	var slope: Image = height.duplicate()
+	slope.convert(Image.FORMAT_RGBA8)
+	slope.bump_map_to_normal_map(5.0)
+	var pixels := slope.get_data()
+	var thickness := height.get_data()
+	for i in SIDE * SIDE:
+		pixels[i * 4 + 3] = thickness[i]
+	var image := Image.create_from_data(SIDE, SIDE, false, Image.FORMAT_RGBA8, pixels)
+	image.generate_mipmaps()
+	_shared_billows = ImageTexture.create_from_image(image)
+	return _shared_billows
 
 
 func _mask_texture() -> ImageTexture:

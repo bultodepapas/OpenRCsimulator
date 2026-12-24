@@ -4,7 +4,7 @@
 extends RefCounted
 
 const KEYS: Array[String] = ["outlet", "colors", "size", "duration", "style"]
-const OUTLETS: Array[String] = ["all", "tips", "tail", "exhaust"]
+const OUTLETS: Array[String] = ["all", "tips", "tail", "exhaust", "motor"]
 const SIZES: Array[String] = ["small", "medium", "large"]
 ## How long the smoke lasts, in seconds.
 const DURATIONS := {"short": 2.0, "medium": 4.0, "long": 6.0}
@@ -23,6 +23,7 @@ const COLORS := {
 const REGISTRIES := ["res://data/aircraft_customization.json", "res://data/aircraft_customization_overlays"]
 
 static var _outlets_by_family := {}
+static var _streams_by_family := {}
 
 
 static func values(key: String) -> Array:
@@ -69,20 +70,31 @@ static func outlets(family: String) -> Array[String]:
 	return found
 
 
-## Does an authored outlet belong to a choice's outlet id?
-static func covers(outlet: String, slot: Dictionary) -> bool:
-	if slot.get("kind", "") != "show":
-		return false
-	match slot.get("role", ""):
-		"wing_tip_left", "wing_tip_right": return outlet in ["tips", "all"]
-		"tail": return outlet in ["tail", "all"]
-		"exhaust", "tailpipe": return outlet == "exhaust"
-	return false
+## The authored outlets that a choice's outlet id uses, from left to right, or [] when the airplane lacks one. "all" is
+## both wingtips and the middle one: the tail, or the motor on an airplane without a tail.
+static func picked(outlet: String, slots: Array) -> Array:
+	var by_role := {}
+	for slot: Dictionary in slots:
+		if slot.get("kind", "") == "show":
+			by_role.get_or_add(slot.get("role", ""), []).append(slot)
+	var tips: Array = [] if not by_role.has_all(["wing_tip_left", "wing_tip_right"]) \
+		else [by_role.wing_tip_left[0], by_role.wing_tip_right[0]]
+	match outlet:
+		"tips": return tips
+		"tail": return by_role.get("tail", [])
+		"exhaust": return by_role.get("exhaust", []) + by_role.get("tailpipe", [])
+		"motor": return by_role.get("motor", [])
+		"all":
+			var middle: Array = by_role.get("tail", by_role.get("motor", []))
+			if tips.size() == 2 and middle.size() == 1:
+				return [tips[0], middle[0], tips[1]]
+	return []
 
 
-## How many streams of smoke a choice draws, from left to right.
-static func streams(outlet: String) -> int:
-	return {"all": 3, "tips": 2}.get(outlet, 1)
+## How many streams of smoke a choice draws on this airplane.
+static func streams(outlet: String, family: String) -> int:
+	outlets(family)
+	return _streams_by_family.get(family, {}).get(outlet, 1)
 
 
 ## The colors of one stream. More than one means they follow each other in time.
@@ -103,7 +115,10 @@ static func _read_outlets() -> void:
 		if not registry is Dictionary or not registry.get("families") is Array:
 			continue
 		for companion: Dictionary in registry.families:
-			var slots: Array = companion.get("smoke_slots", [])
-			var found := OUTLETS.filter(func(outlet: String) -> bool:
-				return slots.filter(func(slot: Dictionary) -> bool: return covers(outlet, slot)).size() >= streams(outlet))
-			_outlets_by_family[companion.get("visual_family", "")] = found
+			var found := {}
+			for outlet: String in OUTLETS:
+				var count := picked(outlet, companion.get("smoke_slots", [])).size()
+				if count > 0:
+					found[outlet] = count
+			_streams_by_family[companion.get("visual_family", "")] = found
+			_outlets_by_family[companion.get("visual_family", "")] = found.keys()

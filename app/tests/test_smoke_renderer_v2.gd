@@ -423,7 +423,7 @@ func _test_fractional_timeline() -> void:
 	pose.slot_transforms.fractional = Transform3D(Basis.IDENTITY, Vector3(0.02, 0, 0))
 	smoke.advance(0.001, pose, Vector3.ZERO, 0.0, source)
 	var times: PackedFloat32Array = material.get_shader_parameter("birth_event_times")
-	check("same-tick snapshot retains its absolute accepted event time", is_equal_approx(times[0], -0.001))
+	check("a repeated snapshot still applies from the start of the interval", times[0] <= 0.0 and material.get_shader_parameter("birth_event_count") == 1)
 	pose.tick = 1
 	pose.presentation_time_s = 0.005
 	pose.slot_transforms.fractional = Transform3D(Basis.IDENTITY, Vector3(0.05, 0, 0))

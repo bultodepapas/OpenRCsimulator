@@ -267,7 +267,7 @@ func _test_v2_contract(bindings: Dictionary) -> void:
 		and result.profile.smoke[0].density == 1.7 and result.profile.smoke[0].emission_rate_hz == 137.0
 		and result.profile.smoke[0].palette_mode == "smooth", str(result.get("errors", [])))
 	_check("v2 defaults normalize finite SI controls", result.get("ok", false)
-		and result.profile.smoke[0].drag_s == 0.4 and result.profile.smoke[0].velocity_inheritance == 1.0)
+		and result.profile.smoke[0].drag_s == 0.12 and result.profile.smoke[0].velocity_inheritance == 1.0)
 	for key: String in Profile.SMOKE_V2_BOUNDS:
 		var bad := modern.duplicate(true)
 		bad.smoke[0][key] = true

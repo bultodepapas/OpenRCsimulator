@@ -41,10 +41,18 @@ func _initialize() -> void:
 	var tick := 0
 	var identical := true
 	var emitted := 0
-	for interval in 600:
+	var request := {}
+	var source := {}
+	for interval in 1200:
 		var end_tick := tick + random.randi_range(1, 8)
-		var request := _request(random, tick, end_tick)
-		var source := _source(random, tick, end_tick)
+		# SM-28: every second interval repeats its inputs without a change, as a flight mostly does.
+		if interval % 2 == 0:
+			request = _request(random, tick, end_tick)
+			source = _source(random, tick, end_tick)
+		else:
+			for asked: Variant in request.values() + [source]:
+				if asked is Dictionary and asked.has("changes"):
+					asked.changes = []
 		var fast_result: Dictionary = fast.advance(tick, end_tick, request.duplicate(true), source.duplicate(true))
 		var exact_result: Dictionary = exact.advance(tick, end_tick, request.duplicate(true), source.duplicate(true))
 		identical = identical and var_to_bytes(fast_result) == var_to_bytes(exact_result) \
@@ -55,7 +63,7 @@ func _initialize() -> void:
 		for slot: String in exact_result.get("events", {}):
 			emitted += exact_result.events[slot].size()
 		tick = end_tick
-	check("600 random intervals give identical results and runtime state", identical)
+	check("1200 intervals give identical results and runtime state", identical)
 	check("the random inputs exercised the emitters", emitted > 1000)
 	print("smoke schedule steady ticks: %d checks, %d failures; %d events compared" % [checks, failures, emitted])
 	quit(1 if failures else 0)

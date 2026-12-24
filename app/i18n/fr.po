@@ -15789,6 +15789,12 @@ msgstr "Bouts d’aile"
 msgid "Wingtips and tail"
 msgstr "Bouts d’aile et empennage"
 
+msgid "Wingtips and motor"
+msgstr "Bouts d’aile et moteur"
+
+msgid "Motor"
+msgstr "Moteur"
+
 msgid "Exhaust"
 msgstr "Échappement"
 

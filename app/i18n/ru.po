@@ -15618,6 +15618,12 @@ msgstr "Законцовки крыла"
 msgid "Wingtips and tail"
 msgstr "Законцовки крыла и хвост"
 
+msgid "Wingtips and motor"
+msgstr "Законцовки крыла и двигатель"
+
+msgid "Motor"
+msgstr "Двигатель"
+
 msgid "Exhaust"
 msgstr "Выхлоп"
 

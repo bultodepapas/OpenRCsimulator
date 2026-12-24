@@ -83,14 +83,14 @@ The table lists the authored adjustments for player-selectable airplane visuals.
 | Visual family | Solid paint regions | Registration | Smoke slots |
 | --- | --- | --- | --- |
 | Ugly Stick | Body, wing, wing tip, tail | Yes | Wing tips, tail, show exhaust, source exhaust |
-| Ugly Stick · Electric 6S | Body, wing, wing tip, tail | Yes | Wing tips, tail |
-| Extra 300S | Body, wing, wing tip, tail | Yes | Wing tips, tail |
-| Extra 300 EP | Body, cowl, tail, wing | No | None |
+| Ugly Stick · Electric 6S | Body, wing, wing tip, tail | Yes | Wing tips, tail, motor |
+| Extra 300S | Body, wing, wing tip, tail | Yes | Wing tips, tail, motor |
+| Extra 300 EP | Body, cowl, tail, wing | No | Wing tips, tail, motor |
 | P-51D Mustang | Body, wing, wing tip, tail | No | Wing tips, tail, show exhaust, source exhaust |
 | Vantage Jet | Body, wing, tail | No | Wing tips, tail, tailpipe |
-| Turbo Lumber Evolution | Body, wing, wing tip, tail | Yes | Wing tips, tail |
+| Turbo Lumber Evolution | Body, wing, wing tip, tail | Yes | Wing tips, tail, motor |
 | F4U Corsair | Body, wing, wing tip, tail | Yes | Wing tips, tail, show exhaust, source exhaust |
-| MoonRunner X99 | Body, wing | No | None |
+| MoonRunner X99 | Body, wing | No | Wing tips, motor |
 
 Descriptor freshness is a separate launch gate. The [interface verification](research/aircraft-editor/AE-08b-09/README.md) reruns the generators and focused suites against the current fixtures. Earlier compiler/legacy-trial failures remain in their dated diagnostic report; passing software checks do not establish fleet acceptance. Fuel software and physical acceptance stay with the [fuel-mass plan](plans/fuel-mass-balance.md).
 

@@ -14,7 +14,7 @@ const LABEL_RE := "^[ -~]{1,32}$"
 const NODE_PATH_RE := "^[A-Za-z0-9_]+(/[A-Za-z0-9_]+)*$"
 const PARAM_RE := "^[A-Za-z_][A-Za-z0-9_]{0,63}$"
 const PAINT_KINDS := ["standard_albedo", "shader_color"]
-const SMOKE_ROLES := ["wing_tip_left", "wing_tip_right", "tail", "tailpipe", "exhaust"]
+const SMOKE_ROLES := ["wing_tip_left", "wing_tip_right", "tail", "tailpipe", "exhaust", "motor"]
 const SKIN_ZONE_IDS := ["strip_left", "strip_right", "strip_top_left", "strip_top_right", "strip_belly"]
 const SKIN_MASK_PROFILES_BY_FAMILY := {
 	"jensen-das-ugly-stik-60": ["jensen_stik_film_bays_v1"],
@@ -202,8 +202,8 @@ static func validate_smoke_slot(value: Variant, version: int = 3) -> Dictionary:
 			errors.append("smoke show pose is invalid")
 	if str(slot.role) in ["wing_tip_left", "wing_tip_right"] and (kind != "show" or str(slot.pair) != "wing_tips"):
 		errors.append("wingtip outlet must be an explicit show pair")
-	if str(slot.role) in ["tail", "tailpipe", "exhaust"] and not str(slot.pair).is_empty():
-		errors.append("tail and exhaust outlets must be unpaired")
+	if str(slot.role) in ["tail", "tailpipe", "exhaust", "motor"] and not str(slot.pair).is_empty():
+		errors.append("tail, exhaust and motor outlets must be unpaired")
 	return {"ok": errors.is_empty(), "errors": errors}
 
 

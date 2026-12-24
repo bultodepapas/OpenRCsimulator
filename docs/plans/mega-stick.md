@@ -37,7 +37,7 @@ Solid finishes never load timber. Physics is the same at every setting. Custom p
 | **MGS-08** | Shared cull and shadow tags in [aircraft_detail.gd](../../app/render/aircraft_detail.gd), which still uses a material list for the Extra. A detail change after a wreck is prepared can keep the earlier hardware |
 | **MGS-09** | Fuel-level component on a bound tank |
 | **MGS-10** | Pilot flights and the open handling items. Fleet-check exceptions: `Cnp` on four variants and `CYβ` on the extended wing and biplane, all [recorded](../research/mega-stick/2026-12-18-variants.md#what-a-variant-changes) |
-| **MGS-11** | Exhaust or show smoke: the Mega Stick has no smoke outlet. Check sound at this engine speed |
+| **MGS-11** | Ordinary exhaust: show smoke exists since SM-28 (wingtips, tail and both mufflers), but the engine has no exhaust source. Check sound at this engine speed |
 | **MGS-12** | Rights review per finish |
 | **MGS-13** | Frame cost, draw calls, memory, VRAM, load time and package size per setting and host |
 | **MGS-15** | Owner and pilot acceptance, reported as acceptance and not as validation |

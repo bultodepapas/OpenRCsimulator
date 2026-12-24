@@ -89,7 +89,12 @@ func _schema() -> void:
 		_check("a missing %s is refused" % key, not Choice.valid(broken))
 	var extra := choice.merged({"more": "x"})
 	_check("an extra key is refused", not Choice.valid(extra))
-	_check("a lost outlet becomes one the airplane has", Choice.fitted(choice, Catalog.visual_family("big-gasser-123")).outlet == "exhaust")
+	_check("a lost outlet becomes one the airplane has", Choice.fitted(choice.merged({"outlet": "exhaust"}, true), "moonrunner-x99").outlet == "all")
+	_check("an airplane without outlets has no smoke", Choice.outlets("unknown").is_empty() and Choice.default_choice("unknown").is_empty())
+	_check("a flying wing smokes from the motor in the middle", Choice.streams("all", "moonrunner-x99") == 3 and not Choice.outlets("moonrunner-x99").has("tail"))
+	_check("two motors give two streams", Choice.streams("motor", "guaro3d-twin-porter") == 2)
+	for id: String in Catalog.airplane_flyable_ids():
+		_check(id + " can use smoke", Choice.outlets(Catalog.visual_family(id)).has("all"))
 	_check("three streams share the three colors", range(3).map(func(i: int) -> Array: return Choice.stream_colors("tricolor", i, 3))
 		== [["E54646"], ["FFFFFF"], ["327DE8"]])
 	_check("two tips take the outer colors", Choice.stream_colors("tricolor", 0, 2) == ["E54646"] and Choice.stream_colors("tricolor", 1, 2) == ["327DE8"])
@@ -165,11 +170,13 @@ func _card(home: Home) -> void:
 	await _frames()
 	_check("another airplane has its own choice", card.launch_choice().is_empty() and card.row.text == "Add smoke")
 	card.row.pressed.emit()
-	_check("one outlet is nothing to choose", card.launch_choice().outlet == "exhaust" and card.buttons.outlet.disabled)
+	_check("smoke starts at the wingtips and the tail", card.launch_choice().outlet == "all" and not card.buttons.outlet.disabled)
 	card.remove()
-	home.set_aircraft("extra-300-electric")
+	home.set_aircraft("moonrunner-x99")
 	await _frames()
-	_check("no outlet is explained", card.row.disabled and card.row.text.contains("No smoke outlet") and card.launch_choice().is_empty())
+	card.row.pressed.emit()
+	_check("a flying wing names its motor", card.buttons.outlet.text == "Outlet: Wingtips and motor", card.buttons.outlet.text)
+	card.remove()
 	home.set_aircraft("xcell-60-research")
 	await _frames()
 	_check("helicopters have no card", not card.visible and card.launch_choice().is_empty())
@@ -254,17 +261,19 @@ func _profiles() -> void:
 						var renderer: Node3D = Renderer.new()
 						_check("%s draws %s" % [id, choice], not profile.is_empty() and renderer.configure(profile, bindings), renderer.get("_fault"))
 						var info: Dictionary = renderer.budget_info()
-						_check("%s stays within the puffs" % id, info.show_emitters == Choice.streams(outlet) and not info.saturated, info)
+						_check("%s stays within the puffs" % id, info.show_emitters == Choice.streams(outlet, family) and not info.saturated, info)
 						renderer.free()
 						drawn += 1
 	_check("most airplanes were drawn", drawn > 100, drawn)
 
 
 func _flight() -> void:
-	for case: Array in [["", "stock", 1], ["tips", "profile", 2], ["exhaust", "stock", 1]]:
+	# The outlet, the kind of smoke, its streams, and the engine's own exhaust.
+	for case: Array in [["", "stock", 1, 1], ["tips", "profile", 2, 1], ["exhaust", "stock", 1, 1], ["motor", "profile", 1, 0, "stik-electric-6s"],
+			["all", "profile", 3, 0, "moonrunner-x99"], ["motor", "profile", 2, 0, "guaro3d-twin-porter"], ["motor", "profile", 2, 0, "mega-stick"]]:
 		var flight: Node = load("res://main.tscn").instantiate()
 		flight.set_user_args(PackedStringArray(["--quick-flight"]))
-		flight.aircraft_id = STIK
+		flight.aircraft_id = STIK if case.size() < 5 else case[4]
 		if not case[0].is_empty():
 			flight.smoke_choice = {"outlet": case[0], "colors": "blue", "size": "medium", "duration": "short", "style": "continuous"}
 		root.add_child(flight)
@@ -272,12 +281,18 @@ func _flight() -> void:
 		_check("flight starts", flight.startup_error.is_empty(), flight.startup_error)
 		var evidence: Dictionary = flight._smoke_evidence()
 		_check("'%s' flies the right smoke" % case[0], evidence.mode == case[1] and evidence.allocation.show_emitters == case[2], evidence)
-		_check("'%s' keeps the engine's exhaust and starts off" % case[0], evidence.allocation.source_emitters == 1 and not evidence.requested, evidence)
+		_check("'%s' keeps the engine's exhaust and starts off" % case[0], evidence.allocation.source_emitters == case[3] and not evidence.requested, evidence)
 		if not case[0].is_empty():
 			var shows: Array = flight._profile_smoke._profile.smoke.filter(func(entry: Dictionary) -> bool: return entry.slot.begins_with("show"))
 			_check("'%s' in its color" % case[0], shows.all(func(entry: Dictionary) -> bool: return entry.color == "#327DE8FF"), shows)
 		flight._smoke_key_on = true
 		await _frames(2)
 		_check("H turns it on", flight._profile_smoke_request() > 0.0)
+		for frame in 60:
+			await process_frame
+			if flight._profile_smoke._emitters.values().any(func(emitter: GPUParticles3D) -> bool: return emitter.emitting):
+				break
+		_check("smoke leaves '%s' in flight" % case[0], flight._profile_smoke._fault.is_empty()
+			and flight._profile_smoke._emitters.values().any(func(emitter: GPUParticles3D) -> bool: return emitter.emitting), flight._profile_smoke._fault)
 		flight.queue_free()
 		await _frames(3)

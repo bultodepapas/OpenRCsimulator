@@ -26,6 +26,72 @@
           "anchor_id": "physical_exit"
         },
         {
+          "id": "show_tail",
+          "label": "Tail",
+          "kind": "show",
+          "pair": "",
+          "role": "tail",
+          "node_path": ".",
+          "position_m": [
+            0,
+            0.0601,
+            1.7758
+          ],
+          "direction": [
+            0,
+            0,
+            1
+          ],
+          "radius_m": 0.0029,
+          "emissions_preset": "independent_show",
+          "activation_policy": "independent_request",
+          "provenance": "authored"
+        },
+        {
+          "id": "show_wing_tip_left",
+          "label": "Left wingtip",
+          "kind": "show",
+          "pair": "wing_tips",
+          "role": "wing_tip_left",
+          "node_path": ".",
+          "position_m": [
+            -1.3144,
+            0.0008,
+            0.3688
+          ],
+          "direction": [
+            0,
+            0,
+            1
+          ],
+          "radius_m": 0.0029,
+          "emissions_preset": "independent_show",
+          "activation_policy": "independent_request",
+          "provenance": "authored"
+        },
+        {
+          "id": "show_wing_tip_right",
+          "label": "Right wingtip",
+          "kind": "show",
+          "pair": "wing_tips",
+          "role": "wing_tip_right",
+          "node_path": ".",
+          "position_m": [
+            1.3144,
+            0.0008,
+            0.3688
+          ],
+          "direction": [
+            0,
+            0,
+            1
+          ],
+          "radius_m": 0.0029,
+          "emissions_preset": "independent_show",
+          "activation_policy": "independent_request",
+          "provenance": "authored"
+        },
+        {
           "id": "source_exhaust",
           "label": "Engine exhaust",
           "kind": "source",
@@ -53,7 +119,7 @@
         },
         {
           "path": "res://render/aircraft_customization.gd",
-          "sha256": "f739cc5226b652e9cf35aa0a148c19d71a2992550cf365c03a3031af9d8023af"
+          "sha256": "b37341a0cb75fe7bb4ad826148979de5c5398a1485e3b424c8b485e0928f3f8e"
         },
         {
           "path": "res://render/lighting/aircraft_lighting_rig_3d.gd",
@@ -113,15 +179,15 @@
         },
         {
           "path": "res://render/smoke/profile_process.gdshader",
-          "sha256": "77103987db9c751912b9584db0ee085dfd003fae9c595f0f07167a43afcfbbea"
+          "sha256": "9dab3315fba4f3e132ab0a50c9b123783d9928f480d1da5d2b550534117f1808"
         },
         {
           "path": "res://render/smoke/profile_smoke.gd",
-          "sha256": "2ed0b3d850b7a4b8e04306d12a9f0b51502b63fca1085ee61ce6955f0d07440c"
+          "sha256": "a290594763eea1f718392013a1d46914c12dec49366eae90695463f6a9c59720"
         },
         {
           "path": "res://render/smoke/profile_smoke_schedule.gd",
-          "sha256": "f5de296e152bf613e703774f8221f25ee9b0833bc551e72c786b09c8572e922c"
+          "sha256": "ff79f5df7b06180c0656ed88774dde577580fe8b545f41cfd43ae1098dbc2a0d"
         },
         {
           "path": "res://render/smoke/smoke_system.gd",
@@ -157,10 +223,10 @@
         },
         {
           "path": "res://workshop/presentation.gd",
-          "sha256": "92d6e2fd8ec76d01516af83187bdfecac566062f80765dcd007b509dd3fec880"
+          "sha256": "ef8a4480fe4a9f1cdf46d2c407dbdd155e9ad10cec3ec230492611aef3651574"
         }
       ],
-      "slots_sha256": "502f83081b0275c2294c98c62bdc951c99350a54db362c22e5b8cb158b62a76a"
+      "slots_sha256": "5334969c64c1dcf9b9cab274aa0f6b7d8bba67adc7420b544d655fa3521b5619"
     },
     {
       "format": "openrc-aircraft-customization-bindings",
@@ -265,7 +331,96 @@
         }
       ],
       "marking_slots": [],
-      "smoke_slots": [],
+      "smoke_slots": [
+        {
+          "id": "show_motor",
+          "label": "Motor",
+          "kind": "show",
+          "pair": "",
+          "role": "motor",
+          "node_path": ".",
+          "position_m": [
+            0,
+            -0.046,
+            -0.05
+          ],
+          "direction": [
+            0,
+            -0.3,
+            0.953939
+          ],
+          "radius_m": 0.005,
+          "emissions_preset": "independent_show",
+          "activation_policy": "independent_request",
+          "provenance": "authored"
+        },
+        {
+          "id": "show_tail",
+          "label": "Tail",
+          "kind": "show",
+          "pair": "",
+          "role": "tail",
+          "node_path": ".",
+          "position_m": [
+            0,
+            0.0234,
+            0.6978
+          ],
+          "direction": [
+            0,
+            0,
+            1
+          ],
+          "radius_m": 0.0029,
+          "emissions_preset": "independent_show",
+          "activation_policy": "independent_request",
+          "provenance": "authored"
+        },
+        {
+          "id": "show_wing_tip_left",
+          "label": "Left wingtip",
+          "kind": "show",
+          "pair": "wing_tips",
+          "role": "wing_tip_left",
+          "node_path": ".",
+          "position_m": [
+            -0.5027,
+            0.0004,
+            0.1516
+          ],
+          "direction": [
+            0,
+            0,
+            1
+          ],
+          "radius_m": 0.0029,
+          "emissions_preset": "independent_show",
+          "activation_policy": "independent_request",
+          "provenance": "authored"
+        },
+        {
+          "id": "show_wing_tip_right",
+          "label": "Right wingtip",
+          "kind": "show",
+          "pair": "wing_tips",
+          "role": "wing_tip_right",
+          "node_path": ".",
+          "position_m": [
+            0.5027,
+            0.0004,
+            0.1516
+          ],
+          "direction": [
+            0,
+            0,
+            1
+          ],
+          "radius_m": 0.0029,
+          "emissions_preset": "independent_show",
+          "activation_policy": "independent_request",
+          "provenance": "authored"
+        }
+      ],
       "lighting_layout": {
         "version": 1,
         "anchors": [],
@@ -279,7 +434,7 @@
         },
         {
           "path": "res://render/aircraft_customization.gd",
-          "sha256": "f739cc5226b652e9cf35aa0a148c19d71a2992550cf365c03a3031af9d8023af"
+          "sha256": "b37341a0cb75fe7bb4ad826148979de5c5398a1485e3b424c8b485e0928f3f8e"
         },
         {
           "path": "res://render/lighting/aircraft_lighting_rig_3d.gd",
@@ -339,15 +494,15 @@
         },
         {
           "path": "res://render/smoke/profile_process.gdshader",
-          "sha256": "77103987db9c751912b9584db0ee085dfd003fae9c595f0f07167a43afcfbbea"
+          "sha256": "9dab3315fba4f3e132ab0a50c9b123783d9928f480d1da5d2b550534117f1808"
         },
         {
           "path": "res://render/smoke/profile_smoke.gd",
-          "sha256": "2ed0b3d850b7a4b8e04306d12a9f0b51502b63fca1085ee61ce6955f0d07440c"
+          "sha256": "a290594763eea1f718392013a1d46914c12dec49366eae90695463f6a9c59720"
         },
         {
           "path": "res://render/smoke/profile_smoke_schedule.gd",
-          "sha256": "f5de296e152bf613e703774f8221f25ee9b0833bc551e72c786b09c8572e922c"
+          "sha256": "ff79f5df7b06180c0656ed88774dde577580fe8b545f41cfd43ae1098dbc2a0d"
         },
         {
           "path": "res://render/smoke/smoke_system.gd",
@@ -383,10 +538,10 @@
         },
         {
           "path": "res://workshop/presentation.gd",
-          "sha256": "92d6e2fd8ec76d01516af83187bdfecac566062f80765dcd007b509dd3fec880"
+          "sha256": "ef8a4480fe4a9f1cdf46d2c407dbdd155e9ad10cec3ec230492611aef3651574"
         }
       ],
-      "slots_sha256": "442adebd76a4c999db4c8603a6f25423cbb06d3ab15b1ebdfedda5250ab823f1"
+      "slots_sha256": "1cebc5db1788f47f4acc1cb62581496a65c51f62aacb285b2118aa602301257b"
     },
     {
       "format": "openrc-aircraft-customization-bindings",
@@ -664,9 +819,9 @@
           "role": "wing_tip_left",
           "node_path": ".",
           "position_m": [
-            -1.388,
-            0.0,
-            0.2574
+            -1.3552,
+            -0.021,
+            0.4068
           ],
           "direction": [
             0,
@@ -686,9 +841,9 @@
           "role": "wing_tip_right",
           "node_path": ".",
           "position_m": [
-            1.388,
-            0.0,
-            0.2574
+            1.3552,
+            -0.021,
+            0.4068
           ],
           "direction": [
             0,
@@ -728,7 +883,7 @@
         },
         {
           "path": "res://render/aircraft_customization.gd",
-          "sha256": "f739cc5226b652e9cf35aa0a148c19d71a2992550cf365c03a3031af9d8023af"
+          "sha256": "b37341a0cb75fe7bb4ad826148979de5c5398a1485e3b424c8b485e0928f3f8e"
         },
         {
           "path": "res://render/lighting/aircraft_lighting_rig_3d.gd",
@@ -788,15 +943,15 @@
         },
         {
           "path": "res://render/smoke/profile_process.gdshader",
-          "sha256": "77103987db9c751912b9584db0ee085dfd003fae9c595f0f07167a43afcfbbea"
+          "sha256": "9dab3315fba4f3e132ab0a50c9b123783d9928f480d1da5d2b550534117f1808"
         },
         {
           "path": "res://render/smoke/profile_smoke.gd",
-          "sha256": "2ed0b3d850b7a4b8e04306d12a9f0b51502b63fca1085ee61ce6955f0d07440c"
+          "sha256": "a290594763eea1f718392013a1d46914c12dec49366eae90695463f6a9c59720"
         },
         {
           "path": "res://render/smoke/profile_smoke_schedule.gd",
-          "sha256": "f5de296e152bf613e703774f8221f25ee9b0833bc551e72c786b09c8572e922c"
+          "sha256": "ff79f5df7b06180c0656ed88774dde577580fe8b545f41cfd43ae1098dbc2a0d"
         },
         {
           "path": "res://render/smoke/smoke_system.gd",
@@ -832,10 +987,10 @@
         },
         {
           "path": "res://workshop/presentation.gd",
-          "sha256": "92d6e2fd8ec76d01516af83187bdfecac566062f80765dcd007b509dd3fec880"
+          "sha256": "ef8a4480fe4a9f1cdf46d2c407dbdd155e9ad10cec3ec230492611aef3651574"
         }
       ],
-      "slots_sha256": "265f8235417e278d03acf8c3095b955c88eaf2aaa30d9dc88caa10da9f2cefea"
+      "slots_sha256": "d5f693a0dc939fa036f4d30c194e71a17af47cd6e4f06cd19d4418eaf193c62e"
     },
     {
       "format": "openrc-aircraft-customization-bindings",
@@ -1027,6 +1182,28 @@
       ],
       "smoke_slots": [
         {
+          "id": "show_motor",
+          "label": "Motor",
+          "kind": "show",
+          "pair": "",
+          "role": "motor",
+          "node_path": ".",
+          "position_m": [
+            0,
+            -0.119,
+            -0.17
+          ],
+          "direction": [
+            0,
+            -0.3,
+            0.953939
+          ],
+          "radius_m": 0.005,
+          "emissions_preset": "independent_show",
+          "activation_policy": "independent_request",
+          "provenance": "authored"
+        },
+        {
           "id": "show_tail",
           "label": "Tail",
           "kind": "show",
@@ -1056,9 +1233,9 @@
           "role": "wing_tip_left",
           "node_path": ".",
           "position_m": [
-            -0.8218,
-            -0.050766,
-            -0.069465
+            -0.8022,
+            -0.0521,
+            0.1447
           ],
           "direction": [
             0,
@@ -1078,9 +1255,9 @@
           "role": "wing_tip_right",
           "node_path": ".",
           "position_m": [
-            0.8218,
-            -0.050766,
-            -0.069465
+            0.8022,
+            -0.0521,
+            0.1447
           ],
           "direction": [
             0,
@@ -1127,7 +1304,7 @@
         },
         {
           "path": "res://render/aircraft_customization.gd",
-          "sha256": "f739cc5226b652e9cf35aa0a148c19d71a2992550cf365c03a3031af9d8023af"
+          "sha256": "b37341a0cb75fe7bb4ad826148979de5c5398a1485e3b424c8b485e0928f3f8e"
         },
         {
           "path": "res://render/lighting/aircraft_lighting_rig_3d.gd",
@@ -1187,15 +1364,15 @@
         },
         {
           "path": "res://render/smoke/profile_process.gdshader",
-          "sha256": "77103987db9c751912b9584db0ee085dfd003fae9c595f0f07167a43afcfbbea"
+          "sha256": "9dab3315fba4f3e132ab0a50c9b123783d9928f480d1da5d2b550534117f1808"
         },
         {
           "path": "res://render/smoke/profile_smoke.gd",
-          "sha256": "2ed0b3d850b7a4b8e04306d12a9f0b51502b63fca1085ee61ce6955f0d07440c"
+          "sha256": "a290594763eea1f718392013a1d46914c12dec49366eae90695463f6a9c59720"
         },
         {
           "path": "res://render/smoke/profile_smoke_schedule.gd",
-          "sha256": "f5de296e152bf613e703774f8221f25ee9b0833bc551e72c786b09c8572e922c"
+          "sha256": "ff79f5df7b06180c0656ed88774dde577580fe8b545f41cfd43ae1098dbc2a0d"
         },
         {
           "path": "res://render/smoke/smoke_system.gd",
@@ -1231,10 +1408,10 @@
         },
         {
           "path": "res://workshop/presentation.gd",
-          "sha256": "92d6e2fd8ec76d01516af83187bdfecac566062f80765dcd007b509dd3fec880"
+          "sha256": "ef8a4480fe4a9f1cdf46d2c407dbdd155e9ad10cec3ec230492611aef3651574"
         }
       ],
-      "slots_sha256": "ef5d13ea7143abdde461d471bbd7f7729faab480c34af05bbb99255a691de2ce"
+      "slots_sha256": "dcdf52115d916a3860f5b8a7331b9e546e7456172d50db0b166936903c0c4b42"
     },
     {
       "format": "openrc-aircraft-customization-bindings",
@@ -1513,7 +1690,118 @@
         }
       ],
       "marking_slots": [],
-      "smoke_slots": [],
+      "smoke_slots": [
+        {
+          "id": "show_motor_left",
+          "label": "Left motor",
+          "kind": "show",
+          "pair": "",
+          "role": "motor",
+          "node_path": ".",
+          "position_m": [
+            -0.242053,
+            -0.056,
+            -0.1
+          ],
+          "direction": [
+            0,
+            -0.173648,
+            0.984808
+          ],
+          "radius_m": 0.005,
+          "emissions_preset": "independent_show",
+          "activation_policy": "independent_request",
+          "provenance": "authored"
+        },
+        {
+          "id": "show_motor_right",
+          "label": "Right motor",
+          "kind": "show",
+          "pair": "",
+          "role": "motor",
+          "node_path": ".",
+          "position_m": [
+            0.242053,
+            -0.056,
+            -0.1
+          ],
+          "direction": [
+            0,
+            -0.173648,
+            0.984808
+          ],
+          "radius_m": 0.005,
+          "emissions_preset": "independent_show",
+          "activation_policy": "independent_request",
+          "provenance": "authored"
+        },
+        {
+          "id": "show_tail",
+          "label": "Tail",
+          "kind": "show",
+          "pair": "",
+          "role": "tail",
+          "node_path": ".",
+          "position_m": [
+            0,
+            0.07,
+            0.7174
+          ],
+          "direction": [
+            0,
+            0,
+            1
+          ],
+          "radius_m": 0.0029,
+          "emissions_preset": "independent_show",
+          "activation_policy": "independent_request",
+          "provenance": "authored"
+        },
+        {
+          "id": "show_wing_tip_left",
+          "label": "Left wingtip",
+          "kind": "show",
+          "pair": "wing_tips",
+          "role": "wing_tip_left",
+          "node_path": ".",
+          "position_m": [
+            -0.795,
+            0.0538,
+            0.2128
+          ],
+          "direction": [
+            0,
+            0,
+            1
+          ],
+          "radius_m": 0.0029,
+          "emissions_preset": "independent_show",
+          "activation_policy": "independent_request",
+          "provenance": "authored"
+        },
+        {
+          "id": "show_wing_tip_right",
+          "label": "Right wingtip",
+          "kind": "show",
+          "pair": "wing_tips",
+          "role": "wing_tip_right",
+          "node_path": ".",
+          "position_m": [
+            0.795,
+            0.0538,
+            0.2128
+          ],
+          "direction": [
+            0,
+            0,
+            1
+          ],
+          "radius_m": 0.0029,
+          "emissions_preset": "independent_show",
+          "activation_policy": "independent_request",
+          "provenance": "authored"
+        }
+      ],
       "lighting_layout": {
         "version": 1,
         "anchors": [],
@@ -1527,7 +1815,7 @@
         },
         {
           "path": "res://render/aircraft_customization.gd",
-          "sha256": "f739cc5226b652e9cf35aa0a148c19d71a2992550cf365c03a3031af9d8023af"
+          "sha256": "b37341a0cb75fe7bb4ad826148979de5c5398a1485e3b424c8b485e0928f3f8e"
         },
         {
           "path": "res://render/lighting/aircraft_lighting_rig_3d.gd",
@@ -1587,15 +1875,15 @@
         },
         {
           "path": "res://render/smoke/profile_process.gdshader",
-          "sha256": "77103987db9c751912b9584db0ee085dfd003fae9c595f0f07167a43afcfbbea"
+          "sha256": "9dab3315fba4f3e132ab0a50c9b123783d9928f480d1da5d2b550534117f1808"
         },
         {
           "path": "res://render/smoke/profile_smoke.gd",
-          "sha256": "2ed0b3d850b7a4b8e04306d12a9f0b51502b63fca1085ee61ce6955f0d07440c"
+          "sha256": "a290594763eea1f718392013a1d46914c12dec49366eae90695463f6a9c59720"
         },
         {
           "path": "res://render/smoke/profile_smoke_schedule.gd",
-          "sha256": "f5de296e152bf613e703774f8221f25ee9b0833bc551e72c786b09c8572e922c"
+          "sha256": "ff79f5df7b06180c0656ed88774dde577580fe8b545f41cfd43ae1098dbc2a0d"
         },
         {
           "path": "res://render/smoke/smoke_system.gd",
@@ -1631,10 +1919,10 @@
         },
         {
           "path": "res://workshop/presentation.gd",
-          "sha256": "92d6e2fd8ec76d01516af83187bdfecac566062f80765dcd007b509dd3fec880"
+          "sha256": "ef8a4480fe4a9f1cdf46d2c407dbdd155e9ad10cec3ec230492611aef3651574"
         }
       ],
-      "slots_sha256": "a04fc024715dc36fbe76304ac043c4b0585c3639c97e5eac3b482b79cf210edb"
+      "slots_sha256": "43d0a798ed1df0ab47d7ed950987b5fb37f77e69862dd83287f6667fe8aee8f0"
     },
     {
       "format": "openrc-aircraft-customization-bindings",
@@ -2045,7 +2333,7 @@
         },
         {
           "path": "res://render/aircraft_customization.gd",
-          "sha256": "f739cc5226b652e9cf35aa0a148c19d71a2992550cf365c03a3031af9d8023af"
+          "sha256": "b37341a0cb75fe7bb4ad826148979de5c5398a1485e3b424c8b485e0928f3f8e"
         },
         {
           "path": "res://render/lighting/aircraft_lighting_rig_3d.gd",
@@ -2105,15 +2393,15 @@
         },
         {
           "path": "res://render/smoke/profile_process.gdshader",
-          "sha256": "77103987db9c751912b9584db0ee085dfd003fae9c595f0f07167a43afcfbbea"
+          "sha256": "9dab3315fba4f3e132ab0a50c9b123783d9928f480d1da5d2b550534117f1808"
         },
         {
           "path": "res://render/smoke/profile_smoke.gd",
-          "sha256": "2ed0b3d850b7a4b8e04306d12a9f0b51502b63fca1085ee61ce6955f0d07440c"
+          "sha256": "a290594763eea1f718392013a1d46914c12dec49366eae90695463f6a9c59720"
         },
         {
           "path": "res://render/smoke/profile_smoke_schedule.gd",
-          "sha256": "f5de296e152bf613e703774f8221f25ee9b0833bc551e72c786b09c8572e922c"
+          "sha256": "ff79f5df7b06180c0656ed88774dde577580fe8b545f41cfd43ae1098dbc2a0d"
         },
         {
           "path": "res://render/smoke/smoke_system.gd",
@@ -2149,10 +2437,10 @@
         },
         {
           "path": "res://workshop/presentation.gd",
-          "sha256": "92d6e2fd8ec76d01516af83187bdfecac566062f80765dcd007b509dd3fec880"
+          "sha256": "ef8a4480fe4a9f1cdf46d2c407dbdd155e9ad10cec3ec230492611aef3651574"
         }
       ],
-      "slots_sha256": "bb2157c0db8a3dc8a9ca44dd74503b4a29a58e9984c4433ce8c05f08e46730a8"
+      "slots_sha256": "4347c5e9d6c10f526262077422117acbfc1766e4988cf317630024d6a67c58f2"
     },
     {
       "format": "openrc-aircraft-customization-bindings",
@@ -2162,7 +2450,118 @@
       "model_manifest_sha256": "54fd71dbd92498f2fafbc7061e3fc596937f9760f3b22ba4bbda4431e85778ee",
       "paint_slots": [],
       "marking_slots": [],
-      "smoke_slots": [],
+      "smoke_slots": [
+        {
+          "id": "show_motor_left",
+          "label": "Left motor",
+          "kind": "show",
+          "pair": "",
+          "role": "motor",
+          "node_path": ".",
+          "position_m": [
+            -0.065,
+            -0.2006,
+            -0.335
+          ],
+          "direction": [
+            0,
+            -0.3,
+            0.953939
+          ],
+          "radius_m": 0.005,
+          "emissions_preset": "independent_show",
+          "activation_policy": "independent_request",
+          "provenance": "authored"
+        },
+        {
+          "id": "show_motor_right",
+          "label": "Right motor",
+          "kind": "show",
+          "pair": "",
+          "role": "motor",
+          "node_path": ".",
+          "position_m": [
+            0.065,
+            -0.2006,
+            -0.335
+          ],
+          "direction": [
+            0,
+            -0.3,
+            0.953939
+          ],
+          "radius_m": 0.005,
+          "emissions_preset": "independent_show",
+          "activation_policy": "independent_request",
+          "provenance": "authored"
+        },
+        {
+          "id": "show_tail",
+          "label": "Tail",
+          "kind": "show",
+          "pair": "",
+          "role": "tail",
+          "node_path": ".",
+          "position_m": [
+            0,
+            -0.0723,
+            1.2749
+          ],
+          "direction": [
+            0,
+            0,
+            1
+          ],
+          "radius_m": 0.0029,
+          "emissions_preset": "independent_show",
+          "activation_policy": "independent_request",
+          "provenance": "authored"
+        },
+        {
+          "id": "show_wing_tip_left",
+          "label": "Left wingtip",
+          "kind": "show",
+          "pair": "wing_tips",
+          "role": "wing_tip_left",
+          "node_path": ".",
+          "position_m": [
+            -1.03,
+            -0.0001,
+            0.4215
+          ],
+          "direction": [
+            0,
+            0,
+            1
+          ],
+          "radius_m": 0.0029,
+          "emissions_preset": "independent_show",
+          "activation_policy": "independent_request",
+          "provenance": "authored"
+        },
+        {
+          "id": "show_wing_tip_right",
+          "label": "Right wingtip",
+          "kind": "show",
+          "pair": "wing_tips",
+          "role": "wing_tip_right",
+          "node_path": ".",
+          "position_m": [
+            1.03,
+            -0.0001,
+            0.4215
+          ],
+          "direction": [
+            0,
+            0,
+            1
+          ],
+          "radius_m": 0.0029,
+          "emissions_preset": "independent_show",
+          "activation_policy": "independent_request",
+          "provenance": "authored"
+        }
+      ],
       "lighting_layout": {
         "version": 1,
         "anchors": [
@@ -2187,7 +2586,7 @@
         },
         {
           "path": "res://render/aircraft_customization.gd",
-          "sha256": "f739cc5226b652e9cf35aa0a148c19d71a2992550cf365c03a3031af9d8023af"
+          "sha256": "b37341a0cb75fe7bb4ad826148979de5c5398a1485e3b424c8b485e0928f3f8e"
         },
         {
           "path": "res://render/lighting/aircraft_lighting_rig_3d.gd",
@@ -2247,15 +2646,15 @@
         },
         {
           "path": "res://render/smoke/profile_process.gdshader",
-          "sha256": "77103987db9c751912b9584db0ee085dfd003fae9c595f0f07167a43afcfbbea"
+          "sha256": "9dab3315fba4f3e132ab0a50c9b123783d9928f480d1da5d2b550534117f1808"
         },
         {
           "path": "res://render/smoke/profile_smoke.gd",
-          "sha256": "2ed0b3d850b7a4b8e04306d12a9f0b51502b63fca1085ee61ce6955f0d07440c"
+          "sha256": "a290594763eea1f718392013a1d46914c12dec49366eae90695463f6a9c59720"
         },
         {
           "path": "res://render/smoke/profile_smoke_schedule.gd",
-          "sha256": "f5de296e152bf613e703774f8221f25ee9b0833bc551e72c786b09c8572e922c"
+          "sha256": "ff79f5df7b06180c0656ed88774dde577580fe8b545f41cfd43ae1098dbc2a0d"
         },
         {
           "path": "res://render/smoke/smoke_system.gd",
@@ -2291,10 +2690,10 @@
         },
         {
           "path": "res://workshop/presentation.gd",
-          "sha256": "92d6e2fd8ec76d01516af83187bdfecac566062f80765dcd007b509dd3fec880"
+          "sha256": "ef8a4480fe4a9f1cdf46d2c407dbdd155e9ad10cec3ec230492611aef3651574"
         }
       ],
-      "slots_sha256": "803186b1676afc36a3bccde77526262d1edb96c4072d2212125cdf9be8baab56"
+      "slots_sha256": "54396687537e0de0206957628fc83353eee3070b5f28a06cbb0afeb6f774cfc0"
     },
     {
       "format": "openrc-aircraft-customization-bindings",
@@ -2304,7 +2703,118 @@
       "model_manifest_sha256": "1a4aa470df63d6d8791a112a9d05ce2467918836a06877e1958bc800167ba8b6",
       "paint_slots": [],
       "marking_slots": [],
-      "smoke_slots": [],
+      "smoke_slots": [
+        {
+          "id": "show_motor_left",
+          "label": "Left motor",
+          "kind": "show",
+          "pair": "",
+          "role": "motor",
+          "node_path": ".",
+          "position_m": [
+            -0.065,
+            -0.0844,
+            -0.362
+          ],
+          "direction": [
+            0,
+            -0.3,
+            0.953939
+          ],
+          "radius_m": 0.005,
+          "emissions_preset": "independent_show",
+          "activation_policy": "independent_request",
+          "provenance": "authored"
+        },
+        {
+          "id": "show_motor_right",
+          "label": "Right motor",
+          "kind": "show",
+          "pair": "",
+          "role": "motor",
+          "node_path": ".",
+          "position_m": [
+            0.065,
+            -0.0844,
+            -0.362
+          ],
+          "direction": [
+            0,
+            -0.3,
+            0.953939
+          ],
+          "radius_m": 0.005,
+          "emissions_preset": "independent_show",
+          "activation_policy": "independent_request",
+          "provenance": "authored"
+        },
+        {
+          "id": "show_tail",
+          "label": "Tail",
+          "kind": "show",
+          "pair": "",
+          "role": "tail",
+          "node_path": ".",
+          "position_m": [
+            0,
+            0.0439,
+            1.2457
+          ],
+          "direction": [
+            0,
+            0,
+            1
+          ],
+          "radius_m": 0.0029,
+          "emissions_preset": "independent_show",
+          "activation_policy": "independent_request",
+          "provenance": "authored"
+        },
+        {
+          "id": "show_wing_tip_left",
+          "label": "Left wingtip",
+          "kind": "show",
+          "pair": "wing_tips",
+          "role": "wing_tip_left",
+          "node_path": ".",
+          "position_m": [
+            -1.03,
+            -0.0001,
+            0.5476
+          ],
+          "direction": [
+            0,
+            0,
+            1
+          ],
+          "radius_m": 0.0029,
+          "emissions_preset": "independent_show",
+          "activation_policy": "independent_request",
+          "provenance": "authored"
+        },
+        {
+          "id": "show_wing_tip_right",
+          "label": "Right wingtip",
+          "kind": "show",
+          "pair": "wing_tips",
+          "role": "wing_tip_right",
+          "node_path": ".",
+          "position_m": [
+            1.03,
+            -0.0001,
+            0.5476
+          ],
+          "direction": [
+            0,
+            0,
+            1
+          ],
+          "radius_m": 0.0029,
+          "emissions_preset": "independent_show",
+          "activation_policy": "independent_request",
+          "provenance": "authored"
+        }
+      ],
       "lighting_layout": {
         "version": 1,
         "anchors": [
@@ -2339,7 +2849,7 @@
         },
         {
           "path": "res://render/aircraft_customization.gd",
-          "sha256": "f739cc5226b652e9cf35aa0a148c19d71a2992550cf365c03a3031af9d8023af"
+          "sha256": "b37341a0cb75fe7bb4ad826148979de5c5398a1485e3b424c8b485e0928f3f8e"
         },
         {
           "path": "res://render/lighting/aircraft_lighting_rig_3d.gd",
@@ -2399,15 +2909,15 @@
         },
         {
           "path": "res://render/smoke/profile_process.gdshader",
-          "sha256": "77103987db9c751912b9584db0ee085dfd003fae9c595f0f07167a43afcfbbea"
+          "sha256": "9dab3315fba4f3e132ab0a50c9b123783d9928f480d1da5d2b550534117f1808"
         },
         {
           "path": "res://render/smoke/profile_smoke.gd",
-          "sha256": "2ed0b3d850b7a4b8e04306d12a9f0b51502b63fca1085ee61ce6955f0d07440c"
+          "sha256": "a290594763eea1f718392013a1d46914c12dec49366eae90695463f6a9c59720"
         },
         {
           "path": "res://render/smoke/profile_smoke_schedule.gd",
-          "sha256": "f5de296e152bf613e703774f8221f25ee9b0833bc551e72c786b09c8572e922c"
+          "sha256": "ff79f5df7b06180c0656ed88774dde577580fe8b545f41cfd43ae1098dbc2a0d"
         },
         {
           "path": "res://render/smoke/smoke_system.gd",
@@ -2443,10 +2953,10 @@
         },
         {
           "path": "res://workshop/presentation.gd",
-          "sha256": "92d6e2fd8ec76d01516af83187bdfecac566062f80765dcd007b509dd3fec880"
+          "sha256": "ef8a4480fe4a9f1cdf46d2c407dbdd155e9ad10cec3ec230492611aef3651574"
         }
       ],
-      "slots_sha256": "649c76716578e8da200fec2545fc842a69722eda4707e5d0994ff4baa6e3033e"
+      "slots_sha256": "ce0f9418465e3036f348af92919d5409d7868de2942387b0e1b8159c576919aa"
     },
     {
       "format": "openrc-aircraft-customization-bindings",
@@ -2456,7 +2966,118 @@
       "model_manifest_sha256": "d73dacbe133c7b399a00ecd9f85a464dfadae6c89b1d791d159dbdc61c29df88",
       "paint_slots": [],
       "marking_slots": [],
-      "smoke_slots": [],
+      "smoke_slots": [
+        {
+          "id": "show_motor_left",
+          "label": "Left motor",
+          "kind": "show",
+          "pair": "",
+          "role": "motor",
+          "node_path": ".",
+          "position_m": [
+            -0.065,
+            -0.0844,
+            -0.362
+          ],
+          "direction": [
+            0,
+            -0.3,
+            0.953939
+          ],
+          "radius_m": 0.005,
+          "emissions_preset": "independent_show",
+          "activation_policy": "independent_request",
+          "provenance": "authored"
+        },
+        {
+          "id": "show_motor_right",
+          "label": "Right motor",
+          "kind": "show",
+          "pair": "",
+          "role": "motor",
+          "node_path": ".",
+          "position_m": [
+            0.065,
+            -0.0844,
+            -0.362
+          ],
+          "direction": [
+            0,
+            -0.3,
+            0.953939
+          ],
+          "radius_m": 0.005,
+          "emissions_preset": "independent_show",
+          "activation_policy": "independent_request",
+          "provenance": "authored"
+        },
+        {
+          "id": "show_tail",
+          "label": "Tail",
+          "kind": "show",
+          "pair": "",
+          "role": "tail",
+          "node_path": ".",
+          "position_m": [
+            0,
+            0.0439,
+            1.2457
+          ],
+          "direction": [
+            0,
+            0,
+            1
+          ],
+          "radius_m": 0.0029,
+          "emissions_preset": "independent_show",
+          "activation_policy": "independent_request",
+          "provenance": "authored"
+        },
+        {
+          "id": "show_wing_tip_left",
+          "label": "Left wingtip",
+          "kind": "show",
+          "pair": "wing_tips",
+          "role": "wing_tip_left",
+          "node_path": ".",
+          "position_m": [
+            -1.03,
+            -0.0001,
+            0.4215
+          ],
+          "direction": [
+            0,
+            0,
+            1
+          ],
+          "radius_m": 0.0029,
+          "emissions_preset": "independent_show",
+          "activation_policy": "independent_request",
+          "provenance": "authored"
+        },
+        {
+          "id": "show_wing_tip_right",
+          "label": "Right wingtip",
+          "kind": "show",
+          "pair": "wing_tips",
+          "role": "wing_tip_right",
+          "node_path": ".",
+          "position_m": [
+            1.03,
+            -0.0001,
+            0.4215
+          ],
+          "direction": [
+            0,
+            0,
+            1
+          ],
+          "radius_m": 0.0029,
+          "emissions_preset": "independent_show",
+          "activation_policy": "independent_request",
+          "provenance": "authored"
+        }
+      ],
       "lighting_layout": {
         "version": 1,
         "anchors": [
@@ -2511,7 +3132,7 @@
         },
         {
           "path": "res://render/aircraft_customization.gd",
-          "sha256": "f739cc5226b652e9cf35aa0a148c19d71a2992550cf365c03a3031af9d8023af"
+          "sha256": "b37341a0cb75fe7bb4ad826148979de5c5398a1485e3b424c8b485e0928f3f8e"
         },
         {
           "path": "res://render/lighting/aircraft_lighting_rig_3d.gd",
@@ -2571,15 +3192,15 @@
         },
         {
           "path": "res://render/smoke/profile_process.gdshader",
-          "sha256": "77103987db9c751912b9584db0ee085dfd003fae9c595f0f07167a43afcfbbea"
+          "sha256": "9dab3315fba4f3e132ab0a50c9b123783d9928f480d1da5d2b550534117f1808"
         },
         {
           "path": "res://render/smoke/profile_smoke.gd",
-          "sha256": "2ed0b3d850b7a4b8e04306d12a9f0b51502b63fca1085ee61ce6955f0d07440c"
+          "sha256": "a290594763eea1f718392013a1d46914c12dec49366eae90695463f6a9c59720"
         },
         {
           "path": "res://render/smoke/profile_smoke_schedule.gd",
-          "sha256": "f5de296e152bf613e703774f8221f25ee9b0833bc551e72c786b09c8572e922c"
+          "sha256": "ff79f5df7b06180c0656ed88774dde577580fe8b545f41cfd43ae1098dbc2a0d"
         },
         {
           "path": "res://render/smoke/smoke_system.gd",
@@ -2615,10 +3236,10 @@
         },
         {
           "path": "res://workshop/presentation.gd",
-          "sha256": "92d6e2fd8ec76d01516af83187bdfecac566062f80765dcd007b509dd3fec880"
+          "sha256": "ef8a4480fe4a9f1cdf46d2c407dbdd155e9ad10cec3ec230492611aef3651574"
         }
       ],
-      "slots_sha256": "a22d7af6b547d380e93e91ea31ca8b0bc34d9b0b26ee2b6f3fdb3334d01e6842"
+      "slots_sha256": "c457a31627babbc26f33d492a32c45590b536f028012c23aa9fd23bc8f7c9ed2"
     },
     {
       "format": "openrc-aircraft-customization-bindings",
@@ -2628,7 +3249,118 @@
       "model_manifest_sha256": "7a42e2799055b2f43ecb608aba8fdbeb8e515ceaa466585c8c8ea23fbf70d1af",
       "paint_slots": [],
       "marking_slots": [],
-      "smoke_slots": [],
+      "smoke_slots": [
+        {
+          "id": "show_motor_left",
+          "label": "Left motor",
+          "kind": "show",
+          "pair": "",
+          "role": "motor",
+          "node_path": ".",
+          "position_m": [
+            -0.065,
+            -0.0844,
+            -0.3575
+          ],
+          "direction": [
+            0,
+            -0.3,
+            0.953939
+          ],
+          "radius_m": 0.005,
+          "emissions_preset": "independent_show",
+          "activation_policy": "independent_request",
+          "provenance": "authored"
+        },
+        {
+          "id": "show_motor_right",
+          "label": "Right motor",
+          "kind": "show",
+          "pair": "",
+          "role": "motor",
+          "node_path": ".",
+          "position_m": [
+            0.065,
+            -0.0844,
+            -0.3575
+          ],
+          "direction": [
+            0,
+            -0.3,
+            0.953939
+          ],
+          "radius_m": 0.005,
+          "emissions_preset": "independent_show",
+          "activation_policy": "independent_request",
+          "provenance": "authored"
+        },
+        {
+          "id": "show_tail",
+          "label": "Tail",
+          "kind": "show",
+          "pair": "",
+          "role": "tail",
+          "node_path": ".",
+          "position_m": [
+            0,
+            0.044,
+            1.2502
+          ],
+          "direction": [
+            0,
+            0,
+            1
+          ],
+          "radius_m": 0.0029,
+          "emissions_preset": "independent_show",
+          "activation_policy": "independent_request",
+          "provenance": "authored"
+        },
+        {
+          "id": "show_wing_tip_left",
+          "label": "Left wingtip",
+          "kind": "show",
+          "pair": "wing_tips",
+          "role": "wing_tip_left",
+          "node_path": ".",
+          "position_m": [
+            -1.007,
+            0.0,
+            0.343
+          ],
+          "direction": [
+            0,
+            0,
+            1
+          ],
+          "radius_m": 0.0029,
+          "emissions_preset": "independent_show",
+          "activation_policy": "independent_request",
+          "provenance": "authored"
+        },
+        {
+          "id": "show_wing_tip_right",
+          "label": "Right wingtip",
+          "kind": "show",
+          "pair": "wing_tips",
+          "role": "wing_tip_right",
+          "node_path": ".",
+          "position_m": [
+            1.007,
+            0.0,
+            0.343
+          ],
+          "direction": [
+            0,
+            0,
+            1
+          ],
+          "radius_m": 0.0029,
+          "emissions_preset": "independent_show",
+          "activation_policy": "independent_request",
+          "provenance": "authored"
+        }
+      ],
       "lighting_layout": {
         "version": 1,
         "anchors": [
@@ -2653,7 +3385,7 @@
         },
         {
           "path": "res://render/aircraft_customization.gd",
-          "sha256": "f739cc5226b652e9cf35aa0a148c19d71a2992550cf365c03a3031af9d8023af"
+          "sha256": "b37341a0cb75fe7bb4ad826148979de5c5398a1485e3b424c8b485e0928f3f8e"
         },
         {
           "path": "res://render/lighting/aircraft_lighting_rig_3d.gd",
@@ -2713,15 +3445,15 @@
         },
         {
           "path": "res://render/smoke/profile_process.gdshader",
-          "sha256": "77103987db9c751912b9584db0ee085dfd003fae9c595f0f07167a43afcfbbea"
+          "sha256": "9dab3315fba4f3e132ab0a50c9b123783d9928f480d1da5d2b550534117f1808"
         },
         {
           "path": "res://render/smoke/profile_smoke.gd",
-          "sha256": "2ed0b3d850b7a4b8e04306d12a9f0b51502b63fca1085ee61ce6955f0d07440c"
+          "sha256": "a290594763eea1f718392013a1d46914c12dec49366eae90695463f6a9c59720"
         },
         {
           "path": "res://render/smoke/profile_smoke_schedule.gd",
-          "sha256": "f5de296e152bf613e703774f8221f25ee9b0833bc551e72c786b09c8572e922c"
+          "sha256": "ff79f5df7b06180c0656ed88774dde577580fe8b545f41cfd43ae1098dbc2a0d"
         },
         {
           "path": "res://render/smoke/smoke_system.gd",
@@ -2757,10 +3489,10 @@
         },
         {
           "path": "res://workshop/presentation.gd",
-          "sha256": "92d6e2fd8ec76d01516af83187bdfecac566062f80765dcd007b509dd3fec880"
+          "sha256": "ef8a4480fe4a9f1cdf46d2c407dbdd155e9ad10cec3ec230492611aef3651574"
         }
       ],
-      "slots_sha256": "08eee088de7a9b64cacacae975114db86cedfa1fa048b28590b4704898e6bec4"
+      "slots_sha256": "d2ab419adb3262264d775dc387312d1537aaf496f21d471d96095729478945e4"
     },
     {
       "format": "openrc-aircraft-customization-bindings",
@@ -2770,7 +3502,118 @@
       "model_manifest_sha256": "cb871945e4efcfddad3f0c36a4490a2ce95480bf8057ea72b51c680a1ba6697a",
       "paint_slots": [],
       "marking_slots": [],
-      "smoke_slots": [],
+      "smoke_slots": [
+        {
+          "id": "show_motor_left",
+          "label": "Left motor",
+          "kind": "show",
+          "pair": "",
+          "role": "motor",
+          "node_path": ".",
+          "position_m": [
+            -0.065,
+            -0.2006,
+            -0.335
+          ],
+          "direction": [
+            0,
+            -0.3,
+            0.953939
+          ],
+          "radius_m": 0.005,
+          "emissions_preset": "independent_show",
+          "activation_policy": "independent_request",
+          "provenance": "authored"
+        },
+        {
+          "id": "show_motor_right",
+          "label": "Right motor",
+          "kind": "show",
+          "pair": "",
+          "role": "motor",
+          "node_path": ".",
+          "position_m": [
+            0.065,
+            -0.2006,
+            -0.335
+          ],
+          "direction": [
+            0,
+            -0.3,
+            0.953939
+          ],
+          "radius_m": 0.005,
+          "emissions_preset": "independent_show",
+          "activation_policy": "independent_request",
+          "provenance": "authored"
+        },
+        {
+          "id": "show_tail",
+          "label": "Tail",
+          "kind": "show",
+          "pair": "",
+          "role": "tail",
+          "node_path": ".",
+          "position_m": [
+            0,
+            -0.0723,
+            1.2749
+          ],
+          "direction": [
+            0,
+            0,
+            1
+          ],
+          "radius_m": 0.0029,
+          "emissions_preset": "independent_show",
+          "activation_policy": "independent_request",
+          "provenance": "authored"
+        },
+        {
+          "id": "show_wing_tip_left",
+          "label": "Left wingtip",
+          "kind": "show",
+          "pair": "wing_tips",
+          "role": "wing_tip_left",
+          "node_path": ".",
+          "position_m": [
+            -1.53,
+            -0.0001,
+            0.4215
+          ],
+          "direction": [
+            0,
+            0,
+            1
+          ],
+          "radius_m": 0.0029,
+          "emissions_preset": "independent_show",
+          "activation_policy": "independent_request",
+          "provenance": "authored"
+        },
+        {
+          "id": "show_wing_tip_right",
+          "label": "Right wingtip",
+          "kind": "show",
+          "pair": "wing_tips",
+          "role": "wing_tip_right",
+          "node_path": ".",
+          "position_m": [
+            1.53,
+            -0.0001,
+            0.4215
+          ],
+          "direction": [
+            0,
+            0,
+            1
+          ],
+          "radius_m": 0.0029,
+          "emissions_preset": "independent_show",
+          "activation_policy": "independent_request",
+          "provenance": "authored"
+        }
+      ],
       "lighting_layout": {
         "version": 1,
         "anchors": [
@@ -2805,7 +3648,7 @@
         },
         {
           "path": "res://render/aircraft_customization.gd",
-          "sha256": "f739cc5226b652e9cf35aa0a148c19d71a2992550cf365c03a3031af9d8023af"
+          "sha256": "b37341a0cb75fe7bb4ad826148979de5c5398a1485e3b424c8b485e0928f3f8e"
         },
         {
           "path": "res://render/lighting/aircraft_lighting_rig_3d.gd",
@@ -2865,15 +3708,15 @@
         },
         {
           "path": "res://render/smoke/profile_process.gdshader",
-          "sha256": "77103987db9c751912b9584db0ee085dfd003fae9c595f0f07167a43afcfbbea"
+          "sha256": "9dab3315fba4f3e132ab0a50c9b123783d9928f480d1da5d2b550534117f1808"
         },
         {
           "path": "res://render/smoke/profile_smoke.gd",
-          "sha256": "2ed0b3d850b7a4b8e04306d12a9f0b51502b63fca1085ee61ce6955f0d07440c"
+          "sha256": "a290594763eea1f718392013a1d46914c12dec49366eae90695463f6a9c59720"
         },
         {
           "path": "res://render/smoke/profile_smoke_schedule.gd",
-          "sha256": "f5de296e152bf613e703774f8221f25ee9b0833bc551e72c786b09c8572e922c"
+          "sha256": "ff79f5df7b06180c0656ed88774dde577580fe8b545f41cfd43ae1098dbc2a0d"
         },
         {
           "path": "res://render/smoke/smoke_system.gd",
@@ -2909,10 +3752,10 @@
         },
         {
           "path": "res://workshop/presentation.gd",
-          "sha256": "92d6e2fd8ec76d01516af83187bdfecac566062f80765dcd007b509dd3fec880"
+          "sha256": "ef8a4480fe4a9f1cdf46d2c407dbdd155e9ad10cec3ec230492611aef3651574"
         }
       ],
-      "slots_sha256": "f6601151848e03effb373b155689d727957fbe7fb19cf47808b5489d66256816"
+      "slots_sha256": "0c1db491ac0963f978fbcbfd2883e40d23e2df1f73bc58463a6ade7b06089c2e"
     },
     {
       "format": "openrc-aircraft-customization-bindings",
@@ -2922,7 +3765,118 @@
       "model_manifest_sha256": "01672b28e88e7544756f86c87ede4fa0c1e64f432089862ab08e7d69508ae3e8",
       "paint_slots": [],
       "marking_slots": [],
-      "smoke_slots": [],
+      "smoke_slots": [
+        {
+          "id": "show_motor_left",
+          "label": "Left motor",
+          "kind": "show",
+          "pair": "",
+          "role": "motor",
+          "node_path": ".",
+          "position_m": [
+            -0.065,
+            -0.0844,
+            -0.362
+          ],
+          "direction": [
+            0,
+            -0.3,
+            0.953939
+          ],
+          "radius_m": 0.005,
+          "emissions_preset": "independent_show",
+          "activation_policy": "independent_request",
+          "provenance": "authored"
+        },
+        {
+          "id": "show_motor_right",
+          "label": "Right motor",
+          "kind": "show",
+          "pair": "",
+          "role": "motor",
+          "node_path": ".",
+          "position_m": [
+            0.065,
+            -0.0844,
+            -0.362
+          ],
+          "direction": [
+            0,
+            -0.3,
+            0.953939
+          ],
+          "radius_m": 0.005,
+          "emissions_preset": "independent_show",
+          "activation_policy": "independent_request",
+          "provenance": "authored"
+        },
+        {
+          "id": "show_tail",
+          "label": "Tail",
+          "kind": "show",
+          "pair": "",
+          "role": "tail",
+          "node_path": ".",
+          "position_m": [
+            0,
+            0.0439,
+            1.2457
+          ],
+          "direction": [
+            0,
+            0,
+            1
+          ],
+          "radius_m": 0.0029,
+          "emissions_preset": "independent_show",
+          "activation_policy": "independent_request",
+          "provenance": "authored"
+        },
+        {
+          "id": "show_wing_tip_left",
+          "label": "Left wingtip",
+          "kind": "show",
+          "pair": "wing_tips",
+          "role": "wing_tip_left",
+          "node_path": ".",
+          "position_m": [
+            -1.03,
+            -0.0001,
+            0.4215
+          ],
+          "direction": [
+            0,
+            0,
+            1
+          ],
+          "radius_m": 0.0029,
+          "emissions_preset": "independent_show",
+          "activation_policy": "independent_request",
+          "provenance": "authored"
+        },
+        {
+          "id": "show_wing_tip_right",
+          "label": "Right wingtip",
+          "kind": "show",
+          "pair": "wing_tips",
+          "role": "wing_tip_right",
+          "node_path": ".",
+          "position_m": [
+            1.03,
+            -0.0001,
+            0.4215
+          ],
+          "direction": [
+            0,
+            0,
+            1
+          ],
+          "radius_m": 0.0029,
+          "emissions_preset": "independent_show",
+          "activation_policy": "independent_request",
+          "provenance": "authored"
+        }
+      ],
       "lighting_layout": {
         "version": 1,
         "anchors": [
@@ -2967,7 +3921,7 @@
         },
         {
           "path": "res://render/aircraft_customization.gd",
-          "sha256": "f739cc5226b652e9cf35aa0a148c19d71a2992550cf365c03a3031af9d8023af"
+          "sha256": "b37341a0cb75fe7bb4ad826148979de5c5398a1485e3b424c8b485e0928f3f8e"
         },
         {
           "path": "res://render/lighting/aircraft_lighting_rig_3d.gd",
@@ -3027,15 +3981,15 @@
         },
         {
           "path": "res://render/smoke/profile_process.gdshader",
-          "sha256": "77103987db9c751912b9584db0ee085dfd003fae9c595f0f07167a43afcfbbea"
+          "sha256": "9dab3315fba4f3e132ab0a50c9b123783d9928f480d1da5d2b550534117f1808"
         },
         {
           "path": "res://render/smoke/profile_smoke.gd",
-          "sha256": "2ed0b3d850b7a4b8e04306d12a9f0b51502b63fca1085ee61ce6955f0d07440c"
+          "sha256": "a290594763eea1f718392013a1d46914c12dec49366eae90695463f6a9c59720"
         },
         {
           "path": "res://render/smoke/profile_smoke_schedule.gd",
-          "sha256": "f5de296e152bf613e703774f8221f25ee9b0833bc551e72c786b09c8572e922c"
+          "sha256": "ff79f5df7b06180c0656ed88774dde577580fe8b545f41cfd43ae1098dbc2a0d"
         },
         {
           "path": "res://render/smoke/smoke_system.gd",
@@ -3071,10 +4025,10 @@
         },
         {
           "path": "res://workshop/presentation.gd",
-          "sha256": "92d6e2fd8ec76d01516af83187bdfecac566062f80765dcd007b509dd3fec880"
+          "sha256": "ef8a4480fe4a9f1cdf46d2c407dbdd155e9ad10cec3ec230492611aef3651574"
         }
       ],
-      "slots_sha256": "9b2166521c76105cdf09dd31fe7c6742425f4d258f5aee600d45546995a7de83"
+      "slots_sha256": "ed8ceb7dd6414c8c665c1a6b9e425179486ae1f3728444bbfb55cf5328a8fe58"
     },
     {
       "format": "openrc-aircraft-customization-bindings",
@@ -3297,9 +4251,9 @@
           "role": "wing_tip_left",
           "node_path": ".",
           "position_m": [
-            -1.42,
-            -0.049042,
-            0.241639
+            -1.3789,
+            -0.0546,
+            0.4147
           ],
           "direction": [
             0,
@@ -3319,9 +4273,9 @@
           "role": "wing_tip_right",
           "node_path": ".",
           "position_m": [
-            1.42,
-            -0.049042,
-            0.241639
+            1.3789,
+            -0.0546,
+            0.4147
           ],
           "direction": [
             0,
@@ -3361,7 +4315,7 @@
         },
         {
           "path": "res://render/aircraft_customization.gd",
-          "sha256": "f739cc5226b652e9cf35aa0a148c19d71a2992550cf365c03a3031af9d8023af"
+          "sha256": "b37341a0cb75fe7bb4ad826148979de5c5398a1485e3b424c8b485e0928f3f8e"
         },
         {
           "path": "res://render/lighting/aircraft_lighting_rig_3d.gd",
@@ -3421,15 +4375,15 @@
         },
         {
           "path": "res://render/smoke/profile_process.gdshader",
-          "sha256": "77103987db9c751912b9584db0ee085dfd003fae9c595f0f07167a43afcfbbea"
+          "sha256": "9dab3315fba4f3e132ab0a50c9b123783d9928f480d1da5d2b550534117f1808"
         },
         {
           "path": "res://render/smoke/profile_smoke.gd",
-          "sha256": "2ed0b3d850b7a4b8e04306d12a9f0b51502b63fca1085ee61ce6955f0d07440c"
+          "sha256": "a290594763eea1f718392013a1d46914c12dec49366eae90695463f6a9c59720"
         },
         {
           "path": "res://render/smoke/profile_smoke_schedule.gd",
-          "sha256": "f5de296e152bf613e703774f8221f25ee9b0833bc551e72c786b09c8572e922c"
+          "sha256": "ff79f5df7b06180c0656ed88774dde577580fe8b545f41cfd43ae1098dbc2a0d"
         },
         {
           "path": "res://render/smoke/smoke_system.gd",
@@ -3465,10 +4419,10 @@
         },
         {
           "path": "res://workshop/presentation.gd",
-          "sha256": "92d6e2fd8ec76d01516af83187bdfecac566062f80765dcd007b509dd3fec880"
+          "sha256": "ef8a4480fe4a9f1cdf46d2c407dbdd155e9ad10cec3ec230492611aef3651574"
         }
       ],
-      "slots_sha256": "915ff64ced3f1d08bbf0ad020b83e8202863cf2e4a5124e2647b000069539b74"
+      "slots_sha256": "652253d135454b54a1c2e0af4becfe8eabf9a44af2eaf8bb4e944f9e2d71c95c"
     },
     {
       "format": "openrc-aircraft-customization-bindings",
@@ -3603,8 +4557,8 @@
           "node_path": ".",
           "position_m": [
             -1.0082,
-            0.057876,
-            0.562732
+            0.059237,
+            0.614195
           ],
           "direction": [
             0,
@@ -3652,7 +4606,7 @@
         },
         {
           "path": "res://render/aircraft_customization.gd",
-          "sha256": "f739cc5226b652e9cf35aa0a148c19d71a2992550cf365c03a3031af9d8023af"
+          "sha256": "b37341a0cb75fe7bb4ad826148979de5c5398a1485e3b424c8b485e0928f3f8e"
         },
         {
           "path": "res://render/lighting/aircraft_lighting_rig_3d.gd",
@@ -3712,15 +4666,15 @@
         },
         {
           "path": "res://render/smoke/profile_process.gdshader",
-          "sha256": "77103987db9c751912b9584db0ee085dfd003fae9c595f0f07167a43afcfbbea"
+          "sha256": "9dab3315fba4f3e132ab0a50c9b123783d9928f480d1da5d2b550534117f1808"
         },
         {
           "path": "res://render/smoke/profile_smoke.gd",
-          "sha256": "2ed0b3d850b7a4b8e04306d12a9f0b51502b63fca1085ee61ce6955f0d07440c"
+          "sha256": "a290594763eea1f718392013a1d46914c12dec49366eae90695463f6a9c59720"
         },
         {
           "path": "res://render/smoke/profile_smoke_schedule.gd",
-          "sha256": "f5de296e152bf613e703774f8221f25ee9b0833bc551e72c786b09c8572e922c"
+          "sha256": "ff79f5df7b06180c0656ed88774dde577580fe8b545f41cfd43ae1098dbc2a0d"
         },
         {
           "path": "res://render/smoke/smoke_system.gd",
@@ -3756,10 +4710,10 @@
         },
         {
           "path": "res://workshop/presentation.gd",
-          "sha256": "92d6e2fd8ec76d01516af83187bdfecac566062f80765dcd007b509dd3fec880"
+          "sha256": "ef8a4480fe4a9f1cdf46d2c407dbdd155e9ad10cec3ec230492611aef3651574"
         }
       ],
-      "slots_sha256": "f9b63271a871f8f516e73063a916047ba68116db814b49c4915ff4d3a19affbc"
+      "slots_sha256": "6e2fbaf047a6e71c1cfa49b9c2eb4c3318385ad7ed4550eef5f7969909101696"
     },
     {
       "format": "openrc-aircraft-customization-bindings",
@@ -3822,7 +4776,74 @@
         }
       ],
       "marking_slots": [],
-      "smoke_slots": [],
+      "smoke_slots": [
+        {
+          "id": "show_motor",
+          "label": "Motor",
+          "kind": "show",
+          "pair": "",
+          "role": "motor",
+          "node_path": ".",
+          "position_m": [
+            0,
+            -0.04,
+            0.42
+          ],
+          "direction": [
+            0,
+            -0.3,
+            0.953939
+          ],
+          "radius_m": 0.005,
+          "emissions_preset": "independent_show",
+          "activation_policy": "independent_request",
+          "provenance": "authored"
+        },
+        {
+          "id": "show_wing_tip_left",
+          "label": "Left wingtip",
+          "kind": "show",
+          "pair": "wing_tips",
+          "role": "wing_tip_left",
+          "node_path": ".",
+          "position_m": [
+            -1.0575,
+            0.207,
+            0.6904
+          ],
+          "direction": [
+            0,
+            0,
+            1
+          ],
+          "radius_m": 0.0029,
+          "emissions_preset": "independent_show",
+          "activation_policy": "independent_request",
+          "provenance": "authored"
+        },
+        {
+          "id": "show_wing_tip_right",
+          "label": "Right wingtip",
+          "kind": "show",
+          "pair": "wing_tips",
+          "role": "wing_tip_right",
+          "node_path": ".",
+          "position_m": [
+            1.0575,
+            0.207,
+            0.6904
+          ],
+          "direction": [
+            0,
+            0,
+            1
+          ],
+          "radius_m": 0.0029,
+          "emissions_preset": "independent_show",
+          "activation_policy": "independent_request",
+          "provenance": "authored"
+        }
+      ],
       "lighting_layout": {
         "version": 1,
         "anchors": [
@@ -3847,7 +4868,7 @@
         },
         {
           "path": "res://render/aircraft_customization.gd",
-          "sha256": "f739cc5226b652e9cf35aa0a148c19d71a2992550cf365c03a3031af9d8023af"
+          "sha256": "b37341a0cb75fe7bb4ad826148979de5c5398a1485e3b424c8b485e0928f3f8e"
         },
         {
           "path": "res://render/lighting/aircraft_lighting_rig_3d.gd",
@@ -3907,15 +4928,15 @@
         },
         {
           "path": "res://render/smoke/profile_process.gdshader",
-          "sha256": "77103987db9c751912b9584db0ee085dfd003fae9c595f0f07167a43afcfbbea"
+          "sha256": "9dab3315fba4f3e132ab0a50c9b123783d9928f480d1da5d2b550534117f1808"
         },
         {
           "path": "res://render/smoke/profile_smoke.gd",
-          "sha256": "2ed0b3d850b7a4b8e04306d12a9f0b51502b63fca1085ee61ce6955f0d07440c"
+          "sha256": "a290594763eea1f718392013a1d46914c12dec49366eae90695463f6a9c59720"
         },
         {
           "path": "res://render/smoke/profile_smoke_schedule.gd",
-          "sha256": "f5de296e152bf613e703774f8221f25ee9b0833bc551e72c786b09c8572e922c"
+          "sha256": "ff79f5df7b06180c0656ed88774dde577580fe8b545f41cfd43ae1098dbc2a0d"
         },
         {
           "path": "res://render/smoke/smoke_system.gd",
@@ -3951,10 +4972,10 @@
         },
         {
           "path": "res://workshop/presentation.gd",
-          "sha256": "92d6e2fd8ec76d01516af83187bdfecac566062f80765dcd007b509dd3fec880"
+          "sha256": "ef8a4480fe4a9f1cdf46d2c407dbdd155e9ad10cec3ec230492611aef3651574"
         }
       ],
-      "slots_sha256": "47651b05c6b71b6a031d3f511dca4fc00d3ac4774a9f951078bd0e26818542b6"
+      "slots_sha256": "9dbac6a4de817a0b1e375252e37ee664a058364d70997e2cba8565d75964189b"
     },
     {
       "format": "openrc-aircraft-customization-bindings",
@@ -4109,6 +5130,28 @@
       ],
       "smoke_slots": [
         {
+          "id": "show_motor",
+          "label": "Motor",
+          "kind": "show",
+          "pair": "",
+          "role": "motor",
+          "node_path": ".",
+          "position_m": [
+            0,
+            -0.097,
+            0.07
+          ],
+          "direction": [
+            0,
+            -0.3,
+            0.953939
+          ],
+          "radius_m": 0.005,
+          "emissions_preset": "independent_show",
+          "activation_policy": "independent_request",
+          "provenance": "authored"
+        },
+        {
           "id": "show_tail",
           "label": "Tail",
           "kind": "show",
@@ -4188,7 +5231,7 @@
         },
         {
           "path": "res://render/aircraft_customization.gd",
-          "sha256": "f739cc5226b652e9cf35aa0a148c19d71a2992550cf365c03a3031af9d8023af"
+          "sha256": "b37341a0cb75fe7bb4ad826148979de5c5398a1485e3b424c8b485e0928f3f8e"
         },
         {
           "path": "res://render/lighting/aircraft_lighting_rig_3d.gd",
@@ -4248,15 +5291,15 @@
         },
         {
           "path": "res://render/smoke/profile_process.gdshader",
-          "sha256": "77103987db9c751912b9584db0ee085dfd003fae9c595f0f07167a43afcfbbea"
+          "sha256": "9dab3315fba4f3e132ab0a50c9b123783d9928f480d1da5d2b550534117f1808"
         },
         {
           "path": "res://render/smoke/profile_smoke.gd",
-          "sha256": "2ed0b3d850b7a4b8e04306d12a9f0b51502b63fca1085ee61ce6955f0d07440c"
+          "sha256": "a290594763eea1f718392013a1d46914c12dec49366eae90695463f6a9c59720"
         },
         {
           "path": "res://render/smoke/profile_smoke_schedule.gd",
-          "sha256": "f5de296e152bf613e703774f8221f25ee9b0833bc551e72c786b09c8572e922c"
+          "sha256": "ff79f5df7b06180c0656ed88774dde577580fe8b545f41cfd43ae1098dbc2a0d"
         },
         {
           "path": "res://render/smoke/smoke_system.gd",
@@ -4292,10 +5335,10 @@
         },
         {
           "path": "res://workshop/presentation.gd",
-          "sha256": "92d6e2fd8ec76d01516af83187bdfecac566062f80765dcd007b509dd3fec880"
+          "sha256": "ef8a4480fe4a9f1cdf46d2c407dbdd155e9ad10cec3ec230492611aef3651574"
         }
       ],
-      "slots_sha256": "c97ca29c2ef560ba0bce7c604118cb453751451970fa4b37e2df1e6d0eada388"
+      "slots_sha256": "6096911b00719e862585a8ff9846b7c44b73472d58f3b2d452d0c58f543401bb"
     }
   ]
 }

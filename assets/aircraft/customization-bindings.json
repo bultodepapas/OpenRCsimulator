@@ -593,9 +593,9 @@
           "role": "wing_tip_left",
           "node_path": ".",
           "position_m": [
-            -0.8218,
-            -0.050766,
-            -0.069465
+            -0.8022,
+            -0.0521,
+            0.1447
           ],
           "direction": [
             0,
@@ -615,9 +615,9 @@
           "role": "wing_tip_right",
           "node_path": ".",
           "position_m": [
-            0.8218,
-            -0.050766,
-            -0.069465
+            0.8022,
+            -0.0521,
+            0.1447
           ],
           "direction": [
             0,
@@ -647,6 +647,28 @@
             1
           ],
           "radius_m": 0.0029,
+          "emissions_preset": "independent_show",
+          "activation_policy": "independent_request",
+          "provenance": "authored"
+        },
+        {
+          "id": "show_motor",
+          "label": "Motor",
+          "kind": "show",
+          "pair": "",
+          "role": "motor",
+          "node_path": ".",
+          "position_m": [
+            0,
+            -0.119,
+            -0.17
+          ],
+          "direction": [
+            0,
+            -0.3,
+            0.953939
+          ],
+          "radius_m": 0.005,
           "emissions_preset": "independent_show",
           "activation_policy": "independent_request",
           "provenance": "authored"
@@ -860,9 +882,9 @@
           "role": "wing_tip_left",
           "node_path": ".",
           "position_m": [
-            -1.42,
-            -0.049042,
-            0.241639
+            -1.3789,
+            -0.0546,
+            0.4147
           ],
           "direction": [
             0,
@@ -882,9 +904,9 @@
           "role": "wing_tip_right",
           "node_path": ".",
           "position_m": [
-            1.42,
-            -0.049042,
-            0.241639
+            1.3789,
+            -0.0546,
+            0.4147
           ],
           "direction": [
             0,
@@ -1036,8 +1058,8 @@
           "node_path": ".",
           "position_m": [
             -1.0082,
-            0.057876,
-            0.562732
+            0.059237,
+            0.614195
           ],
           "direction": [
             0,
@@ -1337,6 +1359,28 @@
           "emissions_preset": "independent_show",
           "activation_policy": "independent_request",
           "provenance": "authored"
+        },
+        {
+          "id": "show_motor",
+          "label": "Motor",
+          "kind": "show",
+          "pair": "",
+          "role": "motor",
+          "node_path": ".",
+          "position_m": [
+            0,
+            -0.097,
+            0.07
+          ],
+          "direction": [
+            0,
+            -0.3,
+            0.953939
+          ],
+          "radius_m": 0.005,
+          "emissions_preset": "independent_show",
+          "activation_policy": "independent_request",
+          "provenance": "authored"
         }
       ],
       "lighting_layout": {
@@ -1581,9 +1625,9 @@
           "role": "wing_tip_left",
           "node_path": ".",
           "position_m": [
-            -1.388,
-            0.0,
-            0.2574
+            -1.3552,
+            -0.021,
+            0.4068
           ],
           "direction": [
             0,
@@ -1603,9 +1647,9 @@
           "role": "wing_tip_right",
           "node_path": ".",
           "position_m": [
-            1.388,
-            0.0,
-            0.2574
+            1.3552,
+            -0.021,
+            0.4068
           ],
           "direction": [
             0,
@@ -1731,7 +1775,74 @@
         }
       ],
       "marking_slots": [],
-      "smoke_slots": [],
+      "smoke_slots": [
+        {
+          "id": "show_wing_tip_left",
+          "label": "Left wingtip",
+          "kind": "show",
+          "pair": "wing_tips",
+          "role": "wing_tip_left",
+          "node_path": ".",
+          "position_m": [
+            -1.0575,
+            0.207,
+            0.6904
+          ],
+          "direction": [
+            0,
+            0,
+            1
+          ],
+          "radius_m": 0.0029,
+          "emissions_preset": "independent_show",
+          "activation_policy": "independent_request",
+          "provenance": "authored"
+        },
+        {
+          "id": "show_wing_tip_right",
+          "label": "Right wingtip",
+          "kind": "show",
+          "pair": "wing_tips",
+          "role": "wing_tip_right",
+          "node_path": ".",
+          "position_m": [
+            1.0575,
+            0.207,
+            0.6904
+          ],
+          "direction": [
+            0,
+            0,
+            1
+          ],
+          "radius_m": 0.0029,
+          "emissions_preset": "independent_show",
+          "activation_policy": "independent_request",
+          "provenance": "authored"
+        },
+        {
+          "id": "show_motor",
+          "label": "Motor",
+          "kind": "show",
+          "pair": "",
+          "role": "motor",
+          "node_path": ".",
+          "position_m": [
+            0,
+            -0.04,
+            0.42
+          ],
+          "direction": [
+            0,
+            -0.3,
+            0.953939
+          ],
+          "radius_m": 0.005,
+          "emissions_preset": "independent_show",
+          "activation_policy": "independent_request",
+          "provenance": "authored"
+        }
+      ],
       "lighting_layout": {
         "version": 1,
         "anchors": [
@@ -1848,7 +1959,96 @@
         }
       ],
       "marking_slots": [],
-      "smoke_slots": [],
+      "smoke_slots": [
+        {
+          "id": "show_wing_tip_left",
+          "label": "Left wingtip",
+          "kind": "show",
+          "pair": "wing_tips",
+          "role": "wing_tip_left",
+          "node_path": ".",
+          "position_m": [
+            -0.5027,
+            0.0004,
+            0.1516
+          ],
+          "direction": [
+            0,
+            0,
+            1
+          ],
+          "radius_m": 0.0029,
+          "emissions_preset": "independent_show",
+          "activation_policy": "independent_request",
+          "provenance": "authored"
+        },
+        {
+          "id": "show_wing_tip_right",
+          "label": "Right wingtip",
+          "kind": "show",
+          "pair": "wing_tips",
+          "role": "wing_tip_right",
+          "node_path": ".",
+          "position_m": [
+            0.5027,
+            0.0004,
+            0.1516
+          ],
+          "direction": [
+            0,
+            0,
+            1
+          ],
+          "radius_m": 0.0029,
+          "emissions_preset": "independent_show",
+          "activation_policy": "independent_request",
+          "provenance": "authored"
+        },
+        {
+          "id": "show_tail",
+          "label": "Tail",
+          "kind": "show",
+          "pair": "",
+          "role": "tail",
+          "node_path": ".",
+          "position_m": [
+            0,
+            0.0234,
+            0.6978
+          ],
+          "direction": [
+            0,
+            0,
+            1
+          ],
+          "radius_m": 0.0029,
+          "emissions_preset": "independent_show",
+          "activation_policy": "independent_request",
+          "provenance": "authored"
+        },
+        {
+          "id": "show_motor",
+          "label": "Motor",
+          "kind": "show",
+          "pair": "",
+          "role": "motor",
+          "node_path": ".",
+          "position_m": [
+            0,
+            -0.046,
+            -0.05
+          ],
+          "direction": [
+            0,
+            -0.3,
+            0.953939
+          ],
+          "radius_m": 0.005,
+          "emissions_preset": "independent_show",
+          "activation_policy": "independent_request",
+          "provenance": "authored"
+        }
+      ],
       "lighting_layout": {
         "version": 1,
         "anchors": [],
@@ -1860,6 +2060,72 @@
       "paint_slots": [],
       "marking_slots": [],
       "smoke_slots": [
+        {
+          "id": "show_wing_tip_left",
+          "label": "Left wingtip",
+          "kind": "show",
+          "pair": "wing_tips",
+          "role": "wing_tip_left",
+          "node_path": ".",
+          "position_m": [
+            -1.3144,
+            0.0008,
+            0.3688
+          ],
+          "direction": [
+            0,
+            0,
+            1
+          ],
+          "radius_m": 0.0029,
+          "emissions_preset": "independent_show",
+          "activation_policy": "independent_request",
+          "provenance": "authored"
+        },
+        {
+          "id": "show_wing_tip_right",
+          "label": "Right wingtip",
+          "kind": "show",
+          "pair": "wing_tips",
+          "role": "wing_tip_right",
+          "node_path": ".",
+          "position_m": [
+            1.3144,
+            0.0008,
+            0.3688
+          ],
+          "direction": [
+            0,
+            0,
+            1
+          ],
+          "radius_m": 0.0029,
+          "emissions_preset": "independent_show",
+          "activation_policy": "independent_request",
+          "provenance": "authored"
+        },
+        {
+          "id": "show_tail",
+          "label": "Tail",
+          "kind": "show",
+          "pair": "",
+          "role": "tail",
+          "node_path": ".",
+          "position_m": [
+            0,
+            0.0601,
+            1.7758
+          ],
+          "direction": [
+            0,
+            0,
+            1
+          ],
+          "radius_m": 0.0029,
+          "emissions_preset": "independent_show",
+          "activation_policy": "independent_request",
+          "provenance": "authored"
+        },
         {
           "id": "source_exhaust",
           "label": "Engine exhaust",
@@ -1899,7 +2165,118 @@
       "visual_family": "mega-stick",
       "paint_slots": [],
       "marking_slots": [],
-      "smoke_slots": [],
+      "smoke_slots": [
+        {
+          "id": "show_wing_tip_left",
+          "label": "Left wingtip",
+          "kind": "show",
+          "pair": "wing_tips",
+          "role": "wing_tip_left",
+          "node_path": ".",
+          "position_m": [
+            -1.03,
+            -0.0001,
+            0.4215
+          ],
+          "direction": [
+            0,
+            0,
+            1
+          ],
+          "radius_m": 0.0029,
+          "emissions_preset": "independent_show",
+          "activation_policy": "independent_request",
+          "provenance": "authored"
+        },
+        {
+          "id": "show_wing_tip_right",
+          "label": "Right wingtip",
+          "kind": "show",
+          "pair": "wing_tips",
+          "role": "wing_tip_right",
+          "node_path": ".",
+          "position_m": [
+            1.03,
+            -0.0001,
+            0.4215
+          ],
+          "direction": [
+            0,
+            0,
+            1
+          ],
+          "radius_m": 0.0029,
+          "emissions_preset": "independent_show",
+          "activation_policy": "independent_request",
+          "provenance": "authored"
+        },
+        {
+          "id": "show_tail",
+          "label": "Tail",
+          "kind": "show",
+          "pair": "",
+          "role": "tail",
+          "node_path": ".",
+          "position_m": [
+            0,
+            -0.0723,
+            1.2749
+          ],
+          "direction": [
+            0,
+            0,
+            1
+          ],
+          "radius_m": 0.0029,
+          "emissions_preset": "independent_show",
+          "activation_policy": "independent_request",
+          "provenance": "authored"
+        },
+        {
+          "id": "show_motor_left",
+          "label": "Left motor",
+          "kind": "show",
+          "pair": "",
+          "role": "motor",
+          "node_path": ".",
+          "position_m": [
+            -0.065,
+            -0.2006,
+            -0.335
+          ],
+          "direction": [
+            0,
+            -0.3,
+            0.953939
+          ],
+          "radius_m": 0.005,
+          "emissions_preset": "independent_show",
+          "activation_policy": "independent_request",
+          "provenance": "authored"
+        },
+        {
+          "id": "show_motor_right",
+          "label": "Right motor",
+          "kind": "show",
+          "pair": "",
+          "role": "motor",
+          "node_path": ".",
+          "position_m": [
+            0.065,
+            -0.2006,
+            -0.335
+          ],
+          "direction": [
+            0,
+            -0.3,
+            0.953939
+          ],
+          "radius_m": 0.005,
+          "emissions_preset": "independent_show",
+          "activation_policy": "independent_request",
+          "provenance": "authored"
+        }
+      ],
       "lighting_layout": {
         "version": 1,
         "anchors": [
@@ -1921,7 +2298,118 @@
       "visual_family": "mega-stick-low-wing",
       "paint_slots": [],
       "marking_slots": [],
-      "smoke_slots": [],
+      "smoke_slots": [
+        {
+          "id": "show_wing_tip_left",
+          "label": "Left wingtip",
+          "kind": "show",
+          "pair": "wing_tips",
+          "role": "wing_tip_left",
+          "node_path": ".",
+          "position_m": [
+            -1.03,
+            -0.0001,
+            0.4215
+          ],
+          "direction": [
+            0,
+            0,
+            1
+          ],
+          "radius_m": 0.0029,
+          "emissions_preset": "independent_show",
+          "activation_policy": "independent_request",
+          "provenance": "authored"
+        },
+        {
+          "id": "show_wing_tip_right",
+          "label": "Right wingtip",
+          "kind": "show",
+          "pair": "wing_tips",
+          "role": "wing_tip_right",
+          "node_path": ".",
+          "position_m": [
+            1.03,
+            -0.0001,
+            0.4215
+          ],
+          "direction": [
+            0,
+            0,
+            1
+          ],
+          "radius_m": 0.0029,
+          "emissions_preset": "independent_show",
+          "activation_policy": "independent_request",
+          "provenance": "authored"
+        },
+        {
+          "id": "show_tail",
+          "label": "Tail",
+          "kind": "show",
+          "pair": "",
+          "role": "tail",
+          "node_path": ".",
+          "position_m": [
+            0,
+            0.0439,
+            1.2457
+          ],
+          "direction": [
+            0,
+            0,
+            1
+          ],
+          "radius_m": 0.0029,
+          "emissions_preset": "independent_show",
+          "activation_policy": "independent_request",
+          "provenance": "authored"
+        },
+        {
+          "id": "show_motor_left",
+          "label": "Left motor",
+          "kind": "show",
+          "pair": "",
+          "role": "motor",
+          "node_path": ".",
+          "position_m": [
+            -0.065,
+            -0.0844,
+            -0.362
+          ],
+          "direction": [
+            0,
+            -0.3,
+            0.953939
+          ],
+          "radius_m": 0.005,
+          "emissions_preset": "independent_show",
+          "activation_policy": "independent_request",
+          "provenance": "authored"
+        },
+        {
+          "id": "show_motor_right",
+          "label": "Right motor",
+          "kind": "show",
+          "pair": "",
+          "role": "motor",
+          "node_path": ".",
+          "position_m": [
+            0.065,
+            -0.0844,
+            -0.362
+          ],
+          "direction": [
+            0,
+            -0.3,
+            0.953939
+          ],
+          "radius_m": 0.005,
+          "emissions_preset": "independent_show",
+          "activation_policy": "independent_request",
+          "provenance": "authored"
+        }
+      ],
       "lighting_layout": {
         "version": 1,
         "anchors": [
@@ -1963,7 +2451,118 @@
       "visual_family": "mega-stick-forward-sweep",
       "paint_slots": [],
       "marking_slots": [],
-      "smoke_slots": [],
+      "smoke_slots": [
+        {
+          "id": "show_wing_tip_left",
+          "label": "Left wingtip",
+          "kind": "show",
+          "pair": "wing_tips",
+          "role": "wing_tip_left",
+          "node_path": ".",
+          "position_m": [
+            -1.007,
+            0.0,
+            0.343
+          ],
+          "direction": [
+            0,
+            0,
+            1
+          ],
+          "radius_m": 0.0029,
+          "emissions_preset": "independent_show",
+          "activation_policy": "independent_request",
+          "provenance": "authored"
+        },
+        {
+          "id": "show_wing_tip_right",
+          "label": "Right wingtip",
+          "kind": "show",
+          "pair": "wing_tips",
+          "role": "wing_tip_right",
+          "node_path": ".",
+          "position_m": [
+            1.007,
+            0.0,
+            0.343
+          ],
+          "direction": [
+            0,
+            0,
+            1
+          ],
+          "radius_m": 0.0029,
+          "emissions_preset": "independent_show",
+          "activation_policy": "independent_request",
+          "provenance": "authored"
+        },
+        {
+          "id": "show_tail",
+          "label": "Tail",
+          "kind": "show",
+          "pair": "",
+          "role": "tail",
+          "node_path": ".",
+          "position_m": [
+            0,
+            0.044,
+            1.2502
+          ],
+          "direction": [
+            0,
+            0,
+            1
+          ],
+          "radius_m": 0.0029,
+          "emissions_preset": "independent_show",
+          "activation_policy": "independent_request",
+          "provenance": "authored"
+        },
+        {
+          "id": "show_motor_left",
+          "label": "Left motor",
+          "kind": "show",
+          "pair": "",
+          "role": "motor",
+          "node_path": ".",
+          "position_m": [
+            -0.065,
+            -0.0844,
+            -0.3575
+          ],
+          "direction": [
+            0,
+            -0.3,
+            0.953939
+          ],
+          "radius_m": 0.005,
+          "emissions_preset": "independent_show",
+          "activation_policy": "independent_request",
+          "provenance": "authored"
+        },
+        {
+          "id": "show_motor_right",
+          "label": "Right motor",
+          "kind": "show",
+          "pair": "",
+          "role": "motor",
+          "node_path": ".",
+          "position_m": [
+            0.065,
+            -0.0844,
+            -0.3575
+          ],
+          "direction": [
+            0,
+            -0.3,
+            0.953939
+          ],
+          "radius_m": 0.005,
+          "emissions_preset": "independent_show",
+          "activation_policy": "independent_request",
+          "provenance": "authored"
+        }
+      ],
       "lighting_layout": {
         "version": 1,
         "anchors": [
@@ -1985,7 +2584,118 @@
       "visual_family": "mega-stick-aft-sweep",
       "paint_slots": [],
       "marking_slots": [],
-      "smoke_slots": [],
+      "smoke_slots": [
+        {
+          "id": "show_wing_tip_left",
+          "label": "Left wingtip",
+          "kind": "show",
+          "pair": "wing_tips",
+          "role": "wing_tip_left",
+          "node_path": ".",
+          "position_m": [
+            -1.03,
+            -0.0001,
+            0.5476
+          ],
+          "direction": [
+            0,
+            0,
+            1
+          ],
+          "radius_m": 0.0029,
+          "emissions_preset": "independent_show",
+          "activation_policy": "independent_request",
+          "provenance": "authored"
+        },
+        {
+          "id": "show_wing_tip_right",
+          "label": "Right wingtip",
+          "kind": "show",
+          "pair": "wing_tips",
+          "role": "wing_tip_right",
+          "node_path": ".",
+          "position_m": [
+            1.03,
+            -0.0001,
+            0.5476
+          ],
+          "direction": [
+            0,
+            0,
+            1
+          ],
+          "radius_m": 0.0029,
+          "emissions_preset": "independent_show",
+          "activation_policy": "independent_request",
+          "provenance": "authored"
+        },
+        {
+          "id": "show_tail",
+          "label": "Tail",
+          "kind": "show",
+          "pair": "",
+          "role": "tail",
+          "node_path": ".",
+          "position_m": [
+            0,
+            0.0439,
+            1.2457
+          ],
+          "direction": [
+            0,
+            0,
+            1
+          ],
+          "radius_m": 0.0029,
+          "emissions_preset": "independent_show",
+          "activation_policy": "independent_request",
+          "provenance": "authored"
+        },
+        {
+          "id": "show_motor_left",
+          "label": "Left motor",
+          "kind": "show",
+          "pair": "",
+          "role": "motor",
+          "node_path": ".",
+          "position_m": [
+            -0.065,
+            -0.0844,
+            -0.362
+          ],
+          "direction": [
+            0,
+            -0.3,
+            0.953939
+          ],
+          "radius_m": 0.005,
+          "emissions_preset": "independent_show",
+          "activation_policy": "independent_request",
+          "provenance": "authored"
+        },
+        {
+          "id": "show_motor_right",
+          "label": "Right motor",
+          "kind": "show",
+          "pair": "",
+          "role": "motor",
+          "node_path": ".",
+          "position_m": [
+            0.065,
+            -0.0844,
+            -0.362
+          ],
+          "direction": [
+            0,
+            -0.3,
+            0.953939
+          ],
+          "radius_m": 0.005,
+          "emissions_preset": "independent_show",
+          "activation_policy": "independent_request",
+          "provenance": "authored"
+        }
+      ],
       "lighting_layout": {
         "version": 1,
         "anchors": [
@@ -2017,7 +2727,118 @@
       "visual_family": "mega-stick-glider",
       "paint_slots": [],
       "marking_slots": [],
-      "smoke_slots": [],
+      "smoke_slots": [
+        {
+          "id": "show_wing_tip_left",
+          "label": "Left wingtip",
+          "kind": "show",
+          "pair": "wing_tips",
+          "role": "wing_tip_left",
+          "node_path": ".",
+          "position_m": [
+            -1.53,
+            -0.0001,
+            0.4215
+          ],
+          "direction": [
+            0,
+            0,
+            1
+          ],
+          "radius_m": 0.0029,
+          "emissions_preset": "independent_show",
+          "activation_policy": "independent_request",
+          "provenance": "authored"
+        },
+        {
+          "id": "show_wing_tip_right",
+          "label": "Right wingtip",
+          "kind": "show",
+          "pair": "wing_tips",
+          "role": "wing_tip_right",
+          "node_path": ".",
+          "position_m": [
+            1.53,
+            -0.0001,
+            0.4215
+          ],
+          "direction": [
+            0,
+            0,
+            1
+          ],
+          "radius_m": 0.0029,
+          "emissions_preset": "independent_show",
+          "activation_policy": "independent_request",
+          "provenance": "authored"
+        },
+        {
+          "id": "show_tail",
+          "label": "Tail",
+          "kind": "show",
+          "pair": "",
+          "role": "tail",
+          "node_path": ".",
+          "position_m": [
+            0,
+            -0.0723,
+            1.2749
+          ],
+          "direction": [
+            0,
+            0,
+            1
+          ],
+          "radius_m": 0.0029,
+          "emissions_preset": "independent_show",
+          "activation_policy": "independent_request",
+          "provenance": "authored"
+        },
+        {
+          "id": "show_motor_left",
+          "label": "Left motor",
+          "kind": "show",
+          "pair": "",
+          "role": "motor",
+          "node_path": ".",
+          "position_m": [
+            -0.065,
+            -0.2006,
+            -0.335
+          ],
+          "direction": [
+            0,
+            -0.3,
+            0.953939
+          ],
+          "radius_m": 0.005,
+          "emissions_preset": "independent_show",
+          "activation_policy": "independent_request",
+          "provenance": "authored"
+        },
+        {
+          "id": "show_motor_right",
+          "label": "Right motor",
+          "kind": "show",
+          "pair": "",
+          "role": "motor",
+          "node_path": ".",
+          "position_m": [
+            0.065,
+            -0.2006,
+            -0.335
+          ],
+          "direction": [
+            0,
+            -0.3,
+            0.953939
+          ],
+          "radius_m": 0.005,
+          "emissions_preset": "independent_show",
+          "activation_policy": "independent_request",
+          "provenance": "authored"
+        }
+      ],
       "lighting_layout": {
         "version": 1,
         "anchors": [
@@ -2049,7 +2870,118 @@
       "visual_family": "mega-stick-biplane",
       "paint_slots": [],
       "marking_slots": [],
-      "smoke_slots": [],
+      "smoke_slots": [
+        {
+          "id": "show_wing_tip_left",
+          "label": "Left wingtip",
+          "kind": "show",
+          "pair": "wing_tips",
+          "role": "wing_tip_left",
+          "node_path": ".",
+          "position_m": [
+            -1.03,
+            -0.0001,
+            0.4215
+          ],
+          "direction": [
+            0,
+            0,
+            1
+          ],
+          "radius_m": 0.0029,
+          "emissions_preset": "independent_show",
+          "activation_policy": "independent_request",
+          "provenance": "authored"
+        },
+        {
+          "id": "show_wing_tip_right",
+          "label": "Right wingtip",
+          "kind": "show",
+          "pair": "wing_tips",
+          "role": "wing_tip_right",
+          "node_path": ".",
+          "position_m": [
+            1.03,
+            -0.0001,
+            0.4215
+          ],
+          "direction": [
+            0,
+            0,
+            1
+          ],
+          "radius_m": 0.0029,
+          "emissions_preset": "independent_show",
+          "activation_policy": "independent_request",
+          "provenance": "authored"
+        },
+        {
+          "id": "show_tail",
+          "label": "Tail",
+          "kind": "show",
+          "pair": "",
+          "role": "tail",
+          "node_path": ".",
+          "position_m": [
+            0,
+            0.0439,
+            1.2457
+          ],
+          "direction": [
+            0,
+            0,
+            1
+          ],
+          "radius_m": 0.0029,
+          "emissions_preset": "independent_show",
+          "activation_policy": "independent_request",
+          "provenance": "authored"
+        },
+        {
+          "id": "show_motor_left",
+          "label": "Left motor",
+          "kind": "show",
+          "pair": "",
+          "role": "motor",
+          "node_path": ".",
+          "position_m": [
+            -0.065,
+            -0.0844,
+            -0.362
+          ],
+          "direction": [
+            0,
+            -0.3,
+            0.953939
+          ],
+          "radius_m": 0.005,
+          "emissions_preset": "independent_show",
+          "activation_policy": "independent_request",
+          "provenance": "authored"
+        },
+        {
+          "id": "show_motor_right",
+          "label": "Right motor",
+          "kind": "show",
+          "pair": "",
+          "role": "motor",
+          "node_path": ".",
+          "position_m": [
+            0.065,
+            -0.0844,
+            -0.362
+          ],
+          "direction": [
+            0,
+            -0.3,
+            0.953939
+          ],
+          "radius_m": 0.005,
+          "emissions_preset": "independent_show",
+          "activation_policy": "independent_request",
+          "provenance": "authored"
+        }
+      ],
       "lighting_layout": {
         "version": 1,
         "anchors": [
@@ -2370,7 +3302,118 @@
         }
       ],
       "marking_slots": [],
-      "smoke_slots": [],
+      "smoke_slots": [
+        {
+          "id": "show_wing_tip_left",
+          "label": "Left wingtip",
+          "kind": "show",
+          "pair": "wing_tips",
+          "role": "wing_tip_left",
+          "node_path": ".",
+          "position_m": [
+            -0.795,
+            0.0538,
+            0.2128
+          ],
+          "direction": [
+            0,
+            0,
+            1
+          ],
+          "radius_m": 0.0029,
+          "emissions_preset": "independent_show",
+          "activation_policy": "independent_request",
+          "provenance": "authored"
+        },
+        {
+          "id": "show_wing_tip_right",
+          "label": "Right wingtip",
+          "kind": "show",
+          "pair": "wing_tips",
+          "role": "wing_tip_right",
+          "node_path": ".",
+          "position_m": [
+            0.795,
+            0.0538,
+            0.2128
+          ],
+          "direction": [
+            0,
+            0,
+            1
+          ],
+          "radius_m": 0.0029,
+          "emissions_preset": "independent_show",
+          "activation_policy": "independent_request",
+          "provenance": "authored"
+        },
+        {
+          "id": "show_tail",
+          "label": "Tail",
+          "kind": "show",
+          "pair": "",
+          "role": "tail",
+          "node_path": ".",
+          "position_m": [
+            0,
+            0.07,
+            0.7174
+          ],
+          "direction": [
+            0,
+            0,
+            1
+          ],
+          "radius_m": 0.0029,
+          "emissions_preset": "independent_show",
+          "activation_policy": "independent_request",
+          "provenance": "authored"
+        },
+        {
+          "id": "show_motor_left",
+          "label": "Left motor",
+          "kind": "show",
+          "pair": "",
+          "role": "motor",
+          "node_path": ".",
+          "position_m": [
+            -0.242053,
+            -0.056,
+            -0.1
+          ],
+          "direction": [
+            0,
+            -0.173648,
+            0.984808
+          ],
+          "radius_m": 0.005,
+          "emissions_preset": "independent_show",
+          "activation_policy": "independent_request",
+          "provenance": "authored"
+        },
+        {
+          "id": "show_motor_right",
+          "label": "Right motor",
+          "kind": "show",
+          "pair": "",
+          "role": "motor",
+          "node_path": ".",
+          "position_m": [
+            0.242053,
+            -0.056,
+            -0.1
+          ],
+          "direction": [
+            0,
+            -0.173648,
+            0.984808
+          ],
+          "radius_m": 0.005,
+          "emissions_preset": "independent_show",
+          "activation_policy": "independent_request",
+          "provenance": "authored"
+        }
+      ],
       "lighting_layout": {
         "version": 1,
         "anchors": [],

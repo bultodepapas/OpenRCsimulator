@@ -67,6 +67,7 @@ func _test_fleet_bindings_and_mounts() -> void:
 		if id in ["jensen-das-ugly-stik-60", "stik-glow-61fx-2t", "stik-glow-55ax-2t", "stik-glow-fs64v-4t", "p51d-mustang-120"]:
 			expected_show_ids.push_front("show_exhaust")
 		if id == "sebart-avanti-s-a200-p100rx": expected_show_ids.insert(1, "show_tailpipe")
+		if id in ["gp-extra-300s-60", "turbo-lumber-evolution"]: expected_show_ids.push_front("show_motor")
 		_check(id + " declares authored show mounts", show_ids == expected_show_ids)
 		var transforms: Dictionary = Customization.smoke_transforms(airplane)
 		var expected_count: int = bindings.get("smoke_slots", []).size()

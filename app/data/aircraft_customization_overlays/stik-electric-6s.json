@@ -7,7 +7,7 @@
       "version": 4,
       "source_proof_version": 3,
       "visual_family": "stik-electric-6s",
-      "model_manifest_sha256": "40551c0087ece84262800d174d1a94e72de270b37ca0cbef18f665518548c00f",
+      "model_manifest_sha256": "35592d3ab692c0c7ea12012e8b37c37466ae01c224254dcfa39353f553d90005",
       "paint_slots": [
         {
           "id": "body",
@@ -261,6 +261,28 @@
       ],
       "smoke_slots": [
         {
+          "id": "show_motor",
+          "label": "Motor",
+          "kind": "show",
+          "pair": "",
+          "role": "motor",
+          "node_path": ".",
+          "position_m": [
+            0,
+            -0.062,
+            -0.2
+          ],
+          "direction": [
+            0,
+            -0.3,
+            0.953939
+          ],
+          "radius_m": 0.005,
+          "emissions_preset": "independent_show",
+          "activation_policy": "independent_request",
+          "provenance": "authored"
+        },
+        {
           "id": "show_tail",
           "label": "Tail",
           "kind": "show",
@@ -362,7 +384,7 @@
         },
         {
           "path": "res://render/aircraft_customization.gd",
-          "sha256": "f739cc5226b652e9cf35aa0a148c19d71a2992550cf365c03a3031af9d8023af"
+          "sha256": "b37341a0cb75fe7bb4ad826148979de5c5398a1485e3b424c8b485e0928f3f8e"
         },
         {
           "path": "res://render/lighting/aircraft_lighting_rig_3d.gd",
@@ -422,15 +444,15 @@
         },
         {
           "path": "res://render/smoke/profile_process.gdshader",
-          "sha256": "77103987db9c751912b9584db0ee085dfd003fae9c595f0f07167a43afcfbbea"
+          "sha256": "9dab3315fba4f3e132ab0a50c9b123783d9928f480d1da5d2b550534117f1808"
         },
         {
           "path": "res://render/smoke/profile_smoke.gd",
-          "sha256": "2ed0b3d850b7a4b8e04306d12a9f0b51502b63fca1085ee61ce6955f0d07440c"
+          "sha256": "a290594763eea1f718392013a1d46914c12dec49366eae90695463f6a9c59720"
         },
         {
           "path": "res://render/smoke/profile_smoke_schedule.gd",
-          "sha256": "f5de296e152bf613e703774f8221f25ee9b0833bc551e72c786b09c8572e922c"
+          "sha256": "ff79f5df7b06180c0656ed88774dde577580fe8b545f41cfd43ae1098dbc2a0d"
         },
         {
           "path": "res://render/smoke/smoke_system.gd",
@@ -466,10 +488,10 @@
         },
         {
           "path": "res://workshop/presentation.gd",
-          "sha256": "92d6e2fd8ec76d01516af83187bdfecac566062f80765dcd007b509dd3fec880"
+          "sha256": "ef8a4480fe4a9f1cdf46d2c407dbdd155e9ad10cec3ec230492611aef3651574"
         }
       ],
-      "slots_sha256": "1451cb0a3244687e768968da2ab2326a09958229ceedae2ff84c8dd31a8ede55"
+      "slots_sha256": "a11de8980f95fa77715bbeaa0f3c36f650021cec0ad50e3038fcc7136fbf3227"
     }
   ]
 }

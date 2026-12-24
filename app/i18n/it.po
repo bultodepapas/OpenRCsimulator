@@ -15644,6 +15644,12 @@ msgstr "Estremità alari"
 msgid "Wingtips and tail"
 msgstr "Estremità alari e coda"
 
+msgid "Wingtips and motor"
+msgstr "Estremità alari e motore"
+
+msgid "Motor"
+msgstr "Motore"
+
 msgid "Exhaust"
 msgstr "Scarico"
 

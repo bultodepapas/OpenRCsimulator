@@ -15,10 +15,24 @@ Stock show smoke starts off. Press **H** in an unpaused flight with no radio con
 | P-51D Mustang | Faint gasoline exhaust and the show pump share the estimated RC canister opening at the radiator exit. The decorative stacks supply no source. [Installation evidence](research/p51-realism/P51-11a/README.md#engine-smoke-p51-v12) |
 | F4U Corsair | Gasoline appearance and a requested pump share the estimated left middle stack exit. Its direction and the smoke preset are presentation estimates. [Corsair outlet](research/f4u-corsair/F4U-10/README.md) |
 | Vantage Jet | Stock white tailpipe show smoke requires a request and a running turbine. The separately authored wingtip and tail show mounts can operate independently in Workshop. |
-| Extra 300S and electric Turbo Lumber Evolution | Workshop wingtip and tail show mounts. The Extra lacks a verified exhaust outlet. The electric installation has no combustion exhaust. Neither has a stock plume. |
-| Ugly Stick · Electric 6S | Its overlay authors wingtip and tail show mounts. Source inspection shows the editor resolves the overlay. Preview and smoke-enabled Test fly look up a nonempty smoke list in the base registry. Preview returns without a renderer and flight setup rejects the profile. [Overlay source](../assets/aircraft/stik-electric-6s/customization-bindings.json) · [Preview](../app/ui/workshop_preview.gd) · [Flight setup](../app/main.gd) |
+| Extra 300S and electric Turbo Lumber Evolution | No stock plume. The Extra lacks a verified exhaust outlet and the electric installation has no combustion exhaust. |
+| Ugly Stick · Electric 6S, Extra 300 EP, Twin Porter, Mega Stick family, MoonRunner X99 and historical Skywalker X8 | No stock plume. The Mega Stick's gasoline exhaust is not authored as a source yet (MGS-11). |
 | MoonRunner X99 and historical Skywalker X8 | Both companions have empty smoke slot lists. [MoonRunner overlay](../assets/aircraft/moonrunner-x99-overlay/customization-bindings.json) · [Base bindings](../assets/aircraft/customization-bindings.json) |
 | X-Cell research activity with HX-700 surrogate | The helicopter activity explicitly reports unavailable smoke. HELI still needs to establish the propulsion/geometry pairing and an outlet. Rotor RPM alone supplies neither. [Activity](../app/helicopter_main.gd) |
+
+### Show outlets (SM-28)
+
+Every airplane has show outlets, which Home and Workshop offer. Positions are authored from the model. They describe where a smoke canister could sit, not equipment that the real airplane carries.
+
+| Outlet | Where | Airplanes |
+| --- | --- | --- |
+| Wingtips | Trailing edge of each tip, about 10 mm clear | All |
+| Tail | Behind the rudder | All with a tail |
+| Motor | Under the cowl or belly behind the motor | GP Extra 300S, Extra 300 EP, Stick Electric 6S. On the Turbo Lumber it sits behind the landing gear, and on the X99 and X8 just ahead of the pusher motor |
+| Motor, two outlets | Under each nacelle (Twin Porter) or at the opening of each muffler (Mega Stick family) | Twin Porter, six Mega Sticks |
+| Exhaust | The shared engine or turbine outlet of the table above | Ugly Stick, Big Gasser, P-51D, F4U, Vantage Jet |
+
+[`test_smoke_outlets.gd`](../app/tests/test_smoke_outlets.gd) builds every airplane and measures each outlet against its meshes: distance to the surface, mirrored tips at the trailing edge, a free first metre of jet, and an outlet near a motor on every electric. The Big Gasser's estimated exhaust anchor hangs 24 mm below its cowl, because the model draws no pipe there.
 
 A Workshop trial owns its appearance, including an empty smoke selection or all-disabled entries. An invalid profile cannot substitute stock smoke. `--smoke=off` suppresses both runtimes. Stock selection skips scripted, capture, trace and donor-visual routes. An explicit trial profile can render in technical routes. `--smoke-pump=on` sets the keyboard-side request. `--smoke-backend=legacy` selects the old stock comparison for a matching single `glow_prop` exhaust. Legacy also checks the accepted running state. Its pump additionally uses RPM and throttle. Selecting one runtime allocates only its own pools. [Stock selection](../app/render/smoke/stock_profile.gd) · [Flight setup](../app/main.gd)
 
@@ -26,19 +40,19 @@ A Workshop trial owns its appearance, including an empty smoke selection or all-
 
 ## Add smoke on Home (SM-27)
 
-On Home, press **Add smoke** under the parachutes. One press adds a red, white and blue trail from the wingtips and tail, or from the exhaust on airplanes that only have that outlet, and opens the options. In flight, press **H**, RB/R1 on a gamepad, or the switch assigned to smoke. Each airplane remembers its own choice. **Remove** returns to the standard smoke in the table above.
+On Home, press **Add smoke** under the parachutes. One press adds a red, white and blue trail from the wingtips and tail, or from the wingtips and motor on a flying wing, and opens the options. In flight, press **H**, RB/R1 on a gamepad, or the switch assigned to smoke. Each airplane remembers its own choice. **Remove** returns to the standard smoke in the table above.
 
 | Option | Choices |
 | --- | --- |
-| **Outlet** | Wingtips and tail, Wingtips, Tail, Exhaust. Only those the airplane has |
+| **Outlet** | Wingtips and tail, Wingtips, Tail, Exhaust, Motor. Only those the airplane has |
 | **Colors** | Tricolor, White, Red, Blue, Green, Sunset, Candy, Rainbow |
 | **Size** | Small, Medium, Large |
 | **Duration** | 2, 4 or 6 seconds |
 | **Style** | Continuous or Puffs |
 
-Several outlets share out the colors. A single outlet shows them one after the other. With three outlets, Small and 6 seconds, separate puffs show close to the airplane, because one airplane has at most 768 of them.
+Several outlets share out the colors. A single outlet shows them one after the other. Each stream asks for at most 40 puffs a second, and gives fuller puffs when the shared pool allows fewer.
 
-Airplanes without an authored outlet explain why the card is unavailable: Extra 300 EP, Mega Stick, Twin Porter and MoonRunner. Workshop builds keep the smoke of their own profile. Lessons and Natural Random use the standard smoke.
+An airplane without an authored outlet would explain why the card is unavailable. Workshop builds keep the smoke of their own profile. Lessons and Natural Random use the standard smoke.
 
 The choice is one entry per airplane in the `[smoke]` section of the preferences. [Choice and outlets](../app/app_state/smoke_choice.gd) · [Renderer profile](../app/render/smoke/home_profile.gd) · [Card](../app/ui/home_smoke.gd), which shares its [base](../app/ui/home_option_card.gd) with the parachutes · [Test](../app/tests/test_home_smoke.gd), run in parts with `--part=card`, `layouts` or `flight`. Do not add this to `stock_profile.gd`: its hash is part of every saved build's appearance.
 
@@ -54,7 +68,7 @@ The [presentation validator](../app/workshop/presentation.gd) reads versions 1�
 | `dispersion_m2_s` | 0–2 | 0.1 | Visual cross-section growth. |
 | `buoyancy_mps` | −2–3 | 0.27 | Vertical drift that decays with age. |
 | `turbulence_mps` | 0–5 | 0.22 | Amplitude of the shared visual curl field. |
-| `drag_s` | 0.05–3 | 0.4 | Time scale for relaxation toward ambient motion. |
+| `drag_s` | 0.05–3 | 0.12 | Time scale for relaxation toward ambient motion. A visual estimate; it was 0.4 before SM-28, which dragged smoke several metres along with the airplane. |
 | `velocity_inheritance` | 0–1 | 1 | Fraction of outlet carrier velocity retained at birth. |
 | `palette_mode` | `step` or `smooth` | `step` | Smooth interpolates RGB in linear light and alpha linearly. |
 | `phase_offset_s` | 0–60 | 0 | Offset in the repeating emission palette. |
@@ -77,7 +91,9 @@ For v2+ on a running installation with slipstream data, the wash observer can re
 | Pause | Puff age, schedules and palette phase freeze. Flight waits through a fractional clock rollback after resume until displayed time catches up. Workshop preview has its own clock, illustrative running-source sample and wind. |
 | Reset / checkpoint restore / rewind / teleport | Reset clears history and primes the outlet pose. It recreates the bounded GPU pools because a simple particle restart could leave one old frame visible on Compatibility. An interval over 24 ticks or 0.1 s also resets. A physical checkpoint carries no smoke history. |
 
-The runtime exposes `configure`, `play`, `pause`, `stop`, `reset`, `advance`, `budget_info` and `get_plume_bounds`. Reset is required before reconfiguration. Each enabled outlet has one world-space GPU batch with a fixed particle allocation. V2+ demand is requested rate × lifetime, rounded up. All emitters together have at most 768 slots. `budget_info()` reports requested and resolved rates, allocations and saturation. Distance LOD thins births while the pool remains allocated. The process shader sweeps births across consecutive outlet poses, adds carrier, jet and source wash, then relaxes toward wind with visual curl and rise. V1 draws by view depth. Later profiles draw in lifetime order to keep the outlet attached on the measured Compatibility renderer. [Renderer](../app/render/smoke/profile_smoke.gd) · [Process shader](../app/render/smoke/profile_process.gdshader) · [Same-draw comparison](research/smoke-investigations/SM-16-23/README.md#live-outlet-attachment-and-draw-order-decision)
+The runtime exposes `configure`, `play`, `pause`, `stop`, `reset`, `advance`, `budget_info` and `get_plume_bounds`. Reset is required before reconfiguration. Each enabled outlet has one world-space GPU batch with a fixed particle allocation. V2+ demand is requested rate × lifetime, rounded up. All emitters together have at most 768 slots. `budget_info()` reports requested and resolved rates, allocations and saturation. Distance LOD thins births while the pool remains allocated. From v2 on, thinned births keep an even spacing and each remaining puff carries more smoke, so the line keeps its look. The process shader sweeps births across consecutive outlet poses, adds carrier, jet and source wash, then relaxes toward wind with visual curl and rise. V1 draws by view depth. Later profiles draw in lifetime order to keep the outlet attached on the measured Compatibility renderer. [Renderer](../app/render/smoke/profile_smoke.gd) · [Process shader](../app/render/smoke/profile_process.gdshader) · [Same-draw comparison](research/smoke-investigations/SM-16-23/README.md#live-outlet-attachment-and-draw-order-decision)
+
+**The puff (SM-28, v2 and later).** Each puff starts as a thin jet, mixes to the plume's core width in a few tenths of a second and then spreads by dispersion. It reaches back along the flown path to the previous birth, so a fast airplane draws a line and not beads. A tiling billow texture gives it volume and breaks up old smoke. Its light wraps around and passes through when the sun is behind. The drawn shape ends where the smoke is too thin to see, and it fades within a metre of the camera. Unchanged inputs skip the scheduler, and an emitter with nothing in the air is not updated. The draw shader lives inside `profile_smoke.gd`, because that script is already in the closed source set of every companion. V1 profiles keep their old look. The look and `MOTOR_JET_MPS` are visual estimates.
 
 ## Authoring outlets and sources
 
@@ -89,6 +105,7 @@ The runtime exposes `configure`, `play`, `pause`, `stop`, `reset`, `advance`, `b
 | Outlet | Binding |
 | --- | --- |
 | Independent show mount | `node_path`, local `position_m`, normalized `direction`, `independent_request`. A locally mounted source-gated device also supplies `source_id`, `source_kind` and `source_and_request`. |
+| Motor show mount | As an independent show mount, with the unpaired role `motor`. An airplane may have several. |
 | Ordinary exhaust | `source_id`, `source_kind`, stable `anchor_id`, unpaired `exhaust` role and `source_running`. |
 | Show pump sharing a physical outlet | Same source and anchor, `kind=show` and `source_and_request`. Several outlets can share one accepted source. |
 

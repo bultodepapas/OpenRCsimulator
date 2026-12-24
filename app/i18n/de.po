@@ -15762,6 +15762,12 @@ msgstr "Flügelspitzen"
 msgid "Wingtips and tail"
 msgstr "Flügelspitzen und Leitwerk"
 
+msgid "Wingtips and motor"
+msgstr "Flügelspitzen und Motor"
+
+msgid "Motor"
+msgstr "Motor"
+
 msgid "Exhaust"
 msgstr "Auspuff"
 

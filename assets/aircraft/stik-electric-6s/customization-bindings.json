@@ -321,6 +321,28 @@
           "emissions_preset": "independent_show",
           "activation_policy": "independent_request",
           "provenance": "authored"
+        },
+        {
+          "id": "show_motor",
+          "label": "Motor",
+          "kind": "show",
+          "pair": "",
+          "role": "motor",
+          "node_path": ".",
+          "position_m": [
+            0,
+            -0.062,
+            -0.2
+          ],
+          "direction": [
+            0,
+            -0.3,
+            0.953939
+          ],
+          "radius_m": 0.005,
+          "emissions_preset": "independent_show",
+          "activation_policy": "independent_request",
+          "provenance": "authored"
         }
       ],
       "lighting_layout": {

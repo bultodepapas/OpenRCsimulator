@@ -5,7 +5,7 @@ extends "res://ui/home_option_card.gd"
 const Choice := preload("res://app_state/smoke_choice.gd")
 const Catalog := preload("res://app_state/aircraft_catalog.gd")
 const LABELS := {
-	"outlet": {"all": "Wingtips and tail", "tips": "Wingtips", "tail": "Tail", "exhaust": "Exhaust"},
+	"outlet": {"all": "Wingtips and tail", "tips": "Wingtips", "tail": "Tail", "exhaust": "Exhaust", "motor": "Motor"},
 	"colors": {"tricolor": "Tricolor", "white": "White", "red": "Red", "blue": "Blue", "green": "Green", "sunset": "Sunset",
 		"candy": "Candy", "rainbow": "Rainbow"},
 	"size": {"small": "Small", "medium": "Medium", "large": "Large"},
@@ -121,12 +121,12 @@ func _refresh() -> void:
 		row.text = "%s: %s" % [tr("Smoke"), _value("colors")]
 	else:
 		row.text = tr("Add smoke")
-	_row_plume.show_choice(_choice_now if _added() else SAMPLE)
+	_row_plume.show_choice(_choice_now if _added() else SAMPLE, _streams())
 	_row_plume.modulate.a = 0.45 if row.disabled else 1.0
 	_place_row_icon()
 	if not _added():
 		return
-	_plume.show_choice(_choice_now)
+	_plume.show_choice(_choice_now, _streams())
 	for key: String in Choice.KEYS:
 		buttons[key].text = "%s: %s" % [tr(TITLES[key]), _value(key)]
 	buttons.outlet.disabled = offered.size() < 2
@@ -136,7 +136,13 @@ func _refresh() -> void:
 func _value(key: String) -> String:
 	if key == "duration":
 		return "%d s" % Choice.DURATIONS[_choice_now.duration]
+	if key == "outlet" and _choice_now.outlet == "all" and not Choice.outlets(_family).has("tail"):
+		return tr("Wingtips and motor")
 	return tr(LABELS[key][_choice_now[key]])
+
+
+func _streams() -> int:
+	return Choice.streams(_choice_now.outlet, _family) if _added() else 3
 
 
 ## The chosen smoke as little streams: one per outlet, in the real colors and with their relative size, length and style.
@@ -151,6 +157,7 @@ class Plume extends Control:
 			blown = value
 			queue_redraw()
 	var _shown := {}
+	var _count := 3
 	var _tween: Tween
 
 	func _init() -> void:
@@ -158,8 +165,9 @@ class Plume extends Control:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		resized.connect(queue_redraw)
 
-	func show_choice(choice: Dictionary) -> void:
+	func show_choice(choice: Dictionary, streams: int) -> void:
 		_shown = choice
+		_count = streams
 		var cell := 26.0 * minf(UiTheme.text_scale, 1.5)
 		custom_minimum_size = Vector2(0.0 if wide else cell * 1.5 + 6.0, cell * (1.6 if wide else 0.9))
 		queue_redraw()
@@ -174,7 +182,7 @@ class Plume extends Control:
 	func _draw() -> void:
 		if _shown.is_empty():
 			return
-		var count := Choice.streams(_shown.outlet)
+		var count := _count
 		var lane := custom_minimum_size.y / 3.0
 		var radius: float = lane * 0.5 * SPAN[_shown.size]
 		# The row's icon has no room for lengths: it always reaches across.

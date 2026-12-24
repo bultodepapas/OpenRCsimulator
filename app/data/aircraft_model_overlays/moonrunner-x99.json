@@ -104,13 +104,13 @@
     },
     {
       "path": "assets/aircraft/moonrunner-x99-overlay/customization-bindings.json",
-      "sha256": "07cd955d8d194cea5b2db7d2a5d3356c5f968bfc96a275f179172178b96ae4e3",
+      "sha256": "edcb5c5bde618629776ef9194101f92fa8017ab9df1254d027952cb3933ea3b3",
       "hash_mode": "lf_text",
       "role": "overlay_customization_source"
     },
     {
       "path": "assets/aircraft/moonrunner-x99-overlay/runtime-proof.json",
-      "sha256": "df5ee623dec66d749a3eab05d11ee53788f7d0322b3078f1cfd62e0f15906c13",
+      "sha256": "6765d9fd3b93a2019cc3f1419a35c88127863d57cffe0a6c9e2e3a93bea7dfdd",
       "hash_mode": "lf_text",
       "role": "overlay_runtime_proof"
     },
