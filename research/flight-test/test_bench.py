@@ -147,6 +147,16 @@ class ReportTests(unittest.TestCase):
             out, _ = self.write({"stall_power_off": {"valid": True, "metrics": {"stall_speed_mps": 10.0, "break_kind": kind, "bank_in_first_second_deg": 1.0, "altitude_lost_m": 5.0}}})
             self.assertIn(title, (out / "report.md").read_text())
 
+    def test_the_tight_turn_names_only_what_was_measured(self):
+        def turn(bank, held, speed, load):
+            return {"case": f"{bank}deg", "bank_deg": bank, "held": held, "speed_mps": speed, "load_factor_g": load, "bank_held_deg": bank, "radius_m": 30.0 - bank / 10.0}
+        stall = {"valid": True, "metrics": {"stall_speed_mps": 10.0, "bank_in_first_second_deg": 5.0, "altitude_lost_m": 10.0}}
+        for steeper_held, speed, word in ((True, 30.0, "may turn tighter"), (False, 30.0, "does not tell power from control"), (False, 20.0, "close to its limit")):
+            # 75 degrees needs 3.86 g; the wing can give (V/Vs) squared.
+            rows = [turn(75.0, True, speed, 3.86)] + ([] if steeper_held else [turn(80.0, False, speed, 5.0)])
+            out, _ = self.write({"stall_power_off": stall, "turn_envelope": {"valid": True, "metrics": {}, "table": rows}})
+            self.assertIn(word, (out / "report.md").read_text())
+
     def test_changes_against_an_earlier_run(self):
         def stall(speed):
             return {"stall_power_off": {"valid": True, "metrics": {"stall_speed_mps": speed, "bank_in_first_second_deg": 5.0, "altitude_lost_m": 10.0}}}

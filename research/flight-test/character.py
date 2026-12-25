@@ -159,7 +159,7 @@ def facts(folder):
     f.update(free_bank_10_s=metric("hands_off", "bank_10_s_deg"), free_height_10_s=metric("hands_off", "height_change_10_s_m"), spool_s=metric("throttle_response", "spool_up_10_90_s"))
     f["flaps"] = [{"flaps": r["flaps"], "stall_kmh": kmh(r.get("stall_speed_mps")), "liftoff_kmh": kmh(r.get("liftoff_speed_mps")), "ground_roll_m": r.get("ground_roll_m")} for r in rows("flaps_effect")]
     f.update(flap_balloon_m=metric("flaps_effect", "balloon_m"), flap_nose_up=metric("flaps_effect", "most_nose_up_deg"), flap_nose_down=metric("flaps_effect", "most_nose_down_deg"))
-    f.update(practical(metric, rows, row, kmh, results.get("endurance", {}).get("params", {}).get("reserve", 0.2), results.get("gust", {}).get("params", {}).get("duration_s", 1.0)))
+    f.update(practical(folder, metric, rows, row, kmh, results.get("endurance", {}).get("params", {}).get("reserve", 0.2), results.get("gust", {}).get("params", {}).get("duration_s", 1.0)))
     f.update(why(f, metric, rows, folder))
     f["loop_path"] = side_view(folder) if f["loop_m"] else []
     f["ps"] = excess_power(folder) if metric("vmax", "max_level_speed_mps") else []
@@ -174,7 +174,7 @@ def rolled(row):
     return bank + math.copysign(360.0, rate) if abs(bank) > 90.0 and bank * rate < 0.0 else bank
 
 
-def practical(metric, rows, row, kmh, reserve, gust_s):
+def practical(folder, metric, rows, row, kmh, reserve, gust_s):
     """The older figures (cards v3 to v5) and the practical tests of card v7. None where a test gave no valid result."""
     f = {}
     used = [r for r in rows("endurance") if r.get("minutes")]
@@ -226,6 +226,10 @@ def practical(metric, rows, row, kmh, reserve, gust_s):
         f["engine_cut"] = {"stalls_after_s": bad["reaction_s"] if bad else None, "lost_m": max(0.0, -bad["height_change_10_s_m"]) if bad else None, "waited_s": max(r["reaction_s"] for r in cuts)}
     f.update(turn_back_m=metric("glide_turn", "least_height_lost_180_m"), turn_back_bank=metric("glide_turn", "least_height_per_180_bank_deg"))
     f["dead_stick"] = {"ratio": metric("dead_stick_landing", "glide_ratio"), "glide_kmh": kmh(metric("dead_stick_landing", "glide_speed_mps")), "touch_kmh": kmh(metric("dead_stick_landing", "touchdown_speed_mps"))} if metric("dead_stick_landing", "glide_ratio") else None
+    if f["dead_stick"]:
+        last = (trace(folder, "dead_stick_landing_glide") or [{}])[-1]
+        f["dead_stick"]["turbine"] = str(metric("dead_stick_landing", "engine_out")).startswith("turbine")
+        f["dead_stick"]["still_prop"] = "engine_rpm" in last and float(last["engine_rpm"]) < 100.0
     return f
 
 
@@ -233,7 +237,7 @@ def why(f, metric, rows, folder):
     """Plain physics derived from the flown numbers; phrases.reasons() explains each one."""
     weight = f["mass_kg"] * G
     cl_max = 2.0 * weight / (RHO * f["area_m2"] * (f["stall_kmh"] / 3.6) ** 2) if f["stall_kmh"] else None
-    out = {"cl_max": cl_max, "drag_share": None, "turn_lift_share": None, "helix": None, "gust_sudden_g": None, "gust_simple_g": None, "gust_follow_s": None, "useful_power": None}
+    out = {"cl_max": cl_max, "drag_share": None, "turn_lift_share": None, "turn_limit_found": None, "helix": None, "gust_sudden_g": None, "gust_simple_g": None, "gust_follow_s": None, "useful_power": None}
     drag = drag_area_from_slowing(folder, f["mass_kg"]) if metric("decel", "entry_speed_mps") else None
     if drag and f["top_kmh"]:
         out["drag_share"] = 0.5 * RHO * (f["top_kmh"] / 3.6) ** 2 * drag / weight
@@ -241,6 +245,7 @@ def why(f, metric, rows, folder):
     if held and cl_max:
         tight = min(held, key=lambda r: r["radius_m"])
         out["turn_lift_share"] = tight["load_factor_g"] * weight / (0.5 * RHO * tight["speed_mps"] ** 2 * f["area_m2"]) / cl_max
+        out["turn_limit_found"] = tight["bank_deg"] < max(r["bank_deg"] for r in rows("turn_envelope")) # a steeper bank was tried and not held
     rolls = [r for r in rows("roll_rate") if r["case"].startswith("start")]
     if rolls:
         out["helix"] = max(math.radians(r["max_roll_rate_dps"]) * f["span_m"] / (2.0 * r["speed_mps"]) for r in rolls)

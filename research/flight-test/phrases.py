@@ -296,6 +296,10 @@ def _more_sentences(f, say, n):
     if f["dead_stick"]:
         d = f["dead_stick"]
         idle = (f" At idle the propeller still helps: {n(f['glide'], 1)} to 1.", f" A ralentí la hélice aún ayuda: {n(f['glide'], 1)} a 1.") if f["glide"] and f["glide"] > 1.15 * d["ratio"] else ("", "")
+        if d["turbine"]:
+            idle = (" The turbine was at idle, because the simulator cannot cut a running one yet.", " La turbina iba a ralentí, porque el simulador aún no puede cortar una en marcha.")
+        elif d["still_prop"]: # app/physics/propulsion.gd: a propeller that does not turn makes no force
+            idle = (" The propeller stands still and this model gives it no drag, so a real one glides less.", " La hélice queda parada y este modelo no le da resistencia, así que uno real planea menos.")
         say("Dead-stick landing", "Aterrizaje sin motor", f"It glides {n(d['ratio'], 1)} to 1 with the engine stopped at {n(d['glide_kmh'])} km/h and touches at {n(d['touch_kmh'])} km/h.{idle[0]}", f"Planea {n(d['ratio'], 1)} a 1 con el motor parado a {n(d['glide_kmh'])} km/h y toca a {n(d['touch_kmh'])} km/h.{idle[1]}")
 
 
@@ -323,9 +327,11 @@ def reasons(f, lang):
         add(("What stops it accelerating", f"{n(100 * f['drag_share'])} %", f"Drag at top speed as a share of its weight. Standing still the engine pulls {n(100 * f['thrust_weight'])} % of the weight, but the propeller or fan loses thrust with speed until both meet." if f["thrust_weight"] else "Drag at top speed as a share of its weight. That is all the thrust left at that speed."),
             ("Qué le impide correr más", f"{n(100 * f['drag_share'])} %", f"La resistencia a velocidad máxima, como parte de su peso. Parado, el motor tira un {n(100 * f['thrust_weight'])} % del peso, pero la hélice o turbina pierde empuje con la velocidad hasta que se igualan." if f["thrust_weight"] else "La resistencia a velocidad máxima, como parte de su peso. Es todo el empuje que queda a esa velocidad."))
     if f["turn_lift_share"]:
-        wing = f["turn_lift_share"] >= 0.8
-        add(("What limits the tight turn", "the wing" if wing else "the engine", f"In its tightest level turn the wing gives {n(100 * f['turn_lift_share'])} % of what it can. " + ("More power would not tighten it much." if wing else "It has lift to spare, but tighter turns cost more drag than the engine can pay.")),
-            ("Qué limita el giro cerrado", "el ala" if wing else "el motor", f"En su giro nivelado más cerrado el ala da el {n(100 * f['turn_lift_share'])} % de lo que puede. " + ("Con más motor apenas giraría más cerrado." if wing else "Le sobra sustentación, pero girar más cerrado cuesta más resistencia de la que el motor puede pagar.")))
+        share = f["turn_lift_share"]
+        en, sp = (("The wing is close to its limit: more power would not tighten the turn much.", "El ala está cerca de su límite: con más motor apenas giraría más cerrado.") if share >= 0.8 else
+                  ("The next steeper bank was lost with lift still to spare, so the wing is not the limit. This test does not tell power from control.", "El siguiente alabeo se perdió con sustentación de sobra, así que el ala no es el límite. Esta prueba no distingue si faltó motor o control.") if f["turn_limit_found"] else
+                  ("It held the steepest bank tested, so it may turn tighter.", "Aguantó el alabeo más inclinado que se probó, así que quizá gire más cerrado."))
+        add(("Lift used in the tight turn", f"{n(100 * share)} %", "Of the most the wing can give, in the tightest level turn. " + en), ("Sustentación usada en el giro cerrado", f"{n(100 * share)} %", "De lo máximo que puede dar el ala, en el giro nivelado más cerrado. " + sp))
     if f["helix"]:
         add(("How well the ailerons work", n(f["helix"], 3), "The wing tip's sideways speed over flight speed at full aileron (pb/2V). It compares aircraft of any size and speed. For full-size aircraft NACA asked for at least 0.07."),
             ("Cuánto trabajan los alerones", n(f["helix"], 3), "La velocidad de la punta del ala al alabear, entre la de vuelo, con todo el alerón (pb/2V). Compara aviones de cualquier tamaño y velocidad. Para aviones reales, NACA pedía al menos 0,07."))

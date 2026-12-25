@@ -1,0 +1,56 @@
+{
+  "format": "openrc-reference-manifest v1",
+  "topic": "FT-07 card v7: sources behind the practical tests and the physics explanations of the report",
+  "files": [
+    {
+      "path": "references/flight-test-methods/naca-tr-755-flying-qualities-gilruth-1943.pdf",
+      "url": "https://ntrs.nasa.gov/api/citations/19930091834/downloads/19930091834.pdf",
+      "bytes": 1260190,
+      "sha256": "b6ed4b9f28650c0d83045e89e4fb8b8465cedd531bc3e2685e185833a737d483",
+      "content_type": "application/pdf",
+      "kind": "paper",
+      "attribution": "R. R. Gilruth, NACA Report 755, requirements for satisfactory flying qualities of airplanes",
+      "use": "Full aileron should give a helix angle pb/2V of at least 0.07. Full-size aircraft: quoted in the report as a reference, not as a limit for models.",
+      "redistribution": "local-reference-only; cite, do not commit"
+    },
+    {
+      "path": "references/flight-test-methods/naca-tr-1206-gust-load-formula-pratt-walker-1954.pdf",
+      "url": "https://ntrs.nasa.gov/api/citations/19930090988/downloads/19930090988.pdf",
+      "bytes": 1586289,
+      "sha256": "70f806383e262cb7652528cf212e7d2cc032d5e33f36b4508fb691c85caa3ec9",
+      "content_type": "application/pdf",
+      "kind": "paper",
+      "attribution": "K. G. Pratt and W. G. Walker, NACA Report 1206, a revised gust-load formula",
+      "use": "One-minus-cosine gust and relief that depends on the mass ratio. The gust test uses that shape; its simple theory lets the aircraft rise with the gust in the same way, with the flown 1 s duration instead of 25 chords.",
+      "redistribution": "local-reference-only; cite, do not commit"
+    },
+    {
+      "path": "references/flight-test-methods/jett-1982-turnback-feasibility.pdf",
+      "url": "https://eaa.org/-/media/Files/EAA/EducationResources/SportAviation/2020-12-01-Brent-Jett-180-Back.ashx",
+      "bytes": 347565,
+      "sha256": "669d310fa9c9412218eb162a70b39fdfe80e810a8c3a4138fc5d0140bde77373",
+      "content_type": "application/pdf",
+      "kind": "paper",
+      "attribution": "B. W. Jett, AIAA-82-0406, feasibility of turnback from a low-altitude engine failure",
+      "use": "Derives 45 degrees as the bank that loses least height in a gliding turn. Compared with glide_turn.",
+      "redistribution": "local-reference-only; cite, do not commit"
+    }
+  ],
+  "web": [
+    {
+      "url": "https://m-selig.web.engr.illinois.edu/pubs/Selig-2010-AIAA-2010-7638-PropAeroSim.pdf",
+      "attribution": "M. S. Selig, AIAA 2010-7638, propeller aerodynamics and slipstream effects on small UAVs",
+      "use": "The propeller wake on the tail and wing dominates hover-like flight of aerobatic models. Reason to skip hover without a tail wake and to leave out the torque-roll rate without a wing wake. Search summary read, not the full paper."
+    },
+    {
+      "url": "https://web.mae.ufl.edu/ricklind/rick_pubs/j_air10.pdf",
+      "attribution": "University of Florida, wing rock of a small aerobatic UAV",
+      "use": "Wing rock is normal at high angle of attack on RC aerobatic aircraft. Context for harrier. Search summary read, not the full paper."
+    },
+    {
+      "url": "https://www.rcuniverse.com/forum/questions-answers-154/5740989-os-1-60-fx-fuel-burn-rate.html",
+      "attribution": "RCUniverse forum, fuel burn of glow engines",
+      "use": "Pilot anecdotes of about 1 oz per minute. Context for the open question on part-throttle fuel use; not used as data."
+    }
+  ]
+}
