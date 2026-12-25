@@ -108,6 +108,18 @@ Found while the FWU-44a fleet campaign was flying. Each answers a question that 
 
 **Searched, nothing usable found:** measured snap rolls, engine failure on small twins, landing-gear drop tests of models, model wheels rolling on grass, warbird models identified in flight, and small airplanes with slats.
 
+## Fourth round: airships, drones and helicopters
+
+| Question | Source | Result |
+| --- | --- | --- |
+| Is the blimp's hull right? | [NACA Report 432](https://ntrs.nasa.gov/citations/19930091505), 6 m model of the Akron | [Yes](../rc-airship/akron-tunnel-data-2026-12-25.md#hull-alone): the turning moment agrees within 13 % up to 20° |
+| And its fins? | Same report | [About half as strong as measured](../rc-airship/akron-tunnel-data-2026-12-25.md#fins) |
+| Does a drone propeller keep its thrust at speed? | [UIUC propeller data](https://m-selig.ae.illinois.edu/props/volume-2/propDB-volume-2.html), 5-inch propellers | [No, but ours does](../drone-racing/propeller-speed-loss-2026-12-25.md): about 270 km/h at full throttle instead of about 200 |
+| What happens in a fast descent? | [Veismann and others 2021](https://rotorcraft.arc.nasa.gov/Publications/files/77-2021-0193_Veismann.pdf) | Up to 20 % less thrust, and shaking. Our drone has neither |
+| How much power does a small rotor need to hover? | [Bohorquez 2007](https://drum.lib.umd.edu/bitstreams/feb13886-ad0b-4d3d-ba7a-a5e5ee3569e3/download), rotors far smaller than a 700 | Efficiency (figure of merit) up to 0.65. An upper guide for micro rotors, not a target for the HX 700 |
+
+**Helicopters: nothing usable found for a 700-size rotor.** The searches covered thrust, torque and power on a stand, hover current and autorotation. The rotor values of the HX 700 stay estimates. The nearest test, a [1 m rotor on a stand](https://www.matec-conferences.org/articles/matecconf/pdf/2018/93/matecconf_bultrans2018_01002.pdf) (Todorov 2018), refuses automated downloads. An owner's log of current, rotor speed and collective in hover would be worth more than any of these papers.
+
 ## Found but not opened
 
 These sites refuse automated downloads. A person can open them in a browser:

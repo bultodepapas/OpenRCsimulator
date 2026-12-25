@@ -183,7 +183,7 @@ Coefficients fitted to research airships with other shapes inform equations and 
 
 | Risk | Response |
 | --- | --- |
-| Feel tuned beyond the evidence | Keep experimental labels. Fin effectiveness was not retuned to hide marginal yaw stability; hull interference and the tail boundary layer are unmeasured. |
+| Feel tuned beyond the evidence | Keep experimental labels. Fin effectiveness was not retuned to hide marginal yaw stability. [Tunnel tests of the Akron](../research/rc-airship/akron-tunnel-data-2026-12-25.md) now show that our fins are about half as strong as real ones; the proposed value needs flights and the owner's review. |
 | Convincing but incomplete gusts | Keep weather restricted until BL-14. |
 | Missing state in logs or checkpoints | Freeze the layout and version it before calibration recording. |
 | Contact, wind or recorder cost | Profile at stable milestones and optimize hot paths without altering laws or goldens. |
