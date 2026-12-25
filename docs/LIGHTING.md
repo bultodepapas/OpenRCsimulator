@@ -123,7 +123,7 @@ Exposure is calculated, not measured from the image. Godot's automatic exposure 
 By moonlight and starlight eyes see hardly any colour. [night_eyes.gd](../app/render/world/night_eyes.gd) fades it on High and Mobile: each pixel's value on screen divided by the exposure is its real brightness, and that gives the share of colour that is left. Grey stays as bright as it was.
 
 - **Lamps keep their colour.** A pixel counts as lit by a lamp when it is bright on screen or has very little blue. Strong paint passes by the same rule, so a red wing stays red.
-- **Cost.** It is a table of 33 × 33 × 33 colours that the tone mapping pass looks up, so there is no extra pass. A worker thread makes a new table when the exposure has moved by a quarter of a stop. By day it is off.
+- **Cost.** It is a table of 33 × 33 × 33 colours that the tone mapping pass looks up, so there is no extra pass. A worker thread makes a new table when the exposure has moved by a quarter of a stop. Only a new world, a jump in time or a new choice waits for its table, about 12 ms. By day it is off.
 - **Not on Compatibility,** where the lookup would need another pass and new versions of every shader.
 - **Settings → Graphics → Night vision:** Off, Faint, Normal.
 

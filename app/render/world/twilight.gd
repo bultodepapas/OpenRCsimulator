@@ -20,6 +20,8 @@ const FIELD_SHARE := 0.45
 const SUN_RADIUS_DEG := 0.27
 ## Sun heights over which mountains and clouds go over to the light of the day, which has no height in it.
 const DAY := Vector2(6.0, 12.0)
+## No cloud of a sky card, up to 20 km, has sunlight below this sun height.
+const NIGHT_DEG := -6.0
 
 ## Sunlight at TABLE_HEIGHT_M for a sun from LIGHT_LOW up, one texel for each half degree.
 const LIGHT_LOW := -2.0
@@ -76,7 +78,7 @@ static func clouds(state: Dictionary, cover: float) -> Dictionary:
 	if state.is_empty() or not state.has("cloud_rest") or not on():
 		return {sun = Vector2.ZERO, rest = Vector3.ONE, whole = Vector3.ONE}
 	var elevation := _elevation(state)
-	return {sun = Vector2(elevation, _evening(elevation) * (1.0 - cover)), rest = state.cloud_rest,
+	return {sun = Vector2(elevation, _evening(elevation) * (1.0 - cover) if elevation > NIGHT_DEG else 0.0), rest = state.cloud_rest,
 		whole = SkyState.row(elevation).cloud + state.cloud_rest}
 
 

@@ -41,7 +41,7 @@ This table shows where to look first. An [automatic check](../../app/tests/test_
 | Club field | Everything in this plan, all lamps and the campfire | – |
 | Green Paradise | Sun, sky, cloud shade and haze | No field lamps, so night has only the vehicle's own (LGT-59) |
 | Kyoto (experimental) | Sun and sky over photographs with sunlight already in them | Lanterns do not glow; no cloud shade (LGT-59) |
-| Phoenix imports | A photograph as sky and distance. It darkens and takes colour with the horizon of the chosen hour | The sun, clouds and shadows in the photograph never move. No stars |
+| Phoenix imports | A photograph as sky and distance. It darkens and takes colour with the horizon of the chosen hour | The sun, clouds and shadows in the photograph never move. No stars. Morning mist can touch a low, distant aircraft but not the photograph |
 
 ## Working decisions
 

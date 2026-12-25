@@ -36,6 +36,7 @@ func _go() -> void:
 	_numbers()
 	_setting()
 	_when()
+	await _dusk()
 	if DisplayServer.get_name() != "headless" and NightEyes.supported():
 		await _picture()
 	print("night eyes: %d checks, %d failed" % [_checks, _failures])
@@ -118,6 +119,50 @@ func _when() -> void:
 	_check("day has none", not environment.adjustment_enabled)
 
 
+## An evening in one session: the first table comes from a worker thread, a new world and a jump have theirs at once.
+func _dusk() -> void:
+	if not NightEyes.supported():
+		return
+	var evening := Environment.new()
+	NightEyes._made = {}
+	NightEyes.follow(evening)
+	evening.tonemap_exposure = NightEyes.ON_EXPOSURE * 1.1
+	NightEyes.follow(evening)
+	_check("nightfall does not wait for its first table", not evening.adjustment_enabled and NightEyes._task >= 0)
+	for frame in 60:
+		if evening.adjustment_enabled:
+			break
+		await process_frame
+		OS.delay_msec(5)
+	_check("the table comes by itself, without another call", evening.adjustment_enabled and NightEyes._task < 0)
+	evening.tonemap_exposure *= 1.2
+	NightEyes.follow(evening)
+	_check("a small step keeps the old table for a moment", evening.adjustment_enabled and NightEyes._task >= 0)
+	evening.tonemap_exposure = STARS
+	NightEyes.follow(evening)
+	_check("a jump is right at once", evening.adjustment_enabled and NightEyes._task < 0 and NightEyes._fits({step = _step(STARS), strength = 1.0}))
+	NightEyes.choose(0.5)
+	_check("a new choice too", NightEyes._made.strength == 0.5)
+	NightEyes.choose(0.0)
+	_check("Off shows without another call, as Home needs", not evening.adjustment_enabled)
+	NightEyes.choose(1.0)
+	for frame in 60:
+		if evening.adjustment_enabled:
+			break
+		await process_frame
+		OS.delay_msec(5)
+	_check("and so does on", evening.adjustment_enabled and NightEyes._made.strength == 1.0)
+	NightEyes._made = {}
+	var other := Environment.new()
+	other.tonemap_exposure = STARS
+	NightEyes.follow(other)
+	_check("a new world by night is right from its first frame", other.adjustment_enabled)
+
+
+static func _step(exposure: float) -> int:
+	return roundi(log(exposure) / log(2.0) * NightEyes.STEPS_PER_STOP)
+
+
 ## The same colours through the engine's own lookup.
 func _picture() -> void:
 	var paints: Array[Color] = [Color.BLACK, Color(0.03, 0.03, 0.03), Color(0.10, 0.17, 0.10), Color(0.2, 0.2, 0.25), Color(0.9, 0.55, 0.2), Color(0.5, 0.03, 0.03), Color.WHITE]
@@ -154,6 +199,6 @@ func _picture() -> void:
 	var picture := view.get_texture().get_image()
 	for index in paints.size():
 		var got := picture.get_pixel(16 * index + 8, 8)
-		var law := NightEyes.seen(paints[index], pow(2.0, roundi(log(STARS) / log(2.0) * NightEyes.STEPS_PER_STOP) / NightEyes.STEPS_PER_STOP))
+		var law := NightEyes.seen(paints[index], pow(2.0, _step(STARS) / NightEyes.STEPS_PER_STOP))
 		var off := maxf(absf(got.r - law.r), maxf(absf(got.g - law.g), absf(got.b - law.b)))
 		_check("the picture shows colour %d as calculated" % index, off < 0.03, "%s %s" % [got, law])

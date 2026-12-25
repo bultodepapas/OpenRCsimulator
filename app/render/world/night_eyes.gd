@@ -30,10 +30,12 @@ const STEPS_PER_STOP := 4.0
 const CHOICES := {"off": 0.0, "light": 0.5, "full": 1.0}
 
 static var strength := 1.0
+static var _seen: WeakRef # the Environment of the last call to follow()
 static var _texture: ImageTexture3D
 static var _made := {} # {step, strength} of the table in _texture
 static var _next := {} # the same for the one being made
 static var _task := -1
+static var _ticket := 0 # of the table being made
 static var _slices: Array[Image] = []
 
 
@@ -57,36 +59,74 @@ static func seen(colour: Color, exposure: float, amount := 1.0) -> Color:
 	return light.lerp(Color(grey * ROD_TINT.x, grey * ROD_TINT.y, grey * ROD_TINT.z), share).clamp().linear_to_srgb()
 
 
+## From Settings. Shown at once, also where no frame loop calls follow(), as on Home.
+static func choose(amount: float) -> void:
+	if strength != amount:
+		strength = amount
+		_again()
+
+
 ## Every frame, after the eye has adapted.
 static func follow(environment: Environment) -> void:
+	var first: bool = _seen == null or _seen.get_ref() != environment
+	if first:
+		_seen = weakref(environment)
 	var on := strength > 0.0 and SkyLight.enabled and not Atmosphere.state.is_empty() \
 		and environment.tonemap_exposure > ON_EXPOSURE and supported()
 	if on:
 		var wanted := {step = roundi(log(environment.tonemap_exposure) / log(2.0) * STEPS_PER_STOP), strength = strength}
-		if _task >= 0 and WorkerThreadPool.is_task_completed(_task):
-			_finish()
-		if wanted != _made and _task < 0:
+		var fits := _fits(wanted)
+		if not fits and (first or environment.adjustment_enabled):
+			_wait() # a new world, a jump or another strength must look right at once
 			_next = wanted
-			var exposure := pow(2.0, wanted.step / STEPS_PER_STOP)
-			# A first table, or one after a jump, must be right at once. Otherwise the picture may follow a few frames later.
-			if _texture == null or _made.get("strength") != strength or absi(int(wanted.step) - int(_made.step)) > 2:
-				_make(exposure, strength)
-				_store()
-			else:
-				_task = WorkerThreadPool.add_task(_make.bind(exposure, strength), false, "Night vision colours")
-		if environment.adjustment_color_correction != _texture:
-			environment.adjustment_color_correction = _texture
-			# The engine reads the table half an entry too low, which turns shadows black. Its contrast step comes first
-			# and is a plain mix with 0.5, so this value puts black on the first entry and white on the last.
-			environment.adjustment_contrast = float(SIZE - 1) / SIZE
+			_make(_exposure(wanted), strength)
+			_store()
+			fits = true
+		elif wanted != _made and _task < 0:
+			_next = wanted
+			_ticket += 1
+			_task = WorkerThreadPool.add_task(_work.bind(_exposure(wanted), strength, _ticket), false, "Night vision colours")
+		on = fits # dusk is falling: the first table changes almost nothing, so it may come a few frames late
+	if on and environment.adjustment_color_correction != _texture:
+		environment.adjustment_color_correction = _texture
+		# The engine reads the table half an entry too low, which turns shadows black. Its contrast step comes first
+		# and is a plain mix with 0.5, so this value puts black on the first entry and white on the last.
+		environment.adjustment_contrast = float(SIZE - 1) / SIZE
 	if environment.adjustment_enabled != on:
 		environment.adjustment_enabled = on
 
 
-static func _finish() -> void:
-	WorkerThreadPool.wait_for_task_completion(_task)
-	_task = -1
-	_store()
+static func _exposure(table: Dictionary) -> float:
+	return pow(2.0, table.step / STEPS_PER_STOP)
+
+
+## Whether the table in use is near enough to go on with it for a few frames.
+static func _fits(wanted: Dictionary) -> bool:
+	return _made.get("strength") == wanted.strength and absi(int(wanted.step) - int(_made.step)) <= 2
+
+
+static func _again() -> void:
+	var environment := (_seen.get_ref() if _seen != null else null) as Environment
+	if environment != null:
+		follow(environment)
+
+
+static func _work(exposure: float, amount: float, ticket: int) -> void:
+	_make(exposure, amount)
+	_done.call_deferred(ticket)
+
+
+static func _done(ticket: int) -> void:
+	if _task >= 0 and ticket == _ticket:
+		_wait()
+		_store()
+		_again()
+
+
+static func _wait() -> void:
+	if _task >= 0:
+		WorkerThreadPool.wait_for_task_completion(_task)
+		_task = -1
 
 
 static func _store() -> void:

@@ -46,7 +46,7 @@ static func ensure_ground_global() -> void:
 static func apply(tree: SceneTree, config: Dictionary) -> void:
 	mountain_rainbow = bool(config.get("mountain_rainbow", true))
 	Air.mist_strength = Air.MIST_CHOICES.get(config.get("morning_mist", "full"), 1.0) # LGT-33: the next frame shows it
-	NightEyes.strength = NightEyes.CHOICES.get(config.get("night_vision", "full"), 1.0) # LGT-35: the same
+	NightEyes.choose(NightEyes.CHOICES.get(config.get("night_vision", "full"), 1.0)) # LGT-35
 	_parked_enabled = bool(config.get("parked_enabled", true))
 	_parked_detail = str(config.get("parked_detail", "auto"))
 	_balloon_model = str(config.get("balloon_model", "auto"))
