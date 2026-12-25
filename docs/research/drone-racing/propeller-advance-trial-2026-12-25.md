@@ -58,6 +58,10 @@ A rotor that rises on one side of a roll now loses thrust and the other gains it
 - The random shaking of thrust in a descent, up to ±30 % in Shetty and Selig, is not modelled. Neither is the pull across the disc, which keeps its old value.
 - Flights are simulator results, not tests of a real quad.
 
+## Checks
+
+All 28 `test_mr_*` and `test_dr_*` suites pass with the new data (19 on the development VM, the rest on Primis with the full art). `test_mr_rotor_advance.gd` compares the law with 36 of the NASA points. With the old data file, the new code repeats every automatic flight above digit for digit.
+
 ## Before it goes into the simulator
 
 1. Owner's decision and a pilot's flight.
