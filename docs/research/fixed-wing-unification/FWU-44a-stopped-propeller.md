@@ -67,7 +67,9 @@ Linux x86-64 only. This is implementation evidence.
 - **[test_stopped_propeller.gd](../../../app/tests/test_stopped_propeller.gd):** 166 checks of the law, its continuity, the loader's refusals and the five aircraft.
 - **Fleet policy:** 612 checks with `--require-runtime-domain`, none failed. The recorded start refusals of the Twin Porter and the MoonRunner were observed again on both backends: same reason and same frame, new configuration identities.
 - **Application tests:** 292 scripts on a Linux test host. `test_weather_publication` fails as before, because its P-51 capture is due again. `test_replay_policy` fails there because the copy has no Git history, and passes in the checkout.
-- **Still to run:** the full paired fleet campaign on this library. The Windows and macOS libraries have not been renewed.
+- **Full paired fleet campaign**, on a Linux test host with this library: 2,564 declared cases on 21 aircraft, none failed. 2,538 flights match on both backends, 12 are refused at the start, 6 leave the supported range and 8 end in a physical stop, all as declared.
+  - The shards were started with `run.py`, so the campaign's own record of inputs before and after each shard is missing. The rest of its validator passed on all 21 reports. File change times show that no script or data file changed after the first shard started.
+- **Not done:** the Windows and macOS libraries have not been renewed.
 
 ## Limits
 
