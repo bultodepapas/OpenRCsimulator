@@ -71,7 +71,7 @@ Engine idling, spins to the right, means over 4 s. The study is scaled to this w
 
 - **The values are borrowed.** FASER is a high-wing trainer type, the Delft wing is a small test wing and NACA 317 used a Clark Y. No Gasser data exists past the stall.
 - **Wing rock may now be too small.** Real large aerobats rock in a harrier; the 45° case shows 0.3°.
-- **With the engine stopped, some spins end the flight session.** The solver refuses a stopped propeller that body rotation turns backwards. That refusal existed before, but today's Gasser rarely spun fast enough to reach it. **Repair this before the change ships.**
+- **Cutting the engine in a spin can end the flight.** It happened in 2 of 12 spins, as the propeller coasted to a stop at about 2.4 rpm. The next integration stage puts its speed just below zero, and gasoline shafts have no rule for that instant (`_coupled_rpm` in [flight_session.gd](../../../app/sim/flight_session.gd)); electric shafts do. The gap is in shared engine code and older than this trial. **Repair it, in both kernels, before the change ships.**
 - **Native C++ does not have the three terms.** The trial flies the GDScript reference.
 - **No pilot has flown it.**
 
@@ -83,7 +83,7 @@ On the final data, GDScript reference: separated wing (15), aero continuity (64)
 
 ## If accepted
 
-1. Repair the stopped-propeller refusal.
+1. Repair the gasoline propeller's last instant before it stops.
 2. Port the three terms to the native kernel and prove parity.
 3. Renew the file pins, references and native library, then run the full suite.
 4. Ask a pilot to fly spin, snap roll and harrier.

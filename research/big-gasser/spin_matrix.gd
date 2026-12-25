@@ -5,7 +5,7 @@
 #     -- [--data=<absolute JSON>] [--cases=neutral,pro,crossed,high] [--sides=1,-1] [--hold=10] [--label=name]
 #     [--elevator=20,30]   these elevator angles instead of the study's
 #     [--aileron_at=3]   seconds before the ailerons go in
-#     [--engine=cut]     stopped engine; the kernel refuses a spin that would turn a stopped propeller backwards
+#     [--engine=cut]     engine cut at the start; some runs stop when the coasting propeller comes to rest (BG-14 note)
 #     [--set=aero.surfaces.x=0.25,...]   overrides one scalar quantity each, for trials
 # Prints one row per spin: means over the last 4 s of the hold.
 extends SceneTree
@@ -121,7 +121,7 @@ func _fly(raw: Dictionary, name: String, side: float, hold: float, label: String
 			printerr("stopped: at ", t, " s, ", sim.fault_reason, session.crash, "; continuous ", sim.continuous, "; ", str(probe).left(600))
 			break
 		sim.step()
-	if rows.size() < 40:
+	if rows.size() < 40 or rows[-1][0] < hold: # stopped early: no steady window
 		return false
 	var last := rows.filter(func(r: Array) -> bool: return r[0] >= hold + 0.25 - WINDOW)
 	var mean := func(i: int) -> float:
