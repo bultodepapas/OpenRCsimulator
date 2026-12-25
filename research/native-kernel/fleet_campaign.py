@@ -137,8 +137,6 @@ TRIM_START_CASES = {
 # FS64V hashes identify the real typed trial and context captured on 2026-12-17, renewal 2 (first 2026-10-29)
 # at tick 805 on both backends and hull settings for the stock ideal/gusty runway tape.
 RUNTIME_CASES = {
-    "stik-glow-61fx-2t": {"tick": 873, "stage_fraction": 0.5, "rejected_stage_calls": 2},  # was 873/1.0/4 before renewal 2
-    "stik-glow-55ax-2t": {"tick": 801, "stage_fraction": 1.0, "rejected_stage_calls": 4},  # 802/0.5/2 this morning
     "stik-glow-fs64v-4t": {"tick": 805, "stage_fraction": 0.5, "rejected_stage_calls": 2, "feed_factor": 0.0,
                             "aircraft_sha256": "62472a3cc6daff8b4d79ecd104011eae8ac0578041955c65595fbac88ac3b929",
                             "trial_sha256": "d1384a493fc108a408ff1e86edc7f8122d541f5e27988d615327754c04ecd830",
@@ -188,9 +186,9 @@ MOONRUNNER_NATIVE_IDENTITY = {
     "abi_version": 2,
     "backend": "native",
     "backend_version": "openrc-native-kernel-stage-v2",
-    "binary_sha256": "2b59f9f3eee0e0fd69964861f108c2daf6cde39dd7b9dd6bb3b14d4dc63ec56d",
+    "binary_sha256": "42c6f642b607ed36cf02166630d0458bf5f956f5956d2ffed1805b36d83a0f9e",
     "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45",
-    "source_sha256": "27bf973d1abfdd329c3f94a897f93cdcb78ccb6c276e135595dc9871cef8c12d",
+    "source_sha256": "0a93816279731d88e60c0cf0ba748ed1cc9c0dd7619eae3fd50e2117c56b78fa",
 }
 TERMINAL_CASES = {
     "skywalker-x8": {"pack": {
@@ -223,12 +221,12 @@ TERMINAL_CASES = {
                 True: {
                     "physical_configuration": "64c07a5cd48199e1e10f42b32a4af7fe510d785130f5e1f8ccdc955e40dfd52e",
                     "reference_live_configuration": "4f11ee8d833ac48dc5e715cd67807ceb6c476de28b058d46c8ee2a0e18dbc022",
-                    "native_live_configuration": "a72c417b69ef1d005e9f4990e86ab4e06b17b6f6055b6567983cc961a919b9be",
+                    "native_live_configuration": "485c1cd4e45a3fb222f393fb70aa984259a71c61ab58a109a6e699be156ab1f7",
                 },
                 False: {
                     "physical_configuration": "b9461ca402738f03e57692b15b390a21ae3a9d978b9d8be9eee2d43d3129aa09",
                     "reference_live_configuration": "d85d16ae9976773020c054d98d7a401601c072fa22e2e16276c2b32e9d12b55b",
-                    "native_live_configuration": "8cfe5e75619498f2ed4c728b5ef6b761c447c1ec7c982d1386b8f6cb14078a16",
+                    "native_live_configuration": "be8b911ebdc7b2c5d1c6c6a1ef17c41110df5afa9ceb6166243615a0e8900b41",
                 },
             },
         },
@@ -253,12 +251,12 @@ TERMINAL_CASES = {
                 True: {
                     "physical_configuration": "4ae0ad4312cf783deb517c2d6a5c114ab5f79eeb3a65d2d2fdc70d3626134009",
                     "reference_live_configuration": "4ed9cb5424becffd5a52a333a831d8cd9987c8e5df1bb7f8e54e95fe560fd568",
-                    "native_live_configuration": "bbc044dd07ea53bc1074c61c83ede9cd1e5f92113514bc8902cba6b665a98acc",
+                    "native_live_configuration": "b70d73f38a0584d10137b79bea47e54d68858d1acd36f2748355db17167f94e0",
                 },
                 False: {
                     "physical_configuration": "01867ffd2c6a6f7e6fca4279bb5d867c889275b2bf02cd88b6f2ee1061ae7d75",
                     "reference_live_configuration": "86b5a2476171c06cadabeaf33ceb489093e974ce26addf5f5641b7ced0c1bd02",
-                    "native_live_configuration": "1bb498163287de1a34f73973f7ba6a956eb60ac5e9848e48c41a21dc3e9bb9ff",
+                    "native_live_configuration": "99b6c6011eb229653b4df9ccf1a6d2435af4ff7a3dc20de811d59822e5e1edf0",
                 },
             },
         },
@@ -292,7 +290,7 @@ MOONRUNNER_CROSSWIND = {
                 True: {
                     "physical_configuration": "64c07a5cd48199e1e10f42b32a4af7fe510d785130f5e1f8ccdc955e40dfd52e",
                     "reference_live_configuration": "a451f6369f3f7bc6c17df1e651e1df0258f2f799947e5f603bf357df5b672587",
-                    "native_live_configuration": "aa7f659941f275ca7e636ef6e26bd1589f16c13ad788db1e4dfcd94a97035267"
+                    "native_live_configuration": "6130193c546b0f5b9959ccef11ad30085bdb0bfbb62b96347370bf90cc0d4276"
                 }
             }
         },
@@ -319,7 +317,7 @@ MOONRUNNER_CROSSWIND = {
                 False: {
                     "physical_configuration": "b9461ca402738f03e57692b15b390a21ae3a9d978b9d8be9eee2d43d3129aa09",
                     "reference_live_configuration": "8c0fb94441ebe3e9195a6cbb2dfad0accdb24ed86379a74b04509b2d73d7df10",
-                    "native_live_configuration": "c8355e5ba1ca4e5df5e7b6bb0c88a8068b93e3ad271c8cf19fa8f18355cad08c"
+                    "native_live_configuration": "1fa1bb56b20d27a5782bf6edb93205f9ad9140c0a0ac4d80bb6888cfff963423"
                 }
             }
         }
@@ -346,12 +344,12 @@ MOONRUNNER_CROSSWIND = {
             True: {
                 "physical_configuration": "4ae0ad4312cf783deb517c2d6a5c114ab5f79eeb3a65d2d2fdc70d3626134009",
                 "reference_live_configuration": "56ecc2f4ed330051ee30953266608ff8f7086abcf81ca825e62a6a27d45f5d80",
-                "native_live_configuration": "d2e49737169a50adf756e7131c712790d6ac61a0ea1270a7d2cf9de013b97423"
+                "native_live_configuration": "36768a457e363876af3e99fc5bd6f1da8ed41134147be569355b5d853a1c9262"
             },
             False: {
                 "physical_configuration": "01867ffd2c6a6f7e6fca4279bb5d867c889275b2bf02cd88b6f2ee1061ae7d75",
                 "reference_live_configuration": "a4ad19305e096ba7afd66f144f682d0aa030b41ec4fdbde861bda05a92bf2bc3",
-                "native_live_configuration": "33e01cc548b5985d1cfe791b1e66e66f80a85b8c3d82c2232907e942fabf74e6"
+                "native_live_configuration": "c934782200ca9cfdf79ebde49a4f209fd53663e36f65e9d0fa8133ea01404449"
             }
         }
     }

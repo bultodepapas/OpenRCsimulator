@@ -401,6 +401,21 @@ def replace_runtime_payload(proof, name, data):
     proof[name + "_sha256"] = proof["native_" + name + "_sha256"] = digest
 
 
+# The two-stroke Stiks had this boundary until 2026-12-25. No aircraft uses an endpoint rejection or an unpinned
+# proof now, so the validator's generic checks keep these two as examples.
+DECLARED_RUNTIME_CASES = frozenset(campaign.RUNTIME_CASES)
+EXAMPLE_RUNTIME_CASES = {
+    "stik-glow-61fx-2t": {"tick": 873, "stage_fraction": 0.5, "rejected_stage_calls": 2},
+    "stik-glow-55ax-2t": {"tick": 801, "stage_fraction": 1.0, "rejected_stage_calls": 4},
+}
+
+
+def setUpModule():
+    patch = mock.patch.dict(campaign.RUNTIME_CASES, EXAMPLE_RUNTIME_CASES)
+    patch.start()
+    unittest.addModuleCleanup(patch.stop)
+
+
 def runtime_fixture(aircraft="stik-glow-55ax-2t", tick=801, stage_fraction=1.0,
                     rejected_stage_calls=4, soft_hull=True):
     _, reports, guard = fixtures()
@@ -917,6 +932,9 @@ class FleetCampaignTests(unittest.TestCase):
         manifest, reports, guard = fixtures()
         self.assertEqual(campaign.validate_reports(manifest, reports, guard, 2, 3),
                          {"declared": 3, "flight_passed": 2, "reference_refused": 1, "runtime_refused": 0, "physical_terminal": 0})
+
+    def test_only_the_fs64v_declares_a_runtime_refusal(self):
+        self.assertEqual(DECLARED_RUNTIME_CASES, {"stik-glow-fs64v-4t"})
 
     def test_bounded_runtime_refusal_is_separate_from_flights(self):
         manifest, reports, guard = runtime_fixture()

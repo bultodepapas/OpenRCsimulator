@@ -169,16 +169,13 @@ const TRIM_START_BOUNDARIES := {
 		config_sha256 = {"on": "c80654d5981a9482218352d937839aceaccf32ae14f1e160817c46f20b624edb",
 			"off": "b69b5948fbb8c78e32350796dd734b67cb6cdfe54af512b01790f2950a5bdcb5"}}}},
 }
-# These are source-observed boundaries, not evidence supplied by a report. With the Stik round-2 data
-# (renewal 2, 2026-12-17) the FS64V and the 61FX reject at the RK midpoint; the 55AX rejects at the end.
-# The FS64V hashes are from both real backends on the round-2 stock ideal,
-# gusty runway tape at tick 805 (first proof 2026-10-29), with both hull settings and typed Variant bytes.
-# The 55AX moved 801 (end) -> 802 (midpoint) -> 801 (end) and the 61FX from the end to the midpoint of tick 873;
-# paired runs in docs/research/fixed-wing-unification/2026-12-17-native-renewal{,-2}.md.
+# These are source-observed boundaries, not evidence supplied by a report. The FS64V rejects at the RK midpoint; its
+# hashes are from both real backends on the round-2 stock ideal, gusty runway tape at tick 805 (first proof
+# 2026-10-29), with both hull settings and typed Variant bytes. The 55AX and the 61FX had such a boundary until
+# 2026-12-25; with their measured blades and lower idle they fly the whole tape
+# (docs/research/fixed-wing-unification/2026-12-25-study-corrections.md).
 # A different aircraft, trial, or context needs a new proof, not this fixture.
 const GLOW_REVERSE_CASES := {
-	"stik-glow-61fx-2t": {tick = 873, stage_fraction = 0.5, rejected_stage_calls = 2},
-	"stik-glow-55ax-2t": {tick = 801, stage_fraction = 1.0, rejected_stage_calls = 4},
 	"stik-glow-fs64v-4t": {tick = 805, stage_fraction = 0.5, rejected_stage_calls = 2, feed_factor = 0.0,
 		historical_aircraft_sha256 = "c42f72ac9f714e67801466fdd652f7bd214f59cc6577340ace348752f2f9a91a",
 		aircraft_sha256 = "62472a3cc6daff8b4d79ecd104011eae8ac0578041955c65595fbac88ac3b929",
@@ -230,9 +227,9 @@ const MOONRUNNER_NATIVE_IDENTITY := {
 	"abi_version": 2,
 	"backend": "native",
 	"backend_version": "openrc-native-kernel-stage-v2",
-	"binary_sha256": "2b59f9f3eee0e0fd69964861f108c2daf6cde39dd7b9dd6bb3b14d4dc63ec56d",
+	"binary_sha256": "42c6f642b607ed36cf02166630d0458bf5f956f5956d2ffed1805b36d83a0f9e",
 	"lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45",
-	"source_sha256": "27bf973d1abfdd329c3f94a897f93cdcb78ccb6c276e135595dc9871cef8c12d",
+	"source_sha256": "0a93816279731d88e60c0cf0ba748ed1cc9c0dd7619eae3fd50e2117c56b78fa",
 }
 const TERMINAL_CASES := {
 	"skywalker-x8": {"pack": {
@@ -266,12 +263,12 @@ const TERMINAL_CASES := {
 				"on": {
 					"physical": "64c07a5cd48199e1e10f42b32a4af7fe510d785130f5e1f8ccdc955e40dfd52e",
 					"reference": "4f11ee8d833ac48dc5e715cd67807ceb6c476de28b058d46c8ee2a0e18dbc022",
-					"native": "a72c417b69ef1d005e9f4990e86ab4e06b17b6f6055b6567983cc961a919b9be",
+					"native": "485c1cd4e45a3fb222f393fb70aa984259a71c61ab58a109a6e699be156ab1f7",
 				},
 				"off": {
 					"physical": "b9461ca402738f03e57692b15b390a21ae3a9d978b9d8be9eee2d43d3129aa09",
 					"reference": "d85d16ae9976773020c054d98d7a401601c072fa22e2e16276c2b32e9d12b55b",
-					"native": "8cfe5e75619498f2ed4c728b5ef6b761c447c1ec7c982d1386b8f6cb14078a16",
+					"native": "be8b911ebdc7b2c5d1c6c6a1ef17c41110df5afa9ceb6166243615a0e8900b41",
 				},
 			},
 		},
@@ -297,12 +294,12 @@ const TERMINAL_CASES := {
 				"on": {
 					"physical": "4ae0ad4312cf783deb517c2d6a5c114ab5f79eeb3a65d2d2fdc70d3626134009",
 					"reference": "4ed9cb5424becffd5a52a333a831d8cd9987c8e5df1bb7f8e54e95fe560fd568",
-					"native": "bbc044dd07ea53bc1074c61c83ede9cd1e5f92113514bc8902cba6b665a98acc",
+					"native": "b70d73f38a0584d10137b79bea47e54d68858d1acd36f2748355db17167f94e0",
 				},
 				"off": {
 					"physical": "01867ffd2c6a6f7e6fca4279bb5d867c889275b2bf02cd88b6f2ee1061ae7d75",
 					"reference": "86b5a2476171c06cadabeaf33ceb489093e974ce26addf5f5641b7ced0c1bd02",
-					"native": "1bb498163287de1a34f73973f7ba6a956eb60ac5e9848e48c41a21dc3e9bb9ff",
+					"native": "99b6c6011eb229653b4df9ccf1a6d2435af4ff7a3dc20de811d59822e5e1edf0",
 				},
 			},
 		},
@@ -339,7 +336,7 @@ const MOONRUNNER_CROSSWIND := {
 				"on": {
 					"physical": "64c07a5cd48199e1e10f42b32a4af7fe510d785130f5e1f8ccdc955e40dfd52e",
 					"reference": "a451f6369f3f7bc6c17df1e651e1df0258f2f799947e5f603bf357df5b672587",
-					"native": "aa7f659941f275ca7e636ef6e26bd1589f16c13ad788db1e4dfcd94a97035267"
+					"native": "6130193c546b0f5b9959ccef11ad30085bdb0bfbb62b96347370bf90cc0d4276"
 				}
 			}
 		},
@@ -367,7 +364,7 @@ const MOONRUNNER_CROSSWIND := {
 				"off": {
 					"physical": "b9461ca402738f03e57692b15b390a21ae3a9d978b9d8be9eee2d43d3129aa09",
 					"reference": "8c0fb94441ebe3e9195a6cbb2dfad0accdb24ed86379a74b04509b2d73d7df10",
-					"native": "c8355e5ba1ca4e5df5e7b6bb0c88a8068b93e3ad271c8cf19fa8f18355cad08c"
+					"native": "1fa1bb56b20d27a5782bf6edb93205f9ad9140c0a0ac4d80bb6888cfff963423"
 				}
 			}
 		}
@@ -396,12 +393,12 @@ const MOONRUNNER_CROSSWIND := {
 			"on": {
 				"physical": "4ae0ad4312cf783deb517c2d6a5c114ab5f79eeb3a65d2d2fdc70d3626134009",
 				"reference": "56ecc2f4ed330051ee30953266608ff8f7086abcf81ca825e62a6a27d45f5d80",
-				"native": "d2e49737169a50adf756e7131c712790d6ac61a0ea1270a7d2cf9de013b97423"
+				"native": "36768a457e363876af3e99fc5bd6f1da8ed41134147be569355b5d853a1c9262"
 			},
 			"off": {
 				"physical": "01867ffd2c6a6f7e6fca4279bb5d867c889275b2bf02cd88b6f2ee1061ae7d75",
 				"reference": "a4ad19305e096ba7afd66f144f682d0aa030b41ec4fdbde861bda05a92bf2bc3",
-				"native": "33e01cc548b5985d1cfe791b1e66e66f80a85b8c3d82c2232907e942fabf74e6"
+				"native": "c934782200ca9cfdf79ebde49a4f209fd53663e36f65e9d0fa8133ea01404449"
 			}
 		}
 	}
@@ -1181,7 +1178,7 @@ static func _fleet_start_proof_valid(row: Dictionary, proof: Variant, requested:
 		and outcome.get("anchors", PackedFloat64Array()).is_empty()
 
 
-## Only the six reproduced runway/gusty rows have this source-domain boundary.
+## Only the two reproduced runway/gusty rows have this source-domain boundary.
 static func _fleet_runtime_tick(row: Dictionary) -> int:
 	if row.get("expected") != "runtime-domain-refusal" or row.get("vehicle") != "fixed-wing" \
 			or row.get("battery") != "ideal" or row.get("case") != "runway" \
