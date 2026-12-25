@@ -72,6 +72,8 @@ Identified Cnβ spans 0.046/rad (Ultra Stick 25e) to 0.167/rad (T-2), against th
 - **FASER tunnel** (Ritchie 2013): CL0 0.113, CLα 0.0762/deg (section "Ultra Stick family").
 - **Low-Reynolds CLmax** (Vahora, Ananda, Selig 2018, UIUC GA-USTAR 1/5-scale RC Cessna 182). At the model's stall Re of 230,000, the full-scale NACA 2412 loses Clmax; full scale gives 1.75 (XFOIL) and 1.62 (measured at Re 3.1·10⁶). A new airfoil, VAS1715, was needed to match the full-scale lift slope and Clmax. A scale model with the full-size airfoil therefore stalls earlier than the airplane it copies.
 - **Wings past the stall at Re 80,000–133,000** (Ananda, Sukumar, Selig 2015; Martinez-Aranda and others, Málaga). A flat plate of aspect ratio 4 and taper 0.5 has Cm about the quarter chord of −0.07 from 14° to 30°, so its force sits about 0.09 chord behind it. That wing and a NACA 0012 of aspect ratio 2 keep about 0.9 of their peak lift to 30°. Used by the [Extra 300 EP](../extra-300-electric/2026-12-25-post-stall.md).
+- **Wings to 90° and beyond at Re 150,000–200,000** (NACA Report 317, 1929; Ma, Smeur, de Croon 2021, open data). They show more force past the stall than our flat-plate law, and how a biplane's lower wing shelters the upper one. [Comparison](wings-past-the-stall.md).
+- **Wing with propellers up to 90°** (Kuhn, Draper 1956, NACA Report 1263). Thrust raises the stall angle and almost removes the lift loss after it. The wing doubles the propeller's own pitching moment at large angles.
 - **Small-UAV identification, low relevance.** Jayanti et al. 2026 validate a 2.43 m, 7.5 kg twin's CFD model against flight. The BYU drag-polar thesis (Ostler 2006) was blocked (403) and is kept as a link.
 
 ## Spin, knife-edge and fuselage crossflow references

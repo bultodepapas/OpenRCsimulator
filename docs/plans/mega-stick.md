@@ -41,7 +41,7 @@ Solid finishes never load timber. Physics is the same at every setting. Custom p
 | **MGS-12** | Rights review per finish |
 | **MGS-13** | Frame cost, draw calls, memory, VRAM, load time and package size per setting and host |
 | **MGS-15** | Owner and pilot acceptance, reported as acceptance and not as validation |
-| **MGS-16** | Simulated flaps, retracting gear on the low, swept and biplane wings, and a true two-wing biplane model. Each is a separate capability |
+| **MGS-16** | Simulated flaps, retracting gear on the low, swept and biplane wings, and a true two-wing biplane model, including the [measured shelter of the upper wing above 60°](../research/flight-dynamics/wings-past-the-stall.md#two-wings). Each is a separate capability |
 
 Known runway limits: some paved Phoenix strips and native test conditions refuse a start because idle thrust exceeds what the wheels hold. [Details](../research/mega-stick/2026-12-18-variants.md#runway-starts)
 

@@ -1046,6 +1046,58 @@
    "redistribution": "public-domain",
    "retrieved_at": "2026-12-25",
    "parsed_ok": true
+  },
+  {
+   "path": "references/rc-aero-data/kuhn-draper-1956-naca-report-1263-wing-propeller.pdf",
+   "url": "https://ntrs.nasa.gov/api/citations/19930092264/downloads/19930092264.pdf",
+   "bytes": 20656730,
+   "sha256": "9de78e3bd0cc41b67137f349b4c3048419e1d9e61da6fd8f103319702c3ef109",
+   "file_type": "PDF, 44 pages",
+   "kind": "report",
+   "license": "Public domain (NACA).",
+   "use": "Wing with two large propellers, together and apart, up to 90 degrees: lift, drag, moment and propeller forces.",
+   "redistribution": "public-domain",
+   "retrieved_at": "2026-12-25",
+   "parsed_ok": true
+  },
+  {
+   "path": "references/rc-aero-data/knight-wenzinger-1929-naca-report-317-large-angles.pdf",
+   "url": "https://ntrs.nasa.gov/api/citations/19930091387/downloads/19930091387.pdf",
+   "bytes": 35412030,
+   "sha256": "5522d13cb407b25dcbeb136de7b9eb9b5dc26dcb9b3df52a1a33e128e0fe9c73",
+   "file_type": "PDF, 54 pages",
+   "kind": "report",
+   "license": "Public domain (NACA).",
+   "use": "Monoplanes, biplanes and flat plates from -45 to 90 degrees at Re 153,000, with tables. Used by research/aero/post_stall_wings.py.",
+   "redistribution": "public-domain",
+   "retrieved_at": "2026-12-25",
+   "parsed_ok": true
+  },
+  {
+   "path": "references/rc-aero-data/dantsker-2023-avistar-extended-testing.pdf",
+   "url": "https://cs-people.bu.edu/rmancuso/files/papers/ExtTestingAvistar_AIAA23.pdf",
+   "bytes": 8350948,
+   "sha256": "d51eb4c2c097cc7c69a4395fefc75d2aadb520987df63f008cbee2afced42ca3",
+   "file_type": "PDF, 20 pages",
+   "kind": "conference paper",
+   "license": "Copyright of the authors or publisher; no separate reuse license identified.",
+   "use": "Avistar Elite trainer, 1.59 m and 3.70 kg: geometry, propeller tests, 51 automated flight maneuvers.",
+   "redistribution": "local-reference-only",
+   "retrieved_at": "2026-12-25",
+   "parsed_ok": true
+  },
+  {
+   "path": "references/rc-aero-data/ma-smeur-decroon-2021-wing-all-angles.zip",
+   "url": "https://data.4tu.nl/file/7bdadd2e-c0fa-4362-9bab-40907050e328/9f5cb411-2a5f-4b31-b65d-e902cf84787b",
+   "bytes": 9144916,
+   "sha256": "f67b17c17d9f418d704383e6ab23e01ad3f17bc1ebd2b166e591887ff14cfa78",
+   "file_type": "ZIP, 38 entries",
+   "kind": "data set",
+   "license": "CC0 1.0.",
+   "use": "Measured forces on a wing at every angle of attack, five flap settings, propeller at 0, 50 and 70 %. DOI 10.4121/16620226. Used by research/aero/post_stall_wings.py.",
+   "redistribution": "CC0",
+   "retrieved_at": "2026-12-25",
+   "parsed_ok": true
   }
  ],
  "links": [
@@ -1148,11 +1200,6 @@
    "url": "https://www.um.edu.mt/library/oar/handle/123456789/93085",
    "status": "not checked",
    "note": "University of Malta: windmilling versus locked propeller drag (CD against J and against V)."
-  },
-  {
-   "url": "https://m-selig.web.engr.illinois.edu/pubs/AnandaDetersSelig-2014-AIAA-2014-2152.pdf",
-   "status": "not downloaded",
-   "note": "Ananda, Deters, Selig 2014: flat-plate wings behind propellers at Re 60,000-90,000; lift-curve slope falls when the tractor propeller is near the windmill-brake state."
   },
   {
    "url": "https://fast-ga.readthedocs.io/en/stable/_modules/fastga/models/aerodynamics/components/fuselage/compute_cn_beta_fuselage.html",

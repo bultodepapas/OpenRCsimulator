@@ -95,6 +95,19 @@ Found while the FWU-44a fleet campaign was flying. Each answers a question that 
 | How should propeller side force and slipstream be simulated? | [Selig 2010](https://m-selig.web.engr.illinois.edu/pubs/Selig-2010-AIAA-2010-7638-PropAeroSim.pdf), Illinois | A full-envelope real-time method. Read in part |
 | Which wing drops in a crossed stall? | [NACA TN 1573](https://ntrs.nasa.gov/citations/19930082385), five light airplanes, 1948 | The trailing wing drops first. The flight card could check this sign |
 
+## Third round: other airplanes and topics
+
+| Question | Source | Result |
+| --- | --- | --- |
+| How hard does a wing push far past the stall? | [NACA Report 317](https://ntrs.nasa.gov/citations/19930091387) and [TU Delft open data](https://doi.org/10.4121/16620226) | [More than our law](wings-past-the-stall.md#one-wing): about 1.0 against 0.6 at 30° |
+| Is the Mega Stick biplane right? | NACA Report 317, almost the same gap and stagger | [Lift slope and maximum lift agree](wings-past-the-stall.md#two-wings). Above 60° the lower wing should shelter the upper one |
+| What does propeller wash do to a small wing? | [Ananda, Deters, Selig 2014](https://m-selig.web.engr.illinois.edu/pubs/AnandaDetersSelig-2014-AIAA-2014-2152.pdf), flat wings at Re 60,000–90,000 | Maximum lift rises 46 % at aspect ratio 2, 41 % at 3 and 20 % at 4, with the propeller 0.71, 0.48 and 0.36 of the span and J near 0.6 |
+| And at the angles of a hover or harrier? | [NACA Report 1263](https://ntrs.nasa.gov/citations/19930092264), wing with two propellers up to 90° | Thrust delays the stall and almost removes the lift loss after it. A check for the blown wing of FWU-23 and FWU-43 |
+| Does a helicopter servo reach its command under load? | [Gladysz, Wang 2014](https://skoge.folk.ntnu.no/prost/proceedings/ifac2014/media/files/1137.pdf): T-Rex 700E cyclic servo, 1400 rpm | A model fitted on the bench overstates the loaded travel by 22 %. For the HX 700 [servo work](../../plans/helicopter.md) |
+| Is there open flight data of a trainer our size? | [Avistar Elite 2023](https://cs-people.bu.edu/rmancuso/files/papers/ExtTestingAvistar_AIAA23.pdf): 1.59 m, 3.70 kg, 51 automated maneuvers | The logs are said to be on uavdb.org, whose security certificate has expired. Not downloaded. In the 2020 paper it mushes at about 12 m/s with full elevator, and drops its nose near 14 m/s with 250 g more |
+
+**Searched, nothing usable found:** measured snap rolls, engine failure on small twins, landing-gear drop tests of models, model wheels rolling on grass, warbird models identified in flight, and small airplanes with slats.
+
 ## Found but not opened
 
 These sites refuse automated downloads. A person can open them in a browser:
