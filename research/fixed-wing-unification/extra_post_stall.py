@@ -85,7 +85,8 @@ def reduce_case(folder, key, backend, evidence):
     require(evidence["backend"]["backend"] == backend, "backend fallback")
     profile_path, = folder.glob("*/profile.json")
     profile = json.loads(profile_path.read_bytes())
-    require(profile["format"] == "ft-card-v5" and profile["aircraft_input_sha256"] == evidence["aircraft_sha256"],
+    require(profile["format"] in ("ft-card-v5", "ft-card-v6")
+            and profile["aircraft_input_sha256"] == evidence["aircraft_sha256"],
             "wrong aircraft input or card")
     if evidence["stock"]:
         require(evidence["original_sha256"] == evidence["aircraft_sha256"], "modified stock control")

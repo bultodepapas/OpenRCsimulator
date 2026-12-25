@@ -1,0 +1,22 @@
+{
+  "format": "openrc-flight-benchmark v1",
+  "title": {
+    "en": "Quick look",
+    "es": "Vistazo rápido"
+  },
+  "what": {
+    "en": "The few numbers that place an aircraft: stall, top speed, take-off, roll, pitch and everyday turns.",
+    "es": "Los pocos números que sitúan un avión: pérdida, velocidad máxima, despegue, alabeo, cabeceo y giros normales."
+  },
+  "aircraft": "all",
+  "tests": [
+    "stall_power_off",
+    "slow_flight",
+    "vmax",
+    "takeoff",
+    "roll_feel",
+    "pitch_feel",
+    "turn_gentle"
+  ],
+  "params": {}
+}

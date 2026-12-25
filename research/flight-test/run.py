@@ -5,6 +5,7 @@ Usage (repository root):
   python research/flight-test/run.py --out tmp/ft-baseline [--aircraft all|id,id] [--godot PATH] [--jobs N] [--batch-size N]
                                      [--only test,test] [--full-traces] [--app DISPOSABLE_COPY_OF_APP] [--data GENERATED_JSON]
                                      [--physics-backend gdscript_reference|native]
+                                     [--params PARAMETERS_JSON] [--flaps FRACTION]
 
 Writes <out>/<aircraft>/profile.{json,md} plus traces (flight_test.gd), <out>/run.json (card version, git commit and
 dirty paths, Godot version, data-file SHA-256 and exit status per aircraft) and <out>/summary.md. Exit status 1 when a
@@ -110,7 +111,13 @@ def main():
     parser.add_argument("--timeout", type=float, help="seconds per Godot process, including all aircraft in a batch (default: 3600)")
     parser.add_argument("--app", help="a disposable copy of app/ holding one explicit candidate change")
     parser.add_argument("--data", help="generated candidate JSON for one explicitly selected aircraft; data id must match")
+    parser.add_argument("--params", help="JSON file {test: {parameter: value}} for the parameterized tests (bench.py writes it)")
+    parser.add_argument("--flaps", type=float, help="fly every test with the flaps at this fraction (0-1), on aircraft that have them")
     args = parser.parse_args()
+    if args.params and not Path(args.params).is_file():
+        parser.error("--params must name an existing JSON file")
+    if args.flaps is not None and not 0.0 <= args.flaps <= 1.0:
+        parser.error("--flaps takes 0 to 1")
     available = card_tests()
     expected_tests = set(args.only.split(",")) if args.only is not None else available
     if not expected_tests or not expected_tests <= available:
@@ -157,6 +164,10 @@ def main():
     extra = (["--only=" + args.only] if args.only else []) + (["--full-traces"] if args.full_traces else []) + (["--diagnostics"] if args.diagnostics else [])
     if args.physics_backend:
         extra.append("--physics-backend=" + args.physics_backend)
+    if args.params:
+        extra.append("--params=" + str(Path(args.params).resolve()))
+    if args.flaps is not None:
+        extra.append(f"--flaps={args.flaps}")
     requested = args.physics_backend or "gdscript_reference"
     if data_override:
         extra.append("--data=" + str(data_override))
@@ -274,7 +285,8 @@ def main():
               "physics_backend": requested, "explicit_backend": args.physics_backend is not None,
               "only": args.only, "aircraft": runs, "jobs": args.jobs, "batch_size": args.batch_size,
               "processes": [process for _, process in outcomes], "full_traces": args.full_traces,
-              "diagnostics": args.diagnostics}
+              "diagnostics": args.diagnostics, "flaps": args.flaps,
+              "params": json.loads(Path(args.params).read_text(encoding="utf-8")) if args.params else None}
     (out / "run.json").write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
 
     sys.path.insert(0, str(Path(__file__).parent))

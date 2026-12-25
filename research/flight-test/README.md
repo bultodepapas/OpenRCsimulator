@@ -1,6 +1,6 @@
 # Standard flight-test battery (FT)
 
-2026-10-16 · **Status: research tool, card `ft-card-v5`** (v3, 2026-10-18: adds `aero_sweep`; v4, 2026-10-19: FT-04 adds aerobatic, inverted, power-off, stall and runway tests; v5, 2026-10-19: D6e-R3 adds the hands-off `power_step`). Flies one standard test card through the real session loop for every fixed-wing catalog aircraft. It writes a profile per aircraft and compares two runs case by case. Baseline profiles and findings: [FT-01](../../docs/research/flight-test/FT-01/README.md) (card v2), [FT-03](../../docs/research/flight-test/FT-03/README.md) (card v3 on the D10-R2 tree, with measured-RC comparisons), [FT-04](../../docs/research/flight-test/FT-04/README.md) (card v4) and [FT-05](../../docs/research/flight-test/FT-05/README.md) (card v5, after the NITRO-06 glow throttle law).
+2026-10-16 · **Status: research tool, card `ft-card-v6`** (v3, 2026-10-18: adds `aero_sweep`; v4, 2026-10-19: FT-04 adds aerobatic, inverted, power-off, stall and runway tests; v5, 2026-10-19: D6e-R3 adds the hands-off `power_step`; v6, 2026-12-25: FT-06 adds twelve character tests with parameters, benchmark plans and a report). Flies one standard test card through the real session loop for every fixed-wing catalog aircraft. It writes a profile per aircraft and compares two runs case by case. Baseline profiles and findings: [FT-01](../../docs/research/flight-test/FT-01/README.md) (card v2), [FT-03](../../docs/research/flight-test/FT-03/README.md) (card v3 on the D10-R2 tree, with measured-RC comparisons), [FT-04](../../docs/research/flight-test/FT-04/README.md) (card v4) and [FT-05](../../docs/research/flight-test/FT-05/README.md) (card v5, after the NITRO-06 glow throttle law), [FT-06](../../docs/research/flight-test/FT-06/README.md) (card v6 character tests).
 
 The card measures what a test pilot would measure on a real model:
 
@@ -19,6 +19,30 @@ The card measures what a test pilot would measure on a real model:
 Each test starts from the session's own trimmed airborne start or its qualified runway start. A closed-loop pilot (`pilot.gd`) flies it through the same loop as the game: servos, aerodynamics, propulsion, slipstream, gear, field surfaces and crash checks.
 
 The results are what the model predicts. They are not physical validation, and the battery has no pass/fail bands for the airplane. It reports whether its pilot did what the card asks, and how the airplane responded. Real-model data, pilot reports or [flight logs](../../docs/FLIGHT-LOGGING.md) judge realism.
+
+## Benchmarks: understand an aircraft
+
+`bench.py` flies a named plan and writes a report a pilot can read: speeds, vertical, turns, stick feel, stall, knife-edge with and without rudder, inverted flight, dive, energy and flaps.
+
+```bash
+python3 research/flight-test/bench.py --list                                          # plans, tests and parameters
+python3 research/flight-test/bench.py --lang es                                       # the character plan, whole fleet
+python3 research/flight-test/bench.py --plan quick --aircraft p51d-mustang-120,f4u-corsair-250
+python3 research/flight-test/bench.py --plan speeds --set dive.altitude_m=2000 --set dive.throttles=0,0.5,1
+python3 research/flight-test/bench.py --tests roll_feel --set roll_feel.sticks=0.1,0.3,1 --aircraft gp-extra-300s-60
+python3 research/flight-test/bench.py --plan quick --baseline tmp/bench/earlier-run   # also list what changed
+python3 research/flight-test/bench.py --report tmp/bench/earlier-run --lang es        # report again, no flying
+```
+
+- **Plans** are the JSON files in [`benchmarks/`](benchmarks/): `quick`, `character` (default), `speeds`, `stall`, `aerobatics`, `handling`, `energy` and `full`. Copy one to make your own and pass its path to `--plan`. The keys are `aircraft`, `tests`, `params` and `flaps`; the command line wins over the file.
+- **Placing tests** (`trim_sweep`, `stall_power_off`, `vmax`) are always added, because they set the speeds of the others.
+- **Parameters** belong to the card v6 tests. `--list` shows each default, range and unit. The card refuses an unknown name or a value out of range before anything flies.
+- **Backend** is native when the kernel is installed, else the reference. `--backend` forces one.
+- **Output** goes to `tmp/bench/<plan>-<time>/`: everything `run.py` writes, plus `plan.json`, `report.html`, `report.md` and `report.json`. The HTML page is one file and works offline, except for its web font.
+
+The report uses valid results only and lists the tests that gave none. Its sentences come from fixed rules in [`character.py`](character.py); the limits behind words such as "gentle" or "quick" are in `LIMITS` there and are reading aids for models of 1.3 to 3 m. The numbers are model predictions, not measurements of a real aircraft.
+
+`python3 research/flight-test/test_bench.py` checks the plans, choices and report without Godot.
 
 ## Standard workflow
 
@@ -64,7 +88,7 @@ Use a new or empty `--out` directory and distinct aircraft IDs. The runner refus
 
 You can also run one aircraft directly: `<godot> --headless --path app --audio-driver Dummy --script "$PWD/research/flight-test/flight_test.gd" -- --aircraft=<id> --out=<dir> [--only=a,b]`, or list the aircraft with `-- --list`.
 
-**Card versions.** A change to a test, its cases or its pilot changes what is measured, so it bumps `VERSION` in `flight_test.gd` and needs a new baseline. `compare.py` refuses to compare different card versions unless given `--allow-card-change`. Add `--shared-tests` to compare only the tests both profiles contain: a card that appends tests then shows its earlier tests unchanged (`--rel 0 --abs 0 --fail-on-change`). New tests go after the existing ones for this reason.
+**Card versions.** A change to a test, its cases or its pilot changes what is measured, so it bumps `VERSION` in `flight_test.gd` and needs a new baseline. `compare.py` refuses to compare different card versions unless given `--allow-card-change`, and a test flown with other parameters unless given `--allow-parameter-change`. Add `--shared-tests` to compare only the tests both profiles contain: a card that appends tests then shows its earlier tests unchanged (`--rel 0 --abs 0 --fail-on-change`). New tests go after the existing ones for this reason.
 
 ### Offline multicore batch trial
 
@@ -157,6 +181,25 @@ These tests run after the v3 tests, which run exactly as before. They live in fo
 
 It lives in `card_power.gd`. A departure is the airplane's answer, not a pilot failure; the test is valid when every flight completed without a crash. Baseline: [FT-05](../../docs/research/flight-test/FT-05/README.md).
 
+### Card v6 additions (FT-06)
+
+These tests live in `card_character.gd` and run after the v5 tests, which are unchanged. Values in *italics* are parameters.
+
+| Test | Start and pilot | Reports (cases) |
+| --- | --- | --- |
+| `dive` | Trimmed start at *1200 m*; push-over at −0.5 g to *90°* below the horizon, velocity held on the line, *idle and full throttle*; pull-out at half the stall-start α from *350 m* | speed reached; terminal speed, measured or fitted (dV/dt = A − BV²) when the height runs out; rpm; pull-out height and load factor |
+| `vertical_climb` | *0.9 Vmax*, *full throttle*; pull to vertical, velocity held on the line for up to *25 s* | height, time, whether it climbs without limit, final speed, lean, time at full rudder, static thrust to weight |
+| `slow_flight` | *1.5 Vs* slowing at *0.25 m/s²*; elevator holds height, throttle holds speed | slowest level speed, attitude, sticks, and how it ends |
+| `turn_gentle` | Start speed, cruise throttle fixed; *15, 30, 45°* of bank, level | radius, time for a circle, speed lost, extra elevator, rudder |
+| `turn_envelope` | *0.9 Vmax*, *full throttle*; *45 to 80°* of bank for *20 s*, level | whether each bank is held; tightest radius, best turn rate and its load factor |
+| `roll_feel` | Aileron steps of *25, 50, 100 %* from level flight, released at 90° | rate, time to 63 %, times to 30° and 90°, roll after release, adverse sideslip |
+| `pitch_feel` | Elevator steps of *10, 25, 50 %* held 1.5 s | load gained, load per stick, times to half and peak load, whether the wing stalls |
+| `knife_edge_no_rudder` | 0.8 Vmax, *full throttle*; 90° of bank held for *5 s* with ailerons only | time to lose 10 m, height lost, nose drop, heading change |
+| `trim_lines` | Vertical up-line at *75 %* throttle and idle down-line from the *0.75 Vmax* trim, then sticks released for *2 s* | pitch, yaw and roll drift: what a pattern pilot reads in the trimming chart |
+| `decel` | *0.95 Vmax*, throttle closed, height held to 1.3 Vs | time to half the energy, time and distance to 1.3 Vs |
+| `loop_entry` | *Full throttle* loops from *1.3 to 3 Vs*, plane held with aileron and rudder | the slowest entry that closes a clean loop: inverted at the top, upright at the end, no height given away |
+| `flaps_effect` | Power-off stall and take-off at flaps *0, 50, 100 %*; then full flap lowered hands off at *1.6 Vs* | stall and lift-off speed, ground roll; balloon, pitch and speed change. Skipped without flaps |
+
 ## Pilot rules
 
 The rules in `pilot.gd` come from the failures met while building the card ([FT-01](../../docs/research/flight-test/FT-01/README.md)).
@@ -178,7 +221,8 @@ The rules in `pilot.gd` come from the failures met while building the card ([FT-
 
 ## Limits
 
-- Calm, standard air only (the runner refuses turbulence). Flaps up. Retractable gear up in the air and down for the landing, the dead-stick landing and the go-around.
+- Calm, standard air only (the runner refuses turbulence). Flaps up, except in `flaps_effect` and with `--flaps`. Retractable gear up in the air and down for the landing, the dead-stick landing and the go-around.
 - No crosswind, flapped landing or 3D figures (hover, harrier, torque roll) yet.
+- `Vs` estimates and the knife-edge margin of `aero_sweep` use the reference mass, which leaves out the fuel of the Avanti, P-51 and Corsair. Load factors use the mass flown since card v6.
 - Results depend on the pilot. Recovery heights, maneuver times, loop size and landing distances describe this pilot's technique, not the best the airplane can do.
 - `modes` uses the 4×4 block projections of `physics/flight_modes.gd`; an unusual root structure is reported, not forced.

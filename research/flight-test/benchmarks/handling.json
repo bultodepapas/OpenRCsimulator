@@ -1,0 +1,24 @@
+{
+  "format": "openrc-flight-benchmark v1",
+  "title": {
+    "en": "Handling and stability",
+    "es": "Manejo y estabilidad"
+  },
+  "what": {
+    "en": "How it answers the sticks and what it does when they are left alone.",
+    "es": "Cómo responde a los mandos y qué hace cuando se sueltan."
+  },
+  "aircraft": "all",
+  "tests": [
+    "modes",
+    "hands_off",
+    "roll_feel",
+    "pitch_feel",
+    "rudder_step",
+    "turn_gentle",
+    "trim_lines",
+    "throttle_response",
+    "power_step"
+  ],
+  "params": {}
+}

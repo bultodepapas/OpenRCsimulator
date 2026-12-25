@@ -1,0 +1,14 @@
+{
+  "format": "openrc-flight-benchmark v1",
+  "title": {
+    "en": "Whole card",
+    "es": "Tarjeta completa"
+  },
+  "what": {
+    "en": "Every test of the card.",
+    "es": "Todas las pruebas de la tarjeta."
+  },
+  "aircraft": "all",
+  "tests": "all",
+  "params": {}
+}

@@ -128,7 +128,7 @@ unqualified for full hardware acceptance.
 
 ### Flight-test battery
 
-[FT-05 card v5 baseline](flight-test/FT-05/README.md) records the eight-aircraft campaign and its validity/physical-evidence limits. Earlier [FT-01](flight-test/FT-01/README.md), [FT-03](flight-test/FT-03/README.md) and [FT-04](flight-test/FT-04/README.md) retain their original cards, source identities and results; compare only compatible tests and configurations. The [tool/card guide](../../research/flight-test/README.md) owns running and comparing campaigns.
+[FT-06 card v6 and benchmark plans, 2026-12-25](flight-test/FT-06/README.md) adds twelve character tests, configurable plans and the fleet report on all twenty fixed-wing aircraft. [FT-05 card v5 baseline](flight-test/FT-05/README.md) records the eight-aircraft campaign and its validity/physical-evidence limits. Earlier [FT-01](flight-test/FT-01/README.md), [FT-03](flight-test/FT-03/README.md) and [FT-04](flight-test/FT-04/README.md) retain their original cards, source identities and results; compare only compatible tests and configurations. The [tool/card guide](../../research/flight-test/README.md) owns running and comparing campaigns.
 
 [Twin Porter GTP-08/09 rate-moment repair, 2026-12-10](guaro3d-twin-porter/GTP-08-09-2026-12-10.md) records the first source-bound handling diagnosis, CG/ARP rate-moment correction, replay, selected cards and remaining native/physical gates.
 

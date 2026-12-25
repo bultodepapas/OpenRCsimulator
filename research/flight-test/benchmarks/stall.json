@@ -1,0 +1,25 @@
+{
+  "format": "openrc-flight-benchmark v1",
+  "title": {
+    "en": "Stall and low speed",
+    "es": "Pérdida y baja velocidad"
+  },
+  "what": {
+    "en": "How the aircraft warns, breaks, spins and recovers.",
+    "es": "Cómo avisa, rompe, entra en barrena y se recupera."
+  },
+  "aircraft": "all",
+  "tests": [
+    "stall_power_off",
+    "stall_power_on",
+    "slow_flight",
+    "stall_turning",
+    "stall_cross_controlled",
+    "stall_held",
+    "stall_inverted",
+    "spin",
+    "spin_inverted",
+    "flaps_effect"
+  ],
+  "params": {}
+}

@@ -1,0 +1,46 @@
+{
+  "format": "openrc-flight-benchmark v1",
+  "title": {
+    "en": "Aircraft character",
+    "es": "Carácter del avión"
+  },
+  "what": {
+    "en": "Everything the passport report reads: speeds, vertical, turns, stick feel, stall, knife-edge, inverted, lines, energy, stability and flaps.",
+    "es": "Todo lo que lee el informe: velocidades, vertical, giros, tacto de los mandos, pérdida, cuchillo, invertido, líneas, energía, estabilidad y flaps."
+  },
+  "aircraft": "all",
+  "tests": [
+    "trim_sweep",
+    "stall_power_off",
+    "vmax",
+    "modes",
+    "stall_power_on",
+    "throttle_response",
+    "hands_off",
+    "climb",
+    "glide",
+    "roll_rate",
+    "loop",
+    "knife_edge",
+    "inverted",
+    "spin",
+    "takeoff",
+    "landing",
+    "stall_turning",
+    "dive",
+    "vertical_climb",
+    "slow_flight",
+    "turn_gentle",
+    "turn_envelope",
+    "roll_feel",
+    "pitch_feel",
+    "knife_edge_no_rudder",
+    "trim_lines",
+    "decel",
+    "loop_entry",
+    "flaps_effect"
+  ],
+  "params": {},
+  "flaps": null,
+  "name": "character"
+}

@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="{{LANG}}"><head><meta charset="utf-8"><title>{{NAME}}</title>
+<meta name="claude:search" content="{{SEARCH}}">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#17130f);--ink:light-dark(#1b1613,#f3ece6);--soft:light-dark(#655c56,#b3a79e);--line:light-dark(#e4ddd7,#3a322c);--dim:light-dark(#b9afa8,#6d625a);--red:light-dark(#c41e2a,#f0575c);--band:light-dark(#b51823,#7d1019)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed","Arial Narrow",sans-serif;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(34px,5vw,52px);font-weight:700}h2{font-size:clamp(32px,4.4vw,46px);font-weight:700}h3{font-size:24px;font-weight:600;margin:32px 0 10px}
+.band{padding:clamp(26px,3.6vw,48px) max(5vw,16px)}.in{max-width:1240px;margin:auto}
+.top{background:var(--band);color:#fff}.top p{max-width:66ch;margin:10px 0 22px}
+.speeds{display:grid;gap:2px}
+.speeds button{display:grid;grid-template-columns:minmax(0,13em) minmax(0,1fr);gap:12px;align-items:center;min-height:30px;padding:3px 6px;border:0;border-radius:4px;background:none;color:#fff;font:inherit;font-size:15px;text-align:start;cursor:pointer}
+.speeds button:hover,.speeds button[aria-pressed=true]{background:#0003}.speeds button[aria-pressed=true]{font-weight:600}
+.speeds span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.track{position:relative;height:22px}.track i{position:absolute;top:5px;height:12px;border-radius:2px;background:#fff}.track i.dive{background:#fff6;border-radius:0 4px 4px 0}
+.track b{position:absolute;top:0;font-size:13px;line-height:22px;font-weight:600;white-space:nowrap;padding-inline-start:6px;font-variant-numeric:tabular-nums}
+.pick{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:22px}
+select{font:inherit;font-size:16px;min-height:44px;padding:0 12px;border:1px solid var(--dim);border-radius:6px;background:var(--bg);color:var(--ink);max-width:100%}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}.top :focus-visible{outline-color:#fff}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 48px}@media(max-width:820px){.two{grid-template-columns:minmax(0,1fr)}}
+.note{color:var(--soft);margin:0 0 8px;font-size:15px}
+.strip{display:grid;grid-template-columns:minmax(0,1fr) auto;font-size:15px;margin-bottom:6px}.strip b{font-variant-numeric:tabular-nums}
+.strip svg{grid-column:1/-1;display:block;width:100%;height:22px}
+.ps{display:block;width:100%;height:330px}
+svg text{fill:var(--soft);font:13px Barlow,sans-serif}
+dl{margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:18px 40px}dt{font-weight:600;color:var(--red)}dd{margin:0}
+.numbers{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:0 40px;font-size:15px}.numbers div{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--line)}.numbers b{white-space:nowrap;font-weight:600;font-variant-numeric:tabular-nums}
+table{border-collapse:collapse;width:100%;font-size:15px}th,td{padding:7px 10px 7px 0;border-bottom:1px solid var(--line);text-align:start;font-weight:400;vertical-align:bottom}
+td{text-align:end;font-variant-numeric:tabular-nums;white-space:nowrap}thead th{font-weight:600;color:var(--soft);text-align:end}thead th:first-child{text-align:start}
+.scroll{overflow-x:auto}.fleet .name{position:sticky;inset-inline-start:0;background:var(--bg);font-weight:600}.fleet tr[aria-current=true] th,.fleet tr[aria-current=true] td{color:var(--red)}
+ul{padding-inline-start:20px;margin:0}footer{color:var(--soft);font-size:15px}
+#tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--bg);font-size:14px;line-height:1.35;padding:6px 10px;border-radius:5px;z-index:5;max-width:260px}
+@media(max-width:600px){.speeds button{grid-template-columns:minmax(0,8.5em) minmax(0,1fr);gap:8px;font-size:14px;min-height:36px}.speeds span:first-child{white-space:normal;line-height:1.2}.fleet .name{width:36vw}.fleet table{font-size:14px}}
+</style></head><body>
+<header class="band top"><div class="in"><h1>{{TITLE}}</h1><p>{{LEAD}}</p><div class="speeds" id="speeds"></div></div></header>
+<main><div class="band"><div class="in"><div class="pick"><label for="plane">{{PICK}}</label><select id="plane"></select></div>{{SECTIONS}}</div></div>
+<div class="band fleet" style="padding-top:0"><div class="in"><h2>{{FLEET}}</h2><p class="note" style="margin:10px 0 14px">{{FLEETNOTE}}</p><div class="scroll"><table><thead><tr><th scope="col" class="name">{{PLANE}}</th>{{HEAD}}</tr></thead><tbody>{{BODY}}</tbody></table></div></div></div></main>
+<footer class="band" style="padding-top:0"><div class="in">{{FOOT}}</div></footer>
+<div id="tip" hidden></div>
+<script type="application/json" id="data">{{DATA}}</script>
+<script>{
+const D=JSON.parse(document.getElementById('data').textContent),F=D.fleet,es=D.lang==='es',$=q=>document.querySelector(q);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const n=(x,d=0)=>x==null?'–':x.toLocaleString(es?'es-ES':'en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const tip=$('#tip'),show=(e,t)=>{tip.textContent=t;tip.hidden=false;const r=tip.getBoundingClientRect();tip.style.left=Math.max(8,Math.min(innerWidth-r.width-8,e.clientX+14))+'px';tip.style.top=Math.max(8,e.clientY-r.height-12)+'px'},hide=()=>tip.hidden=true;
+let now=null;
+const top=Math.max(...F.map(f=>f.dive_kmh||f.top_kmh||0))*1.16||1,pc=x=>100*x/top;
+$('#speeds').innerHTML=F.map(f=>{const a=f.stall_kmh,b=f.top_kmh,c=f.dive_kmh,end=c||b;return`<button data-id="${esc(f.id)}"><span>${esc(f.name)}</span><span class="track">${a&&b?`<i style="left:${pc(a)}%;width:${pc(b-a)}%"></i>`:''}${b&&c>b?`<i class="dive" style="left:calc(${pc(b)}% + 2px);width:calc(${pc(c-b)}% - 2px)"></i>`:''}${end?`<b style="left:${pc(end)}%">${n(end)}</b>`:''}</span></button>`}).join('');
+for(const b of document.querySelectorAll('#speeds button')){const f=F.find(x=>x.id===b.dataset.id);b.onpointermove=e=>show(e,es?`Pérdida ${n(f.stall_kmh)}, máxima ${n(f.top_kmh)}, picado ${n(f.dive_kmh)} km/h`:`Stall ${n(f.stall_kmh)}, top ${n(f.top_kmh)}, dive ${n(f.dive_kmh)} km/h`);b.onpointerleave=hide;b.onclick=()=>pick(f.id,true)}
+$('#plane').innerHTML=F.map(f=>`<option value="${esc(f.id)}">${esc(f.name)}</option>`).join('');$('#plane').onchange=e=>pick(e.target.value);
+function strips(box,f){box.innerHTML=D.strips.map((s,i)=>`<div class="strip"><span>${esc(s.label)}</span><b>${n(f[s.key],s.digits)+(f[s.key]==null?'':' '+esc(s.unit))}</b><svg data-i="${i}"></svg></div>`).join('');
+ for(const v of box.querySelectorAll('svg')){const s=D.strips[v.dataset.i],has=F.filter(x=>x[s.key]!=null),W=v.clientWidth||300,lo=Math.min(...has.map(x=>x[s.key])),hi=Math.max(...has.map(x=>x[s.key])),X=x=>8+(W-16)*(hi>lo?(x-lo)/(hi-lo):.5);
+  v.innerHTML=`<line x1="8" x2="${W-8}" y1="11" y2="11" style="stroke:var(--line)"/>`+[...has.filter(x=>x!==f),...has.filter(x=>x===f)].map(x=>`<circle cx="${X(x[s.key])}" cy="11" r="${x===f?7:4}" style="fill:var(${x===f?'--red':'--dim'});stroke:var(--bg);stroke-width:2"/>`).join('');
+  v.onpointermove=e=>{const px=e.clientX-v.getBoundingClientRect().left,x=has.reduce((a,b)=>Math.abs(X(b[s.key])-px)<Math.abs(X(a[s.key])-px)?b:a,has[0]);if(x)show(e,`${x.name}: ${n(x[s.key],s.digits)} ${s.unit}`)};v.onpointerleave=hide}}
+function power(v,f){const all=F.filter(x=>x.ps.length>3);if(!f.ps.length){v.innerHTML='<text x="0" y="20">–</text>';return}
+ const W=v.clientWidth||400,H=330,L=40,R=12,T=26,B=34,xm=Math.max(...all.flatMap(x=>x.ps.map(p=>p[0]*3.6))),ym=Math.max(...all.flatMap(x=>x.ps.map(p=>p[1]))),X=x=>L+(W-L-R)*x/xm,Y=y=>H-B-(H-T-B)*Math.max(0,y)/ym,step=m=>[1,2,5,10,20,50,100].find(s=>m/s<=6)||200,d=p=>p.map((q,i)=>(i?'L':'M')+X(q[0]*3.6).toFixed(1)+' '+Y(q[1]).toFixed(1)).join('');
+ let g='';const sy=step(ym),sx=step(xm);for(let y=0;y<=ym;y+=sy)g+=`<line x1="${L}" x2="${W-R}" y1="${Y(y)}" y2="${Y(y)}" style="stroke:var(--line)"/><text x="${L-8}" y="${Y(y)+4}" text-anchor="end">${n(y)}</text>`;for(let x=0;x<=xm;x+=sx)g+=`<text x="${X(x)}" y="${H-14}" text-anchor="middle">${n(x)}</text>`;
+ const best=f.ps.reduce((a,b)=>b[1]>a[1]?b:a);
+ v.innerHTML=g+`<text x="0" y="14">m/s</text><text x="${W-R}" y="${H-1}" text-anchor="end">km/h</text>`+all.filter(x=>x!==f).map(x=>`<path d="${d(x.ps)}" fill="none" style="stroke:var(--dim);stroke-opacity:.45;stroke-width:1.25"/>`).join('')+`<path d="${d(f.ps)}" fill="none" stroke-linecap="round" stroke-linejoin="round" style="stroke:var(--red);stroke-width:3"/><circle cx="${X(best[0]*3.6)}" cy="${Y(best[1])}" r="5" style="fill:var(--red);stroke:var(--bg);stroke-width:2"/><line class="cross" y1="${T}" y2="${H-B}" style="stroke:var(--soft)" visibility="hidden"/>`;
+ const c=v.querySelector('.cross');v.onpointermove=e=>{const px=e.clientX-v.getBoundingClientRect().left,p=f.ps.reduce((a,b)=>Math.abs(X(b[0]*3.6)-px)<Math.abs(X(a[0]*3.6)-px)?b:a);c.setAttribute('x1',X(p[0]*3.6));c.setAttribute('x2',X(p[0]*3.6));c.setAttribute('visibility','visible');show(e,es?`A ${n(p[0]*3.6)} km/h podría subir a ${n(p[1],1)} m/s`:`At ${n(p[0]*3.6)} km/h it could climb at ${n(p[1],1)} m/s`)};v.onpointerleave=()=>{hide();c.setAttribute('visibility','hidden')}}
+function pick(id,go){now=id;for(const s of document.querySelectorAll('.plane')){s.hidden=s.dataset.id!==id;if(!s.hidden)draw(s)}for(const b of document.querySelectorAll('#speeds button'))b.setAttribute('aria-pressed',b.dataset.id===id);for(const r of document.querySelectorAll('.fleet tbody tr'))r.setAttribute('aria-current',r.dataset.id===id);$('#plane').value=id;if(go)$('.pick').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});try{history.replaceState(null,'','#'+id)}catch{}}
+function draw(s){const f=F.find(x=>x.id===s.dataset.id);strips(s.querySelector('.strips'),f);power(s.querySelector('.ps'),f)}
+const known=()=>F.find(f=>'#'+f.id===location.hash);addEventListener('hashchange',()=>{const f=known();if(f&&f.id!==now)pick(f.id)});
+pick((known()||F[0]).id);
+let w=innerWidth;addEventListener('resize',()=>{if(innerWidth!==w){w=innerWidth;const s=document.querySelector('.plane:not([hidden])');if(s)draw(s)}});
+}</script></body></html>

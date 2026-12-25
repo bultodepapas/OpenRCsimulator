@@ -24,6 +24,7 @@ Choose a tool before writing ad-hoc test or debug code. Read the linked contract
 | Task | Entry point / contract |
 | --- | --- |
 | Direct flight, weather or headless trace | [Launch flags](shared.md#launch-flags) and [trace validation](physics.md#headless-trace-checks). |
+| Understand an aircraft: speeds, rolls, loops, stall, knife-edge, dive | [Benchmark plans](../../research/flight-test/README.md#benchmarks-understand-an-aircraft): `research/flight-test/bench.py`; configurable, with a plain-language report. |
 | Aircraft handling comparison | [Flight-test battery](physics.md#flight-test-battery); match baseline/candidate aircraft and case sets. |
 | Aircraft data or generated assets | [Source pipelines](physics.md#aircraft-data-and-generators); edit the owner, regenerate, then `--check`. |
 | Flight feel, exact replay or candidate replay | [Flight logs](../FLIGHT-LOGGING.md); preserve a baseline and the same input tape. |

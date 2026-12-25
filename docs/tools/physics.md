@@ -6,6 +6,8 @@ Use these tools to change, measure and compare simulated behavior. A software re
 
 The [flight-test card](../../research/flight-test/README.md) exercises fixed-wing session behavior and reports pilot validity and aircraft response. For fixed-wing tuning, first preserve an `.orfl` baseline and verify exact replay under the [flight logging workflow](#flight-log-and-replay). The card supplies complementary evidence; changes to input conditioning also need the affected controller and live-flight checks below.
 
+To understand one aircraft or compare the fleet in plain language, run a [benchmark plan](../../research/flight-test/README.md#benchmarks-understand-an-aircraft) with `python3 research/flight-test/bench.py`. Its report is a reading of the same card.
+
 Freeze the baseline source and engine before editing. Use a separate full source checkout for the candidate, starting from the same snapshot, then change one owning source and regenerate its outputs there. Preserve the app, adjacent assets, card/runner files, configuration and identity of both snapshots. A detached checkout at `HEAD` does not include uncommitted changes unless they are deliberately copied into it. Import each app copy before running Godot. The [FT-04 record](../research/flight-test/FT-04/README.md) explains why comparisons on a moving shared tree can attribute unrelated changes to the candidate.
 
 From the frozen baseline checkout, use the same card runner and engine for both flights. Replace the two placeholders and use fresh output paths:

@@ -1,0 +1,672 @@
+{
+  "card": "ft-card-v6",
+  "commit": "1a1cb39c0a8320c9532eb351de1c79fc737726a3",
+  "dirty_paths": [
+    "research/flight-test/README.md",
+    "research/flight-test/compare.py",
+    "research/flight-test/flight_test.gd",
+    "research/flight-test/run.py",
+    "research/flight-test/bench.py",
+    "research/flight-test/benchmarks/",
+    "research/flight-test/card_character.gd",
+    "research/flight-test/character.py",
+    "research/flight-test/report.html",
+    "research/flight-test/test_bench.py"
+  ],
+  "godot": "4.8.beta2.official.cafc17a19",
+  "app": "app",
+  "data_override": null,
+  "physics_backend": "native",
+  "explicit_backend": true,
+  "only": "trim_sweep,stall_power_off,vmax,modes,stall_power_on,throttle_response,hands_off,climb,glide,roll_rate,loop,knife_edge,inverted,spin,takeoff,landing,stall_turning,dive,vertical_climb,slow_flight,turn_gentle,turn_envelope,roll_feel,pitch_feel,knife_edge_no_rudder,trim_lines,decel,loop_entry,flaps_effect",
+  "aircraft": {
+    "jensen-das-ugly-stik-60": {
+      "exit": 0,
+      "script_errors": 0,
+      "valid_tests": 28,
+      "tests": 29,
+      "backend": {
+        "requested": "native",
+        "actual": {
+          "backend": "native",
+          "backend_version": "openrc-native-kernel-stage-v2",
+          "abi_version": 2,
+          "binary_sha256": "59551dfb47559b9325e899bd11186ae7f35eea312c3e8d72f559f0865b2ed132",
+          "source_sha256": "e1df0c6cabc9f893b7e222d9f07ba7bb0675f3a784a4355723266bc55887a398",
+          "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45"
+        },
+        "accepted_ticks": 172229,
+        "native_ticks": 172229
+      },
+      "data_file": "data/aircraft/jensen_ugly_stik_60.json",
+      "data_sha256": "6fe43754d02732cba69e1de33cd013ec36e36ba2a86818d2a429c97244fc62f5",
+      "data_file_sha256_after": "6fe43754d02732cba69e1de33cd013ec36e36ba2a86818d2a429c97244fc62f5",
+      "data_identity_matches": true,
+      "wall_s": 56.171
+    },
+    "stik-glow-61fx-2t": {
+      "exit": 0,
+      "script_errors": 0,
+      "valid_tests": 27,
+      "tests": 29,
+      "backend": {
+        "requested": "native",
+        "actual": {
+          "backend": "native",
+          "backend_version": "openrc-native-kernel-stage-v2",
+          "abi_version": 2,
+          "binary_sha256": "59551dfb47559b9325e899bd11186ae7f35eea312c3e8d72f559f0865b2ed132",
+          "source_sha256": "e1df0c6cabc9f893b7e222d9f07ba7bb0675f3a784a4355723266bc55887a398",
+          "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45"
+        },
+        "accepted_ticks": 179134,
+        "native_ticks": 179134
+      },
+      "data_file": "data/aircraft/stik_glow_61fx_2t.json",
+      "data_sha256": "6fcd0ffd19e76aaf70ad31eb4b7a7473cc0aa8537e12ccbc64916c2238ac3570",
+      "data_file_sha256_after": "6fcd0ffd19e76aaf70ad31eb4b7a7473cc0aa8537e12ccbc64916c2238ac3570",
+      "data_identity_matches": true,
+      "wall_s": 110.858
+    },
+    "stik-glow-55ax-2t": {
+      "exit": 0,
+      "script_errors": 0,
+      "valid_tests": 25,
+      "tests": 29,
+      "backend": {
+        "requested": "native",
+        "actual": {
+          "backend": "native",
+          "backend_version": "openrc-native-kernel-stage-v2",
+          "abi_version": 2,
+          "binary_sha256": "59551dfb47559b9325e899bd11186ae7f35eea312c3e8d72f559f0865b2ed132",
+          "source_sha256": "e1df0c6cabc9f893b7e222d9f07ba7bb0675f3a784a4355723266bc55887a398",
+          "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45"
+        },
+        "accepted_ticks": 176000,
+        "native_ticks": 176000
+      },
+      "data_file": "data/aircraft/stik_glow_55ax_2t.json",
+      "data_sha256": "0cedc1f81009cdd422e03277fc32a158647b63ed0516b00f79a806803afc334a",
+      "data_file_sha256_after": "0cedc1f81009cdd422e03277fc32a158647b63ed0516b00f79a806803afc334a",
+      "data_identity_matches": true,
+      "wall_s": 109.55
+    },
+    "stik-glow-fs64v-4t": {
+      "exit": 0,
+      "script_errors": 0,
+      "valid_tests": 28,
+      "tests": 29,
+      "backend": {
+        "requested": "native",
+        "actual": {
+          "backend": "native",
+          "backend_version": "openrc-native-kernel-stage-v2",
+          "abi_version": 2,
+          "binary_sha256": "59551dfb47559b9325e899bd11186ae7f35eea312c3e8d72f559f0865b2ed132",
+          "source_sha256": "e1df0c6cabc9f893b7e222d9f07ba7bb0675f3a784a4355723266bc55887a398",
+          "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45"
+        },
+        "accepted_ticks": 173013,
+        "native_ticks": 173013
+      },
+      "data_file": "data/aircraft/stik_glow_fs64v_4t.json",
+      "data_sha256": "62472a3cc6daff8b4d79ecd104011eae8ac0578041955c65595fbac88ac3b929",
+      "data_file_sha256_after": "62472a3cc6daff8b4d79ecd104011eae8ac0578041955c65595fbac88ac3b929",
+      "data_identity_matches": true,
+      "wall_s": 104.718
+    },
+    "stik-electric-6s": {
+      "exit": 0,
+      "script_errors": 0,
+      "valid_tests": 28,
+      "tests": 29,
+      "backend": {
+        "requested": "native",
+        "actual": {
+          "backend": "native",
+          "backend_version": "openrc-native-kernel-stage-v2",
+          "abi_version": 2,
+          "binary_sha256": "59551dfb47559b9325e899bd11186ae7f35eea312c3e8d72f559f0865b2ed132",
+          "source_sha256": "e1df0c6cabc9f893b7e222d9f07ba7bb0675f3a784a4355723266bc55887a398",
+          "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45"
+        },
+        "accepted_ticks": 169895,
+        "native_ticks": 169895
+      },
+      "data_file": "data/aircraft/stik_electric_6s.json",
+      "data_sha256": "d71e782f1cd705a639eeaa899a2d36a3eca773961bacea0d3c7ecf342e4dccd4",
+      "data_file_sha256_after": "d71e782f1cd705a639eeaa899a2d36a3eca773961bacea0d3c7ecf342e4dccd4",
+      "data_identity_matches": true,
+      "wall_s": 72.352
+    },
+    "gp-extra-300s-60": {
+      "exit": 0,
+      "script_errors": 0,
+      "valid_tests": 28,
+      "tests": 29,
+      "backend": {
+        "requested": "native",
+        "actual": {
+          "backend": "native",
+          "backend_version": "openrc-native-kernel-stage-v2",
+          "abi_version": 2,
+          "binary_sha256": "59551dfb47559b9325e899bd11186ae7f35eea312c3e8d72f559f0865b2ed132",
+          "source_sha256": "e1df0c6cabc9f893b7e222d9f07ba7bb0675f3a784a4355723266bc55887a398",
+          "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45"
+        },
+        "accepted_ticks": 177514,
+        "native_ticks": 177514
+      },
+      "data_file": "data/aircraft/gp_extra_300s_60.json",
+      "data_sha256": "8aa2973d08e9e42bb8a1227225802cb4c3fbaddb76ab0467e618b9edad4dfba0",
+      "data_file_sha256_after": "8aa2973d08e9e42bb8a1227225802cb4c3fbaddb76ab0467e618b9edad4dfba0",
+      "data_identity_matches": true,
+      "wall_s": 105.561
+    },
+    "extra-300-electric": {
+      "exit": 0,
+      "script_errors": 0,
+      "valid_tests": 28,
+      "tests": 29,
+      "backend": {
+        "requested": "native",
+        "actual": {
+          "backend": "native",
+          "backend_version": "openrc-native-kernel-stage-v2",
+          "abi_version": 2,
+          "binary_sha256": "59551dfb47559b9325e899bd11186ae7f35eea312c3e8d72f559f0865b2ed132",
+          "source_sha256": "e1df0c6cabc9f893b7e222d9f07ba7bb0675f3a784a4355723266bc55887a398",
+          "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45"
+        },
+        "accepted_ticks": 163778,
+        "native_ticks": 163778
+      },
+      "data_file": "data/aircraft/extra_300_electric.json",
+      "data_sha256": "b2d1b0a7791a0c3a5b4c269315f82310c3abaa3550bd14ffef742949079cb502",
+      "data_file_sha256_after": "b2d1b0a7791a0c3a5b4c269315f82310c3abaa3550bd14ffef742949079cb502",
+      "data_identity_matches": true,
+      "wall_s": 69.749
+    },
+    "big-gasser-123": {
+      "exit": 0,
+      "script_errors": 0,
+      "valid_tests": 27,
+      "tests": 29,
+      "backend": {
+        "requested": "native",
+        "actual": {
+          "backend": "native",
+          "backend_version": "openrc-native-kernel-stage-v2",
+          "abi_version": 2,
+          "binary_sha256": "59551dfb47559b9325e899bd11186ae7f35eea312c3e8d72f559f0865b2ed132",
+          "source_sha256": "e1df0c6cabc9f893b7e222d9f07ba7bb0675f3a784a4355723266bc55887a398",
+          "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45"
+        },
+        "accepted_ticks": 173737,
+        "native_ticks": 173737
+      },
+      "data_file": "data/aircraft/big_gasser_123.json",
+      "data_sha256": "ebb101470d3a26cbff18fbb3cfdf440a26c730e2332bfc5f66bcae20421eefa3",
+      "data_file_sha256_after": "ebb101470d3a26cbff18fbb3cfdf440a26c730e2332bfc5f66bcae20421eefa3",
+      "data_identity_matches": true,
+      "wall_s": 90.749
+    },
+    "mega-stick": {
+      "exit": 0,
+      "script_errors": 0,
+      "valid_tests": 26,
+      "tests": 29,
+      "backend": {
+        "requested": "native",
+        "actual": {
+          "backend": "native",
+          "backend_version": "openrc-native-kernel-stage-v2",
+          "abi_version": 2,
+          "binary_sha256": "59551dfb47559b9325e899bd11186ae7f35eea312c3e8d72f559f0865b2ed132",
+          "source_sha256": "e1df0c6cabc9f893b7e222d9f07ba7bb0675f3a784a4355723266bc55887a398",
+          "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45"
+        },
+        "accepted_ticks": 176590,
+        "native_ticks": 176590
+      },
+      "data_file": "data/aircraft/mega_stick.json",
+      "data_sha256": "7d0c27d7ae56d1402acb4c2f1eb287629811042f4ae5192cebb66c8a8cad416c",
+      "data_file_sha256_after": "7d0c27d7ae56d1402acb4c2f1eb287629811042f4ae5192cebb66c8a8cad416c",
+      "data_identity_matches": true,
+      "wall_s": 94.757
+    },
+    "mega-stick-low-wing": {
+      "exit": 0,
+      "script_errors": 0,
+      "valid_tests": 25,
+      "tests": 29,
+      "backend": {
+        "requested": "native",
+        "actual": {
+          "backend": "native",
+          "backend_version": "openrc-native-kernel-stage-v2",
+          "abi_version": 2,
+          "binary_sha256": "59551dfb47559b9325e899bd11186ae7f35eea312c3e8d72f559f0865b2ed132",
+          "source_sha256": "e1df0c6cabc9f893b7e222d9f07ba7bb0675f3a784a4355723266bc55887a398",
+          "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45"
+        },
+        "accepted_ticks": 177165,
+        "native_ticks": 177165
+      },
+      "data_file": "data/aircraft/mega_stick_low_wing.json",
+      "data_sha256": "355dcb8b5eaac5752c78cac62edb7f4e5575f7a8686a811d3b319bf304efb03f",
+      "data_file_sha256_after": "355dcb8b5eaac5752c78cac62edb7f4e5575f7a8686a811d3b319bf304efb03f",
+      "data_identity_matches": true,
+      "wall_s": 95.897
+    },
+    "mega-stick-forward-sweep": {
+      "exit": 0,
+      "script_errors": 0,
+      "valid_tests": 25,
+      "tests": 29,
+      "backend": {
+        "requested": "native",
+        "actual": {
+          "backend": "native",
+          "backend_version": "openrc-native-kernel-stage-v2",
+          "abi_version": 2,
+          "binary_sha256": "59551dfb47559b9325e899bd11186ae7f35eea312c3e8d72f559f0865b2ed132",
+          "source_sha256": "e1df0c6cabc9f893b7e222d9f07ba7bb0675f3a784a4355723266bc55887a398",
+          "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45"
+        },
+        "accepted_ticks": 175914,
+        "native_ticks": 175914
+      },
+      "data_file": "data/aircraft/mega_stick_forward_sweep.json",
+      "data_sha256": "782b47dd3dbccf160649ca398ca4a433e09016dfc6ab0a1927370e3fc020c26f",
+      "data_file_sha256_after": "782b47dd3dbccf160649ca398ca4a433e09016dfc6ab0a1927370e3fc020c26f",
+      "data_identity_matches": true,
+      "wall_s": 94.581
+    },
+    "mega-stick-aft-sweep": {
+      "exit": 0,
+      "script_errors": 0,
+      "valid_tests": 25,
+      "tests": 29,
+      "backend": {
+        "requested": "native",
+        "actual": {
+          "backend": "native",
+          "backend_version": "openrc-native-kernel-stage-v2",
+          "abi_version": 2,
+          "binary_sha256": "59551dfb47559b9325e899bd11186ae7f35eea312c3e8d72f559f0865b2ed132",
+          "source_sha256": "e1df0c6cabc9f893b7e222d9f07ba7bb0675f3a784a4355723266bc55887a398",
+          "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45"
+        },
+        "accepted_ticks": 178455,
+        "native_ticks": 178455
+      },
+      "data_file": "data/aircraft/mega_stick_aft_sweep.json",
+      "data_sha256": "e7def3e470b89767d8536ebd04a9405b4dea8d02834ab667b38ac1a5a05f776b",
+      "data_file_sha256_after": "e7def3e470b89767d8536ebd04a9405b4dea8d02834ab667b38ac1a5a05f776b",
+      "data_identity_matches": true,
+      "wall_s": 96.727
+    },
+    "mega-stick-glider": {
+      "exit": 0,
+      "script_errors": 0,
+      "valid_tests": 24,
+      "tests": 29,
+      "backend": {
+        "requested": "native",
+        "actual": {
+          "backend": "native",
+          "backend_version": "openrc-native-kernel-stage-v2",
+          "abi_version": 2,
+          "binary_sha256": "59551dfb47559b9325e899bd11186ae7f35eea312c3e8d72f559f0865b2ed132",
+          "source_sha256": "e1df0c6cabc9f893b7e222d9f07ba7bb0675f3a784a4355723266bc55887a398",
+          "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45"
+        },
+        "accepted_ticks": 180698,
+        "native_ticks": 180698
+      },
+      "data_file": "data/aircraft/mega_stick_glider.json",
+      "data_sha256": "8dc4a5b335bcde549a635d8793727380d8fef9faab287066bce0b62e1a05cba1",
+      "data_file_sha256_after": "8dc4a5b335bcde549a635d8793727380d8fef9faab287066bce0b62e1a05cba1",
+      "data_identity_matches": true,
+      "wall_s": 97.003
+    },
+    "mega-stick-biplane": {
+      "exit": 0,
+      "script_errors": 0,
+      "valid_tests": 25,
+      "tests": 29,
+      "backend": {
+        "requested": "native",
+        "actual": {
+          "backend": "native",
+          "backend_version": "openrc-native-kernel-stage-v2",
+          "abi_version": 2,
+          "binary_sha256": "59551dfb47559b9325e899bd11186ae7f35eea312c3e8d72f559f0865b2ed132",
+          "source_sha256": "e1df0c6cabc9f893b7e222d9f07ba7bb0675f3a784a4355723266bc55887a398",
+          "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45"
+        },
+        "accepted_ticks": 177511,
+        "native_ticks": 177511
+      },
+      "data_file": "data/aircraft/mega_stick_biplane.json",
+      "data_sha256": "3021976953a6d50a3e75efe6e077a770eef0f9e0a4d5d4ead1dc0bb4c6879d52",
+      "data_file_sha256_after": "3021976953a6d50a3e75efe6e077a770eef0f9e0a4d5d4ead1dc0bb4c6879d52",
+      "data_identity_matches": true,
+      "wall_s": 95.969
+    },
+    "guaro3d-twin-porter": {
+      "exit": 0,
+      "script_errors": 0,
+      "valid_tests": 26,
+      "tests": 29,
+      "backend": {
+        "requested": "native",
+        "actual": {
+          "backend": "native",
+          "backend_version": "openrc-native-kernel-stage-v2",
+          "abi_version": 2,
+          "binary_sha256": "59551dfb47559b9325e899bd11186ae7f35eea312c3e8d72f559f0865b2ed132",
+          "source_sha256": "e1df0c6cabc9f893b7e222d9f07ba7bb0675f3a784a4355723266bc55887a398",
+          "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45"
+        },
+        "accepted_ticks": 161846,
+        "native_ticks": 161846
+      },
+      "data_file": "data/aircraft/guaro3d_twin_porter.json",
+      "data_sha256": "b3f3a2ab422c51364790ada2017a09281cc950c8ccd3d218ed152afe507ab876",
+      "data_file_sha256_after": "b3f3a2ab422c51364790ada2017a09281cc950c8ccd3d218ed152afe507ab876",
+      "data_identity_matches": true,
+      "wall_s": 64.437
+    },
+    "p51d-mustang-120": {
+      "exit": 0,
+      "script_errors": 0,
+      "valid_tests": 29,
+      "tests": 29,
+      "backend": {
+        "requested": "native",
+        "actual": {
+          "backend": "native",
+          "backend_version": "openrc-native-kernel-stage-v2",
+          "abi_version": 2,
+          "binary_sha256": "59551dfb47559b9325e899bd11186ae7f35eea312c3e8d72f559f0865b2ed132",
+          "source_sha256": "e1df0c6cabc9f893b7e222d9f07ba7bb0675f3a784a4355723266bc55887a398",
+          "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45"
+        },
+        "accepted_ticks": 212557,
+        "native_ticks": 212557
+      },
+      "data_file": "data/aircraft/p51d_mustang_120.json",
+      "data_sha256": "039b62f2f9f0c0089bfc6fe00c925df3bf7d321b407211a639418c09782ec00c",
+      "data_file_sha256_after": "039b62f2f9f0c0089bfc6fe00c925df3bf7d321b407211a639418c09782ec00c",
+      "data_identity_matches": true,
+      "wall_s": 113.075
+    },
+    "f4u-corsair-250": {
+      "exit": 0,
+      "script_errors": 0,
+      "valid_tests": 28,
+      "tests": 29,
+      "backend": {
+        "requested": "native",
+        "actual": {
+          "backend": "native",
+          "backend_version": "openrc-native-kernel-stage-v2",
+          "abi_version": 2,
+          "binary_sha256": "59551dfb47559b9325e899bd11186ae7f35eea312c3e8d72f559f0865b2ed132",
+          "source_sha256": "e1df0c6cabc9f893b7e222d9f07ba7bb0675f3a784a4355723266bc55887a398",
+          "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45"
+        },
+        "accepted_ticks": 215975,
+        "native_ticks": 215975
+      },
+      "data_file": "data/aircraft/f4u_corsair_250.json",
+      "data_sha256": "b127ebac4381299268e22f21a1b632aafd429d76f1033f9359e1b4bf17dd7e1d",
+      "data_file_sha256_after": "b127ebac4381299268e22f21a1b632aafd429d76f1033f9359e1b4bf17dd7e1d",
+      "data_identity_matches": true,
+      "wall_s": 118.843
+    },
+    "sebart-avanti-s-a200-p100rx": {
+      "exit": 0,
+      "script_errors": 0,
+      "valid_tests": 29,
+      "tests": 29,
+      "backend": {
+        "requested": "native",
+        "actual": {
+          "backend": "native",
+          "backend_version": "openrc-native-kernel-stage-v2",
+          "abi_version": 2,
+          "binary_sha256": "59551dfb47559b9325e899bd11186ae7f35eea312c3e8d72f559f0865b2ed132",
+          "source_sha256": "e1df0c6cabc9f893b7e222d9f07ba7bb0675f3a784a4355723266bc55887a398",
+          "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45"
+        },
+        "accepted_ticks": 213755,
+        "native_ticks": 213755
+      },
+      "data_file": "data/aircraft/sebart_avanti_s_a200.json",
+      "data_sha256": "d565ef5968bbfc554dce5286c8963254bcea53d3cc1aed9b4d8f1085c424e189",
+      "data_file_sha256_after": "d565ef5968bbfc554dce5286c8963254bcea53d3cc1aed9b4d8f1085c424e189",
+      "data_identity_matches": true,
+      "wall_s": 109.064
+    },
+    "turbo-lumber-evolution": {
+      "exit": 0,
+      "script_errors": 0,
+      "valid_tests": 27,
+      "tests": 29,
+      "backend": {
+        "requested": "native",
+        "actual": {
+          "backend": "native",
+          "backend_version": "openrc-native-kernel-stage-v2",
+          "abi_version": 2,
+          "binary_sha256": "59551dfb47559b9325e899bd11186ae7f35eea312c3e8d72f559f0865b2ed132",
+          "source_sha256": "e1df0c6cabc9f893b7e222d9f07ba7bb0675f3a784a4355723266bc55887a398",
+          "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45"
+        },
+        "accepted_ticks": 170292,
+        "native_ticks": 170292
+      },
+      "data_file": "data/aircraft/turbo_lumber_evolution.json",
+      "data_sha256": "6d79632ce5bfbc7ded4f1047b2daef2169ae68354f7bef80c462475a74b15e2c",
+      "data_file_sha256_after": "6d79632ce5bfbc7ded4f1047b2daef2169ae68354f7bef80c462475a74b15e2c",
+      "data_identity_matches": true,
+      "wall_s": 71.809
+    },
+    "moonrunner-x99": {
+      "exit": 0,
+      "script_errors": 0,
+      "valid_tests": 25,
+      "tests": 29,
+      "backend": {
+        "requested": "native",
+        "actual": {
+          "backend": "native",
+          "backend_version": "openrc-native-kernel-stage-v2",
+          "abi_version": 2,
+          "binary_sha256": "59551dfb47559b9325e899bd11186ae7f35eea312c3e8d72f559f0865b2ed132",
+          "source_sha256": "e1df0c6cabc9f893b7e222d9f07ba7bb0675f3a784a4355723266bc55887a398",
+          "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45"
+        },
+        "accepted_ticks": 152719,
+        "native_ticks": 152719
+      },
+      "data_file": "data/aircraft/moonrunner_x99.json",
+      "data_sha256": "63f5888c5e5a3d2fd06dead1f8f2f2e5b84d7f2524519744ae58fa1ac6b77116",
+      "data_file_sha256_after": "63f5888c5e5a3d2fd06dead1f8f2f2e5b84d7f2524519744ae58fa1ac6b77116",
+      "data_identity_matches": true,
+      "wall_s": 59.137
+    }
+  },
+  "jobs": 4,
+  "batch_size": 1,
+  "processes": [
+    {
+      "aircraft": [
+        "jensen-das-ugly-stik-60"
+      ],
+      "wall_s": 56.171,
+      "exit": 0,
+      "script_errors": 0
+    },
+    {
+      "aircraft": [
+        "stik-glow-61fx-2t"
+      ],
+      "wall_s": 110.858,
+      "exit": 0,
+      "script_errors": 0
+    },
+    {
+      "aircraft": [
+        "stik-glow-55ax-2t"
+      ],
+      "wall_s": 109.55,
+      "exit": 0,
+      "script_errors": 0
+    },
+    {
+      "aircraft": [
+        "stik-glow-fs64v-4t"
+      ],
+      "wall_s": 104.718,
+      "exit": 0,
+      "script_errors": 0
+    },
+    {
+      "aircraft": [
+        "stik-electric-6s"
+      ],
+      "wall_s": 72.352,
+      "exit": 0,
+      "script_errors": 0
+    },
+    {
+      "aircraft": [
+        "gp-extra-300s-60"
+      ],
+      "wall_s": 105.561,
+      "exit": 0,
+      "script_errors": 0
+    },
+    {
+      "aircraft": [
+        "extra-300-electric"
+      ],
+      "wall_s": 69.749,
+      "exit": 0,
+      "script_errors": 0
+    },
+    {
+      "aircraft": [
+        "big-gasser-123"
+      ],
+      "wall_s": 90.749,
+      "exit": 0,
+      "script_errors": 0
+    },
+    {
+      "aircraft": [
+        "mega-stick"
+      ],
+      "wall_s": 94.757,
+      "exit": 0,
+      "script_errors": 0
+    },
+    {
+      "aircraft": [
+        "mega-stick-low-wing"
+      ],
+      "wall_s": 95.897,
+      "exit": 0,
+      "script_errors": 0
+    },
+    {
+      "aircraft": [
+        "mega-stick-forward-sweep"
+      ],
+      "wall_s": 94.581,
+      "exit": 0,
+      "script_errors": 0
+    },
+    {
+      "aircraft": [
+        "mega-stick-aft-sweep"
+      ],
+      "wall_s": 96.727,
+      "exit": 0,
+      "script_errors": 0
+    },
+    {
+      "aircraft": [
+        "mega-stick-glider"
+      ],
+      "wall_s": 97.003,
+      "exit": 0,
+      "script_errors": 0
+    },
+    {
+      "aircraft": [
+        "mega-stick-biplane"
+      ],
+      "wall_s": 95.969,
+      "exit": 0,
+      "script_errors": 0
+    },
+    {
+      "aircraft": [
+        "guaro3d-twin-porter"
+      ],
+      "wall_s": 64.437,
+      "exit": 0,
+      "script_errors": 0
+    },
+    {
+      "aircraft": [
+        "p51d-mustang-120"
+      ],
+      "wall_s": 113.075,
+      "exit": 0,
+      "script_errors": 0
+    },
+    {
+      "aircraft": [
+        "f4u-corsair-250"
+      ],
+      "wall_s": 118.843,
+      "exit": 0,
+      "script_errors": 0
+    },
+    {
+      "aircraft": [
+        "sebart-avanti-s-a200-p100rx"
+      ],
+      "wall_s": 109.064,
+      "exit": 0,
+      "script_errors": 0
+    },
+    {
+      "aircraft": [
+        "turbo-lumber-evolution"
+      ],
+      "wall_s": 71.809,
+      "exit": 0,
+      "script_errors": 0
+    },
+    {
+      "aircraft": [
+        "moonrunner-x99"
+      ],
+      "wall_s": 59.137,
+      "exit": 0,
+      "script_errors": 0
+    }
+  ],
+  "full_traces": false,
+  "diagnostics": false,
+  "flaps": null,
+  "params": null
+}

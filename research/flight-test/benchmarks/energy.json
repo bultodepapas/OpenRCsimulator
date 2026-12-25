@@ -1,0 +1,24 @@
+{
+  "format": "openrc-flight-benchmark v1",
+  "title": {
+    "en": "Energy and performance",
+    "es": "Energía y prestaciones"
+  },
+  "what": {
+    "en": "What the engine buys: climb, vertical, turning, and how the speed is kept or lost.",
+    "es": "Lo que da el motor: subida, vertical, giro y cómo conserva o pierde la velocidad."
+  },
+  "aircraft": "all",
+  "tests": [
+    "vmax",
+    "climb",
+    "vertical_climb",
+    "dive",
+    "glide",
+    "decel",
+    "turn_envelope",
+    "turn_60",
+    "throttle_response"
+  ],
+  "params": {}
+}

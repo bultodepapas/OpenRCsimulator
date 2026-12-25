@@ -1,0 +1,24 @@
+{
+  "format": "openrc-flight-benchmark v1",
+  "title": {
+    "en": "Speeds",
+    "es": "Velocidades"
+  },
+  "what": {
+    "en": "From the slowest level flight to the terminal dive.",
+    "es": "Desde el vuelo nivelado más lento hasta el picado terminal."
+  },
+  "aircraft": "all",
+  "tests": [
+    "stall_power_off",
+    "stall_power_on",
+    "slow_flight",
+    "vmax",
+    "dive",
+    "decel",
+    "takeoff",
+    "landing",
+    "flaps_effect"
+  ],
+  "params": {}
+}

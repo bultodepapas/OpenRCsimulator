@@ -1,0 +1,33 @@
+{
+  "format": "openrc-flight-benchmark v1",
+  "title": {
+    "en": "Aerobatics",
+    "es": "Acrobacia"
+  },
+  "what": {
+    "en": "Rolls, loops, vertical lines, knife-edge and inverted flight.",
+    "es": "Toneles, loopings, verticales, cuchillo y vuelo invertido."
+  },
+  "aircraft": "all",
+  "tests": [
+    "roll_rate",
+    "roll_feel",
+    "slow_roll",
+    "point_roll",
+    "snap_roll",
+    "loop",
+    "loop_entry",
+    "outside_loop",
+    "immelmann",
+    "split_s",
+    "vertical_climb",
+    "stall_turn",
+    "knife_edge",
+    "knife_edge_full_rudder",
+    "knife_edge_no_rudder",
+    "inverted",
+    "inverted_turn",
+    "trim_lines"
+  ],
+  "params": {}
+}

@@ -1,0 +1,67 @@
+{
+  "format": "openrc-reference-manifest v1",
+  "topic": "FT-06 card v6: flight-test methods and trimming practice behind the character tests",
+  "files": [
+    {
+      "path": "references/flight-test-methods/faa-ac-23-8c-flight-test-guide.pdf",
+      "url": "https://www.faa.gov/documentLibrary/media/Advisory_Circular/AC_23-8C.pdf",
+      "bytes": 16046930,
+      "sha256": "2442f2c3f3da768721456e0b0745f27f4e12b0894eb649a6cce88792784e9c37",
+      "content_type": "application/pdf",
+      "kind": "guide",
+      "attribution": "Federal Aviation Administration, Advisory Circular 23-8C, Flight Test Guide for Certification of Part 23 Airplanes, 2011",
+      "use": "Stall tests: trimmed near 1.5 VS1, slowed at 1 kt/s or less until the stall or the control stop; turning and accelerated stalls. Basis of the entry speeds and slow deceleration in stall_power_off and slow_flight.",
+      "redistribution": "local-reference-only; cite, do not commit"
+    },
+    {
+      "path": "references/flight-test-methods/nasa-cr-194608-agility-metrics.pdf",
+      "url": "https://ntrs.nasa.gov/api/citations/19940014975/downloads/19940014975.pdf",
+      "bytes": 9777178,
+      "sha256": "1f46afbc8994e1fbba4e8f3e5b57a5501102439f22c4b9e98835d16a9ec36391",
+      "content_type": "application/pdf",
+      "kind": "report",
+      "attribution": "NASA CR-194608, agility metrics study",
+      "use": "Transient agility: time to roll and capture 90 deg, time to maximum load factor, change of specific excess power. Basis of roll_feel, pitch_feel and the excess-power curve.",
+      "redistribution": "local-reference-only; cite, do not commit"
+    },
+    {
+      "path": "references/flight-test-methods/dantsker-2019-uiuc-flight-test-automation.pdf",
+      "url": "http://rtsl-edge.cs.illinois.edu/UAV/inc/FlightTestAutomation_AIAA-Aviation-2019.pdf",
+      "bytes": 3265806,
+      "sha256": "1418cb25b2ca373c8ec8b3fc3eac8c959606111986b8cefba44e8c6b39914e1a",
+      "content_type": "application/pdf",
+      "kind": "paper",
+      "attribution": "O. D. Dantsker et al., flight testing automation for small unmanned aircraft, AIAA Aviation 2019",
+      "use": "Automated idle descents, stalls, phugoids and control doublets on RC-size aircraft, stepped by time and conditions, from 1.5 times the stall speed. Shows that this kind of card can be repeated on a real model.",
+      "redistribution": "local-reference-only; cite, do not commit"
+    },
+    {
+      "path": "references/flight-test-methods/jatm-1150-flying-qualities-levels.pdf",
+      "url": "https://jatm.com.br/jatm/article/download/1150/867/5960",
+      "bytes": 1973121,
+      "sha256": "5f3b2380f8f9f7ee75c7e6a961e4f5364b0454cc64c19b80b395649ba5a16118",
+      "content_type": "application/pdf",
+      "kind": "paper",
+      "attribution": "Journal of Aerospace Technology and Management, article 1150 (levels quoted from Cook 2011)",
+      "use": "Flying-quality levels for phugoid damping, roll time constant and spiral. Read, and not applied: they are for full-size aircraft.",
+      "redistribution": "local-reference-only; cite, do not commit"
+    }
+  ],
+  "web": [
+    {
+      "url": "https://www.mat.uc.pt/~pedro/aeromodelismo/artigos/trimming.txt",
+      "attribution": "Pattern trimming chart after Chipchase and Walpole",
+      "use": "Vertical up-line and idle down-line hands off, inverted elevator, knife-edge pitch and roll coupling; control throws of three rolls in 4 s (high rate) and 6 s (low rate). Basis of trim_lines, the knife-edge mixes and the roll wording."
+    },
+    {
+      "url": "https://www.flyrc.com/aerobatic-trimming/",
+      "attribution": "Fly RC, aerobatic trimming",
+      "use": "Same checks described for sport aerobatic models."
+    },
+    {
+      "url": "https://www.rcuniverse.com/forum/aerodynamics-76/2697818-wing-loading.html",
+      "attribution": "RCUniverse forum discussion of wing cube loading",
+      "use": "Common use of wing cube loading to compare models of different size. Sources disagree on class limits, so the report shows the number without a class."
+    }
+  ]
+}

@@ -3,7 +3,8 @@
 # airborne start or its qualified runway start, flies a closed-loop test pilot (pilot.gd), records a trace and derives
 # metrics. Every test reports whether its pilot did what the card asks (target reached, controls saturated, crash):
 # a failed pilot is reported as such, never as an airplane property. Software evidence, not physical validation.
-# FT-04 (card v4) appends aerobatic and inverted (card_aerobatics.gd), power-off (card_power.gd), stall and spin
+# FT-06 (card v6) appends the character tests (card_character.gd), whose parameters bench.py sets with --params=<json>;
+# --describe prints every test and parameter as JSON. FT-04 (card v4) appends aerobatic and inverted (card_aerobatics.gd), power-off (card_power.gd), stall and spin
 # (card_stalls.gd) and runway (card_field.gd) tests after the v3 tests, which run exactly as before.
 #
 # Run (repository root):
@@ -34,10 +35,11 @@ const Acro := preload("card_aerobatics.gd")
 const Power := preload("card_power.gd")
 const Stalls := preload("card_stalls.gd")
 const Runway := preload("card_field.gd")
+const Character := preload("card_character.gd")
 
 const G := 9.80665
 const RHO := 1.225
-const VERSION := "ft-card-v5"
+const VERSION := "ft-card-v6"
 const HIGH := 250.0 # m, airborne tests that may lose height
 const CSV_EVERY := 12 # 240 Hz ticks per committed CSV row (20 Hz)
 
@@ -57,7 +59,10 @@ var out_dir := ""
 var only: PackedStringArray = []
 var full_traces := false
 var diagnostics := false
+var trace_tag := "" # prefix of the trace names, for a test that reuses another one (flaps_effect)
+var params := {} # --params: test -> parameter -> value, checked against Character.PARAMS
 var flap_fraction := 0.0 # --flaps=F: flaps commanded and set to F (0..1 of full travel) from the start of every test
+var flight_mass := 0.0 # kg with fuel, from the first flight; the reference mass until then
 var v_start := 0.0
 var vs_estimate := 0.0
 var vs := 0.0 # measured power-off stall speed, else the CL_max estimate
@@ -72,10 +77,13 @@ const FLOOR := 60.0 # m: airborne tests stop here instead of flying into the gro
 
 func _initialize() -> void:
 	var batch: PackedStringArray = []
+	var describe := false
 	for arg in OS.get_cmdline_user_args():
 		if arg == "--list":
 			_list()
 			return
+		if arg == "--describe":
+			describe = true
 		if arg.begins_with("--aircraft="):
 			aircraft_id = arg.substr(11)
 		elif arg.begins_with("--batch="):
@@ -97,6 +105,15 @@ func _initialize() -> void:
 			diagnostics = true
 		elif arg.begins_with("--flaps="):
 			flap_fraction = clampf(float(arg.substr(8)), 0.0, 1.0)
+		elif arg.begins_with("--params="):
+			var problem := _load_params(arg.substr(9))
+			if not problem.is_empty():
+				push_error("--params: " + problem)
+				quit(2)
+				return
+	if describe: # after the loop, so --params is checked too
+		_describe()
+		return
 	if not batch.is_empty():
 		quit(_fly_batch(batch))
 		return
@@ -272,6 +289,19 @@ func _start_session() -> int:
 	_run("go_around", func() -> Dictionary: return Runway.go_around(self))
 	# Card v5 (D6e-R3): hands-off throttle steps, appended after the v4 tests.
 	_run("power_step", func() -> Dictionary: return Power.power_step(self))
+	# Card v6 (FT-06): the character tests, appended after the v5 tests.
+	_run("dive", func() -> Dictionary: return Character.dive(self))
+	_run("vertical_climb", func() -> Dictionary: return Character.vertical_climb(self))
+	_run("slow_flight", func() -> Dictionary: return Character.slow_flight(self))
+	_run("turn_gentle", func() -> Dictionary: return Character.turn_gentle(self))
+	_run("turn_envelope", func() -> Dictionary: return Character.turn_envelope(self))
+	_run("roll_feel", func() -> Dictionary: return Character.roll_feel(self))
+	_run("pitch_feel", func() -> Dictionary: return Character.pitch_feel(self))
+	_run("knife_edge_no_rudder", func() -> Dictionary: return Character.knife_edge_no_rudder(self))
+	_run("trim_lines", func() -> Dictionary: return Character.trim_lines(self))
+	_run("decel", func() -> Dictionary: return Character.decel(self))
+	_run("loop_entry", func() -> Dictionary: return Character.loop_entry(self))
+	_run("flaps_effect", func() -> Dictionary: return Character.flaps_effect(self))
 	if not _check_backend():
 		push_error(backend_error)
 		return 2
@@ -300,6 +330,48 @@ func _list() -> void:
 	quit(1 if missing else 0)
 
 
+## The value a parameterized test flies with: the one --params gave, else its default.
+func param(test: String, name: String) -> Variant:
+	return params.get(test, {}).get(name, Character.PARAMS[test][name].value)
+
+
+## Reads --params (test -> parameter -> value). Returns "" or what is wrong with it.
+func _load_params(path: String) -> String:
+	var given: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if not given is Dictionary:
+		return "expected a JSON object in " + path
+	for test: String in given:
+		if not Character.PARAMS.has(test) or not given[test] is Dictionary:
+			return "test '%s' has no parameters" % test
+		for name: String in given[test]:
+			var spec: Dictionary = Character.PARAMS[test].get(name, {})
+			var value: Variant = given[test][name]
+			if spec.is_empty():
+				return "unknown parameter %s.%s" % [test, name]
+			if spec.value is Array != value is Array:
+				return "%s.%s takes %s" % [test, name, "a list" if spec.value is Array else "one number"]
+			var values: Array = value if value is Array else [value]
+			if values.is_empty() or values.size() > 8:
+				return "%s.%s takes 1 to 8 values" % [test, name]
+			for x: Variant in values:
+				if not x is float or x < spec.min or x > spec.max:
+					return "%s.%s must be within %s to %s %s" % [test, name, spec.min, spec.max, spec.unit]
+			for i in range(1, values.size()):
+				if values[i] <= values[i - 1]:
+					return "%s.%s must rise without repeats" % [test, name]
+	params = given
+	return ""
+
+
+## --describe: what bench.py needs to know about the card, as one JSON line.
+func _describe() -> void:
+	var probe := FlightSession.new()
+	var native: bool = probe.setup_stage_backend("native")
+	probe.free()
+	print("FT-CARD " + JSON.stringify({ version = VERSION, native_available = native, params = Character.PARAMS }))
+	quit(0)
+
+
 func _run(name: String, test: Callable) -> void:
 	if not backend_error.is_empty() or (not only.is_empty() and not only.has(name)):
 		return
@@ -317,6 +389,10 @@ func _run(name: String, test: Callable) -> void:
 		if not notes.has(note):
 			notes.append(note)
 	r.notes = notes
+	if Character.PARAMS.has(name):
+		r.params = {}
+		for key: String in Character.PARAMS[name]:
+			r.params[key] = param(name, key)
 	r.accepted_ticks = accepted_ticks - prior_ticks
 	r.wall_s = (Time.get_ticks_msec() - started) / 1000.0
 	results[name] = r
@@ -383,6 +459,8 @@ func _fly(name: String, start: Dictionary, seconds: float, pilot: Callable, stop
 		aux[session.gear_aux_index()] = 1.0
 		aux[session.gear_aux_index() + 1] = 1.0
 		session.sim.aux = aux
+	if flight_mass <= 0.0:
+		flight_mass = session.sim.mass
 	if flap_fraction > 0.0 and session.flaps_available():
 		# IAQ T7: flaps commanded and already at that position from the start (the start trim itself is clean).
 		session._flap_requested = flap_fraction
@@ -503,7 +581,7 @@ func _save_aero_diagnostics(name: String, rows: PackedStringArray) -> void:
 		for c in ["CX", "CY", "CZ", "Cl", "Cm", "Cn"]:
 			header.append("%s_%s" % [c, source])
 	header.append("lerp_residual")
-	var f := FileAccess.open(out_dir.path_join(name + ".aero.csv"), FileAccess.WRITE)
+	var f := FileAccess.open(out_dir.path_join(trace_tag + name + ".aero.csv"), FileAccess.WRITE)
 	if f != null:
 		f.store_string("# %s %s aerodynamic diagnostics every %d ticks (research/flight-test --diagnostics)\n" % [aircraft_id, name, CSV_EVERY]
 			+ ",".join(header) + "\n" + "\n".join(rows) + "\n")
@@ -528,7 +606,7 @@ func _note(text: String) -> void:
 
 
 func _save_trace(name: String, trace: RefCounted) -> void:
-	var path := out_dir.path_join(name + ".csv")
+	var path := out_dir.path_join(trace_tag + name + ".csv")
 	if full_traces:
 		trace.save(path)
 		return
@@ -604,8 +682,11 @@ static func _beta_deg(trace: RefCounted, r: int) -> float:
 	return rad_to_deg(atan2(trace.value(r, "v_mps"), sqrt(u * u + w * w)))
 
 
+## Load factor at a trace row, with the mass flown at that row: `model.mass_kg` leaves out a turbine's or gasoline
+## engine's fuel (FT-06: 11 % of the Avanti).
 func _load_factor(trace: RefCounted, r: int) -> float:
-	return -trace.value(r, "Fz_N") / (model.mass_kg * G)
+	var flown: float = trace.value(r, "mass_kg")
+	return -trace.value(r, "Fz_N") / ((flown if is_finite(flown) and flown > 0.0 else float(model.mass_kg)) * G)
 
 
 ## Slope of a column against time over [r0, r1) by least squares (units per second).
@@ -1521,7 +1602,7 @@ func _write_report() -> void:
 		backend = {requested = requested_backend, actual = backend_identity,
 			accepted_ticks = accepted_ticks, native_ticks = native_ticks}, step_faults = step_faults,
 		aircraft_input_sha256 = session.aircraft.get("input_identity", {}).get("sha256", ""),
-		data_sha256 = model.get("data_sha256", ""), mass_kg = model.mass_kg, wing_area_m2 = model.reference.S, span_m = model.reference.b,
+		data_sha256 = model.get("data_sha256", ""), mass_kg = model.mass_kg, flight_mass_kg = flight_mass, wing_area_m2 = model.reference.S, span_m = model.reference.b,
 		start_speed_mps = v_start, stall_speed_estimate_mps = vs_estimate, stall_start_alpha_deg = rad_to_deg(a1),
 		engine = Engine.get_version_info().string, results = {} }
 	for name in order:

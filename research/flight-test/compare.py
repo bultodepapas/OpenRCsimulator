@@ -3,11 +3,13 @@
 
 Usage: python research/flight-test/compare.py <baseline dir> <candidate dir> [--rel 0.01] [--abs 0.01]
                                               [--out report.md] [--fail-on-change] [--allow-card-change] [--shared-tests]
+                                              [--allow-parameter-change]
 
 Flattens every profile into keys `test.metric` and `test[case].field`, then lists each test whose validity changed and
 each value that moved by more than max(--abs, --rel × |baseline|), plus strings and flags that differ. Speeds, rates
 and angles share one tolerance pair: tighten or loosen it for the question being asked. Profiles from different card
-versions are refused (their cases differ) unless --allow-card-change. --shared-tests compares only the tests both
+versions are refused (their cases differ) unless --allow-card-change, and so is a test flown with other parameters
+unless --allow-parameter-change. --shared-tests compares only the tests both
 profiles contain and names the others, so a card that appends tests can show that every earlier test is unchanged.
 A listed change is a difference to explain, not a verdict: the battery measures the model, it does not validate it.
 """
@@ -56,6 +58,7 @@ def main():
     parser.add_argument("--out")
     parser.add_argument("--fail-on-change", action="store_true")
     parser.add_argument("--allow-card-change", action="store_true")
+    parser.add_argument("--allow-parameter-change", action="store_true", help="compare tests flown with different --params")
     parser.add_argument("--shared-tests", action="store_true", help="compare only the tests both profiles contain")
     args = parser.parse_args()
     base_dir, cand_dir = Path(args.baseline), Path(args.candidate)
@@ -79,6 +82,9 @@ def main():
         b = json.loads(cand_profile.read_text(encoding="utf-8"))
         if a.get("format") != b.get("format") and not args.allow_card_change:
             sys.exit(f"{name}: card {a.get('format')} vs {b.get('format')}: cases differ (use --allow-card-change to compare anyway)")
+        varied = [t for t in a["results"] if t in b["results"] and a["results"][t].get("params") != b["results"][t].get("params")]
+        if varied and not args.allow_parameter_change:
+            sys.exit(f"{name}: {', '.join(varied)} flew with other parameters (use --allow-parameter-change to compare anyway)")
         fa, va = flatten(a)
         fb, vb = flatten(b)
         only = []

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""BG-05/09. Independent attitude passage and geometric wake sensitivity for ft-card-v5.
+"""BG-05/09. Independent attitude passage and geometric wake sensitivity for ft-card-v5 and v6.
 
 Run with the big-gasser-123 directory produced by research/flight-test/run.py.
 The card integrates body p at 240 Hz. Here the lower-rate attitude samples
@@ -69,8 +69,8 @@ def main():
     card = parser.parse_args().card
     identity = hashlib.sha256(MODEL.read_bytes()).hexdigest()
     profile = json.loads((card / 'profile.json').read_bytes())
-    if (profile['format'], profile['aircraft'], profile['aircraft_input_sha256']) != (
-            'ft-card-v5', 'big-gasser-123', identity):
+    if profile['format'] not in ('ft-card-v5', 'ft-card-v6') or (
+            profile['aircraft'], profile['aircraft_input_sha256']) != ('big-gasser-123', identity):
         raise ValueError('wrong card or aircraft revision')
     for label, radius, length, fraction in exposure(json.loads(GEOMETRY.read_bytes())):
         print(f'{label:10s} radius {radius:.4f} m, direct overlap {length*1000:.1f} mm ({fraction:.1%})')
