@@ -74,4 +74,4 @@ Changes beyond roll rate:
 ## Limits
 
 - The 0.8 flap effectiveness, which all six aircraft use, is an estimate. No aileron of this fleet has been measured.
-- The Linux native library was rebuilt for this data in the [25 December renewal](2026-12-24-native-renewal.md). The Windows and macOS libraries still need it. Until then these aircraft fly on the GDScript reference there.
+- The Linux native library was rebuilt for this data in the [25 December renewal](2026-12-24-native-renewal.md) and passed the full fleet campaign. The Windows and macOS libraries still need it. Until then these aircraft fly on the GDScript reference there.

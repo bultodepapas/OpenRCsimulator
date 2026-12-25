@@ -2,6 +2,8 @@
 
 21–22 December 2026 · [Plan](../../plans/fixed-wing-physics-unification.md#phase-g--native-first) · [Native guide](../../../research/native-kernel/README.md#linux-release-packages) · [Flight card v5](FWU-01-card-v5.md)
 
+Later aircraft data were flown in the [25 December campaign](2026-12-24-native-renewal.md#fleet-campaign).
+
 ## Result
 
 **The fresh Linux campaign passed all 2,564 declared rows on one frozen installation.** The [per-input ledger](FWU-01-linux-campaign.csv) records the counts and report hashes. Each aircraft report covers all its supply modes. The Ugly Stik completed all 102 flights.

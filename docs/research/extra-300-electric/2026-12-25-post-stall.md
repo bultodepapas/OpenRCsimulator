@@ -91,5 +91,6 @@ For the elevator sweep, change `controls.max_throw.elevator` in a copy of the ai
 
 ## Open
 
+- The [Linux native library](../fixed-wing-unification/2026-12-24-native-renewal.md) covers this data and passed the fleet campaign. The Windows and macOS libraries still need renewal.
 - Full-elevator spin, right snap at full stick and inverted-spin recovery.
 - The EP offers full travel or a normal rate of 28 %. A middle rate for aerobatics, near two thirds, would suit it; that is an owner decision.

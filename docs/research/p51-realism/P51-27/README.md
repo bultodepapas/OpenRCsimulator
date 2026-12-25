@@ -61,5 +61,5 @@ Loop, knife edge, turns, takeoff, landing and go-around change little. Two resul
 
 - The airplanes compared are an XP-51 and a P-51H. No roll measurement of a P-51D was found.
 - The wing section slope is the model's own low-Reynolds value (0.86 of 2π). It almost cancels in `pb/2V`.
-- The Linux native library was [rebuilt for this data](../../fixed-wing-unification/2026-12-24-native-renewal.md). The Windows and macOS libraries still need it.
+- The Linux native library was [rebuilt for this data](../../fixed-wing-unification/2026-12-24-native-renewal.md) and passed the full fleet campaign. The Windows and macOS libraries still need it.
 - Bank per degree of sideslip in the two reports disagrees by about half, so it was not used to change side force.

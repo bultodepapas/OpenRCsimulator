@@ -96,7 +96,7 @@ The local law's roll helix is 0.85 of the oracle's, just inside the 15 % limit o
 
 The aircraft files changed, so their pins changed in the native macOS domain, the native-stage test, the cost profiles, the Workshop descriptor and the economy catalog. No C++ changed.
 
-**Linux renewed 2026-12-24:** the [native renewal](../../fixed-wing-unification/2026-12-24-native-renewal.md) rebuilt the library and observed the MoonRunner rows again. Before it, [test_fleet.gd](../../../../research/native-kernel/test_fleet.gd) failed 12 of 590 checks, all of them MoonRunner rows bound to flights of the old aircraft bytes. Native macOS and Windows flight with the new data is not qualified.
+**Linux renewed 2026-12-24:** the [native renewal](../../fixed-wing-unification/2026-12-24-native-renewal.md) rebuilt the library and observed the MoonRunner rows again. The full fleet campaign passed on 25 December. Before it, [test_fleet.gd](../../../../research/native-kernel/test_fleet.gd) failed 12 of 590 checks, all of them MoonRunner rows bound to flights of the old aircraft bytes. Native macOS and Windows flight with the new data is not qualified.
 
 ## Limits and next steps
 

@@ -75,7 +75,7 @@ At low speed the pilot now has to level the wings, because the airplane slowly s
 
 - 53 affected Godot suites pass, including the aircraft contract, golden flights, crash, Workshop, economy, and the three regime consistency tests with unchanged limits. The strip law rolls 5 % faster than the authored derivatives.
 - The generator, economy, Workshop, schema ledger and lattice checks pass. [test_antisymmetric_loading.py](../../../../research/aero/test_antisymmetric_loading.py) checks the new factor against FWU-38 and lifting-line theory.
-- The aircraft file changed, so its pins changed in the native macOS domain, the cost profiles, the Workshop descriptor and the economy catalog. The [native renewal](../../fixed-wing-unification/2026-12-24-native-renewal.md) covers the new file on Linux. Windows and macOS are not renewed.
+- The aircraft file changed, so its pins changed in the native macOS domain, the cost profiles, the Workshop descriptor and the economy catalog. The [native renewal](../../fixed-wing-unification/2026-12-24-native-renewal.md) covers the new file on Linux, where the full fleet campaign passed on 25 December. Windows and macOS are not renewed.
 - The full application suite was not run.
 
 ## Still open
