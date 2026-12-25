@@ -4,6 +4,21 @@
 
 Local copies, URLs and hashes are in [rc-aero-data-sources.json](rc-aero-data-sources.json). The [validation library](rc-validation-library-2026-10-18/README.md) holds the earlier sources. Of these 26, it had only a catalog record of Watkiss, and this registry had an unread link to Padayachee.
 
+## Changes waiting to be applied
+
+The studies support these changes. **None is in the simulator.** On 2026-12-25 the owner asked to keep them for later. The order puts the largest effect with the least risk first.
+
+| Order | Change | Where | Expected effect |
+| ---: | --- | --- | --- |
+| 1 | [Drone thrust falls with speed](../drone-racing/propeller-speed-loss-2026-12-25.md#what-to-do) | A new rotor law beside `quadratic-static-v1`; DR-04 | Full-throttle speed from about 270 to about 200 km/h. Hover does not change |
+| 2 | [Stronger blimp fins](../rc-airship/akron-tunnel-data-2026-12-25.md#what-to-do): `lift_slope_scale` from 0.85 to about 1.4 | `research/rc-airship/design/rc-blimp-5m.json`, then `build_data.py`; BL-04 | A third less turning moment in a sideslip; stronger rudder and elevator |
+| 3 | [Weaker glow Stiks](../glow-engines/published-bench-tests.md#proposed-change): cambered blades, installed 61FX profile, 46AX-shaped curve for the 55AX | The 55AX and 61FX Stiks; NITRO-2T, NITRO-61FX | Static thrust from 41 to 34 N (55AX) and from 56 to 34 N (61FX). Longer take-off, weaker climb |
+| 4 | [Drone loses thrust in a fast descent](../drone-racing/propeller-speed-loss-2026-12-25.md#descent) | Same new rotor law, after 1 | Up to 20 % less thrust near 7.7 m/s of descent |
+| 5 | [Lower biplane wing shelters the upper one](wings-past-the-stall.md#two-wings) | Two-wing model of the Mega Stick; MGS-16 | About half the drag in a flat descent |
+| 6 | [More force past the stall](wings-past-the-stall.md#one-wing) | All airplanes except the Extra 300S and the Avanti; D8b-R2d | About 1.6 times the force at 30°. **Not on its own:** it stops the Stik from spinning |
+
+For each one: work in a copy, fly the same tests before and after, show the owner the result, and only then change the simulator. Then renew the references and the native library that the change affects, and ask for a pilot's opinion. Changes 1 and 4 need a new law name so that old recordings still replay.
+
 ## Use first
 
 1. **Roll and aileron: Yak-54** (studies 1–3). Already used to check the [aileron and dihedral repair](../fixed-wing-unification/FWU-38-step3-aileron-dihedral.md#against-a-flight-tested-rc-airplane). Its Dutch-roll and short-period tests are still unused.
