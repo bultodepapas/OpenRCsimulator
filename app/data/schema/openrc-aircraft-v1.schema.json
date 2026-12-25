@@ -1094,6 +1094,45 @@
                 }
               }
             },
+            "wing_separated_cl_beta": {
+              "$ref": "#/$defs/evidence",
+              "properties": {
+                "value": {
+                  "type": "number",
+                  "minimum": -0.3,
+                  "maximum": 0.0
+                },
+                "unit": {
+                  "const": "1/rad"
+                }
+              }
+            },
+            "separated_rotation_cm": {
+              "$ref": "#/$defs/evidence",
+              "properties": {
+                "value": {
+                  "type": "number",
+                  "minimum": -2.0,
+                  "maximum": 0.0
+                },
+                "unit": {
+                  "const": "1"
+                }
+              }
+            },
+            "wing_separated_aileron": {
+              "$ref": "#/$defs/evidence",
+              "properties": {
+                "value": {
+                  "type": "number",
+                  "minimum": 0.0,
+                  "maximum": 1.0
+                },
+                "unit": {
+                  "const": "1"
+                }
+              }
+            },
             "body_cy_beta": {
               "$ref": "#/$defs/evidence",
               "properties": {

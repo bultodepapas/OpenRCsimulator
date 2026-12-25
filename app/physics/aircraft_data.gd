@@ -2981,6 +2981,20 @@ static func _surfaces(errors: PackedStringArray, warnings: PackedStringArray, no
 		var body_cn = _dq(domain, errors, "aero.surfaces.body_cn_beta", node.get("body_cn_beta"), "1/rad", -0.5, 0.0)
 		if body_cn != null:
 			out.body_cn_beta = float(body_cn)
+	# Optional (BG-14): separated-wing terms the quasi-steady strips lack (Aero._local_loads). Attached flow never sees
+	# them; absent = no arithmetic, byte-identical.
+	if node.has("wing_separated_cl_beta"):
+		var separated_cl = _dq(domain, errors, "aero.surfaces.wing_separated_cl_beta", node.get("wing_separated_cl_beta"), "1/rad", -0.3, 0.0)
+		if separated_cl != null:
+			out.wing_separated_cl_beta = float(separated_cl)
+	if node.has("wing_separated_aileron"):
+		var separated_aileron = _dq(domain, errors, "aero.surfaces.wing_separated_aileron", node.get("wing_separated_aileron"), "1", 0.0, 1.0)
+		if separated_aileron != null:
+			out.wing_separated_aileron = float(separated_aileron)
+	if node.has("separated_rotation_cm"):
+		var rotation_cm = _dq(domain, errors, "aero.surfaces.separated_rotation_cm", node.get("separated_rotation_cm"), "1", -2.0, 0.0)
+		if rotation_cm != null:
+			out.separated_rotation_cm = float(rotation_cm)
 	# Optional (D10-R5): the wing-body dihedral effect (geometric dihedral, wing-fuselage interference) that the flat
 	# strips do not resolve, a pure rolling couple in the local model (Aero._local_loads). The oracle's Clb then carries
 	# fin + wing-body; absent = no couple and no rule, byte-identical.

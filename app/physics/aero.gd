@@ -443,6 +443,17 @@ static func _section_coefficients(alpha: float, base: float, env: Dictionary, po
 	return PackedFloat64Array([cl, cd, weight])
 
 
+## BG-14 (optional): an aileron on a separated strip. The table is read at the control-shifted angle, which leaves almost no
+## control force on its flat separated part. On the separated share this uses the undeflected strip instead (`still`: lift, drag, share), plus a force normal to the chord of `slope`·cos(alpha) per radian of effective control
+## (TU Delft wing, 10.4121/16620226). A strip counts as separated only when both angles say so: in a fast roll the tip's own
+## angle is past the stall and the aileron cancels it. Returns lift and drag coefficients.
+static func _separated_aileron(cl: float, cd: float, weight: float, control: float, slope: float, still: PackedFloat64Array, alpha: float) -> PackedFloat64Array:
+	var normal := slope * control * maxf(M.cos_(alpha), 0.0)
+	weight = minf(weight, still[2])
+	return PackedFloat64Array([cl + weight * (still[0] + normal * M.cos_(alpha) - cl),
+		cd + weight * (still[1] + normal * M.sin_(alpha) - cd)])
+
+
 ## Local section law. H12 parity applies only in its unchanged planar legacy domain.
 ## downwash_cl is the historical argument name; v2 carries the dimensional wake driver in m/s.
 ## NAN selects the instantaneous source; FlightSession holds the same driver through RK stages.
@@ -517,6 +528,11 @@ static func _local_loads(s: PackedFloat64Array, air: Dictionary, d: Dictionary, 
 	# 0 (absent) adds no arithmetic, so aircraft without it stay byte-identical to the frozen oracle.
 	var cm_ac: float = surfaces.get("wing_cm_ac", 0.0)
 	var separated_offset: float = float(surfaces.get("wing_separated_force_offset", 0.0))
+	# BG-14 (optional): the wing's separated share, for the two whole-wing couples below.
+	var separated_cl_beta: float = surfaces.get("wing_separated_cl_beta", 0.0)
+	var rotation_cm: float = surfaces.get("separated_rotation_cm", 0.0)
+	var separated_aileron: float = surfaces.get("wing_separated_aileron", 0.0)
+	var separated := 0.0
 	var station_chords: PackedFloat64Array = env.get("station_chords", PackedFloat64Array()) if cm_ac != 0.0 or separated_offset != 0.0 else PackedFloat64Array()
 	# X8-04: tailless strips act at their own swept stations; covered strips add the elevon's camber couple.
 	var tailless: Dictionary = surfaces.get("tailless", {})
@@ -567,6 +583,14 @@ static func _local_loads(s: PackedFloat64Array, air: Dictionary, d: Dictionary, 
 				cl = sample[0]
 				weight = 1.0-sample[2]
 				cd = sample[1] + sample[2]*k_induced*M.pow_(cl-cl_min_d, 2)
+		if separated_aileron != 0.0 and weight > 0.0:
+			var control: float = aileron_effect * (da_right if y > 0.0 else da_left)
+			if control != 0.0:
+				var still := _section_coefficients(effective - control, base - strip_slope * control, env, polar, cd0, cd90,
+					k_induced, cl_min_d, ge[i] if ge_active else 1.0, 1.0 if strip_factor.is_empty() else strip_factor[i])
+				var moved := _separated_aileron(cl, cd, weight, control, separated_aileron * strip_slope, still, effective - control)
+				cl = moved[0]
+				cd = moved[1]
 		var flap_lift_delta := 0.0
 		var flap_profile_drag := 0.0
 		var flap_delta_cl := 0.0
@@ -610,6 +634,7 @@ static func _local_loads(s: PackedFloat64Array, air: Dictionary, d: Dictionary, 
 				k_induced, cl_min_d, induced_factor, 1.0 if strip_factor.is_empty() else strip_factor[i])
 			flap_delta_cl = cl - clean_coeff[0]
 		wing_cl += (plane_speeds[i] * cl) / stations
+		separated += weight / stations
 		var speed := sqrt(f0 * f0 + f1 * f1 + f2 * f2)
 		if plane_speeds[i] == 0.0:
 			if strip_diagnostics != null:
@@ -719,6 +744,18 @@ static func _local_loads(s: PackedFloat64Array, air: Dictionary, d: Dictionary, 
 	var wing_body_cl: float = surfaces.get("wing_body_cl_beta", 0.0)
 	if wing_body_cl != 0.0:
 		mx_sum += 0.5 * rho * float(ref.S) * float(ref.b) * wing_body_cl * v0 * v1 * (1.0 - sideslip_weight(air.beta, env))
+	# BG-14 (optional): a separated wing rolls away from sideslip several times harder than an attached one, because the
+	# leeward panel stalls deeper (NASA FASER: Clb -0.05 attached, -0.21 at 20-30 deg). Whole-wing couple on the separated
+	# share, linear in sideslip and held past the linear-sideslip range (b1); zero broadside and in reverse flow.
+	if separated_cl_beta != 0.0 and separated > 0.0:
+		var ratio: float = air.beta / float(env.b1)
+		var held: float = air.beta / sqrt(sqrt(1.0 + M.pow_(ratio, 4)))
+		mx_sum += 0.5 * rho * float(ref.S) * float(ref.b) * separated_cl_beta * separated * maxf(v0, 0.0) * float(air.V) * held
+	# BG-14 (optional): rotation about the wind pitches a separated airframe nose-down with the square of the rate, which
+	# the quasi-steady strips and tail do not reproduce (NASA FASER rotary balance, fig. 25; reduced rates up to 0.5).
+	if rotation_cm != 0.0 and separated > 0.0:
+		var reduced: float = minf(0.5, absf(p * v0 + q * v1 + r * v2) / maxf(float(air.V) * float(air.V), 1e-9) * 0.5 * float(ref.b))
+		my_sum += 0.5 * rho * float(ref.S) * float(ref.c) * rotation_cm * separated * reduced * reduced * v2 * float(air.V)
 	# D10-R3 (optional): the fuselage side force the strips and the fin lack, at the ARP where the oracle's CYb puts it.
 	# The attached forward-flight slope ½ρ·S·CYβ_B·u·v agrees with the oracle at small β. D10-R3-R1 limits that
 	# derivative to u > 0: its signed extrapolation is unsupported in tail-first flow. This is a conservative domain
@@ -991,6 +1028,7 @@ static func _wing_lift_coefficient_with(s: PackedFloat64Array, air: Dictionary, 
 	var n1: float = env.n1
 	var n_span: float = env.n2 - env.n1
 	var wing_cl := 0.0
+	var separated_aileron: float = surfaces.get("wing_separated_aileron", 0.0)
 	var polar: Dictionary = env.get("wing_polar", {})
 	var strip_factor: PackedFloat64Array = polar.get("strip_factor", PackedFloat64Array()) # D8b-R2d, as in _local_loads
 	for i in stations:
@@ -1013,6 +1051,12 @@ static func _wing_lift_coefficient_with(s: PackedFloat64Array, air: Dictionary, 
 			var sample := WingPolar.evaluate(effective, base, polar, 1.0 if strip_factor.is_empty() else strip_factor[i])
 			cl = sample[0]
 			weight = 1.0 - sample[2]
+		if separated_aileron != 0.0 and weight > 0.0: # BG-14, exactly _local_loads' strip law (lift only)
+			var control: float = aileron_effect * float(d.aileron_right if ys[i] > 0.0 else d.aileron_left)
+			if control != 0.0:
+				var still := _section_coefficients(effective - control, base - strip_slope * control, env, polar, a.CD0, cd90,
+					a.k_induced, a.CL_minD, ge[i] if ge_active else 1.0, 1.0 if strip_factor.is_empty() else strip_factor[i])
+				cl = _separated_aileron(cl, 0.0, weight, control, separated_aileron * strip_slope, still, effective - control)[0]
 		if flap_active and i < flap_shifts.size():
 			# Match the strip's bounded separated-lift extension when producing the dimensional wake state.
 			cl += strip_slope * flap_shifts[i] * weight * maxf(M.cos_(effective), 0.0)

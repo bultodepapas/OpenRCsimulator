@@ -108,9 +108,13 @@ def geometry(donor, mass, cg):
         rescale(ref, key)
     rescale(ref, "wing_area", 2)
     aero["source"] = AERO
-    # FWU-35: keep the analytic stall blend. The EP's section table and
-    # spanwise progression are unqualified at the Gasser's Reynolds numbers.
-    aero.pop("wing_polar", None)
+    # BG-14: a wing measured to 90 deg replaces the donor's section table.
+    measured = json.loads(Path(__file__).with_name("wing_polar.json").read_text(encoding="utf-8"))
+    polar_source = "BG-14: research/big-gasser/measured_polar.gd, NACA Report 317 table IV past the stall"
+    aero["wing_polar"] = dict(
+        method="tabulated-wing-v1", basis="finite-wing-strip-reference",
+        spanwise_progression=q(1., "1", "derived", "BG-14: stall follows this wing's own strip loading, as D8b-R2d"),
+        **{side: q(measured["rows"], "deg, 1, 1, 1", "estimated", polar_source) for side in ("positive", "negative")})
     surfaces = aero["surfaces"]
     surfaces.pop("wing_separated_force_offset", None)  # Insert the Gasser estimate in its usual order below.
     for group in (aero["coefficients"], aero["reference_coefficients"], aero["envelope"],
@@ -118,6 +122,7 @@ def geometry(donor, mass, cg):
         for value in group.values():
             if isinstance(value, dict) and "value" in value:
                 value.update(kind="borrowed", source=AERO)
+    aero["envelope"]["CD90"] = q(measured["cd90"], "1", "estimated", polar_source)
     for tail in ("horizontal", "vertical"):
         rescale(surfaces[tail], "position")
         rescale(surfaces[tail], "area", 2)
@@ -163,6 +168,15 @@ def geometry(donor, mass, cg):
     # shift halfway toward mid-chord without changing the attached oracle.
     surfaces["wing_separated_force_offset"] = q(
         .125, "1", "estimated", "BG-05b: half EX-14i separated-wing estimate in local chords from the modeled force point, no measured Big Gasser polar")
+    # BG-14: whole-airframe terms measured on NASA's FASER (Ultra Stick 120), absent from the strips. The change of Clb
+    # from attached (-0.05) to separated flow (-0.22 at 22-30 deg) is carried without FASER's own dihedral and high wing.
+    surfaces["wing_separated_cl_beta"] = q(
+        -.19, "1/rad", "borrowed", "BG-14: Owens et al., AIAA 2006-3306 fig. 2b, separated less attached Clb")
+    surfaces["separated_rotation_cm"] = q(
+        -1.5, "1", "borrowed", "BG-14: Denham and Owens 2016 fig. 25, rotary balance at 25-50 deg, reduced rate to 0.5")
+    surfaces["wing_separated_aileron"] = q(
+        .28, "1", "derived", "BG-14: TU Delft wing 10.4121/16620226 keeps about 0.55 cos(alpha) of its attached flap normal "
+        "force at 15-80 deg; times 0.51, this wing's attached aileron roll over the strips' own section slope")
     fit = json.loads(Path(__file__).with_name("vlm_ground_effect.json").read_text(encoding="utf-8"))
     aero["ground_effect"] = {
         f"{term}_{key}": q(fit[term][key], "1", "derived",

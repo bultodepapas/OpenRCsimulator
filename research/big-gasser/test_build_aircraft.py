@@ -16,7 +16,7 @@ class WingLineage(unittest.TestCase):
         donor["aero"]["surfaces"] = {key: extra["aero"]["surfaces"][key], **donor["aero"]["surfaces"]}
         mass = sum(item["mass"]["value"] for item in stock["inventory"])
         _, aero = gasser.geometry(donor, mass, stock["balance"]["plan_cg"]["value"])
-        self.assertNotIn("wing_polar", aero)
+        self.assertIn("NACA Report 317", aero["wing_polar"]["positive"]["source"])
         self.assertEqual(aero["surfaces"][key]["value"], 0.125)
         self.assertEqual(json.dumps(aero), json.dumps(stock["aero"]))
 

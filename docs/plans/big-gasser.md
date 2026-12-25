@@ -54,6 +54,7 @@ Known limits of the current model:
 | **BG-08** | Permission-cleared GP123 recordings with the same propeller and mufflers, synchronized tachometer and microphone position. Verify the outlet on every finish. Two plumes need two verified outlets |
 | **BG-09** | [Flight cards](#09b--fly-the-cards-in-order), harrier entry, wing rock, snap stops, input latency and pilot sessions |
 | **BG-10** | Other platform packages, real hardware and the final decision to drop or keep the experimental label |
+| **BG-14** | [Flight past the stall](../research/big-gasser/2026-12-25-post-stall-trial.md): trial waits for the owner. Then the stopped-propeller refusal, native parity, pins and a pilot |
 
 **Most useful evidence first:** a matched GP123/28×10 torque and throttle-step series; dry and wet mass and inertia; loaded surface motion on the chosen linkage; synchronized airspeed, stick and body rates from a comparable 104-inch aircraft. More flyby footage cannot separate these.
 

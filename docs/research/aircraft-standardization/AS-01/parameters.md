@@ -67,6 +67,7 @@ explains the original consumers. Metadata/capability enums are specified in the 
 | `aero.surfaces.horizontal.incidence` | rad | ≥-0.2, ≤0.2 | AircraftData._surfaces/_induced_map → Aero local wing/tail and downwash |
 | `aero.surfaces.horizontal.lift_slope` | 1/rad | ≥0.1, ≤6.3 | AircraftData._surfaces/_induced_map → Aero local wing/tail and downwash |
 | `aero.surfaces.horizontal.position` | m | length 3…3, each(≥-2, ≤2) | AircraftData._surfaces/_induced_map → Aero local wing/tail and downwash |
+| `aero.surfaces.separated_rotation_cm` | 1 | ≥-2, ≤0 | AircraftData._surfaces/_induced_map → Aero local wing/tail and downwash |
 | `aero.surfaces.tail_CD0` | 1 | ≥0.001, ≤0.2 | AircraftData._surfaces/_induced_map → Aero local wing/tail and downwash |
 | `aero.surfaces.tail_CD90` | 1 | ≥0.5, ≤2.5 | AircraftData._surfaces/_induced_map → Aero local wing/tail and downwash |
 | `aero.surfaces.tail_k` | 1 | ≥0, ≤2 | AircraftData._surfaces/_induced_map → Aero local wing/tail and downwash |
@@ -83,6 +84,8 @@ explains the original consumers. Metadata/capability enums are specified in the 
 | `aero.surfaces.wing_aileron_effectiveness` | 1 | ≥0.01, ≤1 | AircraftData._surfaces/_induced_map → Aero local wing/tail and downwash |
 | `aero.surfaces.wing_body_cl_beta` | 1/rad | ≥-0.3, ≤0.1 | AircraftData._surfaces/_induced_map → Aero local wing/tail and downwash |
 | `aero.surfaces.wing_section_cm_ac` | 1 | ≥-0.3, ≤0.1 | AircraftData._surfaces/_induced_map → Aero local wing/tail and downwash |
+| `aero.surfaces.wing_separated_aileron` | 1 | ≥0, ≤1 | AircraftData._surfaces/_induced_map → Aero local wing/tail and downwash |
+| `aero.surfaces.wing_separated_cl_beta` | 1/rad | ≥-0.3, ≤0 | AircraftData._surfaces/_induced_map → Aero local wing/tail and downwash |
 | `aero.surfaces.wing_separated_force_offset` | 1 | ≥0, ≤0.25 | AircraftData._surfaces/_induced_map → Aero local wing/tail and downwash |
 | `aero.surfaces.wing_station_incidence` | rad | length 3…3, each(≥-0.2, ≤0.2) | AircraftData._surfaces/_induced_map → Aero local wing/tail and downwash |
 | `aero.wing_polar.negative` | deg, 1, 1, 1 | length 16…256, each(≥0, ≤90) | AircraftData._wing_polar → WingPolar.prepare / Aero local wing |
@@ -248,6 +251,7 @@ explains the original consumers. Metadata/capability enums are specified in the 
 | `propulsion.propeller.slipstream.vertical_drift` | 1 | ≥0, ≤1 | AircraftData._slipstream → Slipstream.loads / SwirlLoads module / session wake state |
 | `propulsion.propeller.slipstream.wash_factor` | 1 | length 2…2, each(≥0, ≤2) | AircraftData._slipstream → Slipstream.loads / SwirlLoads module / session wake state |
 | `propulsion.propeller.slipstream.wing_stations` | m | length 4…4, each(≥0, ≤2) | AircraftData._slipstream → Slipstream.loads / SwirlLoads module / session wake state |
+| `propulsion.propeller.stopped_drag` | 1 | ≥0.001, ≤0.2 | AircraftData._propulsion/_electric_propulsion → Propulsion thrust/torque/axis/rotor loads |
 | `propulsion.propeller.thrust_angles` | deg | length 2…2, each(≥-10, ≤10) | AircraftData._propulsion/_electric_propulsion → Propulsion thrust/torque/axis/rotor loads |
 | `propulsion.propeller.thrust_line_offset` | m | length 3…3, each(≥-1, ≤1) | AircraftData._propulsion/_electric_propulsion → Propulsion thrust/torque/axis/rotor loads |
 | `propulsion.thrust_angles` | deg | length 2…2, each(≥-10, ≤10) | AircraftData._turbine → Turbine force application and rotor axis |
@@ -260,4 +264,4 @@ explains the original consumers. Metadata/capability enums are specified in the 
 | `reference.wing_span` | m | ≥0.3, ≤4 | AircraftData reference/strip derivation → Aero.loads, trim, render datum checks |
 | `start.level_speed` | m/s | ≥5, ≤60 | FlightSession._prepare_aircraft → Scenarios.trimmed_level_across_view |
 
-Total: 246 distinct quantity paths. Shared paths retain branch-dependent ranges.
+Total: 250 distinct quantity paths. Shared paths retain branch-dependent ranges.

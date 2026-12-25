@@ -17,6 +17,10 @@ The studies support these changes. **None is in the simulator.** On 2026-12-25 t
 | 5 | [Lower biplane wing shelters the upper one](wings-past-the-stall.md#two-wings) | Two-wing model of the Mega Stick; MGS-16 | About half the drag in a flat descent |
 | 6 | [More force past the stall](wings-past-the-stall.md#one-wing) | All airplanes except the Extra 300S and the Avanti; D8b-R2d | About 1.6 times the force at 30°. **Not on its own:** it stops the Stik from spinning |
 
+**Change 6 has a trial on the Big Gasser** ([BG-14](../big-gasser/2026-12-25-post-stall-trial.md)). Together with the sideslip and rotation terms measured on NASA's FASER, the stronger wing starts a spin instead of stopping it. Try the same set on the Stik and the Extras.
+
+**Flight card:** the test pilot's angle-of-attack integrator adds a long dive to every stall recovery ([evidence](../big-gasser/2026-12-25-post-stall-trial.md#before-and-after)). Repair it in the next card version and fly the fleet again before comparing height lost.
+
 For each one: work in a copy, fly the same tests before and after, show the owner the result, and only then change the simulator. Then renew the references and the native library that the change affects, and ask for a pilot's opinion. Changes 1 and 4 need a new law name so that old recordings still replay.
 
 ## Use first
