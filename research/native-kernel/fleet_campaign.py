@@ -95,30 +95,30 @@ TRIM_START_CASES = {
         "batteries": {
             "ideal": {
                 "default_battery": False,
-                "aircraft_sha256": "5d0cafd893ca5951ba11220c101a1401bd2d2d8ebefba2847c81cc2709cb55fa",
-                "frame_sha256": "bf4a34f9fe7c675192853448e2bcdc1e1581a0723b2b3b4e16c286b1b77ad617",
+                "aircraft_sha256": "b3f3a2ab422c51364790ada2017a09281cc950c8ccd3d218ed152afe507ab876",
+                "frame_sha256": "3fd6e0537bdf4ab211550f7c9e3b607600cb2bafccc9a80e515e6bdc1b02966f",
                 "outcome_sha256": "4d159113222bfeb85fbe717cc2393ee8a6a85b7ce5ac1791c4eade5e3dd6de41",
                 "live_config_sha256": {
-                    True: "deb2a7f18b16afc3a453ca3d9a51ae34c9d72c2a5eed9d82c3484e2ffd897556",
-                    False: "9aaea91fe7fe9c7ac05a36b7a12183bfad4ed104a5c1efc978e791eaf393b176",
+                    True: "f087104757f504c55edbc037153a4dba843759a3b16d78c8a96be1b9a34f919e",
+                    False: "6841d0ef04eaa0a29e32f21537b31bfcd9bbfeeacac0c08af614953ea14a8569",
                 },
                 "config_sha256": {
-                    True: "fbc05444fafe46000f23ac5b7089930ee6ad2efa9eb5091063b7ddb97b4e8d1d",
-                    False: "9a121e292a0331b6e57cb371d640e1c33be5a46b14da9ea169e1665213836631",
+                    True: "2c5ec8b6cf299fe884978a74d229235661fd2fffe0d4cc5fa6f1d2eda6b11690",
+                    False: "baeb2ba2ac76d70d6fc237634c91fe21c658583cf2966a8a7516467568702864",
                 },
             },
             "pack": {
                 "default_battery": True,
-                "aircraft_sha256": "acf819f39f793d457a2fa8308c655fc5cc5f9cbeb75b965e4efeb85b18d468fd",
-                "frame_sha256": "12815ba869bde4bcbd5945206f509645d8544f57544bb92e42c5df4f49c02c95",
+                "aircraft_sha256": "11dbe98bddad03d379c784b0202e5ed782f14a824a8806164f497e54465d9024",
+                "frame_sha256": "de27a77f913e83a547b2e3b36ce797893571fbefbbf6d590692880f91caac746",
                 "outcome_sha256": "4d159113222bfeb85fbe717cc2393ee8a6a85b7ce5ac1791c4eade5e3dd6de41",
                 "live_config_sha256": {
-                    True: "2861bde64ec6e0888f213ef00c4bfd2c355317218be6e97839e5a7c4022f6600",
-                    False: "21fd09d2d249056cb8c53f865d3e11375f007ebdf7208534cacdb36bd066bf1e",
+                    True: "22a4713c61f29189a00f332ff8b8a3e9a8ec0f6845b9d4f70617b5f64e3c14a6",
+                    False: "6d70c178398d8cdce204042c8a2f6155dbd52cda9e114b055b0e71d84972eb6e",
                 },
                 "config_sha256": {
-                    True: "18bc9b9122916df5e86c4e0decd7f64c52bf625c257bf40034895d7d6163f1e8",
-                    False: "be6976e33e4e5589a8bf67679a77c9653d91828f682ac09185f2633e4c53de21",
+                    True: "18499124dc05c609885f8014dbd31e8c9f2b4b5d01b001bf4ec3a14f21fdce0c",
+                    False: "8e6b4223ea9231d2d9884c6d0bd7e77cd078ee8dcfc84d142ee7ddedb7658a07",
                 },
             },
         },

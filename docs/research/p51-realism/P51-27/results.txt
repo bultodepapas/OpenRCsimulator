@@ -1,0 +1,62 @@
+== before roll_probe
+V 20 stick 0.25 total 9.0 deg: p_max 0.441 rad/s pb/2V 0.0311 per total deg 0.00346
+V 20 stick 0.50 total 18.0 deg: p_max 0.891 rad/s pb/2V 0.0628 per total deg 0.00349
+V 20 stick 1.00 total 36.0 deg: p_max 2.394 rad/s pb/2V 0.1351 per total deg 0.00375
+V 25 stick 0.25 total 9.0 deg: p_max 0.563 rad/s pb/2V 0.0318 per total deg 0.00353
+V 25 stick 0.50 total 18.0 deg: p_max 1.207 rad/s pb/2V 0.0614 per total deg 0.00341
+V 25 stick 1.00 total 36.0 deg: p_max 2.615 rad/s pb/2V 0.1295 per total deg 0.00360
+V 35 stick 0.25 total 9.0 deg: p_max 0.809 rad/s pb/2V 0.0326 per total deg 0.00362
+V 35 stick 0.50 total 18.0 deg: p_max 1.721 rad/s pb/2V 0.0652 per total deg 0.00362
+V 35 stick 1.00 total 36.0 deg: p_max 3.268 rad/s pb/2V 0.1234 per total deg 0.00343
+V 45 stick 0.25 total 9.0 deg: p_max 1.052 rad/s pb/2V 0.0330 per total deg 0.00366
+V 45 stick 0.50 total 18.0 deg: p_max 2.098 rad/s pb/2V 0.0638 per total deg 0.00354
+V 45 stick 1.00 total 36.0 deg: p_max 4.071 rad/s pb/2V 0.1280 per total deg 0.00356
+== before sideslip_probe
+level V 25.7 beta +-1 deg: d(rudder)/d(beta) 0.643  d(aileron)/d(beta) -0.347  d(bank)/d(beta) 1.117  throttle 0.107  rudder0 -1.68 deg
+level V 25.7 beta +-2 deg: d(rudder)/d(beta) 0.647  d(aileron)/d(beta) -0.350  d(bank)/d(beta) 1.118  throttle 0.107  rudder0 -1.68 deg
+level V 35.0 beta +-1 deg: d(rudder)/d(beta) 0.633  d(aileron)/d(beta) -0.348  d(bank)/d(beta) 2.036  throttle 0.235  rudder0 -1.54 deg
+level V 35.0 beta +-2 deg: d(rudder)/d(beta) 0.635  d(aileron)/d(beta) -0.349  d(bank)/d(beta) 2.037  throttle 0.235  rudder0 -1.54 deg
+level V 45.0 beta +-1 deg: d(rudder)/d(beta) 0.632  d(aileron)/d(beta) -0.347  d(bank)/d(beta) 3.352  throttle 0.470  rudder0 -1.40 deg
+level V 45.0 beta +-2 deg: d(rudder)/d(beta) 0.625  d(aileron)/d(beta) -0.349  d(bank)/d(beta) 3.358  throttle 0.470  rudder0 -1.40 deg
+glide V 25.7 beta +-1 deg: d(rudder)/d(beta) 0.550  d(aileron)/d(beta) -0.334  d(bank)/d(beta) 0.986  throttle nan  rudder0 0.00 deg
+glide V 25.7 beta +-2 deg: d(rudder)/d(beta) 0.550  d(aileron)/d(beta) -0.334  d(bank)/d(beta) 0.987  throttle nan  rudder0 0.00 deg
+glide V 35.0 beta +-1 deg: d(rudder)/d(beta) 0.552  d(aileron)/d(beta) -0.335  d(bank)/d(beta) 1.811  throttle nan  rudder0 0.00 deg
+glide V 35.0 beta +-2 deg: d(rudder)/d(beta) 0.552  d(aileron)/d(beta) -0.335  d(bank)/d(beta) 1.813  throttle nan  rudder0 0.00 deg
+glide V 45.0 beta +-1 deg: d(rudder)/d(beta) 0.552  d(aileron)/d(beta) -0.335  d(bank)/d(beta) 3.042  throttle nan  rudder0 0.00 deg
+glide V 45.0 beta +-2 deg: d(rudder)/d(beta) 0.552  d(aileron)/d(beta) -0.335  d(bank)/d(beta) 3.050  throttle nan  rudder0 0.00 deg
+== before modes_probe
+V 22.0: dutch roll 0.499 Hz period 2.01 s zeta 0.268 cycles-to-half 0.40; spiral tau 40.5 s; roll tau 0.126 s
+V 28.6: dutch roll 0.613 Hz period 1.63 s zeta 0.263 cycles-to-half 0.40; spiral tau 25.5 s; roll tau 0.096 s
+V 35.0: dutch roll 0.731 Hz period 1.37 s zeta 0.262 cycles-to-half 0.41; spiral tau 25.0 s; roll tau 0.078 s
+V 45.0: dutch roll 0.925 Hz period 1.08 s zeta 0.262 cycles-to-half 0.41; spiral tau 28.1 s; roll tau 0.061 s
+== after roll_probe
+V 20 stick 0.25 total 9.0 deg: p_max 0.330 rad/s pb/2V 0.0233 per total deg 0.00259
+V 20 stick 0.50 total 18.0 deg: p_max 0.662 rad/s pb/2V 0.0468 per total deg 0.00260
+V 20 stick 1.00 total 36.0 deg: p_max 1.675 rad/s pb/2V 0.0983 per total deg 0.00273
+V 25 stick 0.25 total 9.0 deg: p_max 0.421 rad/s pb/2V 0.0238 per total deg 0.00264
+V 25 stick 0.50 total 18.0 deg: p_max 0.883 rad/s pb/2V 0.0463 per total deg 0.00257
+V 25 stick 1.00 total 36.0 deg: p_max 1.995 rad/s pb/2V 0.0981 per total deg 0.00273
+V 35 stick 0.25 total 9.0 deg: p_max 0.602 rad/s pb/2V 0.0243 per total deg 0.00270
+V 35 stick 0.50 total 18.0 deg: p_max 1.255 rad/s pb/2V 0.0481 per total deg 0.00267
+V 35 stick 1.00 total 36.0 deg: p_max 2.470 rad/s pb/2V 0.0954 per total deg 0.00265
+V 45 stick 0.25 total 9.0 deg: p_max 0.782 rad/s pb/2V 0.0245 per total deg 0.00272
+V 45 stick 0.50 total 18.0 deg: p_max 1.605 rad/s pb/2V 0.0489 per total deg 0.00272
+V 45 stick 1.00 total 36.0 deg: p_max 3.025 rad/s pb/2V 0.0951 per total deg 0.00264
+== after sideslip_probe
+level V 25.7 beta +-1 deg: d(rudder)/d(beta) 0.642  d(aileron)/d(beta) -0.341  d(bank)/d(beta) 1.117  throttle 0.107  rudder0 -1.68 deg
+level V 25.7 beta +-2 deg: d(rudder)/d(beta) 0.647  d(aileron)/d(beta) -0.345  d(bank)/d(beta) 1.118  throttle 0.107  rudder0 -1.68 deg
+level V 35.0 beta +-1 deg: d(rudder)/d(beta) 0.632  d(aileron)/d(beta) -0.342  d(bank)/d(beta) 2.035  throttle 0.235  rudder0 -1.55 deg
+level V 35.0 beta +-2 deg: d(rudder)/d(beta) 0.634  d(aileron)/d(beta) -0.344  d(bank)/d(beta) 2.037  throttle 0.235  rudder0 -1.55 deg
+level V 45.0 beta +-1 deg: d(rudder)/d(beta) 0.631  d(aileron)/d(beta) -0.341  d(bank)/d(beta) 3.352  throttle 0.470  rudder0 -1.40 deg
+level V 45.0 beta +-2 deg: d(rudder)/d(beta) 0.624  d(aileron)/d(beta) -0.343  d(bank)/d(beta) 3.358  throttle 0.470  rudder0 -1.40 deg
+glide V 25.7 beta +-1 deg: d(rudder)/d(beta) 0.550  d(aileron)/d(beta) -0.322  d(bank)/d(beta) 0.986  throttle nan  rudder0 0.00 deg
+glide V 25.7 beta +-2 deg: d(rudder)/d(beta) 0.550  d(aileron)/d(beta) -0.322  d(bank)/d(beta) 0.987  throttle nan  rudder0 0.00 deg
+glide V 35.0 beta +-1 deg: d(rudder)/d(beta) 0.552  d(aileron)/d(beta) -0.324  d(bank)/d(beta) 1.811  throttle nan  rudder0 0.00 deg
+glide V 35.0 beta +-2 deg: d(rudder)/d(beta) 0.552  d(aileron)/d(beta) -0.324  d(bank)/d(beta) 1.813  throttle nan  rudder0 0.00 deg
+glide V 45.0 beta +-1 deg: d(rudder)/d(beta) 0.552  d(aileron)/d(beta) -0.324  d(bank)/d(beta) 3.042  throttle nan  rudder0 0.00 deg
+glide V 45.0 beta +-2 deg: d(rudder)/d(beta) 0.552  d(aileron)/d(beta) -0.324  d(bank)/d(beta) 3.050  throttle nan  rudder0 0.00 deg
+== after modes_probe
+V 22.0: dutch roll 0.481 Hz period 2.08 s zeta 0.285 cycles-to-half 0.37; spiral tau -98.8 s; roll tau 0.127 s
+V 28.6: dutch roll 0.594 Hz period 1.68 s zeta 0.280 cycles-to-half 0.38; spiral tau 96.4 s; roll tau 0.097 s
+V 35.0: dutch roll 0.711 Hz period 1.41 s zeta 0.279 cycles-to-half 0.38; spiral tau 64.1 s; roll tau 0.079 s
+V 45.0: dutch roll 0.902 Hz period 1.11 s zeta 0.278 cycles-to-half 0.38; spiral tau 62.1 s; roll tau 0.061 s

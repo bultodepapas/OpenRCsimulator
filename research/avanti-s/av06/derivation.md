@@ -80,7 +80,9 @@ Throws (manual high rate): aileron 30.0° up / 25.0° down, elevator ±30.0°, r
 | aero | CLde (1/rad) | 0.4401 |  |
 | aero | Cmde (1/rad) | -0.9546 |  |
 | controls | aileron tau | 0.5363 | chord fraction 0.31, span 0.55-0.95 m |
-| aero | Clda_right (1/rad) | -0.1433 | strip theory over the aileron span |
+| aero | antisymmetric factor, aileron | 0.7604 | FWU-38 step 3: kappa-Weissinger lattice over strip on the straight-tapered wing of Clp, incidence step on the aileron span |
+| aero | antisymmetric factor, dihedral | 0.7594 | FWU-38 step 3: the same lattice, uniform opposite incidence |
+| aero | Clda_right (1/rad) | -0.109 | strip theory over the aileron span x the antisymmetric factor (FWU-38 step 3) |
 | balance | batteries/electronics station (model z) | 0.3 | 0.90 kg moved within -0.8..0.3 m to approach the manual CG (at the bay limit) |
 | balance | pre-balance dry components (kg) | 10.08 | inventory before virtual balance mass; SebArt manual reference is 10.5 kg complete RTF dry with P100 |
 | balance | inventory CG without balancing mass (model z) | 0.2347 | target 0.240 |
@@ -107,7 +109,7 @@ Throws (manual high rate): aileron 30.0° up / 25.0° down, elevator ±30.0°, r
 | lateral | fuselage crossflow drag coefficient | 1.4 | estimated: Polhamus NASA TR R-29 Fig. 7(a), rounded rectangle r/b 0.2, subcritical, as EX-14d; a circular section gives about 1.2 |
 | lateral | body crossflow drag area eta c_d S_side (m2) | 0.3684 | Allen-Perkins: CY_cross = -(eta c_d S_side / S) |sin beta| sin beta at zero alpha (FWU-37) |
 | lateral | Clb sweep at CL_ref (1/rad) | -0.03714 | strip theory: each strip's lift goes with cos2 of its normal velocity, d ln cos2(sweep - beta)/d beta = 2 tan(sweep), so Clb = -2 CL tan(sweep_c/4) ybar/b (ybar: semi-span area centroid) |
-| lateral | Clb dihedral (1/rad) | -0.0216 | strip theory: -CLa_w Gamma (1 + 2 lambda) / (6 (1 + lambda)) |
+| lateral | Clb dihedral (1/rad) | -0.0164 | strip theory -CLa_w Gamma (1 + 2 lambda) / (6 (1 + lambda)) x the antisymmetric factor (FWU-38 step 3) |
 | lateral | Clb wing-body (1/rad) | -0.001641 | DATCOM: 1.2 sqrt(AR) (z_w/b)(2d/b): mid/low wing, sign with the wing above (+) or below (-) the body centre |
 | drag | CD0 | 0.03515 | estimated Raymer build-up at V_start=29 m/s (about Mach 0.09), cf_mix laminar fractions 0.15 wing/tails and 0.05 fuselage, fixed wing Raymer Mach multiplier evaluated at M=0.34, tail form factor 1.12, listed item drag areas, then x excrescence factor 1.15; not matched to measured local Re/Mach or Avanti flight data. Components: wing 0.0073 m2, tails 0.0037 m2, fuselage 0.0068 m2, side intakes, spillage and tube gap 0.0025 m2, canopy and cockpit 0.0012 m2 |
 | drag | Oswald e | 0.75 | Nita-Scholz for AR 5.7, taper 0.46, 17 deg sweep: 0.71-0.77 (docs/research/avanti-s-av06-aero-references.md) |
@@ -142,11 +144,11 @@ The clean-airframe coefficient is an estimate, not an Avanti flight measurement 
 | CYp | -0.15758 | derived |
 | CYr | 0.38881 | derived |
 | CYdr | 0.32028 | derived |
-| Clb | -0.1409 | derived |
+| Clb | -0.1357 | derived |
 | Clp | -0.44406 | derived |
 | Clr | 0.12491 | derived |
-| Clda_right | -0.14334 | derived |
-| Clda_left | 0.14334 | derived |
+| Clda_right | -0.10899 | derived |
+| Clda_left | 0.10899 | derived |
 | Cldr | 0.03904 | derived |
 | Cm0 | -0 | derived |
 | Cma | -0.85079 | derived |
@@ -156,8 +158,8 @@ The clean-airframe coefficient is an estimate, not an Avanti flight measurement 
 | Cnb | 0.20234 | derived |
 | Cnp | 0.009509 | derived |
 | Cnr | -0.1441 | derived |
-| Cnda_right | 0.013334 | derived |
-| Cnda_left | -0.013334 | derived |
+| Cnda_right | 0.010139 | derived |
+| Cnda_left | -0.010139 | derived |
 | Cndr | -0.098109 | derived |
 
 ## Keyboard pitch response
@@ -210,11 +212,11 @@ Earlier keyboard and yaw evidence: `docs/research/avanti-realism/AV-17-R1/README
 
 FWU-39: the fin's roll arms in Clb, Clp and Clr are built about the flight CG, then transferred once to the ARP, which lies
 5.2 mm below the CG on the root wing plane: `Cl_ARP = Cl_CG - CY*(z_ARP - z_CG)/b` with the fin's CYb, CYp and CYr
-(Clb -0.139170 -> -0.140897, Clp -0.443645 -> -0.444057, Clr 0.123898 -> 0.124915), so the runtime's transfer applies
+(Clb -0.133973 -> -0.135701, Clp -0.443645 -> -0.444057, Clr 0.123898 -> 0.124915), so the runtime's transfer applies
 once. The body side force stays at the ARP, where the oracle's CYb puts it; Cldr takes its height from the ARP's.
 
-FWU-30/FWU-37: `wing_body_cl_beta` -0.060381 /rad is the exact residual of the oracle Clb minus the
-loader's fin term `-a_v S_v/S (z_fin - z_ARP)/b`: sweep at CL_ref -0.0371, dihedral -0.0216, wing-body -0.0016.
+FWU-30/FWU-37: `wing_body_cl_beta` -0.055185 /rad is the exact residual of the oracle Clb minus the
+loader's fin term `-a_v S_v/S (z_fin - z_ARP)/b`: sweep at CL_ref -0.0371, dihedral -0.0164, wing-body -0.0016.
 `body_cy_beta` -0.194877 /rad is the oracle CYb minus the fin, the DATCOM body slope. `body_crossflow_area`
 0.368450 m2 follows the Extra's EX-14d method: Allen-Perkins eta 0.65 x crossflow c_d 1.4 x side area 0.404890 m2 over the
 fuselage stations (canopy, intakes, gear and fin left out). FWU-25: `body_crossflow_position` is that profile's centroid,

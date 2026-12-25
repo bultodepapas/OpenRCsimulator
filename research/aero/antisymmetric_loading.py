@@ -25,10 +25,11 @@ SAMPLES = 40  # midpoint samples of the onset across one panel
 
 
 def antisymmetric_factor(span: float, chords: Sequence, onset: Callable[[float], float], *, kappa: float,
-                         panels_per_side: int = rd.DEFAULT_PANELS_PER_SIDE) -> float:
+                         quarter_chord_sweep_deg: float = 0.0, panels_per_side: int = rd.DEFAULT_PANELS_PER_SIDE) -> float:
     """Lattice over strip rolling moment for incidence +onset(y) on the right half and -onset(y) on the left."""
     span, half, points, area = rd._planform(span, None, None, chords)
-    lattice = rd._Lattice(span, half, points, area, 0.0, 0.0, rd._kappa(kappa), rd._panels(panels_per_side))
+    sweep = rd._angle(quarter_chord_sweep_deg, "quarter_chord_sweep_deg", 60.0)
+    lattice = rd._Lattice(span, half, points, area, sweep, 0.0, rd._kappa(kappa), rd._panels(panels_per_side))
     chord = rd._interpolator(points)
     means, strip = [], 0.0
     for y0, y1 in zip(lattice.edges, lattice.edges[1:]):

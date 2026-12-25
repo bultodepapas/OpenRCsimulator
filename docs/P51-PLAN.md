@@ -37,6 +37,7 @@ Original delivery reports retain dated source identities. Their passing counts, 
 | P51-19/20 | [Trim calibration](research/p51-realism/P51-19/README.md), [ground effect](research/p51-realism/P51-20/README.md) | Model-scale stability/trim and flare/liftoff observations. |
 | P51-21…23 | [Runway start](research/p51-realism/P51-21/README.md), [scripted-pilot repair](research/p51-realism/P51-22/README.md), [CI freshness](research/p51-realism/P51-23/README.md) | Maintain current regression gates. The wing-in-jet candidate remains research. |
 | P51-24…26 | [Rudder correction](research/p51-realism/P51-24/README.md), [body yaw](research/p51-realism/P51-25/README.md), [sidewash](research/p51-realism/P51-26/README.md) | Recheck powered directional/trim discrepancies, then compare matched observations. |
+| P51-27 | [Aileron and dihedral power against XP-51 and P-51H flight tests](research/p51-realism/P51-27/README.md) | Ask a pilot to judge the slower roll. |
 
 ## Limits and next evidence
 

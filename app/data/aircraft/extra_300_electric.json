@@ -639,10 +639,10 @@
     "rates": {
       "normal": {
         "aileron": {
-          "value": 0.20539634810870536,
+          "value": 0.20653155590990127,
           "unit": "1",
           "kind": "derived",
-          "source": "FWU-32 (research/extra-300-electric/build_aircraft.py; docs/research/fixed-wing-unification/FWU-31-34-extra-ep-lineage.md): no manual for this airframe; the Great Planes Extra 300S .60 manual EXT6P03 p43 low rate of app/data/aircraft/gp_extra_300s_60.json carried through this airplane's own linear oracle at equal steady roll helix pb/2V = 2 Clda da/|Clp| (0.0983); a derived estimate, not a builder's setting"
+          "source": "FWU-32 (research/extra-300-electric/build_aircraft.py; docs/research/fixed-wing-unification/FWU-31-34-extra-ep-lineage.md): no manual for this airframe; the Great Planes Extra 300S .60 manual EXT6P03 p43 low rate of app/data/aircraft/gp_extra_300s_60.json carried through this airplane's own linear oracle at equal steady roll helix pb/2V = 2 Clda da/|Clp| (0.0716); a derived estimate, not a builder's setting"
         },
         "elevator": {
           "value": 0.2782913183662192,
@@ -833,16 +833,16 @@
         "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; simple wing/tail estimate; FWU-39: CL_ref/4 and fin at the CG, transferred to ARP"
       },
       "Clda_right": {
-        "value": -0.19581757908284023,
+        "value": -0.14193378513799354,
         "unit": "1/rad",
         "kind": "derived",
-        "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; simple wing/tail estimate"
+        "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; simple wing/tail estimate; FWU-38 step 3: strip integral x the antisymmetric lattice factor (research/aero/antisymmetric_loading.py)"
       },
       "Clda_left": {
-        "value": 0.19581757908284023,
+        "value": 0.14193378513799354,
         "unit": "1/rad",
         "kind": "derived",
-        "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; simple wing/tail estimate"
+        "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; simple wing/tail estimate; FWU-38 step 3: strip integral x the antisymmetric lattice factor (research/aero/antisymmetric_loading.py)"
       },
       "Cldr": {
         "value": 0.029850993859158098,
@@ -899,13 +899,13 @@
         "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; simple wing/tail estimate; CG damping transferred to ARP by research/aero/rate_moments.py"
       },
       "Cnda_right": {
-        "value": 0.020203763554022623,
+        "value": 0.014644224735524592,
         "unit": "1/rad",
         "kind": "derived",
         "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; simple wing/tail estimate"
       },
       "Cnda_left": {
-        "value": -0.020203763554022623,
+        "value": -0.014644224735524592,
         "unit": "1/rad",
         "kind": "derived",
         "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; simple wing/tail estimate"
@@ -925,7 +925,7 @@
         "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; borrowed wing dihedral-effect estimate"
       },
       "wing_aileron_effectiveness": {
-        "value": 0.6028426512170166,
+        "value": 0.43695637404268417,
         "unit": "1",
         "kind": "derived",
         "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; six-strip induced-map calibration (FWU-38 step 2 antisymmetric map) to strip-theory roll derivative"
@@ -1061,6 +1061,12 @@
           "kind": "estimated",
           "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement"
         }
+      },
+      "wing_separated_force_offset": {
+        "value": 0.25,
+        "unit": "1",
+        "kind": "estimated",
+        "source": "Aft displacement of the separated wing force in strip chords at 90 deg (docs/research/extra-300-electric/2026-12-25-post-stall.md): quarter chord to the mid chord of a plate across the flow. The law gives 0.083 chord at 30 deg; the tapered aspect-ratio-4 flat-plate wing of Ananda, Sukumar and Selig (2015, Fig. 7b, Re 0.8-1.2e5) measures 0.088. Not an Extra EP measurement"
       }
     },
     "reference_coefficients": {

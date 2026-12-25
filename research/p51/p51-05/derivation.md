@@ -60,7 +60,8 @@ Propeller: static 4951 rpm, static thrust 235 N (24.0 kgf), thrust/weight 1.12; 
 | aero | CLde (1/rad) | 0.344 |  |
 | aero | Cmde (1/rad) | -0.903 |  |
 | controls | aileron tau | 0.4295 | chord fraction 0.190 |
-| aero | Clda_right (1/rad) | -0.09871 | strip theory |
+| aero | antisymmetric factor, aileron | 0.7338 | P51-27: kappa-Weissinger lattice over strip, incidence step on the aileron span |
+| aero | Clda_right (1/rad) | -0.07244 | strip theory x the antisymmetric factor (P51-27); rudder-fixed rolls against the XP-51 and P-51H in P51-27 |
 | balance | airframe mass (kg) | 12.01 | airframe items scaled so the flight mass is 21.5 kg (built 1/4-scale P-51s: 50-55 lb with retracts and 120 cc) |
 | balance | inventory without balancing mass (kg, CG x_aft m) | 19.72, 0.2275 | target CG x_aft 0.1778 |
 | balance | balancing mass (kg) | 1.409 | nose weight that puts the CG on the kit's balance point |
@@ -87,15 +88,16 @@ Propeller: static 4951 rpm, static thrust 235 N (24.0 kgf), thrust/weight 1.12; 
 | lateral | body crossflow drag area eta c_d S_side (m2) | 0.6396 | Allen-Perkins: CY_cross = -(eta c_d S_side / S) |sin beta| sin beta at zero alpha (FWU-37) |
 | lateral | side-area centroid (model z, y) | 0.499, -0.03008 | area-weighted: stations 0.6420 m2 at (0.4889, -0.0123), scoop 0.0608 m2 at (0.6058, -0.2181) |
 | lateral | Cnb body, DATCOM estimate (1/rad) | -0.02325 | estimated DATCOM -K_N K_Rl (S_side/S)(L/b), fuselage only: comparison for the flight-calibrated body term below (P51-25) |
-| lateral | Clb dihedral (1/rad) | -0.07646 | strip theory: -CLa_w Gamma (1 + 2 lambda) / (6 (1 + lambda)); 5 deg geometric dihedral |
+| lateral | antisymmetric factor, dihedral | 0.7494 | P51-27: kappa-Weissinger lattice over strip, uniform opposite incidence |
+| lateral | Clb dihedral (1/rad) | -0.0573 | strip theory -CLa_w Gamma (1 + 2 lambda) / (6 (1 + lambda)) x the antisymmetric factor (P51-27); 5 deg geometric dihedral |
 | lateral | Clb low-wing interference (1/rad) | 0.03577 | DATCOM: 1.2 sqrt(AR) (z_w/b)(2d/b), destabilizing for a low wing |
 | lateral | Clb wing sweep/taper at CL_ref (1/rad) | -0.01204 | DATCOM Clb/CL ~ -0.0005/deg for an unswept AR 5.8 taper 0.48 wing (estimated) |
 | drag | gear drag area (m2) | 0.022 | gear-down item x1.1 excrescences: carried by the retractable-gear module (P51-11b), not CD0 |
 | drag | CD0 | 0.02864 | gear UP (P51-11b: the gear drag area is the retraction module's); skin friction (30 % laminar on surfaces) x form factors (Raymer ch. 12) + scoop + cooling, x1.1 excrescences: wing 0.0112 m2, tails 0.0039 m2, fuselage 0.0093 m2, belly scoop (wetted + inlet spill) 0.0053 m2, gear down: wheels, struts, doors 0.0200 m2, cooling flow, exhausts, cowl leaks 0.0060 m2 |
 | drag | Oswald e | 0.75 | full-size P-51D 0.70-0.75 (Loftin, NASA SP-468: L/D max 14.6 with CD0 0.0163); no measured value |
 | drag | CD_ref at CL_ref | 0.03749 | CD0 + k_induced (CL_ref - CL0_w/2)^2, level flight at the start speed, gear up; sets the wing strip-drag term of Clp |
-| lateral | rudder per sideslip, fin-only Cnb (deg/deg) | 1.742 | attached-oracle steady sideslip about the CG (ARP 58 mm ahead, 97 mm below; CD 0.0375 at CL_ref); XP-51 cruise about 0.85 (NACA MR L-566 Fig. 39), P-51D 0.31-0.55 (RM L6J25 Table I) |
-| lateral | Cnb body, flight-calibrated (1/rad) | -0.08289 | CALIBRATED (P51-25): total Cnb 0.0566 about the ARP (0.0471 about the CG) gives 0.55 deg rudder per deg sideslip (P-51D, RM L6J25, 200 mph); fin 0.1395; the DATCOM fuselage estimate -0.0232 supplies 28%, the rest lumps spinner, bubble canopy and propeller-in-yaw. Munk-type couple in the local model, faded over the declared sideslip blend |
+| lateral | rudder per sideslip, fin-only Cnb (deg/deg) | 1.775 | attached-oracle steady sideslip about the CG (ARP 58 mm ahead, 97 mm below; CD 0.0375 at CL_ref); XP-51 cruise about 0.85 (NACA MR L-566 Fig. 39), P-51D 0.31-0.55 (RM L6J25 Table I) |
+| lateral | Cnb body, flight-calibrated (1/rad) | -0.08519 | CALIBRATED (P51-25): total Cnb 0.0543 about the ARP (0.0448 about the CG) gives 0.55 deg rudder per deg sideslip (P-51D, RM L6J25, 200 mph); fin 0.1395; the DATCOM fuselage estimate -0.0232 supplies 27%, the rest lumps spinner, bubble canopy and propeller-in-yaw. Munk-type couple in the local model, faded over the declared sideslip blend |
 | propulsion | BEM calibration (pitch x, chord x, rms) | 1.441, 0.5812, 0.065 | fitted to Mejzlik's manufacturer-simulated 26x12 2-blade and 3-blade tables together (research/p51/p51-06/fit_mejzlik.py); the 4-blade is the calibrated model's prediction (no 4-blade gas datasheet exists) |
 | propulsion | BEM Ct0 / Cp0 / J at zero thrust | 0.1483, 0.06313, 0.8 | 4-blade 26x12 |
 | propulsion | installed power at 6550 rpm (W) | 6901 | Mejzlik 28x10 static Cp 0.0238 at a secondary reported 6550 rpm static on a DA-120; no retained instrumented test record (Falcon 28x10 on a DA-120: 6550 rpm, 67 lb (FlyingGiants threads t=200294, t=53861, search summaries); Mejzlik 28x10 6400-6850 rpm and DLE-120 6350-6450 rpm in the same class (snippets): three consistent reports, none read in full) |
@@ -144,22 +146,22 @@ Propeller: static 4951 rpm, static thrust 235 N (24.0 kgf), thrust/weight 1.12; 
 | CYp | -0.054128 | derived |
 | CYr | 0.26723 | derived |
 | CYdr | 0.15183 | derived |
-| Clb | -0.089621 | derived |
+| Clb | -0.070462 | derived |
 | Clp | -0.41605 | derived |
 | Clr | 0.13498 | derived |
-| Clda_right | -0.098712 | derived |
-| Clda_left | 0.098712 | derived |
+| Clda_right | -0.07244 | derived |
+| Clda_left | 0.07244 | derived |
 | Cldr | 0.019688 | derived |
 | Cm0 | -0.002596 | derived |
 | Cma | -0.8959 | derived |
 | Cmq | -9.0422 | derived |
 | Cmde | -0.90297 | derived |
 | Cmda_each | -0.066694 | derived |
-| Cnb | 0.056601 | derived |
+| Cnb | 0.054295 | derived |
 | Cnp | -0.023625 | derived |
 | Cnr | -0.15851 | derived |
-| Cnda_right | 0.011884 | derived |
-| Cnda_left | -0.011884 | derived |
+| Cnda_right | 0.008721 | derived |
+| Cnda_left | -0.008721 | derived |
 | Cndr | -0.074435 | derived |
 
 ## P51-19: trim against the full-size XP-51 (NACA MR L-566 Fig. 10, glide, tab 0, gear up)
@@ -186,8 +188,8 @@ CL_max at Re 13e6 exceeds the model's 1.02). Correction -2.304 deg at the tail, 
 ## FWU-30 and FWU-37: lateral terms of the local law
 
 The local strip/tail law gains the roll due to sideslip and the fuselage side force that the fin does not carry, so it agrees with the
-attached oracle at small sideslip without changing the oracle coefficients. `wing_body_cl_beta` -0.052728 /rad is the exact residual of
-the oracle Clb minus the loader's fin term `-a_v S_v/S (z_fin - z_ARP)/b`: dihedral -0.0765, low-wing interference +0.0358 and wing at CL_ref
+attached oracle at small sideslip without changing the oracle coefficients. `wing_body_cl_beta` -0.033569 /rad is the exact residual of
+the oracle Clb minus the loader's fin term `-a_v S_v/S (z_fin - z_ARP)/b`: dihedral -0.0573, low-wing interference +0.0358 and wing at CL_ref
 -0.0120; since FWU-39 the oracle's fin term takes the same roll arm from the ARP, so nothing else remains in it. `body_cy_beta` -0.136216 /rad is the oracle CYb minus the fin, the DATCOM
 body slope. `body_crossflow_area` 0.639563 m2 follows the Extra's EX-14d method: Allen-Perkins eta 0.65 x crossflow c_d 1.4 x side
 area 0.702817 m2 (0.642014 over the fuselage stations from the spinner tip, 0.060803 of belly scoop below the bottom line;
@@ -211,8 +213,8 @@ transfer, removed here: the runtime's about-CG value changes by minus that amoun
 | Cnr | -0.152994 | -0.158510 | +0.005516 |
 | Cmq | -8.401510 | -9.042237 | +0.640727 |
 
-The P51-25 rudder-per-sideslip solve uses the corrected Clb, so it re-derives the body yaw term: `body_cn_beta` -0.0829 /rad, total Cnb
-0.0566 /rad about the ARP, still 0.55 deg of rudder per deg of sideslip.
+The P51-25 rudder-per-sideslip solve uses the corrected Clb, so it re-derives the body yaw term: `body_cn_beta` -0.0852 /rad, total Cnb
+0.0543 /rad about the ARP, still 0.55 deg of rudder per deg of sideslip.
 
 `body_crossflow_position` (FWU-25) puts the crossflow part of the body side force, `-1/2 rho A sqrt(v2 + w2) v`, at the centroid of the
 side profile that gives `body_crossflow_area`: model (z, y) (0.4990, -0.0301) m, 327 mm aft of and 41 mm above the

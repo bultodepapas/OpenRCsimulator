@@ -24,6 +24,7 @@ sys.path.insert(0, str(ROOT / "research/aircraft-standardization"))
 from aileron_effectiveness import derive_effectiveness
 from rate_moments import rate_moments_at_arp
 from roll_damping import refer_to_wing, surface_roll_damping
+from antisymmetric_loading import antisymmetric_factor
 from physical_identity import validate_physical_identity
 
 SCRIPT = "research/extra-300-electric/build_aircraft.py"
@@ -61,13 +62,18 @@ PROP_SRC = ("UIUC Propeller Database Volume 1 APC 9x6 Thin Electric: "
 ROLL_NOTE = {
     "Clp": "; FWU-38: kappa-Weissinger wing and stabiliser roll damping (research/aero/roll_damping.py), wing strip drag and fin at the CG, transferred to ARP",
     "Clr": "; FWU-39: CL_ref/4 and fin at the CG, transferred to ARP",
-    "Cnp": "; FWU-39: -CL_ref/8 and fin at the CG, transferred to ARP"}
+    "Cnp": "; FWU-39: -CL_ref/8 and fin at the CG, transferred to ARP",
+    "Clda_right": "; FWU-38 step 3: strip integral x the antisymmetric lattice factor (research/aero/antisymmetric_loading.py)",
+    "Clda_left": "; FWU-38 step 3: strip integral x the antisymmetric lattice factor (research/aero/antisymmetric_loading.py)"}
 # FWU-31/32/33/34 (docs/research/fixed-wing-unification/FWU-31-34-extra-ep-lineage.md): ground effect, Normal rates,
 # split elevator camber, propeller normal force and P-factor, tail wake. A scratch driver may build a subset to
 # qualify one mechanism at a time; the installed files carry MECHANISMS with SWIRL.
 RECORD = "docs/research/fixed-wing-unification/FWU-31-34-extra-ep-lineage.md"
-MECHANISMS = ("GE", "RT", "CAM", "NF", "WAKE")
+MECHANISMS = ("GE", "RT", "CAM", "NF", "WAKE", "OFF")
 SWIRL = 0.6
+# "OFF": aft displacement of the separated wing force, docs/research/extra-300-electric/2026-12-25-post-stall.md.
+SEPARATED_FORCE_RECORD = "docs/research/extra-300-electric/2026-12-25-post-stall.md"
+SEPARATED_FORCE_OFFSET = 0.25
 GE_FIT = Path(__file__).with_name("vlm_ground_effect.json")
 # APC's own 9x6E station/chord table (PE0-FILES_WEB-202306.zipx member 9x6E-PERF.PE0, v2022-0915; archive URL, date
 # and sha256 in docs/research/extra-300-realism/EX-14/propeller-sources.json). The ignored local extract is checked
@@ -328,7 +334,10 @@ def build(mechanisms=MECHANISMS, swirl=SWIRL):
     int_c = sum(chords)*(y2-y1)/400
     int_cy = sum(ch*y for ch,y in zip(chords,samples))*(y2-y1)/400
     tau_a = flap_tau(.0372*(y2-y1)/int_c)
-    Clda = -aw*tau_a*int_cy/(S*b)
+    # FWU-38 step 3: opposite incidence on the two halves induces more downwash than the symmetric loading behind
+    # aw, so the strip integral carries the same lattice's factor as Clp, for the aileron's own incidence shape.
+    f_aileron = antisymmetric_factor(b, [(0.0, cr), (b/2, ct)], lambda y: float(y1 <= y <= y2), kappa=.9)
+    Clda = -f_aileron*aw*tau_a*int_cy/(S*b)
     CLda = aw*tau_a*int_c/S
     clref = mass*9.80665/(.5*1.225*14.0**2*S)
     a = d["aero"]
@@ -364,6 +373,11 @@ def build(mechanisms=MECHANISMS, swirl=SWIRL):
     for key in ("attached_limit","tail_local_limit","tail_stall_end","tail_CD0","tail_k","tail_CD90"):
         surf[key]["kind"] = "borrowed"
         surf[key]["source"] = "Borrowed generic Extra 300S .60 local-model setting; no Extra EP measurement"
+    if "OFF" in mechanisms:
+        surf["wing_separated_force_offset"] = q(SEPARATED_FORCE_OFFSET, "1", "estimated", "Aft displacement of the separated wing "
+            "force in strip chords at 90 deg (" + SEPARATED_FORCE_RECORD + "): quarter chord to the mid chord of a plate across the flow. "
+            "The law gives 0.083 chord at 30 deg; the tapered aspect-ratio-4 flat-plate wing of Ananda, Sukumar and Selig (2015, Fig. "
+            "7b, Re 0.8-1.2e5) measures 0.088. Not an Extra EP measurement")
     cy_v = -av*Sv/S
     cy_dr = -cy_v*ce_v
     delta_z = vpos[2]-arp[2]

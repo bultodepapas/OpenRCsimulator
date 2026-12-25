@@ -1338,13 +1338,13 @@
         "source": "BG-05: similar-planform estimate from research/extra-300-electric/build_aircraft.py, unvalidated at this scale, wet CG and 22 m/s reference; FWU-39: wing CL/4 plus the fin's yaw-rate side force at the wet CG, moment about the ARP"
       },
       "Clda_right": {
-        "value": -0.19581757908284023,
+        "value": -0.14193378513799354,
         "unit": "1/rad",
         "kind": "borrowed",
         "source": "BG-05: similar-planform estimate from research/extra-300-electric/build_aircraft.py, unvalidated at this scale"
       },
       "Clda_left": {
-        "value": 0.19581757908284023,
+        "value": 0.14193378513799354,
         "unit": "1/rad",
         "kind": "borrowed",
         "source": "BG-05: similar-planform estimate from research/extra-300-electric/build_aircraft.py, unvalidated at this scale"
@@ -1404,13 +1404,13 @@
         "source": "BG-05: similar-planform estimate from research/extra-300-electric/build_aircraft.py, unvalidated at this scale, wet CG and 22 m/s reference; CG damping transferred to ARP by research/aero/rate_moments.py"
       },
       "Cnda_right": {
-        "value": 0.020078134415355046,
+        "value": 0.014553165397245408,
         "unit": "1/rad",
         "kind": "derived",
         "source": "BG-05: similar-planform estimate from research/extra-300-electric/build_aircraft.py, unvalidated at this scale, wet CG and 22 m/s reference"
       },
       "Cnda_left": {
-        "value": -0.020078134415355046,
+        "value": -0.014553165397245408,
         "unit": "1/rad",
         "kind": "derived",
         "source": "BG-05: similar-planform estimate from research/extra-300-electric/build_aircraft.py, unvalidated at this scale, wet CG and 22 m/s reference"
@@ -1430,7 +1430,7 @@
         "source": "BG-05: similar-planform estimate from research/extra-300-electric/build_aircraft.py, unvalidated at this scale, 22 m/s reference"
       },
       "wing_aileron_effectiveness": {
-        "value": 0.6028426512170166,
+        "value": 0.43695637404268417,
         "unit": "1",
         "kind": "borrowed",
         "source": "BG-05: similar-planform estimate from research/extra-300-electric/build_aircraft.py, unvalidated at this scale"

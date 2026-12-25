@@ -22,6 +22,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "research/aero"))
 from aileron_effectiveness import derive_effectiveness  # noqa: E402
+from antisymmetric_loading import antisymmetric_factor  # noqa: E402
 from roll_damping import refer_to_wing, surface_roll_damping  # noqa: E402
 MIGRATOR_DIR = ROOT / "research/aircraft-standardization"
 if str(MIGRATOR_DIR) not in sys.path:
@@ -254,8 +255,11 @@ int_cy = sum(chord(y) * y for y in ys) * dy
 cf_a = sum(ail_c / chord(y) * chord(y) for y in ys) * dy / int_c
 tau_a = note("controls", "aileron tau", flap_tau(cf_a) * k_flap, f"chord fraction {cf_a:.3f} (area-weighted)")
 CLda_each = CLa_w * tau_a * int_c / S
-Clda = -CLa_w * tau_a * int_cy / (S * b)
-note("aero", "Clda_right (1/rad)", Clda, "strip theory")
+# FWU-38 step 3: opposite incidence on the two halves induces more downwash than the symmetric loading behind
+# CLa_w, so the strip integral carries the same lattice's factor as Clp, for the aileron's own incidence shape.
+f_aileron = note("aero", "antisymmetric factor, aileron", antisymmetric_factor(b, [(0.0, cr), (b / 2, ct)], lambda y: float(y1 <= y <= y2), kappa=kappa), "FWU-38 step 3: kappa-Weissinger lattice over strip, incidence step on the aileron span")
+Clda = -f_aileron * CLa_w * tau_a * int_cy / (S * b)
+note("aero", "Clda_right (1/rad)", Clda, "strip theory x the antisymmetric factor (FWU-38 step 3)")
 
 
 # --- Inventory (le frame) -----------------------------------------------------------------------------------
@@ -651,8 +655,8 @@ coefficients = {
     "Clb": coeff(Clb, "1/rad", "derived", "wing at CL_ref + low-wing interference + fin moment about ARP"),
     "Clp": coeff(Clp, "1/rad", "derived", "FWU-38: kappa-Weissinger wing and stabiliser roll damping on the generator's own lift slopes and kappa (research/aero/roll_damping.py) + wing strip drag + fin at reference CG, transferred with CYp to ARP"),
     "Clr": coeff(Clr, "1/rad", "derived", "CL_ref/4 + fin at reference CG, transferred with CYr to ARP"),
-    "Clda_right": coeff(Clda, "1/rad", "derived", "strip theory"),
-    "Clda_left": coeff(-Clda, "1/rad", "derived", "strip theory"),
+    "Clda_right": coeff(Clda, "1/rad", "derived", "strip theory x antisymmetric lattice factor (FWU-38 step 3)"),
+    "Clda_left": coeff(-Clda, "1/rad", "derived", "strip theory x antisymmetric lattice factor (FWU-38 step 3)"),
     "Cldr": coeff(Cldr, "1/rad", "derived", "rudder side force x fin height above the ARP"),
     "Cm0": coeff(Cm0, "1", "derived", "tail incidence about the ARP (wing-body ac)"),
     "Cma": coeff(Cma, "1/rad", "derived", "tail about the wing-body ac; the CG transfer gives the static margin"),

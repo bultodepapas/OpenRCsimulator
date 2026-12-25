@@ -4,6 +4,7 @@ Status: sources retrieved and read 2026-10-18. This registry lists external meas
 
 - Manifest with URL, size, sha256, license and use of every file: [rc-aero-data-sources.json](rc-aero-data-sources.json).
 - Local copies: `references/rc-aero-data/` (gitignored, reference only, not redistributable). To restore, download each manifest `url` into that folder under the manifest file name and check it with `sha256sum`.
+- [Model-aircraft studies for calibration](rc-studies-2026-12-25.md) lists the 26 studies added on 2026-12-25 and what each can calibrate.
 - Structured comparison datasets live in [research/validation/references/](../../../research/validation/references/) (`openrc-reference v1`); their same-CL scaling method is described there and in the [validation README](../../../research/validation/README.md).
 
 ## Ultra Stick family
@@ -44,6 +45,7 @@ The Ultra Stick is the closest documented relative of the Ugly Stik: a high-wing
 | Edge 540, Extra 260 EFL, Ultimate TOC | Selig 2014 table 1 | Specifications and simulated maneuvers (harrier, rolling harrier, inverted spin). |
 | Extra 260 35 %, the UIUC Aero Testbed (17.01 kg, b 2.667 m, S 1.312 m²; Ixx 1.53, Iyy 4.86, Izz 6.06 kg·m²) | Ragheb, Selig 2013, table 1 and section IV | More than 20 flight spins recorded with an IMU. Baseline: power off, full rudder, full up, neutral ailerons, low rates. Measured: pitch −55 to −57°, sink 15.5–16.8 m/s, p 235–238°/s, r 150–155°/s, Ωb/2V 0.20. Pro-spin ailerons lower the nose 5°, raise the sink 66 % and roll rate 50 %, and halve Ωb/2V. |
 | Sukhoi 29S 35 % (16.37 kg, 2.6 m, 130 dm²) | Dantsker, Selig 2015; Dantsker et al. 2013 | High-α flight data; coefficients in figures only. |
+| Aerobatic Yak-54, 75 cc, one-third scale (12.755 kg, b 2.41 m, S 1.013 m²; Ixx 1.48, Iyy 2.86, Izz 4.12 kg·m², summed from weighed parts) | Leong 2008; Jager 2008 | Three aileron steps recorded in flight. The handbook model rolls 1.39 times too far on the same input. Speed during the steps is not stated. Used by the [roll check](../fixed-wing-unification/FWU-38-step3-aileron-dihedral.md#against-a-flight-tested-rc-airplane). |
 | Glow scale Cessna 182 (b 2.05 m, 4 kg) | Fischer et al., ICAS 2022-0873, table 1 | Output-error identification: CYβ −2.97, Clβ −0.050, Cnβ 0.161, Clp −0.068, Cmq −5.41. The normalization is not stated, and CYβ and Clp are far from typical values. Clr, Cnp, Cnr and Cnδa have Cramér-Rao bounds of 81–214 %, so they are unidentified. |
 | Rudderless UAV, 1.28 kg, b 0.97 m | Venkataraman, Seiler 2019 | Flight Dutch roll ζ 0.12, ωn 4.8 rad/s (the initial model gave 0.06 and 7 rad/s); roll τ 0.078 s; spiral not excited. |
 | NASA AirSTAR T-2: 5.5 % dynamically scaled twin-turbine jet transport (23.1 kg, b 2.088 m, S 0.548 m²; Ix 1.60, Iy 6.13, Iz 7.49, Ixz 0.29 kg·m²) | Morelli 2012, tables 3 and 6; Morelli 2011 (multi-sine maneuvers) | Global lateral model identified from flight, /rad: CYβ −0.548 (CYβα −4.04), Clβ −0.130 (Clβα −0.271), Cnβ 0.167 (Cnβα +0.342), Clp −0.317, Clr 0.285, Cnr −0.889, Cnp −0.447, plus α and control cross terms. The closest turbine-jet reference for the Avanti; a transport layout, not a sport jet. |
@@ -66,6 +68,7 @@ Identified Cnβ spans 0.046/rad (Ultra Stick 25e) to 0.167/rad (T-2), against th
   - These are full-scale Reynolds numbers; small propellers have more blade drag at Re below 10⁵ (Deters, Ananda, Selig 2014), so the RC value may be higher.
 - **FASER tunnel** (Ritchie 2013): CL0 0.113, CLα 0.0762/deg (section "Ultra Stick family").
 - **Low-Reynolds CLmax** (Vahora, Ananda, Selig 2018, UIUC GA-USTAR 1/5-scale RC Cessna 182). At the model's stall Re of 230,000, the full-scale NACA 2412 loses Clmax; full scale gives 1.75 (XFOIL) and 1.62 (measured at Re 3.1·10⁶). A new airfoil, VAS1715, was needed to match the full-scale lift slope and Clmax. A scale model with the full-size airfoil therefore stalls earlier than the airplane it copies.
+- **Wings past the stall at Re 80,000–133,000** (Ananda, Sukumar, Selig 2015; Martinez-Aranda and others, Málaga). A flat plate of aspect ratio 4 and taper 0.5 has Cm about the quarter chord of −0.07 from 14° to 30°, so its force sits about 0.09 chord behind it. That wing and a NACA 0012 of aspect ratio 2 keep about 0.9 of their peak lift to 30°. Used by the [Extra 300 EP](../extra-300-electric/2026-12-25-post-stall.md).
 - **Small-UAV identification, low relevance.** Jayanti et al. 2026 validate a 2.43 m, 7.5 kg twin's CFD model against flight. The BYU drag-polar thesis (Ostler 2006) was blocked (403) and is kept as a link.
 
 ## Spin, knife-edge and fuselage crossflow references

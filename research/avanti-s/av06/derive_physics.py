@@ -30,6 +30,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "research/aero"))
 from aileron_effectiveness import derive_effectiveness  # noqa: E402
+from antisymmetric_loading import antisymmetric_factor  # noqa: E402
 from roll_damping import refer_to_wing, surface_roll_damping  # noqa: E402
 sys.path.insert(0, str(ROOT / "research" / "fuel-systems"))
 import fuel_registry  # noqa: E402
@@ -385,7 +386,11 @@ tau_a = note("controls", "aileron tau", flap_tau(cf_a) * k_flap, f"chord fractio
 # Strip theory on the swept wing: the section lift slope along the strip, scaled to the 3-D wing (CLa_w / (2 pi kappa)).
 a_strip = CLa_w
 CLda_each = a_strip * tau_a * sum(c * dy for _, _, c, _, dy in ail) / S
-Clda = note("aero", "Clda_right (1/rad)", -a_strip * tau_a * sum(c * y * dy for y, _, c, _, dy in ail) / (S * b), "strip theory over the aileron span")
+# FWU-38 step 3: opposite incidence on the two halves induces more downwash than the symmetric loading behind
+# CLa_w, so the aileron and dihedral strip integrals carry the same lattice's factor as Clp, each for its own shape.
+f_aileron = note("aero", "antisymmetric factor, aileron", antisymmetric_factor(b, [(0.0, cr_geo), (semi, ct_geo)], lambda y: float(a_in <= y <= a_out), kappa=kappa, quarter_chord_sweep_deg=math.degrees(sweep_qc)), "FWU-38 step 3: kappa-Weissinger lattice over strip on the straight-tapered wing of Clp, incidence step on the aileron span")
+f_dihedral = note("aero", "antisymmetric factor, dihedral", antisymmetric_factor(b, [(0.0, cr_geo), (semi, ct_geo)], lambda y: 1.0, kappa=kappa, quarter_chord_sweep_deg=math.degrees(sweep_qc)), "FWU-38 step 3: the same lattice, uniform opposite incidence")
+Clda = note("aero", "Clda_right (1/rad)", -f_aileron * a_strip * tau_a * sum(c * y * dy for y, _, c, _, dy in ail) / (S * b), "strip theory over the aileron span x the antisymmetric factor (FWU-38 step 3)")
 
 # --- Inventory (le frame) ------------------------------------------------------------------------------------------
 # CR-22b: which inventory items carry energy (crash fire/smoke presentation only).
@@ -567,7 +572,7 @@ cd_cross = note("lateral", "fuselage crossflow drag coefficient", 1.4, "estimate
 body_cda = note("lateral", "body crossflow drag area eta c_d S_side (m2)", eta_ap * cd_cross * S_side, "Allen-Perkins: CY_cross = -(eta c_d S_side / S) |sin beta| sin beta at zero alpha (FWU-37)")
 Clb_sweep = note("lateral", "Clb sweep at CL_ref (1/rad)", -2 * CL_ref * math.tan(sweep_qc) * y_centroid / b,
                  "strip theory: each strip's lift goes with cos2 of its normal velocity, d ln cos2(sweep - beta)/d beta = 2 tan(sweep), so Clb = -2 CL tan(sweep_c/4) ybar/b (ybar: semi-span area centroid)")
-Clb_dihedral = note("lateral", "Clb dihedral (1/rad)", -CLa_w * dihedral * (1 + 2 * lam_geo) / (6 * (1 + lam_geo)), "strip theory: -CLa_w Gamma (1 + 2 lambda) / (6 (1 + lambda))")
+Clb_dihedral = note("lateral", "Clb dihedral (1/rad)", -f_dihedral * CLa_w * dihedral * (1 + 2 * lam_geo) / (6 * (1 + lam_geo)), "strip theory -CLa_w Gamma (1 + 2 lambda) / (6 (1 + lambda)) x the antisymmetric factor (FWU-38 step 3)")
 Clb_body = note("lateral", "Clb wing-body (1/rad)", 1.2 * math.sqrt(AR) * (z_w / b) * (2 * fus_d / b),
                 "DATCOM: 1.2 sqrt(AR) (z_w/b)(2d/b): mid/low wing, sign with the wing above (+) or below (-) the body centre")
 CYp = 2 * CYb_v * z_v / b
@@ -735,8 +740,8 @@ coefficients = {
     "Clb": coeff(Clb, "1/rad", "derived", "wing sweep at CL_ref + dihedral + wing-body + fin, the fin arm from the ARP (FWU-39)"),
     "Clp": coeff(Clp, "1/rad", "derived", "FWU-38: kappa-Weissinger wing and stabiliser roll damping on the generator's own lift slopes and kappa (research/aero/roll_damping.py) + wing strip drag + fin about CG, minus CYp*(z_ARP-z_CG)/b for the ARP moment contract (FWU-39)"),
     "Clr": coeff(Clr, "1/rad", "derived", "CL_ref/4 + fin about CG, minus CYr*(z_ARP-z_CG)/b for the ARP moment contract (FWU-39)"),
-    "Clda_right": coeff(Clda, "1/rad", "derived", "strip theory"),
-    "Clda_left": coeff(-Clda, "1/rad", "derived", "strip theory"),
+    "Clda_right": coeff(Clda, "1/rad", "derived", "strip theory x antisymmetric lattice factor (FWU-38 step 3)"),
+    "Clda_left": coeff(-Clda, "1/rad", "derived", "strip theory x antisymmetric lattice factor (FWU-38 step 3)"),
     "Cldr": coeff(Cldr, "1/rad", "derived", "rudder side force x fin height above the ARP"),
     "Cm0": coeff(Cm0, "1", "derived", "tail incidence about the ARP; symmetric wing section"),
     "Cma": coeff(Cma, "1/rad", "derived", "tail about the wing-body ac (Munk-Multhopp fuselage); the CG transfer gives the static margin"),

@@ -2,7 +2,7 @@
   "format": "openrc-crash-cost-examples v1-research",
   "generated_by": "research/crash-economics/build_catalog.py",
   "physical_source_sha256": "6fe43754d02732cba69e1de33cd013ec36e36ba2a86818d2a429c97244fc62f5",
-  "costing_source_sha256": "6586147b75bf756989190b573762488608e9ae3a424c574361e5ab1b4809ae25",
+  "costing_source_sha256": "a45501e21b8cf9ca08f0303a2121b5ca4fd2108e15fda2d3ddd79a2e42b805c8",
   "currency": "USD",
   "baseline_lines": [
     {

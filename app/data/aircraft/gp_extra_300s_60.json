@@ -1121,16 +1121,16 @@
         "source": "research/extra-300/ex05/derive_physics.py: CL_ref/4 + fin at reference CG, transferred with CYr to ARP"
       },
       "Clda_right": {
-        "value": -0.169766,
+        "value": -0.123731,
         "unit": "1/rad",
         "kind": "derived",
-        "source": "research/extra-300/ex05/derive_physics.py: strip theory"
+        "source": "research/extra-300/ex05/derive_physics.py: strip theory x antisymmetric lattice factor (FWU-38 step 3)"
       },
       "Clda_left": {
-        "value": 0.169766,
+        "value": 0.123731,
         "unit": "1/rad",
         "kind": "derived",
-        "source": "research/extra-300/ex05/derive_physics.py: strip theory"
+        "source": "research/extra-300/ex05/derive_physics.py: strip theory x antisymmetric lattice factor (FWU-38 step 3)"
       },
       "Cldr": {
         "value": 0.026560450890428043,
@@ -1187,13 +1187,13 @@
         "source": "research/extra-300/ex05/derive_physics.py: fin + wing profile drag + fuselage at reference CG, transferred with CYr to ARP"
       },
       "Cnda_right": {
-        "value": 0.013406,
+        "value": 0.009771,
         "unit": "1/rad",
         "kind": "derived",
         "source": "research/extra-300/ex05/derive_physics.py: adverse yaw 2 K CL_ref Clda, K 0.15 (Nelson, AR 5.5, taper 0.5)"
       },
       "Cnda_left": {
-        "value": -0.013406,
+        "value": -0.009771,
         "unit": "1/rad",
         "kind": "derived",
         "source": "research/extra-300/ex05/derive_physics.py: adverse yaw"
@@ -1213,7 +1213,7 @@
         "source": "research/extra-300/ex05/derive_physics.py: EX-14j: existing DATCOM wing-at-CL_ref plus low-wing interference, carried into the local law; exact closure of the serialized oracle Clb and fin force arm; estimated, not separated-flow identification"
       },
       "wing_aileron_effectiveness": {
-        "value": 0.526617,
+        "value": 0.383818,
         "unit": "1",
         "kind": "derived",
         "source": "research/extra-300/ex05/derive_physics.py: D11-R1: research/aero/aileron_effectiveness.py; Clda_right matched through the calibrated section slope and induced-flow map (FWU-38 step 2 antisymmetric map, 48-strip rolling response); model consistency, not flight calibration"

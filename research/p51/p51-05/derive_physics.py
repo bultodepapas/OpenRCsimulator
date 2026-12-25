@@ -6,7 +6,7 @@ Ugly Stik data file (shared conventions and the provisional local-surface limits
 app/data/aircraft/p51d_mustang_120.json (openrc-aircraft v2) and research/p51/p51-05/derivation.md.
 
 Methods are textbook estimates, not flight identification: Helmbold/DATCOM lift slopes, tail-volume static and damping
-derivatives, strip theory for ailerons, roll damping and dihedral, a skin-friction drag build-up, a component inventory,
+derivatives, strip theory with the lattice's antisymmetric factor for ailerons and dihedral, lattice roll damping, a skin-friction drag build-up, a component inventory,
 and a blade-element/momentum propeller model for the selected 4-blade 26x12 (no measured table exists for that propeller).
 Every number written carries its unit, evidence kind and source. Nothing here validates the airplane.
 
@@ -23,6 +23,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "research/aero"))
 from aileron_effectiveness import derive_effectiveness  # noqa: E402
+from antisymmetric_loading import antisymmetric_factor  # noqa: E402
 from roll_damping import refer_to_wing, surface_roll_damping  # noqa: E402
 from rate_moments import rate_moments_at_arp  # noqa: E402
 MIGRATOR_DIR = ROOT / "research/aircraft-standardization"
@@ -303,8 +304,12 @@ int_c = sum(chord(y) for y in ys) * dy
 int_cy = sum(chord(y) * y for y in ys) * dy
 tau_a = note("controls", "aileron tau", flap_tau(cf_a) * k_flap, f"chord fraction {cf_a:.3f}")
 CLda_each = CLa_w * tau_a * int_c / S
-Clda = -CLa_w * tau_a * int_cy / (S * b)
-note("aero", "Clda_right (1/rad)", Clda, "strip theory")
+# P51-27: opposite incidence on the two halves induces more downwash than the symmetric loading behind CLa_w. FWU-38 put
+# that into Clp; the aileron and dihedral strip integrals need the same lattice's factor for their own incidence shapes.
+_wing_planform = [(0.0, cr), (semi, ct)]
+f_aileron = note("aero", "antisymmetric factor, aileron", antisymmetric_factor(b, _wing_planform, lambda y: float(y1 <= y <= y2), kappa=kappa), "P51-27: kappa-Weissinger lattice over strip, incidence step on the aileron span")
+Clda = -f_aileron * CLa_w * tau_a * int_cy / (S * b)
+note("aero", "Clda_right (1/rad)", Clda, "strip theory x the antisymmetric factor (P51-27); rudder-fixed rolls against the XP-51 and P-51H in P51-27")
 
 # --- Inventory (le frame) ---------------------------------------------------------------------------------------
 fw = g["firewall_z"]  # scaled full-size firewall: cowl/fuselage split only
@@ -498,7 +503,8 @@ Cndr = -CYdr * arm_v_arp / b
 Cldr = CYdr * (fin_cy - arp_y) / b
 Cnb_body_datcom = note("lateral", "Cnb body, DATCOM estimate (1/rad)", -0.001 * 1.4 * 57.3 * (0.6 * fus_len * fus_d / S) * (fus_len / b),
      "estimated DATCOM -K_N K_Rl (S_side/S)(L/b), fuselage only: comparison for the flight-calibrated body term below (P51-25)")
-Clb_dihedral = note("lateral", "Clb dihedral (1/rad)", -CLa_w * dihedral * (1 + 2 * lam) / (6 * (1 + lam)), "strip theory: -CLa_w Gamma (1 + 2 lambda) / (6 (1 + lambda)); 5 deg geometric dihedral")
+f_dihedral = note("lateral", "antisymmetric factor, dihedral", antisymmetric_factor(b, _wing_planform, lambda y: 1.0, kappa=kappa), "P51-27: kappa-Weissinger lattice over strip, uniform opposite incidence")
+Clb_dihedral = note("lateral", "Clb dihedral (1/rad)", -f_dihedral * CLa_w * dihedral * (1 + 2 * lam) / (6 * (1 + lam)), "strip theory -CLa_w Gamma (1 + 2 lambda) / (6 (1 + lambda)) x the antisymmetric factor (P51-27); 5 deg geometric dihedral")
 dihedral_low = note("lateral", "Clb low-wing interference (1/rad)", 1.2 * math.sqrt(AR) * (-z_w / b) * (2 * fus_d / b),
                     "DATCOM: 1.2 sqrt(AR) (z_w/b)(2d/b), destabilizing for a low wing")
 Clb_wing = note("lateral", "Clb wing sweep/taper at CL_ref (1/rad)", -0.03 * CL_ref, "DATCOM Clb/CL ~ -0.0005/deg for an unswept AR 5.8 taper 0.48 wing (estimated)")
@@ -896,11 +902,11 @@ coefficients = {
     "CYp": coeff(CYp, "1/rad", "derived", "fin above the CG"),
     "CYr": coeff(CYr, "1/rad", "derived", "fin behind the CG"),
     "CYdr": coeff(CYdr, "1/rad", "derived", "fin slope x Sv/S x rudder effectiveness (must equal the vertical surface)"),
-    "Clb": coeff(Clb, "1/rad", "derived", "5 deg dihedral (strip theory) + wing at CL_ref + low-wing interference + fin (roll arm from the ARP, FWU-39)"),
+    "Clb": coeff(Clb, "1/rad", "derived", "5 deg dihedral (strip theory x antisymmetric lattice factor, P51-27) + wing at CL_ref + low-wing interference + fin (roll arm from the ARP, FWU-39)"),
     "Clp": coeff(Clp, "1/rad", "derived", "FWU-38: kappa-Weissinger wing (5 deg dihedral) and stabiliser roll damping on the generator's own lift slopes and kappa (research/aero/roll_damping.py) + wing strip drag + fin about the CG, transferred to the ARP (FWU-39)"),
     "Clr": coeff(Clr, "1/rad", "derived", "CL_ref/4 + fin about the CG, transferred to the ARP (FWU-39)"),
-    "Clda_right": coeff(Clda, "1/rad", "derived", "strip theory"),
-    "Clda_left": coeff(-Clda, "1/rad", "derived", "strip theory"),
+    "Clda_right": coeff(Clda, "1/rad", "derived", "strip theory x antisymmetric lattice factor (P51-27)"),
+    "Clda_left": coeff(-Clda, "1/rad", "derived", "strip theory x antisymmetric lattice factor (P51-27)"),
     "Cldr": coeff(Cldr, "1/rad", "derived", "rudder side force x fin height above the ARP"),
     "Cm0": coeff(Cm0, "1", "derived", "wing Cm_ac from the UIUC NAA 45-100 camber lines using thin-airfoil theory x0.8 correction, plus tail at zero body alpha with its flow angle CALIBRATED to the XP-51 glide trim curves (NACA MR L-566 Fig. 10; P51-19), about the ARP"),
     "Cma": coeff(Cma, "1/rad", "derived", "tail about the wing-body ac; the CG transfer gives the static margin"),
@@ -1037,7 +1043,7 @@ data = {
             "body_cn_beta": q(Cnb_body, "1/rad", "derived", D(f"CALIBRATED (P51-25): destabilizing body yaw about the ARP so the oracle steady sideslip, balanced about the CG, needs {RUDDER_PER_SIDESLIP} deg rudder per deg sideslip, the production P-51D value at 200 mph (NACA RM L6J25 Table I, ntrs.nasa.gov/citations/20050019329; approximate slopes over +-1 deg, climb power); DATCOM fuselage alone {Cnb_body_datcom:.4f}. Lumps fuselage, spinner, canopy and propeller in yaw; geometric scaling does not establish it for the RC model")),
             # FWU-30/FWU-37: exact residuals of the serialized oracle Clb and CYb minus the loader's fin terms, closed in
             # check_consistency below (unrounded), so the oracle coefficients keep their bytes.
-            "wing_body_cl_beta": q(0.0, "1/rad", "derived", D(f"FWU-30: exact residual of the oracle Clb minus the loader's fin term -a_v S_v/S (z_fin - z_ARP)/b. Carries the strip-theory dihedral {Clb_dihedral:.4f}, the DATCOM low-wing interference {dihedral_low:+.4f} and the wing at CL_ref {Clb_wing:.4f}, all estimates; the oracle Clb takes the fin's roll arm from the ARP (FWU-39), so the residual is the wing-body part alone; not flight identified")),
+            "wing_body_cl_beta": q(0.0, "1/rad", "derived", D(f"FWU-30: exact residual of the oracle Clb minus the loader's fin term -a_v S_v/S (z_fin - z_ARP)/b. Carries the dihedral {Clb_dihedral:.4f} (strip theory x antisymmetric factor, P51-27), the DATCOM low-wing interference {dihedral_low:+.4f} and the wing at CL_ref {Clb_wing:.4f}, all estimates; the oracle Clb takes the fin's roll arm from the ARP (FWU-39), so the residual is the wing-body part alone; not flight identified")),
             "body_cy_beta": q(0.0, "1/rad", "derived", D("FWU-37: exact residual of the oracle CYb minus the loader's fin term -a_v S_v/S, i.e. the estimated DATCOM body slope -2 K_i S0/S (K_i 1.3 low wing); not flight identified")),
             "body_crossflow_area": q(body_cda, "m2", "estimated", D(f"FWU-37 (EX-14d method): Allen-Perkins eta {eta_ap} x crossflow c_d {cd_cross} (both estimated) x fuselage side area {S_side:.6f} m2 ({S_side_fus:.6f} over the fuselage stations from the spinner tip, {S_side_scoop:.6f} belly scoop below the bottom line; canopy, gear and fin left out) from " + GEO_SRC + "; not flight identified")),
             # FWU-25: where the crossflow part of the body side force acts; the attached slope stays at the ARP.

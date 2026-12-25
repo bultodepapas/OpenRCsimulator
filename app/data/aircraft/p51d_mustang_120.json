@@ -1447,10 +1447,10 @@
         "source": "research/p51/p51-05/derive_physics.py: fin slope x Sv/S x rudder effectiveness (must equal the vertical surface)"
       },
       "Clb": {
-        "value": -0.089621,
+        "value": -0.070462,
         "unit": "1/rad",
         "kind": "derived",
-        "source": "research/p51/p51-05/derive_physics.py: 5 deg dihedral (strip theory) + wing at CL_ref + low-wing interference + fin (roll arm from the ARP, FWU-39)"
+        "source": "research/p51/p51-05/derive_physics.py: 5 deg dihedral (strip theory x antisymmetric lattice factor, P51-27) + wing at CL_ref + low-wing interference + fin (roll arm from the ARP, FWU-39)"
       },
       "Clp": {
         "value": -0.41605,
@@ -1465,16 +1465,16 @@
         "source": "research/p51/p51-05/derive_physics.py: CL_ref/4 + fin about the CG, transferred to the ARP (FWU-39)"
       },
       "Clda_right": {
-        "value": -0.098712,
+        "value": -0.07244,
         "unit": "1/rad",
         "kind": "derived",
-        "source": "research/p51/p51-05/derive_physics.py: strip theory"
+        "source": "research/p51/p51-05/derive_physics.py: strip theory x antisymmetric lattice factor (P51-27)"
       },
       "Clda_left": {
-        "value": 0.098712,
+        "value": 0.07244,
         "unit": "1/rad",
         "kind": "derived",
-        "source": "research/p51/p51-05/derive_physics.py: strip theory"
+        "source": "research/p51/p51-05/derive_physics.py: strip theory x antisymmetric lattice factor (P51-27)"
       },
       "Cldr": {
         "value": 0.019687607636005612,
@@ -1513,7 +1513,7 @@
         "source": "research/p51/p51-05/derive_physics.py: aileron lift increment at its thin-airfoil centre, arm from the ARP"
       },
       "Cnb": {
-        "value": 0.056600757748591204,
+        "value": 0.0542947577485912,
         "unit": "1/rad",
         "kind": "derived",
         "source": "research/p51/p51-05/derive_physics.py: vertical-fin contribution plus the flight-calibrated body term aero.surfaces.body_cn_beta (P51-25); the shared rule requires Cnb = fin + body"
@@ -1531,13 +1531,13 @@
         "source": "research/p51/p51-05/derive_physics.py: fin + wing profile drag + fuselage (-0.02 estimated) about the CG, transferred to the ARP (FWU-39)"
       },
       "Cnda_right": {
-        "value": 0.011884,
+        "value": 0.008721,
         "unit": "1/rad",
         "kind": "derived",
         "source": "research/p51/p51-05/derive_physics.py: adverse yaw 2 K CL_ref Clda, K 0.15 (Nelson, AR 5.8, taper 0.48)"
       },
       "Cnda_left": {
-        "value": -0.011884,
+        "value": -0.008721,
         "unit": "1/rad",
         "kind": "derived",
         "source": "research/p51/p51-05/derive_physics.py: adverse yaw"
@@ -1551,7 +1551,7 @@
     },
     "surfaces": {
       "wing_aileron_effectiveness": {
-        "value": 0.307823,
+        "value": 0.225896,
         "unit": "1",
         "kind": "derived",
         "source": "research/p51/p51-05/derive_physics.py: D11-R1: research/aero/aileron_effectiveness.py; Clda_right matched through the calibrated section slope and induced-flow map (FWU-38 step 2 antisymmetric map, 48-strip rolling response); model consistency, not flight calibration"
@@ -1693,16 +1693,16 @@
         }
       },
       "body_cn_beta": {
-        "value": -0.082886,
+        "value": -0.085192,
         "unit": "1/rad",
         "kind": "derived",
         "source": "research/p51/p51-05/derive_physics.py: CALIBRATED (P51-25): destabilizing body yaw about the ARP so the oracle steady sideslip, balanced about the CG, needs 0.55 deg rudder per deg sideslip, the production P-51D value at 200 mph (NACA RM L6J25 Table I, ntrs.nasa.gov/citations/20050019329; approximate slopes over +-1 deg, climb power); DATCOM fuselage alone -0.0232. Lumps fuselage, spinner, canopy and propeller in yaw; geometric scaling does not establish it for the RC model"
       },
       "wing_body_cl_beta": {
-        "value": -0.052727741781387706,
+        "value": -0.0335687417813877,
         "unit": "1/rad",
         "kind": "derived",
-        "source": "research/p51/p51-05/derive_physics.py: FWU-30: exact residual of the oracle Clb minus the loader's fin term -a_v S_v/S (z_fin - z_ARP)/b. Carries the strip-theory dihedral -0.0765, the DATCOM low-wing interference +0.0358 and the wing at CL_ref -0.0120, all estimates; the oracle Clb takes the fin's roll arm from the ARP (FWU-39), so the residual is the wing-body part alone; not flight identified"
+        "source": "research/p51/p51-05/derive_physics.py: FWU-30: exact residual of the oracle Clb minus the loader's fin term -a_v S_v/S (z_fin - z_ARP)/b. Carries the dihedral -0.0573 (strip theory x antisymmetric factor, P51-27), the DATCOM low-wing interference +0.0358 and the wing at CL_ref -0.0120, all estimates; the oracle Clb takes the fin's roll arm from the ARP (FWU-39), so the residual is the wing-body part alone; not flight identified"
       },
       "body_cy_beta": {
         "value": -0.13621560436548363,

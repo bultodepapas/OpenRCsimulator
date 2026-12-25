@@ -11,6 +11,8 @@
 # embeds it. Writes research/extra-300/ex14/wing_polar_fit.json, which research/extra-300/ex05/derive_physics.py embeds.
 # Run from the repository root (--check refits and compares):
 #   godot --headless --path app --script "$PWD/research/extra-300/ex14/fit_wing_polar.gd" [-- --check]
+# --data=<res:// or absolute JSON> --out=<res:// or absolute JSON> fit another conventional wing with the same recipe (the
+# Extra 300 EP uses research/extra-300-electric/wing_polar_fit.json).
 extends SceneTree
 
 const AD := preload("res://physics/aircraft_data.gd")
@@ -40,7 +42,24 @@ var evaluations := 0
 
 
 func _initialize() -> void:
-	var check_only := "--check" in OS.get_cmdline_user_args()
+	var check_only := false
+	var data_path := EXTRA
+	var out_path := OUT
+	for arg in OS.get_cmdline_user_args():
+		if arg == "--check":
+			check_only = true
+		elif arg.begins_with("--data="):
+			data_path = arg.trim_prefix("--data=")
+		elif arg.begins_with("--out="):
+			out_path = arg.trim_prefix("--out=")
+		else:
+			printerr("unknown argument: ", arg)
+			quit(2)
+			return
+	if (data_path == EXTRA) != (out_path == OUT):
+		printerr("--data and --out must be given together")
+		quit(2)
+		return
 	faser_cl = Bench._csv(ANALOG + "faser_cl.csv")
 	faser_clp = Bench._csv(ANALOG + "faser_clp.csv")
 	if faser_cl.is_empty() or faser_clp.is_empty():
@@ -51,11 +70,11 @@ func _initialize() -> void:
 		if float(faser_cl[a]) > faser_peak:
 			faser_peak = faser_cl[a]
 			faser_peak_alpha = a
-	raw = JSON.parse_string(FileAccess.get_file_as_string(EXTRA))
+	raw = JSON.parse_string(FileAccess.get_file_as_string(data_path))
 	raw.aero.erase("wing_polar")
 	var base := AD.validate_and_derive(raw)
 	if not base.ok:
-		printerr("Extra data without its wing polar is invalid: ", base.errors)
+		printerr("aircraft data without its wing polar is invalid: ", base.errors)
 		quit(1)
 		return
 	var env: Dictionary = base.model.envelope
@@ -82,17 +101,18 @@ func _initialize() -> void:
 	var polar := _polar(best)
 	var result := {
 		generator = "research/extra-300/ex14/fit_wing_polar.gd",
-		method = "D8b-R2d post-stall v2 recipe (research/flight-robustness/d8b-r2/analog/make_v2.gd) on the Extra (EX-14h)",
+		method = "D8b-R2d post-stall v2 recipe (research/flight-robustness/d8b-r2/analog/make_v2.gd) on " +
+			("the Extra (EX-14h)" if data_path == EXTRA else str(raw.id)),
 		measured = ["research/flight-robustness/d8b-r2/analog/faser_cl.csv", "research/flight-robustness/d8b-r2/analog/faser_clp.csv"],
 		knot_angles_deg = KNOT_DEG, knot_fractions_of_peak = best,
 		rms_retention_error_15_30_deg = best_score.retention, rms_clp_error_10_17_5_deg = best_score.clp,
 		whole_aircraft_cl_max = best_score.peak, whole_aircraft_cl_max_alpha_deg = best_score.peak_alpha,
 		spanwise_progression = 1.0, positive = polar.positive, negative = polar.negative}
 	var content := JSON.stringify(result, "  ", true, true) + "\n"
-	var path := ProjectSettings.globalize_path(OUT)
+	var path := ProjectSettings.globalize_path(out_path)
 	if check_only:
 		if FileAccess.get_file_as_string(path) != content:
-			printerr("stale or missing Extra wing polar fit: ", path)
+			printerr("stale or missing wing polar fit: ", path)
 			quit(1)
 			return
 	else:

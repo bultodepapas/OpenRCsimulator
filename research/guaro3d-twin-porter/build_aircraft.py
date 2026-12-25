@@ -24,6 +24,7 @@ sys.path.insert(0, str(ROOT / "research/aircraft-standardization"))
 from aileron_effectiveness import derive_effectiveness
 from rate_moments import rate_moments_at_arp
 from roll_damping import refer_to_wing, surface_roll_damping
+from antisymmetric_loading import antisymmetric_factor
 from physical_identity import validate_physical_identity
 from modules import classify
 
@@ -68,13 +69,16 @@ MECHANISMS = ("GE", "RT", "CAM")  # FWU-31, FWU-32, FWU-33; a scratch driver may
 CAMBER_FRACTION = 0.5  # FWU-33, used when "CAM" is among the mechanisms (a scratch driver may pass another)
 GE_FIT = Path(__file__).with_name("vlm_ground_effect.json")
 # FWU-32: the Turbo Lumber Evolution's Normal rate (EFL105250B manual p.14 low/high throws, a high-wing electric utility
-# airplane of this class) as linear response about its CG, frozen from turbo_lumber_evolution.json sha256 06c47dce3d6e:
+# airplane of this class) as linear response about its CG, frozen from turbo_lumber_evolution.json sha256 6d79632ce5bf:
 # steady roll helix 2 Clda da/|Clp|, static angle of attack Cmde de/Cma (rad) and sideslip Cndr dr/Cnb (rad).
-LUMBER_NORMAL = (0.23716536357396775, 0.2566797855566427, 0.14847229125607728)
+# FWU-38 step 3 lowered both airplanes' aileron power; the roll helix now asks for 1.006 of the full travel, capped at 1.
+LUMBER_NORMAL = (0.1810695069097413, 0.2566797855566427, 0.14847229125607728)
 ROLL_NOTE = {
     "Clp": "; FWU-38: kappa-Weissinger wing and stabiliser roll damping (research/aero/roll_damping.py, stabiliser taper 0.6 assumed), wing strip drag and fin at the inventory CG, transferred to ARP",
     "Clr": "; FWU-39: CL_ref/4 and fin at the inventory CG, transferred to ARP",
-    "Cnp": "; FWU-39: -CL_ref/8 and fin at the inventory CG, transferred to ARP"}
+    "Cnp": "; FWU-39: -CL_ref/8 and fin at the inventory CG, transferred to ARP",
+    "Clda_right": "; FWU-38 step 3: strip integral x the antisymmetric lattice factor (research/aero/antisymmetric_loading.py)",
+    "Clda_left": "; FWU-38 step 3: strip integral x the antisymmetric lattice factor (research/aero/antisymmetric_loading.py)"}
 
 
 def q(value, unit, kind="estimated", source=EST):
@@ -232,7 +236,10 @@ def build(mechanisms=MECHANISMS, camber=CAMBER_FRACTION):
     int_c = sum(chords)*(y2-y1)/400
     int_cy = sum(ch*y for ch,y in zip(chords,samples))*(y2-y1)/400
     tau_a = flap_tau(.25)
-    Clda = -aw*tau_a*int_cy/(S*b)
+    # FWU-38 step 3: opposite incidence on the two halves induces more downwash than the symmetric loading behind
+    # aw, so the strip integral carries the same lattice's factor as Clp, for the aileron's own incidence shape.
+    f_aileron = antisymmetric_factor(b, [(0.0, cr), (b/2, ct)], lambda y: float(y1 <= y <= y2), kappa=.9*.975)
+    Clda = -f_aileron*aw*tau_a*int_cy/(S*b)
     CLda = aw*tau_a*int_c/S
     clref = mass*9.80665/(.5*1.225*14**2*S)
     cy_v = -av*Sv/S
@@ -335,7 +342,7 @@ def build(mechanisms=MECHANISMS, camber=CAMBER_FRACTION):
         own = (2*abs(Clda)*throw["aileron"]/abs(clp), abs(cmde_cg)*throw["elevator"]/abs(cma_cg), abs(cndr_cg)*throw["rudder"]/cnb_cg)
         how = ("FWU-32 (" + SCRIPT + "; " + RECORD + "): no manual for this airframe; the Turbo Lumber Evolution's manual low rate "
                "(EFL105250B p.14) carried through this airplane's own linear oracle at equal %s; a derived estimate, not a builder's setting")
-        rates = {axis: q(target/full, "1", "derived", how % what) for axis, target, full, what in zip(
+        rates = {axis: q(min(1.0, target/full), "1", "derived", how % what) for axis, target, full, what in zip(
             ("aileron", "elevator", "rudder"), LUMBER_NORMAL, own,
             ("steady roll helix pb/2V = 2 Clda da/|Clp| (%.4f)" % LUMBER_NORMAL[0],
              "static angle of attack Cmde de/Cma about the CG (%.2f deg)" % math.degrees(LUMBER_NORMAL[1]),

@@ -25,6 +25,11 @@ class AntisymmetricLoading(unittest.TestCase):
             self.assertAlmostEqual(antisymmetric_factor(span, chords, lambda y: y, kappa=kappa),
                                    roll_damping_factor(span, None, None, kappa=kappa, chords=chords), delta=1e-6)
 
+    def test_linear_incidence_is_roll_damping_on_a_swept_wing(self):
+        factor = antisymmetric_factor(2.0, [(0.0, 0.43), (1.0, 0.2)], lambda y: y, kappa=0.95, quarter_chord_sweep_deg=15.0)
+        reference = roll_damping_factor(2.0, None, None, 15.0, kappa=0.95, chords=[(0.0, 0.43), (1.0, 0.2)])
+        self.assertAlmostEqual(factor, reference, delta=1e-6)
+
     def test_elliptic_high_aspect_ratio_tends_to_lifting_line(self):
         # Lifting line on an elliptic wing: every linear-incidence loading keeps a0/(1 + 2 a0/(pi AR)) against the
         # symmetric a0/(1 + a0/(pi AR)), so with a0 = 2 pi the ratio is (1 + 2/AR)/(1 + 4/AR).

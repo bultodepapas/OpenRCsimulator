@@ -1660,7 +1660,7 @@
         "source": "research/avanti-s/av06/derive_physics.py: fin slope x Sv/S x rudder effectiveness (must equal the vertical surface)"
       },
       "Clb": {
-        "value": -0.140897,
+        "value": -0.135701,
         "unit": "1/rad",
         "kind": "derived",
         "source": "research/avanti-s/av06/derive_physics.py: wing sweep at CL_ref + dihedral + wing-body + fin, the fin arm from the ARP (FWU-39)"
@@ -1678,16 +1678,16 @@
         "source": "research/avanti-s/av06/derive_physics.py: CL_ref/4 + fin about CG, minus CYr*(z_ARP-z_CG)/b for the ARP moment contract (FWU-39)"
       },
       "Clda_right": {
-        "value": -0.143336,
+        "value": -0.108994,
         "unit": "1/rad",
         "kind": "derived",
-        "source": "research/avanti-s/av06/derive_physics.py: strip theory"
+        "source": "research/avanti-s/av06/derive_physics.py: strip theory x antisymmetric lattice factor (FWU-38 step 3)"
       },
       "Clda_left": {
-        "value": 0.143336,
+        "value": 0.108994,
         "unit": "1/rad",
         "kind": "derived",
-        "source": "research/avanti-s/av06/derive_physics.py: strip theory"
+        "source": "research/avanti-s/av06/derive_physics.py: strip theory x antisymmetric lattice factor (FWU-38 step 3)"
       },
       "Cldr": {
         "value": 0.03903953344564963,
@@ -1744,13 +1744,13 @@
         "source": "research/avanti-s/av06/derive_physics.py: fin + wing profile drag + fuselage (-0.02 estimated) about CG, minus CYr*(x_CG-x_ARP)/b for the ARP moment contract; AV-17-R3"
       },
       "Cnda_right": {
-        "value": 0.013334,
+        "value": 0.010139,
         "unit": "1/rad",
         "kind": "derived",
         "source": "research/avanti-s/av06/derive_physics.py: adverse yaw 2 K CL_ref Clda, K 0.15 (Nelson)"
       },
       "Cnda_left": {
-        "value": -0.013334,
+        "value": -0.010139,
         "unit": "1/rad",
         "kind": "derived",
         "source": "research/avanti-s/av06/derive_physics.py: adverse yaw"
@@ -1764,7 +1764,7 @@
     },
     "surfaces": {
       "wing_aileron_effectiveness": {
-        "value": 0.428528,
+        "value": 0.325857,
         "unit": "1",
         "kind": "derived",
         "source": "research/avanti-s/av06/derive_physics.py: D11-R1: research/aero/aileron_effectiveness.py; Clda_right matched through the calibrated section slope and induced-flow map (FWU-38 step 2 antisymmetric map, 48-strip rolling response); model consistency, not flight calibration"
@@ -1900,10 +1900,10 @@
         }
       },
       "wing_body_cl_beta": {
-        "value": -0.0603805387951062,
+        "value": -0.055184538795106194,
         "unit": "1/rad",
         "kind": "derived",
-        "source": "research/avanti-s/av06/derive_physics.py: FWU-30: exact residual of the oracle Clb minus the loader's fin term -a_v S_v/S (z_fin - z_ARP)/b: wing sweep at CL_ref -0.0371, dihedral -0.0216 and DATCOM wing-body -0.0016, all estimates; not flight identified"
+        "source": "research/avanti-s/av06/derive_physics.py: FWU-30: exact residual of the oracle Clb minus the loader's fin term -a_v S_v/S (z_fin - z_ARP)/b: wing sweep at CL_ref -0.0371, dihedral -0.0164 and DATCOM wing-body -0.0016, all estimates; not flight identified"
       },
       "body_cy_beta": {
         "value": -0.19487725224876284,

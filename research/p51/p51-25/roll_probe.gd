@@ -1,7 +1,7 @@
 # P51-25: steady roll helix angle pb/2V after an abrupt aileron step with the rudder held at trim, as in the NACA
 # flying-qualities tests (MR L-566 Figure 28: XP-51, cruising, pb/2V versus total aileron deflection).
 # Uses the real FlightSession loop. Research only.
-# Run: <godot> --headless --path app --audio-driver Dummy --script <abs>/roll_probe.gd
+# Run: <godot> --headless --path app --audio-driver Dummy --script <abs>/roll_probe.gd [-- --data=<path>]
 extends SceneTree
 
 const FlightSession := preload("res://sim/flight_session.gd")
@@ -9,8 +9,11 @@ const Maneuvers := preload("res://sim/maneuvers.gd")
 
 
 func _initialize() -> void:
+	var path := "res://data/aircraft/p51d_mustang_120.json"
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--data="): path = arg.trim_prefix("--data=")
 	var session := FlightSession.new()
-	session.setup("res://data/aircraft/p51d_mustang_120.json")
+	session.setup(path)
 	root.add_child(session)
 	session.input_enabled = false
 	var model: Dictionary = session.aircraft.model

@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "research/aero"))
 from aileron_effectiveness import derive_effectiveness  # noqa: E402
 from rate_moments import rate_moments_at_arp  # noqa: E402
+from antisymmetric_loading import antisymmetric_factor  # noqa: E402
 from roll_damping import refer_to_wing, strip_roll_damping_ratio, surface_roll_damping  # noqa: E402
 IDENTITY_DIR = ROOT / "research/aircraft-standardization"
 if str(IDENTITY_DIR) not in sys.path:
@@ -221,7 +222,12 @@ def derive(inputs=None, terms=None, swirl=None, camber=None):
     lh, lv = xh-xarp, xv-xarp
     ain,aout = g["wing"]["aileron_x"]
     clda_each = aw*tau_a*gv("wing","chord")*(aout-ain)/s
-    clda = -aw*tau_a*gv("wing","chord")*(aout*aout-ain*ain)/(2*s*b)
+    # FWU-38 step 3: opposite incidence on the two halves induces more downwash than the symmetric loading behind
+    # aw, so the aileron and dihedral strip integrals carry the same lattice's factor as Clp, each for its own shape.
+    rectangle = [(0.0, c), (b/2, c)]
+    f_aileron = antisymmetric_factor(b, rectangle, lambda y: float(ain <= y <= aout), kappa=v("section_slope_factor"))
+    f_dihedral = antisymmetric_factor(b, rectangle, lambda y: 1.0, kappa=v("section_slope_factor"))
+    clda = -f_aileron*aw*tau_a*gv("wing","chord")*(aout*aout-ain*ain)/(2*s*b)
     cyb_v, cydr = -av*sv/s, av*sv/s*cev
     cm0 = v("wing_section_moment")-ah*sh/s*lh/c*ih
     cd0 = v("skin_drag_coefficient") + v("gear_drag_area")/s + v("excrescence_drag_area")/s
@@ -240,7 +246,7 @@ def derive(inputs=None, terms=None, swirl=None, camber=None):
     lv_cg, zv_cg = xv-cg_x, zv-cg[2]
     dx_cg_arp, dz_cg_arp = cg_x-xarp, cg[2]-arp_up
     cyp_fin, cyr_fin = 2*cyb_v*(zv-cg[2])/b, -2*cyb_v*(xv-cg_x)/b
-    clb_cg = -aw*gamma/4+cyb_v*zv_cg/b-v("high_wing_dihedral_effect")
+    clb_cg = -f_dihedral*aw*gamma/4+cyb_v*zv_cg/b-v("high_wing_dihedral_effect")
     # FWU-38 step 1: the wing term is the kappa-Weissinger lattice value (kappa = the generator's section factor, rectangular
     # wing, dihedral from the geometry) instead of the strip form -a_w/6, which overstates it by 32 % (f3D 0.679). The
     # stabiliser (none before) is the same lattice at its own free slope without the pressure ratio, its measured tip/root
@@ -270,6 +276,8 @@ def derive(inputs=None, terms=None, swirl=None, camber=None):
         Cnb=av*sv/s*lv/b,Cnp=cnp_cg-cyp_fin*dx_cg_arp/b,Cnr=cnr_arp,
         Cnda_right=-v("adverse_yaw_factor")*clref*clda,Cnda_left=v("adverse_yaw_factor")*clref*clda,Cndr=-cydr*lv/b)
     coefficients={name:q(val,"1" if name in ["CL0","CD0","CL_minD","k_induced","Cm0"] else "1/rad",source=SOURCE+": Helmbold finite wing/tails, thin-airfoil flap effectiveness, strip and tail-volume derivatives; see derivation.md") for name,val in values.items()}
+    for name in ("Clda_right","Clda_left","Clb"):
+        coefficients[name]["source"]+="; FWU-38 step 3: aileron and dihedral strip terms x the antisymmetric lattice factor (research/aero/antisymmetric_loading.py)"
     coefficients["Clp"]["source"]=SOURCE+": FWU-38 step 1: kappa-Weissinger wing term (research/aero/roll_damping.py, lattice Clp/CLa instead of the strip -1/6, f3D 0.679) plus the referred stabiliser term, the wing strip drag term -CD_ref/6 at the reference CL and the fin's kinematic term, transferred once to the ARP; model estimate, not flight identified; see derivation.md"
     # The local strip adapter's uniform effectiveness reproduces the integrated roll derivative.
     effectiveness=derive_effectiveness(s, b, cla, ah*sh/s, clda)

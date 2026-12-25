@@ -52,7 +52,8 @@ Throws (manual p43 high rate): aileron 17.6°, elevator 23.9°, rudder 30.0°.
 | aero | CLde (1/rad) | 0.4148 |  |
 | aero | Cmde (1/rad) | -1.055 |  |
 | controls | aileron tau | 0.4364 | chord fraction 0.197 (area-weighted) |
-| aero | Clda_right (1/rad) | -0.1698 | strip theory |
+| aero | antisymmetric factor, aileron | 0.7288 | FWU-38 step 3: kappa-Weissinger lattice over strip, incidence step on the aileron span |
+| aero | Clda_right (1/rad) | -0.1237 | strip theory x the antisymmetric factor (FWU-38 step 3) |
 | balance | dry inventory before the build-mass closure (kg, CG x_aft m) | 3.131, 0.1261 | manual empty-tank target x_aft 0.1088 |
 | balance | measured dry build mass (kg) | 3.515 | RCM April 2000 review prototype, O.S. .61FX: 124 oz ready to fly (owner builds 7.6-8.4 lb) |
 | balance | unaccounted build-mass closure (kg, x_aft m) | 0.3843, -0.03232 | m = M_measured - M_inventory at x = (M_measured x_target - sum m x) / m: closes the measured mass and the manual p43 empty-tank balance point |
@@ -117,8 +118,8 @@ Throws (manual p43 high rate): aileron 17.6°, elevator 23.9°, rudder 30.0°.
 | Clb | -0.034748 | derived |
 | Clp | -0.4188 | derived |
 | Clr | 0.1018 | derived |
-| Clda_right | -0.16977 | derived |
-| Clda_left | 0.16977 | derived |
+| Clda_right | -0.12373 | derived |
+| Clda_left | 0.12373 | derived |
 | Cldr | 0.02656 | derived |
 | Cm0 | 0.015019 | derived |
 | Cma | -0.90621 | derived |
@@ -128,8 +129,8 @@ Throws (manual p43 high rate): aileron 17.6°, elevator 23.9°, rudder 30.0°.
 | Cnb | 0.16666 | derived |
 | Cnp | -0.002239 | derived |
 | Cnr | -0.18301 | derived |
-| Cnda_right | 0.013406 | derived |
-| Cnda_left | -0.013406 | derived |
+| Cnda_right | 0.009771 | derived |
+| Cnda_left | -0.009771 | derived |
 | Cndr | -0.11385 | derived |
 
 ## Known simplifications

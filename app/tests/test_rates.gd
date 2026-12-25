@@ -87,13 +87,13 @@ func _initialize() -> void:
 	# travel carries a manual low rate's linear response (roll helix, static alpha, sideslip) through its own oracle.
 	var extra: Dictionary = AD.load_file(Catalog.entry("extra-300-electric").data)
 	var er: Dictionary = extra.model.controls.get("rates", {}).get("normal", {}) if extra.ok else {}
-	_check("Extra 300 EP normal rates carry the Extra 300S manual low rate (0.205, 0.278, 0.419) with no expo",
-		not er.is_empty() and absf(er.aileron - 0.2054) < 1e-3 and absf(er.elevator - 0.2783) < 1e-3
+	_check("Extra 300 EP normal rates carry the Extra 300S manual low rate (0.207, 0.278, 0.419) with no expo",
+		not er.is_empty() and absf(er.aileron - 0.20653) < 1e-3 and absf(er.elevator - 0.2783) < 1e-3
 		and absf(er.rudder - 0.4190) < 1e-3 and er.aileron_expo == 0.0 and er.elevator_expo == 0.0 and er.rudder_expo == 0.0, str(er))
 	var porter: Dictionary = AD.load_file(Catalog.entry(NO_RATES_ID).data)
 	var pr: Dictionary = porter.model.controls.get("rates", {}).get("normal", {}) if porter.ok else {}
-	_check("Twin Porter normal rates carry the Lumber's manual low rate (0.934, 0.400, 0.469) with no expo",
-		not pr.is_empty() and absf(pr.aileron - 0.9335) < 1e-3 and absf(pr.elevator - 0.4002) < 1e-3
+	_check("Twin Porter normal rates carry the Lumber's manual low rate (1.000, 0.400, 0.469) with no expo",
+		not pr.is_empty() and absf(pr.aileron - 1.0) < 1e-3 and absf(pr.elevator - 0.4002) < 1e-3
 		and absf(pr.rudder - 0.4686) < 1e-3 and pr.aileron_expo == 0.0 and pr.elevator_expo == 0.0 and pr.rudder_expo == 0.0, str(pr))
 	var bare_data := _without_rates()
 	_check("the control copy loads without rates", bare_data.ok and not bare_data.model.controls.has("rates"), str(bare_data.get("errors", [])))
@@ -255,7 +255,9 @@ func _installed_rates(id: String, supply: String) -> void:
 				var target := clampf(flight.trims[command] + travel, -1., 1.)
 				_check(label + " " + setting + " " + control, absf(flight.sim.inputs[axis] - target) < 1.e-12,
 					str([flight.sim.inputs[axis], target, flight.commands[command], flight.rate_profile]))
-				_check(label + " tracks " + command, absf(flight.surfaces()[command] - target) < absf(previous[command] - target))
+				# Equal normal and full travels leave the servo at its target, so there is nothing left to close.
+				var gap := absf(flight.surfaces()[command] - target)
+				_check(label + " tracks " + command, gap < absf(previous[command] - target) or gap < 1.e-9, str(gap))
 			if id == "f4u-corsair-250":
 				var a := flight.surface_angles_deg()
 				var up: float = maxf(a.aileron_right, a.aileron_left)

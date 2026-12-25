@@ -33,14 +33,14 @@ FUEL_CRLF = "cae59374afdc9345a05774342c9c9be1fdec8573f6f75c97eed8aae6257d5df1"
 AVANTI_OLD = "3ebd08c2869207e869c3c127da6f0db7be1409a32ab0903b17d3211d0b2807b1"
 AVANTI_R4_PRIOR = "048305d4000829fbcf4b1854bd0a89e506b7b01a6ed4a64f1c758519716dbbbd"
 AVANTI_PRIOR = "77674df18312f6235352a28a797c497013ef18451a41eb0141e3f16dffd220b9"
-AVANTI_CURRENT = "46520f12c84f9a210c45d0fb3c7b039115381eb7be023d6aad1ddfb47052e829"
+AVANTI_CURRENT = "d565ef5968bbfc554dce5286c8963254bcea53d3cc1aed9b4d8f1085c424e189"
 EXTRA_PRIOR = "0485b9f5713d0f4c7608c027a1ab3dbe2b0d8999820ec0c8548aa452c2f3ecfc"
 EXTRA_FWU_PRIOR = "0f1824940a58aa121bf001ccbf74234c0473a59a607561b0b91ad2b6fc912edf"
-EXTRA_CURRENT = "5a80e98dfb3e79f8f1b397eacc37611ea9cb71269d278c4e1103ac0b33608d2c"
+EXTRA_CURRENT = "8aa2973d08e9e42bb8a1227225802cb4c3fbaddb76ab0467e618b9edad4dfba0"
 STIK_PRIOR = "5635e7f7b2a44bdfc7db5ad2646c74654af42944133bc39a91a0908bac887b66"
 STIK_CURRENT = "6fe43754d02732cba69e1de33cd013ec36e36ba2a86818d2a429c97244fc62f5"
 P51_PRIOR = "45a9b854007e4ceed22f4c8ad8bcff166904ef3bb5c23c87f308174e6b31489c"
-P51_CURRENT = "d82294697c76a4760327a334ccfea158852ecccb167e39900fbd30e4e77cbc1b"
+P51_CURRENT = "039b62f2f9f0c0089bfc6fe00c925df3bf7d321b407211a639418c09782ec00c"
 SESSION_OLD = "2bc02a0f52601a60193c4724c597f47d57b11f5fb0a7a851095fd08c5f29a864"
 SESSION_IDENTITY_OVERLAY = "7df381b5bd0e0515f22ec1a42b04e00f88e9568b7ad3c4c51017b4cbd18bbabf"
 TRACE_OLD = "1c529262fb33b7db3137f9cba064be0e32a6d9c7620ae224cc06500a5a05a62e"
@@ -98,7 +98,7 @@ AVANTI_CMQ_CURRENT = (
 AVANTI_FWU_EDITS = (
     ((
         b'      "Clb": {\r\n'
-        b'        "value": -0.140897,\r\n'
+        b'        "value": -0.135701,\r\n'
         b'        "unit": "1/rad",\r\n'
         b'        "kind": "derived",\r\n'
         b'        "source": "research/avanti-s/av06/derive_physics.py: wing sweep at CL_ref + dihedral + wing-body + fin, the fin arm from the ARP (FWU-39)"\r\n'
@@ -139,10 +139,10 @@ AVANTI_FWU_EDITS = (
         b'        }\r\n'
         b'      },\r\n'
         b'      "wing_body_cl_beta": {\r\n'
-        b'        "value": -0.0603805387951062,\r\n'
+        b'        "value": -0.055184538795106194,\r\n'
         b'        "unit": "1/rad",\r\n'
         b'        "kind": "derived",\r\n'
-        b'        "source": "research/avanti-s/av06/derive_physics.py: FWU-30: exact residual of the oracle Clb minus the loader\'s fin term -a_v S_v/S (z_fin - z_ARP)/b: wing sweep at CL_ref -0.0371, dihedral -0.0216 and DATCOM wing-body -0.0016, all estimates; not flight identified"\r\n'
+        b'        "source": "research/avanti-s/av06/derive_physics.py: FWU-30: exact residual of the oracle Clb minus the loader\'s fin term -a_v S_v/S (z_fin - z_ARP)/b: wing sweep at CL_ref -0.0371, dihedral -0.0164 and DATCOM wing-body -0.0016, all estimates; not flight identified"\r\n'
         b'      },\r\n'
         b'      "body_cy_beta": {\r\n'
         b'        "value": -0.19487725224876284,\r\n'
@@ -198,7 +198,7 @@ AVANTI_FWU_EDITS = (
     )),
     ((
         b'      "wing_aileron_effectiveness": {\r\n'
-        b'        "value": 0.428528,\r\n'
+        b'        "value": 0.325857,\r\n'
         b'        "unit": "1",\r\n'
         b'        "kind": "derived",\r\n'
         b'        "source": "research/avanti-s/av06/derive_physics.py: D11-R1: research/aero/aileron_effectiveness.py; Clda_right matched through the calibrated section slope and induced-flow map (FWU-38 step 2 antisymmetric map, 48-strip rolling response); model consistency, not flight calibration"\r\n'
@@ -222,6 +222,51 @@ AVANTI_FWU_EDITS = (
         b'        }\r\n'
     ), (
         b'        }\r\n'
+    )),
+    # FWU-38 step 3 (2026-12-25): aileron power, and dihedral where the wing has it, with the antisymmetric lattice factor.
+    ((
+        b'      "Clda_right": {\r\n'
+        b'        "value": -0.108994,\r\n'
+        b'        "unit": "1/rad",\r\n'
+        b'        "kind": "derived",\r\n'
+        b'        "source": "research/avanti-s/av06/derive_physics.py: strip theory x antisymmetric lattice factor (FWU-38 step 3)"\r\n'
+        b'      },\r\n'
+        b'      "Clda_left": {\r\n'
+        b'        "value": 0.108994,\r\n'
+        b'        "unit": "1/rad",\r\n'
+        b'        "kind": "derived",\r\n'
+        b'        "source": "research/avanti-s/av06/derive_physics.py: strip theory x antisymmetric lattice factor (FWU-38 step 3)"\r\n'
+    ), (
+        b'      "Clda_right": {\r\n'
+        b'        "value": -0.143336,\r\n'
+        b'        "unit": "1/rad",\r\n'
+        b'        "kind": "derived",\r\n'
+        b'        "source": "research/avanti-s/av06/derive_physics.py: strip theory"\r\n'
+        b'      },\r\n'
+        b'      "Clda_left": {\r\n'
+        b'        "value": 0.143336,\r\n'
+        b'        "unit": "1/rad",\r\n'
+        b'        "kind": "derived",\r\n'
+        b'        "source": "research/avanti-s/av06/derive_physics.py: strip theory"\r\n'
+    )),
+    ((
+        b'      "Cnda_right": {\r\n'
+        b'        "value": 0.010139,\r\n'
+        b'        "unit": "1/rad",\r\n'
+        b'        "kind": "derived",\r\n'
+        b'        "source": "research/avanti-s/av06/derive_physics.py: adverse yaw 2 K CL_ref Clda, K 0.15 (Nelson)"\r\n'
+        b'      },\r\n'
+        b'      "Cnda_left": {\r\n'
+        b'        "value": -0.010139,\r\n'
+    ), (
+        b'      "Cnda_right": {\r\n'
+        b'        "value": 0.013334,\r\n'
+        b'        "unit": "1/rad",\r\n'
+        b'        "kind": "derived",\r\n'
+        b'        "source": "research/avanti-s/av06/derive_physics.py: adverse yaw 2 K CL_ref Clda, K 0.15 (Nelson)"\r\n'
+        b'      },\r\n'
+        b'      "Cnda_left": {\r\n'
+        b'        "value": -0.013334,\r\n'
     )),
 )
 # These are the only two changes from the previously pinned Extra. Both the
@@ -446,7 +491,7 @@ EXTRA_FWU_EDITS = (
     )),
     ((
         b'      "wing_aileron_effectiveness": {\r\n'
-        b'        "value": 0.526617,\r\n'
+        b'        "value": 0.383818,\r\n'
         b'        "unit": "1",\r\n'
         b'        "kind": "derived",\r\n'
         b'        "source": "research/extra-300/ex05/derive_physics.py: D11-R1: research/aero/aileron_effectiveness.py; Clda_right matched through the calibrated section slope and induced-flow map (FWU-38 step 2 antisymmetric map, 48-strip rolling response); model consistency, not flight calibration"\r\n'
@@ -459,6 +504,51 @@ EXTRA_FWU_EDITS = (
         b'        "source": "research/extra-300/ex05/derive_physics.py: D11-R1: research/aero/aileron_effectiveness.py; Clda_right matched through the calibrated section slope and induced-flow map (six equal-area strips); model consistency, not flight calibration"\r\n'
         b'      },\r\n'
     )),
+    # FWU-38 step 3 (2026-12-25): aileron power, and dihedral where the wing has it, with the antisymmetric lattice factor.
+    ((
+        b'      "Clda_right": {\r\n'
+        b'        "value": -0.123731,\r\n'
+        b'        "unit": "1/rad",\r\n'
+        b'        "kind": "derived",\r\n'
+        b'        "source": "research/extra-300/ex05/derive_physics.py: strip theory x antisymmetric lattice factor (FWU-38 step 3)"\r\n'
+        b'      },\r\n'
+        b'      "Clda_left": {\r\n'
+        b'        "value": 0.123731,\r\n'
+        b'        "unit": "1/rad",\r\n'
+        b'        "kind": "derived",\r\n'
+        b'        "source": "research/extra-300/ex05/derive_physics.py: strip theory x antisymmetric lattice factor (FWU-38 step 3)"\r\n'
+    ), (
+        b'      "Clda_right": {\r\n'
+        b'        "value": -0.169766,\r\n'
+        b'        "unit": "1/rad",\r\n'
+        b'        "kind": "derived",\r\n'
+        b'        "source": "research/extra-300/ex05/derive_physics.py: strip theory"\r\n'
+        b'      },\r\n'
+        b'      "Clda_left": {\r\n'
+        b'        "value": 0.169766,\r\n'
+        b'        "unit": "1/rad",\r\n'
+        b'        "kind": "derived",\r\n'
+        b'        "source": "research/extra-300/ex05/derive_physics.py: strip theory"\r\n'
+    )),
+    ((
+        b'      "Cnda_right": {\r\n'
+        b'        "value": 0.009771,\r\n'
+        b'        "unit": "1/rad",\r\n'
+        b'        "kind": "derived",\r\n'
+        b'        "source": "research/extra-300/ex05/derive_physics.py: adverse yaw 2 K CL_ref Clda, K 0.15 (Nelson, AR 5.5, taper 0.5)"\r\n'
+        b'      },\r\n'
+        b'      "Cnda_left": {\r\n'
+        b'        "value": -0.009771,\r\n'
+    ), (
+        b'      "Cnda_right": {\r\n'
+        b'        "value": 0.013406,\r\n'
+        b'        "unit": "1/rad",\r\n'
+        b'        "kind": "derived",\r\n'
+        b'        "source": "research/extra-300/ex05/derive_physics.py: adverse yaw 2 K CL_ref Clda, K 0.15 (Nelson, AR 5.5, taper 0.5)"\r\n'
+        b'      },\r\n'
+        b'      "Cnda_left": {\r\n'
+        b'        "value": -0.013406,\r\n'
+    )),
 )
 # The two FWU P-51 landings (FWU-39 roll/yaw/pitch arms from the ARP in Clb/Clp/Clr/Cmq/Cnb/Cnp/Cnr; FWU-30/37/25
 # body keys after a re-fitted body_cn_beta; FWU-38 step 1: the Clp value and the wing_aileron_effectiveness) change only these regions of the pinned P-51 (P51_PRIOR, the
@@ -467,10 +557,10 @@ EXTRA_FWU_EDITS = (
 P51_FWU_EDITS = (
     ((
         b'      "Clb": {\r\n'
-        b'        "value": -0.089621,\r\n'
+        b'        "value": -0.070462,\r\n'
         b'        "unit": "1/rad",\r\n'
         b'        "kind": "derived",\r\n'
-        b'        "source": "research/p51/p51-05/derive_physics.py: 5 deg dihedral (strip theory) + wing at CL_ref + low-wing interference + fin (roll arm from the ARP, FWU-39)"\r\n'
+        b'        "source": "research/p51/p51-05/derive_physics.py: 5 deg dihedral (strip theory x antisymmetric lattice factor, P51-27) + wing at CL_ref + low-wing interference + fin (roll arm from the ARP, FWU-39)"\r\n'
         b'      },\r\n'
         b'      "Clp": {\r\n'
         b'        "value": -0.41605,\r\n'
@@ -517,7 +607,7 @@ P51_FWU_EDITS = (
     )),
     ((
         b'      "Cnb": {\r\n'
-        b'        "value": 0.056600757748591204,\r\n'
+        b'        "value": 0.0542947577485912,\r\n'
         b'        "unit": "1/rad",\r\n'
         b'        "kind": "derived",\r\n'
         b'        "source": "research/p51/p51-05/derive_physics.py: vertical-fin contribution plus the flight-calibrated body term aero.surfaces.body_cn_beta (P51-25); the shared rule requires Cnb = fin + body"\r\n'
@@ -554,16 +644,16 @@ P51_FWU_EDITS = (
     )),
     ((
         b'      "body_cn_beta": {\r\n'
-        b'        "value": -0.082886,\r\n'
+        b'        "value": -0.085192,\r\n'
         b'        "unit": "1/rad",\r\n'
         b'        "kind": "derived",\r\n'
         b'        "source": "research/p51/p51-05/derive_physics.py: CALIBRATED (P51-25): destabilizing body yaw about the ARP so the oracle steady sideslip, balanced about the CG, needs 0.55 deg rudder per deg sideslip, the production P-51D value at 200 mph (NACA RM L6J25 Table I, ntrs.nasa.gov/citations/20050019329; approximate slopes over +-1 deg, climb power); DATCOM fuselage alone -0.0232. Lumps fuselage, spinner, canopy and propeller in yaw; geometric scaling does not establish it for the RC model"\r\n'
         b'      },\r\n'
         b'      "wing_body_cl_beta": {\r\n'
-        b'        "value": -0.052727741781387706,\r\n'
+        b'        "value": -0.0335687417813877,\r\n'
         b'        "unit": "1/rad",\r\n'
         b'        "kind": "derived",\r\n'
-        b'        "source": "research/p51/p51-05/derive_physics.py: FWU-30: exact residual of the oracle Clb minus the loader\'s fin term -a_v S_v/S (z_fin - z_ARP)/b. Carries the strip-theory dihedral -0.0765, the DATCOM low-wing interference +0.0358 and the wing at CL_ref -0.0120, all estimates; the oracle Clb takes the fin\'s roll arm from the ARP (FWU-39), so the residual is the wing-body part alone; not flight identified"\r\n'
+        b'        "source": "research/p51/p51-05/derive_physics.py: FWU-30: exact residual of the oracle Clb minus the loader\'s fin term -a_v S_v/S (z_fin - z_ARP)/b. Carries the dihedral -0.0573 (strip theory x antisymmetric factor, P51-27), the DATCOM low-wing interference +0.0358 and the wing at CL_ref -0.0120, all estimates; the oracle Clb takes the fin\'s roll arm from the ARP (FWU-39), so the residual is the wing-body part alone; not flight identified"\r\n'
         b'      },\r\n'
         b'      "body_cy_beta": {\r\n'
         b'        "value": -0.13621560436548363,\r\n'
@@ -595,7 +685,7 @@ P51_FWU_EDITS = (
     )),
     ((
         b'      "wing_aileron_effectiveness": {\r\n'
-        b'        "value": 0.307823,\r\n'
+        b'        "value": 0.225896,\r\n'
         b'        "unit": "1",\r\n'
         b'        "kind": "derived",\r\n'
         b'        "source": "research/p51/p51-05/derive_physics.py: D11-R1: research/aero/aileron_effectiveness.py; Clda_right matched through the calibrated section slope and induced-flow map (FWU-38 step 2 antisymmetric map, 48-strip rolling response); model consistency, not flight calibration"\r\n'
@@ -619,6 +709,52 @@ P51_FWU_EDITS = (
         b'        }\r\n'
     ), (
         b'        }\r\n'
+    )),
+    # P51-27 (2026-12-25): aileron power and its adverse yaw with the antisymmetric lattice factor. The other P51-27
+    # values (Clb, Cnb, body_cn_beta, wing_body_cl_beta, wing_aileron_effectiveness) are in the blocks above.
+    ((
+        b'      "Clda_right": {\r\n'
+        b'        "value": -0.07244,\r\n'
+        b'        "unit": "1/rad",\r\n'
+        b'        "kind": "derived",\r\n'
+        b'        "source": "research/p51/p51-05/derive_physics.py: strip theory x antisymmetric lattice factor (P51-27)"\r\n'
+        b'      },\r\n'
+        b'      "Clda_left": {\r\n'
+        b'        "value": 0.07244,\r\n'
+        b'        "unit": "1/rad",\r\n'
+        b'        "kind": "derived",\r\n'
+        b'        "source": "research/p51/p51-05/derive_physics.py: strip theory x antisymmetric lattice factor (P51-27)"\r\n'
+    ), (
+        b'      "Clda_right": {\r\n'
+        b'        "value": -0.098712,\r\n'
+        b'        "unit": "1/rad",\r\n'
+        b'        "kind": "derived",\r\n'
+        b'        "source": "research/p51/p51-05/derive_physics.py: strip theory"\r\n'
+        b'      },\r\n'
+        b'      "Clda_left": {\r\n'
+        b'        "value": 0.098712,\r\n'
+        b'        "unit": "1/rad",\r\n'
+        b'        "kind": "derived",\r\n'
+        b'        "source": "research/p51/p51-05/derive_physics.py: strip theory"\r\n'
+    )),
+    ((
+        b'      "Cnda_right": {\r\n'
+        b'        "value": 0.008721,\r\n'
+        b'        "unit": "1/rad",\r\n'
+        b'        "kind": "derived",\r\n'
+        b'        "source": "research/p51/p51-05/derive_physics.py: adverse yaw 2 K CL_ref Clda, K 0.15 (Nelson, AR 5.8, taper 0.48)"\r\n'
+        b'      },\r\n'
+        b'      "Cnda_left": {\r\n'
+        b'        "value": -0.008721,\r\n'
+    ), (
+        b'      "Cnda_right": {\r\n'
+        b'        "value": 0.011884,\r\n'
+        b'        "unit": "1/rad",\r\n'
+        b'        "kind": "derived",\r\n'
+        b'        "source": "research/p51/p51-05/derive_physics.py: adverse yaw 2 K CL_ref Clda, K 0.15 (Nelson, AR 5.8, taper 0.48)"\r\n'
+        b'      },\r\n'
+        b'      "Cnda_left": {\r\n'
+        b'        "value": -0.011884,\r\n'
     )),
 )
 # The Stik family promotion (2026-12-17, docs/research/fixed-wing-unification/FWU-stik-family-promotion.md) changes

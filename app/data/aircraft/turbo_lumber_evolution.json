@@ -654,10 +654,10 @@
         "source": "research/timber/tt07/derive_physics.py: Helmbold finite wing/tails, thin-airfoil flap effectiveness, strip and tail-volume derivatives; see derivation.md"
       },
       "Clb": {
-        "value": -0.052427653062029574,
+        "value": -0.042870264891859175,
         "unit": "1/rad",
         "kind": "derived",
-        "source": "research/timber/tt07/derive_physics.py: Helmbold finite wing/tails, thin-airfoil flap effectiveness, strip and tail-volume derivatives; see derivation.md"
+        "source": "research/timber/tt07/derive_physics.py: Helmbold finite wing/tails, thin-airfoil flap effectiveness, strip and tail-volume derivatives; see derivation.md; FWU-38 step 3: aileron and dihedral strip terms x the antisymmetric lattice factor (research/aero/antisymmetric_loading.py)"
       },
       "Clp": {
         "value": -0.5092279105817942,
@@ -672,16 +672,16 @@
         "source": "research/timber/tt07/derive_physics.py: Helmbold finite wing/tails, thin-airfoil flap effectiveness, strip and tail-volume derivatives; see derivation.md"
       },
       "Clda_right": {
-        "value": -0.1333470068818135,
+        "value": -0.10180692669505013,
         "unit": "1/rad",
         "kind": "derived",
-        "source": "research/timber/tt07/derive_physics.py: Helmbold finite wing/tails, thin-airfoil flap effectiveness, strip and tail-volume derivatives; see derivation.md"
+        "source": "research/timber/tt07/derive_physics.py: Helmbold finite wing/tails, thin-airfoil flap effectiveness, strip and tail-volume derivatives; see derivation.md; FWU-38 step 3: aileron and dihedral strip terms x the antisymmetric lattice factor (research/aero/antisymmetric_loading.py)"
       },
       "Clda_left": {
-        "value": 0.1333470068818135,
+        "value": 0.10180692669505013,
         "unit": "1/rad",
         "kind": "derived",
-        "source": "research/timber/tt07/derive_physics.py: Helmbold finite wing/tails, thin-airfoil flap effectiveness, strip and tail-volume derivatives; see derivation.md"
+        "source": "research/timber/tt07/derive_physics.py: Helmbold finite wing/tails, thin-airfoil flap effectiveness, strip and tail-volume derivatives; see derivation.md; FWU-38 step 3: aileron and dihedral strip terms x the antisymmetric lattice factor (research/aero/antisymmetric_loading.py)"
       },
       "Cldr": {
         "value": 6.064155262635622e-05,
@@ -738,13 +738,13 @@
         "source": "research/timber/tt07/derive_physics.py: Helmbold finite wing/tails, thin-airfoil flap effectiveness, strip and tail-volume derivatives; see derivation.md"
       },
       "Cnda_right": {
-        "value": 0.02500256379034002,
+        "value": 0.019088798755321892,
         "unit": "1/rad",
         "kind": "derived",
         "source": "research/timber/tt07/derive_physics.py: Helmbold finite wing/tails, thin-airfoil flap effectiveness, strip and tail-volume derivatives; see derivation.md"
       },
       "Cnda_left": {
-        "value": -0.02500256379034002,
+        "value": -0.019088798755321892,
         "unit": "1/rad",
         "kind": "derived",
         "source": "research/timber/tt07/derive_physics.py: Helmbold finite wing/tails, thin-airfoil flap effectiveness, strip and tail-volume derivatives; see derivation.md"
@@ -758,7 +758,7 @@
     },
     "surfaces": {
       "wing_aileron_effectiveness": {
-        "value": 0.34478052239529067,
+        "value": 0.2632308455223804,
         "unit": "1",
         "kind": "derived",
         "source": "research/timber/tt07/derive_physics.py: D11-R1 research/aero/aileron_effectiveness.py; match Clda_right through calibrated section slope and the FWU-38 step 2 antisymmetric induced-flow map (48-strip rolling response); model consistency, not flight calibration"
@@ -770,7 +770,7 @@
         "source": "TT-07 inputs.json: Cambered section aerodynamic-centre pitching moment; unmeasured"
       },
       "wing_body_cl_beta": {
-        "value": -0.052339447934644026,
+        "value": -0.04278205976447363,
         "unit": "1/rad",
         "kind": "estimated",
         "source": "research/timber/tt07/derive_physics.py: FWU-30: exact residual of the oracle Clb minus the fin term -a_v S_v/S (z_fin - z_ARP)/b; since FWU-39 builds Clb about the CG and transfers the fin's side force once to the ARP, it equals the Helmbold wing dihedral term -a_w Gamma/4 plus the estimated high_wing_dihedral_effect up to rounding; not flight identified"

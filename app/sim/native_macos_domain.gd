@@ -35,14 +35,14 @@ const AIRCRAFT := {
 	"stik-electric-6s": {
 		"ideal": ["res://data/aircraft/stik_electric_6s.json", "d71e782f1cd705a639eeaa899a2d36a3eca773961bacea0d3c7ecf342e4dccd4"],
 		"pack": ["res://data/aircraft/battery/stik_electric_6s_pack.json", "94401568b57d117b87457523d50bb7f705efc2422d30e1a25276d5d397141ee2"]},
-	"big-gasser-123": {"ideal": ["res://data/aircraft/big_gasser_123.json", "089de693c1c10be47175d67fa5c9fb5921a8cd72ba3d29103ccf652db1242f8a"]},
-	"gp-extra-300s-60": {"ideal": ["res://data/aircraft/gp_extra_300s_60.json", "5a80e98dfb3e79f8f1b397eacc37611ea9cb71269d278c4e1103ac0b33608d2c"]},
-	"p51d-mustang-120": {"ideal": ["res://data/aircraft/p51d_mustang_120.json", "d82294697c76a4760327a334ccfea158852ecccb167e39900fbd30e4e77cbc1b"]},
+	"big-gasser-123": {"ideal": ["res://data/aircraft/big_gasser_123.json", "ebb101470d3a26cbff18fbb3cfdf440a26c730e2332bfc5f66bcae20421eefa3"]},
+	"gp-extra-300s-60": {"ideal": ["res://data/aircraft/gp_extra_300s_60.json", "8aa2973d08e9e42bb8a1227225802cb4c3fbaddb76ab0467e618b9edad4dfba0"]},
+	"p51d-mustang-120": {"ideal": ["res://data/aircraft/p51d_mustang_120.json", "039b62f2f9f0c0089bfc6fe00c925df3bf7d321b407211a639418c09782ec00c"]},
 	"f4u-corsair-250": {"ideal": ["res://data/aircraft/f4u_corsair_250.json", "b127ebac4381299268e22f21a1b632aafd429d76f1033f9359e1b4bf17dd7e1d"]},
-	"sebart-avanti-s-a200-p100rx": {"ideal": ["res://data/aircraft/sebart_avanti_s_a200.json", "46520f12c84f9a210c45d0fb3c7b039115381eb7be023d6aad1ddfb47052e829"]},
+	"sebart-avanti-s-a200-p100rx": {"ideal": ["res://data/aircraft/sebart_avanti_s_a200.json", "d565ef5968bbfc554dce5286c8963254bcea53d3cc1aed9b4d8f1085c424e189"]},
 	"turbo-lumber-evolution": {
-		"ideal": ["res://data/aircraft/turbo_lumber_evolution.json", "14c2c4380fd7715fb19ef7b71f34e9e2ce2fb8b0280a57a5a1edf3612651965f"],
-		"pack": ["res://data/aircraft/battery/turbo_lumber_evolution_4s_pack.json", "d85336035179f692e0e0731814dbc0356a30e5464f85cbbab8dec81354020c05"]},
+		"ideal": ["res://data/aircraft/turbo_lumber_evolution.json", "6d79632ce5bfbc7ded4f1047b2daef2169ae68354f7bef80c462475a74b15e2c"],
+		"pack": ["res://data/aircraft/battery/turbo_lumber_evolution_4s_pack.json", "ad4e622dc7feafdca9831cacea15f3baeda72f15087e183e46d22110fe65ad9b"]},
 	"moonrunner-x99": {
 		"ideal": ["res://data/aircraft/moonrunner_x99.json", "63f5888c5e5a3d2fd06dead1f8f2f2e5b84d7f2524519744ae58fa1ac6b77116"],
 		"pack": ["res://data/aircraft/battery/moonrunner_x99_6s_pack.json", "6c7d47a48a5c0a63ace59bf0502f2307d47d85ca6bb6318c4c3346be30a263d3"]},
