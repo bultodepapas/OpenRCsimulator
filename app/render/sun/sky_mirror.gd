@@ -39,7 +39,7 @@ static func background_radiance(sky: ShaderMaterial, dir: Vector3) -> Vector3:
 	return col.lerp(zenith, 1.0 - pow(1.0 - y, float(_param(sky, &"gradient_curve", 2.6))))
 
 
-## sky.gdshader lobe_term() for one lobe.
+## openrc_air_glow() in air_light.gdshaderinc for one glow, as sky.gdshader draws it.
 static func _lobe(sky: ShaderMaterial, d: Vector3, lin_name: StringName, dir_name: StringName, k_name: StringName,
 		height_name: StringName) -> Vector3:
 	var lin: Vector3 = _param(sky, lin_name, Vector3.ZERO)

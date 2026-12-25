@@ -319,7 +319,7 @@ unit tests use synthetic UV islands and cannot establish a visible improvement.
 
 ### P-51D: Radiolink Red Arc
 
-The procedural P-51D has no UVs: its stock finish (`app/aircraft/p51d_finish.gd`)
+The P-51D has no UVs: its stock finish (`app/aircraft/p51d_finish.gd`)
 draws from object-space positions per part. The registry's `covering`
 (`p51d-mustang-120/radiolink_red_arc.tres`) replaces each finish copy, as on the
 Extra 300S; `vehicle_paint.gd` copies every uniform both shaders declare (part,

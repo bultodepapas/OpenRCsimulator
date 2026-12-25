@@ -1,6 +1,8 @@
 extends RefCounted
 ## Visual settings for the field. Membership is assigned by the render builders.
 
+const Air := preload("res://render/world/air.gd")
+const NightEyes := preload("res://render/world/night_eyes.gd")
 const RcGroundMaterial := preload("res://render/rc_ground_material.gd")
 const FLIGHT_TRACKS := &"openrc_flight_tracks"
 const GROUND_CONSUMERS := &"openrc_ground_consumers"
@@ -8,7 +10,9 @@ const TREES := &"openrc_visual_trees"
 const GROUND_SIMPLE := &"openrc_ground_simple"
 const GROUND_ULTRA := &"openrc_ground_ultra"
 const CLOUD_PHASE := &"openrc_cloud_phase"
-const SUN_BLEND: Array[StringName] = [&"openrc_blend_fill", &"openrc_blend_sun"]
+## Vectors of the light that every lit surface shader of ours names, with their neutral values.
+const LIGHT_VECTORS := {&"openrc_blend_fill": Vector4.ZERO, &"openrc_blend_sun": Vector4.ZERO, &"openrc_air_colour": Vector4(1.0, 1.0, 1.0, 0.0),
+	&"openrc_air_mist": Vector4.ZERO, &"openrc_air_glow2": Vector4.ZERO, &"openrc_air_glow2_at": Vector4(1.0, 0.0, 0.0, 1.0)}
 
 static var mountain_rainbow := true
 static var _parked_enabled := true
@@ -20,20 +24,20 @@ static var _ground_registered := false
 
 
 ## Every material including grass_surface.gdshaderinc needs both ground globals at compile time, and one including
-## cloud_sunlight.gdshaderinc needs the cloud phase. Every lit surface of ours needs the two of sun_blend.gdshaderinc.
+## cloud_sunlight.gdshaderinc needs the cloud phase. Every lit surface of ours needs those of sun_blend and air.gdshaderinc.
 ## The exported headless field pack check can start without them. On real renderers
 ## only the editor can list globals, so use the project's startup declarations.
 static func ensure_ground_global() -> void:
 	if _ground_registered:
 		return
-	for param: StringName in [GROUND_SIMPLE, GROUND_ULTRA, CLOUD_PHASE] + SUN_BLEND:
+	for param: StringName in [GROUND_SIMPLE, GROUND_ULTRA, CLOUD_PHASE] + LIGHT_VECTORS.keys():
 		var present := RenderingServer.global_shader_parameter_get_list().has(param) if DisplayServer.get_name() == "headless" \
 			else ProjectSettings.has_setting("shader_globals/%s" % param)
 		if not present:
 			if param == CLOUD_PHASE:
 				RenderingServer.global_shader_parameter_add(param, RenderingServer.GLOBAL_VAR_TYPE_VEC3, Vector3.ZERO)
-			elif param in SUN_BLEND:
-				RenderingServer.global_shader_parameter_add(param, RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO)
+			elif LIGHT_VECTORS.has(param):
+				RenderingServer.global_shader_parameter_add(param, RenderingServer.GLOBAL_VAR_TYPE_VEC4, LIGHT_VECTORS[param])
 			else:
 				RenderingServer.global_shader_parameter_add(param, RenderingServer.GLOBAL_VAR_TYPE_BOOL, false)
 	_ground_registered = true
@@ -41,6 +45,8 @@ static func ensure_ground_global() -> void:
 
 static func apply(tree: SceneTree, config: Dictionary) -> void:
 	mountain_rainbow = bool(config.get("mountain_rainbow", true))
+	Air.mist_strength = Air.MIST_CHOICES.get(config.get("morning_mist", "full"), 1.0) # LGT-33: the next frame shows it
+	NightEyes.strength = NightEyes.CHOICES.get(config.get("night_vision", "full"), 1.0) # LGT-35: the same
 	_parked_enabled = bool(config.get("parked_enabled", true))
 	_parked_detail = str(config.get("parked_detail", "auto"))
 	_balloon_model = str(config.get("balloon_model", "auto"))

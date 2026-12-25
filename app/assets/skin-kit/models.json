@@ -80,8 +80,8 @@
       "display_name": "P-51D Mustang",
       "adapter": "procedural_skin",
       "template_kind": "neutral_six_view",
-      "stock_sha256": "8919ba9af951f0028d0ae124f701384775f16450cacda37e14316696e587c696",
-      "source_sha256": "f38b3d0ba75b389665ba1cff3dedc82a4aebcb1193081d2b959820a5431de23f",
+      "stock_sha256": "112314e58226a6002e70ea2289312b3bcfc360eb1dcf4de095f3b5394989ed04",
+      "source_sha256": "23216fda4aa97c223f8a21eae2af771d42cca8e4a281045cbb65d90fb59eb64c",
       "source_path": "res://data/aircraft_models/p51d-mustang-120.json",
       "kit": "res://assets/skin-kit/p51d-mustang-120.zip",
       "paints": [

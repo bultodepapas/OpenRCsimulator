@@ -6,7 +6,9 @@ extends RefCounted
 const Commands := preload("res://input/commands.gd")
 const AirplaneBuilder := preload("res://render/airplane.gd")
 const PROXIMITY_M := 0.03 # only triangles this close to the other part's bounds are compared
-const RAY := Vector3(1.0, 0.37139067, 0.69474659) # odd direction: avoids grazing axis-aligned faces
+# Odd directions: they avoid grazing axis-aligned faces. A buried vertex is inside along all of them; a single one can slip
+# through an opening or past the edge of a mesh that is not quite closed.
+const RAYS := [Vector3(1.0, 0.37139067, 0.69474659), Vector3(-0.31415927, 0.90450850, -0.28867513), Vector3(0.27182818, -0.94280904, 0.19245009)]
 const RAY_LENGTH_M := 5.0
 
 # Pairs [moving mesh, neighbour mesh] per pose family; each neighbour must be a closed mesh.
@@ -129,10 +131,14 @@ static func _vertex_inside(a: Array, b: Array) -> bool:
 	for i in range(0, a.size(), step):
 		var p: Vector3 = a[i][0]
 		if not box.has_point(p): continue
-		var hits := 0
-		for u in b:
-			if Geometry3D.segment_intersects_triangle(p, p + RAY * RAY_LENGTH_M, u[0], u[1], u[2]) != null: hits += 1
-		if hits % 2 == 1: return true
+		var inside := true
+		for ray: Vector3 in RAYS:
+			var hits := 0
+			for u in b:
+				if Geometry3D.segment_intersects_triangle(p, p + ray * RAY_LENGTH_M, u[0], u[1], u[2]) != null: hits += 1
+			inside = hits % 2 == 1
+			if not inside: break
+		if inside: return true
 	return false
 
 

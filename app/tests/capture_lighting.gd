@@ -2,15 +2,20 @@
 ## One command, one fresh directory. Rendered runs only; nothing here steps the simulation.
 ##
 ##   godot --path app --rendering-method gl_compatibility --script res://tests/capture_lighting.gd -- \
-##       --out=/abs/new-dir [--times=day,night] [--subjects=field,review,lamps,crash,mt8-bisonte] [--size=1920x1080] [--sun=2] [--stored=0] [--shade=0] [--views=shelter,gate] [--tone=agx:1.45] [--site=green_paradise]
+##       --out=/abs/new-dir [--times=day,night] [--subjects=field,review,air,smoke,lamps,crash,mt8-bisonte] [--size=1920x1080] [--sun=2] [--stored=0] [--shade=0] [--air=0] [--eyes=0] [--views=shelter,gate] [--tone=agx:1.45] [--site=green_paradise]
 ##
 ## `review` shows what a daylight change can spoil: a banked wing from four sides of the sun, contact under people,
 ## cars, parked aircraft and a helicopter, the lake, and the field from above.
-## `--views=` limits the `lamps` and `review` subjects to the named pictures.
+## `air` looks into the distance: ridges, toward and away from the sun, and from above (LGT-32, LGT-33).
+## A time can also be a clock on 15 June with a sky card, such as `21:55/broken` (sunset is at 21:42),
+## or on another day of 2026, such as `09-26@19:20/classic`. LGT-34.
+## `--views=` limits the `lamps`, `review` and `air` subjects to the named pictures.
 ## `--tone=aces`, `agx` or `agx:<contrast>` holds one tone curve at every hour (LGT-25).
 ## `--sun=2` is the control: it doubles the direct light, and the card readings must report it.
 ## `--stored=0` turns off the factor that Forward+ and Mobile store night light with (render/world/stored_light.gd).
 ## Apart from bands in very dark areas, both images must match. A difference means a light source missed the factor.
+## `--air=0` gives haze one grey amount for all colours, and no mist (render/world/air.gd, natural light only).
+## `--dusk=0` leaves out the light of the last sun on ridges, high clouds and the air opposite it (render/world/twilight.gd).
 ## `--shade=0` leaves cloud shade off trees, buildings and vehicles (render/world/cloud_shade.gd, natural light only).
 extends SceneTree
 
@@ -30,12 +35,14 @@ const HelicopterLights := preload("res://render/rotor/heli_night_lights.gd")
 const ContactPatch := preload("res://render/contact_patch.gd")
 const LakeReflection := preload("res://render/lake/lake_reflection.gd")
 const ParkedAircraft := preload("res://scenery/parked_aircraft.gd")
+const ProfileSmoke := preload("res://render/smoke/profile_smoke.gd")
 const GROUND_SCENE := "res://vehicles/ground/ground_scene.gd"
 const TRUCKS := ["mt8-bisonte", "monster-car-2", "sendero-318"]
 
 ## Label -> [time preset ("" = the fixed Day), sky card, clock time on 15 June where no preset has that hour].
 const TIMES := {
 	dawn = ["dawn", "classic"],
+	sunrise = ["sunrise", "classic"],
 	day = ["", "classic"],
 	golden_hour = ["golden_hour", "classic"],
 	sunset = ["sunset", "classic"],
@@ -77,14 +84,22 @@ func _initialize() -> void:
 	_run.call_deferred()
 
 
-## A scene's preset, and its own clock time where no preset has that hour.
+## A scene's preset, its card, and its own clock time where no preset has that hour. Empty for an unknown one.
+static func _scene(time: String) -> Array:
+	var clock := time.split("/")
+	if clock.size() == 2 and clock[0].contains(":") and SkyConfig.presets().any(func(card: Dictionary) -> bool: return card.id == clock[1]):
+		var moment := clock[0].split("@")
+		return ["night_dark", clock[1], moment[-1], "2026-" + (moment[0] if moment.size() == 2 else "06-15")]
+	return TIMES.get(time, [])
+
+
 static func _select(time: String) -> void:
-	var scene: Array = TIMES.get(time, ["", ""])
+	var scene: Array = _scene(time) if not time.is_empty() else ["", ""]
 	Conditions.session_preset = scene[0]
 	OS.unset_environment("OPENRC_TIME")
 	OS.unset_environment("OPENRC_DATE")
 	if scene.size() > 2:
-		OS.set_environment("OPENRC_DATE", "2026-06-15")
+		OS.set_environment("OPENRC_DATE", scene[3] if scene.size() > 3 else "2026-06-15")
 		OS.set_environment("OPENRC_TIME", scene[2])
 
 
@@ -105,14 +120,17 @@ func _run() -> void:
 			"tone": _tone = kv[1].split(":")
 			"stored": World.StoredLight.enabled = kv[1] != "0"
 			"shade": World.CloudShade.Shaders.enabled = kv[1] != "0"
+			"air": World.CloudShade.Air.enabled = kv[1] != "0"
+			"eyes": World.NightEyes.strength = float(kv[1])
+			"dusk": Atmosphere.Twilight.enabled = kv[1] != "0"
 			"size":
 				var wh := kv[1].split("x")
 				_size = Vector2i(int(wh[0]), int(wh[1])) if wh.size() == 2 else Vector2i.ZERO
 	for time: String in times:
-		if not TIMES.has(time):
+		if _scene(time).is_empty():
 			_errors.append("unknown time " + time)
 	for subject: String in subjects:
-		if subject not in ["field", "review", "lamps", "crash"] and subject not in TRUCKS:
+		if subject not in ["field", "review", "air", "smoke", "lamps", "crash"] and subject not in TRUCKS:
 			_errors.append("unknown subject " + subject)
 	if DisplayServer.get_name() == "headless" or _size.x < 320 or _size.y < 180 or _sun_scale <= 0.0 \
 			or not _out.is_absolute_path() or DirAccess.dir_exists_absolute(_out) or not _errors.is_empty() \
@@ -126,7 +144,7 @@ func _run() -> void:
 	for time: String in times:
 		_report[time] = {}
 		for subject: String in subjects:
-			if subject in ["field", "review", "lamps", "crash"]:
+			if subject in ["field", "review", "air", "smoke", "lamps", "crash"]:
 				await _field(time, subject)
 			else:
 				await _truck(time, subject)
@@ -149,7 +167,7 @@ func _field(time: String, subject: String) -> void:
 	flight.interactive_start = true
 	flight.user_args = PackedStringArray(["--soundscape=off"])
 	flight.start_choice = Flight.FlightSession.START_RUNWAY
-	flight.sky_config = SkyConfig.for_preset(TIMES[time][1])
+	flight.sky_config = SkyConfig.for_preset(_scene(time)[1])
 	if not _site.is_empty():
 		flight.landscape_id = _site
 	root.add_child(flight)
@@ -177,6 +195,8 @@ func _field(time: String, subject: String) -> void:
 		match subject:
 			"crash": _report[time][subject] = await _crash(time, flight, at)
 			"review": _report[time][subject] = await _review(time, flight, pose)
+			"air": _report[time][subject] = await _air(time, flight)
+			"smoke": _report[time][subject] = await _smoke(time, flight)
 			_: _report[time][subject] = await _lamps(time, flight)
 		flight.free()
 		await process_frame
@@ -250,6 +270,58 @@ func _review(time: String, flight: Flight, parked: Dictionary) -> Dictionary:
 		for i in LakeReflection.capture_warmup(flight._field_node, flight._camera): # the water is black until its mirror is full
 			await process_frame
 		out[view[0]] = await _shot("%s-%s" % [time, view[0]], flight._camera, flight._env, view[2])
+	return out
+
+
+## LGT-32: what lies far away, from the pilot's eye and from 60 m up.
+func _air(time: String, flight: Flight) -> Dictionary:
+	var out := {}
+	var eye := Vector3(0.0, 1.7, 0.0)
+	var toward: Vector3 = Atmosphere.state.get("sun_dir", flight._sun.global_transform.basis.z)
+	var sunward := Vector3(toward.x, 0.0, toward.z).normalized()
+	for view: Array in [["pilot_view", eye, Vector3(0.0, 0.06, -1.0), 60.0], ["ridges", eye, Vector3(0.0, 0.05, -1.0), 16.0],
+			["sunward", eye, sunward + Vector3(0.0, 0.05, 0.0), 45.0], ["from_sun", eye, -sunward + Vector3(0.0, 0.05, 0.0), 45.0],
+			["aloft", Vector3(0.0, 60.0, 60.0), Vector3(0.0, -0.08, -1.0), 60.0]]:
+		if _wanted(view[0]):
+			_aim(flight._camera, view[1], (view[1] as Vector3) + view[2], view[3])
+			out[view[0]] = await _shot("%s-%s" % [time.replace(":", "").replace("/", "-").replace("@", "-"), view[0]], flight._camera, flight._env, Vector3(0.0, 1.0, -20.0))
+	return out
+
+
+## LGT-37: a line of show smoke that is a few seconds old, 30 m away in front of the sun and opposite it.
+func _smoke(time: String, flight: Flight) -> Dictionary:
+	var out := {}
+	var eye := Vector3(0.0, 1.7, 0.0)
+	var toward: Vector3 = Atmosphere.state.get("sun_dir", flight._sun.global_transform.basis.z)
+	var sunward := Vector3(toward.x, 0.0, toward.z).normalized()
+	var entry := {"slot": "show", "enabled": true, "color": "#FFFFFFFF", "amount": 1.0, "width_m": 0.8, "lifetime_s": 6.0, "shape": "ribbon", "mode": "hold",
+		"burst_s": 0.0, "pulse_period_s": 0.0, "pulse_duty": 0.0, "palette": [], "step_s": 0.0, "density": 2.0, "emission_rate_hz": 120.0,
+		"palette_mode": "step", "jet_speed_mps": 0.0, "dispersion_m2_s": 0.05, "turbulence_mps": 0.5, "velocity_inheritance": 0.0}
+	for view: Array in [["smoke_against_sun", sunward], ["smoke_with_sun", -sunward]]:
+		if not _wanted(view[0]):
+			continue
+		var smoke := ProfileSmoke.new()
+		flight.add_child(smoke)
+		smoke.process_mode = Node.PROCESS_MODE_ALWAYS
+		if not smoke.configure({"version": 2, "visual_seed": 6712, "schedule_policy": "ticks-240-v1", "smoke": [entry]},
+				{"smoke_slots": [{"id": "show", "kind": "show", "position_m": [0, 0, 0], "direction": [0, 0, -1]}]}):
+			_errors.append("smoke does not start: " + smoke._fault)
+			smoke.free()
+			continue
+		var ahead: Vector3 = view[1]
+		var across := ahead.cross(Vector3.UP)
+		_aim(flight._camera, eye, eye + ahead * 30.0 + Vector3(0.0, 4.5, 0.0), 45.0)
+		var pose := {tick = 0, slot_transforms = {}}
+		for frame in 110: # a climbing pass at 15 m/s
+			var s := frame / 30.0
+			pose.slot_transforms.show = Transform3D(Basis(), ahead * 30.0 + across * (15.0 * s - 24.0) + Vector3(0.0, 3.0 + 0.7 * s * s, 0.0))
+			smoke.advance(0.0 if frame == 0 else 1.0 / 30.0, pose, Vector3(0.6, 0.0, 0.0), 1.0, {})
+			pose.tick += 8
+			await RenderingServer.frame_post_draw
+		smoke.pause()
+		var label := "%s-%s" % [time.replace(":", "").replace("/", "-").replace("@", "-"), view[0]]
+		out[view[0]] = await _shot(label, flight._camera, flight._env, eye + ahead * 30.0)
+		smoke.free()
 	return out
 
 
@@ -380,7 +452,7 @@ func _truck(time: String, id: String) -> void:
 	scene.enable_audio = false
 	scene.vehicle_id = id
 	scene.checkpoint_path = "user://lighting-reference/%s.json" % id
-	scene.sky_config = SkyConfig.for_preset(TIMES[time][1])
+	scene.sky_config = SkyConfig.for_preset(_scene(time)[1])
 	root.add_child(scene)
 	if not scene.startup_error.is_empty() or scene.camera == null or scene._environment == null:
 		_errors.append("%s %s: %s" % [time, id, scene.startup_error])
@@ -427,6 +499,7 @@ static func _settle(camera: Camera3D, env: Environment, target: Vector3) -> void
 	if not Atmosphere.state.is_empty():
 		World._adapt_clock = -1.0
 		World.adapt(env, target, 0.0, camera)
+		World.NightEyes.follow(env)
 
 
 ## Settle the exposure on `target`, draw, save the display image and measure it.

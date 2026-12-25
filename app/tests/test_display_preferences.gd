@@ -499,7 +499,7 @@ func _independent_recovery() -> void:
 	var chosen: Dictionary = DisplayPreferences.DEFAULTS.duplicate(true)
 	chosen.merge({"window_mode": "borderless", "window_resolution": "1920x1080", "ui_scale": 1.5,
 		"max_fps": 120, "vsync_mode": "disabled", "msaa_3d": 1, "reconstruction": "fsr2_quality",
-		"fsr2_sharpness": 0.4, "scene_detail": "high", "birds": "few", "balloon_model": "detailed", "mountain_rainbow": false, "parked_enabled": false, "parked_detail": "lightweight", "opaque_panels": true,
+		"fsr2_sharpness": 0.4, "scene_detail": "high", "birds": "few", "balloon_model": "detailed", "mountain_rainbow": false, "morning_mist": "light", "night_vision": "off", "parked_enabled": false, "parked_detail": "lightweight", "opaque_panels": true,
 		"reduced_motion": true, "home_camera_motion": false, "menu_volume": 0.2, "master_volume": 0.3,
 		"aircraft_lighting_quality": "high", "skin_quality": "medium", "camera_fov": 60}, true)
 	var cases := [
@@ -509,7 +509,7 @@ func _independent_recovery() -> void:
 		["graphics", "reconstruction", "unknown"], ["graphics", "fsr2_sharpness", 2.0],
 		["graphics", "parked_detail", "invalid"], ["field", "parked_enabled", 0],
 		["graphics", "skin_quality", "extreme"],
-		["graphics", "mountain_rainbow", "invalid"], ["graphics", "advanced_glass", "invalid"], ["graphics", "balloon_model", "invalid"], ["graphics", "scene_detail", "unknown"], ["graphics", "scene_lights", 1], ["graphics", "birds", "unknown"],
+		["graphics", "mountain_rainbow", "invalid"], ["graphics", "advanced_glass", "invalid"], ["graphics", "balloon_model", "invalid"], ["graphics", "scene_detail", "unknown"], ["graphics", "scene_lights", 1], ["graphics", "birds", "unknown"], ["graphics", "morning_mist", "unknown"], ["graphics", "night_vision", "unknown"],
 		["accessibility", "opaque_panels", "yes"], ["accessibility", "reduced_motion", "yes"],
 		["accessibility", "home_camera_motion", "false"],
 		["audio", "menu_volume", -0.1], ["audio", "master_volume", 1.1],

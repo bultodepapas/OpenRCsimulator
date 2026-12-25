@@ -26,10 +26,7 @@ func _go() -> void:
 	Shaders.register()
 	var renderer := DisplayServer.get_name() != "headless"
 	if not renderer:
-		for key: String in ["", "OPENRC_SHADE_BURLEY", "OPENRC_SHADE_COAT OPENRC_SHADE_BURLEY"]:
-			Shaders._endings[key] = "float openrc_cloud_shade() { return 1.0; }\nvoid light() { float os_%s; }" \
-				% ("edge" if "BURLEY" in key else "none")
-		Shaders._endings[Shaders.SUM] = "vec3 openrc_sun_share() { return vec3(1.0); }\nvoid light() {\n\tfloat os_sum;\n}"
+		Shaders.expand = _stand_in
 	_test_text()
 	_test_known()
 	_test_values()
@@ -47,6 +44,18 @@ func _check(what: String, good: bool, detail := "") -> void:
 	if not good:
 		_failures += 1
 		print("FAIL ", what, " ", detail)
+
+
+static func _stand_in(source: String) -> String:
+	var out := ""
+	if source.contains(Shaders.AIR):
+		out += "uniform vec4 openrc_air_haze;\n"
+	if source.contains(Shaders.SUM):
+		out += "vec3 openrc_sun_share() { return vec3(1.0); }\n"
+	if source.contains(Shaders.INCLUDE):
+		out += "float openrc_cloud_shade() { return 1.0; }\nvoid light() { float os_%s; }\n" % ("edge" if "BURLEY" in source else "none")
+	var body := source.find("void ")
+	return out + (source.substr(body).replace("OPENRC_AIR_OBJECT", "FOG = openrc_air_haze;").replace("OPENRC_SUN_BLEND", "float os_sum;") if body >= 0 else "")
 
 
 func _test_text() -> void:
@@ -71,7 +80,7 @@ func _test_text() -> void:
 	for row: Array in [
 		["unshaded", plain.replace("diffuse_burley", "unshaded")],
 		["vertex_lighting", plain.replace("diffuse_burley", "vertex_lighting")],
-		["own light()", plain + "\nvoid light() { if (LIGHT.x > 0.0) { return; } DIFFUSE_LIGHT += vec3(1.0); }"],
+		["own light()", plain.replace("diffuse_burley", "fog_disabled") + "\nvoid light() { if (LIGHT.x > 0.0) { return; } DIFFUSE_LIGHT += vec3(1.0); }"],
 		["RIM", plain.replace("ALBEDO = vec3(1.0);", "RIM = 1.0;")],
 		["not a surface", "shader_type canvas_item;\nvoid fragment() { COLOR = vec4(1.0); }"],
 		["not a surface", "// shader_type spatial;\nshader_type sky;"],
@@ -86,9 +95,12 @@ func _test_text() -> void:
 		_check("own light() ends with the sum of sun and sky", summed.count("void light()") == 1 and not summed.contains("openrc_cloud_shade")
 			and summed.rfind(sum) > summed.find("DIFFUSE_LIGHT += vec3(1.0);") and summed.rfind(sum) < summed.find("float last()")
 			and summed.find("openrc_sun_share(") < summed.find("varying vec3 point;"), str(smoke))
-		_check("and only once", Shaders.shaded(summed).get("why") == "own light()")
-	else:
-		_check("own light() is left alone where the engine adds light correctly", smoke.get("why") == "own light()")
+	var hazy: String = smoke.get("code", "")
+	_check("own light() gets the haze of the field, inside fragment()", hazy.rfind("openrc_air_haze") < hazy.find("float after()")
+		and hazy.rfind("openrc_air_haze") > hazy.find("ALBEDO = vec3(1.0); }"), hazy)
+	_check("and only once", Shaders.shaded(hazy).get("why") == "own light()")
+	var still := Shaders.shaded(plain.replace("diffuse_burley", "fog_disabled") + "\nvoid light() { }")
+	_check("own light() without fog is changed only where the engine adds light wrongly", still.has("code") == raw_ambient, str(still))
 	# A comment or a brace in a comment must not move the end of fragment().
 	var comment := Shaders.shaded("shader_type spatial;\n/* void light() { */\nvoid fragment() { // }\n\tALBEDO = vec3(0.5);\n}")
 	_check("comments are ignored", comment.has("code") and comment.code.find("ALBEDO") < comment.code.find("openrc_shade_point = "))

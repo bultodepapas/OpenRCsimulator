@@ -30,10 +30,10 @@ for input in "$pit_work"/*.bin; do
     extra-300-electric_assembled.bin) light_tris=2200 ;;
     guaro3d-twin-porter_assembled.bin) light_tris=1900 ;;
     moonrunner-x99_assembled.bin) light_tris=1800 ;;
-    p51d-mustang-120_assembled.bin) light_tris=2250 ;;
+    p51d-mustang-120_assembled.bin) light_tris='2800 10' ;;
     *) light_tris=1500 ;;
   esac
-  "$pit_work/reduce" "$input" "${input%.bin}" "$light_tris" || exit 1
+  "$pit_work/reduce" "$input" "${input%.bin}" $light_tris || exit 1
 done
 python3 tools/godot/run_checked.py --timeout 150 --require-text "PARKED SHELL PACKAGE COMPLETE" -- \
   "$(app/get-godot.sh)" --headless --path app --audio-driver Dummy \
@@ -42,6 +42,8 @@ python3 tools/godot/run_checked.py --timeout 420 --require-text "PARKED STIK EXT
   "$(app/get-godot.sh)" --rendering-driver opengl3 --path app --audio-driver Dummy \
   --script "$PWD/tools/scenery/parked/stik_exterior.gd" -- "$pit_work/reduce"
 ```
+
+The P-51 passes two numbers. The first is the Low triangle budget. The second is the lowest number of pixels per triangle a part may cover in Low, seen from nine directions. Parts under that limit are left out, so the budget goes to the airframe. Parts that touch the ground always stay. Without the second number the reducer works as before.
 
 To cook only one player-selectable airplane, add `--aircraft=<catalog-id>` after the scratch directory in the extraction command. Reduce the resulting `.bin` and package from that otherwise-empty directory; this leaves other aircraft resources and contact records untouched. Verify its wheel support, footprint and all three tiers before admitting it to the Club roster.
 

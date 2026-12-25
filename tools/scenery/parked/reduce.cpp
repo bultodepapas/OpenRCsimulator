@@ -36,7 +36,7 @@ static V3 unit(V3 p) {
 }
 
 static void exterior_view(const std::vector<Vertex>& vertices, const std::vector<Index>& indices,
-        std::vector<bool>& exterior, V3 direction) {
+        std::vector<bool>& exterior, V3 direction, std::vector<float>* coverage = nullptr) {
     constexpr int pixels = 384;
     const V3 right = unit(cross(direction, direction[1] == 1 ? V3{1,0,0} : V3{0,1,0}));
     const V3 up = unit(cross(right, direction));
@@ -69,11 +69,15 @@ static void exterior_view(const std::vector<Vertex>& vertices, const std::vector
             }
         }
     }
+    if (coverage) {  // pixels per triangle seen from this side only
+        for (int triangle : visible_front) if (triangle>=0) (*coverage)[triangle]+=1;
+        return;
+    }
     for (int triangle : visible_front) if (triangle>=0) exterior[triangle]=true;
     for (int triangle : visible_back) if (triangle>=0) exterior[triangle]=true;
 }
 
-static void cook(const char* source, const char* stem, size_t light_budget) {
+static void cook(const char* source, const char* stem, size_t light_budget, float light_coverage) {
     std::ifstream f(source,std::ios::binary);
     if (!f) throw std::runtime_error("cannot open input");
     std::vector<Vertex> vertices;
@@ -181,11 +185,36 @@ static void cook(const char* source, const char* stem, size_t light_budget) {
         }
     }
     const float weights[]={0.25f,0.25f,0.25f,0.07f,0.07f,0.025f};
-    for (const auto& tier : std::array<std::pair<std::string,size_t>,3>{{{"low",light_budget},{"standard",14000},{"high",64000}}}) {
-        std::vector<Index> dest(shell.size());
-        size_t count=meshopt_simplifyWithAttributes(dest.data(),shell.data(),shell.size(),
+    // A finely fitted model can spend the light tier on frames, seals and wheel-well ribs that cannot collapse further.
+    // Leave out the parts that cover too few pixels for a standing viewer in return for the triangles they keep.
+    // Anything that touches the ground stays.
+    std::vector<Index> light=shell;
+    if (light_coverage>0) {
+        std::vector<float> seen(shell.size()/3,0), pixels(n,0), cost(n,0);
+        std::vector<bool> unused;
+        for (const V3& dir : std::vector<V3>{{0,1,0},{1,1,1},{1,1,-1},{-1,1,1},{-1,1,-1},{1,.25f,0},{-1,.25f,0},{0,.25f,1},{0,.25f,-1}})
+            exterior_view(welded,shell,unused,unit(dir),&seen);
+        std::vector<Index> owner(n);
+        for (size_t i=0;i<vertices.size();++i) if (remap[i]!=~0u) owner[remap[i]]=remap[root(position_ids[i])];
+        std::vector<Index> least(shell.size());
+        least.resize(meshopt_simplifyWithAttributes(least.data(),shell.data(),shell.size(),
             welded.front().pos.data(),n,sizeof(Vertex),welded.front().color.data(),sizeof(Vertex),
-            weights,6,locks.data(),std::min(tier.second*3,shell.size()),0.05f,meshopt_SimplifyPermissive);
+            weights,6,locks.data(),0,0.05f,meshopt_SimplifyPermissive));
+        for (size_t i=0;i<shell.size();i+=3) pixels[owner[shell[i]]]+=seen[i/3];
+        for (size_t i=0;i<least.size();i+=3) cost[owner[least[i]]]+=1;
+        for (size_t i=0;i<n;++i) if (welded[i].pos[1]<minimum[1]+0.012f) cost[owner[i]]=0;
+        light.clear();
+        for (size_t i=0;i<shell.size();i+=3) {
+            const Index part=owner[shell[i]];
+            if (cost[part]==0 ? pixels[part]>0 : pixels[part]>=light_coverage*cost[part]) light.insert(light.end(),shell.begin()+i,shell.begin()+i+3);
+        }
+    }
+    for (const auto& tier : std::array<std::pair<std::string,size_t>,3>{{{"low",light_budget},{"standard",14000},{"high",64000}}}) {
+        const auto& from=tier.first=="low" ? light : shell;
+        std::vector<Index> dest(from.size());
+        size_t count=meshopt_simplifyWithAttributes(dest.data(),from.data(),from.size(),
+            welded.front().pos.data(),n,sizeof(Vertex),welded.front().color.data(),sizeof(Vertex),
+            weights,6,locks.data(),std::min(tier.second*3,from.size()),0.05f,meshopt_SimplifyPermissive);
         for (size_t i=0;i<count;i+=3) {
             const float tag=welded[dest[i]].print[2];
             if (welded[dest[i+1]].print[2]!=tag || welded[dest[i+2]].print[2]!=tag)
@@ -265,16 +294,17 @@ static void reduce_indices(const char* source, const char* output, const std::st
 }
 
 int main(int argc,char**argv) {
-    if (argc!=3 && argc!=4) {std::cerr<<"usage: reduce input.bin output_stem [light_triangles] | --fittings/--outfit/--engine/--exhaust input.bin output.idx\n";return 2;}
+    if (argc<3 || argc>5) {std::cerr<<"usage: reduce input.bin output_stem [light_triangles [light_pixels_per_triangle]] | --fittings/--outfit/--engine/--exhaust input.bin output.idx\n";return 2;}
     try {
         const std::string mode = argv[1];
         if (argc == 4 && (mode == "--fittings" || mode == "--outfit" || mode == "--engine" || mode == "--exhaust")) {
             reduce_indices(argv[2], argv[3], mode);
             return 0;
         }
-        const size_t light_budget = argc==4 ? std::stoul(argv[3]) : 1500;
+        const size_t light_budget = argc>=4 ? std::stoul(argv[3]) : 1500;
+        const float light_coverage = argc==5 ? std::stof(argv[4]) : 0.f;
         if (light_budget<100 || light_budget>4400) throw std::runtime_error("invalid light tier budget");
-        cook(argv[1],argv[2],light_budget);
+        cook(argv[1],argv[2],light_budget,light_coverage);
     }
     catch(const std::exception& e) {std::cerr<<e.what()<<"\n";return 1;}
 }

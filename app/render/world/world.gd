@@ -26,6 +26,8 @@ const AirfieldLighting := preload("res://render/landscape_upgrade/airfield_light
 const SceneryLayer := preload("res://scenery/scenery.gd")
 const SceneryLoader := preload("res://scenery/scenery_loader.gd")
 const StormBank := preload("res://render/weather/storm_bank.gd")
+const Twilight := preload("res://render/world/twilight.gd")
+const NightEyes := preload("res://render/world/night_eyes.gd")
 const WaterMaterial := preload("res://render/lake/water_material.gd")
 
 ## The club switches its field lights on at dusk (FW-31…34): sun below this elevation in time-of-day mode.
@@ -64,10 +66,13 @@ const STARS_BELOW_SUN_DEG := 2.0
 ## throughout, so the tonemapper never switches mid-flight (FW-26).
 const FLOW_STEP_SKY_S := 30.0
 const FLOW_AGX_BELOW_SUN_DEG := 10.0
+## LGT-36: under natural light a flow that starts before sunrise, with the sun above this height, keeps the day's ACES
+## from the start: most of the flight is after sunrise, and the curve never switches mid-flight.
+const FLOW_SUNRISE_ABOVE_SUN_DEG := -14.0
 ## FW-MOON-06d frame_state: the slow sky terms interpolated between steps. Colours and exposure terms geometrically,
 ## shape terms linearly; the lobes only while the brighter lobe stays on the same side (dot of the two steps' lobe
 ## directions above LOBE_SWAP_DOT; one step moves it ~0.1°).
-const FRAME_COLOUR_KEYS := ["zenith_lin", "haze_lin", "cloud_lin", "ambient_lin", "moon_lin", "moon_earthshine", "moon_aureole_lin",
+const FRAME_COLOUR_KEYS := ["zenith_lin", "haze_lin", "cloud_lin", "cloud_rest", "ambient_lin", "moon_lin", "moon_earthshine", "moon_aureole_lin",
 	"moon_eclipse_factor"]
 const FRAME_SCALAR_KEYS := ["exposure", "gain", "meter_direct", "meter_fill", "meter_sky", "moon_display_scale"]
 const FRAME_LINEAR_KEYS := ["moon_radius", "moon_squash", "moon_display_gamma", "moon_phase_l", "moon_phase_k", "moon_umbra_radius",
@@ -431,8 +436,7 @@ static func _build_environment_stage(context: Dictionary) -> void:
 	var flowing: bool = conditions.time_of_day and float(conditions.get("time_scale", 0.0)) > 0.0
 	_replace_flow({})
 	if flowing:
-		var start_el: float = Atmosphere.state.sun_elevation_deg
-		Atmosphere.state.tonemapper = SkyState.tonemapper_for(start_el, FLOW_AGX_BELOW_SUN_DEG)
+		Atmosphere.state.tonemapper = _flow_tonemapper(Atmosphere.state)
 	# FW-31…34: keep default-field fixtures available for a manual daytime switch as well as dusk flow.
 	var lights := {}
 	var upgraded_lights: bool = LandscapeOptions.enabled() and field.get("id", "") == "default"
@@ -717,7 +721,7 @@ static func refresh_presentation(parent: Node, field_node: Node3D, world: Dictio
 		candidate_state = SkyState.state(Ephemeris.sky(selected_conditions.when), selected_moon)
 		flowing = float(selected_conditions.get("time_scale", 0.0)) > 0.0
 		if flowing:
-			candidate_state.tonemapper = SkyState.tonemapper_for(float(candidate_state.sun_elevation_deg), FLOW_AGX_BELOW_SUN_DEG)
+			candidate_state.tonemapper = _flow_tonemapper(candidate_state)
 
 	var previous_state: Dictionary = Atmosphere.state
 	if scenery.is_empty():
@@ -1008,6 +1012,15 @@ static func _set_legacy_lights_active(lights_node: Node3D, active: bool) -> void
 			(child as Node3D).visible = active
 
 
+## The one tone curve of a flowing session, chosen from its first sky.
+static func _flow_tonemapper(start: Dictionary) -> String:
+	var sun_el := float(start.sun_elevation_deg)
+	var rising: bool = (start.sun_dir as Vector3).x > 0.0 # render x points east
+	if SkyState.SkyLight.enabled and rising and sun_el > FLOW_SUNRISE_ABOVE_SUN_DEG:
+		return "aces"
+	return SkyState.tonemapper_for(sun_el, FLOW_AGX_BELOW_SUN_DEG)
+
+
 static func _legacy_lights_enabled(sun_elevation_deg: float) -> bool:
 	if _night_profile == "off" or str(_night_options.field_activation) == "off":
 		return false
@@ -1136,6 +1149,7 @@ static func update(environment: Environment, clock_s: float, wind := Vector3.ZER
 		flow_frame(clock_s)
 	if view_target is Vector3 and not Atmosphere.state.is_empty():
 		adapt(environment, view_target, clock_s, camera)
+	NightEyes.follow(environment)
 	var fire_ref: Variant = environment.get_meta("fw_night_fire") if environment.has_meta("fw_night_fire") else null
 	if fire_ref is WeakRef:
 		var fire: Variant = fire_ref.get_ref()
@@ -1162,7 +1176,11 @@ static func refresh_weather_appearance(environment: Environment, clock_s: float)
 static func _update_weather_presentation(environment: Environment, clock_s: float) -> void:
 	var bank: Node3D = _weather_bank(environment)
 	if bank != null and bank.visible:
-		bank.update_visual(Atmosphere.cloud_state_snapshot(), environment, null, clock_s)
+		var clouds: Dictionary = Atmosphere.cloud_state_snapshot()
+		var storm: Dictionary = bank.cell_spec()
+		if not storm.is_empty():
+			clouds.tower = Twilight.tower(visual_state(), Atmosphere._deck_cover(), storm.base_m, storm.top_m)
+		bank.update_visual(clouds, environment, null, clock_s)
 	var star_ref: Variant = environment.get_meta("fw_star_field") if environment.has_meta("fw_star_field") else null
 	var stars: Variant = star_ref.get_ref() if star_ref is WeakRef else null
 	if is_instance_valid(stars):

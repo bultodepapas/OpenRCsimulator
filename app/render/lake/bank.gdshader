@@ -6,7 +6,7 @@ render_mode cull_back, diffuse_burley;
 #include "res://render/grass_surface.gdshaderinc"
 #include "res://render/turf_detail.gdshaderinc"
 #include "res://render/rc_ground_detail.gdshaderinc"
-#include "res://render/world/dark_haze.gdshaderinc"
+#include "res://render/world/air.gdshaderinc"
 uniform vec3 haze_lin = vec3(0.584, 0.768, 0.846);
 uniform vec3 sun_dir = vec3(0.0, 0.707, 0.707);
 uniform vec3 sun_lin = vec3(3.14159);
@@ -108,14 +108,8 @@ void fragment() {
  }
  vec3 ray = world_pos - CAMERA_POSITION_WORLD;
  vec3 v = ray / max(d, 1e-3);
- float h = max(length(v.xz), 1e-4);
- float az = max(dot(v.xz / h, normalize(lobe_dir.xz + vec2(1e-6,0.0))), 0.0);
- vec3 haze = haze_lin + sun_lin * pow(max(dot(v,sun_dir),0.0),8.0)*sun_scatter
-  + lobe_lin*pow(az,lobe_k)*exp(-max(asin(clamp(v.y,-1.0,1.0)),0.0)/lobe_height);
- vec3 glow = vec3(0.0);
- FOG = haze_fog(haze, 1.0 - exp(-beta * d), glow);
-#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
- EMISSION = glow;
-#endif
+ vec3 air_light = openrc_air_toward(v, haze_lin, sun_dir, sun_lin * sun_scatter, lobe_lin, lobe_dir, lobe_k, lobe_height);
+ vec3 air_through = openrc_air_through(beta, CAMERA_POSITION_WORLD, v, d);
+ OPENRC_AIR(air_light, air_through)
  if (!inside_bank(world_pos.xz)) discard;
 }

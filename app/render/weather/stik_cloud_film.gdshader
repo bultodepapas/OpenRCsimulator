@@ -22,6 +22,7 @@ void fragment() {
 	ROUGHNESS = film_roughness;
 	SPECULAR = 0.5;
 	cloud_transmission = cloud_sunlight(film_position, sun_dir);
+	OPENRC_NO_AIR // cloud_shade_shaders.gd adds the haze
 }
 
 float grazing(float cosine) {

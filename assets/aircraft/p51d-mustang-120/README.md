@@ -1,6 +1,6 @@
 # P-51D Mustang: source and model guide
 
-Checked 2026-10-19. `p51d-mustang-120` is an experimental 2.82 m, 120 cc-class reference model. This page owns visual sources, the pipeline and model interfaces. The [aircraft guide/plan](../../../docs/P51-PLAN.md) owns flight scope and remaining acceptance; [fuel behavior](../../../docs/FUEL-SYSTEM.md) has a shared home.
+Checked 2026-12-25. `p51d-mustang-120` is an experimental 2.82 m, 120 cc-class reference model. This page owns visual sources, the pipeline and model interfaces. The [aircraft guide/plan](../../../docs/P51-PLAN.md) owns flight scope and remaining acceptance; [fuel behavior](../../../docs/FUEL-SYSTEM.md) has a shared home.
 
 ## Sources and coordinates
 
@@ -16,6 +16,7 @@ Coordinates are metres, +X right, +Y up, −Z nose. The origin is the centreline
 | `source.json` → `geometry.json` | [build_geometry.py](build_geometry.py), scaled to the declared kit span |
 | Geometry → `app/aircraft/p51d_geometry.gd` | [compile_geometry.py](compile_geometry.py) |
 | Appearance → `app/aircraft/p51d_appearance.gd` | [compile_appearance.py](compile_appearance.py) |
+| Geometry and measured full-size shapes → `p51d_visual.glb` | [Blender generator](blender/README.md) |
 | Wing/tail geometry → ground-effect table | [P51-20 VLM](../../../research/p51/p51-20/README.md) |
 | Geometry and physics inputs → aircraft JSON / derivation | [P51-05 generator](../../../research/p51/p51-05/derive_physics.py) |
 | Changed identities → model / Workshop bindings | [Model/package pipeline](../../../docs/AIRCRAFT_CONTRACT.md#model-and-package-contract), [Workshop standard](../../../docs/AIRCRAFT_CONTRACT.md#workshop-authoring-standard) |
@@ -38,11 +39,22 @@ Import resources first on a fresh checkout; test runners do this automatically. 
 
 For intentional changes, run affected generators without `--check` in dependency order. Refresh the VLM when its inputs change, then regenerate physics and dependent model/Workshop identities. Never hand-edit generated output. Reapplying original metrology can overwrite later source refinements; review its diff.
 
-## Native model and finish
+## After a change of shape
 
-[p51d_model.gd](../../../app/aircraft/p51d_model.gd) is a native procedural builder selected by the version-1 `euler_hinges` manifest. Its raw `build()` result includes `{root, propeller, hinges, gear, frames, flaps, gear_rig}`. Stable `airplane`, `propeller` and hinge nodes feed the shared presentation contract. Static frames carry incidence, dihedral and hinge sweep.
+Three other outputs copy the shape or its hash. Update them in this order, from the repository root:
 
-`set_flaps()` articulates the flaps. `set_gear()` drives legs and sequenced doors from retraction geometry shared with physics contacts. The builder rests gear-down; the session selects the flight pose. Rudder geometry uses the aerodynamic hinge. Scale-light anchors follow the rudder and gear-gated landing lamp. The RC smoke outlet is separate from decorative full-size exhaust stacks.
+1. Build the GLB with the [Blender generator](blender/README.md#build), then import the project.
+2. Run `python3 research/aircraft-standardization/build_models.py` and copy the SHA-256 of `app/data/aircraft_models/p51d-mustang-120.json` to the P-51 entry in [fpv_stock_mounts.gd](../../../app/render/camera/fpv_stock_mounts.gd).
+3. Run `python3 research/aircraft-standardization/build_customization.py` and `python3 research/aircraft-editor/build_descriptors.py`.
+4. Rebuild the [skin kit](../../../tools/skins/README.md) and put its two new hashes in `app/assets/skin-kit/models.json`.
+5. Bake the parked aircraft with `bake_parked_aircraft.gd -- --aircraft=p51d-mustang-120`, then follow the [parked-shell recipe](../../../tools/scenery/parked/README.md). Keep the recorded collision boxes, because old replays use them.
+6. Run both `verify_p51*.gd` scripts, `test_club_pits.gd`, `test_skin_fleet.gd` and `test_vehicle_paint.gd`.
+
+## Model and finish
+
+The model has two parts. [p51d_model.gd](../../../app/aircraft/p51d_model.gd) builds the node tree, the hinges, the gear rig, the outer wings and the horizontal tail. [p51d_visual.gd](../../../app/aircraft/p51d_visual.gd) adds the Blender meshes by node name and gives them the project's materials. The version-1 `euler_hinges` manifest selects this builder. Its raw `build()` result includes `{root, propeller, hinges, gear, frames, flaps, gear_rig}`. Stable `airplane`, `propeller` and hinge nodes feed the shared presentation contract. Static frames carry incidence, dihedral and hinge sweep.
+
+`set_flaps()` articulates the flaps. `set_gear()` drives legs, sequenced doors and the landing lamp from retraction geometry shared with physics contacts. The builder rests gear-down; the session selects the flight pose. Rudder geometry uses the aerodynamic hinge. Scale-light anchors follow the rudder and gear-gated landing lamp. The RC smoke outlet is separate from decorative full-size exhaust stacks.
 
 The generic natural-metal finish has a red spinner/nose band, olive anti-glare panel and yellow tips/rudder, without unit markings. [p51d_finish.gd](../../../app/aircraft/p51d_finish.gd) uses object-space positions and generated appearance parameters. [Visual review](../../../docs/research/p51-visual-review-v2.md) records its estimates; owner paint selection remains open.
 

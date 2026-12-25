@@ -68,6 +68,8 @@ The presentation adapter scales eligible propellers to the selected physical ins
 
 ### P-51D Mustang
 
+Update, 2026-12-25: [P51-V16](../p51-realism/P51-V16/README.md) replaced these meshes. The windscreen now has one `windscreen_frame` node, and the cockpit has a panel, sides and floor. The rest of this section describes the November model.
+
 `_canopy()` separates `windscreen`, `windscreen_frame_1`, `windscreen_frame_2`, `windscreen_frame_front`, `canopy`, `canopy_frame`, hood rails, `cockpit_tub`, `gunsight` and `armour_plate`. The pilot is separately constructed. Its tail similarly separates fixed structure from `rudder_hinge`/`rudder`.
 
 This is useful reuse, but the tub is a dark surface over the exterior deck, not a verified enclosed cockpit at a useful eye position. Check fuselage skin, pilot/head, armour and coaming against the full look envelope. The current alpha glass is cached and exterior-oriented; make the inside material/surface treatment intentional. The presentation adapter records the matched 26-inch visual/physical prop as a reason for installation-specific front clearance.

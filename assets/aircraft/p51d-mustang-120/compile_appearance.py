@@ -17,13 +17,25 @@ def validate(d):
     assert all(re.fullmatch(r'#[0-9a-f]{6}', c) for c in d['colors'].values())
     m = d['metal']
     lo, hi = m['roughness_range']
-    assert 0.7 <= m['metallic'] <= 1.0 and 0.1 <= lo < hi <= 0.6 and 0 <= m['tone_variation'] <= 0.15 and 0.05 < m['panel_hash_scale_m'] < 1
+    assert 0.7 <= m['metallic'] <= 1.0 and 0.1 <= lo < hi <= 0.6 and 0 <= m['tone_variation'] <= 0.15
+    lo, hi = m['wing_roughness_range']
+    assert 0.5 <= m['wing_metallic'] <= 1.0 and 0.1 <= lo < hi <= 0.6 and 0 <= m['mottle'] <= 0.1
     p = d['panel_lines']
     assert 0 < p['width_m'] <= 0.004 and 0 < p['darkening'] <= 0.6 and 0 < p['rivet_radius_m'] < p['rivet_pitch_m'] / 4 and 0 <= p['rivet_darkening'] <= 0.5
     f = d['fuselage']
-    assert f['major_z_m'] == sorted(f['major_z_m']) and 0.05 < f['pitch_m'] < 0.5 and len(f['longeron_y_m']) <= 4
+    assert f['major_z_m'] == sorted(f['major_z_m']) and len(f['major_z_m']) <= 8 and 0.05 < f['pitch_m'] < 0.5 and len(f['longeron_y_m']) == 2
+    assert list(f['dividers_zy_m']) == ['firewall', 'cabin', 'tail', 'cowl_upper', 'cowl_lower', 'longeron_upper', 'longeron_lower'], 'p51d_finish.gd reads them in this order'
+    assert len(f['joints_zy_m']) <= 12 and len(f['covers_zy_m']) <= 4 and all(len(r) == 4 for r in [*f['dividers_zy_m'].values(), *f['joints_zy_m'], *f['covers_zy_m']])
+    assert len(f['filter_plate_zy_m']) == 4 and len(f['filter_holes']) == 3 and abs(f['filter_tilt_deg']) < 45
+    s = f['fasteners']
+    assert 0 < s['radius_m'] < s['row_offset_m'] < 0.01 and list(s['divider_spacing_m']) == list(f['dividers_zy_m']) and len(s['joint_spacing_m']) == len(f['joints_zy_m'])
+    assert all(p == 0 or 0.015 < abs(p) < 0.1 for p in [*s['divider_spacing_m'].values(), *s['joint_spacing_m']])
     w = d['wing']
     assert 0.03 < w['rib_pitch_m'] < 0.3 and all(0 < c < 0.79 for c in w['spar_chord_fractions']), 'spars stay ahead of the aileron hinge (0.79 chord)'
+    assert len(w['joint_spans_m']) == 3 and w['joint_spans_m'] == sorted(w['joint_spans_m']) and 0 < w['joint_chord_fraction'] < 0.6
+    for r in (w['gun_bay_span_chord'], w['tank_door_span_chord']):
+        assert r[0] < r[1] and 0 < r[2] < r[3] < 0.79
+    assert 0 < d['tail']['stab_joint_chord_fraction'] < 0.5 and len(d['tail']['fin_joint_zy_m']) == 4
     assert 0.03 < d['tail']['pitch_m'] < 0.3 and 0 < d['tail']['spar_fraction'] < 0.65
 
 

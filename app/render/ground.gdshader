@@ -27,7 +27,7 @@ global uniform float sim_clock;
 #include "res://render/rc_ground_detail.gdshaderinc"
 #include "res://render/grass_canopy.gdshaderinc"
 #include "res://vehicles/ground/track_surface_detail.gdshaderinc"
-#include "res://render/world/dark_haze.gdshaderinc"
+#include "res://render/world/air.gdshaderinc"
 #include "res://render/world/sun_blend.gdshaderinc"
 
 // Both low-sun models exclude bare soil. The M2 trial replaces the ordinary canopy term.
@@ -340,16 +340,6 @@ void vertex() {
 	rc_coverage = 1.0 - COLOR.a;
 }
 
-// FW-61/FW-22: the twilight arch toward the brighter source, azimuth exponent `lobe_k`, vertical e-folding
-// `lobe_height` (radians): it hugs the horizon. Zero lobe_lin (the calibrated fixed sun) adds exactly nothing.
-vec3 lobe_term(vec3 d) {
-	// Fixed-day lighting has no twilight lobe; this uniform branch skips inactive angular work.
-	if (all(equal(lobe_lin, vec3(0.0)))) return vec3(0.0);
-	float h = max(length(d.xz), 1e-4);
-	float az = max(dot(d.xz / h, normalize(lobe_dir.xz + vec2(1e-6, 0.0))), 0.0);
-	return lobe_lin * pow(az, lobe_k) * exp(-max(asin(clamp(d.y, -1.0, 1.0)), 0.0) / lobe_height);
-}
-
 void fragment() {
 	grass_canopy_weight = 1.0;
 	vec3 col = rough_grass_colour(world_pos.xz);
@@ -513,15 +503,12 @@ void fragment() {
 	float direct_light;
 	ALBEDO = grove_floor(ALBEDO, world_pos.xz, sun_dir, direct_light);
 	grove_light = direct_light;
-	vec3 haze = haze_lin + sun_lin * pow(max(dot(v, sun_dir), 0.0), 8.0) * sun_scatter + lobe_term(v);
+	vec3 air_light = openrc_air_toward(v, haze_lin, sun_dir, sun_lin * sun_scatter, lobe_lin, lobe_dir, lobe_k, lobe_height);
 	float rim = rim_angular
 		? 1.0 - smoothstep(1.0 / rim_end, 1.0 / rim_start, 1.0 / max(d, 1e-3))
 		: smoothstep(rim_start, rim_end, d);
-	vec3 glow = vec3(0.0);
-	FOG = haze_fog(haze, max(1.0 - exp(-beta * d), rim), glow);
-#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
-	EMISSION = glow;
-#endif
+	vec3 air_through = min(openrc_air_through(beta, CAMERA_POSITION_WORLD, v, d), vec3(1.0 - rim));
+	OPENRC_AIR(air_light, air_through)
 	// DT-MAC-06b D1: no shoreline `discard`. Its mere presence disabled hidden-surface removal on Apple GPUs
 	// (≈ 2 ms per frame at 2560×1600 on an M1); render/lake/lake_world.gd cuts the bank polygon from the mesh.
 }

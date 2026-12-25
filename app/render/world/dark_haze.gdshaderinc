@@ -10,16 +10,17 @@
 
 const float DARK_HAZE = 0.0002; // three times the smallest normal 16-bit float
 
-vec4 haze_fog(vec3 haze, float amount, inout vec3 emission) {
+// The oa_ names avoid the uniforms of the shaders around it (air_light.gdshaderinc).
+vec4 haze_fog(vec3 oa_haze, float oa_amount, inout vec3 oa_emission) {
 #if CURRENT_RENDERER == RENDERER_COMPATIBILITY
-	if (min(haze.r, min(haze.g, haze.b)) < DARK_HAZE) {
+	if (min(oa_haze.r, min(oa_haze.g, oa_haze.b)) < DARK_HAZE) {
 		// The engine rounds the amount as well, so use the rounded one. Below 1, or nothing would be left to divide by.
-		float a = unpackHalf2x16(packHalf2x16(vec2(min(amount, 0.998), 0.0))).x;
-		emission = encode_lit_for_engine(decode_from_engine(emission) + haze * (a / (1.0 - a)));
-		return vec4(vec3(0.0), a);
+		float oa_a = unpackHalf2x16(packHalf2x16(vec2(min(oa_amount, 0.998), 0.0))).x;
+		oa_emission = encode_lit_for_engine(decode_from_engine(oa_emission) + oa_haze * (oa_a / (1.0 - oa_a)));
+		return vec4(vec3(0.0), oa_a);
 	}
-	return vec4(haze, amount);
+	return vec4(oa_haze, oa_amount);
 #else
-	return vec4(haze / EXPOSURE, amount);
+	return vec4(oa_haze / EXPOSURE, oa_amount);
 #endif
 }

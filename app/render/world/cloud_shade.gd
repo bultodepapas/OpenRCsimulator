@@ -11,12 +11,16 @@ const Atmosphere := preload("res://render/atmosphere.gd")
 const Shaders := preload("res://render/world/cloud_shade_shaders.gd")
 const ShadowSettings := preload("res://render/shadow_settings.gd")
 const SunBlend := preload("res://render/world/sun_blend.gd")
+const Air := preload("res://render/world/air.gd")
 ## Known objects looked at again in each frame. It finds new materials on old nodes within a few seconds.
 const REVISIT := 8
+## What a ridge needs to draw the sky behind it (clear_sky.gdshaderinc).
+const SKY_KEYS: Array[StringName] = [&"zenith_lin", &"gradient_curve", &"column_view", &"column_scale", &"column_weight", &"daylight_relief", &"dusk"]
 const NO_CLOUD := {&"openrc_shade_sun": Shaders.OFF, &"openrc_shade_tile": null}
 
 var _owner: WeakRef
 var _ground: WeakRef
+var _ridges: Array[WeakRef] = []
 var _looking := false
 var _new: Array[int] = []
 var _known: Array[int] = []
@@ -56,6 +60,7 @@ func detach() -> void:
 		_ear.queue_free()
 	_new.clear()
 	_known.clear()
+	_ridges.clear()
 	_ground = null
 	_let_go()
 
@@ -90,6 +95,7 @@ func _before_draw() -> void:
 				break
 	Shaders.catch_up()
 	_follow_ground()
+	_follow_sky()
 
 
 func _visit(id: int) -> bool:
@@ -128,6 +134,9 @@ func _material(material: Material) -> void:
 			if material.shader != null:
 				if material.shader == Atmosphere.GROUND_SHADER:
 					_ground = weakref(material)
+				elif material.shader == Atmosphere.RIDGE_SHADER and not _ridges.any(func(ridge: WeakRef) -> bool: return ridge.get_ref() == material):
+					material.set_shader_parameter(&"sky_behind", true)
+					_ridges.append(weakref(material))
 				Shaders.dress(material, material.shader.get_rid())
 		elif material is BaseMaterial3D and material.shading_mode == BaseMaterial3D.SHADING_MODE_PER_PIXEL:
 			_ear.ask(material)
@@ -135,15 +144,17 @@ func _material(material: Material) -> void:
 
 
 ## Sends what the ground material holds, whoever set it: the sky card, the clock, or the Cloud shadows choice. With it go
-## the values that let Compatibility add sun and sky correctly (sun_blend.gd).
+## the values that let Compatibility add sun and sky correctly (sun_blend.gd), and the haze of this sky (air.gd).
 func _follow_ground() -> void:
 	var ground := (_ground.get_ref() if _ground != null else null) as ShaderMaterial
 	var values := values_of(ground) if ground != null else {}
 	var owner := (_owner.get_ref() if _owner != null else null) as WorldEnvironment
 	var blend := {}
+	var air := {}
 	if owner != null and owner.is_inside_tree():
+		air = Air.values_of(owner.environment)
 		blend = SunBlend.values_of(owner.environment, ShadowSettings.casting_sun(owner.get_viewport().find_world_3d()))
-	if values.is_empty() and blend.is_empty():
+	if values.is_empty() and blend.is_empty() and air.is_empty():
 		_let_go()
 		return
 	if values.is_empty() and _holder != 0 and _holder != get_instance_id(): # the other world has a ground, this one not yet
@@ -153,12 +164,31 @@ func _follow_ground() -> void:
 		_send(key, values.get(key, NO_CLOUD.get(key)))
 	for key: StringName in SunBlend.OFF:
 		_send(key, blend.get(key, SunBlend.OFF[key]))
+	for key: StringName in air:
+		_send(key, air[key])
+
+
+## Ridges fade into the sky behind them, so they get what it is drawn with.
+func _follow_sky() -> void:
+	var owner := (_owner.get_ref() if _owner != null else null) as WorldEnvironment
+	if _ridges.is_empty() or owner == null or owner.environment == null or owner.environment.sky == null:
+		return
+	var sky := owner.environment.sky.sky_material as ShaderMaterial
+	if sky == null:
+		return
+	for reference: WeakRef in _ridges:
+		var ridge := reference.get_ref() as ShaderMaterial
+		if ridge != null:
+			for key: StringName in SKY_KEYS:
+				var value: Variant = sky.get_shader_parameter(key)
+				if ridge.get_shader_parameter(key) != value:
+					ridge.set_shader_parameter(key, value)
 
 
 func _let_go() -> void:
 	if _holder == get_instance_id():
 		_holder = 0
-		for off: Dictionary in [NO_CLOUD, SunBlend.OFF]:
+		for off: Dictionary in [NO_CLOUD, SunBlend.OFF, Air.SHARED, Air.OBJECT]:
 			for key: StringName in off:
 				_send(key, off[key])
 

@@ -15,7 +15,8 @@ uniform float beta = 0.00017;
 // LU-16-R1: offline source-derived normals/cavities, shared by all four chunks.
 // Data texture (not sRGB); no displacement, parallax or per-frame terrain work.
 #include "res://render/cloud_sunlight.gdshaderinc"
-#include "res://render/world/dark_haze.gdshaderinc"
+#define OPENRC_AIR_GLOWS
+#include "res://render/world/air.gdshaderinc"
 #include "res://render/world/sun_blend.gdshaderinc"
 
 uniform sampler2D relief : filter_linear_mipmap_anisotropic, repeat_disable;
@@ -26,10 +27,34 @@ uniform sampler2D habitat : filter_linear_mipmap_anisotropic, repeat_disable;
 // both renderers: source_color would decode only on RD and flatten the recipe.
 uniform sampler2D grass_rock : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D rocks : filter_linear_mipmap_anisotropic, repeat_enable;
+// LGT-32: the sky behind the ridge, in place of the horizon's colour, which is brighter than the sky higher up.
+// cloud_shade.gd copies the sky's own uniforms here, and turns this on.
+uniform bool sky_behind = false;
+uniform float daylight_relief = 0.0;
+// LGT-34: sunlight on the tops after it has left the field (twilight.gd summits()).
+uniform vec4 summit_low = vec4(0.0);
+uniform vec3 summit_high = vec3(0.0);
+uniform vec3 summit_main = vec3(0.0);
+uniform vec3 summit_toward = vec3(0.0, 1.0, 0.0);
 varying vec3 world_pos;
+varying vec3 air_light;
+varying vec3 last_light;
+
+vec3 haze(vec3 v) {
+	return openrc_air_toward(v, haze_lin, sun_dir, sun_lin * sun_scatter, lobe_lin, lobe_dir, lobe_k, lobe_height);
+}
+
+#include "res://render/world/clear_sky.gdshaderinc"
 
 void vertex() {
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	if (sky_behind) air_light = clear_sky(normalize(world_pos - CAMERA_POSITION_WORLD));
+	last_light = vec3(0.0);
+	if (summit_high.r > 0.0) {
+		float height = max(world_pos.y, 0.0);
+		float disc = smoothstep(-0.27, 0.27, summit_low.w + 0.03213 * sqrt(height)); // the horizon lies lower from up there
+		last_light = max(mix(summit_low.rgb, summit_high, min(height / 1500.0, 1.0)) * disc - summit_main, vec3(0.0));
+	}
 }
 
 void fragment() {
@@ -72,18 +97,22 @@ void fragment() {
 #endif
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.12;
+	if (last_light.r > 0.0) {
+		// The paint above is some four times darker than rock and dry grass really are, which keeps the ridge apart from the
+		// haze by day. With it this light would be lost in the haze.
+		EMISSION = encode_lit_for_engine(4.0 * decode_from_engine(ALBEDO) * last_light * max(dot(terrain_normal, summit_toward), 0.0));
+	}
 	vec3 to_frag = world_pos - CAMERA_POSITION_WORLD;
 	float d = length(to_frag);
 	vec3 v = to_frag / max(d, 1e-3);
-	float h = max(length(v.xz), 1e-4);
-	float az = max(dot(v.xz / h, normalize(lobe_dir.xz + vec2(1e-6, 0.0))), 0.0);
-	vec3 lobe = lobe_lin * pow(az, lobe_k) * exp(-max(asin(clamp(v.y, -1.0, 1.0)), 0.0) / lobe_height);
-	vec3 haze = haze_lin + sun_lin * pow(max(dot(v, sun_dir), 0.0), 8.0) * sun_scatter + lobe;
-	vec3 glow = vec3(0.0);
-	FOG = haze_fog(haze, 1.0 - exp(-beta * d), glow);
-#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
-	EMISSION = glow;
-#endif
+	vec3 light = haze(v);
+	vec3 air_through = openrc_air_through(beta, CAMERA_POSITION_WORLD, v, d);
+	if (sky_behind) {
+		// Far haze has the colour of the sky behind it. Mist lies in front, and has that of the horizon.
+		float mist = openrc_mist_to_point(openrc_air_mist, CAMERA_POSITION_WORLD.y, v.y, d);
+		light = (air_light * (mist - air_through) + light * (1.0 - mist)) / max(1.0 - air_through, 1e-6);
+	}
+	OPENRC_AIR(light, air_through)
 }
 
 // Match the field's dry diffuse response; distant rock does not need specular work.

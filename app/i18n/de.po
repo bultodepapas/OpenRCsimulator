@@ -1048,6 +1048,21 @@ msgstr "Tageszeit: %s"
 msgid "Day"
 msgstr "Tag"
 
+msgid "Morning mist"
+msgstr "Morgennebel"
+
+msgid "Low mist around the field near sunrise. An aircraft at flying distance stays clear. Changes apply at once."
+msgstr "Flacher Nebel rund um das Flugfeld bei Sonnenaufgang. Ein Flugzeug in üblicher Flugentfernung bleibt klar sichtbar. Änderungen gelten sofort."
+
+msgid "Night vision"
+msgstr "Nachtsehen"
+
+msgid "At night, colours fade where only the moon or stars give light. Lamps and what they light keep their colour. On Windows and Linux this needs High graphics. Changes apply at once."
+msgstr "Nachts verblassen die Farben, wo nur Mond oder Sterne leuchten. Lampen und was sie beleuchten behalten ihre Farbe. Unter Windows und Linux ist dafür die Grafikqualität „Hoch“ nötig. Änderungen gelten sofort."
+
+msgid "Faint"
+msgstr "Schwach"
+
 msgid "Mountain rainbow"
 msgstr "Regenbogen über den Bergen"
 
@@ -1071,6 +1086,12 @@ msgstr "Nacht mit Vollmond"
 
 msgid "Night, no moon"
 msgstr "Nacht ohne Mond"
+
+msgid "Sunrise"
+msgstr "Sonnenaufgang"
+
+msgid "Dawn, time passing"
+msgstr "Morgendämmerung, Zeit vergeht"
 
 msgid "Evening, time passing"
 msgstr "Abend, Zeit vergeht"

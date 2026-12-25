@@ -126,6 +126,23 @@ openrc_blend_sun={
 "value": Vector4(0, 0, 0, 0)
 }
 
+openrc_air_colour={
+"type": "vec4",
+"value": Vector4(1, 1, 1, 0)
+}
+openrc_air_mist={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+openrc_air_glow2={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+openrc_air_glow2_at={
+"type": "vec4",
+"value": Vector4(1, 0, 0, 1)
+}
+
 openrc_ground_simple={
 "type": "bool",
 "value": false

@@ -4035,7 +4035,7 @@
       "version": 4,
       "source_proof_version": 3,
       "visual_family": "p51d-mustang-120",
-      "model_manifest_sha256": "6665f7160b277923d48c16ae345ae269fd5a5b9ad9f8c4a68a034cce367fce83",
+      "model_manifest_sha256": "d8f26e4d7b53290ebbc60c54412f68b8c66d702dee9eb3a84733cef53a00c633",
       "paint_slots": [
         {
           "id": "body",
@@ -4048,8 +4048,44 @@
               "parameter": "aluminium"
             },
             {
-              "node_path": "fuselage",
-              "surface": 1,
+              "node_path": "scoop",
+              "surface": 0,
+              "kind": "shader_color",
+              "parameter": "aluminium"
+            },
+            {
+              "node_path": "scoop_exit_door",
+              "surface": 0,
+              "kind": "shader_color",
+              "parameter": "aluminium"
+            },
+            {
+              "node_path": "root_fillet_left",
+              "surface": 0,
+              "kind": "shader_color",
+              "parameter": "aluminium"
+            },
+            {
+              "node_path": "root_fillet_right",
+              "surface": 0,
+              "kind": "shader_color",
+              "parameter": "aluminium"
+            },
+            {
+              "node_path": "stab_fillet_left",
+              "surface": 0,
+              "kind": "shader_color",
+              "parameter": "aluminium"
+            },
+            {
+              "node_path": "stab_fillet_right",
+              "surface": 0,
+              "kind": "shader_color",
+              "parameter": "aluminium"
+            },
+            {
+              "node_path": "canopy_frame",
+              "surface": 0,
               "kind": "shader_color",
               "parameter": "aluminium"
             }
@@ -4085,6 +4121,11 @@
             },
             {
               "node_path": "fin_frame/rudder_hinge/rudder",
+              "surface": 0,
+              "kind": "standard_albedo"
+            },
+            {
+              "node_path": "fin_frame/rudder_hinge/rudder_tab",
               "surface": 0,
               "kind": "standard_albedo"
             }
@@ -4422,7 +4463,7 @@
           "sha256": "ef8a4480fe4a9f1cdf46d2c407dbdd155e9ad10cec3ec230492611aef3651574"
         }
       ],
-      "slots_sha256": "235e2f041df2457ad73aeea29dc39c426a6082ea033b304a9a1e9a09b5bd015d"
+      "slots_sha256": "a6397baffc368acb15a3ae6649a93b5eb7086f6e77bb6eb49d92557a9f026757"
     },
     {
       "format": "openrc-aircraft-customization-bindings",

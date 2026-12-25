@@ -953,6 +953,21 @@ msgstr "時間：%s"
 msgid "Day"
 msgstr "昼間"
 
+msgid "Morning mist"
+msgstr "朝もや"
+
+msgid "Low mist around the field near sunrise. An aircraft at flying distance stays clear. Changes apply at once."
+msgstr "日の出前後に飛行場の周りに低いもやがかかります。通常の飛行距離にある機体ははっきり見えます。変更はすぐに反映されます。"
+
+msgid "Night vision"
+msgstr "夜の見え方"
+
+msgid "At night, colours fade where only the moon or stars give light. Lamps and what they light keep their colour. On Windows and Linux this needs High graphics. Changes apply at once."
+msgstr "夜間、月や星の光だけが当たる場所では色が薄れます。照明とその光が当たるものは色を保ちます。WindowsとLinuxではグラフィックを「高」にする必要があります。変更はすぐに反映されます。"
+
+msgid "Faint"
+msgstr "薄め"
+
 msgid "Mountain rainbow"
 msgstr "山にかかる虹"
 
@@ -976,6 +991,12 @@ msgstr "満月の夜"
 
 msgid "Night, no moon"
 msgstr "月のない夜"
+
+msgid "Sunrise"
+msgstr "日の出"
+
+msgid "Dawn, time passing"
+msgstr "夜明け · 時間経過あり"
 
 msgid "Evening, time passing"
 msgstr "夕方 · 時間経過あり"

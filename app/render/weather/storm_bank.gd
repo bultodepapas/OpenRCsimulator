@@ -8,6 +8,9 @@ const TEXTURES := ["res://assets/sky/weather/clouds/FX_CloudAlpha03.png", RAIN_T
 const SHADER_PATH := "res://render/weather/storm_bank.gdshader"
 const RAIN_SHADER_PATH := "res://render/weather/rain_curtain.gdshader"
 const MAX_PUFFS := 30
+## The sky's own glow at the horizon, for the air in front of the tower (LGT-37).
+const SKY_KEYS: Array[StringName] = [&"sun_dir", &"sun_lin", &"sun_scatter", &"lobe_lin", &"lobe_dir", &"lobe_k", &"lobe_height"]
+const RAIN_KEYS: Array[StringName] = [&"haze_lin", &"haze_density", &"relit"]
 var _spec: Dictionary = {}
 var _seed := -1
 var _materials: Array[ShaderMaterial] = []
@@ -20,9 +23,7 @@ var _cell_m := 900.0
 var _offset_cells := [0.0, 0.0]
 var _flash := {event_id = "", level = 0.0, source_world = [0.0, 0.0, 0.0], radiance = 0.0}
 var _lighting_ready := false
-var _cloud_linear := Vector3.ZERO
-var _haze_linear := Vector3.ZERO
-var _haze_density := 0.0
+var _lighting := {}
 var _flash_ready := false
 var _flash_source := Vector3.ZERO
 var _flash_radiance := 0.0
@@ -53,6 +54,7 @@ func configure(profile: Dictionary, visual_seed: int) -> void:
 		material.set_shader_parameter("cloud_texture", load(path))
 		material.set_shader_parameter("bank_base", float(_spec.base_m))
 		material.set_shader_parameter("bank_top", float(_spec.top_m))
+		material.set_shader_parameter("bank_half", 0.5 * Vector3(_spec.width_m, _spec.top_m - _spec.base_m, _spec.depth_m))
 		_materials.append(material)
 	var random_source := RandomNumberGenerator.new()
 	random_source.seed = _seed
@@ -141,31 +143,38 @@ func update_visual(snapshot: Dictionary, environment: Environment, _sun: Directi
 	visible = true
 	var sky := environment.sky.sky_material as ShaderMaterial
 	var cloud_linear: Vector3 = sky.get_shader_parameter("cloud_lin")
-	var haze_linear: Vector3 = sky.get_shader_parameter("haze_lin")
-	var haze_density := environment.fog_density * 0.35
+	var lighting := {cloud_lin = cloud_linear, haze_lin = sky.get_shader_parameter("haze_lin"),
+		haze_density = environment.fog_density * 0.35, relit = 0.0}
+	var tower: Dictionary = snapshot.get("tower", {})
+	if not tower.is_empty():
+		lighting.merge(tower)
+		lighting.relit = 1.0
+		for key: StringName in SKY_KEYS:
+			lighting[key] = sky.get_shader_parameter(key)
 	# Camera rebasing and the visual clock above still advance every call.
 	# Only skip identical material uploads; configure invalidates new materials.
-	if _lighting_ready and cloud_linear == _cloud_linear and haze_linear == _haze_linear \
-			and haze_density == _haze_density:
+	if _lighting_ready and lighting == _lighting:
 		return
 	_lighting_ready = true
-	_cloud_linear = cloud_linear
-	_haze_linear = haze_linear
-	_haze_density = haze_density
+	_lighting = lighting
 	# Match the sky's scene-linear radiance. GLES3 applies exposure once after the material.
-	for material: ShaderMaterial in _materials:
-		material.set_shader_parameter("cloud_lin", cloud_linear)
-		material.set_shader_parameter("haze_lin", haze_linear)
-		material.set_shader_parameter("haze_density", haze_density)
+	for key: StringName in lighting:
+		for material: ShaderMaterial in _materials:
+			material.set_shader_parameter(key, lighting[key])
+		if key in RAIN_KEYS or key in SKY_KEYS:
+			_rain_material.set_shader_parameter(key, lighting[key])
 	_rain_material.set_shader_parameter("rain_lin", cloud_linear * 0.28)
-	_rain_material.set_shader_parameter("haze_lin", haze_linear)
-	_rain_material.set_shader_parameter("haze_density", haze_density)
 
 
 ## Camera rigs may move after World.update; synchronize the copy before the lightning query.
 func select_view_copy(eye: Vector3) -> void:
-	if not _spec.is_empty():
-		position = StormCell.center_from_offset(_spec, _cell_m, _offset_cells, eye)
+	if _spec.is_empty():
+		return
+	position = StormCell.center_from_offset(_spec, _cell_m, _offset_cells, eye)
+	var centre := position + Vector3(0.0, 0.5 * (float(_spec.base_m) + float(_spec.top_m)), 0.0)
+	for material: ShaderMaterial in _materials:
+		if material.get_shader_parameter("bank_centre") != centre:
+			material.set_shader_parameter("bank_centre", centre)
 
 
 ## Detached descriptor for emission-time lightning placement; no node is owned by the scheduler.

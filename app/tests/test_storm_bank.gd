@@ -275,6 +275,14 @@ func _test_material_refresh() -> void:
 	bank.update_visual(scene, environment, null, 1.0)
 	bank.update_visual(scene, environment, null, 2.0)
 	_check("unchanged material lighting still advances the visual clock", bank.snapshot().clock_s == 2.0)
+	scene.tower = {storm_sun = Vector3(1, 0, 0), sun_high = Vector3(0.8, 0.7, 0.6)}
+	bank.update_visual(scene, environment, null, 2.5)
+	_check("a sun from one side reaches the tower and the air in front of its rain", bank._materials[0].get_shader_parameter("relit") == 1.0
+		and bank._materials[1].get_shader_parameter("sun_high") == Vector3(0.8, 0.7, 0.6) and bank._rain_material.get_shader_parameter("relit") == 1.0
+		and bank._materials[0].get_shader_parameter("bank_centre") == bank.position + Vector3(0.0, 3825.0, 0.0))
+	scene.erase("tower")
+	bank.update_visual(scene, environment, null, 2.6)
+	_check("without it the tower goes back to flat light", bank._materials[0].get_shader_parameter("relit") == 0.0)
 	environment.fog_density = 0.007
 	bank.update_visual(scene, environment, null, 3.0)
 	var fog_matches := true

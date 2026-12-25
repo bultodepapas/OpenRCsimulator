@@ -2,6 +2,8 @@
 ## Run with the real OpenGL renderer (not --headless): runtime ImageTextures must retain CPU image data in the .res.
 ## From the repository root:
 ##   Godot_v4.7.2-stable_win64.exe --rendering-driver opengl3 --path app --script ../tools/scenery/bake_parked_aircraft.gd
+## Add `-- --aircraft=<catalog-id>` to bake or check one airplane and leave the others untouched.
+## Collision boxes are replay inputs: an existing record keeps them unless `--refit-contacts` is given.
 extends SceneTree
 
 const Fleet = preload("res://scenery/fleet.gd")
@@ -12,6 +14,11 @@ const SceneryLoader = preload("res://scenery/scenery_loader.gd")
 const TARGET_NEAR_TRIS := 22000
 const GENERATE_LOD_NEAR_DISTANCE := 25.0
 const GENERATE_LOD_FAR_DISTANCE := 60.0
+## The detailed P-51 source is reduced by shape error. One triangle ratio for every surface would empty its few large
+## wing panels to pay for small fittings. Fittings smaller than PART_MIN_SIZE_M are dropped.
+const SKIN_MAX_ERROR_M := 0.005
+const FITTING_MAX_ERROR_M := 0.016
+const PART_MIN_SIZE_M := 0.020
 const OUTPUT_DIR := "res://assets/scenery/aircraft"
 
 var _failures := 0
@@ -39,7 +46,7 @@ func _initialize() -> void:
 		return
 	var output_path := ProjectSettings.globalize_path(OUTPUT_DIR)
 	DirAccess.make_dir_recursive_absolute(output_path)
-	for aircraft: String in ParkedAircraft.AIRCRAFT:
+	for aircraft: String in _selected():
 		var basename: String = str(ParkedAircraft.AIRCRAFT[aircraft])
 		_bake_one(aircraft, basename, "assembled")
 		if aircraft == "jensen-das-ugly-stik-60":
@@ -47,8 +54,20 @@ func _initialize() -> void:
 	quit(1 if _failures > 0 else 0)
 
 
+func _selected() -> Array:
+	for argument: String in OS.get_cmdline_user_args():
+		if argument.begins_with("--aircraft="):
+			var id := argument.trim_prefix("--aircraft=")
+			if ParkedAircraft.AIRCRAFT.has(id):
+				return [id]
+			printerr("FAIL unknown parked aircraft: ", id)
+			_failures += 1
+			return []
+	return ParkedAircraft.AIRCRAFT.keys()
+
+
 func _check_assets() -> void:
-	for aircraft: String in ParkedAircraft.AIRCRAFT:
+	for aircraft: String in _selected():
 		var configurations: Array[String] = ["assembled"]
 		if aircraft == "jensen-das-ugly-stik-60":
 			configurations.append("service")
@@ -114,12 +133,18 @@ func _bake_one(aircraft: String, basename: String, configuration: String) -> voi
 		printerr("FAIL %s: ResourceSaver error %d" % [mesh_path, mesh_error])
 		_failures += 1
 		return
+	var info_path := "%s/%s.json" % [OUTPUT_DIR, stem]
+	var collision_parts := _plain_collision_parts(snapshot.collision_parts, baked.correction)
+	if FileAccess.file_exists(info_path) and not OS.get_cmdline_user_args().has("--refit-contacts"):
+		var previous: Variant = JSON.parse_string(FileAccess.get_file_as_string(info_path))
+		if previous is Dictionary and previous.get("collision_parts", []) is Array and not previous.get("collision_parts", []).is_empty():
+			collision_parts = previous.collision_parts
 	var info := {
 		"format": ParkedAircraft.FORMAT,
 		"aircraft": aircraft,
 		"configuration": configuration,
 		"size": [snappedf(snapshot.size.x, 0.001), snappedf(snapshot.size.y, 0.001), snappedf(snapshot.size.z, 0.001)],
-		"collision_parts": _plain_collision_parts(snapshot.collision_parts, baked.correction),
+		"collision_parts": collision_parts,
 		"source_triangles": int(snapshot.source_triangles),
 		"triangles": baked.near_triangles,
 		"lod_triangles": [baked.lod1_triangles, baked.lod2_triangles],
@@ -132,7 +157,6 @@ func _bake_one(aircraft: String, basename: String, configuration: String) -> voi
 		"source_identity": _source_identity(aircraft),
 		"notes": "Stock authored livery; PBR materials and UV maps retained; root forward is local -Z; mesh is centred in XZ with bottom y=0.",
 	}
-	var info_path := "%s/%s.json" % [OUTPUT_DIR, stem]
 	var info_text := JSON.stringify(info, "\t", false) + "\n"
 	if info_text.strip_edges().is_empty():
 		printerr("FAIL %s: JSON.stringify returned an empty string for %s" % [info_path, str(info)])
@@ -152,7 +176,7 @@ func _bake_one(aircraft: String, basename: String, configuration: String) -> voi
 
 
 func _bake_mesh(source: ArrayMesh, source_triangles: int, surface_roles: Array,
-		preserve_support_surfaces: bool) -> Dictionary:
+		by_error: bool) -> Dictionary:
 	if source == null or source.get_surface_count() == 0:
 		return {}
 	var raw_box := source.get_aabb()
@@ -162,6 +186,8 @@ func _bake_mesh(source: ArrayMesh, source_triangles: int, surface_roles: Array,
 	var indexed := ArrayMesh.new()
 	for surface in source.get_surface_count():
 		var arrays := source.surface_get_arrays(surface)
+		if by_error:
+			arrays[Mesh.ARRAY_INDEX] = _large_parts(arrays)
 		var st := SurfaceTool.new()
 		st.create_from_arrays(arrays)
 		st.index()
@@ -178,12 +204,18 @@ func _bake_mesh(source: ArrayMesh, source_triangles: int, surface_roles: Array,
 		var arrays := imported.get_surface_arrays(surface)
 		var positions: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 		var full_indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX] if arrays[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range(positions.size()))
-		var preserve_near := preserve_support_surfaces and surface < surface_roles.size() and str(surface_roles[surface]) == "gear"
-		var near_want := full_indices.size() if preserve_near else int(float(full_indices.size()) * ratio)
 		var near_indices := full_indices
 		var near_lod := -1
-		var near_error := absi(full_indices.size() - near_want)
-		if not preserve_near:
+		if by_error:
+			var skin := source.surface_get_material(surface) is ShaderMaterial and str(surface_roles[surface]) != "gear"
+			var limit := SKIN_MAX_ERROR_M if skin else FITTING_MAX_ERROR_M
+			for lod_index in imported.get_surface_lod_count(surface):
+				if imported.get_surface_lod_size(surface, lod_index) <= limit:
+					near_indices = imported.get_surface_lod_indices(surface, lod_index)
+					near_lod = lod_index
+		else:
+			var near_want := int(float(full_indices.size()) * ratio)
+			var near_error := absi(full_indices.size() - near_want)
 			for lod_index in imported.get_surface_lod_count(surface):
 				var candidate := imported.get_surface_lod_indices(surface, lod_index)
 				if candidate.size() >= 12 and absi(candidate.size() - near_want) < near_error:
@@ -432,6 +464,40 @@ func _identity_matches_pins(identity: Dictionary) -> bool:
 		if value.has("matches_pin") and not bool(value.matches_pin):
 			return false
 	return true
+
+
+## Indices of the connected parts whose longest side reaches PART_MIN_SIZE_M. A surface always keeps its largest part.
+func _large_parts(arrays: Array) -> PackedInt32Array:
+	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX] if arrays[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range(vertices.size()))
+	var welded: Dictionary = {}
+	var parent := PackedInt32Array()
+	parent.resize(vertices.size())
+	for vertex in vertices.size():
+		parent[vertex] = welded.get_or_add(Vector3i((vertices[vertex] * 20000.0).round()), vertex)
+	for corner in range(0, indices.size(), 3):
+		var first := _root(parent, indices[corner])
+		parent[_root(parent, indices[corner + 1])] = first
+		parent[_root(parent, indices[corner + 2])] = first
+	var boxes: Dictionary = {}
+	for index in indices:
+		var part := _root(parent, index)
+		boxes[part] = boxes.get(part, AABB(vertices[index], Vector3.ZERO)).expand(vertices[index])
+	var limit := 0.0
+	for box: AABB in boxes.values():
+		limit = maxf(limit, box.get_longest_axis_size())
+	limit = minf(limit, PART_MIN_SIZE_M)
+	var kept := PackedInt32Array()
+	for corner in range(0, indices.size(), 3):
+		if boxes[_root(parent, indices[corner])].get_longest_axis_size() >= limit:
+			kept.append_array(indices.slice(corner, corner + 3))
+	return kept
+
+
+func _root(parent: PackedInt32Array, vertex: int) -> int:
+	while parent[vertex] != vertex:
+		vertex = parent[vertex]
+	return vertex
 
 
 func _choose_lod(imported: ImporterMesh, surface: int, selected_lod: int, target_indices: int) -> Dictionary:

@@ -1,6 +1,6 @@
 # P51-V13: the FW-35 night kit on the P-51D shines from the model's own lenses. Wing-tip lights sit just outboard of
-# the red/green lenses, the tail light rides on the rudder, and the landing lamp lowers with the left gear leg and works
-# only with the gear down and locked (P-51D: the light is in the left wheel well). Driven from a real session through
+# the red/green lenses, the tail light rides on the rudder, and the landing lamp swings down from the left strut slot and
+# works only with the gear down and locked (P-51D: the light is in the left wheel well). Driven from a real session through
 # the ground-gear observer. Automatic mounts follow hosts without acquiring gear gates.
 extends SceneTree
 
@@ -78,17 +78,17 @@ func _run() -> void:
 	follow_ok = worst < 1e-5
 	_check("the tail light keeps 11 mm behind its lens as the rudder swings ±26°", follow_ok, "worst %s m" % String.num_scientific(worst))
 
-	# 3. Landing lamp: on its lens with the gear down, off and stowed with the leg otherwise, independent of the mode.
+	# 3. Landing lamp: on its lens with the gear down, off and folded into the wing otherwise, independent of the mode.
 	var lamp_lens: Node3D = model.find_child("landing_lamp_left", true, false)
 	var beam: Node3D = kit.get_node("landing_light")
 	var face_gap := _local(lamp_lens, model).origin.distance_to(beam.position)
-	_check("landing light is the lamp lens's face on the left gear leg", lamp_lens != null and face_gap < 0.006 and beam.position.x < 0.0
+	_check("landing light is the lamp lens's face at the left strut slot", lamp_lens != null and face_gap < 0.006 and beam.position.x < 0.0
 		and String(beam.get_meta("crash_follow", "")).contains("landing_lamp_left"), "%.4f m, host %s" % [face_gap, beam.get_meta("crash_follow", "")])
 	P51.set_gear(plane, 0.0)
 	Kit.update_dynamic(kit, model, 0.0)
 	var stowed_ok := not _lit(kit, "landing_light") and not _lit(kit, "landing_lamp") and _lit(kit, "nav_left")
 	var stowed_gap := _local(lamp_lens, model).origin.distance_to(beam.position)
-	_check("gear up: landing light off and stowed with the leg, navigation lights on", stowed_ok and stowed_gap < 0.006, "gap %.4f m" % stowed_gap)
+	_check("gear up: landing light off and folded into the wing, navigation lights on", stowed_ok and stowed_gap < 0.006, "gap %.4f m" % stowed_gap)
 	P51.set_gear(plane, 0.999)
 	Kit.update_dynamic(kit, model, 0.999)
 	_check("gear in transit (0.999): landing light still off", not _lit(kit, "landing_light"))

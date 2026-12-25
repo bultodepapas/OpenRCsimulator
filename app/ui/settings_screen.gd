@@ -141,6 +141,8 @@ var _flag_animation_picker: OptionButton
 ## LENS-01: one OptionButton per lens preference, by DisplayPreferences key.
 var _lens_pickers: Dictionary = {}
 var _mountain_rainbow_toggle: CheckButton
+var _morning_mist_picker: OptionButton
+var _night_vision_picker: OptionButton
 var _parked_enabled_toggle: CheckButton
 var _parked_detail_picker: OptionButton
 var _balloon_model_picker: OptionButton
@@ -499,6 +501,12 @@ func _build() -> void:
 	_mountain_rainbow_toggle = _camera_toggle("MountainRainbow", "mountain_rainbow",
 		"Allow occasional rainbows over the Club ridges on your next flight. Try Northern winter noon with a clear sky.")
 	_add_row(_shadow_group, "Mountain rainbow", _mountain_rainbow_toggle)
+	_morning_mist_picker = _camera_picker("MorningMist", "morning_mist", DisplayPreferences.MORNING_MIST_LEVELS)
+	_add_row(_shadow_group, "Morning mist", _morning_mist_picker)
+	_set_localized_tooltip(_morning_mist_picker, "Low mist around the field near sunrise. An aircraft at flying distance stays clear. Changes apply at once.")
+	_night_vision_picker = _camera_picker("NightVision", "night_vision", DisplayPreferences.NIGHT_VISION_LEVELS)
+	_add_row(_shadow_group, "Night vision", _night_vision_picker)
+	_set_localized_tooltip(_night_vision_picker, "At night, colours fade where only the moon or stars give light. Lamps and what they light keep their colour. On Windows and Linux this needs High graphics. Changes apply at once.")
 	_parked_enabled_toggle = _camera_toggle("ParkedAircraft", "parked_enabled",
 		"Include parked models and pit equipment as obstacles in the next Club session.")
 	_add_row(_shadow_group, "Parked aircraft", _parked_enabled_toggle)
@@ -1037,6 +1045,7 @@ func _choice_caption(key: String, value: Variant) -> String:
 			"detailed": tr("Detailed")}.get(value, str(value))
 		"parked_detail": return {auto = tr("Automatic"), lightweight = tr("Low"), standard = tr("Medium"), detailed = tr("High")}.get(value, str(value))
 		"balloon_model": return {off = tr("Off"), auto = tr("Automatic"), classic = tr("Lightweight"), detailed = tr("Detailed 3D")}.get(value, str(value))
+		"morning_mist", "night_vision": return {off = tr("Off"), light = tr("Faint"), full = tr("Normal")}.get(value, str(value))
 		"birds": return {off = tr("Off"), few = tr("Few"), normal = tr("Normal"), many = tr("Many")}.get(value, str(value))
 		"tree_detail", "ground_detail": return {off = tr("Off"), simple = tr("Simple"), full = tr("Full"), ultra = tr("Ultra")}.get(value, str(value))
 		"runway_meadow": return {off = tr("Off"), on = tr("On")}.get(value, str(value))
@@ -1820,6 +1829,8 @@ func _sync_controls() -> void:
 	_select_metadata(_parked_detail_picker, _draft.get("parked_detail", DisplayPreferences.DEFAULTS.parked_detail))
 	_select_metadata(_balloon_model_picker, _draft.get("balloon_model", DisplayPreferences.DEFAULTS.balloon_model))
 	_select_metadata(_birds_picker, _draft.get("birds", DisplayPreferences.DEFAULTS.birds))
+	_select_metadata(_morning_mist_picker, _draft.get("morning_mist", DisplayPreferences.DEFAULTS.morning_mist))
+	_select_metadata(_night_vision_picker, _draft.get("night_vision", DisplayPreferences.DEFAULTS.night_vision))
 	_select_metadata(_tree_detail_picker, _draft.tree_detail)
 	_select_metadata(_ground_detail_picker, _draft.ground_detail)
 	_select_metadata(_runway_meadow_picker, _draft.get("runway_meadow", DisplayPreferences.DEFAULTS.runway_meadow))
@@ -2220,7 +2231,7 @@ func _refresh_translated_text() -> void:
 	_refresh_update_status_text()
 	_refresh_telemetry_status_text()
 	for entry: Array in [[_resolution_picker, "window_resolution"], [_fps_picker, "max_fps"], [_vsync_picker, "vsync_mode"], [_msaa_picker, "msaa_3d"], [_render_scale_picker, "render_scale"], [_reconstruction_picker, "reconstruction"], [_reflex_picker, "nvidia_reflex"], [_scene_lights_picker, "scene_lights"], [_scene_detail_picker, "scene_detail"], [_aircraft_detail_picker, "aircraft_detail"], [_flag_animation_picker, "flag_animation"], [_birds_picker, "birds"], [_balloon_model_picker, "balloon_model"], [_parked_detail_picker, "parked_detail"], [_runway_meadow_picker, "runway_meadow"], [_tree_detail_picker, "tree_detail"], [_ground_detail_picker, "ground_detail"], [_rc_track_picker, "rc_track"],
-			[_daylight_picker, "daylight"], [_skin_quality_picker, "skin_quality"], [_shadow_quality_picker, "shadow_quality"], [_shadow_technique_picker, "shadow_technique"],
+			[_daylight_picker, "daylight"], [_morning_mist_picker, "morning_mist"], [_night_vision_picker, "night_vision"], [_skin_quality_picker, "skin_quality"], [_shadow_quality_picker, "shadow_quality"], [_shadow_technique_picker, "shadow_technique"],
 			[_shadow_cue_picker, "shadow_aircraft_cue"], [_shadow_distance_picker, "shadow_distance"], [_shadow_softness_picker, "shadow_softness"], [_shadow_cloud_picker, "shadow_cloud"],
 			[_ray_tracing_picker, "ray_tracing"], [_ray_tracing_quality_picker, "ray_tracing_quality"],
 			[_lighting_quality_picker, "aircraft_lighting_quality"], [_home_camera_picker, "home_camera_motion"],

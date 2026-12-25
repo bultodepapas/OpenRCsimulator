@@ -34,7 +34,7 @@ float water_fresnel(float cosine) {
 // shared tile (render/cloud_shadow_map.gd) and the same uniforms the atmosphere already commits to the ground;
 // strength 0 (the default, Cloud shadows Off, or no clouds) skips it, leaving the transmission at 1.
 #include "res://render/cloud_sunlight.gdshaderinc"
-#include "res://render/world/dark_haze.gdshaderinc"
+#include "res://render/world/air.gdshaderinc"
 #include "res://render/world/sun_blend.gdshaderinc"
 
 uniform sampler2D screen_texture : hint_screen_texture, repeat_disable, filter_linear;
@@ -120,14 +120,9 @@ float wave_height_raw(vec2 north_east, out vec2 gradient_ne) {
 }
 
 
-vec3 lobe_term(vec3 direction_to_camera) {
-	// Fixed-day lighting has no twilight lobe; this uniform branch skips inactive angular work.
-	if (all(equal(lobe_lin, vec3(0.0)))) return vec3(0.0);
-	float horizontal_length = max(length(direction_to_camera.xz), 1e-4);
-	float azimuth_weight = max(dot(direction_to_camera.xz / horizontal_length,
-		normalize(lobe_dir.xz + vec2(1e-6, 0.0))), 0.0);
-	return lobe_lin * pow(azimuth_weight, lobe_k)
-		* exp(-max(asin(clamp(direction_to_camera.y, -1.0, 1.0)), 0.0) / lobe_height);
+// The air along `ray`: what the water fades into, and what it mirrors just above the horizon.
+vec3 air_toward(vec3 ray, float scatter) {
+	return openrc_air_toward(ray, haze_lin, sun_dir, sun_lin * scatter, lobe_lin, lobe_dir, lobe_k, lobe_height);
 }
 
 
@@ -247,7 +242,7 @@ void fragment() {
 		RADIANCE = vec4(texture(reflection_texture, reflection_uv).rgb, 1.0);
 	} else if (mirror_haze) {
 		vec3 mirrored = reflect(-normalize(VIEW), wave_normal_view);
-		RADIANCE = vec4((haze_lin + lobe_term(mat3(INV_VIEW_MATRIX) * mirrored)) / EXPOSURE, 1.0);
+		RADIANCE = vec4(air_toward(mat3(INV_VIEW_MATRIX) * mirrored, 0.0) / EXPOSURE, 1.0);
 	}
 
 	float shore_band = 1.0 - smoothstep(shore_foam_start_m, shore_foam_end_m, max(shore_distance_m, 0.0));
@@ -280,13 +275,9 @@ void fragment() {
 	vec3 to_fragment = world_position - CAMERA_POSITION_WORLD;
 	float camera_distance = length(to_fragment);
 	vec3 view_ray = to_fragment / max(camera_distance, 1e-3);
-	vec3 haze = haze_lin + sun_lin * pow(max(dot(view_ray, sun_dir), 0.0), 8.0) * sun_scatter
-		+ lobe_term(view_ray);
-	vec3 glow = EMISSION;
-	FOG = haze_fog(haze, 1.0 - exp(-beta * camera_distance), glow);
-#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
-	EMISSION = glow;
-#endif
+	vec3 air_light = air_toward(view_ray, sun_scatter);
+	vec3 air_through = openrc_air_through(beta, CAMERA_POSITION_WORLD, view_ray, camera_distance);
+	OPENRC_AIR(air_light, air_through)
 
 #ifdef OPENRC_LAKE_CAPTURE
 #ifdef OPENRC_LAKE_SPLIT

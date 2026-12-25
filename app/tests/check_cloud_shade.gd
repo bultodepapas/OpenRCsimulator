@@ -55,6 +55,7 @@ func _go() -> void:
 	ear.answered.connect(func(material: Material, shader: RID) -> void: heard[material] = shader)
 	root.add_child(ear)
 	var rids := {}
+	var own := {} # shaders that keep their own light(), and with it their own clouds
 	for key: String in materials:
 		var material: Material = materials[key]
 		var rid := RID()
@@ -75,6 +76,8 @@ func _go() -> void:
 			continue
 		names.append(key)
 		rids[key] = rid
+		if not (out.code as String).contains("openrc_cloud_shade("):
+			own[key] = true
 		if OS.get_cmdline_user_args().has("--verbose"):
 			print("cell ", names.size() - 1, " ", key)
 	var stage := _stage(names, materials)
@@ -99,6 +102,8 @@ func _go() -> void:
 		var steady := noise.x <= PEAK # else the engine's picture changes by itself, and only the mean says something
 		_check("%s: same light without a cloud, peak %.1f mean %.2f (repeat %.1f)" % [names[i], same.x, same.y, noise.x],
 			(same.x <= PEAK + noise.x or not steady) and same.y <= mean + noise.y)
+		if own.has(names[i]):
+			continue
 		_check("%s: only the sun goes under a cloud, peak %.1f mean %.2f" % [names[i], shade.x, shade.y],
 			(shade.x <= PEAK or not steady) and shade.y <= mean + noise.y)
 	for arg: String in OS.get_cmdline_user_args():

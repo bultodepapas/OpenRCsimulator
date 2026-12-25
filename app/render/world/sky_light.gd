@@ -87,8 +87,9 @@ static func classic_deck(clear: Vector3, cloud: Vector3) -> Vector3:
 	return clear.lerp(cloud * CLASSIC_TONE, deck_body(CLASSIC_COVERAGE))
 
 
-## The same sky behind a card's decks, upper first, as sky.gdshader paints them. `decks`: SkyAppearance.shader_arrays().
-static func decks(clear: Vector3, cloud: Vector3, arrays: Dictionary) -> Vector3:
+## The same sky behind a card's decks, upper first, as sky.gdshader paints them. `arrays`: SkyAppearance.shader_arrays().
+## `by_height`: factor on the light of a cloud at a height in metres (twilight.gd).
+static func decks(clear: Vector3, cloud: Vector3, arrays: Dictionary, by_height := Callable()) -> Vector3:
 	var out := clear
 	for index in range(int(arrays.layer_count) - 1, -1, -1):
 		var layer: Vector4 = arrays.layer_parameters[index]
@@ -96,7 +97,8 @@ static func decks(clear: Vector3, cloud: Vector3, arrays: Dictionary) -> Vector3
 		var body := deck_body(layer.z)
 		if shape == 3: # stratus closes with its coverage
 			body = maxf(body, 0.90 * smoothstep(0.52, 0.94, layer.z))
-		out = out.lerp(cloud * DECK_TONE[shape], minf(body * layer.w * float(arrays.cloud_density), 0.98))
+		var light := cloud * (by_height.call(layer.x) as Vector3) if by_height.is_valid() else cloud
+		out = out.lerp(light * DECK_TONE[shape], minf(body * layer.w * float(arrays.cloud_density), 0.98))
 	return out
 
 

@@ -23,20 +23,15 @@ uniform bool layered_appearance = false;
 uniform float cloud_relief_strength : hint_range(0.0, 1.0) = 1.0;
 uniform bool classic_cloud_body_cached = false;
 
-uniform sampler2D column_view : filter_linear, repeat_disable; // scattered sky (weather/daylight_column.gd)
-uniform float column_scale = 0.0;
-uniform float column_weight = 1.0;
 #if CURRENT_RENDERER == RENDERER_COMPATIBILITY
 global uniform float world_exposure;
 uniform float mirror_gain = 0.0;                   // LGT-45: level of the reflection map, 0 = the engine's own (world/stored_light.gd)
 #endif
 uniform float stored_gain = 1.0;                   // LGT-04: night light is stored brighter (world/stored_light.gd)
-uniform vec3 zenith_lin = vec3(0.076, 0.138, 0.287);
 uniform vec3 haze_lin = vec3(0.584, 0.768, 0.846); // fog_light_color.srgb_to_linear() * fog_light_energy
 uniform vec3 sun_dir = vec3(0.0, 0.707, 0.707);    // toward the sun == the light's basis.z
 uniform vec3 sun_lin = vec3(3.14159);              // light_color.srgb_to_linear() * light_energy * PI
 uniform float sun_scatter = 0.0;                   // == Environment.fog_sun_scatter
-uniform float gradient_curve = 2.6;
 uniform bool omit_solar_disc_in_ibl = false;
 uniform bool field_hemisphere = false;
 uniform float field_weight = 1.0;                  // share of the two lines above, for a trial that fades in
@@ -75,6 +70,8 @@ const float SUN_LIMB_U = 0.93;                     // SunOptics.LIMB_U / LIMB_V 
 const float SUN_LIMB_V = -0.23;
 // FW-24 moon, photometric since FW-MOON-03: uniforms and disc in moon_disc.gdshaderinc; zero moon_lin = no moon.
 #include "res://render/world/moon_disc.gdshaderinc"
+#include "res://render/world/air_light.gdshaderinc"
+global uniform vec4 openrc_air_mist;
 
 // L4 fair-weather deck, now able to group into larger patches while keeping the old setting at zero strength.
 uniform vec3 cloud_lin = vec3(0.9);         // lit cloud colour, linear
@@ -96,21 +93,11 @@ uniform vec4 appearance_layer_parameters[8]; // altitude m, metres per noise cel
 uniform vec4 appearance_layer_motion[8]; // offset cells x/y, cluster strength, shape code
 uniform int appearance_layer_seeds[8];
 uniform float appearance_cloud_density = 1.0;
-
-// FW-61/FW-22: the twilight arch toward the brighter source, azimuth exponent `lobe_k`, vertical e-folding
-// `lobe_height` (radians): it hugs the horizon. Zero lobe_lin (the calibrated fixed sun) adds exactly nothing.
-vec3 lobe_term(vec3 d) {
-	// Fixed-day lighting has no twilight lobe; this uniform branch skips inactive angular work.
-	if (all(equal(lobe_lin, vec3(0.0))) && all(equal(lobe2_lin, vec3(0.0)))) return vec3(0.0);
-	float h = max(length(d.xz), 1e-4);
-	float az = max(dot(d.xz / h, normalize(lobe_dir.xz + vec2(1e-6, 0.0))), 0.0);
-	vec3 term = lobe_lin * pow(az, lobe_k) * exp(-max(asin(clamp(d.y, -1.0, 1.0)), 0.0) / lobe_height);
-	if (dot(lobe2_lin, vec3(1.0)) > 0.0) {
-		float az2 = max(dot(d.xz / h, normalize(lobe2_dir.xz + vec2(1e-6, 0.0))), 0.0);
-		term += lobe2_lin * pow(az2, lobe2_k) * exp(-max(asin(clamp(d.y, -1.0, 1.0)), 0.0) / lobe2_height);
-	}
-	return term;
-}
+// LGT-34 (twilight.gd clouds()): the last sunlight on a cloud depends on its height, and on how far toward the sun it is.
+uniform sampler2D dusk_light : filter_linear, repeat_disable; // sunlight 1500 m up, for a sun from -2 to 18 degrees
+uniform vec2 dusk_sun = vec2(0.0);                 // sun height (degrees); how much the height of a cloud counts, 0 by day
+uniform vec3 dusk_rest = vec3(1.0);                // light on a cloud that is not direct sun
+uniform vec3 dusk_whole = vec3(1.0);               // all light on a cloud 1500 m up over the field
 
 // FW-MOON-06c: the relief needs one light direction: the light with the larger weight. Its strength is the weights'
 // difference, so it fades out where they are equal or where only the sky lights the clouds and never flips.
@@ -200,8 +187,11 @@ float sun_disc_profile(vec3 d, vec3 dir) {
 }
 
 vec3 haze(vec3 d) {
-	return haze_lin + sun_lin * pow(max(dot(d, sun_dir), 0.0), 8.0) * sun_scatter + lobe_term(d);
+	return openrc_air_light(d, haze_lin, sun_dir, sun_lin * sun_scatter, lobe_lin, lobe_dir, lobe_k, lobe_height)
+		+ openrc_air_glow(d, lobe2_lin, lobe2_dir, lobe2_k, lobe2_height);
 }
+
+#include "res://render/world/clear_sky.gdshaderinc"
 
 // Exact inverse of the engine's srgb_to_linear(s) = s·(s·(0.305306011·s + 0.682171111) + 0.012522878):
 // Newton's method from the engine's own linear_to_srgb approximation; 3 steps reach float precision.
@@ -213,6 +203,19 @@ vec3 encode_for_engine(vec3 x) {
 		s -= f / df;
 	}
 	return s;
+}
+
+// Light of a cloud `rise` metres above the eye against one 1500 m up over the field. `below`: how far the sun shines on it
+// from the side or from below, which leaves no dark underside.
+vec3 cloud_dusk(vec3 ray, float height, float rise, out float below) {
+	below = 0.0;
+	if (dusk_sun.y <= 0.0) return vec3(1.0);
+	float nearer = clamp(rise / max(ray.y, 0.02) * dot(ray.xz, dusk.xy), -2.0e5, 2.0e5); // metres toward the sun
+	float sun_there = dusk_sun.x + nearer * 9.0e-6; // one degree in 111 km
+	float seen = sun_there + clamp(1.3 + 0.17 * sun_there, 0.9, 2.0) * 0.03213 * (sqrt(height) - 38.73); // HEIGHT_FIT, HORIZON_DIP in twilight.gd
+	vec3 direct = textureLod(dusk_light, vec2(((seen + 2.0) * 2.0 + 0.5) / 41.0, 0.5), 0.0).rgb;
+	below = dusk_sun.y * (1.0 - smoothstep(0.0, 4.0, sun_there)) * direct.r / (direct.r + dusk_rest.r);
+	return mix(vec3(1.0), (direct + dusk_rest) / dusk_whole, dusk_sun.y);
 }
 
 vec3 shade_deck(vec3 base, vec3 tint, float strength, vec2 cells, float body,
@@ -236,42 +239,8 @@ void sky() {
 	vec3 phase = AT_CUBEMAP_PASS ? vec3(0.0) : openrc_cloud_phase;
 	float elevation_sine = EYEDIR.y;
 	float y = max(elevation_sine, 0.0);
-	float integrated_sky = 0.0;
-	vec3 col = mix(haze(EYEDIR), zenith_lin, 1.0 - pow(1.0 - y, gradient_curve));
-	if (column_scale > 0.0 && y > 0.0) {
-		integrated_sky = column_weight;
-		float v = (y * 47.0 + 0.5) / 48.0;
-		float mu = clamp(dot(EYEDIR, sun_dir), -1.0, 1.0);
-		float phase_r = 0.75 * (1.0 + mu * mu);
-		const float g = 0.76;
-		float phase_m = (1.0 - g * g) / pow(1.0 + g * g - 2.0 * g * mu, 1.5);
-		vec3 source = textureLod(column_view, vec2(1.0 / 6.0, v), 0.0).rgb * phase_r
-				+ textureLod(column_view, vec2(0.5, v), 0.0).rgb * phase_m
-				+ textureLod(column_view, vec2(5.0 / 6.0, v), 0.0).rgb;
-		vec3 radiance = source * (column_scale / (4.0 * PI));
-		float path = smoothstep(0.0, 0.12, y);
-		if (daylight_relief > 0.0) {
-			// Ease out of the exact fog colour without a hard upper edge.
-			path = 1.0 - exp(-19.0 * y);
-			// Roll the aerosol peak off against local haze energy. Applying
-			// this to the sky only leaves the solar image and camera exposure
-			// independent. Keep some HDR headroom right around the disc.
-			float low = low_sun_weight(sun_dir);
-			float core = exp(215.0 * (mu - 1.0));
-			float white = max(0.00001, haze_lin.g) * (1.90 + 4.8 * core);
-			float peak = max(radiance.r, max(radiance.g, radiance.b));
-			radiance /= 1.0 + max(peak / white - 0.38, 0.0);
-			float fill = mix(0.60, 0.35, smoothstep(0.02, 0.48, y));
-			fill *= 1.0 - 0.80 * smoothstep(0.72, 0.995, mu);
-			radiance = mix(radiance, col, fill);
-			// Cool skylight above the long, amber path towards a low sun.
-			float belt = smoothstep(0.32, 1.0, mu) * exp(-3.2 * max(y - sun_dir.y, 0.0));
-			vec3 tint = mix(vec3(0.74, 0.79, 1.05), vec3(1.43, 0.67, 0.31), belt);
-			radiance *= mix(vec3(1.0), tint, low * (1.0 - 0.60 * core));
-		}
-		vec3 daylight = mix(haze(EYEDIR), radiance, path);
-		col = mix(col, daylight, integrated_sky);
-	}
+	float integrated_sky = column_scale > 0.0 && y > 0.0 ? column_weight : 0.0; // how much of it is the scattered sky
+	vec3 col = clear_sky(EYEDIR);
 	// FW-MOON-01/03b: the disc stays out of the radiance cubemap (a sub-texel highlight in ambient and reflections);
 	// reflection probes draw the background pass, so the lake still sees it.
 	if (!AT_CUBEMAP_PASS) {
@@ -328,7 +297,9 @@ void sky() {
 				float tower_height = shape == 4 ? mix(0.68, 1.0, smoothstep(0.025, 0.52, EYEDIR.y)) : 1.0;
 				float alpha = clamp(body * optical * layer_horizon_fade * tower_height, 0.0, 0.98);
 				float lighting = 0.68 + 0.32 * (light1_weight * max(dot(EYEDIR, sun_dir), 0.0) + light2_weight * max(dot(EYEDIR, light2_dir), 0.0));
-				float tower_shade = shape == 4 ? mix(0.60, 1.0, smoothstep(0.04, 0.48, EYEDIR.y)) : 1.0;
+				float from_below;
+				vec3 deck_light = cloud_lin * cloud_dusk(EYEDIR, layer.x, layer.x - eye.y, from_below);
+				float tower_shade = shape == 4 ? mix(mix(0.60, 1.0, from_below), 1.0, smoothstep(0.04, 0.48, EYEDIR.y)) : 1.0;
 				// A broad, periodic low-frequency tone gives clouds real mass at field-view
 				// elevations; the shared high-frequency field still controls their silhouette.
 				float macro_tone = 1.0;
@@ -348,13 +319,13 @@ void sky() {
 						macro_tone = mix(0.64, 1.24, macro);
 					}
 				}
-				vec3 layer_color = cloud_lin * mix(1.0, 0.82, body) * lighting * tower_shade * macro_tone;
+				vec3 layer_color = deck_light * mix(1.0, mix(0.82, 1.0, from_below), body) * lighting * tower_shade * macro_tone;
 				// Photographic lighting carries the visible deck into sky fill and
 				// reflections. Preserve the cheaper stock cubemap at zero weight.
 				float strength = clamp(cloud_relief_strength, 0.0, 1.0) * relief_directionality();
 				strength *= AT_CUBEMAP_PASS ? daylight_relief : 1.0;
 				if (shape != 1 && shape != 2 && strength > 0.0 && body > 0.0) {
-					vec3 tint = cloud_lin * lighting * tower_shade * macro_tone;
+					vec3 tint = deck_light * lighting * tower_shade * macro_tone;
 					layer_color = shade_deck(layer_color, tint, strength, cells, body, EYEDIR, layer_seed, layer.z, layer_motion.z);
 				}
 				col = mix(col, layer_color, alpha);
@@ -373,13 +344,15 @@ void sky() {
 				body = cloud_density(cells, cloud_seed, cloud_coverage, cluster_strength);
 			}
 			density = body * smoothstep(0.03, 0.25, EYEDIR.y); // thin out into the horizon haze
-			vec3 cloud_color = cloud_lin * mix(1.0, 0.82, density);
+			float from_below;
+			vec3 deck_light = cloud_lin * cloud_dusk(EYEDIR, cloud_deck_m, cloud_deck_m - eye.y, from_below);
+			vec3 cloud_color = deck_light * mix(1.0, mix(0.82, 1.0, from_below), density);
 			// Preserve the calibrated stock IBL. Fade relief before
 			// the deck becomes subpixel at the horizon; coverage itself is unchanged.
 			float strength = clamp(cloud_relief_strength, 0.0, 1.0) * relief_directionality();
 			strength *= AT_CUBEMAP_PASS ? daylight_relief : 1.0;
 			if (strength > 0.0 && density > 0.0) {
-				cloud_color = shade_deck(cloud_color, cloud_lin, strength, cells, body, EYEDIR,
+				cloud_color = shade_deck(cloud_color, deck_light, strength, cells, body, EYEDIR,
 						cloud_seed, cloud_coverage, cluster_strength);
 			}
 			col = mix(col, cloud_color, density);
@@ -390,7 +363,8 @@ void sky() {
 			float cirrus = cloud_stretched_density(cells, cloud_seed + 15485863u, cirrus_coverage, vec2(3.0, 51.0) / 64.0)
 				* smoothstep(0.02, 0.18, EYEDIR.y);
 			cirrus_amount = clamp(cirrus * clamp(cirrus_strength, 0.0, 0.12), 0.0, 0.12);
-			col = mix(col, cloud_lin * 1.04, cirrus_amount);
+			float from_below;
+			col = mix(col, cloud_lin * cloud_dusk(EYEDIR, 9000.0, 9000.0 - eye.y, from_below) * 1.04, cirrus_amount);
 		}
 
 		// A bounded forward-scatter edge on clouds close to the sun direction; never raises the deck by > 0.08.
@@ -401,6 +375,9 @@ void sky() {
 			float silver = 0.08 * clamp(silver_strength, 0.0, 1.0) * cloud_edge * forward_scatter;
 			col += cloud_lin * silver;
 		}
+	}
+	if (!AT_CUBEMAP_PASS) { // LGT-33: morning mist. The disc of the sun shines through it
+		col = mix(haze(EYEDIR), col, openrc_mist_to_sky(openrc_air_mist, eye.y, y));
 	}
 	vec3 disc_direction = disc_cloud_occlusion ? disc_dir : sun_dir;
 	float ang = acos(clamp(dot(EYEDIR, disc_direction), -1.0, 1.0));

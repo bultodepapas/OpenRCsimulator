@@ -31,7 +31,7 @@ func _check(label: String, ok: bool, detail := "") -> void:
 		printerr("FAIL %s %s" % [label, detail])
 
 
-## The sky shader's lobe term on the horizon toward `azimuth_deg` (sky.gdshader lobe_term at d.y = 0), both lobes.
+## The glow that the sky shader draws on the horizon toward `azimuth_deg` (openrc_air_glow at d.y = 0), both glows.
 static func _horizon_lobes(st: Dictionary, azimuth_deg: float) -> float:
 	var d := SkyState.direction(azimuth_deg, 0.0)
 	var total := 0.0

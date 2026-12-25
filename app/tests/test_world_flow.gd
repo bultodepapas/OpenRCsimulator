@@ -35,6 +35,21 @@ func _initialize() -> void:
 	Conditions.session_preset = "evening"
 	var evening := Conditions.resolve(PackedStringArray())
 	_check("Home evening = golden hour at ×20", evening.preset == "golden_hour" and is_equal_approx(float(evening.time_scale), 20.0), str(evening))
+	# LGT-36: a sunrise to fly in starts with the last stars and keeps the day's tone curve from the start.
+	Conditions.session_preset = "daybreak"
+	var daybreak := Conditions.resolve(PackedStringArray())
+	var first: Dictionary = World.SkyState.state(World.Ephemeris.sky(daybreak.when))
+	var later: Dictionary = daybreak.when.duplicate()
+	later.hour += 4.5 * 60.0 * float(daybreak.time_scale) / 3600.0
+	var last: Dictionary = World.SkyState.state(World.Ephemeris.sky(later))
+	_check("Home dawn starts dark at ×20", is_equal_approx(float(daybreak.time_scale), 20.0) and absf(first.sun_elevation_deg + 8.0) < 0.1, str(daybreak))
+	_check("the sun is up well within five minutes of flight", last.sun_elevation_deg > 5.0, str(last.sun_elevation_deg))
+	var day_curve := "aces" if Atmosphere.SkyLight.enabled else "agx"
+	_check("a flow into the day keeps the day's curve", World._flow_tonemapper(first) == day_curve and World._flow_tonemapper(last) == day_curve)
+	Conditions.session_preset = "evening"
+	var dusk: Dictionary = Conditions.resolve(PackedStringArray(["--time_of_day=blue_hour", "--time_scale=20"])).when.duplicate()
+	dusk.hour += 0.5
+	_check("a flow into the night does not", World._flow_tonemapper(World.SkyState.state(World.Ephemeris.sky(dusk))) == "agx")
 	Conditions.session_preset = ""
 
 	var field: Dictionary = FieldLoader.load_from().field

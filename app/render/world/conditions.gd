@@ -27,6 +27,7 @@ const REFERENCE := {year = 2026, month = 6, day = 21, utc_offset_h = 2.0, latitu
 ## 2026-09-26 (rises due east at dusk); Night = 2026-09-27 22:00, the next night's 98 % moon 19° up in the east
 ## (docs/research/field-world/FW-MOON-11).
 const PRESETS := {
+	first_light = {month = 6, day = 21, event = "rising", sun_elevation_deg = -8.0}, # the start of a flowing dawn
 	dawn = {month = 6, day = 21, event = "rising", sun_elevation_deg = -4.0},
 	sunrise = {month = 6, day = 21, event = "rising", sun_elevation_deg = 1.0},
 	morning = {month = 6, day = 21, event = "rising", sun_elevation_deg = 25.0},
@@ -62,17 +63,20 @@ static var _moon_view_cache := {}
 
 
 ## The Home choices (FW-27), in the order the Home button cycles; "day" is the calibrated fixed sun.
-const HOME_CHOICES: Array[String] = ["day", "dawn", "golden_hour", "sunset", "blue_hour", "winter_noon", "evening", "moonrise", "night",
+const HOME_CHOICES: Array[String] = ["day", "dawn", "golden_hour", "sunset", "blue_hour", "winter_noon", "daybreak", "evening", "moonrise", "night",
 	"night_dark"]
 ## English labels of the Home choices (translated by the interface).
 const HOME_LABELS := {day = "Day", dawn = "Dawn", golden_hour = "Golden hour", sunset = "Sunset",
-	blue_hour = "Blue hour", winter_noon = "Northern winter noon", evening = "Evening, time passing", moonrise = "Moonrise, time passing", night = "Night, full moon",
+	blue_hour = "Blue hour", winter_noon = "Northern winter noon", daybreak = "Dawn, time passing", evening = "Evening, time passing", moonrise = "Moonrise, time passing", night = "Night, full moon",
 	night_dark = "Night, no moon"}
 ## Flowing choices (FW-61): a start preset and a time scale. "evening": golden hour at ×20, so about four minutes of
 ## flight bring sunset, dusk with the club lights coming on, and the first stars (estimate of a fun pace).
 ## FW-MOON-11 "moonrise": golden hour on the Moonrise date at ×20, so sunset, the orange full moon rising in front of the
 ## pilot and the moonlit night arrive within a few minutes of flight.
-const FLOWING := {evening = {preset = "golden_hour", time_scale = 20.0}, moonrise = {preset = "moonrise_golden", time_scale = 20.0}}
+## LGT-36 "daybreak": the last stars and the club lights at ×20; the sun rises after about two and a half minutes of
+## flight and the golden light lasts another two (estimate of a fun pace, like the evening).
+const FLOWING := {daybreak = {preset = "first_light", time_scale = 20.0},
+	evening = {preset = "golden_hour", time_scale = 20.0}, moonrise = {preset = "moonrise_golden", time_scale = 20.0}}
 
 ## The interactive route's choice (app_root sets it from the saved preference before Home and Fly build their
 ## worlds). The direct route never reads preferences, so automation keeps its own arguments only.

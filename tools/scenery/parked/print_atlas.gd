@@ -55,9 +55,8 @@ func tile_for(mat: BaseMaterial3D) -> int:
 			tiles[panel] = img
 		return panel
 	if mustang:
-		# The stock Mustang snapshot batches both wheel barrels with the tail
-		# hub in silver. The spoke plates are a separate, darker steel surface.
-		if mat.albedo_color.to_html(false) == "a7acb2": return TYRE
+		# The stock Mustang materials have no names. Its tyres are the only surface in this rubber.
+		if mat.albedo_color.to_html(false) == "1a1c20": return TYRE
 		if mat.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED: return GLASS
 	if key in GLASS_NAMES: return GLASS
 	if key in ["Helice_Nylon_Carbono", "naval_blade_paint", "x8_black"]: return BLADE

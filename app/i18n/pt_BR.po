@@ -1045,6 +1045,21 @@ msgstr "Horário do dia: %s"
 msgid "Day"
 msgstr "Dia"
 
+msgid "Morning mist"
+msgstr "Névoa matinal"
+
+msgid "Low mist around the field near sunrise. An aircraft at flying distance stays clear. Changes apply at once."
+msgstr "Névoa baixa ao redor do campo perto do nascer do sol. Um avião à distância normal de voo continua bem visível. As mudanças valem na hora."
+
+msgid "Night vision"
+msgstr "Visão noturna"
+
+msgid "At night, colours fade where only the moon or stars give light. Lamps and what they light keep their colour. On Windows and Linux this needs High graphics. Changes apply at once."
+msgstr "À noite, as cores somem onde só a lua ou as estrelas iluminam. As lâmpadas e o que elas iluminam mantêm a cor. No Windows e no Linux, requer gráficos no Alto. As alterações são aplicadas na hora."
+
+msgid "Faint"
+msgstr "Tênue"
+
 msgid "Mountain rainbow"
 msgstr "Arco-íris nas montanhas"
 
@@ -1068,6 +1083,12 @@ msgstr "Noite de lua cheia"
 
 msgid "Night, no moon"
 msgstr "Noite sem lua"
+
+msgid "Sunrise"
+msgstr "Nascer do sol"
+
+msgid "Dawn, time passing"
+msgstr "Alvorada, com passagem do tempo"
 
 msgid "Evening, time passing"
 msgstr "Entardecer, com passagem do tempo"

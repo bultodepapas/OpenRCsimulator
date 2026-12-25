@@ -8,10 +8,12 @@ const Shaders := preload("res://render/world/cloud_shade_shaders.gd")
 const SkyLight := preload("res://render/world/sky_light.gd")
 const SunBlend := preload("res://render/world/sun_blend.gd")
 const PAINTS := [Color(0.8, 0.8, 0.8), Color(0.18, 0.18, 0.18), Color(0.12, 0.2, 0.05), Color(0.55, 0.03, 0.05), Color(0.05, 0.1, 0.4), Color(0.7, 0.5, 0.04)]
-## Sky fill, sun at right angles to a level surface, exposure: day, golden hour, a thin overcast, moonlight.
+## Sky fill, sun at right angles to a level surface, exposure, height of the sun, and haze in front (colour, optical depth):
+## day, golden hour, a thin overcast, moonlight, a far hill by day and at golden hour.
 const LIGHTS := [
 	[Vector3(0.28, 0.35, 0.47), Vector3(1.55, 1.33, 1.12), 0.6, 45.0], [Vector3(0.10, 0.10, 0.13), Vector3(0.85, 0.47, 0.19), 1.15, 12.0],
-	[Vector3(0.83, 0.87, 0.92), Vector3(0.20, 0.20, 0.20), 0.6, 60.0], [Vector3(2e-6, 2e-6, 3e-6), Vector3(9e-6, 9e-6, 9e-6), 60000.0, 40.0]]
+	[Vector3(0.83, 0.87, 0.92), Vector3(0.20, 0.20, 0.20), 0.6, 60.0], [Vector3(2e-6, 2e-6, 3e-6), Vector3(9e-6, 9e-6, 9e-6), 60000.0, 40.0],
+	[Vector3(0.28, 0.35, 0.47), Vector3(1.55, 1.33, 1.12), 0.6, 45.0, Vector3(0.58, 0.77, 0.85), 0.9], [Vector3(0.10, 0.10, 0.13), Vector3(0.85, 0.47, 0.19), 1.15, 12.0, Vector3(0.45, 0.28, 0.15), 0.6]]
 const TILE := 24
 
 var _checks := 0
@@ -108,6 +110,8 @@ func _pictures(environment: Environment, sun: DirectionalLight3D) -> void:
 		sun.light_energy = peak
 		sun.shadow_enabled = false
 		_send({})
+		var haze: Vector3 = light[4] if light.size() > 4 else Vector3.ZERO
+		RenderingServer.global_shader_parameter_set(&"openrc_air_haze", Vector4(haze.x, haze.y, haze.z, light[5] / camera.position.y if light.size() > 4 else 0.0))
 		var right := await _picture(view)
 		sun.shadow_enabled = true
 		sun.light_energy = peak * Atmosphere.shadow_blend()

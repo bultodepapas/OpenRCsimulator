@@ -309,8 +309,12 @@ static func _meter_grey(table: Array[Vector2], lux: float) -> float:
 ## The gain for `state` under a sky card (`card`: factors of Atmosphere.card_light()) and `lamps`, the extra light of
 ## lamps where the camera looks (scene units).
 static func adapted_gain(state: Dictionary, card: Dictionary, lamps: float) -> float:
-	return meter_gain(float(state.meter_direct) * float(card.sun) + float(state.meter_fill) * float(card.fill) + maxf(lamps, 0.0),
-		float(state.meter_sky) * float(card.sky), maxf(lamps, 0.0))
+	var direct := float(state.meter_direct) * float(card.sun) + maxf(lamps, 0.0)
+	var ground := direct + float(state.meter_fill) * float(card.fill)
+	# LGT-34: high clouds that the sun still reaches brighten the sky as much as the ground. Without them in the sky, the
+	# field would get brighter while the sun sets.
+	var clouds := maxf(ground / maxf(direct + float(state.meter_fill) * float(card.get("level_fill", card.fill)), 1e-30), 1.0)
+	return meter_gain(ground, float(state.meter_sky) * float(card.sky) * clouds, maxf(lamps, 0.0))
 
 
 ## The world's light and colour for a sky from Ephemeris.sky(). `moon_config`: MoonConfig choices (empty = defaults):
@@ -368,7 +372,10 @@ static func state(sky: Dictionary, moon_config: Dictionary = {}) -> Dictionary:
 
 	# Lit cloud: mostly the light reaching the deck (clouds stay lit after sunset), a little skylight.
 	var cloud_rel: Vector3 = _ratio(s.cloud + tint * m.cloud, anchor.cloud)
-	var cloud: Vector3 = _lin(a.cloud_color) * (cloud_rel * 0.8 + Vector3.ONE * 0.2 * _lum(zenith) / _lum(_lin(a.zenith)))
+	var cloud_sky := Vector3.ONE * 0.2 * _lum(zenith) / _lum(_lin(a.zenith))
+	if SkyLight.enabled: # LGT-34: white here made a cloud in the shade yellow against the blue sky that lights it
+		cloud_sky = _ratio(TwilightPalette.diffuse(_lin(a.cloud_color) * cloud_sky, sun_el, TwilightPalette.SHADE_TINT, 0.8), _lin(a.cloud_color))
+	var cloud: Vector3 = _lin(a.cloud_color) * (cloud_rel * 0.8 + cloud_sky)
 	# FW-MOON-06c: the sky shows both sources. The other source's lobe is drawn beside the brighter one, and each source
 	# shades the clouds directionally in proportion to its directional share of their light (the 0.8 direct / 0.2 sky
 	# split above): full shading by day, none in deep twilight when only the sky lights them, then the moon's.
@@ -378,6 +385,9 @@ static func state(sky: Dictionary, moon_config: Dictionary = {}) -> Dictionary:
 		other_lobe = Vector3.ZERO # invisible beside the other (a 10⁻⁶ moon by day): the day sky stays byte-identical
 	var cloud_weights := cloud_light_weights(_lum(_ratio(s.cloud, anchor.cloud)) * 0.8,
 		_lum(_ratio(tint * m.cloud, anchor.cloud)) * 0.8, 0.2 * _lum(zenith) / _lum(_lin(a.zenith)), sun_shadow_strength(sun_el))
+
+	# LGT-34: the part that is not direct sun, in units of the table, so twilight.gd can light a cloud by its height.
+	var cloud_rest: Vector3 = (_ratio(tint * m.cloud, anchor.cloud) + cloud_sky / 0.8) * (anchor.cloud as Vector3)
 
 	cloud = TwilightPalette.diffuse(cloud, sun_el, TwilightPalette.CLOUD_TINT, 0.30)
 
@@ -453,6 +463,7 @@ static func state(sky: Dictionary, moon_config: Dictionary = {}) -> Dictionary:
 		cloud_light1_weight = cloud_weights.y if moon_lights else cloud_weights.x,
 		cloud_light2_weight = cloud_weights.x if moon_lights else cloud_weights.y,
 		cloud_lin = cloud,
+		cloud_rest = cloud_rest,
 		ambient_lin = ambient,
 		exposure = float(a.exposure) * gain,
 		gain = gain,

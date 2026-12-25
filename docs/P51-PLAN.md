@@ -1,6 +1,6 @@
 # P-51D Mustang quarter-scale: current scope and remaining work
 
-Checked 2026-10-19 · Owner: P-51 aircraft/model track · Prefixes **P51-00…26**, **P51-V01…15** and repairs. This guide consolidates the former realism plan. Code and accepted data define implementation; software verification and physical acceptance remain separate.
+Checked 2026-12-25 · Owner: P-51 aircraft/model track · Prefixes **P51-00…27**, **P51-V01…16** and repairs. This guide consolidates the former realism plan. Code and accepted data define implementation; software verification and physical acceptance remain separate.
 
 `p51d-mustang-120` is an experimental 2.82 m, 120 cc-class reference configuration, not an identified owner's build. Full-size NACA evidence and other RC kits inform its estimates; they do not establish quarter-scale flight behavior.
 
@@ -14,7 +14,7 @@ Checked 2026-10-19 · Owner: P-51 aircraft/model track · Prefixes **P51-00…26
 | Finite consumption, mass/CG/inertia and restoration | [Fuel standard](FUEL-SYSTEM.md) |
 | Dated corrections, results and comparison tools | [Realism evidence](research/p51-realism/README.md) and [audit tools](../research/p51/p51-15/README.md) |
 
-The native model includes articulated controls/flaps, retractable taildragger gear with sequenced doors, a four-blade propeller, canopy/pilot, smoke outlet and scale-light anchors. Its generic natural-metal finish is implemented; owner paint choice remains open.
+The model combines a [Blender generator](../assets/aircraft/p51d-mustang-120/blender/README.md) with a native node tree. It includes articulated controls/flaps, retractable taildragger gear with sequenced doors, a four-blade propeller, canopy/pilot, smoke outlet and scale-light anchors. Its generic natural-metal finish is implemented; owner paint choice remains open.
 
 Current [aircraft data](../app/data/aircraft/p51d_mustang_120.json) enables simulated flaps, retractable gear and `finite_liquid_fuel`. Club runway starts are supported; airborne practice starts at 25 m/s with gear/flaps stowed. Flap positions are 0°/15°/45°, with estimated 2.5-second travel. Gear contacts/drag, braking and the on-wheels retraction interlock use shared mechanisms. [Player controls](FIRST-LAUNCH.md) owns bindings.
 
@@ -30,7 +30,7 @@ Original delivery reports retain dated source identities. Their passing counts, 
 | --- | --- | --- |
 | P51-00…05 | Reference selection, metrology, native model, catalog, clearance and generated physics; [silhouette method](../research/p51/p51-02/silhouette/README.md) | Resolve estimated build dimensions and concealed details. |
 | P51-06…09, 12/13 | Shaft/propeller, ground behavior, section/stall and flight probes; [original research](research/p51-flight-realism.md) | Matched RC propulsion, aero and ground validation. |
-| P51-10 / V01…08, V10…15 | Finish, details, lights and control-surface corrections; [visual review](research/p51-visual-review-v2.md), [V15 audit](research/p51-realism/P51-V15/README.md) | V09 owner paint choice; rendered/pilot acceptance. |
+| P51-10 / V01…08, V10…16 | Finish, details, lights and control-surface corrections; [visual review](research/p51-visual-review-v2.md), [V15 audit](research/p51-realism/P51-V15/README.md), [V16 Blender-built model](research/p51-realism/P51-V16/README.md) | V09 owner paint choice; pilot acceptance and real-GPU frame time of V16. |
 | P51-11a…c | [Flaps/smoke](research/p51-realism/P51-11a/README.md), [retracts/brakes](research/p51-realism/P51-11b/README.md) | Installed mechanism/force calibration and shared-law limits. |
 | P51-14 | Owner Gate 2 review | Open: trim feel, takeoff swing, stall break and landing. |
 | P51-15…18 | Inventory correction, probes and dated integration/performance checks; [audit](research/p51-realism/README.md) | Current full-suite, export and target-hardware qualification. |

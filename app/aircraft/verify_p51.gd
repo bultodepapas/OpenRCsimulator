@@ -276,30 +276,42 @@ func _run() -> void:
 	_check("nothing below the wheels", lowest_other > wheel_bottom, "%.4f" % lowest_other)
 	var track: float = airplane.gear.right.position.x - airplane.gear.left.position.x
 	_check("track", absf(track - float(g.track)) < 0.002, "%.4f" % track)
-	# V06: the leg rakes forward by the data angle, ends at the axle, the strut door stays inboard of the leg,
-	# wheels carry spokes, the tail-wheel doors hang below the tail cone.
+	# V06, V16: the leg rakes forward by the data angle and joins trunnion and axle, the wheels have the data's size, the
+	# tail-wheel doors hang below the tail cone; stowed, the strut door is part of the lower wing skin.
 	for suffix in ["left", "right"]:
-		var leg := root.find_child("main_strut_" + suffix, true, false) as MeshInstance3D
-		var dir: Vector3 = -(root.global_transform.affine_inverse() * leg.global_transform).basis.y.normalized() # downwards
-		if dir.y > 0.0: dir = -dir
-		var rake := rad_to_deg(atan2(-dir.z, -dir.y))
-		_check("leg rake %s" % suffix, absf(rake - float(g.rake_deg)) < 0.5, "%.2f deg" % rake)
-		var half_len: float = (leg.mesh as CylinderMesh).height / 2.0
-		var foot: Vector3 = leg.position + dir * half_len
 		var axle: Vector3 = airplane.gear[suffix].position
-		_check("leg ends at the axle %s" % suffix, absf(foot.z - axle.z) < 0.002 and absf(foot.y - axle.y) < 0.002, "%.4f %.4f" % [foot.z - axle.z, foot.y - axle.y])
-		var door: MeshInstance3D = meshes.filter(func(m): return m.name == "gear_door_" + suffix)[0]
 		var sgn := 1.0 if suffix == "right" else -1.0
-		var door_out := -INF
-		for v in _vertices(root, door): door_out = maxf(door_out, v.x * sgn)
-		_check("strut door inboard of the leg %s" % suffix, door_out < leg.position.x * sgn - float(g.strut_radius) * 1.5, "%.4f" % door_out)
-		var spokes := meshes.filter(func(m): return String(m.name).begins_with("wheel_%s_spoke_" % suffix))
-		_check("hub spokes %s" % suffix, spokes.size() == 2 * int(g.hub_spokes), str(spokes.size()))
+		var trunnion := Vector3(sgn * float(g.retraction.main_trunnion[0]), float(g.retraction.main_trunnion[1]), float(g.retraction.main_trunnion[2]))
+		var rake := rad_to_deg(atan2(trunnion.z - axle.z, trunnion.y - axle.y))
+		_check("leg rake %s" % suffix, absf(rake - float(g.rake_deg)) < 0.5, "%.2f deg" % rake)
+		var leg := _vertices(root, meshes.filter(func(m): return m.name == "main_strut_" + suffix)[0])
+		var to_axle := INF
+		var to_trunnion := INF
+		for v in leg:
+			to_axle = minf(to_axle, Vector2(v.y - axle.y, v.z - axle.z).length())
+			to_trunnion = minf(to_trunnion, v.distance_to(trunnion))
+		_check("the leg joins trunnion and axle %s" % suffix, to_axle < 0.002 and to_trunnion < 0.02, "%.4f %.4f" % [to_axle, to_trunnion])
+		var tyre := _bounds(airplane.gear[suffix], [meshes.filter(func(m): return m.name == "wheel_%s_tire" % suffix)[0]] as Array[MeshInstance3D])
+		_check("tyre size %s" % suffix, absf(tyre.size.y - float(g.main_wheel_diameter)) < 0.001 and absf(tyre.size.x - float(g.main_wheel_width)) < 0.001, str(tyre.size))
+		P51.set_gear(airplane, 0.0)
+		var frame: Transform3D = airplane.frames[suffix]
+		var worst_gap := 0.0
+		for v in _vertices(root, meshes.filter(func(m): return m.name == "gear_door_" + suffix)[0]):
+			var q := frame.affine_inverse() * v
+			var station := absf(q.x) * cos(deg_to_rad(float(w.dihedral_deg)))
+			if station < 0.16: continue # there the belly is the lower skin
+			var le: float = P51._le_z(station) - float(w.le_z_root)
+			var skin := P51._wing_skin_point(sgn * station, (q.z - le) / P51._chord(station), false, true)
+			if q.y < skin.y: worst_gap = maxf(worst_gap, skin.y - q.y)
+		_check("stowed strut door flush with the lower wing skin %s" % suffix, worst_gap < 0.002, "%.4f m below it" % worst_gap)
+		P51.set_gear(airplane, 1.0)
 		var tail_door := meshes.filter(func(m): return m.name == "tail_door_" + suffix)
 		var door_low := INF
+		var hinge_y := 0.0
 		if tail_door.size() == 1:
+			hinge_y = P51._root_point(tail_door[0].get_parent() as Node3D, root).origin.y
 			for v in _vertices(root, tail_door[0]): door_low = minf(door_low, v.y)
-		_check("tail-wheel door hangs open %s" % suffix, tail_door.size() == 1 and door_low < P51.skin_y(float(g.tail_axle[0]), 0.0, false) - 0.02, "%.4f" % door_low)
+		_check("tail-wheel door hangs open %s" % suffix, tail_door.size() == 1 and door_low < hinge_y - 0.020, "%.4f below its hinge" % (hinge_y - door_low))
 	airplane.gear.steering.rotation.y = 0.4
 	_check("tail wheel steers with the pivot", not (root.global_transform.affine_inverse() * airplane.gear.tail.global_transform).basis.x.is_equal_approx(Vector3.RIGHT))
 	airplane.gear.steering.rotation.y = 0.0
@@ -317,7 +329,8 @@ func _run() -> void:
 		highs[String(m.name)] = hi
 	var scoop_bottom := INF
 	for row in D.scoop_stations: scoop_bottom = minf(scoop_bottom, row[2])
-	_check("scoop depth", absf(lows.scoop - scoop_bottom) < 0.003, "%.4f vs %.4f" % [lows.scoop, scoop_bottom])
+	# V16: the housing follows the North American lines; the three-view stations are drawn about 8 mm deeper.
+	_check("scoop depth", absf(lows.scoop - scoop_bottom) < 0.010, "%.4f vs %.4f" % [lows.scoop, scoop_bottom])
 	_check("fin height", absf(highs.fin - float(t.fin_top_y)) < 0.005 and absf(highs.rudder - float(t.fin_top_y)) < 0.01, "%.4f / %.4f" % [highs.fin, highs.rudder])
 	var stab_box := _bounds(root, [meshes.filter(func(m): return m.name == "stab")[0]] as Array[MeshInstance3D])
 	_check("stab span", absf(stab_box.size.x - 2.0 * float(t.stab_half_span)) < 0.005, "%.4f" % stab_box.size.x)
@@ -328,9 +341,11 @@ func _run() -> void:
 	for vtx in _vertices(root, ws_mesh[0]):
 		ws_over = maxf(ws_over, vtx.y - P51.monotone(D.canopy.top, vtx.z))
 	_check("windscreen never above the measured canopy line", ws_over <= 0.003, "%.4f" % ws_over)
-	for name in ["windscreen_frame_1", "windscreen_frame_2", "windscreen_frame_front", "hood_rail_left", "hood_rail_right", "gunsight"]:
+	for name in ["windscreen_frame", "canopy_frame", "hood_rail_left", "hood_rail_right", "gunsight"]:
 		var found := meshes.filter(func(m): return m.name == name)
-		var opaque: bool = found.size() == 1 and (found[0].mesh.surface_get_material(0) as StandardMaterial3D).transparency == BaseMaterial3D.TRANSPARENCY_DISABLED
+		var opaque: bool = found.size() == 1 and range(found[0].mesh.get_surface_count()).all(func(k: int) -> bool:
+			var mat: Material = found[0].mesh.surface_get_material(k)
+			return mat is ShaderMaterial or (mat as StandardMaterial3D).transparency == BaseMaterial3D.TRANSPARENCY_DISABLED)
 		_check("%s present and opaque" % name, opaque)
 	# V10: gun ports on the leading edge, pitot under the right wing, antenna mast above the deck, trim tabs and tail
 	# light on the moving surfaces, navigation lights at the tips.
@@ -341,63 +356,52 @@ func _run() -> void:
 			var port := root.find_child("gun_port_%s_%d" % [side, i], true, false) as MeshInstance3D
 			var x: float = sgn * float(de.gun_ports.x[i])
 			var le_z: float = (airplane.frames[side] * P51._wing_skin_point(x, 0.0, true, true)).z
-			var rear := port.position.z + (port.mesh as CylinderMesh).height / 2.0
-			_check("gun port %s %d sits on the leading edge" % [side, i], port != null and absf(rear - 0.01 - le_z) < 0.005 and absf(port.position.x - x) < 0.002, "%.4f vs %.4f" % [rear, le_z])
+			_check("gun port %s %d sits on the leading edge" % [side, i], port != null and absf(port.position.z - le_z) < 0.005 and absf(port.position.x - x) < 0.002, "%s vs %.4f" % [port.position, le_z])
 		var tab := root.find_child("elevator_tab_" + side, true, false)
 		_check("elevator tab %s hangs from the elevator hinge" % side, tab != null and tab.get_parent().name == "elevator_hinge")
 		var nav := root.find_child("nav_light_" + side, true, false) as MeshInstance3D
 		_check("nav light %s at the tip" % side, nav != null and absf(nav.position.x) > float(D.wing.span) / 2.0 - 0.03, "%.4f" % (nav.position.x if nav else 0.0))
 	var pitot := root.find_child("pitot_tube", true, false) as MeshInstance3D
 	var wing_low: float = (airplane.frames["right"] * P51._wing_skin_point(float(de.pitot.x), float(de.pitot.chord_fraction), false)).y
-	_check("pitot under the right wing", pitot != null and pitot.position.x > 0.0 and pitot.position.y < wing_low - 0.02, "%.4f < %.4f" % [pitot.position.y if pitot else 0.0, wing_low])
-	var mast := root.find_child("antenna_mast", true, false) as MeshInstance3D
-	var mast_top_y: float = mast.position.y + (mast.mesh as CylinderMesh).height / 2.0 * absf(mast.basis.y.y) if mast else 0.0
-	_check("antenna mast rises above the deck", mast != null and mast_top_y > P51.profile(mast.position.z, 2) + 0.08, "%.4f" % mast_top_y)
+	_check("pitot under the right wing", pitot != null and _bounds(root, [pitot]).position.x > 0.0 and _bounds(root, [pitot]).end.y < wing_low - 0.02, "%.4f < %.4f" % [_bounds(root, [pitot]).end.y if pitot else 0.0, wing_low])
+	var mast := _bounds(root, [root.find_child("antenna_mast", true, false)] as Array[MeshInstance3D])
+	_check("antenna mast rises above the deck", mast.end.y > P51.profile(mast.get_center().z, 2) + 0.08, "%.4f" % mast.end.y)
 	var rtab := root.find_child("rudder_tab", true, false)
 	_check("rudder tab hangs from the rudder hinge", rtab != null and rtab.get_parent().name == "rudder_hinge")
 	var tl := root.find_child("tail_light", true, false)
 	_check("tail light on the rudder", tl != null and tl.get_parent().name == "rudder_hinge")
-	# V05: exhaust stacks stay short (no vertex further than length + 3 mm outboard of the local skin) and sit high on
-	# the flank. V07: cuffed blades (max chord 0.18-0.26 r) and the thrust frame dips by the drawing's down thrust.
-	var worst_protrusion := 0.0
+	# V05: six exhaust stacks a side stay short: no vertex further than length + 3 mm outboard of the cowl beside them.
+	# V07: cuffed blades (max chord 0.18-0.26 r) and the thrust frame dips by the drawing's down thrust.
 	var ex: Dictionary = D.exhausts
+	var stacks: Array[MeshInstance3D] = []
 	for m in meshes:
-		if String(m.name).begins_with("exhaust_"):
-			for vtx in _vertices(root, m):
-				worst_protrusion = maxf(worst_protrusion, absf(vtx.x) - P51.skin_half_width_at(vtx.z, clampf(vtx.y, -0.05, P51.profile(vtx.z, 2))))
-	_check("exhaust stacks protrude at most their length", worst_protrusion <= float(ex.length) + 0.003, "%.4f vs %.4f" % [worst_protrusion, ex.length])
+		if String(m.name).begins_with("exhaust_") and m.name != "exhaust_shroud": stacks.append(m)
+	var stack_box := _bounds(root, stacks)
+	var cowl_half := 0.0
+	for v in _vertices(root, meshes.filter(func(m): return m.name == "fuselage")[0]):
+		if v.z > stack_box.position.z and v.z < stack_box.end.z and v.y > stack_box.position.y and v.y < stack_box.end.y: cowl_half = maxf(cowl_half, absf(v.x))
+	_check("exhaust stacks protrude at most their length", stacks.size() == 2 * int(ex.count) and stack_box.end.x - cowl_half <= float(ex.length) + 0.003,
+		"%d stacks, %.4f vs %.4f" % [stacks.size(), stack_box.end.x - cowl_half, ex.length])
 	var chord_max := 0.0
 	for row in D.propeller.blade.chord_fraction_of_radius: chord_max = maxf(chord_max, row[1])
 	_check("cuffed paddle blade: max chord between 0.18 and 0.26 of the radius", chord_max >= 0.18 and chord_max <= 0.26, str(chord_max))
 	var thrust_node: Node3D = root.find_child("thrust_frame", true, false)
 	var forward: Vector3 = thrust_node.transform.basis * Vector3(0, 0, -1)
 	_check("thrust axis dips by the drawing's down thrust", absf(forward.y + sin(deg_to_rad(float(D.propeller.down_thrust_deg)))) < 1e-4, str(forward))
-	# V03: scoop duct width = the stations' half-width, gutter slot under the fuselage at the mouth, exit door present, and
-	# the carburettor intake restoring the measured cowl line (cowl stations were lowered by the intake's height profile).
-	var scoop_mesh: MeshInstance3D = meshes.filter(func(m): return m.name == "scoop")[0]
-	var scoop_hw := 0.0
+	# V03, V16: the radiator duct is open at the front, its boundary-layer gutter clears the wing's lower skin, the exit door is
+	# present, and the carburettor intake is the chin opening under the spinner.
 	var mouth_top := -INF
-	var z_mouth: float = D.scoop_stations[0][0]
-	for vtx in _vertices(root, scoop_mesh):
-		scoop_hw = maxf(scoop_hw, absf(vtx.x))
-		if absf(vtx.z - z_mouth) < 0.003 and absf(vtx.x) < 0.005: mouth_top = maxf(mouth_top, vtx.y) # duct top on the centreline
-	var hw_max := 0.0
-	for row in D.scoop_stations: hw_max = maxf(hw_max, row[1])
-	_check("scoop duct width = stations' half-width", absf(scoop_hw - hw_max) < 0.003, "%.4f vs %.4f" % [scoop_hw, hw_max])
-	var skin_at_mouth: float = P51.skin_y(z_mouth, 0.0, false)
-	_check("boundary-layer gutter: duct top at the mouth sits gutter.gap below the fuselage", absf((skin_at_mouth - mouth_top) - float(D.scoop_gutter.gap)) < 0.002, "%.4f vs gap %.4f" % [skin_at_mouth - mouth_top, D.scoop_gutter.gap])
+	var mouth_z := INF
+	for m in meshes:
+		if m.name == "scoop":
+			for vtx in _vertices(root, m): mouth_z = minf(mouth_z, vtx.z)
+			for vtx in _vertices(root, m):
+				if vtx.z < mouth_z + 0.006 and absf(vtx.x) < 0.03: mouth_top = maxf(mouth_top, vtx.y)
+	var wing_under: Vector3 = airplane.frames["right"] * P51._wing_skin_point(0.03, mouth_z / P51._chord(0.03), false)
+	_check("boundary-layer gutter between the scoop lip and the wing", wing_under.y - mouth_top > 0.012 and wing_under.y - mouth_top < 0.04, "%.4f" % (wing_under.y - mouth_top))
 	_check("scoop exit door present", meshes.any(func(m): return m.name == "scoop_exit_door"))
-	var intake_mesh: MeshInstance3D = meshes.filter(func(m): return m.name == "carb_intake")[0]
-	var intake_top := -INF
-	var cowl_top_lowered := -INF
-	for vtx in _vertices(root, intake_mesh): intake_top = maxf(intake_top, vtx.y)
-	var ci: Dictionary = D.carb_intake
-	var best := 0.0
-	for k in 101:
-		var z := lerpf(float(ci.z0), float(ci.z1), float(k) / 100.0)
-		var expected: float = P51.profile(z, 2) + float(ci.height) * P51._intake_profile((z - float(ci.z0)) / (float(ci.z1) - float(ci.z0)))
-		best = maxf(best, expected)
-	_check("carburettor intake top = lowered cowl + height profile (measured line restored)", absf(intake_top - best) < 0.006, "%.4f vs %.4f" % [intake_top, best])
+	var intake := _bounds(root, [meshes.filter(func(m): return m.name == "carb_intake")[0]] as Array[MeshInstance3D])
+	_check("carburettor intake under the spinner", intake.end.y < -0.05 and absf(intake.position.z - float(D.spinner.back_z)) < 0.01, str(intake))
 	# V02: root leading-edge extension (measured), hinge lines untouched by it, tip rounded in plan, root fillets present.
 	var root_mesh: MeshInstance3D = meshes.filter(func(m): return m.name == "wing_right_root")[0]
 	var root_min_z := INF
@@ -477,7 +481,8 @@ func _run() -> void:
 		and absf(fixed_te - flap_hinge) < 0.012, "nose %.4f, fixed TE %.4f, physics hinge %.4f" % [flap_nose, fixed_te, flap_hinge])
 	var crown := -INF
 	for p in D.canopy.top: crown = maxf(crown, p[1])
-	_check("canopy crown", absf(highs.canopy - crown) < 0.004, "%.4f vs %.4f" % [highs.canopy, crown])
+	# V16: the hood follows North American drawing R185, whose crown is 8 mm above the three-view line.
+	_check("canopy crown", highs.canopy > crown - 0.001 and highs.canopy - crown < 0.010, "%.4f vs %.4f" % [highs.canopy, crown])
 	var pilot_node: Node3D = root.find_child("pilot", false, false)
 	var outside := 0
 	var pilot_vertices := 0

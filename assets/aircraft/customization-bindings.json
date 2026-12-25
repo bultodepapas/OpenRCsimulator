@@ -715,8 +715,44 @@
               "parameter": "aluminium"
             },
             {
-              "node_path": "fuselage",
-              "surface": 1,
+              "node_path": "scoop",
+              "surface": 0,
+              "kind": "shader_color",
+              "parameter": "aluminium"
+            },
+            {
+              "node_path": "scoop_exit_door",
+              "surface": 0,
+              "kind": "shader_color",
+              "parameter": "aluminium"
+            },
+            {
+              "node_path": "root_fillet_left",
+              "surface": 0,
+              "kind": "shader_color",
+              "parameter": "aluminium"
+            },
+            {
+              "node_path": "root_fillet_right",
+              "surface": 0,
+              "kind": "shader_color",
+              "parameter": "aluminium"
+            },
+            {
+              "node_path": "stab_fillet_left",
+              "surface": 0,
+              "kind": "shader_color",
+              "parameter": "aluminium"
+            },
+            {
+              "node_path": "stab_fillet_right",
+              "surface": 0,
+              "kind": "shader_color",
+              "parameter": "aluminium"
+            },
+            {
+              "node_path": "canopy_frame",
+              "surface": 0,
               "kind": "shader_color",
               "parameter": "aluminium"
             }
@@ -866,6 +902,11 @@
             },
             {
               "node_path": "fin_frame/rudder_hinge/rudder",
+              "surface": 0,
+              "kind": "standard_albedo"
+            },
+            {
+              "node_path": "fin_frame/rudder_hinge/rudder_tab",
               "surface": 0,
               "kind": "standard_albedo"
             }

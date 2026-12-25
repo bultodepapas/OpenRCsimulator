@@ -866,6 +866,21 @@ msgstr "时段：%s"
 msgid "Day"
 msgstr "白天"
 
+msgid "Morning mist"
+msgstr "晨雾"
+
+msgid "Low mist around the field near sunrise. An aircraft at flying distance stays clear. Changes apply at once."
+msgstr "日出前后机场周围的低雾。正常飞行距离内的飞机仍清晰可见。更改立即生效。"
+
+msgid "Night vision"
+msgstr "夜间视觉"
+
+msgid "At night, colours fade where only the moon or stars give light. Lamps and what they light keep their colour. On Windows and Linux this needs High graphics. Changes apply at once."
+msgstr "夜间，仅有月光或星光照亮的地方颜色会变淡。灯光及其照亮的物体保持原有颜色。在 Windows 和 Linux 上需要“高”画质。更改立即生效。"
+
+msgid "Faint"
+msgstr "淡"
+
 msgid "Mountain rainbow"
 msgstr "山间彩虹"
 
@@ -889,6 +904,12 @@ msgstr "满月之夜"
 
 msgid "Night, no moon"
 msgstr "无月之夜"
+
+msgid "Sunrise"
+msgstr "日出"
+
+msgid "Dawn, time passing"
+msgstr "黎明，时间流逝"
 
 msgid "Evening, time passing"
 msgstr "傍晚，时间流逝"

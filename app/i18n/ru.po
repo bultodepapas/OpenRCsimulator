@@ -965,6 +965,21 @@ msgstr "Время: %s"
 msgid "Day"
 msgstr "День"
 
+msgid "Morning mist"
+msgstr "Утренняя дымка"
+
+msgid "Low mist around the field near sunrise. An aircraft at flying distance stays clear. Changes apply at once."
+msgstr "Низкая дымка вокруг поля на рассвете. Самолёт на обычном расстоянии полёта остаётся хорошо виден. Изменения применяются сразу."
+
+msgid "Night vision"
+msgstr "Ночное зрение"
+
+msgid "At night, colours fade where only the moon or stars give light. Lamps and what they light keep their colour. On Windows and Linux this needs High graphics. Changes apply at once."
+msgstr "Ночью цвета блекнут там, где светят только луна или звёзды. Лампы и всё, что они освещают, сохраняют цвет. В Windows и Linux нужна высокая графика. Изменения применяются сразу."
+
+msgid "Faint"
+msgstr "Слабая"
+
 msgid "Mountain rainbow"
 msgstr "Радуга над горами"
 
@@ -988,6 +1003,12 @@ msgstr "Ночь, полнолуние"
 
 msgid "Night, no moon"
 msgstr "Ночь, без луны"
+
+msgid "Sunrise"
+msgstr "Восход"
+
+msgid "Dawn, time passing"
+msgstr "Рассвет, время идёт"
 
 msgid "Evening, time passing"
 msgstr "Вечер, время идёт"

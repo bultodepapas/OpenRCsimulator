@@ -95,9 +95,11 @@ Complete assertion inventory and performance qualification remain pending, as do
 - **Gotchas:**
   - `--subjects=lamps` draws every kind of installed lamp close up (about three minutes on software). Add `--views=edge,gate` to draw only some of them.
   - `--subjects=review` draws a person, parked aircraft, the wing from four sides and the lake. `--site=green_paradise` moves the field views to another flying site.
+  - `--subjects=air` looks into the distance: ridges, toward and away from the sun, and from 60 m up. `--subjects=smoke` flies a line of show smoke in front of the sun and opposite it.
+  - A time can also be a clock with a sky card, such as `21:55/broken` (15 June 2026), or on another day, such as `09-26@19:20/classic`. Use a named time for `--subjects=field`.
   - The output directory must not exist. [capture_lighting.gd](../../app/tests/capture_lighting.gd) and [capture_stored_light.gd](../../app/tests/capture_stored_light.gd) list every time and option.
   - `OPENRC_NATURAL_LIGHT=off` draws the light before [natural light](../LIGHTING.md#natural-light), for a comparison. `--tone=aces`, `agx` or `agx:1.45` holds one tone curve at every hour.
-  - `--shade=0` leaves cloud shade off trees, buildings and vehicles, for a comparison.
+  - For a comparison, `--shade=0` leaves cloud shade off trees, buildings and vehicles, `--air=0` makes haze grey and removes the mist, `--dusk=0` leaves out the last sunlight by height, and `--eyes=0` turns night vision off.
   - On Mobile the viewport returns a linear image. These tools convert it. A script that saves `get_image()` directly gets a picture that is far too dark.
   - `--sun=2` is the control: it doubles the direct light and the card readings must show it.
   - Each full-scene process needs about 2 GB. On a small machine run two at most; four were killed for lack of memory.

@@ -16,6 +16,7 @@ Light is presentation only. It reads accepted simulation state, never writes it,
 | Day | A fixed sun at 45° elevation, with the original calibrated look |
 | Dawn, Golden hour, Sunset, Blue hour, Northern winter noon | A held sun for a stated date and place |
 | Evening, time passing (Home default) | Starts with the sun at 6° and runs 20 times faster than the flight clock |
+| Dawn, time passing | The same speed, from the dark: sun 8° below the horizon. Sunrise after 2.4 minutes, sun at 5° after 4 |
 | Moonrise, time passing | The same speed, on a full-moon date |
 | Night, full moon · Night, no moon | A held night |
 
@@ -104,7 +105,7 @@ Every lamp follows it, through one [table](#lamp-table).
 
 ## Exposure and tone curve
 
-**Exposure (Field World sky only).** The game calculates the light on level ground, then looks up how bright a grey card should be in that light (`METER_TABLE` in [sky_state.gd](../app/render/world/sky_state.gd)). The card gets darker with the light, so night stays darker than day. A low sun lights a band of the sky far brighter than the ground; then the field is held darker, to keep the sunset (`METER_TABLE_NATURAL`). A closed deck has no such band, so a storm at noon stays readable. The same amount of light can come from dusk or from floods, and a floodlit field should look brighter, so lamp light has its own row set (`METER_LAMP_TABLE`), mixed in by its share. A second rule keeps the brightest band of the sky below 2.1 on screen (`METER_SKY_MAX_NATURAL`). It is a guard: no stock card reaches it today. The view adapts to brighter light at 2.0 per second and to darker light at 0.35 per second.
+**Exposure (Field World sky only).** The game calculates the light on level ground, then looks up how bright a grey card should be in that light (`METER_TABLE` in [sky_state.gd](../app/render/world/sky_state.gd)). The card gets darker with the light, so night stays darker than day. A low sun lights a band of the sky far brighter than the ground; then the field is held darker, to keep the sunset (`METER_TABLE_NATURAL`). A closed deck has no such band, so a storm at noon stays readable. The same amount of light can come from dusk or from floods, and a floodlit field should look brighter, so lamp light has its own row set (`METER_LAMP_TABLE`), mixed in by its share. High clouds that the sun still reaches count as part of that band. A second rule keeps the brightest band of the sky below 2.1 on screen (`METER_SKY_MAX_NATURAL`). It is a guard: no stock card reaches it today. The view adapts to brighter light at 2.0 per second and to darker light at 0.35 per second.
 
 - It **sees** the sky, the sun or moon on the ground, how much the selected sky card dims them, and the runway floods on the aircraft and on the ground in the picture.
 - It **does not see** lamps on aircraft or vehicles, shelter and clubhouse lamps, the race ground, the campfire, crash fire, strobes, lightning or the moving shade of single clouds. Most of these would make the whole picture jump. [Reasons and measurements](research/dynamic-lighting/exposure-2026-12-23.md#the-rule)
@@ -113,9 +114,18 @@ Pass the camera to `World.adapt()` in a new view. Without it, only the light at 
 
 Exposure is calculated, not measured from the image. Godot's automatic exposure works only on Forward+ and averages the whole screen, so it is not used.
 
-**Tone curve (Field World sky).** ACES until the sun is 6° below the horizon, AgX after it, for held and flowing time. ACES was chosen in a daylight readability sweep; AgX keeps detail in the dark and rolls off bright lamps. [Decision](decisions/graphics-policy.md#ray-traced-realism-adds-light)
+**Tone curve (Field World sky).** ACES until the sun is 6° below the horizon, AgX after it, for held and flowing time. A dawn that starts with the sun above −14° has ACES from its start, because the curve does not change in flight. ACES was chosen in a daylight readability sweep; AgX keeps detail in the dark and rolls off bright lamps. [Decision](decisions/graphics-policy.md#ray-traced-realism-adds-light)
 
 **Glow** is off in every activity.
+
+### Night vision
+
+By moonlight and starlight eyes see hardly any colour. [night_eyes.gd](../app/render/world/night_eyes.gd) fades it on High and Mobile: each pixel's value on screen divided by the exposure is its real brightness, and that gives the share of colour that is left. Grey stays as bright as it was.
+
+- **Lamps keep their colour.** A pixel counts as lit by a lamp when it is bright on screen or has very little blue. Strong paint passes by the same rule, so a red wing stays red.
+- **Cost.** It is a table of 33 × 33 × 33 colours that the tone mapping pass looks up, so there is no extra pass. A worker thread makes a new table when the exposure has moved by a quarter of a stop. By day it is off.
+- **Not on Compatibility,** where the lookup would need another pass and new versions of every shader.
+- **Settings → Graphics → Night vision:** Off, Faint, Normal.
 
 ### Night light on High and Mobile
 
@@ -155,10 +165,35 @@ Reflections come from the sky only. Trials for the runway and the lake are off b
 - **Sun and moon shadows.** One directional light follows whichever is brighter. Moon shadows fade as the moon's share of the light falls. Sun shadows stay full until the disc sets. A closed cloud deck takes both away. [Shadow settings and work](plans/shadows.md)
 - **Shadows drawn on the ground** (projected, baked and the pilot's cue) use the true direction of the sun but keep it at 12° or higher, because a flat patch cannot stretch without end. Real shadow maps use the true height. The baked shadows of scenery follow a flowing sun: their strength changes at once, their shape two ground cells at each sky step.
 - **Cloud shade** moves across terrain, water, plants, buildings, people and vehicles together. [How](#cloud-shade-on-every-surface). [Cloud motion](plans/sky-clouds-weather.md#cloud-transport-and-restore)
-- **Haze** has one base colour, matched to the horizon. The terrain, grass, ridge and water shaders warm it toward the sun; the engine fog on trees, buildings and vehicles does so only on fixed Day. Haze does not change colour with distance or thin out with height.
-- **Dark haze on Compatibility.** The engine packs `FOG` into 16-bit floats before exposure and loses a colour channel below 0.000061. Our six haze shaders therefore send dark haze through `EMISSION`, at full precision, with `haze_fog()` in [dark_haze.gdshaderinc](../app/render/world/dark_haze.gdshaderinc). Use it in every new shader that writes `FOG`. Ordinary materials still use the packed engine fog.
+- **Haze, mist and the last light** have [their own part](#air-and-distance).
+- **Storm tower.** The [distant storm](../app/render/weather/storm_bank.gd) has a side in the sun and a side in the shade, by day and by moon. Its foot loses the sun before its top, and its thin edge glows with the sun behind it. The rain curtain follows.
 - **Lightning** is one shadowless directional light, tied to the storm's own schedule. Reduced and Off flash settings are always respected. [Storms](plans/sky-clouds-weather.md#distant-and-electrical-storms)
 - **Sun and moon glare** is an overlay on the camera, not a light. [Sun](plans/sun.md) · [Moon](plans/moon.md)
+
+## Air and distance
+
+Part of [natural light](#natural-light). With `OPENRC_NATURAL_LIGHT=off` haze has one colour again and the rest is gone. [Results and pictures](research/dynamic-lighting/phase-c-2026-12-25.md)
+
+**One law for haze.** Everything far away fades into the light of the air behind it, which is the same function that draws the sky near the horizon. Air takes blue light faster than red, so ridges separate by colour. [air.gd](../app/render/world/air.gd) turns the visibility of the sky card into the three rates; green keeps the old one, so nothing becomes visible or hidden by this.
+
+| Your shader | What it does |
+| --- | --- |
+| Lit, without haze of its own | Nothing. [cloud_shade_shaders.gd](../app/render/world/cloud_shade_shaders.gd) adds the haze together with the cloud shade |
+| Writes its own haze, like terrain, ridges and water | Includes [air.gdshaderinc](../app/render/world/air.gdshaderinc) and ends `fragment()` with `OPENRC_AIR(light, through)` |
+| The same, and it writes `EMISSION` | Defines `OPENRC_AIR_GLOWS` before the include, or its glow is lost |
+| Unshaded, such as the sky, the storm or the lamps | Calls the functions of [air_light.gdshaderinc](../app/render/world/air_light.gdshaderinc), or stays as it is |
+
+`OPENRC_AIR` also keeps dark haze at full precision on Compatibility, whose own fog loses a colour channel below 0.000061 ([dark_haze.gdshaderinc](../app/render/world/dark_haze.gdshaderinc)).
+
+**Morning mist** is a layer 12 m thick in the same law. It is thickest at sunrise and gone with the sun at 16°. It is thin for the first 400 m, and an aircraft at 100 m always keeps 90% of its contrast. **Settings → Graphics → Morning mist** has Off, Faint and Normal.
+
+**The last light** ([twilight.gd](../app/render/world/twilight.gd)). A high point sees the sun longer: 1.2° below the horizon at 1,500 m, 3° at 9,000 m. That gives three things from one rule:
+
+- Clouds take the sunlight of their own height, so cirrus stays pink after low clouds have gone grey. The fill on the field follows them.
+- Summits keep a red light after the field is in the shade. It is four times too strong on purpose, because the painted mountains are too dark.
+- Opposite the sunset, the Earth's shadow rises under a pink band.
+
+A closed cloud deck hides all three.
 
 ## Local lights
 

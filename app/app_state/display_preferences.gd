@@ -52,6 +52,9 @@ const SKIN_QUALITIES: Array[String] = ["scene", "low", "medium", "high"]
 const FLAG_ANIMATIONS: Array[String] = ["auto", "static", "basic", "detailed"]
 # SC-BIRD (birds-sky-life plan D2): mirrors scenery/birds/bird_director.gd PREFERENCES (test_birds.gd keeps them equal).
 const BIRD_LEVELS: Array[String] = ["off", "few", "normal", "many"]
+# LGT-33: mirrors render/world/air.gd MIST_CHOICES (test_air.gd keeps them equal).
+const MORNING_MIST_LEVELS: Array[String] = ["off", "light", "full"]
+const NIGHT_VISION_LEVELS: Array[String] = ["off", "light", "full"]
 const PARKED_DETAILS: Array[String] = ["auto", "lightweight", "standard", "detailed"]
 const BALLOON_MODELS: Array[String] = ["off", "auto", "classic", "detailed"]
 const TREE_DETAILS: Array[String] = ["off", "simple", "full"]
@@ -85,6 +88,8 @@ const DEFAULTS := {
 	"parked_detail": "auto",
 	"balloon_model": "auto",
 	"mountain_rainbow": true,
+	"morning_mist": "full",
+	"night_vision": "full",
 	"advanced_glass": true,
 	"runway_meadow": "on",
 	"rc_track": "auto",
@@ -132,7 +137,7 @@ const DEFAULTS := {
 }
 const OPTIONAL_KEYS: Array[String] = [
 	"home_camera_motion",
-	"menu_volume", "master_volume", "window_resolution", "max_fps", "vsync_mode", "msaa_3d", "scene_detail", "scene_lights", "aircraft_detail", "skin_quality", "daylight", "tree_detail", "ground_detail", "flag_animation", "birds", "balloon_model", "mountain_rainbow", "advanced_glass", "parked_enabled", "parked_detail", "runway_meadow", "rc_track", "reconstruction", "render_scale",
+	"menu_volume", "master_volume", "window_resolution", "max_fps", "vsync_mode", "msaa_3d", "scene_detail", "scene_lights", "aircraft_detail", "skin_quality", "daylight", "tree_detail", "ground_detail", "flag_animation", "birds", "balloon_model", "mountain_rainbow", "morning_mist", "night_vision", "advanced_glass", "parked_enabled", "parked_detail", "runway_meadow", "rc_track", "reconstruction", "render_scale",
 	"camera_view", "camera_fov", "camera_auto_zoom", "camera_chase_distance", "camera_sensitivity", "camera_invert_y",
 	"fsr2_sharpness", "nvidia_reflex", "dynamic_resolution_fps",
 	"camera_zoom_law", "camera_horizon_bias", "camera_overhead_smoothing", "camera_magnifier", "camera_sun_afterimage",
@@ -376,7 +381,7 @@ static func recommended_defaults() -> Dictionary:
 ## still equal recommended_defaults() (graphics_profile), so both use this one list. The RC circuit and parked aircraft
 ## are field layout choices and keep their terrain and collision settings when graphics defaults are restored.
 static func graphics_default_keys() -> Array[String]:
-	var keys: Array[String] = ["max_fps", "vsync_mode", "msaa_3d", "scene_detail", "scene_lights", "aircraft_detail", "skin_quality", "daylight", "tree_detail", "ground_detail", "flag_animation", "birds", "balloon_model", "mountain_rainbow", "advanced_glass", "parked_detail",
+	var keys: Array[String] = ["max_fps", "vsync_mode", "msaa_3d", "scene_detail", "scene_lights", "aircraft_detail", "skin_quality", "daylight", "tree_detail", "ground_detail", "flag_animation", "birds", "balloon_model", "mountain_rainbow", "morning_mist", "night_vision", "advanced_glass", "parked_detail",
 		"runway_meadow", "reconstruction", "render_scale", "dynamic_resolution_fps", "fsr2_sharpness", "nvidia_reflex", "aircraft_lighting_quality", "aircraft_lighting_quality_source"]
 	for key: String in SHADOW_FILE_KEYS:
 		keys.append(key)
@@ -477,6 +482,8 @@ static func _load_existing(file_path: String, result: Dictionary, owned_gpu_defa
 	raw.ground_detail = cfg.get_value("graphics", "ground_detail", DEFAULTS.ground_detail)
 	raw.flag_animation = cfg.get_value("graphics", "flag_animation", DEFAULTS.flag_animation)
 	raw.mountain_rainbow = cfg.get_value("graphics", "mountain_rainbow", result.mountain_rainbow)
+	raw.morning_mist = cfg.get_value("graphics", "morning_mist", DEFAULTS.morning_mist)
+	raw.night_vision = cfg.get_value("graphics", "night_vision", DEFAULTS.night_vision)
 	raw.advanced_glass = cfg.get_value("graphics", "advanced_glass", result.advanced_glass)
 	raw.parked_enabled = cfg.get_value("field", "parked_enabled", DEFAULTS.parked_enabled)
 	raw.parked_detail = cfg.get_value("graphics", "parked_detail", DEFAULTS.parked_detail)
@@ -622,6 +629,8 @@ static func _save_locked(file_path: String, checked: Dictionary, owned_gpu_defau
 	cfg.set_value("graphics", "flag_animation", checked.config.flag_animation)
 	cfg.set_value("graphics", "birds", checked.config.birds)
 	cfg.set_value("graphics", "mountain_rainbow", checked.config.mountain_rainbow)
+	cfg.set_value("graphics", "morning_mist", checked.config.morning_mist)
+	cfg.set_value("graphics", "night_vision", checked.config.night_vision)
 	cfg.set_value("graphics", "advanced_glass", checked.config.advanced_glass)
 	cfg.set_value("field", "parked_enabled", checked.config.parked_enabled)
 	cfg.set_value("graphics", "parked_detail", checked.config.parked_detail)
@@ -716,6 +725,12 @@ static func validate(raw: Variant) -> Dictionary:
 	var mountain_rainbow: Variant = raw.get("mountain_rainbow", DEFAULTS.mountain_rainbow)
 	if typeof(mountain_rainbow) != TYPE_BOOL:
 		errors.append("mountain_rainbow must be boolean")
+	var morning_mist: Variant = raw.get("morning_mist", DEFAULTS.morning_mist)
+	if typeof(morning_mist) != TYPE_STRING or morning_mist not in MORNING_MIST_LEVELS:
+		errors.append("morning_mist must be off, light or full")
+	var night_vision: Variant = raw.get("night_vision", DEFAULTS.night_vision)
+	if typeof(night_vision) != TYPE_STRING or night_vision not in NIGHT_VISION_LEVELS:
+		errors.append("night_vision must be off, light or full")
 	var advanced_glass: Variant = raw.get("advanced_glass", DEFAULTS.advanced_glass)
 	if typeof(advanced_glass) != TYPE_BOOL:
 		errors.append("advanced_glass must be boolean")
@@ -793,6 +808,8 @@ static func validate(raw: Variant) -> Dictionary:
 		"parked_detail": parked_detail,
 		"balloon_model": balloon_model,
 		"mountain_rainbow": mountain_rainbow,
+		"morning_mist": morning_mist,
+		"night_vision": night_vision,
 		"advanced_glass": advanced_glass,
 		"runway_meadow": runway_meadow,
 		"rc_track": rc_track,

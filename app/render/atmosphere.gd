@@ -21,6 +21,7 @@ const SkyAppearance := preload("res://render/weather/sky_appearance.gd")
 const CloudTransport := preload("res://render/weather/cloud_transport.gd")
 const SkyState := preload("res://render/world/sky_state.gd")
 const SkyLight := preload("res://render/world/sky_light.gd")
+const Twilight := preload("res://render/world/twilight.gd")
 const SkyMirror := preload("res://render/sun/sky_mirror.gd")
 const SunOptics := preload("res://render/sun/sun_optics.gd")
 const HighGraphics := preload("res://render/high_graphics_profile.gd")
@@ -269,9 +270,11 @@ static func card_light(at: Dictionary = {}) -> Dictionary:
 	var glow: Vector3 = at.get("lobe_lin", Vector3.ZERO)
 	var ambient: Vector3 = at.get("ambient_lin", _ambient_reference())
 	var fill := float(_appearance.ambient_intensity) * _relative_luminance(_under_card(ambient, _appearance.ambient_lin, _ambient_reference()), ambient)
+	var level_fill := fill
 	if natural_light() and at.has("zenith_lin"):
 		fill = _relative_luminance(natural_fill({}, at), ambient)
-	return {sun = card_sun() * _relative_luminance(_appearance.sun_lin, _linear_color(Spec.ATMOSPHERE.sun_color)),
+		level_fill = fill if Twilight.clouds(at, _deck_cover()).sun.y <= 0.0 else _relative_luminance(natural_fill({}, at, false), ambient)
+	return {level_fill = level_fill, sun = card_sun() * _relative_luminance(_appearance.sun_lin, _linear_color(Spec.ATMOSPHERE.sun_color)),
 		fill = fill,
 		sky = _relative_luminance(_profile_haze_linear(haze, _sky_level({}, at) if at.has("zenith_lin") else -1.0) + _profile_glow_linear(glow), haze + glow)}
 
@@ -343,8 +346,8 @@ static func fixed_exposure(lighting: Dictionary = {}) -> float:
 
 
 ## Light on level ground from the sky that is drawn (sky_light.gd), under the selected card. `at` (a SkyState) replaces
-## the current state, so the meter can ask for another moment.
-static func natural_fill(lighting: Dictionary = {}, at: Dictionary = {}) -> Vector3:
+## the current state, so the meter can ask for another moment. Without `by_height` all clouds have the light of one height.
+static func natural_fill(lighting: Dictionary = {}, at: Dictionary = {}, by_height := true) -> Vector3:
 	var now: Dictionary = at if not at.is_empty() else state if _uses_flow_state(lighting) else {}
 	if not now.is_empty() and not _appearance_enabled:
 		return now.ambient_lin # SkyState used the same functions
@@ -364,7 +367,12 @@ static func natural_fill(lighting: Dictionary = {}, at: Dictionary = {}) -> Vect
 	var clear := SkyLight.clear_sky(zenith, haze, glows)
 	if now.is_empty():
 		clear += sun_linear(lighting) * (sun_scatter(lighting) * SkyLight.scatter_share(sun_direction(lighting)))
-	return SkyLight.decks(clear, cloud, _deck_arrays) if _appearance_enabled else SkyLight.classic_deck(clear, cloud)
+	if not _appearance_enabled:
+		return SkyLight.classic_deck(clear, cloud)
+	if not by_height:
+		return SkyLight.decks(clear, cloud, _deck_arrays)
+	var dusk := Twilight.clouds(now, _deck_cover())
+	return SkyLight.decks(clear, cloud, _deck_arrays, func(height_m: float) -> Vector3: return Twilight.cloud_gain(dusk, height_m))
 
 
 ## The fill for a renderer: by direction from the sky's cubemap, or the same light as one flat colour. The cubemap's
@@ -930,6 +938,8 @@ static func apply_haze_uniforms(mat: ShaderMaterial, lighting: Dictionary = {}) 
 	mat.set_shader_parameter("lobe_dir", state.lobe_dir if _uses_flow_state(lighting) else lighting.get("lobe_dir", Vector3(1.0, 0.0, 0.0)))
 	mat.set_shader_parameter("lobe_k", state.lobe_k if _uses_flow_state(lighting) else lighting.get("lobe_k", 8.0))
 	mat.set_shader_parameter("lobe_height", state.lobe_height if _uses_flow_state(lighting) else lighting.get("lobe_height", 1.5708))
+	if mat.shader == RIDGE_SHADER:
+		_light_summits(mat, Twilight.summits(state if _uses_flow_state(lighting) else {}, card_sun()))
 
 
 ## apply_haze_uniforms on each of `materials`, with its values and shadow-lighting source evaluated once: the same
@@ -949,7 +959,10 @@ static func _set_haze_uniforms_all(materials: Array, lighting: Dictionary = {}) 
 	var lobe_height: Variant = state.lobe_height if flow else lighting.get("lobe_height", 1.5708)
 	var tracked := RenderingServer.get_current_rendering_method() == "gl_compatibility"
 	var source := _shadow_material_source(lighting) if tracked else {}
+	var summits := Twilight.summits(state if flow else {}, card_sun())
 	for mat: ShaderMaterial in materials:
+		if mat.shader == RIDGE_SHADER:
+			_light_summits(mat, summits)
 		mat.set_shader_parameter(&"haze_lin", haze)
 		mat.set_shader_parameter(&"sun_dir", dir)
 		mat.set_shader_parameter(&"sun_lin", solar)
@@ -1102,6 +1115,7 @@ static func update_sky_material(mat: ShaderMaterial, lighting: Dictionary = {}) 
 		mat.set_shader_parameter("moon_lin", a.get("moon_lin", Vector3.ZERO))
 		mat.set_shader_parameter("moon_sun_dir", a.get("moon_sun_dir", Vector3.UP))
 		mat.set_shader_parameter("lobe2_lin", Vector3.ZERO)
+		_apply_twilight(mat, {})
 		mat.set_shader_parameter("light1_weight", 1.0)
 		mat.set_shader_parameter("light2_weight", 0.0)
 		mat.set_shader_parameter("moon_aureole_lin", Vector3.ZERO)
@@ -1144,6 +1158,24 @@ static func aureole_aerosol_factor() -> float:
 	return clampf(tau / AUREOLE_KS91_TAU, 0.25, 4.0)
 
 
+## LGT-34: Earth's shadow, and clouds lit by their height. An empty state clears both.
+static func _apply_twilight(mat: ShaderMaterial, now: Dictionary) -> void:
+	var clouds := Twilight.clouds(now, _deck_cover())
+	mat.set_shader_parameter("dusk", Twilight.shadow(now, _deck_cover()))
+	mat.set_shader_parameter("dusk_light", Twilight.light_texture() if clouds.sun.y > 0.0 else null)
+	mat.set_shader_parameter("dusk_sun", clouds.sun)
+	mat.set_shader_parameter("dusk_rest", clouds.rest)
+	mat.set_shader_parameter("dusk_whole", clouds.whole)
+
+
+## LGT-34: the last sunlight on the tops of a ridge.
+static func _light_summits(mat: ShaderMaterial, summits: Dictionary) -> void:
+	mat.set_shader_parameter(&"summit_low", summits.low)
+	mat.set_shader_parameter(&"summit_high", summits.high)
+	mat.set_shader_parameter(&"summit_main", summits.main)
+	mat.set_shader_parameter(&"summit_toward", summits.toward)
+
+
 ## FW-22/61: the time-of-day state's sky uniforms (also called when time flows).
 static func apply_state_to_sky(mat: ShaderMaterial) -> void:
 	mat.set_shader_parameter("zenith_lin", state.zenith_lin)
@@ -1181,6 +1213,7 @@ static func apply_state_to_sky(mat: ShaderMaterial) -> void:
 	mat.set_shader_parameter("lobe2_dir", state.get("sky_lobe2_dir", Vector3(1.0, 0.0, 0.0)))
 	mat.set_shader_parameter("lobe2_k", state.get("sky_lobe2_k", 8.0))
 	mat.set_shader_parameter("lobe2_height", state.get("sky_lobe2_height", 1.5708))
+	_apply_twilight(mat, state)
 	mat.set_shader_parameter("light2_dir", state.get("cloud_light2_dir", Vector3.UP))
 	mat.set_shader_parameter("light1_weight", state.get("cloud_light1_weight", 1.0))
 	mat.set_shader_parameter("light2_weight", state.get("cloud_light2_weight", 0.0))

@@ -196,10 +196,20 @@ static func _collect(node: Node, parent: Transform3D, part: String, tools: Dicti
 			elif modern_pbr and part == "gear":
 				# Preserve which material batches include contact gear without increasing draw surfaces.
 				surface_roles[key] = "gear"
-			(tools[key] as SurfaceTool).append_from(source, surface, transform)
+			var unindexed := source is ArrayMesh and (source as ArrayMesh).surface_get_array_index_len(surface) == 0
+			(tools[key] as SurfaceTool).append_from(_indexed(source, surface) if unindexed else source, 0 if unindexed else surface, transform)
 	for child in node.get_children():
 		var child_part := _child_part(child, part)
 		_collect(child, transform, child_part, tools, materials, surface_roles, order, modern_pbr)
+
+
+## SurfaceTool.append_from silently loses an unindexed surface that follows an indexed one, so give it an index list.
+static func _indexed(source: Mesh, surface: int) -> ArrayMesh:
+	var arrays := source.surface_get_arrays(surface)
+	arrays[Mesh.ARRAY_INDEX] = PackedInt32Array(range((arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()))
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return mesh
 
 
 static func _collect_bounds(node: Node, parent: Transform3D, part: String, out: Dictionary) -> void:

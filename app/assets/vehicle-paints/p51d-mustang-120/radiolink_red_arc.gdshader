@@ -49,9 +49,9 @@ const float LOGO_ASPECT = 158.0 / 1000.0;
 const vec3 WAVE_SOURCE = vec3(0.0, 0.0, -0.6686);
 const vec3 WAVES = vec3(0.592, 0.688, 0.774);
 const vec3 WAVE_WIDTH = vec3(0.017, 0.012, 0.007);
-// White keyline where the red nose cap (spinner and cowl band, ending at spinner back z + 0.1 m)
+// White keyline where the red nose cap (spinner and cowl band, ending at the first cowl joint)
 // meets the charcoal cowl.
-const vec2 KEYLINE_Z = vec2(-0.3987, -0.3957);
+const vec2 KEYLINE_Z = vec2(-0.4412, -0.4382);
 // The sweep: lower edge rises from the last wave under the canopy, then stays above the hero logo;
 // its width grows aft of the canopy until it covers the spine and runs into the red fin.
 const vec3 SWEEP_LOW = vec3(-0.050, 0.080, 0.112); // y at the wave, above the logo (rising 0.022 to z 1.3), tail

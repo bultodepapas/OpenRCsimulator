@@ -7,6 +7,7 @@ extends RefCounted
 const ZENITH_TINT := Vector3(0.20, 0.36, 0.72)
 const HAZE_TINT := Vector3(0.62, 0.65, 0.74)
 const CLOUD_TINT := Vector3(0.80, 0.83, 0.90)
+const SHADE_TINT := Vector3(0.50, 0.62, 0.95) # skylight on a cloud that the sun has left
 
 
 static func weight(elevation_deg: float) -> float:

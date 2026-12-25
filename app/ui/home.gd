@@ -3034,6 +3034,7 @@ func _update_weather_text() -> void:
 	if compact and time_of_day == "winter_noon": time_brief = tr("Winter noon")
 	if compact and time_of_day == "night": time_brief = tr("Full moon")
 	if compact and time_of_day == "moonrise": time_brief = tr("Moonrise") # FW-MOON-11
+	if compact and time_of_day == "daybreak": time_brief = tr("Sunrise") # LGT-36
 	if compact and time_of_day == "night_dark": time_brief = tr("New moon")
 	if lighting_config.mode == "astronomical": time_brief = TimeOfDay.format_time(int(lighting_config.local_seconds))
 	# UI-40q: one line per quick choice where the rail is wide, like "Landscape: …"; two in the compact two-column grid.

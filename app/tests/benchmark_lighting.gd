@@ -12,11 +12,8 @@ const Flight := preload("res://main.gd")
 const Conditions := preload("res://render/world/conditions.gd")
 const World := preload("res://render/world/world.gd")
 const PRESETS := {day = "", noon = "noon", night = "night", night_dark = "night_dark", golden_hour = "golden_hour", blue_hour = "blue_hour"}
-## LGT-18: haze at full precision, drawn on Compatibility only. Without it the haze shaders write plain FOG.
-const DARK_HAZE := "#include \"res://render/world/dark_haze.gdshaderinc\""
-const PLAIN_HAZE := "vec4 haze_fog(vec3 haze, float amount, inout vec3 emission) { return vec4(haze, amount); }"
 ## The full picture is measured before and after every part, so a slow drift of the GPU clock cancels out.
-const PARTS := ["sun_shadows", "sky", "local_lights", "occlusion", "dark_haze", "all_off"]
+const PARTS := ["sun_shadows", "sky", "local_lights", "occlusion", "night_eyes", "all_off"]
 const WARM_UP_MS := 4000
 const SETTLE_FRAMES := 30
 ## Largest accepted spread between the full pictures. Above it the machine was not steady and the table is not valid.
@@ -81,6 +78,7 @@ func _time(time: String) -> Dictionary:
 	if not Atmosphere.state.is_empty():
 		World._adapt_clock = -1.0
 		World.adapt(flight._env, pose.pos, 0.0, flight._camera)
+		World.NightEyes.follow(flight._env)
 	var env: Environment = flight._env
 	var lamps: Array[Node] = flight.find_children("*", "OmniLight3D", true, false) + flight.find_children("*", "SpotLight3D", true, false)
 	lamps = lamps.filter(func(lamp: Node) -> bool: return (lamp as Light3D).is_visible_in_tree())
@@ -89,9 +87,9 @@ func _time(time: String) -> Dictionary:
 	while Time.get_ticks_msec() < until:
 		await RenderingServer.frame_post_draw
 	var full := PackedFloat64Array([await _gpu_ms()])
-	var hazes := _dark_hazes(flight)
 	for part: String in PARTS:
-		if part == "dark_haze" and (hazes.is_empty() or report_method() != "gl_compatibility"):
+		var eyes := env.adjustment_enabled
+		if part == "night_eyes" and not eyes:
 			out.cost_ms[part] = 0.0
 			continue
 		var all := part == "all_off"
@@ -107,16 +105,13 @@ func _time(time: String) -> Dictionary:
 		if all or part == "local_lights":
 			for lamp: Light3D in lamps:
 				lamp.visible = false
-		if part == "dark_haze":
-			for shader: Shader in hazes:
-				shader.code = str(hazes[shader]).replace(DARK_HAZE, PLAIN_HAZE).replace("EMISSION = glow;", "")
+		if all or part == "night_eyes":
+			env.adjustment_enabled = false
 		var without := await _gpu_ms()
-		if part == "dark_haze":
-			for shader: Shader in hazes:
-				shader.code = hazes[shader]
 		flight._sun.shadow_enabled = shadow
 		env.background_mode = background
 		env.ssao_enabled = occlusion
+		env.adjustment_enabled = eyes
 		for lamp: Light3D in lamps:
 			lamp.visible = true
 		full.append(await _gpu_ms())
@@ -132,26 +127,6 @@ func _time(time: String) -> Dictionary:
 	for part: String in PARTS:
 		line += " | %s %.2f" % [part, out.cost_ms[part]]
 	print(line)
-	return out
-
-
-static func report_method() -> String:
-	return RenderingServer.get_current_rendering_method()
-
-
-## Shader -> its code, for every haze shader in the scene.
-static func _dark_hazes(scene: Node) -> Dictionary:
-	var out := {}
-	for node: Node in scene.find_children("*", "GeometryInstance3D", true, false):
-		var materials: Array = [(node as GeometryInstance3D).material_override]
-		var mesh: Mesh = (node as MeshInstance3D).mesh if node is MeshInstance3D else \
-			(node as MultiMeshInstance3D).multimesh.mesh if node is MultiMeshInstance3D and (node as MultiMeshInstance3D).multimesh != null else null
-		if mesh != null:
-			for surface in mesh.get_surface_count():
-				materials.append((node as MeshInstance3D).get_active_material(surface) if node is MeshInstance3D else mesh.surface_get_material(surface))
-		for material: Material in materials:
-			if material is ShaderMaterial and (material as ShaderMaterial).shader != null and (material as ShaderMaterial).shader.code.contains(DARK_HAZE):
-				out[(material as ShaderMaterial).shader] = (material as ShaderMaterial).shader.code
 	return out
 
 
