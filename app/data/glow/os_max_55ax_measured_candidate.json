@@ -1,0 +1,454 @@
+{
+  "format": "openrc-glow-engine v1",
+  "id": "os_max_55ax_measured_candidate",
+  "manufacturer": "O.S. Engines",
+  "model": "MAX-55AX (muffler, 46AX-shaped curve)",
+  "family": "glow_2t",
+  "status": "candidate",
+  "feed": "naturally_aspirated",
+  "oil_model": "inert",
+  "parameters": {
+    "displacement_m3": {
+      "value": 8.93e-06,
+      "unit": "m3",
+      "kind": "derived",
+      "source": "https://www.os-engines.co.jp/english/line_up/engine/air/aircraft/catalog/15612.htm; cc × 1e-6 -> m3"
+    },
+    "bore_m": {
+      "value": 0.023,
+      "unit": "m",
+      "kind": "manual",
+      "source": "https://www.os-engines.co.jp/english/line_up/engine/air/aircraft/catalog/15610.htm; manufacturer bore specification converted from mm to m"
+    },
+    "stroke_m": {
+      "value": 0.0215,
+      "unit": "m",
+      "kind": "manual",
+      "source": "https://www.os-engines.co.jp/english/line_up/engine/air/aircraft/catalog/15610.htm; manufacturer stroke specification converted from mm to m"
+    },
+    "rod_to_crank_radius_ratio": {
+      "value": 3.5,
+      "unit": "1",
+      "kind": "estimated",
+      "source": "NITRO-03 explicit unmeasured slider-crank geometry estimate; connecting-rod length / crank radius = 3.5; matched internal dimension unavailable"
+    },
+    "reciprocating_mass_kg": {
+      "value": 0.010100000000000001,
+      "unit": "kg",
+      "kind": "estimated",
+      "source": "NITRO-03 explicit unmeasured equivalent-mass estimate: 2.5% of manufacturer dry engine mass (404 g); 1–5% sensitivity retained in vibration evidence; no matched component measurement; https://www.os-engines.co.jp/english/line_up/engine/air/aircraft/catalog/15610.htm"
+    },
+    "mechanical_torque_nm": {
+      "value": [
+        [
+          0.0,
+          0.008
+        ],
+        [
+          2000.0,
+          0.012
+        ],
+        [
+          4000.0,
+          0.016
+        ],
+        [
+          7900.0,
+          0.023799999999999998
+        ],
+        [
+          9800.0,
+          0.0276
+        ],
+        [
+          11200.0,
+          0.0304
+        ],
+        [
+          13200.0,
+          0.0344
+        ],
+        [
+          15350.0,
+          0.0387
+        ],
+        [
+          17200.0,
+          0.04239999999999999
+        ],
+        [
+          20500.0,
+          0.049
+        ],
+        [
+          24000.0,
+          0.056
+        ],
+        [
+          32000.0,
+          0.07200000000000001
+        ]
+      ],
+      "unit": "rpm, N·m",
+      "kind": "estimated",
+      "source": "NITRO-01 candidate assumption; unmeasured and not physically validated"
+    },
+    "combustion_efficiency": {
+      "value": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          0.5,
+          0.5
+        ],
+        [
+          0.8,
+          0.9
+        ],
+        [
+          1.0,
+          0.98
+        ],
+        [
+          1.15,
+          1.0
+        ],
+        [
+          1.6,
+          0.85
+        ],
+        [
+          2.5,
+          0.2
+        ],
+        [
+          3.0,
+          0.0
+        ],
+        [
+          20.0,
+          0.0
+        ]
+      ],
+      "unit": "1, 1",
+      "kind": "estimated",
+      "source": "NITRO-01 candidate assumption; unmeasured and not physically validated"
+    },
+    "delivery_ratio": {
+      "value": [
+        [
+          0.0,
+          0.45
+        ],
+        [
+          2000.0,
+          0.55
+        ],
+        [
+          4000.0,
+          0.66
+        ],
+        [
+          7900.0,
+          0.845
+        ],
+        [
+          9800.0,
+          0.94
+        ],
+        [
+          11200.0,
+          0.978
+        ],
+        [
+          13200.0,
+          1.0186666666666666
+        ],
+        [
+          15350.0,
+          1.0043333333333333
+        ],
+        [
+          17200.0,
+          0.9526666666666667
+        ],
+        [
+          20500.0,
+          0.8375
+        ],
+        [
+          24000.0,
+          0.75
+        ],
+        [
+          32000.0,
+          0.6
+        ]
+      ],
+      "unit": "rpm, 1",
+      "kind": "estimated",
+      "source": "NITRO-01 candidate assumption; unmeasured and not physically validated"
+    },
+    "trapping_efficiency": {
+      "value": [
+        [
+          0.0,
+          0.6
+        ],
+        [
+          2000.0,
+          0.65
+        ],
+        [
+          4000.0,
+          0.7
+        ],
+        [
+          7900.0,
+          0.746
+        ],
+        [
+          9800.0,
+          0.7586666666666667
+        ],
+        [
+          11200.0,
+          0.76
+        ],
+        [
+          13200.0,
+          0.7586666666666667
+        ],
+        [
+          15350.0,
+          0.7443333333333333
+        ],
+        [
+          17200.0,
+          0.716
+        ],
+        [
+          20500.0,
+          0.655
+        ],
+        [
+          24000.0,
+          0.62
+        ],
+        [
+          32000.0,
+          0.55
+        ]
+      ],
+      "unit": "rpm, 1",
+      "kind": "estimated",
+      "source": "NITRO-01 candidate assumption; unmeasured and not physically validated"
+    },
+    "scavenge_pressure_pa": {
+      "value": [
+        [
+          0.0,
+          2000.0
+        ],
+        [
+          2000.0,
+          2800.0
+        ],
+        [
+          4000.0,
+          3600.0
+        ],
+        [
+          7900.0,
+          5160.0
+        ],
+        [
+          9800.0,
+          5920.0
+        ],
+        [
+          11200.0,
+          6480.0
+        ],
+        [
+          13200.0,
+          7280.0
+        ],
+        [
+          15350.0,
+          8140.0
+        ],
+        [
+          17200.0,
+          8880.0
+        ],
+        [
+          20500.0,
+          10200.0
+        ],
+        [
+          24000.0,
+          11600.0
+        ],
+        [
+          32000.0,
+          14800.0
+        ]
+      ],
+      "unit": "rpm, Pa",
+      "kind": "estimated",
+      "source": "NITRO-01 candidate assumption; unmeasured and not physically validated"
+    },
+    "indicated_efficiency": {
+      "value": [
+        [
+          0.0,
+          0.006001180953593152
+        ],
+        [
+          2000.0,
+          0.09485086252310528
+        ],
+        [
+          4000.0,
+          0.12071321910330185
+        ],
+        [
+          7900.0,
+          0.18516303890834326
+        ],
+        [
+          9800.0,
+          0.19504320333803268
+        ],
+        [
+          11200.0,
+          0.18606514409151687
+        ],
+        [
+          13200.0,
+          0.17829057842354856
+        ],
+        [
+          15350.0,
+          0.1598958958506315
+        ],
+        [
+          17200.0,
+          0.15572367791243089
+        ],
+        [
+          20500.0,
+          0.15405053409578098
+        ],
+        [
+          24000.0,
+          0.0
+        ],
+        [
+          32000.0,
+          0.0
+        ]
+      ],
+      "unit": "rpm, 1",
+      "kind": "derived",
+      "source": "build_profiles.py glow-Stik thrust trial 2026-12-25: full-throttle brake torque from os_46ax (man-2004-10) times 1.1297, the factor that turns an APC 12x7 at the 10,330 rpm O.S. measured on a 55AX; candidate estimate up to 4,000 rpm and windmill knots unchanged; the maker's rated power is a bare-engine figure this curve does not reach"
+    }
+  },
+  "fuel": {
+    "nitromethane_volume_fraction": {
+      "value": 0.1,
+      "unit": "1",
+      "kind": "borrowed",
+      "source": "https://doi.org/10.2514/6.2016-5011, Table 1; oil-inert lower bound, 25 degC"
+    },
+    "lubricant_volume_fraction": {
+      "value": 0.18,
+      "unit": "1",
+      "kind": "borrowed",
+      "source": "https://doi.org/10.2514/6.2016-5011, Table 1; oil-inert lower bound, 25 degC"
+    },
+    "methanol_density_kg_m3": {
+      "value": 792.0,
+      "unit": "kg/m3",
+      "kind": "borrowed",
+      "source": "https://doi.org/10.2514/6.2016-5011, Table 1; oil-inert lower bound, 25 degC"
+    },
+    "nitromethane_density_kg_m3": {
+      "value": 1137.0,
+      "unit": "kg/m3",
+      "kind": "borrowed",
+      "source": "https://doi.org/10.2514/6.2016-5011, Table 1; oil-inert lower bound, 25 degC"
+    },
+    "lubricant_density_kg_m3": {
+      "value": 961.0,
+      "unit": "kg/m3",
+      "kind": "borrowed",
+      "source": "https://doi.org/10.2514/6.2016-5011, Table 1; oil-inert lower bound, 25 degC"
+    },
+    "methanol_lhv_j_kg": {
+      "value": 20000000.0,
+      "unit": "J/kg",
+      "kind": "borrowed",
+      "source": "https://doi.org/10.2514/6.2016-5011, Table 1; oil-inert lower bound, 25 degC"
+    },
+    "nitromethane_lhv_j_kg": {
+      "value": 11300000.0,
+      "unit": "J/kg",
+      "kind": "borrowed",
+      "source": "https://doi.org/10.2514/6.2016-5011, Table 1; oil-inert lower bound, 25 degC"
+    },
+    "methanol_stoich_air_fuel_ratio": {
+      "value": 6.429,
+      "unit": "1",
+      "kind": "borrowed",
+      "source": "https://doi.org/10.2514/6.2016-5011, Table 1; oil-inert lower bound, 25 degC"
+    },
+    "nitromethane_stoich_air_fuel_ratio": {
+      "value": 1.687,
+      "unit": "1",
+      "kind": "borrowed",
+      "source": "https://doi.org/10.2514/6.2016-5011, Table 1; oil-inert lower bound, 25 degC"
+    }
+  },
+  "operation": {
+    "max_rpm": {
+      "value": 32000.0,
+      "unit": "rpm",
+      "kind": "estimated",
+      "source": "NITRO-01 candidate assumption; unmeasured and not physically validated"
+    },
+    "rated_rpm": {
+      "value": 16000.0,
+      "unit": "rpm",
+      "kind": "manual",
+      "source": "https://www.os-engines.co.jp/english/line_up/engine/air/aircraft/catalog/15612.htm"
+    },
+    "rated_power_w": {
+      "value": 1250.347875,
+      "unit": "W",
+      "kind": "derived",
+      "source": "https://www.os-engines.co.jp/english/line_up/engine/air/aircraft/catalog/15612.htm; metric PS × 735.49875 W/PS"
+    },
+    "reference_dry_density_kg_m3": {
+      "value": 1.225,
+      "unit": "kg/m3",
+      "kind": "estimated",
+      "source": "NITRO-01 candidate assumption; unmeasured and not physically validated"
+    },
+    "nominal_mixture": {
+      "value": 1.15,
+      "unit": "1",
+      "kind": "estimated",
+      "source": "NITRO-01 candidate assumption; unmeasured and not physically validated"
+    },
+    "recommended_max_rpm": {
+      "value": 17000.0,
+      "unit": "rpm",
+      "kind": "manual",
+      "source": "https://www.os-engines.co.jp/english/line_up/engine/air/aircraft/catalog/15612.htm"
+    }
+  }
+}

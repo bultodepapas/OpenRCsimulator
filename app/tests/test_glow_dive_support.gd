@@ -11,10 +11,10 @@ const Catalog := preload("res://app_state/aircraft_catalog.gd")
 const M := preload("res://physics/math3d.gd")
 const RB := preload("res://physics/rigid_body.gd")
 
-# The Stik's symmetric-section 12x6 still dives past the former 20,000 rpm support. Since EX-14f the Extra's cambered
-# 12x6 absorbs more power and peaks below it, so for the Extra the dive checks no fault and an overspeed past the
-# 17,000 rpm practical limit.
-const AIRCRAFT := {"gp-extra-300s-60": 17000.0, "stik-glow-61fx-2t": 20000.0}
+# Since EX-14f the Extra's cambered 12x6 absorbs more power and peaks below the former 20,000 rpm support, so its dive
+# checks no fault and an overspeed past the 17,000 rpm practical limit. Since the 2026-12-25 glow-Stik trial the Stik has
+# the same section and a measured engine curve: it peaks near 15,700 rpm, and the floor only proves a powered dive.
+const AIRCRAFT := {"gp-extra-300s-60": 17000.0, "stik-glow-61fx-2t": 15000.0}
 const MIN_SPEED := {"stik-glow-55ax-2t": 41.0, "stik-glow-fs64v-4t": 34.0} # others 45 m/s
 const ENTRY_SPEED := {"stik-glow-fs64v-4t": 25.0} # others 30 m/s; the FS-64V cannot hold level flight there
 const DIVE_PITCH_DEG := -80.0

@@ -2,7 +2,7 @@
 import math
 import unittest
 
-from build_profiles import ENGINES, INSTALLED, SPEC, blend, candidate, installed, outputs, schema
+from build_profiles import ENGINES, INSTALLED, MEASURED_CURVE, SPEC, blend, candidate, installed, outputs, schema
 
 
 class ProfileGenerationTests(unittest.TestCase):
@@ -76,7 +76,7 @@ class ProfileGenerationTests(unittest.TestCase):
             self.assertEqual(p['status'],'candidate')
             self.assertEqual(p['parameters']['mechanical_torque_nm']['kind'],'estimated')
             self.assertIn('ONLY rated-power knot',p['parameters']['indicated_efficiency']['source'])
-        self.assertEqual(len(outputs()),2+len(ENGINES)+len(INSTALLED))
+        self.assertEqual(len(outputs()),2+len(ENGINES)+len(INSTALLED)+len(MEASURED_CURVE))
 
     def test_installed_61fx_changes_only_delivery_and_meets_its_anchor(self):
         # NITRO-61FX-R2: independent reconstruction (not the calibration report) of the anchored brake torque.

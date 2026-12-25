@@ -114,6 +114,21 @@ INSTALLED = {
                       'torque through a geared motor (extra friction); references/rc-throttle-power/'),
     ),
 }
+# Glow-Stik thrust trial 2026-12-25: full-throttle torque taken from published dynamometer curves with the stock muffler
+# (reference/published_bench_tests.json). Only indicated_efficiency changes (plus the other tables resampled on the new
+# knots), so the carburettor sizing and the idle region stay those of the bare candidate.
+# The 55AX has no torque test. It gets the 46AX curve times `scale`. 1.1297 makes the static balance on the APC 12x7 with
+# the cambered section turn the 10,330 rpm that O.S. measured on that engine and propeller (NITRO-2T dossier);
+# test_glow_stik_trial.py re-solves it. The displacement ratio 1.1987 would give 10,626 rpm; the ratio of the two maker
+# ratings is 1.0303.
+AX46_TORQUE = ('os_46ax', [7900., 9800., 11200., 13200., 15350., 17200., 20500.])
+MEASURED_CURVE = {
+    'os_max_55ax_measured_candidate': dict(base='os_max_55ax_candidate', model='MAX-55AX (muffler, 46AX-shaped curve)',
+        scale=1.1297, own=None),
+    'os_max_61fx_measured_candidate': dict(base='os_max_61fx_candidate', model='MAX-61FX (muffler, measured curve)',
+        scale=None, own=('os_61fx', [9250., 10450., 11750., 13000.])),
+}
+LOW_KNOTS = [0., 2000., 4000.]  # below the measured range the candidate's estimated torque stays, so idle is unchanged
 ENGINES = ['os_max_55ax_candidate', 'os_fs_64v_candidate', 'os_max_61fx_candidate']
 
 
@@ -242,6 +257,55 @@ def installed(engine):
     return p
 
 
+def dynamometer(engine, rpm):
+    """Published torque in N m, corrected to standard air by the test's own factor."""
+    test = json.loads((ROOT/'research/glow-engines/reference/published_bench_tests.json').read_text(encoding='utf-8'))['dynamometer'][engine]
+    return linear(test['torque_oz_in'], rpm)*.00706155*test['bhp_correction'], test['source']
+
+
+def linear(table, x):
+    for (x0, y0), (x1, y1) in zip(table, table[1:]):
+        if x0 <= x <= x1:
+            return y0+(y1-y0)*(x-x0)/(x1-x0)
+    raise ValueError('%s is outside the table' % x)
+
+
+def measured(engine, scale=None):
+    """A bare candidate whose full-throttle torque follows a published dynamometer curve."""
+    from calibration_report import evaluate
+    spec = MEASURED_CURVE[engine]
+    base = candidate(spec['base'])
+    shape, shape_rpm = AX46_TORQUE
+    torque = {r: evaluate(base, r)['brake_shaft_torque_nm'] if r else 0. for r in LOW_KNOTS}
+    if spec['own']:
+        own, own_rpm = spec['own']
+        torque |= {r: dynamometer(own, r)[0] for r in own_rpm}
+        # Beyond its last trusted point (13,000 rpm) the engine follows the fall of the 46AX curve.
+        scale = torque[own_rpm[-1]]/dynamometer(shape, own_rpm[-1])[0]
+        torque |= {r: scale*dynamometer(shape, r)[0] for r in shape_rpm if r > own_rpm[-1]+500.}
+        origin = '%s at %s rpm; above that the os_46ax curve (man-2004-10) times %.4f' % (dynamometer(own, own_rpm[0])[1], '/'.join('%.0f' % r for r in own_rpm), scale)
+    else:
+        scale = spec['scale'] if scale is None else scale
+        torque |= {r: scale*dynamometer(shape, r)[0] for r in shape_rpm}
+        origin = 'os_46ax (%s) times %.4f, the factor that turns an APC 12x7 at the 10,330 rpm O.S. measured on a 55AX' % (dynamometer(shape, 9800.)[1], scale)
+    rpm = sorted(torque)+WINDMILL_RPM
+    p = json.loads(json.dumps(base))
+    par = p['parameters']
+    for key in ['mechanical_torque_nm', 'delivery_ratio', 'trapping_efficiency', 'scavenge_pressure_pa']:
+        par[key]['value'] = [[r, linear(par[key]['value'], r)] for r in rpm]
+    par['indicated_efficiency']['value'] = [[r, 1.] for r in rpm]
+    unit = {r: evaluate(p, r) for r in rpm if r}
+    # Brake torque is linear in the indicated efficiency, so each knot inverts directly.
+    eta = [[r, 0. if r in WINDMILL_RPM else (torque[r]+unit[r]['mechanical_torque_nm']+unit[r]['pumping_torque_nm'])/unit[r]['indicated_torque_nm']
+            if r else par_zero] for r, par_zero in [(r, base['parameters']['indicated_efficiency']['value'][0][1]) for r in rpm]]
+    assert all(0. <= e <= 1. for _, e in eta)
+    p['id'], p['model'] = engine, spec['model']
+    par['indicated_efficiency'] = quantity(eta, SPEC['common']['indicated_efficiency'], 'derived',
+        'build_profiles.py glow-Stik thrust trial 2026-12-25: full-throttle brake torque from '+origin+'; candidate estimate up to '
+        '4,000 rpm and windmill knots unchanged; the maker\'s rated power is a bare-engine figure this curve does not reach')
+    return p
+
+
 def quantity_schema(rule):
     num = dict(type='number', maximum=rule['maximum'])
     num['exclusiveMinimum' if rule['positive'] else 'minimum'] = rule['minimum']
@@ -280,7 +344,8 @@ def schema():
 def outputs():
     return {'profile_contract.json': SPEC, 'openrc-glow-engine-v1.schema.json': schema(),
             **{engine+'.json':candidate(engine) for engine in ENGINES},
-            **{engine+'.json':installed(engine) for engine in INSTALLED}}
+            **{engine+'.json':installed(engine) for engine in INSTALLED},
+            **{engine+'.json':measured(engine) for engine in MEASURED_CURVE}}
 
 
 def main():

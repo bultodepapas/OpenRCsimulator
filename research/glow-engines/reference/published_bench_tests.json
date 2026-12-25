@@ -63,5 +63,17 @@
     "source": "UIUC Propeller Data Site volume 1, static runs, highest-rpm row (about 6,000-6,500 rpm)",
     "APC 10x7": 0.0543, "APC 11x5": 0.0387, "APC 11x6": 0.0468, "APC 11x7": 0.0538, "APC 11x8": 0.0583,
     "Graupner 11x6": 0.0416, "Graupner 11x7": 0.0481, "MA Scimitar 9x6": 0.0469, "MA Scimitar 11x6": 0.0387
+  },
+  "uiuc_advance": {
+    "source": "UIUC Propeller Data Site volume 1 (https://m-selig.ae.illinois.edu/props/volume-1/data/), APC Sport. Rows are [J, CT, CP]: J = 0 from the last static row, then every fourth row of the run near 6,000 rpm with CT above 0.02. The blade section is fitted to the 11x6 only; the other three check it.",
+    "files": {"apcsp_11x5_static_rd0496.txt": "e555dec99e6c710dffa01c1233dec586cdcebc9d0f2da367d669f11f76df8eff", "apcsp_11x5_rd0501_6002.txt": "ee0e6c0f848460ecd515776076942eed75c5a79d3a60678fdb98a077d90e5456", "apcsp_11x6_static_rd0488.txt": "911866f1c55bb115f3fef2202fb73a8e0ecf271746d71e7a0c773b7f11cd33f9", "apcsp_11x6_rd0495_6000.txt": "987b12684c447d4cb6ec8c6f7a1dc7664daad8e26a95e66047c39c95de52f802", "apcsp_11x7_static_kt0473.txt": "7919e647c5bf478722560041466acfc87548a1d354db1cba710de75536eaf2f3", "apcsp_11x7_jb0480_6002.txt": "fe20ed74cd19a85e3d289ee2e532a2c72ba17e0866a8e263242402f864e0816e", "apcsp_11x8_static_pg0616.txt": "c243db26faf31b6e4dae34ad237fbb42ab0dcac99ed70ec9936b044a31c75e03", "apcsp_11x8_pg0623_6011.txt": "e0a3bcdad58bf6a691ea4a82911096303149a1eca1250bf05592b787ca5772f6"},
+    "APC 11x5": [[0.0, 0.1025, 0.0387], [0.087, 0.0976, 0.0402], [0.173, 0.0897, 0.041], [0.265, 0.0781, 0.0407], [0.35, 0.0621, 0.0373], [0.436, 0.045, 0.0315]],
+    "APC 11x6": [[0.0, 0.1129, 0.0468], [0.373, 0.0796, 0.0489], [0.457, 0.0633, 0.0442], [0.55, 0.0437, 0.036], [0.634, 0.0271, 0.0278]],
+    "APC 11x7": [[0.0, 0.1204, 0.0538], [0.373, 0.0933, 0.058], [0.462, 0.0803, 0.0558], [0.549, 0.0629, 0.0496], [0.638, 0.0432, 0.0399], [0.723, 0.0267, 0.0307]],
+    "APC 11x8": [[0.0, 0.1239, 0.0583], [0.371, 0.1022, 0.0643], [0.457, 0.0914, 0.0635], [0.551, 0.0764, 0.0597], [0.633, 0.059, 0.0518], [0.719, 0.0416, 0.0422], [0.806, 0.0238, 0.0307]]
+  },
+  "propeller_rig": {
+    "source": "Richard Glassock, Design, Modelling and Measurement of Hybrid Powerplant for UAVs, QUT master's thesis 2012, tables 8-1 and 8-7 (https://eprints.qut.edu.au/61052/). O.S. FX 10 cc with its standard exhaust and a 12x6 of unstated make, geared motor attached, in a 450 mm square tunnel. The tunnel is small for a 305 mm propeller and the rig reports up to 93 % propeller efficiency, so its thrust reads high.",
+    "os_fx_10cc_12x6": {"static": {"rpm": 10791, "thrust_n": 41.6}, "30_mps": {"rpm": 11000, "thrust_n": 16.5, "torque_nm": 0.617}}
   }
 }

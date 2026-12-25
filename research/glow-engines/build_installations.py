@@ -369,11 +369,11 @@ def outputs():
         for suffix,diameter,pitch in [('',12 if two else 14,7 if two else 6),('_apc_13x6',13,6)]:
             # Glow-Stik thrust trial 2026-12-25: measured blade section and full-throttle curve for the 2T; the 4T keeps its own.
             install=installation(two,diameter,pitch,section=apc_sport_section(diameter) if two else None,
-                                 profile_id=None)
+                                 profile_id='os_max_55ax_measured_candidate' if two else None)
             out[ROOT/'app/data/glow'/('stik_'+tag+suffix+'.json')]=install
             out[ROOT/'app/data/aircraft'/('stik_glow_'+tag+suffix+'.json')]=aircraft(two,install,suffix)
     # NITRO-61FX: the default Stik's own engine on its own APC 12x6 (docs/research/glow-engines/NITRO-61FX).
-    install=installation(True,12,6,fx61=True,section=apc_sport_section(12))
+    install=installation(True,12,6,fx61=True,section=apc_sport_section(12),profile_id='os_max_61fx_measured_candidate')
     out[ROOT/'app/data/glow'/'stik_61fx_2t.json']=install
     out[ROOT/'app/data/aircraft'/'stik_glow_61fx_2t.json']=aircraft(True,install,'',fx61=True)
     # The Extra uses the same MAX-61FX candidate and 12x6 prop diameter, but

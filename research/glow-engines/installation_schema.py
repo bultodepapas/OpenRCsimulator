@@ -15,11 +15,11 @@ SCHEMA_PATH = ROOT / "app" / "data" / "schema" / "glow-installation-v2.schema.js
 GLOW_DATA_DIRECTORY = ROOT / "app" / "data" / "glow"
 INSTALLATION_FILES = sorted([*GLOW_DATA_DIRECTORY.glob("stik_*.json"), *GLOW_DATA_DIRECTORY.glob("extra_*.json")])
 EXPECTED_INSTALLATIONS = {
-    "stik_55ax_2t.json": ("glow_2t", "os_max_55ax_candidate"),
-    "stik_55ax_2t_apc_13x6.json": ("glow_2t", "os_max_55ax_candidate"),
+    "stik_55ax_2t.json": ("glow_2t", "os_max_55ax_measured_candidate"),
+    "stik_55ax_2t_apc_13x6.json": ("glow_2t", "os_max_55ax_measured_candidate"),
     "stik_fs64v_4t.json": ("glow_4t", "os_fs_64v_candidate"),
     "stik_fs64v_4t_apc_13x6.json": ("glow_4t", "os_fs_64v_candidate"),
-    "stik_61fx_2t.json": ("glow_2t", "os_max_61fx_candidate"),
+    "stik_61fx_2t.json": ("glow_2t", "os_max_61fx_measured_candidate"),
     "extra_61fx_2t.json": ("glow_2t", "os_max_61fx_installed_candidate"),  # EX-14g: Pitts muffler, NITRO-61FX-R2
 }
 KINDS = ["manual", "measured", "borrowed", "estimated", "derived"]

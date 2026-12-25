@@ -93,6 +93,8 @@ def main():
     for name in ("stik_55ax_2t", "stik_55ax_2t_apc_13x6", "stik_61fx_2t", "extra_61fx_2t"):
         rpm, thrust, diameter = static_point(name, 1.0)
         print(f"  model {name:22} {rpm:6.0f} {thrust:5.1f} {coefficient(thrust, rpm, diameter):.3f}")
+    rig = DATA["propeller_rig"]["os_fx_10cc_12x6"]["30_mps"]
+    print("O.S. FX 10 cc with a 12x6 at 30 m/s: %d rpm, %.1f N on the Glassock rig (reads high)" % (rig["rpm"], rig["thrust_n"]))
     print("Stick: rpm and thrust as a share of full throttle, 65AX with APC 12x7 measured, 55AX Stik with 12x7 model")
     full = stand["apc_12x7_by_stick"][-1]
     top = static_point("stik_55ax_2t", 1.0)
