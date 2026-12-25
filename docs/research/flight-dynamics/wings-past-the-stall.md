@@ -1,6 +1,6 @@
 # Wings past the stall, up to 90°
 
-2026-12-25. Two wind tunnels measured whole wings through 90° near the Reynolds number of the models. Both show **more force than our flat-plate law**, most of all between 25° and 50°. One of them also measured biplanes. Nothing in the simulator has changed.
+2026-12-25. Two wind tunnels measured whole wings through 90° near the Reynolds number of the models. Both show **more force than our flat-plate law**, most of all between 25° and 50°. One of them also measured biplanes. The [Big Gasser](../big-gasser/2026-12-25-post-stall-trial.md) flies the measured wing since 2026-12-25; every other airplane is as described here.
 
 [post_stall_wings.py](../../../research/aero/post_stall_wings.py) holds the transcribed tables and prints this comparison.
 

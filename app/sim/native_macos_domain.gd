@@ -29,13 +29,13 @@ const WEATHER_IDS := ["calm", "steady", "crosswind", "gusty", "updraft", "turbul
 # Exact aircraft bytes for the screened stock fleet. Unknown modes and future catalog entries fail closed.
 const AIRCRAFT := {
 	"jensen-das-ugly-stik-60": {"ideal": ["res://data/aircraft/jensen_ugly_stik_60.json", "6fe43754d02732cba69e1de33cd013ec36e36ba2a86818d2a429c97244fc62f5"]},
-	"stik-glow-61fx-2t": {"ideal": ["res://data/aircraft/stik_glow_61fx_2t.json", "6fcd0ffd19e76aaf70ad31eb4b7a7473cc0aa8537e12ccbc64916c2238ac3570"]},
-	"stik-glow-55ax-2t": {"ideal": ["res://data/aircraft/stik_glow_55ax_2t.json", "0cedc1f81009cdd422e03277fc32a158647b63ed0516b00f79a806803afc334a"]},
+	"stik-glow-61fx-2t": {"ideal": ["res://data/aircraft/stik_glow_61fx_2t.json", "ae067bd59a2e519933296669080686e345bac98830f2cdc7409fec91c23dca77"]},
+	"stik-glow-55ax-2t": {"ideal": ["res://data/aircraft/stik_glow_55ax_2t.json", "2381e5e88c40d57fa3b331cbf040a36f08ec4c11398904012c286ce9e2601d05"]},
 	"stik-glow-fs64v-4t": {"ideal": ["res://data/aircraft/stik_glow_fs64v_4t.json", "62472a3cc6daff8b4d79ecd104011eae8ac0578041955c65595fbac88ac3b929"]},
 	"stik-electric-6s": {
 		"ideal": ["res://data/aircraft/stik_electric_6s.json", "48534836e18db5a683de93c11498a8d58456e5e6c815c3b2cd07452c329964fd"],
 		"pack": ["res://data/aircraft/battery/stik_electric_6s_pack.json", "2f0d1a04a3bd617b24fb2d219ca96246bf52b92faa321fea79797351c37d0746"]},
-	"big-gasser-123": {"ideal": ["res://data/aircraft/big_gasser_123.json", "ebb101470d3a26cbff18fbb3cfdf440a26c730e2332bfc5f66bcae20421eefa3"]},
+	"big-gasser-123": {"ideal": ["res://data/aircraft/big_gasser_123.json", "d0a17a2b389d931be45565b47b73eed0cc70f6912a13a7f6b24be7bc4eae2384"]},
 	"gp-extra-300s-60": {"ideal": ["res://data/aircraft/gp_extra_300s_60.json", "8aa2973d08e9e42bb8a1227225802cb4c3fbaddb76ab0467e618b9edad4dfba0"]},
 	"p51d-mustang-120": {"ideal": ["res://data/aircraft/p51d_mustang_120.json", "039b62f2f9f0c0089bfc6fe00c925df3bf7d321b407211a639418c09782ec00c"]},
 	"f4u-corsair-250": {"ideal": ["res://data/aircraft/f4u_corsair_250.json", "b127ebac4381299268e22f21a1b632aafd429d76f1033f9359e1b4bf17dd7e1d"]},

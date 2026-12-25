@@ -113,7 +113,8 @@
  "descriptive": [
   "SH",
   "GI",
-  "FC"
+  "FC",
+  "PST"
  ],
  "aircraft": {
   "battery/extra_300_electric_pack": {
@@ -311,6 +312,9 @@
     "IND",
     "NF",
     "PF",
+    "POL",
+    "PRG",
+    "PST",
     "RT",
     "SEP",
     "SH",

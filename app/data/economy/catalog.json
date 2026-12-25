@@ -4,7 +4,7 @@
   "price_date": "2026-10-25",
   "generated_from": {
     "price_catalog_sha256": "a4b6017efc68b5840d68a4701783f5b8b511d4d85aeb8304104a1dd416c06dea",
-    "aircraft_costing_sha256": "77db50e79397d0f22d9b82e3b0ef3e4495a11c6071b7d54ff707aa17f3097882",
+    "aircraft_costing_sha256": "a81bb5c71258cde14c83d6c2f6768ba2cc963e70c4bf3c556fc2353b63139b50",
     "aircraft_catalog_sha256": "fecc680f142a57968ac8c175d316daddef2764487ee7c75f1c29a0f94bf176a1",
     "price_research_components_sha256": "9e4fae3dc663ff8212604790b1c2a3308cc7923f1164d5f71419cd6a77600bdd",
     "price_research_fleet_sha256": "c8b34bac1aabf0ce74a9c696e8bb65c888b39021f50e350b01c67dd46a4a9708"
@@ -4049,7 +4049,7 @@
     {
       "format": "openrc-aircraft-economics v1",
       "aircraft_id": "stik-glow-61fx-2t",
-      "source_sha256": "6fcd0ffd19e76aaf70ad31eb4b7a7473cc0aa8537e12ccbc64916c2238ac3570",
+      "source_sha256": "ae067bd59a2e519933296669080686e345bac98830f2cdc7409fec91c23dca77",
       "currency": "USD",
       "price_date": "2026-10-25",
       "valuation_kind": "inherited_complete_inventory_coverage_with_cost_estimates",
@@ -4490,7 +4490,7 @@
     {
       "format": "openrc-aircraft-economics v1",
       "aircraft_id": "stik-glow-55ax-2t",
-      "source_sha256": "0cedc1f81009cdd422e03277fc32a158647b63ed0516b00f79a806803afc334a",
+      "source_sha256": "2381e5e88c40d57fa3b331cbf040a36f08ec4c11398904012c286ce9e2601d05",
       "currency": "USD",
       "price_date": "2026-10-25",
       "valuation_kind": "reconciled_variant_inventory_coverage_with_cost_estimates",
@@ -6871,7 +6871,7 @@
     {
       "format": "openrc-aircraft-economics v1",
       "aircraft_id": "big-gasser-123",
-      "source_sha256": "ebb101470d3a26cbff18fbb3cfdf440a26c730e2332bfc5f66bcae20421eefa3",
+      "source_sha256": "d0a17a2b389d931be45565b47b73eed0cc70f6912a13a7f6b24be7bc4eae2384",
       "currency": "USD",
       "price_date": "2026-10-25",
       "valuation_kind": "independent_partial_inventory_costing",

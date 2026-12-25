@@ -1,6 +1,6 @@
 """What the 5-inch quad gains by keeping its static thrust at speed, against measured 5-inch propellers.
 
-The quad's law, quadratic-static-v1, has no advance ratio. UIUC measured how thrust (CT) and power (CP) of two
+History: the quad's law until 2026-12-25, quadratic-static-v1, had no advance ratio (now quadratic-advance-v1). UIUC measured how thrust (CT) and power (CP) of two
 5-inch propellers fall with J = V / (n D). This script applies that fall to the quad's own thrust, torque, motor,
 battery, drag and mass data, outside the app, and prints full-throttle results with and without it.
 
@@ -106,7 +106,7 @@ class Quad:
 def main() -> None:
     print("thrust / weight at full throttle, air along the rotor axis, and top speeds in m/s")
     print("law                          " + "".join(f"{v:7d}" for v in (0, 20, 40, 60)) + "   level   climb")
-    for name, table in (("static, as in the app", None), ("fall of 5x3.75 three-blade", THREE_BLADE_375),
+    for name, table in (("static, the old law", None), ("fall of 5x3.75 three-blade", THREE_BLADE_375),
                         ("fall of 5x4.92 two-blade", TWO_BLADE_492)):
         quad = Quad(table)
         ratios = "".join(f"{4 * quad.thrust(v)[1] / quad.weight:7.1f}" for v in (0, 20, 40, 60))

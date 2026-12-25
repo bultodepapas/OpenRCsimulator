@@ -1,27 +1,24 @@
 # Model-aircraft studies for calibration
 
-2026-12-25. This page lists 26 studies of model airplanes, small unmanned airplanes and their parts, and what each can calibrate here. Every one was opened and checked for usable content; long theses were searched, not read end to end. None has changed the simulator yet, except the Yak-54 comparison and the two wing tests [added later](#added-later).
+2026-12-25. This page lists 26 studies of model airplanes, small unmanned airplanes and their parts, and what each can calibrate here. Every one was opened and checked for usable content; long theses were searched, not read end to end. Changes to five vehicles came [from them](#changes-from-these-studies).
 
 Local copies, URLs and hashes are in [rc-aero-data-sources.json](rc-aero-data-sources.json). The [validation library](rc-validation-library-2026-10-18/README.md) holds the earlier sources. Of these 26, it had only a catalog record of Watkiss, and this registry had an unread link to Padayachee.
 
-## Changes waiting to be applied
+## Changes from these studies
 
-The studies support these changes. **None is in the simulator.** On 2026-12-25 the owner asked to keep them for later. The order puts the largest effect with the least risk first.
+The studies support these changes. Each was tried in a copy with the same flights before and after. The owner accepted all but the biplane on 2026-12-25. The [adoption record](../fixed-wing-unification/2026-12-25-study-corrections.md) has the checks and what remains open. No pilot has flown them yet.
 
-| Order | Change | Where | Expected effect |
-| ---: | --- | --- | --- |
-| 1 | [Drone thrust falls with speed](../drone-racing/propeller-speed-loss-2026-12-25.md#what-to-do) | A new rotor law beside `quadratic-static-v1`; DR-04 | Full-throttle speed from about 270 to about 200 km/h. Hover does not change |
-| 2 | [Stronger blimp fins](../rc-airship/akron-tunnel-data-2026-12-25.md#what-to-do): `lift_slope_scale` from 0.85 to about 1.4 | `research/rc-airship/design/rc-blimp-5m.json`, then `build_data.py`; BL-04 | A third less turning moment in a sideslip; stronger rudder and elevator |
-| 3 | [Weaker glow Stiks](../glow-engines/published-bench-tests.md#proposed-change): cambered blades, installed 61FX profile, 46AX-shaped curve for the 55AX | The 55AX and 61FX Stiks; NITRO-2T, NITRO-61FX | Static thrust from 41 to 34 N (55AX) and from 56 to 34 N (61FX). Longer take-off, weaker climb |
-| 4 | [Drone loses thrust in a fast descent](../drone-racing/propeller-speed-loss-2026-12-25.md#descent) | Same new rotor law, after 1 | Up to 20 % less thrust near 7.7 m/s of descent |
-| 5 | [Lower biplane wing shelters the upper one](wings-past-the-stall.md#two-wings) | Two-wing model of the Mega Stick; MGS-16 | About half the drag in a flat descent |
-| 6 | [More force past the stall](wings-past-the-stall.md#one-wing) | All airplanes except the Extra 300S and the Avanti; D8b-R2d | About 1.6 times the force at 30°. **Not on its own:** it stops the Stik from spinning |
+| Change | State | Effect |
+| --- | --- | --- |
+| [Drone thrust falls with speed](../drone-racing/propeller-advance-trial-2026-12-25.md) and in a fast descent; DR-04 | **In the simulator** | Full-throttle speed from 265 to 207 km/h. Hover does not change |
+| [Stronger blimp fins](../rc-airship/fin-strength-trial-2026-12-25.md), less elevator travel; BL-04 | **In the simulator** | Flies straight hands off; wider, flatter turns |
+| [Weaker glow Stiks](../glow-engines/glow-stik-thrust-trial-2026-12-25.md) with a slower idle; NITRO-2T, NITRO-61FX | **In the simulator** (55AX, 61FX) | Static thrust from 41 to 32 N and from 56 to 34 N. Longer take-off, weaker climb |
+| [More force past the stall](wings-past-the-stall.md#one-wing), with sideslip, rotation and aileron terms; BG-14 | **In the simulator** for the [Big Gasser](../big-gasser/2026-12-25-post-stall-trial.md) | Spins, snap rolls and harriers that hold |
+| [Lower biplane wing shelters the upper one](wings-past-the-stall.md#two-wings); MGS-16 | **On hold** by the owner, on branch `trial/biplane` | About half the drag in a flat descent. Repeat its stall flights first, with the Gasser's terms |
 
-**Change 6 has a trial on the Big Gasser** ([BG-14](../big-gasser/2026-12-25-post-stall-trial.md)). Together with the sideslip and rotation terms measured on NASA's FASER, the stronger wing starts a spin instead of stopping it. Try the same set on the Stik and the Extras.
+**Next to try:** the FS-64V Stik, whose static thrust is probably too high for the same reason as the other two, and the Gasser's post-stall terms on the Stik and the Extras. More force past the stall must not go in on its own: it stops the Stik from spinning.
 
-**Flight card:** the test pilot's angle-of-attack integrator adds a long dive to every stall recovery ([evidence](../big-gasser/2026-12-25-post-stall-trial.md#before-and-after)). Repair it in the next card version and fly the fleet again before comparing height lost.
-
-For each one: work in a copy, fly the same tests before and after, show the owner the result, and only then change the simulator. Then renew the references and the native library that the change affects, and ask for a pilot's opinion. Changes 1 and 4 need a new law name so that old recordings still replay.
+For each one: work in a copy, fly the same tests before and after, show the owner the result, and only then change the simulator. Then renew the references and the native library that the change affects.
 
 ## Use first
 

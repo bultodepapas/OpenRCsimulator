@@ -1,6 +1,6 @@
 # Drone propellers lose thrust with speed
 
-2026-12-25, for DR-04 in the [drone plan](../../plans/drone-racing.md). It compares the 5-inch quad's rotor law with published tunnel tests. Nothing in the simulator has changed.
+2026-12-25, for DR-04 in the [drone plan](../../plans/drone-racing.md). It compares the 5-inch quad's rotor law with published tunnel tests. It describes the quad before the [new rotor law](propeller-advance-trial-2026-12-25.md), which the simulator flies since the same day.
 
 **Result: our quad keeps its full static thrust at any speed. Real propellers do not, so it is about 30 % too fast at full throttle.**
 

@@ -70,6 +70,7 @@ MECHANISMS = [
     ("PRG", "wing_polar.spanwise_progression", "aero.wing_polar.spanwise_progression"),
     ("CMA", "surfaces.wing_section_cm_ac", "aero.surfaces.wing_section_cm_ac"),
     ("SEP", "surfaces.wing_separated_force_offset", "aero.surfaces.wing_separated_force_offset"),
+    ("PST", "surfaces.wing_separated_cl_beta", "aero.surfaces.wing_separated_cl_beta"),
     ("TW", "surfaces.wing_station_incidence", "aero.surfaces.wing_station_incidence"),
     ("DW", "horizontal.downwash_gradient", "aero.surfaces.horizontal.downwash_gradient"),
     ("CAM", "horizontal.elevator_camber_fraction", "aero.surfaces.horizontal.elevator_camber_fraction"),
@@ -99,8 +100,8 @@ class LedgerError(Exception):
     """Unreadable aircraft file or profile; the message names the file."""
 
 
-# Installed-engine route descriptors: recorded, never required.
-DESCRIPTIVE = ("SH", "GI", "FC")
+# Recorded, never required: the installed-engine routes, and the BG-14 post-stall terms, tried on one airplane so far.
+DESCRIPTIVE = ("SH", "GI", "FC", "PST")
 # applies_to vocabulary, derived from the aircraft file itself.
 APPLIES = {
     "all": lambda data: True,

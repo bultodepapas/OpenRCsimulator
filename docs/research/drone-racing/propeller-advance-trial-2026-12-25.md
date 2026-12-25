@@ -1,8 +1,8 @@
-# Trial: drone thrust that falls with speed
+# Drone thrust that falls with speed
 
-2026-12-25, DR-04, branch `trial/drone`. It tries changes 1 and 4 of the [waiting list](../flight-dynamics/rc-studies-2026-12-25.md#changes-waiting-to-be-applied) in a copy. The evidence for the problem is in [Drone propellers lose thrust with speed](propeller-speed-loss-2026-12-25.md).
+2026-12-25, DR-04. Changes 1 and 4 of the [study-backed list](../flight-dynamics/rc-studies-2026-12-25.md#changes-from-these-studies). **In the simulator** since 25 December 2026, by the owner's decision. No pilot has flown it yet. The evidence for the problem is in [Drone propellers lose thrust with speed](propeller-speed-loss-2026-12-25.md).
 
-**Result: hover does not change, full throttle becomes about 58 km/h slower and fast cruise uses about two thirds more current.** The simulator keeps its old law until the owner accepts this and a pilot has flown it.
+**Result: hover does not change, full throttle becomes about 58 km/h slower and fast cruise uses about two thirds more current.**
 
 ## The law
 
@@ -62,8 +62,7 @@ A rotor that rises on one side of a roll now loses thrust and the other gains it
 
 All 28 `test_mr_*` and `test_dr_*` suites pass with the new data (19 on the development VM, the rest on Primis with the full art). `test_mr_rotor_advance.gd` compares the law with 36 of the NASA points. With the old data file, the new code repeats every automatic flight above digit for digit.
 
-## Before it goes into the simulator
+## What changes with it
 
-1. Owner's decision and a pilot's flight.
-2. The data file changes, so its hash changes with it. Recordings made with the old file must be checked, and race records compare differently from then on.
-3. `propeller_speed_loss.py` must read the old law's data or be marked as history.
+- **Race records and recordings.** The data file has a new hash. Lap times flown before and after do not compare, and an old recording will not repeat exactly.
+- `propeller_speed_loss.py` describes the old law. It still repeats the numbers of the first study, because hover values did not change.
