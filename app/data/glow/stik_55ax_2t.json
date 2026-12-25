@@ -11,13 +11,13 @@
       "source": "NITRO-06: effective open-throttle area Cd*A from the NITRO-05 wide-open venturi depression estimate (6000 Pa, i.e. manifold ratio 0.9408) through the isentropic nozzle law (Heywood 1988 sec. 7.6.2) at the rated 16000 rpm and the profile breathing 1.000: capacity 0.00461 m3/s; derived from estimates, no carburettor measurement"
     },
     "idle_opening": {
-      "value": 0.015047755417653378,
+      "value": 0.0064,
       "unit": "1",
       "kind": "derived",
-      "source": "NITRO-06: barrel open-area fraction at the idle stop giving the former per-cycle idle charge 0.28 at the declared 2800 rpm static idle (breathing 0.594) through the choked nozzle law; derived from estimates"
+      "source": "Glow-Stik thrust trial 2026-12-25: barrel open-area fraction that idles the MAX-55AX at 1,796 rpm at rest on its APC 12x7, against the 1,800 rpm O.S. read; the MAX-61FX uses the same stop and idles at 1,981 rpm on its 12x6"
     },
     "throttle_travel_exponent": {
-      "value": 0.45317794898015196,
+      "value": 0.48880571442132376,
       "unit": "1",
       "kind": "derived",
       "source": "NITRO-06: barrel travel exponent calibrated so the static half-stick equilibrium on this propeller sits at 0.81 of the full-throttle static rpm (8367 of 10330 rpm), the operating band Menon 2010 (O.S. 46 FX, barrel carburettor, Fig. 7-11, read from the figure) gives for a half-open barrel on a matched propeller (78-84 %); another engine, a derived ratio, no linkage drawing"

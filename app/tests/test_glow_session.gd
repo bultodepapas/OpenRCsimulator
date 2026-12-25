@@ -115,8 +115,9 @@ func _initialize():
 		check(id+" takeoff acceleration",advance(f,720) and f.sim.state[RB.VEL]>5.)
 		print(id," runway at3s ",f.sim.state.slice(0,6)," rpm ",f.sim.continuous[0])
 		f.sim.inputs[1]=.18
-		check(id+" rotation and climb",advance(f,720) and -f.sim.state[2]>2.)
-		print(id," takeoff at6s ",f.sim.state.slice(0,6))
+		# From a 1,800 rpm idle the two-strokes need 0.3 s more to reach full thrust; the 13x6 is the weakest.
+		check(id+" rotation and climb",advance(f,840) and -f.sim.state[2]>2.)
+		print(id," takeoff at6.5s ",f.sim.state.slice(0,6))
 		f.free()
 	print("Glow session: ",checks," checks, ",failures," failed")
 	quit(1 if failures else 0)

@@ -32,6 +32,7 @@ func _source_hashes() -> Dictionary:
 			"res://data/glow/stik_fs64v_4t.json", "res://data/glow/extra_61fx_2t.json",
 			"res://data/glow/os_max_61fx_candidate.json", "res://data/glow/os_max_55ax_candidate.json",
 			"res://data/glow/os_fs_64v_candidate.json", "res://data/glow/os_max_61fx_installed_candidate.json",
+			"res://data/glow/os_max_55ax_measured_candidate.json", "res://data/glow/os_max_61fx_measured_candidate.json",
 			"res://data/glow/profile_contract.json", "res://data/fuels/openrc-fuel-registry.json"]:
 		out[path] = FileAccess.get_sha256(path)
 	return out

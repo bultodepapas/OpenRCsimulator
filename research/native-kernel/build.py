@@ -148,7 +148,8 @@ REFERENCE_SOURCES = [
     "app/data/batteries/packs/lipo-6s1p-4000-gea406s60x9gt-est-v1.json",
     "app/data/glow/extra_61fx_2t.json", "app/data/glow/os_fs_64v_candidate.json",
     "app/data/glow/os_max_55ax_candidate.json", "app/data/glow/os_max_61fx_candidate.json",
-    "app/data/glow/os_max_61fx_installed_candidate.json", "app/data/glow/profile_contract.json",
+    "app/data/glow/os_max_61fx_installed_candidate.json", "app/data/glow/os_max_55ax_measured_candidate.json",
+    "app/data/glow/os_max_61fx_measured_candidate.json", "app/data/glow/profile_contract.json",
     "app/data/glow/stik_55ax_2t.json", "app/data/glow/stik_61fx_2t.json", "app/data/glow/stik_fs64v_4t.json",
 ]
 LIBM_SYMBOLS = {"sin", "cos", "tan", "asin", "acos", "atan", "atan2", "sqrt", "pow", "exp", "log",

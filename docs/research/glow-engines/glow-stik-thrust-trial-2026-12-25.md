@@ -1,17 +1,17 @@
 # Glow Stik thrust trial
 
-2026-12-25 · **Status: trial on branch `trial/glow`, not adopted.** Tests the [proposed change](published-bench-tests.md#proposed-change) for the MAX-55AX and MAX-61FX Stiks.
+2026-12-25 · **Status: in the simulator since 2026-12-25, with the [lower idle](#idle-and-glide), by the owner's decision.** No pilot has flown it yet. In the tables, "today" is the Stik before the change. Tests the [proposed change](published-bench-tests.md#proposed-change) for the MAX-55AX and MAX-61FX Stiks.
 
-**Result: adopt, with changed values.** The two-strokes do pull too hard. The measured blade section fixes most of it, and it predicts propellers it was never fitted to. The two proposed engine curves needed correcting:
+**Result: adopted, with changed values.** The two-strokes do pull too hard. The measured blade section fixes most of it, and it predicts propellers it was never fitted to. The two proposed engine curves needed correcting:
 
 - **61FX.** The `installed` profile is 6 to 14 % weak where the propeller holds the engine at rest. It would have given 32.1 N, not the 34.2 N first quoted. The engine now follows its own dynamometer test.
 - **55AX.** Scaling the 46AX curve by displacement overshoots the one rpm reading that exists for this engine and propeller. The curve is now scaled to that reading.
 
-Both Stiks end near the same thrust. Climb falls by a fifth to two fifths and level speed by about 5 %. The full-throttle dive no longer passes APC's rpm limit for these propellers (15,833), though the 61FX comes within 100 rpm of it. One side effect needs a decision: [the idle glide gets flatter](#idle-and-glide).
+Both Stiks end near the same thrust. Climb falls by a fifth to two fifths and level speed by about 5 %. The full-throttle dive no longer passes APC's rpm limit for these propellers (15,833), though the 61FX comes within 100 rpm of it. On its own the change makes [the idle glide flatter](#idle-and-glide); the lower idle corrects that.
 
 ## Before and after
 
-`section` changes only the blades. `proposed` is the first proposal. `trial` is what the branch flies.
+`section` changes only the blades. `proposed` is the first proposal. `trial` is the adopted change before the lower idle.
 
 | | 55AX today | section | proposed | **trial** | 61FX today | section | proposed | **trial** |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -65,7 +65,7 @@ Flights used the GDScript reference; the test machine has no native library. Tod
 
 The new blades keep pulling at the high idle this model uses, about 2,750 rpm at rest and 3,500 in the glide. So the idle glide goes from 14:1 to 17:1 and the idle dive gains 11 to 16 km/h. The idle landing touches down 1 m/s faster and rolls out as far as today. With the engine stopped the glide is near 8.5:1 (today 7.3 and 6.6), because the new blades drag less when they windmill.
 
-The blades are not the fault. O.S. read an **1,800 rpm idle** in the same test that gives the 10,330 rpm. Closing the idle stop to match (`lowidle` stage) gives a glide of 11.4:1 on the 55AX and 11.1:1 on the 61FX. It also restores today's touchdown speed and shortens the rollout from 82–84 m to 63–69 m. The engine kept running through the throttle steps and landings. This is not in the branch data because it was not part of the proposal. We recommend adopting it with the rest.
+The blades are not the fault. O.S. read an **1,800 rpm idle** in the same test that gives the 10,330 rpm. Closing the idle stop to match (`lowidle` stage) gives a glide of 11.4:1 on the 55AX and 11.1:1 on the 61FX. It also restores today's touchdown speed and shortens the rollout from 82–84 m to 63–69 m. The engine kept running through the throttle steps and landings. **The simulator uses this idle**, with 1,800 rpm declared for the 55AX and 1,980 for the 61FX.
 
 Response to the throttle barely changes: 3.4 s from 10 to 90 % of the rpm rise on both, against 3.5 s (55AX) and 2.8 s (61FX).
 
@@ -74,22 +74,22 @@ Response to the throttle barely changes: 3.4 s from 10 to 90 % of the rpm rise o
 - **Rest thrust may be up to 10 % low.** The model's blades stall at the same lift for every pitch, so it gives 0.103 where UIUC measures about 0.105 to 0.117 for these sizes. The 65AX stand measured less, 0.094.
 - **The 12×6 absorbs about 12 % too much power at flying rpm**, judged from 46AX readings, so the 61FX turns a few percent too slowly. The 13×6 alternative, which is not in the catalog, is worse: 8,680 rpm at rest. It needs its own section fit first.
 - The 46AX shape is borrowed, for all of the 55AX curve and for the 61FX above 13,000 rpm. Torque below 4,000 rpm is still an estimate.
-- The FS-64V Stik keeps the symmetric section and a thrust-to-weight ratio of 1.70. It is probably too strong for the same reason.
-- No pilot has flown it. No native, Windows or macOS run was made.
+- The FS-64V Stik keeps the symmetric section and a thrust-to-weight ratio of 1.70. It is probably too strong for the same reason and is the next one to try.
+- No pilot has flown it. No Windows or macOS run was made.
+- [`calibration_report.json`](NITRO-2T/calibration_report.json) and [`trim-performance.json`](NITRO-02/trim-performance.json) describe the engine and blades before this change. The FT-07 rows for both Stiks do too.
 
-## What adoption would renew
+## What the change touches
 
 Every other aircraft file is byte-identical, including the Extra 300S and the six Mega Sticks, whose generator reads the 61FX Stik.
 
 | Kind | What |
 | --- | --- |
 | Aircraft hashes | `app/data/workshop/stik-glow-{55ax,61fx}-2t.json`, `app/sim/native_macos_domain.gd`, `research/crash-economics/cost-profiles.json`, then `app/data/economy/{catalog,cost-profiles}.json` |
-| Native receipts | Linux, Windows and macOS fleet campaigns. Add the two `*_measured_candidate.json` profiles to `research/native-kernel/build.py`, `glow_oracle.gd` and `glow_stage_oracle.gd` |
-| Saved builds | Workshop documents made on the old base hashes need the lineage rule |
-| Reports | `NITRO-2T/calibration_report.json`, `NITRO-02/trim-performance.json`, the fleet ledger, FT-07 rows for both Stiks |
+| Native receipts | The library binds the two `*_measured_candidate.json` profiles too. State of each system: [adoption record](../fixed-wing-unification/2026-12-25-study-corrections.md) |
+| Saved builds | Workshop documents keep the base they were made on |
 | Goldens and companions | None pins these two aircraft. The four golden flights use the basic Stik |
 
-**Tests.** 76 Godot tests ran on the trial data: those that name these Stiks, the golden flights and the contact policy. 69 passed at once. Three had the old data written into them and pass after an update: the frozen propeller check, a last-drop-of-fuel fixture and an engine file name. Four fail only on the hashes above: `test_workshop_descriptor`, `test_workshop_smoke`, `test_accident_integration` and `test_crash_cost_common_coverage`. So do two Python tests in `research/crash-economics`. The 25 native tests that name these Stiks were not run.
+**Tests.** 76 Godot tests ran on the trial data: those that name these Stiks, the golden flights and the contact policy. 69 passed at once. Three had the old data written into them and pass after an update: the frozen propeller check, a last-drop-of-fuel fixture and an engine file name. Four failed only on the hashes above and pass since they were renewed. With the lower idle, `test_glow_session` gives every Stik half a second more to climb, because the 13×6 reaches 2 m later.
 
 ## Repeat it
 

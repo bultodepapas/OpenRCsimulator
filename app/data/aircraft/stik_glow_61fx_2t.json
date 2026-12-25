@@ -1558,7 +1558,7 @@
         "source": "power balance: engine power assumed linear in rpm below the peak (estimated) = static prop power Cp·ρ·n³·D⁵ with Cp 0.0471 → n = sqrt(P_peak/n_peak / (Cp·ρ·D⁵))"
       },
       "idle_rpm": {
-        "value": 2800.0,
+        "value": 1980.0,
         "unit": "rpm",
         "kind": "estimated",
         "source": "NITRO-02 experimental installation estimate; no matched hardware measurement"

@@ -95,6 +95,11 @@ def throttle_settings(two, profile_file):
         'idle_opening': q(idle_opening, '1', 'derived', IDLE_OPENING.format(charge=idle_charge, idle=idle_rpm, breath=breath_idle)),
     }
 
+# Idle stop of the two-stroke Stiks. O.S. read 1,800 rpm at idle on the MAX-55AX with the 12x7 that gives its 10,330 rpm.
+LOW_IDLE_OPENING = 0.0064
+LOW_IDLE_SOURCE = ('Glow-Stik thrust trial 2026-12-25: barrel open-area fraction that idles the MAX-55AX at 1,796 rpm at rest on its APC 12x7, '
+                   'against the 1,800 rpm O.S. read; the MAX-61FX uses the same stop and idles at 1,981 rpm on its 12x6')
+LOW_IDLE_RPM = {False: 1800., True: 1980.}     # static idle, by "is the MAX-61FX"
 HALF_STICK_RPM_RATIO = 0.81
 # NITRO-61FX-R2: an installed variant differs only in its exhaust; the carburettor (venturi area, idle stop) is the
 # bare engine's hardware, so its two quantities are sized on the bare profile's breathing.
@@ -154,7 +159,7 @@ def travel_exponent(profile, prop, area, idle_opening):
     p = 0.5 * (lo + hi)
     return p, static_rpm(profile, prop, area, idle_opening, p, 0.5), full
 
-def installation(two, diameter=13, pitch=6, fx61=False, include_feed=True, section=None, profile_id=None):
+def installation(two, diameter=13, pitch=6, fx61=False, include_feed=True, section=None, profile_id=None, idle_opening=None):
     family = 'glow_2t' if two else 'glow_4t'
     profile_file = (profile_id or ('os_max_61fx_candidate' if fx61 else 'os_max_55ax_candidate' if two else 'os_fs_64v_candidate'))+'.json'
     settings = {
@@ -180,6 +185,8 @@ def installation(two, diameter=13, pitch=6, fx61=False, include_feed=True, secti
             'evaporation_head_fraction': q(.08),
         },
     }
+    if idle_opening is not None:
+        settings['idle_opening'] = q(idle_opening, '1', 'derived', LOW_IDLE_SOURCE)
     out = dict(format='openrc-glow-installation v2', family=family,
                 profile='res://data/glow/'+profile_file,
                 fuel_inventory='usable glow premix', settings=settings,
@@ -322,7 +329,7 @@ def aircraft(two, install, suffix='', fx61=False):
     engine['peak_power_rpm']=copy.deepcopy(profile['operation']['rated_rpm'])
     if not fx61:  # the 61FX keeps the base Stik's derived legacy static rpm (unused by the glow law)
         engine['max_rpm_static']=q(13000. if two else 10000.,'rpm')
-    engine['idle_rpm']=q(2800.,'rpm')
+    engine['idle_rpm']=q(LOW_IDLE_RPM[fx61] if two else 2800.,'rpm')
     engine['glow_installation']='res://data/glow/stik_'+tag+suffix+'.json'
     prop=raw['propulsion']['propeller']
     prop['name']=('APC Sport LP12060 12x6' if fx61 else prop_item['name'])+' (annular surrogate)'
@@ -369,11 +376,13 @@ def outputs():
         for suffix,diameter,pitch in [('',12 if two else 14,7 if two else 6),('_apc_13x6',13,6)]:
             # Glow-Stik thrust trial 2026-12-25: measured blade section and full-throttle curve for the 2T; the 4T keeps its own.
             install=installation(two,diameter,pitch,section=apc_sport_section(diameter) if two else None,
-                                 profile_id='os_max_55ax_measured_candidate' if two else None)
+                                 profile_id='os_max_55ax_measured_candidate' if two else None,
+                                 idle_opening=LOW_IDLE_OPENING if two else None)
             out[ROOT/'app/data/glow'/('stik_'+tag+suffix+'.json')]=install
             out[ROOT/'app/data/aircraft'/('stik_glow_'+tag+suffix+'.json')]=aircraft(two,install,suffix)
     # NITRO-61FX: the default Stik's own engine on its own APC 12x6 (docs/research/glow-engines/NITRO-61FX).
-    install=installation(True,12,6,fx61=True,section=apc_sport_section(12),profile_id='os_max_61fx_measured_candidate')
+    install=installation(True,12,6,fx61=True,section=apc_sport_section(12),profile_id='os_max_61fx_measured_candidate',
+                         idle_opening=LOW_IDLE_OPENING)
     out[ROOT/'app/data/glow'/'stik_61fx_2t.json']=install
     out[ROOT/'app/data/aircraft'/'stik_glow_61fx_2t.json']=aircraft(True,install,'',fx61=True)
     # The Extra uses the same MAX-61FX candidate and 12x6 prop diameter, but

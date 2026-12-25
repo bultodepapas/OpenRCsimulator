@@ -16,7 +16,7 @@
 
 | Work | Steps |
 | --- | --- |
-| Decide the [proposed glow Stik change](../research/glow-engines/published-bench-tests.md#proposed-change): published bench tests show too much static thrust and too much high-rpm power | NITRO-2T, NITRO-61FX |
+| Pilot review of the [weaker 55AX and 61FX Stiks](../research/glow-engines/glow-stik-thrust-trial-2026-12-25.md), in the simulator since 2026-12-25, and the same trial for the FS-64V Stik, whose thrust is probably too high too | NITRO-2T, NITRO-61FX, NITRO-4T |
 | Matched torque, flow, thermal and throttle-step data for each family, then calibration against it | NITRO-2T-01, 2T-03, 4T-01, 4T-03 |
 | Held-out bench and flight runs, plus experienced-pilot evaluation | NITRO-2T-04, 4T-04, NITRO-03 |
 | Mounted vibration and measured mechanical amplitudes | NITRO-2T-02c, 4T-02c |

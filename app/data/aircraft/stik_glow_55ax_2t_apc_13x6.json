@@ -1558,7 +1558,7 @@
         "source": "NITRO-02 experimental installation estimate; no matched hardware measurement"
       },
       "idle_rpm": {
-        "value": 2800.0,
+        "value": 1800.0,
         "unit": "rpm",
         "kind": "estimated",
         "source": "NITRO-02 experimental installation estimate; no matched hardware measurement"
