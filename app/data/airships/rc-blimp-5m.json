@@ -6,7 +6,7 @@
  "provenance": {
   "generator": "research/rc-airship/build_data.py",
   "geometry_sha256": "2c9fde9d03ecf2e85ded74f3bcdc5df6f4d4b706ed8af5fe1d54f1efcb61253f",
-  "design_sha256": "0101695afac576f71c3305ec90e48d299623f91f91b51800d2d653b4b2216542",
+  "design_sha256": "a05cadbf4f9bc73c59f348fddd3bce2a3ff478d7e0cba73f7acd848f482a7e51",
   "notes": "Generic experimental RC blimp. Geometry is measured from the owner's model scaled to a 5.0 m envelope; every physical input below is a documented engineering estimate or design choice, not a measurement of a real aircraft. Positions are anchors resolved by build_data.py against assets/aircraft/rc-blimp-5m/geometry.json."
  },
  "envelope": {
@@ -1931,6 +1931,12 @@
    "unit": "1",
    "kind": "design",
    "source": "Full back stick reaches the full 120 deg side travel (braking/hover past vertical)"
+  },
+  "elevator_on_pitch": {
+   "value": 0.65,
+   "unit": "1",
+   "kind": "design",
+   "source": "Full pitch stick uses 65 % of the 20 deg fin travel: with the 2026-12-25 fins that keeps the full-stick attitude at 4 m/s (-45 deg, -43 deg before); yaw keeps all of it"
   },
   "lateral_on_yaw": {
    "value": 1.0,

@@ -96,6 +96,7 @@
     "differential_thrust": {"value": 0.35, "unit": "1", "kind": "design", "source": "Aileron stick trims side thrust +-35 % of the throttle for yaw"},
     "stern_axial_share": {"value": 0.7, "unit": "1", "kind": "design", "source": "Stern pusher at 70 % of throttle"},
     "vector_on_pitch": {"value": 1.0, "unit": "1", "kind": "design", "source": "Full back stick reaches the full 120 deg side travel (braking/hover past vertical)"},
+    "elevator_on_pitch": {"value": 0.65, "unit": "1", "kind": "design", "source": "Full pitch stick uses 65 % of the 20 deg fin travel: with the 2026-12-25 fins that keeps the full-stick attitude at 4 m/s (-45 deg, -43 deg before); yaw keeps all of it"},
     "lateral_on_yaw": {"value": 1.0, "unit": "1", "kind": "design", "source": "Rudder stick drives the reversible stern thruster, coupled to the rudders as on the reference airship"}
   }
 }

@@ -3,7 +3,8 @@
 # Run through tools/godot/run_checked.py, one variant per process:
 #   ... --script <abs>/fin_strength_flight.gd -- today|scale14|slope|vortex|low|high [case ...]
 # Extra cases: downhalf4, downhalf4_elevator (half forward stick), and any speed digit, such as down2.
-# A variant can also be two numbers, lift_slope_scale:vortex_lift_coefficient, such as 1.0:0.
+# A variant can also be two numbers, lift_slope_scale:vortex_lift_coefficient, such as 1.0:0, and a third one,
+# the mixer's elevator_on_pitch, such as 1.5:2.6:0.55. Named variants fly the full elevator travel.
 # Prints one JSON line per case. See docs/research/rc-airship/fin-strength-trial-2026-12-25.md.
 extends SceneTree
 
@@ -23,8 +24,8 @@ func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	var variant: String = args[0] if not args.is_empty() else "today"
 	var fins: Array = VARIANTS.get(variant, [])
-	if fins.is_empty() and variant.count(":") == 1:
-		fins = [variant.get_slice(":", 0).to_float(), variant.get_slice(":", 1).to_float()]
+	if fins.is_empty() and variant.count(":") in [1, 2]:
+		fins = Array(variant.split_floats(":"))
 	if fins.is_empty() or fins[0] <= 0.0:
 		push_error("unknown variant " + variant)
 		quit(1)
@@ -35,6 +36,9 @@ func _initialize() -> void:
 		fin.erase("vortex_lift_coefficient")
 		if fins[1] > 0.0:
 			fin.vortex_lift_coefficient = {value = fins[1], unit = "1", kind = "estimate", source = "trial"}
+	document.mixer.erase("elevator_on_pitch")
+	if fins.size() > 2:
+		document.mixer.elevator_on_pitch = {value = fins[2], unit = "1", kind = "estimate", source = "trial"}
 	for case: String in (args.slice(1) if args.size() > 1 else PackedStringArray(CASES)):
 		_fly(variant, case, document.duplicate(true))
 	print("fin_strength_flight complete")

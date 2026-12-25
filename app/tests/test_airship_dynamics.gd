@@ -341,6 +341,20 @@ func _mixer_signs() -> void:
 		pitch_c[Data.FIN + i] = pitch[7 + i]
 	var nose_up := Dynamics.evaluate(model, _body(M.v3(3.0, 0.0, 0.0)), pitch_c, _zero_inputs(), _calm(), Callable(), true)
 	_check("back stick fins add nose-up moment", nose_up.loads[4] > straight.loads[4], "%.4f vs %.4f" % [nose_up.loads[4], straight.loads[4]])
+	# Optional elevator share: pitch deflection scales, yaw deflection and the vectors do not.
+	var raw := fixture(5.0, 1.0, {fins = true})
+	raw.mixer.elevator_on_pitch = q(0.5, "1")
+	var reduced := _model(raw, 0.0)
+	if reduced.is_empty(): return
+	var half := Dynamics.mixer_targets(reduced, PackedFloat64Array([0.0, 1.0, 0.0, 0.5]))
+	var half_yaw := Dynamics.mixer_targets(reduced, PackedFloat64Array([0.0, 0.0, 1.0, 0.0]))
+	var scaled := true
+	for i in 3:
+		scaled = scaled and absf(half[7 + i] - 0.5 * climb[7 + i]) < 1e-15
+	_check("elevator share scales the fins on pitch only", scaled and half.slice(0, 7) == climb.slice(0, 7) and half_yaw == yaw,
+		str(half) + str(climb))
+	raw.mixer.elevator_on_pitch = q(1.5, "1")
+	_check("elevator share above 1 refused", not Data.parse(raw).ok)
 
 
 func _flat(_n: float, _e: float) -> PackedFloat64Array:

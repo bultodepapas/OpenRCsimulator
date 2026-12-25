@@ -1,10 +1,10 @@
-# Blimp fin strength: trial
+# Blimp fin strength
 
-2026-12-25, for BL-04 in the [airship plan](../../plans/rc-airship.md). Trial branch `trial/blimp`; the main game has not changed and no pilot has flown this.
+2026-12-25, for BL-04 in the [airship plan](../../plans/rc-airship.md). **In the simulator** since 25 December 2026, by the owner's decision, with [less elevator travel](#elevator-travel). No pilot has flown it yet. In the tables, "today" is the blimp before the change.
 
-**Result: raise the fin `lift_slope_scale` from 0.85 to 1.5 (range 1.2 to 1.65) and add a small vortex-lift term of 2.6 (range 1.5 to 3.3).** The earlier guess of 1.4 was close: it keeps 0.65 of the theory, against 0.70 measured. The blimp then flies straight on its own. Today it falls into an endless turn at 4 and 6 m/s.
+**Result: raise the fin `lift_slope_scale` from 0.85 to 1.5 (range 1.2 to 1.65) and add a small vortex-lift term of 2.6 (range 1.5 to 3.3).** The earlier guess of 1.4 was close: it keeps 0.65 of the theory, against 0.70 measured. The blimp then flies straight on its own. Before, it fell into an endless turn at 4 and 6 m/s.
 
-**Decide first:** full forward stick at 4 m/s now ends in a near-vertical dive, about 80° nose-down instead of 43°.
+With the full elevator travel, full forward stick at 4 m/s ended in a near-vertical dive, about 80° nose-down instead of 43°. The adopted blimp uses 65 % of the travel and gives 45°.
 
 ## Where the numbers come from
 
@@ -75,8 +75,23 @@ The game's own session at 240 Hz: real mixer, motors and battery, calm air, 80 g
 - **How much is enough:** the endless turn is still there at scale 0.95, weak at 1.0 (1.5°/s at 6 m/s) and gone at 1.1. The whole range of 1.2 to 1.65 flies straight.
 - **Turns are wider,** because stronger fins also resist turning. At 2 m/s the stern thruster dominates and the turn barely changes (0.6 m).
 - **Ends of the range at 4 m/s, full yaw stick:** radius 6.1 m at 1.2 and 1.5, 9.4 m at 1.65 and 3.3.
-- **Forward stick:** half stick at 4 m/s gives −24° instead of −10°; full stick at 2 m/s gives −12° instead of −2°. The elevator is 1.8 times as strong and only the low center of gravity resists it. That height is an estimate. Less elevator travel or a mixer change would tame it, but it needs a pilot's opinion.
+- **Forward stick:** half stick at 4 m/s gives −24° instead of −10°; full stick at 2 m/s gives −12° instead of −2°. The elevator is 1.8 times as strong and only the low center of gravity resists it. That height is an estimate. [Less elevator travel](#elevator-travel) tames it.
 - **Full back stick with vectored thrust** hardly changes: the thrust brakes the blimp and swings it around with either fin law.
+
+## Elevator travel
+
+`mixer.elevator_on_pitch` is the share of the 20° fin travel that full pitch stick uses. Yaw keeps all of it. A blimp without the field uses the full travel. The adopted value is **0.65**: the pitch attitude at 4 m/s comes back to what pilots know.
+
+| Attitude after 30 s | Before | New fins, full travel | 0.55 | **0.65** | 0.75 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Full forward stick, 4 m/s | −43° | −83° | −36° | **−45°** | −56° |
+| Same, elevator only | −32° | −71° | −24° | **−32°** | −41° |
+| Half forward stick, 4 m/s | −10° | −24° | – | **−13°** | – |
+| Full forward stick, 2 m/s | −2° | −12° | −5° | **−6°** | −7° |
+| Full back stick, elevator only, 4 m/s | 31° | 34° | 23° | **25°** | 28° |
+
+- **At 6 m/s, full forward stick held for 30 s still ends in a vertical dive** with any of these values. It did before the change too, at 89° nose-down.
+- Nose-up with the elevator alone is 6° less than before. With vectored thrust, which is the normal case, the thrust does that work.
 
 ## One value or a law change?
 
@@ -85,15 +100,13 @@ The game's own session at 240 Hz: real mixer, motors and battery, calm air, 80 g
 
 ## Checks
 
-On Primis, before and after: all ten `test_airship_*` and blimp controller tests pass; `test_airship_dynamics` grows from 50 to 55 checks. After the change only: Workshop UI and drafts, toy parachute, lake session, Home roster, Home, preview costs, ClearView donor and multirotor log tests pass. `test_skin_inventory` fails because the test copy lacks the skin kits; it was not run on the old version.
+During the trial, on Primis, before and after: all ten `test_airship_*` and blimp controller tests pass; `test_airship_dynamics` grows from 50 to 55 checks, and to 57 with the elevator share. After the change only: Workshop UI and drafts, toy parachute, lake session, Home roster, Home, preview costs, ClearView donor and multirotor log tests pass. `test_skin_inventory` fails because the test copy lacks the skin kits; it was not run on the old version.
 
-Not run: the full suite, a rendered flight, a real transmitter, wind, native packages, or a replay of an old player log.
+The [adoption record](../fixed-wing-unification/2026-12-25-study-corrections.md) has the full suite. Not run: a rendered flight, a real transmitter, wind, or a replay of an old player log.
 
-**To renew if adopted**
+**What changes with it**
 
-- `tools/trailer/preproduction/shot-plan-r7.json` pins the blimp's data (r5 and r6 are older plans).
-- Law change only: the [AI companion pin](../../../tools/companions/README.md), and the native and release receipts that hash `app/physics`.
-- Handling figures in the [BL-12 record](BL-12/README.md): full-throttle attitude and climb.
+- Handling figures in the [BL-12 record](BL-12/README.md), full-throttle attitude and climb, describe the old fins.
 - Old blimp flight logs belong to the old data and will not replay exactly. Workshop builds keep their own copy of the blimp, so by reading the code they keep the old fins.
 - No golden recording contains the blimp.
 

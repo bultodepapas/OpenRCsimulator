@@ -210,6 +210,9 @@ static func parse(raw: Dictionary) -> Dictionary:
 		stern_vector_sign = _q(mixer, "stern_vector_on_pitch", "1", e, -1.0, 1.0),
 		vector_on_pitch = _q(mixer, "vector_on_pitch", "1", e, 0.0, 1.0),
 		lateral_on_yaw = _q(mixer, "lateral_on_yaw", "1", e, 0.0, 1.0)}
+	# Optional: share of the fin travel that full pitch stick uses. Absent = all of it.
+	if mixer.has("elevator_on_pitch"):
+		d.mixer.elevator_on_pitch = _q(mixer, "elevator_on_pitch", "1", e, 0.0, 1.0)
 	if e.is_empty():
 		_check_geometry(d, e)
 	return {ok = e.is_empty(), data = d if e.is_empty() else {}, errors = e}

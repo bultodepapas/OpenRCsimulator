@@ -51,6 +51,8 @@ static func mixer_targets(model: Dictionary, inputs: PackedFloat64Array) -> Pack
 	out[6] = deg_to_rad(lerpf(stern_travel[0], stern_travel[1], stern_amount))
 	var pitch_norm: float = model.fin_pitch_norm
 	var yaw_norm: float = model.fin_yaw_norm
+	if mix.has("elevator_on_pitch"):
+		pitch *= float(mix.elevator_on_pitch)
 	var fins: Array = model.fins
 	for i in 3:
 		var fin: Dictionary = fins[i]
