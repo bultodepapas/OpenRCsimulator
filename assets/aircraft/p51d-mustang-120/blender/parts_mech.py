@@ -228,7 +228,7 @@ def spinner():
     prof += joint(SPLIT, .0007) + [at(t) for t in np.linspace(SPLIT + .012, .985, 6)]
     # Trailing edge: a chamfered lip, then a dark return, so the gap to the cowl reads as a gap.
     edge = [(-.0011, spinner_radius(-.0011)), (-.0002, SPIN_R - .0001), (.0002, SPIN_R - .0008)]
-    m.lathe(prof + edge, "red", axis=(0, 0, 1), n=72)
+    m.lathe(prof + edge, "skin_spinner", axis=(0, 0, 1), n=72)
     m.lathe([edge[-1], (-.0020, SPIN_R - .0018), (-.0040, SPIN_R - .0040), (-.0040, SPIN_R * .75)], "dark", axis=(0, 0, 1), n=72)
     return m
 

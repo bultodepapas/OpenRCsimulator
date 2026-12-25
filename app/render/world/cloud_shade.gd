@@ -12,11 +12,13 @@ const Shaders := preload("res://render/world/cloud_shade_shaders.gd")
 const ShadowSettings := preload("res://render/shadow_settings.gd")
 const SunBlend := preload("res://render/world/sun_blend.gd")
 const Air := preload("res://render/world/air.gd")
+const ThinCovers := preload("res://render/world/thin_covers.gd")
 ## Known objects looked at again in each frame. It finds new materials on old nodes within a few seconds.
 const REVISIT := 8
 ## What a ridge needs to draw the sky behind it (clear_sky.gdshaderinc).
 const SKY_KEYS: Array[StringName] = [&"zenith_lin", &"gradient_curve", &"column_view", &"column_scale", &"column_weight", &"daylight_relief", &"dusk"]
 const NO_CLOUD := {&"openrc_shade_sun": Shaders.OFF, &"openrc_shade_tile": null}
+const NO_SUN := {Shaders.TOWARD: Vector4(0.0, 1.0, 0.0, 0.0)}
 
 var _owner: WeakRef
 var _ground: WeakRef
@@ -137,8 +139,10 @@ func _material(material: Material) -> void:
 				elif material.shader == Atmosphere.RIDGE_SHADER and not _ridges.any(func(ridge: WeakRef) -> bool: return ridge.get_ref() == material):
 					material.set_shader_parameter(&"sky_behind", true)
 					_ridges.append(weakref(material))
+				ThinCovers.apply(material)
 				Shaders.dress(material, material.shader.get_rid())
 		elif material is BaseMaterial3D and material.shading_mode == BaseMaterial3D.SHADING_MODE_PER_PIXEL:
+			ThinCovers.apply(material)
 			_ear.ask(material)
 		material = material.next_pass
 
@@ -151,9 +155,15 @@ func _follow_ground() -> void:
 	var owner := (_owner.get_ref() if _owner != null else null) as WorldEnvironment
 	var blend := {}
 	var air := {}
+	var toward := NO_SUN
 	if owner != null and owner.is_inside_tree():
 		air = Air.values_of(owner.environment)
-		blend = SunBlend.values_of(owner.environment, ShadowSettings.casting_sun(owner.get_viewport().find_world_3d()))
+		var world := owner.get_viewport().find_world_3d()
+		blend = SunBlend.values_of(owner.environment, ShadowSettings.casting_sun(world))
+		var sun := ShadowSettings.casting_sun(world, true) # it shines through film with or without shadow maps
+		if sun != null:
+			var direction := sun.global_basis.z.normalized()
+			toward = {Shaders.TOWARD: Vector4(direction.x, direction.y, direction.z, smoothstep(0.0, 0.02, sun.light_energy))}
 	if values.is_empty() and blend.is_empty() and air.is_empty():
 		_let_go()
 		return
@@ -166,6 +176,7 @@ func _follow_ground() -> void:
 		_send(key, blend.get(key, SunBlend.OFF[key]))
 	for key: StringName in air:
 		_send(key, air[key])
+	_send(Shaders.TOWARD, toward[Shaders.TOWARD])
 
 
 ## Ridges fade into the sky behind them, so they get what it is drawn with.
@@ -188,7 +199,7 @@ func _follow_sky() -> void:
 func _let_go() -> void:
 	if _holder == get_instance_id():
 		_holder = 0
-		for off: Dictionary in [NO_CLOUD, SunBlend.OFF, Air.SHARED, Air.OBJECT]:
+		for off: Dictionary in [NO_CLOUD, NO_SUN, SunBlend.OFF, Air.SHARED, Air.OBJECT]:
 			for key: StringName in off:
 				_send(key, off[key])
 

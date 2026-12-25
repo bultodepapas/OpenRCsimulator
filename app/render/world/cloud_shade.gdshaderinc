@@ -12,6 +12,30 @@ global uniform vec4 openrc_shade_look; // drift (cells), 1 for closed stratus, d
 global uniform uint openrc_shade_seed;
 global uniform sampler2D openrc_shade_tile : filter_linear, repeat_enable;
 
+#ifdef OPENRC_SHADE_THROUGH
+// LGT-46: a covered wing. Its film lets a share of the light through, which leaves the shaded side with the colour of
+// both skins. In the shadow maps that side lies in the shadow of the sunlit one, so its shadow is looked up where the
+// light goes in: a tree or a roof still shades it, its own skin does not. Compatibility finds shadows per vertex and
+// cannot move them, so there the light through a wing ignores all shadows.
+// The engine measures lamps from the same moved point, so all this is for daylight only: w is 0 by moonlight.
+global uniform vec4 openrc_shade_toward; // toward the sun or moon, w: share of the light that may pass
+varying vec3 openrc_shade_through;
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+#define OPENRC_SHADE_FROM_BEHIND
+#define OPENRC_SHADE_SHADOW 1.0
+#else
+#define OPENRC_SHADE_FROM_BEHIND { vec3 ob_light = mat3(VIEW_MATRIX) * openrc_shade_toward.xyz; float ob_facing = dot(normalize(NORMAL), ob_light); if (ob_facing < 0.0 && openrc_shade_toward.w > 0.0) { LIGHT_VERTEX = VERTEX + ob_light * min((SSS_TRANSMITTANCE_DEPTH + 0.02) / -ob_facing, 0.6); } }
+#define OPENRC_SHADE_SHADOW ATTENUATION
+#endif
+#endif
+
+#ifdef OPENRC_SHADE_LEAF
+// LGT-46: leaves, which let through nearly as much light as they return. rgb: that ratio, zero for anything else.
+// a: share of the highlight that is left. A card shows a whole twig as one flat mirror; real leaves point everywhere.
+// thin_covers.gd sets it. Shadows count as usual, so the light stays at the edge of a crown.
+uniform vec4 openrc_leaf = vec4(0.0, 0.0, 0.0, 1.0);
+#endif
+
 // light() declares only os_ names: Godot refuses a local name that the shader uses for a uniform or varying.
 varying vec3 openrc_shade_point;
 varying float openrc_shade_specular;
@@ -45,10 +69,11 @@ float openrc_shade_ggx(vec3 normal, vec3 halfway, float alpha) {
 }
 
 void light() {
-	vec3 os_beam = LIGHT_COLOR * ATTENUATION;
+	vec3 os_sun = LIGHT_COLOR;
 	if (LIGHT_IS_DIRECTIONAL && openrc_shade_sun.w > 0.0 && dot(LIGHT, mat3(VIEW_MATRIX) * openrc_shade_sun.xyz) > 0.9999) {
-		os_beam *= openrc_cloud_shade(openrc_shade_point);
+		os_sun *= openrc_cloud_shade(openrc_shade_point);
 	}
+	vec3 os_beam = os_sun * ATTENUATION;
 	float os_n_dot_l = min(dot(NORMAL, LIGHT), 1.0);
 	float os_lit = max(os_n_dot_l, 0.0);
 	float os_n_dot_v = max(dot(NORMAL, VIEW), 1e-4);
@@ -72,12 +97,23 @@ void light() {
 		float os_diffuse = os_lit / PI;
 #endif
 		DIFFUSE_LIGHT += os_beam * os_diffuse * os_under_coat;
-#ifdef OPENRC_SHADE_BACKLIGHT
-#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
-		DIFFUSE_LIGHT += os_beam * (1.0 / PI - os_diffuse) * BACKLIGHT * os_under_coat;
-#else
-		DIFFUSE_LIGHT += os_beam * (1.0 / PI - os_diffuse) * BACKLIGHT;
+#ifdef OPENRC_SHADE_THROUGH
+		if (LIGHT_IS_DIRECTIONAL) {
+			DIFFUSE_LIGHT += os_sun * (OPENRC_SHADE_SHADOW * max(-os_n_dot_l, 0.0) / PI) * openrc_shade_toward.w * openrc_shade_through * ALBEDO;
+		}
 #endif
+#ifdef OPENRC_SHADE_LEAF
+		DIFFUSE_LIGHT += os_beam * (max(-os_n_dot_l, 0.0) / PI) * openrc_leaf.rgb;
+#endif
+#ifdef OPENRC_SHADE_BACKLIGHT
+		vec3 os_behind = BACKLIGHT;
+#ifdef OPENRC_SHADE_LEAF
+		os_behind *= step(openrc_leaf.r, 0.0); // the line above replaces it
+#endif
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+		os_behind *= os_under_coat;
+#endif
+		DIFFUSE_LIGHT += os_beam * (1.0 / PI - os_diffuse) * os_behind;
 #endif
 	}
 #ifndef OPENRC_SHADE_NO_SPECULAR
@@ -100,6 +136,9 @@ void light() {
 		float os_r = ROUGHNESS;
 		vec3 os_fit = vec3(1.0, os_r, os_r * os_r) * mat3(vec3(3.166, -5.799, 3.221), vec3(-9.677, 24.071, -12.769), vec3(7.306, -22.223, 14.928));
 		os_highlight *= 1.0 + os_f0 * max(os_r * dot(os_fit, vec3(1.0, os_n_dot_v, os_n_dot_v * os_n_dot_v)), 0.0);
+#endif
+#ifdef OPENRC_SHADE_LEAF
+		os_highlight *= openrc_leaf.a;
 #endif
 		SPECULAR_LIGHT += os_highlight * os_beam * os_under_coat * SPECULAR_AMOUNT;
 	}

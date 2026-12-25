@@ -1,10 +1,13 @@
 # TOD-09b: retained shadow sources update in place and match fresh geometry.
 extends SceneTree
 
+const Atmosphere := preload("res://render/atmosphere.gd")
 const Scenery = preload("res://scenery/scenery.gd")
 const Loader = preload("res://scenery/scenery_loader.gd")
 const FieldLoader = preload("res://data/field_loader.gd")
 const Spec = preload("res://spec.gd")
+const ShadowSettings := preload("res://render/shadow_settings.gd")
+const SkyLight := preload("res://render/world/sky_light.gd")
 
 var _checks: int = 0
 var _failures: int = 0
@@ -105,10 +108,59 @@ func _initialize() -> void:
 		and (population_shadow_node == null or population_shadow_node.get_parent() == root)
 		and root.get_meta("directional_shadow_material") == shadow_material)
 
+	_painted_shadows(field_node, root)
+
 	field_node.free()
 	other_field.free()
 	print("%d scenery lighting checks, %d failed" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
+
+
+## LGT-41: a tree casts into the sun's own maps, so its painted shadow may show only where those maps do not draw. That
+## is measured from the camera: a view far from the club still needs the painted shadows.
+func _painted_shadows(field_node: Node3D, root: Node3D) -> void:
+	var plants := _sources(root).filter(func(source: Dictionary) -> bool: return source.get("casts", false))
+	_check("the club's plants cast with natural light", plants.size() > 10 if SkyLight.enabled else plants.is_empty())
+	var fade: StandardMaterial3D = root.get_meta(Scenery.FAR_MATERIAL)
+	var digest := _shadow_digest(root)
+	for row: Array in [["auto", "", [240.0, 300.0]], ["auto", "near", []], ["projected", "", [0.0, 0.001]], ["off", "", [0.0, 0.001]]]:
+		ShadowSettings.apply({"shadow_technique": row[0], "shadow_distance": row[1]} if row[1] else {"shadow_technique": row[0]})
+		Scenery.apply_shadow_policy(field_node, [])
+		var metres := float(ShadowSettings.effective().distance_m)
+		var want: Array = row[2] if not row[2].is_empty() else [metres * 0.8, metres]
+		_check("%s %s: painted shadows of plants come in where the maps end, at %s m" % [row[0], row[1], want],
+			is_equal_approx(fade.distance_fade_min_distance, want[0]) and is_equal_approx(fade.distance_fade_max_distance, want[1]))
+	var engine_shadows: bool = Atmosphere.engine_shadows
+	Atmosphere.engine_shadows = false
+	ShadowSettings.apply({"shadow_technique": "auto"})
+	Scenery.apply_shadow_policy(field_node, [])
+	_check("without the engine's shadows they all show", is_equal_approx(fade.distance_fade_max_distance, 0.001))
+	Atmosphere.engine_shadows = engine_shadows
+	_check("and nothing is painted again for it", _shadow_digest(root) == digest)
+	var far_triangles := 0
+	for node: MeshInstance3D in (root.get_meta("directional_shadow_nodes") as Dictionary).values():
+		for surface in node.mesh.get_surface_count():
+			if node.mesh.surface_get_material(surface) == fade:
+				far_triangles += node.mesh.surface_get_array_len(surface) / 3
+	print("     painted triangles of plants: ", far_triangles)
+	_check("only natural light sets them apart", (far_triangles > 100) == SkyLight.enabled)
+	_check("both materials have one strength", fade.albedo_color.a == (root.get_meta("directional_shadow_material") as StandardMaterial3D).albedo_color.a)
+	ShadowSettings.apply({"shadow_technique": "auto"})
+	Scenery.apply_shadow_policy(field_node, [])
+	var shelters := _sources(root).filter(func(source: Dictionary) -> bool: return source.mode == "roof")
+	if SkyLight.enabled and not shelters.is_empty():
+		Scenery.apply_shadow_policy(field_node, ["PitShelter_" + str(shelters[0].damage_id).replace(":", "_")])
+		_check("the painted shadow of a shelter that casts fades too", _shadow_digest(root) != digest)
+		Scenery.apply_shadow_policy(field_node, [])
+	_check("and it comes back", _shadow_digest(root) == digest)
+	ShadowSettings.apply({})
+
+
+func _sources(root: Node3D) -> Array:
+	var out: Array = []
+	for sources: Array in (root.get_meta("directional_shadow_groups") as Dictionary).values():
+		out.append_array(sources)
+	return out
 
 
 func _field_node(field: Dictionary, scenery: Dictionary, options: Dictionary, lighting: Dictionary) -> Node3D:

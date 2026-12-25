@@ -12,7 +12,6 @@ const Projected := preload("res://render/projected_shadow.gd")
 const SkinQuality := preload("res://render/skin_quality.gd")
 const ExtraFinish := preload("res://aircraft/extra_300s_finish.gd")
 const P51Finish := preload("res://aircraft/p51d_finish.gd")
-const P51Geometry := preload("res://aircraft/p51d_geometry.gd")
 const MegaStickCovering := preload("res://aircraft/mega_stick_covering.gd")
 const Catalog := preload("res://app_state/aircraft_catalog.gd")
 const TimberPaint := preload("res://render/timber_stock_paint.gd")
@@ -304,7 +303,7 @@ static func _apply_stock(root: Node, family: String, resolved: String, skin: Dic
 	# Procedural Extra 300S and P-51D finishes: a skin's `covering` ShaderMaterial replaces every stock finish copy.
 	if family == "gp-extra-300s-60" or family == "p51d-mustang-120":
 		stock_covering = ExtraFinish.material(ExtraFinish.WING).shader if family == "gp-extra-300s-60" \
-				else P51Finish.material(P51Finish.WING, P51Geometry.DATA).shader
+				else P51Finish.SHADER
 		if skin.has("covering"):
 			if ResourceLoader.exists(skin.covering):
 				covering = load(str(skin.covering)) as ShaderMaterial
@@ -330,6 +329,7 @@ static func _apply_stock(root: Node, family: String, resolved: String, skin: Dic
 	var biases: Array[Dictionary] = []
 	var meshes := {}
 	var detail := level != "low"
+	var plain := family == "p51d-mustang-120" and not detail # its shaders drop rivets, relief and stains on Low
 	var matched: Array[Dictionary] = []
 	var matched_targets: Array[Dictionary] = []
 	for node: Node in root.find_children("*", "MeshInstance3D", true, false):
@@ -364,12 +364,13 @@ static func _apply_stock(root: Node, family: String, resolved: String, skin: Dic
 				var original := active.get_meta(ORIGIN_META, active) as ShaderMaterial
 				if original != null and original.shader == stock_covering:
 					if parked: return {ok = false}
-					if covering != null:
+					if covering != null or plain:
 						needs_covering = false
 						var id := original.get_instance_id()
 						if not copies.has(id):
-							var clone := covering.duplicate() as ShaderMaterial
-							_inherit_covering(clone, original, family)
+							var clone := (original if covering == null else covering).duplicate() as ShaderMaterial
+							if covering != null: _inherit_covering(clone, original, family)
+							if plain: clone.set_shader_parameter("fine_detail", false)
 							clone.set_meta(ORIGIN_META, original)
 							clone.set_meta(COPY_META, clone.get_instance_id())
 							copies[id] = clone
@@ -472,9 +473,9 @@ static func _apply_stock(root: Node, family: String, resolved: String, skin: Dic
 
 
 ## A covering takes the part and airframe numbers from the stock finish it replaces. The Extra's stock shader also
-## has Workshop paint slots, so it inherits only its coordinates and keeps all its own colours. The P-51 finish has
-## none, so its covering inherits every uniform both shaders declare, including the shared `panel_line` colour: a
-## P-51 skin's own colours must use names the stock finish does not declare.
+## has Workshop paint slots, so it inherits only its coordinates and keeps all its own colours. A P-51
+## covering inherits every uniform both shaders declare, so its bare metal keeps the Workshop colour: a P-51
+## skin's own colours must use names the stock finish does not declare.
 static func _inherit_covering(clone: ShaderMaterial, original: ShaderMaterial, family: String) -> void:
 	if family == "gp-extra-300s-60":
 		clone.set_shader_parameter("part", original.get_shader_parameter("part"))

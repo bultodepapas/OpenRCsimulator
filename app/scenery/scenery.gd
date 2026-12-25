@@ -42,6 +42,8 @@ const GRAVEL_SHADER: Shader = preload("res://scenery/gravel.gdshader")
 const MOTION_SHADER: Shader = preload("res://scenery/motion.gdshader")
 const LandscapeFlag = preload("res://render/flag.gd")
 const PIT_SHELTER_SHADER: Shader = preload("res://scenery/pit_shelter_roof.gdshader")
+const ShadowSettings := preload("res://render/shadow_settings.gd")
+const SkyLight := preload("res://render/world/sky_light.gd")
 
 const ClubPits := preload("res://scenery/club_pits.gd")
 const PitCrew := preload("res://scenery/club_pit_crew.gd")
@@ -51,6 +53,11 @@ const CELL_M := 40.0
 const FAR_CELL_M := 400.0
 const FAR_M := 400.0
 const SHADOW_RANGE_M := 300.0
+## LGT-41: imported plants, and the shelters named here, cast into the sun's own maps. Their painted shadow is a second
+## surface of the cell, with a material that shows it only where those maps end, measured from the camera.
+const CASTERS := &"directional_shadow_casters"
+const FAR_MATERIAL := &"directional_shadow_far_material"
+const NATIVE_FADE := 0.8 # the maps fade out from this share of their distance (Godot's default)
 const QUALITIES: Array[String] = ["low", "balanced", "high"]
 # L6c-R2: club LandscapeLab bark may show this many pixels of LOD error (foliage keeps 1 px).
 # Half the field trees' 8 px, because club trees are seen from 10-60 m. Maples are not world-LOD
@@ -332,6 +339,7 @@ class _SceneryBuild:
 	var quality: String
 	var opaque: StandardMaterial3D
 	var shade: StandardMaterial3D
+	var shade_far: StandardMaterial3D
 	var sun: Vector3
 	var shadow_strength: float
 	var pilot: Vector2
@@ -344,6 +352,7 @@ class _SceneryBuild:
 	var ground_cells: Dictionary
 	var gravel: ShaderMaterial
 	var shadow_cells: Dictionary
+	var shadow_far_cells := {}
 	var population_contact_kit: MeshKit
 	var population_shadow_groups: Array[Dictionary]
 	var shadow_groups: Dictionary
@@ -651,6 +660,8 @@ static func _setup_build(context: _SceneryBuild) -> void:
 	stats["pit_detail"] = context.pit_detail
 	context.opaque = opaque
 	context.shade = shade
+	context.shade_far = shade.duplicate() as StandardMaterial3D
+	_fade_with_maps(context.shade_far)
 	context.sun = sun
 	context.shadow_strength = shadow_strength
 	context.pilot = pilot
@@ -897,6 +908,8 @@ static func _build_instance(context: _SceneryBuild, group: Dictionary, placement
 			if plant.asset_id == "maple_tree":
 				shadow_mode = "crown"
 		var shadow_source := {transform = shadow_xf, size = shadow_size, mode = shadow_mode, damage_id = damage_id}
+		if VegetationPlacement.handles(prefab):
+			shadow_source["casts"] = SkyLight.enabled
 		var population_shadow := shadow_mode == "person" or shadow_mode == "vehicle"
 		if population_shadow:
 			# Low-detail people share a static cell. A replacement for the
@@ -909,7 +922,8 @@ static func _build_instance(context: _SceneryBuild, group: Dictionary, placement
 				shadow_groups[shadow_cell] = []
 			shadow_groups[shadow_cell].append(shadow_source)
 		if shadow_strength > 0.0:
-			var contact_kit: MeshKit = population_contact_kit if population_shadow else _kit(shadow_cells, shadow_cell)
+			var contact_kit: MeshKit = population_contact_kit if population_shadow \
+				else _kit(context.shadow_far_cells if _casts_itself(shadow_source, []) else shadow_cells, shadow_cell)
 			GroundFeatures.contact_shadow(contact_kit, shadow_xf, shadow_size, shadow_mode, sun)
 			stats.shadows += 1
 
@@ -1139,10 +1153,9 @@ static func _advance_shadow(context: _SceneryBuild) -> void:
 		return
 	var key: Vector2i = context.shadow_keys[context.shadow_index]
 	context.shadow_index += 1
-	var kit: MeshKit = context.shadow_cells[key] if context.shadow_cells.has(key) else MeshKit.new()
 	var mi := MeshInstance3D.new()
 	mi.name = _shadow_batch_name(key)
-	mi.mesh = kit.to_mesh(context.shade)
+	mi.mesh = _kit(context.shadow_far_cells, key).to_mesh(context.shade_far, _kit(context.shadow_cells, key).to_mesh(context.shade))
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	context.root.add_child(mi)
 	context.shadow_nodes[key] = mi
@@ -1182,6 +1195,8 @@ static func _finish_build(context: _SceneryBuild) -> void:
 	root.set_meta("directional_population_shadow_groups", context.population_shadow_groups)
 	root.set_meta("directional_population_shadow_node", context.population_shadow_node)
 	root.set_meta("directional_shadow_signature", _shadow_signature(context.sun, context.shadow_strength))
+	root.set_meta(CASTERS, [])
+	root.set_meta(FAR_MATERIAL, context.shade_far)
 	root.set_meta("directional_shadow_strength", context.shadow_strength)
 	root.set_meta("damage_state", {})
 	root.set_meta("damage_lighting", context.lighting.duplicate(true))
@@ -1212,13 +1227,13 @@ static func prepare_lighting(field_node: Node3D, lighting: Dictionary, force_geo
 		var keys: Array = nodes.keys()
 		keys.sort()
 		for key: Vector2i in keys:
-			var kit := _shadow_kit(groups.get(key, []), damage, sun, strength)
-			triangles += kit.triangle_count()
-			prepared_batches.append({node = nodes[key], mesh = kit.to_mesh(material)})
+			var mesh := _shadow_mesh(root, groups.get(key, []), damage, sun, strength)
+			triangles += _triangles(mesh)
+			prepared_batches.append({node = nodes[key], mesh = mesh})
 		if population_node != null:
-			var population_kit := _shadow_kit(population_groups, damage, sun, strength)
-			triangles += population_kit.triangle_count()
-			prepared_batches.append({node = population_node, mesh = population_kit.to_mesh(material)})
+			var population_mesh := _shadow_mesh(root, population_groups, damage, sun, strength)
+			triangles += _triangles(population_mesh)
+			prepared_batches.append({node = population_node, mesh = population_mesh})
 	return {
 		ok = true,
 		changed = geometry_changed or strength_changed,
@@ -1237,13 +1252,57 @@ static func prepare_lighting(field_node: Node3D, lighting: Dictionary, force_geo
 	}
 
 
-static func _shadow_kit(sources: Array, damage: Dictionary, sun: Vector3, strength: float) -> MeshKit:
-	var kit := MeshKit.new()
+static func _shadow_mesh(root: Node3D, sources: Array, damage: Dictionary, sun: Vector3, strength: float) -> ArrayMesh:
+	var near := MeshKit.new()
+	var far := MeshKit.new()
 	if strength > 0.0:
+		var shelters: Array = root.get_meta(CASTERS)
 		for source: Dictionary in sources:
 			if damage.get(source.get("damage_id", ""), {}).get("state", "") != "broken":
-				GroundFeatures.contact_shadow(kit, source.transform, source.size, source.mode, sun)
-	return kit
+				GroundFeatures.contact_shadow(far if _casts_itself(source, shelters) else near, source.transform, source.size, source.mode, sun)
+	return far.to_mesh(root.get_meta(FAR_MATERIAL), near.to_mesh(root.get_meta("directional_shadow_material")))
+
+
+static func _triangles(mesh: ArrayMesh) -> int:
+	var count := 0
+	for surface in mesh.get_surface_count():
+		count += mesh.surface_get_array_len(surface) / 3
+	return count
+
+
+## Whether an object can cast its own shadow, so a painted one under it would darken the grass twice.
+static func _casts_itself(source: Dictionary, shelters: Array) -> bool:
+	return source.get("casts", false) or shelters.has("PitShelter_" + str(source.get("damage_id", "")).replace(":", "_"))
+
+
+## The sun's maps end at a distance from the camera. A painted shadow comes in there, and everywhere without maps.
+static func _fade_with_maps(material: StandardMaterial3D) -> void:
+	var effective := ShadowSettings.effective()
+	var reach := float(effective.distance_m) if bool(effective.native) and Atmosphere.engine_shadows else 0.0
+	material.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
+	material.distance_fade_min_distance = reach * NATIVE_FADE
+	material.distance_fade_max_distance = maxf(reach, 0.001)
+
+
+## After a change of shadow settings. Only a cell whose shelter began or stopped casting is painted again.
+static func apply_shadow_policy(field_node: Node3D, shelters: Array) -> void:
+	var root := _find_scenery(field_node)
+	if root == null or not root.has_meta(CASTERS):
+		return
+	_fade_with_maps(root.get_meta(FAR_MATERIAL))
+	var before: Array = root.get_meta(CASTERS)
+	if shelters == before:
+		return
+	root.set_meta(CASTERS, shelters)
+	var following: bool = root.get_meta("directional_shadow_signature").get("following", false)
+	var lighting: Dictionary = {} if following else root.get_meta("damage_lighting")
+	var nodes: Dictionary = root.get_meta("directional_shadow_nodes")
+	var groups: Dictionary = root.get_meta("directional_shadow_groups")
+	for key: Vector2i in nodes:
+		if groups.get(key, []).any(func(source: Dictionary) -> bool:
+				return _casts_itself(source, before) != _casts_itself(source, shelters)):
+			(nodes[key] as MeshInstance3D).mesh = _shadow_mesh(root, groups[key], root.get_meta("damage_state"),
+				Atmosphere.shadow_direction(lighting), Atmosphere.shadow_strength(lighting))
 
 
 ## LGT-16: baked shadows while time flows; World calls this once per sky step. The strength follows at once. The
@@ -1265,6 +1324,7 @@ static func follow_light(field_node: Node3D) -> void:
 		return
 	var material: StandardMaterial3D = root.get_meta("directional_shadow_material") as StandardMaterial3D
 	material.albedo_color.a = strength
+	(root.get_meta(FAR_MATERIAL) as StandardMaterial3D).albedo_color.a = strength
 	root.set_meta("directional_shadow_strength", strength)
 	# Not equal to any whole bake: the next explicit lighting commit rebuilds every cell.
 	signature.following = true
@@ -1281,7 +1341,7 @@ static func follow_light(field_node: Node3D) -> void:
 		last = first + keys.size()
 	for i in range(first, last):
 		var key: Vector2i = keys[i % keys.size()]
-		(nodes[key] as MeshInstance3D).mesh = _shadow_kit(groups.get(key, []), damage, sun, strength).to_mesh(material)
+		(nodes[key] as MeshInstance3D).mesh = _shadow_mesh(root, groups.get(key, []), damage, sun, strength)
 	root.set_meta("directional_shadow_next", last % maxi(keys.size(), 1))
 
 
@@ -1311,6 +1371,7 @@ static func commit_lighting(field_node: Node3D, prepared: Dictionary) -> bool:
 	var tint: Color = material.albedo_color
 	tint.a = float(prepared.get("strength", tint.a))
 	material.albedo_color = tint
+	(root.get_meta(FAR_MATERIAL) as StandardMaterial3D).albedo_color = tint
 	for replacement: Dictionary in replacements:
 		var node: MeshInstance3D = replacement.get("node") as MeshInstance3D
 		node.mesh = replacement.get("mesh") as ArrayMesh

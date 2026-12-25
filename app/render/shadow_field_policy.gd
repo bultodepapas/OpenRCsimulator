@@ -5,6 +5,8 @@ extends Node
 const ShadowSettings = preload("res://render/shadow_settings.gd")
 const FieldShadows = preload("res://render/field_projected_shadows.gd")
 const ProjectedShadow = preload("res://render/projected_shadow.gd")
+const SkyLight := preload("res://render/world/sky_light.gd")
+const Scenery := preload("res://scenery/scenery.gd")
 const OPAQUE_SHELTER_SHADER := "res://scenery/pit_shelter_roof.gdshader"
 const MAX_SHELTER_MESHES := 2
 const OPAQUE_CUE_SHADERS := [
@@ -25,6 +27,10 @@ var _enabled := true
 var _revision := -1
 var _native_casters: Array[GeometryInstance3D] = []
 var _native_active := false
+## LGT-41: open shelters have no projected cue, so without a cast their floor lay in full sun under a closed roof. With
+## natural light they cast wherever the sun has native maps, in Automatic too. A subset of _native_casters.
+var _shelters: Array[GeometryInstance3D] = []
+var _shelters_active := false
 var _diagnostics: Dictionary = {}
 
 
@@ -74,6 +80,7 @@ func apply_shadow_policy(force: bool = false) -> void:
 	_notify_world_owners(&"yield_world_casters")
 	var effective := ShadowSettings.effective()
 	_set_native_casters(str(effective.technique) == "native" and bool(effective.native))
+	_set_shelter_casters(bool(effective.native) and SkyLight.enabled)
 	var changed := false
 	if is_instance_valid(_manager) and is_instance_valid(_club_aircraft):
 		var carrier := _club_aircraft if enabled and ShadowSettings.shadow_core_enabled() else null
@@ -101,6 +108,8 @@ func apply_shadow_policy(force: bool = false) -> void:
 		if is_instance_valid(_manager):
 			_manager.apply(_manager.snapshot)
 	_enabled = enabled
+	Scenery.apply_shadow_policy(get_parent() as Node3D, _shelters.filter(is_instance_valid).map(
+		func(shelter: Node) -> String: return str(shelter.name)) if _shelters_active else [])
 	_notify_world_owners(&"resume_world_casters")
 
 
@@ -121,6 +130,7 @@ func apply_lighting(lighting: Dictionary) -> void:
 	if current != _manager:
 		_notify_world_owners(&"yield_world_casters") # the old manager's hidden cues and saved casts go back first
 		_set_native_casters(false)
+		_set_shelter_casters(false)
 		var was_suppressed := not _enabled
 		if was_suppressed:
 			_restore_planes()
@@ -151,6 +161,7 @@ func _capture(field: Node3D, manager: Node) -> void:
 	_manager = manager
 	_planes.clear()
 	_native_casters.clear()
+	_shelters.clear()
 	_diagnostics = {"active": false, "source_meshes": 0, "population_batches": 0,
 		"skipped_material": 0, "skipped_population_range": 0, "selected_cells": 0,
 		"shelter_meshes": 0, "skipped_shelter_range": 0, "skipped_shelter_budget": 0,
@@ -343,6 +354,7 @@ func _collect_shelters(scenery: Node3D) -> void:
 		var shelter := candidates[index].node as MeshInstance3D
 		if not _native_casters.has(shelter):
 			_add_caster(shelter, false)
+			_shelters.append(shelter)
 			_diagnostics.shelter_meshes += 1
 
 
@@ -428,6 +440,17 @@ func _set_native_casters(active: bool) -> void:
 		_request_cast(caster, &"field", active)
 	_native_active = active
 	_diagnostics.active = active
+	_notify_world_owners(&"resume_world_casters")
+
+
+func _set_shelter_casters(active: bool) -> void:
+	if active == _shelters_active:
+		return
+	_shelters_active = active
+	_notify_world_owners(&"yield_world_casters")
+	for shelter in _shelters:
+		if is_instance_valid(shelter):
+			_request_cast(shelter, &"shelter", active)
 	_notify_world_owners(&"resume_world_casters")
 
 

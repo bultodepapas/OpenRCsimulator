@@ -9,6 +9,10 @@ const FieldLoader := preload("res://data/field_loader.gd")
 const WreckScript := preload("res://render/crash/wreck.gd")
 const HeliWreckScript := preload("res://render/rotor/heli_wreck.gd")
 const Spec := preload("res://spec.gd")
+const SkyLight := preload("res://render/world/sky_light.gd")
+
+## LGT-41: in Automatic a shelter casts with natural light only.
+var sheltered := GeometryInstance3D.SHADOW_CASTING_SETTING_ON if SkyLight.enabled else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 var checks := 0
 var failures := 0
@@ -197,6 +201,9 @@ func _field_policy() -> void:
 	var first_projector: Node = projectors[0]
 	var first_viewport := first_projector.get("viewport") as SubViewport
 	var first_receiver := first_projector.get("receiver") as MeshInstance3D
+	_check("LGT-41: in Automatic only the two nearest shelters cast, and only with natural light", near_shelter.cast_shadow == sheltered
+		and excess_shelter.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		and caster.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
 	_check("auto preserves existing projected and legacy ownership", not cue_plane.visible and not near_plane.visible
 		and far_plane.visible and not already_hidden.visible and population.visible and first_receiver.visible)
 	_set_route("native")
@@ -258,7 +265,7 @@ func _field_policy() -> void:
 		cue_mesh.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		and near_person.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		and preexisting.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
-		and near_shelter.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		and near_shelter.cast_shadow == sheltered
 		and prior_shelter.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY)
 	_set_route("native")
 	_set_route("projected")
@@ -287,7 +294,7 @@ func _field_policy() -> void:
 	_check("replacement restores current manager's fallback ownership",
 		not cue_plane.visible and not near_plane.visible and far_plane.visible
 		and cue_mesh.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		and near_shelter.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		and near_shelter.cast_shadow == sheltered
 		and prior_shelter.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY)
 	manager = replacement
 	projectors = manager.projectors
@@ -355,6 +362,8 @@ func _shelter_only_field() -> void:
 	_set_route("native")
 	_check("shelter-only field responds to Native", shelter.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON)
 	_set_route("auto")
+	_check("LGT-41: Automatic keeps the shade of a roof under natural light", shelter.cast_shadow == sheltered)
+	_set_route("projected")
 	_check("shelter-only field restores its original casting mode", shelter.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
 	field.free()
 

@@ -67,9 +67,11 @@ The default daylight since [LGT-26](plans/dynamic-lighting.md#b3--final-look), o
 | Sky at low sun | A [scattered sky](../app/render/weather/daylight_column.gd): orange around a visible disc, blue away from it. Full with the sun between 6° and 10°. Above, the calibrated Day sky takes over by 24°; below, the twilight table by 2°. The High setting [Photographic daylight](VISUAL-QUALITY-PLAN.md#photographic-daylight) keeps it all day |
 | Clouds | Closed decks take away the sun and its shadow. Fixed Day adapts its exposure to a heavy card. Single clouds shade [everything in their way](#cloud-shade-on-every-surface), and a solid cloud takes 90% of the sun |
 | Contact | A soft patch of missing sky light under vehicles, people, cars and parked aircraft, on every renderer |
-| Reflections | Bare metal and gloss mirror the sky at every clock time on every renderer |
+| Shade | Pit shelters shade their own floor, and a tree has [one shadow, not two](#shadows-clouds-and-air) |
+| Thin parts | A low sun shines [through film and leaves](#light-through-film-and-leaves) |
+| Reflections | Bare metal and gloss mirror the sky, and the sunlit field below the horizon, at every clock time on every renderer |
 
-[sky_light.gd](../app/render/world/sky_light.gd) holds the sky's light, [contact_patch.gd](../app/render/contact_patch.gd) the contact. Results and pictures: [how it was built](research/dynamic-lighting/phase-b-2026-12-24.md) · [how it became the default](research/dynamic-lighting/natural-light-default-2026-12-25.md)
+[sky_light.gd](../app/render/world/sky_light.gd) holds the sky's light, [contact_patch.gd](../app/render/contact_patch.gd) the contact. Results and pictures: [how it was built](research/dynamic-lighting/phase-b-2026-12-24.md) · [how it became the default](research/dynamic-lighting/natural-light-default-2026-12-25.md) · [film, leaves and shade](research/dynamic-lighting/phase-d-2026-12-25.md)
 
 ### Sun and sky on Compatibility
 
@@ -88,6 +90,19 @@ Godot has no input for this, so [cloud_shade_shaders.gd](../app/render/world/clo
 - **The first start does not wait for it.** Shaders in a [known list](../app/data/gpu/cloud_shade_shaders.json) get their longer text during the brand intro, before anything has drawn them ([cloud_shade_primer.gd](../app/render/world/cloud_shade_primer.gd)). A shader that is not in the list still works, but the graphics driver compiles it twice. After adding many shaders, [record the list again](tools/graphics.md#lighting-reference-set).
 - **After an engine update, or after adding a lit shader,** run the [surface check](tools/graphics.md#lighting-reference-set). It draws every lit shader with the engine's model and with ours, and fails if they differ.
 - **Settings → Cloud shadows: Off** removes it, like the shade on the ground.
+
+### Light through film and leaves
+
+A covered wing glows with the sun behind it, and its ribs stay dark. A leaf lets green light through. Both work on every renderer and with every shadow setting, and use the same added `light()` as the cloud shade. Film answers to sunlight only, leaves to lamps too.
+
+[thin_covers.json](../app/data/lighting/thin_covers.json) lists what the sun shines through, and [thin_covers.gd](../app/render/world/thin_covers.gd) gives the values to each material that enters the scene. To add an entry:
+
+| List | Finds a material by | You give |
+| --- | --- | --- |
+| `covers` | Its name | `through`: share of the light that leaves the shaded side, before the film's own colour. `depth`: thickness of the part, so that its sunlit skin does not shade the other one. `structure`: a script whose `mask()` draws the open bays in white, in the layout of the covering ([example](../app/aircraft/ugly_stik_film_light.gd)) |
+| `leaves` | Its picture | `through_per_reflected`: light let through for each part returned, in red, green and blue. `highlight`: share of the shine that is left, because a card draws a whole twig as one flat mirror |
+
+Then [record the known shader list again](tools/graphics.md#lighting-reference-set), because a covering gets a longer shader. Only the Stik's wing has a cover today. The Mega Stick, the blimp and the Twin Porter are candidates; the Mega Stick has a shader of its own for its windows.
 
 ## Units
 
@@ -158,12 +173,13 @@ Compatibility needs two corrections for its reflections. It applies exposure to 
 
 **The club lake** mirrors its surroundings through a reflection probe on High only. Compatibility applies exposure to a probe twice, and Mobile applies the night factor twice. There the lake mirrors the sky, without the bank and trees ([lake_reflection.gd](../app/render/lake/lake_reflection.gd)).
 
-Reflections come from the sky only. Trials for the runway and the lake are off by default. [Runway trial](VISUAL-QUALITY-PLAN.md#runway-reflections)
+Everything else mirrors the sky and, below the horizon, the average colour of the sunlit field. A probe over the runway was [tried and removed](research/dynamic-lighting/phase-d-2026-12-25.md#a-reflection-of-the-runway): in flight it changed nothing.
 
 ## Shadows, clouds and air
 
 - **Sun and moon shadows.** One directional light follows whichever is brighter. Moon shadows fade as the moon's share of the light falls. Sun shadows stay full until the disc sets. A closed cloud deck takes both away. [Shadow settings and work](plans/shadows.md)
 - **Shadows drawn on the ground** (projected, baked and the pilot's cue) use the true direction of the sun but keep it at 12° or higher, because a flat patch cannot stretch without end. Real shadow maps use the true height. The baked shadows of scenery follow a flowing sun: their strength changes at once, their shape two ground cells at each sky step.
+- **One shadow per object.** The sun's own shadow maps end 300 m from the camera and fade out over the last 60 m. With natural light, the baked shadow of an imported tree fades in over the same 60 m, so it never lies under a real one and a distant view keeps its shadows. The two pit shelters nearest the pilot work the same way, and cast with the Automatic setting too. With Projected or Off the baked ones show at every distance. [scenery.gd](../app/scenery/scenery.gd) paints them as a second surface with a material of its own, and [shadow_field_policy.gd](../app/render/shadow_field_policy.gd) tells it when the setting changes.
 - **Cloud shade** moves across terrain, water, plants, buildings, people and vehicles together. [How](#cloud-shade-on-every-surface). [Cloud motion](plans/sky-clouds-weather.md#cloud-transport-and-restore)
 - **Haze, mist and the last light** have [their own part](#air-and-distance).
 - **Storm tower.** The [distant storm](../app/render/weather/storm_bank.gd) has a side in the sun and a side in the shade, by day and by moon. Its foot loses the sun before its top, and its thin edge glows with the sun behind it. The rain curtain follows.
@@ -266,7 +282,7 @@ The shader functions are in [steady_glow.gdshaderinc](../app/render/world/steady
 | Ambient occlusion | Off | Not available in the engine | On, with multiple bounces |
 | Soft sun shadow edges (PCSS) | No | No | On |
 | Screen-space bounce light | No | No | Option |
-| Contact shadows | No | No | Trial, `OPENRC_CONTACT_SHADOWS=on` |
+| Contact shadows in screen space | No | Not available in the engine | No: they draw [stripes on grass](research/dynamic-lighting/phase-d-2026-12-25.md#contact-shadows-of-the-engine) |
 | Volumetric light shafts | No | No | Trial, `OPENRC_RT_SHAFTS=on` |
 
 [Renderer selection](VISUAL-QUALITY-PLAN.md) · [Optional ray tracing](plans/optional-ray-tracing.md)

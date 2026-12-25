@@ -425,7 +425,7 @@ For a flight trial add `--rt_strips=on` to `--rt=full --rt_realism=combined` on 
 
 ## Ground contacts
 
-Apply [S2](s2-ground-contact.patch) through the series. Compare the [Club views](../../../../docs/research/ray-tracing/VQ-RTL-S2/README.md) with the fixed pits seed. On High use `OPENRC_CONTACT_SHADOWS=on` for stock contacts. Keep the shortest length, 0.01 thickness and no blur. Add bit 1073741824 for the ground gate (1077130952 with combined), `--rt_field=on --rt_specular_range=100`. The bit assumes the shortest 63-tap preset. Leave the environment switch unset for Off.
+Apply [S2](s2-ground-contact.patch) through the series. Compare the [Club views](../../../../docs/research/ray-tracing/VQ-RTL-S2/README.md) with the fixed pits seed. On High use `OPENRC_CONTACT_SHADOWS=on` for stock contacts. The game no longer reads this switch since 25 December 2026, so use an older commit for that arm. Keep the shortest length, 0.01 thickness and no blur. Add bit 1073741824 for the ground gate (1077130952 with combined), `--rt_field=on --rt_specular_range=100`. The bit assumes the shortest 63-tap preset. Leave the environment switch unset for Off.
 
 Stage [the camera pan](s2_motion_probe.gd) in `res://realism/` in the imported Club app. Use the guarded runner at 1920×1080 with validation, the [recorded arguments](../../../../docs/research/ray-tracing/VQ-RTL-S2/pan.json) and `--rt_debug_flags=3389128` for contacts Off and stock. Use 1077130952 on the ground pass. Give each run a separate output directory. Check every PNG hash against its frame record. Require all 13 camera transforms, instance counts, sun and seed to match across arms and on return.
 

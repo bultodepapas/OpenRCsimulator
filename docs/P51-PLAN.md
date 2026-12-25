@@ -14,7 +14,7 @@ Checked 2026-12-25 · Owner: P-51 aircraft/model track · Prefixes **P51-00…27
 | Finite consumption, mass/CG/inertia and restoration | [Fuel standard](FUEL-SYSTEM.md) |
 | Dated corrections, results and comparison tools | [Realism evidence](research/p51-realism/README.md) and [audit tools](../research/p51/p51-15/README.md) |
 
-The model combines a [Blender generator](../assets/aircraft/p51d-mustang-120/blender/README.md) with a native node tree. It includes articulated controls/flaps, retractable taildragger gear with sequenced doors, a four-blade propeller, canopy/pilot, smoke outlet and scale-light anchors. Its generic natural-metal finish is implemented; owner paint choice remains open.
+The model combines a [Blender generator](../assets/aircraft/p51d-mustang-120/blender/README.md) with a native node tree. It includes articulated controls/flaps, retractable taildragger gear with sequenced doors, a four-blade propeller, canopy/pilot, smoke outlet and scale-light anchors. It has a factory finish and five liveries. Owner acceptance of the finishes remains open.
 
 Current [aircraft data](../app/data/aircraft/p51d_mustang_120.json) enables simulated flaps, retractable gear and `finite_liquid_fuel`. Club runway starts are supported; airborne practice starts at 25 m/s with gear/flaps stowed. Flap positions are 0°/15°/45°, with estimated 2.5-second travel. Gear contacts/drag, braking and the on-wheels retraction interlock use shared mechanisms. [Player controls](FIRST-LAUNCH.md) owns bindings.
 

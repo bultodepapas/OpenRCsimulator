@@ -262,7 +262,7 @@ def _research_environment(method: str, driver: str, reconstruction: str,
     return {PROFILE_ENV: "standard", RESEARCH_ENV: json.dumps(identity, sort_keys=True),
             RECONSTRUCTION_ENV: reconstruction,
             METALFX_TRIAL_ENV: "1" if reconstruction != "native" else None,
-            "OPENRC_CONTACT_SHADOWS": "off", "OPENRC_LAKE_REFLECTIONS": "off"}
+            "OPENRC_LAKE_REFLECTIONS": "off"}
 
 
 def _resolve_executable(

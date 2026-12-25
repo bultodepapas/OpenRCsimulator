@@ -421,3 +421,7 @@
 /research/fixed-wing-unification/signed-onset.patch text eol=lf -whitespace
 /research/fixed-wing-unification/hand-launch-wind.patch text eol=lf -whitespace
 /research/fixed-wing-unification/pack-start-temperature.patch text eol=lf -whitespace
+# The P-51D model manifest pins its skin shaders byte-for-byte.
+/app/aircraft/p51d_*.gdshader text eol=lf
+/app/aircraft/p51d_*.gdshaderinc text eol=lf
+/app/assets/aircraft/p51d-mustang-120/markings.gdshaderinc text eol=lf

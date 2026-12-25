@@ -1,7 +1,7 @@
 ## LU-25: one bounded cubemap, refreshed by lighting changes or explicit sky edits.
 extends ReflectionProbe
-const FieldReflection := preload("res://render/field_reflection.gd")
 const PlanarReflection := preload("res://render/lake/lake_planar_reflection.gd")
+const FIELD_LAYER := 8 # what the probe captures: the field without the water or anything that flies
 var water_material: ShaderMaterial
 var _signature := PackedByteArray()
 var _offset_sign := 1.0
@@ -46,7 +46,7 @@ func sync_capture() -> void:
 		return
 	_sync_mirror(get_world_3d().environment)
 	if not _static_layers_ready:
-		FieldReflection.mark_field(get_parent().get_parent(), get_parent().get_node("Water"))
+		_mark_field(get_parent().get_parent(), get_parent().get_node("Water"))
 		_static_layers_ready = true
 		if PlanarReflection.requested():
 			var planar := PlanarReflection.new()
@@ -63,6 +63,16 @@ func sync_capture() -> void:
 	position.x += _offset_sign * 0.001
 	_offset_sign = -_offset_sign
 	set_meta("refreshes", int(get_meta("refreshes", 0)) + 1)
+
+
+## Walk the completed field once, even if the activity is still paused under the loading cover.
+static func _mark_field(field_root: Node, water: Node) -> void:
+	var pending: Array[Node] = [field_root]
+	while not pending.is_empty():
+		var item: Node = pending.pop_back()
+		pending.append_array(item.get_children())
+		if item is GeometryInstance3D and item != water:
+			item.layers |= FIELD_LAYER
 
 
 ## Cull from inside the probe so the renderer queues its real UPDATE_ONCE cube

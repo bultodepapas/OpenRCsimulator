@@ -220,7 +220,6 @@ class GraphicsLauncherTests(unittest.TestCase):
                 self.assertEqual(env[launch.PROFILE_ENV], "standard")
                 self.assertEqual(env[launch.RECONSTRUCTION_ENV], "native")
                 self.assertNotIn(launch.METALFX_TRIAL_ENV, env)
-                self.assertEqual(env["OPENRC_CONTACT_SHADOWS"], "off")
                 self.assertEqual(env["OPENRC_LAKE_REFLECTIONS"], "off")
                 identity = json.loads(env[launch.RESEARCH_ENV])
                 self.assertEqual((identity["requested_method"], identity["requested_driver"],

@@ -106,6 +106,8 @@ func _go() -> void:
 			continue
 		_check("%s: only the sun goes under a cloud, peak %.1f mean %.2f" % [names[i], shade.x, shade.y],
 			(shade.x <= PEAK or not steady) and shade.y <= mean + noise.y)
+	if rids.has("standard film"):
+		await _thin(materials["standard film"])
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--out="):
 			for picture: Array in [["before", before], ["open", open], ["closed", closed], ["no_sun", no_sun]]:
@@ -165,7 +167,46 @@ func _standard() -> Dictionary:
 		for property: String in changes[key]:
 			m.set(property, changes[key][property])
 		out["standard " + key] = m
+	# LGT-46: leaf cards and film that let nothing through must look like the engine's. _thin() opens the film.
+	var leaf := StandardMaterial3D.new()
+	leaf.albedo_color = Color(0.25, 0.4, 0.1)
+	leaf.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	leaf.cull_mode = BaseMaterial3D.CULL_DISABLED
+	leaf.backlight_enabled = true
+	leaf.backlight = Color(0.3, 0.5, 0.1)
+	out["standard leaf"] = leaf
+	var film := StandardMaterial3D.new()
+	film.albedo_color = Color(0.7, 0.1, 0.1)
+	film.roughness = 0.4
+	film.subsurf_scatter_transmittance_enabled = true
+	film.subsurf_scatter_transmittance_color = Color.BLACK
+	out["standard film"] = film
 	return out
+
+
+## LGT-46: film with an open frame behind it glows on its shaded side, in the sun only.
+func _thin(solid: StandardMaterial3D) -> void:
+	var open := solid.duplicate() as StandardMaterial3D
+	open.subsurf_scatter_transmittance_color = Color(0.63, 0.63, 0.63) # 0.35 in linear light
+	open.subsurf_scatter_transmittance_depth = 0.05
+	var stage := _stage(["open", "solid"], {open = open, solid = solid})
+	(stage.sun as DirectionalLight3D).visible = true
+	var toward := (stage.sun as DirectionalLight3D).basis.z
+	RenderingServer.global_shader_parameter_set(CloudShade.TOWARD, Vector4(toward.x, toward.y, toward.z, 1.0))
+	_cover(0.0)
+	var glow := _glow(await _draw(stage))
+	_cover(1.0)
+	var clouded := _glow(await _draw(stage))
+	_check("film glows from behind in the sun (%d steps) and not under a cloud (%d)" % [glow, clouded], glow > 25 and clouded <= 2)
+
+
+## Largest difference between the first two surfaces in red.
+func _glow(image: Image) -> int:
+	var most := 0
+	for y in SIZE:
+		for x in SIZE:
+			most = maxi(most, image.get_pixel(x, y).r8 - image.get_pixel(x + SIZE, y).r8)
+	return most
 
 
 func _shaders(folder: String) -> Array[String]:

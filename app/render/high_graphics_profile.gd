@@ -7,10 +7,8 @@ const RendererPreference := preload("res://app_state/renderer_preference.gd")
 
 const ENVIRONMENT_KEY := "OPENRC_GRAPHICS_PROFILE"
 const RESEARCH_ENVIRONMENT_KEY := "OPENRC_GRAPHICS_RESEARCH"
-const CONTACT_ENVIRONMENT_KEY := "OPENRC_CONTACT_SHADOWS"
+## The engine's screen-space contact shadows draw stripes on walls and grass (LGT-42), so no profile turns them on.
 const CONTACT_SHADOW_SETTING := "rendering/lights_and_shadows/contact_shadow/enabled"
-const CONTACT_THICKNESS_SETTING := "rendering/lights_and_shadows/contact_shadow/surface_thickness"
-const CONTACT_LENGTH_SETTING := "rendering/lights_and_shadows/contact_shadow/shadow_length"
 static var _configured := false
 static var _reported := false
 
@@ -33,16 +31,6 @@ static func active() -> bool:
 
 static func _active_for(profile: String, renderer: String, display: String) -> bool:
 	return profile in ["", "high"] and renderer == "forward_plus" and display != "headless"
-
-static func supports_contact_shadows() -> bool:
-	for property: Dictionary in ClassDB.class_get_property_list("DirectionalLight3D"):
-		if property.name == "shadow_contact_shadows_blur":
-			return true
-	return false
-
-static func contact_shadows_requested() -> bool:
-	return active() and supports_contact_shadows() \
-		and OS.get_environment(CONTACT_ENVIRONMENT_KEY).strip_edges().to_lower() == "on"
 
 static func describe() -> Dictionary:
 	var result := {"requested": requested(), "active": "high" if active() else "standard",
@@ -107,11 +95,7 @@ static func configure() -> void:
 	if not active() or _configured:
 		return
 	# Global directional allocation belongs to ShadowSettings, including live preview/revert.
-	# Beta1 produces visible surface artifacts with Native AA. Keep this explicit
-	# experiment off by default until paired visual acceptance improves.
-	ProjectSettings.set_setting(CONTACT_SHADOW_SETTING, contact_shadows_requested())
-	ProjectSettings.set_setting(CONTACT_THICKNESS_SETTING, 0.01)
-	ProjectSettings.set_setting(CONTACT_LENGTH_SETTING, 0)
+	ProjectSettings.set_setting(CONTACT_SHADOW_SETTING, false)
 	_configured = true
 
 static func apply_environment(env: Environment) -> void:
@@ -141,12 +125,6 @@ static func apply_sun(sun: DirectionalLight3D) -> void:
 	sun.directional_shadow_split_3 = 0.50
 	# Approximate solar angular diameter; stock PCSS provides contact-hardening penumbrae.
 	sun.light_angular_distance = 0.53
-	if not supports_contact_shadows():
-		return
-	sun.set("shadow_contact_shadows_allow", true)
-	# Native AA has no temporal denoising; the beta1 default adds visible stipple to walls.
-	# Keep the short contact term sharp; ordinary PCSS still supplies distant penumbrae.
-	sun.set("shadow_contact_shadows_blur", 0.0)
 
 ## Only a flowing High world pays for dynamic radiance filtering. Frozen worlds
 ## retain Atmosphere.SKY_PROCESS_MODE (incremental importance sampling); realtime

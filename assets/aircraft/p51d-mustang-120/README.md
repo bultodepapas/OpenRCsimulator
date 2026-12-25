@@ -52,11 +52,11 @@ Three other outputs copy the shape or its hash. Update them in this order, from 
 
 ## Model and finish
 
-The model has two parts. [p51d_model.gd](../../../app/aircraft/p51d_model.gd) builds the node tree, the hinges, the gear rig, the outer wings and the horizontal tail. [p51d_visual.gd](../../../app/aircraft/p51d_visual.gd) adds the Blender meshes by node name and gives them the project's materials. The version-1 `euler_hinges` manifest selects this builder. Its raw `build()` result includes `{root, propeller, hinges, gear, frames, flaps, gear_rig}`. Stable `airplane`, `propeller` and hinge nodes feed the shared presentation contract. Static frames carry incidence, dihedral and hinge sweep.
+The model has two parts. [p51d_model.gd](../../../app/aircraft/p51d_model.gd) builds the node tree, the hinges and the gear rig. [p51d_visual.gd](../../../app/aircraft/p51d_visual.gd) adds the Blender meshes by node name and gives them the project's materials. The version-1 `euler_hinges` manifest selects this builder. Its raw `build()` result includes `{root, propeller, hinges, gear, frames, flaps, gear_rig}`. Stable `airplane`, `propeller` and hinge nodes feed the shared presentation contract. Static frames carry incidence, dihedral and hinge sweep.
 
 `set_flaps()` articulates the flaps. `set_gear()` drives legs, sequenced doors and the landing lamp from retraction geometry shared with physics contacts. The builder rests gear-down; the session selects the flight pose. Rudder geometry uses the aerodynamic hinge. Scale-light anchors follow the rudder and gear-gated landing lamp. The RC smoke outlet is separate from decorative full-size exhaust stacks.
 
-The generic natural-metal finish has a red spinner/nose band, olive anti-glare panel and yellow tips/rudder, without unit markings. [p51d_finish.gd](../../../app/aircraft/p51d_finish.gd) uses object-space positions and generated appearance parameters. [Visual review](../../../docs/research/p51-visual-review-v2.md) records its estimates; owner paint selection remains open.
+The factory finish shows aircraft 44-13256 as delivered: bare metal, silver-painted wing, olive panel ahead of the pilot, national insignia, serial and stencils. Five liveries share its skin. [p51d_finish.gd](../../../app/aircraft/p51d_finish.gd) makes one material for each kind of part from the generated appearance parameters. The shaders paint in the airplane's frame, so the meshes need no UVs. See [how to add a P-51D livery](../../../tools/skins/README.md#p-51d-finishes) and the [skin review](../../../docs/research/p51-realism/P51-V16/README.md#revision-4-finishes).
 
 ## Captures and metrology
 

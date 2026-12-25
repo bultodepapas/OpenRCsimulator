@@ -35,7 +35,7 @@ The agent client starts `mcp-server.sh` itself after you approve the project ser
 
 ## Skills
 
-Read [openrc-blender](../../.agents/skills/openrc-blender/SKILL.md) first, then [blender-director](../../.agents/skills/blender-director/SKILL.md) and only the specialists you need. OpenRC owns [host limits](../../docs/tools/test-hosts.md), Blender Lab access, immutable deliveries and generated assets. The pack assumes `ahujasid/blender-mcp`.
+Read [openrc-blender](../../.agents/skills/openrc-blender/SKILL.md) first. Its table links the pack skills that suit our work; open only the one you need. OpenRC owns [host limits](../../docs/tools/test-hosts.md), Blender Lab access, immutable deliveries and generated assets. The pack assumes `ahujasid/blender-mcp`.
 
 [blender-skills](https://github.com/arjun988/blender-skills) v1.3.0 (2026-07-10), commit `8f778d2405a214b508d4c7d80742be8e43acdd52`, supplies 94 skills and shared references under both `.agents/skills/` and `.claude/skills/`. MIT © blender-skills contributors. Keep both `blender-skills-LICENSE.txt` files.
 

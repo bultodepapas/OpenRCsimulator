@@ -222,7 +222,7 @@ One caster, receiver and light combination has [one direct-shadow owner](../deci
 
 **Receivers.** `Shadow.receiving_ground()` reads terrain along the light and fades the planar cue as height deviation grows from 0.15 to 0.6 m. It does not fit a tilted plane or find a nearer roof. Missing terrain gives a flat fallback.
 
-**Field.** [Field projection](../../app/render/field_projected_shadows.gd) keeps at most 16 maps and 8,388,608 pixels within 100 m. Only explicit Native lets the [field policy](../../app/render/shadow_field_policy.gd) add nearby population batches, selected scenery and at most two shelters. Exclusions report a reason. Trees and grass keep their own casters.
+**Field.** [Field projection](../../app/render/field_projected_shadows.gd) keeps at most 16 maps and 8,388,608 pixels within 100 m. Only explicit Native lets the [field policy](../../app/render/shadow_field_policy.gd) add nearby population batches and selected scenery. The two pit shelters nearest the pilot cast wherever the sun has native maps, in Automatic too, because they have no projected cue. Exclusions report a reason. Trees and grass keep their own casters. With [natural light](../LIGHTING.md#shadows-clouds-and-air), the painted shadow of a tree or of such a shelter shows only beyond the maps.
 
 **Clouds.** Ground, near grass, water, countryside and ridges share [one transmission function](../../app/render/cloud_sunlight.gdshaderinc). Only the lowest eligible deck casts. The [four-tile cache](../../app/render/cloud_shadow_map.gd) falls back to the analytic path when a tile is pending or failed.
 
@@ -286,7 +286,7 @@ The [SA-01–26 audit](https://github.com/bultodepapas/OpenRCsimulator/blob/f5d3
 
 **Rejected, with reasons.** Landing-light shadows darkened their own beam and bias did not repair it. Field-flood shadows added draws without a useful local result. Mask simplification and mask MSAA did not repay their cost on the tested Compatibility and M1 paths. A lower update rate is still only a motion-quality experiment. [Negative controls](../research/visual-quality-implementation/VQ-04b/shadow-audit-closure-2026-11-18/README.md#follow-up-experiments-same-day)
 
-High's screen-space contact shadows stay off after [wall banding in GDU-11g](../research/engine-upgrade/GDU-11/implementation.md#gdu-11g--high-contact-shadow-experiment). TAA was not an established repair.
+High's screen-space contact shadows are removed after [wall banding in GDU-11g](../research/engine-upgrade/GDU-11/implementation.md#gdu-11g--high-contact-shadow-experiment) and [stripes on grass in beta2](../research/dynamic-lighting/phase-d-2026-12-25.md#contact-shadows-of-the-engine). TAA was not an established repair.
 
 <a id="13-targeted-c-efficiency-work"></a>
 

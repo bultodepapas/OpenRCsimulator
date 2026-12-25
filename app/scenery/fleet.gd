@@ -7,6 +7,8 @@ const AirplaneBuilder = preload("res://render/airplane.gd")
 const Retraction = preload("res://aircraft/retractable_model.gd")
 
 const STIK_ID := "jensen-das-ugly-stik-60"
+## The place of a mesh in the airplane, for a finish that draws in the airplane frame.
+const PAINT_FRAME := "shader_parameter/paint_to_model"
 const PART_NAMES: Array[String] = ["body", "left_wing", "right_wing", "tail", "gear", "propeller"]
 
 
@@ -133,9 +135,21 @@ static func _collect_mesh(root: Node3D, modern_pbr: bool) -> Dictionary:
 	for key: Variant in order:
 		var st: SurfaceTool = tools[key]
 		st.commit(mesh)
-		mesh.surface_set_material(mesh.get_surface_count() - 1, materials[key])
+		mesh.surface_set_material(mesh.get_surface_count() - 1, _placed_paint(materials[key], root.transform.affine_inverse()))
 		mesh_surface_roles.append(str(surface_roles.get(key, "body")))
 	return {mesh = mesh, surface_roles = mesh_surface_roles}
+
+
+static func _is_placed_paint(material: Material) -> bool:
+	return material is ShaderMaterial and material.get(PAINT_FRAME) != null
+
+
+## Some finishes draw in the airplane frame and get each mesh's place in PAINT_FRAME. Merged meshes share one place.
+static func _placed_paint(material: Material, to_airplane: Transform3D) -> Material:
+	if not _is_placed_paint(material): return material
+	var placed := material.duplicate() as ShaderMaterial
+	placed.set(PAINT_FRAME, Projection(to_airplane))
+	return placed
 
 
 static func _deploy_gear(airplane: Dictionary) -> void:
@@ -185,7 +199,7 @@ static func _collect(node: Node, parent: Transform3D, part: String, tools: Dicti
 				material = (node as MeshInstance3D).get_active_material(surface)
 			else:
 				material = source.surface_get_material(surface)
-			var key: Variant = _material_key(material) if modern_pbr else material
+			var key: Variant = _material_key(material) if modern_pbr or _is_placed_paint(material) else material
 			if not tools.has(key):
 				var st := SurfaceTool.new()
 				st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -470,7 +484,7 @@ static func _material_key(material: Material) -> String:
 	var names: Array[String] = []
 	for property: Dictionary in material.get_property_list():
 		var name := str(property.name)
-		if name in ["resource_name", "resource_path", "resource_local_to_scene", "resource_scene_unique_id", "script"]:
+		if name in ["resource_name", "resource_path", "resource_local_to_scene", "resource_scene_unique_id", "script", PAINT_FRAME]:
 			continue
 		if int(property.usage) & PROPERTY_USAGE_STORAGE:
 			names.append(name)

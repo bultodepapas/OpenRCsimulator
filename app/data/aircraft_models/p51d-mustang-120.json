@@ -129,7 +129,7 @@
     },
     {
       "path": "assets/aircraft/p51d-mustang-120/appearance.json",
-      "sha256": "303738454e53320afac66c870136923d5fd67513600715b170fc871e871ec29d",
+      "sha256": "a86ea3ec1dcc2eb880b3eda26c3d0e835687a9b095ec464f56158119424a52a4",
       "hash_mode": "lf_text",
       "role": "appearance"
     }
@@ -137,13 +137,19 @@
   "dependencies": [
     {
       "path": "res://aircraft/p51d_appearance.gd",
-      "sha256": "74736fdb6d03b249d5939fb8827bf75d939b259d3fd970242d224fd027ab4c40",
+      "sha256": "5cc647ad31f35b3c7105a4a4bbad290e507d445e9ee7c8dc9e35c9516a2935a7",
       "hash_mode": "lf_text",
       "role": "script_dependency"
     },
     {
+      "path": "res://aircraft/p51d_factory.gdshader",
+      "sha256": "0a06df4694eee4103b37dc69c0b95535647c00b1d2b5a43c4dd59a28e46c920e",
+      "hash_mode": "raw",
+      "role": "resource_dependency"
+    },
+    {
       "path": "res://aircraft/p51d_finish.gd",
-      "sha256": "4e3b7dded2f0f7f4974ac6d5ecbc4f3b820ee7c6c213593faafb175b5f886711",
+      "sha256": "745905db5ec15fe68ecf40f16c1f9b4e0868e44a1c5adbf9034121ac579ae648",
       "hash_mode": "lf_text",
       "role": "script_dependency"
     },
@@ -154,20 +160,50 @@
       "role": "generated_geometry"
     },
     {
-      "path": "res://aircraft/p51d_model.gd",
-      "sha256": "0d410d3556dbc2d896ec354ea06526fb6559c356a180803fc90369f553d92a68",
-      "hash_mode": "lf_text",
-      "role": "builder"
-    },
-    {
-      "path": "res://aircraft/p51d_visual.gd",
-      "sha256": "5547e5b465b99ecda3ffcabf5987b5322b3ab385f75a29c6799af6ca8a925cf5",
+      "path": "res://aircraft/p51d_linkage.gd",
+      "sha256": "4b7a0b7fd91b9969794259fd996d8350dc99441f7b65ae59108fc03707e55434",
       "hash_mode": "lf_text",
       "role": "script_dependency"
     },
     {
+      "path": "res://aircraft/p51d_model.gd",
+      "sha256": "c36ba7702d4744b9e5ea31c9322b33db33c744637c1827754950fc7243355941",
+      "hash_mode": "lf_text",
+      "role": "builder"
+    },
+    {
+      "path": "res://aircraft/p51d_skin.gdshaderinc",
+      "sha256": "36575bfc7948147960f2b46431300f4d553574901096244cfa0289d3b87f5fbf",
+      "hash_mode": "raw",
+      "role": "resource_dependency"
+    },
+    {
+      "path": "res://aircraft/p51d_skin_surface.gdshaderinc",
+      "sha256": "1abae5c50c74acecc01dd9f52dfe6a1d76fd0321227de1a22f101e610213f611",
+      "hash_mode": "raw",
+      "role": "resource_dependency"
+    },
+    {
+      "path": "res://aircraft/p51d_visual.gd",
+      "sha256": "4008c39314fa842c5872f76457eac52a257018aaeeaac75c6ad4554d607db0cc",
+      "hash_mode": "lf_text",
+      "role": "script_dependency"
+    },
+    {
+      "path": "res://assets/aircraft/p51d-mustang-120/markings.gdshaderinc",
+      "sha256": "2f881d38ce19a1547a6d8ed0500aab83e025cc343b4945048ba6ad81aceea5f1",
+      "hash_mode": "raw",
+      "role": "resource_dependency"
+    },
+    {
+      "path": "res://assets/aircraft/p51d-mustang-120/markings.png",
+      "sha256": "19628a8a1d610718c8127c1ecda49747bd0e9cb6a289bc0d667f1243040bc4b0",
+      "hash_mode": "raw",
+      "role": "resource_dependency"
+    },
+    {
       "path": "res://assets/aircraft/p51d-mustang-120/p51d_visual.glb",
-      "sha256": "77e6702365d9370d53d73bb0487b08b3f48c91b431b2b17e47b2ba4554214a13",
+      "sha256": "6a9eafdce3b3d5a09e77a3a518ec2b913d92a56f4f017d101f73e5f44a22ccf3",
       "hash_mode": "raw",
       "role": "resource_dependency"
     }

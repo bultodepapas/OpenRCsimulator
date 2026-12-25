@@ -47,6 +47,9 @@ static func colors(tree: SceneTree, arrays: Array, source: ShaderMaterial) -> Pa
 		var value: Variant = source.get_shader_parameter(uniform.name)
 		if value != null: material.set_shader_parameter(uniform.name, value)
 	material.set_shader_parameter("sample_grid", Vector2(WIDTH, rows))
+	# One colour per vertex cannot carry insignia or rivets: finishes that can leave them out do so.
+	for part in ["markings_on", "fine_detail"]:
+		if material.get_shader_parameter(part) != null: material.set_shader_parameter(part, false)
 	instance.material_override = material
 	viewport.add_child(instance)
 	await RenderingServer.frame_post_draw

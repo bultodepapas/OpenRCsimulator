@@ -48,21 +48,6 @@ Use [capture_daylight.gd](../app/tests/capture_daylight.gd) on a
 [rendered test host](tools/test-hosts.md) with a fresh `--out=<absolute path>`
 per launch. These stills do not establish flight pacing or pilot acceptance.
 
-### Runway reflections
-
-For the [VQ-07e trial](../app/render/field_reflection.gd), enable photographic
-daylight on High and launch with `OPENRC_FIELD_REFLECTIONS=on`. Omit the
-variable for the control. Club and Green Paradise capture a local reflection
-at the active runway. Paint, glass and metal blend back to the sky outside
-the strip. The lake keeps its own reflection. Kyoto, photographic sites,
-Workshop and night use their existing lighting.
-
-The capture follows sky edits, changes of at least 3° in sun direction and
-cloud drift of a quarter cell after at least four simulation seconds. It can
-lag moving clouds. Compare settled close views separately from the first
-visible frame and moving approaches. Keep it opt-in pending those checks
-and paired frame-time measurements.
-
 ## Open work
 
 | Track | What to qualify |

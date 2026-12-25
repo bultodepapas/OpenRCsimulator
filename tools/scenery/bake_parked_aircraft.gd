@@ -302,6 +302,8 @@ func _bake_mesh(source: ArrayMesh, source_triangles: int, surface_roles: Array,
 			positions[vertex_index] += correction
 		arrays[Mesh.ARRAY_VERTEX] = positions
 		result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], pending.lods, pending.format)
+		var frame: Variant = pending.material.get(Fleet.PAINT_FRAME)
+		if frame != null: pending.material.set(Fleet.PAINT_FRAME, frame * Projection(Transform3D(Basis.IDENTITY, -shift - correction)))
 		result.surface_set_material(result.get_surface_count() - 1, pending.material)
 	return {mesh = result, correction = correction, near_triangles = near_triangles,
 		lod1_triangles = lod1_triangles, lod2_triangles = lod2_triangles}
@@ -364,6 +366,8 @@ func _portable_material(source: Material) -> Material:
 		if not value is Texture2D:
 			continue
 		var texture := value as Texture2D
+		# A project shader keeps the project texture that it names.
+		if source is ShaderMaterial and texture.resource_path.begins_with("res://") and not "::" in texture.resource_path: continue
 		var image: Image = texture.get_image()
 		if image == null or image.is_empty():
 			push_error("parked aircraft: source texture %s has no readable image" % texture.resource_path)

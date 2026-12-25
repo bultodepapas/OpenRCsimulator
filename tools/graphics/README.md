@@ -300,19 +300,11 @@ exports or captures. `restart_probe.gd` requires an editor binary; release templ
 ignore its `--script` route. It is not a packaged-release probe. Packaged restart
 must be exercised through the actual menu.
 
-GDU-11 contact shadows are available only as an explicit High experiment with
-`OPENRC_CONTACT_SHADOWS=on`. Unset/invalid values keep them off. Beta1 produces
-visible wall artifacts with the current Native AA path; default adoption failed
-the [paired visual gate](../../docs/research/engine-upgrade/GDU-11/implementation.md#gdu-11g--high-contact-shadow-experiment).
-
-For GDU-11 contact-shadow comparisons, `capture.gd --contact-shadows=off|on`
-overrides only that runtime setting after High configuration; the default `profile`
-uses production behavior. Overrides require native High. Reports retain the actual
-contact-shadow setting, sun permission and startup multi-bounce setting.
-`contact_shadow_probe.gd --out=<new absolute directory>` requires native High and
-checks actual 1080p contact contribution, preservation of an offscreen caster's
-ordinary shadow, and unchanged unoccluded sunlight. Its PNGs and JSON verdict are
-fixture evidence, not flight performance or broad screen-edge acceptance.
+The game does not use the engine's screen-space contact shadows. They drew bands on walls in
+[beta1](../../docs/research/engine-upgrade/GDU-11/implementation.md#gdu-11g--high-contact-shadow-experiment)
+and stripes on grass in [beta2](../../docs/research/dynamic-lighting/phase-d-2026-12-25.md#contact-shadows-of-the-engine).
+To look again after an engine update, use `capture.gd --contact-shadows=off|on` on native High. It changes
+that setting only, and the report records what was active.
 
 `flow_probe.gd` diagnoses moving moon/stars and twilight at a fixed 60 Hz clock,
 20× world time, 1920×1080 and 4× MSAA. Run with an editor binary and a native

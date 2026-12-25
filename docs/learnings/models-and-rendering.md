@@ -28,6 +28,8 @@ Lessons that change how to inspect aircraft, scenes and rendered evidence. Repor
 
 - **Audit the exact imported assets and their settings.** Source packages can contain mixed or conflicting per-item license metadata; retain the package identity and publisher/included terms, and resolve conflicts before reuse. Bulk reimport can reset compression, mipmaps or normal-map mode, and an asset may lack a material despite a suitable thumbnail. Inspect the delivered files and imported settings. [SC-HUM-07-R2](../research/scenery-implementation/SC-HUM-07-R1/README.md#sc-hum-07-r2--faces-and-licence-audit-2026-10-25), [SC-HUM-07-R1](../research/scenery-implementation/SC-HUM-07-R1/README.md#verification).
 
+- **Draw a hinge joint about the axis that the game turns.** On the P-51 the sections used an axis that followed the camber line, and the game used a level one. The difference of 0.7 mm closed the gap at the ends of the flap. A swept hinge also moves the surface sideways, which no section shows. Check the assembled meshes in 3D. [P51-V16](../research/p51-realism/P51-V16/README.md).
+
 ## Rendering and visual evidence
 
 - **Prove that a visible effect contains drawable geometry.** An outboard propeller's blur observer reported visible while its disc mesh had no surfaces: a remote fuselage crossed the infinite shaft plane and erased the complete annulus. Test the actual circular intersection, nonempty mesh and rendered pixels for each rotor. A visibility flag alone does not prove an effect exists. [Twin Porter evidence](../../research/guaro3d-twin-porter/validation.json).
@@ -35,6 +37,12 @@ Lessons that change how to inspect aircraft, scenes and rendered evidence. Repor
 - **Check how an emission map combines with its constant colour.** In Godot 4.8-beta2 Compatibility, `StandardMaterial3D.EMISSION_OP_ADD` adds the material's emission colour to every texel. White emission washed the Stik's masked neon paint white even though texture-binding tests passed. Use black constant emission when the additive map supplies the light, and inspect both daylight and night pixels. [US-V19](../../tools/skins/recipes.md#ugly-stik-neon-ronin-us-v19).
 
 - **Emission and unshaded colours ride the eye-adapted exposure.** At night the World's exposure reached about 2500. The FPV race gates' emissive LEDs, additive halos and unshaded start lamps were all multiplied by it and burned to white. Dividing by the full exposure made them nearly invisible, and scaling them by exposure^-0.5 (measured on the default field under AgX) kept their hue and made them stand out. Derive light-only elements' night behaviour from the exposure actually in use, not from the sun's energy: a legacy-lit route has no sun energy at all (DR-32).
+
+- **Keep shader colors in `source_color` uniforms.** In Godot 4.8-beta2 the Compatibility renderer does not convert color constants written in a shader, so they come out too dark. Forward+ hides the mistake. Uniforms marked `source_color` match in both. [P-51D finishes](../../tools/skins/README.md#p-51d-finishes).
+
+- **Limit the pixel size where a drawing is mirrored.** `fwidth` of a mirrored coordinate jumps on the centreline. The edge filter then paints a row of light dots that shows only at a distance. Limit it with `fwidth` of the unmirrored position. [p51d_skin.gdshaderinc](../../app/aircraft/p51d_skin.gdshaderinc).
+
+- **Render every variant of a shader that is edited as text.** Headless runs do not compile shaders. A transparent player sheet on the P-51 failed only when it was drawn, because a comment contained the replaced text. [procedural_skin.gd](../../app/aircraft/procedural_skin.gd).
 
 - **Frame callbacks do not prove rendered frames.** An M1 Godot 4.8-beta1 Metal screen reported fast callbacks while viewport timers stayed frozen; a later instrumented run exposed intervals with no draw. Record draw-counter progress and window drawability for every measured interval, including the first, and keep collection completeness separate from rendered eligibility. Global draw counts still do not prove main-viewport presentation or GPU completion. [DT-MAC-02](../research/desktop-delivery-investigations/DT-MAC-02/README.md#mobilemetal-startup-and-frame-time-screen).
 
@@ -116,6 +124,10 @@ Lessons that change how to inspect aircraft, scenes and rendered evidence. Repor
 - **A new `StandardMaterial3D` holds no shader until someone asks for its RID.** The engine shares one shader between built-in materials with the same settings and frees it with the last of them. A `duplicate()` kept only to hold that shader did not count, so the cloud shade wrote to a freed shader after a flight closed. Call `get_rid()` on the copy.
 
 - **Compatibility adds light passes after the tone curve.** A sun or lamp with shadows is drawn in a second pass and added to the finished picture ([Godot #90259](https://github.com/godotengine/godot/issues/90259)), so sunlit surfaces come out too bright and no light value repairs it. Compare the renderers with a lit grey card, not by eye, and see [the correction for the sun](../LIGHTING.md#sun-and-sky-on-compatibility).
+
+- **When an object begins to cast a real shadow, look for its painted one.** Imported trees got real leaf shadows, and nobody removed the dark patch painted under them. Both were drawn for months, and each looked plausible alone. Look at one object from above with real shadows on and off. The reverse also happens: an open roof with neither kind left its floor in full sun. [Phase D](../research/dynamic-lighting/phase-d-2026-12-25.md)
+
+- **Measure sparkle against a longer lens before you filter it.** The same view through a lens eight times longer, averaged back, shows how much flicker is real. Highlights of a small aircraft were already right, so a roughness limiter had nothing to repair. Parts thinner than a pixel sparkle whatever their roughness. [Calmer highlights](../research/dynamic-lighting/phase-d-2026-12-25.md#calmer-highlights)
 
 - **A custom `light()` must repeat what the engine would have done.** A shader that names no diffuse mode gets Lambert, but `StandardMaterial3D` asks for Burley. Forward+ also brightens rough metal. Compare drawn pictures of every material on each renderer, not the formula. [Surface check](../../app/tests/check_cloud_shade.gd).
 

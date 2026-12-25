@@ -3,7 +3,7 @@
 	"aircraft": "p51d-mustang-120",
 	"configuration": "assembled",
 	"size": [
-		2.827,
+		2.821,
 		0.957,
 		2.424
 	],
@@ -87,13 +87,13 @@
 			]
 		}
 	],
-	"source_triangles": 203014,
-	"triangles": 36557,
+	"source_triangles": 222290,
+	"triangles": 40013,
 	"lod_triangles": [
-		10206,
-		9488
+		12095,
+		9680
 	],
-	"surfaces": 33,
+	"surfaces": 36,
 	"ground_pitch_deg": 13.89,
 	"ground_wheel_level_error_m": 0.0,
 	"ground_support_wheels": 3,
@@ -101,31 +101,31 @@
 		[
 			-0.450185000896454,
 			0.00249284505844116,
-			-0.659772634506226
+			-0.659760594367981
 		],
 		[
 			0.449835002422333,
 			0.00249284505844116,
-			-0.659772634506226
+			-0.659760594367981
 		],
 		[
 			-0.000561999244382605,
 			0.00249284505844116,
-			0.634898781776428
+			0.634910821914673
 		]
 	],
 	"source_builder": "res://render/airplane.gd::build(p51d-mustang-120)",
 	"source_identity": {
 		"manifest": {
 			"path": "res://data/aircraft_models/p51d-mustang-120.json",
-			"sha256": "d8f26e4d7b53290ebbc60c54412f68b8c66d702dee9eb3a84733cef53a00c633",
-			"pinned_sha256": "d8f26e4d7b53290ebbc60c54412f68b8c66d702dee9eb3a84733cef53a00c633",
+			"sha256": "84f22db3d4b626a12e3d259f7168c3603965e3f89691c01574a100faef0acf7d",
+			"pinned_sha256": "84f22db3d4b626a12e3d259f7168c3603965e3f89691c01574a100faef0acf7d",
 			"matches_pin": true
 		},
 		"builder": {
 			"path": "res://aircraft/p51d_model.gd",
-			"sha256": "0d410d3556dbc2d896ec354ea06526fb6559c356a180803fc90369f553d92a68",
-			"pinned_sha256": "0d410d3556dbc2d896ec354ea06526fb6559c356a180803fc90369f553d92a68",
+			"sha256": "c36ba7702d4744b9e5ea31c9322b33db33c744637c1827754950fc7243355941",
+			"pinned_sha256": "c36ba7702d4744b9e5ea31c9322b33db33c744637c1827754950fc7243355941",
 			"matches_pin": true
 		},
 		"geometry_script": {
@@ -136,20 +136,20 @@
 		},
 		"fleet_collector": {
 			"path": "res://scenery/fleet.gd",
-			"sha256": "2b49a1faa98cf1820932a9d327482863ab0527e33ecc479401c148dfa0ee1bb1",
-			"pinned_sha256": "2b49a1faa98cf1820932a9d327482863ab0527e33ecc479401c148dfa0ee1bb1",
+			"sha256": "2b1aef21da11fa4d6c09265cd767b3a1e204cb6a44af59933399a8048dfad267",
+			"pinned_sha256": "2b1aef21da11fa4d6c09265cd767b3a1e204cb6a44af59933399a8048dfad267",
 			"matches_pin": true
 		},
 		"airplane_snapshot_builder": {
 			"path": "res://render/airplane.gd",
-			"sha256": "ee12b4685dddc5ab7cf7ca4b6fe9846af2eba716e077c3fb488dc394ea26da37",
-			"pinned_sha256": "ee12b4685dddc5ab7cf7ca4b6fe9846af2eba716e077c3fb488dc394ea26da37",
+			"sha256": "ec4e9d7cf027a9e1219bc3999ea017cb21f8d5c61b1dd7bb747c29421d861278",
+			"pinned_sha256": "ec4e9d7cf027a9e1219bc3999ea017cb21f8d5c61b1dd7bb747c29421d861278",
 			"matches_pin": true
 		},
 		"baker": {
 			"path": "res://../tools/scenery/bake_parked_aircraft.gd",
-			"sha256": "b537d9b2418cb1efea92e892fe042092eb221fed5290e9f3fb9586c7484923ee",
-			"pinned_sha256": "b537d9b2418cb1efea92e892fe042092eb221fed5290e9f3fb9586c7484923ee",
+			"sha256": "c34000f14edee61d7027d4051599136666e75717fbd3538945da668af3800d79",
+			"pinned_sha256": "c34000f14edee61d7027d4051599136666e75717fbd3538945da668af3800d79",
 			"matches_pin": true
 		},
 		"geometry_source": {

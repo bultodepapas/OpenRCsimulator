@@ -5,7 +5,7 @@ from functools import lru_cache
 from p51lib import *
 import shape as sh
 
-BAND_Z = -1.770  # aft edge of the red nose band: the cowl's first joint (S100)
+BAND_Z = -1.770  # aft edge of the nose band: the cowl's first joint (S100)
 GLARE_Z = 0.665  # aft edge of the anti-glare panel, under the armour glass
 SPLIT_Z = (2.70, 4.44)  # where the radiator housing continues the fuselage sides
 N1, N2, N3 = 11, 31, 19  # points per half ring: crown (anti-glare), side, belly
@@ -102,12 +102,12 @@ def body():
     def mat(i, j):
         j2 = min(j, n - 1 - j)
         if zs[i] < BAND_Z - 1e-6:
-            return "red"
+            return "skin_nose"
         if zs[i] < GLARE_Z - 1e-6 and j2 < N1 - 1:
-            return "olive"
+            return "skin_glare"
         return "skin_fuselage"
     m.grid(rings, mat, close_u=True)
-    m.cap(rings[0], "red")
+    m.cap(rings[0], "skin_nose")
     m.cap(rings[-1], "skin_fuselage")
     return m
 
@@ -296,7 +296,7 @@ def fuselage():
     carve(ob, rudder_cut(), "skin_fuselage")
     # Clean the cut's slivers, then split the painted regions the liveries address into their own nodes.
     names = {s.name: i for i, s in enumerate(ob.data.materials)}
-    for node, slot in (("cowl_band", "red"), ("anti_glare", "olive")):
+    for node, slot in (("cowl_band", "skin_nose"), ("anti_glare", "skin_glare")):
         shade(extract(ob, node, names[slot]), where=skin_area)
     keep_only(ob, names["skin_fuselage"])
     shade(ob, where=skin_area)
@@ -417,7 +417,7 @@ def chin():
             out = -out
         r = 0.0085
         rows.append([ring[k] + out * (r * math.cos(a) + 0.002) + v3(0, 0, r * math.sin(a)) for a in np.linspace(math.pi, 2 * math.pi, 7) + 0] )
-    lip.grid(rows, "red", close_v=True)
+    lip.grid(rows, "skin_nose", close_v=True)
     return duct, lip
 
 
@@ -696,7 +696,8 @@ def nose_radius(y):
     return max(a, b, .004)
 
 
-RUDDER_Y = [-.1705, -.166, -.155, -.135, -.11, -.08, -.045, -.01, .03, .075, .12, .16, .21] + list(np.linspace(.275, .75, 7)) + list(np.linspace(.75, Y_TOP - .10, 6)[1:]) + [Y_TOP - d for d in (.07, .045, .025, .011, .003)]  # heights of the rudder's sections
+TIP_Y = [Y_TOP - d for d in (.085, .070, .057, .045, .035, .026, .018, .012, .007, .003, .0008)]  # close rows, so the rounded tip shows no facets
+RUDDER_Y = [-.1705, -.166, -.155, -.135, -.11, -.08, -.045, -.01, .03, .075, .12, .16, .21] + list(np.linspace(.275, .75, 7)) + list(np.linspace(.75, Y_TOP - .10, 6)[1:]) + TIP_Y  # heights of the rudder's sections
 BALANCE = (Y_TOP - .515, Y_TOP - .280, .22)  # rudder balance arm: bottom, top and reach ahead of the hinge (walkaround photographs)
 
 
@@ -712,7 +713,7 @@ def fin():
     m = Mesh()
     m.sharp = 40
     rings = []
-    ys = list(np.linspace(.40, .95, 8)) + list(np.linspace(.95, Y_TOP - .10, 11)[1:]) + [Y_TOP - d for d in (.07, .045, .025, .011, .003)]
+    ys = list(np.linspace(.40, .95, 8)) + list(np.linspace(.95, Y_TOP - .10, 11)[1:]) + TIP_Y
     for y in ys:
         le, r = fin_le(y), nose_radius(y) + 0.0085
         a = 1 - np.cos(np.linspace(0, math.pi / 2, 20))
@@ -731,17 +732,33 @@ def fin():
     return m
 
 
-def rudder_ring(y, n=14):
+R_TAB = (.862, 1.420, .131)  # rudder tab: bottom, top and chord (NACA RM L6J25 figure 5)
+SLIT = .0045  # gap round it
+
+
+def rudder_face(y, z):
+    """Half thickness of the rudder aft of its hinge line."""
+    r, te = nose_radius(y), rudder_te(y)
+    z = np.asarray(z, float)
+    v = np.clip((z - sh.HZ) / (te - sh.HZ), 0, 1)
+    cone = lerp(r, .0035, v ** 1.08)
+    foil = foil_half(y, z) if y > .30 else np.zeros(np.shape(z))
+    k = float(smoothstep(.45, .75, y))
+    x = np.where(foil > 0, lerp(np.maximum(cone, foil), np.maximum(foil, .0035), k), cone)
+    return np.minimum(x, r * 1.002)
+
+
+def rudder_ring(y, cut=False, n=14, k=4):
+    """Section at height y: round nose, then n points a side, the last k aft of the tab's opening. cut: it ends at the opening."""
     r, te = nose_radius(y), rudder_te(y)
     a = np.linspace(0, 90, 7) * RAD
     nose = np.column_stack([r * np.sin(a), np.full(7, y), sh.HZ - r * np.cos(a)])
-    v = np.linspace(0, 1, n)[1:]
-    z = lerp(sh.HZ, te, v)
-    cone = lerp(r, .0035, v ** 1.08)
-    foil = foil_half(y, z) if y > .30 else np.zeros(n - 1)
-    k = float(smoothstep(.45, .75, y))
-    x = np.where(foil > 0, lerp(np.maximum(cone, foil), np.maximum(foil, .0035), k), cone)
-    side = np.column_stack([np.minimum(x, r * 1.002), np.full(n - 1, y), z])
+    z0 = te - R_TAB[2] - SLIT if R_TAB[0] - 1e-9 <= y <= R_TAB[1] + 1e-9 else lerp(sh.HZ, te, .66)
+    z = np.concatenate([np.linspace(sh.HZ, z0, n - k)[1:], np.linspace(z0, te, k + 1)[1:]])
+    x = rudder_face(y, z)
+    if cut:
+        z[-k:], x[-k:] = z0, x[-k - 1] * np.linspace(1, 0, k + 1)[1:]
+    side = np.column_stack([x, np.full(n - 1, y), z])
     h = np.vstack([nose, side])
     return np.vstack([h, (h * [-1, 1, 1])[-1:0:-1]])
 
@@ -749,7 +766,10 @@ def rudder_ring(y, n=14):
 def rudder():
     m = Mesh()
     m.sharp = 40
-    m.loft([rudder_ring(y) for y in RUDDER_Y], "yellow")
+    rows = []
+    for y in sorted([q for q in RUDDER_Y if min(abs(q - R_TAB[0]), abs(q - R_TAB[1])) > .02] + list(R_TAB[:2])):
+        rows += [rudder_ring(y), rudder_ring(y, True)] if y == R_TAB[0] else [rudder_ring(y, True), rudder_ring(y)] if y == R_TAB[1] else [rudder_ring(y, R_TAB[0] < y < R_TAB[1])]
+    m.loft(rows, "skin_rudder")
     # Balance arm ahead of the hinge, flush with the fin.
     y0, y1, d = BALANCE
     z = np.concatenate([[sh.HZ - d], sh.HZ - d + .008 * np.array([.4, 1]), np.linspace(sh.HZ - d + .04, sh.HZ - .012, 5)])
@@ -758,38 +778,116 @@ def rudder():
         x = np.maximum(foil_half(y, z) - inset - [.010, .004, .001, 0, 0, 0, 0, 0], .004)
         side = np.column_stack([x, np.full(len(z), y), z])
         rows.append(np.vstack([side, (side * [-1, 1, 1])[::-1]]))
-    m.loft(rows, "yellow")
+    m.loft(rows, "skin_rudder")
     return m
 
 
+def tab_front(y):
+    return rudder_te(y) - R_TAB[2]
+
+
 def rudder_tab():
-    """Trim tab let into the trailing edge: a wedge a hair proud of the rudder with its own hinge gap."""
+    """Trim tab let into the trailing edge: flush faces and a round front."""
     m = Mesh()
     m.sharp = 30
-    y0, y1, c = .862, 1.420, .131  # NACA RM L6J25 figure 5
     rows = []
-    for y in np.linspace(y0, y1, 8):
-        te = rudder_te(y)
-        ring = rudder_ring(y, 60)
-        s = ring[: len(ring) // 2]
-        f = lambda z: float(np.interp(z, s[6:, 2], s[6:, 0]))
-        half = [(f(te - c) + .0045, te - c), (f(te - c * .6) + .0035, te - c * .6), (f(te - c * .25) + .003, te - c * .25), (.0050, te + .004)]
-        rows.append([(x, y, z) for x, z in half] + [(-x, y, z) for x, z in half[::-1]])
-    m.loft(rows, "yellow")
-    # Dark gaps along the hinge and at both ends.
-    face = lambda y, z: float(np.interp(z, (s := rudder_ring(y, 60)[:66])[6:, 2], s[6:, 0]))
+    for y in np.linspace(R_TAB[0] + SLIT, R_TAB[1] - SLIT, 8):
+        f, te = tab_front(y), rudder_te(y)
+        z = np.array([f, f + .0012, f + .005, lerp(f, te, .35), lerp(f, te, .7), te])
+        x = rudder_face(y, z) * [0, .66, 1, 1, 1, 1]
+        h = np.column_stack([x, np.full(6, y), z])
+        rows.append(np.vstack([h, (h * [-1, 1, 1])[:0:-1]]))
+    m.loft(rows, "skin_rudder")
+    return m
+
+
+RUDDER_HINGES = (.08, .80, 1.235)
+CABLE_Y = -.045  # height of the rudder cables: they leave the tail cone below the lower hinge (CARF manual page 17)
+
+
+def rudder_fittings():
+    """Metal and dark parts that turn with the rudder: the tab's slit, hinges and rod, the hinge openings and the cable posts."""
+    m = Mesh()
+    m.sharp = 35
+    y0, y1, _c = R_TAB
+    for e in (-.0016, .0016):  # behind the slit, one sheet for each side
+        m.grid([[(e, y, tab_front(y) + k) for k in (-SLIT - .003, .004)] for y in np.linspace(y0 - .002, y1 + .002, 7)], "dark")
+        for y in (y0, y1):
+            m.grid([[(e, y + d, z) for d in (-.005, .005)] for z in np.linspace(tab_front(y) - SLIT, rudder_te(y) - .005, 4)], "dark")
     for s in (1, -1):
-        g = [[v3(s * (face(y, rudder_te(y) - c - k) + .0016), y, rudder_te(y) - c - k) for k in (.011, -.002)] for y in np.linspace(y0 - .010, y1 + .010, 9)]
-        m.grid(g, "dark")
-        for ya, yb in ((y0 - .012, y0 + .001), (y1 - .001, y1 + .012)):
-            m.grid([[v3(s * (face(y, z) + .0016), y, z) for y in (ya, yb)] for z in np.linspace(rudder_te(y0) - c - .010, rudder_te(ya) - .002, 5)], "dark")
+        def spot(y, z0, z1, h, lift):
+            m.grid([[(s * (float(rudder_face(q, z)) + lift), q, z) for q in (y - h / 2, y + h / 2)] for z in (z0, z1)], "dark")
+        for y in (y0 + .03, (y0 + y1) / 2, y1 - .03):
+            f = tab_front(y)
+            spot(y, f - SLIT - .007, f + .006, .016, .0006)
+            m.tube([(s * float(rudder_face(y, f)), y - .007, f - .002), (s * float(rudder_face(y, f)), y + .007, f - .002)], .003, "steel", 6)
+        for y in RUDDER_HINGES:
+            spot(y, sh.HZ + .001, sh.HZ + .018, .020, .0006)
+            m.box((s * (float(rudder_face(y, sh.HZ + .009)) - .0005), y, sh.HZ + .008), (.004, .007, .020), "steel", .001, seg=1)
+        p = cable_post(s)
+        m.box((p[0] - s * .012, p[1], p[2]), (.030, .009, .014), "steel", .002, seg=1)
+        m.tube([p - v3(0, .009, 0), p + v3(0, .009, 0)], .0042, "steel", 8)
     # Control rod with its fairing and horn on the left face, at the tab's lower end.
     y = y0 + .045
     te = rudder_te(y)
-    x = face(y, te - c - .16)
-    m.tube([(-x - .002, y, te - c - .20), (-.050, y, te - c - .02), (-.050, y, te - c + .03)], .0055, "steel", 8)
-    m.box((-x + .002, y, te - c - .20), (.012, .030, .20), "steel", .004)
-    m.box((-.036, y, te - c + .025), (.034, .012, .030), "steel", .002)
+    x = float(rudder_face(y, te - _c - .16))
+    m.tube([(-x - .002, y, te - _c - .20), (-.050, y, te - _c - .02), (-.050, y, te - _c + .03)], .0055, "steel", 8)
+    m.box((-x + .002, y, te - _c - .20), (.012, .030, .20), "steel", .004)
+    m.box((-.036, y, te - _c + .025), (.034, .012, .030), "steel", .002)
+    m.tube([(-.050, y - .011, te - _c + .028), (-.050, y + .011, te - _c + .028)], .0050, "steel", 8)
+    return m
+
+
+def cable_post(s):
+    """Where a rudder cable takes hold of the rudder, beside the hinge line."""
+    return v3(s * (nose_radius(CABLE_Y) + .024), CABLE_Y, sh.HZ + .012)
+
+
+def cable_exit(s):
+    """Where the cable leaves the tail cone."""
+    z = sh.HZ - .205
+    return v3(s * (float(sh.half(z, CABLE_Y)) - .004), CABLE_Y, z)
+
+
+def rudder_cable(s):
+    """Cable from its exit to the post, with its crimped sleeve."""
+    a, b = cable_exit(s), cable_post(s)
+    u = unit(b - a)
+    m = Mesh()
+    m.tube([a - u * .02, b], .0026, "steel", 6)
+    m.tube([b - u * .062, b - u * .030], .0062, "steel", 8)
+    m.tube([b - u * .030, b - u * .002], .0040, "steel", 6)
+    return m
+
+
+def tail_seals():
+    """Dark strips in the rudder's groove and round its balance, and the cable slots in the tail cone."""
+    m = Mesh()
+    m.sharp = 35
+    b0, b1, d = BALANCE
+    for part in ([y for y in RUDDER_Y[2:] if y < b0 - .010] + [b0 - .010], [b1 + .010] + [y for y in RUDDER_Y if y > b1 + .010]):
+        rows = []
+        for y in part:
+            r = nose_radius(y) + .0045
+            lo, hi = 30 * RAD, 90 * RAD  # the strip ends 2 mm inside the skin
+            for _ in range(9):
+                a = (lo + hi) / 2
+                lo, hi = (a, hi) if r * math.sin(a) < body_x(sh.HZ - r * math.cos(a), y) - .0020 else (lo, a)
+            rows.append([(r * math.sin(q), y, sh.HZ - r * math.cos(q)) for q in np.linspace(20 * RAD, lo, 7)])
+        for s in (1, -1):
+            m.grid([[(s * q[0], q[1], q[2]) for q in row] for row in rows], "dark")
+    for s in (1, -1):
+        front, e = sh.HZ - d - .012, .0016 * s
+        m.grid([[(e, y, z) for z in (front - .001, front + .016)] for y in (b0 - .010, b1 + .010)], "dark")
+        for y, k in ((b0 - .010, 1), (b1 + .010, -1)):
+            m.grid([[(e, y + q, z) for q in (-.001 * k, .013 * k)] for z in (front, sh.HZ - .05)], "dark")
+        p = cable_exit(s)
+        rows = []
+        for t in np.linspace(0, 1, 9):
+            w = .011 * math.sqrt(max(1 - (2 * t - 1) ** 4, .02))
+            z = p[2] + lerp(-.030, .050, t)
+            rows.append([(s * (float(sh.half(z, p[1] + q)) + .0008), p[1] + q, z) for q in (-w, 0, w)])
+        m.grid(rows, "dark")
     return m
 
 
@@ -886,7 +984,7 @@ def stab_fillet():
             f = np.clip((z - le) / c, 0, 1)
             h = half_thickness(float(f)) * T["stab_thickness"]
             p = apply(t, [(0, up * h, z - stab_hinge_z())])[0] / S
-            r = float(np.interp(z, [le - .012, le + .02, te], [.012, .040, .070])) * (1.0 if up > 0 else .75)
+            r = float(godot_monotone([(le - .012, .012), (le + .02, .042), (lerp(le, te, .45), .046), (lerp(le, te, .8), .030), (te, .012)], z)) * (1.0 if up > 0 else .75)
             row = []
             for a in np.linspace(0, math.pi / 2, 8):
                 y = p[1] + up * r * (1 - math.cos(a)) - up * .001

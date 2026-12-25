@@ -7,6 +7,7 @@ const VehiclePaint := preload("res://render/vehicle_paint.gd")
 const HX700 := preload("res://aircraft/hx700_model.gd")
 const Articulated := preload("res://aircraft/hx700_articulated_model.gd")
 const AirplaneBuilder := preload("res://render/airplane.gd")
+const P51Finish := preload("res://aircraft/p51d_finish.gd")
 const Mt8Model := preload("res://vehicles/ground/mt8_model.gd")
 const MonsterCar2Model := preload("res://vehicles/ground/monster_car_2_model.gd")
 const MonsterCar2Lights := preload("res://vehicles/ground/monster_car_2_lights.gd")
@@ -51,7 +52,7 @@ func _run() -> void:
 	_check_stik_cyberpunk()
 	_check_stik_gear()
 	_check_extra_livery()
-	_check_p51_radiolink()
+	_check_p51_liveries()
 	_check_extra_ep_radiolink()
 	_check_lumber_livery()
 	_check_lumber_wood_livery()
@@ -336,47 +337,47 @@ func _check_extra_livery() -> void:
 	airframe.free()
 
 
-func _check_p51_radiolink() -> void:
+func _check_p51_liveries() -> void:
 	var family := "p51d-mustang-120"
-	var skin := "radiolink_red_arc"
-	check("P-51 exposes Radiolink Red Arc in the livery picker", AirplaneBuilder.resolve_livery(family, skin) == skin)
-	var built := AirplaneBuilder.build(family, NAN, {}, skin)
-	check("P-51 builds with Radiolink Red Arc", not built.is_empty())
-	if built.is_empty():
-		return
+	var skins := ["yellow_nose", "red_tail", "iwo_jima", "sunburst_racer", "radiolink_red_arc"]
+	var offered: Array = AirplaneBuilder.livery_choices(family).map(func(choice: Dictionary) -> String: return str(choice.id))
+	check("P-51 lists its factory finish first, then five liveries", offered == [""] + skins, str(offered))
+	var built := AirplaneBuilder.build(family)
 	var airframe: Node3D = built.root
-	var painted_ok := true
-	for node_name: String in ["fuselage", "wing_left_ahead_of_flap", "stab", "fin", "aileron_right"]:
-		var mesh := airframe.find_child(node_name, true, false) as MeshInstance3D
-		var stock := mesh.mesh.surface_get_material(0) as ShaderMaterial
-		var painted := mesh.get_active_material(0) as ShaderMaterial
-		var logo: Texture2D = painted.get_shader_parameter("logo") if painted != null else null
-		painted_ok = painted_ok and painted != null and painted.shader != stock.shader \
-			and painted.get_meta(VehiclePaint.ORIGIN_META, null) == stock \
-			and painted.get_shader_parameter("part") == stock.get_shader_parameter("part") \
-			and painted.get_shader_parameter("half_span") == stock.get_shader_parameter("half_span") \
-			and painted.get_shader_parameter("line_width") == stock.get_shader_parameter("line_width") \
-			and logo != null and logo.get_size() == Vector2(1024, 192)
-	check("Radiolink covering inherits each finish's part and airframe numbers", painted_ok)
-	var fuselage := airframe.get_node("fuselage") as MeshInstance3D
-	var stock_fuselage := fuselage.mesh.surface_get_material(0) as ShaderMaterial
-	var spinner := airframe.find_child("spinner", true, false) as MeshInstance3D
-	var rudder := airframe.find_child("rudder", true, false) as MeshInstance3D
-	var rudder_tab := airframe.find_child("rudder_tab", true, false) as MeshInstance3D
-	var cowl_band := airframe.find_child("cowl_band", true, false) as MeshInstance3D
+	# Every part whose stock finish comes from the shared skin shader has to follow the livery.
+	var parts: Array[Array] = []
+	for node: Node in airframe.find_children("*", "MeshInstance3D", true, false):
+		var mesh := node as MeshInstance3D
+		if mesh.mesh == null: continue
+		for surface in mesh.mesh.get_surface_count():
+			var stock := mesh.mesh.surface_get_material(surface) as ShaderMaterial
+			if stock != null and stock.shader == P51Finish.SHADER: parts.append([mesh, surface, stock])
+	var numbers := {}
+	for entry: Array in parts: numbers[entry[2].get_shader_parameter("part")] = true
+	check("P-51 finish covers its ten kinds of part", numbers.size() == 10 and parts.size() >= 45, "%d %d" % [numbers.size(), parts.size()])
 	var canopy := airframe.find_child("canopy", true, false) as MeshInstance3D
-	var red := Color("e6212b")
-	check("Radiolink paints the nose cap, rudder and rudder tab red and keeps the canopy glass",
-		(spinner.get_active_material(0) as StandardMaterial3D).albedo_color.is_equal_approx(red)
-		and (rudder.get_active_material(0) as StandardMaterial3D).albedo_color.is_equal_approx(red)
-		and (rudder_tab.get_active_material(0) as StandardMaterial3D).albedo_color.is_equal_approx(red)
-		and (cowl_band.get_active_material(0) as StandardMaterial3D).albedo_color.is_equal_approx(red)
-		and canopy.get_surface_override_material(0) == null)
-	VehiclePaint.apply(airframe, family, skin)
-	check("Radiolink reapplies from the stock finish", fuselage.get_active_material(0).get_meta(VehiclePaint.ORIGIN_META, null) == stock_fuselage)
+	var shaders := {}
+	for skin: String in skins:
+		VehiclePaint.apply(airframe, family, skin)
+		VehiclePaint.apply(airframe, family, skin)
+		var bare := []
+		for entry: Array in parts:
+			var painted := (entry[0] as MeshInstance3D).get_active_material(entry[1]) as ShaderMaterial
+			var stock: ShaderMaterial = entry[2]
+			var follows: bool = painted != null and painted.shader != stock.shader and painted.get_meta(VehiclePaint.ORIGIN_META, null) == stock
+			for parameter: String in ["part", "paint_to_model", "half_span", "line_width", "markings"]:
+				follows = follows and painted.get_shader_parameter(parameter) == stock.get_shader_parameter(parameter)
+			if follows: shaders[painted.shader] = true
+			else: bare.append((entry[0] as MeshInstance3D).name)
+		check("P-51 " + skin + " paints every skin part in its own place", bare.is_empty(), str(bare))
+		check("P-51 " + skin + " keeps the canopy glass", canopy.get_surface_override_material(0) == null)
+	check("P-51 liveries each have their own scheme", shaders.size() == skins.size())
+	var fuselage := airframe.get_node("fuselage") as MeshInstance3D
+	var logo: Texture2D = (fuselage.get_active_material(0) as ShaderMaterial).get_shader_parameter("logo")
+	check("Radiolink has its logo", logo != null and logo.get_size() == Vector2(1024, 192))
 	VehiclePaint.apply(airframe, family)
-	check("P-51 restores the natural-metal finish", fuselage.get_active_material(0) == stock_fuselage
-		and spinner.get_surface_override_material(0) == null and rudder.get_surface_override_material(0) == null)
+	check("P-51 restores the natural-metal finish", parts.all(func(entry: Array) -> bool:
+		return (entry[0] as MeshInstance3D).get_active_material(entry[1]) == entry[2]))
 	airframe.free()
 
 

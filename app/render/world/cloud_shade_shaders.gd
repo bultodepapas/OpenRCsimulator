@@ -1,6 +1,6 @@
-## LGT-24, LGT-26, LGT-32: puts the cloud shade lookup (cloud_shade.gdshaderinc) and the ground's haze
-## (air_object.gdshaderinc) into the renderer's copy of the game's lit shaders. The materials, their shaders and the files
-## stay as they are. cloud_shade.gd finds the materials of a world.
+## LGT-24, LGT-26, LGT-32, LGT-46: puts the cloud shade lookup and the light through thin parts (cloud_shade.gdshaderinc) and
+## the ground's haze (air_object.gdshaderinc) into the renderer's copy of the game's lit shaders. The materials, their
+## shaders and the files stay as they are. cloud_shade.gd finds the materials of a world.
 ##
 ## A driver needs seconds of processor time for each shader, once per install or update. What the game must avoid is to
 ## let it build a shader first and then again with the lookup, which doubled the first wait of a new player. Two ways:
@@ -24,7 +24,7 @@ const COMMENTS := "@@[^\\n]*|//[^\\n]*|/\\*[\\s\\S]*?\\*/"
 ## Frames drawn after the last new shader, before the originals get its text one by one.
 const SETTLE := 30
 ## Words that mean a light model which the include does not repeat.
-const OTHER_MODELS: PackedStringArray = ["RIM", "ANISOTROPY", "SSS_STRENGTH", "SSS_TRANSMITTANCE_COLOR", "LIGHT_VERTEX"]
+const OTHER_MODELS: PackedStringArray = ["RIM", "ANISOTROPY", "SSS_STRENGTH", "LIGHT_VERTEX"]
 const OTHER_MODES: PackedStringArray = ["unshaded", "vertex_lighting", "shadow_to_opacity", "diffuse_toon", "specular_toon"]
 ## Modes that keep the engine's fog, or none: a blend that adds or multiplies must not add haze to the picture again.
 const NO_AIR: PackedStringArray = ["fog_disabled", "blend_add", "blend_sub", "blend_mul", "blend_premul_alpha"]
@@ -36,6 +36,8 @@ const FRAGMENT_BODY := "\\bvoid\\s+fragment\\s*\\(\\s*\\)\\s*\\{"
 
 ## No shade: the value of openrc_shade_sun without a ground that draws clouds.
 const OFF := Vector4(0.0, 1.0, 0.0, 0.0)
+## Toward the light that casts shadows, clouds or not.
+const TOWARD := &"openrc_shade_toward"
 
 ## Off only for a comparison capture (tests/capture_lighting.gd --shade=0). Set it before a world is built.
 static var enabled := true
@@ -92,6 +94,7 @@ static func register() -> void:
 	RenderingServer.global_shader_parameter_add(&"openrc_shade_look", RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO)
 	RenderingServer.global_shader_parameter_add(&"openrc_shade_seed", RenderingServer.GLOBAL_VAR_TYPE_UINT, 0)
 	RenderingServer.global_shader_parameter_add(&"openrc_shade_tile", RenderingServer.GLOBAL_VAR_TYPE_SAMPLER2D, null)
+	RenderingServer.global_shader_parameter_add(TOWARD, RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4(0.0, 1.0, 0.0, 0.0))
 	for key: StringName in Air.OBJECT:
 		RenderingServer.global_shader_parameter_add(key, RenderingServer.GLOBAL_VAR_TYPE_VEC4, Air.OBJECT[key])
 
@@ -194,6 +197,11 @@ static func shaded(code: String) -> Dictionary:
 	if _find("\\bCLEARCOAT\\b", text) != null:
 		defines.append("OPENRC_SHADE_COAT")
 		store += "\nopenrc_shade_coat = vec2(CLEARCOAT, CLEARCOAT_ROUGHNESS);\nopenrc_shade_coat_normal = normalize(NORMAL);"
+	if _find("\\bSSS_TRANSMITTANCE_COLOR\\b", text) != null: # a thin cover (thin_covers.gd)
+		defines.append("OPENRC_SHADE_THROUGH")
+		store += "\nopenrc_shade_through = SSS_TRANSMITTANCE_COLOR.rgb;\nOPENRC_SHADE_FROM_BEHIND"
+	if _find("\\balpha_scissor_threshold\\b", text) != null: # it may draw leaves (thin_covers.gd)
+		defines.append("OPENRC_SHADE_LEAF")
 	if _find("\\bBACKLIGHT\\b", text) != null:
 		defines.append("OPENRC_SHADE_BACKLIGHT")
 	if "diffuse_lambert_wrap" in mode:

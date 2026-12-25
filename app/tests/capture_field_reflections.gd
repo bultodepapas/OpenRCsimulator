@@ -9,6 +9,7 @@ const Shadows := preload("res://render/shadow_settings.gd")
 const Conditions := preload("res://render/world/conditions.gd")
 const SkyConfig := preload("res://environment/sky_appearance_config.gd")
 const World := preload("res://render/world/world.gd")
+const SkyLight := preload("res://render/world/sky_light.gd")
 const Evidence := preload("res://render/visual_evidence.gd")
 const SIZE := Vector2i(1920, 1080)
 
@@ -148,8 +149,11 @@ func _frame(label: String, draws: int, crop := Rect2i()) -> void:
 	var omit: bool = mat.get_shader_parameter("omit_solar_disc_in_ibl") == true
 	var source := Environment.AMBIENT_SOURCE_SKY if _trial.begins_with("sky-") else Environment.AMBIENT_SOURCE_COLOR
 	var contribution := 0.0 if _trial.begins_with("color-") else 1.0
-	if env.ambient_light_sky_contribution != contribution or field != _trial.contains("-field") \
-			or omit != (_trial not in ["", "stock-field"]) \
+	var natural := SkyLight.enabled and _trial.is_empty()
+	if natural and SkyLight.by_direction():
+		source = Environment.AMBIENT_SOURCE_SKY
+	if env.ambient_light_sky_contribution != contribution or field != (natural or _trial.contains("-field")) \
+			or omit != (natural or _trial not in ["", "stock-field"]) \
 			or env.ambient_light_source != source or env.reflected_light_source != Environment.REFLECTION_SOURCE_SKY:
 		_report.errors.append("Unexpected resolved light at " + label)
 	var image := root.get_texture().get_image()

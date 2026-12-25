@@ -43,6 +43,8 @@ const OFF := GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 const ON := GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 const SHADOWS_ONLY := GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 
+## LGT-41: in Automatic a shelter casts with natural light only.
+var sheltered := ON if preload("res://render/world/sky_light.gd").enabled else OFF
 var checks := 0
 var failures := 0
 
@@ -589,7 +591,7 @@ func _test_ownership() -> void:
 		person_refused = person_refused or (entry.node == built.person and entry.reason == "multimesh")
 	check("the people batch the policy casts natively stays with the shadow maps", person_refused)
 
-	var originals := {model: SHADOWS_ONLY, people_cell: OFF, plain_cell: OFF, shelter: OFF, prop: ON}
+	var originals := {model: SHADOWS_ONLY, people_cell: OFF, plain_cell: OFF, shelter: sheltered, prop: ON}
 	var controller := Controller.new()
 	root.add_child(controller)
 	controller.world_casters = true
@@ -627,7 +629,7 @@ func _test_ownership() -> void:
 
 	ShadowSettings.apply({"shadow_technique": "auto"})
 	check("back to auto: the policy restored its originals under the yield", people_cell.cast_shadow == OFF
-		and shelter.cast_shadow == OFF and not people_cell.has_meta(Controller.PRIOR_CAST_META))
+		and shelter.cast_shadow == sheltered and not people_cell.has_meta(Controller.PRIOR_CAST_META))
 	check("back to auto: shared objects are owned again", model.cast_shadow == OFF
 		and int(model.get_meta(Controller.PRIOR_CAST_META)) == SHADOWS_ONLY and prop.cast_shadow == OFF)
 
@@ -774,7 +776,7 @@ func _test_state_machine() -> void:
 	var controller: Node = harness.controller
 	var sun: DirectionalLight3D = harness.sun
 	var aircraft: Node3D = harness.aircraft
-	var originals := {built.model: SHADOWS_ONLY, built.people_cell: OFF, built.plain_cell: OFF, built.shelter: OFF,
+	var originals := {built.model: SHADOWS_ONLY, built.people_cell: OFF, built.plain_cell: OFF, built.shelter: sheltered,
 		built.prop: ON, harness.fuselage: ON}
 	_frames(controller, 3)
 	check("state machine: three traced frames confirm and take", controller.state == Controller.State.ACTIVE
@@ -853,7 +855,7 @@ func _test_staleness() -> void:
 		var registry: RefCounted = harness.registry
 		_frames(controller, 3)
 		var owned_before: bool = controller.owns_static()
-		var originals := {built.model: SHADOWS_ONLY, built.people_cell: OFF, built.plain_cell: OFF, built.shelter: OFF,
+		var originals := {built.model: SHADOWS_ONLY, built.people_cell: OFF, built.plain_cell: OFF, built.shelter: sheltered,
 			built.prop: ON}
 		var expected := "visibility_changed"
 		match change:

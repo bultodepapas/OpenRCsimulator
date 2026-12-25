@@ -487,6 +487,17 @@ def orient(ob, outward):
     return ob
 
 
+def corner_normals(me):
+    """Face, a key made of face and vertex, and normal of every corner."""
+    n = np.zeros(len(me.loops) * 3, np.float32)
+    me.corner_normals.foreach_get("vector", n)
+    v, count = np.zeros(len(me.loops), np.int64), np.zeros(len(me.polygons), np.int64)
+    me.loops.foreach_get("vertex_index", v)
+    me.polygons.foreach_get("loop_total", count)
+    face = np.repeat(np.arange(len(count)), count)
+    return face, face * len(me.vertices) + v, n.reshape(-1, 3)
+
+
 def face_outside(objects, rays=48, samples=30):
     """Turns every surface patch so its front is the side that can be seen from outside the finished aircraft.
 
@@ -538,9 +549,20 @@ def face_outside(objects, rays=48, samples=30):
                 wrong += patch
         if wrong:
             turned += len(wrong)
+            exact = corner_normals(ob.data) if ob.data.has_custom_normals else None
+            back = np.zeros(len(bm.faces), bool)
+            back[[f.index for f in wrong]] = True
             bmesh.ops.reverse_faces(bm, faces=wrong)
             bm.to_mesh(ob.data)
-            ob.data.set_sharp_from_angle(angle=ob["sharp_deg"] * RAD)
+            if exact is None:
+                ob.data.set_sharp_from_angle(angle=ob["sharp_deg"] * RAD)
+            else:  # marking sharp edges again would move the exact normals, so write them back instead
+                face, key, n = exact
+                face2, key2, _n = corner_normals(ob.data)
+                a, b2 = np.argsort(key), np.argsort(key2)
+                out = np.zeros_like(n)
+                out[b2] = n[a] * np.where(back[face[a]], -1, 1)[:, None]
+                ob.data.normals_split_custom_set(out.tolist())
             print(f"P51 turned {len(wrong)} faces of {ob.name}")
         bm.free()
     return turned

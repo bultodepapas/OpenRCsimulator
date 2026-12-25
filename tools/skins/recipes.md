@@ -319,29 +319,22 @@ unit tests use synthetic UV islands and cannot establish a visible improvement.
 
 ### P-51D: Radiolink Red Arc
 
-The P-51D has no UVs: its stock finish (`app/aircraft/p51d_finish.gd`)
-draws from object-space positions per part. The registry's `covering`
-(`p51d-mustang-120/radiolink_red_arc.tres`) replaces each finish copy, as on the
-Extra 300S; `vehicle_paint.gd` copies every uniform both shaders declare (part,
-panel lines, wing and tail numbers) from the stock material. A real renderer
-reports shader defaults for unset parameters, so the copy cannot be selected by
-"unset". The "Signal" design starts at a red nose cap with a white keyline; red rings
-on spheres centred on the spinner tip circle the charcoal cowl aft of the exhaust
-stacks, thick to thin. The outermost leaves as a charcoal-edged sweep that rises
-past the canopy, widens over the spine and ends in a red fin and rudder, where a
-white speed stripe carries the logo along its axis. The hero logo sits on the white
-aft flanks, centred on the widest line and tilted with the rising centreline so it
-never shows as slivers from above or below (it is also masked by normal). Smaller
-repeats sit on the outboard upper wing panels (visible from both 3/4 views) and the
-outboard undersides (clear of the gear at x 0.45 m and the pitot at x 1.14 m). A
-wave on both wing faces stays ahead of every hinge, ends in the red tips and
-crosses the belly and scoop; the stabiliser and elevator tips are red with a
-charcoal keyline (elevators are recognised as the only plain parts beyond that
-span). Panel lines stop around the logos. Node rules make the spinner, cowl band,
-rudder, rudder tab and wing tips red and the anti-glare panel and carburettor
-intake charcoal.
-`build_p51_radiolink.py` scales the logo into its atlas and checks the shader's
-`LOGO_RECT`; run it with the visual venv, then `--check`. Provenance:
+All P-51D finishes share one skin. Read [P-51D finishes](README.md#p-51d-finishes) first; this
+section covers only the "Signal" design.
+
+A red nose cap with a white keyline sends red rings back over the charcoal cowl, thick to
+thin. The rings lie on spheres centred on the spinner tip. The last one becomes a sweep with a
+charcoal edge that climbs past the canopy, widens over the spine and ends in a red fin and
+rudder. The aircraft is white above and charcoal below, so its attitude can be read from the
+ground.
+
+The official logo appears once on each flank and once on each face of both wings. On the flank
+it follows the rising centreline and is drawn only where the skin faces sideways, so it never
+shows as slivers from above or below. All parts are painted in the airplane's frame, so the
+logo and the stripes cross hinges, joints and doors without a break.
+
+`build_p51_radiolink.py` scales the logo into its atlas, smooths its stepped edges and checks
+the shader's `LOGO_RECT`. Run it with the visual venv, then with `--check`. Provenance:
 `app/assets/vehicle-paints/p51d-mustang-120/sources/`.
 
 ### Twin Porter: Noche de Marfil

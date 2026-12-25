@@ -1,0 +1,53 @@
+{
+  "format": "openrc-thin-covers v1",
+  "notes": "What a low sun shines through. app/render/world/thin_covers.gd reads it; docs/LIGHTING.md explains how to add an entry.",
+  "covers": {
+    "stik_film": {
+      "label": "Iron-on film over the Stik's open wing bays",
+      "materials": [
+        "classic-covering-v4"
+      ],
+      "structure": "res://aircraft/ugly_stik_film_light.gd",
+      "through": {
+        "value": 0.35,
+        "unit": "1",
+        "kind": "estimated",
+        "source": "Share of the light that leaves the shaded skin, before the film's own colour is applied a second time. No maker publishes a value for opaque iron-on film; chosen so that ribs read against a low sun while the wing stays darker than its sunlit side."
+      },
+      "depth": {
+        "value": 0.045,
+        "unit": "m",
+        "kind": "derived",
+        "source": "Largest height of the wing section in ugly_stik_geometry.gd: 14.3% of the 0.305 m chord, 0.0436 m, rounded up."
+      }
+    }
+  },
+  "leaves": {
+    "broadleaf": {
+      "label": "Maple, oak, beech and leafy bushes",
+      "pictures": [
+        "res://assets/landscape/vegetation/models/maple_tree/textures/maple_leaves_basecolor.png",
+        "res://assets/landscape/vegetation/models/landscapelab_tree_2026/quercus/quercus_Image_4.png",
+        "res://assets/landscape/vegetation/models/landscapelab_tree_2026/quercus2/quercus2_Image_4.png",
+        "res://assets/landscape/vegetation/models/landscapelab_tree_2026/fagus/Fagus_Image_4.png",
+        "res://assets/landscape/vegetation/models/Leaves_NormalTree_C.png"
+      ],
+      "through_per_reflected": {
+        "value": [
+          1.4,
+          1.25,
+          0.7
+        ],
+        "unit": "1",
+        "kind": "measured",
+        "source": "Transmittance divided by reflectance of green leaves, mean of red maple and red oak, in the red, green and blue bands. University of Nebraska-Lincoln, https://snr.unl.edu/agmet/data/leaf_optical/deciduousleaf.txt"
+      },
+      "highlight": {
+        "value": 0.08,
+        "unit": "1",
+        "kind": "estimated",
+        "source": "A card draws a whole twig as one flat mirror. Chosen so that no twig turns white against a low sun."
+      }
+    }
+  }
+}

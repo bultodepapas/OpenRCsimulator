@@ -257,28 +257,24 @@ def spans(a, b, step):
     return s
 
 
-def panel(stations, x1=None):
+def panel(stations):
     m = Mesh()
     m.sharp = 40
-    rings = [wing_ring(x, 1.0 if x1 is None else x1(x), 30) for x in stations]
+    rings = [wing_ring(x, 1.0, 30) for x in stations]
     if stations[0] == 0.0:  # the two tilted halves meet on the plane of symmetry
         rings[0][:, 0] = rings[0][:, 1] * math.tan(W["dihedral_deg"] * RAD)
     m.loft(rings, "skin_wing")
     return m
 
 
-def wing_panels(side):
-    """wing_*_root and wing_*_ahead_of_flap with the wheel well cut out of their lower skin."""
+def root_panel(side):
+    """wing_*_root with the wheel well cut out of its lower skin (parts_ctrl.py builds the panels outboard of it)."""
     f = wing_frame(side)
     name = "right" if side > 0 else "left"
-    g, h = W["hinge_gap"] / 2, 1 - W["flap_chord_fraction"]
-    parts = {"root": panel(spans(0.0, W["flap_inner"], .05)),
-             "ahead_of_flap": panel(spans(W["flap_inner"], W["flap_outer"], .07), lambda x: h - g / chord(x))}
-    for key, mesh in parts.items():
-        mesh = mesh if side > 0 else mirror_frame(mesh)
-        ob = emit(f"wing_{name}_{key}", mesh, f)
-        pb.carve(ob, well_cutter(side))
-        pb.shade(ob, wing_normals(side))
+    mesh = panel(spans(0.0, W["flap_inner"], .05))
+    ob = emit(f"wing_{name}_root", mesh if side > 0 else mirror_frame(mesh), f)
+    pb.carve(ob, well_cutter(side))
+    pb.shade(ob, wing_normals(side))
 
 
 def mirror_frame(mesh):
@@ -337,9 +333,12 @@ def nav_light(side):
 
 
 def tip_edge():
-    """Outermost point of the right wing tip a little ahead of mid chord, where the lens is half sunk in the edge."""
-    x = W["span"] / 2 - NAV_IN
-    return apply(_FR, [(panel_x(x), .001, le_z(x) - W["le_z_root"] + .42 * chord(x))])[0]
+    """Point of the right wing tip's edge a little ahead of mid chord, where the lens is half sunk in it."""
+    from parts_ctrl import WING
+    z = le_z(W["span"] / 2) - W["le_z_root"] + .42 * chord(W["span"] / 2)
+    s, te = WING.st
+    x = float(np.interp(-z, -te, s)) - NAV_IN
+    return apply(_FR, [(panel_x(x), .001, z)])[0]
 
 
 def fuel_cap():
@@ -440,7 +439,7 @@ def build():
         name = "right" if side > 0 else "left"
         flip = (lambda m: m) if side > 0 else (lambda m: m.mirrored())
         ms = v3(side, 1, 1)
-        wing_panels(side)
+        root_panel(side)
         f = wing_frame(side)
         w = flip(well())
         w.v = apply(np.linalg.inv(f), w.v).tolist()

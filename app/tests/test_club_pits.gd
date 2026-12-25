@@ -308,7 +308,8 @@ func _aircraft_triangles(id: String, configuration: String, tier: String, paint:
 				check(contacts.size() == 3, "Big Gasser has three posed wheel contacts " + tier)
 				if contacts.size() == 3: _check_wheels(mesh, contacts)
 			if id == "p51d-mustang-120" and tier != "lightweight":
-				check(mesh.get_surface_count() == 7, "Mustang panels, canopy and batched fittings " + tier)
+				# Ten painted parts of the skin (p51d_finish.gd), the canopy glass and one batch of fittings.
+				check(mesh.get_surface_count() == 12, "Mustang painted parts, canopy and batched fittings " + tier)
 		if stik and mesh != null and not inspected_tails.has(mesh.resource_path):
 			inspected_tails[mesh.resource_path] = true
 			_check_tail(mesh, key, false)

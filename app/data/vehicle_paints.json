@@ -3924,67 +3924,39 @@
 			"base": {},
 			"skins": [
 				{
+					"id": "yellow_nose",
+					"label": "Yellow Nose",
+					"covering": "res://assets/vehicle-paints/p51d-mustang-120/yellow_nose.tres",
+					"materials": {},
+					"nodes": {}
+				},
+				{
+					"id": "red_tail",
+					"label": "Red Tail",
+					"covering": "res://assets/vehicle-paints/p51d-mustang-120/red_tail.tres",
+					"materials": {},
+					"nodes": {}
+				},
+				{
+					"id": "iwo_jima",
+					"label": "Iwo Jima",
+					"covering": "res://assets/vehicle-paints/p51d-mustang-120/iwo_jima.tres",
+					"materials": {},
+					"nodes": {}
+				},
+				{
+					"id": "sunburst_racer",
+					"label": "Sunburst Racer",
+					"covering": "res://assets/vehicle-paints/p51d-mustang-120/sunburst_racer.tres",
+					"materials": {},
+					"nodes": {}
+				},
+				{
 					"id": "radiolink_red_arc",
 					"label": "Radiolink Red Arc",
 					"covering": "res://assets/vehicle-paints/p51d-mustang-120/radiolink_red_arc.tres",
 					"materials": {},
-					"nodes": {
-						"spinner": {
-							"*": {
-								"albedo": "#e6212b",
-								"roughness": 0.3,
-								"metallic": 0.0
-							}
-						},
-						"cowl_band": {
-							"*": {
-								"albedo": "#e6212b",
-								"roughness": 0.3,
-								"metallic": 0.0
-							}
-						},
-						"anti_glare": {
-							"*": {
-								"albedo": "#2a2c30"
-							}
-						},
-						"carb_intake": {
-							"*": {
-								"albedo": "#2a2c30"
-							}
-						},
-						"rudder": {
-							"*": {
-								"albedo": "#e6212b",
-								"roughness": 0.3
-							}
-						},
-						"rudder_tab": {
-							"*": {
-								"albedo": "#e6212b",
-								"roughness": 0.3,
-								"metallic": 0.0
-							}
-						},
-						"wing_*_tip": {
-							"*": {
-								"albedo": "#e6212b",
-								"roughness": 0.3
-							}
-						},
-						"wing_*_ahead_of_aileron": {
-							"*": {
-								"albedo": "#e6212b",
-								"roughness": 0.3
-							}
-						},
-						"aileron_*": {
-							"*": {
-								"albedo": "#e6212b",
-								"roughness": 0.3
-							}
-						}
-					}
+					"nodes": {}
 				}
 			]
 		},

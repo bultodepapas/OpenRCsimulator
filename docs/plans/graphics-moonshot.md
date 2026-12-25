@@ -13,7 +13,7 @@ Background: [daylight study](../research/moonshot/daylight-2026-12-21.md) · [fr
 | 1. Daylight and image quality ([dynamic lighting plan](dynamic-lighting.md), Phases A to C) | [Natural light](../LIGHTING.md#natural-light) on every renderer. [Photographic daylight](../VISUAL-QUALITY-PLAN.md#photographic-daylight) on High extends the scattered sky to the whole day: Off (default), On, On + bounce ([profile](../../app/render/high_graphics_profile.gd)) | A visible gain at normal screen size with bounce off and on, a separate Workshop check, and night, weather and readability preserved |
 | 2. Terrain and vegetation from wheel height to altitude | [Ultra ground detail](grass-quality.md#ground-detail) as an option; Full is the default | Compare Ultra with Full on the strip, the dirt circuit, in FPV and above the valley. Extend mowing and regional colour without changing the contact map |
 | 3. Moving light and contact | [One cloud edge](../LIGHTING.md#cloud-shade-on-every-surface) across field, trees, buildings and vehicles; soft contact under vehicles | Follow one sunbreak across sky, land, structures and vehicles, including a helicopter approach and a truck leaving cover |
-| 4. Materials and interaction | [Opt-in runway reflections](../VISUAL-QUALITY-PLAN.md#runway-reflections); rotor and propeller wash on Ultra | The same film, paint, glass, metal, water and rubber in every view; then dust, wakes and vegetation driven by accepted motion |
+| 4. Materials and interaction | [Sun through film and leaves](../LIGHTING.md#light-through-film-and-leaves); rotor and propeller wash on Ultra | The same film, paint, glass, metal, water and rubber in every view; then dust, wakes and vegetation driven by accepted motion |
 
 ## What the pilot should see
 
@@ -32,7 +32,7 @@ Rank by how often the benefit is visible, how much it helps judge flight, hardwa
 | Rank | Investment and owner | Effort | Decision |
 | ---: | --- | ---: | --- |
 | 1 | One connected runway, verge and path · L9b/L9e / L11a | 4–8 d | Clear visible gap. [Surface trials](ground-surface-realism.md) define two low-cost competitors. |
-| 2 | Field in reflections · VQ-07e / VQ-RTL-A0–A2 | 2–4 d | Useful on glass and polish; the pilot-view gain on [film](../../app/aircraft/ugly_stik_finish.gd) is uncertain. Skip it if the moving model hardly changes. |
+| 2 | Field in reflections · VQ-07e / VQ-RTL-A0–A2 | – | Skipped on 25 December 2026: a probe over the runway [changed nothing in flight](../research/dynamic-lighting/phase-d-2026-12-25.md#a-reflection-of-the-runway). The ray-traced rows stay with their plan. |
 | 3 | Markings, mip coverage and glints · VQ-01d / VQ-02 / CAM-22 | 2–5 d | Moves to first for any confirmed loss. At 100 m a [2 cm feature can span 0.39 px](../research/moonshot/flight-image-2026-12-21.md#how-much-of-a-paint-scheme-can-survive). |
 | 4 | Hedge, ridge and parcel contrast · L6c / L8a / LU-16 | 3–6 d | Test the [installed planting](club-field-hedgerow/README.md) at constant population first. |
 | 5 | Wheel contact and direct light · VQ-04b-S11 | 3–6 d | Buys the [moving comparison](shadows.md#delivery-order) and one repair trial, not full ShadowCore. |

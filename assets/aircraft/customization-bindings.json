@@ -715,8 +715,32 @@
               "parameter": "aluminium"
             },
             {
+              "node_path": "cowl_band",
+              "surface": 0,
+              "kind": "shader_color",
+              "parameter": "aluminium"
+            },
+            {
+              "node_path": "carb_intake",
+              "surface": 0,
+              "kind": "shader_color",
+              "parameter": "aluminium"
+            },
+            {
               "node_path": "scoop",
               "surface": 0,
+              "kind": "shader_color",
+              "parameter": "aluminium"
+            },
+            {
+              "node_path": "scoop_throat",
+              "surface": 3,
+              "kind": "shader_color",
+              "parameter": "aluminium"
+            },
+            {
+              "node_path": "scoop_outlet",
+              "surface": 2,
               "kind": "shader_color",
               "parameter": "aluminium"
             },
@@ -752,6 +776,24 @@
             },
             {
               "node_path": "canopy_frame",
+              "surface": 0,
+              "kind": "shader_color",
+              "parameter": "aluminium"
+            },
+            {
+              "node_path": "antenna_mast",
+              "surface": 1,
+              "kind": "shader_color",
+              "parameter": "aluminium"
+            },
+            {
+              "node_path": "tail_door_left_hinge/tail_door_left",
+              "surface": 0,
+              "kind": "shader_color",
+              "parameter": "aluminium"
+            },
+            {
+              "node_path": "tail_door_right_hinge/tail_door_right",
               "surface": 0,
               "kind": "shader_color",
               "parameter": "aluminium"
@@ -833,6 +875,78 @@
               "surface": 0,
               "kind": "shader_color",
               "parameter": "aluminium"
+            },
+            {
+              "node_path": "main_gear_left_pivot/main_gear_left_parts/gear_door_left",
+              "surface": 0,
+              "kind": "shader_color",
+              "parameter": "aluminium"
+            },
+            {
+              "node_path": "inner_door_left_hinge/well_door_left",
+              "surface": 0,
+              "kind": "shader_color",
+              "parameter": "aluminium"
+            },
+            {
+              "node_path": "fuel_cap_left",
+              "surface": 0,
+              "kind": "shader_color",
+              "parameter": "aluminium"
+            },
+            {
+              "node_path": "gun_port_left_0",
+              "surface": 0,
+              "kind": "shader_color",
+              "parameter": "aluminium"
+            },
+            {
+              "node_path": "gun_port_left_1",
+              "surface": 0,
+              "kind": "shader_color",
+              "parameter": "aluminium"
+            },
+            {
+              "node_path": "gun_port_left_2",
+              "surface": 0,
+              "kind": "shader_color",
+              "parameter": "aluminium"
+            },
+            {
+              "node_path": "main_gear_right_pivot/main_gear_right_parts/gear_door_right",
+              "surface": 0,
+              "kind": "shader_color",
+              "parameter": "aluminium"
+            },
+            {
+              "node_path": "inner_door_right_hinge/well_door_right",
+              "surface": 0,
+              "kind": "shader_color",
+              "parameter": "aluminium"
+            },
+            {
+              "node_path": "fuel_cap_right",
+              "surface": 0,
+              "kind": "shader_color",
+              "parameter": "aluminium"
+            },
+            {
+              "node_path": "gun_port_right_0",
+              "surface": 0,
+              "kind": "shader_color",
+              "parameter": "aluminium"
+            },
+            {
+              "node_path": "gun_port_right_1",
+              "surface": 0,
+              "kind": "shader_color",
+              "parameter": "aluminium"
+            },
+            {
+              "node_path": "gun_port_right_2",
+              "surface": 0,
+              "kind": "shader_color",
+              "parameter": "aluminium"
             }
           ]
         },
@@ -843,32 +957,14 @@
             {
               "node_path": "wing/wing_frame_left/wing_left_tip",
               "surface": 0,
-              "kind": "standard_albedo"
-            },
-            {
-              "node_path": "wing/wing_frame_left/wing_left_ahead_of_aileron",
-              "surface": 1,
-              "kind": "standard_albedo"
-            },
-            {
-              "node_path": "wing/wing_frame_left/aileron_frame_left/aileron_left_hinge/aileron_left",
-              "surface": 1,
-              "kind": "standard_albedo"
+              "kind": "shader_color",
+              "parameter": "aluminium"
             },
             {
               "node_path": "wing/wing_frame_right/wing_right_tip",
               "surface": 0,
-              "kind": "standard_albedo"
-            },
-            {
-              "node_path": "wing/wing_frame_right/wing_right_ahead_of_aileron",
-              "surface": 1,
-              "kind": "standard_albedo"
-            },
-            {
-              "node_path": "wing/wing_frame_right/aileron_frame_right/aileron_right_hinge/aileron_right",
-              "surface": 1,
-              "kind": "standard_albedo"
+              "kind": "shader_color",
+              "parameter": "aluminium"
             }
           ]
         },
@@ -895,6 +991,18 @@
               "parameter": "aluminium"
             },
             {
+              "node_path": "tail_frame/elevator_hinge/elevator_tab_left",
+              "surface": 0,
+              "kind": "shader_color",
+              "parameter": "aluminium"
+            },
+            {
+              "node_path": "tail_frame/elevator_hinge/elevator_tab_right",
+              "surface": 0,
+              "kind": "shader_color",
+              "parameter": "aluminium"
+            },
+            {
               "node_path": "fin_frame/fin",
               "surface": 0,
               "kind": "shader_color",
@@ -903,12 +1011,14 @@
             {
               "node_path": "fin_frame/rudder_hinge/rudder",
               "surface": 0,
-              "kind": "standard_albedo"
+              "kind": "shader_color",
+              "parameter": "aluminium"
             },
             {
               "node_path": "fin_frame/rudder_hinge/rudder_tab",
               "surface": 0,
-              "kind": "standard_albedo"
+              "kind": "shader_color",
+              "parameter": "aluminium"
             }
           ]
         }

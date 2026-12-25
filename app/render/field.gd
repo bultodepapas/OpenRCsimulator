@@ -2,7 +2,6 @@
 extends RefCounted
 
 const Atmosphere = preload("res://render/atmosphere.gd")
-const FieldReflection := preload("res://render/field_reflection.gd")
 const Frames = preload("res://render/frames.gd")
 const FieldLightData = preload("res://render/world/field_lights.gd")
 const FieldDetailPreferences := preload("res://render/field_detail_preferences.gd")
@@ -468,7 +467,6 @@ static func _advance_build(context: _BuildContext) -> void:
 			FieldProjectedShadows.attach(context.result, context.field, context.lighting, context.materials)
 			ShadowFieldPolicy.attach(context.result, context.field)
 			ContactPatch.attach_field(context.result)
-			FieldReflection.attach(context.result, context.field, context.grass)
 			context.result.set_meta("lighting_materials", context.materials)
 			context.result.set_meta("lighting_snapshot", context.lighting.duplicate(true))
 			# Home uses a lens and never requests the pilot eye skyline.

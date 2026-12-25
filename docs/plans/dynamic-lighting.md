@@ -5,11 +5,11 @@
 Step prefix: **LGT**. Owner: Field World with Visual Quality. The [roadmap](../../ROADMAP.md#graphics-landscape-and-readability) sets project priority.
 
 - **How it works today:** [lighting guide](../LIGHTING.md)
-- **Evidence:** [audit](../research/dynamic-lighting/audit-2026-12-22.md) · [repairs](../research/dynamic-lighting/phase-0-2026-12-22.md) · [lamp scale](../research/dynamic-lighting/phase-1-2026-12-23.md) · [exposure](../research/dynamic-lighting/exposure-2026-12-23.md) · [every hour and sky, before Phase A](../research/dynamic-lighting/review-2026-12-23.md) · [Phase A](../research/dynamic-lighting/phase-a-2026-12-23.md) · [Phase B](../research/dynamic-lighting/phase-b-2026-12-24.md) · [the new default](../research/dynamic-lighting/natural-light-default-2026-12-25.md) · [Phase C](../research/dynamic-lighting/phase-c-2026-12-25.md)
+- **Evidence:** [audit](../research/dynamic-lighting/audit-2026-12-22.md) · [repairs](../research/dynamic-lighting/phase-0-2026-12-22.md) · [lamp scale](../research/dynamic-lighting/phase-1-2026-12-23.md) · [exposure](../research/dynamic-lighting/exposure-2026-12-23.md) · [every hour and sky, before Phase A](../research/dynamic-lighting/review-2026-12-23.md) · [Phase A](../research/dynamic-lighting/phase-a-2026-12-23.md) · [Phase B](../research/dynamic-lighting/phase-b-2026-12-24.md) · [the new default](../research/dynamic-lighting/natural-light-default-2026-12-25.md) · [Phase C](../research/dynamic-lighting/phase-c-2026-12-25.md) · [Phase D](../research/dynamic-lighting/phase-d-2026-12-25.md)
 
-**Status.** The [foundation](#foundation--delivered), [Phase A](#phase-a--right-at-every-hour) and [Phase B](#phase-b--believable-daylight) are in the game. Natural light is the default on every renderer since 25 December 2026, by the owner's decision. `OPENRC_NATURAL_LIGHT=off` brings the old light back for one release. Phases C to F are open. **No pilot has reviewed the new light.** Values marked *proposed* are starting points to test.
+**Status.** The [foundation](#foundation--delivered) and [Phases A to D](#phases-at-a-glance) are in the game. Natural light is the default on every renderer since 25 December 2026, by the owner's decision. `OPENRC_NATURAL_LIGHT=off` brings the old light back for one release. Phases E and F are open. **No pilot has reviewed the new light.** Values marked *proposed* are starting points to test.
 
-**Next:** a pilot's view of bank, dark aircraft, mist and [night vision](#c3--night-eyes), the M1, then [Phase D](#phase-d--contact-and-surfaces).
+**Next:** a pilot's view of bank, dark aircraft, mist, the glowing wing and [night vision](#c3--night-eyes), then [Phase E](#phase-e--night-and-lamps).
 
 ## Where we stand
 
@@ -22,7 +22,8 @@ Step prefix: **LGT**. Owner: Field World with Visual Quality. The [roadmap](../.
 | Twilight | Smooth and blue from sunset to night. Clouds, summits and the Earth's shadow show the last sun by height | [Two differences](../research/dynamic-lighting/phase-c-2026-12-25.md#not-checked) from the measurements of 1952 |
 | Air | One law for every surface: distance turns blue, and the haze has the colour of the sky behind it. Mist in the morning | – |
 | Night eyes | Colours fade under moon and stars on High and Mobile, and lamps keep theirs | Standard shows full colour at night |
-| Contact | Sun shadows and a soft patch under vehicles on every renderer. Ambient occlusion on High | Only the Stik and one truck were looked at closely |
+| Contact | Sun shadows and a soft patch under vehicles on every renderer. Pit shelters shade their floor, and a tree has one shadow. Ambient occlusion on High | Cars, drones and helicopters still use a drawn shadow in ShadowCore ([S11b](shadows.md#delivery-order)) |
+| Surfaces | A low sun shines through the Stik's wing and through leaves. Highlights of a distant aircraft are calm | Film on other covered models. Thin trims of parked cars sparkle at a low sun |
 | Lamps | One table in candela and one limit for pools of light | Lenses, halos, switching hours and light budgets still differ by family (Phase E) |
 
 ### By hour and sky
@@ -67,7 +68,7 @@ The owner can change them; note the reason here.
 | [A · Right at every hour](#phase-a--right-at-every-hour) **(delivered)** | No sky or hour looks broken | – | – | – |
 | [B · Believable daylight](#phase-b--believable-daylight) **(delivered, pilot review open)** | Deep shadows, shaped aircraft, real overcast | B1 sky light · B2 clouds · B3 final look | – | Medium |
 | [C · Air and golden hours](#phase-c--air-and-golden-hours) **(delivered, pilot review open)** | Blue distance, sunsets and dawns worth a flight | C1 distance · C2 low sun · C3 night eyes | B1 | Large |
-| [D · Contact and surfaces](#phase-d--contact-and-surfaces) | Vehicles sit on the ground; paint and film react to light | D1 shadows · D2 highlights and film | B1 | Medium |
+| [D · Contact and surfaces](#phase-d--contact-and-surfaces) **(delivered, pilot review open)** | Vehicles sit on the ground; paint and film react to light | D1 shadows · D2 highlights and film | B1 | Medium |
 | [E · Night and lamps](#phase-e--night-and-lamps) | Lamps light the world around them, everywhere | E1 one look · E2 one budget · E3 real spill · E4 every vehicle and place | – | Large |
 | [F · Spectacle](#phase-f--spectacle) | Sunbreaks, storm light, wet runways, HDR | – | B, C, E | Large |
 
@@ -87,7 +88,7 @@ The owner can change them; note the reason here.
 | **LGT-01** · Reference set | [capture_lighting.gd](../../app/tests/capture_lighting.gd) draws field, crash and trucks at twelve times, with grey-card readings. [How to run it](../tools/graphics.md#lighting-reference-set) | – |
 | **LGT-02, 03, 05** · Trucks, crash fire, glow | Beams in candela, lenses and flames that keep their brightness on screen, no glow pass | Trucks still carry one hidden fill lamp, `NightSkyFill` (LGT-12) |
 | **LGT-04** · Smooth night | High and Mobile store night light brighter and divide exposure by the same factor. [How](../LIGHTING.md#night-light-on-high-and-mobile) | The ray-tracing engine build, with [ray-traced realism](ray-traced-realism.md) |
-| **LGT-06** · Cost baseline | [benchmark_lighting.gd](../../app/tests/benchmark_lighting.gd), measured on an RTX 3060 Ti and, for Standard, on a [UHD 630](../research/dynamic-lighting/natural-light-default-2026-12-25.md#cost) | M1. The UHD 630 pays 4 ms for natural light at golden hour |
+| **LGT-06** · Cost baseline | [benchmark_lighting.gd](../../app/tests/benchmark_lighting.gd), measured on an RTX 3060 Ti, an [M1](../research/dynamic-lighting/phase-d-2026-12-25.md#cost) and, for Standard, a [UHD 630](../research/dynamic-lighting/natural-light-default-2026-12-25.md#cost) | At golden hour natural light costs 4 ms on the UHD 630 and 1.9 ms on the M1 |
 | **LGT-11** · Lamp data | [lamps.json](../../app/data/lighting/lamps.json) holds every lamp with value, unit, kind and source. A test fails for a lamp without an entry | – |
 | **LGT-12**, first half | One limit for pools of light. The turf is cut into pieces so that lamps reach it | Second half in [E1](#e1--one-look-for-every-lamp) |
 | **LGT-13** · Exposure | [Follows the ground in view](../LIGHTING.md#exposure-and-tone-curve). No pumping past the sun, over floods or in a flash | A pilot's review. Cloud shade (LGT-24) and the race ground's masts are not metered |
@@ -170,7 +171,7 @@ Vehicles use Godot's standard material, which cannot receive our cloud map. [S09
 | Step | Work | Done when |
 | --- | --- | --- |
 | **LGT-25** · Tone curve | Built: two curves with one rule (D7) | Met: the reason for two is [recorded](../decisions/graphics-policy.md#ray-traced-realism-adds-light) |
-| **LGT-26** · Make it the default | Delivered. The low-sun sky of Photographic daylight is part of the standard look on every renderer. The first start is 1 to 3 s longer, mostly behind the brand intro. Glossy film needs no extra limit: the cross washes out from the grazing chase view in the old light too, and reads clearly from the four sides tried in the air | Looked at on Standard, Mobile and High at the Club field, and on Standard and High at Green Paradise. **Open: a pilot's review in flight, the M1, and removal of the old light after one release** |
+| **LGT-26** · Make it the default | Delivered. The low-sun sky of Photographic daylight is part of the standard look on every renderer. The first start is 1 to 3 s longer, mostly behind the brand intro. Glossy film needs no extra limit: the cross washes out from the grazing chase view in the old light too, and reads clearly from the four sides tried in the air | Looked at on Standard, Mobile and High at the Club field, on Standard and High at Green Paradise, and on an [M1](../research/dynamic-lighting/phase-d-2026-12-25.md#tests). **Open: a pilot's review in flight, and removal of the old light after one release** |
 | **LGT-27** · One sum of sun and sky | Delivered. Compatibility adds a shadowed sun after the tone curve, so sunlit grass was up to twice as bright as on High. Every surface now gets [the correct sum](../LIGHTING.md#sun-and-sky-on-compatibility) | Met: mean error 3 of 255 steps against the engine's own correct sum, 14 without. Lamps with shadows add the same way and are not corrected. Neither is moonlight, which is drawn with AgX |
 
 <a id="phase-3--air-and-sky"></a>
@@ -204,22 +205,24 @@ Delivered. [Results, pictures and what was not checked](../research/dynamic-ligh
 
 ## Phase D · Contact and surfaces
 
-**Exit.** Wheels touch the ground in every weather, and paint, film and glass react as the aircraft rolls.
+Delivered. [Results, pictures and what was not checked](../research/dynamic-lighting/phase-d-2026-12-25.md)
+
+**Exit.** Wheels touch the ground in every weather, and paint, film and glass react as the aircraft rolls. *A pilot has not confirmed it yet.*
 
 ### D1 · Shadows
 
 | Step | Work | Done when |
 | --- | --- | --- |
-| **LGT-41** · Sun shadows | Owned by [game shadows](shadows.md#delivery-order). The order there stands: S11a and S11b, then S11d, so shadows darken only direct light | Its own exits |
-| **LGT-42** · Contact shadows on High | Decide the [existing trial](advanced-graphics.md#1-what-exists-today) using Godot's built-in version. Keep length under 3, where the engine has a known fault | Kept or removed, with cost and wheel close-ups. Off costs nothing |
+| **LGT-41** · Sun shadows | Built: the two pit shelters nearest the pilot cast with Automatic too, and imported trees no longer have a second, painted shadow | Met at the Club on the three renderers and on Metal. **Open, with [game shadows](shadows.md#delivery-order):** S11a and S11b for other vehicles, then S11d, so shadows darken only direct light |
+| **LGT-42** · Contact shadows on High | Decided: [removed](../research/dynamic-lighting/phase-d-2026-12-25.md#contact-shadows-of-the-engine). Godot's version draws stripes on grass | Met. Look again only after an engine update |
 
 ### D2 · Highlights and film
 
 | Step | Work | Done when |
 | --- | --- | --- |
-| **LGT-44** · Calm highlights | Reduce sparkle on thin, shiny parts by raising roughness where detail is smaller than a pixel. Try Godot's roughness limiter before [custom work](https://www.jcgt.org/published/0010/02/02/paper-lowres.pdf) | Less flicker at 50 and 100 m with 4× MSAA. The highlight still moves across the wing |
-| **LGT-45** · Reflections at every hour | Delivered for the sky, on every renderer. Compatibility dimmed reflections by the raw level of ambient light; lit surfaces turn that off there. High keeps it, where it follows the occlusion of corners. Then the [runway trial](../VISUAL-QUALITY-PLAN.md#runway-reflections) | Met. Open: the trial |
-| **LGT-46** · Light through film and leaves | Let a low sun glow through covered wings and leaves, using thickness data from the [skin contract](vehicle-skin-quality.md) | Visible from the pilot view with the sun behind the model. Opaque paint does not glow |
+| **LGT-44** · Calm highlights | Decided: [no change](../research/dynamic-lighting/phase-d-2026-12-25.md#calmer-highlights). At 50 and 100 m an aircraft flickers only 2 to 12% more than a perfect picture. Neither Godot's limiter nor our own version lowers it | Met without new code. Open: trims and bolts thinner than a pixel on parked cars and fences, which need simpler geometry at a distance |
+| **LGT-45** · Reflections at every hour | Delivered for the sky, on every renderer. Compatibility dimmed reflections by the raw level of ambient light; lit surfaces turn that off there. High keeps it, where it follows the occlusion of corners. The runway trial is [removed](../research/dynamic-lighting/phase-d-2026-12-25.md#a-reflection-of-the-runway): it changed nothing in flight | Met |
+| **LGT-46** · Light through film and leaves | Built: [thin_covers.gd](../../app/render/world/thin_covers.gd) with a [list of thin parts](../LIGHTING.md#light-through-film-and-leaves). The Stik's wing shows its ribs, and four kinds of broadleaf plant use measured leaf colours | Met: visible with the sun behind the model, and sheeting, tail and fuselage stay dark. Open: the Mega Stick, the blimp and the Twin Porter |
 
 <a id="phase-5--night-and-lamps"></a>
 

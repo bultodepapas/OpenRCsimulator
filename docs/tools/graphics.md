@@ -90,16 +90,18 @@ Complete assertion inventory and performance qualification remain pending, as do
   "$(app/get-godot.sh)" --path app --rendering-method forward_plus \
     --script res://tests/benchmark_first_start.gd -- --prime=0 --record="$PWD/app/data/gpu/cloud_shade_shaders.json"
   ```
+- **Sparkle:** [benchmark_highlights.gd](../../app/tests/benchmark_highlights.gd) rolls an aircraft slowly at 50 and 100 m, or pans past the fence and the parked cars. It draws each step again through a lens eight times longer, as the truth. [highlights.py](../../tools/graphics/highlights.py) prints how much the normal picture flickers beyond it. Use it before you add a filter for highlights. [First results](../research/dynamic-lighting/phase-d-2026-12-25.md#calmer-highlights)
 - **Levels only:** [light_by_hour.gd](../../research/dynamic-lighting/light_by_hour.gd) prints ground light, exposure, grey card and sky for 17 sun heights and all nine sky cards. It runs headless in a few seconds. Use it before you draw anything.
 - **Result:** PNG images and `report.json`. For each view it gives the share of near-white and near-black pixels, the mean level and the exposure. `cards` holds grey-card readings in scene units, before the tone curve. The stored-light check exits nonzero if a light source misses the factor.
 - **Gotchas:**
   - `--subjects=lamps` draws every kind of installed lamp close up (about three minutes on software). Add `--views=edge,gate` to draw only some of them.
-  - `--subjects=review` draws a person, parked aircraft, the wing from four sides and the lake. `--site=green_paradise` moves the field views to another flying site.
+  - `--subjects=review` draws a person, parked aircraft, the wing from four sides, the lake, and the club from 400 m away. `--site=green_paradise` moves the field views to another flying site.
   - `--subjects=air` looks into the distance: ridges, toward and away from the sun, and from 60 m up. `--subjects=smoke` flies a line of show smoke in front of the sun and opposite it.
+  - `--subjects=surfaces` shows wheels on the ground, a wing and leaves against the sun, and shining paint. `--aircraft=<id>` flies another model.
   - A time can also be a clock with a sky card, such as `21:55/broken` (15 June 2026), or on another day, such as `09-26@19:20/classic`. Use a named time for `--subjects=field`.
   - The output directory must not exist. [capture_lighting.gd](../../app/tests/capture_lighting.gd) and [capture_stored_light.gd](../../app/tests/capture_stored_light.gd) list every time and option.
   - `OPENRC_NATURAL_LIGHT=off` draws the light before [natural light](../LIGHTING.md#natural-light), for a comparison. `--tone=aces`, `agx` or `agx:1.45` holds one tone curve at every hour.
-  - For a comparison, `--shade=0` leaves cloud shade off trees, buildings and vehicles, `--air=0` makes haze grey and removes the mist, `--dusk=0` leaves out the last sunlight by height, and `--eyes=0` turns night vision off.
+  - For a comparison, `--shade=0` leaves cloud shade off trees, buildings and vehicles, `--air=0` makes haze grey and removes the mist, `--dusk=0` leaves out the last sunlight by height, `--eyes=0` turns night vision off, and `--through=0` keeps the sun out of film and leaves. `--shadows=native`, `projected`, `shadowcore` or `off` replaces the Automatic shadows.
   - On Mobile the viewport returns a linear image. These tools convert it. A script that saves `get_image()` directly gets a picture that is far too dark.
   - `--sun=2` is the control: it doubles the direct light and the card readings must show it.
   - Each full-scene process needs about 2 GB. On a small machine run two at most; four were killed for lack of memory.

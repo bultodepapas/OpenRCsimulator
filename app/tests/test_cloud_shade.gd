@@ -187,6 +187,17 @@ func _test_two_worlds() -> void:
 	entering._owner = weakref(sky)
 	entering._follow_ground()
 	_check("nor does its sun", CloudShade._sent.get(&"openrc_shade_sun", Shaders.OFF) != Shaders.OFF)
+	# LGT-46: Projected shadows, or none, take the maps from the sun. It shines through film all the same.
+	sun.rotation_degrees = Vector3(-10.0, 30.0, 0.0)
+	sun.shadow_enabled = false
+	entering._ground = weakref(ground)
+	entering._follow_ground()
+	var toward: Vector4 = CloudShade._sent.get(Shaders.TOWARD, Vector4.ZERO)
+	_check("a sun without shadow maps shines through film, from where it stands", toward.w == 1.0
+		and Vector3(toward.x, toward.y, toward.z).is_equal_approx(sun.global_basis.z.normalized()))
+	sun.light_energy = 0.0
+	entering._follow_ground()
+	_check("and at night nothing is left of it", (CloudShade._sent[Shaders.TOWARD] as Vector4).w == 0.0)
 	sky.free()
 	Atmosphere.SkyLight.enabled = light
 	entering._ground = weakref(ground)

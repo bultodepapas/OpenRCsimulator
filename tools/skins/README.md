@@ -75,6 +75,27 @@ Run the following command with the pinned visual environment.
 
 The checker rebuilds the four RGB atlases from the Avanti mesh and REVOC artwork. It verifies PNG integrity, dimensions, colour mode and every decoded byte. It refuses added metadata, animation and alpha. Lossless compression can change the PNG bytes across platforms. The general generator still supports byte-exact checks in the original encoding environment.
 
+## P-51D finishes
+
+All P-51D finishes share one skin made of two shader includes. A livery is one short shader between them.
+
+| File | Contents |
+| --- | --- |
+| [p51d_skin.gdshaderinc](../../app/aircraft/p51d_skin.gdshaderinc) | Uniforms, part numbers, insignia, lettering, stripes and paint layers |
+| [p51d_skin_surface.gdshaderinc](../../app/aircraft/p51d_skin_surface.gdshaderinc) | Plates, joints, fasteners, rivets, relief and stains |
+| [p51d_factory.gdshader](../../app/aircraft/p51d_factory.gdshader) | Stock finish. The paint adapter for player sheets edits two of its lines as text |
+| [vehicle-paints/p51d-mustang-120/](../../app/assets/vehicle-paints/p51d-mustang-120/) | One `.gdshader` and one `.tres` for each livery |
+| [build_p51_markings.py](build_p51_markings.py) | Atlas of codes, serials and stencils. `--check` compares it with the shipped files |
+| [build_p51_radiolink.py](build_p51_radiolink.py) | Radiolink logo atlas, with the same `--check` |
+
+To add a livery, copy the closest shader and rewrite its `scheme(p, n, c)`. Then register it in `vehicle_paints.json` with only a `covering`.
+
+- `p` is the point in the airplane's frame in metres and `n` its direction. `part` tells the kind of part.
+- Use `flank()`, `plan()` and `vertical_tail()` to place artwork, so that it crosses joints without breaks.
+- Declare each color as `uniform vec3 name : source_color`. The Compatibility renderer shows color constants too dark. Do not give a local variable the name of a color uniform.
+- Make the top and the belly different, and check the livery at 40 m and 100 m.
+- Set `c.wear` for stains and `c.gloss` for a clear coat.
+
 ## Generate
 
 Edit player copy in `tools/skins/locales/*.json`. Run `python tools/skins/build_guide.py` and `--check` first. The guide includes

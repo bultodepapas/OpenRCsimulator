@@ -274,8 +274,10 @@ func append_arrays(pos: PackedVector3Array, nrm: PackedVector3Array, col: Packed
 	cols.append_array(c2)
 
 
-func to_mesh(material: Material) -> ArrayMesh:
-	var mesh := ArrayMesh.new()
+## With `mesh`, adds one more surface to it.
+func to_mesh(material: Material, mesh: ArrayMesh = null) -> ArrayMesh:
+	if mesh == null:
+		mesh = ArrayMesh.new()
 	if verts.is_empty():
 		return mesh
 	var arrays := []
@@ -284,7 +286,7 @@ func to_mesh(material: Material) -> ArrayMesh:
 	arrays[Mesh.ARRAY_NORMAL] = norms
 	arrays[Mesh.ARRAY_COLOR] = cols
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	mesh.surface_set_material(0, material)
+	mesh.surface_set_material(mesh.get_surface_count() - 1, material)
 	return mesh
 
 

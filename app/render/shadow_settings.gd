@@ -300,13 +300,14 @@ static func aircraft_cue() -> String:
 	return str(_receipt.effective.aircraft_cue)
 
 
-## SA-02: the registered world sun currently drawing native shadow maps into `world`, or null.
-static func casting_sun(world: World3D) -> DirectionalLight3D:
+## SA-02: the registered world sun currently drawing native shadow maps into `world`, or null. With `any`, also a sun
+## without shadow maps.
+static func casting_sun(world: World3D, any: bool = false) -> DirectionalLight3D:
 	if world == null:
 		return null
 	for reference in _lights:
 		var light := reference.get_ref() as DirectionalLight3D
-		if light != null and light.shadow_enabled and light.light_energy > 0.0 and light.is_inside_tree() \
+		if light != null and (any or light.shadow_enabled) and light.light_energy > 0.0 and light.is_inside_tree() \
 				and light.is_visible_in_tree() and light.get_world_3d() == world:
 			return light
 	return null

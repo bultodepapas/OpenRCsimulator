@@ -1,15 +1,16 @@
 # Generated from assets/aircraft/p51d-mustang-120/appearance.json; edit that source.
-# Finish parameters only (artistic estimate); drawn by p51d_finish.gd.
+# Finish parameters only (artistic estimate); p51d_finish.gd hands them to the skin shaders.
 extends RefCounted
 
 const DATA := {
-	"id": "p51d-mustang-120-natural-metal-v2",
+	"id": "p51d-mustang-120-natural-metal-v3",
 	"kind": "estimated",
 	"source": "V08 2026-10-06, V16 2026-12-25. Natural-metal P-51D finish. Cowl joints, Dzus fasteners and the perforated filter plate traced on North American drawing S100 (cowl side view) and checked against walkaround photos. Other skin joints read from the side and plan views of the public line drawing (references/p51-mustang/drawings/p51d_line_drawing_commons.png), scaled on overall length and checked against the fuselage stations of AN 01-60JE-4 page 14 (tail joint: station 248 = 1.112 m); access covers from AN 01-60JE-2 figure 50. Frames are the printed stations. The wing is smoother and duller than the fuselage because the real wing skin was filled, sanded and sprayed silver; colours, tones and roughness are read from ground photos. Artistic estimate: no photo pixels are copied.",
 	"purpose": "The skin should read as riveted aluminium panels, not grey plastic, in the inspector and in flight, with no textures and no TIME in the shader. Joints are drawn as lines and separate the panel tones; frames and ribs only show as rivet rows.",
 	"colors": {
 		"aluminium": "#c9ccd1",
-		"aluminium_dark": "#9fa4ab",
+		"aluminium_dark": "#9b9fa4",
+		"wing_aluminium": "#b9bdc2",
 		"panel_line": "#5a5f66",
 		"rivet": "#7a7f86",
 		"olive": "#3f4a2a",
@@ -18,25 +19,25 @@ const DATA := {
 		"glass": "#1c2733"
 	},
 	"metal": {
-		"metallic": 0.9,
+		"metallic": 0.62,
 		"roughness_range": [
-			0.25,
-			0.33
+			0.26,
+			0.42
 		],
-		"tone_variation": 0.05,
-		"mottle": 0.02,
-		"wing_metallic": 0.72,
+		"tone_variation": 0.9,
+		"mottle": 0.025,
+		"wing_metallic": 0.45,
 		"wing_roughness_range": [
-			0.37,
-			0.41
+			0.4,
+			0.46
 		]
 	},
 	"panel_lines": {
 		"width_m": 0.0014,
-		"darkening": 0.5,
+		"darkening": 0.8,
 		"rivet_pitch_m": 0.0125,
 		"rivet_radius_m": 0.0008,
-		"rivet_darkening": 0.22
+		"rivet_darkening": 0.45
 	},
 	"fuselage": {
 		"major_z_m": [
@@ -49,10 +50,6 @@ const DATA := {
 		],
 		"pitch_m": 0.10155,
 		"pitch_from_z_m": 0.6045,
-		"longeron_y_m": [
-			0.062,
-			-0.056
-		],
 		"dividers_zy_m": {
 			"firewall": [
 				0.0061,
@@ -261,6 +258,16 @@ const DATA := {
 			0.57,
 			0.33,
 			0.62
+		],
+		"servo_covers_span_z_m": [
+			0.995,
+			0.2723,
+			0.6092,
+			0.3064
+		],
+		"servo_cover_half_m": [
+			0.0255,
+			0.04
 		]
 	},
 	"tail": {
@@ -269,10 +276,18 @@ const DATA := {
 		"stab_joint_span_m": 0.443,
 		"stab_joint_chord_fraction": 0.13,
 		"fin_joint_zy_m": [
-			-0.167,
-			0.126,
+			-0.181,
+			0.098,
 			-0.02,
 			0.419
+		],
+		"stab_cover_span_z_m": [
+			0.104,
+			-0.063
+		],
+		"servo_cover_half_m": [
+			0.0255,
+			0.032
 		]
 	}
 }

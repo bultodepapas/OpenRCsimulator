@@ -1,7 +1,8 @@
 """Build the P-51D "Radiolink Red Arc" logo atlas with the pinned visual venv.
 
-The official Radiolink logo is scaled (2x, Lanczos, aspect preserved) into a
-transparent atlas; it is not recoloured or redrawn. The livery itself is drawn
+The official Radiolink logo is scaled (2x, aspect preserved) into a transparent
+atlas. The official file has hard, stepped edges: a blur of one source pixel and
+a new ramp smooth them. Its two colours stay, and nothing is redrawn. The livery itself is drawn
 by app/assets/vehicle-paints/p51d-mustang-120/radiolink_red_arc.gdshader, whose
 LOGO_RECT constant must match LOGO_BOX below.
 
@@ -13,7 +14,8 @@ import hashlib
 import io
 from pathlib import Path
 
-from PIL import Image
+import numpy as np
+from PIL import Image, ImageFilter
 
 APP = Path(__file__).resolve().parents[2] / "app"
 FOLDER = APP / "assets/vehicle-paints/p51d-mustang-120"
@@ -25,7 +27,7 @@ ATLAS_SIZE = (1024, 192)
 # Left, top, width, height of the scaled logo in atlas pixels. The transparent
 # margin keeps mipmaps and the clamped lookup from bleeding past the artwork.
 LOGO_BOX = (12, 17, 1000, 158)
-SHADER_RECT = "const vec4 LOGO_RECT = vec4(12.0, 17.0, 1000.0, 158.0) / vec4(1024.0, 192.0, 1024.0, 192.0);"
+SHADER_RECT = "const vec4 LOGO_RECT = vec4(12.0, 17.0, 1000.0, 158.0);"
 
 
 def atlas():
@@ -36,8 +38,20 @@ def atlas():
     left, top, width, height = LOGO_BOX
     if width * logo.height != height * logo.width:
         raise SystemExit("Logo box does not preserve the original aspect ratio")
-    image = Image.new("RGBA", ATLAS_SIZE)
-    image.alpha_composite(logo.resize((width, height), Image.Resampling.LANCZOS), (left, top))
+    pixels = np.asarray(logo).astype(float)
+    solid = pixels[..., 3] > 127
+    arc = solid & (pixels[..., 0] - pixels[..., 1] > 90)
+    red, dark = (np.median(pixels[mask][:, :3], axis=0) for mask in (arc, solid & ~arc))
+
+    def field(mask):  # blurred at four times the source, then taken down to the atlas scale
+        big = Image.fromarray((mask * 255).astype(np.uint8)).resize((width * 2, height * 2), Image.Resampling.BICUBIC)
+        return np.asarray(big.filter(ImageFilter.GaussianBlur(4)).resize((width, height), Image.Resampling.BOX)).astype(float) / 255
+
+    whole, letters = field(solid), field(solid & ~arc)
+    side = np.clip((letters - 0.5 * whole) * 3 + 0.5, 0, 1)[..., None]
+    alpha = np.clip((whole - 0.5) * 2 + 0.5, 0, 1)[..., None] * 255
+    image = Image.new("RGBA", ATLAS_SIZE, (*np.round(dark).astype(int), 0))
+    image.paste(Image.fromarray(np.round(np.concatenate([red + (dark - red) * side, alpha], axis=2)).astype(np.uint8)), (left, top))
     return image
 
 

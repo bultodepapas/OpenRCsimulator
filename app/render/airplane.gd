@@ -14,6 +14,7 @@ const MegaStickCovering := preload("res://aircraft/mega_stick_covering.gd")
 const TimberVisualLighting := preload("res://aircraft/timber_visual_lighting.gd")
 const TimberVisualDetails := preload("res://aircraft/timber_visual_details.gd")
 const ExtraElectricLinkage := preload("res://aircraft/extra_300_electric_linkage.gd")
+const P51Linkage := preload("res://aircraft/p51d_linkage.gd")
 const ExtraPremiumSections := preload("res://aircraft/extra_300_electric_crash.gd")
 const AircraftDetail := preload("res://render/aircraft_detail.gd")
 const AircraftFlightShell := preload("res://render/aircraft_flight_shell.gd")
@@ -448,6 +449,7 @@ static func apply_surfaces(airplane: Dictionary, rotations: Dictionary, refresh_
 			airplane.hinges[str(hinge.key)].rotation = Vector3(r.x, r.y, 0)
 	if refresh_linkages and airplane.has("controls"):
 		Controls.update(airplane.controls)
+	if refresh_linkages: P51Linkage.apply(airplane)
 
 
 ## Only an unchanged, successful Stik solve may be held. Another presenter,

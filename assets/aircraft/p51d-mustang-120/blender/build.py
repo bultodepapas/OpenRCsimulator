@@ -19,8 +19,9 @@ import p51lib  # noqa: E402
 
 # Slot name -> sRGB, metallic, roughness, alpha. Previews only: the app binds its own materials by slot name.
 p51lib.PALETTE.update({
-    "skin_fuselage": ("c9ccd1", 0.9, 0.32, 1), "skin_wing": ("c9ccd1", 0.9, 0.32, 1), "skin_tail_v": ("c9ccd1", 0.9, 0.32, 1), "skin_plain": ("c9ccd1", 0.9, 0.32, 1),
-    "red": ("b8232c", 0.0, 0.35, 1), "olive": ("3f4a2a", 0.0, 0.7, 1), "yellow": ("e9c227", 0.0, 0.4, 1),
+    "skin_fuselage": ("c9ccd1", 0.9, 0.32, 1), "skin_wing": ("c9ccd1", 0.9, 0.32, 1), "skin_tail_v": ("c9ccd1", 0.9, 0.32, 1), "skin_tail_h": ("c9ccd1", 0.9, 0.32, 1), "skin_plain": ("c9ccd1", 0.9, 0.32, 1),
+    "skin_ctrl": ("c9ccd1", 0.9, 0.32, 1), "skin_elev": ("c9ccd1", 0.9, 0.32, 1), "skin_rudder": ("bfc3c8", 0.3, 0.5, 1), "skin_nose": ("c9ccd1", 0.9, 0.32, 1), "skin_spinner": ("4a4d50", 0.2, 0.4, 1), "skin_glare": ("3f4a2a", 0.0, 0.7, 1),
+    "red": ("b8232c", 0.0, 0.35, 1), "yellow": ("e9c227", 0.0, 0.4, 1),
     "tyre": ("1a1c20", 0.0, 0.75, 1), "rubber": ("16171a", 0.0, 0.7, 1), "gear_alloy": ("a7acb2", 0.7, 0.38, 1), "gear_dark": ("4a4d50", 0.5, 0.5, 1),
     "chrome": ("e6e8ea", 1.0, 0.08, 1), "steel": ("8b9299", 0.8, 0.35, 1), "dark": ("0c0d0f", 0.0, 0.85, 1), "burnt": ("5a4a40", 0.85, 0.45, 1),
     "prop": ("1b1c1f", 0.0, 0.5, 1), "prop_tip": ("e9c227", 0.0, 0.4, 1), "chromate": ("8a9a3c", 0.0, 0.6, 1), "interior": ("4f6440", 0.0, 0.7, 1),
@@ -59,6 +60,7 @@ def fin_frame():
 
 def airframe():
     import parts_body as b
+    import parts_ctrl as c
     b.fuselage()
     b.put("hood_slot", b.spine_lining(), closed=False)
     duct, lip = b.chin()
@@ -79,6 +81,11 @@ def airframe():
     b.carve(b.put("fin", b.fin(), fin_frame()), b.balance_cut(), "skin_tail_v")
     b.put("rudder", b.rudder(), fin_frame())
     b.put("rudder_tab", b.rudder_tab(), fin_frame())
+    b.put("horn_rudder", b.rudder_fittings(), fin_frame(), closed=False)
+    b.put("tail_seals", b.tail_seals(), closed=False)
+    for side, name in ((1, "right"), (-1, "left")):  # drawn from the exit; the app turns and stretches it to the post
+        b.put(f"rudder_cable_{name}", b.rudder_cable(side), frame(b.cable_exit(side) * S))
+        c.point(f"cable_post_{name}", (b.cable_post(side) - v3(0, 0, b.sh.HZ)) * S, fin_frame())
     for name, mesh in (("root_fillet", b.wing_fillet()), ("stab_fillet", b.stab_fillet())):
         b.put(name + "_right", mesh, closed=False)
         b.put(name + "_left", mesh.mirrored(), closed=False)
@@ -116,7 +123,12 @@ def inner_wing():
     w.build()
 
 
-BUILDERS = {"mech": mechanical, "body": airframe, "cabin": cabin, "wing": inner_wing}
+def controls():
+    import parts_ctrl as c
+    c.build()
+
+
+BUILDERS = {"mech": mechanical, "body": airframe, "cabin": cabin, "wing": inner_wing, "ctrl": controls}
 
 
 def main():
@@ -129,14 +141,15 @@ def main():
     for key, fn in BUILDERS.items():
         if not o.only or key in o.only.split(","):
             fn()
-    face_outside(list(bpy.context.scene.objects))
+    parts = [ob for ob in bpy.context.scene.objects if ob.type == "MESH"]  # the rest are the linkage's points
+    face_outside(parts)
     total = 0
-    for ob in sorted(bpy.context.scene.objects, key=lambda x: x.name):
+    for ob in sorted(parts, key=lambda x: x.name):
         ob.data.calc_loop_triangles()
         n = len(ob.data.loop_triangles)
         total += n
         print(f"P51 {ob.name}: {n} tris, slots {[m.name for m in ob.data.materials]}")
-    print(f"P51 TOTAL {len(bpy.context.scene.objects)} objects, {total} triangles")
+    print(f"P51 TOTAL {len(parts)} objects, {total} triangles")
     if o.blend:
         bpy.ops.wm.save_as_mainfile(filepath=str(Path(o.blend).resolve()))
     if o.out:

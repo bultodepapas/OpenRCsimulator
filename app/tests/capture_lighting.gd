@@ -2,19 +2,22 @@
 ## One command, one fresh directory. Rendered runs only; nothing here steps the simulation.
 ##
 ##   godot --path app --rendering-method gl_compatibility --script res://tests/capture_lighting.gd -- \
-##       --out=/abs/new-dir [--times=day,night] [--subjects=field,review,air,smoke,lamps,crash,mt8-bisonte] [--size=1920x1080] [--sun=2] [--stored=0] [--shade=0] [--air=0] [--eyes=0] [--views=shelter,gate] [--tone=agx:1.45] [--site=green_paradise]
+##       --out=/abs/new-dir [--times=day,night] [--subjects=field,review,air,surfaces,smoke,lamps,crash,mt8-bisonte] [--size=1920x1080] [--sun=2] [--stored=0] [--shade=0] [--air=0] [--eyes=0] [--views=shelter,gate] [--tone=agx:1.45] [--site=green_paradise]
 ##
 ## `review` shows what a daylight change can spoil: a banked wing from four sides of the sun, contact under people,
-## cars, parked aircraft and a helicopter, the lake, and the field from above.
+## cars, parked aircraft and a helicopter, the lake, and the field from above and from far away.
 ## `air` looks into the distance: ridges, toward and away from the sun, and from above (LGT-32, LGT-33).
+## `surfaces` shows wheels on the ground, wings and leaves against the sun, and shining paint (LGT-42, LGT-46).
 ## A time can also be a clock on 15 June with a sky card, such as `21:55/broken` (sunset is at 21:42),
 ## or on another day of 2026, such as `09-26@19:20/classic`. LGT-34.
-## `--views=` limits the `lamps`, `review` and `air` subjects to the named pictures.
+## `--views=` limits the `lamps`, `review`, `air` and `surfaces` subjects to the named pictures.
 ## `--tone=aces`, `agx` or `agx:<contrast>` holds one tone curve at every hour (LGT-25).
 ## `--sun=2` is the control: it doubles the direct light, and the card readings must report it.
 ## `--stored=0` turns off the factor that Forward+ and Mobile store night light with (render/world/stored_light.gd).
 ## Apart from bands in very dark areas, both images must match. A difference means a light source missed the factor.
 ## `--air=0` gives haze one grey amount for all colours, and no mist (render/world/air.gd, natural light only).
+## `--shadows=native`, `projected`, `shadowcore` or `off` replaces the Automatic shadows (render/shadow_settings.gd).
+## `--through=0` keeps the sun out of thin parts such as covered wings (render/world/thin_covers.gd).
 ## `--dusk=0` leaves out the light of the last sun on ridges, high clouds and the air opposite it (render/world/twilight.gd).
 ## `--shade=0` leaves cloud shade off trees, buildings and vehicles (render/world/cloud_shade.gd, natural light only).
 extends SceneTree
@@ -32,6 +35,7 @@ const CourseVisual := preload("res://vehicles/multirotor/race_course_visual.gd")
 const Track := preload("res://sim/race/track.gd")
 const Helicopter := preload("res://aircraft/hx700_model.gd")
 const HelicopterLights := preload("res://render/rotor/heli_night_lights.gd")
+const ShadowSettings := preload("res://render/shadow_settings.gd")
 const ContactPatch := preload("res://render/contact_patch.gd")
 const LakeReflection := preload("res://render/lake/lake_reflection.gd")
 const ParkedAircraft := preload("res://scenery/parked_aircraft.gd")
@@ -76,6 +80,7 @@ var _size := Vector2i(1920, 1080)
 var _sun_scale := 1.0
 var _views: Array = [] # empty = all
 var _site := ""
+var _aircraft := ""
 var _errors: Array[String] = []
 var _report := {}
 
@@ -116,12 +121,15 @@ func _run() -> void:
 			"subjects": subjects = Array(kv[1].split(","))
 			"views": _views = Array(kv[1].split(","))
 			"site": _site = kv[1]
+			"aircraft": _aircraft = kv[1]
 			"sun": _sun_scale = float(kv[1])
 			"tone": _tone = kv[1].split(":")
 			"stored": World.StoredLight.enabled = kv[1] != "0"
 			"shade": World.CloudShade.Shaders.enabled = kv[1] != "0"
 			"air": World.CloudShade.Air.enabled = kv[1] != "0"
 			"eyes": World.NightEyes.strength = float(kv[1])
+			"shadows": ShadowSettings.apply({shadow_technique = kv[1]})
+			"through": World.CloudShade.ThinCovers.enabled = kv[1] != "0"
 			"dusk": Atmosphere.Twilight.enabled = kv[1] != "0"
 			"size":
 				var wh := kv[1].split("x")
@@ -130,7 +138,7 @@ func _run() -> void:
 		if _scene(time).is_empty():
 			_errors.append("unknown time " + time)
 	for subject: String in subjects:
-		if subject not in ["field", "review", "air", "smoke", "lamps", "crash"] and subject not in TRUCKS:
+		if subject not in ["field", "review", "air", "surfaces", "smoke", "lamps", "crash"] and subject not in TRUCKS:
 			_errors.append("unknown subject " + subject)
 	if DisplayServer.get_name() == "headless" or _size.x < 320 or _size.y < 180 or _sun_scale <= 0.0 \
 			or not _out.is_absolute_path() or DirAccess.dir_exists_absolute(_out) or not _errors.is_empty() \
@@ -144,7 +152,7 @@ func _run() -> void:
 	for time: String in times:
 		_report[time] = {}
 		for subject: String in subjects:
-			if subject in ["field", "review", "air", "smoke", "lamps", "crash"]:
+			if subject in ["field", "review", "air", "surfaces", "smoke", "lamps", "crash"]:
 				await _field(time, subject)
 			else:
 				await _truck(time, subject)
@@ -170,6 +178,8 @@ func _field(time: String, subject: String) -> void:
 	flight.sky_config = SkyConfig.for_preset(_scene(time)[1])
 	if not _site.is_empty():
 		flight.landscape_id = _site
+	if not _aircraft.is_empty():
+		flight.aircraft_id = _aircraft
 	root.add_child(flight)
 	if not flight.startup_error.is_empty() or flight.session == null:
 		_errors.append("%s flight: %s" % [time, flight.startup_error])
@@ -196,6 +206,7 @@ func _field(time: String, subject: String) -> void:
 			"crash": _report[time][subject] = await _crash(time, flight, at)
 			"review": _report[time][subject] = await _review(time, flight, pose)
 			"air": _report[time][subject] = await _air(time, flight)
+			"surfaces": _report[time][subject] = await _surfaces(time, flight, pose)
 			"smoke": _report[time][subject] = await _smoke(time, flight)
 			_: _report[time][subject] = await _lamps(time, flight)
 		flight.free()
@@ -234,7 +245,8 @@ func _review(time: String, flight: Flight, parked: Dictionary) -> Dictionary:
 		_aim(flight._camera, pose.pos - ahead * 14.0 + Vector3(0, -1.0, 0), pose.pos, 12.0)
 		out[label] = await _shot("%s-%s" % [time, label], flight._camera, flight._env, pose.pos)
 	flight._render_pose(parked, flight.session.surfaces(), 0.0)
-	var views: Array = [["above", Vector3(40, 27, 9), Vector3(3, 0, -16), 48.0], ["valley", Vector3(-20, 9, 60), Vector3(60, 0, -120), 60.0]]
+	# `far` looks at the club from beyond the sun's shadow maps, where only painted shadows are left.
+	var views: Array = [["above", Vector3(40, 27, 9), Vector3(3, 0, -16), 48.0], ["far", Vector3(-60, 110, -390), Vector3(0, 0, 25), 16.0], ["valley", Vector3(-20, 9, 60), Vector3(60, 0, -120), 60.0]]
 	var population := flight.find_child("Population", true, false)
 	var seen := {}
 	for batch: Node in population.get_children() if population != null else []:
@@ -285,6 +297,50 @@ func _air(time: String, flight: Flight) -> Dictionary:
 		if _wanted(view[0]):
 			_aim(flight._camera, view[1], (view[1] as Vector3) + view[2], view[3])
 			out[view[0]] = await _shot("%s-%s" % [time.replace(":", "").replace("/", "-").replace("@", "-"), view[0]], flight._camera, flight._env, Vector3(0.0, 1.0, -20.0))
+	return out
+
+
+## LGT-42, LGT-46: close enough to judge a wheel on the ground, and the sun behind thin things.
+func _surfaces(time: String, flight: Flight, parked: Dictionary) -> Dictionary:
+	var out := {}
+	var name := time.replace(":", "").replace("/", "-").replace("@", "-")
+	var toward: Vector3 = flight._sun.global_transform.basis.z
+	var sunward := Vector3(toward.x, 0.0, toward.z).normalized()
+	var at: Vector3 = parked.pos
+	var ground := Vector3(at.x, flight._ground_height(at.x, at.z), at.z)
+	var across := sunward.cross(Vector3.UP)
+	# [label, eye, target, field of view]. The low views stand beside the sun, so shadows fall across the picture.
+	var views: Array = [["wheels", ground + across * 1.5 + Vector3(0.0, 0.28, 0.0) - sunward * 0.35, ground + Vector3(0.0, 0.1, 0.0), 38.0],
+		["wheels_high", ground + across * 2.4 + Vector3(0.0, 1.5, 0.0), ground + Vector3(0.0, 0.1, 0.0), 34.0]]
+	for species: String in ["maple_tree", "landscapelab_quercus", "landscapelab_fagus", "landscapelab_pine"]:
+		var best := Transform3D()
+		for node: Node in flight.find_children(species + "_Part_*", "MultiMeshInstance3D", true, false):
+			var trees: MultiMesh = (node as MultiMeshInstance3D).multimesh
+			for i in trees.instance_count:
+				var place: Transform3D = (node as Node3D).global_transform * trees.get_instance_transform(i)
+				if best == Transform3D() or place.origin.distance_to(at) < best.origin.distance_to(at):
+					best = place
+		if best != Transform3D():
+			var crown := best.origin + Vector3(0.0, 5.5, 0.0)
+			views.append([species.trim_prefix("landscapelab_"), crown - sunward * 17.0 + Vector3(0.0, -3.5, 0.0), crown, 42.0])
+	for view: Array in views:
+		if _wanted(view[0]):
+			_aim(flight._camera, view[1], view[2], view[3])
+			out[view[0]] = await _shot("%s-%s" % [name, view[0]], flight._camera, flight._env, view[2])
+	# In flight: [label, position from the camera, bank]. The sun stands behind the wing, or above it.
+	for pass_by: Array in [["wing_backlit", sunward * 9.0 + Vector3(0.0, 1.2 + 9.0 * toward.y, 0.0), 62.0], ["wing_overhead", sunward * 6.0 + Vector3(0.0, 8.0, 0.0), 0.0],
+			["wing_far", sunward * 40.0 + Vector3(0.0, 6.0 + 40.0 * toward.y, 0.0), 50.0]]:
+		if not _wanted(pass_by[0]):
+			continue
+		var eye := Vector3(0.0, 1.7, -12.0)
+		var pose := parked.duplicate()
+		pose.pos = eye + (pass_by[1] as Vector3)
+		# Flying across the view, with its underside to the camera and its top to the sun.
+		pose.basis = Basis(Vector3.UP, atan2(-across.x, -across.z)) * Basis(Vector3.FORWARD, deg_to_rad(-float(pass_by[2])))
+		flight._render_pose(pose, flight.session.surfaces(), 0.4)
+		_aim(flight._camera, eye, pose.pos, 14.0 if pass_by[0] != "wing_far" else 4.0)
+		out[pass_by[0]] = await _shot("%s-%s" % [name, pass_by[0]], flight._camera, flight._env, pose.pos)
+	flight._render_pose(parked, flight.session.surfaces(), 0.0)
 	return out
 
 

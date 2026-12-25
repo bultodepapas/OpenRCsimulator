@@ -162,7 +162,7 @@ def windscreen():
     sheet = np.concatenate([lap[:, :1], out, back[:, -1:]], axis=1)
     base = Mesh()
     base.sharp = 35
-    base.grid(np.concatenate([(sheet * [-1, 1, 1])[:0:-1], sheet]), "olive")
+    base.grid(np.concatenate([(sheet * [-1, 1, 1])[:0:-1], sheet]), "skin_glare")
     k = int(np.argmax(g[:, 0, 2] > .72))
     for s in (1, -1):
         frame_.grid(offset(g, -.009)[k:] * [s, 1, 1], "interior")

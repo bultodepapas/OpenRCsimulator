@@ -23,6 +23,26 @@
 		},
 		{
 			"backlight_enabled": true,
+			"billboard_keep_scale": true,
+			"billboard_mode": 1,
+			"depth_draw_mode": 2,
+			"diffuse_mode": 2,
+			"specular_mode": 2,
+			"transparency": 1,
+			"vertex_color_use_as_albedo": true
+		},
+		{
+			"backlight_enabled": true,
+			"billboard_keep_scale": true,
+			"billboard_mode": 3,
+			"cull_mode": 2,
+			"diffuse_mode": 2,
+			"specular_mode": 2,
+			"transparency": 1,
+			"vertex_color_use_as_albedo": true
+		},
+		{
+			"backlight_enabled": true,
 			"clearcoat_enabled": true,
 			"vertex_color_use_as_albedo": true
 		},
@@ -33,6 +53,10 @@
 			"specular_mode": 2,
 			"transparency": 1,
 			"vertex_color_use_as_albedo": true
+		},
+		{
+			"blend_mode": 4,
+			"transparency": 1
 		},
 		{
 			"clearcoat_enabled": true,
@@ -174,6 +198,7 @@
 		},
 		{
 			"normal_enabled": true,
+			"subsurf_scatter_transmittance_enabled": true,
 			"texture_filter": 5,
 			"texture_repeat": false
 		},

@@ -121,6 +121,15 @@ export OPENRC_DEBUG_BRIDGE='<port printed by launch>'
 
 Each SSH call is a new shell, so pass the port every time.
 
+**Checks and pictures without disturbing the screen.** A rendered test can run in a window outside the desktop. macOS holds back each frame of a window that nobody sees, so turn vertical sync off, or a check of 6 seconds takes 5 minutes:
+
+```sh
+"$OPENRC_GODOT" --path app --disable-vsync --position 6000,6000 --resolution 320x180 \
+  --rendering-method mobile --rendering-driver metal --script res://tests/<name>.gd
+```
+
+This suits pixel checks, captures and GPU timers that compare two versions. It does not replace a visible flight.
+
 ## 6. Performance, evidence and cleanup
 
 | Need | Tool |

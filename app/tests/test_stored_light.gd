@@ -69,9 +69,10 @@ func _run() -> void:
 	owner.stored_light._before_draw()
 	_check("the environment keeps its true values", owner.environment.tonemap_exposure == 6272.0
 		and owner.environment.fog_light_energy == 1.0 and owner.environment.background_energy_multiplier == 1.0)
+	var most := StoredLight.MAX_GAIN_MOBILE if RenderingServer.get_current_rendering_method() == "mobile" else 8192.0
 	_check("lamps and emission get the factor from the camera attributes", owner.camera_attributes != null
-		and owner.camera_attributes.exposure_multiplier == owner.stored_light.gain and owner.stored_light.gain == 8192.0
-		and StoredLight.Exposure.stored == 8192.0, str(owner.stored_light.gain))
+		and owner.camera_attributes.exposure_multiplier == owner.stored_light.gain and owner.stored_light.gain == most
+		and StoredLight.Exposure.stored == most, str(owner.stored_light.gain))
 	owner.environment.tonemap_exposure = 0.6
 	owner.stored_light._before_draw()
 	_check("by day the attributes are removed", owner.camera_attributes == null and StoredLight.Exposure.stored == 1.0)

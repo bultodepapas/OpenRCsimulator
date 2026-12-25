@@ -24,6 +24,8 @@ Verification: `test_ground_marks.gd` passed headless and native RTX 3090/Compati
 
 ## GDU-11g — High contact-shadow experiment
 
+*Removed on 25 December 2026 after a [second look in beta2](../../dynamic-lighting/phase-d-2026-12-25.md#contact-shadows-of-the-engine). This section describes the build of its time.*
+
 Implemented as an explicit native High experiment: `OPENRC_CONTACT_SHADOWS=on`. High keeps it **off by default** because beta1 failed the production visual gate. Invalid/unset requests and Standard retain the accepted ordinary shadows. The experiment uses Short rays, thickness 0.01 and blur 0; atlas, cascades, sun energy, opacity and SSAO remain unchanged. This is functional integration with a safe default, **not accepted default visual adoption**.
 
 Paired six-view 1080p captures exposed new stipple/banding on pavilion walls and floor with the default Medium/blur-1 settings. Blur 0 removed stochastic blur but retained bands. Thickness 0.001/0.0001 reduced them; 0.00001 also removed the measured contact contribution (zero darkened oracle samples), so that apparent cure was rejected. Short rays still left wall artifacts. Pinned beta1 has no separate receiver bias/normal rejection in the contact compute pass; retuning ordinary shadow maps would not resolve this pass. [Pinned sampling code](https://github.com/godotengine/godot/blob/4d10419cacd6d3009976e8f9fd3abd970fd58018/servers/rendering/renderer_rd/shaders/effects/screen_space_contact_shadows.glsl#L191).

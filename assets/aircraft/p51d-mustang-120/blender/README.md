@@ -1,6 +1,6 @@
 # P-51D Blender generator (P51-V16)
 
-These scripts build the visible P-51D: fuselage, cowl, radiator housing, canopy, cockpit, pilot, fin, rudder, inner wing with its wheel wells, gear, doors, propeller and fittings. They write one file, `app/assets/aircraft/p51d-mustang-120/p51d_visual.glb`.
+These scripts build the visible P-51D: fuselage, cowl, radiator housing, canopy, cockpit, pilot, wing with its wheel wells, tail, all control surfaces with their linkage, gear, doors, propeller and fittings. They write one file, `app/assets/aircraft/p51d-mustang-120/p51d_visual.glb`.
 
 They do not set flight behavior. Dimensions, hinge lines and gear pivots come from [geometry.json](../geometry.json), and the scripts only read it. The model's [asset guide](../README.md) owns the rest of the pipeline.
 
@@ -15,9 +15,9 @@ blender -b --factory-startup --python-exit-code 1 \
 ```
 
 - `--blend scene.blend` also saves the scene, so you can inspect it.
-- `--only mech,body,cabin,wing` builds only the named groups. Use it while editing, never for the shipped file.
+- `--only mech,body,cabin,wing,ctrl` builds only the named groups. Use it while editing, never for the shipped file.
 
-The last lines print each object and the total: 89 objects and 195,015 triangles.
+The last lines print each object and the total: 122 objects and 222,291 triangles. The build stops if a hinge joint has less than 0.5 mm of clearance in its travel.
 
 After a build, follow [After a change of shape](../README.md#after-a-change-of-shape). The manifests, the skin kit and the parked aircraft all depend on this file.
 
@@ -31,6 +31,7 @@ After a build, follow [After a change of shape](../README.md#after-a-change-of-s
 | `parts_body.py` | Fuselage, cowl, intakes, exhausts, radiator housing, fin, rudder and fillets |
 | `parts_cabin.py` | Windscreen, sliding hood, cockpit and pilot |
 | `parts_wing.py` | Inner wing, wheel wells, gear doors, guns, lights, pitot and mast |
+| `parts_ctrl.py` | Outer wing, flaps, ailerons, tailplane, elevators, trim tabs, hinges, horns and pushrods |
 | `parts_mech.py` | Spinner, blades, main gear and tail wheel |
 | `audit.py` | Fixed views of a saved scene with stripes, clay or polished metal |
 
@@ -56,8 +57,8 @@ After a build, follow [After a change of shape](../README.md#after-a-change-of-s
 - **Check smoothness with stripes.** Build with `--blend scene.blend`, then run `blender -b scene.blend --python audit.py -- out stripes`. The bands must run on across joints without corners. The modes `clay` and `metal` show the form and the finish from the same views.
 - **Keep `face_outside()` last.** The game does not draw the back of a face. This step sends rays from every patch and turns the patches that can only be seen from behind. Before it existed, the canopy glass was invisible in the game but looked right in Blender.
 - **Keep the fixed fuselage ahead of the rudder hinge.** `verify_p51.gd` checks it.
-
-The outer wing panels, ailerons, flaps, stabilizer and elevators are still built by [p51d_model.gd](../../../../app/aircraft/p51d_model.gd).
+- **Draw each joint about the game's hinge axis.** `Joint` in `parts_ctrl.py` makes the cove and the nose from one axis. That axis is level in the wing's frame, although the camber line is not. The sections alone do not show sideways motion of a swept hinge, so run `verify_p51_clearance.gd` after a change.
+- **Keep the pin nodes.** Empty objects mark the ends of each pushrod and cable. [p51d_linkage.gd](../../../../app/aircraft/p51d_linkage.gd) finds them by name.
 
 ## Sources
 
@@ -72,7 +73,9 @@ The outer wing panels, ailerons, flaps, stabilizer and elevators are still built
 | Tail wheel arm and casting | North American drawing R24 |
 | Stations, gear and fittings | AN 01-60JE-2 and AN 01-60JE-4 manuals |
 | Rudder and tab | NACA RM L6J25, figure 5 |
-| Fin and dorsal fairing | AN 01-60-3 three-view |
+| Fin and dorsal fairing, aileron and elevator tabs, joint between flap and aileron | AN 01-60-3 three-view |
+| Tailplane, elevators and their balance | North American drawing 73-21001 |
+| Servo covers, horns, pushrods and rudder cables | Manual of the CARF 1:4.3 kit, pages 17 to 22; sizes estimated |
 | Blade chord and cuffs, wheel hubs, landing light, rudder balance arm and small details | Photographs of restored aircraft |
 
 The files are kept in the ignored folder `references/p51-mustang/`. Its `index.json` records the source, license and hash of each one.

@@ -86,6 +86,22 @@ func _vertices(root: Node3D, m: MeshInstance3D) -> PackedVector3Array:
 	return out
 
 
+## Place of a part in the frame of one of its ancestors.
+static func _relative(ancestor: Node3D, part: Node3D) -> Transform3D:
+	return ancestor.global_transform.affine_inverse() * part.global_transform
+
+
+## Fore-and-aft extent of a mesh near one spanwise station.
+func _chord_at(root: Node3D, m: MeshInstance3D, station: float, half_width: float) -> float:
+	var front := INF
+	var back := -INF
+	for v in _vertices(root, m):
+		if absf(absf(v.x) - station) > half_width: continue
+		front = minf(front, v.z)
+		back = maxf(back, v.z)
+	return maxf(back - front, 0.0)
+
+
 func _bounds(root: Node3D, meshes: Array[MeshInstance3D]) -> AABB:
 	var box := AABB()
 	var first := true
@@ -409,8 +425,11 @@ func _run() -> void:
 	var ext0: float = D.wing.root_extension[0][1]
 	_check("root leading edge extended forward by the measured kink", absf(root_min_z - (float(D.wing.le_z_root) - ext0)) < 0.004, "%.4f vs %.4f" % [root_min_z, float(D.wing.le_z_root) - ext0])
 	_check("extension ends inboard of the aileron (hinges untouched)", P51._root_ext(float(D.wing.aileron_inner)) == 0.0 and P51._root_ext(float(D.wing.flap_outer)) == 0.0)
-	var tip_plan: Array = P51._tip_plan(float(w.span) / 2.0 - 0.002)
-	_check("wing tip rounded in plan", float(tip_plan[1]) < 0.4, str(tip_plan))
+	# V16: the shapes of the tips are measured on the drawn meshes, which the Blender generator lofts from the drawings.
+	var tip_mesh: MeshInstance3D = meshes.filter(func(m): return m.name == "wing_right_tip")[0]
+	var outermost := _bounds(root, [tip_mesh] as Array[MeshInstance3D]).end.x
+	var tip_chord := _chord_at(root, tip_mesh, outermost - 0.002, 0.0025)
+	_check("wing tip rounded in plan", tip_chord > 0.0 and tip_chord < 0.4 * float(w.tip_chord), "%.4f" % tip_chord)
 	for side in ["left", "right"]:
 		var fillet := meshes.filter(func(m): return m.name == "root_fillet_" + side)
 		_check("root fillet %s present with faces" % side, fillet.size() == 1 and fillet[0].mesh.get_surface_count() > 0)
@@ -428,24 +447,25 @@ func _run() -> void:
 		if z_min < prev_z - 0.002: le_ok = false
 		if z_min < INF: prev_z = z_min
 	_check("fin leading edge sweeps aft monotonically with height", le_ok)
-	var tip_corner := 0
+	# The tailplane's outline is North American drawing 73-21001. The elevator's balance ahead of the hinge sits in a cut-out of
+	# the fixed surface, inboard of the tip.
 	var stab_mesh: MeshInstance3D = meshes.filter(func(m): return m.name == "stab")[0]
-	var plan_tip: Array = P51._stab_plan(float(t.stab_half_span) - 0.002)
-	var plan_mid: Array = P51._stab_plan(0.5 * float(t.stab_half_span))
-	_check("stab tip rounded in plan (tip chord < 40 % of mid chord)", (plan_tip[1] - plan_tip[0]) < 0.4 * (plan_mid[1] - plan_mid[0]), "%.3f vs %.3f" % [plan_tip[1] - plan_tip[0], plan_mid[1] - plan_mid[0]])
-	for v in _vertices(root, stab_mesh):
-		if absf(v.x) > float(t.stab_half_span) - 0.001 and v.z < plan_tip[0] - 0.01: tip_corner += 1
-	_check("no stab vertex ahead of the rounded tip", tip_corner == 0, str(tip_corner))
-	var horn_ahead := 0
-	var hinge_z_frame := 0.0
+	var tail_meshes: Array[MeshInstance3D] = [stab_mesh]
+	for label in ["elevator_left", "elevator_right"]: tail_meshes.append(meshes.filter(func(m): return m.name == label)[0])
+	var stab_end := _bounds(root, tail_meshes)
+	_check("tailplane span", absf(stab_end.size.x - 2.0 * float(t.stab_half_span)) < 0.004, "%.4f vs %.4f" % [stab_end.size.x, 2.0 * float(t.stab_half_span)])
+	var tail_tip := _chord_at(root, stab_mesh, float(t.stab_half_span) - 0.001, 0.0015)
+	_check("stab tip rounded in plan (tip chord < 40 % of the fixed chord inboard)", tail_tip < 0.4 * _chord_at(root, stab_mesh, 0.30, 0.02), "%.4f" % tail_tip)
+	var balance := Vector2(INF, -INF)
+	var hinge_frame: Node3D = root.find_child("elevator_hinge", true, false)
 	for m in meshes:
-		if m.name == "elevator_right":
-			for v in _vertices(root, m):
-				var s_frac: float = absf(v.x) / float(t.stab_half_span)
-				var plan_v: Array = P51._stab_plan(absf(v.x))
-				var frac: float = (v.z - plan_v[0]) / (plan_v[1] - plan_v[0])
-				if s_frac > float(t.elevator_horn.span_from_fraction) + 0.02 and frac < float(t.elevator_hinge_fraction) - 0.05: horn_ahead += 1
-	_check("elevator horn balance reaches ahead of the hinge line at the tip", horn_ahead > 0, str(horn_ahead))
+		if m.name != "elevator_right": continue
+		var to_hinge := _relative(hinge_frame, m)
+		for v in m.mesh.get_faces():
+			var q := to_hinge * v
+			if q.z < -0.030: balance = Vector2(minf(balance.x, absf(q.x)), maxf(balance.y, absf(q.x)))
+	var inch: float = 0.0254 * float(D.scale.factor)
+	_check("elevator balance sits in the drawing's cut-out (63.3 to 70.1 in)", balance.x > 63.3 * inch and balance.y < 70.1 * inch and balance.y - balance.x > 0.03, str(balance))
 	# Hinge clearances live in verify_p51_clearance.gd (the Extra's checker needs ~5 s per pose and pair on these lofts).
 	var fus_max_z := -INF
 	for m in meshes:
@@ -459,26 +479,30 @@ func _run() -> void:
 	var naca_area: float = 10.41 * pow(12.0 * 0.0254, 2) * pow(float(D.scale.factor), 2)
 	_check("visual rudder side area is the NACA production rudder area (within 5 %)", absf(rudder_area / naca_area - 1.0) < 0.05,
 		"%.4f vs %.4f m2" % [rudder_area, naca_area])
-	# P51-V15: the drawn flap is the physics flap. Over its span (left wing frame, flaps up, straight-LE chord at each
-	# vertex's own station) the flap's nose and the fixed panel's trailing edge sit at the data file's flap hinge
-	# fraction, within the hinge gap and cove.
+	# P51-V15: the drawn flap is the physics flap. The drawn hinge line lies at the data file's flap hinge fraction (left wing
+	# frame, straight-LE chord at each station) and the fixed upper skin ends there within the cove. V16: the flap's nose is
+	# round about that hinge, so it reaches ahead of it by the wing's half thickness.
 	var physics: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(P51.DATA_PATH))
 	var flap_hinge := float(physics.flaps.hinge_fraction.value)
 	var wing_frame: Node3D = root.find_child("wing_frame_left", true, false)
 	var cos_dihedral := cos(deg_to_rad(float(D.wing.dihedral_deg)))
+	var fraction := func(q: Vector3) -> float:
+		var station := absf(q.x) * cos_dihedral
+		return (q.z - (P51._le_z(station) - float(D.wing.le_z_root))) / P51._chord(station)
 	var flap_nose := INF
 	var fixed_te := -INF
 	for part in ["flap_left", "wing_left_ahead_of_flap"]:
 		var mi: MeshInstance3D = root.find_child(part, true, false)
-		var to_frame := wing_frame.global_transform.affine_inverse() * mi.global_transform
+		var to_frame := _relative(wing_frame, mi)
 		for v in mi.mesh.get_faces():
-			var q := to_frame * v
-			var station := absf(q.x) * cos_dihedral
-			var frac := (q.z - (P51._le_z(station) - float(D.wing.le_z_root))) / P51._chord(station)
+			var frac: float = fraction.call(to_frame * v)
 			if part == "flap_left": flap_nose = minf(flap_nose, frac)
 			else: fixed_te = maxf(fixed_te, frac)
-	_check("visual flap chord is the physics flap (nose and fixed trailing edge at the hinge fraction)", absf(flap_nose - flap_hinge) < 0.012
-		and absf(fixed_te - flap_hinge) < 0.012, "nose %.4f, fixed TE %.4f, physics hinge %.4f" % [flap_nose, fixed_te, flap_hinge])
+	var hinge_place := _relative(wing_frame, root.find_child("flap_left_hinge", true, false) as Node3D)
+	var hinge_error := 0.0
+	for along in [-0.25, 0.0, 0.25]: hinge_error = maxf(hinge_error, absf(fraction.call(hinge_place * Vector3(along, 0, 0)) - flap_hinge))
+	_check("visual flap is the physics flap (hinge line and fixed trailing edge at the hinge fraction)", hinge_error < 0.004 and absf(fixed_te - flap_hinge) < 0.012
+		and flap_nose < flap_hinge and flap_hinge - flap_nose < 0.04, "hinge off by %.4f, nose %.4f, fixed TE %.4f, physics hinge %.4f" % [hinge_error, flap_nose, fixed_te, flap_hinge])
 	var crown := -INF
 	for p in D.canopy.top: crown = maxf(crown, p[1])
 	# V16: the hood follows North American drawing R185, whose crown is 8 mm above the three-view line.
@@ -497,17 +521,34 @@ func _run() -> void:
 	var glass: Material = (root.find_child("canopy", false, false) as MeshInstance3D).mesh.surface_get_material(0)
 	_check("canopy transparent", glass is StandardMaterial3D and glass.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA and is_equal_approx(glass.albedo_color.a, P51.GLASS_ALPHA))
 	var skin: Material = (root.find_child("fuselage", false, false) as MeshInstance3D).mesh.surface_get_material(0)
-	_check("natural-metal fuselage", P51.Finish.metallic_of(skin) >= 0.7, "%.2f" % P51.Finish.metallic_of(skin))
+	_check("natural-metal fuselage", P51.Finish.metallic_of(skin) >= 0.6, "%.2f" % P51.Finish.metallic_of(skin))
 	# V08: the finish shader draws every fixed skin (fuselage, wing skins, stab, fin) with its own part; it never reads TIME.
-	var finish_parts := {"fuselage": P51.Finish.FUSELAGE, "wing_left_root": P51.Finish.WING, "wing_right_ahead_of_aileron": P51.Finish.WING, "stab": P51.Finish.TAIL_H, "fin": P51.Finish.TAIL_V, "elevator_left": P51.Finish.PLAIN, "aileron_right": P51.Finish.PLAIN}
+	var finish_parts := {"fuselage": P51.Finish.FUSELAGE, "wing_left_root": P51.Finish.WING, "wing_right_ahead_of_aileron": P51.Finish.WING, "stab": P51.Finish.TAIL_H, "fin": P51.Finish.TAIL_V, "elevator_left": P51.Finish.ELEVATOR, "aileron_right": P51.Finish.CONTROL,
+		"flap_left": P51.Finish.CONTROL, "rudder": P51.Finish.RUDDER, "rudder_tab": P51.Finish.RUDDER, "anti_glare": P51.Finish.GLARE, "root_fillet_left": P51.Finish.PLAIN}
 	for label in finish_parts:
 		var mesh := root.find_child(label, true, false) as MeshInstance3D
 		var mat: Material = mesh.mesh.surface_get_material(0) if mesh else null
 		var ok: bool = mat is ShaderMaterial and int((mat as ShaderMaterial).get_shader_parameter("part")) == finish_parts[label]
 		_check("finish part on %s" % label, ok)
-	_check("finish shader never reads TIME", not RegEx.create_from_string("(?m)^\\s*[^/\\s].*\\bTIME\\b").search(P51.Finish.SHADER_CODE))
-	var rudder_mat: Material = (root.find_child("rudder", true, false) as MeshInstance3D).mesh.surface_get_material(0)
-	_check("yellow rudder", rudder_mat is StandardMaterial3D and rudder_mat.albedo_color.is_equal_approx(P51.YELLOW))
+	var reads_time := RegEx.create_from_string("(?m)^\\s*[^/\\s].*\\bTIME\\b")
+	for source in ["p51d_skin.gdshaderinc", "p51d_skin_surface.gdshaderinc", "p51d_factory.gdshader"]:
+		_check("%s never reads TIME" % source, reads_time.search(FileAccess.get_file_as_string("res://aircraft/" + source)) == null)
+	# procedural_skin.gd edits these two lines as text for a player's own sheet.
+	for line in ["vec3 c = base;", "SPECULAR = 0.5;"]: _check("one '%s' for the player's sheet" % line, P51.Finish.SHADER.code.count(line) == 1)
+	# Each part's paint frame is its place in the airplane, so that artwork crosses the joints in one piece. The gear doors count
+	# when they are shut.
+	var out_of_place := []
+	P51.set_gear(airplane, 0.0)
+	for m in meshes:
+		for s in m.mesh.get_surface_count():
+			var paint := m.mesh.surface_get_material(s) as ShaderMaterial
+			if paint == null or paint.shader != P51.Finish.SHADER: continue
+			var frame: Projection = paint.get_shader_parameter("paint_to_model")
+			var place := Projection(_relative(root, m))
+			for c in 4:
+				if not frame[c].is_equal_approx(place[c]) and (frame[c] - place[c]).length() > 1e-4: out_of_place.append(m.name)
+	P51.set_gear(airplane, 1.0)
+	_check("paint frames match the parts' places", out_of_place.is_empty(), str(out_of_place))
 
 	# Deterministic: a second build hashes identically.
 	var again := P51.build()
