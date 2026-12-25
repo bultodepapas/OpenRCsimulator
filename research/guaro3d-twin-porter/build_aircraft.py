@@ -26,6 +26,7 @@ from rate_moments import rate_moments_at_arp
 from roll_damping import refer_to_wing, surface_roll_damping
 from antisymmetric_loading import antisymmetric_factor
 from physical_identity import validate_physical_identity
+import stopped_propeller
 from modules import classify
 
 SCRIPT = "research/guaro3d-twin-porter/build_aircraft.py"
@@ -368,7 +369,8 @@ def build(mechanisms=MECHANISMS, camber=CAMBER_FRACTION):
             "cp_table":q([[j,2*cp] for j,ct,cp in PROP_ROWS],"1","borrowed",PROP),
             "rotating_inertia":q(2*(.018*.31**2/12+.000008),"kg·m2","estimated",EST + "; two .018 kg slender prop rods plus .000008 kg m2 rotor each; unmeasured"),
             "thrust_angles":q([3.46,0.],"deg","estimated",GEOM + "; source shaft vector implies approximately 3.46 degrees down; opposite outboard angles cancel only for equal thrust"),
-            "thrust_line_offset":q([hub[i]-cg[i] for i in range(3)],"m","derived",EST + "; virtual centerline hub minus inventory CG; one virtual rotor contact, not physical twin rotor contacts")}}
+            "thrust_line_offset":q([hub[i]-cg[i] for i in range(3)],"m","derived",EST + "; virtual centerline hub minus inventory CG; one virtual rotor contact, not physical twin rotor contacts"),
+            "stopped_drag":stopped_propeller.stopped_drag(DRAWN_BLADE_FRONTAL/math.cos(math.radians(DA4052_ANGLE_75)),DA4052_ANGLE_75,2)}}
 
     main = point(51.545961,-32.052244,-.054546)
     tail = point(-118.1871099,0,25.808899)
@@ -425,6 +427,14 @@ def build(mechanisms=MECHANISMS, camber=CAMBER_FRACTION):
         if errors:
             raise ValueError("module classification: " + "; ".join(errors))
     return d,finite
+
+
+# FWU-44a: frontal blade area over disc area of the drawn three-blade propeller (research/aero/blade_frontal_area.py). The donor propeller of the
+# thrust map has much wider blades (solidity 0.186), and a stopped propeller's drag follows blade area. The drawn blade's
+# angle is unknown, so the donor's 20.031 deg at 0.75R stands in for it
+# (https://m-selig.ae.illinois.edu/props/volume-2/data/da4052_geom.txt).
+DRAWN_BLADE_FRONTAL = 0.1178
+DA4052_ANGLE_75 = 20.031
 
 
 def main():

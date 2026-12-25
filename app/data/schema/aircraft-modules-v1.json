@@ -297,6 +297,7 @@
           "name",
           "normal_force",
           "hover_h_force",
+          "stopped_drag",
           "pfactor_moment",
           "rotating_inertia",
           "rotation",
@@ -474,6 +475,7 @@
           "name",
           "normal_force",
           "hover_h_force",
+          "stopped_drag",
           "pfactor_moment",
           "rotating_inertia",
           "slipstream",
@@ -620,6 +622,11 @@
     },
     {
       "family": "glow_prop",
+      "path": "propeller.stopped_drag",
+      "law": "propeller.stopped_drag.v1"
+    },
+    {
+      "family": "glow_prop",
       "path": "propeller.pfactor_moment",
       "law": "propeller.pfactor_moment.v1"
     },
@@ -652,6 +659,11 @@
       "family": "electric_prop",
       "path": "propeller.hover_h_force",
       "law": "propeller.hub_h_force.v1"
+    },
+    {
+      "family": "electric_prop",
+      "path": "propeller.stopped_drag",
+      "law": "propeller.stopped_drag.v1"
     },
     {
       "family": "electric_prop",

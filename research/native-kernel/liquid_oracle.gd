@@ -104,7 +104,7 @@ func _check_case(id: String) -> void:
 	var gas: bool = not LiquidTurbine.is_turbine(prop)
 	if gas:
 		var geometry := {}
-		for field: String in ["diameter", "offset", "ct", "cp", "rotor_inertia", "cp_min", "axis", "normal_force", "pfactor_moment", "hover_h_force"]:
+		for field: String in ["diameter", "offset", "ct", "cp", "rotor_inertia", "cp_min", "axis", "normal_force", "pfactor_moment", "hover_h_force", "stopped_drag"]:
 			if prop.has(field): geometry[field] = prop[field]
 		var prop_prepared: Dictionary = _native.prepare_propeller(geometry)
 		if not prop_prepared.get("ok", false):

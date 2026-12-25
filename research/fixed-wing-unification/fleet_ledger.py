@@ -82,6 +82,7 @@ MECHANISMS = [
     ("NF", "propeller.normal_force", "propulsion.propeller.normal_force"),
     ("PF", "propeller.pfactor_moment", "propulsion.propeller.pfactor_moment"),
     ("HH", "propeller.hover_h_force", "propulsion.propeller.hover_h_force"),
+    ("SD", "propeller.stopped_drag", "propulsion.propeller.stopped_drag"),
     ("SS", "slipstream.wash_factor", "propulsion.propeller.slipstream.wash_factor"),
     ("WS", "slipstream.wing_stations", "propulsion.propeller.slipstream.wing_stations"),
     ("SH", "engine.shaft", "propulsion.engine.shaft"),
@@ -111,7 +112,7 @@ TIER0 = {"IND": "all", "STALL": "all", "FIN": "all", "FUEL": "combustion", "SPIN
          "GE": "all", "DW": "conventional_tail", "BCY": "all", "XF": "all", "WBL": "all", "RT": "all",
          "TA": "propeller", "NF": "propeller", "PF": "propeller", "SS": "propeller"}
 TIER1 = {"POL": "all", "PRG": "all", "SEP": "all", "CAM": "conventional_tail", "CMA": "all", "TW": "all",
-         "FLP": "all", "HH": "propeller", "WS": "propeller", "BCN": "all", "CGR": "all"}
+         "FLP": "all", "HH": "propeller", "SD": "propeller", "WS": "propeller", "BCN": "all", "CGR": "all"}
 REVIEWED = ("waived", "not_applicable")
 GAP_REASON = "Pending adoption or review"
 

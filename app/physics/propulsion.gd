@@ -31,6 +31,11 @@ const CT_FLOOR := -0.1
 const CP_FLOOR := 0.0
 ## Included in propeller-session checkpoint identity; also used by power and crossflow tables.
 const COEFFICIENT_LAW := "piecewise-linear-table-aware-floor-v1"
+## FWU-44a: included in checkpoint identity when the aircraft declares propeller.stopped_drag.
+const STOPPED_DRAG_LAW := "stopped-propeller-drag-v1"
+## FWU-44a: from this multiple of the table's last advance ratio the blade counts as locked. The loader proves that
+## the thrust continuation has reached the locked drag by then, so the multiple only selects a branch.
+const LOCKED_J_MULTIPLE := 2.0
 ## Shaft balance: the rpm search bracket's top, as a multiple of the power curve's last rpm row.
 const SHAFT_RPM_CEILING := 1.6
 ## Numerical torque-balance tolerance (N·m absolute, relative above 1 N·m); not a physical accuracy claim.
@@ -681,6 +686,47 @@ static func thrust_torque(v_air: PackedFloat64Array, rpm: float, prop: Dictionar
 	var thrust := coefficient(prop.ct, J, CT_FLOOR) * rho * n * n * M.pow_(D, 4)
 	var power := coefficient(prop.cp, J, _cp_floor(prop)) * rho * n * n * n * M.pow_(D, 5)
 	return PackedFloat64Array([thrust, power / (TAU * n), J])
+
+
+## FWU-44a (opt-in `stopped_drag`): axial force (N, along the shaft, <= 0) that a stopped or barely turning propeller
+## adds to the Ct(J) thrust in forward flow. NACA TR 464 measures Tc = T/(rho V2 D2) to nD/V = 0: it stays finite, while
+## the table's constant floor gives Ct/J2 -> 0 and the stopped cutoff gives nothing. Past the measured table, thrust
+## follows its continuation to the floor or to the locked drag c J2, whichever is larger, and then never falls below it.
+## The wake, shaft torque and reverse flow keep their laws: the measured torque and tail deficit are not modelled.
+static func stopped_drag(v_air: PackedFloat64Array, rpm: float, prop: Dictionary, rho: float) -> float:
+	var c: float = prop.stopped_drag
+	var u: float = M.dot(v_air, axis(prop))
+	if u <= 0.0:
+		return 0.0
+	var D: float = prop.diameter
+	if rpm < STOPPED_RPM:
+		return -c * rho * u * u * D * D
+	var n := rpm / 60.0
+	var J := u / (n * D)
+	if J <= prop.ct[-2]:
+		return 0.0
+	var ct := locked_coefficient(prop.ct, J, c)
+	return (ct - coefficient(prop.ct, J, CT_FLOOR)) * rho * n * n * M.pow_(D, 4)
+
+
+## Ct past the table of a propeller whose locked drag is c rho V2 D2 (Ct = -c J2).
+static func locked_coefficient(table: PackedFloat64Array, J: float, c: float) -> float:
+	var limit := minf(CT_FLOOR, -c * J * J)
+	return minf(limit, table[-1]) if J >= LOCKED_J_MULTIPLE * table[-2] else coefficient(table, J, limit)
+
+
+## Add stopped_drag() at the propeller hub to body loads [Fx, Fy, Fz, Mx, My, Mz].
+static func add_stopped_drag(body_loads: PackedFloat64Array, v_air: PackedFloat64Array, rpm: float, prop: Dictionary,
+		rho: float) -> PackedFloat64Array:
+	var force := stopped_drag(v_air, rpm, prop, rho)
+	if force == 0.0:
+		return body_loads
+	var ax := axis(prop)
+	var r: PackedFloat64Array = prop.offset # [x_aft, y_right, z_up] from the CG
+	var f := M.scale(ax, force)
+	var m := M.cross(M.v3(-r[0], r[1], -r[2]), f)
+	return PackedFloat64Array([body_loads[0] + f[0], body_loads[1] + f[1], body_loads[2] + f[2],
+		body_loads[3] + m[0], body_loads[4] + m[1], body_loads[5] + m[2]])
 
 
 ## Body loads about the CG [Fx, Fy, Fz, Mx, My, Mz] for air-relative body velocity v_air.

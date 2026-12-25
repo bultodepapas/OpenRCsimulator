@@ -1436,6 +1436,12 @@
         "kind": "derived",
         "source": "EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; prop hub X=878, Z=-1.75; minus inventory CG"
       },
+      "stopped_drag": {
+        "value": 0.0353,
+        "unit": "1",
+        "kind": "estimated",
+        "source": "FWU-44a (research/aero/stopped_propeller.py): locked-propeller drag / (rho V2 D2); NACA TR 464 fig. 12, https://ntrs.nasa.gov/citations/19930091538, 0.0231 at 15.8 deg blade angle at 0.75R, times solidity 0.0868 / 0.0569 of the tested propeller 4412 (NACA TR 306 fig. 1); full-size data on a model propeller, not measured on this one"
+      },
       "normal_force": {
         "value": [
           [

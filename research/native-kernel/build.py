@@ -1017,6 +1017,12 @@ def _extended_verification(key: str, data: dict, components: dict) -> str:
             _counts(components, ("propeller_velocity", "propeller_thrust_torque", "propeller_loads",
                                   "propeller_rotor", "propeller_normal", "propeller_pfactor"), accepted)
             _require(components["propeller_flow_validity"]["count"] >= accepted, "missing propeller validity checks")
+            # FWU-44a: every electric aircraft declares stopped_drag; each of its three branches must have been compared.
+            stopped = [coverage["propeller_" + name] for name in ELECTRIC_IDS | {"stik-electric-6s", "guaro3d-twin-porter"}]
+            _counts(components, ("propeller_stopped_loads",), sum(row["states"] for row in stopped))
+            _require(all(_positive(row.get(branch, 0)) for row in stopped for branch in (
+                "stopped_drag_stopped", "stopped_drag_locked", "stopped_drag_continuation")),
+                "incomplete stopped-propeller coverage")
         elif key == "electric":
             real = {name + "/" + battery for name in ELECTRIC_IDS for battery in ("ideal", "pack")}
             synthetic = {"synthetic_ocv", "synthetic_ecm_0_branches", "synthetic_ecm_2_branches"}

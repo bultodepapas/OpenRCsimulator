@@ -7305,6 +7305,7 @@ func trace_meta() -> Dictionary:
 		ground_effect_model = ("image-induced-factor-v1 (aero.ground_effect: strip induced angle/drag and tail downwash from the field terrain height, exact above %.1f spans)" % GroundEffect.FADE_SPAN_RATIO) if GroundEffect.enabled(model) else "none",
 		propulsion_model = propulsion_model,
 		propeller_h_force = "hub-h-force-v1" if prop.has("hover_h_force") else "none",
+		propeller_stopped_drag = Propulsion.STOPPED_DRAG_LAW if prop.has("stopped_drag") else "none",
 		propwash_model = "tail-slipstream-axial-transport-v1" if WashTransport.enabled(prop) else (
 			"wing-hover-and-tail-v1" if prop.get("slipstream", {}).has("wing_stations") else
 			"none" if prop.get("slipstream", {}).is_empty() else "tail-slipstream-increment-v1"),
@@ -7728,6 +7729,8 @@ func _configuration_for_weather(field: WeatherField, mix_owner := "") -> String:
 	else:
 		# Propeller Ct/Cp, engine power and optional crossflow tables share this continuation.
 		parts.append(Propulsion.COEFFICIENT_LAW)
+		if aircraft.model.propulsion.has("stopped_drag"):
+			parts.append(Propulsion.STOPPED_DRAG_LAW)
 	if gear_is_retractable():
 		parts.append(RetractableGear.LAW + "; inputs=6; aux=extension,accepted_down_target; airborne_up,runway_down")
 	if not gear_is_retractable() and wheel_brake_available():

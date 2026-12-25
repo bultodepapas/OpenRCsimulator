@@ -1619,6 +1619,12 @@
         "unit": "m",
         "kind": "derived",
         "source": "research/guaro3d-twin-porter/build_aircraft.py; unmeasured experimental RC estimate; Guaro3d Twin Porter source mesh SHA256 d4834593e89a067e459ec12b512456618d99a2aa576e61f5214853ed564b5135; source units unknown; chosen 1.6 m span scale, gross projected envelope; virtual centerline hub minus inventory CG; one virtual rotor contact, not physical twin rotor contacts"
+      },
+      "stopped_drag": {
+        "value": 0.0979,
+        "unit": "1",
+        "kind": "estimated",
+        "source": "FWU-44a (research/aero/stopped_propeller.py): locked-propeller drag / (rho V2 D2); NACA TR 464 fig. 12, https://ntrs.nasa.gov/citations/19930091538, 0.0222 at 20.0 deg blade angle at 0.75R, times solidity 0.1254 / 0.0569 of the tested propeller 4412 (NACA TR 306 fig. 1), times 2 propellers in one map; full-size data on a model propeller, not measured on this one"
       }
     }
   },

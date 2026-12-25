@@ -855,6 +855,7 @@
         "thrust_angles",
         "normal_force",
         "hover_h_force",
+        "stopped_drag",
         "pfactor_moment",
         "slipstream"
       ]
@@ -882,6 +883,7 @@
         "thrust_angles",
         "normal_force",
         "hover_h_force",
+        "stopped_drag",
         "pfactor_moment",
         "slipstream"
       ]

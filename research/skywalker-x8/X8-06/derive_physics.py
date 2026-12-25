@@ -42,6 +42,7 @@ ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "research/f4u-corsair/F4U-04"))
 import preflight_glb as glb  # noqa: E402  (stdlib glTF reader shared with F4U-04/05 and X8-02)
 sys.path.insert(0, str(ROOT / "research/aero"))
+import stopped_propeller  # noqa: E402  (FWU-44a locked-propeller drag)
 from roll_damping import surface_roll_damping  # noqa: E402  (FWU-38 kappa-Weissinger roll damping)
 
 trapz = getattr(np, "trapezoid", None) or np.trapz  # numpy 2 renamed trapz
@@ -771,6 +772,7 @@ def build():
                 "rotating_inertia": est(2.2e-4, "kg·m2", "APC 12x6E (~32 g, ~1.5e-4 kg·m²) plus adapter and outrunner bell; not measured (NTNU 14x8: 3.46e-4, S03)"),
                 "thrust_angles": q([0.0, 0.0], "deg", "measured", AUTHOR + ": motor axis along the body axis, no down or side thrust"),
                 "thrust_line_offset": der([hub[0] - cg[0], hub[1] - cg[1], hub[2] - cg[2]], "m", "delivery propeller hub (846 mm from the nose, thrust-axis height) minus inventory CG; pusher aft of the CG"),
+                "stopped_drag": stopped_propeller.stopped_drag(prop_sigma, stopped_propeller.blade_angle(12.0, 6.0)),
                 "normal_force": der(nf_rows, "1", "FWU-34: McCormick blade-element normal force per rad of disc angle of attack (Selig, AIAA 2010-7938), x rho n2 D4; Ct(J) above, solidity %.4f from APC's 12x6E station/chord table (12x6E-PERF.PE0), section slope 0.9·2π and C̄d 0.02 estimated as the P-51; aft of the CG it stabilises in pitch and yaw" % prop_sigma),
                 "pfactor_moment": der(pm_rows, "1", "FWU-34: McCormick P-factor yawing moment per rad of disc angle of attack (Selig, AIAA 2010-7938), x rho n2 D5; same blade data; sign follows the loader's single (clockwise-from-behind) rotation sense"),
             },

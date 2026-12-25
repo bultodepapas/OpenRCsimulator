@@ -65,6 +65,7 @@ Identified Cnβ spans 0.046/rad (Ultra Stick 25e) to 0.167/rad (T-2), against th
   - Report 464 gives 0.0227 for a locked propeller at 22°, falling to 0.0014 when feathered at 80°. That matches Report 641 scaled to two blades (2/3 × 0.034).
   - Its drag on the wing reference is ΔCD = 2|Tc|D²/S per propeller.
   - Cross-check: for the FliTePlat's two 12×6 propellers this predicts 0.019, inside the 0.01–0.03 that Southampton measured.
+  - [FWU-44a](../fixed-wing-unification/FWU-44a-stopped-propeller.md) uses these reports for the five electric aircraft, scaled by blade area (blade widths from Weick 1929, Report 306).
   - These are full-scale Reynolds numbers; small propellers have more blade drag at Re below 10⁵ (Deters, Ananda, Selig 2014), so the RC value may be higher.
 - **FASER tunnel** (Ritchie 2013): CL0 0.113, CLα 0.0762/deg (section "Ultra Stick family").
 - **Low-Reynolds CLmax** (Vahora, Ananda, Selig 2018, UIUC GA-USTAR 1/5-scale RC Cessna 182). At the model's stall Re of 230,000, the full-scale NACA 2412 loses Clmax; full scale gives 1.75 (XFOIL) and 1.62 (measured at Re 3.1·10⁶). A new airfoil, VAS1715, was needed to match the full-scale lift slope and Clmax. A scale model with the full-size airfoil therefore stalls earlier than the airplane it copies.

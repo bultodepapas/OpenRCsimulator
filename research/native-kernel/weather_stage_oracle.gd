@@ -289,7 +289,7 @@ func _check_band_station_witness(session: Node, config: Dictionary, aux: PackedF
 	base_environment.weather = built.field
 	var prop: Dictionary = session.aircraft.model.propulsion
 	var geometry := {}
-	for key: String in ["diameter", "offset", "ct", "cp", "rotor_inertia", "cp_min", "axis", "normal_force", "pfactor_moment", "hover_h_force"]:
+	for key: String in ["diameter", "offset", "ct", "cp", "rotor_inertia", "cp_min", "axis", "normal_force", "pfactor_moment", "hover_h_force", "stopped_drag"]:
 		if prop.has(key): geometry[key] = prop[key]
 	var aero: Dictionary = _native.prepare_aero(session.aircraft.model)
 	var propulsion: Dictionary = _native.prepare_propeller(geometry)
@@ -357,7 +357,7 @@ func _check_spatial_domain_refusals(session: Node, config: Dictionary, label: St
 			return
 	var prop: Dictionary = session.aircraft.model.propulsion
 	var geometry := {}
-	for key: String in ["diameter", "offset", "ct", "cp", "rotor_inertia", "cp_min", "axis", "normal_force", "pfactor_moment", "hover_h_force"]:
+	for key: String in ["diameter", "offset", "ct", "cp", "rotor_inertia", "cp_min", "axis", "normal_force", "pfactor_moment", "hover_h_force", "stopped_drag"]:
 		if prop.has(key): geometry[key] = prop[key]
 	var aero: Dictionary = _native.prepare_aero(session.aircraft.model)
 	var propulsion: Dictionary = _native.prepare_propeller(geometry)

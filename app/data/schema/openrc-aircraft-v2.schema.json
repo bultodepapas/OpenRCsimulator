@@ -4519,6 +4519,19 @@
                   "const": "1"
                 }
               }
+            },
+            "stopped_drag": {
+              "$ref": "#/$defs/evidence",
+              "properties": {
+                "value": {
+                  "type": "number",
+                  "maximum": 0.2,
+                  "minimum": 0.001
+                },
+                "unit": {
+                  "const": "1"
+                }
+              }
             }
           },
           "dependentRequired": {
@@ -4636,6 +4649,28 @@
                       }
                     }
                   }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "engine": {
+                "required": [
+                  "glow_installation"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "propeller": {
+                "not": {
+                  "required": [
+                    "stopped_drag"
+                  ]
                 }
               }
             }
@@ -5977,6 +6012,19 @@
             "value": {
               "type": "number",
               "maximum": 0.1,
+              "minimum": 0.001
+            },
+            "unit": {
+              "const": "1"
+            }
+          }
+        },
+        "stopped_drag": {
+          "$ref": "#/$defs/evidence",
+          "properties": {
+            "value": {
+              "type": "number",
+              "maximum": 0.2,
               "minimum": 0.001
             },
             "unit": {

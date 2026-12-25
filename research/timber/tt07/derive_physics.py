@@ -17,6 +17,7 @@ IDENTITY_DIR = ROOT / "research/aircraft-standardization"
 if str(IDENTITY_DIR) not in sys.path:
     sys.path.insert(0, str(IDENTITY_DIR))
 from physical_identity import validate_physical_identity  # noqa: E402
+import stopped_propeller  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 GEOMETRY = ROOT / "assets/aircraft/turbo-lumber-evolution/geometry.json"
@@ -122,6 +123,11 @@ def blade_solidity():
     """sigma = blades x blade area / disc area = N/pi x integral of (c/R) d(r/R), trapezoid rule over the carried rows."""
     area = _sequential_float_sum(0.5 * (a[1] + b[1]) * (b[0] - a[0]) for a, b in zip(APC_SP_11X7_BLADE, APC_SP_11X7_BLADE[1:]))
     return APC_SP_11X7_BLADES * area / math.pi
+
+
+# FWU-44a: frontal blade area over disc area of the drawn EFL5962 three-blade propeller (research/aero/blade_frontal_area.py).
+# A stopped propeller's drag follows blade area; the borrowed thrust map belongs to a two-blade propeller (solidity 0.076).
+DRAWN_BLADE_FRONTAL = 0.1215
 
 
 def table_ct(table):
@@ -368,6 +374,8 @@ def derive(inputs=None, terms=None, swirl=None, camber=None):
     for field,estimate in [("ct_table","ct_scale"),("cp_table","cp_scale")]:
         prop[field]["value"]=[[x,y*v(estimate)] for x,y in prop[field]["value"]]
         prop[field]["source"]+=f"; explicit estimated mismatch multiplier {v(estimate)}; saturation outside J endpoints, unmeasured static-to-tunnel bridge"
+    angle=stopped_propeller.blade_angle(11.0,7.3)
+    prop["stopped_drag"]=stopped_propeller.stopped_drag(DRAWN_BLADE_FRONTAL/math.cos(math.radians(angle)),angle)
     if terms:
         apc_blade_check()
         sigma=blade_solidity()

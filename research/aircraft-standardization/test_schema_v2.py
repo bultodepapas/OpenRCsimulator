@@ -494,6 +494,15 @@ def build_cases(app: Path) -> list[Case]:
         valid = variant == "valid"
         cases.append(Case(f"hub-h-force:{variant}", data, valid, valid, "v2-feature-dependency"))
 
+    # FWU-44a. The stopped-propeller drag on a shaft engine; a glow installation has its own blade-element law.
+    for variant, value in (("valid", 0.03), ("zero", 0.0), ("above-range", 0.21)):
+        data = deepcopy(p51)
+        data["propulsion"]["propeller"]["stopped_drag"] = {
+            "value": value, "unit": "1", "kind": "estimated", "source": "FWU-44a schema fixture",
+        }
+        valid = variant == "valid"
+        cases.append(Case(f"stopped-drag:{variant}", data, valid, valid, "v2-feature-dependency"))
+
     for include_angles in (False, True):
         data = deepcopy(stik)
         if include_angles:

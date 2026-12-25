@@ -19,7 +19,7 @@ func _checks() -> void:
 		if not prop.has("ct") or not prop.has("cp") or Propulsion.is_glow(prop):
 			continue # Turbine and glow blade-element laws require their own source oracle.
 		var geometry := {}
-		for key: String in ["diameter", "offset", "ct", "cp", "rotor_inertia", "cp_min", "axis", "normal_force", "pfactor_moment", "hover_h_force"]:
+		for key: String in ["diameter", "offset", "ct", "cp", "rotor_inertia", "cp_min", "axis", "normal_force", "pfactor_moment", "hover_h_force", "stopped_drag"]:
 			if prop.has(key):
 				geometry[key] = prop[key]
 		var prepared: Dictionary = _native.prepare_propeller(geometry)
@@ -51,6 +51,14 @@ func _checks() -> void:
 			_compare("propeller_velocity", velocity, got.velocity, [id, i])
 			_compare("propeller_thrust_torque", thrust_torque, got.thrust_torque, [id, i])
 			_compare("propeller_loads", Propulsion.loads(velocity, rpm, prop, input.rho), got.loads, [id, i])
+			if prop.has("stopped_drag"): # FWU-44a
+				var loads := Propulsion.loads(velocity, rpm, prop, input.rho)
+				_compare("propeller_stopped_loads", Propulsion.add_stopped_drag(loads, velocity, rpm, prop, input.rho),
+					got.stopped_loads, [id, i])
+				if Propulsion.stopped_drag(velocity, rpm, prop, input.rho) != 0.0:
+					_tally("propeller_" + id, "stopped_drag_stopped" if rpm < Propulsion.STOPPED_RPM else (
+						"stopped_drag_locked" if thrust_torque[2] >= Propulsion.LOCKED_J_MULTIPLE * prop.ct[-2] else
+						"stopped_drag_continuation"))
 			_compare("propeller_rotor", Dynamics.rotor_momentum(loaded.model, rpm), got.rotor_momentum, [id, i])
 			_compare("propeller_normal", Propulsion.normal_force(velocity, rpm, prop, input.rho), got.normal_force, [id, i])
 			_compare("propeller_pfactor", Propulsion.pfactor_moment(velocity, rpm, prop, input.rho), got.pfactor_moment, [id, i])

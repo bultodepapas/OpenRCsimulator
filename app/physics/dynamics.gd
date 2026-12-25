@@ -127,6 +127,11 @@ static func _components_from_air(state: PackedFloat64Array, model: Dictionary, d
 			propulsion_loads = Propulsion.loads(prop_air, rpm, model.propulsion, rho)
 	elif washed and air.has("spatial_air_law") and not Aero._spatial_finite(wake_thrust_torque, 2):
 		return _invalid_components(air, "spatial stage propulsion loads require matching thrust/torque")
+	if model.propulsion.has("stopped_drag"): # FWU-44a: one place for every route, supplied stage loads included
+		var hub := Propulsion.stage_air_velocity(state, air, model.propulsion)
+		if not hub.ok:
+			return _invalid_components(air, hub.message)
+		propulsion_loads = Propulsion.add_stopped_drag(propulsion_loads, hub.velocity_body, rpm, model.propulsion, rho)
 	var total := aero_loads.duplicate()
 	for i in 6:
 		total[i] += propulsion_loads[i]

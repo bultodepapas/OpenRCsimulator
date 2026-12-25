@@ -25,6 +25,7 @@ const WheelProfiles := preload("res://physics/wheel_profiles.gd")
 const GroundProfile := preload("res://physics/aircraft_ground_profile.gd")
 const IntendedHullSupport := preload("res://physics/intended_hull_support.gd")
 const GlowInstallation := preload("res://physics/glow/installation.gd")
+const Propulsion := preload("res://physics/propulsion.gd")
 const BatteryData := preload("res://physics/battery/battery_data.gd")
 const EscSupervisor := preload("res://physics/battery/esc_supervisor.gd")
 const FuelProperties := preload("res://physics/fuel_properties.gd")
@@ -222,6 +223,8 @@ static func _validate_with_domain(raw: Dictionary, domain: Dictionary) -> Dictio
 			return _fail("aero.surfaces.body_crossflow_position requires openrc-aircraft v2")
 		if legacy.get("ok", false) and legacy.model.propulsion.has("hover_h_force"):
 			return _fail("propulsion.propeller.hover_h_force requires openrc-aircraft v2")
+		if legacy.get("ok", false) and legacy.model.propulsion.has("stopped_drag"):
+			return _fail("propulsion.propeller.stopped_drag requires openrc-aircraft v2")
 		if legacy.get("ok", false) and legacy.model.propulsion.get("battery", {}).get("kind") == "pack_ecm":
 			return _fail("propulsion.battery: pack_ecm requires openrc-aircraft v2 (inventory ids name the pack mount)")
 		return legacy
@@ -1617,7 +1620,7 @@ static func _electric_propulsion(errors: PackedStringArray, node: Dictionary) ->
 	var prop_raw := _dictionary(errors, "propulsion.propeller", node.get("propeller", {}))
 	_reject_unknown_keys(errors, "propulsion.propeller", prop_raw, [
 		"name", "diameter", "thrust_line_offset", "rotating_inertia", "ct_table", "cp_table", "thrust_angles",
-		"normal_force", "pfactor_moment", "slipstream", "hover_h_force",
+		"normal_force", "pfactor_moment", "slipstream", "hover_h_force", "stopped_drag",
 	])
 	if prop_raw.has("name") and typeof(prop_raw.name) != TYPE_STRING:
 		errors.append("propulsion.propeller.name: expected a string")
@@ -1692,6 +1695,8 @@ static func _propeller_terms(errors: PackedStringArray, prop: Dictionary, drive:
 		if electric and prop[key] is Dictionary:
 			_reject_unknown_keys(errors, path, prop[key], ["value", "unit", "kind", "source"])
 		out[key] = _table(errors, path, prop[key], 0.0, 1.0)
+	if prop.has("stopped_drag"):
+		_stopped_drag(errors, prop, drive, out)
 	if not prop.has("slipstream"):
 		return out
 	var path := "propulsion.propeller.slipstream"
@@ -1712,6 +1717,25 @@ static func _propeller_terms(errors: PackedStringArray, prop: Dictionary, drive:
 		errors.append(path + ": smooth profile currently requires an axial shaft")
 	out.slipstream = wake
 	return out
+
+
+## FWU-44a. Locked-propeller drag / (rho V2 D2), Tc of NACA TR 464 at nD/V = 0. The Ct continuation must have reached
+## the locked drag where that branch starts, or the force would jump there.
+static func _stopped_drag(errors: PackedStringArray, prop: Dictionary, drive: PropellerDrive, out: Dictionary) -> void:
+	var path := "propulsion.propeller.stopped_drag"
+	if drive == PropellerDrive.INSTALLED_GLOW:
+		errors.append(path + ": the glow installation's blade-element propeller already covers a stopped blade")
+		return
+	var c = _propeller_quantity(errors, prop, "stopped_drag", "1", 0.001, 0.2, 0, drive, {})
+	if c == null:
+		return
+	var table_errors := PackedStringArray() # the caller already reports a malformed ct_table
+	var ct := _table(table_errors, path, prop.get("ct_table"), -0.5, 0.5)
+	if table_errors.is_empty():
+		var J: float = Propulsion.LOCKED_J_MULTIPLE * ct[-2]
+		if Propulsion.coefficient(ct, J, -INF) > minf(Propulsion.CT_FLOOR, -float(c) * J * J):
+			errors.append(path + ": the ct_table continuation does not reach the locked drag by twice its last advance ratio")
+	out["stopped_drag"] = c
 
 
 ## Electric evidence is closed and only admits the segmented wake.

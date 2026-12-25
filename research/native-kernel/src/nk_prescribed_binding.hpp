@@ -48,7 +48,7 @@ public:
 				return failure("prescribed shaft source family mismatch");
 			}
 			if (!dec.keys(source, "prescribed shaft source", {"kind", "id", "max_rpm", "idle_rpm", "lag", "diameter", "offset",
-					"ct", "cp", "rotor_inertia", "shaft", "cp_min", "axis", "normal_force", "pfactor_moment", "hover_h_force", "slipstream"})) return failure(dec.error);
+					"ct", "cp", "rotor_inertia", "shaft", "cp_min", "axis", "normal_force", "pfactor_moment", "hover_h_force", "stopped_drag", "slipstream"})) return failure(dec.error);
 			godot::Dictionary shaft;
 			std::vector<double> friction;
 			if (!dec.dictionary(source, "shaft", shaft) || !dec.keys(shaft, "prescribed shaft", {"power_curve", "friction", "idle_power", "peak_indicated_power"}) ||

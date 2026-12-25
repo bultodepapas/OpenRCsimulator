@@ -1806,7 +1806,7 @@
       ],
       "notes": "Independent partial inventory costing, reviewed 2026-10-20. Known replacement-parts subtotal $465.87 across seven physical rows; five physical groups and assembly remain unpriced. Wing value remains a composite of the wing and four servo offers; the physical propeller_main row is costed as separate $7.99 blade and $8.99 spinner economic lines without duplicate physical IDs. Six servo proxies are counted once: four in the wing and two in tail_servos. Complete package alternatives remain excluded. A blade strike replaces only the propeller_main blade line; spinner_main is inspection-only unless a spinner-specific contact occurs.",
       "dossier": {
-        "expected_source_sha256": "6d79632ce5bfbc7ded4f1047b2daef2169ae68354f7bef80c462475a74b15e2c",
+        "expected_source_sha256": "ff187a53d119b773c9e2019012321d5688ca549308d8262acd55cf5040f54116",
         "lines": [
           {
             "id": "wing_main",
@@ -2050,7 +2050,7 @@
       ],
       "notes": "Independent partial inventory costing of the X8 UAV build (X8-09), reviewed 2026-10-25. Known priced subtotal $1,090.05 across 12 of 19 physical lines (incl. the $402.27 parachute bundle). This is not a complete-build or replacement amount. The finite-pack variant binds to this dossier through the physical signature.",
       "dossier": {
-        "expected_source_sha256": "63f5888c5e5a3d2fd06dead1f8f2f2e5b84d7f2524519744ae58fa1ac6b77116",
+        "expected_source_sha256": "c38835b243aa802951023b79c6e67bd51413dcd6808b5055e06c3bca568f98a9",
         "lines": [
           {
             "id": "wing_left",
@@ -2430,7 +2430,7 @@
       ],
       "notes": "Independent unpriced electric inventory; no inherited glow engine, tank or fuel valuation. Contact maps identify inspection scope, not damage or replacement claims.",
       "dossier": {
-        "expected_source_sha256": "d71e782f1cd705a639eeaa899a2d36a3eca773961bacea0d3c7ecf342e4dccd4",
+        "expected_source_sha256": "48534836e18db5a683de93c11498a8d58456e5e6c815c3b2cd07452c329964fd",
         "lines": [
           {
             "id": "item_spinner_main",
@@ -2746,7 +2746,7 @@
       ],
       "notes": "Independent unpriced electric inventory. Contact maps identify inspection scope, not confirmed damage or replacement.",
       "dossier": {
-        "expected_source_sha256": "b2d1b0a7791a0c3a5b4c269315f82310c3abaa3550bd14ffef742949079cb502",
+        "expected_source_sha256": "dfaeb58a28f8cbda29741c9f9dcdd859d73a107dca1c671409b9d6ed1c330c56",
         "lines": [
           {
             "id": "item_wing_main",
@@ -2951,7 +2951,7 @@
       ],
       "notes": "Independent unpriced twin-electric inventory. Contact mappings are game inspection scopes, not confirmed damage. The centerline rotor is virtual and cannot identify either physical propeller.",
       "dossier": {
-        "expected_source_sha256": "b3f3a2ab422c51364790ada2017a09281cc950c8ccd3d218ed152afe507ab876",
+        "expected_source_sha256": "8802f0af68add0f8c93a3a6e697fe911f451f02c0a1c89ddddcc763c37f73ac0",
         "lines": [
           {
             "id": "item_fuselage_main",

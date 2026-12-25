@@ -298,7 +298,9 @@ def _more_sentences(f, say, n):
         idle = (f" At idle the propeller still helps: {n(f['glide'], 1)} to 1.", f" A ralentí la hélice aún ayuda: {n(f['glide'], 1)} a 1.") if f["glide"] and f["glide"] > 1.15 * d["ratio"] else ("", "")
         if d["turbine"]:
             idle = (" The turbine was at idle, because the simulator cannot cut a running one yet.", " La turbina iba a ralentí, porque el simulador aún no puede cortar una en marcha.")
-        elif d["still_prop"]: # app/physics/propulsion.gd: a propeller that does not turn makes no force
+        elif d["still_prop"] and d["still_prop_drag"]: # FWU-44a
+            idle = (" The propeller stands still and brakes the glide.", " La hélice queda parada y frena el planeo.")
+        elif d["still_prop"]: # app/physics/propulsion.gd: without propeller.stopped_drag a still propeller makes no force
             idle = (" The propeller stands still and this model gives it no drag, so a real one glides less.", " La hélice queda parada y este modelo no le da resistencia, así que uno real planea menos.")
         say("Dead-stick landing", "Aterrizaje sin motor", f"It glides {n(d['ratio'], 1)} to 1 with the engine stopped at {n(d['glide_kmh'])} km/h and touches at {n(d['touch_kmh'])} km/h.{idle[0]}", f"Planea {n(d['ratio'], 1)} a 1 con el motor parado a {n(d['glide_kmh'])} km/h y toca a {n(d['touch_kmh'])} km/h.{idle[1]}")
 

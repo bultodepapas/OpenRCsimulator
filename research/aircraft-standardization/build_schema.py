@@ -492,6 +492,12 @@ def add_v2_overlay(schema: dict, spec: dict):
     glow_prop["properties"]["rotation"] = {"const": "clockwise_from_rear"}
     merge_required(glow_prop, ["rotation"])
     glow_prop["properties"]["hover_h_force"] = fuel_quantity("1", .001, .1)
+    # FWU-44a: locked-propeller drag; the glow installation's blade-element propeller already covers a stopped blade.
+    glow_prop["properties"]["stopped_drag"] = fuel_quantity("1", .001, .2)
+    glow.setdefault("allOf", []).append({
+        "if": {"properties": {"engine": {"required": ["glow_installation"]}}},
+        "then": {"properties": {"propeller": {"not": {"required": ["stopped_drag"]}}}},
+    })
     glow_prop.setdefault("allOf", []).append({
         "if": {"required": ["hover_h_force"]},
         "then": {"properties": {"slipstream": {"not": {"required": ["transport_speed_floor"]}}}},
@@ -520,7 +526,7 @@ def add_v2_overlay(schema: dict, spec: dict):
     # FWU-22/23: the hub in-plane force (with normal force) and the wing stations. The smooth or transported wake
     # remains combustion-only.
     electric_prop = schema["$defs"]["electricPropeller"]
-    for field in ("normal_force", "pfactor_moment", "hover_h_force"):
+    for field in ("normal_force", "pfactor_moment", "hover_h_force", "stopped_drag"):
         electric_prop["properties"][field] = copy.deepcopy(glow_prop["properties"][field])
     electric_prop["properties"]["slipstream"] = {"allOf": [{"$ref": "#/$defs/slipstream"}, {"not": {"anyOf": [
         {"required": [field]} for field in ("edge_fraction", "reverse_fade", "transport_speed_floor")]}}]}

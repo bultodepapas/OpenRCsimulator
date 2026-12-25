@@ -1393,6 +1393,12 @@
         "kind": "derived",
         "source": "research/skywalker-x8/X8-06/derive_physics.py: delivery propeller hub (846 mm from the nose, thrust-axis height) minus inventory CG; pusher aft of the CG"
       },
+      "stopped_drag": {
+        "value": 0.0307,
+        "unit": "1",
+        "kind": "estimated",
+        "source": "FWU-44a (research/aero/stopped_propeller.py): locked-propeller drag / (rho V2 D2); NACA TR 464 fig. 12, https://ntrs.nasa.gov/citations/19930091538, 0.0241 at 12.0 deg blade angle at 0.75R, times solidity 0.0725 / 0.0569 of the tested propeller 4412 (NACA TR 306 fig. 1); full-size data on a model propeller, not measured on this one"
+      },
       "normal_force": {
         "value": [
           [

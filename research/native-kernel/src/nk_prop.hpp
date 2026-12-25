@@ -13,6 +13,7 @@ namespace nk {
 
 constexpr double kStoppedRpm = 1.0;
 constexpr double kCtFloor = -0.1;
+constexpr double kLockedJMultiple = 2.0; // Propulsion.LOCKED_J_MULTIPLE
 constexpr double kCpFloor = 0.0;
 constexpr double kTauConstant = 6.2831853071795864769252867666; // GDScript TAU (Math::TAU)
 
@@ -26,6 +27,7 @@ struct PropModel {
 	bool has_axis = false;
 	R axis[3] = {1.0, 0.0, 0.0};
 	R hover_h_force = 0.0;
+	R stopped_drag = 0.0; // 0 = absent
 	std::vector<double> normal_force;
 	std::vector<double> pfactor_moment;
 };
@@ -256,6 +258,46 @@ inline std::array<R, 6> prop_loads(const R *v_air, R rpm, const PropModel &prop,
 	const R arm1 = at2 * thrust - at0 * 0.0;
 	const R arm2 = at0 * 0.0 - at1 * thrust;
 	return {thrust, 0.0, 0.0, -torque + arm0, arm1, arm2};
+}
+
+// FWU-44a. Mirror Propulsion.stopped_drag and add_stopped_drag: the locked drag of NACA TR 464 replaces the
+// vanishing Ct floor of a stopped or barely turning propeller in forward flow.
+inline R prop_stopped_drag(const R *v_air, R rpm, const PropModel &prop, R rho) {
+	const R c = prop.stopped_drag;
+	const R a0 = prop.has_axis ? prop.axis[0] : R(1.0);
+	const R a1 = prop.has_axis ? prop.axis[1] : R(0.0);
+	const R a2 = prop.has_axis ? prop.axis[2] : R(0.0);
+	const R u = v_air[0] * a0 + v_air[1] * a1 + v_air[2] * a2;
+	if (u <= 0.0) return 0.0;
+	const R D = prop.diameter;
+	if (rpm.v < kStoppedRpm) return -c * rho * u * u * D * D;
+	const R n = rpm / 60.0;
+	const R J = u / (n * D);
+	const double last = prop.ct[prop.ct.size() - 2];
+	if (J.v <= last) return 0.0;
+	const R limit = minf(R(kCtFloor), -c * J * J); // Propulsion.locked_coefficient
+	const R ct = J.v >= (R(kLockedJMultiple) * last).v ? minf(limit, prop.ct.back()) : prop_coefficient(prop.ct, J, limit);
+	return (ct - prop_coefficient(prop.ct, J, kCtFloor)) * rho * n * n * pow_(D, 4.0);
+}
+
+inline void prop_add_stopped_drag(R *loads, const R *v_air, R rpm, const PropModel &prop, R rho) {
+	const R force = prop_stopped_drag(v_air, rpm, prop, rho);
+	if (force == 0.0) return;
+	const R a0 = prop.has_axis ? prop.axis[0] : R(1.0);
+	const R a1 = prop.has_axis ? prop.axis[1] : R(0.0);
+	const R a2 = prop.has_axis ? prop.axis[2] : R(0.0);
+	const R at0 = -prop.offset[0];
+	const R at1 = prop.offset[1];
+	const R at2 = -prop.offset[2];
+	const R f0 = a0 * force;
+	const R f1 = a1 * force;
+	const R f2 = a2 * force;
+	loads[0] = loads[0] + f0;
+	loads[1] = loads[1] + f1;
+	loads[2] = loads[2] + f2;
+	loads[3] = loads[3] + (at1 * f2 - at2 * f1);
+	loads[4] = loads[4] + (at2 * f0 - at0 * f2);
+	loads[5] = loads[5] + (at0 * f1 - at1 * f0);
 }
 
 // dynamics.gd rotor_momentum for a non-turbine propeller.

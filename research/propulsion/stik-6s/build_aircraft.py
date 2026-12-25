@@ -18,8 +18,10 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 sys.path.insert(0, str(ROOT / "research/aircraft-standardization"))
 sys.path.insert(0, str(ROOT / "research/glow-engines"))
+sys.path.insert(0, str(ROOT / "research/aero"))
 from physical_identity import validate_physical_identity
 import stik_witness
+import stopped_propeller
 
 SOURCE = HERE / "installation.json"
 IDEAL = ROOT / "app/data/aircraft/stik_electric_6s.json"
@@ -182,6 +184,8 @@ def aircraft(source, pack, pack_bytes, terms=("W3", "W4"), swirl=stik_witness.SH
                       "rotating_inertia": q(rotor_inertia, "kg·m2", "estimated", EST + "uniform prop box polar inertia plus assumed motor rotor 0.00004 kg·m2; mass distribution unmeasured"),
                       "thrust_angles": q([0.0, 0.0], "deg", "estimated", EST + "donor thrust direction"),
                       "thrust_line_offset": q([hub[k] - datum[k] for k in range(3)], "m", "derived", EST + "donor fixed LE-frame hub minus new inventory CG")}}
+    raw["propulsion"]["propeller"]["stopped_drag"] = stopped_propeller.stopped_drag(
+        blade_solidity(prop["blade_geometry"]), stopped_propeller.blade_angle(12.0, 8.0))
     if terms:
         raw = family_terms(raw, prop, terms, swirl)
     validate_physical_identity(raw)

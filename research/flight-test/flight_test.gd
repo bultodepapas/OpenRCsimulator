@@ -1633,6 +1633,8 @@ func _write_report() -> void:
 		battery = battery_flown if battery_electric() else "none", data_sha256 = model.get("data_sha256", ""), mass_kg = model.mass_kg, flight_mass_kg = flight_mass, wing_area_m2 = model.reference.S, span_m = model.reference.b,
 		start_speed_mps = v_start, stall_speed_estimate_mps = vs_estimate, stall_start_alpha_deg = rad_to_deg(a1),
 		engine = Engine.get_version_info().string, results = {} }
+	if model.propulsion.has("stopped_drag"): # FWU-44a; older profiles have no key and no drag
+		data.propeller_stopped_drag = model.propulsion.stopped_drag
 	for name in order:
 		data.results[name] = results[name]
 	var f := FileAccess.open(out_dir.path_join("profile.json"), FileAccess.WRITE)

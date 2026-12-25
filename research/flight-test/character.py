@@ -230,6 +230,7 @@ def practical(folder, metric, rows, row, kmh, reserve, gust_s):
         last = (trace(folder, "dead_stick_landing_glide") or [{}])[-1]
         f["dead_stick"]["turbine"] = str(metric("dead_stick_landing", "engine_out")).startswith("turbine")
         f["dead_stick"]["still_prop"] = "engine_rpm" in last and float(last["engine_rpm"]) < 100.0
+        f["dead_stick"]["still_prop_drag"] = "propeller_stopped_drag" in json.loads((folder / "profile.json").read_text(encoding="utf-8"))
     return f
 
 

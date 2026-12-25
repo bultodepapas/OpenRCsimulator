@@ -380,9 +380,11 @@ inline void stage_evaluate(const R *s, const R *values, int value_count, R stage
 		const bool shared_hub = m.wake.enabled && (m.spatial_weather || m.prop.hover_h_force > 0.0);
 		const auto local_tq = !turbine && !m.glow.ready && shared_hub ?
 			prop_thrust_torque(prop_air.velocity.data(), rpm, m.prop, rho) : std::array<R, 3>{};
-		const std::array<R, 6> propulsion = m.prescribed.is_turbine() ? prescribed_turbine.loads : turbine ? turbine_point.loads : m.glow.ready ? glow_trial.blade_loads :
+		std::array<R, 6> propulsion = m.prescribed.is_turbine() ? prescribed_turbine.loads : turbine ? turbine_point.loads : m.glow.ready ? glow_trial.blade_loads :
 			(shared_hub && rpm >= kStoppedRpm ? prop_loads_from_thrust_torque(prop_air.velocity.data(), rpm, m.prop, rho,
 				local_tq[0], local_tq[1]) : prop_loads(prop_air.velocity.data(), rpm, m.prop, rho));
+		if (!turbine && !m.glow.ready && m.prop.stopped_drag > 0.0)
+			prop_add_stopped_drag(propulsion.data(), prop_air.velocity.data(), rpm, m.prop, rho);
 		total = aero;
 		for (int i = 0; i < 6; ++i) {
 			total[i] += propulsion[i];

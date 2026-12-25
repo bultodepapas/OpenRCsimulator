@@ -421,6 +421,32 @@
    "parsed_ok": true
   },
   {
+   "path": "references/rc-aero-data/weick-1929-naca-report-306-metal-propellers.pdf",
+   "url": "https://ntrs.nasa.gov/api/citations/19930091376/downloads/19930091376.pdf",
+   "bytes": 14042427,
+   "sha256": "ad1a4d03efa29ecb978a44df54c258ca07c165604f0e3aee6d51566fd5ca3683",
+   "file_type": "PDF, 24 pages",
+   "kind": "report",
+   "license": "NACA Report (US Government work).",
+   "use": "Blade widths of propeller 4412 (figure 1), the propeller of Report 464. They give the solidity 0.0569 that FWU-44a uses to carry the locked drag to each model propeller.",
+   "redistribution": "local-reference-only",
+   "retrieved_at": "2026-12-25",
+   "parsed_ok": true
+  },
+  {
+   "path": "references/rc-aero-data/uiuc-da4052-geom.txt",
+   "url": "https://m-selig.ae.illinois.edu/props/volume-2/data/da4052_geom.txt",
+   "bytes": 416,
+   "sha256": "3e5ad6597090bbac67f312d878e2cc7913a254a54c50a258125efde0a29eec55",
+   "file_type": "text, 19 lines",
+   "kind": "dataset",
+   "license": "UIUC Propeller Database Volume 2; cite the database. Reference only, do not redistribute.",
+   "use": "DA4052 blade chord and angle against radius: 20.03 deg at 0.75R, used by FWU-44a, and solidity 0.186 with three blades. The drawn Twin Porter propeller is narrower (0.125), so its own blade area is used.",
+   "redistribution": "local-reference-only",
+   "retrieved_at": "2026-12-25",
+   "parsed_ok": true
+  },
+  {
    "path": "references/rc-aero-data/hedrick-douglass-1944-naca-arr-4h26-propeller-brakes.pdf",
    "url": "https://ntrs.nasa.gov/api/citations/19930093338/downloads/19930093338.pdf",
    "bytes": 13740556,

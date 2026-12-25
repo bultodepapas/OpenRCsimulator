@@ -26,6 +26,7 @@ from rate_moments import rate_moments_at_arp
 from roll_damping import refer_to_wing, surface_roll_damping
 from antisymmetric_loading import antisymmetric_factor
 from physical_identity import validate_physical_identity
+import stopped_propeller
 
 SCRIPT = "research/extra-300-electric/build_aircraft.py"
 DELIVERY = "EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip"
@@ -468,6 +469,8 @@ def build(mechanisms=MECHANISMS, swirl=SWIRL):
                      "thrust_angles":q([0.0,0.0],"deg","estimated",SOURCE + "; modeled axis, no down/right thrust established"),
                      "thrust_line_offset":q([hub[i]-cg[i] for i in range(3)],"m","derived",SOURCE + "; prop hub X=878, Z=-1.75; minus inventory CG")}}
     prop = d["propulsion"]["propeller"]
+    prop["stopped_drag"] = stopped_propeller.stopped_drag(
+        stopped_propeller.solidity(APC_9X6E_BLADE, 2), stopped_propeller.blade_angle(9.0, 6.0))
     if "NF" in mechanisms:
         nf, pm, sigma = propeller_tables()
         mc = ("FWU-34 (" + SCRIPT + "; " + RECORD + "): McCormick blade-element %s per rad of disc angle of attack (Selig, "

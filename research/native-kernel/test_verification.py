@@ -137,8 +137,18 @@ class PromotionEvidence(unittest.TestCase):
                  "propeller_normal", "propeller_pfactor", "propeller_flow_validity")
         count = len(ids) * 1000
         data["components"] = {name: {"count": count, "identical": count} for name in names}
+        # FWU-44a: the electric aircraft also compare the stopped propeller on its three branches.
+        stopped = builder.ELECTRIC_IDS | {"stik-electric-6s", "guaro3d-twin-porter"}
+        for name in stopped:
+            data["coverage"]["propeller_" + name].update(
+                stopped_drag_stopped=1, stopped_drag_locked=1, stopped_drag_continuation=1)
+        data["components"]["propeller_stopped_loads"] = {"count": len(stopped) * 1000, "identical": len(stopped) * 1000}
         self.retotal(data)
         self.assertEqual(builder.verification_error("propeller", data), "")
+        for branch in ("stopped_drag_stopped", "stopped_drag_locked", "stopped_drag_continuation"):
+            partial = copy.deepcopy(data)
+            del partial["coverage"]["propeller_moonrunner-x99"][branch]
+            self.assertEqual(builder.verification_error("propeller", partial), "incomplete stopped-propeller coverage")
 
         for aircraft in ("stik-electric-6s", "guaro3d-twin-porter", "big-gasser-123"):
             missing = copy.deepcopy(data)

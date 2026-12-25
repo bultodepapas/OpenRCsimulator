@@ -12,8 +12,8 @@
     "Game purchase availability and compatibility describe this offline cost model; dated merchant stock and physical installation fit are separate evidence."
   ],
   "generated_from": {
-    "source_sha256": "da79bde6ed6d02ebf1493fd66b4684c7bcb4928e14388226497b5202b2b7c2f1",
-    "legacy_catalog_sha256": "faa125012a22ec7265a7d0d07e6753eedf3cd4b1b94153188361aa7f16090223",
+    "source_sha256": "c5a53ceaf93b27998da963d61103fe09db8c443650b9e16d7b3a5e6bbb91802e",
+    "legacy_catalog_sha256": "ea8dc21b4ba2313d006c381b62ee47e4e444f557c816f682573f3e4d8e142085",
     "generator_sha256": "263b6ef3eb3829e97056ce0bfd525bdab20da7f8f79fb85461ffc8f0eea4c9c8"
   },
   "aircraft": {
@@ -4351,8 +4351,8 @@
       ],
       "shared_parent_children": {},
       "source_hashes": [
-        "94401568b57d117b87457523d50bb7f705efc2422d30e1a25276d5d397141ee2",
-        "d71e782f1cd705a639eeaa899a2d36a3eca773961bacea0d3c7ecf342e4dccd4"
+        "2f0d1a04a3bd617b24fb2d219ca96246bf52b92faa321fea79797351c37d0746",
+        "48534836e18db5a683de93c11498a8d58456e5e6c815c3b2cd07452c329964fd"
       ],
       "construction_class": "wood",
       "propeller_followups": [
@@ -8250,8 +8250,8 @@
         ]
       },
       "source_hashes": [
-        "6d79632ce5bfbc7ded4f1047b2daef2169ae68354f7bef80c462475a74b15e2c",
-        "ad4e622dc7feafdca9831cacea15f3baeda72f15087e183e46d22110fe65ad9b"
+        "faf2e2ea59df0f85b290ddc42ddfdefdf96361c5629ea690846320aabe61df7f",
+        "ff187a53d119b773c9e2019012321d5688ca549308d8262acd55cf5040f54116"
       ],
       "construction_class": "foam",
       "propeller_followups": [
@@ -9157,8 +9157,8 @@
         ]
       },
       "source_hashes": [
-        "63f5888c5e5a3d2fd06dead1f8f2f2e5b84d7f2524519744ae58fa1ac6b77116",
-        "6c7d47a48a5c0a63ace59bf0502f2307d47d85ca6bb6318c4c3346be30a263d3"
+        "826d8b9773ce2d5f20eaa4a120f630abc02f61103a9e77d4bc0da048a0d6f189",
+        "c38835b243aa802951023b79c6e67bd51413dcd6808b5055e06c3bca568f98a9"
       ],
       "construction_class": "foam",
       "propeller_followups": [
@@ -9916,8 +9916,8 @@
         ]
       },
       "source_hashes": [
-        "b2d1b0a7791a0c3a5b4c269315f82310c3abaa3550bd14ffef742949079cb502",
-        "fc2f01694c996b62fcdfe273e6dced72a0fdf2f30324d5726bad96f11f58426a"
+        "85d2e6a926f057f8a3703845afc9d7e7baea0ce486409a9719d8478eb648a423",
+        "dfaeb58a28f8cbda29741c9f9dcdd859d73a107dca1c671409b9d6ed1c330c56"
       ],
       "construction_class": "wood",
       "propeller_followups": [
@@ -11049,8 +11049,8 @@
       ],
       "shared_parent_children": {},
       "source_hashes": [
-        "11dbe98bddad03d379c784b0202e5ed782f14a824a8806164f497e54465d9024",
-        "b3f3a2ab422c51364790ada2017a09281cc950c8ccd3d218ed152afe507ab876"
+        "8802f0af68add0f8c93a3a6e697fe911f451f02c0a1c89ddddcc763c37f73ac0",
+        "fb4b768bc937e172c15c2fe861898fae42e21a77a4d95d65878007cbeeadbae1"
       ],
       "construction_class": "wood",
       "propeller_followups": [
