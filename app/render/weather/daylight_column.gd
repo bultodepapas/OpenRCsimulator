@@ -63,7 +63,8 @@ func _init(mu: float, beta_per_m: float) -> void:
 			multiple[i] += incoming[i]
 	# Each row contains the Rayleigh, Mie and isotropic terms. Phase varies
 	# with azimuth and is evaluated by the sky shader after interpolation.
-	sky_view = Image.create(3, VIEWS, false, Image.FORMAT_RGBF)
+	# Half floats: some drivers cannot filter 32-bit ones.
+	sky_view = Image.create(3, VIEWS, false, Image.FORMAT_RGBAH)
 	var weight_sum := 0.0
 	for j in VIEWS:
 		var y := float(j) / (VIEWS - 1)

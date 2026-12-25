@@ -4,7 +4,7 @@
 ## Needs a real renderer: --rendering-driver opengl3, or --rendering-method mobile / forward_plus on a GPU.
 extends SceneTree
 
-const CloudShade := preload("res://render/world/cloud_shade.gd")
+const CloudShade := preload("res://render/world/cloud_shade_shaders.gd")
 const ShaderClock := preload("res://render/shader_clock.gd")
 const Atmosphere := preload("res://render/atmosphere.gd")
 const SIZE := 64
@@ -51,6 +51,8 @@ func _go() -> void:
 	create_timer(300.0).timeout.connect(quit.bind(3))
 	var names: Array = []
 	var ear := CloudShade.Ear.new()
+	var heard := {}
+	ear.answered.connect(func(material: Material, shader: RID) -> void: heard[material] = shader)
 	root.add_child(ear)
 	var rids := {}
 	for key: String in materials:
@@ -59,14 +61,13 @@ func _go() -> void:
 		if material is ShaderMaterial:
 			rid = material.shader.get_rid()
 		else:
-			ear.heard.clear()
-			material.inspect_native_shader_code()
+			ear.ask(material)
 			await process_frame
 			await process_frame
-			if ear.heard.is_empty():
+			if not heard.has(material):
 				_check("%s: the engine names its shader" % key, false)
 				continue
-			rid = ear.heard[0]
+			rid = heard[material]
 		var out := CloudShade.shaded(RenderingServer.shader_get_code(rid))
 		if out.has("why"):
 			print("left alone: ", key, " (", out.why, ")")

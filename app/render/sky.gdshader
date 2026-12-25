@@ -23,13 +23,9 @@ uniform bool layered_appearance = false;
 uniform float cloud_relief_strength : hint_range(0.0, 1.0) = 1.0;
 uniform bool classic_cloud_body_cached = false;
 
-#if CURRENT_RENDERER != RENDERER_COMPATIBILITY
-uniform sampler2D column_view : filter_linear, repeat_disable;
+uniform sampler2D column_view : filter_linear, repeat_disable; // scattered sky (weather/daylight_column.gd)
 uniform float column_scale = 0.0;
 uniform float column_weight = 1.0;
-#else
-const float column_weight = 1.0;
-#endif
 #if CURRENT_RENDERER == RENDERER_COMPATIBILITY
 global uniform float world_exposure;
 uniform float mirror_gain = 0.0;                   // LGT-45: level of the reflection map, 0 = the engine's own (world/stored_light.gd)
@@ -43,6 +39,7 @@ uniform float sun_scatter = 0.0;                   // == Environment.fog_sun_sca
 uniform float gradient_curve = 2.6;
 uniform bool omit_solar_disc_in_ibl = false;
 uniform bool field_hemisphere = false;
+uniform float field_weight = 1.0;                  // share of the two lines above, for a trial that fades in
 uniform vec3 field_radiance = vec3(0.0);
 uniform vec3 starlight_lin = vec3(0.0);            // LGT-22: stars are drawn as points outside this shader; their light on surfaces
 uniform bool disc_cloud_occlusion = false; // TOD: opt-in, legacy pixels unchanged
@@ -241,7 +238,6 @@ void sky() {
 	float y = max(elevation_sine, 0.0);
 	float integrated_sky = 0.0;
 	vec3 col = mix(haze(EYEDIR), zenith_lin, 1.0 - pow(1.0 - y, gradient_curve));
-#if CURRENT_RENDERER != RENDERER_COMPATIBILITY
 	if (column_scale > 0.0 && y > 0.0) {
 		integrated_sky = column_weight;
 		float v = (y * 47.0 + 0.5) / 48.0;
@@ -276,7 +272,6 @@ void sky() {
 		vec3 daylight = mix(haze(EYEDIR), radiance, path);
 		col = mix(col, daylight, integrated_sky);
 	}
-#endif
 	// FW-MOON-01/03b: the disc stays out of the radiance cubemap (a sub-texel highlight in ambient and reflections);
 	// reflection probes draw the background pass, so the lake still sees it.
 	if (!AT_CUBEMAP_PASS) {
@@ -415,7 +410,7 @@ void sky() {
 	}
 	// The directional light already supplies the direct solar image in the lighting trial.
 	if (AT_CUBEMAP_PASS && omit_solar_disc_in_ibl) {
-		disc_shape *= 1.0 - column_weight;
+		disc_shape *= 1.0 - field_weight;
 	}
 	// Mie scattering in the integrated sky already includes the aureole.
 	float halo = integrated_sky == 1.0 ? 0.0 : exp(-ang * 18.0) * 0.35 * (1.0 - integrated_sky);
@@ -430,7 +425,7 @@ void sky() {
 	}
 	if (AT_CUBEMAP_PASS && field_hemisphere && elevation_sine < 0.0) {
 		// Blend across the first five degrees below the horizon. Forward+ owns the BRDF horizon factor.
-		col = mix(col, field_radiance, column_weight * smoothstep(0.0, 0.08716, -elevation_sine));
+		col = mix(col, field_radiance, field_weight * smoothstep(0.0, 0.08716, -elevation_sine));
 	}
 #if CURRENT_RENDERER == RENDERER_COMPATIBILITY
 	if (AT_CUBEMAP_PASS && mirror_gain > 0.0) {

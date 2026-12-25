@@ -7,7 +7,11 @@
 // water level. Water geometry uses only the shared lake-physics analytic
 // height; no Gerstner or horizontal vertex displacement.
 shader_type spatial;
-render_mode blend_mix, depth_draw_always, cull_back, diffuse_burley, specular_schlick_ggx;
+render_mode blend_mix, depth_draw_always, cull_back, diffuse_burley, specular_schlick_ggx
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	, specular_occlusion_disabled // LGT-45: it follows unexposed light, so the water turned dark after sunset
+#endif
+	;
 
 global uniform float sim_clock;
 #include "res://render/rotor/surface_wash.gdshaderinc"
@@ -31,6 +35,7 @@ float water_fresnel(float cosine) {
 // strength 0 (the default, Cloud shadows Off, or no clouds) skips it, leaving the transmission at 1.
 #include "res://render/cloud_sunlight.gdshaderinc"
 #include "res://render/world/dark_haze.gdshaderinc"
+#include "res://render/world/sun_blend.gdshaderinc"
 
 uniform sampler2D screen_texture : hint_screen_texture, repeat_disable, filter_linear;
 uniform sampler2D depth_texture : hint_depth_texture, repeat_disable, filter_nearest;
@@ -341,4 +346,5 @@ void light() {
 			SPECULAR_LIGHT += c_n_dot_l * d * fresnel * g * LIGHT_COLOR * ATTENUATION * SPECULAR_AMOUNT * transmission;
 		}
 	}
+	OPENRC_SUN_BLEND
 }

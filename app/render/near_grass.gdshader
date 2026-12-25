@@ -8,6 +8,7 @@ render_mode cull_disabled, world_vertex_coords;
 global uniform float sim_clock;
 #include "res://render/rotor/surface_wash.gdshaderinc"
 #include "res://render/world/dark_haze.gdshaderinc"
+#include "res://render/world/sun_blend.gdshaderinc"
 global uniform vec3 wind_vec;
 uniform vec3 haze_lin = vec3(0.584, 0.768, 0.846);
 uniform vec3 sun_dir = vec3(0.0, 0.707, 0.707);
@@ -80,4 +81,5 @@ void light() {
 	// The blades share the lawn's up normal; a low sun still lights them (render/grass_canopy.gdshaderinc).
 	float diffuse = (LIGHT_IS_DIRECTIONAL ? grass_canopy_nl(nl, nl, grass_canopy) : nl) * (1.0 / PI);
 	DIFFUSE_LIGHT += LIGHT_COLOR * diffuse * ATTENUATION * (LIGHT_IS_DIRECTIONAL && dot(LIGHT, mat3(VIEW_MATRIX) * sun_dir) > 0.9999 ? cloud_transmission : 1.0);
+	OPENRC_SUN_BLEND
 }

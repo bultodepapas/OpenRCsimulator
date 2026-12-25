@@ -1,0 +1,257 @@
+{
+	"materials": [
+		{
+			"ao_enabled": true,
+			"cull_mode": 2,
+			"metallic_texture_channel": 2,
+			"normal_enabled": true,
+			"roughness_texture_channel": 1,
+			"transparency": 2
+		},
+		{
+			"ao_enabled": true,
+			"cull_mode": 2,
+			"metallic_texture_channel": 2,
+			"normal_enabled": true,
+			"roughness_texture_channel": 1
+		},
+		{
+			"ao_enabled": true,
+			"metallic_texture_channel": 2,
+			"normal_enabled": true,
+			"roughness_texture_channel": 1
+		},
+		{
+			"backlight_enabled": true,
+			"clearcoat_enabled": true,
+			"vertex_color_use_as_albedo": true
+		},
+		{
+			"backlight_enabled": true,
+			"depth_draw_mode": 2,
+			"diffuse_mode": 2,
+			"specular_mode": 2,
+			"transparency": 1,
+			"vertex_color_use_as_albedo": true
+		},
+		{
+			"clearcoat_enabled": true,
+			"cull_mode": 2,
+			"normal_enabled": true,
+			"roughness_texture_channel": 4,
+			"texture_filter": 5,
+			"uv1_triplanar": true
+		},
+		{
+			"clearcoat_enabled": true,
+			"cull_mode": 2,
+			"normal_enabled": true,
+			"texture_filter": 5,
+			"uv1_triplanar": true
+		},
+		{
+			"clearcoat_enabled": true,
+			"cull_mode": 2
+		},
+		{
+			"cull_mode": 2,
+			"diffuse_mode": 1,
+			"specular_mode": 2,
+			"transparency": 1
+		},
+		{
+			"cull_mode": 2,
+			"emission_enabled": true
+		},
+		{
+			"cull_mode": 2,
+			"metallic_texture_channel": 2,
+			"normal_enabled": true,
+			"roughness_texture_channel": 1,
+			"transparency": 2
+		},
+		{
+			"cull_mode": 2,
+			"metallic_texture_channel": 2,
+			"normal_enabled": true,
+			"roughness_texture_channel": 1,
+			"transparency": 4
+		},
+		{
+			"cull_mode": 2,
+			"metallic_texture_channel": 2,
+			"normal_enabled": true,
+			"roughness_texture_channel": 1
+		},
+		{
+			"cull_mode": 2,
+			"normal_enabled": true,
+			"texture_filter": 5,
+			"uv1_triplanar": true
+		},
+		{
+			"cull_mode": 2,
+			"roughness_texture_channel": 4,
+			"texture_filter": 5,
+			"uv1_triplanar": true
+		},
+		{
+			"cull_mode": 2,
+			"texture_filter": 2
+		},
+		{
+			"cull_mode": 2,
+			"texture_filter": 5,
+			"uv1_triplanar": true
+		},
+		{
+			"cull_mode": 2,
+			"texture_filter": 5
+		},
+		{
+			"cull_mode": 2,
+			"texture_repeat": false,
+			"transparency": 2
+		},
+		{
+			"cull_mode": 2,
+			"transparency": 1,
+			"vertex_color_use_as_albedo": true
+		},
+		{
+			"cull_mode": 2,
+			"transparency": 1
+		},
+		{
+			"cull_mode": 2,
+			"transparency": 2,
+			"vertex_color_use_as_albedo": true
+		},
+		{
+			"cull_mode": 2,
+			"transparency": 2
+		},
+		{
+			"cull_mode": 2,
+			"transparency": 4
+		},
+		{
+			"cull_mode": 2,
+			"vertex_color_is_srgb": true,
+			"vertex_color_use_as_albedo": true
+		},
+		{
+			"cull_mode": 2,
+			"vertex_color_is_srgb": true
+		},
+		{
+			"cull_mode": 2,
+			"vertex_color_use_as_albedo": true
+		},
+		{
+			"cull_mode": 2
+		},
+		{
+			"depth_draw_mode": 2,
+			"transparency": 1,
+			"vertex_color_use_as_albedo": true
+		},
+		{
+			"emission_enabled": true,
+			"texture_filter": 1
+		},
+		{
+			"emission_enabled": true,
+			"texture_filter": 2
+		},
+		{
+			"emission_enabled": true
+		},
+		{
+			"grow": true,
+			"normal_enabled": true,
+			"uv1_triplanar": true
+		},
+		{
+			"normal_enabled": true,
+			"texture_filter": 5,
+			"texture_repeat": false
+		},
+		{
+			"normal_enabled": true,
+			"texture_filter": 5,
+			"uv1_triplanar": true
+		},
+		{
+			"normal_enabled": true,
+			"uv1_triplanar": true
+		},
+		{
+			"roughness_texture_channel": 4,
+			"texture_filter": 5,
+			"uv1_triplanar": true
+		},
+		{
+			"texture_filter": 5,
+			"texture_repeat": false
+		},
+		{
+			"texture_filter": 5,
+			"transparency": 1
+		},
+		{
+			"texture_filter": 5
+		},
+		{
+			"transparency": 1
+		},
+		{
+			"transparency": 4
+		},
+		{
+			"vertex_color_is_srgb": true,
+			"vertex_color_use_as_albedo": true
+		},
+		{
+			"vertex_color_use_as_albedo": true
+		},
+		{}
+	],
+	"shaders": [
+		"res://render/flag.gdshader",
+		"res://render/flightline_barrier.gdshader",
+		"res://render/flightline_barrier_foliage.gdshader",
+		"res://render/flightline_barrier_soil.gdshader",
+		"res://render/lake/bank.gdshader",
+		"res://render/lake/lily_pad.gdshader",
+		"res://render/landscape_upgrade/window_glow.gdshader",
+		"res://render/pilot_station.gdshader",
+		"res://render/treeline.gdshader",
+		"res://render/windsock_fabric.gdshader",
+		"res://render/windsock_support.gdshader",
+		"res://scenery/airfield_flower.gdshader",
+		"res://scenery/birds/sky_birds.gdshader",
+		"res://scenery/building_roofs.gdshader",
+		"res://scenery/club_hedge.gdshader",
+		"res://scenery/club_parked_paint.gdshader",
+		"res://scenery/club_parked_print.gdshader",
+		"res://scenery/club_stik_covering.gdshader",
+		"res://scenery/club_stik_hardware.gdshader",
+		"res://scenery/gravel.gdshader",
+		"res://scenery/imported_tree_wind_backlight_clamp.gdshader",
+		"res://scenery/imported_tree_wind_clamp.gdshader",
+		"res://scenery/imported_tree_wind_cull_back.gdshader",
+		"res://scenery/imported_vegetation_wind.gdshader",
+		"res://scenery/motion.gdshader",
+		"res://scenery/pavilion_finish.gdshader",
+		"res://scenery/pit_shelter_roof.gdshader",
+		"res://scenery/population_person.gdshader",
+		"res://scenery/woodland_floor.gdshader",
+		"res://scenery/woodland_shrub_cards.gdshader",
+		"res://vehicles/ground/track_bridge.gdshader",
+		"res://vehicles/ground/track_safety_paint.gdshader",
+		"res://vehicles/ground/track_tunnel.gdshader",
+		"res://vehicles/multirotor/race_gate.gdshader",
+		"res://vehicles/multirotor/race_plate.gdshader"
+	]
+}

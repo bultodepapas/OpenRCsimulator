@@ -51,8 +51,10 @@ static var _daylight: Daylight
 static var _daylight_key := Vector2i(-1, -1)
 
 
+## Whether the sky picture is the scattered one (daylight_column.gd). LGT-26: natural light uses it at low sun on every
+## renderer. The High setting Photographic daylight extends it to the whole day.
 static func _photographic() -> bool:
-	return HighGraphics.daylight != "off" and sky_experiment.is_empty()
+	return sky_experiment.is_empty() and (HighGraphics.daylight != "off" or natural_light())
 
 
 ## Let overcast profiles keep their diffuse illumination. At low elevation
@@ -61,27 +63,34 @@ static func _daylight_weight(lighting: Dictionary) -> float:
 	var weight := _column_weight(lighting)
 	if _appearance_enabled:
 		weight *= 1.0 - smoothstep(0.58, 1.0, cloud_cover()) * 0.85
+	if HighGraphics.daylight == "off": # the calibrated sky stays while the sun is higher
+		weight *= 1.0 - smoothstep(LOW_SUN_SKY.x, LOW_SUN_SKY.y, _light_elevation(lighting))
 	return weight
+
+
+## Sun heights in degrees between which the calibrated day sky takes over from the scattered low-sun sky.
+const LOW_SUN_SKY := Vector2(10.0, 24.0)
+
+
+## Elevation of the active light. frame_state interpolates it, while sun_elevation_deg only advances at 30 s boundaries.
+static func _light_elevation(lighting: Dictionary) -> float:
+	return float(state.light_elevation_deg) if _uses_flow_state(lighting) else float(parameters(lighting).sun_elevation_deg)
 
 
 ## Follow the physical sun across dawn and dusk even when the directional
 ## source switches to the moon or is clamped above the apparent horizon.
 static func _column_weight(lighting: Dictionary) -> float:
-	if _uses_flow_state(lighting):
-		# frame_state interpolates the active light. The ephemeris elevation
-		# stored in sun_elevation_deg only advances at 30 s boundaries.
-		if state.light_source != "sun":
-			return 0.0
-		return smoothstep(2.0, 6.0, float(state.light_elevation_deg))
-	return smoothstep(2.0, 6.0, float(parameters(lighting).sun_elevation_deg))
+	if _uses_flow_state(lighting) and state.light_source != "sun":
+		return 0.0
+	return smoothstep(2.0, 6.0, _light_elevation(lighting))
 
 
-## S3 daylight probe. Quantize the column only. The solar disc and shadows
-## retain the displayed direction. Night and Compatibility keep their owners.
+## The scattered sky of this sun height, or null. Quantize the column only. The solar disc and shadows
+## retain the displayed direction. Night keeps its owner.
 static func _column(lighting: Dictionary) -> Daylight:
 	if not _photographic() and (sky_experiment != "column" or not HighGraphics.active()):
 		return null
-	if _column_weight(lighting) <= 0.0:
+	if (_daylight_weight(lighting) if _photographic() else _column_weight(lighting)) <= 0.0:
 		return null
 	var mu := sun_direction(lighting).y
 	var key := Vector2i(roundi(mu * 512.0), roundi(visual_beta() * 1000000.0))
@@ -94,7 +103,15 @@ static func _column(lighting: Dictionary) -> Daylight:
 static func _column_scale(column: Daylight, lighting: Dictionary) -> float:
 	# The directional source represents the transmitted beam. Undo that
 	# attenuation once for the scattering integral above the observer.
-	return sun_linear(lighting).dot(Daylight.LUMA) / maxf(0.00001, column.sun_transmission.dot(Daylight.LUMA))
+	var beam := sun_linear(lighting).dot(Daylight.LUMA)
+	if natural_light(): # the picture was matched to the sun before LGT-21 gave it more of the light
+		beam *= (_photographic_sun(lighting) if _photographic() else 1.0) / SkyLight.SUN_GAIN
+	return beam / maxf(0.00001, column.sun_transmission.dot(Daylight.LUMA))
+
+
+## Photographic daylight's own gain on the sun, from before natural light. Its sky picture is still scaled with it.
+static func _photographic_sun(lighting: Dictionary) -> float:
+	return 1.0 + 0.36 * _daylight_weight(lighting)
 
 
 # L15d: one active flight environment, like ShaderClock. A global offset also reaches duplicated
@@ -301,9 +318,9 @@ static func _sky_level(lighting: Dictionary = {}, at: Dictionary = {}) -> float:
 
 
 ## LGT-22, LGT-21: whether the fill is the light of the drawn sky and the sun is in proportion to it. Photographic
-## daylight keeps its own balance until LGT-26 merges the two.
+## daylight then changes only the picture of the sky.
 static func natural_light() -> bool:
-	return SkyLight.enabled and not _photographic()
+	return SkyLight.enabled
 
 
 ## The selected card's factor on the sun or moon. LGT-23: under natural light it comes from the clouds, not from a number
@@ -725,8 +742,7 @@ static func _shadow_energy_source(lighting: Dictionary) -> Dictionary:
 
 
 static func _low_sun(lighting: Dictionary) -> float:
-	var elevation := float(state.light_elevation_deg) if _uses_flow_state(lighting) else float(parameters(lighting).sun_elevation_deg)
-	return 1.0 - smoothstep(8.0, 28.0, elevation)
+	return 1.0 - smoothstep(8.0, 28.0, _light_elevation(lighting))
 
 
 ## The column supplies the bright forward lobe above the horizon. Reserve
@@ -839,8 +855,8 @@ static func _refresh_shadow_lighting(native_enabled: bool) -> void:
 static func light_energy(lighting: Dictionary = {}) -> float:
 	var a: Dictionary = parameters(lighting)
 	var energy: float = state.light_energy if _uses_flow_state(lighting) else a.sun_energy
-	if _photographic():
-		energy *= 1.0 + 0.36 * _daylight_weight(lighting)
+	if _photographic() and not natural_light():
+		energy *= _photographic_sun(lighting)
 	return energy * shadow_compensation() * card_sun()
 
 
@@ -1190,9 +1206,9 @@ static func _finish_environment(env: Environment, lighting: Dictionary = {}) -> 
 		var daylight := float(state.sun_elevation_deg) > 0.0 if _uses_flow_state(lighting) else sun_direction(lighting).y > 0.0
 		HighGraphics.apply_shafts(env, daylight and engine_shadows and shadow_strength(lighting) > 0.0)
 	var photographic := _photographic()
-	if natural_light():
+	var natural := natural_light()
+	if natural:
 		_apply_natural_fill(env, lighting)
-		return
 	if not photographic and sky_experiment.is_empty() and not env.has_meta(&"rt_sky_trial"):
 		return
 	if env.sky == null:
@@ -1223,9 +1239,11 @@ static func _finish_environment(env: Environment, lighting: Dictionary = {}) -> 
 			env.ambient_light_sky_contribution = 1.0
 			if env.ambient_light_source == Environment.AMBIENT_SOURCE_SKY:
 				env.ambient_light_color = Color.BLACK
-			for key: StringName in [&"omit_solar_disc_in_ibl", &"field_hemisphere", &"field_radiance"]:
+			for key: StringName in [&"omit_solar_disc_in_ibl", &"field_hemisphere", &"field_radiance", &"field_weight"]:
 				mat.set_shader_parameter(key, null)
 			env.remove_meta(&"rt_sky_trial")
+			if natural:
+				_apply_natural_fill(env, lighting)
 		if not trial.is_empty():
 			env.set_meta(&"rt_sky_trial", trial)
 	if trial.is_empty():
@@ -1236,7 +1254,7 @@ static func _finish_environment(env: Environment, lighting: Dictionary = {}) -> 
 		if photographic:
 			# Preserve World.adapt's exposure and the selected tonemapper. Give
 			# sunlit paint and cloud edges more room in the ACES shoulder.
-			env.tonemap_white = lerpf(float(parameters(lighting).white), 1.48, weight)
+			env.tonemap_white = lerpf(float(parameters(lighting).white), 1.48, weight if HighGraphics.daylight != "off" else 0.0)
 			_set_sky_uniform_if_changed(mat, &"daylight_relief", weight)
 			env.ssil_enabled = HighGraphics.daylight == "bounce" and weight > 0.0
 			if env.ssil_enabled:
@@ -1245,14 +1263,17 @@ static func _finish_environment(env: Environment, lighting: Dictionary = {}) -> 
 				env.ssil_sharpness = 0.8
 				env.ssil_normal_rejection = 1.0
 		_set_sky_uniform_if_changed(mat, &"column_weight", weight)
+		if not natural:
+			_set_sky_uniform_if_changed(mat, &"field_weight", weight)
 		if column == null:
 			if env.has_meta(&"rt_column_ambient"):
 				env.remove_meta(&"rt_column_ambient")
 			# The ambient source was restored by the owning environment update.
 			env.ambient_light_sky_contribution = 1.0
 			_set_sky_uniform_if_changed(mat, &"column_scale", 0.0)
-			_set_sky_uniform_if_changed(mat, &"field_hemisphere", false)
-			_set_sky_uniform_if_changed(mat, &"omit_solar_disc_in_ibl", false)
+			if not natural:
+				_set_sky_uniform_if_changed(mat, &"field_hemisphere", false)
+				_set_sky_uniform_if_changed(mat, &"omit_solar_disc_in_ibl", false)
 			return
 		if mat.get_meta("daylight_key", Vector2i(-1, -1)) != _daylight_key:
 			var texture := mat.get_shader_parameter("column_view") as ImageTexture
@@ -1266,6 +1287,8 @@ static func _finish_environment(env: Environment, lighting: Dictionary = {}) -> 
 		env.fog_light_color = Color(haze.x, haze.y, haze.z).linear_to_srgb()
 		env.fog_light_energy = 1.0
 		_set_sky_uniform_if_changed(mat, &"haze_lin", haze)
+	if natural: # its fill already reads the sky that is drawn
+		return
 	var sky := sky_ambient_linear(lighting)
 	# stock-* isolates reflection and disc changes with the resolved ambient
 	# policy intact, including fixed daylight's sky and flowing colour fill.

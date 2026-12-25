@@ -127,7 +127,7 @@ Test hard shadows first. Check light direction, depth precision and thin parts b
 
 **Projected cues now.** The [mask](../../app/render/projected_shadow_mask.gdshader) stores the lowest blocker within ±2 m of the visual root. Its [13-sample receiver](../../app/render/projected_shadow_receiver.gdshader) is tight at contact and reaches full blur by 45 cm of clearance. This is an artistic approximation. Projected vehicle and field cues lose contrast under cloud.
 
-**Cloud shade on stock paint (S09).** With `OPENRC_NATURAL_LIGHT=on`, stock paint, buildings and trees receive the shade of the ground under them ([how](../LIGHTING.md#cloud-shade-on-every-surface)). In the default light they do not. Two approaches were tried before:
+**Cloud shade on stock paint (S09).** Stock paint, buildings and trees receive the shade of the ground under them ([how](../LIGHTING.md#cloud-shade-on-every-surface)). Two approaches were tried before:
 
 - *A second directional light* separated by render layers changed native shadows even at full transmission (21,150 pixels by more than four levels in a fixed 1080p Forward+ comparison). Keep one light.
 - *An opt-in wing film* on the Classic Red Stik: `OPENRC_STIK_CLOUD_FILM=1`, Club, fixed daylight, Fair-Weather Cumulus, Cloud shadows On, Hard softness, ray tracing off. The [film](../../app/render/weather/stik_cloud_film.gd) and [shader](../../app/render/weather/stik_cloud_film.gdshader) apply transmission to direct light only. They approximate stock shading and assume a single sun. Forward+ High with its extended sun keeps the stock material.

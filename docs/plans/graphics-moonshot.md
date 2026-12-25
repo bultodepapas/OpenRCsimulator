@@ -10,9 +10,9 @@ Background: [daylight study](../research/moonshot/daylight-2026-12-21.md) · [fr
 
 | Phase | In the code today | Open |
 | --- | --- | --- |
-| 1. Daylight and image quality ([dynamic lighting plan](dynamic-lighting.md), Phases A and B) | [Photographic daylight](../VISUAL-QUALITY-PLAN.md#photographic-daylight) on High: Off (default), On, On + bounce ([profile](../../app/render/high_graphics_profile.gd)) | A visible gain at normal screen size with bounce off and on, a separate Workshop check, and night, weather and readability preserved |
+| 1. Daylight and image quality ([dynamic lighting plan](dynamic-lighting.md), Phases A and B) | [Natural light](../LIGHTING.md#natural-light) on every renderer. [Photographic daylight](../VISUAL-QUALITY-PLAN.md#photographic-daylight) on High extends the scattered sky to the whole day: Off (default), On, On + bounce ([profile](../../app/render/high_graphics_profile.gd)) | A visible gain at normal screen size with bounce off and on, a separate Workshop check, and night, weather and readability preserved |
 | 2. Terrain and vegetation from wheel height to altitude | [Ultra ground detail](grass-quality.md#ground-detail) as an option; Full is the default | Compare Ultra with Full on the strip, the dirt circuit, in FPV and above the valley. Extend mowing and regional colour without changing the contact map |
-| 3. Moving light and contact | [Opt-in cloud shade on the Stik wing](#the-stretch-goal--fly-through-a-sunbreak); cloud shade on the ground | Follow one sunbreak across sky, land, structures and vehicles, including a helicopter approach and a truck leaving cover |
+| 3. Moving light and contact | [One cloud edge](../LIGHTING.md#cloud-shade-on-every-surface) across field, trees, buildings and vehicles; soft contact under vehicles | Follow one sunbreak across sky, land, structures and vehicles, including a helicopter approach and a truck leaving cover |
 | 4. Materials and interaction | [Opt-in runway reflections](../VISUAL-QUALITY-PLAN.md#runway-reflections); rotor and propeller wash on Ultra | The same film, paint, glass, metal, water and rubber in every view; then dust, wakes and vegetation driven by accepted motion |
 
 ## What the pilot should see

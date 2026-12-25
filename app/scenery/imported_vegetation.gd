@@ -41,9 +41,11 @@ const FOLIAGE_ALPHA_MAX_MIP := 6.0
 # L8a-R2: every LandscapeLab GLB authors roughnessFactor 0.5 (with metallicFactor 0.5, reset below)
 # on its leaves. Glossy leaf cards in every orientation mirrored the sky: 3D crowns rendered
 # grey-blue (Quercus blue/green 0.78) against their yellow-green leaf textures (0.43). A roughness
-# sweep in the club and field views chose 0.85; specular keeps the dielectric 0.5. Bark keeps its
-# authored roughness texture.
+# sweep in the club and field views chose 0.85. Bark keeps its authored roughness texture.
 const LANDSCAPELAB_FOLIAGE_ROUGHNESS := 0.85
+# LGT-26: a leaf card is flat, so against a low sun the dielectric 0.5 mirrored it at full strength in half the crown and
+# turned the tree cream. Real leaves curl and shade each other. Below 0.5 the engine lowers the grazing highlight too.
+const LANDSCAPELAB_FOLIAGE_SPECULAR := 0.2
 # L8a-R4: restrained neutral backlight on the existing Fagus leaves only. The renderer
 # multiplies diffuse/backlight by the original albedo, retaining its leaf/vein color.
 # This authored appearance value is not a measured leaf-thickness/transmission law.
@@ -686,6 +688,7 @@ static func _part(
 			(material as StandardMaterial3D).metallic = 0.0
 			if (material as StandardMaterial3D).transparency == BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR:
 				(material as StandardMaterial3D).roughness = LANDSCAPELAB_FOLIAGE_ROUGHNESS
+				(material as StandardMaterial3D).metallic_specular = LANDSCAPELAB_FOLIAGE_SPECULAR
 				if str(asset.get("id", "")) == "landscapelab_fagus":
 					if OS.get_environment("OPENRC_RT_LEAVES") == "fagus":
 						(material as StandardMaterial3D).roughness = 0.72

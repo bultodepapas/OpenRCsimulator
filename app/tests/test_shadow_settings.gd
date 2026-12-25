@@ -249,13 +249,13 @@ func _test_lighting_compensation() -> void:
 	Atmosphere.engine_shadows = true
 	# These lights retain their own flow snapshot even if another world becomes active.
 	Atmosphere.state = {"light_energy": 0.37, "light_color": Color(0.7, 0.6, 0.5),
-		"light_dir": Vector3.UP, "shadow_strength": 1.0}
+		"light_dir": Vector3.UP, "shadow_strength": 1.0, "light_source": "sun", "light_elevation_deg": 90.0}
 	var retained := DirectionalLight3D.new()
 	holder.add_child(retained)
 	Atmosphere.update_sun(retained)
 	var retained_baseline := retained.light_energy
 	Atmosphere.state = {"light_energy": 1.7, "light_color": Color.WHITE,
-		"light_dir": Vector3.UP, "shadow_strength": 1.0}
+		"light_dir": Vector3.UP, "shadow_strength": 1.0, "light_source": "sun", "light_elevation_deg": 90.0}
 	Settings.apply({"shadow_technique": "projected"})
 	Atmosphere.state = {}
 	var fresh_a := _lighting_fixture(holder, first)

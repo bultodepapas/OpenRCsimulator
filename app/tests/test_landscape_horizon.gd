@@ -110,7 +110,7 @@ func _run() -> void:
 	var nodes_before: int = _descendant_count(flow_holder)
 	var initial_haze: Vector3 = flow_material.get_shader_parameter("haze_lin")
 	var initial_sun: Vector3 = flow_material.get_shader_parameter("sun_dir")
-	_check("flow starts with active sky haze", _vector_close(initial_haze, Atmosphere.state.haze_lin))
+	_check("flow starts with active sky haze", _vector_close(initial_haze, Atmosphere.visual_haze_linear()))
 	_check("flow starts with active sun direction", _vector_close(initial_sun, Atmosphere.state.light_dir))
 	_check("flow advances to a new sky step", World.flow_to(300.0))
 	_check("flow materially changes haze and sun direction",
@@ -118,7 +118,7 @@ func _run() -> void:
 		and not _vector_close(flow_material.get_shader_parameter("sun_dir"), initial_sun, 1e-6))
 	_check("flow applies current state to the existing material",
 		flow_material.get_instance_id() == material_id
-		and _vector_close(flow_material.get_shader_parameter("haze_lin"), Atmosphere.state.haze_lin)
+		and _vector_close(flow_material.get_shader_parameter("haze_lin"), Atmosphere.visual_haze_linear())
 		and _vector_close(flow_material.get_shader_parameter("sun_dir"), Atmosphere.state.light_dir)
 		and _vector_close(flow_material.get_shader_parameter("lobe_lin"), Atmosphere.state.lobe_lin))
 	_check("flow keeps the ridge mesh resources unchanged",

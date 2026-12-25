@@ -16,6 +16,7 @@ uniform float beta = 0.00017;
 // Data texture (not sRGB); no displacement, parallax or per-frame terrain work.
 #include "res://render/cloud_sunlight.gdshaderinc"
 #include "res://render/world/dark_haze.gdshaderinc"
+#include "res://render/world/sun_blend.gdshaderinc"
 
 uniform sampler2D relief : filter_linear_mipmap_anisotropic, repeat_disable;
 // LU-16-R2: offline habitat classification + two shared CC0 photographic tiles.
@@ -89,4 +90,5 @@ void fragment() {
 void light() {
 	DIFFUSE_LIGHT += LIGHT_COLOR * max(dot(NORMAL, LIGHT), 0.0) * (1.0 / PI) * ATTENUATION
 		* (LIGHT_IS_DIRECTIONAL && dot(LIGHT, mat3(VIEW_MATRIX) * sun_dir) > 0.9999 ? cloud_transmission : 1.0);
+	OPENRC_SUN_BLEND
 }

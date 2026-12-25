@@ -2287,7 +2287,7 @@
     "app/render/tree_wind.gdshaderinc": "cd5a5ddec7306b45144cbffa1e32db9bf0ef085063731d5fddca0e2783a5bb85",
     "app/render/treeline.gd": "2d58c52fb56d68291f492ba5ec320299a0a3779b0941a2ab4f9b589e31ae2aa9",
     "app/scenery/imported_hedge.gd": "17e433bc6149f753aafdb848ef8b3c500e2304a5d7e6c5730b035aea7f1cb140",
-    "app/scenery/imported_vegetation.gd": "ea735ed2e8775168bcf9bde5f5a5d4c3110919eff6487f562a9278a76a3e56d5",
+    "app/scenery/imported_vegetation.gd": "c716e5613f856b4d2e0a1219db35683125e5e93bf1c1ed3b4a34ae6278e0e140",
     "app/scenery/models.gd": "72daff888627ac0839246777fb2aec49ef33a0a4403cd1ae4fa6ba0c49f4f703",
     "app/scenery/palette.gd": "b29470d48c2258544df0a2c4c9b41acaa240e4591042199e1c2056f035efd0da",
     "app/scenery/prefabs.gd": "2da612f984852d8c8ab69892ff06da753129d3d7a2decf3dd7987c15575d8168",

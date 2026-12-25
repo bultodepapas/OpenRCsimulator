@@ -199,6 +199,8 @@ The headings below preserve incoming links. Each opens its authoritative subject
 
 ### [Start graphics from the active GPU and keep manual choices](decisions/graphics-policy.md#start-graphics-from-the-active-gpu-and-keep-manual-choices)
 
+### [Natural light is the default](decisions/graphics-policy.md#natural-light-is-the-default)
+
 ### [V2 — Bind the shooting package to one explicit revision](decisions/trailer.md#v2--bind-the-shooting-package-to-one-explicit-revision)
 
 ### [The accident ledger samples gear support once per frame](decisions/damage.md#the-accident-ledger-samples-gear-support-once-per-frame)

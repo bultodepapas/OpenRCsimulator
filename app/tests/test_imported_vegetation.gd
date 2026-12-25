@@ -152,6 +152,9 @@ func _test_catalog_and_parts() -> void:
 					and is_equal_approx(effective.roughness,
 						ImportedVegetation.LANDSCAPELAB_FOLIAGE_ROUGHNESS if foliage else original.roughness)
 					and original.roughness_texture == effective.roughness_texture)
+				_check("%s %s: only leaves lose their grazing mirror (LGT-26)" % [asset_id, "foliage" if foliage else "bark"],
+					effective != null and is_equal_approx(effective.metallic_specular,
+						ImportedVegetation.LANDSCAPELAB_FOLIAGE_SPECULAR if foliage else original.metallic_specular))
 
 
 func _test_fit_and_aliases() -> void:

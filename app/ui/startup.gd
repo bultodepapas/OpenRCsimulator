@@ -7,6 +7,7 @@ const APP_SCENE := "res://app_root.tscn"
 const Intro := preload("res://ui/brand_intro.gd")
 const SceneLoad := preload("res://ui/flight_scene_load.gd")
 const GraphicsPreparation := preload("res://render/graphics_preparation.gd")
+const CloudShadePrimer := preload("res://render/world/cloud_shade_primer.gd")
 ## UI-28-R5: the staged first Home reports these top-level stages in order (World.build_staged, then
 ## the aircraft). The bar position counts completed milestones: the shell scene load and each stage;
 ## Home ready fills it. Other stage names are sub-stages and only advance within the current segment.
@@ -132,6 +133,7 @@ func _ready() -> void:
 	await _presentation_frame()
 	if _closing or not is_inside_tree():
 		return
+	CloudShadePrimer.start(get_tree()) # LGT-26: before the first model
 	# Reuse the dedicated ordinary-load owner: WorkerThreadPool nested script
 	# preloads can leak count-zero LoadTokens on the pinned engine, even after get.
 	_scene_job = _new_startup_scene_load()

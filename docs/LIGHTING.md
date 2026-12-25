@@ -53,29 +53,38 @@ Every airplane, helicopter, multirotor, airship and truck session builds its out
 4. [world.gd](../app/render/world/world.gd) adapts exposure to the current view and publishes it to shaders as `world_exposure`.
 5. Each lamp owner sets its own lights. See [local lights](#local-lights).
 
-## Natural light (not the default yet)
+<a id="natural-light-not-the-default-yet"></a>
 
-`OPENRC_NATURAL_LIGHT=on` starts the game with the daylight that [Phase B](plans/dynamic-lighting.md#phase-b--believable-daylight) is building. The rest of this page describes the default light. With the switch on:
+## Natural light
 
-| Subject | What changes |
+The default daylight since [LGT-26](plans/dynamic-lighting.md#b3--final-look), on every renderer. `OPENRC_NATURAL_LIGHT=off` starts the game with the light before it, for one release: for comparison, and in case a graphics driver has trouble. The switch is read once at startup. It does not bring back faults that the old light also had: the [sum of sun and sky](#sun-and-sky-on-compatibility) is part of the new light, but the repaired lake, reflections, night haze and leaf highlights stay with both.
+
+| Subject | How it works |
 | --- | --- |
 | Light from the sky | Calculated from the sky that is drawn: zenith, haze, glow and cloud decks. High and Mobile read it by direction, and the lower half is the sunlit field, so a belly gets the light that the ground returns. Compatibility gets the same amount as one flat colour |
-| Sun | 1.56 times stronger, so level ground at noon keeps about the same total. Sunlit ground is about four times as bright as its shadow |
+| Sun | By day, sunlit ground is about four times as bright as its shadow |
+| Sky at low sun | A [scattered sky](../app/render/weather/daylight_column.gd): orange around a visible disc, blue away from it. Full with the sun between 6° and 10°. Above, the calibrated Day sky takes over by 24°; below, the twilight table by 2°. The High setting [Photographic daylight](VISUAL-QUALITY-PLAN.md#photographic-daylight) keeps it all day |
 | Clouds | Closed decks take away the sun and its shadow. Fixed Day adapts its exposure to a heavy card. Single clouds shade [everything in their way](#cloud-shade-on-every-surface), and a solid cloud takes 90% of the sun |
 | Contact | A soft patch of missing sky light under vehicles, people, cars and parked aircraft, on every renderer |
-| Reflections | Bare metal and gloss mirror the sky at every clock time on every renderer. On Compatibility they fade out as the sun sets and are gone at −4° |
-| Exposure and tone curve | A slightly darker field at golden hour. ACES until the sun is 6° below the horizon, then AgX, for held and flowing time |
+| Reflections | Bare metal and gloss mirror the sky at every clock time on every renderer |
 
-[sky_light.gd](../app/render/world/sky_light.gd) holds the sky's light, [contact_patch.gd](../app/render/contact_patch.gd) the contact. [Results and pictures](research/dynamic-lighting/phase-b-2026-12-24.md)
+[sky_light.gd](../app/render/world/sky_light.gd) holds the sky's light, [contact_patch.gd](../app/render/contact_patch.gd) the contact. Results and pictures: [how it was built](research/dynamic-lighting/phase-b-2026-12-24.md) · [how it became the default](research/dynamic-lighting/natural-light-default-2026-12-25.md)
+
+### Sun and sky on Compatibility
+
+The engine draws a sun that casts shadows in a second pass and adds it to the picture after the tone curve ([Godot #90259](https://github.com/godotengine/godot/issues/90259)). Half a white plus half a white then make much more than white: sunlit grass came out up to twice as bright as on High, and white film burned out.
+
+[sun_blend.gdshaderinc](../app/render/world/sun_blend.gdshaderinc) gives the sun only what is missing between the surface in sky light and the correct sum. [cloud_shade.gd](../app/render/world/cloud_shade.gd) sends its values before each draw. Every lit surface gets it with the cloud shade, and so does a shader with its own `light()`, such as smoke. **Only a `light()` that leaves early with `return`, or that already reads the clouds, must end with `OPENRC_SUN_BLEND` itself.** [test_sun_blend.gd](../app/tests/test_sun_blend.gd) compares the result with the engine's own correct sum, which it draws without shadows.
 
 ### Cloud shade on every surface
 
 One cloud edge crosses grass, trees, roofs, people and wing together. Only the sun or moon is shaded; lamps, sky fill, reflections and glow stay.
 
-Godot has no input for this, so [cloud_shade.gd](../app/render/world/cloud_shade.gd) adds a `light()` with the cloud lookup to the renderer's own copy of each lit shader. Materials and shader files stay as they are, and new objects are found when they enter the scene. The values come from the ground material just before each draw.
+Godot has no input for this, so [cloud_shade_shaders.gd](../app/render/world/cloud_shade_shaders.gd) adds a `light()` with the cloud lookup to the renderer's own copy of each lit shader. Materials and shader files stay as they are. [cloud_shade.gd](../app/render/world/cloud_shade.gd) finds new objects and particle meshes when they enter the scene, and takes the values from the ground material just before each draw.
 
 - **A new lit shader or `StandardMaterial3D` needs no code.** The added `light()` repeats the engine's surface model: Lambert or Burley diffuse, highlights, backlight and clear coat.
 - **Left alone:** unshaded shaders, shaders with a `light()` of their own, and materials with rim, anisotropy, subsurface light, toon or per-vertex shading. Give a shader with its own `light()` the [ground's lookup](../app/render/cloud_sunlight.gdshaderinc).
+- **The first start does not wait for it.** Shaders in a [known list](../app/data/gpu/cloud_shade_shaders.json) get their longer text during the brand intro, before anything has drawn them ([cloud_shade_primer.gd](../app/render/world/cloud_shade_primer.gd)). A shader that is not in the list still works, but the graphics driver compiles it twice. After adding many shaders, [record the list again](tools/graphics.md#lighting-reference-set).
 - **After an engine update, or after adding a lit shader,** run the [surface check](tools/graphics.md#lighting-reference-set). It draws every lit shader with the engine's model and with ours, and fails if they differ.
 - **Settings → Cloud shadows: Off** removes it, like the shade on the ground.
 
@@ -95,7 +104,7 @@ Every lamp follows it, through one [table](#lamp-table).
 
 ## Exposure and tone curve
 
-**Exposure (Field World sky only).** The game calculates the light on level ground, then looks up how bright a grey card should be in that light (`METER_TABLE` in [sky_state.gd](../app/render/world/sky_state.gd)). The card gets darker with the light, so night stays darker than day. The same amount of light can come from dusk or from floods, and a floodlit field should look brighter, so lamp light has its own row set (`METER_LAMP_TABLE`), mixed in by its share. A second rule keeps the brightest band of the sky below 2.6 on screen (`METER_SKY_MAX`). It is a guard: no stock card reaches it today. The view adapts to brighter light at 2.0 per second and to darker light at 0.35 per second.
+**Exposure (Field World sky only).** The game calculates the light on level ground, then looks up how bright a grey card should be in that light (`METER_TABLE` in [sky_state.gd](../app/render/world/sky_state.gd)). The card gets darker with the light, so night stays darker than day. A low sun lights a band of the sky far brighter than the ground; then the field is held darker, to keep the sunset (`METER_TABLE_NATURAL`). A closed deck has no such band, so a storm at noon stays readable. The same amount of light can come from dusk or from floods, and a floodlit field should look brighter, so lamp light has its own row set (`METER_LAMP_TABLE`), mixed in by its share. A second rule keeps the brightest band of the sky below 2.1 on screen (`METER_SKY_MAX_NATURAL`). It is a guard: no stock card reaches it today. The view adapts to brighter light at 2.0 per second and to darker light at 0.35 per second.
 
 - It **sees** the sky, the sun or moon on the ground, how much the selected sky card dims them, and the runway floods on the aircraft and on the ground in the picture.
 - It **does not see** lamps on aircraft or vehicles, shelter and clubhouse lamps, the race ground, the campfire, crash fire, strobes, lightning or the moving shade of single clouds. Most of these would make the whole picture jump. [Reasons and measurements](research/dynamic-lighting/exposure-2026-12-23.md#the-rule)
@@ -104,7 +113,7 @@ Pass the camera to `World.adapt()` in a new view. Without it, only the light at 
 
 Exposure is calculated, not measured from the image. Godot's automatic exposure works only on Forward+ and averages the whole screen, so it is not used.
 
-**Tone curve (Field World sky).** A held time uses ACES down to a sun elevation of −1° and AgX below it. A flowing time picks one curve at the start and keeps it: AgX if it starts below 10°. So Golden hour uses ACES while Evening, which starts with the same sun, uses AgX. ACES was chosen in a daylight readability sweep; AgX keeps detail in the dark and rolls off bright lamps. [Decision and open test](decisions/graphics-policy.md#ray-traced-realism-adds-light)
+**Tone curve (Field World sky).** ACES until the sun is 6° below the horizon, AgX after it, for held and flowing time. ACES was chosen in a daylight readability sweep; AgX keeps detail in the dark and rolls off bright lamps. [Decision](decisions/graphics-policy.md#ray-traced-realism-adds-light)
 
 **Glow** is off in every activity.
 
@@ -121,6 +130,7 @@ The picture stays the same only if **every** light uses the factor:
 | Unshaded shaders | `encode_for_engine()` in [engine_srgb.gdshaderinc](../app/render/world/engine_srgb.gdshaderinc) |
 | Shaded shaders that glow | `encode_lit_for_engine()` in the same file. Using the other one applies the factor twice |
 | Shaded shaders that read the scene image | Multiply the sample by `EXPOSURE` |
+| Shaders that write haze to `FOG` | `haze_fog()` in [dark_haze.gdshaderinc](../app/render/world/dark_haze.gdshaderinc). The engine does not scale a custom `FOG` |
 
 Mobile also keeps the sky's light map in 10 bits, which is too coarse at night. There the fill fades to the flat ambient colour, which holds the same light without its direction.
 
@@ -128,25 +138,23 @@ After adding a shader that makes its own light, run the [stored-light check](too
 
 ## Ambient light and reflections
 
-| Renderer | Classic sky, on fixed Day | Field World sky, and every other sky card |
+| Renderer | Fill | Reflections |
 | --- | --- | --- |
-| Compatibility and Mobile | Light from the sky's own cubemap | One flat colour from every direction. Sky reflections are also off at Field World times |
-| Forward+ (High) | Light from the sky's own cubemap | One flat colour; sky reflections stay on |
-| High with [Photographic daylight](VISUAL-QUALITY-PLAN.md#photographic-daylight) | 56% sky by direction, 44% fill colour, plus light returned by neutral ground | The same with the sun above 6°, fading out by 2°. Weaker under heavy cloud |
+| Compatibility | The sky's light as one flat colour. Its sky map has too few steps for more | The sky, at every hour |
+| Mobile | By direction, from the sky's map. At night it fades to the flat colour | The sky, at every hour |
+| Forward+ (High) | By direction, from the sky's map. Ambient occlusion in corners | The sky, at every hour |
 
-A flat colour lights the belly and the back of an aircraft equally, so shapes lose depth.
+Compatibility needs two corrections for its reflections. It applies exposure to the sky map twice, which [stored_light.gd](../app/render/world/stored_light.gd) undoes. It also dims reflections by the raw level of ambient light, which is near zero after sunset, so lit surfaces turn that off (`specular_occlusion_disabled`).
 
-With [natural light](#natural-light-not-the-default-yet), Mobile and High read the fill by direction, and metal mirrors the sky on every renderer.
-
-**The club lake** mirrors its surroundings through a reflection probe, except on Mobile. There the engine doubles a probe's light, and the night factor would apply twice. The lake mirrors the sky map instead, or the haze at Field World times ([lake_reflection.gd](../app/render/lake/lake_reflection.gd)).
+**The club lake** mirrors its surroundings through a reflection probe on High only. Compatibility applies exposure to a probe twice, and Mobile applies the night factor twice. There the lake mirrors the sky, without the bank and trees ([lake_reflection.gd](../app/render/lake/lake_reflection.gd)).
 
 Reflections come from the sky only. Trials for the runway and the lake are off by default. [Runway trial](VISUAL-QUALITY-PLAN.md#runway-reflections)
 
 ## Shadows, clouds and air
 
-- **Sun and moon shadows.** One directional light follows whichever is brighter. Moon shadows fade as the moon's share of the light falls. Sun shadows stay full until the disc sets. Neither reads cloud cover, so an overcast sky still casts a firm shadow. [Shadow settings and work](plans/shadows.md)
+- **Sun and moon shadows.** One directional light follows whichever is brighter. Moon shadows fade as the moon's share of the light falls. Sun shadows stay full until the disc sets. A closed cloud deck takes both away. [Shadow settings and work](plans/shadows.md)
 - **Shadows drawn on the ground** (projected, baked and the pilot's cue) use the true direction of the sun but keep it at 12° or higher, because a flat patch cannot stretch without end. Real shadow maps use the true height. The baked shadows of scenery follow a flowing sun: their strength changes at once, their shape two ground cells at each sky step.
-- **Cloud shade** moves across terrain, grass, distant ridges, projected shadows and lake water. The race ground, lake bank, buildings, trees, people and vehicles receive it only with [natural light](#cloud-shade-on-every-surface), or in a Stik wing trial. [Cloud motion](plans/sky-clouds-weather.md#cloud-transport-and-restore)
+- **Cloud shade** moves across terrain, water, plants, buildings, people and vehicles together. [How](#cloud-shade-on-every-surface). [Cloud motion](plans/sky-clouds-weather.md#cloud-transport-and-restore)
 - **Haze** has one base colour, matched to the horizon. The terrain, grass, ridge and water shaders warm it toward the sun; the engine fog on trees, buildings and vehicles does so only on fixed Day. Haze does not change colour with distance or thin out with height.
 - **Dark haze on Compatibility.** The engine packs `FOG` into 16-bit floats before exposure and loses a colour channel below 0.000061. Our six haze shaders therefore send dark haze through `EMISSION`, at full precision, with `haze_fog()` in [dark_haze.gdshaderinc](../app/render/world/dark_haze.gdshaderinc). Use it in every new shader that writes `FOG`. Ordinary materials still use the packed engine fog.
 - **Lightning** is one shadowless directional light, tied to the storm's own schedule. Reduced and Off flash settings are always respected. [Storms](plans/sky-clouds-weather.md#distant-and-electrical-storms)
@@ -218,7 +226,8 @@ The shader functions are in [steady_glow.gdshaderinc](../app/render/world/steady
 | | Compatibility (Standard) | Mobile (Apple Standard) | Forward+ (High) |
 | --- | --- | --- | --- |
 | Lights per mesh | 16 omni + 16 spot | 8 omni + 8 spot. At night this [drops the threshold stakes' pools](research/dynamic-lighting/exposure-2026-12-23.md#stake-pools-that-mobile-drops) beside an aircraft | 512 clustered elements in view |
-| Sky reflections at Field World times | Off | Off | On |
+| Fill by direction | No, one flat colour | Yes | Yes |
+| Lake mirrors the bank and trees | No | No | Yes |
 | Ambient occlusion | Off | Not available in the engine | On, with multiple bounces |
 | Soft sun shadow edges (PCSS) | No | No | On |
 | Screen-space bounce light | No | No | Option |

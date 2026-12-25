@@ -2,6 +2,7 @@
 shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
 #include "res://render/cloud_sunlight.gdshaderinc"
+#include "res://render/world/sun_blend.gdshaderinc"
 
 uniform sampler2D film : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D relief : hint_normal, filter_linear_mipmap_anisotropic, repeat_disable;
@@ -53,4 +54,5 @@ void light() {
 		DIFFUSE_LIGHT += incident * diffuse;
 		SPECULAR_LIGHT += incident * lobe * lobe * visibility * reflectance * SPECULAR_AMOUNT;
 	}
+	OPENRC_SUN_BLEND
 }

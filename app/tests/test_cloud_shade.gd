@@ -4,6 +4,7 @@
 extends SceneTree
 
 const CloudShade := preload("res://render/world/cloud_shade.gd")
+const Shaders := preload("res://render/world/cloud_shade_shaders.gd")
 const SkyLight := preload("res://render/world/sky_light.gd")
 const Atmosphere := preload("res://render/atmosphere.gd")
 const SkyCards := preload("res://environment/sky_appearance_config.gd")
@@ -22,13 +23,15 @@ func _initialize() -> void:
 func _go() -> void:
 	create_timer(60.0).timeout.connect(quit.bind(3))
 	ShaderClock.register()
-	CloudShade.register()
+	Shaders.register()
 	var renderer := DisplayServer.get_name() != "headless"
 	if not renderer:
 		for key: String in ["", "OPENRC_SHADE_BURLEY", "OPENRC_SHADE_COAT OPENRC_SHADE_BURLEY"]:
-			CloudShade._endings[key] = "float openrc_cloud_shade() { return 1.0; }\nvoid light() { float os_%s; }" \
+			Shaders._endings[key] = "float openrc_cloud_shade() { return 1.0; }\nvoid light() { float os_%s; }" \
 				% ("edge" if "BURLEY" in key else "none")
+		Shaders._endings[Shaders.SUM] = "vec3 openrc_sun_share() { return vec3(1.0); }\nvoid light() {\n\tfloat os_sum;\n}"
 	_test_text()
+	_test_known()
 	_test_values()
 	_test_two_worlds()
 	if renderer:
@@ -48,7 +51,7 @@ func _check(what: String, good: bool, detail := "") -> void:
 
 func _test_text() -> void:
 	var plain := "shader_type spatial;\nrender_mode diffuse_burley;\nvarying vec3 point;\nvoid fragment() {\n\tif (UV.x > 0.5) { ALBEDO = vec3(1.0); }\n}\nfloat after() { return 1.0; }"
-	var out := CloudShade.shaded(plain)
+	var out := Shaders.shaded(plain)
 	var code: String = out.get("code", "")
 	_check("a plain surface is shaded", code.contains("void light()") and code.count("void fragment()") == 1)
 	_check("the position is stored inside fragment()", code.find("openrc_shade_point = ") > code.find("ALBEDO = vec3(1.0); }")
@@ -56,22 +59,55 @@ func _test_text() -> void:
 	_check("the functions come before the shader's own names", code.find("float openrc_cloud_shade") < code.find("varying vec3 point;"))
 	_check("no preprocessor line or include mark is left", not code.contains("#") and not code.contains("@@"))
 	_check("Burley only when the shader asks for it", code.contains("os_edge")
-		and not CloudShade.shaded(plain.replace("render_mode diffuse_burley;", "")).code.contains("os_edge"))
-	_check("a second pass changes nothing", CloudShade.shaded(code).get("why") == "own light()")
-	_check("clear coat is stored", CloudShade.shaded(plain.replace("ALBEDO = vec3(1.0);", "CLEARCOAT = 1.0;")).code.contains("openrc_shade_coat ="))
+		and not Shaders.shaded(plain.replace("render_mode diffuse_burley;", "")).code.contains("os_edge"))
+	_check("a second pass changes nothing", Shaders.shaded(code).get("why") == "own light()")
+	_check("clear coat is stored", Shaders.shaded(plain.replace("ALBEDO = vec3(1.0);", "CLEARCOAT = 1.0;")).code.contains("openrc_shade_coat ="))
+	# LGT-45: Compatibility alone would turn metal black in the dusk. The other renderers keep the engine's rule.
+	var raw_ambient := RenderingServer.get_current_rendering_method() == "gl_compatibility"
+	for modes: String in ["render_mode diffuse_burley;", ""]:
+		var text: String = Shaders.shaded(plain.replace("render_mode diffuse_burley;", modes)).code
+		_check("reflections in the dusk (%s)" % modes, text.contains("specular_occlusion_disabled") == raw_ambient \
+			and text.count("render_mode") == int(raw_ambient or modes != "") and text.find("openrc_shade_point = ") < text.find("float after()"), text)
 	for row: Array in [
 		["unshaded", plain.replace("diffuse_burley", "unshaded")],
 		["vertex_lighting", plain.replace("diffuse_burley", "vertex_lighting")],
-		["own light()", plain + "\nvoid light() { DIFFUSE_LIGHT += vec3(1.0); }"],
+		["own light()", plain + "\nvoid light() { if (LIGHT.x > 0.0) { return; } DIFFUSE_LIGHT += vec3(1.0); }"],
 		["RIM", plain.replace("ALBEDO = vec3(1.0);", "RIM = 1.0;")],
 		["not a surface", "shader_type canvas_item;\nvoid fragment() { COLOR = vec4(1.0); }"],
 		["not a surface", "// shader_type spatial;\nshader_type sky;"],
 		["no fragment()", "shader_type spatial;\nvoid vertex() {}"],
 	]:
-		_check("left alone: %s" % row[0], CloudShade.shaded(row[1]).get("why") == row[0], str(CloudShade.shaded(row[1])))
+		_check("left alone: %s" % row[0], Shaders.shaded(row[1]).get("why") == row[0], str(Shaders.shaded(row[1])))
+	# LGT-27: a shader with its own light(), like smoke, keeps it and gets the one sum of sun and sky on Compatibility.
+	var smoke := Shaders.shaded(plain + "\nvoid light() { if (LIGHT.x > 0.0) { DIFFUSE_LIGHT += vec3(1.0); } }\nfloat last() { return 1.0; }")
+	if raw_ambient:
+		var sum := "os_sum" if DisplayServer.get_name() == "headless" else "os_share"
+		var summed: String = smoke.get("code", "")
+		_check("own light() ends with the sum of sun and sky", summed.count("void light()") == 1 and not summed.contains("openrc_cloud_shade")
+			and summed.rfind(sum) > summed.find("DIFFUSE_LIGHT += vec3(1.0);") and summed.rfind(sum) < summed.find("float last()")
+			and summed.find("openrc_sun_share(") < summed.find("varying vec3 point;"), str(smoke))
+		_check("and only once", Shaders.shaded(summed).get("why") == "own light()")
+	else:
+		_check("own light() is left alone where the engine adds light correctly", smoke.get("why") == "own light()")
 	# A comment or a brace in a comment must not move the end of fragment().
-	var comment := CloudShade.shaded("shader_type spatial;\n/* void light() { */\nvoid fragment() { // }\n\tALBEDO = vec3(0.5);\n}")
+	var comment := Shaders.shaded("shader_type spatial;\n/* void light() { */\nvoid fragment() { // }\n\tALBEDO = vec3(0.5);\n}")
 	_check("comments are ignored", comment.has("code") and comment.code.find("ALBEDO") < comment.code.find("openrc_shade_point = "))
+
+
+## The list for the brand intro. A name that no longer exists costs a new player time, not an error.
+func _test_known() -> void:
+	var list := Shaders.known()
+	_check("the list of known shaders reads", list.get("shaders", []).size() > 20 and list.get("materials", []).size() > 20, str(list.keys()))
+	var plain := StandardMaterial3D.new()
+	for path: String in list.get("shaders", []):
+		_check("%s exists" % path, ResourceLoader.exists(path, "Shader"))
+	var seen := {}
+	for settings: Dictionary in list.get("materials", []):
+		var material := Shaders.known_material(settings)
+		for key: String in settings:
+			_check("built-in setting %s" % key, key == "orm" or (key in plain and int(material.get(key)) == int(settings[key])))
+		seen[JSON.stringify(settings, "", true)] = true
+	_check("no built-in material is listed twice", seen.size() == list.get("materials", []).size())
 
 
 ## The numbers sent to all surfaces must give the ground's shade, which atmosphere.gd computes on the CPU.
@@ -121,13 +157,32 @@ func _test_two_worlds() -> void:
 	leaving._ground = weakref(ground)
 	leaving._follow_ground()
 	entering._follow_ground()
-	_check("a world without ground leaves the shade on", CloudShade._sent.get(&"openrc_shade_sun", CloudShade._off) != CloudShade._off)
+	_check("a world without ground leaves the shade on", CloudShade._sent.get(&"openrc_shade_sun", Shaders.OFF) != Shaders.OFF)
+	var light: bool = Atmosphere.SkyLight.enabled
+	Atmosphere.SkyLight.enabled = true
+	var sky := WorldEnvironment.new() # it has a sun to correct, but no ground yet
+	sky.environment = Environment.new()
+	sky.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	sky.environment.tonemap_mode = Environment.TONE_MAPPER_ACES
+	var sun := DirectionalLight3D.new()
+	sun.shadow_enabled = true
+	sky.add_child(sun)
+	root.add_child(sky)
+	Atmosphere.ShadowSettings.apply_sun(sun, true)
+	sun.shadow_enabled = true
+	_check("(the scene has a sun to correct on Compatibility)", CloudShade.SunBlend.values_of(sky.environment,
+		Atmosphere.ShadowSettings.casting_sun(root.find_world_3d())).is_empty() != (RenderingServer.get_current_rendering_method() == "gl_compatibility"))
+	entering._owner = weakref(sky)
+	entering._follow_ground()
+	_check("nor does its sun", CloudShade._sent.get(&"openrc_shade_sun", Shaders.OFF) != Shaders.OFF)
+	sky.free()
+	Atmosphere.SkyLight.enabled = light
 	entering._ground = weakref(ground)
 	entering._follow_ground()
 	leaving._let_go()
-	_check("the world that leaves does not take the shade along", CloudShade._sent.get(&"openrc_shade_sun", CloudShade._off) != CloudShade._off)
+	_check("the world that leaves does not take the shade along", CloudShade._sent.get(&"openrc_shade_sun", Shaders.OFF) != Shaders.OFF)
 	entering._let_go()
-	_check("the last one switches it off", CloudShade._sent.get(&"openrc_shade_sun", CloudShade._off) == CloudShade._off)
+	_check("the last one switches it off", CloudShade._sent.get(&"openrc_shade_sun", Shaders.OFF) == Shaders.OFF)
 	Atmosphere.configure_appearance(SkyCards.for_preset("classic"))
 
 
@@ -158,7 +213,7 @@ func _test_world() -> void:
 	plain.environment = Environment.new()
 	root.add_child(plain)
 	_check("the default light changes no shader", not RenderingServer.frame_pre_draw.is_connected(plain.cloud_shade._before_draw)
-		and not CloudShade.handled.has(own.get_rid()))
+		and not Shaders.handled.has(own.get_rid()))
 	plain.free()
 	SkyLight.enabled = true
 	var world := World.OwnedWorldEnvironment.new()
@@ -171,31 +226,80 @@ func _test_world() -> void:
 	standard.albedo_color = Color.RED
 	late.mesh.material = standard
 	root.add_child(late)
+	var dust := CPUParticles3D.new()
+	dust.mesh = QuadMesh.new()
+	dust.mesh.material = StandardMaterial3D.new()
+	dust.mesh.material.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	root.add_child(dust)
+	var mist := GPUParticles3D.new()
+	mist.draw_pass_1 = QuadMesh.new()
+	mist.draw_pass_1.material = StandardMaterial3D.new()
+	mist.draw_pass_1.material.backlight_enabled = true
+	root.add_child(mist)
 	for i in 4:
 		await process_frame
 		world.cloud_shade._before_draw()
-	_check("a shader in the scene is shaded", CloudShade.handled.get(own.get_rid()) == "shaded")
-	_check("the renderer holds the new text", RenderingServer.shader_get_code(own.get_rid()).contains("openrc_shade_point"))
-	_check("the game's shader keeps its text", own.code == text)
+	var original := own.get_rid()
+	_check("a shader in the scene is shaded", Shaders.handled.get(original) == "shaded")
+	_check("its materials draw with a new shader first", Shaders._due.has(original)
+		and RenderingServer.shader_get_code(Shaders._due[original].copy.get_rid()).contains("openrc_shade_point"))
+	_check("the original keeps its text meanwhile", not RenderingServer.shader_get_code(original).contains("openrc_shade_point"))
 	# Material classes hide their shader, so ask the engine the same way.
-	var ear := CloudShade.Ear.new()
+	var ear := Shaders.Ear.new()
 	root.add_child(ear)
-	standard.inspect_native_shader_code()
-	await process_frame
-	_check("the engine names a built-in shader", not ear.heard.is_empty())
-	_check("a node added later is shaded", not ear.heard.is_empty() and CloudShade.handled.get(ear.heard[0]) == "shaded")
+	var heard := {}
+	ear.answered.connect(func(material: Material, shader: RID) -> void: heard[material] = shader)
 	var swapped := StandardMaterial3D.new() # new material and features on a known node
 	swapped.clearcoat_enabled = true
 	swapped.emission_enabled = true
+	ear.ask(standard)
+	ear.ask(swapped)
+	ear.ask(dust.mesh.material)
+	ear.ask(mist.draw_pass_1.material)
+	await process_frame
+	_check("particles are shaded too", Shaders.handled.get(heard.get(dust.mesh.material)) == "shaded"
+		and Shaders.handled.get(heard.get(mist.draw_pass_1.material)) == "shaded")
+	_check("the engine names each built-in shader", heard.size() == 4 and heard[standard] != heard[swapped]
+		and RenderingServer.shader_get_code(heard[swapped]).contains("CLEARCOAT")
+		and not RenderingServer.shader_get_code(heard[standard]).contains("CLEARCOAT"), str(heard))
+	_check("a node added later is shaded", Shaders.handled.get(heard.get(standard)) == "shaded"
+		and Shaders._due[heard[standard]].dressed.has(standard.get_instance_id()))
 	late.material_override = swapped
 	for i in 6:
 		await process_frame
 		world.cloud_shade._before_draw()
-	ear.heard.clear()
-	swapped.inspect_native_shader_code()
+	_check("a new material on an old node is found", Shaders.handled.get(heard.get(swapped)) == "shaded")
+	var brief := StandardMaterial3D.new() # a flight that ends before the original's turn
+	brief.grow = true
+	brief.clearcoat_enabled = true
+	ear.ask(brief)
 	await process_frame
-	_check("a new material on an old node is found", not ear.heard.is_empty() and CloudShade.handled.get(ear.heard[0]) == "shaded")
-	_check("no ground, no shade", CloudShade._sent.get(&"openrc_shade_sun", CloudShade._off) == CloudShade._off)
+	var orphan: RID = heard[brief]
+	Shaders.dress(brief, orphan)
+	heard.erase(brief)
+	brief = null
+	await process_frame
+	await process_frame
+	_check("a shader waits for its text without its material", Shaders._due.has(orphan)
+		and RenderingServer.shader_get_code(orphan).contains("CLEARCOAT"))
+	Shaders._due_from = 0
+	for i in Shaders._due.size():
+		Shaders.catch_up()
+	_check("the originals get the text too, for later materials", Shaders._due.is_empty()
+		and RenderingServer.shader_get_code(original).contains("openrc_shade_point")
+		and RenderingServer.shader_get_code(heard[swapped]).contains("openrc_shade_point"))
+	_check("the game's shader keeps its text", own.code == text)
+	_check("no ground, no shade", CloudShade._sent.get(&"openrc_shade_sun", Shaders.OFF) == Shaders.OFF)
+	Shaders.release()
+	_check("a copy without materials is freed", not Shaders._copies.has(orphan))
+	var copies := Shaders._copies.size()
+	Shaders.release()
+	_check("a copy stays while a material draws with it", Shaders._copies.size() == copies and Shaders._copies.has(original))
+	painted.free()
+	Shaders.release()
+	_check("and goes with the last one", not Shaders._copies.has(original) and Shaders._copies.size() == copies - 1)
+	dust.free()
+	mist.free()
 	late.free()
 	world.cloud_shade._before_draw()
 	root.remove_child(world)

@@ -117,6 +117,15 @@ openrc_cloud_eye={
 "value": Vector3(0, 0, 0)
 }
 
+openrc_blend_fill={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+openrc_blend_sun={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+
 openrc_ground_simple={
 "type": "bool",
 "value": false

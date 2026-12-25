@@ -31,7 +31,7 @@ func _run() -> void:
 		var state := _sky(row[0], row[1])
 		var grey := _grey(state, float(state.exposure))
 		_check("grey card with the sun at %s°, moon at %s°" % [row[0], row[1]], 
-			grey >= row[2] * ((0.75 if row[0] == 5.0 else 0.9) if natural else 1.0) and grey <= row[3] * (1.1 if natural else 1.0), "%.4f" % grey)
+			grey >= row[2] * ((0.6 if row[0] == 5.0 else 0.9) if natural else 1.0) and grey <= row[3] * (1.1 if natural else 1.0), "%.4f" % grey)
 	_curve()
 	_card()
 	_every_hour_every_sky()
@@ -69,6 +69,13 @@ func _card() -> void:
 	_check("a storm dims the ground", share < 0.3, "%.3f" % share)
 	_check("the eye opens under it", gain > float(night.gain) * 1.5, "%.2f" % (gain / float(night.gain)))
 	_check("the storm still looks darker", gain * share < float(night.gain) * 0.9, "%.2f" % (gain * share / float(night.gain)))
+	if SkyState.SkyLight.enabled: # a closed deck has no bright band to protect, so its field stays readable
+		for id: String in ["overcast", "electrical_storm"]:
+			Atmosphere.commit_appearance(Atmosphere.prepare_appearance(SkyConfig.for_preset(id)))
+			for sun: float in [45.0, 6.0]:
+				var now := _under_sky(_sky(sun, -30.0))
+				_check("%s, sun at %.0f°: not as dark as under a low sun" % [id, sun], float(now.grey) >= 0.044, "%.4f" % now.grey)
+		Atmosphere.state = {}
 	Atmosphere.commit_appearance(Atmosphere.prepare_appearance(SkyConfig.for_preset("classic")))
 
 
@@ -85,7 +92,10 @@ func _every_hour_every_sky() -> void:
 			for i in 157:
 				var sun := 60.0 - i * 0.5
 				var now := _under_sky(_sky(sun, moon))
-				_keep(worst, at, "agree", absf(float(now.drawn) / float(now.metered) - 1.0), sun)
+				# LGT-26: between 24° and 2° the scattered sky draws the glow around the sun itself, and this band gets
+				# darker. The meter keeps the full band, so there it may only see too much.
+				var differs := float(now.drawn) / float(now.metered) - 1.0
+				_keep(worst, at, "agree", maxf(differs, 0.0) if Atmosphere._daylight_weight({}) > 0.0 else absf(differs), sun)
 				_keep(worst, at, "sky", float(now.drawn) * float(now.exposure), sun)
 				if float(now.grey) < float(worst.grey):
 					worst.grey = now.grey

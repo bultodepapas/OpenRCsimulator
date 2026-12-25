@@ -7,6 +7,7 @@ extends MeshInstance3D
 const Atmosphere := preload("res://render/atmosphere.gd")
 const Projected := preload("res://render/projected_shadow.gd")
 const ParkedAircraft := preload("res://scenery/parked_aircraft.gd")
+const Population := preload("res://scenery/population.gd")
 const SHADER := preload("res://render/contact_patch.gdshader")
 
 const PLATES := 10
@@ -84,7 +85,7 @@ static func attach_field(field_node: Node3D) -> MeshInstance3D:
 				continue # another part of the same car or person
 			seen[place.origin] = true
 			var size: Vector3 = placement.size
-			_add(surface, place, _person() if pose in ["standing", "pilot", "sitting"] else _car(size))
+			_add(surface, place, _person() if pose in Population.HUMAN_POSES else _car(size))
 			count += 1
 	var parked := scenery.get_node_or_null("ParkedAircraft")
 	for batch: Node in parked.get_children() if parked != null else []:

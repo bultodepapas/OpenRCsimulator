@@ -25,6 +25,7 @@ func _run() -> void:
 	_plates()
 	await _stik()
 	_strength()
+	_field_kinds()
 	Atmosphere.SkyLight.enabled = before
 	print("Contact patch: %d checks, %d failures" % [_checks, _failures])
 	quit(1 if _failures else 0)
@@ -168,6 +169,26 @@ func _strength() -> void:
 	var overcast := ContactPatch.sky_share()
 	Atmosphere.configure_appearance(SkyConfig.for_preset("classic"))
 	_check("faint beside a sun shadow, strong under clouds", day > 0.1 and day < 0.3 and overcast > 0.75, "%.2f, %.2f" % [day, overcast])
+
+
+## Whoever stands, sits or works gets the patch of a person, and only a car that of a car.
+func _field_kinds() -> void:
+	var width := {}
+	for pose: String in ContactPatch.Population.HUMAN_POSES + (["sedan"] as Array[String]):
+		var field := Node3D.new()
+		var population := Node3D.new()
+		var batch := Node3D.new()
+		field.add_child(Node3D.new())
+		field.get_child(0).name = "Scenery"
+		field.get_child(0).add_child(population)
+		population.name = "Population"
+		population.add_child(batch)
+		batch.set_meta("source_asset", pose)
+		batch.set_meta("placements", [{transform = Transform3D.IDENTITY, size = Vector3(1.8, 1.5, 4.4)}])
+		width[pose] = ContactPatch.attach_field(field).mesh.get_aabb().size.z
+		field.free()
+	for pose: String in ContactPatch.Population.HUMAN_POSES:
+		_check("the patch of a person who is %s is small" % pose, width[pose] < 0.4 * width.sedan, str(width))
 
 
 func _check(what: String, ok: bool, detail := "") -> void:

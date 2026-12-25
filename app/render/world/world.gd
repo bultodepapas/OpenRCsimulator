@@ -1430,7 +1430,8 @@ static func _apply_frame_sky(vis: Dictionary) -> void:
 	_flow.frame_state = vis
 
 
-## The flow's haze materials without those a reflection probe watches (computed once per flow).
+## The flow's haze materials without those a reflection probe watches (computed once per flow). A hidden probe takes no
+## picture: the lake uses its own on High only (lake_reflection.gd), and its water moves with the shore elsewhere.
 static func _frame_materials() -> Array:
 	if _flow.has("frame_materials"):
 		return _flow.frame_materials
@@ -1439,7 +1440,7 @@ static func _frame_materials() -> Array:
 	if parent is Node:
 		for probe: Node in (parent as Node).find_children("*", "ReflectionProbe", true, false):
 			var water: Variant = probe.get("water_material")
-			if water is ShaderMaterial:
+			if water is ShaderMaterial and (probe as ReflectionProbe).visible:
 				watched.append(water)
 	var out := []
 	for m: ShaderMaterial in _flow.materials:

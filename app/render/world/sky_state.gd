@@ -83,12 +83,18 @@ const LUX_PER_UNIT := 100000.0
 ## moon. At dusk the ground gets little light while that band stays bright, so this limit sets the exposure there and
 ## keeps the colours of the sunset. Light from lamps has no such band, so a floodlit field is not held down.
 const METER_SKY_MAX := 2.6
-## LGT-25, under natural light (sky_light.gd): a darker field at golden hour, so the sky keeps its colour and the sun its
-## disc. A lower METER_SKY_MAX does that too, but then the field dips at 5 degrees and brightens as the sun sinks.
-const METER_TABLE_NATURAL: Array[Vector2] = [Vector2(117700.0, 0.127), Vector2(37500.0, 0.06), Vector2(16000.0, 0.044),
-	Vector2(7000.0, 0.043), Vector2(500.0, 0.038), Vector2(80.0, 0.031), Vector2(8.0, 0.023), Vector2(1.0, 0.018),
+## LGT-25, LGT-26, under natural light (sky_light.gd): a darker field at golden hour, as a photographer exposes for the
+## sunset. The sky keeps its colour, the sun its disc, and leaves against the light do not bleach. Walls and wings that
+## face a low sun are still brighter than in the old light. A lower METER_SKY_MAX does that too, but then the field dips
+## at 5 degrees and brightens as the sun sinks.
+const METER_TABLE_NATURAL: Array[Vector2] = [Vector2(117700.0, 0.127), Vector2(37500.0, 0.06), Vector2(16000.0, 0.034),
+	Vector2(7000.0, 0.033), Vector2(500.0, 0.032), Vector2(80.0, 0.029), Vector2(8.0, 0.023), Vector2(1.0, 0.018),
 	Vector2(0.26, 0.0165), Vector2(0.0029, 0.003)]
 const METER_SKY_MAX_NATURAL := 2.1
+## Brightest band of the sky divided by the light on the ground, under natural light: up to the first number the field
+## follows METER_TABLE, from the second METER_TABLE_NATURAL. A low sun gives 3 to 10, a closed deck 0.9 to 1.5. Without
+## that band there is no sunset to protect, and a storm at noon would look as dark as dusk.
+const METER_BRIGHT_BAND := Vector2(1.5, 3.0)
 const ADAPT_MAX_GAIN := 2.0e6 # a moonless night asks for 0.96e6, and for 1.39e6 under natural light
 ## Below this sun elevation the tonemapper is AgX (FW-26): Godot's AgX (allenwp curve: sigmoid toe, Reinhard-like
 ## shoulder) has no black point, unlike its ACES fit, which renders linear values under ~0.002 black, and it rolls off
@@ -272,12 +278,15 @@ static func tonemapper_for(sun_elevation_deg: float, limit := AGX_BELOW_SUN_DEG)
 
 
 ## Exposure relative to the calibrated Day for `ground` light on level ground and a brightest sky band of `sky` radiance
-## (scene units). See METER_TABLE and METER_SKY_MAX.
+## (scene units). See METER_TABLE, METER_BRIGHT_BAND and METER_SKY_MAX.
 ## `lamps`: the part of `ground` that comes from lamps.
 static func meter_gain(ground: float, sky: float, lamps := 0.0) -> float:
 	var day := float(Spec.ATMOSPHERE.exposure)
 	var lux := maxf(ground, 1e-30) * LUX_PER_UNIT
-	var grey := _meter_grey(METER_TABLE_NATURAL if SkyLight.enabled else METER_TABLE, lux)
+	var grey := _meter_grey(METER_TABLE, lux)
+	if SkyLight.enabled:
+		var band := smoothstep(METER_BRIGHT_BAND.x, METER_BRIGHT_BAND.y, sky / maxf(ground, 1e-30))
+		grey = lerpf(grey, _meter_grey(METER_TABLE_NATURAL, lux), band)
 	if lamps > 0.0:
 		grey = lerpf(grey, _meter_grey(METER_LAMP_TABLE, lux), minf(lamps / ground, 1.0))
 	var wanted := grey / (METER_GREY * lux / LUX_PER_UNIT * day)

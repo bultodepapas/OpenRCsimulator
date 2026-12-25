@@ -20,19 +20,21 @@ Projected aircraft and field silhouettes provide contact cues. Native shadows ha
 ## Photographic daylight
 
 Select **Settings → Graphics → Details → Photographic daylight** and restart
-with High graphics active. **Off** retains the original lighting. **On** combines
-the [daylight column](research/ray-tracing/VQ-RTL-S3/README.md) with the selected
+with High graphics active. **Off** draws the [standard daylight](LIGHTING.md#natural-light),
+which already uses the scattered sky at low sun and directional sky fill on
+every renderer. **On** keeps the scattered sky for the whole day: it combines the
+[daylight column](research/ray-tracing/VQ-RTL-S3/README.md) with the selected
 weather, directional sky fill, muted ground reflection and extra highlight
 range. **On + bounce** also uses Forward+ screen-space indirect lighting.
 This costs GPU time and can miss offscreen surfaces. Compare it near a vehicle,
-a building or the bridge. Standard and Mobile retain their existing lighting.
+a building or the bridge. Standard and Mobile do not offer this setting.
 
 Home and outdoor activities share the atmosphere. Workshop uses neutral
 studio reflectors in its day preview. The night preview and saved thumbnails
 keep their original references. A photographic panorama cannot be relit like
 3D terrain. The daylight response fades out as the sun approaches the horizon.
 
-With either photographic mode, look towards the sun at 6–10° elevation.
+In every mode and on every renderer, look towards the sun at 6–10° elevation.
 The sky limits the bright halo around the solar disc, warms the lower cloud
 edges and shades distant banks with broader detail. Terrain and water use
 the same horizon colour. The changes fade out from 6° to 2° and weaken

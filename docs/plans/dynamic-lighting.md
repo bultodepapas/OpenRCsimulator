@@ -5,40 +5,40 @@
 Step prefix: **LGT**. Owner: Field World with Visual Quality. The [roadmap](../../ROADMAP.md#graphics-landscape-and-readability) sets project priority.
 
 - **How it works today:** [lighting guide](../LIGHTING.md)
-- **Evidence:** [audit](../research/dynamic-lighting/audit-2026-12-22.md) · [repairs](../research/dynamic-lighting/phase-0-2026-12-22.md) · [lamp scale](../research/dynamic-lighting/phase-1-2026-12-23.md) · [exposure](../research/dynamic-lighting/exposure-2026-12-23.md) · [every hour and sky, before Phase A](../research/dynamic-lighting/review-2026-12-23.md) · [Phase A](../research/dynamic-lighting/phase-a-2026-12-23.md) · [Phase B, first results](../research/dynamic-lighting/phase-b-2026-12-24.md)
+- **Evidence:** [audit](../research/dynamic-lighting/audit-2026-12-22.md) · [repairs](../research/dynamic-lighting/phase-0-2026-12-22.md) · [lamp scale](../research/dynamic-lighting/phase-1-2026-12-23.md) · [exposure](../research/dynamic-lighting/exposure-2026-12-23.md) · [every hour and sky, before Phase A](../research/dynamic-lighting/review-2026-12-23.md) · [Phase A](../research/dynamic-lighting/phase-a-2026-12-23.md) · [Phase B](../research/dynamic-lighting/phase-b-2026-12-24.md) · [the new default](../research/dynamic-lighting/natural-light-default-2026-12-25.md)
 
-**Status.** The [foundation](#foundation--delivered) and [Phase A](#phase-a--right-at-every-hour) are in the game: one lamp scale, exposure that follows the ground, one light calculation for every time choice, and a twilight checked against published measurements. **Phase B is built behind `OPENRC_NATURAL_LIGHT=on`**, and has been drawn on an RTX 3060 Ti and an M1. Phases C to F are open. No pilot has reviewed the new light. Values marked *proposed* are starting points to test.
+**Status.** The [foundation](#foundation--delivered), [Phase A](#phase-a--right-at-every-hour) and [Phase B](#phase-b--believable-daylight) are in the game. Natural light is the default on every renderer since 25 December 2026, by the owner's decision. `OPENRC_NATURAL_LIGHT=off` brings the old light back for one release. Phases C to F are open. **No pilot has reviewed the new light.** Values marked *proposed* are starting points to test.
 
-**Next: the review in [LGT-26](#b3--final-look)**, which decides whether the new daylight becomes the default. The tables below describe the default light, which still has pale shadows, flat bellies and a firm shadow under overcast.
+**Next:** the pilot's view of bank and dark aircraft in the [open checks of LGT-26](#b3--final-look), then [Phase C](#phase-c--air-and-golden-hours).
 
 ## Where we stand
 
 | Subject | Works today | Missing or wrong |
 | --- | --- | --- |
 | Sun, moon, stars | Real positions for a date and place, phases, eclipses, glare that hides a model crossing the sun. The same in every session with a clock time | – |
-| Exposure | Follows the light on the ground, the sky card and the floods in view. Ignores flashes. The ground only gets darker as the sun goes down | Fixed Day does not adapt to a storm (LGT-23) |
-| Daylight | Total light is close to published values | Fill is too strong and has no direction, so shadows are pale and bellies are flat (LGT-21, LGT-22) |
-| Weather | Nine sky cards dim sun, fill, sky and the sunset glow. Clouds move and shade ground and lake | Clouds do not soften shadows (LGT-23). Vehicles, trees and buildings receive no cloud shade (LGT-24) |
-| Twilight | Smooth and blue from sunset to night. Its fall and its directions follow published measurements | Its level is several times too strong at sunset, because it is tied to the Day fill (LGT-21). On a held time the tone curve changes at −1° (LGT-26) |
+| Exposure | Follows the light on the ground, the sky card and the floods in view. Ignores flashes. The ground only gets darker as the sun goes down. Fixed Day adapts to a heavy card | The shade of single clouds is not metered |
+| Daylight | Total light is close to published values. Sun and sky are in proportion, and the fill has direction on High and Mobile | On Standard the fill is one flat colour |
+| Weather | Nine sky cards dim sun, fill, sky and the sunset glow. Closed decks take the sun shadow away. One cloud edge shades field, trees, buildings and aircraft | Sky cards switch in one frame (LGT-67) |
+| Twilight | Smooth and blue from sunset to night. Its fall and its directions follow published measurements | – |
 | Air | One haze colour that matches the horizon, warmer toward the sun, at every hour | No change of colour with distance, no height, no morning haze (LGT-32, LGT-33) |
-| Contact | Sun shadows on every renderer. Ambient occlusion on High | Nothing holds a vehicle to the ground once the sun shadow is gone (LGT-43) |
+| Contact | Sun shadows and a soft patch under vehicles on every renderer. Ambient occlusion on High | Only the Stik and one truck were looked at closely |
 | Lamps | One table in candela and one limit for pools of light | Lenses, halos, switching hours and light budgets still differ by family (Phase E) |
 
 ### By hour and sky
 
-This table shows where to look first. An [automatic check](../../app/tests/test_exposure_meter.gd) covers every card at every sun height. *Flat* means that light and shade differ too little.
+This table shows where to look first. An [automatic check](../../app/tests/test_exposure_meter.gd) covers every card at every sun height. *Good* means looked at on an RTX 3060 Ti on High and Standard, with the named card or else Classic. It does not mean approved by a pilot. *Works* means covered by the check.
 
 | Sky | Day | Golden hour | Sunset, blue hour | Late twilight | Full moon | No moon |
 | --- | --- | --- | --- | --- | --- | --- |
-| Open: Classic, Clear, Cirrus, Fair cumulus, Distant storm | Flat | Flat | Good | Good | Works | Works |
-| Heavy: Broken, Overcast, Building and Electrical storm | **Wrong:** firm sun shadow | **Wrong:** firm shadow | Good | Good | Firm moon shadow | Works |
+| Open: Classic, Clear, Cirrus, Fair cumulus, Distant storm | Good | Good, dark field | Good | Good | Works | Works |
+| Heavy: Broken, Overcast, Building and Electrical storm | Good | Good (Overcast) | Good (Overcast, Electrical storm) | Works | Works | Works |
 
 ### By place
 
 | Place | Light today | Missing |
 | --- | --- | --- |
 | Club field | Everything in this plan, all lamps and the campfire | – |
-| Green Paradise | Sun, sky and haze | No field lamps, so night has only the vehicle's own (LGT-59) |
+| Green Paradise | Sun, sky, cloud shade and haze | No field lamps, so night has only the vehicle's own (LGT-59) |
 | Kyoto (experimental) | Sun and sky over photographs with sunlight already in them | Lanterns do not glow; no cloud shade (LGT-59) |
 | Phoenix imports | A photograph as sky and distance. It darkens and takes colour with the horizon of the chosen hour | The sun, clouds and shadows in the photograph never move. No stars |
 
@@ -52,8 +52,8 @@ The owner can change them; note the reason here.
 | D2 | Calculate exposure on the CPU | It works on every renderer, gives the same result for a replay, and can ignore flashes |
 | D3 | Every default effect must look right with 4× MSAA and no temporal filter | Temporal blending can smear a small, fast aircraft |
 | D4 | Fix the light in the normal renderer first. Ray tracing builds on the same values | More rays cannot repair a wrong light level |
-| D5 | Compatibility gets corrected data, not new effects | It is the legacy base |
-| D6 | Keep the current Day as a control until the new daylight passes the [readability test](#how-each-step-is-accepted) | Day was chosen in a measured sweep |
+| D5 | Compatibility gets corrected data, not new effects | It is the legacy base. LGT-27 corrects how it adds sun and sky |
+| D6 | Natural light is the default (owner, 2026-12-25). Keep the old Day behind `OPENRC_NATURAL_LIGHT=off` for one release, then remove it | Day was chosen in a measured sweep. The switch allows a comparison if a pilot finds the new light harder to read |
 | D7 | ACES until the sun is 6° below the horizon, AgX after it | [Compared on the new light](../research/dynamic-lighting/phase-b-2026-12-24.md#tone-curve-and-golden-hour): AgX greys the day, ACES loses the night sky |
 | D8 | Per-frame work goes in native C++; data files hold the values | Project rule |
 | D9 | Every sky card must look right at every hour | The default start draws a random card |
@@ -64,7 +64,7 @@ The owner can change them; note the reason here.
 | --- | --- | --- | --- | --- |
 | [Foundation](#foundation--delivered) **(delivered)** | Night driving, readable dusk, smooth night skies | – | – | – |
 | [A · Right at every hour](#phase-a--right-at-every-hour) **(delivered)** | No sky or hour looks broken | – | – | – |
-| [B · Believable daylight](#phase-b--believable-daylight) **(built, needs review)** | Deep shadows, shaped aircraft, real overcast | B1 sky light · B2 clouds · B3 final look | – | Medium |
+| [B · Believable daylight](#phase-b--believable-daylight) **(delivered, pilot review open)** | Deep shadows, shaped aircraft, real overcast | B1 sky light · B2 clouds · B3 final look | – | Medium |
 | [C · Air and golden hours](#phase-c--air-and-golden-hours) | Blue distance, sunsets and dawns worth a flight | C1 distance · C2 low sun · C3 night eyes | B1 | Large |
 | [D · Contact and surfaces](#phase-d--contact-and-surfaces) | Vehicles sit on the ground; paint and film react to light | D1 shadows · D2 highlights and film | B1 | Medium |
 | [E · Night and lamps](#phase-e--night-and-lamps) | Lamps light the world around them, everywhere | E1 one look · E2 one budget · E3 real spill · E4 every vehicle and place | – | Large |
@@ -86,7 +86,7 @@ The owner can change them; note the reason here.
 | **LGT-01** · Reference set | [capture_lighting.gd](../../app/tests/capture_lighting.gd) draws field, crash and trucks at twelve times, with grey-card readings. [How to run it](../tools/graphics.md#lighting-reference-set) | – |
 | **LGT-02, 03, 05** · Trucks, crash fire, glow | Beams in candela, lenses and flames that keep their brightness on screen, no glow pass | Trucks still carry one hidden fill lamp, `NightSkyFill` (LGT-12) |
 | **LGT-04** · Smooth night | High and Mobile store night light brighter and divide exposure by the same factor. [How](../LIGHTING.md#night-light-on-high-and-mobile) | The ray-tracing engine build, with [ray-traced realism](ray-traced-realism.md) |
-| **LGT-06** · Cost baseline | [benchmark_lighting.gd](../../app/tests/benchmark_lighting.gd), measured on an RTX 3060 Ti | UHD 630 and M1 |
+| **LGT-06** · Cost baseline | [benchmark_lighting.gd](../../app/tests/benchmark_lighting.gd), measured on an RTX 3060 Ti and, for Standard, on a [UHD 630](../research/dynamic-lighting/natural-light-default-2026-12-25.md#cost) | M1. The UHD 630 pays 4 ms for natural light at golden hour |
 | **LGT-11** · Lamp data | [lamps.json](../../app/data/lighting/lamps.json) holds every lamp with value, unit, kind and source. A test fails for a lamp without an entry | – |
 | **LGT-12**, first half | One limit for pools of light. The turf is cut into pieces so that lamps reach it | Second half in [E1](#e1--one-look-for-every-lamp) |
 | **LGT-13** · Exposure | [Follows the ground in view](../LIGHTING.md#exposure-and-tone-curve). No pumping past the sun, over floods or in a flash | A pilot's review. Cloud shade (LGT-24) and the race ground's masts are not metered |
@@ -98,14 +98,14 @@ Linear value of an 18% grey card on level ground, after exposure and before the 
 | Time | Target | Now |
 | --- | ---: | ---: |
 | Day, sun 45° | 0.12–0.14 | 0.127 |
-| Golden hour, 6° | 0.08 or more | 0.059 |
-| Sunset, 0° | 0.05 or more | 0.043 |
-| Blue hour, −4° | 0.025 or more | 0.031 |
+| Golden hour, 6° | 0.08 or more | 0.036 |
+| Sunset, 0° | 0.05 or more | 0.033 |
+| Blue hour, −4° | 0.025 or more | 0.029 |
 | Late twilight, −8° to −13° | Never below the moonless night | 0.018–0.004 |
 | Full moon | 0.015–0.025 | 0.016 |
 | No moon, floods off | 0.003–0.005 | 0.003 |
 
-Golden hour and sunset stay below target on purpose: more exposure [bleached the sky](../research/dynamic-lighting/exposure-2026-12-23.md#against-the-targets). Try again after LGT-21 lowers the sky's share of the light.
+Golden hour and sunset stay below target on purpose. The new light has less fill at low sun, and enough exposure to replace it [bleached the sky and the wing crosses](../research/dynamic-lighting/natural-light-default-2026-12-25.md#golden-hour). The field is lit by a sun near the horizon, so a dark field under a bright sky is also what a photograph shows.
 
 <a id="a1--check-first"></a>
 <a id="a2--sunset-and-twilight"></a>
@@ -119,8 +119,8 @@ Delivered. [Results, pictures and what was not checked](../research/dynamic-ligh
 | Step | In the game | Left open |
 | --- | --- | --- |
 | **LGT-07** · Every hour, every sky | [test_exposure_meter.gd](../../app/tests/test_exposure_meter.gd) checks nine cards, sun from 60° to −18°, with and without a moon. It names the card and hour that fail | – |
-| **LGT-15** · Weather dims the glow | A card and its cloud deck dim the sunset glow in sky and haze. The exposure meter reads the same values that are drawn | The deck still lets a firm sun shadow through (LGT-23) |
-| **LGT-31** · Honest twilight | The [sky table](../../tools/world/sky_table.py) uses 15 wavelengths and a glow fitted to measurements from 1952. [twilight_check.py](../../tools/world/twilight_check.py) compares it with published light in every test run | The table is anchored to the Day look, so its level keeps the excess of the Day fill (LGT-21) |
+| **LGT-15** · Weather dims the glow | A card and its cloud deck dim the sunset glow in sky and haze. The exposure meter reads the same values that are drawn | – |
+| **LGT-31** · Honest twilight | The [sky table](../../tools/world/sky_table.py) uses 15 wavelengths and a glow fitted to measurements from 1952. [twilight_check.py](../../tools/world/twilight_check.py) compares it with published light in every test run | – |
 | **LGT-18** · Haze that survives the dark | Six haze shaders mix dark haze at full precision on Standard. [How](../LIGHTING.md#shadows-clouds-and-air) | Ordinary materials still use the engine's 16-bit fog. Compare a far wall with High at full moon |
 | **LGT-14** · One route | Natural Random, paused time edits and **View at night** use the Field World sky, exposure, moon and lamps. Their clock, checks and saved format did not change | Saving a resolved moon: [FW-MOON-09](moon.md#open-work-and-owner-decisions) |
 | **LGT-16** · Light that stays up to date | The lake has cloud shade from the first frame. Baked scenery shadows follow a flowing sun. One rule holds for low sun: [shadows drawn on the ground keep the sun at 12° or higher](../LIGHTING.md#shadows-clouds-and-air) | – |
@@ -130,11 +130,11 @@ Delivered. [Results, pictures and what was not checked](../research/dynamic-ligh
 
 ## Phase B · Believable daylight
 
-Built behind `OPENRC_NATURAL_LIGHT=on`: LGT-22, 21, 23, 43, 24 and 25, and the first half of LGT-45. Open: the review in LGT-26. [Results, pictures and what was not checked](../research/dynamic-lighting/phase-b-2026-12-24.md) · [What each part does](../LIGHTING.md#natural-light-not-the-default-yet)
+In the game: LGT-21 to LGT-27, LGT-43 and LGT-45. [How it was built](../research/dynamic-lighting/phase-b-2026-12-24.md) · [How it became the default](../research/dynamic-lighting/natural-light-default-2026-12-25.md) · [What each part does](../LIGHTING.md#natural-light)
 
-**Exit.** At noon the lit and shaded sides of a white wing differ clearly and both keep detail. Overcast looks overcast. The pilot reads bank at least as well as today.
+**Exit.** At noon the lit and shaded sides of a white wing differ clearly and both keep detail. Overcast looks overcast. The pilot reads bank at least as well as before. *The last point is open.*
 
-| Sky, sun at 45° | Lit ÷ shaded ground, now | Target (*proposed*) |
+| Sky, sun at 45° | Lit ÷ shaded ground, before | Target (*proposed*) |
 | --- | ---: | ---: |
 | Classic · Clear · Fair cumulus | 2.0 · 2.6 · 2.6 | 4–5 |
 | Broken | 3.1 | 4–5 in a gap, 1.1 in cloud shade |
@@ -148,30 +148,29 @@ Built behind `OPENRC_NATURAL_LIGHT=on`: LGT-22, 21, 23, 43, 24 and 25, and the f
 | Step | Work | Done when |
 | --- | --- | --- |
 | **LGT-22** · Fill with direction | Built. High and Mobile read the light of the drawn sky by direction, with the sunlit field below. Compatibility keeps the same amount as a flat colour, because it [multiplies sky light by exposure twice](../../app/render/world/sky_state.gd). The meter uses the same fill | Met: three different values up, sideways and down. A belly gets 70% of the shaded top by day and 18% under overcast, where 25% was proposed. Grass returns no more than that |
-| **LGT-21** · Sun and sky in proportion | Built. The sun is 1.56 times stronger, so the total at noon stays about the same. Golden hour got a slightly darker field to keep the sky | Day 4.1, overcast 1.06. Open: dark aircraft in shade, judged by a pilot. Photographic daylight still adds its own sun until LGT-26 |
+| **LGT-21** · Sun and sky in proportion | Built. The sun is 1.56 times stronger, so the total at noon stays about the same. Golden hour got a slightly darker field to keep the sky | Day 4.1, overcast 1.06. Open: dark aircraft in shade, judged by a pilot. |
 
 ### B2 · Light through clouds
 
 | Step | Work | Done when |
 | --- | --- | --- |
-| **LGT-23** · Clouds that block the sun | Built. Closed decks take away sun and moon and their shadows, once. Fixed Day adapts its exposure to a heavy card | Met on the ground: no firm shadow under Overcast. The storm cards were calculated, not looked at. Closes the defect in [sky and clouds](sky-clouds-weather.md#remaining-work-and-acceptance) once it is the default |
-| **LGT-43** · Soft contact on every renderer | Built: [contact_patch.gd](../../app/render/contact_patch.gd). Ten level plates stand for a vehicle; people, cars and parked aircraft share one mesh | The Stik passes: 22–24% darker below the wing under overcast, faint beside a sun shadow, gone in flight. The MT8 truck looks right too. Look at a person, a parked car and a helicopter in the review |
-| **LGT-24** · Cloud shade on everything | Built: [cloud_shade.gd](../../app/render/world/cloud_shade.gd) shades every lit surface, vehicles included. [How](../LIGHTING.md#cloud-shade-on-every-surface) | Met: one edge crosses strip, tree, building and wing, and lamps and sky fill do not dim. Open: [first-start time](#cloud-shade-on-vehicles-lgt-24), and exposure, which does not follow the shade of single clouds |
+| **LGT-23** · Clouds that block the sun | Built. Closed decks take away sun and moon and their shadows, once. Fixed Day adapts its exposure to a heavy card | Met: no firm shadow under Overcast, Building or Electrical storm, on High and Standard. |
+| **LGT-43** · Soft contact on every renderer | Built: [contact_patch.gd](../../app/render/contact_patch.gd). Ten level plates stand for a vehicle; people, cars and parked aircraft share one mesh | The Stik passes: 22–24% darker below the wing under overcast, faint beside a sun shadow, gone in flight. The MT8 truck looks right too. People, parked aircraft and a helicopter were looked at for LGT-26; under the open frame of the helicopter it is very faint. Open: a parked car |
+| **LGT-24** · Cloud shade on everything | Built: [cloud_shade.gd](../../app/render/world/cloud_shade.gd) shades every lit surface, vehicles included. [How](../LIGHTING.md#cloud-shade-on-every-surface) | Met: one edge crosses strip, tree, building and wing, and lamps and sky fill do not dim. Open: exposure does not follow the shade of single clouds |
 
 #### Cloud shade on vehicles (LGT-24)
 
 Vehicles use Godot's standard material, which cannot receive our cloud map. [S09](shadows.md#s11d--restore-direct-lighting-and-realistic-edges) already rejected a second sun. Dimming the one sun at the followed vehicle would make distant objects pulse, and an engine change would have to be maintained on three renderers. The route built adds the lookup to the renderer's copy of each shader, standard materials included. It is correct at every point and needs no engine build.
 
-**Its price is the first start.** Changed shaders compile once more: 13–20 s on an RTX 3060 Ti host at the first flight after an install or update, and one frame of 37 s on an M1. Later starts take up to a second longer. The GPU cost while flying is [small](../research/dynamic-lighting/phase-b-2026-12-24.md#cost).
-
-Before it becomes the default, ship the changed shaders with the exported game or put the lookup into our own shader files with a generator, so that a new player does not wait. Check an exported build on Windows, Linux and macOS.
+**The first start stays almost as short as before.** Changed shaders used to compile twice, which added about 20 s to the first flight after an install. Now the known shaders get their new text during the brand intro, before anything has drawn them. [How](../LIGHTING.md#cloud-shade-on-every-surface) · [Times](../research/dynamic-lighting/natural-light-default-2026-12-25.md#first-start)
 
 ### B3 · Final look
 
 | Step | Work | Done when |
 | --- | --- | --- |
 | **LGT-25** · Tone curve | Built: two curves with one rule (D7) | Met: the reason for two is [recorded](../decisions/graphics-policy.md#ray-traced-realism-adds-light) |
-| **LGT-26** · Make it the default | Review with `OPENRC_NATURAL_LIGHT=on`. Then merge the winning parts of Photographic daylight into the standard look on each renderer, decide how strongly glossy film may mirror a low sun (High and Standard now agree, and a cross on the wing fades in it), remove the longer [first start](#cloud-shade-on-vehicles-lgt-24), and keep one switch back to the old Day for a release | Owner and pilot review passed on Standard, Mobile and High, at the Club field and Green Paradise |
+| **LGT-26** · Make it the default | Delivered. The low-sun sky of Photographic daylight is part of the standard look on every renderer. The first start is 1 to 3 s longer, mostly behind the brand intro. Glossy film needs no extra limit: the cross washes out from the grazing chase view in the old light too, and reads clearly from the four sides tried in the air | Looked at on Standard, Mobile and High at the Club field, and on Standard and High at Green Paradise. **Open: a pilot's review in flight, the M1, and removal of the old light after one release** |
+| **LGT-27** · One sum of sun and sky | Delivered. Compatibility adds a shadowed sun after the tone curve, so sunlit grass was up to twice as bright as on High. Every surface now gets [the correct sum](../LIGHTING.md#sun-and-sky-on-compatibility) | Met: mean error 3 of 255 steps against the engine's own correct sum, 14 without. Lamps with shadows add the same way and are not corrected. Neither is moonlight, which is drawn with AgX |
 
 <a id="phase-3--air-and-sky"></a>
 
@@ -216,7 +215,7 @@ Before it becomes the default, ship the changed shaders with the exported game o
 | Step | Work | Done when |
 | --- | --- | --- |
 | **LGT-44** · Calm highlights | Reduce sparkle on thin, shiny parts by raising roughness where detail is smaller than a pixel. Try Godot's roughness limiter before [custom work](https://www.jcgt.org/published/0010/02/02/paper-lowres.pdf) | Less flicker at 50 and 100 m with 4× MSAA. The highlight still moves across the wing |
-| **LGT-45** · Reflections at every hour | Built with natural light for the sky, on every renderer. On Standard metal still fades from sunset to −4°, because Compatibility dims reflections by the raw level of ambient light. The project setting `specular_occlusion` removes that, but it changes every scene, the default look too. Decide it in LGT-26, then the [runway trial](../VISUAL-QUALITY-PLAN.md#runway-reflections) | Met by day and at golden hour. Open: dusk on Standard |
+| **LGT-45** · Reflections at every hour | Delivered for the sky, on every renderer. Compatibility dimmed reflections by the raw level of ambient light; lit surfaces turn that off there. High keeps it, where it follows the occlusion of corners. Then the [runway trial](../VISUAL-QUALITY-PLAN.md#runway-reflections) | Met. Open: the trial |
 | **LGT-46** · Light through film and leaves | Let a low sun glow through covered wings and leaves, using thickness data from the [skin contract](vehicle-skin-quality.md) | Visible from the pilot view with the sun behind the model. Opaque paint does not glow |
 
 <a id="phase-5--night-and-lamps"></a>

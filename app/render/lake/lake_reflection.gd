@@ -8,11 +8,13 @@ var _offset_sign := 1.0
 var _static_layers_ready := false
 
 
-## Mobile cannot use a probe under this sky (4.8-beta2). It stores the picture whole but doubles it on reading, so the
+## Only High can use a probe under this sky (4.8-beta2). Mobile stores the picture whole but doubles it on reading, so the
 ## lake was twice too bright by day. The picture is also taken without the night storage factor (world/stored_light.gd)
 ## yet read with it, so light that carries the factor gets it twice: white water from sunset to night.
+## Compatibility multiplies the picture by exposure when it is taken and again when it is read: 40% too dark by day and
+## white water at sunset, when exposure is 6. Its probe intensity only sets the share of the probe, not the level.
 static func usable(method: String) -> bool:
-	return method != "mobile"
+	return method == "forward_plus"
 
 
 func _ready() -> void:
@@ -42,8 +44,6 @@ func _process(_delta: float) -> void:
 func sync_capture() -> void:
 	if water_material == null:
 		return
-	_sync_color_ambient(get_world_3d().environment,
-		RenderingServer.get_current_rendering_method() == "gl_compatibility")
 	_sync_mirror(get_world_3d().environment)
 	if not _static_layers_ready:
 		FieldReflection.mark_field(get_parent().get_parent(), get_parent().get_node("Water"))
@@ -81,23 +81,6 @@ func prepare_capture() -> SubViewport:
 	viewport.add_child(camera)
 	camera.global_position = global_position
 	return viewport
-
-
-## Compatibility's environment-ambient probe path bypasses the world's color-only
-## night policy. Reuse that world's accepted ambient instead of its exposed sky cube.
-## Reflection intensity, masks and cube refresh cadence remain independently owned.
-func _sync_color_ambient(environment: Environment, compatibility: bool) -> void:
-	var use_color := compatibility and environment != null \
-		and environment.ambient_light_source == Environment.AMBIENT_SOURCE_COLOR
-	var wanted_mode := ReflectionProbe.AMBIENT_COLOR if use_color else ReflectionProbe.AMBIENT_ENVIRONMENT
-	if ambient_mode != wanted_mode:
-		ambient_mode = wanted_mode
-	if not use_color:
-		return
-	if ambient_color != environment.ambient_light_color:
-		ambient_color = environment.ambient_light_color
-	if not is_equal_approx(ambient_color_energy, environment.ambient_light_energy):
-		ambient_color_energy = environment.ambient_light_energy
 
 
 ## M3b is a paired engine and shader experiment for one frozen capture.

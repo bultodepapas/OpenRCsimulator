@@ -145,6 +145,7 @@ func _test_following_shadows(field: Dictionary) -> void:
 	World.flow_to(1.6)
 	var changed := range(cells.size()).filter(func(i: int) -> bool: return cells[i].mesh != before[i]).size()
 	_check("one sky step rebuilds two cells", changed == 2, str(changed))
+	_test_frame_water(holder)
 	for step in cells.size():
 		World.flow_to(1.6 + 1.5 * (step + 1))
 	_check("a cycle rebuilds every cell", range(cells.size()).all(func(i: int) -> bool: return cells[i].mesh != before[i]))
@@ -160,6 +161,26 @@ func _test_following_shadows(field: Dictionary) -> void:
 	_check("after a jump the shadows match a held sunset", same)
 	_check("their strength is the hour's", is_equal_approx((scenery.get_meta("directional_shadow_material") as StandardMaterial3D).albedo_color.a, Atmosphere.shadow_strength()))
 	holder.free()
+
+
+## The lake's water waits for the sky step only where its probe takes a picture (High). On the other renderers it moves
+## in every frame like the shore around it.
+func _test_frame_water(holder: Node3D) -> void:
+	var seen := 0
+	for probe: ReflectionProbe in holder.find_children("*", "ReflectionProbe", true, false):
+		var water: Variant = probe.get("water_material")
+		if not water is ShaderMaterial or not World._flow.materials.has(water):
+			continue
+		seen += 1
+		var shown := probe.visible
+		for drawn: bool in [true, false]:
+			probe.visible = drawn
+			World._flow.erase("frame_materials")
+			_check("probe %s: the water %s" % (["on", "waits for the step"] if drawn else ["off", "follows every frame"]),
+				World._frame_materials().has(water) != drawn)
+		probe.visible = shown
+		World._flow.erase("frame_materials")
+	_check("the field has a lake to check", seen > 0)
 
 
 func _test_shared_haze_shader() -> void:

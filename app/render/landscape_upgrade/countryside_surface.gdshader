@@ -10,6 +10,7 @@ global uniform bool openrc_ground_ultra;
 
 #include "res://render/cloud_sunlight.gdshaderinc"
 #include "res://render/world/dark_haze.gdshaderinc"
+#include "res://render/world/sun_blend.gdshaderinc"
 
 uniform sampler2D grass_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D soil_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -296,4 +297,5 @@ void fragment() {
 void light() {
 	float transmission = LIGHT_IS_DIRECTIONAL && dot(LIGHT, mat3(VIEW_MATRIX) * sun_dir) > 0.9999 ? cloud_transmission * grove_light : 1.0;
 	DIFFUSE_LIGHT += LIGHT_COLOR * max(dot(NORMAL, LIGHT), 0.0) * (1.0 / PI) * ATTENUATION * transmission;
+	OPENRC_SUN_BLEND
 }

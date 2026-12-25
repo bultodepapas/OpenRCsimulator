@@ -4,6 +4,7 @@
 // GGX highlights, backlight and clear coat. tests/check_cloud_shade.gd draws both and compares them. Only the sun or
 // moon is shaded. Lamps, sky fill, reflections and glow pass through unchanged.
 #include "res://render/cloud_field.gdshaderinc"
+#include "res://render/world/sun_blend.gdshaderinc"
 
 global uniform vec4 openrc_shade_sun;  // toward the light, and how much of it the thickest cloud takes (0 = no shade)
 global uniform vec4 openrc_shade_deck; // height (m), noise cells per metre, coverage, clusters
@@ -103,4 +104,5 @@ void light() {
 		SPECULAR_LIGHT += os_highlight * os_beam * os_under_coat * SPECULAR_AMOUNT;
 	}
 #endif
+	OPENRC_SUN_BLEND
 }

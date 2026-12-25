@@ -28,6 +28,7 @@ global uniform float sim_clock;
 #include "res://render/grass_canopy.gdshaderinc"
 #include "res://vehicles/ground/track_surface_detail.gdshaderinc"
 #include "res://render/world/dark_haze.gdshaderinc"
+#include "res://render/world/sun_blend.gdshaderinc"
 
 // Both low-sun models exclude bare soil. The M2 trial replaces the ordinary canopy term.
 varying float grass_canopy_weight;
@@ -557,4 +558,5 @@ void light() {
 		float fresnel = 0.04 + 0.96 * pow(1.0 - vh, 5.0);
 		SPECULAR_LIGHT += LIGHT_COLOR * ATTENUATION * transmission * rc_soil_specular * distribution * geometry * fresnel / (4.0 * nv);
 	}
+	OPENRC_SUN_BLEND
 }

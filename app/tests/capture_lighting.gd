@@ -2,9 +2,11 @@
 ## One command, one fresh directory. Rendered runs only; nothing here steps the simulation.
 ##
 ##   godot --path app --rendering-method gl_compatibility --script res://tests/capture_lighting.gd -- \
-##       --out=/abs/new-dir [--times=day,night] [--subjects=field,lamps,crash,mt8-bisonte] [--size=1920x1080] [--sun=2] [--stored=0] [--shade=0] [--views=shelter,gate] [--tone=agx:1.45]
+##       --out=/abs/new-dir [--times=day,night] [--subjects=field,review,lamps,crash,mt8-bisonte] [--size=1920x1080] [--sun=2] [--stored=0] [--shade=0] [--views=shelter,gate] [--tone=agx:1.45] [--site=green_paradise]
 ##
-## `--views=` limits the `lamps` subject to the named pictures.
+## `review` shows what a daylight change can spoil: a banked wing from four sides of the sun, contact under people,
+## cars, parked aircraft and a helicopter, the lake, and the field from above.
+## `--views=` limits the `lamps` and `review` subjects to the named pictures.
 ## `--tone=aces`, `agx` or `agx:<contrast>` holds one tone curve at every hour (LGT-25).
 ## `--sun=2` is the control: it doubles the direct light, and the card readings must report it.
 ## `--stored=0` turns off the factor that Forward+ and Mobile store night light with (render/world/stored_light.gd).
@@ -25,6 +27,9 @@ const CourseVisual := preload("res://vehicles/multirotor/race_course_visual.gd")
 const Track := preload("res://sim/race/track.gd")
 const Helicopter := preload("res://aircraft/hx700_model.gd")
 const HelicopterLights := preload("res://render/rotor/heli_night_lights.gd")
+const ContactPatch := preload("res://render/contact_patch.gd")
+const LakeReflection := preload("res://render/lake/lake_reflection.gd")
+const ParkedAircraft := preload("res://scenery/parked_aircraft.gd")
 const GROUND_SCENE := "res://vehicles/ground/ground_scene.gd"
 const TRUCKS := ["mt8-bisonte", "monster-car-2", "sendero-318"]
 
@@ -38,8 +43,15 @@ const TIMES := {
 	late_twilight = ["night_dark", "classic", "22:45"], # sun at -10 degrees
 	night = ["night", "classic"],
 	night_dark = ["night_dark", "classic"],
+	cumulus = ["", "fair_cumulus"],
+	cumulus_golden = ["golden_hour", "fair_cumulus"],
 	overcast_noon = ["noon", "overcast"],
+	overcast_golden = ["golden_hour", "overcast"],
 	overcast_sunset = ["sunset", "overcast"],
+	overcast_blue = ["blue_hour", "overcast"],
+	broken_noon = ["noon", "broken"],
+	prestorm_noon = ["noon", "prestorm"],
+	storm_noon = ["noon", "electrical_storm"],
 	storm_sunset = ["sunset", "electrical_storm"],
 	storm_night = ["night", "electrical_storm"],
 }
@@ -56,6 +68,7 @@ var _tone := PackedStringArray() # "aces", "agx" or "agx:<contrast>"
 var _size := Vector2i(1920, 1080)
 var _sun_scale := 1.0
 var _views: Array = [] # empty = all
+var _site := ""
 var _errors: Array[String] = []
 var _report := {}
 
@@ -87,10 +100,11 @@ func _run() -> void:
 			"times": times = Array(kv[1].split(","))
 			"subjects": subjects = Array(kv[1].split(","))
 			"views": _views = Array(kv[1].split(","))
+			"site": _site = kv[1]
 			"sun": _sun_scale = float(kv[1])
 			"tone": _tone = kv[1].split(":")
 			"stored": World.StoredLight.enabled = kv[1] != "0"
-			"shade": World.CloudShade.enabled = kv[1] != "0"
+			"shade": World.CloudShade.Shaders.enabled = kv[1] != "0"
 			"size":
 				var wh := kv[1].split("x")
 				_size = Vector2i(int(wh[0]), int(wh[1])) if wh.size() == 2 else Vector2i.ZERO
@@ -98,7 +112,7 @@ func _run() -> void:
 		if not TIMES.has(time):
 			_errors.append("unknown time " + time)
 	for subject: String in subjects:
-		if subject not in ["field", "lamps", "crash"] and subject not in TRUCKS:
+		if subject not in ["field", "review", "lamps", "crash"] and subject not in TRUCKS:
 			_errors.append("unknown subject " + subject)
 	if DisplayServer.get_name() == "headless" or _size.x < 320 or _size.y < 180 or _sun_scale <= 0.0 \
 			or not _out.is_absolute_path() or DirAccess.dir_exists_absolute(_out) or not _errors.is_empty() \
@@ -112,7 +126,7 @@ func _run() -> void:
 	for time: String in times:
 		_report[time] = {}
 		for subject: String in subjects:
-			if subject in ["field", "lamps", "crash"]:
+			if subject in ["field", "review", "lamps", "crash"]:
 				await _field(time, subject)
 			else:
 				await _truck(time, subject)
@@ -136,6 +150,8 @@ func _field(time: String, subject: String) -> void:
 	flight.user_args = PackedStringArray(["--soundscape=off"])
 	flight.start_choice = Flight.FlightSession.START_RUNWAY
 	flight.sky_config = SkyConfig.for_preset(TIMES[time][1])
+	if not _site.is_empty():
+		flight.landscape_id = _site
 	root.add_child(flight)
 	if not flight.startup_error.is_empty() or flight.session == null:
 		_errors.append("%s flight: %s" % [time, flight.startup_error])
@@ -158,7 +174,10 @@ func _field(time: String, subject: String) -> void:
 	var out := {}
 	var at: Vector3 = pose.pos
 	if subject != "field":
-		_report[time][subject] = await _crash(time, flight, at) if subject == "crash" else await _lamps(time, flight)
+		match subject:
+			"crash": _report[time][subject] = await _crash(time, flight, at)
+			"review": _report[time][subject] = await _review(time, flight, pose)
+			_: _report[time][subject] = await _lamps(time, flight)
 		flight.free()
 		await process_frame
 		return
@@ -172,6 +191,80 @@ func _field(time: String, subject: String) -> void:
 	_report[time].field = out
 	flight.free()
 	await process_frame
+
+
+## LGT-26: the places where a change of daylight can hide the aircraft or lift things off the ground.
+func _review(time: String, flight: Flight, parked: Dictionary) -> Dictionary:
+	var out := {}
+	# A wing banked 30 degrees toward the camera, 14 m away and 9 m up, from four sides of the light.
+	var toward := flight._sun.global_transform.basis.z
+	var azimuth := atan2(toward.x, -toward.z)
+	var wing := {wing_against_sun = 0.0, wing_sun_right = -90.0, wing_with_sun = 180.0, wing_sun_left = 90.0}
+	for label: String in wing:
+		if not _wanted(label):
+			continue
+		var heading: float = azimuth + deg_to_rad(wing[label])
+		var ahead := Vector3(sin(heading), 0.0, -cos(heading)) # the way the camera looks
+		var pose := parked.duplicate()
+		pose.pos = Vector3(0.0, 9.0, -20.0)
+		# It flies across the view with its upper side to the camera.
+		var across := ahead.cross(Vector3.UP)
+		pose.basis = Basis(Vector3.UP, atan2(-across.x, -across.z)) * Basis(Vector3.FORWARD, deg_to_rad(30.0))
+		flight._render_pose(pose, flight.session.surfaces(), 0.0)
+		_aim(flight._camera, pose.pos - ahead * 14.0 + Vector3(0, -1.0, 0), pose.pos, 12.0)
+		out[label] = await _shot("%s-%s" % [time, label], flight._camera, flight._env, pose.pos)
+	flight._render_pose(parked, flight.session.surfaces(), 0.0)
+	var views: Array = [["above", Vector3(40, 27, 9), Vector3(3, 0, -16), 48.0], ["valley", Vector3(-20, 9, 60), Vector3(60, 0, -120), 60.0]]
+	var population := flight.find_child("Population", true, false)
+	var seen := {}
+	for batch: Node in population.get_children() if population != null else []:
+		var kind := str(batch.get_meta("source_asset", ""))
+		kind = "person" if kind in ContactPatch.Population.HUMAN_POSES else "car"
+		for placement: Dictionary in batch.get_meta("placements", []):
+			if not seen.has(kind):
+				seen[kind] = true
+				var place: Transform3D = placement.transform
+				var reach: float = 2.6 if kind == "person" else 5.5
+				views.append([kind, place.origin + Vector3(0.75, 0.55, 0.85) * reach, place.origin + Vector3(0, 0.6, 0), 40.0])
+	var aircraft := flight.find_child("ParkedAircraft", true, false)
+	for batch: Node in aircraft.get_children() if aircraft != null else []:
+		var placements: Array = batch.get_meta("placements", [])
+		if not placements.is_empty():
+			var at: Vector3 = ParkedAircraft.transform_for(placements[0]).origin
+			views.append(["parked_aircraft", at + Vector3(1.9, 1.1, 2.4), at, 40.0])
+			break
+	var lake := flight.find_child("Lake", true, false) as Node3D
+	if lake != null:
+		var water := _water_of(lake)
+		views.append(["lake", water + Vector3(30, 9, 42), water, 55.0])
+	var helicopter := Helicopter.build()
+	flight.add_child(helicopter.root)
+	helicopter.root.position = Vector3(9.0, 0.02, 7.0)
+	ContactPatch.follow(flight, helicopter.root, func(_x: float, _z: float) -> float: return 0.0)
+	views.append(["helicopter", Vector3(7.4, 0.8, 9.2), Vector3(9.0, 0.12, 7.0), 40.0])
+	_keep_running(flight)
+	for view: Array in views:
+		if not _wanted(view[0]):
+			continue
+		_aim(flight._camera, view[1], view[2], view[3])
+		for i in LakeReflection.capture_warmup(flight._field_node, flight._camera): # the water is black until its mirror is full
+			await process_frame
+		out[view[0]] = await _shot("%s-%s" % [time, view[0]], flight._camera, flight._env, view[2])
+	return out
+
+
+func _wanted(label: String) -> bool:
+	return _views.is_empty() or label in _views
+
+
+static func _water_of(lake: Node3D) -> Vector3:
+	var best := AABB()
+	for node: Node in lake.find_children("*", "MeshInstance3D", true, false):
+		var mesh := node as MeshInstance3D
+		var box := mesh.global_transform * mesh.get_aabb()
+		if box.size.x * box.size.z > best.size.x * best.size.z:
+			best = box
+	return best.get_center()
 
 
 ## LGT-11: every kind of installed lamp, seen close enough to judge its pool. The campfire, a race course and a parked

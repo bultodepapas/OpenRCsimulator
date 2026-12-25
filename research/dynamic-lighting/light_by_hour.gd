@@ -27,7 +27,7 @@ func _init() -> void:
 		print(" | ".join([_n(sun), _n(direct * LUX), _n(fill * LUX), _n(s.exposure), "%.4f" % (GREY * (direct + fill) * float(s.exposure)),
 			"%.2f" % ((direct + fill) / fill), _n(((s.haze_lin as Vector3) + (s.lobe_lin as Vector3)).dot(LUMA) * CD_M2),
 			"%.2f:%.2f:%.2f" % [tint.x, tint.y, tint.z]]))
-	print("\nEvery card. The meter keeps the metered sky under %.1f; the drawn sky should agree with it." % SkyState.METER_SKY_MAX)
+	print("\nEvery card. The meter keeps the metered sky under %.1f. The drawn sky agrees with it, except between 24 and 2 degrees,\nwhere the scattered sky draws the glow around the sun and this band gets darker." % (SkyState.METER_SKY_MAX_NATURAL if SkyState.SkyLight.enabled else SkyState.METER_SKY_MAX))
 	print("card | sun deg | grey card | lit:shade | metered sky | drawn sky")
 	for id: String in SkyConfig.EXPECTED_PRESET_IDS:
 		Atmosphere.configure_appearance(SkyConfig.for_preset(id))

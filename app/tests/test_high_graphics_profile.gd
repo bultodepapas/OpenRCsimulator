@@ -126,17 +126,43 @@ func _test_daylight(native_forward_plus: bool) -> void:
 	HighGraphics.daylight = HighGraphics.resolve_daylight("on")
 	Atmosphere.update_environment(env)
 	_check("the lower daylight tier leaves SSIL off", not env.ssil_enabled
-		and env.has_meta(&"rt_column_ambient") == native_forward_plus)
+		and env.has_meta(&"rt_column_ambient") == (native_forward_plus and not Atmosphere.natural_light()))
+	if Atmosphere.natural_light(): # LGT-26: one balance of sun and fill, whatever sky is drawn
+		var energy := Atmosphere.light_energy()
+		var fill := Atmosphere.natural_fill()
+		HighGraphics.daylight = "off"
+		_check("photographic daylight adds no sun of its own", _near(Atmosphere.light_energy(), energy))
+		_check("photographic daylight keeps the natural fill", (Atmosphere.natural_fill() - fill).length() < 0.15 * fill.length(),
+			"%s, without %s" % [fill, Atmosphere.natural_fill()])
+		_check("the field below stays whole at every sun height", mat.get_shader_parameter("field_weight") == null)
+		HighGraphics.daylight = HighGraphics.resolve_daylight("on")
 	HighGraphics.daylight = "off"
 	Atmosphere.update_environment(env)
-	_check("leaving daylight releases the override on the same sky", env.sky == sky
-		and not env.has_meta(&"rt_sky_trial") and not env.has_meta(&"rt_column_ambient")
-		and mat.get_shader_parameter("column_view") == null and _near(env.tonemap_white, Spec.ATMOSPHERE.white))
+	# Natural light draws the same sky at low sun without the setting, so its table stays bound with weight 0 by day.
+	_check("leaving daylight releases the override on the same sky", env.sky == sky and not env.has_meta(&"rt_column_ambient")
+		and _near(env.tonemap_white, Spec.ATMOSPHERE.white) and (_near(mat.get_shader_parameter("column_scale"), 0.0)
+			if Atmosphere.natural_light() else not env.has_meta(&"rt_sky_trial") and mat.get_shader_parameter("column_view") == null))
+	_low_sun_sky(env, mat)
 	HighGraphics.daylight = saved
 	Atmosphere.sky_experiment = saved_trial
 	for key: String in overrides:
 		OS.set_environment(key, overrides[key])
 	Atmosphere.state = previous_state
+
+
+## LGT-26: the scattered sky of Photographic daylight belongs to the standard look at low sun, on every renderer.
+func _low_sun_sky(env: Environment, mat: ShaderMaterial) -> void:
+	for row: Array in [[45.0, 0.0], [24.0, 0.0], [17.0, 0.5], [8.0, 1.0], [6.0, 1.0], [4.0, 0.5], [2.0, 0.0], [-3.0, 0.0]]:
+		var low := Spec.ATMOSPHERE.duplicate(true)
+		low.sun_elevation_deg = row[0]
+		Atmosphere.update_environment(env, low)
+		var weight: Variant = mat.get_shader_parameter("column_weight")
+		var scale: Variant = mat.get_shader_parameter("column_scale")
+		var natural: bool = Atmosphere.natural_light()
+		_check("scattered sky with the sun at %.0f degrees" % row[0], (weight == null and scale == null) if not natural
+			else _near(weight, row[1]) and (float(scale) > 0.0) == (row[1] > 0.0), "%s %s" % [weight, scale])
+		_check("its field level stays with the standard look at %.0f degrees" % row[0], _near(env.tonemap_white, low.white))
+	Atmosphere.update_environment(env)
 
 
 func _test_research_profile() -> void:

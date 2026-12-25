@@ -6,8 +6,9 @@
 ## All values are irradiance / PI in scene units, so 1.0 = 100,000 lx on level ground.
 extends RefCounted
 
-## Off until the owner's and a pilot's review (dynamic lighting plan, D6 and LGT-26). Read once at startup.
-static var enabled := OS.get_environment("OPENRC_NATURAL_LIGHT") == "on"
+## The default light since LGT-26. OPENRC_NATURAL_LIGHT=off brings the old balance back for one release, for comparison and
+## in case a player's graphics driver has trouble with it. Read once at startup.
+static var enabled := OS.get_environment("OPENRC_NATURAL_LIGHT") != "off"
 
 ## The sun and moon on surfaces, against the old balance. It keeps the total on level ground at 45° under the calibrated
 ## sky: (1.177 total - 0.247 fill) / 0.597 sun. test_sky_light.gd derives it again.

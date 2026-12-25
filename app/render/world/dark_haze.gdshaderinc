@@ -3,7 +3,9 @@
 // channel under 0.000061 loses steps and then vanishes, so late twilight turned far land red, blue or black in bands.
 // Dark haze is therefore drawn as EMISSION in full precision, and FOG only dims the surface behind it:
 //   lit * (1 - a) + haze * a  ==  (lit + haze * a / (1 - a)) * (1 - a)
-// By day, and on the other renderers (stored_light.gd keeps their light large), this is the plain custom FOG.
+// By day this is the plain custom FOG. High and Mobile store night light multiplied by a factor (stored_light.gd), and the
+// engine applies it to lamps and emission but not to a custom FOG. EXPOSURE is its inverse, and 1 by day. Without it the
+// haze was missing from sunset on, and far mountains turned black.
 #include "res://render/world/engine_srgb.gdshaderinc"
 
 const float DARK_HAZE = 0.0002; // three times the smallest normal 16-bit float
@@ -16,6 +18,8 @@ vec4 haze_fog(vec3 haze, float amount, inout vec3 emission) {
 		emission = encode_lit_for_engine(decode_from_engine(emission) + haze * (a / (1.0 - a)));
 		return vec4(vec3(0.0), a);
 	}
-#endif
 	return vec4(haze, amount);
+#else
+	return vec4(haze / EXPOSURE, amount);
+#endif
 }
