@@ -61,7 +61,7 @@ The tumbling inverted spin that X8-13 reported came from the early negative stal
 
 The 42 Godot suites affected by the aircraft data pass, as do the generator, Workshop, economy and fleet-ledger checks. The four golden flights are unchanged. [test_moonrunner_x99.gd](../../../../app/tests/test_moonrunner_x99.gd) now guards the negative lift limit. The full application suite was not run.
 
-**Open:** the aircraft bytes changed again, so the [native fleet renewal](../X8-13/README.md#identities-and-native-evidence) from X8-13 must use this version. One campaign covers both steps.
+**Linux renewed 2026-12-24:** the [native renewal](../../fixed-wing-unification/2026-12-24-native-renewal.md) covers this version and X8-13 together. Windows and macOS remain open.
 
 ## Limits and next steps
 

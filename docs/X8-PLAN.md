@@ -40,8 +40,8 @@ The X8 is the first catalog aircraft outside the conventional wing-tail/tractor/
 | X8-10 | Done 2026-10-25 | [Verification](research/skywalker-x8/X8-10/README.md): fleet suites, flight-test card v5 30/40 valid with no script errors. |
 | X8-11 | Owner | Physical evidence: piloted `.orfl`, measured mass/CG/throws of a real X8. |
 | X8-12 | Done 2026-10-26 | [Optimization round](research/skywalker-x8/X8-12/README.md): electric trim stops at its residual floor (X8 launch trim 5.9× faster, Turbo Lumber Evolution 4.6×), generic trim reuses the steady rpm across surface probes (glow 1.6×, bit-identical), one cached data load answers both ground starts. Tick cost, data load and model asset measured and left unchanged. |
-| X8-13 | Done 2026-12-24; native renewal open | [Roll response from raw flight data](research/skywalker-x8/X8-13/README.md): elevon roll power set by the measured helix ratio (0.339), elevon span from the NTNU scan. Replay of 23 unseen real manoeuvres improves from R² 0.59/0.80 to 0.76/0.90. Open: paired native fleet campaign and pilot review. |
-| X8-14 | Done 2026-12-24; native renewal open | [Pitch response and negative stall](research/skywalker-x8/X8-14/README.md): the pitch coefficients match flight (R² 0.93) and stay. CL_min −0.70 → −0.85, because the real wing did not stall where the model did; inverted flight now holds. Share the native campaign with X8-13. |
+| X8-13 | Done 2026-12-24; Linux native renewed | [Roll response from raw flight data](research/skywalker-x8/X8-13/README.md): elevon roll power set by the measured helix ratio (0.339), elevon span from the NTNU scan. Replay of 23 unseen real manoeuvres improves from R² 0.59/0.80 to 0.76/0.90. Linux [native renewal](research/fixed-wing-unification/2026-12-24-native-renewal.md). Open: Windows, macOS and pilot review. |
+| X8-14 | Done 2026-12-24; Linux native renewed | [Pitch response and negative stall](research/skywalker-x8/X8-14/README.md): the pitch coefficients match flight (R² 0.93) and stay. CL_min −0.70 → −0.85, because the real wing did not stall where the model did; inverted flight now holds. Shares X8-13's native renewal. |
 
 ## 4. Owner decisions
 

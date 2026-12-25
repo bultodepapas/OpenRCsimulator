@@ -51,6 +51,8 @@ const FLOORS := { CYb = 0.01, Clb = 0.002, Cnb = 0.002, roll = 0.0 }
 ## α: local/oracle 1.117 (Clβ 1.009): docs/research/fixed-wing-unification/FWU-f4u-landing.md.
 ## F4U roll (FWU-38 step 1, 2026-12-17): the wing Clp is the κ-Weissinger value on the measured chord plus stabiliser and strip drag (−0.552 → −0.394) and the
 ## aileron effectiveness follows the antisymmetric map: helix 0.078/0.103 (1.32) → 0.109/0.115 (1.05); exception removed.
+## F4U-22 (2026-12-24): aileron power and gull dihedral take the antisymmetric lattice factor, body side force and yaw follow full-size sideslips:
+## helix 0.074/0.078 (1.05), Clβ 1.02, Cnβ 1.11 (exception kept): docs/research/f4u-corsair/F4U-22/README.md.
 ## Turbo Lumber (FWU-39 and FWU-25, 2026-12-16): the oracle Clβ about the CG is 10 % weaker once the fin's roll arm is
 ## taken from the ARP, and the local law follows through its residual. Its crossflow acts 0.165 m aft of and 0.014 m below
 ## the CG instead of 0.098 m above it, so at the 4.3° trim α the slope puts Cnβ at 1.06 and Clβ at 0.95, inside the bands.

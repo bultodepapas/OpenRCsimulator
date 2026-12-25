@@ -484,6 +484,32 @@
    "redistribution": "local-reference-only",
    "retrieved_at": "2026-10-18",
    "parsed_ok": true
+  },
+  {
+   "path": "references/rc-validation-f4u/20050081862.pdf",
+   "url": "https://ntrs.nasa.gov/citations/20050081862",
+   "bytes": 21710785,
+   "sha256": "831765508ce532607156be7ebb4cc76d32fdecb2a2723141061ac433f2405826",
+   "file_type": "PDF, 101 pages",
+   "kind": "report",
+   "license": "NACA report (US Government work), NTRS.",
+   "use": "NACA RM A7C05, Liddell, Reynolds and Christofferson 1947: flying qualities of a full-size F4U-4 (steady sideslips, rolls, elevator angles, stalls). Calibrates and checks the F4U Corsair in F4U-22.",
+   "redistribution": "local-reference-only",
+   "retrieved_at": "2026-12-24",
+   "parsed_ok": true
+  },
+  {
+   "path": "references/rc-validation-f4u/19930093637.pdf",
+   "url": "https://ntrs.nasa.gov/citations/19930093637",
+   "bytes": 24185787,
+   "sha256": "f8dc0210d89045be8e561c826b896a76c1fe4d6d57dec4ac714473d4146ee01c",
+   "file_type": "PDF, 50 pages",
+   "kind": "report",
+   "license": "NACA report (US Government work), NTRS.",
+   "use": "NACA WR L-440: collected for F4U-22, not used in its numbers.",
+   "redistribution": "local-reference-only",
+   "retrieved_at": "2026-12-24",
+   "parsed_ok": true
   }
  ],
  "links": [

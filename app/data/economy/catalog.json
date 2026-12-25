@@ -4,7 +4,7 @@
   "price_date": "2026-10-25",
   "generated_from": {
     "price_catalog_sha256": "a4b6017efc68b5840d68a4701783f5b8b511d4d85aeb8304104a1dd416c06dea",
-    "aircraft_costing_sha256": "ccbdcd63c44b1d40ca4f9809edc45ae82422bcd8a89f5612e25cf3a71f721412",
+    "aircraft_costing_sha256": "6586147b75bf756989190b573762488608e9ae3a424c574361e5ab1b4809ae25",
     "aircraft_catalog_sha256": "fecc680f142a57968ac8c175d316daddef2764487ee7c75f1c29a0f94bf176a1",
     "price_research_components_sha256": "9e4fae3dc663ff8212604790b1c2a3308cc7923f1164d5f71419cd6a77600bdd",
     "price_research_fleet_sha256": "c8b34bac1aabf0ce74a9c696e8bb65c888b39021f50e350b01c67dd46a4a9708"
@@ -12812,7 +12812,7 @@
     {
       "format": "openrc-aircraft-economics v1",
       "aircraft_id": "f4u-corsair-250",
-      "source_sha256": "fc9518986ec42a8629dfc1f808bb7af34d4770d845972df8d309f767de6706c1",
+      "source_sha256": "b127ebac4381299268e22f21a1b632aafd429d76f1033f9359e1b4bf17dd7e1d",
       "currency": "USD",
       "price_date": "2026-10-25",
       "valuation_kind": "independent_partial_inventory_costing",

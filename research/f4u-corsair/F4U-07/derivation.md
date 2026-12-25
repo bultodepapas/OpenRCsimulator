@@ -14,7 +14,7 @@ Engine and propeller: peak torque 13.97 N·m from the Moki manual's static point
 | CG | 25.7 % MAC | NACA: 26.5-32.5 % MAC tested; CARF 27.5 % MAC if its spar sits at 30 % chord (21.9-30.8 for 25-33 %) | Mean of three Corsair manuals |
 | Static rpm, 30x18 three-blade | 4274 | Moki manual: 4400 | Half of the torque anchor comes from this point |
 | Static thrust, Moki S300 on a SEP 34x18 at 3950 rpm | 28.9 kgf (Mejzlik 32x18 Ct) | 29.92 kgf, forum measurement | Supports the two-blade table as a stand-in for wooden propellers |
-| Roll response | pb/2V 0.109 at 15.5° up / 11.6° down | NACA: 0.064 clean, 0.06-0.076 flaps and gear down | Full-size aileron throw not recovered |
+| Roll response | pb/2V 0.074 at 15.5° up / 11.6° down | NACA: 0.064 clean, 0.06-0.076 flaps and gear down | Full-size throw 18.5° up / 13.5° down. Flown like for like at that throw: F4U-22 README |
 | Slotted-flap method | 1.19 | NACA TR 664: about 1.1 | Roskam chain on TR 664's own flap |
 | Section clmax at Re 1 million | 1.30 (23012, before finish) | NACA TR 586: 1.30 | The anchor itself; XFOIL gives 1.54 |
 | Wing area | 1.4549 m² measured | 1.4406 m² published | CARF quotes 1.348 m² |
@@ -81,7 +81,8 @@ Engine and propeller: peak torque 13.97 N·m from the Moki manual's static point
 | controls | elevator effectiveness (local) | 0.9846 | tau 0.593 / (1 - deps/dalpha) |
 | aero | CLde (1/rad) | 0.3778 |  |
 | aero | CMde (1/rad) | -1.073 |  |
-| aero | Clda_right (1/rad) | -0.09087 | strip theory over the measured aileron span and chord |
+| aero | antisymmetric factor, aileron | 0.6772 | F4U-22: kappa-Weissinger lattice over strip, incidence step on the aileron span |
+| aero | Clda_right (1/rad) | -0.06154 | strip theory over the measured aileron span and chord x the antisymmetric factor (F4U-22) |
 | balance | flight mass target (kg) | 21.5 | constant wing loading to 2.778 m, a dry anchor plus half the tank: CARF-Models specification 19.6, Model Airplane News review 23.7 kg; mean, rounded to 0.5 kg |
 | balance | airframe scale factor | 0.9013 | airframe items scaled so the flight mass is 21.5 kg |
 | balance | balancing mass (kg) | 0.3317 | nose weight of the virtual reference build |
@@ -99,15 +100,18 @@ Engine and propeller: peak torque 13.97 N·m from the Moki manual's static point
 | lateral | (1 + dsigma/dbeta) eta_v | 0.9881 | Nelson/DATCOM; z_w down positive (low wing root) |
 | lateral | effective fin slope (1/rad) | 2.519 |  |
 | lateral | rudder effectiveness (local) | 0.7053 | tau 0.697 / sidewash |
-| lateral | CYb body (1/rad) | -0.1932 | -2 K_i S0/S, K_i 1.3 low wing (DATCOM), S0 0.8 w d |
+| lateral | CYb body, DATCOM (1/rad) | -0.1932 | -2 K_i S0/S, K_i 1.3 low wing (DATCOM), S0 0.8 w d: reported only since F4U-22 |
+| lateral | CYb body (1/rad) | -0.37 | F4U-22 CALIBRATED: bank per sideslip of the full-size F4U-4 in the glide, 0.67 deg/deg over +-11 deg (NACA RM A7C05 fig. 22(a)); lumps the windmilling propeller |
 | lateral | body crossflow drag area (m2) | 0.556 | Allen-Perkins eta 0.65 x c_d 1.4 x side area, as the Extra (EX-14d) |
 | lateral | crossflow centroid from the flight CG: aft, up (m) | 0.4043, 0.0975 | FWU-25: aero.surfaces.body_crossflow_position; the attached body side-force slope stays at the ARP |
-| lateral | Cnb body (1/rad) | -0.02918 | DATCOM -K_N K_Rl (S_side/S)(L/b), K_N 0.001/deg, K_Rl 1.4: estimated and NOT calibrated (the P-51's flight calibration needed more than DATCOM; the radial cowl suggests the same) |
-| lateral | Cnb of the body side force at the ARP about the CG (1/rad) | -0.005166 | the runtime carries body_cy_beta from the ARP to the CG; DATCOM's K_N already is the whole body's yaw, so this arm overlaps it (kept; FWU-41) |
-| lateral | Clb gull dihedral (1/rad) | -0.1199 | strip integral over the measured local dihedral (anhedral inboard, dihedral outboard) |
+| lateral | Cnb body, DATCOM (1/rad) | -0.02918 | DATCOM -K_N K_Rl (S_side/S)(L/b), K_N 0.001/deg, K_Rl 1.4: reported only since F4U-22 |
+| lateral | Cnb body (1/rad) | -0.0225 | F4U-22 CALIBRATED with CYb body: rudder per sideslip of the full-size F4U-4 in the glide, 0.78 deg/deg over +-11 deg (NACA RM A7C05 fig. 22(a)); about the ARP, with the side force above acting there |
+| lateral | Cnb of the body side force at the ARP about the CG (1/rad) | -0.009895 | the runtime carries body_cy_beta from the ARP to the CG; the calibrated body yaw above already allows for it |
+| lateral | antisymmetric factor, gull dihedral | 0.6609 | F4U-22: kappa-Weissinger lattice over strip, incidence sin(local dihedral) |
+| lateral | Clb gull dihedral (1/rad) | -0.07925 | strip integral over the measured local dihedral (anhedral inboard, dihedral outboard) x the antisymmetric factor (F4U-22) |
 | lateral | Clb low-wing interference (1/rad) | 0.03122 | DATCOM, destabilizing for a low wing root |
 | lateral | Clb wing at CL_ref (1/rad) | -0.01355 | DATCOM Clb/CL for an unswept AR 5.4 wing (estimated, as the P-51) |
-| lateral | wing-body Clb (1/rad) | -0.1022 | carried by aero.surfaces.wing_body_cl_beta (D10-R5) |
+| lateral | wing-body Clb (1/rad) | -0.06158 | carried by aero.surfaces.wing_body_cl_beta (D10-R5) |
 | lateral | Clp wing (1/rad) | -0.3717 | FWU-38 step 1: measured-chord strip integral -0.5357 x f3D 0.6939 (kappa-Weissinger ratio over the strip ratio, kappa 0.8350); gull dihedral and sweep not modelled |
 | lateral | Clp stabilizer (1/rad) | -0.009896 | FWU-38 step 1: lattice on the measured stabilizer chords, kappa 0.9, free slope CLa_h, eta_h (S_h/S)(b_h/b)2 |
 | drag | gear drag area (m2) | 0.0176 | gear-down item x1.1, carried by the retractable-gear module, not CD0 |
@@ -115,7 +119,7 @@ Engine and propeller: peak torque 13.97 N·m from the Moki manual's static point
 | drag | Oswald e | 0.75 | estimated as the P-51; the inviscid VLM of the gull planform gives 1.021 |
 | drag | CD_ref at CL_ref | 0.03848 | CD0 + k (CL_ref - CL_minD)2 at the start-speed level-flight CL |
 | lateral | Clp wing strip drag (1/rad) | -0.005557 | FWU-38 step 1: -CD_ref (1 + 3 lambda)/(12 (1 + lambda)) for the measured chord |
-| lateral | steady pb/2V at full aileron (rad) | 0.109 | check: NACA RM A7C05 full-size 0.064 at the full-size throw (not recovered); this is the RC high-rate throw of 15.5 deg up / 11.6 deg down |
+| lateral | steady pb/2V at full aileron (rad) | 0.07379 | check: NACA RM A7C05 full-size 0.064 at 18.5 deg up / 13.5 deg down; this is the RC high-rate throw of 15.5 deg up / 11.6 deg down |
 | propulsion | 30x18 3-blade static Ct, Cp (calibrated BEM) | 0.1311, 0.05479 | research/f4u-corsair/F4U-07/fit_propeller.py: bem.py fitted to Mejzlik 32x18 2B (mejzlik_32x18.json) and 26x12 2B/3B (research/p51/p51-06/mejzlik_26x12.json), J <= 0.76: pitch x 1.425, chord x 0.5938, rms 32x18 2B GAS 4.4 %, 26x12 2B GAS 4.8 %, 26x12 3B GAS N 8.1 %; no 30x18 three-blade table exists |
 | propulsion | full-throttle peak brake torque (N m) | 13.97 | mean of the Moki manual's static points: Menz 32x18 2-blade at 4300 rpm on the Mejzlik 32x18 table (Cp 0.0367) -> 13.09; SEP 30x18 3-blade at 4400 rpm on the calibrated BEM (Cp 0.0548) -> 14.86 |
 | propulsion | brake mean effective pressure at peak torque (bar) | 7.025 | 250 cc four-stroke: 4 pi Q / V_d |
@@ -147,26 +151,26 @@ Engine and propeller: peak torque 13.97 N·m from the Moki manual's static point
 | CDda_each | 0.0151 | borrowed |
 | CDdr | 0.0303 | borrowed |
 | CDde | 0.0135 | borrowed |
-| CYb | -0.36968 | derived |
+| CYb | -0.5465 | derived |
 | CYp | -0.048458 | derived |
 | CYr | 0.15295 | derived |
 | CYdr | 0.12449 | derived |
-| Clb | -0.12858 | derived |
+| Clb | -0.087915 | derived |
 | Clp | -0.39439 | derived |
 | Clr | 0.13575 | derived |
-| Clda_right | -0.090872 | derived |
-| Clda_left | 0.090872 | derived |
+| Clda_right | -0.061536 | derived |
+| Clda_left | 0.061536 | derived |
 | Cldr | 0.018577 | derived |
 | Cm0 | -0.007576 | derived |
 | Cma | -1.0898 | derived |
 | Cmq | -10.956 | derived |
 | Cmde | -1.073 | derived |
 | Cmda_each | -0.076202 | derived |
-| Cnb | 0.052019 | derived |
+| Cnb | 0.058694 | derived |
 | Cnp | -0.034173 | derived |
 | Cnr | -0.097858 | derived |
-| Cnda_right | 0.012314 | derived |
-| Cnda_left | -0.012314 | derived |
+| Cnda_right | 0.008339 | derived |
+| Cnda_left | -0.008339 | derived |
 | Cndr | -0.057268 | derived |
 
 ## Propeller tables (30x18 three-blade, calibrated BEM)
@@ -206,10 +210,10 @@ Engine and propeller: peak torque 13.97 N·m from the Moki manual's static point
 
 - Geometry is the R59 visual master scaled 1/4.5; g1 metrology replaces it (F4U-05/06). Wing incidence and stabilizer setting lack a primary source.
 - Sections: NACA TR 586 23012 measurements set lift slope and maximum lift; XFOIL supplies only the thickness trend, clamped at 12 %, so the thin outer sections (9-11 %) may stall earlier than modelled (TR 610: maximum lift falls below 12 %).
-- The neutral point is calibrated to a target built from NACA F4U and XP-51 data with an estimated stick-free allowance; the body yaw term is DATCOM's, uncalibrated. Expect revision when F4U sideslip data are reduced.
+- The neutral point is calibrated to a target built from NACA F4U and XP-51 data with an estimated stick-free allowance; the F4U-4's own glide data give 35.4-35.7 % with its propeller windmilling (F4U-22). Body side force and yaw reproduce the full-size F4U-4's glide sideslips, windmilling propeller included; the RC airplane has no such data.
 - Gear travel follows the GP-06c reserve-drop rule on the g1.3 contacts; wheel stiffness is the shared E1 numerical rule, not RC data.
 - Engine level rests on the Moki manual's two static points with a simulated Mejzlik table and a calibrated BEM standing in for the wooden Menz and SEP propellers (single forum reports span 4,200-5,200 rpm on 32x18 two-blades); torque shape and peak-power rpm are estimated. Slotted flaps follow Roskam's digitized method.
 - The CARF manual's handling notes (full power on take-off lifts the tail beyond the low-rate elevator; land tail-up; never noticeably exceed 200 km/h) are targets for F4U-08/12, not checked here.
 - The fin carries no offset; RC right thrust stands in for the full-size 2° left fin offset. The full-size airplane's left roll-off in the power-on stall is not modelled as an asymmetry.
 - CL-dependent cross terms are frozen at CL_ref = 0.45.
-- Roll damping Clp (FWU-38 step 1) is the kappa-Weissinger value on the measured chords, planar and unswept: the gull dihedral and the measured sweep are not in the lattice, and the stabilizer's rounded tip is part of its measured chords. There is no flight or tunnel roll datum for this airplane.
+- Roll damping Clp (FWU-38 step 1) is the kappa-Weissinger value on the measured chords, planar and unswept: the gull dihedral and the measured sweep are not in the lattice, and the stabilizer's rounded tip is part of its measured chords. The aileron and gull-dihedral moments use the same lattice (F4U-22), and the full-size F4U-4's measured rolls check them; the RC airplane has no roll datum.

@@ -78,7 +78,7 @@ The owner asked for a bigger, realistic Corsair with a Moki radial and, preferab
 
 The Moki manual's two static points agree within 13 % in torque on the Mejzlik coefficients (13.1 and 14.9 N·m), and the Mejzlik 32x18 thrust coefficient reproduces the measured Moki S300 thrust within 3.5 %. Larger Corsairs exist (1/4 at about 3.1 m, Moki S400 or geared drives such as the Seidel SP-250-X with a 38 in scale propeller), but none was found with a published setup comparable to CARF's.
 
-No F4U sideslip derivatives were found in NTRS beyond RM A7C05's figures (RM SL7E20 covers store drag and buffet only). Transferring the P-51's flight-calibrated body-yaw ratio (3.6 × DATCOM) would make the Corsair directionally unstable, against RM A7C05's measured stability over ±15°, so it is not used.
+No F4U sideslip derivatives were found in NTRS beyond RM A7C05's figures (RM SL7E20 covers store drag and buffet only). [F4U-22](../F4U-22/README.md) reads those figures and calibrates the body terms from them. Transferring the P-51's flight-calibrated body-yaw ratio (3.6 × DATCOM) would make the Corsair directionally unstable, against RM A7C05's measured stability over ±15°, so it is not used.
 
 ## Rights
 

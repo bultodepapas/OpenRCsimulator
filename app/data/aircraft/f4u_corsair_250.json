@@ -1522,10 +1522,10 @@
         "source": "OpenFlightSim UltraStick25e (via the Stik data file)"
       },
       "CYb": {
-        "value": -0.36968322417013805,
+        "value": -0.546501224170138,
         "unit": "1/rad",
         "kind": "derived",
-        "source": "research/f4u-corsair/F4U-07/derive_physics.py: fin + DATCOM body (rule: fin + body_cy_beta)"
+        "source": "research/f4u-corsair/F4U-07/derive_physics.py: fin + body calibrated to F4U-4 sideslips (F4U-22; rule: fin + body_cy_beta)"
       },
       "CYp": {
         "value": -0.048458,
@@ -1546,7 +1546,7 @@
         "source": "research/f4u-corsair/F4U-07/derive_physics.py: fin slope x Sv/S x rudder effectiveness"
       },
       "Clb": {
-        "value": -0.12857714596802333,
+        "value": -0.08791514596802333,
         "unit": "1/rad",
         "kind": "derived",
         "source": "research/f4u-corsair/F4U-07/derive_physics.py: fin + wing-body (gull strip dihedral, low-wing interference, CL term; rule: fin + wing_body_cl_beta)"
@@ -1564,13 +1564,13 @@
         "source": "research/f4u-corsair/F4U-07/derive_physics.py: CL_ref/4 + fin at reference CG, transferred with CYr to ARP"
       },
       "Clda_right": {
-        "value": -0.090872,
+        "value": -0.061536,
         "unit": "1/rad",
         "kind": "derived",
-        "source": "research/f4u-corsair/F4U-07/derive_physics.py: strip theory"
+        "source": "research/f4u-corsair/F4U-07/derive_physics.py: strip theory x antisymmetric lattice factor (F4U-22)"
       },
       "Clda_left": {
-        "value": 0.090872,
+        "value": 0.061536,
         "unit": "1/rad",
         "kind": "derived",
         "source": "research/f4u-corsair/F4U-07/derive_physics.py: strip theory"
@@ -1612,10 +1612,10 @@
         "source": "research/f4u-corsair/F4U-07/derive_physics.py: aileron lift at its thin-airfoil centre"
       },
       "Cnb": {
-        "value": 0.05201855714358982,
+        "value": 0.05869355714358982,
         "unit": "1/rad",
         "kind": "derived",
-        "source": "research/f4u-corsair/F4U-07/derive_physics.py: fin + DATCOM body (rule: fin + body_cn_beta)"
+        "source": "research/f4u-corsair/F4U-07/derive_physics.py: fin + body calibrated to F4U-4 sideslips (F4U-22; rule: fin + body_cn_beta)"
       },
       "Cnp": {
         "value": -0.034173,
@@ -1630,13 +1630,13 @@
         "source": "research/f4u-corsair/F4U-07/derive_physics.py: fin + wing profile drag + fuselage at reference CG, transferred with CYr to ARP"
       },
       "Cnda_right": {
-        "value": 0.012314,
+        "value": 0.008339,
         "unit": "1/rad",
         "kind": "derived",
         "source": "research/f4u-corsair/F4U-07/derive_physics.py: adverse yaw 2 K CL_ref Clda, K 0.15"
       },
       "Cnda_left": {
-        "value": -0.012314,
+        "value": -0.008339,
         "unit": "1/rad",
         "kind": "derived",
         "source": "research/f4u-corsair/F4U-07/derive_physics.py: adverse yaw"
@@ -1650,7 +1650,7 @@
     },
     "surfaces": {
       "wing_aileron_effectiveness": {
-        "value": 0.307926,
+        "value": 0.208519,
         "unit": "1",
         "kind": "derived",
         "source": "research/f4u-corsair/F4U-07/derive_physics.py: D11-R1: research/aero/aileron_effectiveness.py; Clda_right matched through the calibrated section slope and FWU-38 step 2 antisymmetric induced-flow map (48-strip rolling response); model consistency, not flight calibration"
@@ -1792,22 +1792,22 @@
         }
       },
       "body_cn_beta": {
-        "value": -0.029175,
+        "value": -0.0225,
         "unit": "1/rad",
-        "kind": "derived",
-        "source": "research/f4u-corsair/F4U-07/derive_physics.py: DATCOM fuselage estimate, NOT calibrated"
+        "kind": "estimated",
+        "source": "research/f4u-corsair/F4U-07/derive_physics.py: CALIBRATED (F4U-22) to the full-size F4U-4's rudder per sideslip in the glide, NACA RM A7C05 fig. 22(a); geometric scaling does not establish it for the RC model"
       },
       "wing_body_cl_beta": {
-        "value": -0.102239,
+        "value": -0.061577,
         "unit": "1/rad",
         "kind": "derived",
-        "source": "research/f4u-corsair/F4U-07/derive_physics.py: gull strip dihedral + low-wing interference + wing CL term (D10-R5)"
+        "source": "research/f4u-corsair/F4U-07/derive_physics.py: gull strip dihedral x antisymmetric factor (F4U-22) + low-wing interference + wing CL term (D10-R5)"
       },
       "body_cy_beta": {
-        "value": -0.193182,
+        "value": -0.37,
         "unit": "1/rad",
-        "kind": "derived",
-        "source": "research/f4u-corsair/F4U-07/derive_physics.py: DATCOM body side force (D10-R3)"
+        "kind": "estimated",
+        "source": "research/f4u-corsair/F4U-07/derive_physics.py: CALIBRATED (F4U-22) to the full-size F4U-4's bank per sideslip in the glide, NACA RM A7C05 fig. 22(a); lumps the windmilling propeller; geometric scaling does not establish it for the RC model"
       },
       "body_crossflow_area": {
         "value": 0.556039,

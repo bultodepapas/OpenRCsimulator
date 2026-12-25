@@ -974,15 +974,15 @@ Each row below covers the stated supply and contact setting.
 
 | Weather | Supply | Soft hull | Accepted ticks | Stop |
 | --- | --- | --- | ---: | --- |
-| `spatial-crosswind-v1` | Pack | Both | 1,582 | Tree crown |
-| `spatial-crosswind-v1` | Ideal | Both | 2,015 | Tree crown |
+| `spatial-crosswind-v1` | Pack | Both | 1,585 | Tree crown |
+| `spatial-crosswind-v1` | Ideal | Both | 2,014 | Tree crown |
 | `crosswind` | Ideal | Both | 2,047 | Tree crown |
-| `crosswind` | Pack | Off | 1,761 | Right wing tip contacts the ground |
-| `crosswind` | Pack | On | 1,769 | Belly impact detected before step 1,770 |
+| `crosswind` | Pack | Off | 1,760 | Right wing tip contacts the ground |
+| `crosswind` | Pack | On | 1,768 | Belly impact detected before step 1,769 |
 
-The last row completes a healthy flight when the requested horizon ends at 1,769.
+The last row completes a healthy flight when the requested horizon ends at 1,768.
 On the next attempt the session samples input, publishes the crash and leaves the kernel frame
-and native counters unchanged. Its proof records 1,770 reads, 1,769 contexts and 7,076 stages.
+and native counters unchanged. Its proof records 1,769 reads, 1,768 contexts and 7,072 stages.
 The other seven stops commit on the impact tick. Shorter runs must complete as healthy flights.
 `--require-physical-terminal` checks both backends, state and contact history, actual native
 calls and two unchanged stopped attempts. All stops count separately from completed flights.

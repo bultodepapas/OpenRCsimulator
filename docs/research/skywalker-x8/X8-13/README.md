@@ -2,7 +2,7 @@
 
 Checked 2026-12-24 · Aircraft/model owner · Reference (GDScript) backend. The MoonRunner X99 rolled too slowly. Its roll control power is now set by the roll response measured on a real Skywalker X8, and its elevons sit where the real ones were scanned. On 23 real manoeuvres that the fit never saw, the simulator now explains 76 % and 90 % of the roll-rate variance, up from 59 % and 80 %.
 
-This is a comparison with recorded flights of the same airframe type. No pilot has reviewed the result, and the [native fleet evidence](#identities-and-native-evidence) still has to be renewed.
+This is a comparison with recorded flights of the same airframe type. No pilot has reviewed the result, and the [native evidence](#identities-and-native-evidence) covers Linux only.
 
 ## Why this aircraft
 
@@ -96,7 +96,7 @@ The local law's roll helix is 0.85 of the oracle's, just inside the 15 % limit o
 
 The aircraft files changed, so their pins changed in the native macOS domain, the native-stage test, the cost profiles, the Workshop descriptor and the economy catalog. No C++ changed.
 
-**Open:** [test_fleet.gd](../../../../research/native-kernel/test_fleet.gd) fails 12 of 590 checks, all of them MoonRunner rows; it has no failures without this change. Those rows bind the old aircraft bytes to recorded native flights. Replacing only the hashes would claim a comparison nobody ran. The fix is a rebuilt library and a new paired campaign for this aircraft. Until then the native job in CI fails, and native macOS and Windows flight with the new data is not qualified.
+**Linux renewed 2026-12-24:** the [native renewal](../../fixed-wing-unification/2026-12-24-native-renewal.md) rebuilt the library and observed the MoonRunner rows again. Before it, [test_fleet.gd](../../../../research/native-kernel/test_fleet.gd) failed 12 of 590 checks, all of them MoonRunner rows bound to flights of the old aircraft bytes. Native macOS and Windows flight with the new data is not qualified.
 
 ## Limits and next steps
 

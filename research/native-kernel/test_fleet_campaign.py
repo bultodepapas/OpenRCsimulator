@@ -28,7 +28,7 @@ SPEC.loader.exec_module(campaign)
 
 class MoonRunnerQualificationTests(unittest.TestCase):
     def test_crosswind_terminal_is_specific_to_supply_and_contact_setting(self):
-        for battery, soft, tick, attempt in (("pack", True, 1769, 1770), ("pack", False, 1761, 1761),
+        for battery, soft, tick, attempt in (("pack", True, 1768, 1769), ("pack", False, 1760, 1760),
                                              ("ideal", True, 2047, 2047), ("ideal", False, 2047, 2047)):
             row = {"aircraft": "moonrunner-x99", "vehicle": "fixed-wing", "battery": battery,
                    "case": "hand_launch", "weather": "crosswind", "default_battery": battery == "pack",
@@ -56,7 +56,7 @@ class MoonRunnerQualificationTests(unittest.TestCase):
                 campaign.validate_physical_terminal(result, row, {}, 600, attempt - 600)
 
     def test_current_rows_require_their_own_boundary_even_before_impact(self):
-        for battery, tick in (("pack", 1582), ("ideal", 2015)):
+        for battery, tick in (("pack", 1585), ("ideal", 2014)):
             for soft in (True, False):
                 row = {"aircraft": "moonrunner-x99", "vehicle": "fixed-wing", "battery": battery,
                        "case": "hand_launch", "weather": "spatial-crosswind-v1", "default_battery": battery == "pack",
@@ -66,7 +66,7 @@ class MoonRunnerQualificationTests(unittest.TestCase):
                 self.assertTrue(campaign.macos_pending_reason(row))
                 for change in ({"expected": "unqualified"}, {"expected": "reference-refusal"},
                                {"expected_terminal_tick": 1640}, {"expected_terminal_tick": float(tick)},
-                               {"expected_terminal_tick": 2015 if battery == "pack" else 1582},
+                               {"expected_terminal_tick": 2014 if battery == "pack" else 1585},
                                {"default_battery": battery != "pack"}, {"case": "trim"}, {"weather": "calm"}):
                     with self.subTest(battery=battery, soft=soft, change=change), self.assertRaises(campaign.CampaignError):
                         campaign.manifest_index(dict(manifest, rows=[dict(row, **change)]))
@@ -78,7 +78,7 @@ class MoonRunnerQualificationTests(unittest.TestCase):
                         campaign.validate_reports(dict(manifest, rows=[changed]), {}, {}, 1, 1)
 
     def test_historical_terminal_proof_cannot_qualify_either_battery(self):
-        for battery, tick in (("pack", 1582), ("ideal", 2015)):
+        for battery, tick in (("pack", 1585), ("ideal", 2014)):
             _, reports, guard, _, _ = terminal_fixture()
             result = reports["skywalker-x8"]["fleet"][0]
             result.update(aircraft="moonrunner-x99", battery=battery, expected_terminal_tick=tick,

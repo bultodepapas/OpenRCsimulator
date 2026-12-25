@@ -12,8 +12,9 @@ The method follows the P-51 generator (research/p51/p51-05/derive_physics.py): H
 volume, strip theory, Schrenk/Reynolds spanwise stall, drag build-up, component inventory, BEM propeller and a shaft
 model. Corsair-specific: the measured inverted-gull planform and dihedral (strip integral, carried by
 aero.surfaces.wing_body_cl_beta), NACA 230-series sections (XFOIL with stated corrections), the VLM tail downwash and
-ground effect of that planform, and retraction paths taken from R59's own gear rig. No trim, neutral-point or sideslip
-calibration is applied: the NACA F4U values are reported as checks. Nothing here validates the airplane.
+ground effect of that planform, and retraction paths taken from R59's own gear rig. The body side force and body yaw
+are calibrated to the full-size F4U-4's steady sideslips (F4U-22, NACA RM A7C05); its rolls,
+elevator angles and trim are reported as checks. Nothing here validates the RC airplane.
 
 Writes app/data/aircraft/f4u_corsair_250.json (catalog aircraft f4u-corsair-250, F4U-09).
 
@@ -30,6 +31,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "research/aero"))
 from aileron_effectiveness import derive_effectiveness  # noqa: E402
+from antisymmetric_loading import antisymmetric_factor  # noqa: E402
 from roll_damping import refer_to_wing, roll_damping_factor, strip_roll_damping_ratio, surface_roll_damping  # noqa: E402
 HERE = Path(__file__).resolve().parent
 for extra in ("research/aircraft-standardization", "research/fuel-systems", "research/p51/p51-06"):
@@ -401,8 +403,12 @@ CLde = note("aero", "CLde (1/rad)", slope_h * ce_h * Sh / S, "")
 Cmde = note("aero", "CMde (1/rad)", -CLde * l_h / c_ref, "")
 tau_a = flap_tau(cf_a) * k_flap
 CLda_each = CLa_w * tau_a * integral(chord, y1a, y2a) / S
-Clda = -CLa_w * tau_a * integral(lambda y: chord(y) * y, y1a, y2a) / (S * b)
-note("aero", "Clda_right (1/rad)", Clda, "strip theory over the measured aileron span and chord")
+# F4U-22: opposite incidence on the two halves induces more downwash than the symmetric loading behind CLa_w. FWU-38 put
+# that into Clp; the aileron and gull-dihedral strip integrals need the same lattice's factor for their own shapes.
+_wing_planform = list(zip(ys, cs))
+f_aileron = note("aero", "antisymmetric factor, aileron", antisymmetric_factor(b, _wing_planform, lambda y: float(y1a <= y <= y2a), kappa=kappa), "F4U-22: kappa-Weissinger lattice over strip, incidence step on the aileron span")
+Clda = -f_aileron * CLa_w * tau_a * integral(lambda y: chord(y) * y, y1a, y2a) / (S * b)
+note("aero", "Clda_right (1/rad)", Clda, "strip theory over the measured aileron span and chord x the antisymmetric factor (F4U-22)")
 
 # --- Inventory (le frame) ------------------------------------------------------------------------------------------
 NOSE = g["nose"]
@@ -579,17 +585,20 @@ slope_v = note("lateral", "effective fin slope (1/rad)", helmbold(AR_v, 0.9) * s
 tau_r = flap_tau(cf_r) * k_flap
 ce_v = note("lateral", "rudder effectiveness (local)", tau_r / sidewash, f"tau {tau_r:.3f} / sidewash")
 CYb_v = -slope_v * Sv / S
-CYb_B = note("lateral", "CYb body (1/rad)", -2 * 1.3 * 0.8 * fus_w * fus_d / S, "-2 K_i S0/S, K_i 1.3 low wing (DATCOM), S0 0.8 w d")
+CYb_B_datcom = note("lateral", "CYb body, DATCOM (1/rad)", -2 * 1.3 * 0.8 * fus_w * fus_d / S, "-2 K_i S0/S, K_i 1.3 low wing (DATCOM), S0 0.8 w d: reported only since F4U-22")
+CYb_B = note("lateral", "CYb body (1/rad)", -0.37, "F4U-22 CALIBRATED: bank per sideslip of the full-size F4U-4 in the glide, 0.67 deg/deg over +-11 deg (NACA RM A7C05 fig. 22(a)); lumps the windmilling propeller")
 crossflow = note("lateral", "body crossflow drag area (m2)", 0.65 * 1.4 * side_area, "Allen-Perkins eta 0.65 x c_d 1.4 x side area, as the Extra (EX-14d)")
 note("lateral", "crossflow centroid from the flight CG: aft, up (m)", [side_cx - cg[0], side_cz - cg[2]], "FWU-25: aero.surfaces.body_crossflow_position; the attached body side-force slope stays at the ARP")
 arm_v_arp = xv_ac - x_arp
 CYdr = slope_v * Sv / S * ce_v
 Cnb_fin = slope_v * Sv / S * arm_v_arp / b
-Cnb_body = note("lateral", "Cnb body (1/rad)", -0.001 * 1.4 * 57.3 * (side_area / S) * (fus_len / b), "DATCOM -K_N K_Rl (S_side/S)(L/b), K_N 0.001/deg, K_Rl 1.4: estimated and NOT calibrated (the P-51's flight calibration needed more than DATCOM; the radial cowl suggests the same)")
-note("lateral", "Cnb of the body side force at the ARP about the CG (1/rad)", CYb_B * (cg[0] - x_arp) / b, "the runtime carries body_cy_beta from the ARP to the CG; DATCOM's K_N already is the whole body's yaw, so this arm overlaps it (kept; FWU-41)")
+Cnb_body_datcom = note("lateral", "Cnb body, DATCOM (1/rad)", -0.001 * 1.4 * 57.3 * (side_area / S) * (fus_len / b), "DATCOM -K_N K_Rl (S_side/S)(L/b), K_N 0.001/deg, K_Rl 1.4: reported only since F4U-22")
+Cnb_body = note("lateral", "Cnb body (1/rad)", -0.0225, "F4U-22 CALIBRATED with CYb body: rudder per sideslip of the full-size F4U-4 in the glide, 0.78 deg/deg over +-11 deg (NACA RM A7C05 fig. 22(a)); about the ARP, with the side force above acting there")
+note("lateral", "Cnb of the body side force at the ARP about the CG (1/rad)", CYb_B * (cg[0] - x_arp) / b, "the runtime carries body_cy_beta from the ARP to the CG; the calibrated body yaw above already allows for it")
 Cndr = -CYdr * arm_v_arp / b
 Cldr = CYdr * (fin_cz - arp_z) / b
-Clb_dihedral = note("lateral", "Clb gull dihedral (1/rad)", -2 * CLa_w / (S * b) * integral(lambda y: chord(y) * math.sin(dihedral(y)) * y), "strip integral over the measured local dihedral (anhedral inboard, dihedral outboard)")
+f_dihedral = note("lateral", "antisymmetric factor, gull dihedral", antisymmetric_factor(b, _wing_planform, lambda y: math.sin(dihedral(y)), kappa=kappa), "F4U-22: kappa-Weissinger lattice over strip, incidence sin(local dihedral)")
+Clb_dihedral = note("lateral", "Clb gull dihedral (1/rad)", -2 * f_dihedral * CLa_w / (S * b) * integral(lambda y: chord(y) * math.sin(dihedral(y)) * y), "strip integral over the measured local dihedral (anhedral inboard, dihedral outboard) x the antisymmetric factor (F4U-22)")
 dihedral_low = note("lateral", "Clb low-wing interference (1/rad)", 1.2 * math.sqrt(AR) * (-z_w / b) * (2 * fus_d / b), "DATCOM, destabilizing for a low wing root")
 Clb_wing = note("lateral", "Clb wing at CL_ref (1/rad)", -0.03 * CL_ref, "DATCOM Clb/CL for an unswept AR 5.4 wing (estimated, as the P-51)")
 wing_body_cl = note("lateral", "wing-body Clb (1/rad)", Clb_dihedral + dihedral_low + Clb_wing, "carried by aero.surfaces.wing_body_cl_beta (D10-R5)")
@@ -602,7 +611,6 @@ Clb_fin = CYb_v * (fin_cz - arp_z) / b
 # dihedral (-> Clb, not Clp) and the measured sweep are not modelled. The stabiliser is the same lattice on its measured
 # section chords at the free slope CLa_h, referred with eta_h (S_h/S)(b_h/b)^2; before, it had no taper factor. The wing's
 # strip drag term needs CD0 and is added where the drag is built up below.
-_wing_planform = list(zip(ys, cs))
 Clp_strip = -4 * CLa_w / (S * b * b) * integral(lambda y: chord(y) * y * y)
 f3D = roll_damping_factor(b, None, None, kappa=kappa, chords=_wing_planform)
 Clp_wing = note("lateral", "Clp wing (1/rad)", f3D * Clp_strip, f"FWU-38 step 1: measured-chord strip integral {Clp_strip:.4f} x f3D {f3D:.4f} (kappa-Weissinger ratio over the strip ratio, kappa {kappa:.4f}); gull dihedral and sweep not modelled")
@@ -651,7 +659,7 @@ CL_minD = round(CL0_w * 0.5, 6)
 CD_ref = note("drag", "CD_ref at CL_ref", CD0 + k_ind * (CL_ref - CL_minD) ** 2, "CD0 + k (CL_ref - CL_minD)2 at the start-speed level-flight CL")
 Clp_drag = note("lateral", "Clp wing strip drag (1/rad)", CD_ref * strip_roll_damping_ratio(chords=_wing_planform), "FWU-38 step 1: -CD_ref (1 + 3 lambda)/(12 (1 + lambda)) for the measured chord")
 Clp = Clp_cg + Clp_drag + dz_arp_cg * CYp / b
-pb2v = note("lateral", "steady pb/2V at full aileron (rad)", abs(Clda * math.radians(throws["aileron"] + aileron_down) / Clp), f"check: NACA RM A7C05 full-size 0.064 at the full-size throw (not recovered); this is the RC high-rate throw of {throws['aileron']:.1f} deg up / {aileron_down:.1f} deg down")
+pb2v = note("lateral", "steady pb/2V at full aileron (rad)", abs(Clda * math.radians(throws["aileron"] + aileron_down) / Clp), f"check: NACA RM A7C05 full-size 0.064 at 18.5 deg up / 13.5 deg down; this is the RC high-rate throw of {throws['aileron']:.1f} deg up / {aileron_down:.1f} deg down")
 
 # --- Propeller: BEM calibrated on the Mejzlik 32x18 2-blade and the P-51's 26x12 pair (fit_propeller.py) ----------
 calib = load_json(CALIB)
@@ -876,14 +884,14 @@ coefficients = {
     "CDda_each": q(stik["aero"]["coefficients"]["CDda_each"]["value"], "1/rad", "borrowed", "OpenFlightSim UltraStick25e (via the Stik data file)"),
     "CDdr": q(stik["aero"]["coefficients"]["CDdr"]["value"], "1/rad", "borrowed", "OpenFlightSim UltraStick25e (via the Stik data file)"),
     "CDde": q(stik["aero"]["coefficients"]["CDde"]["value"], "1/rad", "borrowed", "OpenFlightSim UltraStick25e (via the Stik data file)"),
-    "CYb": coeff(CYb_v + CYb_B, "1/rad", "fin + DATCOM body (rule: fin + body_cy_beta)"),
+    "CYb": coeff(CYb_v + CYb_B, "1/rad", "fin + body calibrated to F4U-4 sideslips (F4U-22; rule: fin + body_cy_beta)"),
     "CYp": coeff(CYp, "1/rad", "fin above the CG"),
     "CYr": coeff(CYr, "1/rad", "fin behind the CG"),
     "CYdr": coeff(CYdr, "1/rad", "fin slope x Sv/S x rudder effectiveness"),
     "Clb": coeff(Clb_fin + wing_body_cl, "1/rad", "fin + wing-body (gull strip dihedral, low-wing interference, CL term; rule: fin + wing_body_cl_beta)"),
     "Clp": coeff(Clp, "1/rad", "FWU-38 step 1: kappa-Weissinger ratio on the measured wing chord (research/aero/roll_damping.py, f3D x the strip integral) + stabilizer lattice + wing strip drag at CL_ref + fin at reference CG, transferred with CYp to ARP"),
     "Clr": coeff(Clr, "1/rad", "CL_ref/4 + fin at reference CG, transferred with CYr to ARP"),
-    "Clda_right": coeff(Clda, "1/rad", "strip theory"),
+    "Clda_right": coeff(Clda, "1/rad", "strip theory x antisymmetric lattice factor (F4U-22)"),
     "Clda_left": coeff(-Clda, "1/rad", "strip theory"),
     "Cldr": coeff(Cldr, "1/rad", "rudder side force x fin height above the ARP"),
     "Cm0": coeff(Cm0, "1", "230-series Cm_ac + tail at zero body alpha"),
@@ -891,7 +899,7 @@ coefficients = {
     "Cmq": coeff(Cmq, "1/rad", "tail damping about half-tank reference CG x1.1, transferred with CLq to ARP"),
     "Cmde": coeff(Cmde, "1/rad", "elevator lift x tail arm from the ARP"),
     "Cmda_each": coeff(Cmda, "1/rad", "aileron lift at its thin-airfoil centre"),
-    "Cnb": coeff(Cnb_fin + Cnb_body, "1/rad", "fin + DATCOM body (rule: fin + body_cn_beta)"),
+    "Cnb": coeff(Cnb_fin + Cnb_body, "1/rad", "fin + body calibrated to F4U-4 sideslips (F4U-22; rule: fin + body_cn_beta)"),
     "Cnp": coeff(Cnp, "1/rad", "-CL_ref/8 + fin at reference CG, transferred with CYp to ARP"),
     "Cnr": coeff(Cnr, "1/rad", "fin + wing profile drag + fuselage at reference CG, transferred with CYr to ARP"),
     "Cnda_right": coeff(Cnda, "1/rad", "adverse yaw 2 K CL_ref Clda, K 0.15"),
@@ -991,9 +999,9 @@ data = {
                 "control_effectiveness": q(ce_v, "1", "derived", D("thin-airfoil tau x 0.8 / sidewash")),
                 "incidence": q(0.0, "rad", "estimated", "the RC fin and the visual model have no offset; the full-size 2 deg left fin offset is replaced by RC right thrust (propulsion.thrust_angles)"),
             },
-            "body_cn_beta": q(Cnb_body, "1/rad", "derived", D("DATCOM fuselage estimate, NOT calibrated")),
-            "wing_body_cl_beta": q(wing_body_cl, "1/rad", "derived", D("gull strip dihedral + low-wing interference + wing CL term (D10-R5)")),
-            "body_cy_beta": q(CYb_B, "1/rad", "derived", D("DATCOM body side force (D10-R3)")),
+            "body_cn_beta": q(Cnb_body, "1/rad", "estimated", D("CALIBRATED (F4U-22) to the full-size F4U-4's rudder per sideslip in the glide, NACA RM A7C05 fig. 22(a); geometric scaling does not establish it for the RC model")),
+            "wing_body_cl_beta": q(wing_body_cl, "1/rad", "derived", D("gull strip dihedral x antisymmetric factor (F4U-22) + low-wing interference + wing CL term (D10-R5)")),
+            "body_cy_beta": q(CYb_B, "1/rad", "estimated", D("CALIBRATED (F4U-22) to the full-size F4U-4's bank per sideslip in the glide, NACA RM A7C05 fig. 22(a); lumps the windmilling propeller; geometric scaling does not establish it for the RC model")),
             "body_crossflow_area": q(crossflow, "m2", "derived", D("Allen-Perkins eta 0.65 x c_d 1.4 x side area (D10-R3)")),
             "body_crossflow_position": q([side_cx, 0.0, side_cz], "m", "derived", D(f"FWU-25: centroid of the side profile behind body_crossflow_area ({side_area:.6f} m2 over the fuselage stations from the cowl front to the tail cone), where a crossflow load uniform in eta c_d along the body acts; {1000 * (side_cx - cg[0]):.0f} mm aft of and {1000 * (side_cz - cg[2]):+.0f} mm above the flight CG; canopy, gear and fin left out as in the area; not flight identified")),
         },
@@ -1104,7 +1112,7 @@ Engine and propeller: peak torque {Q0:.2f} N·m from the Moki manual's static po
 | CG | {100 * cg_mac:.1f} % MAC | NACA: 26.5-32.5 % MAC tested; CARF {spar_cg[1]:.1f} % MAC if its spar sits at 30 % chord ({spar_cg[0]:.1f}-{spar_cg[2]:.1f} for 25-33 %) | Mean of three Corsair manuals |
 | Static rpm, 30x18 three-blade | {rpm_static:.0f} | Moki manual: {CHK['static_rpm']:.0f} | Half of the torque anchor comes from this point |
 | Static thrust, Moki S300 on a SEP 34x18 at {TC['static_rpm']:.0f} rpm | {tc_kgf:.1f} kgf (Mejzlik 32x18 Ct) | {TC['thrust_kgf']} kgf, forum measurement | Supports the two-blade table as a stand-in for wooden propellers |
-| Roll response | pb/2V {pb2v:.3f} at {throws['aileron']:.1f}° up / {aileron_down:.1f}° down | NACA: 0.064 clean, 0.06-0.076 flaps and gear down | Full-size aileron throw not recovered |
+| Roll response | pb/2V {pb2v:.3f} at {throws['aileron']:.1f}° up / {aileron_down:.1f}° down | NACA: 0.064 clean, 0.06-0.076 flaps and gear down | Full-size throw 18.5° up / 13.5° down. Flown like for like at that throw: F4U-22 README |
 | Slotted-flap method | {tr664:.2f} | NACA TR 664: about 1.1 | Roskam chain on TR 664's own flap |
 | Section clmax at Re 1 million | {section('clmax', 0.12, 1e6) + FINISH:.2f} (23012, before finish) | NACA TR 586: {clmax_23012(1e6):.2f} | The anchor itself; XFOIL gives {xfoil('clmax', 0.12, 1e6):.2f} |
 | Wing area | {S_r59:.4f} m² measured | {S:.4f} m² published | CARF quotes {KIT['wing_area_m2']} m² |
@@ -1125,13 +1133,13 @@ Engine and propeller: peak torque {Q0:.2f} N·m from the Moki manual's static po
 
 - Geometry is the R59 visual master scaled {SCALE_TXT}; g1 metrology replaces it (F4U-05/06). Wing incidence and stabilizer setting lack a primary source.
 - Sections: NACA TR 586 23012 measurements set lift slope and maximum lift; XFOIL supplies only the thickness trend, clamped at 12 %, so the thin outer sections (9-11 %) may stall earlier than modelled (TR 610: maximum lift falls below 12 %).
-- The neutral point is calibrated to a target built from NACA F4U and XP-51 data with an estimated stick-free allowance; the body yaw term is DATCOM's, uncalibrated. Expect revision when F4U sideslip data are reduced.
+- The neutral point is calibrated to a target built from NACA F4U and XP-51 data with an estimated stick-free allowance; the F4U-4's own glide data give 35.4-35.7 % with its propeller windmilling (F4U-22). Body side force and yaw reproduce the full-size F4U-4's glide sideslips, windmilling propeller included; the RC airplane has no such data.
 - Gear travel follows the GP-06c reserve-drop rule on the g1.3 contacts; wheel stiffness is the shared E1 numerical rule, not RC data.
 - Engine level rests on the Moki manual's two static points with a simulated Mejzlik table and a calibrated BEM standing in for the wooden Menz and SEP propellers (single forum reports span 4,200-5,200 rpm on 32x18 two-blades); torque shape and peak-power rpm are estimated. Slotted flaps follow Roskam's digitized method.
 - The CARF manual's handling notes (full power on take-off lifts the tail beyond the low-rate elevator; land tail-up; never noticeably exceed 200 km/h) are targets for F4U-08/12, not checked here.
 - The fin carries no offset; RC right thrust stands in for the full-size 2° left fin offset. The full-size airplane's left roll-off in the power-on stall is not modelled as an asymmetry.
 - CL-dependent cross terms are frozen at CL_ref = {CL_ref:.2f}.
-- Roll damping Clp (FWU-38 step 1) is the kappa-Weissinger value on the measured chords, planar and unswept: the gull dihedral and the measured sweep are not in the lattice, and the stabilizer's rounded tip is part of its measured chords. There is no flight or tunnel roll datum for this airplane.
+- Roll damping Clp (FWU-38 step 1) is the kappa-Weissinger value on the measured chords, planar and unswept: the gull dihedral and the measured sweep are not in the lattice, and the stabilizer's rounded tip is part of its measured chords. The aileron and gull-dihedral moments use the same lattice (F4U-22), and the full-size F4U-4's measured rolls check them; the RC airplane has no roll datum.
 """
 
 if "--dry" in sys.argv:

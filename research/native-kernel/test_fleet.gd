@@ -435,8 +435,8 @@ func _initialize() -> void:
 	for candidate: Dictionary in declared:
 		if candidate.get("expected") == "physical-terminal": terminal_rows.append(candidate)
 	_check(terminal_rows.size() == 8, "both MoonRunner supplies, crosswinds and contact settings are declared")
-	for launch: Array in [["spatial-crosswind-v1", "pack", 1582, 1582], ["spatial-crosswind-v1", "ideal", 2015, 2015],
-			["crosswind", "pack", 1769, 1761], ["crosswind", "ideal", 2047, 2047]]:
+	for launch: Array in [["spatial-crosswind-v1", "pack", 1585, 1585], ["spatial-crosswind-v1", "ideal", 2014, 2014],
+			["crosswind", "pack", 1768, 1760], ["crosswind", "ideal", 2047, 2047]]:
 		var battery: String = launch[1]
 		for soft: bool in [true, false]:
 			var tick: int = launch[2 if soft else 3]

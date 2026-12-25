@@ -38,7 +38,7 @@ Sources for every input are in [F4U-01](../F4U-01/README.md). The method follows
 | Wing incidence, stabilizer | +2° wing, 1.25° stabilizer, both to the thrust line | Wing: F4U-1 pilot's handbook AN 01-45HA-1, Appendix I p. 64 (corrected 2026-10-23, see below). Stabilizer: NACA RM A7C05 (F4U-4), reference line assumed |
 | Flap speed advisory | 28.2 m/s EAS (HUD only) | AN 01-45HA-1 Section I p. 14: flaps-down restricted speed 130 kt at 50° to 200 kt at 20°, so 177 kt at the model's 30°, mapped at equal CL at the handbook's lightest charted weight (10,000 lb) |
 | Engine, propeller | Peak torque 13.97 N·m (bmep 7.0 bar); installed 8.06 kW at the 6,000 rpm limit (72 % of 15 hp); static 4,274 rpm, 28.0 kgf, T/W 1.30 | The two Moki points give 13.09 and 14.86 N·m; the three-blade's static rpm lands 3 % under the manual's 4,400 |
-| Roll response | pb/2V 0.062 at the CARF normal throw, 0.078 at the high rate | Full-size 0.064 (NACA RM A7C05) |
+| Roll response | pb/2V 0.074 at the high rate since [F4U-22](../F4U-22/README.md), which flies the full-size throws like for like | Full-size 0.064 (NACA RM A7C05) |
 | Top speed | 53.5 m/s (193 km/h) | Full-throttle level trim. CARF: "never noticeably exceed 200 km/h" |
 
 ### Flight modes (physics/flight_modes.gd on the simulated equations)

@@ -3,6 +3,7 @@
 import contextlib
 import io
 import json
+import math
 from pathlib import Path
 import runpy
 import sys
@@ -10,6 +11,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "research/aero"))
+from antisymmetric_loading import antisymmetric_factor  # noqa: E402
 from roll_damping import refer_to_wing, roll_damping_factor, strip_roll_damping_ratio, surface_roll_damping  # noqa: E402
 SCRIPT = Path(__file__).with_name("derive_physics.py")
 AIRCRAFT = ROOT / "app/data/aircraft/f4u_corsair_250.json"
@@ -61,6 +63,16 @@ class PhysicsInvariants(unittest.TestCase):
                                -0.25 * 0.03 - 0.02 - lv / b * a["CYr"], delta=1e-6)
         self.assertAlmostEqual((a["Cmq"] * c + dx * a["CLq"]) / c,
                                -2 * g["tail_q"] * (tail_arm / c) ** 2 * 1.1, delta=1e-6)
+
+        # F4U-22: aileron power and gull dihedral carry the lattice's antisymmetric factor for their own incidence shape,
+        # so they stay consistent with Clp.
+        aileron = antisymmetric_factor(b, planform, lambda y: float(g["y1a"] <= y <= g["y2a"]), kappa=g["kappa"])
+        strip = -g["CLa_w"] * g["tau_a"] * integral(lambda y: g["chord"](y) * y, g["y1a"], g["y2a"]) / (g["S"] * b)
+        self.assertAlmostEqual(a["Clda_right"], aileron * strip, delta=1e-6)
+        gull = antisymmetric_factor(b, planform, lambda y: math.sin(g["dihedral"](y)), kappa=g["kappa"])
+        gull_strip = -2 * g["CLa_w"] / (g["S"] * b) * integral(lambda y: g["chord"](y) * math.sin(g["dihedral"](y)) * y)
+        self.assertAlmostEqual(g["Clb_dihedral"], gull * gull_strip, delta=1e-6)
+        self.assertTrue(0.6 < aileron < 0.75 and 0.6 < gull < 0.75)
 
 
 if __name__ == "__main__":
