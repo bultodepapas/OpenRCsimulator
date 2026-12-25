@@ -71,7 +71,7 @@ Pilots therefore land after ten to fifteen minutes because they use a lot of thr
 
 ## Proposed change
 
-Give the glow Stiks the cambered blade section, the 61FX its installed profile, and the 55AX a curve shaped like the 46AX. A static balance outside the game gives the size of the effect. It is not a flight result.
+Give the glow Stiks the cambered blade section, the 61FX its installed profile, and the 55AX a curve shaped like the 46AX. A static balance outside the game gives the size of the effect. It is not a flight result. The [flight trial](glow-stik-thrust-trial-2026-12-25.md) corrected both engine curves: the 61FX row below follows the dynamometer curve, and the `installed` profile itself gives 32.1 N at rest.
 
 | Full-throttle thrust, N | At rest | 15 m/s | 25 m/s | 35 m/s |
 | --- | ---: | ---: | ---: | ---: |

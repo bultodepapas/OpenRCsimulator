@@ -192,7 +192,7 @@ func _frozen_prepared_baseline(rpm: float, axial_speed: float, rho: float,
 			return {ok = false, message = "Propeller section speed is invalid"}
 		var phi: float = M.atan2_(axial_speed, tangential)
 		var beta: float = M.atan2_(pitch_m, TAU * r)
-		var alpha: float = beta - phi
+		var alpha: float = beta - phi - float(p.get("zero_lift_angle_rad", 0.0))
 		var cl: float = lift_slope * M.sin_(2.0 * alpha) / 2.0
 		cl = clampf(cl, -1.25, 1.25)
 		var cd: float = cd0 + induced_drag * cl * cl + 1.2 * M.pow_(M.sin_(alpha), 2.0)

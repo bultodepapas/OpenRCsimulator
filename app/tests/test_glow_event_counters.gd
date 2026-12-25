@@ -69,7 +69,7 @@ func _cases(model: Dictionary, prepared: bool = true) -> void:
 func _public_fill_witnesses() -> void:
 	# No injected phase/RPM: public fill/reset places a real crank opportunity
 	# before exhaustion within the same accepted 240 Hz flight tick.
-	for spec: Array in [["stik_glow_55ax_2t", 7.86168e-7, 1],
+	for spec: Array in [["stik_glow_55ax_2t", 9.5e-7, 1],
 		["stik_glow_fs64v_4t", 2.15e-6, 2], ["gp_extra_300s_60", 9.5e-7, 1]]:
 		var session := Session.new()
 		session.input_enabled = false

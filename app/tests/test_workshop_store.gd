@@ -342,7 +342,7 @@ func _test_dependency_manifests() -> void:
 	_check("glow dependency capture succeeds", bool(glow_capture["ok"]), str(glow_capture["errors"]))
 	if bool(glow_capture["ok"]):
 		var glow_files: Dictionary = glow_capture["manifest"]["files"]
-		_check("glow manifest pins wheel, installation and profile files", glow_files.size() == 3 and glow_files.has(Dependencies.WHEEL_PROFILES_PATH) and glow_files.has("res://data/glow/stik_55ax_2t.json") and glow_files.has("res://data/glow/os_max_55ax_candidate.json"), str(glow_files.keys()))
+		_check("glow manifest pins wheel, installation and profile files", glow_files.size() == 3 and glow_files.has(Dependencies.WHEEL_PROFILES_PATH) and glow_files.has("res://data/glow/stik_55ax_2t.json") and glow_files.has("res://data/glow/os_max_55ax_measured_candidate.json"), str(glow_files.keys()))
 	var unsafe_base: Dictionary = glow_base.duplicate(true)
 	unsafe_base["propulsion"]["engine"]["glow_installation"] = "res://data/glow/../stik_55ax_2t.json"
 	var unsafe: Dictionary = Dependencies.capture(unsafe_base)

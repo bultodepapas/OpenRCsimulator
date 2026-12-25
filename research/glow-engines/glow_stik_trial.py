@@ -5,6 +5,7 @@ Each stage gets its own installation file in APP/data/glow (untracked) and one a
     section    today's engines, cambered blade section
     proposed   section + the first proposal (55AX = 46AX curve by displacement, 61FX = muffler-installed profile)
     measured   section + the calibrated curves (55AX to its own rpm reading, 61FX to its own dynamometer test)
+    lowidle    measured + the idle stop closed until the 55AX idles at the 1,800 rpm O.S. read on its APC 12x7 (not adopted)
 """
 import argparse
 import json
@@ -20,7 +21,15 @@ STAGES = {
     "section": ("os_max_55ax_candidate", "os_max_61fx_candidate"),
     "proposed": (TRIAL_55, "os_max_61fx_installed_candidate"),
     "measured": ("os_max_55ax_measured_candidate", "os_max_61fx_measured_candidate"),
+    "lowidle": ("os_max_55ax_measured_candidate", "os_max_61fx_measured_candidate"),
 }
+LOW_IDLE_OPENING = 0.0064  # static 1,796 rpm on the 55AX with its 12x7 and 1,981 rpm on the 61FX with its 12x6
+
+
+def low_idle_settings(two, profile_file, original=build.throttle_settings):
+    settings = original(two, profile_file)
+    settings["idle_opening"]["value"] = LOW_IDLE_OPENING
+    return settings
 
 
 def write_stages(out):
@@ -35,6 +44,7 @@ def write_stages(out):
     for stage, (ax, fx) in STAGES.items():
         for tag, fx61, diameter, pitch in (("55ax_2t", False, 12, 7), ("61fx_2t", True, 12, 6)):
             suffix = "_trial_" + stage
+            build.throttle_settings = low_idle_settings if stage == "lowidle" else low_idle_settings.__defaults__[0]
             section = None if stage == "today" else build.apc_sport_section(diameter)
             install = build.installation(True, diameter, pitch, fx61=fx61, section=section,
                                          profile_id=fx if fx61 else ax)
