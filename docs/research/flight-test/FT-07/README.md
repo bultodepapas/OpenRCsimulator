@@ -70,7 +70,7 @@ These need a look at the aircraft or a measurement. FT-07 changes no aircraft da
 - **The Corsair cannot hold a straight slip** at 1.4 Vs, even with a quarter of its rudder: its ailerons spend 71 % of the time at the stop.
 - **The P-51 does not recover above 60 m** from a stall with left rudder and crossed ailerons.
 - **Most models have no propeller wake over the wing,** and the Twin Porter, the MoonRunner and the jet have none over the tail. Their hover and torque roll cannot be judged.
-- **The MAX-55AX still stops with a simulation fault** above 17,000 rpm ([FT-06](../FT-06/README.md#findings)).
+- **The MAX-55AX stopped with a simulation fault** above 17,000 rpm in this campaign ([FT-06](../FT-06/README.md#findings)). [NITRO-2T-R1](../../glow-engines/NITRO-2T/README.md#speed-range-for-dives-nitro-2t-r1-2026-12-25) repaired it afterwards; the tables above keep the campaign results.
 
 ## Hover and harrier
 

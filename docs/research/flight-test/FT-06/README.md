@@ -52,7 +52,7 @@ A dash means that no valid result exists, or that the roll was not finished in f
 
 ## Findings
 
-1. **The MAX-55AX Stik stops with a simulation fault above 17,000 rpm.** A full-throttle vertical dive or a full-throttle knife-edge without rudder reaches it, on both backends. The engine data in `app/data/glow/os_max_55ax_candidate.json` ends at that speed. The 61FX had the same fault, repaired for that engine only. Not repaired here.
+1. **The MAX-55AX Stik stops with a simulation fault above 17,000 rpm.** A full-throttle vertical dive or a full-throttle knife-edge without rudder reaches it, on both backends. The engine data in `app/data/glow/os_max_55ax_candidate.json` ends at that speed. The 61FX had the same fault, repaired for that engine only. Not repaired here; repaired later by [NITRO-2T-R1](../../glow-engines/NITRO-2T/README.md#speed-range-for-dives-nitro-2t-r1-2026-12-25).
 2. **Load factors were too high on aircraft that carry liquid fuel.** The card divided by the reference mass, which leaves out the fuel of the Vantage Jet (11 %), the P-51 and the Corsair (1.7 %). Card v6 uses the mass flown at each instant. The Vantage Jet's loop peak falls from 9.01 to 8.11 g. The flights are the same; only the reported number was wrong. Earlier baselines keep the old values.
 3. **The MoonRunner slips through its turns.** It has no rudder, and its radius is about 28 % larger than a coordinated turn at the same bank. It also cannot hold a vertical up-line.
 4. **The MoonRunner dives faster at idle than at full throttle.** Past its pitch speed the propeller brakes.

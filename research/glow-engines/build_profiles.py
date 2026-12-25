@@ -97,7 +97,7 @@ def blend(f):
 # justified only by equal rated BMEP (526.7 vs 525.1 kPa). Dossier: docs/research/glow-engines/NITRO-61FX/README.md.
 FX61_URL = 'https://www.os-engines.co.jp/english/line_up/engine/air/aircraft/catalog/17750.htm'
 FX61_SCALE = 9.95/8.93
-WINDMILL_RPM = [24000., 32000.]  # NITRO-61FX-R1 inferred support for full-throttle dives (no indicated work)
+WINDMILL_RPM = [24000., 32000.]  # NITRO-61FX-R1 / NITRO-2T-R1 inferred support for full-throttle dives (no indicated work)
 # NITRO-61FX-R2: installed (muffler) variants. An exhaust silencer's back pressure grows with the exhaust flow, about
 # with its square, so at wide-open throttle with rpm squared, and it lowers the fresh charge a two-stroke delivers. The
 # variant keeps every bare-candidate table except delivery_ratio, scaled by 1 - k (rpm / ref)^2 up to the last powered
@@ -135,16 +135,20 @@ def candidate(engine):
     # Net WOT torque hypotheses. Only the rated-power knot is manufacturer anchored.
     q = [0., .18, .30, .52, .70, .78, rated_w/(rated*math.tau/60), .70] if two else [0., .35, .50, .65, .80, .77, rated_w/(rated*math.tau/60), .40, .05]
     k = FX61_SCALE if fx61 else 1.
-    if fx61:
+    if two:
         # An APC 12x6 unloads past the 17000 rpm practical limit in a full-throttle dive. As for the FS-64V, an
         # explicitly inferred tail knot (20000 rpm, torque falling past the tuned range) keeps that state inside the
         # numerical support; 17000 rpm stays the manufacturer recommendation that telemetry flags.
         rpm = rpm + [20000.]
-        q = [v*k for v in q[:6]] + [q[6], q[7]*k, .45*k]
+        if fx61:
+            q = [v*k for v in q[:6]] + [q[6], q[7]*k]
+        q = q + [.45*k]
         # NITRO-61FX-R1: the faster Extra 300S still left that support in a full-throttle knife-edge dive (19,992 rpm
         # at 51.5 m/s, where the 12x6 pitch speed is reached). Two further inferred windmill knots produce no indicated
         # work (brake torque = -(friction + pumping)), so the engine stops accelerating past 24,000 rpm and a dive
         # windmills inside the support up to the 32,000 rpm pitch speed of 81 m/s. Every knot <= 20,000 is unchanged.
+        # NITRO-2T-R1: the 55AX Stik left its 17,000 rpm support the same way (FT-06), so it gets the same tail with
+        # k = 1. Its knots <= 17,000 rpm are unchanged.
         rpm = rpm + WINDMILL_RPM
         q = q + [0.]*len(WINDMILL_RPM)  # placeholders: eta is set to exactly 0 at these knots below
     volume = (9.95 if fx61 else 8.93 if two else 10.46)*1e-6
@@ -165,8 +169,8 @@ def candidate(engine):
     p['combustion_efficiency'] = quantity([[0., 0.], [.5, .5], [.8, .90], [1., .98], [1.15, 1.], [1.6, .85], [2.5, .2], [3.,0.], [20.,0.]], SPEC['common']['combustion_efficiency'])
     angle = math.tau if two else 2*math.tau
     if two:
-        delivery = [.45, .55, .66, .8, .95, 1.02, 1.0, .96] + ([.85, .75, .60] if fx61 else [])
-        trap = [.6, .65, .70, .74, .76, .76, .74, .72] + ([.66, .62, .55] if fx61 else [])
+        delivery = [.45, .55, .66, .8, .95, 1.02, 1.0, .96] + [.85, .75, .60]
+        trap = [.6, .65, .70, .74, .76, .76, .74, .72] + [.66, .62, .55]
         scav = [2000.+.4*r for r in rpm]
         family_values = {'delivery_ratio': list(map(list, zip(rpm, delivery))),
                          'trapping_efficiency': list(map(list, zip(rpm, trap))),
@@ -190,8 +194,8 @@ def candidate(engine):
     # Infer independent cycle-conversion coefficients from candidate brake torque and declared losses.
     eta = [(torque+loss+qp+qv)*angle/(1.225*volume*af/b['stoich_air_fuel_ratio']*b['fuel_lhv_j_kg'])
            for torque,loss,qp,qv,af in zip(q,mech,pump,valve,air_factor)]
-    if fx61:
-        eta[-len(WINDMILL_RPM):] = [0.]*len(WINDMILL_RPM)  # NITRO-61FX-R1 windmill knots: no indicated work
+    if two:
+        eta[-len(WINDMILL_RPM):] = [0.]*len(WINDMILL_RPM)  # windmill knots: no indicated work
     assert all(0 <= e <= 1 for e in eta)
     p['indicated_efficiency'] = quantity(list(map(list, zip(rpm,eta))), SPEC['common']['indicated_efficiency'],
         'derived', 'build_profiles.py: independently inferred WOT torque knots + estimated gas-exchange/loss curves; ONLY rated-power knot constrained by '+url

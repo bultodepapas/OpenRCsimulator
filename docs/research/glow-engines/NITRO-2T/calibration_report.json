@@ -5,7 +5,7 @@
   "profile_status": "candidate",
   "interpretation": "generated candidate inference; never a measured or held-out data fit",
   "profile_path": "app/data/glow/os_max_55ax_candidate.json",
-  "profile_sha256": "7cb92109c5e0f3f578c4b92eac21564d9e8a2761d98dafabcc8f295b91a18258",
+  "profile_sha256": "a749a2d89361317a1d4f66381223eedca6de8e769f491984edf62e3ba1a8b257",
   "rating_constraint": {
     "source": "O.S. manufacturer rated-power/RPM point retained in the candidate profile",
     "rated_rpm": 16000.0,
@@ -23,13 +23,21 @@
       17000.0
     ],
     "profile_recommended_max_rpm": 17000.0,
-    "profile_numerical_max_rpm": 17000.0,
+    "profile_numerical_max_rpm": 32000.0,
     "profile_table_rpm_support": [
       0.0,
-      17000.0
+      32000.0
     ],
-    "profile_knots_outside_o_s_practical_range": [],
-    "profile_knots_above_recommended_max_rpm": [],
+    "profile_knots_outside_o_s_practical_range": [
+      20000.0,
+      24000.0,
+      32000.0
+    ],
+    "profile_knots_above_recommended_max_rpm": [
+      20000.0,
+      24000.0,
+      32000.0
+    ],
     "peak_search_range_rpm": [
       2000.0,
       17000.0
@@ -179,6 +187,63 @@
       "unburned_premix_kg_s": 0.0003803,
       "delivered_premix_ml_min": 53.217722,
       "within_o_s_practical_rpm_range": true
+    },
+    {
+      "rpm": 20000.0,
+      "admission": 1.0,
+      "mixture_equivalence": 1.15,
+      "indicated_torque_nm": 0.5100807,
+      "mechanical_torque_nm": 0.048,
+      "pumping_torque_nm": 0.0120807,
+      "valve_torque_nm": 0.0,
+      "brake_shaft_torque_nm": 0.45,
+      "brake_shaft_power_w": 942.4777961,
+      "cycle_work_j": 3.2049313,
+      "opportunity_frequency_hz": 333.3333333,
+      "nominal_firing_frequency_hz": 333.3333333,
+      "delivered_premix_kg_s": 0.0007917,
+      "burned_combustible_kg_s": 0.0003627,
+      "unburned_premix_kg_s": 0.0004291,
+      "delivered_premix_ml_min": 55.4351271,
+      "within_o_s_practical_rpm_range": false
+    },
+    {
+      "rpm": 24000.0,
+      "admission": 1.0,
+      "mixture_equivalence": 1.15,
+      "indicated_torque_nm": 0.0,
+      "mechanical_torque_nm": 0.056,
+      "pumping_torque_nm": 0.0123649,
+      "valve_torque_nm": 0.0,
+      "brake_shaft_torque_nm": -0.0683649,
+      "brake_shaft_power_w": -171.8197509,
+      "cycle_work_j": 0.0,
+      "opportunity_frequency_hz": 400.0,
+      "nominal_firing_frequency_hz": 400.0,
+      "delivered_premix_kg_s": 0.0008383,
+      "burned_combustible_kg_s": 0.0003607,
+      "unburned_premix_kg_s": 0.0004776,
+      "delivered_premix_ml_min": 58.6960169,
+      "within_o_s_practical_rpm_range": false
+    },
+    {
+      "rpm": 32000.0,
+      "admission": 1.0,
+      "mixture_equivalence": 1.15,
+      "indicated_torque_nm": 0.0,
+      "mechanical_torque_nm": 0.072,
+      "pumping_torque_nm": 0.0126207,
+      "valve_torque_nm": 0.0,
+      "brake_shaft_torque_nm": -0.0846207,
+      "brake_shaft_power_w": -283.5667958,
+      "cycle_work_j": 0.0,
+      "opportunity_frequency_hz": 533.3333333,
+      "nominal_firing_frequency_hz": 533.3333333,
+      "delivered_premix_kg_s": 0.0008942,
+      "burned_combustible_kg_s": 0.0003413,
+      "unburned_premix_kg_s": 0.0005529,
+      "delivered_premix_ml_min": 62.6090847,
+      "within_o_s_practical_rpm_range": false
     }
   ],
   "candidate_derived_peaks": {
@@ -421,7 +486,7 @@
       "static_prop_air_density_kg_m3": 1.225,
       "density_note": "profile reference density is used because the O.S. article reports temperature but not barometric pressure; actual test density is unknown",
       "generated_installation_path": "app/data/glow/stik_55ax_2t.json",
-      "generated_installation_sha256": "d801948451616f8d34cf66097d10f55346eeb8c3cee9f7378d46b24ec63ceec4"
+      "generated_installation_sha256": "0da0ff8f8dcaf8e877009819916a2c84f62863afafc130f4b4b0811a5aa0814d"
     },
     "conditional_fit": {
       "candidate_engine_torque_at_anchor_nm": 0.7085825993601651,
@@ -613,7 +678,7 @@
         "installation_source": {
           "configuration_id": "max55ax_apc_sport_12x7",
           "path": "app/data/glow/stik_55ax_2t.json",
-          "sha256": "d801948451616f8d34cf66097d10f55346eeb8c3cee9f7378d46b24ec63ceec4",
+          "sha256": "0da0ff8f8dcaf8e877009819916a2c84f62863afafc130f4b4b0811a5aa0814d",
           "family": "glow_2t",
           "geometry": {
             "diameter_m": 0.30479999999999996,
@@ -629,7 +694,7 @@
           },
           "legacy_static_rpm_reference": 13000.0,
           "aircraft_path": "app/data/aircraft/stik_glow_55ax_2t.json",
-          "aircraft_sha256": "8dcfb98e3a2e8a5a9808df0729bc5fe5a4de483afcb94e0bb6e9018fd35df62e"
+          "aircraft_sha256": "0cedc1f81009cdd422e03277fc32a158647b63ed0516b00f79a806803afc334a"
         },
         "chord_basis": "conditional one-point fit to O.S. field RPM observation",
         "anchor_rpm": 10330.0,
@@ -648,9 +713,9 @@
           ],
           "profile_numeric_support_rpm": [
             0.0,
-            17000.0
+            32000.0
           ],
-          "profile_operation_max_rpm": 17000.0,
+          "profile_operation_max_rpm": 32000.0,
           "profile_recommended_max_rpm": 17000.0,
           "effective_recommended_rpm_for_configuration": 15833.333333333334,
           "generated_legacy_max_rpm_static_reference": 13000.0,
@@ -670,7 +735,7 @@
           "grid": {
             "rpm_range": [
               0.0,
-              17000.0
+              32000.0
             ],
             "rpm_samples": 150,
             "forward_speed_range_m_s": [
@@ -680,18 +745,18 @@
             "forward_speed_samples": 20,
             "sample_count": 3000
           },
-          "positive_thrust_sample_count": 2098,
+          "positive_thrust_sample_count": 2519,
           "required_shaft_to_ideal_power_ratio": 1.05,
           "refused_positive_thrust_sample_count": 0,
           "physically_impossible_positive_thrust_sample_count": 0,
           "required_margin_shortfall_sample_count": 0,
           "minimum_positive_thrust_power_ratio": 1.21668677,
           "minimum_ratio_at": {
-            "rpm": 342.28187919,
+            "rpm": 26845.63758389,
             "axial_speed_m_s": 0.0,
-            "thrust_n": 0.04545234,
-            "shaft_power_w": 0.02788497,
-            "ideal_shaft_power_lower_bound_w": 0.02291877,
+            "thrust_n": 279.59915681,
+            "shaft_power_w": 13453.63456168,
+            "ideal_shaft_power_lower_bound_w": 11057.59910609,
             "shaft_to_ideal_power_ratio": 1.21668677
           },
           "refusal_examples": [],
@@ -867,7 +932,7 @@
             "generated_legacy_max_rpm_static_reference": 13000.0,
             "profile_numeric_search_range_rpm": [
               0.0,
-              17000.0
+              32000.0
             ],
             "equilibrium_domain_interpretation": "A torque-balance root is a load-dependent candidate equilibrium. The generated max_rpm_static field is a legacy normalization reference, not a Glow root/flight cap; profile operation.max_rpm and table support bound the Glow solver.",
             "anchor_status": "static RPM root is constrained to the O.S. single observation by construction"
@@ -981,7 +1046,7 @@
             "generated_legacy_max_rpm_static_reference": 13000.0,
             "profile_numeric_search_range_rpm": [
               0.0,
-              17000.0
+              32000.0
             ],
             "equilibrium_domain_interpretation": "A torque-balance root is a load-dependent candidate equilibrium. The generated max_rpm_static field is a legacy normalization reference, not a Glow root/flight cap; profile operation.max_rpm and table support bound the Glow solver."
           },
@@ -1082,7 +1147,7 @@
             "generated_legacy_max_rpm_static_reference": 13000.0,
             "profile_numeric_search_range_rpm": [
               0.0,
-              17000.0
+              32000.0
             ],
             "equilibrium_domain_interpretation": "A torque-balance root is a load-dependent candidate equilibrium. The generated max_rpm_static field is a legacy normalization reference, not a Glow root/flight cap; profile operation.max_rpm and table support bound the Glow solver."
           },
@@ -1183,7 +1248,7 @@
             "generated_legacy_max_rpm_static_reference": 13000.0,
             "profile_numeric_search_range_rpm": [
               0.0,
-              17000.0
+              32000.0
             ],
             "equilibrium_domain_interpretation": "A torque-balance root is a load-dependent candidate equilibrium. The generated max_rpm_static field is a legacy normalization reference, not a Glow root/flight cap; profile operation.max_rpm and table support bound the Glow solver."
           }
@@ -1215,7 +1280,7 @@
         "installation_source": {
           "configuration_id": "max55ax_apc_sport_13x6",
           "path": "app/data/glow/stik_55ax_2t_apc_13x6.json",
-          "sha256": "7a1b9ec00421bafbd894db5b24e9fb781005db43988898ffe83dbad94e576ed0",
+          "sha256": "eb54135e02036286ea78d5fc8f96bed1b4f58c9aab2aa811377db39dbc08db86",
           "family": "glow_2t",
           "geometry": {
             "diameter_m": 0.3302,
@@ -1231,7 +1296,7 @@
           },
           "legacy_static_rpm_reference": 13000.0,
           "aircraft_path": "app/data/aircraft/stik_glow_55ax_2t_apc_13x6.json",
-          "aircraft_sha256": "77de4af57e7ab9f2cf5eeb42057d9d4ecb902682fa5300d7b1e4e64c0afb5b20"
+          "aircraft_sha256": "4935dc25034a2636dbf897d4675d0a2fc87a3cefa0e6dbdadedf829bda751488"
         },
         "chord_basis": "unobserved configuration: 12x7 fitted chord/diameter ratio transferred",
         "anchor_rpm": null,
@@ -1250,9 +1315,9 @@
           ],
           "profile_numeric_support_rpm": [
             0.0,
-            17000.0
+            32000.0
           ],
-          "profile_operation_max_rpm": 17000.0,
+          "profile_operation_max_rpm": 32000.0,
           "profile_recommended_max_rpm": 17000.0,
           "effective_recommended_rpm_for_configuration": 14615.384615384615,
           "generated_legacy_max_rpm_static_reference": 13000.0,
@@ -1272,7 +1337,7 @@
           "grid": {
             "rpm_range": [
               0.0,
-              17000.0
+              32000.0
             ],
             "rpm_samples": 150,
             "forward_speed_range_m_s": [
@@ -1282,18 +1347,18 @@
             "forward_speed_samples": 20,
             "sample_count": 3000
           },
-          "positive_thrust_sample_count": 1950,
+          "positive_thrust_sample_count": 2438,
           "required_shaft_to_ideal_power_ratio": 1.05,
           "refused_positive_thrust_sample_count": 0,
           "physically_impossible_positive_thrust_sample_count": 0,
           "required_margin_shortfall_sample_count": 0,
           "minimum_positive_thrust_power_ratio": 1.09767176,
           "minimum_ratio_at": {
-            "rpm": 7187.91946309,
+            "rpm": 214.76510067,
             "axial_speed_m_s": 0.0,
-            "thrust_n": 24.06431943,
-            "shaft_power_w": 282.89665802,
-            "ideal_shaft_power_lower_bound_w": 257.72427341,
+            "thrust_n": 0.02148298,
+            "shaft_power_w": 0.00754587,
+            "ideal_shaft_power_lower_bound_w": 0.00687443,
             "shaft_to_ideal_power_ratio": 1.09767176
           },
           "refusal_examples": [],
@@ -1469,7 +1534,7 @@
             "generated_legacy_max_rpm_static_reference": 13000.0,
             "profile_numeric_search_range_rpm": [
               0.0,
-              17000.0
+              32000.0
             ],
             "equilibrium_domain_interpretation": "A torque-balance root is a load-dependent candidate equilibrium. The generated max_rpm_static field is a legacy normalization reference, not a Glow root/flight cap; profile operation.max_rpm and table support bound the Glow solver."
           },
@@ -1582,7 +1647,7 @@
             "generated_legacy_max_rpm_static_reference": 13000.0,
             "profile_numeric_search_range_rpm": [
               0.0,
-              17000.0
+              32000.0
             ],
             "equilibrium_domain_interpretation": "A torque-balance root is a load-dependent candidate equilibrium. The generated max_rpm_static field is a legacy normalization reference, not a Glow root/flight cap; profile operation.max_rpm and table support bound the Glow solver."
           },
@@ -1683,7 +1748,7 @@
             "generated_legacy_max_rpm_static_reference": 13000.0,
             "profile_numeric_search_range_rpm": [
               0.0,
-              17000.0
+              32000.0
             ],
             "equilibrium_domain_interpretation": "A torque-balance root is a load-dependent candidate equilibrium. The generated max_rpm_static field is a legacy normalization reference, not a Glow root/flight cap; profile operation.max_rpm and table support bound the Glow solver."
           },
@@ -1784,7 +1849,7 @@
             "generated_legacy_max_rpm_static_reference": 13000.0,
             "profile_numeric_search_range_rpm": [
               0.0,
-              17000.0
+              32000.0
             ],
             "equilibrium_domain_interpretation": "A torque-balance root is a load-dependent candidate equilibrium. The generated max_rpm_static field is a legacy normalization reference, not a Glow root/flight cap; profile operation.max_rpm and table support bound the Glow solver."
           }

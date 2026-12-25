@@ -526,7 +526,7 @@
         "installation_source": {
           "configuration_id": "fs64v_apc_sport_13x6",
           "path": "app/data/glow/stik_fs64v_4t_apc_13x6.json",
-          "sha256": "679d73b3674ec4842b62fbb5cb9e40d80104467bbf8bfd57b8e4c874f50988ff",
+          "sha256": "18745638156c3981313d6d38fc5b56ce6b87f872aad1d7fe93b9c3eebdabe619",
           "family": "glow_4t",
           "geometry": {
             "diameter_m": 0.3302,
@@ -542,7 +542,7 @@
           },
           "legacy_static_rpm_reference": 10000.0,
           "aircraft_path": "app/data/aircraft/stik_glow_fs64v_4t_apc_13x6.json",
-          "aircraft_sha256": "27e6b8bfd774bf8d591caf051006084c04f84586abcea89bff9a2905d96aed22"
+          "aircraft_sha256": "89ba29e36a6bd57f22fd9c222521b40d628ea477d978a2313cef632eaf6b8aff"
         },
         "chord_basis": "scaled from 30 mm Master Airscrew 14x6 screening geometry; no APC blade chord data",
         "anchor_rpm": null,
@@ -1153,7 +1153,7 @@
         "installation_source": {
           "configuration_id": "fs64v_master_airscrew_k_14x6",
           "path": "app/data/glow/stik_fs64v_4t.json",
-          "sha256": "47c92d49aed4da6b9ea30d50bb7a4a705aab9e0155c8bb95da860671feac1039",
+          "sha256": "d143392e35da1149c58d06e9f5b45afeaaba0140f2fba52efd3367d4a940657e",
           "family": "glow_4t",
           "geometry": {
             "diameter_m": 0.35559999999999997,
@@ -1169,7 +1169,7 @@
           },
           "legacy_static_rpm_reference": 10000.0,
           "aircraft_path": "app/data/aircraft/stik_glow_fs64v_4t.json",
-          "aircraft_sha256": "c42640d6f6e4d25bb8db0266ed3310e22432366098d9e84bcccf8dc3097643c6"
+          "aircraft_sha256": "62472a3cc6daff8b4d79ecd104011eae8ac0578041955c65595fbac88ac3b929"
         },
         "chord_basis": "explicit unmeasured 30 mm wide-chord screening assumption, not fitted to an FS-64V RPM datum",
         "anchor_rpm": null,

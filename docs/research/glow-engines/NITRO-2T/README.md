@@ -76,6 +76,20 @@ Use the candidate's shaft output and an identified propeller load in the coupled
 
 The versioned machine-readable [dossier JSON](dossier.json) records model identity, stock exhaust, plug, carburetor, fuel basis, masses, exact propeller SKUs, RPM limits, source links and the open-evidence gates. The standalone profile is `openrc-glow-engine v1`, `glow_2t`, `candidate`; its input quantities declare unit, evidence kind and source. Installed experimental builds add a separate lifecycle configuration for transients, fuel inventory/transport and scalar temperature state. Those settings are implemented candidate behavior and remain inferred, not measured. This document keeps official rated values (`manual`), AIAA/adjacent-engine measurements (`measured`, when describing those source tests), borrowed fuel properties, and unmeasured/derived profile hypotheses distinct. The profile and report hashes are generated from the current files; regenerate only after the profile owner completes edits.
 
+## Speed range for dives (NITRO-2T-R1, 2026-12-25)
+
+The candidate profile ended at 17,000 rpm, the top of the O.S. practical range. A full-throttle vertical dive or a full-throttle knife-edge drives the installed engine past that speed, and the flight stopped with a simulation fault ([FT-06](../../flight-test/FT-06/README.md#findings)).
+
+[build_profiles.py](../../../../research/glow-engines/build_profiles.py) now adds the inferred windmill tail that the [MAX-61FX](../NITRO-61FX/README.md) already had: a knot at 20,000 rpm that continues the falling efficiency, and knots at 24,000 and 32,000 rpm where the engine does no indicated work and only its friction and pumping losses remain. Every value at or below 17,000 rpm is unchanged, and 17,000 rpm is still the recommended limit in the [dossier](dossier.json). The tail is inference; no motored MAX-55AX measurement above 17,000 rpm was found.
+
+| Full-throttle vertical dive | Peak rpm | Peak speed (m/s) | Profile limit (rpm) |
+| --- | ---: | ---: | ---: |
+| Stik · MAX-55AX | 18,329 | 51.0 | 32,000 (was 17,000) |
+| Stik · MAX-61FX | 20,071 | – | 32,000 |
+| Stik · FS-64V | 13,627 | – | 15,000 |
+
+[test_glow_dive_support_stik.gd](../../../../app/tests/test_glow_dive_support_stik.gd) flies the dive for the MAX-55AX and the FS-64V, and [test_glow_dive_support.gd](../../../../app/tests/test_glow_dive_support.gd) for the other glow aircraft. The Linux native library was rebuilt and passed its 21 oracle gates, the component oracle (709,551 values identical) and the native session tests on this data. The full fleet campaign was not repeated for this one engine. The Windows and macOS libraries still need the same renewal and use the reference physics for this data until then.
+
 ## Cross-family checks and evidence boundary
 
 Saito FA-82B's published prop range and approximately 35 cm³/min at 10,000 RPM are useful reminders that fuel rate depends on its own engine/prop/load setup; it is a larger **four-stroke** and does not calibrate this engine. YS FZ115S/DZ170 use boosted charge and model-specific fuel-feed systems; their pressure/idle advice does not define this naturally aspirated 2T. ENYA SS35EX TN is another two-stroke comparison, but its 5.52 cm³ scale, rating and tuning remain specific to ENYA. Source details and conflicts are in [NITRO-00](../NITRO-00/README.md); no cross-brand torque, fuel, temperature or sound curve is imported.
