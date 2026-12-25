@@ -27,6 +27,10 @@ const STATUS := "experimental-estimates"
 const KINDS := ["manufacturer-reported", "derived", "estimated", "borrowed"]
 const CAPABILITIES := ["multirotor", "acro", "angle", "ground_start", "battery", "replay"]
 const ROTOR_LAW := "quadratic-static-v1"
+## Static law times measured functions of the air speed at each disc (rotor.gd). Needs the ADVANCE_KEYS.
+const ROTOR_LAW_ADVANCE := "quadratic-advance-v1"
+const ADVANCE_KEYS := ["zero_thrust_advance", "thrust_slope", "thrust_crossflow", "torque_slope", "torque_curvature",
+	"descent_loss"]
 const LAW_ELECTRIC := "el-one-quadrant-bus-v1"
 const LAW_LAB := "first-order-lab-v1"
 const CONTROLLER_LAW := "openrc-fc-acro-angle-v1"
@@ -126,6 +130,8 @@ static func prepare(data: Dictionary, sha256: String) -> Dictionary:
 			min_prop_clearance_m = r.clearance, effective_yaw_inertia_kg_m2 = r.effective_yaw,
 			kappa_m = d.k_q / d.k_t},
 	}
+	if not d.advance.is_empty():
+		prepared.rotor_law.advance = d.advance.duplicate()
 	for rotor: Dictionary in d.rotors:
 		prepared.rotors.append({id = rotor.id, hub_frd = rotor.hub_frd.duplicate(), spin = rotor.spin,
 			diameter_m = rotor.diameter_m, inertia_kg_m2 = rotor.inertia_kg_m2})
@@ -201,6 +207,24 @@ static func hover_bus_solution(pt: Dictionary, battery: Dictionary, k_t: float, 
 		duties = duties, power_w = power, pack_current_a = pack_current, max_power_w = p_max}
 
 
+## "" when the advance block of a rotor law is usable: finite values, a positive zero-thrust advance, and a torque
+## that never turns into free shaft power inside the tested range (rotor.gd CLIMB_LIMIT).
+static func advance_domain_error(advance: Dictionary) -> String:
+	for key: String in ADVANCE_KEYS:
+		var value: Variant = advance.get(key)
+		if typeof(value) not in [TYPE_FLOAT, TYPE_INT] or not is_finite(float(value)):
+			return "%s: finite value required" % key
+	if advance.size() != ADVANCE_KEYS.size():
+		return "advance: unknown key"
+	if not float(advance.zero_thrust_advance) > 0.0:
+		return "zero_thrust_advance: positive value required"
+	for step in 12:
+		var x := 0.1 * float(step)
+		if 1.0 + float(advance.torque_slope) * x + float(advance.torque_curvature) * x * x < 0.0:
+			return "torque_curvature: the torque turns negative at %.1f of the zero-thrust advance" % x
+	return ""
+
+
 ## Audit A09: the physical invariants of a PREPARED model (what `prepare` returns, or an in-memory equivalent that a
 ## test, the Workshop or a candidate replay hands to the session): signs and domains the plant relies on (positive mass,
 ## coefficients and stiffness; nonnegative drag, resistances, auxiliary load, damping and friction; a positive-definite
@@ -216,6 +240,10 @@ static func physical_invariant_errors(m: Dictionary) -> PackedStringArray:
 	_positive(e, "rotor_law.torque_coefficient_n_m_s2", law.get("torque_coefficient_n_m_s2"))
 	_nonnegative(e, "rotor_law.rotor_drag_n_s2_per_m", law.get("rotor_drag_n_s2_per_m"))
 	_positive(e, "rotor_law.max_speed_rad_s", law.get("max_speed_rad_s"))
+	if law.has("advance"):
+		var advance_error := advance_domain_error(law.advance)
+		if not advance_error.is_empty():
+			e.append("rotor_law.advance.%s" % advance_error)
 	var drag: PackedFloat64Array = m.airframe.drag_areas_m2
 	for k in drag.size():
 		_nonnegative(e, "airframe.drag_areas_m2[%d]" % k, drag[k])
@@ -444,9 +472,24 @@ static func _parse(raw: Dictionary, e: PackedStringArray) -> Dictionary:
 		elif e.is_empty():
 			e.append("rotors: ids must be exactly 1, 2, 3 and 4")
 	# rotor law and airframe
-	var law := _block(e, "", raw, "rotor_law", ["law", "thrust_coefficient", "torque_coefficient", "rotor_drag", "max_speed"])
-	if law.get("law") != ROTOR_LAW:
-		e.append("rotor_law.law: must be '%s'" % ROTOR_LAW)
+	var law_node: Variant = raw.get("rotor_law")
+	var advancing: bool = typeof(law_node) == TYPE_DICTIONARY and typeof(law_node.get("law")) == TYPE_STRING \
+		and law_node.law == ROTOR_LAW_ADVANCE
+	var law := _block(e, "", raw, "rotor_law", ["law", "thrust_coefficient", "torque_coefficient", "rotor_drag", "max_speed"]
+		+ (ADVANCE_KEYS if advancing else []))
+	if not advancing and law.get("law") != ROTOR_LAW:
+		e.append("rotor_law.law: must be '%s' or '%s'" % [ROTOR_LAW, ROTOR_LAW_ADVANCE])
+	d.advance = {}
+	if advancing:
+		d.advance = {zero_thrust_advance = _qf(e, "rotor_law", law, "zero_thrust_advance", "1", 0.1, 3.0),
+			thrust_slope = _qf(e, "rotor_law", law, "thrust_slope", "1", 0.0, 1.0),
+			thrust_crossflow = _qf(e, "rotor_law", law, "thrust_crossflow", "1", 0.0, 1.0),
+			torque_slope = _qf(e, "rotor_law", law, "torque_slope", "1", -1.0, 1.0),
+			torque_curvature = _qf(e, "rotor_law", law, "torque_curvature", "1", -2.0, 0.0),
+			descent_loss = _qf(e, "rotor_law", law, "descent_loss", "1", 0.0, 0.5)}
+		var advance_error := advance_domain_error(d.advance)
+		if not advance_error.is_empty():
+			e.append("rotor_law.%s" % advance_error)
 	d.k_t = _qf(e, "rotor_law", law, "thrust_coefficient", "N*s^2", 0.0, 1.0, true)
 	d.k_q = _qf(e, "rotor_law", law, "torque_coefficient", "N*m*s^2", 0.0, 1.0, true)
 	d.rotor_drag = _qf(e, "rotor_law", law, "rotor_drag", "N*s^2/m", 0.0, 1.0)

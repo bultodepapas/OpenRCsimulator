@@ -25,6 +25,9 @@ Each output quantity is `{value, unit, kind, source}`. `kind` is the provenance 
 - `k_T` and `k_Q` use least squares through the origin against Ω² over both manufacturer rows. The displayed
   torque half-step (±0.005 N·m) gives about ±2.8 % on `k_Q`. Fit residuals and leave-one-out residuals are recorded
   in `provenance.derived_diagnostics`.
+- The rotor law is `quadratic-advance-v1`: the static fit times measured functions of the air speed at the disc, exactly
+  1 in still air. Its six values and their evidence are in the
+  [advance trial](../../../docs/research/drone-racing/propeller-advance-trial-2026-12-25.md).
 - `R = (V − Ω/Kv)/I` is taken at the 100 % row and assumes full bridge duty. It lumps motor, ESC and wiring loss.
   The no-load current (1.0 A) is estimated.
 - The mass inventory is defined from the hub-plane centre (FRD). Mass, CG and the locked-rotor inertia about the CG

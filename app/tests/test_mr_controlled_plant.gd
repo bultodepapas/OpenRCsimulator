@@ -299,9 +299,16 @@ func _coupled_momentum_oracle() -> void:
 
 
 func _stage_equivalence() -> void:
+	_stage_equals_reference("quadratic-static-v1", Fixtures.electric())
+	var moving: Dictionary = Fixtures.electric()
+	moving.rotor_law.advance = {zero_thrust_advance = 1.0, thrust_slope = 0.15, thrust_crossflow = 0.2,
+		torque_slope = -0.05, torque_curvature = -0.77, descent_loss = 0.1}
+	_stage_equals_reference("quadratic-advance-v1", moving)
+
+
+func _stage_equals_reference(label: String, data: Dictionary) -> void:
 	# The electrical stage writes the rotor law out in scalars and takes closed-form bus shortcuts: hold both
 	# equal to the reference laws (rotor.gd, airframe.gd, the exhaustive bus solve) at awkward states.
-	var data: Dictionary = Fixtures.electric()
 	var plant: RefCounted = Plant.create(data, Rates.default_profile(), FC.THROTTLE_ABSOLUTE).plant
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 2611
@@ -327,7 +334,8 @@ func _stage_equivalence() -> void:
 			var rotor: Dictionary = data.rotors[i]
 			var law := {thrust_coefficient_n_s2 = data.rotor_law.thrust_coefficient_n_s2,
 				torque_coefficient_n_m_s2 = data.rotor_law.torque_coefficient_n_m_s2,
-				rotor_drag_n_s2_per_m = data.rotor_law.rotor_drag_n_s2_per_m, inertia_kg_m2 = rotor.inertia_kg_m2}
+				rotor_drag_n_s2_per_m = data.rotor_law.rotor_drag_n_s2_per_m, inertia_kg_m2 = rotor.inertia_kg_m2,
+				advance = Rotor.advance_table(data.rotor_law, float(rotor.diameter_m))}
 			var loads: Dictionary = Rotor.loads(maxf(frame.continuous[i], 0.0), float(rotor.spin), rotor.hub_frd, v_air, rates,
 				result.derivative[i], law)
 			force = M.add(force, loads.force)
@@ -358,9 +366,9 @@ func _stage_equivalence() -> void:
 			worst_bus = maxf(worst_bus, absf(float(result.bus.i_motor[i]) - float(reference.i_motor[i])))
 		if not result.bus.has("active"):
 			shortcuts += 1
-	_check("the scalar electrical stage equals the reference rotor and airframe laws (300 random states)", worst < 1e-12,
+	_check("%s: the scalar electrical stage equals the reference rotor and airframe laws (300 random states)" % label, worst < 1e-12,
 		String.num_scientific(worst))
-	_check("the closed-form bus shortcut equals the exhaustive active-set solve wherever it is taken", worst_bus < 1e-9
+	_check("%s: the closed-form bus shortcut equals the exhaustive active-set solve wherever it is taken" % label, worst_bus < 1e-9
 		and shortcuts > 20 and shortcuts < 300, "%s over %d shortcuts" % [String.num_scientific(worst_bus), shortcuts])
 
 

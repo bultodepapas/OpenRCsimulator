@@ -117,6 +117,8 @@ var ground: Callable = Callable()
 var obstacle: Callable = Callable()
 
 var _rotor_laws: Array[Dictionary] = []
+## Advance table per rotor (rotor.gd); empty tables are the static law.
+var _advance: Array[PackedFloat64Array] = []
 var _motor: Dictionary = {}
 var _effective_inverse := PackedFloat64Array()
 var _points: Array[PackedFloat64Array] = []
@@ -222,7 +224,8 @@ static func create(data: Dictionary, rates_profile: Dictionary, throttle_policy:
 		reach_y = maxf(reach_y, absf(rotor.hub_frd[1]))
 		rotor_inertia += float(rotor.inertia_kg_m2)
 		plant._body_radius = maxf(plant._body_radius, M.norm(rotor.hub_frd) + 0.5 * float(rotor.diameter_m))
-		plant._rotor_laws.append({thrust_coefficient_n_s2 = k_t,
+		plant._advance.append(Rotor.advance_table(data.rotor_law, float(rotor.diameter_m)))
+		plant._rotor_laws.append({advance = plant._advance[-1], thrust_coefficient_n_s2 = k_t,
 			torque_coefficient_n_m_s2 = float(data.rotor_law.torque_coefficient_n_m_s2),
 			rotor_drag_n_s2_per_m = float(data.rotor_law.rotor_drag_n_s2_per_m), inertia_kg_m2 = float(rotor.inertia_kg_m2)})
 	plant._prepare_frame_box()
@@ -442,6 +445,7 @@ func _evaluate(body: PackedFloat64Array, continuous: PackedFloat64Array, t: floa
 	var mx: float = moment[0]
 	var my: float = moment[1]
 	var mz: float = moment[2]
+	var advancing: bool = not _advance[0].is_empty()
 	for i in 4:
 		var omega: float = continuous[i]
 		var motoring: float = maxf(omega, 0.0)
@@ -454,13 +458,19 @@ func _evaluate(body: PackedFloat64Array, continuous: PackedFloat64Array, t: floa
 		var load: float = maxf(health, BROKEN_PROP_LOAD)
 		var thrust: float = _k_t * motoring * motoring * health
 		var torque: float = _k_q * motoring * motoring * load
+		var hub_u: float = v_air[0] + rates[1] * hz - rates[2] * hy
+		var hub_v: float = v_air[1] + rates[2] * hx - rates[0] * hz
+		if advancing and motoring > 0.0:
+			var climb: float = -(v_air[2] + rates[0] * hy - rates[1] * hx)
+			thrust *= Rotor.thrust_factor(motoring, climb, sqrt(hub_u * hub_u + hub_v * hub_v), _advance[i])
+			torque *= Rotor.torque_factor(motoring, climb, _advance[i])
 		if omega < 0.0:
 			# DR-19e: a prop spinning backwards (turtle mode) pushes the other way at a fraction of its efficiency; its
 			# drag torque opposes the reversed rotation.
 			thrust = -_k_t * REVERSE_PROP_EFFICIENCY * omega * omega * health
 			torque = -_k_q * REVERSE_PROP_EFFICIENCY * omega * omega * load
-		var rotor_fx: float = -_k_h * motoring * (v_air[0] + rates[1] * hz - rates[2] * hy) * load
-		var rotor_fy: float = -_k_h * motoring * (v_air[1] + rates[2] * hx - rates[0] * hz) * load
+		var rotor_fx: float = -_k_h * motoring * hub_u * load
+		var rotor_fy: float = -_k_h * motoring * hub_v * load
 		fx += rotor_fx
 		fy += rotor_fy
 		fz -= thrust

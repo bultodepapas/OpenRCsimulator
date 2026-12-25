@@ -20,6 +20,7 @@ import sys
 
 GENERATOR = "research/drone-racing/openrc-fpv5-x1/derive.py"
 GENERATOR_VERSION = "1"
+ADVANCE_KEYS = ("zero_thrust_advance", "thrust_slope", "thrust_crossflow", "torque_slope", "torque_curvature", "descent_loss")
 FORMAT = "openrc-multirotor v1"
 G0 = 9.80665  # standard gravity, the same constant as the multirotor plant
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -339,6 +340,10 @@ def build(sources_bytes):
             "rest_height": q(rest_height, "m", "derived", "CG height above flat ground with the lowest feet at static sag (estimated stiffness and geometry)"),
         },
     }
+    if build_info["rotor_law"] == "quadratic-advance-v1":
+        # The static coefficients above stay as they are: every advance factor is 1 in still air.
+        for key in ADVANCE_KEYS:
+            doc["rotor_law"][key] = src(inp[key])
     return doc
 
 

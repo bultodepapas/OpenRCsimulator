@@ -806,10 +806,16 @@
    "lab_fixture": "app/physics/multirotor/plant.gd Plant.research_quad() (DR-01 estimated research-quad fixture)"
   },
   "sources": "research/drone-racing/openrc-fpv5-x1/sources.json",
-  "sources_sha256": "2bb6af6d22baa91c2d39275fe3c6cf6bd728546150ce138455c6672ea6a6c0b2"
+  "sources_sha256": "182a771ecd2ac99f445fc8eca75c44144daf821f85d0c76e70d12e023805bfba"
  },
  "rotor_law": {
-  "law": "quadratic-static-v1",
+  "descent_loss": {
+   "kind": "estimated",
+   "source": "estimated: largest thrust loss in a vertical descent, from the 16x8 three-blade of NASA TM-20210014010 (0.10); Shetty and Selig (AIAA 2011-1254) find a clear dip for a 10x5 prop and very little change for a 10x10, whose pitch over diameter is close to this prop",
+   "unit": "1",
+   "value": 0.1
+  },
+  "law": "quadratic-advance-v1",
   "max_speed": {
    "kind": "derived",
    "source": "derived: no-load ceiling Kv * full-charge pack OCV * max command; the fitted rows only reach 3669.6 rad/s, above that the static law is extrapolated",
@@ -828,11 +834,41 @@
    "unit": "N*s^2",
    "value": 1.5472992026085058e-06
   },
+  "thrust_crossflow": {
+   "kind": "estimated",
+   "source": "estimated: thrust gain with the square of the in-plane advance, fitted to the 16x8 three-blade of NASA TM-20210014010 (0.202); other size and pitch",
+   "unit": "1",
+   "value": 0.2
+  },
+  "thrust_slope": {
+   "kind": "estimated",
+   "source": "estimated: linear share of the thrust loss with advance, same interpolation (0.25 and 0.09)",
+   "unit": "1",
+   "value": 0.15
+  },
   "torque_coefficient": {
    "kind": "derived",
    "source": "derived: k_Q, least-squares fit through the origin against Omega^2 over F50 rows 50% and 100% (sources.json motor_rows, manufacturer-reported) of the displayed torque (0.01 N*m display step, about +-2.8% coefficient uncertainty)",
    "unit": "N*m*s^2",
    "value": 1.6125874623200525e-08
+  },
+  "torque_curvature": {
+   "kind": "estimated",
+   "source": "estimated: quadratic torque change with advance, same interpolation (-0.67 and -0.79)",
+   "unit": "1",
+   "value": -0.77
+  },
+  "torque_slope": {
+   "kind": "estimated",
+   "source": "estimated: linear torque change with advance, same interpolation as the zero-thrust advance (-0.10 and -0.03)",
+   "unit": "1",
+   "value": -0.05
+  },
+  "zero_thrust_advance": {
+   "kind": "estimated",
+   "source": "estimated: advance ratio V/(nD) at zero thrust: interpolated by pitch over diameter (0.90) between the UIUC Vol. 2 tests of a 5x3.75 three-blade (0.73) and a 5x4.92 two-blade (1.14), research/drone-racing/propeller_advance.py; this prop was not tested in moving air",
+   "unit": "1",
+   "value": 1.0
   }
  },
  "rotors": [

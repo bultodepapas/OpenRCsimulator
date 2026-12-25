@@ -7,7 +7,7 @@
     "status": "experimental-estimates",
     "capabilities": ["multirotor", "acro", "angle", "ground_start", "battery", "replay"],
     "controller_law": "openrc-fc-acro-angle-v1",
-    "rotor_law": "quadratic-static-v1",
+    "rotor_law": "quadratic-advance-v1",
     "powertrain_law": "el-one-quadrant-bus-v1"
   },
   "references": {
@@ -30,6 +30,12 @@
     "prop_diameter": {"value": 0.12954, "unit": "m", "class": "manufacturer-reported", "note": "T-Motor F5146 nominal 5.1 in = 129.54 mm (FPV/03 section 6), not a 5.0 in / 127 mm prop"},
     "rotor_inertia": {"value": 7.0e-6, "unit": "kg*m^2", "class": "borrowed", "note": "prop plus bell about the spin axis from the lab fixture Plant.research_quad() (DR-01 derived check)"},
     "rotor_drag": {"value": 7.6e-5, "unit": "N*s^2/m", "class": "borrowed", "note": "rotor in-plane drag coefficient k_h from the lab fixture Plant.research_quad()"},
+    "zero_thrust_advance": {"value": 1.00, "unit": "1", "class": "estimated", "note": "advance ratio V/(nD) at zero thrust: interpolated by pitch over diameter (0.90) between the UIUC Vol. 2 tests of a 5x3.75 three-blade (0.73) and a 5x4.92 two-blade (1.14), research/drone-racing/propeller_advance.py; this prop was not tested in moving air"},
+    "thrust_slope": {"value": 0.15, "unit": "1", "class": "estimated", "note": "linear share of the thrust loss with advance, same interpolation (0.25 and 0.09)"},
+    "thrust_crossflow": {"value": 0.20, "unit": "1", "class": "estimated", "note": "thrust gain with the square of the in-plane advance, fitted to the 16x8 three-blade of NASA TM-20210014010 (0.202); other size and pitch"},
+    "torque_slope": {"value": -0.05, "unit": "1", "class": "estimated", "note": "linear torque change with advance, same interpolation as the zero-thrust advance (-0.10 and -0.03)"},
+    "torque_curvature": {"value": -0.77, "unit": "1", "class": "estimated", "note": "quadratic torque change with advance, same interpolation (-0.67 and -0.79)"},
+    "descent_loss": {"value": 0.10, "unit": "1", "class": "estimated", "note": "largest thrust loss in a vertical descent, from the 16x8 three-blade of NASA TM-20210014010 (0.10); Shetty and Selig (AIAA 2011-1254) find a clear dip for a 10x5 prop and very little change for a 10x10, whose pitch over diameter is close to this prop"},
     "airframe_drag_areas": {"value": [0.012, 0.012, 0.020], "unit": "m^2", "class": "borrowed", "note": "airframe drag areas from the lab fixture Plant.research_quad()"},
     "motor_diagonal": {"value": 0.20532, "unit": "m", "class": "derived", "note": "motor-to-motor diagonal measured from the pinned OpenRacer CAD (research/drone-racing/DR-29/receipt.json): true square X, 205.32 mm; a drawing dimension, not a measured airframe"},
     "motor_mass": {"value": 0.033, "unit": "kg", "class": "estimated", "note": "typical 2306-class motor mass, one per hub"},

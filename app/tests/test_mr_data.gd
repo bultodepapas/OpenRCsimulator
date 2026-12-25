@@ -80,7 +80,8 @@ func _shape(p: Dictionary, sha: String) -> void:
 		"battery", "controller", "contacts", "camera", "start", "derived"])
 	_keys_are("identity", p.identity, ["schema", "family", "variant", "status", "data_sha256", "experimental"])
 	_keys_are("rotor_law", p.rotor_law, ["thrust_coefficient_n_s2", "torque_coefficient_n_m_s2", "rotor_drag_n_s2_per_m",
-		"max_speed_rad_s"])
+		"max_speed_rad_s", "advance"])
+	_keys_are("rotor_law.advance", p.rotor_law.advance, MD.ADVANCE_KEYS)
 	_keys_are("airframe", p.airframe, ["drag_areas_m2"])
 	_keys_are("powertrain", p.powertrain, ["law", "kv_rad_s_per_v", "resistance_ohm", "no_load_current_a", "braking",
 		"idle_command", "max_command"])

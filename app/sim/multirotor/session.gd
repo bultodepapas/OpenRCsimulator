@@ -1263,6 +1263,8 @@ static func _prepared_shape_error(doc: Dictionary) -> String:
 			return "prepared_data.rotor_law.%s: positive finite value required" % key
 	if not _number(doc.rotor_law.get("rotor_drag_n_s2_per_m")):
 		return "prepared_data.rotor_law.rotor_drag_n_s2_per_m: finite value required"
+	if doc.rotor_law.has("advance") and typeof(doc.rotor_law.advance) != TYPE_DICTIONARY:
+		return "prepared_data.rotor_law.advance: must be a dictionary"
 	if not _floats(doc.airframe.get("drag_areas_m2"), 3):
 		return "prepared_data.airframe.drag_areas_m2: three finite values required"
 	if not _floats(doc.controller.get("allocator_weights"), 4):
