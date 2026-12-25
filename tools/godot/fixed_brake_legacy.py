@@ -42,7 +42,7 @@ STIK_CURRENT = "6fe43754d02732cba69e1de33cd013ec36e36ba2a86818d2a429c97244fc62f5
 P51_PRIOR = "45a9b854007e4ceed22f4c8ad8bcff166904ef3bb5c23c87f308174e6b31489c"
 P51_CURRENT = "039b62f2f9f0c0089bfc6fe00c925df3bf7d321b407211a639418c09782ec00c"
 SESSION_OLD = "2bc02a0f52601a60193c4724c597f47d57b11f5fb0a7a851095fd08c5f29a864"
-SESSION_IDENTITY_OVERLAY = "7df381b5bd0e0515f22ec1a42b04e00f88e9568b7ad3c4c51017b4cbd18bbabf"
+SESSION_IDENTITY_OVERLAY = "7e42668a49c54014c7565666cb6dfeed9c75d421ed05c376f2cd95c9188ef68b"
 TRACE_OLD = "1c529262fb33b7db3137f9cba064be0e32a6d9c7620ae224cc06500a5a05a62e"
 TRACE_LAW_OVERLAY = "7e912b8ccba5f5863194e5f2c63a2eb3be8f699860f97f625c32784a5b111da3"
 GLOW_FLIGHT_OLD_LF = "37b5e2d58ffb3615a8aabcaceb26db4408835135723200d07fb5f6b4dd8b60a0"
@@ -1298,7 +1298,13 @@ ELEVATOR_MODEL_DECLARATION = (
     b'\t\televator_model = "none" if not model.get("surfaces", {}).has("horizontal") else (\n'
     b'\t\t\t"split-camber-v1" if model.surfaces.horizontal.has("elevator_camber_gain") else "effective-angle-v1"),\n')
 TRACE_PROPULSION_MODEL = b'\t\tpropulsion_model = propulsion_model,\n'
-PROPELLER_H_FORCE_DECLARATION = b'\t\tpropeller_h_force = "hub-h-force-v1" if prop.has("hover_h_force") else "none",\n'
+# FWU-44a: the candidate names its stopped-propeller law, or "none" for the four fuel and electric-start gate aircraft.
+# The pinned loader predates the field, so the reference declares "none" for every one of them.
+PROPELLER_DECLARATIONS = (
+    b'\t\tpropeller_h_force = "hub-h-force-v1" if prop.has("hover_h_force") else "none",\n'
+    b'\t\tpropeller_stopped_drag = Propulsion.STOPPED_DRAG_LAW if prop.has("stopped_drag") else "none",\n')
+PROPELLER_REFERENCE_DECLARATIONS = PROPELLER_DECLARATIONS.replace(
+    b'Propulsion.STOPPED_DRAG_LAW if prop.has("stopped_drag") else "none"', b'"none"')
 # FWU-38 step 2 (2026-12-17, docs/research/fixed-wing-unification/FWU-38-step2-antisymmetric-map.md): the loader now
 # stores induced_map = E(a0)P_S + (a0_A/a0)E(a0_A)P_A, a0_A fitted to the 48-strip roll damping. The map is derived
 # aircraft data that every gate aircraft's normalized model (and so its checkpoint configuration hash) carries, and its
@@ -1739,7 +1745,7 @@ REFERENCE_IDENTITY_EDITS = {
     PROPULSION_PATH: ((b'const CP_FLOOR := 0.0', b'const CP_FLOOR := 0.0\n' + COEFFICIENT_DECLARATION),),
     SESSION_PATH: ((SESSION_OLD_CONFIG, SESSION_CURRENT_CONFIG),
                    (TRACE_AERO_MODEL, TRACE_AERO_MODEL + ELEVATOR_MODEL_DECLARATION),
-                   (TRACE_PROPULSION_MODEL, TRACE_PROPULSION_MODEL + PROPELLER_H_FORCE_DECLARATION),
+                   (TRACE_PROPULSION_MODEL, TRACE_PROPULSION_MODEL + PROPELLER_REFERENCE_DECLARATIONS),
                    (PROPWASH_OLD, PROPWASH_DECLARATION)),
     AIRCRAFT_DATA_PATH: ((b'\t\t\tout.wing_cm_ac = float(cm_ac)\n' + BODY_DECODER_SPAN + DECODER_TAIL,
                           b'\t\t\tout.wing_cm_ac = float(cm_ac)\n' + EXTRA_DECODER + BODY_DECODER_SPAN
@@ -1755,7 +1761,7 @@ REFERENCE_IDENTITY_HASHES = {
     PROPULSION_PATH: ("e515fb3eaa513cb2508cad7c9a8ed8cf164f9196c69ba11ec52795cb8cc9dcf8",
                       "fec3f41604cd5e012d6df12662efa5db05549fbd5f345ba8f7fcc55542b1992d"),
     SESSION_PATH: ("32b4ce2a20bee139d59260ef0f93da0904a9fc72e4537f018a9de8dad74d5654",
-                   "73c55ded6132ae67b21463571830129972ab7219014102ba958944590dfff1ad"),
+                   "eed787aa2248b8c459ecf7d21b826765ce09cbaa2e50211e3b9dafbfed5e921f"),
     AIRCRAFT_DATA_PATH: ("189e1178c1c939804528e1036e2f67299f5b8c51af3d35ee002f48f0e574fa2b",
                          # Decoders and camber gain, FWU38_STEP2_EDITS, then FWU22_23_DECODER_EDITS (was 09ff9adf… before
                          # FWU-38 step 2, 9a327ea0… before FWU-22/23).
@@ -1769,9 +1775,11 @@ CANDIDATE_IDENTITY_MARKERS = {
     SESSION_PATH: (b'\tif Turbine.is_turbine(aircraft.model.propulsion):\n'
                    b'\t\tparts.append(Turbine.LOADS_LAW)\n\telse:\n'
                    b'\t\t# Propeller Ct/Cp, engine power and optional crossflow tables share this continuation.\n'
-                   b'\t\tparts.append(Propulsion.COEFFICIENT_LAW)\n\tif gear_is_retractable():',
+                   b'\t\tparts.append(Propulsion.COEFFICIENT_LAW)\n'
+                   b'\t\tif aircraft.model.propulsion.has("stopped_drag"):\n'
+                   b'\t\t\tparts.append(Propulsion.STOPPED_DRAG_LAW)\n\tif gear_is_retractable():',
                    TRACE_AERO_MODEL + ELEVATOR_MODEL_DECLARATION,
-                   TRACE_PROPULSION_MODEL + PROPELLER_H_FORCE_DECLARATION, PROPWASH_DECLARATION),
+                   TRACE_PROPULSION_MODEL + PROPELLER_DECLARATIONS, PROPWASH_DECLARATION),
     AIRCRAFT_DATA_PATH: (EXTRA_DECODER, CROSSFLOW_DECODER, ELEVATOR_TAU_LINE + ELEVATOR_CAMBER_GAIN,
                          HORIZONTAL_RAW_LINE + ELEVATOR_CAMBER_DECODER, *(after for _, after in FWU38_STEP2_EDITS),
                          *HOVER_CANDIDATE_BLOCKS, *(after for _, after in FWU22_23_DECODER_EDITS[1:])),

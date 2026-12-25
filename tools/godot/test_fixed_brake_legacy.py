@@ -664,6 +664,8 @@ class RealHistoricalReferenceTests(unittest.TestCase):
             self.assertEqual(data.count(b'"elevator_camber_fraction"'), 1, path)
             self.assertEqual(data.count(b'"hover_h_force"'), int(path == gate.EXTRA_PATH), path)
             self.assertEqual(data.count(b'"wing_stations"'), int(path == gate.EXTRA_PATH), path)
+            # FWU-44a: so the reference may declare "none" for the stopped-propeller law.
+            self.assertNotIn(b'"stopped_drag"', data, path)
         decoder = old_decoder.stdout.replace(b"\r\n", b"\n")
         for before, after in gate.REFERENCE_IDENTITY_EDITS[gate.AIRCRAFT_DATA_PATH]:
             decoder = gate.replace_once(decoder, before, after, "test")
@@ -675,9 +677,9 @@ class RealHistoricalReferenceTests(unittest.TestCase):
         for before, after in gate.REFERENCE_IDENTITY_EDITS[gate.SESSION_PATH]:
             patched = gate.replace_once(patched, before, after, "test")
         candidate = (gate.ROOT / "app" / gate.SESSION_PATH).read_bytes().replace(b"\r\n", b"\n")
-        markers = (gate.TRACE_AERO_MODEL + gate.ELEVATOR_MODEL_DECLARATION, b"\t\twing_polar_model = ",
-                   gate.TRACE_PROPULSION_MODEL + gate.PROPELLER_H_FORCE_DECLARATION, gate.PROPWASH_DECLARATION)
-        for source in (patched, candidate):
+        for source, propeller in ((patched, gate.PROPELLER_REFERENCE_DECLARATIONS), (candidate, gate.PROPELLER_DECLARATIONS)):
+            markers = (gate.TRACE_AERO_MODEL + gate.ELEVATOR_MODEL_DECLARATION, b"\t\twing_polar_model = ",
+                       gate.TRACE_PROPULSION_MODEL + propeller, gate.PROPWASH_DECLARATION)
             positions = [source.index(marker) for marker in markers]
             self.assertEqual(positions, sorted(positions))
 
