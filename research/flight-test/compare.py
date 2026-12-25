@@ -3,7 +3,7 @@
 
 Usage: python research/flight-test/compare.py <baseline dir> <candidate dir> [--rel 0.01] [--abs 0.01]
                                               [--out report.md] [--fail-on-change] [--allow-card-change] [--shared-tests]
-                                              [--allow-parameter-change]
+                                              [--allow-parameter-change] [--shared-aircraft]
 
 Flattens every profile into keys `test.metric` and `test[case].field`, then lists each test whose validity changed and
 each value that moved by more than max(--abs, --rel × |baseline|), plus strings and flags that differ. Speeds, rates
@@ -11,6 +11,7 @@ and angles share one tolerance pair: tighten or loosen it for the question being
 versions are refused (their cases differ) unless --allow-card-change, and so is a test flown with other parameters
 unless --allow-parameter-change. --shared-tests compares only the tests both
 profiles contain and names the others, so a card that appends tests can show that every earlier test is unchanged.
+--shared-aircraft does the same with aircraft; without it, an aircraft missing from the candidate counts as a change.
 A listed change is a difference to explain, not a verdict: the battery measures the model, it does not validate it.
 """
 import argparse
@@ -60,6 +61,7 @@ def main():
     parser.add_argument("--allow-card-change", action="store_true")
     parser.add_argument("--allow-parameter-change", action="store_true", help="compare tests flown with different --params")
     parser.add_argument("--shared-tests", action="store_true", help="compare only the tests both profiles contain")
+    parser.add_argument("--shared-aircraft", action="store_true", help="compare only the aircraft both runs contain")
     args = parser.parse_args()
     base_dir, cand_dir = Path(args.baseline), Path(args.candidate)
     lines = [f"# Flight-test comparison", "", f"Baseline `{base_dir}`, candidate `{cand_dir}`; tolerance max({args.abs}, {args.rel} × |baseline|).", ""]
@@ -71,7 +73,17 @@ def main():
             lines.append(f"Card {a.get('card')} → {b.get('card')}; commit {str(a.get('commit'))[:10]} → {str(b.get('commit'))[:10]}"
                          f"{' (candidate dirty)' if b.get('dirty_paths') else ''}.")
             lines.append("")
+            setup = [f"{key} {a.get(key)} → {b.get(key)}" for key in ("physics_backend", "battery", "flaps", "data_override") if a.get(key) != b.get(key) and key in a]
+            if setup:
+                lines += ["Flown differently: " + "; ".join(setup) + ".", ""]
     aircraft = sorted(p.name for p in base_dir.iterdir() if (p / "profile.json").is_file())
+    if args.shared_aircraft:
+        absent = [a for a in aircraft if not (cand_dir / a / "profile.json").is_file()]
+        aircraft = [a for a in aircraft if a not in absent]
+        if not aircraft:
+            sys.exit("the two runs share no aircraft")
+        if absent:
+            lines += [f"Only in the baseline: {', '.join(absent)}.", ""]
     for name in aircraft:
         cand_profile = cand_dir / name / "profile.json"
         if not cand_profile.is_file():

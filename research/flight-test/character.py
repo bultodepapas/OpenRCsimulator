@@ -1,35 +1,21 @@
-"""FT-06: the aircraft passport. Turns the profiles of one run into numbers a pilot can use, plain sentences about how
+"""FT-06/FT-07: the aircraft passport. Turns the profiles of one run into numbers a pilot can use, plain sentences about how
 each aircraft feels, a comparison of the fleet and checks of the numbers against simple physics.
 
 bench.py calls write(directory, language); it reads <dir>/<aircraft>/profile.json and traces, and writes report.html,
 report.md and report.json there. A value comes only from a test that was valid; anything else is absent, never guessed.
-The word limits below (LIMITS) are this project's reading aids for models of 1.3 to 3 m, not a flying-qualities standard.
+phrases.py turns those numbers into sentences.
 """
 import csv
 import html
 import json
 import math
+import statistics
 from pathlib import Path
+
+from phrases import grouped, num, reasons, sentences
 
 G = 9.80665
 RHO = 1.225
-
-LIMITS = {
-    "roll_360_s": (1.0, 2.0, 3.0),        # F3A set-up: three rolls in 4 s (1.3 s each) high rate, 6 s (2 s each) low rate
-    "wing_drop_deg": (15.0, 45.0),        # bank reached in the first second of the power-off stall
-    "half_energy_s": (3.0, 6.0),          # time to lose half the kinetic energy, throttle closed, level
-    "wcl": (5.0, 8.0, 12.0),              # wing cube loading, kg/m3 (same number as oz/ft3)
-}
-
-
-def num(x, digits=0, lang="en"):
-    if x is None or (isinstance(x, float) and not math.isfinite(x)):
-        return "–"
-    text = f"{x:,.{digits}f}"
-    if float(text.replace(",", "")) == 0:
-        text = text.replace("-", "")
-    return text.replace(",", "\u202f").replace(".", ",") if lang == "es" else text
-
 
 def trace(folder, name):
     path = folder / f"{name}.csv"
@@ -73,6 +59,18 @@ def drag_area_from_slowing(folder, mass):
     if not speeds or max(speeds) < 1.4 * min(speeds) or det <= 0.0: # too narrow a range to tell A from B
         return None
     return 2.0 * (sums[3] * sums[2] - sums[4] * sums[1]) / det / RHO
+
+
+def side_view(folder):
+    """The loop from the side, starting at the origin: [[along the entry heading, height], ...] in metres."""
+    rows = trace(folder, "loop")
+    if len(rows) < 8:
+        return []
+    heading = math.radians(float(rows[0]["yaw_deg"]))
+    start = [float(rows[0][k]) for k in ("north_m", "east_m", "alt_m")]
+    step = max(1, len(rows) // 48)
+    return [[round((float(r["north_m"]) - start[0]) * math.cos(heading) + (float(r["east_m"]) - start[1]) * math.sin(heading), 1), round(float(r["alt_m"]) - start[2], 1)]
+            for r in rows[::step] + rows[-1:]]
 
 
 def facts(folder):
@@ -161,10 +159,104 @@ def facts(folder):
     f.update(free_bank_10_s=metric("hands_off", "bank_10_s_deg"), free_height_10_s=metric("hands_off", "height_change_10_s_m"), spool_s=metric("throttle_response", "spool_up_10_90_s"))
     f["flaps"] = [{"flaps": r["flaps"], "stall_kmh": kmh(r.get("stall_speed_mps")), "liftoff_kmh": kmh(r.get("liftoff_speed_mps")), "ground_roll_m": r.get("ground_roll_m")} for r in rows("flaps_effect")]
     f.update(flap_balloon_m=metric("flaps_effect", "balloon_m"), flap_nose_up=metric("flaps_effect", "most_nose_up_deg"), flap_nose_down=metric("flaps_effect", "most_nose_down_deg"))
+    f.update(practical(metric, rows, row, kmh, results.get("endurance", {}).get("params", {}).get("reserve", 0.2), results.get("gust", {}).get("params", {}).get("duration_s", 1.0)))
+    f.update(why(f, metric, rows, folder))
+    f["loop_path"] = side_view(folder) if f["loop_m"] else []
     f["ps"] = excess_power(folder) if metric("vmax", "max_level_speed_mps") else []
     f["missing"] = [{"test": t, "skipped": bool(r.get("skipped")), "why": "; ".join(str(n) for n in r.get("notes", [])[:2])} for t, r in results.items() if not r.get("valid")]
     f["checks"] = checks(f, rows, metric, folder)
     return f, profile
+
+
+def rolled(row):
+    """Bank after the rudder step without the jump at 180 degrees: the peak roll rate tells which way it went round."""
+    bank, rate = row["bank_after_2_75_s_deg"], row["peak_roll_rate_dps"]
+    return bank + math.copysign(360.0, rate) if abs(bank) > 90.0 and bank * rate < 0.0 else bank
+
+
+def practical(metric, rows, row, kmh, reserve, gust_s):
+    """The older figures (cards v3 to v5) and the practical tests of card v7. None where a test gave no valid result."""
+    f = {}
+    used = [r for r in rows("endurance") if r.get("minutes")]
+    f["endurance"] = None
+    if used:
+        longest, farthest, full = max(used, key=lambda r: r["minutes"]), max(used, key=lambda r: r["range_km"]), next((r for r in used if r["case"] == "full_throttle"), {})
+        f["endurance"] = {"minutes": longest["minutes"], "kmh": kmh(longest["speed_mps"]), "far_kmh": kmh(farthest["speed_mps"]), "far_km": farthest["range_km"], "full_minutes": full.get("minutes"), "reserve": reserve, "glow": metric("endurance", "source") == "glow fuel",
+                          "slow_kmh": kmh(used[0]["speed_mps"]), "ratio": full["use_per_minute"] / used[0]["use_per_minute"] if full and used[0] is not full else None}
+    f["endurance_min"] = f["endurance"]["minutes"] if used else None
+    f["full_min"] = f["endurance"]["full_minutes"] if used else None
+    turning = [r for r in rows("stall_turning") if "mush" not in str(r["break_kind"])]
+    f["turn_stall"] = {"bank": max(r["bank_deg"] for r in turning), "worst": max(abs(r["roll_off_in_1_s_deg"]) for r in turning), "height": max(r["altitude_lost_m"] for r in turning),
+                       "side": turning[0]["roll_off"] if len({r["roll_off"] for r in turning}) == 1 else "both"} if turning else None
+    crossed = rows("stall_cross_controlled")
+    f["crossed_stall"] = {"roll": max(abs(r["roll_off_in_1_s_deg"]) for r in crossed), "height": max(r["altitude_lost_m"] for r in crossed)} if crossed else None
+    steps = rows("rudder_step")
+    # Bank toward the rudder counts as positive; the two sides are averaged, which removes the engine torque.
+    f["rudder"] = {"bank": statistics.mean(rolled(r) * (1 if r["direction"] == "right" else -1) for r in steps), "slip": max(r["max_sideslip_deg"] for r in steps)} if len(steps) == 2 else None
+    f["power_step"] = {"inverted_s": metric("power_step", "inverted_at_100pct_s"), "path_deg": metric("power_step", "path_angle_end_100pct_deg")} if metric("power_step", "path_angle_end_100pct_deg") is not None else None
+    free = rows("bank_release")
+    first = {r["side"]: r for r in free if r["bank_deg"] == min(x["bank_deg"] for x in free)} if free else {}
+    f["free_turn"] = {"bank": first["right"]["bank_deg"], "right": first["right"]["answer"], "left": first["left"]["answer"], "height": max(0.0, -min(r["height_change_m"] for r in first.values()))} if len(first) == 2 else None
+    f.update(outside_loop_m=metric("outside_loop", "loop_depth_m"), outside_g=metric("outside_loop", "min_load_factor_g"), immelmann_m=metric("immelmann", "height_gain_m"), split_s_m=metric("split_s", "height_lost_m"))
+    slow, points = rows("slow_roll"), rows("point_roll")
+    f["slow_roll"] = {"time_s": statistics.mean(r["roll_time_s"] for r in slow), "height_m": max(r["max_height_deviation_m"] for r in slow),
+                      "point_deg": max((v for r in points for k, v in r.items() if k.startswith("over_rotation_point_") and v is not None), default=None)} if slow else None
+    snaps = rows("snap_roll")
+    f["snap"] = {"stalled": all(r["entered"].startswith("snap") for r in snaps), "dps": max(r["peak_roll_rate_dps"] for r in snaps), "height": max(r["height_lost_m"] for r in snaps),
+                 "short_deg": max(r.get("autorotation_short_of_finish_deg") or 0.0 for r in snaps)} if snaps else None
+    turns = rows("stall_turn")
+    f["stall_turn"] = {"tries": len(turns), "good": sum(r["outcome"] == "pivot" for r in turns)} if turns else None
+    f["hover"] = {"held": metric("hover", "held"), "throttle": metric("hover", "throttle"), "aileron": metric("hover", "aileron_stick") or 0.0, "seconds": metric("hover", "time_held_s"),
+                  "torque_dps": metric("hover", "torque_roll_dps"), "wake_over_wing": metric("hover", "wake_over_wing")} if metric("hover", "held") is not None else None
+    noses = rows("harrier")
+    kept = [r for r in noses if r["held"]]
+    f["harrier"] = {"held": bool(kept), "pitch": kept[-1]["pitch_held_deg"] if kept else None, "kmh": kmh(kept[-1]["speed_mps"]) if kept else None} if noses else None
+    again = row("go_around", "slow")
+    f["go_around"] = {"from_m": again["go_around_height_m"], "low_m": again["min_wheel_height_m"], "time_s": again["time_to_15_m_s"], "touched": again["touched"]} if again and again.get("time_to_15_m_s") else None
+    slips = [r for r in rows("sideslip") if r["held"]]
+    best = max(slips, key=lambda r: r["crosswind_mps"], default={})
+    f.update(crosswind_kmh=kmh(best.get("crosswind_mps")), slip_speed_kmh=kmh(best.get("speed_mps")), slip_bank=abs(best["bank_deg"]) if best else None)
+    up, side = row("gust", "below"), row("gust", "right")
+    f["gust"] = {"mps": up["gust_mps"], "duration_s": gust_s, "speed_mps": up["speed_mps"], "load": up["peak_extra_load_g"], "height": up["max_height_change_m"], "bank": side["max_bank_deg"]} if up and side else None
+    f["gust_g"] = f["gust"]["load"] if f["gust"] else None
+    cuts = rows("engine_cut_climb")
+    f["engine_cut"] = None
+    if cuts:
+        bad = next((r for r in cuts if r["stalled"]), None)
+        f["engine_cut"] = {"stalls_after_s": bad["reaction_s"] if bad else None, "lost_m": max(0.0, -bad["height_change_10_s_m"]) if bad else None, "waited_s": max(r["reaction_s"] for r in cuts)}
+    f.update(turn_back_m=metric("glide_turn", "least_height_lost_180_m"), turn_back_bank=metric("glide_turn", "least_height_per_180_bank_deg"))
+    f["dead_stick"] = {"ratio": metric("dead_stick_landing", "glide_ratio"), "glide_kmh": kmh(metric("dead_stick_landing", "glide_speed_mps")), "touch_kmh": kmh(metric("dead_stick_landing", "touchdown_speed_mps"))} if metric("dead_stick_landing", "glide_ratio") else None
+    return f
+
+
+def why(f, metric, rows, folder):
+    """Plain physics derived from the flown numbers; phrases.reasons() explains each one."""
+    weight = f["mass_kg"] * G
+    cl_max = 2.0 * weight / (RHO * f["area_m2"] * (f["stall_kmh"] / 3.6) ** 2) if f["stall_kmh"] else None
+    out = {"cl_max": cl_max, "drag_share": None, "turn_lift_share": None, "helix": None, "gust_sudden_g": None, "gust_simple_g": None, "gust_follow_s": None, "useful_power": None}
+    drag = drag_area_from_slowing(folder, f["mass_kg"]) if metric("decel", "entry_speed_mps") else None
+    if drag and f["top_kmh"]:
+        out["drag_share"] = 0.5 * RHO * (f["top_kmh"] / 3.6) ** 2 * drag / weight
+    held = [r for r in rows("turn_envelope") if r.get("held")]
+    if held and cl_max:
+        tight = min(held, key=lambda r: r["radius_m"])
+        out["turn_lift_share"] = tight["load_factor_g"] * weight / (0.5 * RHO * tight["speed_mps"] ** 2 * f["area_m2"]) / cl_max
+    rolls = [r for r in rows("roll_rate") if r["case"].startswith("start")]
+    if rolls:
+        out["helix"] = max(math.radians(r["max_roll_rate_dps"]) * f["span_m"] / (2.0 * r["speed_mps"]) for r in rolls)
+    if f["gust"]:
+        # Lift slope of a straight wing, 2 pi A / (A + 2). A sudden gust adds V w a / 2 per wing loading. The flown gust is
+        # half a cosine wave: an aircraft free to rise only (no pitching) follows it with the lag 2 m / (rho V S a).
+        slope = 2.0 * math.pi * f["aspect_ratio"] / (f["aspect_ratio"] + 2.0)
+        speed = f["gust"]["speed_mps"]
+        lag = 2.0 * f["mass_kg"] / (RHO * speed * f["area_m2"] * slope)
+        turn = 2.0 * math.pi / f["gust"]["duration_s"] * lag
+        out.update(gust_sudden_g=0.5 * RHO * speed * f["gust"]["mps"] * slope * f["area_m2"] / weight, gust_follow_s=lag)
+        out["gust_simple_g"] = out["gust_sudden_g"] * 0.5 * turn / math.sqrt(1.0 + turn * turn)
+    cruise, sinking = next((r for r in rows("endurance") if r["case"] == "2.0Vs" and r.get("electric_power_w")), None), next((r for r in rows("glide") if r["case"] == "2.0Vs"), None)
+    if cruise and sinking and sinking.get("vertical_speed_mps", 0.0) < 0.0:
+        out["useful_power"] = -weight * sinking["vertical_speed_mps"] / cruise["electric_power_w"]
+    return out
 
 
 def checks(f, rows, metric, folder):
@@ -182,153 +274,17 @@ def checks(f, rows, metric, folder):
         slowing = drag_area_from_slowing(folder, f["mass_kg"])
         if slowing:
             out.append({"check": "drag_area", "difference_pct": 100.0 * (slowing / dive - 1.0), "dive_cd": dive / f["area_m2"], "slowing_cd": slowing / f["area_m2"]})
+    if f["gust"] and f["gust_simple_g"]:
+        out.append({"check": "gust_load", "difference_pct": 100.0 * (f["gust"]["load"] / f["gust_simple_g"] - 1.0)})
     return out
 
 
 CHECK_TEXT = {
+    "gust_load": ("Load of the gust from below against an aircraft that only rises with it (turning its nose to the wind relieves it: 10 to 50 % less is normal)", "Carga de la ráfaga desde abajo frente a un avión que solo sube con ella (girar el morro hacia el viento la alivia: entre un 10 y un 50 % menos es normal)"),
     "turn_radius": ("Turn radius against V²/(g·tan bank), worst turn", "Radio de giro frente a V²/(g·tan alabeo), peor giro"),
     "turn_load": ("Load factor against 1/cos bank, worst turn", "Factor de carga frente a 1/cos alabeo, peor giro"),
     "drag_area": ("Drag from slowing down against drag from the idle dive (the idling propeller pushes in one and brakes in the other: tens of % are normal)", "Resistencia al frenar frente a la del picado a ralentí (la hélice a ralentí empuja en una y frena en la otra: decenas de % son normales)"),
 }
-
-
-def level(value, limits):
-    return sum(value >= x for x in limits)
-
-
-def sentences(f, lang):
-    """[(topic, text)] in the pilot's words. Every sentence quotes the number it rests on."""
-    es = lang == "es"
-    n = lambda x, d=0: num(x, d, lang)
-    out = []
-
-    def say(topic_en, topic_es, en, spanish):
-        out.append((topic_es if es else topic_en, spanish if es else en))
-
-    if f["stall_kmh"] and f["top_kmh"]:
-        r = f["speed_ratio"]
-        wide = ("a wide speed range", "un margen de velocidad amplio") if r >= 3.5 else (("a normal speed range", "un margen de velocidad normal") if r >= 2.5 else ("a narrow speed range", "un margen de velocidad estrecho"))
-        say("Speeds", "Velocidades", f"It stalls at {n(f['stall_kmh'])} km/h and reaches {n(f['top_kmh'])} km/h level: top speed is {n(r, 1)} times the stall, {wide[0]}.",
-            f"Entra en pérdida a {n(f['stall_kmh'])} km/h y llega a {n(f['top_kmh'])} km/h nivelado: la máxima es {n(r, 1)} veces la pérdida, {wide[1]}.")
-    if f["slow_kmh"]:
-        say("Slow flight", "Vuelo lento", f"Under power it still holds height at {n(f['slow_kmh'])} km/h, with the nose {n(f['slow_pitch'])}° up.",
-            f"Con motor aún mantiene la altura a {n(f['slow_kmh'])} km/h, con el morro {n(f['slow_pitch'])}° arriba.")
-    if f["stall_bank"] is not None:
-        side = {"left": "izquierda", "right": "derecha"}.get(f["stall_side"], "")
-        if "mush" in str(f["stall_break"]):
-            say("Stall", "Pérdida", "It runs out of elevator before the wing lets go: it mushes down wings level instead of breaking.",
-                "Se queda sin elevador antes de que el ala suelte: baja blando y nivelado, sin romper.")
-        else:
-            k = level(f["stall_bank"], LIMITS["wing_drop_deg"])
-            en = ("The stall is gentle", "It drops a wing in the stall, but you can catch it", "The stall bites")[k]
-            sp = ("La pérdida es suave", "Cae de un ala en la pérdida, pero se puede atajar", "La pérdida muerde")[k]
-            say("Stall", "Pérdida", f"{en}: {n(f['stall_bank'])}° of bank{' to the ' + f['stall_side'] if k else ''} in the first second and {n(f['stall_height_m'])} m lost before it flies again.",
-                f"{sp}: {n(f['stall_bank'])}° de alabeo{' a la ' + side if k else ''} en el primer segundo y {n(f['stall_height_m'])} m perdidos hasta volver a volar.")
-    if f["pull"]:
-        g, s = f["pull"][0]["load_gain_g"], f["pull"][0]["stick"]
-        limit = f["pull_stall_stick"]
-        tail = (f" At {n(100 * limit)} % the wing stalls: pull gently.", f" Al {n(100 * limit)} % el ala entra en pérdida: tira con suavidad.") if limit else (" None of the pulls stalled the wing.", " Ningún tirón metió el ala en pérdida.")
-        say("Pitch", "Cabeceo", f"At cruise speed, {n(100 * s)} % of elevator adds {n(g, 1)} g.{tail[0]}", f"A velocidad de crucero, un {n(100 * s)} % de elevador añade {n(g, 1)} g.{tail[1]}")
-    if f["roll_360_s"]:
-        k = level(f["roll_360_s"], LIMITS["roll_360_s"])
-        en = ("Very quick in roll", "Quick in roll", "Calm in roll", "Slow in roll")[k]
-        sp = ("Rapidísimo en alabeo", "Rápido en alabeo", "Tranquilo en alabeo", "Lento en alabeo")[k]
-        coast = f.get("roll_coast_deg")
-        say("Roll", "Alabeo", f"{en}: a full roll takes {n(f['roll_360_s'], 1)} s at cruise speed" + (f", and it turns {n(abs(coast))}° more after you centre the stick." if coast is not None and coast > 0 else "."),
-            f"{sp}: un tonel completo dura {n(f['roll_360_s'], 1)} s a velocidad de crucero" + (f", y gira {n(abs(coast))}° más después de centrar la palanca." if coast is not None and coast > 0 else "."))
-    elif f["roll_dps"]:
-        say("Roll", "Alabeo", f"Very slow in roll at cruise speed: full aileron reaches {n(f['roll_dps'])}° per second and does not finish a roll in five seconds. Fly faster to roll.",
-            f"Muy lento en alabeo a velocidad de crucero: con todo el alerón llega a {n(f['roll_dps'])}° por segundo y no termina un tonel en cinco segundos. Para hacer toneles hay que ir más rápido.")
-    if f["gentle"]:
-        t = f["gentle"][min(1, len(f["gentle"]) - 1)]
-        say("Everyday turns", "Giros suaves", f"A {n(t['bank_deg'])}° turn is {n(2 * t['radius_m'])} m across and takes {n(t['time_360_s'])} s; it costs {n(-3.6 * t['speed_change_mps'], 1)} km/h and {n(100 * t['extra_elevator_stick'])} % of elevator.",
-            f"Un giro a {n(t['bank_deg'])}° mide {n(2 * t['radius_m'])} m de ancho y dura {n(t['time_360_s'])} s; cuesta {n(-3.6 * t['speed_change_mps'], 1)} km/h y un {n(100 * t['extra_elevator_stick'])} % de elevador.")
-    if f["turn_radius_m"]:
-        say("Tight turns", "Giros cerrados", f"At full throttle it holds {n(f['turn_bank'])}° of bank without sinking: {n(f['turn_radius_m'])} m of radius, {n(f['turn_g'], 1)} g and {n(f['turn_rate_dps'])}° per second.",
-            f"A todo motor aguanta {n(f['turn_bank'])}° de alabeo sin hundirse: {n(f['turn_radius_m'])} m de radio, {n(f['turn_g'], 1)} g y {n(f['turn_rate_dps'])}° por segundo.")
-    if f["vertical_m"]:
-        if f["unlimited"]:
-            say("Vertical", "Vertical", f"It climbs straight up without limit and settles at {n(f['vertical_end_kmh'])} km/h.", f"Sube en vertical sin límite y se estabiliza a {n(f['vertical_end_kmh'])} km/h.")
-        elif f["vertical_end"] == "time":
-            say("Vertical", "Vertical", f"From {n(f['vertical_entry_kmh'])} km/h it goes {n(f['vertical_m'])} m straight up in {n(f['vertical_s'])} s and is still climbing at {n(f['vertical_end_kmh'])} km/h.",
-                f"Desde {n(f['vertical_entry_kmh'])} km/h sube {n(f['vertical_m'])} m en vertical en {n(f['vertical_s'])} s y aún sigue subiendo a {n(f['vertical_end_kmh'])} km/h.")
-        elif f["vertical_end"] == "fell off the line":
-            say("Vertical", "Vertical", f"From {n(f['vertical_entry_kmh'])} km/h it goes {n(f['vertical_m'])} m straight up; then the controls no longer hold the line and the nose falls away.",
-                f"Desde {n(f['vertical_entry_kmh'])} km/h sube {n(f['vertical_m'])} m en vertical; después los mandos ya no sostienen la línea y el morro cae.")
-        else:
-            say("Vertical", "Vertical", f"From {n(f['vertical_entry_kmh'])} km/h it goes {n(f['vertical_m'])} m straight up in {n(f['vertical_s'])} s before it runs out of speed.",
-                f"Desde {n(f['vertical_entry_kmh'])} km/h sube {n(f['vertical_m'])} m en vertical durante {n(f['vertical_s'])} s antes de quedarse sin velocidad.")
-    if f["dive_kmh"]:
-        say("Dive", "Picado", f"Straight down it reaches {n(f['dive_kmh'])} km/h" + (" and stops accelerating." if f["dive_reached"] else " and was still accelerating in one of the dives when the height ran out.") + f" Leave {n(f['dive_pull_out_m'])} m to pull out.",
-            f"En picado vertical llega a {n(f['dive_kmh'])} km/h" + (" y ya no acelera más." if f["dive_reached"] else " y en alguno de los picados aún aceleraba cuando se acabó la altura.") + f" Reserva {n(f['dive_pull_out_m'])} m para recuperar.")
-    if f["loop_m"]:
-        extra = (f" The slowest clean loop starts at {n(f['loop_entry_kmh'])} km/h.", f" El looping limpio más lento empieza a {n(f['loop_entry_kmh'])} km/h.") if f["loop_entry_kmh"] else ("", "")
-        say("Loop", "Looping", f"From 80 % of top speed a tight loop is {n(f['loop_m'])} m tall and takes {n(f['loop_s'], 1)} s.{extra[0]}",
-            f"Desde el 80 % de la máxima, un looping cerrado mide {n(f['loop_m'])} m y dura {n(f['loop_s'], 1)} s.{extra[1]}")
-    if f["knife_tested"]:
-        if f["knife_throttle"] is not None:
-            en = f"With rudder it holds knife-edge from {n(100 * f['knife_throttle'])} % throttle, using {n(100 * f['knife_rudder'])} % of the rudder stick."
-            sp = f"Con timón sostiene el cuchillo desde un {n(100 * f['knife_throttle'])} % de motor, usando un {n(100 * f['knife_rudder'])} % del timón."
-        else:
-            en = f"It does not hold knife-edge even with rudder: at full throttle it sinks {n(f['knife_sink_mps'], 1)} m/s."
-            sp = f"No sostiene el cuchillo ni con timón: a todo motor se hunde a {n(f['knife_sink_mps'], 1)} m/s."
-        if f["knife_free_10m_s"]:
-            en += f" Without rudder it loses 10 m in {n(f['knife_free_10m_s'], 1)} s."
-            sp += f" Sin timón pierde 10 m en {n(f['knife_free_10m_s'], 1)} s."
-        roll, pitch = f.get("knife_roll_mix"), f.get("knife_pitch_mix")
-        if roll is not None and abs(roll) >= 5:
-            en += f" The rudder also rolls it {'the same way' if roll < 0 else 'the opposite way'}: {n(abs(roll))} % of the rudder's stick in aileron corrects it."
-            sp += f" El timón además lo alabea hacia {'el mismo lado' if roll < 0 else 'el lado contrario'}: se corrige mezclando un {n(abs(roll))} % de alerón con el timón."
-        if pitch is not None and abs(pitch) >= 5:
-            en += f" It pulls toward the {'belly' if pitch > 0 else 'canopy'}: a {n(abs(pitch))} % mix of {'up' if pitch > 0 else 'down'} elevator corrects it."
-            sp += f" Tira hacia {'la panza' if pitch > 0 else 'la cabina'}: se corrige mezclando un {n(abs(pitch))} % de elevador {'arriba' if pitch > 0 else 'abajo'}."
-        say("Knife-edge", "Cuchillo", en, sp)
-    if f["inverted_stick"] is not None:
-        push = -100 * f["inverted_stick"]
-        say("Inverted", "Invertido", f"Upside down it needs {n(push)} % of down elevator to stay level." if push >= 1 else "Upside down it stays level with almost no push.",
-            f"Boca abajo pide un {n(push)} % de elevador abajo para no perder altura." if push >= 1 else "Boca abajo se mantiene nivelado casi sin empujar.")
-    if f["line_up"] and f["line_down"]:
-        en, sp = [], []
-        for key, where_en, where_es in (("line_up", "going up", "subiendo"), ("line_down", "going down", "bajando")):
-            p = f[key]["pitch"]
-            en.append(f"{where_en} {n(abs(p))}° per second toward the {'canopy' if p > 0 else 'belly'}" if abs(p) >= 1 else f"{where_en} it stays put")
-            sp.append(f"{where_es}, {n(abs(p))}° por segundo hacia {'la cabina' if p > 0 else 'la panza'}" if abs(p) >= 1 else f"{where_es}, se queda quieto")
-        say("Hands off on vertical lines", "Líneas verticales sin manos", "The nose drifts " + "; ".join(en) + ".", "El morro se va: " + "; ".join(sp) + ".")
-    if f["half_energy_s"]:
-        k = level(f["half_energy_s"], LIMITS["half_energy_s"])
-        en = ("It slows down at once", "It keeps its speed for a moment", "It keeps its speed: start slowing down early")[k]
-        sp = ("Frena enseguida", "Conserva la velocidad un momento", "Conserva mucho la velocidad: empieza a frenar pronto")[k]
-        glide = (f" Best glide is {n(f['glide'], 1)} to 1.", f" El mejor planeo es de {n(f['glide'], 1)} a 1.") if f["glide"] else ("", "")
-        say("Energy", "Energía", f"{en}. With the throttle closed it loses half its energy in {n(f['half_energy_s'], 1)} s.{glide[0]}",
-            f"{sp}. Sin motor pierde la mitad de su energía en {n(f['half_energy_s'], 1)} s.{glide[1]}")
-    if f["liftoff_kmh"] or f["approach_kmh"]:
-        en, sp = [], []
-        if f["liftoff_kmh"]:
-            en.append(f"It lifts off at {n(f['liftoff_kmh'])} km/h after {n(f['ground_roll_m'])} m.")
-            sp.append(f"Despega a {n(f['liftoff_kmh'])} km/h tras {n(f['ground_roll_m'])} m.")
-        if f["approach_kmh"]:
-            en.append(f"Come in at {n(f['approach_kmh'])} km/h; it then rolls {n(f['rollout_m'])} m.")
-            sp.append(f"Entra a {n(f['approach_kmh'])} km/h; después rueda {n(f['rollout_m'])} m.")
-        say("Take-off and landing", "Despegue y aterrizaje", " ".join(en), " ".join(sp))
-    if f["spins"]:
-        spun = [s for s in f["spins"] if s["entered"] == "spin"]
-        if not spun:
-            say("Spin", "Barrena", "Full rudder and elevator did not hold it in a spin.", "Con timón y elevador a fondo no se quedó en barrena.")
-        elif all(s["recovered"] for s in f["spins"]):
-            worst = max(s["recovery_turns"] or 0.0 for s in spun)
-            say("Spin", "Barrena", f"It spins, losing about {n(max(s['height_lost_per_turn_m'] or 0 for s in spun))} m per turn, and comes out within {n(worst, 1)} turns.",
-                f"Entra en barrena, pierde unos {n(max(s['height_lost_per_turn_m'] or 0 for s in spun))} m por vuelta y sale en {n(worst, 1)} vueltas o menos.")
-        else:
-            say("Spin", "Barrena", "It spins, and the recovery controls did not stop it in one direction.", "Entra en barrena, y los mandos de recuperación no la pararon en uno de los lados.")
-    if f["free_bank_10_s"] is not None:
-        say("Hands off in level flight", "Nivelado sin manos", f"After a touch of elevator and aileron, ten seconds alone leave it at {n(abs(f['free_bank_10_s']))}° of bank and {n(abs(f['free_height_10_s']), 1)} m {'above' if f['free_height_10_s'] > 0 else 'below'} its height.",
-            f"Tras un toque de elevador y alerón, diez segundos solo lo dejan con {n(abs(f['free_bank_10_s']))}° de alabeo y {n(abs(f['free_height_10_s']), 1)} m más {'alto' if f['free_height_10_s'] > 0 else 'bajo'}.")
-    if len(f["flaps"]) > 1:
-        a, b = f["flaps"][0], f["flaps"][-1]
-        if a["stall_kmh"] and b["stall_kmh"]:
-            say("Flaps", "Flaps", f"Full flap lowers the stall from {n(a['stall_kmh'])} to {n(b['stall_kmh'])} km/h and the take-off run from {n(a['ground_roll_m'])} to {n(b['ground_roll_m'])} m. Lowered hands off, it balloons {n(f['flap_balloon_m'])} m: be ready to push.",
-                f"A flap completo la pérdida baja de {n(a['stall_kmh'])} a {n(b['stall_kmh'])} km/h y la carrera de despegue de {n(a['ground_roll_m'])} a {n(b['ground_roll_m'])} m. Si los bajas sin tocar nada, sube {n(f['flap_balloon_m'])} m: prepárate para empujar.")
-    return out
 
 
 # key, digits, unit, label en, label es
@@ -346,18 +302,22 @@ TABLE = [
     ("loop_entry_kmh", 0, "km/h", "Slowest loop entry", "Entrada mínima al looping"), ("half_energy_s", 1, "s", "Time to lose half the energy", "Tiempo en perder media energía"),
     ("phugoid_s", 1, "s", "Phugoid period", "Periodo del fugoide"), ("phugoid_zeta", 2, "", "Phugoid damping", "Amortiguamiento del fugoide"),
     ("dutch_zeta", 2, "", "Dutch-roll damping", "Amortiguamiento del balanceo holandés"), ("spiral_double_s", 0, "s", "Spiral: time to double", "Espiral: tiempo en doblarse"),
+    ("endurance_min", 0, "min", "Longest flight, 20 % reserve", "Vuelo más largo, 20 % de reserva"), ("full_min", 1, "min", "Flight at full throttle", "Vuelo a todo motor"),
+    ("crosswind_kmh", 0, "km/h", "Crosswind held in a slip", "Viento cruzado en derrape"), ("gust_g", 2, "g", "Load added by a 3 m/s gust from below", "Carga añadida por una ráfaga de 3 m/s desde abajo"),
+    ("turn_back_m", 0, "m", "Height to turn around, engine stopped", "Altura para dar la vuelta sin motor"), ("helix", 3, "", "Roll helix angle pb/2V", "Ángulo de hélice en alabeo pb/2V"), ("cl_max", 2, "", "CL max from the stall", "CL máx según la pérdida"),
     ("spool_s", 2, "s", "Engine response, 10 to 90 %", "Respuesta del motor, 10 a 90 %"),
 ]
-FLEET = ["stall_kmh", "top_kmh", "dive_kmh", "liftoff_kmh", "thrust_weight", "vertical_m", "roll_360_s", "turn_radius_m", "loop_entry_kmh", "knife", "half_energy_s", "wcl"]
+FLEET = ["stall_kmh", "top_kmh", "dive_kmh", "liftoff_kmh", "thrust_weight", "vertical_m", "roll_360_s", "turn_radius_m", "loop_entry_kmh", "knife", "half_energy_s", "endurance_min", "crosswind_kmh", "wcl"]
 FLEET_LABEL = {
     "stall_kmh": ("Stall km/h", "Pérdida km/h"), "top_kmh": ("Top km/h", "Máxima km/h"), "dive_kmh": ("Dive km/h", "Picado km/h"), "liftoff_kmh": ("Take-off km/h", "Despegue km/h"),
     "thrust_weight": ("Thrust / weight", "Empuje / peso"), "vertical_m": ("Vertical m", "Vertical m"), "roll_360_s": ("Full roll s", "Tonel s"), "turn_radius_m": ("Turn radius m", "Radio m"),
-    "loop_entry_kmh": ("Loop entry km/h", "Entrada looping km/h"), "knife": ("Knife-edge", "Cuchillo"), "half_energy_s": ("Half energy s", "Media energía s"), "wcl": ("Cube loading", "Carga cúbica")}
+    "loop_entry_kmh": ("Loop entry km/h", "Entrada looping km/h"), "knife": ("Knife-edge", "Cuchillo"), "half_energy_s": ("Half energy s", "Media energía s"), "endurance_min": ("Longest flight min", "Vuelo más largo min"), "crosswind_kmh": ("Crosswind km/h", "Viento cruzado km/h"), "wcl": ("Cube loading", "Carga cúbica")}
 DIGITS = {"thrust_weight": 2, "roll_360_s": 1, "half_energy_s": 1, "wcl": 1}
 # key, label en, label es, unit, digits
 STRIPS = [("stall_kmh", "Stall speed", "Velocidad de pérdida", "km/h", 0), ("top_kmh", "Top level speed", "Máxima nivelado", "km/h", 0), ("dive_kmh", "Dive speed", "Velocidad en picado", "km/h", 0),
           ("thrust_weight", "Static thrust to weight", "Empuje entre peso", "", 2), ("climb_mps", "Best climb", "Mejor subida", "m/s", 0), ("roll_dps", "Roll rate", "Velocidad de alabeo", "°/s", 0),
           ("pull_g_per_stick", "Pitch: g per full stick", "Cabeceo: g por palanca", "g", 1), ("turn_radius_m", "Tightest turn, full throttle", "Radio de giro a todo motor", "m", 0),
+          ("endurance_min", "Longest flight", "Vuelo más largo", "min", 0), ("crosswind_kmh", "Crosswind held in a slip", "Viento cruzado en derrape", "km/h", 0),
           ("half_energy_s", "Time to lose half its energy", "Tiempo en perder media energía", "s", 1), ("wcl", "Wing cube loading", "Carga alar cúbica", "kg/m³", 1)]
 
 
@@ -375,33 +335,86 @@ def fleet_cell(f, key, lang):
     return num(f.get(key), DIGITS.get(key, 0), lang)
 
 
-def write(directory, lang="en"):
+CHANGE_KEYS = [t[0] for t in TABLE] + ["loop_m", "slow_pitch", "stall_bank", "stall_height_m", "free_bank_10_s", "knife_rudder", "knife_sink_mps", "inverted_stick", "outside_loop_m", "split_s_m", "immelmann_m", "turn_bank"]
+CHANGE_LABEL = {"loop_m": ("m", "Loop height", "Altura del looping"), "slow_pitch": ("°", "Nose attitude in the slowest flight", "Morro en el vuelo más lento"), "stall_bank": ("°", "Bank in the first second of the stall", "Alabeo en el primer segundo de la pérdida"),
+                "stall_height_m": ("m", "Height lost in the stall", "Altura perdida en la pérdida"), "free_bank_10_s": ("°", "Bank after ten seconds hands off", "Alabeo tras diez segundos sin manos"),
+                "knife_rudder": ("", "Rudder in knife-edge", "Timón en cuchillo"), "knife_sink_mps": ("m/s", "Sink in knife-edge", "Descenso en cuchillo"), "inverted_stick": ("", "Elevator stick inverted", "Elevador en invertido"),
+                "outside_loop_m": ("m", "Outside loop depth", "Profundidad del looping por fuera"), "split_s_m": ("m", "Split S height", "Altura del split S"), "immelmann_m": ("m", "Immelmann height", "Altura del Immelmann"),
+                "turn_bank": ("°", "Steepest level turn", "Giro nivelado más inclinado")}
+
+
+def changes(f, before, lang, least_pct=1.0):
+    """[(label, before, after, %)] of the passport numbers that moved at least least_pct %, largest first."""
+    i = 1 if lang == "es" else 0
+    labels = {key: (unit, *label) for key, _digits, unit, *label in TABLE} | CHANGE_LABEL
+    out = []
+    for key in CHANGE_KEYS:
+        a, b = before.get(key), f.get(key)
+        if a is None: # nothing to compare: the earlier run did not have it
+            continue
+        unit, *label = labels[key]
+        change = None if b is None else 100.0 * (b - a) / max(abs(a), 1e-9)
+        if change is not None and abs(change) < least_pct:
+            continue
+        size = max(abs(x) for x in (a, b) if x is not None)
+        digits = 0 if size >= 100 else (1 if size >= 10 else (2 if size >= 1 else 3))
+        out.append((label[i], *(num(x, digits, lang) + (" " + unit if unit and x is not None else "") for x in (a, b)), change))
+    return sorted(out, key=lambda row: -abs(row[3]) if row[3] is not None else -math.inf)
+
+
+def setup_differences(before, run, lang):
+    """What else differs between two runs, so that a changed number is not blamed on the aircraft."""
+    i = 1 if lang == "es" else 0
+    names = {"card": ("card", "tarjeta"), "commit": ("commit", "código"), "physics_backend": ("backend", "motor físico"), "battery": ("battery", "batería"), "flaps": ("flaps", "flaps"), "params": ("test parameters", "parámetros de las pruebas"), "data_override": ("aircraft data", "datos del avión")}
+    out = []
+    for key, name in names.items():
+        a, b = before.get(key), run.get(key)
+        if a != b:
+            out.append(name[i] if key in ("params", "data_override") else f"{name[i]} {str(a)[:12] if a is not None else '–'} → {str(b)[:12] if b is not None else '–'}")
+    return ("Entre las dos corridas también cambia: " if i else "The two runs also differ in: ") + "; ".join(out) + "." if out else ""
+
+
+def write(directory, lang="en", baseline=None):
+    """baseline: an earlier run to compare with. Its place is kept in report.json, so --report finds it again."""
     directory = Path(directory)
+    if baseline is None and (directory / "report.json").is_file():
+        baseline = json.loads((directory / "report.json").read_text(encoding="utf-8")).get("baseline")
+    earlier = Path(baseline) if baseline and (Path(baseline) / "run.json").is_file() else None
     run = json.loads((directory / "run.json").read_text(encoding="utf-8"))
     plan = json.loads((directory / "plan.json").read_text(encoding="utf-8")) if (directory / "plan.json").is_file() else {}
+    differences = setup_differences(json.loads((earlier / "run.json").read_text(encoding="utf-8")), run, lang) if earlier else ""
     order = [a for a in run["aircraft"] if (directory / a / "profile.json").is_file()]
     if not order:
         raise SystemExit(f"{directory}: no profiles to report")
     fleet, profiles = [], []
     for aircraft in order:
         f, profile = facts(directory / aircraft)
+        old = earlier / aircraft if earlier else None
+        f["battery"] = profile.get("battery")
+        f["changes"] = changes(f, facts(old)[0], lang) if old and (old / "profile.json").is_file() else None
         fleet.append(f)
         profiles.append(profile)
-    (directory / "report.json").write_text(json.dumps({"format": "openrc-flight-character v1", "card": run.get("card"), "commit": run.get("commit"), "aircraft": fleet}, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-    (directory / "report.md").write_text(markdown(fleet, run, lang), encoding="utf-8")
+    (directory / "report.json").write_text(json.dumps({"format": "openrc-flight-character v1", "card": run.get("card"), "commit": run.get("commit"), "baseline": str(earlier) if earlier else None, "aircraft": fleet}, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    (directory / "report.md").write_text(markdown(fleet, run, lang, differences), encoding="utf-8")
     template = (Path(__file__).resolve().parent / "report.html").read_text(encoding="utf-8")
-    (directory / "report.html").write_text(page(template, fleet, profiles, run, plan, lang), encoding="utf-8")
+    (directory / "report.html").write_text(page(template, fleet, profiles, run, plan, lang, differences), encoding="utf-8")
     return directory / "report.html"
 
 
-def markdown(fleet, run, lang):
+def markdown(fleet, run, lang, differences=""):
     i = 1 if lang == "es" else 0
     lines = ["# " + ("Carácter de los aviones" if i else "Aircraft character"), "",
              ("Predicciones del modelo del simulador, no medidas de un avión real." if i else "Predictions of the simulator's model, not measurements of a real aircraft.") + f" {run.get('card')}, commit `{str(run.get('commit'))[:10]}`.", "",
              "| " + ("Avión" if i else "Aircraft") + " | " + " | ".join(FLEET_LABEL[k][i] for k in FLEET) + " |", "| --- |" + " ---: |" * len(FLEET)]
     lines += ["| " + f["name"] + " | " + " | ".join(fleet_cell(f, k, lang) for k in FLEET) + " |" for f in fleet]
     for f in fleet:
-        lines += ["", f"## {f['name']}", ""] + [f"- **{topic}.** {text}" for topic, text in sentences(f, lang)]
+        lines += ["", f"## {f['name']}"]
+        for en, es, items in grouped(sentences(f, lang)):
+            lines += ["", f"### {es if i else en}", ""] + [f"- **{topic}.** {text}" for topic, text in items]
+        lines += ["", "### " + ("Por qué vuela así" if i else "Why it flies this way"), ""] + [f"- **{title}: {value}.** {text}" for title, value, text in reasons(f, lang)]
+        if f["changes"] is not None:
+            lines += ["", "### " + ("Qué cambió" if i else "What changed"), ""] + ([differences, ""] if differences else []) + ([f"- {label}: {a} → {b}" + (f" ({c:+.0f} %)" if c is not None else "") for label, a, b, c in f["changes"]] or ["- " + ("Nada por encima del 1 %." if i else "Nothing above 1 %.")])
+        lines += ["", "### " + ("Comprobaciones y huecos" if i else "Checks and gaps"), ""]
         for c in f["checks"]:
             lines.append(f"- _{CHECK_TEXT[c['check']][i]}: {num(c['difference_pct'], 1, lang)} %._")
         if f["missing"]:
@@ -409,19 +422,26 @@ def markdown(fleet, run, lang):
     return "\n".join(lines) + "\n"
 
 
-def page(template, fleet, profiles, run, plan, lang):
+def page(template, fleet, profiles, run, plan, lang, differences=""):
     i = 1 if lang == "es" else 0
     esc = html.escape
     sections = []
     for f in fleet:
-        items = "".join(f"<div><dt>{esc(t)}</dt><dd>{esc(x)}</dd></div>" for t, x in sentences(f, lang))
+        items = "".join(f"<h4>{esc(es if i else en)}</h4><dl>" + "".join(f"<div><dt>{esc(t)}</dt><dd>{esc(x)}</dd></div>" for t, x in group) + "</dl>" for en, es, group in grouped(sentences(f, lang)))
+        whys = "".join(f"<div><dt>{esc(t)}</dt><dd><b>{esc(v)}</b>{esc(x)}</dd></div>" for t, v, x in reasons(f, lang))
+        moved = ""
+        if f["changes"] is not None:
+            moved = f"<h3>{('Qué cambió', 'What changed')[1 - i]}</h3>" + (f"<p class=note>{esc(differences)}</p>" if differences else "") + (f"<div class=numbers>" + "".join(f"<div><span>{esc(label)}</span><b>{esc(a)} → {esc(b)}</b></div>" for label, a, b, _c in f["changes"]) + "</div>" if f["changes"] else f"<p class=note>{('Nada por encima del 1 %.', 'Nothing above 1 %.')[1 - i]}</p>")
+        supply = {"pack": ("Voló con su batería real, que baja de voltaje y se gasta.", "Flown on its real battery pack, which sags and runs down."), "ideal": ("Voló con una fuente eléctrica ideal, sin caída de voltaje.", "Flown on an ideal electric source, with no voltage sag.")}.get(f["battery"])
         numbers = "".join(f"<div><span>{esc(label[i])}</span><b>{esc((fleet_cell(f, key, lang) if key == 'vertical_m' else num(f.get(key), d, lang)) + ('' if key == 'vertical_m' and f['unlimited'] else ' ' + unit))}</b></div>"
                           for key, d, unit, *label in TABLE if f.get(key) is not None)
         proof = "".join(f"<li>{esc(CHECK_TEXT[c['check']][i])}: <b>{esc(num(c['difference_pct'], 1, lang))} %</b></li>" for c in f["checks"])
         gaps = "".join(f"<li><b>{esc(m['test'])}</b>{': ' + esc(m['why']) if m['why'] else ''}</li>" for m in f["missing"])
-        sections.append(f"<section class=plane data-id=\"{esc(f['id'])}\" hidden><h2>{esc(f['name'])}</h2><div class=two><div><h3>{('Dónde queda en la flota', 'Where it stands in the fleet')[1 - i]}</h3><div class=strips></div></div>"
+        sections.append(f"<section class=plane data-id=\"{esc(f['id'])}\" hidden><h2>{esc(f['name'])}</h2>{f'<p class=note>{esc(supply[1 - i])}</p>' if supply else ''}<div class=two><div><h3>{('Dónde queda en la flota', 'Where it stands in the fleet')[1 - i]}</h3><div class=strips></div></div>"
                         f"<div><h3>{('Potencia de sobra según la velocidad', 'Power to spare at each speed')[1 - i]}</h3><p class=note>{('Cuánto podría subir a todo motor en cada velocidad. Gris: el resto de la flota.', 'How fast it could climb at full throttle at each speed. Grey: the rest of the fleet.')[1 - i]}</p><svg class=ps role=img aria-label=\"Ps\"></svg></div></div>"
-                        f"<h3>{('Cómo se siente', 'How it feels')[1 - i]}</h3><dl>{items}</dl><h3>{('Números', 'Numbers')[1 - i]}</h3><div class=numbers>{numbers}</div>"
+                        f"{moved}<div class=two><div><h3>{('Looping a escala', 'Loop to scale')[1 - i]}</h3><p class=note>{('De lado, desde el 80 % de la velocidad máxima. Las dos figuras usan la misma escala.', 'From the side, entered at 80 % of top speed. Both drawings share one scale.')[1 - i]}</p><svg class=loop role=img></svg></div>"
+                        f"<div><h3>{('Giro más cerrado', 'Tightest level turn')[1 - i]}</h3><p class=note>{('Desde arriba, a todo motor y sin perder altura.', 'From above, at full throttle, holding height.')[1 - i]}</p><svg class=turn role=img></svg></div></div>"
+                        f"<h3>{('Cómo se siente', 'How it feels')[1 - i]}</h3>{items}<h3>{('Por qué vuela así', 'Why it flies this way')[1 - i]}</h3><dl class=why>{whys}</dl><h3>{('Números', 'Numbers')[1 - i]}</h3><div class=numbers>{numbers}</div>"
                         f"<div class=two><div><h3>{('Comprobaciones con física sencilla', 'Checks against simple physics')[1 - i]}</h3><ul>{proof or '<li>–</li>'}</ul></div>"
                         + (f"<div><h3>{('Pruebas sin resultado válido', 'Tests without a valid result')[1 - i]}</h3><ul>{gaps}</ul></div>" if gaps else "") + "</div></section>")
     head = "".join(f"<th scope=col>{esc(FLEET_LABEL[k][i])}</th>" for k in FLEET)
@@ -430,7 +450,7 @@ def page(template, fleet, profiles, run, plan, lang):
     fast = max((f["dive_kmh"] or f["top_kmh"] or 0 for f in fleet), default=0)
     title = (f"De {num(slow)} a {num(fast)} km/h: así vuela cada avión" if i else f"From {num(slow)} to {num(fast)} km/h: how each aircraft flies") if len(fleet) > 1 else fleet[0]["name"]
     backend = sorted({p["backend"]["actual"]["backend"] for p in profiles})
-    data = {"lang": lang, "fleet": [{k: f.get(k) for k in ("id", "name", "stall_kmh", "slow_kmh", "top_kmh", "dive_kmh", "ps", *(s[0] for s in STRIPS))} for f in fleet],
+    data = {"lang": lang, "fleet": [{k: f.get(k) for k in ("id", "name", "stall_kmh", "slow_kmh", "top_kmh", "dive_kmh", "ps", "loop_path", "loop_m", "turn_radius_m", *(s[0] for s in STRIPS))} for f in fleet],
             "strips": [{"key": k, "label": es if i else en, "unit": u, "digits": d} for k, en, es, u, d in STRIPS]}
     words = {
         "LANG": lang, "TITLE": title, "NAME": "Carácter de los aviones" if i else "Aircraft character",
@@ -441,8 +461,8 @@ def page(template, fleet, profiles, run, plan, lang):
         "FLEETNOTE": ("Cuchillo: el menor motor probado con el que mantiene la altura con timón. Carga cúbica: masa entre superficie elevada a 1,5; más baja se siente más ligera." if i else
                       "Knife-edge: the least throttle flown that holds height with rudder. Cube loading: mass over area to the 1.5; lower feels lighter."),
         "HEAD": head, "BODY": body, "SECTIONS": "".join(sections),
-        "FOOT": (f"Son predicciones del modelo del simulador, voladas por un piloto automático en aire en calma; no son medidas de aviones reales. Tarjeta {run.get('card')}, motor {', '.join(backend)}, código {str(run.get('commit'))[:10]}{' con cambios sin guardar' if run.get('dirty_paths') else ''}." if i else
-                 f"These are predictions of the simulator's model, flown by an automatic pilot in calm air; they are not measurements of real aircraft. Card {run.get('card')}, backend {', '.join(backend)}, commit {str(run.get('commit'))[:10]}{' with uncommitted changes' if run.get('dirty_paths') else ''}.")}
+        "FOOT": (f"Son predicciones del modelo del simulador, voladas por un piloto automático en aire en calma salvo en la prueba de ráfagas; no son medidas de aviones reales. Tarjeta {run.get('card')}, motor {', '.join(backend)}, código {str(run.get('commit'))[:10]}{' con cambios sin guardar' if run.get('dirty_paths') else ''}." if i else
+                 f"These are predictions of the simulator's model, flown by an automatic pilot in calm air except in the gust test; they are not measurements of real aircraft. Card {run.get('card')}, backend {', '.join(backend)}, commit {str(run.get('commit'))[:10]}{' with uncommitted changes' if run.get('dirty_paths') else ''}.")}
     for key, value in words.items():
         template = template.replace("{{" + key + "}}", value if key in ("HEAD", "BODY", "SECTIONS") else esc(value))
     return template.replace("{{DATA}}", json.dumps(data, ensure_ascii=False).replace("<", "\\u003c"))

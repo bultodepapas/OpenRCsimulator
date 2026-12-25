@@ -69,7 +69,7 @@ def main():
     card = parser.parse_args().card
     identity = hashlib.sha256(MODEL.read_bytes()).hexdigest()
     profile = json.loads((card / 'profile.json').read_bytes())
-    if profile['format'] not in ('ft-card-v5', 'ft-card-v6') or (
+    if profile['format'] not in ('ft-card-v5', 'ft-card-v6', 'ft-card-v7') or (
             profile['aircraft'], profile['aircraft_input_sha256']) != ('big-gasser-123', identity):
         raise ValueError('wrong card or aircraft revision')
     for label, radius, length, fraction in exposure(json.loads(GEOMETRY.read_bytes())):

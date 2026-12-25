@@ -137,6 +137,29 @@ class InputIdentityTests(unittest.TestCase):
 
         self.assertEqual(self.run_card(options=["--only", "takeoff"], mutate=skipped)[0], 0)
 
+    def test_battery_choice_names_the_pack_data_and_never_replaces_a_candidate(self):
+        ideal, pack = RUNNER.data_paths(), RUNNER.data_paths("pack")
+        self.assertEqual(ideal.keys(), pack.keys())
+        moved = {a for a in ideal if ideal[a] != pack[a]}
+        self.assertIn("extra-300-electric", moved)
+        self.assertNotIn("jensen-das-ugly-stik-60", moved)
+        for aircraft in moved:
+            data = json.loads(pack[aircraft].read_text(encoding="utf-8"))
+            self.assertTrue(pack[aircraft].is_file() and data["id"] == aircraft, aircraft)
+        with mock.patch.object(sys, "argv", ["run.py", "--out", "unused", "--aircraft", "plane", "--data", "x.json", "--battery", "pack"]), \
+                mock.patch.object(RUNNER, "godot") as engine, contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as result:
+            RUNNER.main()
+        self.assertEqual(result.exception.code, 2)
+        engine.assert_not_called()
+
+    def test_source_commit_is_refused_where_git_knows_better(self):
+        with mock.patch.object(sys, "argv", ["run.py", "--out", "unused", "--source-commit", "abc"]), \
+                mock.patch.object(RUNNER, "git", return_value="real"), mock.patch.object(RUNNER, "godot") as engine, \
+                contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as result:
+            RUNNER.main()
+        self.assertEqual(result.exception.code, 2)
+        engine.assert_not_called()
+
     def test_unknown_test_and_partial_listing_cannot_start_a_card(self):
         with tempfile.TemporaryDirectory() as folder:
             for extra in (["--only", "rudder_typo"], []):

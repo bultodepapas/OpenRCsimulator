@@ -5,8 +5,8 @@
     "es": "Carácter del avión"
   },
   "what": {
-    "en": "Everything the passport report reads: speeds, vertical, turns, stick feel, stall, knife-edge, inverted, lines, energy, stability and flaps.",
-    "es": "Todo lo que lee el informe: velocidades, vertical, giros, tacto de los mandos, pérdida, cuchillo, invertido, líneas, energía, estabilidad y flaps."
+    "en": "The numbers and sentences that describe an aircraft: speeds, turns, stick feel, stall, aerobatics, wind, endurance and engine failure.",
+    "es": "Los números y frases que describen un avión: velocidades, giros, tacto, pérdida, acrobacia, viento, autonomía y parada de motor."
   },
   "aircraft": "all",
   "tests": [
@@ -37,7 +37,16 @@
     "modes",
     "hands_off",
     "throttle_response",
-    "flaps_effect"
+    "flaps_effect",
+    "stall_cross_controlled",
+    "rudder_step",
+    "engine_cut_climb",
+    "glide_turn",
+    "sideslip",
+    "bank_release",
+    "gust",
+    "endurance",
+    "hover"
   ],
   "params": {}
 }

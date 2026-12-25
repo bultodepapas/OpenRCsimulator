@@ -1,0 +1,22 @@
+{
+  "format": "openrc-flight-benchmark v1",
+  "title": {
+    "en": "Field and wind",
+    "es": "Pista y viento"
+  },
+  "what": {
+    "en": "Taking off, landing, going around, crosswind and gusts.",
+    "es": "Despegar, aterrizar, frustrar, viento cruzado y ráfagas."
+  },
+  "aircraft": "all",
+  "tests": [
+    "takeoff",
+    "landing",
+    "go_around",
+    "dead_stick_landing",
+    "flaps_effect",
+    "sideslip",
+    "gust"
+  ],
+  "params": {}
+}

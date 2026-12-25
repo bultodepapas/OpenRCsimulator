@@ -5,7 +5,8 @@ Usage (repository root):
   python research/flight-test/run.py --out tmp/ft-baseline [--aircraft all|id,id] [--godot PATH] [--jobs N] [--batch-size N]
                                      [--only test,test] [--full-traces] [--app DISPOSABLE_COPY_OF_APP] [--data GENERATED_JSON]
                                      [--physics-backend gdscript_reference|native]
-                                     [--params PARAMETERS_JSON] [--flaps FRACTION]
+                                     [--params PARAMETERS_JSON] [--flaps FRACTION] [--battery ideal|pack|default]
+                                     [--source-commit HASH]   (a copy without Git on another machine)
 
 Writes <out>/<aircraft>/profile.{json,md} plus traces (flight_test.gd), <out>/run.json (card version, git commit and
 dirty paths, Godot version, data-file SHA-256 and exit status per aircraft) and <out>/summary.md. Exit status 1 when a
@@ -60,10 +61,13 @@ def card_tests():
     return set(re.findall(r'^\s*_run\("([^"]+)"', SCRIPT.read_text(encoding="utf-8"), re.M))
 
 
-def data_paths():
-    """Catalog ID -> data file, read from the catalog source (res:// paths under app/)."""
+def data_paths(battery="ideal"):
+    """Catalog ID -> data file, read from the catalog source (res:// paths under app/). With a finite battery, the pack
+    data of each aircraft that has one."""
     text = (APP / "app_state" / "aircraft_catalog.gd").read_text(encoding="utf-8")
     pairs = re.findall(r'id = "([^"]+)".*?data = "res://([^"]+)"', text, re.S)
+    if battery != "ideal":
+        pairs += re.findall(r'id = "([^"]+)"(?:(?!\bid = ").)*?battery_data = "res://([^"]+)"', text, re.S)
     return {aircraft: APP / path for aircraft, path in pairs}
 
 
@@ -113,7 +117,14 @@ def main():
     parser.add_argument("--data", help="generated candidate JSON for one explicitly selected aircraft; data id must match")
     parser.add_argument("--params", help="JSON file {test: {parameter: value}} for the parameterized tests (bench.py writes it)")
     parser.add_argument("--flaps", type=float, help="fly every test with the flaps at this fraction (0-1), on aircraft that have them")
+    parser.add_argument("--battery", choices=("ideal", "pack", "default"), default="ideal",
+                        help="electric aircraft: constant source (ideal), finite pack, or what a player gets (default)")
+    parser.add_argument("--source-commit", help="for a copy without Git: the commit it was made from; recorded as given, not checked")
     args = parser.parse_args()
+    if args.source_commit and git("rev-parse", "HEAD"):
+        parser.error("--source-commit is only for a copy without Git; this tree knows its commit")
+    if args.battery != "ideal" and args.data:
+        parser.error("--battery chooses the catalog data; --data already names it")
     if args.params and not Path(args.params).is_file():
         parser.error("--params must name an existing JSON file")
     if args.flaps is not None and not 0.0 <= args.flaps <= 1.0:
@@ -168,10 +179,12 @@ def main():
         extra.append("--params=" + str(Path(args.params).resolve()))
     if args.flaps is not None:
         extra.append(f"--flaps={args.flaps}")
+    if args.battery != "ideal":
+        extra.append(f"--battery={args.battery}")
     requested = args.physics_backend or "gdscript_reference"
     if data_override:
         extra.append("--data=" + str(data_override))
-    paths = data_paths()
+    paths = data_paths(args.battery)
     if data_override:
         if ids[0] not in paths:
             parser.error("--data requires a known catalog aircraft")
@@ -279,13 +292,13 @@ def main():
 
     version = subprocess.run([binary, "--version"], capture_output=True, text=True).stdout.strip()
     dirty = [line[3:] for line in git("status", "--porcelain", "--", "app", "research/flight-test").splitlines()]
-    record = {"card": card_version(), "commit": git("rev-parse", "HEAD"), "dirty_paths": dirty, "godot": version,
+    record = {"card": card_version(), "commit": args.source_commit or git("rev-parse", "HEAD"), "commit_given": bool(args.source_commit), "dirty_paths": dirty, "godot": version,
               "app": "app" if APP == ROOT / "app" else str(APP),
               "data_override": str(data_override) if data_override else None,
               "physics_backend": requested, "explicit_backend": args.physics_backend is not None,
               "only": args.only, "aircraft": runs, "jobs": args.jobs, "batch_size": args.batch_size,
               "processes": [process for _, process in outcomes], "full_traces": args.full_traces,
-              "diagnostics": args.diagnostics, "flaps": args.flaps,
+              "diagnostics": args.diagnostics, "flaps": args.flaps, "battery": args.battery,
               "params": json.loads(Path(args.params).read_text(encoding="utf-8")) if args.params else None}
     (out / "run.json").write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
 

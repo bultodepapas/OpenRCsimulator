@@ -1,0 +1,25 @@
+{
+  "format": "openrc-flight-benchmark v1",
+  "title": {
+    "en": "When things go wrong",
+    "es": "Cuando algo sale mal"
+  },
+  "what": {
+    "en": "Stalls in turns, spins, engine failure, released sticks and late decisions near the ground.",
+    "es": "Pérdidas en giro, barrenas, parada de motor, mandos sueltos y decisiones tardías cerca del suelo."
+  },
+  "aircraft": "all",
+  "tests": [
+    "stall_turning",
+    "stall_cross_controlled",
+    "spin",
+    "power_step",
+    "bank_release",
+    "hands_off",
+    "engine_cut_climb",
+    "glide_turn",
+    "dead_stick_landing",
+    "go_around"
+  ],
+  "params": {}
+}

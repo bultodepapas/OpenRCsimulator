@@ -5,8 +5,8 @@
     "es": "Energía y prestaciones"
   },
   "what": {
-    "en": "What the engine buys: climb, vertical, turning, and how the speed is kept or lost.",
-    "es": "Lo que da el motor: subida, vertical, giro y cómo conserva o pierde la velocidad."
+    "en": "What the engine buys: climb, vertical, turning, endurance, and how the speed is kept or lost.",
+    "es": "Lo que da el motor: subida, vertical, giro, autonomía y cómo conserva o pierde la velocidad."
   },
   "aircraft": "all",
   "tests": [
@@ -18,7 +18,8 @@
     "decel",
     "turn_envelope",
     "turn_60",
-    "throttle_response"
+    "throttle_response",
+    "endurance"
   ],
   "params": {}
 }

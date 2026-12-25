@@ -36,10 +36,11 @@ const Power := preload("card_power.gd")
 const Stalls := preload("card_stalls.gd")
 const Runway := preload("card_field.gd")
 const Character := preload("card_character.gd")
+const Practical := preload("card_practical.gd")
 
 const G := 9.80665
 const RHO := 1.225
-const VERSION := "ft-card-v6"
+const VERSION := "ft-card-v7"
 const HIGH := 250.0 # m, airborne tests that may lose height
 const CSV_EVERY := 12 # 240 Hz ticks per committed CSV row (20 Hz)
 
@@ -47,6 +48,7 @@ var session: Node
 var model: Dictionary
 var aircraft_id := ""
 var data_override := ""
+var battery_mode := "ideal" # --battery=ideal|pack|default: a constant source, the finite pack, or what a player gets
 var record_path := ""
 var requested_backend := "gdscript_reference"
 var explicit_backend := false
@@ -60,7 +62,8 @@ var only: PackedStringArray = []
 var full_traces := false
 var diagnostics := false
 var trace_tag := "" # prefix of the trace names, for a test that reuses another one (flaps_effect)
-var params := {} # --params: test -> parameter -> value, checked against Character.PARAMS
+var params := {} # --params: test -> parameter -> value, checked against _specs()
+var battery_flown := "ideal"
 var flap_fraction := 0.0 # --flaps=F: flaps commanded and set to F (0..1 of full travel) from the start of every test
 var flight_mass := 0.0 # kg with fuel, from the first flight; the reference mass until then
 var v_start := 0.0
@@ -92,6 +95,12 @@ func _initialize() -> void:
 			out_dir = arg.substr(6)
 		elif arg.begins_with("--data="):
 			data_override = arg.substr(7)
+		elif arg.begins_with("--battery="):
+			battery_mode = arg.substr(10)
+			if battery_mode not in ["ideal", "pack", "default"]:
+				push_error("--battery takes ideal, pack or default")
+				quit(2)
+				return
 		elif arg.begins_with("--physics-backend="):
 			requested_backend = arg.trim_prefix("--physics-backend=")
 			explicit_backend = true
@@ -186,7 +195,10 @@ func _fly_catalog() -> int:
 	if entry.is_empty():
 		push_error("unknown catalog aircraft: " + aircraft_id)
 		return 2
-	var selected_data: String = entry.data
+	# An aircraft without a finite pack flies its only data whatever the mode; the profile says which one flew.
+	var mode: String = Catalog.default_battery_mode(aircraft_id) if battery_mode == "default" else battery_mode
+	battery_flown = mode if Catalog.has_battery_mode(aircraft_id, mode) else "ideal"
+	var selected_data: String = Catalog.data_for(aircraft_id, battery_flown)
 	var expected_data_id := ""
 	if not data_override.is_empty():
 		var stock: Variant = JSON.parse_string(FileAccess.get_file_as_string(entry.data))
@@ -302,6 +314,13 @@ func _start_session() -> int:
 	_run("decel", func() -> Dictionary: return Character.decel(self))
 	_run("loop_entry", func() -> Dictionary: return Character.loop_entry(self))
 	_run("flaps_effect", func() -> Dictionary: return Character.flaps_effect(self))
+	# Card v7 (FT-07): hanging, high alpha, slips, stability, gusts and endurance, appended after the v6 tests.
+	_run("hover", func() -> Dictionary: return Practical.hover(self))
+	_run("harrier", func() -> Dictionary: return Practical.harrier(self))
+	_run("sideslip", func() -> Dictionary: return Practical.sideslip(self))
+	_run("bank_release", func() -> Dictionary: return Practical.bank_release(self))
+	_run("gust", func() -> Dictionary: return Practical.gust(self))
+	_run("endurance", func() -> Dictionary: return Practical.endurance(self))
 	if not _check_backend():
 		push_error(backend_error)
 		return 2
@@ -330,9 +349,14 @@ func _list() -> void:
 	quit(1 if missing else 0)
 
 
+## test -> parameter -> specification, from every card file that has parameters.
+static func _specs() -> Dictionary:
+	return Character.PARAMS.merged(Practical.PARAMS)
+
+
 ## The value a parameterized test flies with: the one --params gave, else its default.
 func param(test: String, name: String) -> Variant:
-	return params.get(test, {}).get(name, Character.PARAMS[test][name].value)
+	return params.get(test, {}).get(name, _specs()[test][name].value)
 
 
 ## Reads --params (test -> parameter -> value). Returns "" or what is wrong with it.
@@ -341,10 +365,10 @@ func _load_params(path: String) -> String:
 	if not given is Dictionary:
 		return "expected a JSON object in " + path
 	for test: String in given:
-		if not Character.PARAMS.has(test) or not given[test] is Dictionary:
+		if not _specs().has(test) or not given[test] is Dictionary:
 			return "test '%s' has no parameters" % test
 		for name: String in given[test]:
-			var spec: Dictionary = Character.PARAMS[test].get(name, {})
+			var spec: Dictionary = _specs()[test].get(name, {})
 			var value: Variant = given[test][name]
 			if spec.is_empty():
 				return "unknown parameter %s.%s" % [test, name]
@@ -368,7 +392,7 @@ func _describe() -> void:
 	var probe := FlightSession.new()
 	var native: bool = probe.setup_stage_backend("native")
 	probe.free()
-	print("FT-CARD " + JSON.stringify({ version = VERSION, native_available = native, params = Character.PARAMS }))
+	print("FT-CARD " + JSON.stringify({ version = VERSION, native_available = native, params = _specs() }))
 	quit(0)
 
 
@@ -389,9 +413,9 @@ func _run(name: String, test: Callable) -> void:
 		if not notes.has(note):
 			notes.append(note)
 	r.notes = notes
-	if Character.PARAMS.has(name):
+	if _specs().has(name):
 		r.params = {}
-		for key: String in Character.PARAMS[name]:
+		for key: String in _specs()[name]:
 			r.params[key] = param(name, key)
 	r.accepted_ticks = accepted_ticks - prior_ticks
 	r.wall_s = (Time.get_ticks_msec() - started) / 1000.0
@@ -1597,12 +1621,16 @@ func _wheel_height(s: PackedFloat64Array) -> float:
 
 # --- Report -------------------------------------------------------------------------------------------------------
 
+func battery_electric() -> bool:
+	return model.has("propulsion") and Propulsion.is_electric(model.propulsion)
+
+
 func _write_report() -> void:
 	var data := { format = VERSION, aircraft = aircraft_id, name = Catalog.entry(aircraft_id).get("name", aircraft_id),
 		backend = {requested = requested_backend, actual = backend_identity,
 			accepted_ticks = accepted_ticks, native_ticks = native_ticks}, step_faults = step_faults,
 		aircraft_input_sha256 = session.aircraft.get("input_identity", {}).get("sha256", ""),
-		data_sha256 = model.get("data_sha256", ""), mass_kg = model.mass_kg, flight_mass_kg = flight_mass, wing_area_m2 = model.reference.S, span_m = model.reference.b,
+		battery = battery_flown if battery_electric() else "none", data_sha256 = model.get("data_sha256", ""), mass_kg = model.mass_kg, flight_mass_kg = flight_mass, wing_area_m2 = model.reference.S, span_m = model.reference.b,
 		start_speed_mps = v_start, stall_speed_estimate_mps = vs_estimate, stall_start_alpha_deg = rad_to_deg(a1),
 		engine = Engine.get_version_info().string, results = {} }
 	for name in order:

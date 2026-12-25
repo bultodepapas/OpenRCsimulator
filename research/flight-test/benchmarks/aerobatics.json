@@ -5,8 +5,8 @@
     "es": "Acrobacia"
   },
   "what": {
-    "en": "Rolls, loops, vertical lines, knife-edge and inverted flight.",
-    "es": "Toneles, loopings, verticales, cuchillo y vuelo invertido."
+    "en": "Rolls, loops, vertical lines, knife-edge, inverted flight, hover and harrier.",
+    "es": "Toneles, loopings, verticales, cuchillo, vuelo invertido, colgado de la hélice y harrier."
   },
   "aircraft": "all",
   "tests": [
@@ -27,7 +27,9 @@
     "knife_edge_no_rudder",
     "inverted",
     "inverted_turn",
-    "trim_lines"
+    "trim_lines",
+    "hover",
+    "harrier"
   ],
   "params": {}
 }

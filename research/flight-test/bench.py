@@ -12,7 +12,7 @@ Usage (repository root):
 
 A plan is a JSON file in benchmarks/ or anywhere else:
   {"format": "openrc-flight-benchmark v1", "title": {"en", "es"}, "what": {"en", "es"}, "aircraft": "all" | [ids],
-   "tests": "all" | [names], "params": {test: {parameter: value}}, "flaps": 0-1 (optional)}
+   "tests": "all" | [names], "params": {test: {parameter: value}}, "flaps": 0-1, "battery": "default"}    (the last two are optional)
 The command line wins over the plan. The tests that place the others (trim sweep, power-off stall, top speed) are always
 added, because stall speed and top speed set the speeds of the rest. Flights use the native kernel when it is installed.
 
@@ -35,7 +35,7 @@ import run as runner
 PLANS = HERE / "benchmarks"
 FORMAT = "openrc-flight-benchmark v1"
 PLACING = ("trim_sweep", "stall_power_off", "vmax")
-KEYS = {"format", "title", "what", "aircraft", "tests", "params", "flaps"}
+KEYS = {"format", "title", "what", "aircraft", "tests", "params", "flaps", "battery"}
 
 
 def card_order():
@@ -95,7 +95,8 @@ def resolve(plan, args, specs, order):
     aircraft = args.aircraft or plan.get("aircraft", "all")
     return {"aircraft": aircraft if isinstance(aircraft, str) else ",".join(aircraft),
             "tests": [t for t in order if t in wanted], "params": params,
-            "flaps": args.flaps if args.flaps is not None else plan.get("flaps")}
+            "flaps": args.flaps if args.flaps is not None else plan.get("flaps"),
+            "battery": args.battery or plan.get("battery", "default")}
 
 
 def describe(binary, params_file=None):
@@ -131,18 +132,20 @@ def main():
     parser.add_argument("--tests", help="fly these tests instead of the plan's")
     parser.add_argument("--set", action="append", metavar="TEST.PARAMETER=VALUE")
     parser.add_argument("--flaps", type=float, help="fly the whole plan with the flaps at this fraction (0-1)")
+    parser.add_argument("--battery", choices=("default", "ideal", "pack"), help="electric aircraft: what a player gets (default), a constant source or the finite pack")
     parser.add_argument("--backend", choices=("auto", "native", "gdscript_reference"), default="auto")
     parser.add_argument("--jobs", type=int, default=4)
     parser.add_argument("--out", help="new or empty directory (default: tmp/bench/<plan>-<time>)")
-    parser.add_argument("--baseline", help="an earlier run: also write changes.md against it")
+    parser.add_argument("--baseline", help="an earlier run: the report shows what changed, and changes.md lists every value")
     parser.add_argument("--lang", choices=("en", "es"), default="en", help="language of the report")
     parser.add_argument("--godot")
+    parser.add_argument("--source-commit", help="for a copy without Git on another machine: the commit it was made from")
     parser.add_argument("--list", action="store_true", help="show plans, tests and parameters")
     parser.add_argument("--report", metavar="DIR", help="write the report of an existing run again, without flying")
     args = parser.parse_args()
 
     if args.report:
-        print(character.write(Path(args.report), args.lang))
+        print(character.write(Path(args.report), args.lang, args.baseline))
         return
     binary = runner.find_godot(args.godot)
     order = card_order()
@@ -161,12 +164,14 @@ def main():
     backend = args.backend if args.backend != "auto" else ("native" if card["native_available"] else "gdscript_reference")
     params_file = out.with_name(out.name + ".params.json")
     command = [sys.executable, str(HERE / "run.py"), "--out", str(out), "--aircraft", chosen["aircraft"], "--jobs", str(args.jobs),
-               "--only", ",".join(chosen["tests"]), "--physics-backend", backend, "--godot", binary]
+               "--only", ",".join(chosen["tests"]), "--physics-backend", backend, "--battery", chosen["battery"], "--godot", binary]
     try:
         if chosen["params"]:
             params_file.write_text(json.dumps(chosen["params"]), encoding="utf-8")
             describe(binary, params_file.resolve()) # refuses a wrong parameter before anything flies
             command += ["--params", str(params_file)]
+        if args.source_commit:
+            command += ["--source-commit", args.source_commit]
         if chosen["flaps"] is not None:
             command += ["--flaps", str(chosen["flaps"])]
         print(f"{plan['title'][args.lang]}: {len(chosen['tests'])} tests, aircraft {chosen['aircraft']}, {backend}", flush=True)
@@ -176,9 +181,9 @@ def main():
     if not (out / "run.json").is_file():
         sys.exit(code or 1)
     (out / "plan.json").write_text(json.dumps({**plan, **chosen, "name": Path(args.plan).stem}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    print(character.write(out, args.lang))
+    print(character.write(out, args.lang, args.baseline))
     if args.baseline:
-        compared = subprocess.run([sys.executable, str(HERE / "compare.py"), args.baseline, str(out), "--shared-tests", "--out", str(out / "changes.md")],
+        compared = subprocess.run([sys.executable, str(HERE / "compare.py"), args.baseline, str(out), "--shared-tests", "--shared-aircraft", "--allow-card-change", "--allow-parameter-change", "--out", str(out / "changes.md")],
                                   capture_output=True, text=True)
         print(compared.stderr.strip() if compared.returncode else f"changes against {args.baseline}: {out / 'changes.md'}")
         code = code or compared.returncode

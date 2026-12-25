@@ -18,7 +18,10 @@
     "turn_gentle",
     "trim_lines",
     "throttle_response",
-    "power_step"
+    "power_step",
+    "bank_release",
+    "sideslip",
+    "gust"
   ],
   "params": {}
 }
