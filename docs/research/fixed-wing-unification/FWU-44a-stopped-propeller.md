@@ -38,6 +38,7 @@ The Turbo Lumber and the Twin Porter borrow thrust maps from other propellers. T
 - The function reproduces the report's drag table (5.9 to 94.4 lb between 25 and 100 mph) within 1 %.
 - NACA Report 641 measured a 3-blade propeller at 0.035 and a 20° blade angle, and found little difference per blade between 2, 3 and 4 blades. That gives 0.023 for two blades; Report 464 reads 0.022.
 - Southampton measured 0.01 to 0.03 of added CD from the two stopped 12×6 propellers of a 5.5 kg model aircraft (wing area 0.488 m²). The same rule gives 0.023.
+- Heide (University of Minnesota, 2019) measured the MoonRunner's propeller, an APC 12×6E, on a braked motor. Read from the report's figure, c is 0.022 to 0.025 below 22 m/s and 0.028 to 0.031 above 24 m/s. This step uses 0.0307. The report shows no drag at all at 9 m/s, even for the bare motor, so its low-speed values are probably too small. The slope against V², which such an offset does not affect, gives 0.032.
 
 The full list of sources is in the [data registry](../flight-dynamics/rc-aero-data-sources.md#lift-drag-and-propeller-drag-references).
 
@@ -70,7 +71,7 @@ Linux x86-64 only. This is implementation evidence.
 
 ## Limits
 
-- The coefficients are full-size wind-tunnel data scaled to small propellers. Nobody has measured these propellers stopped. Small blades may have more drag at low Reynolds number.
+- The coefficients are full-size wind-tunnel data scaled to small propellers. Only the MoonRunner's propeller has a measurement at its own size, and it agrees above 24 m/s. The others have none.
 - A real electric propeller with the brake off may turn slowly in the glide. Report 464 found 64 % of the locked drag for a free-wheeling propeller at 17° and more than the locked drag for one that turns a dead engine. The simulator's motor stops, so it uses the locked value.
 - The torque of a locked propeller and the slower air behind it, which reaches the tail, are not modelled. Report 464 also found that the body behind the propeller changes the result.
 - The Ugly Stick 60 with prescribed rpm is a donor and reference for many tools, so it needs its own change and re-recorded references.

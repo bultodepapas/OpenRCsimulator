@@ -4,7 +4,7 @@ Status: sources retrieved and read 2026-10-18. This registry lists external meas
 
 - Manifest with URL, size, sha256, license and use of every file: [rc-aero-data-sources.json](rc-aero-data-sources.json).
 - Local copies: `references/rc-aero-data/` (gitignored, reference only, not redistributable). To restore, download each manifest `url` into that folder under the manifest file name and check it with `sha256sum`.
-- [Model-aircraft studies for calibration](rc-studies-2026-12-25.md) lists the 26 studies added on 2026-12-25 and what each can calibrate.
+- [Model-aircraft studies for calibration](rc-studies-2026-12-25.md) lists the studies added on 2026-12-25 and what each can calibrate. Engine tests are in [published bench tests](../glow-engines/published-bench-tests.md).
 - Structured comparison datasets live in [research/validation/references/](../../../research/validation/references/) (`openrc-reference v1`); their same-CL scaling method is described there and in the [validation README](../../../research/validation/README.md).
 
 ## Ultra Stick family
@@ -16,6 +16,7 @@ The Ultra Stick is the closest documented relative of the Ugly Stik: a high-wing
 | Ultra Stick 25e, 1.959 kg, b 1.27 m | Dorobantu PhD 2013 (UMN), sec. 3.5.2, eq. 3.26, tables 3.1/3.5; Dorobantu et al. 2012 | Flight-identified lateral matrices, bifilar inertias, modes; Ultra Stick Mini tunnel baseline | [us25e.json](../../../research/validation/references/us25e.json); derivative table in [D10-R2 evidence](stik-lateral-directional-2026-10-18/README.md) |
 | Ultra Stick 120 (UMN), 8.338 kg | Lie PhD 2014, appendix D | Linear model at 19.2 m/s | [us120.json](../../../research/validation/references/us120.json) (inherited derivation) |
 | Ultra Stick 120 (NASA LaRC FASER) | Owens, Cox, Morelli 2006; Hoe, Owens, Denham 2012; Denham, Owens 2016; Ritchie MSc 2013 | Geometry, mass properties, tunnel static/damping/rotary data, one flight spin | Not yet used |
+| Ultra Stick 120 electric (UMN), 9.15 kg, APC 16×8E | Jaeger, Thome, Gebre-Egziabher, Hemati 2026, AIAA 2026-4164 | Flight-identified drag: CD0 0.0377 ± 0.0018, plus per rad² 1.41 for α, 0.57 for sideslip, 0.20 for elevator and 0.38 for flap. Thrust CT = 0.1007 − 0.0503 J − 0.135 J² | Not yet used. The panel code gave only 0.09 for sideslip |
 | Ultra Stick 120 (UMN Baldr) | Flight report 2015-03-11 | Trim 23 m/s, pitch 5°, throttle 65 % | Context only |
 
 **FASER**, a Hangar 9 Ultra Stick 120 kit (SI conversions of the printed values):
@@ -66,7 +67,8 @@ Identified Cnβ spans 0.046/rad (Ultra Stick 25e) to 0.167/rad (T-2), against th
   - Its drag on the wing reference is ΔCD = 2|Tc|D²/S per propeller.
   - Cross-check: for the FliTePlat's two 12×6 propellers this predicts 0.019, inside the 0.01–0.03 that Southampton measured.
   - [FWU-44a](../fixed-wing-unification/FWU-44a-stopped-propeller.md) uses these reports for the five electric aircraft, scaled by blade area (blade widths from Weick 1929, Report 306).
-  - These are full-scale Reynolds numbers; small propellers have more blade drag at Re below 10⁵ (Deters, Ananda, Selig 2014), so the RC value may be higher.
+  - At model size, Heide 2019 measured an APC 12×6E on a braked motor: 0.028 to 0.031 above 24 m/s, against the 0.0307 of FWU-44a.
+  - Reports 464 and 641 are at full-scale Reynolds numbers; small propellers have more blade drag at Re below 10⁵ (Deters, Ananda, Selig 2014), so the RC value may be higher.
 - **FASER tunnel** (Ritchie 2013): CL0 0.113, CLα 0.0762/deg (section "Ultra Stick family").
 - **Low-Reynolds CLmax** (Vahora, Ananda, Selig 2018, UIUC GA-USTAR 1/5-scale RC Cessna 182). At the model's stall Re of 230,000, the full-scale NACA 2412 loses Clmax; full scale gives 1.75 (XFOIL) and 1.62 (measured at Re 3.1·10⁶). A new airfoil, VAS1715, was needed to match the full-scale lift slope and Clmax. A scale model with the full-size airfoil therefore stalls earlier than the airplane it copies.
 - **Wings past the stall at Re 80,000–133,000** (Ananda, Sukumar, Selig 2015; Martinez-Aranda and others, Málaga). A flat plate of aspect ratio 4 and taper 0.5 has Cm about the quarter chord of −0.07 from 14° to 30°, so its force sits about 0.09 chord behind it. That wing and a NACA 0012 of aspect ratio 2 keep about 0.9 of their peak lift to 30°. Used by the [Extra 300 EP](../extra-300-electric/2026-12-25-post-stall.md).

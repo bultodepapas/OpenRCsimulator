@@ -16,11 +16,12 @@
 
 | Work | Steps |
 | --- | --- |
+| Decide the [proposed glow Stik change](../research/glow-engines/published-bench-tests.md#proposed-change): published bench tests show too much static thrust and too much high-rpm power | NITRO-2T, NITRO-61FX |
 | Matched torque, flow, thermal and throttle-step data for each family, then calibration against it | NITRO-2T-01, 2T-03, 4T-01, 4T-03 |
 | Held-out bench and flight runs, plus experienced-pilot evaluation | NITRO-2T-04, 4T-04, NITRO-03 |
 | Mounted vibration and measured mechanical amplitudes | NITRO-2T-02c, 4T-02c |
 | Production shaft ripple: the offline pressure oracle exists, but work closures differ and pressure data is absent | NITRO-02c |
-| Measured carburettor and rpm/stick curves, in-flight idle rpm and the propeller's windmilling speed | NITRO-06 |
+| Measured carburettor curves below 40 % stick ([a 65AX test](../research/glow-engines/published-bench-tests.md#throttle-stick) supports the law above that), in-flight idle rpm and the propeller's windmilling speed | NITRO-06 |
 | Glassock fuel-flow discrepancy (25–35%) | NITRO-06, fuel owner |
 | Measured tank pressure and spray-bar position | NITRO-05 |
 | Matched 61FX data. Decide whether the Stik adopts the cambered propeller section after flight cards, a dive check and a tachometer reading ([comparison](../research/fixed-wing-unification/FWU-36-powered-response.md#glow-throttle-closure-and-the-61fx-propeller)) | NITRO-61FX |

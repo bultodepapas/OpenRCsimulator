@@ -981,6 +981,71 @@
    "redistribution": "local-reference-only",
    "retrieved_at": "2026-12-25",
    "parsed_ok": true
+  },
+  {
+   "path": "references/rc-aero-data/heide-2019-umn-drag-windmilling.pdf",
+   "url": "https://conservancy.umn.edu/server/api/core/bitstreams/cb78907f-d108-44f4-8efe-11488c1fbdac/content",
+   "bytes": 1950580,
+   "sha256": "ea338049ad9c0fd67c1f4eda397f918e1d058aab87a1fa041216ff7be6428fc3",
+   "file_type": "PDF, 20 pages",
+   "kind": "undergraduate research report",
+   "license": "Copyright the author / University of Minnesota; institutional repository copy. Reference only, do not redistribute.",
+   "use": "Drag of an APC 12x6E on a braked motor from 9 to 31 m/s, plus a folding CAM 12x6: first model-scale check of FWU-44a.",
+   "redistribution": "local-reference-only",
+   "retrieved_at": "2026-12-25",
+   "parsed_ok": true
+  },
+  {
+   "path": "references/rc-aero-data/jaeger-2026-aiaa-2026-4164-us120-thrust-drag.pdf",
+   "url": "https://dept.aem.umn.edu/~./faculty/mhemati/documents/JaThGeHeAIAA2026.pdf",
+   "bytes": 8876371,
+   "sha256": "9dac95ee5ad8570544f635dcbf1c49c987206b8a8d856fede3fdad36e420bf00",
+   "file_type": "PDF, 24 pages",
+   "kind": "paper",
+   "license": "Copyright the authors (AIAA 2026-4164); author's copy. Reference only, do not redistribute.",
+   "use": "Ultra Stick 120 electric: drag polar with sideslip, elevator and flap terms, and propeller thrust, identified from flight.",
+   "redistribution": "local-reference-only",
+   "retrieved_at": "2026-12-25",
+   "parsed_ok": true
+  },
+  {
+   "path": "references/rc-aero-data/shetty-selig-2011-aiaa-2011-1254-vortex-ring-props.pdf",
+   "url": "https://m-selig.web.engr.illinois.edu/pubs/ShettySelig-2011-AIAA-2011-1254-LRN-VSR-Props.pdf",
+   "bytes": 4083641,
+   "sha256": "abbce860d518f9ceb772b599e30ccc970254a7dd358c3be7178e5b2e172d8c2b",
+   "file_type": "PDF, 16 pages",
+   "kind": "paper",
+   "license": "Copyright the authors (AIAA 2011-1254); author's copy. Reference only, do not redistribute.",
+   "use": "Thrust of 26 model propellers, 9-11 in, in reversed axial flow (J -0.8 to 0): data for the open part of FWU-44.",
+   "redistribution": "local-reference-only",
+   "retrieved_at": "2026-12-25",
+   "parsed_ok": true
+  },
+  {
+   "path": "references/rc-aero-data/selig-2010-aiaa-2010-7638-propeller-simulation.pdf",
+   "url": "https://m-selig.web.engr.illinois.edu/pubs/Selig-2010-AIAA-2010-7638-PropAeroSim.pdf",
+   "bytes": 2784299,
+   "sha256": "530a1a50b7460610ab0ab6f16c19e12805e449a5af0743d293f190c0fe44b1cc",
+   "file_type": "PDF, 23 pages",
+   "kind": "paper",
+   "license": "Copyright the author (AIAA 2010-7638); author's copy. Reference only, do not redistribute.",
+   "use": "Propeller side force, moments and slipstream over all flow directions, as a real-time simulation method.",
+   "redistribution": "local-reference-only",
+   "retrieved_at": "2026-12-25",
+   "parsed_ok": true
+  },
+  {
+   "path": "references/rc-aero-data/hunter-1948-naca-tn-1573-light-airplanes.pdf",
+   "url": "https://ntrs.nasa.gov/api/citations/19930082385/downloads/19930082385.pdf",
+   "bytes": 37309231,
+   "sha256": "4d81365a313f2ac5a1b8b49c1154a13cd0d9f0f11af813f1734da3827ebcd792",
+   "file_type": "PDF, 86 pages",
+   "kind": "report",
+   "license": "Public domain (NACA).",
+   "use": "Flight-measured stability and stalls of five light airplanes. A stall from a sideslip drops the trailing wing first.",
+   "redistribution": "public-domain",
+   "retrieved_at": "2026-12-25",
+   "parsed_ok": true
   }
  ],
  "links": [
@@ -1093,6 +1158,21 @@
    "url": "https://fast-ga.readthedocs.io/en/stable/_modules/fastga/models/aerodynamics/components/fuselage/compute_cn_beta_fuselage.html",
    "status": "link only",
    "note": "Raymer eq. 16.50 fuselage Cnb as implemented in FAST-GA. Used by D10-R2."
+  },
+  {
+   "url": "https://ideals.illinois.edu/items/48952",
+   "status": "not downloaded",
+   "note": "Uhlig, Illinois: propellers at and past stall."
+  },
+  {
+   "url": "https://conservancy.umn.edu/items/32d7f602-1912-406c-a60b-1c672c80a6d0",
+   "status": "not downloaded",
+   "note": "Heide 2018, companion of the 2019 drag report."
+  },
+  {
+   "url": "https://dspace.library.uvic.ca/items/38c0c873-cf4e-4d71-821d-331b7eb85774",
+   "status": "not downloaded",
+   "note": "University of Victoria thesis on a small hybrid power plant; possible part-throttle data."
   }
  ]
 }

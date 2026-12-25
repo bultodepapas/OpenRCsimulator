@@ -64,7 +64,7 @@ A dash means no valid result; [fleet.md](fleet.md) gives the reasons.
 
 These need a look at the aircraft or a measurement. FT-07 changes no aircraft data.
 
-- **Part-throttle fuel use.** The glow Stiks stay up 74 to 86 minutes at 1.3 Vs, because they use 8 to 16 times less fuel than at full throttle. Pilots size a 12 oz tank for about ten minutes of mixed flying. No part-throttle measurement was found to check it against.
+- **Part-throttle fuel use.** The glow Stiks stay up 74 to 86 minutes at 1.3 Vs, because they use 8 to 16 times less fuel than at full throttle. Pilots size a 12 oz tank for about ten minutes of mixed flying. Later research found [measurements that make this plausible](../../glow-engines/published-bench-tests.md#fuel-in-ordinary-flying): the model may use about 20 % too little at low power, and pilots simply use more throttle.
 - **A propeller that stands still has no drag in the model.** The electric aircraft and the Ugly Stick reference glide 8 to 14 to 1 without power, better than a real one would, and turn back on less height. [FT-04](../FT-04/README.md) found this first; the report now says so for each aircraft. [FWU-44a](../../fixed-wing-unification/FWU-44a-stopped-propeller.md) repaired the five electric aircraft afterwards, and their glides are now 5 to 9 to 1. The tables here keep the campaign results. The Ugly Stick 60 reference still lacks the drag.
 - **No aircraft completes a snap roll** within 45° on both sides, and only the Big Gasser and the Extra 300 EP made a clean stall turn, once in four tries each. The pilot or the model may be the cause.
 - **The Corsair cannot hold a straight slip** at 1.4 Vs, even with a quarter of its rudder: its ailerons spend 71 % of the time at the stop.

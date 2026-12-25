@@ -1,17 +1,17 @@
 {
   "format": "openrc-literature-inventory v1",
   "generator": "research/reference-library/catalog.py --write",
-  "checked_utc": "2026-10-19T22:56:31.643843+00:00",
+  "checked_utc": "2026-12-25T18:20:33.039354+00:00",
   "records": 416,
   "bibliography_entries": 399,
-  "records_without_local_file": 84,
-  "verified_local_paths": 318,
-  "distinct_local_contents": 318,
-  "local_pdf_paths": 250,
+  "records_without_local_file": 83,
+  "verified_local_paths": 319,
+  "distinct_local_contents": 319,
+  "local_pdf_paths": 251,
   "local_zip_paths": 17,
   "new_collection_paths": 306,
-  "reused_reference_paths": 12,
-  "total_local_bytes": 2582579314,
+  "reused_reference_paths": 13,
+  "total_local_bytes": 2584529894,
   "categories": {
     "additional-flight-evidence": {
       "records": 10,
@@ -67,7 +67,7 @@
     },
     "ugly-stik": {
       "records": 78,
-      "records_with_local_file": 61
+      "records_with_local_file": 62
     },
     "unsteady-stall": {
       "records": 12,

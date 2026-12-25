@@ -1,0 +1,67 @@
+{
+  "format": "openrc-reference-table v1",
+  "topic": "Published bench tests of O.S. sport two-strokes with their stock silencers, transcribed from magazine pages",
+  "sources": {
+    "man-2003-05": "Dave Gierke, 'We test 10 .60 engines', Model Airplane News, May 2003, p. 36 (O.S. Max FX-61). Dynamometer, stock E-4010 muffler, Sig 10 % nitro and 20 % oil, 70 F, 29.39 inHg, bhp corrected by 1.04. Points are printed on the chart.",
+    "man-2004-10": "O.S. Max .46AX test, Model Airplane News, October 2004, pp. 99-101. Dynamometer, stock muffler, 72 F, 29.01 inHg, bhp corrected by 1.06. Peak values and propeller rpm are printed; the other points were read from the chart (about +-100 rpm, +-0.01 bhp, +-1 oz-in). The chart draws the first point near 7,700 rpm for torque and 8,150 for power; the text gives 7,900, used here.",
+    "rcsf-2011-06": "O.S. .65AX test, RC Sport Flyer, June 2011, pp. 34-39. Thrust stand with optical tachometer and computer-driven throttle servo, stock power box muffler, Wildcat 10 % fuel, needle about 100 rpm rich of peak. Full-throttle rows are printed; the part-throttle points were read from two charts (about +-100 rpm, +-0.1 lb).",
+    "mt-50sx": "O.S. Max 50SX test, 'Motor mouth', UK magazine, page 4. Standard 873 silencer, Irvine fuel 18 % oil and 5 % nitro, 20 C, engine run in a test box.",
+    "aus-46fx": "O.S. Max 46FX test, Australian magazine, pp. 32-34. Powermaster 10 % fuel, 27 C, stock muffler.",
+    "granelli-46ax": "Frank Granelli, O.S. Max 46 AX review, Sport Aviator. Magnum 15 % fuel, 55 F, needle 400-500 rpm rich of peak.",
+    "os-web-21": "O.S. Web Magazine vol. 21 (2020). MAX-46AX II in a Futaba Skyleaf Classic, APC propellers."
+  },
+  "files_note": "Local reference copies, retrieved 2026-12-25, not redistributable. Granelli: https://www.yumpu.com/en/document/view/42182772/os-max-46-ax-engine-review-and-flight-test-by-frank-granelli-",
+  "files": [
+    {"path": "references/rc-engine-tests/man-2003-05-60-engines-p36.jpg", "url": "https://sceptreflight.com/Model%20Engine%20Tests/60%20Engine%20Shootout%20page%207.jpg", "bytes": 335438, "sha256": "76e26557f464ec0d9fbe52bf4f31105a741632537a727382641b14444677cece"},
+    {"path": "references/rc-engine-tests/man-2004-10-os-46ax-p99.jpg", "url": "https://sceptreflight.com/Model%20Engine%20Tests/OS%20MAX%2046AX%20page%202.jpg", "bytes": 365270, "sha256": "6414a8fd96aedc9ff799484db36c89cab2fa63c33cf997c63b56921ce64e57a3"},
+    {"path": "references/rc-engine-tests/man-2004-10-os-46ax-p101.jpg", "url": "https://sceptreflight.com/Model%20Engine%20Tests/OS%20MAX%2046AX%20page%204.jpg", "bytes": 172570, "sha256": "4d49e694933bd6d9c9e4cc648f7c6d79524e399ab128e9bee651567ea6715572"},
+    {"path": "references/rc-engine-tests/rcsf-2011-06-os-65ax-p37.jpg", "url": "https://sceptreflight.com/Model%20Engine%20Tests/OS%2065%20AX%20page%202b.jpg", "bytes": 348533, "sha256": "994f757e5849e54097e39b36be7ac4b75e9d78b02b6e485f6b3f06c6e0e3db28"},
+    {"path": "references/rc-engine-tests/rcsf-2011-06-os-65ax-p38.jpg", "url": "https://sceptreflight.com/Model%20Engine%20Tests/OS%2065%20AX%20page%203a.jpg", "bytes": 316998, "sha256": "0137fa59cd8667b92a45f0ae68f004f6dc4621e50bb09b6822819004546f3dd9"},
+    {"path": "references/rc-engine-tests/rcsf-2011-06-os-65ax-p39.jpg", "url": "https://sceptreflight.com/Model%20Engine%20Tests/OS%2065%20AX%20page%203b.jpg", "bytes": 227280, "sha256": "423c6587fbfe2d0bedbac3435fc343b8066e042e5d50b9139620c72e5b3a510c"},
+    {"path": "references/rc-engine-tests/os-50sx-p4.jpg", "url": "https://sceptreflight.com/Model%20Engine%20Tests/OS%20Max%2050SX-4.jpg", "bytes": 219658, "sha256": "d45738e70706093eadee7b2cbac5375b78f71b754d370a64e9e5993560d78553"},
+    {"path": "references/rc-engine-tests/os-46fx-p34.jpg", "url": "https://sceptreflight.com/Model%20Engine%20Tests/OS%20Max%2046FX%20page%203.jpg", "bytes": 497833, "sha256": "45184ebe11b6d3315ba203cb5674b8cd22fe2746529dec62005cda1ab7ca3fb5"},
+    {"path": "references/rc-engine-tests/os-web-magazine-21.html", "url": "https://www.os-engines.co.jp/web_content/20204/index.html", "bytes": 25682, "sha256": "8adf652ba8aac5ccc7c27d7e0cc258417c7b762a47ed18129d42877df3c84bee"}
+  ],
+  "dynamometer": {
+    "os_61fx": {
+      "source": "man-2003-05",
+      "displacement_cc": 9.95,
+      "bhp_correction": 1.04,
+      "torque_oz_in": [[9250, 101.3], [9900, 99.8], [10450, 98.4], [10950, 98.5], [11750, 95.2], [12250, 93.8], [13000, 92.3], [13150, 89.7]],
+      "corrected_bhp": [[9250, 0.97], [9900, 1.02], [10450, 1.06], [10950, 1.11], [11750, 1.15], [12250, 1.19], [13000, 1.24], [13150, 1.22]]
+    },
+    "os_46ax": {
+      "source": "man-2004-10",
+      "displacement_cc": 7.45,
+      "bhp_correction": 1.06,
+      "torque_oz_in": [[7900, 75.5], [9800, 90.0], [11200, 89.0], [13200, 88.0], [15350, 75.0], [17200, 65.5], [20500, 50.0]],
+      "corrected_bhp": [[7900, 0.63], [9800, 0.93], [11200, 1.04], [13200, 1.23], [15350, 1.21], [17200, 1.2], [20500, 1.06]]
+    }
+  },
+  "thrust_stand": {
+    "os_65ax": {
+      "source": "rcsf-2011-06",
+      "displacement_cc": 10.6,
+      "full_throttle_rpm_thrust_lb": {"APC 12x7": [11525, 8.2], "APC 12x8": [10550, 7.2], "APC 13x6": [11350, 8.7]},
+      "apc_12x7_by_stick": [[0.2, 7450, 3.0], [0.4, 8990, 4.45], [0.6, 10280, 6.05], [0.8, 11230, 7.65], [1.0, 11525, 8.2]]
+    }
+  },
+  "propeller_rpm": {
+    "os_46ax": {
+      "man-2004-10": {"APC 11x5": 13150, "APC 11x6": 12800, "APC 11x7": 12000, "APC 12x6": 10800, "APC 11x8": 10500, "APC 12x7": 10000, "APC 12x8": 8800},
+      "granelli-46ax": {"APC 10x7": 13200, "APC 11x5": 13050, "APC 11x6": 11750},
+      "os-web-21": {"APC 10.5x6": 13000, "APC 12x6": 10500}
+    },
+    "os_46fx": {
+      "aus-46fx": {"MA Scimitar 9x6": 17300, "MA Scimitar 10x6": 14700, "MA Scimitar 11x6": 12600, "APC 12x6": 10700, "MA Scimitar 13x6": 8200}
+    },
+    "os_50sx": {
+      "mt-50sx": {"APC 11x7": 11200, "APC 11x8": 11000, "APC 12x6": 10950, "Graupner 11x6": 12900, "Graupner 11x7": 11950, "Master 11x6": 11700}
+    }
+  },
+  "uiuc_static_cp": {
+    "source": "UIUC Propeller Data Site volume 1, static runs, highest-rpm row (about 6,000-6,500 rpm)",
+    "APC 10x7": 0.0543, "APC 11x5": 0.0387, "APC 11x6": 0.0468, "APC 11x7": 0.0538, "APC 11x8": 0.0583,
+    "Graupner 11x6": 0.0416, "Graupner 11x7": 0.0481, "MA Scimitar 9x6": 0.0469, "MA Scimitar 11x6": 0.0387
+  }
+}

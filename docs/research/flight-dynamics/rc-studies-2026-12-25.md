@@ -80,6 +80,21 @@ Two wind-tunnel tests of wings at the Reynolds number of small electric models. 
 - [Ananda, Sukumar and Selig 2015](https://m-selig.web.engr.illinois.edu/pubs/AnandaSukumarSelig-2015-AeroSciTech-LowReWings.pdf), Illinois: ten wings, mostly flat plates, aspect ratio 2 to 5, with lift, drag and pitching moment up to 30°. Fuller figures are in the [2012 paper](https://m-selig.web.engr.illinois.edu/pubs/AnandaSukumarSelig-2012-AIAA-2012-3026.pdf).
 - [Martinez-Aranda and others](https://riuma.uma.es/bitstreams/3007c79a-979a-4202-b9ef-a3b3ee773d92/download), Málaga: a NACA 0012 wing of aspect ratio 2, with lift and drag from −35° to +35°.
 
+## Second round
+
+Found while the FWU-44a fleet campaign was flying. Each answers a question that was open here.
+
+| Question | Source | Result |
+| --- | --- | --- |
+| How much drag does a stopped model propeller have? | [Heide 2019](https://conservancy.umn.edu/items/48158192-f845-47b2-a96b-836ac9ac4503), Minnesota: APC 12×6E on a braked motor | [Agrees with FWU-44a](../fixed-wing-unification/FWU-44a-stopped-propeller.md#the-values) above 24 m/s |
+| How strong are the glow engines with a muffler, and how hard do they pull? | Model Airplane News 2003 and 2004, RC Sport Flyer 2011 and other [bench tests](../glow-engines/published-bench-tests.md) | The glow Stiks have too much static thrust and too much power at high rpm |
+| Is the carburettor law right at part throttle? | RC Sport Flyer 2011, 65AX in throttle steps | [Yes above 40 % stick](../glow-engines/published-bench-tests.md#throttle-stick), low near idle |
+| Does slow flight really use so little fuel? | AIAA 2016-5011; Granelli's 46AX flights | [Plausible](../glow-engines/published-bench-tests.md#fuel-in-ordinary-flying) |
+| What is the drag of a large Ugly Stik type in flight, and in a sideslip? | [Jaeger and others 2026](https://dept.aem.umn.edu/~./faculty/mhemati/documents/JaThGeHeAIAA2026.pdf), Minnesota: Ultra Stick 120 electric | CD0 0.038; sideslip drag six times the panel-code value. Not yet compared with our Stiks |
+| What does a propeller do in reversed flow? | [Shetty, Selig 2011](https://m-selig.web.engr.illinois.edu/pubs/ShettySelig-2011-AIAA-2011-1254-LRN-VSR-Props.pdf), Illinois: 26 propellers of 9 to 11 inches | Data for tail slides and descending hover, the open part of FWU-44 |
+| How should propeller side force and slipstream be simulated? | [Selig 2010](https://m-selig.web.engr.illinois.edu/pubs/Selig-2010-AIAA-2010-7638-PropAeroSim.pdf), Illinois | A full-envelope real-time method. Read in part |
+| Which wing drops in a crossed stall? | [NACA TN 1573](https://ntrs.nasa.gov/citations/19930082385), five light airplanes, 1948 | The trailing wing drops first. The flight card could check this sign |
+
 ## Found but not opened
 
 These sites refuse automated downloads. A person can open them in a browser:
