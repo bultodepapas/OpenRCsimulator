@@ -6,6 +6,11 @@ from pathlib import Path
 import build_installations as build
 
 
+def stock():
+    # The 61FX Stik installation as it was at FWU-36: symmetric section, maker-rated engine.
+    return build.installation(True, 12, 6, fx61=True)
+
+
 def trial(fixed_linkage=False):
     # Borrow only the fitted blade section. Retain the Stik's profile, feed geometry,
     # inventory and hub. Recompute barrel travel, normal force, P-factor and wake.
@@ -20,7 +25,7 @@ def trial(fixed_linkage=False):
     suffix = "_cambered"
     if fixed_linkage:
         suffix += "_fixed"
-        original = json.loads((data / "glow/stik_61fx_2t.json").read_bytes())
+        original = stock()
         travel = original["settings"]["throttle_travel_exponent"]
         travel["kind"] = "borrowed"
         travel["source"] = ("FWU-36 control, unchanged linkage from the symmetric 61FX Stik. "

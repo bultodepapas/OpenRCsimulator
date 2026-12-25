@@ -164,7 +164,7 @@ func _oracle(prop: Dictionary, rpm: float, axial_speed: float, rho: float) -> Di
 		var speed: float = sqrt(speed_sq)
 		var inflow_angle: float = atan2(axial_speed, tangential)
 		var pitch_angle: float = atan2(float(prop.pitch_m), TAU * r)
-		var angle_of_attack: float = pitch_angle - inflow_angle
+		var angle_of_attack: float = pitch_angle - inflow_angle - float(prop.get("zero_lift_angle_rad", 0.0))
 		var lift_coefficient: float = clampf(float(prop.lift_slope) * sin(2.0 * angle_of_attack) / 2.0,
 			-1.25, 1.25)
 		var drag_coefficient: float = float(prop.cd0) + float(prop.induced_drag) * lift_coefficient * lift_coefficient \

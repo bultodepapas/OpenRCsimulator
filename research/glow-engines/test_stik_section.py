@@ -15,7 +15,7 @@ class SectionTrialTests(unittest.TestCase):
     def test_torque_at_propeller_limit(self):
         # Near the speed reached in the throttle card, does a fully admitted engine
         # accelerate a shaft already at the propeller rating? At higher speed it still can.
-        stock = json.loads((DATA / "glow/stik_61fx_2t.json").read_bytes())
+        stock = stik_section.stock()
         profile = json.loads((DATA / "glow/os_max_61fx_candidate.json").read_bytes())
         trial, _ = stik_section.trial()
         limit = stock["propeller"]["max_rpm"]["value"]
@@ -33,8 +33,8 @@ class SectionTrialTests(unittest.TestCase):
         self.assertGreater(net_torque(trial, 50.0), 0)
 
     def test_only_section_and_linkage_change(self):
-        stock = json.loads((DATA / "glow/stik_61fx_2t.json").read_bytes())
-        plane = json.loads((DATA / "aircraft/stik_glow_61fx_2t.json").read_bytes())
+        stock = stik_section.stock()
+        plane = stik_section.build.aircraft(True, stock, fx61=True)
         extra = json.loads((DATA / "glow/extra_61fx_2t.json").read_bytes())
         for fixed in (False, True):
             with self.subTest(fixed=fixed):

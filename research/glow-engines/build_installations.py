@@ -98,7 +98,9 @@ def throttle_settings(two, profile_file):
 HALF_STICK_RPM_RATIO = 0.81
 # NITRO-61FX-R2: an installed variant differs only in its exhaust; the carburettor (venturi area, idle stop) is the
 # bare engine's hardware, so its two quantities are sized on the bare profile's breathing.
-CARBURETTOR_PROFILE = {'os_max_61fx_installed_candidate': 'os_max_61fx_candidate'}
+CARBURETTOR_PROFILE = {'os_max_61fx_installed_candidate': 'os_max_61fx_candidate',
+                       'os_max_61fx_measured_candidate': 'os_max_61fx_candidate',
+                       'os_max_55ax_measured_candidate': 'os_max_55ax_candidate'}
 TRAVEL_EXPONENT = ('NITRO-06: barrel travel exponent calibrated so the static half-stick equilibrium on this propeller sits at '
                    '{ratio:.2f} of the full-throttle static rpm ({half:.0f} of {full:.0f} rpm), the operating band Menon 2010 '
                    '(O.S. 46 FX, barrel carburettor, Fig. 7-11, read from the figure) gives for a half-open barrel on a matched '
@@ -352,23 +354,33 @@ def aircraft(two, install, suffix='', fx61=False):
     validate_physical_identity(raw)
     return raw
 
+def apc_sport_section(diameter):
+    """EX-14f blade section fitted to the measured APC Sport 11x6, carried to a Stik propeller by c/D."""
+    fit=json.loads((ROOT/'research/glow-engines/section_fits.json').read_text(encoding='utf-8'))['apc_sport_11x6_uiuc']
+    return {'chord_m':fit['chord_over_diameter']*diameter*.0254,'zero_lift_angle_rad':fit['zero_lift_angle_rad'],
+            'source':'EX-14f research/glow-engines/fit_section.py: chord ratio %.4f and zero-lift angle %.2f deg fitted to the measured UIUC '
+                     'APC Sport 11x6 Ct/Cp(J) knots, transferred by c/D; predicts the measured 11x7 within 10 %% in flight '
+                     '(glow-stik-thrust-trial-2026-12-25.md); no measured map of this size'%(fit['chord_over_diameter'],fit['zero_lift_angle_deg'])}
+
 def outputs():
     out={}
     for two in [True,False]:
         tag='55ax_2t' if two else 'fs64v_4t'
         for suffix,diameter,pitch in [('',12 if two else 14,7 if two else 6),('_apc_13x6',13,6)]:
-            install=installation(two,diameter,pitch)
+            # Glow-Stik thrust trial 2026-12-25: measured blade section and full-throttle curve for the 2T; the 4T keeps its own.
+            install=installation(two,diameter,pitch,section=apc_sport_section(diameter) if two else None,
+                                 profile_id=None)
             out[ROOT/'app/data/glow'/('stik_'+tag+suffix+'.json')]=install
             out[ROOT/'app/data/aircraft'/('stik_glow_'+tag+suffix+'.json')]=aircraft(two,install,suffix)
     # NITRO-61FX: the default Stik's own engine on its own APC 12x6 (docs/research/glow-engines/NITRO-61FX).
-    install=installation(True,12,6,fx61=True)
+    install=installation(True,12,6,fx61=True,section=apc_sport_section(12))
     out[ROOT/'app/data/glow'/'stik_61fx_2t.json']=install
     out[ROOT/'app/data/aircraft'/'stik_glow_61fx_2t.json']=aircraft(True,install,'',fx61=True)
     # The Extra uses the same MAX-61FX candidate and 12x6 prop diameter, but
     # its carburetor location is not established by the Stik render. Omit the
     # optional feed block until Extra-specific source/measurement exists.
     # EX-14f: the Extra flies the cambered section fitted to measured APC Sport 11x6 data (fit_section.py), transferred
-    # to its 12x6 by c/D. The Stik installations keep the symmetric surrogate until their owners adopt it.
+    # to its 12x6 by c/D. Since the 2026-12-25 trial the two-stroke Stiks use the same section (apc_sport_section).
     fit=json.loads((ROOT/'research/glow-engines/section_fits.json').read_text(encoding='utf-8'))['apc_sport_11x6_uiuc']
     # EX-14g: the Extra's prototype ran a Slimline Pitts in-cowl muffler (manual p3), so it uses the muffler-installed
     # 61FX (NITRO-61FX-R2) instead of the bare catalog-rated candidate.

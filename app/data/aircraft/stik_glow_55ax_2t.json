@@ -1703,92 +1703,92 @@
           ],
           [
             0.05,
-            0.000108
+            8.3e-05
           ],
           [
             0.1,
-            0.000358
+            0.000287
           ],
           [
             0.15,
-            0.000764
+            0.000638
           ],
           [
             0.2,
-            0.001324
+            0.001149
           ],
           [
             0.25,
-            0.002029
+            0.001815
           ],
           [
             0.3,
-            0.002859
+            0.002623
           ],
           [
             0.35,
-            0.00379
+            0.003553
           ],
           [
             0.4,
-            0.004797
+            0.00458
           ],
           [
             0.45,
-            0.005859
+            0.005677
           ],
           [
             0.5,
-            0.00695
+            0.006832
           ],
           [
             0.55,
-            0.008039
+            0.008032
           ],
           [
             0.6,
-            0.009094
+            0.009255
           ],
           [
             0.65,
-            0.01008
+            0.010478
           ],
           [
             0.7,
-            0.010963
+            0.011676
           ],
           [
             0.75,
-            0.011706
+            0.012825
           ],
           [
             0.8,
-            0.012269
+            0.013897
           ],
           [
             0.85,
-            0.012614
+            0.014864
           ],
           [
             0.9,
-            0.012699
+            0.015698
           ],
           [
             0.95,
-            0.012493
+            0.016369
           ],
           [
             1.0,
-            0.01208
+            0.016848
           ],
           [
             1.05,
-            0.011448
+            0.017103
           ]
         ],
         "unit": "1",
         "kind": "derived",
-        "source": "FWU-34 (research/glow-engines/stik_witness.py; docs/research/fixed-wing-unification/FWU-stik-family-promotion.md), EX-14c method: McCormick blade-element normal force per rad of disc angle of attack (Selig, AIAA 2010-7938), x rho n2 D4; Ct(J) of this installation's Glow propeller surrogate (app/data/glow/stik_55ax_2t.json), solidity 0.0706, section slope and cd0 of that surrogate; not measured"
+        "source": "FWU-34 (research/glow-engines/stik_witness.py; docs/research/fixed-wing-unification/FWU-stik-family-promotion.md), EX-14c method: McCormick blade-element normal force per rad of disc angle of attack (Selig, AIAA 2010-7938), x rho n2 D4; Ct(J) of this installation's Glow propeller surrogate (app/data/glow/stik_55ax_2t.json), solidity 0.0517, section slope and cd0 of that surrogate; not measured"
       },
       "pfactor_moment": {
         "value": [
@@ -1798,87 +1798,87 @@
           ],
           [
             0.05,
-            0.001022
+            0.000836
           ],
           [
             0.1,
-            0.002011
+            0.001736
           ],
           [
             0.15,
-            0.002938
+            0.002701
           ],
           [
             0.2,
-            0.003776
+            0.003707
           ],
           [
             0.25,
-            0.004501
+            0.00468
           ],
           [
             0.3,
-            0.005089
+            0.005579
           ],
           [
             0.35,
-            0.005521
+            0.006374
           ],
           [
             0.4,
-            0.005791
+            0.007041
           ],
           [
             0.45,
-            0.00591
+            0.00756
           ],
           [
             0.5,
-            0.005871
+            0.007955
           ],
           [
             0.55,
-            0.005667
+            0.00824
           ],
           [
             0.6,
-            0.005289
+            0.008411
           ],
           [
             0.65,
-            0.00473
+            0.00846
           ],
           [
             0.7,
-            0.003983
+            0.008383
           ],
           [
             0.75,
-            0.003039
+            0.008174
           ],
           [
             0.8,
-            0.001892
+            0.007826
           ],
           [
             0.85,
-            0.000535
+            0.007335
           ],
           [
             0.9,
-            0.0
+            0.006695
           ],
           [
             0.95,
-            0.0
+            0.0059
           ],
           [
             1.0,
-            0.0
+            0.004946
           ],
           [
             1.05,
-            0.0
+            0.003827
           ]
         ],
         "unit": "1",
