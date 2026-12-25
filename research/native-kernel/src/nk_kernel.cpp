@@ -186,7 +186,8 @@ bool decode_aero(Decoder &dec, const Dictionary &model, nk::AeroModel &m) {
 				"station_chords", "ground_effect", "wing_polar"}) ||
 			!dec.only(surfaces, "surfaces", {"wing_aileron_effectiveness", "attached_limit", "tail_local_limit",
 				"tail_stall_end", "tail_CD0", "tail_k", "tail_CD90", "body_cn_beta", "wing_body_cl_beta", "body_cy_beta",
-				"body_crossflow_area", "body_crossflow_position", "wing_cm_ac", "wing_separated_force_offset", "station_incidence",
+				"body_crossflow_area", "body_crossflow_position", "wing_cm_ac", "wing_separated_force_offset", "wing_separated_cl_beta",
+				"separated_rotation_cm", "wing_separated_aileron", "station_incidence",
 				"horizontal", "vertical", "tailless"}) ||
 			!dec.only(aero, "aero", {"CL0", "CLa", "CLadot", "CLq", "CLde", "CLda_each", "CD0", "CL_minD", "k_induced",
 				"CDda_each", "CDdr", "CDde", "CYb", "CYp", "CYr", "CYdr", "Clb", "Clp", "Clr", "Clda_right", "Clda_left",
@@ -366,11 +367,19 @@ bool decode_aero(Decoder &dec, const Dictionary &model, nk::AeroModel &m) {
 			!dec.number(surfaces, "body_crossflow_area", m.body_crossflow_area, false, 0.0) ||
 			!dec.number(surfaces, "wing_cm_ac", m.wing_cm_ac, false, 0.0) ||
 			!dec.number(surfaces, "wing_separated_force_offset", m.wing_separated_force_offset, false, 0.0) ||
+			!dec.number(surfaces, "wing_separated_cl_beta", m.wing_separated_cl_beta, false, 0.0) ||
+			!dec.number(surfaces, "separated_rotation_cm", m.separated_rotation_cm, false, 0.0) ||
+			!dec.number(surfaces, "wing_separated_aileron", m.wing_separated_aileron, false, 0.0) ||
 			!dec.vec(surfaces, "station_incidence", m.station_incidence, false)) {
 		return false;
 	}
 	if (!nk::is_finite(m.wing_separated_force_offset) || m.wing_separated_force_offset < 0.0 || m.wing_separated_force_offset > 0.25) {
 		return dec.fail("wing_separated_force_offset range");
+	}
+	if (!nk::is_finite(m.wing_separated_cl_beta) || m.wing_separated_cl_beta < -0.3 || m.wing_separated_cl_beta > 0.0 ||
+			!nk::is_finite(m.separated_rotation_cm) || m.separated_rotation_cm < -2.0 || m.separated_rotation_cm > 0.0 ||
+			!nk::is_finite(m.wing_separated_aileron) || m.wing_separated_aileron < 0.0 || m.wing_separated_aileron > 1.0) {
+		return dec.fail("separated wing term range");
 	}
 	std::vector<nk::R> crossflow_position;
 	if (!dec.vec(surfaces, "body_crossflow_position", crossflow_position, false, 3)) {
@@ -396,6 +405,10 @@ bool decode_aero(Decoder &dec, const Dictionary &model, nk::AeroModel &m) {
 	}
 	if (surfaces.has("wing_separated_force_offset") && (m.flaps.enabled || !m.tailless.station_x.empty())) {
 		return dec.fail("wing_separated_force_offset requires a conventional wing without flaps");
+	}
+	if ((surfaces.has("wing_separated_cl_beta") || surfaces.has("separated_rotation_cm") ||
+			surfaces.has("wing_separated_aileron")) && (m.flaps.enabled || !m.tailless.station_x.empty())) {
+		return dec.fail("separated wing terms require a conventional wing without flaps");
 	}
 	Dictionary vertical, horizontal;
 	if (!dec.dict(surfaces, "vertical", vertical, true) || !decode_tail(dec, vertical, m.vertical, true)) {

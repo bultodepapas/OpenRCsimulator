@@ -954,6 +954,7 @@ func _check_aero(context: Dictionary) -> void:
 		{name = "stik", model = context.model, states = _states},
 		{name = "variant_twist_cm_body_side", model = _aero_variant_twist(context.model), states = _variant_states},
 		{name = "variant_body_crossflow_position", model = _aero_variant_crossflow_position(context.model), states = _variant_states},
+		{name = "variant_separated_wing", model = _aero_variant_separated_wing(context.model), states = _variant_states},
 		{name = "variant_no_ground_effect", model = _aero_variant_no_ge(context.model), states = _variant_states},
 		{name = "variant_uncoupled", model = _aero_variant_uncoupled(context.model), states = _variant_states},
 		{name = "variant_legacy_horizontal", model = _aero_variant_legacy_tail(context.model), states = _variant_states},
@@ -1112,6 +1113,15 @@ func _aero_variant_twist(model: Dictionary) -> Dictionary:
 	return out
 
 
+# BG-14: the three separated-wing terms on a wing without a lift table; the Big Gasser covers them with its table.
+func _aero_variant_separated_wing(model: Dictionary) -> Dictionary:
+	var out := model.duplicate(true)
+	out.surfaces.wing_separated_cl_beta = -0.19
+	out.surfaces.separated_rotation_cm = -1.5
+	out.surfaces.wing_separated_aileron = 0.28
+	return out
+
+
 # FWU-25: the body side force split, its crossflow part aft of and above the CG (the twist variant's attached slope stays).
 func _aero_variant_crossflow_position(model: Dictionary) -> Dictionary:
 	var out := _aero_variant_twist(model)
@@ -1219,6 +1229,11 @@ func _check_refusals(context: Dictionary) -> void:
 		var key := "aero_offset_" + name
 		checks[key] = _native.prepare_aero(invalid)
 		offset_errors[key] = "wing_separated_force_offset range"
+	for bad: Array in [["wing_separated_cl_beta", 0.1], ["separated_rotation_cm", -2.1], ["wing_separated_aileron", NAN]]:
+		var invalid := model.duplicate(true)
+		invalid.surfaces[bad[0]] = bad[1]
+		checks["aero_range_" + bad[0]] = _native.prepare_aero(invalid)
+		offset_errors["aero_range_" + bad[0]] = "separated wing term range"
 	for value: float in [0.0, 0.25]:
 		var valid := model.duplicate(true)
 		valid.surfaces.wing_separated_force_offset = value
@@ -1240,6 +1255,10 @@ func _check_refusals(context: Dictionary) -> void:
 		var key := "aero_offset_with_" + name
 		checks[key] = _native.prepare_aero(invalid)
 		offset_errors[key] = "wing_separated_force_offset requires a conventional wing without flaps"
+		var separated: Dictionary = loaded.model.duplicate(true)
+		separated.surfaces.wing_separated_aileron = 0.28
+		checks["aero_separated_with_" + name] = _native.prepare_aero(separated)
+		offset_errors["aero_separated_with_" + name] = "separated wing terms require a conventional wing without flaps"
 	for name: String in checks:
 		var result: Dictionary = checks[name]
 		_report.refusals[name] = {refused = not result.ok, error = result.error}

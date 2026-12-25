@@ -1,8 +1,8 @@
-# Big Gasser 123 · Flight past the stall, trial
+# Big Gasser 123 · Flight past the stall
 
-25 December 2026 · BG-14 · [Plan](../../plans/big-gasser.md) · Trial copy `trial/gasser`. **Not in the simulator** until the owner accepts it.
+25 December 2026 · BG-14 · [Plan](../../plans/big-gasser.md) · **In the simulator** since 25 December 2026, by the owner's decision. No pilot has flown it yet. In the tables, "today" is the Gasser before the change and "trial" is the one that flies now.
 
-**With full controls, today's Gasser does not spin: it goes into a spiral dive. The trial spins both ways, upright and inverted, and recovers in a quarter turn.** Snap rolls stop near level and the 30° harrier holds. Top speed, roll rate, pitch feel and knife edge change by less than 2 %.
+**With full controls, the old Gasser did not spin: it went into a spiral dive. The new one spins both ways, upright and inverted, and recovers in a quarter turn.** Snap rolls stop near level and the 30° harrier holds. Top speed, roll rate, pitch feel and knife edge change by less than 2 %.
 
 ## What was missing
 
@@ -71,20 +71,21 @@ Engine idling, spins to the right, means over 4 s. The study is scaled to this w
 
 - **The values are borrowed.** FASER is a high-wing trainer type, the Delft wing is a small test wing and NACA 317 used a Clark Y. No Gasser data exists past the stall.
 - **Wing rock may now be too small.** Real large aerobats rock in a harrier; the 45° case shows 0.3°.
-- **Cutting the engine in a spin can end the flight.** It happened in 2 of 12 spins, as the propeller coasted to a stop at about 2.4 rpm. The next integration stage puts its speed just below zero, and gasoline shafts have no rule for that instant (`_coupled_rpm` in [flight_session.gd](../../../app/sim/flight_session.gd)); electric shafts do. The gap is in shared engine code and older than this trial. **Repair it, in both kernels, before the change ships.**
-- **Native C++ does not have the three terms.** The trial flies the GDScript reference.
 - **No pilot has flown it.**
 
 Seen on the way and not changed: static thrust is about 12 % above published DA-120 figures. A panel study of a [similar Yak-54](../flight-dynamics/rc-studies-2026-12-25.md#whole-airplanes) suggests that our pitch and yaw stability may be high.
 
 ## Checks
 
-On the final data, GDScript reference: separated wing (15), aero continuity (64), spatial continuation (91), spatial wind (267), wing polar (126) and session (8), wing-body roll (40), body side force (64), hover admission (23), aero (23), tail rate moments, creator compiler (196), Big Gasser (605), aircraft contract (7,775), catalog (175), modes (42), fuel contract (44) and the four golden flights pass. `test_workshop_descriptor` and `test_crash_cost_common_coverage` fail only because they pin the old aircraft file by hash. The full suite, native parity and the 3D scenarios have not run.
+During the trial, on the GDScript reference: separated wing (15), aero continuity (64), spatial continuation (91), spatial wind (267), wing polar (126) and session (8), wing-body roll (40), body side force (64), hover admission (23), aero (23), tail rate moments, creator compiler (196), Big Gasser (605), aircraft contract (7,775), catalog (175), modes (42), fuel contract (44) and the four golden flights pass. The [adoption record](../fixed-wing-unification/2026-12-25-study-corrections.md) has the native parity, the full suite and what remains open.
 
-## If accepted
+## Engine cut in a spin
 
-1. Repair the gasoline propeller's last instant before it stops.
-2. Port the three terms to the native kernel and prove parity.
-3. Renew the file pins, references and native library, then run the full suite.
-4. Ask a pilot to fly spin, snap roll and harrier.
-5. Try the same parts on the Stik and the Extras. "More force past the stall" alone stopped the Stik from spinning; here it needed the sideslip and rotation terms.
+Two of 12 spins with the engine cut ended the flight. The fault was older than this change and lay in shared engine code. A tick in which a gasoline propeller may stop is split into pieces. The split kept only the first piece above zero rpm. A later piece could start at 1.07 rpm and fall to −0.18 rpm inside its own integration, where the engine law refuses to answer.
+
+Each piece now drops by less than the speed at which the shaft counts as stopped (1 rpm), in [flight_session.gd](../../../app/sim/flight_session.gd) and `nk_substeps.hpp`. [test_shaft_rundown_substeps.gd](../../../app/tests/test_shaft_rundown_substeps.gd) starts the Gasser at 125 rotor speeds between 1 and 6 rpm, still and at spin rates: 64 of 375 starts failed before and none does now. Both spins that failed now finish.
+
+## Next
+
+1. Ask a pilot to fly spin, snap roll and harrier.
+2. Try the same parts on the Stik and the Extras. "More force past the stall" alone stopped the Stik from spinning; here it needed the sideslip and rotation terms.

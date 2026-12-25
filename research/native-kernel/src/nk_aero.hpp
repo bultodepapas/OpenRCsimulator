@@ -101,6 +101,8 @@ struct AeroModel {
 	R tail_CD0 = 0, tail_k = 0, tail_CD90 = 0;
 	R body_cn_beta = 0, wing_body_cl_beta = 0, body_cy_beta = 0, body_crossflow_area = 0, wing_cm_ac = 0;
 	R wing_separated_force_offset = 0;
+	// BG-14 optional separated-wing terms; zero adds no arithmetic.
+	R wing_separated_cl_beta = 0, separated_rotation_cm = 0, wing_separated_aileron = 0;
 	// FWU-25: LE-frame point of the body crossflow force; absent = the ARP (single-force path).
 	bool has_body_crossflow_position = false;
 	R body_crossflow_position[3] = {0.0, 0.0, 0.0};
@@ -409,6 +411,35 @@ inline void wing_flow(const R *s, const Air &air, const Deflections &d, const Ae
 	out.reference_speed = reference_speed;
 }
 
+// aero.gd _section_coefficients: clean strip reference used by the flap pitch increment.
+inline std::array<R, 3> section_coefficients(R alpha, R base, const AeroModel &m, R induced_scale, R progression = 1.0) {
+	const R a_span = m.a2 - m.a1;
+	const R n_span = m.n2 - m.n1;
+	R weight = alpha >= 0.0 ? aero_smoothstep((alpha - m.a1) / a_span)
+		: aero_smoothstep((-alpha - m.n1) / n_span);
+	R cl;
+	R cd;
+	if (m.polar.enabled) {
+		const std::array<R, 3> sample = wing_polar_evaluate(alpha, base, m.polar, progression);
+		cl = sample[0];
+		weight = 1.0 - sample[2];
+		cd = sample[1] + sample[2] * induced_scale * m.k_induced * pow_(cl - m.CL_minD, 2.0);
+	} else {
+		cl = weight == 0.0 ? base : (1.0 - weight) * base + weight * 0.5 * m.CD90 * sin_(2.0 * alpha);
+		cd = m.CD0 + (1.0 - weight) * induced_scale * m.k_induced * pow_(cl - m.CL_minD, 2.0)
+			+ weight * m.CD90 * pow_(sin_(alpha), 2.0);
+	}
+	return {cl, cd, weight};
+}
+
+// aero.gd _separated_aileron (BG-14): on the separated share, the undeflected strip plus a chord-normal control force.
+inline std::array<R, 2> separated_aileron_coefficients(R cl, R cd, R weight, R control, R slope,
+		const std::array<R, 3> &still, R alpha) {
+	const R normal = slope * control * maxf(cos_(alpha), 0.0);
+	weight = minf(weight, still[2]);
+	return {cl + weight * (still[0] + normal * cos_(alpha) - cl), cd + weight * (still[1] + normal * sin_(alpha) - cd)};
+}
+
 // aero.gd _wing_lift_coefficient_with.
 inline R wing_lift_coefficient_with(const R *s, const Air &air, const Deflections &d, const AeroModel &m,
 		const std::vector<R> &ge, bool dimensional) {
@@ -450,6 +481,16 @@ inline R wing_lift_coefficient_with(const R *s, const Air &air, const Deflection
 			const std::array<R, 3> sample = wing_polar_evaluate(effective, base, m.polar, progression);
 			cl = sample[0];
 			weight = 1.0 - sample[2];
+		}
+		if (m.wing_separated_aileron != 0.0 && weight > 0.0) {
+			const R control = m.wing_aileron_effectiveness * (m.ys[i] > 0.0 ? d.aileron_right : d.aileron_left);
+			if (control != 0.0) {
+				const R progression = m.polar.strip_factor.empty() ? R(1.0) : m.polar.strip_factor[i];
+				const std::array<R, 3> still = section_coefficients(effective - control, base - strip_slope * control, m,
+						ge_active ? ge[i] : R(1.0), progression);
+				cl = separated_aileron_coefficients(cl, 0.0, weight, control, m.wing_separated_aileron * strip_slope,
+						still, effective - control)[0];
+			}
 		}
 		if (flapped) {
 			cl += strip_slope * flow.flap_shifts[i] * weight * maxf(cos_(effective), 0.0);
@@ -751,27 +792,6 @@ inline Loads global_loads(const R *s, const Air &air, const Deflections &d, cons
 	return {fx, fy, fz, mx + (ry * fz - rz * fy), my + (rz * fx - rx * fz), mz + (rx * fy - ry * fx)};
 }
 
-// aero.gd _section_coefficients: clean strip reference used by the flap pitch increment.
-inline std::array<R, 3> section_coefficients(R alpha, R base, const AeroModel &m, R induced_scale, R progression = 1.0) {
-	const R a_span = m.a2 - m.a1;
-	const R n_span = m.n2 - m.n1;
-	R weight = alpha >= 0.0 ? aero_smoothstep((alpha - m.a1) / a_span)
-		: aero_smoothstep((-alpha - m.n1) / n_span);
-	R cl;
-	R cd;
-	if (m.polar.enabled) {
-		const std::array<R, 3> sample = wing_polar_evaluate(alpha, base, m.polar, progression);
-		cl = sample[0];
-		weight = 1.0 - sample[2];
-		cd = sample[1] + sample[2] * induced_scale * m.k_induced * pow_(cl - m.CL_minD, 2.0);
-	} else {
-		cl = weight == 0.0 ? base : (1.0 - weight) * base + weight * 0.5 * m.CD90 * sin_(2.0 * alpha);
-		cd = m.CD0 + (1.0 - weight) * induced_scale * m.k_induced * pow_(cl - m.CL_minD, 2.0)
-			+ weight * m.CD90 * pow_(sin_(alpha), 2.0);
-	}
-	return {cl, cd, weight};
-}
-
 // aero.gd _local_loads (no diagnostics). Optional spatial deltas exclude omega x r.
 inline Loads local_loads(const R *s, const Air &air, const Deflections &d, const AeroModel &m, R rho,
 		R downwash_cl, const std::vector<R> &ge, const R *station_delta = nullptr, bool include_body = true) {
@@ -802,6 +822,7 @@ inline Loads local_loads(const R *s, const Air &air, const Deflections &d, const
 	const R drag_q = -0.5 * rho;
 	R fx_sum = 0.0, fy_sum = 0.0, fz_sum = 0.0, mx_sum = 0.0, my_sum = 0.0, mz_sum = 0.0;
 	R wing_cl = 0.0;
+	R separated = 0.0; // BG-14: mean separated share of the strips
 	WingFlow flow;
 	wing_flow(s, air, d, m, flow, station_delta);
 	const bool coupled = static_cast<int>(m.induced_map.size()) == stations * stations;
@@ -862,6 +883,18 @@ inline Loads local_loads(const R *s, const Air &air, const Deflections &d, const
 				cd = sample[1] + sample[2] * k_induced * pow_(cl - cl_min_d, 2.0);
 			}
 		}
+		if (m.wing_separated_aileron != 0.0 && weight > 0.0) {
+			const R control = m.wing_aileron_effectiveness * (y > 0.0 ? d.aileron_right : d.aileron_left);
+			if (control != 0.0) {
+				const R progression = m.polar.strip_factor.empty() ? R(1.0) : m.polar.strip_factor[i];
+				const std::array<R, 3> still = section_coefficients(effective - control, base - strip_slope * control, m,
+						ge_active ? ge[i] : R(1.0), progression);
+				const std::array<R, 2> moved = separated_aileron_coefficients(cl, cd, weight, control,
+						m.wing_separated_aileron * strip_slope, still, effective - control);
+				cl = moved[0];
+				cd = moved[1];
+			}
+		}
 		R flap_profile_drag = 0.0;
 		R flap_delta_cl = 0.0;
 		if (flapped && i < static_cast<int>(m.flaps.station_coverage.size()) && flow.flap_shifts[i] != 0.0) {
@@ -898,6 +931,7 @@ inline Loads local_loads(const R *s, const Air &air, const Deflections &d, const
 			flap_delta_cl = cl - clean_coeff[0];
 		}
 		wing_cl += (flow.speeds[i] * cl) / static_cast<double>(stations);
+		separated += weight / static_cast<double>(stations);
 		if (flow.speeds[i] == 0.0) {
 			continue;
 		}
@@ -985,6 +1019,16 @@ inline Loads local_loads(const R *s, const Air &air, const Deflections &d, const
 	const R wing_body_cl = m.wing_body_cl_beta;
 	if (wing_body_cl != 0.0) {
 		mx_sum += 0.5 * rho * m.S * m.b * wing_body_cl * v0 * v1 * (1.0 - sideslip_weight(air.beta, m));
+	}
+	// BG-14: sideslip roll and rotation pitch of the separated wing, in aero.gd's order.
+	if (m.wing_separated_cl_beta != 0.0 && separated > 0.0) {
+		const R ratio = air.beta / m.b1;
+		const R held = air.beta / sqrt_(sqrt_(1.0 + pow_(ratio, 4.0)));
+		mx_sum += 0.5 * rho * m.S * m.b * m.wing_separated_cl_beta * separated * maxf(v0, 0.0) * air.V * held;
+	}
+	if (m.separated_rotation_cm != 0.0 && separated > 0.0) {
+		const R reduced = minf(0.5, absf(p * v0 + q * v1 + r * v2) / maxf(air.V * air.V, 1e-9) * 0.5 * m.b);
+		my_sum += 0.5 * rho * m.S * m.c * m.separated_rotation_cm * separated * reduced * reduced * v2 * air.V;
 	}
 	const R body_cy = m.body_cy_beta;
 	const R body_cda = m.body_crossflow_area;

@@ -31,6 +31,7 @@ const EscSupervisor := preload("res://physics/battery/esc_supervisor.gd")
 const FuelProperties := preload("res://physics/fuel_properties.gd")
 const MassInventory := preload("res://physics/mass_inventory.gd")
 const Turbine := preload("res://physics/turbine.gd")
+const SEPARATED_WING_TERMS := ["wing_separated_cl_beta", "separated_rotation_cm", "wing_separated_aileron"] # BG-14
 ## The full-envelope blend may not start below this |α|: the linear model is the test oracle up to here (D9a).
 const ORACLE_ALPHA_DEG := 8.0
 ## FWU-38 step 2: equal-area strips per side of the converged map that sets the three-strip map's rolling response.
@@ -262,6 +263,9 @@ static func _validate_with_domain(raw: Dictionary, domain: Dictionary) -> Dictio
 				return {ok=false,errors=tolerance_errors,warnings=result.warnings,model={}}
 			result.model.crash_tolerance = tolerance
 		if raw.has("flaps"):
+			for term: String in SEPARATED_WING_TERMS:
+				if result.model.surfaces.has(term):
+					return {ok=false,errors=PackedStringArray(["aero.surfaces.%s: supported only on conventional wings without flaps" % term]),warnings=result.warnings,model={}}
 			if result.model.surfaces.has("wing_separated_force_offset"):
 				return {ok=false,errors=PackedStringArray(["aero.surfaces.wing_separated_force_offset: flap force/moment composition is not supported"]),warnings=result.warnings,model={}}
 			# The v1 input drops flaps, so the wing-station rule above cannot see them (FWU-23; flaps in the jet: FWU-42).
@@ -548,6 +552,9 @@ static func _validate_legacy(raw: Dictionary, domain: Dictionary = {}, layout: D
 	var surfaces := _surfaces(errors, warnings, aero_node.get("surfaces"), aero, area, span, arp, envelope, domain, layout)
 	if surfaces.has("wing_separated_force_offset") and (tailless or raw.has("flaps")):
 		errors.append("aero.surfaces.wing_separated_force_offset: supported only on conventional wings without flaps")
+	for term: String in SEPARATED_WING_TERMS:
+		if surfaces.has(term) and (tailless or raw.has("flaps")):
+			errors.append("aero.surfaces.%s: supported only on conventional wings without flaps" % term)
 	if errors.is_empty() and not envelope.is_empty() and not surfaces.is_empty():
 		if not _induced_map(envelope, surfaces, aero, area, span, chords):
 			errors.append("aero.surfaces: induced wing calibration cannot reproduce CLa and the converged roll damping with finite positive section slopes in [0.1, 50] 1/rad")
