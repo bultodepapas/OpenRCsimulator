@@ -143,6 +143,7 @@ func _initialize() -> void:
 	_mixer_signs()
 	_discriminating()
 	_afterbody_law()
+	_vortex_lift_law()
 	print("%d checks, %d failed" % [_count, _failures])
 	quit(1 if _failures > 0 else 0)
 
@@ -458,3 +459,39 @@ func _afterbody_law() -> void:
 	var ih := _model(fixture(5.0, 1.0, {afterbody = 0.0, hull_scale = 0.5}))
 	var d: Dictionary = Dynamics.evaluate(ih, body, _cont(), _zero_inputs(), _calm(), Callable(), false)
 	_check("afterbody load scales with the hull added-mass scale", absf((c.loads[2] - d.loads[2]) - 0.5 * expected) < 1e-9, "%.6f" % (c.loads[2] - d.loads[2]))
+
+
+## Optional fin vortex lift: K sin|sin| cos^2 of the fin's own angle, whatever the flap does, nothing side-on, and
+## exactly today's arithmetic while the field is absent or zero.
+func _vortex_lift_law() -> void:
+	var with := func(value: float) -> Dictionary:
+		var raw := fixture(5.0, 1.0, {fins = true, drag = true})
+		for fin: Dictionary in raw.fins:
+			fin.vortex_lift_coefficient = q(value, "1")
+		return raw
+	var plain := _model(fixture(5.0, 1.0, {fins = true, drag = true}))
+	var zero := _model(with.call(0.0))
+	var on := _model(with.call(2.0))
+	if plain.is_empty() or zero.is_empty() or on.is_empty():
+		return
+	var moving := _body(M.v3(3.0, 0.7, -0.4), M.v3(0.1, -0.2, 0.15))
+	var a := Dynamics.evaluate(plain, moving, _cont(), _zero_inputs(), _calm(), Callable(), false)
+	var b := Dynamics.evaluate(zero, moving, _cont(), _zero_inputs(), _calm(), Callable(), false)
+	_check("vortex lift is off by default, bit for bit", not plain.fins[0].has("vortex_lift")
+		and a.loads.to_byte_array() == b.loads.to_byte_array() and a.body_derivative.to_byte_array() == b.body_derivative.to_byte_array())
+	var angle := deg_to_rad(20.0)
+	var speed := 4.0
+	var slip := _body(M.v3(speed * cos(angle), speed * sin(angle), 0.0))
+	var expected := -0.5 * RHO * speed * speed * 0.1 * 2.0 * pow(sin(angle), 2.0) * pow(cos(angle), 2.0)
+	for flap: float in [0.0, 0.3]:
+		var c := _cont()
+		c[Data.FIN] = flap
+		var off := Dynamics.evaluate(plain, slip, c, _zero_inputs(), _calm(), Callable(), false)
+		var lit := Dynamics.evaluate(on, slip, c, _zero_inputs(), _calm(), Callable(), false)
+		_check("vortex lift at 20 deg of sideslip, flap %.1f rad" % flap, absf(lit.loads[1] - off.loads[1] - expected) < 1e-9,
+			"%.6f vs %.6f N" % [lit.loads[1] - off.loads[1], expected])
+	var side := _body(M.v3(0.0, speed, 0.0))
+	var still := Dynamics.evaluate(plain, side, _cont(), _zero_inputs(), _calm(), Callable(), false)
+	var lit_side := Dynamics.evaluate(on, side, _cont(), _zero_inputs(), _calm(), Callable(), false)
+	_check("vortex lift vanishes side-on", absf(still.loads[1] - lit_side.loads[1]) < 1e-12)
+	_check("vortex lift out of range is refused", not Data.parse(with.call(9.0)).ok)

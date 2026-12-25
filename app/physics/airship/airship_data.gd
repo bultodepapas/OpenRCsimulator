@@ -120,6 +120,9 @@ static func parse(raw: Dictionary) -> Dictionary:
 			drag = _q(src, "skin_drag_coefficient", "1", e, 0.0, 0.2),
 			crossflow_drag = _q(src, "crossflow_drag_coefficient", "1", e, 0.0, 3.0),
 		})
+		# Optional: lift of the vortices that roll up over a low-aspect-ratio fin on a hull. Absent = off.
+		if src.has("vortex_lift_coefficient"):
+			d.fins[-1].vortex_lift = _q(src, "vortex_lift_coefficient", "1", e, 0.0, 5.0)
 		if absf(float(d.fins[-1].te_sign)) != 1.0:
 			e.append("fin %s te_sign must be +1 or -1" % fin_id)
 	var gondola: Dictionary = _object(raw, "gondola", e)

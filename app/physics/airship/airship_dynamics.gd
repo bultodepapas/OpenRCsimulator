@@ -165,6 +165,12 @@ static func evaluate(model: Dictionary, body: PackedFloat64Array, continuous: Pa
 		var sa := M.sin_(alpha_e)
 		var ca := M.cos_(alpha_e)
 		var cn: float = float(fin.lift_slope) * sa * ca + float(fin.crossflow_drag) * sa * absf(sa)
+		var vortex: float = fin.get("vortex_lift", 0.0)
+		if vortex > 0.0:
+			# The vortex follows the fin's own angle, not the flap's, and is gone when the air comes from the side.
+			var sv := M.sin_(alpha)
+			var cv := M.cos_(alpha)
+			cn += vortex * sv * absf(sv) * cv * cv
 		var air_speed := sqrt(vfx * vfx + vfy * vfy + vfz * vfz)
 		var drag_k := half_rho * area * float(fin.drag) * air_speed
 		var normal_force := q_area * cn

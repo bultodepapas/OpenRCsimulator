@@ -171,6 +171,7 @@ def build() -> tuple[dict, dict]:
             "lift_slope_scale": fd["lift_slope_scale"],
             "skin_drag_coefficient": fd["skin_drag_coefficient"],
             "crossflow_drag_coefficient": fd["crossflow_drag_coefficient"],
+            **({"vortex_lift_coefficient": fd["vortex_lift_coefficient"]} if "vortex_lift_coefficient" in fd else {}),
         })
     for vector_id in ("port", "starboard", "stern"):
         v = geometry["vectors"][vector_id]
