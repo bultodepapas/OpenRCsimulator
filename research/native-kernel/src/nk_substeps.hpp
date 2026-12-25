@@ -92,7 +92,13 @@ inline int64_t substep_count(const SubstepPlan &p, const R *combined, int size, 
 					if (!is_finite(stage_drop) || !is_finite(required) || required.v > static_cast<double>(p.max_substeps)) {
 						count = std::max(count, p.max_substeps + 1);
 					} else {
-						count = std::max(count, std::max<int64_t>(1, static_cast<int64_t>(std::ceil(required.v))));
+						int64_t safe_steps = std::max<int64_t>(1, static_cast<int64_t>(std::ceil(required.v)));
+						if (safe_steps > 1) {
+							// Every piece stays in the domain, as in the reference (BG-14).
+							const R bounded = minf(stage_drop / R(p.stopped_rpm), R(static_cast<double>(p.max_substeps)));
+							safe_steps = std::max(safe_steps, static_cast<int64_t>(std::ceil(bounded.v)));
+						}
+						count = std::max(count, safe_steps);
 					}
 				}
 			}

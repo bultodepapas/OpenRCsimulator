@@ -6767,6 +6767,10 @@ func _substeps_with_context(body: PackedFloat64Array, continuous: PackedFloat64A
 						count = maxi(count, Sim.MAX_SUBSTEPS + 1)
 					else:
 						var safe_steps: int = maxi(1, ceili(required_steps))
+						if safe_steps > 1:
+							# Every piece must stay in the domain, not only the first: one may start just above
+							# STOPPED_RPM, so a piece's own drop must stay below that speed (BG-14).
+							safe_steps = maxi(safe_steps, mini(ceili(stage_drop / Propulsion.STOPPED_RPM), Sim.MAX_SUBSTEPS))
 						count = maxi(count, safe_steps)
 	return count
 
