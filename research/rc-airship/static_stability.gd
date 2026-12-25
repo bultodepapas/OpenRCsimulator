@@ -22,21 +22,16 @@ func _initialize() -> void:
 	var bare: Dictionary = model.duplicate(true)
 	for fin: Dictionary in bare.fins:
 		fin.area = 0.0
-	# Trial only: the fin gain that the Akron tunnel data suggest (see akron_tail.py).
-	var trial: Dictionary = model.duplicate(true)
-	for fin: Dictionary in trial.fins:
-		fin.lift_slope = float(fin.lift_slope) * 1.4 / float(fin.lift_slope_scale)
-	# The candidate of fin-strength-trial-2026-12-25.md: slope from slender-body theory, plus vortex lift.
-	var vortex: Dictionary = model.duplicate(true)
-	for fin: Dictionary in vortex.fins:
-		fin.lift_slope = float(fin.lift_slope) * 1.5 / float(fin.lift_slope_scale)
-		fin.vortex_lift = 2.6
+	# The fins before the trial, a stronger slope alone, and the candidate of fin-strength-trial-2026-12-25.md.
+	var before := _with_fins(model, 0.85, 0.0)
+	var trial := _with_fins(model, 1.4, 0.0)
+	var vortex := _with_fins(model, 1.5, 2.6)
 	print("volume %.3f m^3, center of buoyancy %s" % [model.envelope.volume, model.cb])
 	for speed: float in [2.0, 6.0]:
 		print("speed %.0f m/s | angle | yaw: force, moment | pitch: force, moment | yaw without fins: force, moment | yaw, fin scale 1.4 | yaw, scale 1.5 and vortex" % speed)
 		for angle: float in [3.0, 6.0, 9.0, 12.0, 15.0, 18.0, 20.0, 30.0, 45.0, 60.0, 90.0]:
-			var yaw := _coefficients(model, speed, angle, true)
-			var pitch := _coefficients(model, speed, angle, false)
+			var yaw := _coefficients(before, speed, angle, true)
+			var pitch := _coefficients(before, speed, angle, false)
 			var hull := _coefficients(bare, speed, angle, true)
 			var tuned := _coefficients(trial, speed, angle, true)
 			var candidate := _coefficients(vortex, speed, angle, true)
@@ -44,6 +39,14 @@ func _initialize() -> void:
 				pitch[0], pitch[1], hull[0], hull[1], tuned[0], tuned[1], candidate[0], candidate[1]])
 	print("static_stability complete")
 	quit()
+
+
+func _with_fins(model: Dictionary, scale: float, vortex: float) -> Dictionary:
+	var out := model.duplicate(true)
+	for fin: Dictionary in out.fins:
+		fin.lift_slope = float(fin.lift_slope) * scale / float(fin.lift_slope_scale)
+		fin.vortex_lift = vortex
+	return out
 
 
 func _coefficients(model: Dictionary, speed: float, angle_deg: float, yaw: bool) -> PackedFloat64Array:

@@ -56,6 +56,8 @@ Our fins have 23 % less area for the hull's size, but that is not the main cause
 
 ## What to do
 
+**Tried the same day:** the [fin strength trial](fin-strength-trial-2026-12-25.md) derives 1.5 and a vortex term, and flies them.
+
 Raise the blimp's fin `lift_slope_scale`, now an estimate of 0.85, toward 1.4. That trial value cuts the yaw moment by a third: 0.089 instead of 0.130 at 9°, and 0.164 instead of 0.250 at 20°. The value is a judgment between our 0.85 and the measured gain, because three things differ from the Akron: three fins in an inverted Y, thin flat fins, and a far lower Reynolds number.
 
 It changes how the blimp flies, so it needs flights before and after, the airship tests and the owner's opinion. The same scale also strengthens the rudder and elevator. The Akron supports that too: its elevator turns the hull 1.6 to 1.8 times as hard as our law predicts.

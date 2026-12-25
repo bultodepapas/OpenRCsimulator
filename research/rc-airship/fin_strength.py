@@ -176,7 +176,8 @@ def blimp():
         "potential": potential_area(3, tip, root) * length_factor(aspect),
         "pair_rule": 0.75 * potential_area(4, tip, root) * length_factor(aspect),
         "law": 1.5 * area * slope(law_aspect), "tau": math.sqrt(fin["area_moving"]["value"] / area),
-        "gain": crossflow_gain(radius(centroid), tip)}
+        "gain": crossflow_gain(radius(centroid), tip), "chord": fin["mean_chord"]["value"],
+        "arm": data["envelope"]["centroid"]["value"][0] - centroid}
 
 
 # --- checks ------------------------------------------------------------------------------------
@@ -184,6 +185,19 @@ def blimp():
 # NACA 604 table VIII, elevator neutral: pressure force on one fin over q, ft^2, at corrected pitch angles.
 FIN_PITCH = (11.6, 17.0, 22.5, 28.1, 33.9)
 FIN_FORCE = {"Mark II": (.84, 1.42, 1.96, 2.60, 2.37), "fin 3": (.87, 1.31, 1.96, 2.01, 2.80), "fin 4": (.77, 1.25, 1.71, 2.14, 2.32)}
+
+
+def load_shift(tails):
+    """How far ahead of the fin's area centroid the tail force acts, in mean chords, averaged over both tails."""
+    return sum((ak.FINS[m]["centroid"] - t["arm"]) / ak.FINS[m]["chord"] for m, t in tails.items()) / len(tails)
+
+
+def recommend(tails, b, kept, vortex):
+    """lift_slope_scale and vortex_lift_coefficient that give the blimp's fins the Akron's turning moment. The game puts
+    the force at the fin centroid, so both shrink with the arm; the vortex also follows the hull's crossflow gain."""
+    arm = 1 - load_shift(tails) * b["chord"] / b["arm"]
+    gain = b["gain"] / (sum(t["gain"] for t in tails.values()) / len(tails))
+    return arm * kept * b["potential"] / b["law"], arm * gain * vortex
 
 
 def growth(kept, vortex):
@@ -233,8 +247,10 @@ def main():
           f" law at scale 1 {b['law']:.3f} m^2; three fins over 3/4 of a cruciform {b['potential'] / b['pair_rule']:.3f}")
     print("carry-over, incidence %.2f, deflection %.2f" % (carry_incidence(b["ratio"]), carry_deflection(b["ratio"])))
     print("crossflow gain: blimp %.2f, Akron %s" % (b["gain"], ", ".join("%.2f" % t["gain"] for t in tails.values())))
-    for kept in (0.5, 0.55, 0.6, 0.65, 0.7, 0.75, 1.0):
-        print(f"  kept {kept:.2f}: lift_slope_scale {kept * b['potential'] / b['law']:.2f}")
+    print("load ahead of the fin centroid: %.2f mean chords" % load_shift(tails))
+    for kept, vortex in ((0.55, 2.0), (0.60, 3.4), (0.65, 3.4), (0.70, 3.4), (0.75, 4.3)):
+        print("  kept %.2f, vortex %.1f: lift_slope_scale %.2f, vortex_lift_coefficient %.1f" % (
+            kept, vortex, *recommend(tails, b, kept, vortex)))
 
 
 if __name__ == "__main__":

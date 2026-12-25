@@ -6,7 +6,7 @@
  "provenance": {
   "generator": "research/rc-airship/build_data.py",
   "geometry_sha256": "2c9fde9d03ecf2e85ded74f3bcdc5df6f4d4b706ed8af5fe1d54f1efcb61253f",
-  "design_sha256": "2a404723214300c9df0601f7b9f5b481c1968ffcab96bf9fb9d1a1f70d63eb1f",
+  "design_sha256": "0101695afac576f71c3305ec90e48d299623f91f91b51800d2d653b4b2216542",
   "notes": "Generic experimental RC blimp. Geometry is measured from the owner's model scaled to a 5.0 m envelope; every physical input below is a documented engineering estimate or design choice, not a measurement of a real aircraft. Positions are anchors resolved by build_data.py against assets/aircraft/rc-blimp-5m/geometry.json."
  },
  "envelope": {
@@ -378,10 +378,10 @@
     "source": "0.12 s/60 deg micro servo at 5 V, derated for load"
    },
    "lift_slope_scale": {
-    "value": 0.85,
+    "value": 1.5,
     "unit": "1",
-    "kind": "estimate",
-    "source": "Thin plate at Re 1e4-6e4 and hull interference relative to the Helmbold low-aspect-ratio slope"
+    "kind": "derived",
+    "source": "Slender-body fins on a hull (NACA 1307), 0.70 of it kept as on both Akron tails (NACA 432), 0.93 for the load ahead of the fin centroid; range 1.2-1.65; research/rc-airship/fin_strength.py"
    },
    "skin_drag_coefficient": {
     "value": 0.012,
@@ -394,6 +394,12 @@
     "unit": "1",
     "kind": "published",
     "source": "Normal flat-plate drag of low aspect ratio (Hoerner 1965 ch. 3)"
+   },
+   "vortex_lift_coefficient": {
+    "value": 2.6,
+    "unit": "1",
+    "kind": "derived",
+    "source": "3.4 on both Akron tails (NACA 432), reduced for the blimp hull-to-fin ratio and load position; range 1.5-3.3; research/rc-airship/fin_strength.py"
    }
   },
   {
@@ -477,10 +483,10 @@
     "source": "0.12 s/60 deg micro servo at 5 V, derated for load"
    },
    "lift_slope_scale": {
-    "value": 0.85,
+    "value": 1.5,
     "unit": "1",
-    "kind": "estimate",
-    "source": "Thin plate at Re 1e4-6e4 and hull interference relative to the Helmbold low-aspect-ratio slope"
+    "kind": "derived",
+    "source": "Slender-body fins on a hull (NACA 1307), 0.70 of it kept as on both Akron tails (NACA 432), 0.93 for the load ahead of the fin centroid; range 1.2-1.65; research/rc-airship/fin_strength.py"
    },
    "skin_drag_coefficient": {
     "value": 0.012,
@@ -493,6 +499,12 @@
     "unit": "1",
     "kind": "published",
     "source": "Normal flat-plate drag of low aspect ratio (Hoerner 1965 ch. 3)"
+   },
+   "vortex_lift_coefficient": {
+    "value": 2.6,
+    "unit": "1",
+    "kind": "derived",
+    "source": "3.4 on both Akron tails (NACA 432), reduced for the blimp hull-to-fin ratio and load position; range 1.5-3.3; research/rc-airship/fin_strength.py"
    }
   },
   {
@@ -576,10 +588,10 @@
     "source": "0.12 s/60 deg micro servo at 5 V, derated for load"
    },
    "lift_slope_scale": {
-    "value": 0.85,
+    "value": 1.5,
     "unit": "1",
-    "kind": "estimate",
-    "source": "Thin plate at Re 1e4-6e4 and hull interference relative to the Helmbold low-aspect-ratio slope"
+    "kind": "derived",
+    "source": "Slender-body fins on a hull (NACA 1307), 0.70 of it kept as on both Akron tails (NACA 432), 0.93 for the load ahead of the fin centroid; range 1.2-1.65; research/rc-airship/fin_strength.py"
    },
    "skin_drag_coefficient": {
     "value": 0.012,
@@ -592,6 +604,12 @@
     "unit": "1",
     "kind": "published",
     "source": "Normal flat-plate drag of low aspect ratio (Hoerner 1965 ch. 3)"
+   },
+   "vortex_lift_coefficient": {
+    "value": 2.6,
+    "unit": "1",
+    "kind": "derived",
+    "source": "3.4 on both Akron tails (NACA 432), reduced for the blimp hull-to-fin ratio and load position; range 1.5-3.3; research/rc-airship/fin_strength.py"
    }
   }
  ],

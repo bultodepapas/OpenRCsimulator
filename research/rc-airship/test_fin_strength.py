@@ -1,3 +1,4 @@
+import json
 import math
 import unittest
 
@@ -39,6 +40,13 @@ class FinStrength(unittest.TestCase):
             # A stronger slope alone misses by two to three times as much.
             slope_only = fs.best({other: tails[other]}, False)
             self.assertGreater(fs.score(mark, tails[mark], *slope_only, False)[0], 2 * moment)
+
+    def test_the_blimp_uses_the_transferred_values(self):
+        tails = {m: fs.akron(m) for m in ak.FINS}
+        scale, vortex = fs.recommend(tails, fs.blimp(), *fs.best(tails, True))
+        fin = json.loads(fs.BLIMP.read_text())["fins"][0]
+        self.assertAlmostEqual(fin["lift_slope_scale"]["value"], scale, delta=0.05)
+        self.assertAlmostEqual(fin["vortex_lift_coefficient"]["value"], vortex, delta=0.1)
 
 
 if __name__ == "__main__":

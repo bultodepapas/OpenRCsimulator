@@ -24,7 +24,8 @@
     "travel": {"value": 20.0, "unit": "deg", "kind": "measured", "source": "Model rig limit CTRL Aleta timon +-20 deg (delivery; documented EASA AS.001 LZ N07 reference)"},
     "servo_response_time": {"value": 0.04, "unit": "s", "kind": "estimate", "source": "Standard 9 g digital servo with linkage, first-order approximation"},
     "servo_max_rate": {"value": 400.0, "unit": "deg/s", "kind": "estimate", "source": "0.12 s/60 deg micro servo at 5 V, derated for load"},
-    "lift_slope_scale": {"value": 0.85, "unit": "1", "kind": "estimate", "source": "Thin plate at Re 1e4-6e4 and hull interference relative to the Helmbold low-aspect-ratio slope"},
+    "lift_slope_scale": {"value": 1.5, "unit": "1", "kind": "derived", "source": "Slender-body fins on a hull (NACA 1307), 0.70 of it kept as on both Akron tails (NACA 432), 0.93 for the load ahead of the fin centroid; range 1.2-1.65; research/rc-airship/fin_strength.py"},
+    "vortex_lift_coefficient": {"value": 2.6, "unit": "1", "kind": "derived", "source": "3.4 on both Akron tails (NACA 432), reduced for the blimp hull-to-fin ratio and load position; range 1.5-3.3; research/rc-airship/fin_strength.py"},
     "skin_drag_coefficient": {"value": 0.012, "unit": "1", "kind": "estimate", "source": "Laminar/transitional flat plate both sides at Re ~3e4"},
     "crossflow_drag_coefficient": {"value": 1.15, "unit": "1", "kind": "published", "source": "Normal flat-plate drag of low aspect ratio (Hoerner 1965 ch. 3)"}
   },

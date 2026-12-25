@@ -2,6 +2,8 @@
 # Simulation, real mixer, motors and battery) in calm air, default weigh-off (80 g heavy), 150 m up over flat ground.
 # Run through tools/godot/run_checked.py, one variant per process:
 #   ... --script <abs>/fin_strength_flight.gd -- today|scale14|slope|vortex|low|high [case ...]
+# Extra cases: downhalf4, downhalf4_elevator (half forward stick), and any speed digit, such as down2.
+# A variant can also be two numbers, lift_slope_scale:vortex_lift_coefficient, such as 1.0:0.
 # Prints one JSON line per case. See docs/research/rc-airship/fin-strength-trial-2026-12-25.md.
 extends SceneTree
 
@@ -20,16 +22,19 @@ const HZ := 240
 func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	var variant: String = args[0] if not args.is_empty() else "today"
-	if not VARIANTS.has(variant):
+	var fins: Array = VARIANTS.get(variant, [])
+	if fins.is_empty() and variant.count(":") == 1:
+		fins = [variant.get_slice(":", 0).to_float(), variant.get_slice(":", 1).to_float()]
+	if fins.is_empty() or fins[0] <= 0.0:
 		push_error("unknown variant " + variant)
 		quit(1)
 		return
 	var document: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Session.DEFAULT_DATA))
 	for fin: Dictionary in document.fins:
-		fin.lift_slope_scale.value = VARIANTS[variant][0]
+		fin.lift_slope_scale.value = fins[0]
 		fin.erase("vortex_lift_coefficient")
-		if VARIANTS[variant][1] > 0.0:
-			fin.vortex_lift_coefficient = {value = VARIANTS[variant][1], unit = "1", kind = "estimate", source = "trial"}
+		if fins[1] > 0.0:
+			fin.vortex_lift_coefficient = {value = fins[1], unit = "1", kind = "estimate", source = "trial"}
 	for case: String in (args.slice(1) if args.size() > 1 else PackedStringArray(CASES)):
 		_fly(variant, case, document.duplicate(true))
 	print("fin_strength_flight complete")
@@ -72,7 +77,7 @@ func _fly(variant: String, case: String, document: Dictionary) -> void:
 		stick[1] = 1.0
 		act = 30.0
 	elif case.begins_with("down"):
-		stick[1] = -1.0
+		stick[1] = -0.5 if case.contains("half") else -1.0
 		act = 30.0
 	elif case == "hover_yaw":
 		stick[2] = 1.0

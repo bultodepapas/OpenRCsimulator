@@ -64,9 +64,12 @@ VOLUME = 115.0
 LENGTH = 19.62
 BUOYANCY_X = 0.464 * LENGTH
 RADIUS_IN = ((.70, 17.50), (.75, 16.15), (.80, 14.44), (.85, 12.29), (.90, 9.61), (.95, 6.52), (1.0, 0.0))
+# "centroid" is the arm of one fin's area centroid from the center of buoyancy, traced on figure 2 (area within 6 %).
 FINS = {
-    "Mark I": {"area": 5.074, "elevator": 1.004, "tip": 20.669 / 12, "hinge": .9090 * LENGTH, "aft": 4.921 / 12},
-    "Mark II": {"area": 4.590, "elevator": .932, "tip": 21.653 / 12, "hinge": .9059 * LENGTH, "aft": 4.429 / 12},
+    "Mark I": {"area": 5.074, "elevator": 1.004, "tip": 20.669 / 12, "hinge": .9090 * LENGTH, "aft": 4.921 / 12, "centroid": 7.63,
+        "chord": 2.50},
+    "Mark II": {"area": 4.590, "elevator": .932, "tip": 21.653 / 12, "hinge": .9059 * LENGTH, "aft": 4.429 / 12, "centroid": 7.82,
+        "chord": 2.26},
 }
 
 
