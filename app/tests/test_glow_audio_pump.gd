@@ -92,6 +92,15 @@ func _test_worker_queue_and_lifecycle() -> void:
 		AudioServer.remove_bus_effect(master_bus, AudioServer.get_bus_effect_count(master_bus) - 1)
 		pump.reset()
 		return
+	# play() starts this non-spatial player before pause takes effect. Wait
+	# for a fresh mix block so the transition cannot count as pump activity.
+	_drain_capture(capture)
+	for _frame: int in 120:
+		if capture.get_frames_available() > 0:
+			break
+		await process_frame
+	var startup_skips := _playback_skips(playback)
+	_check("mixer reached the paused startup interval", player.stream_paused and capture.get_frames_available() > 0)
 	_check("pump starts a worker or reports its bounded synchronous fallback", pump.start(playback, telemetry))
 	_check("pump refuses a duplicate start while its playback is active", not pump.start(playback, telemetry))
 	var primed := await _wait_for_primed(pump, 120)
@@ -101,8 +110,9 @@ func _test_worker_queue_and_lifecycle() -> void:
 	_check("generator queue stays within the 50 ms target",
 		int(stats.get("queue_frames", 0)) <= int(stats.get("target_frames", 0)) \
 		and int(stats.get("target_frames", 0)) <= int(floor(GlowVoice.RATE * 0.05)))
-	_check("paused startup did not underrun", int(stats.get("skips", -1)) == 0,
-		"skips=%s" % str(stats.get("skips", null)))
+	var primed_skips := _playback_skips(playback)
+	_check("paused startup did not underrun", primed_skips == startup_skips and player.stream_paused,
+		"skips=%d->%d" % [startup_skips, primed_skips])
 	_check("telemetry accessor returns a detached producer snapshot",
 		pump.telemetry_snapshot() == telemetry)
 	var updated: Dictionary = telemetry.duplicate(true)
