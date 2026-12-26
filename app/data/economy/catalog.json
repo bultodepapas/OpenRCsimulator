@@ -4,8 +4,8 @@
   "price_date": "2026-10-25",
   "generated_from": {
     "price_catalog_sha256": "a4b6017efc68b5840d68a4701783f5b8b511d4d85aeb8304104a1dd416c06dea",
-    "aircraft_costing_sha256": "a81bb5c71258cde14c83d6c2f6768ba2cc963e70c4bf3c556fc2353b63139b50",
-    "aircraft_catalog_sha256": "fecc680f142a57968ac8c175d316daddef2764487ee7c75f1c29a0f94bf176a1",
+    "aircraft_costing_sha256": "a661d7e4b4647f967ebea5ab3751743ca873a9983dea8424af9bc5995dea74e1",
+    "aircraft_catalog_sha256": "0d03328bdb1b196edc1e5d085e408150e1768a6f63649c3cdd0f6b6f547a499c",
     "price_research_components_sha256": "9e4fae3dc663ff8212604790b1c2a3308cc7923f1164d5f71419cd6a77600bdd",
     "price_research_fleet_sha256": "c8b34bac1aabf0ce74a9c696e8bb65c888b39021f50e350b01c67dd46a4a9708"
   },
@@ -14259,7 +14259,7 @@
     {
       "format": "openrc-aircraft-economics v1",
       "aircraft_id": "turbo-lumber-evolution",
-      "source_sha256": "ff187a53d119b773c9e2019012321d5688ca549308d8262acd55cf5040f54116",
+      "source_sha256": "2ff82b7fac0c9578a8b36d9be6385c42481c84e087251c9092d2479dfd4103d0",
       "currency": "USD",
       "price_date": "2026-10-25",
       "valuation_kind": "independent_partial_inventory_costing",

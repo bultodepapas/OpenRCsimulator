@@ -133,7 +133,7 @@
   ],
   "presentation": {
     "visual_family": "sebart-avanti-s-a200-p100rx",
-    "model_manifest_sha256": "b2196e4dfe6b5f7077e3ee5bdab6a435331cb68ea11f78cb69f46263bb10a82c",
+    "model_manifest_sha256": "ecbfc351132d3578c0b9062537ddef55eaca6dee54ff391e812ebdd8f515eb62",
     "scale_root": "airplane"
   }
 }

@@ -2,7 +2,7 @@
 extends RefCounted
 
 const BASIC_STIK := "jensen-das-ugly-stik-60"
-const BASIC_STIK_MANIFEST := "7c43527a3e8b763723b2cce6c307a60c25f09d0867218b4cef5516fec31b8420"
+const BASIC_STIK_MANIFEST := "3d092c44d587bc81c04c12d6a92cc5647ea4b2140c65eb41925bf89a316d38f9"
 const STIK_HUB := Vector3(0.0, -0.005, -0.408276)
 const X99_NOSE := Vector3(0.005990, 0.008751, -0.300727)
 const LENS_AHEAD_M := 0.040
@@ -39,21 +39,21 @@ const NOSES := {
 	"mega-stick-biplane": {sha = "d73dacbe133c7b399a00ecd9f85a464dfadae6c89b1d791d159dbdc61c29df88",
 		station = Vector3(0.000000, 0.042024, -0.645500)},
 	# Procedural spinner.tip_z, transformed about spinner.back_z by the builder's right/down thrust.
-	"gp-extra-300s-60": {sha = "8f7a03ebf636bfa28204bf2118fcfdefa91a03e7620b1c53c1e037714eedeba8",
+	"gp-extra-300s-60": {sha = "4fd28c2b144f36d2acad95edf173190f0075b1934d94791fc34e4c152fa397e7",
 		station = Vector3(0.002548, -0.000637, -0.443653)},
-	"p51d-mustang-120": {sha = "1bd06c857f57386a7624e8dba0c6da3a96490eb7339f43cdc2e3727e4f5da527",
+	"p51d-mustang-120": {sha = "7918bc3df1ee8e68e189e0bcd4acb687a11659a826222fc820249212e95bc4b7",
 		station = Vector3(0.0, -0.005188, -0.668521)},
 	# Corsair shaft centre at the foremost propeller_rotor vertex station of its stock GLBs.
-	"f4u-corsair-250": {sha = "22da1949ed87fdc32907f426e7aea2512b823814f94e5124fb47e6f7759c06ab",
+	"f4u-corsair-250": {sha = "a2ebb7c6fefe17edd28163231ba9dd9ce54af2ca93524913a629ff650a7e57f5",
 		station = Vector3(0.0, 0.0, -0.587133)},
 	# Measured structural probe_nose_tip and nose_spinner_tip, respectively.
-	"sebart-avanti-s-a200-p100rx": {sha = "b2196e4dfe6b5f7077e3ee5bdab6a435331cb68ea11f78cb69f46263bb10a82c",
+	"sebart-avanti-s-a200-p100rx": {sha = "ecbfc351132d3578c0b9062537ddef55eaca6dee54ff391e812ebdd8f515eb62",
 		station = Vector3(0.0, -0.015120, -0.938040)},
-	"turbo-lumber-evolution": {sha = "446d9d66373519a5a79e46fb1d799c3373ae7da1d5d0ddb9647cdfac2bfc46c8",
+	"turbo-lumber-evolution": {sha = "71bd29bb46efebd1328e75f305fe650daa2d694945f9d8b0ae6594efb74dd884",
 		station = Vector3(0.001116, -0.001117, -0.283461)},
 	# The X99's nose_tip landmark is forward of its wing. The legacy visual has its own manifest.
 	"moonrunner-x99": {sha = "ad7ec43fb587fda3ffdd1af1ebc3d6f4be203c46c9b18692f1aa5de799cd3eca", station = X99_NOSE},
-	"skywalker-x8": {sha = "f735c4192228e5863323d7fa72a1d888c1ee98a4a36c4ffc40cff84d19cc7ae1", station = X99_NOSE},
+	"skywalker-x8": {sha = "3bb2c9b4732dd562c241025d99e4a7b977dfeb96cc860a590c896544d533e36b", station = X99_NOSE},
 }
 
 

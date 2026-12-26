@@ -77,6 +77,58 @@ def flap_tau(fraction):
     return 1 - (theta - math.sin(theta)) / math.pi
 
 
+# TT-14 plain-flap tables, as read for the P-51 (research/p51/p51-05/derive_physics.py, P51-11a): Roskam, Airplane Design
+# Part VI, Fig. 8.13 K' at c_f/c 0.21 and Figs. 8.31-8.33, FAST-GA digitization. Full-size sections: at this airplane's
+# Reynolds number (about 1.2e5 on approach) they are an estimate.
+FLAP_KPRIME = [(5, 1.000), (10, 0.999), (15, 0.979), (20, 0.868), (25, 0.728), (30, 0.662), (35, 0.620), (40, 0.588)]
+FLAP_CLMAX_BASE = [(11, 0.861), (12, 0.920)]
+FLAP_CLMAX_K1 = 1.007  # c_f/c 0.25, the last digitized value (this flap: 0.259)
+FLAP_CLMAX_K2 = [(15, 0.457), (20, 0.571), (25, 0.672), (30, 0.759), (35, 0.821), (40, 0.873)]
+# Stall shift of the flapped strips. The section value (1 - dClmax/dCl0, about 0.49) stalls them well before the outer wing
+# and leaves only 0.12 of wing CLmax at full flap. 0.25 instead reproduces the wing-level estimate printed in the field's
+# source at both settings in the runtime law (peaks scanned in 0.5 deg steps; app/tests/test_timber_flaps.gd holds them).
+FLAP_STALL_SHIFT = 0.25
+
+
+def flap_wing_clmax(g, degrees):
+    """Raymer eq. 12.21 for an unswept wing: dCLmax = 0.9 dClmax S_flapped/S, dClmax = base(t/c) k1(c_f/c) k2(delta)."""
+    wing = g["wing"]
+    (t0, b0), (t1, b1) = FLAP_CLMAX_BASE
+    base = b0+(b1-b0)*(100*wing["thickness_ratio_upper_bound"]["value"]-t0)/(t1-t0)
+    k2 = next(y0+(y1-y0)*(degrees-x0)/(x1-x0) for (x0, y0), (x1, y1) in zip(FLAP_CLMAX_K2, FLAP_CLMAX_K2[1:]) if x0 <= degrees <= x1)
+    flapped = 2*(wing["flap_x"][1]-wing["flap_x"][0])*wing["chord"]["value"]/wing["area"]["value"]
+    return 0.9*base*FLAP_CLMAX_K1*k2*flapped
+
+
+def derive_flaps(g, stall_speed):
+    """TT-14: both wing flaps with the manual's half/full travel and down-elevator mix, on the shared hinged-flap law."""
+    wing, control, travel = g["wing"], g["controls"]["flap"], g["controls"]["manual_mm"]["flap"]
+    full = throw_degrees(travel["full"], control["r"]["value"])
+    half = throw_degrees(travel["half"], control["r"]["value"])
+    cf = 1 - wing["hinge_fraction"]["value"]
+    tau = flap_tau(cf)
+    kprime = dict(FLAP_KPRIME)
+    # The runtime bounds the thin-airfoil shift as L tanh(tau delta/L); fit L to the empirical K' tau delta.
+    error = lambda limit: _sequential_float_sum((limit*math.tanh(tau*d/limit)-k*tau*d)**2 for d, k in FLAP_KPRIME)
+    limit = min((x/100 for x in range(600, 3000)), key=error)
+    source = SOURCE+": TT-14: "
+    manual = "EFL105250B manual p.14 (assets/aircraft/turbo-lumber-evolution/manual.json throws_mm): "
+    return dict(
+        max_angle_deg=q(full,"deg",source=source+manual+f"full flap {travel['full']} mm as 2 asin(d/(2r)) at the measured hinge radius; TT-02 assumed measurement station"),
+        takeoff_angle_deg=q(half,"deg",source=source+manual+f"half flap {travel['half']} mm, converted the same way"),
+        inner_span_m=q(wing["flap_x"][0],"m",source=source+"measured r2 flap inner end from the centreline (geometry.json wing.flap_x)"),
+        outer_span_m=q(wing["flap_x"][1],"m",source=source+"measured r2 flap outer end from the centreline (geometry.json wing.flap_x)"),
+        hinge_fraction=q(wing["hinge_fraction"]["value"],"1",source=source+"measured hinge line over the measured chord (geometry.json wing.hinge_fraction)"),
+        extension_time=q(2.0,"s","estimated","TT-14: slowed flap channel, a common radio setting for this class; the manual gives no time; not measured"),
+        retraction_time=q(2.0,"s","estimated","TT-14: as extension"),
+        max_speed_mps=q(1.8*stall_speed,"m/s","estimated",source+"advisory only, not a simulation clamp: 1.8 times the clean 1-g stall speed; the manual gives no flap speed"),
+        elevator_mix_per_flap_fraction=q(0.30,"1","manual","TT-14: "+manual+"30 % down elevator at full flap; the linear mix gives 17 % at half flap against the manual's 16 %"),
+        effective_angle_limit_deg=q(limit,"deg","estimated",source+f"fit of the runtime tanh bound to Roskam Part VI Fig. 8.13 K' (c_f/c 0.21 curve, FAST-GA digitization), tau {tau:.3f}"),
+        profile_drag_coefficient=q(0.9*cf**1.38,"1",source=source+"Raymer eq. 12.61 (after Hoerner), plain flap: 0.9 (c_f/c)^1.38"),
+        aerodynamic_gain=q(1.0,"1",source="TT-14: full shared flap law (no sensitivity variant)"),
+        stall_shift_fraction=q(FLAP_STALL_SHIFT,"1","estimated",source+f"set so the runtime wing CLmax gain follows Raymer eq. 12.21 with Roskam Part VI Figs. 8.31-8.33: +{flap_wing_clmax(g,half):.2f} at half and +{flap_wing_clmax(g,full):.2f} at full flap; full-size section data, not flight identified"))
+
+
 def throw_degrees(displacement_mm, radius):
     if radius <= 0 or not 0 <= displacement_mm / 1000 <= 2 * radius:
         raise ValueError("Trailing-edge displacement outside the hinge circle")
@@ -454,8 +506,8 @@ def derive(inputs=None, terms=None, swirl=None, camber=None):
     rates=dict(normal={**{key:q(throws[key]["low"]/throws[key]["high"],"1","derived",rate_source(key)) for key in ["aileron","elevator","rudder"]},
                        **{key+"_expo":q(0.0,"1","estimated",expo_source) for key in ["aileron","elevator","rudder"]}})
     model=dict(format="openrc-aircraft v2",physical_identity_version=1,id="turbo-lumber-evolution",
-      description="EXPERIMENTAL TT-07: photograph-inspired r2 mesh (r2-d75ae605aa3a), B-reference 800 Kv/70 A/4S 3200 mAh/11x7.3 three-blade loadout. Estimated inventory, motor losses and borrowed two-blade propeller map. Wheels fixed, flaps up, slats absent, assists off; prescribed bus, no battery depletion. Not physical validation.",
-      convention_id="openrc-le-frd-v1",capabilities=dict(controls="conventional",gear="fixed_taildragger",propulsion_layout="single_tractor",energy="fixed_voltage",damage="terminal_hull",flaps="not_simulated"),
+      description="EXPERIMENTAL TT-07: photograph-inspired r2 mesh (r2-d75ae605aa3a), B-reference 800 Kv/70 A/4S 3200 mAh/11x7.3 three-blade loadout. Estimated inventory, motor losses and borrowed two-blade propeller map. Wheels fixed, estimated plain-flap aerodynamics, slats absent, assists off; prescribed bus, no battery depletion. Not physical validation.",
+      convention_id="openrc-le-frd-v1",capabilities=dict(controls="conventional",gear="fixed_taildragger",propulsion_layout="single_tractor",energy="fixed_voltage",damage="terminal_hull",flaps="simulated"),
       frames=dict(le_frame="D0: [x_aft,y_right,z_up] = [model Z,model X,model Y], metres",body="FRD about inventory CG"),
       reference=dict(wing_area=g["wing"]["area"],wing_span=g["manual"]["span_m"],mean_chord=q(c,"m"),aero_reference_point=q([xarp,0,arp_up],"m",source=SOURCE+": quarter chord at measured wing height, dihedral extrapolated to centreline D0"),planform="rectangular"),
       balance=dict(plan_cg=q(cg,"m",source=SOURCE+": manual longitudinal CG, inventory-derived vertical CG"),firewall=q([-0.19,0,0],"m","estimated","TT-07 assumed motor mount station retained inside r2 cowl"),configuration="virtual-balanced-reference-v1",cg_tolerance=q(0.001,"m","estimated","TT-07 reference build tolerance")),
@@ -469,6 +521,7 @@ def derive(inputs=None, terms=None, swirl=None, camber=None):
       crash_hull_ids=hull_ids,
       crash_hull_components=hull_names,
       plausibility=dict(mass_range=q([1.86,2.4],"kg","estimated","Manual 1.860 kg empty/2.190 kg with pack; widened upper reference-build limit"),inertia_reference=q(j[:3],"kg·m2",source=SOURCE+": same inventory box estimate; self-reference is no independent plausibility evidence")))
+    model["flaps"]=derive_flaps(g,vs)
     validate_physical_identity(model)
     return model,dict(mass=mass,cg=cg,inertia=j,stall_speed=vs,start_speed=speed,static_margin=(xarp-values["Cma"]/cla*c-cg_x)/c,CD0=cd0,tail_load_share=tail_share,virtual_mass=residue,virtual_station=xb,body_crossflow_area=body_cda)
 
