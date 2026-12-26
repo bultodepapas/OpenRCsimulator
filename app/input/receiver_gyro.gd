@@ -4,10 +4,12 @@ extends RefCounted
 ## the airframe physics never sees it. Stick priority: the damping fades out as its stick moves, so full stick still
 ## gives the full throw. It never levels the wings or holds an attitude.
 ##
-## Gains are fractions of full throw per rad/s of body rate. ESTIMATED for flying feel: Spektrum publishes no AS3X gains
-## for the Turbo Timber Evolution, and none were measured.
+## Gains are fractions of full throw per rad/s of body rate. Their proportions are the AR637T receiver's published
+## default rate gains, roll 40 %, pitch 50 % and yaw 60 % (Spektrum AS3X+ setup guide). The scale is ESTIMATED: no
+## source gives the throw per rad/s or the gains set in the Turbo Timber Evolution, and none were measured. Yaw is not
+## raised to hide the tail swing after a roll, because nobody has compared that swing with the real airplane.
 const GAINS := {
-	"turbo-lumber-evolution": {roll = 0.08, pitch = 0.12, yaw = 0.8},
+	"turbo-lumber-evolution": {roll = 0.16, pitch = 0.2, yaw = 0.24},
 }
 ## The largest correction the gyro may add on each axis, as a fraction of full throw.
 const AUTHORITY := 0.6
@@ -15,7 +17,9 @@ const AUTHORITY := 0.6
 ## average over about this time, so the gyro stops swings without holding rudder or elevator against a turn.
 const WASHOUT_S := 0.8
 
-var _turn := Vector2.ZERO # slow average of the pitch and yaw rates, rad/s
+# Slow averages of the pitch and yaw rates, rad/s. Plain floats: a Vector2 would round this history to 32 bits.
+var _turn_q := 0.0
+var _turn_r := 0.0
 var _tick := -1
 
 
@@ -24,9 +28,15 @@ func washed(tick: int, dt: float, p: float, q: float, r: float) -> PackedFloat64
 	if not is_finite(q) or not is_finite(r):
 		return PackedFloat64Array([p, q, r])
 	if tick != _tick:
-		_turn = _turn + (Vector2(q, r) - _turn) * minf(dt / WASHOUT_S, 1.0) if tick == _tick + 1 and _tick >= 0 else Vector2.ZERO
+		if tick == _tick + 1 and _tick >= 0:
+			var share := minf(dt / WASHOUT_S, 1.0)
+			_turn_q += (q - _turn_q) * share
+			_turn_r += (r - _turn_r) * share
+		else:
+			_turn_q = 0.0
+			_turn_r = 0.0
 		_tick = tick
-	return PackedFloat64Array([p, q - _turn.x, r - _turn.y])
+	return PackedFloat64Array([p, q - _turn_q, r - _turn_r])
 
 
 static func available(aircraft_id: String) -> bool:

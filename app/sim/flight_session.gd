@@ -5468,7 +5468,8 @@ func set_throttle_hold(reason: String, active: bool) -> void:
 func _inputs() -> PackedFloat64Array:
 	_flap_mix_owner = _selected_flap_mix_owner()
 	var f := flown_commands()
-	if gyro_active() and sim.state.size() >= RB.RATE + 3:
+	# While a start is prepared, sim.state still holds the previous flight; its rates must not move the new servos.
+	if gyro_active() and not _reset_transaction_active and sim.state.size() >= RB.RATE + 3:
 		var rates := _gyro.washed(sim.tick, sim.dt(), sim.state[RB.RATE], sim.state[RB.RATE + 1], sim.state[RB.RATE + 2])
 		f = ReceiverGyro.damp(f, commands, rates[0], rates[1], rates[2], ReceiverGyro.GAINS[aircraft.model.id])
 	var values := PackedFloat64Array([f.roll, f.pitch, f.yaw, 0.0 if not throttle_holds.is_empty() else f.throttle])
