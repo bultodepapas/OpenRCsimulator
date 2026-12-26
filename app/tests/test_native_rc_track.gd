@@ -111,8 +111,7 @@ func _placed(source: PackedFloat64Array, regime: String) -> PackedFloat64Array:
 		s[RB.POS] = 30.5
 		s[RB.POS + 1] = float(_track.access.east_m)
 		s[RB.POS + 2] -= float(Track.sample(_track, s[RB.POS], s[RB.POS + 1]).height_m)
-		# Slow enough to stay on the wheels: an electric aircraft that hops with its motor stopped can be refused on
-		# touchdown by both backends (the unsupported reverse breakaway in FlightSession._coupled_response).
+		# Slow enough to stay on the wheels.
 		s[RB.VEL] = 2.0
 	else:
 		s[RB.POS] = float(_track.center_north_m) + 4.0

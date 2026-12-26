@@ -6220,11 +6220,12 @@ func _coupled_response(s: PackedFloat64Array, values: PackedFloat64Array, time_s
 				M.sub(external.slice(3, 6), M.cross(w, RB.inertia_mul(sim.inertia, w))))
 			var required: float = float(prop.rotor_inertia) * M.dot(Propulsion.axis(prop), free_body)
 			var drive: float = kt * float(point.motor_current_a)
-			if absf(drive - required) <= friction:
+			if drive - required <= friction:
+				# Also holds a rotor that would slip backwards past the friction limit for a moment, as when a wheel
+				# touches down and rolls the airframe. Reverse RPM is not modelled, and refusing the stage here ended
+				# ordinary motor-off landings.
 				locked = true
 				rate = required / float(prop.rotor_inertia) * 60.0 / TAU
-			elif drive - required < -friction:
-				return {ok = false} # unsupported reverse breakaway, not an invented stop torque
 			else:
 				# Body acceleration can initiate forward relative spin even with the source off.
 				# Use moving-side bearing loss; the isolated motor's rest clamp is not valid here.

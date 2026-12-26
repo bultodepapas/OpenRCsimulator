@@ -1040,7 +1040,7 @@ def _extended_verification(key: str, data: dict, components: dict) -> str:
                 _require(row["kind"] == kind, "missing electric supply law: " + name)
             for row in coupled.values():
                 _require(all(_positive(row[field]) for field in
-                             ("locked", "forward_breakaway", "reverse_refused", "negative_trial")),
+                             ("locked", "forward_breakaway", "reverse_held", "negative_trial")),
                          "electric rotor lock, reverse or breakaway was not exercised")
             for prefix, rows, values in (("electric", normal, ("electric_values", "electric_rates")),
                                           ("electric_coupled", coupled, ("electric_coupled_values", "electric_coupled_battery_rates"))):
