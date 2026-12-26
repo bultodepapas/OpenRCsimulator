@@ -136,6 +136,10 @@ var start_button: Button
 ## 2026-10-19) and applies wherever the aircraft has battery_data; other aircraft fly ideal without losing it.
 var battery_mode: String = "ideal"
 var _battery_preference: String = "pack"
+## Finite packs come from the battery box: a few packs that need real time to recharge.
+var battery_box: RefCounted = null
+var battery_box_enabled := false
+var battery_box_button: Button
 ## FUEL-07: start fill of a finite-fuel tank; full by default (D4). The preference survives aircraft changes.
 const FUEL_FILLS := Preferences.FUEL_FILLS
 var fuel_start_fill: float = 1.0
@@ -670,6 +674,21 @@ func _init() -> void:
 	battery_button.visible = false
 	battery_button.pressed.connect(_cycle_battery_mode)
 	_flight_details.add_child(battery_button)
+	battery_box_button = _button("", "HomeChoice")
+	battery_box_button.name = "BatteryBoxChoice"
+	Widgets.mark_row(battery_box_button, "cycle")
+	battery_box_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	battery_box_button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	battery_box_button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	battery_box_button.visible = false
+	battery_box_button.pressed.connect(func() -> void: set_battery_box(battery_box, not battery_box_enabled))
+	_flight_details.add_child(battery_box_button)
+	var charger_clock := Timer.new()
+	charger_clock.name = "ChargerClock"
+	charger_clock.wait_time = 5.0
+	charger_clock.autostart = true
+	charger_clock.timeout.connect(_refresh_battery_box)
+	add_child(charger_clock)
 	fuel_button = _button("", "HomeChoice")
 	fuel_button.name = "FuelChoice"
 	Widgets.mark_row(fuel_button, "cycle")
@@ -2445,8 +2464,42 @@ func set_battery_mode(mode: String) -> void:
 	battery_button.visible = not Catalog.battery_data(aircraft_id).is_empty() and _airplane_selected()
 	battery_button.text = tr("Battery: finite pack (experimental)") if battery_mode == "pack" else tr("Battery: ideal (never runs flat)")
 	battery_button.tooltip_text = tr("Finite pack: charge runs out, voltage sags under load and in the cold, the pack warms and the ESC cuts power at low voltage. Ideal: constant voltage.")
+	_refresh_battery_box()
 	if battery_mode != previous:
 		launch_setup_changed.emit()
+
+
+func set_battery_box(box: RefCounted, enabled: bool) -> void:
+	battery_box = box
+	battery_box_enabled = enabled and box != null
+	_refresh_battery_box()
+
+
+## The selected aircraft flies a pack from the box.
+func uses_battery_box() -> bool:
+	return battery_box_enabled and battery_mode == "pack" and _airplane_selected()
+
+
+## Why the box cannot supply a pack now; "" when it can or is not used.
+func battery_box_blocker() -> String:
+	if not uses_battery_box():
+		return ""
+	var minutes: int = battery_box.minutes_to_next(Time.get_unix_time_from_system())
+	return "" if minutes == 0 else tr("All battery packs are charging. The next one is ready in %d min.") % minutes
+
+
+func _refresh_battery_box() -> void:
+	battery_box_button.visible = battery_box != null and battery_mode == "pack" and battery_button.visible
+	if not battery_box_button.visible:
+		return
+	if not battery_box_enabled:
+		battery_box_button.text = tr("Battery box: off (a full pack at every start)")
+	else:
+		var now := Time.get_unix_time_from_system()
+		var minutes: int = battery_box.minutes_to_next(now)
+		battery_box_button.text = tr("Battery box: %d of %d packs ready") % [battery_box.ready_count(now), battery_box.packs.size()] \
+			if minutes == 0 else tr("Battery box: all packs charging, next in %d min") % minutes
+	battery_box_button.tooltip_text = tr("Fly with a few packs, as at the field. A restart or crash continues with the charge that is left, and an empty pack recharges in real time.")
 
 
 func _cycle_battery_mode() -> void:

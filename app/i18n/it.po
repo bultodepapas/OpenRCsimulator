@@ -1770,6 +1770,25 @@ msgstr "CORRENTE VERTICALE"
 msgid "Battery · estimated remaining"
 msgstr "Batteria · carica residua stimata"
 
+# Battery box (Home, refusal note and battery overlay).
+msgid "Battery box: off (a full pack at every start)"
+msgstr "Cassetta batterie: disattivata (batteria carica a ogni partenza)"
+
+msgid "Battery box: %d of %d packs ready"
+msgstr "Cassetta batterie: %d di %d pronte"
+
+msgid "Battery box: all packs charging, next in %d min"
+msgstr "Cassetta batterie: tutte in carica, la prossima tra %d min"
+
+msgid "All battery packs are charging. The next one is ready in %d min."
+msgstr "Tutte le batterie sono in carica. La prossima sarà pronta tra %d min."
+
+msgid "pack %d/%d"
+msgstr "batteria %d/%d"
+
+msgid "Fly with a few packs, as at the field. A restart or crash continues with the charge that is left, and an empty pack recharges in real time."
+msgstr "Vola con poche batterie, come al campo. Dopo un riavvio o un incidente si continua con la carica rimasta, e una batteria scarica si ricarica in tempo reale."
+
 msgid "PACK VOLTAGE"
 msgstr "TENSIONE DEL PACCO"
 

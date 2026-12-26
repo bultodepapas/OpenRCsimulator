@@ -1222,6 +1222,25 @@ msgstr "Altura sobre el terreno, distancia al piloto, tasa de ascenso/descenso y
 msgid "Battery remaining with voltage/current, or fuel level and reserve. Unavailable if valid power and finite fuel data are both missing."
 msgstr "Carga restante de la batería con voltaje/corriente, o nivel y reserva de combustible. No disponible si faltan datos válidos de energía y de combustible."
 
+# Battery box (Home, refusal note and battery overlay).
+msgid "Battery box: off (a full pack at every start)"
+msgstr "Caja de baterías: desactivada (batería llena en cada inicio)"
+
+msgid "Battery box: %d of %d packs ready"
+msgstr "Caja de baterías: %d de %d listas"
+
+msgid "Battery box: all packs charging, next in %d min"
+msgstr "Caja de baterías: todas cargando, la próxima en %d min"
+
+msgid "All battery packs are charging. The next one is ready in %d min."
+msgstr "Todas las baterías se están cargando. La próxima estará lista en %d min."
+
+msgid "pack %d/%d"
+msgstr "batería %d/%d"
+
+msgid "Fly with a few packs, as at the field. A restart or crash continues with the charge that is left, and an empty pack recharges in real time."
+msgstr "Vuela con unas pocas baterías, como en el campo. Tras un reinicio o un accidente se sigue con la carga que queda, y una batería vacía se recarga en tiempo real."
+
 msgid "Wind speed, direction it comes from and vertical airflow. Missing telemetry shows dashes; calm wind is labeled."
 msgstr "Velocidad y procedencia del viento, y flujo vertical del aire. Sin telemetría aparecen guiones; el viento en calma se indica."
 

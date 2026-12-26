@@ -1783,6 +1783,25 @@ msgstr "VERTIKALE LUFTSTRÖMUNG"
 msgid "Battery · estimated remaining"
 msgstr "Batterie · geschätzte Restladung"
 
+# Battery box (Home, refusal note and battery overlay).
+msgid "Battery box: off (a full pack at every start)"
+msgstr "Akkukoffer: aus (voller Akku bei jedem Start)"
+
+msgid "Battery box: %d of %d packs ready"
+msgstr "Akkukoffer: %d von %d Akkus bereit"
+
+msgid "Battery box: all packs charging, next in %d min"
+msgstr "Akkukoffer: alle Akkus laden, nächster in %d min"
+
+msgid "All battery packs are charging. The next one is ready in %d min."
+msgstr "Alle Akkus werden geladen. Der nächste ist in %d min bereit."
+
+msgid "pack %d/%d"
+msgstr "Akku %d/%d"
+
+msgid "Fly with a few packs, as at the field. A restart or crash continues with the charge that is left, and an empty pack recharges in real time."
+msgstr "Fliege mit wenigen Akkus, wie auf dem Flugplatz. Nach einem Neustart oder Absturz geht es mit der Restladung weiter, und ein leerer Akku lädt in Echtzeit."
+
 msgid "PACK VOLTAGE"
 msgstr "AKKUSPANNUNG"
 

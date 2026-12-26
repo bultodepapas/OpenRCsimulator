@@ -14,6 +14,7 @@ const NativeFallback := preload("res://app_state/native_fallback.gd")
 const Home := preload("res://ui/home.gd")
 const HomeScene := preload("res://ui/home_scene.gd")
 const ToyLoadStore := preload("res://app_state/toy_load_store.gd")
+const BatteryBox := preload("res://app_state/battery_box.gd")
 const AirplaneBuilder := preload("res://render/airplane.gd")
 const HomePreviewResources := preload("res://ui/home_preview_resources.gd")
 const HomePreviewGeometry := preload("res://ui/home_preview_geometry.gd")
@@ -194,6 +195,13 @@ var home: Control:
 	get:
 		return screens.get_screen("home") as Control
 var home_scene: Node3D
+## The pilot's battery box. Like the settings, a test or isolated profile keeps its own file.
+var battery_box: BatteryBox:
+	get:
+		if battery_box == null:
+			battery_box = BatteryBox.new(BatteryBox.DEFAULT_PATH if preferences_path == Preferences.DEFAULT_PATH
+				else preferences_path + ".battery_box.json")
+		return battery_box
 ## TPD-14b: the toy parachutes packed for each airplane and saved build. Read when Home or the Workshop first needs it.
 var toy_loads: ToyLoadStore:
 	get:
@@ -1303,6 +1311,7 @@ func _install_home(setup: Dictionary) -> void:
 	home.rotorcraft_pad_available = not home_scene.field.get("rotorcraft_pad", {}).is_empty()
 	home.set_landscape(landscape_id)
 	home.set_battery_mode(preferences.get("battery_mode", Preferences.DEFAULTS.battery_mode))
+	home.set_battery_box(battery_box, preferences.get("battery_box", Preferences.DEFAULTS.battery_box))
 	home.set_fuel_fill(preferences.get("fuel_fill", Preferences.DEFAULTS.fuel_fill))
 	home.set_aircraft(aircraft)
 	home.set_start_preferences(preferences.get("start_choice", Preferences.DEFAULTS.start_choice),
@@ -2305,6 +2314,9 @@ func start_flight(request: Dictionary = {}, imported_landscape := "", landing_di
 			return
 	elif not lesson and home != null and not home.activity_id.is_empty():
 		return # UI-39: Home's Fly starts the selected RC vehicle as its own activity, never the hidden aircraft
+	elif not lesson and home != null and not home.battery_box_blocker().is_empty():
+		home.reject_start(home.battery_box_blocker())
+		return
 	# Retain the exact briefing through failed startup, including its draft and focus.
 	var departing_random: CanvasLayer = null
 	var departing_home: Control = home
@@ -2313,6 +2325,8 @@ func start_flight(request: Dictionary = {}, imported_landscape := "", landing_di
 	if not imported_landscape.is_empty():
 		chosen_start = FlightSession.START_RUNWAY
 	var chosen_battery: String = departing_home.battery_mode if departing_home != null else ""
+	var box_preference: bool = departing_home.battery_box_enabled if departing_home != null else false
+	var chosen_box: BatteryBox = battery_box if departing_home != null and departing_home.uses_battery_box() else null
 	var chosen_fuel: float = departing_home.fuel_start_fill if departing_home != null else 1.0
 	# UI-32: the pilot's preferences (not the per-aircraft effective values) are what a successful Fly saves.
 	var battery_preference: String = departing_home.battery_preference() if departing_home != null else Preferences.DEFAULTS.battery_mode
@@ -2493,6 +2507,8 @@ func start_flight(request: Dictionary = {}, imported_landscape := "", landing_di
 		flight.trim_throttle = FlightSession.CRUISE_TRIM_THROTTLE # D6e-R4: Home's launches fly trimmed for 50 % throttle
 	if "battery_mode" in flight: # BAT-13: Home's battery choice; random and direct routes use the aircraft default or --battery=
 		flight.battery_mode = chosen_battery if has_home and not is_random and not lesson else ""
+	if "battery_box" in flight:
+		flight.battery_box = chosen_box if has_home and not is_random and not lesson else null
 	if "fuel_start_fill" in flight: # FUEL-07: Home's fuel choice; random and direct routes start full or use --fuel=
 		flight.fuel_start_fill = chosen_fuel if has_home and not is_random and not lesson else 1.0
 	if "toy_load" in flight:
@@ -2618,6 +2634,7 @@ func start_flight(request: Dictionary = {}, imported_landscape := "", landing_di
 			preferences.start_choice = saved_fixed_start
 			preferences.rotorcraft_start_choice = saved_rotor_start
 		preferences.battery_mode = battery_preference
+		preferences.battery_box = box_preference
 		preferences.fuel_fill = fuel_preference
 		if imported_landscape.is_empty():
 			preferences.weather_config = chosen_weather.duplicate(true)

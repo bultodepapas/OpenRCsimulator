@@ -1686,6 +1686,25 @@ msgstr "ВЕРТИКАЛЬНЫЙ ПОТОК"
 msgid "Battery · estimated remaining"
 msgstr "Аккумулятор · расчётный остаток"
 
+# Battery box (Home, refusal note and battery overlay).
+msgid "Battery box: off (a full pack at every start)"
+msgstr "Набор аккумуляторов: выключен (полный аккумулятор при каждом старте)"
+
+msgid "Battery box: %d of %d packs ready"
+msgstr "Набор аккумуляторов: готово %d из %d"
+
+msgid "Battery box: all packs charging, next in %d min"
+msgstr "Набор аккумуляторов: все заряжаются, следующий через %d мин"
+
+msgid "All battery packs are charging. The next one is ready in %d min."
+msgstr "Все аккумуляторы заряжаются. Следующий будет готов через %d мин."
+
+msgid "pack %d/%d"
+msgstr "аккумулятор %d/%d"
+
+msgid "Fly with a few packs, as at the field. A restart or crash continues with the charge that is left, and an empty pack recharges in real time."
+msgstr "Летайте с несколькими аккумуляторами, как на поле. После перезапуска или аварии полёт продолжается с оставшимся зарядом, а пустой аккумулятор заряжается в реальном времени."
+
 msgid "PACK VOLTAGE"
 msgstr "НАПРЯЖЕНИЕ БАТАРЕИ"
 
