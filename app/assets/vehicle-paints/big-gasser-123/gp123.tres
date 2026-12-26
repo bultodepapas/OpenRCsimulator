@@ -1,0 +1,6 @@
+[gd_resource type="ShaderMaterial" load_steps=2 format=3]
+
+[ext_resource type="Shader" path="res://assets/vehicle-paints/big-gasser-123/gp123.gdshader" id="1"]
+
+[resource]
+shader = ExtResource("1")

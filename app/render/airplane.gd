@@ -141,6 +141,8 @@ static func build(id := STIK_ID, propeller_diameter_m := NAN, expected_presentat
 	# Render-only part finishes (data/vehicle_paints.json, e.g. the Ugly Stik landing gear) on the validated model,
 	# before lighting, customization and paint kits copy its materials.
 	if family != TIMBER_ID and VehiclePaint.has_family(family):
+		if not custom_livery:
+			airplane.root.set_meta(VehiclePaint.LIVERY_META, stock_livery)
 		var paint := VehiclePaint.apply(airplane.root, family, paint_skin)
 		if not paint.ok:
 			airplane.root.free()

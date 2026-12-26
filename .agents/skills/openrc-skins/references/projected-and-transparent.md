@@ -26,6 +26,12 @@ Read this for shader-projected paint, imported models with missing UVs, or clear
   left and right cells with readable text, as in the [Blackbird stencils](../../../../tools/skins/build_big_gasser_blackbird.py).
   Check small legends inside warning symbols too. Pad atlas cells for mipmaps.
   Check propeller occlusion, underside cutouts, hinges and foreshortening.
+- Decide top or underside from height in the rest pose, not from vertex normals: smoothed normals leave a
+  saw-tooth edge along the leading edge. Look for modelled inner walls in cowls and wheel pants, which show
+  the artwork through every opening. [Worked example](../../../../tools/skins/recipes.md#big-gasser-finishes).
+- Write colours as `source_color` uniforms. A plain number is read as sRGB in Compatibility and as light in
+  Forward+. Alpha differs too: Forward+ blends light, so dyed film over white wood needs a higher alpha there.
+- A model delivered with its own artwork takes its finish from the registry's `liveries`, not from a skin.
 - Filter seams with screen derivatives and fade rivets as they become subpixel.
   Keep relief subtle under painted marks. At Low, skip fine work while retaining
   the silhouette of the design, codes and insignia. Compare lit and shaded sides

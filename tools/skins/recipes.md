@@ -429,6 +429,40 @@ default `--env=sky`; `--env=flight` turns reflections off and shows both darker 
 `avanti_shell_lines` draws the real shell joint, hatch, screws and fuel cap on finishes without a normal map.
 A full-size fuselage bake peaks near 4 GB and takes minutes: use `--only avanti-s-a200/<finish>_<part>` and run one at a time.
 
+### Big Gasser finishes
+
+Ten finishes on four delivered models. Base, Hot Rod, Delirio and Transparent each have their own GLB and take their finish from
+`liveries`. The other six paint the Base model. The [2026-12-26 audit](../../docs/research/big-gasser/BG-15/README.md) has the
+before and after captures.
+
+**Drawing.** Never use the exported UVs of the fuselage, fin or cowl: they collapse on vertical sides and smear any image. Every
+covering is projected from the airplane's rest pose:
+
+- [surface.gdshaderinc](../../app/assets/vehicle-paints/big-gasser-123/surface.gdshaderinc) holds the shared parts: `rest` position,
+  `inside()` for a decal cell, `plate()` for flat parts, `inner_wall()` for the hidden wall of cowl and pants, `upper_side()`.
+- [film.gdshaderinc](../../app/assets/vehicle-paints/big-gasser-123/film.gdshaderinc) works in plan millimetres for ironed-on film.
+- Choose top or bottom colour with `upper_side()`, which uses height. Vertex normals give a saw-tooth edge along the leading edge.
+- `part` is 0 fuselage, 1 wing, 2 tailplane, 3 fin and rudder, 4 cowl, 5 wheel pants.
+- Colours go through a `source_color` uniform or `lin()`. A plain number reads differently in Compatibility and in Forward+.
+- Dyed clear film needs a higher alpha in Forward+, which blends light: see
+  [sunburst_clear.gdshader](../../app/assets/vehicle-paints/big-gasser-123/sunburst_clear.gdshader).
+
+**Hardware.** The `hardware` layer gives the painted skins one-sided glass, the propeller with white tips and dark nylon horns. The propeller
+draws in its own axis (`paint_in_pivot`) and hands the spinning disc its colours through `rotor_fade`.
+
+| Finish | Design and build notes |
+| --- | --- |
+| Base | Red sunburst on white with dark edging. Lettering and stars from `build_big_gasser_registration.py`. Large checks below tell the pilot which side is up |
+| Hot Rod | Flames from `build_big_gasser_hot_rod.py`, continuous over cowl, wings and tail, over candy red below |
+| Transparent | The Base drawing in blue and red dyed film over the modelled frame. The cowl and pants are painted fibreglass |
+| Delirio | The owner's artwork in the GLB. Only canopy and propeller are added |
+| Silver Mustang | Polished body and silver-lacquer wing, as on the real P-51. Marks from `build_big_gasser_mustang.py` |
+| Blackbird | Corrugated inner wing bleached by heat, thin red lines, low-contrast stencils |
+| Fauxrari, Monza 27 | Two different reds and two different undersides, so they are told apart in flight |
+| Diamond, Diamond GP123 | Shared stone shader. Cuts let part of the sun through in the shadow pass. `gp123.gdshader` lifts the castings' baked colours |
+
+Run the generators with `.tools/visual-venv/bin/python`; another Pillow version draws the lettering slightly differently.
+
 ### Procedural Stik atlas
 
 The basic Stik, its three glow variants and electric 6S use generated covering,

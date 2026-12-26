@@ -3660,6 +3660,146 @@
 		"big-gasser-123": {
 			"default_label": "Base",
 			"base": {},
+			"liveries": {
+				"base": {
+					"materials": {
+						"Film_Fuselaje": {
+							"spatial_shader": "res://assets/vehicle-paints/big-gasser-123/sunburst.tres",
+							"shader_part": 0
+						},
+						"Film_Ala": {
+							"spatial_shader": "res://assets/vehicle-paints/big-gasser-123/sunburst.tres",
+							"shader_part": 1
+						},
+						"Film_Estabilizador": {
+							"spatial_shader": "res://assets/vehicle-paints/big-gasser-123/sunburst.tres",
+							"shader_part": 2
+						},
+						"Film_Deriva_Timon": {
+							"spatial_shader": "res://assets/vehicle-paints/big-gasser-123/sunburst.tres",
+							"shader_part": 3
+						},
+						"Pintura_Roja": {
+							"albedo": "#cc1221",
+							"roughness": 0.17,
+							"metallic": 0.0,
+							"clearcoat": 0.0
+						},
+						"Canopy_PETG_Claro": {
+							"cull": "back",
+							"transparency": "blend"
+						},
+						"Helice_Nylon_Carbono": {
+							"spatial_shader": "res://assets/vehicle-paints/big-gasser-123/propeller.tres"
+						}
+					},
+					"nodes": {
+						"Capota_mesh": {
+							"Pintura_Roja": {
+								"spatial_shader": "res://assets/vehicle-paints/big-gasser-123/sunburst.tres",
+								"shader_part": 4
+							}
+						},
+						"Extra300_root__espejo_*_mesh": {
+							"Pintura_Roja": {
+								"spatial_shader": "res://assets/vehicle-paints/big-gasser-123/sunburst.tres",
+								"shader_part": 5
+							}
+						}
+					}
+				},
+				"hot_rod": {
+					"materials": {
+						"Film_Fuselaje": {
+							"spatial_shader": "res://assets/vehicle-paints/big-gasser-123/hot_rod.tres",
+							"shader_part": 0
+						},
+						"Film_Ala": {
+							"spatial_shader": "res://assets/vehicle-paints/big-gasser-123/hot_rod.tres",
+							"shader_part": 1
+						},
+						"Film_Estabilizador": {
+							"spatial_shader": "res://assets/vehicle-paints/big-gasser-123/hot_rod.tres",
+							"shader_part": 2
+						},
+						"Film_Deriva_Timon": {
+							"spatial_shader": "res://assets/vehicle-paints/big-gasser-123/hot_rod.tres",
+							"shader_part": 3
+						},
+						"HR_Capota": {
+							"spatial_shader": "res://assets/vehicle-paints/big-gasser-123/hot_rod.tres",
+							"shader_part": 4
+						},
+						"HR_Carenado_L": {
+							"spatial_shader": "res://assets/vehicle-paints/big-gasser-123/hot_rod.tres",
+							"shader_part": 5
+						},
+						"HR_Carenado_R": {
+							"spatial_shader": "res://assets/vehicle-paints/big-gasser-123/hot_rod.tres",
+							"shader_part": 5
+						}
+					},
+					"node_layer": "hardware"
+				},
+				"delirio": {
+					"materials": {
+						"Canopy_PETG_Claro": {
+							"cull": "back",
+							"transparency": "blend"
+						},
+						"Helice_Nylon_Carbono": {
+							"spatial_shader": "res://assets/vehicle-paints/big-gasser-123/propeller.tres"
+						}
+					}
+				},
+				"transparent": {
+					"materials": {
+						"Film_Fuselaje": {
+							"spatial_shader": "res://assets/vehicle-paints/big-gasser-123/transparent.tres",
+							"shader_part": 0
+						},
+						"Film_Ala": {
+							"spatial_shader": "res://assets/vehicle-paints/big-gasser-123/transparent.tres",
+							"shader_part": 1
+						},
+						"Film_Estabilizador": {
+							"spatial_shader": "res://assets/vehicle-paints/big-gasser-123/transparent.tres",
+							"shader_part": 2
+						},
+						"Film_Deriva_Timon": {
+							"spatial_shader": "res://assets/vehicle-paints/big-gasser-123/transparent.tres",
+							"shader_part": 3
+						},
+						"Pintura_Roja": {
+							"albedo": "#ad000b",
+							"roughness": 0.15,
+							"metallic": 0.0,
+							"clearcoat": 0.0
+						},
+						"Canopy_PETG_Claro": {
+							"cull": "back",
+							"transparency": "blend"
+						},
+						"Helice_Nylon_Carbono": {
+							"spatial_shader": "res://assets/vehicle-paints/big-gasser-123/propeller.tres"
+						}
+					},
+					"nodes": {
+						"Capota_mesh": {
+							"Pintura_Roja": {
+								"spatial_shader": "res://assets/vehicle-paints/big-gasser-123/transparent_shell.tres",
+								"shader_part": 4
+							}
+						},
+						"Extra300_root__liso_c_?_mesh": {
+							"Pintura_Roja": {
+								"spatial_shader": "res://assets/vehicle-paints/big-gasser-123/transparent_shell.tres",
+								"shader_part": 5
+							}
+						}
+					}
+				}
+			},
 			"skins": [
 				{
 					"id": "silver_mustang",
@@ -3692,6 +3832,7 @@
 							"metallic": 0.52
 						}
 					},
+					"node_layer": "hardware",
 					"nodes": {
 						"Capota_mesh": {
 							"Pintura_Roja": {
@@ -3740,6 +3881,7 @@
 							"clearcoat": 0.0
 						}
 					},
+					"node_layer": "hardware",
 					"nodes": {
 						"Capota_mesh": {
 							"Pintura_Roja": {
@@ -3751,6 +3893,16 @@
 							"Pintura_Roja": {
 								"spatial_shader": "res://assets/vehicle-paints/big-gasser-123/blackbird.tres",
 								"shader_part": 5
+							}
+						},
+						"Tren_Arco_Aluminio_1mm_mesh": {
+							"Paleta_1cara": {
+								"albedo": "#25272a",
+								"albedo_texture": null,
+								"metallic": 0.0,
+								"roughness": 0.2,
+								"clearcoat": 0.8,
+								"clearcoat_roughness": 0.05
 							}
 						}
 					}
@@ -3776,7 +3928,7 @@
 							"shader_part": 3
 						},
 						"Pintura_Roja": {
-							"albedo": "#e40819",
+							"albedo": "#db130f",
 							"roughness": 0.23,
 							"metallic": 0.0,
 							"clearcoat": 0.6
@@ -3788,6 +3940,7 @@
 							"clearcoat": 0.2
 						}
 					},
+					"node_layer": "hardware",
 					"nodes": {
 						"Capota_mesh": {
 							"Pintura_Roja": {
@@ -3799,6 +3952,16 @@
 							"Pintura_Roja": {
 								"spatial_shader": "res://assets/vehicle-paints/big-gasser-123/fauxrari.tres",
 								"shader_part": 5
+							}
+						},
+						"Tren_Arco_Aluminio_1mm_mesh": {
+							"Paleta_1cara": {
+								"albedo": "#25272a",
+								"albedo_texture": null,
+								"metallic": 0.0,
+								"roughness": 0.2,
+								"clearcoat": 0.8,
+								"clearcoat_roughness": 0.05
 							}
 						}
 					}
@@ -3824,7 +3987,7 @@
 							"shader_part": 3
 						},
 						"Pintura_Roja": {
-							"albedo": "#d50519",
+							"albedo": "#ad0910",
 							"roughness": 0.205,
 							"metallic": 0.0,
 							"clearcoat": 0.67
@@ -3836,6 +3999,7 @@
 							"clearcoat": 0.37
 						}
 					},
+					"node_layer": "hardware",
 					"nodes": {
 						"Capota_mesh": {
 							"Pintura_Roja": {
@@ -3847,6 +4011,16 @@
 							"Pintura_Roja": {
 								"spatial_shader": "res://assets/vehicle-paints/big-gasser-123/monza.tres",
 								"shader_part": 5
+							}
+						},
+						"Tren_Arco_Aluminio_1mm_mesh": {
+							"Paleta_1cara": {
+								"albedo": "#25272a",
+								"albedo_texture": null,
+								"metallic": 0.0,
+								"roughness": 0.2,
+								"clearcoat": 0.8,
+								"clearcoat_roughness": 0.05
 							}
 						}
 					}
@@ -3879,6 +4053,17 @@
 					"display_engine": "res://assets/vehicle-paints/big-gasser-123/gp123.glb",
 					"node_layer": "diamond",
 					"nodes": {
+						"GP123": {
+							"GP123_Cast": {
+								"spatial_shader": "res://assets/vehicle-paints/big-gasser-123/gp123.tres"
+							},
+							"GP123_Machined": {
+								"spatial_shader": "res://assets/vehicle-paints/big-gasser-123/gp123.tres"
+							},
+							"GP123_Insulators": {
+								"spatial_shader": "res://assets/vehicle-paints/big-gasser-123/gp123.tres"
+							}
+						},
 						"Capota_mesh": {
 							"*": {
 								"shader_part": 5,
@@ -3913,6 +4098,35 @@
 							},
 							"Helice_Nylon_Carbono": {
 								"shader_part": 4
+							}
+						}
+					}
+				},
+				"hardware": {
+					"nodes": {
+						"*_mesh": {
+							"Canopy_PETG_Claro": {
+								"cull": "back",
+								"transparency": "blend"
+							},
+							"Helice_Nylon_Carbono": {
+								"spatial_shader": "res://assets/vehicle-paints/big-gasser-123/propeller.tres"
+							}
+						},
+						"Cuerno_*_mesh": {
+							"Paleta_1cara": {
+								"albedo": "#1f2023",
+								"albedo_texture": null,
+								"metallic": 0.0,
+								"roughness": 0.38
+							}
+						},
+						"Pivote_Timon__liso_c_mesh": {
+							"Paleta_1cara": {
+								"albedo": "#1f2023",
+								"albedo_texture": null,
+								"metallic": 0.0,
+								"roughness": 0.38
 							}
 						}
 					}

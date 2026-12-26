@@ -129,6 +129,8 @@ Lessons that change how to inspect aircraft, scenes and rendered evidence. Repor
 
 - **Measure sparkle against a longer lens before you filter it.** The same view through a lens eight times longer, averaged back, shows how much flicker is real. Highlights of a small aircraft were already right, so a roughness limiter had nothing to repair. Parts thinner than a pixel sparkle whatever their roughness. [Calmer highlights](../research/dynamic-lighting/phase-d-2026-12-25.md#calmer-highlights)
 
+- **Ask about a choice under that choice.** Home and the pause menu fit an aircraft's lamps before the new sky is shown. Asked under the sky in use, a storm by day found no lamps to fit. `Atmosphere.under_card()` answers under the chosen card and leaves the sky alone ([LGT-58](../research/dynamic-lighting/phase-e1-2026-12-26.md)).
+
 - **A custom `light()` must repeat what the engine would have done.** A shader that names no diffuse mode gets Lambert, but `StandardMaterial3D` asks for Burley. Forward+ also brightens rough metal. Compare drawn pictures of every material on each renderer, not the formula. [Surface check](../../app/tests/check_cloud_shade.gd).
 
 - **Compatibility applies exposure to a reflected sky twice, and then dims it.** It multiplies once when it draws the sky map and once when a surface reads it. After that, "specular occlusion" scales the result by the raw ambient level, which is close to zero after sunset, so metal goes black whatever the sky holds. Background *energy* scales reflections; *intensity* scales only the visible sky. [stored_light.gd](../../app/render/world/stored_light.gd).

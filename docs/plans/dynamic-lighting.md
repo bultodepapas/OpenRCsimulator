@@ -289,7 +289,7 @@ One shader include, `lamp_glare.gdshaderinc`, with the same formula in [lamp_tab
 
 - **Readability guard.** At 100 m the Ugly Stik is 18 pixels wide. Halos on its wing tips stay at a quarter of that or less. If the two sides merge in a bank, the halo is too large.
 - **Families:** aircraft sprites and strips, programmable lamps, helicopter, stakes, REIL, beacon, floods, toys, truck lenses, race lamps. **Left alone:** fireflies, which follow a measured law, windows, film, painted pools and lightning.
-- **Navigation lamps need one number.** The table gives 60 cd to the light on the ground, and the lens shows 10 cd. Choose one from a real RC lamp, with its source.
+- **Navigation lamps get one number: 10 cd.** The table gives 60 cd to the light on the ground, and the lens shows 10 cd. [Real lamps for models](../research/dynamic-lighting/night-lamps-2026-12-25.md#what-real-lamps-for-models-give) of 4 W give 8 to 16 cd. Strobes keep 60 cd.
 - **Fitted bulbs** take their halo from a reference size (`halo_reference_m`), not from the glass. Read their strength before the change; the table above is for the built-in kit.
 - **Pinned.** The four lamp shaders, `aircraft_lights.gd`, `aircraft_light_state.gd`, the [lighting rig](../../app/render/lighting/aircraft_lighting_rig_3d.gd) and [lighting_vfx.gd](../../app/render/lighting/lighting_vfx.gd), which copy lens values, and the source list itself, which has to name the new include. Change them together, then run both [generators](night-flight-lighting.md#verification-and-delivery) once. Every aircraft package is renewed.
 

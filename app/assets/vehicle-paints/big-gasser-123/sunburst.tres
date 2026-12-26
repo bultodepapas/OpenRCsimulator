@@ -1,0 +1,12 @@
+[gd_resource type="ShaderMaterial" load_steps=3 format=3]
+
+[ext_resource type="Shader" path="res://assets/vehicle-paints/big-gasser-123/sunburst.gdshader" id="1"]
+[ext_resource type="Texture2D" path="res://assets/vehicle-paints/big-gasser-123/registration.png" id="2"]
+
+[resource]
+shader = ExtResource("1")
+shader_parameter/decals = ExtResource("2")
+shader_parameter/field = Color(0.95, 0.95, 0.92, 1)
+shader_parameter/burst = Color(0.8, 0.07, 0.13, 1)
+shader_parameter/trim = Color(0.055, 0.055, 0.065, 1)
+shader_parameter/star_ink = Color(0.95, 0.95, 0.92, 1)

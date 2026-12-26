@@ -20,7 +20,7 @@ SCALE = 4
 
 
 def artwork():
-    image = Image.new("RGBA", (1024 * SCALE, 512 * SCALE))
+    image = Image.new("RGBA", (1024 * SCALE, 640 * SCALE))
     draw = ImageDraw.Draw(image)
 
     def coords(points):
@@ -31,6 +31,30 @@ def artwork():
 
     def stroke(points, colour, width):
         draw.line(coords(points), fill=colour, width=width * SCALE, joint="curve")
+
+    def block(points, colour, width):
+        """Square ends and mitred corners, as cut from a painter's stencil."""
+        half = width / 2
+        sides = []
+        for (ax, ay), (bx, by) in zip(points, points[1:]):
+            length = math.hypot(bx-ax, by-ay)
+            sides.append(((bx-ax)/length, (by-ay)/length))
+        for i, (dx, dy) in enumerate(sides):
+            (ax, ay), (bx, by) = points[i], points[i+1]
+            back, front = half * (i == 0), half * (i == len(sides)-1)
+            ax, ay, bx, by = ax-dx*back, ay-dy*back, bx+dx*front, by+dy*front
+            nx, ny = -dy*half, dx*half
+            draw.polygon(coords([(ax+nx, ay+ny), (bx+nx, by+ny), (bx-nx, by-ny), (ax-nx, ay-ny)]), fill=colour)
+        for (x, y), (ax, ay), (bx, by) in zip(points[1:], sides, sides[1:]):
+            turn = ax*by - ay*bx
+            if abs(turn) < 1e-6:
+                continue
+            out = -half if turn > 0 else half
+            reach = out * math.tan(math.atan2(abs(turn), ax*bx + ay*by) / 2) * (1 if turn < 0 else -1)
+            corner = (x - ay*out + ax*reach, y + ax*out + ay*reach)
+            wedge = [(x, y), (x - ay*out, y + ax*out)]
+            wedge += [corner] if abs(reach) < 1.3*half else []
+            draw.polygon(coords(wedge + [(x - by*out, y + bx*out)]), fill=colour)
 
     # WWII star and bars. Leave a gutter for mip filtering around each mark.
     for half, extent, colour in [(40, 240, NAVY), (27, 227, WHITE)]:
@@ -51,17 +75,20 @@ def artwork():
         "N": ["06004640"], "O": ["103041453616050110"],
         "S": ["413010010213334445361605"], "T": ["0040", "2026"],
         "E": ["40000646", "0333"], "P": ["06003041423303"],
+        "4": ["300444", "3036"],
     }
     def stencil(word, x, y, unit, weight):
         for char in word:
             for path in glyphs.get(char, []):
                 points = [(x + int(u)*unit, y + int(v)*unit) for u, v in zip(path[::2], path[1::2])]
-                stroke(points, INK, weight)
+                block(points, INK, weight)
             x += 6*unit
 
-    stencil("BG", 540, 66, 20, 23)
-    stencil("123", 662, 278, 21, 23)
+    stencil("BG", 540, 66, 20, 21)
+    stencil("123", 666, 283, 20, 21)
     stencil("NO STEP", 666, 450, 8, 9)
+    # Fin number in the Army style: contract year 1944, its first digit dropped.
+    stencil("413123", 32, 536, 13, 13)
 
     # A wind-swept horse in profile, looking towards the propeller.
     circle(896, 128, 119, NAVY)
@@ -102,7 +129,7 @@ def artwork():
                 curve.append((x, 256+y))
         stroke(curve, WHITE, 15)
     draw.polygon(coords([(33,479),(108,458),(468,433),(125,474)]), fill=GOLD)
-    return image.resize((1024, 512), Image.Resampling.LANCZOS)
+    return image.resize((1024, 640), Image.Resampling.LANCZOS)
 
 
 if __name__ == "__main__":

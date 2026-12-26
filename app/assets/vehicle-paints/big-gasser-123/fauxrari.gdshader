@@ -1,20 +1,10 @@
 shader_type spatial;
+render_mode cull_disabled;
+#include "res://assets/vehicle-paints/big-gasser-123/surface.gdshaderinc"
 
 // Fauxrari 27, Big Gasser 123. Project onto each part in its unarticulated model frame.
-uniform mat4 paint_to_model;
-uniform int part = 0; // fuselage, wing, stabilizer, fin, cowl, wheel pants
-uniform bool fine_detail = true;
-uniform sampler2D decals : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
-uniform vec4 carbon : source_color = vec4(0.072, 0.081, 0.095, 1.0);
-uniform vec4 red : source_color = vec4(0.936, 0.023, 0.070, 1.0);
-
-varying vec3 rest;
-varying vec3 face;
-
-void vertex() {
-	rest = (paint_to_model * vec4(VERTEX, 1.0)).xyz;
-	face = normalize(mat3(paint_to_model) * NORMAL);
-}
+uniform vec4 carbon : source_color = vec4(0.150, 0.153, 0.160, 1.0);
+uniform vec4 red : source_color = vec4(0.86, 0.075, 0.060, 1.0);
 
 float line(float d, float half_width) {
 	float aa = max(0.0001, fwidth(d) * 0.55);
@@ -22,22 +12,27 @@ float line(float d, float half_width) {
 }
 
 // Clip the padded, aspect-correct cells authored by build_big_gasser_fauxrari.py.
-void stencil(inout vec3 colour, vec4 cell, vec2 delta, float width) {
+// `ink` tints the artwork: white keeps its own colours.
+void print(inout vec3 colour, vec4 cell, vec2 delta, float width, vec3 ink) {
 	vec2 uv = delta * vec2(1.0, cell.z / cell.w) / width + 0.5;
 	// Compute derivatives before rejecting fragments outside this decal.
 	vec2 atlas = (cell.xy + uv * cell.zw) / vec2(2048.0, 1024.0);
 	vec2 dx = dFdx(atlas);
 	vec2 dy = dFdy(atlas);
 	if (max(abs(uv.x - 0.5), abs(uv.y - 0.5)) < 0.5) {
-		vec4 ink = textureGrad(decals, atlas, dx, dy);
-		colour = mix(colour, ink.rgb, ink.a);
+		vec4 art = textureGrad(decals, atlas, dx, dy);
+		colour = mix(colour, art.rgb * ink, art.a);
 	}
 }
 
+void stencil(inout vec3 colour, vec4 cell, vec2 delta, float width) {
+	print(colour, cell, delta, width, vec3(1.0));
+}
+
 // All distances on the airframe are in metres.
-const vec3 IVORY = vec3(0.97, 0.944, 0.905);
-const vec3 GOLD = vec3(1.0, 0.637, 0.012);
-const vec3 GREEN = vec3(0.001, 0.245, 0.1);
+uniform vec3 IVORY : source_color = vec3(0.905, 0.895, 0.870);
+uniform vec3 GOLD : source_color = vec3(0.960, 0.780, 0.050);
+uniform vec3 GREEN : source_color = vec3(0.0, 0.440, 0.220);
 const vec4 MARLBROKE = vec4(0.0, 0.0, 1024.0, 320.0);
 const vec4 TEAM = vec4(1024.0, 0.0, 1024.0, 256.0);
 const vec4 BADGE = vec4(0.0, 320.0, 416.0, 448.0);
@@ -71,7 +66,7 @@ void fragment() {
 	vec3 p = rest;
 	float x = abs(p.x);
 	float side = p.x < 0.0 ? -1.0 : 1.0;
-	float top = face.y < 0.0 ? -1.0 : 1.0;
+	float top = 2.0 * upper_side() - 1.0;
 	vec2 flank = vec2(-side*p.z, -p.y);
 	vec2 uv = vec2(p.z, p.y);
 	vec3 paint = red.rgb;
@@ -101,7 +96,8 @@ void fragment() {
 			if (fine_detail) {
 				stencil(paint, DRIVER, flank + vec2(side*0.523, 0.132), 0.16);
 				stencil(paint, RADIO, vec2(p.z-0.38, p.x + step(0.0, p.y)), 0.513);
-				stencil(paint, PITS, vec2(p.z-0.888, -p.x*top), 0.323);
+				// One line on each shoulder, upright for the person on that side.
+				stencil(paint, PITS, vec2(-side*(p.z-0.905), x-0.040 + (1.0-crown)), 0.235);
 			}
 		} else {
 			paint = mix(paint, carbon.rgb, above(-p.z-0.338));
@@ -117,7 +113,10 @@ void fragment() {
 		float sweep = p.z + 0.157*x;
 		float tip = x - 1.183 + 0.32*(p.z-0.16);
 		float sill = sweep-0.548;
-		paint *= 1.0 - 0.46*above(sill+0.108);
+		float underside = 0.5 - 0.5*top;
+		// Ivory below and scarlet above: the pilot reads the attitude from the colour alone.
+		paint = mix(paint, IVORY, underside*above(p.z-0.052-0.015*x));
+		paint *= 1.0 - 0.46*above(sill+0.108)*(1.0-underside);
 		paint = mix(paint, IVORY, line(sill+0.058, 0.035));
 		tricolour(paint, sill+0.013, 0.007);
 		weave = max(above(sill), above(tip-0.067));
@@ -127,15 +126,15 @@ void fragment() {
 		paint = mix(paint, carbon.rgb, line(tip, 0.057)*checks(vec2(tip+0.009, p.z)/0.038));
 		seam = sill+0.127;
 		// Leave the underside servo apertures and the landing gear clear.
-		float underside = 0.5 - 0.5*top;
 		float inner = mix(0.343, 0.416, underside);
 		float outer = mix(0.779, 0.844, underside);
 		float width = mix(0.553, 0.439, underside);
-		stencil(paint, NUMBER, wing + vec2(inner, -0.195), mix(0.305, 0.246, underside));
+		vec3 ink = mix(vec3(1.0), red.rgb, underside);
+		print(paint, NUMBER, wing + vec2(mix(0.343, 0.350, underside), -0.205), mix(0.305, 0.380, underside), ink);
 		stencil(paint, BADGE, wing - vec2(inner, 0.195), mix(0.262, 0.221, underside));
-		stencil(paint, MARLBROKE, wing + vec2(outer, -0.148), width);
-		stencil(paint, TEAM, wing - vec2(outer, 0.155), width);
-		if (fine_detail) {
+		print(paint, MARLBROKE, wing + vec2(outer, -0.148), width, mix(vec3(1.0), IVORY, underside));
+		print(paint, TEAM, wing - vec2(outer, 0.155), width, ink);
+		if (fine_detail && top > 0.0) {
 			stencil(paint, TYRES, wing + vec2(0.647, -0.288), 0.206);
 			stencil(paint, DNF, wing + vec2(0.859, -0.277), 0.186);
 			stencil(paint, WATCH, wing - vec2(0.637, 0.276), 0.217);
@@ -144,6 +143,9 @@ void fragment() {
 	} else if (part == 2) {
 		uv = vec2(x, p.z);
 		float edge = x-0.477+0.24*(p.z-1.51);
+		float underside = 0.5 - 0.5*top;
+		paint = mix(paint, IVORY, underside);
+		vec3 ink = mix(vec3(1.0), red.rgb, underside);
 		weave = max(above(edge), above(p.z-1.633));
 		paint = mix(paint, carbon.rgb, weave);
 		tricolour(paint, edge+0.006, 0.009);
@@ -151,8 +153,8 @@ void fragment() {
 		stencil(paint, TYRES, vec2(p.x*top+0.271, p.z-1.432), 0.372);
 		stencil(paint, DNF, vec2(p.x*top-0.271, p.z-1.432), 0.372);
 		if (fine_detail) {
-			stencil(paint, PITS, vec2(p.x*top+0.275, p.z-1.571), 0.291);
-			stencil(paint, RADIO, vec2(p.x*top-0.275, p.z-1.571), 0.307);
+			print(paint, PITS, vec2(p.x*top+0.275, p.z-1.571), 0.291, ink);
+			print(paint, RADIO, vec2(p.x*top-0.275, p.z-1.571), 0.307, ink);
 		}
 	} else if (part == 3) {
 		float rim = p.y-0.487;
@@ -168,20 +170,35 @@ void fragment() {
 		weave = above(-skirt);
 		paint = mix(paint, carbon.rgb, weave);
 		paint = mix(paint, IVORY, line(skirt, 0.003));
-		stencil(paint, TYRES, flank + vec2(side*0.029, -0.237), 0.126);
+		// Only the outward face of each wheel pant carries the lettering.
+		stencil(paint, TYRES, flank + vec2(side*0.029, -0.237 + step(side*face.x, 0.0)), 0.126);
 	}
-	float rough = mix(0.222, 0.385, weave);
+	bool outer = outer_face(FRONT_FACING, NORMAL);
+	if (part == 2 || part == 3) { NORMAL = plate(NORMAL, VERTEX); }
+	float facing = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
+	weave *= 1.0 - smoothstep(0.01, 0.06, distance(paint, carbon.rgb)); // lettering and stripes cover the cloth
+	// Two-stage paint: seen at a slant, light crosses more of the tinted coat, so the red gets deeper.
+	float tinted = (1.0 - weave) * smoothstep(0.15, 0.6, paint.r - 1.6 * paint.g);
+	paint *= mix(vec3(1.0), mix(vec3(0.55, 0.3, 0.3), vec3(1.0), smoothstep(0.05, 0.8, facing)), tinted);
+	float rough = mix(0.18, 0.26, weave);
 	if (fine_detail) {
-		// Resolve the weave only in close views, before its threads alias.
-		float visible = 1.0 - smoothstep(0.001, 0.003, max(fwidth(uv.x), fwidth(uv.y)));
-		float twill = sin(1500.0*(uv.x+uv.y))*sin(790.0*(uv.x-uv.y))*weave*visible;
-		paint *= 1.0 + 0.26*twill - 0.24*line(seam, 0.0009);
-		rough += 0.065*twill;
+		// Turn the cloth on the belly, where the side projection would pull it into lines.
+		vec2 lay = part != 1 && part != 2 && abs(face.y) > 0.72 ? p.zx : uv;
+		vec3 tow = twill(lay, 0.0025) * weave;
+		paint *= (1.0 + 0.22 * tow.z) * (1.0 - 0.24 * line(seam, 0.0009));
+		rough += 0.05 * tow.z;
+		NORMAL = bend(NORMAL, VERTEX, on_screen(0.6 * tow.xy, lay));
 	}
 	ALBEDO = paint;
 	ROUGHNESS = rough;
 	METALLIC = 0.0;
-	SPECULAR = 0.48;
-	CLEARCOAT = 0.64 - 0.37*weave;
-	CLEARCOAT_ROUGHNESS = 0.18;
+	SPECULAR = mix(0.5, 0.62, weave);
+	CLEARCOAT = 1.0;
+	CLEARCOAT_ROUGHNESS = 0.05;
+	if (!outer) {
+		ALBEDO = inside();
+		ROUGHNESS = 0.9;
+		SPECULAR = 0.2;
+		CLEARCOAT = 0.0;
+	}
 }

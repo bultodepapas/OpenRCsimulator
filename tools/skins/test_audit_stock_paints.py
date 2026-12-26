@@ -26,6 +26,8 @@ class StockPaintAudit(unittest.TestCase):
             json.loads('{"base": {}, "base": {}}', object_pairs_hook=paints.unique_keys)
         for field, value, reason in [("same_as", "plane", "invalid same_as"),
                                      ("skins", [{"id": "p", "label": "P", "node_layer": "missing"}], "node layer"),
+                                     ("liveries", {"p": {"node_layer": "missing"}}, "liveries/p unknown node layer"),
+                                     ("liveries", {"p": {"materials": {"film": {"cull": "both"}}}}, "livery/p.*cull"),
                                      ("base", {"wing": {"roughness_texture": "res://a.png"}}, "Low mean"),
                                      ("base", {"prop": {"blur_tip_albedo": "#456"}}, "color"),
                                      ("base", {"glass": {"transparency": "solid"}}, "transparency"),

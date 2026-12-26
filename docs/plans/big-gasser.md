@@ -1,6 +1,6 @@
 # Big Gasser · Experimental 104-inch Extra 300
 
-One original 3D aerobat built around the owner's Extra 300 v19 artwork and a GP123-class gasoline twin turning a 28×10 two-blade propeller. It is a fictional installation with its own mass, controls, propeller tables, sound and smoke. It is not a manufacturer replica, and no GP123 performance is claimed. Track: AS-VF / BG-00…10.
+One original 3D aerobat built around the owner's Extra 300 v19 artwork and a GP123-class gasoline twin turning a 28×10 two-blade propeller. It is a fictional installation with its own mass, controls, propeller tables, sound and smoke. It is not a manufacturer replica, and no GP123 performance is claimed. Track: AS-VF / BG-00…15.
 
 **Status.** Flyable as **Big Gasser 123**, marked experimental in the [catalog](../../app/app_state/aircraft_catalog.gd). It holds a hover, arrests a torque roll in still air, flies knife edge at full power and spins in scripted tests. Real powered moments, loaded servo response, mass and inertia, sound, device performance and pilot acceptance are unmeasured.
 
@@ -185,5 +185,6 @@ Bound each card by time, input, envelope and height. A timeout, crash or failed 
 | BG-07 | Four model finishes, paints and [reduced contact preparation](../research/big-gasser/2026-12-16-flight-audit.md#bg-07--contact-preparation) |
 | BG-08 | Load-sensitive recorded engine, servo voice and throttle-linked show smoke |
 | BG-10 | Experimental Home entry and [God Test](../research/big-gasser/2026-12-16-realism.md#fly-the-candidate) |
+| BG-15 | [Audit and rework of the ten finishes](../research/big-gasser/BG-15/README.md). Player review and capture on a real GPU remain open |
 
 Tests: [installation](../../app/tests/test_big_gasser.gd) · [3D scenarios](../../research/big-gasser/check_3d.gd) · [rate moments](../../app/tests/test_tail_rate_moments.gd). [Research register](../research/big-gasser/2026-12-16-evidence.md) holds the remaining sources.

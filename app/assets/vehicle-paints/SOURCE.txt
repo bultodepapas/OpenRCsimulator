@@ -48,6 +48,13 @@ Stock vehicle paint textures
   Twin-cylinder silhouette reference only, no image assets copied:
   https://extremeflightrc.com/products/great-power-gp-123-twin-gas-engine
 
+- big-gasser-123/hot_rod.png, registration.png and markings.png: original flames,
+  lettering, stars and insignia. Reproduce with tools/skins/build_big_gasser_hot_rod.py,
+  build_big_gasser_registration.py and build_big_gasser_mustang.py, and verify with
+  --check in the pinned visual environment. Fonts are named in each generator (SIL OFL 1.1).
+  sunburst*, hot_rod, film, surface, propeller* and gp123 shaders are original.
+  No photograph or manufacturer artwork is used.
+
 - big-gasser-123/monza.png: Scuderia OpenRC, Monza 27. Reproduce with
   tools/skins/build_big_gasser_monza.py and verify with --check. Original
   shield, graphic details and racing number from our Fauxrari sheet.

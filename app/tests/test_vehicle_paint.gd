@@ -41,6 +41,7 @@ func _run() -> void:
 	_check_big_gasser_paint("monza", "monza.png")
 	_check_big_gasser_diamond("diamond")
 	_check_big_gasser_diamond("diamond_gp123")
+	_check_big_gasser_liveries()
 	var incomplete := Node3D.new()
 	check("Diamond needs a fixed propeller mount", not VehiclePaint.apply(incomplete, "big-gasser-123", "diamond_gp123").ok
 		and incomplete.get_child_count() == 0)
@@ -232,9 +233,62 @@ func _check_big_gasser_paint(skin: String, atlas: String) -> void:
 	var low := wing.get_active_material(0) as ShaderMaterial
 	check(skin + " at Low retains the insignia without fine detail", low != null
 		and low.get_shader_parameter("decals") == decals and not low.get_shader_parameter("fine_detail"))
+	var horn := plane.find_child("Cuerno_Elevador_mesh", true, false) as MeshInstance3D
+	check(skin + " moulds the control horns in dark nylon", _named_surface(horn, "Paleta_1cara").albedo_color.v < 0.2)
 	VehiclePaint.apply(plane, family)
-	check("Big Gasser factory film restored after " + skin, wing.get_active_material(0) == wing.mesh.surface_get_material(0))
+	check("Big Gasser default film returns after " + skin, _is_finish(wing, "sunburst.gdshader", 1))
 	plane.free()
+
+
+func _is_finish(node: MeshInstance3D, shader: String, part: int, slot := 0) -> bool:
+	var paint := node.get_active_material(slot) as ShaderMaterial
+	return paint != null and paint.shader.resource_path.get_file() == shader \
+		and paint.get_shader_parameter("part") == part and paint.get_shader_parameter("paint_to_model") is Transform3D \
+		and paint.get_meta(VehiclePaint.ORIGIN_META, null) == node.mesh.surface_get_material(slot)
+
+
+func _named_surface(node: MeshInstance3D, material: String) -> Material:
+	for slot in node.mesh.get_surface_count():
+		if node.mesh.surface_get_material(slot).resource_name == material:
+			return node.get_active_material(slot)
+	return null
+
+
+## The four delivered models get their film, glass and propeller from `liveries`; a player kit keeps the model's own.
+func _check_big_gasser_liveries() -> void:
+	var family := "big-gasser-123"
+	var shaders := {"base": "sunburst.gdshader", "hot_rod": "hot_rod.gdshader", "delirio": "", "transparent": "sunburst_clear.gdshader"}
+	var films := {"Film_Fuselaje": 0, "Film_Ala": 1, "Film_Estabilizador": 2, "Film_Deriva_Timon": 3}
+	for livery: String in shaders:
+		var plane: Node3D = AirplaneBuilder.build(family, NAN, {}, "" if livery == "base" else livery).root
+		var seen := {}
+		for node: MeshInstance3D in plane.find_children("*", "MeshInstance3D", true, false):
+			for slot in node.mesh.get_surface_count() if node.mesh != null else 0:
+				var film := node.mesh.surface_get_material(slot).resource_name
+				if not film in films: continue
+				seen[film] = true
+				check("%s finishes %s of %s" % [livery, film, node.name], _is_finish(node, shaders[livery], films[film], slot)
+					if shaders[livery] != "" else node.get_active_material(slot) == node.mesh.surface_get_material(slot))
+		check(livery + " has all four kinds of film", seen.size() == films.size())
+		var clear: Array = plane.find_children("*", "MeshInstance3D", true, false).filter(func(node: MeshInstance3D) -> bool:
+			return node.mesh != null and _named_surface(node, "Canopy_PETG_Claro") != null)
+		check(livery + " canopy draws one clean layer", clear.size() == 1
+			and (_named_surface(clear[0], "Canopy_PETG_Claro") as StandardMaterial3D).cull_mode == BaseMaterial3D.CULL_BACK)
+		var blades: Array = plane.find_children("*", "MeshInstance3D", true, false).filter(func(node: MeshInstance3D) -> bool:
+			return node.mesh != null and _named_surface(node, "Helice_Nylon_Carbono") is ShaderMaterial)
+		check(livery + " propeller has painted tips", blades.size() >= 1 and blades.all(func(node: MeshInstance3D) -> bool:
+			return (_named_surface(node, "Helice_Nylon_Carbono") as ShaderMaterial).get_shader_parameter("paint_to_pivot") is Projection))
+		plane.free()
+	var paths := VehiclePaint.resource_paths(family, "transparent")
+	check("a delivered livery preloads its own finish", paths.has("res://assets/vehicle-paints/big-gasser-123/transparent.tres")
+		and not paths.has("res://assets/vehicle-paints/big-gasser-123/sunburst.tres"))
+	# Player kits repaint the imported images, so nothing here may cover them.
+	var kit: Node3D = AirplaneBuilder.build(family).root
+	kit.remove_meta(VehiclePaint.LIVERY_META)
+	VehiclePaint.apply(kit, family)
+	var wing := kit.find_child("Film_Ala_L_mesh", true, false) as MeshInstance3D
+	check("a player kit starts from the imported film", wing.get_active_material(0) == wing.mesh.surface_get_material(0))
+	kit.free()
 
 
 func _check_big_gasser_diamond(skin: String) -> void:
@@ -259,6 +313,7 @@ func _check_big_gasser_diamond(skin: String) -> void:
 		and engine.position.is_equal_approx(hub) and not built.propeller.is_ancestor_of(engine))
 	check("Diamond needs a full rebuild for parked repaint", not VehiclePaint.can_repaint(plane, family, ""))
 	var shader := load(assets + ("diamond.gdshader" if VehiclePaint.detail_enabled() else "diamond_low.gdshader")) as Shader
+	var cast := load(assets + "gp123.gdshader") as Shader
 	var special := {"Helice_Nylon_Carbono": 4, "Canopy_PETG_Claro": 2, "Film_Ala": 1}
 	var finishes := {"GP123_Cast": true, "GP123_Machined": true, "GP123_Insulators": false}
 	var wheels := 0
@@ -273,7 +328,7 @@ func _check_big_gasser_diamond(skin: String) -> void:
 					and finishes.get(source.resource_name) == (source.metallic > 0.4))
 				finishes.erase(source.resource_name)
 				if metal:
-					check("GP123 keeps the stock finish", node.get_active_material(slot) == source)
+					check("GP123 keeps its colours under a brighter metal", paint != null and paint.shader == cast)
 					continue
 				check("experimental engine remains diamond", paint != null and paint.get_shader_parameter("part") == 3)
 			if node.name == "Capota_mesh":
@@ -287,19 +342,19 @@ func _check_big_gasser_diamond(skin: String) -> void:
 	var previous := SceneDetail._preference
 	var insert := plane.find_child("GP123", true, false) as MeshInstance3D
 	VehiclePaint.apply(plane, family, "diamond" if metal else "diamond_gp123")
-	check("switching Diamond variants changes only the finish on the same insert",
-		is_instance_valid(insert) and (insert.get_active_material(0) is ShaderMaterial) == metal)
+	check("switching Diamond variants changes only the finish on the same insert", is_instance_valid(insert)
+		and (insert.get_active_material(0) as ShaderMaterial).shader == (shader if metal else cast))
 	SceneDetail.set_preference("low")
 	VehiclePaint.apply(plane, family, skin)
 	SceneDetail.set_preference(previous)
 	var wing := plane.find_child("Film_Ala_L_mesh", true, false) as MeshInstance3D
 	var low := wing.get_active_material(0) as ShaderMaterial
 	check("Low retains one GP123 and simplifies facets", plane.find_children("GP123", "MeshInstance3D", true, false).size() == 1
-		and (insert.get_active_material(0) is StandardMaterial3D) == metal
+		and ((insert.get_active_material(0) as ShaderMaterial).shader == cast) == metal
 		and low != null and low.shader == load(assets + "diamond_low.gdshader") and not low.get_shader_parameter("fine_detail"))
 	VehiclePaint.apply(plane, family)
 	check("leaving Diamond removes the insert and restores film", not plane.has_node("DiamondGP123")
-		and wing.get_active_material(0) == wing.mesh.surface_get_material(0))
+		and _is_finish(wing, "sunburst.gdshader", 1))
 	plane.free()
 
 

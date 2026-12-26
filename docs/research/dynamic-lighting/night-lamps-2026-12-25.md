@@ -51,6 +51,21 @@ The intensity that each lens stands for, from its size, its brightness and the w
 - **The hard limit hides the rest.** On the floodlit runway a navigation lamp sits on its limit up to 181 m, and an outer flood up to 1,200 m. Under a full moon both do so beyond the field. Up to that distance a lamp does not get dimmer, and its size on screen is a fixed 2 to 4 pixels. Nothing tells near from far, or 10 cd from 6,000 cd.
 - A helicopter lamp is four times dimmer on screen than an airplane's, only because its author chose another limit.
 
+### What real lamps for models give
+
+*Added on 26 December.* uniLIGHT makes lamps for model aircraft and publishes lumens. Intensity is calculated: a head that spreads over more than 160° lies between an even half sphere (lm / 2π) and a flat emitter (lm / π).
+
+| Lamp | Light | Beam | Intensity |
+| --- | ---: | ---: | ---: |
+| [4 W navigation, red](https://lindinger.at/en/RC-ELECTRONICS/SOUND-LIGHTING/LED-Lighting/LED-Lights-and-Strips-Flight/UNILIGHT-4W-MINI-FLASH-8MM-SHORT-RED/9713229) | 50 lm | >160° | 8 to 16 cd |
+| [8 W navigation](https://lindinger.at/en/RC-ELECTRONICS/SOUND-LIGHTING/LED-Lighting/LED-Lights-and-Strips-Flight/UNILIGHT-10mm-Slim-Navigation-Light-4x2W-T-Fuse/9786966), red · green | 100 · 140 lm | >160° | 16 to 32 · 22 to 45 cd |
+| The same head in white, and the [white flash of a double head](https://lindinger.at/en/RC-ELECTRONICS/SOUND-LIGHTING/LED-Lighting/LED-Lights-and-Strips-Flight/UNILIGHT-8W-DOUBLE-LIGHT-8MM-RED-WHITE/9713195) | 190 · 130 lm | >160° | 30 to 60 · 21 to 41 cd |
+| [4 W spotlight with a lens](https://lindinger.at/en/RC-ELECTRONICS/SOUND-LIGHTING/LED-Lighting/LED-Lights-and-Strips-Flight/UNILIGHT-4W-SPOTLIGHT-WITH-LENS-600-WHITE/9708931) | 100 lm | 60° | 120 cd |
+
+- **Navigation: 10 cd is right,** as the lens is drawn today. The 60 cd of the lamp table is not a navigation lamp.
+- **Strobe: 60 cd is the top of this range,** and fits a bright flash.
+- **Landing light: 700 cd needs a narrow beam.** The 60° spotlight gives 120 cd. With the same light in a 15° beam it would be about 1,900 cd, less what the lens loses.
+
 ### A halo that carries the difference
 
 Glare in the eye and in a camera lens falls with about the third power of the angle. A halo's width therefore grows with the cube root of the light that arrives. Between 2 and 12 pixels, with a soft end:

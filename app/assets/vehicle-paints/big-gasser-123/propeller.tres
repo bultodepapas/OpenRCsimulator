@@ -1,0 +1,9 @@
+[gd_resource type="ShaderMaterial" load_steps=3 format=3]
+
+[ext_resource type="Shader" path="res://assets/vehicle-paints/big-gasser-123/propeller.gdshader" id="1"]
+[ext_resource type="Shader" path="res://assets/vehicle-paints/big-gasser-123/propeller_sweep.gdshader" id="2"]
+
+[resource]
+shader = ExtResource("1")
+metadata/paint_in_pivot = true
+metadata/rotor_fade = ExtResource("2")

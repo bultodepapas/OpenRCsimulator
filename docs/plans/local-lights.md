@@ -65,7 +65,7 @@ The [dynamic lighting plan](dynamic-lighting.md) owns scale and exposure. Lamp d
 - Repeat the [landing-light readings](../../app/tests/probe_landing_approach_hdr.gd): the [December values](../research/night-flight-lighting/landing-footprint-hdr-2026-12-12.json) predate the present exposure rule. Calibrate sky, field fixtures and landing spot together, with one neutral card and the pilot view, at noon, blue hour and night. Log light on minus light off, exposure and the 8-bit result for each source. Hold beam power, the paired-aperture budget and falloff fixed.
 - Require a visible turf signal at 5 m at night. Check near-footprint peak, p99 and newly clipped area. Rerun the seven [approach comparisons](../../app/tests/test_landing_approach_lighting.gd) on both renderers.
 - Light arriving at a surface, before exposure, must stay constant while exposure changes.
-- 700 cd is an estimate for a 3 W LED behind a 15° lens. It needs a documented peak and beam shape from a real RC lamp.
+- 700 cd is an estimate for a 3 W LED behind a 15° lens. It needs a documented peak and beam shape from a real RC lamp. [Published lumens](../research/dynamic-lighting/night-lamps-2026-12-25.md#what-real-lamps-for-models-give) support it for a narrow beam only: a 60° spotlight gives 120 cd.
 
 ### Lens and halo limits to replace
 

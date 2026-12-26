@@ -1,21 +1,12 @@
 shader_type spatial;
+render_mode cull_disabled;
+#include "res://assets/vehicle-paints/big-gasser-123/surface.gdshaderinc"
 
 // Blackbird, Big Gasser 123. Project onto each part in its unarticulated model frame.
-uniform mat4 paint_to_model;
-uniform int part = 0; // fuselage, wing, stabilizer, fin, cowl, wheel pants
-uniform bool fine_detail = true;
-uniform sampler2D decals : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
-uniform vec4 charcoal : source_color = vec4(0.131, 0.142, 0.158, 1.0);
-uniform vec4 carbon : source_color = vec4(0.072, 0.081, 0.095, 1.0);
-uniform vec4 red : source_color = vec4(0.75, 0.165, 0.145, 1.0);
-
-varying vec3 rest;
-varying vec3 face;
-
-void vertex() {
-	rest = (paint_to_model * vec4(VERTEX, 1.0)).xyz;
-	face = normalize(mat3(paint_to_model) * NORMAL);
-}
+uniform vec4 charcoal : source_color = vec4(0.182, 0.190, 0.208, 1.0);
+uniform vec4 carbon : source_color = vec4(0.150, 0.158, 0.172, 1.0);
+uniform vec4 red : source_color = vec4(0.66, 0.135, 0.11, 1.0);
+uniform vec4 bleached : source_color = vec4(0.330, 0.325, 0.318, 1.0);
 
 float line(float d, float half_width) {
 	float aa = max(0.0001, fwidth(d) * 0.55);
@@ -47,8 +38,9 @@ void fragment() {
 	float dark = 0.0;
 	float ribs = 0.0;
 	float hatch = 1.0;
+	float faded = 0.0;
 	float edge = 1.0;
-	float top = face.y < 0.0 ? -1.0 : 1.0;
+	float top = 2.0 * upper_side() - 1.0;
 	vec2 wing = vec2(p.x * top, p.z - 0.165);
 
 	if (part == 0 || part == 4) {
@@ -60,14 +52,13 @@ void fragment() {
 				+ 0.024 * clamp(p.z - 0.708, 0.0, 0.65);
 		edge = p.y - chine;
 		dark = 1.0 - smoothstep(-0.003, 0.001, edge);
-		trim = line(edge, 0.004) * line(p.z - 0.555, 0.884);
-		// Wrap the cowl seam, with a darker nose lip.
-		trim = max(trim, line(p.z + 0.164, 0.0045));
+		trim = line(edge, 0.0024) * line(p.z - 0.555, 0.884);
+		// A darker nose lip.
 		dark = max(dark, line(p.z + 0.358, 0.034));
 		if (fine_detail) {
 			float taper = 1.0 - 0.58 * clamp((p.z - 0.75) / 0.47, 0.0, 1.0);
 			float dorsal = chamfer(vec2(x / taper, p.z - 0.983), vec2(0.049, 0.233), 0.013);
-			trim = max(trim, line(dorsal, 0.0028) * step(0.179, p.y));
+			trim = max(trim, line(dorsal, 0.0016) * step(0.179, p.y));
 			hatch = chamfer(vec2(p.z + 0.058, p.y - 0.09), vec2(0.049, 0.029), 0.011);
 			float rail = line(edge + 0.012, 0.0011) * line(p.z - 0.92, 0.34);
 			trim = max(trim, max(0.65 * rail, 0.65 * line(hatch, 0.0014)));
@@ -79,16 +70,17 @@ void fragment() {
 		dark = 1.0 - smoothstep(-0.001, 0.001, edge);
 		panel_uv = vec2(x - 0.14, chord + 0.022);
 		size = vec2(0.122, 0.171);
+		// Heat and sun bleach the inner wing between the black edges. A thin red line keeps feet off it.
 		boundary = chamfer(vec2(x - 0.382, chord + 0.103 * x - 0.269), vec2(0.204, 0.171), 0.052);
-		trim = line(boundary, 0.0048);
+		float upper = 0.5 + 0.5 * top;
+		trim = line(boundary, 0.0021) * upper;
+		faded = (1.0 - dark) * upper * smoothstep(0.80, 0.70, x) * smoothstep(0.52, 0.44, chord + 0.12 * x);
 		float tip = x - 1.257 + 0.11 * (chord - 0.15);
-		trim = max(trim, line(tip, 0.0036));
+		trim = max(trim, line(tip, 0.0024));
 		dark = max(dark, smoothstep(0.001, 0.003, tip));
 		if (fine_detail) {
 			float visible = 1.0 - smoothstep(0.003, 0.007, fwidth(x));
-			float field = line(x - 0.69, 0.085) * line(chord - 0.202, 0.095);
-			ribs = sin(TAU * x / 0.013) * visible * field;
-			trim = max(trim, 0.65 * line(boundary + 0.013, 0.0012));
+			ribs = sin(TAU * x / 0.013) * visible * faded;
 			hatch = length(vec2(x - 0.304, chord - 0.188)) - 0.036;
 		}
 	} else if (part == 2) {
@@ -112,25 +104,39 @@ void fragment() {
 		trim = line(edge, 0.0035);
 	}
 
+	bool outer = outer_face(FRONT_FACING, NORMAL);
+	if (part == 2 || part == 3) { NORMAL = plate(NORMAL, VERTEX); }
 	vec2 tile = floor(panel_uv / size);
-	float panel = fract(dot(tile, vec2(0.412, 0.719))) - 0.5;
-	vec3 colour = mix(charcoal.rgb, carbon.rgb, 0.73 * dark) * (1.0 + 0.295 * panel);
-	float rough = 0.585 + 0.166 * panel + 0.067 * dark;
+	float panel = hash1(tile) - 0.5;
+	// Iron-ball paint: a dark blue-black binder full of iron. Heat turns single sheets brown or blue.
+	vec3 colour = mix(mix(charcoal.rgb, bleached.rgb, 0.8 * faded), carbon.rgb, 0.73 * dark) * (1.0 + 0.3 * panel);
+	colour *= mix(vec3(1.05, 1.0, 0.93), vec3(0.94, 1.0, 1.09), hash1(tile + 3.0));
+	float rough = 0.60 + 0.14 * panel + 0.05 * dark;
+	float sheen = 0.40;
 	if (fine_detail) {
 		vec2 seam = abs(mod(panel_uv + 0.5 * size, size) - 0.5 * size);
 		float joint = min(min(seam.x, seam.y), min(abs(hatch), abs(edge)));
 		float pixel = max(fwidth(panel_uv.x), fwidth(panel_uv.y));
-		vec2 pitch = size / round(size / 0.021);
+		vec2 pitch = size / round(size / 0.0125);
 		vec2 along = mod(panel_uv, pitch) - 0.5 * pitch;
 		float rivet = min(length(vec2(seam.x - 0.004, along.y)), length(vec2(seam.y - 0.004, along.x)));
-		float head = (1.0 - smoothstep(0.001, 0.002, rivet)) * (1.0 - smoothstep(0.002, 0.005, pixel));
-		float groove = line(joint, 0.00094);
-		float lip = line(joint - 0.002, 0.00068);
-		colour *= 1.0 - 0.54 * groove + 0.23 * lip + 0.32 * head + 0.084 * ribs;
-		rough += 0.1 * groove - 0.12 * head + 0.048 * ribs;
+		float head = (1.0 - smoothstep(0.0008, 0.0016, rivet)) * (1.0 - smoothstep(0.0007, 0.002, pixel));
+		float groove = line(joint, 0.0006);
+		// Rubbed paint beside the joints, and faint streaks along the airflow.
+		float wear = line(joint - 0.0024, 0.0018);
+		vec2 flow = part == 1 || part == 2 ? panel_uv.yx : panel_uv;
+		float streak = sin(flow.y * 97.0 + 1.7 * sin(flow.x * 7.0) + 5.0 * panel) * sin(flow.y * 41.0 + 2.0 * sin(flow.x * 4.3))
+				* (0.5 + 0.5 * sin(flow.x * 13.0 + 9.0 * panel)) * (1.0 - smoothstep(0.004, 0.012, pixel));
+		colour *= 1.0 - 0.5 * groove + 0.16 * wear + 0.2 * head + 0.07 * streak + 0.084 * ribs;
+		rough += 0.12 * groove - 0.05 * wear - 0.06 * head + 0.05 * streak + 0.048 * ribs;
+		vec2 at = panel_uv / size;
+		vec2 slope = 0.016 * vec2(panel, hash1(tile + 7.0) - 0.5) + vec2(0.005, 0.007) * sin(at * TAU + 3.0 * panel);
+		float height = -0.00012 * groove;
+		NORMAL = bend(NORMAL, VERTEX, on_screen(slope, panel_uv) + vec2(dFdx(height), dFdy(height)));
 	}
 	colour = mix(colour, red.rgb, trim);
-	rough = mix(rough, 0.49, trim);
+	rough = mix(rough, 0.5, trim);
+	sheen = mix(sheen, 0.5, trim);
 
 	vec4 roundel = vec4(0.0, 240.0, 448.0, 272.0);
 	if (part == 0) {
@@ -156,5 +162,10 @@ void fragment() {
 	ALBEDO = colour;
 	ROUGHNESS = rough;
 	METALLIC = 0.0;
-	SPECULAR = 0.34;
+	SPECULAR = sheen;
+	if (!outer) {
+		ALBEDO = inside();
+		ROUGHNESS = 0.9;
+		SPECULAR = 0.2;
+	}
 }

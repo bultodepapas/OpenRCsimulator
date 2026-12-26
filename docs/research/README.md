@@ -227,6 +227,8 @@ add 115 pinned primary files, reusable-component spikes and player help drafts. 
 [update system plan](../plans/github-updates.md) owns implementation; no installed
 updater, delta savings or native recovery is claimed.
 
+[DT-INS-05, 2026-12-26](desktop-delivery-investigations/DT-INS-05/README.md) checks SignPath Foundation eligibility for Windows, with comparable games and a draft inquiry about bundled assets and signing scope.
+
 [DT-INS-22, 2026-12-20](desktop-delivery-investigations/DT-INS-22/README.md) records a Universal DMG trial, installed reference identity and the local Gatekeeper rejection on an M1.
 
 [DT-INS-00, 2026-12-16](desktop-delivery-investigations/DT-INS-00/README.md) measures the v0.6.6 package
@@ -296,6 +298,8 @@ The [two-variant integration plan](../plans/ugly-stik-two-variants.md) preserves
 Start with the [current model guide and remaining acceptance](../UGLY-STIK-PLAN.md) and [authoring/capture pipeline](../../assets/aircraft/ugly-stik-60/README.md). Dated evidence includes the [source and local-reference map](ugly-stik-resources.md), [model investigations](ugly-stik-investigations/README.md), [v4 delivery](ugly-stik-model-v4.md), [engine v5](ugly-stik-engine-v5.md) and [US-V09…12 finish/feedback passes](ugly-stik-finish-v6.md). Visual and authoring work is indexed under [visual investigations](ugly-stik-visual-investigations/README.md) and [tooling investigations](ugly-stik-tooling-investigations/README.md).
 
 ### Extra 300S
+
+The [BG-15 finish audit](big-gasser/BG-15/README.md) records the defects, repairs and checks of the Big Gasser's stock paints.
 
 The experimental **Big Gasser 123** has a [flight and God Test guide](big-gasser/2026-12-16-realism.md), [research register](big-gasser/2026-12-16-evidence.md), [delivery and Blender audit](big-gasser/2026-12-16-delivery.md), [first engineering flight](big-gasser/2026-12-16-flight.md) and [integration plan](../plans/big-gasser.md).
 

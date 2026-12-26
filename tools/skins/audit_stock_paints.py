@@ -88,6 +88,11 @@ def check_maps(finish, assets):
             raise ValueError(f"{high} must increase resolution while preserving aspect ratio and channels of {compact}")
 
 
+def check_node_layer(finish, parent, where):
+    if "node_layer" in finish and "nodes" not in parent.get("layers", {}).get(finish["node_layer"], {}):
+        raise ValueError(f"{where} unknown node layer")
+
+
 def rules(registry):
     """Keep authored layers separate. Godot alone merges them for a built model."""
     if registry["format"] != "openrc-vehicle-paints-v1" or registry["version"] != 1:
@@ -102,14 +107,16 @@ def rules(registry):
                   ("factory", {}, entry.get("default_nodes", {}))]
         for name, layer in layers.items():
             groups.append(("layer/" + name, layer.get("materials", {}), layer.get("nodes", {})))
+        for name, finish in entry.get("liveries", {}).items():
+            check_node_layer(finish, vehicles[parent], f"{family}/liveries/{name}")
+            groups.append(("livery/" + name, finish.get("materials", {}), finish.get("nodes", {})))
         seen = set()
         for skin in entry["skins"]:
             name = skin["id"]
             if not name or name in seen or not skin["label"].strip():
                 raise ValueError(f"{family} invalid skin {name!r}")
             seen.add(name)
-            if "node_layer" in skin and "nodes" not in vehicles[parent].get("layers", {}).get(skin["node_layer"], {}):
-                raise ValueError(f"{family}/{name} unknown node layer")
+            check_node_layer(skin, vehicles[parent], f"{family}/{name}")
             groups.append(("skin/" + name, skin.get("materials", {}), skin.get("nodes", {})))
         for group, materials, nodes in groups:
             for node, bindings in [(None, materials), *nodes.items()]:
