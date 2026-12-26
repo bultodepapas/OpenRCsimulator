@@ -14454,3 +14454,12 @@ msgstr "Bocanadas"
 
 msgid "Press %s in flight, or the smoke control of your radio or gamepad."
 msgstr "Pulsa %s en vuelo, o el control de humo de tu emisora o mando."
+
+msgid "Gyro: off"
+msgstr "Giróscopo: apagado"
+
+msgid "Gyro: on"
+msgstr "Giróscopo: activado"
+
+msgid "Damps swings and gusts like the receiver gyro of the real airplane. It does not level the wings."
+msgstr "Amortigua oscilaciones y ráfagas como el giróscopo del receptor del avión real. No nivela las alas."

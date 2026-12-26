@@ -57,6 +57,7 @@ var companions_button: Button
 var overlays_button: Button
 var radio_appearance_button: Button
 var rates_picker: OptionButton
+var gyro_picker: OptionButton
 var active_alerts_button: Button
 var end_button: Button
 var help_button: Button
@@ -257,6 +258,17 @@ func _init(can_end := true, trial_mode := false) -> void:
 	rates_picker.item_selected.connect(_on_rates_selected)
 	Widgets.fit_option_popup(rates_picker)
 	session_options_container.add_child(rates_picker)
+	gyro_picker = OptionButton.new()
+	gyro_picker.name = "Gyro"
+	gyro_picker.visible = false
+	gyro_picker.custom_minimum_size.y = 40
+	gyro_picker.fit_to_longest_item = false
+	gyro_picker.add_item("Gyro: off")
+	gyro_picker.add_item("Gyro: on")
+	gyro_picker.tooltip_text = "Damps swings and gusts like the receiver gyro of the real airplane. It does not level the wings."
+	gyro_picker.item_selected.connect(_on_gyro_selected)
+	Widgets.fit_option_popup(gyro_picker)
+	session_options_container.add_child(gyro_picker)
 	overlays_button = _button("Flight overlays", "QuietButton", "Overlays") # HUD-06; hidden when the flight has none
 	overlays_button.pressed.connect(func() -> void: overlays_requested.emit(overlays_button))
 	overlays_button.visible = false
@@ -582,6 +594,7 @@ func _refresh_controller_status() -> void:
 	status_label.text = status_text(_session)
 	status_label.visible = not status_label.text.is_empty()
 	_refresh_rates()
+	_refresh_gyro()
 	_refresh_controller_value()
 	_refresh_controller_recovery()
 
@@ -599,6 +612,29 @@ func _refresh_rates() -> void:
 			rates_picker.get_popup().hide()
 		if had_focus:
 			get_node("Screen").ensure_focus()
+
+
+## Only airplanes whose receiver has a gyro show the row (input/receiver_gyro.gd).
+func _refresh_gyro() -> void:
+	var had_focus := gyro_picker.has_focus()
+	gyro_picker.visible = _session.has_method("gyro_available") and _session.gyro_available()
+	if gyro_picker.visible:
+		var index := int(_session.gyro_enabled)
+		if index != gyro_picker.selected:
+			gyro_picker.select(index)
+	else:
+		if gyro_picker.get_popup().visible:
+			gyro_picker.get_popup().hide()
+		if had_focus:
+			get_node("Screen").ensure_focus()
+
+
+func _on_gyro_selected(index: int) -> void:
+	if not is_instance_valid(_session) or not _menu_active():
+		return
+	if gyro_picker.visible:
+		_session.gyro_enabled = index == 1
+	_refresh_gyro()
 
 
 func _on_rates_selected(index: int) -> void:
