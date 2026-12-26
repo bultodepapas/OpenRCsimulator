@@ -123,6 +123,17 @@ def private_package(executable: Path, destination: Path) -> Path:
     return private_executable
 
 
+def unlink_fixture_aliases(executable: Path, output: Path) -> None:
+    """Release only hard links made by private_package, keeping all diagnostic output."""
+    for package in output.glob("*-package"):
+        if not package.is_dir() or package.is_symlink():
+            continue
+        for source in executable.parent.iterdir():
+            alias = package / source.name
+            if source.is_file() and alias.is_file() and alias.samefile(source):
+                alias.unlink()
+
+
 def missing_binary_package(executable: Path, destination: Path) -> Path:
     private_executable = private_package(executable, destination)
     (destination / "native/kernel" / LIBRARY).unlink()
@@ -370,6 +381,8 @@ def main() -> None:
     executable = parser.add_mutually_exclusive_group()
     executable.add_argument("--godot", type=Path, help="pinned Godot executable; defaults to app/get-godot.sh")
     executable.add_argument("--release-executable", type=Path, help="actual exported executable with native/ sidecars")
+    parser.add_argument("--unlink-fixture-aliases", action="store_true",
+                        help="release private hard links after successful package checks for installer verification")
     parser.add_argument("--project", type=Path, default=ROOT / "app", help="imported app with installed native stage")
     parser.add_argument("--out", type=Path, help="new output directory (default: a unique directory under tmp/)")
     args = parser.parse_args()
@@ -396,6 +409,8 @@ def main() -> None:
         os.environ["APPDATA"] = str(output / "data")
     print(f"NK3 default-route evidence: {output}", flush=True)
     check(engine, project, output)
+    if args.release_executable and args.unlink_fixture_aliases:
+        unlink_fixture_aliases(engine, output)
 
 
 if __name__ == "__main__":

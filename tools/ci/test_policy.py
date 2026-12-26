@@ -528,6 +528,15 @@ class PolicyTests(unittest.TestCase):
         for mode in ("stage", "lifecycle", "replay", "helicopter", "helicopter-radio"):
             self.assertIn(mode, gate)
         self.assertIn("NK3_DEFAULT_ROUTE verdict=pass", gate)
+        self.assertIn("--unlink-fixture-aliases", gate)
+        steps = ['qualify "$(cygpath', "windows/build.py", "windows/smoke.py install",
+                 'qualify "$exe"', "windows/smoke.py remove", "windows_release.py record",
+                 "name: windows-setup-"]
+        self.assertEqual([gate.index(step) for step in steps], sorted(gate.index(step) for step in steps))
+        publisher = jobs["release"]
+        self.assertLess(publisher.index("windows_release.py stage"), publisher.index("release/publish.py"))
+        self.assertIn("needs.native-kernel-windows-package.outputs.attempt", publisher)
+        self.assertEqual(publisher.count('--expected-record-sha256 "$SETUP_RECORD_SHA256"'), 2)
         for name in ("required", "release"):
             needs = re.search(r"(?m)^    needs: \[([^\]]+)\]$", jobs[name])
             listed = [item.strip() for item in needs.group(1).split(",")]

@@ -1,4 +1,5 @@
 """Windows release ordering, compiler and inventory contracts."""
+import importlib.util
 from pathlib import Path
 import tempfile
 import unittest
@@ -12,6 +13,28 @@ else:
 
 
 class BuildTest(unittest.TestCase):
+    def test_native_fallback_fixtures_release_only_their_own_links(self):
+        probe = build.HERE.parents[2] / "research/native-kernel/test_default_route.py"
+        spec = importlib.util.spec_from_file_location("default_route", probe)
+        route = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(route)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            archive = root / "portable.zip"
+            test_payload.write_fixture(archive)
+            tree = root / "game"
+            payload.extract(archive, tree)
+            exe = tree / build.manifest.WINDOWS_EXECUTABLE
+            private = route.private_package(exe, root / "fallback-package")
+            if not private.samefile(exe):
+                self.skipTest("filesystem uses copies instead of hard links")
+            with self.assertRaisesRegex(ValueError, "unsafe game file"):
+                payload.verify(archive, tree)
+            route.unlink_fixture_aliases(exe, root)
+            self.assertFalse(private.exists())
+            self.assertTrue((private.parent / payload.RECEIPT).is_file())
+            payload.verify(archive, tree)
+
     def test_release_order_matches_game(self):
         tags = ["v0.9.9", "v0.10.0-2", "v0.10.0-10", "v0.10.0-alpha.2", "v0.10.0-alpha.10",
                 "v0.10.0-beta", "v0.10.0-rc7", "v0.10.0-rc10", "v0.10.0", "v0.10.1-rc1", "v1.0.0"]

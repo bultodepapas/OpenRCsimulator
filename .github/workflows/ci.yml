@@ -1573,7 +1573,7 @@ jobs:
                 --out-dir "$evidence/checks" --label "nk4-package-$mode" "${markers[@]}" -- \
                 "$exe" --headless --audio-driver Dummy -- --quick-flight "--native-qualification=$mode"
             done
-            python research/native-kernel/test_default_route.py --release-executable "$exe" \
+            python research/native-kernel/test_default_route.py --release-executable "$exe" --unlink-fixture-aliases \
               --out "$evidence/default-route" 2>&1 | tee "$evidence/default-route.log"
             grep -q "NK3_DEFAULT_ROUTE verdict=pass" "$evidence/default-route.log"
           }
