@@ -1,0 +1,68 @@
+{
+  "es": {
+    "setup": "Instalar o actualizar",
+    "portable": "ZIP portátil",
+    "instructions": "En Windows, elige una sola descarga. Cierra el simulador y ejecuta el instalador sin firma o extrae el ZIP en una carpeta nueva. El juego ocupa {size} además de la descarga.",
+    "verify": "Verificar SHA-256"
+  },
+  "en": {
+    "setup": "Install or update",
+    "portable": "Portable ZIP",
+    "instructions": "On Windows, choose one download. Close the simulator and run the unsigned installer or extract the ZIP into a new folder. Allow {size} for the game in addition to the download.",
+    "verify": "Check SHA-256"
+  },
+  "pt": {
+    "setup": "Instalar ou atualizar",
+    "portable": "ZIP portátil",
+    "instructions": "No Windows, escolha um único download. Feche o simulador e execute o instalador sem assinatura ou extraia o ZIP em uma pasta nova. Reserve {size} para o jogo além do download.",
+    "verify": "Verificar SHA-256"
+  },
+  "zh-Hans": {
+    "setup": "安装或更新",
+    "portable": "便携版 ZIP",
+    "instructions": "Windows 用户只需下载一个文件。关闭模拟器后，运行未签名的安装程序，或将 ZIP 解压到新文件夹。除下载文件外，游戏还需 {size} 空间。",
+    "verify": "验证 SHA-256"
+  },
+  "de": {
+    "setup": "Installieren oder aktualisieren",
+    "portable": "Portables ZIP",
+    "instructions": "Lade für Windows nur eine Datei herunter. Schließe den Simulator und starte das unsignierte Installationsprogramm oder entpacke die ZIP-Datei in einen neuen Ordner. Das Spiel benötigt zusätzlich zum Download {size}.",
+    "verify": "SHA-256 prüfen"
+  },
+  "ru": {
+    "setup": "Установка или обновление",
+    "portable": "Переносимый ZIP",
+    "instructions": "Для Windows скачайте один файл. Закройте симулятор и запустите установщик без цифровой подписи или распакуйте ZIP в новую папку. Помимо скачанного файла, для игры потребуется {size}.",
+    "verify": "Проверить SHA-256"
+  },
+  "fr": {
+    "setup": "Installer ou mettre à jour",
+    "portable": "ZIP portable",
+    "instructions": "Sous Windows, téléchargez un seul fichier. Fermez le simulateur et lancez le programme d’installation non signé ou décompressez le ZIP dans un nouveau dossier. Prévoyez {size} pour le jeu en plus du téléchargement.",
+    "verify": "Vérifier le SHA-256"
+  },
+  "it": {
+    "setup": "Installa o aggiorna",
+    "portable": "ZIP portatile",
+    "instructions": "Per Windows scarica un solo file. Chiudi il simulatore e avvia il programma di installazione senza firma o estrai lo ZIP in una nuova cartella. Oltre al download, servono {size} per il gioco.",
+    "verify": "Verifica SHA-256"
+  },
+  "ja": {
+    "setup": "インストールまたは更新",
+    "portable": "ポータブル版 ZIP",
+    "instructions": "Windows ではどちらか一方をダウンロードしてください。シミュレーターを閉じ、署名のないインストーラーを実行するか、ZIP を新しいフォルダーに展開します。ダウンロードのほかにゲーム用に {size} 必要です。",
+    "verify": "SHA-256 を確認"
+  },
+  "ko": {
+    "setup": "설치 또는 업데이트",
+    "portable": "포터블 ZIP",
+    "instructions": "Windows에서는 한 파일만 다운로드하세요. 시뮬레이터를 닫고 서명되지 않은 설치 프로그램을 실행하거나 새 폴더에 ZIP 압축을 푸세요. 다운로드 외에 게임에 {size}의 공간이 필요합니다.",
+    "verify": "SHA-256 확인"
+  },
+  "ar": {
+    "setup": "تثبيت أو تحديث",
+    "portable": "ملف ZIP محمول",
+    "instructions": "على Windows، نزّل ملفًا واحدًا فقط. أغلق المحاكي وشغّل برنامج التثبيت غير الموقّع أو فك ضغط ملف ZIP في مجلد جديد. تحتاج اللعبة إلى {size} إضافية إلى جانب التنزيل.",
+    "verify": "التحقق من SHA-256"
+  }
+}

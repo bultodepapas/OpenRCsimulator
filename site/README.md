@@ -68,6 +68,24 @@ From the repository root: `python -m http.server 4173 --bind 127.0.0.1 --directo
 
 Regenerate images with Pillow 12.3.0 and `python site/prepare_assets.py`. Edit Spanish body copy in `index.html`, English copy in `content.js`, and the nine additional dictionaries in `locales/{pt,zh-Hans,de,ru,fr,it,ja,ko,ar}.json`, then run `python3 site/build_locales.py`. Never hand-edit the ten translated HTML pages or `sitemap.xml`. The generator also refreshes the language menu, alternate links, initial aircraft labels and embedded runtime dictionary in `index.html`. Update platform download links, version, checksums and sizes together after a release. In `index.html`, update the numeric JSON-LD `softwareVersion` and visible hero version as well as the `v`-prefixed links and translated copy. Keep source-state claims separate from release contents and preserve experimental labels.
 
+### Windows downloads
+
+After [verifying the published release](../tools/release/README.md#finish-the-delivery), update the page version, portable ZIP URLs, checksum link and translated copy as above. Import the fresh public files using the tag, commit and producing workflow run ID from the release record.
+
+```sh
+python3 site/build_locales.py --release-directory "$DOWNLOADS" \
+  --expected-tag "$TAG" --expected-commit "$COMMIT" --expected-run-id "$RUN_ID"
+python3 site/build_locales.py --check
+python3 site/test_locales.py
+node --test site/test_downloads.cjs
+```
+
+The importer verifies the complete download set again. A v3 release supplies both Windows buttons. The cards show download sizes in decimal MB rounded up. The game size comes from the expanded ZIP and excludes temporary files, installer overhead and the previous game. A v2 release clears Setup. Keep the generated `windows-download.json` with the page sources so future rebuilds retain that choice. Set it to `null` and regenerate to withdraw the installer link. Translate Windows instructions in `locales/windows.json`.
+
+The Windows ZIP keeps `?download=windows&release=TAG#download`. Use `?download=windows-setup&release=TAG#download` for an explicit installer request. The latter requires a matching version on both Windows links. Old cached pages without Setup leave the choice to the visitor. Both buttons link directly to GitHub with scripts disabled. Check English and Spanish at 1920×1080, confirm one download per request, and check all published sizes and links.
+
+### Shared assets and publication
+
 Shared copy, catalogue data and English metadata live in `content.js`; Spanish/English interactive messages live in `locales/runtime.json`. Additional language dictionaries include body copy, metadata, aircraft descriptions, alternative text and interactive messages; theme behavior lives in `details.js`, presentation in `details.css`, and the orbit renderer in `viewer.js`. `main.js` owns catalogue/field selection and preserves section fragments in every language link. Keep all translations in sync with `data-i18n`, including dynamic viewer labels.
 
 WEB-03 presentation lives in `cinema.css`, bounded page/film motion in `cinema.js`, and optional geometry inspection in `inspector.js`. The native modal supports Escape, focus restoration, camera presets, keyboard orbit and explicit zoom. Portrait camera framing differs from landscape framing. Changing aircraft cancels obsolete loads; loading failures preserve access to the existing turntable.
@@ -96,8 +114,8 @@ Remaining work (WEB-17…23: property hygiene, production-only collection, conse
 
 **Download integrity (WEB-20).**
 
-- `downloads.js` sends at most one `download_request` per platform and release per page load.
-- On phones and tablets, a README `?download=` link does not start a desktop ZIP. It shows a localized explanation and a *Share link* button. *Copy link* is used without the Web Share API, or when sharing fails for a reason other than cancelling.
+- `downloads.js` sends at most one `download_request` per target and release per page load. Windows uses `windows` for the ZIP and `windows-setup` for Setup.
+- On phones and tablets, a README `?download=` link does not start a desktop download. It shows a localized explanation and a *Share link* button. *Copy link* is used without the Web Share API, or when sharing fails for a reason other than cancelling.
   - It sends `download_handoff` with `handoff_action` set to `shown` (once per history entry), `shared` or `copied` (each once per page).
   - The shared URL keeps `download` and `release`, drops `utm_*` and ad-click IDs, and adds `utm_source=handoff&utm_medium=share`.
   - The explanation is plain text. A separate empty `role=status` span announces *Link copied*.

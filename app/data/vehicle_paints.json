@@ -4279,8 +4279,256 @@
 		},
 		"sebart-avanti-s-a200-p100rx": {
 			"default_label": "",
-			"base": {},
+			"base": {
+				"canopy_glass": {
+					"cull": "back"
+				},
+				"thrust_tube_gold": {
+					"albedo": "#8f8d8a",
+					"metallic": 0.78,
+					"roughness": 0.38
+				},
+				"mk_ply": {
+					"albedo": "#4a4d50",
+					"metallic": 0.0,
+					"roughness": 0.62
+				},
+				"paint_fuselage": {
+					"emission_texture": null
+				},
+				"paint_wing": {
+					"emission_texture": null
+				},
+				"paint_doors_ala": {
+					"emission_texture": null
+				},
+				"paint_stab": {
+					"emission_texture": null
+				},
+				"paint_fin": {
+					"emission_texture": null
+				},
+				"paint_trim_carbono": {
+					"emission_texture": null
+				}
+			},
+			"base_nodes": {
+				"vertical_tail_fixed": {
+					"metal": {
+						"albedo": "#565b61",
+						"metallic": 0.6,
+						"roughness": 0.42
+					}
+				},
+				"horizontal_tail_fixed": {
+					"metal": {
+						"albedo": "#565b61",
+						"metallic": 0.6,
+						"roughness": 0.42
+					}
+				}
+			},
+			"default_nodes": {
+				"*": {
+					"paint_fuselage": {
+						"clearcoat": 1.0,
+						"clearcoat_roughness": 0.06
+					},
+					"paint_wing": {
+						"clearcoat": 1.0,
+						"clearcoat_roughness": 0.06
+					},
+					"paint_doors_ala": {
+						"clearcoat": 1.0,
+						"clearcoat_roughness": 0.06
+					},
+					"paint_stab": {
+						"clearcoat": 1.0,
+						"clearcoat_roughness": 0.06
+					},
+					"paint_fin": {
+						"clearcoat": 1.0,
+						"clearcoat_roughness": 0.06
+					},
+					"paint_trim_carbono": {
+						"clearcoat": 1.0,
+						"clearcoat_roughness": 0.06
+					},
+					"paint_doors": {
+						"clearcoat": 1.0,
+						"clearcoat_roughness": 0.06
+					},
+					"paint_fence": {
+						"clearcoat": 1.0,
+						"clearcoat_roughness": 0.06
+					},
+					"paint_fence_lower": {
+						"clearcoat": 1.0,
+						"clearcoat_roughness": 0.06
+					},
+					"paint_fillets": {
+						"clearcoat": 1.0,
+						"clearcoat_roughness": 0.06
+					}
+				}
+			},
 			"skins": [
+				{
+					"id": "avanti_clasico",
+					"label": "Avanti Clásico",
+					"node_lod_bias": {
+						"fuselage_core": 16.0,
+						"vertical_tail_fixed": 16.0
+					},
+					"materials": {
+						"paint_fuselage": {
+							"albedo": "#ffffff",
+							"albedo_texture": "res://assets/vehicle-paints/avanti-s-a200/avanti_clasico_fuselage.jpg",
+							"emission_texture": null,
+							"metallic": 1.0,
+							"metallic_texture": "res://assets/vehicle-paints/avanti-s-a200/avanti_clasico_fuselage_metallic.png",
+							"specular": 0.5,
+							"roughness": 1.0,
+							"roughness_texture": "res://assets/vehicle-paints/avanti-s-a200/avanti_clasico_fuselage_roughness.jpg",
+							"normal_texture": "res://assets/vehicle-paints/avanti-s-a200/avanti_clasico_fuselage_normal.png",
+							"normal_scale": 1.0,
+							"clearcoat": 1.0,
+							"clearcoat_roughness": 0.04
+						},
+						"paint_wing": {
+							"albedo": "#ffffff",
+							"albedo_texture": "res://assets/vehicle-paints/avanti-s-a200/avanti_clasico_wing.jpg",
+							"emission_texture": null,
+							"metallic": 1.0,
+							"metallic_texture": "res://assets/vehicle-paints/avanti-s-a200/avanti_clasico_wing_metallic.png",
+							"specular": 0.5,
+							"roughness": 1.0,
+							"roughness_texture": "res://assets/vehicle-paints/avanti-s-a200/avanti_clasico_wing_roughness.jpg",
+							"normal_texture": "res://assets/vehicle-paints/avanti-s-a200/avanti_clasico_wing_normal.png",
+							"normal_scale": 1.0,
+							"clearcoat": 1.0,
+							"clearcoat_roughness": 0.04
+						},
+						"paint_doors_ala": {
+							"albedo": "#ffffff",
+							"albedo_texture": "res://assets/vehicle-paints/avanti-s-a200/avanti_clasico_doors.jpg",
+							"emission_texture": null,
+							"metallic": 1.0,
+							"metallic_texture": "res://assets/vehicle-paints/avanti-s-a200/avanti_clasico_doors_metallic.png",
+							"specular": 0.5,
+							"roughness": 1.0,
+							"roughness_texture": "res://assets/vehicle-paints/avanti-s-a200/avanti_clasico_doors_roughness.jpg",
+							"normal_texture": "res://assets/vehicle-paints/avanti-s-a200/avanti_clasico_doors_normal.png",
+							"normal_scale": 1.0,
+							"clearcoat": 1.0,
+							"clearcoat_roughness": 0.04
+						},
+						"paint_stab": {
+							"albedo": "#ffffff",
+							"albedo_texture": "res://assets/vehicle-paints/avanti-s-a200/avanti_clasico_stab.jpg",
+							"emission_texture": null,
+							"metallic": 1.0,
+							"metallic_texture": "res://assets/vehicle-paints/avanti-s-a200/avanti_clasico_stab_metallic.png",
+							"specular": 0.5,
+							"roughness": 1.0,
+							"roughness_texture": "res://assets/vehicle-paints/avanti-s-a200/avanti_clasico_stab_roughness.jpg",
+							"normal_texture": "res://assets/vehicle-paints/avanti-s-a200/avanti_clasico_stab_normal.png",
+							"normal_scale": 1.0,
+							"clearcoat": 1.0,
+							"clearcoat_roughness": 0.04
+						},
+						"paint_fin": {
+							"albedo": "#ffffff",
+							"albedo_texture": "res://assets/vehicle-paints/avanti-s-a200/avanti_clasico_fin.jpg",
+							"emission_texture": null,
+							"metallic": 1.0,
+							"metallic_texture": "res://assets/vehicle-paints/avanti-s-a200/avanti_clasico_fin_metallic.png",
+							"specular": 0.5,
+							"roughness": 1.0,
+							"roughness_texture": "res://assets/vehicle-paints/avanti-s-a200/avanti_clasico_fin_roughness.jpg",
+							"normal_texture": "res://assets/vehicle-paints/avanti-s-a200/avanti_clasico_fin_normal.png",
+							"normal_scale": 1.0,
+							"clearcoat": 1.0,
+							"clearcoat_roughness": 0.04
+						},
+						"paint_doors": {
+							"albedo": "#c8a968",
+							"metallic": 0.5,
+							"roughness": 0.3,
+							"clearcoat": 0.9,
+							"clearcoat_roughness": 0.05
+						},
+						"paint_fence": {
+							"albedo": "#f1f2ee",
+							"metallic": 0,
+							"roughness": 0.2,
+							"clearcoat": 0.9,
+							"clearcoat_roughness": 0.05
+						},
+						"paint_fence_lower": {
+							"albedo": "#f1f2ee",
+							"metallic": 0,
+							"roughness": 0.2,
+							"clearcoat": 0.9,
+							"clearcoat_roughness": 0.05
+						},
+						"paint_fillets": {
+							"albedo": "#1b4596",
+							"metallic": 0,
+							"roughness": 0.2,
+							"clearcoat": 0.9,
+							"clearcoat_roughness": 0.05
+						},
+						"paint_trim_carbono": {
+							"albedo": "#f1f2ee",
+							"metallic": 0,
+							"roughness": 0.2,
+							"clearcoat": 0.9,
+							"clearcoat_roughness": 0.05,
+							"albedo_texture": null,
+							"emission_texture": null
+						},
+						"mk_ply": {
+							"albedo": "#c9ccd0",
+							"metallic": 0.0,
+							"roughness": 0.5
+						},
+						"metal": {
+							"albedo": "#b9bec4",
+							"metallic": 0.8,
+							"roughness": 0.28
+						},
+						"canopy_glass": {
+							"transparency": "depth_prepass",
+							"albedo": "#6fa3b838",
+							"metallic": 0.0,
+							"roughness": 0.03,
+							"specular": 0.6,
+							"clearcoat": 1.0,
+							"clearcoat_roughness": 0.02
+						},
+						"cockpit_tub_grey": {
+							"albedo": "#3c4148",
+							"metallic": 0.0,
+							"roughness": 0.6
+						},
+						"seat_tan": {
+							"albedo": "#23262b",
+							"metallic": 0.0,
+							"roughness": 0.6
+						},
+						"seat_cushion": {
+							"albedo": "#a3202a",
+							"metallic": 0.0,
+							"roughness": 0.75
+						},
+						"glare_shield_black": {
+							"albedo": "#17191c",
+							"metallic": 0.0,
+							"roughness": 0.85
+						}
+					}
+				},
 				{
 					"id": "verde_neon_carbono",
 					"label": "Verde Neón Carbono",
@@ -4336,11 +4584,11 @@
 							"roughness_texture": "res://assets/vehicle-paints/avanti-s-a200/verde_neon_carbono_fin_roughness.png"
 						},
 						"paint_doors": {
-							"albedo": "#f2f5f7",
-							"metallic": 0.0,
+							"albedo": "#1b1d20",
+							"metallic": 0,
 							"roughness": 0.16,
 							"clearcoat": 1.0,
-							"clearcoat_roughness": 0.03
+							"clearcoat_roughness": 0.05
 						},
 						"paint_fence": {
 							"albedo": "#4cf02a",
@@ -4365,10 +4613,10 @@
 						},
 						"canopy_glass": {
 							"transparency": "depth_prepass",
-							"albedo": "#c8a040e6",
-							"metallic": 0.9,
-							"roughness": 0.04,
-							"specular": 0.9,
+							"albedo": "#1c2a1a66",
+							"metallic": 0.0,
+							"roughness": 0.03,
+							"specular": 0.6,
 							"clearcoat": 1.0,
 							"clearcoat_roughness": 0.02
 						},
@@ -4387,7 +4635,21 @@
 						"glare_shield_black": {
 							"albedo": "#141518",
 							"roughness": 0.85
+						},
+						"mk_ply": {
+							"albedo": "#1a1c1f",
+							"metallic": 0.0,
+							"roughness": 0.45
+						},
+						"metal": {
+							"albedo": "#a9afb5",
+							"metallic": 0.8,
+							"roughness": 0.3
 						}
+					},
+					"node_lod_bias": {
+						"fuselage_core": 16.0,
+						"vertical_tail_fixed": 16.0
 					}
 				},
 				{
@@ -4455,42 +4717,42 @@
 							"normal_scale": 1.0
 						},
 						"paint_doors": {
-							"albedo": "#c9ced3",
-							"metallic": 0.58,
-							"roughness": 0.28
+							"albedo": "#a9adb0",
+							"metallic": 0.66,
+							"roughness": 0.4
 						},
 						"paint_fence": {
-							"albedo": "#d2d6da",
-							"metallic": 0.58,
+							"albedo": "#cfd3d7",
+							"metallic": 0.78,
 							"roughness": 0.28
 						},
 						"paint_fence_lower": {
-							"albedo": "#c3c8ce",
-							"metallic": 0.58,
-							"roughness": 0.3
+							"albedo": "#b3b7ba",
+							"metallic": 0.7,
+							"roughness": 0.38
 						},
 						"paint_fillets": {
-							"albedo": "#ccd1d6",
-							"metallic": 0.58,
-							"roughness": 0.28
+							"albedo": "#a9adb0",
+							"metallic": 0.66,
+							"roughness": 0.4
 						},
 						"paint_trim_carbono": {
 							"albedo": "#d6dadd",
 							"albedo_texture": null,
 							"emission_texture": null,
-							"metallic": 0.58,
-							"roughness": 0.28
+							"metallic": 0.78,
+							"roughness": 0.26
 						},
 						"thrust_tube_gold": {
-							"albedo": "#857767",
-							"metallic": 0.62,
-							"roughness": 0.36
+							"albedo": "#7d746b",
+							"metallic": 0.78,
+							"roughness": 0.4
 						},
 						"canopy_glass": {
 							"transparency": "depth_prepass",
-							"albedo": "#16242a5c",
+							"albedo": "#33434a33",
 							"metallic": 0.0,
-							"roughness": 0.02,
+							"roughness": 0.03,
 							"specular": 0.6,
 							"clearcoat": 1.0,
 							"clearcoat_roughness": 0.02
@@ -4512,10 +4774,19 @@
 							"roughness": 0.85
 						},
 						"mk_ply": {
-							"albedo": "#9b9d97",
+							"albedo": "#7f8648",
 							"metallic": 0.0,
-							"roughness": 0.62
+							"roughness": 0.6
+						},
+						"metal": {
+							"albedo": "#b4b9be",
+							"metallic": 0.8,
+							"roughness": 0.3
 						}
+					},
+					"node_lod_bias": {
+						"fuselage_core": 16.0,
+						"vertical_tail_fixed": 16.0
 					}
 				},
 				{
@@ -4588,29 +4859,29 @@
 							"normal_scale": 1.0
 						},
 						"paint_doors": {
-							"albedo": "#4e5052",
-							"metallic": 0.5,
-							"roughness": 0.45
+							"albedo": "#6f9f8c",
+							"metallic": 0.1,
+							"roughness": 0.6
 						},
 						"paint_fence": {
-							"albedo": "#c9a24a",
-							"metallic": 0.62,
+							"albedo": "#d2964a",
+							"metallic": 0.8,
 							"roughness": 0.26
 						},
 						"paint_fence_lower": {
-							"albedo": "#b8744a",
-							"metallic": 0.6,
-							"roughness": 0.32
+							"albedo": "#6f9f8c",
+							"metallic": 0.1,
+							"roughness": 0.6
 						},
 						"paint_fillets": {
-							"albedo": "#b8744a",
-							"metallic": 0.6,
-							"roughness": 0.32
+							"albedo": "#4c4d4f",
+							"metallic": 0.55,
+							"roughness": 0.46
 						},
 						"paint_trim_carbono": {
-							"albedo": "#c9a24a",
-							"metallic": 0.62,
-							"roughness": 0.26,
+							"albedo": "#dda04e",
+							"metallic": 0.8,
+							"roughness": 0.24,
 							"albedo_texture": null,
 							"emission_texture": null
 						},
@@ -4620,19 +4891,19 @@
 							"roughness": 0.3
 						},
 						"metal": {
-							"albedo": "#b8923e",
-							"metallic": 0.6,
+							"albedo": "#c78f45",
+							"metallic": 0.8,
 							"roughness": 0.3
 						},
 						"mk_ply": {
-							"albedo": "#4a3020",
+							"albedo": "#2f241c",
 							"metallic": 0.0,
 							"roughness": 0.6
 						},
 						"canopy_glass": {
 							"transparency": "depth_prepass",
-							"albedo": "#8a6a3070",
-							"metallic": 0.25,
+							"albedo": "#6b4f2a4c",
+							"metallic": 0.0,
 							"roughness": 0.03,
 							"specular": 0.6,
 							"clearcoat": 1.0,
@@ -4654,6 +4925,10 @@
 							"albedo": "#2a1c14",
 							"roughness": 0.8
 						}
+					},
+					"node_lod_bias": {
+						"fuselage_core": 16.0,
+						"vertical_tail_fixed": 16.0
 					}
 				},
 				{
@@ -4721,24 +4996,24 @@
 							"normal_scale": 1.0
 						},
 						"paint_doors": {
-							"albedo": "#8b9487",
+							"albedo": "#c3c5ba",
 							"metallic": 0.0,
 							"roughness": 0.6
 						},
 						"paint_fence": {
-							"albedo": "#34432c",
+							"albedo": "#66764a",
 							"metallic": 0.0,
-							"roughness": 0.66
+							"roughness": 0.6
 						},
 						"paint_fence_lower": {
-							"albedo": "#2a3524",
+							"albedo": "#c3c5ba",
 							"metallic": 0.0,
-							"roughness": 0.66
+							"roughness": 0.6
 						},
 						"paint_fillets": {
-							"albedo": "#34432c",
+							"albedo": "#c3c5ba",
 							"metallic": 0.0,
-							"roughness": 0.66
+							"roughness": 0.6
 						},
 						"paint_trim_carbono": {
 							"albedo": "#262e22",
@@ -4753,14 +5028,14 @@
 							"roughness": 0.45
 						},
 						"mk_ply": {
-							"albedo": "#3a3f33",
+							"albedo": "#8a8b6a",
 							"metallic": 0.0,
-							"roughness": 0.7
+							"roughness": 0.65
 						},
 						"canopy_glass": {
 							"transparency": "depth_prepass",
-							"albedo": "#2c3a3270",
-							"metallic": 0.15,
+							"albedo": "#2c3a3248",
+							"metallic": 0.0,
 							"roughness": 0.03,
 							"specular": 0.6,
 							"clearcoat": 1.0,
@@ -4781,7 +5056,16 @@
 						"glare_shield_black": {
 							"albedo": "#191b1a",
 							"roughness": 0.85
+						},
+						"metal": {
+							"albedo": "#6b6f6c",
+							"metallic": 0.7,
+							"roughness": 0.45
 						}
+					},
+					"node_lod_bias": {
+						"fuselage_core": 16.0,
+						"vertical_tail_fixed": 16.0
 					}
 				},
 				{
@@ -4859,8 +5143,8 @@
 							"clearcoat_roughness": 0.04
 						},
 						"paint_doors": {
-							"albedo": "#5a2f1b",
-							"metallic": 0.0,
+							"albedo": "#4b2a18",
+							"metallic": 0,
 							"roughness": 0.14,
 							"clearcoat": 1.0,
 							"clearcoat_roughness": 0.05
@@ -4880,8 +5164,8 @@
 							"clearcoat_roughness": 0.05
 						},
 						"paint_fillets": {
-							"albedo": "#5e3a22",
-							"metallic": 0.0,
+							"albedo": "#4b2a18",
+							"metallic": 0,
 							"roughness": 0.14,
 							"clearcoat": 1.0,
 							"clearcoat_roughness": 0.05
@@ -4901,15 +5185,15 @@
 							"roughness": 0.24
 						},
 						"mk_ply": {
-							"albedo": "#c9a676",
+							"albedo": "#5a3a22",
 							"metallic": 0.0,
-							"roughness": 0.35
+							"roughness": 0.4
 						},
 						"canopy_glass": {
 							"transparency": "depth_prepass",
-							"albedo": "#3a2e1c60",
-							"metallic": 0.1,
-							"roughness": 0.02,
+							"albedo": "#4a34203c",
+							"metallic": 0.0,
+							"roughness": 0.03,
 							"specular": 0.6,
 							"clearcoat": 1.0,
 							"clearcoat_roughness": 0.02
@@ -4929,7 +5213,16 @@
 						"glare_shield_black": {
 							"albedo": "#241a14",
 							"roughness": 0.6
+						},
+						"metal": {
+							"albedo": "#c49b50",
+							"metallic": 0.8,
+							"roughness": 0.28
 						}
+					},
+					"node_lod_bias": {
+						"fuselage_core": 16.0,
+						"vertical_tail_fixed": 16.0
 					}
 				},
 				{
@@ -4952,90 +5245,129 @@
 							"albedo_texture": "res://assets/vehicle-paints/avanti-s-a200/revoc_custom_fuselage.png",
 							"emission_texture": null,
 							"metallic": 0.0,
-							"roughness": 0.39,
-							"clearcoat": 0.45,
-							"clearcoat_roughness": 0.23
+							"roughness": 0.27,
+							"clearcoat": 0.9,
+							"clearcoat_roughness": 0.07
 						},
 						"paint_wing": {
 							"albedo": "#ffffff",
 							"albedo_texture": "res://assets/vehicle-paints/avanti-s-a200/revoc_custom_wing.png",
 							"emission_texture": null,
 							"metallic": 0.0,
-							"roughness": 0.39,
-							"clearcoat": 0.45,
-							"clearcoat_roughness": 0.23
+							"roughness": 0.27,
+							"clearcoat": 0.9,
+							"clearcoat_roughness": 0.07
 						},
 						"paint_stab": {
 							"albedo": "#ffffff",
 							"albedo_texture": "res://assets/vehicle-paints/avanti-s-a200/revoc_custom_stab.png",
 							"emission_texture": null,
 							"metallic": 0.0,
-							"roughness": 0.39,
-							"clearcoat": 0.45,
-							"clearcoat_roughness": 0.23
+							"roughness": 0.27,
+							"clearcoat": 0.9,
+							"clearcoat_roughness": 0.07
 						},
 						"paint_fin": {
 							"albedo": "#ffffff",
 							"albedo_texture": "res://assets/vehicle-paints/avanti-s-a200/revoc_custom_fin.png",
 							"emission_texture": null,
 							"metallic": 0.0,
-							"roughness": 0.39,
-							"clearcoat": 0.45,
-							"clearcoat_roughness": 0.23
+							"roughness": 0.27,
+							"clearcoat": 0.9,
+							"clearcoat_roughness": 0.07
 						},
 						"paint_doors_ala": {
 							"albedo": "#26282c",
 							"albedo_texture": null,
 							"emission_texture": null,
 							"metallic": 0.0,
-							"roughness": 0.39,
-							"clearcoat": 0.45,
-							"clearcoat_roughness": 0.23
+							"roughness": 0.27,
+							"clearcoat": 0.9,
+							"clearcoat_roughness": 0.07
 						},
 						"paint_doors": {
 							"albedo": "#e30613",
 							"albedo_texture": null,
 							"emission_texture": null,
 							"metallic": 0.0,
-							"roughness": 0.39,
-							"clearcoat": 0.45,
-							"clearcoat_roughness": 0.23
+							"roughness": 0.27,
+							"clearcoat": 0.9,
+							"clearcoat_roughness": 0.07
 						},
 						"paint_fence": {
 							"albedo": "#e30613",
 							"albedo_texture": null,
 							"emission_texture": null,
 							"metallic": 0.0,
-							"roughness": 0.39,
-							"clearcoat": 0.45,
-							"clearcoat_roughness": 0.23
+							"roughness": 0.27,
+							"clearcoat": 0.9,
+							"clearcoat_roughness": 0.07
 						},
 						"paint_fence_lower": {
 							"albedo": "#26282c",
 							"albedo_texture": null,
 							"emission_texture": null,
 							"metallic": 0.0,
-							"roughness": 0.39,
-							"clearcoat": 0.45,
-							"clearcoat_roughness": 0.23
+							"roughness": 0.27,
+							"clearcoat": 0.9,
+							"clearcoat_roughness": 0.07
 						},
 						"paint_fillets": {
 							"albedo": "#26282c",
 							"albedo_texture": null,
 							"emission_texture": null,
 							"metallic": 0.0,
-							"roughness": 0.39,
-							"clearcoat": 0.45,
-							"clearcoat_roughness": 0.23
+							"roughness": 0.27,
+							"clearcoat": 0.9,
+							"clearcoat_roughness": 0.07
 						},
 						"paint_trim_carbono": {
 							"albedo": "#26282c",
 							"albedo_texture": null,
 							"emission_texture": null,
 							"metallic": 0.0,
-							"roughness": 0.39,
-							"clearcoat": 0.45,
-							"clearcoat_roughness": 0.23
+							"roughness": 0.27,
+							"clearcoat": 0.9,
+							"clearcoat_roughness": 0.07
+						},
+						"canopy_glass": {
+							"transparency": "depth_prepass",
+							"albedo": "#22252b58",
+							"metallic": 0.0,
+							"roughness": 0.03,
+							"specular": 0.6,
+							"clearcoat": 1.0,
+							"clearcoat_roughness": 0.02
+						},
+						"mk_ply": {
+							"albedo": "#26282c",
+							"metallic": 0.0,
+							"roughness": 0.5
+						},
+						"metal": {
+							"albedo": "#a9afb5",
+							"metallic": 0.8,
+							"roughness": 0.3
+						},
+						"cockpit_tub_grey": {
+							"albedo": "#2b2d31",
+							"metallic": 0.0,
+							"roughness": 0.65
+						},
+						"seat_tan": {
+							"albedo": "#3a3c41",
+							"metallic": 0.0,
+							"roughness": 0.6
+						},
+						"seat_cushion": {
+							"albedo": "#9d1119",
+							"metallic": 0.0,
+							"roughness": 0.75
+						},
+						"glare_shield_black": {
+							"albedo": "#141518",
+							"metallic": 0.0,
+							"roughness": 0.85
 						}
 					}
 				},
@@ -5071,8 +5403,8 @@
 							"emission_texture": null,
 							"metallic": 0.0,
 							"roughness": 1.0,
-							"clearcoat": 0.27,
-							"clearcoat_roughness": 0.24,
+							"clearcoat": 0.85,
+							"clearcoat_roughness": 0.08,
 							"roughness_texture": "res://assets/vehicle-paints/avanti-s-a200/jeti_ruby_fuselage_roughness.png",
 							"specular": 0.46
 						},
@@ -5081,54 +5413,54 @@
 							"albedo_texture": "res://assets/vehicle-paints/avanti-s-a200/jeti_ruby_wing.png",
 							"emission_texture": null,
 							"metallic": 0.0,
-							"roughness": 0.42,
-							"clearcoat": 0.32,
-							"clearcoat_roughness": 0.23
+							"roughness": 0.3,
+							"clearcoat": 0.85,
+							"clearcoat_roughness": 0.08
 						},
 						"paint_stab": {
 							"albedo": "#ffffff",
 							"albedo_texture": "res://assets/vehicle-paints/avanti-s-a200/jeti_ruby_stab.png",
 							"emission_texture": null,
 							"metallic": 0.0,
-							"roughness": 0.42,
-							"clearcoat": 0.32,
-							"clearcoat_roughness": 0.23
+							"roughness": 0.3,
+							"clearcoat": 0.85,
+							"clearcoat_roughness": 0.08
 						},
 						"paint_fin": {
 							"albedo": "#ffffff",
 							"albedo_texture": "res://assets/vehicle-paints/avanti-s-a200/jeti_ruby_fin.png",
 							"emission_texture": null,
 							"metallic": 0.0,
-							"roughness": 0.38,
-							"clearcoat": 0.44,
-							"clearcoat_roughness": 0.23
+							"roughness": 0.3,
+							"clearcoat": 0.85,
+							"clearcoat_roughness": 0.08
 						},
 						"paint_doors_ala": {
-							"albedo": "#d6dee4",
+							"albedo": "#b7c1c9",
 							"albedo_texture": null,
 							"emission_texture": null,
 							"metallic": 0.0,
-							"roughness": 0.42,
-							"clearcoat": 0.36,
-							"clearcoat_roughness": 0.23
+							"roughness": 0.3,
+							"clearcoat": 0.85,
+							"clearcoat_roughness": 0.08
 						},
 						"paint_doors": {
-							"albedo": "#d6dee4",
+							"albedo": "#b7c1c9",
 							"albedo_texture": null,
 							"emission_texture": null,
 							"metallic": 0.0,
-							"roughness": 0.42,
-							"clearcoat": 0.36,
-							"clearcoat_roughness": 0.23
+							"roughness": 0.3,
+							"clearcoat": 0.85,
+							"clearcoat_roughness": 0.08
 						},
 						"paint_fence": {
 							"albedo": "#ae122e",
 							"albedo_texture": null,
 							"emission_texture": null,
 							"metallic": 0.0,
-							"roughness": 0.42,
-							"clearcoat": 0.36,
-							"clearcoat_roughness": 0.23
+							"roughness": 0.3,
+							"clearcoat": 0.85,
+							"clearcoat_roughness": 0.08
 						},
 						"paint_fence_lower": {
 							"albedo": "#353b44",
@@ -5140,26 +5472,26 @@
 							"clearcoat_roughness": 0.23
 						},
 						"paint_fillets": {
-							"albedo": "#d6dee4",
+							"albedo": "#b7c1c9",
 							"albedo_texture": null,
 							"emission_texture": null,
 							"metallic": 0.0,
-							"roughness": 0.42,
-							"clearcoat": 0.36,
-							"clearcoat_roughness": 0.23
+							"roughness": 0.3,
+							"clearcoat": 0.85,
+							"clearcoat_roughness": 0.08
 						},
 						"paint_trim_carbono": {
 							"albedo": "#353b44",
 							"albedo_texture": null,
 							"emission_texture": null,
 							"metallic": 0.0,
-							"roughness": 0.49,
-							"clearcoat": 0.36,
-							"clearcoat_roughness": 0.23
+							"roughness": 0.3,
+							"clearcoat": 0.85,
+							"clearcoat_roughness": 0.08
 						},
 						"canopy_glass": {
 							"transparency": "depth_prepass",
-							"albedo": "#2c3c5088",
+							"albedo": "#26323f66",
 							"metallic": 0.0,
 							"roughness": 0.055,
 							"specular": 0.57,
@@ -5171,6 +5503,36 @@
 							"metallic": 0.0,
 							"roughness": 0.61,
 							"clearcoat": 0.0
+						},
+						"mk_ply": {
+							"albedo": "#353b44",
+							"metallic": 0.0,
+							"roughness": 0.5
+						},
+						"metal": {
+							"albedo": "#aab2ba",
+							"metallic": 0.8,
+							"roughness": 0.3
+						},
+						"cockpit_tub_grey": {
+							"albedo": "#2b3038",
+							"metallic": 0.0,
+							"roughness": 0.65
+						},
+						"seat_tan": {
+							"albedo": "#20242b",
+							"metallic": 0.0,
+							"roughness": 0.6
+						},
+						"seat_cushion": {
+							"albedo": "#7d1229",
+							"metallic": 0.0,
+							"roughness": 0.75
+						},
+						"glare_shield_black": {
+							"albedo": "#15171b",
+							"metallic": 0.0,
+							"roughness": 0.85
 						}
 					}
 				},
@@ -7053,6 +7415,11 @@
 		}
 	},
 	"detail_map_means": {
+		"res://assets/vehicle-paints/avanti-s-a200/avanti_clasico_fin_roughness.jpg": 0.1683,
+		"res://assets/vehicle-paints/avanti-s-a200/avanti_clasico_stab_roughness.jpg": 0.2091,
+		"res://assets/vehicle-paints/avanti-s-a200/avanti_clasico_doors_roughness.jpg": 0.0043,
+		"res://assets/vehicle-paints/avanti-s-a200/avanti_clasico_wing_roughness.jpg": 0.204,
+		"res://assets/vehicle-paints/avanti-s-a200/avanti_clasico_fuselage_roughness.jpg": 0.2024,
 		"res://assets/vehicle-paints/hx-700/escualo_negro_main_blade_roughness.png": 0.29447406444674223,
 		"res://assets/vehicle-paints/hx-700/escualo_negro_tail_blade_roughness.png": 0.29330264820772056,
 		"res://assets/vehicle-paints/hx-700/escualo_negro_canopy_roughness.png": 0.33561376870847215,
@@ -7069,33 +7436,33 @@
 		"res://assets/vehicle-paints/ugly-stik/neon_ronin_roughness.png": 0.4474937915802002,
 		"res://assets/vehicle-paints/shared/carbon_twill_roughness.jpg": 0.234,
 		"res://assets/vehicle-paints/shared/brushed_metal_roughness.jpg": 0.469,
-		"res://assets/vehicle-paints/avanti-s-a200/verde_neon_carbono_fuselage_roughness.png": 0.1826,
-		"res://assets/vehicle-paints/avanti-s-a200/verde_neon_carbono_wing_roughness.png": 0.1858,
+		"res://assets/vehicle-paints/avanti-s-a200/verde_neon_carbono_fuselage_roughness.png": 0.1811,
+		"res://assets/vehicle-paints/avanti-s-a200/verde_neon_carbono_wing_roughness.png": 0.1841,
 		"res://assets/vehicle-paints/avanti-s-a200/verde_neon_carbono_doors_roughness.png": 0.2118,
 		"res://assets/vehicle-paints/avanti-s-a200/verde_neon_carbono_stab_roughness.png": 0.183,
 		"res://assets/vehicle-paints/avanti-s-a200/verde_neon_carbono_fin_roughness.png": 0.1646,
-		"res://assets/vehicle-paints/avanti-s-a200/sabre_plata_fuselage_roughness.jpg": 0.3038,
-		"res://assets/vehicle-paints/avanti-s-a200/sabre_plata_wing_roughness.jpg": 0.2946,
-		"res://assets/vehicle-paints/avanti-s-a200/sabre_plata_doors_roughness.jpg": 0.3499,
-		"res://assets/vehicle-paints/avanti-s-a200/sabre_plata_stab_roughness.jpg": 0.3093,
-		"res://assets/vehicle-paints/avanti-s-a200/sabre_plata_fin_roughness.jpg": 0.2873,
+		"res://assets/vehicle-paints/avanti-s-a200/sabre_plata_fuselage_roughness.jpg": 0.3308,
+		"res://assets/vehicle-paints/avanti-s-a200/sabre_plata_wing_roughness.jpg": 0.3305,
+		"res://assets/vehicle-paints/avanti-s-a200/sabre_plata_doors_roughness.jpg": 0.0079,
+		"res://assets/vehicle-paints/avanti-s-a200/sabre_plata_stab_roughness.jpg": 0.3163,
+		"res://assets/vehicle-paints/avanti-s-a200/sabre_plata_fin_roughness.jpg": 0.245,
 		"res://assets/vehicle-paints/ugly-stik/blackbird_roughness.png": 0.61291223413804,
-		"res://assets/vehicle-paints/avanti-s-a200/steampunk_cobre_fuselage_roughness.jpg": 0.3727,
-		"res://assets/vehicle-paints/avanti-s-a200/steampunk_cobre_wing_roughness.jpg": 0.3957,
-		"res://assets/vehicle-paints/avanti-s-a200/steampunk_cobre_doors_roughness.jpg": 0.462,
-		"res://assets/vehicle-paints/avanti-s-a200/steampunk_cobre_stab_roughness.jpg": 0.3802,
-		"res://assets/vehicle-paints/avanti-s-a200/steampunk_cobre_fin_roughness.jpg": 0.3515,
+		"res://assets/vehicle-paints/avanti-s-a200/steampunk_cobre_fuselage_roughness.jpg": 0.344,
+		"res://assets/vehicle-paints/avanti-s-a200/steampunk_cobre_wing_roughness.jpg": 0.3739,
+		"res://assets/vehicle-paints/avanti-s-a200/steampunk_cobre_doors_roughness.jpg": 0.0111,
+		"res://assets/vehicle-paints/avanti-s-a200/steampunk_cobre_stab_roughness.jpg": 0.3751,
+		"res://assets/vehicle-paints/avanti-s-a200/steampunk_cobre_fin_roughness.jpg": 0.2373,
 		"res://assets/vehicle-paints/ugly-stik/honeybee_roughness.png": 0.4319722951627245,
-		"res://assets/vehicle-paints/avanti-s-a200/camuflaje_selva_fuselage_roughness.jpg": 0.6366,
-		"res://assets/vehicle-paints/avanti-s-a200/camuflaje_selva_wing_roughness.jpg": 0.6294,
-		"res://assets/vehicle-paints/avanti-s-a200/camuflaje_selva_doors_roughness.jpg": 0.5962,
-		"res://assets/vehicle-paints/avanti-s-a200/camuflaje_selva_stab_roughness.jpg": 0.6193,
-		"res://assets/vehicle-paints/avanti-s-a200/camuflaje_selva_fin_roughness.jpg": 0.6539,
-		"res://assets/vehicle-paints/avanti-s-a200/marqueteria_real_fuselage_roughness.jpg": 0.1172,
-		"res://assets/vehicle-paints/avanti-s-a200/marqueteria_real_wing_roughness.jpg": 0.1172,
-		"res://assets/vehicle-paints/avanti-s-a200/marqueteria_real_doors_roughness.jpg": 0.122,
-		"res://assets/vehicle-paints/avanti-s-a200/marqueteria_real_stab_roughness.jpg": 0.1146,
-		"res://assets/vehicle-paints/avanti-s-a200/marqueteria_real_fin_roughness.jpg": 0.1048,
+		"res://assets/vehicle-paints/avanti-s-a200/camuflaje_selva_fuselage_roughness.jpg": 0.5617,
+		"res://assets/vehicle-paints/avanti-s-a200/camuflaje_selva_wing_roughness.jpg": 0.6117,
+		"res://assets/vehicle-paints/avanti-s-a200/camuflaje_selva_doors_roughness.jpg": 0.0112,
+		"res://assets/vehicle-paints/avanti-s-a200/camuflaje_selva_stab_roughness.jpg": 0.5999,
+		"res://assets/vehicle-paints/avanti-s-a200/camuflaje_selva_fin_roughness.jpg": 0.4387,
+		"res://assets/vehicle-paints/avanti-s-a200/marqueteria_real_fuselage_roughness.jpg": 0.111,
+		"res://assets/vehicle-paints/avanti-s-a200/marqueteria_real_wing_roughness.jpg": 0.1191,
+		"res://assets/vehicle-paints/avanti-s-a200/marqueteria_real_doors_roughness.jpg": 0.0023,
+		"res://assets/vehicle-paints/avanti-s-a200/marqueteria_real_stab_roughness.jpg": 0.1172,
+		"res://assets/vehicle-paints/avanti-s-a200/marqueteria_real_fin_roughness.jpg": 0.0863,
 		"res://assets/vehicle-paints/hx-700/prisma_ionico_main_roughness.png": 0.19918073267718545,
 		"res://assets/vehicle-paints/hx-700/prisma_ionico_tail_roughness.png": 0.19940033956290848
 	}

@@ -21,7 +21,7 @@ MAPS = {"albedo_texture", "high_albedo_texture", "metallic_texture", "normal_tex
         "roughness_texture", "emission_texture", "packed_rm_texture", "detail_texture"}
 FINISH = set("""albedo metallic roughness clearcoat clearcoat_roughness normal_scale specular
     triplanar_scale shader_part spatial_shader emission transparency opacity glazed_albedo
-    blur_albedo blur_tip_albedo blur_tip_start render_priority door_interior vertex_paint""".split())
+    blur_albedo blur_tip_albedo blur_tip_start render_priority door_interior vertex_paint cull""".split())
 
 
 def unique_keys(pairs):
@@ -130,6 +130,8 @@ def rules(registry):
                             raise ValueError(f"{where} invalid {key} factor")
                     if "transparency" in binding and binding["transparency"] not in ("opaque", "blend", "depth_prepass"):
                         raise ValueError(f"{where} unknown transparency mode")
+                    if "cull" in binding and binding["cull"] not in ("back", "disabled"):
+                        raise ValueError(f"{where} unknown cull mode")
                     rough = binding.get("roughness_texture")
                     if rough is not None:
                         mean = registry["detail_map_means"].get(rough)

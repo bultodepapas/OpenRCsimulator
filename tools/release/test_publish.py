@@ -5,17 +5,19 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 import tempfile
 import zipfile
 import unittest
 from unittest import mock
 
 if __package__:
-    from . import manifest, publish
+    from . import manifest, publish, windows_release
     from .test_macos_reference_receipt import write_fixture_zip
 else:
     import manifest
     import publish
+    import windows_release
     from test_macos_reference_receipt import write_fixture_zip
 
 TAG = "v1.2.3-rc.2"
@@ -24,7 +26,9 @@ REAL_RUN = publish.run
 REAL_MKDTEMP = tempfile.mkdtemp
 
 
-class PublishTests(unittest.TestCase):
+class PublishFixture(unittest.TestCase):
+    setup_enabled = False
+
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory(prefix="openrc publish ")
         self.addCleanup(self.temp.cleanup)
@@ -42,6 +46,11 @@ class PublishTests(unittest.TestCase):
         self.notes = self.root / "docs/releases" / f"{TAG}.md"
         self.notes.parent.mkdir(parents=True)
         self.notes.write_bytes(b"Release notes\n")
+        config = self.root / windows_release.CONFIG
+        config.mkdir(parents=True)
+        self.selection = config / "enabled.txt"
+        self.selection.write_text("yes\n" if self.setup_enabled else "no\n")
+        (config / "compiler.json").write_text(json.dumps({"version": "7.1.1", "sha256": "a" * 64}))
         self.git("add", ".")
         self.git("commit", "--quiet", "-m", "fixture")
         self.git("tag", "-a", TAG, "-m", "annotated fixture")
@@ -114,7 +123,8 @@ class PublishTests(unittest.TestCase):
         input_names = set(manifest.SOURCE_INPUTS) | {"template/" + name for name in manifest.TEMPLATES} | {
             "template/macos-derived.zip", "template/macos-derived.receipt.json", "editor", "tool/zip", "tool/readelf"}
         ci = {key: None for key in manifest.CI_KEYS}
-        ci.update(GITHUB_RUN_ID="123", GITHUB_REPOSITORY=REPO)
+        ci.update(GITHUB_RUN_ID="123", GITHUB_REPOSITORY=REPO, GITHUB_SHA=self.commit,
+                  GITHUB_REF="refs/tags/" + TAG, GITHUB_RUN_ATTEMPT="1")
         data = {"format": manifest.FORMAT,
                 "source": source,
                 "build": {"host": "fixture", "python": "fixture", "ci": ci}, "engine_version": "fixture",
@@ -183,6 +193,27 @@ class PublishTests(unittest.TestCase):
                     tag=TAG, run_id="123", repository=REPO, tag_object=self.tag_object)
         args.update(changes)
         return publish.publish(**args)
+
+    def stage(self, **changes):
+        output = self.directory.parent / "public"
+        args = dict(root=self.root, directory=self.directory, installer=self.directory.parent / "installer",
+                    output=output, commit=self.commit, tag=TAG, run_id="123", repository=REPO,
+                    attempt="", record_sha256="")
+        args.update(changes)
+        windows_release.stage(**args)
+        return output
+
+
+class PublishTests(PublishFixture):
+    def test_explicit_zip_only_uses_tagged_selection_and_preserves_exact_files(self):
+        self.selection.write_text("yes\n")
+        with self.assertRaisesRegex(ValueError, "unexpected Setup"):
+            self.stage(attempt="2")
+        output = self.stage()
+        self.assertEqual(sorted(p.name for p in output.iterdir()), sorted(self.names))
+        for name in self.names:
+            self.assertEqual((output / name).read_bytes(), (self.directory / name).read_bytes())
+        self.assertIn("no mutation", self.invoke(directory=output))
 
     def test_identical_retry_downloads_and_verifies_without_mutation(self):
         self.assertIn("no mutation", self.invoke())
@@ -321,6 +352,124 @@ class PublishTests(unittest.TestCase):
         stable["prerelease"] = True
         with self.assertRaisesRegex(ValueError, "channel differs"):
             publish.check_metadata(stable, stable_tag, "Release notes\n", self.names)
+
+
+class SetupPublishTests(PublishFixture):
+    setup_enabled = True
+
+    def setUp(self):
+        super().setUp()
+        self.installer = self.directory.parent / "installer"
+        self.installer.mkdir()
+        self.exe = self.installer / manifest.setup_name(TAG)
+        self.exe.write_bytes(b"fixture Setup")
+        self.record = self.installer / windows_release.RECORD
+        self.env_ci = manifest.read_json(self.directory / manifest.MANIFEST)["build"]["ci"]
+        # An accepted retry of only the Windows job can use an earlier export.
+        self.env_ci["GITHUB_RUN_ATTEMPT"] = "2"
+        self.digest = windows_release.record(self.root, self.directory, self.installer, self.env_ci)
+
+    def assemble(self):
+        output = self.stage(attempt="2", record_sha256=self.digest)
+        self.names.append(self.exe.name)
+        for name in self.names:
+            shutil.copyfile(output / name, self.remote_assets / name)
+        self.release = self.make_release()
+        return output
+
+    def test_record_cli_emits_identity_only_for_matching_export(self):
+        self.record.unlink()
+        output = self.root / "outputs"
+        cmd = [sys.executable, str(Path(windows_release.__file__).resolve()), "record",
+               "--directory", str(self.directory), "--installer", str(self.installer)]
+        env = {**os.environ, **{k: v for k, v in self.env_ci.items() if v}, "GITHUB_OUTPUT": str(output)}
+        changed = subprocess.run(cmd, cwd=self.root, env=dict(env, GITHUB_RUN_ID="999"), capture_output=True)
+        self.assertNotEqual(changed.returncode, 0)
+        self.assertFalse(output.exists())
+        self.assertFalse(self.record.exists())
+        subprocess.run(cmd, cwd=self.root, env=env, check=True)
+        self.assertEqual(output.read_text(), f"attempt=2\nrecord_sha256={self.digest}\n")
+
+    def test_seven_assets_create_and_identical_retry(self):
+        output = self.assemble()
+        self.assertEqual(len(list(output.iterdir())), 7)
+        for name in manifest.artifact_names(TAG) + [manifest.ABI_REPORT]:
+            self.assertEqual((output / name).read_bytes(), (self.directory / name).read_bytes())
+        manifest.verify(self.directory, expected_format=manifest.FORMAT)
+        data = manifest.verify(output, expected_format=manifest.SETUP_FORMAT)
+        self.assertEqual(data["installers"], [manifest.read_json(self.record)])
+        self.assertEqual(len((output / manifest.CHECKSUMS).read_text().splitlines()), 6)
+        self.return_no_release = True
+        self.assertIn("created and verified", self.invoke(directory=output, record_sha256=self.digest))
+        self.assertIn("no mutation", self.invoke(directory=output, record_sha256=self.digest))
+        creates = [c for c in self.commands if c[1:3] == ["release", "create"]]
+        self.assertEqual(len(creates), 1)
+        self.assertIn(str(output / self.exe.name), creates[0])
+        self.assertNotIn(str(self.record), creates[0])
+
+    def test_required_setup_cannot_be_skipped_or_replaced(self):
+        self.selection.write_text("no\n")  # Changing the checkout cannot override the tagged source.
+        with self.assertRaisesRegex(ValueError, "current release manifest"):
+            self.invoke()
+        with self.assertRaisesRegex(ValueError, "unexpected release manifest"):
+            manifest.verify(self.directory, expected_format=manifest.SETUP_FORMAT)
+        output = self.assemble()
+        for digest in (None, "0" * 64):
+            with self.assertRaisesRegex(ValueError, "qualifying Windows job"):
+                self.invoke(directory=output, record_sha256=digest)
+        self.assertFalse(any(command[0] == "gh" for command in self.commands))
+        (self.remote_assets / self.exe.name).write_bytes(b"other Windows build")
+        with self.assertRaisesRegex(ValueError, "download verification failed.*digest/size"):
+            self.invoke(directory=output, record_sha256=self.digest)
+
+    def test_transfer_rejects_incomplete_unexpected_changed_and_stale_inputs(self):
+        for attempt, digest in (("", self.digest), ("1", self.digest), ("2", ""), ("2", "f" * 64)):
+            with self.subTest(attempt=attempt, digest=digest), self.assertRaises(ValueError):
+                self.stage(attempt=attempt, record_sha256=digest)
+        extra = self.installer / "duplicate.exe"
+        extra.write_bytes(b"wrong")
+        with self.assertRaisesRegex(ValueError, "inventory"):
+            self.stage(attempt="2", record_sha256=self.digest)
+        extra.unlink()
+        self.exe.write_bytes(b"altered")
+        with self.assertRaisesRegex(ValueError, "digest/size"):
+            self.stage(attempt="2", record_sha256=self.digest)
+        self.exe.unlink()
+        with self.assertRaisesRegex(ValueError, "inventory"):
+            self.stage(attempt="2", record_sha256=self.digest)
+
+    def test_wrong_source_tool_and_identity_fail_even_with_matching_record_hash(self):
+        good = manifest.read_json(self.record)
+        for field, value in (("run_id", "456"), ("repository", "owner/other"), ("tag", "v1.0.0"),
+                             ("commit", "a" * 40), ("version", "9.0.0"), ("sha256", "d" * 64),
+                             ("source_zip_sha256", "5" * 64)):
+            bad = copy.deepcopy(good)
+            if field in bad["producer"]:
+                bad["producer"][field] = value
+            elif field in bad["compiler"]:
+                bad["compiler"][field] = value
+            else:
+                bad[field] = value
+            self.record.write_text(manifest.json_text(bad), newline="\n")
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                self.stage(attempt="2", record_sha256=manifest.file_info(self.record)["sha256"])
+
+    def test_exact_installer_schema_size_boundaries_and_mac_binding(self):
+        output = self.assemble()
+        data = manifest.read_json(output / manifest.MANIFEST)
+        installer = data["installers"][0]
+        for invalid in ([], [installer] * 2, [dict(installer, filename="../setup.exe")],
+                        [dict(installer, signing="signed")], [dict(installer, bytes=True)],
+                        [dict(installer, bytes=2**31)], [dict(installer, bytes=2**31 + 1)]):
+            with self.assertRaises(ValueError):
+                manifest.validate_metadata(dict(data, installers=invalid))
+        manifest.validate_metadata(dict(data, installers=[dict(installer, bytes=2**31 - 1)]))
+        data["macos_reference"]["probe_sha256"] = "f" * 64
+        (output / manifest.MANIFEST).unlink()
+        (output / manifest.CHECKSUMS).unlink()
+        manifest.write_metadata(output, data)
+        with self.assertRaisesRegex(ValueError, "Mac receipt differs"):
+            manifest.verify(output)
 
 
 if __name__ == "__main__":

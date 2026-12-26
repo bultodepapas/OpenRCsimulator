@@ -1,7 +1,12 @@
 """Static locale publication checks; run with python3 site/test_locales.py."""
 import json
 import re
+import sys
+import tempfile
 import unittest
+from unittest.mock import patch
+from pathlib import Path
+import zipfile
 from urllib.parse import parse_qs, unquote, urlsplit
 import xml.etree.ElementTree as ET
 
@@ -9,6 +14,7 @@ from bs4 import BeautifulSoup
 
 from build_locales import BASE, SITE, LOCALES, build, locale_url
 from publish import FILES
+import windows_download
 
 
 class LocalePublicationTests(unittest.TestCase):
@@ -69,6 +75,57 @@ class LocalePublicationTests(unittest.TestCase):
         self.assertTrue(downloads[0])
         for links in downloads[1:]:
             self.assertEqual(downloads[0], links)
+
+    def test_windows_setup_promotes_verified_release_and_preserves_portable(self):
+        tag = self.pages['en'].select_one('.release-tag').get_text().split()[0]
+        zip_name = f'openrc-simulator-{tag}-windows-x86_64.zip'
+        commit, run_id = '1' * 40, '12345'
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            with zipfile.ZipFile(directory / zip_name, 'w') as archive:
+                archive.writestr('game', b'game')
+            with patch.object(sys, 'path', [str(SITE.parent), *sys.path]), \
+                    patch('tools.release.manifest.verify') as verify:
+                verify.return_value = {
+                    'format': 'openrc-release-manifest-v3',
+                    'artifacts': [{}, {'filename': zip_name, 'bytes': 1371300000}, {}],
+                    'installers': [{'bytes': 1200000001}],
+                }
+                release = (directory, tag, commit, run_id)
+                outputs = build(release=release)
+                verify.assert_called_once_with(directory, expected_tag=tag, expected_commit=commit,
+                                               expected_run_id=run_id, expected_repository=windows_download.REPOSITORY)
+                verify.return_value = {'format': 'openrc-release-manifest-v2'}
+                self.assertIsNone(windows_download.read_release(*release))
+                verify.side_effect = ValueError("digest mismatch")
+                with self.assertRaisesRegex(ValueError, 'digest mismatch'):
+                    windows_download.read_release(*release)
+
+        record = json.loads(outputs[windows_download.RECORD.name])
+        translations = json.loads((SITE / "locales/windows.json").read_text(encoding="utf-8"))
+        self.assertEqual(record['payload_bytes'], 4)
+        for lang, config in LOCALES.items():
+            with self.subTest(lang=lang):
+                page = BeautifulSoup(outputs[config["file"]], "html.parser")
+                cards = page.select('.download-links a')
+                self.assertEqual(len(cards), 4)
+                setup, portable = cards[:2]
+                self.assertTrue(portable['href'].endswith('/' + zip_name))
+                self.assertEqual(setup['href'], portable['href'][:-4] + '-setup.exe')
+                self.assertIn('1\u202f201 MB', setup.get_text())
+                self.assertIn('1\u202f372 MB', portable.get_text())
+                self.assertEqual(setup.select_one('.windows-edition').string, translations[lang]['setup'])
+                self.assertEqual(portable.select_one('.windows-edition').string, translations[lang]['portable'])
+                help_link = page.select_one('.download-intro[data-setup] a')
+                self.assertIn('/' + tag + '/docs/FIRST-LAUNCH.md#1-download-and-check', help_link['href'])
+                original = str(page.select_one('#download'))
+                windows_download.render(page, record, translations[lang])
+                self.assertEqual(str(page.select_one('#download')), original)
+                windows_download.render(page, None, translations[lang])
+                self.assertFalse(page.select('[data-setup], .windows-edition, .download-intro[hidden]'))
+                self.assertEqual(len(page.select('.download-links a')), 3)
+                with self.assertRaisesRegex(ValueError, 'must match'):
+                    windows_download.render(page, {**record, 'tag': 'v9.9.9'}, translations[lang])
 
     def test_fpv_and_blimp_guides_are_reachable_from_the_hero_and_readme(self):
         readme = (SITE.parent / 'README.md').read_text(encoding='utf-8')

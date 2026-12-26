@@ -38,7 +38,7 @@ def validate_distribution(directory: Path, commit: str, run_id: str, repository:
     """Bind the Mac ZIP and its receipt to the same-run release manifest and sums."""
     data = manifest.read_json(directory / manifest.MANIFEST)
     manifest.validate_metadata(data)
-    require(data["format"] == manifest.FORMAT, "Mac smoke requires a v2 manifest")
+    require(data["format"] in (manifest.FORMAT, manifest.SETUP_FORMAT), "Mac smoke needs a Mac receipt")
     source, ci = data["source"], data["build"]["ci"]
     require(not source["dirty"] and source["commit"] == commit and ci["GITHUB_SHA"] == commit,
             "manifest source is dirty or identifies another commit")
@@ -48,8 +48,7 @@ def validate_distribution(directory: Path, commit: str, run_id: str, repository:
     archive = directory / row["filename"]
     require(manifest.file_info(archive) == {key: row[key] for key in ("sha256", "bytes")},
             "Mac ZIP differs from the release manifest")
-    records = data["artifacts"] + data["reports"] + [
-        {"filename": manifest.MANIFEST, **manifest.file_info(directory / manifest.MANIFEST)}]
+    records = manifest.checksum_records(directory, data)
     expected_sums = "".join(f'{entry["sha256"]}  {entry["filename"]}\n' for entry in records).encode("ascii")
     sums = directory / manifest.CHECKSUMS
     require(sums.is_file() and not sums.is_symlink(), "missing regular SHA256SUMS")

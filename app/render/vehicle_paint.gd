@@ -29,6 +29,8 @@ const TRANSPARENCY := {
 	"blend": BaseMaterial3D.TRANSPARENCY_ALPHA,
 	"depth_prepass": BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS,
 }
+## Glass exported double-sided draws its far side over its near side in triangle order; "back" keeps one clean layer.
+const CULL := {"back": BaseMaterial3D.CULL_BACK, "disabled": BaseMaterial3D.CULL_DISABLED}
 
 static var _data: Dictionary = {}
 
@@ -465,11 +467,23 @@ static func _apply_stock(root: Node, family: String, resolved: String, skin: Dic
 	if root is Node3D:
 		(root as Node3D).set_meta("vehicle_paint", resolved)
 		root.set_meta("vehicle_paint_fallbacks", null if fallbacks.is_empty() else fallbacks)
-		if parked: return {ok = true}
+		if parked:
+			_hold_glow(root, copies.values())
+			return {ok = true}
 		(root as Node3D).set_meta("vehicle_paint_layers", layers.duplicate())
 		if family == "mega-stick" and root.has_meta("film_library"):
 			MegaStickCovering.set_detail(root, AircraftDetail.level())
 	return {ok = true, skin = resolved, materials = copies.size(), fallbacks = fallbacks}
+
+
+## Night lighting already dressed a parked model, so the glow of its next finish follows the exposure from here.
+static func _hold_glow(root: Node, copies: Array) -> void:
+	if not root.has_meta("aircraft_light_emission"):
+		return
+	for copy: Material in copies:
+		var glowing := copy as BaseMaterial3D
+		if glowing != null and glowing.emission_enabled and AircraftLights._makes_light(glowing):
+			AircraftLights.Exposure.hold_glow(glowing)
 
 
 ## A covering takes the part and airframe numbers from the stock finish it replaces. The Extra's stock shader also
@@ -696,6 +710,8 @@ static func _paint(source: StandardMaterial3D, binding: Dictionary, textures: Di
 		painted.transparency = TRANSPARENCY[binding.transparency]
 	elif binding.get("glazed_albedo", false):
 		painted.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS
+	if binding.has("cull"):
+		painted.cull_mode = CULL.get(binding.cull, painted.cull_mode)
 	if binding.has("albedo"):
 		painted.albedo_color = Color(str(binding.albedo))
 	if binding.has("opacity"):

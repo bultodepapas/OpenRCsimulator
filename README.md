@@ -34,7 +34,7 @@ Flight models are experimental: they come from estimates and published data and 
 <details>
 <summary>Checksums, platform permissions and updating from v4.0.2</summary>
 
-Archives are unsigned. The macOS app is ad-hoc signed and has not been notarized. See the first-launch guide for platform permissions.
+v0.7.0 is portable. For releases that also offer a Windows installer, [choose Setup or the ZIP](docs/FIRST-LAUNCH.md#windows-setup-or-portable-zip). Archives are unsigned. The macOS app is ad-hoc signed and has not been notarized. See the first-launch guide for platform permissions.
 
 [Checksums](https://github.com/bultodepapas/OpenRCsimulator/releases/download/v0.7.0/SHA256SUMS) · [Release manifest](https://github.com/bultodepapas/OpenRCsimulator/releases/download/v0.7.0/release-manifest.json) · [Linux ABI report](https://github.com/bultodepapas/OpenRCsimulator/releases/download/v0.7.0/linux-abi.json) · [Download checks and first launch](docs/FIRST-LAUNCH.md#1-download-and-check) · [Release notes](https://github.com/bultodepapas/OpenRCsimulator/blob/v0.7.0/docs/releases/v0.7.0.md)
 

@@ -40,7 +40,7 @@ these additional branches when triggered:
 | Local export/native artifact | Native/package procedures linked by the release sequence. |
 | Release automation itself | [Automation research](../../../docs/research/release-readiness/PT1-CI-00/release-automation-research-2026-11-14.md), relevant question only. Ordinary releases need not load it. |
 
-Write truthful English notes. Complete focused checks and affected consumers,
+Write truthful English notes. Lead with the selected Windows downloads and link to the checksum and update instructions. Complete focused checks and affected consumers,
 then the required full CI/native/export gates on the stable candidate. A local
 quick pass or older/main run cannot qualify the tag. Use a clean isolated
 checkout for preflight when unrelated working-tree edits must be preserved.
@@ -102,9 +102,10 @@ invented gates.
 Require a terminal pinned run and successful `CI required`,
 `Release builds (Windows, Linux, macOS)` and `GitHub release (v* tags)` jobs.
 Report overall workflow conclusion separately. Follow [Finish the delivery](../../../tools/release/README.md#finish-the-delivery):
-confirm actual published tag/title/notes and exactly six assets, download fresh,
-verify independent commit/tag/run/repository expectations and explicitly require
-manifest v2. Only then update README and website from the actual asset URLs and
+confirm actual published tag/title/notes and the [selected inventory](../../../tools/release/README.md#windows-setup).
+With Setup enabled require seven assets and manifest v3. Only a tagged
+ZIP-only selection permits six assets and v2. Download fresh and verify
+independent commit/tag/run/repository expectations and the expected format. Only then update README and website from the actual asset URLs and
 sizes; regenerate/test all locales, review Spanish/English at 1920×1080, publish
 with `site/publish.py` and verify public links and bytes. The
 [website procedure](../../../site/README.md#preview-and-maintain) owns those steps.

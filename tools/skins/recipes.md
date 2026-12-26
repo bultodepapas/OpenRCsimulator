@@ -386,41 +386,48 @@ omits only the door handle and keeps every logo.
 
 ### Avanti artwork
 
-A fixed-wing skin from this registry appears in Home's paint gallery after the
-delivered liveries and repaints the default asset (no livery GLB of its own). The
-Avanti jet's "Verde Neón Carbono" is designed in the jet's scene space (all node
-transforms applied) and baked through the stock UVs. Those UVs need three
-precautions, all in the builder:
-- They repeat outside 0..1, and the bake wraps them as the sampler does.
-- Left and right parts share mirrored UVs, so the bake folds about X = 0.
-- Cove and edge faces share texels with the skin, so the face that best faces the
-  skin direction owns each texel.
+The jet has a factory finish and nine registry finishes. All repaint the stock model and appear in Home after the delivered
+paint. `tools/skins/build_vehicle_paints.py` owns every image. The [2026-12-26 audit](../../docs/research/avanti-blender/AV-32/README.md)
+records what each finish got wrong before and how it was judged.
 
-The stock wing doors reuse the wing image over the wing's leading edge, so the
-skin gives them their own texture.
+**Position first, artwork second.** Designs are drawn in the jet's scene space (metres, all node transforms applied) and baked
+through the stock UVs. Do not re-unwrap the GLB, because player kits pin its UVs.
 
-"Sabre Plata" adds a metallic mask and a normal map baked from a height field
-(panel grooves, flush-rivet dimples, oil-canned skins); slopes use each texel's
-scene-space size and stop at UV-island borders. Compatibility flight and Home
-disable sky reflections (`render/atmosphere.gd`), so its bare panels use a partial
-metallic share (0.44-0.70) instead of 1.0, which would read near-black there.
-`"albedo_texture": null` and `"emission_texture": null` remove a stock map (the
-tiled carbon trim, the stock glow). Its design layers are per texel, so the
-builder evaluates them in chunks to bound memory.
-"Steampunk Cobre" reuses that bake (`build_metal_skin`) with an emission map. Its
-gears share one circular pitch and `mesh_phase` aligns each tooth with the
-neighbouring gap, so the drawn gear train meshes.
-"Camuflaje Selva" (fictional low-visibility markings) reuses the same bake with dielectric
-matte paint; only chips expose metal. Its stabiliser patches vary along the span only,
-because the stock stabiliser UVs let faces several centimetres apart share texels and a
-3-D pattern shatters there. Wing roundels sit inboard of the fences (|x| 0.575 m).
-"Marquetería Real" lays photographed CC0 veneers (ambientCG) in scene space with
-book-matched leaves, stringing, cross-banding, compass-rose medallions and Cinzel
-numerals; control surfaces get their own woods from hinge lines fitted to their stock
-primitives. The photographs stay out of Git: the builder fetches them into the ignored
-`.tools/skin-sources/marquetry/` and verifies each against
-[sources/marquetry](sources/marquetry/README.md). Its stabiliser grain runs chordwise
-for the same shared-texel reason.
+- Wings and tailplane: use `avanti_lifting_frame(atlas, size)`. It computes position and facing for every texel from the exact
+  linear layout (U along the span; V < 0.5 above, V >= 0.5 below). Rasterising these parts instead mixes cove and edge faces into
+  the skin and leaves wrong-colour lines at the hinges.
+- Fuselage, wing doors and fin: use `bake_scene`. These UVs repeat outside 0..1, left and right doors share texels, and the face
+  that best faces the skin owns each texel.
+- Left and right wings, tailplane halves and doors share one image. Do not put lettering or asymmetric marks there.
+- The wing doors reuse the wing image over its leading edge, so mapped finishes give them their own texture.
+- **Known limit:** the leading-edge vertices sit at V = 0.5, so the first 3 mm below the edge samples the whole lower half of the
+  image. It shows as a fine dotted line from very close in front. Fixing it needs a split seam in the GLB.
+- Lettering uses Pillow's basic layout (`TEXT_LAYOUT`), so machines with and without libraqm bake the same letters.
+
+**Hardware.** The registry `base` rules give every finish a one-sided canopy (`"cull": "back"`; the exported shell is closed and
+its far wall otherwise shows through as dark shards), paint that does not light itself (the GLB adds 18 % emission; a finish
+that glows brings its own emission map), a steel tail ring and dark plywood in the wheel wells. `base_nodes` darken
+the tail hinges. `default_nodes` restore the lacquer that the GLB import drops from the factory paint. Match fences, fillets,
+gear doors, canopy frame and cockpit to the artwork they touch.
+
+**Reflections.** Metal and lacquer mirror the sky in flight and in Home by day. Judge them with `paint_preview.gd` in its
+default `--env=sky`; `--env=flight` turns reflections off and shows both darker than the game.
+
+| Finish | Design and build notes |
+| --- | --- |
+| Avanti Clásico | The red, blue, white and gold scheme of the delivered A200, traced from photographs with curves in fuselage station and height (`CLASSIC_*`). Gold is the only metal. Own lettering; no manufacturer logo |
+| Verde Neón Carbono | Neon hull, twill carbon deck and black numbers. Lettering and sponsor plates sit on flat flank areas. The emission map keeps the neon alive at dusk |
+| Sabre Plata | Natural-metal tribute to 1950s USAF fighters with fictional numbers. `build_metal_skin` adds a metal mask and a normal map from a height field. Neighbouring panels differ slightly in tone; wear stays at joints. Red tips below tell the pilot which side is up |
+| Steampunk Cobre | Copper wings, blued-iron centre and brass bands on the same bake, plus an emission map for the firebox. The gears share one circular pitch and `mesh_phase` aligns the teeth. The underside carries verdigris |
+| Camuflaje Selva | Fictional markings, matte dielectric paint, soft sprayed edges and a pale belly. Only chips expose metal. Roundels sit inboard of the fences (abs x 0.575 m) |
+| Marquetería Real | Photographed CC0 veneers: fan inlay on the wings and fin, planked deck, satinwood flanks, stringing, and a compass rose. The builder fetches the photographs into `.tools/skin-sources/marquetry/` and checks each against [sources/marquetry](sources/marquetry/README.md) |
+| REVOC Custom | White, REVOC red and graphite with a graphite canopy surround. The logo and emblem are the unmodified originals; never redraw them. The rudder is plain red. `check_revoc.py` compares pixels in CI |
+| JETI Ruby | Ruby, graphite and silver lacquer after the DS-24 II Carbon Line. The JETI logo is the original file. Only the fuselage has a roughness map |
+| Élan 35 | Racing blue over exposed carbon, with 8192-pixel art on High and half size otherwise. It alone has door liners, instrument faces and colored wheels |
+
+`"albedo_texture": null` and `"emission_texture": null` remove a stock map, such as the tiled carbon trim or the stock glow.
+`avanti_shell_lines` draws the real shell joint, hatch, screws and fuel cap on finishes without a normal map.
+A full-size fuselage bake peaks near 4 GB and takes minutes: use `--only avanti-s-a200/<finish>_<part>` and run one at a time.
 
 ### Procedural Stik atlas
 

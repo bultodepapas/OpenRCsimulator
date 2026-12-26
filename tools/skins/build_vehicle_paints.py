@@ -16,12 +16,14 @@ import argparse
 import hashlib
 import io
 import json
+import os
 import struct
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageFont
 
 ROOT = Path(__file__).resolve().parents[2]
 APP = ROOT / "app"
@@ -187,6 +189,7 @@ def body_shading(colour, h):
 
 
 FONT = APP / "assets/fonts/NotoSansCJKjp-Regular.otf"  # SIL OFL 1.1 (assets/fonts/OFL-NotoSansCJK.txt)
+TEXT_LAYOUT = ImageFont.Layout.BASIC  # Pillow picks another engine when libraqm is present; keep one on every machine.
 _LETTERING_CACHE: dict = {}
 
 
@@ -721,7 +724,6 @@ def encode(image: Image.Image, suffix: str) -> bytes:
 JET_GLB = APP / "assets/aircraft/avanti-s-a200/avanti_s.glb"
 CARBON_TWILL = APP / "assets/vehicle-paints/shared/carbon_twill_albedo.jpg"
 NEON = hex_rgb("#4cf02a")
-NEON_DEEP = hex_rgb("#1e9e2a")
 JET_WHITE = hex_rgb("#f2f5f7")
 INK = hex_rgb("#0d0f12")
 # Atlas sizes (width, height) of the stock paint textures. The stock wing doors reuse the wing image with UVs that
@@ -912,7 +914,7 @@ def carbon(pos, nrm, tile: float = 0.025):
     u = ((a / tile) % 1.0 * size).astype(int) % size
     v = ((b / tile) % 1.0 * size).astype(int) % size
     weave = _TWILL[v, u]
-    return (_TWILL_MEAN + (weave - _TWILL_MEAN) * 0.7) * 1.05
+    return np.clip(_TWILL_MEAN * 1.10 + (weave - _TWILL_MEAN) * 1.7, 0.0, 1.0)  # the tows stay visible at arm's length
 
 
 def _bilinear(art, u, v):
@@ -964,34 +966,40 @@ def jet_fuselage(pos, nrm):
     # White double pinstripe under the split line.
     d = split - y
     pin = (1.0 - smoothstep(0.0042, 0.0056, np.abs(d - 0.009))) + (1.0 - smoothstep(0.0010, 0.0020, np.abs(d - 0.0195)))
-    colour = mix(colour, JET_WHITE, np.clip(pin, 0, 1) * (zn > 0.07))
-    # Speed slashes on the flanks behind the intakes.
+    pin = np.clip(pin, 0, 1) * (zn > 0.068)
+    colour = mix(colour, JET_WHITE, pin)
+    # Three carbon gills on the flank above the wing, each shorter than the one ahead of it.
     side = smoothstep(0.45, 0.7, np.abs(nrm[..., 0]))
-    diag = zn * 3.4 + y * 7.0
-    slash = (1.0 - smoothstep(0.08, 0.1, (diag % 1.0))) * smoothstep(0.38, 0.40, zn) * (1.0 - smoothstep(0.58, 0.60, zn))
-    colour = mix(colour, JET_WHITE, slash * side * (y < split - 0.03))
+    gill = np.zeros_like(zn)
+    for k in range(3):
+        lean = (zn - 0.560 - 0.026 * k) * 2.221 - (y - 0.075) * 0.9
+        reach = np.maximum(0.062 + 0.006 * k - y, y - (0.128 - 0.012 * k))
+        gill = np.maximum(gill, (1.0 - smoothstep(-0.0006, 0.0006, np.maximum(np.abs(lean) - 0.0130 + 0.003 * k, reach))) * side)
+    colour = mix(colour, carbon(pos, nrm), gill)
     # White belly with forward-pointing green chevrons.
-    belly = smoothstep(-0.45, -0.65, ny)
+    belly = smoothstep(-0.45, -0.65, ny) * smoothstep(0.066, 0.070, zn)  # the carbon radome closes underneath too
     chevron = (1.0 - smoothstep(0.28, 0.31, ((zn * 7.0 + np.abs(x) * 9.0) % 1.0))) * (zn > 0.12) * (zn < 0.92)
     belly_colour = mix(np.broadcast_to(JET_WHITE, pos.shape).copy(), NEON, chevron)
     colour = mix(colour, belly_colour, belly)
-    # Lettering: "NEO" on the rear flanks, "07" behind the radome.
-    colour = mix(colour, JET_WHITE, side_text(pos, nrm, "NEO", 0.52, 0.86, 0.005, 0.085) * (1.0 - belly))
+    # Lettering: "NEO" on the rear flanks, "07" behind the radome. Black on neon: white never read against it.
+    name = side_text(pos, nrm, "NEO", 0.545, 0.885, 0.000, 0.084) * (1.0 - belly)
+    colour = mix(colour, INK, name)
     nose_number = side_text(pos, nrm, "07", -0.72, -0.56, -0.02, 0.045) * (1.0 - belly) * (1.0 - above)
-    colour = mix(colour, JET_WHITE, nose_number)
+    colour = mix(colour, INK, nose_number)
     # Twin white pinstripes along the spine: orientation from above.
     spine = (nrm[..., 1] > 0.7) & (zn > 0.60) & (zn < 0.97)
     spine_lines = (1.0 - smoothstep(0.0009, 0.0016, np.abs(np.abs(x) - 0.012))) * spine
     colour = mix(colour, JET_WHITE, spine_lines)
-    glow = np.clip((1.0 - above) * (1.0 - belly) * (1.0 - np.clip(pin, 0, 1)) * (1.0 - nose_number) * (zn > 0.06)
+    glow = np.clip((1.0 - above) * (1.0 - belly) * (1.0 - np.clip(pin, 0, 1)) * (1.0 - nose_number) * (1.0 - name) * (1.0 - gill)
+                   * (zn > 0.06)
                    + belly * chevron, 0, 1)
-    carbon_weight = np.maximum(above, 1.0 - smoothstep(0.055, 0.06, zn)) * (1.0 - belly)
+    carbon_weight = np.maximum(np.maximum(above, gill), 1.0 - smoothstep(0.055, 0.06, zn)) * (1.0 - belly)
     return colour, glow, carbon_weight
 
 
 def jet_lifting(pos, nrm, frac, span_norm, tip_from: float):
     """Wings and stabiliser: carbon top with a neon leading-edge blade, white underside with a green chevron."""
-    top = nrm[..., 1] >= 0.0
+    top = (nrm[..., 1] >= 0.0) | (frac < 0.022)
     blade_edge = 0.36 - 0.12 * span_norm
     blade = 1.0 - smoothstep(blade_edge - 0.004, blade_edge + 0.004, frac)
     rim = (1.0 - smoothstep(0.010, 0.016, np.abs(frac - blade_edge - 0.022)))
@@ -1019,8 +1027,9 @@ def jet_fin(pos, nrm, frac, height_norm):
     tip = smoothstep(0.86, 0.87, height_norm)
     colour = mix(carbon(pos, nrm), NEON, np.maximum(blade, tip))
     colour = mix(colour, JET_WHITE, np.clip(rim, 0, 1) * (1.0 - tip))
-    colour = mix(colour, JET_WHITE, side_text(pos, nrm, "07", 0.895, 1.04, 0.298, 0.356))
-    glow = np.maximum(blade, tip) * (1.0 - np.clip(rim, 0, 1))
+    number = side_text(pos, nrm, "07", 0.900, 1.035, 0.298, 0.352) * blade
+    colour = mix(colour, INK, number)
+    glow = np.maximum(blade, tip) * (1.0 - np.clip(rim, 0, 1)) * (1.0 - number)
     return colour, glow, 1.0 - np.maximum(np.maximum(blade, tip), np.clip(rim, 0, 1))
 
 
@@ -1045,33 +1054,27 @@ def _decal(kind: str) -> np.ndarray:
         d.polygon([(size * 0.5, size * 0.2), (size * 0.83, size * 0.83), (size * 0.17, size * 0.83)],
                   fill=DECAL_RED if kind == "eject" else DECAL_YELLOW)
         ink = (255, 255, 255, 255) if kind == "eject" else (20, 20, 20, 255)
-        font = ImageFont.truetype(font_path, int(size * 0.42))
+        font = ImageFont.truetype(font_path, int(size * 0.42), layout_engine=TEXT_LAYOUT)
         d.text((size * 0.5, size * 0.62), "!", fill=ink, font=font, anchor="mm", stroke_width=4, stroke_fill=ink)
     elif kind == "danger":
         img = Image.new("RGBA", (640, 128), (0, 0, 0, 0))
         d = ImageDraw.Draw(img)
         d.rectangle((0, 0, 639, 127), fill=DECAL_RED)
         d.rectangle((6, 6, 633, 121), outline=(255, 255, 255, 255), width=5)
-        font = ImageFont.truetype(font_path, 74)
+        font = ImageFont.truetype(font_path, 74, layout_engine=TEXT_LAYOUT)
         d.text((320, 64), "DANGER  INTAKE", fill=(255, 255, 255, 255), font=font, anchor="mm",
                stroke_width=2, stroke_fill=(255, 255, 255, 255))
-    elif kind == "serial":
-        img = Image.new("RGBA", (720, 112), (0, 0, 0, 0))
-        d = ImageDraw.Draw(img)
-        font = ImageFont.truetype(font_path, 84)
-        d.text((360, 56), "SPORT JET", fill=(242, 245, 247, 255), font=font, anchor="mm",
-               stroke_width=1, stroke_fill=(242, 245, 247, 255))
     elif kind == "pilot":
         img = Image.new("RGBA", (640, 112), (0, 0, 0, 0))
         d = ImageDraw.Draw(img)
-        font = ImageFont.truetype(font_path, 80)
+        font = ImageFont.truetype(font_path, 80, layout_engine=TEXT_LAYOUT)
         d.text((320, 56), "CAPT. NEO", fill=(242, 245, 247, 255), font=font, anchor="mm",
                stroke_width=1, stroke_fill=(242, 245, 247, 255))
     elif kind == "blast":
         img = Image.new("RGBA", (560, 112), (0, 0, 0, 0))
         d = ImageDraw.Draw(img)
         d.rectangle((0, 0, 559, 111), fill=DECAL_RED)
-        font = ImageFont.truetype(font_path, 70)
+        font = ImageFont.truetype(font_path, 70, layout_engine=TEXT_LAYOUT)
         d.text((280, 56), "JET BLAST", fill=(255, 255, 255, 255), font=font, anchor="mm",
                stroke_width=2, stroke_fill=(255, 255, 255, 255))
     elif kind == "jumper":
@@ -1166,10 +1169,9 @@ def jet_details(atlas, pos, nrm, colour, glow, carbon_weight, frac=None, span_no
         colour, rough, g = engrave(colour, rough, np.where(top > 0, cap - 0.0122, 1.0))
         colour = mix(colour, hex_rgb("#2c66d8"), (1.0 - smoothstep(0.0035, 0.0042, cap)) * top)
         # Stencils and warning decals (fuselage sides have their own UVs, so text reads on both sides).
-        decals = [("eject", 0.200, 0.232, 0.094, 0.124), ("danger", 0.300, 0.372, 0.014, 0.034),
-                  ("serial", 0.760, 0.895, 0.087, 0.108),
-                  ("pilot", 0.245, 0.335, 0.097, 0.113), ("blast", 0.905, 0.975, 0.083, 0.101),
-                  ("jumper", 0.192, 0.242, 0.003, 0.041)]
+        decals = [("eject", 0.366, 0.394, 0.158, 0.186), ("danger", 0.310, 0.376, 0.018, 0.036),
+                  ("pilot", 0.262, 0.334, 0.128, 0.1405), ("blast", 0.905, 0.965, 0.146, 0.162),
+                  ("jumper", 0.194, 0.250, 0.002, 0.044)]
         for kind, a0, a1, b0, b1 in decals:
             art, alpha = side_decal(pos, nrm, kind, -0.938 + a0 * 2.221, -0.938 + a1 * 2.221, b0, b1)
             colour = mix(colour, art, alpha)
@@ -1179,9 +1181,9 @@ def jet_details(atlas, pos, nrm, colour, glow, carbon_weight, frac=None, span_no
         soot = smoothstep(0.86, 1.0, zn) * (1.0 - smoothstep(0.06, 0.18, y))
         colour = colour * (1.0 - 0.45 * soot)[..., None]
         rough = np.maximum(rough, 0.42 * soot)
-        heat = smoothstep(0.978, 0.986, zn)
-        heat_tint = mix(np.broadcast_to(hex_rgb("#c9a35a"), pos.shape), hex_rgb("#4b5c9e"), smoothstep(0.986, 0.998, zn))
-        colour = mix(colour, heat_tint, heat * 0.65)
+        heat = smoothstep(0.980, 0.988, zn)  # a bare titanium lip, straw to blue at the very edge
+        heat_tint = mix(np.broadcast_to(hex_rgb("#8b8378"), pos.shape), hex_rgb("#5a6076"), smoothstep(0.988, 1.0, zn))
+        colour = mix(colour, heat_tint, heat)
         glow *= 1.0 - heat
     elif atlas in ("wing", "stab", "doors"):
         # Wings and stabiliser share mirrored UVs: only symmetric details (no lettering).
@@ -1220,9 +1222,9 @@ def jet_details(atlas, pos, nrm, colour, glow, carbon_weight, frac=None, span_no
 
 def build_jet(atlas: str):
     materials, size = JET_ATLASES[atlas]
-    skin_axis = {"wing": 1, "stab": 1, "doors": 1, "fin": 0}.get(atlas, -1)
-    pos, nrm, mat_map, covered = bake_scene(JET_GLB, materials, size, symmetric=atlas in ("wing", "stab", "doors"),
-                                            skin_axis=skin_axis)
+    skin_axis = {"doors": 1, "fin": 0}.get(atlas, -1)
+    pos, nrm, _mat, covered = avanti_lifting_frame(atlas, size) if atlas in AVANTI_LIFTING else \
+        bake_scene(JET_GLB, materials, size, symmetric=atlas == "doors", skin_axis=skin_axis)
     extra = {}
     if atlas == "fuselage":
         colour, glow, carb = jet_fuselage(pos, nrm)
@@ -1269,20 +1271,20 @@ SABRE_ATLASES = {
     "fin": (("paint_fin",), (2048, 1024)),
 }
 SILVER_ACE_SOURCES = ROOT / "tools/skins/sources/silver-ace"  # public-domain USAF insignia (see its README.md)
-# Art-directed aluminium reflectance (sRGB) and roughness per panel: temper, polish and age differ panel to panel.
-ALU_TONES = np.array([(216, 220, 224), (196, 203, 211), (230, 229, 223), (180, 188, 197),
-                      (206, 207, 201), (222, 225, 231), (170, 176, 183), (236, 237, 236)], dtype=np.float64) / 255.0
-ALU_ROUGH = np.array([0.26, 0.34, 0.22, 0.42, 0.31, 0.27, 0.47, 0.19])
-# Metallic share per panel. Compatibility flight and Home scenes disable sky reflections (atmosphere.gd), where a
-# fully metallic skin keeps only sun highlights and reads near-black; a partial share keeps a diffuse silver body
-# under ambient light and still reflects where the High profile enables sky reflections.
-ALU_METAL = np.array([0.60, 0.52, 0.66, 0.46, 0.56, 0.60, 0.44, 0.70])
+# Art-directed aluminium reflectance (sRGB) and roughness per panel. Neighbouring sheets on a real natural-metal
+# aircraft differ by a few percent in tone and mostly in polish, so the tones stay close and the roughness does not.
+ALU_TONES = np.array([(212, 215, 217), (203, 207, 211), (217, 217, 213), (196, 201, 206),
+                      (207, 208, 205), (214, 216, 220), (190, 194, 199), (221, 222, 221)], dtype=np.float64) / 255.0
+ALU_ROUGH = np.array([0.24, 0.33, 0.20, 0.38, 0.29, 0.25, 0.42, 0.18])
+# Metallic share per panel. The remaining diffuse part keeps a silver body where a renderer draws no sky reflections.
+ALU_METAL = np.array([0.80, 0.74, 0.84, 0.70, 0.78, 0.80, 0.68, 0.86])
 SABRE_INK = hex_rgb("#1d1f22")
 SABRE_WHITE = hex_rgb("#ebe9e2")
 SABRE_YELLOW = hex_rgb("#e8bb24")
 SABRE_OLIVE = hex_rgb("#2f3229")
 SABRE_RED = hex_rgb("#b3262a")
 FUS_NOSE, FUS_LEN = -0.938, 2.221
+SABRE_BAND = (0.664, 0.097, 0.67)  # the leaning identification band: station at mid height, half width (m), lean dz/dy
 _SABRE_ART: dict = {}
 
 
@@ -1372,11 +1374,11 @@ def _sabre_text(text: str, aspect: float, lines: int = 1, font=None, stroke=None
         draw = ImageDraw.Draw(canvas)
         rows = text.split("\n")
         face = str(font or FONT)
-        font = ImageFont.truetype(face, int(height / len(rows) * 0.78))
+        font = ImageFont.truetype(face, int(height / len(rows) * 0.78), layout_engine=TEXT_LAYOUT)
         stroke = (6 if lines == 1 else 2) if stroke is None else stroke
         widest = max(draw.textbbox((0, 0), row, font=font, stroke_width=stroke)[2] for row in rows)
         if widest > width * 0.97:
-            font = ImageFont.truetype(face, int(height / len(rows) * 0.78 * width * 0.97 / widest))
+            font = ImageFont.truetype(face, int(height / len(rows) * 0.78 * width * 0.97 / widest), layout_engine=TEXT_LAYOUT)
         for n, row in enumerate(rows):
             draw.text((width * 0.5, height * (n + 0.5) / len(rows)), row, fill=255, font=font, anchor="mm",
                       stroke_width=stroke, stroke_fill=255)
@@ -1403,6 +1405,8 @@ def _side_uv(p, n, z0, z1, y0, y1):
 REVOC_RED = hex_rgb("#e30613")
 REVOC_WHITE = hex_rgb("#faf9f6")
 REVOC_GRAPHITE = hex_rgb("#26282c")
+REVOC_SILL = [(0.0, -0.020), (0.045, 0.022), (0.090, 0.066), (0.140, 0.093), (0.200, 0.107), (0.280, 0.121), (0.360, 0.147),
+              (0.430, 0.197), (0.480, 0.262), (0.505, 0.300)]  # station, height
 REVOC_SIZES = {"fuselage": (2048, 4096), "wing": (2048, 2048), "stab": (1024, 1024), "fin": (2048, 1024)}
 
 
@@ -1417,6 +1421,19 @@ def avanti_flank_decal(colour, p, art, z0, z1, centre_y):
     colour[hit] = colour[hit] * (1 - rgba[:, 3:]) + rgba[:, :3]
 
 
+def avanti_shell_lines(colour, p):
+    """What a lacquered composite jet shows up close: the aft shell joint, one screwed hatch and the fuel filler."""
+    x, y, z = p.T
+    joint = _line(z - 0.617, 0.0011)
+    hatch = _box_distance(z, y, 0.977, 1.074, 0.116, 0.150)
+    screws = np.hypot(np.abs(np.abs(z - 1.0255) - 0.0425), np.abs(np.abs(y - 0.133) - 0.011))
+    cap = np.hypot(x, z - 0.539) + 10.0 * (y < 0.15)
+    colour = colour * (1.0 - 0.42 * np.maximum(joint, _line(hatch, 0.0011)))[:, None]
+    metal = np.maximum((1.0 - smoothstep(0.0014, 0.0020, screws)), 1.0 - smoothstep(0.0100, 0.0106, cap))
+    colour = mix(colour, hex_rgb("#a7acb1"), metal)
+    return colour * (1.0 - 0.55 * _line(cap - 0.0110, 0.0012))[:, None]
+
+
 def revoc_body_colours(y, z):
     # The lower sweep levels out beneath the intake and climbs into the tail.
     knots = np.array([-0.94, -0.65, -0.15, 0.22, 0.88, 1.28])
@@ -1429,8 +1446,8 @@ def revoc_body_colours(y, z):
             + length * t * (1 - t) * (slopes[i] * (1 - t) - slopes[i + 1] * t))
     d = y - edge
     colour = mix(REVOC_RED, REVOC_WHITE, smoothstep(-0.001, 0.001, d))
-    # Taper both ends of the graphite keyline into the paint instead of capping it square.
-    width = 0.030 * smoothstep(-0.23, 0.48, z) * (1 - smoothstep(0.94, 1.19, z))
+    # Start the graphite keyline behind the wing root, where the flank is upright: on the level fairing it spread into a hook.
+    width = 0.030 * smoothstep(0.36, 0.72, z) * (1 - smoothstep(0.94, 1.19, z))
     stripe = smoothstep(0.004, 0.006, d) * (1 - smoothstep(0.003, 0.005, d - width))
     colour = mix(colour, REVOC_GRAPHITE, stripe)
     # Use the same upper sweep on both sides of the fuselage/fin joint.
@@ -1442,31 +1459,48 @@ def revoc_body(atlas, p, logo):
     _, y, z = p.T
     colour = revoc_body_colours(y, z)
     if atlas == "fuselage":
+        # A graphite surround carries the glass forward into the nose cap and closes on the spine behind it,
+        # set off by a white gap and a red coachline.
+        sill = _over((z - FUS_NOSE) / FUS_LEN, y, REVOC_SILL)
+        cabin = (z < 0.20).astype(float)
+        colour = mix(colour, REVOC_RED, smoothstep(-0.0109, -0.0101, sill) * (1 - smoothstep(-0.0071, -0.0063, sill)) * cabin)
+        colour = mix(colour, REVOC_GRAPHITE, smoothstep(-0.0004, 0.0004, sill) * cabin)
         # Finish the nose with a full cap.
         colour = mix(colour, REVOC_GRAPHITE, 1 - smoothstep(-0.847, -0.845, z))
         # Follow the lower intake crease on both flanks. At 390 mm wide the midpoint
         # of the clear space between the two lines (source row 277) is 13.1 mm below centre.
         crease_y = np.interp(z, [-0.52, -0.36, -0.205], [0.0128, 0.0097, 0.0091])
+        colour = avanti_shell_lines(colour, p)
         avanti_flank_decal(colour, p, logo, -0.595, -0.205, crease_y + 0.0131)
         return colour
-    # Curl the cap up to the top edge before the rudder, which shares UVs with
-    # the fixed fin and carries solid red across the whole hinge.
-    cap = y - 0.531 - 0.20 * (z - 1.1) - 0.064 * smoothstep(1.178, 1.218, z)
-    colour = mix(colour, REVOC_WHITE, smoothstep(-0.001, 0.001, cap))
-    colour = mix(colour, REVOC_GRAPHITE, smoothstep(0.010, 0.012, cap))
     # The square emblem fits on the fixed fin ahead of the rudder hinge.
     avanti_flank_decal(colour, p, logo[:, :logo.shape[0]], 0.992, 1.109, 0.376)
     return colour
 
 
+# Exposed wing and tailplane skins: U is linear in span and each half of V is linear in chord (metres, within 0.5 mm).
+AVANTI_LIFTING = {"wing": (0.060, 0.998, 0.001, 0.614), "stab": (0.055, 0.443, 0.986, 1.297)}  # span from/to, z nose/tail
+
+
+def avanti_lifting_frame(atlas, size):
+    """Scene position and facing of every wing or tailplane texel, from the layout itself instead of a raster of the
+    mesh: hinge coves and gap faces share texels with the skin and would leave stray lines along every hinge."""
+    inner, outer, nose, aft = AVANTI_LIFTING[atlas]
+    width, height = size
+    span = inner + (outer - inner) * (np.arange(width) + 0.5) / width
+    v = (np.arange(height) + 0.5) / height
+    z = aft - (aft - nose) * (2 * v % 1)
+    pos = np.zeros((height, width, 3))
+    pos[..., 0], pos[..., 2] = span, z[:, None]
+    nrm = np.zeros((height, width, 3))
+    nrm[..., 1] = np.where(v < 0.5, 1.0, -1.0)[:, None]
+    return pos, nrm, np.zeros((height, width), dtype=np.int32), np.ones((height, width), dtype=bool)
+
+
 def bake_avanti_lifting(atlas, size, paint):
-    # For the exposed skins U is linear in span and each half of V is linear in
-    # chord. Use those shared paint coordinates on the fixed and moving pieces.
+    # Use the shared paint coordinates on the fixed and moving pieces.
     # Wrapped and overlapping cove UVs then cannot overwrite the visible faces.
-    if atlas == "stab":
-        inner, outer, nose, aft = 0.055, 0.443, 0.986, 1.297
-    else:
-        inner, outer, nose, aft = 0.060, 0.998, 0.001, 0.614
+    inner, outer, nose, aft = AVANTI_LIFTING[atlas]
     materials = JET_ATLASES[atlas][0]
     edges = chord_table(JET_GLB, materials, 0, 28 if atlas == "stab" else 48, -outer, outer)
     width, height = size
@@ -1497,6 +1531,8 @@ def revoc_lifting(atlas, span, z, lower_face):
     upper = mix(REVOC_WHITE, REVOC_GRAPHITE, smoothstep(0.397, 0.403, sweep))
     upper = mix(upper, REVOC_WHITE, smoothstep(0.456, 0.462, sweep))
     upper = mix(upper, REVOC_RED, smoothstep(0.485, 0.491, sweep))
+    inner, line = (0.365, 0.0055) if atlas == "stab" else (0.372, 0.0030)
+    upper = mix(upper, REVOC_RED, 1 - smoothstep(line * 0.85, line * 1.15, np.abs(sweep - inner)))
     lower = mix(REVOC_GRAPHITE, REVOC_WHITE, smoothstep(0.711, 0.717, span_band))
     lower = mix(lower, REVOC_RED, smoothstep(0.826, 0.832, span_band))
     rgb = mix(upper, lower, lower_face)
@@ -1545,7 +1581,7 @@ JETI_GARNET = hex_rgb("#801129")
 JETI_GRAPHITE = hex_rgb("#353b44")
 JETI_CARBON = hex_rgb("#262b33")
 JETI_PEWTER = hex_rgb("#77838f")
-JETI_SILVER = hex_rgb("#d6dee4")
+JETI_SILVER = hex_rgb("#b7c1c9")
 JETI_PEARL = hex_rgb("#f0f4f6")
 JETI_SIZES = {"fuselage": (4096, 4096), "wing": (4096, 4096), "stab": (2048, 2048), "fin": (2048, 2048)}
 JETI_ROUGHNESS_SIZE = (1024, 1024)
@@ -1629,6 +1665,7 @@ def jeti_fuselage(p, logo):
 
     # Keep the full badge on the smooth cheek ahead of the rising intake fold.
     centre = 0.033 + 0.013 * smoothstep(-0.748, -0.493, z)
+    colour = avanti_shell_lines(colour, p)
     avanti_flank_decal(colour, p, logo, -0.748, -0.493, centre)
     return mix(colour, JETI_CARBON, jeti_exhaust_collar(z))
 
@@ -1682,7 +1719,7 @@ def jeti_lifting(atlas, span, z, lower_face):
         # The tailplane reuses V around the hinge. Its bands depend on span alone.
         silver = mix(JETI_GRAPHITE, JETI_SILVER, smoothstep(0.162, 0.166, span))
         silver = mix(silver, JETI_PEARL, smoothstep(0.254, 0.258, span))
-        tip = mix(JETI_RUBY, JETI_GARNET, 0.72 * smoothstep(0.407, 0.432, span))
+        tip = mix(JETI_RUBY, JETI_GARNET, smoothstep(0.4185, 0.4205, span))
         return np.broadcast_to(mix(silver, tip, smoothstep(0.266, 0.270, span)), (*z.shape[:-1], span.size, 3))
 
     # One tapered blade on each wing opens toward the leading edge.
@@ -1700,10 +1737,8 @@ def jeti_lifting(atlas, span, z, lower_face):
     colour = mix(upper, lower, lower_face)
     cap = span - (0.746 + 0.28 * (z - 0.28))
     colour = mix(colour, JETI_PEARL, smoothstep(-0.017, -0.013, cap))
-    bevel = smoothstep(0.016, 0.025, cap) * (1 - smoothstep(0.041, 0.057, cap))
-    ruby = mix(JETI_RUBY, JETI_GARNET, 0.50 * bevel)
-    colour = mix(colour, ruby, smoothstep(-0.002, 0.002, cap))
-    return mix(colour, JETI_GARNET, smoothstep(0.932, 0.953, span))
+    colour = mix(colour, JETI_RUBY, smoothstep(-0.002, 0.002, cap))
+    return mix(colour, JETI_GARNET, smoothstep(0.9405, 0.9425, span))
 
 
 def build_jeti(atlas):
@@ -2404,7 +2439,8 @@ def sabre_fuselage(p, n):
     skin.paint_over(hex_rgb("#2b2d29"), radome, rough=0.45)
     ring = (zn > 0.064) & (zn < 0.088)
     checks = ((np.floor((phi + np.pi) / (2 * np.pi / 24)) + np.floor((zn - 0.064) / 0.008)) % 2) < 1
-    chips = smoothstep(0.70, 0.80, fbm(p, 0.010, 47)) * 0.7
+    joint = np.minimum(np.abs(d_station) * FUS_LEN, np.abs(d_seam) * r)
+    chips = smoothstep(0.62, 0.72, fbm(p, 0.006, 47)) * np.exp(-joint / 0.004) * 0.8  # paint wears at the joints
     skin.paint_over(np.where(checks[:, None], SABRE_INK, SABRE_WHITE), ring.astype(float), rough=0.38, chips=chips * 0.4)
     for edge in (0.064, 0.088):
         skin.paint_over(SABRE_INK, _line((zn - edge) * FUS_LEN, 0.003), rough=0.4)
@@ -2412,11 +2448,11 @@ def sabre_fuselage(p, n):
     glare = (1.0 - smoothstep(-0.001, 0.001, (a - glare_limit) * r)) * (zn > 0.088) * (1.0 - smoothstep(0.163, 0.167, zn))
     skin.paint_over(SABRE_OLIVE, glare, rough=0.72, chips=chips)
 
-    # Korea-style yellow ID band with black borders.
-    band = (zn > 0.684) & (zn < 0.718)
-    skin.paint_over(SABRE_YELLOW, band.astype(float), rough=0.4, chips=chips)
-    for edge in (0.684, 0.718):
-        skin.paint_over(SABRE_INK, _line((zn - edge) * FUS_LEN, 0.006), rough=0.4, chips=chips)
+    # Korea-style yellow ID band with black borders, leaning aft at the top as on the real aircraft.
+    station, half, lean = SABRE_BAND
+    band = np.abs(zm - station * FUS_LEN - lean * (y - 0.10)) - half
+    skin.paint_over(SABRE_INK, 1.0 - smoothstep(-0.0004, 0.0004, band), rough=0.4, chips=chips)
+    skin.paint_over(SABRE_YELLOW, 1.0 - smoothstep(-0.0004, 0.0004, band + 0.018), rough=0.4, chips=chips)
 
     # Markings: U.S. AIR FORCE, the national insignia, the buzz number, pilot, rescue arrow and stencils.
     def side_mask(mask, z0, z1, y0, y1):
@@ -2433,9 +2469,9 @@ def sabre_fuselage(p, n):
         skin.paint_over(colour, side_mask(_sabre_text(text, aspect, rows), z0, z1, y0, y1), rough=0.45, chips=chips * 0.5)
 
     lettering("U.S. AIR FORCE", 0.192, 0.362, 0.075, 0.105)
-    insignia_rgb, insignia_alpha = side_rgba(_sabre_insignia(), 0.765, 0.845, 0.058, 0.152)
+    lettering("FU-861", 0.196, 0.312, -0.042, 0.012)
+    insignia_rgb, insignia_alpha = side_rgba(_sabre_insignia(), 0.752, 0.848, 0.050, 0.162)
     skin.paint_over(insignia_rgb, insignia_alpha, rough=0.42, chips=chips * 0.5)
-    lettering("FU-861", 0.855, 0.952, 0.030, 0.078)
     lettering("CAPT. M. ORTEGA", 0.215, 0.300, 0.114, 0.126)
     # Red RESCUE arrow pointing forward to the canopy release on both sides (drawn in scene space so the tip
     # does not flip with the reading direction), white lettering in its shaft.
@@ -2444,8 +2480,8 @@ def sabre_fuselage(p, n):
     head = (zm >= rz0) & (zm <= rz0 + 0.012) & (np.abs(y - ry) < 0.008 * (zm - rz0) / 0.012)
     skin.paint_over(SABRE_RED, (shaft | head) * side, rough=0.42)
     lettering("RESCUE", 0.331, 0.363, 0.1162, 0.1228, colour=SABRE_WHITE)
-    lettering("USAF F-86 SPORT\nSERIAL NO. 52-0861\nFUEL JP-4", 0.432, 0.500, 0.064, 0.094, rows=3)
-    lettering("EXT. POWER\n28V DC", 0.612, 0.650, 0.074, 0.092, rows=2)
+    lettering("USAF F-86 SPORT\nSERIAL NO. 52-0861\nFUEL JP-4", 0.500, 0.562, 0.104, 0.132, rows=3)
+    lettering("EXT. POWER\n28V DC", 0.868, 0.906, 0.100, 0.118, rows=2)
     lettering("NO STEP", 0.560, 0.598, 0.196, 0.206)
 
     # Fuel filler cap on the spine.
@@ -2467,7 +2503,10 @@ def sabre_fuselage(p, n):
     skin.grime(exhaust * streaks * 0.8, tint=(0.24, 0.23, 0.22), rough=0.55)
     belly = smoothstep(np.radians(115), np.radians(150), a)
     oil = np.exp(-np.mod(zn - 0.20, 0.135) * FUS_LEN / 0.16) * smoothstep(0.55, 0.85, noise3(p, (0.005, 0.005, 0.2), 59))
-    skin.grime(oil * belly * 0.4, tint=(0.44, 0.41, 0.36), rough=0.45, metal_loss=0.25)
+    skin.grime(oil * belly * 0.6, tint=(0.44, 0.41, 0.36), rough=0.45, metal_loss=0.25)
+    # The lower fuselage is never polished: a duller, slightly brown film from the wing root down.
+    film = smoothstep(np.radians(95), np.radians(135), a) * (0.55 + 0.45 * fbm(p, (0.05, 0.05, 0.16), 57))
+    skin.grime(film * 0.34 * (1.0 - skin.paint), tint=(0.47, 0.455, 0.43), rough=0.50, metal_loss=0.2)
     skin.colour = skin.colour * (1.0 - 0.07 * smoothstep(np.radians(70), np.radians(170), a))[:, None]
     sill = (zn > 0.165) & (zn < 0.42) & (y > 0.08)
     walk = (zn > 0.42) & (zn < 0.70) & (n[:, 1] > 0.5)
@@ -2506,22 +2545,26 @@ def sabre_lifting(p, n, frac, span_norm, span_hi, atlas, chord_len, table=None):
     stringers = [0.28, 0.40, 0.52] if atlas != "stab" else [0.40]
     rivet = np.maximum(rivet, rivets(_nearest(frac, stringers)[0] * chord_m, s, (0.0,), 0.010) * (frac > 0.15) * (frac < 0.62))
     skin.rivet(rivet * skin_face)
-    chips = smoothstep(0.70, 0.80, fbm(p, 0.010, 73)) * 0.7 + 0.6 * (1.0 - smoothstep(0.0, 0.02, frac))
+    joint = np.minimum(np.abs(d_joint), np.abs(d_spar) * chord_m)
+    chips = smoothstep(0.62, 0.72, fbm(p, 0.006, 73)) * np.exp(-joint / 0.004) * 0.8 + 0.6 * (1.0 - smoothstep(0.0, 0.02, frac))
     if atlas != "stab":
-        # Yellow ID band, wrapped round the wing, with black borders.
-        b0, b1 = 0.74 * span_hi, 0.82 * span_hi
-        skin.paint_over(SABRE_YELLOW, ((s > b0) & (s < b1)).astype(float), rough=0.4, chips=chips)
-        for edge in (b0, b1):
-            skin.paint_over(SABRE_INK, _line(s - edge, 0.006), rough=0.4, chips=chips)
-        # National insignia on the upper surfaces, star point forward.
+        # Yellow ID band with black borders on top; insignia-red tips below, so the two sides never look alike.
+        b0, b1 = 0.735 * span_hi, 0.835 * span_hi
+        band = np.maximum(b0 - s, s - b1)
+        skin.paint_over(SABRE_INK, (1.0 - smoothstep(-0.0004, 0.0004, band)) * top, rough=0.4, chips=chips)
+        skin.paint_over(SABRE_YELLOW, (1.0 - smoothstep(-0.0004, 0.0004, band + 0.012)) * top, rough=0.4, chips=chips)
+        below = smoothstep(0.25, 0.45, -n[:, 1])
+        skin.paint_over(SABRE_WHITE, smoothstep(b0 - 0.0004, b0 + 0.0004, s) * below, rough=0.4, chips=chips)
+        skin.paint_over(SABRE_RED, smoothstep(b0 + 0.0116, b0 + 0.0124, s) * below, rough=0.4, chips=chips)
+        # National insignia on both faces, star point forward, inboard of the wing fence.
         art = _sabre_insignia()
-        x0, x1 = 0.36, 0.60
+        x0, x1 = 0.318, 0.556
         width = x1 - x0
         height = width * art.shape[0] / art.shape[1]
         zc = z - (frac - 0.40) * chord_m  # centre the insignia on the 40 % chord line, following the sweep
         u = (s - x0) / width
         v = (z - (zc - height * 0.5)) / height
-        inside = (u >= 0) & (u < 1) & (v >= 0) & (v < 1) & top
+        inside = (u >= 0) & (u < 1) & (v >= 0) & (v < 1)
         sample = _bilinear(art, u, v)
         skin.paint_over(sample[:, :3], np.where(inside, sample[:, 3], 0.0) * skin_face, rough=0.42, chips=chips * 0.4)
         # Black walkway outline at the root and a filler cap outboard.
@@ -2535,7 +2578,7 @@ def sabre_lifting(p, n, frac, span_norm, span_hi, atlas, chord_len, table=None):
         skin.scratch(0.6 * scratches(s, z, 0.016, 1.0, 79) * np.where(inside_walk, 0.35, 0.03))
         # Undersides: duller, with streaks from the gear bays and drains.
         streak = smoothstep(0.55, 0.85, noise3(p, (0.2, 0.006, 0.006), 83)) * (frac > 0.3)
-        skin.grime(np.where(top, 0.0, 0.16 * streak), tint=(0.46, 0.44, 0.41), rough=0.45, metal_loss=0.2)
+        skin.grime(np.where(top, 0.0, 0.20 * streak + 0.24 * (1.0 - skin.paint)), tint=(0.46, 0.445, 0.42), rough=0.48, metal_loss=0.2)
     else:
         # Stabiliser roots sit beside the exhaust: soot on the inboard aft part.
         soot = (1.0 - smoothstep(0.10, 0.22, s)) * smoothstep(0.3, 0.9, frac)
@@ -2543,8 +2586,7 @@ def sabre_lifting(p, n, frac, span_norm, span_hi, atlas, chord_len, table=None):
     skin.rough = skin.rough + np.where(top, 0.0, 0.06)
     # Horizontal skins face the sun and read whiter than the fuselage sides: match the overall value.
     skin.colour = skin.colour * 0.93
-    # Gap and edge faces read as plain dull metal.
-    skin.colour = mix(ALU_TONES[6] * 0.8, skin.colour, skin_face)
+    skin.colour = skin.colour * (0.80 + 0.20 * skin_face)[:, None]  # gap and edge faces keep the skin colour, in shade
     return skin
 
 
@@ -2566,7 +2608,13 @@ def sabre_fin(p, n, frac, height_norm):
     rivet = np.maximum(rivet, rivets(_nearest(y, np.arange(0.24, 0.58, 0.045))[0], z, (0.0,), 0.008))
     rivet = np.maximum(rivet, rivets(_nearest(frac, [0.30, 0.45])[0] * chord_m, y, (0.0,), 0.010))
     skin.rivet(rivet * side)
-    chips = smoothstep(0.70, 0.80, fbm(p, 0.010, 97)) * 0.7
+    joint = np.minimum(np.abs(d_joint), np.abs(d_spar) * chord_m)
+    chips = smoothstep(0.62, 0.72, fbm(p, 0.006, 97)) * np.exp(-joint / 0.004) * 0.8
+    # Squadron-yellow fin panel with black borders under the chequered cap.
+    level = 0.212 + 0.365 * height_norm
+    panel_edge = np.maximum(0.404 - level, level - 0.515)
+    skin.paint_over(SABRE_INK, (1.0 - smoothstep(-0.0004, 0.0004, panel_edge)) * side, rough=0.4, chips=chips)
+    skin.paint_over(SABRE_YELLOW, (1.0 - smoothstep(-0.0004, 0.0004, panel_edge + 0.009)) * side, rough=0.4, chips=chips)
     # Chequered fin cap with a black keyline under it.
     cap = height_norm > 0.83
     checks = ((np.floor(z / 0.016) + np.floor(y / 0.016)) % 2) < 1
@@ -2583,7 +2631,7 @@ def sabre_fin(p, n, frac, height_norm):
     # Exhaust haze at the fin root's trailing edge.
     soot = (1.0 - smoothstep(0.0, 0.12, height_norm)) * smoothstep(0.4, 0.9, frac)
     skin.grime(soot * 0.4, tint=(0.25, 0.24, 0.23))
-    skin.colour = mix(ALU_TONES[6] * 0.8, skin.colour, side)
+    skin.colour = skin.colour * (0.80 + 0.20 * side)[:, None]
     return skin
 
 
@@ -2619,9 +2667,9 @@ def build_sabre(atlas: str):
 def build_metal_skin(atlas: str, atlases: dict, fuselage, lifting_design, fin, glow: bool = False):
     """Bake one atlas of a scene-space metal skin: albedo, roughness, metallic, normal (and emission)."""
     materials, size = atlases[atlas]
-    skin_axis = {"wing": 1, "stab": 1, "doors": 1, "fin": 0}.get(atlas, -1)
-    pos, nrm, _mat, covered = bake_scene(JET_GLB, materials, size, symmetric=atlas in ("wing", "stab", "doors"),
-                                         skin_axis=skin_axis)
+    skin_axis = {"doors": 1, "fin": 0}.get(atlas, -1)
+    pos, nrm, _mat, covered = avanti_lifting_frame(atlas, size) if atlas in AVANTI_LIFTING else \
+        bake_scene(JET_GLB, materials, size, symmetric=atlas == "doors", skin_axis=skin_axis)
     p, n = pos[covered], nrm[covered]
     if atlas == "fuselage":
         design = fuselage
@@ -2639,8 +2687,12 @@ def build_metal_skin(atlas: str, atlases: dict, fuselage, lifting_design, fin, g
         table = chord_table(JET_GLB, ("paint_fin",), 1, 20, 0.212, 0.577)
         design = lambda pc, nc: fin(pc, nc, chord_fraction(pc, 1, table, 0.212, 0.577),
                                     (pc[:, 1] - 0.212) / (0.577 - 0.212))
-    # Every layer is per texel, so chunks give identical bytes with a bounded memory peak.
-    parts = [design(p[k:k + 1_000_000], n[k:k + 1_000_000]) for k in range(0, len(p), 1_000_000)]
+    # Every layer is per texel, so chunks give identical bytes with a bounded memory peak. The first one runs alone:
+    # it fills the shared caches of artwork, wood and section tables that the other threads read.
+    step = 200_000
+    parts = [design(p[:step], n[:step])]
+    with ThreadPoolExecutor(max_workers=min(8, os.cpu_count() or 1)) as pool:
+        parts += pool.map(lambda k: design(p[k:k + step], n[k:k + step]), range(step, len(p), step))
     skin = _Skin(0)
     skin.colour = np.concatenate([part.colour for part in parts])
     skin.rough = np.concatenate([part.rough for part in parts])
@@ -2685,23 +2737,23 @@ def _sabre_cached(atlas: str):
 # ---------------------------------------------------------------------------------------------
 STEAM_ATLASES = dict(SABRE_ATLASES)
 STEAM_FONT = ROOT / "tools/skins/sources/steampunk/IMFeENsc28P.ttf"  # SIL OFL 1.1 (see that folder's README.md)
-# Bright, rosy, aged and dark-brown copper: plates of different age and polish.
-COPPER_TONES = np.array([(206, 124, 82), (178, 101, 63), (152, 86, 57), (222, 152, 112), (190, 112, 72),
-                         (164, 94, 62), (146, 84, 56)], dtype=np.float64) / 255.0
-COPPER_ROUGH = np.array([0.26, 0.36, 0.46, 0.22, 0.32, 0.40, 0.50])
-COPPER_METAL = np.array([0.64, 0.56, 0.48, 0.68, 0.60, 0.54, 0.46])
+# Two ends of one copper: polished and handled. A sheet drifts between them; its neighbours start close by.
+COPPER_LIGHT = hex_rgb("#e08a55")
+COPPER_DEEP = hex_rgb("#a85f38")
+PATINA_LIGHT = hex_rgb("#8dbfa9")
+PATINA_DEEP = hex_rgb("#4f8474")
 IRON_TONES = np.array([(80, 82, 84), (67, 68, 70), (92, 89, 83), (73, 75, 79), (86, 83, 80)], dtype=np.float64) / 255.0
 IRON_ROUGH = np.array([0.42, 0.50, 0.38, 0.46, 0.44])
 IRON_METAL = np.array([0.56, 0.50, 0.60, 0.52, 0.55])
-BRASS_BRIGHT = hex_rgb("#e3c26c")
-BRASS_DARK = hex_rgb("#93722f")
-VERDIGRIS = hex_rgb("#5b9c86")
+BRASS_BRIGHT = hex_rgb("#e0a24e")
+BRASS_DARK = hex_rgb("#94602a")
 CREAM = hex_rgb("#efe4c7")
 STEEL = hex_rgb("#a3a8ad")
 ENGRAVE = hex_rgb("#2b2117")
 EMBER = np.array([1.0, 0.42, 0.08])
 GEAR_PITCH = 0.0126  # circular pitch shared by every gear (metres per tooth)
 STEAM_HOOPS = [0.064, 0.300, 0.470, 0.700, 0.860]
+STEAM_WINDOW = (0.575, 0.096, 0.150, 0.051)  # the engine window: station and height of its centre, half run, radius
 
 
 def _engraved(text: str, aspect: float) -> np.ndarray:
@@ -2845,39 +2897,63 @@ def steam_porthole(skin, p, a, b, ca, cb, r, weight):
     skin.height += 0.0011 * ring + 0.0003 * rivet - 0.0006 * glass
 
 
-def hammered(a, b, cell, seed):
-    """Distance to the nearest hammer blow (cellular noise in surface metres), normalised by the cell size."""
-    ia, ib = np.floor(a / cell), np.floor(b / cell)
-    best = np.full(np.shape(a), np.inf)
-    for oa in (-1, 0, 1):
-        for ob in (-1, 0, 1):
-            ca, cb = ia + oa, ib + ob
-            pa = (ca + 0.15 + 0.7 * _hash(ca, cb, seed=seed)) * cell
-            pb = (cb + 0.15 + 0.7 * _hash(ca, cb, seed=seed + 1)) * cell
-            best = np.minimum(best, np.hypot(a - pa, b - pb))
-    return best / cell
+def metal_sheen(skin, n, amount=1.0, weight=1.0):
+    """A faint, broad reflection of sky, horizon and ground painted into bare metal, so it still reads as metal where
+    the renderer draws no sky reflections."""
+    up = n[:, 1]
+    bright = 0.10 * np.exp(-((up - 0.52) / 0.24) ** 2) + 0.05 * np.exp(-((up + 0.62) / 0.26) ** 2)
+    dark = 0.15 * np.exp(-((up + 0.06) / 0.15) ** 2)
+    skin.colour = np.clip(skin.colour * (1.0 + amount * weight * (1.0 - skin.paint) * (bright - dark))[:, None], 0.0, 1.0)
 
 
 def steam_plates(skin, p, panel, grain_a, grain_b, copper_weight, seed):
-    """Copper and blackened-iron plates: both palettes per panel, blended by zone; half the copper is planished."""
-    skin.panels(panel, grain_a, grain_b, p, seed, COPPER_TONES, COPPER_ROUGH, COPPER_METAL)
-    blow = hammered(grain_a, grain_b, 0.009, seed + 9)
-    dent = 1.0 - np.clip(blow / 0.75, 0.0, 1.0) ** 2
-    planished = copper_weight * (_hash(panel, seed=seed + 8) < 0.5)
-    skin.height -= 0.00016 * dent * planished
-    skin.colour = skin.colour * (1.0 - 0.05 * dent * planished)[:, None]
-    iron = _Skin(len(p))
-    iron.panels(panel, grain_a, grain_b, p, seed + 1, IRON_TONES, IRON_ROUGH, IRON_METAL)
-    skin.lay(iron.colour, 1.0 - copper_weight, rough=iron.rough, metal=iron.metal)
+    """Copper and blackened-iron plates. Copper keeps one hue: each sheet drifts slowly between polish and handling."""
+    skin.panels(panel, grain_a, grain_b, p, seed, IRON_TONES, IRON_ROUGH, IRON_METAL)
+    drift = np.clip(1.5 * (fbm(p, 0.16, seed + 9) - 0.5) + 0.42 + 0.22 * (_hash(panel, seed=seed + 8) - 0.5), 0.0, 1.0)
+    fine = fbm(p, (0.05, 0.05, 0.05), seed + 15, 2)
+    copper = mix(np.broadcast_to(COPPER_LIGHT, (len(p), 3)), COPPER_DEEP, drift) * (0.96 + 0.08 * fine)[:, None]
+    skin.lay(copper, copper_weight, rough=0.25 + 0.12 * drift + 0.05 * (fine - 0.5), metal=0.82 - 0.10 * drift)
 
 
-def steam_patina(skin, p, crevice, copper_weight, seed):
-    """Verdigris collects in copper seams and round rivet heads; soot-dark rust on iron."""
-    noise = smoothstep(0.4, 0.75, fbm(p, 0.012, seed))
-    green = np.clip(crevice * noise * copper_weight * 0.75, 0.0, 1.0)
-    skin.lay(VERDIGRIS * (0.85 + 0.3 * fbm(p, 0.004, seed + 1))[:, None], green, rough=0.75, metal=0.08)
-    rust = np.clip(crevice * noise * (1.0 - copper_weight) * 0.5, 0.0, 1.0)
-    skin.lay(hex_rgb("#5a3a26"), rust, rough=0.8, metal=0.1)
+def verdigris_sheet(skin, p, weight, seed):
+    """Weathered copper: a full mint patina, thinner where hands and rain have rubbed it back to brown metal."""
+    tone = fbm(p, 0.09, seed)
+    sheet = mix(np.broadcast_to(PATINA_LIGHT, (len(p), 3)), PATINA_DEEP, smoothstep(0.30, 0.72, tone))
+    rubbed = smoothstep(0.66, 0.78, fbm(p, (0.13, 0.05, 0.22), seed + 3))
+    sheet = mix(sheet * (0.94 + 0.12 * fbm(p, 0.012, seed + 5, 2))[:, None], COPPER_DEEP * 0.86, rubbed * 0.75)
+    skin.lay(sheet, weight, rough=0.62 - 0.18 * rubbed, metal=0.10 + 0.40 * rubbed)
+
+
+def steam_patina(skin, p, drop, seed):
+    """Verdigris that starts at a brass joint and runs down the copper below it: `drop` is the distance run, in metres."""
+    run = np.exp(-np.maximum(drop, 0.0) / 0.020) * (drop > 0)
+    streak = smoothstep(0.52, 0.80, noise3(p, (0.007, 0.05, 0.007), seed))
+    skin.lay(PATINA_LIGHT * (0.80 + 0.2 * fbm(p, 0.004, seed + 1, 2))[:, None], 0.62 * run * streak, rough=0.70, metal=0.10)
+
+
+def guilloche(skin, a, b, radius, weight, p, seed):
+    """A watch-case medallion: engine-turned rosette in brass, beaded rim and a garnet at the centre."""
+    d, th = np.hypot(a, b), np.arctan2(b, a)
+    disc = (1.0 - smoothstep(radius - 0.0005, radius, d)) * weight
+    if not np.any(disc > 0):
+        return
+    tarnish = smoothstep(0.35, 0.8, fbm(p, 0.03, seed))
+    skin.lay(mix(np.broadcast_to(BRASS_BRIGHT, (len(p), 3)), BRASS_DARK, tarnish * 0.35), disc, rough=0.24, metal=0.66)
+    petal = 0.085 * radius * np.sin(12.0 * th)
+    pitch = 0.0052
+    cut = np.maximum(np.cos(2 * np.pi * (d + petal) / pitch), np.cos(2 * np.pi * (d - petal) / pitch))
+    field = disc * smoothstep(0.17 * radius, 0.19 * radius, d) * (1.0 - smoothstep(0.80 * radius, 0.82 * radius, d))
+    skin.colour = skin.colour * (1.0 - 0.46 * field * smoothstep(0.2, -0.8, cut))[:, None]
+    skin.height += 0.00030 * field * cut
+    beads = 1.0 - smoothstep(0.0016, 0.0024, np.hypot(d - 0.90 * radius, d * np.sin(np.mod(th, np.pi / 24) - np.pi / 48)))
+    skin.colour = skin.colour * (1.0 - 0.30 * disc * (d > 0.83 * radius) * (d < 0.97 * radius) * (1.0 - beads))[:, None]
+    skin.height += 0.0007 * beads * disc
+    for ring in (0.18, 0.82, 0.98):
+        skin.lay(ENGRAVE, _line(d - ring * radius, 0.0009) * disc, rough=0.5, metal=0.2)
+    gem = (1.0 - smoothstep(0.105 * radius, 0.115 * radius, d)) * weight
+    skin.lay(hex_rgb("#7d1620"), gem, rough=0.08, metal=0.0)
+    skin.colour = mix(skin.colour, hex_rgb("#f0b0a8"), gem * smoothstep(0.35, 0.75, (b - a) / max(0.11 * radius, 1e-6)) * 0.7)
+    skin.height += 0.0012 * gem
 
 
 def domed_rivets(skin, mask, colour_gain=1.12):
@@ -2903,6 +2979,8 @@ def steam_fuselage(p, n):
     panel = k_station * 64 + k_seam
     copper = 1.0 - smoothstep(0.299, 0.301, zn) * (1.0 - smoothstep(0.699, 0.701, zn))
     steam_plates(skin, p, panel, zm, arc, copper, seed=401)
+    verdigris_sheet(skin, p, copper * smoothstep(-0.55, -0.68, n[:, 1]), seed=403)  # the belly has never been polished
+    metal_sheen(skin, n, 0.6)
     across = np.where(a < FUS_SEAMS[0], (phi + FUS_SEAMS[0]) / (2 * FUS_SEAMS[0]), _nearest(a, FUS_SEAMS)[2])
     skin.height += 0.0003 * np.sin(np.pi * f_station) * np.sin(np.pi * np.clip(across, 0, 1)) \
         * np.where(_hash(panel, seed=13) < 0.5, -1.0, 1.0)
@@ -2912,14 +2990,12 @@ def steam_fuselage(p, n):
     rivet = rivets(d_station * FUS_LEN, arc, (-0.0045, 0.0045), 0.010, radius=0.0012)
     rivet = np.maximum(rivet, rivets(d_seam * r, zm, (-0.0045, 0.0045), 0.010, radius=0.0012))
     domed_rivets(skin, rivet * (zn > 0.07))
-    crevice = np.maximum(1.0 - smoothstep(0.0, 0.004, np.minimum(np.abs(d_station * FUS_LEN), np.abs(d_seam * r))),
-                         rivets(d_station * FUS_LEN, arc, (-0.0045, 0.0045), 0.010, radius=0.0019) - rivet)
-    steam_patina(skin, p, crevice, copper, seed=409)
+    steam_patina(skin, p, np.where(np.abs(n[:, 0]) > 0.3, 0.150 - y, -1.0) * copper, seed=409)
 
     # Brass nose cone with engraved rings.
     cone = 1.0 - smoothstep(0.0615, 0.0625, zn)
     tarnish = smoothstep(0.3, 0.8, fbm(p, 0.02, 411))
-    skin.lay(mix(np.broadcast_to(BRASS_BRIGHT, (len(p), 3)), BRASS_DARK, tarnish * 0.5), cone, rough=0.18, metal=0.68)
+    skin.lay(mix(np.broadcast_to(BRASS_BRIGHT, (len(p), 3)), BRASS_DARK, tarnish * 0.5), cone, rough=0.18, metal=0.82)
     for ring in (0.016, 0.031, 0.046):
         skin.groove(np.where(cone > 0.5, (zn - ring) * FUS_LEN, 1.0), width=0.0009, depth=0.0002, wash=0.03)
 
@@ -2934,70 +3010,76 @@ def steam_fuselage(p, n):
     for hoop in STEAM_HOOPS:
         dist = np.abs(zn - hoop) * FUS_LEN
         band = 1.0 - smoothstep(0.0095, 0.0105, dist)
-        skin.lay(mix(np.broadcast_to(BRASS_BRIGHT, (len(p), 3)), BRASS_DARK, tarnish * 0.6), band, rough=0.22, metal=0.66)
+        skin.lay(mix(np.broadcast_to(BRASS_BRIGHT, (len(p), 3)), BRASS_DARK, tarnish * 0.6), band, rough=0.22, metal=0.80)
         skin.height += 0.0007 * band * smoothstep(0.0105, 0.008, dist)
         domed_rivets(skin, rivets((zn - hoop) * FUS_LEN, arc, (-0.0065, 0.0065), 0.011, radius=0.0011) * band, 1.15)
     # Dorsal brass spine strap from the wing to the tail.
     strap = (np.abs(x) < 0.012) * (n[:, 1] > 0.7) * (zn > 0.47) * (zn < 0.86)
-    skin.lay(mix(np.broadcast_to(BRASS_BRIGHT, (len(p), 3)), BRASS_DARK, tarnish * 0.6), strap, rough=0.22, metal=0.66)
+    skin.lay(mix(np.broadcast_to(BRASS_BRIGHT, (len(p), 3)), BRASS_DARK, tarnish * 0.6), strap, rough=0.22, metal=0.80)
     domed_rivets(skin, rivets(np.abs(x) - 0.012, zm, (-0.004,), 0.011, radius=0.0011) * strap)
     skin.height += 0.0005 * strap
 
-    # Steam pipes along both flanks, the gear train, piston and connecting rod.
-    steam_pipe(skin, p, y - 0.150, zm, 0.31 * FUS_LEN, 0.855 * FUS_LEN, 0.006, side, hex_rgb("#c27a4c"), 421)
-    steam_pipe(skin, p, y - 0.180, zm, 0.48 * FUS_LEN, 0.69 * FUS_LEN, 0.0035, side, BRASS_BRIGHT * 0.95, 423, 0.07)
-    big = (0.585 * FUS_LEN, 0.095)
-    teeth = (20, 11, 8)
-    phase_big = 0.0
-    small_angle, tiny_angle = np.radians(15.0), np.radians(-35.0)
-    radius = [t * GEAR_PITCH / (2 * np.pi) for t in teeth]
-    small = (big[0] + (radius[0] + radius[1]) * np.cos(small_angle), big[1] + (radius[0] + radius[1]) * np.sin(small_angle))
-    tiny = (big[0] + (radius[0] + radius[2]) * np.cos(tiny_angle), big[1] + (radius[0] + radius[2]) * np.sin(tiny_angle))
-    steam_gear(skin, p, zm, y, big[0], big[1], teeth[0], phase_big, side, 431)
-    steam_gear(skin, p, zm, y, small[0], small[1], teeth[1], mesh_phase(teeth[0], phase_big, small_angle, teeth[1]), side, 433)
-    steam_gear(skin, p, zm, y, tiny[0], tiny[1], teeth[2], mesh_phase(teeth[0], phase_big, tiny_angle, teeth[2]), side, 435)
-    # Piston: a finned cylinder whose rod and crosshead drive a crank pin on the big wheel.
-    cyl0, cyl1, cyl_y = 0.490 * FUS_LEN, 0.535 * FUS_LEN, 0.104
-    cyl = ((zm > cyl0) & (zm < cyl1) & (np.abs(y - cyl_y) < 0.0145)) * side
-    fins = 0.5 + 0.5 * np.cos((zm - cyl0) / 0.004 * 2 * np.pi)
-    skin.lay(IRON_TONES[1] * (0.8 + 0.4 * fins)[:, None], cyl, rough=0.45, metal=0.55)
-    skin.height += (0.0010 + 0.0005 * fins) * cyl
+    # One steam main along each flank, clear of the engine window below it, fed by a riser from the firebox.
+    steam_pipe(skin, p, y - 0.163, zm, 0.312 * FUS_LEN, 0.852 * FUS_LEN, 0.0060, side, COPPER_DEEP * 1.1, 421)
+    steam_pipe(skin, p, zm - 0.872 * FUS_LEN, y, 0.078, 0.163, 0.0045, side, COPPER_DEEP * 1.1, 425, 0.05)
+
+    # The engine window: a brass-framed glass in the boiler casing with the gear train turning in the dark behind it.
+    # Everything inside is laid under one pane, so the machinery sits in the airframe instead of on its paint.
+    centre, height, run, radius = STEAM_WINDOW
+    capsule = np.hypot(np.maximum(np.abs(zm - centre * FUS_LEN) - run, 0.0), y - height) - radius
+    pane = (1.0 - smoothstep(-0.0006, 0.0, capsule)) * side
+    depth = smoothstep(0.0, -0.020, capsule)
+    warm = np.clip(1.0 - (y - (height - radius)) / (2.0 * radius), 0.0, 1.0)
+    back = mix(np.broadcast_to(hex_rgb("#15100c"), (len(p), 3)), hex_rgb("#4a2410"), depth * warm ** 1.5 * 0.9)
+    skin.lay(back, pane, rough=0.55, metal=0.0)
+    skin.glow = skin.glow * (1.0 - pane)[:, None] + EMBER[None, :] * (0.07 * pane * depth * warm ** 2)[:, None]
+    big = ((centre + 0.004) * FUS_LEN, height)
+    teeth = (20, 13, 9)
+    small_angle, tiny_angle = np.radians(8.0), np.radians(-24.0)
+    pitch_radius = [k * GEAR_PITCH / (2 * np.pi) for k in teeth]
+    small = (big[0] + (pitch_radius[0] + pitch_radius[1]) * np.cos(small_angle), big[1] + (pitch_radius[0] + pitch_radius[1]) * np.sin(small_angle))
+    phase_small = mesh_phase(teeth[0], 0.0, small_angle, teeth[1])
+    tiny = (small[0] + (pitch_radius[1] + pitch_radius[2]) * np.cos(tiny_angle), small[1] + (pitch_radius[1] + pitch_radius[2]) * np.sin(tiny_angle))
+    steam_gear(skin, p, zm, y, tiny[0], tiny[1], teeth[2], mesh_phase(teeth[1], phase_small, tiny_angle, teeth[2]), pane, 435)
+    steam_gear(skin, p, zm, y, small[0], small[1], teeth[1], phase_small, pane, 433)
+    steam_gear(skin, p, zm, y, big[0], big[1], teeth[0], 0.0, pane, 431)
+    # A finned cylinder whose rod and crosshead drive a crank pin on the big wheel.
+    cyl0, cyl1, cyl_y = centre * FUS_LEN - run - 0.022, centre * FUS_LEN - run + 0.050, height + 0.004
+    cylinder = ((zm > cyl0) & (zm < cyl1) & (np.abs(y - cyl_y) < 0.021)) * pane
+    fins = 0.5 + 0.5 * np.cos((zm - cyl0) / 0.0045 * 2 * np.pi)
+    round_ = np.sqrt(np.clip(1.0 - ((y - cyl_y) / 0.021) ** 2, 0.0, 1.0))
+    skin.lay(IRON_TONES[2] * ((0.55 + 0.75 * round_) * (0.7 + 0.5 * fins))[:, None], cylinder, rough=0.40, metal=0.55)
     for flange in (cyl0, cyl1):
-        ring = (np.abs(zm - flange) < 0.003) * (np.abs(y - cyl_y) < 0.0175) * side
-        skin.lay(BRASS_BRIGHT, ring, rough=0.22, metal=0.66)
-        skin.height += 0.0016 * ring
+        ring = (np.abs(zm - flange) < 0.0040) * (np.abs(y - cyl_y) < 0.024) * pane
+        skin.lay(BRASS_BRIGHT * (0.55 + 0.5 * round_)[:, None], ring, rough=0.22, metal=0.80)
     crank = (big[0] - 0.026 * np.cos(np.radians(30)), big[1] + 0.026 * np.sin(np.radians(30)))
-    cross = (cyl1 + 0.012, cyl_y)
-    rod = ((zm > cyl1) & (zm < cross[0]) & (np.abs(y - cyl_y) < 0.003)) * side
-    skin.lay(STEEL * 1.1, rod, rough=0.15, metal=0.66)
-    skin.height += 0.0012 * rod
-    head = ((np.abs(zm - cross[0]) < 0.0055) & (np.abs(y - cyl_y) < 0.0065)) * side
-    skin.lay(BRASS_DARK, head, rough=0.3, metal=0.62)
-    skin.height += 0.0018 * head
+    cross = (cyl1 + 0.026, cyl_y)
+    rod = ((zm > cyl1) & (zm < cross[0]) & (np.abs(y - cyl_y) < 0.0032)) * pane
+    skin.lay(STEEL * 1.2, rod, rough=0.15, metal=0.62)
+    head = ((np.abs(zm - cross[0]) < 0.0065) & (np.abs(y - cyl_y) < 0.0085)) * pane
+    skin.lay(BRASS_BRIGHT, head, rough=0.25, metal=0.78)
     ux, uy = crank[0] - cross[0], crank[1] - cross[1]
     length = np.hypot(ux, uy)
     t = np.clip(((zm - cross[0]) * ux + (y - cross[1]) * uy) / length, 0.0, length)
-    con = (1.0 - smoothstep(0.0036, 0.0042, np.hypot(zm - cross[0] - t * ux / length, y - cross[1] - t * uy / length))) * side
-    skin.lay(STEEL * 0.95, con, rough=0.22, metal=0.64)
-    skin.height += 0.0022 * con
-    pin = (1.0 - smoothstep(0.0028, 0.0034, np.hypot(zm - crank[0], y - crank[1]))) * side
-    skin.lay(STEEL, pin, rough=0.2, metal=0.64)
-    skin.height += 0.0026 * pin
-
-    # The steam circuit: a riser from the firebox to the steam main, and a feed with a handwheel valve down to
-    # the cylinder, so the drawn machine reads as one working engine.
-    steam_pipe(skin, p, zm - 0.872 * FUS_LEN, y, 0.074, 0.150, 0.0045, side, hex_rgb("#c27a4c"), 425, 0.05)
-    feed_z = 0.512 * FUS_LEN
-    steam_pipe(skin, p, zm - feed_z, y, cyl_y + 0.016, 0.150, 0.0035, side, BRASS_BRIGHT * 0.95, 427, 0.04)
-    wheel_a, wheel_b = feed_z, 0.134
-    wd = np.hypot(zm - wheel_a, y - wheel_b)
-    wth = np.arctan2(y - wheel_b, zm - wheel_a)
-    rim = (np.abs(wd - 0.0072) < 0.0012) * side
-    spokes = (wd < 0.0072) * (wd * np.abs(np.sin(np.mod(wth, np.pi / 2) - np.pi / 4 + np.pi / 4)) < 0.0007) * side
-    hub = (wd < 0.0018) * side
-    skin.lay(hex_rgb("#8e2a22"), np.clip(rim + spokes, 0, 1), rough=0.4, metal=0.2)
-    skin.lay(BRASS_BRIGHT, hub, rough=0.2, metal=0.66)
-    skin.height += 0.0014 * np.clip(rim + spokes, 0, 1) + 0.0018 * hub
+    con = (1.0 - smoothstep(0.0038, 0.0046, np.hypot(zm - cross[0] - t * ux / length, y - cross[1] - t * uy / length))) * pane
+    skin.lay(STEEL * 1.1, con, rough=0.20, metal=0.62)
+    pin = (1.0 - smoothstep(0.0032, 0.0038, np.hypot(zm - crank[0], y - crank[1]))) * pane
+    skin.lay(BRASS_BRIGHT, pin, rough=0.2, metal=0.78)
+    # The frame throws a shadow on the machinery; two soft glints put the glass in front of it.
+    shade = np.exp(-np.maximum(-capsule, 0.0) / 0.008) * smoothstep(-0.2, 0.9, (y - height) / radius)
+    skin.colour = skin.colour * (1.0 - 0.72 * shade * pane)[:, None]
+    slant = (zm - centre * FUS_LEN) * 0.80 + (y - height) * 0.60
+    glint = (_line(slant - 0.060, 0.022) + 0.6 * _line(slant - 0.098, 0.009)) * pane
+    skin.colour = mix(skin.colour, hex_rgb("#c9d6da"), 0.15 * glint)
+    skin.rough = skin.rough + (0.10 - skin.rough) * pane * 0.75
+    skin.height = skin.height * (1.0 - pane)
+    frame = (1.0 - smoothstep(0.0100, 0.0106, capsule)) * (capsule > -0.0002) * side
+    skin.lay(mix(np.broadcast_to(BRASS_BRIGHT, (len(p), 3)), BRASS_DARK, tarnish * 0.45), frame, rough=0.22, metal=0.80)
+    skin.height = skin.height + 0.0010 * frame * smoothstep(0.0106, 0.0075, capsule)
+    bend = np.arctan2(y - height, np.sign(zm - centre * FUS_LEN) * np.maximum(np.abs(zm - centre * FUS_LEN) - run, 1e-6))
+    along = np.where(np.abs(zm - centre * FUS_LEN) < run, zm, bend * (radius + 0.005))
+    domed_rivets(skin, rivets(capsule, along, (0.0052,), 0.0125, radius=0.0013) * frame, 1.18)
+    skin.lay(ENGRAVE, _line(capsule - 0.0106, 0.0011) * side, rough=0.6, metal=0.1)
     # Cockpit instruments, name plate, portholes and the firebox.
     va, vb = _view(p, n, 0.0, 0.0)
     for zc, reading in ((0.226, 0.62), (0.264, 0.84)):
@@ -3012,7 +3094,7 @@ def steam_fuselage(p, n):
     frame = _box_distance(zm, y, fz0, fz1, fy0, fy1)
     inside = (frame < -0.003) * side
     border = (frame < 0.0) * (frame >= -0.003) * side
-    skin.lay(BRASS_DARK, border, rough=0.28, metal=0.64)
+    skin.lay(BRASS_DARK, border, rough=0.28, metal=0.78)
     slots = (np.abs(np.mod(zm - fz0, 0.0085) - 0.00425) < 0.0024) * inside
     skin.lay(IRON_TONES[1] * 0.5, inside * (1.0 - slots), rough=0.5, metal=0.5)
     ember = (0.55 + 0.45 * (1.0 - (y - fy0) / (fy1 - fy0))) * (0.75 + 0.5 * noise3(p, 0.004, 447))
@@ -3028,63 +3110,51 @@ def steam_fuselage(p, n):
 
 
 def steam_lifting(p, n, frac, span_norm, span_hi, atlas, chord_len, table=None):
+    """Wings and stabiliser: long copper sheets between brass rib straps above, green weathered copper below."""
     s, z = span_norm * span_hi, p[:, 2]
-    top = n[:, 1] >= 0.0
+    top = 1.0 - smoothstep(0.18, 0.36, -n[:, 1]) * smoothstep(0.006, 0.010, frac * chord_len)  # edges keep the upper metal
     face = smoothstep(0.3, 0.6, np.abs(n[:, 1]))
     chord_m = chord_len
-    joints = [0.14, 0.42, 0.70] if atlas != "stab" else [0.17, 0.32]
-    spars = [0.14, 0.63] if atlas != "stab" else [0.16, 0.62]
-    d_joint, k_joint, f_joint = _nearest(s, joints)
-    d_spar, k_spar, f_spar = _nearest(frac, spars)
-    panel = k_joint * 16 + k_spar * 2 + top
+    straps = [0.170, 0.355, 0.715, 0.945] if atlas != "stab" else [0.150, 0.300]
+    d_strap, k_strap, f_strap = _nearest(s, straps)
+    spar = 0.63 if atlas != "stab" else 0.60
+    panel = k_strap * 16 + (frac > spar) * 2 + (n[:, 1] >= 0)
     skin = _Skin(len(p))
-    copper = top.astype(float)
-    steam_plates(skin, p, panel, s, z, copper, seed=461 if atlas != "stab" else 467)
-    skin.height += 0.0003 * np.sin(np.pi * f_joint) * np.sin(np.pi * f_spar) * np.where(_hash(panel, seed=17) < 0.5, -1, 1)
-    skin.groove(np.where(face > 0.5, d_joint, 1.0), width=0.0012, depth=0.0003, wash=0.08)
-    skin.groove(np.where(face > 0.5, d_spar * chord_m, 1.0), width=0.0012, depth=0.0003, wash=0.08)
-    rivet = rivets(d_joint, z, (-0.0045, 0.0045), 0.010, radius=0.0012)
-    rivet = np.maximum(rivet, rivets(d_spar * chord_m, s, (-0.0045, 0.0045), 0.010, radius=0.0012))
-    domed_rivets(skin, rivet * face)
-    crevice = 1.0 - smoothstep(0.0, 0.004, np.minimum(np.abs(d_joint), np.abs(d_spar * chord_m)))
-    steam_patina(skin, p, crevice, copper, seed=471)
-    tarnish = smoothstep(0.3, 0.8, fbm(p, 0.02, 473))
-    brass = mix(np.broadcast_to(BRASS_BRIGHT, (len(p), 3)), BRASS_DARK, tarnish * 0.6)
-    # Polished brass leading edge with its rivet row, brass tips.
-    edge = 1.0 - smoothstep(0.062, 0.068, frac)
-    skin.lay(brass, edge, rough=0.18, metal=0.68)
-    domed_rivets(skin, rivets((frac - 0.078) * chord_m, s, (0.0,), 0.010, radius=0.0011) * face)
-    tip = smoothstep(0.95, 0.955, span_norm)
-    skin.lay(brass, tip, rough=0.2, metal=0.66)
-    if atlas != "stab":
-        b0, b1 = 0.76 * span_hi, 0.79 * span_hi
-        band = ((s > b0) & (s < b1)).astype(float)
-        skin.lay(brass, band, rough=0.22, metal=0.66)
-        skin.height += 0.0006 * band
-        for edge_s in (b0 + 0.0055, b1 - 0.0055):
-            domed_rivets(skin, rivets(s - edge_s, z, (0.0,), 0.011, radius=0.0011) * band, 1.15)
+    steam_plates(skin, p, panel, s, z, np.ones(len(p)), seed=461 if atlas != "stab" else 467)
+    verdigris_sheet(skin, p, 1.0 - top, seed=471)
+    skin.height += 0.0003 * np.sin(np.pi * f_strap) * np.sin(np.pi * np.clip(frac, 0, 1)) * np.where(_hash(panel, seed=17) < 0.5, -1, 1)
+    d_spar = (frac - spar) * chord_m
+    skin.groove(np.where(face > 0.5, d_spar, 1.0), width=0.0012, depth=0.0003, wash=0.05)
+    domed_rivets(skin, rivets(d_spar, s, (-0.0045, 0.0045), 0.012, radius=0.0012) * face)
+    tarnish = smoothstep(0.3, 0.8, fbm(p, 0.03, 473))
+    brass = mix(np.broadcast_to(BRASS_BRIGHT, (len(p), 3)), BRASS_DARK, tarnish * 0.45)
+    half = 0.0085 if atlas != "stab" else 0.0065
+    for strap in straps:
+        band = (1.0 - smoothstep(half - 0.0005, half + 0.0003, np.abs(s - strap))) * face
+        shadow = np.exp(-np.maximum(np.abs(s - strap) - half, 0.0) / 0.0035) * (1.0 - band) * face
+        skin.colour = skin.colour * (1.0 - 0.30 * shadow)[:, None]
+        skin.lay(brass, band, rough=0.22, metal=0.80)
+        skin.height += 0.0007 * band
+        domed_rivets(skin, rivets(s - strap, z, (-half + 0.0032, half - 0.0032), 0.012, radius=0.0011) * band, 1.15)
+    # Polished brass leading edge with its rivet row; engraved brass tips.
+    edge = 1.0 - smoothstep(0.0150, 0.0158, frac * chord_m)
+    skin.lay(brass, edge, rough=0.18, metal=0.82)
+    domed_rivets(skin, rivets(frac * chord_m - 0.0115, s, (0.0,), 0.012, radius=0.0011) * face)
+    tip_from = straps[-1] if atlas != "stab" else span_hi - 0.045
+    tip = smoothstep(tip_from, tip_from + 0.001, s)
+    skin.lay(brass, tip, rough=0.22, metal=0.80)
     if atlas == "wing":
-        steam_pipe(skin, p, (frac - 0.33) * chord_m, s, 0.14, 0.70, 0.0045, top * face, hex_rgb("#c27a4c"), 475)
         le, te = table
         centres = -span_hi + (np.arange(len(le)) + 0.5) * (2.0 * span_hi) / len(le)
-
-        def at(s0, f0):
-            l0, t0 = np.interp(s0, centres, le), np.interp(s0, centres, te)
-            return s0, l0 + f0 * (t0 - l0)
-
-        big = at(0.43, 0.50)
-        teeth = (21, 12)
-        r0, r1 = (t * GEAR_PITCH / (2 * np.pi) for t in teeth)
-        angle = np.radians(-15.0)
-        small = (big[0] + (r0 + r1) * np.cos(angle), big[1] + (r0 + r1) * np.sin(angle))
-        steam_gear(skin, p, s, z, big[0], big[1], teeth[0], 0.0, top * face, 477)
-        steam_gear(skin, p, s, z, small[0], small[1], teeth[1], mesh_phase(teeth[0], 0.0, angle, teeth[1]), top * face, 479)
+        s0, f0 = 0.462, 0.42  # between the second strap and the fence, ahead of the flap
+        l0, t0 = np.interp(s0, centres, le), np.interp(s0, centres, te)
+        guilloche(skin, s - s0, z - (l0 + f0 * (t0 - l0)), 0.066, (n[:, 1] > 0) * face, p, 477)
         streak = smoothstep(0.55, 0.85, noise3(p, (0.2, 0.006, 0.006), 481)) * (frac > 0.3)
-        skin.grime(np.where(top, 0.0, 0.25 * streak), tint=(0.36, 0.33, 0.29), rough=0.55, metal_loss=0.3)
-    else:
+        skin.grime(0.22 * streak * (1.0 - top), tint=(0.36, 0.33, 0.29), rough=0.55, metal_loss=0.3)
+    elif atlas == "stab":
         soot = (1.0 - smoothstep(0.10, 0.22, s)) * smoothstep(0.3, 0.9, frac)
-        skin.grime(soot * (0.5 + 0.5 * noise3(p, (0.2, 0.01, 0.01), 483)) * 0.6, tint=(0.25, 0.24, 0.23))
-    skin.colour = mix(IRON_TONES[1] * 0.8, skin.colour, face)
+        skin.grime(soot * (0.5 + 0.5 * noise3(p, (0.2, 0.01, 0.01), 483)) * 0.45, tint=(0.25, 0.24, 0.23))
+    skin.colour = skin.colour * (0.75 + 0.25 * face)[:, None]
     return skin
 
 
@@ -3104,24 +3174,22 @@ def steam_fin(p, n, frac, height_norm):
     rivet = rivets(d_joint, z, (-0.0045, 0.0045), 0.010, radius=0.0012)
     rivet = np.maximum(rivet, rivets(d_spar * chord_m, y, (-0.0045, 0.0045), 0.010, radius=0.0012))
     domed_rivets(skin, rivet * side)
-    crevice = 1.0 - smoothstep(0.0, 0.004, np.minimum(np.abs(d_joint), np.abs(d_spar * chord_m)))
-    steam_patina(skin, p, crevice, copper, seed=493)
     tarnish = smoothstep(0.3, 0.8, fbm(p, 0.02, 495))
     brass = mix(np.broadcast_to(BRASS_BRIGHT, (len(p), 3)), BRASS_DARK, tarnish * 0.6)
-    skin.lay(brass, 1.0 - smoothstep(0.075, 0.082, frac), rough=0.18, metal=0.68)
+    skin.lay(brass, 1.0 - smoothstep(0.075, 0.082, frac), rough=0.18, metal=0.82)
     cap = smoothstep(0.875, 0.885, height_norm)
-    skin.lay(brass, cap, rough=0.2, metal=0.66)
+    skin.lay(brass, cap, rough=0.2, metal=0.80)
     domed_rivets(skin, rivets((height_norm - 0.895) * 0.365, z, (0.0,), 0.010, radius=0.0011) * side, 1.15)
     # The fin clock: a gear wheel behind a brass-bezelled dial with Roman numerals, hands at ten past ten.
-    zc, yc = 0.990, 0.348
+    zc, yc = 1.012, 0.352
     va, vb = _view(p, n, zc, yc)
-    steam_gear(skin, p, va, vb, 0.0, 0.0, 19, 0.2, side, 497)
-    rc = 0.031
+    steam_gear(skin, p, va, vb, 0.0, 0.0, 24, 0.2, side, 497)
+    rc = 0.0385
     d = np.hypot(va, vb)
     psi = np.arctan2(va, vb)
     face = (1.0 - smoothstep(rc - 0.0005, rc, d)) * side
     bezel = smoothstep(rc - 0.0004, rc, d) * (1.0 - smoothstep(rc * 1.18 - 0.0005, rc * 1.18, d)) * side
-    skin.lay(brass, bezel, rough=0.2, metal=0.66)
+    skin.lay(brass, bezel, rough=0.2, metal=0.80)
     skin.lay(CREAM, face, rough=0.35, metal=0.0)
     skin.height += 0.0012 * bezel + 0.0006 * face
     step = np.pi / 6.0
@@ -3129,7 +3197,7 @@ def steam_fin(p, n, frac, height_norm):
     skin.lay(ENGRAVE, tick * face, rough=0.4, metal=0.0)
     for numeral, ang in (("XII", 0.0), ("III", 90.0), ("VI", 180.0), ("IX", 270.0)):
         ca, cb = np.sin(np.radians(ang)) * rc * 0.66, np.cos(np.radians(ang)) * rc * 0.66
-        w, h = 0.011, 0.0075
+        w, h = 0.0137, 0.0093
         u = (va - ca + w * 0.5) / w
         v = (cb + h * 0.5 - vb) / h
         inside = (u >= 0) & (u < 1) & (v >= 0) & (v < 1)
@@ -3139,13 +3207,11 @@ def steam_fin(p, n, frac, height_norm):
         along = np.clip(va * ux + vb * uy, -0.1 * rc, length * rc)
         hand = 1.0 - smoothstep(width * 0.6, width, np.hypot(va - along * ux, vb - along * uy))
         skin.lay(hex_rgb("#141210"), hand * face, rough=0.35, metal=0.2)
-    skin.lay(BRASS_BRIGHT, (1.0 - smoothstep(0.0015, 0.002, d)) * side, rough=0.2, metal=0.66)
+    skin.lay(BRASS_BRIGHT, (1.0 - smoothstep(0.0015, 0.002, d)) * side, rough=0.2, metal=0.80)
     skin.glow = skin.glow + (EMBER * 0.10)[None, :] * (face * (1.0 - tick))[:, None]
-    pa, pb = _view(p, n, 0.990, 0.299)
-    steam_plaque(skin, p, pa, pb, 0.0, 0.0, 0.066, 0.015, "No. VII", side, 499)
     soot = (1.0 - smoothstep(0.0, 0.12, height_norm)) * smoothstep(0.4, 0.9, frac)
     skin.grime(soot * 0.4, tint=(0.25, 0.24, 0.23))
-    skin.colour = mix(IRON_TONES[1] * 0.8, skin.colour, side)
+    skin.colour = skin.colour * (0.75 + 0.25 * side)[:, None]
     return skin
 
 
@@ -3171,48 +3237,110 @@ def _steam_cached(atlas: str):
 # maps and scene-space bake as Sabre Plata; the paint is dielectric and only chips expose metal.
 # ---------------------------------------------------------------------------------------------
 CAMO_ATLASES = dict(SABRE_ATLASES)
-CAMO_GREEN = hex_rgb("#34432c")
-CAMO_BLACK = hex_rgb("#1e281c")
-CAMO_OLIVE = hex_rgb("#565d3b")
-CAMO_BELLY = hex_rgb("#8b9487")
-CAMO_MARK = hex_rgb("#8f9784")  # low-visibility pale grey-green markings
-CAMO_INK = hex_rgb("#17191a")
+CAMO_GREEN = hex_rgb("#66764a")
+CAMO_BLACK = hex_rgb("#36462f")  # the darkest of the three greens and tans, never near-black
+CAMO_OLIVE = hex_rgb("#a58d66")  # the tan
+CAMO_BELLY = hex_rgb("#c3c5ba")
+CAMO_MARK = hex_rgb("#d9d5c2")  # tail code and stencils
+CAMO_INK = hex_rgb("#23261f")
 CAMO_PRIMER = hex_rgb("#8a8b6a")
-CAMO_RED = hex_rgb("#8e2a26")  # subdued rescue red
-CAMO_ROUGH = 0.66
+CAMO_RED = hex_rgb("#96342c")
+CAMO_OCHRE = hex_rgb("#d79c33")  # squadron colour: the one mark meant to be seen from the flight line
+CAMO_ROUGH = 0.60
 _CAMO_ART: dict = {}
 
 
 def _camo_roundel() -> np.ndarray:
-    """Fictional low-visibility roundel: pale ring, black-green disc and a forward chevron (left-right symmetric,
-    so it reads the same on both flanks and on the mirrored wings)."""
+    """Fictional national roundel: dark ring, ochre ring and a dull red centre (the same from every side)."""
     if "roundel" not in _CAMO_ART:
         from PIL import ImageDraw
         size = 512
         img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
         d = ImageDraw.Draw(img)
-        mark = tuple(int(c * 255 + 0.5) for c in CAMO_MARK) + (255,)
-        disc = tuple(int(c * 255 + 0.5) for c in CAMO_BLACK) + (255,)
-        d.ellipse((4, 4, size - 5, size - 5), fill=mark)
-        d.ellipse((40, 40, size - 41, size - 41), fill=disc)
-        c = size / 2
-        d.polygon([(c, 96), (c + 150, 330), (c + 92, 330), (c, 188), (c - 92, 330), (c - 150, 330)], fill=mark)
-        d.ellipse((c - 26, 360, c + 26, 412), fill=mark)
+        for inset, tone in ((4, CAMO_INK), (18, CAMO_OCHRE), (108, CAMO_BELLY), (164, CAMO_RED)):
+            d.ellipse((inset, inset, size - 1 - inset, size - 1 - inset), fill=tuple(int(c * 255 + 0.5) for c in tone) + (255,))
         _CAMO_ART["roundel"] = np.asarray(img, dtype=np.float64) / 255.0
     return _CAMO_ART["roundel"]
 
 
+JAWS_BOX = (0.060, 0.232, -0.080, 0.100)  # stations and heights covered by the jaguar's face
+
+
+def _jaguar_face() -> np.ndarray:
+    """Snarling jaguar mouth and eye in side view, nose to the left (RGBA). The lower jaw runs on under the belly."""
+    if "face" not in _CAMO_ART:
+        from PIL import ImageDraw
+        s0, s1, y0, y1 = JAWS_BOX
+        scale = 5200.0  # pixels per metre
+        width, height = int((s1 - s0) * FUS_LEN * scale), int((y1 - y0) * scale)
+        img = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+        d = ImageDraw.Draw(img)
+        px = lambda s, y: ((s - s0) * FUS_LEN * scale, (y1 - y) * scale)
+        rgb = lambda c: tuple(int(v * 255 + 0.5) for v in c) + (255,)
+        ink, bone = rgb(hex_rgb("#1b1a17")), rgb(hex_rgb("#e6dfc8"))
+        s = np.linspace(0.0, 1.0, 200)
+        # Lips from the radome (0) to the corner of the mouth (1): the upper one lifts in a snarl, both meet at the corner.
+        station = 0.0600 + s * 0.146
+        upper = np.interp(s, [0, 0.12, 0.30, 0.52, 0.74, 0.90, 1.0], [-0.004, 0.000, 0.006, 0.004, 0.006, 0.016, 0.026])
+        lower = np.interp(s, [0, 0.20, 0.45, 0.70, 0.88, 1.0], [-0.078, -0.078, -0.068, -0.044, -0.008, 0.024])
+        kernel = np.hanning(31); kernel /= kernel.sum()
+        smooth = lambda v: np.convolve(np.pad(v, 15, mode="edge"), kernel, mode="valid")
+        upper, lower = smooth(upper), smooth(lower)
+        ring = [px(a, b) for a, b in zip(station, upper)] + [px(a, b) for a, b in zip(station[::-1], lower[::-1])]
+        d.polygon(ring, fill=rgb(hex_rgb("#5a1a17")))
+        tongue = [px(a, b) for a, b in zip(station[:150], (lower + 0.018)[:150])] + \
+            [px(a, b) for a, b in zip(station[149::-1], (lower + 0.0)[149::-1])]
+        d.polygon(tongue, fill=rgb(hex_rgb("#a8423a")))
+
+        def fang(at, half, length, lip, way):
+            """One curved tooth on a lip: `at` along the mouth, half width in stations, length in metres."""
+            k = lambda q: float(np.interp(at + q, s, lip))
+            root = [px(0.060 + (at + q) * 0.146, k(q) + way * 0.0030) for q in np.linspace(-half, half, 9)]
+            tip = px(0.060 + (at - 0.35 * half) * 0.146, k(0) - way * length)
+            bend = lambda a, b, push: [(a[0] + (b[0] - a[0]) * w + push * np.sin(np.pi * w), a[1] + (b[1] - a[1]) * w)
+                                       for w in np.linspace(0, 1, 12)]
+            d.polygon(root + bend(root[-1], tip, half * 120) + bend(tip, root[0], half * 60), fill=bone, outline=ink, width=4)
+
+        for at, half, length in ((0.05, 0.030, 0.011), (0.12, 0.030, 0.012), (0.215, 0.045, 0.036), (0.325, 0.040, 0.013),
+                                 (0.415, 0.040, 0.015), (0.505, 0.040, 0.014), (0.595, 0.038, 0.013), (0.68, 0.036, 0.011),
+                                 (0.76, 0.032, 0.008)):
+            fang(at, half, length, upper, 1.0)
+        for at, half, length in ((0.06, 0.030, 0.010), (0.145, 0.040, 0.030), (0.25, 0.036, 0.011), (0.34, 0.036, 0.013),
+                                 (0.43, 0.036, 0.013), (0.52, 0.036, 0.012), (0.61, 0.034, 0.010), (0.69, 0.030, 0.007)):
+            fang(at, half, length, lower, -1.0)
+        for lip in (upper, lower):  # black lips, heavier at the corner
+            for w in range(len(s) - 1):
+                d.line([px(station[w], lip[w]), px(station[w + 1], lip[w + 1])], fill=ink, width=int(22 + 16 * s[w]), joint="curve")
+        d.ellipse([c + k for c, k in zip(px(station[-1], upper[-1]) * 2, (-20, -20, 20, 20))], fill=ink)
+        for lift, start, stop in ((0.010, 0.30, 0.60), (0.017, 0.36, 0.56)):  # snarl creases above the lip
+            d.line([px(a, b + lift) for a, b in zip(station, upper)][int(start * 200):int(stop * 200)], fill=ink, width=9)
+        # Eye: a slanted almond with a heavy black brow, ochre iris and a round pupil.
+        ex, ey = 0.171, 0.058
+        almond = [(ex + dx / FUS_LEN, ey + dy) for dx, dy in ((-0.030, -0.006), (-0.014, 0.009), (0.008, 0.017), (0.030, 0.018),
+                                                             (0.018, 0.004), (0.000, -0.006), (-0.016, -0.009))]
+        big = [(ex + (a - ex) * 1.42, ey + 0.004 + (b - ey - 0.004) * 1.65) for a, b in almond]
+        d.polygon([px(*q) for q in big], fill=ink)
+        d.polygon([px(*q) for q in almond], fill=rgb(CAMO_OCHRE))
+        c = px(ex + 0.0010, ey + 0.0045)
+        d.ellipse((c[0] - 34, c[1] - 36, c[0] + 34, c[1] + 36), fill=ink)
+        d.ellipse((c[0] - 22, c[1] - 26, c[0] - 6, c[1] - 10), fill=bone)
+        _CAMO_ART["face"] = np.asarray(img, dtype=np.float64) / 255.0
+    return _CAMO_ART["face"]
+
+
 def camo_paint(skin: "_Skin", p, panel_id, seed: int, pattern=None):
-    """Matte three-tone camouflage in scene space, so patches run on across parts and control surfaces.
+    """Three-tone jungle camouflage in scene space. All parts share one pattern, so patches run on from the wing over
+    the fuselage; its patches span a sixth to a third of the airframe and their sprayed edges blend over about 8 mm.
     `pattern` replaces the scene position for the patch shapes where stock UVs share texels between faces."""
     pattern = p if pattern is None else pattern
-    warp = np.stack([fbm(pattern, 0.16, seed + k) - 0.5 for k in range(3)], axis=1) * 0.09
+    pattern = (pattern + np.array([0.0, 0.0, 1.37])) * np.array([1.0, 0.8, 1.0])  # offset: balanced tones on every part
+    warp = np.stack([fbm(pattern, 0.21, 611 + k, 2) - 0.5 for k in range(3)], axis=1) * 0.16
     q = pattern + warp
-    dark = fbm(q, (0.20, 0.12, 0.34), seed + 5)
-    olive = fbm(q, (0.22, 0.14, 0.30), seed + 9)
-    dark_w = 1.0 - smoothstep(0.437, 0.443, dark)
-    olive_w = smoothstep(0.567, 0.573, olive) * (1.0 - dark_w)
-    colour = mix(np.broadcast_to(CAMO_GREEN, (len(p), 3)).copy(), CAMO_OLIVE, olive_w)
+    dark = fbm(q, (0.34, 0.26, 0.44), 616, 2)
+    tan = fbm(q + 7.3, (0.36, 0.28, 0.46), 620, 2)
+    tan_w = smoothstep(-0.008, 0.008, tan - 0.515)
+    dark_w = smoothstep(-0.008, 0.008, 0.485 - dark)
+    colour = mix(np.broadcast_to(CAMO_GREEN, (len(p), 3)).copy(), CAMO_OLIVE, tan_w)
     colour = mix(colour, CAMO_BLACK, dark_w)
     # Touched-up panels differ slightly in shade and sheen; the paint fades in sun-exposed blotches.
     shade = 0.95 + 0.09 * _hash(panel_id, seed=seed + 13)
@@ -3294,10 +3422,10 @@ def camo_fuselage(p, n):
     skin.grime(soot * 0.8, tint=(0.22, 0.21, 0.20), rough=0.7, metal_loss=0.0)
     # Dark grey radome and a matte black-green anti-glare panel ahead of the canopy.
     radome = 1.0 - smoothstep(0.0615, 0.0625, zn)
-    skin.lay(hex_rgb("#3a3e3a"), radome, rough=0.55, metal=0.0)
+    skin.lay(hex_rgb("#2a2c27"), radome, rough=0.55, metal=0.0)
     glare_limit = np.radians(np.interp(zn, [0.07, 0.12, 0.165], [30.0, 50.0, 64.0]))
     glare = (1.0 - smoothstep(-0.001, 0.001, (a - glare_limit) * r)) * (zn > 0.0625) * (1.0 - smoothstep(0.163, 0.167, zn))
-    skin.lay(hex_rgb("#191d18"), glare, rough=0.85, metal=0.0)
+    skin.lay(hex_rgb("#22271f"), glare, rough=0.85, metal=0.0)
 
     def side_mask(mask, z0, z1, y0, y1):
         u, v, weight = _side_uv(p, n, FUS_NOSE + z0 * FUS_LEN, FUS_NOSE + z1 * FUS_LEN, y0, y1)
@@ -3307,19 +3435,25 @@ def camo_fuselage(p, n):
         aspect = (z1 - z0) * FUS_LEN / (y1 - y0)
         skin.lay(colour, side_mask(_sabre_text(text, aspect, rows), z0, z1, y0, y1), rough=rough, metal=0.0)
 
-    u, v, weight = _side_uv(p, n, FUS_NOSE + 0.765 * FUS_LEN, FUS_NOSE + 0.845 * FUS_LEN, 0.058, 0.152)
+    u, v, weight = _side_uv(p, n, FUS_NOSE + 0.7455 * FUS_LEN, FUS_NOSE + 0.7845 * FUS_LEN, 0.060, 0.1466)
     art = _bilinear(_camo_roundel(), u, v)
     skin.lay(art[:, :3], np.where(weight > 0, art[:, 3], 0.0) * weight, rough=0.6, metal=0.0)
-    lettering("FA-742", 0.862, 0.952, 0.034, 0.074, colour=CAMO_INK)
-    lettering("ESCUADRÓN 7", 0.205, 0.330, 0.082, 0.102)
+    lettering("CAP. R. VEGA", 0.262, 0.318, 0.113, 0.122)
+    # The jaguar's face: mouth and eye share one drawing; the jaw is not limited to the sides, so it closes below.
+    s0, s1, y0, y1 = JAWS_BOX
+    fu, fv = (zn - s0) / (s1 - s0), (y1 - y) / (y1 - y0)
+    face = _bilinear(_jaguar_face(), fu, fv)
+    inside = (fu >= 0) & (fu < 1) & (fv >= 0) & (fv < 1) & (zn > 0.0625)
+    worn = 1.0 - 0.5 * smoothstep(0.66, 0.74, fbm(p, 0.008, 631))
+    skin.lay(face[:, :3], np.where(inside, face[:, 3], 0.0) * worn * np.where(y > 0.035, side, 1.0), rough=0.5, metal=0.0)
     # Rescue arrow pointing forward to the canopy release (scene space, so the tip does not flip).
     rz0, rz1, ry = 0.322 * FUS_LEN, 0.366 * FUS_LEN, 0.1195
     shaft = (zm > rz0 + 0.011) & (zm < rz1) & (np.abs(y - ry) < 0.0042)
     head = (zm >= rz0) & (zm <= rz0 + 0.012) & (np.abs(y - ry) < 0.008 * (zm - rz0) / 0.012)
     skin.lay(CAMO_RED, (shaft | head) * side, rough=0.55, metal=0.0)
     lettering("RESCUE", 0.331, 0.363, 0.1162, 0.1228, colour=CAMO_MARK)
-    lettering("SERIAL NO. 742\nFUEL JP-8", 0.432, 0.490, 0.068, 0.090, colour=CAMO_INK, rows=2)
-    lettering("EXT. POWER\n28V DC", 0.612, 0.650, 0.074, 0.092, colour=CAMO_INK, rows=2)
+    lettering("SERIAL NO. 742\nFUEL JP-8", 0.632, 0.688, 0.108, 0.130, colour=CAMO_MARK, rows=2)
+    lettering("EXT. POWER\n28V DC", 0.640, 0.676, 0.060, 0.077, colour=CAMO_MARK, rows=2)
     lettering("NO STEP", 0.560, 0.598, 0.196, 0.206, colour=CAMO_MARK)
     # Fuel filler cap on the spine.
     top = smoothstep(0.55, 0.7, n[:, 1])
@@ -3328,9 +3462,9 @@ def camo_fuselage(p, n):
     skin.groove(np.where(top > 0, cap - 0.0112, 1.0), width=0.0012)
     # Weathering: chips on the canopy sill and spine walk, exhaust soot and heat, belly oil.
     sill = ((zn > 0.165) & (zn < 0.42) & (y > 0.08)).astype(float)
-    camo_chips(skin, 0.1 * sill + 0.03, p, 621)
+    camo_chips(skin, 0.05 * sill, p, 621)
     skin.scratch(0.5 * scratches(zm, arc, 0.018, 1.0, 623) * (_hash(np.floor(zm / 0.018), np.floor(arc / 0.018), seed=625)
-                                                          < np.where(sill > 0, 0.2, 0.03)))
+                                                          < np.where(sill > 0, 0.05, 0.01)))
     exhaust = smoothstep(0.88, 1.0, zn) * (1.0 - smoothstep(0.05, 0.17, y))
     skin.grime(exhaust * (0.5 + 0.5 * noise3(p, (0.006, 0.006, 0.12), 627)) * 0.9, tint=(0.22, 0.21, 0.20), rough=0.7,
                metal_loss=0.0)
@@ -3357,7 +3491,7 @@ def camo_lifting(p, n, frac, span_norm, span_hi, atlas, chord_len, table=None):
     # patches vary along the span only, so the faces sharing a texel agree on its colour.
     pattern = None if atlas != "stab" else np.stack([s, np.full(len(p), 0.30), np.full(len(p), 1.05)], axis=1)
     camo_paint(skin, p, panel, seed=641 if atlas != "stab" else 643, pattern=pattern)
-    camo_belly(skin, p, (~top).astype(float))
+    camo_belly(skin, p, smoothstep(0.18, 0.36, -n[:, 1]) * smoothstep(0.006, 0.010, frac * chord_len))  # edges keep the upper colours
     skin.height += 0.0002 * np.sin(np.pi * f_joint) * np.sin(np.pi * f_spar) * np.where(_hash(panel, seed=9) < 0.5, -1, 1)
     skin.groove(np.where(face > 0.5, d_joint, 1.0), wash=0.10)
     skin.groove(np.where(face > 0.5, d_spar * chord_len, 1.0), wash=0.10)
@@ -3366,13 +3500,13 @@ def camo_lifting(p, n, frac, span_norm, span_hi, atlas, chord_len, table=None):
     skin.rivet(rivet * face * 0.7)
     # Leading-edge erosion: chipped to primer and bare alloy.
     edge = 1.0 - smoothstep(0.0, 0.04, frac)
-    camo_chips(skin, 0.85 * edge + 0.03, p, 645 if atlas != "stab" else 647)
+    camo_chips(skin, 0.15 * edge, p, 645 if atlas != "stab" else 647)
     if atlas != "stab":
         # Low-visibility roundels on the upper surfaces, chevron forward.
         art = _camo_roundel()
         # Square in (span, z) about the 42 % chord point at its centre span: not sheared by the sweep, clear of
         # the walkway, the fence, the flap and the leading-edge wear.
-        x0, x1 = 0.34, 0.54  # inboard of the wing fence (|x| 0.575) and ahead of the flap
+        x0, x1 = 0.375, 0.535  # inboard of the wing fence (|x| 0.575) and ahead of the flap
         size = x1 - x0
         le, te = table
         centres = -span_hi + (np.arange(len(le)) + 0.5) * (2.0 * span_hi) / len(le)
@@ -3385,7 +3519,7 @@ def camo_lifting(p, n, frac, span_norm, span_hi, atlas, chord_len, table=None):
         skin.lay(sample[:, :3], np.where(inside, sample[:, 3], 0.0) * face, rough=0.6, metal=0.0)
         # Non-slip walkway at the root: rough black-green with a pale outline.
         walk = _box_distance(s, frac * chord_len, 0.12, 0.30, 0.26 * chord_len, 0.58 * chord_len)
-        skin.lay(hex_rgb("#1b211a"), ((walk < 0) & top) * face, rough=0.92, metal=0.0)
+        skin.lay(hex_rgb("#33382c"), ((walk < 0) & top) * face, rough=0.92, metal=0.0)
         skin.lay(CAMO_MARK, _line(walk, 0.0018) * top * face, rough=0.6, metal=0.0)
         skin.scratch(0.5 * scratches(s, z, 0.016, 1.0, 649) * np.where((walk < 0) & top, 0.4, 0.02))
         streak = smoothstep(0.55, 0.85, noise3(p, (0.2, 0.006, 0.006), 651)) * (frac > 0.3)
@@ -3393,7 +3527,7 @@ def camo_lifting(p, n, frac, span_norm, span_hi, atlas, chord_len, table=None):
     else:
         soot = (1.0 - smoothstep(0.10, 0.22, s)) * smoothstep(0.3, 0.9, frac)
         skin.grime(soot * (0.5 + 0.5 * noise3(p, (0.2, 0.01, 0.01), 653)) * 0.7, tint=(0.22, 0.21, 0.20), metal_loss=0.0)
-    skin.colour = mix(CAMO_BLACK * 0.8, skin.colour, face)  # gap and edge faces read dark
+    skin.colour = skin.colour * (0.75 + 0.25 * face)[:, None]  # edge faces share texels with the skin
     return skin
 
 
@@ -3410,21 +3544,34 @@ def camo_fin(p, n, frac, height_norm):
     skin.groove(np.where(side > 0.5, d_joint, 1.0), wash=0.10)
     skin.groove(np.where(side > 0.5, d_spar * chord_m, 1.0), wash=0.10)
     skin.rivet(np.maximum(rivets(d_joint, z, (0.0,), 0.008), rivets(d_spar * chord_m, y, (0.0,), 0.008)) * side * 0.7)
-    camo_chips(skin, 0.8 * (1.0 - smoothstep(0.0, 0.05, frac)) + 0.03, p, 663)
+    camo_chips(skin, 0.3 * (1.0 - smoothstep(0.0, 0.05, frac)), p, 663)
 
     def lettering(text, z0, z1, y0, y1):
         u, v, weight = _side_uv(p, n, z0, z1, y0, y1)
         mask = _sabre_text(text, (z1 - z0) / (y1 - y0))
         skin.lay(CAMO_MARK, np.where(weight > 0, _bilinear(mask, u, v), 0.0) * weight, rough=0.6, metal=0.0)
 
-    lettering("742", 0.895, 1.035, 0.300, 0.344)
-    lettering("ESCUADRÓN 7", 0.925, 1.035, 0.352, 0.364)
-    # A black-green fin cap band with a pale keyline.
-    skin.lay(CAMO_BLACK, smoothstep(0.875, 0.885, height_norm) * side, rough=0.62, metal=0.0)
-    skin.lay(CAMO_MARK, _line((height_norm - 0.872) * 0.365, 0.0025) * side, rough=0.6, metal=0.0)
+    lettering("SJ", 0.945, 1.075, 0.318, 0.390)
+    lettering("742", 0.972, 1.066, 0.284, 0.308)
+    # Squadron fin band: ochre with a jaguar's rosettes between dark keylines, above a dark cap.
+    band = (smoothstep(0.700, 0.704, height_norm) - smoothstep(0.856, 0.860, height_norm)) * side
+    skin.lay(CAMO_OCHRE, band, rough=0.55, metal=0.0)
+    cell = 0.0165
+    row = np.floor(y / cell)
+    a, b = z / cell + 0.5 * np.mod(row, 2.0), y / cell
+    ia, ib = np.floor(a), np.floor(b)
+    ox, oy = _hash(ia, ib, seed=667) * 0.24 - 0.12, _hash(ia, ib, seed=668) * 0.24 - 0.12
+    da, db = a - ia - 0.5 - ox, b - ib - 0.5 - oy
+    d, th = np.hypot(da, db * 1.12), np.arctan2(db, da) + 6.3 * _hash(ia, ib, seed=669)
+    wobble = 0.030 * np.sin(3.0 * th) + 0.33
+    ring = (1.0 - smoothstep(0.070, 0.100, np.abs(d - wobble))) * smoothstep(-0.72, -0.52, np.cos(3.0 * th + 0.6))
+    skin.lay(CAMO_INK, np.maximum(ring, 1.0 - smoothstep(0.055, 0.085, d)) * band, rough=0.55, metal=0.0)
+    skin.lay(CAMO_BLACK, smoothstep(0.856, 0.860, height_norm) * side, rough=0.62, metal=0.0)
+    for edge in (0.700, 0.858):
+        skin.lay(CAMO_INK, _line((height_norm - edge) * 0.365, 0.0040) * side, rough=0.55, metal=0.0)
     soot = (1.0 - smoothstep(0.0, 0.12, height_norm)) * smoothstep(0.4, 0.9, frac)
     skin.grime(soot * 0.5, tint=(0.22, 0.21, 0.20), metal_loss=0.0)
-    skin.colour = mix(CAMO_BLACK * 0.8, skin.colour, side)
+    skin.colour = skin.colour * (0.75 + 0.25 * side)[:, None]
     return skin
 
 
@@ -3454,20 +3601,24 @@ MARQUETRY_SOURCES = ROOT / "tools/skins/sources/marquetry"
 MARQUETRY_CACHE = ROOT / ".tools/skin-sources/marquetry"  # ignored; filled from ambientCG and hash-verified
 INLAY_FONT = MARQUETRY_SOURCES / "Cinzel-wght.ttf"  # SIL OFL 1.1 (see that folder's README.md)
 WOODS = {"walnut": "Wood027", "ebony": "Wood028", "maple": "Wood022", "satinwood": "Wood023",
-         "cherry": "Wood029", "mahogany": "Wood026", "padauk": "Wood069", "crown": "Wood013"}
+         "mahogany": "Wood026", "padauk": "Wood069", "cherry": "Wood029"}  # build_lumber_aserradero.py lays the cherry
 WOOD_TILE = 0.60  # metres of real veneer per photograph (finer grain aliases at the atlas texel size)
 LACQUER = np.array([1.0, 0.975, 0.94])  # amber warmth of a gloss lacquer film
-# Art-directed grading per veneer (saturation, value): a lifted dark walnut and a quieter padauk keep it elegant.
-WOOD_GRADE = {"walnut": (0.95, 1.08), "padauk": (0.72, 0.80), "cherry": (0.92, 0.94), "mahogany": (0.92, 0.92)}
+# Art-directed grading per veneer (saturation, value). The photographs are of dry boards; a varnished cabinet wood is
+# lighter and redder in sunlight, and flight scenes add no sky reflection to lift it.
+WOOD_GRADE = {"walnut": (0.80, 1.50), "ebony": (0.80, 0.92), "maple": (0.70, 1.02), "satinwood": (0.76, 1.12),
+              "mahogany": (0.98, 1.26), "padauk": (0.88, 1.08)}
 BRASS = hex_rgb("#c49b50")
 _WOOD: dict = {}
 _WOOD_ART: dict = {}
 _HINGES: dict = {}
 
 
-def _wood(name: str):
-    """(colour, relief) arrays of one veneer from the ignored cache; a missing member is fetched once and verified."""
-    if name not in _WOOD:
+def _wood(name: str, grade=None):
+    """(colour, relief) arrays of one veneer from the ignored cache; a missing member is fetched once and verified.
+    `grade` is (saturation, value); by default the wood takes this finish's own grade."""
+    grade = grade or WOOD_GRADE.get(name, (1.0, 1.0))
+    if (name, grade) not in _WOOD:
         asset = WOODS[name]
         manifest = json.loads((MARQUETRY_SOURCES / "sources.json").read_text(encoding="utf-8"))
         entries = {entry["file"]: entry for entry in manifest["files"]}
@@ -3490,12 +3641,12 @@ def _wood(name: str):
                     raise SystemExit(f"{member}: SHA-256 differs from sources/marquetry/sources.json")
                 (MARQUETRY_CACHE / member).write_bytes(data)
         colour = np.asarray(Image.open(MARQUETRY_CACHE / members[0]).convert("RGB"), dtype=np.float64) / 255.0
-        saturation, value = WOOD_GRADE.get(name, (1.0, 1.0))
+        saturation, value = grade
         grey = colour @ np.array([0.2126, 0.7152, 0.0722])
         colour = (grey[..., None] + (colour - grey[..., None]) * saturation) * value
         relief = np.asarray(Image.open(MARQUETRY_CACHE / members[1]).convert("L"), dtype=np.float64) / 255.0
-        _WOOD[name] = (colour, relief)
-    return _WOOD[name]
+        _WOOD[name, grade] = (colour, relief)
+    return _WOOD[name, grade]
 
 
 def wood_lay(skin: "_Skin", name, along, t, mask, leaf=0, width=1e3, seed=0, tone=0.08, tile=WOOD_TILE,
@@ -3503,10 +3654,14 @@ def wood_lay(skin: "_Skin", name, along, t, mask, leaf=0, width=1e3, seed=0, ton
     """Lay veneer over `mask`: `along` runs with the grain (metres), `t` across it from the leaf's seam (0..width).
     Leaves 2k and 2k+1 are consecutive slices of one flitch, so the second mirrors the first across their shared
     seam (book-matching); each flitch has its own offset into the photograph and a slightly different tone."""
-    mask = np.clip(mask, 0.0, 1.0)
+    mask = np.clip(np.broadcast_to(np.asarray(mask, dtype=np.float64), np.shape(skin.rough)), 0.0, 1.0)
+    at = np.flatnonzero(mask > 0.0)  # most inlays touch few texels; the rest of the skin stays as it is
+    if at.size == 0:
+        return
+    pick = lambda value: np.broadcast_to(np.asarray(value), skin.rough.shape)[at]
+    mask, along, t = mask[at], pick(along), pick(t)
+    leaf, width = pick(leaf).astype(np.int64), pick(width).astype(np.float64)
     colour, relief = _wood(name)
-    leaf = np.broadcast_to(np.asarray(leaf), np.shape(along)).astype(np.int64)
-    width = np.broadcast_to(np.asarray(width, dtype=np.float64), np.shape(along))
     pair = np.floor_divide(leaf, 2)
     local = np.where(leaf % 2 == 1, width - t, t)
     u = (along / tile + _hash(pair, seed=seed)) % 1.0
@@ -3514,14 +3669,14 @@ def wood_lay(skin: "_Skin", name, along, t, mask, leaf=0, width=1e3, seed=0, ton
     shade = 1.0 - tone * 0.5 + tone * _hash(pair, seed=seed + 2)
     wood = np.clip(_bilinear(colour, u, v) * shade[:, None] * LACQUER, 0.0, 1.0)
     pores = _bilinear(relief, u, v)
-    skin.colour = mix(skin.colour, wood, mask)
-    skin.rough = skin.rough + (0.085 + 0.10 * (1.0 - pores) ** 2 - skin.rough) * mask  # open pores hold less lacquer
-    skin.metal = skin.metal * (1.0 - mask)
-    skin.height = skin.height * (1.0 - mask) + 0.00003 * (pores - 0.5) * mask
+    skin.colour[at] = mix(skin.colour[at], wood, mask)
+    skin.rough[at] += (0.085 + 0.10 * (1.0 - pores) ** 2 - skin.rough[at]) * mask  # open pores hold less lacquer
+    skin.metal[at] *= 1.0 - mask
+    skin.height[at] = skin.height[at] * (1.0 - mask) + 0.00003 * (pores - 0.5) * mask
     if seam:  # a hairline glue joint between leaves
         line = _line(np.minimum(t, width - t), 0.0005) * mask
-        skin.colour = skin.colour * (1.0 - 0.28 * line)[:, None]
-        skin.height -= 0.00002 * line
+        skin.colour[at] *= (1.0 - 0.28 * line)[:, None]
+        skin.height[at] -= 0.00002 * line
 
 
 def leaves(coord, width):
@@ -3541,7 +3696,11 @@ def stringing(skin: "_Skin", d, along, mask=1.0, pattern=(("ebony", 0.0024), ("m
 
 def brass_fitting(skin: "_Skin", mask, p, seed):
     mask = np.clip(mask, 0.0, 1.0)
-    tarnish = smoothstep(0.3, 0.8, fbm(p, 0.01, seed))
+    at = np.flatnonzero(mask > 0.0)
+    if at.size == 0:
+        return
+    tarnish = np.zeros(len(p))
+    tarnish[at] = smoothstep(0.3, 0.8, fbm(p[at], 0.01, seed))
     skin.lay(BRASS * (1.0 - 0.18 * tarnish)[:, None], mask, rough=0.22 + 0.10 * tarnish, metal=0.68)
     skin.height = skin.height * (1.0 - mask) + 0.00006 * mask
 
@@ -3553,7 +3712,7 @@ def _inlay_masks(text: str, aspect: float):
         from PIL import ImageDraw, ImageFont
         height = 256
         width = int(round(height * aspect))
-        font = ImageFont.truetype(str(INLAY_FONT), int(height * 0.80))
+        font = ImageFont.truetype(str(INLAY_FONT), int(height * 0.80), layout_engine=TEXT_LAYOUT)
         font.set_variation_by_name("Bold")
         masks = []
         for stroke in (0, 9):
@@ -3592,7 +3751,7 @@ def _compass_labels() -> np.ndarray:
     return _WOOD_ART["compass"]
 
 
-def compass_inlay(skin: "_Skin", u, v, size_m, weight, seed):
+def compass_inlay(skin: "_Skin", u, v, size_m, weight, seed, disc="satinwood"):
     """A compass-rose medallion over the unit square (u right, v down = aft); each point is split into a light and a
     dark wood with the grain along the point, as a marquetry rose is cut."""
     labels = _compass_labels()
@@ -3601,14 +3760,14 @@ def compass_inlay(skin: "_Skin", u, v, size_m, weight, seed):
     lab = np.where(inside, labels[np.clip((v * n).astype(int), 0, n - 1), np.clip((u * n).astype(int), 0, n - 1)], 0)
     x, y = (u - 0.5) * size_m, (0.5 - v) * size_m
     w = np.clip(weight, 0.0, 1.0)
-    wood_lay(skin, "satinwood", x, y, (lab == 1) * w, seed=seed, tone=0.0)
+    wood_lay(skin, disc, x, y, (lab == 1) * w, seed=seed, tone=0.0)
     wood_lay(skin, "ebony", np.arctan2(x, y) * size_m * 0.5, np.hypot(x, y), np.isin(lab, (2, 4)) * w, seed=seed + 1, tone=0.0)
     wood_lay(skin, "maple", np.arctan2(x, y) * size_m * 0.5, np.hypot(x, y), (lab == 3) * w, seed=seed + 2, tone=0.0)
     for i in range(8):
         phi = np.radians(45.0 * i)
         along = x * np.sin(phi) + y * np.cos(phi)
         across = x * np.cos(phi) - y * np.sin(phi)
-        light, dark = ("maple", "walnut") if i % 2 == 0 else ("padauk", "mahogany")
+        light, dark = ("maple", "satinwood") if i % 2 == 0 else ("padauk", "mahogany")
         wood_lay(skin, light, along, across, (lab == 10 + 2 * i) * w, seed=seed + 5 + i, tone=0.0)
         wood_lay(skin, dark, along, across, (lab == 11 + 2 * i) * w, seed=seed + 15 + i, tone=0.0)
     edge = np.zeros(len(u))
@@ -3619,14 +3778,14 @@ def compass_inlay(skin: "_Skin", u, v, size_m, weight, seed):
     skin.height -= 0.00002 * edge * w
 
 
-def numeral_inlay(skin: "_Skin", u, v, inside_weight, text, aspect, seed, along, across):
-    """Maple numerals with an ebony border, grain set across the surrounding veneer."""
-    letter, border = _inlay_masks(text, aspect)
+def numeral_inlay(skin: "_Skin", u, v, inside_weight, text, aspect, seed, along, across, letter="maple", border="ebony"):
+    """Inlaid numerals with a contrasting border, grain set across the surrounding veneer."""
+    core_mask, border_mask = _inlay_masks(text, aspect)
     w = np.clip(inside_weight, 0.0, 1.0)
-    edge = np.where(w > 0, _bilinear(border, np.clip(u, 0, 1), np.clip(v, 0, 1)), 0.0) * w
-    core = np.where(w > 0, _bilinear(letter, np.clip(u, 0, 1), np.clip(v, 0, 1)), 0.0) * w
-    wood_lay(skin, "ebony", along, across, edge, seed=seed, tone=0.0)
-    wood_lay(skin, "maple", across, along, core, seed=seed + 1, tone=0.0)
+    edge = np.where(w > 0, _bilinear(border_mask, np.clip(u, 0, 1), np.clip(v, 0, 1)), 0.0) * w
+    core = np.where(w > 0, _bilinear(core_mask, np.clip(u, 0, 1), np.clip(v, 0, 1)), 0.0) * w
+    wood_lay(skin, border, along, across, edge, seed=seed, tone=0.0)
+    wood_lay(skin, letter, across, along, core, seed=seed + 1, tone=0.0)
     skin.height -= 0.00002 * (_line(edge - 0.5, 0.25) + _line(core - 0.5, 0.25))
 
 
@@ -3654,12 +3813,54 @@ def _hinge(kind: str):
     return _HINGES[kind]
 
 
-def hinge_mask(kind: str, span, z):
-    """(mask of the control surface, signed distance aft of its hinge line)."""
-    lo, hi, line = _hinge(kind)
-    d = z - np.polyval(line, span)
-    inside = (span > lo - 0.002) & (span < hi + 0.002)
-    return (inside & (d > -0.001)).astype(float), np.where(inside, d, 1.0)
+def fan_inlay(skin: "_Skin", u, w, weight, origin, start, step, woods, seed, inner=0.0):
+    """A sunburst: wedge-shaped leaves radiating from `origin` in surface coordinates (metres), each cut with its
+    grain along the ray and separated by an ebony knife line. `woods` repeat from ray to ray."""
+    du, dw = u - origin[0], w - origin[1]
+    r = np.hypot(du, dw)
+    turn = (np.arctan2(dw, du) - start) / step
+    k = np.floor(turn).astype(np.int64)
+    off = (turn - k) * step
+    across = r * np.sin(np.minimum(off, step - off))
+    for n, name in enumerate(woods):
+        wood_lay(skin, name, r, r * np.sin(off), weight * (np.mod(k, len(woods)) == n) * (r > inner), leaf=k * 2, seed=seed + n,
+                 tone=0.10)
+    line = (1.0 - smoothstep(0.0004, 0.0010, across)) * weight * (r > inner)
+    skin.colour = skin.colour * (1.0 - 0.62 * line)[:, None]
+    skin.height -= 0.00002 * line
+    return r
+
+
+def chevron_band(skin: "_Skin", u, v, width, weight, woods, seed, plank=0.016):
+    """Hungarian-point parquet across a band `width` wide (v from 0): short planks meeting on the centre line."""
+    half = width * 0.5
+    fold = np.abs(v - half)
+    q = u + fold
+    k = np.floor(q / plank).astype(np.int64)
+    off = (q / plank - k) * plank
+    along, across = (u - fold) * 0.7071, off * 0.7071
+    for n, name in enumerate(woods):
+        wood_lay(skin, name, along, across, weight * (np.mod(k, len(woods)) == n), leaf=k * 2, seed=seed + n, tone=0.10)
+    line = np.maximum(1.0 - smoothstep(0.0002, 0.0006, np.minimum(off, plank - off) * 0.7071),
+                      1.0 - smoothstep(0.0002, 0.0006, fold)) * weight
+    skin.colour = skin.colour * (1.0 - 0.55 * line)[:, None]
+    skin.height -= 0.00002 * line
+
+
+# Side-view sheer lines of the hull: (station, height) of the deck edge and of the waterline.
+DECK_LINE = ([0.0, 0.066, 0.12, 0.17, 0.24, 0.34, 0.45, 0.58, 0.72, 0.86, 0.905, 1.0],
+             [0.000, 0.022, 0.048, 0.070, 0.094, 0.118, 0.140, 0.150, 0.146, 0.132, 0.126, 0.120])
+WATER_LINE = ([0.0, 0.066, 0.14, 0.24, 0.40, 0.56, 0.68, 0.78, 0.90, 1.0],
+              [-0.024, -0.034, -0.042, -0.046, -0.046, -0.040, -0.026, -0.002, 0.018, 0.026])
+
+
+def _sheer(line, zn):
+    """A smooth sheer line: cubic through the table's stations, evaluated on a fine grid."""
+    grid = np.linspace(0.0, 1.0, 513)
+    value = np.interp(grid, *line)
+    kernel = np.hanning(49)
+    value = np.convolve(np.pad(value, 24, mode="edge"), kernel / kernel.sum(), mode="valid")
+    return np.interp(zn, grid, value)
 
 
 def wood_fuselage(p, n):
@@ -3669,56 +3870,67 @@ def wood_fuselage(p, n):
     dy = y - _fuselage_centre(zn)
     r = np.hypot(x, dy)
     phi = np.arctan2(x, dy)
-    a = np.abs(phi)
     arc = r * phi
     side = smoothstep(0.45, 0.65, np.abs(n[:, 0]))
     skin = _Skin(len(p))
     skin.metal = np.zeros(len(p))
-    # Strip planking: tapering strakes (constant angle, so they narrow toward the nose and tail like real strips).
-    strake = 2.0 * np.pi / 44.0
-    k, t = leaves(phi, strake)
-    width = strake * np.maximum(r, 1e-3)
-    belt = np.radians(117.0)
-    lower = smoothstep(-0.0004, 0.0004, (a - belt) * r)
-    wood_lay(skin, "walnut", zm, t * r, np.ones(len(p)), leaf=k, width=width, seed=701, seam=True)
-    wood_lay(skin, "mahogany", zm, t * r, lower, leaf=k, width=width, seed=703, seam=True)
-    body = (zn > 0.07) & (zn < 0.905)
-    stringing(skin, (a - belt) * r, zm, body, seed=705)
-    # Maple king plank down the spine, edged in ebony.
-    king = 0.0105
-    wood_lay(skin, "maple", zm, arc + king, (np.abs(arc) < king) * body, seed=707, tone=0.0)
-    stringing(skin, np.abs(arc) - king, zm, body, pattern=(("ebony", 0.0014),), seed=709)
-    # Padauk band at the aft break, cross-grained, with stringing on both edges.
-    band = (zn > 0.700) & (zn < 0.724)
-    wood_lay(skin, "padauk", arc, zm, band.astype(float), seed=711, tone=0.0)
-    for edge in (0.700, 0.724):
-        stringing(skin, (zn - edge) * FUS_LEN, arc, 1.0, seed=713)
-    # Ebony radome and tail cone, grain along the length, with a maple-and-ebony ring at each joint.
-    wood_lay(skin, "ebony", zm, arc, (zn < 0.066).astype(float), seed=715, tone=0.0)
-    wood_lay(skin, "ebony", zm, arc, (zn > 0.905).astype(float), seed=717, tone=0.0)
-    for edge in (0.066, 0.905):
-        stringing(skin, (zn - edge) * FUS_LEN, arc, 1.0, pattern=(("ebony", 0.0030), ("maple", 0.0016)), seed=719)
-    # Hatches: a maple stringing outline and four brass screws.
+    slope = np.maximum(np.hypot(n[:, 0], n[:, 2]), 0.25)  # height differences to distances along the surface
+    d_deck, d_water = (y - _sheer(DECK_LINE, zn)) / slope, (y - _sheer(WATER_LINE, zn)) / slope
+    body = ((zn > 0.066) & (zn < 0.905)).astype(float)
+    # Honey satinwood flanks in wide leaves, a walnut hull below the waterline.
+    wood_lay(skin, "satinwood", zm, arc, np.ones(len(p)), seed=701, tone=0.0)
+    k, t = leaves(phi, 2.0 * np.pi / 40.0)
+    strake = 2.0 * np.pi / 40.0 * np.maximum(r, 1e-3)
+    wood_lay(skin, "walnut", zm, t * r, (d_water < 0).astype(float), leaf=k, width=strake, seed=703, seam=True)
+    # The deck of a classic runabout: narrow mahogany planks caulked with pale maple, either side of a king plank.
+    deck = (d_deck > 0).astype(float)
+    pitch = 2.0 * np.pi / 31.0  # constant angle: the planks taper towards nose and tail as real strakes do
+    k, t = leaves(phi + 0.5 * pitch, pitch)
+    wide = pitch * np.maximum(r, 1e-3)
+    wood_lay(skin, "mahogany", zm, t * r, deck * (k != 0), leaf=k, width=wide, seed=707, tone=0.16)
+    wood_lay(skin, "padauk", zm, t * r, deck * (k == 0), seed=711, tone=0.0)
+    seam = np.minimum(t, pitch - t) * r
+    wood_lay(skin, "maple", zm, seam, (1.0 - smoothstep(0.0006, 0.0011, seam)) * deck, seed=709, tone=0.0)
+    # Covering board: a walnut margin plank and double stringing along the deck edge; a boot-top stripe at the waterline.
+    wood_lay(skin, "walnut", zm, d_deck, ((d_deck > 0) & (d_deck < 0.013)).astype(float), seed=715, tone=0.0)
+    stringing(skin, d_deck - 0.0135, zm, body, pattern=(("maple", 0.0011),), seed=717)
+    stringing(skin, d_deck, zm, body, pattern=(("ebony", 0.0030), ("maple", 0.0015)), seed=719)
+    stringing(skin, d_water, zm, body, pattern=(("ebony", 0.0042), ("maple", 0.0024)), seed=721)
+    # Hungarian-point parquet collar at the aft break between double stringing.
+    b0, b1 = 0.690, 0.732
+    chevron_band(skin, arc, (zn - b0) * FUS_LEN, (b1 - b0) * FUS_LEN, ((zn > b0) & (zn < b1)).astype(float),
+                 ("maple", "padauk", "walnut"), seed=727)
+    for edge in (b0, b1):
+        stringing(skin, (zn - edge) * FUS_LEN, arc, 1.0, pattern=(("ebony", 0.0034), ("maple", 0.0017)), seed=729)
+    # Ebony radome and tail cone, grain along the length, with a maple-and-ebony ring and a brass ferrule at each joint.
+    wood_lay(skin, "ebony", zm, arc, (zn < 0.066).astype(float), seed=731, tone=0.0)
+    wood_lay(skin, "ebony", zm, arc, (zn > 0.905).astype(float), seed=733, tone=0.0)
+    for edge, way in ((0.066, 1.0), (0.905, -1.0)):
+        ferrule = way * (zn - edge) * FUS_LEN
+        brass_fitting(skin, ((ferrule > 0) & (ferrule < 0.0075)).astype(float), p, 735)
+        stringing(skin, ferrule - 0.0092, arc, 1.0, pattern=(("ebony", 0.0018),), seed=737)
+    # Hatches cut through the veneer: the grain runs on, only a dark knife joint and four brass screws show.
     for z0, z1, y0, y1 in FUS_HATCHES:
         box = _box_distance(zm, y, z0 * FUS_LEN, z1 * FUS_LEN, y0, y1)
-        along = np.where(np.abs(np.abs(y - 0.5 * (y0 + y1)) - 0.5 * (y1 - y0)) < 0.003, zm, y)
-        stringing(skin, box, along, side, pattern=(("maple", 0.0009),), seed=721)
+        line = _line(box, 0.0011) * side
+        skin.colour = skin.colour * (1.0 - 0.60 * line)[:, None]
+        skin.height -= 0.00010 * line
         for cz in (z0 * FUS_LEN + 0.006, z1 * FUS_LEN - 0.006):
             for cy in (y0 + 0.006, y1 - 0.006):
-                brass_fitting(skin, (1.0 - smoothstep(0.0011, 0.0016, np.hypot(zm - cz, y - cy))) * side, p, 723)
+                brass_fitting(skin, (1.0 - smoothstep(0.0014, 0.0020, np.hypot(zm - cz, y - cy))) * side, p, 739)
     # Brass fuel filler on the spine.
     top = smoothstep(0.55, 0.7, n[:, 1])
     cap = np.hypot(x, (zn - 0.53) * FUS_LEN)
-    stringing(skin, cap - 0.0125, arc, top, pattern=(("ebony", 0.0016),), seed=725)
-    brass_fitting(skin, (1.0 - smoothstep(0.010, 0.0108, cap)) * top, p, 727)
-    # Inlaid numerals behind the radome and compass-rose medallions on the aft flanks.
-    z0, z1, y0, y1 = FUS_NOSE + 0.098 * FUS_LEN, FUS_NOSE + 0.170 * FUS_LEN, -0.018, 0.046
+    stringing(skin, cap - 0.0125, arc, top, pattern=(("ebony", 0.0016),), seed=741)
+    brass_fitting(skin, (1.0 - smoothstep(0.010, 0.0108, cap)) * top, p, 743)
+    # Inlaid ebony numerals behind the radome and compass-rose medallions on the aft flanks.
+    z0, z1, y0, y1 = FUS_NOSE + 0.094 * FUS_LEN, FUS_NOSE + 0.172 * FUS_LEN, -0.030, 0.040
     u, v, weight = _side_uv(p, n, z0, z1, y0, y1)
-    numeral_inlay(skin, u, v, weight, "07", (z1 - z0) / (y1 - y0), 731, zm, y)
-    z0, z1, y0, y1 = FUS_NOSE + 0.784 * FUS_LEN, FUS_NOSE + 0.826 * FUS_LEN, 0.058, 0.152
+    numeral_inlay(skin, u, v, weight, "07", (z1 - z0) / (y1 - y0), 745, zm, y, letter="ebony", border="maple")
+    z0, z1, y0, y1 = FUS_NOSE + 0.777 * FUS_LEN, FUS_NOSE + 0.825 * FUS_LEN, 0.016, 0.1226
     u, v, weight = _side_uv(p, n, z0, z1, y0, y1)
-    compass_inlay(skin, u, v, y1 - y0, weight, 733)
-    # A faint heat patina inside the jet pipe lip; the lacquer is otherwise immaculate.
+    compass_inlay(skin, u, v, y1 - y0, weight, 747, disc="walnut")
+    # A faint heat patina at the jet pipe lip; the lacquer is otherwise immaculate.
     heat = smoothstep(0.975, 1.0, zn)
     skin.colour = skin.colour * (1.0 - 0.25 * heat)[:, None]
     return skin
@@ -3727,46 +3939,54 @@ def wood_fuselage(p, n):
 def wood_lifting(p, n, frac, span_norm, span_hi, atlas, chord_len, table=None):
     z = p[:, 2]
     s = span_norm * span_hi
-    top = n[:, 1] >= 0.0
+    top = (n[:, 1] >= 0.0).astype(float)
     face = smoothstep(0.3, 0.6, np.abs(n[:, 1]))
     skin = _Skin(len(p))
     skin.metal = np.zeros(len(p))
     b = frac * chord_len  # metres aft of the leading edge
     ones = np.ones(len(p))
     if atlas == "stab":
-        # Grain runs chordwise: the stock stabiliser UVs let faces centimetres apart in z share texels, and a
-        # veneer varies far less along its grain than across it.
-        k, t = leaves(s, 0.075)
-        wood_lay(skin, "walnut", z, t, ones, leaf=k, width=0.075, seed=741, seam=True)
-        cs, d_hinge = hinge_mask("elevator", s, z)
-        wood_lay(skin, "padauk", z, s, cs, seed=743, tone=0.0)
-        stringing(skin, d_hinge - 0.0012, s, (d_hinge > -0.004).astype(float), pattern=(("ebony", 0.0012),), seed=745)
-        le_band, tip_from = 0.014, span_hi - 0.030
+        # Grain runs chordwise and the design varies along the span only: the stock stabiliser UVs let faces
+        # centimetres apart in z share texels.
+        k, t = leaves(s, 0.055)
+        wood_lay(skin, "mahogany", z, t, ones, leaf=k, width=0.055, seed=751, seam=True)
+        s0, s1, tip_from = 0.265, 0.345, span_hi - 0.045
+        wood_lay(skin, "satinwood", z, s, ((s > s0) & (s < s1)).astype(float), seed=753, tone=0.0)
+        for edge in (s0, s1):
+            stringing(skin, s - edge, z, 1.0, pattern=(("ebony", 0.0032), ("maple", 0.0016)), seed=755)
+        le_band = 0.012
     else:
-        k, t = leaves(b, 0.078)
-        wood_lay(skin, "cherry", s, t, top.astype(float), leaf=k, width=0.078, seed=751, seam=True)
-        wood_lay(skin, "mahogany", s, t, (~top).astype(float), leaf=k, width=0.078, seed=753, seam=True)
-        for kind, name in (("flap", "satinwood"), ("aileron", "padauk")):
-            cs, d_hinge = hinge_mask(kind, s, z)
-            wood_lay(skin, name, s, d_hinge, cs, seed=755 if kind == "flap" else 757, tone=0.0)
-            stringing(skin, d_hinge - 0.0012, s, (d_hinge > -0.004).astype(float), pattern=(("ebony", 0.0012),), seed=759)
-        le_band, tip_from = 0.022, span_hi - 0.045
-    # Maple cross-banded leading edge (grain chordwise) behind an ebony line; ebony tips edged in maple.
-    wood_lay(skin, "maple", b, s, (b < le_band).astype(float), seed=761, tone=0.0)
-    stringing(skin, b - le_band, s, 1.0, pattern=(("ebony", 0.0012),), seed=763)
-    wood_lay(skin, "ebony", b, s, (s > tip_from).astype(float), seed=765, tone=0.0)
-    stringing(skin, s - tip_from, b, 1.0, pattern=(("maple", 0.0011),), seed=767)
-    if atlas == "wing":
-        # Compass-rose medallions on the upper surfaces, inboard of the fences and ahead of the flaps.
-        x0, x1 = 0.36, 0.52
-        size = x1 - x0
+        # Upper surfaces: a sunburst from the root trailing edge, framed by concentric stringing and an ebony tip.
+        # It crosses flaps and ailerons without a break, as one veneer sheet cut along the hinge lines.
         le, te = table
         centres = -span_hi + (np.arange(len(le)) + 0.5) * (2.0 * span_hi) / len(le)
-        sc = 0.5 * (x0 + x1)
-        zc = np.interp(sc, centres, le) + 0.40 * (np.interp(sc, centres, te) - np.interp(sc, centres, le))
-        compass_inlay(skin, (s - x0) / size, (z - (zc - size * 0.5)) / size, size, top * face, 771)
-    # Gap and edge faces read as dark end grain.
-    skin.colour = mix(np.broadcast_to(hex_rgb("#231912"), (len(p), 3)), skin.colour, face)
+        origin = (0.10, -(np.interp(0.20, centres, te) - 0.010))
+        fan_inlay(skin, s, -z, ones, origin, np.radians(-20.0), np.radians(6.0),
+                  ("mahogany", "satinwood"), seed=757)
+        r = np.hypot(s - origin[0], -z - origin[1])
+        around = np.arctan2(-z - origin[1], s - origin[0]) * r
+        wood_lay(skin, "walnut", around, r, (r > 0.735).astype(float), seed=759, tone=0.0)
+        stringing(skin, r - 0.735, around, 1.0, pattern=(("ebony", 0.0042), ("maple", 0.0022)), seed=761)
+        stringing(skin, r - 0.752, around, 1.0, pattern=(("maple", 0.0011),), seed=763)
+        # The rising sun at the root: a padauk disc inside a maple ring.
+        wood_lay(skin, "padauk", s, z, (r < 0.150).astype(float), seed=765, tone=0.0)
+        stringing(skin, r - 0.150, around, 1.0, pattern=(("ebony", 0.0050), ("maple", 0.0030)), seed=767)
+        # Undersides: walnut planks and two pale maple bands, so top and bottom never look alike.
+        k, t = leaves(b, 0.070)
+        under = 1.0 - top
+        wood_lay(skin, "walnut", s, t, under, leaf=k, width=0.070, seed=769, seam=True)
+        for s0, s1 in ((0.600, 0.700), (0.740, 0.770)):
+            wood_lay(skin, "maple", z, s, ((s > s0) & (s < s1)) * under, seed=771, tone=0.0)
+            for edge in (s0, s1):
+                stringing(skin, s - edge, z, under, pattern=(("ebony", 0.0024),), seed=773)
+        le_band, tip_from = 0.018, span_hi - 0.045
+    # Maple cross-banded leading edge (grain chordwise) behind an ebony line; ebony tips edged in maple.
+    wood_lay(skin, "maple", b, s, (b < le_band).astype(float), seed=775, tone=0.0)
+    stringing(skin, b - le_band, s, 1.0, pattern=(("ebony", 0.0012),), seed=777)
+    wood_lay(skin, "ebony", b, s, (s > tip_from).astype(float), seed=779, tone=0.0)
+    stringing(skin, s - tip_from, b, 1.0, pattern=(("maple", 0.0013),), seed=781)
+    # Edge faces share texels with the skin: keep them in the same wood, only a little deeper.
+    skin.colour = skin.colour * (0.72 + 0.28 * face)[:, None]
     return skin
 
 
@@ -3775,24 +3995,24 @@ def wood_fin(p, n, frac, height_norm):
     side = smoothstep(0.35, 0.6, np.abs(n[:, 0]))
     skin = _Skin(len(p))
     skin.metal = np.zeros(len(p))
-    k, t = leaves(y, 0.07)
-    wood_lay(skin, "crown", z, t, np.ones(len(p)), leaf=k, width=0.07, seed=781, seam=True)
-    cs, d_hinge = hinge_mask("rudder", y, z)
-    wood_lay(skin, "satinwood", y, z, cs, seed=783, tone=0.0)  # vertical grain on the rudder
-    stringing(skin, d_hinge - 0.0012, y, (d_hinge > -0.004).astype(float), pattern=(("ebony", 0.0012),), seed=785)
-    wood_lay(skin, "maple", y, z, (frac < 0.045).astype(float), seed=787, tone=0.0)
-    stringing(skin, (frac - 0.045) * 0.36, y, 1.0, pattern=(("ebony", 0.0012),), seed=789)
-    cap = 0.885
-    wood_lay(skin, "ebony", z, y, (height_norm > cap).astype(float), seed=791, tone=0.0)
-    stringing(skin, (height_norm - cap) * 0.365, z, 1.0, pattern=(("ebony", 0.0024), ("maple", 0.0011)), seed=793)
-    z0, z1, y0, y1 = 0.905, 1.030, 0.284, 0.364
-    u, v, weight = _side_uv(p, n, z0, z1, y0, y1)
-    numeral_inlay(skin, u, v, weight, "07", (z1 - z0) / (y1 - y0), 795, z, y)
-    skin.colour = mix(np.broadcast_to(hex_rgb("#231912"), (len(p), 3)), skin.colour, side)
+    ones = np.ones(len(p))
+    # The wing's sunburst repeated from the root of the rudder, under an ebony cap.
+    r = fan_inlay(skin, -z, y, ones, (-1.135, 0.175), np.radians(66.0), np.radians(9.0), ("satinwood", "mahogany"), seed=785)
+    around = np.arctan2(y - 0.175, -z + 1.135) * r
+    wood_lay(skin, "padauk", y, z, (r < 0.105).astype(float), seed=787, tone=0.0)
+    stringing(skin, r - 0.105, around, 1.0, pattern=(("ebony", 0.0042), ("maple", 0.0024)), seed=789)
+    wood_lay(skin, "maple", y, z, (frac < 0.045).astype(float), seed=791, tone=0.0)
+    stringing(skin, (frac - 0.045) * 0.36, y, 1.0, pattern=(("ebony", 0.0012),), seed=793)
+    cap = 0.835
+    wood_lay(skin, "ebony", z, y, (height_norm > cap).astype(float), seed=795, tone=0.0)
+    stringing(skin, (height_norm - cap) * 0.365, z, 1.0, pattern=(("ebony", 0.0034), ("maple", 0.0018)), seed=797)
+    skin.colour = skin.colour * (0.72 + 0.28 * side)[:, None]
     return skin
 
 
 def build_wood(atlas: str):
+    for name in WOODS:
+        _wood(name)  # fetch and verify the photographs once, before the baking threads need them
     return build_metal_skin(atlas, WOOD_ATLASES, wood_fuselage, wood_lifting, wood_fin)
 
 
@@ -3803,6 +4023,266 @@ def _wood_cached(atlas: str):
     if atlas not in _WOOD_CACHE:
         _WOOD_CACHE[atlas] = build_wood(atlas)
     return _WOOD_CACHE[atlas]
+
+
+# ---------------------------------------------------------------------------------------------
+# Avanti "Clásico": the white, blue, red and gold scheme that the real A200 wears in most published photographs. The
+# sweeps were traced from a side photograph whose scale matches this model (2.22 m, nose to tail pipe) and checked
+# against views from above and below. No maker logo is reproduced; the lettering is our own.
+# ---------------------------------------------------------------------------------------------
+CLASSIC_ATLASES = dict(SABRE_ATLASES)
+CLASSIC_WHITE = hex_rgb("#f1f2ee")
+CLASSIC_BLUE = hex_rgb("#1b4596")
+CLASSIC_RED = hex_rgb("#c41c28")
+CLASSIC_GOLD = hex_rgb("#c8a968")
+CLASSIC_INK = hex_rgb("#20242c")
+# Side-view sweeps as (station 0..1, height in metres). A blade is the area between an upper and a lower curve.
+GOLD_UP = [(0.0, -0.052), (0.027, -0.039), (0.147, 0.035), (0.217, 0.067), (0.299, 0.093), (0.381, 0.123), (0.498, 0.158), (0.615, 0.182),
+           (0.731, 0.197), (0.790, 0.209), (0.848, 0.262), (0.907, 0.362), (0.953, 0.476), (0.998, 0.590)]
+GOLD_LOW = [(0.150, -0.120), (0.172, -0.069), (0.205, -0.030), (0.255, 0.022), (0.300, 0.062), (0.352, 0.092), (0.498, 0.132), (0.615, 0.158),
+            (0.731, 0.180), (0.801, 0.192), (0.848, 0.226), (0.907, 0.297), (0.978, 0.401), (1.0, 0.436)]
+STRIP_LOW = [(0.480, 0.115), (0.615, 0.137), (0.731, 0.160), (0.801, 0.174), (0.848, 0.197), (0.918, 0.252), (0.968, 0.290), (1.0, 0.316)]
+BLADE_A = ([(0.480, 0.1155), (1.0, 0.33)], [(0.480, 0.1115), (0.650, 0.1165), (0.790, 0.1060), (0.871, 0.0950), (0.96, 0.080)])
+BLADE_B = ([(0.638, 0.0605), (0.731, 0.0760), (0.790, 0.0890), (0.871, 0.0950), (0.96, 0.110)],
+           [(0.638, 0.0550), (0.702, 0.0470), (0.790, 0.0230), (0.848, -0.0060), (0.883, -0.0370), (0.907, -0.0720), (0.95, -0.160)])
+FLAME_A = ([(0.647, 0.1290), (0.731, 0.1430), (0.848, 0.1690), (0.959, 0.2010), (1.0, 0.214)],
+           [(0.647, 0.1270), (0.760, 0.1240), (0.871, 0.1010), (0.96, 0.080)])
+FLAME_B = ([(0.702, 0.0705), (0.790, 0.0830), (0.883, 0.0930), (0.96, 0.110)],
+           [(0.702, 0.0680), (0.790, 0.0480), (0.883, -0.0040), (0.930, -0.0420), (0.959, -0.0700), (0.985, -0.110)])
+SPINE_LOW = [(0.330, 0.136), (0.346, 0.141), (0.474, 0.187), (0.556, 0.219), (0.625, 0.252), (0.66, 0.272)]
+SPINE_FRONT = [(0.130, 0.330), (0.141, 0.346), (0.191, 0.414), (0.230, 0.455), (0.273, 0.489), (0.300, 0.500)]  # height -> station
+VISOR_LOW = [(0.085, 0.200), (0.092, 0.115), (0.103, 0.078), (0.125, 0.064), (0.160, 0.071), (0.205, 0.090), (0.236, 0.1100)]
+VISOR_MID = [(0.108, 0.200), (0.116, 0.128), (0.130, 0.096), (0.152, 0.085), (0.185, 0.090), (0.215, 0.0985), (0.236, 0.1100)]
+
+
+def _sweep(x, points):
+    """A smooth curve through (x, y) points without overshoot (monotone cubic tangents), and its slope dy/dx."""
+    px, py = np.asarray(points, dtype=np.float64).T
+    h, d = np.diff(px), np.diff(py) / np.diff(px)
+    m = np.concatenate(([d[0]], np.where(d[:-1] * d[1:] > 0, 2.0 * d[:-1] * d[1:] / np.where(d[:-1] + d[1:] == 0, 1.0, d[:-1] + d[1:]), 0.0), [d[-1]]))
+    x = np.clip(x, px[0], px[-1])
+    k = np.clip(np.searchsorted(px, x, side="right") - 1, 0, len(h) - 1)
+    t = (x - px[k]) / h[k]
+    value = ((2 * t ** 3 - 3 * t ** 2 + 1) * py[k] + (t ** 3 - 2 * t ** 2 + t) * h[k] * m[k]
+             + (3 * t ** 2 - 2 * t ** 3) * py[k + 1] + (t ** 3 - t ** 2) * h[k] * m[k + 1])
+    slope = ((6 * t ** 2 - 6 * t) * (py[k] - py[k + 1]) / h[k] + (3 * t ** 2 - 4 * t + 1) * m[k] + (3 * t ** 2 - 2 * t) * m[k + 1])
+    return value, slope
+
+
+def _over(zn, y, points):
+    """Signed distance in metres above a side-view sweep (positive above it)."""
+    value, slope = _sweep(zn, points)
+    return (y - value) / np.sqrt(1.0 + (slope / FUS_LEN) ** 2)
+
+
+def _edge(distance, width=0.0004):
+    """Crisp paint edge: 1 where the signed distance is positive."""
+    return smoothstep(-width, width, distance)
+
+
+def _blade(zn, y, blade):
+    """Coverage of a sweep that starts at a point: between its two curves, aft of the first station."""
+    upper, lower = blade
+    return _edge(np.minimum(-_over(zn, y, upper), _over(zn, y, lower))) * (zn >= max(upper[0][0], lower[0][0]))
+
+
+def _polygon(a, b, corners):
+    """Signed distance into a convex polygon (positive inside), corners in counter-clockwise order."""
+    inside = np.full(np.shape(a), np.inf)
+    for (a0, b0), (a1, b1) in zip(corners, corners[1:] + corners[:1]):
+        length = np.hypot(a1 - a0, b1 - b0)
+        inside = np.minimum(inside, ((a1 - a0) * (b - b0) - (b1 - b0) * (a - a0)) / length)
+    return inside
+
+
+def classic_paint(skin, colour, alpha, p, gold=False):
+    """Two-pack lacquer. Gold carries metal flake; the solid colours only a trace of pearl."""
+    if gold:
+        flake = _hash(*(np.floor(p[:, k] / 0.0011) for k in range(3)), seed=701)
+        skin.colour = mix(skin.colour, colour * (0.93 + 0.14 * flake)[:, None], np.clip(alpha, 0, 1))
+        skin.metal = skin.metal + (0.50 - skin.metal) * alpha
+        skin.rough = skin.rough + (0.27 + 0.08 * (flake - 0.5) - skin.rough) * alpha
+    else:
+        skin.colour = mix(skin.colour, colour, np.clip(alpha, 0, 1))
+        skin.metal = skin.metal * (1.0 - alpha)
+        skin.rough = skin.rough + (0.20 - skin.rough) * alpha
+    skin.height += 0.00004 * alpha  # every colour is one more coat: a step you can just feel
+
+
+def classic_base(count):
+    skin = _Skin(count)
+    skin.colour[:] = CLASSIC_WHITE
+    skin.rough[:] = 0.20
+    skin.metal[:] = 0.0
+    return skin
+
+
+def classic_text(skin, p, n, text, station, height, run, size, angle, colour, shear=0.0, stroke=3, font=None):
+    """Lettering along a sloping baseline, readable on both flanks: centre station and height, length and cap box."""
+    side = smoothstep(0.35, 0.6, np.abs(n[:, 0]))
+    dz = (p[:, 2] - FUS_NOSE) - station * FUS_LEN
+    dy = p[:, 1] - height
+    ca, sa = np.cos(np.radians(angle)), np.sin(np.radians(angle))
+    along, up = dz * ca + dy * sa, dy * ca - dz * sa  # +along runs aft
+    u = np.where(n[:, 0] >= 0.0, -along, along) / run + 0.5
+    v = 0.5 - up / size
+    u = u + shear * (v - 0.5) * size / run
+    inside = (u >= 0) & (u < 1) & (v >= 0) & (v < 1)
+    mask = np.where(inside, _bilinear(_sabre_text(text, run / size, stroke=stroke, font=font), u, v), 0.0) * side
+    skin.colour = mix(skin.colour, colour, mask)
+    skin.metal = skin.metal * (1.0 - mask)
+    skin.rough = skin.rough + (0.26 - skin.rough) * mask
+
+
+def classic_side(skin, p, zn, y):
+    """The sweeps shared by the fuselage side and the fin, so they run unbroken across the joint."""
+    classic_paint(skin, CLASSIC_BLUE, _edge(-_over(zn, y, GOLD_LOW)) * (zn > 0.15), p)
+    under_strip = _edge(-_over(zn, y, STRIP_LOW)) * (zn > 0.480)
+    classic_paint(skin, CLASSIC_WHITE, under_strip * _edge(_over(zn, y, BLADE_A[1])), p)
+    classic_paint(skin, CLASSIC_WHITE, _blade(zn, y, BLADE_B), p)
+    tail = smoothstep(0.8705, 0.8715, zn)
+    classic_paint(skin, CLASSIC_WHITE, tail * _edge(np.minimum(-_over(zn, y, FLAME_A[0]), _over(zn, y, FLAME_B[1]))), p)
+    classic_paint(skin, CLASSIC_RED, _blade(zn, y, FLAME_A) * (1.0 - tail), p)
+    classic_paint(skin, CLASSIC_RED, _blade(zn, y, FLAME_B) * (1.0 - tail), p)
+    classic_paint(skin, CLASSIC_RED, tail * _edge(np.minimum(-_over(zn, y, FLAME_A[0]), _over(zn, y, FLAME_B[1]))), p)
+    gold = _edge(np.minimum(-_over(zn, y, GOLD_UP), np.where(zn > 0.15, _over(zn, y, GOLD_LOW), 1.0)))
+    classic_paint(skin, CLASSIC_GOLD, gold, p, gold=True)
+
+
+def classic_fuselage(p, n):
+    x, y, z = p[:, 0], p[:, 1], p[:, 2]
+    zn = (z - FUS_NOSE) / FUS_LEN
+    zm = zn * FUS_LEN
+    skin = classic_base(len(p))
+    side = smoothstep(0.45, 0.65, np.abs(n[:, 0]))
+    under = smoothstep(0.35, 0.75, -n[:, 1])
+    # The real belly runs level to the tail; ours rises. Follow it, and let the sweeps close to a point on its centre.
+    belly = np.interp(zn, [0.70, 0.76, 0.80, 0.84, 0.90, 1.0], [-0.069, -0.050, -0.035, -0.023, -0.019, -0.012])
+    art = y - (belly + 0.069) * np.clip((0.09 - y) / 0.12, 0.0, 1.0)
+    art = art - 0.050 * under * np.clip(1.0 - (x / 0.085) ** 2, 0.0, 1.0)
+    classic_side(skin, p, zn, art)
+
+    # Spine: a red spear behind the canopy with a gold leading band, both running forward to a point on the sill.
+    above = _over(zn, y, SPINE_LOW)
+    front, slope = _sweep(y, SPINE_FRONT)
+    ahead = (zn - front) * FUS_LEN / np.sqrt(1.0 + (slope * FUS_LEN) ** 2)
+    band = np.interp(y, [0.141, 0.200, 0.28], [0.0, 0.026, 0.034])
+    deck = (zn > 0.33) & (zn < 0.70)
+    classic_paint(skin, CLASSIC_GOLD, _edge(np.minimum(above, ahead + band)) * deck, p, gold=True)
+    classic_paint(skin, CLASSIC_RED, _edge(np.minimum(above, ahead)) * deck, p)
+    # Nose: gold and red crescents round the windscreen, tapering aft along the sill.
+    visor = (zn > 0.085) & (zn < 0.236)
+    classic_paint(skin, CLASSIC_GOLD, _edge(_over(zn, y, VISOR_LOW)) * visor, p, gold=True)
+    classic_paint(skin, CLASSIC_RED, _edge(_over(zn, y, VISOR_MID)) * visor * (zn > 0.108), p)
+    sill = _sweep(zn, [(0.120, 0.150), (0.140, 0.128), (0.165, 0.111), (0.200, 0.1065), (0.236, 0.1098)])[0]
+    classic_paint(skin, CLASSIC_WHITE, _edge(y - sill) * (zn > 0.125) * (zn < 0.34), p)
+
+    # Moulded joints of the composite shell, hatches and their screws.
+    for joint in (0.060, 0.700):
+        skin.groove(np.abs(zn - joint) * FUS_LEN, width=0.0009, depth=0.0002, wash=0.03)
+    for z0, z1, y0, y1 in ((0.862, 0.906, 0.116, 0.150),):
+        box = _box_distance(zm, y, z0 * FUS_LEN, z1 * FUS_LEN, y0, y1)
+        skin.groove(np.where(side > 0.5, box, 1.0), width=0.0010, depth=0.0002, wash=0.03)
+        corner = np.hypot(np.abs(zm - (z0 + z1) * 0.5 * FUS_LEN) - (z1 - z0) * 0.5 * FUS_LEN + 0.006, np.abs(y - (y0 + y1) * 0.5) - (y1 - y0) * 0.5 + 0.006)
+        skin.lay(hex_rgb("#a9adb2"), (1.0 - smoothstep(0.0018, 0.0023, corner)) * side, rough=0.25, metal=0.8)
+    # Fuel filler on the spine.
+    top = smoothstep(0.55, 0.7, n[:, 1])
+    cap = np.hypot(x, (zn - 0.665) * FUS_LEN)
+    skin.lay(hex_rgb("#b4b8bc"), (1.0 - smoothstep(0.0100, 0.0106, cap)) * top, rough=0.24, metal=0.8)
+    skin.groove(np.where(top > 0, cap - 0.0108, 1.0), width=0.0010, wash=0.03)
+
+    classic_text(skin, p, n, "AVANTI", 0.585, 0.1975, 0.200, 0.040, 5.0, CLASSIC_RED, shear=0.45, stroke=7)
+    classic_text(skin, p, n, "AEROBATIC SPORT JET", 0.418, 0.1545, 0.235, 0.0150, 9.5, CLASSIC_INK, shear=0.30)
+    classic_text(skin, p, n, "JET A-1", 0.640, 0.2215, 0.040, 0.0085, 0.0, CLASSIC_INK)
+    classic_text(skin, p, n, "HOT EXHAUST  KEEP CLEAR", 0.935, 0.176, 0.130, 0.0090, 0.0, CLASSIC_WHITE)
+
+    # A clean display jet: only what the turbine and the grass leave behind.
+    heat = smoothstep(0.972, 0.990, zn)
+    skin.lay(np.stack([np.interp(zn, [0.97, 0.985, 1.0], c) for c in ([0.62, 0.44, 0.30], [0.50, 0.36, 0.32], [0.36, 0.34, 0.42])], axis=1),
+             heat, rough=0.34, metal=0.70)
+    soot = smoothstep(0.90, 1.0, zn) * (1.0 - smoothstep(0.03, 0.15, y)) * (0.5 + 0.5 * noise3(p, (0.006, 0.006, 0.12), 721))
+    skin.grime(soot * 0.45, tint=(0.30, 0.29, 0.28), rough=0.45)
+    film = smoothstep(0.2, 0.8, -n[:, 1]) * smoothstep(0.55, 0.85, noise3(p, (0.012, 0.012, 0.22), 723)) * smoothstep(0.30, 0.55, zn)
+    skin.grime(film * 0.16, tint=(0.44, 0.42, 0.38), rough=0.38)
+    return skin
+
+
+CLASSIC_SPLIT = [(0.150, -0.06), (0.170, 0.03), (0.250, 0.20), (0.350, 0.335), (0.450, 0.405), (0.550, 0.405), (0.720, 0.345), (0.880, 0.215), (1.0, 0.02)]
+CLASSIC_REAR = [(0.150, 1.10), (0.190, 0.97), (0.240, 0.86), (0.320, 0.745), (0.420, 0.655), (0.580, 0.555), (0.740, 0.490), (0.880, 0.535), (0.960, 0.72), (1.0, 0.98)]
+# Lightning flash across the blade's edge: two slim wedges that overlap at the middle (span, chord fraction x 0.36).
+CLASSIC_BOLT = [[(0.295, 0.166), (0.4915, 0.1225), (0.4535, 0.1115)], [(0.570, 0.079), (0.3735, 0.1225), (0.4115, 0.1335)]]
+
+
+def classic_lifting(p, n, frac, span_norm, span_hi, atlas, chord_len, table=None):
+    """Iron-on film over a sheeted wing: a blade, a lightning flash and a white rear crescent above; swept bars below."""
+    s, z = span_norm * span_hi, p[:, 2]
+    stab = atlas == "stab"
+    below = smoothstep(0.20, 0.36, -n[:, 1]) * smoothstep(0.006, 0.010, frac * chord_len)  # the film wraps the nose
+    face = smoothstep(0.3, 0.6, np.abs(n[:, 1]))
+    # The tailplane wears the wing's pattern at its own size, with blue and red exchanged.
+    w = 0.165 + 0.835 * np.clip((s - 0.098) / 0.345, 0.0, 1.0) if stab else s
+    root, blade_colour = (CLASSIC_RED, CLASSIC_BLUE) if stab else (CLASSIC_BLUE, CLASSIC_RED)
+    line = 0.0045 if stab else 0.0060
+    skin = classic_base(len(p))
+    split, d_split = _sweep(w, CLASSIC_SPLIT)
+    rear, d_rear = _sweep(w, CLASSIC_REAR)
+    scale = 0.835 / 0.345 if stab else 1.0
+    aft = (frac - split) * chord_len / np.sqrt(1.0 + (d_split * scale * chord_len) ** 2)
+    before = (rear - frac) * chord_len / np.sqrt(1.0 + (d_rear * scale * chord_len) ** 2)
+    top = 1.0 - below
+    classic_paint(skin, blade_colour, _edge(-aft - line) * top, p)
+    classic_paint(skin, root, _edge(np.minimum(aft - line, before)) * top, p)
+    classic_paint(skin, CLASSIC_GOLD, _edge(np.minimum(np.minimum(before, 2.6 * line - before), aft - line)) * top, p, gold=True)
+    for wedge in CLASSIC_BOLT:
+        bolt = np.maximum(_polygon(w, frac * 0.36, wedge), _polygon(w, frac * 0.36, wedge[::-1]))
+        classic_paint(skin, CLASSIC_WHITE, _edge(bolt / scale) * top, p)
+    # Below: bars that leave the root leading edge together and fan out to the trailing edge.
+    def bar(start, end):
+        return frac - np.clip((w - start) / (end - start), 0.0, 2.0) ** 1.35
+    def between(inner, outer):
+        return _edge(np.minimum(-bar(*inner), bar(*outer)) * chord_len * 0.45)
+    if stab:
+        bars = [((0.0, 0.0001), (0.160, 0.46), CLASSIC_RED), ((0.160, 0.46), (0.170, 0.60), CLASSIC_GOLD), ((0.185, 0.74), (0.200, 0.93), CLASSIC_BLUE)]
+    else:
+        bars = [((0.0, 0.0001), (0.150, 0.330), CLASSIC_BLUE), ((0.150, 0.330), (0.160, 0.425), CLASSIC_GOLD),
+                ((0.175, 0.500), (0.190, 0.660), CLASSIC_BLUE), ((0.205, 0.760), (0.225, 0.930), CLASSIC_RED)]
+    for inner, outer, colour in bars:
+        classic_paint(skin, colour, between(inner, outer) * below, p, gold=colour is CLASSIC_GOLD)
+    # Film laps along the spars, and the servo hatch outline under the wing.
+    spar = (frac - (0.60 if stab else 0.63)) * chord_len
+    skin.height += 0.00005 * smoothstep(-0.0005, 0.0005, spar) * face
+    soot = (1.0 - smoothstep(0.10, 0.20, s)) * smoothstep(0.45, 0.95, frac) if stab else np.zeros(len(p))
+    skin.grime(soot * (0.4 + 0.6 * noise3(p, (0.2, 0.01, 0.01), 731)) * 0.30, tint=(0.30, 0.29, 0.28), rough=0.4)
+    streak = smoothstep(0.60, 0.88, noise3(p, (0.2, 0.007, 0.007), 733)) * smoothstep(0.35, 0.6, frac) * below
+    skin.grime(streak * 0.14, tint=(0.44, 0.42, 0.38), rough=0.38)
+    skin.colour = skin.colour * (0.82 + 0.18 * face)[:, None]
+    return skin
+
+
+def classic_fin(p, n, frac, height_norm):
+    zn = (p[:, 2] - FUS_NOSE) / FUS_LEN
+    skin = classic_base(len(p))
+    side = smoothstep(0.35, 0.6, np.abs(n[:, 0]))
+    classic_side(skin, p, zn, p[:, 1])
+    skin.height += 0.00005 * smoothstep(-0.0005, 0.0005, (frac - 0.62) * 0.36) * side
+    classic_text(skin, p, n, "A200", 0.918, 0.455, 0.074, 0.027, 0.0, CLASSIC_RED, shear=0.45, stroke=7)
+    soot = (1.0 - smoothstep(0.0, 0.10, height_norm)) * smoothstep(0.5, 0.95, frac)
+    skin.grime(soot * 0.25, tint=(0.30, 0.29, 0.28), rough=0.4)
+    skin.colour = skin.colour * (0.82 + 0.18 * side)[:, None]
+    return skin
+
+
+def build_classic(atlas: str):
+    return build_metal_skin(atlas, CLASSIC_ATLASES, classic_fuselage, classic_lifting, classic_fin)
+
+
+_CLASSIC_CACHE: dict = {}
+
+
+def _classic_cached(atlas: str):
+    if atlas not in _CLASSIC_CACHE:
+        _CLASSIC_CACHE[atlas] = build_classic(atlas)
+    return _CLASSIC_CACHE[atlas]
 
 
 def outputs() -> dict:
@@ -3854,6 +4334,12 @@ def outputs() -> dict:
         files[stem + "_metallic.png"] = lambda a=atlas: encode(_steam_cached(a)[2], ".png")
         files[stem + "_normal.png"] = lambda a=atlas: encode(_steam_cached(a)[3], ".png")
         files[stem + "_emission.png"] = lambda a=atlas: encode(_steam_cached(a)[4], ".png")
+    for atlas in CLASSIC_ATLASES:
+        stem = f"avanti-s-a200/avanti_clasico_{atlas}"
+        files[stem + ".jpg"] = lambda a=atlas: encode(_classic_cached(a)[0], ".jpg")
+        files[stem + "_roughness.jpg"] = lambda a=atlas: encode(_classic_cached(a)[1], ".jpg")
+        files[stem + "_metallic.png"] = lambda a=atlas: encode(_classic_cached(a)[2], ".png")
+        files[stem + "_normal.png"] = lambda a=atlas: encode(_classic_cached(a)[3], ".png")
     for atlas in CAMO_ATLASES:
         stem = f"avanti-s-a200/camuflaje_selva_{atlas}"
         files[stem + ".jpg"] = lambda a=atlas: encode(_camo_cached(a)[0], ".jpg")

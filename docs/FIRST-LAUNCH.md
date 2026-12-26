@@ -6,19 +6,29 @@ Start with the **Ugly Stick**, the reference aircraft. The other aircraft are ex
 
 ## 1. Download and check
 
-Download the ZIP for your platform and `SHA256SUMS` from the same [release](../README.md#download-and-fly). Compare the checksum, then extract the ZIP before launching.
+Choose one download and `SHA256SUMS` from the same [release](../README.md#download-and-fly). Compare the SHA-256 for the exact filename before opening it. Stop if it differs. Extract ZIPs before launching.
 
 - Linux: `sha256sum -c SHA256SUMS --ignore-missing`
 - macOS: `shasum -a 256 openrc-simulator-*.zip`
-- Windows PowerShell: `Get-FileHash .\openrc-simulator-*.zip -Algorithm SHA256`
+- In Windows PowerShell, replace `FILE` with the downloaded filename and run `Get-FileHash -LiteralPath ".\FILE" -Algorithm SHA256`. Compare its Hash with the line for that file in `SHA256SUMS`.
 
 ## 2. First launch
 
 | Platform | Launch |
 | --- | --- |
-| Windows x86_64 | Run `OpenRC Simulator.exe` from the extracted folder. Windows may show a reputation warning |
+| Windows x86_64 | [Install with Setup or extract the portable ZIP](#windows-setup-or-portable-zip) |
 | macOS Apple Silicon / Intel | [Copy the whole game folder to Applications](#install-on-macos), then open the app |
 | Linux x86_64 | Run `chmod +x openrc-simulator.x86_64`, then `./openrc-simulator.x86_64`; requires OpenGL 3.3 graphics |
+
+### Windows Setup or portable ZIP
+
+If the release includes both, choose **one**. Both run the same game. Setup is unsigned. A matching checksum checks the download against the published record and does not authenticate the publisher. If Windows blocks it or reports malware, stop and report the filename and warning. Keep your security protections enabled.
+
+- **Install or update** with the file ending in `-windows-x86_64-setup.exe`. Save your flight and close every copy. Run Setup from your own account, choose an empty local folder on first install, then open **OpenRC Simulator** from Start. The desktop shortcut is optional. Keep room for the download and a full new game alongside the existing one until the update finishes.
+- **Repair** by rerunning the same Setup offline. After an interruption use the same file and destination. If Setup reports a conflict, keep your existing folders and check the release and download hash. Use **Settings → Apps → Installed apps** to uninstall. Look for any extra files in the install folder and its `previous-saved-*` folders.
+- **Portable** downloads end in `-windows-x86_64.zip`. Use **Extract All** to a new empty folder and run `OpenRC Simulator.exe`. Keep the other files with it. To update, extract beside the old folder. Never merge folders or extract over an installation. Verify the new version, radio and saved work before removing the old folder.
+
+Both editions use `%APPDATA%\Godot\app_userdata\OpenRC Simulator\` on the same Windows account. Setup leaves this profile in place. Before switching versions, close the game and copy this folder and any external exports to a safe location. Avoid opening newer saves in older builds. Copying the portable ZIP to another PC leaves the profile behind.
 
 ### Install on macOS
 

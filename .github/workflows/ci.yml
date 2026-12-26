@@ -58,6 +58,7 @@ jobs:
       site: ${{ steps.select.outputs.site }}
       export: ${{ steps.select.outputs.export }}
       tag_object: ${{ steps.preflight.outputs.tag_object }}
+      windows_setup: ${{ steps.preflight.outputs.windows_setup }}
       paint: ${{ steps.select.outputs.paint }}
       godtest-tooling: ${{ steps.select.outputs.godtest-tooling }}
       testqueue-windows: ${{ steps.select.outputs.testqueue-windows }}
@@ -116,6 +117,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Check Windows Setup inventory and version ordering
+        run: python3 -m unittest discover -s tools/installer/windows
       - name: Run ci regression tests with process fault diagnostics
         shell: bash
         run: |
@@ -1475,6 +1478,7 @@ jobs:
           compression-level: 0
           path: |
             ${{ steps.packages.outputs.package_dir }}/openrc-simulator-${{ steps.packages.outputs.version }}-windows-x86_64.zip
+            ${{ steps.packages.outputs.package_dir }}/release-manifest.json
             ${{ steps.packages.outputs.package_dir }}/SHA256SUMS
           if-no-files-found: error
           retention-days: 7
@@ -1493,12 +1497,16 @@ jobs:
     # pass the native kernel on Windows before any release. Mirrors app/export.sh's Linux package gate.
     name: NK-4 Windows package qualification
     runs-on: windows-2025
-    timeout-minutes: 60
+    timeout-minutes: 100
+    outputs:
+      attempt: ${{ steps.record.outputs.attempt }}
+      record_sha256: ${{ steps.record.outputs.record_sha256 }}
     defaults:
       run:
         shell: bash
     env:
       PYTHONIOENCODING: utf-8
+      SETUP: ${{ needs.scope.outputs.windows_setup }}
       GIT_CONFIG_COUNT: '2' # LF checkout, as in native-kernel-windows
       GIT_CONFIG_KEY_0: core.autocrlf
       GIT_CONFIG_VALUE_0: 'false'
@@ -1539,36 +1547,66 @@ jobs:
             { echo "SHA256SUMS lists no Windows release archive" >&2; exit 1; }
           [ "$(printf '%s\n' "$checksum" | wc -l)" -eq 1 ] || { echo "SHA256SUMS lists several Windows archives" >&2; exit 1; }
           (cd tmp/nk4-package/dist && printf '%s\n' "$checksum" | sha256sum --check --strict -)
-          python -m zipfile -e "${archives[0]}" tmp/nk4-package/app
+          python tools/installer/windows/payload.py "${archives[0]}" tmp/nk4-package/app --extract
           for file in "OpenRC Simulator.exe" native/kernel/openrc_native_kernel.dll \
               native/kernel/openrc_native_kernel.gdextension native/kernel/package-receipt.json; do
             test -s "tmp/nk4-package/app/$file" || { echo "Windows archive lacks $file" >&2; exit 1; }
           done
       - name: Require the native kernel in every package qualification mode and the default route
+        env:
+          OPENRC_RUNNER: ${{ runner.environment }}
         run: |
           set -euo pipefail
-          exe="$(cygpath -w "$PWD/tmp/nk4-package/app/OpenRC Simulator.exe")"
-          evidence="$PWD/tmp/nk4-package/evidence"
-          mkdir -p "$evidence/appdata"
-          for mode in stage lifecycle replay helicopter helicopter-radio; do
-            markers=(--require-text "NATIVE_QUALIFICATION preloaded=false"
-                     --require-text "NATIVE_QUALIFICATION mode=$mode verdict=pass")
-            case "$mode" in
-              helicopter) markers+=(--require-text "NK3_NATIVE_HELICOPTER_NATIVE verdict=pass") ;;
-              helicopter-radio) markers+=(--require-text "NK3_NATIVE_HELICOPTER_RADIO_NATIVE verdict=pass") ;;
-            esac
-            APPDATA="$(cygpath -w "$evidence/appdata")" python tools/godot/run_checked.py --timeout 600 \
-              --out-dir "$evidence/checks" --label "nk4-package-$mode" "${markers[@]}" -- \
-              "$exe" --headless --audio-driver Dummy -- --quick-flight "--native-qualification=$mode"
-          done
-          python research/native-kernel/test_default_route.py --release-executable "$exe" \
-            --out "$evidence/default-route" 2>&1 | tee "$evidence/default-route.log"
-          grep -q "NK3_DEFAULT_ROUTE verdict=pass" "$evidence/default-route.log"
+          base=tmp/nk4-package
+          archives=("$base"/dist/*-windows-x86_64.zip)
+          qualify() {
+            local exe="$1" evidence="$2"
+            mkdir -p "$evidence/appdata"
+            for mode in stage lifecycle replay helicopter helicopter-radio; do
+              markers=(--require-text "NATIVE_QUALIFICATION preloaded=false"
+                       --require-text "NATIVE_QUALIFICATION mode=$mode verdict=pass")
+              case "$mode" in
+                helicopter) markers+=(--require-text "NK3_NATIVE_HELICOPTER_NATIVE verdict=pass") ;;
+                helicopter-radio) markers+=(--require-text "NK3_NATIVE_HELICOPTER_RADIO_NATIVE verdict=pass") ;;
+              esac
+              APPDATA="$(cygpath -w "$evidence/appdata")" python tools/godot/run_checked.py --timeout 600 \
+                --out-dir "$evidence/checks" --label "nk4-package-$mode" "${markers[@]}" -- \
+                "$exe" --headless --audio-driver Dummy -- --quick-flight "--native-qualification=$mode"
+            done
+            python research/native-kernel/test_default_route.py --release-executable "$exe" \
+              --out "$evidence/default-route" 2>&1 | tee "$evidence/default-route.log"
+            grep -q "NK3_DEFAULT_ROUTE verdict=pass" "$evidence/default-route.log"
+          }
+          qualify "$(cygpath -w "$PWD/$base/app/OpenRC Simulator.exe")" "$PWD/$base/evidence"
+          if [[ "$SETUP" == yes ]]; then
+            python tools/installer/windows/build.py "${archives[0]}" "$base/app" "$base/compiler" "$base/setup"
+            python tools/installer/windows/smoke.py install "${archives[0]}" "$base/setup" "$base/lifecycle"
+            exe="$(cat "$base/lifecycle/executable.txt")"
+            qualify "$exe" "$PWD/$base/installed"
+            python tools/installer/windows/smoke.py remove "${archives[0]}" "$base/setup" "$base/lifecycle"
+          fi
+      - name: Bind the tested installer to the Windows ZIP and this job attempt
+        id: record
+        if: github.ref_type == 'tag' && env.SETUP == 'yes'
+        run: python tools/release/windows_release.py record --directory tmp/nk4-package/dist --installer tmp/nk4-package/setup
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: github.ref_type == 'tag' && env.SETUP == 'yes'
+        with:
+          name: windows-setup-${{ github.run_attempt }}
+          compression-level: 0
+          path: tmp/nk4-package/setup/
+          retention-days: 7
+          if-no-files-found: error
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: nk4-package-diagnostics
           path: |
+            tmp/nk4-package/lifecycle/*.log
+            tmp/nk4-package/installed/checks/
+            tmp/nk4-package/installed/default-route.log
+            tmp/nk4-package/installed/default-route/checks/
+            tmp/nk4-package/installed/default-route/*.json
             tmp/nk4-package/evidence/checks/
             tmp/nk4-package/evidence/default-route.log
             tmp/nk4-package/evidence/default-route/checks/
@@ -1633,11 +1671,26 @@ jobs:
         with:
           name: release-builds
           path: dist
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        if: needs.scope.outputs.windows_setup == 'yes'
+        with:
+          name: windows-setup-${{ needs.native-kernel-windows-package.outputs.attempt }}
+          path: windows-setup
+      - name: Verify transfers and prepare the selected public assets
+        env:
+          SETUP_ATTEMPT: ${{ needs.native-kernel-windows-package.outputs.attempt }}
+          SETUP_RECORD_SHA256: ${{ needs.native-kernel-windows-package.outputs.record_sha256 }}
+        run: |
+          python3 tools/release/windows_release.py stage --directory dist --installer windows-setup --output publish-dist \
+            --expected-commit "$GITHUB_SHA" --expected-tag "$GITHUB_REF_NAME" \
+            --expected-run-id "$GITHUB_RUN_ID" --expected-repository "$GITHUB_REPOSITORY" \
+            --expected-attempt "$SETUP_ATTEMPT" --expected-record-sha256 "$SETUP_RECORD_SHA256"
       - env:
+          SETUP_RECORD_SHA256: ${{ needs.native-kernel-windows-package.outputs.record_sha256 }}
           GH_TOKEN: ${{ github.token }}
           TAG_OBJECT: ${{ needs.scope.outputs.tag_object }}
         run: |
-          python3 tools/release/publish.py --directory dist \
+          python3 tools/release/publish.py --directory publish-dist --expected-record-sha256 "$SETUP_RECORD_SHA256" \
             --notes "docs/releases/$GITHUB_REF_NAME.md" \
             --expected-tag-object "$TAG_OBJECT" --expected-commit "$GITHUB_SHA" --expected-tag "$GITHUB_REF_NAME" \
             --expected-run-id "$GITHUB_RUN_ID" --expected-repository "$GITHUB_REPOSITORY"

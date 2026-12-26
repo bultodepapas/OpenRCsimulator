@@ -28,10 +28,12 @@ Read this when drawing an atlas, baking a skin or choosing metal, coating and em
   dielectric; do not make every black panel metallic. Exposed scuffs may reveal
   metal. Bare aluminium needs alloy-colour, roughness and metal/paint boundaries,
   not a flat silver fill. Treat these as art-directed estimates, not measured BRDFs.
-- Compatibility flight and Home disable sky reflections (`render/atmosphere.gd`):
-  fully metallic paint keeps only sun highlights and reads near-black. Give bare
-  metal a partial metallic share (about 0.45-0.7) and compare `paint_preview.gd`
-  `--env=flight` (default) with `--env=sky`; `--focus=x,y,z --zoom=N` frames decals.
+- Metal and lacquer mirror the sky on every renderer, in flight and in Home by day
+  ([lighting guide](../../../../docs/LIGHTING.md#ambient-light-and-reflections)). A metallic share near
+  0.8 reads as clean metal. Home at night has no sky to mirror, so avoid 1.0 over large panels.
+  Judge finishes with `paint_preview.gd` (`--env=sky` by default); `--focus=x,y,z --zoom=N` frames decals.
+- `"cull": "back"` on a closed glass shell draws only its outer face. Without it, the far wall
+  shows through as dark shards.
 - `"albedo_texture": null` / `"emission_texture": null` remove a stock map.
 - Baked metal skins can reuse `build_metal_skin` (scene-space bake, height-to-normal, chunked per-texel
   layers). Run one heavy bake at a time: with a full system disk the page file cannot grow and

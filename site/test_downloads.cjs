@@ -15,6 +15,11 @@ function fixture(search = '?download=windows&release=v0.1.8', options = {}) {
     focus() {},
     addEventListener(name, callback) { this[name] = callback; },
   }));
+  if (options.setup) {
+    const href = options.setup === true ? links[0].href.replace('.zip', '-setup.exe') : options.setup;
+    links.push({...links[0], href});
+    if (options.duplicate) links.push({...links[0], href});
+  }
   if (options.untrusted) links[0].href = links[0].href.replace('https://github.com', 'https://example.com');
   if (options.windowsHref) links[0].href = options.windowsHref;
   const window = {addEventListener: (name, callback) => listeners[name] = callback};
@@ -261,4 +266,41 @@ test('Mac instructions open on direct and README downloads only', () => {
   assert.equal(fixture('?download=macos').steps.open, true);
   assert.equal(fixture('?download=macos&release=v0.0.1').steps.open, false);
   assert.equal(fixture('?download=macos', {navigator: {userAgent: PHONE}}).steps.open, false);
+});
+
+test('Setup is opt-in, version-bound and distinct from existing Windows ZIP routes', () => {
+  for (const [query, index] of [['?download=windows', 0], ['?download=windows&release=v0.1.8', 0],
+    ['?download=windows-setup&release=v0.1.8', 3]]) {
+    const f = fixture(query, {setup: true});
+    f.expire();
+    f.events()[0][2].event_callback();
+    assert.deepEqual(f.navigation, [f.links[index].href]);
+    assert.equal(f.events()[0][2].download_platform, index === 3 ? 'windows-setup' : 'windows');
+  }
+  const f = fixture('?download=windows&release=v0.1.8', {setup: true});
+  f.listeners.click({target: {closest: () => f.links[3]}});
+  f.links[3].click();
+  f.expire();
+  assert.equal(f.navigation.length, 0);
+  assert.equal(f.events().at(-1)[2].download_method, 'manual');
+  assert.equal(f.events().at(-1)[2].download_platform, 'windows-setup');
+});
+
+test('Setup never falls back to a ZIP or dispatches stale, ambiguous or foreign files', () => {
+  const query = '?download=windows-setup&release=v0.1.8';
+  const href = fixture('', {setup: true}).links[3].href;
+  for (const [url, setup] of [
+    [query, false], ['?download=windows-setup', true], [query + '&download=windows', true],
+    [query + '&release=v0.1.9', true], [query.replace('v0.1.8', 'v0.1.7'), true],
+    [query, href.replace('github.com', 'example.com')], [query, href.replace('github.com', 'x@github.com')],
+    [query, href + '?download=1'], [query, href.replace('x86_64', 'arm64')],
+    [query, href.replace('v0.1.8', 'v0.1.9')], [query, href.replace('-setup.exe', '.exe')],
+    [query.replace('v0.1.8', 'v0.1.9'), href.replaceAll('v0.1.8', 'v0.1.9')],
+    [query, 'duplicate'],
+  ]) {
+    const f = fixture(url, setup === 'duplicate' ? {setup: true, duplicate: true} : {setup});
+    f.expire();
+    assert.equal(f.navigation.length, 0, String(setup));
+    assert.equal(f.events().length, 0);
+  }
 });

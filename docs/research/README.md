@@ -309,6 +309,8 @@ Read the [family research](extra-300-family-research.md), [integration audit](ex
 
 ### Ventage Jet
 
+The [AV-32 finish audit](avanti-blender/AV-32/README.md) records the defects, repairs and checks of the jet's stock paints.
+
 The [AV-09 landing-gear evidence](avanti-gear/AV-09/README.md) covers the Blender retract mechanism, runtime actuator, runway support, steering, brakes, replay and exported-package captures.
 
 The [AV-09-F flap evidence](avanti-flaps/AV-09/README.md) covers the manufacturer's detents and elevator mix, estimated aerodynamic model, sampled travel, keyboard/controller/AUX integration, paired input-tape comparisons and exact replay.

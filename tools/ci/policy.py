@@ -26,7 +26,7 @@ PACKAGE = (*SHARED, "app/export*", "app/get-godot.sh", "app/project.godot", "app
            "app/get-templates.sh", "app/tests/check_*", "app/telemetry/*", "app/app_state/build_info.gd",
            "tools/godot/run_checked.py", "tools/flight_log/*", "research/performance/session_baseline.py",
            "research/aircraft-standardization/rotorcraft_package_smoke.gd",
-           "tools/release/*", "tools/ci/release_preflight.py", "tools/telemetry/release_gate.py",
+           "tools/release/*", "tools/installer/windows/*", "tools/ci/release_preflight.py", "tools/telemetry/release_gate.py",
            "research/native-kernel/*", "research/rc-monster-truck/native/*", "research/native-slipstream/*")
 # fnmatchcase matches across '/' here. Directory patterns cover the entire subtree.
 SPECIALISTS = {

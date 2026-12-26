@@ -41,7 +41,7 @@ neither a new asset license nor an automatic clearance gate.
 
 ## Export and transfer contract
 
-Each successful export produces exactly six public files at its output root:
+Each successful Linux export produces exactly six transfer files at its output root.
 
 - The existing Linux x86_64, Windows x86_64 and macOS universal ZIP filenames.
 - `linux-abi.json`: static inspection of every ELF in the final Linux ZIP.
@@ -55,15 +55,15 @@ rather than retaining the complete patch in RAM. Stderr is drained concurrently
 and retained up to 64 KiB for failures. Untracked app paths are still collected
 and sorted in memory; this does not bound Git's own memory or execution time.
 
-CI transfers only the six named files. Its verifier takes independent commit, tag, Actions run and repository expectations before publication. Preflight requires an annotated tag, checks the outer tag name and follows up to five annotated objects to the expected commit. A tag push event's `after` must match the tag object or the peeled commit. If it names only the commit, preflight warns that annotation identity is protected from preflight onward. Export checks that selected object, and publication fetches the remote tag and checks its object and chain again before using `gh release create --verify-tag`. Only an annotated version-tag push in the intended repository can publish; manual tag and branch dispatches are read-only qualification rehearsals. CI non-tag candidate versions use the commit, so unrelated exact tags cannot change them; local exports retain `git describe`. Protection against tag changes during publication still requires repository tag protection/immutability policy.
+CI transfers those six files together. The [Windows Setup](#windows-setup) travels separately. Its verifier takes independent commit, tag, Actions run and repository expectations before publication. Preflight requires an annotated tag, checks the outer tag name and follows up to five annotated objects to the expected commit. A tag push event's `after` must match the tag object or the peeled commit. If it names only the commit, preflight warns that annotation identity is protected from preflight onward. Export checks that selected object, and publication fetches the remote tag and checks its object and chain again before using `gh release create --verify-tag`. Only an annotated version-tag push in the intended repository can publish; manual tag and branch dispatches are read-only qualification rehearsals. CI non-tag candidate versions use the commit, so unrelated exact tags cannot change them; local exports retain `git describe`. Protection against tag changes during publication still requires repository tag protection/immutability policy.
 
 After reserving an output directory, a failed export retains the latest engine log as `export-failure.log` and a pathname-only source inventory as `export-source-status.txt` there. Diagnostic collection is best effort and does not change the failure result. CI retains these two files separately for seven days; they are not release assets. Keep generated `.uid` sidecars tracked with application scripts and shaders so a fresh import does not change the selected source identity; the early CI preflight checks their presence.
 
 Import, each desktop export and each package-resource smoke use the [checked Godot runner](../godot/README.md). Cold import allows 1800 seconds, each export 600 seconds and each smoke 60 seconds. Engine/script/shader errors fail even when the process exits zero, while warnings remain recorded and allowed. The field and rotorcraft probes must print their complete successful terminal markers, and the host-native probe must emit exactly one successful JSON report. Empty output cannot qualify a package smoke. Each invocation retains a bounded engine log and checked report under `tmp/nk3-export-*/checks`, already collected by the CI native-export diagnostic artifact. The runner's 8 MiB per-invocation log cap fails closed on overflow. These checks supplement the existing archive, identity, ABI and exported-flight gates; Linux-hosted pack inspection does not execute the Windows or macOS application on those operating systems.
 
-The workflow invokes `tools/release/publish.py` for this same-run handoff. It also checks the checkout/origin and tagged notes. If the release exists, it verifies published/draft and prerelease state, title/notes, the exact six assets and their downloaded bytes; an identical retry is a no-op. Incomplete drafts or different files/metadata fail without overwriting assets. Newly created downloads are verified too. All credentials remain in the environment. Publication tests use disposable Git remotes and mocked GitHub calls; a passing fixture is not a real package/publication rehearsal.
+The workflow invokes `tools/release/publish.py` for this same-run handoff. It also checks the checkout/origin and tagged notes. If the release exists, it verifies published/draft and prerelease state, title/notes, the exact selected assets and their downloaded bytes; an identical retry is a no-op. Incomplete drafts or different files/metadata fail without overwriting assets. Newly created downloads are verified too. All credentials remain in the environment. Publication tests use disposable Git remotes and mocked GitHub calls; a passing fixture is not a real package/publication rehearsal.
 
-To inspect a downloaded set, put exactly the six files into an otherwise empty directory:
+To inspect a downloaded set, put all six or seven files into an otherwise empty directory:
 
 ```sh
 python3 tools/release/manifest.py verify --directory /path/to/downloaded-release \
@@ -72,7 +72,19 @@ python3 tools/release/manifest.py verify --directory /path/to/downloaded-release
 
 Use `--expected-run-id` and `--expected-repository` when independently known. For a local exporter output with its three working directories and private input snapshot, add `--allow-staging`. The default rejects extra files/directories, symlinks, missing or changed bytes, duplicate JSON keys, unexpected schema fields, incorrect platform/architecture filenames and noncanonical checksum inventory. Existing metadata is never overwritten.
 
-New exports write `openrc-release-manifest-v2`; the Linux inventory remains `openrc-linux-abi-v1`. Their executable validators are `manifest.validate_metadata` and `elf_audit.validate_report`. Generic verification still accepts historical manifest v1 sets for integrity checks, without a Mac reference-identity claim. Current publication and downloaded retry verification require v2. Unknown versions fail. The release schema fixes the three existing ZIP targets; new formats/architectures require an explicit schema/consumer change.
+New exports write `openrc-release-manifest-v2`; the Linux inventory remains `openrc-linux-abi-v1`. Their executable validators are `manifest.validate_metadata` and `elf_audit.validate_report`. Generic verification still accepts historical manifest v1 sets for integrity checks, without a Mac reference-identity claim. Publication and retry verification require the format selected in the tagged source. Unknown versions fail. The release schema fixes the three existing ZIP targets; new formats/architectures require an explicit schema/consumer change.
+
+## Windows Setup
+
+**DT-INS-04/11…15.** The reviewed [selection](../installer/windows/enabled.txt) is `yes`. The next annotated tag requires **seven** public files. They are the three original ZIPs, `openrc-simulator-<tag>-windows-x86_64-setup.exe`, the ABI report, a v3 release manifest and `SHA256SUMS` covering all six other files. A missing or failed Setup blocks publication. Only a reviewed change to `no` before tagging selects the original six-file v2 delivery. Never append an installer to an existing release.
+
+1. Start the release notes with the two Windows choices. Link to the exact Setup and portable ZIP on GitHub, explain the unsigned status and link to [the player instructions](../../docs/FIRST-LAUNCH.md#windows-setup-or-portable-zip). On a ZIP-only release explain how to use a separate folder.
+2. Rehearse with a branch dispatch of [CI](../../.github/workflows/ci.yml). The Windows job extracts the checked archive, qualifies portable flight and [compares every file](../installer/windows/payload.py) before compiling. [build.py](../installer/windows/build.py) verifies the [Inno Setup 7 x64 download](https://jrsoftware.org/inno-setup/downloads) against the [lock](../installer/windows/compiler.json). For a compiler change check the upstream release digest, signature, license and lifecycle first. Regenerate the installer and shortcut icon from the site mark with `python3 tools/installer/windows/icon.py` using CairoSVG and Pillow. The game executable and receipts stay byte-identical.
+3. The [hosted smoke](../installer/windows/smoke.py) refuses an occupied destination, installs silently, verifies the exact tree, repairs a missing native DLL and checks registration, a shortcut and retained files. The installed copy repeats all five native modes and default-route checks with isolated data before silent removal. Review `nk4-package-diagnostics`. A branch build has a private CI version. Only tag builds transfer the tested EXE and private `setup.json` in `windows-setup-<attempt>`. Keep the producing attempt when retrying publication.
+4. [windows_release.py](windows_release.py) records the Windows job's attempt and a digest of the installer record. Staging verifies the export and that separate handoff, then links payloads into a fresh directory on the same volume and writes the selected metadata. The publisher checks the selection and compiler from the tagged commit, the producer digest and the downloaded bytes. The Mac reference and all three ZIP names stay unchanged. itch.io continues to receive ZIPs.
+5. After [independent download verification](#finish-the-delivery), follow [website promotion](../../site/README.md#windows-downloads). Keep `?download=windows` for the ZIP. Add `?download=windows-setup&release=<tag>` to README only for a verified combined release. Record [real desktop acceptance](../../docs/plans/desktop-installers.md#windows-qualification) separately.
+
+Run `python3 -m unittest discover -s tools/installer/windows` and the [release tests](#focused-checks) for changes to this path. For a failed install keep the Setup log and rerun the same verified installer with the game closed. The installer uses exit code 10 if activation or cleanup failed after registration. Do not delete a previous tree or clear pending state by hand.
 
 ## Patient release automation
 
@@ -188,21 +200,21 @@ published release. This read-only query also gives the previous download size.
 
 ```sh
 gh release view --repo bultodepapas/OpenRCsimulator --json tagName,assets \
-  --jq '.tagName, (.assets[] | select(.name | endswith(".zip")) | [.name, .size, (2147483648 - .size)] | @tsv), ([(.assets[].size)] | add)'
+  --jq '.tagName, (.assets[] | select(.name | endswith(".zip") or endswith("-setup.exe")) | [.name, .size, (2147483648 - .size)] | @tsv), ([(.assets[].size)] | add)'
 ```
 
-The ZIP columns give the filename, bytes and distance to
+The download columns give the filename, bytes and distance to
 [GitHub's exclusive 2 GiB limit](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases#storage-and-bandwidth-quotas).
 The last line totals all release assets. Compare compressed changes in imported
 resources, including repeated liveries. Raw source size and the combined CI
 artifact size can both mislead. The [latest inventory](../../docs/research/desktop-delivery-investigations/DT-INS-00/README.md#follow-up-23-december-2026) names the largest remaining groups. If growth threatens the smallest margin, use
 available candidate ZIP sizes or measure a representative isolated import
-before tagging. Only the final ZIPs establish fit. [Tagged exports](../../app/export.sh)
+before tagging. Measure the final ZIPs and Setup separately. [Tagged exports](../../app/export.sh)
 reject files at or above the limit before publication.
 
 For a failed upload, check for a matching draft or published release and inspect
 the producing attempt's package sizes before retrying. Preserve signed bundles
-and manifest identities. For download verification, sum the actual six asset
+and manifest identities. For download verification, sum the actual asset
 sizes and choose scratch space with room for the files and verification work.
 
 ### Stage durations
@@ -359,7 +371,7 @@ informational jobs can fail without blocking those gates. Their alerts remain vi
 missing or ambiguous publication gate cannot establish success. GitHub's run
 API exposes the ref name, not an independently authenticated ref type; use the
 tag's peeled commit and the actual publication jobs as additional evidence.
-Confirm the actual release is published with the expected title/notes and exact six assets, download
+Confirm the actual release is published with the expected title/notes and the [selected assets](#windows-setup), download
 them into a fresh directory and run `manifest.py verify` with independent
 commit/tag/run/repository expectations. The existing same-run publisher remains
 responsible for idempotent publication; never replace different existing assets.
@@ -368,14 +380,12 @@ responsible for idempotent publication; never replace different existing assets.
 gh release download vX.Y.Z --repo bultodepapas/OpenRCsimulator --dir tmp/NEW_DOWNLOAD_DIRECTORY
 python3 tools/release/manifest.py verify --directory tmp/NEW_DOWNLOAD_DIRECTORY \
   --expected-tag vX.Y.Z --expected-commit FULL_REVIEWED_COMMIT \
-  --expected-run-id RUN_ID --expected-repository bultodepapas/OpenRCsimulator
-python3 -c 'import json,sys; d=json.load(open(sys.argv[1],encoding="utf-8")); sys.exit(0 if d.get("format")=="openrc-release-manifest-v2" else "Current releases require manifest v2")' \
-  tmp/NEW_DOWNLOAD_DIRECTORY/release-manifest.json
+  --expected-run-id RUN_ID --expected-repository bultodepapas/OpenRCsimulator \
+  --expected-format openrc-release-manifest-v3
 ```
 
-The extra format check is intentional: generic manifest verification also accepts
-historical v1 sets, while current publication and downloaded-retry checks require
-v2. All commands above must pass. For large Windows downloads, follow the
+Use `openrc-release-manifest-v2` only for a reviewed ZIP-only tag.
+For large Windows downloads, follow the
 [temporary-storage guidance](../ci/README.md#local-entrypoint).
 
 Only after download verification, update README and the localized website links
@@ -407,7 +417,7 @@ Actions secret and any local `.env` copy together.
 
 ## Mac disk image candidate
 
-Select `macos_dmg` on a manual CI run to include the Mac ZIP smoke and build a test image. The hosted job keeps `macos-dmg-candidate-<run>-<attempt>` for three days. The image, its own `SHA256SUMS` and `installers.json` stay outside the six release files. Never publish this artifact as a qualified build.
+Select `macos_dmg` on a manual CI run to include the Mac ZIP smoke and build a test image. The hosted job keeps `macos-dmg-candidate-<run>-<attempt>` for three days. The image, its own `SHA256SUMS` and `installers.json` stay outside the public release. Never publish this artifact as a qualified build.
 
 On a Mac with Xcode command line tools and Python 3.12 in a clean virtual environment, use the same run’s Mac ZIP, manifest and sums in `$DIST`. Supply the full commit, run ID and repository independently of those files. Use a new output directory.
 
@@ -450,7 +460,7 @@ permission attributes against the staged archive. It does not independently
 compare timestamps or ZIP extra fields. Manifest v2 binds the receipt, private
 input-snapshot and probe hashes; transfer verification checks the archived bundle
 and these public digests. The private input snapshot is not published. The
-receipt travels inside the Mac ZIP, so the public set still has six files.
+receipt travels inside the Mac ZIP, so it needs no separate public file.
 
 Keep the matching receipt beside the `.app` when extracting or moving it.
 Downloaded/quarantined launch needs native testing: macOS path translocation may
@@ -509,7 +519,7 @@ exact signed package. The builder separately requires a secure timestamp for its
 Developer ID dylib; the app's timestamp and distribution gates remain required.
 
 This is an experimental artifact contract. The existing reference ZIP verifier
-and public six-file release manifest retain their original scope. Ad-hoc signing
+and public ZIP inventory retain their original scope. Ad-hoc signing
 and portable fixtures do not establish Developer ID, notarization, quarantine,
 Intel/Rosetta, display or performance qualification.
 

@@ -41,7 +41,7 @@ Use GPU compression and mipmaps for stock images. Set normal import mode only on
 
 ## Sunlight, reflections and transparency
 
-Use direct specular and available sky lighting. Compatibility flight disables sky reflections. Compare both studio environments at fixed exposure. Keep opaque paint in the opaque pass. Choose [opaque, blend or depth prepass](../../tools/skins/README.md#stock-glazing-and-opacity) per surface. Tint controls color and opacity multiplies texture alpha. Alpha blending approximates transmission.
+Use direct specular and available sky lighting. Every renderer reflects the sky in flight and in Home by day. Judge finishes in the studio's default sky environment at fixed exposure. Keep opaque paint in the opaque pass. Choose [opaque, blend or depth prepass](../../tools/skins/README.md#stock-glazing-and-opacity) per surface. Tint controls color and opacity multiplies texture alpha. Alpha blending approximates transmission.
 
 Check Élan smoke and Vitral turquoise over a neutral card under two sun angles. Preserve neutral glints, cockpit visibility, visor edges and backlit Mega Stick ribs. Inspect sorting through overlapping panes. Check [projected casters](../../app/render/projected_shadow.gd) and native shadows after repaint. Blended surfaces normally skip projected shadows and depth prepasses cast solid. Keep a portable tint and gloss path for unsupported effects.
 

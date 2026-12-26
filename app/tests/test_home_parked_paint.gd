@@ -5,6 +5,7 @@ const HomeScene := preload("res://ui/home_scene.gd")
 const Resources := preload("res://ui/home_preview_resources.gd")
 const Paint := preload("res://render/vehicle_paint.gd")
 const Detail := preload("res://render/aircraft_detail.gd")
+const Exposure := preload("res://render/world/exposure.gd")
 const STIK := "jensen-das-ugly-stik-60"
 const JET := "sebart-avanti-s-a200-p100rx"
 var failures := 0
@@ -30,7 +31,7 @@ func _snapshot(model: Node3D) -> Dictionary:
 		for index in node.mesh.get_surface_count():
 			var mat := node.get_active_material(index)
 			if mat is StandardMaterial3D:
-				row.append([mat.resource_name, mat.albedo_color, mat.emission_enabled, mat.emission, mat.roughness, mat.metallic, mat.transparency,
+				row.append([mat.resource_name, mat.albedo_color, mat.emission_enabled, mat.emission, mat.emission_energy_multiplier, mat.roughness, mat.metallic, mat.transparency,
 					mat.albedo_texture.resource_path if mat.albedo_texture != null else "",
 					mat.metallic_texture.resource_path if mat.metallic_texture != null else "",
 					mat.roughness_texture.resource_path if mat.roughness_texture != null else "",
@@ -66,6 +67,7 @@ func _run() -> void:
 	scene.preview_resources = resources
 	root.add_child(scene)
 	await process_frame
+	Exposure.set_value(8.0) # an evening exposure: a glowing finish must be held at it, repainted or new
 	for route: Array in [[STIK, "silver_ace", "honeybee", ""], [JET, "elan_35", "jeti_ruby", ""],
 			["monster-car-2", "azul_electrico", "field_service_27", "baja_46", "naranja_lava", ""],
 			["mt8-bisonte", "azul_glaciar", "verde_militar", "amarillo_rayo", ""]]:

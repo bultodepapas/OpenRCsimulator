@@ -13,13 +13,14 @@ APP = Path(__file__).resolve().parents[2] / "app"
 OUTPUT = APP / "assets/vehicle-paints/turbo-lumber-evolution"
 FONT = APP / "assets/fonts/NotoSansCJKjp-Regular.otf"
 SPECIES = ("maple", "walnut", "cherry", "mahogany")
+PHOTO_GRADE = {"maple": (1.0, 1.0), "walnut": (0.95, 1.08), "cherry": (0.92, 0.94), "mahogany": (0.92, 0.92)}  # saturation, value
 GRADE = {"cherry": (1.24, 1.08, 0.99), "mahogany": (1.33, 1.06, 0.96)}
 CELL = 512
 BORDER = 8
 
 
 def veneer(name, size):
-    colour, _ = _wood(name)
+    colour, _ = _wood(name, PHOTO_GRADE[name])
     pixels = np.rint(np.clip(colour * GRADE.get(name, (1.0, 1.0, 1.0)), 0.0, 1.0) * 255).astype(np.uint8)
     return Image.fromarray(pixels).resize(size, Image.Resampling.LANCZOS)
 

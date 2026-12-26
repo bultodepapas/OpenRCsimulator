@@ -4,8 +4,8 @@ extends SceneTree
 ##   .tools/Godot_v4.8-beta2_win64_console.exe --path app --audio-driver Dummy --windowed --resolution 320x200 \
 ##     --script ../tools/skins/paint_preview.gd -- --vehicle=sebart-avanti-s-a200-p100rx --skin=verde_neon_carbono \
 ##     --out=<absolute dir> [--views=front34,right,left,top,below,rear34] [--zoom=1.0] [--env=flight|sky]
-## --env=flight (default) lights like the Compatibility flight and Home scenes: constant ambient colour and no sky
-## reflections (atmosphere.gd), so bare metal shows its diffuse share. --env=sky adds sky reflections (High profile).
+## --env=sky (default) reflects the sky, as flight and Home by day do on every renderer (docs/LIGHTING.md).
+## --env=flight keeps a constant ambient colour without reflections, the older light of OPENRC_NATURAL_LIGHT=off.
 ## --focus=x,y,z aims at a point in the vehicle's model space (glTF axes) for decal close-ups; combine with --zoom.
 ## --fleet captures every stock build ID at all three tiers, optionally restricted by --vehicle.
 ## --skin-quality=scene|low|medium|high and --aircraft-detail=low|balanced|full are independent.
@@ -112,7 +112,7 @@ func _run() -> void:
 	var size := _option("size", "1920x1080" if fleet else "1600x1000").split("x")
 	if size.size() != 2 or not size[0].is_valid_int() or not size[1].is_valid_int() \
 			or int(size[0]) <= 0 or int(size[1]) <= 0 or zoom <= 0 or not is_finite(zoom) \
-			or _option("env", "flight") not in ["flight", "sky"]:
+			or _option("env", "sky") not in ["flight", "sky"]:
 		push_error("paint_preview: invalid size, zoom or environment")
 		quit(2)
 		return
@@ -132,7 +132,7 @@ func _run() -> void:
 	print("Paint preview: viewport=%s renderer=%s adapter=%s skin_quality=%s aircraft_detail=%s" % [
 		_viewport.size, RenderingServer.get_current_rendering_method(), RenderingServer.get_video_adapter_name(),
 		SkinQuality.signature(), AircraftDetail.level()])
-	if _option("env", "flight") == "flight":
+	if _option("env", "sky") == "flight":
 		_environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 		_environment.ambient_light_color = Color(0.60, 0.66, 0.74)
 		_environment.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED

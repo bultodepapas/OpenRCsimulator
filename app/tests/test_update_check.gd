@@ -157,6 +157,9 @@ func _channels_and_packages() -> void:
 		and latest.packages.size() == 3, str(windows))
 	var digest := "sha256:" + "ab".repeat(32)
 	var odd := { tag_name = "v0.4.0", prerelease = false, html_url = UpdateCheck.RELEASES_PAGE + "/tag/v0.4.0", assets = [
+		# Setup shares the release page. Existing manual update discovery must keep the portable ZIP.
+		{ name = "openrc-simulator-v0.4.0-windows-x86_64-setup.exe", size = 1200000000.0,
+			browser_download_url = UpdateCheck.TRUSTED_PAGE_PREFIX + "releases/download/v0.4.0/openrc-simulator-v0.4.0-windows-x86_64-setup.exe" },
 		{ name = "openrc-simulator-v0.4.0-windows-x86_64.zip", size = 1501341464.0, digest = digest,
 			browser_download_url = UpdateCheck.TRUSTED_PAGE_PREFIX + "releases/download/v0.4.0/openrc-simulator-v0.4.0-windows-x86_64.zip" },
 		{ name = "openrc-simulator-v0.4.0-linux-x86_64.zip", size = 10, browser_download_url = "https://example.com/x.zip", digest = "md5:00" },

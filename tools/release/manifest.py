@@ -23,7 +23,9 @@ else:
     import macos_reference_receipt
 
 FORMAT = "openrc-release-manifest-v2"
+SETUP_FORMAT = "openrc-release-manifest-v3"
 LEGACY_FORMAT = "openrc-release-manifest-v1"
+ASSET_LIMIT = 2 ** 31  # Exclusive GitHub Releases limit.
 MANIFEST = "release-manifest.json"
 ABI_REPORT = "linux-abi.json"
 CHECKSUMS = "SHA256SUMS"
@@ -243,6 +245,10 @@ def artifact_names(version):
     return [f"openrc-simulator-{version}-{system}-{architecture}.zip" for system, architecture in TARGETS]
 
 
+def setup_name(version):
+    return artifact_names(version)[1].removesuffix(".zip") + "-setup.exe"
+
+
 def keys(value, expected, label):
     require(isinstance(value, dict) and set(value) == set(expected), f"invalid {label} fields")
 
@@ -253,11 +259,45 @@ def validate_digest(value):
     require(type(value.get("bytes")) is int and value["bytes"] > 0, "invalid artifact/input byte size")
 
 
+def validate_installer(data):
+    installers = data["installers"]
+    require(isinstance(installers, list) and len(installers) == 1, "expected exactly one Windows Setup")
+    row = installers[0]
+    keys(row, ("filename", "platform", "architecture", "format", "bytes", "sha256", "source_zip_sha256",
+               "signing", "compiler", "producer"), "Windows Setup")
+    validate_digest(row)
+    source, ci = data["source"], data["build"]["ci"]
+    require(source["tag"] is not None and ci["GITHUB_SHA"] == source["commit"]
+            and ci["GITHUB_REF"] == "refs/tags/" + source["tag"], "Setup requires a tagged CI export")
+    require((row["filename"], row["platform"], row["architecture"], row["format"], row["signing"]) ==
+            (setup_name(source["tag"]), "windows", "x86_64", "exe", "unsigned"), "incorrect Setup identity")
+    require(row["source_zip_sha256"] == data["artifacts"][1]["sha256"], "Setup identifies another Windows ZIP")
+    require(all(item["bytes"] < ASSET_LIMIT for item in data["artifacts"] + installers),
+            "release asset reaches the 2 GiB limit")
+    compiler = row["compiler"]
+    keys(compiler, ("name", "version", "sha256"), "Setup compiler")
+    require(compiler["name"] == "Inno Setup" and isinstance(compiler["version"], str)
+            and re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", compiler["version"])
+            and isinstance(compiler["sha256"], str) and HEX.fullmatch(compiler["sha256"]),
+            "invalid Setup compiler identity")
+    producer = row["producer"]
+    keys(producer, ("repository", "commit", "tag", "run_id", "attempt"), "Setup producer")
+    require(all(isinstance(producer[field], str) and re.fullmatch(r"[1-9][0-9]*", producer[field])
+                for field in ("run_id", "attempt")), "invalid Setup run or attempt")
+    require(producer["repository"] and producer["repository"] == ci["GITHUB_REPOSITORY"]
+            and producer["run_id"] == ci["GITHUB_RUN_ID"] and producer["commit"] == source["commit"]
+            and producer["tag"] == source["tag"], "Setup producer differs from the export")
+
+
 def validate_metadata(data):
-    require(isinstance(data, dict) and data.get("format") in (FORMAT, LEGACY_FORMAT),
+    require(isinstance(data, dict) and data.get("format") in (FORMAT, SETUP_FORMAT, LEGACY_FORMAT),
             "unsupported release manifest format")
     fields = ("format", "source", "build", "engine_version", "inputs", "artifacts", "reports", "qualification")
-    keys(data, fields + (("macos_reference",) if data["format"] == FORMAT else ()), "manifest")
+    if data["format"] != LEGACY_FORMAT:
+        fields += ("macos_reference",)
+    if data["format"] == SETUP_FORMAT:
+        fields += ("installers",)
+    keys(data, fields, "manifest")
     source = data["source"]
     keys(source, ("version", "commit", "commit_date", "tree", "application_version", "dirty", "tag", "channel", "worktree_sha256"), "source")
     names = artifact_names(source["version"])
@@ -303,11 +343,13 @@ def validate_metadata(data):
     validate_digest(row)
     require(data["qualification"] == {"status": "not_platform_qualified", "pending": PENDING},
             "this schema does not certify platform qualification")
-    if data["format"] == FORMAT:
+    if data["format"] != LEGACY_FORMAT:
         reference = data["macos_reference"]
         keys(reference, ("receipt_sha256", "source_receipt_sha256", "probe_sha256"), "Mac reference")
         require(all(isinstance(value, str) and HEX.fullmatch(value) for value in reference.values()),
                 "invalid Mac reference digest")
+    if data["format"] == SETUP_FORMAT:
+        validate_installer(data)
 
 
 def validate_abi(report, linux):
@@ -419,26 +461,38 @@ def finalize(directory, root, snapshot):
                 qualification={"status": "not_platform_qualified", "pending": PENDING},
                 macos_reference={key: mac_identity[key] for key in
                                  ("receipt_sha256", "source_receipt_sha256", "probe_sha256")})
-    validate_metadata(data)
-    write_new(directory / MANIFEST, json_text(data))
-    records = artifacts + data["reports"] + [{"filename": MANIFEST, **file_info(directory / MANIFEST)}]
-    write_new(directory / CHECKSUMS, "".join(f'{row["sha256"]}  {row["filename"]}\n' for row in records))
+    write_metadata(directory, data)
     verify(directory, allow_staging=True)
     return data
 
 
+def payload_records(data):
+    return data["artifacts"] + data.get("installers", []) + data["reports"]
+
+
+def checksum_records(directory, data):
+    return payload_records(data) + [{"filename": MANIFEST, **file_info(directory / MANIFEST)}]
+
+
+def write_metadata(directory, data):
+    validate_metadata(data)
+    write_new(directory / MANIFEST, json_text(data))
+    records = checksum_records(directory, data)
+    write_new(directory / CHECKSUMS, "".join(f'{row["sha256"]}  {row["filename"]}\n' for row in records))
+
+
 def verify(directory, *, expected_commit=None, expected_tag=None, expected_run_id=None,
-           expected_repository=None, allow_staging=False):
+           expected_repository=None, expected_format=None, allow_staging=False):
     data = read_json(directory / MANIFEST)
     validate_metadata(data)
+    require(expected_format is None or data["format"] == expected_format, "unexpected release manifest format")
     source = data["source"]
     for expected, actual, label in ((expected_commit, source["commit"], "commit"),
                                     (expected_tag, source["tag"], "tag"),
                                     (expected_run_id, data["build"]["ci"]["GITHUB_RUN_ID"], "Actions run"),
                                     (expected_repository, data["build"]["ci"]["GITHUB_REPOSITORY"], "repository")):
         require(expected is None or expected == actual, f"unexpected release {label}")
-    rows = data["artifacts"] + data["reports"]
-    for row in rows:
+    for row in payload_records(data):
         require(file_info(directory / row["filename"]) == {key: row[key] for key in ("sha256", "bytes")},
                 f"artifact digest/size mismatch: {row['filename']}")
     for artifact in data["artifacts"]:
@@ -449,11 +503,11 @@ def verify(directory, *, expected_commit=None, expected_tag=None, expected_run_i
                     "legal notices identify a different source")
     validate_abi(read_json(directory / ABI_REPORT), data["artifacts"][0])
     # v1 predates the Mac receipt; retain its original integrity-only policy.
-    if data["format"] == FORMAT:
+    if data["format"] != LEGACY_FORMAT:
         mac_identity = validate_macos_payload(directory, data["artifacts"][2], source)
         require(all(mac_identity[key] == expected for key, expected in data["macos_reference"].items()),
                 "Mac receipt differs from the manifest reference digests")
-    records = rows + [{"filename": MANIFEST, **file_info(directory / MANIFEST)}]
+    records = checksum_records(directory, data)
     expected_sums = "".join(f'{row["sha256"]}  {row["filename"]}\n' for row in records)
     checksum_path = directory / CHECKSUMS
     require(checksum_path.is_file() and not checksum_path.is_symlink(), "missing regular SHA256SUMS")
@@ -484,12 +538,13 @@ def main():
     finish.add_argument("--root", type=Path, required=True)
     finish.add_argument("--directory", type=Path, required=True)
     finish.add_argument("--inputs", type=Path, required=True)
-    check = commands.add_parser("verify", help="verify the complete transferred six-file release set")
+    check = commands.add_parser("verify", help="verify a complete export or published release")
     check.add_argument("--directory", type=Path, required=True)
     check.add_argument("--expected-commit")
     check.add_argument("--expected-tag")
     check.add_argument("--expected-run-id")
     check.add_argument("--expected-repository")
+    check.add_argument("--expected-format", choices=(LEGACY_FORMAT, FORMAT, SETUP_FORMAT))
     check.add_argument("--allow-staging", action="store_true", help="allow only known exporter working paths")
     args = parser.parse_args()
     try:
@@ -500,7 +555,7 @@ def main():
         else:
             verify(args.directory, expected_commit=args.expected_commit, expected_tag=args.expected_tag,
                    expected_run_id=args.expected_run_id, expected_repository=args.expected_repository,
-                   allow_staging=args.allow_staging)
+                   expected_format=args.expected_format, allow_staging=args.allow_staging)
         print(f"Release metadata {args.command}: passed")
     except (OSError, ValueError, KeyError, TypeError, zipfile.BadZipFile, subprocess.SubprocessError) as error:
         parser.exit(1, f"Release metadata {args.command}: {error}\n")

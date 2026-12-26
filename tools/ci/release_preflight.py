@@ -19,6 +19,10 @@ REQUIRED_FILES = (
     "app/project.godot", "app/export.sh", "app/export_presets.cfg", "app/get-godot.sh",
     "app/get-templates.sh", "tools/godot/macos_universal_template.py",
     "tools/release/manifest.py", "tools/release/elf_audit.py", "tools/release/tag_identity.py",
+    "tools/release/windows_release.py", "tools/installer/windows/enabled.txt",
+    "tools/installer/windows/compiler.json", "tools/installer/windows/setup.iss",
+    "tools/installer/windows/payload.py", "tools/installer/windows/build.py",
+    "tools/installer/windows/openrc.ico", "tools/installer/windows/smoke.py",
     "research/native-kernel/toolchain-lock.json", "research/native-kernel/package.py",
     "research/rc-monster-truck/native/toolchain-lock.json",
 )
@@ -116,6 +120,12 @@ def preflight(root, event, ref, sha, payload=None):
     require(not git(root, "ls-files", "--others", "--exclude-standard", "-z", "--", "app/").stdout,
             "untracked application source")
     pinned_prerequisites(root)
+    installer = root / "tools/installer/windows"
+    setup = (installer / "enabled.txt").read_text(encoding="ascii").strip()
+    require(setup in ("yes", "no"), "invalid Windows Setup selection")
+    pin = json.loads((installer / "compiler.json").read_bytes())
+    require(set(pin) == {"version", "sha256"} and re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", pin["version"])
+            and re.fullmatch("[0-9a-f]{64}", pin["sha256"]), "invalid Inno Setup compiler lock")
     godot_uid_sidecars(root)
     project = (root / "app/project.godot").read_text(encoding="utf-8")
     numeric = single(r'^config/version="([0-9]+\.[0-9]+\.[0-9]+)"$', project, "project version")
@@ -139,7 +149,7 @@ def preflight(root, event, ref, sha, payload=None):
                 "missing or empty release notes")
         require(git(root, "ls-files", "--error-unmatch", "--", str(notes.relative_to(root)),
                     check=False).returncode == 0, "release notes are not tracked")
-    return {"source": sha, "ref": ref, "event": event, "tag": tag,
+    return {"windows_setup": setup, "source": sha, "ref": ref, "event": event, "tag": tag,
             "tag_object": tag_object, "tag_event_binding": tag_event_binding, "project_version": numeric}
 
 
@@ -164,6 +174,7 @@ def main():
                   "annotation identity is protected only from preflight onward", file=sys.stderr)
         if os.environ.get("GITHUB_OUTPUT"):
             with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+                output.write(f"windows_setup={result['windows_setup']}\n")
                 output.write(f"tag_object={result['tag_object'] or ''}\n")
         print("Release preflight passed: " + json.dumps(result, sort_keys=True))
     except (OSError, ValueError, KeyError, TypeError, UnicodeError) as error:

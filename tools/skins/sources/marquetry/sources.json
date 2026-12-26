@@ -29,22 +29,6 @@
       "sha256": "be2635832a21dc4355a6d60b56d94f2231a7a74d7ec9f116eb3ab91378cd9381"
     },
     {
-      "file": "Wood013_1K-JPG_Color.jpg",
-      "role": "crown",
-      "archive": "https://ambientcg.com/get?file=Wood013_1K-JPG.zip",
-      "page": "https://ambientcg.com/view?id=Wood013",
-      "license": "CC0-1.0",
-      "sha256": "bb2d9ba072db388eaedd929768f86ff21075058c1aa22f03712b8bd809a1e7b7"
-    },
-    {
-      "file": "Wood013_1K-JPG_Displacement.jpg",
-      "role": "crown",
-      "archive": "https://ambientcg.com/get?file=Wood013_1K-JPG.zip",
-      "page": "https://ambientcg.com/view?id=Wood013",
-      "license": "CC0-1.0",
-      "sha256": "253ea663b412236a77e325510b641a86ae3d2f9adc15568ebe53e123e00fe0f5"
-    },
-    {
       "file": "Wood028_1K-JPG_Color.jpg",
       "role": "ebony",
       "archive": "https://ambientcg.com/get?file=Wood028_1K-JPG.zip",

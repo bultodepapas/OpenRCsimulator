@@ -201,6 +201,17 @@ class PreflightTests(unittest.TestCase):
         # Manual dispatch validates the live tag but has no qualifying push object.
         preflight.preflight(self.root, "workflow_dispatch", ref, sha, payload)
 
+    def test_windows_setup_is_an_explicit_source_choice(self):
+        path = self.root / "tools/installer/windows/enabled.txt"
+        path.write_text("no\n")
+        sha = self.commit()
+        result = preflight.preflight(self.root, "push", f"refs/tags/{TAG}", sha)
+        self.assertEqual(result["windows_setup"], "no")
+        path.write_text("auto\n")
+        sha = self.commit()
+        with self.assertRaisesRegex(ValueError, "invalid Windows Setup selection"):
+            preflight.preflight(self.root, "push", f"refs/tags/{TAG}", sha)
+
     def test_cli_handoff_only_after_success(self):
         sha = self.commit()
         handoff = self.root / "output"
@@ -212,7 +223,8 @@ class PreflightTests(unittest.TestCase):
         command = ["python3", str(REPO / "tools/ci/release_preflight.py"), "--root", str(self.root),
                    "--event", "push", "--ref", f"refs/tags/{TAG}", "--sha", sha]
         subprocess.run(command, env=env, check=True, capture_output=True)
-        self.assertEqual(handoff.read_text(), f"tag_object={self.git('rev-parse', f'refs/tags/{TAG}')}\n")
+        choice = (self.root / "tools/installer/windows/enabled.txt").read_text().strip()
+        self.assertEqual(handoff.read_text(), f"windows_setup={choice}\ntag_object={self.git('rev-parse', f'refs/tags/{TAG}')}\n")
         event_path.write_text(json.dumps(dict(payload, after=sha)))
         peeled = subprocess.run(command, env=env, check=True, capture_output=True, text=True)
         self.assertIn("annotation identity is protected only from preflight onward", peeled.stderr)
@@ -221,7 +233,7 @@ class PreflightTests(unittest.TestCase):
         self.git("tag", "-d", TAG)
         self.git("tag", TAG)
         self.assertNotEqual(subprocess.run(command, env=env, capture_output=True).returncode, 0)
-        self.assertEqual(len(handoff.read_text().splitlines()), 2)
+        self.assertEqual(len(handoff.read_text().splitlines()), 4)
 
 
 if __name__ == "__main__":

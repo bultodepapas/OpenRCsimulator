@@ -106,6 +106,7 @@ class PolicyTests(unittest.TestCase):
 
     def test_pull_request_rehearsal_on_package_inputs_and_missing_history(self):
         for path, expected in (("app/export.sh", True), ("tools/release/manifest.py", True),
+                               ("tools/installer/windows/setup.iss", True),
                                ("app/tests/check_macos_export.py", True), ("app/get-templates.sh", True),
                                ("tools/godot/run_checked.py", True), ("app/get-godot.sh", True), ("app/ordinary.gd", False)):
             with patch.object(policy, "changed_paths", return_value=(self.base, self.base, [path], "changed paths")):

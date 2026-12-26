@@ -61,6 +61,8 @@ func _run() -> void:
 	_check_jet_livery()
 	_check_jeti_ruby()
 	_check_elan_35()
+	_check_classic_livery()
+	_check_jet_glass()
 	_check_sabre_livery()
 	_check_steam_livery()
 	_check_camo_livery()
@@ -1260,7 +1262,7 @@ func _check_jet_livery() -> void:
 	var jet_id := "sebart-avanti-s-a200-p100rx"
 	var choices: Array = AirplaneBuilder.livery_choices(jet_id)
 	var ids: Array = choices.map(func(choice: Dictionary) -> String: return str(choice.id))
-	check("the jet lists its delivered paint first, then Verde Neón Carbono", ids.size() >= 2 and ids[0] == ""
+	check("the jet lists its delivered paint first and offers Verde Neón Carbono", ids.size() >= 2 and ids[0] == ""
 		and ids.has("verde_neon_carbono"), str(ids))
 	check("the jet livery resolves; a stale id is the default", AirplaneBuilder.resolve_livery(jet_id, "verde_neon_carbono") == "verde_neon_carbono"
 		and AirplaneBuilder.resolve_livery(jet_id, "retired") == "")
@@ -1276,13 +1278,14 @@ func _check_jet_livery() -> void:
 		and fuselage[0].emission_texture.resource_path.contains("verde_neon_carbono_fuselage_emission") and fuselage[0].clearcoat_enabled)
 	check("the wing doors get their own texture (the stock doors overlap the wing's leading edge)", doors.size() == 1
 		and doors[0].albedo_texture.resource_path.contains("verde_neon_carbono_doors"))
-	check("the canopy is F-22-style reflective gold, mostly opaque but not solid", canopy.size() == 1
-		and canopy[0].albedo_color.r > canopy[0].albedo_color.b + 0.3 and canopy[0].metallic > 0.8
-		and canopy[0].albedo_color.a < 0.95 and canopy[0].transparency != BaseMaterial3D.TRANSPARENCY_DISABLED)
+	check("the canopy is smoked glass with a green cast that shows the cockpit", canopy.size() == 1
+		and canopy[0].albedo_color.g > canopy[0].albedo_color.b and canopy[0].metallic < 0.1
+		and canopy[0].albedo_color.a < 0.5 and canopy[0].transparency != BaseMaterial3D.TRANSPARENCY_DISABLED)
 	var tub := _materials_named(jet.root, "cockpit_tub_grey")
-	check("the cockpit behind the gold canopy is dark and neutral", tub.size() >= 1 and tub[0].albedo_color.get_luminance() < 0.2)
+	check("the cockpit behind the smoked canopy is dark and neutral", tub.size() >= 1 and tub[0].albedo_color.get_luminance() < 0.2)
 	check("the jet offers REVOC Custom", ids.has("revoc_custom"))
 	var shell := jet.root.find_child("fuselage_core", true, false) as MeshInstance3D
+	VehiclePaint.apply(jet.root, jet_id)
 	shell.lod_bias = 1.25
 	VehiclePaint.apply(jet.root, jet_id, "revoc_custom")
 	check("REVOC preserves the narrow fuselage stripe at close range", shell.lod_bias > 1.25)
@@ -1302,11 +1305,13 @@ func _check_jet_livery() -> void:
 	check("REVOC wing doors match the plain graphite underside", doors.size() == 1
 		and doors[0].albedo_color.is_equal_approx(Color("#26282c")) and doors[0].albedo_texture == null and not doors[0].emission_enabled)
 	VehiclePaint.apply(jet.root, jet_id, "revoc_custom")
+	VehiclePaint.apply(jet.root, jet_id)
+	check("the delivered paint restores the original fuselage LOD bias", is_equal_approx(shell.lod_bias, 1.25))
 	VehiclePaint.apply(jet.root, jet_id, "verde_neon_carbono")
-	check("repainting restores the original fuselage LOD bias", is_equal_approx(shell.lod_bias, 1.25))
 	rudder = _node_material(jet.root, "rudder", "paint_fin")
 	check("repainting restores the selected livery's rudder atlas", rudder != null and rudder.albedo_texture != null
 		and rudder.albedo_texture.resource_path.ends_with("verde_neon_carbono_fin.jpg"))
+	VehiclePaint.apply(jet.root, jet_id)
 	shell.lod_bias = 32.0
 	VehiclePaint.apply(jet.root, jet_id, "revoc_custom")
 	check("REVOC keeps higher instance detail", is_equal_approx(shell.lod_bias, 32.0))
@@ -1342,7 +1347,7 @@ func _check_jeti_ruby() -> void:
 		and rudder.albedo_color.is_equal_approx(Color("#ae122e")) and not rudder.emission_enabled)
 	var doors := _materials_named(jet.root, "paint_doors_ala")
 	check("JETI Ruby gear doors match the silver belly", doors.size() == 1 and doors[0].albedo_texture == null
-		and doors[0].albedo_color.is_equal_approx(Color("#d6dee4")) and not doors[0].emission_enabled)
+		and doors[0].albedo_color.is_equal_approx(Color("#b7c1c9")) and not doors[0].emission_enabled)
 	var frame := _node_material(jet.root, "canopy_frame", "paint_trim_carbono")
 	var cockpit_trim := _node_material(jet.root, "cockpit", "paint_trim_carbono")
 	var glass := _node_material(jet.root, "canopy_glass", "canopy_glass")
@@ -1351,7 +1356,7 @@ func _check_jeti_ruby() -> void:
 		and cockpit_trim.albedo_color.is_equal_approx(Color("#353b44")))
 	check("JETI Ruby canopy keeps the transparent glass material", glass != null
 		and glass.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED
-		and glass.albedo_color.is_equal_approx(Color("#2c3c5088")))
+		and glass.albedo_color.is_equal_approx(Color("#26323f66")))
 	var body := _node_material(jet.root, "fuselage_core", "paint_fuselage")
 	var roughness_path := "res://assets/vehicle-paints/avanti-s-a200/jeti_ruby_fuselage_roughness.png"
 	if VehiclePaint.detail_enabled():
@@ -1373,7 +1378,9 @@ func _check_jeti_ruby() -> void:
 		and rudder.albedo_texture != null and rudder.albedo_texture.resource_path.ends_with("verde_neon_carbono_fin.jpg")
 		and rudder.emission_enabled)
 	frame = _node_material(jet.root, "canopy_frame", "paint_trim_carbono")
-	check("leaving JETI Ruby restores the stock frame", frame != null and not frame.has_meta(VehiclePaint.ORIGIN_META))
+	check("leaving JETI Ruby restores the carbon frame, which does not light itself", frame != null and frame.has_meta(VehiclePaint.ORIGIN_META)
+		and frame.albedo_texture != null and frame.albedo_texture == frame.get_meta(VehiclePaint.ORIGIN_META).albedo_texture
+		and not frame.emission_enabled)
 	jet.root.free()
 
 
@@ -1483,14 +1490,16 @@ func _check_elan_35() -> void:
 	VehiclePaint.apply(jet.root, id, "jeti_ruby")
 	glass = _node_material(jet.root, "canopy_glass", "canopy_glass")
 	check("switching liveries restores JETI Ruby's tint", glass != null
-		and glass.albedo_color.is_equal_approx(Color("#2c3c5088")))
+		and glass.albedo_color.is_equal_approx(Color("#26323f66")))
 	for entry: Dictionary in liner_surfaces:
 		check("switching liveries drops the Élan 35 door liner", entry.node.get_active_material(entry.surface) is StandardMaterial3D)
 	VehiclePaint.apply(jet.root, id, livery)
 	VehiclePaint.apply(jet.root, id)
 	for entry: Dictionary in liner_surfaces:
-		check("factory gear door restores the imported material and geometry",
-			entry.node.get_active_material(entry.surface) == entry.source and entry.node.mesh == entry.mesh)
+		var door := entry.node.get_active_material(entry.surface) as StandardMaterial3D
+		check("factory gear door restores the imported paint, lacquer and geometry", door != null and entry.node.mesh == entry.mesh
+			and door.get_meta(VehiclePaint.ORIGIN_META, null) == entry.source and door.clearcoat_enabled
+			and door.albedo_color == entry.source.albedo_color and door.albedo_texture == entry.source.albedo_texture)
 	jet.root.free()
 
 
@@ -1526,6 +1535,44 @@ func _check_elan_tiers(plane: Node3D, id: String) -> void:
 	SceneDetail.set_preference(scene)
 
 
+func _check_classic_livery() -> void:
+	var jet_id := "sebart-avanti-s-a200-p100rx"
+	var livery := "avanti_clasico"
+	var choices: Array = AirplaneBuilder.livery_choices(jet_id)
+	check("the jet offers Avanti Clásico", choices.any(
+		func(choice: Dictionary) -> bool: return choice.id == livery and choice.label == "Avanti Clásico"))
+	var jet: Dictionary = AirplaneBuilder.build(jet_id, NAN, {}, livery)
+	check("the jet builds with Avanti Clásico", not jet.is_empty())
+	if jet.is_empty():
+		return
+	var detail := VehiclePaint.detail_enabled()
+	for part: String in ["fuselage", "wing", "doors", "stab", "fin"]:
+		var finish := _materials_named(jet.root, "paint_doors_ala" if part == "doors" else "paint_" + part)
+		check("Avanti Clásico %s: lacquered artwork, gold-only metal mask and no stock glow" % part, finish.size() == 1
+			and finish[0].albedo_texture.resource_path.ends_with("avanti_clasico_%s.jpg" % part)
+			and finish[0].metallic_texture != null and finish[0].metallic_texture.resource_path.ends_with("avanti_clasico_%s_metallic.png" % part)
+			and finish[0].clearcoat_enabled and not finish[0].emission_enabled and finish[0].emission_texture == null
+			and (finish[0].normal_texture != null) == detail and (finish[0].roughness_texture != null) == detail)
+	var trim := _materials_named(jet.root, "paint_trim_carbono")
+	check("Avanti Clásico paints the carbon trim white", trim.size() >= 1 and trim[0].albedo_texture == null
+		and trim[0].albedo_color.get_luminance() > 0.8 and not trim[0].emission_enabled)
+	jet.root.free()
+
+
+## The canopy shell is closed: with both faces drawn, its far wall shows through the near one as dark shards.
+func _check_jet_glass() -> void:
+	var jet_id := "sebart-avanti-s-a200-p100rx"
+	var jet: Dictionary = AirplaneBuilder.build(jet_id)
+	for choice: Dictionary in AirplaneBuilder.livery_choices(jet_id):
+		VehiclePaint.apply(jet.root, jet_id, str(choice.id))
+		var glass := _node_material(jet.root, "canopy_glass", "canopy_glass")
+		check("%s draws only the outer face of its canopy glass" % (choice.id if choice.id else "the delivered paint"),
+			glass != null and glass.cull_mode == BaseMaterial3D.CULL_BACK
+			and glass.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED
+			and (glass.albedo_color.a < 0.5 or choice.id == ""))
+	jet.root.free()
+
+
 func _check_sabre_livery() -> void:
 	var jet_id := "sebart-avanti-s-a200-p100rx"
 	var ids: Array = AirplaneBuilder.livery_choices(jet_id).map(func(choice: Dictionary) -> String: return str(choice.id))
@@ -1554,7 +1601,7 @@ func _check_sabre_livery() -> void:
 	var plain: Dictionary = AirplaneBuilder.build(jet_id)
 	var stock_trim := _materials_named(plain.root, "paint_trim_carbono")
 	check("the delivered carbon trim keeps its texture without the livery", stock_trim.size() >= 1
-		and stock_trim[0].albedo_texture != null and stock_trim[0].emission_enabled)
+		and stock_trim[0].albedo_texture != null and not stock_trim[0].emission_enabled)
 	plain.root.free()
 
 

@@ -11,10 +11,11 @@ import subprocess
 import tempfile
 
 if __package__:
-    from . import manifest, tag_identity
+    from . import manifest, tag_identity, windows_release
 else:
     import manifest
     import tag_identity
+    import windows_release
 
 
 def run(command, *, root, timeout=1800):
@@ -84,18 +85,18 @@ def check_metadata(release, tag, notes, names):
                      "release asset names differ")
 
 
-def verify_current_release(directory, *, commit, tag, run_id, repository):
+def verify_current_release(directory, *, commit, tag, run_id, repository, compiler, record_sha256):
     data = manifest.verify(directory, expected_commit=commit, expected_tag=tag,
                            expected_run_id=run_id, expected_repository=repository)
-    manifest.require(data["format"] == manifest.FORMAT, "publication requires the current release manifest format")
+    windows_release.check_selection(data, compiler, record_sha256)
     return data
 
 
-def verify_download(root, directory, tag, commit, run_id, repository, names):
+def verify_download(root, directory, names, *, tag, repository, **expected):
     staged = Path(tempfile.mkdtemp(prefix="openrc-published-check-"))
     try:
         run(["gh", "release", "download", tag, "--repo", repository, "--dir", str(staged)], root=root)
-        verify_current_release(staged, commit=commit, tag=tag, run_id=run_id, repository=repository)
+        verify_current_release(staged, tag=tag, repository=repository, **expected)
         for name in names:
             manifest.require(manifest.file_info(staged / name) == manifest.file_info(directory / name),
                              f"published asset differs from this run: {name}")
@@ -106,7 +107,7 @@ def verify_download(root, directory, tag, commit, run_id, repository, names):
     staged.rmdir()
 
 
-def publish(root, directory, notes, commit, tag, run_id, repository, tag_object):
+def publish(root, directory, notes, commit, tag, run_id, repository, tag_object, record_sha256=None):
     root, directory, notes = Path(root).resolve(), Path(directory).resolve(), Path(notes)
     manifest.require(not any(char in str(directory) for char in "#*?["),
                      "release directory contains GitHub CLI asset-pattern characters")
@@ -123,8 +124,11 @@ def publish(root, directory, notes, commit, tag, run_id, repository, tag_object)
                      "GitHub token must be supplied through the environment")
     head = run(["git", "rev-parse", "HEAD^{commit}"], root=root).decode("ascii").strip()
     manifest.require(head == commit, "publication checkout differs from expected commit")
-    verify_current_release(directory, commit=commit, tag=tag, run_id=run_id, repository=repository)
-    names = manifest.artifact_names(tag) + [manifest.MANIFEST, manifest.ABI_REPORT, manifest.CHECKSUMS]
+    compiler = windows_release.selected_compiler(root, commit)
+    expected = dict(commit=commit, tag=tag, run_id=run_id, repository=repository,
+                    compiler=compiler, record_sha256=record_sha256)
+    data = verify_current_release(directory, **expected)
+    names = [row["filename"] for row in manifest.payload_records(data)] + [manifest.MANIFEST, manifest.CHECKSUMS]
     body = check_notes(root, notes, tag, commit)
     check_tag(root, tag, commit, repository, tag_object)
     release = list_matching(root, repository, tag)
@@ -132,7 +136,7 @@ def publish(root, directory, notes, commit, tag, run_id, repository, tag_object)
     if release is None:
         # Recheck all local/remote inputs immediately before the only mutation.
         check_tag(root, tag, commit, repository, tag_object)
-        verify_current_release(directory, commit=commit, tag=tag, run_id=run_id, repository=repository)
+        verify_current_release(directory, **expected)
         manifest.require(check_notes(root, notes, tag, commit) == body, "release notes changed")
         command = ["gh", "release", "create", tag, *[str(directory / name) for name in names],
                    "--repo", repository, "--verify-tag", "--title", f"OpenRC Simulator {tag}",
@@ -141,7 +145,7 @@ def publish(root, directory, notes, commit, tag, run_id, repository, tag_object)
         created = True
         release = list_matching(root, repository, tag)
     check_metadata(release, tag, body, names)
-    verify_download(root, directory, tag, commit, run_id, repository, names)
+    verify_download(root, directory, names, **expected)
     # Detect metadata or tag movement during the download as well.
     again = list_matching(root, repository, tag)
     check_metadata(again, tag, body, names)
@@ -161,11 +165,12 @@ def main():
     parser.add_argument("--expected-tag-object", required=True)
     parser.add_argument("--expected-run-id", required=True)
     parser.add_argument("--expected-repository", required=True)
+    parser.add_argument("--expected-record-sha256", help="qualifying Windows job output, required for Setup")
     args = parser.parse_args()
     try:
         result = publish(args.root, args.directory, args.notes, args.expected_commit,
                          args.expected_tag, args.expected_run_id, args.expected_repository,
-                         args.expected_tag_object)
+                         args.expected_tag_object, args.expected_record_sha256)
         print("Release publication: " + result)
     except (OSError, ValueError, KeyError, TypeError, UnicodeError, subprocess.SubprocessError) as error:
         parser.exit(1, f"Release publication failed: {error}\n")

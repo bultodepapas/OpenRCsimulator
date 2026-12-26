@@ -29,6 +29,7 @@ class StockPaintAudit(unittest.TestCase):
                                      ("base", {"wing": {"roughness_texture": "res://a.png"}}, "Low mean"),
                                      ("base", {"prop": {"blur_tip_albedo": "#456"}}, "color"),
                                      ("base", {"glass": {"transparency": "solid"}}, "transparency"),
+                                     ("base", {"glass": {"cull": "both"}}, "cull"),
                                      ("base", {"glass": {"opacity": True}}, "factor"),
                                      ("base", {"paint": {"detail_texture": "res://a.png"}}, "mapped spatial_shader"),
                                      ("base", {"wheel": {"rougness": 0.3}}, "unknown fields")]:

@@ -146,6 +146,10 @@ with --check) from assets already in this repository:
   is rasterized from assets/fonts/NotoSansCJKjp-Regular.otf (SIL OFL 1.1,
   assets/fonts/OFL-NotoSansCJK.txt).
 - hx-700/*_boom.png: recoloured from assets/aircraft/hx-700/hx-700_hx700_botalon_mascaras.png.
+- avanti-s-a200/avanti_clasico_*: the "Avanti Clásico" livery, original artwork that follows the
+  red, blue, white and gold scheme of the delivered A200, traced by eye from photographs of the
+  model. The "AVANTI" and "A200" lettering is Noto; no manufacturer logo or image is used.
+  Rebuild with build_vehicle_paints.py --only avanti_clasico.
 - avanti-s-a200/verde_neon_carbono_*: the "Verde Neón Carbono" jet livery, designed in the
   scene space of assets/aircraft/avanti-s-a200/avanti_s.glb (owner-supplied model) and baked
   through each paint material's UVs, with the shared CC0 twill carbon and Noto lettering.
@@ -159,6 +163,11 @@ with --check) from assets already in this repository:
   connecting rod, gauges, portholes, firebox, fin clock), designed in the same scene space with
   the same four maps as Sabre Plata plus an emission map. Plaque lettering is rasterized from
   IM FELL English SC (SIL OFL 1.1; tools/skins/sources/steampunk/).
+- avanti-s-a200/camuflaje_selva_*: the "Camuflaje Selva" livery, original sprayed camouflage with
+  fictional roundels, codes and shark mouth, on the same scene-space bake as Sabre Plata.
+- avanti-s-a200/marqueteria_real_*: the "Marquetería Real" livery, original inlay designs laid with
+  ambientCG CC0 wood photographs and numerals in Cinzel (SIL OFL 1.1). URLs and SHA-256 hashes are
+  in tools/skins/sources/marquetry/sources.json; the photographs are not shipped.
 - avanti-s-a200/sponsors/: Jumper RC and JETI model logos (trademarks, used as sponsor decals;
   see that folder's SOURCE.txt). Godot ignores the folder (.gdignore); the builder bakes them in.
 - avanti-s-a200/revoc_custom_*: original red, white and graphite livery acknowledging REVOC Custom.

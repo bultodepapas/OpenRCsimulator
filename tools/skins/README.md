@@ -63,7 +63,7 @@ python3 tools/godot/run_checked.py --timeout 1200 --require-text "builds," -- \
 
 Add `--vehicle=<id>` to limit the fleet pass. For one appearance, replace `--fleet` with `--vehicle=<id> --skin=<build-id> --skin-quality=high --size=1920x1080`. Omit `--skin` for the default. Use `--views=front34,below,rear34`, `--focus=x,y,z` and `--zoom=2` for close inspection. Single builds default to 1600×1000.
 
-Compare `--env=flight` (constant ambient, reflections off) with `--env=sky`. Keep `--aircraft-detail=low|balanced|full` fixed. Test Follow scene with `--skin-quality=scene` and `OPENRC_SCENE_DETAIL=low`. For timed poses, use the [blimp preview](airship_paint_preview.gd). For lighting, use [matched sun angles](../../docs/tools/graphics.md#stock-finish-comparison).
+The default `--env=sky` reflects the sky as the game does. Compare it with `--env=flight` (constant ambient, reflections off) to see a finish without reflections. Keep `--aircraft-detail=low|balanced|full` fixed. Test Follow scene with `--skin-quality=scene` and `OPENRC_SCENE_DETAIL=low`. For timed poses, use the [blimp preview](airship_paint_preview.gd). For lighting, use [matched sun angles](../../docs/tools/graphics.md#stock-finish-comparison).
 
 ## Avanti REVOC release check
 
@@ -214,6 +214,9 @@ texture's own alpha still multiplies the factor. Keep glass and opaque frames
 on distinct targets. A change in shadow casting requires a fresh preview build.
 The legacy `glazed_albedo: true` flag means `depth_prepass`. Do not combine
 it with the new fields or assign them to a custom shader.
+
+Use `"cull": "back"` for a closed glass shell, so its far wall does not show through the near one. Omit it to keep the
+imported mode; `"disabled"` draws both faces.
 
 Run the [stock finish comparison](../../docs/tools/graphics.md#stock-finish-comparison)
 to inspect direct sunlight and gray-card contrast. Check the assembled model

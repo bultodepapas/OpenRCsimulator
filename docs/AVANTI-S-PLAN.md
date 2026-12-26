@@ -53,6 +53,7 @@ Delivered foundations are recorded in the linked evidence, not an instruction to
 | AV-17-R4 | Pitch datum corrected | [Reference-point correction and accepted-command evidence](research/avanti-realism/AV-17-R4/README.md). The generator converts CG-referenced Cmq to the stored ARP convention; runtime fuel transfer remains unchanged. Local/global consistency and physical identification are separate gates. |
 | AV-17-R5 | Flap compensation ownership implemented | [Control ownership and replay evidence](research/avanti-realism/AV-17-R5/README.md). Radio/joystick profiles explicitly select simulator or transmitter compensation; existing profiles retain simulator behavior. Hardware and pilot acceptance remain open. |
 | AV-31 | Imported model integrated | Build/binding/section checks and local package evidence exist; physical installation calibration and target cost remain separate. |
+| AV-32 | Finishes reworked | [AV-32](research/avanti-blender/AV-32/README.md) audits every stock finish, adds Avanti Clásico and records the checks. Player review and capture on a real GPU remain open. |
 
 AV-05b, AV-10a/b/c and AV-18…30 have one detailed register in the turbine plan. Finite-fuel runtime is already present; ECU/thermal/pump work remains planned. Do not reset completed implementation to “future” merely because physical acceptance is open.
 
