@@ -344,13 +344,13 @@ func _check_coupled_case(id: String, mode: String) -> void:
 			rejected += 1
 		if boundary == 0 and ref_ok and reference.spin_acceleration == 0.0: locked += 1
 		if boundary == 1 and ref_ok and reference.spin_acceleration > 0.0: forward += 1
-		if boundary == 2 and not ref_ok: reverse += 1
+		if boundary == 2 and ref_ok and reference.spin_acceleration == 0.0: reverse += 1
 		if boundary == 3 and ref_ok: negative += 1
 		_tally("electric_coupled_" + name, "states")
 	if accepted == 0 or rejected == 0 or locked == 0 or forward == 0 or reverse == 0 or negative == 0:
 		_failures.append("coupled electric %s missed a required stop-boundary or validity branch" % name)
 	_report.electric_coupled_cases.append({name = name, states = _states, accepted = accepted, rejected = rejected,
-		locked = locked, forward_breakaway = forward, reverse_refused = reverse, negative_trial = negative})
+		locked = locked, forward_breakaway = forward, reverse_held = reverse, negative_trial = negative})
 	_check_coupling_guards(name, session, base_block, inertia, inverse)
 	session.free()
 

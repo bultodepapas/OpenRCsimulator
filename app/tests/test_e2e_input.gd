@@ -238,7 +238,7 @@ func _run() -> void:
 	# BAT-13: the Lumber flies its finite pack by default (owner decision 2026-10-19).
 	_check("Lumber direct session loads and trims its own electric data", timber_session.aircraft.ok
 		and timber_session.aircraft.model.id == TIMBER and timber_session.start.ok
-		and timber_session.trace_meta().propulsion_model == "electric-pack-ecm-coupled-events-v1")
+		and timber_session.trace_meta().propulsion_model == "electric-pack-ecm-coupled-events-v2")
 
 	_key(KEY_RIGHT, true)
 	await create_timer(0.65).timeout

@@ -24,7 +24,7 @@ ELECTRIC_COLUMNS = ('drive_enabled drive_duty bus_voltage_v motor_current_a driv
                     'source_torque_nm shaft_power_w copper_loss_w rotational_loss_w').split()
 GEAR_COLUMNS = 'gear_extension gear_target_down cmd_gear_down cmd_wheel_brake'.split()
 # BAT-10: finite pack_ecm battery (trace v13), docs/research/battery/BAT-04/specification.md.
-PACK_LAW = 'electric-pack-ecm-coupled-events-v1'
+PACK_LAW = 'electric-pack-ecm-coupled-events-v2'
 PACK_MODEL = 'average-plus-weakest-cell-thevenin-lumped-thermal-no-regeneration-v1'
 PACK_LAYOUT = ('axial wash increment m/s, slipstream.pieces order, then propeller shaft rpm, weak-cell remaining charge C, '
                'terminal energy J, pack loss J, average-cell RC V, weak-cell RC V, pack temperature K, ESC sensed V, '
@@ -76,7 +76,7 @@ def _finite_number(value: object) -> bool:
 
 def check_fixed_bus_sample(metadata: dict, sample: dict) -> None:
     """TT-08: independently reconstruct accepted-endpoint DC-equivalent telemetry."""
-    if metadata.get('propulsion_model') != 'electric-fixed-bus-coupled-stop-v1':
+    if metadata.get('propulsion_model') != 'electric-fixed-bus-coupled-stop-v2':
         raise ValueError('calm electric v7 smoke requires the fixed-bus law')
     if metadata.get('electric_sample_timing') != 'accepted endpoint; current tick input and source-enabled mode':
         raise ValueError('missing or invalid electric sample timing')
@@ -193,8 +193,8 @@ def check_metadata(metadata: dict, first: dict) -> None:
                        'section-plane-source-weighted-wake-velocity-v4 with bounded attached oracle'),
         'propulsion_model': ('propeller-rpm-lag-v1', 'propeller-shaft-balance-v1', 'turbine-ecu-spool-v1',
                              'turbine-rpm-governor-rk4-v1',
-                             'propeller-shaft-coupled-rk4-v1', 'electric-fixed-bus-coupled-stop-v1',
-                             'electric-ocv-resistance-coupled-events-v1', PACK_LAW) + GLOW_LAWS,
+                             'propeller-shaft-coupled-rk4-v1', 'electric-fixed-bus-coupled-stop-v2',
+                             'electric-ocv-resistance-coupled-events-v2', PACK_LAW) + GLOW_LAWS,
         'propwash_model': ('none', 'tail-slipstream-increment-v1', 'tail-slipstream-axial-transport-v1', 'wing-hover-and-tail-v1'),
     }.items():
         if metadata.get(key) not in allowed:
@@ -424,8 +424,8 @@ def check_coupled_metadata(metadata: dict) -> None:
         return
 
     shaft_models = {
-        'propeller-shaft-coupled-rk4-v1', 'electric-fixed-bus-coupled-stop-v1',
-        'electric-ocv-resistance-coupled-events-v1', PACK_LAW,
+        'propeller-shaft-coupled-rk4-v1', 'electric-fixed-bus-coupled-stop-v2',
+        'electric-ocv-resistance-coupled-events-v2', PACK_LAW,
     }
     has_shaft_fields = any(key in metadata for key in ('shaft_integrator', 'rotor_coupling'))
     shaft = propulsion_model in shaft_models
@@ -644,11 +644,11 @@ def check(path: Path, duration: float, hz: int, *, allow_legacy: bool = False,
     if gear:
         check_gear_metadata(metadata)
     electric = (trace_format in ('openrc-trace v7', 'openrc-trace v10')
-                and metadata.get('propulsion_model') == 'electric-fixed-bus-coupled-stop-v1')
+                and metadata.get('propulsion_model') == 'electric-fixed-bus-coupled-stop-v2')
     if ((trace_format == 'openrc-trace v7'
-         and metadata.get('propulsion_model') != 'electric-fixed-bus-coupled-stop-v1')
+         and metadata.get('propulsion_model') != 'electric-fixed-bus-coupled-stop-v2')
             or (trace_format == 'openrc-trace v3'
-                and metadata.get('propulsion_model') == 'electric-fixed-bus-coupled-stop-v1')):
+                and metadata.get('propulsion_model') == 'electric-fixed-bus-coupled-stop-v2')):
         raise ValueError('trace format disagrees with the fixed-bus electric law')
     columns = COLUMNS + (ELECTRIC_COLUMNS if electric or pack else []) + (PACK_COLUMNS if pack else []) \
         + (glow_contract['columns'] if glow else []) \

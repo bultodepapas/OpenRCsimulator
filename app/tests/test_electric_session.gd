@@ -64,7 +64,8 @@ func check_rest_coupling(path: String) -> void:
 			var expected: float = (-friction / jr - M.dot(axis, alpha_free)) / carrier
 			check("body-driven forward breakaway retains bearing loss", response.ok and expected > 0.0 and absf(response.spin_acceleration - expected) < 1e-10)
 		else:
-			check("body-driven reverse breakaway is refused", not response.ok)
+			check("a stopped rotor holds through a body-driven reverse slip", response.ok and response.spin_acceleration == 0.0
+				and response.reaction == PackedFloat64Array([0.0, 0.0, 0.0]))
 	a.free()
 
 

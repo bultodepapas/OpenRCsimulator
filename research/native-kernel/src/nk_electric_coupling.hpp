@@ -69,11 +69,10 @@ inline ElectricCouplingResult electric_coupled_response(const R *body, R trial_r
 			const R a1 = inverse[3] * m0 + inverse[1] * m1 + inverse[5] * m2;
 			const R a2 = inverse[4] * m0 + inverse[5] * m1 + inverse[2] * m2;
 			const R required = prop.rotor_inertia * (axis[0] * a0 + axis[1] * a1 + axis[2] * a2);
-			if (absf(drive - required).v <= friction.v) {
+			if ((drive - required).v <= friction.v) {
+				// Also holds a momentary reverse slip past the friction limit, as FlightSession._coupled_response does.
 				locked = true;
 				rate = required / prop.rotor_inertia * 60.0 / kTauConstant;
-			} else if ((drive - required).v < (-friction).v) {
-				return out; // reverse breakaway is unsupported
 			} else {
 				rate = (drive - friction) / prop.rotor_inertia * 60.0 / kTauConstant;
 			}
