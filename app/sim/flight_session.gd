@@ -1463,6 +1463,8 @@ var pending_controller_calibration: Dictionary = {}
 ## Battery box: asked once per start of a finite-pack aircraft, for {ok, charge = 0..1 of a full pack, number, count}
 ## or {ok = false, message}, which refuses the start. Unset: every start connects a full pack.
 var battery_pack_source := Callable()
+## The start that asked for this pack is accepted. A refused start keeps the old pack and emits nothing.
+signal battery_pack_connected(pack: Dictionary)
 var _battery_box_pack: Dictionary = {}
 ## Source enable, stored with accepted simulation modes. Glow/electric shafts can coast or windmill
 ## while disabled; their continuous dynamics own RPM and passive propeller loads.
@@ -5003,6 +5005,8 @@ func _reset_impl(preserve_radio_readiness := false, supplied_transaction: Dictio
 			return _refuse_start_transaction(transaction, "unsupported start choice '%s'" % start_choice)
 	if not result.ok:
 		return _refuse_start_transaction(transaction, str(result.get("message", "selected start refused")))
+	if not _battery_box_pack.is_empty() and result.get("committed", false):
+		battery_pack_connected.emit(_battery_box_pack)
 	_remember_out_of_trim_airframe()
 	if result.get("status", "") == "observer_fault": return result
 	if external_controller_selection and radio.connected:

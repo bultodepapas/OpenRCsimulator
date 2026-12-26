@@ -68,18 +68,22 @@ func minutes_to_next(now: float) -> int:
 
 ## The pack for the next start: the one already in the aircraft while it is usable, else the emptiest usable one, so
 ## a started pack is finished before a fresh one. {ok, index, charge}; ok = false when every pack is charging.
-func begin(now: float) -> Dictionary:
+## Changes no pack: a start can still be refused after this, and take() connects the pack once it is not.
+func choose(now: float) -> Dictionary:
 	refresh(now)
-	if current < 0 or not _usable(packs[current]):
-		current = -1
-		refresh(now) # the pack just taken out goes on the charger
-		for index: int in packs.size():
-			if _usable(packs[index]) and (current < 0 or packs[index].charge < packs[current].charge):
-				current = index
+	var index := current if current >= 0 and _usable(packs[current]) else -1
+	if index < 0:
+		for candidate: int in packs.size():
+			if _usable(packs[candidate]) and (index < 0 or packs[candidate].charge < packs[index].charge):
+				index = candidate
+	return {ok = false} if index < 0 else {ok = true, index = index, charge = packs[index].charge}
+
+
+## The chosen pack flies: it replaces the one in the aircraft, which goes on the charger when it is empty.
+func take(index: int, now: float) -> void:
+	current = index
+	refresh(now)
 	save()
-	if current < 0:
-		return {ok = false}
-	return {ok = true, index = current, charge = packs[current].charge}
 
 
 ## The charge left in the aircraft's pack. It only ever falls: a rewound flight does not refill a pack.

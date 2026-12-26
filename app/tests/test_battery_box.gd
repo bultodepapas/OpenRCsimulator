@@ -3,6 +3,7 @@
 extends SceneTree
 
 const Box := preload("res://app_state/battery_box.gd")
+const Main := preload("res://main.gd")
 const Flight := preload("res://sim/flight_session.gd")
 const Recorder := preload("res://sim/recorder.gd")
 const Catalog := preload("res://app_state/aircraft_catalog.gd")
@@ -32,6 +33,7 @@ func _initialize() -> void:
 	_packs_and_charger()
 	_saved_file()
 	_session_starts()
+	_workshop_detach()
 	_home_choice()
 	_clean()
 	print("Battery box: %d checks, %d failed" % [checks, failures])
@@ -44,28 +46,42 @@ func _clean() -> void:
 			DirAccess.remove_absolute("user://" + name)
 
 
+## A start that is accepted: choose a pack, then connect it.
+func _begin(box: RefCounted, now: float) -> Dictionary:
+	var pack: Dictionary = box.choose(now)
+	if pack.ok:
+		box.take(pack.index, now)
+	return pack
+
+
 func _packs_and_charger() -> void:
 	var box := Box.new("", NOW)
 	check("a new box has three full packs", box.ready_count(NOW) == 3 and box.minutes_to_next(NOW) == 0)
-	var first: Dictionary = box.begin(NOW)
+	var first: Dictionary = _begin(box, NOW)
 	check("the first start takes a full pack", first.ok and first.index == 0 and first.charge == 1.0)
 	box.record(0.6)
-	check("a restart keeps the same pack and its charge", box.begin(NOW).index == 0 and box.begin(NOW).charge == 0.6)
+	check("a restart keeps the same pack and its charge", _begin(box, NOW).index == 0 and _begin(box, NOW).charge == 0.6)
 	box.record(0.9)
-	check("a rewound flight does not refill", box.begin(NOW).charge == 0.6)
+	check("a rewound flight does not refill", _begin(box, NOW).charge == 0.6)
 	box.record(NAN)
-	check("an unreadable charge changes nothing", box.begin(NOW).charge == 0.6)
+	check("an unreadable charge changes nothing", _begin(box, NOW).charge == 0.6)
 	box.finish(NOW)
-	check("the next flight finishes the started pack first", box.begin(NOW).index == 0)
+	check("the next flight finishes the started pack first", _begin(box, NOW).index == 0)
 	box.record(0.1)
-	check("an empty pack is swapped", box.begin(NOW).index == 1)
+	check("an empty pack is swapped", _begin(box, NOW).index == 1)
 	check("the empty pack charges", box.ready_count(NOW) == 2)
 	box.record(0.0)
-	box.begin(NOW + 60.0)
+	_begin(box, NOW + 60.0)
 	box.record(0.0)
-	check("no pack left refuses the start", not box.begin(NOW + 120.0).ok)
+	check("no pack left refuses the start", not _begin(box, NOW + 120.0).ok)
 	check("the wait is the first pack's", box.minutes_to_next(NOW + 120.0) == 43, box.minutes_to_next(NOW + 120.0))
-	check("a pack is ready after its charge time", not box.begin(NOW + CHARGE_S - 1.0).ok and box.begin(NOW + CHARGE_S).ok)
+	check("a pack is ready after its charge time", not _begin(box, NOW + CHARGE_S - 1.0).ok and _begin(box, NOW + CHARGE_S).ok)
+	var refused := Box.new("", NOW)
+	_begin(refused, NOW)
+	refused.record(0.2)
+	check("choosing a spare connects nothing yet", refused.choose(NOW).index == 1 and refused.current == 0)
+	refused.record(0.1)
+	check("so a refused start drains no spare", refused.packs[0].charge == 0.1 and refused.packs[1].charge == 1.0, refused.packs)
 	var back := Box.new("", NOW)
 	back.packs = [{charge = 0.0, ready_at = NOW + CHARGE_S}] as Array[Dictionary]
 	check("a clock set back waits at most one charge", back.minutes_to_next(NOW - 1.0e6) == 45)
@@ -74,11 +90,11 @@ func _packs_and_charger() -> void:
 func _saved_file() -> void:
 	_clean()
 	var box := Box.new(PATH, NOW)
-	box.begin(NOW)
+	_begin(box, NOW)
 	box.record(0.5)
 	box.save()
 	var again := Box.new(PATH, NOW)
-	check("a partly used pack survives closing the game", again.begin(NOW).charge == 0.5)
+	check("a partly used pack survives closing the game", _begin(again, NOW).charge == 0.5)
 	again.record(0.05)
 	again.save() # the game stops in flight, without finish()
 	var killed := Box.new(PATH, NOW)
@@ -147,6 +163,17 @@ func _session_starts() -> void:
 	answer.charge = 0.25
 	half.reset()
 	check("the lowest usable pack still counts 4 cells", int(half.electrical_state().esc_detected_cells) == 4)
+	var connected: Array[int] = []
+	half.battery_pack_connected.connect(func(pack: Dictionary) -> void: connected.append(int(pack.number)))
+	half.reset()
+	check("an accepted start connects its pack once", connected == ([2] as Array[int]), connected)
+	answer = {ok = true, charge = 1.0, number = 3, count = 3}
+	half.battery_pack_source = func() -> Dictionary: return answer
+	half.start_choice = "not a start"
+	half.reset()
+	check("a start refused after the choice connects nothing", connected.size() == 1 and not half.start_error.is_empty()
+		and is_equal_approx(half.battery_charge_fraction(), 0.25), [connected, half.start_error])
+	half.start_choice = Flight.START_AIRBORNE
 	var before: PackedFloat64Array = half.sim.state.duplicate()
 	answer = {ok = false, message = "all charging"}
 	half.battery_pack_source = func() -> Dictionary: return answer
@@ -154,6 +181,21 @@ func _session_starts() -> void:
 	check("no pack refuses the restart", half.start_error == "all charging", half.start_error)
 	check("and keeps the present flight", half.sim.state == before and is_equal_approx(half.battery_charge_fraction(), 0.25))
 	half.free()
+
+
+## A Workshop trial detaches the flight and may attach it again, so its pack stays connected until the trial commits.
+func _workshop_detach() -> void:
+	var box := Box.new("", NOW)
+	_begin(box, NOW)
+	var flight: Node = Main.new()
+	flight.battery_box = box
+	flight.set_tentative_detach(true)
+	flight._exit_tree()
+	flight.set_tentative_detach(false)
+	check("a flight that may return keeps its pack", flight.battery_box == box and box.current == 0)
+	flight.close_recorders()
+	check("the pack comes out once the trial replaces the flight", flight.battery_box == null and box.current == -1)
+	flight.free()
 
 
 func _home_choice() -> void:
