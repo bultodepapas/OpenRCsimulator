@@ -549,6 +549,8 @@ for t in "${unit_tests[@]}"; do
     test_longitudinal_wind_landing.gd) test_timeout=360 ;; # Three matched command tapes and three same-surface rollouts at 240 Hz.
     test_crosswind_landing.gd) test_timeout=480 ;; # Four full 240 Hz finals, fixed-command controls and spatial rollouts.
     test_exit_transaction.gd) test_timeout=180 ;; # Six app journeys; 42-53 s on hosted runners, and a 29 % slower one passed 60 s.
+    # 48-49 s on hosted runners at 18002b990, too close to the 60 s default for a slower one.
+    test_instrument_focus_help.gd|test_ground_stiction.gd|test_ui_change_aircraft.gd|test_ui_help.gd|test_telemetry_app.gd) test_timeout=180 ;;
     test_crash_pose.gd) test_timeout=180 ;; # A full scene per aircraft. A hosted run reached all 622 checks at the 60 s cutoff.
     test_spatial_weather_session.gd) test_timeout=180 ;; # The spatial session exceeded the hosted 60 s default.
     test_runway_approach.gd) test_timeout=180 ;; # Reciprocal practice starts, reset and direct Main; 53 s on the shared Linux host.
@@ -671,7 +673,8 @@ OPENRC_GODTEST_TEST_PROFILE="$SCRATCH/menu-profile" XDG_DATA_HOME="$SCRATCH/menu
 mkdir -p "$SCRATCH/startup-profile"
 OPENRC_GODTEST_TEST_PROFILE="$SCRATCH/startup-profile" XDG_DATA_HOME="$SCRATCH/startup-profile" APPDATA="$SCRATCH/startup-profile" \
   run_with_timeout 120 --script "$GODTEST_DIR/test_startup_guard.gd"
-run_with_timeout 180 --script "$GODTEST_DIR/test_pilot.gd"
+# Three car drives, two ramp jumps and a blimp turn on the GDScript models: 160-173 s hosted, and a slow runner passed 180 s.
+run_with_timeout 420 --script "$GODTEST_DIR/test_pilot.gd"
 run_with_timeout 120 --script "$GODTEST_DIR/test_runway_circuit.gd"
 run_with_timeout 120 --script "$GODTEST_DIR/test_frames.gd" -- --test-output="$SCRATCH/frames-out"
 run_with_timeout 120 --script "$GODTEST_DIR/test_club_capture.gd" -- --test-output="$SCRATCH/capture-out"
@@ -709,7 +712,8 @@ if grep -qE "^(SCRIPT )?ERROR:|FAIL" "$LOG"; then echo "P-51 model contract fail
 }; end_section
 
 section "P-51D hinge clearances (aircraft/verify_p51_clearance.gd, P51-04/V01/V14: rudder, elevators and flaps at the flown throws and 45 deg; ~75 s native)"; section_body() {
-run_with_timeout 180 --script res://aircraft/verify_p51_clearance.gd 2>&1 | tee "$LOG" | tail -1
+# 116 s on a usual hosted runner and 166 s on a slow one.
+run_with_timeout 360 --script res://aircraft/verify_p51_clearance.gd 2>&1 | tee "$LOG" | tail -1
 if grep -qE "^(SCRIPT )?ERROR:|FAIL" "$LOG"; then echo "P-51 clearance contract failed (see above)"; exit 1; fi
 }; end_section
 
