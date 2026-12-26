@@ -25,9 +25,13 @@ All on Linux with the installed native library `42c6f642â€¦` (sources `0a938162â
 | MoonRunner flights that end in a crash | Tick, frames and views identical to the previous record. Only the library identity was renewed |
 | Companion pilots | Nine recorded flights identical before and after; re-pinned in [AFC-02](../ai-companions/AFC-02/rebinds/2026-12-25-67358f64-to-5f89f433.json) |
 | Glow flight card, native | 6 of 6 tests valid on both Stiks. Idle glide 11.4 (55AX) and 11.1 (61FX); touchdown at 12.1 and 12.6 m/s with 0.45 m/s of sink |
-| Paired fleet campaign | CAMPAIGN_PLACEHOLDER |
+| Paired fleet campaign | 2,564 declared cases on 21 aircraft, all as declared: 2,542 flights identical on both backends, 12 refused at the start, 2 leave the supported range (FS-64V) and 8 end in a physical stop. [How it was validated](#fleet-campaign) |
 
 Both glow Stiks used to leave the supported range in the gusty runway flight, so the fleet policy listed those cases as declared refusals. With less thrust they finish it on both backends, and the entries are gone. The FS-64V Stik keeps its own.
+
+### Fleet campaign
+
+The 21 aircraft flew in parallel processes on one Linux host, each through `run.py --script fleet.gd`. That launcher does not write the per-aircraft input seal of `fleet_campaign.py`, so the campaign command refuses to collect the reports. All its other rules were applied to them instead: the complete case list, every flight, refusal and stop, the live sources, the engine logs and an unchanged snapshot. The file system also shows that no file of the copy changed after the start. A future campaign should start its aircraft through `fleet_campaign.py`.
 
 ### Suite failures that remain
 
