@@ -42,6 +42,12 @@ class ExportIdentity(unittest.TestCase):
         tag_helper.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(Path(__file__).resolve().parents[2] / "tools/release/tag_identity.py", tag_helper)
         copy_checked_runner(Path(__file__).resolve().parents[2], self.root)
+        mac_ground = self.root / "research/rc-monster-truck/native/build_macos.py"
+        mac_ground.parent.mkdir(parents=True)
+        mac_ground.write_text('import os, sys\n'
+                              'assert sys.argv[1:] == ["--check-export"]\n'
+                              'sys.exit(int(os.environ.get("PROBE_MAC_GROUND_STATUS", "0")))\n',
+                              encoding="utf-8")
         (self.app / "project.godot").write_text('config/version="1.2.3"\n', encoding="utf-8")
         scripts = {
             "get-godot.sh": '#!/usr/bin/env bash\nprintf "%s/fake-engine.sh\\n" "$(cd "$(dirname "$0")" && pwd)"\n',
@@ -405,6 +411,12 @@ exit 23
         self.assertIn("takes no version argument", result.stdout)
         self.assertFalse((self.root / "identity.json").exists())
 
+    def test_invalid_mac_ground_inputs_stop_before_import(self):
+        result = self.export(PROBE_MAC_GROUND_STATUS="29")
+        self.assertEqual(result.returncode, 29, result.stdout)
+        self.assertNotIn("== import", result.stdout)
+        self.assertFalse((self.root / "identity.json").exists())
+
     def test_zero_exit_import_error_stops_before_export(self):
         self.git("tag", "v1.2.3")
         result = self.export(PROBE_IMPORT_ERROR="1")
@@ -579,9 +591,15 @@ elif "--export-release" in args:
     Path(args[index + 2]).write_bytes(b"nonempty fixture export")
 else:
     script = Path(args[args.index("--script") + 1]).name
-    phase = {"check_field_pack.gd": "field", "rotorcraft_package_smoke.gd": "rotorcraft",
+    phase = {"check_mac_ground_pack.gd": "mac-ground",
+             "check_field_pack.gd": "field", "rotorcraft_package_smoke.gd": "rotorcraft",
              "check_native_pack.gd": "native", "check_scene_textures.gd": "textures"}[script]
-    target = "" if phase == "textures" else platform(args[-2] if phase == "field" else args[args.index("--main-pack") + 1])
+    if phase == "textures":
+        target = ""
+    elif phase in ("mac-ground", "field"):
+        target = platform(args[-2])
+    else:
+        target = platform(args[args.index("--main-pack") + 1])
 
 with Path(os.environ["PROBE_CALLS"]).open("a", encoding="utf-8") as stream:
     stream.write(f"{phase}:{target}\\n")
@@ -608,8 +626,10 @@ if mode == "warning":
 if mode == "missing":
     print("fixture stopped before its completion marker")
     sys.exit(0)
-if phase in ("field", "rotorcraft"):
-    if phase == "field":
+if phase in ("mac-ground", "field", "rotorcraft"):
+    if phase == "mac-ground":
+        marker = "Mac ground release resources verified"
+    elif phase == "field":
         count = 2 if mode == "wrong_count" else 3
         marker = f"Pack tree catalog, imported atlas, license and {count}-tree field validated"
     else:
@@ -693,7 +713,7 @@ sys.exit(23 if mode == "nonzero" else 0)
                     self.assertIn("package_dir=", handoff.read_text())
                     self.assertFalse((root / "dist/export-failure.log").exists())
                     reports = list((root / "evidence/checks").rglob("report.json"))
-                    self.assertEqual(len(reports), 5 if section == "export" else 7)
+                    self.assertEqual(len(reports), 5 if section == "export" else 8)
                     self.assertTrue(all(json.loads(path.read_text())["ok"] for path in reports))
                     if mode == "warning":
                         self.assertEqual(sum(json.loads(path.read_text())["counts"]["warning"]
@@ -702,7 +722,7 @@ sys.exit(23 if mode == "nonzero" else 0)
     def test_zero_exit_engine_diagnostics_fail_every_branch(self):
         branches = [("export", "import", ""), ("export", "textures", "")]
         branches += [("export", "export", target) for target in ("Linux", "Windows", "macOS")]
-        branches += [("smoke", "field", "Linux"), ("smoke", "rotorcraft", "Windows"),
+        branches += [("smoke", "mac-ground", "macOS"), ("smoke", "field", "Linux"), ("smoke", "rotorcraft", "Windows"),
                      ("smoke", "native", "Linux")]
         for section, phase, target in branches:
             for mode in ("bare", "plain", "shader", "indented", "ansi"):
@@ -715,7 +735,7 @@ sys.exit(23 if mode == "nonzero" else 0)
     def test_each_platform_smoke_requires_its_terminal_marker(self):
         branches = [(phase, target) for phase in ("field", "rotorcraft")
                     for target in ("Linux", "Windows", "macOS")]
-        branches.append(("native", "Linux"))
+        branches.extend([("mac-ground", "macOS"), ("native", "Linux")])
         for phase, target in branches:
             with self.subTest(phase=phase, target=target):
                 result, root, handoff = self.run_section("smoke", phase, target, "missing")
@@ -740,8 +760,9 @@ sys.exit(23 if mode == "nonzero" else 0)
 
     def test_completion_marker_must_be_one_whole_line(self):
         labels = {"Linux": "openrc-simulator.x86_64", "Windows": "OpenRC Simulator.exe", "macOS": "macos.pck"}
-        for phase in ("field", "rotorcraft"):
-            for mode, target in (("prefixed", "Linux"), ("suffixed", "Windows"), ("duplicate", "macOS")):
+        for phase in ("field", "rotorcraft", "mac-ground"):
+            for mode, platform in (("prefixed", "Linux"), ("suffixed", "Windows"), ("duplicate", "macOS")):
+                target = "macOS" if phase == "mac-ground" else platform
                 with self.subTest(phase=phase, mode=mode, target=target):
                     result, root, handoff = self.run_section("smoke", phase, target, mode)
                     log = self.assert_failed(result, root, handoff)
@@ -749,21 +770,22 @@ sys.exit(23 if mode == "nonzero" else 0)
                     self.assertIn("found 2" if mode == "duplicate" else "found 0", log)
                     self.assertEqual((root / "calls").read_text().splitlines()[-1], f"{phase}:{target}")
                     reports = [json.loads(path.read_text()) for path in (root / "evidence/checks").rglob("report.json")]
-                    matches = [item for item in reports if item["label"] == f"export-{phase}-{labels[target]}"]
+                    label = "export-mac-ground" if phase == "mac-ground" else f"export-{phase}-{labels[target]}"
+                    matches = [item for item in reports if item["label"] == label]
                     self.assertEqual(len(matches), 1)
                     self.assertTrue(matches[0]["ok"], "the substring-only runner check must pass this control")
 
     def test_colorized_completion_marker_is_accepted(self):
-        for phase in ("field", "rotorcraft"):
+        for phase, target in (("field", "Windows"), ("rotorcraft", "Windows"), ("mac-ground", "macOS")):
             with self.subTest(phase=phase):
-                result, _root, handoff = self.run_section("smoke", phase, "Windows", "colored")
+                result, _root, handoff = self.run_section("smoke", phase, target, "colored")
                 self.assertEqual(result.returncode, 0, result.stdout)
                 self.assertIn("package_dir=", handoff.read_text())
 
     def test_nonzero_and_timeout_fail_and_keep_the_partial_log(self):
         branches = (("export", "import", ""), ("export", "textures", ""), ("export", "export", "Windows"),
                     ("smoke", "field", "macOS"), ("smoke", "rotorcraft", "Windows"),
-                    ("smoke", "native", "Linux"))
+                    ("smoke", "mac-ground", "macOS"), ("smoke", "native", "Linux"))
         for section, phase, target in branches:
             for mode in ("nonzero", "timeout"):
                 with self.subTest(phase=phase, target=target, mode=mode):
@@ -959,12 +981,19 @@ class ExportPackaging(unittest.TestCase):
         self.assertNotIn("*.zip", artifact)
         # Publication verification and identical-retry behavior now live in the
         # tested helper; the workflow must pass independent producer identities.
-        self.assertIn("python3 tools/release/publish.py --directory dist", workflow)
-        self.assertIn("--expected-commit \"$GITHUB_SHA\" --expected-tag \"$GITHUB_REF_NAME\"", workflow)
-        self.assertIn('--expected-run-id "$GITHUB_RUN_ID" --expected-repository "$GITHUB_REPOSITORY"', workflow)
-        self.assertIn('--notes "docs/releases/$GITHUB_REF_NAME.md"', workflow)
+        release = workflow.split("\n  release:\n", 1)[1].split("\n  itch:\n", 1)[0]
+        stage, publish = release.split("python3 tools/release/publish.py --directory publish-dist ", 1)
+        self.assertIn("name: windows-setup-${{ needs.native-kernel-windows-package.outputs.attempt }}", stage)
+        self.assertIn("python3 tools/release/windows_release.py stage --directory dist "
+                      "--installer windows-setup --output publish-dist", stage)
+        self.assertIn('--expected-attempt "$SETUP_ATTEMPT"', stage)
+        for step in (stage, publish):
+            self.assertIn('--expected-record-sha256 "$SETUP_RECORD_SHA256"', step)
+            self.assertIn('--expected-commit "$GITHUB_SHA" --expected-tag "$GITHUB_REF_NAME"', step)
+            self.assertIn('--expected-run-id "$GITHUB_RUN_ID" --expected-repository "$GITHUB_REPOSITORY"', step)
+        self.assertIn('--notes "docs/releases/$GITHUB_REF_NAME.md"', publish)
         # NK-4: release also waits for the Windows package qualified on Windows.
-        self.assertIn('--expected-tag-object', workflow)
+        self.assertIn('--expected-tag-object "$TAG_OBJECT"', publish)
         self.assertIn('needs: [scope, required, export, native-kernel-windows-package]', workflow)
         self.assertIn("needs.required.result == 'success' && needs.export.result == 'success'"
                       " && needs.native-kernel-windows-package.result == 'success'", workflow)

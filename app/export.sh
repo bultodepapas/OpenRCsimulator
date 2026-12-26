@@ -419,10 +419,15 @@ with zipfile.ZipFile(sys.argv[1]) as archive:
     assert len(packs) == 1, packs
     pathlib.Path(sys.argv[2]).write_bytes(archive.read(packs[0]))
 PYPACK
-run_checked export-mac-ground 60 --require-text "Mac ground release resources verified" -- \
+MAC_GROUND_COMPLETION="Mac ground release resources verified"
+run_checked export-mac-ground 60 --require-text "$MAC_GROUND_COMPLETION" -- \
   "$GODOT" --headless --path "$PACK_PROBE" --audio-driver Dummy \
   --script "$HERE/tests/check_mac_ground_pack.gd" -- "$PACK_PROBE/macos.pck" \
-  "$HERE/native/ground_vehicle/macos-release"
+  "$HERE/native/ground_vehicle/macos-release" > "$LOG" 2>&1 \
+  || { cat "$LOG"; echo "Mac ground pack check failed"; exit 1; }
+require_completion_line "$MAC_GROUND_COMPLETION" >> "$LOG" 2>&1 \
+  || { cat "$LOG"; echo "Mac ground pack check failed"; exit 1; }
+cat "$LOG"
 for pack in "$DIST/linux/openrc-simulator.x86_64" "$DIST/windows/OpenRC Simulator.exe" "$PACK_PROBE/macos.pck"; do
   pack_label="$(basename "$pack")"
   run_checked "export-field-$pack_label" 60 --require-text "$FIELD_COMPLETION" -- \
