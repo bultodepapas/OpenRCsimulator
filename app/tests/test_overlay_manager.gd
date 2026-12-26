@@ -172,6 +172,15 @@ func _manager() -> void:
 	manager.update(snap, 1.0)
 	await process_frame
 	_check("full layout: no overlap, all on screen", _layout_ok(manager, false), _rects(manager))
+	var flapped := snap.duplicate(true)
+	flapped.control_guide = {equipment_state = {flaps = {available = true, angle_deg = 20.0, target_deg = 40.0}}}
+	manager.update(flapped, 1.0)
+	await process_frame
+	await process_frame
+	_check("full layout with the flap gauge: no overlap, all on screen", manager.frames.transmitter.flap_gauge.visible
+		and _layout_ok(manager, false), _rects(manager))
+	manager.update(snap, 1.0)
+	await process_frame
 	manager.set_radio_model("radiolink_t16d")
 	await _await_face(manager, "radiolink_t16d")
 	await process_frame
