@@ -2,7 +2,7 @@
   "format": "openrc-aircraft v2",
   "physical_identity_version": 1,
   "id": "turbo-lumber-evolution",
-  "description": "EXPERIMENTAL TT-07: photograph-inspired r2 mesh (r2-d75ae605aa3a), B-reference 800 Kv/70 A/4S 3200 mAh/11x7.3 three-blade loadout. Estimated inventory, motor losses and borrowed two-blade propeller map. Wheels fixed, flaps up, slats absent, assists off; prescribed bus, no battery depletion. Not physical validation.",
+  "description": "EXPERIMENTAL TT-07: photograph-inspired r2 mesh (r2-d75ae605aa3a), B-reference 800 Kv/70 A/4S 3200 mAh/11x7.3 three-blade loadout. Estimated inventory, motor losses and borrowed two-blade propeller map. Wheels fixed, estimated plain-flap aerodynamics, slats absent, assists off; prescribed bus, no battery depletion. Not physical validation.",
   "convention_id": "openrc-le-frd-v1",
   "capabilities": {
     "controls": "conventional",
@@ -10,7 +10,7 @@
     "propulsion_layout": "single_tractor",
     "energy": "fixed_voltage",
     "damage": "terminal_hull",
-    "flaps": "not_simulated"
+    "flaps": "simulated"
   },
   "frames": {
     "le_frame": "D0: [x_aft,y_right,z_up] = [model Z,model X,model Y], metres",
@@ -1921,6 +1921,86 @@
       "unit": "kg·m2",
       "kind": "derived",
       "source": "research/timber/tt07/derive_physics.py: same inventory box estimate; self-reference is no independent plausibility evidence"
+    }
+  },
+  "flaps": {
+    "max_angle_deg": {
+      "value": 36.6359542698354,
+      "unit": "deg",
+      "kind": "derived",
+      "source": "research/timber/tt07/derive_physics.py: TT-14: EFL105250B manual p.14 (assets/aircraft/turbo-lumber-evolution/manual.json throws_mm): full flap 35 mm as 2 asin(d/(2r)) at the measured hinge radius; TT-02 assumed measurement station"
+    },
+    "takeoff_angle_deg": {
+      "value": 20.69228011648424,
+      "unit": "deg",
+      "kind": "derived",
+      "source": "research/timber/tt07/derive_physics.py: TT-14: EFL105250B manual p.14 (assets/aircraft/turbo-lumber-evolution/manual.json throws_mm): half flap 20 mm, converted the same way"
+    },
+    "inner_span_m": {
+      "value": 0.054329,
+      "unit": "m",
+      "kind": "derived",
+      "source": "research/timber/tt07/derive_physics.py: TT-14: measured r2 flap inner end from the centreline (geometry.json wing.flap_x)"
+    },
+    "outer_span_m": {
+      "value": 0.426612,
+      "unit": "m",
+      "kind": "derived",
+      "source": "research/timber/tt07/derive_physics.py: TT-14: measured r2 flap outer end from the centreline (geometry.json wing.flap_x)"
+    },
+    "hinge_fraction": {
+      "value": 0.7409,
+      "unit": "1",
+      "kind": "derived",
+      "source": "research/timber/tt07/derive_physics.py: TT-14: measured hinge line over the measured chord (geometry.json wing.hinge_fraction)"
+    },
+    "extension_time": {
+      "value": 2.0,
+      "unit": "s",
+      "kind": "estimated",
+      "source": "TT-14: slowed flap channel, a common radio setting for this class; the manual gives no time; not measured"
+    },
+    "retraction_time": {
+      "value": 2.0,
+      "unit": "s",
+      "kind": "estimated",
+      "source": "TT-14: as extension"
+    },
+    "max_speed_mps": {
+      "value": 14.735447782357825,
+      "unit": "m/s",
+      "kind": "estimated",
+      "source": "research/timber/tt07/derive_physics.py: TT-14: advisory only, not a simulation clamp: 1.8 times the clean 1-g stall speed; the manual gives no flap speed"
+    },
+    "elevator_mix_per_flap_fraction": {
+      "value": 0.3,
+      "unit": "1",
+      "kind": "manual",
+      "source": "TT-14: EFL105250B manual p.14 (assets/aircraft/turbo-lumber-evolution/manual.json throws_mm): 30 % down elevator at full flap; the linear mix gives 17 % at half flap against the manual's 16 %"
+    },
+    "effective_angle_limit_deg": {
+      "value": 15.29,
+      "unit": "deg",
+      "kind": "estimated",
+      "source": "research/timber/tt07/derive_physics.py: TT-14: fit of the runtime tanh bound to Roskam Part VI Fig. 8.13 K' (c_f/c 0.21 curve, FAST-GA digitization), tau 0.619"
+    },
+    "profile_drag_coefficient": {
+      "value": 0.13958139658638546,
+      "unit": "1",
+      "kind": "derived",
+      "source": "research/timber/tt07/derive_physics.py: TT-14: Raymer eq. 12.61 (after Hoerner), plain flap: 0.9 (c_f/c)^1.38"
+    },
+    "aerodynamic_gain": {
+      "value": 1.0,
+      "unit": "1",
+      "kind": "derived",
+      "source": "TT-14: full shared flap law (no sensitivity variant)"
+    },
+    "stall_shift_fraction": {
+      "value": 0.25,
+      "unit": "1",
+      "kind": "estimated",
+      "source": "research/timber/tt07/derive_physics.py: TT-14: set so the runtime wing CLmax gain follows Raymer eq. 12.21 with Roskam Part VI Figs. 8.31-8.33: +0.22 at half and +0.32 at full flap; full-size section data, not flight identified"
     }
   }
 }

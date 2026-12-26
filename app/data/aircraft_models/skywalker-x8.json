@@ -20,7 +20,7 @@
   "root_node": "airplane",
   "source_registry": {
     "path": "assets/aircraft/model-bindings.json",
-    "sha256": "5670bc4def715502007bd06bc2303391da34b7c8866affeb0ae480df6a9682de",
+    "sha256": "a14e39d766b965d65002cecd443ac91298d51b5019568e7ba67985090fb2d42f",
     "hash_mode": "lf_text"
   },
   "geometry": {

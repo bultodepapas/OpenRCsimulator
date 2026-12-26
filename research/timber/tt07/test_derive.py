@@ -26,7 +26,9 @@ class TimberAuthoring(unittest.TestCase):
         self.assertEqual(model['id'],'turbo-lumber-evolution')
         self.assertAlmostEqual(sum(p['mass']['value'] for p in model['inventory']),2.19,places=12)
         self.assertAlmostEqual(report['cg'][0],.06,places=12)
-        self.assertEqual(model['capabilities']['flaps'],'not_simulated')
+        self.assertEqual(model['capabilities']['flaps'],'simulated')
+        self.assertAlmostEqual(model['flaps']['max_angle_deg']['value'],36.636,places=3)
+        self.assertAlmostEqual(model['flaps']['takeoff_angle_deg']['value'],20.692,places=3)
         self.assertIn('NOT measured hardware',model['inventory'][-1]['mass']['source'])
         for field in ['ct_table','cp_table']:
             self.assertEqual(model['propulsion']['propeller'][field]['kind'],'borrowed')

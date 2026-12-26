@@ -735,8 +735,8 @@ msgstr "Turbo Lumber Evolution"
 msgid "High-wing STOL · 1.55 m · 4S electric"
 msgstr "STOL de ala alta · 1,55 m · eléctrico 4S"
 
-msgid "Experimental: estimated electric motor and borrowed propeller data. Fixed wheels, flaps up, assists off."
-msgstr "Experimental: motor eléctrico estimado y datos de otra hélice. Tren fijo, flaps arriba y asistencias desactivadas."
+msgid "Experimental: estimated electric motor and borrowed propeller data. Fixed wheels, estimated flaps, assists off."
+msgstr "Experimental: motor eléctrico estimado y datos de otra hélice. Tren fijo, flaps estimados y asistencias desactivadas."
 
 # X8-09: the owner-selected aircraft name remains unchanged in every locale.
 msgid "MoonRunner X99"

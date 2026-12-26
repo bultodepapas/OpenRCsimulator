@@ -268,7 +268,7 @@ const ENTRIES := [
 		short_name = "Turbo Lumber",
 		summary = "High-wing STOL · 1.55 m · 4S electric",
 		status = EXPERIMENTAL,
-		status_note = "Experimental: estimated electric motor and borrowed propeller data. Fixed wheels, flaps up, assists off.",
+		status_note = "Experimental: estimated electric motor and borrowed propeller data. Fixed wheels, estimated flaps, assists off.",
 		data = "res://data/aircraft/turbo_lumber_evolution.json",
 		# BAT-13: the same airframe with a finite 4S LiPo class pack, ESC low-voltage cutoff and battery telemetry.
 		battery_data = "res://data/aircraft/battery/turbo_lumber_evolution_4s_pack.json",

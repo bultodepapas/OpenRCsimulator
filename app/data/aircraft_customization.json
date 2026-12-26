@@ -548,7 +548,7 @@
       "version": 4,
       "source_proof_version": 3,
       "visual_family": "f4u-corsair-250",
-      "model_manifest_sha256": "22da1949ed87fdc32907f426e7aea2512b823814f94e5124fb47e6f7759c06ab",
+      "model_manifest_sha256": "a2ebb7c6fefe17edd28163231ba9dd9ce54af2ca93524913a629ff650a7e57f5",
       "paint_slots": [
         {
           "id": "body",
@@ -990,14 +990,14 @@
           "sha256": "ef8a4480fe4a9f1cdf46d2c407dbdd155e9ad10cec3ec230492611aef3651574"
         }
       ],
-      "slots_sha256": "0a6ac008786804aeb5a3994d9995602c27a4f7f03367c82482dee820c64caf95"
+      "slots_sha256": "78970061dfc3804ae700df405c379459a83c04ea6210ae74d2dac396af8b149f"
     },
     {
       "format": "openrc-aircraft-customization-bindings",
       "version": 4,
       "source_proof_version": 3,
       "visual_family": "gp-extra-300s-60",
-      "model_manifest_sha256": "8f7a03ebf636bfa28204bf2118fcfdefa91a03e7620b1c53c1e037714eedeba8",
+      "model_manifest_sha256": "4fd28c2b144f36d2acad95edf173190f0075b1934d94791fc34e4c152fa397e7",
       "paint_slots": [
         {
           "id": "body",
@@ -1411,7 +1411,7 @@
           "sha256": "ef8a4480fe4a9f1cdf46d2c407dbdd155e9ad10cec3ec230492611aef3651574"
         }
       ],
-      "slots_sha256": "90cdcffd08d0c6a93acfb53a5fdce7059bb0fdac20f4b1c08e9022d0db707f1e"
+      "slots_sha256": "0784ee9d3c51274640f7637b20841ce917951ad6ab6d2e35538b436f36db6c90"
     },
     {
       "format": "openrc-aircraft-customization-bindings",
@@ -1929,7 +1929,7 @@
       "version": 4,
       "source_proof_version": 3,
       "visual_family": "jensen-das-ugly-stik-60",
-      "model_manifest_sha256": "7c43527a3e8b763723b2cce6c307a60c25f09d0867218b4cef5516fec31b8420",
+      "model_manifest_sha256": "3d092c44d587bc81c04c12d6a92cc5647ea4b2140c65eb41925bf89a316d38f9",
       "paint_slots": [
         {
           "id": "body",
@@ -2440,7 +2440,7 @@
           "sha256": "ef8a4480fe4a9f1cdf46d2c407dbdd155e9ad10cec3ec230492611aef3651574"
         }
       ],
-      "slots_sha256": "f3b6bce0b56ce4c3a4db1285e7a32646bca5bf0ac739c0d3b312b9ed23d5b1e7"
+      "slots_sha256": "83c1e03f9245c4195ada10374fa9e4d4f8f69f20c6af6dda16752605286c93ac"
     },
     {
       "format": "openrc-aircraft-customization-bindings",
@@ -4035,7 +4035,7 @@
       "version": 4,
       "source_proof_version": 3,
       "visual_family": "p51d-mustang-120",
-      "model_manifest_sha256": "1bd06c857f57386a7624e8dba0c6da3a96490eb7339f43cdc2e3727e4f5da527",
+      "model_manifest_sha256": "7918bc3df1ee8e68e189e0bcd4acb687a11659a826222fc820249212e95bc4b7",
       "paint_slots": [
         {
           "id": "body",
@@ -4573,14 +4573,14 @@
           "sha256": "ef8a4480fe4a9f1cdf46d2c407dbdd155e9ad10cec3ec230492611aef3651574"
         }
       ],
-      "slots_sha256": "07c684a96737135733f9d53b9f2ae5dac44c950ed10474629a120751a8000efa"
+      "slots_sha256": "110530e3b1a9c72bb56381828688d56e91e3345fe8434e73ddd134fdf84b5837"
     },
     {
       "format": "openrc-aircraft-customization-bindings",
       "version": 4,
       "source_proof_version": 3,
       "visual_family": "sebart-avanti-s-a200-p100rx",
-      "model_manifest_sha256": "b2196e4dfe6b5f7077e3ee5bdab6a435331cb68ea11f78cb69f46263bb10a82c",
+      "model_manifest_sha256": "ecbfc351132d3578c0b9062537ddef55eaca6dee54ff391e812ebdd8f515eb62",
       "paint_slots": [
         {
           "id": "body",
@@ -4864,14 +4864,14 @@
           "sha256": "ef8a4480fe4a9f1cdf46d2c407dbdd155e9ad10cec3ec230492611aef3651574"
         }
       ],
-      "slots_sha256": "5093a76966699cd767b9339a1fe00a02a1e79bc9675ca3a2719177083632a448"
+      "slots_sha256": "ef041db3b604942507d95b4601b5d3a905fecb8d78535e13c2c8f772af7b6af5"
     },
     {
       "format": "openrc-aircraft-customization-bindings",
       "version": 4,
       "source_proof_version": 3,
       "visual_family": "skywalker-x8",
-      "model_manifest_sha256": "f735c4192228e5863323d7fa72a1d888c1ee98a4a36c4ffc40cff84d19cc7ae1",
+      "model_manifest_sha256": "3bb2c9b4732dd562c241025d99e4a7b977dfeb96cc860a590c896544d533e36b",
       "paint_slots": [
         {
           "id": "body",
@@ -5126,14 +5126,14 @@
           "sha256": "ef8a4480fe4a9f1cdf46d2c407dbdd155e9ad10cec3ec230492611aef3651574"
         }
       ],
-      "slots_sha256": "ce785e16f043e4bf90bd900b9373ddf5e1a68486748a27f62a22c7dba5cc8a22"
+      "slots_sha256": "5dd351ce98daac6d623143af70503621e8910928f2b1925bdbbf240eb92d5f95"
     },
     {
       "format": "openrc-aircraft-customization-bindings",
       "version": 4,
       "source_proof_version": 3,
       "visual_family": "turbo-lumber-evolution",
-      "model_manifest_sha256": "446d9d66373519a5a79e46fb1d799c3373ae7da1d5d0ddb9647cdfac2bfc46c8",
+      "model_manifest_sha256": "71bd29bb46efebd1328e75f305fe650daa2d694945f9d8b0ae6594efb74dd884",
       "paint_slots": [
         {
           "id": "body",
@@ -5489,7 +5489,7 @@
           "sha256": "ef8a4480fe4a9f1cdf46d2c407dbdd155e9ad10cec3ec230492611aef3651574"
         }
       ],
-      "slots_sha256": "651e73613941579f255e82342786b1eaa99d481559afed14294af54f1b7b22af"
+      "slots_sha256": "578a1980def23c9a04648fbd65b71663ed8650fa3f37f5112db509252b62bf35"
     }
   ]
 }

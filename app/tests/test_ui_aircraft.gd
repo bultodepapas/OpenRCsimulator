@@ -176,8 +176,8 @@ func _run() -> void:
 	_check("Lumber status reads the player note", home.aircraft_status_label.text == home.tr(PlayerNotes.player_note(Catalog.entry(TIMBER))),
 		home.aircraft_status_label.text)
 	var timber_note: String = home.aircraft_status_label.tooltip_text.to_lower()
-	_check("Lumber status states the estimated electric, flaps-up configuration",
-		timber_note.contains("electric") and timber_note.contains("estimated") and timber_note.contains("flaps up")
+	_check("Lumber status states the estimated electric and flap configuration",
+		timber_note.contains("electric") and timber_note.contains("estimated") and timber_note.contains("estimated flaps")
 		and timber_note.contains("fixed wheels") and timber_note.contains("assists off"), timber_note)
 	_check("Lumber: the backdrop shows it, focus stays on the arrow", app.home_scene.airplane.aircraft_id == TIMBER and ui.focus_name() == "NextAircraft", ui.focus_name())
 	_check("Lumber: catalog counter", home.aircraft_count_label.text == _aircraft_counter(TIMBER), home.aircraft_count_label.text)
