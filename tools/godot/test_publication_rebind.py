@@ -17,7 +17,7 @@ ROOT = HERE.parents[1]
 
 class CanonicalBaselineTests(unittest.TestCase):
     def test_packer_anchors_to_the_last_qualified_fixture(self):
-        receipt = json.loads((ROOT / 'docs/research/release-readiness/PT1-CI-00/publication-fwu-2026-12-24.json').read_text())
+        receipt = json.loads((ROOT / 'docs/research/release-readiness/PT1-CI-00/publication-fwu-2026-12-26.json').read_text())
         self.assertEqual(pack.SOURCE_REBIND_BASE, receipt['candidate_commit'])
         self.assertEqual(pack.SOURCE_REBIND_PRIOR, receipt['candidate_fixture_sha256'])
         raw = (ROOT / 'app/tests/fixtures/publication_fwu.json').read_bytes().replace(b'\r\n', b'\n')
@@ -50,6 +50,16 @@ class FwuQualificationTests(unittest.TestCase):
                     return pack.fwu_cases(root, 'Linux', 'shaft', data, prior)
 
             self.assertEqual(qualify(raw)['split']['frames_gzip_base64'], pack.pack(frames))
+            hashes = (pack.digest(raw), pack.digest(diff.read_bytes()))
+            with patch.dict(pack.P51_EVIDENCE, {('linux', 'shaft'): hashes}):
+                with self.assertRaisesRegex(ValueError, 'comparison inputs'):
+                    pack.fwu_cases(root, 'Linux', 'shaft', raw, prior, p51=True)
+                with patch.dict(pack.FWU_EVIDENCE, {('linux', 'shaft'): (comparison['left_sha256'], '')}):
+                    reviewed = pack.fwu_cases(root, 'Linux', 'shaft', raw, prior, p51=True)
+                    self.assertEqual(reviewed['split']['current_configuration'], 'b' * 64)
+                    self.assertEqual(reviewed['split']['events_sha256'], old['events_sha256'])
+                    with self.assertRaisesRegex(ValueError, 'unreviewed'):
+                        pack.fwu_cases(root, 'Linux', 'shaft', raw + b' ', prior, p51=True)
             for field in ('events', 'frames'):
                 changed = copy.deepcopy(capture)
                 changed['cases']['split'][field][0] = '00'
@@ -187,7 +197,7 @@ class PublicationSourceRebindTests(unittest.TestCase):
                 return ('attributes-' + commit).encode()
             return (ROOT / path).read_bytes().replace(b'\r\n', b'\n')
         with patch.object(pack, 'SOURCE_REBIND_PRIOR', self.prior_sha), patch.object(pack, 'SOURCE_REBIND_BASE', self.base), \
-             patch.object(pack, 'FWU_EVIDENCE', {k: v[1:] for k, v in self.expected.items()}), \
+             patch.object(pack, 'CURRENT_CAPTURES', {k: v[1] for k, v in self.expected.items()}), \
              patch.object(pack, 'source_rebind_git_bytes', side_effect=source), \
              patch.object(pack, 'source_rebind_tree', side_effect=tree), \
              patch.object(pack, 'source_rebind_git_normalized', side_effect=normalized):

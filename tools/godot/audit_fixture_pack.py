@@ -59,8 +59,8 @@ V4_PAIRS_SHA256 = '097a50dd2111e6ce24fc7f171fa01b59c0b84c87e6126399c08c273a304c2
 # pinned source after both retained platform captures reproduce exactly.
 HISTORICAL_PRIOR = '6331ce45c0357419c021af1b958abf3a8e93aeaeecc97b41633d75429b6cf1f3'
 HISTORICAL_BASE = '71fc8c8168ab300c339672968cec25ffa26a9b53'
-SOURCE_REBIND_BASE = 'd4aff1934a0cda622ca97c377da9244365d23397'
-SOURCE_REBIND_PRIOR = '59e02c3bda3d57c013131901417df4121ce82b7acd4acb6142688f8e80b95681'
+SOURCE_REBIND_BASE = 'dccf13787ec8ad678f81c057c0f6b833b3a8a2a8'
+SOURCE_REBIND_PRIOR = '3d4f6c2baaac235a4035ba41a1d72d4b512ec07161a5ae9907cdd026a7f3c5ab'
 SOURCE_REBIND_SESSION = 'sim/flight_session.gd'
 SOURCE_REBIND_ENGINES = {
     'Windows': '1a470886fc810b81a61e01bad7678e38989f1c94cf8e9733bfd1026224b3f42b',
@@ -264,13 +264,30 @@ FWU_EVIDENCE = {
 }
 
 
-def fwu_cases(directory, platform, family, raw, prior):
-    expected, comparison = FWU_EVIDENCE[platform.lower(), family]
+P51_BASE = 'd4aff1934a0cda622ca97c377da9244365d23397'
+P51_PRIOR = '59e02c3bda3d57c013131901417df4121ce82b7acd4acb6142688f8e80b95681'
+P51_COMMIT = 'dccf13787ec8ad678f81c057c0f6b833b3a8a2a8'
+# P51-27 changes the shaft aircraft only. All weather captures stay byte-identical.
+P51_EVIDENCE = {
+    ('windows', 'shaft'): (
+        'aba44bffaa28a75af3dc8a8f08b0855e461ae0b858027d53048bd814e58b7227',
+        'cc98845479aa3674f41d6c87c926d958c03fbe056c5d9ea33c84cb0b9443a48f'),
+    ('linux', 'shaft'): (
+        '5f3064178ba6d050642340026050319071449524428b11f3ad1ce929249fb93b',
+        '5c56647047eb1bf10bd3c33b23c9b95d98aeb87fb2490ae47643178038c35b71'),
+}
+CURRENT_CAPTURES = {key: pair[0] for key, pair in (FWU_EVIDENCE | P51_EVIDENCE).items()}
+
+
+def fwu_cases(directory, platform, family, raw, prior, *, p51=False):
+    key = platform.lower(), family
+    expected, comparison = (P51_EVIDENCE if p51 else FWU_EVIDENCE)[key]
+    previous = FWU_EVIDENCE[key][0] if p51 else V4_EVIDENCE[key][1]
     diff = (directory / f'{platform.lower()}-{family}-diff.json').read_bytes()
     if digest(raw) != expected or digest(diff) != comparison:
         raise ValueError('unreviewed FWU capture or comparison')
     changes = json.loads(diff)
-    if (changes.get('left_sha256') != V4_EVIDENCE[platform.lower(), family][1]
+    if (changes.get('left_sha256') != previous
             or changes.get('right_sha256') != expected):
         raise ValueError('FWU comparison inputs differ')
     current = {}
@@ -295,11 +312,15 @@ def rebind_source(capture_dir, prior_fixture, output, receipt_path, candidate):
     _qualify(capture_dir, prior_fixture, output, receipt_path, candidate, fwu=False)
 
 
-def _qualify(capture_dir, prior_fixture, output, receipt_path, candidate, *, fwu):
+def _qualify(capture_dir, prior_fixture, output, receipt_path, candidate, *, fwu, p51=False):
     if fwu and candidate != FWU_COMMIT:
         raise ValueError('FWU qualification requires the reviewed commit')
     baseline = HISTORICAL_BASE if fwu else SOURCE_REBIND_BASE
     prior_sha = HISTORICAL_PRIOR if fwu else SOURCE_REBIND_PRIOR
+    if p51:
+        if fwu or candidate != P51_COMMIT:
+            raise ValueError('P51 qualification requires the reviewed commit')
+        baseline, prior_sha = P51_BASE, P51_PRIOR
     expected_format = 'openrc-publication-bridge-v1' if fwu else 'openrc-publication-fwu-v1'
     families = {'shaft': {}, 'weather': {}}
     repo = Path(__file__).resolve().parents[2]
@@ -309,6 +330,8 @@ def _qualify(capture_dir, prior_fixture, output, receipt_path, candidate, *, fwu
     if digest(raw) != prior_sha:
         raise ValueError('prior fixture identity differs')
     prior = json.loads(raw)
+    if p51 and prior.get('prior_fixture_sha256') != HISTORICAL_PRIOR:
+        raise ValueError('P51 historical fixture differs')
     pins = prior.get('source_pins')
     overlays = prior.get('candidate_overlays')
     if (prior.get('format') != expected_format or prior.get('current_engine') != ENGINE2
@@ -405,11 +428,16 @@ def _qualify(capture_dir, prior_fixture, output, receipt_path, candidate, *, fwu
             if any(run.get(key + '_sha256') != digest(data) for key, data in
                    (('capture', capture), ('report', report), ('log', log))):
                 raise ValueError(platform + ' ' + name + ': retained artifact identity differs')
-            if fwu and role == 'candidate':
-                families[family][platform] = fwu_cases(capture_dir, platform, family, capture, prior)
+            key = (platform.lower(), family)
+            if role == 'candidate' and (fwu or (p51 and family == 'shaft')):
+                families[family][platform] = fwu_cases(capture_dir, platform, family, capture, prior, p51=p51)
             else:
-                key = (platform.lower(), family)
-                expected_hash = V4_EVIDENCE[key][1] if fwu else FWU_EVIDENCE[key][0]
+                if fwu:
+                    expected_hash = V4_EVIDENCE[key][1]
+                elif p51:
+                    expected_hash = FWU_EVIDENCE[key][0]
+                else:
+                    expected_hash = CURRENT_CAPTURES[key]
                 source_rebind_capture(capture, expected_hash, platform, family, prior)
             capture_id = source_rebind_report(report, log, platform, family, run)
             if capture_id in capture_ids:
@@ -426,6 +454,8 @@ def _qualify(capture_dir, prior_fixture, output, receipt_path, candidate, *, fwu
             raise ValueError(platform + ': baseline and candidate projects must be separate')
     updated = copy.deepcopy(prior)
     updated['candidate_commit'] = candidate
+    if p51:
+        updated['families']['shaft'] = families['shaft']
     for path in changed:
         updated['source_pins'][path]['sha256'] = new_pins[path]
         if path in updated['candidate_overlays']:
@@ -443,11 +473,14 @@ def _qualify(capture_dir, prior_fixture, output, receipt_path, candidate, *, fwu
               'preserved': ['families', 'prior_fixture_sha256'],
               'scope': 'Collector-verified complete historical app baseline and committed candidate; '
                        '25 typed endpoints and event frames per case, not physical or general equivalence.'}
-    if fwu:
+    if fwu or p51:
         result['format'] = 'openrc-publication-fwu-qualification-v1'
         result['preserved'] = ['historical fixture', 'case roster', 'event frames']
+        if p51:
+            result['preserved'].append('weather family')
+        evidence = P51_EVIDENCE if p51 else FWU_EVIDENCE
         result['typed_comparisons'] = {f'{os}-{family}': hashes[1]
-                                       for (os, family), hashes in FWU_EVIDENCE.items()}
+                                       for (os, family), hashes in evidence.items()}
     if (output.resolve() == receipt_path.resolve() or output.exists() or receipt_path.exists()
             or not output.parent.is_dir() or not receipt_path.parent.is_dir()
             or output.resolve().is_relative_to((repo / 'app').resolve())
@@ -572,11 +605,18 @@ def main():
     parser.add_argument('--output', required=True, type=Path)
     modes = parser.add_mutually_exclusive_group()
     modes.add_argument('--qualify-fwu-from', type=Path, help='qualify the reviewed FWU-60 transition')
+    modes.add_argument('--qualify-p51-from', type=Path, help='qualify the reviewed P51-27 shaft transition')
     modes.add_argument('--requalify-v4-from', type=Path, help='preserve this verified prior fixture and admit the reviewed v4 identity')
     modes.add_argument('--rebind-source-from', type=Path, help='preserve the prior fixture after exact cross-platform source requalification')
     parser.add_argument('--rebind-candidate', help='full candidate commit SHA for the source rebind')
     parser.add_argument('--rebind-receipt', type=Path, help='fresh receipt path for the source rebind')
     args = parser.parse_args()
+    if args.qualify_p51_from is not None:
+        if args.rebind_candidate or args.rebind_receipt is None:
+            parser.error('--qualify-p51-from requires --rebind-receipt and uses a fixed commit')
+        _qualify(args.capture_dir.resolve(), args.qualify_p51_from.resolve(), args.output,
+                 args.rebind_receipt, P51_COMMIT, fwu=False, p51=True)
+        return
     if args.qualify_fwu_from is not None:
         if args.rebind_candidate or args.rebind_receipt is None:
             parser.error('--qualify-fwu-from requires --rebind-receipt and uses a fixed commit')
