@@ -8,9 +8,11 @@ const Units := preload("res://render/overlays/units.gd")
 const FlightData := preload("res://render/overlays/flight_data.gd")
 const JETI_SIZE: Vector2 = Faces.MODELS.jeti_ds24_ii.size
 const RADIOLINK_SIZE: Vector2 = Faces.MODELS.radiolink_t16d.size
+const FLAP_GAUGE_SIZE := Vector2(180, 34)
 
 var gimbals: Control
 var footer: Label
+var flap_gauge: Control
 var mode := 2
 var radio_model := "jeti_ds24_ii"
 var active_texture: Texture2D
@@ -36,6 +38,8 @@ var _volts := NAN
 var _used := NAN
 var _fuel_ml := NAN
 var _flap_detent := -1
+var _flap_angle := NAN
+var _flap_target := NAN
 var _tag := ""
 var _lines := PackedStringArray()
 var _summary := ""
@@ -55,6 +59,10 @@ func _init() -> void:
 		_caps.append(cap)
 	_lcd = _canvas(_shell, "LCD", _draw_display)
 	_lamps = _canvas(_shell, "Lamps", _draw_lamps)
+	flap_gauge = _canvas(body, "FlapGauge", _draw_flap_gauge)
+	flap_gauge.custom_minimum_size = FLAP_GAUGE_SIZE
+	flap_gauge.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	flap_gauge.hide()
 	footer = text_label("", LABEL_SIZE, UiTheme.TEXT_2)
 	body.add_child(footer)
 	_configure_geometry()
@@ -208,7 +216,21 @@ func set_screen_sample(page: String, telemetry: Dictionary, system: String, read
 	if detent != _flap_detent:
 		_flap_detent = detent
 		_lcd.queue_redraw()
+	_sample_flap_gauge(equipment.get("flaps", {}) if not telemetry.is_empty() else {})
 	_format_display()
+
+
+## The surface the aircraft carries, not the switch: small flaps are a few pixels tall at flying distance. Aircraft
+## without flaps show no gauge.
+func _sample_flap_gauge(flaps: Dictionary) -> void:
+	var angle := _number(flaps, "angle_deg") if flaps.get("available", false) else NAN
+	var target := _number(flaps, "target_deg")
+	flap_gauge.visible = is_finite(angle)
+	if not flap_gauge.visible or (angle == _flap_angle and target == _flap_target):
+		return
+	_flap_angle = angle
+	_flap_target = target
+	flap_gauge.queue_redraw()
 
 
 static func _number(source: Dictionary, key: String) -> float:
@@ -343,6 +365,29 @@ func _draw_cap(canvas: Node2D) -> void:
 	else:
 		canvas.draw_circle(Vector2.ZERO, extent.x * 0.5, Color("b6c1c4"), true, -1.0, true)
 		canvas.draw_circle(Vector2.ZERO, extent.x * 0.3, _face.accent, true, -1.0, true)
+
+
+## A wing section seen from the left tip, nose to the left: the flap hinges down by its real angle and a thin line
+## marks where the switch is sending it.
+func _draw_flap_gauge() -> void:
+	if not is_finite(_flap_angle):
+		return
+	var hinge := Vector2(52, 9)
+	var wing := PackedVector2Array([Vector2(4, 10), Vector2(9, 5), Vector2(20, 3), Vector2(36, 4), hinge + Vector2(0, -3),
+		hinge + Vector2(0, 3), Vector2(20, 13), Vector2(8, 13)])
+	flap_gauge.draw_colored_polygon(wing, UiTheme.TEXT_2)
+	var chord := 30.0
+	if is_finite(_flap_target) and absf(_flap_target - _flap_angle) > 0.5:
+		flap_gauge.draw_line(hinge, hinge + Vector2.from_angle(deg_to_rad(_flap_target)) * chord, UiTheme.TEXT_2, 1.0, true)
+	flap_gauge.draw_set_transform(hinge, deg_to_rad(_flap_angle))
+	flap_gauge.draw_colored_polygon(PackedVector2Array([Vector2(1, -3), Vector2(chord, -0.5), Vector2(chord, 0.5), Vector2(1, 3)]),
+		_face.accent if _flap_angle > 0.5 else UiTheme.TEXT)
+	flap_gauge.draw_set_transform(Vector2.ZERO)
+	var font := ThemeDB.fallback_font
+	var left := 92.0
+	var width := FLAP_GAUGE_SIZE.x - left
+	flap_gauge.draw_string(font, Vector2(left, 13), tr("Flaps"), HORIZONTAL_ALIGNMENT_LEFT, width, 12, UiTheme.TEXT_2)
+	flap_gauge.draw_string(font, Vector2(left, 31), "%d°" % roundi(_flap_angle), HORIZONTAL_ALIGNMENT_LEFT, width, 17, UiTheme.TEXT)
 
 
 func _draw_lamps() -> void:
