@@ -229,7 +229,7 @@ A visible lamp has two parts: a **lens or halo** drawn by a shader, which lights
 
 **Lamps per mesh.** Mobile lights one mesh with at most 8 spots and 8 omnis, Compatibility with 16 of each. The engine counts every lamp whose bounding box touches the mesh's box and drops the weakest without a warning. A large mesh under many lamps therefore loses light. [ground_tiles.gd](../app/render/ground_tiles.gd) cuts the Club turf for this reason, except on High. [Evidence](research/dynamic-lighting/phase-1-2026-12-23.md#lamps-that-never-reached-the-ground-lgt-12)
 
-**When lamps are lit.** Each family has its own rule today ([LGT-58](plans/dynamic-lighting.md#e1--one-look-for-every-lamp)):
+**When lamps are lit.** Each family has its own rule today. One rule for all is [planned](plans/dynamic-lighting.md#when-a-lamp-comes-on) (LGT-58):
 
 | Lamps | On |
 | --- | --- |
@@ -237,9 +237,10 @@ A visible lamp has two parts: a **lens or halo** drawn by a shader, which lights
 | Helicopter | Fades in from 3° to −4°, or at 17:30 |
 | Field floods, clubhouse, campfire | Fade in from 3° to −4°, or as chosen in Conditions |
 | Race ground | At once when exposure passes 2.2 |
+| Race gates in a drone session | Brighter as the sun sinks from 6° to −0.8°. Set once, when the course is built |
 | Trucks | Beams and neon stay on until the driver turns them off. Daylight hides them |
 
-A dark storm by day turns no lamp on.
+A dark storm by day turns no lamp on, except on the race ground. Under Electrical Storm its lamps go on and off with the height of the sun, because exposure stays close to 2.2.
 
 **Everything that glows.** Night exposure is thousands of times higher than Day, so a fixed glow burns white. Choose one meaning for each glow:
 

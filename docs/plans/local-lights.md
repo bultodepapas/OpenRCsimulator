@@ -69,7 +69,7 @@ The [dynamic lighting plan](dynamic-lighting.md) owns scale and exposure. Lamp d
 
 ### Lens and halo limits to replace
 
-**LGT-12.** A lens is drawn by a shader with a limit on screen. Each family chose its own, so lamps differ by habit, not by power.
+**LGT-12.** A lens is drawn by a shader with a limit on screen. Each family chose its own, so lamps differ by habit, not by power. The [new rule](dynamic-lighting.md#lenses-as-strong-as-their-lamp) replaces them. [What each lens stands for today](../research/dynamic-lighting/night-lamps-2026-12-25.md#how-bright-a-lens-is-drawn)
 
 | Family | Limit on screen now |
 | --- | --- |
@@ -111,7 +111,7 @@ Set five increasing budgets per renderer from those costs. Admit powered lights 
 - **Tape.** Sample by arc length, normal and pattern; split at bends and colours. On High compare a native area light with the spot approximation ([limits](https://github.com/godotengine/godot/blob/cafc17a192acf67903910a68aeb3c076c0907a4b/doc/classes/AreaLight3D.xml)); no area light is used today.
 - **Creator imports.** A model without a registered customization companion needs a binding provider that pins source, scale and axes, host IDs, fitter revision and accepted layout, used in preview, save, reload and trial. Show unsupported deformation or an ambiguous seat in Workshop's support details. [Import contract](night-flight-lighting.md#performance-reuse-and-import-delivery) · [Preflight](../../app/workshop/creator/glb_preflight.gd)
 - **Player evidence.** Record the wingtip at noon with the kit absent, fitted and off, on, and removed again, through the real controls; then dusk under AUTO, night, and two independent copies. Verify Home, Workshop, trial, flight and reload.
-- **Distance.** Drive the unresolved halo from directional intensity: equal candela with different diameters must agree within 10% in the far field. An unpowered lamp gets no halo.
+- **Distance (LGT-56).** Drive the unresolved halo from directional intensity: equal candela with different diameters must agree within 10% in the far field. An unpowered lamp gets no halo.
 - **Factory apertures.** Verify Turbo Lumber's navigation and paired cowl beams under OFF and ALL with both kit choices: one light contribution per aperture.
 - **Helicopter and airship.** Test NAV, the armed beacon, and stopped and fast rotors. On the helicopter only the port and starboard lamps cast light: add the tail and the beacon. Cover the airship's inherited and preset profiles.
 - **Clear optics.** On Compatibility, Mobile and Forward+ orbit the lens against canopy glass and an opaque blocker with bloom off. Reject sorting flicker and any lens seen through the blocker.
@@ -130,7 +130,7 @@ Set five increasing budgets per renderer from those costs. Admit powered lights 
 - **Regional lights.** Façades and distant beacons have no local sources. Admit approachable ones by distance and fade each painted pool as its light gains power. A photographic panorama cannot be relit.
 - **Powered parked aircraft.** Placements are unpowered. For one ready-bay example, record equipment and power on the placement, export its aperture through the [baker](../../tools/scenery/bake_parked_aircraft.gd), use a small overlay and a pooled grant, and keep shared paint immutable. An energized copy must leave its neighbour's lenses dark.
 - **Shelter and flag in motion.** Require > 0.01 linear at wing and bench height, no spill above the roof and preserved spill through open sides. View both flag faces in wind, with another country texture, on pause, with reduced flashes and with field lights off.
-- **Overlap on shared ground.** Mobile allows eight spots and eight omnis per mesh, and Compatibility [16 of each](../LIGHTING.md#what-each-renderer-can-draw). Reserve landing, head and brake lights first.
+- **Overlap on shared ground.** Mobile allows eight spots and eight omnis per mesh, and Compatibility [16 of each](../LIGHTING.md#what-each-renderer-can-draw). Some lamps [take a place on turf they never light](dynamic-lighting.md#room-for-every-lamp-on-the-turf). Reserve landing, head and brake lights first.
 
 Physics records must stay identical with lights on and off. [Replay independence test](../../app/tests/test_lighting_flight_independence.gd)
 
