@@ -925,6 +925,7 @@ const MassInventory := preload("res://physics/mass_inventory.gd")
 const RotorCoupling = preload("res://physics/rotor_coupling.gd")
 const GroundStart := preload("res://physics/ground_start.gd")
 const Turbine := preload("res://physics/turbine.gd")
+const ReceiverGyro := preload("res://input/receiver_gyro.gd")
 const WashTransport := preload("res://physics/wash_transport.gd")
 const Dynamics := preload("res://physics/dynamics.gd")
 const Ground := preload("res://physics/ground_contact.gd")
@@ -1410,6 +1411,9 @@ var _external_before_mix := "simulator"
 var _external_before_brake: float = 0.0
 var _external_spawn_heading_rad := 0.0
 var _external_spawn_heading_set := false
+## Receiver gyro (input/receiver_gyro.gd) on aircraft that have one. Off here; the live scene switches it on.
+var gyro_enabled := false
+var _gyro := ReceiverGyro.new()
 ## Empty after a successful reset; otherwise the explicit reason the requested start was refused.
 var start_error: String = ""
 var _runway_field: Dictionary = {}
@@ -5464,6 +5468,10 @@ func set_throttle_hold(reason: String, active: bool) -> void:
 func _inputs() -> PackedFloat64Array:
 	_flap_mix_owner = _selected_flap_mix_owner()
 	var f := flown_commands()
+	# While a start is prepared, sim.state still holds the previous flight; its rates must not move the new servos.
+	if gyro_active() and not _reset_transaction_active and sim.state.size() >= RB.RATE + 3:
+		var rates := _gyro.washed(sim.tick, sim.dt(), sim.state[RB.RATE], sim.state[RB.RATE + 1], sim.state[RB.RATE + 2])
+		f = ReceiverGyro.damp(f, commands, rates[0], rates[1], rates[2], ReceiverGyro.GAINS[aircraft.model.id])
 	var values := PackedFloat64Array([f.roll, f.pitch, f.yaw, 0.0 if not throttle_holds.is_empty() else f.throttle])
 	if gear_is_retractable():
 		values.append(1.0 if _gear_requested_down else 0.0)
@@ -5471,6 +5479,15 @@ func _inputs() -> PackedFloat64Array:
 		values.append(_wheel_brake_demand)
 	if flaps_available(): values.append(_flap_requested)
 	return values
+
+
+func gyro_available() -> bool:
+	return aircraft.get("ok", false) and ReceiverGyro.available(str(aircraft.model.get("id", "")))
+
+
+## An external driver supplies final commands, so the gyro leaves them alone.
+func gyro_active() -> bool:
+	return gyro_enabled and not external_driver_enabled and gyro_available()
 
 
 func _selected_flap_mix_owner() -> String:

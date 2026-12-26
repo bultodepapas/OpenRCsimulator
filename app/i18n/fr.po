@@ -15836,3 +15836,12 @@ msgstr "Bouffées"
 
 msgid "Press %s in flight, or the smoke control of your radio or gamepad."
 msgstr "Appuyez sur %s en vol, ou utilisez la commande de fumée de votre radiocommande ou manette."
+
+msgid "Gyro: off"
+msgstr "Gyro : désactivé"
+
+msgid "Gyro: on"
+msgstr "Gyro : activé"
+
+msgid "Damps swings and gusts like the receiver gyro of the real airplane. It does not level the wings."
+msgstr "Amortit les oscillations et les rafales comme le gyro du récepteur du vrai modèle. Il ne remet pas les ailes à plat."
