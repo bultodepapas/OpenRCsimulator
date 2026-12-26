@@ -513,6 +513,7 @@ static func build(lights: Dictionary) -> Node3D:
 				mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, _render(float(p[0]), float(p[1]), fx.height)))
 			var node := MultiMeshInstance3D.new()
 			node.name = fx.id
+			node.set_meta("role", str(fx.get("role", "")))
 			node.multimesh = mm
 			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			node.extra_cull_margin = 16.0

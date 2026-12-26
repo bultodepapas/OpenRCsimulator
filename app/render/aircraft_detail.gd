@@ -18,6 +18,14 @@ const ENCLOSED := [
 	"ESC_Termo", "Receptor", "Cable_Rojo", "Cable_Negro", "Cable_Amarillo",
 	"Oro_Conector", "Goma_Pasacables_Servo", "Servo_Carcasa",
 ]
+## Small parts lying against the skin or inside a shape that already casts, by family. The shadow
+## passes repeat every one of these meshes, and their own shadow falls inside the airframe's.
+const FLUSH := {
+	"p51d-mustang-120": ["cowl_*", "carb_throat", "scoop_throat", "scoop_outlet", "hood_*", "cockpit_tub", "gunsight*",
+		"armour_plate", "tail_well", "tail_seals", "wheel_well_*", "*_fittings", "gun_port_*", "fuel_cap_*", "nav_light_*",
+		"landing_lamp_*", "root_fillet_*", "stab_fillet_*", "anti_glare", "exhaust_*", "pilot_kit", "pilot_neck",
+		"pilot_goggles", "tail_light", "*_tab*", "wheel_*_hub", "arm_*"],
+}
 static var _level := "balanced"
 
 
@@ -142,6 +150,16 @@ static func conceal_enclosed_shadows(root: Node3D) -> void:
 		if not mi.has_meta(INTERIOR) or mi.has_meta(INTERIOR_SHADOW): continue
 		mi.set_meta(INTERIOR_SHADOW, mi.cast_shadow)
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+## The same for an intact aircraft's flush parts. They stay visible at every distance.
+static func conceal_flush_shadows(root: Node3D) -> void:
+	var patterns: Array = FLUSH.get(root.get_meta("aircraft_id", ""), [])
+	if patterns.is_empty(): return
+	for mi: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
+		var part := String(mi.name)
+		if patterns.any(func(pattern: String) -> bool: return part.match(pattern)):
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 ## A separated wing exposes its ribs. The prepared copy keeps normal mesh LOD,

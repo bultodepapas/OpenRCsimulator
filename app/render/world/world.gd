@@ -23,6 +23,7 @@ const ViewportColor := preload("res://render/viewport_color.gd")
 const LandscapeOptions := preload("res://render/landscape_upgrade/options.gd")
 const SunGlare := preload("res://render/landscape_upgrade/sun_glare.gd")
 const AirfieldLighting := preload("res://render/landscape_upgrade/airfield_lighting.gd")
+const Dusk := preload("res://render/lighting/dusk.gd")
 const SceneryLayer := preload("res://scenery/scenery.gd")
 const SceneryLoader := preload("res://scenery/scenery_loader.gd")
 const StormBank := preload("res://render/weather/storm_bank.gd")
@@ -30,8 +31,6 @@ const Twilight := preload("res://render/world/twilight.gd")
 const NightEyes := preload("res://render/world/night_eyes.gd")
 const WaterMaterial := preload("res://render/lake/water_material.gd")
 
-## The club switches its field lights on at dusk (FW-31…34): sun below this elevation in time-of-day mode.
-const FIELD_LIGHTS_BELOW_SUN_DEG := 3.0
 ## Eye adaptation to what the camera looks at (FW-23): the exposure follows the light falling on the view target (the
 ## airplane) in log space, fast toward light and slow back to dark, on simulation time so pauses and replays hold it.
 ## Rates are game estimates (real dark adaptation takes minutes). A first call, a restart or a jump > MAX_STEP_S snaps.
@@ -56,9 +55,6 @@ static var _flood_meter: Array[Array] = [] # FieldLights.meter(_lights)
 static var _cloud_eye := Vector3.ZERO
 static var _adapt_clock := -1.0
 static var _adapt_log := 0.0
-## The night kit is fitted from dusk (FW-35): sun below this elevation in time-of-day mode.
-const NIGHT_KIT_BELOW_SUN_DEG := 6.0
-
 ## Stars are only built once the sun is this low (above it the exposure leaves them invisible; saves the draw).
 const STARS_BELOW_SUN_DEG := 2.0
 ## FW-61 time flows: the sky is re-evaluated every FLOW_STEP_SKY_S of sky time (at ×20, every 1.5 s of flight: the sun
@@ -1024,15 +1020,14 @@ static func _flow_tonemapper(start: Dictionary) -> String:
 static func _legacy_lights_enabled(sun_elevation_deg: float) -> bool:
 	if _night_profile == "off" or str(_night_options.field_activation) == "off":
 		return false
-	return str(_night_options.field_activation) == "on" or sun_elevation_deg < FIELD_LIGHTS_BELOW_SUN_DEG
+	return str(_night_options.field_activation) == "on" or Dusk.share("field", sun_elevation_deg) > 0.0
 
 
-## Fits the night-flying kit to an airplane's model root when the chosen hour needs it (FW-35). Call after measuring
+## Fits the night-flying kit to an airplane's model root when the light outside needs it (FW-35). Call after measuring
 ## the model (Shadow.model_extent) so the kit never changes the pilot-aid shadow. Returns the kit or null.
-static func dress_aircraft(root: Node3D, config: Dictionary = {}, snapshot: Dictionary = {}, clock_s: float = 0.0, prepared_layout: Dictionary = {}) -> Node3D:
+static func dress_aircraft(root: Node3D, snapshot: Dictionary = {}, prepared_layout: Dictionary = {}) -> Node3D:
 	var state := AircraftLightState.new()
-	state.update(aircraft_local_seconds(config, clock_s),
-		1.0 if aircraft_sun_elevation(snapshot) < NIGHT_KIT_BELOW_SUN_DEG else 0.0)
+	state.update(NAN, aircraft_lights_on(snapshot))
 	var kit := root.get_node_or_null("NightKit") as Node3D
 	if kit == null and state.active_mode != "off":
 		kit = AircraftLights.attach(root, prepared_layout)
@@ -1042,16 +1037,9 @@ static func dress_aircraft(root: Node3D, config: Dictionary = {}, snapshot: Dict
 	return kit
 
 
-## FW-35c: use the accepted fixed TOD selection, or the field world's civil clock.
-## Flow is sampled at the exact simulation time, independently of the 30-second sky cadence.
-## NAN means the legacy fixed sun has no civil clock; never substitute the OS clock.
-static func aircraft_local_seconds(config: Dictionary = {}, clock_s: float = 0.0) -> float:
-	if config.get("mode", "legacy") != "legacy":
-		return float(config.local_seconds)
-	if not _flow.is_empty():
-		return fposmod(float(_flow.when.hour) * 3600.0 + maxf(clock_s, 0.0) * float(_flow.time_scale), 86400.0)
-	var when: Dictionary = _live.get("when", {})
-	return fposmod(float(when.hour) * 3600.0, 86400.0) if not when.is_empty() else NAN
+## LGT-58: whether a vehicle's lights are on in Auto (0 or 1), by the light outside and never by the clock.
+static func aircraft_lights_on(snapshot: Dictionary = {}) -> float:
+	return Dusk.share("vehicle", aircraft_sun_elevation(snapshot))
 
 
 static func aircraft_sun_elevation(snapshot: Dictionary = {}) -> float:
@@ -1073,7 +1061,7 @@ static func view_exposure(target: Vector3, camera: Camera3D = null) -> float:
 		var light_gain := 1.0
 		if activation == "auto":
 			var elevation := float(Atmosphere.state.sun_elevation_deg)
-			light_gain = AirfieldLighting._night_factor({sun_elevation_deg = elevation}) if LandscapeOptions.enabled() else float(_legacy_lights_enabled(elevation))
+			light_gain = Dusk.share("field", elevation) if LandscapeOptions.enabled() else float(_legacy_lights_enabled(elevation))
 		if light_gain > 0.0: # extinguished floods light neither the target nor the ground
 			lamps = _flood_light(target)
 			for point: Vector3 in ground_in_view(camera):

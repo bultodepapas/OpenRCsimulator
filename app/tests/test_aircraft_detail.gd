@@ -90,5 +90,26 @@ func _run() -> void:
 		_expect(not jet_meshes.any(func(n: Node) -> bool: return n.has_meta(Detail.INTERIOR)),
 			"Extra-specific interior rules only apply to its reviewed assemblies")
 		jet_root.free()
+	_flush_shadows()
 	print("AIRCRAFT_DETAIL %d checks, %d failed; %d enclosed meshes" % [checks, failures, enclosed_count])
 	quit(1 if failures else 0)
+
+
+# The P-51's fittings leave the shadow passes in flight only, and nothing that shapes the silhouette goes with them.
+func _flush_shadows() -> void:
+	const OFF := GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for id: String in Detail.FLUSH:
+		var model := Builder.build(id)
+		var plane: Node3D = model.root
+		var parts := {}
+		for mi: MeshInstance3D in plane.find_children("*", "MeshInstance3D", true, false): parts[String(mi.name)] = mi
+		_expect(parts.values().all(func(mi: MeshInstance3D) -> bool: return mi.cast_shadow != OFF), id + " keeps every shadow in Home")
+		for pattern: String in Detail.FLUSH[id]:
+			_expect(parts.keys().any(func(part: String) -> bool: return part.match(pattern)), "%s has a part named %s" % [id, pattern])
+		Builder.prepare_flight_view(model)
+		var quiet := parts.values().filter(func(mi: MeshInstance3D) -> bool: return mi.cast_shadow == OFF)
+		_expect(quiet.size() > 40, "%s drops the shadow of its flush parts in flight: %d" % [id, quiet.size()])
+		for part: String in ["fuselage", "wing_left_root", "wing_right_tip", "stab", "aileron_left", "canopy_frame", "pilot_torso", "pilot_helmet", "scoop"]:
+			_expect(parts.has(part) and parts[part].cast_shadow != OFF, "%s still casts its %s" % [id, part])
+		_expect(quiet.all(func(mi: MeshInstance3D) -> bool: return mi.visible), id + " still draws them")
+		plane.free()

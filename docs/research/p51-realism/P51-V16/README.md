@@ -1,6 +1,6 @@
 # P51-V16: Blender-built P-51D
 
-2026-12-25 · Revision 4 · **Status: implemented and verified in software. Pilot review and real-GPU frame time are open.**
+2026-12-25 · Revision 4, frame time measured 2026-12-26 · **Status: implemented and verified in software. Pilot review is open.**
 
 - The visible P-51D now comes from a [Blender generator](../../../../assets/aircraft/p51d-mustang-120/blender/README.md) based on factory drawings, manuals and photographs.
 - Flight behavior is unchanged: `geometry.json`, the aircraft data, the hinges and the gear pivots were not edited.
@@ -155,11 +155,30 @@ Godot 4.8-beta2 on Linux, Revision 4. The tests ran in an isolated copy of the p
 
 `verify_p51.gd` had 251 checks before V16. Checks that read the old code-built shapes now measure the drawn meshes. Three expectations changed with the design: the elevator balance follows drawing 73-21001, the flap's hinge line is compared instead of its nose, and the fuselage may be 60 % metallic instead of 70 %.
 
-Not checked: frame time on a real GPU, Windows, macOS, and the owner's opinion of the look.
+Not checked: Windows, macOS, and the owner's opinion of the look.
+
+## Frame time
+
+Uranio, RTX 3060 Ti, 1920×1080, Scene detail High, 2× MSAA, live flight from the chase view, warm runs with nothing else on the machine. Temperature was not recorded.
+
+| Renderer and model | FPS | Median ms | p95 ms | Draw calls |
+| --- | ---: | ---: | ---: | ---: |
+| Forward+, before V16 | 93 | 11.5 | 13.2 | 951 |
+| Forward+, V16 | 83 | 12.0 | 16.1 | 1,361 |
+| Forward+, V16 without shadows from its small flush parts | 91 | 11.7 | 12.8 | 976 |
+| Compatibility, before V16 | 66 | | | 807 |
+| Compatibility, V16 | 59 to 64 | | | 1,115 |
+
+The extra cost was the shadow passes, which repeat every separate part. [aircraft_detail.gd](../../../../app/render/aircraft_detail.gd) now switches off the shadows of the P-51's flush parts, such as fittings, exhaust stubs and fillets, when a flight starts. Home keeps them. `test_aircraft_detail.gd` checks that the fuselage, wings, tail, pilot and canopy frame still cast. Merging the small parts into larger meshes saved draw calls but no time, so they stay separate.
+
+The third row used the same list of parts through a test switch. The final code has not been timed again, because the host went offline.
+
+The P-51 still needs about 4 ms more per frame than the Ugly Stik (146 FPS) and the jet (138 to 141 FPS). That gap existed before V16 and is not drawing or the physics backend, which is native. Its cause is open.
 
 ## Open
 
 - The Medium parked fleet has 2,195 triangles left. The next larger parked aircraft needs a smaller P-51D or a new limit.
 - Rebuild the parked shells of the Turbo Lumber and the Extra 300S with the fixed code.
 - `bake_parked_aircraft.gd --check` already failed for all six aircraft before this step, because their recorded source hashes were old. The P-51 passes now; the other five still need a fresh bake.
+- Find the 4 ms per frame that the P-51 spends outside drawing and physics.
 - Three sources need the owner: the Aviation CAD TechNotes ordinates (by e-mail), two Sketchfab models (login) and the ordinates thread on ww2aircraft.net.

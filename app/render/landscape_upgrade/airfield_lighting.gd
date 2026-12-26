@@ -11,6 +11,7 @@ const FieldLights := preload("res://render/world/field_lights.gd")
 const Exposure := preload("res://render/world/exposure.gd")
 const ClubFixtures := preload("res://render/landscape_upgrade/club_fixtures.gd")
 const LampTable := preload("res://render/lighting/lamp_table.gd")
+const Dusk := preload("res://render/lighting/dusk.gd")
 const ScenePolicy := preload("res://render/lighting/scene_light_policy.gd")
 const Occupancy := preload("res://render/lighting/scene_light_occupancy.gd")
 const Selector := preload("res://render/lighting/scene_light_selector.gd")
@@ -22,8 +23,6 @@ const HEAD_SCALE := 2.4
 const RUNWAY_MARKER_SHADER: Shader = preload("res://render/landscape_upgrade/runway_marker.gdshader")
 const RUNWAY_GROUND_SPILL_SHADER: Shader = preload("res://render/landscape_upgrade/runway_ground_spill.gdshader")
 
-const LIGHTS_ON_ELEVATION_DEG := 3.0
-const FULL_NIGHT_ELEVATION_DEG := -4.0
 ## Mean per runway flood, scene-linear after current view exposure; art-directed, not a lux claim. At night exposure this cap,
 ## not the floods' candela, sets how bright the floodlit field reads: 800 washed the whole field (owner review
 ## 2026-12-13), 400 keeps a lit runway with the field around it falling off.
@@ -32,7 +31,7 @@ const VERANDA_MAX_PAVILIONS := 2 # FW-92: pavilions that get the two veranda Omn
 const VERANDA_OMNI_RANGE_M := 8.0
 const WINDOW_SPILL_SHADER: Shader = RUNWAY_GROUND_SPILL_SHADER # FW-92: existing soft pool shader, reused unchanged; no TIME read.
 const WINDOW_SPILL_TINT := Color(1.0, 0.62, 0.34) # window_glow.gdshader warm_tint
-const WINDOW_SPILL_RADIANCE := 0.15 # painted spill; at night the display cap binds. Art-directed, not a lux claim.
+const WINDOW_SPILL_RADIANCE := 0.001 # about 100 lx on the slab before a lit window (estimate); at night the display cap binds.
 const WINDOW_SPILL_DISPLAY_CAP := 0.15 # scene-linear after exposure (shader scales alpha by 0.35); not a lux claim.
 const WINDOW_SPILL_Y_M := 0.015 # above the porch slab top (0.15 m) or the ground, like the runway pools
 const PORCH_SLAB_TOP_Y_M := 0.15 # Prefabs._pavilion slab
@@ -110,6 +109,7 @@ var _capture_budget_details := OS.get_cmdline_user_args().has("--capture")
 var _budget_marker_index := -1
 var _budget_damage := -1
 var _budget_powered := false
+var _budget_club_powered := false
 var manages_direct_lights := false
 var _grants: Dictionary = {}
 var _meter_source: Dictionary = {}
@@ -126,7 +126,8 @@ var _stake_lamp := LampTable.lamp("runway_stake")
 var _windsock_lamp := LampTable.lamp("windsock_flood")
 var _veranda_lamp := LampTable.lamp("veranda_lamp")
 var _pilot_station_lamp := LampTable.lamp("pilot_lamp")
-var _last_night_factor := -1.0
+var _last_night_factor := -1.0 # runway: stakes, floods, windsock, distant homes
+var _last_club_factor := -1.0 # clubhouse, shelters, pilot lantern (LGT-58: they come on earlier, and in a dark storm)
 var _last_exposure := -1.0
 var _sdr_local_gain := 1.0
 var _club_fixtures: ClubFixtures
@@ -135,6 +136,7 @@ var _poll_valid := false
 var _polled_material: ShaderMaterial
 var _polled_direction: Variant = null
 var _polled_disc: Variant = null
+var _polled_card := {}
 var _polled_exposure := -1.0
 
 
@@ -211,7 +213,7 @@ func update_marker_target(target: Variant) -> void:
 			if d < best_squared:
 				best_squared = d
 				nearest = i
-	if _refresh_budget(nearest, _last_night_factor > 0.0):
+	if _refresh_budget(nearest, _last_night_factor > 0.0, _last_club_factor > 0.0):
 		# Retire the previous marker before applying the newly admitted field subset.
 		_apply_marker(nearest, 0.0)
 		_last_night_factor = -1.0
@@ -247,7 +249,8 @@ func _exit_tree() -> void:
 	_budget_revision = -1
 
 
-func _refresh_budget(index: int, powered: bool) -> bool:
+## `powered`: the runway's lamps have power; `club_powered`: those of the buildings.
+func _refresh_budget(index: int, powered: bool, club_powered: bool) -> bool:
 	var requested := ScenePolicy.level > 0
 	if requested and _occupancy == null and is_inside_tree():
 		_occupancy = Occupancy.new()
@@ -257,7 +260,8 @@ func _refresh_budget(index: int, powered: bool) -> bool:
 		_occupancy = null
 	var view_changed := false
 	var frame := Engine.get_process_frames()
-	if _occupancy != null and powered and ScenePolicy.level >= 2 and (_last_view_check < 0 or frame - _last_view_check >= 12):
+	var any_powered := powered or club_powered
+	if _occupancy != null and any_powered and ScenePolicy.level >= 2 and (_last_view_check < 0 or frame - _last_view_check >= 12):
 		_last_view_check = frame
 		var facts := []
 		for camera in _occupancy.active_views():
@@ -272,7 +276,7 @@ func _refresh_budget(index: int, powered: bool) -> bool:
 	var damage := _club_fixtures.damage_revision if is_instance_valid(_club_fixtures) else -1
 	if not view_changed and _budget_revision == ScenePolicy.revision and (not requested or (
 			_peer_revision == peers and _budget_marker_index == index and _budget_damage == damage
-			and _budget_powered == powered and _rank_cell == _target_cell)):
+			and _budget_powered == powered and _budget_club_powered == club_powered and _rank_cell == _target_cell)):
 		return false
 	var was_managed := manages_direct_lights
 	_budget_revision = ScenePolicy.revision
@@ -280,6 +284,7 @@ func _refresh_budget(index: int, powered: bool) -> bool:
 	_peer_revision = peers
 	_budget_marker_index = index
 	_budget_powered = powered
+	_budget_club_powered = club_powered
 	_rank_cell = _target_cell
 	var next_grants := {}
 	manages_direct_lights = false
@@ -291,7 +296,7 @@ func _refresh_budget(index: int, powered: bool) -> bool:
 			point = to_global(point)
 			datum = global_position.y
 		var views: Array[Camera3D] = []
-		if powered: views = _occupancy.active_views()
+		if any_powered: views = _occupancy.active_views()
 		for binding: Dictionary in _spot_bindings:
 			groups.append({id = binding.id, importance = 2, minimum = 2, light = binding.node, costs = {"world/spot": 1}})
 		var marker_bounds := AABB()
@@ -304,18 +309,20 @@ func _refresh_budget(index: int, powered: bool) -> bool:
 			groups.append({id = marker, bounds = marker_bounds, importance = 1, minimum = 2, reservation = 3, costs = {"world/spot": 2}})
 		elif marker == "marker/edge":
 			groups.append({id = marker, bounds = marker_bounds, importance = 2, minimum = 2, target = true, costs = {"world/omni": 1}})
+		var runway_groups := groups.size()
 		if is_instance_valid(_pilot_lamp):
 			groups.append({id = "pilot", light = _pilot_lamp, importance = 2, minimum = 2, costs = {"world/omni": 1}})
 		for i in _omnis.size():
 			groups.append({id = "veranda/%d" % i, light = _omnis[i], importance = 3, minimum = 3, costs = {"world/omni": 1}})
 		if is_instance_valid(_club_fixtures):
 			_club_fixtures.append_budget_groups(groups)
-		for group: Dictionary in groups:
-			group.enabled = powered
+		for i in groups.size():
+			var group: Dictionary = groups[i]
+			group.enabled = powered if i < runway_groups else club_powered
 			group.incumbent = _grants.has(group.id)
 			# Keep every group for validation, receiver charges and denial receipts.
 			# Only eligible fixtures need a camera coverage estimate.
-			if powered and group.has("light") and group.get("minimum") is int and group.minimum <= ScenePolicy.level:
+			if group.enabled and group.has("light") and group.get("minimum") is int and group.minimum <= ScenePolicy.level:
 				_occupancy.rank_light(group, point, datum, views)
 		var envelope := ScenePolicy.field_limits(_occupancy.counts)
 		if envelope.paired > 0:
@@ -450,35 +457,39 @@ func _threshold_face(label: String, tint: Color) -> SpotLight3D:
 
 
 ## Applies a snapshot with sun_elevation_deg, or with sun_dir/disc_dir and optional sun_disc.
-## Interpolates continuously from 3° sun elevation to −4°; geometry stays visible throughout daylight.
+## In Auto each lamp follows the light outside (render/lighting/dusk.gd); geometry stays visible throughout daylight.
 func apply_lighting(snapshot: Dictionary) -> void:
 	# Explicit snapshots/profile changes must be superseded by the next sky poll.
 	_poll_valid = false
 	_last_snapshot = snapshot.duplicate()
-	var night_factor := _night_factor(snapshot)
+	var elevation := _sun_elevation(snapshot)
+	var factor := Dusk.share("field", elevation)
 	# Regional homes/obstruction lights are independent of the club's light switch.
 	if is_instance_valid(_regional):
-		_regional.apply_night(night_factor)
-	var factor := 0.0
-	if _profile != "off" and _activation != "off":
-		factor = 1.0 if _activation == "on" else night_factor
+		_regional.apply_night(factor)
+	var club_factor := Dusk.share("building", elevation)
+	if _profile == "off" or _activation != "auto":
+		factor = 1.0 if _profile != "off" and _activation == "on" else 0.0
+		club_factor = factor
 	var exposure := _current_exposure()
-	if _refresh_budget(_selected_marker, factor > 0.0):
+	if _refresh_budget(_selected_marker, factor > 0.0, club_factor > 0.0):
 		_last_night_factor = -1.0
 	# In full daylight, exposure and sun direction do not change any fixture output.
 	# Keep the snapshot current for later manual/profile changes, then avoid replaying the zero state.
-	if factor == 0.0 and _last_night_factor == 0.0:
+	if factor == 0.0 and _last_night_factor == 0.0 and club_factor == 0.0 and _last_club_factor == 0.0:
 		_last_exposure = exposure
 		return
-	if is_equal_approx(factor, _last_night_factor) and is_equal_approx(exposure, _last_exposure):
+	if is_equal_approx(factor, _last_night_factor) and is_equal_approx(club_factor, _last_club_factor) \
+			and is_equal_approx(exposure, _last_exposure):
 		return
 	_last_night_factor = factor
+	_last_club_factor = club_factor
 	_last_exposure = exposure
 	set_meta("night_factor", factor)
 	if _selected_marker >= 0:
 		_apply_marker(_selected_marker if factor > 0.0 else -1, _marker_fade if factor > 0.0 else 0.0)
 	if is_instance_valid(_club_fixtures):
-		_club_fixtures.set_power(factor, exposure, _sdr_local_gain)
+		_club_fixtures.set_power(club_factor, exposure, _sdr_local_gain)
 	# Zero-energy lights still select local-light shader variants on
 	# Compatibility as they enter and leave the camera frustum. Keep the
 	# fixture meshes visible and remove only unpowered light sources.
@@ -502,28 +513,28 @@ func apply_lighting(snapshot: Dictionary) -> void:
 				material.set_shader_parameter("night_factor", factor)
 			else:
 				material.set_shader_parameter("radiance", minf(float(binding.radiance) * _sdr_local_gain,
-					float(binding.display_cap) / exposure) * factor)
+					float(binding.display_cap) / exposure) * (club_factor if binding.pilot else factor))
 	for i in _omnis.size():
 		var omni := _omnis[i]
 		if is_instance_valid(omni):
-			omni.visible = factor > 0.0 and (not manages_direct_lights or _grants.has("veranda/%d" % i))
-			omni.light_energy = _veranda_lamp.energy(exposure, _sdr_local_gain) * factor if omni.visible else 0.0
+			omni.visible = club_factor > 0.0 and (not manages_direct_lights or _grants.has("veranda/%d" % i))
+			omni.light_energy = _veranda_lamp.energy(exposure, _sdr_local_gain) * club_factor if omni.visible else 0.0
 	if is_instance_valid(_pilot_lamp):
-		_pilot_lamp.light_energy = _pilot_station_lamp.energy(exposure, _sdr_local_gain) * factor
-		_pilot_lamp.visible = (not manages_direct_lights or _grants.has("pilot")) and factor > 0.0
+		_pilot_lamp.light_energy = _pilot_station_lamp.energy(exposure, _sdr_local_gain) * club_factor
+		_pilot_lamp.visible = (not manages_direct_lights or _grants.has("pilot")) and club_factor > 0.0
 	for material: ShaderMaterial in _window_materials:
 		if is_instance_valid(material):
-			material.set_shader_parameter("night_glow", factor)
+			material.set_shader_parameter("night_glow", club_factor)
 	if is_instance_valid(_ground_spill_material):
 		_ground_spill_material.set_shader_parameter("night_factor", factor)
 	if is_instance_valid(_ground_spill_node):
 		_ground_spill_node.visible = factor > 0.0 and not _real_stake_lamps
 	for material: ShaderMaterial in _spill_materials:
 		if is_instance_valid(material):
-			material.set_shader_parameter("night_factor", factor)
+			material.set_shader_parameter("night_factor", club_factor)
 	for node: MultiMeshInstance3D in _spill_nodes:
 		if is_instance_valid(node):
-			node.visible = factor > 0.0
+			node.visible = club_factor > 0.0
 
 
 func edge_color() -> Color:
@@ -594,7 +605,7 @@ func _update_from_environment() -> void:
 	var exposure := _current_exposure()
 	var damage_changed := _occupancy != null and is_instance_valid(_club_fixtures) and _budget_damage != _club_fixtures.damage_revision
 	if not damage_changed and (_occupancy == null or not _occupancy.exact_pairing) and (_occupancy == null or _occupancy.revision == _peer_revision) and _budget_revision == ScenePolicy.revision and _poll_valid and material == _polled_material and direction_value == _polled_direction \
-			and sun_disc == _polled_disc and exposure == _polled_exposure:
+			and sun_disc == _polled_disc and exposure == _polled_exposure and is_same(_polled_card, Dusk.card()):
 		return
 	if direction_value is Vector3:
 		var direction: Vector3 = (direction_value as Vector3).normalized()
@@ -606,6 +617,7 @@ func _update_from_environment() -> void:
 	_polled_direction = direction_value
 	_polled_disc = sun_disc
 	_polled_exposure = exposure
+	_polled_card = Dusk.card()
 
 
 func _bind_field_lights(field_lights_node: Node3D) -> void:
@@ -661,7 +673,7 @@ func _bind_field_lights(field_lights_node: Node3D) -> void:
 				_sprite_bindings.append({"material": material,
 					"radiance": float(material.get_meta("lu03_base_radiance")),
 					"display_cap": maxf(float(material.get_shader_parameter("display_cap")), 0.0),
-					"marker_row": marker_row, "head": _head_directions.get(str(candidate.name), {})})
+					"marker_row": marker_row, "pilot": str(candidate.get_meta("role", "")) == "pilot_station", "head": _head_directions.get(str(candidate.name), {})})
 	# Share the exposure limit proportionally. Equal caps erase the throw compensation at night.
 	var runway_energy := 0.0
 	var runway_count := 0
@@ -1122,7 +1134,7 @@ func _add_veranda_omnis(parent: Node3D) -> void:
 		_omnis.append(omni)
 
 
-static func _night_factor(snapshot: Dictionary) -> float:
+static func _sun_elevation(snapshot: Dictionary) -> float:
 	var sun_disc: Variant = snapshot.get("sun_disc", 1.0)
 	var elevation := 45.0
 	if snapshot.get("sun_elevation_deg") is float or snapshot.get("sun_elevation_deg") is int:
@@ -1135,9 +1147,8 @@ static func _night_factor(snapshot: Dictionary) -> float:
 			direction = snapshot.sun_dir
 			elevation = rad_to_deg(asin(clampf((direction as Vector3).normalized().y, -1.0, 1.0)))
 		elif (sun_disc is float or sun_disc is int) and float(sun_disc) <= 0.0:
-			return 1.0 # Without a solar direction, the existing sky's moon-dominant state is the night fallback.
-	var t := clampf((LIGHTS_ON_ELEVATION_DEG - elevation) / (LIGHTS_ON_ELEVATION_DEG - FULL_NIGHT_ELEVATION_DEG), 0.0, 1.0)
-	return t * t * (3.0 - 2.0 * t)
+			return -90.0 # Without a solar direction, the existing sky's moon-dominant state is the night fallback.
+	return elevation
 
 
 static func _render(north: float, east: float, up: float) -> Vector3:

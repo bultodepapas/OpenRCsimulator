@@ -170,21 +170,18 @@ func _verify_mode_dispatch(flight: TestFlight) -> void:
 	_check("reset forces reconciliation even when AUTO remains ALL",
 		flight._aircraft_lights.selection == "auto" and kit.visible and rig.mode_calls == before + 1)
 
-	# Keep a high sun so this exercises the civil 17:30 threshold itself.
-	var saved_seconds: float = flight.lighting_config.local_seconds
+	# LGT-58: at 20:00 with a high sun the lights are off; they follow the light outside, not the clock.
 	var saved_elevation: float = flight._lighting.solar.elevation_deg
 	flight._lighting.solar.elevation_deg = 30.0
-	flight.lighting_config.local_seconds = 62999.0
 	before = rig.mode_calls
 	flight._process(0.01)
 	var day_off := not kit.visible and flight._aircraft_lights.gain == 0.0 and rig.mode_calls == before + 1
 	flight._process(0.01)
-	flight.lighting_config.local_seconds = 63000.0
+	flight._lighting.solar.elevation_deg = 5.5
 	flight._process(0.01)
 	var evening_on := kit.visible and flight._aircraft_lights.gain == 1.0 and rig.mode_calls == before + 2
 	flight._process(0.01)
 	_check("AUTO frame path changes once at the evening threshold", day_off and evening_on and rig.mode_calls == before + 2)
-	flight.lighting_config.local_seconds = saved_seconds
 	flight._lighting.solar.elevation_deg = saved_elevation
 
 	rig.set_mode("off", 0.0)

@@ -26,6 +26,7 @@ const ShaderClock := preload("res://render/shader_clock.gd")
 
 const ScenePolicy := preload("res://render/lighting/scene_light_policy.gd")
 const LampTable := preload("res://render/lighting/lamp_table.gd")
+const LightingPolicy := preload("res://render/lighting/lighting_policy.gd")
 const Frames = preload("res://render/frames.gd")
 const Track = preload("res://sim/race/track.gd")
 const GateShader = preload("res://vehicles/multirotor/race_gate.gdshader")
@@ -800,7 +801,7 @@ func update(delta: float, race: Dictionary = {}, clock_s := NAN) -> void:
 
 
 ## Start light bar from the race telemetry: off; red lamps filling during the countdown; green for the first 1.5 s of
-## the race; yellow on the last lap; blinking white once finished. Instance colours change only when the state does.
+## the race; yellow on the last lap; blinking white once finished (steady with Reduced flashes). Instance colours change only when the state does.
 func _update_lamps(race: Dictionary) -> void:
 	if lamps == null:
 		return
@@ -820,7 +821,7 @@ func _update_lamps(race: Dictionary) -> void:
 				lit = LAMPS_PER_SIDE
 				colour = LAMP_YELLOW
 		"FINISHED":
-			lit = LAMPS_PER_SIDE if floori(_visual_clock * 4.0) % 2 == 0 else 0
+			lit = LAMPS_PER_SIDE if LightingPolicy.reduced_flashes or floori(_visual_clock * 4.0) % 2 == 0 else 0
 			colour = Color(1, 1, 1)
 	var allow_spill := ScenePolicy.admits_detail(3)
 	if lit == _lamp_lit and colour == _lamp_colour and _lamp_comp == exposure_comp and _start_spill_allowed == allow_spill:

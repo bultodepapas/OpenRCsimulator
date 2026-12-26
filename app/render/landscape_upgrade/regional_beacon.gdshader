@@ -4,6 +4,7 @@ render_mode unshaded, blend_add, depth_draw_never, cull_disabled, fog_disabled, 
 #include "res://render/world/engine_srgb.gdshaderinc"
 global uniform float world_exposure;
 global uniform float sim_clock;
+global uniform bool aircraft_reduced_flashes;
 uniform float night_factor = 0.0;
 varying vec3 tint;
 varying float gain;
@@ -19,7 +20,8 @@ void vertex() {
 	gain = INSTANCE_CUSTOM.g * (1.0 - smoothstep(INSTANCE_CUSTOM.a * 0.65, INSTANCE_CUSTOM.a, distance_m));
 	if (INSTANCE_CUSTOM.r > 0.5) {
 		float phase = mod(sim_clock, 2.0);
-		gain *= 1.0 - smoothstep(0.35, 0.55, phase);
+		// Reduced flashes: a steady light with the mean of the cycle.
+		gain *= aircraft_reduced_flashes ? 0.225 : 1.0 - smoothstep(0.35, 0.55, phase);
 	}
 	if (INSTANCE_CUSTOM.b > 0.5) {
 		vec3 world = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;

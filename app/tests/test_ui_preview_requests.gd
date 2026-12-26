@@ -202,6 +202,14 @@ func _test_pending_paint(ui: RefCounted) -> void:
 			await ui.wait_until(func() -> bool: return not scene.presentation_pending)
 			_check("failed night fit keeps daylight and the pending try-on", scene.airplane.root == factory
 				and scene.lighting_config.local_seconds == 13 * 3600 and scene.preview_pending and ready.is_empty())
+		light.local_seconds = 13 * 3600
+		scene.refresh_presentation(light, scene.night_options, preload("res://environment/sky_appearance_config.gd").for_preset("electrical_storm"))
+		started = await ui.wait_until(func() -> bool: return worker.busy())
+		_check("a dark storm by day requests a fit too, before its sky is shown", started
+			and scene.sky_config.preset != "electrical_storm")
+		if started:
+			worker.complete({})
+			await ui.wait_until(func() -> bool: return not scene.presentation_pending)
 		resources.callbacks[-1].call(true)
 		await ui.wait_until(func() -> bool: return is_instance_valid(scene._preview_candidate))
 		var candidate: Node3D = scene._preview_candidate

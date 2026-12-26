@@ -10,6 +10,7 @@ const RaceVenue := preload("res://scenery/race_venue.gd")
 const CourseVisual := preload("res://vehicles/multirotor/race_course_visual.gd")
 const Exposure := preload("res://render/world/exposure.gd")
 const LampTable := preload("res://render/lighting/lamp_table.gd")
+const Dusk := preload("res://render/lighting/dusk.gd")
 const ScenePolicy := preload("res://render/lighting/scene_light_policy.gd")
 const ShaderClock := preload("res://render/shader_clock.gd")
 const GrassMask := preload("res://render/landscape_upgrade/scenery_grass_mask.gd")
@@ -23,7 +24,7 @@ const GROUND_LIFT_M := 0.012
 const PUCK_SPACING_M := 2.5
 ## Beyond this distance a gate number is a few pixels; each number is a draw.
 const NUMBER_RANGE_M := 70.0
-## Exposure above which the lamps start (light.gdshaderinc venue_night leaves zero at 10^0.35).
+## Exposure above which the light of the lamps shows on the ground (light.gdshaderinc venue_night leaves zero at 10^0.35).
 const NIGHT_EXPOSURE := 2.2
 const GATES_MAX := 16 # light.gdshaderinc
 ## The gate lamp reaches an aircraft this close (m). Nearer than the lamp's own pool distance the long LED frame stops
@@ -42,7 +43,7 @@ const PLAIN := {
 	"ORANGE": [Color(0.95, 0.38, 0.08), 0.6, 0.0], "WOOD": [Color(0.55, 0.42, 0.28), 0.8, 0.0],
 	"RUBBER": [Color(0.13, 0.13, 0.13), 0.9, 0.0],
 }
-## Emitting material -> [linear colour, on-screen level by day (below zero: glowing fabric), at night].
+## Emitting material -> [linear colour, on-screen level switched off (below zero: glowing fabric), switched on].
 const EMITTERS := {
 	"LED": [Color(0.45, 0.85, 1.0), 0.75, 1.3], "LAMP": [Color(1.0, 0.93, 0.80), 0.55, 2.2],
 	"GLOW_A": [Color(0.93, 0.10, 0.40), -0.42, 0.85], "GLOW_B": [Color(0.10, 0.28, 0.98), -0.42, 0.85],
@@ -51,7 +52,10 @@ const EMITTERS := {
 static var _prop_surfaces := {}
 
 var course_visual: RefCounted
-var _night_nodes: Array[GeometryInstance3D] = []
+var _pools: GeometryInstance3D
+var _sprites: GeometryInstance3D
+var _lamps: Array[ShaderMaterial] = [] # the ground's own lamps, as against the gates of a course
+var _lamps_on := -1.0
 ## The course whose gates stand on the ground: this view's own, or the one the FPV quad draws.
 var _lighting: RefCounted
 var _lit: Array[ShaderMaterial] = []
@@ -208,10 +212,15 @@ func _process(_delta: float) -> void:
 	_update_spill()
 
 
+## The crew switches the lamps on when it gets dark or a storm hides the light (LGT-58).
 func _apply_night() -> void:
-	var night := Exposure.last > NIGHT_EXPOSURE
-	for node: GeometryInstance3D in _night_nodes:
-		node.visible = night
+	var share := Dusk.share("building", Dusk.sun_elevation_in(get_world_3d().environment if is_inside_tree() else null, 45.0))
+	if share != _lamps_on:
+		_lamps_on = share
+		for material: ShaderMaterial in _lamps:
+			material.set_shader_parameter("lamps_on", share)
+	_sprites.visible = share > 0.0
+	_pools.visible = Exposure.last > NIGHT_EXPOSURE
 
 
 func _build_gates(course: Dictionary) -> void:
@@ -273,7 +282,7 @@ func _build_ground(pad: Dictionary) -> void:
 	glow.render_priority = -1
 	var pools := _add("GroundLight", plane, glow)
 	pools.position = centre
-	_night_nodes.append(pools)
+	_pools = pools
 
 
 ## [{material, arrays}] of a prop's mesh, read once per process.
@@ -302,7 +311,9 @@ func _build_props(venue: Dictionary) -> void:
 			if not batches.has(group):
 				batches[group] = _empty_arrays()
 			_append(batches[group], surface.arrays, at, group, id, fposmod(float(prop.north_m) * 0.37 + float(prop.east_m) * 0.61, 1.0))
-	var materials := {"Solids": _material("solid"), "Emitters": _material("emitter"), "Cloth": _material("cloth"),
+	var emitters := _material("emitter")
+	_lamps.append(emitters)
+	var materials := {"Solids": _material("solid"), "Emitters": emitters, "Cloth": _material("cloth"),
 		"NET": _material("net"), "SCREEN": _material("panel", {picture = load(ASSETS + "course-map.png"), day_level = 0.75, night_level = 0.7}),
 		"BANNER": _material("panel", {picture = load(ASSETS + "arch-banner.png"), night_level = 0.45})}
 	for group: String in batches:
@@ -399,6 +410,7 @@ func _build_lights(venue: Dictionary) -> void:
 	node.name = "LightSprites"
 	node.multimesh = sprites
 	node.material_override = _material("sprite")
+	_lamps.append(node.material_override)
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(node)
-	_night_nodes.append(node)
+	_sprites = node

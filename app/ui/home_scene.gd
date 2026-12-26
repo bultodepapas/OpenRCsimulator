@@ -702,8 +702,7 @@ func refresh_aircraft_lighting() -> void:
 	if airplane.is_empty() or airplane.has("vehicle"): return # UI-39: aircraft navigation kits only
 	var kit: Node3D = airplane.root.get_node_or_null("HelicopterNightKit")
 	if kit != null:
-		kit.update_visual(HeliNightLights.sun_elevation(_lighting, Atmosphere.state), World.Exposure.last, {}, 0.0, 0.0, false,
-			World.aircraft_local_seconds(lighting_config, CLOCK))
+		kit.update_visual(HeliNightLights.sun_elevation(_lighting, Atmosphere.state), World.Exposure.last)
 	else:
 		var geometry: Dictionary = _preview_geometry[_shown_key]
 		var layout: Dictionary = geometry.get("light_layout", geometry.get("prepared_light_layout", {}))
@@ -723,7 +722,7 @@ func refresh_aircraft_lighting() -> void:
 					if cached.get("light_layout_key", "") == layout_key:
 						layout = cached.get("light_layout", {})
 						break
-		kit = World.dress_aircraft(airplane.root, lighting_config, _lighting, CLOCK, layout)
+		kit = World.dress_aircraft(airplane.root, _lighting, layout)
 		if kit != null and kit != _navigation_kit and _inspection_model == airplane.root.get_instance_id():
 			Magnifier.tag(kit)
 		_navigation_kit = kit
@@ -1311,19 +1310,14 @@ func _prepare_light_layout(model: Node3D, current: Callable) -> Dictionary:
 
 ## Evaluate the target policy without publishing any global atmosphere/flow.
 func _needs_night_layout(config: Dictionary, conditions: Dictionary) -> bool:
-	var light := World.AircraftLightState.new()
-	var local_seconds := NAN
 	var elevation := 45.0
 	if config.get("mode", "legacy") != "legacy":
-		local_seconds = float(config.local_seconds)
 		elevation = float(TimeOfDayLighting.snapshot(config).solar.elevation_deg)
 	elif bool(conditions.get("time_of_day", false)):
 		var when: Dictionary = World.MoonConfig.apply_phase(conditions.when, World.MoonConfig.resolve())
 		when.hour = float(when.hour) + CLOCK * float(conditions.get("time_scale", 0.0)) / 3600.0
-		local_seconds = fposmod(float(when.hour) * 3600.0, 86400.0)
 		elevation = float(World.Ephemeris.sky(when).sun.elevation_deg)
-	light.update(local_seconds, 1.0 if elevation < World.NIGHT_KIT_BELOW_SUN_DEG else 0.0)
-	return light.active_mode != "off"
+	return World.Dusk.share("vehicle", elevation) > 0.0
 
 
 func can_refresh_presentation(field_path: String, landscape_id: String) -> bool:
@@ -1352,7 +1346,10 @@ func _presentation_needs_layout() -> bool:
 	if airplane.is_empty() or airplane.has("vehicle") or Catalog.is_rotorcraft(str(airplane.get("aircraft_id", ""))): return false
 	if airplane.root.get_node_or_null("NightKit") != null: return false
 	var geometry: Dictionary = _preview_geometry[_shown_key]
-	return not geometry.has("prepared_light_layout") and not geometry.has("light_layout") and _needs_night_layout(_pending_presentation.config, _pending_presentation.conditions)
+	if geometry.has("prepared_light_layout") or geometry.has("light_layout"): return false
+	# The chosen card decides, not the one still in the sky: a storm by day lights the aircraft too.
+	return World.Atmosphere.under_card(_pending_presentation.sky,
+		_needs_night_layout.bind(_pending_presentation.config, _pending_presentation.conditions))
 
 
 func _apply_pending_presentation(generation: int) -> void:

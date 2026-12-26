@@ -1,5 +1,5 @@
-// DR-42: LED tubes, flood lenses and lit pylons. COLOR.rgb = light colour (linear); UV2 = on-screen level by day and at
-// night. A pylon (UV2.x below zero marks fabric) glows from within: bright low down, dark along its sewn gores.
+// DR-42: LED tubes, flood lenses and lit pylons. COLOR.rgb = light colour (linear); UV2 = on-screen level switched off
+// and switched on. A pylon (UV2.x below zero marks fabric) glows from within: bright low down, dark along its sewn gores.
 shader_type spatial;
 render_mode unshaded, shadows_disabled;
 #include "res://render/race_venue/light.gdshaderinc"
@@ -12,7 +12,7 @@ void vertex() {
 
 void fragment() {
 	bool fabric = UV2.x < 0.0;
-	float level = mix(abs(UV2.x), UV2.y, venue_night());
+	float level = mix(abs(UV2.x), UV2.y, lamps_on);
 	vec3 colour = COLOR.rgb;
 	vec3 reflected = vec3(0.0);
 	float rim = abs(dot(normalize(NORMAL), normalize(VIEW)));

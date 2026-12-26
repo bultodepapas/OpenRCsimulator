@@ -15,7 +15,7 @@ Each family asks a different question, and only one of them asks how dark it is.
 | Airplane, airship, toys | Sun below 6°, or 17:30 local time | 17,400 lx, or full sun in summer | Off |
 | Helicopter | Sun from 3° down to −4°, or 17:30 | 8,500 to 95 lx | Off |
 | Field, clubhouse, campfire | Sun from 3° down to −4° | 8,500 to 95 lx | Off |
-| Drone race gates | Sun from 6° down to −0.8°, asked **once**, when the course is built | They never follow an evening that passes | Off |
+| Drone race gates | Always on. They get stronger on screen as exposure rises, every frame (corrected on 26 December: the question about the sun, asked once when the course is built, only sets the first frame) | From exposure 1 to 1,000 | Weak |
 | Race ground | Exposure above 2.2 | About 8,500 lx | **On and off with the sun's height:** exposure is 2.23 at 60°, 2.13 at 45°, 2.24 at 20° |
 | Trucks | Until the driver switches them off | – | On |
 

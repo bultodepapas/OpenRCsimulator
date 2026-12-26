@@ -199,14 +199,14 @@ func _run() -> void:
 		and omnis.all(func(node: OmniLight3D) -> bool: return node.light_energy == 0.0)
 		and is_zero_approx(float(flood_material.get_shader_parameter("radiance")))
 		and not spill.visible)
-	sky_shader.set_shader_parameter("disc_dir", Vector3(0.0, sin(deg_to_rad(-0.5)), -cos(deg_to_rad(-0.5))))
+	sky_shader.set_shader_parameter("disc_dir", Vector3(0.0, sin(deg_to_rad(-1.0)), -cos(deg_to_rad(-1.0))))
 	helper.call("_update_from_environment")
 	_check("sun-disc fade uses a continuous solar-elevation transition",
 		float(helper.get_meta("night_factor")) > 0.45 and float(helper.get_meta("night_factor")) < 0.55,
 		str(helper.get_meta("night_factor")))
-	var dusk_factor := float(helper.get_meta("night_factor"))
-	var dusk_expected_omni := AirfieldLighting.LampTable.lamp("veranda_lamp").energy(day_exposure) * dusk_factor
-	_check("first nonzero dusk factor applies the latest daytime exposure",
+	# LGT-58: the clubhouse is lit well before the runway.
+	var dusk_expected_omni := AirfieldLighting.LampTable.lamp("veranda_lamp").energy(day_exposure)
+	_check("the first light after dark applies the latest daytime exposure",
 		absf(omnis[0].light_energy - dusk_expected_omni) < 1e-9)
 	sky_shader.set_shader_parameter("disc_cloud_occlusion", true)
 	sky_shader.set_shader_parameter("disc_dir", Vector3(0.0, sin(deg_to_rad(30.0)), -cos(deg_to_rad(30.0))))
@@ -277,7 +277,15 @@ func _run() -> void:
 	_check("auto restores daylight gating", helper.set_activation("auto")
 		and is_zero_approx(float(helper.get_meta("night_factor"))))
 
-	helper.apply_lighting({"sun_elevation_deg": -0.5})
+	helper.apply_lighting({"sun_elevation_deg": 3.0})
+	_check("with the sun at 3 degrees the buildings are lit and the runway is not",
+		is_zero_approx(float(helper.get_meta("night_factor"))) and omnis.all(func(light: OmniLight3D) -> bool: return light.light_energy > 0.0)
+		and pilot_lamp.light_energy > 0.0 and spill_batches.all(func(n: MultiMeshInstance3D) -> bool: return n.visible)
+		and existing_spots.all(func(s: SpotLight3D) -> bool: return not s.visible))
+	helper.apply_lighting({"sun_elevation_deg": 6.0})
+	var veranda_share: float = omnis[0].light_energy / AirfieldLighting.LampTable.lamp("veranda_lamp").energy(day_env.tonemap_exposure)
+	_check("the clubhouse lamps fade in", veranda_share > 0.1 and veranda_share < 0.6, str(veranda_share))
+	helper.apply_lighting({"sun_elevation_deg": -1.0})
 	var transition := float(helper.get_meta("night_factor"))
 	_check("dusk changes continuously through the transition", transition > 0.45 and transition < 0.55, str(transition))
 	helper.apply_lighting({"sun_elevation_deg": -8.0})
@@ -316,7 +324,7 @@ func _run() -> void:
 			runway_spots_visible = runway_spots_visible and spot.light_energy >= original_spot_energies[existing_spots.find(spot)] * 0.999
 	_check("all five existing spot contributions use their high-exposure caps", spots_capped)
 	_check("runway flood spots keep their rated output under the night display budget", runway_spots_visible)
-	helper.apply_lighting({"sun_elevation_deg": -0.5})
+	helper.apply_lighting({"sun_elevation_deg": -1.0})
 	var spot_transition := true
 	var spot_factor := float(helper.get_meta("night_factor"))
 	for i in existing_spots.size():
@@ -328,7 +336,7 @@ func _run() -> void:
 	helper.apply_lighting({"sun_disc": 0.0, "sun_dir": Vector3.UP})
 	_check("moon as dominant world light still means night", is_equal_approx(float(helper.get_meta("night_factor")), 1.0))
 	helper.apply_lighting({"sun_disc": 0.0,
-		"disc_dir": Vector3(0.0, sin(deg_to_rad(-0.5)), -cos(deg_to_rad(-0.5)))})
+		"disc_dir": Vector3(0.0, sin(deg_to_rad(-1.0)), -cos(deg_to_rad(-1.0)))})
 	_check("sun-disc fade snapshot still transitions continuously from the solar direction",
 		float(helper.get_meta("night_factor")) > 0.45 and float(helper.get_meta("night_factor")) < 0.55)
 	helper.apply_lighting({"disc_cloud_occlusion": true, "disc_dir": Vector3(0.0, sin(deg_to_rad(30.0)), -cos(deg_to_rad(30.0)))})

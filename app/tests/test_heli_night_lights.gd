@@ -26,8 +26,12 @@ func run() -> void:
  var kit: Node3D=Lights.attach(model)
  check("kit attaches once to this aircraft",kit!=null and Lights.attach(model)==kit and kit.get_parent()==model.root)
  check("default auto has no daylight contribution",kit.mode=="auto" and not kit.visible and kit.active_mode=="off")
- check("twilight monotone endpoints",Lights.night_factor(3)==0 and Lights.night_factor(-4)==1 and Lights.night_factor(0)<Lights.night_factor(-1))
- check("invalid solar value remains dark",Lights.night_factor(NAN)==0)
+ kit.update_visual(8.0,.6)
+ var by_day: bool=kit.visible
+ kit.update_visual(5.0,.6)
+ check("the lights switch at once when it gets gloomy, like an airplane's",not by_day and kit.visible and kit.light_state.gain==1.0)
+ kit.update_visual(NAN,.6)
+ check("invalid solar value remains dark",not kit.visible)
  check("fixed TOD uses geometric elevation, not the clamped sun",Lights.sun_elevation({solar={elevation_deg=-20},sun_elevation_deg=.05})==-20)
  check("legacy world elevation remains live",Lights.sun_elevation({}, {sun_elevation_deg=-8})==-8)
  var state: Dictionary={omega_rad_s=167.0,tail_omega_rad_s=778.0,a1=.02,b1=-.03}
@@ -79,7 +83,7 @@ func run() -> void:
  check("pause and repeated presentation hold phase",is_equal_approx(main.current_phase_rad,expected_phase))
  check("presentation never changes input telemetry or aircraft body pose",state==original_state and model.root.transform==original_pose)
  kit.update_visual(-.5,2000,state,1.2,2.4)
- check("dusk fades both capped body lights and rotor",is_equal_approx(main.gain,.5) and is_equal_approx(kit._optics[0].material.get_shader_parameter("display_cap"),.325))
+ check("dusk lights the body and the rotor in full",is_equal_approx(main.gain,1.0) and is_equal_approx(kit._optics[0].material.get_shader_parameter("display_cap"),.65))
  check("unknown mode is rejected",not kit.set_mode("broken") and kit.mode=="auto")
  var flight: Node=Flight.new()
  # controller_action requires an active session even though this light action does not use it.
@@ -103,7 +107,7 @@ func run() -> void:
  check("mode cycle returns to automatic daylight off",kit.mode=="auto" and not kit.visible)
  var tail: Node3D=kit.get_node("TailBladeLeds")
  check("hidden LED traces hold their last lit uniforms",is_equal_approx(main.current_phase_rad,expected_phase)
-  and is_equal_approx(main.gain,.5) and is_equal_approx(tail.gain,.5))
+  and main.gain==1.0 and tail.gain==1.0)
  var mount: Node3D=model.main_rotor_mount
  var before_tilt:=mount.transform
  mount.rotate_x(.14)
@@ -177,11 +181,7 @@ func _check_optic_gain_updates() -> void:
  var nav: ShaderMaterial=kit.get_node("nav_port").mesh.material
  check("first daylight update initializes body uniforms to zero",nav.get_shader_parameter("radiance")==0.0 and nav.get_shader_parameter("display_cap")==0.0)
  kit.update_visual(-.5,.6)
- var dusk: float=Lights.night_factor(-.5)
- check("dusk updates both body intensity limits",nav.get_shader_parameter("radiance")==1.2*dusk and nav.get_shader_parameter("display_cap")==.65*dusk)
- kit.update_visual(-.5000000001,.6)
- var close_dusk: float=Lights.night_factor(-.5000000001)
- check("sub-epsilon dusk change still reaches the material",close_dusk!=dusk and nav.get_shader_parameter("radiance")==1.2*close_dusk)
+ check("dusk restores both body intensity limits",nav.get_shader_parameter("radiance")==1.2 and nav.get_shader_parameter("display_cap")==.65)
  kit.set_mode("all"); kit.update_visual(-20,.6,{},0,0,true)
  kit.set_mode("nav"); kit.update_visual(-20,2000,{},0,0,false)
  check("unchanged gain preserves mode, exposure and arming updates",kit.get_node("nav_port").visible and not kit.get_node("skid_port").visible and not kit._beacon.visible and kit._landing.light_energy<.001 and nav.get_shader_parameter("radiance")==1.2)
@@ -190,7 +190,7 @@ func _check_optic_gain_updates() -> void:
  kit._add_strip("late_strip",PackedVector3Array([Vector3.ZERO,Vector3.RIGHT]),Color.WHITE,Vector3.UP)
  kit.update_visual(-.5,.6)
  var strip: ShaderMaterial=kit.get_node("late_strip").mesh.surface_get_material(0)
- check("late optics receive the unchanged dusk gain",late.mesh.material.get_shader_parameter("radiance")==1.2*dusk and strip.get_shader_parameter("radiance")==Lights.STRIP_RADIANCE*dusk)
+ check("late optics receive the unchanged dusk gain",late.mesh.material.get_shader_parameter("radiance")==1.2 and strip.get_shader_parameter("radiance")==Lights.STRIP_RADIANCE)
  kit.update_visual(NAN,.6)
  check("invalid sun clears previously illuminated body materials",not kit.visible and nav.get_shader_parameter("radiance")==0.0)
  body.free()

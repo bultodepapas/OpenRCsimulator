@@ -206,7 +206,7 @@ func _initialize() -> void:
 		and is_zero_approx(float(threshold_material.get_shader_parameter("radiance")))
 		and is_zero_approx(float(edge_material.get_shader_parameter("night_factor")))
 		and is_zero_approx(float(threshold_material.get_shader_parameter("night_factor"))))
-	helper.apply_lighting({"sun_elevation_deg": -0.5})
+	helper.apply_lighting({"sun_elevation_deg": -1.0})
 	var dusk_factor := float(helper.get_meta("night_factor"))
 	_check("dusk fades both rows continuously", dusk_factor > 0.45 and dusk_factor < 0.55
 		and float(edge_material.get_shader_parameter("radiance")) > 0.0

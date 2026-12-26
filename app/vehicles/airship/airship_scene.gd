@@ -162,9 +162,10 @@ func prepare_activity() -> void:
 			startup_error = "Blimp presentation refused: " + "; ".join(painted.get("errors", PackedStringArray()))
 			_disable()
 			return
+	if enable_world:
+		Atmosphere.configure_appearance(sky_config) # before the lights, which follow the sky card
 	_configure_lights()
 	if enable_world:
-		Atmosphere.configure_appearance(sky_config)
 		if startup_checkpoint.is_valid():
 			var world := await World.build_staged(self, field, _build_field_staged, {}, _lighting, night_options, startup_checkpoint)
 			if world.get("cancelled", false):
@@ -984,7 +985,7 @@ func _configure_lights() -> void:
 	if visual == null or not visual.has_method("configure_lighting"):
 		return
 	var result: Dictionary = visual.configure_lighting(workshop_trial.get("presentation_profile", {}).get("lighting", {}),
-		{lighting_config = lighting_config, lighting_snapshot = _lighting, rig_parent = self})
+		{lighting_snapshot = _lighting, rig_parent = self})
 	if not result.get("ok", true):
 		push_warning("Blimp lighting: " + "; ".join(result.get("errors", PackedStringArray())))
 

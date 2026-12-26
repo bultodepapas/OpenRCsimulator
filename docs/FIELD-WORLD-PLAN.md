@@ -18,7 +18,7 @@ The Home choice **Northern winter noon** (`--time_of_day=winter_noon`) lights th
 
 ## Night field and campfire
 
-Aircraft controls, the 17:30 local default, manual override lifecycle and reusable bindings are defined in the [aircraft lighting standard](AIRCRAFT-LIGHTING.md) (FW-35c).
+Aircraft controls, manual override lifecycle and reusable bindings are defined in the [aircraft lighting standard](AIRCRAFT-LIGHTING.md) (FW-35c). [When lamps come on](LIGHTING.md#local-lights) is one rule for the whole field.
 
 Sky, time and aircraft lighting apply to both selectable landscapes. Field-light fixtures and the campfire belong to Club field; Green paradise has neither. [Landscape selection and authoring](LANDSCAPES.md).
 

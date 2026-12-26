@@ -1,6 +1,54 @@
 {
   "format": "openrc-lamps v1",
   "notes": "Light output of every lamp that can light the scene. app/render/lighting/lamp_table.gd reads it; docs/LIGHTING.md explains how to add one.",
+  "groups_notes": "When lamps come on by themselves: natural light on level ground, lx. app/render/lighting/dusk.gd reads it.",
+  "groups": {
+    "vehicle": {
+      "label": "Aircraft, helicopter, airship and toy lights in Auto",
+      "starts_below": {
+        "value": 17400,
+        "unit": "lx",
+        "kind": "derived",
+        "source": "The light of a clear evening with the sun at 6 degrees, the height that FW-35 chose for the night kit."
+      },
+      "full_below": {
+        "value": 17400,
+        "unit": "lx",
+        "kind": "derived",
+        "source": "The same level: a pilot flicks a switch, so these lamps do not fade in."
+      }
+    },
+    "building": {
+      "label": "Clubhouse, shelters, pilot lantern and race ground",
+      "starts_below": {
+        "value": 20000,
+        "unit": "lx",
+        "kind": "estimated",
+        "source": "People switch the lights on when it gets gloomy. A clear evening with the sun near 7 degrees; a closed overcast day has 37,000 lx."
+      },
+      "full_below": {
+        "value": 14000,
+        "unit": "lx",
+        "kind": "estimated",
+        "source": "A clear evening with the sun near 5 degrees. A thunderstorm at midday has 13,000 lx, so the lights are on."
+      }
+    },
+    "field": {
+      "label": "Runway stakes, floodlights, windsock, beacons, campfire and distant homes",
+      "starts_below": {
+        "value": 3000,
+        "unit": "lx",
+        "kind": "estimated",
+        "source": "A clear evening just after the sun touches the horizon: the fade starts early so that it does not look like a switch."
+      },
+      "full_below": {
+        "value": 400,
+        "unit": "lx",
+        "kind": "derived",
+        "source": "FAA AC 150/5340-30G: an airfield photocell switches on at 35 foot-candles (377 lx) and off at 58 (624 lx)."
+      }
+    }
+  },
   "lamps": {
     "club_work_light": {
       "label": "Shelter work light",

@@ -247,17 +247,37 @@ static func prepare_appearance(selection: Dictionary, mean_wind_ned: Array = [0.
 static func commit_appearance(prepared: Dictionary) -> void:
 	_appearance_selection = prepared.config
 	_appearance_profile = prepared.profile
-	_appearance = prepared.appearance
-	_appearance_enabled = not bool(_appearance.legacy)
-	_deck_arrays = SkyAppearance.shader_arrays(_appearance.cloud_layers, [], float(_appearance.cloud_cover),
-		float(_appearance.cloud_density)) if _appearance_enabled else {}
-	_deck_through = SkyLight.through(_deck_arrays) if _appearance_enabled else 1.0
+	_use_card(prepared.appearance)
 	_cloud_transport = prepared.transport
 	_last_cloud_sim_time = prepared.time
 	_invalidate_cloud_derived_cache()
 	_set_cloud_phase(_display_phase(prepared.time))
 	if prepared.time == 0.0:
 		_set_cloud_offset(Vector2.ZERO)
+
+
+static func _use_card(appearance: Dictionary) -> void:
+	_appearance = appearance
+	_appearance_enabled = not bool(_appearance.legacy)
+	_deck_arrays = SkyAppearance.shader_arrays(_appearance.cloud_layers, [], float(_appearance.cloud_cover),
+		float(_appearance.cloud_density)) if _appearance_enabled else {}
+	_deck_through = SkyLight.through(_deck_arrays) if _appearance_enabled else 1.0
+
+
+## LGT-58: what `question` answers under another sky card, for a menu that prepares a choice. The sky in use stays.
+static func under_card(selection: Dictionary, question: Callable) -> Variant:
+	var checked: Dictionary = SkyConfig.validate(selection)
+	var asked: Dictionary = SkyAppearance.resolve(checked.profile, checked.config) if checked.ok else {}
+	if asked.is_empty():
+		return question.call()
+	var used := [_appearance, _appearance_enabled, _deck_arrays, _deck_through]
+	_use_card(asked)
+	var answer: Variant = question.call()
+	_appearance = used[0]
+	_appearance_enabled = used[1]
+	_deck_arrays = used[2]
+	_deck_through = used[3]
+	return answer
 
 
 ## LGT-13: light under the selected sky card relative to the same hour without one: the sun or moon on level ground, the

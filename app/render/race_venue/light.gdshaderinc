@@ -7,7 +7,9 @@ uniform sampler2D fixture_light : hint_default_black, filter_linear, repeat_disa
 uniform vec4 region = vec4(26.0, -84.0, 66.0, 62.0); // render x and z of the north-west corner, size (m)
 const float FIXTURE_LEVEL = 1.5;
 
-// 0 by day, 1 on a dark night: when the crew switches the lamps on.
+uniform float lamps_on = 0.0; // 1 when the crew has switched the lamps on (render/lighting/dusk.gd, group "building")
+
+// How much the light of the lamps counts beside the light of the hour: 0 by day, 1 on a dark night.
 float venue_night() {
 	return smoothstep(0.35, 1.6, log(max(world_exposure, 1.0e-3)) / log(10.0));
 }

@@ -4,6 +4,7 @@ extends Node3D
 const ShaderClock := preload("res://render/shader_clock.gd")
 const ScenePolicy := preload("res://render/lighting/scene_light_policy.gd")
 const LampTable := preload("res://render/lighting/lamp_table.gd")
+const Dusk := preload("res://render/lighting/dusk.gd")
 const BASE_SCENE: PackedScene = preload("res://assets/landscape/night-lighting/campfire-pit.glb")
 const SPILL_SHADER: Shader = preload("res://render/world/campfire_spill.gdshader")
 const FUEL_SHADER: Shader = preload("res://render/world/campfire_fuel.gdshader")
@@ -23,8 +24,6 @@ const FLICKER_MIN := 1.0 - FLICKER_AMPLITUDE - FLICKER_DIP_DEPTH
 const FLICKER_MAX := 1.0 + FLICKER_AMPLITUDE
 const OMNI_COLOR_DIM := Color("#ff8040") # dimmer flame, redder
 const OMNI_COLOR_BRIGHT := Color("#ffa166")
-const LIGHTS_ON_ELEVATION_DEG := 3.0
-const FULL_NIGHT_ELEVATION_DEG := -4.0
 
 var _scaled_visuals: Node3D
 var _particles: MultiMeshInstance3D
@@ -264,18 +263,4 @@ func _current_exposure() -> float:
 
 
 func _dusk_factor() -> float:
-	if _environment == null or _environment.sky == null:
-		return 1.0
-	var material := _environment.sky.sky_material as ShaderMaterial
-	if material == null:
-		return 1.0
-	var direction_value: Variant = material.get_shader_parameter("disc_dir")
-	if not direction_value is Vector3:
-		direction_value = material.get_shader_parameter("sun_dir")
-	if not direction_value is Vector3:
-		return 1.0
-	var direction: Vector3 = (direction_value as Vector3).normalized()
-	var elevation_deg := rad_to_deg(asin(clampf(direction.y, -1.0, 1.0)))
-	var transition := clampf((LIGHTS_ON_ELEVATION_DEG - elevation_deg) /
-		(LIGHTS_ON_ELEVATION_DEG - FULL_NIGHT_ELEVATION_DEG), 0.0, 1.0)
-	return transition * transition * (3.0 - 2.0 * transition)
+	return Dusk.share("field", Dusk.sun_elevation_in(_environment, -90.0))

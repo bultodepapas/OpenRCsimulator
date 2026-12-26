@@ -7,9 +7,9 @@ Step prefix: **LGT**. Owner: Field World with Visual Quality. The [roadmap](../.
 - **How it works today:** [lighting guide](../LIGHTING.md)
 - **Evidence:** [audit](../research/dynamic-lighting/audit-2026-12-22.md) · [repairs](../research/dynamic-lighting/phase-0-2026-12-22.md) · [lamp scale](../research/dynamic-lighting/phase-1-2026-12-23.md) · [exposure](../research/dynamic-lighting/exposure-2026-12-23.md) · [every hour and sky, before Phase A](../research/dynamic-lighting/review-2026-12-23.md) · [Phase A](../research/dynamic-lighting/phase-a-2026-12-23.md) · [Phase B](../research/dynamic-lighting/phase-b-2026-12-24.md) · [the new default](../research/dynamic-lighting/natural-light-default-2026-12-25.md) · [Phase C](../research/dynamic-lighting/phase-c-2026-12-25.md) · [Phase D](../research/dynamic-lighting/phase-d-2026-12-25.md) · [lamps before Phase E](../research/dynamic-lighting/night-lamps-2026-12-25.md)
 
-**Status.** The [foundation](#foundation--delivered) and [Phases A to D](#phases-at-a-glance) are in the game. Natural light is the default on every renderer since 25 December 2026, by the owner's decision. `OPENRC_NATURAL_LIGHT=off` brings the old light back for one release. Phases E and F are open. **No pilot has reviewed the new light.** Values marked *proposed* are starting points to test.
+**Status.** The [foundation](#foundation--delivered) and [Phases A to D](#phases-at-a-glance) are in the game. Natural light is the default on every renderer since 25 December 2026, by the owner's decision. `OPENRC_NATURAL_LIGHT=off` brings the old light back for one release. Phase E has begun: lamps come on by [one rule](#when-a-lamp-comes-on). Phase F is open. **No pilot has reviewed the new light.** Values marked *proposed* are starting points to test.
 
-**Next:** a pilot's view of bank, dark aircraft, mist, the glowing wing and [night vision](#c3--night-eyes), then [Phase E](#phase-e--night-and-lamps), planned in nine deliveries. The first one is [when a lamp comes on](#order-of-delivery).
+**Next:** a pilot's view of bank, dark aircraft, mist, the glowing wing and [night vision](#c3--night-eyes), then [Phase E](#phase-e--night-and-lamps), planned in nine [deliveries](#order-of-delivery). The first is in the game; the second is [lenses as strong as their lamp](#lenses-as-strong-as-their-lamp).
 
 ## Where we stand
 
@@ -24,7 +24,7 @@ Step prefix: **LGT**. Owner: Field World with Visual Quality. The [roadmap](../.
 | Night eyes | Colours fade under moon and stars on High and Mobile, and lamps keep theirs | Standard shows full colour at night |
 | Contact | Sun shadows and a soft patch under vehicles on every renderer. Pit shelters shade their floor, and a tree has one shadow. Ambient occlusion on High | Cars, drones and helicopters still use a drawn shadow in ShadowCore ([S11b](shadows.md#delivery-order)) |
 | Surfaces | A low sun shines through the Stik's wing and through leaves. Highlights of a distant aircraft are calm | Film on other covered models. Thin trims of parked cars sparkle at a low sun |
-| Lamps | One table in candela and one limit for pools of light | A landing light of 700 cd is drawn like a navigation lamp of 10 cd. Families come on by six different rules. Most sessions lack the runway's real lamps ([evidence](../research/dynamic-lighting/night-lamps-2026-12-25.md)) |
+| Lamps | One table in candela, one limit for pools of light, and [one rule](../LIGHTING.md#when-lamps-are-lit) for when each group comes on | A landing light of 700 cd is drawn like a navigation lamp of 10 cd. Most sessions lack the runway's real lamps ([evidence](../research/dynamic-lighting/night-lamps-2026-12-25.md)) |
 
 ### By hour and sky
 
@@ -59,8 +59,8 @@ The owner can change them; note the reason here.
 | D7 | ACES until the sun is 6° below the horizon, AgX after it | [Compared on the new light](../research/dynamic-lighting/phase-b-2026-12-24.md#tone-curve-and-golden-hour): AgX greys the day, ACES loses the night sky |
 | D8 | Per-frame work goes in native C++; data files hold the values | Project rule |
 | D9 | Every sky card must look right at every hour | The default start draws a random card |
-| D10 | *Proposed.* Lamps in Auto follow the light on the ground, not the clock. This ends the rule that lights an aircraft at 17:30 in full sun | It is one rule for every place and season. The pilot's switch always wins |
-| D11 | *Proposed.* In a dark storm by day, vehicles, buildings and the race ground light up. The runway stays dark | A pilot switches those on when it is gloomy. A [real photocell](../research/dynamic-lighting/night-lamps-2026-12-25.md#when-lamps-come-on) on a runway waits for 400 lx, and the storm has 13,000 |
+| D10 | Lamps in Auto follow the light on the ground, not the clock. This ended the rule that lit an aircraft at 17:30 in full sun | It is one rule for every place and season. The pilot's switch always wins |
+| D11 | In a dark storm by day, vehicles, buildings and the race ground light up. The runway stays dark | A pilot switches those on when it is gloomy. A [real photocell](../research/dynamic-lighting/night-lamps-2026-12-25.md#when-lamps-come-on) on a runway waits for 400 lx, and the storm has 13,000 |
 | D12 | *Proposed.* Green Paradise gets portable stakes and a pilot lantern, but no floods and no beacon | It is open country. Dark is part of the place |
 | D13 | *Proposed.* Drones get a white bar in front and a red one behind, on in Auto | At night a drone looks the same from every side |
 
@@ -73,7 +73,7 @@ The owner can change them; note the reason here.
 | [B · Believable daylight](#phase-b--believable-daylight) **(delivered, pilot review open)** | Deep shadows, shaped aircraft, real overcast | B1 sky light · B2 clouds · B3 final look | – | Medium |
 | [C · Air and golden hours](#phase-c--air-and-golden-hours) **(delivered, pilot review open)** | Blue distance, sunsets and dawns worth a flight | C1 distance · C2 low sun · C3 night eyes | B1 | Large |
 | [D · Contact and surfaces](#phase-d--contact-and-surfaces) **(delivered, pilot review open)** | Vehicles sit on the ground; paint and film react to light | D1 shadows · D2 highlights and film | B1 | Medium |
-| [E · Night and lamps](#phase-e--night-and-lamps) **(planned)** | Lamps come on together, look as strong as they are, and light the world around them in every session | E1 one look · E2 one budget · E3 real spill · E4 every vehicle and place | – | Large |
+| [E · Night and lamps](#phase-e--night-and-lamps) **(in progress, 1 of 9)** | Lamps come on together, look as strong as they are, and light the world around them in every session | E1 one look · E2 one budget · E3 real spill · E4 every vehicle and place | – | Large |
 | [F · Spectacle](#phase-f--spectacle) | Sunbreaks, storm light, wet runways, HDR | – | B, C, E | Large |
 
 ¹ Small: a few files, one owner. Medium: several owners. Large: a new subsystem. Planning estimates.
@@ -242,7 +242,7 @@ Each row ships alone and leaves the game better than before.
 
 | | Delivery | Steps | The player sees |
 | --- | --- | --- | --- |
-| 1 | [When a lamp comes on](#when-a-lamp-comes-on) | LGT-58 | An evening that lights up in a sensible order, and lamps in a dark storm |
+| 1 | [When a lamp comes on](#when-a-lamp-comes-on) **(delivered)** | LGT-58 | An evening that lights up in a sensible order, and lamps in a dark storm |
 | 2 | [Lenses as strong as their lamp](#lenses-as-strong-as-their-lamp) | LGT-12, LGT-56 | A landing light that dazzles, and lamps that shrink with distance |
 | 3 | [Room for every lamp on the turf](#room-for-every-lamp-on-the-turf) | Rest of LGT-12 | Red and green stakes at the threshold on a Mac |
 | 4 | [Night in every session](#e4--every-vehicle-and-place) | LGT-59, sessions | The same lit runway for helicopter, drone, airship and truck |
@@ -257,7 +257,7 @@ Each row ships alone and leaves the game better than before.
 **Pinned files.** Two groups are tied to other data by hash, so gather their edits:
 
 - Seventeen lighting files [belong to the aircraft packages](../../app/render/presentation_sources.gd). Only delivery 2 changes them, and regenerates the packages once.
-- [main.gd](../../app/main.gd) belongs to the companion pilots. Delivery 1 changes the three places that compare the sun with 6°, and renews the [behaviour pin](../research/ai-companions/AFC-02-R6/README.md) once. Delivery 4 leaves the file alone.
+- [main.gd](../../app/main.gd) and [app_root.gd](../../app/app_root.gd) belong to the companion pilots. Delivery 1 changed both and renewed the [behaviour pin](../research/ai-companions/AFC-02-R6/README.md). Delivery 4 leaves them alone.
 
 ### E1 · One look for every lamp
 
@@ -265,25 +265,9 @@ Each row ships alone and leaves the game better than before.
 
 #### When a lamp comes on (LGT-58)
 
-Six rules become one: **how much natural light falls on level ground**, in lx. The exposure meter already calculates it. It contains no lamps, flashes or passing clouds, so lamps cannot switch themselves off, and a replay repeats it exactly.
+Delivered. Six rules became one: **how much natural light falls on level ground**, in lx. [The table of groups and how it works](../LIGHTING.md#when-lamps-are-lit) · [Results, pictures and what was not checked](../research/dynamic-lighting/phase-e1-2026-12-26.md)
 
-| Group | On | Clear evening | Electrical storm by day |
-| --- | --- | --- | --- |
-| Aircraft, helicopter, airship and toys, in Auto | At once below 17,000 lx | Sun at 6°, as today | On |
-| Clubhouse, shelters, pilot lantern, race ground and gates | Fade from 20,000 to 14,000 lx | Sun from 7° to 5° | On |
-| Runway stakes, floods, windsock, REIL, beacon, campfire, distant homes | Fade from 3,000 to 400 lx | Sun from 0.7° to −2.4° | Off |
-| Trucks | The driver's switch, as today | – | – |
-
-- **Where.** `World` answers one question, "how far on is this group?", from the light that the meter in [sky_state.gd](../../app/render/world/sky_state.gd) already uses. The groups go in [lamps.json](../../app/data/lighting/lamps.json) with kind and source.
-- **Who asks.** [airfield_lighting.gd](../../app/render/landscape_upgrade/airfield_lighting.gd), the [campfire](../../app/render/world/campfire.gd), the [race ground](../../app/render/race_venue/race_venue_view.gd), the [drone scene](../../app/vehicles/multirotor/multirotor_scene.gd), airplane, helicopter, airship, toys and Home. The first two read the sun from the sky material today.
-- **Two groups in one file.** `airfield_lighting.gd` drives floods, windows, veranda and lantern with a single factor, and stops early when it is zero. It needs two. Otherwise a daytime storm, with the clubhouse on and the floods off, is skipped.
-- **Choices not applied yet.** Home and the pause menu fit the lamp kit ahead of time, for an hour and a sky card that are not drawn yet. They cannot ask the current sky. Let them fit the kit for any heavy card too: a kit that stays dark does no harm.
-- **Clock rule.** `World.aircraft_local_seconds()`, Home and the pause menu's draft stop sending the civil time, which ends the 17:30 rule. The unused code in `aircraft_light_state.gd` goes with delivery 2.
-- **Same rule for the eye.** Exposure counts the floods. It must use the floods' own fade, or the picture brightens before the lamps do.
-- **Also here.** Race gates follow a passing evening: today they ask once, when the course is built. Reduced flashes also covers the regional beacon and the race bar.
-- **Trap.** A flight without a chosen time has no sky state. Fixed Day must keep its lamps off, and the old night presets must keep theirs on.
-
-**Done when** a test runs nine cards from 60° to −18° and finds that each group comes on once and never flickers, that the pilot's switch wins in every case, and that Fixed Day has not changed. It runs with the new and the old natural light, whose lx values differ. Pictures: one Evening flight, and noon under Electrical Storm.
+Met: [test_dusk.gd](../../app/tests/test_dusk.gd) follows nine sky cards from 60° to −18°, with the new and the old natural light. Each group comes on once and never goes back, the pilot's switch wins, and lamps stay off by day under every card but Electrical Storm. **Open:** a pilot's view of an evening.
 
 <a id="lenses-as-strong-as-their-lamp"></a>
 

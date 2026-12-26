@@ -2270,7 +2270,7 @@ func _present_toys(fraction: float, dt: float) -> void:
 		_toy_crash_clock_s = 0.0
 	elif session.holds.is_empty():
 		_toy_crash_clock_s += maxf(0.0, dt)
-	_toy_drop.present(fraction, 1.0 if World.aircraft_sun_elevation(_lighting) < World.NIGHT_KIT_BELOW_SUN_DEG else 0.0,
+	_toy_drop.present(fraction, World.aircraft_lights_on(_lighting),
 		World.Exposure.last, _failure_overlays_visible and session.crash.is_empty(), _toy_crash_clock_s)
 
 
@@ -2757,9 +2757,7 @@ func _update_aircraft_lights(clock_s: float = -1.0, force_rgb := true, prepared_
 		return
 	if clock_s < 0.0:
 		clock_s = session.sim.time() if session != null else 0.0
-	var elevation := World.aircraft_sun_elevation(_lighting)
-	if _aircraft_lights.update(World.aircraft_local_seconds(lighting_config, clock_s),
-			1.0 if elevation < World.NIGHT_KIT_BELOW_SUN_DEG else 0.0):
+	if _aircraft_lights.update(NAN, World.aircraft_lights_on(_lighting)):
 		_aircraft_lights_hud_dirty = true
 	var distance := _camera.global_position.distance_to(_airplane.root.global_position) if is_instance_valid(_camera) else 0.0
 	if is_instance_valid(_rgb_lighting):
@@ -3313,20 +3311,18 @@ func apply_lighting_config(raw: Variant) -> Dictionary:
 	return {ok = true, changed = true, errors = []}
 
 
-## Only the first switch to a lit stock kit requires a mesh fit. Predict it without
-## changing the accepted clock or the pilot's manual light selection.
-func paused_light_fit_target(raw: Dictionary) -> Node3D:
+## Only the first switch to a lit stock kit requires a mesh fit. Predict it for a drafted hour and sky without
+## changing the accepted ones or the pilot's manual light selection.
+func paused_light_fit_target(raw: Dictionary, sky: Dictionary) -> Node3D:
 	if is_instance_valid(_night_kit) or is_instance_valid(_rgb_lighting) or _airplane.is_empty() \
-			or _aircraft_lights.selection == "off" or raw == lighting_config:
+			or _aircraft_lights.selection == "off" or (raw == lighting_config and sky == sky_config):
 		return null
 	var checked: Dictionary = LightingConfig.validate(raw)
-	if not checked.ok or checked.config.mode == "legacy":
+	if not checked.ok:
 		return null
-	var elevation := World.aircraft_sun_elevation(TimeOfDayLighting.snapshot(checked.config))
 	var lights := World.AircraftLightState.new()
-	lights.configure_evening(_aircraft_lights.evening_on_seconds)
 	lights.set_mode(_aircraft_lights.selection)
-	lights.update(float(checked.config.local_seconds), 1.0 if elevation < World.NIGHT_KIT_BELOW_SUN_DEG else 0.0)
+	lights.update(NAN, Atmosphere.under_card(sky, World.aircraft_lights_on.bind(TimeOfDayLighting.snapshot(checked.config))))
 	return _airplane.root if lights.active_mode != "off" else null
 
 
@@ -3370,6 +3366,7 @@ func apply_visual_conditions(raw: Variant, sky_raw: Variant, night_raw: Variant,
 	MoonConfig.session_config = moon.config.duplicate(true)
 	World.set_moon_config(moon.config)
 	_refresh_sky()
+	_update_aircraft_lights(-1.0, true, prepared_layout) # a storm by day lights them too
 	if recorder != null and recorder.recording and sky_changed:
 		recorder.trace.meta.sky_context = JSON.stringify(_sky_context(), "", true, true)
 	if lighting.changed:

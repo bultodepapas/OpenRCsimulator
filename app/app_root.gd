@@ -5507,7 +5507,8 @@ func _on_time_of_day_applied(raw: Dictionary) -> void:
 		time_of_day_dialog.show_apply_error(["pause the flight before editing lighting"])
 		return
 	var layout := {}
-	var model: Node3D = null if time_of_day_dialog.night_only else flight.paused_light_fit_target(raw)
+	var hour: Dictionary = flight.lighting_config if time_of_day_dialog.night_only else raw
+	var model: Node3D = flight.paused_light_fit_target(hour, time_of_day_dialog.applied_sky_config)
 	if model != null:
 		# Capture the paused pose in small slices. Only private arrays reach the worker.
 		# Cancel can close the draft at any point, even while the worker finishes.
@@ -5520,7 +5521,7 @@ func _on_time_of_day_applied(raw: Dictionary) -> void:
 		if not is_inside_tree() or not is_instance_valid(dialog) or time_of_day_dialog != dialog:
 			return
 		dialog.set_preparing_lighting(false)
-		if receipt.get("cancelled", false) or flight.paused_light_fit_target(raw) != model:
+		if receipt.get("cancelled", false) or flight.paused_light_fit_target(hour, time_of_day_dialog.applied_sky_config) != model:
 			dialog.show_apply_error(["paused flight changed while preparing lights"])
 			return
 		layout = receipt.get("layout", {})

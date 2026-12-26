@@ -249,11 +249,13 @@ static func build(id := STIK_ID, propeller_diameter_m := NAN, expected_presentat
 
 
 ## Call once while loading a flight, after customization and lights own their
-## materials: enclosed parts leave the shadow passes and the airframe is batched
+## materials: enclosed and flush parts leave the shadow passes and the airframe is batched
 ## for small views. Menus, inspection and previews skip this and pay nothing.
 static func prepare_flight_view(airplane: Dictionary) -> void:
 	var root := airplane.get("root") as Node3D
-	if root == null or AircraftFlightShell.of(root) == null: return
+	if root == null: return
+	AircraftDetail.conceal_flush_shadows(root)
+	if AircraftFlightShell.of(root) == null: return
 	AircraftDetail.conceal_enclosed_shadows(root)
 	AircraftFlightShell.prepare(root)
 

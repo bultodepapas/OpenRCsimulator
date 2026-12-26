@@ -229,18 +229,21 @@ A visible lamp has two parts: a **lens or halo** drawn by a shader, which lights
 
 **Lamps per mesh.** Mobile lights one mesh with at most 8 spots and 8 omnis, Compatibility with 16 of each. The engine counts every lamp whose bounding box touches the mesh's box and drops the weakest without a warning. A large mesh under many lamps therefore loses light. [ground_tiles.gd](../app/render/ground_tiles.gd) cuts the Club turf for this reason, except on High. [Evidence](research/dynamic-lighting/phase-1-2026-12-23.md#lamps-that-never-reached-the-ground-lgt-12)
 
-**When lamps are lit.** Each family has its own rule today. One rule for all is [planned](plans/dynamic-lighting.md#when-a-lamp-comes-on) (LGT-58):
+<a id="when-lamps-are-lit"></a>
 
-| Lamps | On |
-| --- | --- |
-| Airplane, airship and toy lamps, in Auto | At once with the sun below 6°, and from 17:30 local time even in full sun |
-| Helicopter | Fades in from 3° to −4°, or at 17:30 |
-| Field floods, clubhouse, campfire | Fade in from 3° to −4°, or as chosen in Conditions |
-| Race ground | At once when exposure passes 2.2 |
-| Race gates in a drone session | Brighter as the sun sinks from 6° to −0.8°. Set once, when the course is built |
-| Trucks | Beams and neon stay on until the driver turns them off. Daylight hides them |
+**When lamps are lit.** In Auto, lamps do what a photocell does: they follow the **natural light on level ground**, in lx, under the selected sky card. [dusk.gd](../app/render/lighting/dusk.gd) gives the one answer for every lamp, `Dusk.share(group, sun height)`, from 0 to 1. The levels are the `groups` in [lamps.json](../app/data/lighting/lamps.json):
 
-A dark storm by day turns no lamp on, except on the race ground. Under Electrical Storm its lamps go on and off with the height of the sun, because exposure stays close to 2.2.
+| Group | On below | In a clear evening | Electrical Storm by day |
+| --- | --- | --- | --- |
+| `vehicle`: airplane, helicopter, airship and toys | 17,400 lx, at once | Sun at 6° | On |
+| `building`: clubhouse, shelters, pilot lantern, lamps of the race ground | Fade from 20,000 to 14,000 lx | Sun from 7° to 5° | On |
+| `field`: runway stakes, floods, windsock, REIL, beacon, campfire, distant homes | Fade from 3,000 to 400 lx | Sun from 0.6° to −2.5° | Off |
+
+- The pilot's light switch and the choice in Conditions always win. The clock of the day has no part in it.
+- No lamp, flash or passing cloud counts in this light, so lamps cannot switch themselves off, and a replay repeats them. Moonlight stays out too: at 0.3 lx every lamp is on.
+- Fixed Day counts as a sun at 45°: dark lamps under every card except Electrical Storm.
+- `OPENRC_NATURAL_LIGHT=off` keeps the same timetable, although its light has other lx values.
+- **Not a switch:** the LEDs of race gates are always on, and get stronger on screen as exposure rises. The pools of light on the race ground show from exposure 2.2, when the daylight no longer hides them. Truck beams and neon stay on until the driver turns them off.
 
 **Everything that glows.** Night exposure is thousands of times higher than Day, so a fixed glow burns white. Choose one meaning for each glow:
 
@@ -270,7 +273,7 @@ The shader functions are in [steady_glow.gdshaderinc](../app/render/world/steady
 2. Set the lens with `Exposure.lens_energy(day_level)`. Drive the lens and the light from the same state, on the simulation clock.
 3. Compare energies as a ratio, not with `is_equal_approx()`: night lamps are smaller than its fixed tolerance.
 4. Check it at Day, Golden hour, Night full moon and Night no moon with the [reference set](tools/graphics.md#lighting-reference-set). A value tuned at Day can be 100,000 times too bright at night.
-5. Register it with the selector, and make it cost nothing when it is off.
+5. Take the moment it comes on from its [group](#local-lights), never from the sun's height or the clock. Register it with the selector, and make it cost nothing when it is off.
 6. Test the light on a surface, not only the lens. [Receiver tests](plans/local-lights.md#acceptance)
 
 ## What each renderer can draw

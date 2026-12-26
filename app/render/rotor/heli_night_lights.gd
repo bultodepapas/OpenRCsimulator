@@ -6,6 +6,7 @@ const Indicator=preload("res://render/lighting/equipment_indicator.gd")
 const ScenePolicy=preload("res://render/lighting/scene_light_policy.gd")
 const LightingPolicy=preload("res://render/lighting/lighting_policy.gd")
 const LampTable=preload("res://render/lighting/lamp_table.gd")
+const Dusk=preload("res://render/lighting/dusk.gd")
 const LightState=preload("res://render/world/aircraft_light_state.gd")
 const Exposure=preload("res://render/world/exposure.gd")
 const Clock=preload("res://render/shader_clock.gd")
@@ -31,7 +32,7 @@ var _nav_lamp:=LampTable.lamp("helicopter_navigation")
 var _indicator: Indicator
 var _nav_spots: Array[SpotLight3D]=[]
 var _beacon: MeshInstance3D
-# Owned optic materials change gain only with the exact dusk factor.
+# Owned optic materials change gain only when the lights switch.
 var _last_optic_factor: float=NAN
 
 static func attach(aircraft: Dictionary) -> Node3D:
@@ -47,9 +48,6 @@ static func attach(aircraft: Dictionary) -> Node3D:
  kit.update_visual(45.0,Exposure.last)
  return kit
 
-static func night_factor(sun_elevation_deg: float) -> float:
- return 1.0-smoothstep(-4.0,3.0,sun_elevation_deg) if is_finite(sun_elevation_deg) else 0.0
-
 static func sun_elevation(snapshot: Dictionary, atmosphere: Dictionary={}) -> float:
  if snapshot.get("solar") is Dictionary: return float(snapshot.solar.get("elevation_deg",45.0))
  return float(atmosphere.get("sun_elevation_deg",45.0))
@@ -64,8 +62,8 @@ func cycle_mode() -> String:
  set_mode(MODES[(MODES.find(mode)+1)%MODES.size()])
  return mode
 
-func update_visual(sun_deg: float, exposure: float, telemetry: Dictionary={}, main_phase: float=0.0, tail_phase: float=0.0, armed: bool=false, local_seconds: float=NAN) -> void:
- light_state.update(local_seconds,night_factor(sun_deg))
+func update_visual(sun_deg: float, exposure: float, telemetry: Dictionary={}, main_phase: float=0.0, tail_phase: float=0.0, armed: bool=false) -> void:
+ light_state.update(NAN,Dusk.share("vehicle",sun_deg))
  var factor: float=light_state.gain
  active_mode=light_state.active_mode
  if model.get("root") is Node3D:

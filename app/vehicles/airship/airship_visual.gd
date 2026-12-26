@@ -269,7 +269,6 @@ func apply_presentation(profile: Dictionary) -> Dictionary:
 ## "inherit" (the default) uses the night kit at the authored anchors, fitted lazily only when the time of day turns
 ## the lights on, so daylight and OFF allocate no lights. "preset"/"custom" build an AircraftLightingRig3D; "disabled"
 ## keeps everything dark. Context keys (all optional):
-##   lighting_config: Dictionary - the session's time-of-day config (World.aircraft_local_seconds), default legacy;
 ##   lighting_snapshot: Dictionary - the World lighting snapshot (World.aircraft_sun_elevation), default {};
 ##   rig_parent: Node - parent of the RGB rig node (default: the root's parent, else the root);
 ##   luminous_layers: int - render layer bits OR-ed onto luminous nodes (main.gd uses Magnifier.LAYER), default 0;
@@ -317,14 +316,13 @@ func needs_light_telemetry() -> bool:
 ## Per rendered frame, after pose(). clock_s is the displayed presentation clock (sim time, as main.gd uses); NAN
 ## advances an internal clock by delta. Telemetry is forwarded to the rig (throttle, speed_mps, airspeed, roll_rate,
 ## pitch_rate, maneuver, distance_m, effects_allowed); optional overrides: exposure (default World.Exposure.last),
-## local_seconds and sun_elevation_deg (default from the configured context through World).
+## sun_elevation_deg (default from the configured context through World).
 func update_lighting(delta: float, clock_s: float = NAN, telemetry: Dictionary = {}) -> void:
 	if not _light_configured or root == null:
 		return
 	_light_clock = clock_s if is_finite(clock_s) else _light_clock + maxf(delta, 0.0)
-	var local_seconds := float(telemetry.get("local_seconds", _world.aircraft_local_seconds(_light_context.get("lighting_config", {}), _light_clock)))
 	var elevation := float(telemetry.get("sun_elevation_deg", _world.aircraft_sun_elevation(_light_context.get("lighting_snapshot", {}))))
-	_light_state.update(local_seconds, 1.0 if elevation < _world.NIGHT_KIT_BELOW_SUN_DEG else 0.0)
+	_light_state.update(NAN, _world.Dusk.share("vehicle", elevation))
 	_apply_light_mode()
 	# Anchors first: the rig's effects read their positions, and a kit lit this frame skipped earlier follow passes.
 	_follow_lights()

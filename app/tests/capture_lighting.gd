@@ -98,6 +98,10 @@ static func _scene(time: String) -> Array:
 	return TIMES.get(time, [])
 
 
+static func _file_name(time: String) -> String:
+	return time.replace(":", "").replace("/", "-").replace("@", "-")
+
+
 static func _select(time: String) -> void:
 	var scene: Array = _scene(time) if not time.is_empty() else ["", ""]
 	Conditions.session_preset = scene[0]
@@ -296,14 +300,14 @@ func _air(time: String, flight: Flight) -> Dictionary:
 			["aloft", Vector3(0.0, 60.0, 60.0), Vector3(0.0, -0.08, -1.0), 60.0]]:
 		if _wanted(view[0]):
 			_aim(flight._camera, view[1], (view[1] as Vector3) + view[2], view[3])
-			out[view[0]] = await _shot("%s-%s" % [time.replace(":", "").replace("/", "-").replace("@", "-"), view[0]], flight._camera, flight._env, Vector3(0.0, 1.0, -20.0))
+			out[view[0]] = await _shot("%s-%s" % [_file_name(time), view[0]], flight._camera, flight._env, Vector3(0.0, 1.0, -20.0))
 	return out
 
 
 ## LGT-42, LGT-46: close enough to judge a wheel on the ground, and the sun behind thin things.
 func _surfaces(time: String, flight: Flight, parked: Dictionary) -> Dictionary:
 	var out := {}
-	var name := time.replace(":", "").replace("/", "-").replace("@", "-")
+	var name := _file_name(time)
 	var toward: Vector3 = flight._sun.global_transform.basis.z
 	var sunward := Vector3(toward.x, 0.0, toward.z).normalized()
 	var at: Vector3 = parked.pos
@@ -375,7 +379,7 @@ func _smoke(time: String, flight: Flight) -> Dictionary:
 			pose.tick += 8
 			await RenderingServer.frame_post_draw
 		smoke.pause()
-		var label := "%s-%s" % [time.replace(":", "").replace("/", "-").replace("@", "-"), view[0]]
+		var label := "%s-%s" % [_file_name(time), view[0]]
 		out[view[0]] = await _shot(label, flight._camera, flight._env, eye + ahead * 30.0)
 		smoke.free()
 	return out
@@ -431,7 +435,7 @@ func _lamps(time: String, flight: Flight) -> Dictionary:
 		if prepared.ok:
 			course.set_exposure(exposure)
 			course.update(0.0, {phase = "COUNTDOWN", countdown_s_left = 1.0}, clock_s)
-		out[view[0]] = await _shot("%s-lamps-%s" % [time, view[0]], flight._camera, flight._env, at)
+		out[view[0]] = await _shot("%s-lamps-%s" % [_file_name(time), view[0]], flight._camera, flight._env, at)
 	return out
 
 
@@ -446,6 +450,7 @@ func _lamp_views(flight: Flight, course: CourseVisual, helicopter: Node3D) -> Ar
 			["flag", "FlagBeacon", Vector3(2.2, -0.6, 3.0), Vector3(0, -0.3, 0)],
 			["pilot", "PilotStationLamp", Vector3(3.0, 1.1, 3.4), Vector3(0, -0.4, 0)],
 			["veranda", "VerandaPool_West", Vector3(-1.5, 0.3, -7.0), Vector3(1.8, -0.9, 0)],
+			["club", "PilotStationLamp", Vector3(9.0, 1.6, -4.0), Vector3(-2.0, 0.6, 14.0)],
 			["campfire", "WarmFireLight", Vector3(3.0, 1.0, 3.2), Vector3(0, -0.2, 0)],
 			["threshold", "runway_threshold_*", Vector3(-3.2, 1.0, 3.0), Vector3(1.0, 0, 0)],
 			["edge", "runway_edge_*", Vector3(2.2, 0.8, 2.2), Vector3(0, -0.1, 0)],
@@ -456,6 +461,9 @@ func _lamp_views(flight: Flight, course: CourseVisual, helicopter: Node3D) -> Ar
 			continue
 		var at: Vector3 = (found[0] as Node3D).global_position
 		views.append([row[0], at + (row[2] as Vector3), at + (row[3] as Vector3)])
+	if flight.find_child("RaceVenue", true, false) != null:
+		views.append(["race_ground", Vector3(38.0, 2.4, -26.0), Vector3(58.0, 2.2, -50.0)])
+	views.append(["aircraft", flight._airplane.root.global_position + Vector3(1.6, 0.9, -2.4), flight._airplane.root.global_position + Vector3(0, 0.2, 0)])
 	var ground := helicopter.global_position
 	views.append(["helicopter", ground + Vector3(-1.3, 0.75, -1.9), ground + Vector3(0, 0.05, -0.35)])
 	if not course.gate_frames.is_empty():
@@ -494,10 +502,10 @@ func _crash(time: String, flight: Flight, at: Vector3) -> Dictionary:
 	return out
 
 
-## The field lamps follow exposure in their own _process, and soft contacts the vehicle. Frozen with the session, the
-## lamps would keep a night limit and the contacts would stay hidden.
+## The lamps of the field and the race ground follow the hour in their own _process, and soft contacts the vehicle.
+## Frozen with the session, the lamps would keep a night limit and the contacts would stay hidden.
 func _keep_running(session: Node) -> void:
-	for kind: String in ["AirfieldLighting", "ContactPatch*"]:
+	for kind: String in ["AirfieldLighting", "RaceVenue", "ContactPatch*"]:
 		for node: Node in session.find_children(kind, "", true, false):
 			node.process_mode = Node.PROCESS_MODE_ALWAYS
 

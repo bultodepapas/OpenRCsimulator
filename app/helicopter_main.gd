@@ -428,7 +428,7 @@ func _present(dt: float, requested_fraction: float=-1.0) -> void:
   if not _crash_presentation.active:
    if _rig.view=="fpv": _rig.set_view("orbit")
    _rig.clear_fpv_mount()
-   if _night_kit!=null: _night_kit.update_visual(NightLights.sun_elevation(_lighting_snapshot,World.Atmosphere.state),World.Exposure.last,rotor_display,phase[0],phase[1],false,World.aircraft_local_seconds(lighting_config,session.sim.time()))
+   if _night_kit!=null: _night_kit.update_visual(NightLights.sun_elevation(_lighting_snapshot,World.Atmosphere.state),World.Exposure.last,rotor_display,phase[0],phase[1],false)
    var impact_body: PackedFloat64Array=session.crash.get("body",s)
    var impact_pose: Transform3D=Frames.root_transform(Frames.quat_to_render(impact_body.slice(6,10)),Frames.ned_to_render(impact_body.slice(0,3)),_airplane.cg_model_m)
    _ray_tracing.retire() # VQ-RT-S1: the wreck duplicates the airframe, which must cast into the shadow maps again
@@ -456,7 +456,7 @@ func _present(dt: float, requested_fraction: float=-1.0) -> void:
   _people_watch.update(_field_node,session.sim.time(),s,not session.crash.is_empty(),presentation_paused,dt)
  World.update(_environment,session.sim.time(),wind_world,pos,_camera,true,wash)
  if _night_kit!=null and not wreck_active:
-  _night_kit.update_visual(NightLights.sun_elevation(_lighting_snapshot,World.Atmosphere.state),World.Exposure.last,rotor_display,phase[0],phase[1],session.power.armed,World.aircraft_local_seconds(lighting_config,session.sim.time()))
+  _night_kit.update_visual(NightLights.sun_elevation(_lighting_snapshot,World.Atmosphere.state),World.Exposure.last,rotor_display,phase[0],phase[1],session.power.armed)
  if _hud_layer.visible: _update_hud(s,wreck_active)
 
 func _presentation_fraction(requested_fraction: float=-1.0) -> float:

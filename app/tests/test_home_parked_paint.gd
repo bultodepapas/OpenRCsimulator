@@ -86,7 +86,7 @@ func _run() -> void:
 				and not scene._preview_order.has(old) and scene._preview_order.back() == key)
 			var fresh := HomeScene._build_model(id, skin)
 			if not fresh.has("vehicle"):
-				HomeScene.World.dress_aircraft(fresh.root, scene.lighting_config, scene._lighting, HomeScene.CLOCK)
+				HomeScene.World.dress_aircraft(fresh.root, scene._lighting)
 			var actual := _snapshot(scene.airplane.root)
 			var expected := _snapshot(fresh.root)
 			_check(key + " matches new build", actual == expected)

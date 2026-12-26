@@ -6,6 +6,7 @@ const Kit := preload("res://scenery/mesh_kit.gd")
 const Scenery := preload("res://scenery/scenery.gd")
 const PowerLines := preload("res://scenery/power_lines.gd")
 const ShaderClock := preload("res://render/shader_clock.gd")
+const LightingPolicy := preload("res://render/lighting/lighting_policy.gd")
 const BEACON := preload("res://render/landscape_upgrade/regional_beacon.gdshader")
 const WINDOW := preload("res://render/landscape_upgrade/regional_window.gdshader")
 const POOL := preload("res://render/landscape_upgrade/regional_pool.gdshader")
@@ -23,6 +24,7 @@ var _head_bounds := AABB()
 
 static func build(scenery: Dictionary) -> Node3D:
 	ShaderClock.register()
+	LightingPolicy.register()
 	var script: GDScript = load("res://render/landscape_upgrade/regional_lighting.gd")
 	var node: Node3D = script.new()
 	node.name = "RegionalLighting"
