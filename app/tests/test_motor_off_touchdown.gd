@@ -56,6 +56,16 @@ func _land(field: Dictionary, roll_rate: float, sink: float, recorded := false) 
 	return out
 
 
+func _airborne(data: String, field: Dictionary) -> FlightSession:
+	var session := FlightSession.new()
+	session.setup(data)
+	root.add_child(session)
+	session.input_enabled = false
+	session.set_field(field)
+	session.reset()
+	return session
+
+
 func _run() -> void:
 	var field: Dictionary = FieldLoader.load_from().field
 	var first := _land(field, 0.0, 0.0, true)
@@ -65,5 +75,16 @@ func _run() -> void:
 			var landing := _land(field, roll_rate, sink)
 			_check("touchdown rolling %.0f rad/s, sinking %.1f m/s keeps simulating" % [roll_rate, sink],
 				landing.fault.is_empty(), landing.fault)
+	for data: String in [Catalog.data_for(ID), Catalog.data_for(ID, "pack"),
+			"res://data/aircraft/synthetic_stik_electric_4s_battery.json"]:
+		var old := _airborne(data, field)
+		var law := old.electric_law()
+		var saved: Dictionary = old.checkpoint()
+		var copy := _airborne(data, field)
+		_check("%s: a save restores" % law, copy.restore_checkpoint(saved))
+		saved.electric_law = law.replace("-v2", "-v1")
+		_check("%s: a save from before the held rotor is refused" % law, saved.electric_law != law and not copy.restore_checkpoint(saved))
+		old.free()
+		copy.free()
 	print("Motor-off touchdown: %d checks, %d failed" % [_checks, _failures])
 	quit(1 if _failures else 0)

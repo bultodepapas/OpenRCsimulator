@@ -193,7 +193,7 @@ class ShaftCLI(unittest.TestCase):
         )
         metadata = {
             'metadata_schema': 'openrc-flight-meta v6',
-            'propulsion_model': ('electric-ocv-resistance-coupled-events-v1' if battery else
+            'propulsion_model': ('electric-ocv-resistance-coupled-events-v2' if battery else
                                  'propeller-shaft-coupled-rk4-v1' if shaft else 'propeller-rpm-lag-v1'),
             'propwash_model': 'tail-slipstream-axial-transport-v1' if shaft else 'none',
             'shaft_integrator': 'coupled-rk4' if shaft else None,

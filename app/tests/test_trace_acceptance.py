@@ -112,8 +112,8 @@ class TraceAcceptance(unittest.TestCase):
             ('p51d-mustang-120', 'propeller-shaft-coupled-rk4-v1', 'tail-slipstream-increment-v1', True),
             ('sebart-avanti-s-a200-p100rx', 'turbine-rpm-governor-rk4-v1', 'none', False),
             # BAT-13: the Lumber flies its finite pack by default; --battery=ideal keeps the fixed bus.
-            ('turbo-lumber-evolution', 'electric-pack-ecm-coupled-events-v1', 'tail-slipstream-increment-v1', True),
-            ('turbo-lumber-evolution', 'electric-fixed-bus-coupled-stop-v1', 'tail-slipstream-increment-v1', True, '--battery=ideal'),
+            ('turbo-lumber-evolution', 'electric-pack-ecm-coupled-events-v2', 'tail-slipstream-increment-v1', True),
+            ('turbo-lumber-evolution', 'electric-fixed-bus-coupled-stop-v2', 'tail-slipstream-increment-v1', True, '--battery=ideal'),
         ]
         for aircraft, propulsion, propwash, crossflow, *extra in cases:
             with self.subTest(aircraft=aircraft, extra=extra):
@@ -136,7 +136,7 @@ class TraceAcceptance(unittest.TestCase):
                 self.assertEqual(metadata['mass_trace_schema'], 'openrc-mass-sample v1')
                 self.assertEqual(metadata['mass_sample_timing'],
                                  'accepted mass_properties sample for this row tick/time')
-                expected_mass_base = ('openrc-trace v13' if propulsion == 'electric-pack-ecm-coupled-events-v1'
+                expected_mass_base = ('openrc-trace v13' if propulsion == 'electric-pack-ecm-coupled-events-v2'
                                       else 'openrc-trace v12' if has_flaps
                                       else 'openrc-trace v9' if aircraft == 'gp-extra-300s-60'
                                       else 'openrc-trace v7' if aircraft == 'turbo-lumber-evolution' and extra

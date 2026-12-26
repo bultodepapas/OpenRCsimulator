@@ -243,15 +243,15 @@ const CheckpointJson := preload("res://sim/checkpoint_json.gd")
 ## Fixed original wet-CG datum; live contact mobility and linear fuel sampling at swept crossing fractions.
 const MASS_CONTACT_LAW := "fixed-datum-live-mass-contact-linear-fuel-v1"
 const BatteryStep: Script = preload("res://physics/electric_battery_step.gd")
-const BATTERY_LAW: String = "electric-ocv-resistance-coupled-events-v1"
+const BATTERY_LAW: String = "electric-ocv-resistance-coupled-events-v2"
 const BATTERY_LAYOUT: String = "axial wash increment m/s, slipstream.pieces order, then propeller shaft rpm, remaining charge C, terminal energy J, pack heat J; RK4 coupled"
 ## BAT-10: Thevenin pack (docs/research/battery/BAT-04/specification.md §5). Sampled ESC slots have zero rate.
 const PackEcm: Script = preload("res://physics/battery/pack_ecm.gd")
 const EscSupervisor: Script = preload("res://physics/battery/esc_supervisor.gd")
-const PACK_LAW: String = "electric-pack-ecm-coupled-events-v1"
+const PACK_LAW: String = "electric-pack-ecm-coupled-events-v2"
 const PACK_LAYOUT: String = "axial wash increment m/s, slipstream.pieces order, then propeller shaft rpm, weak-cell remaining charge C, terminal energy J, pack loss J, average-cell RC V, weak-cell RC V, pack temperature K, ESC sensed V, ESC limit, ESC phase, ESC timer s, ESC detected cells; RK4 coupled; ESC slots sampled at accepted endpoints"
 const PACK_MODEL: String = "average-plus-weakest-cell-thevenin-lumped-thermal-no-regeneration-v1"
-const ELECTRIC_LAW: String = "electric-fixed-bus-coupled-stop-v1"
+const ELECTRIC_LAW: String = "electric-fixed-bus-coupled-stop-v2"
 ## Conservative source-only explicit-step envelope, qualified by EL1d scalar refinement.
 ## Propeller/aerodynamic stiffness still needs per-configuration flight evidence.
 const ELECTRIC_MAX_STEP_RATIO: float = 0.25
