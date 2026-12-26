@@ -73,10 +73,14 @@ func _run() -> void:
 	app.open_time_of_day()
 	app.time_of_day_dialog.sky_controls.select_preset("electrical_storm")
 	app.time_of_day_dialog.sky_controls.random_on_start.button_pressed = true
-	app.time_of_day_dialog._on_apply()
-	check("paused sky apply commits and stays paused", app.time_of_day_dialog == null and app.pause_menu != null \
-		and flight.session.sim.paused and flight.sky_config.preset == "electrical_storm")
-	var thunder: Node = flight._storm_fx.get_node("StormAudio")
+	if not await _apply_paused_sky(ui, app, "electrical_storm"):
+		await _finish(ui, app, flight)
+		return
+	var thunder: Node = flight._storm_fx.get_node_or_null("StormAudio")
+	if thunder == null:
+		check("electrical storm creates its thunder player", false)
+		await _finish(ui, app, flight)
+		return
 	var soundscape: Node = flight._soundscape_audio.soundscape
 	var thunder_routed: bool = thunder._players.size() == thunder.MAX_VOICES
 	for player: AudioStreamPlayer3D in thunder._players:
@@ -93,17 +97,34 @@ func _run() -> void:
 		and Atmosphere.appearance_config().preset == "electrical_storm" and var_to_bytes(flight.session.checkpoint()) == physical)
 	app.open_time_of_day()
 	app.time_of_day_dialog.sky_controls.select_preset("distant_storm")
-	app.time_of_day_dialog._on_apply()
+	if not await _apply_paused_sky(ui, app, "distant_storm"):
+		await _finish(ui, app, flight)
+		return
 	var bank := World.weather_snapshot(flight._env)
 	check("paused distant storm builds its scene-owned bank", bank.enabled and bank.puff_count == 30 and bank.rain_count == 3)
 	var saved_bank: Dictionary = flight.checkpoint()
 	check("bank appearance is part of the checkpoint identity", saved_bank.profile.renderer.storm_bank.layout_version == 1)
 	app.open_time_of_day()
 	app.time_of_day_dialog.sky_controls.select_preset("clear")
-	app.time_of_day_dialog._on_apply()
+	if not await _apply_paused_sky(ui, app, "clear"):
+		await _finish(ui, app, flight)
+		return
 	check("clear removes formation and rain", not World.weather_snapshot(flight._env).enabled and World.weather_snapshot(flight._env).puff_count == 0)
 	check("checkpoint reconstructs formation", flight.restore_checkpoint(saved_bank).ok and World.weather_snapshot(flight._env).enabled)
 	check("formation edits and restore preserve physics", var_to_bytes(flight.session.checkpoint()) == physical)
+	await _finish(ui, app, flight)
+
+func _apply_paused_sky(ui: RefCounted, app: Node, preset: String) -> bool:
+	# Apply emits a signal. The flight can still be preparing lights on the worker.
+	var flight: Node = app.flight
+	app.time_of_day_dialog._on_apply()
+	var closed: bool = await ui.wait_until(func() -> bool: return app.time_of_day_dialog == null)
+	var committed: bool = closed and app.pause_menu != null and app.flight == flight \
+		and flight.session.sim.paused and flight.sky_config.preset == preset
+	check("paused sky apply commits %s and stays paused" % preset, committed)
+	return committed
+
+func _finish(ui: RefCounted, app: Node, flight: Node) -> void:
 	# Avoid writing an unrelated flight recording on fixture teardown.
 	flight.recorder.detach()
 	flight.recorder.recording = false

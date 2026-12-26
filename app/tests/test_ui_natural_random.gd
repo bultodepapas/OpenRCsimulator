@@ -162,7 +162,7 @@ func _run() -> void:
 	var moon_edit: Dictionary = app.time_of_day_dialog.applied_moon_config.duplicate(true)
 	moon_edit.moon = "off"
 	app.time_of_day_dialog.applied_moon_config = moon_edit
-	app._on_time_of_day_applied(edited)
+	await app._on_time_of_day_applied(edited)
 	check("pause lighting edit becomes a customized scenario", flight.flight_scenario.provenance == "customized"
 		and flight.flight_scenario.parent_identity == accepted.identity and flight.lighting_config == edited
 		and app.last_random_scenario == flight.flight_scenario)
@@ -203,7 +203,7 @@ func _run() -> void:
 		app.open_time_of_day()
 		await ui.settle()
 		edited.local_seconds = 43000
-		app._on_time_of_day_applied(edited)
+		await app._on_time_of_day_applied(edited)
 		check("checkpoint restore preserves normal preference isolation", app.preferences == normal
 			and FileAccess.get_file_as_bytes(_prefs_path) == saved_bytes)
 	await ui.close_app(app)

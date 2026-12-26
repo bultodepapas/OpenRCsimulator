@@ -260,7 +260,7 @@ func _run() -> void:
 			var trial_moon := moon_before.duplicate(true)
 			trial_moon.moon = "off"
 			host.time_of_day_dialog.applied_moon_config = trial_moon
-			host._on_time_of_day_applied(host.flight.lighting_config.duplicate(true))
+			await host._on_time_of_day_applied(host.flight.lighting_config.duplicate(true))
 			check("trial can choose its own sky without changing normal defaults", host.flight.sky_config.preset == "clear"
 				and FileAccess.get_file_as_bytes(host.preferences_path) == saved_before)
 			host.end_flight()
