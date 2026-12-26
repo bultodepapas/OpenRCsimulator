@@ -21,7 +21,7 @@ const OPTS := {audio = false, birds = false, theme = "", quality = "high"}
 const SourceBudget = preload("res://tests/scene_source_budget.gd") # LU-34 per-subsystem allowances
 const BUDGET_FLEET_TRIANGLES := 350000 # Full near meshes, before per-view automatic LOD; native evidence in SC-09-R1.
 # SC-09-R2 parked-fleet material submissions per scenery tier: High keeps the Stik's 12 authored O.S. 61 engine
-# materials (measured 199); Balanced and Low merge them into one surface per Stik batch (measured 178).
+# materials. Balanced and Low merge them into one surface per Stik batch.
 const BUDGET_FLEET_SURFACES := {high = 200, balanced = 180, low = 180}
 const BUDGET_BUILD_MS := 800.0 # Warm scene-construction gate. Cold source import/parsing remains a measured performance target.
 
@@ -406,6 +406,12 @@ func _test_tiers() -> void:
 
 ## SC-09-R2: below High, exactly the engine GLB's materials merge into one surface; nothing else changes.
 func _test_parked_detail() -> void:
+	var stock := ParkedAircraft.mesh("p51d-mustang-120")
+	var batched := ParkedAircraft.mesh("p51d-mustang-120", "assembled", "high", true)
+	_check("parked Mustang shares fitting draws and keeps the full model",
+		batched.get_surface_count() < stock.get_surface_count()
+		and Population.triangles(batched) == Population.triangles(stock)
+		and batched.get_aabb().is_equal_approx(stock.get_aabb()))
 	var engine_materials := {}
 	var engine: Node = load("res://assets/aircraft/ugly-stik-60/os61_engine.glb").instantiate()
 	for part: Node in engine.find_children("*", "MeshInstance3D", true, false):

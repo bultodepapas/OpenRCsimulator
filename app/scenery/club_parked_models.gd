@@ -50,7 +50,7 @@ static func mesh_path(aircraft: String, configuration: String, detail: String, p
 		"low", "lightweight", "light": tier = "low"
 		"high", "detailed", "extreme": tier = "high"
 	if tier != "low" and aircraft == "p51d-mustang-120" and paint.is_empty():
-		return DIR.path_join("p51d-mustang-120_assembled_metal.res")
+		return Stock.mesh_path(aircraft, configuration, true)
 	# Retain the Turbo Lumber's full material set in the High factory finish.
 	if tier == "high" and paint.is_empty() and aircraft == "turbo-lumber-evolution":
 		return Stock.mesh_path(aircraft, configuration)

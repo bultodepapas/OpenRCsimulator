@@ -448,7 +448,7 @@ class HomeReads:
 				for item: Dictionary in group.placements:
 					var config := str(item.get("configuration", "assembled"))
 					var path := ClubPits.Models.mesh_path(item.aircraft, config, job.pit_detail, item.get("paint", "")) \
-						if job.stock_pit_visuals else ParkedAircraft.mesh_path(item.aircraft, config)
+						if job.stock_pit_visuals else ParkedAircraft.mesh_path(item.aircraft, config, true)
 					_fleet_paths[path] = true
 					_offer(path)
 		if _vegetation != job.vegetation_batches.size():
@@ -985,7 +985,7 @@ static func _build_fleet_placement(context: _SceneryBuild, group: Dictionary, pl
 		if modern:
 			model = ClubPits.Models.mesh(pl.aircraft, config, context.pit_detail, pl.get("paint", ""))
 		else:
-			model = ParkedAircraft.mesh(pl.aircraft, config, quality)
+			model = ParkedAircraft.mesh(pl.aircraft, config, quality, true)
 		if model == null: return
 		fleet_batches[batch_id] = {mesh = model, placements = []}
 	var mesh: ArrayMesh = fleet_batches[batch_id].mesh

@@ -30,8 +30,9 @@ static var _merged_cache: Dictionary = {}
 
 ## Shared generated mesh. ResourceLoader caches the immutable resource across placements. Below the High scenery
 ## tier, aircraft listed in DETAIL_MATERIAL_PREFIX return a derived mesh with their detail surfaces merged (cached).
-static func mesh(aircraft: String, configuration: String = "assembled", quality: String = "high") -> ArrayMesh:
-	var path := mesh_path(aircraft, configuration)
+static func mesh(aircraft: String, configuration: String = "assembled", quality: String = "high",
+		batch_fittings := false) -> ArrayMesh:
+	var path := mesh_path(aircraft, configuration, batch_fittings)
 	if path.is_empty() or not ResourceLoader.exists(path):
 		return null
 	var prefix := str(DETAIL_MATERIAL_PREFIX.get(str(AIRCRAFT.get(aircraft, "")), ""))
@@ -215,7 +216,11 @@ static func transform_for(placement: Dictionary) -> Transform3D:
 	return Transform3D(basis, origin)
 
 
-static func mesh_path(aircraft: String, configuration: String) -> String:
+static func mesh_path(aircraft: String, configuration: String, batch_fittings := false) -> String:
+	# The offline baker reads the original materials. Both display paths can
+	# share the same full Mustang with its opaque fittings grouped in one draw.
+	if batch_fittings and aircraft == "p51d-mustang-120" and configuration == "assembled":
+		return "res://assets/scenery/parked-shells/p51d-mustang-120_assembled_metal.res"
 	return _path(aircraft, configuration, ".res")
 
 
