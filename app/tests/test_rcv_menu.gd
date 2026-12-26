@@ -97,7 +97,22 @@ func _run() -> void:
 	app.ground_vehicle.handle_action("reset")
 	check(dashboard.locations.selected == dashboard.spawn_ids.find(app.ground_vehicle.session.spawn_id), "reset synchronizes location selector")
 	await process_frame
-	app.ground_vehicle.handle_action("home")
+	# Leaving must not depend on discovering that the garage scrolls.
+	root.size = Vector2i(1280, 720)
+	await process_frame
+	await process_frame
+	var home_button: Button = dashboard.home_button
+	check(home_button.is_visible_in_tree() and not dashboard.menu_scroll.is_ancestor_of(home_button)
+		and root.get_visible_rect().encloses(home_button.get_global_rect())
+		and not dashboard.panel.get_global_rect().intersects(home_button.get_global_rect()), "the garage shows Return to Home without scrolling")
+	var reached: Control = dashboard.controller_choice.find_valid_focus_neighbor(SIDE_TOP)
+	if reached != home_button and reached != null:
+		reached = reached.find_valid_focus_neighbor(SIDE_LEFT)
+	check(reached == home_button, "keys or a gamepad reach Return to Home from the garage")
+	dashboard.set_menu(false)
+	check(not home_button.is_visible_in_tree(), "Return to Home is hidden while driving")
+	dashboard.set_menu(true)
+	home_button.pressed.emit()
 	await process_frame
 	await process_frame
 	check(app.ground_vehicle == null and app.home != null, "truck returns to Home")
