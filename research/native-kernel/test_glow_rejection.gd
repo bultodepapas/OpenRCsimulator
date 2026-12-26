@@ -1,7 +1,7 @@
 ## Native stopped-glow rejection diagnostics against two real catalog stages.
 ## The default command requires the verified installed library; no fallback is
-## accepted. The finite trials were sampled from gusty runway flights and
-## is checked independently with the reference equations on every run.
+## accepted. The trials use gusty runway samples and a controlled 61FX velocity
+## change. Each is checked independently against the reference equations.
 extends SceneTree
 
 const Session := preload("res://sim/flight_session.gd")
@@ -187,6 +187,10 @@ func _run_fixture(aircraft: String, family: String, body_data: Variant, values_d
 			str(session.aircraft.get("input_identity", {}).get("sha256", "")) == FOUR_STROKE_AIRCRAFT_SHA256)
 	var body := PackedFloat64Array(body_data)
 	var values := PackedFloat64Array(values_data)
+	if family == "glow_2t":
+		# With the revised APC blade, static friction holds the captured 61FX
+		# case. Increase reverse inflow by 1 m/s to exceed it with margin.
+		body[RB.VEL] -= 1.0
 	var reference: Dictionary = Glow.evaluate(body, values, trial_time, session)
 	var point: Dictionary = Glow.point(session, body, values, trial_time, true)
 	var expected := _reference_detail(session, body, values, trial_time)
@@ -287,6 +291,15 @@ func _run_fixture(aircraft: String, family: String, body_data: Variant, values_d
 		and _packed_equal(detached.body, body) and _packed_equal(detached.inputs, session.sim.inputs))
 	native.stage(body, healthy, trial_time)
 	_check("a subsequent successful evaluation clears the refusal", native.stage_rejection_diagnostic().is_empty())
+	if family == "glow_2t":
+		var captured := PackedFloat64Array(body_data)
+		var detail := _reference_detail(session, captured, values, trial_time)
+		_check("captured reverse demand stays inside static friction", not detail.is_empty() \
+			and is_finite(detail.friction_nm) and detail.demand_nm < 0.0 and detail.demand_nm > -detail.friction_nm)
+		var held: Dictionary = Glow.evaluate(captured, values, trial_time, session)
+		_check("captured stopped rotor is held without a false rejection", not held.is_empty() \
+			and var_to_bytes(native.stage(captured, values, trial_time)) == var_to_bytes(held) \
+			and native.stage_rejection_diagnostic().is_empty())
 	_check("refusal can be observed again", not _reported(native, body, values, trial_time).is_empty())
 	native.stage(body.slice(0, 12), values, trial_time)
 	_check("malformed body evaluation clears the refusal", native.stage_rejection_diagnostic().is_empty())
