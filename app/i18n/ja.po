@@ -1611,6 +1611,25 @@ msgstr "垂直気流"
 msgid "Battery · estimated remaining"
 msgstr "バッテリー · 推定残量"
 
+# Battery box (Home, refusal note and battery overlay).
+msgid "Battery box: off (a full pack at every start)"
+msgstr "バッテリーボックス：オフ（毎回満充電で開始）"
+
+msgid "Battery box: %d of %d packs ready"
+msgstr "バッテリーボックス：%d / %d 本が使用可能"
+
+msgid "Battery box: all packs charging, next in %d min"
+msgstr "バッテリーボックス：すべて充電中、次は %d 分後"
+
+msgid "All battery packs are charging. The next one is ready in %d min."
+msgstr "すべてのバッテリーを充電中です。次は %d 分後に使用できます。"
+
+msgid "pack %d/%d"
+msgstr "バッテリー %d/%d"
+
+msgid "Fly with a few packs, as at the field. A restart or crash continues with the charge that is left, and an empty pack recharges in real time."
+msgstr "飛行場と同じように、限られた本数のバッテリーで飛行します。リスタートや墜落の後は残量のまま続き、空のバッテリーは実時間で充電されます。"
+
 msgid "PACK VOLTAGE"
 msgstr "バッテリー電圧"
 

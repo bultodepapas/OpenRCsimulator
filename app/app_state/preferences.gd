@@ -60,6 +60,7 @@ const DEFAULTS := {
 	# browsing between classes never rewrites the airplane start; Home's battery/fuel choices persist after Fly.
 	rotorcraft_start_choice = "runway",
 	battery_mode = "pack",
+	battery_box = false, # finite packs come from the battery box instead of a fresh one per start
 	fuel_fill = 1.0,
 	# The FW Home preset remains an additive schema-1 field; selecting astronomical lighting clears it to "day".
 	time_of_day = "evening",
@@ -230,6 +231,9 @@ static func _load_locked(path: String) -> Dictionary:
 	var battery_mode: Variant = cfg.get_value("flight", "battery_mode", DEFAULTS.battery_mode)
 	if typeof(battery_mode) == TYPE_STRING and battery_mode in Catalog.BATTERY_MODES:
 		prefs.battery_mode = battery_mode
+	var use_box: Variant = cfg.get_value("flight", "battery_box", DEFAULTS.battery_box)
+	if typeof(use_box) == TYPE_BOOL:
+		prefs.battery_box = use_box
 	var fuel_fill: Variant = cfg.get_value("flight", "fuel_fill", DEFAULTS.fuel_fill)
 	if typeof(fuel_fill) == TYPE_FLOAT and fuel_fill in FUEL_FILLS:
 		prefs.fuel_fill = fuel_fill
@@ -449,6 +453,7 @@ static func save_to(path: String, prefs: Dictionary, commit_aircraft := false) -
 	cfg.set_value("flight", "rotorcraft_start_choice", prefs.get("rotorcraft_start_choice", DEFAULTS.rotorcraft_start_choice))
 	cfg.set_value("flight", "airship_start_choice", prefs.get("airship_start_choice", DEFAULTS.airship_start_choice))
 	cfg.set_value("flight", "battery_mode", prefs.get("battery_mode", DEFAULTS.battery_mode))
+	cfg.set_value("flight", "battery_box", prefs.get("battery_box", DEFAULTS.battery_box) == true)
 	cfg.set_value("flight", "fuel_fill", float(prefs.get("fuel_fill", DEFAULTS.fuel_fill)))
 	cfg.set_value("flight", "time_of_day", time_of_day)
 	cfg.set_value("flight", "latency_marker", prefs.get("latency_marker", DEFAULTS.latency_marker))

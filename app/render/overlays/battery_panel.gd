@@ -114,7 +114,7 @@ func refresh(r: Dictionary, system: String) -> void:
 		_refresh_graphics()
 	var next_text_key: Array = [system, TranslationServer.get_locale(), detailed]
 	for field: String in ["valid", "series", "parallel", "chemistry", "capacity_mah", "pack_voltage_v", "cell_avg_v",
-			"cell_min_v", "current_a", "power_w", "temperature_c", "used_mah", "remaining_pct", "esc_state"]:
+			"cell_min_v", "current_a", "power_w", "temperature_c", "used_mah", "remaining_pct", "esc_state", "box_pack", "box_count"]:
 		var value: Variant = r.get(field)
 		next_text_key.append(null if typeof(value) == TYPE_FLOAT and not is_finite(value) else value)
 	if next_text_key == _text_key:
@@ -185,7 +185,11 @@ static func _same_history(a: PackedFloat64Array, b: PackedFloat64Array) -> bool:
 static func title_for(r: Dictionary) -> String:
 	var title := TranslationServer.translate("Battery").to_upper()
 	var pack := pack_label(r)
-	return title if pack.is_empty() else "%s · %s" % [title, pack]
+	if not pack.is_empty():
+		title = "%s · %s" % [title, pack]
+	if int(r.get("box_count", 0)) > 0:
+		title += " · " + TranslationServer.translate("pack %d/%d") % [int(r.box_pack), int(r.box_count)]
+	return title
 
 
 ## "4S 3200 LiPo", "4S2P 8400 Li-ion"; "" when the pack gives no cell count.

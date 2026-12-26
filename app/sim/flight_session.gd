@@ -1248,7 +1248,7 @@ const _START_OWNER_FIELDS := ["_weather", "fuel_start_fill", "input_enabled", "a
 	"_cost_support_previous", "_cost_support_tick", "_cost_support_state", "_cost_support_aux", "_native_facts_tick",
 	"_soft_contacts_cache_previous", "_soft_contacts_cache_state", "_pending_contact_tick", "_pending_crash",
 	"_pending_crash_state", "_pending_scenery_event", "_pending_lake_event", "_pending_scenery_damage", "_pending_scenery_tick",
-	"_out_of_trim", "_airframe_offset", "_carried_load", "_native_stage", "stage_backend_error", "_stage_backend_requested", "_stage_backend_explicit"]
+	"_out_of_trim", "_airframe_offset", "_carried_load", "_battery_box_pack", "_native_stage", "stage_backend_error", "_stage_backend_requested", "_stage_backend_explicit"]
 
 
 func _begin_start_transaction() -> Dictionary:
@@ -1460,6 +1460,12 @@ var throttle_holds := {}
 var calibration: RefCounted = null
 ## Measured but unapplied calibration, retained for resolving a failed managed save in Controls.
 var pending_controller_calibration: Dictionary = {}
+## Battery box: asked once per start of a finite-pack aircraft, for {ok, charge = 0..1 of a full pack, number, count}
+## or {ok = false, message}, which refuses the start. Unset: every start connects a full pack.
+var battery_pack_source := Callable()
+## The start that asked for this pack is accepted. A refused start keeps the old pack and emits nothing.
+signal battery_pack_connected(pack: Dictionary)
+var _battery_box_pack: Dictionary = {}
 ## Source enable, stored with accepted simulation modes. Glow/electric shafts can coast or windmill
 ## while disabled; their continuous dynamics own RPM and passive propeller loads.
 var engine_running: bool:
@@ -4941,6 +4947,11 @@ func _reset_impl(preserve_radio_readiness := false, supplied_transaction: Dictio
 	var transaction := supplied_transaction if not supplied_transaction.is_empty() else _begin_start_transaction()
 	if _reset_transaction_reentry:
 		return _refuse_start_transaction(transaction, "reset preparation attempted owner transition reentry")
+	if battery_pack_source.is_valid() and battery_is_pack():
+		var box_pack: Dictionary = battery_pack_source.call()
+		if not box_pack.get("ok", false):
+			return _refuse_start_transaction(transaction, str(box_pack.get("message", "no charged battery pack")))
+		_battery_box_pack = box_pack
 	if ServoFlight.selected(aircraft.get("model")):
 		var servo_admission := ServoFlight.admission(self, aircraft.model)
 		if not servo_admission.ok:
@@ -4994,6 +5005,8 @@ func _reset_impl(preserve_radio_readiness := false, supplied_transaction: Dictio
 			return _refuse_start_transaction(transaction, "unsupported start choice '%s'" % start_choice)
 	if not result.ok:
 		return _refuse_start_transaction(transaction, str(result.get("message", "selected start refused")))
+	if not _battery_box_pack.is_empty() and result.get("committed", false):
+		battery_pack_connected.emit(_battery_box_pack)
 	_remember_out_of_trim_airframe()
 	if result.get("status", "") == "observer_fault": return result
 	if external_controller_selection and radio.connected:
@@ -6042,7 +6055,8 @@ func _battery_block_size() -> int:
 ## Connection at reset: rested pack at the start position's air temperature, ESC cell detection, open limit.
 func _pack_initial_block(s: PackedFloat64Array) -> PackedFloat64Array:
 	var prop: Dictionary = aircraft.model.propulsion
-	var made: Dictionary = PackEcm.initial_block(prop.battery, prop.motor, prop.esc.low_voltage_cutoff, _pack_ambient_k(s))
+	var made: Dictionary = PackEcm.initial_block(prop.battery, prop.motor, prop.esc.low_voltage_cutoff, _pack_ambient_k(s),
+		float(_battery_box_pack.get("charge", 1.0)))
 	if made.get("ok", false):
 		return made.block
 	var invalid := PackedFloat64Array()
@@ -6082,6 +6096,13 @@ func _battery_initial_charge() -> float:
 	if battery.get("kind") == "pack_ecm":
 		return PackEcm.weak_initial_charge_c(battery)
 	return 3600.0 * float(battery.capacity_ah) * float(battery.initial_soc)
+
+
+## Accepted charge left in a finite pack as a fraction of a full one; NAN without a pack or a valid state.
+func battery_charge_fraction() -> float:
+	if not aircraft.get("ok", false) or not battery_is_pack() or not _battery_values_valid(sim.continuous):
+		return NAN
+	return sim.continuous[_rotor_index() + 1] / _battery_initial_charge()
 
 
 ## Charge is the sole depletion state; SOC and consumed coulombs are derived.
@@ -6598,6 +6619,10 @@ func electrical_state() -> Dictionary:
 			point.exhausted = sim.continuous[index] == 0.0
 		if battery_is_pack():
 			_add_pack_telemetry(point, _rotor_index() + 1)
+			if not _battery_box_pack.is_empty():
+				point.start_consumed_c = _battery_initial_charge() * (1.0 - float(_battery_box_pack.charge))
+				point.box_pack = int(_battery_box_pack.number)
+				point.box_count = int(_battery_box_pack.count)
 	return point
 
 

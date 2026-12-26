@@ -155,6 +155,10 @@ var _electric_demo: String = ""
 ## BAT-13: "ideal" (the aircraft's main data) or "pack" (its finite-pack data). Home sets it; else --battery=<mode>;
 ## empty means the aircraft's default (the finite pack where the catalog provides one).
 var battery_mode: String = ""
+## The pilot's battery box (app_state/battery_box.gd), or null for a full pack at every start. AppRoot sets it.
+var battery_box: RefCounted = null
+const BATTERY_BOX_SAVE_S := 5.0
+var _battery_box_wait_s := BATTERY_BOX_SAVE_S
 ## FUEL-07: start fill of a finite-fuel tank (0, 1]. Home sets it; else --fuel=<fraction>; 1 = full tank.
 var fuel_start_fill: float = 1.0
 ## F4U-16: paint scheme of the visual model; "" is the default paint. Home sets it; else --livery=<id>. A Workshop
@@ -701,6 +705,42 @@ func _ready() -> void:
 		await ambient.finish_preparation()
 	startup_complete = true
 	startup_finished.emit()
+
+
+## The session asks for a pack at every start, so a restart, reload or crash never refills one. The start can still be
+## refused after this answer; _on_battery_pack_connected() changes the packs once it is accepted.
+func _next_battery_pack() -> Dictionary:
+	var now := Time.get_unix_time_from_system()
+	battery_box.record(session.battery_charge_fraction())
+	var pack: Dictionary = battery_box.choose(now)
+	if not pack.ok:
+		return {ok = false, message = tr("All battery packs are charging. The next one is ready in %d min.") % battery_box.minutes_to_next(now)}
+	return {ok = true, charge = pack.charge, number = pack.index + 1, count = battery_box.packs.size()}
+
+
+func _on_battery_pack_connected(pack: Dictionary) -> void:
+	if battery_box != null:
+		battery_box.take(int(pack.number) - 1, Time.get_unix_time_from_system())
+
+
+## The flight is over: its pack comes out of the aircraft. Idempotent.
+func _finish_battery_box() -> void:
+	if battery_box == null:
+		return
+	if is_instance_valid(session):
+		battery_box.record(session.battery_charge_fraction())
+	battery_box.finish(Time.get_unix_time_from_system())
+	battery_box = null
+
+
+## Saved during the flight too: closing the game does not refill a pack.
+func _save_battery_box(delta: float) -> void:
+	_battery_box_wait_s -= delta
+	if _battery_box_wait_s > 0.0:
+		return
+	_battery_box_wait_s = BATTERY_BOX_SAVE_S
+	battery_box.record(session.battery_charge_fraction())
+	battery_box.save()
 
 
 func _startup_stage(label: String) -> bool:
@@ -1355,6 +1395,11 @@ func _prepare_flight() -> void:
 	if str(args.get("soundscape", "on")) == "legacy" and session.aircraft.ok and not _scripted and session.aircraft.model.propulsion.get("kind", "glow_prop") != "electric_prop":
 		_engine_audio = EngineSound.create(_airplane.root, session.sim, session.aircraft.model.propulsion.max_rpm)
 	_choose_toy_parachutes(args)
+	if battery_box != null and session.battery_is_pack():
+		session.battery_pack_source = _next_battery_pack
+		session.battery_pack_connected.connect(_on_battery_pack_connected)
+	else:
+		battery_box = null
 	session.reset()
 	_sync_radio_flap_detents()
 	GroundGear.attach(_airplane, session)
@@ -1706,6 +1751,8 @@ func _process(delta: float) -> void:
 		_accident_crash_deferred = not session.crash.is_empty()
 		if not crash_frame:
 			_update_accident_report(true)
+	if battery_box != null and session != null:
+		_save_battery_box(delta)
 	if _failure_overlays_visible and flight_log != null and _flight_log_label != null:
 		_update_flight_log_label()
 	if _capturing:
@@ -3662,6 +3709,8 @@ func _on_accident_purchase_package_requested(package_id: String) -> void:
 
 func _exit_tree() -> void:
 	QuitTrace.mark("main", "exit_tree begin")
+	if not _tentative_detach: # a flight the host may attach again keeps its pack; close_recorders() ends it otherwise
+		_finish_battery_box()
 	_release_stock_navigation()
 	if _frametimes_active and _frametime_samples != null:
 		_frametime_samples.abort("flight closed before collection completed")
@@ -3706,6 +3755,7 @@ func set_tentative_detach(on: bool) -> void:
 ## Finalize the recordings owned by this flight: companion capture, frame diagnostics, accident
 ## record and the F10 ORFL log. Idempotent: each owner ignores a second stop.
 func close_recorders() -> void:
+	_finish_battery_box()
 	if companions != null and is_instance_valid(companions):
 		companions.stop_recording("flight closed")
 	if _frame_diagnostics != null:

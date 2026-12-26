@@ -1520,6 +1520,25 @@ msgstr "垂直气流"
 msgid "Battery · estimated remaining"
 msgstr "电池 · 预计剩余量"
 
+# Battery box (Home, refusal note and battery overlay).
+msgid "Battery box: off (a full pack at every start)"
+msgstr "电池箱：关闭（每次起飞使用满电电池）"
+
+msgid "Battery box: %d of %d packs ready"
+msgstr "电池箱：%d/%d 块可用"
+
+msgid "Battery box: all packs charging, next in %d min"
+msgstr "电池箱：全部充电中，下一块还需 %d 分钟"
+
+msgid "All battery packs are charging. The next one is ready in %d min."
+msgstr "所有电池都在充电。下一块将在 %d 分钟后可用。"
+
+msgid "pack %d/%d"
+msgstr "电池 %d/%d"
+
+msgid "Fly with a few packs, as at the field. A restart or crash continues with the charge that is left, and an empty pack recharges in real time."
+msgstr "像在飞场一样，只用几块电池飞行。重新开始或坠机后继续使用剩余电量，耗尽的电池需按实际时间充电。"
+
 msgid "PACK VOLTAGE"
 msgstr "电池电压"
 
