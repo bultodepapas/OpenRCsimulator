@@ -16,6 +16,7 @@ CAPTURE = Path(__file__).with_name('capture_windsock.gd')
 STEPS = {'windsock': 'l10a', 'pilot_station': 'l10b', 'flightline_barrier': 'l10c', 'contact_shadows': 'l10d'}
 VIEWS = ('close', 'pilot_turn', 'overview')
 STATION_VIEWS = ('close', 'rear', 'overview', 'pilot_left', 'pilot_right')
+MAX_GLINT_PIXELS = 3
 
 
 def check_pair(on, off, bounds, partial=False):
@@ -33,6 +34,33 @@ def check_pair(on, off, bounds, partial=False):
         raise RuntimeError('on/off changes escape the projected cue bounds')
     return {'changed_pixels': count, 'mean_changed_rgb_delta': float(delta[changed].mean()),
             'clipped_white_pixels': int(np.all(on >= 254, axis=2)[changed].sum())}
+
+
+def check_highlights(on, off):
+    """Allow separate sun glints on polished metal; reject any clipped area, however small."""
+    changed = np.max(np.abs(on.astype(np.int16) - off.astype(np.int16)), axis=2) > 1
+    clipped = np.all(on >= 254, axis=2) & changed
+    touching = (clipped[1:] & clipped[:-1]).any() or (clipped[:, 1:] & clipped[:, :-1]).any() \
+        or (clipped[1:, 1:] & clipped[:-1, :-1]).any() or (clipped[1:, :-1] & clipped[:-1, 1:]).any()
+    if touching or clipped.sum() > MAX_GLINT_PIXELS:
+        raise RuntimeError('clipped whites on the cue')
+
+
+def check_highlight_controls():
+    """The smallest clipped area and one glint too many must both be rejected; the allowed glints must pass."""
+    dark = np.zeros((540, 960, 3), np.uint8)
+    area, allowed = dark.copy(), dark.copy()
+    area[270, 480:482] = 255
+    allowed[270, 480:480 + 2 * MAX_GLINT_PIXELS:2] = 255
+    excess = allowed.copy()
+    excess[270, 480 + 2 * MAX_GLINT_PIXELS] = 255
+    check_highlights(allowed, dark)
+    for image in (area, excess):
+        try:
+            check_highlights(image, dark)
+        except RuntimeError:
+            continue
+        raise RuntimeError('clipped-highlight control escaped the check')
 
 
 def check_clear_view(on, off):
@@ -134,8 +162,10 @@ def load(folder, cue_type='windsock'):
         draw_budget = 3 if cue_type == 'windsock' else 5 if barrier else 1
         if metric['added_draws'] != draw_budget or not 0 < metric['added_primitives'] < triangle_budget:
             raise RuntimeError(f'{view}: cue exceeds its draw or triangle budget')
-        if metric['clipped_white_pixels']:
-            raise RuntimeError(f'{view}: clipped whites on the cue')
+        try:
+            check_highlights(a, b)
+        except RuntimeError as exc:
+            raise RuntimeError(f'{view}: {exc}') from exc
         try:
             check_pair(b, b, on['bounds'], partial=shadows)
         except RuntimeError as exc:
@@ -159,6 +189,7 @@ def main():
         parser.error('--out must be new or empty')
     if not (app / 'project.godot').is_file() or not godot.is_file():
         parser.error('valid app and Godot executable required')
+    check_highlight_controls()
     out.mkdir(parents=True, exist_ok=True)
     env = dict(os.environ, LP_NUM_THREADS='1', OPENRC_SCENERY_AUDIO='off', OPENRC_SCENERY_BIRDS='off')
     runs, metrics, commands = {}, {}, {}
