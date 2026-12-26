@@ -30,6 +30,7 @@ var neon_button: Button
 var _last_lights_state := -1
 var toast: Label
 var resume_button: Button
+var home_button: Button
 var controller_choice: OptionButton
 var input_status: Label
 var control_hint: Label
@@ -89,6 +90,11 @@ func _ready() -> void:
 	status = _label(vehicle_name.to_upper(), 24)
 	status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(status)
+	# The way out sits beside the garage button, so nobody has to find it below the scrolled utilities.
+	home_button = _button(words("Return to Home", "Volver al inicio"), "home")
+	home_button.name = "ReturnToHome"
+	home_button.size_flags_horizontal = Control.SIZE_SHRINK_END
+	top.add_child(home_button)
 	_menu_button = _button(words("Garage · Esc", "Garaje · Esc"), "menu")
 	_menu_button.size_flags_horizontal = Control.SIZE_SHRINK_END
 	top.add_child(_menu_button)
@@ -308,7 +314,6 @@ func _ready() -> void:
 	lab.add_child(lab_result)
 	# Experiments belong next to the mode and reset controls, ahead of utilities.
 	column.move_child(lab, row.get_index() + 1)
-	column.add_child(_button(words("Return to Home", "Volver al inicio"), "home"))
 	var qualification := _label(words("Estimated physics parameters. Record runs to compare experiments.", "Parámetros físicos estimados. Graba las pruebas para comparar experimentos."), 14)
 	qualification.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(qualification)
@@ -441,6 +446,7 @@ func _slider(key: String, title: String, low: float, high: float, initial: float
 func set_menu(shown: bool) -> void:
 	menu_visible = shown
 	panel.visible = shown
+	home_button.visible = shown
 	if shown:
 		_focus_resume.call_deferred()
 	else:
