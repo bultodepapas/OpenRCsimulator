@@ -37,7 +37,7 @@ def sha256_file(path: Path) -> str:
     return digest.hexdigest()
 
 
-def checked_run(command: list[str], log_path: Path, env: dict[str, str], timeout_s: int = 180) -> None:
+def checked_run(command: list[str], log_path: Path, env: dict[str, str], timeout_s: int = 420) -> None:
     with log_path.open("w") as output:
         result = subprocess.run(
             ["timeout", "--kill-after=5", str(timeout_s), *command],

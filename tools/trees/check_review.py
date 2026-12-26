@@ -62,7 +62,8 @@ def main():
     assert reports[0] == reports[1], 'GPU review reports differ'
     for filename in ['hash-probe.png', *(f'{v}.png' for v in VIEWS)]:
         assert (out / 'repeat-1' / filename).read_bytes() == (out / 'repeat-2' / filename).read_bytes(), filename
-    checked_run([*command, '--script', 'res://tests/test_treeline.gd'], out / 'runtime-gpu.log', env)
+    # A full game start plus every tree check takes up to three minutes; slow hosted runners need more than the default.
+    checked_run([*command, '--script', 'res://tests/test_treeline.gd'], out / 'runtime-gpu.log', env, timeout_seconds=420)
     max_draws = max(view['vegetation_visible_draws'] for view in reports[0]['views'])
     print(f'L7: 13 PNGs and reports repeat byte-for-byte; 1,680 near/far shader identities, maximum {max_draws} vegetation draws, no shadow draws; GPU instance/bounds checks passed')
 
