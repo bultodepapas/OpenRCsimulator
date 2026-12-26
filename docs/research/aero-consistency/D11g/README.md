@@ -665,3 +665,15 @@ In isolated copies the updater refused the unchanged report after each of a
 physics comment and a version change to 0.7.2. Fresh reports passed both
 current-law checks with identical numbers. Both checks rejected altered
 source text for Cmq, CLq and Cnr. No aircraft data changed during renewal.
+
+### 2026-12-26 release v0.7.2
+
+Linux beta2 reproduced all 157 inputs and every field of the v0.7.1 report
+at `18002b990`. Only the project version and then the generator guard changed
+in the [v0.7.2 report](2026-12-26-release-v072/candidate-report.json).
+The qualified aggregate is
+`eec27208c94819d4bf045de49dd4dc86876c8d77355579606efb3e15b8af4353`.
+All numerical and provenance fields matched. On separate disposable inputs,
+a physics comment and a change to 0.7.3 each invalidated the previous report
+and passed after recalculation. Both current-law checks rejected altered
+derivative source text. Aircraft data and flight goldens stayed unchanged.
