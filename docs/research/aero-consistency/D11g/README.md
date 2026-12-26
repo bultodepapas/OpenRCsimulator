@@ -648,3 +648,20 @@ The new aggregate is
 `fc51d55b78ec4151dae738e7f6c011c085a21f40bce7a4530dc692773814dd30`.
 On disposable copies, both current-law checks accepted a physics comment and a
 version change to 0.7.2, and both refused altered CLq provenance.
+
+### 2026-12-26 release v0.7.1 with Windows Setup
+
+The [updated report](2026-12-26-release-v071/candidate-report.json) covers the
+physics and lighting changes since the first v0.7.1 candidate. On Linux with
+Godot 4.8 beta2 the reconstructed inputs at `8ae946642` reproduced all 157
+inventory entries and every field of the December 24 report. At `dccf13787`
+ten physics scripts and the project settings changed. After renewing both
+guards, only the generator digest changed in addition. Trim, all unrounded
+and rounded derivatives, sensitivity rows, aircraft identity and provenance
+matched exactly. The qualified aggregate is
+`3be7429aeeb6656a2752c05f0715f57a3350f4d5f64e67f5db4b4ca3b66eb2f3`.
+
+In isolated copies the updater refused the unchanged report after each of a
+physics comment and a version change to 0.7.2. Fresh reports passed both
+current-law checks with identical numbers. Both checks rejected altered
+source text for Cmq, CLq and Cnr. No aircraft data changed during renewal.
