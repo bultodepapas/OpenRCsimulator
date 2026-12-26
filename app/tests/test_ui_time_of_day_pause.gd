@@ -50,6 +50,8 @@ func _interactive_pause_edit() -> void:
 	# This suite exercises the legacy/TOD paused editor, distinct from the flowing field-world Home preset.
 	var fixture := Preferences.DEFAULTS.duplicate(true)
 	fixture.time_of_day = "day"
+	# A random opening sky can be the electrical storm, which already lights the aircraft by day and leaves no fit to test.
+	fixture.random_sky_on_start = false
 	_check("write the explicit fixed-day editor fixture", Preferences.save_to(PREFS, fixture) == OK)
 	var app: Node = load("res://app_root.tscn").instantiate()
 	app.user_args = PackedStringArray()
