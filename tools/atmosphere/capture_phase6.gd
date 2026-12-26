@@ -219,6 +219,12 @@ func _field_ground_materials(field_node: Node3D) -> Array[ShaderMaterial]:
 	return result
 
 
+func _production_shadow_strength() -> float:
+	# Resolve at runtime so --legacy-only can still load pre-LGT-23 projects.
+	var atmosphere_script: Script = Atmosphere
+	return float(atmosphere_script.call("cloud_block", _required_spec_number("cloud_shadow_strength")))
+
+
 func _validate_production_materials() -> bool:
 	for i: int in SKY_STRENGTH_KEYS.size():
 		var value: Variant = _sky_material.get_shader_parameter(SKY_STRENGTH_KEYS[i])
@@ -246,14 +252,14 @@ func _validate_production_materials() -> bool:
 			"cloud_scale": _required_spec_number("cloud_scale"),
 			"cloud_seed": _required_spec_number("cloud_seed"),
 			"cluster_strength": _required_spec_number("cloud_cluster_strength"),
-			"cloud_shadow_strength": _required_spec_number("cloud_shadow_strength"),
+			"cloud_shadow_strength": _production_shadow_strength(),
 			"cloud_deck_m": _required_spec_number("cloud_deck_m"),
 		}
 		for uniform: String in expected_ground:
 			var actual: float = float(material.get_shader_parameter(uniform))
 			var expected: float = float(expected_ground[uniform])
 			if absf(actual - expected) > 1e-6:
-				_fail("production ground %s=%s does not match Spec.ATMOSPHERE=%s" % [uniform, str(actual), str(expected)])
+				_fail("production ground %s=%s does not match the expected production value %s" % [uniform, str(actual), str(expected)])
 				return false
 	return true
 
@@ -282,7 +288,7 @@ func _validate_effective_mode() -> bool:
 		if is_nan(expected) or absf(actual - expected) > 1e-6:
 			_fail("%s mode has unexpected %s=%s (expected %s)" % [_mode, SKY_STRENGTH_KEYS[i], str(actual), str(expected)])
 			return false
-	var expected_shadow: float = 0.0 if _mode == "legacy" or _mode == "shadow-off" else _required_spec_number("cloud_shadow_strength")
+	var expected_shadow: float = 0.0 if _mode == "legacy" or _mode == "shadow-off" else _production_shadow_strength()
 	if _mode == "enhanced" and _shadow_override >= 0.0:
 		expected_shadow = _shadow_override
 	if _mode == "shadow-off":
@@ -366,7 +372,7 @@ func _production_knobs() -> Dictionary:
 	return {
 		"sky": sky,
 		"ground": {
-			"cloud_shadow_strength": _required_spec_number("cloud_shadow_strength"),
+			"cloud_shadow_strength": _production_shadow_strength(),
 			"cluster_strength": _as_float(first_ground.get_shader_parameter("cluster_strength")),
 			"cloud_deck_m": _as_float(first_ground.get_shader_parameter("cloud_deck_m")),
 			"cloud_coverage": _as_float(first_ground.get_shader_parameter("cloud_coverage")),
