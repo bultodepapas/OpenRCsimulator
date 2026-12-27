@@ -132,7 +132,7 @@ class VisualContract(unittest.TestCase):
 
     def _pivots_match_geometry_and_expected_travel(self):
         records = dict(self.geometry['articulations'], thrust_frame=self.geometry['thrust'])
-        expected = {'aileron_left_hinge':30, 'aileron_right_hinge':30,
+        expected = {'aileron_left_hinge':35, 'aileron_right_hinge':35,
                     'elevator_hinge':35, 'rudder_hinge':35}
         for name, record in records.items():
             with self.subTest(node=name):

@@ -366,12 +366,14 @@ def geometry(doc, binary, glb, source_sha, removed):
         return dict(node=name,parent=parents[name],rest_translation=n.get('translation',[0.,0.,0.]),
                     rest_basis=vector_basis(n.get('rotation',[0.,0.,0.,1.])),**extra)
     controls = {}
-    for name, travel, positive in [('aileron_left_hinge',30,'trailing edge up'),
-                                   ('aileron_right_hinge',30,'trailing edge up'),
-                                   ('elevator_hinge',35,'trailing edge up'),
-                                   ('rudder_hinge',35,'trailing edge right')]:
+    aircraft = json.loads((ROOT / 'app/data/aircraft/big_gasser_123.json').read_bytes())
+    stops = aircraft['controls']['max_throw']
+    for name in ('aileron_left_hinge', 'aileron_right_hinge', 'elevator_hinge', 'rudder_hinge'):
+        axis = name.split('_')[0]
+        travel = stops[axis]['value']
+        positive = 'trailing edge right' if axis == 'rudder' else 'trailing edge up'
         controls[name] = record(name, range_deg=[-travel,travel],app_sign=1,positive=positive,
-                                range_source='v19 donor endpoint grid; no high-rate qualification')
+                                range_source='BG-04 aircraft stops, sampled mesh clearance only')
     controls['propeller_spin'] = record('propeller_spin', positive='CCW viewed from the nose; +X of thrust_frame')
     for name in ('wheel_left_axle','wheel_right_axle','tailwheel_axle'): controls[name] = record(name)
     spinner = mesh_points(doc, binary, 'Spinner_mesh')
@@ -461,7 +463,7 @@ def main():
     for path,content in [*outputs,(GEOMETRY,json_data),(SCRIPT,gd),(BINDINGS,registry)]:
         if args.check:
             if not path.is_file() or path.read_bytes()!=content: raise SystemExit('stale output: '+str(path))
-        else:
+        elif not path.is_file() or path.read_bytes()!=content:
             path.parent.mkdir(parents=True,exist_ok=True);path.write_bytes(content)
     print(json.dumps(data['liveries'], indent=2))
 

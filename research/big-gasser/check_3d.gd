@@ -1,5 +1,6 @@
 ## BG-05c / BG-05d / BG-09. Free flight from prepared starts. Only the test pilot reads
 ## exact state. After release it can change four radio commands only.
+## --vertical-only isolates the hover and torque roll. --data=<path> compares installations.
 extends SceneTree
 
 const Flight := preload("res://sim/flight_session.gd")
@@ -25,12 +26,17 @@ func _initialize() -> void:
 
 func _run() -> void:
 	pilot = load(ProjectSettings.globalize_path("res://").path_join("../research/flight-test/pilot.gd"))
-	native = "--require-native" in OS.get_cmdline_user_args()
+	var args := OS.get_cmdline_user_args()
+	native = "--require-native" in args
+	var path := "res://data/aircraft/big_gasser_123.json"
+	for arg in args:
+		if arg.begins_with("--data="):
+			path = arg.trim_prefix("--data=")
 	var backend := Native.BACKEND_NATIVE if native else Native.BACKEND_REFERENCE
 	flight.input_enabled = false
 	flight.crash_auto_restart = false
 	flight.setup_stage_backend(backend)
-	flight.setup("res://data/aircraft/big_gasser_123.json", ID)
+	flight.setup(path, ID)
 	flight.start_choice = Flight.START_AIRBORNE
 	flight.reset()
 	print("BG_BACKEND ", flight.stage_backend_identity())
@@ -38,23 +44,28 @@ func _run() -> void:
 		printerr(flight.start_error, " ", flight.stage_backend_status())
 		failures += 1
 	else:
-		_scan_high_alpha(flight.aircraft.model)
 		_vertical(false)
 		flight.reset()
 		_vertical(true)
-		flight.reset()
-		_inverted_harrier()
-		if flight.trim_at(15.24).ok:
-			flight.set_start_altitude(400.)
-			for sign_z: float in [1., -1.]:
-				for rudder: float in [-1., 1.]:
-					for fraction: float in [.5, .8]:
-						_spin(sign_z, rudder, fraction)
-		else:
-			failures += 1
+		if "--vertical-only" not in args:
+			_check_high_alpha()
 	flight.free()
 	print("BG_3D failures ", failures)
 	quit(1 if failures else 0)
+
+
+func _check_high_alpha() -> void:
+	flight.reset()
+	_scan_high_alpha(flight.aircraft.model)
+	_inverted_harrier()
+	if not flight.trim_at(15.24).ok:
+		failures += 1
+		return
+	flight.set_start_altitude(400.)
+	for sign_z: float in [1., -1.]:
+		for rudder: float in [-1., 1.]:
+			for fraction: float in [.5, .8]:
+				_spin(sign_z, rudder, fraction)
 
 
 ## Use one high-alpha seed so a retry on the attached
@@ -133,7 +144,8 @@ func _result(label: String, data: Dictionary, before: int, ok: bool) -> void:
 ## BG-05d. Inverted level root with alpha fixed at -40 deg and speed free.
 ## Full fuel and steady wake at release. Hold the same commands for six seconds.
 func _inverted_harrier() -> void:
-	var c := PackedFloat64Array([.17867147708403, -.86484010046887, -.45957961388959, .29377463373133])
+	var roll: float = 5.3601443125209 / flight.aircraft.model.controls.throw_deg.aileron
+	var c := PackedFloat64Array([roll, -.86484010046887, -.45957961388959, .29377463373133])
 	var start := Trim.state_for(12.2138211078465, deg_to_rad(-40.), 0., 0., M.v3(0., 0., -100.), .06491276581519, PI)
 	flight.sim.state = start
 	var rpm := Prop.steady_rpm(c[3], start[3], flight.aircraft.model.propulsion, flight.air_density())
@@ -164,7 +176,9 @@ func _inverted_harrier() -> void:
 func _vertical(disturbed: bool) -> void:
 	# Static trim at sea level. Balance all three moments and align the resultant
 	# with gravity. The small normal force puts the nose 1.89 deg off vertical.
-	var trim := PackedFloat64Array([.5443035933, .4010191514, .1632836955, .3492064707])
+	# Reproduce the physical aileron angle at release even when the linkage changes.
+	var roll: float = 16.329107799 / flight.aircraft.model.controls.throw_deg.aileron
+	var trim := PackedFloat64Array([roll, .4010191514, .1632836955, .3492064707])
 	var rpm := Prop.steady_rpm(trim[3], 0., flight.aircraft.model.propulsion, flight.air_density())
 	var attitude := M.q_from_euler(0., PI/2. + atan2(4.19788343, 127.15306338), atan2(.00927398, 4.19788343))
 	var zero := M.v3(0., 0., 0.)

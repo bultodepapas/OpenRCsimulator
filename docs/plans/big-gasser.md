@@ -24,7 +24,7 @@ The [generated data](../../app/data/aircraft/big_gasser_123.json) and its [build
 | Propeller side loads | Velocity at the hub plus an in-plane drag estimate (`hover_h_force`) blended into the forward table | [Hub flow](../research/big-gasser/2026-12-16-hub-sources.md) |
 | Wing and tail in the wake | Low-speed wing increment over the real aileron span, and tail wash | [Powered wing](../research/big-gasser/2026-12-16-powered-3d.md) |
 | Stall | Split elevator camber (0.5), separated-force offset (0.125 chord) and a ground-effect fit for this planform | [Elevator](../research/big-gasser/2026-12-16-elevator.md) · [3D audit](../research/big-gasser/2026-12-16-3d-audit.md) |
-| Controls | Stops 30° aileron, 35° elevator, 35° rudder. One shared 0.100 s centre-to-stop servo time. Sport has its own aileron expo | [Response](../research/big-gasser/2026-12-16-realism.md#what-changed-in-flight) |
+| Controls | 35° stops on all three axes. Normal gives 20° of aileron. Sport gives 35° with 54.3% aileron expo. One shared 0.100 s centre-to-stop time | [Control trials](../research/big-gasser/2026-12-27-3d-controls.md) |
 | Looks | Base, Hot Rod, Delirio and Transparent models plus six paints for Base. Unverified servo arms and linkages are hidden, and resized electric blades stand in for the propeller | [Artwork](../research/big-gasser/2026-12-16-realism.md#artwork-sound-and-smoke) |
 | Sound and smoke | Shared gasoline recording with a load blend, high-torque servo voice, faint natural exhaust and pilot-operated white smoke from one provisional outlet | [Smoke guide](../SMOKE.md) |
 
@@ -32,13 +32,13 @@ The [generated data](../../app/data/aircraft/big_gasser_123.json) and its [build
 
 The [audit](../research/big-gasser/2026-12-16-flight-audit.md) corrected the pitch and yaw damping reference point, added the explicit rate choice in Pause, reduced contact preparation and added a propeller power-budget check.
 
-The [post-stall work](../research/big-gasser/2026-12-25-post-stall-trial.md) and [wing inertia trials](../research/big-gasser/2026-12-27-wing-inertia.md) supersede the audit's original slow-flight and snap results. The current model still has these limits.
+The [post-stall work](../research/big-gasser/2026-12-25-post-stall-trial.md), [wing inertia trials](../research/big-gasser/2026-12-27-wing-inertia.md) and [aileron trials](../research/big-gasser/2026-12-27-3d-controls.md) supersede the audit's original slow-flight and snap results. The current model still has these limits.
 
 - **Upright harrier.** The scripted pilot barely meets the 30° case's sink limit and runs out of elevator in the 45° case. Measure tail flow and pitch moment through 25–45° before changing trim or travel.
-- **Roll arrest is fragile.** A 10% narrower wake changes the right-stop margin at zero speed from +0.68 to −0.57 N·m.
+- **Roll arrest is fragile.** A 10% narrower wake changes the right-stop margin at zero speed from +0.87 to −0.47 N·m in the refined calculation.
 - **Knife edge** holds at full power only. Both half-power holds fail.
-- **Snaps** finish close to one roll to the left but lose over 100° of heading. The right snap overshoots. Check both exits with a pilot.
-- **Spins** enter and recover in both directions, upright and inverted, under scripted controls. The entry, developed motion and recovery still need comparison with a similar gasoline model.
+- **Snaps** stop 9° short to the left with 134° of heading change. The right snap overshoots by 10°. Check both exits with a pilot.
+- **Spins** enter and recover in both directions, upright and inverted, on the standard card. The older reduced-throw inverted entries fail. The entry, developed motion and recovery still need comparison with a similar gasoline model.
 - **Landing gear** is stiff: about 16.6 times the Ugly Stik per kilogram. [Contact measurements](../research/ground-physics/GP-04/2026-12-22-fleet-touchdown.md)
 - **Not modeled:** signed or reverse propeller inflow (negative axial advance is clamped to zero and a stopped propeller gives no load), wake delay to the wing, fuselage scrubbing, wing-wake feedback into tail downwash, loaded servos, carburettor delay, smoke-fluid mass.
 
@@ -90,9 +90,9 @@ The scaled fuselage is about 0.36 m shorter than Extreme Flight's. Keep the silh
 
 ## BG-04 · Control response and servo dynamics
 
-**Travel.** Blender found rudder and elevator intersections at ±40°, so the current stops stay until the rig can follow more. The mesh must never stop short of the solver. [Where travel fails](../research/big-gasser/2026-12-16-delivery.md#where-increased-travel-fails) The [validator](../../app/physics/aircraft_data.gd) caps throws at 60°.
+**Travel.** The [BG-04 trials](../research/big-gasser/2026-12-27-3d-controls.md) raised ailerons from 30° to 35° with an estimated linkage change. [Blender](../../research/big-gasser/check_clearance.py) found no aileron contact through 38° on any finish. The first sampled rudder and elevator contact occurred at 36° of rudder, so keep 35° tail stops. The mesh must follow the solver. The [validator](../../app/physics/aircraft_data.gd) caps throws at 60°.
 
-A candidate for revised hardware is 38° up / 37° down aileron, 50° elevator and 45° rudder, with 55/55/65% expo as a starting comparison. It needs new linkage, clearance, authority and profile tests. Precision fractions must be recomputed (20/38, 11/50, 20/45). Commands use `u = travel × ((1−e)x + e x³)`, so compare centre slopes as well as endpoints.
+The Extra NG's 38° up / 37° down ailerons, 50° elevator and 45° rudder require different hardware. Before another change check clearance, loaded authority and both snap exits. Recompute precision fractions and compare centre slopes as well as endpoints with `u = travel × ((1−e)x + e x³)`.
 
 **Servos.** The inventory uses [SB-2290SG](https://www.teamsavox.com/product/sb-2290sg/) (0.13 s/60°, 5.39 N·m at 7.4 V) on the surfaces and [SB-2262SG](https://www.teamsavox.com/product/sb-2262sg/) on the throttle. The shared 0.100 s full-throw time comes from about 46° of unloaded shaft travel. Compare 0.080, 0.125 and 0.160 s. Reduced travel must not slow the shaft.
 

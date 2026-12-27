@@ -7,7 +7,7 @@
       "version": 4,
       "source_proof_version": 3,
       "visual_family": "big-gasser-123",
-      "model_manifest_sha256": "4abf75a995daffb0c9dc4ef4a13d0d8ebf7e5a344a30fb72a7d95bd31e3ce02f",
+      "model_manifest_sha256": "ca8ebf6474d84eeb2aba1bb068a278c60bd6657bb275f6632b5135b7884fa045",
       "paint_slots": [],
       "marking_slots": [],
       "smoke_slots": [
@@ -226,7 +226,7 @@
           "sha256": "ef8a4480fe4a9f1cdf46d2c407dbdd155e9ad10cec3ec230492611aef3651574"
         }
       ],
-      "slots_sha256": "62c24e913a0b046efbb508f8818f953889d333597894940d6860b603d74dc257"
+      "slots_sha256": "1dac5dd1392c23a738d9275500b5f35c692a7b617e17aface733fefd3b591460"
     },
     {
       "format": "openrc-aircraft-customization-bindings",

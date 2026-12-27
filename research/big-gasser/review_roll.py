@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""BG-05/09. Independent attitude passage and geometric wake sensitivity for ft-card-v5 and v6.
+"""BG-05/09. Independent attitude passage and geometric wake sensitivity for ft-card-v5 through v7.
 
 Run with the big-gasser-123 directory produced by research/flight-test/run.py.
 The card integrates body p at 240 Hz. Here the lower-rate attitude samples
@@ -74,7 +74,13 @@ def main():
         raise ValueError('wrong card or aircraft revision')
     for label, radius, length, fraction in exposure(json.loads(GEOMETRY.read_bytes())):
         print(f'{label:10s} radius {radius:.4f} m, direct overlap {length*1000:.1f} mm ({fraction:.1%})')
-    for speed in (17, 22, 36):
+    # The low and high stations follow measured stall speed and Vmax.
+    rows = profile['results']['roll_rate']['table']
+    speeds = sorted({round(row['speed_mps']) for row in rows})
+    if len(speeds) != 3 or any({row['direction'] for row in rows if round(row['speed_mps']) == speed}
+                               != {'left', 'right'} for speed in speeds):
+        raise ValueError('expected three paired roll stations')
+    for speed in speeds:
         for direction, side in [('left', -1), ('right', 1)]:
             path = card / f'roll_rate_{speed}mps_{direction}.csv'
             lines = path.read_text(encoding='utf8').splitlines()

@@ -68,12 +68,12 @@ const DATA := {
 				]
 			},
 			"range_deg": [
-				-30,
-				30
+				-35.0,
+				35.0
 			],
 			"app_sign": 1,
 			"positive": "trailing edge up",
-			"range_source": "v19 donor endpoint grid; no high-rate qualification"
+			"range_source": "BG-04 aircraft stops, sampled mesh clearance only"
 		},
 		"aileron_right_hinge": {
 			"node": "aileron_right_hinge",
@@ -101,12 +101,12 @@ const DATA := {
 				]
 			},
 			"range_deg": [
-				-30,
-				30
+				-35.0,
+				35.0
 			],
 			"app_sign": 1,
 			"positive": "trailing edge up",
-			"range_source": "v19 donor endpoint grid; no high-rate qualification"
+			"range_source": "BG-04 aircraft stops, sampled mesh clearance only"
 		},
 		"elevator_hinge": {
 			"node": "elevator_hinge",
@@ -134,12 +134,12 @@ const DATA := {
 				]
 			},
 			"range_deg": [
-				-35,
-				35
+				-35.0,
+				35.0
 			],
 			"app_sign": 1,
 			"positive": "trailing edge up",
-			"range_source": "v19 donor endpoint grid; no high-rate qualification"
+			"range_source": "BG-04 aircraft stops, sampled mesh clearance only"
 		},
 		"rudder_hinge": {
 			"node": "rudder_hinge",
@@ -167,12 +167,12 @@ const DATA := {
 				]
 			},
 			"range_deg": [
-				-35,
-				35
+				-35.0,
+				35.0
 			],
 			"app_sign": 1,
 			"positive": "trailing edge right",
-			"range_source": "v19 donor endpoint grid; no high-rate qualification"
+			"range_source": "BG-04 aircraft stops, sampled mesh clearance only"
 		},
 		"propeller_spin": {
 			"node": "propeller_spin",

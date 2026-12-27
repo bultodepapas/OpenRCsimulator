@@ -341,14 +341,19 @@ def build():
     ref, aero = geometry(donor, mass, cg)
     gear, wheels = ground(mass, cg)
     axes = ("aileron", "elevator", "rudder")
-    throws = (30., 35., 35.)
-    rates = {k: q(low/high, "1", source=EST + ", BG-04 precision travel") for k, low, high in zip(axes, (20., 11., 20.), throws)}
+    # Re-gear the ailerons at the same shaft stroke. The tail keeps its donor stops.
+    throws = dict(aileron=q(35., "deg", source=EST + ", BG-04 revised linkage, 46 deg shaft stroke, "
+                            "see docs/research/big-gasser/2026-12-27-3d-controls.md"),
+                  elevator=q(35., "deg", source=GEO + ", audited linkage limit"),
+                  rudder=q(35., "deg", source=GEO + ", audited linkage limit"))
+    rates = {k: q(low/throws[k]["value"], "1", source=EST + ", BG-04 precision travel")
+             for k, low in zip(axes, (20., 11., 20.))}
     rates.update({k+"_expo": q(e, "1", source=EST + ", BG-04 precision curve") for k, e in zip(axes, (.20, .20, .55))})
     # Match neutral slope d(delta)/dx = travel * (1 - expo) when selecting full roll travel.
     sport = dict(aileron_expo=q(1. - rates["aileron"]["value"] * (1. - rates["aileron_expo"]["value"]),
                                "1", "derived", EST + ", BG-04 Sport matches Normal centre slope"))
     controls = dict(surface_ids=donor["controls"]["surface_ids"], rates=dict(normal=rates, sport=sport),
-                    max_throw={k: q(t, "deg", source=GEO + ", audited linkage limit") for k, t in zip(axes, throws)},
+                    max_throw=throws,
                     servo_full_throw_time=q(.100, "s", source=EST + ", BG-04 46 deg shaft travel at 0.13 s/60 deg, unloaded"))
     tank = dict(id="main_tank", fuel="gasoline_premix_40_1", liquid_inventory_id="fuel_flight",
                 shell_inventory_id="fuel_tank", capacity=q(CAPACITY, "l"), unusable=q(.01, "l"),

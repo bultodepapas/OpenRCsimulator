@@ -271,8 +271,9 @@ func _static_control_authority(model: Dictionary) -> void:
 		var moments := PackedFloat64Array()
 		for axis in 3:
 			var name: String = ["roll", "pitch", "yaw"][axis]
+			var surface: String = ["aileron", "elevator", "rudder"][axis]
 			for travel: float in [5., 15., 30.]:
-				var u: float = travel / (30. if axis == 0 else 35.)
+				var u: float = travel / model.controls.throw_deg[surface]
 				var plus := _control_loads(state, model, rpm, name, u)
 				var minus := _control_loads(state, model, rpm, name, -u)
 				var moment := (plus[3 + axis] - minus[3 + axis]) * .5
@@ -305,6 +306,8 @@ func _roll_margin(model: Dictionary, throttle: float) -> void:
 		check("increasing roll authority at %.1f m/s" % speed, authority > previous)
 		check("net roll can be reversed", left < neutral and neutral < 0. and right > 0.)
 		if speed == 0.:
+			var previous_stop := _control_loads(state, model, rpm, "roll", 30. / model.controls.throw_deg.aileron)[3]
+			check("extra aileron travel increases the torque roll braking moment", right > previous_stop)
 			var tail_only := model.duplicate(true)
 			tail_only.propulsion.slipstream.erase("wing_stations")
 			var reaction := _control_loads(state, tail_only, rpm, "roll", 1.)[3]
@@ -485,10 +488,10 @@ func _controls(session: Node, choice: String, path: String) -> void:
 	session.commands = {roll = .5, pitch = 1., yaw = 1., throttle = .5}
 	session.rate_profile = "normal"
 	var low: Dictionary = session.flown_commands()
-	check("precision travel and expo", is_equal_approx(low.roll * 30., 8.5)
+	check("precision travel and expo", is_equal_approx(low.roll * 35., 8.5)
 		and is_equal_approx(low.pitch * 35., 11.) and is_equal_approx(low.yaw * 35., 20.))
 	session.rate_profile = "sport"
-	check("sport half stick", is_equal_approx(session.flown_commands().roll * 30., 9.75))
+	check("sport half stick", is_equal_approx(session.flown_commands().roll * 35., 10.375))
 	for sign_value: float in [-1., 1.]:
 		session.commands.roll = sign_value
 		check("sport opens roll travel", is_equal_approx(session.flown_commands().roll, sign_value))
@@ -496,7 +499,7 @@ func _controls(session: Node, choice: String, path: String) -> void:
 		var sport: Dictionary = session.flown_commands()
 		session.rate_profile = "normal"
 		var normal: Dictionary = session.flown_commands()
-		check("matching roll slope and unchanged pitch/yaw", absf((sport.roll - normal.roll) * 30.) < 2e-8
+		check("matching roll slope and unchanged pitch/yaw", absf((sport.roll - normal.roll) * 35.) < 2e-8
 			and sport.pitch == normal.pitch and sport.yaw == normal.yaw)
 		session.rate_profile = "sport"
 	session.commands.roll = .5
@@ -538,8 +541,8 @@ func _controls(session: Node, choice: String, path: String) -> void:
 				check("%s slew at tick %d" % [axis, tick+1], absf(achieved[axis] - expected) < 1e-8)
 			if tick == 23 or tick == 71:
 				var angles: Dictionary = session.surface_angles_deg()
-				check("aileron signs", is_equal_approx(angles.aileron_right, expected*30.)
-					and is_equal_approx(angles.aileron_left, -expected*30.))
+				check("aileron signs", is_equal_approx(angles.aileron_right, expected*35.)
+					and is_equal_approx(angles.aileron_left, -expected*35.))
 		elif tick == 239:
 			check("open throttle spins up", session.sim.aux[Flight.AUX_RPM] > rpm0)
 	if not path.is_empty():
@@ -578,9 +581,9 @@ func _device_tape(session: Node) -> void:
 				session.commands = session.radio.sticks()
 				session.sim.inputs = session._inputs()
 				session.sim.step()
-			var expected := .5 if kind == "radio" else (9.75 / 30. if sport else 8.5 / 30.)
+			var expected := .5 if kind == "radio" else (10.375 / 35. if sport else 8.5 / 35.)
 			if pad:
-				expected = session.commands.roll * (1. if sport else 2. / 3.)
+				expected = session.commands.roll * (1. if sport else 20. / 35.)
 			check(kind + " conditioned and accepted", session.commands.roll > 0. and session.sim.fault_reason.is_empty()
 				and absf(session.sim.inputs[0] - expected) < 1e-7 and absf(session.surfaces().roll - expected) < 1e-7)
 		_pause_rates(session, kind, sample, axes)

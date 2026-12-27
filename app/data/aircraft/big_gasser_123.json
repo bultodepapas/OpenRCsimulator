@@ -1110,7 +1110,7 @@
     "rates": {
       "normal": {
         "aileron": {
-          "value": 0.6666666666666666,
+          "value": 0.5714285714285714,
           "unit": "1",
           "kind": "estimated",
           "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate, BG-04 precision travel"
@@ -1148,7 +1148,7 @@
       },
       "sport": {
         "aileron_expo": {
-          "value": 0.4666666666666667,
+          "value": 0.5428571428571429,
           "unit": "1",
           "kind": "derived",
           "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate, BG-04 Sport matches Normal centre slope"
@@ -1157,10 +1157,10 @@
     },
     "max_throw": {
       "aileron": {
-        "value": 30.0,
+        "value": 35.0,
         "unit": "deg",
         "kind": "estimated",
-        "source": "BG-02: v19 Extra donor in docs/research/big-gasser/2026-12-16-delivery.md, 104 in / 1.029 m, audited linkage limit"
+        "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate, BG-04 revised linkage, 46 deg shaft stroke, see docs/research/big-gasser/2026-12-27-3d-controls.md"
       },
       "elevator": {
         "value": 35.0,

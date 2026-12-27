@@ -27,7 +27,7 @@
     "script": "res://aircraft/big_gasser_123_geometry.gd",
     "source": {
       "path": "assets/aircraft/big-gasser-123/geometry.json",
-      "sha256": "750e136430c931693e431a7f8a6a48eed928f9c4e28283fdd80ca8dbf6a2a1a1",
+      "sha256": "83c1218904fe6ae45d327e1d163ae48f6eee2103221bc887c0800c5f7d5cc4e1",
       "hash_mode": "lf_text"
     },
     "revision": "visual-v1-aedd5d3439a2",
@@ -118,7 +118,7 @@
   "authoring_sources": [
     {
       "path": "assets/aircraft/big-gasser-123/geometry.json",
-      "sha256": "750e136430c931693e431a7f8a6a48eed928f9c4e28283fdd80ca8dbf6a2a1a1",
+      "sha256": "83c1218904fe6ae45d327e1d163ae48f6eee2103221bc887c0800c5f7d5cc4e1",
       "hash_mode": "lf_text",
       "role": "geometry"
     }
@@ -126,7 +126,7 @@
   "dependencies": [
     {
       "path": "res://aircraft/big_gasser_123_geometry.gd",
-      "sha256": "afe6daa01491983f7cbb6a40a6a3d2391abd4eab6dc8a4f3f7a9b8e647859b90",
+      "sha256": "473823a5fc52a725ef2887892349499129da3fad5dffaacbe68eb074b5dabf9e",
       "hash_mode": "lf_text",
       "role": "generated_geometry"
     },
