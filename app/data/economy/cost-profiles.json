@@ -12,8 +12,8 @@
     "Game purchase availability and compatibility describe this offline cost model; dated merchant stock and physical installation fit are separate evidence."
   ],
   "generated_from": {
-    "source_sha256": "edf2012e39c2f3d0ad2e758e7c4aa58d3a8d221b210b0e03bba6df757be0142b",
-    "legacy_catalog_sha256": "1be0f37c6b090bc2df80328f65151e9ffe8bd983822285a5633765c32203c4f0",
+    "source_sha256": "e23ea3b1ab7a5d9299b035d2f25b14f8c50a0160b733a51cf002d7bb69ad94ea",
+    "legacy_catalog_sha256": "4adf2f7246b4ed5b4eb4d84c2d650648fdf78338914a2d140104aa0247665f15",
     "generator_sha256": "263b6ef3eb3829e97056ce0bfd525bdab20da7f8f79fb85461ffc8f0eea4c9c8"
   },
   "aircraft": {
@@ -8250,8 +8250,8 @@
         ]
       },
       "source_hashes": [
-        "faf2e2ea59df0f85b290ddc42ddfdefdf96361c5629ea690846320aabe61df7f",
-        "ff187a53d119b773c9e2019012321d5688ca549308d8262acd55cf5040f54116"
+        "23699825103ad95f78f935814a394567e44781a0d1495c50a4ebf3e3b7896961",
+        "2ff82b7fac0c9578a8b36d9be6385c42481c84e087251c9092d2479dfd4103d0"
       ],
       "construction_class": "foam",
       "propeller_followups": [

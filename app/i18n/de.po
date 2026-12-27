@@ -799,10 +799,10 @@ msgstr "STOL-Hochdecker · 1,55 m · Elektroantrieb 4S"
 
 msgid ""
 "Experimental: estimated electric motor and borrowed propeller data. Fixed "
-"wheels, flaps up, assists off."
+"wheels, estimated flaps, assists off."
 msgstr ""
 "Experimentell: geschätzter Elektromotor und übernommene Propellerdaten. "
-"Festes Fahrwerk, Klappen eingefahren, Flugassistenten aus."
+"Festes Fahrwerk, geschätzte Klappenwirkung, Flugassistenten aus."
 
 msgid "MoonRunner X99"
 msgstr "MoonRunner X99"

@@ -1806,7 +1806,7 @@
       ],
       "notes": "Independent partial inventory costing, reviewed 2026-10-20. Known replacement-parts subtotal $465.87 across seven physical rows; five physical groups and assembly remain unpriced. Wing value remains a composite of the wing and four servo offers; the physical propeller_main row is costed as separate $7.99 blade and $8.99 spinner economic lines without duplicate physical IDs. Six servo proxies are counted once: four in the wing and two in tail_servos. Complete package alternatives remain excluded. A blade strike replaces only the propeller_main blade line; spinner_main is inspection-only unless a spinner-specific contact occurs.",
       "dossier": {
-        "expected_source_sha256": "ff187a53d119b773c9e2019012321d5688ca549308d8262acd55cf5040f54116",
+        "expected_source_sha256": "2ff82b7fac0c9578a8b36d9be6385c42481c84e087251c9092d2479dfd4103d0",
         "lines": [
           {
             "id": "wing_main",

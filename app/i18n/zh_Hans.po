@@ -657,8 +657,8 @@ msgstr "高翼短距起降机 · 1.55 米 · 4S 电动"
 
 msgid ""
 "Experimental: estimated electric motor and borrowed propeller data. Fixed "
-"wheels, flaps up, assists off."
-msgstr "实验机型：电机参数为估算值，螺旋桨数据借自其他机型。固定起落架、襟翼收起、辅助功能关闭。"
+"wheels, estimated flaps, assists off."
+msgstr "实验机型：电机参数为估算值，螺旋桨数据借自其他机型。固定起落架、襟翼为估算值、辅助功能关闭。"
 
 msgid "MoonRunner X99"
 msgstr "MoonRunner X99"

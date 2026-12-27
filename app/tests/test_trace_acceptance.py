@@ -126,7 +126,7 @@ class TraceAcceptance(unittest.TestCase):
                 self.assertEqual(metadata['propulsion_model'], propulsion)
                 self.assertEqual(metadata['propwash_model'], propwash)
                 source = APP / metadata['aircraft'].split('(res://', 1)[1].removesuffix(')')
-                has_flaps = aircraft in ('p51d-mustang-120', 'sebart-avanti-s-a200-p100rx')
+                has_flaps = aircraft in ('p51d-mustang-120', 'sebart-avanti-s-a200-p100rx', 'turbo-lumber-evolution')
                 expected_metadata_schema = ('openrc-flight-meta v10' if aircraft == 'gp-extra-300s-60'
                                              else 'openrc-flight-meta v9' if has_flaps
                                              else 'openrc-flight-meta v6')
@@ -139,7 +139,6 @@ class TraceAcceptance(unittest.TestCase):
                 expected_mass_base = ('openrc-trace v13' if propulsion == 'electric-pack-ecm-coupled-events-v1'
                                       else 'openrc-trace v12' if has_flaps
                                       else 'openrc-trace v9' if aircraft == 'gp-extra-300s-60'
-                                      else 'openrc-trace v7' if aircraft == 'turbo-lumber-evolution' and extra
                                       else 'openrc-trace v3')
                 self.assertEqual(metadata['mass_base_trace_format'], expected_mass_base)
                 header = next(csv.reader(line for line in path.read_text().splitlines()

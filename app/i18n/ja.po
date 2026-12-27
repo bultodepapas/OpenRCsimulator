@@ -743,8 +743,8 @@ msgstr "高翼STOL · 1.55 m · 4S電動"
 
 msgid ""
 "Experimental: estimated electric motor and borrowed propeller data. Fixed "
-"wheels, flaps up, assists off."
-msgstr "実験段階：電動モーターは推定値、プロペラは別機種のデータを使用しています。固定脚、フラップ収納、アシスト無効。"
+"wheels, estimated flaps, assists off."
+msgstr "実験段階：電動モーターは推定値、プロペラは別機種のデータを使用しています。固定脚、フラップは推定値、アシスト無効。"
 
 msgid "MoonRunner X99"
 msgstr "MoonRunner X99"

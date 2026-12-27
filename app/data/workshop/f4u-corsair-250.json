@@ -119,7 +119,7 @@
   ],
   "presentation": {
     "visual_family": "f4u-corsair-250",
-    "model_manifest_sha256": "22da1949ed87fdc32907f426e7aea2512b823814f94e5124fb47e6f7759c06ab",
+    "model_manifest_sha256": "a2ebb7c6fefe17edd28163231ba9dd9ce54af2ca93524913a629ff650a7e57f5",
     "scale_root": "airplane"
   }
 }

@@ -799,10 +799,10 @@ msgstr "Aeronave STOL de asa alta · 1,55 m · elétrica 4S"
 
 msgid ""
 "Experimental: estimated electric motor and borrowed propeller data. Fixed "
-"wheels, flaps up, assists off."
+"wheels, estimated flaps, assists off."
 msgstr ""
 "Experimental: motor elétrico estimado e dados de hélice de outra aeronave. "
-"Trem de pouso fixo, flaps recolhidos e assistências desativadas."
+"Trem de pouso fixo, flaps estimados e assistências desativadas."
 
 msgid "MoonRunner X99"
 msgstr "MoonRunner X99"

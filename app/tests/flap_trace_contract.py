@@ -1,4 +1,4 @@
-"""Validate the optional v12 flap suffix before reusing the base flight verifier."""
+"""Validate the optional flap suffix (v12, or v13 with a finite pack) before reusing the base flight verifier."""
 import csv
 import io
 import json
@@ -24,9 +24,11 @@ def project(path, validator, *args, **kwargs):
         elif line:
             lines.append(line)
     claimed = any(k.startswith('flap_') or k == 'recording_start_flap' for k in metadata)
-    if metadata.get('format') != 'openrc-trace v12':
+    # A pack trace keeps v13 when it also has flaps, so its base format is its own.
+    pack = metadata.get('format') == 'openrc-trace v13' and claimed
+    if metadata.get('format') != 'openrc-trace v12' and not pack:
         if claimed or metadata.get('metadata_schema') == 'openrc-flight-meta v9':
-            raise ValueError('flap metadata requires trace v12')
+            raise ValueError('flap metadata requires trace v12 or v13')
         return False, None
     if (metadata.get('metadata_schema') != 'openrc-flight-meta v9'
             or metadata.get('flap_law') != LAW
@@ -34,7 +36,7 @@ def project(path, validator, *args, **kwargs):
         raise ValueError('missing or unsupported flap contract')
     base_format = metadata.get('flap_base_trace_format')
     base_schema = metadata.get('flap_base_metadata_schema')
-    if (base_format not in {f'openrc-trace v{i}' for i in range(3, 12)}
+    if (base_format not in ({'openrc-trace v13'} if pack else {f'openrc-trace v{i}' for i in range(3, 12)})
             or base_schema not in {f'openrc-flight-meta v{i}' for i in range(2, 9)}):
         raise ValueError('invalid flap base trace contract')
     try:

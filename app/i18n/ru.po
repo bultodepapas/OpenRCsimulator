@@ -720,10 +720,10 @@ msgstr "Высокоплан STOL · 1,55 м · электродвигатель
 
 msgid ""
 "Experimental: estimated electric motor and borrowed propeller data. Fixed "
-"wheels, flaps up, assists off."
+"wheels, estimated flaps, assists off."
 msgstr ""
 "Экспериментальная оценка электродвигателя и данные винта от другой модели. "
-"Неподвижное шасси, закрылки убраны, ассистенты отключены."
+"Неподвижное шасси, закрылки по оценке, ассистенты отключены."
 
 msgid "MoonRunner X99"
 msgstr "MoonRunner X99"

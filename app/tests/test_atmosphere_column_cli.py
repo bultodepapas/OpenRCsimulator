@@ -21,7 +21,7 @@ FAMILIES = (
     ('jet', 'sebart-avanti-s-a200-p100rx', (), 'openrc-flight-meta v9', 'retractable-gear'),
     ('p51-shaft', 'p51d-mustang-120', ('--shaft-integrator=coupled-rk4',), 'openrc-flight-meta v9', 'shaft'),
     # BAT-13: the Lumber defaults to its finite pack (trace v13); this family checks the fixed-bus column trace.
-    ('timber-electric', 'turbo-lumber-evolution', ('--battery=ideal',), 'openrc-flight-meta v6', 'electric'),
+    ('timber-electric', 'turbo-lumber-evolution', ('--battery=ideal',), 'openrc-flight-meta v9', 'electric'),
     ('glow', 'stik-glow-61fx-2t', (), 'openrc-flight-meta v10', 'glow'),
 )
 
@@ -140,7 +140,7 @@ class AtmosphereColumnCLI(unittest.TestCase):
         for family, _aircraft, _options, schema, kind in FAMILIES:
             with self.subTest(family=family):
                 result = self.reader_results[family]
-                has_flaps = family in ('jet', 'p51-shaft')
+                has_flaps = family in ('jet', 'p51-shaft', 'timber-electric')
                 finite_liquid = family in ('jet', 'p51-shaft')
                 self.assertEqual(result['format'], 'openrc-trace v15' if finite_liquid else 'openrc-trace v14')
                 self.assertEqual(result['mass_trace_schema'], 'openrc-mass-sample v1')

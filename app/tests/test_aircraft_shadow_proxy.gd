@@ -402,7 +402,7 @@ func _test_scope_and_policy() -> void:
 
 
 func _test_session_context() -> void:
-	var manifest := "22da1949ed87fdc32907f426e7aea2512b823814f94e5124fb47e6f7759c06ab"
+	var manifest := "a2ebb7c6fefe17edd28163231ba9dd9ce54af2ca93524913a629ff650a7e57f5"
 	var stock := {stock_session = true, model_manifest_sha256 = manifest}
 	_check(FileAccess.get_sha256("res://data/aircraft_models/f4u-corsair-250.json") == manifest, "qualified manifest matches the checked-in Corsair manifest")
 	_check(proxy.call("context_supported", stock), "explicit stock Boolean and exact manifest are accepted")
@@ -433,7 +433,7 @@ func _test_session_context() -> void:
 
 
 func _test_session_context_producer() -> void:
-	var manifest := "22da1949ed87fdc32907f426e7aea2512b823814f94e5124fb47e6f7759c06ab"
+	var manifest := "a2ebb7c6fefe17edd28163231ba9dd9ce54af2ca93524913a629ff650a7e57f5"
 	var flight_script: Script = load("res://main.gd")
 	_check(flight_script != null, "flight context producer loads")
 	if flight_script == null: return

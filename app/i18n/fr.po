@@ -804,10 +804,10 @@ msgstr "STOL à aile haute · 1,55 m · électrique 4S"
 
 msgid ""
 "Experimental: estimated electric motor and borrowed propeller data. Fixed "
-"wheels, flaps up, assists off."
+"wheels, estimated flaps, assists off."
 msgstr ""
 "Expérimental : moteur électrique estimé et données d’hélice empruntées. "
-"Train fixe, volets rentrés, aides désactivées."
+"Train fixe, volets estimés, aides désactivées."
 
 msgid "MoonRunner X99"
 msgstr "MoonRunner X99"

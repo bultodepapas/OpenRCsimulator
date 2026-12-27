@@ -125,7 +125,7 @@ func _initialize() -> void:
 	session.reset()
 	session.input_enabled = false
 	for _tick in 50:
-		session.sim.inputs = PackedFloat64Array([0.1, 0.0, 0.0, 0.6])
+		session.sim.inputs = PackedFloat64Array([0.1, 0.0, 0.0, 0.6, 0.0])
 		session.sim.step()
 	var checkpoint: Dictionary = session.checkpoint()
 	for _tick in 80:

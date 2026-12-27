@@ -82,7 +82,7 @@
   ],
   "presentation": {
     "visual_family": "gp-extra-300s-60",
-    "model_manifest_sha256": "8f7a03ebf636bfa28204bf2118fcfdefa91a03e7620b1c53c1e037714eedeba8",
+    "model_manifest_sha256": "4fd28c2b144f36d2acad95edf173190f0075b1934d94791fc34e4c152fa397e7",
     "scale_root": "airplane"
   }
 }
