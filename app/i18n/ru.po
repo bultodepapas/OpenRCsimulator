@@ -15665,3 +15665,12 @@ msgstr "Клубы"
 
 msgid "Press %s in flight, or the smoke control of your radio or gamepad."
 msgstr "Нажмите %s в полёте или используйте управление дымом на пульте или геймпаде."
+
+msgid "Gyro: off"
+msgstr "Гироскоп: выкл."
+
+msgid "Gyro: on"
+msgstr "Гироскоп: вкл."
+
+msgid "Damps swings and gusts like the receiver gyro of the real airplane. It does not level the wings."
+msgstr "Гасит раскачивание и порывы ветра, как гироскоп приёмника настоящей модели. Не выравнивает крылья."

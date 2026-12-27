@@ -14864,3 +14864,12 @@ msgstr "阵阵"
 
 msgid "Press %s in flight, or the smoke control of your radio or gamepad."
 msgstr "飞行中按 %s，或使用遥控器或手柄上的烟雾控制。"
+
+msgid "Gyro: off"
+msgstr "陀螺仪：关"
+
+msgid "Gyro: on"
+msgstr "陀螺仪：开"
+
+msgid "Damps swings and gusts like the receiver gyro of the real airplane. It does not level the wings."
+msgstr "像真机接收机陀螺仪一样抑制摆动和阵风影响，但不会自动改平机翼。"

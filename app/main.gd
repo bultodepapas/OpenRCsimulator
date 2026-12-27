@@ -1189,6 +1189,7 @@ func _prepare_flight() -> void:
 		get_tree().quit(ERR_INVALID_PARAMETER)
 		return
 	session.rate_profile = rates
+	session.gyro_enabled = true
 	if not _experimental_aircraft_path.is_empty():
 		var candidate_model: Dictionary = session.aircraft.get("model", {}) if session.aircraft.get("ok", false) else {}
 		var candidate_envelope: Dictionary = candidate_model.get("envelope", {})

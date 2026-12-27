@@ -14915,3 +14915,12 @@ msgstr "断続"
 
 msgid "Press %s in flight, or the smoke control of your radio or gamepad."
 msgstr "飛行中に %s を押すか、送信機またはゲームパッドの煙操作を使います。"
+
+msgid "Gyro: off"
+msgstr "ジャイロ：オフ"
+
+msgid "Gyro: on"
+msgstr "ジャイロ：オン"
+
+msgid "Damps swings and gusts like the receiver gyro of the real airplane. It does not level the wings."
+msgstr "実機の受信機ジャイロのように揺れと突風を抑えます。翼を水平に戻す機能はありません。"

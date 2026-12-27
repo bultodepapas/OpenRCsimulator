@@ -15703,3 +15703,12 @@ msgstr "Baforadas"
 
 msgid "Press %s in flight, or the smoke control of your radio or gamepad."
 msgstr "Pressione %s em voo, ou o comando de fumaça do rádio ou controle."
+
+msgid "Gyro: off"
+msgstr "Giroscópio: desligado"
+
+msgid "Gyro: on"
+msgstr "Giroscópio: ligado"
+
+msgid "Damps swings and gusts like the receiver gyro of the real airplane. It does not level the wings."
+msgstr "Amortece oscilações e rajadas como o giroscópio do receptor do avião real. Não nivela as asas."
