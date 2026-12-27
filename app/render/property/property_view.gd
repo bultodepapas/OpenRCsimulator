@@ -430,11 +430,12 @@ static func _fields(root: Node3D, property: Dictionary, lighting: Dictionary, sh
 			widest = maxf(widest, _at(straight, float(i) / rows).distance_to(_at(other, float(i) / rows)))
 		var columns := maxi(1, ceili(widest / FIELD_STEP_M))
 		var base := strip.vertices.size()
-		var tint := Color(parcel.color[0], parcel.color[1], parcel.color[2], roundf(minf(widest, 255.0)) / 255.0)
 		var mirrored := _clockwise(straight, other)
 		for i in rows + 1:
 			var a := _at(straight, float(i) / rows)
 			var b := _at(other, float(i) / rows)
+			# The shader finds the far edge by the width at each point.
+			var tint := Color(parcel.color[0], parcel.color[1], parcel.color[2], minf(a.distance_to(b), 255.0) / 255.0)
 			for column in columns + 1:
 				var p := a.lerp(b, float(column) / columns)
 				strip.vertices.append(_render(p, FIELD_LIFT_M))

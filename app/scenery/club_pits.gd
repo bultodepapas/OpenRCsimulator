@@ -10,6 +10,9 @@ const Property := preload("res://scenery/club_property.gd")
 const MacSource := preload("res://sim/native_macos_admission.gd")
 const MacPackage := preload("res://sim/native_macos_package_admission.gd")
 
+## A fixed-inventory flight uses the original field for both visuals and contacts.
+## Its owner restores this switch before the next Home preview.
+static var stock_inventory := false
 static var _visit_seed := -1
 static var _installation_checked := false
 static var _installation_complete := false
@@ -20,6 +23,8 @@ static func next_visit() -> void:
 ## The visit's installation: the parked layout, plus `race_venue` when the drone race ground stands (race_venue.gd) and
 ## `property` when the club's own land does (club_property.gd).
 static func selection(enabled: bool, seed_text: String = "", launch: Dictionary = {}) -> Dictionary:
+	if stock_inventory:
+		return {}
 	var layout := _parked_selection(enabled, seed_text, launch)
 	if RaceVenue.wanted(launch, _visit_seed >= 0, _uses_pinned_mac_layout()):
 		layout.race_venue = RaceVenue.record()

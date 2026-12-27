@@ -47,7 +47,7 @@ The documented fixed JSON errors, including the explicit 503, describe the appli
 
 There is no hidden secret in a public game. A static app key, version or Origin identifies a project, not a trusted client. Signed game binaries do not make a public request truthful. Do not introduce hardware attestation or stable identity just to count users.
 
-Start with a global request/body budget, maximum concurrency and storage cap; bound parsing time and dimensions. Use an edge memory-only IP-derived limiter with a 15-minute lifetime if needed, acknowledging shared NATs and privacy impact. Do not retain a permanent IP hash or geolocation. Per-session limits are useful but bypassable through new tokens. Reject/suspend collection on sustained overload without blocking gameplay.
+Start with a global request/body budget, maximum concurrency and storage cap; bound parsing time and dimensions. Use an edge memory-only IP-derived limiter with a 15-minute lifetime if needed, acknowledging shared NATs and privacy impact. Never retain an address or a permanent IP hash. The sole location field is the [local country estimate](data-contract.md#countries-and-languages), which expires with its raw batch. Per-session limits are useful but bypassable through new tokens. Reject/suspend collection on sustained overload without blocking gameplay.
 
 Test forged session storms, same-ID conflicts, a single IP behind NAT, malformed batches, oversized JSON, database outage, stale build IDs and late retries. Flag suspicious aggregate patterns for exclusion; telemetry must never drive billing, punitive decisions or automatic physics changes.
 

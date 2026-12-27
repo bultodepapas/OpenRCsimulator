@@ -31,6 +31,7 @@ var landing_attempt: RefCounted
 var _metadata: Dictionary = {}
 var _active_record: Dictionary = {}
 var _generation := ""
+var _closing_airborne_seconds := -1.0
 var _last_operation := -1
 var _last_flush_time := 0.0
 var _dirty := false
@@ -121,6 +122,14 @@ func _recover() -> void:
 ## store took the activity). Read-only; product telemetry uses it to label counts as observed rather than unknown.
 func observing(session: Node) -> bool:
 	return session != null and _session == session and not _closed
+
+
+## Only live accepted exposure, including the final sample while listeners handle a close.
+## A missing clock is unknown. History and stored records never enter this projection.
+func observed_airborne_seconds(session: Node) -> float:
+	if not observing(session) or not _may_observe() or detector.continuity_lost():
+		return -1.0
+	return float(detector.flight.get("airborne_seconds", _closing_airborne_seconds))
 
 
 func _ensure_session() -> void:
@@ -310,6 +319,8 @@ func _record(kind: String) -> Dictionary:
 
 
 func _ingest(events: Array) -> void:
+	if events.is_empty():
+		return
 	var semantic: Array[Dictionary] = []
 	for event: Dictionary in events:
 		match str(event.get("type", "")):
@@ -359,6 +370,7 @@ func _ingest(events: Array) -> void:
 							data.records[index] = record
 							break
 			"closed":
+				_closing_airborne_seconds = float(event.get("flight", {}).get("airborne_seconds", -1.0))
 				if not _active_record.is_empty():
 					_append_event(event)
 					_active_record.merge(event.get("flight", {}), true)
@@ -385,6 +397,7 @@ func _ingest(events: Array) -> void:
 		_mark_dirty()
 		_flush_requested = true
 	if not semantic.is_empty(): flight_events_accepted.emit(FlightEvent.frozen_batch(semantic))
+	_closing_airborne_seconds = -1.0
 
 
 func _set_event_identity() -> void:

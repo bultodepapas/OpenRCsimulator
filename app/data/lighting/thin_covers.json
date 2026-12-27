@@ -24,12 +24,14 @@
   },
   "leaves": {
     "broadleaf": {
-      "label": "Maple, oak, beech and leafy bushes",
+      "label": "Maple, oak, beech, ash, birch and leafy bushes",
       "pictures": [
         "res://assets/landscape/vegetation/models/maple_tree/textures/maple_leaves_basecolor.png",
         "res://assets/landscape/vegetation/models/landscapelab_tree_2026/quercus/quercus_Image_4.png",
         "res://assets/landscape/vegetation/models/landscapelab_tree_2026/quercus2/quercus2_Image_4.png",
         "res://assets/landscape/vegetation/models/landscapelab_tree_2026/fagus/Fagus_Image_4.png",
+        "res://assets/landscape/vegetation/models/club_hedge_trees/fraxinus.glb",
+        "res://assets/landscape/vegetation/models/club_hedge_trees/betula.glb",
         "res://assets/landscape/vegetation/models/Leaves_NormalTree_C.png"
       ],
       "through_per_reflected": {

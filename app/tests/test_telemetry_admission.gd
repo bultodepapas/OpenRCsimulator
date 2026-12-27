@@ -89,6 +89,9 @@ func _route() -> void:
 		["the debug bridge", [true, none, none, "Windows", true, {"OPENRC_DEBUG_BRIDGE": "1"}]],
 		["the package probe", [true, none, none, "Windows", true, {"OPENRC_PACKAGE_DEFAULT_PROBE": "1"}]],
 		["GOD TEST", [true, none, none, "Windows", true, {"OPENRC_GODTEST_CONFIG": "x"}]],
+		["checked capture", [true, none, none, "Windows", true, {"OPENRC_DIAGNOSTIC_CAPTURE_ID": "x"}]],
+		["test queue", [true, none, none, "Windows", true, {"OPENRC_TESTQUEUE_CONTEXT": "x"}]],
+		["GitHub Actions", [true, none, none, "Windows", true, {"GITHUB_ACTIONS": "true"}]],
 		["a local force-off", [true, none, none, "Windows", true, {"OPENRC_TELEMETRY_DISABLE": "1"}]],
 		["mistyped facts", [1, none, none, "Windows", true, {}]],
 	]

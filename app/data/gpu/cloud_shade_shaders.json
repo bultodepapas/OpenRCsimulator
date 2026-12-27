@@ -255,6 +255,7 @@
 		"res://render/property/hedge.gdshader",
 		"res://render/property/hedge_body.gdshader",
 		"res://render/property/line.gdshader",
+		"res://render/property/meadow_edge.gdshader",
 		"res://render/property/meadow_ground.gdshader",
 		"res://render/property/timber.gdshader",
 		"res://render/property/wire.gdshader",

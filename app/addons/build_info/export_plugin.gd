@@ -12,7 +12,7 @@ func _get_name() -> String:
 	return "build_info"
 
 
-func _export_begin(_features: PackedStringArray, _is_debug: bool, _path: String, _flags: int) -> void:
+func _export_begin(_features: PackedStringArray, is_debug: bool, _path: String, _flags: int) -> void:
 	var describe := OS.get_environment("OPENRC_BUILD_DESCRIBE")
 	if describe == "":
 		describe = "export-manual"
@@ -25,7 +25,10 @@ func _export_begin(_features: PackedStringArray, _is_debug: bool, _path: String,
 		commit_date = OS.get_environment("OPENRC_BUILD_DATE"),
 	}
 	add_file("res://build_info.json", (JSON.stringify(info, "  ") + "\n").to_utf8_buffer(), false)
-	_add_telemetry_release()
+	# An editor export must not pick up an operator's environment by accident.
+	if not is_debug and not info.dirty and OS.get_environment("GITHUB_ACTIONS") == "true" \
+			and OS.get_environment("OPENRC_TELEMETRY_RELEASE_TAG") == describe:
+		_add_telemetry_release()
 
 
 ## TELEM-02: the receiving service's HTTPS endpoint, operator name and contact let an approved release offer

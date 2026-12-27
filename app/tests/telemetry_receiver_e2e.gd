@@ -6,6 +6,7 @@
 extends SceneTree
 
 const Service := preload("res://telemetry/telemetry_service.gd")
+const FlightEvent := preload("res://statistics/flight_event.gd")
 const Release := preload("res://telemetry/telemetry_release.gd")
 
 const CONSENT := "user://telemetry_e2e_consent.cfg"
@@ -37,14 +38,26 @@ func _initialize() -> void:
 	service.clock_usec = func() -> int: return _now
 	service.frames_drawn = func() -> int: return _frames
 	service.context_provider = func() -> Dictionary: return _ctx
+	service.system_language = func() -> String: return "pt_BR"
 	root.add_child(service)
 	service.enable()
-	# Three simulated minutes: home, a fixed-wing flight (no classifier: unsupported) and home again.
-	for second: int in 180:
+	# Ordered synthetic observations through the real queue. Only the local qualification
+	# receiver can accept this test. No flight identity may appear in the stored payloads.
+	for second: int in 240:
 		if second == 40:
-			_ctx.merge({"mode": "flight", "activity": true, "vehicle": "f4u-corsair-250", "simulated_seconds": 0.0}, true)
-		if second == 120:
-			_ctx.merge({"mode": "home", "activity": false, "vehicle": ""}, true)
+			service.note_aircraft_choice("f4u-corsair-250")
+			_ctx.merge({"mode": "flight", "activity": true, "vehicle": "f4u-corsair-250", "simulated_seconds": 0.0,
+				"fixed_wing_accepted": true, "runway_start": true, "activity_id": 1}, true)
+		if second == 50:
+			service.note_flight_events([FlightEvent.make({}, "TAKEOFF", 1, 1, "private-flight", "", "")])
+		if second >= 50 and second <= 170:
+			_ctx.airborne_seconds = float(second - 50)
+		if second == 170:
+			service.note_flight_events([FlightEvent.make({}, "LANDING_SUCCESS", 2, 2, "private-flight", "", "")])
+		if second == 175:
+			service.note_flight_events([FlightEvent.make({}, "TAKEOFF", 3, 3, "private-next", "", "")])
+		if second == 180:
+			_ctx.merge({"mode": "home", "activity": false, "vehicle": "", "fixed_wing_accepted": false}, true)
 			_ctx.erase("simulated_seconds")
 		for frame: int in 60:
 			_now += FRAME_US
@@ -58,8 +71,11 @@ func _initialize() -> void:
 			await process_frame
 	var started := Time.get_ticks_msec()
 	while (service.queue.items.size() > 0 or service.sender.busy()) and Time.get_ticks_msec() - started < 20000:
-		_now += 61000000 # let the normal cadence admit the next queued batch
-		service._process(0.0)
+		# Allow a real loopback response before advancing the simulated queue clock.
+		# Otherwise ten slow frames can expire an in-flight request by ten simulated minutes.
+		if not service.sender.busy():
+			_now += 61000000
+			service._process(0.0)
 		await process_frame
 	print("E2E sent=%d queued=%d dropped=%d local_drops=%d status=%s" % [service.queue.sent_ok, service.queue.items.size(),
 		service.queue.dropped, service.local_drops, service.state])

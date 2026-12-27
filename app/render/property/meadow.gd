@@ -6,10 +6,12 @@ extends RefCounted
 const HedgeKit := preload("res://render/property/hedge_kit.gd")
 const Property := preload("res://scenery/club_property.gd")
 const GROUND_SHADER := preload("res://render/property/meadow_ground.gdshader")
+const EDGE_SHADER := preload("res://render/property/meadow_edge.gdshader")
 const CARD_SHADER := preload("res://render/property/hedge.gdshader")
 const STRIPS := "res://assets/scenery/property/meadow.png"
 
 const LIFT_M := 0.018
+const SOLID_M := 1.4 # squares this far inside the meadow are solid; the edge shader is opaque by then
 const CELL_M := 32.0
 const EDGE_CELL_M := 96.0
 const CARD := Vector2(4.0, 0.5)
@@ -17,8 +19,8 @@ const CLUMP_M := 4.0
 ## Reach of the standing grass and of the line at the edge (m), and the plants in each clump of 4 x 4 m.
 const TIERS := {
 	"low": {range_m = 0.0, edge_m = 130.0, plants = 0},
-	"balanced": {range_m = 40.0, edge_m = 220.0, plants = 20},
-	"high": {range_m = 70.0, edge_m = 380.0, plants = 38},
+	"balanced": {range_m = 40.0, edge_m = 220.0, plants = 26},
+	"high": {range_m = 70.0, edge_m = 380.0, plants = 42},
 }
 
 
@@ -145,15 +147,21 @@ static func _ground(meadow: Dictionary, soil: Texture2D, grass: Texture2D) -> Me
 	var wide: int = rows[0].size()
 	var vertices := PackedVector3Array()
 	var uv2 := PackedVector2Array()
-	var indices := PackedInt32Array()
+	var solid := PackedInt32Array()
+	var edge := PackedInt32Array()
 	for i in rows.size():
 		for j in wide:
 			vertices.append(Vector3(meadow.east_m + j * meadow.step_m, LIFT_M, -(meadow.north_m + i * meadow.step_m)))
 			uv2.append(Vector2(0.1 * float(rows[i][j]), 0.0))
-			# Only squares that hold some meadow, or the shade beside it, are drawn.
-			if i > 0 and j > 0 and maxf(maxf(rows[i][j], rows[i - 1][j]), maxf(rows[i][j - 1], rows[i - 1][j - 1])) > -5.0:
-				var v := i * wide + j
-				indices.append_array([v - wide - 1, v - 1, v, v - wide - 1, v, v - wide])
+			if i == 0 or j == 0:
+				continue
+			var corners: Array = [rows[i][j], rows[i - 1][j], rows[i][j - 1], rows[i - 1][j - 1]]
+			var v := i * wide + j
+			var square := PackedInt32Array([v - wide - 1, v - 1, v, v - wide - 1, v, v - wide])
+			if corners.min() >= 10.0 * SOLID_M:
+				solid.append_array(square)
+			elif corners.max() > -5.0: # some meadow, or the shade beside it
+				edge.append_array(square)
 	var normals := PackedVector3Array()
 	normals.resize(vertices.size())
 	normals.fill(Vector3.UP)
@@ -162,15 +170,16 @@ static func _ground(meadow: Dictionary, soil: Texture2D, grass: Texture2D) -> Me
 	arrays[Mesh.ARRAY_VERTEX] = vertices
 	arrays[Mesh.ARRAY_NORMAL] = normals
 	arrays[Mesh.ARRAY_TEX_UV2] = uv2
-	arrays[Mesh.ARRAY_INDEX] = indices
 	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	var material := ShaderMaterial.new()
-	material.shader = GROUND_SHADER
-	material.set_shader_parameter("soil_tex", soil)
-	material.set_shader_parameter("grass_tex", grass)
-	material.render_priority = -5 # below the hedge margins and the lane
-	mesh.surface_set_material(0, material)
+	for part: Array in [[solid, GROUND_SHADER], [edge, EDGE_SHADER]]:
+		arrays[Mesh.ARRAY_INDEX] = part[0]
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		var material := ShaderMaterial.new()
+		material.shader = part[1]
+		material.set_shader_parameter("soil_tex", soil)
+		material.set_shader_parameter("grass_tex", grass)
+		material.render_priority = -5 # the middle before the turf below it, the edge below the hedge margins and the lane
+		mesh.surface_set_material(mesh.get_surface_count() - 1, material)
 	var node := MeshInstance3D.new()
 	node.name = "Ground"
 	node.mesh = mesh

@@ -42,6 +42,10 @@ on:
 permissions:
   contents: read
 
+# Even the official binaries are under test when launched by this workflow.
+env:
+  OPENRC_TELEMETRY_DISABLE: '1'
+
 # One developer can push directly to main. Only superseded PR runs are cancelled;
 # main/tag/manual runs never cancel each other or lose pending verification.
 concurrency:
@@ -1345,6 +1349,8 @@ jobs:
     # Package in parallel with app/visual/RC runtime checks; publication requires every check.
     needs: [scope, native-linux, native-windows, native-kernel-linux, native-kernel-windows, native-kernel-macos]
     runs-on: ubuntu-24.04
+    env:
+      OPENRC_PUBLIC_RELEASE: ${{ github.event_name == 'push' && github.repository == 'bultodepapas/OpenRCsimulator' && startsWith(github.ref, 'refs/tags/v') && needs.scope.outputs.tag_object != '' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -1406,31 +1412,40 @@ jobs:
           name: nk4-native-windows-build
           path: .
       - name: Verify installed telemetry contract for this release
-        if: startsWith(github.ref, 'refs/tags/v') && vars.OPENRC_TELEMETRY_ENDPOINT != ''
+        if: env.OPENRC_PUBLIC_RELEASE == 'true' && vars.OPENRC_TELEMETRY_ENDPOINT != ''
         env:
-          OPENRC_TELEMETRY_ENDPOINT: ${{ startsWith(github.ref, 'refs/tags/v') && vars.OPENRC_TELEMETRY_ENDPOINT || '' }}
+          OPENRC_TELEMETRY_ENDPOINT: ${{ env.OPENRC_PUBLIC_RELEASE == 'true' && vars.OPENRC_TELEMETRY_ENDPOINT || '' }}
         run: python3 tools/telemetry/release_gate.py receiver "$GITHUB_REF_NAME"
       - id: packages
         run: app/export.sh # exact successful run path and build identity are step outputs
         env:
           OPENRC_EXPECTED_TAG_OBJECT: ${{ needs.scope.outputs.tag_object }}
-          # TELEM-14: repository variables (not secrets) let exact-tag release builds offer telemetry. Unset, every
-          # build keeps it unavailable; app/telemetry/telemetry_release.gd also refuses untagged or dirty builds.
-          OPENRC_TELEMETRY_ENDPOINT: ${{ startsWith(github.ref, 'refs/tags/v') && vars.OPENRC_TELEMETRY_ENDPOINT || '' }}
-          OPENRC_TELEMETRY_OPERATOR: ${{ startsWith(github.ref, 'refs/tags/v') && vars.OPENRC_TELEMETRY_OPERATOR || '' }}
-          OPENRC_TELEMETRY_CONTACT: ${{ startsWith(github.ref, 'refs/tags/v') && vars.OPENRC_TELEMETRY_CONTACT || '' }}
+          # Only an official release push can supply production configuration.
+          OPENRC_TELEMETRY_ENDPOINT: ${{ env.OPENRC_PUBLIC_RELEASE == 'true' && vars.OPENRC_TELEMETRY_ENDPOINT || '' }}
+          OPENRC_TELEMETRY_OPERATOR: ${{ env.OPENRC_PUBLIC_RELEASE == 'true' && vars.OPENRC_TELEMETRY_OPERATOR || '' }}
+          OPENRC_TELEMETRY_CONTACT: ${{ env.OPENRC_PUBLIC_RELEASE == 'true' && vars.OPENRC_TELEMETRY_CONTACT || '' }}
       - name: Verify telemetry identity and settings inside all three release packages
-        if: startsWith(github.ref, 'refs/tags/v') && vars.OPENRC_TELEMETRY_ENDPOINT != ''
+        if: env.OPENRC_PUBLIC_RELEASE == 'true' && vars.OPENRC_TELEMETRY_ENDPOINT != ''
         env:
-          OPENRC_TELEMETRY_ENDPOINT: ${{ startsWith(github.ref, 'refs/tags/v') && vars.OPENRC_TELEMETRY_ENDPOINT || '' }}
-          OPENRC_TELEMETRY_OPERATOR: ${{ startsWith(github.ref, 'refs/tags/v') && vars.OPENRC_TELEMETRY_OPERATOR || '' }}
-          OPENRC_TELEMETRY_CONTACT: ${{ startsWith(github.ref, 'refs/tags/v') && vars.OPENRC_TELEMETRY_CONTACT || '' }}
+          OPENRC_TELEMETRY_ENDPOINT: ${{ env.OPENRC_PUBLIC_RELEASE == 'true' && vars.OPENRC_TELEMETRY_ENDPOINT || '' }}
+          OPENRC_TELEMETRY_OPERATOR: ${{ env.OPENRC_PUBLIC_RELEASE == 'true' && vars.OPENRC_TELEMETRY_OPERATOR || '' }}
+          OPENRC_TELEMETRY_CONTACT: ${{ env.OPENRC_PUBLIC_RELEASE == 'true' && vars.OPENRC_TELEMETRY_CONTACT || '' }}
           PACKAGE_DIR: ${{ steps.packages.outputs.package_dir }}
         run: |
           python3 tools/telemetry/release_gate.py package "$GITHUB_REF_NAME" "$(git rev-parse HEAD)" \
             "$PACKAGE_DIR/openrc-simulator-$GITHUB_REF_NAME-linux-x86_64.zip" \
             "$PACKAGE_DIR/openrc-simulator-$GITHUB_REF_NAME-windows-x86_64.zip" \
             "$PACKAGE_DIR/openrc-simulator-$GITHUB_REF_NAME-macos-universal.zip"
+      - name: Verify internal packages contain no telemetry configuration
+        if: env.OPENRC_PUBLIC_RELEASE != 'true' || vars.OPENRC_TELEMETRY_ENDPOINT == ''
+        env:
+          PACKAGE_DIR: ${{ steps.packages.outputs.package_dir }}
+          VERSION: ${{ steps.packages.outputs.version }}
+        run: |
+          python3 tools/telemetry/release_gate.py disabled \
+            "$PACKAGE_DIR/openrc-simulator-$VERSION-linux-x86_64.zip" \
+            "$PACKAGE_DIR/openrc-simulator-$VERSION-windows-x86_64.zip" \
+            "$PACKAGE_DIR/openrc-simulator-$VERSION-macos-universal.zip"
       - name: Preserve failed export log and changed source paths
         if: always() && steps.packages.outcome == 'failure'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

@@ -100,7 +100,7 @@ A covered wing glows with the sun behind it, and its ribs stay dark. A leaf lets
 | List | Finds a material by | You give |
 | --- | --- | --- |
 | `covers` | Its name | `through`: share of the light that leaves the shaded side, before the film's own colour. `depth`: thickness of the part, so that its sunlit skin does not shade the other one. `structure`: a script whose `mask()` draws the open bays in white, in the layout of the covering ([example](../app/aircraft/ugly_stik_film_light.gd)) |
-| `leaves` | Its picture | `through_per_reflected`: light let through for each part returned, in red, green and blue. `highlight`: share of the shine that is left, because a card draws a whole twig as one flat mirror |
+| `leaves` | Its picture, or the model file that holds it | `through_per_reflected`: light let through for each part returned, in red, green and blue. `highlight`: share of the shine that is left, because a card draws a whole twig as one flat mirror |
 
 Then [record the known shader list again](tools/graphics.md#lighting-reference-set), because a covering gets a longer shader. Only the Stik's wing has a cover today. The Mega Stick, the blimp and the Twin Porter are candidates; the Mega Stick has a shader of its own for its windows.
 

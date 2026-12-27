@@ -16,6 +16,8 @@ varying vec3 leaf_tint;
 varying vec2 wall_uv;
 varying vec3 along;
 varying vec3 outward;
+varying vec3 at;
+varying vec2 bloom;
 
 void vertex() {
 	vec3 centre = MODEL_MATRIX[3].xyz;
@@ -23,6 +25,8 @@ void vertex() {
 	VERTEX = swollen(VERTEX, centre, along, UV2.y);
 	outward = NORMAL;
 	leaf_tint = bush_tint(VERTEX);
+	at = VERTEX;
+	bloom = flowering(VERTEX);
 	// A hedge carries its texture along the row, a bush around itself (COLOR.a 0, UV.x in metres).
 	wall_uv = vec2(COLOR.a > 0.5 ? dot(VERTEX, along) : UV.x + dot(centre, vec3(0.37, 0.0, 0.61)), UV.y) / wall_m;
 }
@@ -35,6 +39,9 @@ void fragment() {
 		facing = normalize(facing + relief * (along * bump.x + cross(facing, along) * bump.y));
 	}
 	ALBEDO = leaves.rgb * leaf_tint * (1.18 * mix(0.62, 1.0, smoothstep(0.0, 0.7, UV2.y)));
+	if (bloom.x + bloom.y > 0.01) {
+		ALBEDO = in_flower(ALBEDO, at, bloom, UV2.y, pixel_m(-VERTEX.z, PROJECTION_MATRIX, VIEWPORT_SIZE));
+	}
 	AO = mix(1.0, leaves.a, 0.7);
 	AO_LIGHT_AFFECT = 0.35;
 	// Sun through the leaves, so a hedge against the light is dark green and not black.

@@ -19,7 +19,8 @@ HERE = Path(__file__).resolve().parent
 SERVICE = HERE.parents[1] / "services" / "telemetry"
 sys.path[:0] = [str(SERVICE), str(HERE)]
 
-from openrc_telemetry.contract import load_contracts  # noqa: E402
+from openrc_telemetry import insights  # noqa: E402
+from openrc_telemetry.contract import ContractError, load_contracts  # noqa: E402
 from openrc_telemetry.rollup import run_rollup  # noqa: E402
 from openrc_telemetry.storage import AggStore, RawStore  # noqa: E402
 from tests.support import (RELEASE, SCHEMA_DIR, TempDir, activity_event, batch, encode, make_config,  # noqa: E402
@@ -186,6 +187,256 @@ class DashboardCase(unittest.TestCase):
         updated = dashboard.report_section(0, report, False, {}, {"2027-01-17"})
         self.assertIn("<td>≥30</td>", updated)
         self.assertIn("Receiver-wide ingress interruptions on 1 day(s)", updated)
+
+    def fleet_day(self, day, releases):
+        reports = {k: {"status": "suppressed", "rows": []} for k in ("vehicle", "gpu")}
+        prepared = {}
+        for release, vehicles in releases.items():
+            payloads = []
+            for i in range(max(vehicles.values())):
+                events = []
+                for name, count in vehicles.items():
+                    if i < count:
+                        events.append(activity_event(len(events) + 1, vehicle=name, seconds=60))
+                        events.append(perf_event(len(events) + 1, vehicle=name))
+                payloads.append(batch(i, release=release, events=events))
+            prepared[release] = (reports, insights.encode_cells(insights.daily_cells(payloads)))
+        self.agg.put_rollup(day, prepared, NOW)
+
+    def pilot_day(self, day, repeats=6, *, audience=False):
+        # Independent, ordered synthetic grants. Include an incomplete start, a short landing
+        # and an accident with no known next action so the funnel cannot infer missing steps.
+        paths = [
+            (), ("ready", "crash_ground", "reset_after_crash"),
+            ("ready", "chosen", "takeoff_lt60", "crash_lt30", "home_after_crash"),
+            ("ready", "takeoff_lt60", "airborne_30", "crash_later"),
+            ("ready", "chosen", "takeoff_60_179", "airborne_30", "landed", "again"),
+            ("ready", "takeoff_ge180", "airborne_30", "airborne_120"),
+            ("ready", "chosen", "takeoff_60_179", "airborne_30", "airborne_120", "landed"),
+            ("ready", "chosen", "takeoff_lt60", "airborne_30", "airborne_120", "landed", "again"),
+        ]
+        payloads = []
+        countries = {}
+        for i, path in enumerate(paths * repeats):
+            aircraft = "f4u-corsair-250" if i % 2 else "jensen-das-ugly-stik-60"
+            events = [{"name": "session_started", "seq": 1}]
+            if audience:
+                events[0]["audience"] = {
+                    "ui_language": "es" if i % 3 else "en",
+                    "system_language": ["es", "en", "pt", "de"][i % 4],
+                }
+            events.extend({"name": "pilot_progress", "seq": n, "vehicle_id": aircraft, "milestone": milestone}
+                          for n, milestone in enumerate(path, 2))
+            data = batch(i + 1, release="v0.7.1", events=events)
+            if audience:
+                countries[data["batch_id"]] = ["co", "es", "unknown", "mx", "co", "es", "unknown", "cl"][i % 8]
+            data.update(schema_version=3, notice_version="2026-12-27")
+            data["context"]["input_class"] = ["keyboard", "rc", "gamepad"][i % 3]
+            payloads.append(data)
+        reports = {k: {"status": "suppressed", "rows": []} for k in ("vehicle", "gpu")}
+        cells = insights.encode_cells(insights.daily_cells(payloads, countries=countries))
+        self.agg.put_rollup(day, {"v0.7.1": (reports, cells)}, NOW)
+        self.agg.add_ingest_counts([(day, "accepted", len(payloads))])
+
+    def test_audience_disclosure_and_language_denominators(self):
+        self.pilot_day("2027-01-12", repeats=4)
+        self.pilot_day("2027-01-18", repeats=1, audience=True)
+        data = snapshot.collect(self.config, NOW, floor=12)
+        self.assertIn("Waiting for a disclosed week", dashboard.audience_section(data))
+        self.pilot_day("2027-01-19", repeats=11, audience=True)
+        data = snapshot.collect(self.config, NOW, floor=22)
+        page = dashboard.render(data)
+        self.assertIn('id="panel-audience"', page)
+        self.assertIn('href="#audience"', page)
+        section = dashboard.audience_section(data)
+        self.assertEqual(section.count(" starts with audience data"), 1)
+        self.assertIn("96 starts with audience data", section)
+        self.assertIn("CO</span>", section)
+        self.assertIn(">Unresolved</span>", section)
+        self.assertIn("Estimated country", section)
+        self.assertIn('href="https://db-ip.com/" rel="noreferrer noopener"', section)
+        self.assertIn("Grouped for privacy", section)
+        for country in ("MX", "CL"):
+            self.assertNotIn(f"{country}</span>", section)
+        self.assertIn("Portuguese", section)
+        self.assertIn("63 · 65.6%", section)
+        self.assertIn("24 · 25.0%", section)
+        self.assertNotIn("session_id", page)
+        strict = dashboard.audience_section(snapshot.collect(self.config, NOW, floor=30))
+        self.assertNotIn("CO</span>", strict)
+        self.assertNotIn(">Unresolved</span>", strict)
+        self.assertIn("96 · 100.0%", strict)
+
+    def test_pilot_funnel_matches_accepted_paths_and_hides_small_segments(self):
+        data = snapshot.collect(self.config, NOW)
+        self.assertIn("Waiting for a disclosed week", dashboard.pilot_section(data))
+        self.pilot_day("2027-01-18", repeats=1)
+        data = snapshot.collect(self.config, NOW, floor=12)
+        self.assertIn("Waiting for a disclosed week", dashboard.pilot_section(data))
+        self.pilot_day("2027-01-19", repeats=6)
+        data = snapshot.collect(self.config, NOW, floor=12)
+        page = dashboard.render(data)
+        self.assertIn('id="panel-pilot"', page)
+        self.assertIn('href="#pilot"', page)
+        section = dashboard.pilot_section(data)
+        self.assertIn("28 of 49 runway starts", section)
+        self.assertIn("21 of 42 first takeoffs", section)
+        self.assertIn("Successful landing</th><td>14</td>", section)
+        self.assertIn("Next takeoff</th><td>7</td>", section)
+        self.assertIn("Unobserved</span><b>7</b>", section)
+        self.assertIn("Ugly Stik", section)
+        self.assertIn("F4U Corsair", section)
+        self.assertIn("RC transmitter", section)
+        self.assertNotIn("session_id", json.dumps(data))
+        higher = dashboard.pilot_section(snapshot.collect(self.config, NOW, floor=30))
+        self.assertIn("First flight", higher)
+        self.assertNotIn("F4U Corsair", higher)
+        self.assertNotIn("RC transmitter", higher)
+        self.assertIn("No groups available", higher)
+        self.assertEqual(dashboard.pilot_rate(0, 0), "—")
+        self.assertEqual(dashboard.pilot_rate(0, 10), "0.0%")
+
+    def test_dashboard_floor_boundaries_and_saved_snapshot_validation(self):
+        self.assertEqual((dashboard.DEFAULT_FLOOR, dashboard.MIN_FLOOR), (22, 12))
+        self.assertEqual((snapshot.DEFAULT_FLOOR, snapshot.MIN_FLOOR), (22, 12))
+        self.fleet_day("2027-01-18", {"v0.7.0": {"f4u-corsair-250": 21}})
+        data = snapshot.collect(self.config, NOW)
+        self.assertEqual(data["floor"], 22)
+        self.assertFalse(data["fleet_months"][0]["tables"])
+        self.assertTrue(all(not report["tables"] for report in data["insights"]))
+        self.fleet_day("2027-01-19", {"v0.7.0": {"f4u-corsair-250": 1}})
+        data = snapshot.collect(self.config, NOW)
+        self.assertIn("F4U Corsair", dashboard.render(data))
+        for report in [data["fleet_months"][0], data["insights"][0]]:
+            report["floor"] = 20
+            with self.assertRaisesRegex(ValueError, "inconsistent disclosure floor"):
+                dashboard.render(data)
+            report["floor"] = 22
+            row = report["tables"]["usage_vehicle"]["published"][0]
+            row["sessions"] = 21
+            with self.assertRaisesRegex(ValueError, "inconsistent disclosure floor"):
+                dashboard.render(data)
+            row["sessions"] = 22
+        with self.assertRaisesRegex(ValueError, "fetch a new snapshot"):
+            dashboard.render({**data, "floor": 11})
+        with unittest.mock.patch.object(dashboard, "fetch") as fetch, self.assertRaises(SystemExit):
+            dashboard.main(["fetch", "--ssh", "test", "--floor", "11", "--out", str(self.dir / "x.html")])
+        fetch.assert_not_called()
+
+    def test_report_and_month_start_on_disclosed_rows(self):
+        self.fleet_day("2027-01-18", {"v0.7.0": {"f4u-corsair-250": 4}})
+        self.fleet_day("2026-12-31", {"v0.7.0": {"jensen-das-ugly-stik-60": 25}})
+        data = snapshot.collect(self.config, NOW, weeks=4)
+        page = dashboard.render(data)
+        self.assertIn('data-report="0" hidden', page)
+        self.assertIn('data-report="1">', page)
+        self.assertIn('data-month="0" hidden', page)
+        self.assertIn('data-month="1">', page)
+        self.assertIn('selected>2026-12 · Current series', page)
+        self.assertIn('no disclosed rows', page)
+        overview = page.split('id="panel-overview"')[1].split('id="panel-players"')[0]
+        self.assertIn("Ugly Stik", overview)
+        self.assertNotIn("F4U Corsair", page)
+        self.assertNotIn('Check private GitHub coverage', overview)
+        self.assertNotIn('Website sessions', overview)
+        self.assertNotIn('Repository views', overview)
+
+    def test_receiver_and_overview_share_closed_days_and_coverage(self):
+        data = snapshot.collect(self.config, NOW, days=15)
+        for row in data["ingest"]:
+            row.update(counts={"accepted": 4}, ingress_coverage="verified")
+        data["ingest"][-1]["counts"]["accepted"] = 150
+        rows = dashboard.ingest_rows(data)
+        weekly = dashboard.accepted_activity(data, rows)[2]
+        self.assertEqual((weekly.value, weekly.previous), (28, 28))
+        self.assertIn("vs 28 the prior 7 days", dashboard.tiles(data, rows, []))
+        data["ingest"][-2].update(counts={}, ingress_coverage="unknown")
+        rows = dashboard.ingest_rows(data)
+        html = dashboard.tiles(data, rows, [])
+        self.assertIn("yesterday unknown", html)
+        self.assertNotIn("the prior 7 days", html)
+        for page in (html, dashboard.overview_section(data, rows, [])):
+            self.assertIn("Partial coverage · 6/7 days observed", page)
+            self.assertIn('<div class="tv">24</div>', page)
+
+    def test_fleet_share_preserves_totals_and_labels_large_fleets(self):
+        entry = {"published": [dict(dims=[f"<plane{i}>"], sessions=22, metrics={"active_seconds": 60})
+                               for i in range(5)]}
+        html = dashboard.fleet_share(entry, "Current")
+        self.assertIn("20.0%", html)
+        self.assertIn("&lt;plane4&gt;", html)
+        self.assertIn("5 min", html)
+        entry["published"] = entry["published"][:1]
+        entry["published"][0]["metrics"]["active_seconds"] = 0
+        self.assertIn("No active time", dashboard.fleet_share(entry, "Current"))
+
+    def test_monthly_fleet_pools_before_disclosure_and_keeps_days_private(self):
+        stik, corsair = "jensen-das-ugly-stik-60", "f4u-corsair-250"
+        self.fleet_day("2027-01-01", {"v0.6.15": {stik: 7}, "v0.7.0": {stik: 6}})
+        data = snapshot.collect(self.config, NOW, days=1, weeks=1, floor=12)
+        self.assertEqual(data["fleet_months"][0]["tables"], {})  # same-day overlap
+        self.fleet_day("2027-01-02", {"v4.0.2": {stik: 5, corsair: 12}})
+        data = snapshot.collect(self.config, NOW, days=1, weeks=1, floor=12)
+        month, = data["fleet_months"]
+        self.assertTrue(month["provisional"])
+        self.assertEqual((month["rolled_days"], month["elapsed_days"]), (2, 19))
+        self.assertEqual(set(month["tables"]), {"usage_vehicle", "flight_vehicle"})
+        row = next(r for r in month["tables"]["usage_vehicle"]["published"] if r["dims"] == [stik])
+        self.assertEqual((row["sessions"], row["metrics"]["summaries"]), (12, 18))
+        self.assertTrue(row["sessions_lower_bound"])
+        self.assertNotIn("sessions_by_day", json.dumps(data))
+        page = dashboard.render(data)
+        self.assertIn('id="panel-fleet"', page)
+        self.assertIn("Ugly Stik", page)
+        self.assertIn("60.0%", page)
+        self.assertIn("F4U Corsair", page)
+        self.assertIn("≥12", page)
+        self.assertEqual(snapshot.collect(self.config, NOW)["fleet_months"][0]["tables"], {})
+        with self.assertRaises(ContractError):
+            snapshot.collect(self.config, NOW, floor=11)
+
+    def test_fleet_excludes_partial_days_and_separates_months_and_incompatible_builds(self):
+        planes = {"f4u-corsair-250": 8}
+        self.fleet_day("2026-12-31", {"v0.7.0": planes})
+        self.fleet_day("2027-01-01", {"v0.7.0": planes, "v0.3.3": planes,
+                                     "v0.7.1-rc.1": planes, "v0.8.0": planes})
+        self.agg.put_cells("2027-01-02", "v0.7.0", self.agg.get_cells("2027-01-01", "v0.7.0"), NOW)
+        self.fleet_day("2027-01-20", {"v0.7.0": planes})
+        data = snapshot.collect(self.config, NOW, floor=12)
+        self.assertEqual([(r["month"], r["series"], r["tables"]) for r in data["fleet_months"]],
+                         [("2027-01", "current", {}), ("2027-01", "legacy", {}), ("2026-12", "current", {})])
+        del data["fleet_months"]
+        self.assertIn("Fetch a new receiver snapshot", dashboard.render(data))
+
+    def test_monthly_fleet_combines_small_models_without_leaking_names(self):
+        planes = {"f4u-corsair-250": 6, "p51d-mustang-120": 5}
+        self.fleet_day("2027-01-01", {"v0.7.0": planes})
+        self.assertEqual(snapshot.collect(self.config, NOW, floor=12)["fleet_months"][0]["tables"], {})
+        self.fleet_day("2027-01-02", {"v0.7.1": planes})
+        # A new month with different small models on disjoint days clears only the combined floor.
+        self.fleet_day("2026-12-30", {"v0.7.0": {"big-gasser-123": 6}})
+        self.fleet_day("2026-12-31", {"v0.7.1": {"moonrunner-x99": 6}})
+        data = snapshot.collect(self.config, NOW, days=1, weeks=1, floor=12)
+        previous = data["fleet_months"][-1]
+        self.assertEqual(previous["tables"]["usage_vehicle"]["combined"]["sessions"], 12)
+        self.assertNotIn("big-gasser", json.dumps(previous))
+        self.assertNotIn("moonrunner", json.dumps(previous))
+        self.assertIn("Other vehicles combined", dashboard.render(data))
+
+    def test_fleet_rates_label_partial_classification_and_omit_unsupported_activity(self):
+        metrics = dict(summaries=10, active_seconds=1800, classified_summaries=10,
+                       aircraft_crashes=3, takeoffs=9, landings=1)
+        entry = {"published": [dict(dims=["<plane>"], sessions=10, metrics=metrics)]}
+        page = dashboard.fleet_usage(entry, False)
+        self.assertIn("&lt;plane&gt;", page)
+        self.assertIn("<td>6.00</td>", page)
+        self.assertNotIn("<td>6.00</td>", dashboard.fleet_usage(entry, True))
+        metrics["classified_summaries"] = 9
+        self.assertIn("<td>6.00*</td>", dashboard.fleet_usage(entry, False))
+        combined = {"published": [], "combined": entry["published"][0]}
+        self.assertNotIn("6.00", dashboard.fleet_usage(combined, False))
+        metrics.update(classified_summaries=0, active_seconds=0)
+        self.assertIn("<td>—</td>", dashboard.fleet_usage(entry, False))
 
     def test_missing_database_is_refused(self):
         config = make_config(self.dir / "elsewhere")

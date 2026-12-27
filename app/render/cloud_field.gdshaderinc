@@ -32,7 +32,15 @@ float cloud_field_hash2(ivec2 c, uint seed) {
 }
 
 int cloud_field_wrap(int value, int period) {
+#if CURRENT_RENDERER == RENDERER_MOBILE && defined(OPENRC_CLOUD_SKY) && !defined(OPENRC_CLOUD_BOUNDS)
+	// Mobile on M1 benefits from comparisons. Forward+ on NVIDIA is faster with modulo.
+	// Sky samples already lie in one tile. Rounding at a seam and the
+	// sub-cell relief offset can select a cell just across either edge.
+	if (value < 0) return value + period;
+	return value >= period ? value - period : value;
+#else
 	return (value % period + period) % period;
+#endif
 }
 
 // Quintic value noise with independent axis periods. Independent periods let stretched decks

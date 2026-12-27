@@ -268,7 +268,6 @@ def height_limit(n, e, radius):
     return limit
 
 
-VERGES = "https://www.hants.gov.uk/transport/highways/grasscutting"
 # What the club mows: [north from, to, east from, to, corner radius]. The runway with its overrun and the pits, the car
 # circuit, the drone race ground beside the lake, and a path to each field gate. Everything else is hay meadow.
 MOWN = [(-58.0, 45.0, -112.0, 112.0, 16.0), (10.0, 69.0, -34.0, 34.0, 12.0), (10.0, 90.0, 18.0, 102.0, 14.0),
@@ -329,8 +328,8 @@ def club_meadow(lane):
 
 
 def road_verges(lane, hedges):
-    """The grass beside the village road: a metre is cut for sight lines, the rest is left to flower. `edge` is where
-    grass and grit creep over the asphalt."""
+    """The grass beside the village road: a metre is cut for sight lines, the rest is left to flower
+    (https://www.hants.gov.uk/transport/highways/grasscutting). `edge` is where grass and grit creep over the asphalt."""
     roads = json.loads(COUNTRYSIDE.read_text())["roads"]
     road = next(r for r in roads if r["id"] == "village-road")
     line, others = [tuple(p) for p in road["centerline_ne_m"]], [r for r in roads if r["id"] not in ("village-road", "divided-highway")]
@@ -482,8 +481,8 @@ def build():
                            "width_m": h * rng.uniform(0.95, 1.5), "heading_deg": rng.uniform(0, 360)})
     for spot in [(-66, -128, 5, 9), (-58, 168, 6, 10), (-70, 84, 4, 6), (-48, -152, 4, 7), (126, -196, 5, 9), (140, 190, 5, 7, 0.7, 1.4), (166, 214, 6, 8),
                  (206, 200, 5, 12), (254, -90, 5, 12), (254, 60, 5, 12), (256, 240, 5, 10), (-112, -166, 6, 9), (-110, 206, 5, 9),
-                 (-250, 222, 5, 10), (-330, 20, 5, 9), (-350, -218, 6, 7), (-128, -62, 4, 5), (-236, -120, 4, 5), (-420, -224, 5, 6),
-                 (-520, -322, 5, 6), (-618, -334, 5, 7), (-640, -372, 5, 7), (-650, -322, 4, 6), (30, 212, 4, 5, 0.7, 1.1), (-6, -186, 4, 6, 0.7, 1.4)]:
+                 (-250, 222, 5, 10), (-330, 20, 5, 9), (-350, -218, 6, 7), (-134, -108, 4, 5), (-242, -168, 4, 5), (-398, -246, 5, 6),
+                 (-520, -322, 5, 6), (-618, -334, 5, 7), (-640, -372, 5, 7), (-650, -322, 4, 6), (30, 212, 4, 5, 0.7, 1.1), (-24, -160, 4, 6, 0.7, 1.4)]:
         scrub(*spot)
 
     # What grows through a hedge that is cut every few years: tall bushes, self-sown saplings and now and then a tree.
@@ -653,6 +652,9 @@ def check(data):
         # One old tree left standing in a crop is common.
         if grown > 1 and p["cover"] in ("wheat", "maize", "soil"):
             errors.append(f"parcel {p['id']}: {grown} field trees stand in the {p['cover']}")
+        bushes = sum(inside((s["north_m"], s["east_m"]), [tuple(x) for x in c]) for s in data["shrubs"])
+        if bushes and p["cover"] in ("wheat", "maize", "soil"):
+            errors.append(f"parcel {p['id']}: {bushes} shrubs stand in the {p['cover']}")
         if any(inside(b, [tuple(x) for x in c]) for b in bank):
             errors.append(f"parcel {p['id']}: covers the lake bank")
     return errors
@@ -674,6 +676,17 @@ def plan(data, path, wide=False):
             dr.line([xy(q) for q in r["centerline_ne_m"]], fill=(80, 80, 88), width=max(1, int(r["width_m"] * k)))
     for p in data["parcels"]:
         dr.polygon([xy(c) for c in p["left"] + p["right"][::-1]], fill=tuple(int(255 * v) for v in p["color"]))
+    hay, step = data["meadow"], data["meadow"]["step_m"]
+    for y in range(int(xy((hay["north_m"] + step * (len(hay["distance_dm"]) - 1), 0))[1]), int(xy((hay["north_m"], 0))[1])):
+        for x in range(int(xy((0, hay["east_m"]))[0]), int(xy((0, hay["east_m"] + step * (len(hay["distance_dm"][0]) - 1)))[0])):
+            i, j = ((n1 - y / k) - hay["north_m"]) / step, (x / k + e0 - hay["east_m"]) / step
+            a, b, u, v = int(i), int(j), i % 1, j % 1
+            low, high = hay["distance_dm"][a], hay["distance_dm"][min(a + 1, len(hay["distance_dm"]) - 1)]
+            next_b = min(b + 1, len(low) - 1)
+            if (low[b] * (1 - v) + low[next_b] * v) * (1 - u) + (high[b] * (1 - v) + high[next_b] * v) * u > 0:
+                im.putpixel((x, y), (164, 158, 86))
+    for line in hay["edge"]:
+        dr.line([xy(p) for p in line], fill=(226, 214, 130), width=2)
     dr.polygon([xy(p) for p in lake_bank()], fill=(60, 100, 130))
     for t in field_trees():
         dot(t, 3.5, (50, 80, 40))

@@ -369,8 +369,12 @@ The first command creates the file for an older suite; the second prints Markdow
 ### Callback FPS and stutters
 
 `godtest fps` shows active figures, which pool the frames inside requested, completed pilot phases. Loading, menus and frames that
-cross a phase start are excluded; `transitions` lists the latter. Headless and ineligible runs have no active figures. The same
+cross a phase start are excluded. `transitions` lists the crossing intervals. Headless and ineligible runs have no active figures. The same
 data is in `report.json` → `frame_pacing`.
+
+`pilot_transition` records the longest interval crossing into a completed pilot phase. The brief prints a
+`PILOT IN` line when it exceeds 33.333 ms. `after_start_ms` is the portion after the phase began. The optional
+physics, tick and rendering figures cover the whole interval, including time before that phase.
 
 | Field | Meaning |
 | --- | --- |

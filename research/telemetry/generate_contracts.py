@@ -1,4 +1,4 @@
-"""Authoritative telemetry schema source (v1 and v2). No network, runtime probes or uploads."""
+"""Authoritative telemetry schema source (v1 through v3). No network, runtime probes or uploads."""
 from __future__ import annotations
 
 import argparse
@@ -7,11 +7,28 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 SCHEMA_URI = "https://json-schema.org/draft/2020-12/schema"
-# v2 (2026-11-20, legacy modes audit): activity summaries report the physics backend; a new notice discloses it.
-# The receiver keeps accepting v1 batches under the v1 notice from builds released before the change.
+# Each version retains its own notice. v2 added evaluator categories and v3 adds pilot milestones and optional audience categories.
 NOTICE_V1 = "2026-11-18"
-NOTICE = "2026-11-20"
-SCHEMA_VERSION = 2
+NOTICE_V2 = "2026-11-20"
+NOTICE = "2026-12-27"
+SCHEMA_VERSION = 3
+# TELEM-28. ISO 3166-1 alpha-2 identifiers checked against Debian iso-codes 4.16.0 iso_3166-1.json.
+# This pinned catalogue is receiver-only. Clients cannot supply a country.
+COUNTRIES = (
+    "ad ae af ag ai al am ao aq ar as at au aw ax az ba bb bd be bf bg bh bi bj bl bm bn bo bq br bs "
+    "bt bv bw by bz ca cc cd cf cg ch ci ck cl cm cn co cr cu cv cw cx cy cz de dj dk dm do dz ec ee "
+    "eg eh er es et fi fj fk fm fo fr ga gb gd ge gf gg gh gi gl gm gn gp gq gr gs gt gu gw gy hk hm "
+    "hn hr ht hu id ie il im in io iq ir is it je jm jo jp ke kg kh ki km kn kp kr kw ky kz la lb lc "
+    "li lk lr ls lt lu lv ly ma mc md me mf mg mh mk ml mm mn mo mp mq mr ms mt mu mv mw mx my mz na "
+    "nc ne nf ng ni nl no np nr nu nz om pa pe pf pg ph pk pl pm pn pr ps pt pw py qa re ro rs ru rw "
+    "sa sb sc sd se sg sh si sj sk sl sm sn so sr ss st sv sx sy sz tc td tf tg th tj tk tl tm tn to "
+    "tr tt tv tw tz ua ug um us uy uz va vc ve vg vi vn vu wf ws ye yt za zm zw"
+).split()
+LANGUAGES = ["en", "es", "fr", "de", "it", "pt", "ru", "ja", "zh", "other", "unknown"]
+PILOT_MILESTONES = [
+    "ready", "chosen", "takeoff_lt60", "takeoff_60_179", "takeoff_ge180", "airborne_30", "airborne_120",
+    "landed", "again", "crash_ground", "crash_lt30", "crash_later", "reset_after_crash", "home_after_crash",
+]
 PHYSICS_BACKENDS = [
     "native", "reference_selected", "reference_domain", "reference_stale", "reference_missing",
     "not_applicable", "unknown",
@@ -76,6 +93,13 @@ def schemas():
         "graphics_profile": enum("current_default", "custom", "unknown"),
         "input_class": enum("keyboard", "gamepad", "rc", "other", "unknown"),
     })
+    started = event("session_started", {
+        "audience": closed({
+            "ui_language": enum(*LANGUAGES),
+            "system_language": enum(*LANGUAGES),
+        }),
+    })
+    started["required"].remove("audience")
     perf = event("performance_window", {
         "mode": enum("home", "flight", "workshop", "other"),
         "vehicle_id": enum(*VEHICLES),
@@ -110,7 +134,7 @@ def schemas():
         "aircraft_crashes": {"type": ["integer", "null"], "minimum": 0, "maximum": 1000},
         "physics_backend": enum(*PHYSICS_BACKENDS),
     })
-    # v1 activity summaries have no physics_backend; the batch-level rule below requires it exactly for v2.
+    # The batch-level rules below require physics_backend starting with v2.
     activity["required"].remove("physics_backend")
     activity["allOf"] = [{
         "if": {"properties": {"classification": {"const": "unsupported"}}},
@@ -121,8 +145,8 @@ def schemas():
         }},
     }]
     batch = closed({
-        "schema_version": {"enum": [1, SCHEMA_VERSION]},
-        "notice_version": enum(NOTICE_V1, NOTICE),
+        "schema_version": {"enum": [1, 2, SCHEMA_VERSION]},
+        "notice_version": enum(NOTICE_V1, NOTICE_V2, NOTICE),
         "session_id": {"type": "string", "minLength": 32, "maxLength": 32, "pattern": "^[0-9a-f]{32}$"},
         "batch_id": {"type": "string", "minLength": 32, "maxLength": 32, "pattern": "^[0-9a-f]{32}$"},
         "build": closed({
@@ -134,27 +158,31 @@ def schemas():
         }),
         "context": context,
         "events": {"type": "array", "minItems": 1, "maxItems": 16, "items": {"oneOf": [
-            event("session_started", {}), perf, activity,
+            started, perf, activity,
             event("error_count", {
                 "category": enum("renderer_unavailable", "asset_load_failed", "aircraft_validation_failed", "simulation_fault"),
                 "count": integer(1, 1000),
             }),
+            event("pilot_progress", {
+                "vehicle_id": enum(*FIXED_WING_VEHICLES),
+                "milestone": enum(*PILOT_MILESTONES),
+            }),
         ]}},
     })
-    activity_items = {"if": {"properties": {"name": {"const": "activity_summary"}}}}
-    batch["allOf"] = [{
-        "if": {"properties": {"schema_version": {"const": SCHEMA_VERSION}}},
-        "then": {"properties": {
-            "notice_version": {"const": NOTICE},
-            "events": {"items": {**activity_items, "then": {"required": ["physics_backend"]}}},
-        }},
-        "else": {"properties": {
-            "notice_version": {"const": NOTICE_V1},
-            "events": {"items": {**activity_items, "then": {"not": {"required": ["physics_backend"]}}}},
-        }},
-    }]
-    batch.update({"$schema": SCHEMA_URI, "$id": "urn:openrc:telemetry:batch:2",
-                  "title": "OpenRC telemetry batch v2 (accepts v1)"})
+    batch["allOf"] = []
+    for version, notice in ((SCHEMA_VERSION, NOTICE), (2, NOTICE_V2), (1, NOTICE_V1)):
+        backend = {"required": ["physics_backend"]}
+        items = {"if": {"properties": {"name": {"const": "activity_summary"}}},
+                 "then": backend if version >= 2 else {"not": backend}}
+        if version < 3:
+            items["not"] = {"anyOf": [{"properties": {"name": {"const": "pilot_progress"}}},
+                                     {"required": ["audience"]}]}
+        batch["allOf"].append({
+            "if": {"properties": {"schema_version": {"const": version}}},
+            "then": {"properties": {"notice_version": {"const": notice}, "events": {"items": items}}},
+        })
+    batch.update({"$schema": SCHEMA_URI, "$id": "urn:openrc:telemetry:batch:3",
+                  "title": "OpenRC telemetry batch v3 (accepts v1 and v2)"})
     row = closed({
         "gpu_family": enum(*GPU_FAMILIES),
         "session_observations": integer(20, 1000000000),
@@ -223,23 +251,33 @@ def schemas():
     return {"batch.schema.json": batch, "report.schema.json": report, "openapi.json": openapi}
 
 
+def audience_module():
+    """Keep the receiver's stored-cell checks independent of runtime schema and OS locale paths."""
+    lines = ['"""Generated by research/telemetry/generate_contracts.py. Do not edit."""', "", "COUNTRIES = frozenset(("]
+    for i in range(0, len(COUNTRIES), 32):
+        lines.append('    "' + " ".join(COUNTRIES[i:i + 32]) + ' "')
+    lines.extend([").split())", "LANGUAGES = frozenset(" + json.dumps(LANGUAGES) + ")", ""])
+    return "\n".join(lines)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
     mismatch = []
-    for name, schema in schemas().items():
-        path = ROOT / "contracts" / name
-        content = json.dumps(schema, indent=2, ensure_ascii=False) + "\n"
+    products = {ROOT / "contracts" / name: json.dumps(schema, indent=2, ensure_ascii=False) + "\n"
+                for name, schema in schemas().items()}
+    products[ROOT.parents[1] / "services/telemetry/openrc_telemetry/audience.py"] = audience_module()
+    for path, content in products.items():
         if args.check:
             if not path.exists() or path.read_text(encoding="utf-8") != content:
-                mismatch.append(name)
+                mismatch.append(path.name)
         else:
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(content, encoding="utf-8")
     if mismatch:
         raise SystemExit("Generated contracts differ: " + ", ".join(mismatch))
-    print("Contracts match source" if args.check else "Wrote 3 contracts")
+    print("Contracts match source" if args.check else "Wrote 3 contracts and the receiver audience catalogue")
 
 
 if __name__ == "__main__":

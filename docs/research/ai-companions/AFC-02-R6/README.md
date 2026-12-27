@@ -358,3 +358,19 @@ constructs the session directly with player input disabled. Three companions
 completed 28,800 ticks on both sides. The reports matched byte for byte.
 This comparison covers the manager and admitted circuit only.
 [Inputs, reproduction and results](2026-12-21-keyboard-renewal.json)
+
+### 2026-12-27 multiplayer shell renewal
+
+MP-PUB-02b adds an optional Club launcher to AppRoot. An ordinary launch
+leaves its factory unset. The earlier behavior pins already differed from
+Main and AppRoot. Changes since the pinned pair include fireworks, controller
+actions, accident handling and telemetry. The [solver rebind](../AFC-02/rebinds/2026-12-27-449c7cce-to-5322521a.json)
+covers the two electric Stik data hashes in the macOS admission table.
+Each of the nine retained tapes reproduced all 2,881 rows.
+
+On the rebound solver, both the previous pair and the candidate passed the
+manifest, profile, strict shell and strict restore checks. The three-companion
+Club reports matched byte for byte after 28,800 ticks. Changing either
+renewed file alone still refused admission. The other fourteen behavior
+pins are unchanged. See the [inputs and checks](2026-12-27-multiplayer-renewal.json)
+and [online to offline handoff](../../multiplayer-2026-12-27.md#online-from-home).

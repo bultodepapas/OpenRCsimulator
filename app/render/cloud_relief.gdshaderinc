@@ -7,18 +7,16 @@ float low_sun_weight(vec3 light_direction) {
 }
 
 vec3 cloud_relief(vec2 cells, float body, vec3 direction, vec3 light_direction,
-		vec3 light_color, uint seed, float coverage, float clustering) {
+		vec3 light_color, uint seed, float coverage, float clustering, bool tiled_relief) {
 	// Three increasing light-path samples approximate occlusion through a rounded
 	// layer. A horizontal sun has a bounded path; zenith has no arbitrary azimuth.
 	vec2 ray = light_direction.xz / max(light_direction.y, 0.28);
-	// DT-MAC-06b C5b: octaves 0-2 may come from the 16-bit noise tile, octaves 3-4 stay per pixel
-	// (cloud_shadow_map.gdshaderinc; exact cloud_density() when the tile is off). The silhouette stays exact.
-	// PERF-SKY-01: layered skies take all five octaves from the tile. These samples only shade the cloud; no star,
-	// disc or glare mask reads them, so they need no twilight or solar exception.
+	// Reuse the full density tile for all three samples when shading a cached deck.
+	// Classic keeps its original fine noise around the sun, at twilight and in the cubemap.
 	float near_body;
 	float mid_body;
 	float far_body;
-	if (layered_appearance && layered_cloud_tiles) {
+	if (tiled_relief) {
 		near_body = cloud_layer_tile_density(cells + ray * 0.10, seed, coverage, clustering);
 		mid_body = cloud_layer_tile_density(cells + ray * 0.28, seed, coverage, clustering);
 		far_body = cloud_layer_tile_density(cells + ray * 0.62, seed, coverage, clustering);

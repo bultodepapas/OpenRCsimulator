@@ -17,7 +17,9 @@ signal info_requested(kind: String)
 signal closed
 
 const ARM_DELAY_MSEC := 600
+const AUDIENCE := "If you enable telemetry, we send the simulator language and a broad system language category to help prioritize translations. At session start, the receiver may estimate your country from your IP address using a local database. It does not save your IP, contact a location service or collect your city or precise location."
 const SENT := "If you choose Enable, we will send performance summaries such as FPS and frame-time ranges, broad CPU/GPU and memory categories, operating system, graphics renderer and API, resolution range, VSync/frame-rate cap, whether graphics settings are customized, and the built-in aircraft and activities you use. We also send the broad input method, activity duration and outcome, whether the flight physics ran on the fast native engine or the slower fallback, supported takeoff/landing and model-aircraft crash counts, and fixed categories of software errors. Model-aircraft crash counts are not application crash dumps. We use these reports to find slow configurations and improve the simulator."
+const PILOT_PROGRESS := "For your first runway start with a built-in fixed-wing aircraft, we report when the model is ready and whether you chose it on Home. We report the elapsed time from enabling telemetry to takeoff in broad ranges. We report whether that flight reaches 30 seconds and 2 minutes in the air, whether you land (including a touch-and-go) and whether you take off again with the same model. For the first model crash, we report the phase (on the ground, early in flight or later) and whether you reset or return Home."
 const NOT_SENT := "We do not send your name, email, account, device serial number, custom aircraft names, saved flight history, control inputs, files, screenshots or raw logs. A temporary random session code groups reports. It is not saved on this device and a new code is created at launch; the receiving service retains it for at most 48 hours after receipt. Our receiving service processes your IP to receive the connection, but the analytics database does not store it. Hardware and session data can still be distinctive, so we do not promise complete anonymity."
 const WHERE := "Reports go to the receiving service operated by %s. Only reviewed summaries may be published on GitHub. You can inspect the data and turn telemetry off at any time in Settings → Interface. The simulator works the same with telemetry off."
 const RETENTION := "Pending data stays only in memory, for at most ten minutes. The session code changes at least every four hours and at the UTC day boundary. Raw reports, temporary codes and duplicate-check keys expire within 48 hours of receipt. Summary tables without codes expire within 180 days. Reviewed public summaries on GitHub can remain indefinitely. Any temporary IP-based abuse protection is kept only in memory, for at most 15 minutes. Telemetry is separate from update checks, which you can turn off on the same Settings page."
@@ -77,7 +79,7 @@ func _init(screen_mode := "consent", release: Dictionary = {}, preview := "") ->
 			shell.add_child(scroll)
 			body.add_child(_text("Help improve OpenRC Simulator", "TitleLabel"))
 			body.add_child(_text("We recommend sharing technical telemetry for this launch.", ""))
-			for source: String in [SENT, NOT_SENT]:
+			for source: String in [AUDIENCE, SENT, PILOT_PROGRESS, NOT_SENT]:
 				body.add_child(_text(source, "SecondaryLabel"))
 			body.add_child(_text(WHERE, "SecondaryLabel", [_operator()]))
 			var links := Widgets.button_row()
@@ -102,7 +104,7 @@ func _init(screen_mode := "consent", release: Dictionary = {}, preview := "") ->
 		"notice":
 			shell.add_child(_text("Privacy notice", "TitleLabel"))
 			shell.add_child(scroll)
-			for source: String in [SENT, NOT_SENT]:
+			for source: String in [AUDIENCE, SENT, PILOT_PROGRESS, NOT_SENT]:
 				body.add_child(_text(source, "SecondaryLabel"))
 			body.add_child(_text(WHERE, "SecondaryLabel", [_operator()]))
 			body.add_child(_text(RETENTION, "SecondaryLabel"))

@@ -47,6 +47,10 @@ def dict_mutations():
     rich_v2 = mutate(mutate(rich, "schema_version", value=2), "notice_version", value="2026-11-20")
     rich_v2["events"][2]["physics_backend"] = "native"
     rich_v2["events"][4]["physics_backend"] = "reference_domain"
+    pilot = {"name": "pilot_progress", "seq": 6, "vehicle_id": "jensen-das-ugly-stik-60", "milestone": "ready"}
+    rich_v3 = dict(rich_v2, schema_version=3, notice_version="2026-12-27", events=[*rich_v2["events"], pilot])
+    audience = {"ui_language": "es", "system_language": "other"}
+    audience_v3 = mutate(rich_v3, "events", 0, "audience", value=audience)
     cases = {"fixture": base, "rich": rich, "rich_other_release": batch(4, release="v0.2.8")}
     for key in base:
         cases[f"drop_{key}"] = mutate(base, key, delete=True)
@@ -58,7 +62,7 @@ def dict_mutations():
         cases[f"bad_context_{key}"] = mutate(base, "context", key, value="bogus")
         cases[f"drop_context_{key}"] = mutate(base, "context", key, delete=True)
     cases.update({
-        "schema_version_3": mutate(base, "schema_version", value=3),
+        "schema_version_4": mutate(base, "schema_version", value=4),
         "schema_version_str": mutate(base, "schema_version", value="1"),
         "notice_old": mutate(base, "notice_version", value="2026-01-01"),
         "session_upper": mutate(base, "session_id", value="A" * 32),
@@ -112,6 +116,24 @@ def dict_mutations():
         "rich_v2_old_notice": mutate(rich_v2, "notice_version", value="2026-11-18"),
         "rich_v1_with_backend": mutate(rich, "events", 2, "physics_backend", value="native"),
         "rich_v1_new_notice": mutate(rich, "notice_version", value="2026-11-20"),
+        "rich_v3": rich_v3,
+        "rich_v3_missing_backend": mutate(rich_v3, "events", 2, "physics_backend", delete=True),
+        "rich_v3_old_notice": mutate(rich_v3, "notice_version", value="2026-11-20"),
+        "pilot_v1": dict(rich, events=[pilot]),
+        "pilot_v2": dict(rich_v2, events=[pilot]),
+        "pilot_unlisted": mutate(rich_v3, "events", 5, "milestone", value="foo"),
+        "pilot_missing": mutate(rich_v3, "events", 5, "milestone", delete=True),
+        "pilot_extra": mutate(rich_v3, "events", 5, "elapsed_s", value=25),
+        "pilot_unsupported": mutate(rich_v3, "events", 5, "vehicle_id", value="mt8-bisonte"),
+        "audience_v3": audience_v3,
+        "audience_v1": mutate(rich, "events", 0, "audience", value=audience),
+        "audience_v2": mutate(rich_v2, "events", 0, "audience", value=audience),
+        "audience_extra": mutate(audience_v3, "events", 0, "audience", "region", value="xx"),
+        "audience_country": mutate(audience_v3, "events", 0, "audience", "country", value="co"),
+        "country_on_start": mutate(audience_v3, "events", 0, "country", value="co"),
+        "country_in_context": mutate(audience_v3, "context", "country", value="co"),
+        "audience_locale": mutate(audience_v3, "events", 0, "audience", "system_language", value="es_CO"),
+        "audience_on_pilot": mutate(rich_v3, "events", 5, "audience", value=audience),
         "error_zero": mutate(rich, "events", 3, "count", value=0),
         "error_category_bad": mutate(rich, "events", 3, "category", value="disk_full_for_user"),
         "event_name_bad": mutate(base, "events", 0, "name", value="keypress"),
@@ -204,8 +226,14 @@ class EquivalenceTests(unittest.TestCase):
         self.assertEqual(statuses, {202, 400, 422})   # 400 only from the depth bound
         self.assertEqual(outcomes["fixture"], ("ok", 202))
         self.assertEqual(outcomes["rich_v2"], ("ok", 202))
+        self.assertEqual(outcomes["rich_v3"], ("ok", 202))
+        self.assertEqual(outcomes["audience_v3"], ("ok", 202))
         for name in ("rich_v2_missing_backend", "rich_v2_bad_backend", "rich_v2_old_notice",
-                     "rich_v1_with_backend", "rich_v1_new_notice", "schema_version_3"):
+                     "rich_v1_with_backend", "rich_v1_new_notice", "schema_version_4",
+                     "rich_v3_missing_backend", "rich_v3_old_notice", "pilot_v1", "pilot_v2",
+                     "pilot_unlisted", "pilot_missing", "pilot_extra", "pilot_unsupported",
+                     "audience_v1", "audience_v2", "audience_extra", "audience_country",
+                     "audience_locale", "audience_on_pilot", "country_on_start", "country_in_context"):
             self.assertEqual(outcomes[name], ("error", 422), name)
         for accepted in ("rich", "seq_gap_ok", "partial_ok", "gpu_positive_ok", "events_16", "seq_max"):
             self.assertEqual(outcomes[accepted], ("ok", 202), accepted)

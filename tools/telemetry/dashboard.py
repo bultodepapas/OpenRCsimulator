@@ -35,6 +35,8 @@ REPO = HERE.parents[1]
 REMOTE_ROOT = "/opt/openrc-telemetry/current"
 REMOTE_ENV = "/etc/openrc-telemetry/env"
 SNAPSHOT_VERSIONS = {1, 2}
+# snapshot.py runs standalone on the receiver. Keep the local CLI in sync.
+DEFAULT_FLOOR, MIN_FLOOR = 22, 12
 # contract.HISTOGRAM_UPPER_US = (8333, 16667, 33333, 50000, 100000, 250000, 1000000, 5000000): buckets from these
 # indices up lie wholly above 33.3 / 50 / 100 ms (same rule as report.py).
 ABOVE_33_MS, ABOVE_50_MS, ABOVE_100_MS = 3, 4, 5
@@ -322,8 +324,8 @@ def alerts(snapshot, rows, day_state):
                     out.append(("warning", f"GitHub {kind} collection failed", f"last attempt {info['finished']}"))
         age = downloads.age_s(model, now)
         if age is not None and age > DOWNLOADS_STALE_S:
-            out.append(("warning", "Download counters stale", f"last collected {fmt_age(age)}: check the "
-                         "the GitHub archive collector"))
+            out.append(("warning", "Download counters stale", f"last collected {fmt_age(age)} · check the "
+                         "GitHub archive collector"))
     website = snapshot.get("website")
     if website and website.get("error"):
         out.append(("warning", "Website analytics failed", f"GA4: {website['error']}"))
@@ -520,30 +522,33 @@ def cadence(metrics):
             "hitch_per_min": over(ABOVE_100_MS) * 60 / seconds if seconds else 0.0}
 
 
-def cadence_block(title, entry):
+def cadence_block(title, entry, *, label_of=None, expanded=False):
     rows = table_rows(entry)
     bars, body = [], []
     for row in rows:
-        name = " / ".join(row["dims"])
+        name = label_of(row) if label_of else " / ".join(row["dims"])
         c = cadence(row["metrics"])
         excluded = fmt_int(c["excluded_gaps"]) if c["excluded_gaps"] is not None else "Unknown"
         tip = [f"Session-days {session_days(row)}", f"FPS estimate {c['fps']:.1f}", f"Observed {c['minutes']:.1f} min",
                f"Intervals > 33.3 ms {c['p33']:.1f}%", f"Intervals > 50 ms {c['p50']:.1f}%",
                f"> 100 ms per minute {c['hitch_per_min']:.2f}", f"Excluded gaps {excluded}"]
         bars.append((name, c["hitch_per_min"], tip, row.get("_combined", False)))
-        body.append(f"<tr><th scope=\"row\">{e(name)}</th><td>{c['hitch_per_min']:.2f}</td>"
-                    f"<td>{c['p33']:.1f}%</td><td>{c['p50']:.1f}%</td><td>{c['minutes']:.1f}</td>"
-                    f"<td>{session_days(row)}</td><td>{excluded}</td><td>{c['fps']:.1f}</td></tr>")
+        body.append(f"<tr><th scope=\"row\">{e(name)}</th><td>{c['fps']:.1f}</td><td>{c['minutes']:.1f}</td>"
+                    f"<td>{session_days(row)}</td><td>{c['hitch_per_min']:.2f}</td>"
+                    f"<td>{c['p33']:.1f}%</td><td>{c['p50']:.1f}%</td><td>{excluded}</td></tr>")
     if not rows:
         return (f'<div class="card"><h4>{e(title)}</h4><p class="empty">'
                 "No cadence group reached the disclosure floor, or there were no measured intervals.</p></div>")
     chart = hbar_chart(bars, lambda v: f"{v:.2f}", f"Intervals above 100 ms per observed minute by {title}")
-    table = ('<details><summary>Cadence data table</summary>' + scroll(
-        '<table><thead><tr><th>' + e(title) + '</th><th>&gt; 100 ms / min</th><th>&gt; 33.3 ms</th>'
-        '<th>&gt; 50 ms</th><th>Observed min</th><th>Session-days</th><th>Excluded gaps</th>'
-        '<th>FPS estimate</th></tr></thead><tbody>' + "".join(body) + "</tbody></table>") + "</details>")
+    dimension = "Vehicle" if label_of else title
+    table = (f'<details{" open" if expanded else ""}><summary>Cadence data table</summary>' + scroll(
+        '<table><thead><tr><th>' + e(dimension) + '</th><th>FPS estimate</th><th>Observed min</th><th>Session-days</th>'
+        '<th>&gt; 100 ms / min</th><th>&gt; 33.3 ms</th><th>&gt; 50 ms</th><th>Excluded gaps</th></tr></thead><tbody>'
+        + "".join(body) + "</tbody></table>") + "</details>")
     return (f'<div class="card"><h4>{e(title)}</h4>'
-            f'<p class="sub">Intervals above 100 ms per observed minute</p>{chart}{table}</div>')
+            f'<p class="sub">Intervals above 100 ms per observed minute</p>{chart}{table}'
+            + ('<p class="note">Hardware and frame limits vary. Combined groups may differ from activity.</p>'
+               if expanded else "") + '</div>')
 
 
 def simple_block(title, entry, value_of, value_fmt, sub, extra_cols):
@@ -602,21 +607,22 @@ def report_section(index, report, hidden, spans, interrupted):
         chips.append(f'<span class="day st-{cls}" title="{e(d["day"])}: {e(label)}"><b>{glyph}</b>'
                      f'{e(d["day"][5:])}<span class="vh"> {e(label)}</span></span>')
     ready = sum(1 for d in report["days"] if d["status"] == "ready")
-    note = "" if report["week_closed"] else '<span class="pill warn">week still open: figures can change</span>'
+    note = "" if report["week_closed"] else '<span class="pill warn">Week in progress</span>'
     affected = sum(day["day"] in interrupted for day in report["days"])
     coverage_note = (f'<p class="note">Receiver-wide ingress interruptions on {affected} day(s). '
                      'The rollup covers accepted batches.</p>') if affected else ""
     unknown = sum(d.get("ingress_coverage", "unknown") == "unknown" for d in report["days"])
     if unknown:
         coverage_note += f'<p class="note">Receiver coverage unknown on {unknown} day(s).</p>'
-    head = (f'<div class="reporthead"><div class="days">{"".join(chips)}</div><p class="sub">{ready} of 7 days rolled '
-            f'up · cell floor {report["floor"]} session-days {note}</p>{coverage_note}'
+    head = (f'<div class="reporthead"><b class="report-key">{e(report["week"])} · {e(report["release_id"])}</b>'
+            f'<div class="days">{"".join(chips)}</div><p class="sub">{ready} of 7 days '
+            f'with data · cell floor {report["floor"]} session-days {note}</p>{coverage_note}'
             '<p class="note">Category counts can overlap. A ≥ sign marks a conservative lower bound. '
             'Compare FPS within the same frame-pacing class.</p></div>')
     if not any(table_rows(entry) for entry in tables.values()):
         return (f'<section class="report"{attrs}>{head}<p class="empty">No cohort is available at the '
                 'disclosure floor for this release and week.</p></section>')
-    flight = "".join(cadence_block(title, tables.get(key)) for key, title in FLIGHT_TABLES)
+    flight = "".join(cadence_block(title, tables[key]) for key, title in FLIGHT_TABLES if table_rows(tables.get(key)))
     menus = cadence_block("Screen", tables.get("menus"))
     usage = simple_block(
         "Vehicle", tables.get("usage_vehicle"), lambda r: r["metrics"]["active_seconds"] / 3600,
@@ -633,13 +639,21 @@ def report_section(index, report, hidden, spans, interrupted):
     errors = ('<div class="card"><h4>Error category</h4><p class="sub">Occurrences in the selected week. '
               'First and last are disclosed weeks for this release in the snapshot.</p>'
               + error_rows(tables.get("errors"), report["release_id"], spans) + "</div>")
-    mix = "".join(simple_block(title, tables.get(key), lambda r: r["sessions"], fmt_int, "Session-days", [])
-                  for key, title in MIX_TABLES)
+    mix = "".join(simple_block(title, tables[key], lambda r: r["sessions"], fmt_int, "Session-days", [])
+                  for key, title in MIX_TABLES if table_rows(tables.get(key)))
+    activity = "".join(block for key, block in (("usage_vehicle", usage), ("usage_backend", backend), ("errors", errors))
+                       if table_rows(tables.get(key)))
+    if tables.get("pilot_all"):
+        head += '<p><a href="#pilot">View the pilot experience funnel by week →</a></p>'
+    if tables.get("audience_country"):
+        head += '<p><a href="#audience">Explore countries and languages →</a></p>'
+    groups = [("Vehicle usage and errors", activity), ("Flight frame cadence", flight),
+              ("Menu and workshop cadence", menus if table_rows(tables.get("menus")) else ""),
+              ("Hardware and settings mix", mix)]
+    blocks = "".join(f'<h3>{title}</h3><div class="cards">{body}</div>' for title, body in groups if body)
     return (f'<section class="report"{attrs}>{head}'
-            f'<h3>Flight frame cadence</h3><div class="cards">{flight}</div>'
-            f'<h3>Menu and workshop cadence</h3><div class="cards">{menus}</div>'
-            f'<h3>Vehicle usage and errors</h3><div class="cards">{usage}{backend}{errors}</div>'
-            f'<h3>Hardware and settings mix</h3><div class="cards">{mix}</div></section>')
+            '<p class="note">Only disclosed categories appear. Missing categories do not imply zero.</p>'
+            f'{blocks}</section>')
 
 
 def coverage_grid(rows, releases, cells, day_state):
@@ -682,7 +696,7 @@ def coverage_grid(rows, releases, cells, day_state):
 def alerts_panel(items):
     if not items:
         return ('<div class="alerts"><div class="alert lv-good"><span class="badge st-good">\u2713</span>'
-                '<div><b>All checks pass</b><span class="ts">retention, storage, rollups, releases and traffic</span>'
+                '<div><b>No active alerts</b><span class="ts">retention, storage, rollups, releases and traffic</span>'
                 '</div></div></div>')
     cls = {"critical": "critical", "warning": "warning", "info": "muted"}
     return '<div class="alerts">' + "".join(
@@ -695,7 +709,7 @@ def tiles(snapshot, rows, alert_items):
     status = snapshot["status"]
     blank = {k: 0 for k, _, _ in INGEST_SERIES}
     today = rows[-1]["counts"] if rows else blank
-    yesterday = rows[-2]["counts"] if len(rows) > 1 else blank
+    accepted, _, weekly = accepted_activity(snapshot, rows)
     worst = alert_items[0] if alert_items else ("good", "Receiving", "")
     state_cls = {"critical": "critical", "warning": "warning", "info": "muted", "good": "good"}[worst[0]]
     health = (f'<span class="badge st-{state_cls}">{LEVELS[worst[0]][1]}</span> {e(worst[1])}')
@@ -704,19 +718,16 @@ def tiles(snapshot, rows, alert_items):
         last_value, last_sub = "never", f"none in the last {len(rows)} days"
     else:
         last_value, last_sub = seen[1], seen[2]
-    span = min(7, len(rows))
-    recent = sum(r["counts"]["accepted"] for r in rows[-span:]) if span else 0
-    trend = f"last {span} days"
-    if len(rows) >= 14:
-        before = sum(r["counts"]["accepted"] for r in rows[-14:-7])
-        trend = (f"vs {fmt_int(before)} the 7 days before ({(recent - before) / before * 100:+.0f}%)" if before
-                 else "none the 7 days before")
+    yesterday = accepted.get(weekly.days[-1])
+    trend = (f"vs {fmt_int(weekly.previous)} the prior 7 days" if weekly.previous is not None
+             else f"{weekly.condition} · {weekly.coverage}/7 days observed")
     oldest = status["oldest_raw_age_h"]
     items = [
         ("Receiver", health, f"{len(alert_items)} open item(s)" if alert_items else "all checks pass"),
         ("Last accepted batch", e(last_value), e(last_sub)),
-        ("Accepted today (UTC)", fmt_int(today["accepted"]), f"yesterday {fmt_int(yesterday['accepted'])}"),
-        (f"Accepted, last {span} days", fmt_int(recent), e(trend)),
+        ("Accepted today (UTC)", fmt_int(today["accepted"]),
+         f"yesterday {fmt_int(yesterday)}" if yesterday is not None else "yesterday unknown"),
+        ("Accepted · 7 full days", fmt_int(weekly.value) if weekly.value is not None else "—", e(trend)),
         ("Refused today", fmt_int(today["rejected"] + today["other"]), f"{fmt_int(today['duplicate'])} duplicate replays"),
         ("Raw batches held", fmt_int(status["raw_batches"]),
          "empty" if oldest is None else f"oldest {oldest} h of {RAW_TTL_H} h"),
@@ -739,7 +750,8 @@ def refusal_table(rows):
         return '<p class="empty">No refusals in this period.</p>'
     body = "".join(f"<tr><td>{e(c)}</td><td>{fmt_int(n)}</td></tr>"
                    for c, n in sorted(totals.items(), key=lambda item: (-item[1], item[0])))
-    return f'<table class="narrow"><thead><tr><th>Category</th><th>Count</th></tr></thead><tbody>{body}</tbody></table>'
+    return scroll(f'<table class="narrow"><thead><tr><th>Category</th><th>Count</th></tr></thead>'
+                  f'<tbody>{body}</tbody></table>')
 
 
 # ---------------------------------------------------------------------------------------------- downloads
@@ -1172,7 +1184,7 @@ def review_items(snapshot, alert_items, metrics):
                           f"{metric.zone}", metric.target))
     model = snapshot.get("github") or {}
     github_sources = github_health(model, max(time.time(), snapshot["generated_unix"]))
-    if not any(item[2] == "github" for item in items) and any(
+    if model and not any(item[2] == "github" for item in items) and any(
         github_sources[key]["status"] != "ok" for key in ("github_views", "github_referrals")
     ):
         items.append(("Check private GitHub coverage", "Views or referrers are missing or need a fresh collection.",
@@ -1386,6 +1398,19 @@ def countries_panel(website):
                             fmt_int, "Top countries by website users"))
 
 
+def accepted_activity(snapshot, rows):
+    """Use the same closed UTC dates and coverage rules on Overview and Receiver."""
+    now = snapshot["generated_unix"]
+    base = window_days(now, 15)
+    accepted = {r["day"]: r["counts"]["accepted"] for r in rows
+                if r["counts"]["accepted"] or r.get("ingress_coverage") == "verified"}
+    uncertain = {r["day"] for r in rows if r.get("ingress_coverage") != "verified"
+                 or any(r["detail"].get(key) for key in INGRESS_INTERRUPTION)}
+    weekly = week_metric("Telemetry batches", "receiver", "Receiver", "UTC", base[7:14], base[:7],
+                         accepted, utc_stamp(now), uncertain=uncertain)
+    return accepted, uncertain, weekly
+
+
 def overview_section(snapshot, rows, alert_items):
     """Where the project stands this week, then the 30-day context (TELEM-24 overview)."""
     now, model, website = snapshot["generated_unix"], snapshot.get("github"), snapshot.get("website")
@@ -1453,17 +1478,12 @@ def overview_section(snapshot, rows, alert_items):
                                           ga_previous, dl, stamp, conversion_note if conversion != "-" else "",
                                           ga_base if quality.get("downloads") else ga_provisional,
                                           unavailable=cutoff is None))
-    else:
-        for index, title in enumerate(("Website sessions", "Website download requests"), 1):
-            metrics.insert(index, week_metric(title, "website", "GA4", zone, ga_current, ga_previous, {}, None))
-    accepted = {r["day"]: r["counts"]["accepted"] for r in rows
-                if r["counts"]["accepted"] or r.get("ingress_coverage") == "verified"}
-    uncertain = {r["day"] for r in rows if r.get("ingress_coverage") != "verified"
-                 or any(r["detail"].get(key) for key in INGRESS_INTERRUPTION)}
+
+    if not model:
+        metrics = [m for m in metrics if m.target == "website"]
+    accepted, uncertain, weekly = accepted_activity(snapshot, rows)
     players = latest_week_players(snapshot)
-    metrics.append(week_metric("Telemetry batches", "receiver", "Receiver", "UTC", current, previous, accepted,
-                               utc_stamp(now), f"≥{fmt_int(players[2])} session-days · {players[0]} · {players[1]}"
-                               if players else "Player rollup unavailable or below the disclosure floor", uncertain=uncertain))
+    metrics.append(weekly)
 
     charts = []
     if model:
@@ -1491,21 +1511,54 @@ def overview_section(snapshot, rows, alert_items):
                                 days, interest, "Interest per day", markers, 220,
                                  partial_notes(traffic), provisional={session_label: ga_provisional,
                                                                       "Repository views (UTC)": partial_notes(traffic)})))
-    if accepted:
-        charts.append(panel("Telemetry batches accepted per day", "consenting players' sessions reaching the "
-                            "receiver", line_chart(days, [("Accepted", [accepted.get(d) for d in days], "s1")],
-                                                    "Telemetry batches per day", markers, 220,
-                                                    provisional={"Accepted": {days[-1]}})))
-    pair = lambda a, b: f'<div class="pair">{a}{b}</div>'  # noqa: E731
+    seen = last_seen(snapshot, rows)
+    stats = [
+        ("Accepted batches · 7 full days", fmt_int(weekly.value) if weekly.value is not None else "—",
+         f"{weekly.condition} · {weekly.coverage}/7 days observed"),
+        ("Last batch at capture", e(seen[1]) if seen else "—", seen[2] if seen else "No receipt recorded"),
+        ("Session-days · latest disclosed week", f"≥{fmt_int(players[2])}" if players else "—",
+         f"{players[0]} · {players[1]}" if players else "No disclosed week"),
+    ]
+    months = snapshot.get("fleet_months") or []
+    month = months[preferred_month(months)] if months else None
+    entry = (month.get("tables") or {}).get("usage_vehicle") if month else None
+    fleet = ""
+    if entry:
+        total = sum(row["metrics"]["active_seconds"] for row in table_rows(entry))
+        stats.append(("Active time · monthly", duration_label(total), fleet_period(month)))
+        fleet = fleet_share(entry, f'{fleet_period(month)} · {month["verified_days"]}/{month["elapsed_days"]} '
+                            'days with verified intake')
+    accepted_chart = line_chart(days, [("Accepted", [accepted.get(d) for d in days], "s1")],
+                                "Telemetry batches per day", markers, 218,
+                                provisional={"Accepted": (uncertain | {days[-1]}) & accepted.keys()})
+    activity = panel("Telemetry batches accepted per day", "Last 30 days · UTC · hollow points indicate partial "
+                     "or unverified days", accepted_chart if any(d in accepted for d in days) else
+                     '<p class="empty">No observations available for this period.</p>')
+    links = '<a href="#receiver">Receiver details →</a>'
+    if fleet:
+        links += '<a href="#fleet">Explore fleet →</a>'
+    if any(report_tables(r).get("pilot_all") for r in snapshot["insights"]):
+        links += '<a href="#pilot">Pilot experience →</a>'
+    if any(report_tables(r).get("audience_country") for r in snapshot["insights"]):
+        links += '<a href="#audience">Countries and languages →</a>'
+    overview = ('<div class="section-head"><h2>Simulator activity</h2><div class="links">' + links + '</div></div>'
+                + stat_tiles(stats) + f'<div class="pair activity">{activity}{fleet}</div>')
+    review = review_items(snapshot, alert_items, metrics)
+    checks = ('<details class="method"><summary>Source coverage and checks</summary>'
+              + freshness_strip(snapshot) + ("" if alert_items else alerts_panel([])) + '</details>')
+    week = (f'<h2>Last 7 full days</h2><p class="sub">{e(current[0])} to {e(current[-1])} (UTC). Deltas require '
+            f'two complete periods.{e(ga_period)}</p>' + kpi_tiles(metrics))
     context = ""
     if model:
-        context += pair(release_panel(model, now), platform_panel(model))
-    context += pair(sources_panel(website, model), countries_panel(website))
-    return (review_items(snapshot, alert_items, metrics) + alerts_panel(alert_items) + freshness_strip(snapshot)
-            + f'<h2>Last 7 full days</h2><p class="sub">{e(current[0])} to {e(current[-1])} (UTC). Deltas require '
-            f'two complete periods.{e(ga_period)}</p>' + kpi_tiles(metrics)
-            + context
-            + f'<h2>Last 30 days</h2><div class="pair">{"".join(charts)}</div>')
+        context += f'<div class="pair">{release_panel(model, now)}{platform_panel(model)}</div>'
+    if model or website:
+        context += (f'<div class="pair">{sources_panel(website, model)}'
+                    + (countries_panel(website) if website else "") + '</div>')
+    if charts:
+        context += f'<h2>Last 30 days</h2><div class="pair">{"".join(charts)}</div>'
+    else:
+        week = '<details class="method"><summary>Weekly comparison and coverage</summary>' + week + '</details>'
+    return (alerts_panel(alert_items) if alert_items else "") + overview + review + checks + week + context
 
 
 def github_section(model, now):
@@ -1794,6 +1847,334 @@ def website_section(model, github_model, now):
             + pair(setup_panel(model), ""))
 
 
+# The dashboard also runs without a game checkout. Keep the stable wire ID for unknown models.
+VEHICLE_NAMES = {
+    "jensen-das-ugly-stik-60": "Ugly Stik", "stik-electric-6s": "Ugly Stik · Electric 6S",
+    "gp-extra-300s-60": "Extra 300S .60", "extra-300-electric": "Extra 300 EP",
+    "big-gasser-123": "Big Gasser 123", "mega-stick": "Mega Stick",
+    "mega-stick-low-wing": "Mega Stick · low wing", "mega-stick-forward-sweep": "Mega Stick · forward sweep",
+    "mega-stick-aft-sweep": "Mega Stick · aft sweep", "mega-stick-glider": "Mega Stick · extended wing",
+    "mega-stick-biplane": "Mega Stick · biplane", "guaro3d-twin-porter": "Twin Porter RC",
+    "p51d-mustang-120": "P-51D Mustang", "f4u-corsair-250": "F4U Corsair",
+    "sebart-avanti-s-a200-p100rx": "Vantage Jet (Avanti S)", "turbo-lumber-evolution": "Turbo Lumber Evolution",
+    "moonrunner-x99": "MoonRunner X99", "xcell-60-research": "X-Cell .60 Trainer",
+    "openrc-fpv5-x1": "ION R5", "rc-blimp-5m": "RC blimp", "mt8-bisonte": "Bisonte MT8",
+    "monster-car-2": "Monster Car 2", "sendero-318": "Sendero 318",
+    "custom": "Custom builds", "unknown": "Unknown vehicle",
+}
+
+
+def vehicle_label(row):
+    key = row["dims"][0]
+    return "Other vehicles combined" if row.get("_combined") else VEHICLE_NAMES.get(key, key)
+
+
+def duration_label(seconds):
+    if seconds < 60:
+        return f"{seconds} s"
+    hours, minutes = divmod(round(seconds / 60), 60)
+    return f"{hours} h {minutes:02d} m" if hours else f"{minutes} min"
+
+
+def fleet_rows(entry):
+    return sorted(table_rows(entry), key=lambda r: (
+        bool(r.get("_combined")), -r["metrics"]["active_seconds"], r["dims"]))
+
+
+def fleet_share(entry, subtitle):
+    """One disclosed table supplies the whole denominator, including the folded group."""
+    rows = fleet_rows(entry)
+    total = sum(row["metrics"]["active_seconds"] for row in rows)
+    if not total:
+        return panel("Active time by vehicle", subtitle, '<p class="empty">No active time available.</p>')
+    if len(rows) > 4:
+        bars = [(vehicle_label(row), row["metrics"]["active_seconds"],
+                 [duration_label(row["metrics"]["active_seconds"]), f"Session-days {session_days(row)}"],
+                 row.get("_combined", False)) for row in rows]
+        return panel("Active time by vehicle", f"{subtitle} · {duration_label(total)}",
+                     hbar_chart(bars, lambda v: f"{100 * v / total:.1f}%", "Vehicle share of active time"))
+    arcs, labels = [], []
+    offset = 0
+    for i, row in enumerate(rows):
+        seconds = row["metrics"]["active_seconds"]
+        share = 100 * seconds / total
+        color = "other" if row.get("_combined") else ("s1", "s3", "s2", "s4")[i]
+        arcs.append(f'<circle cx="60" cy="60" r="49" pathLength="100" stroke="var(--{color})" '
+                    f'stroke-dasharray="{share:.6f} 100" stroke-dashoffset="{-offset:.6f}"/>')
+        offset += share
+        labels.append(f'<li><i class="sw fill-{color}"></i><span>{e(vehicle_label(row))}</span>'
+                      f'<span>{duration_label(seconds)}</span><b>{share:.1f}%</b></li>')
+    content = ('<div class="distribution"><div class="donut"><svg viewBox="0 0 120 120" aria-hidden="true" '
+               'fill="none" stroke-width="16"><g transform="rotate(-90 60 60)">' + "".join(arcs)
+               + f'</g></svg><div><b>{duration_label(total)}</b>Active time</div></div>'
+               + '<ul>' + "".join(labels) + '</ul></div>')
+    return panel("Active time by vehicle", subtitle, content)
+
+
+def fleet_usage(entry, legacy):
+    rows = fleet_rows(entry)
+    if not rows:
+        return '<p class="empty">No activity table available at this floor.</p>'
+    total = sum(row["metrics"]["active_seconds"] for row in rows)
+    body = []
+    for row in rows:
+        name = vehicle_label(row)
+        m = row["metrics"]
+        seconds, count, classified = m["active_seconds"], m["summaries"], m["classified_summaries"]
+        share = f"{100 * seconds / total:.1f}%" if total else "—"
+        average = f"{seconds / count:.1f}" if count else "—"
+        incidents = fmt_int(m["aircraft_crashes"]) if classified and not legacy else "—"
+        rate = "—"
+        if seconds and classified and not legacy and not row.get("_combined"):
+            rate = f"{3600 * m['aircraft_crashes'] / seconds:.2f}" + ("*" if classified < count else "")
+        values = (share, f"{seconds / 3600:.2f}", fmt_int(count), average, session_days(row), fmt_int(classified),
+                  fmt_int(m["takeoffs"]) if classified else "—", fmt_int(m["landings"]) if classified else "—",
+                  incidents, rate)
+        body.append(f'<tr><th scope="row">{e(name)}</th>' + "".join(f"<td>{value}</td>" for value in values) + "</tr>")
+    table = scroll('<table><thead><tr><th>Vehicle</th><th>Time share</th><th>Active h</th><th>Summaries</th>'
+                   '<th>Mean s / summary</th><th>Session-days</th><th>Classified</th><th>Takeoffs</th>'
+                   '<th>Landings</th><th>Accidents</th><th>Recorded / active h</th></tr></thead><tbody>'
+                   + "".join(body) + "</tbody></table>")
+    note = ('<p class="note">* Some summaries lack classification. The rate divides recorded accidents by all '
+            'active hours for that model, including time on the ground. Unobserved accidents may be missing.</p>'
+            if not legacy and any(0 < r["metrics"]["classified_summaries"] < r["metrics"]["summaries"]
+                                  for r in entry["published"]) else "")
+    return panel("Vehicle activity", "Only classified fixed-wing summaries count flight events.", table + note)
+
+
+def preferred_month(months):
+    return next((i for i, r in enumerate(months) if (r.get("tables") or {}).get("usage_vehicle")),
+                next((i for i, r in enumerate(months) if r.get("tables")), 0))
+
+
+def fleet_period(report):
+    group = "Legacy" if report["series"] == "legacy" else "Current series"
+    return f'{report["month"]} · {group}' + (" · in progress" if report["provisional"] else "")
+
+
+def fleet_section(snapshot):
+    if "fleet_months" not in snapshot:
+        return '<p class="empty">Fetch a new receiver snapshot for monthly vehicle use.</p>'
+    months = snapshot["fleet_months"]
+    if not months:
+        return '<p class="empty">No complete rollups with eligible releases this month or last month.</p>'
+    selected = preferred_month(months)
+    sections, options = [], []
+    for i, report in enumerate(months):
+        legacy = report["series"] == "legacy"
+        group = "Legacy · through v0.3.3" if legacy else "v0.3.4–v0.7.x and v4.0.x"
+        tables = report.get("tables") or {}
+        status = " · invalid" if "error" in report else "" if tables else " · no disclosed rows"
+        options.append(f'<option value="{i}"{" selected" if i == selected else ""}>'
+                       f'{e(fleet_period(report) + status)}</option>')
+        coverage = (f'{int(report["rolled_days"])}/{int(report["elapsed_days"])} elapsed UTC days rolled up'
+                    f' · {int(report["verified_days"])} with verified intake')
+        heading = (f'<div class="period"><b>{e(fleet_period(report))}</b><span>{group}</span>'
+                   f'<span>{coverage}</span></div>')
+        if "error" in report:
+            body = '<p class="empty">Vehicle aggregate failed validation.</p>'
+        else:
+            entry = tables.get("usage_vehicle")
+            count = sum(row["metrics"]["summaries"] for row in table_rows(entry))
+            usage = fleet_share(entry, f"{fmt_int(count)} summaries · includes time on the ground") if entry else ""
+            pace = cadence_block("Flight frame cadence", tables.get("flight_vehicle"),
+                                 label_of=vehicle_label, expanded=True)
+            body = f'<div class="pair">{usage}{pace}</div>' + fleet_usage(entry, legacy)
+        sections.append(f'<section data-month="{i}"{"" if i == selected else " hidden"}>{heading}{body}</section>')
+    return ('<div class="section-head"><h2>Monthly vehicle use</h2>'
+            '<div class="controls"><label for="month">Period</label>'
+            f'<select id="month">{"".join(options)}</select></div></div>'
+            + "".join(sections)
+            + '<details class="method"><summary>How to read these figures</summary>'
+            '<p>Only consenting sessions contribute. ≥ marks a lower bound on session-days. A player can contribute '
+            'several times. Summaries include resets and five-minute slices. Rates are shown for individual models '
+            'only. Legacy accident counts are unavailable. Cadence uses separate steady windows across different '
+            'hardware and frame limits. Combined groups can differ between tables.</p></details>')
+
+
+LANGUAGE_NAMES = {"en": "English", "es": "Spanish", "fr": "French", "de": "German", "it": "Italian",
+                  "pt": "Portuguese", "ru": "Russian", "ja": "Japanese", "zh": "Chinese",
+                  "other": "Other languages", "unknown": "Unknown"}
+
+
+def audience_chart(title, subtitle, entry, *, country=False):
+    rows = table_rows(entry)
+    if not rows:
+        return panel(title, subtitle, '<p class="empty">No disclosed groups.</p>')
+    total = sum(r["sessions"] for r in rows)
+    bars = []
+    for row in sorted(rows, key=lambda r: (bool(r.get("_combined")), -r["sessions"], r["dims"])):
+        code, = row["dims"]
+        combined = bool(row.get("_combined"))
+        if combined:
+            label = "Grouped for privacy"
+        elif country:
+            label = "Unresolved" if code == "unknown" else code.upper()
+        else:
+            label = LANGUAGE_NAMES.get(code, "Unknown")
+        count = row["sessions"]
+        share = count / total
+        muted = combined or code == "unknown"
+        bars.append(bar_row(label, f"{fmt_int(count)} · {share:.1%}", share,
+                            [("other" if muted else "s1" if country else "s3", 1)],
+                            [f"{fmt_int(count)} of {fmt_int(total)} starts", f"{share:.1%}"],
+                            not bars, combined=muted))
+    chart = bar_plot(title, bars)
+    if country:
+        chart = f'<div class="country-list">{chart}</div>'
+    return panel(title, subtitle, chart)
+
+
+def audience_section(snapshot):
+    title = '<h2>Countries and languages</h2>'
+    reports = [r for r in snapshot["insights"] if "error" not in r and
+               table_rows(report_tables(r).get("audience_country"))]
+    if not reports:
+        return (title + panel("Waiting for a disclosed week", None,
+                f'<p>Each release needs at least {snapshot["floor"]} session-days with audience data. '
+                'Older versions did not enable country estimates or report languages. Website visits and download requests '
+                'cannot tell us where people play.</p>'))
+    choices, sections = [], []
+    for i, report in enumerate(reports):
+        tables = report_tables(report)
+        entry = tables["audience_country"]
+        total = sum(r["sessions"] for r in table_rows(entry))
+        period = f'{report["week"]} · {report["release_id"]}'
+        status = "Closed week" if report["week_closed"] else "Week in progress"
+        choices.append(f'<option value="{i}">{e(period)}</option>')
+        countries = audience_chart("Estimated country", "Based on the network address at session start. "
+                                   "VPNs and proxies can change the apparent country.", entry, country=True)
+        ui = audience_chart("Simulator language", "Only English and Spanish currently offer telemetry.",
+                            tables.get("audience_ui"))
+        system = audience_chart("System language", "Broad language category without a region or script.",
+                                tables.get("audience_system"))
+        sections.append(f'<section data-audience="{i}"{" hidden" if i else ""}>'
+                        f'<div class="period"><b>{e(period)}</b>{status}<span>{fmt_int(total)} starts with audience data</span></div>'
+                        f'<div class="pair">{countries}<div>{ui}{system}</div></div></section>')
+    return ('<div class="section-head">' + title + '<div class="controls"><label for="audience-week">Week and release</label>'
+            f'<select id="audience-week">{"".join(choices)}</select></div></div>'
+            '<p class="note">Each chart counts the same consenting session-days once, including unresolved estimates. '
+            'A player can appear more than once. The sample favors languages that offer telemetry.</p>'
+            + "".join(sections) + '<p class="note">The receiver uses a local country database and stores no IP addresses. '
+              'Unresolved includes unavailable lookups. Grouped rows may include unresolved starts. '
+              'These charts show separate totals and cannot link a country to a language.</p>'
+              '<p class="note"><a href="https://db-ip.com/" rel="noreferrer noopener" target="_blank">'
+              'IP Geolocation by DB-IP</a> · Country Lite · CC BY 4.0</p>')
+
+
+def pilot_takeoffs(metrics):
+    return sum(metrics[k] for k in ("takeoff_lt60", "takeoff_60_179", "takeoff_ge180"))
+
+
+def pilot_rate(count, base):
+    return f"{count / base:.1%}" if base else "—"
+
+
+def pilot_funnel(starts, m):
+    steps = [("Telemetry enabled", starts), ("Runway ready", m["ready"]),
+             ("First takeoff", pilot_takeoffs(m)), ("30 s airborne", m["airborne_30"]),
+             ("2 min airborne", m["airborne_120"]), ("Successful landing", m["landed_120"]),
+             ("Next takeoff", m["again_120"])]
+    body = []
+    previous = 0
+    for name, count in steps:
+        if body and not 0 <= count <= previous:
+            raise ValueError("inconsistent pilot funnel")
+        body.append(f'<tr><th scope="row">{name}</th><td>{fmt_int(count)}</td>'
+                    f'<td><span class="step-track" aria-hidden="true"><i style="width:{count / starts:.4%}"></i>'
+                    f'</span>{pilot_rate(count, starts)}</td><td>{pilot_rate(count, previous)}</td></tr>')
+        previous = count
+    return panel("First flight", "Each step requires all previous steps in order.", scroll(
+        '<table class="steps"><thead><tr><th>Milestone</th><th>Starts</th><th>Of all</th>'
+        '<th>Of prior</th></tr></thead><tbody>' + "".join(body) + '</tbody></table>')
+        + '<p class="note">A touch-and-go counts as a landing. Flying again requires a distinct takeoff '
+          'with the same model before a reset or exit.</p>')
+
+
+def pilot_outcomes(m):
+    crashes = m["crash_ground"] + m["crash_lt30"] + m["crash_later"]
+    unknown = crashes - m["reset_after_crash"] - m["home_after_crash"]
+    groups = [
+        ("Time from consent to takeoff", pilot_takeoffs(m),
+         [("Under 1 min", m["takeoff_lt60"]), ("1 to <3 min", m["takeoff_60_179"]), ("3+ min", m["takeoff_ge180"])]),
+        ("First model accident", crashes,
+         [("Before takeoff", m["crash_ground"]), ("Under 30 s", m["crash_lt30"]), ("30+ s", m["crash_later"])]),
+        ("After an accident", crashes,
+         [("Reset", m["reset_after_crash"]), ("Home", m["home_after_crash"]), ("Unobserved", unknown)]),
+    ]
+    cards = []
+    for title, total, parts in groups:
+        cells = "".join(f'<div><span>{e(label)}</span><b>{fmt_int(value)}</b> {pilot_rate(value, total)}</div>'
+                        for label, value in parts)
+        cards.append(f'<div class="outcomes"><b>{e(title)}</b><div>{cells}</div></div>')
+    return panel("Takeoffs and accidents", "Each breakdown uses its own observed total.", "".join(cards))
+
+
+def pilot_segments(title, entry, *, vehicles=False):
+    rows = table_rows(entry)
+    if not rows:
+        return panel(title, None, '<p class="empty">No groups available at this floor.</p>')
+    body = []
+    inputs = {"rc": "RC transmitter", "keyboard": "Keyboard", "gamepad": "Gamepad"}
+    for row in sorted(rows, key=lambda r: (bool(r.get("_combined")), -r["metrics"]["ready"], r["dims"])):
+        m = row["metrics"]
+        label = "Other inputs combined" if row.get("_combined") else inputs.get(row["dims"][0], row["dims"][0])
+        if vehicles:
+            label = vehicle_label(row)
+        takeoffs = pilot_takeoffs(m)
+        values = [fmt_int(m["ready"]), pilot_rate(m["chosen"], m["ready"]), pilot_rate(takeoffs, m["ready"]),
+                  pilot_rate(m["airborne_30"], takeoffs), pilot_rate(m["airborne_120"], takeoffs),
+                  pilot_rate(m["landed"], takeoffs)]
+        body.append(f'<tr><th scope="row">{e(label)}</th>' + "".join(f"<td>{v}</td>" for v in values) + "</tr>")
+    return panel(title, "Choice and takeoff use runway starts. Flight rates use first takeoffs.", scroll(
+        '<table><thead><tr><th>Group</th><th>Ready</th><th>Chosen</th><th>Takeoff</th><th>30 s</th>'
+        '<th>2 min</th><th>Landed</th></tr></thead><tbody>' + "".join(body) + '</tbody></table>'))
+
+
+def pilot_section(snapshot):
+    reports = [r for r in snapshot["insights"] if "error" not in r and
+               table_rows(report_tables(r).get("pilot_all"))]
+    title = '<h2>Pilot experience</h2>'
+    if not reports:
+        return (title + '<div class="panel"><h4>Waiting for a disclosed week</h4>'
+                f'<p>Each release needs at least {snapshot["floor"]} session-days with a received schema 3 start. '
+                'Earlier releases only reported activity totals, so their flight paths cannot be reconstructed.</p>'
+                '<a href="#fleet">View monthly fleet activity →</a></div>')
+    choices, sections = [], []
+    interrupted = interrupted_ingress(snapshot["ingest"])
+    for i, report in enumerate(reports):
+        tables = report_tables(report)
+        row, = table_rows(tables["pilot_all"])
+        starts, m = row["sessions"], row["metrics"]
+        takeoffs = pilot_takeoffs(m)
+        period = f'{report["week"]} · {report["release_id"]}'
+        status = "Closed week" if report["week_closed"] else "Week in progress"
+        verified = sum(d["status"] in ("ready", "no_data") and d.get("ingress_coverage") == "verified"
+                       and d["day"] not in interrupted for d in report["days"])
+        choices.append(f'<option value="{i}">{e(period)}</option>')
+        tiles_html = stat_tiles([
+            ("Received starts", fmt_int(starts), "consenting session-days"),
+            ("Explicit Home choice", pilot_rate(m["chosen"], m["ready"]),
+             f'{fmt_int(m["chosen"])} of {fmt_int(m["ready"])} runway starts'),
+            ("Takeoff", pilot_rate(takeoffs, m["ready"]), f'{fmt_int(takeoffs)} of {fmt_int(m["ready"])} runway starts'),
+            ("Landed · any duration", pilot_rate(m["landed"], takeoffs),
+             f'{fmt_int(m["landed"])} of {fmt_int(takeoffs)} first takeoffs'),
+        ])
+        sections.append(f'<section data-pilot="{i}"{" hidden" if i else ""}>'
+                        f'<div class="period"><b>{e(period)}</b>{status}<span>{verified}/7 verified UTC days</span></div>'
+                        + tiles_html + '<div class="pair">' + pilot_funnel(starts, m) + pilot_outcomes(m) + '</div>'
+                        + '<div class="pair">' + pilot_segments("First aircraft", tables.get("pilot_vehicle"), vehicles=True)
+                        + pilot_segments("Initial control", tables.get("pilot_input")) + '</div></section>')
+    return ('<div class="section-head">' + title + '<div class="controls"><label for="pilot-week">Week and release</label>'
+            f'<select id="pilot-week">{"".join(choices)}</select></div></div>'
+            '<p class="note">First 10 minutes after consent · stock fixed-wing runway starts only. '
+            'Missing receipts, resets and the observation limit can interrupt progress. '
+            'Unobserved outcomes do not establish that someone quit.</p>' + "".join(sections)
+            + '<p class="note">Chosen means an observed selection on Home. A saved selection can also reflect a '
+              'preference. Control is recorded at runway entry. Session-days can include repeat pilots. '
+              'A dash means the denominator is zero.</p>')
+
+
 def players_section(snapshot, insight_html, rows):
     players = latest_week_players(snapshot)
     if not snapshot.get("insights"):
@@ -1810,35 +2191,40 @@ def players_section(snapshot, insight_html, rows):
          f"{players[0]} · {players[1]} · {week_status}" if players else ""),
         ("Weeks with data", fmt_int(len(observed_weeks)), "selected range"),
     ])
-    return tiles_html + insight_html
+    return '<h2>Weekly player activity</h2>' + tiles_html + insight_html
 
 
 CSS = """
-:root{color-scheme:light;--surface:#fcfcfb;--page:#f9f9f7;--ink:#0b0b0b;--ink2:#52514e;--muted:#6b6964;
---grid:#e7e6e1;--axis:#c3c2b7;--ring:rgba(11,11,11,.10);--s1:#276bc0;--s2:#a64528;--s3:#187c67;--s4:#7158aa;
+:root{color-scheme:light;--surface:#fff;--page:#f4f7fb;--ink:#112338;--ink2:#42566e;--muted:#566b82;
+--grid:#e2e8f1;--axis:#bdcbdc;--ring:rgba(11,11,11,.10);--s1:#1d5ed0;--s2:#c25922;--s3:#008476;--s4:#8453bb;
 --up-ink:#146344;--up-fill:#e5f4eb;--down-ink:#a22d42;--down-fill:#fbe9ed;--partial-ink:#805315;
---other:#75736b;--good:#0ca30c;--warning:#fab219;--critical:#d03b3b;--wash:rgba(11,11,11,.05);--focus:#276bc0}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--surface:#1a1a19;--page:#0d0d0d;
---ink:#f0efec;--ink2:#c3c2b7;--muted:#9a988f;--grid:#2c2c2a;--axis:#383835;--ring:rgba(255,255,255,.10);--s1:#73aff7;
---s2:#f5a078;--s3:#62cbb0;--s4:#b39be9;--other:#76746c;--wash:rgba(255,255,255,.06);--focus:#86b6ef;
+--other:#8799b2;--good:#75dfb9;--warning:#fab219;--critical:#d03b3b;--wash:rgba(11,11,11,.05);--focus:#1d5ed0}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--surface:#162338;--page:#0c1626;
+--ink:#f0f5ff;--ink2:#bdcbdc;--muted:#a0afc6;--grid:#29384f;--axis:#475877;--ring:rgba(255,255,255,.10);--s1:#73aff7;
+--s2:#f5a078;--s3:#62cbb0;--s4:#b39be9;--other:#7286a1;--wash:rgba(255,255,255,.06);--focus:#86b6ef;
 --up-ink:#85dfae;--up-fill:#20372b;--down-ink:#ff9dab;--down-fill:#43282e;--partial-ink:#ecc382}}
-:root[data-theme="dark"]{color-scheme:dark;--surface:#1a1a19;--page:#0d0d0d;--ink:#f0efec;--ink2:#c3c2b7;
---muted:#9a988f;--grid:#2c2c2a;--axis:#383835;--ring:rgba(255,255,255,.10);--s1:#73aff7;--s2:#f5a078;--s3:#62cbb0;
---s4:#b39be9;--other:#76746c;--wash:rgba(255,255,255,.06);--focus:#86b6ef;
+:root[data-theme="dark"]{color-scheme:dark;--surface:#162338;--page:#0c1626;--ink:#f0f5ff;--ink2:#bdcbdc;
+--muted:#a0afc6;--grid:#29384f;--axis:#475877;--ring:rgba(255,255,255,.10);--s1:#73aff7;--s2:#f5a078;--s3:#62cbb0;
+--s4:#b39be9;--other:#7286a1;--wash:rgba(255,255,255,.06);--focus:#86b6ef;
 --up-ink:#85dfae;--up-fill:#20372b;--down-ink:#ff9dab;--down-fill:#43282e;--partial-ink:#ecc382}
 *{box-sizing:border-box}body{margin:0;background:var(--page);color:var(--ink);
 font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
 main{max-width:1440px;margin:0 auto;padding:24px 16px 64px}
-header{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:baseline;justify-content:space-between}
-h1{font-size:22px;margin:0}h2{font-size:17px;margin:32px 0 4px}h3{font-size:15px;margin:24px 0 8px;color:var(--ink2)}
-h4{font-size:14px;margin:0}.sub{color:var(--ink2);margin:2px 0 8px;font-size:13px}text.muted{fill:var(--muted)}
+header{position:relative;display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center;justify-content:space-between}
+h1{font-size:22px;margin:0;display:flex;align-items:center;gap:7px;letter-spacing:-.7px}
+h1 svg{margin-right:5px}h1 span{font-weight:450;color:var(--ink2)}
+header .controls,header .sub{margin:0}#theme{cursor:pointer;display:grid;place-items:center;height:38px;width:38px}
+#theme[aria-pressed=true]{color:var(--s1)}.privacy{color:var(--ink2);font-size:12px;margin-top:9px}
+h2{font-size:20px;letter-spacing:-.45px;margin:26px 0 4px}h3{font-size:15px;margin:24px 0 8px;color:var(--ink2)}
+h4{font-size:16px;margin:0}.sub{color:var(--ink2);margin:2px 0 8px;font-size:13px}text.muted{fill:var(--muted)}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .banner{border:1px solid var(--ring);background:var(--surface);border-left:4px solid var(--warning);
 padding:8px 12px;border-radius:6px;margin:12px 0;color:var(--ink2)}.banner[hidden]{display:none}
 .banner.stale{border-left-color:var(--critical);color:var(--ink)}
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:12px;margin-top:12px}
-.tile,.card,.panel{background:var(--surface);border:1px solid var(--ring);border-radius:10px;padding:14px 16px;min-width:0}
-.tl{color:var(--ink2);font-size:13px}.tv{font-size:21px;font-weight:600;margin:4px 0;overflow-wrap:anywhere}
+.tile,.card,.panel{background:var(--surface);border:1px solid var(--ring);border-radius:14px;
+padding:18px 20px;min-width:0;box-shadow:0 2px 4px rgba(18,43,72,.035)}
+.tl{color:var(--ink2);font-size:13px}.tv{font-size:26px;font-weight:650;letter-spacing:-.6px;margin:4px 0;overflow-wrap:anywhere}
 .ts{color:var(--muted);font-size:12px;display:block}
 .week-kpi .tl{font-weight:600;line-height:1.3;min-height:2.6em}
 .week-kpi .tv{font-size:28px;line-height:1.15;font-variant-numeric:tabular-nums;margin:5px 0 7px}
@@ -1860,7 +2246,7 @@ border-radius:999px;padding:4px 12px 4px 4px;font-size:12.5px;color:var(--ink2)}
 border-radius:8px;padding:8px 12px}.alert b{display:block}.alert code{font-size:12px}
 .badge{display:inline-flex;flex:none;width:22px;height:22px;border-radius:50%;align-items:center;
 justify-content:center;font-size:13px;font-weight:700;vertical-align:3px}
-.st-good{background:var(--good);color:#0b0b0b}.st-warning{background:var(--warning);color:#0b0b0b}
+.st-good{background:var(--good);color:#112338}.st-warning{background:var(--warning);color:#112338}
 .st-critical{background:var(--critical);color:#fff}.st-muted{background:var(--grid);color:var(--ink2)}
 .st-neutral{background:transparent;color:var(--muted);box-shadow:inset 0 0 0 1px var(--axis)}
 .timeline,.bar-plot{container-type:inline-size}
@@ -1909,14 +2295,72 @@ vertical-align:-1px}.note{color:var(--ink2);font-size:12.5px;margin:6px 0 0}
 .split{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,1fr);gap:16px}
 @media (max-width:900px){.split{grid-template-columns:minmax(0,1fr)}}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,440px),1fr));gap:12px}
-.tabs{display:flex;gap:2px;border-bottom:1px solid var(--grid);margin:16px 0 4px;overflow-x:auto}
+.tabs{position:relative;display:flex;gap:4px;border-bottom:1px solid var(--axis);margin:14px 0 22px;
+overflow-x:auto;scrollbar-width:thin}
 .tab{border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;color:var(--ink2);
-padding:10px 14px;cursor:pointer;white-space:nowrap}.tab:hover{color:var(--ink)}
-.tab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--s1);font-weight:600}
+padding:12px 15px;cursor:pointer;white-space:nowrap}.tab:hover{color:var(--ink)}
+.tab[aria-selected="true"]{color:var(--s1);border-bottom-color:var(--s1);font-weight:700}
 .tab:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
-.count{display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;background:var(--warning);color:#0b0b0b;
+.count{display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;background:var(--warning);color:#112338;
 font-size:11px;font-weight:700;text-align:center}
 .tabpanel[hidden]{display:none}
+.tabpanel{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.tabpanel>h2:first-child,.section-head h2{margin:0}
+.section-head,.period,.links{display:flex;align-items:center;gap:8px 18px;flex-wrap:wrap}
+.section-head{justify-content:space-between;margin-top:20px}.section-head .controls{margin:0}
+.period{color:var(--ink2);font-size:13px;margin:10px 0 16px}.period b{color:var(--s1)}
+.period span:last-child{margin-left:auto}
+.method{margin:12px 0;padding:12px 16px;border:1px solid var(--ring);border-radius:10px}
+.method>summary{font-weight:600;font-size:14px;margin:0}.method>p{max-width:85ch}
+a{color:var(--s1);text-decoration-thickness:1px;text-underline-offset:3px}
+.links a,.review a{font-size:13px;text-decoration:none;font-weight:600}
+.links a:hover,.review a:hover{text-decoration:underline}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.activity,.pair:has(.distribution){align-items:stretch}
+.pair + .panel{margin-top:14px}
+.panel:has(.distribution){container-type:inline-size;display:flex;flex-direction:column}
+.distribution{display:flex;align-items:center;gap:24px;flex:1;padding:10px 0}
+.donut{position:relative;width:32%;max-width:208px;flex:none}.donut svg{display:block}
+.donut div{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+color:var(--ink2);font-size:12px}.donut b{font-size:19px;letter-spacing:-.5px;color:var(--ink)}
+.distribution ul{margin:0;list-style:none;padding:0;flex:1;min-width:0;font-size:13px}
+.distribution li{display:grid;grid-template-columns:10px 1fr auto 6ch;align-items:center;gap:10px;padding:12px 0}
+.distribution li+li{border-top:1px solid var(--grid)}.distribution b{text-align:right}
+.distribution li span:last-of-type{color:var(--ink2);white-space:nowrap}
+.distribution .sw{border-radius:50%;width:10px;height:10px}
+@container (max-width:490px){
+ .distribution{flex-direction:column;gap:6px}.donut{width:156px}.distribution ul{width:100%}
+ .distribution li{gap:6px;padding:9px 0}
+}
+#panel-fleet .panel th,#panel-fleet .panel td{padding:10px 8px}
+#panel-fleet th:first-child{min-width:min(36vw,155px);max-width:min(40vw,260px);white-space:normal}
+#panel-fleet .card th{white-space:normal;overflow-wrap:normal}
+#panel-fleet .card thead th:not(:first-child){min-width:69px}
+#panel-fleet .card td,#panel-fleet .card th{padding:6px 5px}
+#panel-players>.controls{margin:18px 0 12px}
+#panel-audience .panel+.panel,#panel-audience>h2+.panel{margin-top:14px}
+#panel-audience .bar-row{padding-block:10px}
+#panel-pilot .pair{align-items:stretch}
+#panel-pilot>h2+.panel{margin-top:14px}
+#panel-pilot td,#panel-pilot th{padding:9px 6px}
+#panel-pilot th:first-child{position:sticky;left:0;background:var(--surface);white-space:normal;min-width:10ch}
+#panel-pilot .panel{container-type:inline-size}
+.steps td:nth-child(3){width:44%;position:relative}
+.step-track{display:inline-block;position:absolute;left:12px;top:calc(50% - 5px);width:calc(100% - 11ch);height:10px;border-radius:4px;background:var(--grid);
+margin-right:9px;vertical-align:middle;overflow:hidden}
+.step-track i{display:block;background:var(--s1);height:100%}.steps tr:nth-last-child(-n+2) i{background:var(--s3)}
+.outcomes{margin-top:18px;font-size:13px}.outcomes>div{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;
+margin-top:6px}.outcomes>div>div{background:var(--page);padding:9px 12px;color:var(--ink2);border-radius:8px}
+.outcomes span{display:block}.outcomes b{color:var(--ink)}.outcomes>div b{font-size:18px;margin-right:5px}
+@container (max-width:430px){
+ .steps td:nth-child(3){width:auto}.step-track{width:calc(100% - 12px);top:auto;bottom:3px;left:6px;height:3px}
+ .outcomes>div>div{padding:6px}.outcomes>div b{display:block}
+}
+.reporthead .sub{margin-top:8px}.report-key{display:none}
+#panel-players .tile{padding:12px 16px}
+#panel-players .tv{font-size:22px}
+
+#panel-fleet th:first-child{position:sticky;left:0;background:var(--surface)}
 path.line{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
 path.line-s2{stroke-dasharray:5 4}path.line-s3{stroke-dasharray:1 4}path.line-s4{stroke-dasharray:7 4}
 .line-s1{stroke:var(--s1)}.line-s2{stroke:var(--s2)}.line-s3{stroke:var(--s3)}.line-s4{stroke:var(--s4)}
@@ -1942,15 +2386,26 @@ font-style:normal;font-size:12px}
 details summary{cursor:pointer;color:var(--ink2);font-size:12.5px;margin-top:6px}
 .empty{color:var(--muted);font-style:italic}
 .controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
-select,button{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--axis);border-radius:6px;
+select,button{font:inherit;max-width:100%;min-height:38px;color:var(--ink);background:var(--surface);border:1px solid var(--axis);border-radius:6px;
 padding:5px 10px}
 .days{display:flex;flex-wrap:wrap;gap:6px}.day{display:inline-flex;gap:4px;align-items:center;border-radius:6px;
 padding:2px 8px;font-size:12px}.pill{border-radius:999px;padding:1px 8px;font-size:12px;margin-left:6px}
-.pill.warn{background:var(--warning);color:#0b0b0b}
+.pill.warn{display:inline-block;background:var(--warning);color:#112338}
 #tip{position:fixed;pointer-events:none;background:var(--surface);color:var(--ink);border:1px solid var(--axis);
 border-radius:8px;padding:8px 10px;font-size:13px;white-space:pre-line;max-width:min(330px,calc(100vw - 16px));
 overflow-wrap:anywhere;box-shadow:0 6px 22px rgba(0,0,0,.22);
 display:none;z-index:9;font-variant-numeric:tabular-nums}
+@media (max-width:680px){
+ main{padding:16px 12px 48px}header{gap:10px}header .controls{width:100%;justify-content:space-between}
+ header .sub{font-size:12px}header #theme{position:absolute;right:0;top:0}
+ .privacy{font-size:11px;margin-top:5px}.tabs{margin:8px 0 16px}.tab{padding:12px 10px}
+ .tile,.card,.panel{padding:14px}.tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .tv,.week-kpi .tv{font-size:22px}.tl{line-height:1.35}.week-kpi .tl{min-height:0}
+ .period span:last-child{margin-left:0}.controls,.controls select{min-width:0}.section-head .controls{width:100%}
+ select{font-size:16px;min-height:44px;flex:auto}.section-head{margin-top:14px}
+ .kpi-coverage span{white-space:normal}.week-kpi{padding:12px}
+}
+@media (max-width:350px){.tiles:has(.week-kpi){grid-template-columns:1fr}}
 @media (forced-colors:active){.sw,.fill-s1,.fill-s2,.fill-s3,.fill-s4{forced-color-adjust:none}}
 """
 
@@ -1974,7 +2429,7 @@ function hide(){mark(inspected,false);inspected=null;tip.style.display='none'}
 function showAt(t){const r=t.getBoundingClientRect();show(t,r.left+r.width/2,r.top+r.height/2)}
 document.addEventListener('mousemove',ev=>{const t=ev.target.closest('[data-tip]');if(t)show(t,ev.clientX,ev.clientY);
  else if(inspected!==document.activeElement)hide()});
-document.addEventListener('click',ev=>{const t=ev.target.closest('[data-chart] [data-tip]');if(t)showAt(t)});
+document.addEventListener('click',ev=>{const t=ev.target.closest('[data-chart] [data-tip]');if(t)showAt(t);else hide()});
 document.addEventListener('focusin',ev=>{const t=ev.target.closest('[data-tip]');if(!t)return hide();
  const plot=t.closest('[data-chart]');
  if(plot&&t.tabIndex!==0){plot.querySelector('[data-tip][tabindex="0"]')?.setAttribute('tabindex','-1');t.tabIndex=0}
@@ -2002,6 +2457,9 @@ const tabs=[...document.querySelectorAll('[data-tab]')];
 function openTab(key,focus){const t=tabs.find(b=>b.dataset.tab===key)||tabs[0];
  tabs.forEach(b=>{const on=b===t;b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1;
   document.getElementById('panel-'+b.dataset.tab).hidden=!on});
+ const nav=t.parentElement;
+ if(t.offsetLeft<nav.scrollLeft||t.offsetLeft+t.offsetWidth>nav.scrollLeft+nav.clientWidth)
+  nav.scrollLeft=t.offsetLeft-(nav.clientWidth-t.offsetWidth)/2;
  if(focus)t.focus();try{localStorage.setItem('openrc-stats-tab',t.dataset.tab)}catch(_){}
   return t.dataset.tab}
  function navigateTab(key,focus){const hash='#'+openTab(key,focus);
@@ -2012,17 +2470,35 @@ function openTab(key,focus){const t=tabs.find(b=>b.dataset.tab===key)||tabs[0];
    if(j>=0){ev.preventDefault();navigateTab(tabs[j].dataset.tab,true)}})});
  function syncTab(){const focused=document.activeElement;
    openTab(location.hash.slice(1),tabs.includes(focused)||focused?.closest('[role=tabpanel]'))}
+ addEventListener('resize',()=>openTab(document.querySelector('[data-tab][aria-selected="true"]').dataset.tab));
  addEventListener('hashchange',syncTab);
  addEventListener('popstate',syncTab);
 let first=location.hash.slice(1);try{first=first||localStorage.getItem('openrc-stats-tab')}catch(_){}
  const initial='#'+openTab(first||'overview');
  if(location.hash!==initial)try{history.replaceState(null,'',initial)}catch(_){}
-const sel=document.getElementById('report');
-if(sel){const pick=()=>{document.querySelectorAll('[data-report]').forEach(s=>s.hidden=s.dataset.report!==sel.value);
- try{localStorage.setItem('openrc-telem-report',sel.selectedOptions[0].text)}catch(_){}};
- try{const saved=localStorage.getItem('openrc-telem-report');
-  for(const o of sel.options)if(o.text===saved)sel.value=o.value}catch(_){}
- sel.addEventListener('change',pick);pick()}
+function bindPeriod(id,store,selectId=id){
+ const sel=document.getElementById(selectId);if(!sel)return;
+ const pick=()=>document.querySelectorAll('[data-'+id+']').forEach(s=>s.hidden=s.dataset[id]!==sel.value);
+ if(store)try{const saved=localStorage.getItem(store);
+  for(const o of sel.options)if(o.dataset.key===saved)sel.value=o.value}catch(_){}
+ sel.addEventListener('change',()=>{pick();
+  if(store)try{localStorage.setItem(store,sel.selectedOptions[0].dataset.key)}catch(_){}});
+ pick()}
+bindPeriod('report','openrc-telem-report');
+bindPeriod('month');
+bindPeriod('pilot',null,'pilot-week');
+bindPeriod('audience',null,'audience-week');
+// Expand the offline ISO labels with the browser's local names when available.
+if(typeof Intl.DisplayNames==='function'){
+ const regions=new Intl.DisplayNames(['en'],{type:'region',fallback:'code'});
+ for(const label of document.querySelectorAll('.country-list .bar-label')){
+  const code=label.textContent;if(!/^[A-Z]{2}$/.test(code))continue;
+  const name=regions.of(code);if(!name||name===code)continue;
+  const row=label.closest('.bar-row');
+  label.textContent=name+' ('+code+')';
+  for(const attr of ['data-tip','aria-label'])row.setAttribute(attr,label.textContent+row.getAttribute(attr).slice(2));
+ }
+}
  const theme=document.getElementById('theme'), root=document.documentElement;
  const systemTheme=matchMedia('(prefers-color-scheme: dark)');
  const isDark=()=>root.dataset.theme?root.dataset.theme==='dark':systemTheme.matches;
@@ -2037,7 +2513,9 @@ const STALE=Number(document.body.dataset.stale);tick();setInterval(tick,30000);
 """
 
 
-TABS = [("overview", "Overview"), ("players", "Players"), ("releases", "Releases"), ("downloads", "Downloads"), ("github", "GitHub"),
+TABS = [("overview", "Overview"), ("players", "Players"), ("fleet", "Fleet"), ("pilot", "Pilot experience"),
+        ("audience", "Countries & languages"), ("releases", "Releases"),
+        ("downloads", "Downloads"), ("github", "GitHub"),
         ("website", "Website"), ("receiver", "Receiver")]
 
 
@@ -2045,6 +2523,18 @@ def render(snapshot):
     version = snapshot.get("snapshot_version")
     if version not in SNAPSHOT_VERSIONS:
         raise ValueError(f"unsupported snapshot_version {version!r} (supported: {sorted(SNAPSHOT_VERSIONS)})")
+    floor = snapshot.get("floor")
+    if type(floor) is not int or floor < MIN_FLOOR:
+        raise ValueError(f"fetch a new snapshot with --floor >= {MIN_FLOOR}")
+    for report in snapshot["insights"] + snapshot.get("fleet_months", []):
+        if "error" in report and not report.get("tables"):
+            continue
+        tables = report_tables(report) if "week" in report else report["tables"]
+        if report.get("floor") != floor or any(
+            type(row["sessions"]) is not int or row["sessions"] < floor
+            for entry in tables.values() for row in table_rows(entry)
+        ):
+            raise ValueError("inconsistent disclosure floor, fetch a new snapshot")
     if "github" not in snapshot:  # snapshots saved before the GitHub tab kept the archive under "downloads"
         snapshot = {**snapshot, "github": snapshot.get("downloads")}
     rows = ingest_rows(snapshot)
@@ -2056,14 +2546,28 @@ def render(snapshot):
     if reports:
         spans = error_spans(reports)
         interrupted = interrupted_ingress(snapshot["ingest"])
-        options = "".join(f'<option value="{i}">{e(r["week"])} · {e(r["release_id"])}</option>'
-                          for i, r in enumerate(reports))
-        insight_html = (f'<div class="controls"><label for="report">Week and release</label>'
-                        f'<select id="report">{options}</select></div>'
-                        + "".join(report_section(i, r, i > 0, spans, interrupted) for i, r in enumerate(reports)))
+        options = []
+        selected = fallback = None
+        for i, report in enumerate(reports):
+            available = any(table_rows(t) for t in report_tables(report).values())
+            if available and selected is None:
+                selected = i
+            if fallback is None and any(d["status"] == "ready" for d in report.get("days", [])):
+                fallback = i
+            key = f'{report["week"]} · {report["release_id"]}'
+            status = "available" if available else "invalid" if "error" in report else "no disclosed rows"
+            options.append((e(key), status))
+        if selected is None:
+            selected = fallback or 0
+        choices = "".join(f'<option value="{i}" data-key="{key}"{" selected" if i == selected else ""}>'
+                          f'{key} · {status}</option>' for i, (key, status) in enumerate(options))
+        insight_html = ('<div class="controls"><label for="report">Week and release</label>'
+                        f'<select id="report">{choices}</select></div>'
+                        + "".join(report_section(i, r, i != selected, spans, interrupted) for i, r in enumerate(reports)))
     else:
         insight_html = ""
-    receiver = (f"{tiles(snapshot, rows, alert_items)}"
+    receiver_items = sorted(receiver_alerts(snapshot, rows, day_state), key=lambda item: LEVELS[item[0]][0])
+    receiver = (f"{tiles(snapshot, rows, receiver_items)}"
                 f'<h2>Ingest outcomes per day</h2><p class="sub">Every POST /v1/batches by fixed outcome category, '
                 f'UTC days. Hover, tap or use the arrow keys in the chart for details.</p>'
                 f'<div class="split"><div class="panel">{legend(INGEST_SERIES)}{ingest_chart(rows)}{ingest_table(rows)}'
@@ -2076,6 +2580,9 @@ def render(snapshot):
     panels = {
         "overview": overview_section(snapshot, rows, alert_items),
         "players": players_section(snapshot, insight_html, rows),
+        "fleet": fleet_section(snapshot),
+        "pilot": pilot_section(snapshot),
+        "audience": audience_section(snapshot),
         "releases": releases_section(snapshot),
         "downloads": downloads_section(snapshot["github"], now, len(rows) or 30),
         "github": github_section(snapshot["github"], now),
@@ -2098,15 +2605,19 @@ def render(snapshot):
 <meta name="openrc-release-inventory" content="{downloads.release_inventory_token(snapshot.get('github'))}">
 <title>OpenRC Stats Dashboard</title><link rel="icon" href="data:,">
 <script>{HEAD_JS}</script><style>{CSS}</style>
-<noscript><style>.tabpanel[hidden]{{display:block}}.tabs,#theme{{display:none}}</style></noscript></head>
+<noscript><style>.tabpanel[hidden],.report[hidden],[data-audience][hidden],[data-pilot][hidden],[data-month][hidden]{{display:block}}.tabs,#theme,select,label[for]{{display:none}}.report-key{{display:block}}</style></noscript></head>
 <body data-generated="{now}" data-stale="{STALE_AFTER_S}"><main>
-<header><h1>OpenRC statistics</h1><div class="controls"><span class="sub">Snapshot {e(generated)}
-(<span id="age">just taken</span>)</span>
-<button id="theme" type="button" aria-label="Dark theme" aria-pressed="false">Light / dark</button></div></header>
+<header><h1><svg aria-hidden="true" viewBox="0 0 40 40" width="38" height="38">
+<rect width="40" height="40" rx="11" fill="#1754c6"/>
+<path transform="rotate(32 20 20)" fill="white" d="M18 14Q20 -5 22 14L35 21V24L22 21L21 29L26 32V34L20 33L14 34V32L19 29L18 21L5 24V21Z"/>
+</svg>OpenRC <span>Telemetry</span></h1>
+<div class="controls"><span class="sub">{e(generated)} · <span id="age">just taken</span></span>
+<button id="theme" type="button" aria-label="Dark theme" title="Toggle dark theme" aria-pressed="false">
+<svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" fill="currentColor">
+<path d="M21 14a9.5 9.5 0 0 1-11-11A9.5 9.5 0 1 0 21 14Z"/></svg></button></div></header>
+<div class="privacy"><b>Operator-only</b> · Do not share · Floor {snapshot['floor']} session-days</div>
 <div id="stale" class="banner stale"{stale_hidden}><b>Old snapshot.</b> Figures and alerts are as of {e(generated)};
 run <code>dashboard.py fetch</code> for current data.</div>
-<div class="banner"><b>Operator-only.</b> Do not publish or share this page: player cells come from consenting
-sessions with a floor of {snapshot['floor']} session-days, and GitHub traffic is owner-only data.</div>
 <nav class="tabs" role="tablist" aria-label="Dashboard sections">{tabs}</nav>
 {sections}
 </main><div id="tip" role="tooltip"></div><script>{JS}</script></body></html>
@@ -2363,7 +2874,8 @@ def main(argv=None):
     f.add_argument("--remote-env", default=REMOTE_ENV)
     f.add_argument("--days", type=int, default=30)
     f.add_argument("--weeks", type=int, default=4)
-    f.add_argument("--floor", type=int, default=20)
+    f.add_argument("--floor", type=int, default=DEFAULT_FLOOR,
+                   help=f"session-days per cell (minimum {MIN_FLOOR}, default {DEFAULT_FLOOR})")
     f.add_argument("--timeout", type=int, default=15)
     f.add_argument("--no-download-collect", action="store_true",
                    help="use the archived download counters without collecting from GitHub first")
@@ -2405,6 +2917,8 @@ def main(argv=None):
         parser.error("--out must be outside the repository: the page holds operator-only data")
     out.parent.mkdir(parents=True, exist_ok=True)
     if args.command == "fetch":
+        if args.floor < MIN_FLOOR:
+            parser.error(f"--floor must be at least {MIN_FLOOR}")
         if not args.ssh:
             parser.error("--ssh (or OPENRC_TELEMETRY_SSH) is required")
         snapshot = fetch(args, out)

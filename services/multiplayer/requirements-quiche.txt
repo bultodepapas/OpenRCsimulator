@@ -1,0 +1,4 @@
+# Native CMake wheels used by build_quiche.py on macOS arm64 and Linux x86-64.
+cmake==3.31.10 \
+    --hash=sha256:ad697643a00d9ba85179590a383c4f7401169b55ebf4b8b2938daf28c6bdeb6d \
+    --hash=sha256:2f766bb46367e5e0559fa33184653754bce044583a06014dcaebf8e6dff8a1f1

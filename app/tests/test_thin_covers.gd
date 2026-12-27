@@ -35,7 +35,7 @@ func _test_list() -> void:
 	var list := ThinCovers.parse(text)
 	_check("the list reads without errors", list.errors.is_empty() and not list.covers.is_empty(), str(list.errors))
 	_check("the Stik's covering is in it", list.covers.has("classic-covering-v4"))
-	_check("four broadleaf trees and the bushes are in it", list.leaves.size() == 5)
+	_check("six broadleaf trees and the bushes are in it", list.leaves.size() == 7)
 	for broken: Array in [["\"unit\": \"m\"", "\"unit\": \"mm\""], ["\"kind\": \"estimated\"", "\"kind\": \"guess\""],
 			["\"value\": 0.35", "\"value\": 1.5"], ["ugly_stik_film_light.gd", "missing.gd"], ["maple_leaves_basecolor.png", "missing.png"],
 			["\"through_per_reflected\"", "\"through\""], [ThinCovers.FORMAT, "other v1"]]:
@@ -58,8 +58,14 @@ func _test_apply() -> void:
 	other.resource_name = "classic-dowel-v1"
 	ThinCovers.apply(other)
 	_check("other materials stay solid", not other.subsurf_scatter_transmittance_enabled)
-	# The bark of the same trees has another picture, or no cut-out.
-	for id: String in ["maple_tree", "landscapelab_quercus", "landscapelab_quercus2", "landscapelab_fagus", "landscapelab_pine"]:
+	# The bark of the same trees has another picture, or no cut-out. The list comes from the catalog, so that a new tree
+	# cannot be left out: the ash and birch of SC-26 were, and stood black against the sun.
+	var trees: Array = ["maple_tree"]
+	for asset: Dictionary in Vegetation.catalog().assets:
+		if str(asset.get("source_id", "")) in Vegetation.WORLD_LOD_SOURCE_IDS:
+			trees.append(asset.id)
+	_check("the catalog names its trees", trees.size() >= 7, str(trees))
+	for id: String in trees:
 		for part: Dictionary in Vegetation.get_parts(id):
 			for source: BaseMaterial3D in part.materials:
 				var leaf: bool = source.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR and id != "landscapelab_pine"

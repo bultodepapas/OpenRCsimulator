@@ -155,6 +155,7 @@ func finish() -> Node3D:
 
 
 static func _triangles(mesh: ArrayMesh) -> int:
+	@warning_ignore("integer_division")
 	return mesh.surface_get_array_index_len(0) / 3
 
 

@@ -73,7 +73,7 @@ def resources(stream, size):
     return output
 
 
-def package(path, tag, commit, *, expected=None):
+def packaged_resources(path):
     # Each distributed format has one primary embedded executable or app Resources pack.
     with zipfile.ZipFile(path) as archive:
         packs = [i for i in archive.infolist() if
@@ -85,7 +85,19 @@ def package(path, tag, commit, *, expected=None):
         # Random reads in a deflated ZIP member would decompress several GiB on each backward seek.
         with archive.open(entry) as member, tempfile.TemporaryFile() as stream:
             shutil.copyfileobj(member, stream, length=1024 * 1024)
-            data = resources(stream, entry.file_size)
+            return resources(stream, entry.file_size)
+
+
+def verify_disabled(path):
+    data = packaged_resources(path)
+    if data.get(b"build_info.json", {}).get("format") != "openrc-build v1":
+        raise ValueError("missing packaged build identity")
+    if b"telemetry_release.json" in data:
+        raise ValueError("unexpected telemetry configuration in internal package")
+
+
+def package(path, tag, commit, *, expected=None):
+    data = packaged_resources(path)
     info = data.get(b"build_info.json", {})
     config = data.get(b"telemetry_release.json", {})
     if (info.get("format") != "openrc-build v1" or info.get("describe") != tag or info.get("commit") != commit
@@ -109,9 +121,15 @@ def main():
     check.add_argument("tag")
     check.add_argument("commit")
     check.add_argument("zips", nargs="+", type=Path)
+    check = subs.add_parser("disabled")
+    check.add_argument("zips", nargs="+", type=Path)
     args = parser.parse_args()
     if args.command == "receiver":
         print("Qualified receiver contract", args.tag, receiver(args.tag, args.schema, os.environ["OPENRC_TELEMETRY_ENDPOINT"]))
+    elif args.command == "disabled":
+        for path in args.zips:
+            verify_disabled(path)
+            print(path.name, "telemetry unavailable")
     else:
         expected = {k: os.environ["OPENRC_TELEMETRY_" + k.upper()] for k in ("endpoint", "operator", "contact")}
         for path in args.zips:

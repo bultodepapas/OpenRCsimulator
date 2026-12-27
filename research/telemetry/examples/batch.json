@@ -1,6 +1,6 @@
 {
-  "schema_version": 2,
-  "notice_version": "2026-11-20",
+  "schema_version": 3,
+  "notice_version": "2026-12-27",
   "session_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
   "batch_id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
   "build": {

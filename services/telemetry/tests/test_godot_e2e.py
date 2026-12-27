@@ -38,6 +38,8 @@ class GodotClientEndToEnd(unittest.TestCase):
             port = free_port()
             env = dict(os.environ, OPENRC_TELEMETRY_DATA_DIR=data, OPENRC_TELEMETRY_RELEASES="v0.0.0",
                        PYTHONDONTWRITEBYTECODE="1")
+            for key in ("OPENRC_TELEMETRY_RAW_DIR", "OPENRC_TELEMETRY_AGGREGATES_DIR"):
+                env.pop(key, None)
             server = subprocess.Popen([sys.executable, "-m", "openrc_telemetry", "serve", "--host", "127.0.0.1",
                                        "--port", str(port)], cwd=SERVICE_DIR, env=env,
                                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -80,13 +82,23 @@ class GodotClientEndToEnd(unittest.TestCase):
                     db.close()
         self.assertEqual(len(bodies), sent)
         names = set()
+        audience = []
+        milestones = []
         for body in bodies:
             payload = json.loads(body)
             self.assertEqual(payload["build"], {"release_id": "v0.0.0", "channel": "preview", "engine_minor": "4.8"})
+            self.assertEqual((payload["schema_version"], payload["notice_version"]), (3, "2026-12-27"))
             names.update(event["name"] for event in payload["events"])
+            audience.extend(event["audience"] for event in payload["events"] if "audience" in event)
+            milestones.extend((event["seq"], event["milestone"]) for event in payload["events"]
+                              if event["name"] == "pilot_progress")
+            self.assertNotIn("private-", body.decode("utf-8"))
             text = body.decode("utf-8").lower()
             for forbidden in ("user", "path", "\\\\", "c:/", "home/", "godot", "geforce", "radeon", "intel(r)"):
                 self.assertNotIn(forbidden, text)
+        self.assertEqual(audience, [{"ui_language": "en", "system_language": "pt"}])
+        self.assertEqual([step for _, step in sorted(milestones)],
+                         ["ready", "chosen", "takeoff_lt60", "airborne_30", "airborne_120", "landed", "again"])
         self.assertTrue({"session_started", "performance_window", "activity_summary"} <= names, names)
 
 

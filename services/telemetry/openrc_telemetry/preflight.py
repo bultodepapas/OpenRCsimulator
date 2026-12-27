@@ -28,13 +28,30 @@ def _events(branches, performance, version):
         event = {"name": "activity_summary", "seq": 1, "vehicle_id": vehicle, "active_seconds": 1,
                  "simulated_seconds": 1, "outcome": "returned_home", "complete_observation": True,
                  "classification": "unsupported", "takeoffs": None, "landings": None, "aircraft_crashes": None}
-        if version == 2:
+        if version >= 2:
             event["physics_backend"] = "unknown"
         yield event
         if vehicle in fixed:
             yield {**event, "classification": "accepted_fixed_wing", "takeoffs": 0, "landings": 0, "aircraft_crashes": 0}
     for category in branches["error_count"]["properties"]["category"]["enum"]:
         yield {"name": "error_count", "seq": 1, "category": category, "count": 1}
+    if version >= 3:
+        audience = branches["session_started"]["properties"]["audience"]["properties"]
+        empty = {"ui_language": "unknown", "system_language": "unknown"}
+        if set(audience) != set(empty):
+            raise ValueError("invalid audience catalogue")
+        for field in empty:
+            for value in audience[field]["enum"]:
+                yield {"name": "session_started", "seq": 1, "audience": {**empty, field: value}}
+        pilot = branches["pilot_progress"]["properties"]
+        vehicles, milestones = pilot["vehicle_id"]["enum"], pilot["milestone"]["enum"]
+        if vehicles != fixed or not milestones:
+            raise ValueError("invalid pilot catalogue")
+        # Check both independent axes without multiplying the release probe by every pair.
+        for vehicle in vehicles:
+            yield {"name": "pilot_progress", "seq": 1, "vehicle_id": vehicle, "milestone": "ready"}
+        for milestone in milestones:
+            yield {"name": "pilot_progress", "seq": 1, "vehicle_id": vehicles[0], "milestone": milestone}
 
 
 def check_catalogue(contracts, allowed, tag, example, client_schema_bytes):
@@ -45,15 +62,19 @@ def check_catalogue(contracts, allowed, tag, example, client_schema_bytes):
         client = Draft202012Validator(schema)
         props = schema["properties"]
         branches = {e["properties"]["name"]["const"]: e for e in props["events"]["items"]["oneOf"]}
-        if set(branches) != {"performance_window", "activity_summary", "session_started", "error_count"}:
+        versions = _values(props["schema_version"])
+        expected = {"performance_window", "activity_summary", "session_started", "error_count"}
+        if 3 in versions:
+            expected.add("pilot_progress")
+        if set(branches) != expected:
             return False, "tagged event catalogue needs updated release fixtures"
         base = {**example, "build": {**example["build"], "release_id": tag,
                                      "engine_minor": props["build"]["properties"]["engine_minor"]["const"],
                                      "channel": "preview" if "-" in tag else "stable"}}
         performance = next(e for e in example["events"] if e["name"] == "performance_window")
         checked = 0
-        for version in _values(props["schema_version"]):
-            if version not in (1, 2):
+        for version in versions:
+            if version not in (1, 2, 3):
                 return False, "tagged schema version needs updated release fixtures"
             found_notice = False
             for notice in _values(props["notice_version"]):
@@ -69,8 +90,10 @@ def check_catalogue(contracts, allowed, tag, example, client_schema_bytes):
                     try:
                         contracts.validate_ingest(encode(payload), allowed)
                     except ContractError as error:
-                        return False, (f"receiver refused schema {version}/{notice} {event['name']} "
-                                       f"{event.get('vehicle_id', event.get('category', ''))}: {error}")
+                        detail = event.get("vehicle_id", event.get("category", ""))
+                        if "milestone" in event:
+                            detail += " " + event["milestone"]
+                        return False, f"receiver refused schema {version}/{notice} {event['name']} {detail}: {error}"
                     checked += 1
             if not found_notice:
                 return False, f"no supported tagged fixture for schema {version}"

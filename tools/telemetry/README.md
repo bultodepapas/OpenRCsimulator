@@ -1,6 +1,6 @@
 # OpenRC statistics dashboard
 
-One local, read-only HTML page for every project statistic: players from the live [telemetry receiver](../../services/telemetry/README.md), release downloads, GitHub visits, clones, stars, referrers and releases from the [GitHub history archive](../analytics/README.md), website visitors and download requests from Google Analytics 4, and receiver health. Tabs: Overview, Players, Downloads, GitHub, Website, Receiver.
+One local, read-only HTML page brings together player and fleet statistics from the live [telemetry receiver](../../services/telemetry/README.md), release downloads, GitHub visits, clones, stars, referrers and releases from the [GitHub history archive](../analytics/README.md), website visitors and download requests from Google Analytics 4, and receiver health.
 
 **Operator-only.** Player cells share sessions and use a session-day floor, and GitHub traffic is owner-only data, so the page must not be published, uploaded or committed. It is written to a local directory (`U:\OpenRC\telemetry-dashboard\` when `U:` exists, otherwise `%LOCALAPPDATA%\OpenRCsimulator\telemetry-dashboard\`); `--out` inside the repository is refused. The page makes no network requests.
 
@@ -10,7 +10,7 @@ One local, read-only HTML page for every project statistic: players from the liv
 $env:OPENRC_TELEMETRY_SSH = "root@<proxmox-node>"          # host that runs the receiver container
 $env:OPENRC_TELEMETRY_SSH_KEY = "$HOME\.ssh\<identity>"
 python tools/telemetry/dashboard.py fetch                  # receiver snapshot + GitHub collection, render, open
-python tools/telemetry/dashboard.py fetch --days 60 --weeks 8 --floor 20
+python tools/telemetry/dashboard.py fetch --days 60 --weeks 8 --floor 22
 python tools/telemetry/dashboard.py render --snapshot U:\OpenRC\telemetry-dashboard\dashboard.snapshot.json
 ```
 
@@ -20,21 +20,26 @@ Then `fetch` runs the GitHub history tool's `collect` on its archive (`%LOCALAPP
 
 Last, `fetch` reads the website's GA4 reports for the same `--days` window through [`ga4.py`](ga4.py) when a Google credential is configured (skip with `--no-ga4`); see [Website (GA4)](#website-ga4).
 
-The receiver snapshot uses only the service's public read paths (`status_report`, `ingest_counts`, `day_statuses`, `insights.collect`), so every player cell has passed the same per-cell floor as `python -m openrc_telemetry insights` (default 20, minimum 10). No session or batch identifier, raw body or address leaves the receiver. `<page>.snapshot.json` is saved beside the page with the receiver and GitHub data; it is operator-only too.
+The snapshot reads receiver status, counters and aggregates. Weekly and [monthly](../../docs/plans/telemetry/data-contract.md#monthly-fleet) tables apply the same disclosure floor inside the receiver (default 22, private minimum 12 session-days). No session or batch identifier, raw body, daily vehicle cell or address leaves the receiver. The operator-only `<page>.snapshot.json` is saved beside the page.
+
+The unattended snapshot uses 22 too. For a more detailed private view, request `fetch --floor 12`. The renderer refuses snapshots below 12, inconsistent report floors and disclosed cells below the snapshot floor. Fetch again to apply a new threshold. Existing HTML retains its original disclosure level. Keep all copies private. The dashboard settings do not change receiver publication or field qualification.
 
 ## Tabs
 
 | Tab | Content and source |
 | --- | --- |
-| Overview | Up to three items to review with links to details. Per-source freshness and seven-day sums with period, time zone, last observation and coverage. Weekly changes require complete, comparable periods. GA4 comparisons end before its provisional processing window |
-| Players | Received and pending states, weekly disclosed insights by release, conservative session-day bounds, and activity by vehicle and physics evaluator. Cadence charts show observed time, excluded gaps, FPS estimate and slow intervals. Error rows show occurrences and the first and last disclosed weeks |
+| Overview | Accepted batches, most recent receipt, disclosed session-days and monthly vehicle time. Hollow points mark provisional days. Expand source checks for freshness. Connected sources show seven-day sums with period, time zone, observation and coverage. Weekly changes require complete, comparable periods. GA4 comparisons end before its provisional processing window |
+| Players | Starts with the newest disclosed week and release unless a saved selection applies. The selector also lists weeks with no disclosed rows. Missing categories can be below the floor. Cadence charts show observed time, excluded gaps, FPS estimate and slow intervals. Error rows show occurrences and the first and last disclosed weeks |
+| Fleet | Open `#fleet` for the current and previous UTC calendar months, independent of `--days` and `--weeks`. Choose a month and release series. Models are ranked by active time across compatible releases. Activity and frame cadence use separate groups. Scroll wide tables horizontally for more metrics. Older snapshots require a fresh fetch |
+| Pilot experience | Open `#pilot` for weekly [schema 3 milestones](../../docs/plans/telemetry/data-contract.md#pilot-experience) by release. Follow one runway attempt through 30 s, two minutes, landing and another takeoff. Shorter successful flights count in the all-duration landing rate. Separate tables cover first aircraft and initial input. Missing steps cannot establish abandonment |
+| Countries and languages | Open `#audience` for [IP-based country estimate, initial interface and system languages](../../docs/plans/telemetry/data-contract.md#countries-and-languages) by release and week. The denominator includes unresolved lookups. VPNs and proxies can change the apparent country. A grouped row can include the unknown category. Country names expand locally from ISO codes in supporting browsers. Only English and Spanish currently offer telemetry. Keep website and download analytics separate |
 | Releases | Cumulative package counters near 24 h, 72 h and seven days, including the actual collection age and package count. Flight comparisons prefer covered closed ISO weeks at the same release age with a shared disclosed cohort. The view labels both ages separately for start dates up to two days apart |
 | Downloads | Package counters by release and platform, matched increases by collection end day and the original observation intervals. Long or partial intervals remain in the interval table |
 | GitHub | Stars, forks, watchers, open issues; page views and unique visitors, clones and unique cloners per day (archived beyond GitHub's 14 days); stars over time; releases with dates and downloads; top referrers and popular pages (GitHub's 14-day window) |
 | Website | GA4, published host only. Shows local reporting days and their provisional status, aggregate coverage limitations, tracked-user conversion by source, device and OS, and the automatic/manual and phone hand-off breakdowns when their dimensions are registered. Includes the property setup checklist |
 | Receiver | Health tiles, ingest outcomes and refusal details, and daily rollup coverage by release. Coverage distinguishes unknown, pending, overdue, missed, and a verified rollup with no accepted batches for that release |
 
-**Alerts.** Critical: suspend-all, raw row past 48 h, `storage_unavailable`, a day with telemetry traffic never rolled up. Warning: rollup overdue (with the command and hours left), raw age near 48 h, suspended releases, `rejected:unapproved_release`, `rate_limited`, no batch in 24 h, a failed GitHub collection, counters older than 36 h.
+**Alerts.** Critical: suspend-all, raw row past 48 h, `storage_unavailable`, a day with telemetry traffic never rolled up. Warning: rollup overdue (with the command and hours left), raw age near 48 h, suspended releases, `rejected:unapproved_release`, `rate_limited`, no batch in 24 h, a failed GitHub collection, counters older than 12 h.
 
 **Reading the numbers.** Session-day observations use temporary tokens and can appear in several categories. The headline uses the largest disclosed cell as a lower bound, and `≥` marks lower bounds throughout. The renderer withholds combined rows from legacy snapshots. FPS is a render-cadence estimate limited by VSync or the FPS cap ([insights notes](../../services/telemetry/README.md#weekly-insights-telem-1617)). Cumulative GitHub downloads include repeats and automation. Daily increases use the UTC date of the later collection. Gaps and changed asset sets can make those increases partial. Clones are mostly automated. Historical stars use the date of starring for accounts that still star the repository. Public collection refreshes the current total and leaves the authenticated series dated separately. The dashboard shows snapshot age and warns after an hour.
 
@@ -90,4 +95,4 @@ The test seeds a receiver database through the real ingest and rollup paths and 
 
 ## Private field assessment
 
-Use `cohort_readiness.py <private-snapshot> --release <tag> --start-week <YYYY-Www> --weeks 4` in the receiver environment. It checks consecutive closed weeks, seven daily receipts, complete rollups and the predeclared disclosure floor. Exit 1 means the requested observation needs more evidence. Volunteer enrollment, exclusion records, hardware results and a controlled replay belong with the operator's study record. [Field qualification](../../docs/plans/telemetry.md)
+For field qualification, collect a separate snapshot with the predeclared `--floor 20`. Use `cohort_readiness.py <private-snapshot> --release <tag> --start-week <YYYY-Www> --weeks 4` in the receiver environment. It checks consecutive closed weeks, seven daily receipts, complete rollups and the predeclared disclosure floor. Exit 1 means the requested observation needs more evidence. Volunteer enrollment, exclusion records, hardware results and a controlled replay belong with the operator's study record. [Field qualification](../../docs/plans/telemetry.md)

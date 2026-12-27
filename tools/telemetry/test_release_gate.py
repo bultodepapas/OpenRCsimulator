@@ -14,11 +14,17 @@ from tools.telemetry import release_gate as gate
 
 class GateCase(unittest.TestCase):
     def test_reads_standalone_and_embedded_release_resources(self):
+        self.check_packages(configured=True)
+        self.check_packages(configured=False)
+
+    def check_packages(self, *, configured):
         settings = dict(format="openrc-telemetry-release v1", endpoint="https://example.org/v1/batches",
                         operator="Example", contact="hello@example.org")
         build = dict(format="openrc-build v1", describe="v0.5.3", commit="a" * 40, dirty=False)
         files = [(name.encode(), json.dumps(obj).encode()) for name, obj in
                  [("build_info.json", build), ("telemetry_release.json", settings)]]
+        if not configured:
+            files.pop()
         payload = b"".join(data for _, data in files)
         directory = struct.pack("<I", len(files))
         offset = 0
@@ -33,7 +39,14 @@ class GateCase(unittest.TestCase):
                 data = b"native" + pack + struct.pack("<Q4s", len(pack), b"GDPC") if embedded else pack
                 with ZipFile(archive, "w") as target:
                     target.writestr(member, data)
-                with self.subTest(member=member):
+                with self.subTest(member=member, configured=configured):
+                    if not configured:
+                        gate.verify_disabled(archive)
+                        with self.assertRaisesRegex(ValueError, "missing telemetry"):
+                            gate.package(archive, build["describe"], build["commit"], expected=settings)
+                        continue
+                    with self.assertRaisesRegex(ValueError, "unexpected telemetry"):
+                        gate.verify_disabled(archive)
                     self.assertTrue(gate.package(archive, build["describe"], build["commit"], expected=settings))
                     with self.assertRaises(ValueError):
                         gate.package(archive, build["describe"], build["commit"], expected={"operator": "different"})

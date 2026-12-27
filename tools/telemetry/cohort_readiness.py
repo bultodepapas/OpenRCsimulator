@@ -69,7 +69,7 @@ def disclosed(tables, floor):
             dims, sessions, metrics = row["dims"], row["sessions"], row["metrics"]
             if combined and dims != ["combined small cells"]:
                 raise ValueError("invalid combined cell")
-            insights.validate_cell(name, ["combined"] if combined else dims, sessions, metrics)
+            insights.validate_cell(name, ["combined"] if combined else dims, sessions, metrics, combined=combined)
             if sessions < floor:
                 raise ValueError("snapshot contains an under-floor cell")
             if name not in available:

@@ -82,8 +82,18 @@ class Collector:
             self.current = None
             self.phases[index] = dict.fromkeys(COUNTS, 0)
             self.phases[index].update(peaks=[], first_frame=frame)
-            if end - wall < self.starts.get(index, 0):
-                self.phases[index].update(transition_usec=wall, first_frame=frame + 1)
+            start = self.starts.get(index, 0)
+            if end - wall < start:
+                # Preserve the whole interval separately. Its component times
+                # cannot be attributed to the new phase alone.
+                transition = dict(frame=frame, ms=wall / 1000,
+                                  after_start_ms=(end - start) / 1000)
+                split = partition(metrics, offset, wall)
+                if split:
+                    transition["parts_ms"] = dict(zip(DURATIONS, (v / 1000 for v in split)))
+                    if "phase_ticks" in metrics and metrics["phase_ticks"][offset] >= 0:
+                        transition["ticks"] = int(metrics["phase_ticks"][offset])
+                self.phases[index].update(transition_usec=wall, transition=transition, first_frame=frame + 1)
                 return
         row = self.phases[index]
         split = None if boundary else partition(metrics, offset, wall)
@@ -151,7 +161,7 @@ class Collector:
                 # The legacy reducer assigns intervals at their end. For the FPS
                 # breakdown keep only complete intervals inside the phase.
                 wall = row.pop("transition_usec")
-                transitions.append(dict(phase=label, frame=row["first_frame"]-1, ms=wall/1000))
+                transitions.append(dict(row.pop("transition"), phase=label, pilot=pilot))
                 values = values.copy()
                 values.pop(bisect_left(values, wall))
                 if not values:
@@ -170,7 +180,8 @@ class Collector:
             values = active[0] if len(active) == 1 else sorted(v for part in active for v in part)
             pooled = rates(values)
             pooled.update({k: sum(row[k] for row in rows if row["active"]) for k in COUNTS})
-        return dict(status="partial" if excluded else "available", clock="callback_interval",
+        longest = max((t for t in transitions if t["pilot"]), key=lambda t: t["ms"], default=None)
+        return dict(status="partial" if excluded else "available", clock="callback_interval", pilot_transition=longest,
                     excluded=excluded, transitions=transitions, active=pooled, phases=rows)
 
 
@@ -224,6 +235,7 @@ def compact(data):
                  if row["active"] == active for event in row["peaks"]]
         return sorted(peaks, key=lambda item: -item["peak_ms"])[:count]
     return dict(status=data.get("status", "unavailable"), clock=data.get("clock"), active=data.get("active"),
+                pilot_transition=data.get("pilot_transition"),
                 peaks=worst(True, 3), other_peaks=worst(False, 1),
                 **({"cadence": data["cadence"]} if "cadence" in data else {}))
 
@@ -289,10 +301,23 @@ def _cadence_text(info):
     return text
 
 
+def _transition_text(t):
+    text = (f"{t['ms']:.2f} ms crossing {t['phase']} #{t['frame']} · "
+            f"{t['after_start_ms']:.2f} ms after phase start · excluded from active FPS")
+    if "parts_ms" in t:
+        parts = t["parts_ms"]
+        ticks = f" ({t['ticks']} ticks)" if "ticks" in t else ""
+        text += f" · whole interval physics {parts['physics']:.2f} ms{ticks}, render and waits {parts['render']:.2f} ms"
+    return text
+
+
 def lines(data, detailed=False):
     if "cadence" in data:
         yield _cadence_text(data["cadence"])
     active = data.get("active")
+    transition = data.get("pilot_transition")
+    if transition and (detailed or transition["ms"] > 33.333):
+        yield "PILOT IN " + _transition_text(transition)
     if not detailed:
         if active:
             v = _cells(active)
@@ -338,6 +363,8 @@ def _chart(row):
 
 def section(data):
     cadence = f"<p>{escape(_cadence_text(data['cadence']))}</p>" if "cadence" in data else ""
+    if data.get("pilot_transition"):
+        cadence += "<p>Longest pilot transition · " + escape(_transition_text(data["pilot_transition"])) + "</p>"
     if not data.get("phases"):
         return cadence + "<p>Callback FPS unavailable for this case.</p>"
     def tr(label, row):

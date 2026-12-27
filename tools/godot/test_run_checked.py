@@ -23,6 +23,11 @@ class RunnerFixture(unittest.TestCase):
 
 
 class CheckedRunnerTests(RunnerFixture):
+    def test_child_forces_player_telemetry_off(self):
+        with mock.patch.dict(os.environ, OPENRC_TELEMETRY_DISABLE=""):
+            report = self.run_code("import os; assert os.environ['OPENRC_TELEMETRY_DISABLE'] == '1'")
+        self.assertTrue(report["ok"], report)
+
     def test_child_can_run_generators_with_the_checked_interpreter(self):
         report = self.run_code("import os, sys; assert os.environ['OPENRC_CHECK_PYTHON'] == sys.executable")
         self.assertTrue(report["ok"], report)

@@ -14,8 +14,8 @@ render_mode use_debanding;
 #endif
 // RD sky debanding scales its +/-1/255 noise by exposure. Night adaptation can
 // exceed 49000, overwhelming the physical sky; retain the calibrated GL path only.
-#include "res://render/cloud_field.gdshaderinc"
 #define OPENRC_CLOUD_SKY
+#include "res://render/cloud_field.gdshaderinc"
 #include "res://render/cloud_shadow_map.gdshaderinc"
 uniform float daylight_relief = 0.0;
 uniform bool layered_appearance = false;
@@ -219,7 +219,7 @@ vec3 cloud_dusk(vec3 ray, float height, float rise, out float below) {
 }
 
 vec3 shade_deck(vec3 base, vec3 tint, float strength, vec2 cells, float body,
-		vec3 direction, uint seed, float coverage, float clustering) {
+		vec3 direction, uint seed, float coverage, float clustering, bool tiled_relief) {
 	float detail = smoothstep(0.12, 0.40, direction.y);
 	vec3 color = base;
 	if (daylight_relief > 0.0 && detail < 1.0 && direction.y > 0.04) {
@@ -227,7 +227,7 @@ vec3 shade_deck(vec3 base, vec3 tint, float strength, vec2 cells, float body,
 		color = mix(color, bank, daylight_relief * smoothstep(0.04, 0.16, direction.y));
 	}
 	if (detail > 0.0) {
-		vec3 relief = cloud_relief(cells, body, direction, relief_light(), tint, seed, coverage, clustering);
+		vec3 relief = cloud_relief(cells, body, direction, relief_light(), tint, seed, coverage, clustering, tiled_relief);
 		color = mix(color, relief, detail);
 	}
 	return mix(base, color, strength);
@@ -326,7 +326,7 @@ void sky() {
 				strength *= AT_CUBEMAP_PASS ? daylight_relief : 1.0;
 				if (shape != 1 && shape != 2 && strength > 0.0 && body > 0.0) {
 					vec3 tint = deck_light * lighting * tower_shade * macro_tone;
-					layer_color = shade_deck(layer_color, tint, strength, cells, body, EYEDIR, layer_seed, layer.z, layer_motion.z);
+					layer_color = shade_deck(layer_color, tint, strength, cells, body, EYEDIR, layer_seed, layer.z, layer_motion.z, layered_cloud_tiles);
 				}
 				col = mix(col, layer_color, alpha);
 				density = 1.0 - (1.0 - density) * (1.0 - alpha);
@@ -337,8 +337,9 @@ void sky() {
 			cloud_offset + phase.xy);
 		if (EYEDIR.y > 0.03) {
 			float body;
-			if (body_from_tile && classic_cloud_body_cached && cloud_shadow_map_enabled && cloud_shadow_map_detail_enabled
-					&& cloud_seed == cloud_shadow_map_seed) {
+			bool cached = body_from_tile && classic_cloud_body_cached && cloud_shadow_map_enabled
+					&& cloud_shadow_map_detail_enabled && cloud_seed == cloud_shadow_map_seed;
+			if (cached) {
 				body = cloud_tile_density(cells, cloud_seed, cloud_coverage, cluster_strength);
 			} else {
 				body = cloud_density(cells, cloud_seed, cloud_coverage, cluster_strength);
@@ -353,7 +354,7 @@ void sky() {
 			strength *= AT_CUBEMAP_PASS ? daylight_relief : 1.0;
 			if (strength > 0.0 && density > 0.0) {
 				cloud_color = shade_deck(cloud_color, deck_light, strength, cells, body, EYEDIR,
-						cloud_seed, cloud_coverage, cluster_strength);
+						cloud_seed, cloud_coverage, cluster_strength, cached);
 			}
 			col = mix(col, cloud_color, density);
 		}

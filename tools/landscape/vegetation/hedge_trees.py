@@ -16,8 +16,8 @@ OUTPUT = ROOT / "assets/landscape/vegetation/derived/club_hedge_trees"
 SOURCE = "landscapelab_hedge_trees"
 OUTPUT_SHA256 = {
     "betula.glb": "8ea1ed1ba78b4296611266669ee13c23217e16706cd92b55a769c11daa6c4400",
-    "fraxinus.glb": "8dd859d4f6d67231b6e5b54effb9f1322ffe7f3e3b992783e931121d66c9412e",
-    "LICENSE_HEDGE_TREES.txt": "686ec9af44b290b4643e1803c76918365d4d1885997ce5d060ba95dac29c1904",
+    "fraxinus.glb": "e2acde5f07bd4ef1541c0ad40d643717896f2b5106d7ee5363b3482263343c82",
+    "LICENSE_HEDGE_TREES.txt": "54b8c5ceb9c8038f5a2672d7bb604fe29f833ca153b06249d13170f106fa0d53",
 }
 
 
@@ -27,6 +27,28 @@ def pack_glb(doc, binary):
     binary += bytes(-len(binary) % 4)
     return (struct.pack("<4sIIII", b"glTF", 2, 28 + len(data) + len(binary), len(data), 0x4E4F534A)
             + data + struct.pack("<II", len(binary), 0x004E4942) + binary)
+
+
+def bled(png):
+    """Give the clear texels of a leaf atlas the colour of the leaves around them, as Godot's importer does for a PNG file.
+
+    An image inside a GLB misses that step. The ash's clear texels are black, so its smaller mipmaps lost half their light.
+    """
+    import numpy as np
+    from PIL import Image
+    with Image.open(io.BytesIO(png)) as im:
+        rgba = np.asarray(im.convert("RGBA"), dtype=np.float64)
+    cover = rgba[..., 3:] / 255
+    levels = [(rgba[..., :3] * cover, cover)]
+    while levels[-1][0].shape[0] > 1:
+        levels.append(tuple(sum(a[y::2, x::2] for y in (0, 1) for x in (0, 1)) for a in levels[-1]))
+    fill = levels[-1][0] / levels[-1][1]
+    for colour, weight in reversed(levels[:-1]): # from one mean colour to the finest texels that hold a leaf
+        fill = np.where(weight > 0, colour / np.maximum(weight, 1e-9), fill.repeat(2, 0).repeat(2, 1))
+    rgba[..., :3] = rgba[..., :3] * cover + fill * (1 - cover)
+    out = io.BytesIO()
+    Image.fromarray(np.rint(rgba).astype(np.uint8)).save(out, "PNG")
+    return out.getvalue()
 
 
 def ash(source):
@@ -41,7 +63,18 @@ def ash(source):
     doc.update(nodes=[{"mesh": 0}], meshes=[{"primitives": prims}], scenes=[{"nodes": [0]}], scene=0)
     for mat in doc["materials"]:
         mat["pbrMetallicRoughness"]["metallicFactor"] = 0
-    return doc, raw[end + 8:]
+    binary = raw[end + 8:]
+    leaves = doc["materials"][1]["pbrMetallicRoughness"]["baseColorTexture"]["index"]
+    view = doc["bufferViews"][doc["images"][doc["textures"][leaves]["source"]]["bufferView"]]
+    start, stop = view["byteOffset"], view["byteOffset"] + view["byteLength"]
+    atlas = bled(binary[start:stop])
+    view["byteLength"] = len(atlas)
+    atlas += bytes(-len(atlas) % 4)
+    after = min(v["byteOffset"] for v in doc["bufferViews"] if v["byteOffset"] >= stop)
+    for v in doc["bufferViews"]:
+        if v["byteOffset"] >= stop:
+            v["byteOffset"] += start + len(atlas) - after
+    return doc, binary[:start] + atlas + binary[after:]
 
 
 def birch(source):

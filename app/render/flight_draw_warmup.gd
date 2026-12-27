@@ -1,5 +1,5 @@
 extends RefCounted
-## Covered draws during staged launch. Compatibility uses disposable views.
+## Covered draws during staged launch. Disposable cameras leave the pilot view alone.
 const LakeReflection := preload("res://render/lake/lake_reflection.gd")
 const ProfileSmoke := preload("res://render/smoke/profile_smoke.gd")
 const SunGlare := preload("res://render/landscape_upgrade/sun_glare.gd")
@@ -9,8 +9,10 @@ const SunGlare := preload("res://render/landscape_upgrade/sun_glare.gd")
 ## Bound both the frame count and elapsed time, including on a throttled window.
 static func settle_flight(candidate: Node, ready: Callable) -> Dictionary:
 	var started := Time.get_ticks_usec()
+	var first_frame := Engine.get_process_frames()
 	var drawn := Engine.get_frames_drawn()
 	var previous := started
+	var settle_started := started
 	var settled := 0
 	# A 30–40 ms frame can still be waiting for first-use pipelines. Give
 	# the lake a few more draws to reach steady cadence before releasing control.
@@ -26,6 +28,17 @@ static func settle_flight(candidate: Node, ready: Callable) -> Dictionary:
 			break
 		if turn == 0:
 			sample = _prime_exhaust(candidate)
+			# Metal can block on new scenery pipelines as the pilot turns.
+			# Draw the horizon while the real camera primes exhaust under cover.
+			if RenderingServer.get_current_rendering_driver_name() == "metal" \
+					and RenderingServer.get_current_rendering_method() == "mobile":
+				await _draw_horizon(candidate, ready)
+				# The disposable draws can consume the whole time budget.
+				# Measure cadence after disposal, within the same frame cap.
+				settle_started = Time.get_ticks_usec()
+				steady_usec = _reflection_frame_budget_usec(Engine.max_fps)
+				if not is_instance_valid(candidate) or not candidate.is_inside_tree() or not ready.is_valid() or not ready.call():
+					break
 		await candidate.get_tree().process_frame
 		var now := Time.get_ticks_usec()
 		var count := _pipeline_count()
@@ -33,7 +46,10 @@ static func settle_flight(candidate: Node, ready: Callable) -> Dictionary:
 		settled = settled + 1 if turn > 0 and count == compilations and now - previous < steady_usec else 0
 		previous = now
 		compilations = count
-		if (settled >= 3 and Engine.get_frames_drawn() - drawn >= 3) or now - started >= budget_usec:
+		if settled >= 3 and Engine.get_frames_drawn() - drawn >= 3:
+			break
+		# Count the disposable camera's process frames against the same limit.
+		if Engine.get_process_frames() - first_frame >= max_turns or now - settle_started >= budget_usec:
 			break
 	if is_instance_valid(sample):
 		sample.free()
@@ -120,16 +136,24 @@ static func _prepare(candidate: Node, ready: Callable, adaptive: bool) -> Dictio
 			capture.free()
 		if not finished:
 			return {}
+	var glare := candidate.get_node_or_null("SunGlare") as SunGlare
+	var passes := await _draw_horizon(candidate, ready, adaptive, smoke, glare)
+	return {passes = passes, wait_usec = Time.get_ticks_usec() - started}
+
+
+static func _draw_horizon(candidate: Node, ready: Callable, adaptive: bool = false,
+		smoke: Node = null, glare: SunGlare = null) -> int:
 	var output := candidate.get_viewport()
 	var source := output.get_camera_3d()
 	if source == null:
-		return {}
+		return 0
 	var viewport := SubViewport.new()
 	viewport.size = Vector2i(128, 64)
 	viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	viewport.msaa_3d = output.msaa_3d
+	# Match the pilot target. Mobile pipelines depend on the attachment format.
+	viewport.use_hdr_2d = output.use_hdr_2d
 	candidate.add_child(viewport)
-	var glare := candidate.get_node_or_null("SunGlare") as SunGlare
 	if glare != null:
 		glare.prepare_afterimage(viewport)
 	var camera := Camera3D.new()
@@ -169,7 +193,7 @@ static func _prepare(candidate: Node, ready: Callable, adaptive: bool) -> Dictio
 			passes += 1
 	if is_instance_valid(viewport):
 		viewport.free()
-	return {passes = passes, wait_usec = Time.get_ticks_usec() - started}
+	return passes
 
 
 static func _draw(viewport: SubViewport, ready: Callable, frames := 2) -> bool:

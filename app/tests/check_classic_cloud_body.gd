@@ -75,6 +75,7 @@ func _run() -> void:
 			var disc := _metrics(old.get_region(crop), new_image.get_region(crop))
 			print("Disc ", view.name, " ", JSON.stringify(disc))
 			_check(disc.mean <= 1.0 and disc.peak <= 12, "solar region")
+	await _check_relief(cached)
 	# A wrong red channel must visibly change the cloud body. Disable relief for this control.
 	camera.look_at(Vector3(0.6, 0.8, -0.4))
 	var control := cached.duplicate() as ShaderMaterial
@@ -135,6 +136,34 @@ func _run() -> void:
 			await _profile(arm, frames)
 	print("Classic cloud body: ", failures, " failed")
 	quit(1 if failures else 0)
+
+# Red contains the complete noise field. Remove the coarse octaves in green
+# to distinguish full-tile lighting from the original fine-noise path.
+func _check_relief(cached: ShaderMaterial) -> void:
+	camera.look_at(Vector3(0.6, 0.8, -0.4))
+	var intact := cached.duplicate() as ShaderMaterial
+	intact.set_shader_parameter("cloud_offset", Vector2.ZERO)
+	intact.set_shader_parameter("disc_cloud_occlusion", false)
+	var tile: Texture2D = intact.get_shader_parameter("cloud_shadow_map")
+	var image := tile.get_image()
+	image.convert(Image.FORMAT_RH)
+	var red_only := intact.duplicate() as ShaderMaterial
+	red_only.set_shader_parameter("cloud_shadow_map", ImageTexture.create_from_image(image))
+	for daylight in [true, false]:
+		# Keep the disc outside this view so the solar exclusion cannot affect the comparison.
+		var disc := Vector3(0.0, 0.5, 0.8660254) if daylight else Vector3.RIGHT
+		for mat: ShaderMaterial in [intact, red_only]:
+			mat.set_shader_parameter("disc_dir", disc)
+		var expected := await _capture(intact)
+		var observed := await _capture(red_only)
+		if expected == null or observed == null:
+			return
+		var delta := _metrics(expected, observed)
+		print("Relief daylight=", daylight, " ", JSON.stringify(delta))
+		if daylight:
+			_check(delta.peak <= 1, "cached daylight relief only needs the complete noise field")
+		else:
+			_check(delta.mean > 0.1, "twilight retains the fine-noise relief path")
 
 func _solar_crossing(material: ShaderMaterial, direction: Vector3) -> Vector2:
 	# At a cloud edge the CPU glare mirror and the rendered disc are sensitive to small density errors.

@@ -274,6 +274,10 @@ var _home_rebuild_source: WeakRef
 var _loading_restore_home_rebuild := false
 var flight: Node
 var ground_vehicle: Node3D
+## Only the opt-in Club entry point supplies this factory. Ordinary startup
+## does not load a networking script, extension or invitation.
+var online_factory := Callable()
+var online: Node
 ## The last RC car started. Home keeps its vehicle selection in preferences.home_vehicle.
 var selected_ground_vehicle_id := "mt8-bisonte"
 var _home_paints: HomePaints
@@ -603,7 +607,7 @@ func _ready() -> void:
 func _initialize_controllers() -> void:
 	controllers = ControllerService.new()
 	controllers.allow_automatic_selection = func() -> bool:
-		return flight == null and ground_vehicle == null and _workshop_screens.is_empty() \
+		return flight == null and ground_vehicle == null and online == null and _workshop_screens.is_empty() \
 			and (screens.top() == null or screens.is_top("home"))
 	if preferences_path != Preferences.DEFAULT_PATH:
 		controllers.store = ControllerService.Store.new(preferences_path + ".controllers", preferences_path + ".legacy_rc")
@@ -1297,7 +1301,9 @@ func _install_home(setup: Dictionary) -> void:
 	var home_weather: Dictionary = setup.home_weather
 	var lighting_config: Dictionary = setup.lighting_config
 	var world_preset: String = setup.world_preset
-	var home := Home.new()
+	var home := Home.new(online_factory.is_valid())
+	if home.online_button:
+		home.online_requested.connect(_start_online)
 	home.statistics_service = statistics_service
 	home.ground_vehicle_id = selected_ground_vehicle_id
 	home.runway_available = Landscapes.has_bundled_runway(landscape_id, home_scene.field.get("id", ""))
@@ -1495,7 +1501,7 @@ func _commit_activity_loading() -> void:
 
 ## Ground vehicles have their own data/session contract; aircraft catalog and preferences stay aircraft-only.
 func start_ground_vehicle(vehicle_id: String = "") -> void:
-	if _home_preparation_route_pending or _home_preparation_quit_pending or _loading_active or home_build_pending:
+	if online or _home_preparation_route_pending or _home_preparation_quit_pending or _loading_active or home_build_pending:
 		return
 	if not await _drain_activity_preparation():
 		return
@@ -1571,7 +1577,7 @@ func start_ground_vehicle(vehicle_id: String = "") -> void:
 ## BL-10: the RC blimp activity occupies the same exclusive activity slot as ground vehicles, so every existing
 ## "no activity running" guard, controller hook and exit request also covers it. Its physics/data are its own.
 func start_airship(skin_id: String = "") -> void:
-	if _home_preparation_route_pending or _home_preparation_quit_pending or _loading_active or home_build_pending:
+	if online or _home_preparation_route_pending or _home_preparation_quit_pending or _loading_active or home_build_pending:
 		return
 	if ground_vehicle != null or flight != null or _activity_landscape_refused():
 		return
@@ -1663,7 +1669,7 @@ func _save_activity_airship_skin(skin: String) -> void:
 ## so every "no activity running" guard, controller hook and exit request also covers it. Its physics/data are its own.
 func start_multirotor(vehicle_id: String = "") -> void:
 	const MultirotorCatalog := preload("res://vehicles/multirotor/multirotor_catalog.gd")
-	if _home_preparation_route_pending or _home_preparation_quit_pending or _loading_active or home_build_pending:
+	if online or _home_preparation_route_pending or _home_preparation_quit_pending or _loading_active or home_build_pending:
 		return
 	if not await _drain_activity_preparation():
 		return
@@ -1787,6 +1793,8 @@ func set_aircraft(id: String) -> bool:
 	if home == null or not Catalog.is_player_selectable(id):
 		return false
 	id = Catalog.canonical_id(id)
+	if _telemetry_is_on():
+		telemetry.note_aircraft_choice(id)
 	if home.selected_id() != id:
 		_home_activity_revision += 1
 	preferences.aircraft = id
@@ -2261,6 +2269,46 @@ func _start_imported_flight(revision: String) -> void:
 	start_flight({}, Landscapes.phoenix_id(revision))
 
 
+func _online_blocked() -> bool:
+	return not online_factory.is_valid() or not screens.is_top("home") or online or flight or ground_vehicle \
+			or _home_preparation_route_pending or _home_preparation_quit_pending or _loading_active \
+			or home_build_pending or _exit_request_active or _quit_audio_pending \
+			or not home.activity_id.is_empty() or Catalog.is_rotorcraft(home.aircraft_id)
+
+
+func _start_online() -> void:
+	if _online_blocked() or not await _drain_activity_preparation() or _online_blocked():
+		return
+	online = online_factory.call()
+	if not online:
+		home.set_note(tr("The optional Club client is unavailable."))
+		return
+	_suspend_preview_for_launch()
+	_loading_restore_home_rebuild = false
+	_clear_controller_actions()
+	screens.pop(true, false)
+	remove_child(home_scene)
+	home_scene.queue_free()
+	home_scene = null
+	var title := get_window().title
+	online.finished.connect(_end_online.bind(title), CONNECT_DEFERRED | CONNECT_ONE_SHOT)
+	add_child(online)
+	online.open_from_home()
+
+
+func _end_online(_reason: String, title: String) -> void:
+	var closing: bool = online.closing_application()
+	remove_child(online)
+	online.queue_free()
+	online = null
+	get_window().title = title
+	_clear_controller_actions()
+	if closing:
+		quit_app()
+	else:
+		_return_home()
+
+
 func _start_home_flight() -> void:
 	if _home_preparation_route_pending:
 		home.reject_start("")
@@ -2270,7 +2318,7 @@ func _start_home_flight() -> void:
 
 ## Interactive rendering gets explicit loading checkpoints; direct/headless entry retains same-frame construction.
 func start_flight(request: Dictionary = {}, imported_landscape := "", landing_direction := "") -> void:
-	if _home_preparation_route_pending or _home_preparation_quit_pending or home_build_pending:
+	if online or _home_preparation_route_pending or _home_preparation_quit_pending or home_build_pending:
 		return
 	if flight != null or _loading_active or _quit_audio_pending:
 		return
@@ -3890,7 +3938,7 @@ func _input(event: InputEvent) -> void:
 
 
 func _route_controller_event(event: InputEvent) -> void:
-	if controllers == null: return
+	if controllers == null or online != null: return
 	if ground_vehicle != null: return # ground sampler and garage own their distinct control scheme
 	if UiInput.is_selected_radio_action(event):
 		if event.is_action_pressed("ui_cancel") and not _exit_request_active:
@@ -4441,6 +4489,8 @@ func _telemetry_context() -> Dictionary:
 	var simulated := -1.0
 	var simulation_paused := false
 	var fixed_wing := false
+	var runway_start := false
+	var airborne_seconds := -1.0
 	var physics_backend := "unknown"
 	var activity_id := 0
 	var activity: Node = flight if is_instance_valid(flight) else ground_vehicle if is_instance_valid(ground_vehicle) else null
@@ -4477,6 +4527,9 @@ func _telemetry_context() -> Dictionary:
 			simulated = float(sim.call("time"))
 		fixed_wing = activity == flight and statistics_service != null and statistics_service.has_method("observing") \
 			and statistics_service.observing(session)
+		if fixed_wing and statistics_service.has_method("observed_airborne_seconds"):
+			runway_start = session.get("start_choice") == FlightSession.START_RUNWAY
+			airborne_seconds = statistics_service.observed_airborne_seconds(session)
 		# Telemetry v2: only the backend kind (native_fallback.gd), never the refusal text.
 		physics_backend = str(NativeFallback.summary(session.call("stage_backend_status")).kind) \
 			if session.has_method("stage_backend_status") else "not_applicable"
@@ -4505,6 +4558,7 @@ func _telemetry_context() -> Dictionary:
 	return {"mode": mode, "activity": activity != null, "vehicle": vehicle, "custom": custom, "eligible": eligible,
 		"simulated_seconds": simulated, "physics_backend": physics_backend,
 		"fixed_wing_accepted": fixed_wing, "window_size": window.size,
+		"runway_start": runway_start, "airborne_seconds": airborne_seconds,
 		"vsync": DisplayServer.window_get_vsync_mode(window.get_window_id()), "max_fps": Engine.max_fps,
 		"input_class": input_class, "graphics_profile": _telemetry_graphics_profile,
 		"graphics_revision": _telemetry_graphics_revision, "activity_id": activity_id,
@@ -6288,6 +6342,9 @@ func _commit_end_flight(destination := FlightDestination.HOME) -> void:
 
 
 func quit_app() -> void:
+	if online:
+		online.request_end()
+		return
 	if home_build_pending:
 		if _home_build_cancelled:
 			# A second request can finish even if construction never reaches another checkpoint.

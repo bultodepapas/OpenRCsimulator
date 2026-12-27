@@ -63,6 +63,10 @@ Repository rules live in [AGENTS](../AGENTS.md), architecture in [STACK](STACK.m
 
 - **`get_visible_rect()` is the UI canvas, not the window.** With a content-scale stretch, 1440p and 4K windows report the same 1920×1080 visible rect, while `Window.size` is in output pixels. Graphics calibration stored one and compared the other, so higher-resolution measurements looked like 1080p. Store and compare one named boundary (output, drawable or internal 3D pixels) and version stored records when that meaning changes. [Audit F04](research/performance-audit-2026-11-19/README.md#f04).
 
+- **A picture inside a GLB misses the texture importer's repairs.** The ash's leaves darkened with distance because the clear part of its picture was black, and each smaller copy mixed more of it in. Godot fixes that border for separate pictures, not for embedded ones. Spread the leaf colour before embedding, and compare the mean colour of the visible texels at a far mip with the full size. [Pipeline](../tools/landscape/vegetation/README.md#club-field-ash-and-birch)
+
+- **A colour stored as numbers needs its own conversion in Forward+ and Mobile.** Field colours in vertex data were converted only on Ultra, so soil and roads were chalky on the two renderers that light in linear colour while Compatibility looked right. Convert with `OUTPUT_IS_SRGB`, and capture new scenery in all three renderers. [SC-26](plans/club-property/README.md)
+
 - **A split moves mass, moment, shape and velocity together.** The visual wreck gave the core a custom centre of mass but launched it at its box centre, subtracted a released part's mass without its first moment, hid pending parts' mass, and kept a core box unrelated to what was still attached: a zero-scatter C3 split changed linear momentum by 6 kg·m/s. `RigidBody3D.linear_velocity` is the centre-of-mass velocity; each body takes `v_COM + ω × (r − r_COM)` at its own new centre in one transaction ([CR-AUD remediation](research/crash-damage-investigations/CR-AUD-2026-11-17/remediation-2026-11-20.md)).
 
 ## Measure under conditions that support the claim

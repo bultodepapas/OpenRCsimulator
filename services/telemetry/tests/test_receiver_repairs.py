@@ -79,6 +79,32 @@ class ReceiverRepairs(unittest.TestCase):
         self.assertTrue(ok, message)
         self.assertIn("receiver_schema_sha256=", message)
 
+    def test_missing_pilot_milestone_blocks_catalogue_check(self):
+        client_bytes = (SCHEMA_DIR / "batch.schema.json").read_bytes()
+        deployed = json.loads(client_bytes)
+        events = deployed["properties"]["events"]["items"]["oneOf"]
+        pilot = next(e for e in events if e["properties"]["name"]["const"] == "pilot_progress")
+        pilot["properties"]["milestone"]["enum"].remove("airborne_120")
+        (self.root / "batch.schema.json").write_text(json.dumps(deployed), encoding="utf-8")
+        (self.root / "report.schema.json").write_bytes((SCHEMA_DIR / "report.schema.json").read_bytes())
+        config = make_config(self.root, schema_dir=self.root)
+        ok, message = check_release_tag(config, RELEASE, FIXTURE, client_schema_bytes=client_bytes)
+        self.assertFalse(ok)
+        self.assertIn("airborne_120", message)
+
+    def test_missing_audience_language_blocks_catalogue_check(self):
+        client_bytes = (SCHEMA_DIR / "batch.schema.json").read_bytes()
+        deployed = json.loads(client_bytes)
+        events = deployed["properties"]["events"]["items"]["oneOf"]
+        start = next(e for e in events if e["properties"]["name"]["const"] == "session_started")
+        start["properties"]["audience"]["properties"]["ui_language"]["enum"].remove("zh")
+        (self.root / "batch.schema.json").write_text(json.dumps(deployed), encoding="utf-8")
+        (self.root / "report.schema.json").write_bytes((SCHEMA_DIR / "report.schema.json").read_bytes())
+        config = make_config(self.root, schema_dir=self.root)
+        ok, message = check_release_tag(config, RELEASE, FIXTURE, client_schema_bytes=client_bytes)
+        self.assertFalse(ok)
+        self.assertIn("session_started", message)
+
     def test_public_compatibility_reports_only_requested_tag_and_active_schema(self):
         config = make_config(self.root)
         schema = json.loads((SCHEMA_DIR / "batch.schema.json").read_bytes())

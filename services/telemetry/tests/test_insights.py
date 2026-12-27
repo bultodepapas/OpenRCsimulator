@@ -39,12 +39,12 @@ class InsightsCase(unittest.TestCase):
         self.agg.close()
         self._tmp.__exit__()
 
-    def put(self, payload, day):
+    def put(self, payload, day, *, country="unknown"):
         body = encode(payload)
         receipt = unix(f"{day.isoformat()}T12:00:00Z")
         self.assertEqual(self.raw.ingest(payload["batch_id"], hashlib.sha256(body).hexdigest(),
                                          payload["session_id"], [e["seq"] for e in payload["events"]], body,
-                                         receipt), "accepted")
+                                         receipt, country=country), "accepted")
 
     def day_of_sessions(self, day, mix=MIX, events=None, context=None):
         for gpu, count in mix.items():
@@ -174,6 +174,189 @@ class DisclosureTests(InsightsCase):
         self.assertEqual(published, {"nvidia_rtx"})
         self.assertIn("Private floor 10", insights.render(data))
         self.assertNotIn("Private floor", insights.render(self.week()))
+
+
+class AudienceTests(InsightsCase):
+    def start(self, session, ui="es", system="en", *, seq=1):
+        event = {"name": "session_started", "seq": seq}
+        if ui is not None:
+            event["audience"] = {"ui_language": ui, "system_language": system}
+        body = batch(session, batch_id=1000 * session + seq, events=[event])
+        body.update(schema_version=3, notice_version="2026-12-27")
+        return body
+
+    def test_first_start_only_with_optional_audience_and_no_cross_tabs(self):
+        first = self.start(1, "fr", "other")
+        late = self.start(1, seq=2)
+        no_start_audience = self.start(2, seq=2)
+        legacy = batch(4, events=[{"name": "session_started", "seq": 1}])
+        countries = {first["batch_id"]: "co", late["batch_id"]: "de", no_start_audience["batch_id"]: "jp",
+                     legacy["batch_id"]: "us"}
+        rows = insights.daily_cells([late, first, first, no_start_audience, self.start(2, None),
+                                     self.start(3, "unknown", "other"), legacy], countries=countries)
+        self.assertNotIn("country", first["events"][0]["audience"])
+        self.assertEqual([(table, dims, count, values) for table, dims, count, values in rows
+                          if table.startswith("audience_")], [
+                              ("audience_country", ("co",), 1, {}),
+                              ("audience_country", ("unknown",), 1, {}),
+                              ("audience_system", ("other",), 2, {}),
+                              ("audience_ui", ("fr",), 1, {}),
+                              ("audience_ui", ("unknown",), 1, {}),
+                          ])
+        self.assertEqual(next(count for table, _, count, _ in rows if table == "pilot_all"), 3)
+        self.assertNotIn(first["session_id"], json.dumps(insights.encode_cells(rows)))
+
+    def test_country_estimate_never_comes_from_client_or_malformed_metadata(self):
+        payload = self.start(1)
+        payload["events"][0]["audience"]["country"] = "us"
+        with self.assertRaises(ContractError):
+            contracts.validate_body(encode(payload))
+        for code in ("zz", "CO", "192.0.2.1", None, [], "unknown"):
+            with self.subTest(code=code):
+                rows = insights.daily_cells([payload], countries={payload["batch_id"]: code})
+                self.assertIn(("audience_country", ("unknown",), 1, {}), rows)
+
+    def test_exclusive_small_groups_clear_floor_without_hiding_major_country(self):
+        for i, country in enumerate(["co"] * 22 + ["br"] * 8 + ["us"] * 7 + ["de"] * 7, 1):
+            self.put(self.start(i, ui="es" if i <= 22 else "pt", system="unknown"), MONDAY, country=country)
+        self.roll(MONDAY)
+        data = self.week(floor=22)
+        country = data["tables"]["audience_country"]
+        self.assertEqual(country["published"], [{"dims": ["co"], "sessions": 22, "metrics": {}}])
+        self.assertEqual(country["combined"], {"dims": ["combined small cells"], "sessions": 22, "metrics": {}})
+        self.assertEqual(data["tables"]["audience_system"]["published"],
+                         [{"dims": ["unknown"], "sessions": 44, "metrics": {}}])
+        self.assertEqual([r["dims"] for r in data["tables"]["audience_ui"]["published"]], [["es"], ["pt"]])
+        self.assertNotIn("sessions_by_day", json.dumps(data))
+        text = insights.render(data)
+        self.assertIn("## Audience", text)
+        self.assertIn("connection IP", text)
+        self.assertIn("| co | 22 |", text)
+        self.assertIn("| combined small cells | 22 |", text)
+        self.assertNotIn("| br |", text)
+        self.assertNotIn("## Audience", insights.render(self.week(floor=45)))
+        self.assertEqual(self.agg.get_day(MONDAY.isoformat(), RELEASE, "vehicle"), ("no_data", []))
+
+    def test_lone_country_protected_and_same_token_on_another_day_counted_again(self):
+        for i in range(1, 23):
+            self.put(self.start(i), MONDAY, country="co")
+        self.put(self.start(1, seq=2), MONDAY + timedelta(days=1))
+        self.roll(MONDAY)
+        self.roll(MONDAY + timedelta(days=1))
+        table = self.week(floor=22)["tables"]["audience_country"]
+        self.assertEqual(table["published"], [])
+        self.assertEqual(table["combined"]["sessions"], 23)
+
+    def test_closed_stored_dimensions_and_duplicate_marginals(self):
+        for table, dims in [("audience_country", ["zz"]), ("audience_country", ["CO"]),
+                            ("audience_country", ["combined"]), ("audience_ui", ["pt_br"]),
+                            ("audience_system", ["us"]), ("audience_ui", ["es", "en"])]:
+            with self.subTest(table=table, dims=dims), self.assertRaises(ContractError):
+                insights.validate_cell(table, dims, 22, {})
+        insights.validate_cell("audience_country", ["combined"], 22, {}, combined=True)
+        with self.assertRaises(ContractError):
+            insights.validate_cell("audience_country", ["co"], 22, {"language": 9})
+        with self.assertRaises(ContractError):
+            insights._pool({str(MONDAY): [("audience_country", '["co"]', 11, "{}"),
+                                          ("audience_country", '[ "co" ]', 11, "{}")]})
+
+
+class PilotProgressTests(InsightsCase):
+    STIK = "jensen-das-ugly-stik-60"
+    CORSAIR = "f4u-corsair-250"
+
+    def payload(self, session, *stages, seq=1, vehicle=STIK, device="rc", release=RELEASE):
+        events = [{"name": "session_started", "seq": i} if stage == "start" else
+                  {"name": "pilot_progress", "seq": i, "vehicle_id": vehicle, "milestone": stage}
+                  for i, stage in enumerate(stages, start=seq)]
+        data = batch(session, batch_id=1000 * session + seq, events=events, release=release)
+        data.update(schema_version=3, notice_version="2026-12-27")
+        data["context"]["input_class"] = device
+        return data
+
+    def cells(self, *payloads):
+        cells = insights.daily_cells(payloads)
+        insights.encode_cells(cells)  # exercise the storage bounds too
+        return {(t, d[0]): (sessions, m) for t, d, sessions, m in cells if t in insights.PILOT_TABLES}
+
+    def test_ordered_first_aircraft_and_ready_input_across_batches(self):
+        start = self.payload(1, "start", device="keyboard")
+        ready = self.payload(1, "ready", "chosen", "takeoff_60_179", seq=2)
+        later = self.payload(1, "airborne_30", "airborne_120", "landed", "again", seq=6, device="gamepad")
+        other = self.payload(1, "ready", "takeoff_ge180", "airborne_30", seq=10, vehicle=self.CORSAIR)
+        cells = self.cells(other, later, ready, start, ready, self.payload(2, "start"), self.payload(3, "ready"))
+        self.assertEqual(set(cells), {("pilot_all", "all"), ("pilot_vehicle", self.STIK), ("pilot_input", "rc")})
+        count, metrics = cells["pilot_all", "all"]
+        self.assertEqual(count, 2)
+        self.assertEqual(cells["pilot_vehicle", self.STIK], (1, metrics))
+        self.assertEqual(cells["pilot_input", "rc"], (1, metrics))
+        self.assertEqual({k for k, v in metrics.items() if v},
+                         {"ready", "chosen", "takeoff_60_179", "airborne_30", "airborne_120",
+                          "landed", "again", "landed_120", "again_120"})
+        with self.assertRaisesRegex(ContractError, "conflicting_event"):
+            self.cells(start, ready, self.payload(1, "chosen", seq=2))
+
+    def test_missing_and_out_of_order_stages_cannot_complete_a_long_flight(self):
+        no_start = self.payload(1, "ready", "takeoff_lt60")
+        old = batch(2, events=[{"seq": 1, "name": "session_started"}])
+        self.assertFalse(self.cells(old, no_start, self.payload(2, "ready", seq=2)))
+        wrong_plane = self.payload(3, "takeoff_lt60", seq=3, vehicle=self.CORSAIR)
+        cells = self.cells(self.payload(1, "ready", "start", "takeoff_ge180"),
+                           self.payload(2, "start", "ready", "airborne_120", "landed", "again"),
+                           self.payload(3, "start", "ready"), wrong_plane,
+                           self.payload(4, "start", "ready", "takeoff_lt60", "takeoff_ge180", "landed",
+                                        "airborne_30", "airborne_120", "crash_ground", "again"),
+                           self.payload(5, "start", "start", "ready", "takeoff_ge180", "airborne_120", "landed"))
+        count, m = cells["pilot_all", "all"]
+        self.assertEqual(count, 5)
+        self.assertEqual({k: v for k, v in m.items() if v},
+                         {"ready": 4, "takeoff_lt60": 1, "takeoff_ge180": 1, "landed": 2, "again": 1})
+
+    def test_crash_ends_flight_and_only_one_response_counts(self):
+        cases = [
+            ("crash_ground", "reset_after_crash", "home_after_crash", "takeoff_lt60"),
+            ("takeoff_60_179", "crash_lt30", "airborne_30", "landed", "home_after_crash"),
+            ("takeoff_ge180", "airborne_30", "crash_later", "crash_lt30", "airborne_120"),
+            ("home_after_crash", "crash_lt30", "takeoff_lt60", "crash_ground", "crash_later"),
+        ]
+        cells = self.cells(*(self.payload(i, "start", "ready", *case) for i, case in enumerate(cases)))
+        _, m = cells["pilot_all", "all"]
+        self.assertEqual({k: v for k, v in m.items() if v},
+                         {"ready": 4, "takeoff_lt60": 1, "takeoff_60_179": 1, "takeoff_ge180": 1, "airborne_30": 1,
+                          "crash_ground": 1, "crash_lt30": 1, "crash_later": 1, "reset_after_crash": 1,
+                          "home_after_crash": 1})
+
+    def test_rollup_keeps_pilot_days_and_releases_separate_and_private(self):
+        for session in range(1, 24):
+            self.put(self.payload(session, "start", "ready", "takeoff_lt60",
+                                  vehicle=self.STIK if session <= 22 else self.CORSAIR), MONDAY)
+            self.put(self.payload(session, "airborne_30", seq=4, release="v0.2.8"), MONDAY)
+            self.put(self.payload(session, "airborne_30", seq=5), MONDAY + timedelta(days=1))
+        self.roll(MONDAY)
+        self.roll(MONDAY + timedelta(days=1))
+        self.assertEqual(self.agg.get_day(MONDAY.isoformat(), RELEASE, "vehicle"), ("no_data", []))
+        self.assertNotIn("pilot_all", self.week(floor=24)["tables"])
+        self.assertNotIn("pilot_vehicle", self.week(floor=23)["tables"])
+        data = self.week(floor=22)
+        row = data["tables"]["pilot_vehicle"]["combined"]
+        self.assertEqual((row["sessions"], row["metrics"]["ready"], row["metrics"]["airborne_30"]), (22, 23, 0))
+        self.assertTrue(row["sessions_lower_bound"])
+        insights.validate_cell("pilot_vehicle", ["combined"], row["sessions"], row["metrics"])
+        text = insights.render(data)
+        self.assertIn("## Pilot experience", text)
+        self.assertIn("| all | 23 | 23 | 0 | 23 / 0 / 0 | 0 / 0 |", text)
+        for private in (self.CORSAIR, self.STIK, batch(1)["session_id"], "sessions_by_day"):
+            self.assertNotIn(private, text + json.dumps(data))
+        other = insights.collect(self.agg, WEEK, "v0.2.8", 22, now=AFTER_WEEK)
+        self.assertNotIn("pilot_all", other["tables"])
+        self.assertNotIn("Pilot experience", insights.render(other))
+
+    def test_corrupt_funnel_totals_are_refused(self):
+        m = dict.fromkeys(insights.PILOT_METRICS, 0)
+        m.update(ready=2, takeoff_lt60=1, landed=1)
+        for field in ("ready", "airborne_120", "landed_120", "again_120", "crash_lt30", "home_after_crash"):
+            with self.subTest(field=field), self.assertRaises(ContractError):
+                insights.validate_cell("pilot_all", ("all",), 2, {**m, field: m[field] + 1})
 
 
 class ContextTablesTest(InsightsCase):

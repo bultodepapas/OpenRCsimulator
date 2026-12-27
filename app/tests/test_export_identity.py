@@ -58,6 +58,10 @@ import json, os, time
 from pathlib import Path
 keys = ("DESCRIBE", "COMMIT", "DIRTY", "DATE")
 Path(os.environ["PROBE_IDENTITY"]).write_text(json.dumps({key: os.environ["OPENRC_BUILD_" + key] for key in keys}))
+if os.environ.get("PROBE_TELEMETRY"):
+    fields = ("RELEASE_TAG", "ENDPOINT", "OPERATOR", "CONTACT")
+    Path(os.environ["PROBE_TELEMETRY"]).write_text(json.dumps(
+        [os.environ.get("OPENRC_TELEMETRY_" + key) for key in fields]))
 if os.environ.get("PROBE_READY"):
     Path(os.environ["PROBE_READY"]).touch()
     deadline = time.monotonic() + 20
@@ -296,6 +300,26 @@ exit 23
                 self.assertEqual(identity["DESCRIBE"], expected)
                 self.assertEqual(identity["DIRTY"], "0")
                 (self.root / "identity.json").unlink()
+
+    def test_only_official_tag_push_passes_telemetry_to_export_plugin(self):
+        self.git("tag", "-a", "v1.2.3", "-m", "release")
+        probe = self.root / "telemetry.json"
+        config = dict(OPENRC_TELEMETRY_ENDPOINT="https://example.invalid/v1/batches",
+                      OPENRC_TELEMETRY_OPERATOR="Test", OPENRC_TELEMETRY_CONTACT="test@example.invalid")
+        ci = dict(GITHUB_ACTIONS="true", GITHUB_REPOSITORY="bultodepapas/OpenRCsimulator",
+                  GITHUB_EVENT_NAME="push", GITHUB_REF="refs/tags/v1.2.3", OPENRC_PUBLIC_RELEASE="true",
+                  OPENRC_EXPECTED_TAG_OBJECT=self.git("rev-parse", "refs/tags/v1.2.3"))
+        for name, env in (("local", {}), ("manual", dict(ci, GITHUB_EVENT_NAME="workflow_dispatch")),
+                          ("fork", dict(ci, GITHUB_REPOSITORY="example/fork")),
+                          ("main", dict(ci, GITHUB_REF="refs/heads/main")),
+                          ("trial", dict(ci, OPENRC_PUBLIC_RELEASE="false")), ("official", ci)):
+            with self.subTest(name=name):
+                result = self.export(**env, **config, OPENRC_TELEMETRY_RELEASE_TAG="v1.2.3",
+                                     PROBE_TELEMETRY=str(probe))
+                self.assertTrue(probe.exists(), result.stdout)
+                expected = ["v1.2.3", *config.values()] if name == "official" else [None] * 4
+                self.assertEqual(json.loads(probe.read_text()), expected)
+                probe.unlink()
 
     def test_local_exact_tag_requires_matching_numeric_version(self):
         self.git("tag", "v1.2.3")

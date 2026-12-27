@@ -4,7 +4,7 @@
 
 **Opt-in telemetry is implemented and collecting. Stable-release qualification is open.** The receiver and dashboard repairs from the [December field audit](../research/telemetry/field-audit-2026-12-12.md) are deployed. What remains is evidence: elapsed deletion, exact desktop packages, observer cost, a volunteer week and four useful private weeks.
 
-This plan owns the status, dependencies and closure criteria of **TELEM-00…26**. The [roadmap](../../ROADMAP.md) owns priority between projects.
+This plan owns the status, dependencies and closure criteria of **TELEM-00…28**. The [roadmap](../../ROADMAP.md) owns priority between projects.
 
 The purpose is to use consenting observations to investigate slow configurations, frame cadence, stock-vehicle use and release changes. The game stays fully usable with telemetry off or the receiver unavailable.
 
@@ -36,7 +36,7 @@ The purpose is to use consenting observations to investigate slow configurations
 | IDs | Implemented | Still missing |
 | --- | --- | --- |
 | TELEM-00/01 | [Investigation](../research/telemetry/TELEM-00/README.md), [follow-up](../research/telemetry/TELEM-00-R1/README.md), versioned schemas, adversarial fixtures and an offline reference model. | Nothing. The offline model is not the deployed service. |
-| TELEM-02/03 | Consent storage, route and release policy, notice, Home state, Settings and preview. English and Spanish notices are reviewed. | Exact-package rendering, input, accessibility and failed-save restart checks. |
+| TELEM-02/03 | Consent storage, route and release policy, notice, Home state, Settings and preview. Earlier English and Spanish notices were reviewed. See TELEM-27 for the revised copy. | Exact-package rendering, input, accessibility and failed-save restart checks. |
 | TELEM-04/05 | Read-only cadence observer, coarse context, activity projection and slices. Input comes from the active vehicle's controller. | Overhead on matched hardware; evaluator and input attribution across vehicle families. |
 | TELEM-06/07 | Memory queue, identical-byte retries, deadlines, single-request sender and byte-exact preview. | Package qualification. Direct-client TLS receipts on three OSes do not replace it. |
 | TELEM-08/09 | Strict receiver, transactional deduplication, abuse limits, separate SQLite stores, category-only logs and an independent five-minute purge. | Elapsed retention, restoration and expiry of every copy. |
@@ -46,6 +46,8 @@ The purpose is to use consenting observations to investigate slow configurations
 | TELEM-18/19 | Pixel-area resolution bands and five-minute activity slices. | Coordinate-space checks, GPU classification and bias from short or interrupted use. |
 | TELEM-20/21/22 | Series admission, suspension, catalogue compatibility check, public compatibility response, outcome counters and [TELEM-22a activation evidence](https://github.com/bultodepapas/OpenRCsimulator/commit/a70d2a8f7c382451a47d6d327a2939a176954348). | A renewed deployment baseline and a receipt for each configured release. |
 | TELEM-23/24 | Dashboard, archive, scheduled build, second-host monitor and [TELEM-24c private-access evidence](https://github.com/bultodepapas/OpenRCsimulator/commit/85a2fa98dd2f3028d11de2d9cca0007f960a9b98). | Private field reporting, GA4 setup, longer schedule evidence and acknowledged alerts. |
+| TELEM-27 | [Pilot experience](#telem-27--pilot-experience) implemented in the client. Receiver and private dashboard deployed. | Human review of revised notices, package qualification and field coverage. |
+| TELEM-28 | [Countries and languages](telemetry/data-contract.md#countries-and-languages) share the unreleased schema 3 notice. The receiver has a local country database. | Review both notices and verify address resolution on consenting schema 3 starts. Measure unresolved estimates after rollout. |
 | TELEM-25/26 | Proposals only. | See [conditional improvements](#conditional-coverage-improvements). |
 
 <a id="implementation-telem-0211"></a>
@@ -61,8 +63,12 @@ The purpose is to use consenting observations to investigate slow configurations
 
 ## Activation and release checklist
 
+On 27 December 2026, receiver `telem-913668386153eb9a`, the snapshot collector and private dashboard `telem-e3bc9175036880da` went live ahead of the schema 3 client. The installed schema SHA-256 was `f0b024dfd971f096505f057eb2612ac5577b2896b53d66dd0502bf15c9e43a6a`. All 34 retained client catalogues passed before activation. The installed receiver accepted 272 offline catalogue fixtures for the provisional `v0.7.3` check. Public compatibility checks passed for `v0.7.2` and `v0.7.3` without submitting batches. Repeat the check for the actual tag. The configured series remains `v0.7.*`.
+
+The receiver loaded the December 2026 [DB-IP Country Lite](https://db-ip.com/db/download/ip-to-country-lite) database behind the loopback proxy. The purge succeeded and the private HTTPS page matched the rebuilt dashboard at a floor of 22. Older reports cannot populate the new charts. Keep the previous receiver `telem-a5a08425a95acef9`, its configuration and dashboard `telem-6d2fe17556df9d92` for rollback. Recheck compatibility before rolling back once schema 3 clients ship.
+
 1. **Receiver compatibility.** Before switching receiver versions, run the retained-catalogue inventory. For each release, run `check-release <tag> --client-schema <file>` on the installed receiver. Configured release CI compares the public compatibility response with the client schema. [Receiver commands](../../services/telemetry/README.md#is-data-arriving-telem-20)
-2. **Packages.** Confirm each exported package's build identity and packed `telemetry_release.json`; release CI inspects both. The export uses `OPENRC_TELEMETRY_ENDPOINT`, `OPENRC_TELEMETRY_OPERATOR` and `OPENRC_TELEMETRY_CONTACT`. Removing them affects later exports only. Shipped binaries keep their endpoint.
+2. **Packages.** Only an official annotated version-tag push may package `OPENRC_TELEMETRY_ENDPOINT`, `OPENRC_TELEMETRY_OPERATOR` and `OPENRC_TELEMETRY_CONTACT`. CI verifies the build identity and configuration of each configured release. For other builds, including manual runs on tags, CI checks all three ZIPs with `python3 tools/telemetry/release_gate.py disabled <zip> …` and rejects any packed `telemetry_release.json`. Shipped binaries keep their endpoint.
 3. **Client evidence.** Attach the exact-package consent, network and overhead receipts from TELEM-12. Keep test submissions out of player figures.
 4. **Operations.** Check receiver `status`, admission, suspension, intake counters, rollup coverage and source ages. `/healthz` shows liveness only. The [health workflow](../../.github/workflows/telemetry-health.yml) passes without a request when its endpoint variable is absent.
 5. **Incidents.** Use release or global suspension, then the independent purge runbook. A 410 stops an admitted client for its process. `OPENRC_TELEMETRY_DISABLE=1` closes admission locally. [Transport contract](telemetry/architecture.md#transport-contract)
@@ -181,6 +187,17 @@ Source repairs exist for every item below. **Do not reopen them as unimplemented
 Closure needs evidence tied to packaged and deployed versions: stable-release qualification, deletion of every copy, delivered alerts and four useful private weeks. The hourly dashboard refreshes on its own. At least one release comparison informs a recorded decision, and every retained field has a purpose or a removal decision. The UI, transmitted fields, logs and actual retention must agree. Green source tests or a liveness response do not close hardware, operational or disclosure gates.
 
 Store sanitized receipts by TELEM step under [telemetry research](../research/telemetry/).
+
+<a id="telem-27--pilot-experience"></a>
+
+## TELEM-27 · Pilot experience
+
+1. Define a closed, versioned milestone event and a new English and Spanish notice. Keep prior declines, session-only consent, the internal-build veto, the exact preview and existing upload limits. Reject unrecognized fields and keep v1/v2 readable.
+2. Follow the first eligible stock fixed-wing runway activity within ten minutes of admission. Distinguish an observed Home choice from starting with the current selection. Count first takeoff, 30 and 120 airborne seconds on that flight, successful landing and a subsequent takeoff. Track the first accident phase and observed reset or return to Home separately. Never infer quitting from a missing upload.
+3. Reduce ordered receipts once per consenting start within the same release, temporary token and UTC receipt day. Publish only private aggregates above the configured floor. Compare by first aircraft and input separately. Show sample coverage and loss limitations alongside conversions.
+4. Check the projection, consent boundaries, rotations, slices, disorder, disclosure and desktop/mobile rendering with synthetic observations. Roll out the compatible receiver before enabling a new client. Verify the revised notices and exact packages before shipping.
+
+Follow-up measurements need separate evidence. Use controlled replay to qualify impact, stall and control-state measurements before assigning crash causes. Evaluate load time, camera, scenario and graphics changes against the payload budget. Cross-launch loyalty would require a separate choice and design for local history. This observer stores no cross-launch activity.
 
 ## Sources and audit history
 

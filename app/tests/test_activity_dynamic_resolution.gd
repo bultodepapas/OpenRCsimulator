@@ -143,6 +143,18 @@ func test_field_warmup(view: SubViewport, launch: Shell, camera: Camera3D) -> vo
 	pool.process_material = ParticleProcessMaterial.new()
 	pool.draw_pass_1 = QuadMesh.new()
 	smoke.add_child(pool)
+	var original_hdr := view.use_hdr_2d
+	view.use_hdr_2d = true
+	process_frame.connect(func() -> void:
+		var preview := candidate.get_child(-1) as SubViewport
+		if preview == null or preview.use_hdr_2d != view.use_hdr_2d or preview.msaa_3d != view.msaa_3d:
+			printerr("Horizon warmup must use the pilot target format and sample count")
+			failures += 1, CONNECT_ONE_SHOT)
+	var horizon := await AppRoot.FlightDrawWarmup._draw_horizon(candidate, launch._covered_view_ready)
+	view.use_hdr_2d = original_hdr
+	if horizon != 3 or candidate.get_child_count() != 1 or view.get_camera_3d() != camera or pool.emitting:
+		printerr("The Metal horizon passes must leave the pilot camera and live pool alone")
+		failures += 1
 	var fixed := await AppRoot.FlightDrawWarmup._prepare(candidate, launch._warmup_ready, false)
 	if fixed.passes != 3 or pool.emitting or candidate.get_child_count() != 1:
 		printerr("A lake-free field must warm its own smoke without touching the live pool")

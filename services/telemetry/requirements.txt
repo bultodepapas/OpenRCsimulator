@@ -8,6 +8,7 @@ httpx==0.28.1
 idna==3.20
 jsonschema==4.26.0
 jsonschema-specifications==2025.9.1
+maxminddb==2.8.2
 referencing==0.37.0
 rpds-py==2026.6.3
 starlette==1.10.0

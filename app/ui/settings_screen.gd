@@ -3,6 +3,7 @@
 extends CanvasLayer
 
 const Screen := preload("res://ui/screen.gd")
+const TelemetryScreen := preload("res://ui/telemetry_screen.gd")
 const UiInput := preload("res://ui/ui_input.gd")
 const Widgets := preload("res://ui/widgets.gd")
 const ScreenTheme := preload("res://ui/ui_theme.gd")
@@ -217,6 +218,7 @@ var _update_status: Label
 ## AppRoot's _update_settings_state(): { check_automatically, channel, status, cooldown, save_error }.
 var _update_state := {}
 var _telemetry_toggle: CheckButton
+var _telemetry_disclosure: Label
 var _telemetry_status: Label
 var _telemetry_preview_button: Button
 var _telemetry_notice_button: Button
@@ -743,6 +745,9 @@ func _build() -> void:
 	_refresh_update_status_text()
 
 	# TELEM-03: telemetry is a separate choice from update checks, saved at once by AppRoot.
+	_telemetry_disclosure = _label(TelemetryScreen.AUDIENCE, "SecondaryLabel", true)
+	_telemetry_disclosure.hide()
+	interface_page.add_child(_telemetry_disclosure)
 	_telemetry_toggle = CheckButton.new()
 	_telemetry_toggle.name = "ShareTelemetry"
 	_telemetry_toggle.theme_type_variation = "SettingsToggle"
@@ -2330,6 +2335,7 @@ func set_telemetry_state(state: Dictionary) -> void:
 	_telemetry_toggle.set_pressed_no_signal(current == "on")
 	# Unavailable builds, unreviewed languages and a suspended service cannot be switched on from here.
 	_telemetry_toggle.disabled = current == "unavailable" or reason in ["locale", "suspended"]
+	_telemetry_disclosure.visible = not _telemetry_toggle.disabled and current != "on"
 	_telemetry_preview_button.disabled = current == "unavailable"
 	_telemetry_notice_button.disabled = current == "unavailable"
 	_refresh_telemetry_status_text()

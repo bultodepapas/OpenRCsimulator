@@ -3,6 +3,7 @@
 extends RefCounted
 
 const Atmosphere := preload("res://render/atmosphere.gd")
+const ShaderClock := preload("res://render/shader_clock.gd")
 const SHADER := preload("res://render/landscape_upgrade/countryside_surface.gdshader")
 const GRASS_PATH := "res://assets/landscape/rc-ground/grass-albedo.jpg"
 const DIRT_PATH := "res://assets/landscape/rc-ground/dirt-albedo.jpg"
@@ -111,6 +112,7 @@ static func build(lighting: Dictionary = {}) -> Node3D:
 static func surface_material(lighting: Dictionary) -> ShaderMaterial:
 	if _cached_arrays.is_empty() and not _load():
 		return null
+	ShaderClock.register() # the crops read the wind
 	var material := ShaderMaterial.new()
 	material.shader = SHADER
 	material.set_shader_parameter("grass_tex", load(GRASS_PATH))

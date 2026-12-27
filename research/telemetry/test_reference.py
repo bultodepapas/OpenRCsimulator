@@ -138,7 +138,7 @@ class PayloadTests(unittest.TestCase):
         self.assertNotIn("PRIVATE-CANARY", str(raised.exception))
 
     def test_unknown_schema_notice_and_missing_fields(self):
-        for key, value in [("schema_version", 3), ("notice_version", "future")]:
+        for key, value in [("schema_version", 4), ("notice_version", "future")]:
             candidate = deepcopy(self.payload)
             candidate[key] = value
             with self.assertRaises(ContractError):
@@ -148,14 +148,54 @@ class PayloadTests(unittest.TestCase):
             validate_body(encode(self.payload))
 
     def test_schema_and_notice_versions_pair(self):
-        # v0.3.0 builds keep sending v1 under the 2026-11-18 notice; a mixed pair is never accepted.
-        v1 = dict(self.payload, schema_version=1, notice_version="2026-11-18")
-        self.assertEqual(validate_body(encode(v1)), v1)
-        for version, notice in [(1, "2026-11-20"), (2, "2026-11-18")]:
-            with self.subTest(version=version, notice=notice), self.assertRaises(ContractError):
-                validate_body(encode(dict(self.payload, schema_version=version, notice_version=notice)))
+        notices = {1: "2026-11-18", 2: "2026-11-20", 3: "2026-12-27"}
+        for version, expected in notices.items():
+            for notice in notices.values():
+                candidate = dict(self.payload, schema_version=version, notice_version=notice)
+                with self.subTest(version=version, notice=notice):
+                    if notice == expected:
+                        self.assertEqual(validate_body(encode(candidate)), candidate)
+                    else:
+                        with self.assertRaises(ContractError):
+                            validate_body(encode(candidate))
 
-    def test_physics_backend_only_in_v2_activity(self):
+    def test_start_audience_is_optional_closed_and_v3_only(self):
+        start = {"name": "session_started", "seq": 1}
+        audience = {"ui_language": "es", "system_language": "en"}
+        detailed = dict(start, audience=audience)
+        for version, notice in [(1, "2026-11-18"), (2, "2026-11-20"), (3, "2026-12-27")]:
+            plain = dict(self.payload, schema_version=version, notice_version=notice, events=[start])
+            self.assertEqual(validate_body(encode(plain)), plain)
+            candidate = dict(plain, events=[detailed])
+            if version == 3:
+                self.assertEqual(validate_body(encode(candidate)), candidate)
+            else:
+                with self.subTest(version=version), self.assertRaises(ContractError):
+                    validate_body(encode(candidate))
+        invalid = [None, {}, 1, dict(audience, locale="en"), dict(audience, country="co"),
+                   dict(audience, country="unknown"), dict(audience, country=None),
+                   dict(audience, ui_language="es_CO"), dict(audience, system_language="en-US")]
+        invalid.extend({k: v for k, v in audience.items() if k != omitted} for omitted in audience)
+        for value in invalid:
+            with self.subTest(value=value), self.assertRaises(ContractError):
+                validate_body(encode(dict(self.payload, events=[dict(start, audience=value)])))
+
+    def test_pilot_progress_requires_its_notice_and_closed_milestones(self):
+        event = {"name": "pilot_progress", "seq": 1, "vehicle_id": "f4u-corsair-250", "milestone": "ready"}
+        for version, notice in [(1, "2026-11-18"), (2, "2026-11-20")]:
+            with self.subTest(version=version), self.assertRaises(ContractError):
+                validate_body(encode(dict(self.payload, schema_version=version, notice_version=notice, events=[event])))
+        for milestone in ("ready", "chosen", "takeoff_lt60", "takeoff_60_179", "takeoff_ge180", "airborne_30",
+                          "airborne_120", "landed", "again", "crash_ground", "crash_lt30", "crash_later",
+                          "reset_after_crash", "home_after_crash"):
+            candidate = dict(self.payload, events=[dict(event, milestone=milestone)])
+            self.assertEqual(validate_body(encode(candidate)), candidate)
+        for bad in (dict(event, vehicle_id="custom"), dict(event, vehicle_id="xcell-60-research"),
+                    dict(event, vehicle_id="unknown"), dict(event, milestone="unknown"), dict(event, elapsed=9)):
+            with self.subTest(event=bad), self.assertRaises(ContractError):
+                validate_body(encode(dict(self.payload, events=[bad])))
+
+    def test_physics_backend_from_v2_activity(self):
         activity = {
             "name": "activity_summary", "seq": 1, "vehicle_id": "xcell-60-research",
             "active_seconds": 60, "simulated_seconds": 60, "outcome": "returned_home",
@@ -172,7 +212,7 @@ class PayloadTests(unittest.TestCase):
                 validate_body(encode(self.payload))
         self.payload["events"] = [dict(activity)]
         with self.assertRaises(ContractError):
-            validate_body(encode(self.payload))  # v2 requires it
+            validate_body(encode(self.payload))  # required since v2
         v1 = dict(self.payload, schema_version=1, notice_version="2026-11-18")
         v1["events"] = [dict(activity)]
         validate_body(encode(v1))

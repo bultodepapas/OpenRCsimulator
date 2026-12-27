@@ -57,11 +57,14 @@ func _initialize() -> void:
 	await process_frame # the root must be in the tree so add_child() runs _ready() at once
 	_remove()
 	_unavailable()
+	_audience()
 	_lifecycle()
 	_failed_revocation_restart()
 	_event_contexts()
 	_context_boundaries()
 	_activities()
+	_pilot_funnel()
+	_pilot_boundaries()
 	_crash_revisions_across_slices()
 	_off_switch_and_suspension()
 	_rotation_and_partial_activity()
@@ -140,6 +143,34 @@ func _unavailable() -> void:
 	_check("an unavailable build cannot be enabled", s.enable() == ERR_UNAVAILABLE and s.state == "unavailable")
 	s.disable()
 	_check("disabling an unavailable build writes nothing", Store.load_choice(PATH).choice == "enabled")
+	s.queue_free()
+	_remove()
+
+
+func _audience() -> void:
+	var s := _service()
+	var reads := [0]
+	s.system_language = func() -> String:
+		reads[0] += 1
+		return "pt_BR"
+	s.set_locale("de")
+	_check("unreviewed language blocks audience probes", s.enable() == ERR_UNAVAILABLE and reads[0] == 0)
+	s.set_locale("es_MX")
+	_check("no language probes before consent", reads[0] == 0 and s.preview_text().is_empty())
+	s.enable()
+	var start: Dictionary = _events(s, "session_started")[0]
+	_check("only language categories are sent, no country or region", reads[0] == 1 and start.audience == {
+		"ui_language": "es", "system_language": "pt"})
+	s.set_locale("en")
+	_check("language describes admission only", reads[0] == 1 and _events(s, "session_started") == [start])
+	s.disable()
+	_check("withdrawal drops audience data", s.preview_text().is_empty())
+	s.system_language = func() -> String: return "pl-PL"
+	s.enable()
+	_check("unknown fields cannot send free text", _events(s, "session_started")[0].audience == {
+		"ui_language": "en", "system_language": "other"})
+	_check("unset system language stays unknown", Service._language("C") == "unknown" and Service._language("") == "unknown")
+	s.disable()
 	s.queue_free()
 	_remove()
 
@@ -293,6 +324,105 @@ func _context_boundaries() -> void:
 			_check("a presentation/recorder boundary alone does not complete an activity",
 				_events(s, "activity_summary").is_empty())
 		s.queue_free()
+
+
+func _milestones(s: Node) -> Array:
+	return _events(s, "pilot_progress").map(func(event: Dictionary) -> String: return event.milestone)
+
+
+func _runway(s: Node, plane := "f4u-corsair-250") -> void:
+	s._process(0.0)
+	_ctx.merge({"mode": "flight", "activity": true, "vehicle": plane, "fixed_wing_accepted": true,
+		"runway_start": true, "simulated_seconds": 0.0, "activity_id": 42}, true)
+	s._process(0.0)
+
+
+func _pilot_funnel() -> void:
+	var s := _enabled_service()
+	s.note_aircraft_choice("f4u-corsair-250")
+	_runway(s)
+	var takeoff := FlightEvent.make({}, "TAKEOFF", 2, 1, "local-flight", "", "")
+	_now += 60000000
+	s.note_flight_events([takeoff, takeoff])
+	_ctx.airborne_seconds = 29.999
+	s._process(0.0)
+	_check("one observed Home choice and first takeoff, exact 60 s boundary",
+		_milestones(s) == ["ready", "chosen", "takeoff_60_179"], str(_milestones(s)))
+	_ctx.airborne_seconds = 30.0
+	s._process(0.0)
+	s._activity.active_us = Service.ACTIVITY_SLICE_US
+	s._process(0.0)
+	_ctx.airborne_seconds = 119.999
+	s.note_flight_events([FlightEvent.make({}, "LANDING_SUCCESS", 3, 2, "wrong", "", "")])
+	_check("a slice preserves one accepted flight, no time from a different landing",
+		_milestones(s) == ["ready", "chosen", "takeoff_60_179", "airborne_30"])
+	_ctx.airborne_seconds = 120.0
+	s.note_flight_events([FlightEvent.make({}, "LANDING_SUCCESS", 4, 3, "local-flight", "", ""),
+		FlightEvent.make({}, "TOUCH_AND_GO", 4, 4, "local-flight", "", ""), takeoff])
+	_check("touch and go is a landing, not a second confirmed takeoff", _milestones(s).back() == "landed")
+	s.note_flight_events([FlightEvent.make({}, "TAKEOFF", 5, 5, "local-second", "", "")])
+	_check("ordered funnel includes the final accepted sample at landing",
+		_milestones(s) == ["ready", "chosen", "takeoff_60_179", "airborne_30", "airborne_120", "landed", "again"])
+	s._seal(_now)
+	for batch: Dictionary in _batches(s):
+		_check("pilot batch is closed v3 with no flight identifiers",
+			Contract.check_batch(_ints(batch)) == "" and not JSON.stringify(batch).contains("local-"))
+	_check("preview includes milestones", s.preview_text().contains("pilot_progress"))
+	s.disable()
+	_check("revocation erases the attempt and preview", s._pilot == null and _milestones(s).is_empty()
+		and not s.preview_text().contains("pilot_progress"))
+	s.queue_free()
+
+
+func _pilot_boundaries() -> void:
+	var initial_day := _day
+	for phase: String in ["ground", "lt30", "later"]:
+		var s := _enabled_service()
+		_runway(s, "jensen-das-ugly-stik-60")
+		var flight := ""
+		var expected := ["ready"]
+		if phase != "ground":
+			flight = "flight"
+			_now += 180000000 if phase == "later" else 1000
+			s.note_flight_events([FlightEvent.make({}, "TAKEOFF", 1, 1, flight, "", "")])
+			expected.append("takeoff_ge180" if phase == "later" else "takeoff_lt60")
+			_ctx.airborne_seconds = 30.0 if phase == "later" else 15.0
+			if phase == "later":
+				expected.append("airborne_30")
+		var crash := FlightEvent.make({}, "CRASH", 2, 2, flight, "", "accident")
+		s.note_flight_events([crash, crash])
+		expected.append("crash_" + phase)
+		if phase == "lt30":
+			_ctx.merge({"mode": "home", "activity": false}, true)
+			expected.append("home_after_crash")
+		else:
+			_ctx.activity_revision = 1
+			expected.append("reset_after_crash")
+		s._process(0.0)
+		_check("one " + phase + " crash and its observed next action", _milestones(s) == expected, str(_milestones(s)))
+		s.queue_free()
+	for boundary: String in ["custom", "air_start", "rotation", "expiry", "reset", "mid_flight"]:
+		var s := _enabled_service()
+		if boundary != "mid_flight":
+			s._process(0.0)
+		_ctx.merge({"mode": "flight", "activity": true, "vehicle": "f4u-corsair-250", "activity_id": 42,
+			"fixed_wing_accepted": true, "runway_start": boundary != "air_start", "custom": boundary == "custom",
+			"simulated_seconds": 0.0}, true)
+		s._process(0.0)
+		if boundary == "rotation":
+			_day += 1
+		if boundary == "expiry":
+			_now += 600000000 # Ten minutes from grant, independent of queue settings.
+		if boundary == "reset":
+			_ctx.activity_revision = 1
+		s.note_flight_events([FlightEvent.make({}, "TAKEOFF", 1, 1, "flight", "", "")])
+		if boundary == "expiry":
+			_check("pilot observation ends at ten minutes", s._pilot == null and "takeoff_ge180" not in _milestones(s))
+		else:
+			_check("pilot attempt stays isolated across " + boundary,
+				_milestones(s) == (["ready"] if boundary == "reset" else []), str(_milestones(s)))
+		s.queue_free()
+	_day = initial_day
 
 
 func _activities() -> void:

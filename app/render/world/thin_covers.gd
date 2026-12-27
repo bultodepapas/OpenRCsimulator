@@ -3,7 +3,7 @@
 ##   covers  Film over a frame, found by material name. They get the engine's "transmittance" values: how much light
 ##           comes out of the shaded side, how thick the part is, and where it is open. The engine itself would need
 ##           subsurface scattering for them, so nothing else changes.
-##   leaves  Leaf cards, found by their picture. They get `openrc_leaf`: the light that a leaf lets through for each part
+##   leaves  Leaf cards, found by their picture, or by the model file that holds it. They get `openrc_leaf`: the light that a leaf lets through for each part
 ##           it returns, and the share of its highlight that is left.
 extends RefCounted
 
@@ -48,7 +48,7 @@ static func _leaf(material: Material, picture: Texture2D) -> void:
 	var id := material.get_instance_id()
 	if picture == null or _leafy.has(id):
 		return
-	var values: Variant = list().leaves.get(picture.resource_path)
+	var values: Variant = list().leaves.get(picture.resource_path.get_slice("::", 0))
 	if values != null:
 		_leafy[id] = true
 		# The original shader has no such value, so it goes straight to the renderer's copy.

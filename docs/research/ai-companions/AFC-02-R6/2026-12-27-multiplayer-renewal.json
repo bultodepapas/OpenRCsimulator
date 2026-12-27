@@ -1,0 +1,55 @@
+{
+  "date": "2026-12-27",
+  "scope": "AFC-02-R6 / MP-PUB-02b. Linux x86-64 headless on Uranio CT603. OPENRC_CLUB_PITS_SEED=1 for companion checks.",
+  "engine": "4.8.beta2.official.cafc17a19",
+  "engine_sha256": "34d0599a1f17acc76583610969878065d1b1701615af77271e32201351b9c564",
+  "base": "84a345127da0b51dd72293d4cf6227318a7c586b",
+  "previous_pair": "cae64dbbaf1b4d2e4a8d9df1b94c473eef58b3e3",
+  "method": "Run the nine-tape solver rebind first on the committed solver tree. Compare X and Y in isolated source checkouts with the working scenery and the new solver pin. X uses the previously pinned Main and AppRoot with the original behavior manifest. Y uses the working pair, including the existing telemetry edits, with renewed behavior pins. The optional Home factory is unset during companion checks.",
+  "sha256": {
+    "app/app_root.gd": {
+      "previous": "bfab09e7c90ac5ea6c10430bc91ac69fb9d84c83c6db07097f0d381de69ed68a",
+      "renewed": "1aa8d0887c278e5cb22e13501a714bf03b1ae9d6b41890e67c4e0f1e40135d72"
+    },
+    "app/main.gd": {
+      "previous": "d0e6c9921ccf72eab14c456a17373e40e0d4e84845d32190ee56bc826f44abb3",
+      "renewed": "3f876f5b1086b849705a19799f31a9ed6520cf5209e7bd7beb0d1be1d9b210ce"
+    },
+    "app/data/ai/companions/behavior-manifest.json": {
+      "previous": "c40557891ae536a690b3e101e14937b2314b61b546493622244fce0e7c62798f",
+      "renewed": "dc5a897e1349dd537b146dddc598d416b806d295a26be7ca7318a10bb58fcf1d"
+    },
+    "app/data/ai/companions/aircraft/jensen-das-ugly-stik-60.json": {
+      "previous": "48b2f1366cae4d27995d3e8a33ae31f96c6215c559f60a0394584ddd4cc018e7",
+      "renewed": "c09a8d474603a10078ebdc44ff090c4afc8de4a1e562859fe30370096153f21b"
+    }
+  },
+  "companion_solver_qualification_sha256": "e4f7ae2e5a26fce32ee4cf203c91e91178a8e373a35b55ecf698339935bc1735",
+  "additional_inputs_sha256": {
+    "app/scenery/club_pits.gd": "9e14c546403007ad701c31766c11973d6d53b4f5319bf8eeef0a2c3210fcefa3",
+    "app/ui/home.gd": "5595d19f2159de293d398a9dfcc3eb8af13f1822e908ee30615a03aa1d3ea62a",
+    "app/native/kernel/libopenrc_native_kernel.so": "d0c8af8b533770d397b2cc0890db68ab6e2210f56cb942b710c24e1bef7ff2a1",
+    "research/ai-companions/production_probe.gd": "18132874839a83564d3e656990c9137de4e02be5acb78ebe176ecf8f816c60cc",
+    "research/multiplayer-public-beta/home_check.gd": "032e7605238d6ccf2c51430ff44998ebc92c23de42d2daecac9fd8ea7e3e5500"
+  },
+  "previous_home_ui_sha256": "a8733f6d3d37a12a65b96a5a4015a0e2b037b46bb7d2c2058ea978f37ea47b39",
+  "checks_on_each": {
+    "behavior_manifest": 39,
+    "profiles": 95,
+    "strict_shell": "passed",
+    "strict_restore": 36,
+    "failures": 0
+  },
+  "strict_method": "Run the checked editor scripts app/tests/test_companions_{behavior_manifest,profiles,shell,restore}.gd. For shell and restore, use temporary copies with the accept_current_solver_for_tests() call removed.",
+  "negative_controls": "The original behavior manifest refused the candidate. After renewal, appending a comment to Main or AppRoot individually also refused. Each control passed eight behavior checks with OPENRC_BEHAVIOR_EXPECT_REFUSAL=1.",
+  "production": {
+    "command": "research/ai-companions/production_probe.gd -- --out=<new-file>",
+    "report_sha256_each": "08b844653297e4de487d52a3bb0f10dce3f366c48a77d5510e45700297ac329a",
+    "byte_identical": true,
+    "ticks": 28800,
+    "count": 3,
+    "min_clearance_m": 34.5761184267104,
+    "collision_world_identity": "5d77ebf21f1813dff10fdcc84da60929ffaa6ef83e08c07c0c19e57cbb545902"
+  },
+  "limits": "The production comparison exercises the admitted companion manager with player input disabled. It does not measure online traffic, aircraft realism, controller hardware or pilot acceptance."
+}

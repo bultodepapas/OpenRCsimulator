@@ -8,7 +8,11 @@
 
 **Goal.** Pick a familiar airplane, join the busiest compatible public field and fly a low pass with a sky full of other pilots. A newcomer can join mid-flight. Nobody has to host, give another pilot their IP address, create an account or wait for a round to end.
 
-**Alternative to [private LAN](../multiplayer.md).** Build one small, dedicated room relay. Run a two-pilot proof and an invited eight-pilot rehearsal. Open a scheduled **16-pilot** public test once it passes. Aim for **32** in the same room, then test **48 and 64**. Stress 96 and 128 only if the previous size is convincing. Every number is a target. This branch contains design work and an offline model. It ships no game networking and provisions no service.
+**Alternative to [private LAN](../multiplayer.md).** Build one small, dedicated room relay. Run a two-pilot proof and an invited eight-pilot rehearsal. Open a scheduled **16-pilot** public test once it passes. Aim for **32** in the same room, then test **48 and 64**. Stress 96 and 128 only if the previous size is convincing. Every number is a target.
+
+**Implementation trials.** The opt-in Club trial supports two invited Ugly Stik pilots. Normal startup stays offline for multiplayer. There is no public service. [Fly alongside a recording](../../research/multiplayer-2026-12-27.md#fly-the-pass), [run two local pilots](../../../services/multiplayer/README.md#fly-two-local-processes), [open Online from Home](../../../services/multiplayer/README.md#open-online-from-home) or [invite a second machine](../../../services/multiplayer/README.md#invite-two-pilots-on-one-lan).
+
+**Next decision · M2.** Review the [implementation status](../../research/multiplayer-2026-12-27.md#implementation-status) and [remaining checks](../../research/multiplayer-2026-12-27.md#remaining-gates) before starting Quick Fly or adding seats. The current work is [02c](#mp-pub-02--two-pilots-on-a-real-relay). It covers motion under loss, clock accuracy and testing across independent networks.
 
 | If you own… | Start here |
 | --- | --- |
@@ -33,7 +37,7 @@ Each letter is a reviewable change with its own acceptance check. Owners should 
 
 ### MP-PUB-00 · Establish feasibility
 
-**Owner · multiplayer lead with SF, DT and services.** The branch comparison, current-source inspection, hosting review and offline sizing are here. The remaining work starts with 00a.
+**Owner · multiplayer lead with SF, DT and services.** See the [local handoff and outstanding checks](../../research/multiplayer-2026-12-27.md#remaining-gates) before extending the trials.
 
 1. **00a — trace a real launch.** On the implementation SHA, record the installed Club identity and configuration, accepted Stik poses, surface signs, actual backend, hold order, crash, refused restart and committed restart. Inventory companion behavior pins. Produce a short, redistributable local tape and a replay receipt. Stop if the sample boundary is ambiguous.
 2. **00b — prove transport separately.** Build a minimal standalone echo pair with certificate validation and sample-sized datagrams. Pin the library, crypto backend, toolchain and notices. Verify the relay on the intended server architecture, including Linux Arm64 if using Ampere. Demonstrate loss without a reliable pose backlog, refusal on invalid trust, and a clean shutdown on each intended desktop. Measure the size and load cost of the optional extension. Limit this first investigation to three engineering days, then review gaps.

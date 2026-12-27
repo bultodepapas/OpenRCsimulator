@@ -7,6 +7,8 @@ extends Node
 
 signal finished(serial: int, status: int, retry_after_s: float)
 
+const Release := preload("res://telemetry/telemetry_release.gd")
+
 const TIMEOUT_MS := 5000
 const MAX_RESPONSE_BYTES := 4096
 const HEADERS: PackedStringArray = ["Content-Type: application/json", "Accept: application/json",
@@ -33,6 +35,12 @@ func busy() -> bool:
 
 func send(endpoint: String, body: PackedByteArray, serial: int) -> bool:
 	if busy() or not is_inside_tree():
+		return false
+	# Even an injected test release or a direct sender test must stay on loopback.
+	if OS.is_debug_build() or not OS.has_feature("template_release"):
+		if not Release.valid_endpoint(endpoint, true):
+			return false
+	elif OS.get_environment("OPENRC_TELEMETRY_DISABLE") != "":
 		return false
 	_http = HTTPRequest.new()
 	_http.name = "Request"

@@ -1,11 +1,14 @@
 import logging
 import unittest
+from unittest.mock import Mock, patch
 
 from starlette.testclient import TestClient
 
 from openrc_telemetry.ingress import create_app
+from openrc_telemetry.config import Config
+from openrc_telemetry.country import estimate_country, open_country_db
 from openrc_telemetry.limits import RateLimiter
-from openrc_telemetry.storage import StorageUnavailable
+from openrc_telemetry.storage import StorageUnavailable, utc_day
 
 from .support import (FakeClock, TempDir, activity_event, batch, encode, fixture, hex32, make_config,
                       perf_event)
@@ -249,6 +252,96 @@ class ProxyTests(IngressCase):
         self.assertEqual(send(1, "10.0.0.1, 203.0.113.9"), 202)
         self.assertEqual(send(2, "10.0.0.2, 203.0.113.9"), 429)
         self.assertEqual(send(3, "10.0.0.2, 203.0.113.10"), 202)
+
+
+class CountryTests(IngressCase):
+    def make(self, **overrides):
+        self.reader = Mock()
+        self.reader.get.return_value = {"country": {"iso_code": "CO"}, "registered_country": {"iso_code": "US"}}
+        with patch("openrc_telemetry.ingress.open_country_db", return_value=self.reader):
+            super().make(trust_proxy=True, **overrides)
+
+    @staticmethod
+    def start(number=1):
+        payload = batch(number, events=[{"name": "session_started", "seq": 1,
+                                       "audience": {"ui_language": "es", "system_language": "pt"}}])
+        return {**payload, "schema_version": 3, "notice_version": "2026-12-27"}
+
+    def test_estimate_only_after_validation_preserves_exact_body_and_first_country(self):
+        headers = {**JSON, "x-forwarded-for": "9.9.9.9, 8.8.8.8", "cf-ipcountry": "BR"}
+        body = encode(self.start())
+        with self.assertLogs("openrc_telemetry", level=logging.INFO) as logs:
+            self.assertEqual(self.post(body, headers).status_code, 202)
+            self.reader.get.assert_called_once_with("8.8.8.8")
+            self.reader.get.return_value = {"country": {"iso_code": "FR"}}
+            self.assertEqual(self.post(body, headers).status_code, 202)
+        day = utc_day(self.clock())
+        self.assertEqual(list(self.app.state.raw.iter_day_with_country(day)), [(day, body, "co")])
+        with self.app.state.raw.connection() as db:
+            dump = "\n".join(db.iterdump())
+        for value in ("9.9.9.9", "8.8.8.8"):
+            self.assertNotIn(value, dump + str(logs.output))
+
+    def test_no_estimation_for_old_notices_other_events_invalid_or_missing_peer(self):
+        headers = {**JSON, "x-forwarded-for": "8.8.8.8"}
+        old = batch(1, events=[{"name": "session_started", "seq": 1}])
+        self.assertEqual(self.post(encode(old), headers).status_code, 202)
+        v2 = batch(8, events=old["events"])
+        self.assertEqual(self.post(encode({**v2, "schema_version": 2, "notice_version": "2026-11-20"}),
+                                   headers).status_code, 202)
+        start = self.start(2)
+        start["events"][0]["audience"]["country"] = "es"
+        self.assertEqual(self.post(encode(start), headers).status_code, 422)
+        self.assertEqual(self.post(encode({**self.start(3), "events": [perf_event(1)]}), headers).status_code, 202)
+        self.assertEqual(self.post(encode(self.start(4)), JSON).status_code, 202)
+        self.assertEqual(self.post(encode(self.start(5)), {**JSON, "x-forwarded-for": "8.8.8.8, bad"}).status_code, 202)
+        self.assertEqual(self.post(encode(self.start(6)), {**JSON, "x-forwarded-for": "10.1.2.3"}).status_code, 202)
+        self.assertEqual(self.post(encode(self.start(7)), [*JSON.items(), ("x-forwarded-for", "8.8.8.8"),
+                                                          ("x-forwarded-for", "9.9.9.9")]).status_code, 202)
+        self.reader.get.assert_not_called()
+
+    def test_direct_peer_ignores_country_and_forwarded_headers(self):
+        with patch("openrc_telemetry.ingress.open_country_db", return_value=self.reader):
+            app = create_app(make_config(self.dir), clock=self.clock)
+        with TestClient(app, client=("2606:4700:4700::1111", 1000)) as client:
+            response = client.post("/v1/batches", content=encode(self.start()),
+                                   headers={**JSON, "x-forwarded-for": "8.8.8.8", "cf-ipcountry": "ES"})
+        self.assertEqual(response.status_code, 202)
+        self.reader.get.assert_called_once_with("2606:4700:4700::1111")
+        self.reader.close.assert_called_once()
+        app.state.raw.close()
+        app.state.aggregates.close()
+
+    def test_country_database_failure_is_nonfatal_and_does_not_log_address(self):
+        self.reader.get.side_effect = ValueError("8.8.8.8")
+        with self.assertLogs("openrc_telemetry", level=logging.WARNING) as logs:
+            self.assertEqual(self.post(encode(self.start()), {**JSON, "x-forwarded-for": "8.8.8.8"}).status_code, 202)
+        self.assertNotIn("8.8.8.8", str(logs.output))
+        self.assertEqual(next(self.app.state.raw.iter_day_with_country(utc_day(self.clock())))[2], "unknown")
+
+    def test_lookup_never_guesses_country_or_uses_private_networks(self):
+        self.assertIsNone(open_country_db(Config.from_env({}).country_db))
+        self.assertEqual(estimate_country(None, "8.8.8.8"), "unknown")
+        for value in ("", "invalid", "127.0.0.1", "::1", "fe80::1%en0", "224.0.0.1", "::ffff:10.0.0.1"):
+            self.assertEqual(estimate_country(self.reader, value), "unknown")
+        self.reader.get.assert_not_called()
+        self.assertEqual(estimate_country(self.reader, "::ffff:8.8.8.8"), "co")
+        self.reader.get.assert_called_once_with("8.8.8.8")
+        for record in (None, {"registered_country": {"iso_code": "PT"}}, {"country": {"iso_code": "ZZ"}}):
+            self.reader.get.return_value = record
+            self.assertEqual(estimate_country(self.reader, "8.8.8.8"), "unknown")
+
+    def test_database_must_be_country_only(self):
+        config = Config.from_env({"OPENRC_TELEMETRY_COUNTRY_DB": "countries.mmdb"})
+        with patch("maxminddb.open_database", return_value=self.reader) as loader:
+            for edition in ("DBIP-Country-Lite", "GeoLite2-Country", "GeoIP2-Country"):
+                self.reader.metadata.return_value.database_type = edition
+                self.assertIs(open_country_db(config.country_db), self.reader)
+                loader.assert_called_with("countries.mmdb")
+            self.reader.metadata.return_value.database_type = "GeoIP2-City"
+            with self.assertLogs("openrc_telemetry", level=logging.WARNING):
+                self.assertIsNone(open_country_db(config.country_db))
+            self.reader.close.assert_called_once()
 
 
 class LoggingTests(IngressCase):

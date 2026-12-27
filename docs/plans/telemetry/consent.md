@@ -10,13 +10,17 @@ The choice appears over Home after the intro fades and held skip inputs are rele
 
 ## Current client copy
 
-The [notice screen](../../../app/ui/telemetry_screen.gd) supplies the English text. `%s` in the launch disclosure is the configured operator.
+TELEM-27 and TELEM-28 share notice `2026-12-27` for pilot milestones, language categories and a receiver-side country estimate. A previous Enable requires a fresh decision. A saved decline still applies. The [notice screen](../../../app/ui/telemetry_screen.gd) supplies the English text. `%s` in the launch disclosure is the configured operator.
 
 **Help improve OpenRC Simulator**
 
 **We recommend sharing technical telemetry for this launch.**
 
+> If you enable telemetry, we send the simulator language and a broad system language category to help prioritize translations. At session start, the receiver may estimate your country from your IP address using a local database. It does not save your IP, contact a location service or collect your city or precise location.
+>
 > If you choose Enable, we will send performance summaries such as FPS and frame-time ranges, broad CPU/GPU and memory categories, operating system, graphics renderer and API, resolution range, VSync/frame-rate cap, whether graphics settings are customized, and the built-in aircraft and activities you use. We also send the broad input method, activity duration and outcome, whether the flight physics ran on the fast native engine or the slower fallback, supported takeoff/landing and model-aircraft crash counts, and fixed categories of software errors. Model-aircraft crash counts are not application crash dumps. We use these reports to find slow configurations and improve the simulator.
+>
+> For your first runway start with a built-in fixed-wing aircraft, we report when the model is ready and whether you chose it on Home. We report the elapsed time from enabling telemetry to takeoff in broad ranges. We report whether that flight reaches 30 seconds and 2 minutes in the air, whether you land (including a touch-and-go) and whether you take off again with the same model. For the first model crash, we report the phase (on the ground, early in flight or later) and whether you reset or return Home.
 >
 > We do not send your name, email, account, device serial number, custom aircraft names, saved flight history, control inputs, files, screenshots or raw logs. A temporary random session code groups reports. It is not saved on this device and a new code is created at launch; the receiving service retains it for at most 48 hours after receipt. Our receiving service processes your IP to receive the connection, but the analytics database does not store it. Hardware and session data can still be distinctive, so we do not promise complete anonymity.
 >
@@ -34,13 +38,13 @@ The Spanish title is **Ayúdanos a mejorar OpenRC Simulator**. The recommendatio
 
 ## Languages
 
-Only English and Spanish have reviewed notices. Seven translated languages (`de`, `fr`, `it`, `pt_BR`, `ru`, `ja`, `zh_Hans`) keep telemetry off. The English source for their Settings message is “Telemetry is off: it is not offered in this language yet. Switch to English or Spanish to choose.” A fluent reviewer must check a new translation, both choices and the exported layout at 1920×1080 and large text. Add one locale to `REVIEWED_NOTICE_LOCALES` per reviewed change with layout/input evidence and a fail-closed check. [Admission policy](../../../app/telemetry/telemetry_policy.gd)
+The client offers telemetry in English and Spanish only. Review the revised TELEM-27 and TELEM-28 text in both languages before shipping. Seven translated languages (`de`, `fr`, `it`, `pt_BR`, `ru`, `ja`, `zh_Hans`) keep telemetry off. The English source for their Settings message is “Telemetry is off: it is not offered in this language yet. Switch to English or Spanish to choose.” A fluent reviewer must check a new translation, both choices and the exported layout at 1920×1080 and large text. Add one locale to `REVIEWED_NOTICE_LOCALES` per reviewed change with layout/input evidence and a fail-closed check. [Admission policy](../../../app/telemetry/telemetry_policy.gd)
 
 ## Settings → Interface
 
 **Share technical telemetry**, below Updates, takes effect immediately. Settings reports the state and, when on, the accepted batch count for this process. Unavailable builds, unreviewed languages and service suspension disable the switch. Home shows “Telemetry is on · Settings → Interface” or “Telemetry is off · Settings → Interface” only for `on` or `off` and yields to other messages. [Settings controls and status](../../../app/ui/settings_screen.gd)
 
-**See exactly what we send** shows unexpired sealed batches byte for byte, then numbered unsealed events with a placeholder batch ID. Windows and activity slices appear when they close. Error counters enter at sealing, one bounded event per category that fits. The preview is empty before admission and refreshes on send, discard or expiry. Off clears pending data. A separate clear-pending action and sanitized copy/export remain deferred. [Client preview](../../../app/telemetry/telemetry_service.gd)
+**See exactly what we send** shows unexpired sealed batches byte for byte, then numbered unsealed events with a placeholder batch ID. Pilot milestones appear as observed. Windows and activity slices appear when they close. Error counters enter at sealing, one bounded event per category that fits. The preview is empty before admission and refreshes on send, discard or expiry. Off clears pending data. A separate clear-pending action and sanitized copy/export remain deferred. [Client preview](../../../app/telemetry/telemetry_service.gd)
 
 The client saves `disabled` after a decline or `seen` after Enable in `user://telemetry_consent.cfg`, without a restorable backup. It treats older `ask` and `enabled` values as `seen`. If revocation fails to remove or replace the file, the process immediately drops its observations, and the surviving file cannot authorize another launch of this client. Earlier shipped binaries retain their original behavior. Settings shows the save error. [Consent store](../../../app/telemetry/telemetry_consent_store.gd) · [Service and restart checks](../../../app/tests/test_telemetry_service.gd)
 
@@ -70,6 +74,8 @@ The hourly transport budget and accepted-batch count survive switching off and o
 Temporary session codes link raw observations, and hardware combinations can be distinctive. Telemetry has no persistent player, account, installation or device identifier. Declining sends nothing. Turning off sends no final or deletion ping and cannot recall delivered bytes. The operator cannot look reports up by player. Explain automatic expiry and give the operator contact. **Check for updates automatically** is independent. Flight logs, statistics and diagnostics remain local features.
 
 A batch’s notice version is the client’s assertion. The dated ICO guidance informs the design. Before activation, the operator must review actual distribution, recipients, choices concerning children, regional requirements and whether local consent evidence suffices. Review material changes to scope or recipients. Keep stable identifiers out of consent evidence and never use IP geolocation to weaken the choice. [Privacy research and ICO consent rationale](../../research/telemetry/TELEM-00/privacy.md#p10)
+
+The simulator sends just the two language categories in the `session_started` audience fields. The preview shows these outgoing fields. The receiving service can use a local country database at session start to estimate the country from the connection IP. This estimate is absent from the outgoing payload. The client never requests device location. The receiver makes no third-party location request and records no city or coordinates. A VPN or proxy can affect the estimate.
 
 The network host sees the connection IP. The [receiver](../../../services/telemetry/openrc_telemetry/ingress.py) omits IP and user agent from telemetry records and logs fixed categories without request bodies. The [abuse limiter](../../../services/telemetry/openrc_telemetry/limits.py) holds a keyed hash (HMAC) of the address in memory. The receiver checks the 15-minute rotation deadline during requests and on an independent timer while idle. Deployment evidence must cover timer operation, upstream connection logs, backups, restores and other readable copies. Name deployed hosting/proxy practices in the notice and change an incompatible provider before enablement. [Retention contract](data-contract.md#retention-and-aggregation-lifetimes) · [Operator drill](delivery.md#retention-and-logging-feasibility)
 

@@ -12,6 +12,7 @@ from pathlib import Path
 import sqlite3
 import threading
 
+from .audience import COUNTRIES
 from .contract import ContractError
 
 RAW_TTL = 48 * 3600
@@ -141,6 +142,9 @@ class RawStore(_Db):
         receipt_unix INTEGER NOT NULL,
         receipt_day TEXT NOT NULL,
         body BLOB NOT NULL);
+    CREATE TABLE IF NOT EXISTS batch_country(
+        batch_id TEXT PRIMARY KEY NOT NULL REFERENCES batches(batch_id) ON DELETE CASCADE,
+        country TEXT NOT NULL CHECK(country GLOB '[a-z][a-z]')) WITHOUT ROWID;
     CREATE TABLE IF NOT EXISTS events(
         session_id TEXT NOT NULL,
         seq INTEGER NOT NULL,
@@ -161,10 +165,10 @@ class RawStore(_Db):
         size = conn.execute("PRAGMA page_size").fetchone()[0]
         return (pages - free) * size
 
-    def ingest(self, batch_id, digest, session_id, seqs, body, now):
+    def ingest(self, batch_id, digest, session_id, seqs, body, now, *, country="unknown"):
         """One transaction. Returns 'accepted', 'duplicate' (identical retry) or 'conflict'.
 
-        Uniqueness is enforced by the PRIMARY KEY constraints, not by a cache.
+        Country is optional receiver metadata. Only the first accepted receipt can set it.
         """
         try:
             with self.transaction() as conn:
@@ -181,6 +185,8 @@ class RawStore(_Db):
                     raise StorageUnavailable("full")
                 conn.execute("INSERT INTO batches(batch_id, body_sha256, session_id, receipt_unix, receipt_day, body) "
                              "VALUES(?,?,?,?,?,?)", (batch_id, digest, session_id, int(now), utc_day(now), body))
+                if isinstance(country, str) and country in COUNTRIES:
+                    conn.execute("INSERT INTO batch_country(batch_id, country) VALUES(?,?)", (batch_id, country))
                 try:
                     conn.executemany("INSERT INTO events(session_id, seq, batch_id) VALUES(?,?,?)",
                                      [(session_id, seq, batch_id) for seq in seqs])
@@ -191,15 +197,26 @@ class RawStore(_Db):
             return "conflict"
 
     def iter_day(self, day, page=256):
-        """(receipt_day, body) pairs in ingestion order, read in short pages so a large day is never held at once
-        and no long read blocks the purge checkpoint. A closed day receives no new rows."""
+        """(receipt_day, body) pairs in ingestion order, without receiver metadata."""
+        for receipt_day, body, _ in self.iter_day_with_country(day, page):
+            yield receipt_day, body
+
+    def iter_day_with_country(self, day, page=256):
+        """Read original bytes and country together in short pages so no long read blocks the purge checkpoint."""
+        # Older read-only files have no country table. A writable open creates it without backfilling.
+        with self.connection() as conn:
+            have_country = conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' "
+                                        "AND name='batch_country'").fetchone()
+        country_field = "c.country" if have_country else "NULL"
+        join = "LEFT JOIN batch_country c ON c.batch_id=b.batch_id" if have_country else ""
+        query = (f"SELECT b.rowid, b.receipt_day, b.body, {country_field} FROM batches b {join} "
+                 "WHERE b.receipt_day=? AND b.rowid>? ORDER BY b.rowid LIMIT ?")
         last = 0
         while True:
             with self.connection() as conn:
-                rows = conn.execute("SELECT rowid, receipt_day, body FROM batches WHERE receipt_day=? AND rowid>? "
-                                    "ORDER BY rowid LIMIT ?", (day, last, page)).fetchall()
-            for _, receipt_day, body in rows:
-                yield receipt_day, bytes(body)
+                rows = conn.execute(query, (day, last, page)).fetchall()
+            for _, receipt_day, body, country in rows:
+                yield receipt_day, bytes(body), country if country in COUNTRIES else "unknown"
             if len(rows) < page:
                 return
             last = rows[-1][0]
@@ -211,7 +228,7 @@ class RawStore(_Db):
         """Delete records at or past their deadline, then overwrite/free pages. Idempotent."""
         cutoff = int(now) - ttl
         with self.transaction() as conn:
-            # events rows follow through ON DELETE CASCADE (foreign_keys=ON).
+            # Events and receiver country metadata follow through ON DELETE CASCADE (foreign_keys=ON).
             deleted = conn.execute("DELETE FROM batches WHERE receipt_unix <= ?", (cutoff,)).rowcount
         checkpoint = None
         with self.connection() as conn:

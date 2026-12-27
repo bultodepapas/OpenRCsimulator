@@ -32,6 +32,8 @@ func _initialize() -> void:
 	root.add_child(sender)
 	var body := "{\"schema_version\":1,\"x\":\"é\"}".to_utf8_buffer()
 
+	_check("a source test cannot start a remote request", not sender.send(
+		"https://telemetry.example.invalid/v1/batches", body, 0) and not sender.busy())
 	_check("send starts", sender.send(collector.url(), body, 1) and sender.busy())
 	_check("one request at a time", not sender.send(collector.url(), body, 99))
 	await _until(collector, 1)

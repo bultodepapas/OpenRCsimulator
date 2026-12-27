@@ -28,7 +28,8 @@ const RENDERER_ARGUMENTS := {
 }
 ## Environment variables that make a run technical or automated even with no arguments.
 const TECHNICAL_ENVIRONMENT: Array[String] = ["OPENRC_PACKAGE_DEFAULT_PROBE", "OPENRC_GODTEST_CONFIG",
-	"OPENRC_DEBUG_BRIDGE", "OPENRC_UPDATE_URL", "OPENRC_TELEMETRY_DISABLE"]
+	"OPENRC_DEBUG_BRIDGE", "OPENRC_UPDATE_URL", "OPENRC_TELEMETRY_DISABLE", "OPENRC_DIAGNOSTIC_CAPTURE_ID",
+	"OPENRC_TESTQUEUE_CONTEXT", "GITHUB_ACTIONS"]
 
 
 ## facts: {release: Dictionary from TelemetryRelease.current() ({ok, ...}), interactive: bool, locale: String,

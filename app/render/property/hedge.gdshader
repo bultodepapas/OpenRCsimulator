@@ -14,6 +14,8 @@ uniform float card_range = 100.0;
 
 varying vec3 leaf_tint;
 varying vec3 outward;
+varying vec3 at;
+varying vec2 bloom;
 
 void vertex() {
 	vec3 centre = MODEL_MATRIX[3].xyz;
@@ -37,16 +39,26 @@ void vertex() {
 	}
 	// Grass bows and leaf sprays tremble. Cycles are multiples of 1/1024 Hz.
 	float gust = 0.65 + 0.35 * sin(6.28318530718 * (sim_clock * (leaves ? 1433.0 : 1126.0) / 1024.0 + dot(VERTEX.xz, vec2(0.21, 0.17))));
-	VERTEX.xz += wind_vec.xz * (0.016 * (leaves ? 0.25 : 1.0) * UV2.y * gust);
+	float wave = leaves ? 0.0 : gust_wave(foot.xz, 0.0); // the same one that runs over the ground of the meadow
 	outward = NORMAL;
-	leaf_tint = leaves ? bush_tint(VERTEX) : vec3(1.0 + 0.12 * swell(VERTEX.xz * 0.27));
+	leaf_tint = leaves ? bush_tint(VERTEX) : vec3((1.0 + 0.12 * swell(VERTEX.xz * 0.27)) * (1.0 + 0.12 * wave));
+	at = VERTEX;
+	bloom = leaves ? flowering(VERTEX) : vec2(0.0);
+	VERTEX.xz += wind_vec.xz * (0.016 * (leaves ? 0.25 : 1.0) * UV2.y * max(gust + 0.9 * wave, 0.0));
 	leaf_tint *= vertex_color_to_linear(COLOR.rgb);
 }
 
 void fragment() {
 	vec4 leaf = texture(sprays, UV);
 	ALBEDO = leaf.rgb * leaf_tint * (UV2.x < 1.5 ? mix(0.82, 1.08, UV2.y) : UV2.x < 2.5 ? mix(0.74, 1.0, UV2.y) : mix(0.90, 1.03, UV2.y));
+	if (bloom.x + bloom.y > 0.01) {
+		ALBEDO = in_flower(ALBEDO, at, bloom, UV2.y, pixel_m(-VERTEX.z, PROJECTION_MATRIX, VIEWPORT_SIZE));
+	}
 	ALPHA = leaf.a;
+	if (UV2.x > 1.5) {
+		// Grass cards seen along their own plane would draw as spikes.
+		ALPHA *= smoothstep(0.10, 0.50, abs(dot(VIEW, normalize(cross(dFdx(VERTEX), dFdy(VERTEX))))));
+	}
 	ALPHA_SCISSOR_THRESHOLD = 0.5;
 	BACKLIGHT = vec3(0.30, 0.34, 0.16);
 	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(outward), 0.0)).xyz);

@@ -1,12 +1,14 @@
 // LU-28: bounded countryside surface, one shared material for spatial batches.
 // UV is metres: (across rows/road, along rows/road). UV2 is (kind, extent m):
 // row length for fields (0, 1, 6..9), full width for roads/yards (2..5).
-// COLOR carries the field palette; licensed photographs provide surface variation.
+// COLOR carries the field palette; its alpha is the width across the rows at that
+// point (m) / 255. Licensed photographs provide surface variation.
 shader_type spatial;
 render_mode cull_back;
 
 global uniform bool openrc_ground_ultra;
 #include "res://render/treeline_ground.gdshaderinc"
+#include "res://render/gusts.gdshaderinc"
 
 #include "res://render/cloud_sunlight.gdshaderinc"
 #include "res://render/world/air.gdshaderinc"
@@ -40,15 +42,10 @@ uniform float beta = 0.00017;
 
 varying vec3 world_pos;
 
-// The bake stores hex colours divided by 255 in vertex data. Unlike
-// source_color textures, these values arrive as numbers in both renderers.
+// The bake stores hex colours divided by 255 in vertex data. Unlike source_color textures, these values arrive as
+// numbers, so the renderers that light in linear colour must convert them. Without it soil and roads look chalky.
 vec3 farm_colour(vec3 s) {
-#if CURRENT_RENDERER != RENDERER_COMPATIBILITY
-	if (openrc_ground_ultra) {
-		return s * (s * (0.305306011 * s + 0.682171111) + 0.012522878);
-	}
-#endif
-	return s;
+	return OUTPUT_IS_SRGB ? s : s * (s * (0.305306011 * s + 0.682171111) + 0.012522878);
 }
 
 void vertex() {
@@ -107,19 +104,29 @@ float field_interior(float along_m, float row_length_m) {
 			row_length_m - end_m + feather, along_m));
 }
 
-vec3 cultivated_field(vec3 palette, float kind, float row_length_m, vec2 field_uv) {
+vec3 cultivated_field(vec3 palette, float kind, float row_length_m, float row_width_m, vec2 field_uv) {
 	vec3 grass = texture(grass_tex, field_uv / max(grass_tile_m, 0.001)).rgb;
 	float broad = texture(grass_tex, (world_pos.xz + vec2(417.0, 783.0)) / 85.0).g;
 	vec3 field = palette * photo_value(grass) * (0.83 + 0.50 * broad);
+	// Leaning ears and blades turn their paler side up.
+	float gust = gust_wave(world_pos.xz, max(fwidth(world_pos.x), fwidth(world_pos.z)));
 	if (kind > 6.5 && kind < 7.5) {
 		// Pasture keeps broad mowing swaths rather than cereal rows or tramlines.
-		return field * (1.0 - 0.035 * periodic_band(field_uv.x, 6.0, 3.0));
+		return field * (1.0 - 0.035 * periodic_band(field_uv.x, 6.0, 3.0)) * (1.0 + 0.07 * gust);
 	}
 	float interior = field_interior(field_uv.y, row_length_m);
 	bool maize = kind > 5.5 && kind < 6.5;
 	float rows = periodic_band(field_uv.x, maize ? 0.76 : 0.18, maize ? 0.22 : 0.035);
 	float tramlines = clamp(periodic_band(field_uv.x, 14.0, 0.20)
 		+ periodic_band(field_uv.x - 0.55, 14.0, 0.20), 0.0, 1.0);
+	float outer = 0.0;
+	if (!openrc_ground_ultra && min(row_width_m, row_length_m) > 70.0) {
+		// The sprayer drives one round along the hedge first, and its passes end at that round. Outside it the crop is
+		// trodden, shaded and sown twice, so it stays a little greener. Ultra draws the turns instead (field_finish).
+		float inside = min(min(field_uv.x, row_width_m - field_uv.x), min(field_uv.y, row_length_m - field_uv.y));
+		outer = clamp((14.0 - inside) / max(fwidth(inside), 0.2) + 0.5, 0.0, 1.0);
+		tramlines = max(tramlines * (1.0 - outer), solid_line(inside, 14.0, 0.20) + solid_line(inside, 14.55, 0.20));
+	}
 	float harvested = kind > 7.5 && kind < 8.5 ? 1.0 : 0.0;
 	if (kind > 8.5) {
 		// One existing wheat parcel: its first passes have been cut. Shared UVs keep
@@ -130,7 +137,8 @@ vec3 cultivated_field(vec3 palette, float kind, float row_length_m, vec2 field_u
 	vec3 stubble = farm_colour(vec3(0.51, 0.43, 0.28)) * photo_value(grass) * (0.83 + 0.50 * broad);
 	float windrow = periodic_band(field_uv.x, 5.5, 0.45);
 	stubble *= 1.0 + 0.18 * windrow - 0.06 * rows;
-	field = mix(field * (1.0 - (maize ? 0.23 : 0.10) * rows), stubble, harvested);
+	field *= (1.0 - (maize ? 0.23 : 0.10) * rows) * (1.0 + (maize ? 0.08 : 0.13) * gust) * mix(vec3(1.0), vec3(0.88, 0.95, 0.84), outer);
+	field = mix(field, stubble, harvested);
 	if (openrc_ground_ultra) {
 		// Alternate the direction of adjacent 14 m passes.
 		float swath = periodic_band(field_uv.x - 0.275, 28.0, 14.0);
@@ -218,7 +226,7 @@ void fragment() {
 	}
 
 	if (kind < 0.5 || kind > 5.5) {
-		albedo = cultivated_field(palette, kind, full_width_m, UV);
+		albedo = cultivated_field(palette, kind, full_width_m, COLOR.a * 255.0, UV);
 	} else if (kind < 1.5) {
 		vec3 soil = texture(soil_tex, vec2(cross_m, along_m) / max(soil_tile_m, 0.001)).rgb;
 		albedo *= photo_value(soil);
@@ -274,7 +282,7 @@ void fragment() {
 	}
 
 	if (openrc_ground_ultra && (kind < 1.5 || kind > 5.5)) {
-		albedo = field_finish(albedo, kind, UV, full_width_m, round(COLOR.a * 255.0), span);
+		albedo = field_finish(albedo, kind, UV, full_width_m, COLOR.a * 255.0, span);
 	}
 	float direct_light;
 	ALBEDO = grove_floor(albedo, world_pos.xz, sun_dir, direct_light);

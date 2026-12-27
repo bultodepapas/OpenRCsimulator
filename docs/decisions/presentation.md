@@ -2,6 +2,20 @@
 
 Scope: consequential choices and trade-offs for world presentation and accepted observations. [Decision index](../DECISIONS.md) · [Current roadmap](../../ROADMAP.md). Dated evidence retains its original scope; the linked guides own current operation.
 
+## Replay fixed-wing traffic offline
+
+**MP-PUB-01b (2026-12-27).** Start with the public flight design and a detached visual in a source-only trial. Keep the shell, solver and normal startup independent of the trial. Use the stock model and accepted control deflections. Never advance a second flight to predict another pilot's motion.
+
+In the [dropped-sample comparison](../research/multiplayer-2026-12-27.md#motion), shortest-arc interpolation alone flattened a roll reversal on the Extra. For a 75–100 ms gap, try a time-aware spherical cubic only when both adjacent intervals are 25–75 ms, all three arcs are below 90° and the samples share an active epoch. Limit the correction to 5° from the shortest arc. Hold through wider gaps and ambiguous half turns. This experiment preserves the 20 Hz rate and 250 ms delay. Revisit it with the full maneuver and clock-error tests before enabling it outside the local trial.
+
+**MP-PUB-02c (2026-12-27).** In the [two-hop trial](../research/multiplayer-2026-12-27.md#impaired-flight), jitter regularly separated successive arrivals by more than 100 ms of capture time. Permit linear position and shortest-arc rotation through 190 ms only when the simulated gap is at most 48 ticks and the observed arc for a gap over 100 ms is below 90°. For a [four-interval gap](../research/multiplayer-2026-12-27.md#simultaneous-resume) above 190 ms through 200 ms, also require at most 4 m of travel between endpoints and at most 2° of rotation. The 48-tick guard applies everywhere. At the provisional Club limit of 12 rad/s, 48 ticks cover 2.4 radians. This guard cannot establish a real aircraft’s maximum rate. Keep the real maneuver qualification open.
+
+**MP-PUB-02c (2026-12-27).** On a reliable hold or crash, immediately reject further motion in that epoch. Use the accepted final pose as the endpoint of the buffered approach. Freeze there when delayed playback reaches the stop time. Displaying it on receipt can skip the last part of a [high-speed approach](../research/multiplayer-2026-12-27.md#dive-and-impact). A restart or resume always discards the old history.
+
+**MP-PUB-02c (2026-12-27).** Size the live buffer once per active epoch. A baseline that has already spent more than half a 20 Hz sample interval in transit or local processing uses the longer of the two [tested delays](../research/multiplayer-2026-12-27.md#impaired-flight). This avoids moving the playhead when conditions fluctuate. One sample can misclassify a path. An old held snapshot has no bearing on the decision.
+
+The local model keeps each accepted state until the next tick. Linear interpolation between captured endpoints otherwise leads this stepwise motion during a steady roll. Center live playback by half a 240 Hz tick, then taper the shift to zero at a known stop. Keep recorded passes on their existing time base. The [matched comparison](../research/multiplayer-2026-12-27.md#live-playback-and-matched-rolls) includes the extra age and retains the original right-bracket deadline. It cannot recover movement withheld during a delayed resume.
+
 ## Scene detail and birds
 
 **SC-FLYBY S2 / S4.** Use one detailed Blackbird on all scenery tiers. The [Primis comparison](../research/scenery-investigations/SC-FLYBY-00/primis-mesh.md) found no repeatable first-frame penalty and 0.374 MiB of additional graphics buffers. Revisit the mesh if a supported device shows repeatable stalls or memory pressure from it. The [Club encounter](../plans/ambient-flyby.md#s2--schedule-a-genuinely-rare-encounter) uses one independent lottery per eligible launch to keep it rare and avoid loading the model on losing flights.

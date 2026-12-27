@@ -352,7 +352,7 @@
       "license": "CC BY-SA 4.0",
       "url": "https://github.com/boku-ilen/landscapelab-assets/tree/5db3a1f78694fb6f31db06464281b5196780b2a4",
       "license_evidence": "assets/landscape/vegetation/derived/club_hedge_trees/LICENSE_HEDGE_TREES.txt",
-      "license_sha256": "686ec9af44b290b4643e1803c76918365d4d1885997ce5d060ba95dac29c1904"
+      "license_sha256": "54b8c5ceb9c8038f5a2672d7bb604fe29f833ca153b06249d13170f106fa0d53"
     },
     {
       "id": "nettle_plant",
@@ -410,8 +410,8 @@
     {
       "path": "LICENSE_HEDGE_TREES.txt",
       "source_entry": "assets/landscape/vegetation/derived/club_hedge_trees/LICENSE_HEDGE_TREES.txt",
-      "bytes": 578,
-      "sha256": "686ec9af44b290b4643e1803c76918365d4d1885997ce5d060ba95dac29c1904"
+      "bytes": 642,
+      "sha256": "54b8c5ceb9c8038f5a2672d7bb604fe29f833ca153b06249d13170f106fa0d53"
     },
     {
       "path": "LICENSE_LANDSCAPELAB.txt",
@@ -536,8 +536,8 @@
     {
       "path": "models/club_hedge_trees/fraxinus.glb",
       "source_entry": "assets/landscape/vegetation/derived/club_hedge_trees/fraxinus.glb",
-      "bytes": 7382056,
-      "sha256": "8dd859d4f6d67231b6e5b54effb9f1322ffe7f3e3b992783e931121d66c9412e"
+      "bytes": 7314540,
+      "sha256": "e2acde5f07bd4ef1541c0ad40d643717896f2b5106d7ee5363b3482263343c82"
     },
     {
       "path": "models/CommonTree_1.bin",
@@ -3654,7 +3654,7 @@
       "role": "tree",
       "scene": "res://assets/landscape/vegetation/models/club_hedge_trees/fraxinus.glb",
       "source_entry": "assets/landscape/vegetation/derived/club_hedge_trees/fraxinus.glb",
-      "source_sha256": "8dd859d4f6d67231b6e5b54effb9f1322ffe7f3e3b992783e931121d66c9412e",
+      "source_sha256": "e2acde5f07bd4ef1541c0ad40d643717896f2b5106d7ee5363b3482263343c82",
       "source_bounds_m": {
         "min": [
           -23.743934631347656,

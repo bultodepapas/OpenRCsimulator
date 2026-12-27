@@ -187,10 +187,12 @@ def run_rollup(contracts, raw, agg, day, now, releases):
     """
     as_of = utc_iso(now)
     _, period = check_eligible(day, as_of)
-    by_release = {}
-    for _, body in raw.iter_day(day):
+    by_release, countries = {}, {}
+    for _, body, country in raw.iter_day_with_country(day):
         payload = contracts.validate_body(body)
         by_release.setdefault(payload["build"]["release_id"], PackedPayloads()).append(body)
+        if country != "unknown":
+            countries[payload["batch_id"]] = country
     from .insights import daily_cells, encode_cells  # insights imports this module
     prepared, results = {}, []
     for release_id in sorted(set(by_release) | {r for r in releases if "*" not in r}):
@@ -198,7 +200,7 @@ def run_rollup(contracts, raw, agg, day, now, releases):
         # Compute and validate everything before any write, so a refusal never leaves a half-rolled day.
         reports = {"gpu": gpu_report(contracts, payloads, day, release_id, period),
                    "vehicle": vehicle_report(payloads, day, release_id, period)}
-        cells = encode_cells(daily_cells(payloads))
+        cells = encode_cells(daily_cells(payloads, countries=countries))
         prepared[release_id] = reports, cells
         for table, report in reports.items():
             results.append((release_id, table, report["status"]))

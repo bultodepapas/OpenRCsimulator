@@ -14,14 +14,16 @@
     "schema_version": {
       "enum": [
         1,
-        2
+        2,
+        3
       ]
     },
     "notice_version": {
       "type": "string",
       "enum": [
         "2026-11-18",
-        "2026-11-20"
+        "2026-11-20",
+        "2026-12-27"
       ]
     },
     "session_id": {
@@ -250,6 +252,48 @@
                 "type": "integer",
                 "minimum": 1,
                 "maximum": 1000000
+              },
+              "audience": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "ui_language",
+                  "system_language"
+                ],
+                "properties": {
+                  "ui_language": {
+                    "type": "string",
+                    "enum": [
+                      "en",
+                      "es",
+                      "fr",
+                      "de",
+                      "it",
+                      "pt",
+                      "ru",
+                      "ja",
+                      "zh",
+                      "other",
+                      "unknown"
+                    ]
+                  },
+                  "system_language": {
+                    "type": "string",
+                    "enum": [
+                      "en",
+                      "es",
+                      "fr",
+                      "de",
+                      "it",
+                      "pt",
+                      "ru",
+                      "ja",
+                      "zh",
+                      "other",
+                      "unknown"
+                    ]
+                  }
+                }
               }
             }
           },
@@ -652,12 +696,105 @@
                 "maximum": 1000
               }
             }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "seq",
+              "vehicle_id",
+              "milestone"
+            ],
+            "properties": {
+              "name": {
+                "const": "pilot_progress"
+              },
+              "seq": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 1000000
+              },
+              "vehicle_id": {
+                "type": "string",
+                "enum": [
+                  "jensen-das-ugly-stik-60",
+                  "stik-electric-6s",
+                  "gp-extra-300s-60",
+                  "extra-300-electric",
+                  "big-gasser-123",
+                  "mega-stick",
+                  "mega-stick-low-wing",
+                  "mega-stick-forward-sweep",
+                  "mega-stick-aft-sweep",
+                  "mega-stick-glider",
+                  "mega-stick-biplane",
+                  "guaro3d-twin-porter",
+                  "p51d-mustang-120",
+                  "f4u-corsair-250",
+                  "sebart-avanti-s-a200-p100rx",
+                  "turbo-lumber-evolution",
+                  "moonrunner-x99"
+                ]
+              },
+              "milestone": {
+                "type": "string",
+                "enum": [
+                  "ready",
+                  "chosen",
+                  "takeoff_lt60",
+                  "takeoff_60_179",
+                  "takeoff_ge180",
+                  "airborne_30",
+                  "airborne_120",
+                  "landed",
+                  "again",
+                  "crash_ground",
+                  "crash_lt30",
+                  "crash_later",
+                  "reset_after_crash",
+                  "home_after_crash"
+                ]
+              }
+            }
           }
         ]
       }
     }
   },
   "allOf": [
+    {
+      "if": {
+        "properties": {
+          "schema_version": {
+            "const": 3
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "notice_version": {
+            "const": "2026-12-27"
+          },
+          "events": {
+            "items": {
+              "if": {
+                "properties": {
+                  "name": {
+                    "const": "activity_summary"
+                  }
+                }
+              },
+              "then": {
+                "required": [
+                  "physics_backend"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
     {
       "if": {
         "properties": {
@@ -684,12 +821,37 @@
                 "required": [
                   "physics_backend"
                 ]
+              },
+              "not": {
+                "anyOf": [
+                  {
+                    "properties": {
+                      "name": {
+                        "const": "pilot_progress"
+                      }
+                    }
+                  },
+                  {
+                    "required": [
+                      "audience"
+                    ]
+                  }
+                ]
               }
             }
           }
         }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "schema_version": {
+            "const": 1
+          }
+        }
       },
-      "else": {
+      "then": {
         "properties": {
           "notice_version": {
             "const": "2026-11-18"
@@ -709,6 +871,22 @@
                     "physics_backend"
                   ]
                 }
+              },
+              "not": {
+                "anyOf": [
+                  {
+                    "properties": {
+                      "name": {
+                        "const": "pilot_progress"
+                      }
+                    }
+                  },
+                  {
+                    "required": [
+                      "audience"
+                    ]
+                  }
+                ]
               }
             }
           }
@@ -717,6 +895,6 @@
     }
   ],
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "urn:openrc:telemetry:batch:2",
-  "title": "OpenRC telemetry batch v2 (accepts v1)"
+  "$id": "urn:openrc:telemetry:batch:3",
+  "title": "OpenRC telemetry batch v3 (accepts v1 and v2)"
 }

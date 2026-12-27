@@ -18,6 +18,7 @@ from hashlib import sha256
 import json
 import re
 
+from .audience import COUNTRIES, LANGUAGES
 from .contract import HISTOGRAM_UPPER_US, ContractError
 from .report import (FIRST_ABOVE_33_MS, FIRST_ABOVE_50_MS, FIRST_ABOVE_100_MS, check_release, parse_week,
                      week_closed)
@@ -61,17 +62,31 @@ MIX_TABLES = {
     "mix_graphics": ("Graphics settings", lambda c: (c["graphics_profile"],)),
     "mix_input": ("Input", lambda c: (c["input_class"],)),
 }
+# TELEM-28: separate partitions for the receiver's country estimate and two client language categories.
+AUDIENCE_TABLES = {
+    "audience_country": ("Country", "country", COUNTRIES | {"unknown"}),
+    "audience_ui": ("Interface language", "ui_language", LANGUAGES),
+    "audience_system": ("System language", "system_language", LANGUAGES),
+}
 USAGE_TABLE, ERROR_TABLE = "usage_vehicle", "errors"
 # Schema v2 (2026-11-20): which physics backend each activity ran; v1 summaries count as "unknown".
 BACKEND_TABLE = "usage_backend"
 CADENCE_METRICS = ("windows", "interval_sum_us", "rendered_frames", "interval_count", "excluded_gap_count")
 USAGE_METRICS = ("summaries", "complete_summaries", "active_seconds", "simulated_seconds", "classified_summaries",
                  "takeoffs", "landings", "aircraft_crashes")
+PILOT_TABLES = {"pilot_all": "Admitted sessions", "pilot_vehicle": "First aircraft", "pilot_input": "Initial input"}
+TAKEOFFS = ("takeoff_lt60", "takeoff_60_179", "takeoff_ge180")
+CRASHES = ("crash_ground", "crash_lt30", "crash_later")
+AFTER_CRASH = ("reset_after_crash", "home_after_crash")
+PILOT_METRICS = ("ready", "chosen", *TAKEOFFS, "airborne_30", "airborne_120", "landed", "again",
+                 "landed_120", "again_120", *CRASHES, *AFTER_CRASH)
 TITLES = {**{k: v[0] for k, v in FLIGHT_TABLES.items()}, MENU_TABLE[0]: MENU_TABLE[1],
+          **{k: v[0] for k, v in AUDIENCE_TABLES.items()},
           **{k: v[0] for k, v in MIX_TABLES.items()}, USAGE_TABLE: "Vehicle",
-          BACKEND_TABLE: "Vehicle / physics backend", ERROR_TABLE: "Error category"}
+          BACKEND_TABLE: "Vehicle / physics backend", ERROR_TABLE: "Error category", **PILOT_TABLES}
 KINDS = {**{k: "cadence" for k in FLIGHT_TABLES}, MENU_TABLE[0]: "cadence", **{k: "mix" for k in MIX_TABLES},
-         USAGE_TABLE: "usage", BACKEND_TABLE: "usage", ERROR_TABLE: "errors"}
+         **{k: "mix" for k in AUDIENCE_TABLES},
+         USAGE_TABLE: "usage", BACKEND_TABLE: "usage", ERROR_TABLE: "errors", **{k: "pilot" for k in PILOT_TABLES}}
 
 
 def _metric_names(table):
@@ -80,14 +95,58 @@ def _metric_names(table):
         return CADENCE_METRICS + tuple(f"hist{i}" for i in range(HIST_LEN))
     if kind == "usage":
         return USAGE_METRICS
+    if kind == "pilot":
+        return PILOT_METRICS
     if kind == "errors":
         return ("count",)
     return ()
 
 
-def daily_cells(payloads):
-    """[(table, dims_tuple, sessions, metrics_dict)] for one closed day and one release. Input is validated payloads."""
+def _pilot_progress(first, start_seq):
+    """Reach each stage at most once, in client sequence order. Missing receipts never imply a later stage."""
+    if "ready" not in first or first["ready"][0] <= start_seq:
+        return set()
+    ready_seq, aircraft, _ = first["ready"]
+    reached = {"ready"}
+    flying = crashed = False
+    for stage, (seq, vehicle, _) in sorted(first.items(), key=lambda item: item[1][0]):
+        if seq <= ready_seq or vehicle != aircraft:
+            continue
+        if crashed:
+            if stage in AFTER_CRASH:
+                reached.add(stage)
+                break
+        elif "landed" in reached:
+            if stage == "again":
+                reached.add(stage)
+                if "landed_120" in reached:
+                    reached.add("again_120")
+                break
+        elif stage == "chosen" and not flying:
+            reached.add(stage)
+        elif stage in TAKEOFFS and not flying:
+            reached.add(stage)
+            flying = True
+        elif stage == "airborne_30" and flying:
+            reached.add(stage)
+        elif stage == "airborne_120" and "airborne_30" in reached:
+            reached.add(stage)
+        elif stage == "landed" and flying:
+            reached.add(stage)
+            if "airborne_120" in reached:
+                reached.add("landed_120")
+        elif ((stage == "crash_ground" and not flying)
+              or (stage == "crash_lt30" and flying and "airborne_30" not in reached)
+              or (stage == "crash_later" and "airborne_30" in reached)):
+            reached.add(stage)
+            crashed = True
+    return reached
+
+
+def daily_cells(payloads, *, countries=None):
+    """Cells for one closed day and release. The optional batch ID to country map comes from the receiver."""
     cells = {}
+    countries = countries or {}
 
     def cell(table, dims):
         key = (table, dims)
@@ -99,9 +158,26 @@ def daily_cells(payloads):
         context, session = payload["context"], payload["session_id"]
         for table, (_title, dims_of) in MIX_TABLES.items():
             cell(table, dims_of(context))["sessions"].add(session)
+    starts, pilots = {}, {}
     for payload, event in unique_events(payloads):
         context, session, name = payload["context"], payload["session_id"], event["name"]
-        if name == "performance_window":
+        if payload["schema_version"] == 3 and name == "session_started":
+            # Uploads may arrive out of order. Never use a later start to fill missing audience data.
+            if session not in starts or event["seq"] < starts[session][0]:
+                audience = event.get("audience")
+                if audience is not None:
+                    country = countries.get(payload["batch_id"])
+                    if not isinstance(country, str) or country not in COUNTRIES:
+                        country = "unknown"
+                    audience = {**audience, "country": country}
+                starts[session] = (event["seq"], audience)
+        elif payload["schema_version"] == 3 and name == "pilot_progress":
+            # Keep one small tuple per closed milestone, even for a client sending many repeated claims.
+            first = pilots.setdefault(session, {})
+            stage = event["milestone"]
+            if stage not in first or event["seq"] < first[stage][0]:
+                first[stage] = (event["seq"], event["vehicle_id"], context["input_class"])
+        elif name == "performance_window":
             if (event["phase"] != "steady" or not event["window_complete"]
                     or event["draw_counter_status"] != "observed"):
                 continue
@@ -146,11 +222,26 @@ def daily_cells(payloads):
             entry = cell(ERROR_TABLE, (event["category"],))
             entry["sessions"].add(session)
             entry["metrics"]["count"] += int(event["count"])
+    for session, (start_seq, audience) in starts.items():
+        if audience is not None:
+            for table, (_, key, _) in AUDIENCE_TABLES.items():
+                cell(table, (audience[key],))["sessions"].add(session)
+        first = pilots.get(session, {})
+        reached = _pilot_progress(first, start_seq)
+        targets = [("pilot_all", ("all",))]
+        if reached:
+            _, vehicle, input_class = first["ready"]
+            targets.extend([("pilot_vehicle", (vehicle,)), ("pilot_input", (input_class,))])
+        for table, dims in targets:
+            entry = cell(table, dims)
+            entry["sessions"].add(session)
+            for stage in reached:
+                entry["metrics"][stage] += 1
     return [(table, dims, len(entry["sessions"]), entry["metrics"])
             for (table, dims), entry in sorted(cells.items()) if entry["sessions"]]
 
 
-def validate_cell(table, dims, sessions, metrics):
+def validate_cell(table, dims, sessions, metrics, *, combined=False):
     """Bounds for a stored cell; a corrupt or foreign row is refused instead of reported."""
     if table not in KINDS or type(sessions) is not int or not 1 <= sessions <= 10**9:
         raise ContractError("insight_cell")
@@ -162,9 +253,30 @@ def validate_cell(table, dims, sessions, metrics):
         raise ContractError("insight_cell")
     if any(type(metrics[n]) is not int or not 0 <= metrics[n] <= 10**15 for n in names):
         raise ContractError("insight_cell")
+    if table in AUDIENCE_TABLES:
+        allowed = {"combined"} if combined else AUDIENCE_TABLES[table][2]
+        if len(dims) != 1 or dims[0] not in allowed:
+            raise ContractError("insight_cell")
     if KINDS[table] == "cadence":
         hist = sum(metrics[f"hist{i}"] for i in range(HIST_LEN))
         if hist != metrics["interval_count"] or metrics["windows"] < 1 or metrics["interval_sum_us"] < 1:
+            raise ContractError("insight_cell")
+    if KINDS[table] == "pilot":
+        m = metrics
+        takeoffs = sum(m[k] for k in TAKEOFFS)
+        # A conservative combined row can prove fewer sessions than its ready count.
+        folded = dims[0] == "combined"
+        if (len(dims) != 1 or (table == "pilot_all") != (dims[0] == "all")
+                or (table != "pilot_all" and m["ready"] < sessions)
+                or (not folded and m["ready"] > sessions)
+                or m["chosen"] > m["ready"]
+                or takeoffs + m["crash_ground"] > m["ready"]
+                or not m["airborne_120"] <= m["airborne_30"] <= takeoffs - m["crash_lt30"]
+                or not m["again"] <= m["landed"] <= takeoffs - m["crash_lt30"] - m["crash_later"]
+                or not m["again_120"] <= m["landed_120"] <= m["airborne_120"]
+                or not 0 <= m["again"] - m["again_120"] <= m["landed"] - m["landed_120"] <= takeoffs - m["airborne_120"]
+                or m["crash_later"] + m["landed_120"] > m["airborne_30"]
+                or sum(m[k] for k in AFTER_CRASH) > sum(m[k] for k in CRASHES)):
             raise ContractError("insight_cell")
 
 
@@ -187,6 +299,8 @@ def _pool(daily_rows):
             validate_cell(table, dims, sessions, metrics)
             entry = pooled.setdefault(table, {}).setdefault(tuple(dims), {
                 "sessions": 0, "sessions_by_day": {}, "metrics": dict.fromkeys(_metric_names(table), 0)})
+            if table in AUDIENCE_TABLES and day in entry["sessions_by_day"]:
+                raise ContractError("insight_cell")
             entry["sessions"] += sessions
             entry["sessions_by_day"][day] = sessions
             for name, value in metrics.items():
@@ -194,7 +308,10 @@ def _pool(daily_rows):
     return pooled
 
 
-def _combined_session_floor(rows):
+def _combined_session_floor(rows, exclusive=False):
+    if exclusive:
+        # Only for a single release with exactly one value per token and receipt day in this table.
+        return sum(row["sessions"] for row in rows)
     # A token can appear in several cells on one day, even for context fields from different batches.
     # Each day's union contains at least its largest cell. Different days contribute separate session-days.
     largest = {}
@@ -204,7 +321,7 @@ def _combined_session_floor(rows):
     return sum(largest.values())
 
 
-def _disclose(cells, floor):
+def _disclose(cells, floor, *, exclusive=False):
     """Disclose a complete set of cells, with small cells folded together, or withhold the table."""
     rows = sorted(({"dims": list(dims), **entry} for dims, entry in cells.items()),
                   key=lambda row: (row["sessions"], row["dims"]))
@@ -212,12 +329,12 @@ def _disclose(cells, floor):
     small = [row for row in rows if row["sessions"] < floor]
     combined = None
     if small:
-        sessions = _combined_session_floor(small)
+        sessions = _combined_session_floor(small, exclusive)
         if sessions < floor or len(small) < 2:
             if not published:
                 return [], None
             small.append(published.pop(0))  # one already eligible row is enough to clear the floor
-            sessions = _combined_session_floor(small)
+            sessions = _combined_session_floor(small, exclusive)
         metrics = dict.fromkeys(small[0]["metrics"], 0)
         for row in small:
             for name, value in row["metrics"].items():
@@ -247,7 +364,7 @@ def collect(agg, week, release_id, floor=MIN_TOKENS, *, now=None):
             rows[day] = agg.get_cells(day, release_id)
     tables = {}
     for table, cells in _pool(rows).items():
-        published, combined = _disclose(cells, floor)
+        published, combined = _disclose(cells, floor, exclusive=table in AUDIENCE_TABLES)
         if published or combined:
             tables[table] = {"published": published, "combined": combined}
     return {"insights_version": 2, "week": week, "release_id": release_id, "floor": floor,
@@ -280,6 +397,12 @@ def _row_cells(kind, row):
         return [label, sessions, str(m["summaries"]), f"{hours:.1f}", rates]
     if kind == "errors":
         return [label, sessions, str(m["count"])]
+    if kind == "pilot":
+        def counts(*keys):
+            return " / ".join(str(m[k]) for k in keys)
+        return [label, sessions, str(m["ready"]), str(m["chosen"]), counts(*TAKEOFFS),
+                counts("airborne_30", "airborne_120"), counts("landed", "again"), counts("landed_120", "again_120"),
+                counts(*CRASHES), counts(*AFTER_CRASH)]
     return [label, sessions]
 
 
@@ -289,6 +412,9 @@ HEADERS = {
     "usage": ["{title}", "Session-days", "Activity summaries", "Active hours", "Takeoffs / landings / crashes"],
     "errors": ["{title}", "Session-days", "Occurrences"],
     "mix": ["{title}", "Session-days"],
+    "pilot": ["{title}", "Session-days", "Ready", "Chosen", "Takeoff <60 / 60–179 / ≥180 s",
+              "Airborne 30 / 120 s", "Landed / flew again", "Landed / flew again after 120 s",
+              "Crash ground / <30 s / later", "Reset / Home after crash"],
 }
 SECTIONS = [
     ("Flight frame cadence", list(FLIGHT_TABLES)),
@@ -325,8 +451,24 @@ def render(data):
                   "this report outside the operations repository.**"]
     lines += ["", "## Day coverage", "", "| UTC day | Cells | Receiver coverage |", "| --- | --- | --- |"]
     lines += [f"| {d['day']} | {d['status']} | {d.get('ingress_coverage', 'unknown')} |" for d in data["days"]]
-    for heading, tables in SECTIONS:
+    sections = SECTIONS
+    if PILOT_TABLES.keys() & data["tables"].keys():  # Preserve the body and digest of older reports.
+        sections = [*sections, ("Pilot experience", list(PILOT_TABLES))]
+    if AUDIENCE_TABLES.keys() & data["tables"].keys():
+        sections = [*sections, ("Audience", list(AUDIENCE_TABLES))]
+    for heading, tables in sections:
         lines += ["", f"## {heading}"]
+        if tables[0] in PILOT_TABLES:
+            lines += ["", "Schema 3 starts only. Ready counts the first stock fixed-wing runway activity in the first 10 minutes. "
+                      "Aircraft and input use that activity as their denominator. Takeoff time starts at consent. "
+                      "The 120 s landing and repeat counts require both airborne milestones on the first flight. "
+                      "Missing receipts or crossing a UTC receipt day can hide progress. No exit is inferred."]
+        if tables[0] in AUDIENCE_TABLES:
+            lines += ["", "Each table counts the first schema 3 start per token and UTC receipt day when it includes "
+                      "audience data. Country estimates use the connection IP at receipt and can reflect a VPN or proxy. "
+                      "An unavailable estimate counts as unknown. "
+                      "Combined rows sum mutually exclusive categories within a table. Do not add the tables together.",
+                      "", "[IP Geolocation by DB-IP](https://db-ip.com/) · Country Lite · CC BY 4.0"]
         for table in tables:
             kind, title = KINDS[table], TITLES[table]
             entry = data["tables"].get(table)

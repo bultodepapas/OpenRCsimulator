@@ -2274,7 +2274,7 @@
   },
   "source_sha256_normalized_text": {
     "app/assets/landscape/trees/catalog.json": "ad6a3f27b62fed496cdcd809ddf2b2559be94649af9ffed03f84ecfd1bf329bc",
-    "app/assets/landscape/vegetation/catalog.json": "49a81baa063d72ac074afaf9c27dfb918f1d3c12318790face9bd8addc55af57",
+    "app/assets/landscape/vegetation/catalog.json": "f8e0d4452e4b44b93a6e736880c18f73a0b7a4ce96f2831163505b06cfc02ffd",
     "app/assets/landscape/vegetation/impostors/bush_common_flowers_4view.json": "28e9a9a32da8dce203a9c3fb3f36648ad2b780e1a6189e375d0eb025b4ca18a2",
     "app/assets/landscape/vegetation/impostors/fern_1_4view.json": "55a875ac3c278dcf08f4c2d6f5df4f3ba1b399f0265f9f62d5f04cfd8ed729b5",
     "app/assets/landscape/vegetation/impostors/grass_common_short_4view.json": "a217d565f3f44f48eb06a67e5ed28f2ef3ad9cc99b64e8e0b6d64214d816e5a5",

@@ -107,6 +107,7 @@ func _first_launch_decline() -> void:
 	await ui.settle()
 	_check("Enter on the notice text neither grants nor declines", app.telemetry.state == "ask"
 		and app.screens.is_top("telemetry_consent"))
+	_check("no country question at admission", screen.find_child("TelemetryCountry", true, false) == null)
 	await ui.tap(KEY_ESCAPE)
 	await ui.settle()
 	_check("Esc declines and closes the notice", app.telemetry.state == "off" and app.telemetry.reason == "declined"
@@ -141,6 +142,7 @@ func _settings_switch_and_language() -> void:
 	settings._emit_presentation()
 	_check("a preview while off leaves the telemetry projection empty", app._telemetry_context().is_empty()
 		and app._telemetry_graphics_values.is_empty() and app._telemetry_graphics_revision == 0)
+	_check("no country field in Settings", settings.find_child("TelemetryCountry", true, false) == null)
 	toggle.button_pressed = true
 	await ui.settle()
 	_check("switching on enables and saves", app.telemetry.state == "on" and Store.load_choice(CONSENT).choice == "seen")
@@ -168,6 +170,7 @@ func _settings_switch_and_language() -> void:
 	await ui.settle()
 	_check("Spanish has a reviewed notice: on again", app.telemetry.state == "on"
 		and status.text == "La telemetría está activada durante esta ejecución. Lotes enviados en esta sesión: 0.", status.text)
+	_check("readmission uses Spanish", app.telemetry._pending[0].audience.ui_language == "es")
 	app.set_language("en")
 	toggle.button_pressed = false
 	await ui.settle()
@@ -247,12 +250,15 @@ func _enable_button_and_send() -> void:
 			for event: Dictionary in body.events:
 				names.append(event.name if event.name != "performance_window" else "%s/%s/%s" % [event.name, event.mode, event.phase])
 		_check("it carries the session start and Home cadence windows", body is Dictionary and names[0] == "session_started"
+			and not body.events[0].audience.has("country") and body.events[0].audience.ui_language == "en"
 			and names.has("performance_window/home/warmup") and names.has("performance_window/home/steady")
 			and body.build.release_id == "v0.0.0" and body.context.resolution_class == "1080p"
 			and body.context.graphics_profile == "current_default", str(names) + str(body.context if body is Dictionary else ""))
 	# A real flight through the staged loading screen, as the rendered game starts it: AppRoot names the stock
 	# aircraft, its simulated clock and the accepted fixed-wing classifier once the session runs.
 	app.flight_loading_enabled = true
+	app.set_aircraft("jensen-das-ugly-stik-60")
+	app.set_start_choice("runway")
 	app.home.fly_button.grab_focus()
 	await ui.tap(KEY_ENTER)
 	await ui.settle()
@@ -271,6 +277,8 @@ func _enable_button_and_send() -> void:
 	if not flying:
 		await ui.close_app(app)
 		return
+	_check("the first stock runway start carries the explicit Home choice",
+		in_flight.runway_start and app.telemetry.preview_text().contains('"chosen"'))
 	var session: Node = app.flight.session
 	var active_before: int = app.telemetry._activity.get("active_us", -1)
 	session.hold("telemetry-test")
@@ -312,6 +320,9 @@ func _enable_button_and_send() -> void:
 	await ui.wait_until(func() -> bool: return app.home != null and not app.home_build_pending, 20000)
 	for i: int in 5:
 		await process_frame
+	_check("a real model crash and committed restart reach the pending preview",
+		app.telemetry.preview_text().contains('"crash_ground"')
+		and app.telemetry.preview_text().contains('"reset_after_crash"'))
 	var summaries := []
 	for event: Dictionary in app.telemetry._pending:
 		if event.name == "activity_summary":

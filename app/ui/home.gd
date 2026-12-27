@@ -45,6 +45,7 @@ const ShowSmoke := preload("res://ui/home_smoke.gd") # SM-27
 
 ## The Fly button was pressed (emitted once: further presses are ignored while the flight starts).
 signal fly_requested
+signal online_requested
 signal imported_flight_requested(revision: String)
 ## Actual launch setup changed; repeated setters do not restart idle preparation.
 signal launch_setup_changed
@@ -158,6 +159,7 @@ var livery_preview_cache: Dictionary = {} # small UI textures for the current ai
 var _livery_preferences: Dictionary = {}
 
 var fly_button: Button
+var online_button: Button
 ## UI-39: the selected non-aircraft vehicle (a Roster activity id), "" while an aircraft is selected.
 var activity_id := ""
 ## The RC car Fly drives (the last car selected) and the blimp skin it flies (its "paint").
@@ -299,7 +301,7 @@ var _detail_technical_heading: Label
 var _detail_technical_label: Label
 
 
-func _init() -> void:
+func _init(online_available := false) -> void:
 	focus_fallback = _focus_launch_action
 	close_requested.connect(_on_back_requested)
 	name = "Home"
@@ -920,6 +922,13 @@ func _init() -> void:
 	utility_row.add_theme_constant_override("h_separation", 4)
 	utility_row.add_theme_constant_override("v_separation", 4)
 	_left_layout.add_child(utility_row)
+	if online_available:
+		online_button = _button("Online", "QuietButton")
+		online_button.name = "Online"
+		online_button.custom_minimum_size = Vector2(86, 34)
+		online_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		online_button.pressed.connect(func() -> void: online_requested.emit())
+		utility_row.add_child(online_button)
 	help_button = _button("Help", "QuietButton")
 	help_button.name = "Help"
 	help_button.custom_minimum_size.y = 34
@@ -1997,6 +2006,8 @@ func _link_entry_focus() -> void:
 
 func _utility_buttons() -> Array[Button]:
 	var buttons: Array[Button] = [help_button, quit_button]
+	if online_button != null:
+		buttons.push_front(online_button)
 	if controls_button.get_parent() == _utility_row:
 		buttons.push_front(controls_button)
 	return buttons
@@ -2252,6 +2263,9 @@ func set_activity(id: String) -> void:
 
 ## Shows the selected vehicle on the card, catalog and launch controls.
 func _refresh_selection() -> void:
+	if online_button:
+		online_button.disabled = not _airplane_selected()
+		online_button.tooltip_text = tr("Join the Club field with the stock Ugly Stik") if _airplane_selected() else tr("Select an airplane to join the Club field")
 	_refresh_statistics_summary()
 	for card: OptionCard in _extras:
 		card.show_aircraft(selected_id() if card == fireworks or _airplane_selected() else "")

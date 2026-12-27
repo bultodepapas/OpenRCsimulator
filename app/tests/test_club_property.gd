@@ -162,17 +162,26 @@ func _meadow(property: Dictionary) -> void:
 		and Meadow.distance(property.meadow, Vector2(500, 0)) < 0.0)
 	_check("the edge line lies on the edge", property.meadow.edge.all(func(line: PackedVector2Array) -> bool:
 		return Array(line).all(func(at: Vector2) -> bool: return absf(Meadow.distance(property.meadow, at)) < 2.6)))
+	# The solid middle keeps the turf below it from being shaded; only a narrow edge may blend.
+	var parts := Meadow.build(property.meadow, "low", null, null)
+	var mesh: ArrayMesh = (parts.get_node("Ground") as MeshInstance3D).mesh
+	_check("most of the meadow is drawn solid", mesh.surface_get_array_index_len(0) > mesh.surface_get_array_index_len(1)
+		and not "ALPHA" in (mesh.surface_get_material(0) as ShaderMaterial).shader.code
+		and "ALPHA" in (mesh.surface_get_material(1) as ShaderMaterial).shader.code,
+		[mesh.surface_get_array_index_len(0), mesh.surface_get_array_index_len(1)])
+	parts.free()
 
 
 static func _facing_down(mesh: ArrayMesh) -> int:
-	var arrays := mesh.surface_get_arrays(0)
-	var at: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-	var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
 	var wrong := 0
-	for i in range(0, indices.size(), 3):
-		# Godot's front faces are clockwise.
-		var normal := (at[indices[i + 2]] - at[indices[i]]).cross(at[indices[i + 1]] - at[indices[i]])
-		wrong += int(normal.y < -1.0e-6)
+	for surface in mesh.get_surface_count():
+		var arrays := mesh.surface_get_arrays(surface)
+		var at: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+		for i in range(0, indices.size(), 3):
+			# Godot's front faces are clockwise.
+			var normal := (at[indices[i + 2]] - at[indices[i]]).cross(at[indices[i + 1]] - at[indices[i]])
+			wrong += int(normal.y < -1.0e-6)
 	return wrong
 
 

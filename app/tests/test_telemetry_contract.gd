@@ -29,6 +29,7 @@ func _initialize() -> void:
 		_schema_parity(schema)
 		_golden(_integers(example))
 	_rejections()
+	_audience()
 	_releases()
 	_hardware()
 	_windows()
@@ -39,7 +40,7 @@ func _initialize() -> void:
 func _schema_parity(schema: Dictionary) -> void:
 	var properties: Dictionary = schema["properties"]
 	var build: Dictionary = properties["build"]["properties"]
-	# The receiver accepts v1 (older releases) and the current version; the client sends only the current one.
+	# The receiver accepts older releases. The client sends only the current version.
 	var versions: Array = properties["schema_version"]["enum"]
 	var current: Dictionary = schema["allOf"][0]
 	_check("schema and notice versions match", versions.max() == Contract.SCHEMA_VERSION
@@ -56,6 +57,10 @@ func _schema_parity(schema: Dictionary) -> void:
 	for key: String in Contract.CONTEXT_KEYS:
 		_check("context %s values match" % key, Array(context[key]["enum"]) == Array(Contract.CONTEXT_VALUES[key]))
 	var events: Array = properties["events"]["items"]["oneOf"]
+	var audience: Dictionary = events[0]["properties"]["audience"]["properties"]
+	_check("audience keys match", Array(audience.keys()) == Array(Contract.AUDIENCE_KEYS))
+	_check("language catalogues match", Array(audience["ui_language"]["enum"]) == Array(Contract.LANGUAGES)
+		and Array(audience["system_language"]["enum"]) == Array(Contract.LANGUAGES))
 	var performance: Dictionary = events[1]["properties"]
 	var activity: Dictionary = events[2]["properties"]
 	var vehicles: Array = performance["vehicle_id"]["enum"]
@@ -67,6 +72,11 @@ func _schema_parity(schema: Dictionary) -> void:
 	var accepted: Array = events[2]["allOf"][0]["else"]["properties"]["vehicle_id"]["enum"]
 	_check("fixed-wing classifier list matches", accepted == Array(Contract.FIXED_WING_VEHICLES))
 	_check("error categories match", Array(events[3]["properties"]["category"]["enum"]) == Array(Contract.ERROR_CATEGORIES))
+	var pilot: Dictionary = events[4]["properties"]
+	_check("pilot progress matches the closed schema", pilot["name"]["const"] == "pilot_progress"
+		and Array(pilot.keys()) == Array(Contract.PILOT_KEYS)
+		and Array(pilot["vehicle_id"]["enum"]) == Array(Contract.FIXED_WING_VEHICLES)
+		and Array(pilot["milestone"]["enum"]) == Array(Contract.PILOT_MILESTONES))
 	_check("modes, phases, outcomes match", Array(performance["mode"]["enum"]) == Array(Contract.MODES)
 		and Array(performance["phase"]["enum"]) == Array(Contract.PHASES) and Array(activity["outcome"]["enum"]) == Array(Contract.OUTCOMES))
 	# A new stock vehicle must reach the schema (and the receiver) before players can fly it with telemetry on.
@@ -94,6 +104,26 @@ func _golden(example: Dictionary) -> void:
 		"events": [event]}
 	_check("client-built batch encodes exactly like the generated example",
 		Contract.encode(batch) == Contract.encode(example), Contract.encode(batch).get_string_from_utf8())
+
+
+func _audience() -> void:
+	var batch := _valid()
+	var start: Dictionary = batch.events[0]
+	start.audience = {"ui_language": "es", "system_language": "en"}
+	_check("closed audience on a session start", Contract.check_batch(batch) == "")
+	for field: String in Contract.AUDIENCE_KEYS:
+		var missing := start.duplicate(true)
+		missing.audience.erase(field)
+		_check("rejects missing " + field, Contract.check_event(missing) != "")
+	for change: Dictionary in [{"country": "co"}, {"country": "unknown"}, {"country": null},
+			{"ui_language": "es_CO"}, {"system_language": "en-US"}, {"locale": "en_CA"}]:
+		var invalid := start.duplicate(true)
+		invalid.audience.merge(change, true)
+		_check("rejects invalid audience " + str(change), Contract.check_event(invalid) != "")
+	start.audience = {"ui_language": "other", "system_language": "unknown"}
+	_check("audience fallbacks", Contract.check_batch(batch) == "")
+	start.audience = null
+	_check("rejects null audience", Contract.check_batch(batch) != "")
 
 
 func _rejections() -> void:
@@ -124,6 +154,14 @@ func _rejections() -> void:
 		"refusal text as physics_backend": func(b: Dictionary) -> void:
 			b.events[2].physics_backend = "mirrored source differs: app/sim/simulation.gd",
 		"v1 batch from the client": func(b: Dictionary) -> void: b.schema_version = 1,
+		"v2 batch from the client": func(b: Dictionary) -> void:
+			b.schema_version = 2
+			b.notice_version = "2026-11-20",
+		"pilot event with raw time": func(b: Dictionary) -> void: b.events[4].time_s = 1,
+		"unknown milestone": func(b: Dictionary) -> void: b.events[4].milestone = "other",
+		"missing milestone": func(b: Dictionary) -> void: b.events[4].erase("milestone"),
+		"pilot event on a helicopter": func(b: Dictionary) -> void: b.events[4].vehicle_id = "xcell-60-research",
+		"pilot event on a custom model": func(b: Dictionary) -> void: b.events[4].vehicle_id = "custom",
 	}
 	for label: String in cases:
 		var candidate := base.duplicate(true)
@@ -248,7 +286,8 @@ func _valid() -> Dictionary:
 				"simulated_seconds": 590, "outcome": "returned_home", "complete_observation": true,
 				"classification": "accepted_fixed_wing", "takeoffs": 2, "landings": 1, "aircraft_crashes": 1,
 				"physics_backend": "native"},
-			Contract.error_count(4, "asset_load_failed", 2)]}
+			Contract.error_count(4, "asset_load_failed", 2),
+			{"name": "pilot_progress", "seq": 5, "vehicle_id": "p51d-mustang-120", "milestone": "ready"}]}
 
 
 func _seventeen_events(b: Dictionary) -> void:

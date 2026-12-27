@@ -50,6 +50,13 @@ if [[ "${GITHUB_REF:-}" == refs/tags/* ]]; then
   [[ "$VERSION" != *-dirty ]] || { echo "tagged release requires a clean working tree"; exit 1; }
   VERSION="$RELEASE_TAG"
 fi
+# Local builds and manual CI runs can also be at an exact tag. Never inherit a production
+# destination into them. Only the official release job may arm the export plugin.
+unset OPENRC_TELEMETRY_RELEASE_TAG
+if [[ "${GITHUB_ACTIONS:-}" != true || "${OPENRC_PUBLIC_RELEASE:-}" != true || "${GITHUB_EVENT_NAME:-}" != push \
+      || "${GITHUB_REPOSITORY:-}" != bultodepapas/OpenRCsimulator || "${GITHUB_REF:-}" != refs/tags/v* ]]; then
+  unset OPENRC_TELEMETRY_ENDPOINT OPENRC_TELEMETRY_OPERATOR OPENRC_TELEMETRY_CONTACT
+fi
 # TELEM-02: a build configured for telemetry must carry a configuration the game accepts (telemetry_release.gd
 # valid_endpoint/valid_text), and a tagged release must use a tag the client can offer telemetry from
 # (telemetry_contract.gd RELEASE_PATTERN). Otherwise it would ship with telemetry silently off. None set: off.
@@ -73,6 +80,7 @@ if (( TELEMETRY_SET > 0 )); then
     [[ ${#RELEASE_TAG} -le 32 && "$RELEASE_TAG" =~ ^v[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}(-(alpha|beta|rc)\.?[0-9]{1,3})?$ ]] \
       || { echo "telemetry: release tag $RELEASE_TAG cannot offer telemetry (use vX.Y.Z or vX.Y.Z-alpha/beta/rc.N, or unset the telemetry variables)" >&2; exit 1; }
   fi
+  export OPENRC_TELEMETRY_RELEASE_TAG="$RELEASE_TAG"
   echo "== telemetry: this build carries the receiving service configuration (${ENDPOINT_HOST})"
 fi
 NUMERIC="$(sed -n 's/\r$//; s/^config\/version="\(.*\)"$/\1/p' "$HERE/project.godot")"

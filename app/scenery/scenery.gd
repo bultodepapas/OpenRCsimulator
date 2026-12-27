@@ -68,6 +68,7 @@ const CLUB_BARK_LOD_ERROR_PX := 4.0
 const PROPERTY_TREES := {"near": ["PropertyTrees", 128.0], "outer": ["PropertyTreesOuter", 256.0]}
 const PROPERTY_BARK_LOD_ERROR_PX := {"low": 16.0, "balanced": 16.0, "high": 8.0}
 const LEAF_TINT_FLOOR := 0.5
+const LEAF_BASE := {"landscapelab_betula": Color(0.86, 0.791, 0.602), "landscapelab_fraxinus": Color(0.92, 0.66, 0.54)}
 static var _default_layout_geometry_ready: bool = false
 static var _default_layout_geometry: PackedByteArray = PackedByteArray()
 
@@ -949,14 +950,14 @@ static func _build_instance(context: _SceneryBuild, group: Dictionary, placement
 
 
 ## SC-26: no two hedgerow trees share a green. The leaf photo is multiplied by a shade and a slight turn towards
-## yellow or blue. The birch and ash photos are a pale blue-green, so they start lower and warmer.
+## yellow or blue. The birch and ash photos are a pale blue-green, so they start lower and warmer (LEAF_BASE).
 static func _leaf_tint(asset_id: String, seed: int) -> Color:
 	if asset_id == "maple_tree":
 		return Color.WHITE # its supplier's leaf colour is already dark
-	var pale := asset_id == "landscapelab_betula" or asset_id == "landscapelab_fraxinus"
-	var shade := lerpf(0.72, 1.0, Palette.hash01(seed, 834)) * (0.86 if pale else 1.0)
+	var base: Color = LEAF_BASE.get(asset_id, Color.WHITE)
+	var shade := lerpf(0.72, 1.0, Palette.hash01(seed, 834))
 	var warm := lerpf(-1.0, 1.0, Palette.hash01(seed, 835))
-	return Color(shade * (0.94 + 0.10 * warm), shade * (0.92 if pale else 1.0), shade * (0.90 - 0.14 * warm) * (0.70 if pale else 1.0))
+	return Color(base.r * shade * (0.94 + 0.10 * warm), base.g * shade, base.b * shade * (0.90 - 0.14 * warm))
 
 
 static func _build_wire(context: _SceneryBuild, group: Dictionary, i: int) -> void:

@@ -2,12 +2,11 @@
 
 Runs on the receiver host with the deployed service package importable (current directory
 `services/telemetry`, the service venv and the service's OPENRC_TELEMETRY_* environment). It uses only the
-package's public read paths: `status_report`, `AggStore.ingest_counts`, `AggStore.day_statuses` and
-`insights.collect`, so every insight cell has passed the same per-cell disclosure floor as the weekly operator
-report. No session or batch identifier, raw body or address is read or printed. It refuses to run unless both
+receiver's read paths and the weekly insights reducer. Monthly vehicle cells are pooled and disclosed
+inside the receiver. No session or batch identifier, raw body or address is read or printed. It refuses to run unless both
 databases already exist, so a wrong data directory never creates empty stores.
 
-    python snapshot.py [--days 30] [--weeks 4] [--floor 20]
+    python snapshot.py [--days 30] [--weeks 4] [--floor 22]
 
 `tools/telemetry/dashboard.py fetch` pipes this file to the receiver over SSH.
 """
@@ -28,6 +27,8 @@ from openrc_telemetry.contract import ContractError
 from openrc_telemetry.storage import AggStore, RawStore, StorageUnavailable
 
 SNAPSHOT_VERSION = 2
+DEFAULT_FLOOR = 22
+MIN_FLOOR = max(12, insights.PRIVATE_MIN_FLOOR)
 RELEASE_KEY_RE = re.compile(r"^v(\d+)\.(\d+)\.(\d+)(?:-(alpha|beta|rc)\.?(\d+))?$")
 PRE_RANK = {"alpha": 0, "beta": 1, "rc": 2}
 ROLLUP_TABLES = {"gpu", "vehicle", "cells"}
@@ -57,7 +58,81 @@ def _rollup_state(tables_by_release, expected):
     return None
 
 
-def collect(config, now, days=30, weeks=4, floor=20):
+def _fleet_series(release):
+    # v4.0.x preceded v0.5.0. The corrected crash and activity rules first shipped in v0.3.4.
+    major, minor, patch, rank, _, _ = release_key(release)
+    if rank != 9:
+        return None
+    if major == 0 and (minor == 2 or (minor == 3 and patch < 4)):
+        return "legacy"
+    if (major == 0 and 3 <= minor <= 7) or (major, minor) == (4, 0):
+        return "current"
+    return None
+
+
+def _fleet_tables(rows, floor):
+    """Keep (date, release) distinct for metrics, but never sum overlapping token counts."""
+    if type(floor) is not int or floor < MIN_FLOOR:
+        raise ContractError("cohort_floor")
+    tables = {}
+    for table, cells in insights._pool(rows).items():
+        for dims, cell in cells.items():
+            if len(dims) != 1:
+                raise ContractError("insight_cell")
+            daily = {}
+            for (day, _release), count in cell["sessions_by_day"].items():
+                daily[day] = max(daily.get(day, 0), count)
+            cell["sessions_by_day"] = daily
+            cell["sessions"] = sum(daily.values())
+        published, combined = insights._disclose(cells, floor)
+        if published or combined:
+            for row in published + ([combined] if combined else []):
+                row["sessions_lower_bound"] = True
+            tables[table] = {"published": published, "combined": combined}
+    return tables
+
+
+def fleet_months(agg, today, commits, floor, read_coverage):
+    """Two calendar months, independent of the weekly and ingest selectors."""
+    current = today.replace(day=1)
+    previous = (current - timedelta(days=1)).replace(day=1)
+    reports = []
+    for start, end in ((current, today), (previous, current)):
+        groups = {}
+        rolled = verified = 0
+        elapsed = (end - start).days
+        for offset in range(elapsed):
+            day = (start + timedelta(days=offset)).isoformat()
+            statuses = agg.day_statuses(day)
+            by_release = {}
+            for key in statuses:
+                release, table = key.split("/", 1)
+                by_release.setdefault(release, set()).add(table)
+            if _rollup_state(by_release, commits.get(day)) != "complete":
+                continue
+            rolled += 1
+            verified += read_coverage(day) == "verified"
+            for release in by_release:
+                series = _fleet_series(release)
+                if series and statuses[release + "/cells"] == "ready":
+                    groups.setdefault(series, {})[day, release] = [
+                        row for row in agg.get_cells(day, release) if row[0] in ("usage_vehicle", "flight_vehicle")]
+        for series in ("current", "legacy"):
+            if series not in groups:
+                continue
+            report = {"month": start.isoformat()[:7], "series": series, "provisional": start == current,
+                      "elapsed_days": elapsed, "rolled_days": rolled, "verified_days": verified, "floor": floor}
+            try:
+                report["tables"] = _fleet_tables(groups[series], floor)
+            except ContractError:
+                report["error"] = "Invalid vehicle aggregate"
+            reports.append(report)
+    return reports
+
+
+def collect(config, now, days=30, weeks=4, floor=DEFAULT_FLOOR):
+    if type(floor) is not int or floor < MIN_FLOOR:
+        raise ContractError("cohort_floor")
     for path in (config.raw_path, config.aggregates_path):
         if not path.is_file():
             raise FileNotFoundError(f"receiver database not found: {path} (check OPENRC_TELEMETRY_* paths)")
@@ -107,6 +182,7 @@ def collect(config, now, days=30, weeks=4, floor=20):
             "snapshot_version": SNAPSHOT_VERSION, "generated_unix": int(now), "days": days, "weeks": weeks,
             "floor": floor, "status": status_report_data, "ingest": ingest, "coverage": coverage,
             "rollup_days": rollup_days, "releases_with_cells": ordered, "insights": reports,
+            "fleet_months": fleet_months(agg, today, commits, floor, read_coverage),
         }
 
 
@@ -114,10 +190,11 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--days", type=int, default=30, help="ingest and coverage history in UTC days (1-180)")
     parser.add_argument("--weeks", type=int, default=4, help="recent ISO weeks of insights (1-25)")
-    parser.add_argument("--floor", type=int, default=20, help="insight cell floor (>= 10, as the insights command)")
+    parser.add_argument("--floor", type=int, default=DEFAULT_FLOOR,
+                        help=f"session-days per cell (minimum {MIN_FLOOR}, default {DEFAULT_FLOOR})")
     args = parser.parse_args(argv)
-    if not 1 <= args.days <= 180 or not 1 <= args.weeks <= 25 or args.floor < insights.PRIVATE_MIN_FLOOR:
-        parser.error(f"--days must be 1-180, --weeks 1-25 and --floor >= {insights.PRIVATE_MIN_FLOOR}")
+    if not 1 <= args.days <= 180 or not 1 <= args.weeks <= 25 or args.floor < MIN_FLOOR:
+        parser.error(f"--days must be 1-180, --weeks 1-25 and --floor >= {MIN_FLOOR}")
     try:
         result = collect(Config.from_env(), time.time(), args.days, args.weeks, args.floor)
     except FileNotFoundError as error:

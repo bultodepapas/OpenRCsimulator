@@ -10,6 +10,7 @@
 extends Node
 
 const Contract := preload("res://telemetry/telemetry_contract.gd")
+const Pilot := preload("res://telemetry/telemetry_pilot.gd")
 const Policy := preload("res://telemetry/telemetry_policy.gd")
 const ConsentStore := preload("res://telemetry/telemetry_consent_store.gd")
 const Hardware := preload("res://telemetry/telemetry_hardware.gd")
@@ -23,6 +24,7 @@ signal state_changed
 const WARMUP_US := 10000000
 const SEAL_INTERVAL_US := 60000000
 const SESSION_MAX_US := 14400000000 # four hours
+const PILOT_WINDOW_US := 600000000 # Notice limits observation to ten minutes even if queue retention grows.
 ## TELEM-19: a running activity is summarized every 5 minutes, so quitting from a flight (nothing is flushed at exit)
 ## loses only its last slice and unsealed events (about 6 minutes at most) instead of the whole flight.
 const ACTIVITY_SLICE_US := 300000000
@@ -40,6 +42,7 @@ var locale := "en"
 var context_provider := Callable()
 ## Injected clocks for tests.
 var clock_usec: Callable = func() -> int: return Time.get_ticks_usec()
+var system_language: Callable = func() -> String: return OS.get_locale_language()
 var frames_drawn: Callable = func() -> int: return Engine.get_frames_drawn()
 var utc_day: Callable = func() -> int: return floori(Time.get_unix_time_from_system() / 86400.0)
 ## Hardware facts override for tests ({} reads the engine).
@@ -75,6 +78,7 @@ var _window_vehicle := ""
 var _warmup_left_us := 0
 var _last_usec := -1
 var _last_drawn := 0
+var _pilot: Pilot
 var _activity: Dictionary = {}
 var _last_crash_generation := ""
 var _last_crash_sequence := -1
@@ -166,6 +170,16 @@ func note_error(category: String) -> void:
 	_errors[category] = mini(int(_errors.get(category, 0)) + 1, Contract.ERROR_MAX_COUNT)
 
 
+## An explicit selection on Home. Remember only a stock ID after the current grant.
+func note_aircraft_choice(vehicle: String) -> void:
+	if state == Policy.ON and _pilot != null:
+		var now := int(clock_usec.call())
+		_rotate_if_due(now)
+		_expire_unsealed(now)
+		if _pilot != null:
+			_pilot.choose(vehicle)
+
+
 ## Accepted fixed-wing classifier output (statistics service flight_events_accepted).
 func note_flight_events(events: Array) -> void:
 	if state != Policy.ON:
@@ -173,7 +187,7 @@ func note_flight_events(events: Array) -> void:
 	var now := int(clock_usec.call())
 	_rotate_if_due(now)
 	_expire_unsealed(now)
-	if _activity.is_empty():
+	if _activity.is_empty() or _pilot != null:
 		_refresh_activity(now)
 	if _activity.is_empty() or _activity.classification != "accepted_fixed_wing":
 		return
@@ -192,6 +206,8 @@ func note_flight_events(events: Array) -> void:
 				continue
 			_last_crash_generation = detector_generation
 			_last_crash_sequence = sequence
+		if _pilot != null:
+			_pilot.accepted(event, now)
 		var key := "takeoffs" if kind == "TAKEOFF" else "landings" if kind == "LANDING_SUCCESS" else \
 			"aircraft_crashes" if kind == "CRASH" else ""
 		if key != "":
@@ -265,12 +281,22 @@ func _facts_with(next_choice: String, notice: String) -> Dictionary:
 	return out
 
 
+## No region, script, locale suffix or free text leaves this boundary.
+static func _language(code: String) -> String:
+	var language := code.to_lower().get_slice("_", 0).get_slice("-", 0)
+	if language in ["", "c", "posix", "und"]:
+		return "unknown"
+	return language if language in Contract.LANGUAGES else "other"
+
+
 func _start() -> void:
 	generation += 1
 	_hardware = {}
 	var now := int(clock_usec.call())
 	_new_session(now, int(utc_day.call()))
-	_append({"name": "session_started"}, now)
+	_pilot = Pilot.new(now, _append)
+	_append({"name": "session_started", "audience": {
+		"ui_language": _language(locale), "system_language": _language(system_language.call())}}, now)
 
 
 ## Close the gate's consequences: no request, no queued byte, no window, activity or token survives.
@@ -293,6 +319,7 @@ func _clear_pending() -> void:
 
 
 func _discard_unsealed() -> void:
+	_pilot = null
 	_clear_pending()
 	_window = null
 	_window_origin = -1
@@ -308,6 +335,9 @@ func _discard_unsealed() -> void:
 
 func _expire_unsealed(now: int) -> void:
 	var cutoff := now - Queue.TTL_USEC
+	if _pilot != null and (_pilot.stage == Pilot.Stage.DONE \
+			or now - _session_start_usec >= mini(PILOT_WINDOW_US, Queue.TTL_USEC)):
+		_pilot = null
 	var before := _pending.size()
 	for index: int in range(before - 1, -1, -1):
 		if _pending_origins[index] <= cutoff:
@@ -446,6 +476,13 @@ func _close_window(now: int, complete: bool, phase := "") -> void:
 
 
 func _track_activity(ctx: Dictionary, mode: String, vehicle: String, now: int, active: bool) -> bool:
+	var restarted := _update_summary(ctx, mode, vehicle, now, active)
+	if _pilot != null:
+		_pilot.observe(ctx, _activity, now, restarted)
+	return restarted
+
+
+func _update_summary(ctx: Dictionary, mode: String, vehicle: String, now: int, active: bool) -> bool:
 	var key := (mode + "|" + vehicle) if active else ""
 	var simulated := float(ctx.get("simulated_seconds", -1.0))
 	var activity_id := int(ctx.get("activity_id", 0))

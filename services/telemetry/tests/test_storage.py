@@ -54,6 +54,54 @@ class RawStoreTests(unittest.TestCase):
         put(self.store, 1, NOW + 40 * 3600)
         self.assertEqual(self.store.oldest_receipt(), NOW)
 
+    def test_country_keeps_original_bytes_and_first_receipt_and_expires_with_batch(self):
+        event = {"name": "session_started", "seq": 1, "audience": {"ui_language": "es", "system_language": "en"}}
+        body = encode({**batch(1, batch_id=1, events=[event]), "schema_version": 3, "notice_version": "2026-12-27"})
+        digest = hashlib.sha256(body).hexdigest()
+        args = (hex32(1), digest, hex32(1), [1], body)
+        self.assertEqual(self.store.ingest(*args, NOW, country="co"), "accepted")
+        self.assertEqual(self.store.ingest(*args, NOW + DAY, country="us"), "duplicate")
+        self.assertEqual(self.store.ingest(hex32(2), "d", hex32(1), [1], b"other", NOW, country="jp"), "conflict")
+        with self.store.connection() as conn:
+            self.assertEqual(conn.execute("SELECT batch_id, country FROM batch_country").fetchall(), [(hex32(1), "co")])
+            self.assertEqual(conn.execute("SELECT body, body_sha256, receipt_unix FROM batches").fetchall(),
+                             [(body, digest, NOW)])
+        self.assertEqual(self.store.purge(NOW + 2 * DAY)["deleted_batches"], 1)
+        with self.store.connection() as conn:
+            self.assertEqual(conn.execute("SELECT count(*) FROM batch_country").fetchone()[0], 0)
+        self.assertEqual(self.store.ingest(*args, NOW + 2 * DAY, country="us"), "accepted")
+        self.assertEqual(list(self.store.iter_day_with_country(utc_day(NOW + 2 * DAY)))[0][2], "us")
+
+    def test_sparse_country_codes_are_validated_and_paged_in_receipt_order(self):
+        countries = ["fr", "CO", None, "zz", "192.0.2.1", [], "unknown", "ar"]
+        for i, country in enumerate(countries):
+            self.store.ingest(hex32(i), "d", hex32(i), [1], bytes([i]), NOW, country=country)
+        self.assertEqual(self.store.ingest(hex32(1), "d", hex32(1), [1], bytes([1]), NOW, country="co"), "duplicate")
+        day = utc_day(NOW)
+        expected = [(day, bytes([i]), code) for i, code in enumerate(["fr"] + ["unknown"] * 6 + ["ar"])]
+        for page in (1, 2, 3, 8, 256):
+            self.assertEqual(list(self.store.iter_day_with_country(day, page)), expected)
+        with self.store.connection() as conn:
+            self.assertEqual(conn.execute("SELECT count(*) FROM batch_country").fetchone()[0], 2)
+            self.assertNotIn("192.0.2.1", "\n".join(conn.iterdump()))
+
+    def test_read_only_legacy_country_fallback_and_writable_upgrade(self):
+        put(self.store, 1, NOW)
+        expected = [(day, body, "unknown") for day, body in self.store.iter_day(utc_day(NOW))]
+        with self.store.connection() as conn:
+            conn.execute("DROP TABLE batch_country")
+        self.store.close()
+        reader = RawStore(self.store.path, read_only=True)
+        try:
+            self.assertEqual(list(reader.iter_day_with_country(utc_day(NOW))), expected)
+            with reader.connection() as conn:
+                self.assertIsNone(conn.execute("SELECT 1 FROM sqlite_master WHERE name='batch_country'").fetchone())
+        finally:
+            reader.close()
+        self.assertEqual(list(self.store.iter_day_with_country(utc_day(NOW))), expected)
+        with self.store.connection() as conn:
+            self.assertEqual(conn.execute("SELECT count(*) FROM batch_country").fetchone()[0], 0)
+
     def test_purge_boundary_is_exactly_48_hours(self):
         put(self.store, 1, NOW)                       # age exactly 48 h at purge time
         put(self.store, 2, NOW + 1)                   # age 47 h 59 m 59 s

@@ -152,9 +152,38 @@ class FramePacingTests(unittest.TestCase):
         data = result["frame_pacing"]
         self.assertEqual(result["phases"][0]["frame_ms"]["max"], 150)
         self.assertEqual(data["transitions"][0]["ms"], 150)
+        transition = data["pilot_transition"]
+        self.assertEqual(transition["after_start_ms"], 10)
+        self.assertEqual(transition["ticks"], 3)
+        self.assertEqual(transition["parts_ms"]["physics"], 3)
+        self.assertEqual(transition["parts_ms"]["render"], 147)
+        self.assertEqual(pacing.compact(data)["pilot_transition"], transition)
+        self.assertIn("PILOT IN 150.00 ms", brief.render(brief.summarize(result)))
+        self.assertIn("10.00 ms after phase start", pacing.section(data))
         self.assertEqual(data["active"]["max_ms"], 10)
         self.assertEqual(data["active"]["episodes"], 0)
         self.assertEqual(data["phases"][0]["timeline"][0], [1, 10])
+
+    def test_only_pilot_transitions_qualify_even_without_a_partition(self):
+        phases = [dict(index=i, requested=True, name=name, status="complete",
+                       start_usec=1000000, end_usec=1020000,
+                       pacing=dict(first_end_usec=1010000, last_end_usec=1020000))
+                  for i, name in enumerate(("loading", "recover", "roll"))]
+        collector = pacing.Collector(phases)
+        for i, wall in enumerate((200000, 53000, 22000)):
+            collector.add(i, 2*i, wall, 1010000, {}, 0)
+            collector.add(i, 2*i+1, 10000, 1020000, {}, 0)
+            collector.before_sort(i, [wall, 10000])
+            collector.samples[i].sort()
+        data = collector.summary(dict(data="valid", rendered=True, phases=phases))
+        self.assertEqual(data["pilot_transition"]["phase"], "recover")
+        self.assertNotIn("parts_ms", data["pilot_transition"])
+        self.assertNotIn("physics", next(pacing.lines(data)))
+        self.assertEqual(data["active"]["frames"], 2)
+        self.assertEqual(data["active"]["stall_frames"], 0)
+        data["pilot_transition"] = data["transitions"][-1]
+        self.assertFalse(any("PILOT IN" in line for line in pacing.lines(data)))
+        self.assertTrue(any("PILOT IN" in line for line in pacing.lines(data, detailed=True)))
 
     def test_startup_peak_remains_visible_in_brief(self):
         synthetic_case(self.run, [10000]*10 + [80000])

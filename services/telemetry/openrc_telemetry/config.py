@@ -80,6 +80,7 @@ class Config:
     # promise does not depend on an external timer.
     purge_interval_s: int = 300
     trust_proxy: bool = False
+    country_db: Path | None = None
     client_burst: float = 20.0
     client_refill_per_s: float = 10 / 60
     global_burst: float = 200.0
@@ -121,6 +122,7 @@ class Config:
             suspend_all=env.get("OPENRC_TELEMETRY_SUSPEND_ALL") == "1",
             purge_interval_s=interval,
             trust_proxy=env.get("OPENRC_TELEMETRY_TRUST_PROXY") == "1",
+            country_db=Path(env["OPENRC_TELEMETRY_COUNTRY_DB"]) if env.get("OPENRC_TELEMETRY_COUNTRY_DB") else None,
             client_burst=_float(env, "OPENRC_TELEMETRY_CLIENT_BURST", defaults.client_burst, 1),
             client_refill_per_s=_float(env, "OPENRC_TELEMETRY_CLIENT_REFILL_PER_S", defaults.client_refill_per_s),
             global_burst=_float(env, "OPENRC_TELEMETRY_GLOBAL_BURST", defaults.global_burst, 1),

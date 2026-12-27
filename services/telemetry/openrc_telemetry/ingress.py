@@ -22,6 +22,7 @@ from . import report as report_mod
 from .config import Config, ReleasePatterns
 from .contract import MAX_BODY, ContractError, body_digest, http_status, load_contracts
 from .counters import CounterCoverage, IngestCounters
+from .country import estimate_country, open_country_db
 from .limits import RateLimiter
 from .preflight import receiver_compatibility
 from .storage import AggStore, RawStore, StorageUnavailable
@@ -41,14 +42,16 @@ def error(status, headers=None):
 
 
 def client_address(request, trust_proxy):
-    """Peer address; with a trusted proxy, the right-most X-Forwarded-For entry it appended."""
+    """Use only the trusted proxy's appended address. Never map the proxy itself on a missing value."""
     if trust_proxy:
-        forwarded = request.headers.get("x-forwarded-for", "")
-        candidate = forwarded.rsplit(",", 1)[-1].strip()
+        forwarded = request.headers.getlist("x-forwarded-for")
+        if len(forwarded) != 1:
+            return "unknown"
+        candidate = forwarded[0].rsplit(",", 1)[-1].strip()
         try:
             return str(ipaddress.ip_address(candidate))
         except ValueError:
-            pass
+            return "unknown"
     return request.client.host if request.client else "unknown"
 
 
@@ -77,11 +80,12 @@ def create_app(config=None, *, clock=time.time, monotonic=time.monotonic, limite
     releases = ReleasePatterns(config.releases)
     suspended = ReleasePatterns(config.suspended_releases)
     token_digest = sha256(config.report_token.encode("utf-8")).digest() if config.report_token else None
+    country_db = open_country_db(config.country_db)
 
     def count(category):
         counters.add(category, clock())
 
-    def store(body):
+    def store(body, address):
         """Validate then commit in one transaction; returns the HTTP status."""
         if config.suspend_all:
             count("suspended_all")
@@ -97,9 +101,13 @@ def create_app(config=None, *, clock=time.time, monotonic=time.monotonic, limite
             count("suspended_release")
             return 410  # a valid batch from a release the operator suspended is never stored
         seqs = [event["seq"] for event in payload["events"]]
+        country = "unknown"
+        if payload["schema_version"] == 3 and any(
+                event["name"] == "session_started" and "audience" in event for event in payload["events"]):
+            country = estimate_country(country_db, address)
         try:
             outcome = raw.ingest(payload["batch_id"], body_digest(body), payload["session_id"], seqs, body,
-                                 clock())
+                                 clock(), country=country)
         except StorageUnavailable:
             log.warning("ingest status=503 category=storage_unavailable")
             count("storage_unavailable")
@@ -112,7 +120,8 @@ def create_app(config=None, *, clock=time.time, monotonic=time.monotonic, limite
         if "x-forwarded-for" in request.headers:
             # Tells the operator whether the front proxy forwards client addresses (TRUST_PROXY decision).
             count("forwarded_for_present")
-        wait = limiter.check(client_address(request, config.trust_proxy))
+        address = client_address(request, config.trust_proxy)
+        wait = limiter.check(address)
         if wait:
             count("rate_limited")
             return error(429, {"Retry-After": str(wait)})
@@ -141,7 +150,7 @@ def create_app(config=None, *, clock=time.time, monotonic=time.monotonic, limite
         except TimeoutError:
             count("body_timeout")
             return error(408, {"Connection": "close"})
-        status = await run_in_threadpool(store, bytes(body))
+        status = await run_in_threadpool(store, bytes(body), address)
         if status == 202:
             return Response(status_code=202)
         return error(status)
@@ -239,6 +248,8 @@ def create_app(config=None, *, clock=time.time, monotonic=time.monotonic, limite
             stop.set()
             await asyncio.gather(*tasks)
             await checkpoint()  # Includes accepted requests whose response was sent just before shutdown.
+            if country_db is not None:
+                country_db.close()
 
     app = Starlette(
         lifespan=lifespan,
