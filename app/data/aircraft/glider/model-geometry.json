@@ -1,12 +1,12 @@
 {
   "source_sha256": {
-    "build.py": "f7e744e66ff557084a744b82811071dcbc224961191e0810ced57bbc692ddafe",
+    "build.py": "f2b1bfe655fcf55db21a3791f2265b9e201cd26d2c3e9075de04b49aa6991951",
     "geometry.json": "485827aded6602eedb169d2f0b05024b39c0917a7ce34a1fd617006753460332",
     "verify.py": "fe83028a6f12383f4e1ebe023ecf22617b41f1abeb76071e0c061605439ba450"
   },
-  "sha256": "22f6be8732a2b2aedb6cc2b16165d81629032732be08ace0d0d3360054131ce9",
+  "sha256": "800c769cd7a062a3b6e4faf544c09de9e79250c7c26902074e292f5fdcb24e5c",
   "blender": "5.2.6 LTS",
-  "bytes": 629476,
+  "bytes": 635152,
   "triangles": 14224,
   "primitives": 17,
   "span_m": 1.8,

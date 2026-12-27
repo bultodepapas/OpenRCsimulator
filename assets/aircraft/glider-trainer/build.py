@@ -22,14 +22,40 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 collection = bpy.data.collections.new("EXPORT_aircraft")
 bpy.context.scene.collection.children.link(collection)
 
-# Linear colours for the swept upper bands, dark underside and contrasting tip bars.
-IVORY = (.95, .95, .90, 1)
-PAPAYA = (1, .15, .008, 1)
-INK = (.009, .028, .074, 1)
-AQUA = (.016, .60, .68, 1)
-GLASS = (.006, .032, .058, 1)
+# Solar 18. All swatches are opaque linear RGB. Gradients are sampled in
+# aircraft space at the mesh corners before the moving parts enter hinge space.
+IVORY = (.98, .99, 1, 1)
+INK = (.004, .010, .035, 1)
+COBALT = (.003, .075, .53, 1)
+SKY = (.003, .34, .89, 1)
+GOLD = (1, .56, .001, 1)
+PAPAYA = (1, .125, .003, 1)
+VERMILION = (.94, .019, .003, 1)
 ALLOY = (.42, .53, .59, 1)
 GRAPHITE = (.023, .043, .056, 1)
+
+
+def blend(a, b, t):
+    t = min(1, max(0, t))
+    return tuple(x + (y-x)*t for x, y in zip(a, b))
+
+
+def sunlight(p):
+    # Yellow at the leading edge through orange to a vermilion trailing edge.
+    u = abs(p.x)/(W["span"]/2)
+    chord = W["root_chord"]*(1-u) + W["tip_chord"]*u
+    depth = (-p.y-W["tip_le"]*u)/chord
+    if depth < .30:
+        return blend(GOLD, PAPAYA, depth/.30)
+    return blend(PAPAYA, VERMILION, (depth-.30)/.70)
+
+
+def ocean(p):
+    return blend(COBALT, INK, (-p.y-.035)/.15)
+
+
+def glass(p):
+    return blend((.003, .009, .022, 1), (.006, .085, .15, 1), (p.z-.005)/.039)
 
 
 def appearance(name, roughness):
@@ -44,8 +70,8 @@ def appearance(name, roughness):
     return material
 
 
-foam = appearance("Satin", .39)
-glazing = appearance("Smoked", .16)
+foam = appearance("Satin", .31)
+glazing = appearance("Smoked", .12)
 
 
 def xyz(aft, right, up):
@@ -77,11 +103,12 @@ def hinge(role, section, pivot, axis, travel):
 
 
 def loft(name, section, rings, paint, parent=None, material=foam):
-    """Join equally sampled rings with hard caps. Paint is per face and needs no maps."""
+    """Join equally sampled rings with hard caps. Faces accept a flat colour or a gradient."""
     parent = parent or root
     n = len(rings[0])
     inv = parent.matrix_world.inverted()
-    verts = [inv @ v for ring in rings for v in ring]
+    points = [v for ring in rings for v in ring]
+    verts = [inv @ v for v in points]
     faces, colours = [], []
     for i in range(len(rings) - 1):
         for j in range(n):
@@ -98,7 +125,8 @@ def loft(name, section, rings, paint, parent=None, material=foam):
     for face, colour in zip(mesh.polygons, colours):
         face.use_smooth = len(face.vertices) == 4
         for loop in face.loop_indices:
-            attr.data[loop].color = colour
+            point = points[mesh.loops[loop].vertex_index]
+            attr.data[loop].color = colour(point) if callable(colour) else colour
     bm = bmesh.new()
     bm.from_mesh(mesh)
     bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
@@ -167,6 +195,20 @@ def servo(section, panel, blade, center):
 
 def fuselage():
     r = G["width"]/2
+
+    def fuselage_paint(i, j):
+        if i < 5:
+            return lambda p: blend(VERMILION, GOLD, (p.z+.055)/.054)
+        if i == 5 or 23 <= j <= 36:
+            return INK
+        if j in (22, 37):
+            return GOLD
+        if j in (21, 38):
+            return PAPAYA
+        if j in (0, 19, 20, 39):
+            return ocean
+        return IVORY
+
     # Longitudinal stations (aft, centre height, half width, half height).
     oval("Pod_and_boom", "core", [
         (G["nose_x"], -.028, .001, .001), (-.298, -.028, .008, .008),
@@ -180,8 +222,7 @@ def fuselage():
         (.43, -.016, .015, .019), (.59, -.008, .010, .012),
         (.685, .000, .010, .013), (.750, .001, .011, .012),
         (.77, .001, .009, .013), (.785, .003, .005, .006)],
-        lambda i, j: PAPAYA if i < 5 else INK if i == 5 or 22 <= j < 38
-        else AQUA if j in (21, 38) else IVORY)
+        fuselage_paint)
     # The rolled sill sits inside the pod. The crown fades into the wing saddle.
     oval("Cockpit", "canopy", [
         (-.235, -.005, .006, .006), (-.231, -.005, .011, .009),
@@ -192,14 +233,14 @@ def fuselage():
         (-.007, .003, .026, .029), (-.003, .004, .024, .027),
         (.007, .006, .019, .023), (.015, .010, .010, .015)],
         lambda i, j: GRAPHITE if i in (0, 1, 10, 11, 12) or j in (0, 19)
-        else ALLOY if j in (1, 18) else GLASS, glazing)
+        else ALLOY if j in (1, 18) else glass, glazing)
     saddle = oval("Wing_saddle", "core", [
         (-.031, -.007, .024, .021), (-.012, -.005, .034, .029),
         (.008, -.005, .046, .035), (.035, -.005, .054, .035),
         (.086, -.005, .056, .033), (.155, -.006, .052, .030),
         (.212, -.010, .047, .028), (.235, -.014, .041, .027),
         (.26, -.016, .033, .023), (.302, -.019, .021, .019)],
-        lambda i, j: IVORY, steps=32)
+        lambda i, j: GOLD if j in (6, 9) else ocean if j in (7, 8) else IVORY, steps=32)
     attach(saddle, fastener("core", .035, 0, .0304, .005, 1),
            fastener("core", .155, 0, .0244, .005, 1))
     _, b, z = G["supports"]["front_right"]
@@ -283,25 +324,32 @@ def wing(side, sign):
         def paint(i, j):
             if j >= len(samples):
                 return bottom[i]
-            if numbered and 1 <= i <= 6 and 10 <= j < 15:
-                return INK if digits[j-10][-i] == "1" else IVORY
+            if numbered and i <= 7 and 9 <= j <= 15:
+                if 1 <= i <= 6 and 10 <= j < 15 and digits[j-10][-i] == "1":
+                    return IVORY
+                return ocean
+            # The starboard flag follows the sweep through the aileron.
+            if side == "right" and not full and 5 <= i <= 7:
+                row = (6 if j < 3 else 7) if moving else sum(j >= k for k in (6, 8, 10, 12, 14))
+                return IVORY if (i+row) % 2 else INK
             if not moving and j < 4:
-                return PAPAYA
+                return GOLD
             if not moving and j == 4:
-                return INK
+                return PAPAYA
             return top[i]
         return loft(name, section, rings, paint, joint if moving else root)
 
-    panel("Inner_" + side, inner, [IVORY, INK, IVORY, AQUA, IVORY, IVORY, IVORY],
-          [INK, INK, INK, INK, INK, IVORY, INK], full=True)
-    top = [IVORY, AQUA, IVORY, INK, IVORY, INK, INK, IVORY, PAPAYA, IVORY, PAPAYA]
-    bottom = [INK, INK, INK, INK, IVORY, INK, INK, INK, INK, IVORY, PAPAYA]
+    panel("Inner_" + side, inner, [IVORY, ocean, IVORY, sunlight, IVORY, IVORY, IVORY],
+          [INK, INK, INK, GOLD, GOLD, GOLD, INK], full=True)
+    top = [IVORY, sunlight, IVORY, ocean, ocean, IVORY, SKY, IVORY, sunlight, INK, sunlight]
+    bottom = [INK, IVORY, IVORY, IVORY, INK, INK, INK, INK, GOLD, INK, INK]
     fixed = panel("Outer_" + side, outer, top, bottom)
     ends = [(a+.001, a+.001)] + outer[1:-1] + [(b-.001, b-.001)]
     blade = panel(role, ends, top, bottom, moving=True)
     servo(section, fixed, blade, pivot(.470))
 
     # Roll the trailing corner around the prescribed outer leading-edge point.
+    tip_samples = FORE + (split, .84, .92, .98, 1)
     tips = []
     for y, fraction in [(b, 1), (.872, .982), (.882, .925), (.890, .823),
                         (.896, .665), (.899, .455), (span, .21)]:
@@ -313,8 +361,8 @@ def wing(side, sign):
         def cap(u, face):
             return xyz(x+c*u, r, z+profile(u, c, W["thickness_ratio"], face, camber))
 
-        tips.append(ring(FORE + (split, .84, .92, .98, 1), cap))
-    loft("Tip_" + side, section, tips, lambda i, j: PAPAYA)
+        tips.append(ring(tip_samples, cap))
+    loft("Tip_" + side, section, tips, lambda i, j: sunlight if j < len(tip_samples) else INK)
 
 
 def tail():
@@ -340,10 +388,14 @@ def tail():
         return ring(samples, point)
 
     ys = [.028, .172, .185, .191, .212, .222, .250, .264, .273, .278, tip]
-    bands = [IVORY, AQUA, IVORY, INK, IVORY] + [PAPAYA]*5
+
+    def tail_sun(p):
+        return blend(GOLD, VERMILION, (-p.y-le)/c)
+
+    bands = [IVORY, PAPAYA, IVORY, INK, INK] + [tail_sun]*5
     fixed = [blade(y, False) for y in [-y for y in reversed(ys)] + ys]
     colours = bands[::-1] + [IVORY] + bands
-    loft("Stabilizer", h, fixed, lambda i, j: INK if j >= len(FORE)+3 and colours[i] != PAPAYA
+    loft("Stabilizer", h, fixed, lambda i, j: INK if j >= len(FORE)+3 and 5 <= i < len(colours)-5
          else colours[i])
     for sign, side in [(-1, "left"), (1, "right")]:
         blades = [blade(sign*y, True) for y in ys]
@@ -353,7 +405,27 @@ def tail():
     heights = [(.004, 0), (F["root_z"], 0), (.041, 0), (.075, 0),
                (.095, .032), (.107, .035), (.116, .035), (.144, .027),
                (.152, .025), (.185, 0), (.195, 0), (.201, 0), (.204, 0), (F["tip_z"], 0)]
-    palette = [IVORY]*4 + [AQUA, IVORY, INK, IVORY] + [PAPAYA]*5
+
+    def fin_blue(p):
+        return blend(INK, COBALT, (p.z-.04)/.08)
+
+    def fin_sun(p):
+        return blend(VERMILION, GOLD, (p.z-.16)/.045)
+
+    fin_samples = FORE + (.8, .91, 1)
+
+    def flag(i, j, moving=False):
+        if i < 4:
+            return fin_blue
+        if i >= 6:
+            return INK if i == 6 else IVORY if i == 7 else fin_sun
+        # Mirror chordwise cells on the other face. Eight checks span the fin,
+        # followed by four on the rudder, so the rows line up at the hinge.
+        count = len(AFT if moving else fin_samples)
+        column = min(j, 2*count-2-j)
+        cuts = (2, 3, 4) if moving else (6, 9, 11, 13, 15, 16, 17)
+        stripe = sum(column >= cut for cut in cuts)
+        return IVORY if (stripe+i) % 2 else INK
 
     def vertical(level, moving):
         base, sweep = level
@@ -372,10 +444,10 @@ def tail():
             aft = lo+t*(hi-lo)
             chord = trailing-leading
             return xyz(aft, profile((aft-leading)/chord, chord, .09, face), height)
-        return ring(AFT if moving else FORE + (.8, .91, 1), point)
+        return ring(AFT if moving else fin_samples, point)
 
-    loft("Fin", v, [vertical(level, False) for level in heights], lambda i, j: palette[i])
-    loft("Rudder", v, [vertical(level, True) for level in heights[1:]], lambda i, j: palette[i+1], r)
+    loft("Fin", v, [vertical(level, False) for level in heights], flag)
+    loft("Rudder", v, [vertical(level, True) for level in heights[1:]], lambda i, j: flag(i+1, j, moving=True), r)
 
 
 fuselage()
