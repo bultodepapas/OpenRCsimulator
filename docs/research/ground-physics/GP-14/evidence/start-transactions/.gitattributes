@@ -1,3 +1,0 @@
-* -text whitespace=cr-at-eol
-*.log -whitespace
-README.md text eol=lf

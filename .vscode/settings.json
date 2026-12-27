@@ -1,5 +1,0 @@
-{
-  "git.useEditorAsCommitInput": false,
-  "git.ignoreLimitWarning": true,
-  "cmake.sourceDirectory": "${workspaceFolder}/native"
-}

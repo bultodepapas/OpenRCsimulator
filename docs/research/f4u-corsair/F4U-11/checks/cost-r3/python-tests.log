@@ -1,4 +1,0 @@
-Command: python -m unittest discover -s research/crash-economics -p 'test_*.py'
-Exit code: 0
-Ran 66 tests in 0.645s
-OK

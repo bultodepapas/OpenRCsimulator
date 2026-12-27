@@ -1,8 +1,0 @@
-[Unit]
-Description=Refresh the operator's receiver incident inbox
-[Timer]
-OnStartupSec=1min
-OnUnitActiveSec=5min
-AccuracySec=15s
-[Install]
-WantedBy=timers.target

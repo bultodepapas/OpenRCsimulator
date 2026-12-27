@@ -1,3 +1,0 @@
-# Exact source snapshots and checked receipts.
-* -text whitespace=cr-at-eol
-*.log -whitespace

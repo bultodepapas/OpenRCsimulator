@@ -1,3 +1,0 @@
-# Preserve exact checked receipts, source snapshots and binary recordings.
-* -text whitespace=cr-at-eol
-*.log -whitespace

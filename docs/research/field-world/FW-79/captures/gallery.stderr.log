@@ -1,1 +1,0 @@
-The final gallery invocation did not use separate stderr redirection; the combined Godot/script log is gallery.engine.log.

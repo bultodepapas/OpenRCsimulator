@@ -1,2 +1,0 @@
-# Preserve the owner-delivered, checksum-pinned binary glTF inputs.
-*.glb -text
