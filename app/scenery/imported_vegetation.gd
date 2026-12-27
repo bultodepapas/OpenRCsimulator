@@ -7,6 +7,7 @@ const CATALOG_PATH := "res://assets/landscape/vegetation/catalog.json"
 const WIND_SHADER_PATH := "res://scenery/imported_vegetation_wind.gdshader"
 const DEFAULT_WIND_STRENGTH := 0.025
 const TREE_CELL_SIZES_M := [64, 128, 256]
+const TINT_FLOOR := 0.86 # an instance tint darkens a photographed leaf only a little
 # L15b-R2 tree-wind variants, keyed by source cull mode and texture repeat.
 const TREE_WIND_SHADER_PATHS := {
 	"double_repeat": "res://scenery/imported_tree_wind.gdshader",
@@ -35,6 +36,7 @@ const LEAF_FLUTTER_TILT := 0.12
 # FOLIAGE_ALPHA_MAX_MIP fall under the cutoff on every LandscapeLab leaf atlas (box-filter
 # coverage ratio 0.60-0.98 at mip 7 versus 1.00-1.11 through mip 6), so tree-wind foliage
 # samples no coarser mip than that.
+# Both groups come from LandscapeLab and share its leaf material rules below.
 const WORLD_LOD_SOURCE_IDS := ["landscapelab_tree_2026", "landscapelab_hedge_trees"]
 const FOLIAGE_LOD_MIN_FRACTION := 0.25
 const FOLIAGE_ALPHA_MAX_MIP := 6.0
@@ -148,7 +150,8 @@ static func queue(
 	placement: Transform3D,
 	seed: int,
 	damage_id: String = "",
-	tint: Color = Color.WHITE
+	tint: Color = Color.WHITE,
+	tint_floor := TINT_FLOOR
 ) -> String:
 	var canonical_id := resolve_id(asset_id, seed)
 	if canonical_id.is_empty():
@@ -161,7 +164,7 @@ static func queue(
 		"transform": grounded,
 		"seed": seed,
 		"damage_id": damage_id,
-		"tint": _bounded_instance_tint(tint),
+		"tint": _bounded_instance_tint(tint, tint_floor),
 	})
 	return canonical_id
 
@@ -617,9 +620,9 @@ static func _ensure_catalog() -> void:
 				_asset_index[str(asset["id"])] = asset
 
 
-static func _bounded_instance_tint(value: Color) -> Color:
-	return Color(clampf(value.r, 0.86, 1.0), clampf(value.g, 0.86, 1.0),
-		clampf(value.b, 0.86, 1.0), 1.0)
+static func _bounded_instance_tint(value: Color, lowest: float) -> Color:
+	return Color(clampf(value.r, lowest, 1.0), clampf(value.g, lowest, 1.0),
+		clampf(value.b, lowest, 1.0), 1.0)
 
 
 static func _load_parts(asset_id: String) -> Array[Dictionary]:
@@ -678,7 +681,7 @@ static func _part(
 			var override_material := mesh_instance.get_active_material(surface_index)
 			if override_material != null:
 				material = override_material
-		if str(asset.get("source_id", "")) == "landscapelab_tree_2026" \
+		if str(asset.get("source_id", "")) in WORLD_LOD_SOURCE_IDS \
 				and material is StandardMaterial3D:
 			# Every supplier GLB assigns metallicFactor=0.5 to bark and foliage.
 			# These are dielectric surfaces. Keep downloaded resources untouched;

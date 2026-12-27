@@ -14473,8 +14473,26 @@ msgstr "2 bombas"
 msgid "4 rockets"
 msgstr "4 cohetes"
 
-msgid "In flight, press %s to drop a toy bomb or %s to launch a rocket. Visual effects only."
-msgstr "En vuelo, pulsa %s para soltar una bomba de juguete o %s para lanzar un cohete. Solo efectos visuales."
+msgid "Drop toy bomb"
+msgstr "Soltar bomba de juguete"
+
+msgid "Launch toy rocket"
+msgstr "Lanzar cohete de juguete"
+
+msgid "Sound and confetti"
+msgstr "Sonido y confeti"
+
+msgid "Spread the wings first."
+msgstr "Despliega las alas primero."
+
+msgid "Fly more than 1 m above the surface."
+msgstr "Vuela a más de 1 m de la superficie."
+
+msgid "No rockets left."
+msgstr "No quedan cohetes."
+
+msgid "No toy bombs left."
+msgstr "No quedan bombas de juguete."
 
 msgid "Fireworks: drop toy bomb / launch rocket"
 msgstr "Pirotecnia: soltar bomba de juguete / lanzar cohete"

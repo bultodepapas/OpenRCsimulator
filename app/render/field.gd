@@ -34,6 +34,7 @@ const DistantRidges = preload("res://render/landscape_upgrade/ridges.gd")
 const Countryside = preload("res://render/landscape_upgrade/countryside.gd")
 const RcTrackField = preload("res://render/rc_track_field.gd")
 const RaceVenueView = preload("res://render/race_venue/race_venue_view.gd")
+const PropertyView = preload("res://render/property/property_view.gd")
 const Skyline = preload("res://render/sun/skyline.gd")
 const GroundTiles = preload("res://render/ground_tiles.gd")
 # Legacy fallback separation only; ordinary fields paint their surfaces in the rough ground pass.
@@ -61,6 +62,7 @@ enum _BuildPhase {
 	NEAR_GRASS,
 	DISTANT_RIDGES,
 	COUNTRYSIDE,
+	CLUB_PROPERTY,
 	PROJECTED_SHADOWS,
 	FIELD_READY,
 	DONE,
@@ -97,6 +99,7 @@ class _BuildContext:
 	var build_countryside: bool = false
 	var rc_track: Dictionary
 	var race_venue := {} # DR-42: the installed race ground's record.
+	var club_property := {} # SC-26: the installed club land's record.
 	var external_circuit := false # Ground vehicles attach their own full-resolution road.
 	var camera_local_trees := false
 	var use_stock_ground := true
@@ -255,6 +258,11 @@ static func _next_build_stage(context: _BuildContext) -> String:
 				context.build_countryside = _countryside_layout_is_present(context)
 				if context.build_countryside:
 					return "Countryside"
+				context.phase = _BuildPhase.CLUB_PROPERTY
+				continue
+			_BuildPhase.CLUB_PROPERTY:
+				if not context.club_property.is_empty():
+					return "Hedges and fences"
 				context.phase = _BuildPhase.PROJECTED_SHADOWS
 				continue
 			_BuildPhase.PROJECTED_SHADOWS:
@@ -327,6 +335,8 @@ static func _advance_build(context: _BuildContext) -> void:
 			context.extra_grass_exclusions.append_array(RcTrackField.grass_exclusions(context.rc_track))
 			context.race_venue = Scenery.race_venue(context.field, context.scenery_options)
 			context.extra_grass_exclusions.append_array(RaceVenueView.grass_exclusions(context.race_venue))
+			context.club_property = Scenery.property(context.field, context.scenery_options)
+			context.extra_grass_exclusions.append_array(PropertyView.grass_exclusions(context.club_property))
 			if str(context.field.get("id", "")) == "default":
 				context.field_light_exclusions = _default_field_light_exclusions()
 			var lake_resolution: Dictionary = LakeWorld.resolve(context.field, context.scenery_options)
@@ -461,6 +471,15 @@ static func _advance_build(context: _BuildContext) -> void:
 				context.result.add_child(countryside)
 				if countryside.has_meta("lighting_material"):
 					context.materials.append(countryside.get_meta("lighting_material") as ShaderMaterial)
+			context.phase = _BuildPhase.CLUB_PROPERTY
+		_BuildPhase.CLUB_PROPERTY:
+			var fields := context.result.get_node_or_null("Countryside")
+			var land := PropertyView.build(context.club_property, str(context.scenery_options.quality), context.lighting,
+				fields.get_meta("lighting_material") if fields != null and fields.has_meta("lighting_material") else null)
+			if land != null:
+				context.result.add_child(land)
+				if land.has_meta("lighting_material"):
+					context.materials.append(land.get_meta("lighting_material") as ShaderMaterial)
 			context.phase = _BuildPhase.PROJECTED_SHADOWS
 		_BuildPhase.PROJECTED_SHADOWS:
 			_attach_treeline_ground(context)

@@ -38,9 +38,10 @@ var _next_readout_usec := 0
 var _readout_camera := ""
 var _help_profile := {}
 var _help_device := {}
+var firework_controls := {}
 
 
-static func controls_help(profile: Dictionary = {}, device: Dictionary = {}) -> String:
+static func controls_help(profile: Dictionary = {}, device: Dictionary = {}, fireworks: Dictionary = {}) -> String:
 	var lines := PackedStringArray()
 	if profile.is_empty():
 		for line: String in [
@@ -64,6 +65,7 @@ static func controls_help(profile: Dictionary = {}, device: Dictionary = {}) -> 
 		var pause := preload("res://input/airship_input.gd").pause_binding(profile)
 		if not pause.is_empty() and pause.get("type", "unbound") != "unbound":
 			lines.append("%s · %s" % [TranslationServer.translate("Pause"), preload("res://ui/controller_prompts.gd").prompt(pause, family, device, profile).text])
+	lines.append_array(preload("res://ui/controller_prompts.gd").firework_lines(profile, device, fireworks))
 	for line: String in [
 		"Full back stick vectors past vertical: brake and hover",
 		"P or Esc: pause menu   R: restart   C / Shift+C: cycle view   H: this help",
@@ -80,7 +82,7 @@ func set_help_controls(profile: Dictionary, device: Dictionary) -> void:
 	_help_profile = profile
 	_help_device = device
 	if help != null and menu_help != null:
-		help.text = controls_help(profile, device)
+		help.text = controls_help(profile, device, firework_controls)
 		menu_help.text = help.text
 
 
@@ -130,7 +132,7 @@ func _ready() -> void:
 	help.offset_right = -24
 	help.offset_top = 24
 	help.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	help.text = controls_help()
+	help.text = controls_help({}, {}, firework_controls)
 	root_control.add_child(help)
 	_build_menu(ui_scale)
 

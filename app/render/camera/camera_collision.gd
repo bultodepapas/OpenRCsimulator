@@ -18,8 +18,16 @@ const MIN_OBSTACLE_M := 0.5
 ## before touching a proxy at least `min_size` long; 1 when the boom is clear or there is no world.
 static func free_fraction(world: Dictionary, from: Vector3, to: Vector3, radius := PROBE_RADIUS_M,
 		min_size := MIN_OBSTACLE_M) -> float:
+	return sweep(world, from, to, radius, min_size).fraction
+
+
+const CLEAR := {fraction = 1.0}
+
+
+## First contact, including the read-only scenery proxy for callers that need its identity.
+static func sweep(world: Dictionary, from: Vector3, to: Vector3, radius: float, min_size: float) -> Dictionary:
 	if world.is_empty() or from.distance_squared_to(to) < 1e-8:
-		return 1.0
+		return CLEAR
 	var a := PackedFloat64Array([-from.z, from.x, -from.y])
 	var b := PackedFloat64Array([-to.z, to.x, -to.y])
 	var n_min := minf(a[0], b[0]) - radius
@@ -31,7 +39,7 @@ static func free_fraction(world: Dictionary, from: Vector3, to: Vector3, radius 
 	var cell := CollisionWorld.CELL_SIZE_M
 	var proxies: Array = world.proxies
 	var bins: Dictionary = world.bins
-	var best := 1.0
+	var best := CLEAR
 	# The world's own 32 m bins, walked directly: no candidate set or proxy copies per frame (a proxy in two cells
 	# is tested twice, which cannot change the minimum). Bounds reject most of the field's fences and people.
 	for n_cell in range(floori(n_min / cell), floori(n_max / cell) + 1):
@@ -51,8 +59,9 @@ static func free_fraction(world: Dictionary, from: Vector3, to: Vector3, radius 
 							and float(proxy.bounds_down_max) - float(proxy.bounds_down_min) < min_size:
 						continue
 					var hit: Dictionary = SceneryCollision._segment_proxy(a, b, proxy, radius)
-					if bool(hit.get("hit", false)):
-						best = minf(best, float(hit.fraction))
+					if bool(hit.get("hit", false)) and hit.fraction < best.fraction:
+						best = hit
+						best.proxy = proxy
 	return best
 
 

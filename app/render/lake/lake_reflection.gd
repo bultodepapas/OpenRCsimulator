@@ -82,7 +82,8 @@ func prepare_capture() -> SubViewport:
 		return null
 	sync_capture()
 	var viewport := SubViewport.new()
-	viewport.size = Vector2i(16, 16)
+	# Forward+ needs room for the half-resolution mip chain even on a single draw.
+	viewport.size = Vector2i(64, 64)
 	viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
 	add_child(viewport)
 	var camera := Camera3D.new()

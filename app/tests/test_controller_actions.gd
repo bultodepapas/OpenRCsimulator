@@ -1,5 +1,7 @@
 extends SceneTree
 
+const Profile := preload("res://input/controller_profile.gd")
+const Radio := preload("res://input/rc_input.gd")
 const ControllerActions := preload("res://input/controller_actions.gd")
 
 var failures := 0
@@ -47,6 +49,7 @@ func _initialize() -> void:
 	var invalid_range := defaults.duplicate(true)
 	invalid_range["accept"] = {"type": "button", "button": JOY_BUTTON_MAX}
 	_check("the sentinel button index is rejected", not ControllerActions.validate(invalid_range).ok)
+	_firework_bindings()
 	TranslationServer.set_locale("es")
 	_check("semantic action labels translate to Spanish", TranslationServer.translate("Navigate up") == "Navegar arriba")
 	_check("controller binding labels translate to Spanish", ControllerActions.binding_text({"type": "button", "button": JOY_BUTTON_BACK}) == "Atrás / Compartir")
@@ -68,6 +71,62 @@ func _initialize() -> void:
 	TranslationServer.set_locale("en")
 	print("all controller action checks passed" if failures == 0 else "%d controller action checks failed" % failures)
 	quit(1 if failures > 0 else 0)
+
+
+func _firework_bindings() -> void:
+	var pad := Profile.defaults()
+	var transmitter := Profile.defaults("radio", "radio_custom")
+	var defaults := ControllerActions.effective_bindings(pad)
+	for action_id in ["toy_bomb", "toy_rocket"]:
+		_check("%s starts unassigned without changing untouched radio profiles" % action_id,
+			defaults[action_id].type == "unbound" and not transmitter.actions.has(action_id))
+		_check("%s button and AUX both require their own load" % action_id,
+			ControllerActions.action_applies(action_id, {action_id: true}) and ControllerActions.aux_applies(action_id, {action_id: true})
+			and not ControllerActions.action_applies(action_id, {}) and not ControllerActions.aux_applies(action_id, {}))
+	pad.actions["toy_bomb"] = {"type": "button", "button": JOY_BUTTON_A}
+	pad.actions["toy_rocket"] = {"type": "button", "button": JOY_BUTTON_B}
+	var both := ControllerActions.effective_bindings(pad)
+	var bomb := _button_event(7, JOY_BUTTON_A, true)
+	var rocket := _button_event(7, JOY_BUTTON_B, true)
+	_check("assigned buttons fire only their respective toy in flight", Profile.validate(pad).ok
+		and ControllerActions.resolve_event(bomb, both, 7, "flight") == PackedStringArray(["toy_bomb"])
+		and ControllerActions.resolve_event(rocket, both, 7, "flight") == PackedStringArray(["toy_rocket"])
+		and ControllerActions.resolve_event(bomb, both, 7, "menu") == PackedStringArray(["accept"]))
+	var rockets_only := ControllerActions.effective_bindings(pad, {flaps = true, gear = true, toy_rocket = true})
+	var bombs_only := ControllerActions.effective_bindings(pad, {flaps = true, gear = true, toy_bomb = true})
+	_check("an absent toy frees its button for the original equipment",
+		ControllerActions.resolve_event(bomb, rockets_only, 7, "flight") == PackedStringArray(["flaps_cycle"])
+		and ControllerActions.resolve_event(rocket, bombs_only, 7, "flight") == PackedStringArray(["gear_toggle"]))
+	transmitter.aux = {
+		"toy_bomb": {"type": "axis", "axis": 5, "off": -1.0, "on": 1.0, "invert": false},
+		"toy_rocket": {"type": "button", "button": 9, "mode": "level"},
+	}
+	_check("a transmitter can carry both toy channels", Profile.validate(transmitter).ok)
+	var conflicting := transmitter.duplicate(true)
+	conflicting.actions["toy_bomb"] = {"type": "button", "button": 10}
+	_check("a toy cannot have both a button action and an AUX", not Profile.validate(conflicting).ok)
+	conflicting = transmitter.duplicate(true)
+	conflicting.aux.toy_rocket = conflicting.aux.toy_bomb
+	_check("one AUX cannot release both toys", not Profile.validate(conflicting).ok)
+	var radio := Radio.new()
+	radio.connect_device(7, {id = 7, name = "Test radio"}, transmitter)
+	radio.on_motion(7, 5, 1.0)
+	radio.on_button(7, 9, true)
+	_check("switches held at connection must first return to off",
+		not radio.auxiliary_request_valid("toy_bomb") and not radio.auxiliary_request_valid("toy_rocket"))
+	radio.on_motion(7, 5, -1.0)
+	radio.on_motion(7, 5, 1.0)
+	_check("the bomb axis arms independently", radio.auxiliary_amount("toy_bomb") == 1.0 and radio.auxiliary_amount("toy_rocket") == 0.0)
+	radio.on_motion(7, 5, -1.0)
+	radio.on_button(7, 9, false)
+	radio.on_button(7, 9, true)
+	_check("the rocket button arms independently", radio.auxiliary_amount("toy_bomb") == 0.0 and radio.auxiliary_amount("toy_rocket") == 1.0)
+	radio.set_auxiliary_enabled(false)
+	radio.set_auxiliary_enabled(true)
+	radio.on_motion(7, 5, 1.0)
+	radio.on_button(7, 9, true)
+	_check("resuming requires fresh off evidence on both toys",
+		not radio.auxiliary_request_valid("toy_bomb") and not radio.auxiliary_request_valid("toy_rocket"))
 
 
 func _check(label: String, condition: bool) -> void:

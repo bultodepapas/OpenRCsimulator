@@ -1,0 +1,9 @@
+Club property hedge textures (sprays.png, hedge_wall.png, hedge_wall_n.png)
+
+Thomas Schauppenlehner (BOKU LandscapeLab) provided the ilex-twig-01 and prunus-twig-01 photographs, CC BY 4.0.
+https://creativecommons.org/licenses/by/4.0/
+https://github.com/boku-ilen/landscapelab-assets/tree/5db3a1f78694fb6f31db06464281b5196780b2a4/Natural/Plants/Foliage
+
+OpenRC cut leaf sprays out of those photographs, changed their size, turn and colour, and layered them into a hedge
+face, its normal map and two ragged hedge tops. The rough grass and the cow parsley are OpenRC's own drawings.
+The composites are released under CC BY 4.0. Generator: tools/scenery/property/bake_foliage.py.

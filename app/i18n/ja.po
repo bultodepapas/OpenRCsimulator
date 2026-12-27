@@ -14934,8 +14934,26 @@ msgstr "爆弾2個"
 msgid "4 rockets"
 msgstr "ロケット4発"
 
-msgid "In flight, press %s to drop a toy bomb or %s to launch a rocket. Visual effects only."
-msgstr "飛行中に %s でおもちゃの爆弾を投下し、%s でロケットを発射します。視覚効果のみです。"
+msgid "Drop toy bomb"
+msgstr "おもちゃの爆弾を投下"
+
+msgid "Launch toy rocket"
+msgstr "おもちゃのロケットを発射"
+
+msgid "Sound and confetti"
+msgstr "効果音と紙吹雪"
+
+msgid "Spread the wings first."
+msgstr "先に主翼を広げてください。"
+
+msgid "Fly more than 1 m above the surface."
+msgstr "地面や水面から 1 m を超える高さまで上昇してください。"
+
+msgid "No rockets left."
+msgstr "ロケットを使い切りました。"
+
+msgid "No toy bombs left."
+msgstr "おもちゃの爆弾を使い切りました。"
 
 msgid "Fireworks: drop toy bomb / launch rocket"
 msgstr "花火：おもちゃの爆弾を投下 / ロケットを発射"

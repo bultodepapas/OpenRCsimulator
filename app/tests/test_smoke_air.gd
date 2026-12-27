@@ -3,6 +3,7 @@ extends SceneTree
 ## --native also draws single puffs and compares them with a separate fine integration of the same laws.
 const Air := preload("res://render/smoke/smoke_air.gd")
 const Smoke := preload("res://render/smoke/profile_smoke.gd")
+const Warmup := preload("res://render/flight_draw_warmup.gd")
 const MASS := 3.6
 const RHO := 1.2
 const HALF := 0.75
@@ -150,6 +151,20 @@ func _smoke(entry: Dictionary) -> Node3D:
 
 func _test_renderer() -> void:
 	var smoke := _smoke(_entry("a"))
+	var live: GPUParticles3D = smoke._emitters.a
+	var seed_before := live.seed
+	var daylight := {"sun": Vector3(0.6, 0.8, 0), "ground_m": 0.0, "strength": 0.6}
+	var sample := Warmup._smoke_sample(smoke, daylight)
+	check("covered smoke uses one particle with the real puff and shadow shaders",
+		sample != live and sample.amount == 1 and sample.draw_pass_1 == live.draw_pass_1
+		and sample.process_material == live.process_material and sample.draw_order == live.draw_order
+		and sample.draw_passes == 2 and sample.draw_pass_2 != null)
+	sample.free()
+	sample = Warmup._smoke_sample(smoke, {})
+	check("disabled shadows need no second pass", sample.draw_passes == 1)
+	sample.free()
+	check("warmup leaves the live pool unprimed", live.seed == seed_before and not live.emitting
+		and not live.visible and live.draw_passes == 1 and smoke._shadow_mesh == null and smoke._last_tick == -1)
 	var air := Air.new()
 	air.life_s = smoke.lifetime_s()
 	var pose := {}

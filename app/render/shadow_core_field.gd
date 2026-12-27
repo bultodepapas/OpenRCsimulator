@@ -254,7 +254,7 @@ func _collect() -> void:
 		elif source is MeshInstance3D and (str(source.name).begins_with("PitShelter_")
 				or str(source.name).begins_with("ClubPit_") or str(source.name).begins_with("cell_")):
 			_mesh(source)
-		elif source.name == "ImportedVegetationBatches":
+		elif source.name in ["ImportedVegetationBatches", "PropertyTrees"]:
 			_vegetation(source)
 	_collect_hardware(_carrier.get_parent())
 	# Each contact mesh has a shared owner. Retire complete near groups only.

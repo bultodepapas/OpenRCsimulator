@@ -366,7 +366,7 @@ func _rows_hidden(setup: ControllerSetup, ids: Array) -> bool:
 
 func _test_vehicle_filter() -> void:
 	var heli_ids := ["helicopter_arm", "helicopter_hold", "helicopter_mode", "helicopter_trainer"]
-	var plane_ids := ["gear_toggle", "smoke_toggle", "flaps_up", "flaps_down", "flaps_cycle", "rates_toggle"]
+	var plane_ids := ["gear_toggle", "smoke_toggle", "flaps_up", "flaps_down", "flaps_cycle", "rates_toggle", "toy_bomb", "toy_rocket"]
 	var common := ["back", "pause", "camera_cycle", "restart_flight", "trim_yaw_left"]
 	var setup := await _open()
 	setup.select_section("buttons")
@@ -415,10 +415,16 @@ func _test_vehicle_filter() -> void:
 	setup.action_filter.select(0)
 	setup._on_action_filter_selected(0)
 	var hidden_bound := setup.current_profile()
-	hidden_bound.actions = {"gear_toggle": {"type": "button", "button": 30}}
+	hidden_bound.actions = {"gear_toggle": {"type": "button", "button": 30}, "toy_bomb": {"type": "button", "button": 31}}
 	setup._set_draft_profile(hidden_bound)
 	_check("a hidden row keeps its binding", setup.current_profile().actions.gear_toggle == {"type": "button", "button": 30}
-		and _rows_hidden(setup, ["gear_toggle"]))
+		and _rows_hidden(setup, ["gear_toggle", "toy_bomb"]))
+	setup.show_all_vehicle_actions.button_pressed = true
+	_check("Show all reveals the saved toy mapping without activating it on a helicopter",
+		not setup._clear_action_buttons.toy_bomb.disabled and setup._action_bindings.toy_bomb.type == "unbound")
+	setup._clear_action_binding("toy_bomb")
+	_check("an inactive toy mapping can be cleared", setup.current_profile().actions.toy_bomb.type == "unbound")
+	setup.show_all_vehicle_actions.button_pressed = false
 	var conflicting := setup.current_profile()
 	conflicting.actions = {"gear_toggle": {"type": "button", "button": JOY_BUTTON_Y}}
 	setup._set_draft_profile(conflicting)

@@ -1,0 +1,149 @@
+{
+ "note": "Photographs studied for SC-26. Reduced copies stay in the git-ignored references/scenery/club-property/. None is used in the game.",
+ "photos": [
+  {
+   "file": "rail_0.jpg",
+   "title": "Rail Fence (13465067643).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Rail_Fence_(13465067643).jpg",
+   "license": "CC BY 2.0",
+   "author": "Paul VanDerWerf from Brunswick, Maine, USA",
+   "sha256": "d635ca766ecce90793f51ce5dc64b7d4dca0766c9073183db68949900190d99d"
+  },
+  {
+   "file": "rail_1.jpg",
+   "title": "Horse paddock in Chaddleworth, Berkshire, England.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Horse_paddock_in_Chaddleworth,_Berkshire,_England.jpg",
+   "license": "CC BY-SA 2.0",
+   "author": "Graham Horn",
+   "sha256": "99a0f6656448842c29943aa1607362b5ed7f5bef08cb8cc33d8e8f37dcd610d4"
+  },
+  {
+   "file": "rail_2.jpg",
+   "title": "Barn and paddock south of Stapleford Tawney church, Essex, England.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Barn_and_paddock_south_of_Stapleford_Tawney_church,_Essex,_England.jpg",
+   "license": "CC BY-SA 4.0",
+   "author": "Acabashi",
+   "sha256": "daed7f1692b2fa1f4e3aa4eec77e6407e6c46464efa5a5b0f033e4493acea8d0"
+  },
+  {
+   "file": "rail_3.jpg",
+   "title": "Horses in paddock at Stapleford Tawney, Essex, England.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Horses_in_paddock_at_Stapleford_Tawney,_Essex,_England.jpg",
+   "license": "CC BY-SA 4.0",
+   "author": "Acabashi",
+   "sha256": "5aa7e9773bd2513b3adb18b94faee33f0bb7cdc0d0f313e1b1a9c19e99ba463f"
+  },
+  {
+   "file": "rail_4.jpg",
+   "title": "Bay horses in paddock at Hatfield Broad Oak Essex England.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Bay_horses_in_paddock_at_Hatfield_Broad_Oak_Essex_England.jpg",
+   "license": "CC BY-SA 4.0",
+   "author": "Acabashi",
+   "sha256": "677f5b3c8098264026828197a2da464079c10f3d35e1a24eb8655b1dda99367c"
+  },
+  {
+   "file": "rail_5.jpg",
+   "title": "Paddock entrance on Sedgwick Lane, Nuthurst, West Sussex.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Paddock_entrance_on_Sedgwick_Lane,_Nuthurst,_West_Sussex.jpg",
+   "license": "CC BY-SA 4.0",
+   "author": "Acabashi",
+   "sha256": "7a2c5c3dd6d259ade514c1405c264d7cbf5367957135480c1f20ee4ab87adec0"
+  },
+  {
+   "file": "lane_0.jpg",
+   "title": "Farm Track and Hedgerow - geograph.org.uk - 1395633.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Farm_Track_and_Hedgerow_-_geograph.org.uk_-_1395633.jpg",
+   "license": "CC BY-SA 2.0",
+   "author": "JThomas",
+   "sha256": "79ac4b01239feb53de3ed7c6a64adc375d1b0f528f3ed07e7e1c7e76da6873b2"
+  },
+  {
+   "file": "lane_3.jpg",
+   "title": "Farm track and hedgerow - geograph.org.uk - 4361726.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Farm_track_and_hedgerow_-_geograph.org.uk_-_4361726.jpg",
+   "license": "CC BY-SA 2.0",
+   "author": "Adrian S Pye",
+   "sha256": "19993a675109580e0821992a8d0faddba3aa3b05c96c8d06a405a97528405184"
+  },
+  {
+   "file": "lane2_0.jpg",
+   "title": "Gravel Farm, Gravel Lane - geograph.org.uk - 5735088.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Gravel_Farm,_Gravel_Lane_-_geograph.org.uk_-_5735088.jpg",
+   "license": "CC BY-SA 2.0",
+   "author": "Gary Rogers",
+   "sha256": "505d1360c725f760cfbd48520c2b3ca3eb843c9a239b9de848c1b7e974eb3c3a"
+  },
+  {
+   "file": "lane2_1.jpg",
+   "title": "Gravel Hill Farm, Swine - geograph.org.uk - 774299.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Gravel_Hill_Farm,_Swine_-_geograph.org.uk_-_774299.jpg",
+   "license": "CC BY-SA 2.0",
+   "author": "Paul Glazzard",
+   "sha256": "482ddcaef15fb76cad89d6c8f4eaacfc96de9ea8bc4d3004ead5396e64b2b778"
+  },
+  {
+   "file": "lane2_2.jpg",
+   "title": "Drainage ditch at Boundary Farm, Gravel Lane - geograph.org.uk - 5731954.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Drainage_ditch_at_Boundary_Farm,_Gravel_Lane_-_geograph.org.uk_-_5731954.jpg",
+   "license": "CC BY-SA 2.0",
+   "author": "Gary Rogers",
+   "sha256": "667ded0ba800ae2437d96e70410bb77f871d2c38d46fb202b65dee1bdb027b9d"
+  },
+  {
+   "file": "lane2_3.jpg",
+   "title": "Newly cut drainage ditch at Boundary Farm, Gravel Lane - geograph.org.uk - 5731956.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Newly_cut_drainage_ditch_at_Boundary_Farm,_Gravel_Lane_-_geograph.org.uk_-_5731956.jpg",
+   "license": "CC BY-SA 2.0",
+   "author": "Gary Rogers",
+   "sha256": "98737d811e72ca0c0e7b20e07de02e85c55b1ed12c0e7f0c3f7b2471bb5fb654"
+  },
+  {
+   "file": "wire_0.jpg",
+   "title": "Post and wire fence - geograph.org.uk - 5848705.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Post_and_wire_fence_-_geograph.org.uk_-_5848705.jpg",
+   "license": "CC BY-SA 2.0",
+   "author": "Alan Hughes",
+   "sha256": "bc627f2c7d8a8082e9ebc169d79196904c20b2a112eb189522b9dedb89852806"
+  },
+  {
+   "file": "wire_1.jpg",
+   "title": "Post and wire fence - geograph.org.uk - 6689794.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Post_and_wire_fence_-_geograph.org.uk_-_6689794.jpg",
+   "license": "CC BY-SA 2.0",
+   "author": "Bob Harvey",
+   "sha256": "0ded827a009c7eeb8b82325045d120ba50be7fd5cc261dd031c0339a07da0f46"
+  },
+  {
+   "file": "wire_2.jpg",
+   "title": "Post and wire fence - geograph.org.uk - 7823045.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Post_and_wire_fence_-_geograph.org.uk_-_7823045.jpg",
+   "license": "CC BY-SA 2.0",
+   "author": "Alan Hughes",
+   "sha256": "20a79b30c93e48c3a6d923889bdd5c713106d574510c4ef97d0652c42652a1b5"
+  },
+  {
+   "file": "wire_3.jpg",
+   "title": "Post and wire fence - geograph.org.uk - 1664599.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Post_and_wire_fence_-_geograph.org.uk_-_1664599.jpg",
+   "license": "CC BY-SA 2.0",
+   "author": "Steve Daniels",
+   "sha256": "25daafcc974b6f5bc046f2abc5bb57d554394db47ee18aee75896c873ea48154"
+  },
+  {
+   "file": "wire_4.jpg",
+   "title": "Post and Wire Fence - geograph.org.uk - 8429308.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Post_and_Wire_Fence_-_geograph.org.uk_-_8429308.jpg",
+   "license": "CC BY-SA 2.0",
+   "author": "Mick Garratt",
+   "sha256": "eff1d2e07bfd054c5056b2d00405269f67eb6816b9f7fa882c4ea60caffb7fbb"
+  },
+  {
+   "file": "x_gate_2.jpg",
+   "title": "Former track to Dalton Gates Farm (geograph 6510686).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Former_track_to_Dalton_Gates_Farm_(geograph_6510686).jpg",
+   "license": "CC BY-SA 2.0",
+   "author": "Ian S",
+   "sha256": "2478ce63c566af6f962b62fa51522d984509818c2bc1509f39fcb4bbf47c5f48"
+  }
+ ]
+}

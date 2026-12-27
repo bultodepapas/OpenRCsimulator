@@ -30,6 +30,10 @@ uniform float base_dark = 0.65;
 uniform float leaf_saturation = 0.95;
 uniform float leaf_gain = 1.0;
 uniform float bark_gain = 1.0;
+// SC-26: the beech atlas is a cold mint beside the detailed trees and hedges; linear grade by species.
+const vec3 LEAF_GRADE[3] = vec3[](vec3(0.92, 0.95, 0.82), vec3(0.96, 0.84, 0.62), vec3(1.0));
+// A crown seen from above shows its own shade, which one normal per card cannot.
+uniform float seen_from_above = 0.62;
 
 varying vec3 crown_view;
 varying vec2 crown_radius;
@@ -76,6 +80,7 @@ void vertex() {
     foliage_tint = foliage_gain * vec3(1.0 + patch_value * 0.010,
                                       1.0,
                                       1.0 - patch_value * 0.015);
+    foliage_tint *= LEAF_GRADE[species] * mix(1.0, seen_from_above, smoothstep(0.08, 0.55, up_view.z));
     // The template carries CommonTree_1 UVs including its half-texel inset.
     UV += species == 1 ? vec2(0.5, 0.0) : (species == 2 ? vec2(0.0, 0.5) : vec2(0.0));
 }

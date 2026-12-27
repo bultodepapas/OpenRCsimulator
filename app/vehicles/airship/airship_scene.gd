@@ -52,6 +52,12 @@ signal skin_changed(id: String)
 
 var startup_error := ""
 var skin_id := "tiburon-blanco"
+var firework_choice := ""
+var _fireworks: RefCounted
+var _firework_rack: Node3D
+var _firework_ceiling := INF
+var _firework_bindings := {}
+var _toy_switch_on := {}
 var departure_managed := false
 var controller_registry: RefCounted
 var controller_profile_for := Callable()
@@ -112,8 +118,8 @@ var _servo_anchors: Array = []
 var _servo_anchor_visual := 0
 var _controller_generation := 0
 var _pause_bindings := {}
-var _pause_held := {}
-var _pause_off_seen := {}
+var _binding_held := {}
+var _binding_off_seen := {}
 
 
 func _ready() -> void:
@@ -165,6 +171,7 @@ func prepare_activity() -> void:
 	if enable_world:
 		Atmosphere.configure_appearance(sky_config) # before the lights, which follow the sky card
 	_configure_lights()
+	_fit_fireworks()
 	if enable_world:
 		if startup_checkpoint.is_valid():
 			var world := await World.build_staged(self, field, _build_field_staged, {}, _lighting, night_options, startup_checkpoint)
@@ -186,6 +193,7 @@ func prepare_activity() -> void:
 	else:
 		CameraSettings.apply_at_start(_rig, camera_preferences)
 	hud = Hud.new()
+	hud.firework_controls = controller_capabilities()
 	add_child(hud)
 	var names: Array = []
 	var selected := 0
@@ -248,6 +256,8 @@ func _refresh_fpv_mount() -> void:
 
 
 func _on_crash(reason: String) -> void:
+	if _fireworks != null:
+		_fireworks.retire()
 	if _rig.view == "fpv":
 		_rig.set_view("orbit")
 	_refresh_fpv_mount()
@@ -359,8 +369,8 @@ func _disable() -> void:
 ## Losing focus pauses the flight behind the menu; resuming is explicit and re-arms the controls.
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and session != null and session.prepared and hud != null:
-		_pause_held.clear()
-		_pause_off_seen.clear()
+		_binding_held.clear()
+		_binding_off_seen.clear()
 		input.reset_throttle()
 		_hold(Session.FOCUS_PAUSE)
 
@@ -564,10 +574,11 @@ func _joy_connection_changed(id: int, connected: bool) -> void:
 	_source_changed(before)
 
 
-## Cache the Pause binding for each selected role. A raw device has no inherited
-## SDL button layout: it may use a joystick binding only when explicitly saved.
+## Cache Pause for each role and the fitted toy actions for the flight controller.
+## A raw device has no inherited SDL button layout.
 func _refresh_pause_bindings() -> void:
 	_pause_bindings.clear()
+	_firework_bindings.clear()
 	for role: String in ["flight", "ui"]:
 		var id := int(controller_registry.selected_device_id(role)) if _has_registry() \
 			else (int(input.radio.device_id) if input.radio.connected else -1)
@@ -579,6 +590,14 @@ func _refresh_pause_bindings() -> void:
 			profile = input.radio.profile
 		elif controller_profile_for.is_valid():
 			profile = controller_profile_for.call(id)
+		if role == "flight" and _fireworks != null and input.radio.connected and id == input.radio.device_id \
+				and profile.get("configured", false):
+			var capabilities := controller_capabilities()
+			var actions := ControllerActions.effective_bindings(profile, capabilities)
+			for action: String in capabilities:
+				var saved: Dictionary = actions.get(action, {})
+				if capabilities[action] and saved.get("type", "unbound") != "unbound":
+					_firework_bindings[action] = {id = id, kind = profile.kind, binding = saved}
 		var binding := PilotInput.pause_binding(profile)
 		if binding.is_empty():
 			continue
@@ -587,16 +606,25 @@ func _refresh_pause_bindings() -> void:
 		hud.set_help_controls(input.radio.profile if input.radio.connected else {}, {name = input.radio.device_name})
 
 
-
-## Observe the actual selected role and its saved Pause binding, including release
+## Observe the actual selected role and its saved bindings, including release
 ## and axis hysteresis. Raw button and axis mappings must first be observed OFF.
-func _route_controller_pause(event: InputEvent) -> bool:
+func _route_controller_event(event: InputEvent) -> bool:
 	if not event is InputEventJoypadButton and not event is InputEventJoypadMotion and not event is InputEventKey:
 		return false
 	var role := "ui" if hud != null and hud.menu_visible else "flight"
 	var entry: Dictionary = _pause_bindings.get(role, {})
-	if entry.is_empty():
-		return false
+	if not entry.is_empty() and _route_binding(event, entry, "pause"):
+		return true
+	var handled := false
+	if role == "flight" and not _firework_bindings.is_empty():
+		# Opposite directions of a shared axis must both observe a reversal.
+		for action: String in _firework_bindings:
+			if _route_binding(event, _firework_bindings[action], action):
+				handled = true
+	return handled
+
+
+func _route_binding(event: InputEvent, entry: Dictionary, action: String) -> bool:
 	if (event is InputEventJoypadButton or event is InputEventJoypadMotion) and event.device != int(entry.id):
 		return false
 	var binding: Dictionary = entry.binding
@@ -615,37 +643,42 @@ func _route_controller_pause(event: InputEvent) -> bool:
 			return false
 	else:
 		return false
-	var key := "%d:%d:%s" % [int(entry.id), int(entry.generation), var_to_str(binding)]
-	var was_held := bool(_pause_held.get(key, false))
+	var key := "%d:%d:%s" % [int(entry.id), int(entry.generation), var_to_str(binding)] if action == "pause" else action
+	var was_held := bool(_binding_held.get(key, false))
 	var active := ControllerActions.matches_binding(binding, event, int(entry.id), was_held)
 	if kind == "button":
 		active = (event as InputEventJoypadButton).pressed
 	elif kind == "key":
 		active = (event as InputEventKey).pressed and active
 	if not active:
-		_pause_held.erase(key)
+		_binding_held.erase(key)
 		if kind in ["axis", "button"]:
-			_pause_off_seen[key] = true
+			_binding_off_seen[key] = true
 		return false
 	var needs_off: bool = kind == "axis" or (kind == "button" and str(entry.get("kind", "")) in ["radio", "joystick"])
-	if needs_off and not bool(_pause_off_seen.get(key, false)):
+	if needs_off and not bool(_binding_off_seen.get(key, false)):
 		return false
 	if not was_held:
-		_pause_held[key] = true
-		if hud.menu_visible: handle_action("resume")
+		_binding_held[key] = true
+		if action != "pause": controller_action(action)
+		elif hud.menu_visible: handle_action("resume")
 		else: _open_menu("Paused")
 	return true
 
 
 func _input(event: InputEvent) -> void:
 	input.on_event(event)
-	if hud != null and _route_controller_pause(event):
+	if hud != null and _route_controller_event(event):
 		get_viewport().set_input_as_handled()
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		match event.physical_keycode:
+			KEY_X, KEY_M:
+				if _fireworks != null and not event.is_command_or_control_pressed() and not event.alt_pressed and not event.shift_pressed:
+					if controller_action("toy_rocket" if event.physical_keycode == KEY_M else "toy_bomb"):
+						get_viewport().set_input_as_handled()
 			KEY_P, KEY_ESCAPE:
 				if hud.menu_visible: handle_action("resume")
 				else: _open_menu("Paused")
@@ -721,6 +754,10 @@ func handle_action(action: String) -> void:
 			if not session.resume(sample.sticks):
 				hud.flash(str(session.pause_reason))
 				return
+			_toy_switch_on.clear()
+			for id: String in _firework_bindings:
+				_binding_held.erase(id)
+				_binding_off_seen.erase(id)
 			hud.hide_menu()
 		"restart":
 			_restart()
@@ -789,6 +826,9 @@ func _swap_skin(next_skin: String) -> void:
 		return
 	if visual.has_method("dispose_lighting"):
 		visual.dispose_lighting()
+	# A paint change keeps both the spent slots and any airborne displays.
+	if _firework_rack != null:
+		_firework_rack.reparent(candidate.root, false)
 	remove_child(visual.root)
 	visual.root.queue_free()
 	visual = candidate
@@ -828,6 +868,10 @@ func _process(delta: float) -> void:
 	var fraction := Engine.get_physics_interpolation_fraction() if not session.paused else 1.0
 	var drawn: PackedFloat64Array = session.interpolated(fraction)
 	visual.pose(drawn, session.sim.continuous, delta if not session.paused else 0.0, true)
+	if _fireworks != null and session.crash.is_empty():
+		if not session.paused and input.radio.connected:
+			ControllerActions.poll_toy_switches(input.radio, _toy_switch_on, controller_action)
+		_fireworks.present(session.flight_tick() * session.sim.dt(), _fireworks.ground, _obstacle_world, session.paused, _firework_ceiling)
 	if visual is Visual and visual.paint_motion != null:
 		visual.paint_motion.seek(session.sim.tick)
 	_update_lights(drawn, delta, fraction)
@@ -860,6 +904,47 @@ func _process(delta: float) -> void:
 		_lens.advance(delta, session.sim.time(), session.paused and session.crash.is_empty())
 	hud.update(session.telemetry, _last_input, _rig.view_name(), session.pause_reason if session.paused else "")
 	_update_audio(target, body_basis)
+
+
+func _fit_fireworks() -> void:
+	if firework_choice.is_empty() or not creator_visual.is_empty() or not workshop_trial.is_empty():
+		return
+	var display: RefCounted = load("res://render/toy_fireworks.gd").new()
+	var rack := Node3D.new()
+	rack.name = "Fireworks"
+	if not display.setup(Catalog.STOCK_ID, firework_choice, rack):
+		rack.free()
+		return
+	visual.root.add_child(rack)
+	_firework_rack = rack
+	display.allow_master_audio = enable_audio
+	_fireworks = display
+	_reset_fireworks()
+	session.resetting.connect(_reset_fireworks)
+
+
+func _reset_fireworks() -> void:
+	# The blimp installs a new environment when its start or wind preset changes.
+	_fireworks.environment = session.environment
+	_firework_ceiling = _fireworks.ceiling(session.environment)
+	_fireworks.reset()
+
+
+func controller_capabilities() -> Dictionary:
+	return {toy_bomb = _fireworks != null and firework_choice in ["both", "bombs"],
+		toy_rocket = _fireworks != null and firework_choice in ["both", "rockets"]}
+
+
+func controller_action(action: String) -> bool:
+	if not controller_capabilities().get(action, false) or session.paused or hud.menu_visible \
+			or not session.crash.is_empty() or not str(session.fault_reason).is_empty():
+		return false
+	var state: PackedFloat64Array = session.sim.state
+	var clock_s: float = session.flight_tick() * session.sim.dt()
+	var height: float = -state[2] - _fireworks.ground(state[1], -state[0], clock_s)
+	var velocity := Frames.ned_to_render(_velocity_ned(state))
+	hud.flash(_fireworks.try_release(self, action == "toy_rocket", clock_s, velocity, height), 1.6)
+	return true
 
 
 func _ground_height_render(x: float, z: float) -> float:

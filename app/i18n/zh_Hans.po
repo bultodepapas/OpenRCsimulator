@@ -14883,8 +14883,26 @@ msgstr "2 枚炸弹"
 msgid "4 rockets"
 msgstr "4 枚火箭"
 
-msgid "In flight, press %s to drop a toy bomb or %s to launch a rocket. Visual effects only."
-msgstr "飞行时按 %s 投放玩具炸弹，按 %s 发射火箭。仅有视觉效果。"
+msgid "Drop toy bomb"
+msgstr "投放玩具炸弹"
+
+msgid "Launch toy rocket"
+msgstr "发射玩具火箭"
+
+msgid "Sound and confetti"
+msgstr "音效和彩纸"
+
+msgid "Spread the wings first."
+msgstr "请先展开机翼。"
+
+msgid "Fly more than 1 m above the surface."
+msgstr "请飞到距地面或水面 1 米以上。"
+
+msgid "No rockets left."
+msgstr "火箭已用完。"
+
+msgid "No toy bombs left."
+msgstr "玩具炸弹已用完。"
 
 msgid "Fireworks: drop toy bomb / launch rocket"
 msgstr "烟花：投放玩具炸弹 / 发射火箭"

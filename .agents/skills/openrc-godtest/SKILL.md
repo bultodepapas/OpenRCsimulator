@@ -1,6 +1,6 @@
 ---
 name: openrc-godtest
-description: Run repeatable OpenRC vehicle scenarios, mixed campaigns and performance tours, or interpret saved reports.
+description: Run repeatable OpenRC vehicle scenarios, check toy fireworks on airplanes, the helicopter and the blimp and capture their effects, run mixed campaigns and performance tours, or interpret saved reports.
 ---
 
 # OpenRC God Test
@@ -26,6 +26,17 @@ godtest list --family car --brief
 godtest campaign mustang-pass helicopter-hover drone-hover bisonte-drive blimp-cruise --dry-run
 godtest run nitro-drive --start runway --sample-s 6
 ```
+
+## Check Corsair toy fireworks
+
+Use the [fireworks scenario](../../../tools/godtest/README.md#corsair-fireworks) for bombs, rockets, smoke, flames, audio cues and confetti.
+
+- Start with `godtest run corsair-fireworks --headless` for both launch paths on the default Corsair. Use `--fireworks bombs` or `--fireworks rockets` to isolate a failure.
+- To compare airframes, add `--vehicle jensen-das-ugly-stik-60` or any airplane from `godtest list --family plane`, including `mega-stick-biplane`. All use airborne starts. Check `size_factor` and the contact height when an effect appears misplaced.
+- Use `--vehicle xcell-60-research` for a pad takeoff and release in a daytime hover, or `--vehicle rc-blimp-5m` for an airborne blimp cruise. Both use calm Club Field. Check `rotor_hover` or `airship_cruise` for the release evidence.
+- For visuals run `godtest run corsair-fireworks --captures`. Inspect the four images in `report.html` for flame alignment, smoke obscuring the toy, and confetti at contact. Repeat on airplanes or the blimp with `--time night` for exposure. Do not use capture runs for timing comparisons.
+- Use `--salvo --firework-vfx high` for all six toys together. With `--firework-vfx reduced` or `off`, omit captures and expect zero particle instances with both sound events intact.
+- Check `godtest report --latest --brief`, then `runtime.json` under `phases[].fireworks.launches` for the affected rack. Report the release and impact counts, surfaces and last cleanup tick. Review the launch path and contact height or proxy on a mismatch. Older runs without contact geometry and voice cleanup observations need a fresh run. Master is muted. Confirm audible balance in ordinary gameplay.
 
 ## Launch and interpret the result
 

@@ -255,6 +255,7 @@ var parachutes: Parachutes
 var smoke: ShowSmoke
 var fireworks: Fireworks
 var _extras: Array[OptionCard] = []
+var _compact_extras := false
 var _field_fold: Button
 var _change_aircraft: Button
 var _conditions_row: GridContainer
@@ -1441,6 +1442,7 @@ func enable_inspection(pointer: Callable, reset: Callable) -> void:
 	reset_view.offset_top = -24
 	reset_view.offset_bottom = -24
 	add_child(reset_view)
+	_stack_extras()
 
 
 ## UI-25-R3. Normalized open space beside the actual rail, list and details after layout.
@@ -1768,9 +1770,7 @@ func _apply_responsive_layout() -> void:
 ## Keep one set of selectors, including their current values, focus and signal connections.
 ## A short or enlarged layout uses the scrolling Flight page. Release notices own the same corner.
 func _place_field_setup(viewport_size: Vector2, margin: float, compact: bool, large_text: bool) -> void:
-	# The third card needs another row below the expanded parachute controls.
-	var minimum_height := 810 if fireworks.offered() else 720
-	var split := viewport_size.x >= 1200 and viewport_size.y >= minimum_height and not large_text \
+	var split := viewport_size.x >= 1200 and viewport_size.y >= 720 and not large_text \
 		and (update_notice == null or not update_notice.visible)
 	var focused := get_viewport().gui_get_focus_owner()
 	var parent: Control = _field_card if split else _pages[0]
@@ -1801,8 +1801,12 @@ func _place_field_setup(viewport_size: Vector2, margin: float, compact: bool, la
 	for row: Button in [wind_button, time_button, weather_button, _landscape_import_button]:
 		var left_column := not compact or row == wind_button or row == weather_button
 		row.focus_neighbor_left = row.get_path_to(entry) if split and left_column else NodePath()
+	# Expanded parachutes and the two other rows need about 1024px at full
+	# density. At 720p trim the panel padding and gaps as well.
+	var compact_rows := compact or (split and viewport_size.y < 1024)
+	_compact_extras = viewport_size.y < 810
 	for card: OptionCard in _extras:
-		_place_extra(card, split, compact, large_text, entry)
+		_place_extra(card, split, compact_rows, large_text, entry)
 	_fit_next_flight_label.call_deferred()
 	_set_compact_action_density(_field_fold, compact and not large_text)
 	_set_responsive_font(_field_fold, 18 if compact else UiTheme.SIZE.button)
@@ -1826,6 +1830,13 @@ func _place_extra(card: OptionCard, split: bool, compact: bool, large_text: bool
 			_ensure_scrolled_focus.call_deferred()
 	card.visible = card.offered() and (not split or _pages[0].visible)
 	if split:
+		if _compact_extras and not card.has_theme_stylebox_override("panel"):
+			var panel := card.get_theme_stylebox("panel").duplicate() as StyleBoxFlat
+			panel.content_margin_top = 3.0
+			panel.content_margin_bottom = 3.0
+			card.add_theme_stylebox_override("panel", panel)
+		elif not _compact_extras and card.has_theme_stylebox_override("panel"):
+			card.remove_theme_stylebox_override("panel")
 		card.offset_left = _field_card.offset_left
 		card.offset_right = _field_card.offset_right
 	for button: Button in card.rows():
@@ -1887,12 +1898,21 @@ func _fold_field() -> void:
 
 
 func _stack_extras() -> void:
-	var top := _field_card.offset_top + _field_card.size.y + 12.0
+	var gap := 6.0 if _compact_extras else 12.0
+	var top := _field_card.offset_top + _field_card.size.y + gap
 	for card: OptionCard in _extras:
-		if card.in_place:
+		if card.in_place and card.visible:
 			card.offset_top = top
 			card.offset_bottom = top
-			top += card.size.y + 12.0
+			top += card.size.y + gap
+	# The orbit camera's reset button normally shares the bottom-right corner.
+	if reset_view != null:
+		var crowded := _field_card.visible and top > size.y - reset_view.get_combined_minimum_size().y - 24
+		reset_view.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if crowded else TextServer.AUTOWRAP_OFF
+		reset_view.offset_right = _field_card.offset_left - 12 if crowded else -24
+		var available := size.x + reset_view.offset_right - _preview_paint_slot.get_rect().end.x - 12
+		reset_view.offset_left = reset_view.offset_right - clampf(available, 0, 260) if crowded else -24
+		reset_view.offset_top = reset_view.offset_bottom
 
 
 ## Called after a guarded flight departure, once the new Home owns focus.
@@ -2234,7 +2254,7 @@ func set_activity(id: String) -> void:
 func _refresh_selection() -> void:
 	_refresh_statistics_summary()
 	for card: OptionCard in _extras:
-		card.show_aircraft(aircraft_id if _airplane_selected() else "")
+		card.show_aircraft(selected_id() if card == fireworks or _airplane_selected() else "")
 	var focused_catalog_index := -1
 	for index in _catalog_buttons.size():
 		if _catalog_buttons[index].has_focus():

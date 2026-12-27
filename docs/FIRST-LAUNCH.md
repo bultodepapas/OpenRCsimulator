@@ -61,11 +61,17 @@ Other activities have their own controls: [helicopter](HELICOPTER.md#historical-
 
 ### Toy fireworks
 
-Choose the **F4U Corsair** on **Home → Flight** and press **Add fireworks** below [smoke](SMOKE.md#add-smoke-on-home-sm-27). Press the load button to cycle between both toys, two bombs or four rockets. **Remove** takes off the toys and their mounts. Home remembers the choice for this airplane. You can also carry [toy parachutes](TOY-PARACHUTES.md).
+On **Home → Flight**, select an airplane, the X-Cell helicopter or the RC blimp and press **Add fireworks**. One press fits two bombs and four rockets. Pick either type on its own to change the load. The checkmark and the vehicle preview update immediately. Home remembers each vehicle’s load separately. **Remove** takes off the toys and their mounts.
 
-Fly more than a metre above the ground with the wings spread. Each press of **X** drops one toy bomb and **M** launches one rocket. Releases alternate between wings. Restart the flight to refill the racks.
+Airplanes carry the toys under the wings, alongside optional [smoke](SMOKE.md#add-smoke-on-home-sm-27) and [toy parachutes](TOY-PARACHUTES.md). The helicopter carries them above the skids and the blimp carries them beside the gondola. Changing blimp paint during a flight preserves the remaining load.
 
-The toys are visual only. They cause no damage and leave aircraft handling unchanged. For trails and coloured bursts, turn on **Aircraft show effects**, set **Aircraft lighting** to Standard or High and leave **Reduce aircraft flashes** off.
+Fly more than a metre above the surface. On the Corsair, spread the wings first. Press **X** to drop one toy bomb or **M** to launch one rocket. Each type starts on the left side and alternates independently. The flight message shows the remaining counts or explains why a release was blocked.
+
+In **Settings → Controls**, assign a gamepad button or radio switch to **Drop toy bomb** or **Launch toy rocket**. Both start unassigned. After connecting or resuming, move the switch to OFF before turning it on. Holding it on releases only one toy.
+
+Bombs whistle as they fall. Rockets launch with a whoosh. Both trail flame and smoke, then pop into coloured confetti when they hit terrain, water or a scenery obstacle. They cause no damage and leave aircraft handling unchanged. Pausing holds the display and sound. A crash clears released toys. Restarting refills the racks.
+
+For flame, smoke and confetti, turn on **Aircraft show effects**, set **Aircraft lighting** to Standard or High and leave **Reduce aircraft flashes** off. Switching between Standard and High changes the density of active effects. Disabling the visuals leaves the sounds on.
 
 ### Keyboard
 
@@ -93,7 +99,7 @@ Keys refer to physical QWERTY positions; in-game Help shows your keyboard's labe
 | O · U · Y | F4U Corsair: fold or spread the wings (stopped on the ground) · canopy · tailhook |
 | H | Toggle show smoke while no radio is connected |
 | I | Release a [toy parachute](TOY-PARACHUTES.md) |
-| X · M | [Toy fireworks](#toy-fireworks) on the Corsair · drop a bomb / launch a rocket |
+| X · M | [Toy fireworks](#toy-fireworks) on an airplane, helicopter or blimp · drop a bomb / launch a rocket |
 | F6 · F7 · F8 · F9 | Glow engine: cut · start · lean mixture · rich mixture |
 | K · Enter | Calibrate the radio in flight · next step |
 | J · Enter | Assign the radio's smoke switch · next step |

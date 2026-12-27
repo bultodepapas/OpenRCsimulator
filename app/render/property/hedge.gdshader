@@ -1,0 +1,45 @@
+// SC-26: the cut-outs of the club property's hedges and shrubs (hedge_kit.gd): the ragged top and, near the camera,
+// separate leaf sprays and the uncut grass at the foot. The body has its own solid shader (hedge_body.gdshader).
+// UV2.x is the part: 1 leaves, 2 grass or flowers. UV2.y is the height in the hedge, 0 to 1.
+shader_type spatial;
+render_mode cull_disabled, world_vertex_coords, diffuse_burley, specular_schlick_ggx;
+
+#include "res://scenery/vertex_color_linear.gdshaderinc"
+#include "res://render/property/hedge_common.gdshaderinc"
+
+uniform sampler2D sprays : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
+// Cut-outs shrink into the body as they reach this distance (m), towards the point in CUSTOM0.
+uniform float card_range = 100.0;
+
+varying vec3 leaf_tint;
+varying vec3 outward;
+
+void vertex() {
+	vec3 centre = MODEL_MATRIX[3].xyz;
+	float shrink = smoothstep(0.70 * card_range, card_range, distance(centre, CAMERA_POSITION_WORLD));
+	VERTEX = mix(VERTEX, (MODEL_MATRIX * vec4(CUSTOM0.xyz, 1.0)).xyz, shrink);
+	bool leaves = UV2.x < 1.5;
+	if (leaves) {
+		VERTEX = swollen(VERTEX, centre, row_direction(MODEL_MATRIX[0].xyz), UV2.y);
+	}
+	// Grass bows and leaf sprays tremble. Cycles are multiples of 1/1024 Hz.
+	float gust = 0.65 + 0.35 * sin(6.28318530718 * (sim_clock * (leaves ? 1433.0 : 1126.0) / 1024.0 + dot(VERTEX.xz, vec2(0.21, 0.17))));
+	VERTEX.xz += wind_vec.xz * (0.016 * (leaves ? 0.25 : 1.0) * UV2.y * gust);
+	outward = NORMAL;
+	leaf_tint = leaves ? bush_tint(VERTEX) : vec3(1.0 + 0.12 * swell(VERTEX.xz * 0.27));
+	leaf_tint *= vertex_color_to_linear(COLOR.rgb);
+}
+
+void fragment() {
+	vec4 leaf = texture(sprays, UV);
+	// Averaged alpha thins cut-outs with distance; give back what each mip level takes.
+	vec2 texels = UV * vec2(textureSize(sprays, 0));
+	float level = 0.5 * log2(max(dot(dFdx(texels), dFdx(texels)), dot(dFdy(texels), dFdy(texels))) + 1.0e-6);
+	ALBEDO = leaf.rgb * leaf_tint * (UV2.x < 1.5 ? mix(0.82, 1.08, UV2.y) : mix(0.60, 0.98, UV2.y));
+	ALPHA = leaf.a * (1.0 + 0.28 * max(level, 0.0));
+	ALPHA_SCISSOR_THRESHOLD = 0.5;
+	BACKLIGHT = vec3(0.30, 0.34, 0.16);
+	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(outward), 0.0)).xyz);
+	ROUGHNESS = 0.9;
+	SPECULAR = 0.12;
+}

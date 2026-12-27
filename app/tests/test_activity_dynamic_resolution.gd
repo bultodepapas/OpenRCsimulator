@@ -43,6 +43,11 @@ class ActivityMenu extends CanvasLayer:
 	var menu_visible := false
 
 
+class ExhaustFlight extends Node3D:
+	func _smoke_shadow() -> Dictionary:
+		return {}
+
+
 var shell := Shell.new()
 var recorder := TickRecorder.new()
 var failures := 0
@@ -116,6 +121,7 @@ func test_covered_entry() -> void:
 		failures += 1
 	Engine.max_fps = previous_cap
 	await test_field_warmup(view, launch, camera)
+	await test_exhaust_warmup(view, launch, camera)
 	session.free()
 	view.free()
 
@@ -158,6 +164,32 @@ func test_field_warmup(view: SubViewport, launch: Shell, camera: Camera3D) -> vo
 	if Engine.get_process_frames() - start > 10 or view.get_camera_3d() != camera or pool.emitting:
 		printerr("The covered flight must bound its wait and preserve the camera and live emitters")
 		failures += 1
+	candidate.free()
+
+
+func test_exhaust_warmup(view: SubViewport, launch: Shell, camera: Camera3D) -> void:
+	var candidate := ExhaustFlight.new()
+	view.add_child(candidate)
+	var smoke := AppRoot.FlightDrawWarmup.ProfileSmoke.new()
+	smoke.name = "Smoke"
+	candidate.add_child(smoke)
+	var entry := PlaneRoute.StockSmoke._entry("source_exhaust", 0.22, 1.25)
+	var outlet := {"id": entry.slot, "kind": "source", "source_kind": "glow_prop", "source_anchor_ref": "exhausts[0]"}
+	if not smoke.configure({"version": 2, "visual_seed": 42, "schedule_policy": "ticks-240-v1", "smoke": [entry]},
+			{"smoke_slots": [outlet]}):
+		printerr("Expected a valid exhaust fixture")
+		failures += 1
+	var children := camera.get_child_count()
+	process_frame.connect(func() -> void:
+		if camera.get_child_count() != children + 1:
+			printerr("The paused flight must submit a private exhaust sample")
+			failures += 1
+		launch._loading_focus_lost = true, CONNECT_ONE_SHOT)
+	await AppRoot.FlightDrawWarmup.settle_flight(candidate, launch._covered_view_ready)
+	if camera.get_child_count() != children or smoke.has_smoke() or smoke._last_tick != -1:
+		printerr("Focus loss must retire the sample without advancing live smoke")
+		failures += 1
+	launch._loading_focus_lost = false
 	candidate.free()
 
 

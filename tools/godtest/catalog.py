@@ -28,6 +28,9 @@ MEGA_STICK = "mega-stick"
 VEHICLE_NOTES = {BIG_GASSER: "Experimental aircraft", MEGA_STICK: "Experimental aircraft"}
 JET = "sebart-avanti-s-a200-p100rx"
 CORSAIR = "f4u-corsair-250"
+FIREWORKS = "corsair-fireworks"
+FIREWORK_LOADS = ("both", "bombs", "rockets")
+FIREWORK_VFX = ("standard", "high", "reduced", "off")
 HELICOPTER = "xcell-60-research"
 DRONE = "openrc-fpv5-x1"
 ROTOR_AIRCRAFT = (HELICOPTER, DRONE)
@@ -54,6 +57,9 @@ SCENARIOS = {
     "big-gasser-pass": dict(aircraft=BIG_GASSER, start="airborne", phases=["startup", "selection", "loading", "recover", "home", "shutdown"], timeout_s=240),
     "mega-stick-pass": dict(aircraft=MEGA_STICK, start="airborne", phases=["startup", "selection", "loading", "recover", "home", "shutdown"], timeout_s=240),
     "porter-pass": dict(aircraft="guaro3d-twin-porter", start="airborne", phases=["startup", "selection", "loading", "recover", "home", "shutdown"], timeout_s=240),
+    FIREWORKS: dict(aircraft=CORSAIR, start="airborne", camera="chase", fireworks="both", salvo=False,
+                    firework_vfx="standard", captures=False, timeout_s=240,
+                    phases=["startup", "selection", "loading", "recover", "home", "shutdown"]),
     "mustang-pass": dict(aircraft="p51d-mustang-120", start="airborne", phases=["startup", "selection", "loading", "recover", "home", "shutdown"], timeout_s=240),
     "bisonte-drive": dict(aircraft=CARS[0], start="track", camera="chase", phases=["startup", "selection", "loading", "car_drive", "home", "shutdown"], sample_s=4, timeout_s=240),
     "sendero-drive": dict(aircraft=CARS[2], start="track", camera="chase", phases=["startup", "selection", "loading", "car_drive", "home", "shutdown"], sample_s=4, timeout_s=240),
@@ -82,7 +88,12 @@ SCENARIOS = {
 ALL_V1 = ["ugly-standard", "ugly-night", "jet-circuit", "transitions", "green-paradise", "memory"]
 QUICK = ("smoke", "helicopter-hover", "drone-hover")
 AIRCRAFT = [STIK, "stik-electric-6s", "gp-extra-300s-60", "extra-300-electric", BIG_GASSER, MEGA_STICK, "guaro3d-twin-porter", "p51d-mustang-120", CORSAIR, JET, "turbo-lumber-evolution", "moonrunner-x99"]
-FAMILIES = {"plane": tuple(AIRCRAFT), "helicopter": (HELICOPTER,), "drone": (DRONE,), "car": CARS, "airship": (AIRSHIP,)}
+# The fleet suite samples each base airframe once. Explicit vehicle selections
+# also accept the shapes reached through Home's Variants button.
+MEGA_VARIANTS = ("mega-stick-low-wing", "mega-stick-forward-sweep", "mega-stick-aft-sweep",
+                 "mega-stick-glider", "mega-stick-biplane")
+FAMILIES = {"plane": (*AIRCRAFT, *MEGA_VARIANTS), "helicopter": (HELICOPTER,), "drone": (DRONE,), "car": CARS, "airship": (AIRSHIP,)}
+FIREWORK_ROUTES = {HELICOPTER: "helicopter-hover", AIRSHIP: "blimp-cruise"}
 VEHICLES = tuple(vehicle for family in FAMILIES.values() for vehicle in family)
 TIMES = {"day", "dawn", "golden_hour", "sunset", "blue_hour", "daybreak", "evening", "moonrise", "night", "night_dark"}
 WEATHER = {"calm", "normal", "steady", "crosswind", "gusty", "updraft", "turbulent", "hot-high", "cool-dense"}
@@ -104,6 +115,11 @@ def scenario(name: str, overrides: dict | None = None) -> dict:
     result = copy.deepcopy(BASE)
     result.update(max_fps=0, vsync_mode="disabled")
     result.update(copy.deepcopy(SCENARIOS[name]))
+    if name == FIREWORKS and (route := FIREWORK_ROUTES.get((overrides or {}).get("aircraft"))):
+        # Use the vehicle's regular pilot, start and camera. Keep explicit CLI
+        # overrides visible so validation refuses incompatible settings.
+        for key in ("phases", "start", "camera", "sample_s"):
+            result[key] = copy.deepcopy(SCENARIOS[route][key] if key in SCENARIOS[route] else BASE[key])
     result["id"] = name
     result.update({k: v for k, v in (overrides or {}).items() if v is not None})
     if result.get("views") == "club" and (overrides or {}).get("camera") is not None:
@@ -112,6 +128,12 @@ def scenario(name: str, overrides: dict | None = None) -> dict:
             result.pop("captures")
     validate(result)
     return result
+
+
+def firework_sequence(case: dict) -> list[str]:
+    return [kind for kind, capacity in (("bomb", 2), ("rocket", 4))
+            if case["fireworks"] in ("both", kind + "s")
+            for _ in range(capacity if case["salvo"] else 1)]
 
 
 def club_captures(value: dict) -> bool:
@@ -126,6 +148,8 @@ def validate(value: dict, *, resolved: bool = False) -> None:
     allowed = set(BASE) | set(SHADOW_CHOICES) | {"id", "phases", "paint", "output_dir", "watch_frames", "require_native", "monitor_hardware", "fail_fast",
                            "rendering_method", "rendering_driver", "render_thread", "window_mode", "max_fps", "vsync_mode", "graphics", "render_scale",
                            "dynamic_resolution_fps", "dynamic_resolution_source", "rc_track"}
+    if value.get("id") == FIREWORKS:
+        allowed.update(("fireworks", "firework_vfx", "salvo", "captures"))
     if value.get("views") == "club":
         allowed.update(("views", "captures"))
         if "captures" in value and type(value["captures"]) is not bool:
@@ -199,10 +223,21 @@ def validate(value: dict, *, resolved: bool = False) -> None:
     if not isinstance(phases, list) or not 1 <= len(phases) <= 64 or any(type(p) is not str or p not in PHASES for p in phases):
         raise ValueError("phases must contain 1..64 supported phase names")
     if "paint" in value:
-        if (value["aircraft"] not in AIRCRAFT or not isinstance(value["paint"], str)
+        if (value["aircraft"] not in FAMILIES["plane"] or not isinstance(value["paint"], str)
                 or not re.fullmatch(r"[a-z0-9][a-z0-9_-]{0,95}", value["paint"])
                 or not (set(phases) - {"startup", "selection", "home", "shutdown"})):
             raise ValueError("paint requires a fixed-wing flight and a stock paint ID")
+    if value["id"] == FIREWORKS:
+        route = SCENARIOS[FIREWORK_ROUTES.get(value["aircraft"], FIREWORKS)]
+        if (value["aircraft"] not in (*FAMILIES["plane"], *FIREWORK_ROUTES)
+                or value["start"] != route.get("start", BASE["start"]) or value["entry"] != "continuous"
+                or value["cycles"] != 1 or phases != route["phases"]):
+            raise ValueError("corsair-fireworks requires one complete airplane, helicopter or blimp flight")
+        if (value.get("fireworks") not in FIREWORK_LOADS or value.get("firework_vfx") not in FIREWORK_VFX
+                or type(value.get("salvo")) is not bool or type(value.get("captures")) is not bool):
+            raise ValueError("invalid firework load, VFX, salvo or capture setting")
+        if value["captures"] and (value["headless"] or value["firework_vfx"] in ("off", "reduced")):
+            raise ValueError("--captures requires rendered fireworks with standard or high VFX")
     if "club_pass" in phases or value["id"] == "stik-club" or "views" in value:
         prefixes = (["startup", "shutdown"], ["startup", "selection", "home", "shutdown"],
                     ["startup", "selection", "loading", "home", "shutdown"], SCENARIOS["stik-club"]["phases"])
@@ -240,7 +275,7 @@ def validate(value: dict, *, resolved: bool = False) -> None:
     if "rc_track" in value:
         if value["rc_track"] not in RC_TRACK_CHOICES:
             raise ValueError(f"unsupported rc_track: {value['rc_track']!r}")
-        if value["aircraft"] not in (*AIRCRAFT, DRONE):
+        if value["aircraft"] not in (*FAMILIES["plane"], DRONE):
             raise ValueError("rc_track applies to fixed-wing and FPV flights")
         if value["rc_track"] != "off" and value["landscape"] != "club_field":
             raise ValueError("the RC circuit exists only at Club Field")

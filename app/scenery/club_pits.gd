@@ -5,6 +5,7 @@ const Catalog := preload("res://app_state/aircraft_catalog.gd")
 const Models := preload("res://scenery/club_parked_models.gd")
 const Equipment := preload("res://scenery/club_pit_equipment.gd")
 const RaceVenue := preload("res://scenery/race_venue.gd")
+const Property := preload("res://scenery/club_property.gd")
 
 const MacSource := preload("res://sim/native_macos_admission.gd")
 const MacPackage := preload("res://sim/native_macos_package_admission.gd")
@@ -16,11 +17,14 @@ static var _installation_complete := false
 static func next_visit() -> void:
 	_visit_seed = int(Time.get_ticks_usec())
 
-## The visit's installation: the parked layout, plus `race_venue` when the drone race ground stands (race_venue.gd).
+## The visit's installation: the parked layout, plus `race_venue` when the drone race ground stands (race_venue.gd) and
+## `property` when the club's own land does (club_property.gd).
 static func selection(enabled: bool, seed_text: String = "", launch: Dictionary = {}) -> Dictionary:
 	var layout := _parked_selection(enabled, seed_text, launch)
 	if RaceVenue.wanted(launch, _visit_seed >= 0, _uses_pinned_mac_layout()):
 		layout.race_venue = RaceVenue.record()
+	if Property.wanted(launch, _visit_seed >= 0, _uses_pinned_mac_layout()):
+		layout.property = Property.record()
 	return layout
 
 
@@ -92,9 +96,9 @@ static func _draw(seed_value: String, stream: String, count: int) -> int:
 
 static func valid(layout: Variant) -> bool:
 	if typeof(layout) != TYPE_DICTIONARY: return false
-	if layout.has("race_venue"):
-		if not RaceVenue.valid(layout.race_venue): return false
-		layout = parked(layout)
+	if layout.has("race_venue") and not RaceVenue.valid(layout.race_venue): return false
+	if layout.has("property") and not Property.valid(layout.property): return false
+	layout = parked(layout)
 	if layout.is_empty(): return true # legacy stock inventory
 	if layout.get("version") != 1 or typeof(layout.get("enabled")) != TYPE_BOOL: return false
 	if not layout.enabled: return layout.size() == 2
@@ -106,6 +110,7 @@ static func valid(layout: Variant) -> bool:
 static func parked(layout: Dictionary) -> Dictionary:
 	var result := layout.duplicate()
 	result.erase("race_venue")
+	result.erase("property")
 	return result
 
 
@@ -115,7 +120,7 @@ static func apply(scenery: Dictionary, layout: Dictionary) -> Dictionary:
 	if layout.has("race_venue"):
 		if is_same(result, scenery): result = scenery.duplicate()
 		result.race_venue = layout.race_venue.duplicate()
-	return result
+	return Property.apply(result, layout.property) if layout.has("property") else result
 
 
 static func _apply_parked(scenery: Dictionary, layout: Dictionary) -> Dictionary:

@@ -17,6 +17,9 @@ static func handles(prefab: String) -> bool:
 	return prefab in ["shade_tree", "sapling", "bush", "flower_clump"]
 
 static func spec(prefab: String, seed: int, group_id: String = "", tree_variant: String = "") -> Dictionary:
+	if prefab == "shade_tree" and tree_variant.contains("@"):
+		# SC-26: "asset@height in metres" (club_property.gd).
+		return asset_spec(tree_variant.get_slice("@", 0), tree_variant.get_slice("@", 1).to_float())
 	if prefab == "shade_tree" and TREE_VARIANTS.has(tree_variant):
 		var tree: Array = TREE_VARIANTS[tree_variant]
 		return asset_spec(str(tree[0]), float(tree[1]))

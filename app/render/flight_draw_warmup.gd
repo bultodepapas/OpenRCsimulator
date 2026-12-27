@@ -1,6 +1,7 @@
 extends RefCounted
 ## Covered draws during staged launch. Compatibility uses disposable views.
 const LakeReflection := preload("res://render/lake/lake_reflection.gd")
+const ProfileSmoke := preload("res://render/smoke/profile_smoke.gd")
 const SunGlare := preload("res://render/landscape_upgrade/sun_glare.gd")
 
 ## The first draw can enqueue more surface pipelines. Let the real flight camera
@@ -11,20 +12,77 @@ static func settle_flight(candidate: Node, ready: Callable) -> Dictionary:
 	var drawn := Engine.get_frames_drawn()
 	var previous := started
 	var settled := 0
-	var compilations := Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_DRAW)
-	for turn in 10:
+	# A 30–40 ms frame can still be waiting for first-use pipelines. Give
+	# the lake a few more draws to reach steady cadence before releasing control.
+	var probe := candidate.get_node_or_null("Field/Lake/Reflection") as LakeReflection if is_instance_valid(candidate) else null
+	var has_reflection := probe != null and probe.is_visible_in_tree() and probe.reflection_mask != 0
+	var steady_usec := 20000 if has_reflection else 50000
+	if has_reflection and Engine.max_fps > 0:
+		steady_usec = maxi(steady_usec, ceili(1200000.0 / Engine.max_fps))
+	var max_turns := 20 if has_reflection else 10
+	var budget_usec := 450000 if has_reflection else 300000
+	var compilations := _pipeline_count()
+	var sample: GPUParticles3D
+	for turn in max_turns:
 		if not is_instance_valid(candidate) or not candidate.is_inside_tree() or not ready.is_valid() or not ready.call():
 			break
+		if turn == 0:
+			sample = _prime_exhaust(candidate)
 		await candidate.get_tree().process_frame
 		var now := Time.get_ticks_usec()
-		var count := Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_DRAW)
+		var count := _pipeline_count()
 		# The first callback can still be in the frame that submitted the covered view.
-		settled = settled + 1 if turn > 0 and count == compilations and now - previous < 50000 else 0
+		settled = settled + 1 if turn > 0 and count == compilations and now - previous < steady_usec else 0
 		previous = now
 		compilations = count
-		if (settled >= 3 and Engine.get_frames_drawn() - drawn >= 3) or now - started >= 300000:
+		if (settled >= 3 and Engine.get_frames_drawn() - drawn >= 3) or now - started >= budget_usec:
 			break
+	if is_instance_valid(sample):
+		sample.free()
 	return {draws = Engine.get_frames_drawn() - drawn, wait_usec = Time.get_ticks_usec() - started}
+
+
+## The first two running frames prime the smoke clock and then draw exhaust.
+## Submit the same passes under cover using the pilot viewport's actual render targets.
+static func _prime_exhaust(candidate: Node) -> GPUParticles3D:
+	var smoke := candidate.get_node_or_null("Smoke") as ProfileSmoke
+	if smoke == null or not candidate.has_method("_smoke_shadow") or smoke.budget_info().source_emitters == 0:
+		return null
+	var camera := candidate.get_viewport().get_camera_3d()
+	if camera == null:
+		return null
+	var sample := _smoke_sample(smoke, candidate.call("_smoke_shadow"))
+	if sample != null:
+		camera.add_child(sample)
+		sample.position = Vector3.FORWARD * 2.0
+		sample.restart()
+	return sample
+
+
+static func _smoke_sample(smoke: ProfileSmoke, shadow: Dictionary) -> GPUParticles3D:
+	for emitter: GPUParticles3D in smoke._emitters.values():
+		var sample := GPUParticles3D.new()
+		sample.amount = 1
+		sample.process_material = emitter.process_material
+		sample.draw_pass_1 = emitter.draw_pass_1
+		sample.draw_order = emitter.draw_order
+		sample.cast_shadow = emitter.cast_shadow
+		# Use the renderer's own daylight and profile rules on an isolated pool.
+		# The real pool keeps its seeds, draw passes and emission history.
+		if not shadow.is_empty():
+			var preview := ProfileSmoke.new()
+			preview._profile = smoke._profile
+			preview._emitters = {"sample": sample}
+			preview._shadow = shadow
+			preview._update_shadow()
+			preview.free()
+		return sample
+	return null
+
+
+static func _pipeline_count() -> float:
+	return Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_DRAW) \
+		+ Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_SPECIALIZATION)
 
 
 static func prepare(candidate: Node, ready: Callable, adaptive: bool) -> Dictionary:

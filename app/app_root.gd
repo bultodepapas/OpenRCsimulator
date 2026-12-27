@@ -13,6 +13,7 @@ const ScreenStack := preload("res://ui/screen_stack.gd")
 const NativeFallback := preload("res://app_state/native_fallback.gd")
 const Home := preload("res://ui/home.gd")
 const HomeScene := preload("res://ui/home_scene.gd")
+const FireworkChoice := preload("res://app_state/firework_choice.gd")
 const ToyLoadStore := preload("res://app_state/toy_load_store.gd")
 const AirplaneBuilder := preload("res://render/airplane.gd")
 const HomePreviewResources := preload("res://ui/home_preview_resources.gd")
@@ -1596,6 +1597,8 @@ func start_airship(skin_id: String = "") -> void:
 		candidate.skin_id = skin_id
 		if departing_home != null:
 			candidate.start_index = 1 if departing_home.start_choice == "runway" else 0
+			if departing_home.selected_id() == VehicleRoster.AirshipCatalog.STOCK_ID:
+				candidate.firework_choice = departing_home.fireworks.launch_choice()
 		candidate.field_path = field_path
 		candidate.lighting_config = preferences.get("lighting_config", TimeOfDay.defaults()).duplicate(true)
 		candidate.night_options = _night_options_from_preferences()
@@ -3143,6 +3146,8 @@ func _apply_presentation(config: Dictionary) -> void:
 	SkinQuality.mode = str(config.get("skin_quality", SkinQuality.FOLLOW))
 	AircraftDetail.apply(get_tree(), config)
 	AircraftLightingPolicy.apply(config)
+	if home is Home and is_instance_valid(home.fireworks):
+		home.fireworks.refresh_hint()
 	if previous_scene_revision != SceneLightPolicy.revision:
 		get_tree().call_group("scene_light_consumers", "refresh_scene_lights")
 	if is_instance_valid(parked_home) and parked_home.is_inside_tree() and (
@@ -3312,8 +3317,12 @@ func open_controls(from: Control = null) -> void:
 		return controllers.save_settings_from_setup(candidate, flight_id, ui_id, setup.connection_leases())
 	var capabilities := _controls_capabilities().duplicate() # the catalog's own table is read-only
 	setup.diagnostic_capabilities = capabilities.duplicate()
+	# Allow assignments before fitting the toys. Diagnostics still describe the active load.
 	if capabilities.has("toy_release"):
-		capabilities.toy_release = true # an airplane's control can be assigned before a pod is fitted
+		capabilities.toy_release = true
+	if FireworkChoice.offered(_context_vehicle_id()):
+		capabilities.toy_bomb = true
+		capabilities.toy_rocket = true
 	setup.configure(controllers.registry, controllers.store, controllers.registry.selected_device_id("flight"), controllers.registry.selected_device_id("ui"), capabilities)
 	if flight != null and _has_property(flight.session, "pending_controller_calibration"):
 		var pending: Dictionary = flight.session.pending_controller_calibration
@@ -3458,7 +3467,16 @@ func _controls_capabilities() -> Dictionary:
 	var id := _context_vehicle_id()
 	match VehicleRoster.family(id):
 		VehicleRoster.MULTIROTOR: return ControllerActions.MULTIROTOR_CAPABILITIES
-		VehicleRoster.AIRCRAFT: return ControllerActions.HELICOPTER_CAPABILITIES if Catalog.is_rotorcraft(id) else ControllerActions.AIRPLANE_CAPABILITIES
+		VehicleRoster.AIRSHIP:
+			if is_instance_valid(ground_vehicle) and ground_vehicle.has_method("controller_capabilities"):
+				return ground_vehicle.controller_capabilities()
+			return {toy_bomb = true, toy_rocket = true}
+		VehicleRoster.AIRCRAFT:
+			var capabilities := (ControllerActions.HELICOPTER_CAPABILITIES if Catalog.is_rotorcraft(id)
+				else ControllerActions.AIRPLANE_CAPABILITIES).duplicate()
+			capabilities.toy_bomb = FireworkChoice.offered(id)
+			capabilities.toy_rocket = capabilities.toy_bomb
+			return capabilities
 	return {}
 
 
@@ -3835,7 +3853,9 @@ static func _controller_binding_source(binding: Dictionary, id: int) -> String:
 
 func _update_controller_home() -> void:
 	if home == null or controllers == null: return
-	var flight_info: Dictionary = controllers.registry.device_for_id(controllers.registry.selected_device_id("flight"))
+	var id: int = controllers.registry.selected_device_id("flight")
+	var flight_info: Dictionary = controllers.registry.device_for_id(id)
+	home.fireworks.set_controller(controllers.profile_for_device(id) if id >= 0 else {}, flight_info)
 	var ui_info: Dictionary = controllers.registry.device_for_id(controllers.registry.selected_device_id("ui"))
 	home.set_controller_devices(str(flight_info.get("name", "")), str(ui_info.get("name", "")))
 
@@ -4752,7 +4772,8 @@ func _help_controls_text(vehicle_id: String) -> String:
 	var profile: Dictionary = _controller_profile(id) if id >= 0 else {}
 	match VehicleRoster.family(vehicle_id):
 		VehicleRoster.AIRSHIP:
-			return preload("res://vehicles/airship/airship_hud.gd").controls_help(profile, device)
+			var toys := _controls_capabilities() if is_instance_valid(ground_vehicle) else {}
+			return preload("res://vehicles/airship/airship_hud.gd").controls_help(profile, device, toys)
 		VehicleRoster.GROUND:
 			var gamepad := device if device.get("kind", "") == "gamepad" and device.get("known") == true else {}
 			var car := VehicleRoster.GroundCatalog.entry(vehicle_id)
@@ -4774,7 +4795,8 @@ func _help_controls_text(vehicle_id: String) -> String:
 	if id < 0 or profile.is_empty():
 		return ""
 	if Catalog.is_rotorcraft(vehicle_id):
-		return load(HELICOPTER_MAIN_SCRIPT).controller_help(profile, device)
+		var heli_caps := _controls_capabilities() if is_instance_valid(flight) else ControllerActions.HELICOPTER_CAPABILITIES
+		return load(HELICOPTER_MAIN_SCRIPT).controller_help(profile, device, heli_caps)
 	var glyphs := str(profile.get("presentation", {}).get("glyph_family", "auto"))
 	var lines := PackedStringArray()
 	var bindings := _controller_bindings(id, true)

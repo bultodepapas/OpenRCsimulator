@@ -37,7 +37,11 @@ func _test_covered_capture() -> void:
 	probe.hide()
 	check("hidden probes skip preparation", probe.prepare_capture() == null)
 	probe.show()
+	probe.reflection_mask = 0
+	check("disabled reflections skip preparation", probe.prepare_capture() == null)
+	probe.reflection_mask = 2
 	var capture := probe.prepare_capture()
+	check("capture has space for Forward+ mip levels", capture.size == Vector2i(64, 64))
 	check("disabled activity prepares its static layers before the first draw",
 		scenery.layers & 8 and water.layers == 2 and probe.get_meta("refreshes") == 1)
 	check("capture discovers the probe in the same world without replacing the pilot",

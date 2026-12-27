@@ -1,6 +1,7 @@
 extends RefCounted
 ## Versioned, transactional storage for controller profiles.
 
+const ControllerActions := preload("res://input/controller_actions.gd")
 const ControllerProfile := preload("res://input/controller_profile.gd")
 const RcCalibration := preload("res://input/rc_calibration.gd")
 const SmokeAux := preload("res://input/smoke_aux.gd")
@@ -172,8 +173,9 @@ func _save_profile_locked(candidate: Variant, preference: Variant = null) -> Dic
 	var profiles: Array = loaded.profiles.duplicate(true)
 	var saved_profile: Dictionary = candidate.duplicate(true)
 	# TPD-14f: v0.1.10 refuses the whole file over an action it does not know. A cleared toy button means the same absent.
-	if saved_profile.get("actions", {}).get("toy_release", {}).get("type", "") == "unbound":
-		saved_profile.actions.erase("toy_release")
+	for action_id in ControllerActions.TOY_ACTIONS:
+		if saved_profile.get("actions", {}).get(action_id, {}).get("type", "") == "unbound":
+			saved_profile.actions.erase(action_id)
 	var found := false
 	for index in profiles.size():
 		if profiles[index].profile_id == saved_profile.profile_id:

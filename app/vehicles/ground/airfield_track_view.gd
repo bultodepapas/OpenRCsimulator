@@ -32,8 +32,8 @@ const FLIGHT_FINE_EXTENT_M := 0.3
 # The authored road-contact AABBs are the authority. Cache fitted visual meshes
 # by exact dimensions and orientation; the source UVs and PBR maps stay intact.
 static var _fitted_barriers: Dictionary = {}
-## Dirt meshes by caller key (flight: circuit, field surfaces and lake identities plus grid).
-## The cache owns at most two meshes and at most 4 MiB of their uncompressed source-geometry
+## Dirt meshes and their optional relief casters by caller key (flight: circuit, field surfaces and lake identities plus grid).
+## The cache owns at most two entries and at most 4 MiB of their uncompressed source-geometry
 ## proxy. This is not a measurement or hard limit of renderer/driver memory. Live scenes own
 ## their meshes independently. Only synchronous main-thread builders access the cache.
 const SURFACE_CACHE_MAX_ENTRIES := 2
@@ -95,7 +95,7 @@ static func build(course: Dictionary, road: Callable, ground_material: ShaderMat
 		surface.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		root.add_child(surface)
 		if TRACK.sculpted(track):
-			_add_relief_shadow(root, track, road)
+			_add_relief_shadow(root, track, road, cache_key)
 	# The eight carries its flush rubber edging and start grid in the road material.
 	if not TRACK.is_eight(track):
 		if flight:
@@ -446,7 +446,31 @@ static func _mound_cells(track: Dictionary, norths: Array[float], easts: Array[f
 
 
 ## Low-cost caster for the banks and hills. It holds only cells that stand clear of the field.
-static func _add_relief_shadow(root: Node3D, track: Dictionary, road: Callable) -> void:
+static func _add_relief_shadow(root: Node3D, track: Dictionary, road: Callable, cache_key: String) -> void:
+	# Use the dirt surface's exact terrain key and lifetime. Drive views without a key always rebuild.
+	var entry: Dictionary = _surface_cache.get(cache_key, {})
+	var mesh := entry.get("relief") as ArrayMesh
+	if mesh == null:
+		mesh = _relief_mesh(track, road)
+		if mesh == null:
+			return
+		if not entry.is_empty():
+			var cost := 12 * mesh.surface_get_array_len(0) + 4 * mesh.surface_get_array_index_len(0)
+			if _surface_cache_geometry_bytes + cost <= SURFACE_CACHE_MAX_GEOMETRY_BYTES:
+				entry.relief = mesh
+				entry.geometry_bytes += cost
+				_surface_cache_geometry_bytes += cost
+	var caster := MeshInstance3D.new()
+	caster.name = "ReliefShadow"
+	caster.mesh = mesh
+	var material := StandardMaterial3D.new()
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	caster.material_override = material
+	caster.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	root.add_child(caster)
+
+
+static func _relief_mesh(track: Dictionary, road: Callable) -> ArrayMesh:
 	var bounds := _bounds(track)
 	var norths := _coordinates(bounds.north_min_m, bounds.north_max_m, SHADOW_GRID_STEP_M)
 	var easts := _coordinates(bounds.east_min_m, bounds.east_max_m, SHADOW_GRID_STEP_M)
@@ -475,7 +499,7 @@ static func _add_relief_shadow(root: Node3D, track: Dictionary, road: Callable) 
 			if minf(minf(highest[a], highest[a + 1]), minf(highest[c], highest[c + 1])) < 0.14:
 				continue
 			indices.append_array(PackedInt32Array([a, c, a + 1, a + 1, c, c + 1]))
-	if indices.is_empty(): return
+	if indices.is_empty(): return null
 	# Drop the unused grid points, so the caster's bounds stay tight.
 	var new_index := {}
 	var packed := PackedVector3Array()
@@ -491,14 +515,7 @@ static func _add_relief_shadow(root: Node3D, track: Dictionary, road: Callable) 
 	arrays[Mesh.ARRAY_INDEX] = indices
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	var caster := MeshInstance3D.new()
-	caster.name = "ReliefShadow"
-	caster.mesh = mesh
-	var material := StandardMaterial3D.new()
-	material.cull_mode = BaseMaterial3D.CULL_DISABLED
-	caster.material_override = material
-	caster.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
-	root.add_child(caster)
+	return mesh
 
 
 static func _bounds(track: Dictionary) -> Dictionary:

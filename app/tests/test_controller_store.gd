@@ -100,6 +100,13 @@ func _initialize() -> void:
 	check("save returns a detached saved profile", saved.ok and saved.profile.profile_id == profile.profile_id)
 	loaded = store.load_all()
 	check("saved V2 profile reloads", loaded.ok and loaded.profiles.size() == 1 and loaded.profiles[0] == profile, str(loaded))
+	var toys := profile.duplicate(true)
+	toys.actions["toy_bomb"] = {"type": "button", "button": JOY_BUTTON_A}
+	toys.actions["toy_rocket"] = {"type": "button", "button": JOY_BUTTON_B}
+	check("assigned toy controls survive a profile reload", store.save_profile(toys).ok and store.load_all().profiles[0] == toys)
+	toys.actions["toy_bomb"] = {"type": "unbound"}
+	toys.actions["toy_rocket"] = {"type": "unbound"}
+	check("clearing the optional toys restores the original profile", store.save_profile(toys).ok and store.load_all().profiles[0] == profile)
 	var updated: Dictionary = profile.duplicate(true)
 	updated.name = "Living room pad"
 	check("save replaces matching UUID", store.save_profile(updated).ok and store.load_all().profiles.size() == 1 and store.load_all().profiles[0].name == "Living room pad")

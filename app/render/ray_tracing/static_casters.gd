@@ -104,7 +104,8 @@ const SCENERY := "Scenery"
 const WINDSOCK_META := "windsock_motion"
 const MOTION_PROXY_REASON := "motion_proxy"
 ## Scenery children that are vegetation, people and vehicle batches, decals or animated parts: never walked.
-const SCENERY_SKIP: Array[String] = ["Population", "ParkedAircraft", "ImportedVegetationBatches", "BotanicalHabitats",
+const SCENERY_SKIP: Array[String] = ["Population", "ParkedAircraft", "ImportedVegetationBatches", "PropertyTrees",
+	"PropertyTreesOuter", "BotanicalHabitats",
 	"WoodlandEdges", "AirfieldDetail", "Birds", "Motion", "PopulationContacts", "BuildingRoofs"]
 const SCENERY_SKIP_PREFIXES: Array[String] = ["ImportedHedge_", "shadows_"]
 ## VQ-RT-E4 stage 2: Scenery children whose MultiMesh batches may be traced (cars, parked aircraft, small props);

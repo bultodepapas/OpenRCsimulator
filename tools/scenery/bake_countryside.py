@@ -151,9 +151,9 @@ def generate():
             shear = [-0.075, 0.035, 0.08, -0.025][(ni * 3 + ei) % 4]
             pivot = (n0 + n1) / 2
             field_parcel(bounds, FIELD_COVERS[index], PALETTE[index], rotate=(ni + ei) % 2 == 0, shear=shear)
-            # Narrow grass headlands and dark drainage margins form readable boundaries.
-            rectangle([n0 - 2, e0, n0, e1], KINDS["pasture"], color("#394729"), rotate=True, shear=shear, pivot=pivot)
-            rectangle([n0, e0 - 2, n1, e0], KINDS["pasture"], color("#435033"), shear=shear, pivot=pivot)
+            # Narrow strips of rough grass; the hedges beyond them are in app/data/scenery/property.json (SC-26).
+            rectangle([n0 - 2, e0, n0, e1], KINDS["pasture"], color("#5a6638"), rotate=True, shear=shear, pivot=pivot)
+            rectangle([n0, e0 - 2, n1, e0], KINDS["pasture"], color("#626c3c"), shear=shear, pivot=pivot)
     for bounds, cover, tint in [([630, 280, 780, 430], "wheat_harvest", "#8c8248"),
                                 ([470, 380, 550, 540], "maize", "#536638")]:
         assert not any(bounds[0] - 10 < n < bounds[2] + 10 and bounds[1] - 10 < e < bounds[3] + 10 for n, e in trees)

@@ -14,6 +14,7 @@ const Rain := preload("res://render/lens/rain_model.gd")
 const ShaderClock := preload("res://render/shader_clock.gd")
 const LightingPolicy := preload("res://render/lighting/lighting_policy.gd")
 const StaticCasters := preload("res://render/ray_tracing/static_casters.gd")
+const HedgeKit := preload("res://render/property/hedge_kit.gd")
 const SHADER := preload("res://scenery/ambient/fireflies.gdshader")
 const Exposure := preload("res://render/world/exposure.gd")
 const LampTable := preload("res://render/lighting/lamp_table.gd")
@@ -119,6 +120,7 @@ static func survey(field: Node3D, field_data: Dictionary, light_data: Dictionary
 	var root := field.get_parent() if field.get_parent() != null else field
 	var sources := [["RunwayMeadow", Kind.MEADOW], [StaticCasters.HEDGE_PREFIX + "*", Kind.EDGE], ["WoodlandEdges", Kind.EDGE],
 		["SparseImportedHedgeTrees", Kind.CANOPY], ["ImportedVegetationBatches", Kind.CANOPY],
+		["PropertyTrees", Kind.CANOPY], [HedgeKit.NODE, Kind.EDGE],
 		["EmergentReeds", Kind.REEDS]]
 	for source: Array in sources:
 		for container: Node in root.find_children(str(source[0]), "", true, false):

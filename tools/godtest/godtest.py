@@ -52,12 +52,19 @@ def parser():
                                  help="Run each case twice on Compatibility/OpenGL, first fixed then adaptive "
                                       "at the given FPS target. Defaults to automatic graphics, low detail, classic sky and a 75%% ceiling.")
             command.add_argument("scenarios", nargs="+", choices=sorted(catalog.SCENARIOS), metavar="SCENARIO")
+        if name == "run":
+            command.add_argument("--fireworks", choices=catalog.FIREWORK_LOADS,
+                                 help="corsair-fireworks load (default both, one launch per kind)")
+            command.add_argument("--salvo", action="store_true", default=None,
+                                 help="corsair-fireworks: empty the selected racks together")
+            command.add_argument("--firework-vfx", choices=catalog.FIREWORK_VFX,
+                                 help="corsair-fireworks: select particle quality or test sound alone")
         if name in ("run", "campaign"):
             photos = command.add_mutually_exclusive_group()
             photos.add_argument("--captures", action="store_true", default=None,
-                                help="Save ten JPEGs during automatic stik-club views (off by default)")
+                                help="Save stik-club views or firework launch and impact JPEGs (off by default)")
             photos.add_argument("--no-captures", dest="captures", action="store_false",
-                                help="Disable club JPEGs without changing cameras, including in saved manifests")
+                                help="Disable JPEGs, including in saved manifests")
         command.add_argument("--manifest", type=Path)
         command.add_argument("--dry-run", action="store_true")
         command.add_argument("--headless", action="store_true", default=None)
@@ -145,7 +152,7 @@ def parser():
 ORCHESTRATOR_INPUTS = ("godtest.py", "catalog.py", "analysis.py", "tour_report.py", "runner.py", "brief.py",
                        "frame_monitor.py", "hardware.py", "isolation.py", "admission.py",
                        "resource_coverage.py", "pace_windows.py", "render_evidence.py", "gpu_coverage.py",
-                       "graphics_evidence.py", "activity_evidence.py", "club_evidence.py", "frame_pacing.py", "frame_phases.py")
+                       "graphics_evidence.py", "activity_evidence.py", "club_evidence.py", "firework_evidence.py", "frame_pacing.py", "frame_phases.py")
 OBSERVER_PATHS = tuple("tools/godtest/" + name for name in ORCHESTRATOR_INPUTS) + (
     "tools/godot/resource_samples.py", "tools/debug/frame_watch.py",
     "tools/debug/frame_capture.py", "tools/debug/debugctl.py", "tools/testqueue/processes.py")
@@ -522,14 +529,14 @@ def _cadence_pairs(args, overrides: dict) -> list[dict]:
     for name in args.scenarios:
         fixed = catalog.scenario(name, dict(settings, dynamic_resolution_fps=0))
         fixed["require_native"] = fixed["aircraft"] != catalog.AIRSHIP
-        if fixed["aircraft"] in catalog.AIRCRAFT:
+        if fixed["aircraft"] in catalog.FAMILIES["plane"]:
             fixed.setdefault("rc_track", "off")
         cases.extend((fixed, dict(fixed, dynamic_resolution_fps=args.cadence_pair)))
     return cases
 
 
 def plan(args) -> list[dict]:
-    overrides = {key: getattr(args, key) for key in ("aircraft", "paint", "time", "weather", "sky", "start", "landscape", "rc_track", "scene_detail", *catalog.SHADOW_CHOICES, "camera", "entry", "seed", "cycles", "sample_s", "pause_s", "timeout_s", "phase_timeout_s", "headless", "rendering_method", "rendering_driver", "render_thread", "window_mode", "max_fps", "vsync_mode", "graphics", "render_scale", "dynamic_resolution_fps", "dynamic_resolution_source", "fail_fast") if getattr(args, key, None) is not None}
+    overrides = {key: getattr(args, key) for key in ("aircraft", "paint", "fireworks", "firework_vfx", "salvo", "time", "weather", "sky", "start", "landscape", "rc_track", "scene_detail", *catalog.SHADOW_CHOICES, "camera", "entry", "seed", "cycles", "sample_s", "pause_s", "timeout_s", "phase_timeout_s", "headless", "rendering_method", "rendering_driver", "render_thread", "window_mode", "max_fps", "vsync_mode", "graphics", "render_scale", "dynamic_resolution_fps", "dynamic_resolution_source", "fail_fast") if getattr(args, key, None) is not None}
     if args.resolution:
         try:
             overrides["resolution"] = [int(n) for n in args.resolution.lower().split("x")]
@@ -547,7 +554,7 @@ def plan(args) -> list[dict]:
     if args.manifest:
         if args.command != "run": raise ValueError("--manifest belongs to run")
         item = catalog.load(args.manifest)
-        if args.camera:
+        if args.camera and item.get("views") == "club":
             item.pop("views", None)
             item.pop("captures", None)
         item.update(overrides)
@@ -604,9 +611,9 @@ def plan(args) -> list[dict]:
             else:
                 raise ValueError(f"phase {args.phase} is not on scenario {item['id']}")
     if getattr(args, "captures", None) is not None:
-        automatic = [case for case in cases if case.get("views") == "club"]
+        automatic = [case for case in cases if case.get("views") == "club" or case["id"] == catalog.FIREWORKS]
         if args.captures and not automatic:
-            raise ValueError("--captures requires stik-club with automatic cameras")
+            raise ValueError("--captures requires corsair-fireworks or stik-club with automatic cameras")
         for case in automatic:
             case["captures"] = args.captures
     if not 1 <= args.repeats <= 20: raise ValueError("repeats must be in 1..20")
@@ -823,7 +830,7 @@ def main(argv=None) -> int:
             if args.family:
                 print(json.dumps({"family": args.family, "vehicles": vehicles, "scenarios": scenarios, "vehicle_notes": notes}, indent=2))
                 return 0
-            print(json.dumps({"suite": "all-v1", "all": catalog.ALL_V1, "quick": catalog.QUICK, "graphics-standard": [case["id"] for case in catalog.graphics_standard()], "performance-tour-v1": list(catalog.TOUR_AIRCRAFT), "scenarios": scenarios, "aircraft": [*catalog.AIRCRAFT, *catalog.ROTOR_AIRCRAFT], "families": catalog.FAMILIES, "vehicle_notes": notes, "limitations": ["experimental pilot; only stock Stik has a full landing profile", "source/debug only; native hardware qualification remains separate", "whole-flight comparison requires geometric qualification"]}, indent=2))
+            print(json.dumps({"suite": "all-v1", "all": catalog.ALL_V1, "quick": catalog.QUICK, "graphics-standard": [case["id"] for case in catalog.graphics_standard()], "performance-tour-v1": list(catalog.TOUR_AIRCRAFT), "scenarios": scenarios, "aircraft": [*catalog.FAMILIES["plane"], *catalog.ROTOR_AIRCRAFT], "families": catalog.FAMILIES, "vehicle_notes": notes, "limitations": ["experimental pilot; only stock Stik has a full landing profile", "source/debug only; native hardware qualification remains separate", "whole-flight comparison requires geometric qualification"]}, indent=2))
             return 0
         if args.command == "runs":
             _print_runs(list_runs((args.root or runner.default_output_root()).resolve(), args.limit))
@@ -877,6 +884,13 @@ def main(argv=None) -> int:
                      for case in cases if case["aircraft"] in catalog.VEHICLE_NOTES}
             if notes:
                 preview["vehicle_notes"] = notes
+            if any(case["id"] == catalog.FIREWORKS for case in cases):
+                preview["fireworks"] = [dict(launches=catalog.firework_sequence(case),
+                                             captures=[f"firework-{kind}-{stage}.jpg"
+                                                       for kind in dict.fromkeys(catalog.firework_sequence(case))
+                                                       for stage in ("launch", "impact") if case["captures"]],
+                                             audio="check launch and pop streams with master muted")
+                                        for case in cases if case["id"] == catalog.FIREWORKS]
             if any("club_pass" in case["phases"] for case in cases):
                 from club_evidence import LEGS, SHOTS
                 preview["club_pass"] = dict(profile="experimental-god-stik-club-v1", gates=LEGS,

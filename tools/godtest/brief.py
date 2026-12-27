@@ -188,6 +188,7 @@ def summarize(case: dict, run_dir: Path | None = None) -> dict:
     return {
         "format": "openrc-godtest-summary-v1",
         **({"shadows": case["shadows"]} if "shadows" in case else {}),
+        **({"fireworks": case["fireworks"]} if "fireworks" in case else {}),
         **({"club": case["club"]} if "club" in case else {}),
         "passed": passed(case), "verdict": verdict(case),
         "scenario": case.get("scenario"), "aircraft": case.get("aircraft"),
@@ -225,6 +226,11 @@ def flight_lines(case: dict) -> list[str]:
     if case.get("data") != "valid" or case.get("coverage") != "complete":
         return []
     lines = []
+    if fx := case.get("fireworks"):
+        visual = "review firework-*.jpg" if fx["images"] else "no captures"
+        lines.append(f"Fireworks: {fx['loadout']} ({fx['vfx']}), {fx['launches']} launches, {fx['impacts']} impacts "
+                     f"({', '.join(fx['surfaces'])}), cleared by tick {fx['cleared_tick']}, "
+                     f"{fx['confetti_per_impact']} pieces each, audio streams observed (muted), {visual}")
     for phase in case.get("phases", []):
         if not isinstance(phase, dict) or phase.get("status") != "complete" or not isinstance(phase.get("pilot"), dict):
             continue

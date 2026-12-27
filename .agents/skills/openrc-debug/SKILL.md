@@ -1,6 +1,6 @@
 ---
 name: openrc-debug
-description: Drive the OpenRC debug bridge for live UI, input, screenshots, profiling or interactive bug reproduction.
+description: Fly an aircraft in the running OpenRC game with stick inputs, or use the debug bridge for live UI, screenshots, profiling and bug reproduction.
 ---
 
 # Drive the running app
@@ -20,6 +20,17 @@ For a standalone Bash session, start at the repository root. Set `D="python3 too
 | Physics or GPU | [Watchpoints, rewind, profiling and captures](../../../tools/debug/README.md#i-want-to). Missing or stale GPU timings cannot qualify performance. Use [flight logs](../../../docs/FLIGHT-LOGGING.md) for exact replay. |
 
 Collect evidence, stop only your own session and confirm cleanup.
+
+## Fly a fixed-wing aircraft
+
+Launch with graphics enabled for screenshots of the same flight. Exact replay checks physics and cannot recreate the camera view.
+
+1. From Home, check `catalog`. For a Gasser runway start, run `fly aircraft=big-gasser-123 start=runway`, then `pause` and `state fresh=true`. Check aircraft, tick, holds and `flight.physics_backend.backend`.
+2. Check `eval expr='flight.session.effective_rate_profile()'` before recording. For a Full rates test, use `eval expr='flight.session.select_rate_profile("full")'` and verify the effective profile again.
+3. To log the flight, run `record action=start` before the first input and keep the returned path. Mark manoeuvres with `record action=mark label=roll`.
+4. Send all four targets together, as in `sticks roll=0 pitch=0.05 yaw=0 throttle=0.6`. Omitted axes stay held. Positive pitch pulls back. Throttle ramps toward its target. A connected radio or gamepad takes priority, so check the reply for a warning.
+5. Use `step ticks=24` for 0.1 s. Read the returned commands, attitude, body rates and position before choosing the next input. Shorten steps near roll stops and touchdown. If interrupted, check the actual tick before retrying.
+6. Release with `sticks release=true`. Finish any log with `record action=stop` and [verify exact replay](../../../docs/FLIGHT-LOGGING.md#export-inspect-and-replay). Report [stepped flight](../../../tools/debug/README.md#how-it-works-and-limits) separately from continuous pilot testing.
 
 ## Check a fixed-wing skin in game
 

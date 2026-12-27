@@ -5,7 +5,7 @@ description: Select OpenRC checks for GDScript, physics, graphics, generators or
 
 # Which OpenRC tool?
 
-Find the owning check in the [tool index](../../../docs/tools/README.md). Use [openrc-godtest](../openrc-godtest/SKILL.md) for vehicle campaigns and saved reports, and [openrc-debug](../openrc-debug/SKILL.md) to inspect the running app.
+Find the owning check in the [tool index](../../../docs/tools/README.md). Use [openrc-godtest](../openrc-godtest/SKILL.md) for scripted scenarios and saved reports. Use [openrc-debug](../openrc-debug/SKILL.md) to inspect the running app or [fly with stick inputs](../openrc-debug/SKILL.md#fly-a-fixed-wing-aircraft).
 
 ## Run it
 
@@ -26,12 +26,16 @@ With the test pool:
 | Linux check rendered on a real GPU (Intel UHD 630, 1080p, Wayland) | `sim_test_run` job with `"platform":"linux","host":"primis","rendering_driver":"vulkan"` (or `opengl3`); runs on host `primis`, [guide](../../../docs/tools/primis-testlab.md) |
 | Full local app verification for broad changes or release preparation; CI runs it as a required gate | `app/test.sh` on a stable snapshot |
 | Headless flight trace | `"$(app/get-godot.sh)" --headless --path app -- --trace=tmp/t.csv --t=3 --aircraft=<id>` |
-| Handling change: before/after | `python3 research/flight-test/run.py --out tmp/ft-base --aircraft <id> --only trim_sweep,vmax,roll_rate`, then `compare.py` |
+| Fixed-wing handling | [Compare matched flight cards](../../../docs/tools/physics.md#flight-test-battery). For roll, use `--only trim_sweep,stall_power_off,vmax,roll_rate,roll_feel,point_roll` to measure both directions, response after release and accuracy at each stop. |
 | GDScript compiler warnings | `python3 tools/debug/gdscript_warnings.py --files 'area/*.gd'` |
+| Toy fireworks | Run the [focused test](../../../app/tests/test_toy_fireworks.gd) for airplane, helicopter and blimp controls, terrain, water, thin obstacles, quality changes and crash cleanup. Check [mount fit](../../../tools/toy_fireworks/README.md#mount-fit) across the fleet after geometry or seat changes. Add `--all-paints` for the Corsair paint meshes. Use [God Test](../openrc-godtest/SKILL.md#check-corsair-toy-fireworks) for repeatable launches and impact captures. |
 | Visual change during development | the affected [area checker or capture](../../../docs/tools/graphics.md#area-capture-checkers); CI runs `app/capture.sh` |
 
 ## Verification
 
+- Before fixed-wing tuning, [record a baseline and verify exact replay](../../../docs/tools/physics.md#flight-log-and-replay). Flight cards and candidate replay use commands after input shaping. Test rates and expo with fresh stick inputs in each affected profile.
+- `research/flight-test/run.py` defaults to reference. For native comparisons, pass `--physics-backend native` on both runs and verify `native_ticks == accepted_ticks` in each `profile.json`. A valid measurement can still describe a failed manoeuvre.
+- If an aircraft update changes [Mac stock fingerprints](../../../app/sim/native_macos_domain.gd), check the [companion solver pin](../../../tools/companions/README.md#when-a-physics-edit-lands) even when the Stik data is unchanged.
 - Follow the [verification scope](../../../docs/tools/shared.md#verification-scope): start small and widen when the impact is broad or unclear.
 - Import once in a fresh checkout or copy: `"$(app/get-godot.sh)" --headless --path <app> --audio-driver Dummy --import`.
 - Write to a fresh directory on the [scratch drive](../../../docs/TOOLS.md#scratch-and-caches). Check the log as well as the exit code.

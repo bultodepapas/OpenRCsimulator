@@ -153,13 +153,19 @@ func _test_real_flight_build() -> void:
 		if first != null: first.free()
 		if warm != null: warm.free()
 		return
+	var first_shadow := first.get_node("ReliefShadow") as MeshInstance3D
+	var warm_shadow := warm.get_node("ReliefShadow") as MeshInstance3D
+	_check("relief reuses only the geometry", first_shadow.mesh == warm_shadow.mesh \
+		and first_shadow != warm_shadow and first_shadow.material_override != warm_shadow.material_override)
+	var relief := first_shadow.mesh as ArrayMesh
+	var relief_bytes := 12 * relief.surface_get_array_len(0) + 4 * relief.surface_get_array_index_len(0)
 	var original_mesh := first_surface.mesh as ArrayMesh
 	var stock_vertices := original_mesh.surface_get_array_len(0)
 	var stock_indices := original_mesh.surface_get_array_index_len(0)
 	var stock_geometry_bytes := 40 * stock_vertices + 4 * stock_indices
 	print("stock track geometry: %d vertices, %d indices, %d logical source bytes" % [stock_vertices, stock_indices, stock_geometry_bytes])
 	_check("real flight mesh cost matches the cache's logical source-byte accounting", \
-		_view._surface_cache_geometry_bytes == stock_geometry_bytes)
+		_view._surface_cache_geometry_bytes == stock_geometry_bytes + relief_bytes)
 	var original_bytes := _mesh_bytes(original_mesh)
 	var original_aabb := original_mesh.get_aabb()
 	var original_material := first_surface.material_override as ShaderMaterial
@@ -175,6 +181,10 @@ func _test_real_flight_build() -> void:
 		and rebuilt_surface.mesh != original_mesh and _mesh_bytes(rebuilt_surface.mesh as ArrayMesh) == original_bytes \
 		and rebuilt_surface.mesh.get_aabb() == original_aabb)
 	if rebuilt_surface != null:
+		var rebuilt_shadow := rebuilt.get_node("ReliefShadow") as MeshInstance3D
+		_check("eviction releases both meshes without changing relief geometry", rebuilt_shadow.mesh != first_shadow.mesh \
+			and _mesh_bytes(rebuilt_shadow.mesh as ArrayMesh) == _mesh_bytes(relief) \
+			and _view._surface_cache_geometry_bytes == stock_geometry_bytes + relief_bytes + evict_b.geometry_bytes)
 		var rebuilt_material := rebuilt_surface.material_override as ShaderMaterial
 		_check("real flight rebuild preserves the independently owned surface material", original_material != null \
 			and rebuilt_material != null and rebuilt_material != original_material \

@@ -65,6 +65,12 @@ var creator_visual: Dictionary={}
 var workshop_trial: Dictionary={}
 var _creator_label: String=""
 var _note: String=""
+var _note_until := 0.0
+var firework_choice := ""
+var _fireworks: RefCounted
+var _firework_ceiling := INF
+var _toy_switch_on := {}
+var _focused := true
 var session: Node
 var recorder: RefCounted
 var _camera: Camera3D
@@ -250,7 +256,14 @@ func _prepare_flight() -> void:
   _soundscape_audio=HelicopterAudio.new()
   add_child(_soundscape_audio)
   _soundscape_audio.configure(self)
- if _rig.view=="fpv": _present(0.0,1.0)
+ if not firework_choice.is_empty() and creator_visual.is_empty():
+  var display: RefCounted=load("res://render/toy_fireworks.gd").new()
+  if display.setup(aircraft_id,firework_choice,_airplane.root):
+   if _soundscape_audio!=null: display.soundscape=_soundscape_audio.soundscape
+   display.environment=session.environment
+   _fireworks=display
+   _firework_ceiling=display.ceiling(session.environment)
+ if _rig.view=="fpv" or _fireworks!=null: _present(0.0,1.0)
  print("HELICOPTER READY: ",session.aircraft.qualification)
  if args.has("trace"):
   _write_trace(args)
@@ -417,6 +430,12 @@ func _present(dt: float, requested_fraction: float=-1.0) -> void:
  var pos: Vector3=Frames.ned_to_render(s.slice(0,3))
  var body: Basis=Frames.quat_to_render(s.slice(6,10))
  _airplane.root.transform=Frames.root_transform(body,pos,_airplane.cg_model_m)
+ if _fireworks!=null:
+  if session.crash.is_empty():
+   ControllerActions.poll_toy_switches(session.radio,_toy_switch_on,controller_action)
+   _fireworks.present(session.sim.time(),_fireworks.ground,_camera_obstacles,session.sim.paused,_firework_ceiling)
+  else:
+   _fireworks.retire()
  var phase: PackedFloat64Array=_rotor_phase_at_fraction(fraction)
  var rotor_display: Dictionary=_rotor_state_at_fraction(fraction)
  if _rotors!=null: _rotors.update(rotor_display,phase[0],phase[1])
@@ -479,6 +498,7 @@ func _update_hud(s: PackedFloat64Array,wreck_active: bool) -> void:
   text+="\n"
  if not session.radio.connected: text+=tr("R: restart · P: pause/resume · C: camera · Esc: menu")+"\n"
  text+=tr("TRAINER") if session.trainer_enabled else tr("DIRECT CYCLIC")
+ if _fireworks!=null and session.sim.time()>=_note_until: _note=""
  text+="\n"+(tr(session.pause_reason) if not session.pause_reason.is_empty() else _note)
  if wreck_active:
   text+="\n"+str(session.crash.component).replace("_"," ")+" · %.1f m/s · "%float(session.crash.normal_speed_mps)+tr("P: pause/resume wreck · R: restart")
@@ -514,6 +534,10 @@ func _bind_stock_fpv_mount() -> void:
 
 
 func _on_session_resetting() -> void:
+ if _fireworks!=null:
+  _fireworks.reset()
+  _toy_switch_on.clear()
+  _note=""
  _lens_crash_seen=false
  if _lens!=null: _lens.reset()
  if _night_kit!=null: _night_kit.set_mode("auto")
@@ -654,9 +678,25 @@ func set_overlays_visible(on: bool) -> void:
  _hud_layer.visible=on
 
 func controller_capabilities() -> Dictionary:
- return ControllerActions.HELICOPTER_CAPABILITIES.duplicate()
+ var caps:=ControllerActions.HELICOPTER_CAPABILITIES.duplicate()
+ if _fireworks!=null:
+  caps.toy_bomb=firework_choice in ["both","bombs"]
+  caps.toy_rocket=firework_choice in ["both","rockets"]
+ return caps
+
+func _release_firework(rocket: bool) -> void:
+ if not _focused or session.sim.paused or not session.holds.is_empty() or session.calibration!=null \
+   or not session.crash.is_empty() or not session.sim.fault_reason.is_empty(): return
+ var s: PackedFloat64Array=session.sim.state
+ var t: float=session.sim.time()
+ var height: float=-s[2]-_fireworks.ground(s[1],-s[0],t)
+ var velocity: Vector3=Frames.quat_to_render(s.slice(6,10))*Frames.ned_to_render(s.slice(3,6))
+ _note=_fireworks.try_release(self,rocket,t,velocity,height)
+ _note_until=t+1.6
 
 func _notification(what: int) -> void:
+ if what==NOTIFICATION_APPLICATION_FOCUS_OUT: _focused=false
+ if what==NOTIFICATION_APPLICATION_FOCUS_IN: _focused=true
  if what==NOTIFICATION_TRANSLATION_CHANGED:
   _help_generation=-1
 
@@ -675,10 +715,10 @@ func _current_controller_help() -> String:
 
 ## Show the saved bindings, including raw radio channels, instead of keyboard-only instructions.
 func controller_controls_text() -> String:
- return controller_help(session.radio.profile, {"name": session.radio.device_name})
+ return controller_help(session.radio.profile, {"name": session.radio.device_name},controller_capabilities())
 
-static func controller_help(profile: Dictionary, info: Dictionary) -> String:
- var bindings: Dictionary=ControllerActions.effective_bindings(profile,ControllerActions.HELICOPTER_CAPABILITIES)
+static func controller_help(profile: Dictionary, info: Dictionary, capabilities: Dictionary=ControllerActions.HELICOPTER_CAPABILITIES) -> String:
+ var bindings: Dictionary=ControllerActions.effective_bindings(profile,capabilities)
  var family: String=str(profile.get("presentation",{}).get("glyph_family","auto"))
  var lines: PackedStringArray=[]
  for group: Array in [["helicopter_arm","helicopter_hold"],["helicopter_mode","helicopter_trainer"],["camera_cycle","throttle_cut"],["restart_flight","pause"]]:
@@ -688,11 +728,15 @@ static func controller_help(profile: Dictionary, info: Dictionary) -> String:
    var prompt: String=Prompts.prompt(binding,family,info,profile).text
    parts.append(prompt+": "+TranslationServer.translate(str(ControllerActions.action_definition(action).label)))
   lines.append(" · ".join(parts))
+ lines.append_array(Prompts.firework_lines(profile,info,capabilities))
  return "\n".join(lines)
 
 func controller_action(action: String) -> bool:
  if session==null: return false
  match action:
+  "toy_bomb","toy_rocket":
+   if not controller_capabilities().get(action,false): return false
+   _release_firework(action=="toy_rocket")
   "lights_cycle": _cycle_night_lights()
   "helicopter_arm": session.toggle_motor_arm()
   "helicopter_hold": session.set_drive_hold(not session.zero_drive_hold)
@@ -733,6 +777,10 @@ func _unhandled_input(event: InputEvent) -> void:
   get_viewport().set_input_as_handled()
  elif event is InputEventKey and event.pressed and not event.echo:
   match event.physical_keycode:
+   KEY_X,KEY_M:
+    if _fireworks!=null and not event.is_command_or_control_pressed() and not event.alt_pressed and not event.shift_pressed:
+     if controller_action("toy_rocket" if event.physical_keycode==KEY_M else "toy_bomb"):
+      get_viewport().set_input_as_handled()
    KEY_R: _request_restart()
    KEY_P:
     if not session.crash.is_empty(): _aftermath_paused=not _aftermath_paused

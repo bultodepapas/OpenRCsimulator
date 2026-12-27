@@ -367,6 +367,10 @@ python3 "$HERE/../tools/scenery/population/test_outfits.py"
 python3 "$HERE/../tools/scenery/place.py" --check
 }; end_section
 
+section "SC-26 club property layout matches its generator and passes its clearance rules"; section_body() {
+python3 "$HERE/../tools/scenery/property/test_place.py"
+}; end_section
+
 section "L11a offline grass placement matches committed offsets"; section_body() {
 python3 "$HERE/../tools/grass/place.py" --check
 python3 "$HERE/../tools/grass/test_place.py"

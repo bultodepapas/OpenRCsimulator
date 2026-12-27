@@ -3,6 +3,7 @@ extends "res://audio/field_site_audio.gd"
 
 const LakeWorld = preload("res://render/lake/lake_world.gd")
 const SceneWorld = preload("res://render/world/world.gd")
+const Property = preload("res://scenery/club_property.gd")
 var _flags: Array[WeakRef] = []
 var _sock: WeakRef
 var _soundscape: WeakRef
@@ -16,7 +17,7 @@ func bind_field(field_node: Node3D, soundscape: Node, audio_seed: int) -> void:
 			bed.process_mode = Node.PROCESS_MODE_DISABLED
 			bed.stop()
 	var definition: Dictionary = scenery.get_meta("source_definition", {}) if scenery else {}
-	configure(Recordings.rows(), definition.get("groups", []), field_node.get_meta("lake_context", {}),
+	configure(Recordings.rows(), definition.get("groups", []) + Property.sound_groups(definition.get("property", {})), field_node.get_meta("lake_context", {}),
 		soundscape.environment_bus(), audio_seed)
 	soundscape.buses_releasing.connect(reset)
 	# Fields supplied by another builder can already be playing a standalone lake loop.

@@ -92,17 +92,7 @@ static func build(lighting: Dictionary = {}) -> Node3D:
 	root.name = "Countryside"
 	if _cached_arrays.is_empty() and not _load():
 		return root
-	var material := ShaderMaterial.new()
-	material.shader = SHADER
-	material.set_shader_parameter("grass_tex", load(GRASS_PATH))
-	material.set_shader_parameter("soil_tex", load(DIRT_PATH))
-	material.set_shader_parameter("asphalt_tex", ASPHALT)
-	# Keep this newly shared 2K resource unloaded when scenery/countryside is off.
-	material.set_shader_parameter("gravel_tex", load(
-		"res://assets/landscape/airfield_detail/river_small_rocks/river_small_rocks_Diffuse_2k.jpg"))
-	for key: String in _stats.style:
-		material.set_shader_parameter(key, _stats.style[key])
-	Atmosphere.update_ground_material(material, lighting)
+	var material := surface_material(lighting)
 	for key: String in _cached_arrays:
 		var mesh := ArrayMesh.new()
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _cached_arrays[key])
@@ -115,3 +105,21 @@ static func build(lighting: Dictionary = {}) -> Node3D:
 	root.set_meta("lighting_material", material)
 	root.set_meta("stats", _stats.duplicate(true))
 	return root
+
+
+## The material of fields and roads; the caller keeps its haze current (field.gd lighting_materials).
+static func surface_material(lighting: Dictionary) -> ShaderMaterial:
+	if _cached_arrays.is_empty() and not _load():
+		return null
+	var material := ShaderMaterial.new()
+	material.shader = SHADER
+	material.set_shader_parameter("grass_tex", load(GRASS_PATH))
+	material.set_shader_parameter("soil_tex", load(DIRT_PATH))
+	material.set_shader_parameter("asphalt_tex", ASPHALT)
+	# Keep this newly shared 2K resource unloaded when scenery/countryside is off.
+	material.set_shader_parameter("gravel_tex", load(
+		"res://assets/landscape/airfield_detail/river_small_rocks/river_small_rocks_Diffuse_2k.jpg"))
+	for key: String in _stats.style:
+		material.set_shader_parameter(key, _stats.style[key])
+	Atmosphere.update_ground_material(material, lighting)
+	return material

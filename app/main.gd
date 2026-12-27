@@ -137,11 +137,12 @@ var workshop_trial: Dictionary = {}
 var toy_load: Dictionary = {}
 var firework_choice := ""
 var _fireworks: RefCounted
+var _firework_ceiling := INF
 ## SM-27: the show smoke chosen on Home (smoke_choice.gd), {} for the standard smoke.
 var smoke_choice: Dictionary = {}
 var _toy_drop: RefCounted
 var _toy_crash_clock_s := 0.0
-var _toy_switch_on := false
+var _toy_switch_on := {}
 ## Donor flight (import closeout packet 6): a stock catalog aircraft flies with its exact physics
 ## record and an imported model's appearance {source, placement, bindings?, appearance?}. Display only:
 ## physics, controls and logs belong to `aircraft_id`. Empty for every ordinary flight.
@@ -604,6 +605,7 @@ var _propeller_wash: PropellerWash
 const SmokeWash := preload("res://render/smoke/smoke_wash.gd")
 const SmokeAir := preload("res://render/smoke/smoke_air.gd")
 const StockSmoke := preload("res://render/smoke/stock_profile.gd")
+const ControllerActions := preload("res://input/controller_actions.gd")
 const ControllerProfile := preload("res://input/controller_profile.gd")
 const AircraftCustomization := preload("res://render/aircraft_customization.gd")
 var _crash_smoke_finished := false
@@ -1585,7 +1587,11 @@ func _prepare_flight() -> void:
 	if not firework_choice.is_empty() and not _scripted and _visual_pose.is_empty():
 		var display: RefCounted = load("res://render/toy_fireworks.gd").new()
 		if display.setup(aircraft_id, firework_choice, _airplane.root):
+			if _soundscape_audio != null:
+				display.soundscape = _soundscape_audio.soundscape
 			_fireworks = display
+			display.environment = session.environment
+			_firework_ceiling = display.ceiling(session.environment)
 	var fleet_capture: Dictionary = CompanionConfig.recording_options(user_args)
 	if not str(fleet_capture.directory).is_empty():
 		var capture_started: Dictionary = companions.start_recording(str(fleet_capture.directory))
@@ -1778,11 +1784,12 @@ func _process(delta: float) -> void:
 	_camera_dt = dt
 	CameraRig.release_cursor_if_up()
 	_render_pose(pose if early_pose else _current_pose(), surfaces, _prop_angle, true)
-	if _toy_drop != null:
+	if _toy_drop != null or _fireworks != null:
 		_poll_toy_switch()
+	if _toy_drop != null:
 		_present_toys(1.0 if frozen else Engine.get_physics_interpolation_fraction(), dt)
 	if _fireworks != null:
-		_fireworks.present(sim.time(), _ground_height, _camera.global_basis, World.Exposure.last)
+		_present_fireworks(frozen)
 	_update_storm(visual_clock_s, frozen)
 	var smoke_clock_s: float = sim.time()
 	if not _scripted and _visual_pose.is_empty() and session.crash.is_empty() and sim.tick > 0:
@@ -2222,6 +2229,8 @@ func controller_capabilities() -> Dictionary:
 		"flaps": session != null and session.flaps_available(),
 		"rates": session != null and session.aircraft.get("ok", false) and session.aircraft.model.controls.has("rates") and not session.external_driver_enabled,
 		"toy_release": _toy_drop != null,
+		"toy_bomb": _fireworks != null and firework_choice in ["both", "bombs"],
+		"toy_rocket": _fireworks != null and firework_choice in ["both", "rockets"],
 	}
 
 
@@ -2255,17 +2264,29 @@ func _fit_toy_parachutes() -> void:
 	print("toy drop: " + reason)
 
 
+## Include the bank and the RC circuit. A lake bed can be below the current wave.
+func _present_fireworks(frozen: bool) -> void:
+	if not session.crash.is_empty():
+		_fireworks.retire()
+		return
+	_fireworks.present(session.sim.time(), _fireworks.ground, _camera_obstacles, frozen, _firework_ceiling)
+
+
 func _release_firework(rocket: bool) -> void:
 	if not _companions_application_focused or session.sim.paused or not session.holds.is_empty() or session.calibration != null \
-			or not session.crash.is_empty() or not session.sim.fault_reason.is_empty() or _wing_fold > 0.0 or _wing_fold_target > 0.0:
+			or _smoke_assignment != null or not session.crash.is_empty() or not session.sim.fault_reason.is_empty():
 		return
+	var message: String
 	var pose := _pose_of(session.sim.state)
 	var position: Vector3 = pose.pos
-	var ground := _ground_height(position.x, position.z)
-	if is_finite(ground) and position.y > ground + 1.0:
-		_fireworks.release(self, rocket, session.sim.time(), pose.vel)
-		if _lens != null and _failure_overlays_visible:
-			_lens.show_message(tr("Fireworks") + "    " + _fireworks.remaining(), 1.2)
+	var clock_s: float = session.sim.time()
+	var ground: float = _fireworks.ground(position.x, position.z, clock_s)
+	if _wing_fold > 0.0 or _wing_fold_target > 0.0:
+		message = tr("Spread the wings first.")
+	else:
+		message = _fireworks.try_release(self, rocket, clock_s, pose.vel, position.y - ground)
+	if _lens != null and _failure_overlays_visible:
+		_lens.show_message(message, 1.6)
 
 
 func discard_toy_press() -> void:
@@ -2275,14 +2296,7 @@ func discard_toy_press() -> void:
 
 ## A radio switch asks once each time it goes ON. The radio input wants a fresh OFF first, also after a pause.
 func _poll_toy_switch() -> void:
-	var radio: RefCounted = session.radio
-	var auxiliary: Variant = radio.profile.get("aux", {})
-	var binding: Dictionary = auxiliary.get("toy_release", {}) if auxiliary is Dictionary else {}
-	var valid: bool = not binding.is_empty() and radio.auxiliary_request_valid("toy_release")
-	var on: bool = valid and radio.auxiliary_amount("toy_release") >= 0.5
-	if valid and on != _toy_switch_on and (on or binding.get("mode", "") == "toggle_edge"):
-		controller_action("toy_release")
-	_toy_switch_on = on
+	ControllerActions.poll_toy_switches(session.radio, _toy_switch_on, controller_action)
 
 
 ## The toys keep falling after a crash, on the clock the people and the wreck use.
@@ -2300,6 +2314,9 @@ func controller_action(action: String) -> bool:
 	if _accident_report != null and _accident_report.controller_action(action):
 		return true
 	match action:
+		"toy_bomb", "toy_rocket":
+			if not controller_capabilities()[action]: return false
+			_release_firework(action == "toy_rocket")
 		"toy_release":
 			if _toy_drop == null: return false
 			if _companions_application_focused and session.calibration == null and _smoke_assignment == null:
@@ -2640,8 +2657,8 @@ func _unhandled_input(event: InputEvent) -> void:
 					get_viewport().set_input_as_handled()
 			KEY_X, KEY_M:
 				if _fireworks != null and not event.is_command_or_control_pressed() and not event.alt_pressed and not event.shift_pressed:
-					_release_firework(event.physical_keycode == KEY_M)
-					get_viewport().set_input_as_handled()
+					if controller_action("toy_rocket" if event.physical_keycode == KEY_M else "toy_bomb"):
+						get_viewport().set_input_as_handled()
 			KEY_G:
 				controller_action("gear_toggle")
 				get_viewport().set_input_as_handled()
@@ -2953,7 +2970,7 @@ func _aux_waiting_for_off() -> Dictionary:
 	var aux: Variant = session.radio.profile.get("aux", {})
 	if not aux is Dictionary:
 		return waiting
-	for channel: String in ["gear", "flaps", "smoke", "rates"]:
+	for channel: String in ["gear", "flaps", "smoke", "rates", "toy_release", "toy_bomb", "toy_rocket"]:
 		if channel == "rates" and not (session.rate_profile_available() and session.radio.has_rate_switch()):
 			continue # an inert rate switch (radio-owned rates) never waits for OFF
 		var binding: Variant = (aux as Dictionary).get(channel, {})
@@ -4136,7 +4153,18 @@ func _build_world() -> bool:
 	_env = built.environment
 	_world_environment = built.world_environment
 	_sun = built.sun
-	if not await _startup_stage("Preparing aircraft lighting"):
+	# Queue the lake cube once the field and sky are complete. Its pipelines
+	# can compile while the flight model, contacts and audio are prepared.
+	var capture: SubViewport
+	if startup_checkpoint.is_valid() and interactive_start and _field_node != null \
+			and LakeReflection.usable(RenderingServer.get_current_rendering_method()):
+		var probe := _field_node.get_node_or_null("Lake/Reflection") as LakeReflection
+		if probe != null:
+			capture = probe.prepare_capture()
+	var proceed := await _startup_stage("Preparing aircraft lighting")
+	if is_instance_valid(capture):
+		capture.free()
+	if not proceed:
 		return false
 
 	_airplane.root.scale = Vector3.ONE * float(workshop_trial.get("scale", 1.0))

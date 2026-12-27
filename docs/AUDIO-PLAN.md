@@ -40,6 +40,8 @@ GP-19d also observes loaded hull friction at accepted endpoints of the existing 
 
 [Toy parachutes](plans/toy-parachute-drop.md) reuse two existing sources: the servo sound for the hatch, at the airplane, and the wind fabric loop as a short rustle when a canopy opens or lands, at the toy. [toy_parachute_sound.gd](../app/render/toy_parachute_sound.gd) plays only while an equipped airplane drops. Nobody has listened to the balance yet.
 
+[Toy fireworks](FIRST-LAUNCH.md#toy-fireworks) use [three original synthetic cues](../tools/toy_fireworks/README.md#sound). Each released toy has one positional voice on the flight bus. The impact pop replaces any remaining whistle or rocket noise. The voice pauses with the flight. A crash or restart frees every display voice. Cues starting within 60 ms share a gain reduction to leave headroom for a salvo.
+
 The [scrape unloading correction](research/ground-physics/GP-19/evidence/scrape-unloading/README.md) makes accepted-grain amplitude approach silence with friction power while preserving maximum gain. Its 72 focused production checks establish the envelope and lifecycle behavior, not acoustic calibration.
 
 The [native continuous Turbo Lumber Evolution capture](research/ground-physics/GP-19/evidence/native-continuous-timber/README.md) verifies one production flight's mixer clocks, headroom and source stability at its recorded source version. It predates the unloading-envelope correction and does not establish isolated scrape audibility, human listening or full-fleet coverage.

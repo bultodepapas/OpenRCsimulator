@@ -92,7 +92,7 @@ static func _radio_button_text(binding: Dictionary, profile: Dictionary) -> Stri
 	var button := int(binding.get("button", -1))
 	var aux_value: Variant = profile.get("aux", {})
 	if aux_value is Dictionary:
-		for aux_name in ["smoke", "flaps", "gear", "rates", "toy_release"]:
+		for aux_name in _ControllerActions.AUX_CHANNEL_IDS:
 			var aux_binding: Variant = aux_value.get(aux_name, {})
 			if not aux_binding is Dictionary or str(aux_binding.get("type", "")) != "switch" \
 					or not _SmokeAux.valid_binding(aux_binding):
@@ -263,3 +263,37 @@ static func _info_value(info: Dictionary, field: String, fallback: Variant) -> V
 	if info.has(string_name):
 		return info[string_name]
 	return fallback
+
+
+## Name the fitted control without listing every OFF and ON position in the Home card.
+static func firework_binding(profile: Dictionary, device: Dictionary, action: String, compact := false) -> String:
+	var binding: Dictionary = profile.get("aux", {}).get(action, profile.get("actions", {}).get(action, {}))
+	if binding.get("type", "unbound") == "unbound":
+		return ""
+	if compact:
+		var label := str(binding.get("label", "")).strip_edges()
+		if not label.is_empty():
+			return label
+		if binding.has("channel"):
+			return "CH%d" % int(binding.channel)
+		if binding.type == "axis":
+			return TranslationServer.translate("Axis %d") % int(binding.axis)
+		if binding.type == "switch":
+			return TranslationServer.translate("Switch")
+	var glyphs := str(profile.get("presentation", {}).get("glyph_family", "auto"))
+	return prompt(binding, glyphs, device, profile).text
+
+
+## Both carriers show the keyboard fallback next to the optional radio or pad binding.
+static func firework_lines(profile: Dictionary, device: Dictionary, capabilities: Dictionary) -> PackedStringArray:
+	var lines := PackedStringArray()
+	for action: String in ["toy_bomb", "toy_rocket"]:
+		if not capabilities.get(action, false):
+			continue
+		var label := TranslationServer.translate("Drop toy bomb" if action == "toy_bomb" else "Launch toy rocket")
+		var key := preload("res://ui/key_labels.gd").label(KEY_X if action == "toy_bomb" else KEY_M)
+		var binding := firework_binding(profile, device, action)
+		if not binding.is_empty():
+			key += " / " + binding
+		lines.append("%s · %s" % [label, key])
+	return lines

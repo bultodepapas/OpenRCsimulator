@@ -12,6 +12,7 @@ from collections import defaultdict
 import heapq
 import catalog
 import frame_pacing
+import firework_evidence
 
 from runner import check_receipt_digests, read_json, write_json
 from resource_coverage import (validate_resource_timing, validate_resource_required_fields,
@@ -26,7 +27,7 @@ from club_evidence import SHOTS, club_problem
 REDUCER_SOURCES = {name: hashlib.sha256(Path(__file__).with_name(name).read_bytes()).hexdigest()
                    for name in ("analysis.py", "catalog.py", "runner.py", "resource_coverage.py",
                                 "gpu_coverage.py", "pace_windows.py", "render_evidence.py", "graphics_evidence.py",
-                                "activity_evidence.py", "club_evidence.py", "frame_pacing.py", "frame_phases.py")}
+                                "activity_evidence.py", "club_evidence.py", "firework_evidence.py", "frame_pacing.py", "frame_phases.py")}
 REDUCER_SHA256 = hashlib.sha256(json.dumps(REDUCER_SOURCES, sort_keys=True).encode()).hexdigest()
 
 
@@ -957,7 +958,15 @@ def report(directory: Path, *, write: bool = True, on_chunk=None) -> dict:
     if any(p.get("requested") and p.get("status") != "complete" for p in phase_records):
         coverage = "partial"
     club_track = []
+    fireworks = None
     if manifest_valid:
+        try:
+            fireworks = firework_evidence.check(directory, manifest, requested_manifest, runtime, phase_records)
+            if fireworks and fireworks["images"]:
+                performance_issues.append("firework captures include camera changes, viewport readback and JPEG encoding")
+        except (KeyError, TypeError, ValueError, OSError, OverflowError) as exc:
+            problems.append(f"invalid firework evidence: {exc}")
+            coverage = "partial"
         if "club_pass" in manifest["phases"] or "club_pass" in requested_manifest["phases"]:
             problem = club_problem(directory, manifest, phase_records, club_track)
             if rendered and catalog.club_captures(manifest):
@@ -982,7 +991,7 @@ def report(directory: Path, *, write: bool = True, on_chunk=None) -> dict:
             if flown != expected:
                 problems.append(f"cycle {cycle} did not record the requested rotor phases in order")
                 coverage = "partial"
-    if manifest_valid and manifest["aircraft"] in catalog.AIRCRAFT:
+    if manifest_valid and manifest["aircraft"] in catalog.FAMILIES["plane"]:
         loaded = any(p.get("name") in ("loading", *catalog.PILOT_PHASES) and p.get("status") == "complete" for p in phase_records)
         identity = runtime.get("identity", {}).get("flight_aircraft")
         if loaded and (not isinstance(identity, dict) or any(identity.get(key) != manifest["aircraft"] for key in ("requested", "flight", "model"))):
@@ -1081,6 +1090,8 @@ def report(directory: Path, *, write: bool = True, on_chunk=None) -> dict:
                   targets=targets, loading=loading, resources=resources, shutdown=shutdown,
                   flight_observations=flight_observations, frame_watch=watched,
                   physics_backend=runtime.get("identity", {}).get("backend", {}), gpu=gpu, monitoring=monitoring)
+    if fireworks and not problems and coverage == "complete":
+        result["fireworks"] = fireworks
     if club_track and not problems and coverage == "complete":
         pilot = next(p["pilot"] for p in phase_records if p["name"] == "club_pass")
         club = pilot["club"]
@@ -1146,6 +1157,17 @@ def report(directory: Path, *, write: bool = True, on_chunk=None) -> dict:
             images = "".join(f'<a href="club-{shot}.jpg"><img width="32%" src="club-{shot}.jpg" alt="{shot}"></a>'
                              for shot in SHOTS)
             document = document.replace("</html>", "<h2>Club pass · review required</h2>" + images + "</html>")
+        if "fireworks" in result:
+            fx = result["fireworks"]
+            details = (f'<h2>Toy fireworks · {html.escape(manifest["aircraft"])} · {fx["vfx"]}</h2><p>{fx["loadout"]} · {fx["launches"]} launches · '
+                       f'{fx["impacts"]} impacts ({", ".join(fx["surfaces"])}) · {fx["confetti_per_impact"]} pieces per impact. '
+                       f'Displays and voices cleared by tick {fx["cleared_tick"]}. '
+                       'Launch and pop streams observed with Master muted.</p>')
+            if fx["images"]:
+                details += "<h3>Launch and impact · review required</h3>"
+                for filename in sorted(fx["images"], key=lambda name: (name.split("-")[1], "impact" in name)):
+                    details += f'<a href="{filename}"><img width="48%" src="{filename}" alt="{filename}"></a>'
+            document = document.replace("</html>", details + "</html>")
         activity_rows = []
         if not problems and coverage == "complete":
             for phase in phase_records:
@@ -1208,6 +1230,8 @@ def compare(baseline: Path, candidate: Path, phase_name: str | None = None, *, v
     reasons = []
     for role, result in zip(("baseline", "candidate"), reports):
         if result["data"] != "valid": reasons.append(f"{role}: ineligible artifacts")
+        if result.get("fireworks", {}).get("visual") == "review_required":
+            reasons.append(f"{role}: firework captures preclude timing comparisons")
         if result.get("club", {}).get("visual") == "review_required":
             reasons.append(f"{role}: club captures preclude timing comparisons")
         if not result["rendered"]: reasons.append(f"{role}: rendered performance not established")

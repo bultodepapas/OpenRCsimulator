@@ -31,6 +31,8 @@ var paint_favorites := {}
 var output_dir := ""
 var app: Node
 var club_views: RefCounted
+var fireworks_script: Script
+var fireworks: Node
 var pilot: RefCounted
 var collector: RefCounted
 var diagnostics: RefCounted
@@ -289,7 +291,23 @@ func _run() -> void:
 				or config.camera not in ["chase", "pilot", "orbit"] or (aircraft == AIRSHIP and config.get("require_native", false)):
 			_fail("incompatible vehicle activity profile")
 			return
-	if config.has("captures") and (not config.has("views") or typeof(config.captures) != TYPE_BOOL
+	if config.id == "corsair-fireworks":
+		var route := ["startup", "selection", "loading"]
+		if aircraft == HELI: route.append_array(["rotor_takeoff", "rotor_hover"])
+		else: route.append("airship_cruise" if aircraft == AIRSHIP else "recover")
+		route.append_array(["home", "shutdown"])
+		if aircraft == DRONE or aircraft in CARS or config.start != ("runway" if aircraft == HELI else "airborne") \
+				or config.entry != "continuous" or config.cycles != 1 or requested_phases != route \
+				or config.get("fireworks") not in ["both", "bombs", "rockets"] or typeof(config.get("salvo")) != TYPE_BOOL \
+				or config.get("firework_vfx") not in ["standard", "high", "reduced", "off"] or typeof(config.get("captures")) != TYPE_BOOL \
+				or (config.captures and (DisplayServer.get_name() == "headless" or config.firework_vfx in ["reduced", "off"])):
+			_fail("incompatible fireworks profile")
+			return
+		fireworks_script = load(research.path_join("fireworks.gd"))
+		if fireworks_script == null:
+			_fail("fireworks observer unavailable")
+			return
+	elif config.has("captures") and (not config.has("views") or typeof(config.captures) != TYPE_BOOL
 			or (config.captures and ("club_pass" not in requested_phases or DisplayServer.get_name() == "headless"))):
 		_fail("invalid club capture request")
 		return
@@ -399,6 +417,10 @@ func _prepare_profile(profile_root: String = "user://") -> void:
 	settings.set_value("ui", "language", "en")
 	settings.set_value("ui", "first_flight_hint_seen", true)
 	settings.set_value("updates", "check", false)
+	# Use the saved Home choice. Opening the compact options window transfers
+	# keyboard focus away from the monitored viewport on a headless display.
+	if config.get("id") == "corsair-fireworks":
+		settings.set_value("fireworks", str(config.aircraft), config.get("fireworks", ""))
 	# A fresh Home picks a random livery before the pilot makes its selection.
 	# Parked previews can keep those maps through the whole measurement.
 	if config.has("paint"):
@@ -440,6 +462,12 @@ func _prepare_profile(profile_root: String = "user://") -> void:
 	if config.has("vsync_mode"): display.set_value("graphics", "vsync_mode", str(config.vsync_mode))
 	display.set_value("camera", "view", str(config.get("camera", "pilot")))
 	display.set_value("camera", "auto_zoom", false)
+	if config.get("id") == "corsair-fireworks":
+		var mode := str(config.get("firework_vfx"))
+		display.set_value("aircraft_lighting", "quality_source", "explicit")
+		display.set_value("aircraft_lighting", "quality", "high" if mode == "high" else "standard")
+		display.set_value("aircraft_lighting", "reduced_flashes", mode == "reduced")
+		display.set_value("aircraft_lighting", "show_vfx", mode != "off")
 	# Silent desk runs: mute the Master bus only; streams and mixing still run.
 	display.set_value("audio", "master_volume", 0.0)
 	if display.save(display_path) != OK:
@@ -582,6 +610,11 @@ func _configure_home() -> bool:
 		landscape = str(app.landscape_id), time = str(app.preferences.time_of_day),
 		weather = app.preferences.weather_config.duplicate(true), sky = app.preferences.sky_config.duplicate(true),
 		home_preparation = app.home_flight_prefetch_mode}
+	if fireworks_script != null:
+		if not app.home.fireworks.offered() or app.home.fireworks.launch_choice() != config.fireworks:
+			_fail("Home refused the requested firework load")
+			return false
+		identity.selection.fireworks = app.home.fireworks.launch_choice()
 	_event("selection_accepted", identity.selection)
 	return true
 
@@ -876,7 +909,14 @@ func _fly_phase(name_value: String) -> void:
 	if not accepted.get("ok", false):
 		_end("unsupported", str(accepted.get("reason", "pilot refused phase")))
 		return
+	if fireworks_script != null and name_value != "rotor_takeoff":
+		fireworks = fireworks_script.new()
+		add_child(fireworks)
+		fireworks.start(bound_activity, config)
 	while running:
+		if fireworks != null and not fireworks.reason.is_empty():
+			_end("failed", fireworks.reason)
+			return
 		if not _healthy_flight():
 			phase.pilot = pilot.observe() if pilot != null else {}
 			_end("failed", last_flight_problem)
@@ -888,7 +928,7 @@ func _fly_phase(name_value: String) -> void:
 			if not club_views.reason.is_empty():
 				_end("failed", club_views.reason)
 				return
-		if observation.get("done", false):
+		if observation.get("done", false) and (fireworks == null or fireworks.done):
 			var deadline := Time.get_ticks_msec() + 500
 			while running and club_views != null and club_views.draining():
 				if Time.get_ticks_msec() >= deadline or _phase_expired(): break
@@ -1587,6 +1627,10 @@ func _shadow_receipt() -> Dictionary:
 func _end(status: String = "complete", reason: String = "") -> void:
 	if phase.is_empty() or (sealed and not finishing): return
 	if status == "failed": _capture_failure_snapshot(reason)
+	if fireworks != null:
+		phase.fireworks = fireworks.receipt
+		fireworks.stop()
+		fireworks = null
 	if club_views != null:
 		club_views.stop()
 		if status == "complete" and not club_views.reason.is_empty():

@@ -60,10 +60,10 @@ const PROFILE_KIND_CHOICES: Array[Dictionary] = [
 ]
 const CHANNELS: Array[String] = ["roll", "pitch", "yaw", "throttle"]
 const CHANNEL_LABELS: Dictionary = {"roll": "Roll", "pitch": "Pitch", "yaw": "Yaw", "throttle": "Throttle"}
-const AUX_CHANNELS: Array[String] = ["smoke", "flaps", "gear", "rates", "arm", "flight_mode", "toy_release"]
+const AUX_CHANNELS := ControllerActions.AUX_CHANNEL_IDS
 const AUX_CHANNEL_LABELS: Dictionary = {"smoke": "Smoke", "flaps": "Flaps", "gear": "Landing gear",
 	"rates": "Dual-rate switch (simulated rates)", "arm": "Arm (FPV quad)", "flight_mode": "Flight mode (FPV quad)",
-	"toy_release": "Toy parachutes"}
+	"toy_release": "Toy parachutes", "toy_bomb": "Drop toy bomb", "toy_rocket": "Launch toy rocket"}
 const AUX_LEGACY_ARM_HINT := "This profile arms the quad from the Landing gear switch. Assign Arm to make it explicit."
 ## UI-15-UX-03: full-screen workspace (menu-redesign safe inset at 1080p); beyond SPAN the text column stops growing.
 const WORKSPACE_INSET := 48.0
@@ -1917,7 +1917,7 @@ func _action_category(definition: Dictionary) -> int:
 	var action_id := str(definition.id)
 	if action_id.begins_with("camera_") or action_id == "view_reset":
 		return 2
-	if action_id in ["smoke_toggle", "flaps_up", "flaps_down", "flaps_cycle", "gear_toggle", "toy_release"]:
+	if action_id in ControllerActions.TOY_ACTIONS or action_id in ["smoke_toggle", "flaps_up", "flaps_down", "flaps_cycle", "gear_toggle"]:
 		return 3
 	if str(definition.context) in ["menu", "both"]:
 		return 4
@@ -3549,6 +3549,14 @@ func _update_live_axis_views(connected: bool) -> void:
 	_response_curve.set_raw_value(_axis_raw[CHANNELS.find(_curve_channel)], connected)
 
 
+# Show all vehicles must reveal a stored toy binding even when flight routing
+# leaves that button available for the current aircraft's own equipment.
+func _editable_binding(action_id: String) -> Dictionary:
+	if action_id in ControllerActions.TOY_ACTIONS and _base_actions.has(action_id):
+		return _base_actions[action_id]
+	return _action_bindings.get(action_id, {})
+
+
 func _update_action_controls() -> void:
 	if action_grid == null:
 		return
@@ -3582,7 +3590,7 @@ func _update_action_controls() -> void:
 		label_control.text = tr(str(definition.label))
 		if action_id == "rates_toggle":
 			label_control.tooltip_text = tr("Airplane dual rates: press the left stick (L3) on a gamepad, or remap Dual rates below for a joystick. Each press alternates normal and high rates. Existing assignments take priority. Radio profiles use the transmitter's rates.")
-		var binding: Dictionary = _action_bindings.get(action_id, {})
+		var binding := _editable_binding(action_id)
 		var prompt: Dictionary = ControllerPrompts.prompt(binding, family, device, _draft_profile)
 		var fallback_text := ControllerActions.binding_text(binding)
 		var prompt_text := str(prompt.get("text", fallback_text))
@@ -3776,7 +3784,7 @@ func _accept_captured_binding(binding: Dictionary) -> void:
 	var action_id := _capturing_action
 	var target := _capture_target
 	var return_focus := _capture_button
-	var previous: Dictionary = _action_bindings.get(action_id, {}).duplicate(true)
+	var previous := _editable_binding(action_id).duplicate(true)
 	var candidate := _base_actions.duplicate(true)
 	candidate[action_id] = binding
 	var candidate_profile := _draft_profile.duplicate(true)

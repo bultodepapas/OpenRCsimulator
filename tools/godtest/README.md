@@ -47,7 +47,7 @@ machine with no competing GPU work for performance. Rendered campaigns run one a
 | `graphics-standard` | Stik and Avanti runway circuits, then eight seconds of FPV hover and airship cruise. For shared graphics changes. |
 | `performance-tour` | The three-aircraft [tour](PERFORMANCE_TOUR.md). |
 | `all` | The fixed `all-v1` list: `ugly-standard`, `ugly-night`, `jet-circuit`, `transitions`, `green-paradise`, `memory`. |
-| `fleet` | A circuit for each listed fixed-wing aircraft. It does not check takeoffs or landings. |
+| `fleet` | A circuit for each base airplane. Select individual variants with `run --vehicle`. |
 | `matrix` | Five risk-based combinations of light, weather and detail; not full coverage. |
 | `memory [--cycles 50]`, `soak [--minutes 30]` | Repeated Home and flight cycles (default 10); a long circuit (default 30 minutes). |
 | `report [DIR\|--latest] [--brief\|--json] [--rebuild]` | Read a saved run or suite. Only `--rebuild` rewrites its report files. |
@@ -106,6 +106,7 @@ fixed rosters and phases, so they refuse `--phase` or `--vehicle` overrides; `ca
 | `club-circuit` | The flight a player gets by default: the Stik flies around the runway with the [RC car circuit](#rc-car-circuit) installed. |
 | `transitions`, `green-paradise` | Settings and environment changes; a flight at the second landscape. |
 | `porter-pass`, `mustang-pass` | Short airborne flights. |
+| [`corsair-fireworks`](#corsair-fireworks) | Check toy releases, sounds, trails, impacts and cleanup on any airplane, the helicopter or the blimp. The Corsair is the default. |
 | `big-gasser-pass`, `mega-stick-pass` | Short airborne flights of **experimental** aircraft. See [Big Gasser flight limits](../../docs/research/big-gasser/2026-12-16-flight.md). |
 | `helicopter-hover`, `drone-hover` | Arm, climb to 1.2 m or 1.5 m, and hold for five simulation seconds. |
 | `bisonte-drive`, `sendero-drive`, `nitro-drive` | Drive straight, brake and hold a stop. The first two start on the dirt track, the Monster Car 2 on the runway; all accept `--start track` or `runway`. |
@@ -161,6 +162,65 @@ Read `frame_pacing.cadence` in the JSON, or the DRS line:
 
 One pair cannot establish a speedup or qualify hardware.
 
+### Corsair fireworks
+
+```sh
+godtest run corsair-fireworks --headless
+godtest run corsair-fireworks --vehicle jensen-das-ugly-stik-60 --salvo --headless
+godtest run corsair-fireworks --vehicle mega-stick-biplane --captures
+godtest run corsair-fireworks --vehicle xcell-60-research --salvo --headless
+godtest run corsair-fireworks --vehicle rc-blimp-5m --captures
+godtest run corsair-fireworks --fireworks bombs --captures
+godtest run corsair-fireworks --fireworks rockets --time night --captures
+godtest run corsair-fireworks --salvo --firework-vfx high --captures
+godtest run corsair-fireworks --firework-vfx reduced --headless
+godtest report --latest --brief
+```
+
+The scenario defaults to the F4U Corsair. Use `--vehicle` with any ID in the `vehicles` list from `godtest list --family plane`,
+including Mega Stick variants. The scenario saves the load for the selected vehicle in an isolated profile and verifies the Home
+selection. God Test sends X and M presses and releases through the flight viewport during the listed phase.
+
+| Vehicle | Start | Release phase |
+| --- | --- | --- |
+| Any airplane | Airborne | `recover` |
+| X-Cell helicopter (`xcell-60-research`) | Club Field pad, then takeoff | `rotor_hover` after settling above 1 m |
+| Blimp (`rc-blimp-5m`) | Airborne at Club Field | `airship_cruise` |
+
+The helicopter uses the daytime, calm, clear pilot view from `helicopter-hover`. The blimp uses the calm `blimp-cruise`
+route and its GDScript physics backend.
+
+The default `--fireworks both` drops one bomb and fires one rocket about 0.7 simulation seconds later.
+Choose `bombs` or `rockets` to isolate a toy. Add `--salvo` to release every mounted toy together, up to two bombs
+and four rockets. The three firework options apply to `run corsair-fireworks`. Campaigns use the scenario defaults.
+
+| `--firework-vfx` | Exhaust instances per toy | Confetti per impact |
+| --- | ---: | ---: |
+| `standard` (default) | 60 | 128 |
+| `high` | 108 | 256 |
+| `reduced` (Reduce aircraft flashes) | 0 | 0 |
+| `off` (Aircraft show effects disabled) | 0 | 0 |
+
+The brief result includes launch and impact counts, surfaces and the last cleanup tick. Each entry in
+`runtime.json` under `phases[].fireworks.launches` identifies the rack, toy size factor, launch position and velocity, impact point
+and surface, observed ticks, instance counts and audio streams. Positions use render axes in metres with Y up.
+The observer compares the mounted and airborne sizes, samples terrain and waves independently and checks any
+obstacle against the installed scenery. Contact uses a radius of `0.04 × size_factor` metres. Older Corsair runs without
+a size factor used the original 0.04 m radius.
+The report reconstructs each flight path and checks contact against the sampled height or padded obstacle.
+The observer must see each display, its meshes and its voice freed when the 2.8-second burst ends, within one frame
+of simulation time. Earlier runs without these observations cannot certify contacts or cleanup.
+
+The bomb whistle or rocket whoosh must play on the
+flight bus (Master on the blimp) and change to a pop on contact. God Test mutes Master. Listen in a normal flight to assess the mix.
+The [focused test](../../app/tests/test_toy_fireworks.gd) also exercises narrow terrain at five update rates, a wave, a bank, the circuit, a thin obstacle, radio switches, live quality changes, pause, crash and restart.
+
+Add `--dry-run` to preview the launch sequence and filenames. With `--captures`, a temporary camera follows one
+launch and one impact per selected kind, including in a salvo. Review the two or four `firework-*.jpg` images in
+`report.html` for flame alignment, smoke visibility and confetti spread. The report checks the rack, frame order, timing, resolution
+and hashes. Captures require a rendered Standard or High run and exclude timing comparisons. Use `--no-captures`
+to skip the close-ups on a saved manifest. Headless runs check the launch and impact data, effect nodes and audio streams.
+
 ### Club cameras and captures
 
 A rendered `stik-club` run switches between pilot, chase, FPV, a fixed elevated view, flyby and pilot again. **JPEG captures
@@ -169,8 +229,9 @@ the draw callback, pixel readback or image jobs. Camera changes still affect tim
 
 - Review the `club-*.jpg` images in `report.html`. The tool checks draw order, framing and hashes; occlusion, livery and
   surface motion need a person (`club.visual=review_required`). `club.captures` records the mode.
-- A fixed `--camera`, a headless run or `--phase loading` has no camera sequence and refuses `--captures`. In a campaign only
-  `stik-club` takes photos, and `--dry-run` lists them under `club_pass.captures`.
+- A fixed `--camera`, a headless run or `--phase loading` has no camera sequence and refuses `--captures`. In a campaign
+  `--captures` applies to automatic club views and [Corsair fireworks](#corsair-fireworks). Preview the club photos
+  under `club_pass.captures` with `--dry-run`.
 - Old manifests with `views: "club"` and no `captures` field still require photos; override them with `--no-captures`.
 - Images keep the full output resolution at JPEG quality 0.90. A full queue, missing callback or failed write fails the phase.
   Per-shot timing and the readback method are in `runtime.json` → `phases[].club_views.samples[].capture`.

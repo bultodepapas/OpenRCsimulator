@@ -8,6 +8,15 @@ const Actions := preload("res://input/controller_actions.gd")
 const Prompts := preload("res://ui/controller_prompts.gd")
 const Profiles := preload("res://input/controller_profile.gd")
 const ARROWS := { KEY_LEFT: "←", KEY_RIGHT: "→", KEY_UP: "↑", KEY_DOWN: "↓" }
+const TOY_KEYS := {"toy_release": KEY_I, "toy_bomb": KEY_X, "toy_rocket": KEY_M}
+const EQUIPMENT := {
+	"gear": ["gear_toggle", "Landing gear"],
+	"smoke": ["smoke_toggle", "Smoke"],
+	"flaps": ["flaps_cycle", "Flaps"],
+	"toy_release": ["toy_release", "Toy parachutes"],
+	"toy_bomb": ["toy_bomb", "Drop toy bomb"],
+	"toy_rocket": ["toy_rocket", "Launch toy rocket"],
+}
 const CHANNELS := { roll = "Roll", pitch = "Pitch", yaw = "Rudder", throttle = "Throttle" }
 
 var keyboard_button: Button
@@ -108,12 +117,16 @@ func _keyboard_rows() -> void:
 	if _context.get("connected", false):
 		_note(tr("Flight axes use the selected controller."))
 	_section(tr("Shortcuts"))
-	if _context.get("capabilities", {}).get("toy_release", false):
-		_row(tr("Release toy parachute"), key_text([KEY_I]))
+	if _context.has("capabilities"):
+		for action_id in TOY_KEYS:
+			if _context.capabilities.get(action_id, false):
+				_row(tr(Actions.action_definition(action_id).label), key_text([TOY_KEYS[action_id]]))
 	# Recovery and camera first, then every other shared shortcut, including future additions.
 	var priority := [KEY_ESCAPE, KEY_R, KEY_C, KEY_Z]
 	for preferred: bool in [true, false]:
 		for row: Array in Reference.SHORTCUTS:
+			if _context.has("capabilities") and row[0][0] in TOY_KEYS.values():
+				continue # The shared reference groups both fireworks, but a plane may carry only one.
 			if priority.has(row[0][0]) == preferred:
 				_row(tr(row[1]), key_text(row[0]))
 
@@ -140,7 +153,7 @@ func _controller_rows() -> void:
 		var action_id := str(action.id)
 		if action.context == "menu" or action_id.begins_with("helicopter_") or action_id == "rates_toggle":
 			continue
-		if _context.has("capabilities") and action_id in ["gear_toggle", "smoke_toggle", "flaps_cycle", "toy_release"]:
+		if _context.has("capabilities") and (action_id in Actions.TOY_ACTIONS or action_id in ["gear_toggle", "smoke_toggle", "flaps_cycle"]):
 			continue # already shown with availability in the aircraft section
 		var binding: Dictionary = bindings.get(action_id, {})
 		if binding.get("type", "unbound") == "unbound":
@@ -149,7 +162,7 @@ func _controller_rows() -> void:
 		if not gamepad and binding.get("type", "") == "button":
 			prompt = { text = tr("Button %d") % int(binding.button), texture_path = "" }
 		_row(tr(action.label), prompt.text, prompt.texture_path)
-	for channel: String in ["smoke", "flaps", "gear", "rates", "toy_release"]:
+	for channel: String in ["smoke", "flaps", "gear", "rates", "toy_release", "toy_bomb", "toy_rocket"]:
 		if _context.has("capabilities"):
 			continue
 		var binding: Dictionary = profile.get("aux", {}).get(channel, {})
@@ -160,7 +173,9 @@ func _controller_rows() -> void:
 			prompt.text = tr("Axis %d") % int(binding.axis)
 		elif binding.type == "button" and not gamepad:
 			prompt.text = tr("Button %d") % int(binding.button)
-		_row(tr({ smoke = "Smoke AUX", flaps = "Flaps", gear = "Gear request", rates = "Dual-rate switch", toy_release = "Toy parachutes" }[channel]), prompt.text)
+		var caption: String = EQUIPMENT[channel][1] if channel in Actions.TOY_ACTIONS else \
+			{smoke = "Smoke AUX", flaps = "Flaps", gear = "Gear request", rates = "Dual-rate switch"}[channel]
+		_row(tr(caption), prompt.text)
 	_row(tr("Pause"), Keys.label(KEY_ESCAPE))
 	_row(tr("Restart flight"), Keys.label(KEY_R))
 	_note(tr("Aircraft capabilities determine which auxiliary controls are available."))
@@ -196,11 +211,11 @@ func _equipment_rows(profile: Dictionary, bindings: Dictionary, gamepad: bool, f
 		return
 	_section(tr("This aircraft"))
 	var capabilities: Dictionary = _context.capabilities
-	for channel: String in ["gear", "smoke", "flaps", "toy_release"]:
-		if channel == "toy_release" and not capabilities.get(channel, false):
+	for channel: String in EQUIPMENT:
+		if channel in Actions.TOY_ACTIONS and not capabilities.get(channel, false):
 			continue
-		var action_id: String = {gear = "gear_toggle", smoke = "smoke_toggle", flaps = "flaps_cycle", toy_release = "toy_release"}[channel]
-		var caption := tr({gear = "Landing gear", smoke = "Smoke", flaps = "Flaps", toy_release = "Toy parachutes"}[channel])
+		var action_id: String = EQUIPMENT[channel][0]
+		var caption := tr(EQUIPMENT[channel][1])
 		var available := bool(capabilities.get(channel, false))
 		var aux: Dictionary = profile.get("aux", {}).get(channel, {})
 		var binding: Dictionary = aux if aux.get("type", "") in ["button", "axis", "switch"] else bindings.get(action_id, {})

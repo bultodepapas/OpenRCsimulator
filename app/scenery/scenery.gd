@@ -63,6 +63,11 @@ const QUALITIES: Array[String] = ["low", "balanced", "high"]
 # Half the field trees' 8 px, because club trees are seen from 10-60 m. Maples are not world-LOD
 # assets, so the protected clubhouse maple keeps its chain.
 const CLUB_BARK_LOD_ERROR_PX := 4.0
+# SC-26: the property's trees spread over 700 m and the outlying ones over 2 km. A MultiMesh takes one LOD from its
+# nearest corner, so they draw in cells, with the field trees' bark error. Batch -> [node, cell size (m)].
+const PROPERTY_TREES := {"near": ["PropertyTrees", 128.0], "outer": ["PropertyTreesOuter", 256.0]}
+const PROPERTY_BARK_LOD_ERROR_PX := 8.0
+const LEAF_TINT_FLOOR := 0.5
 static var _default_layout_geometry_ready: bool = false
 static var _default_layout_geometry: PackedByteArray = PackedByteArray()
 
@@ -239,6 +244,13 @@ static func resolved_scenery(scenery: Dictionary, opts: Dictionary) -> Dictionar
 	return ClubPits.apply(scenery, opts.get("club_pits", {}))
 
 
+## SC-26: the installed club property's record for `field`, or {} when this field or launch has none.
+static func property(field: Dictionary, opts: Dictionary) -> Dictionary:
+	if not opts.enabled or opts.get("file_explicit", false) or not layout_file_applies(field, opts):
+		return {}
+	return opts.get("club_pits", {}).get("property", {})
+
+
 ## DR-42: the installed race ground's record for `field`, or {} when this field or launch has none.
 static func race_venue(field: Dictionary, opts: Dictionary) -> Dictionary:
 	if not opts.enabled or opts.get("file_explicit", false) or not layout_file_applies(field, opts):
@@ -347,6 +359,7 @@ class _SceneryBuild:
 	var pit_shelter_kits: Dictionary
 	var population_batches: Dictionary
 	var vegetation_batches: Dictionary
+	var property_batches := {} # SC-26
 	var vegetation_triangles: int = 0
 	var support_surfaces: Array[Dictionary]
 	var ground_cells: Dictionary
@@ -831,8 +844,15 @@ static func _build_instance(context: _SceneryBuild, group: Dictionary, placement
 		var tint := Color(tone, minf(1.0, tone + 0.035), tone, 1.0)
 		if plant.asset_id == "maple_tree":
 			tint = Color.WHITE # Preserve the supplier's leaf/bark PBR color.
-		ImportedVegetation.queue(vegetation_batches, plant.asset_id, plant_xf, pl.seed, damage_id, tint)
-		context.vegetation_triangles += int(plant.triangles)
+		if group.has("property"):
+			if not context.property_batches.has(group.property):
+				context.property_batches[group.property] = {}
+			ImportedVegetation.queue(context.property_batches[group.property], plant.asset_id, plant_xf, pl.seed, damage_id,
+				_leaf_tint(plant.asset_id, pl.seed), LEAF_TINT_FLOOR)
+			stats["property_trees"] = stats.get("property_trees", 0) + 1
+		else:
+			ImportedVegetation.queue(vegetation_batches, plant.asset_id, plant_xf, pl.seed, damage_id, tint)
+			context.vegetation_triangles += int(plant.triangles)
 	elif use_population:
 		var foot_height := SupportSurfaces.height_at(pl.north, pl.east, support_surfaces) if prefab.begins_with("person_") else 0.0
 		if prefab == "person_sitting":
@@ -905,7 +925,7 @@ static func _build_instance(context: _SceneryBuild, group: Dictionary, placement
 		if VegetationPlacement.handles(prefab):
 			var plant := VegetationPlacement.spec(prefab, pl.seed, str(group.id), str(group.get("tree_variant", "")))
 			shadow_size = Vector3(plant.width, plant.height, plant.depth)
-			if plant.asset_id == "maple_tree":
+			if plant.asset_id == "maple_tree" or group.has("property"):
 				shadow_mode = "crown"
 		var shadow_source := {transform = shadow_xf, size = shadow_size, mode = shadow_mode, damage_id = damage_id}
 		if VegetationPlacement.handles(prefab):
@@ -926,6 +946,17 @@ static func _build_instance(context: _SceneryBuild, group: Dictionary, placement
 				else _kit(context.shadow_far_cells if _casts_itself(shadow_source, []) else shadow_cells, shadow_cell)
 			GroundFeatures.contact_shadow(contact_kit, shadow_xf, shadow_size, shadow_mode, sun)
 			stats.shadows += 1
+
+
+## SC-26: no two hedgerow trees share a green. The leaf photo is multiplied by a shade and a slight turn towards
+## yellow or blue. The birch and ash photos are a pale blue-green, so they start lower and warmer.
+static func _leaf_tint(asset_id: String, seed: int) -> Color:
+	if asset_id == "maple_tree":
+		return Color.WHITE # its supplier's leaf colour is already dark
+	var pale := asset_id == "landscapelab_betula" or asset_id == "landscapelab_fraxinus"
+	var shade := lerpf(0.72, 1.0, Palette.hash01(seed, 834)) * (0.86 if pale else 1.0)
+	var warm := lerpf(-1.0, 1.0, Palette.hash01(seed, 835))
+	return Color(shade * (0.94 + 0.10 * warm), shade * (0.92 if pale else 1.0), shade * (0.90 - 0.14 * warm) * (0.70 if pale else 1.0))
 
 
 static func _build_wire(context: _SceneryBuild, group: Dictionary, i: int) -> void:
@@ -1055,6 +1086,14 @@ static func _build_vegetation(context: _SceneryBuild) -> void:
 		bark_lod_error_px = CLUB_BARK_LOD_ERROR_PX,
 	})
 	context.root.add_child(vegetation)
+	for batch: String in context.property_batches:
+		var trees := ImportedVegetation.build(context.property_batches[batch], false, {
+			tree_wind = bool(context.opts.get("tree_wind", true)),
+			tree_cell_size_m = PROPERTY_TREES[batch][1],
+			bark_lod_error_px = PROPERTY_BARK_LOD_ERROR_PX,
+		})
+		trees.name = PROPERTY_TREES[batch][0]
+		context.root.add_child(trees)
 	context.stats.vegetation_triangles = context.vegetation_triangles
 	context.stats.vegetation_instances = context.vegetation_batches.values().reduce(func(total: int, list: Array) -> int: return total + list.size(), 0)
 	context.phase = _SceneryPhase.POPULATION
@@ -1401,8 +1440,10 @@ static func apply_damage(field_node: Node3D, damage: Dictionary, force_shadows: 
 	var fixtures := root.get_node_or_null("ClubFixtures")
 	if fixtures != null:
 		fixtures.apply_damage(damage)
-	var vegetation: Node3D = root.get_node_or_null("ImportedVegetationBatches")
-	if vegetation != null:
+	for batches: String in ["ImportedVegetationBatches", PROPERTY_TREES.near[0], PROPERTY_TREES.outer[0]]:
+		var vegetation: Node3D = root.get_node_or_null(batches)
+		if vegetation == null:
+			continue
 		var state: Dictionary = vegetation.get_meta("_imported_vegetation_state", {})
 		for id: String in state.get("damage", {}):
 			ImportedVegetation.set_damage_hidden(vegetation, id, damage.get(id, {}).get("state", "") == "broken")

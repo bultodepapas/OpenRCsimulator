@@ -629,6 +629,19 @@ func _controls_guide() -> void:
 	context.capabilities = {gear = true, smoke = false, flaps = false}
 	guide.refresh(context)
 	_check("unavailable equipment is reported honestly", _guide_text(guide).contains("Circle") and _guide_text(guide).contains("Not available") and not _guide_text(guide).contains("Not simulated") and not _guide_text(guide).contains("R1"))
+	profile.actions.toy_bomb = {type = "button", button = JOY_BUTTON_A}
+	profile.actions.toy_rocket = {type = "button", button = JOY_BUTTON_B}
+	context.capabilities.toy_rocket = true
+	guide.refresh(context)
+	_check("a rocket-only load shows its assigned button once", guide._equipment_labels.has("toy_rocket")
+		and _guide_text(guide).count("Launch toy rocket") == 1 and not _guide_text(guide).contains("Drop toy bomb"))
+	guide.keyboard_button.pressed.emit()
+	_check("the contextual keyboard guide omits missing toys", _guide_text(guide).contains("Launch toy rocket")
+		and not _guide_text(guide).contains("Drop toy bomb") and not _guide_text(guide).contains("Release toy parachute")
+		and not _guide_text(guide).contains("Fireworks:"))
+	guide.controller_button.pressed.emit()
+	profile.actions.erase("toy_bomb")
+	profile.actions.erase("toy_rocket")
 	profile.actions.flaps_cycle = {type = "button", button = JOY_BUTTON_Y}
 	context.profile = profile
 	context.capabilities = {gear = true, smoke = false, flaps = true}
@@ -687,6 +700,12 @@ func _controls_guide() -> void:
 		and not _guide_text(guide).contains("Circle"))
 	_check("switch equipment retains live state and leaves the profile unchanged",
 		_guide_text(guide).contains("Extending") and radio == radio_before)
+	context.capabilities.toy_bomb = true
+	radio.aux.toy_bomb = {type = "switch", buttons = [102, 103], invert = false, label = "Sd"}
+	guide.refresh(context)
+	_check("the radio guide names the bomb switch on a bomb-only load",
+		guide._equipment_labels.has("toy_bomb") and _guide_text(guide).contains("Sd")
+		and _guide_text(guide).count("Drop toy bomb") == 1 and not _guide_text(guide).contains("Launch toy rocket"))
 	context.capabilities.gear = false
 	guide.refresh(context)
 	_check("switch assignment does not enable unsupported aircraft equipment",

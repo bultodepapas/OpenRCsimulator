@@ -4,6 +4,7 @@
 extends RefCounted
 
 const SmokeAux := preload("res://input/smoke_aux.gd")
+const ControllerActions := preload("res://input/controller_actions.gd")
 const ControllerProfile := preload("res://input/controller_profile.gd")
 const JetiRadio := preload("res://input/jeti_radio.gd")
 const EdgeTxRadio := preload("res://input/edgetx_radio.gd")
@@ -58,8 +59,8 @@ var smoke_aux = SmokeAux.new()
 ## FPV quad's arm and Angle/Acro switches (read by multirotor_input.gd); they have no semantic toggle actions.
 ## D6-ETX-07: "rates" is the airplane's dual-rate switch (0 = normal … 1 = full), read only for simulated rates.
 var _extra_aux := {"flaps": SmokeAux.new(), "gear": SmokeAux.new(), "rates": SmokeAux.new(), "arm": SmokeAux.new(),
-	"flight_mode": SmokeAux.new(), "toy_release": SmokeAux.new()}
-const _AUX_ACTION_DEFAULTS := {"smoke": 0.0, "flaps": 0.0, "gear": 0.0, "rates": 0.0, "arm": 0.0, "flight_mode": 0.0, "toy_release": 0.0}
+	"flight_mode": SmokeAux.new()}
+const _AUX_ACTION_DEFAULTS := {"smoke": 0.0, "flaps": 0.0, "gear": 0.0, "rates": 0.0, "arm": 0.0, "flight_mode": 0.0}
 ## D6-ETX-07: rate profiles selected by the rates switch's position band (low, middle, high). A two-position switch
 ## gives normal / full; a three-position switch normal / sport / full.
 const RATE_SWITCH_PROFILES: PackedStringArray = ["normal", "sport", "full"]
@@ -721,6 +722,15 @@ func _configure_smoke_aux() -> void:
 	var axes_in_use := SmokeAux.flight_axes(profile)
 	smoke_aux.configure(_smoke_binding(), axes_in_use)
 	var aux: Dictionary = profile.get("aux", {}) if profile.get("aux", {}) is Dictionary else {}
+	# Toy switches need polling only when the pilot assigned one in this profile.
+	for channel_name in ControllerActions.TOY_ACTIONS:
+		if not aux.has(channel_name):
+			_extra_aux.erase(channel_name)
+		elif not _extra_aux.has(channel_name):
+			var channel := SmokeAux.new()
+			if connected:
+				channel.connect_device(device_id)
+			_extra_aux[channel_name] = channel
 	for channel_name in _extra_aux:
 		_extra_aux[channel_name].configure(aux.get(channel_name, {}), axes_in_use)
 	_aux_action_values = _AUX_ACTION_DEFAULTS.duplicate()
