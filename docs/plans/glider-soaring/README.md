@@ -2,9 +2,11 @@
 
 Try the three solo lessons below. The [master plan](../glider-soaring.md) owns scope and status. Its [source audit](../glider-soaring.md#3-what-exists-and-what-this-project-must-add) supersedes November implementation assumptions. The [implementation status](../glider-soaring.md#7-delivery-sequence-and-canonical-step-status) lists completed checks and outstanding qualification.
 
-## Fly the source prototype
+## Fly the trainer
 
-Run from the repository root on a [suitable graphics host](../../tools/test-hosts.md) with an imported checkout. The [technical scene](../../../research/glider-soaring/play.gd) uses the fixed-wing session, a flat field and the [Blender trainer](../../../assets/aircraft/glider-trainer/README.md). It starts paused at 30 m and 10 m/s in calm air. It does not register an aircraft in Home.
+Open **Home → Hangar → Airplanes → Soaring Trainer** and choose **Fly**. This experimental 1.8 m glider uses the keyboard and a dedicated flat grass field. Each lesson supplies its weather and start. The last powered airplane and its start remain saved separately. The [lesson scene](../../../app/vehicles/glider/glider_scene.gd) uses a fixed-wing session and the [Blender trainer](../../../assets/aircraft/glider-trainer/README.md). It opens paused at 30 m and 10 m/s in calm air.
+
+For a direct launch, run the [command-line wrapper](../../../research/glider-soaring/play.gd) from an imported checkout on a [suitable graphics host](../../tools/test-hosts.md).
 
 ```sh
 OPENRC_TELEMETRY_DISABLE=1 "$(app/get-godot.sh)" --path app \
@@ -19,13 +21,15 @@ While paused, press **1**, **2** or **3** to select a lesson. Switching closes a
 | **2** | Hand launch | Center the controls. **Space** starts a three-second countdown. Press it again to cancel. The throw starts an automatic recording. In this simulation a short **Down** tap near 0.45 m can soften touchdown. A hands-off throw can result in a contact incident. |
 | **3** | Wide first lift | Start at 80 m, heading east toward a drifting thermal. Try rolling into a 35° turn after about 1.4 s. Use the climb reading and core bearing to circle in lift. Return toward **Home**, the ground point below the start. The cell fades over the remaining 300 seconds. |
 
-Append `-- --hand` or `-- --thermal` to open that lesson directly. After release **Space** pauses and resumes. Use **Left/Right** to roll, **Down** to pull up, **Up** to push over and **A/D** for rudder. **C** switches between inspection and pilot views. **R** resets the selected lesson and returns a hand launch to the held state. **L** starts or stops an [ORFL recording](../../FLIGHT-LOGGING.md) and **Esc** exits. Belly contact describes the current supporting points. A banked touchdown can trigger a contact incident. Wait for the [flight detector](../../../app/statistics/detector.gd) to confirm a controlled full stop. The summary shows airborne time and peak airspeed when available. Reset clears the summary. The scene never saves player statistics.
+Append `-- --hand` or `-- --thermal` to open that lesson directly. After release **Space** pauses and resumes. Use **Left/Right** to roll, **Down** to pull up, **Up** to push over and **A/D** for rudder. **C** switches between inspection and pilot views. **R** resets the selected lesson and returns a hand launch to the held state. **L** starts or stops an [ORFL recording](../../FLIGHT-LOGGING.md) and **Esc** returns to Home or exits the command-line session. Losing focus pauses flight and cancels a throw countdown. Belly contact describes the current supporting points. A banked touchdown can trigger a contact incident. Wait for the [flight detector](../../../app/statistics/detector.gd) to confirm a controlled full stop. The summary shows airborne time and peak airspeed when available. Reset clears the summary. The scene never saves player statistics.
 
 The lift aid shows the simulated position of the core. The climb reading is the aircraft’s vertical speed over ground with a 0.4 s filter and a 0.5 s warmup. It includes changes from pitching and airspeed. It does not estimate the strength of the thermal. Reset restores the same weather epoch and clears the filter.
 
-The default stage is the GDScript reference. Append `-- --native` to request an installed C++ stage. The HUD shows the actual backend and the console gives any fallback reason.
+Home requests an installed C++ stage. The command-line wrapper defaults to GDScript and accepts `-- --native` for the same request. The fixed-wing session uses reference RK4 with either stage. The HUD shows the actual backend and the console gives any fallback reason.
 
 For a headless scene check use the [checked runner](../../tools/shared.md#one-godot-script) with the absolute script path and `-- --smoke`. Use `-- --smoke-landing` for a banked approach, reset, supported stop and debrief. Use `-- --smoke-lessons` for cancellation, release, switching and reset. Run [test_hand_landing.gd](../../../research/glider-soaring/test_hand_landing.gd) and [test_thermal.gd](../../../research/glider-soaring/test_thermal.gd) separately through the same runner without extra arguments. For the longer turn comparison, append `-- --turn` to the thermal test. Run `python3 research/glider-soaring/build_trainer.py --check` after changes to the geometry or generator.
+
+After [installing the native kernel](../../../research/native-kernel/README.md), run [test_glider_installed.gd](../../../research/native-kernel/test_glider_installed.gd) through the checked runner. It refuses fallback and compares 1,200 ticks with reference flights. [test_glider_home.gd](../../../app/tests/test_glider_home.gd) also covers the fallback-capable Home path. The [calibration workflow](../../../research/glider-soaring/calibration/README.md) accepts measured observations when available. The [two-body tow experiment](../../../research/glider-soaring/tow/README.md) runs separately from these lessons.
 
 ## Initial work packages
 
