@@ -1,0 +1,34 @@
+{
+  "source": "OpenRC engineering trainer 1. Original design estimates in metres, degrees and chord fractions. Origin at the wing root leading edge, axes aft, right and up.",
+  "wing": {
+    "span": 1.8, "root_chord": 0.245, "tip_chord": 0.135, "tip_le": 0.075,
+    "tip_rise": 0.055, "thickness_ratio": 0.11, "incidence_deg": 0, "washout_deg": 0,
+    "aileron_start": 0.36, "aileron_end": 0.86, "aileron_fraction": 0.24, "aileron_deg": 16
+  },
+  "tail": {
+    "span": 0.56, "le": 0.685, "chord": 0.155, "z": 0.015, "elevator_chord": 0.05, "elevator_deg": 20
+  },
+  "fin": {
+    "root_le": 0.635, "tip_le": 0.73, "root_z": 0.025, "tip_z": 0.205,
+    "hinge_x": 0.795, "rudder_chord": 0.045, "rudder_deg": 28
+  },
+  "nose_x": -0.3,
+  "width": 0.08,
+  "cg": [0.08, 0, -0.02],
+  "supports": {
+    "front_left": [-0.05, -0.015, -0.085],
+    "front_right": [-0.05, 0.015, -0.085],
+    "rear_left": [0.155, -0.015, -0.085],
+    "rear_right": [0.155, 0.015, -0.085]
+  },
+  "hull": {
+    "nose": [-0.3, 0, -0.028],
+    "canopy": [-0.09, 0, 0.044],
+    "wing_left": [0.075, -0.9, 0.055],
+    "wing_right": [0.075, 0.9, 0.055],
+    "tail_left": [0.685, -0.28, 0.015],
+    "tail_right": [0.685, 0.28, 0.015],
+    "fin_tip": [0.73, 0, 0.205],
+    "tail_skid": [0.77, 0, -0.012]
+  }
+}

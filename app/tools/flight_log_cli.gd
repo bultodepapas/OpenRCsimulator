@@ -5,6 +5,8 @@ const Log := preload("res://sim/flight_log.gd")
 const Flight := preload("res://sim/flight_session.gd")
 const Data := preload("res://physics/aircraft_data.gd")
 const RB := preload("res://physics/rigid_body.gd")
+const ABSENT_LAW := "absent-receiver-ideal-v1"
+const ABSENT_AUX := ["reserved_zero", "srv_roll", "srv_pitch", "srv_yaw"]
 const REFERENCE_STAGE_BACKEND := "gdscript_reference"
 const NATIVE_STAGE_BACKEND := "native"
 const STAGE_CHECKPOINT_FORMAT := "openrc-flight-checkpoint v14"
@@ -424,6 +426,11 @@ static func inspect(path: String, recover := false) -> Dictionary:
 	var input_contract := input_names(layout, header.metadata)
 	if not input_contract.ok:
 		return input_contract
+	var unpowered: bool = input_contract.names[3] == "reserved_zero"
+	var model: Variant = header.aircraft.get("model")
+	var propulsion: Variant = model.get("propulsion") if model is Dictionary else null
+	if unpowered != (propulsion is Dictionary and propulsion.get("kind") == "absent"):
+		return {ok = false, error = "Recorded command roles disagree with propulsion."}
 	var snapshot: Dictionary = header.checkpoint.simulation
 	var recorded_servo := recorded_servo_declaration(header)
 	if not recorded_servo.ok: return recorded_servo
@@ -453,7 +460,7 @@ static func inspect(path: String, recover := false) -> Dictionary:
 				or value.rows.size() > Log.CHUNK_TICKS or value.events.size() > Log.CHUNK_TICKS:
 			return {ok = false, error = "Invalid bounded data block."}
 		for row: Variant in value.rows:
-			var why := validate_row(row, layout, next_tick)
+			var why := validate_row(row, layout, next_tick, unpowered)
 			if not why.is_empty(): return {ok = false, error = why}
 			if rows == 0:
 				if layout.has("flap_mix") and row.flap_mix_owner != header.checkpoint.get("flap_mix_owner", "simulator"):
@@ -490,7 +497,7 @@ static func _incomplete(header: Dictionary, rows: int, next_tick: int, events: A
 		footer = {final_tick = next_tick - 1, observer_usec = -1, peak_buffer_rows = -1}}
 
 
-static func validate_row(row: Variant, layout: Dictionary, tick: int) -> String:
+static func validate_row(row: Variant, layout: Dictionary, tick: int, unpowered := false) -> String:
 	if not row is Dictionary or row.get("kind") != "sample" or typeof(row.get("tick")) != TYPE_INT or row.tick != tick:
 		return "Nonconsecutive or malformed tick %d." % tick
 	if layout.has("flap_mix"):
@@ -510,6 +517,8 @@ static func validate_row(row: Variant, layout: Dictionary, tick: int) -> String:
 			if not is_finite(value): return "Nonfinite %s at tick %d." % [key, tick]
 	if not row.get("modes") is PackedInt64Array or row.modes.size() != layout.modes or not row.get("intervention") is Dictionary:
 		return "Invalid modes/intervention."
+	if unpowered and (row.inputs[3] != 0.0 or row.aux[0] != 0.0 or row.modes[0] != 0 or not row.continuous.is_empty()):
+		return "Nonzero drive state in unpowered recording at tick %d." % tick
 	for key: Variant in row.intervention:
 		if key not in ["state", "previous", "aux", "continuous", "modes"]:
 			return "Unknown intervention field."
@@ -517,6 +526,8 @@ static func validate_row(row: Variant, layout: Dictionary, tick: int) -> String:
 		var size: int = layout.state if key == "previous" else layout[key]
 		if typeof(data) != (TYPE_PACKED_INT64_ARRAY if key == "modes" else TYPE_PACKED_FLOAT64_ARRAY) or data.size() != size:
 			return "Invalid intervention array."
+		if unpowered and key in ["aux", "modes"] and data[0] != 0:
+			return "Nonzero unpowered intervention."
 		if key != "modes":
 			for number: float in data:
 				if not is_finite(number): return "Nonfinite intervention."
@@ -788,6 +799,11 @@ static func input_names(layout: Dictionary, metadata: Dictionary = {}) -> Dictio
 	if typeof(width) != TYPE_INT or width not in [4, 5, 6, 7]:
 		return {ok = false, error = "Unsupported recorded input width."}
 	var expected := PackedStringArray(["roll", "pitch", "yaw", "throttle"])
+	if metadata.get("propulsion_model") == ABSENT_LAW:
+		if width != 4 or layout.get("continuous", 0) != 0 or not metadata.has("input_layout") \
+				or metadata.get("aux_layout") != JSON.stringify(ABSENT_AUX):
+			return {ok = false, error = "Invalid unpowered recording layout."}
+		expected[3] = "reserved_zero"
 	var fixed_brake: bool = metadata.has("fixed_brake_input_law") or metadata.has("wheel_brake_input_index")
 	if fixed_brake:
 		if typeof(metadata.get("fixed_brake_input_law")) != TYPE_STRING \
@@ -841,11 +857,12 @@ static func columns(layout: Dictionary, metadata: Dictionary = {}) -> PackedStri
 	result.append_array(PackedStringArray(["Fx_N", "Fy_N", "Fz_N", "Mx_Nm", "My_Nm", "Mz_Nm"]))
 	for role: String in contract.names:
 		result.append("cmd_" + role)
-	result.append_array(PackedStringArray(["engine_rpm", "srv_roll", "srv_pitch", "srv_yaw"]))
+	var unpowered: bool = contract.names[3] == "reserved_zero"
+	result.append_array(PackedStringArray(ABSENT_AUX if unpowered else ["engine_rpm", "srv_roll", "srv_pitch", "srv_yaw"]))
 	for i in range(4, layout.aux): result.append("aux_%d" % i)
 	for i in layout.continuous: result.append("continuous_%d" % i)
 	for prefix in ["raw", "stick"]:
-		for axis in ["roll", "pitch", "yaw", "throttle"]: result.append(prefix + "_" + axis)
+		for axis in contract.names.slice(0, 4): result.append(prefix + "_" + axis)
 	result.append_array(PackedStringArray(["tas_mps", "alpha_rad", "beta_rad", "wind_north_mps", "wind_east_mps", "wind_down_mps"]))
 	if layout.has("mass"):
 		result.append_array(PackedStringArray(["mass_kg", "cg_offset_x_m", "cg_offset_y_m", "cg_offset_z_m"]))

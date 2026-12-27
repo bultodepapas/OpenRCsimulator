@@ -18,6 +18,19 @@ const CALLBACK_FIELDS: PackedStringArray = [
 ]
 
 
+const ABSENT_LAW := "absent-receiver-ideal-v1"
+const ABSENT_AUX := ["reserved_zero", "srv_roll", "srv_pitch", "srv_yaw"]
+const ABSENT_INPUTS := ["roll", "pitch", "yaw", "reserved_zero"]
+
+
+## Check the fixed-width boundary before stepping or restoring it.
+static func valid_absent_frame(aux: Variant, inputs: Variant, modes: Variant, continuous: Variant) -> bool:
+	return aux is PackedFloat64Array and aux.size() >= ABSENT_AUX.size() and aux[0] == 0.0 \
+		and inputs is PackedFloat64Array and inputs.size() == ABSENT_INPUTS.size() and inputs[3] == 0.0 \
+		and modes is PackedInt64Array and not modes.is_empty() and modes[0] == 0 \
+		and continuous is PackedFloat64Array and continuous.is_empty()
+
+
 ## The adapter reports the current fixed-wing single-installation route. It does not
 ## create propulsion instances or select a different physics law.
 static func prepare_callbacks(session: Node) -> Dictionary:
@@ -106,6 +119,14 @@ static func observe(session: Node) -> Dictionary:
 	var auxiliary_layout: Variant = _decode_array(metadata.get("aux_layout", ""))
 	if typeof(auxiliary_layout) != TYPE_ARRAY:
 		return _fail(result, "trace metadata does not expose an auxiliary state layout")
+	if context.kind == "absent":
+		if context.law_identity != ABSENT_LAW or auxiliary_layout != ABSENT_AUX \
+				or _decode_array(metadata.get("input_layout")) != ABSENT_INPUTS \
+				or not valid_absent_frame(simulation.get("aux"), simulation.get("inputs"), simulation.get("modes"), simulation.get("continuous")):
+			return _fail(result, "invalid unpowered state or layout")
+		result.state_layout = _state_layout(metadata, simulation)
+		result.telemetry = {}
+		return result
 	var rpm_index: int = auxiliary_layout.find("engine_rpm")
 	var auxiliary_value: Variant = simulation.get("aux")
 	if rpm_index < 0 or typeof(auxiliary_value) != TYPE_PACKED_FLOAT64_ARRAY \
@@ -160,7 +181,11 @@ static func _context(session: Node) -> Dictionary:
 	var turbine: bool = Turbine.is_turbine(propulsion)
 	var electric: bool = Propulsion.is_electric(propulsion)
 	var family: String
-	if glow_active:
+	if kind == "absent":
+		if propulsion.size() != 1 or session.call("shaft_is_coupled") or int(session.call("wheel_count")) != 0:
+			return _error("incompatible unpowered installation")
+		family = "absent"
+	elif glow_active:
 		var glow_value: Variant = propulsion.get("glow", {})
 		var profile_value: Variant = glow_value.get("profile", {}) if typeof(glow_value) == TYPE_DICTIONARY else {}
 		family = str(profile_value.get("family", "glow")) if typeof(profile_value) == TYPE_DICTIONARY else "glow"
@@ -198,6 +223,10 @@ static func _base_description(context: Dictionary) -> Dictionary:
 		family = context.family,
 		contract_identity = "openrc-aircraft-propulsion-runtime-v1",
 	}
+	if context.kind == "absent":
+		result.erase("installation_id")
+		result.installation_scope = "none"
+		result.contract_identity = "openrc-aircraft-propulsion-runtime-v2"
 	if context.has("law_identity"):
 		result.law_identity = context.law_identity
 	if not context.propulsion.get("liquid_fuel", {}).is_empty():

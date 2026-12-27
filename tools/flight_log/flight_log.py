@@ -79,6 +79,12 @@ REQUIRED_COLUMNS = (
     "wind_east_mps",
     "wind_down_mps",
 )
+UNPOWERED_ROLES = {
+    "cmd_throttle": "cmd_reserved_zero",
+    "engine_rpm": "reserved_zero",
+    "raw_throttle": "raw_reserved_zero",
+    "stick_throttle": "stick_reserved_zero",
+}
 OPTIONAL_COLUMNS = frozenset(("cmd_gear_down", "cmd_wheel_brake"))
 INDEXED_COLUMN_FAMILIES = {"aux_": 4, "continuous_": 0, "mode_": 0}
 INTEGER_COLUMN_PATTERNS = (re.compile(r"mode_[0-9]+\Z"),)
@@ -150,7 +156,12 @@ def _validate_header(header: Sequence[str], path: Path) -> tuple[str, ...]:
     if len(set(names)) != len(names):
         repeated = sorted({name for name in names if names.count(name) > 1})
         raise FlightLogError(f"{path}: duplicate CSV columns: {', '.join(repeated)}")
-    missing = [name for name in REQUIRED_COLUMNS if name not in names]
+    required = REQUIRED_COLUMNS
+    if set(UNPOWERED_ROLES.values()).intersection(names):
+        if set(UNPOWERED_ROLES).intersection(names) or any(name.startswith("continuous_") for name in names):
+            raise FlightLogError(f"{path}: mixed powered and unpowered layouts")
+        required = tuple(UNPOWERED_ROLES.get(name, name) for name in REQUIRED_COLUMNS)
+    missing = [name for name in required if name not in names]
     if missing:
         raise FlightLogError(f"{path}: missing required columns: {', '.join(missing)}")
 
@@ -281,6 +292,9 @@ class FlightCsvReader:
                     )
             result[name] = parsed
 
+        if "reserved_zero" in result and (result.get("mode_0", 0) != 0 or
+                any(result[name] != 0 for name in UNPOWERED_ROLES.values())):
+            raise FlightLogError(f"{self.path}:{line_number}: nonzero unpowered drive state")
         tick = int(result["tick"])
         current_time = float(result["t_s"])
         if self._previous_tick is not None:

@@ -204,9 +204,6 @@
     },
     "start": {
       "type": "object",
-      "required": [
-        "level_speed"
-      ],
       "properties": {
         "level_speed": {
           "$ref": "#/$defs/evidence",
@@ -220,15 +217,28 @@
               "const": "m/s"
             }
           }
+        },
+        "glide_speed": {
+          "$ref": "#/$defs/evidence",
+          "properties": {
+            "value": {
+              "type": "number",
+              "minimum": 5.0,
+              "maximum": 60.0
+            },
+            "unit": {
+              "const": "m/s"
+            }
+          }
         }
       },
-      "additionalProperties": false
+      "additionalProperties": false,
+      "maxProperties": 1
     },
     "balance": {
       "type": "object",
       "required": [
         "plan_cg",
-        "firewall",
         "cg_tolerance"
       ],
       "properties": {
@@ -1757,7 +1767,8 @@
           "enum": [
             "glow_prop",
             "turbine",
-            "electric_prop"
+            "electric_prop",
+            "absent"
           ]
         },
         "id": {
@@ -1804,6 +1815,14 @@
         },
         {
           "$ref": "#/$defs/electricPropulsion"
+        },
+        {
+          "properties": {
+            "kind": {
+              "const": "absent"
+            }
+          },
+          "maxProperties": 1
         }
       ],
       "required": [
@@ -2569,7 +2588,8 @@
           "enum": [
             "single_tractor",
             "single_centerline_jet",
-            "single_pusher"
+            "single_pusher",
+            "none"
           ]
         },
         "energy": {
@@ -2580,7 +2600,8 @@
             "ocv_resistance",
             "finite_glow_fuel",
             "finite_liquid_fuel",
-            "pack_ecm"
+            "pack_ecm",
+            "receiver_ideal"
           ]
         },
         "damage": {
@@ -3782,6 +3803,24 @@
         "pattern": "^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$",
         "not": {
           "pattern": "\\s"
+        }
+      }
+    },
+    "receiver_supply": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "inventory_id"
+      ],
+      "properties": {
+        "inventory_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "pattern": "^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$",
+          "not": {
+            "pattern": "\\s"
+          }
         }
       }
     }
@@ -8216,9 +8255,25 @@
             }
           },
           "propulsion": {
-            "required": [
-              "id"
-            ]
+            "if": {
+              "properties": {
+                "kind": {
+                  "const": "absent"
+                }
+              }
+            },
+            "then": {
+              "not": {
+                "required": [
+                  "id"
+                ]
+              }
+            },
+            "else": {
+              "required": [
+                "id"
+              ]
+            }
           },
           "controls": {
             "required": [
@@ -8310,6 +8365,90 @@
                 ]
               }
             }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "propulsion": {
+            "properties": {
+              "kind": {
+                "const": "absent"
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "receiver_supply",
+          "physical_identity_version",
+          "intended_hull_support"
+        ],
+        "not": {
+          "required": [
+            "fuel_system"
+          ]
+        },
+        "properties": {
+          "start": {
+            "required": [
+              "glide_speed"
+            ]
+          },
+          "balance": {
+            "properties": {
+              "firewall": false,
+              "fuel_state": false
+            }
+          },
+          "crash_hull_components": {
+            "items": {
+              "not": {
+                "enum": [
+                  "propeller",
+                  "engine",
+                  "spinner"
+                ]
+              }
+            }
+          },
+          "capabilities": {
+            "properties": {
+              "propulsion_layout": {
+                "const": "none"
+              },
+              "energy": {
+                "const": "receiver_ideal"
+              },
+              "controls": {
+                "const": "conventional"
+              },
+              "flaps": {
+                "const": "not_simulated"
+              }
+            }
+          }
+        }
+      },
+      "else": {
+        "not": {
+          "required": [
+            "receiver_supply"
+          ]
+        },
+        "properties": {
+          "start": {
+            "required": [
+              "level_speed"
+            ]
+          },
+          "balance": {
+            "required": [
+              "firewall"
+            ]
           }
         }
       }

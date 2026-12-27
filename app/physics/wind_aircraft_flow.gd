@@ -59,7 +59,7 @@ static func stage_air(s: PackedFloat64Array, model: Dictionary, environment: Obj
 	var flow := _sample(s, model, environment, time_s, include_flow)
 	if not flow.ok:
 		return {ok = false, errors = flow.errors, air = {}}
-	if flow.propulsion_index < 0:
+	if flow.propulsion_index < 0 and model.get("propulsion") != {"kind": "absent"}:
 		return {ok = false, errors = PackedStringArray(["powered stage needs a supported hub or intake"]), air = {}}
 	var air := Air.compute(s, flow.reference_wind_ned, rho)
 	if not is_finite(air.V) or not is_finite(air.qbar):
@@ -94,20 +94,24 @@ static func stage_air(s: PackedFloat64Array, model: Dictionary, environment: Obj
 
 
 ## Receipt check for the load entrypoint. A stage context is ephemeral, never a checkpoint or cross-stage cache.
-static func matches_stage(air: Dictionary, s: PackedFloat64Array, rho: float) -> bool:
+static func matches_stage(air: Dictionary, s: PackedFloat64Array, rho: float, unpowered := false) -> bool:
 	var state: Variant = air.get("spatial_state")
 	var deltas: Variant = air.get("aero_station_delta_body")
 	var sampler: Variant = air.get("ambient_delta_body_at")
 	var time: Variant = air.get("spatial_time_s")
 	var density: Variant = air.get("spatial_rho")
+	if unpowered:
+		if air.has("propulsion_air_body") or air.has("wake_source_delta_body"):
+			return false
+	elif not _finite3(air.get("propulsion_air_body")) or not _finite3(air.get("wake_source_delta_body")):
+		return false
 	return air.get("spatial_air_law", "") == STAGE_AIR_LAW \
 		and air.get("spatial_aero_law", "") in ["", Aero.SPATIAL_CONTINUATION_LAW] \
 		and state is PackedFloat64Array and state.to_byte_array() == s.to_byte_array() \
 		and deltas is PackedFloat64Array and Aero._spatial_finite(deltas, 3 * (Aero.WING_STATIONS_PER_SIDE * 2 + 2)) \
 		and sampler is Callable and sampler.is_valid() \
 		and typeof(time) in [TYPE_FLOAT, TYPE_INT] and is_finite(float(time)) and float(time) >= 0.0 \
-		and typeof(density) in [TYPE_FLOAT, TYPE_INT] and is_finite(float(density)) and float(density) == rho \
-		and _finite3(air.get("propulsion_air_body")) and _finite3(air.get("wake_source_delta_body"))
+		and typeof(density) in [TYPE_FLOAT, TYPE_INT] and is_finite(float(density)) and float(density) == rho
 
 
 ## Build immutable station arms in body FRD from the authored datum O.
@@ -227,7 +231,7 @@ static func geometry(model: Variant) -> Dictionary:
 				location_key = "intake_offset"
 			elif kind in ["glow_prop", "electric_prop"]:
 				location_key = "offset"
-			elif kind == "none":
+			elif kind in ["none", "absent"]:
 				location_key = ""
 			else:
 				errors.append("model.propulsion.kind has no supported station definition")

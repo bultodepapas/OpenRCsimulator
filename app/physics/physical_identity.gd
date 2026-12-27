@@ -13,6 +13,10 @@ static func validate(raw: Dictionary) -> PackedStringArray:
 	var gear: Variant = raw.get("landing_gear", {})
 	var propulsion: Variant = raw.get("propulsion", {})
 	var controls: Variant = raw.get("controls", {})
+	var absent: bool = propulsion is Dictionary and propulsion.get("kind") == "absent"
+	if absent and not raw.has("physical_identity_version"):
+		issues.append("/physical_identity_version: unpowered installation requires complete identity")
+		return issues
 	if not raw.has("physical_identity_version"):
 		# V2 fuel and battery modules already use inventory IDs as references.
 		# Older v2 files may need those IDs without claiming the complete authored
@@ -48,6 +52,14 @@ static func validate(raw: Dictionary) -> PackedStringArray:
 		for i in inventory.size():
 			var item: Variant = inventory[i]
 			_register(item.get("id") if item is Dictionary else null, "/inventory/%d/id" % i, seen, issues)
+	if absent:
+		var supply: Variant = raw.get("receiver_supply")
+		if not supply is Dictionary or not seen.has(supply.get("inventory_id")):
+			issues.append("/receiver_supply/inventory_id: expected an authored inventory ID")
+		if propulsion.has("id"):
+			issues.append("/propulsion/id: an absent installation cannot identify hardware")
+	else:
+		_register(propulsion.get("id") if propulsion is Dictionary else null, "/propulsion/id", seen, issues)
 	if raw.has("landing_gear"):
 		if not gear is Dictionary or not gear.get("contacts") is Array:
 			issues.append("/landing_gear/contacts: identity requires an array")
@@ -64,7 +76,6 @@ static func validate(raw: Dictionary) -> PackedStringArray:
 			issues.append("/crash_hull_ids: count must match crash_hull.value")
 		for i in hull_ids.size():
 			_register(hull_ids[i], "/crash_hull_ids/%d" % i, seen, issues)
-	_register(propulsion.get("id") if propulsion is Dictionary else null, "/propulsion/id", seen, issues)
 	var surface_ids: Variant = controls.get("surface_ids") if controls is Dictionary else null
 	var capabilities: Variant = raw.get("capabilities")
 	var elevon: bool = capabilities is Dictionary and capabilities.get("controls") == "elevon"
@@ -105,6 +116,11 @@ static func describe(raw: Dictionary) -> Dictionary:
 	var support_ids := PackedStringArray()
 	for contact in raw.get("landing_gear", {}).get("contacts", []):
 		support_ids.append(contact.id)
+	if raw.propulsion.get("kind") == "absent":
+		return {version = VERSION, status = "authored", inventory_ids = inventory_ids,
+			inventory_index_by_id = inventory_index_by_id, hull_ids = PackedStringArray(raw.crash_hull_ids),
+			support_ids = support_ids, receiver_id = raw.receiver_supply.inventory_id,
+			surface_ids = raw.controls.surface_ids.duplicate(true)}
 	return {version = VERSION, status = "authored", inventory_ids = inventory_ids,
 		inventory_index_by_id = inventory_index_by_id, hull_ids = PackedStringArray(raw.crash_hull_ids),
 		support_ids = support_ids, propulsion_id = raw.propulsion.id,

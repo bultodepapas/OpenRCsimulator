@@ -148,7 +148,10 @@ static func targets(snapshot: Dictionary) -> Dictionary:
 		foliage = 0.008 + 0.23 * smoothstep(0.0, 14.0, wind),
 		bird_activity = smoothstep(-6.0, 3.0, float(snapshot.get("sun_elevation", 45.0))) * (1.0 - smoothstep(6.0, 18.0, wind)),
 	}
-	if kind == "electric_prop":
+	if kind == "absent":
+		result.motor_gain = 0.0
+		result.prop_gain = 0.0
+	elif kind == "electric_prop":
 		result.motor_gain *= 0.4
 	elif kind == "turbine":
 		var turbine: Dictionary = turbine_targets(snapshot, running)

@@ -19,7 +19,10 @@ static func throw_across_view() -> PackedFloat64Array:
 ## Returns the Trim result; its pitch_command is the elevator trim the pilot needs (like a radio trim tab).
 static func trimmed_glide_across_view(model: Dictionary, g: float, throws: Dictionary, speed := 15.0, rho: float = 1.225, engine_charge_ratio: float = 1.0) -> Dictionary:
 	var t := Trim.solve("glide", speed, model, g, throws, rho, engine_charge_ratio)
-	t.state = Trim.state_for(speed, t.alpha, t.gamma, PI / 2.0, M.v3(60.0, -40.0, -30.0), 0.0, float(t.get("bank", 0.0)))
+	if t.ok:
+		# Keep the historical power-off scenario's launch bytes for powered aircraft.
+		var beta: float = t.beta if Trim.Propulsion.is_absent(model.propulsion) else 0.0
+		t.state = Trim.state_for(speed, t.alpha, t.gamma, PI / 2.0, M.v3(60.0, -40.0, -30.0), beta, float(t.get("bank", 0.0)))
 	return t
 
 

@@ -654,6 +654,25 @@ bool decode_stage(Decoder &dec, const Dictionary &config, nk::StageModel &m) {
 			!dec.dict(config, "layout", layout, true) || !dec.dict(model, "propulsion", propulsion, true)) {
 		return false;
 	}
+	// SG-01. The normalized selector is explicit. A stopped powered installation
+	// still decodes its propeller, including any locked-rotor drag.
+	const auto matches = [](const Dictionary &d, const char *key, const char *value) {
+		return d.has(key) && d[key].get_type() == Variant::STRING && String(d[key]) == value;
+	};
+	m.propulsion_absent = matches(propulsion, "kind", "absent");
+	Dictionary caps;
+	if (!dec.dict(model, "capabilities", caps, false)) return false;
+	if (m.propulsion_absent != matches(caps, "propulsion_layout", "none") ||
+			m.propulsion_absent != matches(caps, "energy", "receiver_ideal")) {
+		return dec.fail("propulsion selector and supply capabilities differ");
+	}
+	if (m.propulsion_absent && (propulsion.size() != 1 || electric_requested || liquid_requested || glow_requested ||
+			prescribed_requested || !gear.is_empty() || !lake.is_empty() || hull.is_empty() || !config.has("weather") ||
+			bool(config["retractable"]) || bool(config["slipstream"]) || bool(config["flaps"]) ||
+			!matches(caps, "gear", "locked_up") || !matches(caps, "landing_support", "authored_hull_v1") ||
+			!matches(caps, "flaps", "not_simulated") || !matches(caps, "controls", "conventional"))) {
+		return dec.fail("unsupported unpowered installation");
+	}
 	Dictionary prop_geometry = propulsion.duplicate();
 	prop_geometry.erase("slipstream");
 	if (electric_requested) {
@@ -759,7 +778,9 @@ bool decode_stage(Decoder &dec, const Dictionary &config, nk::StageModel &m) {
 			for (int i = 0; i < 6; ++i) if (nk::bits(m.inverse[i].v) != nk::bits(expected_inverse[i].v)) return dec.fail("prescribed inverse inertia differs from reference");
 		}
 	}
-	if (!decode_aero(dec, model, m.aero) || ((!m.liquid.ready || m.liquid.gas) && !m.prescribed.is_turbine() && !decode_prop(dec, prop_geometry, m.prop)) || !decode_gear(dec, static_cast<bool>(config["retractable"]) ? fixed_gear_source(gear) : gear, m.ground.gear)) {
+	const bool needs_prop = !m.propulsion_absent && (!m.liquid.ready || m.liquid.gas) && !m.prescribed.is_turbine();
+	if (!decode_aero(dec, model, m.aero) || (needs_prop && !decode_prop(dec, prop_geometry, m.prop)) ||
+			!decode_gear(dec, static_cast<bool>(config["retractable"]) ? fixed_gear_source(gear) : gear, m.ground.gear)) {
 		return false;
 	}
 	if (m.aero.flaps.enabled != static_cast<bool>(config["flaps"])) return dec.fail("flap capability and model differ");
@@ -804,6 +825,7 @@ bool decode_stage(Decoder &dec, const Dictionary &config, nk::StageModel &m) {
 		m.retraction = retraction.model();
 	}
 	m.soft_hull = static_cast<bool>(config["soft_hull"]);
+	if (m.propulsion_absent && (!m.soft_hull || m.ground.track)) return dec.fail("unpowered stage requires soft hull and plain terrain");
 	if (m.soft_hull && !decode_hull(dec, hull, m.hull, m.liquid.ready || m.glow.ready)) {
 		return false;
 	}
@@ -878,6 +900,15 @@ bool decode_stage(Decoder &dec, const Dictionary &config, nk::StageModel &m) {
 		if (m.spatial_weather && m.aero.ys.size() != 6) return dec.fail("spatial stage requires six wing stations");
 		m.has_weather = true;
 	}
+	if (m.propulsion_absent) {
+		const int lag = L.downwash == -1 ? 0 : 1;
+		if (continuous_count != 0 || L.input_count != 4 || L.rpm != 0 || L.servo != 1 || L.brake_input != -1 ||
+				L.anchor_count != 0 || L.anchors != 4 || (lag && L.downwash != 4) ||
+				(m.weather.has_turbulence && L.turbulence != 4 + lag) ||
+				L.aux_size != 4 + lag + (m.weather.has_turbulence ? 7 : 0)) {
+			return dec.fail("invalid unpowered body-only layout");
+		}
+	}
 	return true;
 }
 
@@ -935,6 +966,10 @@ bool decode_pre_step(Decoder &dec, const Dictionary &config, const nk::StageMode
 		return false;
 	}
 	// Propulsion.rpm_step reads prop.idle_rpm, max_rpm and lag; only that branch needs them.
+	if (m.propulsion_absent && (p.rpm_passthrough || p.rpm_turbine || p.rpm_shaft ||
+			config.has("idle_rpm") || config.has("max_rpm") || config.has("rpm_lag"))) {
+		return dec.fail("unpowered pre-step has a propulsion law");
+	}
 	p.rpm_lag_ready = config.has("idle_rpm") && config.has("max_rpm") && config.has("rpm_lag");
 	if (p.rpm_lag_ready && (!dec.number(config, "idle_rpm", p.idle_rpm, true) ||
 			!dec.number(config, "max_rpm", p.max_rpm, true) || !dec.number(config, "rpm_lag", p.rpm_lag, true))) {
@@ -3271,6 +3306,8 @@ public:
 		if (!stage_ready_ || aux.size() != stage_.layout.aux_size || !read_deflections(deflections, tick_.deflections)) {
 			return false;
 		}
+		if (stage_.propulsion_absent && (inputs.size() != stage_.layout.input_count ||
+				inputs[3] != 0.0 || aux[stage_.layout.rpm] != 0.0)) return false;
 		tick_.aux.assign(aux.ptr(), aux.ptr() + aux.size());
 		const int brake = stage_.layout.brake_input;
 		tick_.brake = brake >= 0 && brake < inputs.size() ? inputs[brake] : 0.0;
@@ -3560,6 +3597,10 @@ public:
 
 	PackedFloat64Array body_rotor(const PackedFloat64Array &aux) const {
 		if (!stage_ready_ || stage_.layout.rpm < 0 || stage_.layout.rpm >= aux.size()) return PackedFloat64Array();
+		if (stage_.propulsion_absent) {
+			const nk::R zero[3] = {};
+			return pack(zero, 3);
+		}
 		const nk::R rpm = aux[stage_.layout.rpm];
 		const auto rotor = stage_.prescribed.is_turbine() ? nk::liquid_turbine_rotor_momentum(rpm, stage_.prescribed.turbine) :
 			nk::prop_rotor_momentum(stage_.prop, rpm);
@@ -4034,7 +4075,7 @@ public:
 		rotor_session_id_ = 0;
 		rotor_rpm_index_ = -1;
 		rotor_turbine_ = false;
-		if (session == nullptr || plan.size() != 5 || heli_stage_ready_ || !stage_ready_ ||
+		if (session == nullptr || plan.size() != 5 || heli_stage_ready_ || !stage_ready_ || stage_.propulsion_absent ||
 				(stage_.liquid.ready && !stage_.liquid.gas)) return false;
 		const Variant index = plan.get("rpm_index", Variant());
 		const Variant turbine = plan.get("turbine", Variant());
@@ -5100,7 +5141,7 @@ public:
 
 	// Dynamics.loads_from_air's propeller part: Propulsion.stage_air_velocity (gasoline) then Propulsion.loads.
 	PackedFloat64Array prop_component(const PackedFloat64Array &s, const PackedFloat64Array &wind, double rho, double rpm) const {
-		if (!stage_ready_ || !read_state(s) || wind.size() != 3) {
+		if (!stage_ready_ || stage_.propulsion_absent || !read_state(s) || wind.size() != 3) {
 			return PackedFloat64Array();
 		}
 		nk::R state[kStateSize];

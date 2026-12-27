@@ -123,7 +123,9 @@ def add_physical_identity(schema: dict):
     required = {
         "inventory": {"items": {"required": ["id"]}},
         "landing_gear": {"properties": {"contacts": {"items": {"required": ["id"]}}}},
-        "propulsion": {"required": ["id"]}, "controls": {"required": ["surface_ids"]}}
+        "propulsion": {"if": branch_condition(["kind"], "absent"),
+                       "then": {"not": {"required": ["id"]}}, "else": {"required": ["id"]}},
+        "controls": {"required": ["surface_ids"]}}
     absent = {
         "landing_gear": {"properties": {"contacts": {"items": {"not": {"required": ["id"]}}}}},
         "propulsion": {"not": {"required": ["id"]}},
@@ -217,6 +219,36 @@ def add_ground_profile(schema: dict):
         "if": {"required": ["ground"], "properties": {"ground": {"required": ["law"], "properties": {"law": {"const": "coupled_thin_ring_compliance_v1"}}}}},
         "then": {"required": ["physical_identity_version"]},
     })
+
+
+def add_unpowered_installation(schema: dict):
+    """SG-01. Inventory resolution stays with the physical identity validators."""
+    props = schema["properties"]
+    propulsion = props["propulsion"]
+    propulsion["properties"]["kind"]["enum"].append("absent")
+    propulsion["oneOf"].append({"properties": {"kind": {"const": "absent"}}, "maxProperties": 1})
+    start = props["start"]
+    start.pop("required")
+    start["maxProperties"] = 1
+    start["properties"]["glide_speed"] = copy.deepcopy(start["properties"]["level_speed"])
+    props["balance"]["required"].remove("firewall")
+    props["receiver_supply"] = {
+        "type": "object", "additionalProperties": False, "required": ["inventory_id"],
+        "properties": {"inventory_id": copy.deepcopy(props["inventory"]["items"]["properties"]["id"])}}
+    schema["allOf"].append({
+        "if": branch_condition(["propulsion", "kind"], "absent"),
+        "then": {
+            "required": ["receiver_supply", "physical_identity_version", "intended_hull_support"],
+            "not": {"required": ["fuel_system"]},
+            "properties": {
+                "start": {"required": ["glide_speed"]},
+                "balance": {"properties": {"firewall": False, "fuel_state": False}},
+                "crash_hull_components": {"items": {"not": {"enum": ["propeller", "engine", "spinner"]}}},
+                "capabilities": {"properties": {
+                    "propulsion_layout": {"const": "none"}, "energy": {"const": "receiver_ideal"},
+                    "controls": {"const": "conventional"}, "flaps": {"const": "not_simulated"}}}}},
+        "else": {"not": {"required": ["receiver_supply"]}, "properties": {
+            "start": {"required": ["level_speed"]}, "balance": {"required": ["firewall"]}}}})
 
 
 def add_intended_hull_support(schema: dict):
@@ -832,6 +864,7 @@ def add_v2_overlay(schema: dict, spec: dict):
                       "landing_gear": {"maxProperties": 0}}, "not": {"required": ["flaps"]}}})
     schema["allOf"] = list(schema.get("allOf", [])) + rules
     add_physical_identity(schema)
+    add_unpowered_installation(schema)
     return schema
 
 

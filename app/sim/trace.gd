@@ -143,6 +143,7 @@ var _glow_last_opportunities: int = -1
 var _glow_last_fires: int = -1
 var _glow_wheel_count: int = 0 # GP-06a: rim speeds appended after the glow slots
 const FIXED_BRAKE_INPUT_LAW := "fixed-gear-shared-wheel-brake-input-v1"
+var _unpowered := false
 var _fixed_brake: bool = false
 var _gear: bool = false
 var _gear_aux_index: int = -1
@@ -173,6 +174,7 @@ func clear() -> Error:
 	_read_error = OK
 	_rows.clear()
 	_columns = COLUMNS.duplicate()
+	_unpowered = false
 	_weather = null
 	_previous_recorded = PackedFloat64Array()
 	_last_recorded_tick = -1
@@ -311,6 +313,14 @@ func columns() -> Array:
 
 
 func _prepare_weather() -> void:
+	_unpowered = meta.get("propulsion_model") == Session.PropulsionRuntime.ABSENT_LAW
+	if _unpowered:
+		if meta.get("input_layout") != JSON.stringify(Session.PropulsionRuntime.ABSENT_INPUTS) \
+				or meta.get("aux_layout") != JSON.stringify(Session.PropulsionRuntime.ABSENT_AUX):
+			_invalid_weather = true
+			return
+		_columns[COLUMNS.find("cmd_throttle")] = "cmd_reserved_zero"
+		_columns[COLUMNS.find("engine_rpm")] = "reserved_zero"
 	_prepare_fixed_brake_metadata()
 	if _invalid_weather: return
 	_prepare_shaft_metadata()
@@ -1203,6 +1213,9 @@ func record(tick: int, t: float, s: PackedFloat64Array, loads: PackedFloat64Arra
 	if row_count() == 0:
 		_prepare_weather()
 	if _invalid_weather:
+		return
+	if _unpowered and (inputs.size() != 4 or inputs[3] != 0.0 or aux.size() < 4 or aux[0] != 0.0 or not continuous.is_empty()):
+		_invalid_weather = true
 		return
 	if inputs.size() != _expected_input_count() or (_fixed_brake and (not is_finite(inputs[4]) or inputs[4] < 0.0 or inputs[4] > 1.0)):
 		_invalid_weather = true

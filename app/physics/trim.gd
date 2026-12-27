@@ -119,6 +119,8 @@ static func _residual(x: PackedFloat64Array, mode: String, V: float, model: Dict
 ## `initial` (D6e-R3): an optional six-value warm start [alpha, elevator, X, beta, aileron, rudder], tried before the
 ## standard guesses; a nearby converged trim (the previous speed of a sweep) saves most Newton iterations.
 static func solve(mode: String, V: float, model: Dictionary, g: float, throws: Dictionary, rho: float = Air.RHO_SEA_LEVEL, engine_charge_ratio: float = 1.0, initial: PackedFloat64Array = PackedFloat64Array()) -> Dictionary:
+	if mode == "level" and Propulsion.is_absent(model.get("propulsion", {})):
+		return _numerical_failure("unpowered aircraft require glide trim", mode, V, 0)
 	if mode != "level" and mode != "glide":
 		return _numerical_failure("unsupported trim mode", mode, V, 0)
 	if not is_finite(V) or V <= 0.0 or not is_finite(g) or g < 0.0:

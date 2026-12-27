@@ -75,7 +75,7 @@ inline SpatialFlowResult spatial_flow_failure(const char *error, int station = -
 // The decoder validates geometry/capability (including six ordered stations),
 // then the CG may be replaced each stage for a finite-resource aircraft.
 inline SpatialFlowResult spatial_flow_sample(const R *s, const AeroModel &m, const R *prop_offset,
-		const SpatialWindProvider &provider, R time, R rho, SpatialPointContext &point) {
+		const SpatialWindProvider &provider, R time, R rho, SpatialPointContext &point, bool propulsion_absent = false) {
 	if (m.ys.size() != 6 || prop_offset == nullptr || provider.sample == nullptr) {
 		return spatial_flow_failure("invalid prepared station geometry or provider");
 	}
@@ -102,7 +102,9 @@ inline SpatialFlowResult spatial_flow_sample(const R *s, const AeroModel &m, con
 	const R wing_arm[3] = {-(m.arp[0] - m.cg[0]), m.arp[1] - m.cg[1], -(m.arp[2] - m.cg[2])};
 	if (!spatial_flow_finite3(wing_arm)) return spatial_flow_failure("main-wing aerodynamic reference arm is nonfinite");
 	bool uniform = true;
-	for (int i = 0; i < 9; ++i) {
+	// Unpowered aircraft have no hub or intake station to sample.
+	const int station_count = propulsion_absent ? 8 : 9;
+	for (int i = 0; i < station_count; ++i) {
 		if (tailless && i == 6) continue;
 		R arm[3];
 		if (i < 6) {

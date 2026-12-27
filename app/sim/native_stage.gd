@@ -489,7 +489,13 @@ func prepare(session: Node) -> Dictionary:
 		_config = boundary.snapshot
 	elif session.get_script() == load("res://sim/flight_session.gd"):
 		var builder: Callable
-		if session.glow_is_active():
+		if Propulsion.is_absent(session.aircraft.model.propulsion):
+			# SG-01 uses only the airframe and soft hull. No shaft, wheel or wash state.
+			if not session.sim.continuous.is_empty() or not session._prop_disc.is_empty():
+				return _refuse("unpowered stage requires a body-only model without a rotor")
+			_family = "absent"
+			builder = WeatherAdapter.config_for
+		elif session.glow_is_active():
 			_family = "glow"
 			builder = GlowAdapter.config_for
 		elif session.liquid_fuel_is_active():
@@ -613,7 +619,8 @@ func install(session: Node) -> Callable:
 	_liquid_terminal_bound = _family == "liquid" and _native.has_method("prepare_liquid_terminal") \
 		and bool(_native.prepare_liquid_terminal(HullContact.crash_depth(session._hull_contact), _liquid_sample_static_ok(session)))
 	_glow_terminal_bound = _family == "glow" and _native.has_method("prepare_glow_terminal") and _prepare_glow_terminal(session)
-	_prop_strike_bound = _family != "helicopter" and _native.has_method("prepare_prop_strike") and _prepare_prop_strike(session)
+	_prop_strike_bound = _family not in ["helicopter", "absent"] \
+		and _native.has_method("prepare_prop_strike") and _prepare_prop_strike(session)
 	_clear_contact_bound = _family != "helicopter" and _native.has_method("stage_contact_clear")
 	_render_terrain_bound = _family != "helicopter" and _native.has_method("stage_terrain_sample")
 	_substeps_bound = false
@@ -786,7 +793,7 @@ func tick_context(session: Node, aux: PackedFloat64Array, inputs: PackedFloat64A
 		"liquid": accepted = LiquidAdapter.set_context(session, _native, aux, inputs, at)
 		"glow": accepted = GlowAdapter.set_context(session, _native, aux, inputs, at)
 		"prescribed": accepted = PrescribedAdapter.set_context(session, _native, aux, inputs, at)
-		"wheel":
+		"wheel", "absent":
 			var d: Dictionary = session._deflections(aux)
 			accepted = _native.set_tick_context(aux, inputs, StageConfig.pack_deflections(d), at)
 	if not accepted: reason = "native tick context refused"

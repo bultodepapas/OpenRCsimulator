@@ -164,6 +164,23 @@ class FlightLogCsvTests(unittest.TestCase):
         self.assertEqual(result["angular_rates_radps"]["max_abs"], 2.0)
         self.assertAlmostEqual(result["columns"]["p_radps"]["rms"], math.sqrt(2.5))
 
+    def test_unpowered_layout(self) -> None:
+        source = self.directory / "trainer.csv"
+        roles = flight_log.UNPOWERED_ROLES
+        names = [roles.get(name, name) for name in flight_log.REQUIRED_COLUMNS] + ["mode_0"]
+        for invalid in (None, "cmd_reserved_zero", "reserved_zero", "mode_0"):
+            with source.open("w", newline="") as stream:
+                writer = csv.writer(stream)
+                writer.writerow(names)
+                writer.writerow([int(name in {"qw", invalid}) for name in names])
+            if invalid:
+                with self.assertRaisesRegex(flight_log.FlightLogError, "unpowered"):
+                    flight_log.summarize_csv(source)
+            else:
+                flight_log.summarize_csv(source)
+        with self.assertRaisesRegex(flight_log.FlightLogError, "mixed"):
+            flight_log._validate_header(names + ["engine_rpm"], source)
+
     def test_missing_column_is_rejected(self) -> None:
         source = self.directory / "missing.csv"
         fields = [name for name in HEADER if name != "Fx_N"]

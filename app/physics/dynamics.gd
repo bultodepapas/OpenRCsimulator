@@ -17,6 +17,8 @@ const WindFlow := preload("res://physics/wind_aircraft_flow.gd")
 ## Angular momentum of the spinning propeller/crankshaft, in body axes (clockwise from behind is +x; along the
 ## tilted shaft when the aircraft declares thrust angles).
 static func rotor_momentum(model: Dictionary, rpm: float) -> PackedFloat64Array:
+	if Propulsion.is_absent(model.propulsion):
+		return M.v3(0.0, 0.0, 0.0)
 	if Turbine.is_turbine(model.propulsion): # AV-05: the spool, signed by its rotation sense
 		return Turbine.rotor_momentum(rpm, model.propulsion)
 	var h: float = float(model.propulsion.rotor_inertia) * rpm * TAU / 60.0
@@ -90,7 +92,7 @@ static func _components_from_air(state: PackedFloat64Array, model: Dictionary, d
 		stage_thrust_torque := PackedFloat64Array()) -> Dictionary:
 	var aero_loads: PackedFloat64Array
 	if air.has("spatial_air_law"):
-		if not WindFlow.matches_stage(air, state, rho):
+		if not WindFlow.matches_stage(air, state, rho, Propulsion.is_absent(model.propulsion)):
 			return _invalid_components(air, "invalid or stale spatial stage air")
 		var spatial: Dictionary
 		if air.get("spatial_aero_law", "") == Aero.SPATIAL_CONTINUATION_LAW:
@@ -107,6 +109,11 @@ static func _components_from_air(state: PackedFloat64Array, model: Dictionary, d
 			if air.has(key):
 				return _invalid_components(air, "spatial ambient fields require the complete stage contract")
 		aero_loads = Aero.loads(state, air, d, model, rho, downwash_cl, ground_up)
+	if Propulsion.is_absent(model.propulsion):
+		if rpm != 0.0 or not stage_propulsion_loads.is_empty() or not stage_thrust_torque.is_empty() or not transported_dv.is_empty():
+			return _invalid_components(air, "unpowered stage received propulsion state or loads")
+		return {air = air, aero_loads = aero_loads, propulsion_loads = PackedFloat64Array([0.0, 0.0, 0.0, 0.0, 0.0, 0.0]),
+			loads = aero_loads.duplicate()}
 	var washed: bool = not model.propulsion.get("slipstream", {}).is_empty()
 	var wake_thrust_torque: PackedFloat64Array = stage_thrust_torque
 	# Powered-device loads use their local inflow point: turbine intake or configured propeller hub.

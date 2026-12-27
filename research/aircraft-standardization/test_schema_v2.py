@@ -155,6 +155,26 @@ def build_cases(app: Path) -> list[Case]:
         cases.append(Case(name, data, schema_ok, loader_ok, classification))
         return data
 
+    # SG-01. The engineering fixture stays out of the registered fleet.
+    trainer = read_json(app / "tests" / "fixtures" / "glider_trainer.json")
+    add("unpowered:trainer", trainer, schema_ok=True, loader_ok=True, classification="internal-fixture")
+    for path in [("propulsion", "kind"), ("receiver_supply",), ("start", "glide_speed"),
+                 ("physical_identity_version",), ("intended_hull_support",)]:
+        add("unpowered:missing-" + path[-1], without(trainer, path), schema_ok=False, loader_ok=False)
+    for path, value in [
+        (("propulsion", "id"), "fake"), (("propulsion", "engine"), stik["propulsion"]["engine"]),
+        (("capabilities", "propulsion_layout"), "single_tractor"), (("capabilities", "energy"), "prescribed_fuel"),
+        (("balance", "firewall"), stik["balance"]["firewall"]), (("start", "level_speed"), stik["start"]["level_speed"]),
+        (("start", "glide_speed"), dict(trainer["start"]["glide_speed"], value=0)),
+        (("crash_hull_components", 0), "propeller"),
+    ]:
+        candidate = add(f"unpowered:conflict-{path[0]}-{path[1]}", trainer, schema_ok=False, loader_ok=False)
+        candidate[path[0]][path[1]] = value
+    orphan = add("unpowered:receiver-unresolved", trainer, schema_ok=True, loader_ok=False,
+                 classification="coupled-runtime-only")
+    orphan["receiver_supply"]["inventory_id"] = "missing_pack"
+    add("powered:receiver-supply", stik, schema_ok=False, loader_ok=False)["receiver_supply"] = trainer["receiver_supply"]
+
     # EX-14i: the separated-wing force offset is opt-in, conventional, and flap-free.
     extra = fleet["gp_extra_300s_60"]
     offset = extra["aero"]["surfaces"]["wing_separated_force_offset"]

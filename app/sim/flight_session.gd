@@ -31,6 +31,9 @@ func setup_failures(config: Dictionary, seed_value: int) -> bool:
 	if not checked.ok or sim == null or sim.tick != 0 or not physics_enabled or not _flight_ready():
 		failure_error = "Failure settings require a valid physics flight at tick zero."
 		return false
+	if is_unpowered() and checked.config.probability_percent > 0:
+		failure_error = "Failure episodes are unavailable for unpowered aircraft."
+		return false
 	var candidate: RefCounted = FailureRuntime.new()
 	var request: Dictionary = FailureCatalog.request_for_model(checked.config, aircraft.model)
 	if not candidate.begin(request, seed_value, sim.dt(), FailureCatalog.profile_for_model(aircraft.model)):
@@ -1047,7 +1050,8 @@ static func hand_launch_aircraft_supported(aircraft_id: String) -> bool:
 
 
 static func _hand_launch_model_supported(model: Dictionary) -> bool:
-	return not model.is_empty() and model.get("landing_gear", {}).is_empty()
+	return not model.is_empty() and model.get("landing_gear", {}).is_empty() \
+		and not Propulsion.is_absent(model.get("propulsion", {}))
 
 
 ## X8-07: where and which way the helper throws: the runway edge nearest the pilot, at the pilot's east coordinate
@@ -1082,6 +1086,10 @@ static func half_power_start_supported(aircraft_id: String) -> bool:
 	return not catalog.is_rotorcraft(aircraft_id)
 
 
+func is_unpowered() -> bool:
+	return Propulsion.is_absent(aircraft.get("model", {}).get("propulsion", {}))
+
+
 func _selected_airborne_trim(model: Dictionary, down_m: float = -30.0) -> Dictionary:
 	var request: Dictionary = _selected_airborne_trim_request(model, down_m)
 	if request.kind == "inline":
@@ -1101,6 +1109,11 @@ func _selected_airborne_trim_request(model: Dictionary, down_m: float = -30.0) -
 	var charge: float = _weather.engine_charge_ratio(down_m)
 	if not is_finite(density) or not is_finite(charge):
 		return {kind = "inline", result = {ok = false, message = "starting altitude is outside the atmosphere's supported domain"}}
+	if Propulsion.is_absent(query_model.propulsion):
+		if start_choice != START_AIRBORNE:
+			return {kind = "inline", result = {ok = false, message = "unpowered aircraft require an airborne glide start"}}
+		return {kind = "inline", result = Scenarios.trimmed_glide_across_view(
+			query_model, sim.gravity, query_model.controls.throw_rad, query_model.glide_speed, density, charge)}
 	var target: float = selected_trim_throttle()
 	if is_nan(target):
 		return {kind = "inline", result = Scenarios.trimmed_level_across_view(
@@ -1138,7 +1151,7 @@ func selected_trim_throttle() -> float:
 ## D6e-R4: true while the committed airplane launches trimmed for a throttle (START_HALF_POWER, or a finite
 ## trim_throttle on an airplane that offers the cruise trim); false for the reference trim and for rotorcraft.
 func cruise_trim_active() -> bool:
-	if is_nan(selected_trim_throttle()) or not aircraft.get("ok", false):
+	if is_nan(selected_trim_throttle()) or not aircraft.get("ok", false) or is_unpowered():
 		return false
 	return half_power_start_supported(str(aircraft.get("model", {}).get("id", "")))
 
@@ -1484,6 +1497,9 @@ var soft_hull_contacts := false:
 		if _guarded_automatic_macos_live():
 			if value != soft_hull_contacts:
 				stage_backend_error = "changing hull contact mode requires a new flight"
+			return
+		if not value and is_unpowered():
+			stage_backend_error = "unpowered flight requires soft hull contact"
 			return
 		soft_hull_contacts = value
 		_soft_contacts_cache_tick = -1
@@ -2475,6 +2491,11 @@ func _prepare_aircraft_before_trim(data: Dictionary) -> Dictionary:
 	if not expected_aircraft_id.is_empty() and model.get("id", "") != expected_aircraft_id:
 		var identity_error := "aircraft identity mismatch: selected '%s', loaded '%s'" % [expected_aircraft_id, model.get("id", "")]
 		return {ok = false, data = data, start = {ok = false, message = identity_error}, trims = neutral_trims, message = identity_error}
+	if Propulsion.is_absent(model.get("propulsion", {})):
+		if model.propulsion.size() != 1 or not model.has("glide_speed") or not soft_hull_contacts \
+				or _model_wheel_count(model) != 0 or ServoFlight.selected(model) or _failures != null:
+			var incompatible := "unpowered aircraft require glide speed, sampled servos and soft hull contact without wheels or failures"
+			return {ok = false, data = data, start = {ok = false, message = incompatible}, trims = neutral_trims, message = incompatible}
 	var electric: bool = Propulsion.is_electric(model.get("propulsion", {}))
 	var glow: bool = Propulsion.is_glow(model.get("propulsion", {}))
 	if glow and _shaft_explicit and not shaft_is_coupled():
@@ -2515,6 +2536,11 @@ func _finish_aircraft_prepare(preflight: Dictionary, candidate_start: Dictionary
 	if not candidate_start.get("ok", false):
 		var trim_error := "trim: " + str(candidate_start.get("message", "trim failed"))
 		return { ok = false, data = data, start = candidate_start, trims = neutral_trims, message = trim_error }
+	if Propulsion.is_absent(model.propulsion) and (candidate_start.get("mode") != "glide" \
+			or not is_finite(float(candidate_start.get("gamma", NAN))) or candidate_start.gamma >= 0.0 \
+			or candidate_start.get("throttle") != 0.0 or candidate_start.get("rpm") != 0.0 or candidate_start.get("thrust") != 0.0):
+		var bad_glide := "unpowered trim requires a descending glide without drive loads"
+		return {ok = false, data = data, start = {ok = false, message = bad_glide}, trims = neutral_trims, message = bad_glide}
 	if not Sim.state_is_valid(candidate_start.state):
 		var invalid_state := "trim produced a nonfinite or malformed starting state"
 		return { ok = false, data = data, start = { ok = false, message = invalid_state }, trims = neutral_trims, message = invalid_state }
@@ -3362,6 +3388,9 @@ func _physics_process(_delta: float) -> void:
 			raw = read_raw.call()
 			var keyboard: Dictionary = aircraft.model.controls.get("keyboard", {}) if rates_active() else {}
 			commands = Commands.step_commands(commands, raw, sim.dt(), keyboard)
+		if is_unpowered():
+			raw.throttle = 0.0
+			commands.throttle = 0.0
 		sim.inputs = _inputs()
 	_session_after_input()
 
@@ -3441,6 +3470,8 @@ func prepare_external_tick(packet: Dictionary) -> Dictionary:
 			errors.append("missing required field: %s" % key)
 		elif not _external_number_is_in_range(normalized_packet[key], 0.0 if key == "throttle" else -1.0, 1.0):
 			errors.append("%s must be a finite number in [%s, 1]" % [key, "0" if key == "throttle" else "-1"])
+	if is_unpowered() and normalized_packet.get("throttle") != 0.0:
+		errors.append("unpowered flight reserves throttle at zero")
 	if normalized_packet.has("gear_down"):
 		if typeof(normalized_packet.gear_down) != TYPE_BOOL:
 			errors.append("gear_down must be a bool")
@@ -4948,6 +4979,8 @@ func _reset_impl(preserve_radio_readiness := false, supplied_transaction: Dictio
 	_fuel_start_fill_known = true
 	_shaft_pending_reset = false
 	var pilot_trim: PackedFloat64Array = _pilot_trim_offset() # D6-TRIM-01: before a refit replaces the start trim
+	if is_unpowered() and start_choice != START_AIRBORNE:
+		return _refuse_start_transaction(transaction, "unpowered aircraft require an airborne glide start")
 	var selection_refit: Dictionary = _refit_selected_trim()
 	if not selection_refit.ok:
 		return _refuse_start_transaction(transaction, str(selection_refit.message))
@@ -4987,7 +5020,7 @@ func _reset_impl(preserve_radio_readiness := false, supplied_transaction: Dictio
 		# D6-TRIM-01: on a first-flight-only airframe the pilot's own trim survives restarts and crashes.
 		_restore_out_of_trim_trims(pilot_trim)
 		if start_choice == START_AIRBORNE or start_choice == START_HALF_POWER:
-			result = _reset_airborne_candidate(PackedFloat64Array(), NAN, NAN, ["airborne", "trimmed_airborne", ""], transaction)
+			result = _reset_airborne_candidate(PackedFloat64Array(), NAN, NAN, ["airborne", "trimmed_glide" if is_unpowered() else "trimmed_airborne", ""], transaction)
 		elif start_choice == START_HAND_LAUNCH:
 			result = _reset_hand_launch_start(transaction)
 		else:
@@ -5464,7 +5497,7 @@ func set_throttle_hold(reason: String, active: bool) -> void:
 func _inputs() -> PackedFloat64Array:
 	_flap_mix_owner = _selected_flap_mix_owner()
 	var f := flown_commands()
-	var values := PackedFloat64Array([f.roll, f.pitch, f.yaw, 0.0 if not throttle_holds.is_empty() else f.throttle])
+	var values := PackedFloat64Array([f.roll, f.pitch, f.yaw, 0.0 if is_unpowered() or not throttle_holds.is_empty() else f.throttle])
 	if gear_is_retractable():
 		values.append(1.0 if _gear_requested_down else 0.0)
 	if wheel_brake_input_index() >= 0:
@@ -6840,6 +6873,8 @@ var _fact_substep_preview_base := _FACT_UNKNOWN
 func _kernel_pre_step(aux: PackedFloat64Array, inputs: PackedFloat64Array, dt: float) -> PackedFloat64Array:
 	_drop_tick_facts()
 	_facts_armed = true
+	if is_unpowered() and not PropulsionRuntime.valid_absent_frame(aux, inputs, sim.modes, sim.continuous):
+		return PackedFloat64Array()
 	if ServoFlight.selected(aircraft.get("model")) and not ServoFlight.installed(self, aircraft.model):
 		return PackedFloat64Array()
 	if _native_stage != null and not _native_stage.configuration_matches(self):
@@ -7317,7 +7352,7 @@ func trace_meta() -> Dictionary:
 		propulsion_features = JSON.stringify({
 			propeller_normal_force = not turbine and prop.has("axis") and not prop.get("normal_force", PackedFloat64Array()).is_empty(),
 			propeller_pfactor = not turbine and prop.has("axis") and not prop.get("pfactor_moment", PackedFloat64Array()).is_empty(),
-			rotor_gyroscopic_coupling = float(prop.rotor_inertia) != 0.0,
+			rotor_gyroscopic_coupling = float(prop.get("rotor_inertia", 0.0)) != 0.0,
 			turbine_ram_flow = turbine and float(prop.get("ram_flow", 0.0)) != 0.0,
 			turbine_ram_jet = turbine and prop.has("ram_jet"),
 		}),
@@ -7559,6 +7594,13 @@ func trace_meta() -> Dictionary:
 		metadata.servo_partition_policy = ServoFlight.PARTITION_POLICY
 		metadata.state_timing = "accepted body/continuous/servo endpoints at tick k; immutable before/after servo interval sampled at RK stages"
 		metadata.loads = "k1 at previous body/continuous endpoint and previous actual servo; current input target held through the interval"
+	if is_unpowered():
+		metadata.ground = "flat solid surface with intended soft hull support"
+		metadata.propulsion_model = PropulsionRuntime.ABSENT_LAW
+		metadata.input_layout = JSON.stringify(PropulsionRuntime.ABSENT_INPUTS)
+		metadata.aux_layout = JSON.stringify(PropulsionRuntime.ABSENT_AUX)
+		metadata.erase("engine_rpm_semantics")
+		metadata.erase("engine_atmosphere")
 	return metadata
 
 
@@ -7587,6 +7629,8 @@ func checkpoint() -> Dictionary:
 		return {}
 	if flaps_available() and (not _flap_aux_valid(sim.aux) or sim.inputs.size() != _input_count() \
 			or not RetractableGear.valid_fraction(sim.inputs[flap_input_index()])):
+		return {}
+	if is_unpowered() and not PropulsionRuntime.valid_absent_frame(sim.aux, sim.inputs, sim.modes, sim.continuous):
 		return {}
 	var snapshot: Dictionary = sim.checkpoint()
 	if snapshot.is_empty() or snapshot.modes.size() != (2 if _weather.has_turbulence() else 1) or snapshot.modes[0] < 0 or snapshot.modes[0] > 1:
@@ -7728,7 +7772,9 @@ func _configuration_for_weather(field: WeatherField, mix_owner := "") -> String:
 		parts.append(backend)
 	if not aircraft.model.get("envelope", {}).is_empty():
 		parts.append(Aero.LOADS_LAW + "; " + Aero.WAKE_STATE_UNIT)
-	if Turbine.is_turbine(aircraft.model.propulsion):
+	if is_unpowered():
+		parts.append(PropulsionRuntime.ABSENT_LAW)
+	elif Turbine.is_turbine(aircraft.model.propulsion):
 		parts.append(Turbine.LOADS_LAW)
 	else:
 		# Propeller Ct/Cp, engine power and optional crossflow tables share this continuation.
@@ -7961,6 +8007,8 @@ func _restore_checkpoint_impl(candidate: Dictionary, transaction: Dictionary) ->
 			or not candidate.get("simulation") is Dictionary:
 		return false
 	var snapshot: Dictionary = candidate.simulation
+	if is_unpowered() and not PropulsionRuntime.valid_absent_frame(snapshot.get("aux"), snapshot.get("inputs"), snapshot.get("modes"), snapshot.get("continuous", PackedFloat64Array())):
+		return false
 	# The integrated fuel state proves exact continuation; launch selection separately owns reset/provenance.
 	# Legacy boundaries retain the destination reset setting and explicitly mark its source selection unknown.
 	var restored_fuel_fill: float = fuel_start_fill

@@ -87,9 +87,14 @@ static func is_glow(prop: Dictionary) -> bool:
 ## Explicit normalized source identity. Missing kind remains the legacy glow source.
 static func source_kind(prop: Dictionary) -> String:
 	var kind: Variant = prop.get("kind", "glow_prop")
-	if kind == "electric_prop" or kind == "turbine" or kind == "glow_prop":
+	if kind == "electric_prop" or kind == "turbine" or kind == "glow_prop" or kind == "absent":
 		return str(kind)
 	return "unsupported"
+
+
+## Explicitly unpowered. A stopped engine or an omitted legacy selector still has hardware.
+static func is_absent(prop: Dictionary) -> bool:
+	return prop.get("kind") == "absent"
 
 
 static func is_electric(prop: Dictionary) -> bool:

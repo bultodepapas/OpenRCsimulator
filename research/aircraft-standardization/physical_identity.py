@@ -92,9 +92,17 @@ def validate_physical_identity(data: Mapping[str, Any]) -> None:
     propulsion = data.get("propulsion")
     if not isinstance(propulsion, Mapping):
         raise ValueError("/propulsion: expected object")
-    if "id" not in propulsion:
-        raise ValueError("/propulsion/id: required ID is missing")
-    add_id(propulsion["id"], "/propulsion/id")
+    if propulsion.get("kind") == "absent":
+        if "id" in propulsion:
+            raise ValueError("/propulsion/id: unpowered installation cannot identify hardware")
+        supply = data.get("receiver_supply")
+        receiver = supply.get("inventory_id") if isinstance(supply, Mapping) else None
+        if not isinstance(receiver, str) or not any(item["id"] == receiver for item in inventory):
+            raise ValueError("/receiver_supply/inventory_id: expected an authored inventory ID")
+    else:
+        if "id" not in propulsion:
+            raise ValueError("/propulsion/id: required ID is missing")
+        add_id(propulsion["id"], "/propulsion/id")
 
     controls = data.get("controls")
     if not isinstance(controls, Mapping):

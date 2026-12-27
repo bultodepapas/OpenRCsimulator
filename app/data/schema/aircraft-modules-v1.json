@@ -116,6 +116,10 @@
       "single_pusher": {
         "module": "propulsion_layout.single_pusher.v1",
         "law": "propulsion_layout.single_pusher.v1"
+      },
+      "none": {
+        "module": "propulsion_layout.none.v1",
+        "law": "propulsion_layout.none.v1"
       }
     },
     "energy": {
@@ -154,6 +158,28 @@
       "pack_ecm": {
         "module": "energy.pack_ecm.v1",
         "law": "energy.battery.pack_ecm.v1"
+      },
+      "receiver_ideal": {
+        "module": "energy.receiver_ideal.v1",
+        "law": "energy.receiver_ideal.v1",
+        "presence_relations": [
+          {
+            "path": "receiver_supply",
+            "present": true
+          },
+          {
+            "path": "physical_identity_version",
+            "present": true
+          },
+          {
+            "path": "intended_hull_support",
+            "present": true
+          },
+          {
+            "path": "fuel_system",
+            "present": false
+          }
+        ]
       }
     },
     "damage": {
@@ -607,6 +633,40 @@
         "power": false
       },
       "compiler_family_transform_reason": "the propulsion family is '{kind}'"
+    },
+    "absent": {
+      "module": "propulsion.absent.v1",
+      "law": "propulsion.absent.v1",
+      "fields": [
+        "kind"
+      ],
+      "required_fields": [
+        "kind"
+      ],
+      "allowed_capabilities": {
+        "controls": [
+          "conventional"
+        ],
+        "gear": [
+          "locked_up"
+        ],
+        "energy": [
+          "receiver_ideal"
+        ],
+        "propulsion_layout": [
+          "none"
+        ],
+        "flaps": [
+          "not_simulated"
+        ]
+      },
+      "sections": {},
+      "compiler_transforms": {
+        "scale": false,
+        "power": false,
+        "weight": false
+      },
+      "compiler_family_transform_reason": "Unpowered trainer installation requires rebalancing and authored support"
     }
   },
   "conditional_laws": [

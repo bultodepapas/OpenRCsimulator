@@ -191,7 +191,7 @@ inline bool pre_step_air(const R *s, R at, const std::vector<R> &aux, const Stag
 		StageWindContext wind_context{&m, nullptr, &aux};
 		const SpatialWindProvider provider{stage_wind_sample, &wind_context};
 		SpatialPointContext point_context;
-		const SpatialFlowResult flow = spatial_flow_sample(s, m.aero, m.prop.offset, provider, at, rho, point_context);
+		const SpatialFlowResult flow = spatial_flow_sample(s, m.aero, m.prop.offset, provider, at, rho, point_context, m.propulsion_absent);
 		if (!flow.ok) return false; // the reference's NaN air: let it evaluate
 		air = flow.air;
 	}
@@ -239,7 +239,9 @@ inline bool pre_step(const StageModel &m, const PreStepModel &p, const PreStepIn
 		}
 	}
 	R rpm = 0.0;
-	if (p.rpm_passthrough) {
+	if (m.propulsion_absent) {
+		if (aux[L.rpm] != 0.0 || inputs[3] != 0.0) return false;
+	} else if (p.rpm_passthrough) {
 		rpm = aux[L.rpm];
 	} else if (in.engine_running && (p.rpm_turbine || p.rpm_shaft)) {
 		return false;

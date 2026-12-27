@@ -63,6 +63,7 @@ struct StageModel {
 	SpatialWeather spatial;
 	std::shared_ptr<const SpatialWeather> spatial_identity;
 	WakeModel wake;
+	bool propulsion_absent = false; // SG-01 gearless, body-only installation
 	bool electric = false;
 	LiquidStageModel liquid;
 	PrescribedModel prescribed;
@@ -339,7 +340,7 @@ inline void stage_evaluate(const R *s, const R *values, int value_count, R stage
 	SpatialFlowResult spatial_flow;
 	if (m.spatial_weather) {
 		const SpatialWindProvider provider{stage_wind_sample, &wind_context};
-		spatial_flow = spatial_flow_sample(s, m.aero, m.prop.offset, provider, at, rho, point_context);
+		spatial_flow = spatial_flow_sample(s, m.aero, m.prop.offset, provider, at, rho, point_context, m.propulsion_absent);
 		if (spatial_flow.ok) {
 			air = spatial_flow.air;
 		} else {
@@ -362,7 +363,7 @@ inline void stage_evaluate(const R *s, const R *values, int value_count, R stage
 	}
 	std::array<R, 6> total;
 	const R *explicit_air = m.spatial_weather && spatial_flow.ok ? spatial_flow.propulsion_air.data() : nullptr;
-	const PropAir prop_air = turbine ? liquid_turbine_stage_air_velocity(s, air.v, turbine_model, explicit_air) :
+	const PropAir prop_air = m.propulsion_absent ? PropAir{} : turbine ? liquid_turbine_stage_air_velocity(s, air.v, turbine_model, explicit_air) :
 		prop_stage_air_velocity(s, air.v, m.prop, m.electric || m.glow.ready, explicit_air);
 	if ((m.electric || m.liquid.ready || m.glow.ready || prescribed_joint) && !prop_air.ok) return;
 	const auto turbine_point = (m.liquid.ready && turbine) ? liquid_turbine_stage(prop_air.velocity.data(), rpm, ctx.throttle,
@@ -374,8 +375,10 @@ inline void stage_evaluate(const R *s, const R *values, int value_count, R stage
 		prop_air.velocity.data(), rho, atmosphere.engine_charge_ratio,
 		spatial_flow_finite3(s) ? atmosphere.temperature_k : R(kNan), ctx.power_enabled, ctx.injected_cut) : GlowStageTrial{};
 	if (m.glow.ready && !glow_trial.ok) return;
-	if (!aero_valid || !prop_air.ok) {
+	if (!aero_valid || (!m.propulsion_absent && !prop_air.ok)) {
 		total = {kNan, kNan, kNan, kNan, kNan, kNan}; // Propulsion.stage_air_velocity refuses: _invalid_components
+	} else if (m.propulsion_absent) {
+		total = aero;
 	} else {
 		const bool shared_hub = m.wake.enabled && (m.spatial_weather || m.prop.hover_h_force > 0.0);
 		const auto local_tq = !turbine && !m.glow.ready && shared_hub ?
@@ -536,7 +539,7 @@ inline void stage_evaluate(const R *s, const R *values, int value_count, R stage
 	}
 	out.shaped = true;
 	out.loads = total;
-	out.rotor = m.prescribed.is_turbine() ? prescribed_turbine.rotor : prop_rotor_momentum(m.prop, rpm);
+	if (!m.propulsion_absent) out.rotor = m.prescribed.is_turbine() ? prescribed_turbine.rotor : prop_rotor_momentum(m.prop, rpm);
 }
 
 } // namespace nk

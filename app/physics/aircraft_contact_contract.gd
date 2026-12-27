@@ -119,7 +119,13 @@ static func describe(model_value: Variant, soft_hull: bool) -> Dictionary:
 		propulsion = propulsion_value
 		# AircraftData keeps historical glow installations kind-less in its normalized model.
 		var propulsion_kind := str(propulsion.get("kind", ""))
-		if not propulsion_kind.is_empty() and propulsion_kind not in ["electric_prop", "turbine"]:
+		if propulsion_kind == "absent":
+			var capabilities: Variant = model.get("capabilities")
+			if not authored_identity or propulsion.size() != 1 or not capabilities is Dictionary \
+					or capabilities.get("propulsion_layout") != "none" or capabilities.get("energy") != "receiver_ideal" \
+					or not model.has("intended_hull_support") or not support_points.is_empty():
+				_add_error(errors, diagnostics, "invalid_propulsion", "propulsion", "unpowered aircraft requires an authored receiver and hull without rotor or wheel bindings")
+		elif not propulsion_kind.is_empty() and propulsion_kind not in ["electric_prop", "turbine"]:
 			_add_error(errors, diagnostics, "invalid_propulsion", "propulsion.kind", "unsupported normalized propulsion kind")
 		elif propulsion_kind != "turbine":
 			if not _is_finite_point(propulsion.get("offset")):
@@ -377,7 +383,10 @@ static func _physical_identity(model: Dictionary, hull_value: Variant, errors: P
 
 	var propulsion_id_value: Variant = identity.get("propulsion_id")
 	var propulsion_id := ""
-	if typeof(propulsion_id_value) != TYPE_STRING or str(propulsion_id_value).strip_edges().is_empty():
+	if model.get("propulsion") is Dictionary and model.propulsion.get("kind") == "absent":
+		if identity.has("propulsion_id") or identity.has("rotor_id") or not inventory_set.has(identity.get("receiver_id")):
+			_add_error(errors, diagnostics, "invalid_receiver_identity", "physical_identity", "unpowered aircraft requires a receiver inventory ID and no rotor or propulsion ID")
+	elif typeof(propulsion_id_value) != TYPE_STRING or str(propulsion_id_value).strip_edges().is_empty():
 		_add_error(errors, diagnostics, "invalid_physical_identity_propulsion_id", "physical_identity.propulsion_id", "expected a nonempty authored propulsion ID")
 	else:
 		propulsion_id = str(propulsion_id_value)

@@ -38,6 +38,14 @@ func _run() -> void:
 		print("%d checks, %d failed" % [_checks, _failures])
 		quit(1)
 		return
+	var trainer := SoundscapeScript.new()
+	root.add_child(trainer)
+	trainer.configure(field, "absent")
+	_check("glider has only airframe and ambient streams", trainer.voices[0].stream == null \
+		and trainer.voices[1].stream == null and trainer.voices[2].stream != null and trainer.powertrain == null)
+	var glide := Model.targets({kind = "absent", rpm = 6000.0, running = true, airspeed = 10.0})
+	_check("stale engine sample cannot power glider audio", glide.motor_gain == 0.0 and glide.prop_gain == 0.0 and glide.air_gain > 0.0)
+	trainer.free()
 	_test_propagation_runtime(field)
 	_test_absorption_runtime(field)
 	_test_absorption_sequence(field)

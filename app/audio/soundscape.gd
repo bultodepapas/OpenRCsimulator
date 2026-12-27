@@ -144,7 +144,9 @@ func _enter_tree() -> void:
 
 func configure(field: Dictionary, propulsion_kind: String, seed_value: int = 4102026, explicit_glow_family: String = "", installed_voice: Dictionary = {}) -> void:
 	kind = propulsion_kind
-	voice_profile = installed_voice.duplicate(true)
+	if kind == "absent":
+		explicit_glow_family = ""
+	voice_profile = {} if kind == "absent" else installed_voice.duplicate(true)
 	if str(voice_profile.get("family", "")) in [GlowVoice.FAMILY_2T, GlowVoice.FAMILY_4T]:
 		explicit_glow_family = str(voice_profile.family)
 	glow_family = explicit_glow_family if explicit_glow_family in [GlowVoice.FAMILY_2T, GlowVoice.FAMILY_4T] else ""
@@ -155,12 +157,12 @@ func configure(field: Dictionary, propulsion_kind: String, seed_value: int = 410
 	# Derived PCM loops are immutable and can be shared by voices that use the same source.
 	# Keep this cache local to one soundscape so temporary sessions do not retain old streams.
 	var loop_cache: Dictionary = {}
-	var motor_name: String = "" if not glow_family.is_empty() else ("motor_electric" if kind == "electric_prop" else ("turbine_whine" if kind == "turbine" else "motor_combustion"))
+	var motor_name: String = "" if kind == "absent" or not glow_family.is_empty() else ("motor_electric" if kind == "electric_prop" else ("turbine_whine" if kind == "turbine" else "motor_combustion"))
 	# Keep loading these sources here so missing or invalid resources retain their diagnostics.
 	# Guarded PCM construction waits until the recorded bank's actual admission result.
 	var motor_source: AudioStreamWAV = _voice("Motor", motor_name, AIRCRAFT_BUS, 8.0, loop_cache, false)
 	# A turbine has no propeller: its second aircraft voice carries the jet roar (AUD-10).
-	var propeller_name: String = "" if not glow_family.is_empty() else ("turbine_roar" if kind == "turbine" else "motor_propeller")
+	var propeller_name: String = "" if kind == "absent" or not glow_family.is_empty() else ("turbine_roar" if kind == "turbine" else "motor_propeller")
 	var propeller_source: AudioStreamWAV = _voice("Propeller", propeller_name, AIRCRAFT_BUS, 8.0, loop_cache, false)
 	_voice("Airframe", "airframe", AIRCRAFT_BUS, 10.0, loop_cache)
 	if not glow_family.is_empty():
@@ -628,6 +630,7 @@ const _CORE_BANK_FAMILIES: Dictionary = {electric = 1, rotor = 2, turbine = 3}
 
 
 func _bind_core() -> bool:
+	if kind == "absent": return false # No native voice layout for an unpowered aircraft.
 	if not _history_times.is_empty() or voices.size() != MAX_VOICES or not ClassDB.class_exists(_NATIVE_CLASS):
 		return false
 	var core: Object = ClassDB.instantiate(_NATIVE_CLASS)

@@ -103,6 +103,18 @@ class PhysicalIdentitySourceTests(unittest.TestCase):
                 data = json.loads((aircraft_dir / filename).read_text(encoding="utf-8"))
                 validate_physical_identity(data)
 
+    def test_receiver_references_inventory_without_a_propulsion_identity(self) -> None:
+        fixture = ROOT / "app/tests/fixtures/glider_trainer.json"
+        data = json.loads(fixture.read_text(encoding="utf-8"))
+        validate_physical_identity(data)
+        data["propulsion"]["id"] = "not_installed"
+        with self.assertRaisesRegex(ValueError, "/propulsion/id"):
+            validate_physical_identity(data)
+        data["propulsion"].pop("id")
+        data["receiver_supply"]["inventory_id"] = data["crash_hull_ids"][0]
+        with self.assertRaisesRegex(ValueError, "/receiver_supply/inventory_id"):
+            validate_physical_identity(data)
+
     def test_identified_aircraft_json_uses_authored_crlf_bytes(self) -> None:
         aircraft_dir = ROOT / "app/data/aircraft"
         for filename in IDENTIFIED_OUTPUTS:

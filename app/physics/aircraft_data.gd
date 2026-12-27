@@ -242,7 +242,7 @@ static func _validate_with_domain(raw: Dictionary, domain: Dictionary) -> Dictio
 	# X8-03/04: the shared numerical parser needs the control topology and airframe law; absent keys keep the
 	# historical conventional wing-tail path untouched.
 	var layout := {}
-	for key: String in ["controls", "airframe_layout"]:
+	for key: String in ["controls", "airframe_layout", "propulsion_layout"]:
 		if raw.capabilities.has(key):
 			layout[key] = raw.capabilities[key]
 	var result: Dictionary = _validate_legacy(legacy_v1_input(raw), domain, layout)
@@ -306,7 +306,10 @@ static func _validate_with_domain(raw: Dictionary, domain: Dictionary) -> Dictio
 		var identities := PhysicalIdentity.describe(raw)
 		if not identities.is_empty():
 			result.model.physical_identity = identities
-			result.model.propulsion.id = identities.propulsion_id
+			if raw.propulsion.kind == "absent":
+				result.model.glide_speed = result.model.start_speed
+			else:
+				result.model.propulsion.id = identities.propulsion_id
 			result.model.controls.surface_ids = identities.surface_ids.duplicate(true)
 			for i in identities.support_ids.size():
 				result.model.landing_gear.contacts[i].id = identities.support_ids[i]
@@ -431,6 +434,7 @@ static func legacy_v1_input(raw: Dictionary) -> Dictionary:
 	# Intent authoring is v2-only observation metadata. The historical numerical
 	# adapter must neither pass it through nor infer an intended belly from labels.
 	out.erase("intended_hull_support")
+	out.erase("receiver_supply")
 	# Identity metadata belongs to v2; the shared historical numerical parser
 	# keeps its closed propulsion shape and receives only its original inputs.
 	out.erase("physical_identity_version")
@@ -499,15 +503,20 @@ static func _validate_legacy(raw: Dictionary, domain: Dictionary = {}, layout: D
 			chords = PackedFloat64Array([root, tip])
 	elif planform != "rectangular":
 		errors.append("reference.planform: '%s' is not 'rectangular' or 'tapered'" % planform)
+	# Only the validated v2 layout can select absence. Historical v1 inputs
+	# keep the original powered selectors, including the kind-less glow path.
+	var absent: bool = layout.get("propulsion_layout") == "none"
 	var start_speed := 15.0 # the Stik's validated start (D5); other aircraft declare theirs
 	if raw.has("start"):
 		var start_node := _dictionary(errors, "start", raw.get("start"))
-		var v = _dq(domain, errors, "start.level_speed", start_node.get("level_speed"), "m/s", 5.0, 60.0)
+		var speed_key := "glide_speed" if absent else "level_speed"
+		var v = _dq(domain, errors, "start." + speed_key, start_node.get(speed_key), "m/s", 5.0, 60.0)
 		if v != null:
 			start_speed = v
 	var bal := _dictionary(errors, "balance", raw.get("balance", {}))
 	var plan_cg = _dq(domain, errors, "balance.plan_cg", bal.get("plan_cg"), "m", -2.0, 2.0, 3)
-	_dq(domain, errors, "balance.firewall", bal.get("firewall"), "m", -2.0, 2.0, 3)
+	if not absent:
+		_dq(domain, errors, "balance.firewall", bal.get("firewall"), "m", -2.0, 2.0, 3)
 	var cg_tolerance = _dq(domain, errors, "balance.cg_tolerance", bal.get("cg_tolerance"), "m", 0.000001, 0.005)
 
 	var inventory := _array(errors, "inventory", raw.get("inventory", []))
@@ -569,7 +578,7 @@ static func _validate_legacy(raw: Dictionary, domain: Dictionary = {}, layout: D
 		var ground_effect := _ground_effect(errors, aero_node.ground_effect, envelope, surfaces)
 		if not ground_effect.is_empty():
 			envelope.ground_effect = ground_effect
-	var prop := _propulsion(errors, raw.get("propulsion"), domain)
+	var prop := {kind = "absent"} if absent else _propulsion(errors, raw.get("propulsion"), domain)
 	# Hover wing strips use the aircraft's trapezoid and measured control bounds.
 	# Append the two derived chords once, outside the force evaluator.
 	# FWU-23: any propeller tractor (glow, shaft or electric) and any thrust angles; the law turns the jet tube with

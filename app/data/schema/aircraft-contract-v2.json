@@ -21,7 +21,8 @@
     "propulsion_layout": [
       "single_tractor",
       "single_centerline_jet",
-      "single_pusher"
+      "single_pusher",
+      "none"
     ],
     "energy": [
       "prescribed_fuel",
@@ -29,7 +30,8 @@
       "ocv_resistance",
       "finite_glow_fuel",
       "finite_liquid_fuel",
-      "pack_ecm"
+      "pack_ecm",
+      "receiver_ideal"
     ],
     "damage": [
       "terminal_hull",
@@ -93,7 +95,8 @@
         "fuel_system",
         "ground",
         "crash_tolerance",
-        "intended_hull_support"
+        "intended_hull_support",
+        "receiver_supply"
       ]
     },
     {
@@ -176,18 +179,16 @@
     },
     {
       "path": "/start",
-      "required": [
-        "level_speed"
-      ],
+      "required": [],
       "allowed": [
-        "level_speed"
+        "level_speed",
+        "glide_speed"
       ]
     },
     {
       "path": "/balance",
       "required": [
         "plan_cg",
-        "firewall",
         "cg_tolerance"
       ],
       "allowed": [
@@ -1541,6 +1542,28 @@
         "pitch_tolerance",
         "max_angular_speed"
       ]
+    },
+    {
+      "path": "/propulsion",
+      "when": {
+        "path": "/propulsion/kind",
+        "equals": "absent"
+      },
+      "required": [
+        "kind"
+      ],
+      "allowed": [
+        "kind"
+      ]
+    },
+    {
+      "path": "/receiver_supply",
+      "required": [
+        "inventory_id"
+      ],
+      "allowed": [
+        "inventory_id"
+      ]
     }
   ],
   "quantity_paths": [
@@ -1623,7 +1646,8 @@
     "/ground/supports/*/steering_axis_le",
     "/crash_tolerance/*",
     "/intended_hull_support/rest_pose/*",
-    "/intended_hull_support/control_envelope/*"
+    "/intended_hull_support/control_envelope/*",
+    "/start/glide_speed"
   ],
   "array_rules": [
     {
@@ -1863,6 +1887,10 @@
     {
       "path": "/intended_hull_support/evidence/source",
       "nonempty": true
+    },
+    {
+      "path": "/receiver_supply/inventory_id",
+      "nonempty": true
     }
   ],
   "enum_paths": [
@@ -1897,7 +1925,8 @@
       "values": [
         "glow_prop",
         "turbine",
-        "electric_prop"
+        "electric_prop",
+        "absent"
       ]
     },
     {
@@ -1960,7 +1989,8 @@
       "values": [
         "single_tractor",
         "single_centerline_jet",
-        "single_pusher"
+        "single_pusher",
+        "none"
       ]
     },
     {
@@ -1971,7 +2001,8 @@
         "ocv_resistance",
         "finite_glow_fuel",
         "finite_liquid_fuel",
-        "pack_ecm"
+        "pack_ecm",
+        "receiver_ideal"
       ]
     },
     {

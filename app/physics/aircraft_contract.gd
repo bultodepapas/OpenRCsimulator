@@ -153,6 +153,20 @@ static func _validate_relations(root: Dictionary, issues: PackedStringArray) -> 
 		return
 	var gear_kind := String(capabilities.get("gear", ""))
 	var propulsion_kind := String(propulsion.get("kind", ""))
+	# SG-01: missing propulsion data never implies an unpowered installation.
+	var absent := propulsion_kind == "absent"
+	if root.start.has("glide_speed") != absent or root.start.has("level_speed") == absent:
+		_issue(issues, "/start", "expected only glide_speed for an unpowered aircraft and only level_speed otherwise")
+	if root.balance.has("firewall") == absent:
+		_issue(issues, "/balance/firewall", "required exactly for powered installations")
+	if root.has("receiver_supply") != absent:
+		_issue(issues, "/receiver_supply", "required exactly for an unpowered installation")
+	if absent:
+		if root.balance.has("fuel_state") or root.has("fuel_system"):
+			_issue(issues, "/balance", "unpowered installations cannot carry fuel bindings")
+		for component in root.get("crash_hull_components", []):
+			if component in ["engine", "propeller", "spinner"]:
+				_issue(issues, "/crash_hull_components", "unpowered installation names a powertrain component")
 	# X8-03/04: elevons exist only on the tailless law, whose pitch control they are; neither stands alone.
 	var tailless: bool = capabilities.get("airframe_layout", "") == "tailless"
 	if (capabilities.get("controls", "") == "elevon") != tailless:
