@@ -9,7 +9,7 @@ const Airframe = preload("res://physics/rotorcraft/airframe.gd")
 const PerformanceContext = preload("res://physics/rotorcraft/performance_context.gd")
 const M = preload("res://physics/math3d.gd")
 const STATE_LAYOUT: Array = ["a1_rad", "b1_rad", "induced_velocity_mps"]
-const WAKE_LAW: String = "openrc-xcell-shaft-airframe-wake-v1"
+const WAKE_LAW: String = "openrc-xcell-shaft-airframe-wake-v2"
 
 
 # Prepare immutable model/configuration values once per aircraft/atmosphere
@@ -118,7 +118,7 @@ static func _evaluate_models(main_model: Dictionary, tail_model: Dictionary, air
 		main_model.omega_nominal_rad_s)
 	if not tail.ok:
 		return tail
-	# Positive main vi is downward AIR motion in FRD. The tail's source Kλ
+	# Positive main vi is downward AIR motion in FRD. The tail's finite Kλ
 	# geometry supplies the common empirical ramp for both tail surfaces.
 	# Tilted/convected/inverted spatial wakes are not qualified by this closure.
 	var fuselage_wake: PackedFloat64Array = M.v3(0.0, 0.0, state[2])

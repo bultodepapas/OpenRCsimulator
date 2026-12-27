@@ -430,8 +430,9 @@ func mark_all(static_nodes: Array[Dictionary], exclusive: bool, batches: Array[D
 	sync_exclusive(static_nodes, exclusive, batches)
 
 
-## Retake ownership probes when the visible aircraft parts or shell silhouettes change.
+## New marks or bases always invalidate ownership. Visibility alone may leave the probes unchanged.
 var sample_generation := 0
+var aircraft_visibility_changed := false
 
 
 ## While live: marks the flight shell's current silhouettes and forgets the marks of silhouettes the shell freed (a
@@ -508,6 +509,7 @@ static func kind_of(entry: Dictionary, node: GeometryInstance3D) -> Kind:
 ## entries, and the exclusive ones while they are marked. No engine call for unchanged nodes. Returns the number of
 ## marks applied.
 func refresh(static_nodes: Array[Dictionary], batches: Array[Dictionary] = []) -> int:
+	aircraft_visibility_changed = false
 	if not live:
 		return 0
 	var before := remarks
@@ -539,7 +541,7 @@ func _refresh_mark(node: GeometryInstance3D, kind: Kind) -> void:
 		return
 	if kind == Kind.AIRCRAFT and _marks[id].visible != node.is_visible_in_tree():
 		_marks[id].visible = node.is_visible_in_tree()
-		sample_generation += 1
+		aircraft_visibility_changed = true
 	_refresh_color(node)
 
 

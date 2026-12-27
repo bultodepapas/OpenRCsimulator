@@ -144,6 +144,8 @@ func _check_session(session: Node, start: String, weather_id: String, count: int
 	# Hot-high is explicitly a calm-derived seed after the recorded refusal above.
 	if not _compare_stage(session, initial_body, initial_continuous, 0.0, [start, weather_id, "reset_or_labeled_seed"]) and weather_id != "hot-high":
 		_failures.append("native helicopter reset stage refused: " + start + "/" + weather_id)
+	if start == "airborne" and weather_id == "calm":
+		_check_flow_crossings(session)
 	for i in count:
 		var body := initial_body.duplicate()
 		var continuous := initial_continuous.duplicate()
@@ -206,6 +208,25 @@ func _check_session(session: Node, start: String, weather_id: String, count: int
 				if body_down[2] < 0.0: _tally(group, "inverted")
 			if start == "ground":
 				_tally(group, "contact" if contact.get("max_depth_m", 0.0) > 0.0 else "unloaded")
+
+
+## HELI-06d. The random matrix rarely lands on either side of these joins.
+## Body velocity is already in FRD. Calm air makes it the CG relative flow.
+func _check_flow_crossings(session: Node) -> void:
+	var values: PackedFloat64Array = session.sim.continuous.duplicate()
+	values[3] = 4.0
+	for delta: float in [-1.0e-12, 0.0, 1.0e-12]:
+		for air: PackedFloat64Array in [M.v3(delta, 5.0, 3.0), M.v3(10.0, 0.0, 4.0 + delta),
+				M.v3(2.275, 0.0, 3.8 + delta)]:
+			var body: PackedFloat64Array = session.sim.state.duplicate()
+			# Avoid a tilted trim's round trip through world axes at exact zero.
+			body[6] = 1.0
+			for axis in 3:
+				body[3 + axis] = air[axis]
+				body[7 + axis] = 0.0
+				body[10 + axis] = 0.0
+			if not _compare_stage(session, body, values, 0.0, ["flow_crossing", air]):
+				_failures.append("helicopter flow crossing refused at " + str(air))
 
 
 func _check_malformed_stages(session: Node, start: String) -> void:

@@ -12,6 +12,7 @@
 // (core/typedefs.h MIN/MAX/CLAMP, core/math/math_funcs.h abs/lerp/wrapf); platform parity requires the oracle.
 #pragma once
 
+#include <array>
 #include <cmath>
 #include <cstdint>
 #include <cstring>
@@ -108,6 +109,13 @@ constexpr double kCmpEpsilon = 0.00001;
 constexpr double kGd1eMinus24 = 0x1.357c299a88ea8p-80;
 // The pinned x86 GDScript parser rounds the spelling 1e-30 one ULP below C++; Apple must run the literal oracle.
 constexpr double kGd1eMinus30 = 0x1.4484bfeebc29fp-100;
+
+// math3d.gd velocity_at_point. Complete the cross product before adding v.
+inline std::array<R, 3> velocity_at_point(const R *v, const R *rates, const std::array<R, 3> &arm) {
+	return {v[0] + (rates[1] * arm[2] - rates[2] * arm[1]),
+		v[1] + (rates[2] * arm[0] - rates[0] * arm[2]),
+		v[2] + (rates[0] * arm[1] - rates[1] * arm[0])};
+}
 
 inline R squared_speed(R x, R y, R z) { return (x * x + y * y) + z * z; }
 

@@ -17,7 +17,7 @@ from typing import Any
 
 HERE = Path(__file__).resolve().parent
 ORACLE_PATH = HERE / "tail_rotor_oracle.json"
-FORMAT = "openrc-tail-rotor-oracle-v1"
+FORMAT = "openrc-tail-rotor-oracle-v2"
 
 # Explicit test profile from Gavrilets et al. Table 1 plus the article's
 # standard-density test context. eta=.9 is published for the main-rotor Eq. 4;
@@ -51,32 +51,21 @@ def _prepare(parameters: dict[str, Any]) -> dict[str, Any]:
     result["blockage_factor"] = 1.0 - 0.75 * parameters[
         "vertical_fin_area_m2"
     ] / (math.pi * radius**2)
-    result["wake_gi"] = (
-        parameters["hub_distance_aft_m"]
-        - parameters["main_rotor_radius_m"]
-        - radius
-    ) / parameters["hub_height_above_cg_m"]
-    result["wake_gf"] = (
-        parameters["hub_distance_aft_m"]
-        - parameters["main_rotor_radius_m"]
-        + radius
-    ) / parameters["hub_height_above_cg_m"]
     return result
 
 
 def _wake(model: dict[str, Any], inputs: dict[str, Any]) -> float:
-    u, _, w = inputs["cg_air_velocity_body_frd_m_s"]
-    denominator = inputs["main_induced_velocity_m_s"] - w
-    if inputs["main_induced_velocity_m_s"] <= w or denominator <= 0.0:
+    u, v, w = inputs["cg_air_velocity_body_frd_m_s"]
+    vi = inputs["main_induced_velocity_m_s"]
+    if vi <= w:
         return 0.0
-    ratio = u / denominator
-    if ratio <= model["wake_gi"]:
-        return 0.0
-    if ratio >= model["wake_gf"]:
-        return 1.5
-    return 1.5 * (ratio - model["wake_gi"]) / (
-        model["wake_gf"] - model["wake_gi"]
-    )
+    # Project the footprint in metres, then compute radial immersion.
+    time = model["hub_height_above_cg_m"] / (vi - w)
+    x = model["hub_distance_aft_m"] - u * time
+    margin = model["main_rotor_radius_m"] - math.hypot(x, v * time)
+    covered = 0.5 + margin / (2.0 * model["tail_rotor_radius_m"])
+    reach = 1.0 / max(1.0, time * abs(vi) / model["main_rotor_radius_m"])
+    return 1.5 * max(0.0, min(1.0, covered)) * reach
 
 
 def _trim_and_slopes(
@@ -121,7 +110,7 @@ def _evaluate(parameters: dict[str, Any], inputs: dict[str, Any]) -> dict[str, A
     htr = model["hub_height_above_cg_m"]
     wake = _wake(model, inputs)
     vertical_flow = w + ltr * q - wake * inputs["main_induced_velocity_m_s"]
-    in_plane_speed = math.hypot(u, vertical_flow)
+    in_plane_speed = math.hypot(u - htr * q, vertical_flow)
     normal_speed = v - ltr * r + htr * p
     main_speed = inputs["omega_main_rad_s"]
     tail_omega_mag = model["tail_to_main_speed_ratio"] * main_speed
@@ -271,6 +260,9 @@ def _cases() -> list[dict[str, Any]]:
             inputs((7.0875, 0.0, 0.0), collective=0.1),
             {},
         ),
+        ("leaving_wake", inputs((10.0, 0.0, 3.72)), {}),
+        ("quartering_flow", inputs((10.0, 5.0, 3.4)), {}),
+        ("stagnating_wake", inputs((1.0, 0.0, 4.1)), {}),
         (
             "positive_thrust_cap",
             inputs((0.0, 0.0, 0.0), collective=1.0),

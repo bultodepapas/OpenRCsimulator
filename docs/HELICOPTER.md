@@ -147,7 +147,9 @@ dvi/dt = (vi_target − vi)/τ
 τ = 0.849 R / [4 max(hypot(Vcross, vi + Vclimb), Vfloor)]     Vfloor = 0.1 m/s
 ```
 
-The two flap states lag by `16/(γeffective Ω)`. Body rates subtract directly from the flap rates. Do not add a separate 90° phase rotation.
+The two flap states lag by `16/(γeffective Ω)`. Body rates subtract directly from the flap rates. Do not add a separate 90° phase rotation. The response to horizontal motion uses one wind direction. With positive flapback gain the disc tilts aft in forward flight and left in rightward flight. This also projects the axial-flow contribution into roll as the helicopter passes through pure sideflow.
+
+At the tail hub, the air-relative velocity before interference is `(u − hq, v − Lr + hp, w + Lq)` for body rates `(p, q, r)`, aft distance L and height h above the center of gravity. Here u, v and w are measured at the center of gravity. A finite wake can enter, cross and leave the tail as the forward, lateral and vertical speeds change. The tail rotor, fin and stabilizer share an estimated downwash increment. [HELI-06d equations, comparisons and limits](research/helicopter/HELI-06d/README.md)
 
 **Lake terrain.** Skids, impacts, ground effect, camera clearance and wreckage share one validated bank and lake bed. Pad starts need dry support.
 
@@ -184,7 +186,7 @@ The checks assume a stationary aircraft, so they can refuse a start that a lucky
 
 **Trace.** **T** records `openrc-helicopter-trace v2` with 46 columns of state, commands, loads, power, mode and rotor phase. Loads belong to the *start* of the interval: align them with `loads_t_s` and the state with `t_s`. Mixing the two shifts a response by 4.167 ms. Friction columns are zero for airborne starts. A failed recording cannot save a misleading partial trace, and a recovered prefix does not qualify a whole flight. [Recorder](../app/sim/rotorcraft_recorder.gd) · [Chunk recovery](research/memory-2026-11-08.md#interactive-telemetry-chunks--c7--heli-16-continuation)
 
-**Checkpoint.** The reference writes `openrc-helicopter-checkpoint v8`; the native evaluator writes v9 with its backend identity. Reset the same aircraft and start before restoring. Restore checks aircraft, weather, field, lake, obstacles, trim, commands, phase, laws and lifecycle, then pauses. A failed restore changes nothing. Files from v1–v7, or with an older heading law than `accepted-skid-stopped-or-manual-yaw-v3`, are refused. Crashed sessions cannot save one.
+**Checkpoint.** The reference writes `openrc-helicopter-checkpoint v10`. The native evaluator writes v11 with its backend identity. Both checkpoints and the v2 trace metadata identify the main rotor, tail rotor and wake laws. Reset the same aircraft and start before restoring. Restore checks aircraft, weather, field, lake, obstacles, trim, commands, phase, laws and lifecycle, then pauses. A failed restore changes nothing. Files from v1–v9, or with an older heading law than `accepted-skid-stopped-or-manual-yaw-v3`, are refused. Crashed sessions cannot save one.
 
 Helicopters have no command-tape replay yet. [HELI-17a](plans/helicopter.md#recording-and-replay) proposes it. Fixed-wing [`.orfl` logs](FLIGHT-LOGGING.md) are separate.
 

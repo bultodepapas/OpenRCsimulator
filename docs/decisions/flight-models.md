@@ -18,6 +18,10 @@ Scope: consequential choices and trade-offs for flight-model choices. [Decision 
 
 **D11i / v0.2.2 (2026-11-10).** The owner authorized a 30% elevator-moment consistency band for the electric Stik, guarded by equality with the donor's raw aerodynamic and reference data in both electrical modes. This accepts a known discrepancy between internal models while retaining explicit lineage rejection and the other aircraft's existing bands. It does not qualify physical elevator response. [Scope and limits](../UGLY-STIK-PLAN.md#limits-and-acceptance).
 
+## Project helicopter flapping along the wind axis
+
+**HELI-06d / WNEW-03–04.** Project the longitudinal flap response onto both horizontal axes using the force convention of the disc. This changes the lateral sign implied by the literal pair of printed equations. Apply rigid-body velocity at the tail hub and bound the estimated downwash by the distance to the wake axis and the available through-flow. This preserves the original forward entry ramp at full reach and permits exit on either side. Revisit both choices with measured sideslip moments and tail interference in descent. [Derivation and limits](../research/helicopter/HELI-06d/README.md).
+
 ## Give every airplane the same physical baseline
 
 **FWU-D1…D4 (2026-12-16, decided by the lead under the owner's delegation).** A baseline mechanism is present on every applicable airplane unless a recorded waiver gives the reason. Each adoption still qualifies on its own airplane, one mechanism at a time, with a prediction written before the run. This adds a fleet rule to the per-aircraft opt-in above; it does not let a calibration travel with a mechanism.

@@ -1489,6 +1489,12 @@ func _test_engine_ownership() -> void:
 		and manager.suppressed.is_empty())
 	_frames(controller, 1)
 	check("ownership: then the aircraft's cue hides", controller.owns_aircraft())
+	for shown in [false, true]:
+		built.wheel.visible = shown
+		controller._engine_check_due_ms = 0
+		_frames(controller, 1)
+		check("ownership: changing an unsampled wheel keeps confirmed coverage", controller.owns_aircraft()
+			and controller.describe().engine_ownership.sample == sample)
 	var session := Session.new()
 	session.controller = controller
 	session.note_admission({"ray_tracing": "full", "ray_tracing_quality": "high"}, [], true, 16, false, "full")

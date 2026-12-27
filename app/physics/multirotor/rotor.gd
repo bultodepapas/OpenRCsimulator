@@ -85,7 +85,7 @@ static func loads(omega: float, spin: float, hub: PackedFloat64Array, v_air: Pac
 	var thrust: float = c_t * omega * omega
 	var torque: float = c_q * omega * omega
 	# Air velocity at the hub: the CG air velocity plus the rotation sweep.
-	var v_hub: PackedFloat64Array = M.add(v_air, M.cross(rates, hub))
+	var v_hub: PackedFloat64Array = M.velocity_at_point(v_air, rates, hub)
 	var advance: PackedFloat64Array = rotor.get("advance", PackedFloat64Array())
 	if not advance.is_empty() and omega > 0.0:
 		thrust *= thrust_factor(omega, -v_hub[2], sqrt(v_hub[0] * v_hub[0] + v_hub[1] * v_hub[1]), advance)

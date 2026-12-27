@@ -101,7 +101,9 @@ func _signs_and_loads() -> void:
 	close("signed collective/inflow reflects thrust", negative.thrust_n, -positive.thrust_n)
 	close("profile drag and induced product retain torque under reflection", negative.torque_nm, positive.torque_nm)
 	var lateral: Dictionary = _evaluate(167.0, 4.2, M.v3(0.0, 3.0, 0.0), zero, 0.1)
-	check("literal source Eqs17/26 lateral term positive", lateral.flap_rate_b1_rad_s > 0.0)
+	check("positive thrust flapback opposes right drift", lateral.flap_rate_b1_rad_s < 0.0)
+	_flow_projection(model)
+	_flow_projection(reversed_model)
 	var outside: Dictionary = _evaluate(167.0, 4.2, M.v3(25.0, 0.0, 0.0))
 	check("algebraic loads beyond identified mu flagged", outside.ok and not outside.within_identified_advance_ratio)
 	var copy_params: Dictionary = PARAMS.duplicate(true)
@@ -110,6 +112,30 @@ func _signs_and_loads() -> void:
 	copy_params.blade_section_cd0 = 99.0
 	close("prepared arm detached from input edits", copied.hub_z_m, -0.235)
 	close("prepared coefficients detached from input edits", copied.blade_section_cd0, 0.024)
+
+
+# With no control or rate input, rotating the relative wind rotates the
+# horizontal tilt (-a1, b1). Include both joins of the startup blend.
+func _flow_projection(rotor: Dictionary) -> void:
+	var zero := M.v3(0.0, 0.0, 0.0)
+	var joins := Rotor.low_rpm_transition(rotor, 5.0)
+	for omega: float in [joins[0], 0.5 * (joins[0] + joins[1]), joins[1], 167.0]:
+		for sign_value: float in [-1.0, 1.0]:
+			var baseline := Rotor.evaluate(rotor, omega, sign_value * 4.0,
+				M.v3(5.0, 0.0, sign_value * 3.0), zero, sign_value * 0.1, 0.0, 0.0, 0.0, 0.0)
+			for xy in [[3, 4], [-3, 4], [-5, 0], [0, 5], [0, -5], [4, -3]]:
+				var row := Rotor.evaluate(rotor, omega, sign_value * 4.0,
+					M.v3(xy[0], xy[1], sign_value * 3.0), zero, sign_value * 0.1, 0.0, 0.0, 0.0, 0.0)
+				check("rotated flow accepted", baseline.ok and row.ok)
+				if row.ok and baseline.ok:
+					close("wind-axis pitch projection", row.flap_rate_a1_rad_s, baseline.flap_rate_a1_rad_s * xy[0] / 5.0)
+					close("wind-axis roll projection", row.flap_rate_b1_rad_s, -baseline.flap_rate_a1_rad_s * xy[1] / 5.0)
+					close("rotation preserves thrust", row.thrust_n, baseline.thrust_n)
+					close("rotation preserves torque", row.torque_nm, baseline.torque_nm)
+	var left := Rotor.evaluate(rotor, 167.0, 4.0, M.v3(-1.0e-12, 5, 3), zero, 0.1, 0, 0, 0, 0)
+	var right := Rotor.evaluate(rotor, 167.0, 4.0, M.v3(1.0e-12, 5, 3), zero, 0.1, 0, 0, 0, 0)
+	close("sideflow limit is continuous in pitch", left.flap_rate_a1_rad_s, right.flap_rate_a1_rad_s)
+	close("sideflow retains axial roll response", right.flap_rate_b1_rad_s, -0.014836215574565853)
 
 
 func _invalid() -> void:
@@ -146,7 +172,7 @@ func _oracle(path: String) -> void:
 	if typeof(json.data) != TYPE_DICTIONARY:
 		check("main rotor oracle object", false)
 		return
-	check("main rotor oracle format", json.data.get("format") == "openrc-main-rotor-oracle-v1")
+	check("main rotor oracle format", json.data.get("format") == "openrc-main-rotor-oracle-v2")
 	var prepared: Dictionary = Rotor.prepare(json.data.parameters)
 	check("independent source profile prepares", prepared.ok)
 	if not prepared.ok:

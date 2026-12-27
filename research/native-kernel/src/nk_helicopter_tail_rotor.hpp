@@ -12,7 +12,7 @@ struct HeliTailRotorModel {
 	R blade_section_cd0 = 0.0, thrust_coefficient_max = 0.0, tail_to_main_speed_ratio = 0.0;
 	R hub_distance_aft_m = 0.0, hub_height_above_cg_m = 0.0, trim_collective_rad = 0.0;
 	R wake_efficiency = 0.0, rotation_sense = 0.0, solidity = 0.0, blockage_factor = 0.0;
-	R wake_gi = 0.0, wake_gf = 0.0;
+	R main_rotor_radius_m = 0.0;
 };
 
 struct HeliTailTrim {
@@ -104,6 +104,20 @@ inline HeliTailRotorResult heli_tail_low_rpm(const HeliTailRotorModel &m, R tip,
 	return {true, thrust, torque, induced_velocity, wake, {0.0, fy, 0.0, mx, my, mz}};
 }
 
+// Source offset and finite wake footprint, matching tail_rotor.gd.
+inline R heli_tail_wake(const HeliTailRotorModel &m, R vi, const std::array<R, 3> &air) {
+	const R d = vi - air[2];
+	if (d <= 0.0) return 0.0;
+	const R h = m.hub_height_above_cg_m;
+	const R dx = m.hub_distance_aft_m * d - h * air[0];
+	const R dy = h * air[1];
+	const R distance = sqrt_(dx * dx + dy * dy);
+	const R overlap = (m.main_rotor_radius_m + m.tail_rotor_radius_m) * d - distance;
+	if (overlap <= 0.0) return 0.0;
+	const R reach = vi != 0.0 ? minf(1.0, (m.main_rotor_radius_m * d) / (h * absf(vi))) : R(1.0);
+	return 1.5 * minf(1.0, overlap / (2.0 * m.tail_rotor_radius_m * d)) * reach;
+}
+
 inline HeliTailRotorResult heli_tail_rotor(const HeliTailRotorModel &m, R omega_main, R main_vi,
 		const std::array<R, 3> &air, const std::array<R, 3> &rates, R collective, R main_nominal_omega) {
 	if (!heli_inflow_finite({air[0], air[1], air[2], rates[0], rates[1], rates[2], omega_main, main_vi,
@@ -111,15 +125,11 @@ inline HeliTailRotorResult heli_tail_rotor(const HeliTailRotorModel &m, R omega_
 			|| absf(collective) > kPi / 2.0) {
 		return {};
 	}
-	const R u = air[0], v = air[1], w = air[2];
-	R wake = 0.0;
-	if (main_vi > w) {
-		const R tangent = u / (main_vi - w);
-		wake = 1.5 * clampf((tangent - m.wake_gi) / (m.wake_gf - m.wake_gi), 0.0, 1.0);
-	}
-	const R w_tail = w + m.hub_distance_aft_m * rates[1] - wake * main_vi;
-	const R normal = v - m.hub_distance_aft_m * rates[2] + m.hub_height_above_cg_m * rates[0];
-	const R in_plane = sqrt_(u * u + w_tail * w_tail);
+	const R wake = heli_tail_wake(m, main_vi, air);
+	const auto hub = velocity_at_point(air.data(), rates.data(), {-m.hub_distance_aft_m, 0.0, -m.hub_height_above_cg_m});
+	const R w_tail = hub[2] - wake * main_vi;
+	const R normal = hub[1];
+	const R in_plane = sqrt_(hub[0] * hub[0] + w_tail * w_tail);
 	const R omega = m.tail_to_main_speed_ratio * omega_main;
 	const R tip = omega * m.tail_rotor_radius_m;
 	if (!heli_inflow_finite({wake, normal, in_plane, omega, tip})) {

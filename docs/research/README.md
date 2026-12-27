@@ -464,6 +464,8 @@ The [technical reference](../WIND-ATMOSPHERE-REFERENCE.md) owns implemented envi
 
 [HELI-06b/c](helicopter/HELI-06b/README.md) records the passive airframe extension, source-sign audit, joint aerodynamic stand and unresolved cost gate. [HELI-07/08](helicopter/HELI-07/README.md) audits drivetrain/rotor-momentum ownership and remaining finite-startup/freewheel requirements.
 
+[HELI-06d](helicopter/HELI-06d/README.md) compares the projected flap response, finite wake and tail hub velocity on X-Cell and HX-700, with X-Cell session checks.
+
 [HELI-09](helicopter/HELI-09/README.md) records the immutable prepared aerodynamic stage, parity and invalid-input tests, and paired compact-hover timing.
 
 [HELI-20](helicopter/HELI-20/README.md) records the implemented flat-pad trainer, passive static skid support, low-RPM/stop lifecycle, 30 repeated ground flights, checkpoint/phase replay, separate laboratory FBL profile and remaining performance/physical gates.

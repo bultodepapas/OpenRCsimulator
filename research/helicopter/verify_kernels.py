@@ -1,4 +1,4 @@
-"""HELI-03a/04-R1/05/05a/06a–c/13: native verification and disposable defects.
+"""HELI-03a/04-R1/05/05a/06a–d/13: native verification and disposable defects.
 
 Run from any directory. --out must name a fresh directory; generated logs are
 not source artifacts. --parse-all additionally checks every application script;
@@ -36,6 +36,7 @@ SCRIPTS = (
     "render/rotor/heli_rotor_visual.gd", "render/rotor/heli_rotor_blur.gd",
     "app_root.gd", "render/world/world.gd",
     "tests/test_heli_session.gd", "tests/test_heli_visual.gd",
+    "tests/test_heli_flow_crossings.gd",
 )
 ERROR = re.compile(r"^(?:SCRIPT |SHADER )?ERROR:", re.MULTILINE)
 
@@ -166,6 +167,7 @@ def main() -> int:
     run("airframe", engine(APP, "--script", "res://tests/test_heli_airframe.gd", "--",
         f"--oracle={ROOT / 'research/helicopter/reference/airframe_oracle.json'}"))
     run("aerodynamic-stage", engine(APP, "--script", "res://tests/test_heli_aerodynamic_stage.gd"))
+    run("flow-crossings", engine(APP, "--script", "res://tests/test_heli_flow_crossings.gd"))
     run("drive", engine(APP, "--script", "res://tests/test_heli_drive.gd"))
     run("geared-coupling", engine(APP, "--script", "res://tests/test_heli_coupling.gd"))
     run("flight-dynamics", engine(APP, "--script", "res://tests/test_heli_flight.gd"))
@@ -206,12 +208,12 @@ def main() -> int:
     # nonzero p/q, and a missing lateral-flow sign, in separate applications.
     rotor_source = (APP / "physics/rotorcraft/main_rotor.gd").read_text(encoding="utf-8")
     rotor_defects = {
-        "body-rate-divided-by-lag": ("var a_rate: float = -body_rates[1] +", "var a_rate: float = -body_rates[1] / tau +"),
-        "wrong-lateral-flap-sign": ("(-b1 + flapback * mu_y", "(-b1 - flapback * mu_y"),
-        "hub-arm-counted-twice": ("var my: float = arm_y + spring_y", "var my: float = 2.0 * arm_y + spring_y"),
+        "body-rate-divided-by-lag": ("var a_rate: float = -body_rates[1] +", "var a_rate: float = -body_rates[1] / tau +", 1),
+        "wrong-lateral-flap-sign": ("(-b1 - flow_gain * mu_y", "(-b1 + flow_gain * mu_y", 1),
+        "hub-arm-counted-twice": ("var my: float = arm_y + spring_y", "var my: float = 2.0 * arm_y + spring_y", 2),
     }
-    for name, (old, new) in rotor_defects.items():
-        if rotor_source.count(old) != 1:
+    for name, (old, new, expected_anchors) in rotor_defects.items():
+        if rotor_source.count(old) != expected_anchors:
             raise RuntimeError(f"main-rotor mutation anchor drifted: {name}")
         disposable = out / name / "app"
         for relative in ("physics/rotorcraft/main_rotor.gd", "physics/math3d.gd", "tests/test_heli_main_rotor.gd"):
@@ -224,12 +226,14 @@ def main() -> int:
 
     tail_source = (APP / "physics/rotorcraft/tail_rotor.gd").read_text(encoding="utf-8")
     tail_defects = {
-        "tail-yaw-arm-reversed": ("var mz: float = -model.hub_distance_aft_m * fy", "var mz: float = model.hub_distance_aft_m * fy"),
-        "tail-blockage-omitted": ("var thrust: float = model.blockage_factor * scale * ct", "var thrust: float = scale * ct"),
-        "tail-hub-roll-velocity-reversed": ("+ model.hub_height_above_cg_m * body_rates[0]", "- model.hub_height_above_cg_m * body_rates[0]"),
+        "tail-yaw-arm-reversed": ("var mz: float = -model.hub_distance_aft_m * fy", "var mz: float = model.hub_distance_aft_m * fy", 2),
+        "tail-blockage-omitted": ("var thrust: float = model.blockage_factor * scale * ct", "var thrust: float = scale * ct", 2),
+        "tail-hub-roll-velocity-reversed": ("-model.hub_height_above_cg_m))", "model.hub_height_above_cg_m))", 1),
+        "tail-pitch-flow-omitted": ("hub[0] * hub[0]", "cg_air_velocity[0] * cg_air_velocity[0]", 1),
+        "tail-wake-exit-omitted": ("sqrt(dx * dx + dy * dy)", "dx", 1),
     }
-    for name, (old, new) in tail_defects.items():
-        if tail_source.count(old) != 1:
+    for name, (old, new, expected_anchors) in tail_defects.items():
+        if tail_source.count(old) != expected_anchors:
             raise RuntimeError(f"tail-rotor mutation anchor drifted: {name}")
         disposable = out / name / "app"
         for relative in ("physics/rotorcraft/tail_rotor.gd", "physics/math3d.gd", "tests/test_heli_tail_rotor.gd"):

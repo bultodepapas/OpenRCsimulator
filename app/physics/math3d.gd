@@ -93,6 +93,14 @@ static func add(a: PackedFloat64Array, b: PackedFloat64Array) -> PackedFloat64Ar
 	return v3(a[0] + b[0], a[1] + b[1], a[2] + b[2])
 
 
+## Velocity at a fixed point. Match add(v, cross(rates, arm)) including grouping.
+## v may already be air-relative. Station-specific wake is subtracted afterwards.
+static func velocity_at_point(v: PackedFloat64Array, rates: PackedFloat64Array, arm: PackedFloat64Array) -> PackedFloat64Array:
+	return v3(v[0] + (rates[1] * arm[2] - rates[2] * arm[1]),
+		v[1] + (rates[2] * arm[0] - rates[0] * arm[2]),
+		v[2] + (rates[0] * arm[1] - rates[1] * arm[0]))
+
+
 static func sub(a: PackedFloat64Array, b: PackedFloat64Array) -> PackedFloat64Array:
 	return v3(a[0] - b[0], a[1] - b[1], a[2] - b[2])
 

@@ -19,6 +19,7 @@ from tools.graphics.raytracing.package_windows import HERE, PIN, code_hash, file
 from tools.testqueue import common, integration
 
 PART = "rt-wing"
+VEHICLES = "rt-vehicles"
 RESEARCH = ROOT / "research/performance/raytracing"
 REALISM = RESEARCH / "realism"
 STAGE = RESEARCH / ".wing-editor"
@@ -40,10 +41,13 @@ def identity(engine: Path, log: str) -> dict:
             and {"platform=windows", "arch=x86_64", "vulkan=yes", "module_openrc_fireflies_enabled=no"}
             <= set(lines[2].split()) and any(line.startswith("exit=0 end ") for line in lines[3:]),
             "expected a successful research editor build matching the snapshot")
-    return {"pin": PIN, "patches": hashes, "sha256": file_info(engine)["sha256"], "code": code_hash(engine)}
+    digest = file_info(engine)["sha256"]
+    require(lines[-1] == "editor_sha256=" + digest, "missing build digest or editor changed since build")
+    return {"pin": PIN, "patches": hashes, "sha256": digest, "code": code_hash(engine)}
 
 
-def submit(build: Path) -> int:
+def submit(build: Path, part: str = PART) -> int:
+    require(part in (PART, VEHICLES), "unknown RT partition")
     require(sys.platform == "win32" and common.enabled(), "requires an enrolled Windows host")
     require(all(p.resolve().drive.upper() in {"F:", "U:", "D:"} for p in (ROOT, build, common.bulk_root())),
             "use a private source checkout, build and queue bulk on an approved data drive")
@@ -57,8 +61,9 @@ def submit(build: Path) -> int:
         with ZipFile(STAGE / "editor.zip", "x") as archive:
             archive.write(editor, ENGINE)
         common.write_json(STAGE / "receipt.json", {"identity": receipt, "log": log})
-        with patch.dict(os.environ, OPENRC_TEST_PART=PART):
-            return integration.run("suite", [], ROOT, timeout=3600)
+        with patch.dict(os.environ, OPENRC_TEST_PART=part):
+            # The full matrix includes ten 841-draw flights with readbacks.
+            return integration.run("suite", [], ROOT, timeout=3600 if part == VEHICLES else 7200)
     finally:
         shutil.rmtree(STAGE)
 
@@ -74,7 +79,25 @@ def unpack_editor(editor: Path) -> dict:
     return build
 
 
-def run_partition(attempt: Path) -> dict:
+def matched_helicopter_views(out: Path) -> bool:
+    pair = []
+    for enabled, arm in ((False, "helicopter-off"), (True, "helicopter-on")):
+        folder = out / arm
+        report = json.loads((folder / "result.json").read_text(encoding="utf-8"))
+        engine = report["engine"]
+        matches = engine["lights_matched"]
+        if not (report["ok"] and report["rt_lights"] is enabled and report["pose"]
+                and report["scene_live"] and engine["enabled"] and engine["active"] and engine["engine_scene"]
+                and engine["debug_flags"] == 1 and engine["tlas_instances"] > 0
+                and matches == report["lights"]["count"] and (matches >= 3 if enabled else matches == 0)
+                and report["image_sha256"] == file_info(folder / "helicopter.png")["sha256"]):
+            return False
+        pair.append((report["aircraft"], report["lighting"], report["pose"], engine["tlas_instances"]))
+    return pair[0] == pair[1]
+
+
+def run_partition(attempt: Path, part: str = PART) -> dict:
+    require(part in (PART, VEHICLES), "unknown RT partition")
     require(sys.platform == "win32" and attempt.resolve().drive.upper() in {"F:", "U:", "D:"}
             and ROOT == attempt.resolve() / "source"
             and Path(os.environ["OPENRC_TESTQUEUE_ATTEMPT_DIR"]).resolve() == attempt.resolve()
@@ -117,6 +140,27 @@ def run_partition(attempt: Path) -> dict:
             and device["rendering_method"] == "forward_plus" and device["rendering_driver"] == "vulkan"
             and "NVIDIA" in device["adapter"].upper(), "expected the NVIDIA Vulkan surface checks")
     require(run("import", None), "application import failed")
+    for lamps in ("off", "on"):
+        run("helicopter-" + lamps, REALISM / "heli_lamps_probe.gd",
+            ["--capture", "--t=0", "--physics-backend=gdscript_reference", "--alt=1.5", "--view=chase",
+             "--time-of-day=21:00", "--heli-lights=all", "--rt=full", "--rt_quality=high",
+             "--rt_debug_flags=1", "--rt_lights=" + lamps], extra={"OPENRC_RT_LIGHT_REPORT": "1"},
+            required=["HX-700 lamp selection confirmed"])
+    if results["helicopter-off"]["passed"] and results["helicopter-on"]["passed"] and not matched_helicopter_views(out):
+        results["helicopter-on"].update(passed=False, reason="unmatched helicopter views")
+        common.write_json(out / "checks.json", results)
+
+    run("strike", REALISM / "prop_strike_probe.gd", FLIGHT + ["--scripted", "--t=1.5", "--visual_pose=level",
+        "--visual_distance=5", "--visual_elevation=20", "--autozoom=0"], required=["E.4 prop strike true"])
+
+    def summary():
+        failed = [name for name, row in results.items() if not row["passed"]]
+        return {"partition": part, "editor": build["sha256"], "device": device["adapter"],
+                "checks": list(results), "failed": failed}
+
+    if part == VEHICLES:
+        return summary()
+
     run("cards", "res://tests/capture_rt_sky_experiment.gd", ["--wing"], extra={"OPENRC_RT_DIRECTIONAL_FILL": "1"})
     for name, script, flags in (("blocker", "l1_reflection_probe.gd", {}),
                                 ("layers", "h3_layer_probe.gd", {"OPENRC_RT_BAKED": "1"}),
@@ -129,14 +173,6 @@ def run_partition(attempt: Path) -> dict:
         "--aircraft=jensen-das-ugly-stik-60", "--look_az=0", "--look_el=-14", "--look_alt=1.65",
         "--engine_shadows", "--time-of-day=09:00", "--rt=full", "--rt_quality=high", "--rt_realism=combined"],
         required=["S2 pan 25 draws"])
-    for lamps in ("off", "on"):
-        run("helicopter-" + lamps, REALISM / "heli_lamps_probe.gd",
-            ["--capture", "--t=0", "--physics-backend=gdscript_reference", "--alt=1.5", "--view=chase",
-             "--time-of-day=21:00", "--heli-lights=all", "--rt=full", "--rt_quality=high", "--rt_lights=" + lamps],
-            required=["HX-700 lamp selection confirmed"])
-
-    run("strike", REALISM / "prop_strike_probe.gd", FLIGHT + ["--scripted", "--t=1.5", "--visual_pose=level",
-        "--visual_distance=4", "--visual_elevation=20", "--autozoom=0"], required=["E.4 prop strike true"])
     for name, livery in (("factory", []), ("silver", ["--livery=silver_ace"])):
         run(name, REALISM / "live_paint_probe.gd", ["--capture", "--scripted", "--t=1.5", "--visual_pose=level",
             "--visual_distance=20", "--visual_elevation=20", "--autozoom=0", "--aircraft=jensen-das-ugly-stik-60",
@@ -161,11 +197,12 @@ def run_partition(attempt: Path) -> dict:
                      extra=setting, required=["V1 flight 841 frames"])
             if not ok and arm == "lit":
                 break
-    failed = [name for name, row in results.items() if not row["passed"]]
-    return {"editor": build["sha256"], "device": device["adapter"], "checks": list(results), "failed": failed}
+    return summary()
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("build", type=Path, help="work directory of a completed RT_REALISM=1 editor build")
-    raise SystemExit(submit(parser.parse_args().build.resolve(strict=True)))
+    parser.add_argument("--vehicles", action="store_true", help="only the HX-700 light pair and Stik strike after setup")
+    args = parser.parse_args()
+    raise SystemExit(submit(args.build.resolve(strict=True), VEHICLES if args.vehicles else PART))

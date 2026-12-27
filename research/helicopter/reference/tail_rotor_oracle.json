@@ -120,44 +120,44 @@
     },
     {
       "expected": {
-        "advance_ratio": 0.08709175268430183,
+        "advance_ratio": 0.08719518720079113,
         "blockage_factor": 0.8304858594287505,
         "force_body_frd_n": [
           0.0,
-          -3.885743022204615,
+          -3.8870537571158708,
           0.0
         ],
-        "in_plane_velocity_m_s": 8.810950690617059,
-        "induced_velocity_m_s": 3.7397383123700845,
+        "in_plane_velocity_m_s": 8.821415015841959,
+        "induced_velocity_m_s": 3.7385877304651385,
         "loads": [
           0.0,
-          -3.885743022204615,
+          -3.8870537571158708,
           0.0,
-          -0.3108594417763692,
-          -0.0585510985782364,
-          3.5360261502062
+          -0.31096430056926966,
+          -0.058552823087265046,
+          3.5372189189754426
         ],
         "moment_body_frd_nm": [
-          -0.3108594417763692,
-          -0.0585510985782364,
-          3.5360261502062
+          -0.31096430056926966,
+          -0.058552823087265046,
+          3.5372189189754426
         ],
         "normal_flow_ratio": 0.002392046544085813,
         "normal_velocity_m_s": 0.242,
         "rotor_active": true,
         "tail_omega_rad_s": 778.22,
-        "thrust_coefficient": 0.0070287433775048005,
-        "thrust_coefficient_ideal": 0.0070287433775048005,
-        "thrust_collective_slope_per_rad": 0.06213386650411623,
+        "thrust_coefficient": 0.007031114306121157,
+        "thrust_coefficient_ideal": 0.007031114306121157,
+        "thrust_collective_slope_per_rad": 0.06215429261878052,
         "thrust_limited": false,
-        "thrust_n": 3.885743022204615,
-        "thrust_normal_flow_slope": 0.08110965170460947,
+        "thrust_n": 3.8870537571158708,
+        "thrust_normal_flow_slope": 0.0811615135730967,
         "tip_speed_m_s": 101.16860000000001,
-        "torque_coefficient": 0.0006765930765632866,
-        "torque_nm": 0.0585510985782364,
-        "trim_ct": 0.005831589560304854,
-        "trim_lambda": 0.034574650077193084,
-        "wake_factor": 0.8942307692307693
+        "torque_coefficient": 0.000676613004299872,
+        "torque_nm": 0.058552823087265046,
+        "trim_ct": 0.005834632053460259,
+        "trim_lambda": 0.03455931383139875,
+        "wake_factor": 0.8939846223859267
       },
       "inputs": {
         "body_rates_body_frd_rad_s": [
@@ -356,6 +356,183 @@
     },
     {
       "expected": {
+        "advance_ratio": 0.0988527158001311,
+        "blockage_factor": 0.8304858594287505,
+        "force_body_frd_n": [
+          0.0,
+          -2.6756451017569876,
+          0.0
+        ],
+        "in_plane_velocity_m_s": 10.000790863697144,
+        "induced_velocity_m_s": 2.3743288855333775,
+        "loads": [
+          0.0,
+          -2.6756451017569876,
+          0.0,
+          -0.214051608140559,
+          -0.04753941342443917,
+          2.4348370425988586
+        ],
+        "moment_body_frd_nm": [
+          -0.214051608140559,
+          -0.04753941342443917,
+          2.4348370425988586
+        ],
+        "normal_flow_ratio": 0.0,
+        "normal_velocity_m_s": 0.0,
+        "rotor_active": true,
+        "tail_omega_rad_s": 778.22,
+        "thrust_coefficient": 0.004839852425150229,
+        "thrust_coefficient_ideal": 0.004839852425150229,
+        "thrust_collective_slope_per_rad": 0.06453136566866972,
+        "thrust_limited": false,
+        "thrust_n": 2.6756451017569876,
+        "thrust_normal_flow_slope": 0.08675034907655525,
+        "tip_speed_m_s": 101.16860000000001,
+        "torque_coefficient": 0.0005493464472554074,
+        "torque_nm": 0.04753941342443917,
+        "trim_ct": 0.006168652071165049,
+        "trim_lambda": 0.03289459793550295,
+        "wake_factor": 0.8557692307692294
+      },
+      "inputs": {
+        "body_rates_body_frd_rad_s": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "cg_air_velocity_body_frd_m_s": [
+          10.0,
+          0.0,
+          3.72
+        ],
+        "main_induced_velocity_m_s": 4.2,
+        "omega_main_rad_s": 167.0,
+        "tail_collective_rad": 0.075
+      },
+      "name": "leaving_wake",
+      "parameter_overrides": {}
+    },
+    {
+      "expected": {
+        "advance_ratio": 0.10291742984977784,
+        "blockage_factor": 0.8304858594287505,
+        "force_body_frd_n": [
+          0.0,
+          -5.131200046208642,
+          0.0
+        ],
+        "in_plane_velocity_m_s": 10.412012293500235,
+        "induced_velocity_m_s": 4.849189976319438,
+        "loads": [
+          0.0,
+          -5.131200046208642,
+          0.0,
+          -0.41049600369669137,
+          -0.03658306120726006,
+          4.669392042049864
+        ],
+        "moment_body_frd_nm": [
+          -0.41049600369669137,
+          -0.03658306120726006,
+          4.669392042049864
+        ],
+        "normal_flow_ratio": 0.04942244925797134,
+        "normal_velocity_m_s": 5.0,
+        "rotor_active": true,
+        "tail_omega_rad_s": 778.22,
+        "thrust_coefficient": 0.009281593800039555,
+        "thrust_coefficient_ideal": 0.009281593800039555,
+        "thrust_collective_slope_per_rad": 0.06538382378523636,
+        "thrust_limited": false,
+        "thrust_n": 5.131200046208642,
+        "thrust_normal_flow_slope": 0.08857932137875042,
+        "tip_speed_m_s": 101.16860000000001,
+        "torque_coefficient": 0.0004227392232316447,
+        "torque_nm": 0.03658306120726006,
+        "trim_ct": 0.006280836201243002,
+        "trim_lambda": 0.03234465601895012,
+        "wake_factor": 1.5
+      },
+      "inputs": {
+        "body_rates_body_frd_rad_s": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "cg_air_velocity_body_frd_m_s": [
+          10.0,
+          5.0,
+          3.4
+        ],
+        "main_induced_velocity_m_s": 4.2,
+        "omega_main_rad_s": 167.0,
+        "tail_collective_rad": 0.075
+      },
+      "name": "quartering_flow",
+      "parameter_overrides": {}
+    },
+    {
+      "expected": {
+        "advance_ratio": 0.027967949219310128,
+        "blockage_factor": 0.8304858594287505,
+        "force_body_frd_n": [
+          0.0,
+          -2.3268909108171996,
+          0.0
+        ],
+        "in_plane_velocity_m_s": 2.829478267388699,
+        "induced_velocity_m_s": 2.665639374699809,
+        "loads": [
+          0.0,
+          -2.3268909108171996,
+          0.0,
+          -0.18615127286537597,
+          -0.04653363654369979,
+          2.1174707288436516
+        ],
+        "moment_body_frd_nm": [
+          -0.18615127286537597,
+          -0.04653363654369979,
+          2.1174707288436516
+        ],
+        "normal_flow_ratio": 0.0,
+        "normal_velocity_m_s": 0.0,
+        "rotor_active": true,
+        "tail_omega_rad_s": 778.22,
+        "thrust_coefficient": 0.004209006871047089,
+        "thrust_coefficient_ideal": 0.004209006871047089,
+        "thrust_collective_slope_per_rad": 0.05612009161396119,
+        "thrust_limited": false,
+        "thrust_n": 2.3268909108171996,
+        "thrust_normal_flow_slope": 0.049179245365566886,
+        "tip_speed_m_s": 101.16860000000001,
+        "torque_coefficient": 0.0005377240919008553,
+        "torque_nm": 0.04653363654369979,
+        "trim_ct": 0.004085772223660614,
+        "trim_lambda": 0.043728912660576685,
+        "wake_factor": 0.34598214285714474
+      },
+      "inputs": {
+        "body_rates_body_frd_rad_s": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "cg_air_velocity_body_frd_m_s": [
+          1.0,
+          0.0,
+          4.1
+        ],
+        "main_induced_velocity_m_s": 4.2,
+        "omega_main_rad_s": 167.0,
+        "tail_collective_rad": 0.075
+      },
+      "name": "stagnating_wake",
+      "parameter_overrides": {}
+    },
+    {
+      "expected": {
         "advance_ratio": 0.0,
         "blockage_factor": 0.8304858594287505,
         "force_body_frd_n": [
@@ -474,44 +651,44 @@
     },
     {
       "expected": {
-        "advance_ratio": 0.0530835713097132,
+        "advance_ratio": 0.05285812895256358,
         "blockage_factor": 0.8304858594287505,
         "force_body_frd_n": [
           0.0,
-          -3.9959355017575815,
+          -3.9941209653752727,
           0.0
         ],
-        "in_plane_velocity_m_s": 5.370390592403852,
-        "induced_velocity_m_s": 4.6609011655364885,
+        "in_plane_velocity_m_s": 5.3475829047503245,
+        "induced_velocity_m_s": 4.662481765313158,
         "loads": [
           0.0,
-          -3.9959355017575815,
+          -3.9941209653752727,
           0.0,
-          -0.31967484014060654,
-          -0.061894664473297376,
-          3.636301306599399
+          -0.31952967723002185,
+          -0.06189112398543769,
+          3.6346500784914983
         ],
         "moment_body_frd_nm": [
-          -0.31967484014060654,
-          -0.061894664473297376,
-          3.636301306599399
+          -0.31952967723002185,
+          -0.06189112398543769,
+          3.6346500784914983
         ],
         "normal_flow_ratio": 0.00644962962816526,
         "normal_velocity_m_s": 0.6525000000000001,
         "rotor_active": true,
         "tail_omega_rad_s": 778.22,
-        "thrust_coefficient": 0.007228065529402874,
-        "thrust_coefficient_ideal": 0.007228065529402874,
-        "thrust_collective_slope_per_rad": 0.056881354554639725,
+        "thrust_coefficient": 0.007224783297276993,
+        "thrust_coefficient_ideal": 0.007224783297276993,
+        "thrust_collective_slope_per_rad": 0.05686096617336044,
         "thrust_limited": false,
-        "thrust_n": 3.9959355017575815,
-        "thrust_normal_flow_slope": 0.06237613724193817,
+        "thrust_n": 3.9941209653752727,
+        "thrust_normal_flow_slope": 0.062246575325899195,
         "tip_speed_m_s": 101.16860000000001,
-        "torque_coefficient": 0.0007152299867249051,
-        "torque_nm": 0.061894664473297376,
-        "trim_ct": 0.004784781540131816,
-        "trim_lambda": 0.03999481888143054,
-        "wake_factor": 0.5078264758497316
+        "torque_coefficient": 0.0007151890742632829,
+        "torque_nm": 0.06189112398543769,
+        "trim_ct": 0.004777822445642925,
+        "trim_lambda": 0.04003163248215884,
+        "wake_factor": 0.5075209505230733
       },
       "inputs": {
         "body_rates_body_frd_rad_s": [
@@ -662,7 +839,7 @@
           0.0,
           0.0
         ],
-        "in_plane_velocity_m_s": 3.1889746093645206,
+        "in_plane_velocity_m_s": 3.1738571483036195,
         "induced_velocity_m_s": 0.0,
         "loads": [
           0.0,
@@ -692,7 +869,7 @@
         "torque_nm": 0.0,
         "trim_ct": null,
         "trim_lambda": null,
-        "wake_factor": 0.30082417582417575
+        "wake_factor": 0.30077509059279195
       },
       "inputs": {
         "body_rates_body_frd_rad_s": [
@@ -714,44 +891,44 @@
     },
     {
       "expected": {
-        "advance_ratio": 0.06389118437195083,
+        "advance_ratio": 0.06378515550794789,
         "blockage_factor": 0.8304858594287505,
         "force_body_frd_n": [
           0.0,
-          -2.342356649769812,
+          -2.3420120200717154,
           0.0
         ],
-        "in_plane_velocity_m_s": 6.463781675252147,
-        "induced_velocity_m_s": 2.314821600997388,
+        "in_plane_velocity_m_s": 6.453054883521378,
+        "induced_velocity_m_s": 2.3150604575734266,
         "loads": [
           0.0,
-          -2.342356649769812,
+          -2.3420120200717154,
           0.0,
-          -0.18738853198158495,
-          -0.04937364018243619,
-          2.1315445512905287
+          -0.18736096160573723,
+          -0.0493715530306564,
+          2.131230938265261
         ],
         "moment_body_frd_nm": [
-          -0.18738853198158495,
-          -0.04937364018243619,
-          2.1315445512905287
+          -0.18736096160573723,
+          -0.0493715530306564,
+          2.131230938265261
         ],
         "normal_flow_ratio": -0.010265042710880648,
         "normal_velocity_m_s": -1.0385,
         "rotor_active": true,
         "tail_omega_rad_s": 778.22,
-        "thrust_coefficient": 0.004236982141058567,
-        "thrust_coefficient_ideal": 0.004236982141058567,
-        "thrust_collective_slope_per_rad": 0.05812985140792059,
+        "thrust_coefficient": 0.004236358756111507,
+        "thrust_coefficient_ideal": 0.004236358756111507,
+        "thrust_collective_slope_per_rad": 0.05811521694368436,
         "thrust_limited": false,
-        "thrust_n": 2.342356649769812,
-        "thrust_normal_flow_slope": 0.06858765700686316,
+        "thrust_n": 2.3420120200717154,
+        "thrust_normal_flow_slope": 0.06852720479731114,
         "tip_speed_m_s": 101.16860000000001,
-        "torque_coefficient": 0.0005705420380375282,
-        "torque_nm": 0.04937364018243619,
-        "trim_ct": 0.00512208166013075,
-        "trim_lambda": 0.03822116142599462,
-        "wake_factor": 0.8365384615384616
+        "torque_coefficient": 0.0005705179197463563,
+        "torque_nm": 0.0493715530306564,
+        "trim_ct": 0.00511876029714864,
+        "trim_lambda": 0.0382385175922777,
+        "wake_factor": 0.8353762294415673
       },
       "inputs": {
         "body_rates_body_frd_rad_s": [
@@ -781,7 +958,7 @@
     "trim_ct": 0.0039477398646473455,
     "trim_lambda": 0.04442825601262865
   },
-  "format": "openrc-tail-rotor-oracle-v1",
+  "format": "openrc-tail-rotor-oracle-v2",
   "parameters": {
     "blade_chord_m": 0.029,
     "blade_lift_curve_slope_per_rad": 5.0,

@@ -34,17 +34,24 @@ func _record(image: String) -> void:
 	var engine: Dictionary = status.get("engine_status", {})
 	var report := {"step": "E.2", "aircraft": flight.aircraft_id, "lighting": flight.lighting_config,
 		"rt_lights": lamps, "lights": lights, "state": status.state, "scene_confirmed": status.get("scene_confirmed", false),
+		"scene_live": status.get("scene_live", false), "engine": {},
 		"pose": var_to_bytes([flight._camera.global_transform, flight._camera.fov, flight._airplane.root.global_transform,
 			flight._environment.tonemap_exposure]).hex_encode(), "image_sha256": FileAccess.get_sha256(image)}
+	for key in ["enabled", "active", "engine_scene", "tlas_instances", "lights_matched", "debug_flags"]:
+		report.engine[key] = engine.get(key)
 	var ok: bool = report.image_sha256.length() == 64 and get_root().size == Vector2i(1920, 1080) \
-		and status.get("seam") == "integrated" and status.state in ["ACTIVE", "SUSPENDED"] and not lights.is_empty()
+		and status.get("seam") == "integrated" and status.state in ["ACTIVE", "SUSPENDED"] and not lights.is_empty() \
+		and report.scene_live and engine.get("enabled", false) and engine.get("active", false) \
+		and engine.get("engine_scene", false) and engine.get("tlas_instances", 0) > 0 \
+		and engine.get("debug_flags", -1) == 1 and engine.get("lights_matched", -1) == lights.count
 	if ok and lamps:
+		# Sun ownership is suspended at 21:00. Verify the active TLAS and the
+		# carried lights in the last view's native light buffer independently.
 		var carried := {}
 		for lamp: Dictionary in lights.list:
 			if lamp.role in ["landing", "nav"] and lamp.get("in_light_buffer", false):
 				carried[lamp.fixture_id] = lamp.role
-		ok = report.scene_confirmed and engine.get("lights_matched", 0) >= 3 and carried.size() == 3 \
-			and lights.roles.landing.chosen == 1 \
+		ok = carried.size() == 3 and lights.roles.landing.chosen == 1 \
 			and lights.roles.nav.chosen == 2 and lights.unclassified == 0
 	elif ok:
 		ok = lights.count == 0

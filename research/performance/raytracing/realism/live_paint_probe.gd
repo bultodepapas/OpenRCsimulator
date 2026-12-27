@@ -99,7 +99,7 @@ class Flight extends "res://main.gd":
 		file.store_string(JSON.stringify(report, "  ") + "\n")
 		file.close()
 		print("D.3 saved paint ", livery, " stable=", report.stable, " change=", report.visible_change)
-		get_tree().quit(0 if report.stable else 1)
+		get_tree().quit(0 if report.stable and report.visible_change else 1)
 
 
 func _initialize() -> void:

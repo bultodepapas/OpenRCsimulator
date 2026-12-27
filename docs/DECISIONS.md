@@ -55,6 +55,8 @@ The headings below preserve incoming links. Each opens its authoritative subject
 
 ### [Extend aerodynamic regimes without hiding missing physics](decisions/flight-models.md#extend-aerodynamic-regimes-without-hiding-missing-physics)
 
+### [Project helicopter flapping along the wind axis](decisions/flight-models.md#project-helicopter-flapping-along-the-wind-axis)
+
 ### [Give every airplane the same physical baseline](decisions/flight-models.md#give-every-airplane-the-same-physical-baseline)
 
 ### [Share mechanics while keeping propulsion sources distinct](decisions/flight-models.md#share-mechanics-while-keeping-propulsion-sources-distinct)

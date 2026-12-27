@@ -1,5 +1,5 @@
 {
-  "format": "openrc-main-rotor-oracle-v1",
+  "format": "openrc-main-rotor-oracle-v2",
   "parameters": {
     "rho_kg_m3": 1.225,
     "rotor_radius_m": 0.775,
@@ -173,8 +173,8 @@
           -8.815787344462
         ],
         "effective_flap_time_constant_s": 0.119760479042,
-        "flap_rate_a1_rad_s": -0.37415163169,
-        "flap_rate_b1_rad_s": -0.790080493415
+        "flap_rate_a1_rad_s": -0.374126649356,
+        "flap_rate_b1_rad_s": -0.805623113419
       }
     },
     {
@@ -250,8 +250,8 @@
           -6.705336748493
         ],
         "effective_flap_time_constant_s": 0.119760479042,
-        "flap_rate_a1_rad_s": -0.609076481849,
-        "flap_rate_b1_rad_s": 0.819003704869
+        "flap_rate_a1_rad_s": -0.609074236076,
+        "flap_rate_b1_rad_s": 0.814040061114
       }
     },
     {
@@ -328,7 +328,7 @@
         ],
         "effective_flap_time_constant_s": 0.119760479042,
         "flap_rate_a1_rad_s": -0.0735,
-        "flap_rate_b1_rad_s": 0.826000701303
+        "flap_rate_b1_rad_s": 0.787560456427
       }
     },
     {
@@ -713,7 +713,7 @@
         ],
         "effective_flap_time_constant_s": 0.119760479042,
         "flap_rate_a1_rad_s": -1.656275374329,
-        "flap_rate_b1_rad_s": 0.838431156418
+        "flap_rate_b1_rad_s": 0.831568843582
       }
     },
     {

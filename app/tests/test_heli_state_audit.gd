@@ -35,7 +35,7 @@ func _run() -> void:
 	var initial_bytes: PackedByteArray = var_to_bytes(initial_checkpoint)
 	var initial_surfaces: PackedFloat64Array = session.ground_surfaces.duplicate()
 	var initial_start: PackedFloat64Array = session._start.duplicate()
-	check("checkpoint v6 records field, obstacles, start, power and heading law", initial_checkpoint.get("format", "") == Session.CHECKPOINT_FORMAT and initial_checkpoint.get("heading_memory_law") == Session.HEADING_MEMORY_LAW and initial_checkpoint.ground_surfaces.to_byte_array() == initial_surfaces.to_byte_array() and initial_checkpoint.start_position.to_byte_array() == initial_start.to_byte_array() and initial_checkpoint.has("power") and initial_checkpoint.has("shaft_phase") and initial_checkpoint.has("collision_world_identity"))
+	check("checkpoint records field, obstacles, start, power and heading law", initial_checkpoint.get("format", "") == Session.CHECKPOINT_FORMAT and initial_checkpoint.get("heading_memory_law") == Session.HEADING_MEMORY_LAW and initial_checkpoint.ground_surfaces.to_byte_array() == initial_surfaces.to_byte_array() and initial_checkpoint.start_position.to_byte_array() == initial_start.to_byte_array() and initial_checkpoint.has("power") and initial_checkpoint.has("shaft_phase") and initial_checkpoint.has("collision_world_identity"))
 
 	var failed_setup_weather: Dictionary = session.weather_configuration()
 	session.aircraft_path = "res://data/aircraft/__heli_state_audit_missing__.json"
@@ -62,12 +62,24 @@ func _run() -> void:
 	check("foreign obstacle inventory is rejected atomically", not session.restore_checkpoint(bad).ok and var_to_bytes(session.checkpoint()) == unchanged)
 	bad = saved.duplicate(true)
 	bad.format = "openrc-helicopter-checkpoint v3"
-	check("historical contact boundary cannot replay as v6", not session.restore_checkpoint(bad).ok and var_to_bytes(session.checkpoint()) == unchanged)
+	check("historical contact boundary cannot replay under current laws", not session.restore_checkpoint(bad).ok and var_to_bytes(session.checkpoint()) == unchanged)
 	for format: String in ["openrc-helicopter-checkpoint v4", "openrc-helicopter-checkpoint v5"]:
 		bad = saved.duplicate(true)
 		bad.format = format
 		var rejected: Dictionary = session.restore_checkpoint(bad)
 		check("earlier heading law is refused atomically: " + format, not rejected.ok and str(rejected.errors).contains("heading-memory law") and var_to_bytes(session.checkpoint()) == unchanged)
+	bad = saved.duplicate(true)
+	check("trace and checkpoint identify the current rotor laws", session.trace_meta().get("rotor_laws") == Session.ROTOR_LAWS
+		and saved.get("rotor_laws") == Session.ROTOR_LAWS and session.sim.model.identity.get("rotor_laws") == Session.ROTOR_LAWS)
+	for legacy: String in ["openrc-helicopter-checkpoint v8", "openrc-helicopter-checkpoint v9"]:
+		bad.format = legacy
+		bad.erase("rotor_laws")
+		var result: Dictionary = session.restore_checkpoint(bad)
+		check("legacy rotor laws rejected " + legacy, not result.ok and str(result.errors).contains("rotor laws")
+			and var_to_bytes(session.checkpoint()) == unchanged)
+	bad = saved.duplicate(true)
+	bad.rotor_laws = "obsolete"
+	check("foreign rotor laws refused atomically", not session.restore_checkpoint(bad).ok and var_to_bytes(session.checkpoint()) == unchanged)
 	bad = saved.duplicate(true)
 	bad.heading_memory_law = "foreign-heading-law"
 	check("foreign heading law is refused atomically", not session.restore_checkpoint(bad).ok and var_to_bytes(session.checkpoint()) == unchanged)
@@ -135,7 +147,7 @@ func _run() -> void:
 	var continuous_endpoint: PackedFloat64Array = session.sim.continuous.duplicate()
 	var reset_signal_tick: Array = [-1]
 	session.resetting.connect(func() -> void: reset_signal_tick[0] = session.sim.tick, CONNECT_ONE_SHOT)
-	check("v4 checkpoint restores", session.restore_checkpoint(saved).ok)
+	check("current checkpoint restores", session.restore_checkpoint(saved).ok)
 	check("reset observers see the committed restored tick", reset_signal_tick[0] == saved.simulation.tick)
 	check("replayed control tail advances", run_steps(session, 8))
 	check("body and rotor state replay byte-identically", endpoint.to_byte_array() == session.sim.state.to_byte_array() and continuous_endpoint.to_byte_array() == session.sim.continuous.to_byte_array())

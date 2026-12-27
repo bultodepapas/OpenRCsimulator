@@ -161,8 +161,8 @@ func _signs() -> void:
 
 func _geometry() -> void:
 	var vi: float = 4.2
-	var start: float = model.wake_gi * vi
-	var end: float = model.wake_gf * vi
+	var start: float = (0.91 - 0.775 - 0.13) / 0.08 * vi
+	var end: float = (0.91 - 0.775 + 0.13) / 0.08 * vi
 	close("wake start", _eval(0.1, 167.0, vi, M.v3(start, 0.0, 0.0)).wake_factor, 0.0)
 	close("wake midpoint", _eval(0.1, 167.0, vi, M.v3((start + end) / 2.0, 0.0, 0.0)).wake_factor, 0.75)
 	close("wake end", _eval(0.1, 167.0, vi, M.v3(end, 0.0, 0.0)).wake_factor, 1.5)
@@ -170,7 +170,37 @@ func _geometry() -> void:
 	close("main vi equals vertical relative flow disables wake", _eval(0.1, 167.0, vi, M.v3(3.0, 0.0, vi)).wake_factor, 0.0)
 	var rates: Dictionary = _eval(0.1, 167.0, 0.0, M.v3(3.0, 2.0, 1.0), M.v3(0.2, -0.3, 0.4))
 	close("hub normal point velocity p/r signs", rates.normal_velocity_m_s, 2.0 - 0.91 * 0.4 + 0.08 * 0.2)
-	close("hub vertical point velocity q sign", rates.in_plane_velocity_m_s, M.sqrt_(3.0 * 3.0 + (1.0 - 0.91 * 0.3) * (1.0 - 0.91 * 0.3)))
+	close("hub longitudinal and vertical q terms", rates.in_plane_velocity_m_s,
+		sqrt(3.024 * 3.024 + 0.727 * 0.727))
+	for q: float in [-3.0, 0.0, 3.0]:
+		# Zero velocity at the hub under pure rotation around that point.
+		var fixed := _eval(0.1, 167.0, 0.0, M.v3(0.08 * q, 0, -0.91 * q), M.v3(0, q, 0))
+		close("pitch about hub gives zero flow", fixed.in_plane_velocity_m_s, 0.0)
+		close("pitch about hub gives hover thrust", fixed.thrust_n, _eval().thrust_n)
+	# Moving the wake centre through either rim gives the same coverage.
+	for direction: float in [-1.0, 1.0]:
+		var u := (0.91 + direction * 0.775) / 0.08
+		close("half covered at either rim", _eval(0.1, 167, 4, M.v3(u, 0, 3)).wake_factor, 0.75)
+		var side := _eval(0.1, 167, 4, M.v3(0.91 / 0.08, direction * 0.775 / 0.08, 3))
+		close("lateral convection is symmetric", side.wake_factor, 0.75)
+		close("wake has cleared before through-flow reversal",
+			_eval(0.1, 167, 4, M.v3(10, 0, 4.0 + direction * 1.0e-12)).wake_factor, 0.0)
+	# Even along the fully immersed ray, stagnation cannot sustain downwash.
+	for d: float in [0.1, 0.01, 1.0e-6]:
+		var stalled := _eval(0.1, 167, 4.0, M.v3(0.91 * d / 0.08, 0, 4.0 - d))
+		close("wake fades at stagnation", stalled.wake_factor, 1.5 * 0.775 * d / (0.08 * 4.0))
+	# At the origin the coefficient is path dependent. The velocity increment
+	# vanishes even along a ray that keeps the receiver fully covered.
+	var reversed_params := PARAMS.duplicate()
+	reversed_params.rotation_sense = -1
+	var reversed_model: Dictionary = Tail.prepare(reversed_params).model
+	for rotor: Dictionary in [model, reversed_model]:
+		for d: float in [1.0e-3, 1.0e-6, 1.0e-9, 0.0]:
+			var air := M.v3(0.91 * d / 0.08, 0.0, 0.0)
+			var row := Tail.evaluate(rotor, 167.0, d, air, M.v3(0, 0, 0), 0.1)
+			close("centered wake downwash tends to zero", row.wake_factor * d, 1.5 * d)
+			close("hub speed tends to zero", row.in_plane_velocity_m_s,
+				sqrt(air[0] * air[0] + 2.25 * d * d))
 
 
 func _invalid() -> void:
@@ -210,7 +240,7 @@ func _invalid() -> void:
 
 func _oracle(path: String) -> void:
 	var oracle: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
-	check("tail oracle format", oracle is Dictionary and oracle.get("format") == "openrc-tail-rotor-oracle-v1")
+	check("tail oracle format", oracle is Dictionary and oracle.get("format") == "openrc-tail-rotor-oracle-v2")
 	if not oracle is Dictionary or not oracle.has("cases"):
 		return
 	for row: Dictionary in oracle.cases:

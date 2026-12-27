@@ -167,11 +167,11 @@ inline HeliMainRotorResult heli_main_rotor(const HeliMainRotorModel &m, R omega,
 	const R speed_ratio = omega / m.omega_nominal_rad_s;
 	const R gain_scale = speed_ratio * speed_ratio;
 	const R flapback = 2.0 * m.flapback_k_mu * (4.0 * collective / 3.0 - lambda0);
-	const R sign_mu_x = mu_x < 0.0 ? R(-1.0) : (mu_x > 0.0 ? R(1.0) : R(0.0));
-	const R axial_flap = m.flapback_k_mu * 16.0 * mu2 / ((1.0 - 0.5 * mu2) * (8.0 * mu + a_sigma)) * sign_mu_x;
-	const R a_rate = -body_rates[1] + (-a1 + flapback * mu_x + axial_flap * mu_z
+	const R axial_gain = m.flapback_k_mu * 16.0 * mu / ((1.0 - 0.5 * mu2) * (8.0 * mu + a_sigma));
+	const R flow_gain = flapback + axial_gain * mu_z;
+	const R a_rate = -body_rates[1] + (-a1 + flow_gain * mu_x
 		- m.cyclic_longitudinal_gain_nominal_rad_per_rad * gain_scale * cyclic_forward) / tau;
-	const R b_rate = -body_rates[0] + (-b1 + flapback * mu_y
+	const R b_rate = -body_rates[0] + (-b1 - flow_gain * mu_y
 		+ m.cyclic_lateral_gain_nominal_rad_per_rad * gain_scale * cyclic_right) / tau;
 	if (!heli_inflow_finite({ct_ideal, ct, thrust, cq, torque, tau, a_rate, b_rate, fx, fy, fz, mx, my, mz})
 			|| tau <= 0.0) {

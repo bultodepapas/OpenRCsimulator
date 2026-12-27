@@ -21,6 +21,9 @@ class WingTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             engine = Path(temp) / wing.ENGINE
             engine.write_bytes(pe(b"editor"))
+            with self.assertRaisesRegex(ValueError, "missing build digest"):
+                wing.identity(engine, log)
+            log += "editor_sha256=" + wing.file_info(engine)["sha256"] + "\n"
             receipt = wing.identity(engine, log)
             self.assertEqual(receipt["patches"], hashes)
             with patch.object(wing, "STAGE", Path(temp)):
@@ -32,7 +35,7 @@ class WingTests(unittest.TestCase):
                     wing.unpack_editor(engine)
                 with ZipFile(wing.STAGE / "editor.zip", "w") as archive:
                     archive.writestr(wing.ENGINE, pe(b"different editor"))
-                with self.assertRaisesRegex(ValueError, "editor or patches changed"):
+                with self.assertRaisesRegex(ValueError, "editor changed since build"):
                     wing.unpack_editor(Path(temp) / "different.exe")
                 with ZipFile(wing.STAGE / "editor.zip", "a") as archive:
                     archive.writestr("unexpected", b"")
@@ -43,12 +46,42 @@ class WingTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     wing.identity(engine, bad)
             engine.write_bytes(pe(b"other"))
-            self.assertNotEqual(wing.identity(engine, log), receipt)
+            with self.assertRaisesRegex(ValueError, "editor changed since build"):
+                wing.identity(engine, log)
 
     def test_fails_closed_without_attempt(self):
         with self.assertRaises(ValueError), patch.object(wing, "run_checked") as check:
             wing.run_partition(Path.cwd())
         check.assert_not_called()
+
+    def test_heli_pair_needs_matching_poses_and_original_images(self):
+        with tempfile.TemporaryDirectory() as temp:
+            for enabled, arm in ((False, "helicopter-off"), (True, "helicopter-on")):
+                folder = Path(temp) / arm
+                folder.mkdir()
+                photo = folder / "helicopter.png"
+                photo.write_bytes(arm.encode())
+                count = 7 if enabled else 0
+                report = dict(ok=True, rt_lights=enabled, aircraft="hx", lighting={"hour": 21}, pose="A",
+                              scene_live=True, lights={"count": count},
+                              engine=dict(enabled=True, active=True, engine_scene=True, debug_flags=1,
+                                          tlas_instances=318, lights_matched=count),
+                              image_sha256=wing.file_info(photo)["sha256"])
+                (folder / "result.json").write_text(json.dumps(report))
+            self.assertTrue(wing.matched_helicopter_views(Path(temp)))
+            control = Path(temp) / "helicopter-off/result.json"
+            off = json.loads(control.read_text())
+            for change in (dict(enabled=False), dict(active=False), dict(engine_scene=False), dict(debug_flags=0),
+                           dict(tlas_instances=0), dict(tlas_instances=317), dict(lights_matched=1)):
+                with self.subTest(change=change):
+                    control.write_text(json.dumps(dict(off, engine={**off["engine"], **change})))
+                    self.assertFalse(wing.matched_helicopter_views(Path(temp)))
+            control.write_text(json.dumps(off))
+            (folder / "result.json").write_text(json.dumps(dict(report, pose="B")))
+            self.assertFalse(wing.matched_helicopter_views(Path(temp)))
+            (folder / "result.json").write_text(json.dumps(report))
+            photo.write_bytes(b"other")
+            self.assertFalse(wing.matched_helicopter_views(Path(temp)))
 
     def test_fixed_suite_dispatch(self):
         incoming = {"preset": "suite", "options": {"headless": False, "argv": []},
@@ -58,9 +91,12 @@ class WingTests(unittest.TestCase):
                 patch.object(adapter, "inherited", return_value=True), patch.object(adapter, "write_json") as save, \
                 patch.object(wing, "run_partition", return_value={"editor": "test", "failed": []}) as runner:
             self.assertEqual(adapter.main(attempt), 0)
-            runner.assert_called_once_with(attempt)
+            runner.assert_called_once_with(attempt, wing.PART)
             self.assertEqual(save.call_args.args[1]["evidence"], runner.return_value)
-            runner.return_value["failed"] = ["teleport"]
+            incoming["environment"]["OPENRC_TEST_PART"] = wing.VEHICLES
+            self.assertEqual(adapter.main(attempt), 0)
+            runner.assert_called_with(attempt, wing.VEHICLES)
+            runner.return_value["failed"] = ["strike"]
             self.assertEqual(adapter.main(attempt), 1)
             self.assertFalse(save.call_args.args[1]["ok"])
             incoming["environment"]["OPENRC_RT_ARM"] = "override"
@@ -68,7 +104,7 @@ class WingTests(unittest.TestCase):
             incoming["environment"].pop("OPENRC_RT_ARM")
             incoming["options"]["argv"] = ["other.exe"]
             self.assertEqual(adapter.main(attempt), 2)
-            self.assertEqual(runner.call_count, 2)
+            self.assertEqual(runner.call_count, 3)
 
 
 if __name__ == "__main__":

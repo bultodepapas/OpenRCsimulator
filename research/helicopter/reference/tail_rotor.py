@@ -3,8 +3,9 @@
 The source tail section evaluates a local linear thrust law around trim. This
 module derives its two slopes from the source momentum/blade-element equations
 using an explicit wake-efficiency parameter, then follows the source's
-through-origin Eq. 47 law, cap, wake ramp, inflow approximation, and torque
-equation. It is a research reference, not a qualified tail-rotor model.
+through-origin Eq. 47 law, cap, inflow approximation, and torque
+equation. HELI-06d adds the local hub velocity and an estimated finite wake.
+It is a research reference, not a qualified tail-rotor model.
 
 All body vectors use FRD: +x forward, +y right, +z down. Positive collective
 produces positive local tail thrust T and body force Fy=-T in the source X-Cell
@@ -39,7 +40,7 @@ PARAMETER_KEYS = frozenset(
         "rotation_sense",
     }
 )
-LAW = "openrc-xcell-linearized-tail-v1"
+LAW = "openrc-xcell-linearized-tail-v2"
 
 INPUT_KEYS = frozenset(
     {
@@ -52,7 +53,7 @@ INPUT_KEYS = frozenset(
 )
 
 _DERIVED_PARAMETER_KEYS = frozenset(
-    {"solidity", "blockage_factor", "wake_gi", "wake_gf"}
+    {"solidity", "blockage_factor"}
 )
 _PREPARED_KEYS = PARAMETER_KEYS | _DERIVED_PARAMETER_KEYS | {"law"}
 _MAX_ABS_FLOW_RATIO = 1.0e6
@@ -103,26 +104,21 @@ def _wake_factor(
     main_induced_velocity: float,
     air_velocity: tuple[float, float, float],
 ) -> float:
-    """Apply the source's signed-forward-speed, piecewise-linear wake ramp."""
-    forward_air, _, down_air = air_velocity
-    denominator = main_induced_velocity - down_air
-    if main_induced_velocity <= down_air or denominator <= 0.0:
+    """HELI-06d finite footprint, with the source's effective wake height."""
+    u, v, w = air_velocity
+    d = main_induced_velocity - w
+    if d <= 0.0:
         return 0.0
-
-    # Since denominator is positive, compare dimensional quantities at the
-    # two boundaries before dividing. This avoids overflow near V_i == w_a.
-    lower_velocity = model["wake_gi"] * denominator
-    upper_velocity = model["wake_gf"] * denominator
-    if forward_air <= lower_velocity:
+    h = model["hub_height_above_cg_m"]
+    radius = model["main_rotor_radius_m"]
+    tail = model["tail_rotor_radius_m"]
+    miss = hypot(model["hub_distance_aft_m"] - h * u / d, h * v / d)
+    overlap = radius + tail - miss
+    if overlap <= 0.0:
         return 0.0
-    if forward_air >= upper_velocity:
-        return 1.5
-
-    ratio = forward_air / denominator
-    fraction = (ratio - model["wake_gi"]) / (
-        model["wake_gf"] - model["wake_gi"]
-    )
-    return _finite_result(1.5 * fraction, "wake_factor")
+    reach = min(1.0, radius * d / (h * abs(main_induced_velocity))) if main_induced_velocity else 1.0
+    covered = 1.0 if miss <= radius - tail else overlap / (2.0 * tail)
+    return 1.5 * covered * reach
 
 
 def _trim_lambda(model: Mapping[str, Any], advance_ratio: float) -> float:
@@ -280,25 +276,8 @@ def prepare(parameters: Mapping[str, Any]) -> Mapping[str, Any]:
     )
     if not 0.0 < blockage <= 1.0:
         raise ValueError("fin blockage factor must be in (0, 1]")
-    gi = (
-        model["hub_distance_aft_m"]
-        - model["main_rotor_radius_m"]
-        - tail_radius
-    ) / model["hub_height_above_cg_m"]
-    gf = (
-        model["hub_distance_aft_m"]
-        - model["main_rotor_radius_m"]
-        + tail_radius
-    ) / model["hub_height_above_cg_m"]
-    for key, value in (
-        ("solidity", solidity),
-        ("blockage_factor", blockage),
-        ("wake_gi", gi),
-        ("wake_gf", gf),
-    ):
-        model[key] = _finite_result(value, key)
-    if gf <= gi:
-        raise ValueError("wake ramp requires wake_gf > wake_gi")
+    model["solidity"] = _finite_result(solidity, "solidity")
+    model["blockage_factor"] = _finite_result(blockage, "blockage_factor")
     model["law"] = LAW
     return MappingProxyType(model)
 
@@ -339,7 +318,7 @@ def evaluate(model: Mapping[str, Any], inputs: Mapping[str, Any]) -> dict[str, A
     htr = prepared["hub_height_above_cg_m"]
     wake = _wake_factor(prepared, main_vi, air_velocity)
     w_tail = w_air + ltr * q - wake * main_vi
-    in_plane = hypot(u_air, w_tail)
+    in_plane = hypot(u_air - htr * q, w_tail)
     normal = v_air - ltr * r + htr * p
     for key, value in (
         ("wake_factor", wake),

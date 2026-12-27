@@ -175,8 +175,8 @@ class TailRotorOracle(unittest.TestCase):
     def test_wake_ramp_boundaries_and_signed_reverse_speed(self) -> None:
         model = prepare(dict(ORACLE["parameters"]))
         vi = 4.2
-        gi = model["wake_gi"]
-        gf = model["wake_gf"]
+        gi = (0.91 - 0.775 - 0.13) / 0.08
+        gf = (0.91 - 0.775 + 0.13) / 0.08
         at_lower = evaluate(
             model, _inputs(velocity=(gi * vi, 0.0, 0.0), main_vi=vi)
         )
@@ -197,7 +197,7 @@ class TailRotorOracle(unittest.TestCase):
         self.assertEqual(reverse["wake_factor"], 0.0)
         self.assertEqual(no_downwash["wake_factor"], 0.0)
 
-    def test_body_rates_use_source_hub_offset_signs(self) -> None:
+    def test_body_rates_use_full_hub_velocity(self) -> None:
         parameters = dict(ORACLE["parameters"])
         model = prepare(parameters)
         velocity = (5.0, 0.5, -0.1)
@@ -217,7 +217,7 @@ class TailRotorOracle(unittest.TestCase):
         )
         self.assertAlmostEqual(
             output["in_plane_velocity_m_s"],
-            math.hypot(velocity[0], expected_vertical),
+            math.hypot(velocity[0] - model["hub_height_above_cg_m"] * rates[1], expected_vertical),
             places=14,
         )
         self.assertAlmostEqual(

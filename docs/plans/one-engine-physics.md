@@ -155,6 +155,8 @@ Use one immutable field revision and clock per installation, extending [the envi
 
 ### Group laws by the velocity they use
 
+**ONE-7e / HELI-06d.** The airplane tail plane, helicopter tail rotor and standalone quad rotor use [velocity_at_point](../../app/physics/math3d.gd) for `v + (ω × r)`. The [native helper](../../research/native-kernel/src/nk_math.hpp) serves the airplane and helicopter. The quad's controlled plant keeps its scalar loop and evaluation order. Wake, rotor projection and local force laws stay with each vehicle. [Tail flow checks](../research/helicopter/HELI-06d/README.md).
+
 **ONE-7e-a (delivered).** [Gear](../../research/native-kernel/src/nk_retractable.hpp) and [helicopter airframe](../../research/native-kernel/src/nk_helicopter_aero.hpp) call [squared_speed](../../research/native-kernel/src/nk_math.hpp), which evaluates `(ux*ux + uy*uy) + uz*uz` after each caller assembles local velocity. Each caller keeps its velocity assembly, finite checks, square root and multiplication order. The [cross-family regression](../../research/one-engine/physics_probe.cpp) compares every component with its original float64 bytes.
 
 That order matters. With density 1.225 kg/m³, X area 0.1 m², local velocity (3, 4, 0) m/s, full gear extension, zero rates and zero wake, gear gives `-0x1.d666666666667p-1` N and fuselage gives `-0x1.d666666666668p-1` N. The stock X-Cell fuselage arm is zero, so use an off-axis fixture for moments and isolate fuselage loads from fin loads. The [250-case experiment](../research/one-engine-physics-2026-12-11.md#drag-and-relative-flow) compares forces within tolerance only.

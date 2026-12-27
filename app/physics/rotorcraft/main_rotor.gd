@@ -3,7 +3,7 @@
 extends RefCounted
 
 const M = preload("res://physics/math3d.gd")
-const LAW: String = "openrc-xcell-main-rotor-v1"
+const LAW: String = "openrc-xcell-main-rotor-v2"
 const PARAMETER_KEYS: Array = [
 	"rho_kg_m3", "rotor_radius_m", "blade_chord_m", "rotor_blade_count",
 	"blade_lift_curve_slope_per_rad", "blade_section_cd0", "thrust_coefficient_max",
@@ -179,14 +179,15 @@ static func _evaluate_prepared(model: Dictionary, omega: float, induced_velocity
 	var speed_ratio: float = omega / model.omega_nominal_rad_s
 	var gain_scale: float = speed_ratio * speed_ratio
 	var flapback: float = 2.0 * model.flapback_k_mu * (4.0 * collective_75 / 3.0 - lambda0)
-	# Paper defines nonnegative total mu but adds sign(mu) for backward flight.
-	# sign(mu_x) is the explicit inferred backward-flight convention.
-	var axial_flap: float = model.flapback_k_mu * 16.0 * mu2 \
-		/ ((1.0 - 0.5 * mu2) * (8.0 * mu + a_sigma)) * signf(mu_x)
-	var a_rate: float = -body_rates[1] + (-a1 + flapback * mu_x + axial_flap * mu_z \
+	# Rotate the longitudinal response (Gavrilets 25, 27) into FRD. Aft
+	# tilt is +a1, right tilt is +b1, so lateral flapback needs -mu_y.
+	# Cancel one mu against the direction cosine before evaluating at hover.
+	var axial_gain: float = model.flapback_k_mu * 16.0 * mu \
+		/ ((1.0 - 0.5 * mu2) * (8.0 * mu + a_sigma))
+	var flow_gain: float = flapback + axial_gain * mu_z
+	var a_rate: float = -body_rates[1] + (-a1 + flow_gain * mu_x \
 		- model.cyclic_longitudinal_gain_nominal_rad_per_rad * gain_scale * cyclic_forward) / tau
-	# Eqs. 17 and 26 together give PLUS flapback*mu_y (the initial plan had minus).
-	var b_rate: float = -body_rates[0] + (-b1 + flapback * mu_y \
+	var b_rate: float = -body_rates[0] + (-b1 - flow_gain * mu_y \
 		+ model.cyclic_lateral_gain_nominal_rad_per_rad * gain_scale * cyclic_right) / tau
 	if not _finite([ct_ideal, ct, thrust, cq, torque, tau, a_rate, b_rate, fx, fy, fz, mx, my, mz]) or tau <= 0.0:
 		return {"ok": false}

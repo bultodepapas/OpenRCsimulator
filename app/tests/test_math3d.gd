@@ -35,6 +35,16 @@ func _initialize() -> void:
 	_close_v("roll 90: body right -> down", M.q_rotate(M.q_from_euler(0, 0, PI / 2), east), down)
 	_close_v("axis-angle = euler for yaw", M.q_from_axis_angle(down, 0.7), M.q_from_euler(0.7, 0, 0))
 
+	# The new point helper preserves the fixed-wing and quad operations,
+	# including cancellation and signed zero. A changed grouping loses 1 m/s.
+	var rates := M.v3(0, 1.0e16, 1.0e16)
+	var arm := M.v3(-0.91, 1, 1)
+	for base in [M.v3(1, 0, 0), M.v3(-0.0, -0.0, 0.0)]:
+		var point := M.velocity_at_point(base, rates, arm)
+		_check("point velocity bytes", point.to_byte_array() == M.add(base, M.cross(rates, arm)).to_byte_array())
+	_close_v("pitch around raised tail", M.velocity_at_point(M.v3(10, 0, 0), M.v3(0, 3, 0),
+		M.v3(-0.91, 0, -0.08)), M.v3(9.76, 0, 2.73))
+
 	# Properties over a deterministic random sample
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 20261005

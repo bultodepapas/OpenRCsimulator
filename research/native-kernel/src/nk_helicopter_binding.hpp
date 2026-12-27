@@ -69,7 +69,7 @@ inline bool heli_curve_decode(WeatherSnapshotDecoder &dec, const godot::Dictiona
 }
 
 inline bool heli_decode_main(WeatherSnapshotDecoder &dec, const godot::Dictionary &src, HeliMainRotorModel &m) {
-	if (!heli_float_model(dec, src, "openrc-xcell-main-rotor-v1", 22, "main rotor", {"law", "rho_kg_m3",
+	if (!heli_float_model(dec, src, "openrc-xcell-main-rotor-v2", 22, "main rotor", {"law", "rho_kg_m3",
 		"rotor_radius_m", "blade_chord_m", "rotor_blade_count", "blade_lift_curve_slope_per_rad", "blade_section_cd0",
 		"thrust_coefficient_max", "blade_flapping_inertia_kg_m2", "gamma_flybar", "flapback_k_mu", "omega_nominal_rad_s",
 		"cyclic_longitudinal_gain_nominal_rad_per_rad", "cyclic_lateral_gain_nominal_rad_per_rad",
@@ -87,24 +87,23 @@ inline bool heli_decode_main(WeatherSnapshotDecoder &dec, const godot::Dictionar
 }
 
 inline bool heli_decode_tail(WeatherSnapshotDecoder &dec, const godot::Dictionary &src, HeliTailRotorModel &m) {
-	if (!heli_float_model(dec, src, "openrc-xcell-linearized-tail-v1", 20, "tail rotor", {"law", "rho_kg_m3",
+	if (!heli_float_model(dec, src, "openrc-xcell-linearized-tail-v2", 18, "tail rotor", {"law", "rho_kg_m3",
 		"main_rotor_radius_m", "tail_rotor_radius_m", "blade_chord_m", "rotor_blade_count", "blade_lift_curve_slope_per_rad",
 		"blade_section_cd0", "thrust_coefficient_max", "tail_to_main_speed_ratio", "hub_distance_aft_m", "hub_height_above_cg_m",
-		"vertical_fin_area_m2", "trim_collective_rad", "wake_efficiency", "rotation_sense", "solidity", "blockage_factor",
-		"wake_gi", "wake_gf"})) return false;
+		"vertical_fin_area_m2", "trim_collective_rad", "wake_efficiency", "rotation_sense", "solidity", "blockage_factor"})) return false;
 #define H_TAIL(FIELD) {#FIELD, &m.FIELD}
 	if (!heli_decode_fields(dec, src, {H_TAIL(rho_kg_m3), H_TAIL(tail_rotor_radius_m), H_TAIL(blade_lift_curve_slope_per_rad),
 		H_TAIL(blade_section_cd0), H_TAIL(thrust_coefficient_max), H_TAIL(tail_to_main_speed_ratio), H_TAIL(hub_distance_aft_m),
 		H_TAIL(hub_height_above_cg_m), H_TAIL(trim_collective_rad), H_TAIL(wake_efficiency), H_TAIL(rotation_sense),
-		H_TAIL(solidity), H_TAIL(blockage_factor), H_TAIL(wake_gi), H_TAIL(wake_gf)})) return false;
+		H_TAIL(solidity), H_TAIL(blockage_factor), H_TAIL(main_rotor_radius_m)})) return false;
 #undef H_TAIL
 	return (m.rho_kg_m3 > 0.0 && m.tail_rotor_radius_m > 0.0 && m.blade_lift_curve_slope_per_rad > 0.0 &&
 		m.blade_section_cd0 >= 0.0 && m.thrust_coefficient_max > 0.0 && m.tail_to_main_speed_ratio > 0.0 &&
 		m.hub_distance_aft_m > 0.0 && m.hub_height_above_cg_m > 0.0 && m.trim_collective_rad > 0.0 &&
 		m.trim_collective_rad <= kPi / 2.0 && m.wake_efficiency > 0.0 && m.wake_efficiency <= 1.0 &&
 		absf(m.rotation_sense) == 1.0 && m.solidity > 0.0 && m.solidity < 1.0 && m.blockage_factor > 0.0 &&
-		m.blockage_factor <= 1.0 && m.wake_gf > m.wake_gi && static_cast<double>(src["rotor_blade_count"]) == 2.0 &&
-		static_cast<double>(src["main_rotor_radius_m"]) > 0.0 && static_cast<double>(src["blade_chord_m"]) > 0.0 &&
+		m.blockage_factor <= 1.0 && static_cast<double>(src["rotor_blade_count"]) == 2.0 &&
+		m.main_rotor_radius_m > 0.0 && static_cast<double>(src["blade_chord_m"]) > 0.0 &&
 		static_cast<double>(src["vertical_fin_area_m2"]) >= 0.0) || dec.fail("invalid tail rotor parameters");
 }
 

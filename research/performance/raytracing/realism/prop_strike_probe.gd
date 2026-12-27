@@ -48,12 +48,16 @@ class Strike extends "res://main.gd":
 			elif state == "reset":
 				Break.restore(records)
 			blur.update(6000.0 if state in ["blur", "strike"] else 0.0)
+			var check_due: int = _ray_tracing._engine_check_due_ms
 			for sample in ["first", "settled"]:
 				# This coroutine resumes after drawing. Sample the very next draw before waiting for a build.
 				await RenderingServer.frame_post_draw
 				if sample == "settled":
-					for draw in 120:
-						if not _ray_tracing.engine_builds_pending() and _ray_tracing.cues_settled():
+					# The aircraft sample is refreshed on the slow health check. Field cues
+					# alone say nothing about whether the aircraft has confirmed again.
+					for draw in 180:
+						if _ray_tracing._engine_check_due_ms != check_due \
+								and _ray_tracing.owns_aircraft() and not _ray_tracing.engine_builds_pending() and _ray_tracing.cues_settled():
 							break
 						await RenderingServer.frame_post_draw
 				var status := _ray_tracing_status()
@@ -67,10 +71,13 @@ class Strike extends "res://main.gd":
 					matched = owners.map(func(x: String) -> String: return "integrated" if x == "raster" else x) == expected
 				var key: String = state + "_" + sample
 				var png := out.get_base_dir().path_join(key + ".png")
-				if not (matched and status.get("engine_owns_casters") and status.get("owns_aircraft")) \
-						or session.sim.tick != 0 or FileAccess.file_exists(png) or get_viewport().get_texture().get_image().save_png(png) != OK:
+				var saved := not FileAccess.file_exists(png) and get_viewport().get_texture().get_image().save_png(png) == OK
+				var confirmed: bool = status.get("owns_aircraft", false)
+				var settled: bool = confirmed and _ray_tracing._engine_check_due_ms != check_due
+				if not (saved and matched and status.get("engine_owns_casters") and (sample == "first" or settled)) or session.sim.tick != 0:
 					report.ok = false
-				report.frames[key] = {"blades": owners[0], "stubs": owners[1], "sha256": FileAccess.get_sha256(png)}
+				report.frames[key] = {"blades": owners[0], "stubs": owners[1], "sha256": FileAccess.get_sha256(png) if saved else "",
+					"confirmed": confirmed, "ownership": status.engine_ownership, "tick": session.sim.tick}
 		var file := FileAccess.open(out, FileAccess.WRITE)
 		if file:
 			file.store_string(JSON.stringify(report, "  ") + "\n")

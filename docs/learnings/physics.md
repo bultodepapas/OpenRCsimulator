@@ -94,6 +94,8 @@ A wash centroid or matching outline does not determine distributed tail loads. I
 
 Rotorcraft source laws need the same independent checks: printed inflow tables had endpoint and crossflow-join issues, and a flap-rate transcription passed zero-rate cases despite wrong units. Test one-sided values in every parameter and isolate terms with dimensional known answers before trusting a complete oracle. Ground-effect activation also needs wake geometry, not only signed body-axis thrust. [HELI-04](../research/helicopter/HELI-04/README.md), [HELI-05](../research/helicopter/HELI-05/README.md).
 
+When a wake angle divides by through-flow, test both a fixed forward speed and a path that keeps the receiver under the wake center while all speeds vanish. A bounded angle or coverage factor can still leave a force jump. Compare the induced velocity increment and each receiver's moment across the crossing. [HELI-06d](../research/helicopter/HELI-06d/README.md#tail-hub-and-wake).
+
 ## Propulsion, environment, and mass
 
 ### Preserve power and measurement boundaries

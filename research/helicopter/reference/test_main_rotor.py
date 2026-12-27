@@ -158,16 +158,12 @@ class MainRotorOracle(unittest.TestCase):
         lateral = evaluate(
             self.model, _inputs(vi=vi, velocity=velocity, theta=theta)
         )
-        tip_speed = 167.0 * self.model["rotor_radius_m"]
-        lam = vi / tip_speed
-        mu_y = velocity[1] / tip_speed
-        d_a_d_mu_x = 2.0 * self.model["flapback_k_mu"] * (
-            4.0 * theta / 3.0 - lam
+        # A quarter turn of the wind rotates aft tilt into left tilt.
+        along = evaluate(
+            self.model, _inputs(vi=vi, velocity=(8.0, 0.0, -0.25), theta=theta)
         )
-        # With u=0, the Eq. 27 derivative is zero; Eq. 26 substitution leaves
-        # the positive d_a/d_mu_x * mu_y term in dot(b1).
-        tau = 16.0 / (self.model["gamma_flybar"] * 167.0)
-        expected_b_rate = d_a_d_mu_x * mu_y / tau
+        expected_b_rate = -along["flap_rate_a1_rad_s"]
+        self.assertLess(expected_b_rate, 0.0)
         self.assertAlmostEqual(
             lateral["flap_rate_a1_rad_s"], 0.0, places=14
         )

@@ -321,12 +321,8 @@ inline R tail_plane_speed(const R *s, const Air &air, const AeroModel &m, const 
 	const R arm0 = -(tail.position[0] - m.cg[0]);
 	const R arm1 = tail.position[1] - m.cg[1];
 	const R arm2 = -(tail.position[2] - m.cg[2]);
-	const R p = s[10], q = s[11], r = s[12];
-	const R c0 = q * arm2 - r * arm1;
-	const R c2 = p * arm1 - q * arm0;
-	const R f0 = air.v[0] + c0;
-	const R f2 = air.v[2] + c2;
-	return sqrt_(f0 * f0 + f2 * f2);
+	const auto flow = velocity_at_point(air.v, s + 10, {arm0, arm1, arm2});
+	return sqrt_(flow[0] * flow[0] + flow[2] * flow[2]);
 }
 
 struct WingFlow {

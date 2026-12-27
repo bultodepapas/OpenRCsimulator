@@ -15,7 +15,7 @@ from typing import Any
 
 HERE = Path(__file__).resolve().parent
 ORACLE_PATH = HERE / "main_rotor_oracle.json"
-FORMAT = "openrc-main-rotor-oracle-v1"
+FORMAT = "openrc-main-rotor-oracle-v2"
 
 PARAMETERS: dict[str, Any] = {
     "rho_kg_m3": 1.225,
@@ -290,27 +290,28 @@ def independent_expected(inputs: dict[str, Any]) -> dict[str, Any]:
     moment = tuple(arm[i] + spring[i] + reaction[i] for i in range(3))
 
     gradient_x = 2.0 * p["flapback_k_mu"] * (4.0 * theta / 3.0 - lam)
-    sign_forward = (velocity[0] > 0.0) - (velocity[0] < 0.0)
     gradient_z = (
         p["flapback_k_mu"]
         * 16.0
         * mu**2
         / (factor * (8.0 * mu + p["blade_lift_curve_slope_per_rad"] * sigma))
-        * sign_forward
     )
+    # Construct the scalar tilt in wind axes, then rotate by the actual
+    # flow azimuth. The production law cancels the direction denominator.
+    tilt = gradient_x * mu + gradient_z * muz
+    azimuth = math.atan2(muy, mux)
     tau = 16.0 / (p["gamma_flybar"] * omega)
     gain_factor = (omega / p["omega_nominal_rad_s"]) ** 2
     rate_a = -rates[1] + (
         -a1
-        + gradient_x * mux
-        + gradient_z * muz
+        + tilt * math.cos(azimuth)
         - p["cyclic_longitudinal_gain_nominal_rad_per_rad"]
         * gain_factor
         * inputs["cyclic_forward_rad"]
     ) / tau
     rate_b = -rates[0] + (
         -b1
-        + gradient_x * muy
+        - tilt * math.sin(azimuth)
         + p["cyclic_lateral_gain_nominal_rad_per_rad"]
         * gain_factor
         * inputs["cyclic_right_rad"]

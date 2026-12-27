@@ -272,6 +272,10 @@ foreach ($Target in $targets) {
     }
     Write-Host "exit=$status log=$Log"
     if ($status -ne 0) { exit $status }
+    if ($Target -eq 'editor' -and ($env:RT_REALISM -eq '1' -or
+            ($options -contains 'vulkan=yes' -and $options -contains 'module_openrc_fireflies_enabled=no'))) {
+        Add-Content -LiteralPath $Log -Encoding ascii -Value "editor_sha256=$(Get-EngineHash $exe)"
+    }
     if ($Pair) {
         # --index includes the new files from the patches in the same source check.
         Invoke-Checked -Exe 'git' -Arguments @('-C', $Src, 'diff', '--quiet', '--')

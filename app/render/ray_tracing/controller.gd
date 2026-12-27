@@ -1132,6 +1132,8 @@ func _recheck_engine_scene() -> void:
 			_engine_scene.refresh(_static_nodes, _static_batches)
 			if _sample_generation != _engine_scene.sample_generation:
 				_take_aircraft_sample()
+			elif _engine_scene.aircraft_visibility_changed:
+				_take_aircraft_sample(true)
 		return
 	_check_batches(status)
 	var verdict: String = EngineScene.verdict(status)
@@ -2001,14 +2003,18 @@ func _restart_engine_scene(why: String) -> bool:
 
 
 ## Retake the largest visible casters after the first marks and when the slow check finds changed parts.
-func _take_aircraft_sample() -> void:
+func _take_aircraft_sample(visibility_only := false) -> void:
+	var visible: Array = _engine_scene.aircraft_sample(TRACED_SAMPLE)
+	# Blurring a small propeller must not bring back the projected cue over a traced airframe.
+	if visibility_only and visible == _aircraft_sample.map(func(ref: WeakRef) -> Object: return ref.get_ref()):
+		return
 	_sample_generation = _engine_scene.sample_generation
 	_aircraft_sample.clear()
 	_shell_sample.clear()
 	_aircraft_cursor = 0
 	_aircraft_streak = 0
 	_aircraft_traced = false
-	for node: MeshInstance3D in _engine_scene.aircraft_sample(TRACED_SAMPLE):
+	for node: MeshInstance3D in visible:
 		_aircraft_sample.append(weakref(node))
 	_shell_sample = _engine_scene.shell_sample(TRACED_SAMPLE)
 

@@ -3,7 +3,7 @@
 extends RefCounted
 
 const M = preload("res://physics/math3d.gd")
-const LAW: String = "openrc-xcell-linearized-tail-v1"
+const LAW: String = "openrc-xcell-linearized-tail-v2"
 const LOW_RPM_BLEND_MU: float = 0.15
 const PARAMETER_KEYS: Array = [
 	"rho_kg_m3", "main_rotor_radius_m", "tail_rotor_radius_m", "blade_chord_m", "rotor_blade_count",
@@ -11,7 +11,7 @@ const PARAMETER_KEYS: Array = [
 	"hub_distance_aft_m", "hub_height_above_cg_m", "vertical_fin_area_m2", "trim_collective_rad",
 	"wake_efficiency", "rotation_sense",
 ]
-const PREPARED_KEYS: Array = PARAMETER_KEYS + ["law", "solidity", "blockage_factor", "wake_gi", "wake_gf"]
+const PREPARED_KEYS: Array = PARAMETER_KEYS + ["law", "solidity", "blockage_factor"]
 
 
 static func prepare(parameters: Dictionary) -> Dictionary:
@@ -32,10 +32,8 @@ static func prepare(parameters: Dictionary) -> Dictionary:
 		return {"ok": false}
 	model.solidity = 2.0 * model.blade_chord_m / (PI * model.tail_rotor_radius_m)
 	model.blockage_factor = 1.0 - 0.75 * model.vertical_fin_area_m2 / (PI * model.tail_rotor_radius_m * model.tail_rotor_radius_m)
-	model.wake_gi = (model.hub_distance_aft_m - model.main_rotor_radius_m - model.tail_rotor_radius_m) / model.hub_height_above_cg_m
-	model.wake_gf = (model.hub_distance_aft_m - model.main_rotor_radius_m + model.tail_rotor_radius_m) / model.hub_height_above_cg_m
 	if model.solidity <= 0.0 or model.solidity >= 1.0 or model.blockage_factor <= 0.0 \
-		or model.blockage_factor > 1.0 or model.wake_gf <= model.wake_gi:
+		or model.blockage_factor > 1.0:
 		return {"ok": false}
 	for value: Variant in model.values():
 		if typeof(value) != TYPE_STRING and not is_finite(value):
@@ -44,8 +42,28 @@ static func prepare(parameters: Dictionary) -> Dictionary:
 	return {"ok": true, "model": model}
 
 
-# Wake/velocity expressions are literal source geometry, not a general inverted
-# wake model. Relative air velocity is evaluated at CG; source omits -h*q in u.
+# HELI-06d. Extend the empirical ingress ramp to both edges of a finite
+# footprint. h is the source's effective offset, not the hub separation.
+# Scale distances by through-flow d to avoid a singular skew angle at d=0.
+static func _wake_factor(model: Dictionary, vi: float, air: PackedFloat64Array) -> float:
+	var d := vi - air[2]
+	if d <= 0.0:
+		return 0.0
+	var h: float = model.hub_height_above_cg_m
+	var radius: float = model.main_rotor_radius_m
+	var tail_radius: float = model.tail_rotor_radius_m
+	var dx: float = model.hub_distance_aft_m * d - h * air[0]
+	var dy := h * air[1]
+	var distance := sqrt(dx * dx + dy * dy)
+	var overlap := (radius + tail_radius) * d - distance
+	if overlap <= 0.0:
+		return 0.0
+	# Estimate the fraction of h reached in one radius of induced travel.
+	# This also fades the increment if u, v and d approach zero together.
+	var reach := minf(1.0, (radius * d) / (h * absf(vi))) if vi != 0.0 else 1.0
+	return 1.5 * minf(1.0, overlap / (2.0 * tail_radius * d)) * reach
+
+
 static func evaluate(model: Dictionary, omega_main: float, main_vi: float,
 		cg_air_velocity: PackedFloat64Array, body_rates: PackedFloat64Array,
 		collective: float, diagnostics: bool = true,
@@ -86,16 +104,12 @@ static func _evaluate_prepared(model: Dictionary, omega_main: float, main_vi: fl
 		or not _finite([omega_main, main_vi, collective, main_nominal_omega_rad_s]) \
 		or omega_main < 0.0 or main_nominal_omega_rad_s < 0.0 or absf(collective) > PI / 2.0:
 		return {"ok": false}
-	var u: float = cg_air_velocity[0]
-	var v: float = cg_air_velocity[1]
-	var w: float = cg_air_velocity[2]
-	var wake: float = 0.0
-	if main_vi > w:
-		var tangent: float = u / (main_vi - w)
-		wake = 1.5 * clampf((tangent - model.wake_gi) / (model.wake_gf - model.wake_gi), 0.0, 1.0)
-	var w_tail: float = w + model.hub_distance_aft_m * body_rates[1] - wake * main_vi
-	var normal: float = v - model.hub_distance_aft_m * body_rates[2] + model.hub_height_above_cg_m * body_rates[0]
-	var in_plane: float = sqrt(u * u + w_tail * w_tail)
+	var wake := _wake_factor(model, main_vi, cg_air_velocity)
+	var hub := M.velocity_at_point(cg_air_velocity, body_rates,
+		M.v3(-model.hub_distance_aft_m, 0.0, -model.hub_height_above_cg_m))
+	var w_tail: float = hub[2] - wake * main_vi
+	var normal: float = hub[1]
+	var in_plane: float = sqrt(hub[0] * hub[0] + w_tail * w_tail)
 	var omega: float = model.tail_to_main_speed_ratio * omega_main
 	var tip: float = omega * model.tail_rotor_radius_m
 	if not _finite([wake, normal, in_plane, omega, tip]):
@@ -330,7 +344,7 @@ static func _prepared(model: Dictionary) -> bool:
 		and model.blade_section_cd0 >= 0.0 and model.vertical_fin_area_m2 >= 0.0 \
 		and model.blade_lift_curve_slope_per_rad > 0.0 and model.thrust_coefficient_max > 0.0 \
 		and model.solidity > 0.0 and model.solidity < 1.0 and model.blockage_factor > 0.0 and model.blockage_factor <= 1.0 \
-		and model.wake_efficiency > 0.0 and model.wake_efficiency <= 1.0 and model.wake_gf > model.wake_gi \
+		and model.wake_efficiency > 0.0 and model.wake_efficiency <= 1.0 \
 		and model.trim_collective_rad > 0.0 and model.trim_collective_rad <= PI / 2.0 \
 		and model.rotor_blade_count == 2.0 and absf(model.rotation_sense) == 1.0
 

@@ -1,8 +1,8 @@
-"""Standalone, source-faithful X-Cell main-rotor load reference.
+"""Standalone X-Cell main-rotor load reference.
 
 This is a pure numerical kernel for an azimuth-averaged, no-twist rotor. It
 implements the Gavrilets–Mettler–Feron thrust, profile/power torque and
-first-order lumped flapping equations, with an explicitly chosen geometric
+first-order flapping with a wind-axis projection and a geometric
 thrust-normal extension for finite tip-path-plane angles. It is a research
 reference, not a qualified helicopter model.
 
@@ -323,19 +323,14 @@ def _evaluate_resolved_inflow(
         for index in range(3)
     )
 
-    # Source Eqs. 17–18. Eq. 26 gives db1/dmuv=-da1/dmux, so the
-    # substituted lateral-flow term in dot(b1) has a plus sign. Eq. 27 uses
-    # total in-plane mu; sign(u) is an explicit backward-flow interpretation.
-    d_a1_d_mu_x = 2.0 * model["flapback_k_mu"] * (4.0 * theta0 / 3.0 - lambda0)
-    sign_u = 1.0 if hub_velocity[0] > 0.0 else (-1.0 if hub_velocity[0] < 0.0 else 0.0)
-    d_a1_d_mu_z = (
-        model["flapback_k_mu"]
-        * 16.0
-        * mu
-        * mu
-        / (denominator_factor * (8.0 * mu + lift_slope * sigma))
-        * sign_u
+    # Rotate the signed longitudinal response into aft/right tilt axes.
+    # The lateral sign follows the force convention, not a literal double
+    # negative from Eqs. 17 and 26. See HELI-06d.
+    flapback = 2.0 * model["flapback_k_mu"] * (4.0 * theta0 / 3.0 - lambda0)
+    axial_gain = 16.0 * model["flapback_k_mu"] * mu / (
+        denominator_factor * (8.0 * mu + lift_slope * sigma)
     )
+    wind_gain = flapback + axial_gain * mu_z
     tau = 16.0 / (model["gamma_flybar"] * omega)
     gain_scale = (omega / model["omega_nominal_rad_s"]) ** 2
     gain_lon = model["cyclic_longitudinal_gain_nominal_rad_per_rad"] * gain_scale
@@ -347,8 +342,7 @@ def _evaluate_resolved_inflow(
         -body_rates[1]
         + (
             -a1
-            + d_a1_d_mu_x * mu_x
-            + d_a1_d_mu_z * mu_z
+            + wind_gain * mu_x
             + gain_lon * delta_lon_paper
         ) / tau
     )
@@ -356,7 +350,7 @@ def _evaluate_resolved_inflow(
         -body_rates[0]
         + (
             -b1
-            + d_a1_d_mu_x * mu_y
+            - wind_gain * mu_y
             + gain_lat * cyclic_right
         ) / tau
     )

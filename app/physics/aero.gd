@@ -65,7 +65,7 @@ static func _smoothstep(x: float) -> float:
 
 
 static func _tail_plane_speed(s: PackedFloat64Array, air: Dictionary, model: Dictionary, tail: Dictionary) -> float:
-	var flow := M.add(air.v_air, M.cross(s.slice(RB.RATE, RB.RATE+3), _arm(tail.position, model.cg_le)))
+	var flow := M.velocity_at_point(air.v_air, s.slice(RB.RATE, RB.RATE+3), _arm(tail.position, model.cg_le))
 	return sqrt(flow[0]*flow[0] + flow[2]*flow[2])
 
 
