@@ -8,6 +8,7 @@ const Preferences := preload("res://app_state/preferences.gd")
 const VehiclePreview := preload("res://ui/home_vehicle_preview.gd")
 const PreviewResources := preload("res://ui/home_preview_resources.gd")
 const SkinQuality := preload("res://render/skin_quality.gd")
+const VehiclePaint := preload("res://render/vehicle_paint.gd")
 const AirshipCatalog := preload("res://vehicles/airship/airship_catalog.gd")
 const GroundCatalog := preload("res://vehicles/ground/vehicle_catalog.gd")
 const PREFS := "user://test_home_vehicle_roster.cfg"
@@ -133,9 +134,44 @@ func _check_glider_paints() -> void:
 			var bounds := HomeBounds.of(red.root)
 			check("light halos don't change the trainer's framing or ground contact",
 				absf(bounds.size.x - 1.8) < 0.01 and absf(bounds.position.y + 0.085) < 0.001, str(bounds))
+			_check_trainer_repaints(red.root, wing, tier)
+			check("the second trainer stays on the factory finish",
+				other.get_active_material(0) == original and original.albedo_texture == null)
 		if not solar.is_empty(): solar.root.free()
 		if not red.is_empty(): red.root.free()
 	SkinQuality.mode = saved
+
+
+func _check_trainer_repaints(root_node: Node3D, wing: MeshInstance3D, tier: String) -> void:
+	var id := Roster.Glider.ID
+	var blade := root_node.find_child("aileron_left", true, false) as MeshInstance3D
+	var glass := root_node.find_child("Cockpit", true, false) as MeshInstance3D
+	for paint: String in ["red_squadron", "violet_fracture", "golden_tide", "monarch", "alpenglow", ""]:
+		var context := paint + "/" + tier
+		check("Home repaints " + context, VehiclePaint.repaint_parked(root_node, id, paint)
+			and root_node.get_meta("vehicle_paint") == paint and not root_node.has_meta("vehicle_paint_fallbacks"))
+		var material := wing.get_active_material(0) as StandardMaterial3D
+		var aileron := blade.get_active_material(0) as StandardMaterial3D
+		var canopy := glass.get_active_material(0) as StandardMaterial3D
+		check("moving blade matches wing and canopy stays smoked " + context,
+			aileron.albedo_texture == material.albedo_texture and canopy.albedo_texture == null
+			and canopy.vertex_color_use_as_albedo and canopy.clearcoat_enabled)
+		check("only bare alloy keeps a metal mask " + context,
+			(material.metallic_texture != null) == (paint == "red_squadron"))
+		check("surface maps follow quality " + context, material.normal_enabled == (tier != "low")
+			and (material.roughness_texture != null) == (tier != "low"))
+		var predicted := VehiclePaint.resource_paths(id, paint)
+		for texture: Texture2D in [material.albedo_texture, material.normal_texture,
+				material.roughness_texture, material.metallic_texture]:
+			if texture != null:
+				check("Home predicts installed map " + context, texture.resource_path in predicted)
+				predicted.erase(texture.resource_path)
+		check("no stale maps " + context, predicted.is_empty())
+		if paint.is_empty():
+			check("restore Solar 18", material.vertex_color_use_as_albedo and material.albedo_texture == null)
+		else:
+			check("atlas resolution " + context, not material.vertex_color_use_as_albedo
+				and material.albedo_texture != null and material.albedo_texture.get_width() == (4096 if tier == "high" else 2048))
 
 
 class HomeBounds:

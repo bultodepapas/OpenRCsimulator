@@ -7656,6 +7656,74 @@
 							"clearcoat": 0.32
 						}
 					}
+				},
+				{
+					"id": "red_squadron",
+					"label": "Red Squadron 24",
+					"materials": {
+						"Satin": {
+							"vertex_color_use_as_albedo": false,
+							"albedo_texture": "res://assets/vehicle-paints/glider-trainer/red_squadron.jpg",
+							"high_albedo_texture": "res://assets/vehicle-paints/glider-trainer/red_squadron_high.jpg",
+							"clearcoat": 0.09,
+							"roughness_texture": "res://assets/vehicle-paints/glider-trainer/red_squadron_roughness.png",
+							"normal_texture": "res://assets/vehicle-paints/glider-trainer/red_squadron_normal.png",
+							"normal_scale": 0.69,
+							"metallic_texture": "res://assets/vehicle-paints/glider-trainer/red_squadron_metal.png",
+							"metallic": 1.0
+						}
+					}
+				},
+				{
+					"id": "violet_fracture",
+					"label": "Violet Fracture",
+					"materials": {
+						"Satin": {
+							"vertex_color_use_as_albedo": false,
+							"albedo_texture": "res://assets/vehicle-paints/glider-trainer/violet_fracture.jpg",
+							"high_albedo_texture": "res://assets/vehicle-paints/glider-trainer/violet_fracture_high.jpg",
+							"clearcoat": 0.29,
+							"roughness_texture": "res://assets/vehicle-paints/glider-trainer/violet_fracture_roughness.png",
+							"normal_texture": "res://assets/vehicle-paints/glider-trainer/violet_fracture_normal.png",
+							"normal_scale": 0.69
+						}
+					}
+				},
+				{
+					"id": "golden_tide",
+					"label": "Golden Tide",
+					"materials": {
+						"Satin": {
+							"vertex_color_use_as_albedo": false,
+							"albedo_texture": "res://assets/vehicle-paints/glider-trainer/golden_tide.jpg",
+							"high_albedo_texture": "res://assets/vehicle-paints/glider-trainer/golden_tide_high.jpg",
+							"clearcoat": 0.38
+						}
+					}
+				},
+				{
+					"id": "monarch",
+					"label": "Monarch",
+					"materials": {
+						"Satin": {
+							"vertex_color_use_as_albedo": false,
+							"albedo_texture": "res://assets/vehicle-paints/glider-trainer/monarch.jpg",
+							"high_albedo_texture": "res://assets/vehicle-paints/glider-trainer/monarch_high.jpg",
+							"clearcoat": 0.19
+						}
+					}
+				},
+				{
+					"id": "alpenglow",
+					"label": "Alpenglow",
+					"materials": {
+						"Satin": {
+							"vertex_color_use_as_albedo": false,
+							"albedo_texture": "res://assets/vehicle-paints/glider-trainer/alpenglow.jpg",
+							"high_albedo_texture": "res://assets/vehicle-paints/glider-trainer/alpenglow_high.jpg",
+							"clearcoat": 0.33
+						}
+					}
 				}
 			]
 		}
@@ -7711,6 +7779,8 @@
 		"res://assets/vehicle-paints/avanti-s-a200/marqueteria_real_fin_roughness.jpg": 0.0863,
 		"res://assets/vehicle-paints/hx-700/prisma_ionico_main_roughness.png": 0.19918073267718545,
 		"res://assets/vehicle-paints/hx-700/prisma_ionico_tail_roughness.png": 0.19940033956290848,
-		"res://assets/vehicle-paints/glider-trainer/film_roughness.png": 0.31296000013164443
+		"res://assets/vehicle-paints/glider-trainer/film_roughness.png": 0.31296000013164443,
+		"res://assets/vehicle-paints/glider-trainer/red_squadron_roughness.png": 0.36495126462450217,
+		"res://assets/vehicle-paints/glider-trainer/violet_fracture_roughness.png": 0.31811973627875834
 	}
 }

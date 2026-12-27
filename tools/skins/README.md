@@ -67,6 +67,16 @@ Add `--vehicle=<id>` to limit the fleet pass. For one appearance, replace `--fle
 
 The default `--env=sky` reflects the sky as the game does. Compare it with `--env=flight` (constant ambient, reflections off) to see a finish without reflections. Keep `--aircraft-detail=low|balanced|full` fixed. Test Follow scene with `--skin-quality=scene` and `OPENRC_SCENE_DETAIL=low`. For timed poses, use the [blimp preview](airship_paint_preview.gd). For lighting, use [matched sun angles](../../docs/tools/graphics.md#stock-finish-comparison).
 
+## Independent glider review
+
+Use this review loop for the [Soaring Trainer](../../assets/aircraft/glider-trainer/README.md#paint-and-navigation-lights).
+
+1. Give an independent reviewer the reference finishes, a short description of each design and the first renders. Ask for a critical visual audit before explaining your own assessment. A review agent can do this when available. The reviewer should open the images, name the affected skin, angle and part, describe what is distracting or missing, and rank actionable changes.
+2. Run the studio command above with `--fleet --vehicle=glider_trainer --views=front34,right,left,top,below,rear34`. Compare the same pose at High, Medium and Low. Repeat with `--env=flight` and a fresh output directory. Include close views of the pod, tail and servo covers, plus a flight capture with the controls off neutral.
+3. Ask whether each design is recognizable at a distance, distinguishes top from bottom and rewards a closer look. Check for empty areas, repetitive texture competing with markings, mirrored numbers, distorted spots, metal spilling into paint, and symbols clipped by moving parts. Recheck repeats and fine lines in motion.
+4. Fix the source, regenerate and reimport. Give the reviewer the same angles again. Keep before and after captures in task evidence. Record any unresolved findings and distinguish rendered stills from motion checks.
+5. Run the [Home roster test](../../app/tests/test_home_vehicle_roster.gd), stock inventory and paint tests. Switch skins in Home, fly and return with the selected paint. Review the generated texture hashes with the [stock audit](#stock-source-inventory).
+
 ## Avanti REVOC release check
 
 Run the following command with the pinned visual environment.

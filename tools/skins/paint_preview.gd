@@ -28,6 +28,7 @@ var _environment: Environment
 
 
 func _init() -> void:
+	preload("res://render/shader_clock.gd").register()
 	_viewport = SubViewport.new()
 	_viewport.size = Vector2i(1600, 1000)
 	_viewport.msaa_3d = Viewport.MSAA_4X
@@ -82,16 +83,9 @@ func _build(vehicle: String, skin: String) -> Dictionary:
 	return Home._build_model(vehicle, skin)
 
 
-func _bounds(node: Node) -> AABB:
-	var result := AABB()
-	var first := true
-	for mesh: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
-		if not mesh.is_visible_in_tree():
-			continue
-		var box := mesh.global_transform * mesh.get_aabb()
-		result = box if first else result.merge(box)
-		first = false
-	return result
+func _bounds(node: Node3D) -> AABB:
+	# Use Home's physical lamp bounds so shader-sized halos cannot shrink the preview.
+	return node.global_transform * preload("res://ui/home_presentation.gd").mesh_bounds(node, node)
 
 
 func _run() -> void:

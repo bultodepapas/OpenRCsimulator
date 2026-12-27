@@ -75,21 +75,27 @@ def paint(part, points, normals):
     return rgb, height
 
 
-def bake():
-    groups = {
-        "wing": [prefix + side for prefix in ("Inner_", "Outer_", "Tip_", "aileron_")
-                 for side in ("left", "right")],
-        "tail": ["Stabilizer", "Elevator_left", "Elevator_right"],
-        "fin": ["Fin", "Rudder"],
-        "core": ["Pod_and_boom", "Wing_saddle", "Belly_runner"],
-    }
+GROUPS = {
+    "wing": [prefix + side for prefix in ("Inner_", "Outer_", "Tip_", "aileron_")
+             for side in ("left", "right")],
+    "tail": ["Stabilizer", "Elevator_left", "Elevator_right"],
+    "fin": ["Fin", "Rudder"],
+    "core": ["Pod_and_boom", "Wing_saddle", "Belly_runner"],
+}
+
+
+def check_model():
     doc, _ = read_glb(MODEL)
     nodes = {node["name"] for node in doc["nodes"] if "mesh" in node}
-    assert nodes == {name for group in groups.values() for name in group} | {"Cockpit"}
+    assert nodes == {name for group in GROUPS.values() for name in group} | {"Cockpit"}
+
+
+def bake():
+    check_model()
     rgb = np.full((SIZE, SIZE, 3), RED, dtype=np.float32)
     relief = np.zeros((SIZE, SIZE, 1), dtype=np.float32)
     covered = np.zeros((SIZE, SIZE), dtype=bool)
-    for part, names in groups.items():
+    for part, names in GROUPS.items():
         pos, normal, materials, mask = bake_scene(MODEL, ["Satin"], (SIZE, SIZE), mesh_nodes=names)
         assert mask.any(), part
         rgb[mask], relief[mask, 0] = paint(part, pos[mask], normal[mask])
