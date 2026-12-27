@@ -53,6 +53,19 @@ func _run() -> void:
 			check(scene.flight.sim.paused and scene.flight.stage_backend_status().requested == "native"
 				and scene.bindings.size() == 4 and scene.lesson == Glider.Lesson.GLIDE, "paused native request")
 			print("Home glider stage ", scene.flight.stage_backend_status())
+			await ui.tap(KEY_5 if staged else KEY_4)
+			check(scene.tow != null and scene.tow.pair.breeze == staged and scene.tow.pair.sim.paused, "paused airborne tow")
+			if scene.tow != null:
+				await ui.tap(KEY_SPACE)
+				await physics_frame
+				await ui.tap(KEY_J)
+				await physics_frame
+				await physics_frame
+				check(not scene.tow.pair.attached() and scene.flight.sim.tick == 0, "release keeps solo frozen")
+				root.focus_exited.emit()
+				check(scene.tow.pair.sim.paused, "focus pauses both actors")
+				await ui.tap(KEY_4)
+				check(scene.tow == null and scene.flight.sim.paused, "return to the paused solo lesson")
 			await ui.tap(KEY_2)
 			await ui.tap(KEY_SPACE)
 			check(scene.release_state == Glider.Release.COUNTDOWN, "held throw countdown")

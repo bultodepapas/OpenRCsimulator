@@ -15102,6 +15102,72 @@ msgstr "自動記録"
 msgid "L   Log"
 msgstr "L   記録"
 
+msgid "4   AI tow       5   Tow in wind"
+msgstr "4   AI 曳航       5   風ありの曳航"
+
+msgid "Stop solo logging before switching to tow."
+msgstr "曳航に切り替える前に単独飛行の記録を停止してください。"
+
+msgid "Start the log before launch."
+msgstr "発航前に記録を開始してください。"
+
+msgid "ON TOW"
+msgstr "曳航中"
+
+msgid "RELEASED"
+msgstr "離脱済み"
+
+msgid "SAFETY RELEASE"
+msgstr "安全離脱"
+
+msgid "TIME LIMIT RELEASE"
+msgstr "時間切れで離脱"
+
+msgid "END · SEPARATION LIMIT"
+msgstr "終了 · 最小間隔"
+
+msgid "END · HEIGHT LIMIT"
+msgstr "終了 · 最低高度"
+
+msgid "AI TOW / EXPERIMENTAL"
+msgstr "AI 曳航 / 試験版"
+
+msgid "%s    ·    %.0f m line    ·    %.1f N"
+msgstr "%s    ·    曳航索 %.0f m    ·    %.1f N"
+
+msgid "SLACK"
+msgstr "たるみ"
+
+msgid "Climb together    ·    Follow the tug"
+msgstr "一緒に上昇    ·    曳航機に追従"
+
+msgid "Turning left in %d s"
+msgstr "%d 秒後に左旋回"
+
+msgid "Left turn    ·    Follow the arc"
+msgstr "左旋回    ·    弧に沿って飛行"
+
+msgid "J   Release now    ·    Automatic release in %d s"
+msgstr "J   今すぐ離脱    ·    %d 秒後に自動離脱"
+
+msgid "Free glide    ·    Tug %.0f m away"
+msgstr "自由滑空    ·    曳航機まで %.0f m"
+
+msgid "Wind from SE    ·    %.1f m/s"
+msgstr "南東の風    ·    %.1f m/s"
+
+msgid "J   Release cable"
+msgstr "J   索を切り離す"
+
+msgid "Space   Play / pause       R   Reset       C   View       Esc   Leave"
+msgstr "スペース   飛行 / 一時停止       R   リセット       C   視点       Esc   終了"
+
+msgid "Arrows   Roll / pitch       A / D   Rudder       4   Return to solo"
+msgstr "矢印   ロール / ピッチ       A / D   方向舵       4   単独飛行に戻る"
+
+msgid "Motor off    ·    Propeller folded"
+msgstr "モーター停止    ·    プロペラ折り畳み"
+
 msgid "Arrows   Roll / pitch       A / D   Rudder\n1   Calm glide       2   Hand launch       3   Wide first lift"
 msgstr "矢印キー   ロール / ピッチ       A / D   ラダー\n1   無風滑空       2   手投げ発航       3   初めての広いサーマル"
 

@@ -1,4 +1,43 @@
-# SG-07/08/15 · Coupled aerotow experiment
+# SG-07–10/15 · AI aerotow and coupled physics
+
+## Airborne flight cards
+
+[Fly the trial](../../../docs/plans/glider-soaring/README.md#fly-the-experimental-ai-tow) or use the [checked runner](../../../docs/tools/shared.md#one-godot-script) with the absolute path to a script below. For example, from the repository root on a suitable test host, run
+
+```sh
+OPENRC_TELEMETRY_DISABLE=1 python3 tools/godot/run_checked.py --timeout 360 -- \
+  "$(app/get-godot.sh)" --headless --path app --audio-driver Dummy \
+  --script "$PWD/research/glider-soaring/tow/test_mission.gd" -- --native --breeze --release=20 --seconds=36
+```
+
+Omit `--native` for reference aircraft stages. With that flag each test refuses flight-stage fallback. The app normally uses the [reference line](../../../app/vehicles/glider/tow_line.gd). For the separate [native line](#optional-flight-line-extension) test, pass `--native --extension="$work/openrc_tow_line.gdextension"` to the mission or recording script. Load only a trusted local build.
+
+- [Detached evaluation](test_detached.gd) compares the first RK load with the independent solo session over eight steps per aircraft.
+- [Mission](test_mission.gd) exercises both pairs, opening at all four guidance phases, a rejected third stage, restore before and after opening, stale and repeated commands, slack, automatic limits and a low-altitude stop. Run `--seconds=42 --release=20`, `--breeze --seconds=45 --release=30` and `--breeze --seconds=18 --release=2` for nominal, missed and early commands. The flight checks include climb, heading, opening tick, absence of residual tension and bounded orbit radius after 12 seconds of recovery.
+- [Recording](test_record.gd) checks exact accepted frames, block boundaries, tampering, gaps, truncation and generation changes. [TowRecord](../../../app/vehicles/glider/tow_record.gd) stores shaped pilot commands and results in a checksummed ORTW0001 file. The verifier needs the same model, weather, solver and reset generation. It steps a fresh pair from zero and compares every frame. The app does not import these files as solo ORFL flights. The separate C++ fixture below has its own replay format.
+
+### What advances
+
+[One sampled model](../../../app/vehicles/glider/tow_pair.gd) gives the 240 Hz kernel the tug body, the glider body in the continuous tail, and both additional continuous states. The [private aircraft evaluators](../../../app/vehicles/glider/tow_actor.gd) supply solo stage loads and sampled actuators. Only the pair steps. Both use the same spatial weather parameters and time. The breezy profile is from 135° at 1.5 m/s at 10 m with height variation. Initial air-relative trim is rotated into the climb before adding local wind. The controller holds commands for four ticks, with immediate resampling at release. It steers the tug only.
+
+| Estimated trial parameter | Trainer and Turbo Lumber | Minuet and electric Stik 6S |
+| --- | --- | --- |
+| Entry TAS | 13 m/s | 15 m/s |
+| Line length, stiffness, damping | 20 m, 32 N/m, 4 N s/m | 25 m, 70 N/m, 10 N s/m |
+| Tug arm in FRD metres from CG | (−0.07, 0, −0.10) | (−0.07, 0, −0.10) |
+| Glider arm in FRD metres from CG | (0.38, 0, 0) | (0.52, 0, 0.12) |
+| Trial tension cutoff | 18 N | 55 N |
+| Swept CG separation stop | 3 m | 4 m |
+
+The spring acts at the rotating hooks in every common RK stage. Its force is zero while slack and never pushes. A release opens before the first stage, records discarded elastic energy and applies no impulse. The cable disappears. Pilot command takes priority over timeout and trial limits on the same tick. The other limits are hook distance below 65% of line length, CG height difference above 55% of line length and either CG below 18 m. The tug chooses the side with greater clearance from a five-second projection of the glider, with a northward preference. It steers around that ground point using ground velocity and regulates speed using TAS.
+
+**Scope.** This is a software trial with an approximate initial trim and trial limits. The tugs use the existing fixed-voltage supplies. The Minuet keeps its battery state, stopped shaft and visually folded blades. There is no measured hitch, airframe clearance proof, inter-aircraft wake, loose rope after release, line break model, automatic landing, audio, radio binding or collision response. The swept segment guard and 3 m floor terminate the exercise. They cannot certify continuous clearance. Physical calibration, real-time performance and pilot acceptance are open. See the [mission gates](../../../docs/plans/glider-soaring/10-ai-aerotow.md#7-work-order-and-exit-tests).
+
+### Development results on 27 December 2026
+
+Linux Godot 4.8 beta 2, C++ flight stages and development C++ line. Both neutral-stick pairs started at 40 m. In calm air, the Trainer and Minuet reached 70.23 and 74.76 m at manual release at 20 s. Peak tension was 2.51 and 11.68 N respectively. With the southeast wind and a missed prompt they reached 77.62 and 83.01 m at the 24 s automatic release, with peaks of 2.68 and 16.26 N. Both also completed the early 2 s release card. The largest observed absolute radius error after the settling interval was below 1 m across these six runs. These are regression observations for the simulated aircraft. Both carry existing pitch inertia plausibility warnings.
+
+## Isolated zero-gravity fixture
 
 This [M2a fixture](../../../docs/plans/glider-soaring/06-interface-contracts.md#first-pair-experiment)
 isolates two rigid bodies connected by a unilateral spring and damper. The masses,
@@ -9,7 +48,7 @@ line break or playable launch here.
 ## Run from the repository root
 
 Follow the [host rules](../../../docs/tools/test-hosts.md) for a focused check.
-The C++ executable accepts an optional path for a temporary numerical comparison tape.
+The pair executable accepts an optional path for a temporary numerical comparison tape.
 
 ```sh
 set -eu
@@ -20,10 +59,38 @@ c++ -std=c++17 -ffp-contract=off -fno-fast-math -Wall -Wextra -O0 \
 c++ -std=c++17 -ffp-contract=off -fno-fast-math -Wall -Wextra -O0 \
   research/glider-soaring/tow/test_replay.cpp -o "$work/test_replay"
 "$work/test_replay"
+c++ -std=c++17 -ffp-contract=off -fno-fast-math -Wall -Wextra -O0 \
+  research/glider-soaring/tow/test_flight_line.cpp -o "$work/test_flight_line"
+"$work/test_flight_line"
 OPENRC_TELEMETRY_DISABLE=1 python3 tools/godot/run_checked.py --timeout 90 -- \
   "$(app/get-godot.sh)" --headless --path app --audio-driver Dummy \
   --script "$PWD/research/glider-soaring/tow/test_reference.gd" -- "$work/pair.csv"
 ```
+
+## Optional flight-line extension
+
+The fixture and [research binding](flight_line_binding.cpp) share the [instantaneous line evaluator](flight_line.hpp).
+It accepts two 13-value trial bodies, their CG-relative FRD hook arms in metres, unloaded
+length in metres, stiffness in N/m, damping in N s/m and attachment state. It returns
+NED endpoints, both FRD wrenches, separation and rate, tension and stored energy.
+An empty result rejects the stage. Neither integration nor release policy lives in this binding.
+
+For Linux x86-64, reuse the built godot-cpp archive from the [native kernel](../../native-kernel/README.md)
+with its [locked toolchain](../../native-kernel/toolchain-lock.json). Keep the extension in the
+temporary directory above. This separate development build has no packaged runtime admission.
+
+```sh
+research/glider-soaring/tow/build_flight_line.sh \
+  "${OPENRC_NK_TOOL_ROOT:-$PWD/tmp/native-kernel}/godot-cpp" "$work"
+OPENRC_TELEMETRY_DISABLE=1 python3 tools/godot/run_checked.py --timeout 90 -- \
+  "$(app/get-godot.sh)" --headless --path app --audio-driver Dummy \
+  --script "$PWD/research/glider-soaring/tow/test_flight_line.gd" -- "$work/openrc_tow_line.gdextension"
+```
+
+The [flight-line check](test_flight_line.gd) requires the requested `OpenRCTowLine` class
+and compares every returned field with the [GDScript reference](../../../app/vehicles/glider/tow_line.gd).
+Omit the final descriptor argument to run only the reference cases. Selecting a native
+aircraft stage does not imply that the separate line binding is loaded.
 
 ## State and sampling
 

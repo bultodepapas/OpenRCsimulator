@@ -16023,6 +16023,72 @@ msgstr "Journal automatique"
 msgid "L   Log"
 msgstr "L   Enregistrer"
 
+msgid "4   AI tow       5   Tow in wind"
+msgstr "4   Remorquage IA       5   Remorquage avec vent"
+
+msgid "Stop solo logging before switching to tow."
+msgstr "Arrêtez l’enregistrement du vol solo avant le remorquage."
+
+msgid "Start the log before launch."
+msgstr "Lancez l’enregistrement avant le départ."
+
+msgid "ON TOW"
+msgstr "EN REMORQUAGE"
+
+msgid "RELEASED"
+msgstr "LARGUÉ"
+
+msgid "SAFETY RELEASE"
+msgstr "LARGAGE DE SÉCURITÉ"
+
+msgid "TIME LIMIT RELEASE"
+msgstr "LARGAGE EN FIN DE DÉLAI"
+
+msgid "END · SEPARATION LIMIT"
+msgstr "FIN · DISTANCE MINIMALE"
+
+msgid "END · HEIGHT LIMIT"
+msgstr "FIN · HAUTEUR MINIMALE"
+
+msgid "AI TOW / EXPERIMENTAL"
+msgstr "REMORQUAGE IA / EXPÉRIMENTAL"
+
+msgid "%s    ·    %.0f m line    ·    %.1f N"
+msgstr "%s    ·    Câble de %.0f m    ·    %.1f N"
+
+msgid "SLACK"
+msgstr "DÉTENDU"
+
+msgid "Climb together    ·    Follow the tug"
+msgstr "Montée en tandem    ·    Suivez le remorqueur"
+
+msgid "Turning left in %d s"
+msgstr "Virage à gauche dans %d s"
+
+msgid "Left turn    ·    Follow the arc"
+msgstr "Virage à gauche    ·    Suivez la courbe"
+
+msgid "J   Release now    ·    Automatic release in %d s"
+msgstr "J   Larguer    ·    Largage automatique dans %d s"
+
+msgid "Free glide    ·    Tug %.0f m away"
+msgstr "Vol libre    ·    Remorqueur à %.0f m"
+
+msgid "Wind from SE    ·    %.1f m/s"
+msgstr "Vent du SE    ·    %.1f m/s"
+
+msgid "J   Release cable"
+msgstr "J   Larguer le câble"
+
+msgid "Space   Play / pause       R   Reset       C   View       Esc   Leave"
+msgstr "Espace   Vol / pause       R   Recommencer       C   Vue       Esc   Quitter"
+
+msgid "Arrows   Roll / pitch       A / D   Rudder       4   Return to solo"
+msgstr "Flèches   Roulis / tangage       A / D   Direction       4   Vol solo"
+
+msgid "Motor off    ·    Propeller folded"
+msgstr "Moteur coupé    ·    Hélice repliée"
+
 msgid "Arrows   Roll / pitch       A / D   Rudder\n1   Calm glide       2   Hand launch       3   Wide first lift"
 msgstr "Flèches   Roulis / tangage       A / D   Direction\n1   Vol plané sans vent       2   Lancer à la main       3   Première thermique large"
 

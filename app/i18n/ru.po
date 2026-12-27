@@ -15852,6 +15852,72 @@ msgstr "Автозапись"
 msgid "L   Log"
 msgstr "L   Запись"
 
+msgid "4   AI tow       5   Tow in wind"
+msgstr "4   Буксировка ИИ       5   Буксировка с ветром"
+
+msgid "Stop solo logging before switching to tow."
+msgstr "Перед буксировкой остановите запись одиночного полёта."
+
+msgid "Start the log before launch."
+msgstr "Начните запись до запуска."
+
+msgid "ON TOW"
+msgstr "НА БУКСИРЕ"
+
+msgid "RELEASED"
+msgstr "ОТЦЕПЛЕНО"
+
+msgid "SAFETY RELEASE"
+msgstr "АВАРИЙНАЯ ОТЦЕПКА"
+
+msgid "TIME LIMIT RELEASE"
+msgstr "ОТЦЕПКА ПО ВРЕМЕНИ"
+
+msgid "END · SEPARATION LIMIT"
+msgstr "КОНЕЦ · МИНИМАЛЬНАЯ ДИСТАНЦИЯ"
+
+msgid "END · HEIGHT LIMIT"
+msgstr "КОНЕЦ · МИНИМАЛЬНАЯ ВЫСОТА"
+
+msgid "AI TOW / EXPERIMENTAL"
+msgstr "БУКСИРОВКА ИИ / ЭКСПЕРИМЕНТ"
+
+msgid "%s    ·    %.0f m line    ·    %.1f N"
+msgstr "%s    ·    Трос %.0f м    ·    %.1f Н"
+
+msgid "SLACK"
+msgstr "ПРОВИСАНИЕ"
+
+msgid "Climb together    ·    Follow the tug"
+msgstr "Совместный набор высоты    ·    Следуйте за буксировщиком"
+
+msgid "Turning left in %d s"
+msgstr "Левый поворот через %d с"
+
+msgid "Left turn    ·    Follow the arc"
+msgstr "Левый поворот    ·    Следуйте по дуге"
+
+msgid "J   Release now    ·    Automatic release in %d s"
+msgstr "J   Отцепить    ·    Автоотцепка через %d с"
+
+msgid "Free glide    ·    Tug %.0f m away"
+msgstr "Свободное планирование    ·    До буксировщика %.0f м"
+
+msgid "Wind from SE    ·    %.1f m/s"
+msgstr "Ветер с ЮВ    ·    %.1f м/с"
+
+msgid "J   Release cable"
+msgstr "J   Отцепить трос"
+
+msgid "Space   Play / pause       R   Reset       C   View       Esc   Leave"
+msgstr "Пробел   Полёт / пауза       R   Сброс       C   Вид       Esc   Выход"
+
+msgid "Arrows   Roll / pitch       A / D   Rudder       4   Return to solo"
+msgstr "Стрелки   Крен / тангаж       A / D   Руль направления       4   Одиночный полёт"
+
+msgid "Motor off    ·    Propeller folded"
+msgstr "Мотор выключен    ·    Винт сложен"
+
 msgid "Arrows   Roll / pitch       A / D   Rudder\n1   Calm glide       2   Hand launch       3   Wide first lift"
 msgstr "Стрелки   Крен / тангаж       A / D   Руль направления\n1   Планирование в штиль       2   Запуск с руки       3   Первый широкий термик"
 

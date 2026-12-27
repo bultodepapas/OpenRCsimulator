@@ -1,6 +1,6 @@
 # Glider implementation handoff — start here
 
-Try the three solo lessons below. The [master plan](../glider-soaring.md) owns scope and status. Its [source audit](../glider-soaring.md#3-what-exists-and-what-this-project-must-add) supersedes November implementation assumptions. The [implementation status](../glider-soaring.md#7-delivery-sequence-and-canonical-step-status) lists completed checks and outstanding qualification.
+Try the three solo lessons or the [experimental AI tow](#fly-the-experimental-ai-tow). The [master plan](../glider-soaring.md) owns scope and status. Its [source audit](../glider-soaring.md#3-what-exists-and-what-this-project-must-add) supersedes November implementation assumptions. The [implementation status](../glider-soaring.md#7-delivery-sequence-and-canonical-step-status) lists completed checks and outstanding qualification.
 
 ## Fly the trainer
 
@@ -13,7 +13,7 @@ OPENRC_TELEMETRY_DISABLE=1 "$(app/get-godot.sh)" --path app \
   --script "$PWD/research/glider-soaring/play.gd"
 ```
 
-While paused, press **1**, **2** or **3** to select a lesson. Switching closes an active log and starts a fresh session.
+While paused, press **1**, **2** or **3** to select a solo lesson. Switching between solo lessons closes an active log and starts a fresh session.
 
 | Key | Lesson | What to try |
 | --- | --- | --- |
@@ -29,7 +29,7 @@ Home requests an installed C++ stage. The command-line wrapper defaults to GDScr
 
 For a headless scene check use the [checked runner](../../tools/shared.md#one-godot-script) with the absolute script path and `-- --smoke`. Use `-- --smoke-landing` for a banked approach, reset, supported stop and debrief. Use `-- --smoke-lessons` for cancellation, release, switching and reset. Run [test_hand_landing.gd](../../../research/glider-soaring/test_hand_landing.gd) and [test_thermal.gd](../../../research/glider-soaring/test_thermal.gd) separately through the same runner without extra arguments. For the longer turn comparison, append `-- --turn` to the thermal test. Run `python3 research/glider-soaring/build_trainer.py --check` after changes to the geometry or generator.
 
-After [installing the native kernel](../../../research/native-kernel/README.md), run [test_glider_installed.gd](../../../research/native-kernel/test_glider_installed.gd) through the checked runner. It refuses fallback and compares 1,200 ticks with reference flights. [test_glider_home.gd](../../../app/tests/test_glider_home.gd) also covers the fallback-capable Home path. The [calibration workflow](../../../research/glider-soaring/calibration/README.md) accepts measured observations when available. The [two-body tow experiment](../../../research/glider-soaring/tow/README.md) runs separately from these lessons.
+After [installing the native kernel](../../../research/native-kernel/README.md), run [test_glider_installed.gd](../../../research/native-kernel/test_glider_installed.gd) through the checked runner. It refuses fallback and compares 1,200 ticks with reference flights. [test_glider_home.gd](../../../app/tests/test_glider_home.gd) also covers the fallback-capable Home path. The [calibration workflow](../../../research/glider-soaring/calibration/README.md) accepts measured observations when available. The [paired flight checks](../../../research/glider-soaring/tow/README.md#airborne-flight-cards) exercise the separate tow activity.
 
 ## Fly the experimental Minuet 42
 
@@ -47,9 +47,16 @@ OPENRC_TELEMETRY_DISABLE=1 "$(app/get-godot.sh)" --path app \
 
 This airborne experiment ends at impact. Propeller parking and folding are visual states. The [calibration record](../../../research/glider-soaring/calibration/2026-12-27-soaring.md) describes assumptions, performance and limitations.
 
-## Plan the AI tow
+## Fly the experimental AI tow
 
-The [AI aerotow mission](10-ai-aerotow.md) specifies the trainer and Minuet installation trials, one-button release, tug circuit and wind progression. It is a design for WP-04–06 and WP-09–12. The existing pair experiment cannot launch an aircraft.
+From a paused, intact solo lesson, stop any solo recording and press **4** for calm air or **5** for a light southeasterly wind. The Trainer flies behind the Turbo Lumber. The Minuet research launcher pairs it with the electric Stik 6S and keeps the Minuet motor off throughout. Either launcher accepts `--tow` after the argument separator, optionally with `--breeze`. Keep the Minuet model argument. Use `--tow --smoke` for a checked scene test.
+
+1. Start already airborne at 40 m. Press **Space** to fly. Use **C** for a close view looking along the line, or switch back to the pilot on the ground.
+2. Fly the glider with the solo flight keys. Make small corrections. Follow the broad left turn instead of cutting across it. The HUD shows local true airspeed, hook tension and loss of tension.
+3. Press **J** once while flying to release at any time. The HUD prompts at 18 s. The tug releases at 24 s if still connected, or earlier if the pair exceeds a trial limit. Keep flying the glider while the tug circles.
+4. The exercise pauses at the 3 m height boundary or a separation limit. There is no landing score. **R** resets both aircraft. Pause and press **4** to restore the untouched solo lesson. **Esc** leaves the scene.
+
+**L** before the first step starts a separate `user://flight_logs/tow-*.ortow` recording. Press **L** again to finish it. Reset, exercise completion and exit also close the tape. The [flight cards](../../../research/glider-soaring/tow/README.md#airborne-flight-cards) explain replay and the estimated installation. See the [mission design](10-ai-aerotow.md) for the remaining qualification and runway work.
 
 ## Initial work packages
 
@@ -61,7 +68,7 @@ The [AI aerotow mission](10-ai-aerotow.md) specifies the trainer and Minuet inst
 | WP-03 · session, physics, input and FL | Test descending trim and reset against M0 while art proceeds. Integrate the M0B asset for the playable loop. | M1a requires integrated SC-01/02/03, SC-21…23, controls, landing and incident cases, restart and exact replay. |
 | WP-04/05 + WP-06 · SF, physics and FL | Independently build the [synthetic pair](06-interface-contracts.md#first-pair-experiment). Use the analytic line fixture before aircraft aerodynamics. | M2a selects the representation and event policy. Prove both replay modes on the fixture before integrating controllers. |
 
-After M1a, hand launch and a finite thermal exercise can proceed independently. Start interactive tow only after the installation, exclusion, controller and recording gates. Apply WP-15 to every distributed candidate. The [dependency map](05-implementation-packets.md#dependency-map) lists all prerequisites. Packet numbers identify work, not execution order.
+After M1a, hand launch and a finite thermal exercise can proceed independently. Require the installation, exclusion, controller and recording gates before qualifying interactive tow for distribution. Apply WP-15 to every distributed candidate. The [dependency map](05-implementation-packets.md#dependency-map) lists all prerequisites. Packet numbers identify work, not execution order.
 
 ## Read by responsibility
 

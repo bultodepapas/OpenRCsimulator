@@ -15890,6 +15890,72 @@ msgstr "Registro automático"
 msgid "L   Log"
 msgstr "L   Registrar"
 
+msgid "4   AI tow       5   Tow in wind"
+msgstr "4   Reboque com IA       5   Reboque com vento"
+
+msgid "Stop solo logging before switching to tow."
+msgstr "Pare de gravar o voo solo antes do reboque."
+
+msgid "Start the log before launch."
+msgstr "Inicie o registro antes do lançamento."
+
+msgid "ON TOW"
+msgstr "EM REBOQUE"
+
+msgid "RELEASED"
+msgstr "CABO SOLTO"
+
+msgid "SAFETY RELEASE"
+msgstr "SOLTURA DE SEGURANÇA"
+
+msgid "TIME LIMIT RELEASE"
+msgstr "SOLTURA POR TEMPO"
+
+msgid "END · SEPARATION LIMIT"
+msgstr "FIM · DISTÂNCIA MÍNIMA"
+
+msgid "END · HEIGHT LIMIT"
+msgstr "FIM · ALTURA MÍNIMA"
+
+msgid "AI TOW / EXPERIMENTAL"
+msgstr "REBOQUE IA / EXPERIMENTAL"
+
+msgid "%s    ·    %.0f m line    ·    %.1f N"
+msgstr "%s    ·    Cabo de %.0f m    ·    %.1f N"
+
+msgid "SLACK"
+msgstr "FROUXO"
+
+msgid "Climb together    ·    Follow the tug"
+msgstr "Subida conjunta    ·    Siga o rebocador"
+
+msgid "Turning left in %d s"
+msgstr "Curva à esquerda em %d s"
+
+msgid "Left turn    ·    Follow the arc"
+msgstr "Curva à esquerda    ·    Siga o arco"
+
+msgid "J   Release now    ·    Automatic release in %d s"
+msgstr "J   Soltar agora    ·    Soltura automática em %d s"
+
+msgid "Free glide    ·    Tug %.0f m away"
+msgstr "Planeio livre    ·    Rebocador a %.0f m"
+
+msgid "Wind from SE    ·    %.1f m/s"
+msgstr "Vento de SE    ·    %.1f m/s"
+
+msgid "J   Release cable"
+msgstr "J   Soltar cabo"
+
+msgid "Space   Play / pause       R   Reset       C   View       Esc   Leave"
+msgstr "Espaço   Voar / pausar       R   Reiniciar       C   Câmera       Esc   Sair"
+
+msgid "Arrows   Roll / pitch       A / D   Rudder       4   Return to solo"
+msgstr "Setas   Rolagem / arfagem       A / D   Leme       4   Voltar ao voo solo"
+
+msgid "Motor off    ·    Propeller folded"
+msgstr "Motor desligado    ·    Hélice dobrada"
+
 msgid "Arrows   Roll / pitch       A / D   Rudder\n1   Calm glide       2   Hand launch       3   Wide first lift"
 msgstr "Setas   Rolagem / arfagem       A / D   Leme\n1   Planeio sem vento       2   Lançamento à mão       3   Primeira térmica ampla"
 

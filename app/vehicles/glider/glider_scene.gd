@@ -14,6 +14,8 @@ const Keyboard := preload("res://input/keyboard.gd")
 const Adapter := preload("res://statistics/fixed_wing_adapter.gd")
 const Detector := preload("res://statistics/detector.gd")
 const Thermal := preload("thermal.gd")
+const TowLesson := preload("tow_lesson.gd")
+var tow: TowLesson
 var vehicle_id := Visual.ID
 var vehicle_skin := ""
 var prefer_native := true
@@ -67,7 +69,28 @@ func _process(_delta: float) -> void:
 	_draw_flight()
 
 
+func start_tow(breeze := false) -> bool:
+	if tow != null or not flight.sim.paused or not flight.crash.is_empty() or release_state == Release.COUNTDOWN:
+		return false
+	if recorder.recording:
+		notice = tr("Stop solo logging before switching to tow.")
+		return false
+	var candidate := TowLesson.new()
+	notice = candidate.prepare(world, vehicle_id == "minuet_e", prefer_native, breeze)
+	if not notice.is_empty():
+		candidate.close()
+		return false
+	tow = candidate
+	_draw_flight()
+	return true
+
+
+func _physics_process(_delta: float) -> void:
+	if tow != null: tow.step(flight.read_raw)
+
+
 func _pause() -> void:
+	if tow != null: tow.pause()
 	_cancel_throw()
 	if flight != null: flight.sim.set_paused(true)
 
@@ -86,6 +109,9 @@ func end_exit_guard() -> void:
 
 
 func _exit_tree() -> void:
+	if tow != null:
+		tow.close()
+		tow = null
 	adapter.detach()
 	if recorder != null and recorder.recording: recorder.stop()
 
@@ -256,6 +282,18 @@ func _release() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not event is InputEventKey or not event.pressed or event.echo: return
+	if event.physical_keycode in [KEY_4, KEY_5]:
+		if tow == null: start_tow(event.physical_keycode == KEY_5)
+		elif tow.pair.sim.paused:
+			tow.close()
+			tow = null
+			_draw_flight()
+		if is_inside_tree(): get_viewport().set_input_as_handled()
+		return
+	if tow != null and event.physical_keycode != KEY_ESCAPE:
+		tow.key(event.physical_keycode)
+		if is_inside_tree(): get_viewport().set_input_as_handled()
+		return
 	match event.physical_keycode:
 		KEY_ESCAPE:
 			_pause()
@@ -286,15 +324,21 @@ func _unhandled_input(event: InputEvent) -> void:
 	if is_inside_tree(): get_viewport().set_input_as_handled()
 
 
-func _draw_flight() -> void:
-	var sim := flight.sim
-	var s: PackedFloat64Array = sim.state
-	var pos := Frames.ned_to_render([s[0], s[1], s[2]])
+func _pose_glider(s: PackedFloat64Array, pos: Vector3, surfaces: Dictionary) -> void:
 	plane.transform = Frames.root_transform(Frames.quat_to_render(s.slice(6, 10)), pos, cg)
-	var surfaces := flight.surface_angles_deg()
 	for role: String in bindings:
 		var binding: Dictionary = bindings[role]
 		binding.pivot.basis = binding.rest * Basis(Vector3.RIGHT, deg_to_rad(surfaces[role] * binding.sign))
+
+
+func _draw_flight() -> void:
+	if tow != null:
+		tow.draw(self)
+		return
+	var sim := flight.sim
+	var s: PackedFloat64Array = sim.state
+	var pos := Frames.ned_to_render([s[0], s[1], s[2]])
+	_pose_glider(s, pos, flight.surface_angles_deg())
 	Camera.aim(camera, pos, plane.transform, inspect, span)
 	Atmosphere.update_clouds(world.get_world_3d().environment, sim.time())
 	var status := tr("PAUSED") if sim.paused else tr("FLYING")
@@ -320,7 +364,7 @@ func _draw_flight() -> void:
 	controls.text = tr("Space   %s       R   Reset       C   View       %s       Esc   Leave") % [
 		action, tr("Auto log") if held else tr("L   Log")]
 	if sim.paused:
-		controls.text += "\n" + tr("Arrows   Roll / pitch       A / D   Rudder\n1   Calm glide       2   Hand launch       3   Wide first lift")
+		controls.text += "\n" + tr("Arrows   Roll / pitch       A / D   Rudder\n1   Calm glide       2   Hand launch       3   Wide first lift") + "\n" + tr("4   AI tow       5   Tow in wind")
 	if lesson == Lesson.LIFT:
 		hud.text += "\n" + thermal.hud(s, sim.time())
 	if not notice.is_empty(): hud.text += "\n" + notice

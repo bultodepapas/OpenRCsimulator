@@ -120,3 +120,46 @@ func _lesson_test() -> void:
 	ok = ok and lesson == Lesson.GLIDE and flight.weather_is_calm() and flight.sim.state[2] == -30.0
 	print("Glider lessons smoke ", "passed" if ok else "failed")
 	quit(0 if ok else 1)
+
+
+func _tow_test() -> void:
+	var pair := tow.pair
+	var visual := tow.visual
+	var sim := pair.sim
+	var ok := sim.paused and sim.tick == 0 and visual._cable.visible and "ON TOW" in heading.text
+	if prefer_native: ok = ok and pair.tug.native and pair.glider.native
+	var start := plane.position
+	var tug := visual.plane.position
+	var solo: PackedFloat64Array = flight.sim.state.duplicate()
+	_press(KEY_J)
+	_press(KEY_L)
+	ok = ok and tow.tape.recording
+	_press(KEY_SPACE)
+	_press(KEY_4)
+	flight.read_raw = func() -> Dictionary:
+		return {roll = 0.2, pitch = 0.0, yaw = 0.0, throttle = 1.0, airplane_keys = true}
+	for i in 13: _physics_process(sim.dt())
+	_draw_flight()
+	ok = ok and sim.tick == 13 and pair.attached() and sim.aux[pair.tc] > pair.glider.controls[0] \
+		and plane.position != start and visual.plane.position != tug and sim.aux[pair.tc+3] == 0
+	_press(KEY_J)
+	_pause()
+	_press(KEY_SPACE)
+	_press(KEY_J, true)
+	_physics_process(sim.dt())
+	ok = ok and pair.attached()
+	_press(KEY_J)
+	_physics_process(sim.dt())
+	_draw_flight()
+	ok = ok and not pair.attached() and sim.modes[2] == 14 and not visual._cable.visible and "RELEASED" in heading.text
+	_press(KEY_C)
+	_press(KEY_R)
+	_draw_flight()
+	ok = ok and sim.paused and pair.attached() and sim.tick == 0 and pair.generation == 2 \
+		and visual._cable.visible and not tow.tape.recording and tow.tape.failure.is_empty()
+	_press(KEY_4)
+	ok = ok and tow == null and flight.sim.paused and solo == flight.sim.state and not is_instance_valid(visual.plane)
+	_press(KEY_4)
+	ok = ok and tow != null and tow.pair.attached() and tow.pair.sim.paused
+	print("Tow scene ", vehicle_id, " passed " if ok else " FAILED ", heading.text)
+	quit(0 if ok else 1)

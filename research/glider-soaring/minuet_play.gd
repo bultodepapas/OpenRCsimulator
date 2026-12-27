@@ -93,7 +93,7 @@ class Minuet extends "scene_checks.gd":
 	func _draw_flight() -> void:
 		super._draw_flight()
 		hinges.elevator_right.basis = hinges.elevator_left.basis
-		var angles := flight.surface_angles_deg()
+		var angles := flight.surface_angles_deg() if tow == null else tow.surfaces()
 		hinges.elevator_servo.rotation.y = -1.52 * deg_to_rad(angles.elevator)
 		hinges.rudder_servo.rotation.y = -1.52 * deg_to_rad(angles.rudder)
 		for rod: Dictionary in rods:
@@ -102,9 +102,15 @@ class Minuet extends "scene_checks.gd":
 			socket.basis = Basis(Quaternion(Vector3.BACK, direction.normalized()))
 			socket.scale.z = direction.length() / rod.length
 		heading.text = heading.text.replace("GLIDER", "MINUET 42").replace(tr("Calm glide"), "Still air")
+		if tow != null:
+			hinges.propeller.rotation.z = 0.0
+			hinges.blade_left.rotation.y = deg_to_rad(79)
+			hinges.blade_right.rotation.y = -deg_to_rad(79)
+			hud.text += "\n" + tr("Motor off    ·    Propeller folded")
+			return
 		controls.text = "Space   Play / pause       R   Reset       C   View       L   Log       Esc   Leave"
 		if flight.sim.paused:
-			controls.text += "\nArrows   Roll / pitch       A / D   Rudder"
+			controls.text += "\nArrows   Roll / pitch       A / D   Rudder       4   AI tow       5   Tow in wind"
 			controls.text += "       W / S   Throttle" if flight.engine_running else "       Motor off for soaring"
 		var pack := flight.electrical_state()
 		if not pack.ok: return

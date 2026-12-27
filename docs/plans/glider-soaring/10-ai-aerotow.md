@@ -1,6 +1,8 @@
 # AI aerotow for the Soaring Trainer and Minuet 42
 
-**Proposal · SG-07–10, SG-12–15 and SG-17 · 27 December 2026.** The player flies the glider from the first tick. The game flies the tug. A single press opens the glider release. Both aircraft keep flying. This chapter specifies the first mission and the experiments needed to offer it. The [master milestones](../glider-soaring.md#milestones-and-dependencies) and [acceptance matrix](04-acceptance-and-delivery.md#12-select-gates-for-the-declared-milestone-and-claim) still govern delivery.
+**Design and airborne trial · SG-07–10, SG-12–15 and SG-17 · 27 December 2026.** The player flies the glider from the first tick. The game flies the tug. A single press opens the glider release. Both aircraft keep flying. This chapter specifies the first mission and the experiments needed to offer it. The [master milestones](../glider-soaring.md#milestones-and-dependencies) and [acceptance matrix](04-acceptance-and-delivery.md#12-select-gates-for-the-declared-milestone-and-claim) still govern delivery.
+
+**Available now.** [Launch the airborne trial](README.md#fly-the-experimental-ai-tow) to test the cable, the AI turn, pilot release and the offset circuit. The [implementation and flight cards](../../../research/glider-soaring/tow/README.md#airborne-flight-cards) identify the limits. The remaining sections describe target behavior. The trial ends above the ground and uses keyboard controls, visual cues, estimated hooks and an ideal instantaneous disconnect. It does not qualify M2b or runway operations.
 
 ## 1. What the pilot experiences
 

@@ -15996,6 +15996,72 @@ msgstr "Auto-Aufzeichnung"
 msgid "L   Log"
 msgstr "L   Aufzeichnen"
 
+msgid "4   AI tow       5   Tow in wind"
+msgstr "4   KI-Schlepp       5   Schlepp bei Wind"
+
+msgid "Stop solo logging before switching to tow."
+msgstr "Beende vor dem Schlepp die Aufzeichnung des Alleinflugs."
+
+msgid "Start the log before launch."
+msgstr "Starte die Aufzeichnung vor dem Start."
+
+msgid "ON TOW"
+msgstr "IM SCHLEPP"
+
+msgid "RELEASED"
+msgstr "AUSGEKLINKT"
+
+msgid "SAFETY RELEASE"
+msgstr "NOTAUSKLINKUNG"
+
+msgid "TIME LIMIT RELEASE"
+msgstr "ZEITLIMIT ERREICHT"
+
+msgid "END · SEPARATION LIMIT"
+msgstr "ENDE · MINDESTABSTAND"
+
+msgid "END · HEIGHT LIMIT"
+msgstr "ENDE · MINDESTHÖHE"
+
+msgid "AI TOW / EXPERIMENTAL"
+msgstr "KI-SCHLEPP / EXPERIMENTELL"
+
+msgid "%s    ·    %.0f m line    ·    %.1f N"
+msgstr "%s    ·    %.0f m Seil    ·    %.1f N"
+
+msgid "SLACK"
+msgstr "LOSE"
+
+msgid "Climb together    ·    Follow the tug"
+msgstr "Gemeinsamer Steigflug    ·    Folge der Schleppmaschine"
+
+msgid "Turning left in %d s"
+msgstr "Linkskurve in %d s"
+
+msgid "Left turn    ·    Follow the arc"
+msgstr "Linkskurve    ·    Folge dem Bogen"
+
+msgid "J   Release now    ·    Automatic release in %d s"
+msgstr "J   Jetzt ausklinken    ·    Automatisch in %d s"
+
+msgid "Free glide    ·    Tug %.0f m away"
+msgstr "Freier Gleitflug    ·    Schlepper %.0f m entfernt"
+
+msgid "Wind from SE    ·    %.1f m/s"
+msgstr "Wind aus SO    ·    %.1f m/s"
+
+msgid "J   Release cable"
+msgstr "J   Ausklinken"
+
+msgid "Space   Play / pause       R   Reset       C   View       Esc   Leave"
+msgstr "Leertaste   Start / Pause       R   Neustart       C   Ansicht       Esc   Verlassen"
+
+msgid "Arrows   Roll / pitch       A / D   Rudder       4   Return to solo"
+msgstr "Pfeile   Rollen / Nicken       A / D   Seite       4   Zurück zum Alleinflug"
+
+msgid "Motor off    ·    Propeller folded"
+msgstr "Motor aus    ·    Propeller eingeklappt"
+
 msgid "Arrows   Roll / pitch       A / D   Rudder\n1   Calm glide       2   Hand launch       3   Wide first lift"
 msgstr "Pfeiltasten   Rollen / Nicken       A / D   Seitenruder\n1   Gleitflug bei Windstille       2   Handstart       3   Erste breite Thermik"
 

@@ -15878,6 +15878,72 @@ msgstr "Registro automatico"
 msgid "L   Log"
 msgstr "L   Registra"
 
+msgid "4   AI tow       5   Tow in wind"
+msgstr "4   Traino IA       5   Traino con vento"
+
+msgid "Stop solo logging before switching to tow."
+msgstr "Ferma la registrazione del volo singolo prima del traino."
+
+msgid "Start the log before launch."
+msgstr "Avvia la registrazione prima del lancio."
+
+msgid "ON TOW"
+msgstr "AL TRAINO"
+
+msgid "RELEASED"
+msgstr "SGANCIATO"
+
+msgid "SAFETY RELEASE"
+msgstr "SGANCIO DI SICUREZZA"
+
+msgid "TIME LIMIT RELEASE"
+msgstr "SGANCIO A TEMPO"
+
+msgid "END · SEPARATION LIMIT"
+msgstr "FINE · DISTANZA MINIMA"
+
+msgid "END · HEIGHT LIMIT"
+msgstr "FINE · QUOTA MINIMA"
+
+msgid "AI TOW / EXPERIMENTAL"
+msgstr "TRAINO IA / SPERIMENTALE"
+
+msgid "%s    ·    %.0f m line    ·    %.1f N"
+msgstr "%s    ·    Cavo da %.0f m    ·    %.1f N"
+
+msgid "SLACK"
+msgstr "ALLENTATO"
+
+msgid "Climb together    ·    Follow the tug"
+msgstr "Salita in coppia    ·    Segui il trainatore"
+
+msgid "Turning left in %d s"
+msgstr "Virata a sinistra tra %d s"
+
+msgid "Left turn    ·    Follow the arc"
+msgstr "Virata a sinistra    ·    Segui la curva"
+
+msgid "J   Release now    ·    Automatic release in %d s"
+msgstr "J   Sgancia ora    ·    Sgancio automatico tra %d s"
+
+msgid "Free glide    ·    Tug %.0f m away"
+msgstr "Planata libera    ·    Trainatore a %.0f m"
+
+msgid "Wind from SE    ·    %.1f m/s"
+msgstr "Vento da SE    ·    %.1f m/s"
+
+msgid "J   Release cable"
+msgstr "J   Sgancia cavo"
+
+msgid "Space   Play / pause       R   Reset       C   View       Esc   Leave"
+msgstr "Spazio   Vola / pausa       R   Riavvia       C   Vista       Esc   Esci"
+
+msgid "Arrows   Roll / pitch       A / D   Rudder       4   Return to solo"
+msgstr "Frecce   Rollio / beccheggio       A / D   Timone       4   Volo singolo"
+
+msgid "Motor off    ·    Propeller folded"
+msgstr "Motore spento    ·    Elica ripiegata"
+
 msgid "Arrows   Roll / pitch       A / D   Rudder\n1   Calm glide       2   Hand launch       3   Wide first lift"
 msgstr "Frecce   Rollio / beccheggio       A / D   Timone\n1   Planata senza vento       2   Lancio a mano       3   Prima termica ampia"
 

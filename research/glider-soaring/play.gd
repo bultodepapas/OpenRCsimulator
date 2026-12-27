@@ -12,7 +12,7 @@ func _initialize() -> void:
 
 func _start() -> void:
 	var args := OS.get_cmdline_user_args()
-	if "--hand" in args and "--thermal" in args:
+	if int("--hand" in args) + int("--thermal" in args) + int("--tow" in args) > 1:
 		printerr("Select a single lesson.")
 		quit(1)
 		return
@@ -26,6 +26,14 @@ func _start() -> void:
 		printerr(scene.startup_error)
 		quit(1)
 		return
+	if "--tow" in args:
+		if not scene.start_tow("--breeze" in args):
+			printerr("Tow unavailable ", scene.notice)
+			quit(1)
+			return
+		if "--smoke" in args:
+			scene._tow_test()
+			return
 	_run(args)
 
 

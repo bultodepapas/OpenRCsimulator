@@ -15051,6 +15051,72 @@ msgstr "自动记录"
 msgid "L   Log"
 msgstr "L   记录"
 
+msgid "4   AI tow       5   Tow in wind"
+msgstr "4   AI 牵引       5   有风牵引"
+
+msgid "Stop solo logging before switching to tow."
+msgstr "切换到牵引前，请停止记录单机飞行。"
+
+msgid "Start the log before launch."
+msgstr "请在起飞前开始记录。"
+
+msgid "ON TOW"
+msgstr "牵引中"
+
+msgid "RELEASED"
+msgstr "已脱钩"
+
+msgid "SAFETY RELEASE"
+msgstr "安全脱钩"
+
+msgid "TIME LIMIT RELEASE"
+msgstr "到时脱钩"
+
+msgid "END · SEPARATION LIMIT"
+msgstr "结束 · 达到最小间距"
+
+msgid "END · HEIGHT LIMIT"
+msgstr "结束 · 达到最低高度"
+
+msgid "AI TOW / EXPERIMENTAL"
+msgstr "AI 牵引 / 实验性"
+
+msgid "%s    ·    %.0f m line    ·    %.1f N"
+msgstr "%s    ·    牵引绳 %.0f m    ·    %.1f N"
+
+msgid "SLACK"
+msgstr "松弛"
+
+msgid "Climb together    ·    Follow the tug"
+msgstr "共同爬升    ·    跟随牵引机"
+
+msgid "Turning left in %d s"
+msgstr "%d 秒后左转"
+
+msgid "Left turn    ·    Follow the arc"
+msgstr "左转    ·    沿弧线飞行"
+
+msgid "J   Release now    ·    Automatic release in %d s"
+msgstr "J   立即脱钩    ·    %d 秒后自动脱钩"
+
+msgid "Free glide    ·    Tug %.0f m away"
+msgstr "自由滑翔    ·    牵引机距离 %.0f m"
+
+msgid "Wind from SE    ·    %.1f m/s"
+msgstr "东南风    ·    %.1f m/s"
+
+msgid "J   Release cable"
+msgstr "J   脱钩"
+
+msgid "Space   Play / pause       R   Reset       C   View       Esc   Leave"
+msgstr "空格   飞行 / 暂停       R   重置       C   视角       Esc   退出"
+
+msgid "Arrows   Roll / pitch       A / D   Rudder       4   Return to solo"
+msgstr "方向键   横滚 / 俯仰       A / D   方向舵       4   返回单机飞行"
+
+msgid "Motor off    ·    Propeller folded"
+msgstr "电机关闭    ·    螺旋桨已折叠"
+
 msgid "Arrows   Roll / pitch       A / D   Rudder\n1   Calm glide       2   Hand launch       3   Wide first lift"
 msgstr "方向键   横滚 / 俯仰       A / D   方向舵\n1   无风滑翔       2   手掷起飞       3   初级宽热气流"
 
