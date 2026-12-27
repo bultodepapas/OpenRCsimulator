@@ -15884,3 +15884,138 @@ msgstr "Il ne reste plus de bombes jouets."
 
 msgid "Fireworks: drop toy bomb / launch rocket"
 msgstr "Feux d’artifice : larguer une bombe jouet / lancer une fusée"
+
+msgid "Unpowered glider · 1.8 m span · keyboard · flat training field"
+msgstr "Planeur sans moteur · envergure 1,8 m · clavier · terrain plat"
+
+msgid "Experimental glider with estimated mass distribution and aerodynamics. Practice a glide, hand launch or thermal flight on a dedicated field."
+msgstr "Planeur expérimental dont la répartition des masses et l’aérodynamique sont estimées. Entraînez-vous au vol plané, au lancer à la main ou au vol thermique sur un terrain dédié."
+
+msgid "Keyboard only. Use arrows for roll and pitch, A and D for rudder, Space to start or pause."
+msgstr "Clavier uniquement. Utilisez les flèches pour le roulis et le tangage, A et D pour la direction et Espace pour démarrer ou mettre en pause."
+
+msgid "Glider activity could not be loaded"
+msgstr "Impossible de charger l’activité de vol à voile"
+
+msgid "Cannot prepare glider flight."
+msgstr "Impossible de préparer le vol en planeur."
+
+msgid "Glider model or control surfaces unavailable."
+msgstr "Modèle du planeur ou gouvernes indisponibles."
+
+msgid "Release cancelled. Center the controls and retry."
+msgstr "Lancer annulé. Recentrez les commandes et réessayez."
+
+msgid "Center the controls before release."
+msgstr "Recentrez les commandes avant le lancer."
+
+msgid "CONTACT INCIDENT"
+msgstr "INCIDENT AU CONTACT DU SOL"
+
+msgid "CONTROLLED FULL STOP"
+msgstr "ARRÊT COMPLET MAÎTRISÉ"
+
+msgid "DAMAGED STOP"
+msgstr "ARRÊT AVEC DÉGÂTS"
+
+msgid "FAILED STOP"
+msgstr "ARRÊT MANQUÉ"
+
+msgid "CRASHED"
+msgstr "ACCIDENT"
+
+msgid "INTERRUPTED"
+msgstr "INTERROMPU"
+
+msgid "COMPLETED"
+msgstr "TERMINÉ"
+
+msgid "RESTARTED"
+msgstr "REDÉMARRÉ"
+
+msgid "ABANDONED"
+msgstr "ABANDONNÉ"
+
+msgid "%s    ·    %.1f s airborne"
+msgstr "%s    ·    %.1f s en vol"
+
+msgid "%.1f m/s peak TAS"
+msgstr "TAS max. %.1f m/s"
+
+msgid "FLYING"
+msgstr "EN VOL"
+
+msgid "BELLY CONTACT"
+msgstr "CONTACT VENTRAL"
+
+msgid "PAUSED ON BELLY"
+msgstr "PAUSE SUR LE VENTRE"
+
+msgid "IMPACT"
+msgstr "IMPACT"
+
+msgid "C++ stage"
+msgstr "Étape C++"
+
+msgid "Reference (native unavailable)"
+msgstr "Référence (natif indisponible)"
+
+msgid "Play / pause"
+msgstr "Démarrer / pause"
+
+msgid "HELD"
+msgstr "EN MAIN"
+
+msgid "RELEASE IN %d"
+msgstr "LANCER DANS %d"
+
+msgid "Start throw"
+msgstr "Lancer"
+
+msgid "Cancel throw"
+msgstr "Annuler le lancer"
+
+msgid "10.5 m/s throw  ·  calm"
+msgstr "Lancer à 10,5 m/s  ·  vent nul"
+
+msgid "GLIDER   ·   EXPERIMENTAL    /    %s     ·     %s     ·     %s%s"
+msgstr "PLANEUR · EXPÉRIMENTAL   /   %s   ·   %s   ·   %s%s"
+
+msgid "Calm glide"
+msgstr "Vol plané sans vent"
+
+msgid "Estimated hand release"
+msgstr "Lancer manuel estimé"
+
+msgid "Wide first lift"
+msgstr "Première thermique large"
+
+msgid "Space   %s       R   Reset       C   View       %s       Esc   Leave"
+msgstr "Espace   %s       R   Réinitialiser       C   Vue       %s       Esc   Quitter"
+
+msgid "Auto log"
+msgstr "Journal automatique"
+
+msgid "L   Log"
+msgstr "L   Enregistrer"
+
+msgid "Arrows   Roll / pitch       A / D   Rudder\n1   Calm glide       2   Hand launch       3   Wide first lift"
+msgstr "Flèches   Roulis / tangage       A / D   Direction\n1   Vol plané sans vent       2   Lancer à la main       3   Première thermique large"
+
+msgid "here"
+msgstr "ici"
+
+msgid "%.0f m at %03d°"
+msgstr "%.0f m au %03d°"
+
+msgid "warming up"
+msgstr "initialisation"
+
+msgid "Cell expired  ·  Return to field"
+msgstr "Thermique dissipé  ·  Retournez au terrain"
+
+msgid "Core %s  ·  %d s left"
+msgstr "Noyau %s  ·  Encore %d s"
+
+msgid "Filtered climb %s   ·   Heading %03d°   ·   Bank %d°\nAid   ·   %s   ·   Home %s"
+msgstr "Montée filtrée %s   ·   Cap %03d°   ·   Inclinaison %d°\nAide   ·   %s   ·   Départ %s"

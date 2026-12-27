@@ -15857,3 +15857,138 @@ msgstr "Keine Spielzeugbomben mehr."
 
 msgid "Fireworks: drop toy bomb / launch rocket"
 msgstr "Feuerwerk: Spielzeugbombe abwerfen / Rakete starten"
+
+msgid "Unpowered glider · 1.8 m span · keyboard · flat training field"
+msgstr "Segler ohne Motor · 1,8 m Spannweite · Tastatur · ebener Übungsplatz"
+
+msgid "Experimental glider with estimated mass distribution and aerodynamics. Practice a glide, hand launch or thermal flight on a dedicated field."
+msgstr "Experimenteller Segler mit geschätzter Massenverteilung und Aerodynamik. Übe Gleitflug, Handstart oder Thermikflug auf einem eigenen Flugfeld."
+
+msgid "Keyboard only. Use arrows for roll and pitch, A and D for rudder, Space to start or pause."
+msgstr "Nur Tastatur. Mit den Pfeiltasten steuerst du Roll- und Nickbewegung, mit A und D das Seitenruder. Die Leertaste startet oder pausiert den Flug."
+
+msgid "Glider activity could not be loaded"
+msgstr "Segelflugübung konnte nicht geladen werden"
+
+msgid "Cannot prepare glider flight."
+msgstr "Segelflug konnte nicht vorbereitet werden."
+
+msgid "Glider model or control surfaces unavailable."
+msgstr "Seglermodell oder Ruder nicht verfügbar."
+
+msgid "Release cancelled. Center the controls and retry."
+msgstr "Start abgebrochen. Zentriere die Steuerung und versuche es erneut."
+
+msgid "Center the controls before release."
+msgstr "Zentriere die Steuerung vor dem Start."
+
+msgid "CONTACT INCIDENT"
+msgstr "VORFALL BEI BODENKONTAKT"
+
+msgid "CONTROLLED FULL STOP"
+msgstr "KONTROLLIERT ZUM STILLSTAND"
+
+msgid "DAMAGED STOP"
+msgstr "STOPP MIT SCHADEN"
+
+msgid "FAILED STOP"
+msgstr "STOPP MISSLUNGEN"
+
+msgid "CRASHED"
+msgstr "ABSTURZ"
+
+msgid "INTERRUPTED"
+msgstr "UNTERBROCHEN"
+
+msgid "COMPLETED"
+msgstr "ABGESCHLOSSEN"
+
+msgid "RESTARTED"
+msgstr "NEU GESTARTET"
+
+msgid "ABANDONED"
+msgstr "ABGEBROCHEN"
+
+msgid "%s    ·    %.1f s airborne"
+msgstr "%s    ·    %.1f s in der Luft"
+
+msgid "%.1f m/s peak TAS"
+msgstr "Max. TAS %.1f m/s"
+
+msgid "FLYING"
+msgstr "IM FLUG"
+
+msgid "BELLY CONTACT"
+msgstr "RUMPFKONTAKT"
+
+msgid "PAUSED ON BELLY"
+msgstr "PAUSE AUF DEM RUMPF"
+
+msgid "IMPACT"
+msgstr "AUFPRALL"
+
+msgid "C++ stage"
+msgstr "C++-Stufe"
+
+msgid "Reference (native unavailable)"
+msgstr "Referenz (nativ nicht verfügbar)"
+
+msgid "Play / pause"
+msgstr "Start / Pause"
+
+msgid "HELD"
+msgstr "IN DER HAND"
+
+msgid "RELEASE IN %d"
+msgstr "START IN %d"
+
+msgid "Start throw"
+msgstr "Handstart"
+
+msgid "Cancel throw"
+msgstr "Start abbrechen"
+
+msgid "10.5 m/s throw  ·  calm"
+msgstr "Wurf mit 10,5 m/s  ·  windstill"
+
+msgid "GLIDER   ·   EXPERIMENTAL    /    %s     ·     %s     ·     %s%s"
+msgstr "SEGLER · EXPERIMENTELL   /   %s   ·   %s   ·   %s%s"
+
+msgid "Calm glide"
+msgstr "Gleitflug bei Windstille"
+
+msgid "Estimated hand release"
+msgstr "Geschätzter Handstart"
+
+msgid "Wide first lift"
+msgstr "Erste breite Thermik"
+
+msgid "Space   %s       R   Reset       C   View       %s       Esc   Leave"
+msgstr "Leertaste   %s       R   Zurücksetzen       C   Ansicht       %s       Esc   Verlassen"
+
+msgid "Auto log"
+msgstr "Auto-Aufzeichnung"
+
+msgid "L   Log"
+msgstr "L   Aufzeichnen"
+
+msgid "Arrows   Roll / pitch       A / D   Rudder\n1   Calm glide       2   Hand launch       3   Wide first lift"
+msgstr "Pfeiltasten   Rollen / Nicken       A / D   Seitenruder\n1   Gleitflug bei Windstille       2   Handstart       3   Erste breite Thermik"
+
+msgid "here"
+msgstr "hier"
+
+msgid "%.0f m at %03d°"
+msgstr "%.0f m bei %03d°"
+
+msgid "warming up"
+msgstr "Initialisierung"
+
+msgid "Cell expired  ·  Return to field"
+msgstr "Thermik vorbei  ·  Zurück zum Platz"
+
+msgid "Core %s  ·  %d s left"
+msgstr "Kern %s  ·  Noch %d s"
+
+msgid "Filtered climb %s   ·   Heading %03d°   ·   Bank %d°\nAid   ·   %s   ·   Home %s"
+msgstr "Gefiltertes Steigen %s   ·   Kurs %03d°   ·   Querneigung %d°\nHilfe   ·   %s   ·   Startpunkt %s"

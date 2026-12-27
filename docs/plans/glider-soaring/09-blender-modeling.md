@@ -1,6 +1,8 @@
 # SG-02B · 3D modeling in Blender
 
-**WP-16 · M0B · Proposed.** Aircraft art owns the editable scene and export. AS owns the installation and model bindings. Rendering and GP/CR check articulation and ground fit. Deliver one recognizable, unbranded engineering trainer with an unpowered nose, a conventional tail, a belly landing surface and one readable stock finish. Its [physical target](03-aircraft-and-weather.md#1-first-aircraft-and-tow-pair) remains a separate qualification.
+**WP-16 · M0B.** The [original 1.8 m trainer](../../../assets/aircraft/glider-trainer/README.md) now has a reproducible Blender build, an imported GLB and a shared [Home and lesson adapter](../../../app/vehicles/glider/glider_visual.gd). The dedicated activity reads the generated hinge record directly. The stock family and Workshop contract in section 3 remains a later integration gate. See the [implementation status](../glider-soaring.md#7-delivery-sequence-and-canonical-step-status) for verification scope.
+
+Aircraft art owns the editable scene and export. AS owns the installation and model bindings. Rendering and GP/CR check articulation and ground fit. Deliver one recognizable, unbranded engineering trainer with an unpowered nose, a conventional tail, a belly landing surface and one readable stock finish. Its [physical target](03-aircraft-and-weather.md#1-first-aircraft-and-tow-pair) remains a separate qualification.
 
 Start source intake with WP-14. Start blockout when WP-02 provides a revisioned geometry sheet. Complete the import and binding checks against the generated M0 configuration before M1a. If the installation changes, regenerate and repeat the affected measurements. Defer the tug artwork until the tow installation is known.
 

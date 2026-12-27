@@ -156,7 +156,7 @@ def build_cases(app: Path) -> list[Case]:
         return data
 
     # SG-01. The engineering fixture stays out of the registered fleet.
-    trainer = read_json(app / "tests" / "fixtures" / "glider_trainer.json")
+    trainer = read_json(app / "data" / "aircraft" / "glider" / "glider_trainer.json")
     add("unpowered:trainer", trainer, schema_ok=True, loader_ok=True, classification="internal-fixture")
     for path in [("propulsion", "kind"), ("receiver_supply",), ("start", "glide_speed"),
                  ("physical_identity_version",), ("intended_hull_support",)]:

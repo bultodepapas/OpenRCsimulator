@@ -7,7 +7,7 @@ const Reader := preload("res://tools/flight_log_cli.gd")
 const Trace := preload("res://sim/trace.gd")
 const Wind := preload("res://physics/wind_config.gd")
 const M := preload("res://physics/math3d.gd")
-const TRAINER := "res://tests/fixtures/glider_trainer.json"
+const TRAINER := "res://data/aircraft/glider/glider_trainer.json"
 var failures := 0
 
 

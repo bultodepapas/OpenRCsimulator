@@ -8,7 +8,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 GEOMETRY = ROOT / "assets/aircraft/glider-trainer/geometry.json"
 TEMPLATE = ROOT / "research/aircraft-standardization/template/openrc-aircraft-v2.template.json"
-OUTPUT = ROOT / "app/tests/fixtures/glider_trainer.json"
+OUTPUT = ROOT / "app/data/aircraft/glider/glider_trainer.json"
 SOURCE = "OpenRC SG-02A engineering estimate, research/glider-soaring/build_trainer.py"
 DERIVED = "SG-02A geometric or force derivation from assets/aircraft/glider-trainer/geometry.json and build_trainer.py"
 

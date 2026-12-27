@@ -1,13 +1,13 @@
 ## SG-06 · Authoring and accepted-flight checks for the translated single-cell exercise.
 extends SceneTree
 
-const Thermal := preload("thermal.gd")
+const Thermal := preload("res://vehicles/glider/thermal.gd")
 const Flight := preload("res://sim/flight_session.gd")
 const Adapter := preload("res://statistics/fixed_wing_adapter.gd")
 const Field := preload("res://physics/wind_thermal_field.gd")
 const M := preload("res://physics/math3d.gd")
 const RB := preload("res://physics/rigid_body.gd")
-const TRAINER := "res://tests/fixtures/glider_trainer.json"
+const TRAINER := "res://data/aircraft/glider/glider_trainer.json"
 
 var failures := 0
 

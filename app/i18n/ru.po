@@ -15713,3 +15713,138 @@ msgstr "Игрушечные бомбы закончились."
 
 msgid "Fireworks: drop toy bomb / launch rocket"
 msgstr "Фейерверки: сбросить игрушечную бомбу / запустить ракету"
+
+msgid "Unpowered glider · 1.8 m span · keyboard · flat training field"
+msgstr "Планер без двигателя · размах 1,8 м · клавиатура · ровное поле"
+
+msgid "Experimental glider with estimated mass distribution and aerodynamics. Practice a glide, hand launch or thermal flight on a dedicated field."
+msgstr "Экспериментальный планер с оценочными данными о распределении массы и аэродинамике. На отдельном поле можно отработать планирование, запуск с руки и полёт в термиках."
+
+msgid "Keyboard only. Use arrows for roll and pitch, A and D for rudder, Space to start or pause."
+msgstr "Только клавиатура. Стрелки управляют креном и тангажом, A и D — рулём направления. Пробел запускает или приостанавливает полёт."
+
+msgid "Glider activity could not be loaded"
+msgstr "Не удалось загрузить полёт на планере"
+
+msgid "Cannot prepare glider flight."
+msgstr "Не удалось подготовить планер к полёту."
+
+msgid "Glider model or control surfaces unavailable."
+msgstr "Модель планера или рулевые поверхности недоступны."
+
+msgid "Release cancelled. Center the controls and retry."
+msgstr "Запуск отменён. Верните органы управления в нейтральное положение и повторите попытку."
+
+msgid "Center the controls before release."
+msgstr "Перед запуском верните органы управления в нейтральное положение."
+
+msgid "CONTACT INCIDENT"
+msgstr "ИНЦИДЕНТ ПРИ КАСАНИИ"
+
+msgid "CONTROLLED FULL STOP"
+msgstr "УПРАВЛЯЕМАЯ ОСТАНОВКА"
+
+msgid "DAMAGED STOP"
+msgstr "ОСТАНОВКА С ПОВРЕЖДЕНИЯМИ"
+
+msgid "FAILED STOP"
+msgstr "НЕУДАЧНАЯ ОСТАНОВКА"
+
+msgid "CRASHED"
+msgstr "АВАРИЯ"
+
+msgid "INTERRUPTED"
+msgstr "ПРЕРВАНО"
+
+msgid "COMPLETED"
+msgstr "ЗАВЕРШЕНО"
+
+msgid "RESTARTED"
+msgstr "ПЕРЕЗАПУСК"
+
+msgid "ABANDONED"
+msgstr "ОТМЕНЕНО"
+
+msgid "%s    ·    %.1f s airborne"
+msgstr "%s    ·    В воздухе %.1f с"
+
+msgid "%.1f m/s peak TAS"
+msgstr "Макс. TAS %.1f м/с"
+
+msgid "FLYING"
+msgstr "В ПОЛЁТЕ"
+
+msgid "BELLY CONTACT"
+msgstr "КАСАНИЕ БРЮХОМ"
+
+msgid "PAUSED ON BELLY"
+msgstr "ПАУЗА НА БРЮХЕ"
+
+msgid "IMPACT"
+msgstr "УДАР"
+
+msgid "C++ stage"
+msgstr "Этап C++"
+
+msgid "Reference (native unavailable)"
+msgstr "Эталон (нативный код недоступен)"
+
+msgid "Play / pause"
+msgstr "Старт / пауза"
+
+msgid "HELD"
+msgstr "В РУКЕ"
+
+msgid "RELEASE IN %d"
+msgstr "ЗАПУСК ЧЕРЕЗ %d"
+
+msgid "Start throw"
+msgstr "Запустить"
+
+msgid "Cancel throw"
+msgstr "Отменить запуск"
+
+msgid "10.5 m/s throw  ·  calm"
+msgstr "Бросок 10,5 м/с  ·  штиль"
+
+msgid "GLIDER   ·   EXPERIMENTAL    /    %s     ·     %s     ·     %s%s"
+msgstr "ПЛАНЕР · ЭКСПЕРИМЕНТ   /   %s   ·   %s   ·   %s%s"
+
+msgid "Calm glide"
+msgstr "Планирование в штиль"
+
+msgid "Estimated hand release"
+msgstr "Расчётный запуск с руки"
+
+msgid "Wide first lift"
+msgstr "Первый широкий термик"
+
+msgid "Space   %s       R   Reset       C   View       %s       Esc   Leave"
+msgstr "Пробел   %s       R   Сброс       C   Вид       %s       Esc   Выйти"
+
+msgid "Auto log"
+msgstr "Автозапись"
+
+msgid "L   Log"
+msgstr "L   Запись"
+
+msgid "Arrows   Roll / pitch       A / D   Rudder\n1   Calm glide       2   Hand launch       3   Wide first lift"
+msgstr "Стрелки   Крен / тангаж       A / D   Руль направления\n1   Планирование в штиль       2   Запуск с руки       3   Первый широкий термик"
+
+msgid "here"
+msgstr "здесь"
+
+msgid "%.0f m at %03d°"
+msgstr "%.0f м по азимуту %03d°"
+
+msgid "warming up"
+msgstr "инициализация"
+
+msgid "Cell expired  ·  Return to field"
+msgstr "Термик рассеялся  ·  Вернитесь на поле"
+
+msgid "Core %s  ·  %d s left"
+msgstr "Ядро %s  ·  Осталось %d с"
+
+msgid "Filtered climb %s   ·   Heading %03d°   ·   Bank %d°\nAid   ·   %s   ·   Home %s"
+msgstr "Скороподъёмность с фильтром %s   ·   Курс %03d°   ·   Крен %d°\nПодсказка   ·   %s   ·   Старт %s"

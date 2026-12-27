@@ -673,6 +673,9 @@ func _tick_flight_dynamic_resolution() -> void:
 		session = flight.session
 		running = is_instance_valid(session) and is_instance_valid(session.sim) \
 			and not session.sim.paused and session.holds.is_empty()
+	elif has_home and is_instance_valid(ground_vehicle) and ground_vehicle.get("vehicle_id") == VehicleRoster.Glider.ID:
+		session = ground_vehicle.flight
+		running = is_instance_valid(session) and not session.sim.paused
 	elif has_home and is_instance_valid(ground_vehicle):
 		session = ground_vehicle.session
 		var menu: CanvasLayer = ground_vehicle.dashboard if "dashboard" in ground_vehicle else ground_vehicle.hud
@@ -1332,6 +1335,7 @@ func _install_home(setup: Dictionary) -> void:
 	home.ground_vehicle_requested.connect(start_ground_vehicle)
 	home.airship_requested.connect(start_airship)
 	home.multirotor_requested.connect(start_multirotor)
+	home.glider_requested.connect(_start_flying_activity.bind(VehicleRoster.Glider.ID))
 	home.workshop_requested.connect(open_workshop)
 	home.parachutes.scene_source = func() -> Node3D: return home_scene
 	home.parachutes.use_store(toy_loads)
@@ -1669,15 +1673,22 @@ func _save_activity_airship_skin(skin: String) -> void:
 ## so every "no activity running" guard, controller hook and exit request also covers it. Its physics/data are its own.
 func start_multirotor(vehicle_id: String = "") -> void:
 	const MultirotorCatalog := preload("res://vehicles/multirotor/multirotor_catalog.gd")
+	if vehicle_id.is_empty():
+		vehicle_id = MultirotorCatalog.ID
+	if MultirotorCatalog.contains(vehicle_id):
+		await _start_flying_activity(vehicle_id)
+
+
+## The quad uses the selected landscape. Glider lessons own their flat field and weather.
+func _start_flying_activity(vehicle_id: String) -> void:
+	var glider := vehicle_id == VehicleRoster.Glider.ID
 	if online or _home_preparation_route_pending or _home_preparation_quit_pending or _loading_active or home_build_pending:
 		return
 	if not await _drain_activity_preparation():
 		return
 	if ground_vehicle != null or flight != null:
 		return
-	if vehicle_id.is_empty():
-		vehicle_id = MultirotorCatalog.ID
-	if not MultirotorCatalog.contains(vehicle_id) or _activity_landscape_refused():
+	if not glider and _activity_landscape_refused():
 		return
 	var departing_home := home
 	if departing_home != null and not screens.is_top("home"):
@@ -1690,11 +1701,11 @@ func start_multirotor(vehicle_id: String = "") -> void:
 	if home_scene != null:
 		remove_child(home_scene)
 	var candidate: Node3D
-	var script = load("res://vehicles/multirotor/multirotor_scene.gd")
+	var script = load("res://vehicles/glider/glider_scene.gd" if glider else "res://vehicles/multirotor/multirotor_scene.gd")
 	if script != null and script.can_instantiate():
 		candidate = script.new()
-	var error := "FPV quad activity could not be loaded"
-	if candidate != null:
+	var error := tr("Glider activity could not be loaded") if glider else "FPV quad activity could not be loaded"
+	if candidate != null and not glider:
 		candidate.departure_managed = true
 		candidate.vehicle_id = vehicle_id
 		candidate.vehicle_skin = _home_paint_for(vehicle_id) if departing_home != null else ""
@@ -1704,12 +1715,13 @@ func start_multirotor(vehicle_id: String = "") -> void:
 		candidate.sky_config = preferences.get("sky_config", SkyConfig.defaults()).duplicate(true)
 		if controllers != null:
 			candidate.controller_registry = controllers.registry
+	if candidate != null:
 		if not await _attach_activity_candidate(candidate, departing_home, staged):
 			return
 		error = str(candidate.get("startup_error"))
 		if error.is_empty():
 			if staged:
-				candidate.finish_activity_preparation()
+				if not glider: candidate.finish_activity_preparation()
 				_commit_activity_loading()
 			_menu_feedback(&"accept")
 			ground_vehicle = candidate
@@ -3409,7 +3421,8 @@ func open_controls(from: Control = null) -> void:
 				pause_menu.note_label.get_parent().move_child(pause_menu.note_label, pause_menu.status_label.get_index() + 1))
 	setup.menu_verification_requested.connect(func() -> void: _open_radio_menu_verification(setup))
 	setup.profile_saved.connect(func(profile: Dictionary) -> void:
-		if ground_vehicle != null: ground_vehicle.apply_controller_selection(controllers.registry.selected_device_id("flight"))
+		if ground_vehicle != null and ground_vehicle.has_method("apply_controller_selection"):
+			ground_vehicle.apply_controller_selection(controllers.registry.selected_device_id("flight"))
 		_update_controller_calibration_button(setup)
 		_controller_ui_changed(controllers.registry.selected_device_id("ui"))
 		var samples: Dictionary = setup.menu_seed_samples(profile)
@@ -3569,7 +3582,7 @@ func _controller_ui_changed(id: int) -> void:
 	_radio_menu_context = {}
 	_radio_menu_ready_once = false
 	if ground_vehicle != null:
-		ground_vehicle._refresh_controller_ui()
+		if ground_vehicle.has_method("_refresh_controller_ui"): ground_vehicle._refresh_controller_ui()
 		return
 	var profile: Dictionary = controllers.profile_for_device(id) if controllers != null and id >= 0 else {}
 	if RadioMenu.is_verified(profile):
@@ -4825,6 +4838,8 @@ func _help_controls_text(vehicle_id: String) -> String:
 	var device: Dictionary = controllers.registry.device_for_id(id) if id >= 0 else {}
 	var profile: Dictionary = _controller_profile(id) if id >= 0 else {}
 	match VehicleRoster.family(vehicle_id):
+		VehicleRoster.GLIDER:
+			return tr("Keyboard only. Use arrows for roll and pitch, A and D for rudder, Space to start or pause.")
 		VehicleRoster.AIRSHIP:
 			var toys := _controls_capabilities() if is_instance_valid(ground_vehicle) else {}
 			return preload("res://vehicles/airship/airship_hud.gd").controls_help(profile, device, toys)

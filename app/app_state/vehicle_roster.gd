@@ -1,7 +1,6 @@
 # Home vehicle roster: what Home's catalog offers, in menu order. The stock aircraft come first (the aircraft catalog,
 # app_state/aircraft_catalog.gd, stays airplanes and helicopters only: physics, trim, Workshop and flight preparation
-# read it), then the other RC vehicles. Each of those runs as its own activity with its own data and session
-# (AppRoot.start_ground_vehicle / start_airship / start_multirotor); this file only names and routes them.
+# read it), then vehicles with dedicated activities, including the unpowered trainer. AppRoot starts their sessions.
 # Roster ids are the vehicles' native ids; test_home_vehicle_roster.gd checks they never collide with aircraft ids.
 # `name` is a proper name (not translated); `short_name`, `summary` and `status_note` are English source strings.
 extends RefCounted
@@ -11,14 +10,22 @@ const GroundCatalog := preload("res://vehicles/ground/vehicle_catalog.gd")
 const AirshipCatalog := preload("res://vehicles/airship/airship_catalog.gd")
 const MultirotorCatalog := preload("res://vehicles/multirotor/multirotor_catalog.gd")
 const VehiclePaint := preload("res://render/vehicle_paint.gd")
+const Glider := preload("res://vehicles/glider/glider_visual.gd")
 
+const GLIDER := "glider"
 const AIRCRAFT := "aircraft"
 const GROUND := "ground"
 const MULTIROTOR := "multirotor"
 const AIRSHIP := "airship"
 
-## The non-aircraft entries, in menu order after the aircraft. Every one is experimental.
+## Dedicated activities follow the stock aircraft. Every activity is experimental.
 const ACTIVITIES := [
+	{
+		id = Glider.ID, family = GLIDER,
+		name = "OpenRC Soaring Trainer", short_name = "Soaring Trainer",
+		summary = "Unpowered glider · 1.8 m span · keyboard · flat training field",
+		status_note = "Experimental glider with estimated mass distribution and aerodynamics. Practice a glide, hand launch or thermal flight on a dedicated field.",
+	},
 	{
 		id = "openrc-fpv5-x1", family = MULTIROTOR,
 		name = MultirotorCatalog.DISPLAY_NAME, short_name = MultirotorCatalog.DISPLAY_NAME,
@@ -64,7 +71,7 @@ static func has(id: String) -> bool:
 	return Catalog.is_player_selectable(id) or is_activity(id)
 
 
-## True for a non-aircraft vehicle that Home starts as an activity.
+## True for a vehicle that Home starts as an activity.
 static func is_activity(id: String) -> bool:
 	return not activity(id).is_empty()
 
@@ -139,6 +146,7 @@ static func validation_errors() -> PackedStringArray:
 			errors.append("activity id collides with an aircraft id: " + id)
 		var installed := false
 		match str(entry.family):
+			GLIDER: installed = id == Glider.ID and FileAccess.file_exists(Glider.DATA_PATH)
 			GROUND: installed = GroundCatalog.contains(id)
 			MULTIROTOR: installed = MultirotorCatalog.contains(id)
 			AIRSHIP: installed = AirshipCatalog.is_stock_id(id)

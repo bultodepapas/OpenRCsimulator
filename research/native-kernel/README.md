@@ -6,6 +6,16 @@ Source installations require the verified platform library and matching editor, 
 
 The original prescribed-RPM Ugly Stik is the NK-3 rollback baseline. The [Linux promotion record](../../docs/research/native-kernel/NK-3/README.md#expanded-linux-qualification-2026-10-29) binds the historical fleet and its admitted conditions to that build.
 
+## Unpowered trainer
+
+The [Home activity](../../docs/plans/glider-soaring/README.md#fly-the-trainer) requests the installed stage. For this gearless airframe, the native evaluator supplies sampled controls and rigid-body loads. The simulation runs reference RK4. After installing the Linux source build, run the [trainer check](test_glider_installed.gd) from the repository root. It requires native execution, compares the reference at every tick and verifies checkpoint continuation. This is an additional glider check outside the standard installer gates.
+
+```sh
+OPENRC_TELEMETRY_DISABLE=1 python3 tools/godot/run_checked.py --timeout 120 -- \
+  "$(app/get-godot.sh)" --headless --path app --audio-driver Dummy \
+  --script "$PWD/research/native-kernel/test_glider_installed.gd"
+```
+
 ## Experimental macOS ARM64
 
 The scalar Apple Clang port uses the existing evaluator ABI and float64 state.

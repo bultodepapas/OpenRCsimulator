@@ -9,8 +9,8 @@ const Weather := preload("res://physics/wind_config.gd")
 const NativeConfiguration := preload("res://sim/native/native_configuration.gd")
 const WeatherAdapter := preload("res://sim/native/weather_adapter.gd")
 const StageConfig := preload("res://sim/native/stage_config.gd")
-const Thermal := preload("../glider-soaring/thermal.gd")
-const TRAINER := "res://tests/fixtures/glider_trainer.json"
+const Thermal := preload("res://vehicles/glider/thermal.gd")
+const TRAINER := "res://data/aircraft/glider/glider_trainer.json"
 
 var failures := 0
 var checks := 0

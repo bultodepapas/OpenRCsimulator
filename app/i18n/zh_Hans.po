@@ -14912,3 +14912,138 @@ msgstr "玩具炸弹已用完。"
 
 msgid "Fireworks: drop toy bomb / launch rocket"
 msgstr "烟花：投放玩具炸弹 / 发射火箭"
+
+msgid "Unpowered glider · 1.8 m span · keyboard · flat training field"
+msgstr "无动力滑翔机 · 翼展 1.8 m · 键盘 · 平坦训练场"
+
+msgid "Experimental glider with estimated mass distribution and aerodynamics. Practice a glide, hand launch or thermal flight on a dedicated field."
+msgstr "实验性滑翔机，质量分布和气动特性均为估算值。可在专用场地练习滑翔、手掷起飞或利用热气流飞行。"
+
+msgid "Keyboard only. Use arrows for roll and pitch, A and D for rudder, Space to start or pause."
+msgstr "仅限键盘。方向键控制横滚和俯仰，A 和 D 控制方向舵，空格键开始或暂停。"
+
+msgid "Glider activity could not be loaded"
+msgstr "无法加载滑翔机练习"
+
+msgid "Cannot prepare glider flight."
+msgstr "无法准备滑翔机飞行。"
+
+msgid "Glider model or control surfaces unavailable."
+msgstr "滑翔机模型或舵面不可用。"
+
+msgid "Release cancelled. Center the controls and retry."
+msgstr "已取消放飞。请将操纵杆回中后重试。"
+
+msgid "Center the controls before release."
+msgstr "放飞前请将操纵杆回中。"
+
+msgid "CONTACT INCIDENT"
+msgstr "接地异常"
+
+msgid "CONTROLLED FULL STOP"
+msgstr "受控停稳"
+
+msgid "DAMAGED STOP"
+msgstr "受损后停止"
+
+msgid "FAILED STOP"
+msgstr "停止失败"
+
+msgid "CRASHED"
+msgstr "坠毁"
+
+msgid "INTERRUPTED"
+msgstr "中断"
+
+msgid "COMPLETED"
+msgstr "完成"
+
+msgid "RESTARTED"
+msgstr "重新开始"
+
+msgid "ABANDONED"
+msgstr "已放弃"
+
+msgid "%s    ·    %.1f s airborne"
+msgstr "%s    ·    留空 %.1f s"
+
+msgid "%.1f m/s peak TAS"
+msgstr "最大真空速 %.1f m/s"
+
+msgid "FLYING"
+msgstr "飞行中"
+
+msgid "BELLY CONTACT"
+msgstr "机腹触地"
+
+msgid "PAUSED ON BELLY"
+msgstr "机腹着地暂停"
+
+msgid "IMPACT"
+msgstr "撞击"
+
+msgid "C++ stage"
+msgstr "C++ 阶段"
+
+msgid "Reference (native unavailable)"
+msgstr "参考实现（原生不可用）"
+
+msgid "Play / pause"
+msgstr "开始 / 暂停"
+
+msgid "HELD"
+msgstr "手持"
+
+msgid "RELEASE IN %d"
+msgstr "%d 秒后放飞"
+
+msgid "Start throw"
+msgstr "开始手掷"
+
+msgid "Cancel throw"
+msgstr "取消手掷"
+
+msgid "10.5 m/s throw  ·  calm"
+msgstr "手掷速度 10.5 m/s  ·  无风"
+
+msgid "GLIDER   ·   EXPERIMENTAL    /    %s     ·     %s     ·     %s%s"
+msgstr "滑翔机   ·   实验性    /    %s     ·     %s     ·     %s%s"
+
+msgid "Calm glide"
+msgstr "无风滑翔"
+
+msgid "Estimated hand release"
+msgstr "估算手掷起飞"
+
+msgid "Wide first lift"
+msgstr "初级宽热气流"
+
+msgid "Space   %s       R   Reset       C   View       %s       Esc   Leave"
+msgstr "空格键   %s       R   重置       C   视角       %s       Esc   离开"
+
+msgid "Auto log"
+msgstr "自动记录"
+
+msgid "L   Log"
+msgstr "L   记录"
+
+msgid "Arrows   Roll / pitch       A / D   Rudder\n1   Calm glide       2   Hand launch       3   Wide first lift"
+msgstr "方向键   横滚 / 俯仰       A / D   方向舵\n1   无风滑翔       2   手掷起飞       3   初级宽热气流"
+
+msgid "here"
+msgstr "此处"
+
+msgid "%.0f m at %03d°"
+msgstr "%.0f m，方位 %03d°"
+
+msgid "warming up"
+msgstr "初始化中"
+
+msgid "Cell expired  ·  Return to field"
+msgstr "热气流已消散  ·  请返回场地"
+
+msgid "Core %s  ·  %d s left"
+msgstr "中心 %s  ·  剩余 %d s"
+
+msgid "Filtered climb %s   ·   Heading %03d°   ·   Bank %d°\nAid   ·   %s   ·   Home %s"
+msgstr "滤波爬升率 %s   ·   航向 %03d°   ·   坡度 %d°\n辅助   ·   %s   ·   起点 %s"

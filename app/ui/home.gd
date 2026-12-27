@@ -55,6 +55,7 @@ signal ground_vehicle_requested
 signal airship_requested
 ## DR-36a, UI-39: Fly with the experimental FPV quad selected.
 signal multirotor_requested
+signal glider_requested
 ## UI-39: the player chose a non-aircraft vehicle (a roster id); the owner remembers it and calls set_activity().
 signal activity_requested(id: String)
 signal workshop_requested(from: Control)
@@ -1347,6 +1348,9 @@ func _update_launch_caption() -> void:
 	if _fly_caption == null or start_button == null:
 		return
 	var next := tr("Next drive: %s") if Roster.family(activity_id) == Roster.GROUND else tr("Next flight: %s")
+	if Roster.family(activity_id) == Roster.GLIDER:
+		_fly_caption.text = (next % _aircraft_display_name()) + "\n" + start_button.text
+		return
 	_fly_caption.text = "%s\n%s · %s" % [
 		next % _aircraft_display_name(),
 		tr(Landscapes.entry(landscape_id).name), start_button.text]
@@ -1783,13 +1787,16 @@ func _place_field_setup(viewport_size: Vector2, margin: float, compact: bool, la
 		and (update_notice == null or not update_notice.visible)
 	var focused := get_viewport().gui_get_focus_owner()
 	var parent: Control = _field_card if split else _pages[0]
-	_field_card.visible = split and _pages[0].visible
+	# Glider lessons use a dedicated flat field, weather and daylight.
+	var uses_field := Roster.family(activity_id) != Roster.GLIDER
+	_field_rows.visible = uses_field
+	_field_card.visible = uses_field and split and _pages[0].visible
 	if _field_rows.get_parent() != parent:
 		var restore := focused != null and _field_rows.is_ancestor_of(focused)
 		_field_rows.reparent(parent, false)
 		if not split:
 			parent.move_child(_field_rows, 2) # after the aircraft heading and card
-		if restore:
+		if restore and uses_field:
 			focused.grab_focus()
 			_ensure_scrolled_focus.call_deferred()
 	_field_heading.visible = split
@@ -1802,8 +1809,8 @@ func _place_field_setup(viewport_size: Vector2, margin: float, compact: bool, la
 	if focused == _change_aircraft and not split:
 		next_button.grab_focus()
 	var entry := start_button if not start_button.disabled else next_button
-	start_button.focus_neighbor_right = start_button.get_path_to(landscape_button)
-	_change_aircraft.focus_neighbor_right = _change_aircraft.get_path_to(landscape_button)
+	start_button.focus_neighbor_right = start_button.get_path_to(landscape_button) if uses_field else NodePath()
+	_change_aircraft.focus_neighbor_right = _change_aircraft.get_path_to(landscape_button) if uses_field else NodePath()
 	landscape_button.focus_neighbor_left = landscape_button.get_path_to(entry)
 	for header_button: Button in [language_button, settings_button]:
 		header_button.focus_neighbor_bottom = header_button.get_path_to(landscape_button if _field_card.visible else _page_buttons[0])
@@ -2249,7 +2256,7 @@ func set_aircraft(id: String) -> void:
 	_refresh_selection()
 
 
-## UI-39: selects a non-aircraft vehicle (a Roster activity id); the remembered aircraft stays in aircraft_id.
+## UI-39: selecting an activity preserves the remembered stock aircraft in aircraft_id.
 func set_activity(id: String) -> void:
 	if not Roster.is_activity(id):
 		return
@@ -2393,6 +2400,14 @@ func _show_start_choice(choice: String) -> void:
 		_update_launch_caption()
 		if start_choice != previous:
 			launch_setup_changed.emit()
+		return
+	if Roster.family(activity_id) == Roster.GLIDER:
+		var trainer := Roster.entry(activity_id)
+		start_button.disabled = true
+		start_button.text = tr(trainer.summary)
+		start_button.tooltip_text = tr(trainer.status_note)
+		limits_label.text = trainer.status_note
+		_update_launch_caption()
 		return
 	if not activity_id.is_empty():
 		# UI-39: the activity owns its start and setup; the aircraft's remembered start stays untouched.
@@ -3195,6 +3210,7 @@ func _on_fly() -> void:
 			Roster.GROUND: ground_vehicle_requested.emit()
 			Roster.AIRSHIP: airship_requested.emit()
 			Roster.MULTIROTOR: multirotor_requested.emit()
+			Roster.GLIDER: glider_requested.emit()
 		return
 	if not Catalog.can_fly(aircraft_id):
 		return
@@ -3213,7 +3229,9 @@ func _on_fly() -> void:
 func _update_launch_admission() -> bool:
 	if launch_warning == null or fly_button == null:
 		return true
-	var error := Landscapes.vehicle_activity_error(landscape_id) if not activity_id.is_empty() else ""
+	var error := ""
+	if not activity_id.is_empty() and Roster.family(activity_id) != Roster.GLIDER:
+		error = Landscapes.vehicle_activity_error(landscape_id)
 	if activity_id.is_empty() and Catalog.is_rotorcraft(aircraft_id):
 		var session_script: Script = load("res://sim/helicopter_flight_session.gd")
 		var admission: Dictionary = session_script.validate_weather_selection(weather_config)

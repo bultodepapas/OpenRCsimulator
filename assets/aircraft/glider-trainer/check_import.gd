@@ -1,6 +1,7 @@
 extends SceneTree
 
-# Technical import check for the internal fixture, independent of catalog registration.
+# Verify the raw Blender source hashes and the actual PackedScene instances used by Home.
+const Visual := preload("res://vehicles/glider/glider_visual.gd")
 var folder := ProjectSettings.globalize_path("res://").path_join("../assets/aircraft/glider-trainer/")
 
 
@@ -9,14 +10,14 @@ func _init() -> void:
 
 
 func _check() -> bool:
-	var path := folder + "trainer.glb"
-	var measured: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(folder + "model-geometry.json"))
+	var path := Visual.MODEL_PATH
+	var measured: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Visual.GEOMETRY))
 	assert(FileAccess.get_sha256(path) == measured.sha256)
 	for source: String in measured.source_sha256:
 		var text := FileAccess.get_file_as_string(folder + source).replace("\r\n", "\n")
 		assert(text.sha256_text() == measured.source_sha256[source], "Stale trainer source: " + source)
-	var first := _load_model(path)
-	var second := _load_model(path)
+	var first: Node3D = Visual.build().root
+	var second: Node3D = Visual.build().root
 	var passed := _inspect(first, second, measured)
 	first.free()
 	second.free()
@@ -53,14 +54,6 @@ func _inspect(first: Node3D, second: Node3D, measured: Dictionary) -> bool:
 		assert(hinge.basis.is_equal_approx(rest))
 	print("GLIDER GLB PASS ", count, " surfaces, ", measured.triangles, " triangles")
 	return true
-
-
-func _load_model(path: String) -> Node3D:
-	var doc := GLTFDocument.new()
-	var state := GLTFState.new()
-	var error := doc.append_from_file(path, state)
-	assert(error == OK)
-	return doc.generate_scene(state) as Node3D
 
 
 func _v(a: Array) -> Vector3:

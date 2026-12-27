@@ -1,12 +1,12 @@
 extends SceneTree
-## SG-01/02A. Internal fixture only. No stock aircraft registration.
+## SG-01/02A. The experimental Home activity remains separate from the stock aircraft catalog.
 const Data := preload("res://physics/aircraft_data.gd")
 const Modules := preload("res://physics/aircraft_modules.gd")
 const Contacts := preload("res://physics/aircraft_contact_contract.gd")
 const Compiler := preload("res://workshop/compiler.gd")
 const Role := preload("res://physics/intended_hull_support.gd")
 const M := preload("res://physics/math3d.gd")
-const FIXTURE := "res://tests/fixtures/glider_trainer.json"
+const FIXTURE := "res://data/aircraft/glider/glider_trainer.json"
 var failures := 0
 
 

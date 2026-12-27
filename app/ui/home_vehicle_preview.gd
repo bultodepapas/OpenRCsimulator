@@ -1,4 +1,4 @@
-# UI-39: render-only Home backdrop models for the RC vehicles that are not aircraft (RC cars, the FPV quad, the RC blimp).
+# UI-39: render-only Home backdrop models for vehicles with dedicated activities.
 # Each is built by its activity's own visual builder, so Home shows exactly the delivered model; nothing here reads or
 # advances a session, and no physics source is involved beyond the quad's pure data preparation (rotor layout).
 # The dictionary mirrors the parts of an AirplaneBuilder model that Home uses: {root, aircraft_id, livery, vehicle}.
@@ -29,6 +29,8 @@ static func resource_path(id: String, skin := "") -> String:
 				"mt8-bisonte": return Mt8Model.SCENE
 				"monster-car-2": return MonsterCar2Model.SCENE
 				"sendero-318": return SenderoModel.SCENE
+		Roster.GLIDER:
+			return Roster.Glider.MODEL_PATH
 		Roster.MULTIROTOR:
 			return MultirotorVisual.MODEL_PATH
 		Roster.AIRSHIP:
@@ -58,6 +60,8 @@ static func build(id: String, skin := "") -> Dictionary:
 				push_warning("Home preview: %s" % built.get("error", "no RC car model"))
 				return {}
 			root = built.root
+		Roster.GLIDER:
+			root = Roster.Glider.build().get("root")
 		Roster.MULTIROTOR:
 			var loaded: Dictionary = MultirotorData.load_file(MultirotorCatalog.DATA_PATH)
 			var prepared: Dictionary = MultirotorData.prepare(loaded.data, str(loaded.sha256)) if loaded.get("ok", false) else {}

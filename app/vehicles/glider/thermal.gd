@@ -70,21 +70,21 @@ func climb_mps() -> float:
 	return _climb if _elapsed + 1e-12 >= WARMUP_S else NAN
 
 
-static func _bearing(north: float, east: float) -> String:
+func _bearing(north: float, east: float) -> String:
 	var distance := sqrt(north * north + east * east)
-	if distance < 1.0: return "here"
-	return "%.0f m at %03d°" % [distance, posmod(roundi(rad_to_deg(M.atan2_(east, north))), 360)]
+	if distance < 1.0: return tr("here")
+	return tr("%.0f m at %03d°") % [distance, posmod(roundi(rad_to_deg(M.atan2_(east, north))), 360)]
 
 
 ## Explicitly assisted geometry. The return point is the launch ground track, away from the pilot.
 func hud(state: PackedFloat64Array, time_s: float) -> String:
 	var attitude := M.q_to_euler(state.slice(RB.ATT, RB.ATT + 4))
-	var climb := "%+.2f m/s" % climb_mps() if is_finite(climb_mps()) else "warming up"
+	var climb := "%+.2f m/s" % climb_mps() if is_finite(climb_mps()) else tr("warming up")
 	var remaining := LIFE_S - EPOCH_S - time_s
-	var target := "Cell expired  ·  Return to field"
+	var target := tr("Cell expired  ·  Return to field")
 	if remaining > 0.0:
 		var core := _bearing(NORTH_M - state[0], EAST_M + DRIFT_MPS * time_s - state[1])
-		target = "Core %s  ·  %d s left" % [core, ceili(remaining)]
+		target = tr("Core %s  ·  %d s left") % [core, ceili(remaining)]
 	var home := _bearing(60.0 - state[0], -40.0 - state[1])
-	return "Filtered climb %s   ·   Heading %03d°   ·   Bank %d°\nAid   ·   %s   ·   Home %s" % [
+	return tr("Filtered climb %s   ·   Heading %03d°   ·   Bank %d°\nAid   ·   %s   ·   Home %s") % [
 		climb, posmod(roundi(rad_to_deg(attitude[0])), 360), roundi(rad_to_deg(attitude[2])), target, home]

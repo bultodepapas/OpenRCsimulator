@@ -104,7 +104,7 @@ class PhysicalIdentitySourceTests(unittest.TestCase):
                 validate_physical_identity(data)
 
     def test_receiver_references_inventory_without_a_propulsion_identity(self) -> None:
-        fixture = ROOT / "app/tests/fixtures/glider_trainer.json"
+        fixture = ROOT / "app/data/aircraft/glider/glider_trainer.json"
         data = json.loads(fixture.read_text(encoding="utf-8"))
         validate_physical_identity(data)
         data["propulsion"]["id"] = "not_installed"

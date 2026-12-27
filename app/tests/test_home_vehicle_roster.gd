@@ -32,8 +32,8 @@ func _run() -> void:
 	var ids := Roster.ids()
 	var aircraft := Catalog.player_ids()
 	check("the roster lists the stock aircraft first, in catalog order", ids.slice(0, aircraft.size()) == aircraft)
-	check("then the FPV quad, the RC blimp and every RC car", ids.slice(aircraft.size()) \
-		== PackedStringArray(["openrc-fpv5-x1", "rc-blimp-5m"] + GroundCatalog.IDS), str(ids))
+	check("then the glider, the FPV quad, the RC blimp and every RC car", ids.slice(aircraft.size()) \
+		== PackedStringArray(["glider_trainer", "openrc-fpv5-x1", "rc-blimp-5m"] + GroundCatalog.IDS), str(ids))
 	check("technical aircraft stay out of the roster", not ids.has("stik-glow-61fx-2t") and not Roster.has("stik-glow-61fx-2t"))
 	for id: String in ids:
 		var entry := Roster.entry(id)
