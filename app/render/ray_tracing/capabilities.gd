@@ -1,12 +1,17 @@
-## VQ-RT-F3: ray-tracing device admission (docs/plans/optional-ray-tracing.md §4.6, admission steps 3–9).
+## VQ-RT-F3: ray-tracing device admission (docs/plans/optional-ray-tracing.md §4.6).
 ## `evaluate` is pure: device facts, policy data and persisted state in, typed reasons out. The policy lives in
 ## res://data/gpu/ray_tracing_policy.json so the deny list and driver minimums change without code. File helpers
-## take their directory as a parameter so tests use a temporary one. `device_facts` is the only engine query.
-## A GPU name never grants support on its own: `tested` only labels hardware that also passes every check.
+## take their directory as a parameter so tests use a temporary one. Device identity is cached.
+## Allocation estimates are sampled at admission.
+## Only a matching render record earns the tested label. That label never changes admission.
 extends RefCounted
 
 const POLICY_PATH := "res://data/gpu/ray_tracing_policy.json"
 const POLICY_FORMAT := 1
+## Evidence follows the actual rendering path, including a Full request downgraded to aircraft shadows.
+const SCOPE_ENGINE_FULL := "engine_full"
+const SCOPE_SCRIPT_SHADOWS := "script_aircraft_shadows"
+const SCOPE_INTEGRATED_SHADOWS := "integrated_aircraft_shadows"
 const LATCH_FILE := "ray_tracing_crash_latch.json"
 const SELF_TEST_FILE := "ray_tracing_self_test.json"
 const ADAPTER_TYPES: Array[String] = ["discrete", "integrated", "virtual", "cpu", "other", "unknown"]
@@ -93,11 +98,10 @@ static func _is_integral(value: Variant) -> bool:
 	return value is float and is_finite(value) and value == floorf(value)
 
 
-## Pure admission. Every failing reason is listed in check order. `tested_hardware` is true only when the adapter
-## matches a policy `tested` entry and the driver version could be read and compared. An invalid policy fails closed.
+## Pure admission. Every failing reason is listed in check order. An invalid policy fails closed.
+## Missing state.render_scope means there is no render evidence to report.
 static func evaluate(device: Dictionary, policy: Dictionary, state: Dictionary) -> Dictionary:
 	var reasons: Array[String] = []
-	var version_known := true
 	var policy_valid := validate_policy(policy).is_empty()
 	if not policy_valid:
 		reasons.append("policy_invalid")
@@ -122,13 +126,11 @@ static func evaluate(device: Dictionary, policy: Dictionary, state: Dictionary) 
 	var family := driver_family(device)
 	var minimums: Dictionary = policy.get("driver_minimums", {}) if policy.get("driver_minimums") is Dictionary else {}
 	var installed := comparable_driver_version(device, family)
-	if family.is_empty() or not minimums.has(family) or installed.is_empty():
-		version_known = false
-	elif compare_versions(installed, version_parts(str(minimums[family]))) < 0:
+	if not installed.is_empty() and minimums.has(family) \
+			and compare_versions(installed, version_parts(str(minimums[family]))) < 0:
 		reasons.append("driver_too_old")
-	var vram := int(device.get("vram_mib", 0))
-	if vram > 0 and (vram < int(policy.get("minimum_total_vram_mib", 0))
-			or vram < int(device.get("required_mib", 0)) + int(policy.get("memory_margin_mib", 0))):
+	var memory := memory_status(device, policy)
+	if memory == "insufficient":
 		reasons.append("memory_insufficient")
 	var result: Variant = state.get("self_test", {})
 	var expected := str(state.get("expected_self_test_key", ""))
@@ -138,13 +140,33 @@ static func evaluate(device: Dictionary, policy: Dictionary, state: Dictionary) 
 		reasons.append("self_test_failed")
 	if bool(state.get("crash_latch_open", false)):
 		reasons.append("crash_latch_open")
-	var tested := false
-	if policy_valid and version_known:
-		for entry: Variant in policy.tested:
-			if entry is Dictionary and adapter_name.to_lower().contains(str(entry.match).to_lower()):
-				tested = true
-	return {"admitted": reasons.is_empty(), "reasons": reasons, "tested_hardware": tested,
+	var tested := policy_valid and _has_render_evidence(device, policy.tested, state.get("render_scope"), family, installed)
+	return {"memory_status": memory, "admitted": reasons.is_empty(), "reasons": reasons, "tested_hardware": tested,
 		"self_test_required": reasons == ["self_test_pending"]}
+
+
+## Match the full RenderingDevice name, never a model substring or a probe. Ignore incomplete evidence.
+static func _has_render_evidence(device: Dictionary, records: Array, scope: Variant, family: String,
+		installed: PackedInt64Array) -> bool:
+	if scope not in [SCOPE_ENGINE_FULL, SCOPE_SCRIPT_SHADOWS, SCOPE_INTEGRATED_SHADOWS] or installed.size() < 2:
+		return false
+	var adapter := str(device.get("adapter_name", "")).strip_edges().to_lower()
+	var os := str(device.get("os", "")).strip_edges().to_lower()
+	# A minimum can use the first number in driver text. A tested label needs one exact release.
+	var dotted := RegEx.create_from_string("^\\d+(?:\\.\\d+)+$")
+	if adapter.is_empty() or os.is_empty() or dotted.search(str(device.get("driver_version", "")).strip_edges()) == null:
+		return false
+	for entry: Dictionary in records:
+		if not entry.get("scope") is String or entry.scope != scope or entry.match.strip_edges().to_lower() != adapter:
+			continue
+		if not entry.get("os") is String or entry.os.strip_edges().to_lower() != os:
+			continue
+		if not entry.get("driver") is String or dotted.search(entry.driver.strip_edges()) == null:
+			continue
+		var recorded := comparable_driver_version({"driver_version": entry.driver}, family)
+		if not recorded.is_empty() and compare_versions(installed, recorded) == 0:
+			return true
+	return false
 
 
 ## Policy `driver_minimums` key for this device, or "" when no minimum family applies.
@@ -271,11 +293,41 @@ static func _write_atomic(path: String, data: Dictionary) -> Error:
 	return error
 
 
-## The only engine query. `rd` may be null (no RenderingDevice): everything unsupported or unknown.
-## Total VRAM is left 0: this engine exposes Godot's own allocations (get_device_total_memory), not the card's size.
-## `required_mib` is the caller's tier figure and starts at 0.
+## A known floor violation is enough to refuse, even without an allocation estimate.
+## "within_budget" compares the estimate with the policy. It cannot guarantee a future allocation.
+static func memory_status(device: Dictionary, policy: Dictionary) -> String:
+	var capacity := int(device.get("vram_mib", 0))
+	if capacity <= 0:
+		return "unknown"
+	if capacity < int(policy.get("minimum_total_vram_mib", 0)):
+		return "insufficient"
+	var required := int(device.get("required_mib", 0))
+	if required <= 0:
+		return "unknown"
+	return "insufficient" if capacity - required < int(policy.get("memory_margin_mib", 0)) else "within_budget"
+
+
+## Patch 0021 reports only the active Vulkan device's local heaps. Official and older editors
+## have no equivalent. Godot's general counters also include host memory.
+static func dedicated_mib(rd: Object) -> int:
+	if rd == null or not rd.has_method(&"openrc_rt_get_dedicated_vram_mib"):
+		return 0
+	var mib: Variant = rd.call(&"openrc_rt_get_dedicated_vram_mib")
+	return mib if mib is int and mib > 0 else 0
+
+
+## Sample close to bind, including the loaded world. Add the relevant RT budget to current
+## device-local allocations. Zero means we lack a baseline, never that the scene costs nothing.
+static func required_mib(rd: Object, reserve_mib: int) -> int:
+	if rd == null or reserve_mib <= 0 or not rd.has_method(&"openrc_rt_get_local_allocations_mib"):
+		return 0
+	var mib: Variant = rd.call(&"openrc_rt_get_local_allocations_mib")
+	return int(mib) + reserve_mib if mib is int and mib > 0 else 0
+
+
+## Cached device facts. `rd` may be null. The current footprint belongs to the requested profile.
 static func device_facts(rd: Object) -> Dictionary:
-	var facts := {"supports_ray_query": false, "supports_raytracing_pipeline": false,
+	var facts := {"os": OS.get_name().to_lower(), "supports_ray_query": false, "supports_raytracing_pipeline": false,
 		"needs_pipeline_workaround": true, "adapter_name": "", "adapter_vendor": "", "adapter_type": "unknown",
 		"driver_name": "", "driver_version": "", "vram_mib": 0, "required_mib": 0}
 	if rd == null:
@@ -290,6 +342,7 @@ static func device_facts(rd: Object) -> Dictionary:
 	match RenderingServer.get_video_adapter_type():
 		RenderingDevice.DEVICE_TYPE_DISCRETE_GPU:
 			facts.adapter_type = "discrete"
+			facts.vram_mib = dedicated_mib(rd)
 		RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU:
 			facts.adapter_type = "integrated"
 		RenderingDevice.DEVICE_TYPE_VIRTUAL_GPU:

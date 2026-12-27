@@ -575,6 +575,12 @@ func _spanish_layout() -> void:
 	_check("Spanish alert rail bounds three cards and reports further active alerts", manager.frames.warnings.size.x <= WarningsBar.MAX_WIDTH + 0.5
 		and manager.frames.warnings.chips.get_child_count() == 3 and manager.frames.warnings.summary.visible, str(manager.frames.warnings.size))
 	_check("busy alert rail overlaps nothing at 1280×720", _layout_ok(manager, false), _rects(manager))
+	manager.frames.controls.refresh({connected = true, device_name = "Wireless Controller",
+		device_info = {vendor_id = 0x054c}, profile = Profile.defaults("gamepad", "mode2"),
+		capabilities = {gear = true, flaps = true, smoke = true}})
+	await process_frame
+	await process_frame
+	_check("Spanish PlayStation guide clears the busy warning rail at 720p", _layout_ok(manager, false), _rects(manager))
 	var gust := _snapshot(every)
 	gust.telemetry.wind_up = 1.2
 	manager.refresh_numbers(gust)
@@ -600,6 +606,24 @@ func _controls_guide() -> void:
 	var guide: Control = manager.frames.controls
 	_check("guide opens by default with keyboard commands", guide.visible and _guide_text(guide).contains("Roll") and _guide_text(guide).contains("W / S"))
 	_check("guide lists every shared keyboard shortcut", Guide.Reference.SHORTCUTS.all(func(row: Array) -> bool: return _guide_text(guide).contains(tr(row[1]))))
+	var device := preload("res://input/rc_input.gd").new()
+	for vendor: int in [0x054c, 0x045e]:
+		device.connect_device(0, {name = "Wireless Controller", vendor_id = vendor, known = true})
+		guide.refresh({connected = true, device_name = device.device_name, device_info = device.prompt_info,
+			profile = device.profile, capabilities = {gear = true, smoke = true, flaps = true}})
+		var sony := vendor == 0x054c
+		_check("vendor selects the controller family", guide.controller_button.text == ("PlayStation" if sony else "Xbox"))
+		var gear_line: Node = guide._equipment_labels.gear.label.get_parent()
+		var flap_line: Node = guide._equipment_labels.flaps.label.get_parent()
+		_check("gear and flap prompts pair physical buttons with keyboard alternatives",
+			_guide_text(gear_line).ends_with(("Circle" if sony else "B") + "\nG")
+			and _guide_text(flap_line).ends_with(("Cross" if sony else "A") + "\nF"))
+		_check("smoke uses the shoulder button alone", _guide_text(guide._equipment_labels.smoke.label.get_parent()).ends_with("R1" if sony else "RB"))
+		device.disconnect_device()
+		_check("disconnect clears recognition hints", device.prompt_info.is_empty())
+	guide.refresh({connected = true, profile = Profile.unconfigured()})
+	_check("unconfigured device offers setup without invented axes", _guide_text(guide).contains("Configure the selected controller")
+		and not _guide_text(guide).contains("Axis -1"))
 	var profile: Dictionary = Profile.defaults("gamepad", "mode1")
 	profile.presentation.glyph_family = "playstation"
 	profile.actions.camera_cycle = { type = "button", button = JOY_BUTTON_RIGHT_SHOULDER }
@@ -661,14 +685,16 @@ func _controls_guide() -> void:
 	guide.refresh(context)
 	_check("guide explains how to bind an available but cleared function", _guide_text(guide).contains("Assign in Controls") and not _guide_text(guide).contains("R1"))
 	context.capabilities.rates = true
-	context.equipment_state.rates = "Rates: sport"
+	context.equipment_state.rates = "D/R · Medium"
 	guide.refresh(context)
-	_check("guide shows the dual-rate button and effective sport profile", guide._equipment_labels.has("rates") and _guide_text(guide).contains("L3") and _guide_text(guide).contains("Rates: sport"))
+	_check("guide shows the dual-rate button and effective sport profile", guide._equipment_labels.has("rates") and _guide_text(guide).contains("L3") and _guide_text(guide).contains("D/R · Medium"))
+	_check("pad rate control leads the guide even with equipment fitted",
+		guide._equipment_labels.rates.label.get_parent() == guide.rows.get_child(0))
 	guide.scroll.scroll_vertical = 90
 	scroll_before = guide.scroll.scroll_vertical
-	context.equipment_state.rates = "Rates: normal"
+	context.equipment_state.rates = "D/R · Low"
 	guide.refresh(context)
-	_check("rate changes update without moving the guide scroll", _guide_text(guide).contains("Rates: normal") and not _guide_text(guide).contains("Rates: sport") and guide.scroll.scroll_vertical == scroll_before)
+	_check("rate changes update without moving the guide scroll", _guide_text(guide).contains("D/R · Low") and not _guide_text(guide).contains("D/R · Medium") and guide.scroll.scroll_vertical == scroll_before)
 	profile.actions.rates_toggle = {type = "button", button = 42}
 	guide.refresh(context)
 	_check("guide displays the remapped rate button", _guide_text(guide).contains("Button 42") and not _guide_text(guide).contains("L3"))
@@ -700,6 +726,11 @@ func _controls_guide() -> void:
 		and not _guide_text(guide).contains("Circle"))
 	_check("switch equipment retains live state and leaves the profile unchanged",
 		_guide_text(guide).contains("Extending") and radio == radio_before)
+	guide.keyboard_button.pressed.emit()
+	_check("keyboard help respects AUX ownership and preserves wheel braking",
+		_guide_text(guide).contains("Wheel brake (hold)") and not _guide_text(guide).contains("Gear toggle")
+		and not _guide_text(guide).contains("Stik smoke pump") and not _guide_text(guide).contains("Flaps: next"))
+	guide.controller_button.pressed.emit()
 	context.capabilities.toy_bomb = true
 	radio.aux.toy_bomb = {type = "switch", buttons = [102, 103], invert = false, label = "Sd"}
 	guide.refresh(context)

@@ -1,0 +1,19 @@
+{
+  "format": "openrc-specialty-repair-preview v1",
+  "observed_on": "2026-12-27",
+  "currency": "USD",
+  "models": {
+    "openrc-fpv5-x1": {"name": "OpenRC FPV 5", "source_sha256": "0e42ac90f20218a3a8e0ee789122c8686ead403b856c0c43b54ae5aff6c12b8b"},
+    "rc-blimp-5m": {"name": "RC Blimp 5 m", "source_sha256": "76adb488963b185e01e700e1c9c1d03d87e2ca84f3e7b4933d949823e6037b81"},
+    "glider_trainer": {"name": "Glider Trainer", "source_sha256": "177028bd4c94b266eb9372e4681fe55ec820f439a3860d13a461a4d45548dec1"},
+    "minuet_e": {"name": "Minuet 42", "source_sha256": "6c4e7bee0899503e5f9d4d77655ab4a90edc41137c8a71232b70742d4966903c"}
+  },
+  "fpv_prop_set": {
+    "unit_minor": 400,
+    "source": {
+      "sku": "T-Motor F5146", "observed_minor": 399,
+      "url": "https://www.racedayquads.com/products/t-motor-f5146-tri-blade-5-prop-4-pack-choose-color?variant=40253328326769",
+      "scope": "Rounded game allowance for one four-pack of 5.1-inch F5146 tri-blade props per damaged quad. Reference fit, shipping, taxes and availability unverified."
+    }
+  }
+}

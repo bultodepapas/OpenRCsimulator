@@ -1430,15 +1430,10 @@ var _launch_metadata: Dictionary = {}
 var _has_committed_aircraft: bool = false
 ## Trims in pilot units (−1…1), like radio trim tabs: solved at the start, added to the sticks.
 var trims := { roll = 0.0, pitch = 0.0, yaw = 0.0 }
-## D6e: the sticks' rate profile. "full": the data's maximum throws, no expo (scripted maneuvers, tests, radios).
-## "normal": the aircraft's controls.rates.normal (the manual's normal-flight dual rates and expo) shapes the keyboard
-## sticks, and the travel alone the gamepad's (it has its own expo); a radio always passes through with its own rates.
-## "sport": full roll travel with normal expo, pitch and yaw. Aircraft without rates fly full throws.
-## The live scene starts in sport; the technical session default stays full.
+## Technical sessions use unmodified full travel. Interactive flights opt into saved tuning.
+const AirplaneRates := preload("res://input/airplane_rates.gd")
+var rate_tuning := AirplaneRates.new()
 var rate_profile := "full"
-## D6e-R5: keep the two-position switch paired with the selected high profile.
-## Sport uses full aileron travel and the normal elevator/rudder response.
-var _high_rate_profile := "full"
 ## Stick commands after shaping (−1…1, throttle 0…1), and the raw input sample they came from.
 var commands := Commands.neutral_commands()
 var raw := Commands.neutral_raw()
@@ -2459,7 +2454,7 @@ func resume() -> void:
 		if _pending_controller_start >= 0.0:
 			radio.set_rate_throttle_for_start(_pending_controller_start)
 			_pending_controller_start = -1.0
-		commands = radio.sticks()
+		commands = _controller_sticks()
 		raw = commands.duplicate()
 		sim.inputs = _inputs()
 	radio.recovery_center_required = false
@@ -3364,7 +3359,8 @@ func _physics_process(_delta: float) -> void:
 		elif radio.connected:
 			if not _poll_controller(): return
 			var previous_yaw: float = commands.yaw
-			commands = radio.sticks()
+			_apply_rate_switch()
+			commands = _controller_sticks()
 			# An unbound AUX defaults to zero: it must not override keyboard/controller toggles. A bound channel that is
 			# not armed again after a pause/menu/focus boundary has no valid position: keep the last accepted target
 			# until fresh OFF evidence re-arms it (external audit A6 F2), instead of reading its 0.0 as retract/down.
@@ -3374,7 +3370,6 @@ func _physics_process(_delta: float) -> void:
 			if flaps_available() and not sim.paused and not radio.profile.get("aux", {}).get("flaps", {}).is_empty() \
 					and radio.auxiliary_request_valid("flaps"):
 				_flap_requested = radio.auxiliary_amount("flaps")
-			_apply_rate_switch()
 			if controller_cut_held:
 				controller_throttle_cut()
 				commands.throttle = 0.0
@@ -5364,6 +5359,12 @@ func _apply_rate_switch() -> void:
 		_set_rate_profile(selected)
 
 
+func _controller_sticks() -> Dictionary:
+	if radio.is_gamepad() and rate_profile_available():
+		return radio.sticks(rate_profile, rate_tuning.overrides.get("gamepad", {}).get(rate_profile, {}))
+	return radio.sticks()
+
+
 ## D6e: true while the aircraft's normal or sport profile shapes the sticks.
 func rates_active() -> bool:
 	return rate_profile in ["normal", "sport"] and rate_profile_available()
@@ -5375,6 +5376,11 @@ func effective_rate_profile() -> String:
 
 
 func rate_profile_label() -> String:
+	if radio.connected and radio.is_gamepad() and rate_profile_available():
+		match rate_profile:
+			"normal": return "D/R · Low"
+			"sport": return "D/R · Medium"
+			"full": return "D/R · High"
 	match effective_rate_profile():
 		"normal": return "Rates: normal"
 		"sport": return "Rates: sport"
@@ -5386,13 +5392,9 @@ func can_select_rate_profile() -> bool:
 	return rate_profile_available() and not radio.has_rate_switch()
 
 
-## Pause and the two-position action share the high position. Selecting Normal
-## remembers the previous high even when it came from the initial launch flags.
 func select_rate_profile(selected: String) -> bool:
 	if not can_select_rate_profile() or selected not in RcInput.RATE_SWITCH_PROFILES:
 		return false
-	if selected == "normal" and rate_profile != "normal":
-		_high_rate_profile = rate_profile
 	_set_rate_profile(selected)
 	return true
 
@@ -5401,14 +5403,13 @@ func _set_rate_profile(selected: String) -> void:
 	if selected == rate_profile:
 		return
 	rate_profile = selected
-	if selected != "normal":
-		_high_rate_profile = selected
 	rate_profile_changed.emit(rates_active())
 
 
 ## D6e-R5: only the next input sample changes. Logs retain the shaped inputs.
 func toggle_rate_profile() -> bool:
-	return select_rate_profile(_high_rate_profile if rate_profile == "normal" else "normal")
+	var index := RcInput.RATE_SWITCH_PROFILES.find(rate_profile)
+	return select_rate_profile(RcInput.RATE_SWITCH_PROFILES[(index + 1) % RcInput.RATE_SWITCH_PROFILES.size()])
 
 
 ## Manual elevator trim, degrees trailing edge up (+ = nose up). Only changes the command offset;
@@ -5445,23 +5446,33 @@ func adjust_rudder_trim(delta_units: float) -> bool:
 	return true
 
 
-## Stick commands plus trims in maximum-throw units. Reduced rates never attenuate the trim correction.
+## Trim is always applied after the selected travel and expo. The pad already shaped
+## its sample (including deadzone) exactly once in _controller_sticks().
 func flown_commands() -> Dictionary:
 	var c := commands.duplicate()
-	if rates_active() and not external_driver_enabled:
-		var profile: Dictionary = aircraft.model.controls.rates.normal
-		# Gamepad conditioning has already applied expo. Joysticks supply calibrated linear axes.
-		var with_expo := not (radio.connected and radio.is_gamepad())
-		c = Commands.shape_sticks(c, profile, with_expo)
-		if rate_profile == "sport":
-			# Sport opens roll travel. An installation may specify its own full-travel curve.
-			var roll_profile: Dictionary = aircraft.model.controls.rates.get("sport", profile)
-			c.roll = Commands.expo(commands.roll, roll_profile.aileron_expo if with_expo else 0.0)
-		# Short gamepad sticks may have aircraft-specific normal pitch/yaw travel.
-		# This is a fixed device setting; trim and physical radio travel remain independent.
-		if radio.connected and radio.is_gamepad():
-			c.pitch *= float(aircraft.model.controls.get("gamepad", {}).get("pitch_scale", 1.0))
-			c.yaw *= float(aircraft.model.controls.get("gamepad", {}).get("yaw_scale", 1.0))
+	if rate_profile_available():
+		var custom: Dictionary = {}
+		if not rate_tuning.overrides.is_empty():
+			custom = rate_tuning.overrides.get(AirplaneRates.input_kind(radio), {}).get(rate_profile, {})
+		var pad := radio.connected and radio.is_gamepad()
+		if rate_profile != "full":
+			var profile: Dictionary = aircraft.model.controls.rates.normal
+			if pad:
+				var middle := rate_profile == "sport"
+				var gains: Dictionary = aircraft.model.controls.get("gamepad", {})
+				c.roll *= AirplaneRates.pad_travel(profile.aileron, middle)
+				c.pitch *= AirplaneRates.pad_travel(profile.elevator * float(gains.get("pitch_scale", 1.0)), middle)
+				c.yaw *= AirplaneRates.pad_travel(profile.rudder * float(gains.get("yaw_scale", 1.0)), middle)
+			else:
+				c = Commands.shape_sticks(c, profile)
+				if rate_profile == "sport":
+					var roll_profile: Dictionary = aircraft.model.controls.rates.get("sport", profile)
+					c.roll = Commands.expo(commands.roll, roll_profile.aileron_expo)
+		if not custom.is_empty():
+			for axis: String in AirplaneRates.AXES:
+				if custom.has(axis):
+					var raw_value := float(commands[axis])
+					c[axis] = (raw_value if pad else Commands.expo(raw_value, custom[axis + "_expo"])) * custom[axis]
 	c.roll = clampf(c.roll + trims.roll, -1.0, 1.0)
 	c.pitch = clampf(c.pitch + trims.pitch, -1.0, 1.0)
 	c.yaw = clampf(c.yaw + trims.yaw, -1.0, 1.0)

@@ -15,8 +15,25 @@ signal purchase_package_requested(package_id: String)
 const LAYER := 9 # above the flight HUD; the pause menu and report screens stay above it
 const TOAST_SECONDS := 5.0
 const MAX_MINOR_AMOUNT := 9000000000000000000
+const MAX_CONTACT_ROWS := 32
 const COMPONENT_LABELS := {
 	"preview_game_parts_estimate": "Preview game parts estimate",
+	"airframe_wing": "Wing",
+	"airframe_tail": "Tail",
+	"airframe_fuselage": "Fuselage",
+	"wing_left": "Left wing",
+	"wing_right": "Right wing",
+	"gear_main": "Main landing gear",
+	"main_gear": "Main landing gear",
+	"gear_nose": "Nose gear",
+	"main_rotor": "Main rotor",
+	"tail_rotor": "Tail rotor",
+	"landing_skids": "Landing skids",
+	"tail_boom": "Tail boom",
+	"tail_fin": "Tail fin",
+	"main_rotor_blade_pair": "Main rotor blade pair",
+	"tail_rotor_blade_pair": "Tail rotor blade pair",
+	"game_allowance": "Game allowance",
 	"central_aileron_servo": "Central aileron servo",
 	"covered_airframe_and_installation_hardware": "Airframe and installation hardware",
 	"engine_and_muffler": "Engine and muffler",
@@ -356,7 +373,7 @@ func suspend(on: bool) -> void:
 		for button: Control in _interactive_controls():
 			button.focus_mode = Control.FOCUS_ALL
 		_surface.visible = _content_visible
-		_surface.mouse_filter = Control.MOUSE_FILTER_STOP if _terminal else Control.MOUSE_FILTER_IGNORE
+		_surface.mouse_filter = Control.MOUSE_FILTER_STOP if _terminal and not _minimized else Control.MOUSE_FILTER_IGNORE
 		_layout()
 		_layout_retry_frames = 2
 
@@ -689,8 +706,9 @@ func _render_report() -> void:
 	var identity_value: Variant = _report.get("identity", {})
 	var identity: Dictionary = identity_value if identity_value is Dictionary else {}
 	var timber := str(identity.get("aircraft_id", _report.get("aircraft_id", ""))) == "turbo-lumber-evolution"
-	_aircraft_identity.visible = timber
-	_aircraft_identity.text = tr("Turbo Lumber Evolution") if timber else ""
+	var xcell: bool = identity.get("aircraft_id") == "xcell-60-research" and _report.get("valuation_kind") == "preview_game_parts_estimate"
+	_aircraft_identity.visible = timber or xcell
+	_aircraft_identity.text = "X-Cell .60" if xcell else (tr("Turbo Lumber Evolution") if timber else "")
 	var card := _card_style()
 	var toast := _toast_style()
 	if timber:
@@ -716,6 +734,8 @@ func _render_report() -> void:
 		_status_label.text = tr("LOCAL GAME REPAIR ESTIMATE") if _report.get("complete", false) else state.status
 		if _report.get("costing_mode") == "paid":
 			_caption_label.text = tr("Local game estimate with selected shop labor. Tax and shipping are excluded; other damage may be unassessed.")
+		if xcell:
+			_caption_label.text = tr("Game allowances cover the listed parts only. Hidden damage and labor are excluded.") if _has_priced_action(_report) else state.caption
 	if _archived and _report.get("archive_legacy_unverified", false) == true:
 		_status_label.text = tr("HISTORICAL REPORT · UNVERIFIED")
 		_caption_label.text = tr("Saved amounts could not be verified. This historical report is for reference.")
@@ -802,7 +822,7 @@ func _headline_state(report: Dictionary) -> Dictionary:
 				"amount": _format_headline_money(int(subtotal), currency),
 				"caption": tr("Known subtotal only. It is not the complete cost."),
 			}
-		if _has_timber_pending_inspection(report):
+		if _has_pending_inspection(report):
 			return {
 				"status": tr("INSPECTION REQUIRED"),
 				"amount": tr("Inspection pending"),
@@ -850,6 +870,7 @@ func _rebuild_details() -> void:
 		child.queue_free()
 	if not _expanded:
 		return
+	_add_contact_readings()
 	_add_game_cost_scope()
 	_add_selected_price_range()
 	if _is_timber_report():
@@ -863,13 +884,15 @@ func _rebuild_details() -> void:
 	var valuation: Variant = _report.get("valuation_kind")
 	_add_detail_text(tr("Valuation: %s") % (_humanize_identifier(str(valuation)) if valuation != null and str(valuation) != "" else tr("method unavailable")), true)
 	var aircraft_name := str(_report.get("aircraft_name", identity.get("aircraft_id", "")))
-	if aircraft_name != "":
+	if identity.get("aircraft_id") == "xcell-60-research":
+		_add_detail_text(tr("Helicopter") + " · " + _display_identifier(aircraft_name), true)
+	elif aircraft_name != "":
 		_add_detail_text(tr("Aircraft: %s") % _display_identifier(aircraft_name), true)
 	var incident_id := str(_report.get("incident_id", identity.get("incident_id", "")))
 	if incident_id != "":
 		_add_detail_text(tr("Incident: %s") % incident_id, true)
 	_add_detail_text(tr("All amounts are estimates. Market prices, labor, and repair outcomes may differ."), true)
-	_add_detail_money(tr("Known subtotal"), _report.get("known_subtotal_minor"), currency)
+	_add_known_subtotal(currency)
 	var complete: bool = typeof(_report.get("complete", false)) == TYPE_BOOL and bool(_report.get("complete", false))
 	if complete:
 		_add_detail_money(tr("Selected local game estimate") if _report.get("valuation_kind") == "preview_game_parts_estimate" else tr("Complete estimated total"), _report.get("total_minor"), currency)
@@ -900,6 +923,10 @@ func _rebuild_details() -> void:
 			if quantity != "":
 				descriptor += " × " + quantity
 			_add_detail_money(descriptor, line.get("amount_minor"), currency)
+			if identity.get("aircraft_id") == "xcell-60-research" and line.get("action") == "inspection" and line.get("amount_minor") == null:
+				var reference: Variant = _valid_minor(line.get("baseline_unit_minor"))
+				if reference != null and reference > 0:
+					_add_detail_text(tr("Reference only if replaced · %s") % _format_money(int(reference), currency, true), true)
 			var price_basis := str(line.get("price_basis", ""))
 			if price_basis != "":
 				_add_detail_text(tr("Price basis: %s") % _humanize_identifier(price_basis), true)
@@ -908,10 +935,17 @@ func _rebuild_details() -> void:
 				_add_detail_text(tr("Observed: %s") % observed_on, true)
 			var availability := str(line.get("availability", ""))
 			if availability != "":
+				match availability:
+					"in_stock": availability = tr("Available")
+					"out_of_stock": availability = tr("Unavailable")
 				_add_detail_text(tr("Availability when observed: %s") % availability, true)
 			var source_url := str(line.get("source_url", ""))
 			if source_url.begins_with("https://"):
 				_add_detail_source(source_url)
+			var source: Variant = line.get("source")
+			var second_url: Variant = source.get("second_url") if source is Dictionary else null
+			if second_url is String and second_url != source_url and second_url.begins_with("https://"):
+				_add_detail_source(second_url)
 			var notes := str(line.get("notes", ""))
 			if notes != "":
 				_add_detail_text(notes, true)
@@ -932,6 +966,67 @@ func _rebuild_details() -> void:
 		_add_detail_section(tr("Assumptions"))
 		for assumption: Variant in assumptions:
 			_add_detail_text("• " + _unresolved_text(assumption), true)
+
+
+## Show only frozen observations. A component's peaks can span several touches
+## and its original recommendation may have been superseded by inspection.
+func _add_contact_readings() -> void:
+	var rows := PackedStringArray()
+	var facts: Variant = _report.get("confirmed_facts")
+	var strike: Variant = facts.get("propeller_strike") if facts is Dictionary else null
+	var measure: Variant = strike.get("measure") if strike is Dictionary else null
+	var rpm: Variant = measure.get("rpm") if measure is Dictionary else null
+	if _valid_reading(rpm) and rpm > 0.0:
+		rows.append(tr("Propeller strike") + " · " + tr("%d rpm") % roundi(rpm))
+
+	# Terminal hull snapshots may carry only point speed. Retain the exact
+	# event association, even if the journal is truncated or reordered.
+	var point_speeds := {}
+	var events: Variant = _report.get("evidence")
+	if events is Array:
+		for event: Variant in events:
+			if event is Dictionary and event.get("source") == "hull" and event.get("event_type") == "impact" \
+					and event.get("event_id") is String and not event.event_id.is_empty() and event.get("measure") is Dictionary:
+				point_speeds[event.event_id] = event.measure.get("speed_mps")
+	var contacts: Variant = _report.get("contact_summary")
+	if contacts is Dictionary:
+		for id: Variant in contacts:
+			var contact: Variant = contacts[id]
+			# A propeller strike can also open a mount or engine inspection.
+			# Avoid presenting those as separate direct hits.
+			if not contact is Dictionary or contact.get("source") not in ["gear", "hull", "rotorcraft"] \
+					or contact.get("recommendation") not in ["inspect", "repair", "replace"] or not contact.get("peaks") is Dictionary:
+				continue
+			var values := PackedStringArray()
+			var peaks: Dictionary = contact.peaks
+			if contact.source == "rotorcraft" and _valid_reading(peaks.get("rpm")):
+				values.append(tr("%d rpm") % roundi(peaks.rpm))
+			var speed: Variant = point_speeds.get(contact.get("event_id", ""))
+			if _valid_reading(speed):
+				values.append(tr("Point speed at detection %.1f m/s") % speed)
+			var closing: Variant = peaks.get("contact_normal_proxy_mps", peaks.get("endpoint_normal_speed_mps", peaks.get("normal_speed_mps")))
+			if _valid_reading(closing):
+				values.append(tr("Peak closing speed %.1f m/s") % closing)
+			if _valid_reading(peaks.get("slide_speed_mps")):
+				values.append(tr("Peak sliding speed %.1f m/s") % peaks.slide_speed_mps)
+			if _valid_reading(peaks.get("compression_m")):
+				values.append(tr("Peak compression %.1f mm") % (peaks.compression_m * 1000.0))
+			if _valid_reading(peaks.get("depth_m")):
+				values.append(tr("Peak contact depth %.1f mm") % (peaks.depth_m * 1000.0))
+			if not values.is_empty():
+				if rows.size() >= MAX_CONTACT_ROWS:
+					rows.append("…")
+					break
+				rows.append(_humanize_identifier(str(id)) + " · " + " · ".join(values))
+	if not rows.is_empty():
+		_add_detail_section(tr("Contact readings"))
+		for row in rows:
+			_add_detail_text(row, false)
+		_add_detail_text(tr("Peaks can occur at different times. Breakup and fire effects do not change the estimate."), true)
+
+
+static func _valid_reading(value: Variant) -> bool:
+	return typeof(value) in [TYPE_INT, TYPE_FLOAT] and is_finite(float(value)) and value >= 0.0
 
 
 func _add_selected_price_range() -> void:
@@ -1022,9 +1117,9 @@ func _is_timber_report() -> bool:
 	return identity is Dictionary and str(identity.get("aircraft_id", _report.get("aircraft_id", ""))) == "turbo-lumber-evolution"
 
 
-func _has_timber_pending_inspection(report: Dictionary) -> bool:
+func _has_pending_inspection(report: Dictionary) -> bool:
 	var identity: Variant = report.get("identity", {})
-	if not identity is Dictionary or str(identity.get("aircraft_id", report.get("aircraft_id", ""))) != "turbo-lumber-evolution" \
+	if not identity is Dictionary or str(identity.get("aircraft_id", report.get("aircraft_id", ""))) not in ["turbo-lumber-evolution", "xcell-60-research"] \
 		or report.get("ok") != true or report.get("outcome") != "inspection":
 		return false
 	var lines: Variant = report.get("lines", [])
@@ -1033,6 +1128,14 @@ func _has_timber_pending_inspection(report: Dictionary) -> bool:
 			if line is Dictionary and str(line.get("action", "")) in ["inspection", "inspect"]:
 				return true
 	return false
+
+
+func _add_known_subtotal(currency: String) -> void:
+	if _has_pending_inspection(_report) and _valid_minor(_report.get("known_subtotal_minor")) == 0 \
+		and not _has_priced_action(_report):
+		_add_detail_text(tr("No confirmed charges yet."), true)
+	else:
+		_add_detail_money(tr("Known subtotal"), _report.get("known_subtotal_minor"), currency)
 
 
 func _rebuild_timber_details() -> void:
@@ -1054,11 +1157,7 @@ func _rebuild_timber_details() -> void:
 	if lines.is_empty():
 		_add_detail_text(tr("No assessed parts yet."), true)
 	_details_content.add_child(HSeparator.new())
-	if _has_timber_pending_inspection(_report) and _valid_minor(_report.get("known_subtotal_minor")) == 0 \
-		and not _has_priced_action(_report):
-		_add_detail_text(tr("No confirmed charges yet."), true)
-	else:
-		_add_detail_money(tr("Known subtotal"), _report.get("known_subtotal_minor"), currency)
+	_add_known_subtotal(currency)
 	if _report.get("complete") == true:
 		_add_detail_money(tr("Selected local game estimate") if _report.get("valuation_kind") == "preview_game_parts_estimate" else tr("Complete estimated total"), _report.get("total_minor"), currency)
 	else:

@@ -1829,6 +1829,18 @@ msgstr "已解锁"
 msgid "SAFE"
 msgstr "安全"
 
+msgid "D/R · Low"
+msgstr "D/R · 小舵量"
+
+msgid "D/R · Medium"
+msgstr "D/R · 中舵量"
+
+msgid "D/R · High"
+msgstr "D/R · 大舵量"
+
+msgid "Press the left stick (L3) to cycle low, medium and high throws. Set expo for each level in Flight axes."
+msgstr "按下左摇杆（L3）可在小、中、大舵量之间循环切换。在飞行轴设置中调整每档的指数。"
+
 msgid "Rates: normal"
 msgstr "舵量：正常"
 
@@ -3280,6 +3292,9 @@ msgstr "正在收起"
 
 msgid "Unknown"
 msgstr "未知"
+
+msgid "Wheel brake (hold)"
+msgstr "按住刹车"
 
 msgid "Gear toggle · wheel brake (hold)"
 msgstr "切换起落架 · 按住刹车"
@@ -13287,8 +13302,8 @@ msgstr "由 OpenRC 模拟（机型舵量）"
 msgid "OpenRC applies no dual rates or expo: set them in the radio's Inputs (for example SC 100/75/50 %, expo 30, as the EdgeTX Plane wizard does). Calibrate with the rate switch at 100 %. The rate switch is not read."
 msgstr "OpenRC 不施加双舵量或指数：请在遥控器的 Inputs 中设置（例如 SC 100/75/50 %，指数 30，与 EdgeTX Plane 向导相同）。校准时把舵量开关置于 100 %。不会读取舵量开关。"
 
-msgid "OpenRC applies the flown aircraft's manual rates and expo: the rate switch selects normal, sport (middle) or full. On the radio: Inputs weight 100 %, expo 0, no D/R or flight-mode lines, Outputs ±100 %; add a mix CH7 = SC, weight 100. Without a switch, the Dual rates action toggles."
-msgstr "OpenRC 施加所飞机型说明书中的舵量和指数：开关选择普通、运动（中位）或全舵量。遥控器上：Inputs 权重 100 %、指数 0、不要 D/R 或飞行模式行，Outputs ±100 %；添加混控 CH7 = SC，权重 100。没有开关时，用双舵量动作切换。"
+msgid "OpenRC sets travel and expo. Set radio inputs to 100% with zero expo and outputs to ±100%. Choose a button under Buttons or a three-position AUX switch (e.g. CH7 = SC), never both."
+msgstr "OpenRC 设置舵量和指数。请将遥控器输入设为 100%，指数设为 0，输出设为 ±100%。在按钮页分配一个按钮，或使用三段 AUX 开关（例如 CH7 = SC），两者只能选一。"
 
 msgid "Dual rates owner changed. Save the profile to keep it."
 msgstr "已更改双舵量的执行方。保存配置文件以保留。"
@@ -14196,6 +14211,30 @@ msgstr "光线追踪在此图形设备上未通过自检。"
 msgid "Ray tracing was disabled because the last session using it did not end cleanly. Turn it off and keep the change to try again."
 msgstr "由于上次使用光线追踪的会话未正常结束，光线追踪已被禁用。将其关闭并保留更改后即可重试。"
 
+msgid "Ray tracing could not save its recovery marker. Check that the settings folder is writable."
+msgstr "无法保存光线追踪的恢复标记。请检查设置文件夹是否可写。"
+
+msgid "Ray tracing could not start for this scene. Raster shadows remain available."
+msgstr "无法在此场景中启动光线追踪。仍可使用光栅化阴影。"
+
+msgid "Full scene tracing is unavailable. Only aircraft shadows are enabled."
+msgstr "无法对整个场景进行光线追踪。仅启用了飞机阴影。"
+
+msgid "The aircraft shadow is temporarily using raster rendering."
+msgstr "飞机阴影暂时采用光栅化渲染。"
+
+msgid "Ray tracing is starting."
+msgstr "正在启动光线追踪。"
+
+msgid "Video memory headroom could not be verified."
+msgstr "无法确认剩余显存容量。"
+
+msgid "Ray tracing this flight: %s"
+msgstr "本次飞行的光线追踪：%s"
+
+msgid "Ray tracing last flight: %s"
+msgstr "上次飞行的光线追踪：%s"
+
 msgid "Ray tracing is unavailable."
 msgstr "光线追踪不可用。"
 
@@ -14916,6 +14955,9 @@ msgstr "下一款涂装"
 msgid "Drop toy bomb"
 msgstr "投放玩具炸弹"
 
+msgid "Follow firework / return"
+msgstr "跟随烟花 / 返回"
+
 msgid "Launch toy rocket"
 msgstr "发射玩具火箭"
 
@@ -15167,3 +15209,102 @@ msgstr "加入飞行场"
 
 msgid "The host sees your network address. Joining shares your airplane’s position, orientation and motion with the host and other pilots under a pilot number."
 msgstr "房主可以看到你的网络地址。加入后，房主和其他飞行员会看到以飞行员编号标识的飞机位置、姿态和运动信息。"
+
+msgid "Contact readings"
+msgstr "接触数据"
+
+msgid "Peaks can occur at different times. Breakup and fire effects do not change the estimate."
+msgstr "各项峰值可能出现在不同时间。解体和起火特效不会改变估价。"
+
+msgid "Point speed at detection %.1f m/s"
+msgstr "检测时接触点速度 %.1f m/s"
+
+msgid "Peak closing speed %.1f m/s"
+msgstr "最大接近速度 %.1f m/s"
+
+msgid "Peak sliding speed %.1f m/s"
+msgstr "最大滑动速度 %.1f m/s"
+
+msgid "Peak compression %.1f mm"
+msgstr "最大压缩量 %.1f mm"
+
+msgid "Peak contact depth %.1f mm"
+msgstr "最大接触深度 %.1f mm"
+
+msgid "Left wing"
+msgstr "左翼"
+
+msgid "Right wing"
+msgstr "右翼"
+
+msgid "Main landing gear"
+msgstr "主起落架"
+
+msgid "Nose gear"
+msgstr "前起落架"
+
+msgid "Travel"
+msgstr "舵量"
+
+msgid "Travel sets the maximum. Expo softens the centre. The graph shows one side of the stick before trim."
+msgstr "舵量限制最大行程，指数使中位响应更柔和。曲线表示微调前摇杆单侧的响应。"
+
+msgid "Save for this aircraft and input only. Reset restores this tab. Select the active rate in Pause or during flight."
+msgstr "仅保存到此飞机和输入类型。重置仅影响当前选项卡。请在暂停菜单中或飞行时切换当前舵量。"
+
+msgid "Could not save settings."
+msgstr "无法保存设置。"
+
+msgid "Simulator"
+msgstr "模拟器"
+
+msgid "Flap-to-elevator compensation"
+msgstr "襟翼升降舵补偿"
+
+msgid "Simulator compensation follows actual flap position. Choose Transmitter when your radio already adds flap-to-elevator compensation; the simulator will not add its own."
+msgstr "模拟器根据襟翼的实际位置补偿。如果遥控器已设置混控，请选择遥控器以免重复补偿。"
+
+msgid "Main rotor"
+msgstr "主旋翼"
+
+msgid "Tail rotor"
+msgstr "尾桨"
+
+msgid "Landing skids"
+msgstr "起落架滑橇"
+
+msgid "Tail boom"
+msgstr "尾管"
+
+msgid "Tail fin"
+msgstr "尾翼"
+
+msgid "Main rotor blade pair"
+msgstr "主旋翼桨叶（一对）"
+
+msgid "Tail rotor blade pair"
+msgstr "尾桨桨叶（一对）"
+
+msgid "Game allowance"
+msgstr "游戏估价"
+
+msgid "Game allowances cover the listed parts only. Hidden damage and labor are excluded."
+msgstr "游戏估价仅涵盖所列零件，不含隐蔽损伤和人工费用。"
+
+msgid "Blade prices are game estimates for a pair. Fit, hidden damage and labor are unverified."
+msgstr "桨叶价格是游戏中一对桨叶的估价。适配性、隐蔽损伤和人工费用尚未核实。"
+
+msgid "Inspect the rotor head, shafts, drive and controls."
+msgstr "请检查旋翼头、轴、传动装置和操纵系统。"
+
+msgid "Reference only if replaced · %s"
+msgstr "仅供更换时参考 · %s"
+
+msgid "Canopy"
+msgstr "座舱盖"
+
+msgid "Prop set ≈ %s"
+msgstr "整套螺旋桨 ≈ %s"
+
+msgid "Envelope and seams"
+msgstr "气囊和接缝"

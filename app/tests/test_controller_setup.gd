@@ -144,6 +144,23 @@ func _test_setup_draft_and_single_save() -> void:
 	var tuned_profile := setup.current_profile()
 	var tuned: Dictionary = tuned_profile.roll
 	_check("axis, deadzone, expo and inversion edit a valid draft", tuned.axis == 8 and is_equal_approx(tuned.deadzone, 0.15) and is_equal_approx(tuned.expo, 0.6) and tuned.invert and ControllerProfile.validate(tuned_profile).ok)
+	_check("gamepad exposes three airplane expo levels and the base setting", setup._expo_row.visible and setup._expo_picker.item_count == 4)
+	setup._expo_picker.item_selected.emit(1)
+	roll_controls.expo.value = 0.2
+	setup._expo_picker.item_selected.emit(3)
+	roll_controls.expo.value = 0.8
+	var rated := setup.current_profile()
+	_check("level edits preserve base expo, other axes and throttle", ControllerProfile.validate(rated).ok
+		and is_equal_approx(rated.roll.expo, 0.6) and is_equal_approx(rated.roll.rate_expo.normal, 0.2)
+		and is_equal_approx(rated.roll.rate_expo.full, 0.8) and not rated.pitch.has("rate_expo")
+		and not setup._axis_controls.throttle.expo.editable)
+	var curve := setup._response_curve
+	_check("response graph uses the selected expo", is_equal_approx(curve.sample_output(72),
+		ControllerProfile.channel_value(0.5, "roll", rated, "full")))
+	setup._expo_reset.pressed.emit()
+	_check("reset only removes the selected level", not setup.current_profile().roll.rate_expo.has("full")
+		and setup.current_profile().roll.rate_expo.has("normal") and is_equal_approx(roll_controls.expo.value, 0.6))
+	setup._expo_picker.item_selected.emit(0)
 	setup._on_flight_device_selected(1)
 	setup._apply_preset("mode1")
 	_check("Mode 1 preset updates channel mapping", setup.current_profile().pitch.axis == 1 and setup.current_profile().throttle.axis == 3)

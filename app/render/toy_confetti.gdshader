@@ -6,7 +6,7 @@ render_mode unshaded, cull_disabled, shadows_disabled;
 
 global uniform float sim_clock;
 global uniform float world_exposure;
-global uniform vec3 wind_vec;
+uniform vec3 drift;
 uniform float impact_clock;
 uniform int slot;
 uniform float duration;
@@ -43,7 +43,7 @@ void vertex() {
 	float lift = (rocket ? 1.65 : 2.25) + 3.3 * randoms.z - 0.85 * randoms.x;
 	vec3 p = vec3(radial.x * radius, lift * spread - (0.9 + randoms.y) * t, radial.y * radius);
 	p.xz += spread * (vec2(sin(phase + t * 6.0), cos(angle + t * 5.0)) * 0.21
-		+ clamp(wind_vec.xz * 0.13, vec2(-1.0), vec2(1.0)) * t);
+		+ clamp(drift.xz * 0.13, vec2(-1.0), vec2(1.0)) * t);
 	p.y = max(floor_offset, p.y);
 	float spin = phase + t * (4.0 + 6.0 * randoms.z);
 	float tilt = angle + t * (6.0 + 7.0 * randoms.y);

@@ -8,6 +8,7 @@ const Session := preload("res://render/ray_tracing/flight_session.gd")
 const Admission := preload("res://render/ray_tracing/admission.gd")
 const Settings := preload("res://render/ray_tracing/settings.gd")
 const DisplayPreferences := preload("res://app_state/display_preferences.gd")
+const Smoke := preload("res://app_state/rt_smoke.gd")
 
 
 class FakeLayers extends RefCounted:
@@ -22,6 +23,7 @@ class FakeController extends Node:
 	var retired := 0
 	var yields := 0
 	var resumes := 0
+	var observed := {}
 
 	func retire() -> void:
 		retired += 1
@@ -33,7 +35,7 @@ class FakeController extends Node:
 		resumes += 1
 
 	func describe() -> Dictionary:
-		return {"state": "ACTIVE", "reason": "", "owns_aircraft": true, "samples": 16, "seam": "integrated"}
+		return {"state": "ACTIVE", "reason": "", "owns_aircraft": true, "samples": 16, "seam": "integrated"}.merged(observed)
 
 
 var checks := 0
@@ -66,11 +68,14 @@ func run() -> void:
 	OS.set_environment(Session.ARGS_ENVIRONMENT, "")
 	_test_arguments()
 	_test_layer_inputs()
+	_test_live_layers()
 	_test_off_paths()
 	_test_activities()
 	await _test_routes()
 	_test_environment_arguments()
 	_test_state()
+	_test_runtime_outcomes()
+	_test_smoke()
 	await _test_second_start()
 	OS.set_environment(Session.ARGS_ENVIRONMENT, "")
 	Admission.state_dir_override = ""
@@ -125,6 +130,75 @@ func _test_layer_inputs() -> void:
 		tracer.retire()
 		check("retirement drops array once", fake.releases == 1 and tracer.hero_layers == null)
 		tracer.free()
+
+
+func _test_live_layers() -> void:
+	check("only a saved research Maximum request selects live paint",
+		Session._paint_source(false, true, {}) == "live"
+		and Session._paint_source(false, false, {"rt_baked": "bc7"}).is_empty()
+		and Session._paint_source(true, true, {}).is_empty())
+	check("the developer array remains a separate control, including invalid packs",
+		Session._paint_source(true, false, {"rt_baked": "bc7"}) == "pack"
+		and Session._paint_source(true, true, {"rt_baked": "bad"}) == "pack")
+	var layers := preload("res://render/ray_tracing/hero_layers.gd")
+	var paint := preload("res://render/vehicle_paint.gd")
+	var quality := preload("res://render/skin_quality.gd")
+	var saved: String = quality.mode
+	var aircraft: Node3D = preload("res://aircraft/ugly_stik_model.gd").build().root
+	var binder := layers.new()
+	var stock := layers.Finish.atlas()
+	var film := layers.Finish.covering()
+	var normal := film.normal_texture
+	check("live factory film and markings", binder.bind_live(aircraft)
+		and binder._bindings.has(film) and binder._bindings.has(layers.Finish.hinge_gap())
+		and binder._sources == [stock] and binder._atlas.get_layers() == 2)
+	var source := stock.get_image()
+	var layer := layers._live_layer(stock)
+	check("512 to 1 sRGB mips kept verbatim", layer != null and layer.get_size() == Vector2i(512, 512)
+		and layer.get_mipmap_count() == 9 and layer.get_data() == source.get_data().slice(source.get_mipmap_offset(2)))
+	var unmipped := ImageTexture.create_from_image(Image.create(512, 512, false, Image.FORMAT_RGBA8))
+	check("reject incomplete mip chain", layers._live_layer(unmipped) == null)
+	var silver := load("res://assets/vehicle-paints/ugly-stik/silver_ace_albedo.png") as Texture2D
+	for tier: String in ["high", "low"]:
+		quality.mode = tier
+		var result: Dictionary = paint.apply(aircraft, "jensen-das-ugly-stik-60", "silver_ace")
+		var bound := binder.bind_live(aircraft)
+		if silver.get_image().get_format() in [Image.FORMAT_RGBA8, Image.FORMAT_BPTC_RGBA]:
+			check("live " + tier + " paint replaces factory registration", result.ok and bound
+				and binder._sources == [silver] and not binder._bindings.has(film)
+				and not stock.changed.is_connected(binder.release))
+		else:
+			check("other import formats retain ordinary residency", result.ok and not bound and binder._atlas == null)
+	quality.mode = saved
+	check("factory survives repaint", paint.apply(aircraft, "jensen-das-ugly-stik-60").ok
+		and binder.bind_live(aircraft) and binder._bindings.has(film)
+		and film.normal_texture == normal and film.albedo_texture == stock)
+	stock.emit_changed()
+	check("in-place update withdraws the copy", binder._atlas == null and binder._bindings.is_empty()
+		and not stock.changed.is_connected(binder.release))
+	aircraft.free()
+	var model := Node3D.new()
+	var mesh := MeshInstance3D.new()
+	mesh.mesh = BoxMesh.new()
+	model.add_child(mesh)
+	var copy := film.duplicate() as StandardMaterial3D
+	mesh.material_override = copy
+	check("recognizes an active override", binder.bind_live(model))
+	copy.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	check("transparent replacement withdraws old paint", not binder.bind_live(model) and binder._atlas == null)
+	copy.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED
+	copy.albedo_texture = null
+	check("unbound maps stay on fallback", not binder.bind_live(model))
+	copy.albedo_texture = normal
+	check("data texture cannot become a paint layer", not binder.bind_live(model))
+	copy.albedo_texture = silver
+	var other := MeshInstance3D.new()
+	other.mesh = mesh.mesh
+	other.material_override = film
+	model.add_child(other)
+	check("mixed paint cannot alias one layer", not binder.bind_live(model) and binder._bindings.is_empty())
+	binder.release()
+	model.free()
 
 
 func _test_arguments() -> void:
@@ -255,20 +329,27 @@ func _test_marker_write_failure(host: Node, path: String) -> void:
 	check("block marker publication", DirAccess.make_dir_absolute(temporary) == OK)
 	Settings.test_delivered_modes = ["aircraft_shadows"]
 	Admission.set_preference({"ray_tracing": "aircraft_shadows"})
-	for route: Dictionary in [{"interactive": true}, {"args": {"rt": "settings"}, "display_path": path}]:
+	Admission.device_override.renderer = "forward_plus"
+	for route: Dictionary in [{"interactive": true}, {"interactive": true, "activity": "helicopter"},
+			{"args": {"rt": "settings"}, "display_path": path}]:
 		var session := Session.new()
 		var before := host.get_child_count()
 		session.start(request(host, route))
-		if RenderingServer.get_current_rendering_method() == "forward_plus":
-			check(session.route + " refuses before configuration when marker storage fails",
-				session.status().reason == "latch_write_failed" and not session.admission.may_start
-				and session.admission.effective_mode == "off" and not session.admission.self_test.ran
-				and session.admission.requested.ray_tracing == "aircraft_shadows")
+		check(session.route + " refuses before configuration when marker storage fails",
+			session.status().reason == "latch_write_failed" and not session.admission.may_start
+			and session.admission.effective_mode == "off" and not session.admission.self_test.ran
+			and session.admission.requested.ray_tracing == "aircraft_shadows")
+		if session.route == "menu":
+			check("marker failure reaches Settings", Session.menu_result().reason == "latch_write_failed")
+			session.retire()
+			check("Home retains the failure", Session.menu_result().reason == "latch_write_failed"
+				and not Session.menu_result().get("current", false))
 		check(session.route + " allocates no controller and leaves no marker", host.get_child_count() == before
 			and not session.latched and not session.active() and not Admission.latch_open())
 	Admission.set_preference({})
 	Settings.test_delivered_modes = null
 	DirAccess.remove_absolute(temporary)
+	Admission.device_override.erase("renderer")
 
 
 func _test_environment_arguments() -> void:
@@ -331,7 +412,95 @@ func _test_state() -> void:
 	check("a freed controller is never held", fake == null or not is_instance_valid(fake))
 
 
+func _test_runtime_outcomes() -> void:
+	var session := Session.new()
+	var request_full := Settings.normalize({"ray_tracing": "full", "ray_tracing_quality": "maximum"})
+	session.note_admission(request_full, [], true, 16, true, "full")
+	var tracer := Session.Controller.new()
+	session.controller = tracer
+	tracer.state = Session.Controller.State.BINDING
+	check("admission alone cannot claim Full", session.status().admission.planned_mode == "full"
+		and session.status().admission.effective_mode == "off" and session.status().admission.runtime_reason == "starting")
+	check("the package log keeps a binding controller distinct from active Full",
+		Smoke._draw(session).admission.effective_mode == "off")
+	tracer._bind_error = "registry setup failed"
+	tracer.bind_finished.connect(session.record_self_test)
+	tracer._pre_draw()
+	var failed := session.status()
+	check("bind error is observed without certifying or rewriting the request", failed.state == "FAILED"
+		and failed.admission.effective_mode == "off" and failed.admission.runtime_reason == "bind_failed"
+		and failed.admission.requested == request_full and not failed.admission.tested_hardware
+		and failed.admission.self_test.bind_error == tracer._bind_error)
+	tracer.free()
+	var limited := session._outcome({"state": "ACTIVE", "seam": "integrated", "owns_aircraft": true,
+		"caster_scene": {"effective": "script"}})
+	check("a script fallback cannot claim Full or Maximum", limited == {"mode": "aircraft_shadows",
+		"quality": "high", "reason": "aircraft_only"})
+	var night := {"state": "SUSPENDED", "seam": "integrated", "caster_scene": {"effective": "engine"},
+		"engine_owns_casters": true, "scene_live": true}
+	check("a night start cannot claim Full on submission alone", session._outcome(night).mode == "off"
+		and session._outcome(night).reason == "unconfirmed")
+	night.scene_confirmed = true
+	check("a suspended sun can coexist with traced lamps", session._outcome(night).mode == "full"
+		and session._outcome(night).reason == "shadow_suspended")
+	night.scene_live = false
+	check("a complete yield reports Off", session._outcome(night).mode == "off")
+	Admission.device_override.renderer = "gl_compatibility"
+	Admission.set_preference(request_full)
+	var host := Node.new()
+	session.start(request(host, {"interactive": true}))
+	check("unsupported renderer has a player-facing reason", Session.menu_result().reason == "renderer_unsupported"
+		and not Admission.latch_open() and host.get_child_count() == 0)
+	Admission.device_override.renderer = "forward_plus"
+	Session.ShadowSettings.apply({"shadow_technique": "projected"})
+	session.start(request(host, {"interactive": true}))
+	check("projected shadows block tracing before configuration", Session.menu_result().reason == "native_shadows_inactive"
+		and not Admission.latch_open() and host.get_child_count() == 0)
+	Session.ShadowSettings.apply(Session.ShadowSettings.DEFAULTS)
+	for activity: String in ["fixed_wing", "helicopter"]:
+		session.start(request(host, {"interactive": true, "activity": activity}))
+		check(activity + " configuration failure leaves raster and releases the lease", session.controller == null
+			and not Admission.latch_open() and session.status().admission.effective_mode == "off"
+			and session.status().admission.runtime_reason == "bind_failed" and Session.menu_result().reason == "bind_failed")
+	Admission.set_preference({"ray_tracing": "off"})
+	session.start(request(host, {"interactive": true}))
+	check("an Off flight clears stale feedback", Session.menu_result().is_empty() and host.get_child_count() == 0)
+	Admission.device_override.erase("renderer")
+	host.free()
+
+
 ## A second start (a replaced vehicle visual) retires and frees the first controller.
+func _test_smoke() -> void:
+	check("ordinary builds cannot enable package logging", not Smoke.enabled())
+	var session := Session.new()
+	session.route = "menu"
+	var preference := Settings.normalize({"ray_tracing": "full"})
+	session.note_admission(preference, [], true, 16, false, "full")
+	var fake := FakeController.new()
+	fake.observed = {"engine_owns_casters": true, "caster_scene": {"effective": "engine"},
+		"scene_live": true, "scene_confirmed": true, "engine_status": {"enabled": true, "active": true,
+		"engine_scene": true, "samples": 16, "ambient_samples": 4, "specular_samples": 1}}
+	session.controller = fake
+	var full := Smoke._draw(session)
+	check("the smoke receipt includes actual engine rays and aircraft ownership", full.route == "menu"
+		and full.controller and full.admission.effective_mode == "full" and full.owns_aircraft
+		and full.engine_owns_casters and full.scene_confirmed and full.engine == fake.observed.engine_status)
+	fake.free()
+	session.note_admission(preference, ["crash_latch_open"], false, 0)
+	var blocked := Smoke._draw(session)
+	check("an interrupted start is recorded with a refusal", not blocked.controller
+		and blocked.admission.effective_mode == "off" and blocked.admission.runtime_reason == "crash_latch_open")
+	session.admission.clear()
+	var off := Smoke._draw(session)
+	check("Off and Home carry no previous flight result", off.route == "menu" and not off.controller and not off.latched
+		and not off.has("admission") and off.state == "NOT_STARTED" and not Smoke._draw(null).has("state"))
+	var path := dir.path_join("smoke.jsonl")
+	check("receipts survive the next transition", Smoke._append(path, full) and Smoke._append(path, off))
+	var lines := FileAccess.get_file_as_string(path).split("\n", false)
+	check("two JSON records round trip", lines.size() == 2 and JSON.parse_string(lines[0]).engine.active
+		and not JSON.parse_string(lines[1]).controller)
+
+
 func _test_second_start() -> void:
 	var host := Node.new()
 	var session := Session.new()

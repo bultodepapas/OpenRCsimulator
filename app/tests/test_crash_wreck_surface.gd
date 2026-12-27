@@ -10,6 +10,8 @@ var _checks := 0
 var _failures := 0
 var _wreck: Variant
 var _airplane: Node3D
+var _slides := 0
+var _ground_hits := 0
 
 
 func _initialize() -> void:
@@ -24,6 +26,10 @@ func _run() -> void:
 	root.add_child(_wreck)
 	await process_frame
 	_wreck.prepare(_airplane)
+	_wreck.ground_slide.connect(func(_position: Vector3, velocity: Vector3) -> void:
+		if velocity.length() >= WreckController.MIN_SLIDE_MPS and is_zero_approx(velocity.y):
+			_slides += 1)
+	_wreck.ground_impact.connect(func(_position: Vector3, _strength: float) -> void: _ground_hits += 1)
 	var grass := await _slide("grass")
 	var concrete := await _slide("concrete")
 	_check("a wreck slides farther on grass than on concrete", grass > concrete + 0.05, "grass %.2f m, concrete %.2f m" % [grass, concrete])
@@ -58,6 +64,8 @@ func _tables() -> void:
 ## Horizontal travel of an intact (C1) wreck launched sliding at 12 m/s just above `surface`, after 3 s.
 func _slide(surface: String) -> float:
 	_wreck.reset()
+	_slides = 0
+	_ground_hits = 0
 	_wreck.start(Transform3D(Basis.IDENTITY, Vector3(0, 0.25, 0)), Vector3(12, -0.5, 0), Vector3.ZERO, {"class": 1, "mass_kg": 2.885, "seed": 3, "surface": surface})
 	var ground: PhysicsMaterial = _wreck._ground.physics_material_override
 	_check("%s sets the wreck ground material" % surface, ground != null and is_equal_approx(ground.friction, Severity.surface_contact(surface).friction)
@@ -65,6 +73,8 @@ func _slide(surface: String) -> float:
 	var start: Vector3 = _wreck._core_body.global_position
 	for i in 720:
 		await physics_frame
+	_check(surface + " monitors the moving core on actual ground support", _ground_hits > 0 and _slides > 0)
+	_check(surface + " limits trail stamps", _slides <= ceili(3.0 / WreckController.SLIDE_INTERVAL_S))
 	return Vector2(_wreck._core_body.global_position.x - start.x, _wreck._core_body.global_position.z - start.z).length()
 
 

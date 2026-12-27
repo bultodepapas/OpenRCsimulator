@@ -117,6 +117,11 @@ func _run() -> void:
 	wreck.reset()
 
 	# C3 skid/canopy contacts release only those sections and must not receive rotor spin.
+	wreck.start_impact(_report("tail_fin", 2, 167.0, 778.0), impact_pose, model.cg_model_m)
+	_check("C2 fin strike leaves boom and tail drive on the helicopter",
+		_detached_groups(wreck, "vertical_tail").size() == 1 and _detached_groups(wreck, "tail_boom").is_empty()
+		and _detached_groups(wreck, "rudder").is_empty())
+	wreck.reset()
 	var gear_report := _report("landing_gear", 3, 167.0, 778.0)
 	gear_report["velocity_world"] = Vector3(1.0, 0.0, 0.0)
 	gear_report["normal_energy_j"] = 0.0

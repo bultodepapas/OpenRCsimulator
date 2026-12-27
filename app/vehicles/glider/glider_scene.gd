@@ -14,6 +14,14 @@ const Keyboard := preload("res://input/keyboard.gd")
 const Adapter := preload("res://statistics/fixed_wing_adapter.gd")
 const Detector := preload("res://statistics/detector.gd")
 const Thermal := preload("thermal.gd")
+const FlightIncident := preload("res://economy/flight_incident.gd")
+const GliderCrash := preload("glider_crash.gd")
+var repair_report := {}
+var _repair_summary := ""
+var _assessed_impact: RefCounted
+var crash_effects_enabled := true
+var crash_director: GliderCrash
+var aftermath_paused := false
 const TowLesson := preload("tow_lesson.gd")
 var tow: TowLesson
 var vehicle_id := Visual.ID
@@ -62,11 +70,24 @@ func _ready() -> void:
 		return
 	camera = Camera.create(world)
 	_field()
+	if crash_effects_enabled and "--crash-effects=off" not in OS.get_cmdline_user_args():
+		crash_director = GliderCrash.new()
+		world.add_child(crash_director)
+		if not crash_director.prepare_lesson(flight, plane, cg, world.get_node_or_null("Sun") as DirectionalLight3D):
+			crash_director.free()
+			crash_director = null
 	_draw_flight()
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	_draw_flight()
+	if crash_director == null: return
+	crash_director.present(delta, aftermath_paused)
+	if crash_director.active:
+		# A level inspection camera follows the sliding core, even after an inverted impact.
+		var focus := crash_director.focus_point()
+		var view := Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * (span / 1.8)), focus)
+		Camera.aim(camera, focus, view, inspect, span)
 
 
 func start_tow(breeze := false) -> bool:
@@ -93,6 +114,9 @@ func _pause() -> void:
 	if tow != null: tow.pause()
 	_cancel_throw()
 	if flight != null: flight.sim.set_paused(true)
+	if crash_director != null and not flight.crash.is_empty():
+		aftermath_paused = true
+		crash_director.present(0.0, true)
 
 
 func get_departure_recorder() -> RefCounted:
@@ -166,6 +190,11 @@ func _install(next: Lesson) -> bool:
 
 ## Keep the detector local to this scene. A committed reset starts a new observation.
 func _begin_observation(_receipt: Dictionary = {}) -> void:
+	aftermath_paused = false
+	repair_report = {}
+	_repair_summary = ""
+	_assessed_impact = null
+	if crash_director != null: crash_director.switch_lesson(flight)
 	countdown.stop()
 	release_state = Release.HELD if lesson == Lesson.THROW else Release.FLYING
 	notice = ""
@@ -311,7 +340,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			flight.reset()
 			flight.sim.set_paused(true)
 		KEY_SPACE:
-			if held:
+			if crash_director != null and not flight.crash.is_empty():
+				aftermath_paused = not aftermath_paused
+				crash_director.present(0.0, aftermath_paused)
+			elif held:
 				notice = ""
 				if release_state == Release.COUNTDOWN: _cancel_throw()
 				elif _ready_to_throw():
@@ -339,14 +371,20 @@ func _draw_flight() -> void:
 	var s: PackedFloat64Array = sim.state
 	var pos := Frames.ned_to_render([s[0], s[1], s[2]])
 	_pose_glider(s, pos, flight.surface_angles_deg())
-	Camera.aim(camera, pos, plane.transform, inspect, span)
+	if crash_director == null or not crash_director.active:
+		Camera.aim(camera, pos, plane.transform, inspect, span)
 	Atmosphere.update_clouds(world.get_world_3d().environment, sim.time())
 	var status := tr("PAUSED") if sim.paused else tr("FLYING")
 	if not flight.soft_contacts.is_empty():
 		var support := flight.hull_support_observation()
 		if support.available and support.facts.intended_support:
 			status = tr("BELLY CONTACT") if not sim.paused else tr("PAUSED ON BELLY")
-	if not flight.crash.is_empty(): status = tr("IMPACT")
+	if not flight.crash.is_empty():
+		status = tr("IMPACT")
+		if _assessed_impact != flight.crash.impact:
+			_assessed_impact = flight.crash.impact
+			repair_report = {} if "--accident-report=off" in OS.get_cmdline_user_args() else FlightIncident.glider(flight.aircraft, flight.crash)
+			_repair_summary = FlightIncident.summary(repair_report)
 	if not sim.fault_reason.is_empty(): status = sim.fault_reason
 	var backend := flight.stage_backend_status()
 	var stage := tr("C++ stage") if backend.identity.backend == "native" else tr("Reference")
@@ -369,5 +407,7 @@ func _draw_flight() -> void:
 		hud.text += "\n" + thermal.hud(s, sim.time())
 	if not notice.is_empty(): hud.text += "\n" + notice
 	if not recorder.failure.is_empty(): hud.text += "\n" + recorder.failure
+	if not _repair_summary.is_empty():
+		hud.text += "\n" + _repair_summary
 	if not debrief.is_empty():
 		hud.text += "\n" + debrief

@@ -3,6 +3,7 @@ extends SceneTree
 
 const Orbit := preload("res://ui/home_showcase.gd")
 const Bench := preload("res://ui/home_workbench.gd")
+const GroundCatalog := preload("res://vehicles/ground/vehicle_catalog.gd")
 const LakeLoader := preload("res://data/lake_loader.gd")
 const Landscapes := preload("res://landscapes/catalog.gd")
 const FieldLoader := preload("res://data/field_loader.gd")
@@ -156,6 +157,28 @@ func on_bench(scene: Node3D) -> bool:
 				or absf(support.z) >= table.deck_size.y * 0.5:
 			return false
 	return not contacts.is_empty()
+
+
+func pit_lap(scene: Node3D, area: Rect2) -> bool:
+	var orbit: Orbit = scene.showcase
+	var clearing := Bench.camera_area("club_field").grow(-0.25)
+	var parked: Transform3D = scene.airplane.root.transform
+	for second in 129:
+		orbit.seek(second)
+		if not orbit.pose(scene.camera, root.get_visible_rect().size, area):
+			return false
+		var eye: Vector3 = scene.camera.position
+		if not clearing.has_point(Vector2(eye.x, eye.z)) or not fits(scene.camera, parked, scene._presentation.bounds, area):
+			return false
+	return true
+
+
+func select_vehicle(app: Shell, driver: Driver, id: String) -> void:
+	var scene: Node3D = app.home_scene
+	check(app.set_vehicle(id), id + " selected in Home")
+	# Allow for a cold load of the nitro truck when capturing on a GPU.
+	await driver.wait_until(func() -> bool: return scene.preview_state() != "loading", 80000)
+	check(scene.preview_state() == "ready" and scene.airplane.aircraft_id == id, id + " preview committed")
 
 
 func mouse(point: Vector2, down: bool, button := MOUSE_BUTTON_LEFT, double := false) -> void:
@@ -347,15 +370,7 @@ func run() -> void:
 		check(orbit.phase == 16.0 and app.home.livery_id == paint, "inspection holds angle without changing skin")
 		check(fits(scene.camera, parked, scene._presentation.bounds, gallery.showcase_area()), "fits beside skin gallery")
 		app.close_livery_picker()
-	var clearing := Bench.camera_area("club_field").grow(-0.25)
-	var clear := true
-	for second in 129:
-		orbit.seek(second)
-		var area: Rect2 = app.home.showcase_area()
-		clear = orbit.pose(scene.camera, root.get_visible_rect().size, area) and clear
-		var eye: Vector3 = scene.camera.position
-		clear = clear and clearing.has_point(Vector2(eye.x, eye.z)) and fits(scene.camera, parked, scene._presentation.bounds, area)
-	check(clear, "Stik stays framed with the eye inside the pit clearing for a full lap")
+	check(pit_lap(scene, app.home.showcase_area()), "Stik stays framed with the eye inside the pit clearing for a full lap")
 	orbit.seek(91.1)
 	app._tick_home_showcase(0.01)
 	var forward: Vector3 = -scene.camera.basis.z
@@ -416,8 +431,24 @@ func run() -> void:
 	check(bench._core.viewport.size.x == 512 and projector.viewport.size.x == 512, "low map budget")
 	check(bench._core._rows == bench._core._fit.fit(bench.global_transform, bench.mesh.get_aabb(), bench._sun, 512),
 		"bench fit matches the allocated grid")
-	check(scene.show_aircraft("openrc-fpv5-x1") and not scene._bench.visible
-		and scene.airplane.root.position.y < Bench.HEIGHT and scene.camera.position.z < -9.0, "quad returns to ground without the bench")
+	var original: String = app.home.selected_id()
+	var standard_near: float = scene.camera.near
+	for id: String in GroundCatalog.IDS + ["glider_trainer", "openrc-fpv5-x1"]:
+		await select_vehicle(app, driver, id)
+		var model: Transform3D = scene.airplane.root.transform
+		var bounds: AABB = scene._presentation.bounds
+		if GroundCatalog.contains(id):
+			var corners := {}
+			for contact: Vector3 in scene._presentation.contacts:
+				corners[Vector2(signf(contact.x), signf(contact.z))] = true
+			check(corners.size() == 4, id + " has a separate support under each tire")
+		check(on_bench(scene) and is_equal_approx((model * bounds).position.y, bench.position.y + Bench.HEIGHT),
+			id + " touches the deck without a gap or penetration")
+		check(pit_lap(scene, app.home.showcase_area()), id + " stays framed for a full lap above the deck")
+		if out != "": await capture(out, id)
+	await select_vehicle(app, driver, "rc-blimp-5m")
+	check(not bench.visible and scene.camera.position.z < -9.0, "the oversized blimp stays on the runway")
+	check(is_equal_approx(scene.camera.near, standard_near), "leaving the quad restores the normal near plane")
 	check(bench._core == null and manager.club_map != null and manager.club_map._layers.maps.size() == 1
 		and manager.club_map._screen.get_shader_parameter("bench_map") == null, "ground preview only releases table depth")
 	var ground_point: Vector2 = app.home.showcase_area().get_center() * root.get_visible_rect().size
@@ -427,12 +458,14 @@ func run() -> void:
 	app._tick_home_showcase(0)
 	check(orbit.isolated and scene.camera.position.y < 0, "ground model can be inspected from below")
 	if out != "": await capture(out, "ground")
-	check(scene.show_aircraft("xcell-60-research") and on_bench(scene), "helicopter skids fit the worktop")
+	await select_vehicle(app, driver, "xcell-60-research")
+	check(on_bench(scene), "helicopter skids fit the worktop")
 	check(not orbit.manual and scene.camera.cull_mask == scene._scene_mask, "new aircraft exits isolated inspection")
 	await driver.settle()
 	check(bench._core != null and bench._core._copies[bench][0].mesh == bench.mesh
 		and not bench._core.receiver.visible, "helicopter binds the resized table")
-	check(scene.show_aircraft(app.home.selected_id(), paint) and on_bench(scene)
+	await select_vehicle(app, driver, original)
+	check(app.home.livery_id == paint and on_bench(scene)
 		and scene.airplane.root.transform.is_equal_approx(parked), "return restores seating without accumulating height")
 	var parent := scene.get_parent()
 	parent.remove_child(scene)

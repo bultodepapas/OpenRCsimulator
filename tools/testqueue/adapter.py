@@ -46,6 +46,14 @@ def main(directory: Path) -> int:
     code = 2
     try:
         part = request.get("environment", {}).get("OPENRC_TEST_PART")
+        if preset == "suite" and part == "rt-wing":
+            if options["argv"] or set(request["environment"]) != {"OPENRC_TEST_PART"}:
+                raise ValueError("rt-wing takes no arguments or additional suite settings")
+            from tools.graphics.raytracing.windows_wing import run_partition
+            evidence = run_partition(directory)
+            code = 1 if evidence["failed"] else 0
+            verdict.update(ok=code == 0, complete=True, evidence=evidence)
+            return code
         if preset == "suite" and part in native_windows.PARTS:
             if options["argv"] or set(request["environment"]) != {"OPENRC_TEST_PART"}:
                 raise ValueError("native partitions take no arguments or additional suite settings")

@@ -7,11 +7,14 @@ extends SceneTree
 ## nodes, the absence of any script-registry object and describe(). Flight shell: the silhouette instances are marked by
 ## RID beside the separate meshes, only with engine shadow ownership, and the cue follows the form drawn now.
 
+const Session := preload("res://render/ray_tracing/flight_session.gd")
 const Controller := preload("res://render/ray_tracing/controller.gd")
 const EngineScene := preload("res://render/ray_tracing/engine_scene.gd")
 const CasterColor := preload("res://render/ray_tracing/caster_color.gd")
 const SceneGeometry := preload("res://render/ray_tracing/scene_geometry.gd")
 const Projected := preload("res://render/projected_shadow.gd")
+const PropBreak := preload("res://render/crash/prop_break.gd")
+const PropellerBlur := preload("res://render/propeller_blur.gd")
 const ShadowSettings := preload("res://render/shadow_settings.gd")
 const StaticCasters := preload("res://render/ray_tracing/static_casters.gd")
 const AirplaneBuilder := preload("res://render/airplane.gd")
@@ -238,6 +241,7 @@ func _run() -> void:
 	await _test_engine_ownership()
 	await _test_engine_ownership_teardown()
 	await _test_mark_refresh()
+	await _test_aircraft_probe_refresh()
 	await _test_caster_colors()
 	await _test_colors_absent()
 	await _test_emissive_casters()
@@ -448,6 +452,16 @@ func _test_fallback() -> void:
 	controller.methods.erase(&"openrc_rt_set_engine_scene")
 	check("an engine without patch 0006 falls back", not controller._resolve_caster_scene()
 		and controller._caster_scene_reason.contains("no caster-scene API"))
+	controller.player_full = true
+	controller.world_casters = true
+	controller.trace_whole_field = true
+	controller.ambient_samples = 4
+	controller.specular_samples = 1
+	controller.requested_debug_flags = 3389128
+	check("partial player engine disables Full terms before binding", not controller._select_caster_scene()
+		and not controller.world_casters and not controller.trace_whole_field and controller.ambient_samples == 0
+		and controller.specular_samples == 0 and controller.requested_debug_flags == -1)
+	controller.player_full = false
 	controller.methods[&"openrc_rt_set_engine_scene"] = true
 	controller.engine_status.engine_scene_available = false
 	controller.engine_status.engine_error = "no ray-tracing pipeline"
@@ -460,6 +474,10 @@ func _test_fallback() -> void:
 	controller.engine_status.engine_scene_available = true
 	controller.engine_status.engine_error = ""
 	check("an available engine scene is used", controller._resolve_caster_scene() and controller._caster_scene_reason == "")
+	controller.player_full = true
+	check("engine marks alone cannot support player Full", not controller._select_caster_scene()
+		and controller._caster_scene_reason.contains("ownership") and not controller._engine_rules)
+	controller.player_full = false
 	controller.caster_scene = "gpu"
 	check("an unknown request falls back", not controller._resolve_caster_scene()
 		and controller._caster_scene_reason.begins_with("unknown request"))
@@ -578,9 +596,58 @@ func _test_stik_marks() -> void:
 	scene_calls = controller.calls.filter(func(call: Array) -> bool: return call[0] == &"openrc_rt_set_scene")
 	check("Stik: frozen film varies the ray pattern and restores the default",
 		scene_calls[-2][1][5] == 31 and scene_calls[-1][1][5] == 0 and controller.count(EngineScene.MARK) == marks_before)
+	_test_stik_prop_strike(airplane, shape, intake, controller)
 	controller.retire()
-	check("Stik: retire removes every mark", controller.marks.is_empty())
+	var stubs := airplane.propeller.get_node("propeller_stubs") as MeshInstance3D
+	check("Stik: retire removes every mark and restores raster casting", controller.marks.is_empty()
+		and stubs.cast_shadow == ON and not stubs.has_meta(Controller.PRIOR_CAST_META))
 	_teardown(harness, [model])
+
+
+## VQ-RT-E4: a nonterminal strike swaps visibility without replacing a mesh or rebinding the aircraft.
+func _test_stik_prop_strike(airplane: Dictionary, shape: Dictionary, intake: Dictionary, controller: FakeEngineController) -> void:
+	var rotor: Node3D = airplane.propeller
+	var blades := rotor.get_node("propeller_blades") as MeshInstance3D
+	var stubs := rotor.get_node("propeller_stubs") as MeshInstance3D
+	var path: NodePath = airplane.root.get_path_to(stubs)
+	var marks := controller.count(EngineScene.MARK)
+	check("Stik: hidden stubs have an engine mark and a separate script caster at bind",
+		not stubs.visible and controller.marks.has(stubs.get_instance())
+		and intake.casters.any(func(caster: Dictionary) -> bool: return caster.path == path))
+	var cue := Projected.new()
+	root.add_child(cue)
+	cue.setup(airplane.root, shape)
+	var proxies := {}
+	for part: Dictionary in cue._parts:
+		proxies[part.node] = part.proxy
+	check("Stik: each blade state has its own mask part", proxies.has(blades) and proxies.has(stubs))
+	if not proxies.has(blades) or not proxies.has(stubs):
+		cue.free()
+		return
+	var blur := PropellerBlur.attach(airplane, null, root)
+	blur.update(6000.0)
+	cue.refresh(0.0, Vector3.UP, 0.5, true)
+	check("Stik: the blurred rotor leaves no blade in the mask", not proxies[blades].visible and not proxies[stubs].visible)
+	rotor.rotation.z = 0.9
+	var records := PropBreak.break_blades(rotor)
+	blur.update(6000.0)
+	_frames(controller, 1)
+	cue.refresh(0.0, Vector3.UP, 0.5, true)
+	var pose := PropellerBlur.relative(airplane.root, stubs)
+	check("Stik: first strike frame shows the marked stubs at the live rotor angle",
+		stubs.is_visible_in_tree() and controller.marks.has(stubs.get_instance()) and controller.count(EngineScene.MARK) == marks
+		and proxies[stubs].visible and not proxies[blades].visible
+		and proxies[stubs].material_override.get_shader_parameter("part_basis") == pose.basis
+		and cue._drawn_box.grow(0.0001).encloses(pose * stubs.get_aabb()))
+	PropBreak.restore(records)
+	blur.update(0.0)
+	_frames(controller, 1)
+	cue.refresh(0.0, Vector3.UP, 0.5, true)
+	check("Stik: restart restores just the stopped blades without remarking",
+		blades.is_visible_in_tree() and not stubs.visible and controller.count(EngineScene.MARK) == marks
+		and not proxies[stubs].visible and proxies[blades].visible)
+	blur.free()
+	cue.free()
 
 
 ## A field with a Scenery prop that casts natively (shared) and a shelter the policy casts natively (exclusive).
@@ -1398,7 +1465,9 @@ func _test_engine_ownership() -> void:
 	var harness := _harness(aircraft, field, controller)
 	var policy: FakePolicy = built.policy
 	var manager: FakeManager = built.manager
+	controller.player_full = true
 	check("ownership: the probe finds patch 0011", controller._engine_ownership and controller._engine_rules)
+	check("ownership: API support alone is not a handoff", not controller.activation().engine_owns_casters)
 	_frames(controller, 1)
 	var enabled_at := controller.index_of(EngineScene.ENABLE, 1, true)
 	var owned_at := controller.index_of(EngineScene.OWNERSHIP, 0, true)
@@ -1420,6 +1489,15 @@ func _test_engine_ownership() -> void:
 		and manager.suppressed.is_empty())
 	_frames(controller, 1)
 	check("ownership: then the aircraft's cue hides", controller.owns_aircraft())
+	var session := Session.new()
+	session.controller = controller
+	session.note_admission({"ray_tracing": "full", "ray_tracing_quality": "high"}, [], true, 16, false, "full")
+	var reads := controller.status_reads
+	check("player result sees the actual engine owner without a GPU read", session._player_result() ==
+		{"mode": "full", "quality": "high", "reason": ""} and controller.status_reads == reads)
+	var observed := session.status()
+	check("confirmed integrated ownership is exposed with Full", observed.admission.effective_mode == "full"
+		and observed.engine_owns_casters and observed.owns_aircraft and observed.caster_scene.effective == "engine")
 	check("ownership: and the traced source's cue", manager.suppressed == [built.station] and controller.owns_static(),
 		str(manager.suppressed))
 	controller.traced.erase((built.fin as GeometryInstance3D).get_instance())
@@ -1428,6 +1506,7 @@ func _test_engine_ownership() -> void:
 		_frames(controller, 1)
 		if not controller.owns_aircraft() and shown_after < 0:
 			shown_after = frame + 1
+	check("player result observes the loss of aircraft coverage", session._player_result().reason == "shadow_suspended")
 	check("ownership: the first untraced answer shows the cue again", shown_after >= 1 and shown_after <= 3, str(shown_after))
 	controller.traced.erase((built.model as GeometryInstance3D).get_instance())
 	_frames(controller, 1)
@@ -1441,6 +1520,7 @@ func _test_engine_ownership() -> void:
 	controller.resume_world_casters()
 	controller.yield_ownership()
 	check("ownership: yield releases every mark", controller.marks.is_empty() and not controller.owns_aircraft())
+	check("yield clears confirmation", not controller.activation().engine_owns_casters and session._player_result().mode == "off")
 	controller.resume()
 	_frames(controller, 3)
 	check("ownership: resumed and marked again", controller.state == Controller.State.ACTIVE
@@ -1450,6 +1530,8 @@ func _test_engine_ownership() -> void:
 	check("ownership: describe() reports the mode and the engine's keys", described.engine_ownership.enabled
 		and described.engine_scene.status.has("excluded_from_shadow_maps"), str(described.engine_ownership))
 	controller.retire()
+	check("ownership: retired engine owns nothing", not controller.activation().engine_owns_casters
+		and not controller.describe().engine_ownership.enabled)
 	check("ownership: no cast setting written at retire, the cues shown", _casts(tracked) == initial
 		and manager.suppressed.is_empty() and controller.marks.is_empty(), str(_casts(tracked)))
 	_teardown(harness, [aircraft, field, built.policy])
@@ -1467,6 +1549,19 @@ func _test_engine_ownership_teardown() -> void:
 	var initial := _casts(tracked)
 	var controller := FakeOwnershipController.new()
 	var harness := _harness(aircraft, field, controller)
+	controller.player_full = true
+	controller.ambient_samples = 2
+	harness.sun.light_energy = 0.0
+	_frames(controller, 2)
+	var night := controller.activation()
+	check("night-only submission does not confirm player Full", night.state == "SUSPENDED" and night.scene_live
+		and not night.scene_confirmed and not night.engine_owns_casters)
+	harness.sun.light_energy = 1.0
+	controller.engine_status.engine_shadow_ownership = false
+	_frames(controller, 3)
+	check("a missing ownership acknowledgement keeps Full pending", controller.state == Controller.State.READY
+		and not controller.activation().engine_owns_casters)
+	controller.engine_status.engine_shadow_ownership = true
 	_frames(controller, 4)
 	controller.engine_status.blas_failed = 3
 	controller.engine_status.tlas_instances = 0
@@ -1510,6 +1605,7 @@ func _test_engine_ownership_teardown() -> void:
 		and controller.reason.contains("engine scene was disabled") and controller.count(EngineScene.ENABLE) > disables_before,
 		controller.reason)
 	check("health: ownership is switched off before the engine scene", ownership_off >= 0 and disabled > ownership_off)
+	check("a failed controller no longer reports a handoff", not controller.activation().engine_owns_casters)
 	check("health: no cast setting written", _casts(tracked) == initial, str(_casts(tracked)))
 	_teardown(harness, [aircraft, field, built.policy])
 	# A setting an earlier owner left Off is restored when the engine takes over.
@@ -1556,6 +1652,19 @@ func _test_mark_refresh() -> void:
 		_frames(controller, 1)
 		check("refresh %s: the slow check marks the replaced mesh again" % mode, controller.marks.has(wing.get_instance())
 			and harness.scene.remarks >= 1 and controller.state == Controller.State.ACTIVE, Controller.State.keys()[controller.state])
+		var replacement := wing.mesh
+		var before: int = harness.scene.remarks
+		wing.mesh = null
+		controller.marks.erase(wing.get_instance()) # instance_set_base clears the mark, even for an invalid base.
+		controller._engine_check_due_ms = 0
+		_frames(controller, 1)
+		check("refresh %s: an empty base loses its local mark without counting a rebuild" % mode,
+			not harness.scene.is_marked(wing) and harness.scene.remarks == before)
+		wing.mesh = replacement
+		controller._engine_check_due_ms = 0
+		_frames(controller, 1)
+		check("refresh %s: reattaching the same resource restores the engine mark" % mode,
+			controller.marks.has(wing.get_instance()) and harness.scene.remarks == before + 1)
 		aircraft.remove_child(fin)
 		check("refresh %s: a part that leaves the tree is unmarked" % mode, not controller.marks.has(fin.get_instance()))
 		aircraft.add_child(fin)
@@ -1564,6 +1673,60 @@ func _test_mark_refresh() -> void:
 		check("refresh %s: and marked again when it is back" % mode, controller.marks.has(fin.get_instance()))
 		controller.retire()
 		_teardown(harness, [aircraft, field, built.policy])
+
+
+## A hidden or detached part cannot confirm in patch 0011. Probe the remaining visible parts,
+## including a second instance of the same mesh, and re-confirm after a part returns.
+func _test_aircraft_probe_refresh() -> void:
+	var aircraft := Node3D.new()
+	var wing := _box("Wing")
+	var gear := _box("Gear")
+	gear.mesh = wing.mesh
+	aircraft.add_child(wing)
+	aircraft.add_child(gear)
+	root.add_child(aircraft)
+	await process_frame
+	var controller := FakeOwnershipController.new()
+	var harness := _harness(aircraft, null, controller)
+	controller.traced[wing.get_instance()] = true
+	controller.traced[gear.get_instance()] = true
+	_frames(controller, Controller.TRACED_CONFIRM + 4)
+	check("probes: both instances confirm", controller.owns_aircraft() and controller.marks.size() == 2)
+	gear.hide()
+	controller.traced.erase(gear.get_instance())
+	controller._engine_check_due_ms = 0
+	_frames(controller, Controller.TRACED_CONFIRM + 1)
+	check("probes: hidden gear cannot veto the visible wing", controller.owns_aircraft()
+		and controller.describe().engine_ownership.sample == ["Wing"])
+	gear.show()
+	controller._engine_check_due_ms = 0
+	_frames(controller, 1)
+	check("probes: returning gear needs its own new confirmation", not controller.owns_aircraft()
+		and controller.describe().engine_ownership.sample == ["Gear", "Wing"])
+	# Give the damaged gear its own mesh so its BLAS can fail independently of the wing.
+	gear.mesh = BoxMesh.new()
+	controller.marks.erase(gear.get_instance())
+	controller.engine_status.blas_failed = 1
+	controller.engine_status.instances_partial = 1
+	controller._engine_check_due_ms = 0
+	_frames(controller, Controller.TRACED_CONFIRM + 1)
+	check("probes: a failed visible gear build keeps the cue and raster casting", not controller.owns_aircraft()
+		and controller.state == Controller.State.ACTIVE and controller.marks.has(gear.get_instance())
+		and gear.cast_shadow == ON and wing.cast_shadow == ON)
+	gear.free()
+	controller._engine_check_due_ms = 0
+	_frames(controller, Controller.TRACED_CONFIRM + 1)
+	check("probes: a freed part leaves the sample and the surviving wing confirms", controller.owns_aircraft()
+		and controller.describe().engine_ownership.sample == ["Wing"] and controller.marks.size() == 1)
+	wing.hide()
+	controller.traced.clear()
+	controller._engine_check_due_ms = 0
+	_frames(controller, 1)
+	check("probes: no visible candidates means no confirmation", not controller.owns_aircraft()
+		and controller.describe().engine_ownership.sample.is_empty())
+	controller.retire()
+	check("probes: retire removes the last mark", controller.marks.is_empty())
+	_teardown(harness, [aircraft])
 
 
 ## Lane patch 0010: a colour per marked caster, once per mark, none without the API, none in script-scene mode.
@@ -1902,6 +2065,18 @@ func _test_flight_shell() -> void:
 		controller.traced[instance] = true
 	_frames(controller, Controller.TRACED_CONFIRM + 2)
 	check("shell: traced silhouettes hide the cue again", controller.owns_aircraft())
+	shell.forced = "separate"
+	await process_frame
+	_frames(controller, 1)
+	check("shell: separate meshes cannot inherit the silhouettes' confirmation", not controller.owns_aircraft())
+	_frames(controller, Controller.TRACED_CONFIRM - 1)
+	check("shell: the separate meshes confirm again", controller.owns_aircraft())
+	shell.forced = "exact"
+	await process_frame
+	_frames(controller, 1)
+	check("shell: silhouettes cannot inherit the separate meshes' confirmation", not controller.owns_aircraft())
+	_frames(controller, Controller.TRACED_CONFIRM - 1)
+	check("shell: the silhouettes confirm again", controller.owns_aircraft())
 	var described: Dictionary = controller.describe()
 	check("shell: describe() reports the shell", described.engine_scene.get("shell", {}).get("active", false) == true
 		and int(described.engine_scene.shell.silhouettes) == 2 and int(described.engine_scene.shell.covered_meshes) == 7

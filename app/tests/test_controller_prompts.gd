@@ -29,6 +29,12 @@ func _initialize() -> void:
 	_check("manual override is independent of device brand", Prompts.resolve_family("nintendo", {"vendor_id": 1118}) == "nintendo")
 	_check("invalid family safely falls back to generic", Prompts.resolve_family("future-brand", {}) == "generic")
 
+	var pad := preload("res://input/controller_profile.gd").defaults()
+	for family: String in ["xbox", "playstation", "nintendo"]:
+		pad.presentation.glyph_family = family
+		var names: Array = {"xbox": ["LT", "RT"], "playstation": ["L2", "R2"], "nintendo": ["ZL", "ZR"]}[family]
+		var lines := Prompts.firework_lines(pad, {}, {toy_bomb = true, toy_rocket = true})
+		_check("trigger help follows " + family, lines[0].ends_with(names[0]) and lines[1].ends_with(names[1]))
 	var bottom := {"type": "button", "button": JOY_BUTTON_A}
 	var bottom_before := bottom.duplicate(true)
 	var xbox_bottom := Prompts.prompt(bottom, "xbox", {})

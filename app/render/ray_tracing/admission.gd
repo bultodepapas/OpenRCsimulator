@@ -11,7 +11,7 @@ const RendererGuard := preload("res://app_state/renderer_guard.gd")
 
 ## Tests point the crash latch and the self-test record at a temporary directory; empty means user://.
 static var state_dir_override := ""
-## Tests replace the engine's device facts (Capabilities.device_facts) with a synthetic device; empty means query.
+## Tests replace the device facts and optionally renderer name. Empty means query the engine.
 static var device_override: Dictionary = {}
 static var _policy: Dictionary = {}
 static var _policy_loaded := false
@@ -60,28 +60,58 @@ static func self_test_key() -> String:
 		RendererGuard.build_identity())
 
 
-static func capability() -> Dictionary:
+## Section 5 working peak allowances. Hold the full allowance even on Low until a smaller
+## footprint is measured. A saved, unavailable research level uses the normal High profile.
+static func reserve_mib(scope: String, quality: String) -> int:
+	if scope == Capabilities.SCOPE_ENGINE_FULL:
+		return 512 if quality == "maximum" and RayTracingSettings.offers_maximum() else 256
+	return 32
+
+
+static func capability(scope := "", quality := "high", preview_owner := "") -> Dictionary:
 	var dir := state_dir()
 	var state := {"self_test": Capabilities.load_self_test(dir), "expected_self_test_key": self_test_key(),
-		"crash_latch_open": Capabilities.latch_open(dir)}
-	return Capabilities.evaluate(device(), policy(), state)
+		"render_scope": scope, "crash_latch_open": Capabilities.latch_open(dir)}
+	# An in-flight Settings preview is for the next flight. Ignore only this session's own
+	# published marker. The real start still checks the latch and claims it atomically.
+	if state.crash_latch_open and not preview_owner.is_empty():
+		var marker := {}
+		if _read_latch(dir, marker) == OK and marker.get("owner") is String and marker.owner == preview_owner:
+			state.crash_latch_open = false
+	var current := device()
+	if device_override.is_empty() and int(current.vram_mib) > 0:
+		current.required_mib = Capabilities.required_mib(RenderingServer.get_rendering_device(), reserve_mib(scope, quality))
+	var result := Capabilities.evaluate(current, policy(), state)
+	result.vram_mib = int(current.get("vram_mib", 0))
+	result.required_mib = int(current.get("required_mib", 0))
+	return result
 
 
 ## Facts for RayTracingSettings.resolve. Ray tracing applies only to the main viewport's 3D view. `scene_queries`
 ## says whether the running engine is the ray-tracing lane, which decides what the "full" mode can trace.
-static func facts(activity: String, native_sun_shadow_effective: bool) -> Dictionary:
-	return {"renderer": RenderingServer.get_current_rendering_method(), "activity": activity, "main_viewport": true,
-		"native_sun_shadow_effective": native_sun_shadow_effective, "capability": capability(),
-		"scene_queries": RayTracingSettings.engine_offers_scene_queries()}
+static func facts(activity: String, native_sun_shadow_effective: bool, request: Dictionary = {}, preview_owner := "") -> Dictionary:
+	var integrated := RayTracingSettings.engine_offers_scene_queries()
+	var scope := Capabilities.SCOPE_SCRIPT_SHADOWS
+	if integrated:
+		scope = Capabilities.SCOPE_ENGINE_FULL if request.get("ray_tracing") == "full" else Capabilities.SCOPE_INTEGRATED_SHADOWS
+	var renderer := str(device_override.get("renderer", RenderingServer.get_current_rendering_method()))
+	return {"renderer": renderer, "activity": activity, "main_viewport": true,
+		"native_sun_shadow_effective": native_sun_shadow_effective, "scene_queries": integrated,
+		"capability": capability(scope, str(request.get("ray_tracing_quality", "high")), preview_owner)}
 
 
 ## Off resolves without querying the device or reading any file.
-static func resolve(config: Dictionary, activity: String, native_sun_shadow_effective: bool, flight_shell := false) -> Dictionary:
-	if RayTracingSettings.normalize(config).ray_tracing == "off":
-		return RayTracingSettings.resolve(config, {})
-	var current := facts(activity, native_sun_shadow_effective)
+static func resolve(config: Dictionary, activity: String, native_sun_shadow_effective: bool, flight_shell := false,
+		preview_owner := "") -> Dictionary:
+	var request := RayTracingSettings.normalize(config)
+	if request.ray_tracing == "off":
+		return RayTracingSettings.resolve(request, {})
+	var current := facts(activity, native_sun_shadow_effective, request, preview_owner)
 	current.flight_shell = flight_shell
-	return RayTracingSettings.resolve(config, current, RayTracingSettings.delivered_modes())
+	var result := RayTracingSettings.resolve(request, current, RayTracingSettings.delivered_modes())
+	result.memory = {"status": current.capability.memory_status, "vram_mib": current.capability.vram_mib,
+		"required_mib": current.capability.required_mib}
+	return result
 
 
 ## A flight may start the controller when the request is admitted, or when the only missing step is the runtime
@@ -168,7 +198,7 @@ static func close_latch(owner := "") -> Error:
 	return result
 
 
-static func _clear_owned_latch(dir: String, owner: String) -> Error:
+static func _read_latch(dir: String, marker: Dictionary) -> Error:
 	var file := FileAccess.open(Capabilities.latch_path(dir), FileAccess.READ)
 	if file == null:
 		return FileAccess.get_open_error()
@@ -177,9 +207,17 @@ static func _clear_owned_latch(dir: String, owner: String) -> Error:
 	file.close()
 	if error != OK or not parser.data is Dictionary:
 		return ERR_INVALID_DATA
-	var marker: Dictionary = parser.data
+	marker.assign(parser.data)
+	return OK
+
+
+static func _clear_owned_latch(dir: String, owner: String) -> Error:
+	var marker := {}
+	var error := _read_latch(dir, marker)
+	if error != OK:
+		return error
 	if not owner.is_empty():
-		if marker.get("owner") != owner:
+		if not marker.get("owner") is String or marker.owner != owner:
 			return ERR_ALREADY_IN_USE
 	elif marker.has("owner") or marker.has("lease_port"):
 		var port: Variant = marker.get("lease_port")

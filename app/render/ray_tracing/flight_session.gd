@@ -51,7 +51,8 @@ const ARGS_ENVIRONMENT := "OPENRC_RT_ARGS"
 # and temporal history separate. Only the two budget trials supply default ray counts.
 const LIT := 8 | 64 | 128
 const FILTERED_DIFFUSE := 512 | 1024
-const SURFACE_RESPONSE := 4096 | 8192 | 1048576 | 2097152
+const RESIDENT_ALBEDO := 1048576
+const SURFACE_RESPONSE := 4096 | 8192 | RESIDENT_ALBEDO | 2097152
 const WATER := 32768
 const SOLAR_DISC := 65536 | 131072
 const COMBINED := LIT | SURFACE_RESPONSE | WATER | FILTERED_DIFFUSE | SOLAR_DISC
@@ -70,6 +71,11 @@ const REALISM := {
 const CAPTURE_ENVIRONMENT := "OPENRC_RT_CAPTURE"
 const CAPTURE_DELAY_ENVIRONMENT := "OPENRC_RT_CAPTURE_DELAY"
 static var _capture_scheduled := false
+
+## Settings can open during a flight or from Home. Only a player launch replaces this
+## in-process result. Never keep the activity, vehicle or renderer alive for the menu.
+static var _menu_session: WeakRef
+static var _last_flight := {}
 
 ## The activity's controller, or null. Untyped so a freed controller is tested, never a typed-assignment error.
 var controller: Variant = null
@@ -117,6 +123,14 @@ static func _offers_realism() -> bool:
 	return status is Dictionary and status.get("surface_table_available", false) == true
 
 
+## D.3. The optional baked descriptor is available only on the research engine.
+## An explicit developer pack is a separate comparison and must fail closed.
+static func _paint_source(developer: bool, maximum: bool, args: Dictionary) -> String:
+	if developer:
+		return "pack" if args.has("rt_baked") else ""
+	return "live" if maximum else ""
+
+
 ## The `rt*` arguments of OPENRC_RT_ARGS; empty when the variable is unset.
 static func environment_args() -> Dictionary:
 	var text := OS.get_environment(ARGS_ENVIRONMENT).strip_edges()
@@ -157,6 +171,16 @@ static func saved_display_path() -> String:
 ## methods (Settings.default_request) on a direct launch without `--rt`. Only one activity traces at a time (the engine's scene is
 ## global): a second start while another controller is bound is refused by the controller.
 func start(request: Dictionary) -> Node:
+	var started := _start(request)
+	# Failed configuration also retires a temporary controller. Publish the result only
+	# after that teardown so the failed request still belongs to this flight.
+	if request.get("interactive", false):
+		_menu_session = weakref(self) if not admission.is_empty() else null
+		_last_flight = {}
+	return started
+
+
+func _start(request: Dictionary) -> Node:
 	_release() # a second start (replaced visual) ends the first: one controller per activity
 	# Even an early Off return belongs to the new request.
 	admission = {}
@@ -214,16 +238,20 @@ func start(request: Dictionary) -> Node:
 		if not developer:
 			print("Ray tracing not started: [\"flight_shell\"]")
 			note_admission(preference, ["flight_shell"], false, 0, false, "off", notes)
+			admission.memory = resolved.memory
 		return null
 	if not developer:
 		var may_start := Admission.may_start(resolved)
 		note_admission(preference, resolved.reasons, may_start, samples if may_start else 0,
 			bool(resolved.tested_hardware), mode if may_start else "off", notes)
+		admission.memory = resolved.memory
 		if not may_start:
 			print("Ray tracing not started: ", str(resolved.reasons))
 			return null
 	var host := request.get("host") as Node
 	if host == null:
+		if not developer:
+			admission.configure_error = "missing host"
 		push_warning("Ray tracing unavailable: no host node")
 		return null
 	# Menu and --rt=settings require a durable marker before allocating the tracer.
@@ -233,6 +261,7 @@ func start(request: Dictionary) -> Node:
 		if marker_error != OK:
 			var reason := "crash_latch_open" if marker_error == ERR_ALREADY_IN_USE else "latch_write_failed"
 			note_admission(preference, [reason], false, 0, bool(resolved.tested_hardware), "off", notes)
+			admission.memory = resolved.memory
 			admission.marker_error = marker_error
 			push_warning("Ray tracing not started: %s (%s)" % [reason, error_string(marker_error)])
 			return null
@@ -275,6 +304,7 @@ func start(request: Dictionary) -> Node:
 	tracer.request_lamp_apertures = (developer or maximum) and mode == "full" and str(args.get("rt_apertures", "on" if tracer.request_lamp_strips else "")) == "on"
 	tracer.reflect_field = (developer or maximum) and mode == "full" and str(args.get("rt_field", "")) == "on"
 	tracer.caster_scene = caster_scene
+	tracer.player_full = not developer and mode == "full"
 	var balance := str(args.get("rt_sun_to_ambient", "")).split_floats(",")
 	if balance.size() == 3:
 		tracer.sun_to_ambient_override = Vector3(balance[0], balance[1], balance[2])
@@ -300,13 +330,21 @@ func start(request: Dictionary) -> Node:
 			admission.configure_error = str(tracer.reason)
 		_release()
 		return null
-	if developer and mode == "full" and caster_scene == "engine" and args.has("rt_baked") and _offers_realism():
+	if interactive and not developer:
+		tracer.retiring.connect(_remember_flight, CONNECT_ONE_SHOT)
+	var paint_source := _paint_source(developer, maximum, args)
+	if not paint_source.is_empty() and mode == "full" and tracer.activation().caster_scene.effective == "engine" \
+			and tracer.requested_debug_flags >= 0 and (tracer.requested_debug_flags & RESIDENT_ALBEDO) != 0 \
+			and RenderingServer.has_method(&"openrc_rt_get_status"):
 		var status: Dictionary = RenderingServer.call(&"openrc_rt_get_status")
-		if status.get("baked_albedo_available", false) and tracer.requested_debug_flags >= 0 \
-				and (tracer.requested_debug_flags & 1048576):
+		if status.get("surface_table_available", false) and status.get("baked_albedo_available", false):
 			var layers: RefCounted = load("res://render/ray_tracing/hero_layers.gd").new()
-			if layers.bind(root, OS.get_environment("OPENRC_RT_ARRAYS"), str(args.rt_baked)):
+			var bound: bool = layers.bind_live(root) if paint_source == "live" else \
+				layers.bind(root, OS.get_environment("OPENRC_RT_ARRAYS"), str(args.rt_baked))
+			if bound:
 				tracer.hero_layers = layers
+			if not developer:
+				admission.paint_layer_bound = bound
 	return tracer
 
 
@@ -322,13 +360,78 @@ func note_admission(preference: Dictionary, reasons: Array, may_start: bool, sam
 		"self_test": {"ran": false, "passed": false}}
 
 
-## VQ-RT-S3: the status line: the controller's receipt, with the player route's admission when it ran.
+## Only a confirmed draw can claim an active mode. Bind success still precedes the shadow
+## handoff. At night the sun can be suspended independently of traced lights and ambient.
+func _outcome(draw: Dictionary) -> Dictionary:
+	var result := {"mode": "off", "quality": "", "reason": ""}
+	var state := str(draw.get("state", "NOT_STARTED"))
+	var why := str(draw.get("reason", ""))
+	if state == "FAILED" or admission.has("configure_error"):
+		result.reason = why if why in ["self_test_failed", "flight_shell", "renderer_unsupported"] else "bind_failed"
+	elif state in ["BINDING", "READY"]:
+		result.reason = "starting"
+	elif state == "SUSPENDED" and not draw.get("scene_live", false):
+		result.reason = "shadow_suspended"
+	elif state == "SUSPENDED" and not draw.get("scene_confirmed", false):
+		result.reason = "unconfirmed"
+	elif state in ["ACTIVE", "SUSPENDED"]:
+		var full: bool = draw.get("seam") == "integrated" and draw.get("caster_scene", {}).get("effective") == "engine" \
+			and draw.get("engine_owns_casters", false)
+		result.mode = "full" if full else "aircraft_shadows"
+		result.quality = admission.requested.ray_tracing_quality
+		if result.quality == "maximum" and not (full and admission.get("maximum_active", false)):
+			result.quality = "high"
+		if state == "SUSPENDED" or not draw.get("owns_aircraft", false):
+			result.reason = "shadow_suspended"
+		elif not full and admission.requested.ray_tracing == "full":
+			result.reason = "aircraft_only"
+	elif state == "NOT_STARTED":
+		result.reason = Settings.describe(admission).reason
+	return result
+
+
+func _player_result() -> Dictionary:
+	if admission.is_empty():
+		return {}
+	return _outcome(controller.activation() if is_instance_valid(controller) else
+		{"reason": admission.get("configure_error", "")})
+
+
+static func menu_result() -> Dictionary:
+	var session: Object = _menu_session.get_ref() if _menu_session != null else null
+	if session != null:
+		return session._player_result().merged({"current": true})
+	return _last_flight.duplicate()
+
+
+static func preview(request: Dictionary, activity: String, native: bool, shell: bool) -> Dictionary:
+	var session: Object = _menu_session.get_ref() if _menu_session != null else null
+	return Admission.resolve(request, activity, native, shell, session._latch_owner if session != null else "")
+
+
+func _remember_flight() -> void:
+	if _menu_session != null and _menu_session.get_ref() == self:
+		_last_flight = _player_result()
+		if _last_flight.get("reason") == "starting":
+			_last_flight.reason = "unconfirmed"
+		_menu_session = null
+
+
+## Preserve admission diagnostics, including the requested profile, separately from the observed route.
 func status() -> Dictionary:
 	var result: Dictionary = controller.describe() if is_instance_valid(controller) else {"state": "NOT_STARTED",
 		"reason": str(admission.get("configure_error", admission.get("reason", ""))),
 		"owns_aircraft": false, "samples": 0, "seam": ""}
 	if not admission.is_empty():
 		result.admission = admission.duplicate(true)
+		var observed := _outcome(result)
+		result.admission.planned_mode = admission.effective_mode
+		result.admission.effective_mode = observed.mode
+		result.admission.effective_quality = observed.quality
+		result.admission.runtime_reason = observed.reason
+		if observed.mode != admission.effective_mode:
+			result.admission.tested_hardware = false
+			result.admission.maximum_active = false
 	return result
 
 
@@ -369,6 +472,7 @@ func _claim_latch(label: String, samples: int) -> Error:
 ## VQ-RT-F4: ends this activity's ray tracing (crash, replaced visual or exit) and closes the crash latch it opened.
 ## Idempotent. The controller node stays with its host, retired, until the host frees it.
 func retire() -> void:
+	_remember_flight()
 	if is_instance_valid(controller):
 		controller.retire()
 	if latched:

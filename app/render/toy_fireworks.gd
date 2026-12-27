@@ -1,4 +1,4 @@
-## Detachable display toys. Analytic animation on the flight clock, with no vehicle or damage inputs.
+## Detachable display toys. Analytic animation on the flight clock, with no feedback to vehicle dynamics.
 extends RefCounted
 
 const LakeSurface := preload("res://physics/lake_surface.gd")
@@ -8,19 +8,37 @@ const Magnifier := preload("res://render/camera/magnifier.gd")
 const Policy := preload("res://render/lighting/lighting_policy.gd")
 const Obstacles := preload("res://render/camera/camera_collision.gd")
 const Clock := preload("res://render/shader_clock.gd")
+const Exposure := preload("res://render/world/exposure.gd")
+const Enamel := preload("res://render/toy_enamel.gdshader")
 const Exhaust := preload("res://render/toy_exhaust.gdshader")
 const Confetti := preload("res://render/toy_confetti.gdshader")
 const Whistle := preload("res://assets/toy_fireworks/whistle.wav")
 const Whoosh := preload("res://assets/toy_fireworks/whoosh.wav")
 const Pop := preload("res://assets/toy_fireworks/pop.wav")
 const KeyLabels := preload("res://ui/key_labels.gd")
+const Frames := preload("res://render/frames.gd")
+const Motion := preload("res://render/toy_firework_motion.gd")
+const AircraftContacts := preload("res://render/toy_aircraft_contacts.gd")
 const MAX_FLIGHT_S := 20.0
 const BURST_S := 2.8
 const SMOKE_S := 0.48
-const RADIUS := 0.04
+const BOMB_FUSE_S := 1.10
+const MOTOR_S := 0.40
+const GRAVITY := 9.81
 const SURFACE_STEP_M := 0.08
 const CUE_WINDOW_S := 0.06
 
+# The display owns its events. Only observers with a connected signal pay for a receipt.
+signal shot_finished(generation: int, shot_id: int, result: String, time_s: float, point: Vector3)
+
+var use_native := true
+var rack_state := PackedFloat64Array()
+var traffic_source: Node
+var finish := Choice.DEFAULT_SKIN
+var _traffic: AircraftContacts
+var _check_traffic := true
+var _generation := 0
+var _next_id := 1
 var soundscape: Node
 var allow_master_audio := false
 var environment: RefCounted
@@ -52,10 +70,23 @@ static func surface_height(env: RefCounted, x: float, z: float, time_s: float) -
 	return height
 
 
-func try_release(world: Node3D, rocket: bool, clock_s: float, velocity: Vector3, height_agl: float) -> String:
+## The centre and both rates come from the same interpolated state as the visible mount.
+## Use the accepted height for the safety lock, even before the first frame after reset.
+func release_from_rack(world: Node3D, rocket: bool, clock_s: float, height_agl: float,
+		fallback: PackedFloat64Array, wind: Vector3) -> String:
+	var state := fallback if rack_state.is_empty() else rack_state
+	var pivot := Frames.ned_to_render(state.slice(0, 3))
+	var frame := Frames.quat_to_render(state.slice(6, 10))
+	var velocity := frame * Frames.ned_to_render(state.slice(3, 6))
+	var omega := frame * Frames.ned_to_render(state.slice(10, 13))
+	return try_release(world, rocket, clock_s, velocity, height_agl, wind, omega, pivot)
+
+
+func try_release(world: Node3D, rocket: bool, clock_s: float, velocity: Vector3, height_agl: float,
+		wind := Vector3.ZERO, omega := Vector3.ZERO, pivot := Vector3.ZERO) -> String:
 	if not is_finite(height_agl) or height_agl <= 1.0:
 		return tr("Fly more than 1 m above the surface.")
-	if not release(world, rocket, clock_s, velocity):
+	if not release(world, rocket, clock_s, velocity, wind, omega, pivot):
 		return tr("No rockets left.") if rocket else tr("No toy bombs left.")
 	return tr("Fireworks") + "    " + remaining()
 
@@ -124,6 +155,7 @@ static func mount(id: String, choice: String, left: Node3D, right: Node3D, skin 
 
 
 func setup(id: String, choice: String, model: Node3D, skin := "") -> bool:
+	finish = skin if Choice.SKINS.has(skin) else Choice.DEFAULT_SKIN
 	# Rigid aircraft use the model frame, independent of the painted or batched skin.
 	# The Corsair's folding panels share that frame at rest and move with their mounts.
 	if id == "f4u-corsair-250":
@@ -135,19 +167,35 @@ func setup(id: String, choice: String, model: Node3D, skin := "") -> bool:
 
 
 ## A terminal crash stops the flight clock. Clear airborne displays without rearming.
-func retire() -> void:
+func retire(reason := "crash") -> void:
 	for show in _active:
+		_finish(show, reason)
 		show.free()
 	_active.clear()
+	_traffic = null
+	_check_traffic = true
+	rack_state = PackedFloat64Array()
+
+
+func _finish(show: Display, reason: String) -> void:
+	if show.closed:
+		return
+	show.closed = true
+	var impact := is_finite(show.burst_s)
+	shot_finished.emit(show.generation, show.shot_id, reason,
+		show.launch_s + (show.burst_s if impact else show._last_s),
+		show.impact_position if impact else show.origin + show.body.position)
 
 
 func reset() -> void:
-	retire()
+	retire("reset")
+	_generation += 1
 	for toy in _toys:
 		toy.show()
 
 
-func release(world: Node3D, rocket: bool, clock_s: float, velocity: Vector3) -> bool:
+func release(world: Node3D, rocket: bool, clock_s: float, velocity: Vector3,
+		wind := Vector3.ZERO, omega := Vector3.ZERO, pivot := Vector3.ZERO) -> bool:
 	for slot in _toys.size():
 		var toy := _toys[slot]
 		if toy.visible and (toy.name == &"Rocket") == rocket:
@@ -155,7 +203,21 @@ func release(world: Node3D, rocket: bool, clock_s: float, velocity: Vector3) -> 
 			world.add_child(show)
 			_active.append(show)
 			show.cue_started.connect(_balance_cues)
-			show.start(toy, rocket, clock_s, velocity, soundscape, slot, _batches, allow_master_audio)
+			# The carrier may go straight Home, without a reset or another draw.
+			show.tree_exiting.connect(_finish.bind(show, "exit"), CONNECT_ONE_SHOT)
+			show.generation = _generation
+			show.shot_id = _next_id
+			_next_id += 1
+			var inherited := velocity + omega.cross(toy.global_position - pivot)
+			show.start(toy, rocket, clock_s, inherited, soundscape, slot, _batches, allow_master_audio, wind, use_native)
+			if is_instance_valid(traffic_source) and _traffic == null and _check_traffic:
+				_traffic = AircraftContacts.new()
+				_traffic.sample(traffic_source, clock_s)
+				# Avoid scanning solo scene children on every draw. Recheck on the
+				# next release when the field or its traffic can have changed.
+				if _traffic.empty_field():
+					_traffic = null
+					_check_traffic = false
 			toy.hide()
 			return true
 	return false
@@ -186,17 +248,47 @@ func remaining() -> String:
 
 func present(clock_s: float, ground: Callable, obstacles: Dictionary = {}, paused := false,
 		ceiling := INF) -> void:
+	if _active.is_empty():
+		return
+	if _traffic != null and not paused:
+		_traffic.sample(traffic_source, clock_s)
+	var airborne := false
 	for i in range(_active.size() - 1, -1, -1):
 		var show := _active[i]
-		if show.finished(clock_s, ground, obstacles, paused, ceiling):
+		var done := show.finished(clock_s, ground, obstacles, paused, ceiling, _traffic)
+		if not show.closed and is_finite(show.burst_s):
+			_finish(show, show.contact_proxy.get("kind", "surface"))
+		if done:
 			_active.remove_at(i)
+			_finish(show, "rewind" if clock_s < show.launch_s else "expired")
 			show.free()
+		elif show.body.visible:
+			airborne = true
+	if not airborne:
+		_traffic = null
+	_check_traffic = true
 
 
 ## One display per released toy. Only the body is stepped on the CPU.
 class Display extends Node3D:
 	signal cue_started(clock_s: float)
 
+	var shot_id: int
+	var generation: int
+	var closed := false
+	var wind: Vector3
+	var boost: Vector3
+	var drag: float
+	var burn_s: float
+	var hit_radius: float
+	var hit_offset: Vector3
+	var origin: Vector3
+	var impact_position: Vector3
+	var motion: RefCounted
+	var _frame: Basis
+	var _curvature: float
+	var _reach: float
+	var _stop_s: float
 	var cue_s: float
 	var cue_db: float
 	var _floor_offset: float
@@ -217,9 +309,11 @@ class Display extends Node3D:
 	var _batches: Dictionary
 
 	func start(toy: MeshInstance3D, powered: bool, clock_s: float, inherited: Vector3,
-			mixer: Node, slot: int, batches: Dictionary, master_audio := false) -> void:
+			mixer: Node, slot: int, batches: Dictionary, master_audio := false,
+			air := Vector3.ZERO, use_native := true) -> void:
 		name = "Firework"
-		global_position = toy.global_position
+		origin = toy.global_position
+		global_position = origin
 		rocket = powered
 		launch_s = clock_s
 		_slot = slot
@@ -227,11 +321,28 @@ class Display extends Node3D:
 		body.mesh = toy.mesh
 		body.basis = toy.global_basis
 		size_factor = body.basis.x.length()
+		_frame = body.basis.orthonormalized()
 		add_child(body)
 		Magnifier.tag(body)
-		velocity = inherited - body.basis.y.normalized() * 1.5
+		velocity = inherited - _frame.y * 1.5
+		wind = air if air.is_finite() else Vector3.ZERO
+		drag = 0.14 if rocket else 0.10
+		# The modelled envelope excludes the thin fins. All finishes share these dimensions.
+		hit_radius = size_factor * (0.024 if rocket else 0.043)
+		_reach = size_factor * (0.150 if rocket else 0.130) - hit_radius
 		if rocket:
-			velocity -= body.basis.z.normalized() * 19.0
+			var forward := -_frame.z
+			velocity += forward * 4.0
+			burn_s = MOTOR_S
+			boost = forward * (15.0 / burn_s)
+		_stop_s = burn_s if rocket else BOMB_FUSE_S
+		# Bound the acceleration before and after burnout for the whole display.
+		_curvature = (GRAVITY + boost.length() + drag * (velocity - wind).length()) * 0.125
+		if use_native and ClassDB.class_exists(&"OpenRCNativeFireworkMotion"):
+			motion = ClassDB.instantiate(&"OpenRCNativeFireworkMotion")
+		else:
+			motion = Motion.new()
+		motion.configure(velocity, wind, boost, drag, burn_s)
 		_soundscape = mixer
 		if master_audio or is_instance_valid(_soundscape):
 			audio = AudioStreamPlayer3D.new()
@@ -253,9 +364,9 @@ class Display extends Node3D:
 		audio.play()
 
 	func path(t: float) -> Vector3:
-		return velocity * t + Vector3.DOWN * (4.905 * t * t)
+		return motion.position_at(t)
 
-	func finished(clock_s: float, ground: Callable, obstacles: Dictionary, paused: bool, ceiling: float) -> bool:
+	func finished(clock_s: float, ground: Callable, obstacles: Dictionary, paused: bool, ceiling: float, traffic: AircraftContacts = null) -> bool:
 		var age := clock_s - launch_s
 		if age < 0.0:
 			return true
@@ -263,13 +374,14 @@ class Display extends Node3D:
 			_paused = paused
 			audio.stream_paused = paused
 		if body.visible and age > _last_s:
-			_advance(minf(age, MAX_FLIGHT_S), ground, obstacles, ceiling)
+			_advance(minf(age, MAX_FLIGHT_S), ground, obstacles, ceiling, traffic)
 		if body.visible and age >= MAX_FLIGHT_S:
 			return true # Left the field without contact.
 		if age >= burst_s + BURST_S:
 			return true
 		if not Policy.effects_allowed():
 			if trail != null:
+				body.material_override = null
 				trail.free()
 				trail = null
 			if confetti != null:
@@ -277,7 +389,7 @@ class Display extends Node3D:
 				confetti = null
 			return false
 		var density := Policy.effect_density()
-		if body.visible and trail == null:
+		if body.visible and trail == null and age < _stop_s + SMOKE_S:
 			_make_trail()
 		if not body.visible and confetti == null:
 			_make_confetti()
@@ -285,7 +397,8 @@ class Display extends Node3D:
 		if confetti != null and confetti.multimesh.instance_count != int(256 * density):
 			confetti.multimesh = _buffer(int(256 * density))
 		if trail != null:
-			if age >= burst_s + SMOKE_S:
+			if age >= _stop_s + SMOKE_S:
+				body.material_override = null
 				trail.free()
 				trail = null
 			else:
@@ -293,80 +406,173 @@ class Display extends Node3D:
 				if trail.multimesh.instance_count != puffs + 12:
 					trail.multimesh = _buffer(puffs + 12)
 					trail.material_override.set_shader_parameter("puff_count", puffs)
-				var tail := path(maxf(0.0, minf(age, burst_s) - SMOKE_S))
-				trail.custom_aabb = AABB(tail, Vector3.ZERO).expand(body.position).grow(4.0)
 		return false
 
-	# Trace the arc in short chords against solids. Only sample the ground near
-	# its upper bound. The downward parabola cannot dip below both endpoints.
-	func _advance(age: float, ground: Callable, obstacles: Dictionary, ceiling: float) -> void:
+	# Keep the previous rail roll. At a vertical reversal there is no unique
+	# shortest arc, so pitch around the previous right axis deterministically.
+	func _place(t: float, offset: Vector3) -> void:
+		var speed: Vector3 = motion.velocity_at(t)
+		if speed.length_squared() > 0.001:
+			var axis := speed.normalized()
+			var turn := Quaternion(_frame.x, PI) if -_frame.z.dot(axis) < -0.999999 else Quaternion(-_frame.z, axis)
+			_frame = (Basis(turn) * _frame).orthonormalized()
+		# One transform notification for both rotation and translation.
+		body.transform = Transform3D(_frame.scaled(Vector3.ONE * size_factor), offset)
+
+	func _axis(t: float) -> Vector3:
+		var speed: Vector3 = motion.velocity_at(t)
+		return speed.normalized() if speed.length_squared() > 0.001 else -_frame.z
+
+	# Use the whole envelope for one inexpensive broad sweep. Only near a
+	# candidate do we sweep the overlapping spheres along the body axis.
+	func _solid(a: Vector3, b: Vector3, r: float, lo: float, hi: float,
+			obstacles: Dictionary, traffic: AircraftContacts) -> Dictionary:
+		var hit := Obstacles.sweep(obstacles, a, b, r, 0.0)
+		if traffic != null:
+			var plane := traffic.sweep(a, b, r, launch_s + lo, launch_s + hi)
+			if plane.fraction < hit.fraction:
+				return plane
+		return hit
+
+	func _advance(age: float, ground: Callable, obstacles: Dictionary, ceiling: float,
+			traffic: AircraftContacts) -> void:
+		var offset := body.position
 		while _last_s < age:
 			var next := minf(age, _last_s + 0.05)
-			var start := body.global_position
-			var hit := Obstacles.sweep(obstacles, start, global_position + path(next), RADIUS * size_factor, 0.0)
-			var t := lerpf(_last_s, next, hit.fraction)
-			var end := global_position + path(t)
-			if minf(start.y, end.y) <= ceiling + RADIUS * size_factor and _surface_hit(t, ground):
-				return
-			body.position = path(t)
-			if hit.has("proxy"):
-				contact_proxy = hit.proxy
-				_impact(t, ground.call(end.x, end.z, launch_s + t))
-				return
+			if _last_s < burn_s:
+				next = minf(next, burn_s)
+			var start := origin + offset
+			offset = path(next)
+			var end := origin + offset
+			# Maximum chord error is bounded by acceleration * dt² / 8.
+			var span := next - _last_s
+			var margin := _curvature * span * span
+			var bound := hit_radius + _reach + margin
+			var near_floor := minf(start.y, end.y) <= ceiling + bound
+			var near_solid := (not obstacles.is_empty() or traffic != null) and \
+				_solid(start, end, bound, _last_s, next, obstacles, traffic).has("proxy")
+			if near_floor or near_solid:
+				if _trace(start, next, ground, obstacles, traffic, ceiling, near_solid):
+					return
 			_last_s = next
-		var direction := velocity + Vector3.DOWN * (9.81 * age)
-		if direction.length_squared() > 0.001:
-			var vertical := direction.cross(Vector3.UP).length_squared() < 0.001
-			body.basis = Basis.looking_at(direction, Vector3.FORWARD if vertical else Vector3.UP).scaled(Vector3.ONE * size_factor)
+		_place(age, offset)
 
-	# Bound horizontal spacing independently of render rate. Search for the
-	# earliest support crossing up to the first solid, including banks and waves.
-	func _surface_hit(until_s: float, ground: Callable) -> bool:
-		var distance := Vector2(velocity.x, velocity.z).length() * (until_s - _last_s)
-		var steps := maxi(1, ceili(distance / SURFACE_STEP_M))
+	func _trace(start: Vector3, until: float, ground: Callable, obstacles: Dictionary, traffic: AircraftContacts,
+			ceiling: float, solids: bool) -> bool:
 		var lo := _last_s
+		var a := start
+		var start_axis := _axis(lo)
+		while lo < until:
+			var hi := minf(until, lo + 1.0 / 120.0)
+			var b := origin + path(hi)
+			var end_axis := _axis(hi)
+			var best := Obstacles.CLEAR
+			var along := 0.0
+			if solids:
+				for i in range(-3, 4):
+					var offset := _reach * (float(i) / 3.0)
+					var hit := _solid(a + start_axis * offset, b + end_axis * offset, hit_radius, lo, hi, obstacles, traffic)
+					if hit.fraction < best.fraction:
+						best = hit
+						along = offset
+			var t := lerpf(lo, hi, best.fraction)
+			if minf(a.y, b.y) <= ceiling + hit_radius + _reach + 0.001 and _surface_hit(lo, t, ground, ceiling):
+				return true
+			if best.has("proxy"):
+				contact_proxy = best.proxy
+				_place(t, path(t))
+				hit_offset = _axis(t) * along
+				impact_position = body.global_position + hit_offset
+				_impact(t, ground.call(impact_position.x, impact_position.z, launch_s + t))
+				return true
+			lo = hi
+			a = b
+			start_axis = end_axis
+		return false
+
+	# A bank can touch the middle or the tail first. Sample each support at its
+	# own horizontal position, including the local wave height at that instant.
+	func _floor_at(t: float, ground: Callable, ceiling: float) -> float:
+		var center := origin + path(t)
+		var nose := _axis(t) * _reach
+		for i in range(1, -2, -1):
+			var point := center + nose * i
+			if point.y > ceiling + hit_radius:
+				continue
+			var height: float = ground.call(point.x, point.z, launch_s + t)
+			if is_finite(height) and point.y <= height + hit_radius:
+				hit_offset = nose * i
+				return height
+		return -INF
+
+	func _surface_hit(start: float, end: float, ground: Callable, ceiling: float) -> bool:
+		var from: Vector3 = motion.velocity_at(start)
+		var to: Vector3 = motion.velocity_at(end)
+		var distance := maxf(from.length(), to.length()) * (end - start)
+		var steps := maxi(1, ceili(distance / SURFACE_STEP_M))
+		var lo := start
 		for i in range(1, steps + 1):
-			var hi := lerpf(_last_s, until_s, float(i) / steps)
-			var point := global_position + path(hi)
-			var floor_y: float = ground.call(point.x, point.z, launch_s + hi)
-			if not is_finite(floor_y) or point.y > floor_y + RADIUS * size_factor:
+			var hi := lerpf(start, end, float(i) / steps)
+			var floor_y := _floor_at(hi, ground, ceiling)
+			if not is_finite(floor_y):
 				lo = hi
 				continue
 			for _iteration in 10:
 				var mid := (lo + hi) * 0.5
-				var probe := global_position + path(mid)
-				var height: float = ground.call(probe.x, probe.z, launch_s + mid)
-				if is_finite(height) and probe.y <= height + RADIUS * size_factor:
+				var height := _floor_at(mid, ground, ceiling)
+				if is_finite(height):
 					hi = mid
 					floor_y = height
 				else:
 					lo = mid
-			body.position = path(hi)
-			body.global_position.y = floor_y + RADIUS * size_factor
+			_place(hi, path(hi))
+			impact_position = body.global_position + hit_offset
+			impact_position.y = floor_y
 			_impact(hi, floor_y)
 			return true
 		return false
 
 	func _impact(t: float, floor_y: float) -> void:
 		burst_s = t
+		_stop_s = minf(_stop_s, t)
 		body.hide()
+		if audio != null:
+			audio.global_position = impact_position
 		_play(Pop, -2.0, launch_s + t)
 		if trail != null:
-			trail.material_override.set_shader_parameter("stop_s", t)
-		_floor_offset = maxf(-6.0, floor_y - body.global_position.y + 0.03) if is_finite(floor_y) else -6.0
+			trail.material_override.set_shader_parameter("stop_s", _stop_s)
+		_floor_offset = maxf(-6.0, floor_y - impact_position.y + 0.03) if is_finite(floor_y) else -6.0
 
 	func _make_confetti() -> void:
 		confetti = _batch(Confetti, int(256 * Policy.effect_density()))
-		confetti.position = body.position
+		confetti.global_position = impact_position
 		confetti.custom_aabb = AABB(Vector3(-9, -7, -9), Vector3(18, 14, 18))
 		var mat: ShaderMaterial = confetti.material_override
 		mat.set_shader_parameter("duration", BURST_S)
 		mat.set_shader_parameter("impact_clock", Clock.value(launch_s + burst_s))
 		mat.set_shader_parameter("floor_offset", _floor_offset)
+		mat.set_shader_parameter("drift", wind)
 
 	func _make_trail() -> void:
+		# No extra light, draw or shadow map. The imported material stays on
+		# mounted toys and all daytime shots.
+		if Exposure.last > Exposure.DAY * 1.5:
+			var paint := body.mesh.surface_get_material(0) as StandardMaterial3D
+			if paint != null:
+				var warm := ShaderMaterial.new()
+				warm.shader = Enamel
+				warm.set_shader_parameter("launch_clock", Clock.value(launch_s))
+				warm.set_shader_parameter("glow_s", _stop_s)
+				warm.set_shader_parameter("roughness", paint.roughness)
+				warm.set_shader_parameter("metal", paint.metallic)
+				warm.set_shader_parameter("srgb", paint.vertex_color_is_srgb)
+				body.material_override = warm
 		var count := int(96 * Policy.effect_density())
 		trail = _batch(Exhaust, count + 12)
+		# Fixed emission interval. Include the maximum bow of the arc and puff
+		# displacement once, avoiding a path evaluation and an AABB update per draw.
+		trail.custom_aabb = AABB(Vector3.ZERO, Vector3.ZERO).expand(path(_stop_s)).grow(
+			4.0 + _curvature * _stop_s * _stop_s + (velocity.length() + 20.0) * 0.025)
 		var mat: ShaderMaterial = trail.material_override
 		mat.set_shader_parameter("puff_count", count)
 		mat.set_shader_parameter("smoke", preload("res://assets/crash/smoke.png"))
@@ -375,7 +581,11 @@ class Display extends Node3D:
 		mat.set_shader_parameter("toy_scale", size_factor)
 		mat.set_shader_parameter("launch_clock", Clock.value(launch_s))
 		mat.set_shader_parameter("smoke_life", SMOKE_S)
-		mat.set_shader_parameter("stop_s", MAX_FLIGHT_S)
+		mat.set_shader_parameter("stop_s", _stop_s)
+		mat.set_shader_parameter("wind", wind)
+		mat.set_shader_parameter("boost", boost)
+		mat.set_shader_parameter("drag", drag)
+		mat.set_shader_parameter("burn_s", burn_s)
 
 	# All toys share immutable quad buffers. The shader places each instance by ID.
 	func _buffer(count: int) -> MultiMesh:

@@ -289,6 +289,9 @@ func _test_bounds(session: Variant) -> void:
 	ledger.evaluate_pending()
 	check("contact journal is bounded and duplicate parts stay one purchase", ledger.journal.size() <= Incident.MAX_EVENTS and ledger._journal_overflow and ledger.report.get("known_subtotal_minor") == 539)
 	check("late prop strike survives a full journal with bounded separate evidence", ledger.report.confirmed_facts.propeller_strike.tick == late_tick and ledger._seen.size() == Incident.MAX_EVENTS)
+	check("the strike records shaft rotation without assuming engine power",
+		ledger.report.confirmed_facts.propeller_strike.measure.rpm == 4000.0
+		and ledger.report.contact_summary.propeller.reason == "accepted turning propeller envelope strike")
 	var revision: int = ledger.report.revision
 	ledger.observe({tick = late_tick, events = [_strike(late_tick, bindings)]}, bindings, false)
 	ledger.evaluate_pending()

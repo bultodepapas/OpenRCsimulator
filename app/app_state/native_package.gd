@@ -1,7 +1,10 @@
-## NK-3: identity of the exact exported Linux executable, including its embedded pack.
+## NK-3/NK-4: identity of the exact exported executable, including its embedded pack.
 ## The embedded manifest pins native inputs; the external artifact receipt binds the final executable bytes.
 ## This is artifact consistency, not a signature or a claim about other builds/platforms.
 extends RefCounted
+
+const BuildInfo := preload("res://app_state/build_info.gd")
+const RT_PIN := "cafc17a192acf67903910a68aeb3c076c0907a4b"
 
 const MANIFEST_PATH := "res://native/kernel/package.json"
 const WINDOWS_MANIFEST_PATH := "res://native/kernel/package-windows.json"
@@ -36,13 +39,29 @@ static func manifest_path(package_platform: String) -> String:
 	return WINDOWS_MANIFEST_PATH if package_platform == "windows" else MANIFEST_PATH
 
 
+## The Windows DLL keeps its original qualification. Only the experimental
+## preset may bind a second, matching patched editor and release template.
+static func engine_matches(manifest: Dictionary, target: String, experimental: bool, engine: Dictionary) -> bool:
+	if not experimental:
+		return not manifest.has("rt_engine") and manifest.get("engine_version") == engine.get("string")
+	var pair: Variant = manifest.get("rt_engine")
+	return target == "windows" and manifest.get("engine_version") == "4.8-beta2 (official)" \
+		and typeof(pair) == TYPE_DICTIONARY and pair.get("variant") == BuildInfo.RT_VARIANT \
+		and pair.get("godot_commit") == RT_PIN and engine.get("hash") == RT_PIN \
+		and pair.get("runtime_version") == "4.8-beta (custom_build)" and engine.get("string") == pair.runtime_version \
+		and _sha256(pair.get("pair_sha256")) and _sha256(pair.get("editor_sha256")) \
+		and _sha256(pair.get("template_sha256")) and pair.editor_sha256 != pair.template_sha256
+
+
 static func _inspect() -> Dictionary:
 	var package_platform := platform()
 	if package_platform.is_empty():
 		return _refuse("native package requires the Linux or Windows x86_64 release template")
 	var manifest := _read_object(manifest_path(package_platform))
+	var experimental := OS.has_feature(BuildInfo.RT_VARIANT)
 	if manifest.get("format") != MANIFEST_FORMAT or manifest.get("platform") != package_platform \
-			or manifest.get("architecture") != "x86_64" or manifest.get("engine_version") != Engine.get_version_info().string \
+			or manifest.get("architecture") != "x86_64" \
+			or not engine_matches(manifest, package_platform, experimental, Engine.get_version_info()) \
 			or typeof(manifest.get("native_receipt")) != TYPE_DICTIONARY \
 			or not _sha256(manifest.get("solver_sha256")) or typeof(manifest.get("qualification_sources")) != TYPE_DICTIONARY:
 		return _refuse("native package manifest is missing, malformed or for another engine")
@@ -54,6 +73,13 @@ static func _inspect() -> Dictionary:
 		return _refuse("native package artifact receipt is missing or malformed")
 	if FileAccess.get_sha256(manifest_path(package_platform)) != artifact.manifest_sha256:
 		return _refuse("native package manifest differs from its artifact receipt")
+	if experimental:
+		var row: Dictionary = manifest.native_receipt.platforms.windows
+		if artifact.get("platform") != "windows" or artifact.get("template_sha256") != manifest.rt_engine.template_sha256 \
+				or artifact.get("editor_sha256") != row.engine_sha256 or artifact.get("native_binary_sha256") != row.binary_sha256 \
+				or BuildInfo.current().get("variant") != BuildInfo.RT_VARIANT \
+				or not ClassDB.class_has_method(&"RenderingDevice", &"openrc_rt_get_dedicated_vram_mib"):
+			return _refuse("experimental engine, build or native inputs differ from the Windows receipt")
 	var executable_hash := FileAccess.get_sha256(OS.get_executable_path())
 	if executable_hash != artifact.executable_sha256:
 		return _refuse("native package executable differs from its artifact receipt")

@@ -2,6 +2,10 @@
 
 Scope: consequential choices and trade-offs for world presentation and accepted observations. [Decision index](../DECISIONS.md) · [Current roadmap](../../ROADMAP.md). Dated evidence retains its original scope; the linked guides own current operation.
 
+## Keep RC toy tracking under pilot control
+
+**2026-12-27.** In the [flight trials](../research/toy-fireworks-2026-12-27.md) the impact often left the pilot's view. This is expected at an RC field. Keep the normal camera on the aircraft and make [tracking](../FIRST-LAUNCH.md#toy-fireworks) an explicit, temporary camera command. Keep aircraft input live. The display reads the drawn rack, accepted time and launch wind. It can observe nearby aircraft for a local pop. It never changes the aircraft, sends a hit or awards points.
+
 ## Replay fixed-wing traffic offline
 
 **MP-PUB-01b (2026-12-27).** Start with the public flight design and a detached visual in a source-only trial. Keep the shell, solver and normal startup independent of the trial. Use the stock model and accepted control deflections. Never advance a second flight to predict another pilot's motion.

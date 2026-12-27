@@ -574,7 +574,9 @@ func _device_tape(session: Node) -> void:
 		axes[2 if pad else 0] = .5
 		session.radio.on_motion(7, 2 if pad else 0, .5)
 		for sport: bool in [true, false, true]:
-			if sport != (session.rate_profile == "sport"):
+			if pad and not sport:
+				check("pad Medium to High", session.toggle_rate_profile() and session.rate_profile == "full")
+			if sport != (session.rate_profile == "sport") or (pad and not sport):
 				check(kind + " rate switch ownership", session.toggle_rate_profile() == (kind != "radio"))
 			for tick in 30:
 				session.radio.poll(sample, session.sim.dt())
@@ -583,7 +585,7 @@ func _device_tape(session: Node) -> void:
 				session.sim.step()
 			var expected := .5 if kind == "radio" else (10.375 / 35. if sport else 8.5 / 35.)
 			if pad:
-				expected = session.commands.roll * (1. if sport else 20. / 35.)
+				expected = session.commands.roll * (27.5 / 35. if sport else 20. / 35.)
 			check(kind + " conditioned and accepted", session.commands.roll > 0. and session.sim.fault_reason.is_empty()
 				and absf(session.sim.inputs[0] - expected) < 1e-7 and absf(session.surfaces().roll - expected) < 1e-7)
 		_pause_rates(session, kind, sample, axes)
@@ -603,9 +605,11 @@ func _pause_rates(session: Node, kind: String, sample: Callable, axes: PackedFlo
 		check(kind + " starts on Sport", picker.selected == 1)
 		picker.select(2)
 		picker.item_selected.emit(2)
-		check(kind + " Full paired with Normal", session.rate_profile == "full"
-			and session.toggle_rate_profile() and session.rate_profile == "normal"
-			and session.toggle_rate_profile() and session.rate_profile == "full")
+		check(kind + " Full to Normal", session.rate_profile == "full"
+			and session.toggle_rate_profile() and session.rate_profile == "normal")
+		if kind == "gamepad":
+			check("pad cycles through Medium", session.toggle_rate_profile() and session.rate_profile == "sport")
+		check(kind + " returns to Full", session.toggle_rate_profile() and session.rate_profile == "full")
 	else:
 		check("transmitter refuses simulator rates", not session.select_rate_profile("full"))
 	pause.free()

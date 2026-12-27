@@ -21,6 +21,7 @@ var _channel := {}
 ## The channel without inversion and with default endpoints: maps a raw value to the physical stick position.
 var _plain_channel := {}
 var _channel_name := "roll"
+var _level := ""
 var _kind := "gamepad"
 var _absolute := false
 var _shaping := true
@@ -53,11 +54,12 @@ func _init() -> void:
 
 
 ## Plot `channel_name` (roll / pitch / yaw / throttle) of a draft profile. Only the profile's own values are read.
-func set_channel(profile: Dictionary, channel_name: String) -> void:
+func set_channel(profile: Dictionary, channel_name: String, level := "") -> void:
 	var channel: Variant = profile.get(channel_name, {})
 	var next_channel: Dictionary = channel if channel is Dictionary else {}
-	if channel_name == _channel_name and next_channel == _channel and _same_shape(profile):
+	if level == _level and channel_name == _channel_name and next_channel == _channel and _same_shape(profile):
 		return
+	_level = level
 	_profile = profile.duplicate(true)
 	_channel = next_channel.duplicate(true)
 	_channel_name = channel_name
@@ -71,10 +73,10 @@ func set_channel(profile: Dictionary, channel_name: String) -> void:
 	for index in SAMPLES:
 		var x := input_at(index)
 		_inputs[index] = x
-		_outputs[index] = ControllerProfile.channel_value(raw_for_input(x), _channel_name, _profile)
+		_outputs[index] = ControllerProfile.channel_value(raw_for_input(x), _channel_name, _profile, _level)
 	_points_size = Vector2.ZERO
 	if _live:
-		_live_output = ControllerProfile.channel_value(raw_for_input(_live_input), _channel_name, _profile)
+		_live_output = ControllerProfile.channel_value(raw_for_input(_live_input), _channel_name, _profile, _level)
 	_refresh_texts()
 	_request_redraw()
 
@@ -134,7 +136,7 @@ func set_input_value(input: float, live: bool = true) -> void:
 		return
 	_live = live
 	_live_input = value
-	_live_output = ControllerProfile.channel_value(raw_for_input(value), _channel_name, _profile)
+	_live_output = ControllerProfile.channel_value(raw_for_input(value), _channel_name, _profile, _level)
 	_request_redraw()
 
 
@@ -179,7 +181,7 @@ func _refresh_texts() -> void:
 	if _shaping:
 		_detail = tr("Deadzone %d %% · Expo %d %%") % [
 			roundi(float(_channel.get("deadzone", ControllerProfile.DEFAULT_DEADZONE)) * 100.0),
-			roundi(float(_channel.get("expo", ControllerProfile.DEFAULT_EXPO)) * 100.0)]
+			roundi(ControllerProfile.axis_expo(_channel, _level) * 100.0)]
 		if bool(_channel.get("invert", false)):
 			_detail += " · " + tr("Inverted")
 		_note = ""

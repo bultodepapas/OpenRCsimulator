@@ -31,6 +31,7 @@ var _toys_label: Label
 var _count_label: Label
 var _realism_note: Label
 var _hint: Label
+var _release_control := ""
 var _row_canopies := Canopies.new()
 var _icons := Canopies.new()
 var _pod: RefCounted
@@ -282,7 +283,21 @@ func _refresh_options() -> void:
 	realism_button.text = "%s: %s" % [tr("Realism"), tr("On") if _toys.get("realism", false) else tr("Off")]
 	_realism_note.text = tr("Too heavy for this airplane: the load is above 15% of its weight.") if _realism_refused \
 		else tr("+%d g and a little drag. Lighter after each drop.") % Choices.grams(_toys)
-	_hint.text = tr("Press %s to drop") % KeyLabels.label(KEY_I)
+	_refresh_release_hint()
+
+
+func set_controller(profile: Dictionary, device: Dictionary) -> void:
+	var bindings := preload("res://input/controller_actions.gd").effective_bindings(profile, {toy_release = true})
+	_release_control = preload("res://ui/controller_prompts.gd").equipment_prompt(profile, device, "toy_release", bindings, true)
+	if _added():
+		_refresh_release_hint()
+
+
+func _refresh_release_hint() -> void:
+	var key := KeyLabels.label(KEY_I)
+	if not _release_control.is_empty():
+		key += " / " + _release_control
+	_hint.text = tr("Press %s to drop") % key
 	if _store.state == "newer":
 		_hint.text += "\n" + tr("Saved by a newer version. Changes last for this session only.")
 

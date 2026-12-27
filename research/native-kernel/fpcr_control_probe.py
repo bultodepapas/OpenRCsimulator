@@ -118,7 +118,7 @@ def compile_command(row: dict, compiler: Path, work: Path, source: Path,
 
 
 # Every binding source linked beside nk_kernel.cpp; the unit test compares this list with src/.
-RETAINED_BINDINGS = ("ambient", "fireflies", "toy_drop")
+RETAINED_BINDINGS = ("ambient", "fireflies", "firework", "toy_drop")
 
 
 def link_command(original: list[str], compiler: Path, work: Path, old_obj: Path,

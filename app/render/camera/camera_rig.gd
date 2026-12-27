@@ -18,6 +18,7 @@ const FpvGimbal := preload("res://render/camera/fpv_gimbal.gd")
 const ChaseView := preload("res://render/camera/chase_view.gd")
 const OrbitView := preload("res://render/camera/orbit_view.gd")
 const FlybyView := preload("res://render/camera/flyby_view.gd")
+const FireworkView := preload("res://render/camera/firework_view.gd")
 const Reconstruction := preload("res://render/reconstruction.gd")
 
 ## Common view IDs keep their order for existing selectors. An installed FPV mount adds one final choice.
@@ -98,6 +99,7 @@ var look_height := 1.7
 var chase := ChaseView.new()
 var orbit := OrbitView.new()
 var flyby := FlybyView.new()
+var _firework: FireworkView
 ## Direction toward the sun (render), set by the route each frame; the fly-by stands with the sun behind it.
 var light_direction := Vector3.ZERO
 var _span := 1.5
@@ -166,7 +168,45 @@ func clear_fpv_mount() -> void:
 		set_view("pilot")
 
 
+## Keep the selected vehicle view, including its zoom and orbit, while the pilot
+## watches a toy. This temporary view never joins the cycle or saved preferences.
+func toggle_firework(fireworks: RefCounted, clock: Callable) -> bool:
+	if _firework != null:
+		_end_firework()
+		return true
+	if fixed_pilot_eye or not is_nan(look.x) or fireworks == null:
+		return false
+	var displays: Array = fireworks._active
+	for i in range(displays.size() - 1, -1, -1):
+		var display: Node3D = displays[i]
+		if display.body.visible:
+			_firework = FireworkView.new(camera, display, clock, fireworks.ground)
+			_sync_fpv_look()
+			queue_history_reset("camera_firework_enter")
+			return true
+	return false
+
+
+func _end_firework() -> void:
+	if _firework == null:
+		return
+	_firework.restore(camera)
+	_firework = null
+	_sync_fpv_look()
+	if view == "chase":
+		chase.reset()
+	elif view == "flyby":
+		flyby.reset()
+	queue_history_reset("camera_firework_leave")
+
+
+func shown_view() -> String:
+	return "firework" if _firework != null else view
+
+
 func view_name() -> String:
+	if _firework != null:
+		return tr("Fireworks")
 	return "chase 3D" if view == "chase" and chase.style == "follow3d" else str(NAMES.get(view, view))
 
 
@@ -174,6 +214,7 @@ func view_name() -> String:
 func set_view(id: String) -> bool:
 	if not is_view(id) or (id == "fpv" and _fpv_hfov_deg == 0.0) or (fixed_pilot_eye and id != "pilot"):
 		return false
+	_end_firework()
 	if id == view:
 		return true
 	if _fpv_gimbal != null and (id == "fpv" or view == "fpv"):
@@ -198,7 +239,7 @@ func set_view(id: String) -> bool:
 ## A view key: selects the view, and pressed again in the chase view switches its style (CAM-09: horizon-locked ↔ 3D
 ## follow). Settings and command-line selection use set_view(), which never toggles.
 func select_view(id: String) -> bool:
-	if id == "chase" and view == "chase":
+	if id == "chase" and view == "chase" and _firework == null:
 		chase.style = "follow3d" if chase.style == "horizon" else "horizon"
 		chase.reset()
 		_history_chase_zoom = NAN
@@ -229,6 +270,7 @@ func set_base_fov(fov_deg: float) -> void:
 
 
 func toggle_auto_zoom() -> void:
+	_end_firework()
 	_mark_fov_jump()
 	auto_zoom = not auto_zoom
 
@@ -236,6 +278,12 @@ func toggle_auto_zoom() -> void:
 ## steps > 0 zooms in (pilot: narrower FOV; chase/orbit: closer), < 0 out.
 func zoom(steps: float) -> void:
 	var factor := pow(ZOOM_STEP, -steps)
+	if _firework != null:
+		var next_zoom := clampf(_firework.zoom * factor, 0.65, 4.0)
+		if not is_equal_approx(_firework.zoom, next_zoom):
+			_firework.zoom = next_zoom
+			queue_history_reset("camera_firework_zoom")
+		return
 	match view:
 		"pilot":
 			_mark_fov_jump()
@@ -253,6 +301,9 @@ func zoom(steps: float) -> void:
 
 ## Backspace: the current view's zoom and offsets back to their defaults.
 func reset_view() -> void:
+	if _firework != null:
+		_end_firework()
+		return
 	match view:
 		"fpv":
 			if _fpv_gimbal != null:
@@ -287,7 +338,7 @@ static func release_cursor_if_up() -> void:
 
 
 func can_drag_fpv() -> bool:
-	return view == "fpv" and _fpv_gimbal != null and is_nan(look.x)
+	return _firework == null and view == "fpv" and _fpv_gimbal != null and is_nan(look.x)
 
 
 func _sync_fpv_look() -> void:
@@ -317,7 +368,7 @@ func hold_fpv_gimbal() -> void:
 ## Right-button drag in pixels. An FPV mount with admitted travel accepts an
 ## angle request; the frame owner stamps its first eligible accepted tick.
 func drag(relative: Vector2) -> void:
-	if view == "orbit":
+	if shown_view() == "orbit":
 		orbit.rotate(relative)
 	elif can_drag_fpv():
 		var pixels := Vector2(relative.x, relative.y if orbit.invert_y else -relative.y)
@@ -326,6 +377,7 @@ func drag(relative: Vector2) -> void:
 
 ## A restarted flight: views with memory start settled again.
 func reset() -> void:
+	_end_firework()
 	if _fpv_gimbal != null:
 		_fpv_gimbal.reset()
 	queue_history_reset("camera_flight_reset")
@@ -346,6 +398,12 @@ func reset() -> void:
 ## crash aftermath, in the same frame.
 func update(target: Vector3, airplane: Transform3D, body: Basis, dt: float, paused: bool, ground_y: Callable,
 		velocity := Vector3.INF, obstacles := Callable(), defer_history_reset := false, fpv_fraction := 1.0) -> void:
+	if _firework != null:
+		if not paused and not fixed_pilot_eye and is_nan(look.x) and _firework.place(camera, obstacles):
+			if not defer_history_reset and not pending_history_reset.is_empty():
+				commit_history_reset()
+			return
+		_end_firework()
 	# SUN-04: the pilot's eyes see the sun as an eye (veil, afterimage); the other views are camera lenses (flares).
 	camera.set_meta(&"openrc_optics", "eye" if view == "pilot" or not is_nan(look.x) else "lens")
 	_orbit_entry_eye = Vector3.INF
@@ -475,6 +533,8 @@ func focus(point: Vector3, ground_y: Callable, obstacles := Callable()) -> void:
 
 ## The current view's near plane (m); the landscape look views stand at the pilot's eye.
 func near_plane() -> float:
+	if _firework != null:
+		return FireworkView.NEAR_M
 	if view == "fpv" and is_nan(look.x):
 		return _fpv_near_m
 	if view == "orbit" and is_nan(look.x):
@@ -485,9 +545,9 @@ func near_plane() -> float:
 
 
 func evidence() -> Dictionary:
-	var state := { view = view, auto_zoom = auto_zoom, pilot_zoom = pilot_zoom, chase_zoom = chase.zoom,
+	var state := { view = shown_view(), auto_zoom = auto_zoom, pilot_zoom = pilot_zoom, chase_zoom = chase.zoom,
 		orbit = [orbit.azimuth_deg, orbit.elevation_deg, orbit.distance] }
-	if view == "fpv" and is_nan(look.x):
+	if _firework == null and view == "fpv" and is_nan(look.x):
 		state.fpv_optics_backend = _fpv_backend
 	return state
 

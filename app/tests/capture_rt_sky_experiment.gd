@@ -7,6 +7,7 @@ const HighGraphics := preload("res://render/high_graphics_profile.gd")
 const ShaderClock := preload("res://render/shader_clock.gd")
 const SkyConfig := preload("res://environment/sky_appearance_config.gd")
 const SkyState := preload("res://render/world/sky_state.gd")
+const SkyLight := preload("res://render/world/sky_light.gd")
 
 const MODES := ["control", "color-haze", "color-field", "sky-haze", "sky-field",
 	"stock-field", "stock-haze-no-disc", "stock-field-no-disc", "restored"]
@@ -52,6 +53,13 @@ func _run() -> void:
 	_receiver("vertical", -0.9, 0.0)
 	_receiver("down", 0.9, 75.0)
 	_receiver("mirror", 2.7, 35.0)
+	if "--wing" in OS.get_cmdline_user_args():
+		await _wing_light()
+		_finish()
+		return
+	# The original A0 experiments predate LGT-26. Natural fill otherwise
+	# overrides their explicit colour, sky and lower hemisphere choices.
+	SkyLight.enabled = false
 	Atmosphere.state = SkyState.state({
 		"sun": {"azimuth_deg": 0.0, "elevation_deg": 25.0},
 		"moon": {"azimuth_deg": 0.0, "elevation_deg": -30.0, "illuminated": 0.0, "phase_angle_deg": 180.0},
@@ -92,6 +100,66 @@ func _run() -> void:
 					_report.errors.append("%s %s changed matte %s" % [mode, preset, card])
 	_check_column_release()
 	_finish()
+
+
+## D.1. Separate launches keep each renderer's startup policy and sky history.
+## The matte cards see no direct sun. The Stik sees the same sun in both arms.
+func _wing_light() -> void:
+	if not SkyLight.enabled or not Atmosphere.sky_experiment.is_empty() or HighGraphics.daylight != "off":
+		_report.errors.append("Use natural light with no sky or photographic daylight override")
+		return
+	_report.step = "VQ-RTL-D.1"
+	_report.engine_sha256 = FileAccess.get_sha256(OS.get_executable_path())
+	_report.patched = RenderingServer.has_method(&"openrc_rt_get_status")
+	_report.directional = SkyLight.by_direction()
+	_report.trial = SkyLight.rt_directional_fill
+	_report.msaa = root.msaa_3d
+	var model: Node3D = preload("res://aircraft/ugly_stik_model.gd").build().root
+	root.add_child(model)
+	Atmosphere.engine_shadows = true
+	var sun := Atmosphere.create_sun(root)
+	sun.light_cull_mask = 1
+	if not Atmosphere.configure_appearance(SkyConfig.for_preset("clear")):
+		_report.errors.append("Invalid clear preset")
+		return
+	for elevation: int in [65, 8]:
+		Atmosphere.state = SkyState.state({
+			"sun": {"azimuth_deg": 225.0, "elevation_deg": float(elevation)},
+			"moon": {"azimuth_deg": 0.0, "elevation_deg": -30.0, "illuminated": 0.0, "phase_angle_deg": 180.0},
+			"lst_deg": 0.0})
+		if _world.environment == null:
+			_world.environment = Atmosphere.environment()
+		else:
+			Atmosphere.update_environment(_world.environment)
+		Atmosphere.apply_light(sun)
+		_camera.transform = Transform3D.IDENTITY
+		_camera.fov = 70.0
+		model.visible = false
+		for card: MeshInstance3D in _receivers.values():
+			card.visible = true
+		var label := "sun%d" % elevation
+		await _capture("wing", label)
+		if not _report.errors.is_empty():
+			return
+		var data: Dictionary = _report.captures["wing_" + label]
+		data.sun = [sun.light_energy, sun.light_color.to_html(false), var_to_bytes(sun.transform).hex_encode()]
+		data.poses = {}
+		for card: MeshInstance3D in _receivers.values():
+			card.visible = false
+		model.visible = true
+		_camera.fov = 35.0
+		_camera.look_at_from_position(Vector3(-3.2, 0.65, 3.4), Vector3(0, 0.1, 0), Vector3.UP)
+		for bank: int in [-35, 35]:
+			model.rotation_degrees.z = bank
+			for frame in 8:
+				await RenderingServer.frame_post_draw
+			var image := root.get_texture().get_image()
+			var path := _out.get_base_dir().path_join("%s_bank%d.png" % [label, bank])
+			if image == null or image.get_size() != SIZE or FileAccess.file_exists(path) or image.save_png(path) != OK:
+				_report.errors.append("Missing bank view " + path)
+				return
+			data.poses[str(bank)] = {"frame": var_to_bytes([_camera.transform, model.transform]).hex_encode(),
+				"image_sha256": FileAccess.get_sha256(path)}
 
 
 func _check_column_release() -> void:
@@ -141,9 +209,14 @@ func _capture(mode: String, preset: String) -> void:
 	var omit_disc: bool = mat.get_shader_parameter("omit_solar_disc_in_ibl") == true
 	var source := Environment.AMBIENT_SOURCE_SKY if mode.begins_with("sky-") else Environment.AMBIENT_SOURCE_COLOR
 	var contribution := 0.0 if mode.begins_with("color-") else 1.0
+	var expected_field := mode.contains("-field")
+	var expected_omit := mode not in ["control", "restored", "stock-field"]
+	if mode == "wing":
+		expected_field = not _report.patched or _report.trial
+		expected_omit = expected_field
+		source = Environment.AMBIENT_SOURCE_SKY if expected_field else Environment.AMBIENT_SOURCE_COLOR
 	if env.ambient_light_source != source or env.reflected_light_source != Environment.REFLECTION_SOURCE_SKY \
-			or env.ambient_light_sky_contribution != contribution or field != mode.contains("-field") \
-			or omit_disc != (mode not in ["control", "restored", "stock-field"]):
+			or env.ambient_light_sky_contribution != contribution or field != expected_field or omit_disc != expected_omit:
 		_report.errors.append(label + " lighting controls did not resolve")
 	var layers := int(ProjectSettings.get_setting("rendering/reflections/sky_reflections/roughness_layers", 8))
 	for frame in 2 * layers + 4:
@@ -161,7 +234,7 @@ func _capture(mode: String, preset: String) -> void:
 	# This strip includes the solar disc. All receivers lie below it.
 	hash_context.update(image.get_region(Rect2i(0, 0, SIZE.x, 320)).get_data())
 	var sky_hash := hash_context.finish().hex_encode()
-	if mode == "control":
+	if mode in ["control", "wing"]:
 		_sky_hashes[preset] = sky_hash
 	elif _sky_hashes.get(preset) != sky_hash:
 		_report.errors.append(label + " displayed sky differs from control")

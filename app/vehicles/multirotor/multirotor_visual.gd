@@ -15,6 +15,7 @@ const Frames = preload("res://render/frames.gd")
 const PropellerBlur = preload("res://render/propeller_blur.gd")
 const Indicator := preload("res://render/lighting/equipment_indicator.gd")
 const Exposure := preload("res://render/world/exposure.gd")
+const CrashFx := preload("res://vehicles/multirotor/quad_crash_fx.gd")
 const PropBreak = preload("res://render/crash/prop_break.gd")
 ## DR-19d: largest wobble (rad) of a damaged prop's disc, reached as its health falls to zero.
 const DAMAGE_WOBBLE_RAD := 0.12
@@ -324,6 +325,7 @@ func _build_rotor(rotor: Dictionary, motor_material: Material) -> Dictionary:
 		var instance := MeshInstance3D.new()
 		instance.name = "Blade%d" % blade
 		instance.mesh = _blade_mesh(radius, blade_material)
+		instance.set_meta(PropBreak.BREAKS_META, true)
 		instance.transform = Transform3D(Basis(Vector3(0.0, 0.0, 1.0), TAU * blade / BLADES), Vector3.ZERO)
 		pivot.add_child(instance)
 	return {spin = signf(float(rotor.spin)), pivot = pivot, base = base, phase = 0.0, blur = null, speed = 0.0}
@@ -378,15 +380,66 @@ func pose(body: PackedFloat64Array, rotor_speed: PackedFloat64Array, frame_dt: f
 			rotor.blur.update(omega * 60.0 / TAU)
 
 
-## DR-19d: per-prop health from telemetry (1 intact … 0 broken). A broken prop's blades go (render/crash/prop_break.gd,
+## Clip the actual painted blades in the hub's XY plane, preserving the boss,
+## pitch and handedness. The uneven break radius is a visual estimate in metres
+## for this five-inch prop. Build once per broken rotor without editing the asset.
+static func _make_break(pivot: Node3D, partial: bool) -> Dictionary:
+	var tip := Vector2.ZERO
+	for blade: MeshInstance3D in pivot.find_children("*", "MeshInstance3D", true, false):
+		if not blade.has_meta(PropBreak.BREAKS_META):
+			continue
+		var to_hub := PropellerBlur.relative(pivot, blade)
+		var to_mesh := to_hub.affine_inverse()
+		var mesh := ArrayMesh.new()
+		for surface in blade.mesh.get_surface_count():
+			var arrays := blade.mesh.surface_get_arrays(surface)
+			var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+			for i in vertices.size():
+				var p := to_hub * vertices[i]
+				var radial := Vector2(p.x, p.y)
+				var limit := 0.021 + 0.006 * sin(radial.angle() + 0.5) + 0.001 * sin(39.0 * radial.angle())
+				if partial:
+					# Health identifies a rotor, not a blade. Pick one outer sector
+					# consistently from the mesh. Keep the other two blades full length.
+					if radial.length_squared() < 0.044 * 0.044: continue
+					if tip == Vector2.ZERO: tip = radial.normalized()
+					if radial.dot(tip) <= 0.0: continue
+					limit = 0.044 + 0.0015 * sin(39.0 * radial.angle())
+				if radial.length_squared() > limit * limit:
+					radial = radial.limit_length(limit)
+					vertices[i] = to_mesh * Vector3(radial.x, radial.y, p.z)
+			arrays[Mesh.ARRAY_VERTEX] = vertices
+			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+			mesh.surface_set_material(surface, blade.get_active_material(surface))
+		if partial and tip != Vector2.ZERO:
+			return {blade = blade, stock = blade.mesh, clipped = mesh}
+		if partial: continue
+		var stubs := _mesh(pivot, "BladeStubs", mesh, null, to_hub)
+		stubs.visible = false
+		stubs.set_meta(PropBreak.STUBS_META, true)
+	return {}
+
+
+## DR-19d: per-prop health from telemetry (1 intact … 0 broken). A broken prop leaves stubs (render/crash/prop_break.gd,
 ## which also keeps its blur disc hidden); a restored one (a pad restart) comes back; a damaged one wobbles in pose().
 func set_rotor_health(health: PackedFloat64Array) -> void:
 	for i in rotors.size():
 		var rotor: Dictionary = rotors[i]
 		var value := health[i] if i < health.size() and is_finite(health[i]) else 1.0
+		var previous: float = rotor.get("health", 1.0)
+		if previous == value: continue
 		rotor.health = value
+		var band := CrashFx.band_of(value)
+		if band == CrashFx.band_of(previous): continue
+		if band == 2 and not rotor.has("chip"):
+			rotor.chip = _make_break(rotor.pivot, true)
+		if rotor.has("chip") and not rotor.chip.is_empty():
+			rotor.chip.blade.mesh = rotor.chip.clipped if band == 2 else rotor.chip.stock
 		var broken: bool = rotor.has("break_records")
 		if value <= 0.0 and not broken:
+			if not rotor.has("stubs"):
+				_make_break(rotor.pivot, false)
+				rotor.stubs = true
 			rotor.break_records = PropBreak.break_blades(rotor.pivot)
 		elif value > 0.0 and broken:
 			PropBreak.restore(rotor.break_records)

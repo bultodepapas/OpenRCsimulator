@@ -1,5 +1,12 @@
 extends SceneTree
 const Effects = preload("res://render/crash/effects.gd")
+class CountedEffects extends Effects:
+	var writes := 0
+	func _draw_chip(index: int) -> void:
+		writes += 1
+		super._draw_chip(index)
+
+
 var failures := 0
 var checks := 0
 func check(label: String, ok: bool) -> void:
@@ -9,6 +16,59 @@ func check(label: String, ok: bool) -> void:
 	print(("ok " if ok else "FAIL ")+label)
 func _initialize() -> void:
 	run.call_deferred()
+
+
+func _material_and_ground(fx: Node3D) -> void:
+	var report := {"class": 3, "severity": 0.5, "surface": "grass", "component_group": "wing"}
+	var slide := Vector3(8, -2, 1)
+	var wind := Vector3(0, 6, 4)
+	fx.set_debris_colors([Color.RED])
+	fx.ground_sampler = func(at: Vector3) -> PackedFloat64Array:
+		return PackedFloat64Array([0.12 * at.x - 0.05 * at.z, 0.05, 0.12])
+	for material: String in ["wood", "foam", "composite"]:
+		fx.construction = material
+		fx.start(Vector3.ZERO, slide, report, 0.0, false, wind)
+		check(material + " mixes exposed material and covering",
+			fx.chip_color(0, false) == Effects.RAW_EDGES[material][0] and fx.chip_color(1, false) == Color.RED)
+		check(material + " chips have different sizes", fx._sizes[0] != fx._sizes[1])
+		check(material + " plume drifts downwind", fx.dust.gravity.z > 0.0)
+		for step in 180:
+			fx.update(1.0/30.0, false)
+		var on_slope := true
+		for i in fx._fragment_count:
+			var p: Vector3 = fx._positions[i]
+			on_slope = on_slope and absf(p.y - fx.ground_height(p) - 0.012) < 0.001
+		check(material + " comes to rest on the local slope", on_slope and fx._fragments_settled)
+	fx.ground_sampler = Callable()
+	fx.construction = "wood"
+	fx.start(Vector3.ZERO, slide, {"class": 2, "severity": 0.05, "component_group": "gear"}, 0, false, wind)
+	check("a local gear hit avoids structural splinters", fx.chip_color(0, false) == Color.RED)
+	var local_size: float = fx.dust.scale_amount_max
+	fx.start(Vector3.ZERO, slide, report, 0, false, wind)
+	check("structural impact throws larger dust than a local hit", fx.dust.scale_amount_max > local_size)
+	var primary: Transform3D = fx.marks[0].transform
+	fx.skid(Vector3.RIGHT, slide, "grass")
+	check("a supported slide adds a trail puff without replacing the gouge",
+		fx.stats().marks == 2 and fx.touch_dust.emitting and fx.marks[0].transform == primary)
+	fx.update(0.1, true)
+	fx.skid(Vector3.RIGHT * 2, slide, "grass")
+	check("a pause cannot stamp a trail", fx.stats().marks == 2)
+	fx.update(0.1, false)
+	fx.skid(Vector3.RIGHT * 2, slide, "water")
+	fx.secondary(Vector3.RIGHT * 2, 1.0, "water")
+	check("water never takes dry scuffs", fx.stats().marks == 2)
+	fx.secondary(Vector3.RIGHT * 2, 1.0, "asphalt")
+	check("a paved rebound leaves a rubber mark", fx.marks[2].material_override.albedo_color == Effects.RUBBER)
+	fx.start(Vector3.UP * 5.0, slide, report, 0, false, wind)
+	fx.apply_energy({stain = true})
+	check("an elevated fuel spill leaves no wet spot on the ground", fx.stats().marks == 0)
+	report.trigger = "scenery"
+	fx.start(Vector3.UP * 0.15, slide, report, 0, false, wind)
+	check("a low obstacle collision is not a terrain strike", fx.stats().marks == 0)
+	fx.construction = ""
+	fx.reset()
+
+
 ## Collision audit 2026-11-17 regressions: CR-AUD-05 (impact height), CR-AUD-12 (one clock), CR-AUD-13 (accepted fuel).
 func _audit_regressions(fx: Node3D) -> void:
 	var report := {"class":3,"severity":0.7,"surface":"tree_trunk","component_group":"fuselage"}
@@ -41,16 +101,48 @@ func _audit_regressions(fx: Node3D) -> void:
 	check("CR-AUD-12 equal supplied time gives equal age at 60 and 10 Hz",absf(fx._age - 1.0) < 1.0e-4 and absf(slow._age - 1.0) < 1.0e-4)
 	slow.free()
 	var hot := {"class":4,"severity":1.0,"tank_ruptured":true}
-	fx.start(Vector3.ZERO,Vector3(40,-50,0),hot,1.28,true,Vector3.ZERO)
+	fx.start(Vector3.ZERO,Vector3(40,-50,0),hot,1.28,true,Vector3(4, -10, 0))
 	fx.apply_energy(Effects.energy_outcome({"kerosene": 0.035},hot,true,true))
 	check("CR-AUD-13 kerosene fire lasts for the accepted fuel sample",is_equal_approx(fx._fire_duration,0.035/Effects.KEROSENE_BURN_KG_S))
+	check("low flames rise from the spill and smoke leans farther downwind",
+		fx.flame.emission_box_extents.y < fx._origin.y and fx.flame.direction.y > 0.0
+		and fx.flame.direction.x > 0.0 and fx.smoke.direction.x > fx.flame.direction.x)
 	fx.start(Vector3.ZERO,Vector3(40,-50,0),hot,1.28,true,Vector3.ZERO)
+	check("a new crash does not inherit the previous wind", fx.flame.direction == Vector3.UP and fx.smoke.direction == Vector3.UP)
 	fx.apply_energy(Effects.energy_outcome({"kerosene": 0.0},hot,true,true))
 	check("CR-AUD-13 an empty accepted tank leaves no kerosene fire",fx._fire_duration == 0.0 and fx.fire_strength() == 0.0)
+	check("empty tank cannot leave an ignition frame or scorch", not fx.flame.emitting and not fx.smoke.emitting
+		and not fx.light.visible and fx.marks[0].material_override.albedo_color != Effects.SCORCH)
+	fx.start(Vector3.ZERO, Vector3.FORWARD, hot, 0.0, false, Vector3.ZERO)
+	hot.component_group = "engine"
+	fx.apply_energy(Effects.energy_outcome({"gasoline": 0.35}, hot, true, false))
+	check("a gasoline ignition chars the same primary mark immediately",
+		fx.flame.emitting and fx.stats().marks == 1 and fx.marks[0].material_override.albedo_color == Effects.SCORCH)
 	fx.reset()
 
 
+func _check_chip_updates() -> void:
+	var fx := CountedEffects.new()
+	root.add_child(fx)
+	fx.prepare()
+	fx.start(Vector3.ZERO, Vector3.RIGHT * 22.0, {"class":4,"severity":1.0}, 0.0, false, Vector3.ZERO)
+	fx.writes = 0
+	fx.update(0.1, true)
+	check("pause preserves moving chips without uploading poses", fx.writes == 0 and fx._moving_count == fx._fragment_count)
+	var once := true
+	var partial := false
+	for frame in 180:
+		var moving := fx._moving_count
+		partial = partial or (moving > 0 and moving < fx._fragment_count)
+		fx.writes = 0
+		fx.update(1.0 / 30.0, false)
+		once = once and fx.writes == moving
+	check("only chips still moving publish one final pose per frame", once and partial and fx._moving_count == 0)
+	fx.free()
+
+
 func run() -> void:
+	_check_chip_updates()
 	var fx := Effects.new()
 	root.add_child(fx)
 	fx.prepare()
@@ -113,6 +205,7 @@ func run() -> void:
 	for p in fx.emitters:
 		check("reset hides and stops every emitter",not p.visible and not p.emitting)
 	_audit_regressions(fx)
+	_material_and_ground(fx)
 	fx.free()
 	print("%d checks, %d failures" % [checks,failures])
 	quit(1 if failures else 0)

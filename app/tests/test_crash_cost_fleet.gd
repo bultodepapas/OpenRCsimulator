@@ -11,6 +11,11 @@ const Impact := preload("res://physics/impact_snapshot.gd")
 const Hull := preload("res://physics/hull_contact.gd")
 const RB := preload("res://physics/rigid_body.gd")
 const M := preload("res://physics/math3d.gd")
+const MATERIAL_EXAMPLES := {
+	"jensen-das-ugly-stik-60": "wood",
+	"turbo-lumber-evolution": "foam",
+	"sebart-avanti-s-a200-p100rx": "composite",
+}
 var checks := 0
 var failures := 0
 
@@ -24,6 +29,11 @@ func _initialize() -> void:
 		var loaded := Catalog.load_for(id)
 		var physical := Aircraft.load_file(Routes.entry(id).data)
 		_check(id + " inventory and profile", loaded.ok and physical.ok)
+		var construction := Catalog.CostProfile.construction_for(id, FileAccess.get_sha256(Routes.entry(id).data))
+		_check(id + " crash debris has a matching construction hint", construction in ["wood", "foam", "composite"])
+		_check(id + " unmatched installations never borrow a material", Catalog.CostProfile.construction_for(id, "different").is_empty())
+		if MATERIAL_EXAMPLES.has(id):
+			_check(id + " selects the expected material", construction == MATERIAL_EXAMPLES[id])
 		var bindings := Contract.describe(physical.model, true)
 		var owner := Incident.new()
 		owner.begin_with_catalog(loaded, id, loaded.dossier.source_sha256)

@@ -78,11 +78,33 @@ func _firework_bindings() -> void:
 	var transmitter := Profile.defaults("radio", "radio_custom")
 	var defaults := ControllerActions.effective_bindings(pad)
 	for action_id in ["toy_bomb", "toy_rocket"]:
-		_check("%s starts unassigned without changing untouched radio profiles" % action_id,
-			defaults[action_id].type == "unbound" and not transmitter.actions.has(action_id))
+		var axis := JOY_AXIS_TRIGGER_LEFT if action_id == "toy_bomb" else JOY_AXIS_TRIGGER_RIGHT
+		var press := _axis_event(7, axis, 0.9)
+		_check("%s uses a free trigger only in flight on the selected pad" % action_id,
+			ControllerActions.resolve_event(press, defaults, 7, "flight") == PackedStringArray([action_id])
+			and ControllerActions.resolve_event(press, defaults, 7, "menu").is_empty()
+			and ControllerActions.resolve_event(press, defaults, 8, "flight").is_empty()
+			and ControllerActions.resolve_event(_axis_event(7, axis, 0.4), defaults, 7, "flight").is_empty()
+			and not transmitter.actions.has(action_id)
+			and ControllerActions.effective_bindings(transmitter)[action_id].type == "unbound"
+			and ControllerActions.effective_bindings(pad, {})[action_id].type == "unbound")
 		_check("%s button and AUX both require their own load" % action_id,
 			ControllerActions.action_applies(action_id, {action_id: true}) and ControllerActions.aux_applies(action_id, {action_id: true})
 			and not ControllerActions.action_applies(action_id, {}) and not ControllerActions.aux_applies(action_id, {}))
+	var trigger_pad := Profile.defaults("gamepad", "trigger_absolute")
+	var trigger_map := ControllerActions.effective_bindings(trigger_pad)
+	_check("trigger throttle never launches rockets", Profile.validate(trigger_pad).ok
+		and trigger_map.toy_rocket.type == "unbound" and trigger_map.toy_bomb.axis == JOY_AXIS_TRIGGER_LEFT)
+	var custom := Profile.defaults("gamepad", "mode1")
+	custom.actions["camera_zoom_in"] = {"type": "axis", "axis": JOY_AXIS_TRIGGER_LEFT, "sign": -1}
+	custom.aux["smoke"] = {"type": "axis", "axis": JOY_AXIS_TRIGGER_RIGHT, "off": 0.0, "on": 1.0, "invert": false}
+	var reserved := ControllerActions.effective_bindings(custom)
+	_check("AUX and existing axis actions reserve both trigger directions", Profile.validate(custom).ok
+		and reserved.toy_bomb.type == "unbound" and reserved.toy_rocket.type == "unbound")
+	custom.aux = {}
+	custom.actions = {"toy_bomb": {"type": "unbound"}, "toy_rocket": {"type": "unbound"}}
+	var cleared := ControllerActions.effective_bindings(custom)
+	_check("clearing triggers persists", cleared.toy_bomb.type == "unbound" and cleared.toy_rocket.type == "unbound")
 	pad.actions["toy_bomb"] = {"type": "button", "button": JOY_BUTTON_A}
 	pad.actions["toy_rocket"] = {"type": "button", "button": JOY_BUTTON_B}
 	var both := ControllerActions.effective_bindings(pad)

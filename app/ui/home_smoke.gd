@@ -25,6 +25,8 @@ var buttons := {} # one per Choice.KEYS
 var _choice_now := {}
 var _family := ""
 var _hint: Label
+var _controller_selected := false
+var _smoke_control := ""
 var _row_plume := Plume.new()
 var _plume := Plume.new()
 
@@ -130,7 +132,19 @@ func _refresh() -> void:
 	for key: String in Choice.KEYS:
 		buttons[key].text = "%s: %s" % [tr(TITLES[key]), _value(key)]
 	buttons.outlet.disabled = offered.size() < 2
-	_hint.text = tr("Press %s in flight, or the smoke control of your radio or gamepad.") % KeyLabels.label(KEY_H)
+	_refresh_control_hint()
+
+
+func set_controller(profile: Dictionary, device: Dictionary) -> void:
+	_controller_selected = not profile.is_empty()
+	var bindings := preload("res://input/controller_actions.gd").effective_bindings(profile, {smoke = true})
+	_smoke_control = preload("res://ui/controller_prompts.gd").equipment_prompt(profile, device, "smoke_toggle", bindings, true)
+	_refresh_control_hint()
+
+
+func _refresh_control_hint() -> void:
+	var control := _smoke_control if _controller_selected else KeyLabels.label(KEY_H)
+	_hint.text = tr("Toggle smoke pump") + " · " + (tr("Assign in Controls") if control.is_empty() else control)
 
 
 func _value(key: String) -> String:

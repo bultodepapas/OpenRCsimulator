@@ -17,6 +17,7 @@ const RadioMenu := preload("res://input/radio_menu.gd")
 
 const DEFAULT_DEADZONE := 0.08
 const DEFAULT_EXPO := 0.3
+const RATE_LEVELS: PackedStringArray = ["normal", "sport", "full"]
 const DEFAULT_THROTTLE_RATE := 0.5
 ## DR-14d (docs/plans/drone-racing.md §17.1): EdgeTX/OpenTX Classic USB joystick FPV conventions. AETR on axes 0-3
 ## (calibrated as any radio); CH5 (axis 4) arms only at its high end, so a 3-position switch's middle never arms;
@@ -543,6 +544,18 @@ static func validate(value: Variant) -> Dictionary:
 			elif range_kind == "absolute" and not (lo <= center and center <= hi):
 				var error: String = channel_name + " absolute range requires center within endpoints"
 				_append_validation_issue(errors, issues, "range_invalid", ["%s.min" % channel_name, "%s.center" % channel_name, "%s.max" % channel_name], error)
+		if channel.has("rate_expo"):
+			var overrides: Variant = channel.rate_expo
+			var valid: bool = kind == "gamepad" and channel_name != "throttle" and overrides is Dictionary
+			if valid:
+				for level: Variant in overrides:
+					var amount: Variant = overrides[level]
+					if typeof(level) != TYPE_STRING or level not in RATE_LEVELS or not _is_number(amount) or amount < 0.0 or amount > 1.0:
+						valid = false
+						break
+			if not valid:
+				_append_validation_issue(errors, issues, "expo_invalid", ["%s.expo" % channel_name],
+					channel_name + ".rate_expo requires gamepad flight axes and values in [0, 1]")
 		if kind == "gamepad" and range_kind == "centered":
 			if not _is_number(channel.get("deadzone")) or float(channel.get("deadzone", -1.0)) < 0.0 or float(channel.get("deadzone", 2.0)) >= 1.0:
 				var error: String = channel_name + ".deadzone must be in [0, 1)"
@@ -661,15 +674,23 @@ static func normalize_signed_axis(value: float, channel: Dictionary) -> float:
 	return _normalize_centered(value, float(channel.min), float(channel.center), float(channel.max), bool(channel.get("invert", false)))
 
 
+## Optional airplane overrides replace the device expo. Other vehicles and old profiles use the base value.
+static func axis_expo(channel: Dictionary, level := "") -> float:
+	var base := float(channel.get("expo", DEFAULT_EXPO))
+	if level.is_empty() or not channel.has("rate_expo"):
+		return base
+	return float(channel.rate_expo.get(level, base))
+
+
 ## Applies scalar, rescaled deadzone then a single cubic expo stage.
-static func condition_axis(value: float, channel: Dictionary, kind: String) -> float:
+static func condition_axis(value: float, channel: Dictionary, kind: String, level := "", override_expo := -1.0) -> float:
 	if not is_finite(value):
 		return 0.0
 	var x: float = clampf(value, -1.0, 1.0)
 	if kind != "gamepad":
 		return x
 	var dz: float = float(channel.get("deadzone", DEFAULT_DEADZONE))
-	var expo: float = float(channel.get("expo", DEFAULT_EXPO))
+	var expo := override_expo if override_expo >= 0.0 else axis_expo(channel, level)
 	if not is_finite(dz) or not is_finite(expo) or dz < 0.0 or dz >= 1.0 or expo < 0.0 or expo > 1.0:
 		return 0.0
 	var rescaled: float = maxf(0.0, absf(x) - dz) / (1.0 - dz)
@@ -693,7 +714,7 @@ static func normalize_absolute(raw: float, channel: Dictionary) -> float:
 
 ## Shared runtime/preview transformation. A stick-rate throttle is the shaped rate
 ## input, not the accumulated throttle position shown in flight.
-static func channel_value(raw: float, channel_name: String, profile: Dictionary) -> float:
+static func channel_value(raw: float, channel_name: String, profile: Dictionary, level := "", override_expo := -1.0) -> float:
 	var channel: Variant = profile.get(channel_name, {})
 	if typeof(channel) != TYPE_DICTIONARY:
 		return 0.0
@@ -702,7 +723,7 @@ static func channel_value(raw: float, channel_name: String, profile: Dictionary)
 	if channel_name == "throttle" and mode in ["trigger_absolute", "radio_absolute"]:
 		return normalize_absolute(raw, channel)
 	if channel_name in ["roll", "pitch", "yaw"]:
-		return condition_axis(normalize_signed_axis(raw, channel), channel, kind)
+		return condition_axis(normalize_signed_axis(raw, channel), channel, kind, level, override_expo)
 	return conditioned_axis(raw, channel, kind)
 
 

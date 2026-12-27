@@ -1,0 +1,20 @@
+OpenRC Simulator RT Experimental
+Private Windows test build for NVIDIA graphics
+
+Keep this folder intact and separate from your usual simulator. Launch
+OpenRC Simulator RT Experimental.exe. It uses its own settings and flights.
+Keep your previous build available.
+
+On a new profile, a supported renderer requests Full at High quality.
+Open Settings > Graphics before your first flight. Choose High graphics,
+restart if prompted, and check Ray tracing (experimental). Select Full
+and Keep. The game checks your hardware when the flight starts. After
+flying, check Graphics again to see what ran and any fallback reason.
+
+For a first look, try the Ugly Stik at Club Field in daylight at 1920x1080.
+Watch the shadow move across the grass and meet the wheels as you land.
+
+If the image stutters, lower ray tracing quality or choose Off and Keep.
+After an interrupted start, reopen the game and Keep Off to recover.
+Choose Standard graphics and restart if needed. If the build cannot open,
+return to your previous installation. Do not mix files from the two builds.

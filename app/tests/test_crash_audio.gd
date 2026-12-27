@@ -53,6 +53,13 @@ func _run() -> void:
 			no_dummy_playbacks = no_dummy_playbacks and not voice.playing \
 				and not voice.has_stream_playback() and voice.stream == null
 		_check("Dummy driver suppresses one-shot, secondary and fire playback", no_dummy_playbacks)
+		audio.update(0.02, true, 0.0)
+		_check("pause silences the pool during a fire fade", _one_shots_muted(audio))
+		for frame in 40:
+			audio.update(0.05, false, 0.0)
+		_check("silent voices leave the fire update path", not audio._user_paused and audio._fire_gain == 0.0)
+		audio.update(0.02, false, 1.0)
+		_check("a delayed flare restarts the envelope", audio._fire_gain > 0.0)
 		_check("native peak capture is reserved for a real audio driver", true, "Dummy")
 		audio.reset()
 		_check("reset clears Dummy-driver state", audio.active_voice_count() == 0)

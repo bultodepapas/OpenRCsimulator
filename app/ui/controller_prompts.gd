@@ -56,6 +56,9 @@ static func prompt(binding: Dictionary, requested_family: String, device_info: D
 	if _is_radio(binding, device_info, profile) and str(binding.get("type", "")) == "button":
 		return {"text": _radio_button_text(binding, profile), "texture_path": ""}
 	var family := resolve_family(requested_family, device_info)
+	if profile.get("kind") == "gamepad" and binding.get("type") == "axis" and not binding.has("off") \
+			and binding.get("sign", binding.get("direction", 0)) == 1 and binding.get("axis") in [JOY_AXIS_TRIGGER_LEFT, JOY_AXIS_TRIGGER_RIGHT]:
+		return {"text": trigger_name(binding.axis, family), "texture_path": ""}
 	var text := _binding_text(binding, family)
 	var texture_path := ""
 	if str(binding.get("type", "")) == "button":
@@ -63,6 +66,14 @@ static func prompt(binding: Dictionary, requested_family: String, device_info: D
 		if not semantic.is_empty():
 			texture_path = _button_texture(family, semantic)
 	return {"text": text, "texture_path": texture_path}
+
+
+static func trigger_name(axis: int, family: String) -> String:
+	var right := axis == JOY_AXIS_TRIGGER_RIGHT
+	match family:
+		"playstation": return "R2" if right else "L2"
+		"nintendo": return "ZR" if right else "ZL"
+		_: return "RT" if right else "LT"
 
 
 static func _switch_binding_text(binding: Dictionary) -> String:
@@ -266,8 +277,9 @@ static func _info_value(info: Dictionary, field: String, fallback: Variant) -> V
 
 
 ## Name the fitted control without listing every OFF and ON position in the Home card.
-static func firework_binding(profile: Dictionary, device: Dictionary, action: String, compact := false) -> String:
-	var binding: Dictionary = profile.get("aux", {}).get(action, profile.get("actions", {}).get(action, {}))
+static func equipment_prompt(profile: Dictionary, device: Dictionary, action: String, bindings: Dictionary, compact := false) -> String:
+	var channel := _ControllerActions.required_capability(action)
+	var binding: Dictionary = profile.get("aux", {}).get(channel, bindings.get(action, {}))
 	if binding.get("type", "unbound") == "unbound":
 		return ""
 	if compact:
@@ -276,7 +288,7 @@ static func firework_binding(profile: Dictionary, device: Dictionary, action: St
 			return label
 		if binding.has("channel"):
 			return "CH%d" % int(binding.channel)
-		if binding.type == "axis":
+		if binding.type == "axis" and profile.get("kind") != "gamepad":
 			return TranslationServer.translate("Axis %d") % int(binding.axis)
 		if binding.type == "switch":
 			return TranslationServer.translate("Switch")
@@ -287,13 +299,19 @@ static func firework_binding(profile: Dictionary, device: Dictionary, action: St
 ## Both carriers show the keyboard fallback next to the optional radio or pad binding.
 static func firework_lines(profile: Dictionary, device: Dictionary, capabilities: Dictionary) -> PackedStringArray:
 	var lines := PackedStringArray()
+	if not capabilities.get("toy_bomb", false) and not capabilities.get("toy_rocket", false):
+		return lines
+	var bindings := _ControllerActions.effective_bindings(profile, capabilities)
 	for action: String in ["toy_bomb", "toy_rocket"]:
 		if not capabilities.get(action, false):
 			continue
 		var label := TranslationServer.translate("Drop toy bomb" if action == "toy_bomb" else "Launch toy rocket")
 		var key := preload("res://ui/key_labels.gd").label(KEY_X if action == "toy_bomb" else KEY_M)
-		var binding := firework_binding(profile, device, action)
+		var binding := equipment_prompt(profile, device, action, bindings)
 		if not binding.is_empty():
 			key += " / " + binding
 		lines.append("%s · %s" % [label, key])
+	if not lines.is_empty():
+		var follow_key := preload("res://ui/key_labels.gd").label(KEY_6)
+		lines.append("%s · %s" % [TranslationServer.translate("Follow firework / return"), follow_key])
 	return lines

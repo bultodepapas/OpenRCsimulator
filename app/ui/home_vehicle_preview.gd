@@ -5,6 +5,7 @@
 extends RefCounted
 
 const VehiclePaint := preload("res://render/vehicle_paint.gd")
+const Presentation := preload("res://ui/home_presentation.gd")
 const Roster := preload("res://app_state/vehicle_roster.gd")
 const GroundCatalog := preload("res://vehicles/ground/vehicle_catalog.gd")
 const AirshipCatalog := preload("res://vehicles/airship/airship_catalog.gd")
@@ -51,6 +52,7 @@ static func extra_scene_paths(id: String, paint := "", common_only := false) -> 
 static func build(id: String, skin := "") -> Dictionary:
 	var root: Node3D = null
 	var keep: Variant = null
+	var wheel_contacts := PackedVector3Array()
 	match Roster.family(id):
 		Roster.GROUND:
 			var entry: Dictionary = GroundCatalog.entry(id)
@@ -60,6 +62,13 @@ static func build(id: String, skin := "") -> Dictionary:
 				push_warning("Home preview: %s" % built.get("error", "no RC car model"))
 				return {}
 			root = built.root
+			# The ground builders bind the same four wheel aliases, even for nested suspension rigs.
+			for corner: String in builder.CORNERS:
+				var wheel: MeshInstance3D = built.nodes[corner + "_WheelMesh"]
+				var tire := Presentation.relative(root, wheel) * wheel.get_aabb()
+				var contact := tire.get_center()
+				contact.y = tire.position.y
+				wheel_contacts.append(contact)
 		Roster.GLIDER:
 			root = Roster.Glider.build(skin).get("root")
 		Roster.MULTIROTOR:
@@ -86,14 +95,20 @@ static func build(id: String, skin := "") -> Dictionary:
 		return {}
 	root.set_meta("aircraft_id", id)
 	return {root = root, aircraft_id = id, livery = skin, vehicle = Roster.family(id), visual = keep,
-		paint_motion = keep.paint_motion if keep is AirshipVisual else null}
+		wheel_contacts = wheel_contacts, paint_motion = keep.paint_motion if keep is AirshipVisual else null}
 
 
-## Upright on its lowest visible point: no hull fitting (the hull search reads every vertex and would tilt a blimp onto
-## its fins). Same shape as HomePresentation.prepare().
+## Keep activity models upright. The five-metre blimp has no worktop contacts.
 static func prepare(model: Dictionary, bounds: AABB) -> Dictionary:
+	var contacts := PackedVector3Array()
+	if model.vehicle == Roster.GROUND:
+		contacts = model.wheel_contacts
+	elif model.vehicle in [Roster.GLIDER, Roster.MULTIROTOR] and bounds.has_volume():
+		# Both the belly runner and the quad's bottom plate straddle the model origin.
+		# Use the visible underside for height without reading back the meshes or fitting the LED quads.
+		contacts.append(Vector3(0.0, bounds.position.y, 0.0))
 	return {bounds = bounds, alignment = Basis.IDENTITY, lift = -bounds.position.y + 0.005,
-		contacts = PackedVector3Array(), grounded = true}
+		contacts = contacts, grounded = true}
 
 
 static func _airship_presentation() -> Variant:

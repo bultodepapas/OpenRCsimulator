@@ -148,7 +148,7 @@ The flight control `--rt_debug_flags=200` combines H1 (8), H2a (64) and lit hits
 
 ### VQ-07e · Official engine
 
-Use the pinned Forward+ Vulkan editor at 1920×1080 with High, Automatic shadows and RT off. Set `OPENRC_GRAPHICS_PROFILE=high`, `OPENRC_SCENERY=on` and `OPENRC_CLUB_PITS_SEED=123`. Use the [checked runner](../../../../docs/tools/shared.md#one-godot-script) and a fresh output directory per launch. [Results](../../../../docs/research/ray-tracing/VQ-RTL-L1/README.md)
+Use the pinned Forward+ Vulkan editor at 1920×1080 with High, Automatic shadows and RT off. For this pre-LGT-26 comparison set `OPENRC_NATURAL_LIGHT=off`, `OPENRC_GRAPHICS_PROFILE=high`, `OPENRC_SCENERY=on` and `OPENRC_CLUB_PITS_SEED=123`. Use the [checked runner](../../../../docs/tools/shared.md#one-godot-script) and a fresh output directory per launch. [Results](../../../../docs/research/ray-tracing/VQ-RTL-L1/README.md)
 
 1. Run [the card fixture](../../../../app/tests/capture_rt_sky_experiment.gd) with `-- --out=<fresh-directory>/sky.json`. It selects each mode internally, reuses the sky through both weather presets and checks restoration.
 2. Run [the flight fixture](../../../../app/tests/capture_field_reflections.gd) with `-- --out=<absolute-directory> --rc_track=off --scene_detail=high`. This isolates the native Stik flight with Club scenery. Repeat stock to check variation across launches. Run each trial in a separate process. Append `--flow` to both sides for the evening at 20× sky speed.
@@ -163,6 +163,29 @@ Use the pinned Forward+ Vulkan editor at 1920×1080 with High, Automatic shadows
 | `sky-haze`, `sky-field` | Sky | Haze, field | Omitted |
 
 The visible sky keeps the disc. The field uses a uniform grass estimate. Sky ambient also changes diffuse shading. Leave the variable unset for normal flight.
+
+### Directional wing cards
+
+D.1 isolates the shared natural fill. Use the same imported app, GPU and driver in three fresh processes. Set absolute paths for `PATCHED`, `OFFICIAL`, `PROJECT` and a fresh `OUT`. Use the [guarded runner](../README.md#guarded-runner) on an admitted host. Leave photographic daylight and legacy sky overrides off.
+
+```bash
+set -eu
+D="$PWD/research/performance/raytracing/realism"
+mkdir -m 700 "$OUT"
+unset OPENRC_NATURAL_LIGHT OPENRC_RT_SKY
+export OPENRC_TELEMETRY_DISABLE=1 OPENRC_GRAPHICS_PROFILE=high RT_RESOLUTION=1920x1080 RT_USER_ARGS=--wing
+for arm in flat field official; do
+    editor=$PATCHED
+    trial=0
+    if [ "$arm" = field ]; then trial=1; fi
+    if [ "$arm" = official ]; then editor=$OFFICIAL; fi
+    OPENRC_RT_DIRECTIONAL_FILL=$trial bash "$D/../run_gpu_fixture.sh" "$editor" "$PROJECT" \
+        res://tests/capture_rt_sky_experiment.gd "$OUT/$arm" --single-window --max-fps 60
+done
+"$(app/tests/visual-env.sh)" "$D/compare_field_reflections.py" "$OUT/flat" "$OUT/field" --wing "$OUT/official"
+```
+
+The [fixture](../../../../app/tests/capture_rt_sky_experiment.gd) compares sky and ground light on three matte cards, a mirror and the same Stik at ±35° bank. Inspect [the original results](../../../../docs/research/ray-tracing/2026-12-27-audit.md#phase-d-follow-up) and any nonzero field-to-official differences. For a flight comparison set `OPENRC_RT_DIRECTIONAL_FILL=1` on **both** Off and Full. Restart without the switch to restore the patched renderer's flat estimate.
 
 ## Field and diffuse fixtures
 
@@ -190,7 +213,11 @@ Set `OPENRC_RT_ARRAYS` to that directory. Stage [the loader](h3_array_source.gd)
 
 ## Flight albedo layers
 
-Use the [baked arrays](#baked-arrays) and a series editor including [layered albedo](h3-layered-albedo.patch). Set `OPENRC_RT_BAKED=1` before launch and `OPENRC_RT_ARRAYS` to the absolute bake directory. Add `--rt_baked=bc7` or `--rt_baked=rgba8` to a combined or balanced developer flight. For the regular four-slot control omit the argument. Keep the same seed, camera and lighting. Check `baked_albedo_available`, `baked_albedo_instances` and `albedo_overflow_instances` in the status. A stale pack, unsupported renderer, absent source or invalid layer retains the ordinary path.
+**Saved Maximum.** Use [the Maximum trial](#maximum-trial) with `OPENRC_RT_BAKED=1` on the full research editor. Leave `OPENRC_RT_ARRAYS`, `OPENRC_RT_ARGS` and developer flags unset. Start the Stik from Home or with `--rt=settings`. Check `admission.paint_layer_bound` at startup, then `engine_status.baked_albedo_instances` while flying. The first describes the binder and the second counts published instances. Neither counts sampled hits. Repeat with Silver Ace and return to factory. Inspect reflected markings and glints at 20, 50 and 100 m with a mirror in range. Repeat without the baked switch as a control.
+
+The binder uses the active opaque covering and hinge-gap albedo. It keeps the original RGBA8 or BC7 mips from 512² to 1² and binds the same image in both slots of the two-layer H3 array. Raster keeps its normal textures. Missing, mixed or unsupported paint uses ordinary residency. Replacing the aircraft rebuilds the binding. An in-place texture change withdraws the copy. See [hit data maps](#hit-data-maps) for optional normal and roughness inputs.
+
+**Developer pack.** Use the [baked arrays](#baked-arrays) and a series editor including [layered albedo](h3-layered-albedo.patch). Set `OPENRC_RT_BAKED=1` before launch and `OPENRC_RT_ARRAYS` to the absolute bake directory. Add `--rt_baked=bc7` or `--rt_baked=rgba8` to a combined or balanced developer flight. For the regular four-slot control omit the argument. Keep the same seed, camera and lighting. Check `baked_albedo_available`, `baked_albedo_instances` and `albedo_overflow_instances` in the status. A stale pack, unsupported renderer, absent source or invalid layer retains the ordinary path.
 
 [The application](../../../../app/render/ray_tracing/hero_layers.gd) pins the current stock Stik and carbon payloads. Recheck the source and both encodings after an intentional art change. The [mirror fixture](h3_layer_probe.gd) uses synthetic layers to isolate colour and address modes. Stage it with L1 and R0b in the imported app and run with `OPENRC_RT_BAKED` set to 0 and 1 in separate processes.
 
@@ -390,6 +417,60 @@ Run the same post-opaque fixture with `OPENRC_RT_DIAGONAL=1` in both arms. Leave
 
 The fixture reuses the current history buffer to retain a fixed spatial result through a second gather. It rotates only the candidate for accumulation. Both arms pay for the extra spatial passes. No history buffers or dispatches enter flight.
 
+## Club flight comparison
+
+Use the [Phase B](../../../../docs/plans/optional-ray-tracing.md#62-compare-aircraft-shadows-and-full-in-flight) recorder on a [free NVIDIA host](../../../../docs/tools/test-hosts.md). Use the pinned official editor and the [regular patched editor](../../../../tools/graphics/raytracing/README.md#build) with the same imported checkout. Run from the repository root. Supply absolute paths in `OFFICIAL`, `PATCHED` and a new `RUN` outside the checkout. Give Godot a private test profile. Each arm writes its own display preferences and uses the settings route, including self-test and latch. This does not exercise Keep or Home.
+
+```bash
+set -eu
+D="$PWD/research/performance/raytracing/realism"
+mkdir -m 700 "$RUN"
+export OPENRC_TELEMETRY_DISABLE=1 OPENRC_CLUB_PITS_SEED=VQ-RTL OPENRC_RT_APPROACH=1
+export RT_RESOLUTION=1920x1080 RT_TIMEOUT_S=600
+export RT_USER_ARGS="--capture --t=0 --aircraft=jensen-das-ugly-stik-60 --physics-backend=gdscript_reference --weather=calm --engine_shadows --time-of-day=12:00 --rt=settings --view=pilot"
+unset OPENRC_RT_TAPE
+for arm in official_off aircraft patched_off full; do
+    case "$arm" in
+        official_off|aircraft) editor=$OFFICIAL ;;
+        *) editor=$PATCHED ;;
+    esac
+    OPENRC_RT_ARM=$arm bash "$D/../run_gpu_fixture.sh" "$editor" "$PWD/app" \
+        "$D/club_flight_probe.gd" "$RUN/$arm" --single-window --max-fps 60
+    export OPENRC_RT_TAPE="$RUN/official_off/flight.orfl"
+done
+python3 -B "$D/club_compare.py" "$RUN"/{official_off,aircraft,patched_off,full}
+```
+
+Only official Off drives [the approach](club_approach.gd). The other three processes read that log at 240 Hz. The official editor uses the normal replay checks. The two patched processes start fresh because editor version strings differ. They accept only inspected input rows with matching solver digest, backend, aircraft, field, time step and channel names. All three compare simulation data byte for byte at every tick. No checkpoint crosses editors. Check the bank at tick 1920, low pass at 2400, flare at 2640, first wheel support between 2744 and 2748 and rollout at 2880. Each report includes every fourth tick even with sparse PNGs. At the first settled draw, check the aircraft inventory and Full field summary. `composite_candidate` means the A2 mesh passed the bind filter and left the raster map. A2 cannot prove an individual mesh contributed to a pixel. Full must confirm at least one actual field mesh through the engine and record its path in `traced_field_caster`. Investigate raster fallbacks and exclusions in the scene before treating a difference as a bug. The comparator needs Pillow. It verifies the runner, flight and PNGs. Different PNG hashes alone say nothing about quality.
+
+- Use a fresh directory per view. Repeat with `--view=chase` and `--view=closeup`. Unset `OPENRC_RT_APPROACH` for a short two-second flight, optionally with `OPENRC_RT_CUT=chase` from pilot. Add `--start=runway` for the four-second takeoff and hold checks.
+- For blind review, export `OPENRC_RT_SEQUENCE=1` **before** capture. Allow space for 3,364 native PNGs per approach comparison and the clips. Append `--blind "$RUN/blind"` to the comparator with FFmpeg and libx264rgb available. Give the reviewer only `blind/review`. Show each pair at 1920×1080 and 60 Hz. Record the better cue or a tie before opening `blind/key.json`. Pair 1 compares the official editor, pair 2 the patched editor. The third comparison checks both Off controls. Synchronous diagnostics and PNG readback invalidate timing.
+- Use the checked runner with `--script "$D/test_club_approach.gd"` for the headless landing and input log check. Append `-- --native` to include a verified native kernel. Run `(cd "$D" && python3 -B -m unittest test_club_compare)` for synthetic camera, timing and route controls. The [research flight](v1_flight_probe.gd) still requires the combined flags and lit hits.
+
+## Moving Club GPU timing
+
+Use this [C.2 diagnostic](../../../../docs/plans/optional-ray-tracing.md#63-deliver-the-windows-experiment) after the [Club flight comparison](#club-flight-comparison). Keep its source tape, imported checkout, private profile, patched editor and environment, including `RT_USER_ARGS`. Choose a fresh absolute path for `TIMED`. Reserve the GPU host exclusively and disable validation layers. Run both arms on the regular patched engine at noon. Both replay all 3,361 accepted samples from the same tape.
+
+```bash
+set -eu
+mkdir -m 700 "$TIMED"
+export OPENRC_RT_TAPE="$RUN/official_off/flight.orfl"
+export OPENRC_RT_TIMING=1 OPENRC_RT_FLIGHT_HOST=1
+unset OPENRC_RT_SEQUENCE OPENRC_RT_CUT
+for arm in patched_off full; do
+    OPENRC_RT_ARM=$arm bash "$D/../run_gpu_fixture.sh" "$PATCHED" "$PWD/app" \
+        "$D/club_flight_probe.gd" "$TIMED/$arm" --single-window --disable-vsync --max-fps 60
+done
+unset OPENRC_RT_TIMING OPENRC_RT_FLIGHT_HOST
+python3 -B "$D/club_cost.py" "$TIMED"/{patched_off,full}
+```
+
+The [recorder](club_flight_probe.gd) waits another ten seconds at tick zero after scene warm-up. It checks pipeline cache deferral at both endpoints. Each of the 841 draws gets a [GPU tag](club_gpu.gd) containing its simulation tick. The completed tag, frame number and root viewport timestamps stay together in `result.json`. No PNGs or hold draws run during timing. Reject any missing, repeated or out-of-order interval. Allow 250 ms of jitter in the minimum submission span at 60 FPS and one second for the guarded duration recorded in whole seconds. Inspect both engine logs.
+
+The [reader](club_cost.py) checks the guarded receipts, engine, tape, pose, camera, clock, caster ownership and live terms. High Full uses 16/4/1 rays with 5 m ambient reach, 2.5 m specular reach and a 300 m vegetation limit. Each delta subtracts Off from Full at the same tick before computing percentiles. For repeats pass directories in launch order, reversing the order in every even pair. Run `python3 -B -m unittest test_club_cost test_club_compare test_viewport_cost test_paired_cost` here for synthetic checks. The headless approach test also checks the tag collector.
+
+**The result is always inconclusive for a preset.** The approach lasts 14 seconds and per-draw status checks can stall the CPU. The root viewport interval excludes other GPU work, presentation and peak memory. Follow the [verification protocol](../../../../docs/plans/optional-ray-tracing.md#7-verification) for a complete 60-second tape and independent measurements. Use [live flight](#live-flight) for pacing and [controller profiling](#live-cpu-profile) for night lighting. This daylight check requires an active solar shadow owner and rejects a suspended sun. Keep the [frozen research comparison](#paired-gpu-cost) separate.
+
 ## Flight comparisons
 
 On the [realism editor](../../../../tools/graphics/raytracing/README.md#optional-realism-experiments) with both scene queries and the surface table available at startup, use `--rt=full --rt_quality=high --rt_realism=combined` after Godot's argument separator. Use the same command without `--rt_realism` for the existing Full control. Keep the same field, camera and light state.
@@ -404,6 +485,57 @@ On the [realism editor](../../../../tools/graphics/raytracing/README.md#optional
 | `reduced` | 3389128 | 100 m | Combined with four sun, one ambient and one specular ray. Diagnostic only. |
 
 The names apply only to explicit Full requests with the engine caster scene. Individual field, range and aperture arguments win. Supplying `--rt_debug_flags` bypasses the named arm entirely. Renderer flags are installed after the controller claims the world and restored when it releases the claim. [Integrated Club evidence and limitations](../../../../docs/research/ray-tracing/VQ-RTL-L4/README.md#combined-flight-comparison)
+
+## Windows wing and coverage run
+
+On an enrolled Windows desktop use the [exclusive test queue](../../../../tools/testqueue/README.md#presets) for this fixed GPU sequence. Use a private LF checkout on a [bulk drive](../../../../docs/TOOLS.md#scratch-and-caches). The app, scripts and patches must refer to the same source as the build. The checked runs use the reference physics backend for the approach. They do not qualify a package, time the GPU or enable an in-game default.
+
+1. Build the [research editor](../../../../tools/graphics/raytracing/README.md#optional-realism-experiments) in a fresh directory with `RT_REALISM=1` and extra arguments `vulkan=yes module_openrc_fireflies_enabled=no`. Use the pinned compiler dependencies. Keep its log.
+2. Use an authority with the [Windows file signature correction](../../../../tools/testqueue/snapshots.py). An older worker can misreport a change to an unchanged `.cmd` file. On DEVIL the private copy of the unused GOD TEST launcher was stored as `tools/godtest/godtest.cmd.txt` to preserve the source bytes without executable metadata. Leave the installed checkout alone. On the idle host with an unlocked desktop, run the following from that private checkout. Pass the work directory containing `build-editor.log` and `godot/bin`. Example paths use DEVIL's D drive. This opens multiple short 1080p windows.
+
+```powershell
+$env:OPENRC_TELEMETRY_DISABLE = '1'
+$env:OPENRC_TESTQUEUE_OWNER = 'rt-wing'
+python -B tools/graphics/raytracing/windows_wing.py D:\OpenRC\scratch\rt-research
+```
+
+3. The [launcher](../../../../tools/graphics/raytracing/windows_wing.py) checks the pin, patch list, Vulkan options and editor hash. It stages an archive under `.wing-editor` during submission and removes it on exit. The admitted attempt unpacks just the named executable into its private temporary directory and verifies its digest again before launch. The queue owns its snapshot. Keep the original ticket through completion. Do not commit or publish the temporary files.
+4. Inspect `rt-wing/checks.json` in the owned attempt, each checked log and the per-scene report. The F2 surface validation and app import gate the later work. The fixed set covers the directional cards, reflected blocker, layered mirror, cutouts, the [Club camera pan](#ground-contacts), aperture and strip emitters, HX-700 lights at 21:00, a Stik blade strike, two saved Maximum Stik paints, moving and fixed terrain, and the [approach variants](#wing-light-in-flight). A failed lit flight skips dependent replays. No custom arguments or additional suite settings are accepted.
+
+The [strike check](prop_strike_probe.gd) changes the real Stik propeller from parked to blurred, broken and restored at tick zero. It inspects the two meshes on the first and settled draws. Retain a first-frame raster handoff only if it produces a visible shadow. Require exactly the intended visible blade mesh to trace once settled, neither during blur and no trace of the hidden mesh. This exercises the presentation transition independently of impact physics.
+
+The [paint probe](live_paint_probe.gd) saves views at 20, 50, 100 and 4 m. At 4 m it substitutes a green layer in the ray-hit array only, then restores the original. Require the restored frame to match. Inspect a changed pixel against the original and repeat before attributing a difference to the layer. An unchanged image gives no evidence of visible influence. The [helicopter pair](heli_lamps_probe.gd) keeps the kit lit and switches traced local lights. Check matching poses, beam and navigation IDs, actual buffer matches and the shadows on receivers. Preserve all controls when comparing motion or light transport.
+
+## Wing light in flight
+
+For [D.2 and D.5](../../../../docs/plans/optional-ray-tracing.md#64-later-tiers), use the [wing recorder](wing_light_probe.gd) with one [research editor](../../../../tools/graphics/raytracing/README.md#optional-realism-experiments) and a disposable imported app with [both startup settings](#renderer-owned-surface-table-h0). Set absolute paths in `RESEARCH`, `PROJECT` and a fresh `RUN`. Start from a clean environment on an admitted NVIDIA host. This developer comparison uses the [Club approach](#club-flight-comparison) and bypasses player admission.
+
+```bash
+set -eu
+D="$PWD/research/performance/raytracing/realism"
+mkdir -m 700 "$RUN"
+export OPENRC_TELEMETRY_DISABLE=1 OPENRC_CLUB_PITS_SEED=VQ-RTL OPENRC_RT_SSAO=on
+export RT_RESOLUTION=1920x1080 RT_TIMEOUT_S=600
+base="--capture --t=0 --aircraft=jensen-das-ugly-stik-60 --physics-backend=gdscript_reference --weather=calm --engine_shadows --time-of-day=12:00 --rt=full --rt_quality=high --view=chase"
+unset OPENRC_RT_TAPE OPENRC_RT_QUAD_AZIMUTH
+for arm in lit raw filtered three rotated; do
+    case "$arm" in
+        lit) options="--rt_realism=lit" ;;
+        raw) options="--rt_debug_flags=712 --rt_field=on" ;;
+        filtered) options="--rt_realism=diffuse" ;;
+        three|rotated) options="--rt_realism=diffuse --rt_samples=4 --rt_ambient=3" ;;
+    esac
+    if [ "$arm" = rotated ]; then export OPENRC_RT_QUAD_AZIMUTH=1; fi
+    OPENRC_RT_ARM=$arm RT_USER_ARGS="$base $options" bash "$D/../run_gpu_fixture.sh" \
+        "$RESEARCH" "$PROJECT" "$D/wing_light_probe.gd" "$RUN/$arm" --single-window --max-fps 60
+    test -s "$RUN/$arm/result.json"
+    export OPENRC_RT_TAPE="$RUN/lit/flight.orfl"
+done
+```
+
+Compare the bank at tick 1920, the underside at 2400 and the rollout at 2880. Lit (200), raw diffuse (712) and filtered diffuse (1736) configure 16/4/1 sun, ambient and specular samples. Compare filtered against three for 4/3/1, then three against rotated for [interleaved azimuths](#three-ray-azimuths). These are settings. [The shader](l2-diffuse.patch) retains the ambient visibility query and adds a separate diffuse gather on eligible receivers in all but the lit arm. Matching sample settings can produce different ray counts and costs. All arms keep a 2.5 m glossy reach, a 5 m ambient reach and the near field. Keep [terrain crossing](#horizon-crossing) separate. Repeat the group with `OPENRC_RT_SSAO=off` in a new directory. Use `OPENRC_RT_SEQUENCE=1` for every PNG and inspect grain, struts and edge leaks in motion.
+
+Check the runner receipt, log and `result.json` for every arm. Replays require the lit log, matching poses and lighting, a current surface publication and matching instance counts on all 841 draws. A `lit_partial` draw includes packed fallback spans. Inspect `lit_instances` against `tlas_instances`. The counts describe available spans. They cannot prove which pixels sampled them or whether an eligible shader branch ran. Readbacks exclude timing claims. The [headless test](test_wing_light.gd) exercises the status and pairing checks with synthetic data through the [checked runner](../../../../docs/tools/shared.md#one-godot-script).
 
 ## Maximum trial
 
@@ -425,11 +557,9 @@ For a flight trial add `--rt_strips=on` to `--rt=full --rt_realism=combined` on 
 
 ## Ground contacts
 
-Apply [S2](s2-ground-contact.patch) through the series. Compare the [Club views](../../../../docs/research/ray-tracing/VQ-RTL-S2/README.md) with the fixed pits seed. On High use `OPENRC_CONTACT_SHADOWS=on` for stock contacts. The game no longer reads this switch since 25 December 2026, so use an older commit for that arm. Keep the shortest length, 0.01 thickness and no blur. Add bit 1073741824 for the ground gate (1077130952 with combined), `--rt_field=on --rt_specular_range=100`. The bit assumes the shortest 63-tap preset. Leave the environment switch unset for Off.
+The current High profile disables engine contact shadows. Run the [S2 pan](s2_motion_probe.gd) through the [Windows queue](#windows-wing-and-coverage-run) or a checked renderer with the same arguments and seed. The current test uses combined Full at 09:00 and 4× MSAA. It freezes simulation time, rotates the pilot camera through six degrees in half-degree steps, then returns. Inspect both ends and the midpoint at native resolution for missing or popping people, foliage and wheel shadows.
 
-Stage [the camera pan](s2_motion_probe.gd) in `res://realism/` in the imported Club app. Use the guarded runner at 1920×1080 with validation, the [recorded arguments](../../../../docs/research/ray-tracing/VQ-RTL-S2/pan.json) and `--rt_debug_flags=3389128` for contacts Off and stock. Use 1077130952 on the ground pass. Give each run a separate output directory. Check every PNG hash against its frame record. Require all 13 camera transforms, instance counts, sun and seed to match across arms and on return.
-
-Compare each image with the corresponding Off draw. Separately compare draws 0…11 with 24…13 at matching transforms. Count pixels where any absolute RGB difference exceeds one display code across the frame, the first 380 rows and the union of the outermost 64 rows and columns at each edge. Record the peak absolute difference including one-code changes.
+Require the same camera and instance count on return. Check PNG hashes against all 25 records. Inspect any `changed_on_return` pairs at the edges and around moving silhouettes before judging stability. A repeatable held scene does not establish correct wind response. The [older stock and ground-only comparison](../../../../docs/research/ray-tracing/VQ-RTL-S2/README.md) requires its original build and contact preset.
 
 ### L7 secondary irradiance
 
@@ -450,6 +580,10 @@ and the L2 launch settings. See [the Club trial](../../../../docs/research/ray-t
 Use [the crossing script](h4b_horizon_probe.gd) with `res://tests/capture_rt_pass.gd` in the imported Club app. Set `OPENRC_CLUB_PITS_SEED=VQ-RTL`, `OPENRC_RT_TERRAIN=clipmap` and `OPENRC_RT_HORIZON=off`. Use 1920×1080 at 4× MSAA, `--capture --scripted --t=1.5 --aircraft=jensen-das-ugly-stik-60 --visual_pose=level --visual_distance=5 --visual_elevation=20 --autozoom=0 --engine_shadows --time-of-day=12:00 --rt=full --rt_quality=high --rt_realism=combined` and a fresh `--out=<directory>/result.json`. Repeat with `OPENRC_RT_HORIZON=on`. The fixed scan covers 12 × 3 m centred on the 800 m seam. [Results](../../../../docs/research/ray-tracing/VQ-RTL-H4b/README.md#horizon-crossing)
 
 For the [moving scan](../../../../docs/research/ray-tracing/VQ-RTL-H4b/README.md#moving-across-the-seam), set `OPENRC_RT_FLY_SEAM=1` in both processes. Allow 621 draws after setup. The report pairs terrain IDs with source buffer availability from the same publication. Check missing rays, hits with no stream (`unbacked`), pending builds and repeat hashes separately.
+
+In the moving sectors-on case repeat with [the H4b edge patch](h4b-terrain-edges.patch) and `OPENRC_RT_TERRAIN_EDGES=1`. The trial limits ordinary new streams to a 15 MiB total and lets marked terrain use the full 16 MiB. Compare displaced scenery and packed fallback counts. Require all 221 paired scans to have zero missing, unbacked and unmapped hits. Each hit needs a source stream, a current atlas span and a clipmap header in the same publication. A normal stream alone cannot prove valid terrain shading. Inspect the reverse crossing for stale colour or clipping.
+
+Keep the edge switch and sectors enabled, unset `OPENRC_RT_FLY_SEAM` and run in a fresh directory for the fixed poses. After the settled origin, compare `first_1` through `first_7` with each corresponding settled image. The first draw must have a new generation, valid spans and the expected mask before warm-up. The jump to the origin (`first_6`) must remove the far half of the grid (32,768 misses). Returning to 800 m (`first_7`) must close it immediately. A pending build fails this check. Inspect the return image for stale texture detail even if the counts pass.
 
 ## Three-ray azimuths
 

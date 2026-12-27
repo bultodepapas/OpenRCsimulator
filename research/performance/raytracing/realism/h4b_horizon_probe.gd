@@ -8,6 +8,7 @@ const PassProbe := preload("res://tests/capture_rt_pass.gd")
 # Read the edge bindings for the same publication as the vertical rays.
 class TerrainScan extends PassProbe.TopView:
 	var bindings := {}
+	var require_terrain := false
 
 	func _render_callback(kind: int, data: RenderData) -> void:
 		if request.is_empty() or not failure.is_empty():
@@ -20,9 +21,48 @@ class TerrainScan extends PassProbe.TopView:
 		var ready := PackedByteArray([0])
 		for rid: RID in streams:
 			ready.append(int(rid.is_valid()))
+		var terrain: PackedByteArray = status.get("material_probe_terrain_ready", PackedByteArray())
+		if require_terrain and (not status.get("terrain_edges", false) or terrain.size() != streams.size() \
+				or status.material_probe_edge_bytes > 16 * 1024 * 1024):
+			failure = "Missing current terrain spans or edge cap exceeded"
+			return
 		bindings[request] = {"ready":ready,"bytes":status.material_probe_edge_bytes,
-				"generation":status.material_probe_generation,"lit":status.lit_reflection_only}
+				"generation":status.material_probe_generation,"lit":status.lit_reflection_only,"terrain":terrain}
 		super._render_callback(kind,data)
+
+	# Pair async rays with the material publication from the same draw.
+	func check_scan(key: String, row: Dictionary, expected_missing: int) -> bool:
+		if not frames.has(key) or not bindings.has(key):
+			failure = "Missing terrain scan " + key
+			return false
+		var data: Dictionary = frames[key]
+		var binding: Dictionary = bindings[key]
+		if data.generation != binding.generation or data.instances + 1 != binding.ready.size():
+			failure = "Mismatched terrain publication " + key
+			return false
+		var grid := (data.ids as PackedByteArray).to_int32_array()
+		var missing := grid.count(0)
+		var unbacked := 0
+		var unmapped := 0
+		for id: int in grid:
+			if id < 0 or id >= binding.ready.size():
+				failure = "Invalid instance ID " + key
+				return false
+			if id > 0 and binding.ready[id] == 0:
+				unbacked += 1
+			if require_terrain and id > 0 and binding.terrain[id - 1] == 0:
+				unmapped += 1
+		row.merge({"generation":data.generation,"instances":data.instances,"missing":missing,
+				"unbacked":unbacked,"lit_reflection_only":binding.lit,"edge_bytes":binding.bytes})
+		if require_terrain:
+			row.unmapped = unmapped
+			if unbacked > 0 or unmapped > 0:
+				failure = "Missing geometric span or terrain clipmap " + key
+				return false
+		if missing != expected_missing:
+			failure = "Unexpected terrain coverage " + key
+			return false
+		return true
 
 
 class Crossing extends "res://main.gd":
@@ -34,7 +74,14 @@ class Crossing extends "res://main.gd":
 		var active := OS.get_environment("OPENRC_RT_HORIZON") == "on"
 		var report := {"step":"VQ-RTL-H4b","sectors":active,"frames":{}}
 		var moving := OS.get_environment("OPENRC_RT_FLY_SEAM") == "1"
-		var scan := TerrainScan.new() if moving else PassProbe.TopView.new()
+		report.require_terrain = OS.get_environment("OPENRC_RT_TERRAIN_EDGES") == "1"
+		var scan := TerrainScan.new() if moving or report.require_terrain else PassProbe.TopView.new()
+		if report.require_terrain:
+			if not active:
+				printerr("The terrain edge trial requires active horizon sectors")
+				get_tree().quit(2)
+				return
+			(scan as TerrainScan).require_terrain = true
 		var previous := _camera.compositor
 		var stack := Compositor.new()
 		stack.compositor_effects = [scan]
@@ -80,11 +127,28 @@ class Crossing extends "res://main.gd":
 				report.frames[key] = row
 				frame += 1
 				continue
+			# Establish a settled origin once. Every subsequent fixed pose
+			# gets a separate first-draw scan before any settling frames.
+			var first_key := "first_" + key
+			if report.require_terrain and not moving and frame > 0:
+				RenderingServer.call_on_render_thread(scan.arm.bind(first_key))
+				await RenderingServer.frame_post_draw
+				RenderingServer.force_sync()
+				if not scan.failure.is_empty():
+					break
+				if not (scan as TerrainScan).bindings.has(first_key):
+					scan.failure = "Missed first draw " + first_key
+					break
+				var first_path := out.get_base_dir().path_join(first_key + ".png")
+				if get_viewport().get_texture().get_image().save_png(first_path) != OK:
+					scan.failure = "Cannot save " + first_key
+					break
+				report.frames[first_key] = {"x":x,"image":FileAccess.get_sha256(first_path)}
 			for draw in 900:
 				await RenderingServer.frame_post_draw
 				if draw >= 12 and _ray_tracing.owns_aircraft() and not _ray_tracing.engine_builds_pending() and _ray_tracing.cues_settled():
 					break
-			if not _ray_tracing.owns_aircraft() or not scan.failure.is_empty():
+			if not _ray_tracing.owns_aircraft() or _ray_tracing.engine_builds_pending() or not _ray_tracing.cues_settled() or not scan.failure.is_empty():
 				scan.failure += " Unsettled RT"
 				break
 			RenderingServer.call_on_render_thread(scan.arm.bind(key))
@@ -111,6 +175,18 @@ class Crossing extends "res://main.gd":
 			if initial <= 0 or missing != (0 if active and not moving and x > 0 else initial):
 				scan.failure = "Unexpected mask "+key
 				break
+			if report.require_terrain and not moving:
+				var terrain_scan := scan as TerrainScan
+				var expected := 0 if x > 0 else 32768
+				if not terrain_scan.check_scan(key, report.frames[key], expected):
+					break
+				if frame > 0:
+					if not terrain_scan.check_scan(first_key, report.frames[first_key], expected):
+						break
+					var first_generation: int = report.frames[first_key].generation
+					if first_generation <= report.frames[str(frame - 1)].generation or first_generation >= data.generation:
+						scan.failure = "Stale teleport scan " + first_key
+						break
 			frame += 1
 		if moving and scan.failure.is_empty():
 			# Retire async readbacks without inserting any held poses on the path.
@@ -122,24 +198,13 @@ class Crossing extends "res://main.gd":
 			var generation := -1
 			for index in range(200,421):
 				var key := str(index)
-				if not scan.frames.has(key):
-					scan.failure = "Missing moving scan " + key
+				if not (scan as TerrainScan).check_scan(key, report.frames[key], 0 if active else initial):
 					break
-				var data: Dictionary = scan.frames[key]
-				var binding: Dictionary = (scan as TerrainScan).bindings[key]
-				var grid := (data.ids as PackedByteArray).to_int32_array()
-				var missing := grid.count(0)
-				var unbacked := 0
-				for id: int in grid:
-					if id > 0 and binding.ready[id] == 0:
-						unbacked += 1
-				report.frames[key].merge({"generation":data.generation,"instances":data.instances,"missing":missing,
-						"unbacked":unbacked,"lit_reflection_only":binding.lit,"edge_bytes":binding.bytes})
-				if data.generation != binding.generation or (generation > 0 and data.generation != generation + 1) \
-						or missing != (0 if active else initial):
-					scan.failure = "Uncovered or stale terrain " + key
+				var current: int = report.frames[key].generation
+				if generation > 0 and current != generation + 1:
+					scan.failure = "Stale moving scan " + key
 					break
-				generation = data.generation
+				generation = current
 		_camera.compositor = previous
 		RenderingServer.call_on_render_thread(scan.release)
 		RenderingServer.force_sync()

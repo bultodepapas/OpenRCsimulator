@@ -20,7 +20,7 @@
 
 ### Pit table and field kit
 
-The [table](../../app/ui/home_workbench.gd) supports the selected airplane or helicopter on its wheel, hull or skid contacts. Deck size follows the aircraft. Cars, the quad and the blimp stay on the ground. It exists only in the Home showcase and never enters flight or the vehicle caches. Its site positions and camera clearing are constants in the same file. A custom field without a known clearing uses the runway view.
+The [table](../../app/ui/home_workbench.gd) supports every stock vehicle except the five-metre blimp, which stays on the runway. Deck size follows the selected model. The [activity previews](../../app/ui/home_vehicle_preview.gd) use the bottom of each tire for cars, the belly runner for the Soaring Trainer and the bottom plate for the ION R5 quad. The table exists only in the Home showcase and never enters flight or the vehicle caches. Its site positions and camera clearing are constants in the same file. A custom field without a known clearing uses the runway view.
 
 The frame follows [Triad's build photos](https://balsaandglass.com/images/LarryN/Misc/Starting_Tables.pdf#page=3), the [West London club photos](https://www.wlmac.co.uk/newsletter/2014/10#page=1) and [Fox Valley Aero Club's field photos](https://foxvalleyaero.com/wp-content/uploads/2024/04/FVAC-Field-20th-Anniversary-Issue_Flypaper.pdf#page=21). [ShadowCore](shadows.md#shadowcore-in-club) gives the model and table separate depth maps at Club.
 

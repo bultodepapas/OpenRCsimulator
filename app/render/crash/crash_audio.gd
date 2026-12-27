@@ -203,20 +203,28 @@ func update(delta: float, paused: bool, fire_strength: float) -> void:
 		return
 	if _accepted_hull_enabled:
 		if paused:
-			cancel_hull_scrape()
-		else:
+			if not _user_paused or _scrape_active or _scrape_cancel_pending or not _scrape_queue.is_empty():
+				cancel_hull_scrape()
+		elif _scrape_cancel_pending or not _scrape_queue.is_empty():
 			_drain_hull_scrape()
 	var dt: float = clampf(delta, 0.0, 0.1)
 	_secondary_cooldown = maxf(0.0, _secondary_cooldown - dt)
 	# `paused` is the user pause/menu state, never the post-crash hold.
-	_user_paused = paused
-	for i: int in _voices.size():
-		var voice: AudioStreamPlayer3D = _voices[i]
-		if voice.has_stream_playback():
-			voice.stream_paused = paused
-		voice.volume_db = -80.0 if paused else linear_to_db(maxf(_voice_gain[i], 0.0001))
+	# _play sets the gain when a slot is reused. Recheck queued playback
+	# during pause as Godot may attach its stream on the next physics frame.
+	if paused or _user_paused:
+		_user_paused = paused
+		for i: int in _voices.size():
+			var voice: AudioStreamPlayer3D = _voices[i]
+			if voice.has_stream_playback():
+				voice.stream_paused = paused
+			voice.volume_db = -80.0 if paused else linear_to_db(maxf(_voice_gain[i], 0.0001))
+	if _fire_gain == 0.0 and fire_strength <= 0.0:
+		return
 	var target: float = clampf(fire_strength, 0.0, 1.0) * 0.22 if not paused else 0.0
 	_fire_gain = lerpf(_fire_gain, target, 1.0 - exp(-dt / 0.22))
+	if target == 0.0 and _fire_gain <= 0.002:
+		_fire_gain = 0.0
 	if _fire_voice == null or _fire_voice.stream == null:
 		return
 	if _fire_voice.has_stream_playback():

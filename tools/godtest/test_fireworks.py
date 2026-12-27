@@ -166,6 +166,70 @@ class FireworkTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "missed"):
                 firework_evidence._contact(hit, phase)
 
+    def test_drag_motion_and_axial_contact(self):
+        phase = dict(start_sim_s=0, end_sim_s=6, start_tick=0, end_tick=1440)
+        # Closed-form samples at 0.2 and 2 s. The rocket burns through 0.4 s.
+        rail = dict(motion="drag_v1", size_factor=1., rail_forward=[0, 0, -1], rail_up=[0, 1, 0],
+                    wind_mps=[1, 0, -.5], sample_s=1.2)
+        bomb = dict(release("bomb"), **rail, drag_per_s=.10, burn_s=0., boost_mps2=[0, 0, 0],
+                    launch_m=[0, 21.21667039, 0], velocity_mps=[0, -1.5, -10],
+                    sample_m=[.00198673, 20.72475198, -1.98112604], impact_m=[.18730753, .12276292, -18.22057846],
+                    hit_radius_m=.043, hit_offset_m=[.00076055, -.07976292, -.03473181])
+        rocket = dict(release("rocket"), **rail, drag_per_s=.14, burn_s=.4, boost_mps2=[0, 0, -37.5],
+                      launch_m=[0, 20.63038227, 0], velocity_mps=[0, -1.5, -14],
+                      sample_m=[.00277405, 20.14016179, -3.50559907], impact_m=[.25559815, .10365176, -48.40517829],
+                      hit_radius_m=.024, hit_offset_m=[.00106610, -.07965176, -.09762408])
+        for launch in (bomb, rocket):
+            self.assertEqual(firework_evidence._contact(launch, phase), (1, 3))
+            for bad in (dict(motion="unknown"), dict(rail_forward=[0, 0, -2]), dict(rail_up=[0, 0, 1]),
+                        dict(drag_per_s=.12), dict(burn_s=.8), dict(boost_mps2=[37.5, 0, 0]),
+                        dict(wind_mps=[0, 0, 0]), dict(hit_radius_m=.04), dict(hit_offset_m=[0, 0, 0]),
+                        dict(hit_offset_m=[.02, launch["hit_offset_m"][1], 0]), dict(hit_offset_m=[0, -.2, 0]),
+                        dict(sample_s=3), dict(sample_m=launch["launch_m"]), dict(impact_m=[0, .04, -20])):
+                with self.subTest(kind=launch["kind"], bad=bad), self.assertRaises(ValueError):
+                    firework_evidence._contact(dict(launch, **bad), phase)
+            for field in ("motion", "size_factor", "drag_per_s", "wind_mps", "hit_offset_m", "sample_m"):
+                incomplete = launch.copy()
+                del incomplete[field]
+                with self.subTest(missing=field), self.assertRaises((KeyError, ValueError)):
+                    firework_evidence._contact(incomplete, phase)
+        # The rocket nose touches this vertical post before the body center.
+        post = dict(id="post", shape="capsule", radius=.1, half_length=.5, north=48.62680237, east=.25666425, down=-.024)
+        hit = dict(rocket, surface="obstacle", surface_y_m=-1, proxy=post)
+        firework_evidence._contact(hit, phase)
+        post["north"] -= .09762408
+        with self.assertRaisesRegex(ValueError, "missed"):
+            firework_evidence._contact(hit, phase)
+
+        case = catalog.scenario(catalog.FIREWORKS, dict(fireworks="bombs", salvo=True, headless=True))
+        runtime = dict(identity=dict(selection=dict(fireworks="bombs", aircraft=case["aircraft"], start=case["start"])))
+        view = dict(view="pilot", origin_in_frustum=None, bounds_in_frustum=None, proxy_occluded=None)
+        finish = dict(result="surface", time_s=3, point_m=[.18806808, 0, -18.25531027])
+        observed = dict(bomb, generation=0, shot_id=1, motion_backend="native", launch_view=view,
+                        impact_view=view, finish=finish)
+        other = dict(observed, shot_id=2, slot=1)
+        data = dict(launches=[observed, other], photos=[], cleared=True, loadout="bombs", salvo=True, vfx="standard")
+        phase.update(name="recover", status="complete", fireworks=data)
+        with tempfile.TemporaryDirectory() as tmp:
+            def check():
+                return firework_evidence.check(Path(tmp), case, case, runtime, [phase])
+
+            self.assertEqual(check()["impacts"], 2)
+            for bad in (dict(shot_id=1), dict(generation=1), dict(motion_backend="unknown"),
+                        dict(finish=dict(finish, result="expired")), dict(finish=dict(finish, point_m=bomb["impact_m"])),
+                        dict(launch_view=dict(view, origin_in_frustum=True))):
+                data["launches"][1] = dict(other, **bad)
+                with self.subTest(bad=bad), self.assertRaises(ValueError):
+                    check()
+            data["launches"][1] = other
+            case.update(headless=False)
+            view.update(eye_m=[0, 0, 0], forward=[0, 0, -1], fov_deg=48, origin_in_frustum=False,
+                        bounds_in_frustum=True, proxy_occluded=True, proxy_id="post")
+            self.assertEqual(check()["impacts"], 2)
+            del view["proxy_id"]
+            with self.assertRaisesRegex(ValueError, "camera"):
+                check()
+
     def test_photos_match_event_and_retained_jpeg(self):
         case = catalog.scenario(catalog.FIREWORKS, dict(fireworks="rockets", captures=True))
         runtime = dict(identity=dict(selection=dict(fireworks="rockets", aircraft=case["aircraft"], start=case["start"])))
@@ -187,6 +251,26 @@ class FireworkTests(unittest.TestCase):
                 return firework_evidence.check(directory, case, case, runtime, [phase])
 
             self.assertEqual(check()["visual"], "review_required")
+            # The launch encoder waited 6.42 seconds. The impact completed first.
+            phase["end_usec"] = 6_500_000
+            first, second = data["photos"]
+            first["capture"].update(worker_start_usec=6_420_110)
+            second["capture"].update(start_usec=2_300_000, ready_usec=2_300_010, worker_start_usec=2_300_020)
+            second.update(due_s=3.35)
+            self.assertEqual(check()["visual"], "review_required")
+            first["capture"].update(worker_start_usec=6_499_990)
+            with self.assertRaises(ValueError):
+                check()
+            first["capture"].update(worker_start_usec=6_420_110)
+            for due in (3.1, 3.6):
+                second.update(due_s=due)
+                with self.assertRaises(ValueError):
+                    check()
+            second.update(due_s=3.35)
+            data["photo_error"] = dict(problem="readback unfinished")
+            with self.assertRaises(ValueError):
+                check()
+            del data["photo_error"]
             for bad in (dict(slot=1), dict(frame=0)):
                 data["photos"][1].update(bad)
                 with self.assertRaises(ValueError):

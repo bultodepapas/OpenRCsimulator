@@ -48,7 +48,9 @@ def submit(preset: str, options: dict, source: Path, *, retain_session: bool = F
         # can be lost, so retries cannot silently create another session.
         os.environ["OPENRC_TESTQUEUE_SUBMISSION"] = str(receipt)
     try:
-        accepted = rpc("submit", **request)
+        # The authority re-hashes a full snapshot before accepting it. On DEVIL
+        # that takes several minutes. Only extend the wait for the RPC reply.
+        accepted = rpc("submit", timeout=600, **request) if scopes else rpc("submit", **request)
     except (OSError, ValueError, RuntimeError) as error:
         raise RuntimeError(f"submission is unresolved ({error}); recovery receipt: {receipt}") from error
     if retain_session:

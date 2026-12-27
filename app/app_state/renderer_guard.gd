@@ -58,8 +58,13 @@ static func decide(facts: Dictionary, state: Dictionary) -> Dictionary:
 
 
 static func build_identity() -> String:
-	var info: Dictionary = BuildInfo.current()
-	return "%s|%s|%s" % [info.get("version", ""), info.get("commit", ""), info.get("godot", "")]
+	return _identity(BuildInfo.current(), OS.has_feature(BuildInfo.RT_VARIANT))
+
+
+## VQ-RT-X1: preserve existing recovery and self-test keys for the ordinary export.
+static func _identity(info: Dictionary, experimental: bool) -> String:
+	var base := "%s|%s|%s" % [info.get("version", ""), info.get("commit", ""), info.get("godot", "")]
+	return base + "|" + BuildInfo.RT_VARIANT if experimental else base
 
 
 static func facts() -> Dictionary:

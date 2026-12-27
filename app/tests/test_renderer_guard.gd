@@ -32,6 +32,15 @@ func run() -> void:
 
 
 func _test_decisions() -> void:
+	var info := {version = "0.1.10", commit = "abc", godot = "4.8"}
+	var ordinary := RendererGuard._identity(info, false)
+	var experimental := RendererGuard._identity(info, true)
+	check("ordinary recovery keys are unchanged", ordinary == "0.1.10|abc|4.8")
+	var high := _facts({method = "forward_plus", standard_method = "forward_plus", build = experimental})
+	var interrupted: Dictionary = RendererGuard.decide(high, {}).state
+	check("only the matching experimental build recovers from an interrupted High launch",
+		experimental == ordinary + "|openrc_rt_experimental" and RendererGuard.decide(high, interrupted).action == "fallback"
+		and RendererGuard.decide(high.merged({build = ordinary}, true), interrupted).action == "guard")
 	var pending_old := {pending = {method = "mobile", build = "old"}}
 	for case: Dictionary in [
 			{name = "Compatibility is never guarded", facts = {method = "gl_compatibility", standard_method = "gl_compatibility"}},

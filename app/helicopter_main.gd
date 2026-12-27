@@ -11,6 +11,8 @@ const SurfaceWash = preload("res://render/rotor/surface_wash.gd")
 const RotorVisual = preload("res://render/rotor/heli_rotor_visual.gd")
 const NightLights = preload("res://render/rotor/heli_night_lights.gd")
 const CrashPresentation = preload("res://render/rotor/heli_crash_presentation.gd")
+const RotorIncident = preload("res://economy/rotor_incident.gd")
+const AccidentReport = preload("res://ui/accident_report.gd")
 const Electronics = preload("res://physics/rotorcraft/electronics.gd")
 const MainRotor = preload("res://physics/rotorcraft/main_rotor.gd")
 const Math3D = preload("res://physics/math3d.gd")
@@ -86,6 +88,15 @@ var _airplane: Dictionary={}
 var _rotors: Node3D
 var _night_kit: Node3D
 var _crash_presentation: Node3D
+var crash_effects_enabled := true
+var accident_reports_enabled := true
+var accident_archive_path := RotorIncident.DEFAULT_ARCHIVE
+var _accident_report: AccidentReport
+var _last_accident: Dictionary={}
+var _accident_presented := false
+var _archive_task := -1
+var _archive_job: Dictionary={}
+var _archive_saved := true
 var _aftermath_paused: bool=false
 var _lighting_snapshot: Dictionary={}
 var _environment: Environment
@@ -234,21 +245,25 @@ func _prepare_flight() -> void:
   Builder.align_main_rotor_radius(_airplane,session.aircraft.context.main_model.rotor_radius_m)
   Builder.align_tail_rotor_radius(_airplane,session.aircraft.context.tail_model.tail_rotor_radius_m)
  elif not _build_creator_visual(): return
- _crash_presentation=CrashPresentation.new()
- _crash_presentation.name="HelicopterCrashPresentation"
- add_child(_crash_presentation)
- if not _crash_presentation.configure(_airplane,session.aircraft.context):
-  _refuse("Helicopter crash presentation could not prepare the source model."); return
- _crash_presentation.set_collision_world(obstacles.world)
- # SA-20: the wreck planes follow the celestial strength the vehicle cue uses (snapshot, or {} for flowing time).
- _crash_presentation.wreck.shadow_strength_provider=func() -> float: return World.Atmosphere.shadow_strength(_lighting_snapshot)
+ if crash_effects_enabled and str(args.get("crash-effects","on"))!="off":
+  _crash_presentation=CrashPresentation.new()
+  _crash_presentation.name="HelicopterCrashPresentation"
+  add_child(_crash_presentation)
+  if not _crash_presentation.configure(_airplane,session.aircraft.context):
+   _refuse("Helicopter crash presentation could not prepare the source model."); return
+  _crash_presentation.set_collision_world(obstacles.world)
+  # SA-20: the wreck planes follow the celestial strength the vehicle cue uses (snapshot, or {} for flowing time).
+  _crash_presentation.wreck.shadow_strength_provider=func() -> float: return World.Atmosphere.shadow_strength(_lighting_snapshot)
  # The HX-700 rotor adapter and night kit are authored on that mesh; a donor-flown model keeps its own parts.
  if creator_visual.is_empty():
   _rotors=RotorVisual.attach(_airplane,self)
   Magnifier.tag(_rotors) # CAM-18: rotor discs belong in the magnifier too
   _night_kit=NightLights.attach(_airplane)
   _night_kit.set_mode(str(args.get("heli-lights","auto")))
-  _crash_presentation.set_night_kit(_night_kit)
+  if _crash_presentation!=null: _crash_presentation.set_night_kit(_night_kit)
+ if accident_reports_enabled and str(args.get("accident-report","on"))!="off" and creator_visual.is_empty() \
+  and workshop_trial.is_empty() and not args.has("scripted") and not args.has("trace") and not args.has("capture") and not args.has("replay"):
+  _prepare_accident_report()
  if not args.has("trace"): _start_ray_tracing(args)
  _build_hud()
  _lens_args=args
@@ -348,6 +363,7 @@ func _camera_clearance(from: Vector3,to: Vector3) -> float:
  return CameraCollision.free_fraction(_camera_obstacles,from,to)
 
 func _exit_tree() -> void:
+ _finish_archive()
  _ray_tracing.retire() # VQ-RT-F4: a clean exit also closes the crash latch
  CameraRig.hold_cursor(false) # never leave the menus with a held cursor (CAM-29)
 
@@ -372,9 +388,57 @@ func apply_camera_preferences(config: Dictionary) -> void:
 func _process(dt: float) -> void:
  CameraRig.release_cursor_if_up()
  if not _capture: _present(minf(dt,.1))
+ if _accident_report!=null:
+  _accident_report.suspend(not session.holds.is_empty())
+  if not _accident_presented and not session.crash.is_empty(): _show_accident()
  if _lens!=null and session!=null:
   if not _lens_crash_seen and not session.crash.is_empty(): _lens_crash()
   _lens.advance(dt,session.sim.time(),_aftermath_paused or not session.holds.is_empty())
+
+
+func _prepare_accident_report() -> void:
+ _accident_report=AccidentReport.new()
+ add_child(_accident_report)
+ _accident_report.restart_requested.connect(_request_restart)
+ _accident_report.options_requested.connect(func() -> void: pause_requested.emit())
+ _accident_report.archive_retry_requested.connect(_retry_archive)
+ _last_accident=RotorIncident.load_last(accident_archive_path)
+ if not _last_accident.is_empty(): _accident_report.show_archived(_last_accident)
+ elif FileAccess.file_exists(accident_archive_path): _accident_report.show_archive_unavailable()
+
+
+## The accepted terminal event is the only input. The wreck can be disabled.
+func _show_accident() -> void:
+ _accident_presented=true
+ _accident_report.clear_report()
+ var report:=RotorIncident.assess(aircraft_id,str(session.aircraft.input_identity.sha256),session.crash)
+ if report.is_empty(): return
+ _last_accident=report
+ _accident_report.show_assessment(report,true,true)
+ # No file I/O in the impact frame. Join this single write on reset or exit.
+ _archive_job={report=report.duplicate(true),path=accident_archive_path,saved=false}
+ _archive_task=WorkerThreadPool.add_task(Callable(get_script(),"_store_accident").bind(_archive_job),false,"helicopter accident archive")
+
+
+static func _store_accident(job: Dictionary) -> void:
+ job.saved=RotorIncident.store(job.report,job.path)==OK
+
+
+func _finish_archive() -> void:
+ if _archive_task<0: return
+ WorkerThreadPool.wait_for_task_completion(_archive_task)
+ _archive_task=-1
+ _archive_saved=_archive_job.get("saved",false)
+ _archive_job={}
+
+
+func _retry_archive() -> void:
+ _archive_saved=RotorIncident.store(_last_accident,accident_archive_path)==OK
+ if _archive_saved: _accident_report.mark_archive_saved()
+
+
+func accident_menu_active() -> bool:
+ return _accident_report!=null and _accident_report.wants_controller_menu() and session.holds.is_empty()
 
 
 ## LENS-01: the helicopter session reports a crash as a reason and a point; the lens asks the installed obstacle
@@ -391,7 +455,7 @@ func _start_lens() -> void:
  add_child(_lens)
  var pilot: Dictionary=field.pilot
  var ok: bool=_lens.configure({"settings":resolved,"camera":_camera,"session":session,
-  "view_provider":func() -> String: return str(_rig.view) if _rig!=null else "pilot",
+  "view_provider":func() -> String: return _rig.shown_view() if _rig!=null else "pilot",
   "field":field,"hull":PackedFloat64Array([0.0,0.0,0.0]),
   "station":PackedFloat64Array([float(pilot.north),float(pilot.east),float(pilot.down)]),
   "eye_height":float(pilot.get("eye_height",1.7)),"mass_kg":float(session.sim.mass),"seed":hash(landscape_id)})
@@ -433,6 +497,7 @@ func _present(dt: float, requested_fraction: float=-1.0) -> void:
  _airplane.root.transform=Frames.root_transform(body,pos,_airplane.cg_model_m)
  if _fireworks!=null:
   if session.crash.is_empty():
+   _fireworks.rack_state=s
    ControllerActions.poll_toy_switches(session.radio,_toy_switch_on,controller_action)
    _fireworks.present(session.sim.time(),_fireworks.ground,_camera_obstacles,session.sim.paused,_firework_ceiling)
   else:
@@ -466,7 +531,7 @@ func _present(dt: float, requested_fraction: float=-1.0) -> void:
   _camera_clearance)
  if _magnifier!=null:
   _magnifier.mode=_rig.magnifier
-  _magnifier.update(_camera,pos,1.55,_airplane.root,_rig.view=="pilot" and not wreck_active)
+  _magnifier.update(_camera,pos,1.55,_airplane.root,_rig.shown_view()=="pilot" and not wreck_active)
   _ray_tracing.hold_for_magnifier(_magnifier.shown) # VQ-RT-S3: the inset has no composite
  var wind_world := Frames.ned_to_render(wind)
  var wash := Vector4.ZERO
@@ -501,8 +566,9 @@ func _update_hud(s: PackedFloat64Array,wreck_active: bool) -> void:
  text+=tr("TRAINER") if session.trainer_enabled else tr("DIRECT CYCLIC")
  if _fireworks!=null and session.sim.time()>=_note_until: _note=""
  text+="\n"+(tr(session.pause_reason) if not session.pause_reason.is_empty() else _note)
- if wreck_active:
-  text+="\n"+str(session.crash.component).replace("_"," ")+" · %.1f m/s · "%float(session.crash.normal_speed_mps)+tr("P: pause/resume wreck · R: restart")
+ if not session.crash.is_empty():
+  text+="\n"+str(session.crash.component).replace("_"," ")+" · %.1f m/s · "%float(session.crash.normal_speed_mps)
+  text+=tr("P: pause/resume wreck · R: restart") if wreck_active else "R · "+tr("Restart flight")
  elif session.power_phase()=="DISARMED":
   text+="\n"+tr("Center cyclic/yaw and set zero pitch before arming; release hold and wait for governed RPM.")
  # Cold start/coast are expected lifecycle states; their low-RPM model label is
@@ -535,6 +601,11 @@ func _bind_stock_fpv_mount() -> void:
 
 
 func _on_session_resetting() -> void:
+ if _accident_report!=null:
+  _finish_archive()
+  _accident_presented=false
+  _accident_report.clear_report()
+  if not _last_accident.is_empty(): _accident_report.show_archived(_last_accident,_archive_saved)
  if _fireworks!=null:
   _fireworks.reset()
   _toy_switch_on.clear()
@@ -691,8 +762,7 @@ func _release_firework(rocket: bool) -> void:
  var s: PackedFloat64Array=session.sim.state
  var t: float=session.sim.time()
  var height: float=-s[2]-_fireworks.ground(s[1],-s[0],t)
- var velocity: Vector3=Frames.quat_to_render(s.slice(6,10))*Frames.ned_to_render(s.slice(3,6))
- _note=_fireworks.try_release(self,rocket,t,velocity,height)
+ _note=_fireworks.release_from_rack(self,rocket,t,height,s,Frames.ned_to_render(session.wind_at(t)))
  _note_until=t+1.6
 
 func _notification(what: int) -> void:
@@ -716,7 +786,7 @@ func _current_controller_help() -> String:
 
 ## Show the saved bindings, including raw radio channels, instead of keyboard-only instructions.
 func controller_controls_text() -> String:
- return controller_help(session.radio.profile, {"name": session.radio.device_name},controller_capabilities())
+ return controller_help(session.radio.profile, session.radio.prompt_info,controller_capabilities())
 
 static func controller_help(profile: Dictionary, info: Dictionary, capabilities: Dictionary=ControllerActions.HELICOPTER_CAPABILITIES) -> String:
  var bindings: Dictionary=ControllerActions.effective_bindings(profile,capabilities)
@@ -734,6 +804,7 @@ static func controller_help(profile: Dictionary, info: Dictionary, capabilities:
 
 func controller_action(action: String) -> bool:
  if session==null: return false
+ if _accident_report!=null and _accident_report.controller_action(action): return true
  match action:
   "toy_bomb","toy_rocket":
    if not controller_capabilities().get(action,false): return false
@@ -772,7 +843,7 @@ func _unhandled_input(event: InputEvent) -> void:
   _rig.zoom(notches if event.button_index==MOUSE_BUTTON_WHEEL_UP else -notches)
   get_viewport().set_input_as_handled()
  elif event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_RIGHT:
-  CameraRig.hold_cursor(event.pressed and _rig.view=="orbit") # CAM-29, as on the airplane route
+  CameraRig.hold_cursor(event.pressed and _rig.shown_view()=="orbit") # CAM-29, as on the airplane route
  elif event is InputEventMouseMotion and event.button_mask&MOUSE_BUTTON_MASK_RIGHT:
   _rig.drag(event.relative)
   get_viewport().set_input_as_handled()
@@ -796,6 +867,11 @@ func _unhandled_input(event: InputEvent) -> void:
    KEY_3: _rig.set_view("fpv")
    KEY_4: _rig.set_view("flyby")
    KEY_5: _rig.set_view("orbit")
+   KEY_6:
+    if _fireworks!=null and event.get_modifiers_mask()==0 and _focused and not session.sim.paused \
+     and session.holds.is_empty() and session.calibration==null and session.crash.is_empty() \
+     and session.sim.fault_reason.is_empty() and _rig.toggle_firework(_fireworks,session.sim.time):
+     get_viewport().set_input_as_handled()
    KEY_EQUAL: _rig.zoom(1)
    KEY_MINUS: _rig.zoom(-1)
    KEY_BACKSPACE: _rig.reset_view()

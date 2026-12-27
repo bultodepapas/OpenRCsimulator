@@ -70,6 +70,18 @@ func pose_candidates(root: Node3D) -> Array[Dictionary]:
 	return _candidate_entries(root, _bvh_by_mesh, self)
 
 
+## Read-only skin query for the wreck twin, expressed in the model frame.
+## A section split on the twin needs its own temporary query during preparation.
+func prepared_panel(panel: MeshInstance3D, pose: Transform3D) -> Dictionary:
+	var bvh := _bvh_by_mesh.get(panel.mesh) as TriangleMesh
+	if bvh == null and panel.has_meta(&"crash_section"):
+		bvh = _build_bvh(panel, panel.mesh)
+	if bvh == null:
+		return {}
+	return {node = panel, bvh = bvh, transform = pose, inverse = pose.affine_inverse(),
+		basis = pose.basis, local_aabb = panel.get_aabb()}
+
+
 ## Marks the airframe under `root` where a contact touched at world `point`, sliding with world `velocity`, with
 ## `strength` 0..1 on `surface`. Returns the scuff, or null when no airframe surface lies over the contact.
 func add(root: Node3D, point: Vector3, velocity: Vector3, strength: float, surface: String) -> MeshInstance3D:

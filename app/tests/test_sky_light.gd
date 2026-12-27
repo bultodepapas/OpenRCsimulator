@@ -19,6 +19,15 @@ func _initialize() -> void:
 	SkyLight.enabled = false
 	var before := _values(45.0)
 	SkyLight.enabled = true
+	_check("RT directional fill is opt-in on Forward+",
+		SkyLight._directional(true, true, "forward_plus", true)
+		and not SkyLight._directional(true, true, "forward_plus", false)
+		and not SkyLight._directional(true, true, "mobile", true)
+		and not SkyLight._directional(false, true, "gl_compatibility", true))
+	_check("ordinary renderers keep their existing fill",
+		SkyLight._directional(true, false, "forward_plus", false)
+		and SkyLight._directional(true, false, "mobile", false)
+		and not SkyLight._directional(false, false, "gl_compatibility", true))
 	_closed_forms()
 	_balance()
 	_cards()

@@ -105,10 +105,19 @@ func _test_persistence() -> void:
 	clean_store()
 	var profile := Profile.defaults()
 	profile.actions["rates_toggle"] = {"type": "button", "button": 25}
+	profile.roll["rate_expo"] = {"normal": 0.1, "sport": 0.35, "full": 0.6}
+	var broken := profile.duplicate(true)
+	broken.roll.rate_expo.full = 1.01
+	check("reject invalid rate expo", not Profile.validate(broken).ok)
+	broken = profile.duplicate(true)
+	broken.throttle["rate_expo"] = {"sport": 0.2}
+	check("reject rate-specific throttle expo", not Profile.validate(broken).ok)
 	var store := Store.new(STORE_PATH, STORE_PATH + ".legacy")
 	var saved := store.save_profile(profile)
 	check("rate remap saves through the controller store", saved.ok, str(saved.get("error", "")))
 	var loaded := Store.new(STORE_PATH, STORE_PATH + ".legacy").load_all()
+	check("per-level expo survives a new store instance", loaded.ok and loaded.profiles.size() == 1
+		and loaded.profiles[0].roll.rate_expo == profile.roll.rate_expo)
 	check("rate remap survives a new store instance", loaded.ok and loaded.profiles.size() == 1 and Actions.effective_bindings(loaded.profiles[0]).rates_toggle.button == 25)
 	profile.actions["rates_toggle"] = {"type": "unbound"}
 	saved = store.save_profile(profile)
@@ -144,12 +153,15 @@ func _test_routing_and_shaping() -> void:
 	shell._input(button(JOY_BUTTON_LEFT_STICK, true, 8))
 	check("foreign controller cannot change rates", session.rate_profile == "sport")
 	shell._input(button(JOY_BUTTON_LEFT_STICK))
-	check("shell L3 reaches real Main and selects Normal", session.rate_profile == "normal" and flight._note == flight.tr("Rates: normal"))
+	check("L3 advances Medium to High", session.rate_profile == "full" and flight._note == flight.tr("D/R · High"))
 	shell._input(button(JOY_BUTTON_LEFT_STICK))
-	check("held L3 cannot toggle repeatedly", session.rate_profile == "normal")
+	check("held L3 cannot cycle repeatedly", session.rate_profile == "full")
 	shell._input(button(JOY_BUTTON_LEFT_STICK, false))
 	shell._input(button(JOY_BUTTON_LEFT_STICK))
-	check("release and repress restores Sport", session.rate_profile == "sport")
+	check("High wraps to Low", session.rate_profile == "normal" and flight._note == flight.tr("D/R · Low"))
+	shell._input(button(JOY_BUTTON_LEFT_STICK, false))
+	shell._input(button(JOY_BUTTON_LEFT_STICK))
+	check("Low returns to Medium", session.rate_profile == "sport" and flight._note == flight.tr("D/R · Medium"))
 	check("rate action does not directly mutate body or actuators", session.sim.state == state_before and session.sim.aux == aux_before)
 	shell._input(button(JOY_BUTTON_LEFT_STICK, false))
 	var menu := Screen.new()
@@ -162,7 +174,7 @@ func _test_routing_and_shaping() -> void:
 	check("held menu L3 cannot become a flight toggle", session.rate_profile == "sport")
 	shell._input(button(JOY_BUTTON_LEFT_STICK, false))
 	shell._input(button(JOY_BUTTON_LEFT_STICK))
-	check("new L3 press works after the menu transition", session.rate_profile == "normal")
+	check("new L3 press works after the menu transition", session.rate_profile == "full")
 	shell._input(button(JOY_BUTTON_LEFT_STICK, false))
 
 	service.profile = Profile.defaults("joystick", "radio_custom")
@@ -174,27 +186,27 @@ func _test_routing_and_shaping() -> void:
 	check("joystick has no inferred L3 toggle in the real router", session.rate_profile == "sport")
 	shell._input(button(25, false)) # a new binding must first be observed OFF
 	shell._input(button(25))
-	check("explicit joystick button switches to Normal", session.rate_profile == "normal")
+	check("explicit joystick button switches to Full", session.rate_profile == "full")
 	shell._input(button(25, false))
 	service.profile.actions.rates_toggle = {type = "axis", axis = 9, sign = 1, threshold = 0.65}
 	shell._clear_controller_actions()
 	shell._input(motion(0.0))
 	for value in [0.66, 0.64, 0.66]:
 		shell._input(motion(value))
-	check("axis activation and jitter create one rate switch", session.rate_profile == "sport")
+	check("axis activation and jitter create one rate switch", session.rate_profile == "normal")
 	shell._input(motion(0.4))
-	check("axis release does not toggle rates", session.rate_profile == "sport")
+	check("axis release does not toggle rates", session.rate_profile == "normal")
 	shell._input(motion(0.7))
-	check("axis crossing rearms after returning toward OFF", session.rate_profile == "normal")
+	check("axis crossing rearms after returning toward OFF", session.rate_profile == "sport")
 	shell._input(motion(-0.8))
-	check("opposite axis direction does not toggle", session.rate_profile == "normal")
+	check("opposite axis direction does not toggle", session.rate_profile == "sport")
 	# The flight joystick owns this switch even when another gamepad navigates menus.
 	shell._input(motion(0.0))
 	service.registry.select_device("ui", 8)
 	var axis_menu := Screen.new()
 	check("separate menu controller enters a real pause screen", shell.screens.push("pause", axis_menu, null, false))
 	shell._input(motion(0.7))
-	check("activating a flight rate axis inside a menu does not change rates", session.rate_profile == "normal")
+	check("activating a flight rate axis inside a menu does not change rates", session.rate_profile == "sport")
 	# Opening controller setup clears ordinary actions while retaining rate-switch evidence.
 	shell._clear_controller_actions(false)
 	var nested_menu := Screen.new()
@@ -204,10 +216,10 @@ func _test_routing_and_shaping() -> void:
 	shell.screens.pop(false, false)
 	axis_menu.free()
 	shell._input(motion(0.71))
-	check("axis held through nested menu close cannot queue a rate switch", session.rate_profile == "normal")
+	check("axis held through nested menu close cannot queue a rate switch", session.rate_profile == "sport")
 	shell._input(motion(0.4))
 	shell._input(motion(0.7))
-	check("menu-held rate axis works after OFF then ON", session.rate_profile == "sport")
+	check("menu-held rate axis works after OFF then ON", session.rate_profile == "full")
 	shell._input(motion(0.0))
 	service.registry.select_device("ui", 7)
 
@@ -218,13 +230,13 @@ func _test_routing_and_shaping() -> void:
 	session.rate_profile = "sport"
 	shell._input(motion(0.0))
 	shell._input(motion(0.8))
-	check("positive axis direction selects Normal before shared-axis restart", session.rate_profile == "normal")
+	check("positive axis direction selects Full before shared-axis restart", session.rate_profile == "full")
 	shell._input(motion(-0.8))
-	check("direct negative transition restarts without toggling rates", shell.restarts == 1 and session.rate_profile == "normal")
+	check("direct negative transition restarts without toggling rates", shell.restarts == 1 and session.rate_profile == "full")
 	shell._input(motion(0.8))
-	check("restart direction releases the rate latch without a centre sample", session.rate_profile == "sport")
+	check("restart direction releases the rate latch without a centre sample", session.rate_profile == "normal")
 	shell._input(motion(-0.8))
-	check("rate direction also releases the restart latch", shell.restarts == 2 and session.rate_profile == "sport")
+	check("rate direction also releases the restart latch", shell.restarts == 2 and session.rate_profile == "normal")
 	shell._input(motion(0.0))
 	service.profile.actions.erase("restart_flight")
 	service.profile.actions["throttle_cut"] = {"type": "axis", "axis": 9, "sign": -1, "threshold": 0.65}
@@ -235,11 +247,11 @@ func _test_routing_and_shaping() -> void:
 	shell._input(motion(-0.8))
 	check("negative axis direction holds throttle cut without changing rates", session.controller_cut_held and session.rate_profile == "sport")
 	shell._input(motion(0.8))
-	check("rate selection releases an opposite-direction throttle cut", not session.controller_cut_held and session.rate_profile == "normal")
+	check("rate selection releases an opposite-direction throttle cut", not session.controller_cut_held and session.rate_profile == "full")
 	shell._input(motion(-0.8))
-	check("throttle cut can rearm directly from the rate direction", session.controller_cut_held and session.rate_profile == "normal")
+	check("throttle cut can rearm directly from the rate direction", session.controller_cut_held and session.rate_profile == "full")
 	shell._input(motion(0.8))
-	check("second rate selection releases throttle cut and restores Sport", not session.controller_cut_held and session.rate_profile == "sport")
+	check("second rate selection releases throttle cut and selects Normal", not session.controller_cut_held and session.rate_profile == "normal")
 	shell._input(motion(0.0))
 	service.profile.actions.erase("throttle_cut")
 	session.rate_profile = "normal"
@@ -266,16 +278,38 @@ func _test_routing_and_shaping() -> void:
 	session.radio.on_motion(7, int(pad.roll.axis), 0.5)
 	session.commands.roll = session.radio._stick("roll")
 	check("gamepad supplies its own conditioned half stick", near(session.commands.roll, 0.35))
-	check("Sport never applies aircraft expo a second time to gamepad", near(session.flown_commands().roll, 0.45))
+	check("Medium is halfway to full after a single expo", near(session.flown_commands().roll, 0.35 * (1.0 + float(rates.aileron)) * 0.5 + 0.1))
 	flight.controller_action("rates_toggle")
-	check("gamepad Normal scales conditioned travel without second expo", session.rate_profile == "normal" and near(session.flown_commands().roll, 0.35 * float(rates.aileron) + 0.1))
-	session.rate_profile = "full"
+	check("High keeps pad conditioning and adds trim", session.rate_profile == "full" and near(session.flown_commands().roll, 0.45))
 	check("Full still advertises a usable low-rate switch", flight.controller_capabilities().rates)
 	flight.controller_action("rates_toggle")
-	check("Full switches down to Normal", session.rate_profile == "normal")
+	check("Low scales conditioned travel without second expo", session.rate_profile == "normal" and near(session.flown_commands().roll, 0.35 * float(rates.aileron) + 0.1))
 	flight.controller_action("rates_toggle")
-	check("Normal restores selected Full high position", session.rate_profile == "full")
-
+	check("Low advances to Medium", session.rate_profile == "sport")
+	for axis: String in ["roll", "pitch", "yaw"]:
+		pad[axis].deadzone = 0.0
+		pad[axis]["rate_expo"] = {"normal": 0.1, "sport": 0.4, "full": 0.6}
+	pad.pitch.rate_expo.sport = 0.2
+	pad.yaw.rate_expo.sport = 0.0
+	session.radio.connect_device(7, {known = true, name = "Synthetic Xbox"}, pad)
+	session.radio.armed = true
+	session.radio.set_rate_throttle_for_start(0.63)
+	session.trims = {roll = 0.0, pitch = 0.0, yaw = 0.0}
+	for level: String in ["normal", "sport", "full"]:
+		session.select_rate_profile(level)
+		for raw in [-1.0, -0.5, 0.0, 0.5, 1.0]:
+			for axis: String in ["roll", "pitch", "yaw"]:
+				session.radio.on_motion(7, pad[axis].axis, raw)
+			session.commands = session._controller_sticks()
+			var out: Dictionary = session.flown_commands()
+			check(level + " throttle unchanged", near(out.throttle, 0.63))
+			for axis: String in ["roll", "pitch", "yaw"]:
+				var low: float = rates[{"roll": "aileron", "pitch": "elevator", "yaw": "rudder"}[axis]]
+				var travel: float = {"normal": low, "sport": (1.0 + low) / 2.0, "full": 1.0}[level]
+				var expo: float = pad[axis].rate_expo[level]
+				check(level + " single expo on " + axis, near(out[axis], travel * raw * (1.0 - expo + expo * raw * raw)), str(out))
+	session.trims = {roll = 0.1, pitch = -0.07, yaw = 0.03}
+	session.commands.roll = 0.35
 	session.rate_profile = "sport"
 	session.radio.connect_device(7, {known = false, name = "Synthetic transmitter"}, Profile.defaults("radio", "radio_custom"))
 	var radio_commands: Dictionary = session.flown_commands()

@@ -229,7 +229,10 @@ func _release_kinds_for(class_level: int, hint: String) -> Array:
 			return ["rudder"] if _has_prepared_kind("rudder") else []
 		if h.contains("skid") or h.contains("gear"):
 			return ["gear"] if _has_prepared_kind("gear") else []
-		if h.contains("tail_boom") or h.contains("tail_fin"):
+		if h.contains("tail_fin"):
+			# The fin is a separate panel. Its failure alone cannot pull off the tail drive.
+			return ["vertical_tail"] if _has_prepared_kind("vertical_tail") else []
+		if h.contains("tail_boom"):
 			return ["tail_boom"] if _has_prepared_kind("tail_boom") else []
 		if h.contains("carenado") or h.contains("canopy"):
 			return ["canopy"] if _has_prepared_kind("canopy") else []
@@ -328,13 +331,19 @@ func _update_contact_shadow(index: int) -> void:
 	var shadow := _shadows[index]
 	if not ShadowRouteSettings.projected_enabled() or not body.visible:
 		shadow.visible = false
+		_invalidate_shadow_cache(index)
+		return
+	# The blade and boom collision boxes can be offset from the body origin.
+	var box := _shape_nodes[index].global_transform
+	var shape := _shape_nodes[index].shape as BoxShape3D
+	if _shadow_cache_valid[index] != 0 and _shadow_cache_transforms[index] == box \
+		and _shadow_cache_shape_sizes[index] == shape.size:
 		return
 	var normal := _ground_normal.normalized()
-	var shape := _shape_nodes[index].shape as BoxShape3D
 	var half := shape.size * 0.5
 	var body_basis := body.global_transform.basis
 	var support := absf(body_basis.x.dot(normal)) * half.x + absf(body_basis.y.dot(normal)) * half.y + absf(body_basis.z.dot(normal)) * half.z
-	var box_center := _shape_nodes[index].global_position
+	var box_center := box.origin
 	var height := maxf((box_center - _ground_point).dot(normal) - support, 0.0)
 	var fade := clampf(1.0 - height / SHADOW_FADE_HEIGHT_M, 0.0, 1.0)
 	var shrink := lerpf(1.0, 0.35, clampf(height / SHADOW_FADE_HEIGHT_M, 0.0, 1.0))
@@ -354,6 +363,9 @@ func _update_contact_shadow(index: int) -> void:
 		maxf(width * 2.0 + 0.35, 0.65) * shrink, 1.0,
 		maxf(depth * 2.0 + 0.35, 0.65) * shrink))
 	shadow.global_transform = Transform3D(shadow_basis, projected + normal * 0.012)
+	_shadow_cache_transforms[index] = box
+	_shadow_cache_shape_sizes[index] = shape.size
+	_shadow_cache_valid[index] = 1
 	_apply_shadow_alpha(index, alpha) # SA-20: celestial strength and native handoff, as for the fixed-wing wreck
 
 
@@ -390,12 +402,17 @@ func _set_ground_reference(_pose: Transform3D, _severity: Dictionary) -> void:
 	pass
 
 
+func _ground_normal_world() -> Vector3:
+	return _ground_normal
+
+
 func _set_local_ground_plane(point: Vector3, normal: Vector3) -> void:
 	if _ground == null:
 		return
 	var safe_normal := normal.normalized()
 	if safe_normal.length_squared() < 0.5:
 		safe_normal = Vector3.UP
+	_invalidate_all_shadow_cache()
 	_ground_point = point
 	_ground_normal = safe_normal
 	_ground.global_transform = Transform3D.IDENTITY

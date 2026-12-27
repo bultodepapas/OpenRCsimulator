@@ -4,7 +4,7 @@
 @tool
 extends EditorExportPlugin
 
-const FORMAT := "openrc-build v1"
+const BuildInfo := preload("res://app_state/build_info.gd")
 const TelemetryRelease := preload("res://telemetry/telemetry_release.gd")
 
 
@@ -18,18 +18,20 @@ func _export_begin(_features: PackedStringArray, is_debug: bool, _path: String, 
 		describe = "export-manual"
 		push_warning("build_info: OPENRC_BUILD_* not set (export by hand?): the build says \"export-manual\"")
 	var info := {
-		format = FORMAT,
+		format = BuildInfo.FORMAT,
 		describe = describe,
 		commit = OS.get_environment("OPENRC_BUILD_COMMIT"),
 		dirty = OS.get_environment("OPENRC_BUILD_DIRTY") == "1",
 		commit_date = OS.get_environment("OPENRC_BUILD_DATE"),
 	}
-	add_file("res://build_info.json", (JSON.stringify(info, "  ") + "\n").to_utf8_buffer(), false)
+	if _features.has(BuildInfo.RT_VARIANT):
+		info.variant = BuildInfo.RT_VARIANT
+	add_file(BuildInfo.PATH, (JSON.stringify(info, "  ") + "\n").to_utf8_buffer(), false)
 	var club := OS.get_environment("OPENRC_CLUB_DIRECTORY")
 	if not is_debug and not club.is_empty():
 		_add_club(_features, club)
 	# An editor export must not pick up an operator's environment by accident.
-	if not is_debug and not info.dirty and OS.get_environment("GITHUB_ACTIONS") == "true" \
+	if not _features.has(BuildInfo.RT_VARIANT) and not is_debug and not info.dirty and OS.get_environment("GITHUB_ACTIONS") == "true" \
 			and OS.get_environment("OPENRC_TELEMETRY_RELEASE_TAG") == describe:
 		_add_telemetry_release()
 

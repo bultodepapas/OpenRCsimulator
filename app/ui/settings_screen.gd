@@ -46,6 +46,7 @@ const PROJECTED_SHADOW_LIMITATION := "Projected shadows are ground cues only: ai
 ## VQ-RT-F4: the experimental ray-traced aircraft shadow (docs/plans/optional-ray-tracing.md §4.6).
 const RayTracingSettings := preload("res://render/ray_tracing/settings.gd")
 const PROFILE_CONFLICT := "Settings changed in another session. Restart the simulator and reapply your changes."
+const RayTracingSession := preload("res://render/ray_tracing/flight_session.gd")
 const RayTracingAdmission := preload("res://render/ray_tracing/admission.gd")
 const RAY_TRACING_TOOLTIP := "Experimental. Aircraft shadows traces the aircraft's sun shadow on graphics cards that support ray tracing. Full also traces the field, vegetation, night lights, ambient shading and reflections; it needs the ray-tracing build, and otherwise traces only the aircraft shadow. Automatic graphics never turns it on. Changes apply at the next flight."
 const RAY_TRACING_QUALITY_TOOLTIP := "Higher quality traces more rays for smoother shadow edges and uses more GPU time."
@@ -164,6 +165,7 @@ var _shadow_info: Label
 var _ray_tracing_picker: OptionButton
 var _ray_tracing_quality_picker: OptionButton
 var _ray_tracing_info: Label
+var _ray_tracing_outcome := {}
 var _lighting_quality_picker: OptionButton
 var _lighting_vfx_toggle: CheckButton
 var _lighting_flashes_toggle: CheckButton
@@ -259,6 +261,11 @@ func _process(delta: float) -> void:
 		if _current_reconstruction_failure_key() != _reconstruction_failure_key:
 			_sync_reconstruction_controls()
 		_refresh_graphics_info()
+		# The controller can finish binding, fail or yield while this screen is open.
+		# Only a change in the cheap main-thread snapshot warrants rechecking admission.
+		if _ray_tracing_info != null and _ray_tracing_info.is_visible_in_tree() \
+				and _ray_tracing_outcome != RayTracingSession.menu_result():
+			_refresh_ray_tracing_info()
 	if _trial_deadline_msec <= 0:
 		return
 	var remaining_msec: int = _trial_deadline_msec - _trial_now_msec()
@@ -1422,19 +1429,32 @@ func _refresh_ray_tracing_info() -> void:
 	_select_metadata(_ray_tracing_quality_picker, request.ray_tracing_quality)
 	_ray_tracing_quality_picker.disabled = request.ray_tracing == "off"
 	var native := bool(ShadowSettings.resolve(_draft, RenderingServer.get_current_rendering_method(), false).effective.native)
-	var resolved := RayTracingAdmission.resolve(request, ray_tracing_activity, native, ray_tracing_flight_shell)
+	var resolved := RayTracingSession.preview(request, ray_tracing_activity, native, ray_tracing_flight_shell)
 	var receipt := RayTracingSettings.describe(resolved)
 	var lines := PackedStringArray([tr("Ray tracing: Requested %s → Expected %s") % [
-		_choice_caption("ray_tracing", receipt.requested_mode), _choice_caption("ray_tracing", receipt.effective_mode)]])
+		_choice_caption("ray_tracing", receipt.requested_mode), _choice_caption("ray_tracing", RayTracingAdmission.start_mode(resolved))]])
 	if request.ray_tracing != "off":
 		if not str(receipt.reason).is_empty():
 			lines.append(tr(RayTracingSettings.reason_text(str(receipt.reason))))
-		if not str(receipt.note).is_empty(): # e.g. Full on a build without the ray-tracing engine
+		if RayTracingAdmission.may_start(resolved) and not str(receipt.note).is_empty(): # e.g. Full on a build without the ray-tracing engine
 			lines.append(tr(RayTracingSettings.note_text(str(receipt.note))))
 		# Only where it would run: an untested card is labelled, a refused one already has its reason.
 		if not bool(receipt.tested_hardware) and RayTracingAdmission.may_start(resolved):
 			lines.append(tr(RAY_TRACING_UNTESTED))
+		if RayTracingAdmission.may_start(resolved) and resolved.memory.status == "unknown":
+			lines.append(tr(RayTracingSettings.reason_text("memory_unknown")))
 		lines.append(tr("Changes apply at the next flight."))
+	var outcome := RayTracingSession.menu_result()
+	_ray_tracing_outcome = outcome
+	if not outcome.is_empty():
+		var actual := tr("Unconfirmed") if outcome.reason == "unconfirmed" else _choice_caption("ray_tracing", outcome.mode)
+		if not outcome.quality.is_empty():
+			actual += " · " + (tr("Maximum (experimental)") if outcome.quality == "maximum" else
+				_choice_caption("ray_tracing_quality", outcome.quality))
+		var caption := tr("Ray tracing this flight: %s") if outcome.get("current", false) else tr("Ray tracing last flight: %s")
+		lines.append(caption % actual)
+		if outcome.reason not in ["", "unconfirmed", receipt.reason]:
+			lines.append(tr(RayTracingSettings.reason_text(outcome.reason)))
 	_ray_tracing_info.text = "\n".join(lines)
 
 

@@ -56,6 +56,9 @@ var failure_settings_button: Button
 var companions_button: Button
 var overlays_button: Button
 var radio_appearance_button: Button
+const RateEditor := preload("res://ui/controls/airplane_rates.gd")
+var rate_editor: RateEditor
+var rate_button: Button
 var rates_picker: OptionButton
 var active_alerts_button: Button
 var end_button: Button
@@ -227,6 +230,11 @@ func _init(can_end := true, trial_mode := false) -> void:
 	controls_button.pressed.connect(func() -> void: controls_requested.emit(controls_button))
 	Widgets.mark_row(controls_button, "open")
 	essentials_container.add_child(controls_button)
+	rate_button = _button("Dual rates and expo", "QuietButton", "EditRates")
+	rate_button.hide()
+	rate_button.pressed.connect(_edit_rates)
+	Widgets.mark_row(rate_button, "open")
+	essentials_container.add_child(rate_button)
 	more_button = _button("More options", "QuietButton", "MoreOptions")
 	more_button.toggle_mode = true
 	more_button.visible = false
@@ -530,7 +538,7 @@ func _input(event: InputEvent) -> void:
 	var key := event as InputEventKey
 	if key.physical_keycode != KEY_R or key.ctrl_pressed or key.alt_pressed or key.shift_pressed or key.meta_pressed:
 		return
-	if not _menu_active():
+	if not _menu_active() or rate_editor != null:
 		return
 	var focused := get_viewport().gui_get_focus_owner()
 	if focused is LineEdit or focused is TextEdit:
@@ -550,6 +558,9 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _on_back_requested() -> void:
+	if rate_editor != null:
+		_close_rates()
+		return
 	if _more_open and more_button.visible:
 		set_more_options_open(false)
 		more_button.grab_focus()
@@ -586,11 +597,41 @@ func _refresh_controller_status() -> void:
 	_refresh_controller_recovery()
 
 
+func _edit_rates() -> void:
+	if rate_editor != null or not _session.rate_profile_available():
+		return
+	rate_editor = RateEditor.new(_session)
+	rate_editor.finished.connect(_close_rates)
+	_panel.hide()
+	_sidebar_fade.hide()
+	get_node("Screen").add_child(rate_editor)
+	rate_editor.tabs[RcInput.RATE_SWITCH_PROFILES.find(rate_editor.level)].grab_focus()
+
+
+func _close_rates() -> void:
+	rate_editor.hide()
+	rate_editor.queue_free()
+	rate_editor = null
+	_panel.show()
+	_sidebar_fade.show()
+	if rate_button.is_visible_in_tree():
+		rate_button.grab_focus()
+
+
 func _refresh_rates() -> void:
+	rate_button.visible = _session.get("rate_tuning") != null and not _session.rate_tuning.aircraft_id.is_empty() \
+		and _session.rate_profile_available() and not _session._controller_lost
+	if rate_editor != null and (not rate_button.visible or rate_editor.kind != RateEditor.Rates.input_kind(_session.radio)):
+		_close_rates()
 	# Helicopters and other sessions without fixed-wing profiles keep their own controls.
 	var had_focus := rates_picker.has_focus()
 	rates_picker.visible = _session.has_method("can_select_rate_profile") and _session.can_select_rate_profile()
 	if rates_picker.visible:
+		var pad: bool = _session.get("radio") != null and _session.radio.connected and _session.radio.is_gamepad()
+		var captions := ["D/R · Low", "D/R · Medium", "D/R · High"] if pad else ["Rates: normal", "Rates: sport", "Rates: full"]
+		for i in captions.size():
+			if rates_picker.get_item_text(i) != captions[i]:
+				rates_picker.set_item_text(i, captions[i])
 		var index := RcInput.RATE_SWITCH_PROFILES.find(_session.effective_rate_profile())
 		if index != rates_picker.selected:
 			rates_picker.select(index)

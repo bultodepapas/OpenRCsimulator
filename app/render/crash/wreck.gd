@@ -3,8 +3,16 @@ extends Node3D
 
 ## Visual-only pooled aircraft breakup. No values flow back into the flight simulation.
 signal secondary_impact(position: Vector3, strength: float)
+signal ground_impact(position: Vector3, strength: float)
+signal ground_slide(position: Vector3, velocity: Vector3)
+
+const SLIDE_INTERVAL_S := 0.085
+const MIN_SLIDE_MPS := 1.5
 
 const SectionSplitter = preload("res://render/crash/section_splitter.gd")
+const CrashBindings = preload("res://aircraft/crash_bindings.gd")
+const WingFracture = preload("res://render/crash/wing_fracture.gd")
+const ScuffCache = preload("res://render/crash/airframe_scuffs.gd")
 const PropBreak = preload("res://render/crash/prop_break.gd")
 const Severity = preload("res://render/crash/severity.gd")
 const ShadowSettings = preload("res://render/shadow_settings.gd")
@@ -136,6 +144,7 @@ var _core_body: RigidBody3D
 var _started := false
 var _paused := false
 var _elapsed_s := 0.0
+var _next_release_s := INF
 var _active_body_count := 0
 var _secondary_count := 0
 var _secondary_lockout_s := 0.0
@@ -177,6 +186,7 @@ var _key_share := {} # CR-09e: share of its kind's weight for each group key
 ## REVEAL_META = section kind; it appears only when that section breaks away. [{node, kind}]
 const REVEAL_META := "crash_reveal"
 var _reveal_nodes: Array = []
+var construction := ""
 var _rng := RandomNumberGenerator.new()
 ## CR-AUD-07/08/09: the core body owns the mass, first moment (model frame) and collision boxes of every section that
 ## is still attached, pending releases included. A release moves all three in one transaction (_activate_group).
@@ -188,6 +198,7 @@ var _core_origin_model := Vector3.ZERO
 var ground_sampler: Callable
 var _ground_ref_point := Vector3.ZERO
 var _ground_ref_normal := Vector3.UP
+var _next_slide_s := 0.0
 
 
 func _ready() -> void:
@@ -247,6 +258,7 @@ func prepare(airplane: Node3D) -> bool:
 		if kernel != null and kernel.has_method(&"wreck_cluster_labels"):
 			_cluster_kernel = kernel
 	# CR-09c: merged imported meshes with a generated section map become real section meshes in the twin only.
+	CrashBindings.bind_twin(_twin)
 	var split := SectionSplitter.apply(_twin)
 	if not bool(split.ok):
 		push_warning("Wreck.prepare: crash section map ignored: %s" % "; ".join(split.errors))
@@ -267,6 +279,49 @@ func prepare(airplane: Node3D) -> bool:
 	_collect_reveal_nodes(_twin)
 	_configure_pool_shapes()
 	return true
+
+
+## CR-09: prepare only on the disposable twin, after all mass and collision
+## bounds are measured. The fitted panels ride with their actual wing meshes.
+func prepare_fractures(material_hint: String, scuffs: ScuffCache) -> void:
+	if _twin == null or _started or _premium_parts or not construction.is_empty() \
+			or material_hint not in ["wood", "foam", "composite"]:
+		return
+	construction = material_hint
+	var authored := []
+	for record: Dictionary in _reveal_nodes:
+		authored.append(record.kind)
+	var count := 0
+	for group: Dictionary in _prepared_groups:
+		if group.kind not in ["wing_left", "wing_right"] or group.kind in authored:
+			continue
+		var bounds: AABB = group.bounds
+		if bounds.size.x < _whole_bounds.size.x * 0.20:
+			continue # disconnected fittings, flaps, etc.
+		var panels: Array[Dictionary] = []
+		for member: Node3D in group.members:
+			_wing_panels(member, scuffs, panels)
+		var cut := WingFracture.new().build(panels, bounds, group.kind, construction)
+		if cut == null:
+			continue
+		cut.set_meta(NO_BOUNDS_META, true)
+		cut.set_meta(REVEAL_META, group.kind)
+		_reveal_nodes.append({node = cut, kind = group.kind})
+		count += 1
+		if count == 4: # two biplane pairs at most
+			break
+
+
+func _wing_panels(node: Node, scuffs: ScuffCache, panels: Array[Dictionary]) -> void:
+	if node.has_meta(NO_BOUNDS_META) or (node is Node3D and not node.visible):
+		return
+	if node is MeshInstance3D and node.mesh != null:
+		var panel := scuffs.prepared_panel(node, _relative_transform_to_root(node, _twin))
+		if not panel.is_empty():
+			panels.append(panel)
+	for child: Node in node.get_children():
+		if not _selected_roots.has(child):
+			_wing_panels(child, scuffs, panels)
 
 
 ## Start a presentation-only breakup at the supplied rendered aircraft pose.
@@ -290,6 +345,8 @@ func start(pose: Transform3D, velocity: Vector3, angular_velocity: Vector3, seve
 	_started = false
 	_paused = false
 	_elapsed_s = 0.0
+	_next_release_s = INF
+	_next_slide_s = SLIDE_INTERVAL_S
 	_active_body_count = 0
 	_secondary_count = 0
 	_secondary_lockout_s = 0.0
@@ -311,7 +368,8 @@ func start(pose: Transform3D, velocity: Vector3, angular_velocity: Vector3, seve
 	var component_hint := _component_description(severity).to_lower()
 	_prop_broken = bool(severity.get("prop_broken", false))
 	_set_ground_surface(str(severity.get("surface", "unknown")))
-	_release_kinds = _release_kinds_for(class_level, component_hint)
+	var local_sections := _graded_sections(class_level, component_hint, severity)
+	_release_kinds = _available_sections(local_sections) if not local_sections.is_empty() else _release_kinds_for(class_level, component_hint)
 	_has_contact = severity.get("contact_point_world") is Vector3 and _finite_vector(severity.contact_point_world) == severity.contact_point_world
 	_contact_model = pose.affine_inverse() * Vector3(severity.contact_point_world) if _has_contact else Vector3.ZERO
 	_last_class_level = class_level
@@ -323,16 +381,19 @@ func start(pose: Transform3D, velocity: Vector3, angular_velocity: Vector3, seve
 	for i in range(1, _groups.size()):
 		var group: Dictionary = _groups[i]
 		total_weight += _group_weight(String(group.key))
-		group.detached = _should_detach(String(group.kind), class_level, component_hint)
+		group.detached = _should_detach(String(group.kind), class_level, component_hint, not local_sections.is_empty())
 		group.activated = false
 		_groups[i] = group
-	# CR-09e: a C2 releases only the struck part; of several same-kind parts, the one nearest the contact.
-	if class_level == 2 and _has_contact:
-		for kind in GROUP_ORDER:
+	# CR-09e: choose the nearest physical part at C2. A local C3 can hit one
+	# nacelle or leg without tearing off its twin. A gear CG proxy has no side.
+	var localized_hit := class_level == 3 and not local_sections.is_empty() and not bool(severity.get("kinematics_is_proxy", false))
+	if _has_contact and (class_level == 2 or localized_hit):
+		var kinds := GROUP_ORDER if class_level == 2 else ["engine", "propeller", "gear"]
+		for kind in kinds:
 			var nearest := -1
 			for i in range(1, _groups.size()):
 				if String(_groups[i].kind) == kind and bool(_groups[i].detached):
-					if nearest < 0 or (Vector3(_groups[i].center) - _contact_model).length() < (Vector3(_groups[nearest].center) - _contact_model).length():
+					if nearest < 0 or Vector3(_groups[i].center).distance_squared_to(_contact_model) < Vector3(_groups[nearest].center).distance_squared_to(_contact_model):
 						nearest = i
 			for i in range(1, _groups.size()):
 				if String(_groups[i].kind) == kind and i != nearest:
@@ -438,9 +499,22 @@ func start(pose: Transform3D, velocity: Vector3, angular_velocity: Vector3, seve
 	_groups[0].severity_scale = severity_scale
 	_apply_launch(_core_body, _groups[0], pose, safe_velocity, safe_angular, cg_model, true)
 	_started = true
+	_activate_due_groups()
+
+
+## Detached groups share a short release window. Contact-triggered breaks
+## bypass the timer and activate directly on impact.
+func _activate_due_groups() -> void:
+	_next_release_s = INF
 	for i in range(1, _groups.size()):
-		if bool(_groups[i].get("detached", false)) and float(_groups[i].due_s) <= 0.0:
+		var group: Dictionary = _groups[i]
+		if not bool(group.get("detached", false)) or bool(group.activated):
+			continue
+		var due := float(group.due_s)
+		if _elapsed_s >= due:
 			_activate_group(i)
+		else:
+			_next_release_s = minf(_next_release_s, due)
 
 
 ## Freeze visual bodies and delayed release timers while the sim pause menu is open.
@@ -520,6 +594,7 @@ func reset() -> void:
 	_started = false
 	_paused = false
 	_elapsed_s = 0.0
+	_next_release_s = INF
 	_active_body_count = 0
 	_secondary_count = 0
 	_secondary_lockout_s = 0.0
@@ -623,17 +698,23 @@ func _process(delta: float) -> void:
 	var dt := maxf(_finite_number(delta, 0.0), 0.0)
 	_elapsed_s += dt
 	_secondary_lockout_s = maxf(0.0, _secondary_lockout_s - dt)
-	for i in range(1, _groups.size()):
-		var group: Dictionary = _groups[i]
-		if bool(group.get("detached", false)) and not bool(group.activated) and _elapsed_s >= float(group.due_s):
-			_activate_group(i)
-	for body in _bodies:
+	# Reuse the core's collision monitor. A bounce, falling piece or scrape
+	# against a building must not extend the track across empty ground.
+	if _last_class_level > 0 and _elapsed_s >= _next_slide_s and not _core_body.sleeping:
+		_next_slide_s = _elapsed_s + SLIDE_INTERVAL_S
+		var slide := _core_body.linear_velocity.slide(_ground_normal_world())
+		if slide.length_squared() >= MIN_SLIDE_MPS * MIN_SLIDE_MPS and _ground in _core_body.get_colliding_bodies():
+			ground_slide.emit(_core_body.global_position, slide)
+	if _elapsed_s >= _next_release_s:
+		_activate_due_groups()
+	for i in _bodies.size():
+		var body := _bodies[i]
 		if body.visible:
 			var speed_sq := body.linear_velocity.length_squared()
 			if is_finite(speed_sq):
 				_max_speed_seen_mps = maxf(_max_speed_seen_mps, sqrt(speed_sq))
-	for i in range(_bodies.size()):
-		_update_contact_shadow(i)
+		if _shadow_policy_enabled and (body.visible or _shadow_cache_valid[i] != 0):
+			_update_contact_shadow(i)
 	_refresh_shadow_light()
 
 
@@ -700,6 +781,7 @@ func _clear_prepared_copy() -> void:
 	if _twin != null and is_instance_valid(_twin):
 		_twin.free()
 	_twin = null
+	construction = ""
 	_pose_sources.clear()
 	_cluster_kernel = null
 	_premium_parts = false
@@ -766,6 +848,7 @@ func _collect_fragment_groups(node: Node) -> void:
 			"key": group.get("key", group.kind),
 			"volume": maxf(bounds.get_volume(), 1.0e-9),
 			"members": group.members,
+			"mount": group.members[0].get_meta(&"crash_carrier", "") if group.members.size() == 1 else "",
 			"member_bounds": member_bounds,
 			"bounds": bounds,
 			"center": bounds.get_center(),
@@ -1170,7 +1253,12 @@ func _carry_attached(class_level: int) -> void:
 			var carried: Array = carrier.get("carried_keys", []).duplicate()
 			for i in range(1, _groups.size()):
 				var part: Dictionary = _groups[i]
-				if i == c or bool(part.get("carried", false)) or not (rule[1] as Array).has(String(part.kind)):
+				if i == c or bool(part.get("carried", false)):
+					continue
+				# A wing-mounted retract follows its own panel unless the
+				# impact separately released the leg. Never infer this by proximity.
+				var mounted: bool = part.get("mount", "") == carrier.kind and not bool(part.detached)
+				if not mounted and not (rule[1] as Array).has(String(part.kind)):
 					continue
 				if not reach.intersects(part.bounds):
 					continue
@@ -1418,18 +1506,70 @@ func _component_description(severity: Dictionary) -> String:
 	return description
 
 
-func _should_detach(kind: String, class_level: int, component_hint: String) -> bool:
+func _should_detach(kind: String, class_level: int, component_hint: String, localized: bool) -> bool:
 	if class_level < 2 or (kind == "propeller" and _prop_broken):
 		return false
+	# An unavailable local part on a merged model must not cost the unrelated tail.
+	if localized or class_level == 2 or not _release_kinds.is_empty():
+		return _release_kinds.has(kind)
 	if class_level >= 4:
 		return true
-	if class_level == 2:
-		return _release_kinds.has(kind)
-	if not _release_kinds.is_empty():
-		return _release_kinds.has(kind)
 	if _component_matches(kind, component_hint):
 		return true
 	return kind in ["wing_left", "wing_right", "wing_center", "horizontal_tail", "vertical_tail"]
+
+
+## CR-09: use the two normal channels separately. The fractions of the C4 reference
+## are visual estimates for spread across assemblies, never joint strengths.
+## Class-only callers and the helicopter retain their own section rules.
+func _graded_sections(level: int, hint: String, severity: Dictionary) -> Array:
+	if level < 3 or severity.has("rotor_release_class") or not severity.has("specific_energy_j_per_kg"):
+		return []
+	var front := hint in ["spinner", "nose", "propeller", "engine"]
+	var direct := _finite_number(severity.specific_energy_j_per_kg, 0.0)
+	var heavy_slap := int(severity.get("slapdown_class", 0)) >= 3
+	if level == 4:
+		# A concentrated nose-in can destroy the front and both wings but leave
+		# an intact aft fuselage. A severe follow-through defeats that protection.
+		if front and not heavy_slap and direct <= 2.0 * Severity.C4_REFERENCE_J_PER_KG:
+			return ["propeller", "engine", "canopy", "gear", "wheel", "wing_left", "wing_center", "wing_right",
+				"aileron_left", "aileron_right"]
+		return []
+	var spread := heavy_slap or direct > 0.5 * Severity.C4_REFERENCE_J_PER_KG
+	var wings := ["wing_left", "wing_center", "wing_right"]
+	if front:
+		var drive: Array = []
+		for kind: String in ["propeller", "engine"]:
+			if hint != "nose" or _forward_section(kind):
+				drive.append(kind)
+		# A canopy can pop off a jet or flying wing with no nose-mounted drive.
+		if drive.is_empty() or spread:
+			drive.append("canopy")
+		return drive + wings if spread else drive
+	if hint in ["belly", "fuselage", "gear"]:
+		return ["gear"] + wings if spread else ["gear"]
+	if hint in ["left_wing_tip", "right_wing_tip", "left_wing_root", "right_wing_root"]:
+		if heavy_slap and int(severity.get("normal_class", 0)) >= 3:
+			return wings
+		var half := "wing_left" if hint.begins_with("left") else "wing_right"
+		return [half, "wing_center"] if hint.ends_with("_root") else [half]
+	if not spread:
+		if hint.contains("stab"):
+			return ["horizontal_tail"]
+		if hint == "fin_top":
+			return ["vertical_tail"]
+		if hint == "canopy":
+			return ["canopy"]
+	return []
+
+
+## The turbine/exhaust and a pusher drive can have the same section IDs as a
+## tractor's motor. Resolve their position on the prepared twin, in model −Z.
+func _forward_section(kind: String) -> bool:
+	for group: Dictionary in _prepared_groups:
+		if group.kind == kind and Vector3(group.center).z < _whole_bounds.get_center().z:
+			return true
+	return false
 
 
 ## CR-09b: sections a named struck component releases. C2 loses only the small struck part; C3 the struck
@@ -1441,7 +1581,7 @@ func _release_kinds_for(class_level: int, hint: String) -> Array:
 	if class_level == 2:
 		if _premium_parts and h.contains("wheel"):
 			kinds = ["wheel|gear"]
-		elif h.contains("spinner") or h.contains("propeller") or h.contains("nose"):
+		elif h.contains("spinner") or h.contains("propeller") or (h.contains("nose") and _forward_section("propeller")):
 			kinds = ["propeller"]
 		elif h.contains("aileron"):
 			kinds = ["aileron_left"] if h.contains("left") else ["aileron_right"] if h.contains("right") else ["aileron_left", "aileron_right"]
@@ -1474,8 +1614,11 @@ func _release_kinds_for(class_level: int, hint: String) -> Array:
 			kinds = ["canopy", "vertical_tail"]
 		elif h.contains("gear") or h.contains("wheel"):
 			kinds = ["gear", "propeller"]
-	# CR-09c1: release only sections this model has. Without split wing halves the single wing section stands in;
-	# a C3 set left empty falls back to the legacy wings-and-tails set so a hit never releases nothing.
+	return _available_sections(kinds)
+
+
+## CR-09c1: release only sections this model has. Without split wing halves the single wing section stands in.
+func _available_sections(kinds: Array) -> Array:
 	var present: Array = []
 	for group: Dictionary in _prepared_groups:
 		present.append(String(group.get("kind", "")))
@@ -1604,6 +1747,10 @@ func _ground_y_at(point: Vector3) -> float:
 	return _ground_ref_point.y - (_ground_ref_normal.x * (point.x - _ground_ref_point.x) + _ground_ref_normal.z * (point.z - _ground_ref_point.z)) / _ground_ref_normal.y
 
 
+func _ground_normal_world() -> Vector3:
+	return _ground_ref_normal
+
+
 func _on_body_entered(other: Node, fragment: RigidBody3D) -> void:
 	if not _started or _paused or _secondary_lockout_s > 0.0 or not is_instance_valid(fragment):
 		return
@@ -1619,6 +1766,8 @@ func _on_body_entered(other: Node, fragment: RigidBody3D) -> void:
 	_secondary_count += 1
 	if fragment == _core_body:
 		_record_c3_contact_exposure(energy)
+	if other == _ground:
+		ground_impact.emit(fragment.global_position, energy)
 	secondary_impact.emit(fragment.global_position, energy)
 
 
@@ -1685,7 +1834,7 @@ func _next_c3_contact_release_index() -> int:
 			continue
 		for i in range(1, _groups.size()):
 			var group: Dictionary = _groups[i]
-			if String(group.kind) != String(kind):
+			if String(group.kind) != String(kind) or bool(group.get("carried", false)):
 				continue
 			if bool(group.get("detached", false)) or bool(group.get("activated", false)):
 				break

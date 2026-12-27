@@ -28,6 +28,8 @@ const LakeWorld = preload("res://render/lake/lake_world.gd")
 const PeopleWatch = preload("res://render/field_people_watch.gd")
 const Scenery = preload("res://scenery/scenery.gd")
 const AirshipLog = preload("res://sim/airship/flight_log.gd")
+const FlightIncident := preload("res://economy/flight_incident.gd")
+const AirshipCrash = preload("res://vehicles/airship/airship_crash.gd")
 const Catalog = preload("res://vehicles/airship/airship_catalog.gd")
 const MechanicalAudio = preload("res://audio/mechanical_audio.gd")
 const MechanicalProfile = preload("res://audio/mechanical_profile.gd")
@@ -51,6 +53,10 @@ signal home_requested
 signal skin_changed(id: String)
 
 var startup_error := ""
+var repair_report := {}
+var crash_effects_enabled := true
+var _crash_fx: AirshipCrash
+var _focus_lost := false
 var skin_id := "tiburon-blanco"
 var firework_choice := ""
 var firework_skin := ""
@@ -219,6 +225,7 @@ func prepare_activity() -> void:
 	hud.option_selected.connect(_option_selected)
 	session.crashed.connect(_on_crash)
 	session.crashed.connect(_lens_crash)
+	session.resetting.connect(_clear_crash)
 	session.resetting.connect(func() -> void:
 		if _lens != null:
 			_lens.reset())
@@ -262,7 +269,32 @@ func _on_crash(reason: String) -> void:
 	if _rig.view == "fpv":
 		_rig.set_view("orbit")
 	_refresh_fpv_mount()
+	_present_crash(reason)
 	_open_menu(reason + ". Restart to fly again.")
+
+
+func _present_crash(reason: String, elapsed := 0.0) -> void:
+	if not crash_effects_enabled or "--crash-effects=off" in OS.get_cmdline_user_args() \
+			or not creator_visual.is_empty() or session.crash.is_empty():
+		return
+	_clear_crash()
+	# A restored reason alone has no pose or motor data to animate.
+	var state: PackedFloat64Array = session.crash.get("state", PackedFloat64Array())
+	if state.size() != 13 or session.sim.continuous.size() < 10: return
+	_crash_fx = AirshipCrash.new()
+	var contact: Dictionary = session.telemetry_info().get("contact", {})
+	var hit := {}
+	if reason.begins_with("Hard envelope impact") and contact.get("hull_contact", false):
+		hit = AirshipCrash.ground_contact(state, session.model.contacts.hull_points, session.environment.ground)
+	_crash_fx.start(visual, reason, session.crash, contact, session.sim.continuous, hit)
+	if enable_world: _crash_fx.show_ground(self, hit, field, elapsed > 0.0)
+	_crash_fx.advance(elapsed, false)
+
+
+func _clear_crash() -> void:
+	if _crash_fx != null:
+		_crash_fx.reset()
+		_crash_fx = null
 
 
 ## AC-CV: hides the stock envelope and shows the imported ClearView model in its place, scaled so its length
@@ -324,7 +356,7 @@ func _start_lens() -> void:
 		"settings": resolved,
 		"camera": camera,
 		"session": session,
-		"view_provider": func() -> String: return _rig.view,
+		"view_provider": func() -> String: return _rig.shown_view(),
 		"sky_provider": func() -> String: return str(sky_config.get("preset", "classic")),
 		"field": field,
 		"hull": PackedFloat64Array([0.0, 0.0, 0.0]),
@@ -369,6 +401,8 @@ func _disable() -> void:
 
 ## Losing focus pauses the flight behind the menu; resuming is explicit and re-arms the controls.
 func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_IN or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		_focus_lost = what == NOTIFICATION_APPLICATION_FOCUS_OUT
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and session != null and session.prepared and hud != null:
 		_binding_held.clear()
 		_binding_off_seen.clear()
@@ -389,6 +423,7 @@ func _start_ray_tracing() -> void:
 
 
 func _exit_tree() -> void:
+	_clear_crash()
 	_ray_tracing.retire() # VQ-RT-F4: a clean exit also closes the crash latch
 	if _rig != null and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		CameraRig.hold_cursor(false)
@@ -604,7 +639,7 @@ func _refresh_pause_bindings() -> void:
 			continue
 		_pause_bindings[role] = {id = id, generation = generation, kind = str(profile.get("kind", "")), binding = binding}
 	if hud != null:
-		hud.set_help_controls(input.radio.profile if input.radio.connected else {}, {name = input.radio.device_name})
+		hud.set_help_controls(input.radio.profile if input.radio.connected else {}, input.radio.prompt_info)
 
 
 ## Observe the actual selected role and its saved bindings, including release
@@ -695,6 +730,11 @@ func _unhandled_input(event: InputEvent) -> void:
 				_rig.select_view(VIEW_KEYS[event.physical_keycode])
 				hud.select_choice("camera", _rig.available_views().find(_rig.view))
 				get_viewport().set_input_as_handled()
+			KEY_6:
+				if _fireworks != null and event.get_modifiers_mask() == 0 and not session.paused and not hud.menu_visible \
+						and session.crash.is_empty() and str(session.fault_reason).is_empty() \
+						and _rig.toggle_firework(_fireworks, _firework_clock):
+					get_viewport().set_input_as_handled()
 			KEY_EQUAL, KEY_MINUS:
 				_rig.zoom(1.0 if event.physical_keycode == KEY_EQUAL else -1.0)
 				get_viewport().set_input_as_handled()
@@ -719,7 +759,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event is InputEventMouseMotion and (event.button_mask & MOUSE_BUTTON_MASK_RIGHT) != 0:
 			_rig.drag(event.relative)
 		elif event is InputEventMouseButton:
-			if event.button_index == MOUSE_BUTTON_RIGHT and _rig.view == "orbit":
+			if event.button_index == MOUSE_BUTTON_RIGHT and _rig.shown_view() == "orbit":
 				CameraRig.hold_cursor(event.pressed)
 			elif event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 				var notches: float = event.factor if event.factor > 0.0 else 1.0
@@ -739,7 +779,14 @@ func _open_menu(reason: String) -> void:
 		input.reset_virtual_for_pause()
 		session.pause(reason)
 	var can_resume: bool = session.crash.is_empty() and str(session.fault_reason).is_empty()
-	hud.show_menu(reason + "\nVirtual throttle and keyboard sticks reset. Lower throttle and centre yaw to resume.", can_resume)
+	repair_report = {}
+	if can_resume:
+		reason += "\nVirtual throttle and keyboard sticks reset. Lower throttle and centre yaw to resume."
+	elif not session.crash.is_empty() and workshop_trial.is_empty() and creator_visual.is_empty() \
+			and "--accident-report=off" not in OS.get_cmdline_user_args():
+		repair_report = FlightIncident.airship(session.source_sha256, session.crash)
+		if not repair_report.is_empty(): reason += "\n" + FlightIncident.summary(repair_report)
+	hud.show_menu(reason, can_resume)
 
 
 func handle_action(action: String) -> void:
@@ -825,6 +872,8 @@ func _swap_skin(next_skin: String) -> void:
 		hud.select_choice("skin", Catalog.SKIN_IDS.find(skin_id))
 		hud.flash(str(candidate.error))
 		return
+	var crash_age := _crash_fx.age if _crash_fx != null else -1.0
+	_clear_crash()
 	if visual.has_method("dispose_lighting"):
 		visual.dispose_lighting()
 	# A paint change keeps both the spent slots and any airborne displays.
@@ -841,6 +890,8 @@ func _swap_skin(next_skin: String) -> void:
 		shadow_cue.set_vehicle(visual.root) # rebinds the new skin's silhouette on its next frame
 	_configure_lights()
 	_refresh_fpv_mount()
+	if crash_age >= 0.0:
+		_present_crash(str(session.crash.reason), crash_age)
 	_process(0.0)
 	_start_ray_tracing() # VQ-RT: the replaced visual is a new caster set; the previous controller is retired first
 	skin_changed.emit(skin_id)
@@ -868,8 +919,15 @@ func _process(delta: float) -> void:
 		return
 	var fraction := Engine.get_physics_interpolation_fraction() if not session.paused else 1.0
 	var drawn: PackedFloat64Array = session.interpolated(fraction)
-	visual.pose(drawn, session.sim.continuous, delta if not session.paused else 0.0, true)
+	if _crash_fx != null:
+		# The terminal hold freezes the flight. Like the lens, only run the
+		# short aftermath while focused and outside an explicit inspection hold.
+		var spin_dt := _crash_fx.advance(delta, _focus_lost or hud.menu_help.visible or get_tree().paused)
+		visual.pose(drawn, _crash_fx.continuous, spin_dt, true)
+	else:
+		visual.pose(drawn, session.sim.continuous, delta if not session.paused else 0.0, true)
 	if _fireworks != null and session.crash.is_empty():
+		_fireworks.rack_state = drawn
 		if not session.paused and input.radio.connected:
 			ControllerActions.poll_toy_switches(input.radio, _toy_switch_on, controller_action)
 		_fireworks.present(session.flight_tick() * session.sim.dt(), _fireworks.ground, _obstacle_world, session.paused, _firework_ceiling)
@@ -905,6 +963,10 @@ func _process(delta: float) -> void:
 		_lens.advance(delta, session.sim.time(), session.paused and session.crash.is_empty())
 	hud.update(session.telemetry, _last_input, _rig.view_name(), session.pause_reason if session.paused else "")
 	_update_audio(target, body_basis)
+
+
+func _firework_clock() -> float:
+	return session.flight_tick() * session.sim.dt()
 
 
 func _fit_fireworks() -> void:
@@ -943,8 +1005,8 @@ func controller_action(action: String) -> bool:
 	var state: PackedFloat64Array = session.sim.state
 	var clock_s: float = session.flight_tick() * session.sim.dt()
 	var height: float = -state[2] - _fireworks.ground(state[1], -state[0], clock_s)
-	var velocity := Frames.ned_to_render(_velocity_ned(state))
-	hud.flash(_fireworks.try_release(self, action == "toy_rocket", clock_s, velocity, height), 1.6)
+	var wind := Frames.ned_to_render(session.environment.wind_world(state.slice(0, 3), session.sim.time()))
+	hud.flash(_fireworks.release_from_rack(self, action == "toy_rocket", clock_s, height, state, wind), 1.6)
 	return true
 
 

@@ -34,7 +34,7 @@ const Presentation := preload("res://ui/home_presentation.gd")
 const PreviewGeometry := preload("res://ui/home_preview_geometry.gd")
 const NativeTextureScene := preload("res://ui/home_native_texture_scene.gd")
 const VehiclePaint := preload("res://render/vehicle_paint.gd")
-const VehiclePreview := preload("res://ui/home_vehicle_preview.gd") # UI-39: RC cars, FPV quad, RC blimp
+const VehiclePreview := preload("res://ui/home_vehicle_preview.gd") # UI-39: dedicated activities
 const Conditions := preload("res://render/world/conditions.gd")
 const HomeRenderBudget := preload("res://render/home_render_budget.gd") # VQ-07h I2
 const Capacity := preload("res://ui/home_preview_capacity.gd") # UI-39-S2
@@ -277,10 +277,13 @@ func _frame_aircraft() -> void:
 		camera.fov = Showcase.FOV
 		camera.keep_aspect = Camera3D.KEEP_HEIGHT
 		if _bench != null and _bench.visible:
+			# The orbit keeps the eye two near-plane distances above the deck, even for a 5 cm quad.
+			camera.near = clampf(_presentation.bounds.size.y * 0.5, 0.03, Spec.CAMERA.near)
 			if _source_landscape == "club_field":
 				azimuth = 101.0 # Look down the shelter row with the flight line beyond the wing.
 			showcase.set_pit(Workbench.camera_area(_source_landscape), _bench.position.y + Workbench.HEIGHT)
 		else:
+			camera.near = Spec.CAMERA.near
 			for surface: Dictionary in field.surfaces:
 				if surface.id == field.runway:
 					showcase.set_runway(surface, _parking_position(0.0).y)
@@ -597,9 +600,9 @@ func _evict_previews(limit := -1) -> void:
 		obsolete.queue_free()
 
 
-## Aircraft only. Cars, the blimp and the quad keep their activity-specific ground pose.
+## Only models with worktop contacts move from the runway to the pit table.
 func _seat_preview() -> void:
-	if showcase == null or airplane.has("vehicle") or not _presentation.grounded or _presentation.contacts.is_empty() \
+	if showcase == null or not _presentation.grounded or _presentation.contacts.is_empty() \
 			or not Workbench.PITS.has(_source_landscape) or _source_field_path != Landscapes.entry(_source_landscape).field_path:
 		if _bench != null:
 			_bench.hide()

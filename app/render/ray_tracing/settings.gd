@@ -45,6 +45,8 @@ const NOTES: Array[String] = ["scene_queries_unavailable"]
 ## render/ray_tracing/capabilities.gd. `capability_unknown` covers missing or malformed capability facts.
 const SETTINGS_REASONS: Array[String] = ["off_requested", "effect_unavailable", "renderer_unsupported",
 	"activity_unsupported", "viewport_unsupported", "native_shadows_inactive", "flight_shell", "capability_unknown"]
+const FLIGHT_REASONS: Array[String] = ["latch_write_failed", "bind_failed", "aircraft_only", "shadow_suspended",
+	"starting", "memory_unknown"]
 const CAPABILITY_REASONS: Array[String] = ["policy_invalid", "ray_query_unsupported", "pipeline_unsupported",
 	"software_adapter", "adapter_type_unsupported", "driver_too_old", "memory_insufficient", "self_test_pending",
 	"self_test_failed", "crash_latch_open"]
@@ -266,6 +268,18 @@ static func reason_text(code: String) -> String:
 			return "The graphics driver is too old for ray tracing; update it to enable this option."
 		"memory_insufficient":
 			return "The graphics card does not have enough video memory for ray tracing."
+		"latch_write_failed":
+			return "Ray tracing could not save its recovery marker. Check that the settings folder is writable."
+		"bind_failed":
+			return "Ray tracing could not start for this scene. Raster shadows remain available."
+		"aircraft_only":
+			return "Full scene tracing is unavailable. Only aircraft shadows are enabled."
+		"shadow_suspended":
+			return "The aircraft shadow is temporarily using raster rendering."
+		"starting":
+			return "Ray tracing is starting."
+		"memory_unknown":
+			return "Video memory headroom could not be verified."
 		"self_test_pending":
 			return "Ray tracing will run a short self-test before it is enabled."
 		"self_test_failed":

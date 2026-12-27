@@ -5,6 +5,11 @@ extends SceneTree
 ## suspended, and a mode retired or replaced while yielded. Headless, no GPU: nothing is traced.
 
 const Controller := preload("res://render/ray_tracing/controller.gd")
+const ShadowSettings := preload("res://render/shadow_settings.gd")
+
+class TestRegistry extends "res://render/ray_tracing/scene_registry.gd":
+	func commit(_instances: Variant = null, _frame_spheres: Variant = null) -> bool:
+		return true
 
 class TestFlight extends "res://main.gd":
 	func _user_args() -> Dictionary:
@@ -29,6 +34,7 @@ func run() -> void:
 	_test_nesting()
 	_test_inset_while_active()
 	_test_inset_before_bind()
+	_test_composite_handoff()
 	_test_closed_while_suspended()
 	_test_retired_or_replaced()
 	Controller._claim = null
@@ -143,6 +149,40 @@ func _test_inset_before_bind() -> void:
 	controller.retire()
 	flight._ray_tracing = null
 	_free(objects, [flight, controller])
+
+
+## VQ-RT-S3: drive the real pre-draw transitions, simulating only GPU completion and failure.
+func _test_composite_handoff() -> void:
+	var objects := _objects()
+	root.add_child(objects.model)
+	root.add_child(objects.sun)
+	ShadowSettings.apply({"shadow_technique": "native"})
+	ShadowSettings.apply_sun(objects.sun, true)
+	var controller := _controller(objects, Controller.State.BINDING)
+	controller._registry = TestRegistry.new()
+	controller._bound = true
+	for phase: String in ["initial", "after inset"]:
+		controller._pre_draw()
+		var effect: CompositorEffect = controller._effect
+		for frame in Controller.CONFIRM_FRAMES:
+			controller._pre_draw()
+			check("%s, confirmation frame %d: trace with raster alone visible" % [phase, frame],
+				effect.enabled and not effect.apply_shadow and _casts(objects) and not controller.owns_aircraft())
+			effect.traced_frames += 1
+		controller._pre_draw()
+		check(phase + ": replace raster on confirmation", effect.enabled and effect.apply_shadow
+			and not _casts(objects) and controller.owns_aircraft())
+		controller.yield_ownership()
+		check(phase + ": yield restores raster", not effect.enabled and not effect.apply_shadow and _casts(objects))
+		controller.resume()
+	controller._pre_draw()
+	controller._effect.last_error = "forced dispatch failure"
+	controller._pre_draw()
+	check("failed confirmation leaves raster active", controller.state == Controller.State.FAILED
+		and _casts(objects) and not controller._effect.enabled and not controller._effect.apply_shadow)
+	controller.retire()
+	_free(objects, [controller])
+	ShadowSettings.apply({})
 
 
 func _test_closed_while_suspended() -> void:

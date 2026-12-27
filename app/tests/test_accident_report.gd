@@ -34,6 +34,7 @@ func _run() -> void:
 	await _comparison_behavior()
 	await _timber_parts_behavior()
 	await _preview_scope_behavior()
+	await _contact_readings()
 	await _cost_plan_behavior()
 	await _reveal_behavior()
 	print("accident report: %d checks, %d failed" % [_checks, _failures])
@@ -224,6 +225,47 @@ func _preview_scope_behavior() -> void:
 	view.show_assessment(source, true)
 	_check("new flight clears session-only evidence warning", view._status_label.text == "ESTIMACIÓN LOCAL DEL JUEGO")
 	TranslationServer.set_locale("en")
+	view.queue_free()
+	await _ui.settle()
+
+
+func _contact_readings() -> void:
+	var view := AccidentReport.new()
+	root.add_child(view)
+	await _ui.settle()
+	var source := {currency = "USD", known_subtotal_minor = 539, total_minor = null, complete = false,
+		outcome = "inspection", lines = [], confirmed_facts = {propeller_strike = {measure = {rpm = 6045.1}}},
+		evidence = [{event_id = "tail", source = "hull", event_type = "impact", measure = {speed_mps = 12.4}},
+			{event_id = "other", source = "hull", event_type = "impact", measure = {speed_mps = 52.0}}],
+		contact_summary = {
+			wing_left = {source = "hull", recommendation = "repair", peaks = {depth_m = 0.009, normal_speed_mps = 1.2, slide_speed_mps = 8.0}},
+			wing_right = {source = "hull", recommendation = "clear", peaks = {depth_m = 0.001}},
+			gear_nose = {source = "gear", recommendation = "inspect", peaks = {compression_m = 0.014}},
+			airframe_tail = {source = "hull", event_id = "tail", recommendation = "replace", peaks = {}},
+			engine_mount = {source = "propeller", recommendation = "inspect", peaks = {depth_m = 0.055}}}}
+	view.show_assessment(source, true)
+	view.controller_action("details")
+	await _ui.settle()
+	var details := _details_text(view)
+	_check("the breakdown links each contact reading to its own component", details.contains("Left wing · Peak closing speed 1.2 m/s · Peak sliding speed 8.0 m/s · Peak contact depth 9.0 mm")
+		and details.contains("Nose gear · Peak compression 14.0 mm") and details.contains("Tail · Point speed at detection 12.4 m/s")
+		and not details.contains("52.0 m/s") and not details.contains("Right wing"), details)
+	_check("a prop strike is shown once without inventing a direct mount hit or changing the estimate",
+		details.count("Propeller strike · 6045 rpm") == 1 and not details.contains("55.0 mm") and view._report == source, details)
+	TranslationServer.set_locale("es")
+	await _ui.settle()
+	details = _details_text(view)
+	_check("Spanish contact readings follow the open report", details.contains("Datos del impacto")
+		and details.contains("Ala izquierda") and details.contains("Compresión máxima 14.0 mm"), details)
+	TranslationServer.set_locale("en")
+	source.evidence = []
+	source.confirmed_facts = {propeller_strike = {measure = "unknown"}}
+	source.contact_summary = {airframe_tail = source.contact_summary.airframe_tail,
+		gear_main = {source = "gear", recommendation = "inspect", peaks = {compression_m = -1.0}}}
+	view.show_archived(source)
+	view.controller_action("reopen")
+	view.controller_action("details")
+	_check("missing or invalid readings in an archive stay unknown", view._expanded and not _details_text(view).contains("Contact readings"))
 	view.queue_free()
 	await _ui.settle()
 

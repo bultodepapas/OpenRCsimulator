@@ -34,6 +34,7 @@ const AUTOMATIC_BUTTONS := {
 	"helicopter_mode": {"channel": "helicopter", "button": JOY_BUTTON_RIGHT_SHOULDER},
 	"helicopter_trainer": {"channel": "helicopter", "button": JOY_BUTTON_LEFT_STICK},
 }
+const FIREWORK_TRIGGERS := {"toy_bomb": JOY_AXIS_TRIGGER_LEFT, "toy_rocket": JOY_AXIS_TRIGGER_RIGHT}
 const AIRPLANE_CAPABILITIES := {"gear": true, "smoke": true, "flaps": true, "rates": true,
 	"toy_release": true, "toy_bomb": true, "toy_rocket": true}
 const HELICOPTER_CAPABILITIES := {"helicopter": true}
@@ -82,7 +83,7 @@ const ACTIONS: Array[Dictionary] = [
 	{"id": "camera_zoom_out", "label": "Camera zoom out", "context": "flight", "mode": "press"},
 	{"id": "camera_auto_zoom", "label": "Toggle auto camera zoom", "context": "flight", "mode": "press"},
 	{"id": "lights_cycle", "label": "Cycle lights", "context": "flight", "mode": "press"},
-	{"id": "rates_toggle", "label": "Dual rates: normal / high", "context": "flight", "mode": "press"},
+	{"id": "rates_toggle", "label": "Dual rates and expo", "context": "flight", "mode": "press"},
 	{"id": "helicopter_arm", "label": "Helicopter: arm / disarm", "context": "flight", "mode": "press"},
 	{"id": "helicopter_hold", "label": "Helicopter: toggle rotor hold", "context": "flight", "mode": "press"},
 	{"id": "helicopter_mode", "label": "Helicopter: normal / idle-up", "context": "flight", "mode": "press"},
@@ -208,7 +209,44 @@ static func effective_bindings(profile: Dictionary, capabilities: Dictionary = A
 				bindings.pause = {"type": "key", "physical_keycode": KEY_ESCAPE}
 				break
 	_add_automatic_buttons(profile, bindings, explicit_ids, aux_bindings, capabilities)
+	if kind == "gamepad" and _dict_value(profile, "configured", true) == true:
+		_add_payload_controls(profile, bindings, explicit_ids, aux_bindings, capabilities)
 	return bindings
+
+
+## A fitted pod takes the inherited west face button (F2 still cycles overlays).
+## Keep a saved overlay binding, a cleared release or a dedicated AUX intact.
+static func _add_payload_controls(profile: Dictionary, bindings: Dictionary, explicit_ids: Dictionary,
+		aux_bindings: Array[Dictionary], capabilities: Dictionary) -> void:
+	if capabilities.get("toy_release", false) and not explicit_ids.has("overlay_preset") \
+			and bindings.overlay_preset.get("type") == "button":
+		if not explicit_ids.has("toy_release") and not _aux_is_configured(profile.get("aux", {}), "toy_release"):
+			bindings.toy_release = bindings.overlay_preset
+			bindings.overlay_preset = {"type": "unbound"}
+		elif _valid_binding(bindings.toy_release) and _same_binding(bindings.overlay_preset, bindings.toy_release):
+			bindings.overlay_preset = {"type": "unbound"}
+
+	# Reserve the entire axis, including opposite directions and the trigger-throttle preset.
+	if not capabilities.get("toy_bomb", false) and not capabilities.get("toy_rocket", false):
+		return
+	var reserved := SmokeAux.flight_axes(profile)
+	# Only saved actions can occupy axes before the trigger defaults are installed.
+	for action_id: String in explicit_ids:
+		var value: Variant = bindings[action_id]
+		if value is Dictionary and value.get("type") == "axis":
+			reserved.append(value.get("axis"))
+	for action: String in FIREWORK_TRIGGERS:
+		var axis: int = FIREWORK_TRIGGERS[action]
+		if not capabilities.get(action, false) or explicit_ids.has(action) or axis in reserved:
+			continue
+		var candidate := {"type": "axis", "axis": axis, "sign": 1, "threshold": 0.65}
+		var available := true
+		for entry in aux_bindings:
+			if entry.name == action or _same_aux_control(candidate, entry.binding):
+				available = false
+				break
+		if available:
+			bindings[action] = candidate
 
 
 ## Additive only: a saved Clear is intentional, and AUX/other actions always own their source.

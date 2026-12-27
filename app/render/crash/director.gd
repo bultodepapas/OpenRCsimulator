@@ -3,6 +3,7 @@ extends Node3D
 const Severity = preload("res://render/crash/severity.gd")
 const Wreck = preload("res://render/crash/wreck.gd")
 const Effects = preload("res://render/crash/effects.gd")
+const CostProfile = preload("res://economy/cost_profile.gd")
 const ShaderWarmup = preload("res://render/crash/shader_warmup.gd")
 const CrashAudio = preload("res://render/crash/crash_audio.gd")
 const Frames = preload("res://render/frames.gd")
@@ -91,6 +92,8 @@ func configure(next_context: PresentationContext, audio_enabled: bool = true) ->
 	SceneryBodies.prepare(context.collision_world) # CR-22e: one world scan at setup, not at the crash.
 	scuffs.prepare(context.model_bindings.root)
 	wreck.secondary_impact.connect(_secondary)
+	wreck.ground_impact.connect(_ground_impact)
+	wreck.ground_slide.connect(_ground_slide)
 	effects = Effects.new()
 	add_child(effects)
 	effects.ground_sampler = _sample_mark_ground
@@ -98,6 +101,10 @@ func configure(next_context: PresentationContext, audio_enabled: bool = true) ->
 	effects.prepare(generic_splinters)
 	if generic_splinters:
 		effects.set_debris_colors(airframe_colors(context.model_bindings.root))
+		if context.workshop_trial.is_empty():
+			var source_hash := str(context.session.aircraft.get("input_identity", {}).get("sha256", ""))
+			effects.construction = CostProfile.construction_for(context.aircraft_id, source_hash)
+			wreck.prepare_fractures(effects.construction, scuffs)
 	audio = CrashAudio.new()
 	add_child(audio)
 	audio.setup()
@@ -225,7 +232,7 @@ func _start() -> void:
 		return
 	_impact_point = Frames.ned_to_render(Array(point))
 	if impact.trigger not in ["scenery", "lake_bank"]:
-		_impact_point.y = 0.025
+		_impact_point.y = effects.ground_height(_impact_point) + 0.025
 	# CR-AUD-28: every snapshot kind reports against its own validated contact normal (the RC-track producer
 	# stores the composed terrain normal); a missing, non-finite or zero normal keeps the flat NED "up" convention.
 	var contact_normal := _contact_normal(impact)
@@ -363,7 +370,10 @@ func _start() -> void:
 	_hide_source_shadow()
 	var turbine: bool = context.session.aircraft.model.propulsion.get("kind","") == "turbine"
 	var hot: bool = turbine and context.session.engine_running and context.session.sim.aux[0] > 0
-	effects.start(_impact_point,velocity,report,_kerosene_fuel_kg,hot,context.render_wind(context.session.sim.time()))
+	# The wreck inherits body motion. The debris and gouge follow the actual struck
+	# point, which can move across the ground even with a nearly stationary CG.
+	var local_motion := Frames.ned_to_render(Array(point_velocity))
+	effects.start(_impact_point,local_motion,report,float(sources.get("kerosene", 0.0)),hot,context.render_wind(context.session.sim.time()))
 	report["energy"] = Effects.energy_outcome(sources, report, bool(context.session.engine_running), hot)
 	report["energy_sources"] = sources.duplicate()
 	effects.apply_energy(report.energy)
@@ -764,7 +774,7 @@ func _touch_feedback() -> void:
 	_touch_feedback_tick = tick
 	var candidates: Array[Dictionary]
 	var sampled := false
-	var now := Time.get_ticks_msec() / 1000.0
+	var now: float = context.session.sim.time()
 	for contact: Dictionary in contacts:
 		var point := Frames.ned_to_render(Array(contact.point_ned))
 		var velocity := Frames.ned_to_render(Array(contact.velocity_ned))
@@ -783,7 +793,7 @@ func _touch_feedback() -> void:
 				audio.touch(point, strength, slide > TOUCH_SLIDE_MPS, surface)
 			_touch_marks[contact.index] = now
 		elif slide > TOUCH_SLIDE_MPS and now - float(_touch_marks.get(contact.index, -INF)) >= TOUCH_TRAIL_S:
-			effects.mark(Vector3(point.x, 0.0, point.z), velocity, 0.08)
+			effects.mark(point, velocity, 0.08, false, surface)
 			if _audio_enabled and not audio.accepted_hull_observation_enabled():
 				audio.touch(point, clampf(slide / 15.0, 0.05, 0.6), true, surface)
 			_touch_marks[contact.index] = now
@@ -801,10 +811,16 @@ static func surface_at(field: Dictionary, north: float, east: float) -> String:
 
 func _secondary(point: Vector3, strength: float) -> void:
 	# Wreck signals estimated contact joules; presentation mix consumes [0,1].
-	var normalized := clampf(sqrt(maxf(0,strength)/100.0),0,1)
-	effects.secondary(point,normalized)
 	if _audio_enabled:
-		audio.secondary(point,normalized)
+		audio.secondary(point, clampf(sqrt(maxf(0, strength)/100.0), 0, 1))
+
+
+func _ground_impact(point: Vector3, strength: float) -> void:
+	effects.secondary(point, clampf(sqrt(maxf(0, strength)/100.0), 0, 1), surface_at(context.field, -point.z, point.x))
+
+
+func _ground_slide(point: Vector3, velocity: Vector3) -> void:
+	effects.skid(point, velocity, surface_at(context.field, -point.z, point.x))
 
 ## CAM-27: where cameras look during the aftermath: the wreck's core once it is simulated (it can slide well clear of
 ## the impact), else the impact point. Read-only; the rig places non-pilot views around it.

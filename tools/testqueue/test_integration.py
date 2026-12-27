@@ -63,7 +63,7 @@ class CheckedAdmissionTests(unittest.TestCase):
 
     def test_suite_submission_forwards_only_the_bounded_import_setting(self):
         # Exercise the request actually sent to the authority without launching a job.
-        for preset in ("suite", "ci", "debug-session"):
+        for preset in ("suite", "ci", "capture", "debug-session"):
             with self.subTest(preset=preset), tempfile.TemporaryDirectory() as temporary:
                 source = Path(temporary)
                 with patch.dict(os.environ, {"OPENRC_IMPORT_TIMEOUT": "1800", "OPENRC_UNIT_FAILURE_LIMIT": "2",
@@ -76,7 +76,7 @@ class CheckedAdmissionTests(unittest.TestCase):
                             "source_digest": "a" * 64, "manifest_digest": "b" * 64}), \
                         patch("subprocess.check_output", return_value=b"app/project.godot\0"), \
                         contextlib.redirect_stderr(io.StringIO()):
-                    self.assertEqual(integration.submit(preset, {"argv": []}, source), {"job": "accepted"})
+                    self.assertEqual(integration.submit(preset, {"argv": [], "timeout": 1234}, source), {"job": "accepted"})
                 expected = {"OPENRC_TEST_PART": "units"}
                 if preset in {"suite", "ci"}:
                     expected["OPENRC_IMPORT_TIMEOUT"] = "1800"
@@ -84,6 +84,8 @@ class CheckedAdmissionTests(unittest.TestCase):
                 self.assertEqual(rpc.call_args.kwargs["environment"], expected)
                 self.assertEqual(rpc.call_args.kwargs["expected_source_digest"], "a" * 64)
                 self.assertEqual(rpc.call_args.kwargs["expected_manifest_digest"], "b" * 64)
+                self.assertEqual(rpc.call_args.kwargs.get("timeout"), None if preset == "debug-session" else 600)
+                self.assertEqual(rpc.call_args.kwargs["options"]["timeout"], 1234)
 
     def test_explicit_owner_does_not_require_system_user_lookup(self):
         with tempfile.TemporaryDirectory(prefix="openrc-explicit-owner-") as temporary:

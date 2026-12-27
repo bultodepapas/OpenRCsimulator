@@ -1,0 +1,56 @@
+{
+  "format": "openrc-rotor-repair-preview v1",
+  "aircraft_id": "xcell-60-research",
+  "source_sha256": "29b4cbc6ff258c18839589b1eacd88968b58bc691dd61502177bb741c0c1da04",
+  "observed_on": "2026-12-27",
+  "seller": "Miniature Aircraft",
+  "currency": "USD",
+  "basis": "Game allowances using displayed USD references including 19% VAT. Destination pricing and delivery vary. No fit or availability guarantee.",
+  "scope": "One replacement set per local contact. The research installation identifies two blades per rotor and one skid assembly. All hardware identities are estimates. The HX-700 graphic supplies no economic identity.",
+  "unpriced": ["rotor heads and grips", "mast, shafts and bearings", "tail drive and gearbox", "frame", "powerplant and transmission", "electronics, servos and controls", "labor and commissioning"],
+  "parts": {
+    "main_rotor": {
+      "id": "main_rotor_blade_pair", "unit_minor": 11000, "availability": "in_stock",
+      "source": {
+        "sku": "MS-R2-690FB", "observed_minor": 11061,
+        "url": "https://shop.miniatureaircraft.de/MS-R2-690FB-C-F-MS-Composite-Rapid-690-Main-Blades-FB",
+        "scope": "One pair in the game. Rounded allowance informed by a 690 mm main blade listing. Sold quantity and fit unverified."
+      }
+    },
+    "tail_rotor": {
+      "id": "tail_rotor_blade_pair", "unit_minor": 3248, "availability": "in_stock",
+      "source": {
+        "sku": "MS-R7-105-FC", "observed_minor": 3248,
+        "url": "https://shop.miniatureaircraft.de/MS-R7-105-FC-MS-Composit-C-F-105-Tail-Blades-Set",
+        "scope": "One set of two 105 mm tail blades. Size comparison only."
+      }
+    },
+    "landing_skids": {
+      "id": "landing_skids", "unit_minor": 3679, "availability": "in_stock",
+      "source": {
+        "sku": "0151", "observed_minor": 2018,
+        "url": "https://shop.miniatureaircraft.de/0151-Black-Plastic-Struts-Pack-of-2_1",
+        "second_sku": "0153", "second_observed_minor": 1661,
+        "second_url": "https://shop.miniatureaircraft.de/0153-Black-Aluminum-Skids-II-Set_1",
+        "scope": "One pair of struts and one pair of tubes. All four skid probes share this one inspection scope."
+      }
+    },
+    "tail_boom": {
+      "id": "tail_boom", "unit_minor": 2018, "availability": "in_stock",
+      "source": {
+        "sku": "0556-1", "observed_minor": 2018,
+        "url": "https://shop.miniatureaircraft.de/0556-1-315-X-Cell-60-Tail-Boom-Pack-of-1_1",
+        "scope": "One 31.5-inch X-Cell 60 tube only. Excludes the tail drive, supports and fin."
+      }
+    },
+    "fuselage": {
+      "id": "canopy", "unit_minor": 7135, "availability": "out_of_stock",
+      "source": {
+        "sku": "0497", "observed_minor": 7135,
+        "url": "https://shop.miniatureaircraft.de/0497-Canopy-X-Cell-60-Plastic-2pc-ORDER-0497-1_1",
+        "scope": "One two-piece X-Cell 60 canopy. A fuselage probe does not establish frame failure."
+      }
+    },
+    "tail_fin": {"id": "tail_fin", "unit_minor": null}
+  }
+}

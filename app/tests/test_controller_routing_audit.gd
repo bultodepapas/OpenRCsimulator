@@ -102,8 +102,24 @@ func _initialize() -> void:
 	equipment.pressed = true
 	shell._input(equipment)
 	check("unsupported activities never inherit automatic equipment", flight.received == ["gear_toggle", "smoke_toggle"])
+	flight.capabilities = {toy_bomb = true, toy_rocket = true, toy_release = true}
+	flight.received.clear()
+	var trigger := InputEventJoypadMotion.new()
+	trigger.device = 1
+	for axis in [JOY_AXIS_TRIGGER_RIGHT, JOY_AXIS_TRIGGER_LEFT]:
+		trigger.axis = axis
+		for amount in [0.0, 0.8, 1.0, 0.64, 0.66, 0.0]:
+			trigger.axis_value = amount
+			shell._input(trigger)
+	equipment.button_index = JOY_BUTTON_X
+	for down in [false, true, true, false]:
+		equipment.pressed = down
+		shell._input(equipment)
+	check("held triggers and face button dispatch once per fitted toy, without cycling overlays",
+		flight.received == ["toy_rocket", "toy_bomb", "toy_release"])
 	flight.capabilities = {gear = true, smoke = false}
 	flight.received.clear()
+	equipment.pressed = true
 	equipment.button_index = JOY_BUTTON_B
 	shell._controller_action_edges[Actions.event_source(equipment)] = PackedStringArray(["back"])
 	shell._input(equipment)

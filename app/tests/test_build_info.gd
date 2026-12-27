@@ -48,7 +48,14 @@ func _initialize() -> void:
 	f.close()
 	var exported := BuildInfo.current(TMP)
 	_check("exported: label is the SemVer of the describe", exported.source == "export" and exported.label == "0.1.0-rc2+5.gabc1234.dirty"
-		and exported.commit == "abc1234def" and exported.dirty, str(exported))
+		and exported.commit == "abc1234def" and exported.dirty and not exported.has("variant"), str(exported))
+	f = FileAccess.open(TMP, FileAccess.WRITE)
+	f.store_string(JSON.stringify({format = BuildInfo.FORMAT, describe = "v0.7.2", variant = BuildInfo.RT_VARIANT}))
+	f.close()
+	var experimental := BuildInfo.current(TMP)
+	_check("experimental package identifies itself on Home without changing version ordering",
+		experimental.variant == "openrc_rt_experimental" and experimental.label == "0.7.2 RT Experimental"
+		and experimental.parsed.semver == "0.7.2")
 	f = FileAccess.open(TMP, FileAccess.WRITE)
 	f.store_string("{\"format\": \"something else\"}")
 	f.close()

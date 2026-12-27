@@ -6,7 +6,7 @@ Fit a small pod under an airplane, load one to twelve toy parachutists and drop 
 
 1. On Home, choose an airplane and press **Add parachutes** on the right. That is enough: you get three medium toys, released one by one.
 2. The same press opens the options: number, size, colors, **One by one** or **All together**, lights, beacon and Realism. **Remove** takes the pod off. On a small window, or with large text, the card is a row that opens a dialog.
-3. Fly a pass and press **I**. The door opens and the toy leaves 0.2 seconds later. With **All together** the rest follow every 0.25 seconds.
+3. Fly a pass and press **I** or the [left face button on a gamepad](FIRST-LAUNCH.md#gamepad). The door opens and the toy leaves 0.2 seconds later. With **All together** the rest follow every 0.25 seconds.
 4. Restarting the flight fills the pod again. Pausing holds a drop and resuming continues it.
 
 The [Workshop](AIRCRAFT-WORKSHOP.md) sets size and colors for each toy under **Flight setup → Toy parachutes**. There, **All together** is called **Release all in sequence**. Each airplane and each saved build remembers its own load. Exporting a build leaves the load out.

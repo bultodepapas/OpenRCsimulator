@@ -2084,6 +2084,18 @@ msgstr "ARMADO"
 msgid "SAFE"
 msgstr "SEGURO"
 
+msgid "D/R · Low"
+msgstr "D/R · Baixo"
+
+msgid "D/R · Medium"
+msgstr "D/R · Médio"
+
+msgid "D/R · High"
+msgstr "D/R · Alto"
+
+msgid "Press the left stick (L3) to cycle low, medium and high throws. Set expo for each level in Flight axes."
+msgstr "Pressione o analógico esquerdo (L3) para alternar entre cursos baixo, médio e alto. Ajuste o exponencial de cada nível nos eixos de voo."
+
 msgid "Rates: normal"
 msgstr "Curso: normal"
 
@@ -3666,6 +3678,9 @@ msgstr "Recolhendo"
 
 msgid "Unknown"
 msgstr "Desconhecido"
+
+msgid "Wheel brake (hold)"
+msgstr "Freio das rodas (manter pressionado)"
 
 msgid "Gear toggle · wheel brake (hold)"
 msgstr "Alternar o trem de pouso · freio das rodas (manter pressionado)"
@@ -14126,8 +14141,8 @@ msgstr "Simulado pelo OpenRC (cursos da aeronave)"
 msgid "OpenRC applies no dual rates or expo: set them in the radio's Inputs (for example SC 100/75/50 %, expo 30, as the EdgeTX Plane wizard does). Calibrate with the rate switch at 100 %. The rate switch is not read."
 msgstr "O OpenRC não aplica duplo curso nem expo: configure-os nas Inputs do rádio (por exemplo SC 100/75/50 %, expo 30, como faz o assistente Plane do EdgeTX). Calibre com a chave de curso em 100 %. A chave de curso não é lida."
 
-msgid "OpenRC applies the flown aircraft's manual rates and expo: the rate switch selects normal, sport (middle) or full. On the radio: Inputs weight 100 %, expo 0, no D/R or flight-mode lines, Outputs ±100 %; add a mix CH7 = SC, weight 100. Without a switch, the Dual rates action toggles."
-msgstr "O OpenRC aplica os cursos e o expo do manual da aeronave pilotada: a chave escolhe normal, sport (meio) ou máximo. No rádio: Inputs com peso 100 %, expo 0, sem linhas de D/R ou modos de voo, Outputs ±100 %; adicione uma mixagem CH7 = SC, peso 100. Sem chave, a ação de duplo curso alterna."
+msgid "OpenRC sets travel and expo. Set radio inputs to 100% with zero expo and outputs to ±100%. Choose a button under Buttons or a three-position AUX switch (e.g. CH7 = SC), never both."
+msgstr "O OpenRC ajusta o curso e o exponencial. No rádio, use entradas de 100%, expo 0 e saídas de ±100%. Escolha um botão em Botões ou uma chave AUX de três posições (ex. CH7 = SC). Use apenas um."
 
 msgid "Dual rates owner changed. Save the profile to keep it."
 msgstr "Mudou quem aplica o duplo curso. Salve o perfil para mantê-lo."
@@ -15035,6 +15050,30 @@ msgstr "O ray tracing falhou no autoteste neste dispositivo gráfico."
 msgid "Ray tracing was disabled because the last session using it did not end cleanly. Turn it off and keep the change to try again."
 msgstr "O ray tracing foi desativado porque a última sessão que o usou não terminou corretamente. Desative-o e mantenha a alteração para tentar de novo."
 
+msgid "Ray tracing could not save its recovery marker. Check that the settings folder is writable."
+msgstr "Não foi possível salvar o marcador de recuperação do ray tracing. Verifique se você tem permissão para gravar na pasta de configurações."
+
+msgid "Ray tracing could not start for this scene. Raster shadows remain available."
+msgstr "Não foi possível iniciar o ray tracing nesta cena. As sombras rasterizadas continuam disponíveis."
+
+msgid "Full scene tracing is unavailable. Only aircraft shadows are enabled."
+msgstr "O ray tracing não está disponível para a cena inteira. Apenas as sombras da aeronave estão ativadas."
+
+msgid "The aircraft shadow is temporarily using raster rendering."
+msgstr "A sombra da aeronave está sendo renderizada temporariamente por rasterização."
+
+msgid "Ray tracing is starting."
+msgstr "O ray tracing está sendo iniciado."
+
+msgid "Video memory headroom could not be verified."
+msgstr "Não foi possível verificar quanta memória de vídeo está livre."
+
+msgid "Ray tracing this flight: %s"
+msgstr "Ray tracing neste voo: %s"
+
+msgid "Ray tracing last flight: %s"
+msgstr "Ray tracing no último voo: %s"
+
 msgid "Ray tracing is unavailable."
 msgstr "O ray tracing não está disponível."
 
@@ -15755,6 +15794,9 @@ msgstr "Próxima pintura"
 msgid "Drop toy bomb"
 msgstr "Soltar bomba de brinquedo"
 
+msgid "Follow firework / return"
+msgstr "Seguir o lançamento / voltar"
+
 msgid "Launch toy rocket"
 msgstr "Lançar foguete de brinquedo"
 
@@ -16006,3 +16048,102 @@ msgstr "Entrar no campo"
 
 msgid "The host sees your network address. Joining shares your airplane’s position, orientation and motion with the host and other pilots under a pilot number."
 msgstr "O anfitrião vê seu endereço de rede. Ao entrar, você compartilha a posição, orientação e movimento do avião com o anfitrião e os outros pilotos usando um número de piloto."
+
+msgid "Contact readings"
+msgstr "Dados de contato"
+
+msgid "Peaks can occur at different times. Breakup and fire effects do not change the estimate."
+msgstr "Os valores máximos podem ocorrer em momentos diferentes. Os efeitos de quebra e incêndio não alteram a estimativa."
+
+msgid "Point speed at detection %.1f m/s"
+msgstr "Velocidade do ponto na detecção %.1f m/s"
+
+msgid "Peak closing speed %.1f m/s"
+msgstr "Velocidade máxima de aproximação %.1f m/s"
+
+msgid "Peak sliding speed %.1f m/s"
+msgstr "Velocidade máxima de deslizamento %.1f m/s"
+
+msgid "Peak compression %.1f mm"
+msgstr "Compressão máxima %.1f mm"
+
+msgid "Peak contact depth %.1f mm"
+msgstr "Profundidade máxima de contato %.1f mm"
+
+msgid "Left wing"
+msgstr "Asa esquerda"
+
+msgid "Right wing"
+msgstr "Asa direita"
+
+msgid "Main landing gear"
+msgstr "Trem de pouso principal"
+
+msgid "Nose gear"
+msgstr "Trem de pouso dianteiro"
+
+msgid "Travel"
+msgstr "Curso"
+
+msgid "Travel sets the maximum. Expo softens the centre. The graph shows one side of the stick before trim."
+msgstr "O curso limita o comando máximo. O exponencial suaviza o centro. A curva mostra metade do eixo antes do trim."
+
+msgid "Save for this aircraft and input only. Reset restores this tab. Select the active rate in Pause or during flight."
+msgstr "Salve apenas para este avião e tipo de controle. Redefinir restaura esta aba. Mude o nível ativo na pausa ou em voo."
+
+msgid "Could not save settings."
+msgstr "Não foi possível salvar as configurações."
+
+msgid "Simulator"
+msgstr "Simulador"
+
+msgid "Flap-to-elevator compensation"
+msgstr "Compensação de flapes no profundor"
+
+msgid "Simulator compensation follows actual flap position. Choose Transmitter when your radio already adds flap-to-elevator compensation; the simulator will not add its own."
+msgstr "O simulador compensa conforme a posição real dos flapes. Se o rádio já faz essa mistura, selecione Transmissor para evitar compensação dupla."
+
+msgid "Main rotor"
+msgstr "Rotor principal"
+
+msgid "Tail rotor"
+msgstr "Rotor de cauda"
+
+msgid "Landing skids"
+msgstr "Esquis de pouso"
+
+msgid "Tail boom"
+msgstr "Tubo de cauda"
+
+msgid "Tail fin"
+msgstr "Deriva"
+
+msgid "Main rotor blade pair"
+msgstr "Par de pás do rotor principal"
+
+msgid "Tail rotor blade pair"
+msgstr "Par de pás do rotor de cauda"
+
+msgid "Game allowance"
+msgstr "Estimativa do jogo"
+
+msgid "Game allowances cover the listed parts only. Hidden damage and labor are excluded."
+msgstr "A estimativa do jogo cobre apenas as peças listadas e exclui danos ocultos e mão de obra."
+
+msgid "Blade prices are game estimates for a pair. Fit, hidden damage and labor are unverified."
+msgstr "Os preços das pás são estimativas do jogo por par. A compatibilidade, os danos ocultos e a mão de obra ainda precisam ser verificados."
+
+msgid "Inspect the rotor head, shafts, drive and controls."
+msgstr "Verifique o cabeçote do rotor, os eixos, a transmissão e os comandos."
+
+msgid "Reference only if replaced · %s"
+msgstr "Referência apenas em caso de substituição · %s"
+
+msgid "Canopy"
+msgstr "Cobertura da cabine"
+
+msgid "Prop set ≈ %s"
+msgstr "Jogo de hélices ≈ %s"
+
+msgid "Envelope and seams"
+msgstr "Envelope e costuras"

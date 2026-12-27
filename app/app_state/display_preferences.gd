@@ -8,6 +8,7 @@ const CameraSettings := preload("res://render/camera/camera_settings.gd")
 const ShadowSettings := preload("res://render/shadow_settings.gd")
 const LensSettings := preload("res://render/lens/lens_settings.gd")
 const RayTracingSettings := preload("res://render/ray_tracing/settings.gd")
+const BuildInfo := preload("res://app_state/build_info.gd")
 
 const DEFAULT_PATH := "user://display.cfg"
 const SCHEMA := 1
@@ -181,6 +182,8 @@ const LENS_FILE_KEYS := {
 	"lens_clear_centre": "clear_centre",
 }
 const AUDIO_LEVEL_KEYS: Array[String] = ["menu_volume", "master_volume"]
+
+static var _private_rt_profile := OS.has_feature(BuildInfo.RT_VARIANT)
 
 var path: String
 var config: Dictionary
@@ -637,12 +640,12 @@ static func _save_locked(file_path: String, checked: Dictionary, owned_gpu_defau
 	cfg.set_value("graphics", "balloon_model", checked.config.balloon_model)
 	cfg.set_value("graphics", "runway_meadow", checked.config.runway_meadow)
 	cfg.set_value("graphics", "rc_track", checked.config.rc_track)
-	# VQ-RT-S7: a ray-tracing value equal to the running engine's default is not written, so a missing key keeps
-	# following the engine that reads the file (load_from): a profile saved on the ray-tracing lane, whose default is
-	# "full", must not switch an official build, whose default is Off, into the experimental mode.
+	# Shared profiles omit defaults so a lane save cannot turn on Full in an official build.
+	# The isolated RT package must remember the chosen mode across Standard and High.
+	# In particular, Standard's default Off must survive a later switch back to Vulkan.
 	var ray_tracing_defaults := RayTracingSettings.default_request()
 	for key: String in ["ray_tracing", "ray_tracing_quality"]:
-		if checked.config[key] != ray_tracing_defaults[key]:
+		if (_private_rt_profile and key == "ray_tracing") or checked.config[key] != ray_tracing_defaults[key]:
 			cfg.set_value("graphics", key, checked.config[key])
 	cfg.set_value("accessibility", "opaque_panels", checked.config.opaque_panels)
 	cfg.set_value("accessibility", "reduced_motion", checked.config.reduced_motion)

@@ -11,6 +11,29 @@ const MAX_MINOR := 9000000000000000
 const AircraftCatalog := preload("res://app_state/aircraft_catalog.gd")
 const Damage := preload("res://economy/damage_assessment.gd")
 
+## CR-03c. Reuse the authored construction hint even with the report switched off.
+## Keep only the small visual index. No valuation, admission or incident state here.
+static var _construction: Dictionary = {}
+
+
+static func construction_for(aircraft_id: String, source_sha256: String) -> String:
+	if aircraft_id.is_empty() or source_sha256.is_empty():
+		return ""
+	if _construction.is_empty():
+		var file := FileAccess.open(PATH, FileAccess.READ)
+		if file == null or file.get_length() > MAX_BYTES:
+			return ""
+		var doc: Variant = JSON.parse_string(file.get_as_text())
+		if not validate_document(doc).is_empty():
+			return ""
+		for id: String in doc.aircraft:
+			var row: Variant = doc.aircraft[id]
+			if row is Dictionary and row.get("construction_class") in ["wood", "foam", "composite"] \
+					and row.get("source_hashes") is Array:
+				_construction[id] = {material = row.construction_class, hashes = row.source_hashes}
+	var entry: Dictionary = _construction.get(aircraft_id, {})
+	return entry.material if source_sha256 in entry.get("hashes", []) else ""
+
 
 static func apply(loaded: Dictionary, aircraft_id: String) -> Dictionary:
 	if not loaded.get("ok", false):

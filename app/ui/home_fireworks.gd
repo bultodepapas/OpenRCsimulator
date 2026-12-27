@@ -64,9 +64,10 @@ func _init() -> void:
 	_sample.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_options.add_child(_sample)
 	_options.add_child(HSeparator.new())
-	for action: String in ["toy_bomb", "toy_rocket"]:
+	var keys := {toy_bomb = KEY_X, toy_rocket = KEY_M, follow = KEY_6}
+	for action: String in keys:
 		var line := Widgets.button_row(10)
-		var cap := KeyCap.for_key(KEY_X if action == "toy_bomb" else KEY_M)
+		var cap := KeyCap.for_key(keys[action])
 		cap.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		line.add_child(cap)
 		var label := Widgets.label("", "SecondaryLabel", true, false)
@@ -124,7 +125,7 @@ func rows() -> Array[Button]:
 
 
 func small_texts() -> Array[Label]:
-	return [_actions.toy_bomb, _actions.toy_rocket, _hint, _skin_name]
+	return [_actions.toy_bomb, _actions.toy_rocket, _actions.follow, _hint, _skin_name]
 
 
 func _press_row() -> void:
@@ -222,12 +223,14 @@ func set_controller(profile: Dictionary, device: Dictionary) -> void:
 func refresh_hint() -> void:
 	if not _added():
 		return
-	for action: String in _actions:
+	var capabilities := {toy_bomb = _selected != "rockets", toy_rocket = _selected != "bombs"}
+	var bindings := preload("res://input/controller_actions.gd").effective_bindings(_profile, capabilities)
+	_actions.follow.text = tr("Follow firework / return")
+	for action: String in ["toy_bomb", "toy_rocket"]:
 		var label := _actions[action]
-		var bomb := action == "toy_bomb"
-		label.get_parent().visible = _selected != ("rockets" if bomb else "bombs")
-		label.text = tr("Drop toy bomb") if bomb else tr("Launch toy rocket")
-		var binding := Prompts.firework_binding(_profile, _device, action, true)
+		label.get_parent().visible = capabilities[action]
+		label.text = tr("Drop toy bomb") if action == "toy_bomb" else tr("Launch toy rocket")
+		var binding := Prompts.equipment_prompt(_profile, _device, action, bindings, true)
 		if not binding.is_empty():
 			label.text += "  ·  " + binding
 	var effects := tr("Sound and confetti") if Policy.effects_allowed() else tr("Sound only")

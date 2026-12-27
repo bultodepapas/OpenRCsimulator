@@ -42,6 +42,7 @@ var connected := false
 var device_id := -1
 var device_key := ""
 var device_name := ""
+var prompt_info := {}
 var profile_source := "default"
 ## Optional engine proof for a live, focused, standardized gamepad connection.
 ## Pure readers and radios still require axis events; a zero alone proves nothing.
@@ -63,7 +64,7 @@ var _extra_aux := {"flaps": SmokeAux.new(), "gear": SmokeAux.new(), "rates": Smo
 const _AUX_ACTION_DEFAULTS := {"smoke": 0.0, "flaps": 0.0, "gear": 0.0, "rates": 0.0, "arm": 0.0, "flight_mode": 0.0}
 ## D6-ETX-07: rate profiles selected by the rates switch's position band (low, middle, high). A two-position switch
 ## gives normal / full; a three-position switch normal / sport / full.
-const RATE_SWITCH_PROFILES: PackedStringArray = ["normal", "sport", "full"]
+const RATE_SWITCH_PROFILES := ControllerProfile.RATE_LEVELS
 var _aux_action_values := _AUX_ACTION_DEFAULTS.duplicate()
 var _auxiliary_enabled := true
 ## D6-ETX-04: the flown aircraft's flap detents (ascending fractions 0…1), set by the airplane activity; [] = none.
@@ -96,6 +97,12 @@ func connect_device(id: int, info: Dictionary, saved: Dictionary = {}) -> void:
 	_verified_gamepad_poll_used = false
 	device_id = id
 	device_name = str(info.get("name", "joystick %d" % id))
+	# Preserve recognition hints for the HUD without copying unique identifiers.
+	prompt_info = {name = device_name}
+	for field in ["vendor_id", "raw_name", "manufacturer", "backend", "transport", "ambiguous",
+			"identity_ambiguous", "emulated", "is_emulated", "virtual", "is_virtual"]:
+		if info.has(field):
+			prompt_info[field] = info[field]
 	device_key = key_for(id, info)
 	input_error = ""
 	profile_error = ""
@@ -184,6 +191,7 @@ func disconnect_device() -> void:
 	connected = false
 	_verified_gamepad_poll_used = false
 	device_id = -1
+	prompt_info = {}
 	smoke_aux.disconnect_device()
 	for channel in _extra_aux.values(): channel.disconnect_device()
 	_aux_action_values = _AUX_ACTION_DEFAULTS.duplicate()
@@ -462,13 +470,13 @@ static func normalize_throttle(value: float, channel: Dictionary) -> float:
 	return ControllerProfile.normalize_absolute(value, channel)
 
 
-func _stick(name: String) -> float:
+func _stick(name: String, level := "", override_expo := -1.0) -> float:
 	if not _profile_ready:
 		return 0.0
 	var channel: Variant = profile.get(name, {})
 	if typeof(channel) != TYPE_DICTIONARY:
 		return 0.0
-	return ControllerProfile.channel_value(axes[int(channel.get("axis", -1))], name, profile) if int(channel.get("axis", -1)) in range(AXES) else 0.0
+	return ControllerProfile.channel_value(axes[int(channel.get("axis", -1))], name, profile, level, override_expo) if int(channel.get("axis", -1)) in range(AXES) else 0.0
 
 
 func _shaped(value: float) -> float:
@@ -489,15 +497,15 @@ func throttle_position() -> float:
 	return _normalized_throttle(axes[_throttle_axis()])
 
 
-func sticks() -> Dictionary:
+func sticks(level := "", tuning: Dictionary = {}) -> Dictionary:
 	if not connected or not _profile_ready or not input_error.is_empty() or not profile_error.is_empty():
 		return {"roll": 0.0, "pitch": 0.0, "yaw": 0.0, "throttle": 0.0}
 	if is_gamepad() and not armed:
 		return {"roll": 0.0, "pitch": 0.0, "yaw": 0.0, "throttle": 0.0}
 	return {
-		"roll": _stick("roll"),
-		"pitch": _stick("pitch"),
-		"yaw": _stick("yaw"),
+		"roll": _stick("roll", level, tuning.get("roll_expo", -1.0)),
+		"pitch": _stick("pitch", level, tuning.get("pitch_expo", -1.0)),
+		"yaw": _stick("yaw", level, tuning.get("yaw_expo", -1.0)),
 		"throttle": throttle_position() if armed else 0.0,
 	}
 

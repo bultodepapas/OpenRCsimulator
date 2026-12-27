@@ -128,6 +128,11 @@ func latest_status() -> String:
 	return "" if _history.is_empty() else _history.back().status
 
 
+## A new baseline can replace the path between two draws without an invisible frame.
+func latest_epoch() -> int:
+	return -1 if _history.is_empty() else _history.back().epoch
+
+
 func latest_usec() -> int:
 	return -1 if _history.is_empty() else _history.back().capture_usec
 

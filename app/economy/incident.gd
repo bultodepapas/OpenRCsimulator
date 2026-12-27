@@ -881,7 +881,7 @@ func _observe_event(event: Dictionary, bindings: Dictionary) -> bool:
 		_fact_revisions.propeller_strike = _revision + 1
 		var prop_id := str(dossier.get("propeller_component_id", ""))
 		if not prop_id.is_empty():
-			_record_summary(prop_id, event, "replace", "accepted powered propeller envelope strike", "", null)
+			_record_summary(prop_id, event, "replace", "accepted turning propeller envelope strike", "", null)
 		for id: String in dossier.get("propeller_inspection_ids", []):
 			if id != prop_id:
 				_record_summary(id, event, "inspect", "propeller strike requires related inspection", "", null)
@@ -1645,7 +1645,7 @@ func flush(force_retry := false) -> Error:
 
 
 func _write_archive() -> Error:
-	var error := _store_archive(report, archive_path)
+	var error := store_report(report, archive_path)
 	if error == OK:
 		_dirty = false
 		_evidence_only_dirty = false
@@ -1655,7 +1655,7 @@ func _write_archive() -> Error:
 
 
 ## Encode, validate and atomically replace one archive. Pure: safe on a worker thread with a copied report.
-static func _store_archive(value: Dictionary, path: String, expected := "") -> Error:
+static func store_report(value: Dictionary, path: String, expected := "") -> Error:
 	var encoded := ReportArchive.encode(value)
 	if not encoded.ok:
 		return ERR_INVALID_DATA
@@ -1689,7 +1689,7 @@ static func _publish_archive(bytes: PackedByteArray, path: String) -> Error:
 
 
 static func _archive_worker(job: Dictionary) -> void:
-	job.result["error"] = _store_archive(job.report, job.path)
+	job.result["error"] = store_report(job.report, job.path)
 
 
 ## Block until a background write started by flush() has finished; returns the last write result.
@@ -1753,7 +1753,7 @@ func retry_last_archive() -> Error:
 		return ERR_BUSY
 	if _retry_baseline.is_empty():
 		return ERR_ALREADY_IN_USE
-	last_archive_error = _store_archive(last_report, archive_path, _retry_baseline)
+	last_archive_error = store_report(last_report, archive_path, _retry_baseline)
 	if last_archive_error == OK:
 		_retry_baseline = ""
 	return last_archive_error as Error

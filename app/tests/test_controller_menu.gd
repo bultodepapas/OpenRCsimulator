@@ -127,9 +127,11 @@ func _run() -> void:
 	await button(JOY_BUTTON_LEFT_STICK, 14)
 	check("another controller cannot switch rates", session.effective_rate_profile() == "sport")
 	await button(JOY_BUTTON_LEFT_STICK)
-	check("native L3 event selects normal without opening calibration", session.effective_rate_profile() == "normal" and session.calibration == null and app.screens.top() == null)
+	check("native L3 event selects high without opening calibration", session.effective_rate_profile() == "full" and session.calibration == null and app.screens.top() == null)
 	await button(JOY_BUTTON_LEFT_STICK)
-	check("second L3 press restores sport rates", session.effective_rate_profile() == "sport")
+	check("second L3 press selects low rates", session.effective_rate_profile() == "normal")
+	await button(JOY_BUTTON_LEFT_STICK)
+	check("third L3 press restores medium rates", session.effective_rate_profile() == "sport")
 	# CR-32: the accident card is a menu context even though it is outside ScreenStack.
 	var accident: Node = app.flight._accident_report
 	accident.show_assessment({complete = false, outcome = "inspection", currency = "USD",
@@ -190,6 +192,20 @@ func _run() -> void:
 	check("Radio & controls is a visible This-flight action",
 		app.pause_menu != null and app.pause_menu.essentials_container.is_visible_in_tree()
 		and app.pause_menu.controls_button.is_visible_in_tree() and session.sim.paused)
+	check("Pause exposes tuning for the loaded airplane", app.pause_menu.rate_button.is_visible_in_tree()
+		and session.rate_tuning.aircraft_id == session.aircraft.model.id)
+	app.pause_menu.rate_button.grab_focus()
+	await button(JOY_BUTTON_A)
+	var editor: Control = app.pause_menu.rate_editor
+	check("A opens the current D/R level", editor != null and editor.level == "sport" and session.sim.paused)
+	if editor != null:
+		editor.fields.roll_slider.grab_focus()
+		var before: float = editor.fields.roll.value
+		await button(JOY_BUTTON_DPAD_LEFT)
+		check("D-pad adjusts the travel draft", editor.fields.roll.value < before and session.trims.roll == trim)
+		await button(JOY_BUTTON_B)
+		check("Back cancels the editor and keeps the flight paused", app.pause_menu != null
+			and app.pause_menu.rate_editor == null and session.sim.paused and app.pause_menu.rate_button.has_focus())
 	app.pause_menu.restart_button.grab_focus()
 	var controls_reachable := false
 	for step in 8:

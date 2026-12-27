@@ -71,9 +71,13 @@ Airplanes carry the toys under the wings, alongside optional [smoke](SMOKE.md#ad
 
 Fly more than a metre above the surface. On the Corsair, spread the wings first. Press **X** to drop one toy bomb or **M** to launch one rocket. Each type starts on the left side and alternates independently. The flight message shows the remaining counts or explains why a release was blocked.
 
-In **Settings → Controls**, assign a gamepad button or radio switch to **Drop toy bomb** or **Launch toy rocket**. Both start unassigned. After connecting or resuming, move the switch to OFF before turning it on. Holding it on releases only one toy.
+Use the [gamepad triggers](#gamepad) or assign a different control in **Settings → Controls** under **Drop toy bomb** or **Launch toy rocket**. Radio switches require an assignment. After connecting or resuming, move the switch to OFF before turning it on. Holding it on releases only one toy.
 
-Bombs whistle as they fall. Rockets launch with a whoosh. Both trail flame and smoke, then pop into coloured confetti when they hit terrain, water or a scenery obstacle. They cause no damage and leave aircraft handling unchanged. Pausing holds the display and sound. A crash clears released toys. Restarting refills the racks.
+**Press 6 after release** to follow the most recent airborne toy. Use the wheel or **+ / −** to change the distance. Press **6** again to return, or select another flight view. The camera pulls back briefly for confetti and returns on its own. Pausing also ends tracking. Fixed pilot stations keep their locked view.
+
+You still fly the aircraft during tracking. Launching leaves your current camera alone, so the toy may leave the frame. Later launches leave an active tracking view on the toy you chose.
+
+Bombs whistle as they fall. Rockets launch with a whoosh, burn briefly and coast. Both inherit the motion of the rack and drift with the air sampled at release. Contact with terrain, water, scenery or a supported nearby companion produces a local confetti pop. The toys cause no damage and leave aircraft handling unchanged. Pausing holds the display and sound. A crash clears released toys. Restarting refills the racks.
 
 For flame, smoke and confetti, turn on **Aircraft show effects**, set **Aircraft lighting** to Standard or High and leave **Reduce aircraft flashes** off. Switching between Standard and High changes the density of active effects. Disabling the visuals leaves the sounds on.
 
@@ -90,7 +94,7 @@ Keys refer to physical QWERTY positions; in-game Help shows your keyboard's labe
 | `[` / `]` | Aileron trim left / right, 0.5% per press |
 | Page Up / Page Down | Elevator trim nose down / nose up, 0.1° per press |
 | `,` / `.` | Rudder trim left / right, 0.5% per press |
-| N | Switch between high and normal rates |
+| N | Change [rates](#rates) |
 | Esc · R | Pause · restart the flight |
 | P | Resume after a radio failsafe |
 | C · Shift+C | Next / previous view: pilot, chase, fly-by, orbit, close-up and, when fitted, nose camera |
@@ -104,6 +108,7 @@ Keys refer to physical QWERTY positions; in-game Help shows your keyboard's labe
 | H | Toggle show smoke while no radio is connected |
 | I | Release a [toy parachute](TOY-PARACHUTES.md) |
 | X · M | [Toy fireworks](#toy-fireworks) on an airplane, helicopter or blimp · drop a bomb / launch a rocket |
+| 6 | Follow the newest airborne toy or return to your previous view |
 | F6 · F7 · F8 · F9 | Glow engine: cut · start · lean mixture · rich mixture |
 | K · Enter | Calibrate the radio in flight · next step |
 | J · Enter | Assign the radio's smoke switch · next step |
@@ -116,29 +121,51 @@ Tap an arrow or A/D for a small correction. Holding it reaches full travel in ha
 
 ### Gamepad
 
-| Control | Flight action |
-| --- | --- |
-| A/Cross | Next flap position |
-| B/Circle | Toggle retractable gear |
-| X/Square | Next overlay preset |
-| Y/Triangle | Next view |
-| LB/L1 (hold) | Throttle cut |
-| RB/R1 | Toggle show smoke |
-| Left stick press (L3) | Switch between high and normal rates |
-| Right stick press | Reset the view |
-| D-pad | Aileron and elevator trim |
-| Menu/Options · View/Share | Pause · restart the flight |
+Press **F1** in airplane flight to see your current assignments. Mode 2 uses the left stick for throttle and rudder and the right stick for pitch and roll. These defaults apply where the aircraft has the equipment. Saved assignments, cleared actions, flight axes and AUX channels take priority.
 
-In menus, A/Cross accepts, B/Circle goes back, and the D-pad or left stick moves. The helicopter, trucks and FPV quad use their own layouts. Airplane and helicopter buttons can be remapped.
+| Airplane action | Xbox | PlayStation | Nintendo | Keyboard |
+| --- | --- | --- | --- | --- |
+| Next flap position | A | Cross | B | F |
+| Toggle retractable gear | B | Circle | A | G |
+| Drop a parachute with a pod fitted | X | Square | Y | I |
+| Cycle overlays without a pod | X | Square | Y | F2 |
+| Next view | Y | Triangle | X | C |
+| Drop a toy bomb | LT | L2 | ZL | X |
+| Launch a toy rocket | RT | R2 | ZR | M |
+| Toggle show smoke | RB | R1 | R | H (keyboard flight only) |
+| Throttle cut (hold) | LB | L1 | L | — |
+| Switch rates | Left stick press | L3 | Left stick press | N |
+| Reset view | Right stick press | R3 | Right stick press | Backspace |
+| Aileron and elevator trim | D-pad | D-pad | D-pad | [ / ] and PgUp / PgDn |
+| Pause | Menu | Options | + | Esc |
+| Restart flight | View / Back | Share / Create | − | R |
+
+**F2** still cycles overlays with a pod fitted. With trigger throttle, the right trigger controls power. Use **M** or assign a free button for rockets. Release the trigger between shots.
+
+In menus, the bottom face button accepts, the right face button goes back, and the D-pad or left stick moves. The helicopter, trucks and FPV quad use their own layouts. Airplane and helicopter buttons can be remapped.
 
 ### Rates
 
-Rates reduce the travel at the control surfaces. **Normal** is the gentle setting. **Sport**, the default, has full roll travel and normal elevator and rudder. **Full** has all the travel and no aircraft expo. Choose them in **Pause → Rates**; the choice lasts for the flight.
+Open **Pause → Dual rates and expo** during a flight. The heading identifies the airplane and input type. Each tab edits a level without activating it. Adjust travel and expo with the sliders or enter percentages. The dot and value show the command at half of the calibrated, deadzone-adjusted input before trim. An elevon wing shows roll and pitch.
 
-- Keyboard, gamepad and joystick flights use the simulator's rates. A radio uses its own unless you choose otherwise in **Controls → Extra channels → Dual rates and expo**.
-- **N** or L3 switches between normal and your last high setting. A rate switch assigned in Extra channels takes over from both.
+**Save** keeps edited pairs of travel and expo for this airplane and input type (keyboard, gamepad, joystick or simulator-managed radio). All gamepads share the airplane's gamepad settings. **Reset** removes this tab's overrides when saved, restoring the underlying device and airplane settings. **Cancel** discards the draft. Changing the level in Pause or in flight is separate from editing the curves.
+
+**Gamepad.** Click the left stick (L3 on PlayStation, LS on Xbox) or press **N** to cycle **Low → Medium → High → Low**. Flight starts on Medium by default. Each press changes aileron, elevator and rudder together. The throttle and trims stay independent. Check the current D/R level in the F1 guide or select it directly in Pause. You can remap the button in **Controls → Buttons**. An assigned AUX rate switch takes priority.
+
+**Travel** limits how far a full stick moves a surface. Low uses the airplane's reduced throws including its gamepad gains, capped at 80% of full travel. Medium is halfway between Low and High on each axis. High gives full travel. For example, on the Ugly Stik the elevator reaches 50%, 75% and 100% before trim.
+
+**Gamepad defaults.** Expo softens the response near centre while keeping the same endpoints. To change defaults across airplanes, open **Controls → Flight axes** with the airplane and gamepad selected.
+
+1. Choose the D/R level in the Expo selector. **Default** edits the base curve inherited by levels without an override.
+2. Adjust **Roll** (ailerons), **Pitch** (elevator) and **Yaw** (rudder) independently. A value of 0.30 means 30% expo. Move the stick to preview its curve before the airplane's travel limit.
+3. Choose another level to tune it, or use **Reset** beside the selector to restore the selected level to the base curves. **Save** keeps the settings in this controller profile across airplanes.
+
+**Keyboard, joystick and simulator-managed radio.** Press **N** or a mapped button to cycle **Normal → Sport → Full → Normal**. By default Normal uses the airplane's reduced throws. Sport opens up roll travel. Full uses maximum travel without aircraft expo. Some axes can have identical values across levels.
+
+**EdgeTX.** By default the transmitter owns the curves. To tune them in the game, select **Controls → Extra channels → Dual rates and expo → Simulated by OpenRC**. Use linear inputs at 100% and zero expo on the radio. In **Buttons**, remap **Dual rates and expo** to a momentary button. For a three-position switch instead, assign its AUX channel under **Extra channels** and leave the button unassigned. Save the profile. An assigned switch controls the level once seen at OFF, including after resuming.
+
 - Near the stall, full aileron can stall one wing. Release some elevator first.
-- On the Vantage Jet, gamepads get reduced elevator and rudder travel in Normal, and a softer rudder in Normal and Sport. [Evidence](research/avanti-realism/AV-17-R2/README.md)
+- On the Vantage Jet, gamepads get reduced elevator and rudder travel in Low, and a softer rudder in Low and Medium. [Evidence](research/avanti-realism/AV-17-R2/README.md)
 
 ### Trim
 

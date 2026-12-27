@@ -225,7 +225,14 @@ func _bindings() -> void:
 	_check("an untouched radio profile does not name the toys", not Profile.defaults("radio", "edgetx_airplane").actions.has("toy_release") \
 		and not Actions.clean_radio_bindings().has("toy_release"))
 	var pad := Profile.defaults()
-	_check("no automatic button", Actions.effective_bindings(pad).toy_release.type == "unbound")
+	var loaded := Actions.effective_bindings(pad)
+	_check("only a fitted pod takes the overlay button", loaded.toy_release.button == JOY_BUTTON_X
+		and loaded.overlay_preset.type == "unbound" and Actions.effective_bindings(pad, {}).overlay_preset.button == JOY_BUTTON_X)
+	pad.actions["toy_release"] = {"type": "unbound"}
+	_check("clear restores overlays", Actions.effective_bindings(pad).overlay_preset.button == JOY_BUTTON_X)
+	pad.actions = {"overlay_preset": {"type": "button", "button": JOY_BUTTON_X}}
+	_check("an explicit overlay binding keeps its button", Actions.effective_bindings(pad).toy_release.type == "unbound")
+	pad.actions = {}
 	pad.actions["toy_release"] = {"type": "button", "button": JOY_BUTTON_A}
 	var plain := Actions.AIRPLANE_CAPABILITIES.duplicate()
 	plain.toy_release = false

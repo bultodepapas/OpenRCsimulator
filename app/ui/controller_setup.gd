@@ -270,6 +270,10 @@ var _binding_chips: Dictionary = {} # action id -> BindingChip
 var _axis_gimbals: Array[GimbalView] = []
 var _response_curve: ResponseCurve
 var _curve_channel := "roll"
+var _expo_row: HBoxContainer
+var _expo_picker: OptionButton
+var _expo_reset: Button
+var _expo_level := ""
 var _live_stick_mode := 2
 var _calibration_stick_mode := 0
 var _axis_raw := PackedFloat64Array([0.0, 0.0, 0.0, 0.0])
@@ -1041,6 +1045,23 @@ func _build() -> void:
 	table_column.name = "AxisTableColumn"
 	table_column.add_theme_constant_override("separation", 8)
 	axis_columns.add_child(table_column)
+	_expo_row = HBoxContainer.new()
+	_expo_row.name = "AirplaneRateExpo"
+	table_column.add_child(_expo_row)
+	_expo_picker = _option("Dual rates and expo")
+	_expo_picker.name = "RateExpoLevel"
+	_expo_picker.add_item(tr("Default"))
+	for caption: String in ["D/R · Low", "D/R · Medium", "D/R · High"]:
+		_expo_picker.add_item(tr(caption))
+	_expo_picker.item_selected.connect(_select_expo_level)
+	_expo_row.add_child(_expo_picker)
+	_expo_reset = _button("Reset", "", "ResetRateExpo")
+	_expo_reset.pressed.connect(_reset_rate_expo)
+	_expo_row.add_child(_expo_reset)
+	var airplane_help := _label("", "SecondaryLabel", true)
+	airplane_help.text = tr("Pause") + " → " + tr("Dual rates and expo")
+	airplane_help.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_expo_row.add_child(airplane_help)
 	table_column.add_child(axis_grid)
 	for heading in ["Channel", "Source axis", "Deadzone", "Expo", "Invert"]:
 		axis_grid.add_child(_label(heading, "SectionLabel"))
@@ -1686,6 +1707,11 @@ func _resize_panel() -> void:
 	var use_axis_table := effective_width >= 1100.0
 	_axis_columns.vertical = not use_axis_table
 	_set_axis_grid_layout(use_axis_table)
+	# Keep all four mappings beside their live meters on short screens.
+	_expo_row.get_parent().move_child(_expo_row, 2 if compact_height else 0)
+	for reading: Label in _preview_labels.values():
+		reading.autowrap_mode = TextServer.AUTOWRAP_OFF if compact_height else TextServer.AUTOWRAP_WORD_SMART
+		reading.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS if compact_height else TextServer.OVERRUN_NO_TRIMMING
 	var axis_columns_count := 1 if effective_width < 700.0 else 2
 	for fields in _axis_field_grids:
 		fields.columns = axis_columns_count
@@ -2930,10 +2956,35 @@ func _duplicate_profile() -> void:
 	_set_status(tr("Profile duplicated. Save it to add a separate profile."), false)
 
 
+func _select_expo_level(index: int) -> void:
+	_expo_level = "" if index == 0 else RcInput.RATE_SWITCH_PROFILES[index - 1]
+	_update_axis_controls()
+	_update_preview()
+
+
+func _reset_rate_expo() -> void:
+	if _expo_level.is_empty():
+		return
+	for name_id: String in ["roll", "pitch", "yaw"]:
+		var axis: Dictionary = _draft_profile[name_id]
+		if axis.has("rate_expo"):
+			axis.rate_expo.erase(_expo_level)
+			if axis.rate_expo.is_empty():
+				axis.erase("rate_expo")
+	_update_axis_controls()
+	_update_preview()
+	_draft_validation_changed()
+
+
 func _update_axis_controls() -> void:
 	if _draft_profile.is_empty():
 		return
 	var profile_kind := str(_draft_profile.get("kind", "gamepad"))
+	_expo_row.visible = profile_kind == "gamepad" and action_capabilities.get("rates", false)
+	if not _expo_row.visible:
+		_expo_level = ""
+	_expo_picker.select(RcInput.RATE_SWITCH_PROFILES.find(_expo_level) + 1)
+	_expo_reset.disabled = _expo_level.is_empty()
 	for channel_name in CHANNELS:
 		var controls: Dictionary = _axis_controls[channel_name]
 		var channel: Dictionary = _draft_profile.get(channel_name, {})
@@ -2945,8 +2996,8 @@ func _update_axis_controls() -> void:
 		deadzone_spin.set_value_no_signal(float(channel.get("deadzone", ControllerProfile.DEFAULT_DEADZONE)))
 		deadzone_spin.editable = has_shaping
 		var expo_spin: SpinBox = controls.expo
-		expo_spin.set_value_no_signal(float(channel.get("expo", ControllerProfile.DEFAULT_EXPO)))
-		expo_spin.editable = has_shaping
+		expo_spin.set_value_no_signal(ControllerProfile.axis_expo(channel, _expo_level))
+		expo_spin.editable = has_shaping and (channel_name != "throttle" or _expo_level.is_empty())
 		var invert: CheckBox = controls.invert
 		invert.set_pressed_no_signal(bool(channel.get("invert", false)))
 		axis_spin.editable = true
@@ -2967,6 +3018,8 @@ func _update_aux_controls() -> void:
 		rates_owner_picker.select(1 if simulated else 0)
 		rates_owner_picker.disabled = str(_draft_profile.get("kind", "")) not in ["radio", "joystick"]
 		rates_owner_help.text = tr(RATES_SIMULATED_HELP if simulated else RATES_RADIO_HELP)
+		if simulated:
+			rates_owner_help.text += "\n" + tr("Pause") + " → " + tr("Dual rates and expo") + "   ·   " + tr("Buttons") + " → " + tr("Dual rates and expo")
 	var aux_value: Variant = _draft_profile.get("aux", {})
 	var aux: Dictionary = aux_value.duplicate(true) if aux_value is Dictionary else {}
 	aux_legacy_arm_hint.visible = _legacy_gear_arms_quad()
@@ -3067,7 +3120,7 @@ func _legacy_gear_arms_quad() -> bool:
 
 ## D6-ETX-07: the pilot's checklist for each rates owner (docs/research/radio-input/D6-ETX-01).
 const RATES_RADIO_HELP := "OpenRC applies no dual rates or expo: set them in the radio's Inputs (for example SC 100/75/50 %, expo 30, as the EdgeTX Plane wizard does). Calibrate with the rate switch at 100 %. The rate switch is not read."
-const RATES_SIMULATED_HELP := "OpenRC applies the flown aircraft's manual rates and expo: the rate switch selects normal, sport (middle) or full. On the radio: Inputs weight 100 %, expo 0, no D/R or flight-mode lines, Outputs ±100 %; add a mix CH7 = SC, weight 100. Without a switch, the Dual rates action toggles."
+const RATES_SIMULATED_HELP := "OpenRC sets travel and expo. Set radio inputs to 100% with zero expo and outputs to ±100%. Choose a button under Buttons or a three-position AUX switch (e.g. CH7 = SC), never both."
 
 
 func _on_rates_owner_selected(index: int) -> void:
@@ -3426,7 +3479,14 @@ func _on_axis_changed(value: float, channel_name: String, property: String) -> v
 	if not _draft_profile.has(channel_name):
 		return
 	var channel: Dictionary = _draft_profile[channel_name]
-	channel[property] = int(value) if property == "axis" else value
+	if property == "expo" and not _expo_level.is_empty():
+		if channel_name == "throttle":
+			return
+		if not channel.has("rate_expo"):
+			channel["rate_expo"] = {}
+		channel.rate_expo[_expo_level] = value
+	else:
+		channel[property] = int(value) if property == "axis" else value
 	_draft_profile[channel_name] = channel
 	_update_preview()
 	_draft_validation_changed()
@@ -3465,7 +3525,7 @@ func _update_axis_preview() -> void:
 		var channel: Dictionary = _draft_profile.get(channel_name, {})
 		var axis := int(channel.get("axis", 0))
 		var raw := _read_axis_preview(_draft_flight_device_id, axis) if connected else 0.0
-		var conditioned := ControllerProfile.channel_value(raw, channel_name, _draft_profile) if connected else 0.0
+		var conditioned := ControllerProfile.channel_value(raw, channel_name, _draft_profile, _expo_level) if connected else 0.0
 		_axis_raw[channel_index] = raw
 		_axis_out[channel_index] = conditioned
 		var current: Label = _preview_labels[channel_name]
@@ -3516,7 +3576,7 @@ func _configure_live_axis_views() -> void:
 				if channel is Dictionary:
 					deadzone = maxf(deadzone, float(channel.get("deadzone", 0.0)))
 		gimbal.set_deadzone(deadzone)
-	_response_curve.set_channel(_draft_profile, _curve_channel)
+	_response_curve.set_channel(_draft_profile, _curve_channel, _expo_level)
 
 
 func _throttle_is_absolute() -> bool:
@@ -3569,7 +3629,7 @@ func _update_action_controls() -> void:
 	var focused := get_viewport().gui_get_focus_owner() if is_inside_tree() else null
 	var focus_in_rows := focused != null and action_grid.is_ancestor_of(focused)
 	var conflicts := _action_conflicts()
-	var chip_profile: Dictionary = _draft_profile if str(_draft_profile.get("kind", "")) in ["radio", "joystick"] else {}
+	var chip_profile := _chip_profile()
 	var chips_by_control: Dictionary = {}
 	for definition in ControllerActions.ACTIONS:
 		var action_id := str(definition.id)
@@ -3588,9 +3648,14 @@ func _update_action_controls() -> void:
 		capture_button.disabled = radio_navigation
 		capture_button.tooltip_text = tr("Radio menu movement uses the calibrated roll and pitch controls.") if radio_navigation else ""
 		label_control.text = tr(str(definition.label))
-		if action_id == "rates_toggle":
-			label_control.tooltip_text = tr("Airplane dual rates: press the left stick (L3) on a gamepad, or remap Dual rates below for a joystick. Each press alternates normal and high rates. Existing assignments take priority. Radio profiles use the transmitter's rates.")
 		var binding := _editable_binding(action_id)
+		if action_id == "rates_toggle":
+			label_control.tooltip_text = tr("Dual rates: normal / sport / full")
+			if ControllerProfile.rates_owner(_draft_profile) == "transmitter":
+				label_control.tooltip_text = tr("The radio sets its own rates.") + "  " + tr("Extra channels") + " → " + tr("Dual rates and expo")
+			elif _draft_profile.get("kind") == "gamepad":
+				label_control.tooltip_text = tr("Press the left stick (L3) to cycle low, medium and high throws. Set expo for each level in Flight axes.") \
+					if binding.get("button", -1) == JOY_BUTTON_LEFT_STICK else tr("Dual rates and expo") + " · " + tr("Flight axes")
 		var prompt: Dictionary = ControllerPrompts.prompt(binding, family, device, _draft_profile)
 		var fallback_text := ControllerActions.binding_text(binding)
 		var prompt_text := str(prompt.get("text", fallback_text))
@@ -4915,7 +4980,7 @@ func _on_workspace_focus_changed(control: Control) -> void:
 	var row := str(control.get_meta("controls_row", ""))
 	if row.begins_with("axis:") and row.trim_prefix("axis:") != _curve_channel:
 		_curve_channel = row.trim_prefix("axis:")
-		_response_curve.set_channel(_draft_profile, _curve_channel)
+		_response_curve.set_channel(_draft_profile, _curve_channel, _expo_level)
 		_response_curve.set_raw_value(_axis_raw[CHANNELS.find(_curve_channel)], _response_curve.is_live())
 	workspace.set_focus_control(_row_control_id(row))
 
@@ -5310,6 +5375,8 @@ func _glyph_family() -> String:
 
 
 func _chip_profile() -> Dictionary:
+	if _draft_profile.get("kind") == "gamepad":
+		return {"kind": "gamepad"}
 	return _draft_profile if str(_draft_profile.get("kind", "")) in ["radio", "joystick"] else {}
 
 

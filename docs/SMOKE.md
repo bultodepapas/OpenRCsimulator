@@ -40,7 +40,7 @@ A Workshop trial owns its appearance, including an empty smoke selection or all-
 
 ## Add smoke on Home (SM-27)
 
-On Home, press **Add smoke** under the parachutes. One press adds a red, white and blue trail from the wingtips and tail, or from the wingtips and motor on a flying wing, and opens the options. In flight, press **H**, RB/R1 on a gamepad, or the switch assigned to smoke. Each airplane remembers its own choice. **Remove** returns to the standard smoke in the table above.
+On Home, press **Add smoke** under the parachutes. One press adds a red, white and blue trail from the wingtips and tail, or from the wingtips and motor on a flying wing, and opens the options. Use **H** in keyboard flight, RB/R1 on a gamepad, or the switch assigned to smoke. Each airplane remembers its own choice. **Remove** returns to the standard smoke in the table above.
 
 | Option | Choices |
 | --- | --- |

@@ -389,7 +389,7 @@ func _start_lens_effects(args: Dictionary) -> void:
 		"settings": resolved,
 		"camera": _camera,
 		"session": session,
-		"view_provider": func() -> String: return _rig.view if _rig != null else "pilot",
+		"view_provider": func() -> String: return _rig.shown_view() if _rig != null else "pilot",
 		"wind_provider": Callable(self, "_render_wind"),
 		"sky_provider": func() -> String: return str(sky_config.get("preset", "classic")),
 		"flash_provider": Callable(self, "_lens_flash"),
@@ -1182,8 +1182,8 @@ func _prepare_flight() -> void:
 	if session.aircraft.get("ok", false) and session.aircraft.model.propulsion.get("glow", {}).is_empty() and startup_checkpoint.is_valid():
 		_sync_shadow_preference()
 		_bind_aircraft_shadow()
-	# D6e-R5: sport gives keyboard/gamepad full roll travel with normal pitch/yaw.
-	# --rates selects the high/low starting profile; radios retain transmitter rates.
+	# Sport starts gamepads at medium travel on all three axes. On keyboard
+	# it opens roll fully. Radios retain transmitter rates by default.
 	var rates := str(args.get("rates", "sport"))
 	if rates not in ["normal", "sport", "full"]:
 		printerr("--rates must be normal, sport or full")
@@ -1194,6 +1194,8 @@ func _prepare_flight() -> void:
 		get_tree().quit(ERR_INVALID_PARAMETER)
 		return
 	session.rate_profile = rates
+	if session.input_enabled and not _scripted and not args.has("capture") and not args.has("trace") and session.aircraft.get("ok", false):
+		session.rate_tuning.load_aircraft(session.aircraft.model.id)
 	if not _experimental_aircraft_path.is_empty():
 		var candidate_model: Dictionary = session.aircraft.get("model", {}) if session.aircraft.get("ok", false) else {}
 		var candidate_envelope: Dictionary = candidate_model.get("envelope", {})
@@ -1591,6 +1593,7 @@ func _prepare_flight() -> void:
 			if _soundscape_audio != null:
 				display.soundscape = _soundscape_audio.soundscape
 			_fireworks = display
+			display.traffic_source = self
 			display.environment = session.environment
 			_firework_ceiling = display.ceiling(session.environment)
 	var fleet_capture: Dictionary = CompanionConfig.recording_options(user_args)
@@ -1785,12 +1788,8 @@ func _process(delta: float) -> void:
 	_camera_dt = dt
 	CameraRig.release_cursor_if_up()
 	_render_pose(pose if early_pose else _current_pose(), surfaces, _prop_angle, true)
-	if _toy_drop != null or _fireworks != null:
-		_poll_toy_switch()
 	if _toy_drop != null:
 		_present_toys(1.0 if frozen else Engine.get_physics_interpolation_fraction(), dt)
-	if _fireworks != null:
-		_present_fireworks(frozen)
 	_update_storm(visual_clock_s, frozen)
 	var smoke_clock_s: float = sim.time()
 	if not _scripted and _visual_pose.is_empty() and session.crash.is_empty() and sim.tick > 0:
@@ -2208,7 +2207,10 @@ func _current_pose() -> Dictionary:
 		return _pose_of(session.sim.state)
 	# The engine interpolation clock keeps moving while this session is held.
 	var fraction := 1.0 if session.sim.paused else Engine.get_physics_interpolation_fraction()
-	var pose := _pose_of(session.sim.interpolated(fraction))
+	var drawn: PackedFloat64Array = session.sim.interpolated(fraction)
+	var pose := _pose_of(drawn)
+	if _fireworks != null:
+		pose.rack_state = drawn
 	if _rig.can_drag_fpv():
 		pose.fpv_fraction = fraction
 	return pose
@@ -2278,14 +2280,14 @@ func _release_firework(rocket: bool) -> void:
 			or _smoke_assignment != null or not session.crash.is_empty() or not session.sim.fault_reason.is_empty():
 		return
 	var message: String
-	var pose := _pose_of(session.sim.state)
-	var position: Vector3 = pose.pos
+	var position := Frames.ned_to_render(session.sim.state.slice(RB.POS, RB.POS + 3))
 	var clock_s: float = session.sim.time()
 	var ground: float = _fireworks.ground(position.x, position.z, clock_s)
 	if _wing_fold > 0.0 or _wing_fold_target > 0.0:
 		message = tr("Spread the wings first.")
 	else:
-		message = _fireworks.try_release(self, rocket, clock_s, pose.vel, position.y - ground)
+		message = _fireworks.release_from_rack(self, rocket, clock_s, position.y - ground,
+			_last_render_pose.get("rack_state", session.sim.state), _render_wind(clock_s))
 	if _lens != null and _failure_overlays_visible:
 		_lens.show_message(message, 1.6)
 
@@ -2720,6 +2722,12 @@ func _unhandled_input(event: InputEvent) -> void:
 				_rig.set_view("flyby")
 			KEY_5:
 				_rig.set_view("orbit")
+			KEY_6:
+				if _fireworks != null and event.get_modifiers_mask() == 0 and _companions_application_focused \
+						and not session.sim.paused and session.holds.is_empty() and session.calibration == null \
+						and session.crash.is_empty() and session.sim.fault_reason.is_empty() \
+						and _rig.toggle_firework(_fireworks, session.sim.time):
+					get_viewport().set_input_as_handled()
 			KEY_EQUAL:
 				_rig.zoom(1.0)
 			KEY_MINUS:
@@ -2874,7 +2882,7 @@ func _fpv_input_available() -> bool:
 
 
 func _reset_camera_input() -> void:
-	if _rig.view != "fpv" or _fpv_input_available():
+	if _rig.shown_view() != "fpv" or _fpv_input_available():
 		_rig.reset_view()
 
 
@@ -2888,7 +2896,7 @@ func _camera_input(event: InputEvent) -> bool:
 		get_viewport().set_input_as_handled()
 		return true
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT:
-		CameraRig.hold_cursor(event.pressed and (_rig.view == "orbit" or _fpv_input_available()))
+		CameraRig.hold_cursor(event.pressed and (_rig.shown_view() == "orbit" or _fpv_input_available()))
 	if event is InputEventMouseMotion and (event.button_mask & MOUSE_BUTTON_MASK_RIGHT) != 0:
 		if _rig.view == "fpv" and not _fpv_input_available():
 			return false
@@ -4420,7 +4428,7 @@ func _present_aircraft_root(pose: Dictionary, held_stik: bool) -> void:
 		_held_root_transform = model.transform
 
 
-func _render_pose(pose: Dictionary, c: Dictionary, prop_angle: float, defer_camera_cut := false) -> void:
+func _render_pose(pose: Dictionary, c: Dictionary, prop_angle: float, live_frame := false) -> void:
 	_last_render_pose = pose
 	# The director copies the final live pose before hiding the original.
 	# Water impacts can keep the source visible, and still need fresh poses.
@@ -4445,12 +4453,19 @@ func _render_pose(pose: Dictionary, c: Dictionary, prop_angle: float, defer_came
 	AirplaneBuilder.apply_mechanisms(_airplane, mechanisms)
 	var snapshot_lighting: bool = lighting_config.get("mode", "legacy") != "legacy"
 	var paused: bool = session != null and session.sim.paused and not _scripted
+	# Live frames place the mounts first, then advance the displays before the
+	# camera samples them. Startup and static pose refreshes never poll switches.
+	if live_frame:
+		if _toy_drop != null or _fireworks != null:
+			_poll_toy_switch()
+		if _fireworks != null:
+			_present_fireworks(paused)
 	_rig.light_direction = _camera_light_direction(snapshot_lighting) # CAM-14: the fly-by stands with the sun behind it
 	_rig.update(pose.pos, _airplane.root.transform, pose.basis, _camera_dt, paused, _ground_height, pose.get("vel", Vector3.INF),
-		_camera_clearance, defer_camera_cut, float(pose.get("fpv_fraction", 1.0)))
+		_camera_clearance, live_frame, float(pose.get("fpv_fraction", 1.0)))
 	if _magnifier != null:
 		_magnifier.mode = _rig.magnifier
-		_magnifier.update(_camera, pose.pos, _extent.x, _airplane.root, _rig.view == "pilot" and is_nan(_look.x)
+		_magnifier.update(_camera, pose.pos, _extent.x, _airplane.root, _rig.shown_view() == "pilot" and is_nan(_look.x)
 			and _airplane.root.visible and (session == null or session.crash.is_empty()))
 		_hold_ray_tracing_for_magnifier(_magnifier.shown)
 	_update_aircraft_shadow(pose, snapshot_lighting)

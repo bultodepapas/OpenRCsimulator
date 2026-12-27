@@ -23,11 +23,12 @@ func check(label: String, ok: bool) -> void:
 func rtx() -> Dictionary:
 	return {"supports_ray_query": true, "supports_raytracing_pipeline": true, "needs_pipeline_workaround": true,
 		"adapter_name": "NVIDIA GeForce RTX 3060 Ti", "adapter_vendor": "NVIDIA", "adapter_type": "discrete",
-		"driver_name": "NVIDIA", "driver_version": "620.70.10", "vram_mib": 8192, "required_mib": 32}
+		"os": "linux", "driver_name": "NVIDIA", "driver_version": "620.70.10", "vram_mib": 8192, "required_mib": 32}
 
 
 func ready_state() -> Dictionary:
-	return {"self_test": {"key": KEY, "passed": true}, "expected_self_test_key": KEY, "crash_latch_open": false}
+	return {"self_test": {"key": KEY, "passed": true}, "expected_self_test_key": KEY,
+		"render_scope": Capabilities.SCOPE_ENGINE_FULL, "crash_latch_open": false}
 
 
 func merged(base: Dictionary, changes: Dictionary) -> Dictionary:
@@ -49,6 +50,7 @@ func run() -> void:
 	check("every export preset ships the policy", presets.count("data/gpu/ray_tracing_policy.json") == presets.count("include_filter=")
 		and presets.count("include_filter=") >= 3)
 	_test_good_path()
+	_test_render_evidence()
 	_test_devices()
 	_test_versions()
 	_test_memory()
@@ -62,8 +64,8 @@ func run() -> void:
 
 func _test_good_path() -> void:
 	var result := Capabilities.evaluate(rtx(), policy, ready_state())
-	check("RTX 3060 Ti with a passed self-test is admitted and tested", result == {"admitted": true, "reasons": [],
-		"tested_hardware": true, "self_test_required": false})
+	check("the shipped extension probe leaves an admitted RTX 3060 Ti untested", result == {"memory_status": "within_budget", "admitted": true, "reasons": [],
+		"tested_hardware": false, "self_test_required": false})
 	var other := merged(rtx(), {"adapter_name": "NVIDIA GeForce RTX 4070"})
 	var untested := Capabilities.evaluate(other, policy, ready_state())
 	check("an unlisted RTX is admitted but untested", untested.admitted and not untested.tested_hardware)
@@ -73,6 +75,44 @@ func _test_good_path() -> void:
 	missing_workaround.erase("needs_pipeline_workaround")
 	missing_workaround.supports_raytracing_pipeline = false
 	check("the pipeline workaround is assumed when unspecified", reasons(missing_workaround) == ["pipeline_unsupported"])
+
+
+func _test_render_evidence() -> void:
+	var record := {"match": "NVIDIA GeForce RTX 3060 Ti", "os": "linux", "driver": "620.70.10",
+		"scope": Capabilities.SCOPE_ENGINE_FULL}
+	var measured := merged(policy, {"tested": [record]})
+	var ready := ready_state()
+	check("exact render evidence", Capabilities.evaluate(rtx(), measured, ready).tested_hardware)
+	var canonical := merged(rtx(), {"adapter_name": "  nvidia geforce RTX 3060 ti ", "os": "Linux"})
+	check("case and edge whitespace do not change identity", Capabilities.evaluate(canonical, measured, ready).tested_hardware)
+	for changes: Dictionary in [{"adapter_name": "NVIDIA GeForce RTX 3060 Ti Laptop GPU"},
+			{"adapter_name": "Other NVIDIA GeForce RTX 3060 Ti"}, {"os": "windows"}, {"os": ""},
+			{"driver_version": "620.70.11"}, {"driver_version": "620.70.10+"}, {"driver_version": "620.70.10 or 620.71"},
+			{"driver_version": "unknown"}, {"driver_version": ""}]:
+		var other := Capabilities.evaluate(merged(rtx(), changes), measured, ready)
+		check("different or missing device facts: " + str(changes), other.admitted and not other.tested_hardware)
+	for changes: Dictionary in [{"match": "RTX 3060 Ti"}, {"scope": "extension probe only"}, {"scope": "render"},
+			{"scope": Capabilities.SCOPE_SCRIPT_SHADOWS}, {"scope": 1}, {"driver": "620.70.10+"},
+			{"driver": ""}, {"driver": null}, {"os": null}]:
+		var unrelated := merged(policy, {"tested": [merged(record, changes)]})
+		var result := Capabilities.evaluate(rtx(), unrelated, ready)
+		check("irrelevant evidence: " + str(changes), result.admitted and not result.tested_hardware)
+	for scope: String in ["", "extension probe only", Capabilities.SCOPE_SCRIPT_SHADOWS]:
+		check("no matching render path: " + scope,
+			not Capabilities.evaluate(rtx(), measured, merged(ready, {"render_scope": scope})).tested_hardware)
+	var windows := merged(rtx(), {"os": "Windows", "driver_name": "nvlddmkm", "driver_version": "32.0.15.6094"})
+	var shadows := merged(record, {"os": "windows", "driver": "560.94", "scope": Capabilities.SCOPE_SCRIPT_SHADOWS})
+	var both := merged(policy, {"tested": [record, shadows]})
+	check("Windows driver store and release match on script shadows",
+		Capabilities.evaluate(windows, both, merged(ready, {"render_scope": Capabilities.SCOPE_SCRIPT_SHADOWS})).tested_hardware)
+	check("records cannot be combined to certify Full", not Capabilities.evaluate(windows, both, ready).tested_hardware)
+	var blocked := Capabilities.evaluate(rtx(), measured, merged(ready, {"crash_latch_open": true}))
+	check("a tested card still respects the latch", blocked.tested_hardware and not blocked.admitted
+		and blocked.reasons == ["crash_latch_open"])
+	var unlisted := merged(rtx(), {"adapter_name": "NVIDIA GeForce RTX 4070"})
+	var pending := Capabilities.evaluate(unlisted, measured, {"render_scope": Capabilities.SCOPE_ENGINE_FULL})
+	check("an unlisted card can try the self-test", not pending.tested_hardware and pending.self_test_required
+		and pending.reasons == ["self_test_pending"])
 
 
 func _test_devices() -> void:
@@ -137,7 +177,37 @@ func _test_versions() -> void:
 		"driver_name": "pvr", "adapter_name": "PowerVR RTX 3060 Ti clone"}), policy, ready_state()).tested_hardware)
 
 
+class TestDevice:
+	var usage := 5000
+
+	func openrc_rt_get_dedicated_vram_mib() -> int:
+		return 8192
+
+	func openrc_rt_get_local_allocations_mib() -> int:
+		return usage
+
+
 func _test_memory() -> void:
+	var gpu := TestDevice.new()
+	check("capacity is separate from the changing allocation estimate",
+		Capabilities.dedicated_mib(gpu) == 8192 and Capabilities.required_mib(gpu, 256) == 5256)
+	gpu.usage = 5500
+	check("admission refreshes the loaded footprint", Capabilities.required_mib(gpu, 32) == 5532)
+	gpu.usage = 0
+	check("missing allocation data stays unknown", Capabilities.required_mib(gpu, 32) == 0)
+	check("older engines never substitute usage for capacity", Capabilities.dedicated_mib(RefCounted.new()) == 0)
+	for threshold: int in [6000, 8192]:
+		var need := 32 if threshold == 6000 else threshold - 1024
+		for delta: int in [-1, 0, 1]:
+			var facts := merged(rtx(), {"vram_mib": threshold + delta, "required_mib": need})
+			var result := Capabilities.evaluate(facts, policy, ready_state())
+			check("capacity %d with need %d" % [threshold + delta, need], result.admitted == (delta >= 0)
+				and result.memory_status == ("insufficient" if delta < 0 else "within_budget"))
+	check("the floor still applies without an estimate",
+		Capabilities.memory_status({"vram_mib": 5999}, policy) == "insufficient")
+	check("unknown capacity and unknown requirement are explicit",
+		Capabilities.memory_status({"vram_mib": 8192}, policy) == "unknown"
+		and Capabilities.memory_status({"required_mib": 9999}, policy) == "unknown")
 	check("low total VRAM", reasons(merged(rtx(), {"vram_mib": 4096})) == ["memory_insufficient"])
 	check("tier need above the margin", reasons(merged(rtx(), {"vram_mib": 8192, "required_mib": 7500})) == ["memory_insufficient"])
 	check("unknown VRAM is not a failure", reasons(merged(rtx(), {"vram_mib": 0})).is_empty())
@@ -237,7 +307,8 @@ func _test_files() -> void:
 
 func _test_device_facts() -> void:
 	var facts := Capabilities.device_facts(null)
-	check("null device has every key", facts.keys().size() == 10)
+	check("null device has every key", facts.keys().size() == 11)
+	check("device facts report the host OS", facts.os == OS.get_name().to_lower())
 	check("null device is unsupported and unknown", not facts.supports_ray_query and not facts.supports_raytracing_pipeline
 		and facts.needs_pipeline_workaround and facts.adapter_type == "unknown" and facts.vram_mib == 0
 		and facts.adapter_name == "" and facts.driver_version == "")

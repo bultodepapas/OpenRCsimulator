@@ -257,6 +257,8 @@ Options are JSON and never a shell command. [presets.py](presets.py) validates t
 
 `python tools/testqueue/entry.py suite` with `OPENRC_TEST_PART` also runs fixed Windows partitions that take no other settings: the [native kernel partitions](../../research/native-kernel/ledger/README.md#managed-windows-campaign) (`nk4-qualify`, `fwu61` and its regimes), which require the attempt directory to be off `C:`, and [`publication-rebind`](../godot/README.md#shaft-and-weather-publication-evidence).
 
+The [RT wing launcher](../../research/performance/raytracing/realism/README.md#windows-wing-and-coverage-run) submits the exclusive `rt-wing` partition with a frozen research editor. It requires an owned rendered attempt on a bulk drive and accepts no extra suite settings or command arguments. The authority's official engine stays registered. The integration client allows up to ten minutes for the authority to verify full repository snapshots for suite, CI and capture submissions. Execution timeouts are separate. Recover the original ticket if the connection is lost.
+
 For a studio still of one aircraft:
 
 ```powershell

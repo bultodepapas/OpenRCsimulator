@@ -3,6 +3,8 @@
 extends EditorExportPlugin
 
 const FlightLog := preload("res://sim/flight_log.gd")
+const NativePackage := preload("res://app_state/native_package.gd")
+const BuildInfo := preload("res://app_state/build_info.gd")
 const MANIFEST := "res://native/kernel/package.json"
 const MAC_MANIFEST := "res://native/kernel/package-macos.json"
 const WINDOWS_MANIFEST := "res://native/kernel/package-windows.json"
@@ -23,6 +25,8 @@ const MAC_SOURCES := {"session_probe.gd": "../research/performance/session_probe
 	"test_native_replay.gd": "tests/test_native_replay.gd", "package_default_probe.gd": "tools/package_default_probe.gd"}
 var _manifest: Dictionary = {}
 var _platform := "linux"
+var _rt_experimental := false
+var _rt_preset: Object
 var _mac_probe_sha256 := ""
 var _mac_manifest: Dictionary = {}
 var _mac_manifest_sha256 := ""
@@ -38,6 +42,8 @@ func _get_name() -> String:
 func _export_begin(features: PackedStringArray, is_debug: bool, _path: String, _flags: int) -> void:
 	_manifest = {}
 	_platform = "linux"
+	_rt_experimental = features.has(BuildInfo.RT_VARIANT)
+	_rt_preset = get_export_preset() if _rt_experimental else null
 	_mac_probe_sha256 = ""
 	_mac_manifest = {}
 	_mac_manifest_sha256 = ""
@@ -119,7 +125,7 @@ func _include_mac_ground() -> void:
 
 func _inputs_match(platform := "linux") -> bool:
 	if _manifest.get("format") != "openrc-native-kernel-package v1" or _manifest.get("platform") != platform \
-			or _manifest.get("engine_version") != Engine.get_version_info().string \
+			or not NativePackage.engine_matches(_manifest, platform, _rt_experimental, Engine.get_version_info()) \
 			or _manifest.get("solver_sha256") != FlightLog.solver_identity():
 		return false
 	var receipt: Variant = _manifest.get("native_receipt")
@@ -152,6 +158,16 @@ func _inputs_match(platform := "linux") -> bool:
 ## editor (CI) can only check the identity is well formed: the package gate on the exported executable decides.
 func _editor_matches(row: Dictionary, platform: String) -> bool:
 	var pinned := str(row.get("engine_sha256", ""))
+	if _rt_experimental:
+		if OS.get_name() != "Windows" or platform != "windows" or not is_instance_valid(_rt_preset):
+			return false
+		var template: Variant = _rt_preset.get("custom_template/release")
+		var pair: Dictionary = _manifest.rt_engine
+		return _sha(pinned) and row.get("engine_version") == _manifest.engine_version \
+			and ClassDB.class_has_method(&"RenderingDevice", &"openrc_rt_get_dedicated_vram_mib") \
+			and FileAccess.get_sha256(OS.get_executable_path()) == pair.editor_sha256 \
+			and typeof(template) == TYPE_STRING and not template.is_empty() \
+			and FileAccess.get_sha256(template) == pair.template_sha256
 	if platform == "linux" or OS.get_name() == "Windows":
 		return pinned == FileAccess.get_sha256(OS.get_executable_path())
 	return pinned.length() == 64 and pinned.is_valid_hex_number()

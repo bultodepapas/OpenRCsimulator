@@ -3,6 +3,7 @@
 extends Node
 
 const ShadowCore := preload("res://render/shadow_core.gd")
+const PropBreak := preload("res://render/crash/prop_break.gd")
 var depth_shadow := false
 # Only owners refreshing after the camera every frame may defer dirty masks.
 var track_planar_camera := false
@@ -74,8 +75,7 @@ var _drawn_box := AABB() # bind bounds plus visible parts at their drawn poses
 var redraw_count := 0
 
 
-## The shape is captured at bind time. Propellers are omitted: a neutral blade
-## would cast a visibly frozen streak while the rendered prop rotates.
+## The shape is captured at bind time. Only live blade parts enter from a rotor.
 ## SA-03: unless `min_height` crops it (static scenery), meshes under an articulated node are returned as `parts`
 ## in that node's frame; `mesh` holds the rest. `bounds` and `triangles` always cover the whole bind-time model.
 static func collect(model: Node3D, min_height: float = -INF, caster_lookup := Callable(), keep_vertices := false) -> Dictionary:
@@ -192,7 +192,7 @@ static func _has_caster(instance: MeshInstance3D, shader_casts: Dictionary) -> b
 	return false
 
 
-## Visible, non-propeller meshes with their transforms. With `articulate`, `part` is the deepest moving ancestor
+## Eligible meshes with their transforms. With `articulate`, `part` is the deepest moving ancestor
 ## (or the mesh itself) and `to_part` the mesh's transform in that node's frame.
 static func mesh_entries(model: Node3D, articulate: bool = true) -> Array[Dictionary]:
 	var entries: Array[Dictionary] = []
@@ -213,7 +213,7 @@ static func mesh_entries(model: Node3D, articulate: bool = true) -> Array[Dictio
 		var part: Node3D = null
 		var node: Node = mi
 		var include := true
-		# A blade's own visibility belongs to the blur and is read live per frame; it may be blurred at bind time.
+		# Blur and prop strikes switch blade visibility after binding. Only the mesh itself may start hidden.
 		var blade := articulate and bool(mi.get_meta(ARTICULATED_META, false)) and bool(mi.get_meta(ROTOR_META, false))
 		while node != model and node != null:
 			if node is Node3D:
@@ -307,7 +307,8 @@ static func tag_rotor(rotor: Node3D) -> void:
 		radius[mi] = reach
 		tip = maxf(tip, reach)
 	for mi: MeshInstance3D in radius:
-		if tip > 0.0 and float(radius[mi]) >= BLADE_SHARE * tip:
+		# VQ-RT-E4: a strike reveals short blade stubs on the same rotor without rebinding its casters.
+		if mi.has_meta(PropBreak.STUBS_META) or (tip > 0.0 and float(radius[mi]) >= BLADE_SHARE * tip):
 			mi.set_meta(ARTICULATED_META, true)
 			mi.set_meta(ROTOR_META, true)
 

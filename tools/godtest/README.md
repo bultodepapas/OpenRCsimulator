@@ -205,9 +205,14 @@ The brief result includes launch and impact counts, surfaces and the last cleanu
 `runtime.json` under `phases[].fireworks.launches` identifies the rack, toy size factor, launch position and velocity, impact point
 and surface, observed ticks, instance counts and audio streams. Positions use render axes in metres with Y up.
 The observer compares the mounted and airborne sizes, samples terrain and waves independently and checks any
-obstacle against the installed scenery. Contact uses a radius of `0.04 × size_factor` metres. Older Corsair runs without
-a size factor used the original 0.04 m radius.
-The report reconstructs each flight path and checks contact against the sampled height or padded obstacle.
+obstacle against the installed scenery. The `drag_v1` records include generation, shot ID, rail axes, motion backend,
+launch wind, motor acceleration, burn duration, drag, an airborne sample, contact offset and radius, and a single terminal event.
+The report reconstructs the powered and coast segments independently. The contact spheres have radii of 24 mm for rockets
+and 43 mm for bombs before scaling. Their centres run along the body axis. The surface check uses the nose, middle and tail.
+The scenery check uses seven overlapping spheres. Older unversioned receipts retain their parabolic path and 40 mm scaled radius.
+
+Launch and impact observations include the pilot camera and conservative frustum bounds before any photo override.
+A scenery ray reports possible obstruction. It cannot determine which pixels were visible. Headless observations leave visibility unknown.
 The observer must see each display, its meshes and its voice freed when the 2.8-second burst ends, within one frame
 of simulation time. Earlier runs without these observations cannot certify contacts or cleanup.
 
@@ -218,7 +223,9 @@ The [focused test](../../app/tests/test_toy_fireworks.gd) also exercises narrow 
 Add `--dry-run` to preview the launch sequence and filenames. With `--captures`, a temporary camera follows one
 launch and one impact per selected kind, including in a salvo. Review the two or four `firework-*.jpg` images in
 `report.html` for flame alignment, smoke visibility and confetti spread. The report checks the rack, frame order, timing, resolution
-and hashes. Captures require a rendered Standard or High run and exclude timing comparisons. Use `--no-captures`
+and hashes. Each required photo reserves its rack and stage. The observer allows one camera override per draw and
+up to four pending encodes within the 64 MiB raw-image limit. If the queue fills, it retries within that stage and
+records a missed window as a failure. Captures require a rendered Standard or High run and exclude timing comparisons. Use `--no-captures`
 to skip the close-ups on a saved manifest. Headless runs check the launch and impact data, effect nodes and audio streams.
 
 ### Club cameras and captures

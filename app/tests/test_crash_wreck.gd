@@ -1,5 +1,7 @@
 extends SceneTree
 
+signal contact_flushed
+
 const AircraftCatalog = preload("res://app_state/aircraft_catalog.gd")
 const AirplaneBuilder = preload("res://render/airplane.gd")
 const WreckController = preload("res://render/crash/wreck.gd")
@@ -211,8 +213,10 @@ func _check_c3_contact_release(wreck: Variant, source_airplane: Node3D, source_s
 			_check("C3 sub-threshold contact does not detach the next group", not bool(wreck._groups[propeller_index].detached))
 		else:
 			_check("C3 threshold-crossing callback defers hierarchy mutation", not bool(wreck._groups[propeller_index].activated))
-		await process_frame
-		await process_frame
+		# Flush the deferred transfer before gravity can change the released
+		# part's velocity. The frozen core does not fall with it.
+		contact_flushed.emit.call_deferred()
+		await contact_flushed
 	if not bool(wreck._groups[propeller_index].activated):
 		_check("C3 propeller releases after accumulated threshold", false)
 		wreck.reset()
@@ -221,8 +225,7 @@ func _check_c3_contact_release(wreck: Variant, source_airplane: Node3D, source_s
 	_check("C3 contact exposure releases one group at a time", int(wreck.stats().active_body_count) == active_before + 1)
 	_check("C3 contact release adds no scatter energy", is_equal_approx(float(wreck.stats().scatter_energy_j), scatter_before))
 	_check("C3 contact signal reports per-impact joules, not cumulative exposure", emitted_strengths.size() == 3 and absf(emitted_strengths[0] - per_contact_energy) < 0.01 and float(wreck.stats().c3_contact_exposure_index_j) > emitted_strengths[0])
-	var aircraft_pose: Transform3D = core.global_transform * wreck._twin.transform
-	var point_offset: Vector3 = aircraft_pose.basis * (wreck._groups[propeller_index].center - wreck._groups[0].center)
+	var point_offset := first_body.to_global(first_body.center_of_mass) - core.to_global(core.center_of_mass)
 	var inherited_point_velocity: Vector3 = core.linear_velocity + core.angular_velocity.cross(point_offset)
 	_check("C3 released section inherits the current core point velocity", first_body.linear_velocity.distance_to(inherited_point_velocity) < 0.2)
 	_check("C3 mass remains conserved after contact release", absf(_visible_mass_sum(wreck) - float(severity.mass_kg)) < 0.001)
@@ -474,9 +477,11 @@ func _box_bottom_y(body: RigidBody3D) -> float:
 	var collision := body.get_node("WreckBox") as CollisionShape3D
 	var shape := collision.shape as BoxShape3D
 	var half := shape.size * 0.5
-	var basis := body.global_transform.basis
+	# The core box is recentered as parts leave, while the rigid-body
+	# origin stays fixed in model space. Measure the actual collision shape.
+	var basis := collision.global_transform.basis
 	var extent := absf(basis.x.y) * half.x + absf(basis.y.y) * half.y + absf(basis.z.y) * half.z
-	return body.global_position.y - extent
+	return collision.global_position.y - extent
 
 
 func _sleeping_transforms(wreck: Node) -> Array[Dictionary]:

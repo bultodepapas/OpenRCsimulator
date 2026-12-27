@@ -39,6 +39,12 @@ def receiver(tag, schema, endpoint):
 
 
 def resources(stream, size):
+    _, entries = pack_entries(stream, size, {b"build_info.json": 4096, b"telemetry_release.json": 4096})
+    return {name: json.loads(data) for name, data in entries.items()}
+
+
+def pack_entries(stream, size, limits):
+    """Read selected raw entries and return the pack offset for artifact verification."""
     stream.seek(0)
     start = 0
     if stream.read(4) != b"GDPC":
@@ -62,15 +68,17 @@ def resources(stream, size):
             raise ValueError("invalid pack entry name")
         name = stream.read(length).rstrip(b"\0").removeprefix(b"res://")
         offset, length, _, flags = struct.unpack("<QQ16sI", stream.read(36))
-        if name in (b"build_info.json", b"telemetry_release.json"):
-            if name in found or flags or length > 4096 or start + base + offset + length > size:
+        if name in limits:
+            if name in found or flags or length > limits[name] or start + base + offset + length > size:
                 raise ValueError("invalid or duplicate packaged release resource")
             found[name] = start + base + offset, length
     output = {}
     for name, (offset, length) in found.items():
         stream.seek(offset)
-        output[name] = json.loads(stream.read(length))
-    return output
+        output[name] = stream.read(length)
+        if len(output[name]) != length:
+            raise ValueError("truncated pack entry")
+    return start, output
 
 
 def packaged_resources(path):

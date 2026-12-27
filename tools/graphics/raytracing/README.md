@@ -18,17 +18,49 @@ tools/graphics/raytracing/build_lane.sh <work-dir> [editor|template_release]
 ### Build on Windows
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File tools\graphics\raytracing\build_lane.ps1 [-WorkDir F:\openrc-rt-lane] [-Target editor|template_release] [-Jobs 8] [-Extra "scons arguments"]
+powershell -ExecutionPolicy Bypass -File tools\graphics\raytracing\build_lane.ps1 [-WorkDir F:\openrc-rt-lane] [-Target editor|template_release|pair] [-Jobs 8] [-Extra "scons arguments"]
 ```
 
-- `C:` stays free. The work directory defaults to `F:\openrc-rt-lane`, then `U:`, then `D:`; the script refuses `C:`.
+- `C:` stays free. Prefer `F:` on the owner’s workstation. With F unavailable use [the selected bulk drive](../../../docs/TOOLS.md#scratch-and-caches), including `D:` on DEVIL. The developer wrapper also supports other non-system drives on standalone machines.
 - It makes the same pinned shallow checkout, applies the same patches with `git apply --check` first, and writes `<WorkDir>\build-<target>.log` with the pin and patch hashes. The exit code is SCons' exit code.
-- Needed: Git, Python 3.11+, Visual Studio 2026 with C++ tools and the Windows SDK, and `python -m pip install scons==4.10.1`. SCons finds Visual Studio itself, as in [`native/build.py`](../native/build.py).
+- Needed: Git, Python 3.11+, Visual Studio 2026 with C++ tools and the Windows SDK, and `python -m pip install scons==4.10.1 zstandard`. SCons finds Visual Studio itself, as in [`native/build.py`](../native/build.py).
 - It uses `platform=windows arch=x86_64 d3d12=no angle=no accesskit=no winrt=no debug_symbols=no`, the same disabled options as the native build.
 - The checkout is set to `core.autocrlf false` so the LF patches apply. There is no temperature guard on Windows.
 - The [X1 Windows editor](../../../docs/research/ray-tracing/VQ-RT-X1/README.md) used MinGW on the RTX 3090 workstation. Export template and package qualification remain separate.
 
 A full editor build took 19 minutes with four jobs on a Ryzen 5 5500. Later builds reuse the objects.
+
+### Windows experimental package
+
+[VQ-RT C.1](../../../docs/plans/optional-ray-tracing.md#63-deliver-the-windows-experiment) produces a private portable candidate for single-player flight. Use a clean, isolated checkout with LF files and a fresh work directory for each command that creates output. Choose a [bulk drive](../../../docs/TOOLS.md#scratch-and-caches) for the checkout, build, tools, caches and export. Substitute `U:` or `D:` for `F:` throughout when needed. Use the [host rules](../../../docs/tools/test-hosts.md) first. These commands require an admitted standalone Windows x86_64 machine. An enrolled host needs a queue adapter for the custom engine and export. Leave the normal release pipeline and enrollment intact.
+
+1. Use the Windows prerequisites above. Use a short checkout path. Set `OPENRC_NK_TOOL_ROOT` to the directory on the chosen drive containing the [qualified Windows kernel and its oracle evidence](../../../research/native-kernel/README.md#windows-build-nk-4). Install that kernel and the [ground vehicle Windows build](../../../research/rc-monster-truck/native/README.md) in the checkout. A developer-only receipt is insufficient.
+2. Build the regular engine pair and export. Stop at the first failure. Use a new path after an interrupted job.
+
+```powershell
+$env:OPENRC_TELEMETRY_DISABLE = '1'
+$rt = 'tools\graphics\raytracing'
+$pair = 'F:\rt-c1\engine-pair.json'
+powershell -ExecutionPolicy Bypass -File "$rt\build_lane.ps1" -Target pair -WorkDir F:\rt-c1 -Jobs 8
+if ($LASTEXITCODE) { throw 'Engine pair failed' }
+python -B "$rt\package_windows.py" export --pair $pair --tool-root "$env:OPENRC_NK_TOOL_ROOT" --output F:\rt-app
+if ($LASTEXITCODE) { throw 'Export failed' }
+python -B "$rt\package_windows.py" verify --pair $pair --package F:\rt-app\portable
+```
+
+3. Keep the pair, build logs, `checks/` and clean source checkout for verification. Copy **only the entire portable directory** to a new location and repeat `verify` there against that same checkout and pair before running the executable. Keep the previous working build available. No installer, signing, public upload or release qualification happens here.
+
+The [pair builder](build_lane.ps1) freezes the 20 regular [patches](patches.sha256) through 0021 and builds both targets from the same index with Vulkan enabled. Patch 0020 is applied with its module disabled because the kernel registers the same firefly class. Research patches and extra compiler options are excluded. The [exporter](package_windows.py) derives a private Windows preset, retains resource filters and changes the application name in a disposable project. The new name separates even the early `user://renderer.cfg` read from normal profiles. Home shows **RT Experimental**. A fresh profile requests Full High when scene queries are offered. Admission can reduce it or keep raster. The ordinary build keeps its existing default.
+
+`rt-manifest.json` records source, pair, embedded pack and exact file inventory including the kernel, ground vehicle library, [player instructions](windows-player.txt) and notices. Verify compares the executable's PE code with the paired template and checks the packed identity and policy. The NK-4 receipt keeps the official **qualification** editor. The embedded `rt_engine` binds the **export** editor and template separately. Only the Windows experimental feature accepts that combination. The checks cover the solver, mirrored sources, native ABI, descriptor and six embedded qualification scripts. They establish consistency. The candidate still needs [F2](../../../research/performance/raytracing/README.md#f2-known-answer-ray-queries), Vulkan synchronization validation and a native replay on this engine. A different compiler can affect numerical results.
+
+### Menu and recovery evidence
+
+Use an isolated profile, a window at 1920×1080, product telemetry disabled and no developer arguments. Launch `OpenRC Simulator RT Experimental.exe` normally. For the diagnostic run only, set `OPENRC_RT_SMOKE=1` in the launch environment. [The recorder](../../../app/app_state/rt_smoke.gd) appends to `user://rt-smoke.jsonl` under the experimental application name. Keep the file with the manifest and any restart logs. Use a clean log for each attempt. Unset the variable for timing.
+
+- Select High graphics and restart if offered. At Home choose Full at High quality, Keep, then fly the Ugly Stik at Club Field at noon. Fly for several seconds and return Home. Check `home → keep → flight_ready → flight_end → home` within the active build. Match the executable hash, empty package error, GPU, Vulkan Forward+, actual size, no RT or user arguments, menu route and `physics.identity.backend = native`. A ready event alone can still be binding.
+- At `flight_end` require effective Full High, a confirmed live engine scene, aircraft and engine ownership, positive submitted frames and traced instances, active rays at 16/4/1, zero debug flags and no effect or engine error. Verify visually. Home should clear ownership, scene and latch. Keep Off, fly again and return Home. Require no controller, admission, active tracing or latch in the Off flight. Restart in Standard, Keep an unrelated display change, then return to High. Confirm Off persists.
+- Separately try an unsupported setup such as projected shadows. Check the displayed reason and raster flight. In a disposable profile interrupt only the test process during a latched flight. Relaunch, verify refusal, then Keep Off and confirm recovery. Never clear another process's lease. Compare identical accepted inputs on the same native backend separately. The log cannot prove replay equality, visual quality or frame pacing.
 
 ## Patches
 
@@ -55,6 +87,7 @@ The table follows build order. Each result applies to its recorded patch set. Th
 | `0018-openrc-rt-quad-shared-occlusion.patch` | Built and checked on Windows (RTX 3090): the shader compiles, F2 passes 90 checks, the feature-off capture equals the official engine's and, with the sharing switched off, the Full-mode close-up equals the 0017 build's byte for byte; built on Linux, not run there. Defect D3 of [S7](../../../docs/research/ray-tracing/VQ-RT-S7/README.md): the traced ambient and specular occlusion share their rays across each 2×2 pixel quad, as 0009 did for lamps, with the same ray count per fragment, so the white fin's speckle is mostly gone. A neighbour shares only when both pixels are covered and their geometric normals differ by less than about 25° and their view distances by less than 5 %; specular shares its blocked hit colour weighted by blockage. `openrc_rt_set_debug_flags` bit 1 (the game's `--rt_debug_flags=2`) turns the sharing off. Cost inside the run-to-run spread (−0.004 ms at 1080p). No API change. SHA-256 `0f2f57e6…47d8` | [S7](../../../docs/research/ray-tracing/VQ-RT-S7/README.md#run-13-patch-0018-and-the-repairs) |
 | `0019-openrc-rt-native-light-sources.patch` | Matches spots and omnis by their native light resource ID, including co-located lamps. The renderer reports its source capacity through `max_light_sources`. At Scene lights → Maximum the app offers every eligible active source. Earlier packages use their original positional API. | [32-light receiver check](../../../research/performance/raytracing/native_light_capacity.gd) · [Scene-light budgets](../../../docs/plans/local-lights.md#levels-and-budget) |
 | `0020-openrc-fireflies-module.patch` | SC-FIREFLY-RT, independent of ray tracing: a module `openrc_fireflies` that registers `OpenRCNativeFireflies`, the same sparse firefly population and API as the native kernel's binding, for lane builds without the native kernel. The [isolated native flight editor](../../../docs/research/ray-tracing/VQ-RTL-H3/README.md#native-flight-editor) uses the kernel implementation alone to avoid duplicate registration. Its `ambient_fireflies.hpp` is a copy of `research/native-kernel/src/ambient_fireflies.hpp`; `check_firefly_header.py` fails when they differ. Built on Windows (RTX 3090) on 2026-12-13; a headless probe instantiates the class and evaluates a population | [SC-FIREFLY-RT](../../../docs/research/scenery-investigations/SC-FIREFLY-RT/README.md) |
+| `0021-openrc-rt-dedicated-vram.patch` | `RenderingDevice.openrc_rt_get_dedicated_vram_mib()` reports the selected discrete Vulkan adapter’s total device-local heap capacity rounded down to MiB. `openrc_rt_get_local_allocations_mib()` reports its current VMA allocations on those heaps rounded up to MiB. Both return zero for unknown capacity. These values cannot establish free memory. | [F3 memory admission](../../../docs/plans/optional-ray-tracing.md#61-foundation) |
 
 There is no patch 0012: it was written from a wrong reading of the exit hang and retired when 0014 fixed the real cause.
 
@@ -68,7 +101,7 @@ With the startup setting off, a build with patches 0001–0011 gave a byte-ident
 
 ## Optional realism experiments
 
-Set `RT_REALISM=1` in the build environment to append the [research series](../../../research/performance/raytracing/realism/series) after the regular patches. The default lane excludes the series. Keep a separate disposable work directory for the research build. Both wrappers replace changes in their Godot source directory. Check the build log for the ordered names and hashes. [Runtime switches and fixtures](../../../research/performance/raytracing/realism/README.md)
+Set `RT_REALISM=1` in the build environment to append the [research series](../../../research/performance/raytracing/realism/series) after the regular patches. The default lane excludes the series. Keep a separate disposable work directory for the research build. Both wrappers replace changes in their Godot source directory. Check the build log for the ordered names and hashes. [Runtime switches and fixtures](../../../research/performance/raytracing/realism/README.md) On an enrolled Windows machine use the [Windows wing and coverage run](../../../research/performance/raytracing/realism/README.md#windows-wing-and-coverage-run) for the GPU fixtures.
 
 ```sh
 RT_REALISM=1 tools/graphics/raytracing/build_lane.sh /path/to/research-work editor

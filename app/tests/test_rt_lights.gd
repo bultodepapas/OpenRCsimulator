@@ -12,6 +12,8 @@ const Airplane := preload("res://render/airplane.gd")
 const Catalog := preload("res://app_state/aircraft_catalog.gd")
 const Projected := preload("res://render/projected_shadow.gd")
 const KitLights := preload("res://render/world/aircraft_lights.gd")
+const Helicopter := preload("res://aircraft/hx700_model.gd")
+const HelicopterLights := preload("res://render/rotor/heli_night_lights.gd")
 const Vfx := preload("res://render/lighting/lighting_vfx.gd")
 const LampWash := preload("res://render/lighting/lamp_wash.gd")
 const Rig := preload("res://render/lighting/aircraft_lighting_rig_3d.gd")
@@ -86,6 +88,7 @@ func run() -> void:
 	ShaderClock.register()
 	Policy.apply({"aircraft_lighting_quality": "standard", "aircraft_lighting_reduced_flashes": false})
 	_test_stock_kit_roles()
+	_test_helicopter_kit_roles()
 	_test_rgb_rig_roles(false)
 	_test_rgb_rig_roles(true)
 	Policy.apply({"aircraft_lighting_quality": saved_quality, "aircraft_lighting_reduced_flashes": saved_flashes})
@@ -995,6 +998,74 @@ func _test_stock_kit_roles() -> void:
 	controller.retire()
 	controller.free()
 	(scene.world as Node).free()
+
+
+## VQ-RT-N2: the HX-700 carries three spots. Only the nose lamp is a landing beam.
+func _test_helicopter_kit_roles() -> void:
+	var built := Helicopter.build()
+	if not built.get("root") is Node3D:
+		check("N2: the stock HX-700 builds", false)
+		return
+	var saved_level := ScenePolicy.level
+	ScenePolicy.level = 0
+	var model: Node3D = built.root
+	var scene := _night_scene(model)
+	var controller: Node = scene.controller
+	var kit := HelicopterLights.attach(built)
+	var beam := kit.get_node("LandingLamp") as SpotLight3D
+	var port := kit.get_node("nav_port/NavigationSpill") as SpotLight3D
+	var starboard := kit.get_node("nav_starboard/NavigationSpill") as SpotLight3D
+	check("N2: the dark HX-700 kit costs no slots", controller._select_lamps().is_empty())
+	var scans: int = controller._lamp_scans
+	kit.update_visual(-20.0, 0.6)
+	var picked: Array = controller._select_lamps()
+	var roles := _roles(controller)
+	check("N2: Legacy finds the HX-700 beam and both nav spots at night without rescanning",
+		picked.size() == 3 and controller._lamp_scans == scans and controller._lamps_unclassified == 0
+		and roles.get("LandingLamp@HelicopterNightKit") == "landing"
+		and roles.get("NavigationSpill@nav_port") == "nav" and roles.get("NavigationSpill@nav_starboard") == "nav", str(roles))
+	check("N2: the HX-700 beam comes first and clears its housing along its axis",
+		not picked.is_empty() and picked[0].reserved and picked[0].id == str(beam.get_path())
+		and is_equal_approx(picked[0].stop, Lights.carried_stop(beam.position, -beam.basis.z, controller._bounds)))
+	for spot in [port, starboard]:
+		check("N2: each HX-700 nav spot sits at its lens", is_equal_approx(
+			float(_listed(picked, spot).get("stop", -1.0)), Lights.aperture_stop(0.0)))
+
+	ScenePolicy.level = 1
+	kit.update_visual(-20.0, 0.6)
+	picked = controller._select_lamps()
+	check("N2: Essential traces only the HX-700 landing beam", picked.size() == 1 and picked[0].kind == Lights.Kind.LANDING)
+	ScenePolicy.level = 2
+	kit.set_mode("nav")
+	model.position = Vector3(5, 2, 1)
+	kit.update_visual(-20.0, 0.6)
+	picked = controller._select_lamps()
+	check("N2: Nearby follows the moved HX-700 in Nav mode", picked.size() == 2
+		and picked.all(func(lamp: Dictionary) -> bool: return lamp.kind == Lights.Kind.NAV and lamp.reserved)
+		and picked.any(func(lamp: Dictionary) -> bool: return lamp.position.is_equal_approx(port.global_position)))
+
+	ScenePolicy.level = 5
+	controller._native_light_sources = true
+	controller._lamp_apertures = true
+	kit.set_mode("all")
+	kit.update_visual(-20.0, 0.6)
+	picked = controller._select_lamps()
+	var packed: Array = controller._lamp_arguments(picked, 2)
+	# The headless renderer returns zero for every light RID. Fixture paths still distinguish the two nav spots.
+	var fixtures := picked.map(func(lamp: Dictionary) -> String: return lamp.fixture_id)
+	for spot: SpotLight3D in [beam, port, starboard]:
+		var path := str(spot.get_path())
+		var slot := fixtures.find(path)
+		check("N2: Maximum submits %s once with its lens radius" % path,
+			fixtures.count(path) == 1 and picked[slot].reserved and packed[0][slot] == spot.get_base().get_id()
+			and is_equal_approx(packed[3][slot], 0.008 if spot == beam else 0.007), str(packed))
+	kit.set_mode("off")
+	kit.update_visual(-20.0, 0.6)
+	check("N2: switching off the HX-700 releases every slot", controller._select_lamps().is_empty())
+	controller.retire()
+	controller.free()
+	(scene.world as Node).free()
+	ScenePolicy.level = saved_level
 
 
 ## VQ-RT-N2 on an RGB rig (Neon RGB preset): legacy strips spill through omni lights, fitted ones through spots with

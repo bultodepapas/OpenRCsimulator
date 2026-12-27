@@ -6,6 +6,7 @@ extends MeshInstance3D
 
 const Atmosphere := preload("res://render/atmosphere.gd")
 const Projected := preload("res://render/projected_shadow.gd")
+const PropBreak := preload("res://render/crash/prop_break.gd")
 const ParkedAircraft := preload("res://scenery/parked_aircraft.gd")
 const Population := preload("res://scenery/population.gd")
 const SHADER := preload("res://render/contact_patch.gdshader")
@@ -289,7 +290,11 @@ static func _corner(x: float, y: float) -> float:
 static func plates_of(model: Node3D) -> Array[Dictionary]:
 	var parts: Array[Dictionary] = []
 	for entry: Dictionary in Projected.mesh_entries(model):
-		parts.append({mesh = (entry.instance as MeshInstance3D).mesh, to_model = entry.to_model})
+		var instance := entry.instance as MeshInstance3D
+		# These static plates already include the intact blades. Never bake their replacement on top.
+		if instance.has_meta(PropBreak.STUBS_META) and bool(instance.get_meta(Projected.ROTOR_META, false)):
+			continue
+		parts.append({mesh = instance.mesh, to_model = entry.to_model})
 	return plates_from(parts)
 
 

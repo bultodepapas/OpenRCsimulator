@@ -1,0 +1,128 @@
+diff --git a/doc/classes/RenderingDevice.xml b/doc/classes/RenderingDevice.xml
+index 9930e4d..a694b2b 100644
+--- a/doc/classes/RenderingDevice.xml
++++ b/doc/classes/RenderingDevice.xml
+@@ -808,6 +808,18 @@
+ 				Limits for various graphics hardware can be found in the [url=https://vulkan.gpuinfo.org/]Vulkan Hardware Database[/url].
+ 			</description>
+ 		</method>
++		<method name="openrc_rt_get_dedicated_vram_mib" qualifiers="const" experimental="OpenRC engine patch.">
++			<return type="int" />
++			<description>
++				Returns the total device-local heap capacity of this discrete Vulkan adapter in whole MiB, or [code]0[/code] if unknown. The value is independent of current allocations and free memory.
++			</description>
++		</method>
++		<method name="openrc_rt_get_local_allocations_mib" qualifiers="const" experimental="OpenRC engine patch.">
++			<return type="int" />
++			<description>
++				Returns the current Vulkan Memory Allocator allocations on the device-local heaps of this adapter, rounded up to MiB. Excludes other processes and allocations outside this allocator. Returns [code]0[/code] if the allocator is empty or [method openrc_rt_get_dedicated_vram_mib] is unknown.
++			</description>
++		</method>
+ 		<method name="raytracing_list_begin" experimental="">
+ 			<return type="int" />
+ 			<description>
+diff --git a/drivers/vulkan/rendering_device_driver_vulkan.cpp b/drivers/vulkan/rendering_device_driver_vulkan.cpp
+index 6987a5e..f389727 100644
+--- a/drivers/vulkan/rendering_device_driver_vulkan.cpp
++++ b/drivers/vulkan/rendering_device_driver_vulkan.cpp
+@@ -7344,6 +7344,50 @@ uint64_t RenderingDeviceDriverVulkan::get_total_memory_used() {
+ 	return total_memory_used;
+ }
+ 
++// VQ-RT-F3. Read the selected device's cached heap sizes and, only at
++// admission, VMA's atomic allocation counters. No render or GPU sync.
++uint64_t RenderingDeviceDriverVulkan::openrc_rt_get_local_memory_mib(bool p_allocations) const {
++	if (!allocator || physical_device_properties.deviceType != VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU) {
++		return 0;
++	}
++
++	const VkPhysicalDeviceMemoryProperties *memory = nullptr;
++	vmaGetMemoryProperties(allocator, &memory);
++	VmaBudget budgets[VK_MAX_MEMORY_HEAPS];
++	if (p_allocations) {
++		vmaGetHeapBudgets(allocator, budgets);
++	}
++
++	// Multiple memory types can share a heap. Count each local heap once,
++	// including VRAM split into host-visible and non-host-visible heaps.
++	uint64_t capacity = 0;
++	uint64_t allocated = 0;
++	for (uint32_t i = 0; i < memory->memoryHeapCount; i++) {
++		const VkMemoryHeap &heap = memory->memoryHeaps[i];
++		if (!(heap.flags & VK_MEMORY_HEAP_DEVICE_LOCAL_BIT)) {
++			continue;
++		}
++		// Leave special heaps (e.g. device groups or tile memory) unclassified.
++		if (heap.flags != VK_MEMORY_HEAP_DEVICE_LOCAL_BIT || heap.size == 0 || heap.size > UINT64_MAX - capacity) {
++			return 0;
++		}
++		capacity += heap.size;
++		if (p_allocations) {
++			const uint64_t bytes = budgets[i].statistics.allocationBytes;
++			if (bytes > UINT64_MAX - allocated) {
++				return 0;
++			}
++			allocated += bytes;
++		}
++	}
++
++	constexpr uint64_t MIB = 1024 * 1024;
++	if (capacity < MIB) {
++		return 0;
++	}
++	return p_allocations ? allocated / MIB + (allocated % MIB != 0) : capacity / MIB;
++}
++
+ uint64_t RenderingDeviceDriverVulkan::get_lazily_memory_used() {
+ 	return vmaCalculateLazilyAllocatedBytes(allocator);
+ }
+diff --git a/drivers/vulkan/rendering_device_driver_vulkan.h b/drivers/vulkan/rendering_device_driver_vulkan.h
+index e7c129c..2db01f5 100644
+--- a/drivers/vulkan/rendering_device_driver_vulkan.h
++++ b/drivers/vulkan/rendering_device_driver_vulkan.h
+@@ -793,6 +793,7 @@ public:
+ 	virtual void set_object_name(ObjectType p_type, ID p_driver_id, const String &p_name) override final;
+ 	virtual uint64_t get_resource_native_handle(DriverResource p_type, ID p_driver_id) override final;
+ 	virtual uint64_t get_total_memory_used() override final;
++	virtual uint64_t openrc_rt_get_local_memory_mib(bool p_allocations) const override final;
+ 	virtual uint64_t get_lazily_memory_used() override final;
+ 	virtual uint64_t limit_get(Limit p_limit) override final;
+ 	virtual uint64_t api_trait_get(ApiTrait p_trait) override final;
+diff --git a/servers/rendering/rendering_device.cpp b/servers/rendering/rendering_device.cpp
+index 0760235..e45c714 100644
+--- a/servers/rendering/rendering_device.cpp
++++ b/servers/rendering/rendering_device.cpp
+@@ -9478,6 +9478,8 @@ void RenderingDevice::_bind_methods() {
+ 
+ 	ClassDB::bind_method(D_METHOD("get_device_vendor_name"), &RenderingDevice::get_device_vendor_name);
+ 	ClassDB::bind_method(D_METHOD("get_device_name"), &RenderingDevice::get_device_name);
++	ClassDB::bind_method(D_METHOD("openrc_rt_get_dedicated_vram_mib"), &RenderingDevice::openrc_rt_get_dedicated_vram_mib);
++	ClassDB::bind_method(D_METHOD("openrc_rt_get_local_allocations_mib"), &RenderingDevice::openrc_rt_get_local_allocations_mib);
+ 	ClassDB::bind_method(D_METHOD("get_device_pipeline_cache_uuid"), &RenderingDevice::get_device_pipeline_cache_uuid);
+ 
+ 	ClassDB::bind_method(D_METHOD("get_memory_usage", "type"), &RenderingDevice::get_memory_usage);
+diff --git a/servers/rendering/rendering_device.h b/servers/rendering/rendering_device.h
+index 536a114..912a3bb 100644
+--- a/servers/rendering/rendering_device.h
++++ b/servers/rendering/rendering_device.h
+@@ -1969,6 +1969,8 @@ public:
+ 
+ 	String get_device_vendor_name() const;
+ 	String get_device_name() const;
++	uint64_t openrc_rt_get_dedicated_vram_mib() const { return driver ? driver->openrc_rt_get_local_memory_mib(false) : 0; }
++	uint64_t openrc_rt_get_local_allocations_mib() const { return driver ? driver->openrc_rt_get_local_memory_mib(true) : 0; }
+ 	RenderingDeviceEnums::DeviceType get_device_type() const;
+ 	String get_device_api_name() const;
+ 	String get_device_api_version() const;
+diff --git a/servers/rendering/rendering_device_driver.h b/servers/rendering/rendering_device_driver.h
+index c9d566f..2c5d5ff 100644
+--- a/servers/rendering/rendering_device_driver.h
++++ b/servers/rendering/rendering_device_driver.h
+@@ -947,6 +947,7 @@ public:
+ 	virtual void set_object_name(ObjectType p_type, ID p_driver_id, const String &p_name) = 0;
+ 	virtual uint64_t get_resource_native_handle(DriverResource p_type, ID p_driver_id) = 0;
+ 	virtual uint64_t get_total_memory_used() = 0;
++	virtual uint64_t openrc_rt_get_local_memory_mib(bool p_allocations) const { return 0; }
+ 	virtual uint64_t get_lazily_memory_used() = 0;
+ 	virtual uint64_t limit_get(Limit p_limit) = 0;
+ 	virtual uint64_t api_trait_get(ApiTrait p_trait);

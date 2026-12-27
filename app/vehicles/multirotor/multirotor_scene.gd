@@ -43,6 +43,7 @@ const ControllerService = preload("res://input/controller_service.gd")
 const JetiRadio = preload("res://input/jeti_radio.gd")
 const ControllerActions = preload("res://input/controller_actions.gd")
 const UiInput = preload("res://ui/ui_input.gd")
+const FlightIncident := preload("res://economy/flight_incident.gd")
 const QuadCrashFx = preload("res://vehicles/multirotor/quad_crash_fx.gd")
 
 const DT := 1.0 / 240.0
@@ -198,6 +199,7 @@ var _owns_controller_service := false
 var _direct_controllers_started := false
 ## The reason of the open menu, before any note on what resuming does to the motors (audit A03).
 var _menu_reason := ""
+var repair_report := {}
 var _resume_note := ""
 ## DR-14d: edge state of the controller's Restart flight binding (a fresh OFF is needed after each source change).
 var _restart_active := false
@@ -322,7 +324,7 @@ func prepare_activity() -> void:
 	crash_fx = QuadCrashFx.new()
 	crash_fx.name = "QuadCrashFx"
 	crash_fx.enable_audio = enable_audio
-	crash_fx.enable_effects = enable_world
+	crash_fx.enable_effects = enable_world and "--crash-effects=off" not in OS.get_cmdline_user_args()
 	crash_fx.ground_height = _ground_height_render
 	add_child(crash_fx)
 	crash_fx.warm() # about 20 ms while loading instead of a hitch on the first touch; disabled parts stay unallocated
@@ -903,8 +905,16 @@ func _open_menu(reason: String) -> void:
 	if not _departure_guard_active and session.race != null and not _race_saves_complete():
 		_retry_pending_saves() # audit A11: storage may have been repaired since the last terminal result
 	_menu_reason = reason
+	if session.crash.is_empty(): repair_report = _repair_preview()
+	if not repair_report.is_empty(): _menu_reason += "\n" + FlightIncident.summary(repair_report)
 	_resume_note = _resume_disarm_note()
 	hud.show_menu(_menu_text(), _can_resume(), _rate_reset_needed(), _terminal_state())
+
+
+func _repair_preview() -> Dictionary:
+	if not session.prepared or "--accident-report=off" in OS.get_cmdline_user_args(): return {}
+	var health: PackedFloat64Array = _current_telemetry().get("rotor_health", PackedFloat64Array())
+	return FlightIncident.quad(session.source_sha256, session.sim.tick, session.crash, health)
 
 
 func _menu_text() -> String:
@@ -1062,6 +1072,9 @@ func _after_pad_reset() -> void:
 
 
 func _on_crashed(reason: String) -> void:
+	# The quad keeps stepping after a dry impact. Keep the accepted damage
+	# and receipt together before the two-second menu delay.
+	repair_report = _repair_preview()
 	_crash_cause = reason
 	_terminal_text = tr("Crashed: %s. Press R to reset.") % tr(reason)
 	_aftermath_until = float(session.sim.time()) + AFTERMATH_S
@@ -1070,8 +1083,10 @@ func _on_crashed(reason: String) -> void:
 	# DR-19d: the shared crash ladder (sound and debris) and a full camera jolt. Audit CR-AUD-29: the severity comes
 	# from the motion into the impact (the previous accepted tick), never from the state the hard-impact transition has
 	# already settled (a 19 or 28 m/s impact left about 0.05 to 0.09 m/s and a power of about 0.003).
-	if crash_fx != null and visual != null:
-		crash_fx.crash(reason, visual.root.position, _pre_impact_render_velocity())
+	if crash_fx != null:
+		# Interpolation can leave the displayed model several arm lengths behind.
+		var position_ned: PackedFloat64Array = session.sim.state.slice(RB.POS, RB.POS + 3)
+		crash_fx.crash(reason, Frames.ned_to_render(position_ned), _pre_impact_render_velocity())
 	view.shake(1.0)
 
 
@@ -1270,7 +1285,8 @@ func _physics_process(_delta: float) -> void:
 		if _arm_time < 0.0:
 			_arm_time = float(session.sim.time())
 		_armed_ticks += 1
-	if _aftermath_until >= 0.0 and float(session.sim.time()) >= _aftermath_until:
+	# Water pauses the session on the accepted tick, so its clock cannot reach a later deadline.
+	if _aftermath_until >= 0.0 and (session.paused or float(session.sim.time()) >= _aftermath_until):
 		_aftermath_until = -1.0
 		_open_menu(_terminal_text)
 
@@ -1364,6 +1380,7 @@ func _current_telemetry() -> Dictionary:
 
 
 func _invalidate_telemetry() -> void:
+	repair_report = {}
 	_telemetry = {}
 	_hold_pose_until_tick = -1
 

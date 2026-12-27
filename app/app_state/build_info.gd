@@ -6,10 +6,11 @@ extends RefCounted
 
 const PATH := "res://build_info.json"
 const FORMAT := "openrc-build v1"
+const RT_VARIANT := "openrc_rt_experimental"
 
 
 ## The running build: { source ("export" | "development"), describe, commit, dirty, commit_date, version (numeric,
-## project.godot), parsed (parse_describe of describe), label (short text for Home), godot }.
+## project.godot), parsed (parse_describe of describe), label (short text for Home), godot, optional variant }.
 static func current(path := PATH) -> Dictionary:
 	var numeric := str(ProjectSettings.get_setting("application/config/version", ""))
 	var info := { source = "development", describe = "", commit = "", dirty = false, commit_date = "", version = numeric }
@@ -20,8 +21,12 @@ static func current(path := PATH) -> Dictionary:
 			for key in ["describe", "commit", "commit_date"]:
 				info[key] = str(data.get(key, ""))
 			info.dirty = data.get("dirty", false) == true
+			if data.get("variant") == RT_VARIANT:
+				info.variant = RT_VARIANT
 	info.parsed = parse_describe(info.describe, numeric)
 	info.label = info.parsed.semver if info.source == "export" else ""
+	if info.has("variant"):
+		info.label += " RT Experimental"
 	info.godot = Engine.get_version_info().string
 	return info
 

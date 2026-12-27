@@ -1920,6 +1920,18 @@ msgstr "始動許可"
 msgid "SAFE"
 msgstr "始動禁止"
 
+msgid "D/R · Low"
+msgstr "D/R · 小"
+
+msgid "D/R · Medium"
+msgstr "D/R · 中"
+
+msgid "D/R · High"
+msgstr "D/R · 大"
+
+msgid "Press the left stick (L3) to cycle low, medium and high throws. Set expo for each level in Flight axes."
+msgstr "左スティック（L3）を押すたびに舵角が小、中、大の順に切り替わります。飛行軸で各段階のエクスポを調整できます。"
+
 msgid "Rates: normal"
 msgstr "舵角：通常"
 
@@ -3378,6 +3390,9 @@ msgstr "格納中"
 
 msgid "Unknown"
 msgstr "不明"
+
+msgid "Wheel brake (hold)"
+msgstr "車輪ブレーキ（長押し）"
 
 msgid "Gear toggle · wheel brake (hold)"
 msgstr "着陸装置切替 · 車輪ブレーキ（長押し）"
@@ -13338,8 +13353,8 @@ msgstr "OpenRC がシミュレート（機体のレート）"
 msgid "OpenRC applies no dual rates or expo: set them in the radio's Inputs (for example SC 100/75/50 %, expo 30, as the EdgeTX Plane wizard does). Calibrate with the rate switch at 100 %. The rate switch is not read."
 msgstr "OpenRC はデュアルレートもエクスポも適用しません：送信機の Inputs で設定してください（例：SC 100/75/50 %、エクスポ 30。EdgeTX の Plane ウィザードと同じ）。レートスイッチを 100 % にしてキャリブレーションします。レートスイッチは読み取りません。"
 
-msgid "OpenRC applies the flown aircraft's manual rates and expo: the rate switch selects normal, sport (middle) or full. On the radio: Inputs weight 100 %, expo 0, no D/R or flight-mode lines, Outputs ±100 %; add a mix CH7 = SC, weight 100. Without a switch, the Dual rates action toggles."
-msgstr "OpenRC は飛行中の機体マニュアルのレートとエクスポを適用します：スイッチで通常、スポーツ（中央）、フルを選びます。送信機側：Inputs のウェイト 100 %、エクスポ 0、D/R やフライトモードの行なし、Outputs ±100 %。ミックス CH7 = SC、ウェイト 100 を追加します。スイッチがない場合はデュアルレート操作で切り替えます。"
+msgid "OpenRC sets travel and expo. Set radio inputs to 100% with zero expo and outputs to ±100%. Choose a button under Buttons or a three-position AUX switch (e.g. CH7 = SC), never both."
+msgstr "OpenRC が舵角とエキスポを設定します。送信機は入力 100%、エキスポ 0、出力 ±100% にします。ボタン設定でボタンを割り当てるか、3 段階の AUX スイッチ（例 CH7 = SC）を使います。併用はできません。"
 
 msgid "Dual rates owner changed. Save the profile to keep it."
 msgstr "デュアルレートの適用先を変更しました。保持するにはプロファイルを保存してください。"
@@ -14247,6 +14262,30 @@ msgstr "このグラフィックデバイスでレイトレーシングのセル
 msgid "Ray tracing was disabled because the last session using it did not end cleanly. Turn it off and keep the change to try again."
 msgstr "前回レイトレーシングを使ったセッションが正常に終了しなかったため、無効になりました。再試行するには、オフにして変更を保存してください。"
 
+msgid "Ray tracing could not save its recovery marker. Check that the settings folder is writable."
+msgstr "レイトレーシングの復旧用マーカーを保存できませんでした。設定フォルダーに書き込めるか確認してください。"
+
+msgid "Ray tracing could not start for this scene. Raster shadows remain available."
+msgstr "このシーンではレイトレーシングを開始できませんでした。ラスタライズによる影は引き続き利用できます。"
+
+msgid "Full scene tracing is unavailable. Only aircraft shadows are enabled."
+msgstr "シーン全体のレイトレーシングは利用できません。機体の影のみ有効です。"
+
+msgid "The aircraft shadow is temporarily using raster rendering."
+msgstr "機体の影は一時的にラスタライズで描画しています。"
+
+msgid "Ray tracing is starting."
+msgstr "レイトレーシングを開始しています。"
+
+msgid "Video memory headroom could not be verified."
+msgstr "ビデオメモリの空き容量を確認できませんでした。"
+
+msgid "Ray tracing this flight: %s"
+msgstr "今回のフライトのレイトレーシング：%s"
+
+msgid "Ray tracing last flight: %s"
+msgstr "前回のフライトのレイトレーシング：%s"
+
 msgid "Ray tracing is unavailable."
 msgstr "レイトレーシングは利用できません。"
 
@@ -14967,6 +15006,9 @@ msgstr "次の塗装"
 msgid "Drop toy bomb"
 msgstr "おもちゃの爆弾を投下"
 
+msgid "Follow firework / return"
+msgstr "花火を追う / 戻る"
+
 msgid "Launch toy rocket"
 msgstr "おもちゃのロケットを発射"
 
@@ -15218,3 +15260,102 @@ msgstr "飛行場に参加"
 
 msgid "The host sees your network address. Joining shares your airplane’s position, orientation and motion with the host and other pilots under a pilot number."
 msgstr "ホストにはあなたのネットワークアドレスが表示されます。参加すると、パイロット番号とともに機体の位置、姿勢、動きがホストと他のパイロットに共有されます。"
+
+msgid "Contact readings"
+msgstr "接触時のデータ"
+
+msgid "Peaks can occur at different times. Breakup and fire effects do not change the estimate."
+msgstr "最大値を記録した時点は項目ごとに異なる場合があります。破損や炎上の演出は見積額に影響しません。"
+
+msgid "Point speed at detection %.1f m/s"
+msgstr "検出時の接触点の速度 %.1f m/s"
+
+msgid "Peak closing speed %.1f m/s"
+msgstr "最大接近速度 %.1f m/s"
+
+msgid "Peak sliding speed %.1f m/s"
+msgstr "最大滑り速度 %.1f m/s"
+
+msgid "Peak compression %.1f mm"
+msgstr "最大圧縮量 %.1f mm"
+
+msgid "Peak contact depth %.1f mm"
+msgstr "最大接触深さ %.1f mm"
+
+msgid "Left wing"
+msgstr "左主翼"
+
+msgid "Right wing"
+msgstr "右主翼"
+
+msgid "Main landing gear"
+msgstr "主脚"
+
+msgid "Nose gear"
+msgstr "前脚"
+
+msgid "Travel"
+msgstr "舵角"
+
+msgid "Travel sets the maximum. Expo softens the centre. The graph shows one side of the stick before trim."
+msgstr "舵角で最大値を設定し、エキスポで中央の反応を穏やかにします。グラフはトリム適用前のスティック片側の動きです。"
+
+msgid "Save for this aircraft and input only. Reset restores this tab. Select the active rate in Pause or during flight."
+msgstr "この機体と入力方式にのみ保存します。リセットはこのタブに適用されます。使用中のレートは一時停止中または飛行中に変更できます。"
+
+msgid "Could not save settings."
+msgstr "設定を保存できませんでした。"
+
+msgid "Simulator"
+msgstr "シミュレーター"
+
+msgid "Flap-to-elevator compensation"
+msgstr "フラップのエレベーター補正"
+
+msgid "Simulator compensation follows actual flap position. Choose Transmitter when your radio already adds flap-to-elevator compensation; the simulator will not add its own."
+msgstr "シミュレーターは実際のフラップ位置に応じて補正します。送信機で設定済みの場合は送信機を選び、二重補正を防ぎます。"
+
+msgid "Main rotor"
+msgstr "メインローター"
+
+msgid "Tail rotor"
+msgstr "テールローター"
+
+msgid "Landing skids"
+msgstr "着陸スキッド"
+
+msgid "Tail boom"
+msgstr "テールブーム"
+
+msgid "Tail fin"
+msgstr "垂直尾翼"
+
+msgid "Main rotor blade pair"
+msgstr "メインローターブレード（2枚組）"
+
+msgid "Tail rotor blade pair"
+msgstr "テールローターブレード（2枚組）"
+
+msgid "Game allowance"
+msgstr "ゲーム内の概算額"
+
+msgid "Game allowances cover the listed parts only. Hidden damage and labor are excluded."
+msgstr "ゲーム内の概算額は記載部品のみが対象です。隠れた損傷や工賃は含みません。"
+
+msgid "Blade prices are game estimates for a pair. Fit, hidden damage and labor are unverified."
+msgstr "ブレードの価格はゲーム内での2枚組の概算額です。適合性、隠れた損傷、工賃は未確認です。"
+
+msgid "Inspect the rotor head, shafts, drive and controls."
+msgstr "ローターヘッド、シャフト、駆動系、操縦系統を点検してください。"
+
+msgid "Reference only if replaced · %s"
+msgstr "交換する場合の参考価格 · %s"
+
+msgid "Canopy"
+msgstr "キャノピー"
+
+msgid "Prop set ≈ %s"
+msgstr "プロペラ一式 ≈ %s"
+
+msgid "Envelope and seams"
+msgstr "気嚢と縫い目"

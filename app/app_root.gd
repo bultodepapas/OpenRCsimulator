@@ -54,6 +54,7 @@ const TelemetryConsentStore := preload("res://telemetry/telemetry_consent_store.
 const TelemetryScreen := preload("res://ui/telemetry_screen.gd")
 const BuildInfo := preload("res://app_state/build_info.gd")
 const RendererGuard := preload("res://app_state/renderer_guard.gd")
+const RTSmoke := preload("res://app_state/rt_smoke.gd")
 const RendererPreference := preload("res://app_state/renderer_preference.gd")
 const WorldResourceHold := preload("res://render/world/world_resource_hold.gd")
 const GpuCapability := preload("res://render/gpu_capability.gd")
@@ -1393,6 +1394,7 @@ func _install_home(setup: Dictionary) -> void:
 	home.update_hidden.connect(_on_update_hidden)
 	home.update_later.connect(_on_update_later)
 	screens.push("home", home)
+	RTSmoke.record("home", renderer_guard_path)
 	if controllers != null: controllers.refresh()
 	_update_controller_home()
 	_update_controller_button_prompts()
@@ -2780,6 +2782,8 @@ func start_flight(request: Dictionary = {}, imported_landscape := "", landing_di
 			open_pause()
 		elif flight.session != null and not lesson:
 			_finish_controller_launch(flight.session)
+	if has_home and flight != null:
+		RTSmoke.record("flight_ready", renderer_guard_path, flight)
 	if lesson and flight != null:
 		open_pause()
 		flight.session.release("landing_briefing")
@@ -3065,6 +3069,9 @@ func open_settings(from: Control = null, review_gpu := false) -> void:
 				zoom.restore_unchanged(config, display_preferences.config))
 			settings.presentation_committed.connect(zoom.capture)
 	settings.calibration_reset.connect(_apply_calibration_reset)
+	if RTSmoke.enabled():
+		# Keep emits before attempting latch recovery. Read the committed result after both.
+		settings.presentation_committed.connect(RTSmoke.record.bind("keep", renderer_guard_path), CONNECT_DEFERRED)
 	var window_checkpoint := _capture_display_window_state()
 	_display_preview_checkpoint = window_checkpoint
 	settings.presentation_committed.connect(func() -> void:
@@ -3934,7 +3941,10 @@ func _update_controller_home() -> void:
 	if home == null or controllers == null: return
 	var id: int = controllers.registry.selected_device_id("flight")
 	var flight_info: Dictionary = controllers.registry.device_for_id(id)
-	home.fireworks.set_controller(controllers.profile_for_device(id) if id >= 0 else {}, flight_info)
+	var flight_profile: Dictionary = controllers.profile_for_device(id) if id >= 0 else {}
+	home.fireworks.set_controller(flight_profile, flight_info)
+	home.parachutes.set_controller(flight_profile, flight_info)
+	home.smoke.set_controller(flight_profile, flight_info)
 	var ui_info: Dictionary = controllers.registry.device_for_id(controllers.registry.selected_device_id("ui"))
 	home.set_controller_devices(str(flight_info.get("name", "")), str(ui_info.get("name", "")))
 
@@ -6351,6 +6361,7 @@ enum FlightDestination { HOME, HANGAR, FREE_FLIGHT, TIME_OF_DAY }
 
 
 func _commit_end_flight(destination := FlightDestination.HOME) -> void:
+	RTSmoke.record("flight_end", renderer_guard_path, flight)
 	_menu_feedback(&"exit")
 	var flown_id := str(flight.aircraft_id)
 	var last_failure_status: Dictionary = {}

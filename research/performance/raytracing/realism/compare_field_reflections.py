@@ -74,9 +74,56 @@ def compare(left, right):
     return {"left": a, "right": b, "frames": result}
 
 
+def wing_run(path, patched, trial):
+    report = json.loads((path / "result.json").read_text())
+    receipt = json.loads((path / "receipt.json").read_text())
+    if (report["step"] != "VQ-RTL-D.1" or report["errors"] or receipt["engine_exit"] != 0
+            or receipt["stop_reason"] != "completed" or receipt["engine_sha256"] != report["engine_sha256"]
+            or report["patched"] != patched or report["trial"] != trial
+            or report["directional"] != (trial or not patched) or report["msaa"] != 2
+            or report["graphics"]["renderer"] != "forward_plus" or report["driver"] != "vulkan"):
+        raise ValueError(f"{path}: wrong wing run or engine")
+    captures = report.pop("captures")
+    report["gpu_driver"] = receipt["driver"]
+    return report, captures
+
+
+def compare_wings(flat, field, official):
+    a, control = wing_run(flat, True, False)
+    b, trial = wing_run(field, True, True)
+    c, reference = wing_run(official, False, False)
+    match(a, b, "patched control", {"trial", "directional"})
+    match(b, c, "official reference", {"trial", "patched", "engine_sha256"})
+    result = {}
+    for sun in ("sun65", "sun8"):
+        key = "wing_" + sun
+        x, y, z = control[key], trial[key], reference[key]
+        # Keep the displayed sky, exposure and sunlight fixed across processes.
+        match(x, y, key, {"ambient", "cards_srgb", "field", "field_radiance", "omit_disc", "image_sha256", "poses"})
+        match(y, z, key, {"cards_srgb", "image_sha256", "poses"})
+        cards = [{k: [round(t * 255) for t in rgb] for k, rgb in run["cards_srgb"].items()} for run in (x, y, z)]
+        if cards[0]["up"] != cards[0]["down"] or cards[1]["up"] == cards[1]["down"]:
+            raise ValueError(f"{key}: expected flat control and directional trial")
+        result[key] = {"cards_rgb8": cards}
+        views = {key: (x, y, z)}
+        for bank in ("-35", "35"):
+            poses = [v["poses"][bank] for v in (x, y, z)]
+            if len({pose["frame"] for pose in poses}) != 1:
+                raise ValueError(f"{key} bank {bank}: mismatched pose")
+            views[f"{sun}_bank{bank}"] = poses
+        for name, frames in views.items():
+            left, right, stock = (read(path, name, {"sha256": f["image_sha256"]})
+                                  for path, f in zip((flat, field, official), frames))
+            result.setdefault(name, {}).update(flat_to_field=stats(ImageChops.difference(left, right)),
+                                               field_to_official=stats(ImageChops.difference(right, stock)))
+    return result
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("left", type=Path)
     parser.add_argument("right", type=Path)
+    parser.add_argument("--wing", metavar="OFFICIAL", type=Path, help="Compare patched flat and directional with stock")
     args = parser.parse_args()
-    print(json.dumps(compare(args.left, args.right), indent=2))
+    data = compare_wings(args.left, args.right, args.wing) if args.wing else compare(args.left, args.right)
+    print(json.dumps(data, indent=2))

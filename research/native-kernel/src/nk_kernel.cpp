@@ -5461,12 +5461,14 @@ private:
 void register_openrc_native_ambient();
 void register_openrc_native_fireflies();
 void register_openrc_native_toy_drop();
+void register_openrc_native_firework_motion();
 
 void initialize_openrc_native_kernel(godot::ModuleInitializationLevel level) {
 	if (level == godot::MODULE_INITIALIZATION_LEVEL_SCENE) {
 		register_openrc_native_ambient();
 		register_openrc_native_fireflies();
 		register_openrc_native_toy_drop();
+		register_openrc_native_firework_motion();
 		godot::ClassDB::register_class<OpenRCNativePointSampler>();
 		godot::ClassDB::register_class<OpenRCNativeKernel>();
 	}

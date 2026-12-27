@@ -121,6 +121,9 @@ func _test_aircraft(aircraft_id: String) -> void:
 			root.get_child_count() == base_root_children and AudioServer.bus_count == base_bus_count)
 		return
 
+	if director.effects.fragments != null:
+		_check("%s: the loaded aircraft selects a debris material" % aircraft_id,
+			director.effects.construction in ["wood", "foam", "composite"])
 	session.input_enabled = false
 	session.set_physics_process(false)
 	var airplane: Dictionary = enabled.get("_airplane")

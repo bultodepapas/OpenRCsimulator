@@ -810,7 +810,7 @@ static func snapshot(session: Node, pilot: Dictionary, span: float, experimental
 		radio_status = radio_status(session),
 		control_guide = {
 			connected = radio.connected, profile = radio.profile,
-			device_name = radio.device_name, device_info = { name = radio.device_name },
+			device_name = radio.device_name, device_info = radio.prompt_info,
 		},
 	}
 

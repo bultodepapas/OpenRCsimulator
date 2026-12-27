@@ -109,7 +109,26 @@ Use the [offline cost audit](../../research/crash-economics/audit_game_costs.py)
 | P-51D and F4U | Price the DA-120 warbird’s paired gear/exhaust, ignition and radio by actual sold scope. Canister-body proxies leave headers and installed identity open. Corsair wing/gear revisions and core/ignition box contents remain provisional. [P-51 sourcing](../research/crash-damage-investigations/CR-36e/fleet.md) |
 | Avanti / Vantage | Match the 100 N P100-RX, wing halves/joiner or set, turbine installation extras and retract/brake package. A 200 N comparison or unverified A200 revision cannot qualify the installation. Retract outcomes need supported gear state. [Gear sources](../research/crash-damage-investigations/CR-36f/gear.md) |
 | Turbo Lumber and MoonRunner X99 | Lumber’s fictional foam installation uses labeled proxies. Bare wing excludes its four grouped servos. Distinguish PNP/BNF inclusions and the separate pack. MoonRunner’s motor-package adapter and mount plate have disjoint cost coverage. [Electric composites](../research/crash-damage-investigations/CR-36d/electric.md) |
-| X-Cell and future configurations | X-Cell needs its own rotorcraft inventory, main/tail rotor contact and energy model, profile and validation. HX-700 supplies visuals only. Future EDFs, jets or drones need an installation dossier and propulsion-specific evidence. |
+| X-Cell and future configurations | The [X-Cell preview](#x-cell-contact-preview) covers one contact. A verified rotorcraft inventory, failure model and repair validation remain open. HX-700 supplies visuals only. Future EDFs, jets or drones need an installation dossier and propulsion-specific evidence. |
+
+### X-Cell contact preview
+
+[CR-40 rotor assessment](../../app/economy/rotor_incident.gd) admits the pinned X-Cell research input and [price snapshot](../../app/data/economy/xcell-research.json). Read the accepted terminal tick, contact component, normal and tangent speeds and the struck shaft's angular speed. Retain proxy and envelope flags. The HX-700 mesh, breakup and graphics settings supply no valuation inputs.
+
+- A main or tail rotor strike in the [detector's full-disc regime](../../app/physics/rotorcraft/impact_detector.gd) adds one matched pair to the known subtotal. This game rule uses the detector's geometric threshold. It has no measured failure calibration. Slower blade strikes require inspection.
+- Each skid probe maps to one shared assembly. The boom, fin and fuselage also request inspection. Show a canopy reference for a fuselage strike and leave the fin unpriced. An inspection never adds the conditional part price.
+- The snapshot records Miniature Aircraft's displayed USD references including 19% VAT on 2026-12-27. The main pair allowance rounds to USD 110 with unverified sold quantity. The tail pair uses USD 32.48. Check the linked listings and scope in the snapshot before revising the pinned digest. Fit, hidden damage, drivetrain, electronics, labor and full repair cost remain unresolved. No purchase or package is implied.
+
+Live interactive sessions save the last report in `user://last_rotor_accident.json` using the shared archive format. The helicopter keeps this history separate from airplane incidents. Replays, scripted flights, capture, traces, workshop trials and `--accident-report=off` skip the card. [Assessment checks](../../app/tests/test_rotor_incident.gd) · [Interactive checks](../../app/tests/test_heli_accident_report.gd)
+
+### Specialty flight inspections
+
+[CR-40 specialty reports](../../app/economy/flight_incident.gd) use the same [partial v2 report](../../app/economy/contact_preview.gd) as the X-Cell. The [reviewed snapshot](../../app/data/economy/specialty-aircraft.json) binds each installed input by SHA-256. A different build needs review. The compact result stays in memory for the current flight. Neither the airplane nor the X-Cell archive changes.
+
+- A graded FPV quad can show a mid-flight estimate at pause. Capture the terminal receipt and health together before the crash menu delay. A chipped prop or a strict strike with no broken rotor requests inspection. One to four rotors at zero health contribute one USD 4 game allowance for a replacement set. The [T-Motor F5146 four-pack](https://www.racedayquads.com/products/t-motor-f5146-tri-blade-5-prop-4-pack-choose-color?variant=40253328326769) was listed at USD 3.99 on the snapshot date. Exact fit, electronics and labor are unresolved. Water and hard frame strikes add their own inspection even after prop loss.
+- The blimp's accepted reason identifies a hull, propeller, water or unspecified obstacle contact. The receipt cannot establish a puncture or identify which motor needs replacement. A glider uses the hull label in its accepted impact snapshot. Both request inspection with no repair total.
+
+[Report and archive tests](../../app/tests/test_flight_incident.gd) · [Quad](../../app/tests/test_mr_crash_presentation.gd) · [Blimp](../../app/tests/test_airship_crash.gd) · [Gliders](../../app/tests/test_glider_crash.gd)
 
 ## 8. Player-facing accident report
 

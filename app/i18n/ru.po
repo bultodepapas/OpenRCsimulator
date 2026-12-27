@@ -1998,6 +1998,18 @@ msgstr "ЗАПУСК РАЗРЕШЁН"
 msgid "SAFE"
 msgstr "ЗАПУСК ЗАПРЕЩЁН"
 
+msgid "D/R · Low"
+msgstr "D/R · Малые"
+
+msgid "D/R · Medium"
+msgstr "D/R · Средние"
+
+msgid "D/R · High"
+msgstr "D/R · Большие"
+
+msgid "Press the left stick (L3) to cycle low, medium and high throws. Set expo for each level in Flight axes."
+msgstr "Нажимайте левый стик (L3) для переключения малых, средних и больших расходов. Настройте экспоненту каждого уровня в разделе осей полёта."
+
 msgid "Rates: normal"
 msgstr "Расходы: нормальные"
 
@@ -3559,6 +3571,9 @@ msgstr "Уборка шасси"
 
 msgid "Unknown"
 msgstr "Неизвестно"
+
+msgid "Wheel brake (hold)"
+msgstr "Тормоз колёс (удерживать)"
 
 msgid "Gear toggle · wheel brake (hold)"
 msgstr "Шасси · тормоз колёс (удерживать)"
@@ -14088,8 +14103,8 @@ msgstr "Симулирует OpenRC (расходы модели)"
 msgid "OpenRC applies no dual rates or expo: set them in the radio's Inputs (for example SC 100/75/50 %, expo 30, as the EdgeTX Plane wizard does). Calibrate with the rate switch at 100 %. The rate switch is not read."
 msgstr "OpenRC не применяет двойные расходы и экспоненту: задайте их в Inputs аппаратуры (например SC 100/75/50 %, экспонента 30, как делает мастер Plane в EdgeTX). Калибруйте с переключателем расходов на 100 %. Переключатель расходов не считывается."
 
-msgid "OpenRC applies the flown aircraft's manual rates and expo: the rate switch selects normal, sport (middle) or full. On the radio: Inputs weight 100 %, expo 0, no D/R or flight-mode lines, Outputs ±100 %; add a mix CH7 = SC, weight 100. Without a switch, the Dual rates action toggles."
-msgstr "OpenRC применяет расходы и экспоненту из инструкции летающей модели: переключатель выбирает обычные, спорт (середина) или полные. В аппаратуре: Inputs вес 100 %, экспонента 0, без строк D/R и полётных режимов, Outputs ±100 %; добавьте микс CH7 = SC, вес 100. Без переключателя действие двойных расходов переключает их."
+msgid "OpenRC sets travel and expo. Set radio inputs to 100% with zero expo and outputs to ±100%. Choose a button under Buttons or a three-position AUX switch (e.g. CH7 = SC), never both."
+msgstr "OpenRC задаёт расходы и экспоненту. На передатчике задайте входы 100 %, экспоненту 0 и выходы ±100 %. Выберите либо кнопку в разделе «Кнопки», либо трёхпозиционный переключатель AUX (например, CH7 = SC)."
 
 msgid "Dual rates owner changed. Save the profile to keep it."
 msgstr "Изменено, кто применяет двойные расходы. Сохраните профиль, чтобы оставить это."
@@ -14997,6 +15012,30 @@ msgstr "Трассировка лучей не прошла самотест н�
 msgid "Ray tracing was disabled because the last session using it did not end cleanly. Turn it off and keep the change to try again."
 msgstr "Трассировка лучей отключена, потому что последний сеанс с ней завершился некорректно. Выключите её и сохраните изменение, чтобы попробовать снова."
 
+msgid "Ray tracing could not save its recovery marker. Check that the settings folder is writable."
+msgstr "Не удалось сохранить маркер восстановления трассировки лучей. Проверьте, доступна ли папка настроек для записи."
+
+msgid "Ray tracing could not start for this scene. Raster shadows remain available."
+msgstr "Не удалось запустить трассировку лучей для этой сцены. Растровые тени по-прежнему доступны."
+
+msgid "Full scene tracing is unavailable. Only aircraft shadows are enabled."
+msgstr "Трассировка лучей для всей сцены недоступна. Включены только тени самолёта."
+
+msgid "The aircraft shadow is temporarily using raster rendering."
+msgstr "Тень самолёта временно отображается с помощью растеризации."
+
+msgid "Ray tracing is starting."
+msgstr "Идёт запуск трассировки лучей."
+
+msgid "Video memory headroom could not be verified."
+msgstr "Не удалось проверить объём свободной видеопамяти."
+
+msgid "Ray tracing this flight: %s"
+msgstr "Трассировка лучей в этом полёте: %s"
+
+msgid "Ray tracing last flight: %s"
+msgstr "Трассировка лучей в прошлом полёте: %s"
+
 msgid "Ray tracing is unavailable."
 msgstr "Трассировка лучей недоступна."
 
@@ -15717,6 +15756,9 @@ msgstr "Следующая окраска"
 msgid "Drop toy bomb"
 msgstr "Сбросить игрушечную бомбу"
 
+msgid "Follow firework / return"
+msgstr "Следить за фейерверком / назад"
+
 msgid "Launch toy rocket"
 msgstr "Запустить игрушечную ракету"
 
@@ -15968,3 +16010,102 @@ msgstr "Присоединиться"
 
 msgid "The host sees your network address. Joining shares your airplane’s position, orientation and motion with the host and other pilots under a pilot number."
 msgstr "Организатор видит ваш сетевой адрес. При подключении организатор и другие пилоты получают данные о положении, ориентации и движении самолёта под вашим номером пилота."
+
+msgid "Contact readings"
+msgstr "Параметры контакта"
+
+msgid "Peaks can occur at different times. Breakup and fire effects do not change the estimate."
+msgstr "Пиковые значения могут приходиться на разные моменты. Визуальные эффекты разрушения и огня не влияют на смету."
+
+msgid "Point speed at detection %.1f m/s"
+msgstr "Скорость точки при обнаружении контакта %.1f m/s"
+
+msgid "Peak closing speed %.1f m/s"
+msgstr "Максимальная скорость сближения %.1f m/s"
+
+msgid "Peak sliding speed %.1f m/s"
+msgstr "Максимальная скорость скольжения %.1f m/s"
+
+msgid "Peak compression %.1f mm"
+msgstr "Максимальное сжатие %.1f mm"
+
+msgid "Peak contact depth %.1f mm"
+msgstr "Максимальная глубина контакта %.1f mm"
+
+msgid "Left wing"
+msgstr "Левое крыло"
+
+msgid "Right wing"
+msgstr "Правое крыло"
+
+msgid "Main landing gear"
+msgstr "Основные стойки шасси"
+
+msgid "Nose gear"
+msgstr "Носовая стойка шасси"
+
+msgid "Travel"
+msgstr "Расход"
+
+msgid "Travel sets the maximum. Expo softens the centre. The graph shows one side of the stick before trim."
+msgstr "Расход задаёт максимум. Экспонента смягчает отклик у центра. График показывает половину хода до триммирования."
+
+msgid "Save for this aircraft and input only. Reset restores this tab. Select the active rate in Pause or during flight."
+msgstr "Настройки сохраняются для этого самолёта и типа управления. Сброс действует на эту вкладку. Выберите режим на паузе или в полёте."
+
+msgid "Could not save settings."
+msgstr "Не удалось сохранить настройки."
+
+msgid "Simulator"
+msgstr "Симулятор"
+
+msgid "Flap-to-elevator compensation"
+msgstr "Компенсация закрылков рулём высоты"
+
+msgid "Simulator compensation follows actual flap position. Choose Transmitter when your radio already adds flap-to-elevator compensation; the simulator will not add its own."
+msgstr "Компенсация зависит от положения закрылков. Выберите передатчик, если он уже применяет этот микс."
+
+msgid "Main rotor"
+msgstr "Несущий винт"
+
+msgid "Tail rotor"
+msgstr "Хвостовой винт"
+
+msgid "Landing skids"
+msgstr "Посадочные полозья"
+
+msgid "Tail boom"
+msgstr "Хвостовая балка"
+
+msgid "Tail fin"
+msgstr "Киль"
+
+msgid "Main rotor blade pair"
+msgstr "Пара лопастей несущего винта"
+
+msgid "Tail rotor blade pair"
+msgstr "Пара лопастей хвостового винта"
+
+msgid "Game allowance"
+msgstr "Оценка в игре"
+
+msgid "Game allowances cover the listed parts only. Hidden damage and labor are excluded."
+msgstr "В игре учитывается стоимость только указанных деталей. Скрытые повреждения и работа не включены."
+
+msgid "Blade prices are game estimates for a pair. Fit, hidden damage and labor are unverified."
+msgstr "Игра оценивает стоимость пары лопастей. Совместимость, скрытые повреждения и трудозатраты не проверены."
+
+msgid "Inspect the rotor head, shafts, drive and controls."
+msgstr "Проверьте головку ротора, валы, привод и систему управления."
+
+msgid "Reference only if replaced · %s"
+msgstr "Справочная цена при замене · %s"
+
+msgid "Canopy"
+msgstr "Фонарь кабины"
+
+msgid "Prop set ≈ %s"
+msgstr "Комплект винтов ≈ %s"
+
+msgid "Envelope and seams"
+msgstr "Оболочка и швы"

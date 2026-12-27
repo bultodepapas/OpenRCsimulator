@@ -24,7 +24,9 @@ class VisualStandIn extends RefCounted:
 ## Records the severity the crash presentation hands the audio kit (no sound is built).
 class CaptureAudio extends Node3D:
 	var reports: Array[Dictionary] = []
-	func impact(_position: Vector3, severity: Dictionary, _turbine: bool) -> void:
+	var origin := Vector3.INF
+	func impact(at: Vector3, severity: Dictionary, _turbine: bool) -> void:
+		origin = at
 		reports.append(severity.duplicate(true))
 
 
@@ -41,12 +43,44 @@ func _initialize() -> void:
 
 func _run() -> void:
 	_pacing()
+	_surfaces()
 	_mix()
 	await _activity()
 	await _camera()
 	_crash_severity()
 	print("crash presentation: %d checks, %d failed" % [_count, _failures])
 	quit(1 if _failures > 0 else 0)
+
+
+func _surfaces() -> void:
+	var fx := Fx.new()
+	fx.enable_audio = false
+	root.add_child(fx)
+	for rotor in 2:
+		fx.prop_damage({rotor = rotor, cause = "obstacle", health = 0.5 if rotor == 0 else 0.0,
+			point_ned = PackedFloat64Array([1.0, rotor * 0.2, -4.0])}, Vector3.RIGHT * 10.0)
+	var chipped: CPUParticles3D = fx._hub_emitters[0]
+	var broken: CPUParticles3D = fx._hub_emitters[1]
+	_check("quad allocates only cold effects and keeps its propeller particle seed",
+		fx.effects.light == null and fx.effects.vent == null and fx.effects.flame == null
+		and fx.effects.fragments.multimesh.instance_count == 24 and chipped.seed == 6306)
+	_check("two gate strikes eject different amounts of plastic at the respective airborne hubs",
+		chipped.emitting and broken.emitting and chipped.amount < broken.amount
+		and chipped.global_position.is_equal_approx(Vector3(0.0, 4.0, -1.0))
+		and broken.global_position.is_equal_approx(Vector3(0.2, 4.0, -1.0))
+		and not fx.effects.touch_dust.emitting and fx.effects.stats().marks == 0)
+	fx.crash("Obstacle strike", Vector3.UP * 4.0, Vector3.RIGHT * 15.0)
+	_check("terminal obstacle debris stays off the turf", fx.effects.stats().splinters > 0
+		and not fx.effects.dust.emitting and fx.effects.stats().marks == 0)
+	fx.reset()
+	fx.prop_damage({rotor = 1, cause = "obstacle", health = 0.0,
+		point_ned = PackedFloat64Array([1.0, 0.2, -0.3])}, Vector3.RIGHT)
+	_check("new flight can use the same chip emitter", broken.visible and broken.emitting)
+	fx.crash(Plant.WATER_CRASH_REASON, Vector3.ZERO, Vector3.DOWN * 20.0)
+	_check("water immediately after a strike leaves no frozen chips, dirt or new marks",
+		not chipped.visible and not broken.visible and fx.effects.stats().splinters == 0
+		and not fx.effects.dust.emitting and fx.effects.stats().marks == 0)
+	fx.free()
 
 
 func _pacing() -> void:
@@ -101,6 +135,10 @@ func _pacing() -> void:
 	_check("a running emitter stays put when a later event lands lower; the new one sits over its ground",
 		absf(chips_at.y - 2.05) < 1.0e-6 and chips.global_position.is_equal_approx(chips_at)
 		and absf(dust.global_position.y - 0.53) < 1.0e-6, "chips %s -> %s, dust %s" % [chips_at, chips.global_position, dust.global_position])
+	hill.crash("Ground impact", Vector3(5.0, 0.5, 0.0), Vector3.DOWN * 20.0)
+	_check("a quad impact keeps its small chip budget and local ground height",
+		hill.effects.stats().splinters == 24 and hill.effects.dust.scale_amount_max <= 0.121
+		and is_equal_approx(hill.effects.dust.global_position.y, 0.54))
 	hill.free()
 
 
@@ -144,6 +182,12 @@ func _activity() -> void:
 		and blades != null and not blades.visible and bell != null and bell.visible and not visual.rotor_broken(0))
 	var body := PackedFloat64Array([0.0, 0.0, -1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
 	visual.pose(body, PackedFloat64Array([900.0, 900.0, 900.0, 900.0]), 0.004)
+	var stubs := pivot.find_child("BladeStubs", true, false) as MeshInstance3D
+	_check("the broken rotor keeps only short painted roots while spinning", stubs != null and stubs.visible
+		and bell.visible and not blades.visible and stubs.get_aabb().get_longest_axis_size() < 0.06)
+	var chip: Dictionary = visual.rotors[2].get("chip", {})
+	_check("a badly chipped prop keeps two long blades and one cut tip", not chip.is_empty()
+		and chip.blade.mesh == chip.clipped and chip.clipped.get_aabb() != chip.stock.get_aabb())
 	var damaged: Basis = (visual.rotors[2].pivot as Node3D).transform.basis
 	var intact: Basis = (visual.rotors[0].pivot as Node3D).transform.basis
 	var tilt_damaged := absf(damaged.z.normalized().dot((visual.rotors[2].base as Basis).z.normalized()) - 1.0)
@@ -151,7 +195,24 @@ func _activity() -> void:
 	_check("a damaged prop's disc wobbles; an intact one does not", tilt_damaged > tilt_intact and tilt_intact < 1.0e-9,
 		str(tilt_damaged) + " vs " + str(tilt_intact))
 	visual.set_rotor_health(PackedFloat64Array([1.0, 1.0, 1.0, 1.0]))
-	_check("restored health brings the blades back", not visual.rotor_broken(1) and pivot.visible and blades.visible)
+	_check("restored health brings the blades back", not visual.rotor_broken(1) and pivot.visible and blades.visible
+		and stubs != null and not stubs.visible and not chip.is_empty() and chip.blade.mesh == chip.stock)
+	var fixture := Visual.new()
+	if fixture.build(activity.session.data, "res://assets/multirotors/missing-preview.glb"):
+		root.add_child(fixture.root)
+		var shaft: Node3D = fixture.rotors[1].pivot
+		fixture.set_rotor_health(health)
+		var remnant := shaft.find_child("BladeStubs", false, false) as MeshInstance3D
+		_check("procedural rotors leave roots on the broken shaft", fixture.fixture and shaft.visible
+			and remnant != null and remnant.visible and not shaft.get_node("Blade0").visible)
+		fixture.set_rotor_health(PackedFloat64Array())
+		_check("procedural roots hide on repair", remnant != null and not remnant.visible and shaft.get_node("Blade0").visible)
+		fixture.set_rotor_health(health)
+		_check("a second break reuses the same three procedural roots", remnant != null and remnant.visible
+			and shaft.get_child_count() == 6)
+		fixture.root.free()
+	else:
+		_check("procedural rotor visual builds", false, fixture.error)
 	_check("the activity owns a crash presentation that follows the world and sound switches", activity.crash_fx != null
 		and not activity.crash_fx.enable_effects and not activity.crash_fx.enable_audio
 		and activity.crash_fx.effects == null and activity.crash_fx.audio == null)
@@ -169,6 +230,17 @@ func _activity() -> void:
 	activity._notice_unresolved({attempt = 2, unresolved = 4, phase = "RACING"})
 	_check("an unresolved gate crossing is announced once, not at a new attempt's start", quiet_start and told
 		and activity.hud.message.text.is_empty())
+	var checkpoint: Dictionary = activity.session.checkpoint()
+	var worn: PackedFloat64Array = checkpoint.kernel.continuous.duplicate()
+	worn[Plant.C_HEALTH] = 0.0
+	worn[Plant.C_HEALTH + 1] = 0.0
+	checkpoint.kernel.continuous = worn
+	_check("damaged prop checkpoint restores", activity.session.restore_checkpoint(checkpoint))
+	activity._open_menu("Paused")
+	_check("two broken props show a single parts allowance in the actual pause menu",
+		activity.hud.menu_reason.text.count("USD 4.00") == 1 and activity.repair_report.known_subtotal_minor == 400)
+	_check("a pad reset clears the estimate", activity.restart_on_pad() and activity.repair_report.is_empty()
+		and "USD" not in activity.hud.menu_reason.text)
 	activity.free()
 
 
@@ -238,6 +310,7 @@ func _crash_severity() -> void:
 			north_offset_m = 0.0, east_offset_m = 0.0, heading_deg = 0.0})
 		var activity: Node3D = Activity.new()
 		var visual := VisualStandIn.new()
+		visual.root.position = Vector3(10, 20, 30)
 		var fx: Node3D = Fx.new()
 		var audio := CaptureAudio.new()
 		activity.session = session
@@ -269,7 +342,12 @@ func _crash_severity() -> void:
 				if not admitted or not session.tick_once(pilot) or not session.crash.is_empty():
 					break
 			var state: PackedFloat64Array = session.sim.state
+			_check("effects originate at the accepted body, independently of interpolation",
+				audio.origin.is_equal_approx(Vector3(state[1], -state[2], -state[0])))
 			settled = Vector3(state[RB.VEL], state[RB.VEL + 1], state[RB.VEL + 2]).length()
+		var repair: Dictionary = activity.repair_report
+		_check("an accepted impact yields a partial report independently of effects",
+			not repair.is_empty() and repair.terminal and repair.total_minor == null)
 		var reports: Array[Dictionary] = audio.reports
 		var power: float = float(reports[0].get("severity", -1.0)) if reports.size() == 1 else -1.0
 		powers[down_mps] = power
@@ -281,6 +359,10 @@ func _crash_severity() -> void:
 			session.sim.previous[RB.VEL + 2]).length() > 0.9 * down_mps, "settled %.4f m/s" % settled)
 		_check("%.0f m/s crash severity is the pre-impact speed / %.0f, not the settled speed" % [down_mps, Fx.FULL_CRASH_SPEED_MPS],
 			power > 0.0 and absf(power - clampf(down_mps / Fx.FULL_CRASH_SPEED_MPS, 0.0, 1.0)) < 0.02, "power %.4f" % power)
+		if admitted and not session.crash.is_empty():
+			for step in 4: session.tick_once(FC.neutral_input(0))
+			_check("the delayed crash menu retains the impact tick", session.sim.tick > session.crash.tick
+				and activity.repair_report.get("tick", -1) == session.crash.tick)
 		activity.crash_fx = null
 		activity.visual = null
 		activity.session = null

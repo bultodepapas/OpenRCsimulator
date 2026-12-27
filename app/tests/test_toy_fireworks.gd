@@ -242,7 +242,7 @@ func _contacts(flight: Node) -> void:
 		for i in steps:
 			kit.present((i + 1) * 0.05 / steps, ridge)
 		var toy := kit._active[0]
-		_check(not toy.body.visible and absf(toy.burst_s * 40.0 - 0.75) < 0.001,
+		_check(not toy.body.visible and absf(toy.impact_position.x - start.x - 0.75) < 0.001,
 			"first edge of narrow ridge at %d Hz" % (steps * 20), toy.burst_s)
 		kit.reset()
 	# Scenery-free flights have no lake. Use the authored field in a separate session.
@@ -261,7 +261,7 @@ func _contacts(flight: Node) -> void:
 		var surface: float = env.ground(-site.z, site.x)[0]
 		if site.x == 125:
 			surface = -Lake.water_height_down(env.lake, -site.z, site.x, 3.0 + drop.burst_s)
-		_check(not drop.body.visible and absf(drop.body.global_position.y - surface - Kit.RADIUS) < 0.001,
+		_check(not drop.body.visible and absf(drop.body.global_position.y + drop.hit_offset.y - surface - drop.hit_radius) < 0.001,
 			"wave, bank, circuit and runway contact", [drop.body.global_position, surface])
 		kit.reset()
 	probe.session.free()
@@ -341,7 +341,7 @@ func _flight() -> void:
 			kit.present(sim.time() + 0.5, floor_y)
 			var bomb: Vector3 = drop.body.position
 			var rocket: Vector3 = jet.body.position
-			_check(bomb.distance_to(rocket) > 8.0 and bomb.y < 0, "different paths")
+			_check(bomb.distance_to(rocket) > 5.0 and bomb.distance_to(rocket) < 7.5 and bomb.y < 0, "different paths")
 			_check(drop.trail.multimesh == jet.trail.multimesh and jet.trail.multimesh.instance_count <= 108,
 				"shared smoke and flame buffer")
 			_check(drop.audio != null and drop.audio.stream.resource_path.ends_with("whistle.wav")
@@ -364,12 +364,12 @@ func _flight() -> void:
 			kit.present(sim.time() + 1.7, floor_y, {proxies = proxies, bins = CollisionWorld._build_bins(proxies)})
 			_check(not jet.body.visible and jet.contact_proxy.get("id") == "post" and jet.confetti.global_position.distance_to(post) < 0.25 and drop.body.visible,
 				"rocket hits thin obstacle between frames")
-			_check(jet.audio.stream.resource_path.ends_with("pop.wav") and jet.trail != null, "pop with lingering exhaust")
+			_check(jet.audio.stream.resource_path.ends_with("pop.wav") and jet.trail == null, "coasting pop after burnout")
 			kit.present(sim.time() + 2.5, floor_y)
 			_check(jet.trail == null and drop.body.visible, "exhaust clears while bomb keeps falling")
 			var surface: float = drop.global_position.y + drop.path(2.7).y
 			kit.present(sim.time() + 3.0, func(_x: float, _z: float, _time: float) -> float: return surface)
-			_check(not drop.body.visible and is_equal_approx(drop.confetti.global_position.y, surface + 0.04)
+			_check(not drop.body.visible and is_equal_approx(drop.confetti.global_position.y, surface)
 				and absf(drop.burst_s - 2.7) < 0.01 and drop.audio.stream.resource_path.ends_with("pop.wav"),
 				"bomb bursts at surface with sound")
 			_check(drop.confetti.multimesh == jet.confetti.multimesh and jet.confetti.multimesh.instance_count <= 256,
@@ -434,7 +434,7 @@ func _flight() -> void:
 			var second: Node = kit._active[1]
 			var obstacle := func(x: float, z: float, _time: float) -> float:
 				return start.y if Vector2(x, z).distance_to(Vector2(second.global_position.x, second.global_position.z)
-					+ Vector2(second.velocity.x, second.velocity.z) * 0.2) < 0.3 else -1000.0
+					+ Vector2(second.path(0.2).x, second.path(0.2).z)) < 0.3 else -1000.0
 			kit.present(sim.time() + 0.21, obstacle)
 			_check(airborne.body.visible and second.confetti != null, "crash fixture includes a burst and a falling toy")
 			paper = second.confetti

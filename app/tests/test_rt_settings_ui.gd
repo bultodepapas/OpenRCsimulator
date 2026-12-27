@@ -10,6 +10,7 @@ const SettingsScreen := preload("res://ui/settings_screen.gd")
 const ShadowSettings := preload("res://render/shadow_settings.gd")
 const AutoGraphicsPolicy := preload("res://render/auto_graphics_policy.gd")
 const RayTracingSettings := preload("res://render/ray_tracing/settings.gd")
+const Session := preload("res://render/ray_tracing/flight_session.gd")
 const Admission := preload("res://render/ray_tracing/admission.gd")
 const Languages := preload("res://i18n/languages.gd")
 const PREFS := "user://test_rt_settings_ui.cfg"
@@ -54,6 +55,8 @@ func _run() -> void:
 	await _latch_cases()
 	_remove_fixture()
 	await _full_cases()
+	_remove_fixture()
+	await _flight_feedback()
 	_remove_fixture()
 	RayTracingSettings.test_delivered_modes = null
 	RayTracingSettings.test_scene_queries = null
@@ -161,8 +164,9 @@ func _wording_cases() -> void:
 		and tooltip.contains("it needs the ray-tracing build") and tooltip.contains("otherwise traces only the aircraft shadow"))
 	var sentences: Array[String] = ["Ray tracing (experimental)", "Aircraft shadows", "Full", "Ray-tracing quality", tooltip,
 		SettingsScreen.RAY_TRACING_QUALITY_TOOLTIP, SettingsScreen.RAY_TRACING_UNTESTED, "Maximum (experimental)",
-		"Ray tracing: Requested %s → Expected %s", "Changes apply at the next flight."]
-	for code: String in RayTracingSettings.SETTINGS_REASONS + RayTracingSettings.CAPABILITY_REASONS:
+		"Ray tracing: Requested %s → Expected %s", "Changes apply at the next flight.",
+		"Ray tracing this flight: %s", "Ray tracing last flight: %s", "Unconfirmed"]
+	for code: String in RayTracingSettings.SETTINGS_REASONS + RayTracingSettings.CAPABILITY_REASONS + RayTracingSettings.FLIGHT_REASONS:
 		sentences.append(RayTracingSettings.reason_text(code))
 	for code: String in RayTracingSettings.NOTES:
 		sentences.append(RayTracingSettings.note_text(code))
@@ -270,6 +274,10 @@ func _delivered_cases() -> void:
 	var kept := DisplayPreferences.load_from(PREFS)
 	_check("Keep saves the unavailable request (requested versus effective)", kept.ray_tracing == "aircraft_shadows"
 		and kept.ray_tracing_quality == "low")
+	_select(settings, "RayTracing", "off")
+	settings._revert_button.pressed.emit()
+	_check("Revert recovers the kept mode and quality", mode.get_item_metadata(mode.selected) == "aircraft_shadows"
+		and quality.get_item_metadata(quality.selected) == "low" and DisplayPreferences.load_from(PREFS) == kept)
 	TranslationServer.set_locale("es")
 	await process_frame
 	_check("the row and its reason follow the language", mode.get_item_text(1) == "Sombras del avión"
@@ -388,6 +396,11 @@ func _full_cases() -> void:
 		and (RenderingServer.get_current_rendering_method() != "forward_plus"
 			or info.text.contains(RayTracingSettings.reason_text("flight_shell"))))
 	settings.ray_tracing_flight_shell = false
+	Admission.device_override.renderer = "gl_compatibility"
+	settings._refresh_ray_tracing_info()
+	_check("blocked Full cannot promise aircraft shadows", info.text.contains("Expected Off")
+		and not info.text.contains(RayTracingSettings.note_text("scene_queries_unavailable")))
+	Admission.device_override.renderer = "forward_plus"
 	settings._refresh_ray_tracing_info()
 	_check("official engine: the info names Full as the request, never as active, and shows the note",
 		info.text.begins_with("Ray tracing: Requested Full → Expected ") and not info.text.contains("Expected Full")
@@ -446,6 +459,70 @@ func _full_cases() -> void:
 	fresh.queue_free()
 	await process_frame
 	RayTracingSettings.test_scene_queries = null
+	Admission.device_override = {}
+
+
+## The in-flight preview must not report its own live marker as a crash.
+func _flight_feedback() -> void:
+	RayTracingSettings.test_scene_queries = false
+	Admission.device_override = {"renderer": "forward_plus", "supports_ray_query": true,
+		"supports_raytracing_pipeline": true, "adapter_type": "discrete", "adapter_name": "Test GPU"}
+	var settings := SettingsScreen.new(DisplayPreferences.new(PREFS), "en")
+	root.add_child(settings)
+	await process_frame
+	_select(settings, "RayTracing", "aircraft_shadows")
+	var info: Label = settings.find_child("RayTracingInfo", true, false)
+	settings._show_category(3)
+	(settings.find_child("ShadowGroupToggle", true, false) as Button).button_pressed = true
+	await process_frame
+	_check("pending self-test previews the intended attempt", info.text.contains("Expected Aircraft shadows")
+		and info.text.contains(RayTracingSettings.reason_text("self_test_pending")))
+	Admission.record_self_test(false)
+	settings._refresh_ray_tracing_info()
+	_check("failed self-test blocks the preview without changing the draft", info.text.contains("Expected Off")
+		and info.text.contains(RayTracingSettings.reason_text("self_test_failed"))
+		and settings._draft.ray_tracing == "aircraft_shadows")
+	Admission.record_self_test(true)
+	settings._refresh_ray_tracing_info()
+	_check("untested memory is visible", info.text.contains(RayTracingSettings.reason_text("memory_unknown")))
+	var session := Session.new()
+	Admission.set_preference({"ray_tracing": "aircraft_shadows"})
+	var temporary := Admission.Capabilities.latch_path(_state_dir) + ".tmp"
+	DirAccess.make_dir_absolute(temporary)
+	session.start({"interactive": true, "activity": "helicopter", "host": settings})
+	DirAccess.remove_absolute(temporary)
+	settings._process(0.51)
+	_check("marker failure is visible independently of next-flight eligibility", info.text.contains("Ray tracing this flight: Off")
+		and info.text.contains(RayTracingSettings.reason_text("latch_write_failed")))
+	session.retire()
+	settings._process(0.51)
+	_check("the flight result survives Home", info.text.contains("Ray tracing last flight: Off"))
+	session.start({"interactive": true, "activity": "helicopter", "host": settings})
+	settings._refresh_ray_tracing_info()
+	_check("configuration failure has actionable text", info.text.contains("Ray tracing this flight: Off")
+		and info.text.contains(RayTracingSettings.reason_text("bind_failed")))
+	_check("a fresh marker is available", session._claim_latch("test", 16) == OK)
+	var config := Admission.preference()
+	_check("only the owning preview ignores a live marker",
+		not Session.preview(config, "helicopter", true, false).reasons.has("crash_latch_open")
+		and Admission.resolve(config, "helicopter", true).reasons.has("crash_latch_open")
+		and Admission.resolve(config, "helicopter", true, false, "different").reasons.has("crash_latch_open"))
+	# Simulate the interval after publication and before the first confirmed draw.
+	session.note_admission(config, [], true, 16, false, "aircraft_shadows")
+	var tracer := Session.Controller.new()
+	session.controller = tracer
+	tracer.state = Session.Controller.State.BINDING
+	settings._process(0.51)
+	_check("binding is visible without editing the draft", info.text.contains(RayTracingSettings.reason_text("starting")))
+	session.retire()
+	settings._process(0.51)
+	_check("a retired start no longer claims to be starting", info.text.contains("Ray tracing last flight: Unconfirmed")
+		and not info.text.contains(RayTracingSettings.reason_text("starting")))
+	tracer.free()
+	Admission.set_preference({"ray_tracing": "off"})
+	session.start({"interactive": true, "host": settings})
+	settings.queue_free()
+	await process_frame
 	Admission.device_override = {}
 
 

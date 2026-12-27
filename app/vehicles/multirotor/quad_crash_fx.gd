@@ -39,6 +39,8 @@ var effects: Node3D
 var audio: Node3D
 ## Rotor index -> last presented damage band (pacing).
 var _bands: Dictionary = {}
+## Reuse independent bursts so simultaneous strikes on two arms stay at both hubs.
+var _hub_emitters: Dictionary = {}
 var _touch_cooldown := 0.0
 var _scrape_cooldown := 0.0
 var _crashed := false
@@ -51,15 +53,19 @@ func _ensure() -> void:
 		effects = Effects.new()
 		effects.name = "QuadImpactEffects"
 		add_child(effects)
-		effects.prepare()
+		effects.chip_size = Vector3(0.006, 0.002, 0.025)
+		effects.chip_limit = 24
+		effects.dust_size_limit = 0.12
+		# The quad has no accepted thermal damage events.
+		effects.prepare(true, false)
 		effects.set_debris_colors([Color(0.03, 0.03, 0.035), Color(0.12, 0.13, 0.14), Color(0.9, 0.25, 0.05), Color(0.8, 0.82, 0.85)])
 		# A 5-inch quad throws a small puff and tiny carbon and prop chips.
 		effects.dust.amount = 32
 		effects.dust.lifetime = 1.1
-		effects.dust.scale_amount_min = 0.04
-		effects.dust.scale_amount_max = 0.12
-		effects.dust.initial_velocity_min = 0.25
-		(effects.fragments.multimesh.mesh as BoxMesh).size = Vector3(0.006, 0.002, 0.025)
+		effects.touch_dust.emission_sphere_radius = 0.045
+		effects.blade_chips.emission_sphere_radius = 0.018
+		effects.blade_chips.lifetime = 0.65
+		effects.blade_chips.spread = 72.0
 	if enable_audio and audio == null:
 		audio = CrashAudio.new()
 		audio.name = "QuadImpactAudio"
@@ -120,6 +126,8 @@ func prop_damage(event: Dictionary, velocity: Vector3) -> void:
 	if _crashed:
 		return
 	var rotor := int(event.get("rotor", -1))
+	if rotor < 0 or rotor >= 4:
+		return
 	var band := band_of(float(event.get("health", 1.0)))
 	if band <= int(_bands.get(rotor, 0)):
 		return
@@ -132,7 +140,28 @@ func prop_damage(event: Dictionary, velocity: Vector3) -> void:
 		else:
 			audio.touch(point, CHIP_STRENGTH, true, "hard")
 	if effects != null and band >= 2:
-		_at_ground(point, func(local: Vector3) -> void: effects.prop_break(local, velocity, "grass"))
+		# point_ned is the hub, including on airborne gate strikes. Only an
+		# accepted frame contact can locate a patch of dirt or a skid mark.
+		if not _hub_emitters.has(rotor):
+			var emitter: CPUParticles3D = effects.blade_chips
+			if not _hub_emitters.is_empty():
+				emitter = emitter.duplicate() as CPUParticles3D
+				emitter.seed += _hub_emitters.size()
+				effects.add_child(emitter)
+				effects.emitters.append(emitter)
+			_hub_emitters[rotor] = emitter
+		var chips: CPUParticles3D = _hub_emitters[rotor]
+		var broken := band == 3
+		chips.global_position = point
+		chips.amount = 7 if broken else 3
+		chips.scale_amount_min = 0.12
+		chips.scale_amount_max = 0.56 if broken else 0.28
+		chips.initial_velocity_min = 1.0
+		chips.initial_velocity_max = 6.0 if broken else 3.0
+		chips.direction = (velocity.slide(Vector3.UP).limit_length(6.0) + Vector3.UP * 2.0).normalized()
+		chips.visible = true
+		chips.restart()
+		chips.emitting = true
 
 
 ## The terminal crash: the shared impact ladder and debris, by impact speed (m/s), at the quad's render position.
@@ -146,16 +175,23 @@ func crash(reason: String, position: Vector3, velocity: Vector3) -> void:
 	var speed := velocity.length()
 	var power := clampf(speed / FULL_CRASH_SPEED_MPS, 0.0, 1.0)
 	var outcome_class := 2 if reason == "Propeller strike" else (3 if power > 0.45 else 2)
+	var water := reason == "Water contact"
+	var obstacle := reason == "Obstacle strike"
 	var severity := {"valid": true, "class": outcome_class, "severity": power,
-		"surface": "hard" if reason == "Obstacle strike" else "grass",
+		"surface": "water" if water else ("building" if obstacle else "grass"),
+		"trigger": "scenery" if obstacle else "ground",
 		"component_group": "propeller" if reason == "Propeller strike" else "airframe"}
 	if audio != null:
 		audio.impact(position, severity, false)
-	if effects != null and reason != "Obstacle strike":
+	if effects != null and water:
+		# The water hold freezes the simulation immediately. Retire earlier
+		# airborne chips and dust, preserving real skid marks on the shore.
+		for emitter: CPUParticles3D in effects.emitters:
+			emitter.emitting = false
+			emitter.visible = false
+	elif effects != null:
 		var start_debris := func(local: Vector3) -> void:
 			effects.start(local, velocity, severity, 0.0, false, Vector3.ZERO)
-			effects._fragment_count = mini(effects._fragment_count, 24)
-			effects.fragments.multimesh.visible_instance_count = effects._fragment_count
 		_at_ground(position, start_debris)
 
 
@@ -202,30 +238,17 @@ func _render_point(event: Dictionary) -> Vector3:
 	return global_position
 
 
-## The shared effects assume their ground at y = 0: run `call` in a frame lifted to the local ground height, then lift
-## the emitters (which the kit places in global coordinates) by the same height. Audit: the marks already on the
-## ground are children of the lifted frame; they are lowered by the same step so they stay where they were drawn
-## (on rolling terrain they used to jump to each new touch's height). Likewise only the emitters this event places
-## are lifted: one still running from an earlier event keeps its place in the world (it used to be lifted again by
-## every later event and dragged by the frame).
+## Move the effects frame to the new ground height. Keep previous marks and
+## running emitters in place while placing new effects in local coordinates.
 func _at_ground(point: Vector3, call: Callable) -> void:
 	var height := float(ground_height.call(point.x, point.z)) if ground_height.is_valid() else 0.0
-	var emitters: Array[CPUParticles3D] = effects.emitters
-	var before: Array[Vector3] = []
-	for emitter: CPUParticles3D in emitters:
-		before.append(emitter.global_position)
 	var step := height - effects.position.y
 	if step != 0.0:
 		for item: MeshInstance3D in effects.marks:
 			item.position.y -= step
 		for decal: Decal in effects.mark_decals:
 			decal.position.y -= step
+		for emitter: CPUParticles3D in effects.emitters:
+			emitter.position.y -= step
 	effects.position = Vector3(0.0, height, 0.0)
-	for i in emitters.size():
-		emitters[i].global_position = before[i]
 	call.call(Vector3(point.x, point.y - height, point.z))
-	# The kit places its emitters in global coordinates over ground at y = 0. An emitter it left alone is unchanged;
-	# one placed again at its old position can only be at the same spot, where the lift is the same height.
-	for i in emitters.size():
-		if emitters[i].global_position != before[i]:
-			emitters[i].global_position.y += height

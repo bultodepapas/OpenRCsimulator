@@ -1,6 +1,7 @@
 extends SceneTree
 
 # CR-22c-R2: cached shadows survive pooled wreck lifecycle changes.
+const RotorWreck = preload("res://render/rotor/heli_wreck.gd")
 const WreckScript = preload("res://render/crash/wreck.gd")
 const ShadowSettings = preload("res://render/shadow_settings.gd")
 
@@ -120,10 +121,40 @@ func _run() -> void:
 	_check("empty test airframe prepares", prepared)
 	_check("prepare leaves shadows hidden and cache invalid", _pool_shadow_cache_clear(wreck))
 
+	_check_rotor_shadow()
 	print("%d checks, %d failures" % [checks, failures])
 	wreck.free()
 	airplane.free()
 	quit(1 if failures else 0)
+
+
+func _check_rotor_shadow() -> void:
+	var wreck := RotorWreck.new()
+	root.add_child(wreck)
+	var body := wreck._bodies[0]
+	var box := wreck._shape_nodes[0]
+	var shadow := wreck._shadows[0]
+	body.freeze = true
+	body.visible = true
+	body.global_position = Vector3.UP
+	wreck._update_contact_shadow(0)
+	var before := shadow.global_position
+	box.position.x += 0.5
+	wreck._update_contact_shadow(0)
+	_check("rotor projection follows an offset box on a stationary body",
+		wreck._shadow_cache_valid[0] == 1 and wreck._shadow_cache_transforms[0] == box.global_transform
+		and shadow.global_position.is_equal_approx(before + Vector3.RIGHT * 0.5))
+	wreck._set_local_ground_plane(Vector3.UP * 0.1, Vector3.UP)
+	wreck._update_contact_shadow(0)
+	_check("changing ground invalidates a stationary rotor projection", is_equal_approx(shadow.global_position.y, 0.112))
+	var normal := Vector3(0.1, 1.0, 0.2).normalized()
+	wreck._set_local_ground_plane(Vector3.ZERO, normal)
+	wreck._update_contact_shadow(0)
+	_check("rotor shadow follows a new slope", is_equal_approx(shadow.global_position.dot(normal), 0.012))
+	body.visible = false
+	wreck._update_contact_shadow(0)
+	_check("hidden rotor debris drops its shadow cache", not shadow.visible and wreck._shadow_cache_valid[0] == 0)
+	wreck.free()
 
 
 func _check(label: String, passed: bool) -> void:

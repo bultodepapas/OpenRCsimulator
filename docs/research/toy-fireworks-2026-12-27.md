@@ -1,6 +1,38 @@
 # Toy rocket flight trials | 27 December 2026
 
-The most useful change for a pilot is a small indication of where the shot ended. The camera followed the airplane while the confetti origin fell outside the view in every sampled burst frame of the two clean rendered flights. A close-up showed that the effect did fire. The next visible problem was a roll discontinuity when firing from a bank.
+## Implementation follow-up
+
+**27 December 2026, later build.** Losing sight of a distant toy is expected in RC flight. The [pilot decision](../decisions/presentation.md#keep-rc-toy-tracking-under-pilot-control) supersedes the initial suggestion of a marker. The [updated plan](../plans/toy-fireworks.md) separates implemented behavior from further experiments. The [original study](#original-study) records the earlier build.
+
+### Flight and contact checks
+
+- On Uranio the direct Stik observer on Vulkan Mobile at 1920×1080 saw a night High salvo finish with six ground contacts, two launch photos and two impact photos. One clean run delayed image workers by 3.87 to 6.38 seconds and still produced the four distinct JPEGs. The final repeat produced them on draws 11, 12, 102 and 108. An intervening run wrote the photos and timed out after the last game marker. That run failed the checked runner and is excluded. The shared GPU also had other workloads, so these runs establish functionality only.
+- A separate scripted **M**, then **6** on the Stik followed a single rocket during afternoon and night flights, including coast and the beginning of the burst. The rig returned to pilot view. The camera remained on the airplane in the normal salvo. All six impact origins were outside the pilot frustum. The new motion gave about 2.604 s to ground for the rocket and 2.428 s for the bomb in that scenario. The aircraft used the installed native stage. Its older library lacked the new toy class, so the display used the GDScript reference.
+- On Ángela, headless God Test through Home on the reference backend passed the Standard Stik salvo (6/6, cleanup by tick 1363) and Corsair pair (2/2, tick 1530). Each reported zero engine errors and warnings. An initial Corsair copy lacked alternate paint imports. Its failed load was discarded and all thirteen model imports were supplied for the repeat. Sound was muted throughout.
+- The [motion test](../../app/tests/test_toy_firework_motion.gd) passed 402 checks on Uranio with the research kernel and on Ángela with an isolated build of the same C++ class. It compares position and velocity with the selectable reference every tick for five seconds for each type. A second matrix uses five bank angles, three winds, 20, 30, 60, 120 and 240 Hz draws, plus one-second catch-up. The largest level Stik mesh-to-floor gap was **2.536 mm**. Contact times agreed within 20 µs. First-frame twist relative to shortest-arc transport rounded to 0.0000°. These are software and fit checks, with estimated drag and thrust.
+- The [crossing test](../../app/tests/test_toy_aircraft_contacts.gd) passed 58 checks. A scripted Stik crossing the rocket path at 12 m/s triggered a local pop at all five normal rates. A one-metre vertical offset gave five ground contacts. The fixture uses the companion interface and coarse visual boxes. There was no live network encounter. The [camera test](../../app/tests/test_firework_camera.gd) covers airplane, helicopter and blimp inputs, zoom, obstruction, pause, reset and return. The equipment, camera route, history, controls reference, overlay, replica and asynchronous capture checks passed. The full app suite and physical transmitter tests remain open.
+
+### Four-rocket cost after the change
+
+Same M1, Metal Mobile, 1920×1080, scale 1, High, four Radioactive rockets, no scene or capture. The harness checks foreground focus and uses VSync. The CPU timer covers the display call. The GPU timer covers the viewport. These timings cannot establish frame rates for a complete flight. The new path and framing differ physically from the old arc. Compare equal ages in the same framing rig. Each row pools three warm rounds after discarding the first. Ages 0.125–0.3375 s include 54 samples, 0.900–1.025 s include 30, and 1.475–2.3375 s include 210.
+
+| Sample window | Toy implementation | CPU p50 / p95, µs | GPU p50 / p95, ms | Draws |
+| --- | --- | ---: | ---: | ---: |
+| Early flight | Previous | 196 / 203 | 1.628 / 2.190 | 8 |
+| Early flight | New reference, repeat | 219 / 229 | 1.290 / 1.448 | 8 |
+| Early flight | New C++ | 193 / 203 | 1.286 / 1.432 | 8 |
+| Coast | Previous | 194 / 205 | 1.473 / 1.979 | 8 |
+| Coast | New reference, repeat | 207 / 216 | 0.882 / 0.930 | 4 |
+| Coast | New C++ | 174 / 181 | 0.856 / 0.926 | 4 |
+| Burst | Previous | 90 / 119 | 0.818 / 1.003 | 4 |
+| Burst | New reference, repeat | 101 / 114 | 0.831 / 1.001 | 4 |
+| Burst | New C++ | 102 / 110 | 0.823 / 0.873 | 4 |
+
+The first new reference run had 1.327 ms early GPU median and a 1.067 ms CPU p95 outlier. Its repeat had a 2.852 ms Standard burst GPU p95. At 2560×1600 the High early GPU median changed from 3.793 to 3.071 ms on the reference, with 1.386 ms during coast. Standard early CPU p95 hit 2.868 ms on that run. In a further 1080p reference control after the final lifecycle change, the High early median was 210 µs CPU and 1.320 ms GPU, with 2.465 ms CPU p95. The 2560×1600 native High repeat measured 195 µs CPU and 3.048 ms GPU early, then 177 µs and 1.359 ms in coast. Background system activity varied. The shorter burn removes four trail draws during coast, while the extra contact and orientation work increases reference CPU cost. The burst shows no clear GPU improvement. No change to the native aircraft admission or installation policy was made. The native timing used only the new binding in a disposable ARM64 extension with a runtime class assertion.
+
+## Original study
+
+The camera followed the airplane while the confetti origin fell outside the view in every sampled burst frame of the two clean rendered flights. A close-up showed that the effect did fire. The next visible problem was a roll discontinuity when firing from a bank.
 
 [Prioritized improvement plan](../plans/toy-fireworks.md) · [Current controls](../FIRST-LAUNCH.md#toy-fireworks)
 

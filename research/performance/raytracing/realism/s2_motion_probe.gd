@@ -3,22 +3,16 @@ extends SceneTree
 
 
 class Pan extends "res://main.gd":
-	const CONTACT_BIT := 1073741824
-	const BASE := 3389128
 	const STEPS := 12
 
 	func _capture(t: float, commands: Dictionary, path: String) -> void:
 		var enabled: bool = ProjectSettings.get_setting(Atmosphere.HighGraphics.CONTACT_SHADOW_SETTING)
-		var flags := int(_user_args().get("rt_debug_flags", 0))
+		var flags := RayTracingSession.COMBINED
 		var view := get_viewport()
 		if not _scripted or not is_instance_valid(_ray_tracing) or t != 1.5 or session.sim.tick != 0 \
 				or view.size != Vector2i(1920,1080) or view.msaa_3d != Viewport.MSAA_4X or view.scaling_3d_scale != 1.0 \
-				or flags not in [BASE, BASE | CONTACT_BIT] or not enabled and flags != BASE \
-				or enabled != (OS.get_environment("OPENRC_CONTACT_SHADOWS") == "on") \
-				or ProjectSettings.get_setting(Atmosphere.HighGraphics.CONTACT_LENGTH_SETTING) != 0 \
-				or not is_equal_approx(ProjectSettings.get_setting(Atmosphere.HighGraphics.CONTACT_THICKNESS_SETTING), 0.01) \
-				or _sun.get("shadow_contact_shadows_blur") != 0.0 or not _sun.get("shadow_contact_shadows_allow"):
-			printerr("S2 requires a fixed High capture and the shortest contact preset")
+				or enabled or not Atmosphere.HighGraphics.active() or _user_args().get("rt_realism") != "combined":
+			printerr("S2 requires a fixed combined High capture with engine contact shadows off")
 			get_tree().quit(2)
 			return
 		_t = t
@@ -33,7 +27,7 @@ class Pan extends "res://main.gd":
 				break
 		_update_aircraft_shadow(pose, lighting_config.get("mode", "legacy") != "legacy")
 		var north := _camera.global_transform
-		var report := {"enabled": enabled, "flags": flags, "t": t, "fov": _camera.fov, "frames": [],
+		var report := {"enabled": enabled, "flags": flags, "t": t, "fov": _camera.fov, "frames": [], "changed_on_return": [],
 			"editor": FileAccess.get_sha256(OS.get_executable_path()), "seed": OS.get_environment("OPENRC_CLUB_PITS_SEED"),
 			"arguments": OS.get_cmdline_user_args(), "sun": var_to_bytes(_sun.global_transform).hex_encode()}
 		for index in 2 * STEPS + 1:
@@ -50,6 +44,15 @@ class Pan extends "res://main.gd":
 				return
 			report.frames.append({"step": step, "camera": var_to_bytes(_camera.global_transform).hex_encode(),
 				"sha256": FileAccess.get_sha256(png), "instances": status.tlas_instances})
+			if index > STEPS:
+				var here: Dictionary = report.frames[index]
+				var there: Dictionary = report.frames[step]
+				if here.camera != there.camera or here.instances != there.instances:
+					printerr("S2 unmatched camera or scene on return at step ", step)
+					get_tree().quit(2)
+					return
+				if here.sha256 != there.sha256:
+					report.changed_on_return.append(step)
 		var output := FileAccess.open(path, FileAccess.WRITE)
 		if output == null:
 			get_tree().quit(2)

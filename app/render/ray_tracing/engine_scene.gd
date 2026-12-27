@@ -378,13 +378,12 @@ func shell_sample(count: int = 3) -> Array[RID]:
 	return rids
 
 
-## Up to `count` aircraft casters with the most triangles (the main casters), largest first; the controller asks the
-## engine whether these are traced.
+## The largest visible aircraft casters. A stowed part cannot confirm until it is shown again.
 func aircraft_sample(count: int = 3) -> Array[MeshInstance3D]:
 	var nodes: Array[MeshInstance3D] = []
 	for reference: WeakRef in _aircraft:
 		var node := reference.get_ref() as MeshInstance3D
-		if node != null and node.mesh != null:
+		if node != null and node.mesh != null and node.is_visible_in_tree():
 			nodes.append(node)
 	var triangles := {}
 	for node in nodes:
@@ -431,9 +430,8 @@ func mark_all(static_nodes: Array[Dictionary], exclusive: bool, batches: Array[D
 	sync_exclusive(static_nodes, exclusive, batches)
 
 
-## Changes whenever the marked silhouette set changes (a rebuilt or retired shell), so the controller retakes its
-## ownership probes instead of asking about freed instances.
-var shell_generation := 0
+## Retake ownership probes when the visible aircraft parts or shell silhouettes change.
+var sample_generation := 0
 
 
 ## While live: marks the flight shell's current silhouettes and forgets the marks of silhouettes the shell freed (a
@@ -478,7 +476,7 @@ func _sync_shell() -> int:
 				engine.call(COLOR, [instance, resolved.color])
 		applied += 1
 	if applied > 0 or dropped > 0:
-		shell_generation += 1
+		sample_generation += 1
 	return applied
 
 
@@ -515,11 +513,9 @@ func refresh(static_nodes: Array[Dictionary], batches: Array[Dictionary] = []) -
 	var before := remarks
 	for reference: WeakRef in _aircraft:
 		var node := reference.get_ref() as MeshInstance3D
-		if node != null and node.is_inside_tree() and _stale(node):
-			_mark(node, Kind.AIRCRAFT)
-			remarks += 1
-		elif node != null and node.is_inside_tree():
-			_refresh_color(node)
+		if node == null or not node.is_inside_tree():
+			continue
+		_refresh_mark(node, Kind.AIRCRAFT)
 	remarks += _sync_shell()
 	_mark_reflection_field()
 	for entry: Dictionary in static_nodes + batches:
@@ -527,12 +523,24 @@ func refresh(static_nodes: Array[Dictionary], batches: Array[Dictionary] = []) -
 		if node == null or not node.is_inside_tree() \
 				or (gated(entry) and not gate_open(entry, _exclusive_marked, _whole_marked)):
 			continue
-		if _stale(node):
-			_mark(node, kind_of(entry, node))
+		_refresh_mark(node, kind_of(entry, node))
+	return remarks - before
+
+
+func _refresh_mark(node: GeometryInstance3D, kind: Kind) -> void:
+	var id := node.get_instance_id()
+	if _stale(node):
+		if _base(node).is_valid():
+			_mark(node, kind)
 			remarks += 1
 		else:
-			_refresh_color(node)
-	return remarks - before
+			# instance_set_base dropped the mark. Forget the old RID even if the same mesh will return.
+			_unmark(id)
+		return
+	if kind == Kind.AIRCRAFT and _marks[id].visible != node.is_visible_in_tree():
+		_marks[id].visible = node.is_visible_in_tree()
+		sample_generation += 1
+	_refresh_color(node)
 
 
 ## Whether `node` has no mark or one that covers another base than its current one.
@@ -786,6 +794,9 @@ func _mark(node: GeometryInstance3D, kind: Kind) -> void:
 		node.tree_exiting.connect(exiting)
 	var record := {"node": weakref(node), "mesh": mesh, "kind": kind, "exiting": exiting}
 	_marks[id] = record
+	if kind == Kind.AIRCRAFT:
+		record.visible = node.is_visible_in_tree()
+		sample_generation += 1
 	if kind == Kind.REFLECTION_FIELD:
 		record.color = Spec.GRASS
 		record.fallback = false
@@ -812,6 +823,8 @@ func _unmark(id: int) -> void:
 	if known == null:
 		return
 	_marks.erase(id)
+	if int(known.kind) == Kind.AIRCRAFT:
+		sample_generation += 1
 	var node := (known.node as WeakRef).get_ref() as GeometryInstance3D
 	if node == null:
 		return

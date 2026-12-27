@@ -74,15 +74,16 @@ const SHADOW_OPACITY_MARGIN := 1e-6
 ## Frames between rescans of the lamp candidates: the night kit, LED spill and field lamps can appear in flight.
 ## A light entering the tree, or a listed one freed or taken out of it, rescans before the next frame instead.
 const LAMP_RESCAN_FRAMES := 120
-## Owner of the aircraft's night lights (render/world/aircraft_lights.gd). Every carried light is under it: landing
-## beams as children, aperture lights (lamp mesh), strip spill (strip mesh) and the lamp wash as internal children.
-const NIGHT_KIT := ^"NightKit"
+## Carried lights belong to the fixed-wing kit (aircraft_lights.gd) or the HX-700 kit (heli_night_lights.gd).
+const NIGHT_KITS: Array[NodePath] = [^"NightKit", ^"HelicopterNightKit"]
 const LampWash := preload("res://render/lighting/lamp_wash.gd")
 ## VQ-RT-N2 role names set by the lighting code (not edited here): render/world/aircraft_lights.gd _landing_beam
 ## ("landing_light", "landing_light_right"); render/lighting/lighting_vfx.gd _apply_tip ("nav_spill", "strobe_spill")
 ## and _create_spill_lights ("strip_spill_<side>"); render/lighting/lamp_wash.gd NAME.
 const LANDING_PREFIX := "landing_light"
 const NAV_NAME := "nav_spill"
+const HELI_LANDING_NAME := "LandingLamp"
+const HELI_NAV_NAME := "NavigationSpill"
 const STROBE_NAME := "strobe_spill"
 const STRIP_PREFIX := "strip_spill_"
 ## World children that own field lamps (render/world/world.gd): floods, clubhouse fittings and the campfire.
@@ -99,6 +100,8 @@ enum State { IDLE, BINDING, READY, ACTIVE, SUSPENDED, FAILED, RETIRED }
 ## VQ-RT-F4: emitted once when binding ends, on the main thread: an empty `error` when the controller reached READY,
 ## otherwise the bind failure (`self_test_failed` when the runtime self-test refused this device).
 signal bind_finished(error: String)
+## The child can leave the tree before its activity. Preserve the last result before handback.
+signal retiring
 
 ## E1 optional main-thread instrumentation. One bounded ring, allocated on request.
 ## Stage totals overlap when a synchronous renderer query occurs within a stage.
@@ -261,6 +264,9 @@ var _held := false
 var _hold_depth := 0
 ## Whether this controller's scene is handed to the engine (seam B) or its composite is enabled (seam A2).
 var _scene_live := false
+## Submission can start with only lamps at night. Keep a positive confirmation across
+## sunset only while the same scene continues tracing, never across a yield or restart.
+var _scene_confirmed := false
 ## The sun light whose direction the last submitted frame carried; null for a lamps-only frame.
 var _submitted_light: DirectionalLight3D
 ## The aircraft's bind-time bounds in its own frame, for the stop distance of the lamps it carries.
@@ -344,6 +350,8 @@ const STATIC_CHECK_MS := 1000
 ## VQ-RT-E4: "script" (the registry, default) or "engine" (patch 0006's engine-owned scene). Set before `configure`;
 ## developer-only. "engine" falls back to "script" when the engine cannot provide it; describe() says why.
 var caster_scene := "script"
+## Player Full needs engine ownership. Developer probes can still compare earlier patch sets.
+var player_full := false
 ## The engine-owned scene's marks and enable state; null in script mode (then no engine-scene call is made).
 var _engine_scene: RefCounted = null
 var _caster_scene_reason := "not_started"
@@ -365,6 +373,8 @@ var _engine_ownership := false
 var _aircraft_sample: Array = []
 ## The flight shell's largest silhouette instances (RID), asked about while the shell draws the airframe.
 var _shell_sample: Array[RID] = []
+var _sample_generation := -1
+var _probing_shell := false
 var _aircraft_cursor := 0
 var _aircraft_streak := 0
 var _aircraft_traced := false
@@ -431,7 +441,7 @@ func configure(airplane: Dictionary, camera: Camera3D, sun: DirectionalLight3D, 
 	_lamp_api = integrated and _engine_has(&"openrc_rt_set_lights")
 	_ambient_api = integrated and _engine_has(&"openrc_rt_set_ambient")
 	_specular_api = integrated and _engine_has(&"openrc_rt_set_specular")
-	var engine_owned := _resolve_caster_scene()
+	var engine_owned := _select_caster_scene()
 	var shape := {}
 	if not EngineScene.shell_batches(_model).is_empty():
 		# The flight shell hides the separate meshes and casts through its own silhouettes: only the engine can take
@@ -554,13 +564,13 @@ func resume() -> void:
 	if _engine_scene != null and _engine_scene.enabled and _owned.is_empty():
 		_engine_scene.unmark_all()
 		_engine_scene.set_aircraft(_model)
-		_take_aircraft_sample()
 
 
 ## Ends ray tracing for this aircraft: restores casting now and frees GPU objects on the render thread.
 func retire() -> void:
 	if state == State.RETIRED:
 		return
+	retiring.emit()
 	_end_engine_scene()
 	_restore_casting()
 	_drop_static()
@@ -588,12 +598,19 @@ func retire() -> void:
 	reason = "retired"
 
 
+## Main-thread facts for Settings. Never synchronize with the rendering server to update a label.
+func activation() -> Dictionary:
+	return {"state": State.keys()[state], "reason": reason, "owns_aircraft": owns_aircraft(), "samples": samples,
+		"seam": "integrated" if integrated else "composite",
+		"engine_owns_casters": _engine_ownership and _scene_confirmed and _engine_scene != null and _engine_scene.enabled,
+		"scene_live": _scene_live, "scene_confirmed": _scene_confirmed,
+		"caster_scene": {"requested": caster_scene, "effective": "engine" if _engine_scene != null else "script",
+			"reason": _caster_scene_reason}}
+
+
 func describe() -> Dictionary:
 	var status := _engine_status() if integrated else {}
-	var report := {"state": State.keys()[state], "reason": reason, "owns_aircraft": owns_aircraft(), "samples": samples,
-		"seam": "integrated" if integrated else "composite", "frames_submitted": _frames_submitted, "held": _held,
-		"caster_scene": {"requested": caster_scene, "effective": "engine" if _engine_scene != null else "script",
-			"reason": _caster_scene_reason},
+	var report := {"frames_submitted": _frames_submitted, "held": _held,
 		"engine_scene": _engine_scene.describe(status) if _engine_scene != null else {},
 		"engine_ownership": _describe_ownership(),
 		"engine_status": status, "lights": _describe_lamps(status),
@@ -602,6 +619,7 @@ func describe() -> Dictionary:
 		"static": _describe_static(status),
 		"motion_proxies": _motion_proxies.describe() if _motion_proxies != null else {},
 		"traced_frames": _effect.traced_frames if _effect != null else 0,
+		"applied_frames": _effect.applied_frames if _effect != null else 0,
 		"sun_to_ambient": [_effect.sun_to_ambient.x, _effect.sun_to_ambient.y, _effect.sun_to_ambient.z] if _effect != null else [],
 		"sky_ambient": _rendered_sky_ambient() if sky_ambient.is_valid() else Vector3.ZERO,
 		"light": {"energy": _sun.light_energy, "shadow_opacity": _sun.shadow_opacity,
@@ -611,6 +629,7 @@ func describe() -> Dictionary:
 			"ambient_energy": _environment.ambient_light_energy if _environment != null else 0.0,
 			"ambient_sky_contribution": _environment.ambient_light_sky_contribution if _environment != null else 0.0} if is_instance_valid(_sun) else {},
 		"effect_error": _effect.last_error if _effect != null else ""}
+	report.merge(activation())
 	if _costs != null:
 		report["cpu_profile"] = _costs.report()
 	if _world_audit != null:
@@ -659,6 +678,26 @@ func _engine(method: StringName, arguments: Array = []) -> Variant:
 ## Whether the running engine has a lane method.
 func _engine_has(method: StringName) -> bool:
 	return RenderingServer.has_method(method)
+
+
+## A partial engine can expose scene queries without caster marks or ownership. Use the
+## aircraft profile before building any world data. Shells still require engine ownership.
+func _select_caster_scene() -> bool:
+	var engine_owned := _resolve_caster_scene()
+	if not player_full or (engine_owned and _engine_ownership):
+		return engine_owned
+	if engine_owned:
+		_caster_scene_reason = "engine has no shadow ownership API"
+	_engine_rules = false
+	_multimesh_api = false
+	world_casters = false
+	trace_whole_field = false
+	ambient_samples = 0
+	specular_samples = 0
+	requested_debug_flags = -1
+	reflect_field = false
+	request_lamp_apertures = false
+	return false
 
 
 ## VQ-RT-E4: honours `caster_scene == "engine"` only on the integrated seam of an engine whose status offers the
@@ -778,7 +817,6 @@ func _begin_engine_scene() -> bool:
 	if _engine_ownership:
 		_engine(EngineScene.OWNERSHIP, [true])
 	_engine_scene.set_aircraft(_model)
-	_take_aircraft_sample()
 	_engine_check_due_ms = 0
 	_engine_pending_checks = 0
 	if _engine_has(Emissive.EMISSION):
@@ -1023,7 +1061,7 @@ func _prepare_draw() -> void:
 		_costs.add(FrameCosts.POLL, started)
 	var traced: int = _frames_submitted if integrated else int(_effect.traced_frames)
 	if state == State.READY:
-		# Tracing must be seen running before the aircraft leaves the shadow maps; until then both draw.
+		# A2 traces without writing colour until the aircraft leaves the shadow maps.
 		if _confirmed_from < 0:
 			_confirmed_from = traced
 		elif traced - _confirmed_from >= CONFIRM_FRAMES and not _held:
@@ -1035,7 +1073,9 @@ func _prepare_draw() -> void:
 ## so it runs once per attempt, and a scene that never confirms ends ray tracing.
 func _confirm(traced: int, caster: DirectionalLight3D) -> void:
 	var status := _engine_status() if integrated and _submitted_light == caster else {}
-	if integrated and (_submitted_light != caster or not status_confirms(status)):
+	var waiting_for_owner: bool = player_full and _engine_ownership and (status.get("engine_scene") != true
+		or status.get("engine_shadow_ownership") != true)
+	if integrated and (_submitted_light != caster or not status_confirms(status) or waiting_for_owner):
 		_confirm_attempts += 1
 		_confirmed_from = traced
 		if _confirm_attempts >= MAX_CONFIRM_ATTEMPTS:
@@ -1067,6 +1107,9 @@ func _confirm(traced: int, caster: DirectionalLight3D) -> void:
 		# VQ-RT-E4 stage 2: the batches leave the shadow maps only if the engine traces every item of them.
 		_check_batches(status)
 	if _take_casting():
+		if _effect != null:
+			_effect.apply_shadow = true
+		_scene_confirmed = true
 		_confirm_attempts = 0
 		_engine_pending_checks = 0
 		_engine_check_due_ms = Time.get_ticks_msec() + ENGINE_CHECK_MS
@@ -1087,7 +1130,8 @@ func _recheck_engine_scene() -> void:
 		# Lane patch 0011: a health check only; the engine owns each instance's shadow frame by frame.
 		if _ownership_health(status):
 			_engine_scene.refresh(_static_nodes, _static_batches)
-			_retake_shell_sample()
+			if _sample_generation != _engine_scene.sample_generation:
+				_take_aircraft_sample()
 		return
 	_check_batches(status)
 	var verdict: String = EngineScene.verdict(status)
@@ -1179,7 +1223,10 @@ func _submit_engine_frame(caster: DirectionalLight3D, lamps: Array[Dictionary]) 
 	if _costs != null:
 		_costs.add(FrameCosts.RECONCILE, started)
 		started = Time.get_ticks_usec()
+	var first_marks: bool = not _engine_scene.live
 	_engine_scene.mark_all(_static_nodes, exclusive, _static_batches)
+	if first_marks and _engine_ownership:
+		_take_aircraft_sample()
 	if _costs != null:
 		_costs.add(FrameCosts.MARKS, started)
 		started = Time.get_ticks_usec()
@@ -1235,6 +1282,7 @@ func _current_generation() -> bool:
 func _stop_tracing() -> void:
 	_publication_epoch += 1
 	_scene_live = false
+	_scene_confirmed = false
 	_submitted_light = null
 	_lamps = []
 	_lamp_ids = []
@@ -1257,6 +1305,7 @@ func _stop_tracing() -> void:
 		return
 	if _effect != null:
 		_effect.enabled = false
+		_effect.apply_shadow = false
 
 
 func _lamp_method() -> StringName:
@@ -1496,8 +1545,10 @@ func _scan_lamps() -> void:
 	_lamp_role_candidates.resize(Lights.Kind.size())
 	_lamp_role_candidates.fill(0)
 	_lamps_unclassified = 0
-	var kit := _model.get_node_or_null(NIGHT_KIT) if is_instance_valid(_model) and _model.is_inside_tree() else null
-	if kit != null:
+	for kit_path in NIGHT_KITS:
+		var kit := _model.get_node_or_null(kit_path) if is_instance_valid(_model) and _model.is_inside_tree() else null
+		if kit == null:
+			continue
 		var to_model := _model.global_transform.affine_inverse()
 		var metres_per_unit := _metres_per_unit()
 		for node: Node in kit.find_children("*", "Light3D", true, false):
@@ -1523,7 +1574,7 @@ func _scan_lamps() -> void:
 			if _lamp_apertures and role in [Lights.Kind.LANDING, Lights.Kind.NAV, Lights.Kind.STROBE]:
 				var lens := light.get_parent() as MeshInstance3D
 				if role == Lights.Kind.LANDING:
-					var label := String(light.name).replace("landing_light", "landing_lamp")
+					var label := "nose_lamp" if light.name == HELI_LANDING_NAME else String(light.name).replace(LANDING_PREFIX, "landing_lamp")
 					lens = kit.get_node_or_null(NodePath(label)) as MeshInstance3D
 				if lens != null and lens.mesh != null:
 					# Fitted hardware owns the physical diameter. Factory sprites expose only their optical size.
@@ -1572,9 +1623,9 @@ func _scan_lamps() -> void:
 ## VQ-RT-N2: the role of a light carried in the night kit, from the names the lighting code gives it, or -1.
 static func carried_role(light: Light3D) -> int:
 	var label := str(light.name)
-	if light is SpotLight3D and label.begins_with(LANDING_PREFIX):
+	if light is SpotLight3D and (label.begins_with(LANDING_PREFIX) or label == HELI_LANDING_NAME):
 		return Lights.Kind.LANDING
-	if label == NAV_NAME:
+	if label == NAV_NAME or (light is SpotLight3D and label == HELI_NAV_NAME):
 		return Lights.Kind.NAV
 	if label == STROBE_NAME:
 		return Lights.Kind.STROBE
@@ -1712,6 +1763,7 @@ func _attach_effect() -> void:
 	_effect.registry = _registry
 	_effect.samples = samples
 	_effect.enabled = false
+	_effect.apply_shadow = false
 	if _camera.compositor == null:
 		_camera.compositor = Compositor.new()
 	var effects := _camera.compositor.compositor_effects
@@ -1915,6 +1967,8 @@ func _ownership_health(status: Dictionary) -> bool:
 	_note_engine_error(status)
 	if status.get("engine_scene", false) != true:
 		return _restart_engine_scene("engine scene was disabled")
+	if player_full and status.get("engine_shadow_ownership") != true:
+		return _restart_engine_scene("engine shadow ownership was disabled")
 	if _engine_scene.live and not _engine_scene.counts().values().all(func(count: int) -> bool: return count == 0) \
 			and _submitted_light != null and int(status.get("tlas_instances", 0)) <= 0:
 		_empty_tlas_checks += 1
@@ -1940,34 +1994,20 @@ func _restart_engine_scene(why: String) -> bool:
 	_enable_engine_scene()
 	_engine(EngineScene.OWNERSHIP, [true])
 	_engine_scene.set_aircraft(_model)
-	_take_aircraft_sample()
 	state = State.READY
 	reason = "engine scene restarted: " + why
 	_confirmed_from = -1
 	return false
 
 
-## Lane patch 0011: the aircraft casters asked about, the largest TRACED_SAMPLE by triangles.
-## VQ-RT-E4 (review of 12 December): a rebuilt flight shell has new silhouette instances. Probes that name freed
-## ones never confirm, which would leave the projected cue beside the traced shadow, so the sample is retaken when
-## the marked silhouette set changed.
-var _shell_sample_generation := 0
-
-
-func _retake_shell_sample() -> void:
-	if _engine_scene != null and int(_engine_scene.shell_generation) != _shell_sample_generation:
-		_shell_sample_generation = int(_engine_scene.shell_generation)
-		_take_aircraft_sample()
-
-
+## Retake the largest visible casters after the first marks and when the slow check finds changed parts.
 func _take_aircraft_sample() -> void:
+	_sample_generation = _engine_scene.sample_generation
 	_aircraft_sample.clear()
 	_shell_sample.clear()
 	_aircraft_cursor = 0
 	_aircraft_streak = 0
 	_aircraft_traced = false
-	if _engine_scene == null:
-		return
 	for node: MeshInstance3D in _engine_scene.aircraft_sample(TRACED_SAMPLE):
 		_aircraft_sample.append(weakref(node))
 	_shell_sample = _engine_scene.shell_sample(TRACED_SAMPLE)
@@ -1981,6 +2021,10 @@ func _poll_traced() -> void:
 	var probes := _aircraft_sample.size() + _shell_sample.size()
 	if probes > 0:
 		var shell_draws: bool = not _shell_sample.is_empty() and _engine_scene.shell_active()
+		if shell_draws != _probing_shell:
+			# The other form's traced answers say nothing about this form's coverage.
+			_probing_shell = shell_draws
+			_aircraft_streak = 0
 		var asked := false
 		var traced := false
 		for _attempt in probes:
@@ -2095,7 +2139,8 @@ func _describe_ownership() -> Dictionary:
 	var hidden := 0
 	for source_state: Dictionary in _source_states:
 		hidden += 1 if bool(source_state.hidden) else 0
-	return {"enabled": true, "aircraft_traced": _aircraft_traced, "streak": _aircraft_streak, "sample": sample,
+	return {"enabled": _engine_scene != null and _engine_scene.enabled,
+		"aircraft_traced": _aircraft_traced, "streak": _aircraft_streak, "sample": sample,
 		"shell_sample": _shell_sample.size(),
 		"queries": _traced_queries, "sources": _source_states.size(), "hidden_sources": hidden,
 		"remarks": _engine_scene.remarks if _engine_scene != null else 0, "engine_error": _engine_error_seen,

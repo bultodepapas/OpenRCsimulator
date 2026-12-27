@@ -19,7 +19,9 @@ func _initialize() -> void:
 func _run() -> void:
 	var before: bool = Atmosphere.SkyLight.enabled
 	Atmosphere.SkyLight.enabled = false
-	_check("nothing is built with natural light off", ContactPatch.follow(root, Node3D.new()) == null)
+	var model := Node3D.new()
+	_check("nothing is built with natural light off", ContactPatch.follow(root, model) == null)
+	model.free()
 	Atmosphere.SkyLight.enabled = true
 	_law()
 	_plates()
@@ -131,6 +133,13 @@ func _stik() -> void:
 	patch.ground = func(x: float, _z: float) -> float: return 1.0 + 0.1 * x - 0.3
 	patch._process(0.0)
 	_check("it lies on the slope", patch.global_transform.basis.y.dot(Vector3(-0.1, 1, 0).normalized()) > 0.9999)
+	# Flight also registers the live rotor parts. The contact approximation must count the propeller only once.
+	ContactPatch.Projected.tag_articulation(airplane)
+	var intact := ContactPatch.plates_of(model)
+	var stubs := airplane.propeller.get_node("propeller_stubs") as MeshInstance3D
+	stubs.set_meta(ContactPatch.Projected.EXCLUDED_META, true)
+	_check("the static contact plates match an intact propeller without the hidden stubs",
+		intact == ContactPatch.plates_of(model))
 	model.free()
 	patch._process(0.0)
 	_check("without a vehicle it is gone", not patch.visible)

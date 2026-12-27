@@ -154,7 +154,7 @@ func _initialize() -> void:
 	_check("unknown profile refused", not stik_session.select_rate_profile("other"))
 	_check("Stik can fly Full via the same selector", stik_session.select_rate_profile("full")
 		and stik_session.select_rate_profile("normal") and stik_session.toggle_rate_profile()
-		and stik_session.effective_rate_profile() == "full")
+		and stik_session.toggle_rate_profile() and stik_session.effective_rate_profile() == "full")
 	stik_session.external_driver_enabled = true
 	_check("external commands own shaping", not stik_session.select_rate_profile("sport"))
 	stik_session.external_driver_enabled = false
@@ -283,14 +283,15 @@ func _sport(avanti: Node, stik: Node, bare: Node) -> void:
 		_check("sport labels its effective profile", flight.effective_rate_profile() == "sport" and flight.rate_profile_label() == "Rates: sport")
 		flight.radio.connected = true
 		flight.radio.profile = {kind = "gamepad"}
-		_check("sport gamepad does not apply a second roll expo", absf(float(flight.flown_commands().roll) - clampf(0.4 + flight.trims.roll, -1.0, 1.0)) < 1e-12)
+		var mid_roll: float = 0.5 * (1.0 + flight.aircraft.model.controls.rates.normal.aileron)
+		_check("medium gamepad travel without a second expo", absf(float(flight.flown_commands().roll) - clampf(0.4 * mid_roll + flight.trims.roll, -1.0, 1.0)) < 1e-12)
 		flight.radio.profile = {kind = "radio"}
 		_check("sport never changes transmitter rates", not flight.rates_active() and flight.effective_rate_profile() == "full"
 			and absf(float(flight.flown_commands().pitch) - clampf(0.6 + flight.trims.pitch, -1.0, 1.0)) < 1e-12
 			and not flight.toggle_rate_profile())
 		flight.radio.connected = false
-		_check("sport switches to normal", flight.toggle_rate_profile() and flight.rate_profile == "normal")
-		_check("normal returns to the chosen sport high rate", flight.toggle_rate_profile() and flight.rate_profile == "sport")
+		_check("sport switches to full", flight.toggle_rate_profile() and flight.rate_profile == "full")
+		_check("full wraps to normal", flight.toggle_rate_profile() and flight.rate_profile == "normal")
 	bare.rate_profile = "sport"
 	_check("no profile means full travel and no dual-rate switch", bare.effective_rate_profile() == "full" and not bare.toggle_rate_profile())
 
@@ -302,8 +303,9 @@ func _rate_switch(avanti: Node, bare: Node, high_profile := "full", device_kind 
 	avanti.rate_profile_changed.connect(func(active: bool) -> void: seen.append(active))
 	avanti.rate_profile = "full"
 	_check("switch: full → normal", avanti.toggle_rate_profile() and avanti.rate_profile == "normal" and avanti.rates_active())
-	_check("switch: normal → full", avanti.toggle_rate_profile() and avanti.rate_profile == "full" and not avanti.rates_active())
-	_check("switch reports the effective state each time", seen == [true, false], str(seen))
+	_check("switch: normal → sport", avanti.toggle_rate_profile() and avanti.rate_profile == "sport")
+	_check("switch: sport → full", avanti.toggle_rate_profile() and avanti.rate_profile == "full" and not avanti.rates_active())
+	_check("switch reports the effective state each time", seen == [true, true, false], str(seen))
 	var bare_profile: String = bare.rate_profile
 	_check("switch is refused without controls.rates and leaves the profile", not bare.toggle_rate_profile()
 		and bare.rate_profile == bare_profile)
@@ -332,7 +334,7 @@ func _rate_switch(avanti: Node, bare: Node, high_profile := "full", device_kind 
 	var roll_after := 0.0
 	for tick in 120:
 		if tick == 40:
-			_check("switch accepted mid-flight", flight.toggle_rate_profile() and flight.rates_active())
+			_check("normal accepted mid-flight", flight.select_rate_profile("normal") and flight.rates_active())
 		if tick == 80:
 			if high_profile == "sport":
 				_check("sport switch restores the high position", flight.toggle_rate_profile() and flight.rate_profile == "sport")

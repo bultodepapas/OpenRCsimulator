@@ -9,6 +9,9 @@ extends RefCounted
 ## The default light since LGT-26. OPENRC_NATURAL_LIGHT=off brings the old balance back for one release, for comparison and
 ## in case a player's graphics driver has trouble with it. Read once at startup.
 static var enabled := OS.get_environment("OPENRC_NATURAL_LIGHT") != "off"
+## VQ-RTL D.1. Compare the same natural fill on the patched Forward+ renderer.
+## Read once before constructing the sky. Keep exactly the same policy for Off and Full.
+static var rt_directional_fill := OS.get_environment("OPENRC_RT_DIRECTIONAL_FILL") == "1"
 
 ## The sun and moon on surfaces, against the old balance. It keeps the total on level ground at 45° under the calibrated
 ## sky: (1.177 total - 0.247 fill) / 0.597 sun. test_sky_light.gd derives it again.
@@ -115,6 +118,12 @@ static func through(arrays: Dictionary) -> float:
 	return lerpf(1.0, DECK_LEAK, smoothstep(DECK_OPENS, DECK_CLOSES, 1.0 - open))
 
 
-## Whether this renderer reads the fill by direction. The ray-tracing build takes sky light from its own estimate.
+## The patched renderer normally takes the flat estimate. Patch 0010 can also
+## sample the natural sky in reflected hit lighting when this trial is enabled.
 static func by_direction() -> bool:
-	return RenderingServer.get_rendering_device() != null and not RenderingServer.has_method(&"openrc_rt_get_status")
+	return _directional(RenderingServer.get_rendering_device() != null, RenderingServer.has_method(&"openrc_rt_get_status"),
+		RenderingServer.get_current_rendering_method(), rt_directional_fill)
+
+
+static func _directional(has_device: bool, patched: bool, renderer: String, trial: bool) -> bool:
+	return has_device and (not patched or (trial and renderer == "forward_plus"))

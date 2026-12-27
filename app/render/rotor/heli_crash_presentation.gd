@@ -5,6 +5,7 @@ const Effects=preload("res://render/crash/effects.gd")
 const CrashAudio=preload("res://render/crash/crash_audio.gd")
 const SceneryBodies=preload("res://render/landscape_upgrade/scenery_bodies.gd")
 const Frames=preload("res://render/frames.gd")
+const CHIPS_BY_CLASS := [0,0,12,36,56]
 var active: bool=false
 var audio_enabled: bool=true
 var wreck: Node3D
@@ -31,17 +32,18 @@ func configure(model: Dictionary,context: Dictionary) -> bool:
  wreck=Wreck.new(); wreck.name="HelicopterWreck"; add_child(wreck)
  if not wreck.configure(model,context): return false
  wreck.secondary_impact.connect(_secondary)
+ wreck.ground_impact.connect(_ground_impact)
+ wreck.ground_slide.connect(_ground_slide)
  effects=Effects.new(); effects.name="HelicopterImpactEffects"; add_child(effects)
- effects.prepare()
+ effects.chip_size=Vector3(.011,.005,.065)
+ effects.chip_limit=CHIPS_BY_CLASS.max()
+ effects.prepare(true,false) # Composite dust only, no thermal events.
  effects.set_debris_colors([Color(.025,.028,.03),Color(.12,.13,.14),Color(.95,.26,.015),Color(.85,.86,.87)])
  effects.dust.amount=64
  effects.dust.lifetime=1.35
- effects.dust.scale_amount_min=.06
- effects.dust.scale_amount_max=.18
- effects.dust.initial_velocity_min=.35
- (effects.fragments.multimesh.mesh as BoxMesh).size=Vector3(.008,.003,.035)
+ effects.construction="composite"
  audio=CrashAudio.new(); audio.name="HelicopterImpactAudio"; add_child(audio); audio.setup()
- _composite_dust=effects._particles(32,1.7,load("res://assets/crash/smoke.png"),false)
+ _composite_dust=effects._particles(32,1.7,load("res://assets/crash/smoke.png"),false,8)
  _composite_dust.name="CompositeImpactDust"
  _composite_dust.one_shot=true
  _composite_dust.explosiveness=.92
@@ -96,6 +98,11 @@ func start(report: Dictionary,pose: Transform3D,cg_model: Vector3,wind: Vector3)
   push_error("Helicopter wreck refused: "+str(started.get("error","unknown")))
   return
  var severity: Dictionary=wreck.severity
+ if report.has("obstacle_kind"):
+  # A strike against a low fence can be within the mark projection range.
+  # Keep obstacle debris at the impact until the wreck actually hits ground.
+  severity=severity.duplicate()
+  severity.trigger="scenery"
  _attach_surviving_lights(pose)
  var point: Vector3=Frames.ned_to_render(report.point_world_ned)
  var ground: Vector3=Frames.ned_to_render(report.get("ground_point_world_ned",report.point_world_ned))
@@ -107,15 +114,19 @@ func start(report: Dictionary,pose: Transform3D,cg_model: Vector3,wind: Vector3)
  effects.transform=_ground_frame
  var inverse: Transform3D=_ground_frame.affine_inverse()
  var local_point: Vector3=inverse*point
- var velocity: Vector3=Frames.ned_to_render(report.velocity_world_ned)
- var local_velocity: Vector3=inverse.basis*velocity
+ var component: String=str(report.get("component",""))
+ var rotor: bool=component in ["main_rotor","tail_rotor"]
+ var motion: Vector3=Frames.ned_to_render(report.get("point_velocity_world_ned",report.velocity_world_ned))
+ var tangent: Vector3=motion.slide(up)
+ # Rotor strikes can sweep across a hovering helicopter. Keep fragment
+ # transport local to the blade tip instead of throwing it at full tip speed.
+ var local_velocity: Vector3=inverse.basis*(tangent.limit_length(14.0) if rotor else tangent)
  for binding: Dictionary in _emitter_defaults:
   binding.node.direction=binding.direction
   binding.node.gravity=binding.gravity
- effects.start(local_point,local_velocity,severity,0.0,false,inverse.basis*wind)
  var level: int=clampi(int(severity.get("class",0)),0,4)
- effects._fragment_count=mini(effects._fragment_count,[0,0,12,36,56][level])
- effects.fragments.multimesh.visible_instance_count=effects._fragment_count
+ effects.chip_limit=CHIPS_BY_CLASS[level]
+ effects.start(local_point,local_velocity,severity,0.0,false,inverse.basis*wind)
  # A compact RC impact throws a short, translucent surface puff. The common
  # aircraft effect's opaque plume otherwise hides the complete helicopter.
  var dust_profile: Array=Effects.dust_profile(str(severity.get("surface",_surface)))
@@ -123,31 +134,26 @@ func start(report: Dictionary,pose: Transform3D,cg_model: Vector3,wind: Vector3)
   var tint: Color=(dust_profile[0] as Color).lightened(.28)
   effects.dust.color_ramp=effects._gradient([Color(tint,0),Color(tint,.24),Color(tint.lightened(.15),0)],[0.0,.08,1.0])
  effects.dust.initial_velocity_max=1.2+2.4*clampf(float(severity.get("severity",0)),0.0,1.0)
+ effects.dust.scale_amount_max=.10+.08*clampf(float(severity.get("severity",0)),0.0,1.0)
  effects.dust.emission_sphere_radius=.06+.12*clampf(float(severity.get("severity",0)),0.0,1.0)
- # Shared flat-field effects mix global particle anchors with local marks/chips.
- # Keep its solver in a tangent frame and convert only emitter anchors/directions.
+ # Emitter positions share the local tangent frame. Particles fly in world space.
  for emitter: CPUParticles3D in effects.emitters:
-  emitter.global_position=_ground_frame*Vector3(local_point.x,.04,local_point.z)
   emitter.direction=_ground_frame.basis*emitter.direction
   emitter.gravity=_ground_frame.basis*emitter.gravity
- effects.dust.gravity+=wind.limit_length(8.0)*.12
- var component: String=str(report.get("component",""))
- var rotor: bool=component in ["main_rotor","tail_rotor"]
  if rotor:
   # The common fixed-wing propeller category includes metal; these are blade
   # envelope contacts, so it cannot establish a metal-on-hard-surface spark.
   effects.sparks.emitting=false
   effects.sparks.visible=false
  if rotor and int(severity.get("class",0))>=2:
-  var tangent: Vector3=Frames.ned_to_render(report.get("point_velocity_world_ned",report.velocity_world_ned))
   effects.blade_chips.global_position=point
   effects.blade_chips.direction=(tangent.limit_length(10.0)+up*2.0).normalized()
   effects.blade_chips.visible=true
   effects.blade_chips.restart()
   effects.blade_chips.emitting=true
  if (rotor and int(severity.get("class",0))>=2) or int(severity.get("class",0))>=3:
-  _composite_dust.global_position=ground+up*(maxf(local_point.y,0.0)+.025)
-  _composite_dust.direction=(velocity.limit_length(4.0)+up*1.5).normalized()
+  _composite_dust.global_position=point+up*(maxf(-local_point.y,0.0)+.025)
+  _composite_dust.direction=(tangent.limit_length(4.0)+up*1.5).normalized()
   _composite_dust.gravity=wind.limit_length(8.0)*.15-Vector3.UP*.2
   _composite_dust.visible=true
   _composite_dust.restart()
@@ -171,9 +177,16 @@ func _secondary(point: Vector3,energy_j: float) -> void:
  if not active or _paused or _age-_secondary_at<.12: return
  _secondary_at=_age
  var strength: float=clampf(sqrt(maxf(energy_j,0.0)/maxf(_mass,.1))/8.0,0.0,1.0)
- var local: Vector3=_ground_frame.affine_inverse()*point
- if local.y<.12: effects.secondary(local,strength)
  if audio_enabled: audio.secondary(point,strength)
+
+func _ground_impact(point: Vector3,energy_j: float) -> void:
+ if not active or _paused or _surface=="water": return
+ var strength: float=clampf(sqrt(maxf(energy_j,0.0)/maxf(_mass,.1))/8.0,0.0,1.0)
+ effects.secondary(_ground_frame.affine_inverse()*point,strength,_surface)
+
+func _ground_slide(point: Vector3,velocity: Vector3) -> void:
+ var inverse:=_ground_frame.affine_inverse()
+ effects.skid(inverse*point,inverse.basis*velocity,_surface)
 
 func focus_position() -> Vector3:
  return wreck.focus_position() if active else Vector3.ZERO

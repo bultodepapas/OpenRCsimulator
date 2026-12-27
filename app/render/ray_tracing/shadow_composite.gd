@@ -25,7 +25,7 @@ layout(set = 0, binding = 3, std140) uniform Params {
 	vec4 cam_z;
 	vec4 cam_origin;
 	vec4 sun;      // direction to the light xyz, tan(angular radius)
-	vec4 options;  // unused, samples, frame index, debug view
+	vec4 options;  // unused, samples, frame index, output (-1 trace only, 0 shade, 1 visibility)
 	vec4 sun_to_ambient; // direct sun over ambient light per channel, for a surface facing the sun
 	vec4 counts;   // sphere count
 	vec4 spheres[4];
@@ -64,15 +64,23 @@ void main() {
 	if (empty) { return; }
 	vec3 l = normalize(p.sun.xyz);
 
-	// Exact early-out: the cone toward the light disc cannot reach any caster.
+	// Match the integrated sun (patch 0003). A 10 cm offset cleared both Stik wheels
+	// at pilot distance. Keep the close-up bias for raster level-of-detail error.
+	const float normal_limit = 0.05;
+	const float sun_offset = 0.002;
+	// Reject before paying for the four neighbour reads. Expand the sphere by the
+	// maximum origin shift and project its radius onto the side of the solar cone.
+	float sphere_scale = sqrt(1.0 + p.sun.w * p.sun.w);
 	bool reachable = false;
 	int sphere_count = int(p.counts.x);
 	for (int i = 0; i < sphere_count; i++) {
 		vec3 to_centre = p.spheres[i].xyz - position;
+		float radius = p.spheres[i].w + normal_limit + sun_offset;
 		float along = dot(to_centre, l);
 		float off_axis = length(to_centre - l * along);
-		if (along > -p.spheres[i].w && off_axis <= p.spheres[i].w + max(along, 0.0) * p.sun.w * 1.01 + 0.02) {
+		if (along > -radius && off_axis <= radius * sphere_scale + max(along, 0.0) * p.sun.w * 1.01 + 0.02) {
 			reachable = true;
+			break;
 		}
 	}
 	if (!reachable) {
@@ -95,9 +103,7 @@ void main() {
 	float facing = max(dot(normal, l), 0.0);
 	if (facing <= 0.0 && p.options.w < 0.5) { return; }
 
-	// Offset by about two pixel footprints, which also bounds the raster level-of-detail error.
-	// Capped: an offset that keeps growing with distance would lift far receivers through thin parts.
-	vec3 origin = position + normal * min(0.004 + 0.002 * distance_to_camera, 0.10) + l * 0.002;
+	vec3 origin = position + normal * min(0.004 + 0.002 * distance_to_camera, normal_limit) + l * sun_offset;
 	vec3 t = normalize(cross(abs(l.y) < 0.99 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0), l));
 	vec3 b = cross(l, t);
 	uint count = uint(max(p.options.y, 1.0));
@@ -117,7 +123,7 @@ void main() {
 		imageStore(color_image, texel, vec4(vec3(visible), 1.0));
 		return;
 	}
-	if (visible >= 1.0) { return; }
+	if (visible >= 1.0 || p.options.w < -0.5) { return; }
 	// A diffuse surface receives ambient + sun * facing. Removing the hidden part of the sun leaves this fraction.
 	vec3 sun_part = max(p.sun_to_ambient.rgb, vec3(0.0)) * facing;
 	vec3 kept = (1.0 + sun_part * visible) / (1.0 + sun_part);
@@ -138,11 +144,15 @@ var sun_to_ambient := Vector3(5.0, 4.0, 3.0)
 var samples := 16
 ## Advance only while a temporal antialiasing or reconstruction provider is active.
 var frame_index := 0
+## The flight controller first confirms dispatches while raster still owns the shadow.
+## Standalone probes composite immediately.
+var apply_shadow := true
 ## Replace the colour by raw visibility, for inspection.
 var debug_view := false
 
 ## Written by the render callback.
 var traced_frames := 0
+var applied_frames := 0
 var last_error := ""
 var color_format := -1
 
@@ -208,17 +218,19 @@ func _render_callback(_callback_type: int, render_data: RenderData) -> void:
 	if buffers == null or scene == null:
 		return
 	var size := buffers.get_internal_size()
-	if size.x <= 0 or size.y <= 0:
+	if size.x <= 0 or size.y <= 0 or buffers.get_view_count() == 0:
 		return
 	var spheres: Array[Vector4] = registry.spheres()
 	if spheres.is_empty():
 		return
 	var camera := scene.get_cam_transform()
+	var apply := apply_shadow
 	for view in buffers.get_view_count():
 		var color := buffers.get_color_layer(view)
 		var depth := buffers.get_depth_layer(view)
 		if not color.is_valid() or not depth.is_valid():
-			continue
+			last_error = "composite colour or depth layer unavailable"
+			return
 		color_format = _rd.texture_get_format(color).format
 		if color_format != RenderingDevice.DATA_FORMAT_R16G16B16A16_SFLOAT:
 			last_error = "unsupported colour format %d" % color_format
@@ -231,14 +243,18 @@ func _render_callback(_callback_type: int, render_data: RenderData) -> void:
 			floats.append_array([axis.x, axis.y, axis.z, 0.0])
 		var light := light_direction.normalized()
 		floats.append_array([light.x, light.y, light.z, light_tan_radius])
-		floats.append_array([0.0, float(samples), float(frame_index), 1.0 if debug_view else 0.0])
+		var output := 1.0 if debug_view else 0.0
+		floats.append_array([0.0, float(samples), float(frame_index), output if apply else -1.0])
 		floats.append_array([sun_to_ambient.x, sun_to_ambient.y, sun_to_ambient.z, 0.0])
 		floats.append_array([float(mini(spheres.size(), MAX_SPHERES)), 0.0, 0.0, 0.0])
 		for index in MAX_SPHERES:
 			var sphere := spheres[index] if index < spheres.size() else Vector4.ZERO
 			floats.append_array([sphere.x, sphere.y, sphere.z, sphere.w])
 		var bytes := floats.to_byte_array()
-		_rd.buffer_update(_params, 0, bytes.size(), bytes)
+		# Never dispatch with the previous frame's camera or shadow ownership.
+		if _rd.buffer_update(_params, 0, bytes.size(), bytes) != OK:
+			last_error = "composite parameter update failed"
+			return
 
 		var u_tlas := RDUniform.new()
 		u_tlas.uniform_type = RenderingDevice.UNIFORM_TYPE_ACCELERATION_STRUCTURE
@@ -262,8 +278,13 @@ func _render_callback(_callback_type: int, render_data: RenderData) -> void:
 			last_error = "composite uniform set could not be created"
 			return
 		var list := _rd.compute_list_begin()
+		if list == RenderingDevice.INVALID_ID:
+			last_error = "composite compute list unavailable"
+			return
 		_rd.compute_list_bind_compute_pipeline(list, _pipeline)
 		_rd.compute_list_bind_uniform_set(list, uniform_set, 0)
 		_rd.compute_list_dispatch(list, int(ceil(size.x / 8.0)), int(ceil(size.y / 8.0)), 1)
 		_rd.compute_list_end()
 	traced_frames += 1
+	if apply:
+		applied_frames += 1

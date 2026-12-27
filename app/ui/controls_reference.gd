@@ -34,11 +34,12 @@ const SHORTCUTS := [
 	[[KEY_J], "Assign smoke AUX"],
 	[[KEY_I], "Release toy parachute"],
 	[[KEY_X, KEY_M], "Fireworks: drop toy bomb / launch rocket"],
+	[[KEY_6], "Follow firework / return"],
 	[[KEY_G, KEY_B], "Gear toggle · wheel brake (hold)"],
 	[[KEY_F], "Flaps: next position (Shift+F previous)"],
 	[[KEY_O], "Fold / spread folding wings (on the ground, stopped)"],
 	[[KEY_U, KEY_Y], "Canopy open / close · tailhook lower / raise"],
-	[[KEY_N], "Dual rates: normal / high"],
+	[[KEY_N], "Dual rates and expo"],
 	[[KEY_ENTER, KEY_KP_ENTER], "Next radio calibration step"],
 	[[KEY_F1], "Control guide: show / hide"],
 	[[KEY_F2, KEY_F3], "Overlay preset · developer overlays"],
@@ -77,6 +78,8 @@ const ROTORCRAFT_SHORTCUTS := [
 	[[KEY_G], "Trainer mode"],
 	[[KEY_H], "Zero-drive hold"],
 	[[KEY_B], "Arm / disarm helicopter motor"],
+	[[KEY_X, KEY_M], "Fireworks: drop toy bomb / launch rocket"],
+	[[KEY_6], "Follow firework / return"],
 ]
 
 const ROTORCRAFT_FIRST_FLIGHT := [

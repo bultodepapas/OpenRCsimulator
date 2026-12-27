@@ -1,8 +1,9 @@
-## VQ-RTL-H3. Optional immutable two-layer comparison for the research editor.
+## VQ-RTL-H3. Optional live Stik paint or immutable two-layer comparison for the research editor.
 ## Only the ray-hit binding changes. Raster keeps the original texture and UVs.
 extends RefCounted
 
 const Finish := preload("res://aircraft/ugly_stik_finish.gd")
+const STIK_PAINT := "res://assets/vehicle-paints/ugly-stik/"
 const CARBON := "res://assets/vehicle-paints/shared/carbon_twill_albedo.jpg"
 const SVG_SHA := "7a10ef421643d5b5876e37cb57c7679b0b3d2919fabf49af69ba113ecb2b3a5a"
 const CARBON_SHA := "6f825ef50cab7a7d12af2a4726aab8311fb96d574062397c27d984cdf64652a4"
@@ -16,6 +17,53 @@ const PAYLOADS := {
 var _atlas: Texture2DArray
 var _bindings: Dictionary = {}
 var _sources: Array[Texture2D] = []
+
+
+## Keep the installed paint's sRGB bytes from 512² through 1². The renderer
+## decodes them once through the sRGB array view. Never resample data maps.
+static func _live_layer(source: Texture2D) -> Image:
+	var image := source.get_image()
+	if not image or image.is_empty() or image.get_width() != image.get_height() \
+			or image.get_width() not in [512, 1024, 2048] \
+			or image.get_format() not in [Image.FORMAT_RGBA8, Image.FORMAT_BPTC_RGBA]:
+		return null
+	var level := image.get_mipmap_count() - 9
+	if level < 0 or image.get_width() >> level != 512:
+		return null
+	return Image.create_from_data(512, 512, true, image.get_format(),
+		image.get_data().slice(image.get_mipmap_offset(level)))
+
+
+## One active Stik paint per flight. Rebinding after a visual replacement
+## withdraws the old paint even if the new one must use ordinary residency.
+func bind_live(root: Node3D) -> bool:
+	release()
+	if not root:
+		return false
+	var selected := {}
+	var source: Texture2D
+	for mesh: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
+		if not mesh.mesh:
+			continue
+		for surface in mesh.mesh.get_surface_count():
+			var material := mesh.get_active_material(surface) as StandardMaterial3D
+			if not material or selected.has(material) or not material.albedo_texture \
+					or material.resource_name not in ["classic-covering-v4", "classic-covering-gap-v1"] \
+					or material.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED \
+					or material.albedo_color.a != 1.0 or material.uv1_triplanar:
+				continue
+			var texture := material.albedo_texture
+			if texture != Finish._atlas and not texture.resource_path.match(STIK_PAINT + "*_albedo.png"):
+				continue
+			if source and texture != source:
+				return false
+			source = texture
+			selected[material] = 0
+	if not source:
+		return false
+	var layer := _live_layer(source)
+	# H3 requires two identical-format layers even for a single aircraft atlas.
+	return layer != null and _upload(selected, [layer, layer])
 
 
 static func images(directory: String, encoding: String) -> Array[Image]:
@@ -60,6 +108,14 @@ func bind(root: Node3D, directory: String, encoding: String) -> bool:
 	var layers := images(directory, encoding)
 	if layers.size() != 2:
 		return false
+	return _upload(selected, layers)
+
+
+func _upload(selected: Dictionary, layers: Array[Image]) -> bool:
+	# A second binder must not take over a shared factory material.
+	for material: BaseMaterial3D in selected:
+		if RenderingServer.material_get_param(material.get_rid(), &"openrc_rt_baked") != null:
+			return false
 	_atlas = Texture2DArray.new()
 	if _atlas.create_from_images(layers) != OK:
 		_atlas = null

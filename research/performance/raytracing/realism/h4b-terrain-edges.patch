@@ -1,0 +1,104 @@
+diff --git a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
+--- a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
++++ b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
+@@ -6347,7 +6347,7 @@
+ 	}
+ }
+ 
+-void RenderForwardClustered::_openrc_rt_build_edges(RID p_mesh, uint32_t p_surface, uint32_t p_primitives, OpenRCRTEngineScene::EdgeStream &r_stream, uint64_t &r_scratch_left) {
++void RenderForwardClustered::_openrc_rt_build_edges(RID p_mesh, uint32_t p_surface, uint32_t p_primitives, uint64_t p_limit, OpenRCRTEngineScene::EdgeStream &r_stream, uint64_t &r_scratch_left) {
+ 	OpenRCRTEngineScene &engine = openrc_rt_engine;
+ 	r_stream.retry_at = UINT64_MAX; // Invalid input stays unavailable until the owning mesh changes.
+ 	RendererRD::MeshStorage::OpenRCRTSurfaceGeometry g;
+@@ -6382,7 +6382,7 @@
+ 	RID attributes;
+ 	const uint64_t required = RSE::ARRAY_FORMAT_TEX_UV | RSE::ARRAY_FORMAT_NORMAL | RSE::ARRAY_FORMAT_TANGENT;
+ 	if ((openrc_rt.ubo.debug_flags & OPENRC_RT_DEBUG_ATTRIBUTES) && !is_2d && (g.format & required) == required &&
+-			engine.edge_bytes + uint64_t(p_primitives) * 80 <= OPENRC_RT_EDGE_BUDGET) {
++			engine.edge_bytes + uint64_t(p_primitives) * 80 <= p_limit) {
+ 		RendererRD::MeshStorage *storage = RendererRD::MeshStorage::get_singleton();
+ 		attributes = storage->mesh_surface_get_attribute_buffer_rd_rid(p_mesh, p_surface);
+ 		uint32_t offsets[RSE::ARRAY_MAX] = {};
+@@ -6777,6 +6777,21 @@
+ 				if (expose_attributes) {
+ 					r_status["material_probe_attributes"] = attributes;
+ 				}
++				// A source RID alone does not prove that this generation published
++				// both its geometric span and a usable H4b terrain header.
++				if (openrc_rt.terrain_edges && (ubo.debug_flags & OPENRC_RT_DEBUG_TEXTURE) &&
++						_openrc_rt_surface_table_count() == pair.rows && engine.surface_colors.size() >= 13 * pair.rows) {
++					PackedByteArray terrain;
++					terrain.resize(pair.rows);
++					for (uint32_t i = 0; i < pair.rows; i++) {
++						const uint32_t *span = engine.surface_colors.ptr() + 5 * i;
++						const uint32_t *binding = engine.surface_colors.ptr() + 5 * pair.rows + 8 * i;
++						terrain.set(i, span[0] != 0 && span[3] == uint32_t(pair.generation) &&
++								binding[0] == (1u << 31) && binding[1] >= 13 * pair.rows &&
++								uint64_t(binding[1]) + 771 <= engine.surface_colors.size() ? 1 : 0);
++					}
++					r_status["material_probe_terrain_ready"] = terrain;
++				}
+ 				r_status["material_probe_edges"] = edges;
+ 				r_status["material_probe_edge_bytes"] = (int64_t)engine.edge_bytes;
+ 			}
+@@ -6811,6 +6826,7 @@
+ 	r_status["roughness_map_instances"] = _openrc_rt_surface_table_count() ? engine.hit_data_count[1] : 0;
+ 	r_status["quad_azimuth"] = openrc_rt.quad_azimuth;
+ 	r_status["field_budget"] = scene_shader.field_budget;
++	r_status["terrain_edges"] = openrc_rt.terrain_edges;
+ 	r_status["baked_albedo_instances"] = _openrc_rt_surface_table_count() ? engine.baked_instances : 0;
+ 	r_status["resident_albedos"] = _openrc_rt_surface_table_count() ? engine.map_count : 0;
+ 	r_status["albedo_overflow_instances"] = _openrc_rt_surface_table_count() ? engine.map_overflow : 0;
+@@ -7253,12 +7269,20 @@
+ 				// In the cutout-only trial leave room for marked cards even when
+ 				// opaque scenery is visited first. The global cap stays unchanged.
+ 				const bool prefer_cards = (openrc_rt.ubo.debug_flags & 16777216u) && !admitted_alpha_tested;
+-				const uint64_t limit = prefer_cards ? OPENRC_RT_EDGE_BUDGET / 4 : OPENRC_RT_EDGE_BUDGET;
++				uint64_t limit = prefer_cards ? OPENRC_RT_EDGE_BUDGET / 4 : OPENRC_RT_EDGE_BUDGET;
++				// H4b. Leave space for the marked ground and the next sectors even
++				// when scenery arrives first. Keep the 16 MiB cap and card limit.
++				if (openrc_rt.terrain_edges && textured && !prefer_cards) {
++					const bool terrain = emission_only && !engine.caster_textures[engine.caster_textures.size() - 1].terrain.is_empty();
++					if (!terrain) {
++						limit -= 1024 * 1024;
++					}
++				}
+ 				if (engine.edge_pipeline.is_valid() && edge_builds < OPENRC_RT_ENGINE_MAX_BLAS_BUILDS_PER_FRAME &&
+ 						engine.edge_bytes + uint64_t(surface.primitive_count) * (prefer_cards ? 80 : 32) <= limit) {
+ 					auto &stream = engine.edge_streams[surface.blas];
+ 					if (stream.buffer.is_null() && engine.update_serial >= stream.retry_at) {
+-						_openrc_rt_build_edges(mesh, j, surface.primitive_count, stream, edge_scratch_left);
++						_openrc_rt_build_edges(mesh, j, surface.primitive_count, limit, stream, edge_scratch_left);
+ 						edge_builds++;
+ 					}
+ 				}
+@@ -7594,6 +7618,9 @@
+ 							if (rd->limit_get(RD::LIMIT_MAX_STORAGE_BUFFERS_PER_SHADER_STAGE) >= 13 && rd->limit_get(RD::LIMIT_MAX_STORAGE_BUFFERS_PER_UNIFORM_SET) >= 13) {
+ 								defines += "\n#define OPENRC_RT_SURFACE_TABLE\n";
+ 								openrc_rt.surface_table_available = true;
++								openrc_rt.terrain_edges = OS::get_singleton()->get_environment("OPENRC_RT_TERRAIN_EDGES") == "1" &&
++										OS::get_singleton()->get_environment("OPENRC_RT_TERRAIN") == "clipmap" &&
++										OS::get_singleton()->get_environment("OPENRC_RT_HORIZON") == "on";
+ 								const String budget = OS::get_singleton()->get_environment("OPENRC_RT_FIELD_BUDGET");
+ 								if (budget == "sun" || budget == "both" || budget == "mask") {
+ 									scene_shader.field_budget = budget;
+diff --git a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.h b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.h
+--- a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.h
++++ b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.h
+@@ -1003,7 +1003,7 @@
+ 	void _openrc_rt_clear_material_table();
+ 	void _openrc_rt_clear_edges();
+ 	void _openrc_rt_init_edge_pipeline();
+-	void _openrc_rt_build_edges(RID p_mesh, uint32_t p_surface, uint32_t p_primitives, OpenRCRTEngineScene::EdgeStream &r_stream, uint64_t &r_scratch_left);
++	void _openrc_rt_build_edges(RID p_mesh, uint32_t p_surface, uint32_t p_primitives, uint64_t p_limit, OpenRCRTEngineScene::EdgeStream &r_stream, uint64_t &r_scratch_left);
+ 	uint32_t _openrc_rt_surface_table_count() const;
+ 	void _openrc_rt_engine_publish();
+ 	void _openrc_rt_engine_set_sun(const Vector3 &p_sun_direction_world, float p_sun_tan_angular_radius, int p_samples, int p_frame_index);
+@@ -1108,6 +1108,7 @@
+ 		bool surface_table_requested = false;
+ 		uint32_t texture_slots = 0;
+ 		bool baked_available = false;
++		bool terrain_edges = false;
+ 		bool data_available = false;
+ 		bool quad_azimuth = false;
+ 		bool surface_table_available = false; // The scene shader was built with OPENRC_RT_SURFACE_TABLE.

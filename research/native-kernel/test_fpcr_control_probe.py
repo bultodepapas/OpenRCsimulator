@@ -83,6 +83,7 @@ class ControlProbeTests(unittest.TestCase):
                     "dependencies/godot-cpp/bin/libgodot-cpp.a"]
         bindings = ["lib/obj/nk_ambient_binding.cpp.macos.template_release.arm64.o",
                     "lib/obj/nk_fireflies_binding.cpp.macos.template_release.arm64.o",
+                    "lib/obj/nk_firework_binding.cpp.macos.template_release.arm64.o",
                     "lib/obj/nk_toy_drop_binding.cpp.macos.template_release.arm64.o"]
         for binding in bindings:
             (self.work / binding).touch()

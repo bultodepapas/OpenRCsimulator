@@ -1,0 +1,75 @@
+## VQ-RT-X1: local diagnostics for a menu flight in the experimental Windows package.
+## Only at transitions. The engine status read can stall rendering, so never use this for timing.
+extends RefCounted
+
+const BuildInfo := preload("res://app_state/build_info.gd")
+const NativePackage := preload("res://app_state/native_package.gd")
+const RendererGuard := preload("res://app_state/renderer_guard.gd")
+const RendererPreference := preload("res://app_state/renderer_preference.gd")
+const HighGraphics := preload("res://render/high_graphics_profile.gd")
+const Session := preload("res://render/ray_tracing/flight_session.gd")
+const PATH := "user://rt-smoke.jsonl"
+
+
+static func enabled() -> bool:
+	return OS.has_feature(BuildInfo.RT_VARIANT) and OS.has_feature("template_release") \
+		and OS.get_environment("OPENRC_RT_SMOKE") == "1"
+
+
+static func record(event: String, guard_path: String, flight: Node = null) -> void:
+	if not enabled():
+		return
+	var rt: Session = flight.get("_ray_tracing_session") if flight != null else null
+	if flight != null and rt == null:
+		return # fixed wing only
+	var package := NativePackage.identity()
+	var window := DisplayServer.window_get_size()
+	var row := {event = event, pid = OS.get_process_id(), time = Time.get_unix_time_from_system(),
+		build = RendererGuard.build_identity(), variant = BuildInfo.current().get("variant", ""),
+		feature = BuildInfo.RT_VARIANT, executable_sha256 = package.executable_sha256, package_error = package.reason,
+		graphics_mode = RendererPreference.load_state().mode, high = HighGraphics.active(),
+		renderer = RenderingServer.get_current_rendering_method(), driver = RenderingServer.get_current_rendering_driver_name(),
+		gpu = RenderingServer.get_video_adapter_name(), window = [window.x, window.y],
+		guard_failed = RendererGuard.load_state(guard_path).get("failed", {}),
+		request = Session.Admission.preference(), latch_open = Session.Admission.latch_open(),
+		user_args = not OS.get_cmdline_user_args().is_empty(), rt_args = not Session.environment_args().is_empty()}
+	if rt != null:
+		row.aircraft = flight.get("aircraft_id")
+		row.physics = flight.get("session").stage_backend_status()
+	row.merge(_draw(rt))
+	if not _append(PATH, row):
+		push_warning("Could not write experimental RT smoke evidence to " + PATH)
+
+
+## Keep admission and the observed draw together. An Off flight has no controller or admission.
+## Read the engine independently in that case and on Home to catch a scene left behind.
+static func _draw(rt: Session) -> Dictionary:
+	var status := rt.status() if rt != null else {}
+	var result := {}
+	if rt != null:
+		result.route = rt.route
+		result.controller = rt.active()
+		result.latched = rt.latched
+		for key: String in ["admission", "state", "reason", "seam", "caster_scene", "scene_live", "scene_confirmed",
+				"owns_aircraft", "engine_owns_casters", "frames_submitted", "applied_frames", "effect_error"]:
+			if status.has(key):
+				result[key] = status[key]
+	var engine: Dictionary = status.get("engine_status", {})
+	if engine.is_empty() and RenderingServer.has_method(&"openrc_rt_get_status"):
+		engine = RenderingServer.call(&"openrc_rt_get_status")
+	result.engine = {}
+	for key: String in ["enabled", "active", "engine_scene", "engine_shadow_ownership", "tlas_instances",
+			"traced_instances", "samples", "ambient_samples", "specular_samples", "debug_flags", "engine_error"]:
+		if engine.has(key):
+			result.engine[key] = engine[key]
+	return result
+
+
+static func _append(path: String, row: Dictionary) -> bool:
+	var file := FileAccess.open(path, FileAccess.READ_WRITE if FileAccess.file_exists(path) else FileAccess.WRITE)
+	if file == null:
+		return false
+	file.seek_end()
+	file.store_line(JSON.stringify(row))
+	file.flush()
+	return file.get_error() == OK

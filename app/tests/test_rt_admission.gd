@@ -38,7 +38,7 @@ func check(label: String, ok: bool) -> void:
 
 func device(adapter := "NVIDIA GeForce RTX 3060 Ti", driver := "620.70.10") -> Dictionary:
 	return {"supports_ray_query": true, "supports_raytracing_pipeline": true, "needs_pipeline_workaround": true,
-		"adapter_name": adapter, "adapter_vendor": "NVIDIA", "adapter_type": "discrete",
+		"os": "linux", "adapter_name": adapter, "adapter_vendor": "NVIDIA", "adapter_type": "discrete",
 		"driver_name": "NVIDIA", "driver_version": driver, "vram_mib": 8192, "required_mib": 32}
 
 
@@ -54,11 +54,13 @@ func run() -> void:
 	_test_may_start()
 	_test_preference()
 	_test_state()
+	_test_scoped_facts()
 	_test_resolve()
 	_test_flight()
 	_test_settings_route()
 	_test_full_mode()
 	_test_engine_defaults()
+	_test_package_engines()
 	Admission.state_dir_override = ""
 	Admission.device_override = {}
 	Settings.test_delivered_modes = null
@@ -68,6 +70,27 @@ func run() -> void:
 	check("temporary directory removed", not DirAccess.dir_exists_absolute(dir))
 	print("RT admission: %d passed, %d failed" % [checks - failures, failures])
 	quit(1 if failures else 0)
+
+
+func _test_package_engines() -> void:
+	var package := preload("res://app_state/native_package.gd")
+	var manifest := {"engine_version": "4.8-beta2 (official)"}
+	var official := {"string": manifest.engine_version}
+	var custom := {"string": "4.8-beta (custom_build)", "hash": package.RT_PIN}
+	check("ordinary engine accepts qualified inputs", package.engine_matches(manifest, "windows", false, official))
+	check("custom engine needs an explicit pair", not package.engine_matches(manifest, "windows", true, custom))
+	manifest.rt_engine = {"godot_commit": package.RT_PIN, "variant": "openrc_rt_experimental",
+		"runtime_version": custom.string, "editor_sha256": "a".repeat(64), "template_sha256": "b".repeat(64),
+		"pair_sha256": "c".repeat(64)}
+	check("paired Windows experimental engine", package.engine_matches(manifest, "windows", true, custom))
+	check("ordinary preset refuses RT pair", not package.engine_matches(manifest, "windows", false, official))
+	check("other OS refuses RT pair", not package.engine_matches(manifest, "linux", true, custom))
+	check("official template refuses RT pair", not package.engine_matches(manifest, "windows", true, official))
+	custom.hash = "a".repeat(40)
+	check("custom revision must match", not package.engine_matches(manifest, "windows", true, custom))
+	custom.hash = package.RT_PIN
+	manifest.rt_engine.template_sha256 = manifest.rt_engine.editor_sha256
+	check("editor cannot double as template", not package.engine_matches(manifest, "windows", true, custom))
 
 
 func _test_may_start() -> void:
@@ -117,7 +140,7 @@ func _test_state() -> void:
 		and Capabilities.load_self_test(dir).passed == true)
 	var admitted := Admission.capability()
 	check("a passed self-test admits the device", admitted.admitted and admitted.reasons.is_empty())
-	check("the RTX 3060 Ti policy entry labels it tested", admitted.tested_hardware)
+	check("the extension probe cannot certify a render path", not admitted.tested_hardware)
 	var marked := Capabilities.load_self_test(dir)
 	marked["marker"] = 1
 	Capabilities.save_self_test(dir, marked)
@@ -143,6 +166,29 @@ func _test_state() -> void:
 	var other := Admission.capability()
 	check("an untested card that passed is admitted but not labelled tested", other.admitted and not other.tested_hardware)
 	Admission.device_override = device()
+
+
+func _test_scoped_facts() -> void:
+	var saved := Admission.policy()
+	var full := {"ray_tracing": "full", "ray_tracing_quality": "maximum"}
+	Admission.device_override = device()
+	Admission._policy = saved.merged({"tested": [{"match": device().adapter_name, "os": "linux",
+		"scope": Capabilities.SCOPE_ENGINE_FULL, "driver": device().driver_version}]}, true)
+	Settings.test_scene_queries = true
+	Settings.test_maximum = true
+	check("only the recorded render scope gets the label", Admission.resolve(full, "fixed_wing", true).tested_hardware
+		and not Admission.resolve(REQUEST, "fixed_wing", true).tested_hardware)
+	check("reserve tracks the actual profile", Admission.reserve_mib(Capabilities.SCOPE_ENGINE_FULL, "maximum") == 512
+		and Admission.reserve_mib(Capabilities.SCOPE_INTEGRATED_SHADOWS, "high") == 32)
+	Settings.test_maximum = false
+	check("unavailable Maximum reserves High", Admission.reserve_mib(Capabilities.SCOPE_ENGINE_FULL, "maximum") == 256)
+	Settings.test_scene_queries = false
+	var fallback := Admission.resolve(full, "fixed_wing", true)
+	check("a downgraded Full request cannot borrow the label", not fallback.tested_hardware
+		and fallback.memory == {"status": "within_budget", "vram_mib": 8192, "required_mib": 32})
+	Admission._policy = saved
+	Settings.test_maximum = null
+	Settings.test_scene_queries = null
 
 
 func _test_resolve() -> void:
@@ -174,7 +220,7 @@ func _test_resolve() -> void:
 	Admission.record_self_test(true)
 	var ready := Settings.resolve(REQUEST, flight_facts(), Settings.delivered_modes())
 	check("admitted end to end with the quality's samples", ready.reasons.is_empty()
-		and ready.effective == {"mode": "aircraft_shadows", "samples": 8} and Admission.may_start(ready) and ready.tested_hardware)
+		and ready.effective == {"mode": "aircraft_shadows", "samples": 8} and Admission.may_start(ready) and not ready.tested_hardware)
 	Admission.device_override = device("NVIDIA GeForce RTX 3060 Ti", "630.1.1")
 	var pending := Settings.resolve(REQUEST, flight_facts(), Settings.delivered_modes())
 	check("pending self-test: not effective yet, but the flight may start the controller",
@@ -284,7 +330,8 @@ func _test_full_mode() -> void:
 	if by_default.admission.may_start:
 		var applied: Dictionary = by_default.admission.profile.duplicate()
 		applied.erase("trace_whole_field") # present only when the controller offers it
-		check("lane: an admitted default start is full with its whole profile", by_default.admission.effective_mode == "full"
+		check("lane: an admitted Full profile remains Off after configure failure",
+			by_default.admission.planned_mode == "full" and by_default.admission.effective_mode == "off"
 			and applied == {"samples": 16, "ambient_samples": 4, "specular_samples": 1,
 			"world_casters": true, "trace_lights": true, "caster_scene": "engine", "vegetation_reach_m": 300.0,
 			"ambient_range_m": 5.0})
@@ -383,6 +430,20 @@ func _test_engine_defaults() -> void:
 		and not _file_has_key(shared, "ray_tracing"))
 	Settings.test_scene_queries = true
 	check("lane: the official build's Off profile gives Full here", DisplayPreferences.load_from(shared).ray_tracing == "full")
+	var private_path := dir.path_join("experimental.cfg.display")
+	var original := DisplayPreferences._private_rt_profile
+	DisplayPreferences._private_rt_profile = true
+	check("private High starts Full and can Keep Off", DisplayPreferences.load_from(private_path).ray_tracing == "full"
+		and _save_request(private_path, "off", "high"))
+	Settings.test_scene_queries = false
+	var standard := DisplayPreferences.new(private_path)
+	var edit := standard.config.duplicate(true)
+	edit.opaque_panels = not edit.opaque_panels
+	check("an unrelated Standard save preserves explicit Off", standard.save(edit) == OK
+		and _file_has_key(private_path, "ray_tracing"))
+	Settings.test_scene_queries = true
+	check("returning to High stays Off", DisplayPreferences.load_from(private_path).ray_tracing == "off")
+	DisplayPreferences._private_rt_profile = original
 	Settings.test_scene_queries = null
 	Admission.set_preference({})
 

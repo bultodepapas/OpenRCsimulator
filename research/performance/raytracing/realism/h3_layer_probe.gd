@@ -110,5 +110,5 @@ func _checks() -> Dictionary:
 		var slots := int(status.get("resident_albedos", -1))
 		var regular := 0 if mode in ["white", "withdraw"] else 1 - int(expected.layered)
 		checks[mode] = {"ok": error < 0.01 and count == expected.layered and slots == regular
-			and status.get("baked_albedo_available") == _enabled, "error": error, "array_hits": count, "slots": slots}
+			and status.get("baked_albedo_available") == _enabled, "error": error, "baked_albedo_instances": count, "slots": slots}
 	return checks
