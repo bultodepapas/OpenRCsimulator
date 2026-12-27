@@ -6,6 +6,7 @@ var scene: Scene
 
 
 func _initialize() -> void:
+	TranslationServer.set_locale("en") # Technical checks assert the English HUD text.
 	_start.call_deferred()
 
 

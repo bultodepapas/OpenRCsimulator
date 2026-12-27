@@ -17,6 +17,7 @@ func check(ok: bool, label: String) -> void:
 		printerr("FAIL ", label)
 
 func _initialize() -> void:
+	TranslationServer.set_locale("en") # Technical checks assert the English HUD text.
 	_run.call_deferred()
 
 func _run() -> void:
