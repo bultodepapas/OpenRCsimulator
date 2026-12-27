@@ -17,8 +17,13 @@ varying vec3 outward;
 void vertex() {
 	vec3 centre = MODEL_MATRIX[3].xyz;
 	float shrink = smoothstep(0.70 * card_range, card_range, distance(centre, CAMERA_POSITION_WORLD));
-	VERTEX = mix(VERTEX, (MODEL_MATRIX * vec4(CUSTOM0.xyz, 1.0)).xyz, shrink);
+	vec3 foot = (MODEL_MATRIX * vec4(CUSTOM0.xyz, 1.0)).xyz;
 	bool leaves = UV2.x < 1.5;
+	if (!leaves) {
+		// Grass keeps its own size at the foot of a large bush.
+		VERTEX = foot + (VERTEX - foot) / vec2(length(MODEL_MATRIX[0].xyz), length(MODEL_MATRIX[1].xyz)).xyx;
+	}
+	VERTEX = mix(VERTEX, foot, shrink);
 	if (leaves) {
 		VERTEX = swollen(VERTEX, centre, row_direction(MODEL_MATRIX[0].xyz), UV2.y);
 	}

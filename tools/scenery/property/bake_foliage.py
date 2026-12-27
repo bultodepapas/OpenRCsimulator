@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""SC-26c: bake the hedge textures of the club property from licensed photographs.
+"""SC-26: bake the hedge textures of the club property from licensed photographs.
 
 Writes to app/assets/scenery/property/:
   sprays.png       2048x1024 cut-out atlas: four leaf sprays, cow parsley, two ragged hedge tops, two rough-grass tufts

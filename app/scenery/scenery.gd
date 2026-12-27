@@ -66,7 +66,7 @@ const CLUB_BARK_LOD_ERROR_PX := 4.0
 # SC-26: the property's trees spread over 700 m and the outlying ones over 2 km. A MultiMesh takes one LOD from its
 # nearest corner, so they draw in cells, with the field trees' bark error. Batch -> [node, cell size (m)].
 const PROPERTY_TREES := {"near": ["PropertyTrees", 128.0], "outer": ["PropertyTreesOuter", 256.0]}
-const PROPERTY_BARK_LOD_ERROR_PX := 8.0
+const PROPERTY_BARK_LOD_ERROR_PX := {"low": 16.0, "balanced": 16.0, "high": 8.0}
 const LEAF_TINT_FLOOR := 0.5
 static var _default_layout_geometry_ready: bool = false
 static var _default_layout_geometry: PackedByteArray = PackedByteArray()
@@ -1090,7 +1090,7 @@ static func _build_vegetation(context: _SceneryBuild) -> void:
 		var trees := ImportedVegetation.build(context.property_batches[batch], false, {
 			tree_wind = bool(context.opts.get("tree_wind", true)),
 			tree_cell_size_m = PROPERTY_TREES[batch][1],
-			bark_lod_error_px = PROPERTY_BARK_LOD_ERROR_PX,
+			bark_lod_error_px = PROPERTY_BARK_LOD_ERROR_PX.get(context.quality, 8.0),
 		})
 		trees.name = PROPERTY_TREES[batch][0]
 		context.root.add_child(trees)

@@ -102,3 +102,4 @@ Close + Far + traffic + a short event already costs eight. Local water makes nin
 | SC-JET / SC-FLYBY / SC-SKY-N | Qualify [airliner and contrail](plans/ambient-airliner.md) visibility through camera motion, the [Blackbird](plans/ambient-flyby.md) reservation and pressure cue, and [night activity](plans/ambient-night-lighting.md) under normal exposure. |
 | SC-FIREFLY / SC-RAINBOW | Verify [meadow and dry-bank habitat](plans/fireflies.md), an unforced [sunlit rain opportunity](plans/solar-rainbows.md), transparent occlusion and combined frame cost in flight. |
 | SC-23 | Landscape owns any ground tint accompanying the implemented field palettes. |
+| SC-26 | The [club property](plans/club-property/README.md) is installed: boundary, entrance, lane and near farmland. Open: owner flight review, NVIDIA and Apple frame time, Forward+ and Mobile look, Windows and macOS native contacts. |

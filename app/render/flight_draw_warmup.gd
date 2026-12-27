@@ -16,9 +16,7 @@ static func settle_flight(candidate: Node, ready: Callable) -> Dictionary:
 	# the lake a few more draws to reach steady cadence before releasing control.
 	var probe := candidate.get_node_or_null("Field/Lake/Reflection") as LakeReflection if is_instance_valid(candidate) else null
 	var has_reflection := probe != null and probe.is_visible_in_tree() and probe.reflection_mask != 0
-	var steady_usec := 20000 if has_reflection else 50000
-	if has_reflection and Engine.max_fps > 0:
-		steady_usec = maxi(steady_usec, ceili(1200000.0 / Engine.max_fps))
+	var steady_usec := _reflection_frame_budget_usec(Engine.max_fps) if has_reflection else 50000
 	var max_turns := 20 if has_reflection else 10
 	var budget_usec := 450000 if has_reflection else 300000
 	var compilations := _pipeline_count()
@@ -40,6 +38,12 @@ static func settle_flight(candidate: Node, ready: Callable) -> Dictionary:
 	if is_instance_valid(sample):
 		sample.free()
 	return {draws = Engine.get_frames_drawn() - drawn, wait_usec = Time.get_ticks_usec() - started}
+
+
+## Three 15 ms draws can still be the slow part of reflection startup.
+## Allow 20% scheduling slack up to 120 FPS. Keep the uncapped 20 ms budget.
+static func _reflection_frame_budget_usec(max_fps: int) -> int:
+	return ceili(1200000.0 / mini(max_fps, 120)) if max_fps > 0 else 20000
 
 
 ## The first two running frames prime the smoke clock and then draw exhaust.

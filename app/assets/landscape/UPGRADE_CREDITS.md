@@ -206,3 +206,7 @@ The clubhouse walls use a packed 512 px tile from [White Plaster 02 by Rob Tuyte
 ## North hedge and runway verges (L6–8, L11)
 
 The north hedge combines tevy’s hazel with LandscapeLab holly and Prunus. LandscapeLab also supplied the ash and birches. The hedge-foot nettles use Poly Haven’s photographed plant. The notices include source links, modifications and licence terms. [Shrub clumps](vegetation/LICENSE_CLUB_HEDGE.txt) · [Ash and birches](vegetation/LICENSE_HEDGE_TREES.txt) · [Nettles](vegetation/LICENSE_NETTLE.txt)
+
+## Club property hedges (SC-26)
+
+The boundary hedges use leaf sprays cut from two photographs by Thomas Schauppenlehner (BOKU LandscapeLab), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). [Source, changes and licence](../scenery/property/LICENSE.txt)

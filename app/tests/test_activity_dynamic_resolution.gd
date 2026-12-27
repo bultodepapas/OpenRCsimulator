@@ -127,6 +127,11 @@ func test_covered_entry() -> void:
 
 
 func test_field_warmup(view: SubViewport, launch: Shell, camera: Camera3D) -> void:
+	var budgets := {0: 20000, 30: 40000, 60: 20000, 90: 13334, 120: 10000, 240: 10000}
+	for cap: int in budgets:
+		if AppRoot.FlightDrawWarmup._reflection_frame_budget_usec(cap) != budgets[cap]:
+			printerr("Unexpected covered reflection frame budget at ", cap, " FPS")
+			failures += 1
 	var candidate := Node3D.new()
 	candidate.process_mode = Node.PROCESS_MODE_DISABLED
 	view.add_child(candidate)

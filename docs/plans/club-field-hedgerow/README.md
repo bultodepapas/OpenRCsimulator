@@ -1,5 +1,7 @@
 # Club Field living hedge and runway verges
 
+Normal play now uses the [club property](../club-property/README.md), whose north hedge replaces the one described here. This planting still serves recorded flights and scripted launches. The runway verges and meadow remain current.
+
 Planting design for the temperate Club Field, under Landscape L6–8 and L11 and the Scenery placement contract. From the pilot station the north boundary should read as dense, low foliage with three distinctive groups of crowns. Up close, the wire, leafy face, occasional exposed stems and rough grass should read separately. The short turf at the runway is part of the composition. The planting is installed. Pilot recognition and frame-time acceptance on target hardware remain open. [Tree and forest requirements](../tree-forest-quality.md) · [Landscape ownership](../../LANDSCAPE-PLAN.md) · [Roadmap gates](../../../ROADMAP.md#execution-order-and-release-gates)
 
 ![Scaled north-up plan showing both hedge runs, the break, trees, lake, pilot and three verge treatments.](layout.png)
