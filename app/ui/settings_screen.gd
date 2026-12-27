@@ -751,7 +751,7 @@ func _build() -> void:
 	_telemetry_toggle = CheckButton.new()
 	_telemetry_toggle.name = "ShareTelemetry"
 	_telemetry_toggle.theme_type_variation = "SettingsToggle"
-	_set_localized_tooltip(_telemetry_toggle, "Performance summaries, broad hardware categories and the built-in aircraft you fly, sent only while this is on. Separate from update checks.")
+	_set_localized_tooltip(_telemetry_toggle, "Performance summaries, hardware details including selected GPU models and graphics settings and the built-in aircraft you fly, sent only while this is on. Separate from update checks.")
 	_telemetry_toggle.toggled.connect(func(enabled: bool) -> void: telemetry_choice_changed.emit(enabled))
 	_add_row(interface_page, "Share technical telemetry", _telemetry_toggle)
 	_telemetry_status = Widgets.label("", "SecondaryLabel", true)

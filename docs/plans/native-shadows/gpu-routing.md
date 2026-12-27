@@ -127,7 +127,7 @@ Resolve the base technique first, including overrides and [startup fallback](imp
 2. **Device.** Read-only discovery on the rendering adapter. Record it, the display adapter, backend, OS, driver and shader build. A support bit, marketing class, total VRAM or another machine's test grants nothing. Refuse software, emulation and known bad setups. If a missing version hides a required safety floor, keep raster.
 3. **Budget.** Check installation, headroom, transition peak, receiver coverage and time before creating structures. Return a reason such as `memory_unknown`, `scene_over_budget`, `unsupported_material` or `view_over_budget`.
 4. **Recovery.** Write a durable crash marker before any RT device creation, restart or pipeline build. For a planned restart pass a one-use nonce to the new process. Refuse activation if writing fails. A stale marker starts raster and keeps the saved request. Clear it only on clean deactivation after resource release. An old callback cannot clear a newer marker.
-5. **Functional check.** Run the [ten query fixtures](../../../app/render/ray_tracing/self_test.gd) as neutral data on the backend, plus a negative determinant, a masked hole and the [90-case control](../optional-ray-tracing.md#60-status). Cache success by adapter, backend, OS, driver, binary, shader and fixture revision. Never cache performance eligibility there.
+5. **Functional check.** Run the [ten query fixtures](../../../app/render/ray_tracing/self_test.gd) as neutral data on the backend, plus a negative determinant, a masked hole and the [90-case control](../../research/ray-tracing/VQ-RT-F2/README.md). Cache success by adapter, backend, OS, driver, binary, shader and fixture revision. Never cache performance eligibility there.
 6. **Warm and use.** At load validate one known output with readback. Then use current-frame dependencies for every draw. A skipped view or empty dispatch cannot pass H06.
 
 ### Backend checks
@@ -204,18 +204,18 @@ The [Stik landing](stik.md#publish-final-geometry) has two main legs on one defo
 
 ### Match the current realism experiment
 
-Engine evidence is comparative only. Record executable, patch hashes, `RT_REALISM`, flags, GPU and driver ([build guide](../../../tools/graphics/raytracing/README.md), [realism sequence](../ray-traced-realism.md)). VQ-RTL-H1 and lab H01 are different tests.
+Engine evidence is comparative only. Record executable, patch hashes, `RT_REALISM`, flags, GPU and driver ([build guide](../../../tools/graphics/raytracing/README.md), [realism sequence](../optional-ray-tracing.md#64-later-tiers)). VQ-RTL-H1 and lab H01 are different tests.
 
 | Engine evidence | Repeat in the lab | Must be rejected |
 | --- | --- | --- |
-| [VQ-RTL-E2a](../ray-traced-realism.md#2a-preserve-behaviour-during-the-port) compared six transitions and eleven ordered operations. | H02/H08: compare the caster inventory with [engine marks](../../../app/render/ray_tracing/engine_scene.gd) and sampled IDs separately. | A corrupt shared input that makes both observers agree. |
-| [VQ-RTL-H0–H3](../ray-traced-realism.md#2b-make-a-hit-addressable): instance order, overrides, slots, mirrored normals, UVs, textures. Coat and textured roughness are open. | H04/H05: reuse primitive zero in two geometries, both miss sentinels, texture swap, and the [V1e control](../../research/ray-tracing/VQ-RTL-V1e/README.md). | A valid distance with the wrong generation. |
+| [VQ-RTL-E2a](../../research/ray-tracing/VQ-RTL-E2a/README.md) compared six transitions and eleven ordered operations. | H02/H08: compare the caster inventory with [engine marks](../../../app/render/ray_tracing/engine_scene.gd) and sampled IDs separately. | A corrupt shared input that makes both observers agree. |
+| [VQ-RTL-H0–H3](../optional-ray-tracing.md#phase-d--wing-light-and-materials): instance order, overrides, slots, mirrored normals, UVs, textures. Coat and roughness trials still need in-flight coverage. | H04/H05: reuse primitive zero in two geometries, both miss sentinels, texture swap, and the [V1e control](../../research/ray-tracing/VQ-RTL-V1e/README.md). | A valid distance with the wrong generation. |
 | [VQ-RTL-L1](../../research/ray-tracing/VQ-RTL-L1/README.md): an off-camera blocker cut a reflected red face from 0.15996 to 0.08547. The packed-color control missed it. | Q11: keep the unchanged 17×17 crop as a negative control. Read raw direct RGB at the second hit. | Applying the pilot's shadow to the reflection. |
-| [VQ-RTL-L4 and M3](../ray-traced-realism.md#3c-make-the-lake-a-separate-receiver): displaced water, off-screen aircraft. | Planar, probe and traced views at one wave phase, terms kept apart. | A reflection hit used as blocker coverage. |
-| [VQ-RTL-S1](../ray-traced-realism.md#4b-resolve-moving-shadows-without-history): a 50 mm strip on a plane. [VQ-RTL-N1](../ray-traced-realism.md#9-phase-5-bounce-light-foliage-and-night): disc radius and housing stop. | The 30 m/s strip at 2/4/8 ticks, then a moving wing and flexing gear. The [runway lights](lighting.md#club-runway-lights) separately. | A cadence claim from runs with readback stalls. |
-| [VQ-RTL-V2](../ray-traced-realism.md#0b-establish-where-time-goes): three pairs of 3,660 draws, both arms with RT. | 0.2: positive, ordered timestamps and unique draws. | A saving from a near-zero median. |
+| [VQ-RTL-L4 and M3](../optional-ray-tracing.md#phase-e--extend-coverage): displaced water, off-screen aircraft. | Planar, probe and traced views at one wave phase, terms kept apart. | A reflection hit used as blocker coverage. |
+| [VQ-RTL-S1](../../research/ray-tracing/VQ-RTL-S1/README.md): a 50 mm strip on a plane. [VQ-RTL-N1](../../research/ray-tracing/VQ-RTL-N1/README.md): disc radius and housing stop. | The 30 m/s strip at 2/4/8 ticks, then a moving wing and flexing gear. The [runway lights](lighting.md#club-runway-lights) separately. | A cadence claim from runs with readback stalls. |
+| [VQ-RTL-V2](../../research/ray-tracing/VQ-RTL-V2/README.md): three pairs of 3,660 draws, both arms with RT. | 0.2: positive, ordered timestamps and unique draws. | A saving from a near-zero median. |
 
-The [A4 and V1 field check](../ray-traced-realism.md#2b-make-a-hit-addressable) kept lit spans for 446 of 560 instances. Classify the missing ones before calling a match complete.
+The [A4 and V1 field check](../../research/ray-tracing/VQ-RTL-A4/README.md) kept lit spans for 446 of 560 instances. Classify the missing ones before calling a match complete.
 
 Use independent directions and no history for direct shadows. Repeat at 30 m/s across a static runway, stop and reverse. Track the vacated footprint, fast surfaces and camera motion. At night inspect sun, local, ambient and specular work separately. A magnifier starts with full raster in its own view.
 

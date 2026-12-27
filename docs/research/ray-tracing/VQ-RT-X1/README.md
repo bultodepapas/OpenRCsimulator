@@ -134,7 +134,7 @@ Lane rebuilt with [patch 0015](../../../../tools/graphics/raytracing/README.md#p
 
 - Known-answer fixture 90 of 90; feature-off capture byte-identical to the official engine; the foliage probe passes its 39 checks with the Linux readings (coverage 0.5 gives 0.504 of the opaque shadow, 0.25 gives 0.258); the seven earlier probes pass.
 - Flight cost at 1920×1080 with nothing marked as foliage is unchanged: everything traced +0.186 ms over 1.370 ms, against +0.177 ms before the patch.
-- Night and blue-hour captures with the carried lamps traced by role are in the [plan's N2 row](../../../plans/optional-ray-tracing.md#60-status).
+- Night and blue-hour captures with the carried lamps traced by role are in the [N2 comparison](../VQ-RT-N1/windows-rtx3090-lamps-by-role-2026-12-12.jpg).
 
 ## Not done
 

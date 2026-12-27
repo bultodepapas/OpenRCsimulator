@@ -110,7 +110,7 @@ class RollFlight extends Impaired:
 			_packets.append([_view.size(), row])
 		return super._receive(row, now, room_usec)
 
-	func _finish_check() -> void:
+	func _save_motion() -> bool:
 		# Compare the previous interpolation on the exact same frames,
 		# outside the measured flight. The local flight never sees this model.
 		var previous := Replica.new(_display_delay)
@@ -119,8 +119,9 @@ class RollFlight extends Impaired:
 		previous.free()
 		if not ok:
 			_fail("Incomplete comparison replay")
-			return
-		super._finish_check()
+			return false
+		_packets.clear()
+		return super._save_motion()
 
 	func _compare(previous: Replica) -> bool:
 		var index := 0
@@ -161,12 +162,12 @@ class DiveFlight extends Impaired:
 		if not super._receive(row, now, room_usec):
 			return false
 		if row.status == "crashed":
-			if _impact_received >= 0 or row.epoch != 2 or not row.baseline or row.tick < 240:
+			if _impact_received >= 0 or row.epoch != _first_active_epoch or not row.baseline or row.tick < 240:
 				return false
 			_remote_ticks = row.tick
 			_impact_received = now
 		elif row.status == "held" and _impact_received >= 0:
-			if row.epoch != 3 or row.tick != 0 or now - _impact_received < 500_000:
+			if row.epoch != _first_active_epoch + 1 or row.tick != 0 or now - _impact_received < 500_000:
 				return false
 			_reset_seen = true
 		return true
@@ -174,8 +175,20 @@ class DiveFlight extends Impaired:
 	func _peer_removed() -> bool:
 		return _pilot == 1 and _reset_seen and _reset_sent
 
+	func _solo_terminal(solo: Flight) -> bool:
+		# The gear and hull guards can detect impact on the next input
+		# poll, before the simulator accepts another tick.
+		var tick: int = solo.sim.tick
+		if solo.crash.is_empty():
+			solo._physics_process(solo.sim.dt())
+		return not solo.crash.is_empty() and solo.sim.paused and solo.sim.tick == tick
+
+	func _prepare_pass() -> void:
+		super._prepare_pass()
+		_impact_received = -1
+
 	func _advance(now: int, confirmed_hold_tick: int) -> void:
-		if _started_at < 0:
+		if _reset_epoch or _started_at < 0:
 			super._advance(now, confirmed_hold_tick)
 			return
 		if _held_at < 0:
@@ -194,6 +207,9 @@ class DiveFlight extends Impaired:
 			_fail("Crash state advanced before a local restart")
 			return
 		if _impact_received < 0 or now - _held_at < 1_500_000 or now - _impact_received < 900_000:
+			return
+		if _pass < _passes:
+			_restart_sequence()
 			return
 		if not _reset_sent:
 			if _pilot == 2 and not _reset_seen:
@@ -276,7 +292,7 @@ func _launch() -> void:
 		"taxi": pilot = TaxiFlight.new()
 		"landing": pilot = LandingFlight.new()
 		"crossing": pilot = CrossingFlight.new()
-		"roll", "receipt-loss": pilot = RollFlight.new()
+		"roll", "receipt-loss", "request-loss", "baseline-loss", "admission-loss": pilot = RollFlight.new()
 		"dive": pilot = DiveFlight.new()
 		"impaired", "asymmetric", "duplicates", "burst", "outage": pilot = Impaired.new()
 		_: pilot = Room.new()

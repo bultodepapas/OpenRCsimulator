@@ -1,6 +1,6 @@
 # VQ-RTL-S1 · A shadow with a clear centre ray
 
-13 December 2026 · [Plan](../../../plans/ray-traced-realism.md) · [Reproduction](../../../../research/performance/raytracing/realism/README.md#solar-disc) · [Measurements](disc.json)
+13 December 2026 · [Plan](../../../plans/optional-ray-tracing.md#64-later-tiers) · [Reproduction](../../../../research/performance/raytracing/realism/README.md#solar-disc) · [Measurements](disc.json)
 
 Windows RTX 3090, 621.40, Vulkan Forward+ at 1920×1080 and 4× MSAA, 0018 plus the research chain through S1. The shader outputs directional attenuation. The measurement converts display RGB8 back to linear over the central 8×200 pixels. Quantization and the finite region limit accuracy.
 

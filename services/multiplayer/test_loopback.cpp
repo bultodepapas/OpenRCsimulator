@@ -54,11 +54,10 @@ void refusal(const std::string &dir, const std::string &wrong, const std::string
         check(!relay.connected(0), "admitted unapproved pilot");
         return relay.closed(0) && relay.connected(1) && valid.connected(0);
     });
-    relay.retire(0);
     QuicTransport duplicate(false, relay.port(), dir, mutual);
     until("duplicate pin check", relay, duplicate, valid, [&] {
-        check(!relay.connected(0) && relay.connected(1), "concurrent use of one invite");
-        return relay.closed(0);
+        check(!relay.connected(2) && relay.connected(1), "concurrent use of one invite");
+        return relay.closed(2);
     });
 }
 
@@ -153,6 +152,23 @@ void mutual_echo(const std::string &dir) {
         }
         return seen[0] && seen[1];
     });
+    // Fill both remaining seats before retiring the first one. That way
+    // the replacement must acquire that exact slot once QUIC drains.
+    QuicTransport c(false, relay.port(), dir + "/pilot3", mutual), d(false, relay.port(), dir + "/pilot4", mutual);
+    until("full room", relay, c, d, [&] {
+        return relay.connected(2) && relay.connected(3) && c.connected(0) && d.connected(0);
+    });
+    const std::uint8_t third = 3, fourth = 4;
+    check(c.send(0, &third, 1, false) && d.send(0, &fourth, 1, false), "additional pilot streams");
+    seen.fill(false);
+    until("additional streams", relay, c, d, [&] {
+        for (std::size_t i = 0; i < seen.size(); ++i) {
+            if (!relay.receive(i + 2, buf.data(), buf.size(), n, datagram)) continue;
+            check(!datagram && n == 1 && buf[0] == i + 3, "additional pilot isolation");
+            seen[i] = true;
+        }
+        return seen[0] && seen[1];
+    });
     a.close(0);
     until("mutual close", relay, a, b, [&] { return relay.closed(0); });
     relay.retire(0);
@@ -218,7 +234,8 @@ int main(int argc, char **argv) try {
     QuicTransport extra(false, relay.port(), argv[1]);
     check(relay.send(1, controls.data(), 64, true), "surviving peer");
     until("survivor datagram", relay, extra, b, [&] { return b.receive(0, buffer.data(), buffer.size(), size, datagram); });
-    check(datagram && size == 64 && !extra.connected(0) && relay.closed(0), "retired slot reused");
+    until("new slot", relay, extra, b, [&] { return extra.connected(0) && relay.connected(2); });
+    check(datagram && size == 64 && relay.closed(0), "unretired slot reused");
     relay.close(1);
     until("relay close", relay, extra, b, [&] { return b.closed(0); });
 

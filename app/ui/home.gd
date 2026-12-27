@@ -465,10 +465,10 @@ func _init(online_available := false) -> void:
 	aircraft_count_label = _label("", "SecondaryLabel", false)
 	aircraft_count_label.name = "AircraftCount"
 	heading.add_child(aircraft_count_label)
-	previous_button = _arrow_button("PreviousAircraft", "left")
+	previous_button = Widgets.arrow_button("PreviousAircraft", "left")
 	previous_button.pressed.connect(_step_vehicle.bind(-1))
 	heading.add_child(previous_button)
-	next_button = _arrow_button("NextAircraft", "right")
+	next_button = Widgets.arrow_button("NextAircraft", "right")
 	next_button.pressed.connect(_step_vehicle.bind(1))
 	heading.add_child(next_button)
 	flight_page.add_child(heading)
@@ -924,7 +924,7 @@ func _init(online_available := false) -> void:
 	utility_row.add_theme_constant_override("v_separation", 4)
 	_left_layout.add_child(utility_row)
 	if online_available:
-		online_button = _button("Online", "QuietButton")
+		online_button = _button("Multiplayer (Experimental)", "QuietButton")
 		online_button.name = "Online"
 		online_button.custom_minimum_size = Vector2(86, 34)
 		online_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1433,8 +1433,14 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_apply_responsive_layout)
 	_update_texts()
 	# Keyboard focus starts on Fly and remains usable when the selected aircraft is preview-only.
-	(review_conditions_button if review_conditions_button.visible else fly_button if not fly_button.disabled else next_button).grab_focus.call_deferred()
+	_focus_initial_action.call_deferred()
 	set_process(true)
+
+
+func _focus_initial_action() -> void:
+	# A launch can already have detached this Home before deferred focus runs.
+	if is_inside_tree():
+		(review_conditions_button if review_conditions_button.visible else fly_button if not fly_button.disabled else next_button).grab_focus()
 
 
 func enable_inspection(pointer: Callable, reset: Callable) -> void:
@@ -3290,18 +3296,6 @@ func _row_actions() -> Array[Button]:
 		if button != null and button.visible:
 			out.append(button)
 	return out
-
-
-## A small square button with a drawn arrow (the default font has no arrow glyphs, see ui/key_cap.gd).
-static func _arrow_button(button_name: String, direction: String) -> Button:
-	var b := _button("", "")
-	b.name = button_name
-	b.custom_minimum_size = Vector2(44, 36)
-	var arrow: Control = KeyCap.Arrow.new()
-	arrow.direction = direction
-	arrow.set_anchors_preset(Control.PRESET_FULL_RECT)
-	b.add_child(arrow)
-	return b
 
 
 static func _gap(height: int) -> Control:

@@ -20,6 +20,8 @@ Choose one download and `SHA256SUMS` from the same [release](../README.md#downlo
 | macOS Apple Silicon / Intel | [Copy the whole game folder to Applications](#install-on-macos), then open the app |
 | Linux x86_64 | Run `chmod +x openrc-simulator.x86_64`, then `./openrc-simulator.x86_64`; requires OpenGL 3.3 graphics |
 
+**Multiplayer (Experimental)** appears on Home in builds that include the optional client on Windows x86-64, Linux x86-64 and Apple Silicon. Follow [the guide for two to four pilots](../services/multiplayer/PLAY.md) to host on Linux or join with your own invitation. Ordinary flights work offline.
+
 ### Windows Setup or portable ZIP
 
 If the release includes both, choose **one**. Both run the same game. Setup is unsigned. A matching checksum checks the download against the published record and does not authenticate the publisher. If Windows blocks it or reports malware, stop and report the filename and warning. Keep your security protections enabled.
@@ -35,7 +37,7 @@ Both editions use `%APPDATA%\Godot\app_userdata\OpenRC Simulator\` on the same W
 **ZIP → 📁 OpenRC Simulator → Applications → OpenRC Simulator.app**
 
 1. Download the Mac Universal ZIP and check it as described above. If Safari automatically expands it, turn off automatic opening of safe downloads in Safari settings and download the ZIP again for verification.
-2. Double-click the verified ZIP in Finder. Keep the app, `legal/` and `OpenRC Simulator.app.openrc-reference-receipt` together when supplied. The receipt lets you record and replay flights. If Finder extracted loose files, put them in one folder named **OpenRC Simulator**.
+2. Double-click the verified ZIP in Finder. Keep the app, `experimental-club/`, `legal/` and `OpenRC Simulator.app.openrc-reference-receipt` together when supplied. The receipt lets you record and replay flights. If Finder extracted loose files, put them in one folder named **OpenRC Simulator**.
 3. Drag that folder to **Applications**. If you lack write access, use an Applications folder inside your home folder. Open the installed folder and double-click **OpenRC Simulator.app**.
    Prefer the keyboard? In Finder, use **⌥⌘L** for Downloads, select the whole extracted folder, press **⌘C**, then **⇧⌘A** for Applications and **⌘V** to paste. See [Apple’s Finder shortcuts](https://support.apple.com/en-us/102650).
 4. To update, quit the game, move the old folder aside and copy the new one. Keep the previous version until you have checked your radio settings. To undo the update, quit and put the old folder back.
@@ -61,7 +63,9 @@ Other activities have their own controls: [helicopter](HELICOPTER.md#historical-
 
 ### Toy fireworks
 
-On **Home → Flight**, select an airplane, the X-Cell helicopter or the RC blimp and press **Add fireworks**. One press fits two bombs and four rockets. Pick either type on its own to change the load. The checkmark and the vehicle preview update immediately. Home remembers each vehicle’s load separately. **Remove** takes off the toys and their mounts.
+On **Home → Flight**, select an airplane, the X-Cell helicopter or the RC blimp and press **Add fireworks**. One press fits two bombs and four rockets. Pick either type on its own to change the load.
+
+Use the arrows beside **Paint** to change the finish of the whole set. The close-up and vehicle preview update together. Home remembers the load and paint separately for each vehicle. **Remove** takes off the toys and their mounts and keeps the paint for next time.
 
 Airplanes carry the toys under the wings, alongside optional [smoke](SMOKE.md#add-smoke-on-home-sm-27) and [toy parachutes](TOY-PARACHUTES.md). The helicopter carries them above the skids and the blimp carries them beside the gondola. Changing blimp paint during a flight preserves the remaining load.
 
@@ -276,7 +280,7 @@ The [overlay guide](plans/flight-overlays.md#presets-and-settings) covers every 
 
 While Home is open, exported builds check GitHub once a day, sending the app version and operating system name. A newer release shows a card that opens the download page; you replace the app folder yourself and your settings remain. Turn checks off or choose stable or preview releases in **Settings → Interface**.
 
-Eligible releases may ask to share technical telemetry: performance summaries, broad hardware categories and use of built-in vehicles. Nothing is sent unless you accept, and **Share technical telemetry** changes the choice later. It never includes your flight history, control inputs or files. [Player controls](plans/telemetry/consent.md) · [Data and retention](plans/telemetry/data-contract.md)
+Eligible releases may ask to share technical telemetry: performance summaries, hardware details including selected GPU models and graphics settings and use of built-in vehicles. Nothing is sent unless you accept, and **Share technical telemetry** changes the choice later. It never includes your flight history, control inputs or files. [Player controls](plans/telemetry/consent.md) · [Data and retention](plans/telemetry/data-contract.md)
 
 Settings live in `settings.cfg` and `display.cfg` under `%APPDATA%\Godot\app_userdata\OpenRC Simulator\` on Windows, `~/Library/Application Support/Godot/app_userdata/OpenRC Simulator/` on macOS and `~/.local/share/godot/app_userdata/OpenRC Simulator/` on Linux. If a file is damaged, see [settings recovery](TOOLS.md#preference-file-recovery).
 

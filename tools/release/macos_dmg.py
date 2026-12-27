@@ -11,6 +11,7 @@ import tempfile
 
 from tools.release import legal_notices, manifest, macos_package_smoke as smoke
 from tools.release.macos_package_smoke import require
+from tools.release.macos_reference_receipt import CLUB
 
 FOLDER = "OpenRC Simulator"
 VOLUME = "OpenRC Simulator Install"
@@ -49,6 +50,8 @@ def check_mount(mount, expected, guide):
     require(inventory(mount / FOLDER) == expected, "mounted files or executable permissions changed")
     app = mount / FOLDER / "OpenRC Simulator.app"
     subprocess.run(["codesign", "--verify", "--deep", "--strict", app], check=True)
+    if (mount / FOLDER / CLUB).exists():
+        smoke.verify_club_signatures(mount / FOLDER)
     # Record local assessment separately. An ad-hoc candidate normally fails Gatekeeper.
     assessment = subprocess.run(["spctl", "--assess", "--type", "execute", "--verbose=4", app],
                                 capture_output=True, text=True)

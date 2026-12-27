@@ -74,6 +74,14 @@ Version needs section '.gnu.version_r' contains 1 entry:
         with self.assertRaisesRegex(elf_audit.AuditError, "incomplete or ambiguous"):
             elf_audit._dynamic("  0x06fffffe (VERNEED) 0x1234\n")
 
+    def test_quiche_stack_zero_alignment(self) -> None:
+        line = "  GNU_STACK 0x000000 0x0000000000000000 0x0000000000000000 0x000000 0x000000 RW  0"
+        self.assertEqual(elf_audit._stack(line),
+                         {"present": True, "permissions": "RW", "executable": False})
+        for invalid in (line[:-1] + "10", line.replace("RW", "RX"), line.replace("0x000000 ", "0 ")):
+            with self.assertRaises(elf_audit.AuditError):
+                elf_audit._stack(invalid)
+
     def test_stack_and_multiline_properties(self) -> None:
         self.assertEqual(elf_audit._stack("no program headers"),
                          {"present": False, "permissions": None, "executable": None})

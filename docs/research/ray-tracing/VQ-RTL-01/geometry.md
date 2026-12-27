@@ -1,6 +1,6 @@
 # VQ-RTL-01 · Native scene and hit shading
 
-13 December 2026 · [Realism plan](../../../plans/ray-traced-realism.md) · [Ordered engine patches](../../../../tools/graphics/raytracing/README.md)
+13 December 2026 · [Realism plan](../../../plans/optional-ray-tracing.md#64-later-tiers) · [Ordered engine patches](../../../../tools/graphics/raytracing/README.md)
 
 Source review of OpenRC `07cbecdc7e269ed7c1dcccd781448ae8af24b5a6` and its patches against Godot `cafc17a192acf67903910a68aeb3c076c0907a4b`. Line numbers refer to files at that revision, including the patch files themselves. The checks below are proposed. No new engine build, device run or timing is claimed.
 

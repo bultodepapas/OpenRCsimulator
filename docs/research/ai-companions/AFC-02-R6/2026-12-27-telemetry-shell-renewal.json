@@ -1,0 +1,57 @@
+{
+  "date": "2026-12-27",
+  "scope": "TELEM-29 and AFC-02-R6. Linux x86-64 headless with OPENRC_CLUB_PITS_SEED=1 and OPENRC_TELEMETRY_DISABLE=1.",
+  "engine": "4.8.beta2.official.cafc17a19",
+  "engine_sha256": "34d0599a1f17acc76583610969878065d1b1701615af77271e32201351b9c564",
+  "source_base": "63c71775e5cbf553782961d7af6903172ef8ccd3 plus working changes",
+  "previous_pair": "5be55f1fe4e75b8af21723ac78a33960081f3d4a",
+  "method": "Compare two isolated copies of the same source tree, varying only AppRoot, Main and the two manifest references. Preserve all fourteen other pins and the current solver. The earlier pair is from previous_pair and the candidate includes concurrent glider and firework edits.",
+  "review": "AppRoot adds glider activity and controller guards, firework skin selection, and read-only graphics observations after consent. Main passes the selected skin to toy firework setup. No companion steering, roster admission or solver logic changed.",
+  "sha256": {
+    "app/app_root.gd": {
+      "previous": "1aa8d0887c278e5cb22e13501a714bf03b1ae9d6b41890e67c4e0f1e40135d72",
+      "renewed": "e3523c155426f9915d2ae09723d171310463268129bef2913a16a047b0f9e6ac"
+    },
+    "app/main.gd": {
+      "previous": "3f876f5b1086b849705a19799f31a9ed6520cf5209e7bd7beb0d1be1d9b210ce",
+      "renewed": "4695843cdea8d2c02e840c587d404a1b29acb8b3dab45f93b090330b0442cc4b"
+    },
+    "app/data/ai/companions/behavior-manifest.json": {
+      "previous": "dc5a897e1349dd537b146dddc598d416b806d295a26be7ca7318a10bb58fcf1d",
+      "renewed": "f45e93e7eb1f0f8980500d8b0a2ba7a462426905af94b5614fbde4de711b50bc"
+    },
+    "app/data/ai/companions/aircraft/jensen-das-ugly-stik-60.json": {
+      "previous": "1a1875e37e515bd6ad554ae35571f5d3a103eaf03d8c5aec607ddfc0bf0a6141",
+      "renewed": "9d4d13d3aeb6a5328ebe685dce540023a1580dc4652484d0064f2421312d427b"
+    }
+  },
+  "companion_solver_qualification_sha256": "d71d6312cae75af42950537c9a6533532d170dce87101e2a32854891b5831673",
+  "checks_on_each": {
+    "behavior_manifest": 39,
+    "profiles": 95,
+    "strict_restore": 36,
+    "strict_shell": "passed",
+    "failures": 0
+  },
+  "strict_method": "Checked editor scripts app/tests/test_companions_{behavior_manifest,profiles,restore,shell}.gd. Run restore and shell from temporary copies with accept_current_solver_for_tests() removed.",
+  "negative_controls": "The old pins refused the changed pair. Separate appended comments in Main and AppRoot restored refusal after renewal. Each passed 8 checks with OPENRC_BEHAVIOR_EXPECT_REFUSAL=1.",
+  "limits": "These checks cover admission, saved rosters, restart and restore. They do not qualify a packaged release, pilot handling or online flight.",
+  "additional_inputs_sha256": {
+    "app/scenery/club_pits.gd": "9e14c546403007ad701c31766c11973d6d53b4f5319bf8eeef0a2c3210fcefa3",
+    "app/ui/home.gd": "9cbf50421e3a39ba2909416be6dbee907d5eec417c72325d45e57abc152cce2b",
+    "app/native/kernel/libopenrc_native_kernel.so": "ffd258b9f1611d2f9b3433c6667d026f362f8653f60e7bbdc9b9b7088beb04ce"
+  },
+  "production": {
+    "host": "Uranio CT603",
+    "command": "research/ai-companions/production_probe.gd -- --out=<new-file>",
+    "probe_sha256": "18132874839a83564d3e656990c9137de4e02be5acb78ebe176ecf8f816c60cc",
+    "report_sha256_each": "08b844653297e4de487d52a3bb0f10dce3f366c48a77d5510e45700297ac329a",
+    "byte_identical": true,
+    "ticks": 28800,
+    "count": 3,
+    "min_clearance_m": 34.5761184267104,
+    "collision_world_identity": "5d77ebf21f1813dff10fdcc84da60929ffaa6ef83e08c07c0c19e57cbb545902",
+    "scope": "The direct session constructs the production manager with player input disabled. It does not run AppRoot or Main.",
+    "comparison": "Previous and renewed pair, both repeated on Uranio CT603."
+  }
+}

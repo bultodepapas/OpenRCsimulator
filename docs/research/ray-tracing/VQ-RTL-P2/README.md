@@ -1,6 +1,6 @@
 # VQ-RTL-V1c / P2 · Frozen radiance
 
-13 December 2026 · [Plan](../../../plans/ray-traced-realism.md) · [Reproduce](../../../../research/performance/raytracing/realism/README.md#frozen-radiance) · [Cycles](cycles.json) · [Windows](film.json)
+13 December 2026 · [Plan](../../../plans/optional-ray-tracing.md#64-later-tiers) · [Reproduce](../../../../research/performance/raytracing/realism/README.md#frozen-radiance) · [Cycles](cycles.json) · [Windows](film.json)
 
 The camera at 4 m looks straight down on ten 0.64 m cards, with a horizontal span of 6.4 m and a uniform unit sky. A porch shades the 18% grey and white cards. Three coloured diffuse cards follow, then a mirror under a 40 mm strip, three white single-scatter GGX conductors at roughness 0.10, 0.25 and 0.40, and an unlit stripe emitting (2, 0.5, 0.125). All blockers absorb light and are invisible to primary rays. No fog, solar light or display transform. Units are metres and linear Rec.709.
 

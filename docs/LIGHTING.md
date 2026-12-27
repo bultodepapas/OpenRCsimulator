@@ -318,5 +318,5 @@ The shader functions are in [steady_glow.gdshaderinc](../app/render/world/steady
 | Shadows | [Game shadows](plans/shadows.md) · [C++ lab](plans/native-shadows/README.md) |
 | Clouds and storms | [Sky, clouds and storms](plans/sky-clouds-weather.md) |
 | Balloons, airliners and meteors at night | [Light in the night sky](plans/ambient-night-lighting.md) |
-| Ray-traced light | [Execution](plans/ray-tracing-execution.md) · [Modes](plans/optional-ray-tracing.md) · [Realism trials](plans/ray-traced-realism.md) |
+| Ray-traced light | [Player modes, lighting contributions and experiments](plans/optional-ray-tracing.md) |
 | Known traps | [Models and rendering learnings](learnings/models-and-rendering.md) |

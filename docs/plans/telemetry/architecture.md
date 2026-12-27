@@ -36,7 +36,7 @@ The first gate owns collection, queue creation and transmission. A hidden SDK, c
 | app/render/auto_graphics_policy.gd, auto_calibration.gd, auto_graphics_report.gd, gpu_capability.gd, scene_detail.gd; app/app_state/renderer_preference.gd | Main (reviewed through 35787fb5) has independent graphics recommendations, local calibration and renderer-mode ownership; auto_graphics_policy.gd is the single owner of automatic renderer/scene-detail thresholds and decisions | Their hardware probes and shared timing lease continue independently of product telemetry consent. Read an already decided effective state; never re-derive automatic decisions or upload their raw dictionaries, adapter-keyed calibration file, diagnostics or logs. |
 | tools/analytics/ | Existing website/GitHub traffic reporting, separate audience | Does not collect runtime game behavior; do not merge identities or denominators |
 
-The original baseline had no universal whole-graphics presets. Current main has renderer modes Automatic/Standard/High and separate scene-detail levels (including an Extreme level that Automatic can choose), but they are not whole-settings presets. The v1 wire context records renderer/driver, coarse resolution, vsync/cap and current_default/custom only. It does not capture those detailed settings; custom can represent materially different configurations. Do not claim comparable graphics configurations or explain individual graphics-setting effects from this context alone.
+The original baseline had no universal whole-graphics presets. Current main has renderer modes Automatic/Standard/High and separate scene-detail levels (including an Extreme level that Automatic can choose), but they are not whole-settings presets. The v1–3 wire context records renderer/driver, coarse resolution, vsync/cap and current_default/custom only. Schema 4 adds [selected hardware and workload categories](data-contract.md#hardware-detail-in-schema-4). Earlier schemas omit those settings, and custom can represent materially different configurations. Do not claim comparable graphics configurations or explain individual graphics-setting effects from this context alone.
 
 ## Implemented modules
 
@@ -44,7 +44,7 @@ Client modules live in [app/telemetry/](../../../app/telemetry/); the receiver i
 
 | Module | Responsibility |
 | --- | --- |
-| telemetry_contract.gd | Closed v3 wire builders and a local check mirroring the schema plus semantic rules; a batch that fails it is dropped locally, never sent. Parity with the generated schema is tested |
+| telemetry_contract.gd | Closed v4 wire builders and a local check mirroring the schema plus semantic rules; a batch that fails it is dropped locally, never sent. Parity with the generated schema is tested |
 | telemetry_policy.gd | Pure admission decision (on / ask / off / unavailable) and the interactive-route predicate; mistyped facts fail closed |
 | telemetry_release.gd | Whether this build may offer telemetry: exact clean release tag, release template, engine 4.8 and a packed endpoint/operator/contact; or a debug-only loopback qualification receiver |
 | telemetry_consent_store.gd | `user://telemetry_consent.cfg`: choice and notice only; strict fail-closed load; temporary file, read-back, replace; no backup |

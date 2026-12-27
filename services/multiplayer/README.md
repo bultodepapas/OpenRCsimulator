@@ -1,4 +1,6 @@
-# MP-PUB-00b/02 · QUIC flight trials
+# MP-PUB-00b/02/03 · QUIC flight trials
+
+For a built copy, start with [Play Club with friends](PLAY.md). Choose **Multiplayer (Experimental)** on Home in the [desktop releases](#experimental-desktop-packages). The [standalone preview](#prepare-a-standalone-club-preview) opens the Club lobby directly.
 
 Run [the transport check](test_echo.sh) from the repository root. It needs Bash, Python 3.11+, curl, tar, realpath and a C++17 compiler. On Linux x86_64 use GNU coreutils, g++ and the OpenSSL 3 CLI. On Apple Silicon use the Apple command line tools, shasum and the system LibreSSL CLI. The first form downloads a [Homebrew binary package](https://formulae.brew.sh/formula/cloudflare-quiche) of about 117 MiB on Linux or 50 MiB on macOS. For an offline run, pass a local copy of the corresponding archive.
 
@@ -64,17 +66,70 @@ services/multiplayer/test_echo.sh --source tmp/club-quic --pack tmp/club-field/f
 Use only locally built, trusted exports. Both forms contain executable game code. The test runs two release-template processes on loopback and supplies a different invitation to each. It drives the real lobby, checks a held start, staggers keyboard resumes, checks visible model movement, restarts, leaves, continues offline and returns to the lobby. The monitor is headless and simulates keyboard focus. The visible launcher keeps the normal focus and device checks.
 
 - For two windows on a display host, use `--fly` in place of `--room`. Join the first pilot before the second window opens. Losing focus pauses the local model.
-- For separate machines, start the [private relay](#invite-two-pilots-on-one-lan) and use `--online` or `--join /private/pilot1` on each host with its own invitation. Use the lobby to choose the start and controls. For an automated pair, substitute `--pilot-check /private/pilot1 1` and `--pilot-check /private/pilot2 2` in admission order. Leave off the source editor’s extra start flags.
+- For separate machines, start the [private relay](#invite-up-to-four-pilots-on-one-lan) and use `--online` or `--join /private/pilot1` on each host with its own invitation. Use the lobby to choose the start and controls. For an automated pair, substitute `--pilot-check /private/pilot1 1` and `--pilot-check /private/pilot2 2` in admission order. Leave off the source editor’s extra start flags.
 - The runner removes the temporary runtime on exit. The isolated source copy and field pack remain at the destination. The Linux test checks the executable, pinned template, descriptor and library before launch. The native loader checks the embedded manifest. Each pilot records the first pass, leaves the field and checks every row in a native replay tied to the executable hash. These checks establish local consistency. They cannot authenticate a downloaded binary.
 - The Mac PCK lacks a verified bundle identity. Use the [source check](#fly-two-local-processes) for Mac replays and independent offline stick comparisons on either platform.
 
+## Experimental desktop packages
+
+The [desktop exporter](../../app/export.sh) builds the locked QUIC adapter and runs the protocol and native worker checks. It stages the optional files beside the existing Linux executable. After installing the [build prerequisites](#build-with-private-trust), a developer with the matching native kernel and godot-cpp checkout can stage the same files in a fresh directory.
+
+```sh
+services/multiplayer/test_echo.sh --source tmp/club-quic --release-linux /path/to/linux/experimental-club
+```
+
+The [Home integration](../../app/networking/club_package.gd) reads only file presence on startup. A missing descriptor, extension or QUIC library hides the action. Choosing the action verifies the descriptor and both libraries against the hashes in the game pack before loading the native client. Only **Join field** connects. The installed game keeps its temporary invitation copy in the player's data directory. Closing the game and removing the optional folder disables the experiment.
+
+The Linux release checks start the real headless executable with an isolated profile before and after staging. They require a usable offline Home without loading the extension at startup, then open the installed lobby and return to Home. The host launcher and player instructions are under `experimental-club/`. The experiment supports private invitations only. The Windows ZIP and installer and the universal Mac ZIP include the client. Mac multiplayer requires Apple Silicon. Only Linux hosts rooms.
+
+Build the clients on the same clean commit as the exporter. On Windows x86-64, after the pinned NK-4 MinGW build, use [build_windows.py](build_windows.py) with Rust 1.100.1 MSVC x64, Visual Studio C++ tools, libclang, NASM, Perl, the pinned CMake wheel and Git for Windows. On Apple Silicon use [build_bindings.py](build_bindings.py), the [source QUIC build](#build-with-private-trust) and `test_echo.sh --source tmp/club-quic --release-macos tmp/club-macos/experimental-club` after creating the parent directory. The [Windows job](../../.github/workflows/ci.yml) and [Mac job](../../.github/workflows/native-macos.yml) show the exact steps, including [sealing the file list](desktop_package.py). Transfer those outputs to `tmp/club-windows/experimental-club` and `tmp/club-macos/experimental-club` on the Linux export host. The exporter checks both inventories before embedding hashes. Tag publication requires both Windows and Mac package checks.
+
+## Prepare a standalone Club preview
+
+Run one command after [building the field](#run-the-club-field-pack) on the matching host.
+
+```sh
+# Linux x86-64
+services/multiplayer/test_echo.sh --source tmp/club-quic --pack tmp/club-field/linux/field.x86_64 --bundle
+# macOS arm64
+services/multiplayer/test_echo.sh --source tmp/club-quic --pack tmp/club-field/field.pck --bundle
+```
+
+The builder prints a fresh `tmp/club-build.XXXXXXXX/Club` directory. Keep it writable. The client makes private credential snapshots there during play. The package contains the staged field, native client, source-built QUIC library, notices, [player instructions](PLAY.md) and [launcher](openrc-club). Linux also includes the relay and invitation issuer. The builder keeps its test credentials outside that directory. Never distribute a playtested directory containing local recordings or credentials. Always stage a fresh build.
+
+The launcher requires Bash. Only the Linux host needs the OpenSSL 3 command-line tools. It prints four individual invitation paths, keeps room credentials in a temporary private directory under the host’s home and removes it when hosting ends normally or on Ctrl+C. A forced machine shutdown can leave the directory behind. Transferred copies are the receiving pilot’s responsibility. Verify the release of each occupied seat in the relay log before stopping a diagnostic run.
+
+For an automated check, use the [separate pilot procedure](#automated-flight-on-separate-pilot-machines) with the exported field. In a retained build the equivalent command is below. Start pilot 1 first and wait for the host’s admission message before starting pilot 2. Set `OPENRC_CLUB_VPN_PEER` to the agreed relay address on both clients only for the [paired VPN option](PLAY.md#optional-private-vpn). Keep the checked runner in the source checkout. This test simulates keyboard focus.
+
+```sh
+pilot=1
+export OPENRC_MP_INVITATION=/private/path/to/pilot1
+python3 tools/godot/run_checked.py --timeout 360 --label "club-export-$pilot" \
+  --require-text "MP-PUB field pilot=$pilot " --require-text "MP-PUB field return ok=true pilot=$pilot" \
+  -- "$CLUB/godot" --headless --audio-driver Dummy -- "--pilot=$pilot" --check
+```
+
+On Linux require `MP-PUB packaged replay pilot=` for that pilot as well. The Apple Silicon client uses the reference backend and a separate PCK. Its template hash cannot establish replay identity. The [release checks](../../docs/research/multiplayer-2026-12-27.md#remaining-gates) still apply. The preview is independent of signed release automation.
+
+## Fly four local processes
+
+On a Linux test host with room for four checked Godot processes, use the same project and build prerequisites as the paired check below.
+
+```sh
+services/multiplayer/test_echo.sh --source tmp/club-quic --four
+```
+
+The [four-pilot test](run_four.sh) launches a loopback relay and four isolated pilots. Each [flight](../../research/multiplayer-public-beta/four_runner.gd) checks three numbered replicas moving more than five metres each, three holds, independent departure and local offline resume. Pilot 4 joins again with the same invitation. The original three clients must retain their other two aircraft and see pilot 5 fly and hold. Require four distinct `MP-PUB four pilots PASS` results. The [worker checks](test_workers.cpp) also cover a replacement pilot, grouped motion and departures during admission.
+
 ## Fly two local processes
 
-On Linux x86_64 and macOS arm64, use the same prerequisites as `--client`. The following checks build the [two-seat relay](room.hpp) and a separate temporary extension with the [native worker](../../app/networking/native/club_client.hpp). Leave `OPENRC_RC_TRACK` unset. Use a host that allows two simultaneous checked Godot processes. The launcher uses [checked runs](../../docs/tools/shared.md#one-godot-script) and loopback only. Allow both processes to finish. The optional archive argument works here too.
+On Linux x86_64 and macOS arm64, use the same prerequisites as `--client`. The following checks build the [four-seat relay](room.hpp) and a separate temporary extension with the [native worker](../../app/networking/native/club_client.hpp). Leave `OPENRC_RC_TRACK` unset. Use a host that allows two simultaneous checked Godot processes. The launcher uses [checked runs](../../docs/tools/shared.md#one-godot-script) and loopback only. Allow both processes to finish. The optional archive argument works here too.
 
 ```sh
 services/multiplayer/test_echo.sh --room /path/to/quiche.tar.gz
 ```
+
+To inspect the flight and HUD on a display host, set `OPENRC_MP_CAPTURE=1` for the source `--room` command. Pilot 1 requests 1920×1080 and saves a PNG under `tmp/` once the other airplane moves in the camera frustum. Pilot 2 stays headless. Linux requests Forward+ and Vulkan. Check the actual device, renderer and dimensions on the `MP-PUB room capture` line. The Linux GPU trial used Xwayland. Inspect both airplanes and the flight instruments in the image. The frustum check alone cannot establish visibility.
 
 The build first exercises the codec, mutual TLS, certificate pins, peer isolation and 50 native admission and teardown cycles. Every room uses a distinct client certificate for each pilot, including on localhost. The [runner](run_room.sh) then opens one ephemeral port on 127.0.0.1. It waits until the first [staged Club flight](../../app/networking/club_flight.gd) is admitted before launching the second. The pilot receives the other Stik with the original held timestamp. The automatic test uses opposite roll inputs, verifies the direction of the received ailerons and measures displacement of the remote model. Each airborne test flight holds after three seconds and requires confirmation from the relay and a final peer hold. Pilot 1 resumes and restarts while pilot 2 stays held. After pilot 2 leaves, pilot 1 explicitly resumes offline. Both clients close their workers and replay the recorded physical rows on the same backend. Logs, keys and binaries inside the private build directory are temporary. The checked runner retains each engine log and report.
 
@@ -82,7 +137,7 @@ The [scripted flight](../../research/multiplayer-public-beta/room_trial.gd) also
 
 For a keyboard trial on an [available display host](../../docs/tools/test-hosts.md), replace `--room` with `--fly`. This opens two 960×540 windows side by side for up to 15 minutes. Wait for both flights to load. Press **P** to fly the focused Stik, **Escape** to pause and **R** to restart held. Switching focus pauses the previous pilot. Press **F8** to leave the room. Your flight pauses. Press **P** to continue offline. The other pilot can keep flying. This setup lets one tester alternate between pilots. It cannot qualify simultaneous human flight. Close both windows when finished.
 
-To test the [LAN transaction](../../docs/plans/multiplayer/protocol.md#two-pilot-loopback) on one machine, use `--lan-check`. This exercises the invitation reader and reusable seats at 127.0.0.2 on Linux and 127.0.0.1 on macOS. The runner keeps two separate pilot directories.
+To test the [LAN transaction](../../docs/plans/multiplayer/protocol.md#private-club-room) on one machine, use `--lan-check`. This exercises the invitation reader and reusable seats at 127.0.0.2 on Linux and 127.0.0.1 on macOS. The runner keeps two separate pilot directories.
 
 The [recovery check](test_recovery.py) cancels a pending handshake, a reserved launch during loading and an admitted baseline while the start is still held. It checks that the relay releases the admitted seat. Separate runs leave a running session, stop a live relay and wait for a silent UDP endpoint to time out. The radio case disconnects a simulated transmitter in flight and waits for the relay to confirm the exact paused tick. Selecting a replacement and pressing Resume at high throttle must leave that tick unchanged.
 
@@ -107,7 +162,20 @@ services/multiplayer/test_echo.sh --source tmp/club-quic --roll --save-motion
 python3 -B services/multiplayer/impairment.py regrade tmp/mp-motion-EXAMPLE.json --strict
 ```
 
-Read `MP-PUB resume` to diagnose a gap on departure. All times are microseconds from the sending pilot’s local resume request. `accepted_us` is the relay decision, `owner_poll_us` the first game poll that saw confirmation and `viewer_installed_us` the viewer worker’s installation of the active baseline. The acknowledgment can reach the relay later at `viewer_applied_us`. Earlier captures omit the installation time. The three `sequence@time` values give the first movement accepted upstream, queued downstream and received by the viewer. A difference can reflect coalescing, loss or movement arriving before installation. The opt-in relay trace covers sequences 1–10 of the initial active epoch only. A missing traced movement prints `none`.
+**Repeat a maneuver without reconnecting.** Add `--passes COUNT` before `--save-motion` for 2–1,200 passes of `--impaired`, `--circuit`, `--taxi`, `--landing`, `--crossing`, `--roll`, `--dive`, `--asymmetric` or `--duplicates`. Use the series directory printed at the end to check all passes together.
+
+```sh
+services/multiplayer/test_echo.sh --source tmp/club-quic --circuit --passes 3 --save-motion
+python3 -B services/multiplayer/impairment.py regrade tmp/mp-series-EXAMPLE --strict
+```
+
+Both processes stay in one room with the same relay, clocks, loss sequence and client workers. Before the next start, each pilot saves the delayed terminal pose, restarts to a held tick zero and waits for both clients to be ready. Local markers coordinate this shared-host test. Only the first pass has the relay’s detailed START trace. Every pass has independent timing, motion and maneuver checks. After disconnect, the same offline pilot flies and resets through the whole sequence. Each recording must replay exactly and match the independently flown rows.
+
+The summary reports elapsed span, each pilot’s active seconds and the passes that missed a motion threshold. Each `MP-PUB worst` line identifies the maneuver, pass and viewer for one measurement. Check both active times before counting an endurance run. Pauses and resets contribute to the span. `--strict` fails if either viewer misses the limits on any pass. A hard failure such as a hidden inversion can stop grading early. The runner saves the whole series before grading when requested. See [repeated flight measurements](../../docs/research/multiplayer-2026-12-27.md#repeated-flights-in-one-room).
+
+Check free space before a long run. Both pilots keep their online recordings until disconnect. A pair of 28-second circuits used about 25 MB including motion data. Allow extra space for the build, offline comparisons and any saved series. The runner removes each temporary pair of recordings after verifying it.
+
+Read `MP-PUB resume` to diagnose a gap on departure. All times are microseconds from the sending pilot’s local resume request. `enqueued_us` marks the owner worker queueing the ordered request. `request_us` marks the relay parsing it. `accepted_us` is the relay decision, `owner_poll_us` the first game poll that saw confirmation and `viewer_installed_us` the viewer worker’s installation of the active baseline. The acknowledgment can reach the relay later at `viewer_applied_us`. Earlier captures omit some of these times. The three `sequence@time` values give the first movement accepted upstream, queued downstream and received by the viewer. A difference can reflect coalescing, loss or movement arriving before installation. The opt-in relay trace covers sequences 1–10 of the initial active epoch only. A missing traced movement prints `none`.
 
 Compare `MP-PUB source clock` with `MP-PUB delayed truth`. The first uses accepted tick times on the common host clock and the interpolation weight between the displayed samples. The second reports age and bracket misses from the viewer’s estimated room time. The position and attitude errors always use independent truth at the intended delay. A miss on either clock counts. These source measurements require a shared host clock.
 
@@ -125,7 +193,12 @@ Use `--crossing` for two mirrored turns. Each pilot steers from local state alon
 
 For an inverted pass, use `--roll`. Both pilots start airborne, apply full aileron in opposite directions for 570 ticks and release. The [motion check](impairment.py) integrates rotation around the airplane’s nose between successive orientations. Each viewer must see a complete turn in the correct direction, including the inverted portion. The check rejects a half-turn discrepancy, an ambiguous gap in visible motion or an accepted angular speed above the trial limit of 12 rad/s.
 
-Use `--receipt-loss --save-motion` to isolate [recovery of the owner's resume](../../docs/research/multiplayer-2026-12-27.md#loss-of-the-owner-receipt) during those rolls. This separate profile uses a fixed 50 ms per leg and drops encrypted packets on each owner's downlink for the first 8 ms after the relay accepts that pilot's initial resume. Check the per-link losses and `copy_queued_us`, which reports when the relay queued its optional second copy. The test requires movement back at the relay before the owner's first poll with ordered confirmation, and at the viewer by the playback deadline. The native worker test separately withholds the ordered event for 290 ms and checks that a queued hold waits for it.
+Four roll tests isolate delays around admission and resume. Each uses a fixed 50 ms per leg. The request and receipt checks require movement by the playback deadline. The baseline diagnostic records the viewer’s installation time even on a late start. Check the per-link losses and regrade the saved file with `--strict`.
+
+- `--request-loss --save-motion` drops each pilot’s outbound traffic for 8 ms from local resume. The [request check](../../docs/research/multiplayer-2026-12-27.md#recovering-a-resume-request) requires `recovered=True` and `matched_us` for both pilots. The relay accepted the authenticated duplicate first, then matched the ordered request at the reported time.
+- `--receipt-loss --save-motion` drops each owner's downlink for 8 ms after the relay accepts the initial resume. Check `copy_queued_us` for the [relay’s optional acceptance copy](../../docs/research/multiplayer-2026-12-27.md#loss-of-the-owner-receipt). Movement must reach the relay before the owner's first game poll with ordered confirmation. The native worker test separately withholds the ordered event for 290 ms and checks that a queued hold waits for it.
+- `--baseline-loss --save-motion` interrupts only the other pilot’s downlink for 8 ms after acceptance. Compare `queued`, `viewer_installed_us` and `received` to see whether movement overtook the baseline. A late install can make the viewer discard useful motion.
+- `--admission-loss --save-motion` cuts the second pilot’s uplink for 8 ms beginning one leg after admission. Compare `viewer_admitted_us` with `viewer_ready_us` for viewer 2. These mark the relay sending its admission and receiving confirmation of the viewer’s own initial held state. A negative time precedes the other pilot’s resume. Compare the receipt with `incoming` and `queued` to see whether the relay had to wait before forwarding the first movement.
 
 Read `MP-PUB remote playback` for the age of each active baseline and the selected delay. The test uses the same selection as the interactive pilot. The `--roll` runner replays the decoded poses once more after flight, at their original poll frames and the same delay. Compare `MP-PUB unshifted` with `MP-PUB delayed truth` and `MP-PUB timing sensitivity` to isolate the [half-step adjustment](../../docs/research/multiplayer-2026-12-27.md#live-playback-and-matched-rolls). The unshifted replay has no effect on the pass criteria.
 
@@ -166,27 +239,27 @@ Read `MP-PUB reference` for [shared clock evidence](../../docs/research/multipla
 
 ## Open Online from Home
 
-Start the [private relay](#invite-two-pilots-on-one-lan) on a trusted LAN. On each source installation with the [built transport](#build-with-private-trust), run
+Start the [private relay](#invite-up-to-four-pilots-on-one-lan) on a trusted LAN. On each source installation with the [built transport](#build-with-private-trust), run
 
 ```sh
 services/multiplayer/test_echo.sh --source tmp/club-quic --home
 ```
 
-On Home, select an airplane and choose **Online**. The trial uses the stock Ugly Stik on Club field regardless of your offline airplane and field. Browse to your private invitation folder, choose keyboard or a configured controller, choose a start, then select **Join field**. Release the controls and press **P** to fly. Both pilots and the relay need the same [Club manifest](../../docs/plans/multiplayer/protocol.md#two-pilot-loopback).
+On Home, select an airplane and choose **Multiplayer (Experimental)**. The trial uses the stock Ugly Stik on Club field regardless of your offline airplane and field. Browse to your private invitation folder, choose keyboard or a configured controller, choose a start, then select **Join field**. Release the controls and press **P** to fly. All pilots and the relay need the same [Club manifest](../../docs/plans/multiplayer/protocol.md#private-club-room).
 
-**Back to Home** exits the lobby. Cancelling loading returns to the lobby. **Esc → End flight** returns to Home and forgets the invitation. **Leave room and fly offline** lets you continue the current flight locally after an explicit resume. The offline roster and field settings remain available for the next ordinary **Fly**. Normal launches omit Online. This entry point is source-only and uses the same two-hour runner limit as the standalone lobby.
+**Back to Home** exits the lobby. Cancelling loading returns to the lobby. **Esc → End flight** returns to Home. An invitation supplied on the command line remains available for this process. **Leave room and fly offline** lets you continue the current flight locally after an explicit resume. The offline roster and field settings remain available for the next ordinary **Fly**. The source runner has a two-hour limit. The installed Linux game runs directly.
 
 Run `--home-check` in place of `--home` for a private loopback check with two visits, or `--home-cycles` for 50. The [Home check](../../research/multiplayer-public-beta/home_check.gd) uses temporary preferences. On the first visit it directs trace saves to a regular file in place of a directory. Expect three failed saves, a successful CSV retry and the message `MP-PUB Home save recovery passed`. It then checks the Workshop return and the first ordinary flight with a saved companion. The [relay check](test_recovery.py) verifies consecutive admissions and releases.
 
-## Invite two pilots on one LAN
+## Invite up to four pilots on one LAN
 
-Use an isolated, trusted network with a Linux x86_64 relay. Pilots can use Linux x86_64 or macOS arm64 on the same private IPv4 subnet. The following commands use the source trial. Exported pilots can use the [field pack](#run-the-club-field-pack) with the same relay. Start the dedicated relay on its own interface address. The relay needs the compiler and QUIC prerequisites only. Each pilot needs the `--client` setup, a matching source tree and an available display host.
+Use an isolated, trusted network with a Linux x86_64 relay. Pilots can use Linux x86-64, Windows x86-64 or Apple Silicon on the same private IPv4 subnet. Windows pilots use the [packaged client](PLAY.md). The following commands use the source trial. Exported pilots can use the [field pack](#run-the-club-field-pack) with the same relay. Start the dedicated relay on its own interface address. The relay needs the compiler and QUIC prerequisites only. Each pilot needs the `--client` setup, a matching source tree and an available display host.
 
 ```sh
 services/multiplayer/test_echo.sh --host 192.168.1.25 /path/to/quiche.tar.gz
 ```
 
-The host prints two **private** invitation directories after binding an ephemeral UDP port. Only give each pilot their own directory over a trusted, confidential channel. Keep the parent directory and its signing and relay keys on the host. Each invitation includes a private key, short-lived client certificate, CA, relay certificate pin and endpoint. The [transport](../../shared/multiplayer/transport.cpp) validates both peers, rejects an already connected pilot and restricts addresses to the local subnet. Never expose this relay through a router or public interface.
+The host prints four **private** invitation directories after binding an ephemeral UDP port. Only give each pilot their own directory over a trusted, confidential channel. Keep the parent directory and its signing and relay keys on the host. Each invitation includes a private key, short-lived client certificate, CA, relay certificate pin and endpoint. The [transport](../../shared/multiplayer/transport.cpp) validates both peers, rejects an already connected pilot and restricts addresses to the local subnet. Never expose this relay through a router or public interface.
 
 Open the [Club lobby](../../app/ui/multiplayer/club_lobby.gd) on each pilot machine. Leave `OPENRC_RC_TRACK` unset. Choose **Browse** and select the folder, choose the start and controls, then press **Join field**. The build can download the pinned dependency unless given the archive. The client waits for Join before contacting the relay. The optional `--join` form prefills the same screen.
 
@@ -196,13 +269,13 @@ services/multiplayer/test_echo.sh --join /private/pilot1 /path/to/quiche.tar.gz
 services/multiplayer/test_echo.sh --join /private/pilot2 --runway --device=0 /path/to/quiche.tar.gz
 ```
 
-The [invitation reader](../../shared/multiplayer/invitation.hpp) requires a local folder without symbolic links. Linux uses procfs to reopen pinned files. macOS checks the opened file’s identity before and after reading. Use a direct path under the home directory on Mac, avoiding system aliases such as `/tmp`. Keep the five files intact. It reads the endpoint and copies only the four credential files to a private directory for this connection. It never loads code from the selected folder.
+The [invitation reader](../../shared/multiplayer/invitation.hpp) requires a local folder without symbolic links. Linux uses procfs to reopen pinned files. macOS checks the opened file’s identity before and after reading. Use a direct path under the home directory on Mac, avoiding system aliases such as `/tmp`. Windows requires local paths on a fixed drive without junctions. The temporary copy needs a drive with persistent access controls. A non-ASCII profile path requires a UTF-8 system code page or a usable short ASCII alias. Keep the five files intact. It reads the endpoint and copies only the four credential files to a private directory for this connection. It never loads code from the selected folder.
 
 - The defaults are keyboard and airborne. Use `--runway` or `--device=0` to preselect a runway start or a configured controller ID. Configure devices in Controls before joining. The selected device can fly with its axes and use assigned buttons or axis switches for pause, restart, throttle cut, trim, rates, camera and overlay controls. Keep a keyboard available for menus. After selection or focus changes, move raw radio switches to OFF before using them. Cycle any assigned restart or throttle cut switch back to OFF before resuming.
 - Cancel during loading with **Esc**. Once admitted, release the flight keys or center the sticks and lower absolute throttle. Press **P** to fly. Use **W/S** for keyboard throttle, the arrows for pitch and roll and **A/D** for yaw. Other aircraft are visual only. Exact overlaps are hidden.
 - Press **Esc** for the pause menu or **R** to restart held. Press **T** to start or stop a local trace. A failed save during restart, End flight or window close offers Stay, Retry or Discard.
 - Losing the controller pauses flight. Press **Esc**, choose a configured controller or **Keyboard**, then press **Use selected controls**. Check the sticks and throttle. A raw radio needs a fresh low-throttle reading. Release restart and throttle cut, then press **P** or the assigned pause button to resume. The trial leaves saved profiles unchanged.
-- A short interruption shows **Other airplane delayed** while the stale model freezes and disappears. Fresh traffic restores the airplane. A disconnect, loss of focus or **F8** pauses your own airplane. **F8** leaves the room. Press **P** to continue locally after leaving. To rejoin, choose **End flight** in the pause menu, then **Join field** again. Each admission gets a new identity.
+- A short interruption marks the affected pilot **delayed** while that model freezes and disappears. Fresh traffic restores the airplane. A disconnect, loss of focus or **F8** pauses your own airplane. **F8** leaves the room. Press **P** to continue locally after leaving. To rejoin, choose **End flight** in the pause menu, then **Join field** again. Each admission gets a new identity.
 - The launcher opens a 1920×1080 window with a two-hour runner timeout. End the flight and save recordings before the timeout. Exit the pilot windows and press **Ctrl+C** on the host. Remove transferred copies afterwards. Credentials last one day and only apply to that run.
 
 ### Automated flight on separate pilot machines
@@ -236,7 +309,7 @@ With `--transport`, the [worker tests](test_workers.cpp) run two different 50-cy
 
 This exercise covers part of the [transport trial](../../docs/plans/multiplayer/protocol.md#deployment-and-trust). The standalone echo omits room admission. The two-process trial adds that exchange with separate relay and client processes. The original Homebrew fixture redirects default certificate paths for its own process. Use the [source build](#build-with-private-trust) to check per-connection trust isolation.
 
-Linux waits until the send deadline. On macOS the [pinned C API](https://github.com/cloudflare/quiche/blob/39247d722b59b470723cc4dad51ed2bad9f63d46/quiche/src/ffi.rs#L2228-L2233) returns zero in `quiche_send_info.at`. The standalone echo checks that behavior in its single-exchange loop. The Mac room transport spaces UDP packets by at least 1 ms per connection and sends at most one per poll, including acknowledgments. Congestion control remains active. The [transport test](test_loopback.cpp) checks a lower bound on the time to send 64 KiB. This limit is specific to the two-pilot trial and needs review before capacity tests.
+Linux waits until the send deadline. On macOS the [pinned C API](https://github.com/cloudflare/quiche/blob/39247d722b59b470723cc4dad51ed2bad9f63d46/quiche/src/ffi.rs#L2228-L2233) returns zero in `quiche_send_info.at`. The standalone echo checks that behavior in its single-exchange loop. The Mac room transport spaces UDP packets by at least 1 ms per connection and sends at most one per poll, including acknowledgments. Congestion control remains active. The [transport test](test_loopback.cpp) checks a lower bound on the time to send 64 KiB. The four-pilot trial retains this limit. Each viewer receives up to three aircraft per motion datagram. Sustained load still needs testing.
 
 ## Dependency receipt
 

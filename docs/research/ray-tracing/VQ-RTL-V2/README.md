@@ -1,6 +1,6 @@
 # VQ-RTL-V2 · Frozen viewport cost
 
-13 December 2026 · [Plan](../../../plans/ray-traced-realism.md) · [Run](../../../../research/performance/raytracing/realism/README.md#paired-gpu-cost) · [Paired measurements](pairs.json)
+13 December 2026 · [Plan](../../../plans/optional-ray-tracing.md#64-later-tiers) · [Run](../../../../research/performance/raytracing/realism/README.md#paired-gpu-cost) · [Paired measurements](pairs.json)
 
 Uranio ran the R0b mirror with two diffuse casters on the RTX 3060 Ti at 1920×1080, 4× MSAA, Forward+ Vulkan. The same editor through 0018 with the covering and M3b trials ran both arms. The control used the existing packed reflection and ambient visibility. Flags 1736 added hit lighting, diffuse replacement and spatial filtering. Both used four sun rays, four ambient rays, one reflection ray and a frozen sample frame. No flight or simulation ran.
 

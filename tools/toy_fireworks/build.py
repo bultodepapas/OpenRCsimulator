@@ -9,13 +9,18 @@ from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 from mathutils.geometry import delaunay_2d_cdt
 
-OUT = Path(sys.argv[sys.argv.index("--") + 1]).resolve()
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from finishes import FINISHES, oval
+
+args = sys.argv[sys.argv.index("--") + 1:]
+OUT = Path(args[0]).resolve()
+finish = FINISHES[args[1]] if len(args) > 1 else None
 bpy.ops.wm.read_factory_settings(use_empty=True)
 paint = bpy.data.materials.new("Enamel")
 paint.use_backface_culling = True
 bsdf = paint.node_tree.nodes.get("Principled BSDF")
-bsdf.inputs["Roughness"].default_value = 0.43
-bsdf.inputs["Metallic"].default_value = 0.07
+bsdf.inputs["Roughness"].default_value = finish.roughness if finish else 0.43
+bsdf.inputs["Metallic"].default_value = finish.metallic if finish else 0.07
 RED, BLUE, GOLD, WHITE, DARK = "ff3941", "16bfed", "ffbe19", "fff5da", "171934"
 ORANGE, SCARLET, AQUA = "ed6726", "c91942", "0882ce"
 PINK, INK, MILK = "ff5871", "280e2a", "fffefe"
@@ -72,11 +77,6 @@ class Part:
         bpy.context.collection.objects.link(obj)
 
 
-def oval(x, y, rx, ry, count=16):
-    return [(x + rx * math.cos(i * math.tau / count), y + ry * math.sin(i * math.tau / count))
-            for i in range(count)]
-
-
 def artwork(rocket):
     """Layers of enamel in unwrapped coordinates. The nose points left."""
     # Dark lip, open smile and the little curl at the back of the cheek.
@@ -119,9 +119,7 @@ def artwork(rocket):
         yield WHITE, [(71, 18), (75, 25), (77, 19), (84, 16), (77, 14), (74, 7), (72, 14), (66, 16)]
 
 
-def painted_shell(part, profile, front, back, rocket):
-    """Cut the artwork into the skin itself. No decal planes or extra draw calls."""
-    scale = 54 if rocket else 72
+def cut_artwork(profile, rocket, scale, flip=False):
     half = SIDES // 2
     points, edges, regions, colors = [], [], [], []
 
@@ -134,16 +132,29 @@ def painted_shell(part, profile, front, back, rocket):
     grid = [[point(u, scale * (2 * j / half - 1)) for j in range(half + 1)] for u, _, _ in profile]
     for line in grid + list(zip(*grid)):
         edges.extend(zip(line, line[1:]))
-    for color, polygon in artwork(rocket):
+    for color, polygon in (finish.art if finish else artwork)(rocket):
+        if flip:
+            polygon = [(100 - u, v) for u, v in polygon]
         ids = [point(*p) for p in polygon]
         if sum(a[0]*b[1] - b[0]*a[1] for a, b in zip(polygon, polygon[1:] + polygon[:1])) < 0:
             ids.reverse()
         regions.append(ids)
         colors.append(color)
     verts, _, triangles, _, _, layers = delaunay_2d_cdt(points, edges, regions, 0, 0.001)
+    return verts, triangles, layers, colors
+
+
+def painted_shell(part, profile, front, back, rocket, coat):
+    """Cut the artwork into the skin itself. No decal planes or extra draw calls."""
+    scale = 54 if rocket else 72
+    half = SIDES // 2
+    art = cut_artwork(profile, rocket, scale)
     # Both sides share the same vertices on the top and bottom seams.
     seam = {}
     for side in (1, -1):
+        # Mirror only the stencil artwork, keeping both profiles nose-first.
+        flip = side == 1 and finish and finish.lettering
+        verts, triangles, layers, colors = cut_artwork(profile, rocket, scale, True) if flip else art
         ids = []
         for u, v in verts:
             k = next(i for i in range(1, len(profile)) if u <= profile[i][0] + 0.001)
@@ -169,7 +180,7 @@ def painted_shell(part, profile, front, back, rocket):
             part.skin_normals[index] = Vector((x, slope, z)).normalized()
             ids.append(index)
         for tri, stack in zip(triangles, layers, strict=True):
-            color = colors[max(stack)] if stack else (BLUE if rocket else RED)
+            color = colors[max(stack)] if stack else coat
             order = reversed(tri) if side == 1 else tri
             part.face([ids[i] for i in order], color)
 
@@ -185,9 +196,18 @@ def toy(name, nose, skin, tail, fin):
     # Skin stations are (artwork x, aft mm, radius mm).
     rocket = name == "Rocket"
     coat = BLUE if rocket else RED
+    if finish:
+        coat = finish.rocket if rocket else finish.bomb
+        shell = {RED: finish.cap if rocket else coat, BLUE: coat, SCARLET: finish.edge,
+                 AQUA: finish.edge, GOLD: finish.band, WHITE: finish.trim, ORANGE: finish.edge}
+        nose = [(y, r, shell.get(c, c)) for y, r, c in nose]
+        tail = [(y, r, shell.get(c, c)) for y, r, c in tail]
+        vanes = {RED if rocket else GOLD: finish.fins, GOLD if rocket else RED: finish.band,
+                 WHITE: finish.trim}
+        fin = [(y, lo, hi, w, vanes[c]) for y, lo, hi, w, c in fin]
     _, front = part.loft(rings(nose + [(*skin[0][1:], coat)]), end_cap=False)
     back, _ = part.loft(rings([(*skin[-1][1:], coat)] + tail), start_cap=False)
-    painted_shell(part, skin, front, back, rocket)
+    painted_shell(part, skin, front, back, rocket, coat)
     for i in range(4):
         a = (i + 0.5) * math.pi / 2
         x, z = math.cos(a), math.sin(a)
@@ -303,17 +323,20 @@ toy("Rocket",
     [(56, 11, 14, 1.2, RED), (99, 11, 34, 2.4, RED), (112, 11, 39, 2.4, RED),
      (117, 11, 40, 2.4, GOLD), (123, 16, 40, 2.4, WHITE), (130, 25, 40, 2.4, RED),
      (143, 29, 40, 2.4, RED), (148, 31, 38, 2, RED), (150, 33, 36, 1.2, RED)])
-shoe("BombShoe", 37)
-shoe("RocketShoe", 18)
-rack("FireworkRack")
-rack("GondolaRack", gondola=True)
-rack("GondolaRackShort", gondola=True, short=True)
+if not finish:
+    shoe("BombShoe", 37)
+    shoe("RocketShoe", 18)
+    rack("FireworkRack")
+    rack("GondolaRack", gondola=True)
+    rack("GondolaRackShort", gondola=True, short=True)
 bpy.ops.export_scene.gltf(filepath=str(OUT), export_format="GLB", export_apply=True,
                           export_vertex_color="ACTIVE", export_animations=False)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=str(OUT))
 expected = {"Bomb": .260, "Rocket": .300, "BombShoe": .114, "RocketShoe": .114,
             "FireworkRack": .13905, "GondolaRack": .11742, "GondolaRackShort": .11742}
+if finish:
+    expected = {name: expected[name] for name in ("Bomb", "Rocket")}
 assert set(bpy.context.scene.objects.keys()) == set(expected)
 trees = {}
 for obj in bpy.context.scene.objects:
@@ -325,7 +348,8 @@ for obj in bpy.context.scene.objects:
         assert abs(obj.dimensions.x - width) < 1e-6
         assert abs(min(v.co.z for v in obj.data.vertices) + drop) < 1e-6
     if obj.name in ("Bomb", "Rocket"):
-        # Teeth and tongue must survive the export on both sides of the nose.
+        # Every artwork colour must survive export on both sides of the nose.
+        marks = {color for color, _ in finish.art(obj.name == "Rocket")} if finish else {PINK, MILK, DARK}
         enamel = obj.data.color_attributes.active_color
         colors = {-1: set(), 1: set()}
         for loop in obj.data.loops:
@@ -335,7 +359,7 @@ for obj in bpy.context.scene.objects:
                 rgb = enamel.data[index].color_srgb[:3]
                 colors[1 if vertex.co.x > 0 else -1].add(bytes(round(c * 255) for c in rgb).hex())
         for side, palette in colors.items():
-            assert {PINK, MILK, DARK}.issubset(palette), (obj.name, side, palette)
+            assert marks.issubset(palette), (obj.name, side, palette)
     bm = bmesh.new()
     bm.from_mesh(obj.data)
     bmesh.ops.remove_doubles(bm, verts=list(bm.verts), dist=1e-7)
@@ -347,5 +371,6 @@ for obj in bpy.context.scene.objects:
     print(obj.name, tuple(round(v, 4) for v in obj.dimensions), len(bm.faces), "triangles")
     trees[obj.name] = BVHTree.FromBMesh(bm)
     bm.free()
-for name in ("Bomb", "Rocket"):
-    assert trees[name].overlap(trees[name + "Shoe"]), name
+if not finish:
+    for name in ("Bomb", "Rocket"):
+        assert trees[name].overlap(trees[name + "Shoe"]), name

@@ -52,6 +52,10 @@ func _exercise(replica: Replica, id: String, cg_le: PackedFloat64Array) -> void:
 	var datum := Builder.datum(id)
 	var offset := Vector3(cg_le[1], datum.y + cg_le[2], datum.x + cg_le[0])
 	_check(id + " only one visual root", replica.get_child_count() == 1 and replica.get_child(0) == plane)
+	replica.identify(42)
+	_check(id + " number stays upright outside aircraft transform",
+		replica.pilot_label.text == "#42" and replica.pilot_label.get_parent() == replica
+		and replica.pilot_label.billboard == BaseMaterial3D.BILLBOARD_ENABLED)
 	for kind: String in ["CollisionObject3D", "AudioStreamPlayer3D", "Camera3D", "Light3D"]:
 		_check(id + " no " + kind, plane.find_children("*", kind, true, false).is_empty())
 	var start := _sample(1, 0, 10.0)
@@ -61,7 +65,7 @@ func _exercise(replica: Replica, id: String, cg_le: PackedFloat64Array) -> void:
 		next.attitude[i] *= -1.0
 	next.surfaces.elevator = 5.0
 	_check(id + " hidden until baseline", not replica.visible and not replica.push(next))
-	_check(id + " initial samples", replica.baseline(start) and replica.push(next))
+	_check(id + " initial samples", replica.baseline(start) and replica.push(next) and replica.latest_status() == "active")
 	start.position[0] = 99.0
 	next.surfaces.elevator = 99.0
 	replica.present(10_060_000, 0.01)
@@ -102,7 +106,7 @@ func _exercise(replica: Replica, id: String, cg_le: PackedFloat64Array) -> void:
 	replica.present(11_050_000, 0.01)
 	_check(id + " vanishes on prolonged loss", not replica.visible)
 	_check(id + " one terminal correction", replica.baseline(_sample(1, 2, 13, "held")) and not replica.push(_sample(1, 3, 15))
-		and not replica.baseline(_sample(1, 3, 99, "held")))
+		and not replica.baseline(_sample(1, 3, 99, "held")) and replica.latest_status() == "held")
 	var frozen: Basis = view.propeller.basis
 	replica.present(19_000_000, 0.01)
 	_check(id + " held stays live and frozen", not replica.stale and replica.visible and replica._fade == 0.0 and frozen == view.propeller.basis

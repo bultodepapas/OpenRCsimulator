@@ -172,6 +172,13 @@ class BackupTests(unittest.TestCase):
         subprocess.run([sys.executable, "-I", "-B", "-c", code, str(telemetry)], cwd=self.copies,
                        capture_output=True, text=True, check=True)
 
+    def test_archive_validation_has_private_sqlite_sort_space(self):
+        host = Path(backup.__file__).parent
+        for unit in (host.parent / "ct/openrc-stats-backup.service", host / "openrc-stats-backup-pull.service"):
+            settings = unit.read_text().splitlines()
+            self.assertIn("ProtectSystem=strict", settings)
+            self.assertIn("PrivateTmp=yes", settings)
+
     @unittest.skipUnless(shutil.which("systemd-analyze"), "systemd calendar parser")
     def test_backup_timers_keep_utc_order_in_both_timezones(self):
         timers = Path(backup.__file__).parent

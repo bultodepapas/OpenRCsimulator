@@ -9,6 +9,7 @@ from pathlib import Path
 import bmesh
 import bpy
 from mathutils import Matrix, Vector
+from mathutils.geometry import tessellate_polygon
 
 HERE = Path(__file__).resolve().parent
 OUT = Path(sys.argv[sys.argv.index("--") + 1]).resolve()
@@ -19,7 +20,7 @@ scene = bpy.context.scene
 scene.unit_settings.system = "METRIC"
 scene.unit_settings.length_unit = "MILLIMETERS"
 scene.render.fps = 30
-scene.frame_end = 180
+scene.frame_end = 240
 M = {}
 groups = {}
 
@@ -62,6 +63,8 @@ mat("Petrol", "006466", 0.25, coat=0.38)
 mat("Midnight", "06303B", 0.29, coat=0.3)
 mat("Poppy", "E84319", 0.24, coat=0.38)
 mat("Saffron", "F4AC38", 0.3, coat=0.23)
+mat("Spruce", "E0AA68", 0.46, texture="Spruce.jpg")
+mat("Walnut", "924827", 0.38)
 mat("Birch", "CB8D50", 0.4)
 mat("Leather", "934321", 0.5)
 mat("Harness", "C95726", 0.56)
@@ -122,7 +125,9 @@ collection("00 • Rig")
 root = pivot("airplane", (0, 0, 0))
 root["design"] = "MINUET 42 • experimental RC motor sailplane"
 root["dimensions"] = "4.2 m span / 1.903 m length / original design estimates"
-root["instructions"] = "Frames 1 cruise, 48 deploy, 96 stop, 134 folded, 163 approach"
+root["instructions"] = (
+    "Frames 1 cruise, 48 deploy, 96 stop, 134 folded, 163 approach, 211 open canopy"
+)
 
 
 def drive(o, channel, key, lo, hi, factor=1, offset=0):
@@ -297,11 +302,209 @@ def section(t, ratio):
     )
 
 
+def wing_center(x, t):
+    _, le, te, base, _ = interp(G["wing"], x)
+    camber = t * (1 - t) - 0.77 * 0.23 * min(1, (t / 0.77) ** 3)
+    return base + 0.072 * camber * (te - le) + max(0, x - 860) * 0.0007
+
+
+def rib_blank(x, sign, index, end):
+    # Extrude a single connected plywood profile. Triangulate around real lightening
+    # holes in the plane of the section, then close every edge including the bores.
+    _, le, te, _, thick = interp(G["wing"], x)
+    chord = te - le
+
+    def point(t, f):
+        return Vector(
+            (
+                le + t * chord,
+                wing_center(x, t) + 0.77 * f * section(t, thick) * chord,
+                0,
+            )
+        )
+
+    steps = [0.019 + (end - 0.019) * (0.5 - 0.5 * cos(pi * i / 20)) for i in range(21)]
+    outline = [
+        point(t, f) for f in (1, -1) for t in (steps if f == 1 else reversed(steps))
+    ]
+    paths = [outline]
+    for center, radius in (
+        (0.145, 0.079),
+        (0.443, 0.092),
+        (0.641, 0.065),
+        (0.793, 0.043),
+    ):
+        if center + radius > end - 0.015 or x > 1990:
+            continue
+        paths.append(
+            [
+                point(center + radius * cos(pi * i / 10), 0.56 * sin(pi * i / 10))
+                for i in range(20)
+            ]
+        )
+    # Leave room for cap strip, outer covering and the dihedral slope across the rib.
+    half = G["rib_thickness"] / 2
+    coords = [p for path in paths for p in path]
+    pt = [xyz((sign * (x + dx), p.x, p.y)) for dx in (-half, half) for p in coords]
+    uv = [
+        (
+            (p.x - le) / 415 + 0.005,
+            (p.y - wing_center(x, 0.3)) / 230 + 0.2 + 0.56 * ((index * 7) % 11) / 10,
+        )
+        for _ in range(2)
+        for p in coords
+    ]
+    n = len(coords)
+    triangles = tessellate_polygon(paths)
+    faces = [tuple(k + offset for k in tri) for offset in (0, n) for tri in triangles]
+    start = 0
+    for path in paths:
+        for j in range(len(path)):
+            a = start + j
+            b = start + (j + 1) % len(path)
+            faces.append((a, b, b + n, a + n))
+        start += len(path)
+    return pt, faces, uv
+
+
+def wing_frame():
+    # The spar, leading rail and cap strips follow the same loft as the fabric skin.
+    for sign, side in [(-1, "left"), (1, "right")]:
+        collection("11 • Structure / " + side)
+        pitch = G["rib_spacing"]
+        xs = [84, *range(120, 2041, pitch)]
+        points, faces, uv = [], [], []
+        for index, x in enumerate(xs):
+            _, le, te, _, _ = interp(G["wing"], x)
+            end = (
+                0.90 if x <= 840 or x > 1960 else (aileron_axis(x) - 4 - le) / (te - le)
+            )
+            verts, indices, coords = rib_blank(x, sign, index, end)
+            offset = len(points)
+            points.extend(verts)
+            faces.extend(tuple(i + offset for i in face) for face in indices)
+            uv.extend(coords)
+        mesh("Plywood ribs " + side, points, faces, "Spruce", uv=uv, smooth=False)
+        stations = sorted({*xs, *(x for x, *_ in G["wing"] if 84 < x < 2040)})
+        spar = G["spar_chord_fraction"]
+        for name, t, width, low, high, finish in [
+            ("Leading rail", 0.026, 0.014, -0.52, 0.52, "Birch"),
+            ("Shear web", spar, 0.009, -0.76, 0.76, "Birch"),
+            ("Upper cap", spar, 0.024, 0.73, 0.86, "Walnut"),
+            ("Lower cap", spar, 0.024, -0.86, -0.73, "Walnut"),
+            ("Rear stringer", 0.672, 0.013, -0.6, 0.6, "Birch"),
+            ("Trailing rail", 0.88, 0.011, -0.45, 0.45, "Walnut"),
+        ]:
+            rows = []
+            for x in stations:
+                if name == "Trailing rail" and x > 840:
+                    continue
+                _, le, te, _, thick = interp(G["wing"], x)
+                chord = te - le
+                rows.append(
+                    [
+                        (
+                            sign * x,
+                            le + u * chord,
+                            wing_center(x, u) + f * chord * section(u, thick),
+                        )
+                        for u, f in (
+                            (t - width, low),
+                            (t + width, low),
+                            (t + width, high),
+                            (t - width, high),
+                        )
+                    ]
+                )
+            skin(name + " " + side, rows, finish)
+
+        sill = []
+        for x in [852, *[x for x in stations if 852 < x < 1960], 1960]:
+            _, le, te, _, thick = interp(G["wing"], x)
+            s = aileron_axis(x) - 5
+            t = (s - le) / (te - le)
+            depth = 0.64 * (te - le) * section(t, thick)
+            h = wing_center(x, t)
+            sill.append(
+                [
+                    (sign * x, s + ds, h + dz * depth)
+                    for ds, dz in ((-2, -1), (2, -1), (2, 1), (-2, 1))
+                ]
+            )
+        skin("Aileron sill " + side, sill, "Walnut")
+        # Small ply doublers at the gull break, with bolt heads on the forward face.
+        for start, stop in [(635, 705), (705, 730), (730, 765), (765, 825)]:
+            rows = []
+            for x in (start, stop):
+                _, le, te, _, _ = interp(G["wing"], x)
+                s = le + spar * (te - le)
+                h = wing_center(x, spar)
+                rows.append(
+                    [
+                        (sign * x, s + d, h + z)
+                        for d, z in [(-5, -11), (-2, -11), (-2, 11), (-5, 11)]
+                    ]
+                )
+            skin("Gull brace", rows, "Walnut")
+        for x in (651, 695, 747, 789, 815):
+            _, le, te, _, _ = interp(G["wing"], x)
+            s = le + spar * (te - le)
+            for delta in (-6, 6):
+                h = wing_center(x, spar) + delta
+                rod(
+                    "Brace bolt",
+                    (sign * x, s - 4, h),
+                    (sign * x, s - 6, h),
+                    2.2,
+                    "Brass",
+                    sides=6,
+                )
+
+        # A low-profile wing servo is mounted between two ribs over the hatch.
+        x = 1230
+        h = wing_center(x, 0.58)
+        box(
+            "Wing servo " + side, (sign * x, 733, h), (24, 32, 12), "Graphite", edge=1.7
+        )
+        box("Mounting lug", (sign * x, 733, h - 3), (31, 35, 2), "Poppy", edge=0.8)
+        rod(
+            "Servo output",
+            (sign * x, 741, h - 5),
+            (sign * x, 741, h - 10),
+            4.6,
+            "Brass",
+        )
+        for pos in (1210, 1250):
+            box(
+                "Servo bearer", (sign * pos, 733, h - 4), (10, 41, 8), "Birch", edge=1.1
+            )
+            for station in (721, 745):
+                rod(
+                    "Mounting screw",
+                    (sign * pos, station, h),
+                    (sign * pos, station, h + 1.4),
+                    2,
+                    "Bright",
+                    sides=8,
+                )
+        for offset, col in ((-2, "Poppy"), (0, "Gasket"), (2, "Saffron")):
+            path = []
+            for x in stations:
+                if x >= 1220:
+                    break
+                _, le, te, _, _ = interp(G["wing"], x)
+                path.append(
+                    (sign * x, le + 0.443 * (te - le) + offset, wing_center(x, 0.443))
+                )
+            path.append((sign * 1230, 719 + offset, h))
+            tube("Servo lead", path, 0.85, col, sides=6)
+
+
 def panel(kind, side, role, limits, axis, moving=False, full=False, parent=root):
     # Hinge lines are straight in model space, including across the tapered outer panels.
     table = G[kind]
     a, b = limits
-    pitch = 60 if kind == "wing" else 46
+    pitch = G["rib_spacing"] if kind == "wing" else 46
     stations = {a, b} | {row[0] for row in table if a < row[0] < b}
     for x in range(0, 2200, pitch):
         for dx in (-3, 0, 3, pitch * 0.5):
@@ -330,16 +533,13 @@ def panel(kind, side, role, limits, axis, moving=False, full=False, parent=root)
                         depth *= 0.67 + 0.33 * min(1, v * 13)
                 h = base + f * depth
                 if kind == "wing":
-                    h += 4 * 0.018 * t * (1 - t) * c
-                    # Smoothly remove the camber at the bearing line.
-                    h -= 4 * 0.018 * 0.77 * 0.23 * c * min(1, (t / 0.77) ** 3)
+                    h = wing_center(u, t) + f * depth
                     h -= (
                         f
                         * 0.40
                         * sin(pi * max(0, t - 0.29) / 0.71)
                         * sin(pi * u / pitch) ** 2
                     )
-                    h += (u - 860) * 0.0007 if u > 860 else 0
                     row = (1 if side > 0 else 0) + (2 if f < 0 else 0)
                     uv.append(
                         (0.001 + 0.998 * u / 2100, 1 - (row + 0.004 + 0.992 * t) / 4)
@@ -360,11 +560,14 @@ def panel(kind, side, role, limits, axis, moving=False, full=False, parent=root)
     )
 
 
+def aileron_axis(x):
+    return G["aileron_axis_aft"] + G["aileron_axis_slope"] * (x - G["aileron_start"])
+
+
 def flying_surfaces():
     start, stop = G["aileron_start"], G["aileron_end"]
 
-    def hinge(x):
-        return G["aileron_axis_aft"] + G["aileron_axis_slope"] * (x - start)
+    hinge = aileron_axis
 
     for sign, side in [(-1, "left"), (1, "right")]:
         collection("10 • Gull wing / " + side)
@@ -479,6 +682,9 @@ def hull():
             uv=uv,
         )
     for s in (80, 218, 609, 920, 1390):
+        collection(
+            "30 • Shell / removable nose" if s < 219 else "31 • Shell / permanent"
+        )
         row = interp(stations, s)
         tube(
             "Circumferential panel joint",
@@ -488,13 +694,37 @@ def hull():
         )
     for sign in (-1, 1):
         collection("30 • Shell / removable nose")
-        for s in (98, 114, 130, 146):
-            x = interp(stations, s)[1]
-            # Louvres sit above the folding blades.
-            p = (sign * (x - 4.4), s, 21)
-            ellipse("Cooling inlet", p, (3.3, 4.5, 9.5), "Gasket")
-            ellipse(
-                "Louvre lip", (p[0] + sign * 0.5, s + 2, 21), (3.2, 2.2, 9.6), "Brass"
+        for s in (102, 120, 138, 156):
+            # Form each aft-facing gill against the actual cross section. The dark
+            # throat is inset from the rolled lip. The outer cowl stays continuous.
+            rows = []
+            for ds, lift, width in [
+                (-11, 0.15, 0.36),
+                (-8, 1, 0.72),
+                (-4, 3, 0.93),
+                (0, 4.7, 1),
+                (1, 4.8, 1),
+                (2, 4.5, 1),
+                (1, 3.6, 0.91),
+                (-0.9, 3.1, 0.88),
+                (0.5, -0.6, 0.83),
+            ]:
+                row = interp(stations, s + ds)
+                pts = []
+                for i in range(17):
+                    angle = pi * i / 16
+                    h = 24 + 10 * width * cos(angle)
+                    x = row[1] * sqrt(1 - ((h - row[2]) / row[4]) ** 2)
+                    pts.append(
+                        (sign * (x + lift * sin(angle) ** 0.62 - 0.22), s + ds, h)
+                    )
+                rows.append(pts)
+            skin(
+                "Louvre scoop",
+                rows,
+                lambda i, j: "Petrol" if i < 3 else "Brass" if i < 6 else "Gasket",
+                wrap=False,
+                cap=False,
             )
         for s in (89, 202):
             x = interp(stations, s)[1]
@@ -579,18 +809,70 @@ def hull():
             )
         box("Fork cheek", (sign * 22, y, -77), (6, 48, 49), "Titanium", edge=2.5)
         rod("Axle nut", (sign * 24, y, -81), (sign * 29, y, -81), 8, "Bright", sides=6)
-    for s, h in [(250, -70), (390, -91), (552, -101)]:
-        box("Skid mount", (0, s, h), (22, 30, 22), "Gasket", edge=3)
-    path = [(0, 172, -51), (0, 228, -75), (0, 300, -91), (0, 424, -106), (0, 575, -111)]
-    for z, r, m in [(0, 6, "Birch"), (-5, 3, "Titanium")]:
-        skin(
-            "Sprung skid",
-            [
-                [(x, s, h + z + k) for x, k in [(-12, -r), (12, -r), (12, r), (-12, r)]]
-                for _, s, h in path
-            ],
-            m,
-        )
+    # The thin shoe wraps around the upturned nose of the laminated runner.
+    path = [
+        (172, -51),
+        (180, -59),
+        (204, -69),
+        (228, -76),
+        (264, -84),
+        (300, -91),
+        (357, -99),
+        (424, -106),
+        (499, -110),
+        (552, -111),
+        (571, -110),
+        (581, -107),
+    ]
+    for z, r, m in [
+        (3.8, 2.2, "Birch"),
+        (1, 0.8, "Walnut"),
+        (-1.8, 2.1, "Birch"),
+        (-4.6, 0.88, "Titanium"),
+    ]:
+        rows = []
+        for s, h in path:
+            width = 12 if 200 < s < 560 else 10 if 175 < s < 575 else 7
+            rows.append(
+                [
+                    (x, s, h + z + k)
+                    for x, k in [(-width, -r), (width, -r), (width, r), (-width, r)]
+                ]
+            )
+        skin("Sprung skid", rows, m)
+    for s, z in ((259, -83), (385, -102), (546, -111)):
+        upper = interp(stations, s)
+        top = upper[2] - upper[3]
+        bottom = z + 5
+        rod("Shock pad", (0, s, bottom), (0, s, top + 3), 9.7, "Gasket", sides=24)
+        for j in range(3):
+            height = bottom + 1 + j * (top - bottom) / 3
+            rod(
+                "Damper ring",
+                (0, s, height),
+                (0, s, height + 1.8),
+                10.5,
+                "Graphite",
+                sides=24,
+            )
+        box("Skid saddle", (0, s, z + 6), (26, 19, 3), "Brass", edge=1.1)
+        for side in (-1, 1):
+            rod(
+                "Shoe fastener",
+                (side * 6, s, z - 3),
+                (side * 6, s, z - 6),
+                2.1,
+                "Bright",
+                sides=10,
+            )
+            rod(
+                "Drive recess",
+                (side * 6, s, z - 6),
+                (side * 6, s, z - 6.3),
+                1.1,
+                "Gasket",
+                sides=6,
+            )
     tube(
         "Tail shoe",
         [(0, 1550, 21), (0, 1605, 1), (0, 1690, -10), (0, 1730, -8)],
@@ -609,74 +891,188 @@ def cockpit():
         s, r, h, _, _, height = row
         return ((r + extra) * sin(t), s, h + (height + extra) * cos(t))
 
-    rows = [[pane(row, (i - 20) * pi / 40) for i in range(41)] for row in canopy]
-    # Outward faces on a single curved glazing sheet.
-    skin("Windshield", rows[::-1], "Glazing", wrap=False, cap=False)
+    # The forward glazing opens on a cross pin. The aft glazing stays in the wing saddle.
+    canopy_axis = G["canopy_pivot_aft"]
+    canopy_up = G["canopy_pivot_up"]
+    lid = pivot("canopy_hinge", (0, canopy_axis, canopy_up), root)
+    drive(lid, "x", "Canopy", 0, G["canopy_open_degrees"], -1)
     for side in (-1, 1):
+
+        def bearing(a, b, r, c, owner, side=side):
+            rod(
+                "Canopy pin",
+                (side * a, canopy_axis, canopy_up),
+                (side * b, canopy_axis, canopy_up),
+                r,
+                c,
+                owner,
+            )
+
+        bearing(46, 61, 4.6, "Midnight", root)
+        bearing(61, 66, 4.2, "Brass", lid)
+        bearing(66, 67, 2.7, "Bright", root)
+        bearing(67, 67.4, 1.35, "Gasket", root)
         tube(
-            "Coaming", [pane(row, side * pi / 2, 1) for row in canopy], 4.1, "Midnight"
+            "Fixed cockpit rim",
+            [pane(row, side * pi / 2) for row in canopy],
+            2.9,
+            "Midnight",
         )
+        for s in (302, 394, 482):
+            x, _, h = pane(interp(canopy, s), side * pi / 2, 1.8)
+            rod(
+                "Sill fastener",
+                (x, s, h),
+                (x + side * 2, s, h),
+                1.6,
+                "Bright",
+                sides=10,
+            )
+        x, _, h = pane(interp(canopy, 447), side * pi / 2, 3.3)
+        box("Canopy catch", (x, 447, h - 4), (4, 23, 12), "Brass", edge=1.6)
+        rod("Locking pin", (x, 447, h - 4), (x + side * 4.4, 447, h - 4), 2.6, "Bright")
+
+    cut = next(i for i, row in enumerate(canopy) if row[0] == 470)
+    for section_rows, parent, name in (
+        (canopy[: cut + 1], lid, "Windshield"),
+        (canopy[cut:], root, "Rear light"),
+    ):
+        rows = [
+            [pane(row, (i - 20) * pi / 40) for i in range(41)] for row in section_rows
+        ]
+        skin(name, rows[::-1], "Glazing", parent, wrap=False, cap=False)
+        for side in (-1, 1):
+            rail = [pane(row, side * pi / 2, 1) for row in section_rows]
+            tube("Coaming", [(x, s, h + 2) for x, s, h in rail], 2.5, "Petrol", parent)
+            tube(
+                "Coaming piping",
+                [(x + side * 2, s, h + 2) for x, s, h in rail],
+                0.9,
+                "Brass",
+                parent,
+            )
         tube(
-            "Coaming piping",
-            [pane(row, side * pi / 2, 4.4) for row in canopy],
-            1.5,
-            "Birch",
+            "Crown rail",
+            [pane(row, 0, 1) for row in section_rows],
+            2.4,
+            "Petrol",
+            parent,
         )
-        for row in canopy[1::2]:
-            x, s, h = pane(row, side * pi / 2, 4)
-            rod("Latch stud", (x, s, h), (x + side * 2, s, h), 1.85, "Bright", sides=10)
-    for s in (248, 322, 516, 596):
+    for s in (248, 322, 470, 596):
         row = interp(canopy, s)
+        parent = lid if s <= 470 else root
         points = [pane(row, (i - 20) * pi / 40, 0.9) for i in range(41)]
-        tube("Canopy arch", points, 4 if s in (248, 596) else 2.6, "Midnight")
+        tube("Canopy arch", points, 3.4 if s != 322 else 2.6, "Midnight", parent)
         tube(
             "Arch pinstripe",
             [pane(row, (i - 20) * pi / 40, 3.1) for i in range(41)],
             1,
             "Brass",
+            parent,
         )
-    tube("Crown rail", [pane(row, 0, 1) for row in canopy], 2.4, "Petrol")
-    # Port sliding vent with two rails and a thumb knob.
     for angle in (-0.76, -1.27):
         tube(
             "Clear vent rail",
-            [pane(interp(canopy, s), angle, 1.2) for s in range(375, 491, 5)],
+            [pane(interp(canopy, s), angle, 1.2) for s in range(356, 457, 5)],
             1,
             "Bright",
+            lid,
         )
-    for s in (377, 468):
+    for s in (360, 441):
         tube(
             "Vent frame",
             [pane(interp(canopy, s), -0.76 - i * 0.051, 1.5) for i in range(11)],
             1,
             "Bright",
+            lid,
         )
-    ellipse("Vent handle", pane(interp(canopy, 461), -1.03, 4), (3, 8, 4), "Brass")
+    ellipse("Vent handle", pane(interp(canopy, 435), -1.03, 4), (3, 8, 4), "Brass", lid)
     collection("41 • Cockpit / miniature fittings")
     box("Seat cushion", (0, 453, 4), (105, 109, 20), "Leather", edge=9)
     box("Seat back", (0, 515, 48), (110, 25, 113), "Leather", edge=11, tilt=0.24)
     box("Head rest", (0, 540, 104), (65, 25, 27), "Gasket", edge=10)
+    # Padded leather rolls, raised welts and the webbing from seat back to rotary buckle.
+    for x in (-42, -14, 14, 42):
+        box("Seat roll", (x, 452, 12), (23, 94, 6), "Leather", edge=2.8)
+        box("Backrest roll", (x, 504, 50), (23, 7, 100), "Leather", edge=3, tilt=0.24)
     for side in (-1, 1):
-        x = side * 26
-        box("Shoulder strap", (x, 501, 56), (15, 4, 94), "Harness", edge=1.8, tilt=0.24)
-        box("Harness adjuster", (x, 500, 73), (19, 5, 14), "Bright", edge=2, tilt=0.24)
-        box("Harness webbing", (x, 496, 73), (14, 4, 6), "Midnight", edge=1)
+        x = side * 28
+        path = [
+            (side * 5, 440, 23),
+            (side * 19, 454, 20),
+            (x, 485, 20),
+            (x, 490, 23),
+            (x, 494, 43),
+            (x, 501, 73),
+            (x, 507, 98),
+            (x, 512, 105),
+            (x, 526, 106),
+        ]
+        strap = []
+        for i, (u, s, h) in enumerate(path):
+            angle = (
+                min(pi / 2, max(0, (i - 2) * 0.73)) if i < 7 else (0.6 if i == 7 else 0)
+            )
+            strap.append(
+                [
+                    (u + du, s - d * sin(angle), h + d * cos(angle))
+                    for du, d in ((-7, -1), (7, -1), (7, 1), (-7, 1))
+                ]
+            )
+        skin("Woven harness", strap, "Harness")
+        for offset in (-5, 5):
+            tube(
+                "Harness selvedge",
+                [
+                    (u + offset, s - 1 if i >= 3 else s, h + 1 if i <= 3 else h)
+                    for i, (u, s, h) in enumerate(path)
+                ],
+                0.48,
+                "Saffron",
+                sides=5,
+            )
+        box("Strap adjuster", (x, 500, 73), (19, 5, 14), "Bright", edge=2, tilt=0.24)
+        box("Harness webbing", (x, 497, 73), (14, 4, 6), "Midnight", edge=1)
         tube(
-            "Lap strap", [(x, 486, 23), (x, 460, 21), (side * 4, 442, 20)], 5, "Harness"
+            "Seat piping",
+            [
+                (side * 50, 410, 13),
+                (side * 50, 477, 13),
+                (side * 50, 493, 28),
+                (side * 50, 509, 96),
+            ],
+            1.1,
+            "Birch",
         )
         box("Cockpit sill", (side * 60, 426, 38), (12, 155, 13), "Birch", edge=4)
         rod("Switch stalk", (side * 60, 405, 42), (side * 60, 410, 57), 1.2, "Bright")
         ellipse("Switch cap", (side * 60, 410, 57), (2.6, 2.6, 4), "Poppy")
+        for s in (374, 441, 473):
+            rod(
+                "Console fitting",
+                (side * 60, s, 44),
+                (side * 60, s, 45),
+                2.1,
+                "Bright",
+                sides=10,
+            )
+        for z in (22, 75):
+            x = side * 49
+            rod("Panel screw", (x, 344, z), (x, 345.4, z), 1.8, "Bright")
+            rod("Screw recess", (x, 345.3, z), (x, 345.6, z), 0.9, "Graphite", sides=6)
+    box("Buckle", (0, 441, 24), (21, 15, 5), "Titanium", edge=2)
+    rod("Buckle release", (0, 441, 26), (0, 441, 29), 6.3, "Brass", sides=24)
+    rod("Release button", (0, 441, 29), (0, 441, 30), 4.4, "Poppy", sides=24)
+    box("Stick boot", (0, 372, 1), (19, 24, 11), "Gasket", edge=5)
     for i in range(4):
-        box(
-            "Backrest stitch",
-            (-39 + 26 * i, 495, 44),
-            (1.3, 3, 76),
-            "Birch",
-            edge=0.55,
-            tilt=0.24,
+        rod(
+            "Boot pleat",
+            (0, 375 + i, 5 + 2 * i),
+            (0, 376 + i, 7 + 2 * i),
+            8 - i,
+            "Graphite",
+            sides=24,
         )
-    box("Buckle", (0, 441, 24), (17, 14, 6), "Bright", edge=2)
     rod("Control column", (0, 373, -8), (0, 396, 45), 3, "Titanium")
     rod("Stick grip", (0, 395, 42), (0, 398, 60), 5.5, "Gasket")
     ellipse("Trigger", (0, 398, 60), (3, 3, 2), "Poppy")
@@ -1047,16 +1443,9 @@ def hardware():
 
         # Top surface, at a physical point on the inner or outer panel.
         def surface(x, s, f=1):
-            _, le, te, base, thick = interp(G["wing"], x)
+            _, le, te, _, thick = interp(G["wing"], x)
             t = (s - le) / (te - le)
-            h = (
-                base
-                + f * section(t, thick) * (te - le)
-                + 0.072
-                * (t * (1 - t) - 0.77 * 0.23 * min(1, (t / 0.77) ** 3))
-                * (te - le)
-            )
-            return h + max(0, x - 860) * 0.0007
+            return wing_center(x, t) + f * section(t, thick) * (te - le)
 
         def strip(name, x0, x1, s, w, h, offset, material, parent=root, sign=sign):
             rows = []
@@ -1101,7 +1490,7 @@ def hardware():
                 2.3,
                 "Titanium",
             )
-        s, x = 744, 1250
+        s, x = 744, 1230
         z = surface(x, s, -1)
         box(
             "Servo inspection door",
@@ -1177,11 +1566,22 @@ def sequence():
         ):
             root[key] = float(value)
             root.keyframe_insert(data_path='["' + key + '"]', frame=frame)
+    for frame, angle in [
+        (1, 0),
+        (180, 0),
+        (211, G["canopy_open_degrees"]),
+        (219, G["canopy_open_degrees"]),
+        (240, 0),
+    ]:
+        root["Canopy"] = float(angle)
+        root.keyframe_insert(data_path='["Canopy"]', frame=frame)
+    scene.timeline_markers.new("Cockpit open", frame=211)
     scene.frame_set(48)
     bpy.context.view_layer.update()
 
 
 flying_surfaces()
+wing_frame()
 hull()
 cockpit()
 services()

@@ -102,7 +102,7 @@ def create_app(config=None, *, clock=time.time, monotonic=time.monotonic, limite
             return 410  # a valid batch from a release the operator suspended is never stored
         seqs = [event["seq"] for event in payload["events"]]
         country = "unknown"
-        if payload["schema_version"] == 3 and any(
+        if payload["schema_version"] in (3, 4) and any(
                 event["name"] == "session_started" and "audience" in event for event in payload["events"]):
             country = estimate_country(country_db, address)
         try:

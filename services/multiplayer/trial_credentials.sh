@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Run only inside the private fixture directory. Issue two short-lived
+# Run only inside the private fixture directory. Issue four short-lived
 # pilot certificates. No CA key or relay key goes in an invitation.
 set -euo pipefail
 umask 077
 request=(-sha256 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -pkeyopt ec_param_enc:named_curve -nodes)
 openssl req -x509 "${request[@]}" -days 1 -subj '/CN=OpenRC Club trial' \
     -addext 'basicConstraints=critical,CA:true' -keyout ca.key -out ca.pem
-for name in server pilot pilot2; do
+for name in server pilot pilot2 pilot3 pilot4; do
     if [[ $name == server ]]; then
         purpose=serverAuth
         cn=relay.openrc.test
@@ -20,7 +20,7 @@ for name in server pilot pilot2; do
         -extfile leaf.cnf -out "$name.pem"
     openssl x509 -in "$name.pem" -outform DER -out "$name.der"
 done
-for id in 1 2; do
+for id in 1 2 3 4; do
     key=pilot$id
     if [[ $id == 1 ]]; then key=pilot; fi
     mkdir "pilot$id"

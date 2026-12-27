@@ -1,6 +1,6 @@
 # VQ-RTL-H2b and H3 · Textured reflected hits
 
-13 December 2026 · [Plan](../../../plans/ray-traced-realism.md) · [Reproduction](../../../../research/performance/raytracing/realism/README.md#hit-attributes-and-albedo) · [Measurements](results.json)
+13 December 2026 · [Plan](../../../plans/optional-ray-tracing.md#64-later-tiers) · [Reproduction](../../../../research/performance/raytracing/realism/README.md#hit-attributes-and-albedo) · [Measurements](results.json)
 
 Windows RTX 3090, 621.40, Vulkan Forward+ at 1920×1080. The Godot 4.8-beta2 engine used lane 0018 and the research chain through H3. Engine logs were clean. These runs did not request Khronos synchronization validation.
 

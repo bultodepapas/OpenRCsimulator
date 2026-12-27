@@ -55,6 +55,24 @@ jobs:
           python3 research/rc-monster-truck/native/test_macos_install.py
           python3 research/rc-monster-truck/native/build_macos.py --stage-export --jobs 2 \
             --godot "$(cat tmp/nk-macos-ci-bootstrap/godot-path.txt)"
+      - name: Build and check experimental Club on Apple Silicon
+        run: |
+          rustup toolchain install 1.100.1 --profile minimal
+          python3 -m venv "$RUNNER_TEMP/club-tools"
+          export PATH="$RUNNER_TEMP/club-tools/bin:$PATH"
+          python3 -m pip install --only-binary=:all: --require-hashes -r services/multiplayer/requirements-quiche.txt
+          python3 services/multiplayer/build_bindings.py
+          python3 services/multiplayer/build_quiche.py tmp/club-quic
+          mkdir -p tmp/club-macos
+          OPENRC_GODOT="$(cat tmp/nk-macos-ci-bootstrap/godot-path.txt)" services/multiplayer/test_echo.sh \
+            --source tmp/club-quic --release-macos tmp/club-macos/experimental-club
+          python3 services/multiplayer/desktop_package.py seal tmp/club-macos/experimental-club --platform macos --commit "$(git rev-parse HEAD)"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: club-macos
+          path: tmp/club-macos/experimental-club/
+          if-no-files-found: error
+          retention-days: 7
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: rc-native-macos

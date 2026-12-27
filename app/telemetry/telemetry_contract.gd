@@ -4,10 +4,10 @@
 ## anything wider. Pure functions; no I/O, hardware probe or network.
 extends RefCounted
 
-## TELEM-27/28 add pilot milestones and optional audience categories. The receiver still accepts v1 and v2 under their original notices.
-const SCHEMA_VERSION := 3
+const Categories := preload("res://telemetry/telemetry_categories.gd")
+const SCHEMA_VERSION := 4
 ## Changing the notice text, recipients or data categories requires a new identifier (and a new grant).
-const NOTICE_VERSION := "2026-12-27"
+const NOTICE_VERSION := "2026-12-27-hw"
 const ENGINE_MINOR := "4.8"
 const MAX_BODY_BYTES := 32768
 const MAX_EVENTS := 16
@@ -36,7 +36,7 @@ const STOCK_VEHICLES: Array[String] = [
 	"mega-stick-low-wing", "mega-stick-forward-sweep", "mega-stick-aft-sweep", "mega-stick-glider", "mega-stick-biplane",
 	"guaro3d-twin-porter", "p51d-mustang-120",
 	"f4u-corsair-250", "sebart-avanti-s-a200-p100rx", "turbo-lumber-evolution", "moonrunner-x99",
-	"xcell-60-research", "openrc-fpv5-x1", "rc-blimp-5m", "mt8-bisonte", "monster-car-2", "sendero-318",
+	"xcell-60-research", "openrc-fpv5-x1", "rc-blimp-5m", "mt8-bisonte", "monster-car-2", "sendero-318", "glider_trainer",
 ]
 const MODES: Array[String] = ["home", "flight", "workshop", "other"]
 const PHASES: Array[String] = ["warmup", "steady"]
@@ -49,6 +49,7 @@ const CHANNELS: Array[String] = ["stable", "preview"]
 const CONTEXT_KEYS: Array[String] = ["os_family", "architecture", "cpu_family", "logical_threads_bucket",
 	"ram_gib_bucket", "gpu_family", "renderer", "driver", "resolution_class", "resolution_basis", "vsync",
 	"fps_cap_bucket", "graphics_profile", "input_class"]
+const WORKLOAD_KEY: Array[String] = ["workload"]
 const CONTEXT_VALUES := {
 	"os_family": ["windows", "macos", "linux", "other", "unknown"],
 	"architecture": ["x86_64", "arm64", "other", "unknown"],
@@ -117,7 +118,10 @@ static func random_id() -> String:
 
 
 static func session_started(seq: int) -> Dictionary:
-	return {"name": "session_started", "seq": seq}
+	var hardware := {}
+	for key: String in Categories.HARDWARE:
+		hardware[key] = "unknown"
+	return {"name": "session_started", "seq": seq, "hardware": hardware}
 
 
 static func error_count(seq: int, category: String, count: int) -> Dictionary:
@@ -167,12 +171,23 @@ static func check_batch(batch: Variant) -> String:
 
 
 static func check_context(context: Variant) -> String:
-	if not _closed(context, CONTEXT_KEYS):
+	if not _closed(context, CONTEXT_KEYS + WORKLOAD_KEY):
 		return "context_keys"
+	if not _categories(context.workload, Categories.WORKLOAD):
+		return "workload"
 	for key: String in CONTEXT_KEYS:
 		if typeof(context[key]) != TYPE_STRING or not context[key] in CONTEXT_VALUES[key]:
 			return "context"
 	return ""
+
+
+static func _categories(value: Variant, allowed: Dictionary) -> bool:
+	if not value is Dictionary or value.size() != allowed.size():
+		return false
+	for key: String in allowed:
+		if not _string_in(value.get(key), allowed[key]):
+			return false
+	return true
 
 
 static func check_event(event: Variant) -> String:
@@ -182,9 +197,11 @@ static func check_event(event: Variant) -> String:
 		return "seq"
 	match str(event.name):
 		"session_started":
+			if not _categories(event.get("hardware"), Categories.HARDWARE):
+				return "hardware"
 			if not event.has("audience"):
-				return "" if _closed(event, ["name", "seq"]) else "event_keys"
-			if not _closed(event, ["name", "seq", "audience"]) or not _closed(event.audience, AUDIENCE_KEYS):
+				return "" if _closed(event, ["name", "seq", "hardware"]) else "event_keys"
+			if not _closed(event, ["name", "seq", "hardware", "audience"]) or not _closed(event.audience, AUDIENCE_KEYS):
 				return "audience_keys"
 			var audience: Dictionary = event.audience
 			if not _string_in(audience.ui_language, LANGUAGES) or not _string_in(audience.system_language, LANGUAGES):

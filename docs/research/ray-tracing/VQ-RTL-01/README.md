@@ -1,6 +1,6 @@
 # VQ-RTL-01 · Ray-traced realism audit
 
-**13 December 2026** · [Implementation plan](../../../plans/ray-traced-realism.md) · [Audited revision](https://github.com/bultodepapas/OpenRCsimulator/tree/07cbecdc7e269ed7c1dcccd781448ae8af24b5a6) · [Original plan](https://github.com/bultodepapas/OpenRCsimulator/blob/07cbecdc7e269ed7c1dcccd781448ae8af24b5a6/docs/plans/ray-traced-realism.md)
+**13 December 2026** · [Implementation plan](../../../plans/optional-ray-tracing.md#64-later-tiers) · [Audited revision](https://github.com/bultodepapas/OpenRCsimulator/tree/07cbecdc7e269ed7c1dcccd781448ae8af24b5a6) · [Original plan](https://github.com/bultodepapas/OpenRCsimulator/blob/07cbecdc7e269ed7c1dcccd781448ae8af24b5a6/docs/plans/ray-traced-realism.md)
 
 **Keep the hybrid renderer.** The first useful new ray is a shadow ray from a reflected surface. If a wing reflects a lit wall, sliding a blocker between the wall and the sun should darken the wall in the reflection while the wing itself stays lit. This isolates a visible gain that increasing the number of current visibility rays cannot produce.
 
@@ -12,7 +12,7 @@ The audit covered the [run 24 montage](../VQ-RTL-00/README.md#captures-run-24), 
 
 | Priority | Finding | Action and evidence required |
 | --- | --- | --- |
-| First | The official and Full lake images disagree. S7 attributes black water to capture timing. The shader also sends illuminated screen colour through a lighting calculation. | Save the frame sequence and isolate transmission. Resolve timing before making a material change. See [M3](../../../plans/ray-traced-realism.md#1b-separate-surface-response-from-lighting). |
+| First | The official and Full lake images disagree. S7 attributes black water to capture timing. The shader also sends illuminated screen colour through a lighting calculation. | Save the frame sequence and isolate transmission. Resolve timing before making a material change. See [M3](../../../plans/optional-ray-tracing.md#phase-e--extend-coverage). |
 | First | F2 can read the custom index after a miss. The compute comparison leaves returned barycentrics untested. | Fix the fixture and add a two-geometry UV oracle. Keep the runtime self-test separate. See [geometry §1](geometry.md#1-repair-the-oracle-before-h0). |
 | First | The GPU already carries packed RGB, coverage and emitter information. The script path and engine path assign different meanings to indices. | Add a generation-matched lookup without repurposing existing fields. Prove it on a material swap and a rolled-back batch. |
 | First | The engine already applies horizon attenuation. The official composite reads colour ambient dynamically. The 0.77 sky estimate covers just one branch. | Change only missing inputs. Run the four-way A0 test and compare cards after sky updates. |

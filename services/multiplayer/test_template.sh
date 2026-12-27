@@ -9,7 +9,9 @@ field=$5
 pilot=$6
 work=$PWD
 replay=()
-if [[ $(uname) == Linux && -n $field ]]; then
+if [[ $mode == release ]]; then
+    mkdir runtime
+elif [[ $(uname) == Linux && -n $field ]]; then
     python3 -B "$root/services/multiplayer/build_field.py" runtime --stage-linux "$field"
     replay=(--require-text "MP-PUB packaged replay pilot=$pilot ")
 else
@@ -32,9 +34,33 @@ stage_client() {
     cp codec.gdextension "$extension" runtime/
     wc -c "runtime/$extension" "runtime/$lib"
 }
-if [[ -n $field ]]; then
+if [[ -n $field || $mode == release ]]; then
     stage_client
-    if [[ $mode == online ]]; then
+    if [[ $mode == bundle || $mode == release ]]; then
+        # Only the staged runtime is portable. The parent contains test
+        # certificates, negative fixtures, log files and the signing key.
+        src="$root/services/multiplayer"
+        cp "$src/PLAY.md" "$root/LICENSE" runtime/
+        if [[ $mode == bundle || $(uname) == Linux ]]; then cp "$src/openrc-club" runtime/; fi
+        mkdir runtime/quiche
+        cp -R "${OPENRC_MP_PACKAGE:?}"/{LICENSE,dependencies.json,notices,receipt.json,Cargo.lock} runtime/quiche/
+        if [[ $(uname) == Linux ]]; then
+            cp club "$src/serve_lan.sh" "$src/trial_credentials.sh" runtime/
+        else
+            cp "${OPENRC_MP_BINDINGS:?}/LICENSE.md" runtime/LICENSE.godot-cpp.md
+        fi
+        if [[ $mode == release ]]; then
+            # The player's existing executable supplies the game and its native kernel.
+            if [[ $(uname) == Linux ]]; then cp "$root/app/native/kernel/LICENSE.godot-cpp.md" runtime/; fi
+            mkdir "${OPENRC_MP_RELEASE_DIR:?}"
+            cp -R runtime/. "$OPENRC_MP_RELEASE_DIR/"
+            exit 0
+        fi
+        cp "$root/ASSET-LICENSES.md" runtime/
+        output=$(mktemp -d "$root/tmp/club-build.XXXXXXXX")
+        mv runtime "$output/Club"
+        echo "Club build at $output/Club"
+    elif [[ $mode == online ]]; then
         python3 "$root/tools/godot/run_checked.py" --timeout 7200 --label mp-field-online -- \
             "$work/runtime/godot" --audio-driver Dummy --resolution 1920x1080
     elif [[ $mode == pilot ]]; then
@@ -106,7 +132,7 @@ for mode in valid other expired client-only name; do
     leaf=$mode
     if [[ $mode == valid || $mode == other ]]; then leaf=server; fi
     cp "$leaf.pem" "$mode-relay/server.pem"
-    cp server.key ca.pem pilot.der pilot2.der "$mode-relay/"
+    cp server.key ca.pem pilot.der pilot2.der pilot3.der pilot4.der "$mode-relay/"
     openssl x509 -in "$leaf.pem" -outform DER -out pilot1/server.der
     if [[ $mode == other ]]; then cp other.pem pilot1/ca.pem; else cp ca.pem pilot1/ca.pem; fi
     (cd "$mode-relay" && exec ../club) >"$mode-relay/log" 2>&1 &

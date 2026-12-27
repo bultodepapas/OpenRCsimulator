@@ -120,6 +120,17 @@ static func gap(height: int) -> Control:
 	return control
 
 
+## A small square button with a drawn arrow (the default font has no arrow glyphs, see ui/key_cap.gd).
+static func arrow_button(button_name: String, direction: String) -> Button:
+	var b := button("", "", button_name)
+	b.custom_minimum_size = Vector2(44, 36)
+	var arrow: Control = preload("res://ui/key_cap.gd").Arrow.new()
+	arrow.direction = direction
+	arrow.set_anchors_preset(Control.PRESET_FULL_RECT)
+	b.add_child(arrow)
+	return b
+
+
 static func button_row(separation := 12) -> HBoxContainer:
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_END

@@ -245,8 +245,9 @@ def _stack(output: str) -> dict[str, object]:
     if len(matches) != 1:
         raise AuditError("multiple GNU_STACK program headers")
     fields = matches[0]
+    # GNU readelf prints zero alignment as a bare 0 for the Rust QUIC library.
     if (len(fields) < 7 or any(not re.fullmatch(r"0x[0-9a-fA-F]+", value) for value in fields[1:6])
-            or not re.fullmatch(r"0x[0-9a-fA-F]+", fields[-1])):
+            or not re.fullmatch(r"0|0x[0-9a-fA-F]+", fields[-1])):
         raise AuditError("unrecognized GNU_STACK output from readelf")
     flags = "".join(fields[6:-1])
     if any(flag not in "RWE" for flag in flags) or len(flags) != len(set(flags)):

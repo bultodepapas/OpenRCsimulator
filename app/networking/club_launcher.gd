@@ -23,7 +23,7 @@ func _init(home_work := "") -> void:
 
 func open_from_home() -> void:
 	_from_home = true
-	launch(_work)
+	launch(_work, OS.get_environment("OPENRC_MP_INVITATION"))
 	lobby.exit_button.text = tr("Back to Home")
 
 

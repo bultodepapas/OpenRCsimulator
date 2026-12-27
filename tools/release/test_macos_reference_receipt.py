@@ -9,6 +9,7 @@ import plistlib
 import stat
 import struct
 import subprocess
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -21,14 +22,16 @@ else:
     import macos_reference_receipt as receipt
 
 
+def fixture_slice(cpu, filetype):
+    """Small Mach-O header with synthetic ad-hoc flags, not a real signature."""
+    header = struct.pack("<8I", 0xFEEDFACF, cpu, 0, filetype, 1, 16, 0, 0)
+    command = struct.pack("<4I", 0x1D, 16, 48, 36)
+    blob = struct.pack(">5I", 0xFADE0CC0, 36, 1, 0, 20) + struct.pack(">4I", 0xFADE0C02, 16, 0, 2)
+    return header + command + blob
+
+
 def fixture_macho():
-    """Small universal headers with synthetic ad-hoc flags, not a real signature."""
-    slices = []
-    for cpu in (0x01000007, 0x0100000C):
-        header = struct.pack("<8I", 0xFEEDFACF, cpu, 0, 2, 1, 16, 0, 0)
-        command = struct.pack("<4I", 0x1D, 16, 48, 36)
-        blob = struct.pack(">5I", 0xFADE0CC0, 36, 1, 0, 20) + struct.pack(">4I", 0xFADE0C02, 16, 0, 2)
-        slices.append(header + command + blob)
+    slices = [fixture_slice(cpu, 2) for cpu in (0x01000007, 0x0100000C)]
     offset = 8 + 2 * 20
     table = b""
     for cpu, data in zip((0x01000007, 0x0100000C), slices):
@@ -54,6 +57,24 @@ def write_fixture_zip(path):
             info.compress_type = zipfile.ZIP_DEFLATED
             archive.writestr(info, data)
     return files
+
+
+def stage_club(directory, commit):
+    arm = fixture_slice(0x0100000C, 6)
+    payload = {"codec.gdextension": receipt.CLUB_DESCRIPTOR, "codec.dylib": arm, receipt.CLUB_QUIC: arm,
+               "LICENSE": b"fixture", "LICENSE.godot-cpp.md": b"fixture", "PLAY.md": b"fixture"}
+    quic = {"lib/libopenrc_quiche.dylib": arm, "Cargo.lock": b"fixture", "LICENSE": b"fixture",
+            "dependencies.json": b"[]", "notices/rust/COPYRIGHT-library.html": b"fixture",
+            "notices/boring-sys-5.7.2/deps/boringssl/LICENSE": b"fixture"}
+    payload.update({"quiche/" + name: value for name, value in quic.items() if not name.startswith("lib/")})
+    hashes = {name: hashlib.sha256(data).hexdigest() for name, data in quic.items()}
+    payload["quiche/receipt.json"] = json.dumps({"target": "aarch64-apple-darwin", "files": hashes}).encode()
+    files = {name: hashlib.sha256(data).hexdigest() for name, data in payload.items()}
+    payload["build.json"] = json.dumps({"files": files, "commit": commit}).encode()
+    for name, data in payload.items():
+        path = directory / name
+        path.parent.mkdir(exist_ok=True, parents=True)
+        path.write_bytes(data)
 
 
 def rewrite_zip(path, transform):
@@ -550,6 +571,68 @@ class ReceiptTests(unittest.TestCase):
             rewrite_zip(final_zip, mutate)
             with self.subTest(target=target), self.assertRaises(ValueError):
                 receipt.verify_zip(final_zip, source=self.source)
+
+    def test_club_sibling_preserves_signed_app_and_replay_receipt(self):
+        stage, final, plain = self.root / "stage.zip", self.root / "club.zip", self.root / "plain.zip"
+        original = write_fixture_zip(stage)
+        runtime = self.root / "runtime"
+        stage_club(runtime, self.source["commit"])
+        with patch.object(receipt, "_source_snapshot", return_value=self.source):
+            baseline = receipt.package_zip(stage, plain, self.snapshot, self.root)
+            identity = receipt.package_zip(stage, final, self.snapshot, self.root, club_dir=runtime)
+        self.assertEqual(identity.pop("club_sha256"), receipt.digest(runtime / "build.json"))
+        self.assertEqual(identity, baseline)
+        with zipfile.ZipFile(final) as archive:
+            for name, data in original.items():
+                self.assertEqual(archive.read(name), data)
+            for name, data in receipt.club_files(runtime).items():
+                self.assertEqual(archive.read(f"experimental-club/{name}"), data)
+        check = Path(__file__).resolve().parents[2] / "app/tests/check_macos_export.py"
+        subprocess.run([sys.executable, check, final], check=True, capture_output=True)
+        # Remove the ad-hoc bit from just the codec. Both the Linux check
+        # and the packaged inventory must reject the modified library.
+        rewrite_zip(final, lambda name, data: data[:-4] + bytes(4) if name.endswith("codec.dylib") else data)
+        result = subprocess.run([sys.executable, check, final], capture_output=True, text=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("codec.dylib must be an ad-hoc signed arm64 dylib", result.stdout)
+        with self.assertRaisesRegex(ValueError, "Club files"):
+            receipt.verify_zip(final)
+
+    def test_club_rejects_wrong_build_unexpected_files_and_malformed_client(self):
+        stage = self.root / "stage.zip"
+        write_fixture_zip(stage)
+        for case in ("commit", "extra", "library", "descriptor", "notice", "symlink"):
+            with self.subTest(case=case), patch.object(receipt, "_source_snapshot", return_value=self.source):
+                runtime = self.root / case
+                stage_club(runtime, "f" * 40 if case == "commit" else self.source["commit"])
+                if case == "extra":
+                    (runtime / "pilot.key").write_bytes(b"fixture")
+                elif case == "library":
+                    (runtime / "codec.dylib").write_bytes(fixture_macho())
+                elif case == "descriptor":
+                    (runtime / "codec.gdextension").write_text("unexpected")
+                elif case == "notice":
+                    (runtime / "quiche/notices/rust/COPYRIGHT-library.html").unlink()
+                elif case == "symlink":
+                    (runtime / "alias").symlink_to(runtime / "LICENSE")
+                with self.assertRaises(ValueError):
+                    receipt.package_zip(stage, self.root / f"{case}.zip", self.snapshot, self.root, club_dir=runtime)
+
+    def test_club_rejects_ambiguous_inventory_or_a_different_quic_build(self):
+        runtime = self.root / "runtime"
+        stage_club(runtime, self.source["commit"])
+        payload = receipt.club_files(runtime)
+        build = payload["build.json"]
+        payload["build.json"] = b'{"commit":"ambiguous",' + build[1:]
+        with self.assertRaisesRegex(ValueError, "duplicate"):
+            receipt._club_identity(payload)
+        name = "quiche/LICENSE"
+        payload[name] = b"changed"
+        updated = json.loads(build)
+        updated["files"][name] = hashlib.sha256(payload[name]).hexdigest()
+        payload["build.json"] = json.dumps(updated).encode()
+        with self.assertRaisesRegex(ValueError, "Club QUIC"):
+            receipt._club_identity(payload)
 
     def test_final_zip_rejects_wrong_source_snapshot_and_preexisting_output(self):
         source_zip, final_zip = self.root / "godot.zip", self.root / "release.zip"

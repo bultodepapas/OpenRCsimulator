@@ -13,13 +13,15 @@ import zipfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 from tools.release import legal_notices, manifest
+from services.multiplayer.desktop_package import WINDOWS_FILES
 from tools.release.manifest import require
 
 # These are also the only paths that may enter the Inno script or be overwritten
 # on repair. Changes to the distribution layout need a reviewed upgrade path.
 FILES = {manifest.WINDOWS_EXECUTABLE, "openrc_ground_vehicle.dll", *manifest.WINDOWS_KERNEL_FILES,
+         *("experimental-club/" + name for name in WINDOWS_FILES),
          *(legal_notices.PREFIX + name for name in legal_notices.FILENAMES)}
-DIRECTORIES = {"legal", "native", "native/kernel"}
+DIRECTORIES = {"experimental-club", "legal", "native", "native/kernel"}
 RECEIPT = "native/kernel/package-receipt.json"
 
 

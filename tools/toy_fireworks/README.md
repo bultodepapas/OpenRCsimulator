@@ -12,6 +12,18 @@ The [Blender generator](build.py) draws each grin, eye and cheek mark in `artwor
 
 The [runtime](../../app/render/toy_fireworks.gd) animates the display at the [seat positions](../../app/app_state/firework_choice.gd). The aircraft delivery stays clean.
 
+## Paints
+
+The [Home picker](../../docs/FIRST-LAUNCH.md#toy-fireworks) uses the same meshes as the mounted and released toys. `show.glb` supplies the original pair and all hardware. Rebuild the other pairs with Blender 5.3 from the repository root.
+
+```sh
+for skin in field classic sunset cat fallout nova; do
+  blender -b -Y --factory-startup --python-exit-code 1 --python tools/toy_fireworks/build.py -- "app/assets/toy_fireworks/$skin.glb" "$skin" || exit 1
+done
+```
+
+[Finishes](finishes.py) owns the original artwork, palettes and surface settings. Each file contains only `Bomb` and `Rocket`. The generator reuses the stock profiles, cuts the new artwork into both flanks and checks the colours after export. All quality levels share the same opaque vertex colours without texture maps. Keep the import settings aligned with `show.glb`, including disabled mesh compression and automatic LOD generation. Register the file stem and translated name in [FireworkChoice](../../app/app_state/firework_choice.gd). Run the [fireworks test](../../app/tests/test_toy_fireworks.gd) to check the picker, bounds, mounts, saves and release.
+
 ## Mount fit
 
 The [fit table](../../app/app_state/firework_choice.gd) is keyed by the [catalog’s visual families](../../app/app_state/aircraft_catalog.gd). Airplanes with the same geometry can share a fit. Saved loads still belong to the individual vehicle ID. Mounts attach to the model root on rigid wings and to the moving panels on the Corsair. A missing fit disables the option.

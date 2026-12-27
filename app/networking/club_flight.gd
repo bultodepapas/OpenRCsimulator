@@ -15,6 +15,7 @@ const Observer := preload("res://networking/flight_observer.gd")
 const Replica := preload("res://render/multiplayer/replica.gd")
 const Pits := preload("res://scenery/club_pits.gd")
 const Track := preload("res://scenery/rc_track_option.gd")
+const MAX_PEERS := 3
 const MANIFEST := "30adaf155c45f43d365dab20e9fcf61ecca4f0be8eac28a168818af3def4a12e"
 
 var _pilot_input: PilotReadiness
@@ -34,12 +35,20 @@ var _main: Main
 var _flight: Flight
 var _client: RefCounted
 var _observer: Observer
-var _plane: Replica
+var _peers: Dictionary[int, Replica] = {}
+var _standby: Replica
 var _deadline := 0
 var _admitted_at := -1
-var _peer := 0
-var _peer_active := false
-var _peer_crashed := false
+# The paired flight diagnostics follow the first remote pilot.
+var _peer: int:
+	get:
+		return 0 if _peers.is_empty() else _peers.keys()[0]
+var _plane: Replica:
+	get:
+		return _standby if _peers.is_empty() else _peers[_peer]
+var _peer_active: bool:
+	get:
+		return not _peers.is_empty() and _plane.latest_status() == "active"
 var _started_at := -1
 
 
@@ -143,9 +152,9 @@ func _configure_input() -> void:
 
 
 func _prepare_replica() -> bool:
-	_plane = Replica.new()
-	_main.add_child(_plane)
-	return _plane.configure(Catalog.DEFAULT_ID, _flight.aircraft.model.cg_le)
+	_standby = Replica.new()
+	_main.add_child(_standby)
+	return _standby.configure(Catalog.DEFAULT_ID, _flight.aircraft.model.cg_le)
 
 
 func _checkpoint(label: String) -> bool:
@@ -299,7 +308,7 @@ func _process(delta: float) -> void:
 		if not _receive(row, now, state.now_usec):
 			_connection_lost("The other airplane sent an invalid update.")
 			return
-	if _plane and _admitted_at >= 0:
+	if not _peers.is_empty() and _admitted_at >= 0:
 		_present(state, delta)
 	if _admitted_at >= 0:
 		_advance(now, state.confirmed_hold_tick)
@@ -320,13 +329,20 @@ func _advance(now: int, _confirmed_hold_tick: int) -> void:
 
 
 func _present(state: Dictionary, delta: float) -> void:
-	var was_stale := _plane.stale
-	_plane.present(state.now_usec, delta)
-	if was_stale != _plane.stale:
+	var changed := false
+	for subject: int in _peers:
+		var plane := _peers[subject]
+		var was_stale := plane.stale
+		plane.present(state.now_usec, delta)
+		changed = changed or was_stale != plane.stale
+		# The room shares a launch point. Hide each overlap independently.
+		var mesh: Node3D = plane.view.root
+		mesh.visible = mesh.global_position.distance_squared_to(_main._airplane.root.global_position) > 2.25
+		if plane.pilot_label:
+			plane.pilot_label.visible = mesh.visible and not plane.stale
+			plane.pilot_label.global_position = mesh.global_position + Vector3.UP
+	if changed:
 		_refresh_traffic()
-	# Two pilots may share a launch position. Hide only exact overlaps.
-	var mesh: Node3D = _plane.view.root
-	mesh.visible = mesh.global_position.distance_to(_main._airplane.root.global_position) > 1.5
 
 
 func _publish() -> void:
@@ -343,27 +359,29 @@ func _publish() -> void:
 
 
 func _receive(row: Dictionary, _now: int, room_usec: int) -> bool:
-	if _peer == 0:
-		if not row.baseline or row.subject <= 0:
-			return false
-		if not _plane and not _prepare_replica():
-			return false
-		_peer = row.subject
-	if row.subject != _peer or not _plane:
-		return false
+	var subject: int = row.subject
+	var plane := _peers.get(subject) as Replica
 	if row.status == "removed":
-		_plane.queue_free()
-		_plane = null
-		_peer = 0
-		_peer_active = false
-		_overlay.update_traffic(_pilot, true, "Other pilot left", false)
+		if not plane or not row.baseline:
+			return false
+		plane.hide()
+		plane.queue_free()
+		_peers.erase(subject)
+		_refresh_traffic()
 		return true
+	if not plane:
+		if not row.baseline or subject <= 0 or _peers.size() >= MAX_PEERS:
+			return false
+		if not _standby and not _prepare_replica():
+			return false
+		plane = _standby
+		_standby = null
+		_peers[subject] = plane
+		plane.identify(subject)
 	if not row.baseline:
-		return _peer_active and _plane.push(row)
-	if not _plane.baseline(row, room_usec):
+		return plane.push(row)
+	if not plane.baseline(row, room_usec):
 		return false
-	_peer_active = row.status == "active"
-	_peer_crashed = row.status == "crashed"
 	if _started_at >= 0:
 		_refresh_traffic()
 	return true
@@ -393,13 +411,17 @@ func _local_pause_changed(paused: bool) -> void:
 ## A peer update must never replace a local controller or resume warning.
 func _refresh_traffic() -> void:
 	var traffic := "Flying solo"
-	var delayed := _peer_active and _plane != null and _plane.stale
-	if _peer:
-		traffic = "Other pilot flying" if _peer_active else "Other pilot held"
-		if _peer_crashed:
-			traffic = "Other pilot crashed"
-		elif delayed:
-			traffic = "Other airplane delayed"
+	var delayed := false
+	var labels := PackedStringArray()
+	for subject: int in _peers:
+		var plane := _peers[subject]
+		var status := plane.latest_status()
+		if status == "active":
+			status = "delayed" if plane.stale else "flying"
+			delayed = delayed or plane.stale
+		labels.append("#%d %s" % [subject, status])
+	if not labels.is_empty():
+		traffic = "   ·   ".join(labels)
 	_overlay.update_traffic(_pilot, _client != null, traffic, delayed)
 
 
@@ -433,9 +455,13 @@ func _go_offline() -> void:
 	_overlay.hide_pause()
 	_flight.hold("trial_loss")
 	_stop()
-	if _plane:
-		_plane.queue_free()
-		_plane = null
+	for subject: int in _peers:
+		_peers[subject].hide()
+		_peers[subject].queue_free()
+	_peers.clear()
+	if _standby:
+		_standby.queue_free()
+		_standby = null
 	if _started_at < 0:
 		_finish_loading()
 		_started_at = Time.get_ticks_usec()

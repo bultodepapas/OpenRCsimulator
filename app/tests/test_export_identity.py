@@ -585,6 +585,19 @@ class ExportDiagnostics(unittest.TestCase):
         with zipfile.ZipFile(dist / "macos/OpenRC Simulator.zip", "w") as archive:
             archive.writestr("OpenRC Simulator.app/Contents/Resources/game.pck", b"macOS fixture")
         copy_checked_runner(self.repo, root)
+        # The actual native compilers run on their target hosts. Exercise
+        # their export handoff here, including the directory passed to Godot.
+        club = root / "services/multiplayer"
+        club.mkdir(parents=True)
+        for name in ("desktop_package.py", "build_quiche.py"):
+            (club / name).write_text("# fixture\n")
+        builder = club / "test_echo.sh"
+        builder.write_text('#!/bin/sh\nmkdir "$4"\n')
+        builder.chmod(0o755)
+        for platform in ("windows", "macos"):
+            (root / f"tmp/club-{platform}/experimental-club").mkdir(parents=True)
+        if section == "smoke":
+            (root / "evidence/club-linux").mkdir()
         python = root / "fake-bin/python3"
         python.write_text(
             '#!/usr/bin/env bash\n'
@@ -612,7 +625,11 @@ if "--import" in args:
 elif "--export-release" in args:
     index = args.index("--export-release")
     phase, target = "export", args[index + 1]
+    directory = Path(os.environ["OPENRC_CLUB_DIRECTORY"])
+    assert directory.is_dir() and "club-" + target.lower() in directory.parts
     Path(args[index + 2]).write_bytes(b"nonempty fixture export")
+elif "OPENRC_CLUB_PACKAGE_CHECK" in os.environ:
+    phase, target = "club", os.environ["OPENRC_CLUB_PACKAGE_CHECK"]
 else:
     script = Path(args[args.index("--script") + 1]).name
     phase = {"check_mac_ground_pack.gd": "mac-ground",
@@ -679,6 +696,9 @@ elif phase == "native":
         print(line)
 elif phase == "textures":
     print("Scene textures: 3 scenes, 0 with repeated textures")
+elif phase == "club":
+    installed = (Path(__file__).parent / "dist/linux/experimental-club").is_dir()
+    print("MP-PUB package installed=" + str(installed).lower() + " home_return=true")
 else:
     print(f"fixture {phase} completed")
 sys.exit(23 if mode == "nonzero" else 0)
@@ -701,7 +721,8 @@ sys.exit(23 if mode == "nonzero" else 0)
         handoff = handoff.split("\n", 1)[1]
         shell = root / "exercise.sh"
         variables = {
-            "ROOT": root, "HERE": app, "DIST": dist, "GODOT": engine, "HOST_GODOT": engine,
+            "ROOT": root, "HERE": app, "DIST": dist, "GODOT": engine, "HOST_GODOT": engine, "LINUX_EXE": engine,
+            "OPENRC_BUILD_COMMIT": "a" * 40,
             "NK3_EVIDENCE": root / "evidence", "TEMPLATE_DIR": root / "templates", "VERSION": "v1.2.3",
         }
         setup = "\n".join(f"{name}={shlex.quote(str(value))}" for name, value in variables.items())
@@ -737,7 +758,7 @@ sys.exit(23 if mode == "nonzero" else 0)
                     self.assertIn("package_dir=", handoff.read_text())
                     self.assertFalse((root / "dist/export-failure.log").exists())
                     reports = list((root / "evidence/checks").rglob("report.json"))
-                    self.assertEqual(len(reports), 5 if section == "export" else 8)
+                    self.assertEqual(len(reports), 5 if section == "export" else 10)
                     self.assertTrue(all(json.loads(path.read_text())["ok"] for path in reports))
                     if mode == "warning":
                         self.assertEqual(sum(json.loads(path.read_text())["counts"]["warning"]
@@ -759,7 +780,7 @@ sys.exit(23 if mode == "nonzero" else 0)
     def test_each_platform_smoke_requires_its_terminal_marker(self):
         branches = [(phase, target) for phase in ("field", "rotorcraft")
                     for target in ("Linux", "Windows", "macOS")]
-        branches.extend([("mac-ground", "macOS"), ("native", "Linux")])
+        branches.extend([("mac-ground", "macOS"), ("native", "Linux"), ("club", "offline"), ("club", "installed")])
         for phase, target in branches:
             with self.subTest(phase=phase, target=target):
                 result, root, handoff = self.run_section("smoke", phase, target, "missing")
@@ -871,13 +892,31 @@ class ExportPackaging(unittest.TestCase):
         sys.path.insert(0, str(repo / "tools/release"))
         self.addCleanup(sys.path.remove, str(repo / "tools/release"))
         from test_manifest import prepare_repository
-        from test_macos_reference_receipt import write_fixture_zip
+        from test_macos_reference_receipt import stage_club, write_fixture_zip
         import manifest
         self.mac_payload = write_fixture_zip(self.dist / "macos/OpenRC Simulator.zip")
         editor, templates, env = prepare_repository(self.root, self.version,
             hashlib.sha256(self.linux.read_bytes()).hexdigest(),
             hashlib.sha256((windows_kernel / "openrc_native_kernel.dll").read_bytes()).hexdigest())
         self.captured = manifest.capture(self.root, editor, templates, env)
+        self.mac_club = self.root / "tmp/club-macos/experimental-club"
+        stage_club(self.mac_club, self.captured["source"]["commit"])
+        windows_club = self.root / "tmp/club-windows/experimental-club"
+        windows_club.mkdir(parents=True)
+        (windows_club / "codec.dll").write_bytes(b"fixture client")
+        verifier = self.root / "services/multiplayer/check_release.py"
+        verifier.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(repo / "services/multiplayer/check_release.py", verifier)
+        runtime = self.dist / "linux/experimental-club"
+        (runtime / "quiche").mkdir(parents=True)
+        dependency = self.root / "tmp/evidence/club-quic"
+        dependency.mkdir(parents=True)
+        for directory in (dependency, runtime / "quiche"):
+            (directory / "receipt.json").write_text('{"files":{}}')
+        for name in ("club", "openrc-club", "serve_lan.sh", "trial_credentials.sh"):
+            shutil.copy(self.linux, runtime / name)
+        for name in ("codec.so", "codec.gdextension", "PLAY.md", "LICENSE", "LICENSE.godot-cpp.md"):
+            (runtime / name).write_bytes(b"fixture")
         manifest.write_new(self.dist / manifest.SNAPSHOT, manifest.json_text(self.captured))
         embedded_manifest = self.root / "app/native/kernel/package.json"
         embedded_manifest.write_text('{"fixture": true}\n')
@@ -913,7 +952,7 @@ class ExportPackaging(unittest.TestCase):
     def package(self, **overrides):
         env = os.environ.copy()
         env.update(ROOT=str(self.root), HERE=str(self.root / "app"), DIST=str(self.dist), VERSION=self.version, GITHUB_OUTPUT=str(self.handoff),
-                   LOG=str(self.engine_log), PACK_PROBE="", HOST_PROBE="")
+                   LOG=str(self.engine_log), PACK_PROBE="", HOST_PROBE="", NK3_EVIDENCE=str(self.root / "tmp/evidence"))
         env.update(overrides)
         return subprocess.run([os.environ.get("OPENRC_TEST_BASH", "bash"), "-euc", self.commands],
                               cwd=self.root, env=env, text=True, stdout=subprocess.PIPE,
@@ -934,10 +973,14 @@ class ExportPackaging(unittest.TestCase):
             self.assertEqual(archive.read("openrc-simulator.x86_64"), self.linux.read_bytes())
             self.assertEqual(archive.read("native/kernel/libopenrc_native_kernel.so"), self.linux.read_bytes())
             self.assertEqual((archive.getinfo("openrc-simulator.x86_64").external_attr >> 16) & 0o777, 0o755)
+        with zipfile.ZipFile(self.dist / self.names[1]) as archive:
+            self.assertEqual(archive.read("experimental-club/codec.dll"), b"fixture client")
         with zipfile.ZipFile(self.dist / self.names[2]) as archive:
             receipt_name = "OpenRC Simulator.app.openrc-reference-receipt"
             from legal_notices import FILENAMES
             self.assertEqual(set(archive.namelist()), set(self.mac_payload) | {receipt_name}
+                             | {"experimental-club/" + path.relative_to(self.mac_club).as_posix()
+                                for path in self.mac_club.rglob("*") if path.is_file()}
                              | {"legal/" + name for name in FILENAMES})
             for name, payload in self.mac_payload.items():
                 self.assertEqual(archive.read(name), payload)
@@ -1016,10 +1059,11 @@ class ExportPackaging(unittest.TestCase):
             self.assertIn('--expected-commit "$GITHUB_SHA" --expected-tag "$GITHUB_REF_NAME"', step)
             self.assertIn('--expected-run-id "$GITHUB_RUN_ID" --expected-repository "$GITHUB_REPOSITORY"', step)
         self.assertIn('--notes "docs/releases/$GITHUB_REF_NAME.md"', publish)
-        # NK-4: release also waits for the Windows package qualified on Windows.
+        # Require both target-platform checks on the transferred packages.
         self.assertIn('--expected-tag-object "$TAG_OBJECT"', publish)
-        self.assertIn('needs: [scope, required, export, native-kernel-windows-package]', workflow)
-        self.assertIn("needs.required.result == 'success' && needs.export.result == 'success'"
+        self.assertIn('needs: [scope, required, export, native-kernel-windows-package, macos-package]', workflow)
+        self.assertIn("needs.required.result == 'success' && needs.macos-package.result == 'success'"
+                      " && needs.export.result == 'success'"
                       " && needs.native-kernel-windows-package.result == 'success'", workflow)
         self.assertNotIn("dist/openrc-simulator-*.zip", workflow)
 

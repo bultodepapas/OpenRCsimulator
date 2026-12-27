@@ -370,6 +370,64 @@ class DashboardCase(unittest.TestCase):
         entry["published"][0]["metrics"]["active_seconds"] = 0
         self.assertIn("No active time", dashboard.fleet_share(entry, "Current"))
 
+    def test_hardware_months_pool_compatible_mix_only_and_exclude_partial_days(self):
+        planes = {"f4u-corsair-250": 10}
+        self.fleet_day("2027-01-01", {"v0.3.0": planes, "v0.2.9": planes, "v4.0.2": planes})
+        self.fleet_day("2027-01-11", {"v0.7.0": planes, "v0.7.1-rc.1": planes})
+        self.agg.put_cells("2027-01-12", "v0.7.0", self.agg.get_cells("2027-01-11", "v0.7.0"), NOW)
+        data = snapshot.collect(self.config, NOW, weeks=1, floor=20)
+        months = data["hardware_months"]
+        self.assertTrue(all(r["rolled_days"] == 2 and r["provisional"] for r in months))
+        self.assertTrue(all("sessions_by_day" not in json.dumps(r) for r in months))
+        mix, = [r for r in months if r["tables"]]
+        self.assertEqual(mix["releases"], ["v0.3.0", "v0.7.0", "v4.0.2"])
+        row, = mix["tables"]["mix_os"]["published"]
+        self.assertEqual(row["dims"], ["windows", "x86_64"])
+        self.assertEqual(dashboard.session_days(row), "≥20")
+        legacy, = [r for r in months if r["series"] == "16:9"]
+        self.assertIn("mix_display", legacy["withheld"])
+        self.assertNotIn("flight_gpu", mix["tables"])
+        self.assertIn("Pixel bands", dashboard.render(data))
+        row["sessions"] -= 1
+        with self.assertRaisesRegex(ValueError, "inconsistent disclosure floor"):
+            dashboard.render(data)
+
+    def test_hardware_details_and_automatic_cadence_respect_floor(self):
+        self.assertEqual(set(dict(dashboard.HARDWARE_MIX)), set(insights.DETAIL_VALUES) |
+                         (set(insights.MIX_TABLES) - {"mix_input"}))
+        self.assertEqual(set(dict(dashboard.HARDWARE_FLIGHT)), set(insights.HARDWARE_FLIGHT_TABLES) |
+                         (set(insights.FLIGHT_TABLES) - {"flight_vehicle"}))
+        reports = {k: {"status": "suppressed", "rows": []} for k in ("vehicle", "gpu")}
+        for day, count in enumerate((19, 1, 1), 1):
+            payloads = []
+            for i in range(count):
+                hardware = dict.fromkeys(insights.HARDWARE, "unknown")
+                hardware["vram_capacity"] = "7_8"
+                workload = dict.fromkeys(insights.WORKLOAD, "unknown")
+                workload.update(gpu_generation="rtx_30", gpu_model="rtx_3060", graphics_selection="automatic")
+                obj = batch(i, events=[{"name": "session_started", "seq": 1, "hardware": hardware}, perf_event(2)])
+                obj["schema_version"] = 4
+                obj["context"]["workload"] = workload
+                payloads.append(obj)
+            cells = insights.encode_cells(insights.daily_cells(payloads))
+            self.agg.put_rollup(f"2027-01-0{day}", {"v0.7.2": (reports, cells)}, NOW)
+            data = snapshot.collect(self.config, NOW, floor=20)
+            page = dashboard.render(data)
+            self.assertIn('id="panel-hardware"', page)
+            if day == 1:
+                self.assertNotIn("RTX 3060", page)
+                self.assertNotIn("rtx_3060", json.dumps(data))
+                continue
+            report, = [r for r in data["hardware_months"] if r["kind"] == "cadence"]
+            row, = report["tables"]["flight_gpu_model"]["published"]
+            self.assertEqual(row["sessions"], 18 + day)
+            self.assertEqual(dashboard.cadence(row["metrics"])["fps"], 60)
+            self.assertIn("Frame interval histogram", page)
+            self.assertIn("7–8", page)
+            self.assertIn("RTX 3060 / VSync or cap", page)
+            del data["hardware_months"]
+            self.assertIn("RTX 3060 / VSync or cap", dashboard.render(data))
+
     def test_monthly_fleet_pools_before_disclosure_and_keeps_days_private(self):
         stik, corsair = "jensen-das-ugly-stik-60", "f4u-corsair-250"
         self.fleet_day("2027-01-01", {"v0.6.15": {stik: 7}, "v0.7.0": {stik: 6}})

@@ -76,7 +76,7 @@ Owner: [VQ-04b-S11d](shadows.md#s11d--restore-direct-lighting-and-realistic-edge
 | Scenery and motion | Keep the runway, wires and approach gaps clear. Reduce repetition and sparkle before adding species. Never infer physical gusts from visual motion. |
 | Shadows and camera | Keep Automatic. Finish the Mustang spike diagnosis and missing family coverage in [shadows](shadows.md). No compulsory blur, bloom or exposure changes. |
 | Water, weather and night | Settle first-frame against settled water before paying for planar or traced reflections. Qualify [storms](sky-clouds-weather.md) and [night lights](night-flight-lighting.md) in motion. |
-| Engine and hardware | Stay on the [pinned engine](../../app/get-godot.sh). Run the [RT programme](ray-tracing-execution.md#start-here) separately; its frozen GPU results do not set a shipping budget. |
+| Engine and hardware | Stay on the [pinned engine](../../app/get-godot.sh). Run the [RT programme](optional-ray-tracing.md#start-here) separately; its frozen GPU results do not set a shipping budget. |
 
 ## How a candidate wins
 

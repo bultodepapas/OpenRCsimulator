@@ -16,7 +16,7 @@ def check_rig():
     bpy.ops.wm.open_mainfile(filepath=str(dest / "Minuet-42.blend"))
     rig = bpy.context.scene
     packed = [i for i in bpy.data.images if i.source == "FILE"]
-    assert len(packed) == 6 and all(i.packed_file for i in packed)
+    assert len(packed) == 7 and all(i.packed_file for i in packed)
     hub = rig.objects["propeller"]
     previous = 0
     for frame in range(1, rig.frame_end + 1):

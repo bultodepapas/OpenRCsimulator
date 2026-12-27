@@ -20,7 +20,9 @@ pilot=
 options=()
 package=
 field=
+release_dir=
 save_motion=
+unset OPENRC_MP_PASSES
 if [[ ${1:-} == --source ]]; then
     package=$(realpath "${2:?Expected local build_quiche.py package directory}")
     shift 2
@@ -32,16 +34,28 @@ if [[ ${1:-} == --pack ]]; then
     [[ -f $field && -s $field ]] || { echo "Missing trial pack." >&2; exit 1; }
     shift 2
     case ${1:-} in
-        --room|--fly|--online|--join|--pilot-check) ;;
-        *) echo "Choose --room, --fly, --online, --join or --pilot-check with --pack." >&2; exit 1 ;;
+        --bundle|--room|--fly|--online|--join|--pilot-check) ;;
+        *) echo "Choose --bundle, --room, --fly, --online, --join or --pilot-check with --pack." >&2; exit 1 ;;
     esac
 fi
 case ${1:-} in
+    --release-linux|--release-macos)
+        [[ -n $package ]] || { echo "Club release requires --source PACKAGE." >&2; exit 1; }
+        case "$platform:$1" in
+            "Linux x86_64:--release-linux"|"Darwin arm64:--release-macos") ;;
+            *) echo "Build Club on its target platform." >&2; exit 1 ;;
+        esac
+        release_dir=$(python3 -c 'import os,sys; print(os.path.abspath(sys.argv[1]))' "${2:?Expected new Club directory}")
+        [[ ! -e $release_dir ]] || { echo "Club directory already exists." >&2; exit 1; }
+        client=1; room=release; shift 2 ;;
+    --bundle)
+        [[ -n $field ]] || { echo "Use --source PACKAGE --pack FIELD before --bundle." >&2; exit 1; }
+        client=1; room=bundle; shift ;;
     --template)
         [[ -n $package ]] || { echo "Use --source PACKAGE --template." >&2; exit 1; }
         client=1; room=template; shift ;;
     --client) client=1; shift ;;
-    --transport|--room|--churn|--fly|--recovery|--circuit|--taxi|--landing|--crossing|--roll|--receipt-loss|--dive|--impaired|--asymmetric|--duplicates|--burst|--outage|\
+    --transport|--four|--room|--churn|--fly|--recovery|--circuit|--taxi|--landing|--crossing|--roll|--receipt-loss|--request-loss|--baseline-loss|--admission-loss|--dive|--impaired|--asymmetric|--duplicates|--burst|--outage|\
     --home|--home-check|--home-cycles|--online|--online-check|--online-cycles|--lan-check) client=1; room=${1#--}; shift ;;
     --host) lan_host=${2:?Expected private IPv4 bind address}; shift 2 ;;
     --join|--pilot-check)
@@ -66,9 +80,21 @@ if [[ -z $field ]]; then
             ;;
     esac
 fi
+if [[ ${1:-} == --passes ]]; then
+    case $room in
+        impaired|circuit|crossing|roll|taxi|landing|dive|duplicates|asymmetric) ;;
+        *) echo "Choose a repeatable impairment maneuver before --passes." >&2; exit 1 ;;
+    esac
+    if [[ ! ${2:-} =~ ^[1-9][0-9]{0,3}$ ]] || (( $2 < 2 || $2 > 1200 )); then
+        echo "Expected 2 to 1200 passes." >&2
+        exit 1
+    fi
+    export OPENRC_MP_PASSES=$2
+    shift 2
+fi
 if [[ ${1:-} == --save-motion ]]; then
     case $room in
-        impaired|circuit|crossing|roll|receipt-loss|dive|taxi|landing|asymmetric|duplicates|burst|outage) save_motion=--save-motion; shift ;;
+        impaired|circuit|crossing|roll|receipt-loss|request-loss|baseline-loss|admission-loss|dive|taxi|landing|asymmetric|duplicates|burst|outage) save_motion=--save-motion; shift ;;
         *) echo "--save-motion requires a scripted impairment trial." >&2; exit 1 ;;
     esac
 fi
@@ -84,7 +110,7 @@ elif [[ $# == 1 ]]; then
 elif [[ $# == 0 ]]; then
     archive="$work/quiche.tar.gz"
 else
-    echo "Usage: $0 [--source PACKAGE [--pack PACK]] [--client|--transport|--template|--room|--churn|--fly|--lan-check|--circuit|--taxi|--landing|--crossing|--roll|--receipt-loss|--dive|--impaired|--asymmetric|--duplicates|--burst|--outage|--recovery|--host ADDRESS|--home|--home-check|--home-cycles|--online|--online-check|--online-cycles|--join DIR|--pilot-check DIR NUMBER] [--runway] [--device=ID] [--save-motion] [local-quiche-bottle.tar.gz]" >&2
+    echo "Usage: $0 [--source PACKAGE [--pack PACK]] [--release-linux DEST|--release-macos DEST|--bundle|--client|--transport|--template|--four|--room|--churn|--fly|--lan-check|--circuit|--taxi|--landing|--crossing|--roll|--receipt-loss|--request-loss|--baseline-loss|--admission-loss|--dive|--impaired|--asymmetric|--duplicates|--burst|--outage|--recovery|--host ADDRESS|--home|--home-check|--home-cycles|--online|--online-check|--online-cycles|--join DIR|--pilot-check DIR NUMBER] [--runway] [--device=ID] [--passes COUNT] [--save-motion] [local-quiche-bottle.tar.gz]" >&2
     exit 1
 fi
 cd "$work"
@@ -189,6 +215,7 @@ if [[ -n $room && $room != online && $room != home && $room != pilot && $room !=
     "${compiler[@]}" "${flags[@]}" -pthread -I"$root/app/networking/native" "$src/test_workers.cpp" \
         "$codec"/{pose,lifecycle,transport}.cpp "${link[@]}" -o test-workers
     ./test-workers "$PWD" > workers.log || { tail workers.log; exit 1; }
+    grep -F "MP-PUB four pilots PASS." workers.log
     tail -1 workers.log
     if [[ $room == transport ]]; then
         ./test-workers "$PWD" --rejoin > rejoin.log || { tail rejoin.log; exit 1; }
@@ -233,9 +260,17 @@ reloadable = false
 linux.x86_64 = "codec.so"
 macos.arm64 = "codec.dylib"
 DESCRIPTOR
-if [[ $room == template || -n $field ]]; then
+if [[ $room == template || $room == release || -n $field ]]; then
     export OPENRC_MP_INVITATION="$invite"
+    if [[ $room == bundle || $room == release ]]; then
+        export OPENRC_MP_PACKAGE="$package" OPENRC_MP_BINDINGS="$cpp"
+        export OPENRC_MP_RELEASE_DIR="$release_dir"
+    fi
     "$src/test_template.sh" "$root" "$extension" "$lib" "$room" "$field" "$pilot"
+    exit
+fi
+if [[ $room == four ]]; then
+    "$src/run_four.sh" "$root"
     exit
 fi
 if [[ $room == online* || $room == home* ]]; then

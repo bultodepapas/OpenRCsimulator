@@ -1,6 +1,6 @@
 # NVIDIA RTX SDKs, AMD and open alternatives under an MIT project — 13 December 2026
 
-[Ray-traced realism plan](../../plans/ray-traced-realism.md#11-licensing-track) · [VQ-RTL-00 review](VQ-RTL-00/README.md) · [Project licensing](../../../LICENSING.md) · [Windows NVIDIA package](../../../tools/graphics/native/README.md#source-and-license-identities)
+[Ray-traced realism plan](../../plans/optional-ray-tracing.md#8-packaging-and-licences) · [VQ-RTL-00 review](VQ-RTL-00/README.md) · [Project licensing](../../../LICENSING.md) · [Windows NVIDIA package](../../../tools/graphics/native/README.md#source-and-license-identities)
 
 **Question (owner, 13 December 2026):** the realism plan said NVIDIA's denoisers could not be used because OpenRC is MIT. Why can an open-source game not use NVIDIA technology? Could those components stay outside the MIT licence? What are the options for denoising and the other NVIDIA technologies?
 

@@ -60,6 +60,9 @@ func _receive(row: Dictionary, now: int, room_usec: int) -> bool:
 
 
 func _restart_sequence() -> void:
+	if _pass < _passes:
+		super._restart_sequence()
+		return
 	# Pilot 2 waits for pilot 1 to complete its reset and fly again.
 	if _pilot == 1 or _peer_restarted:
 		_flight.release("trial")
@@ -68,7 +71,7 @@ func _restart_sequence() -> void:
 
 
 func _advance(now: int, confirmed_hold_tick: int) -> void:
-	if not _reset_sent:
+	if _reset_epoch or not _reset_sent:
 		super._advance(now, confirmed_hold_tick)
 		return
 	if not _restarted:

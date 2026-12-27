@@ -1,6 +1,6 @@
 # VQ-RTL-L1 · A shadow in a reflection
 
-13 December 2026 · [Plan](../../../plans/ray-traced-realism.md) · [Run the fixtures](../../../../research/performance/raytracing/realism/README.md#lit-reflections-and-field-lighting)
+13 December 2026 · [Plan](../../../plans/optional-ray-tracing.md#64-later-tiers) · [Run the fixtures](../../../../research/performance/raytracing/realism/README.md#lit-reflections-and-field-lighting)
 
 ## Uranio · RTX 3060 Ti
 

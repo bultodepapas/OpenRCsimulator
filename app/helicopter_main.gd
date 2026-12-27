@@ -67,6 +67,7 @@ var _creator_label: String=""
 var _note: String=""
 var _note_until := 0.0
 var firework_choice := ""
+var firework_skin := ""
 var _fireworks: RefCounted
 var _firework_ceiling := INF
 var _toy_switch_on := {}
@@ -258,7 +259,7 @@ func _prepare_flight() -> void:
   _soundscape_audio.configure(self)
  if not firework_choice.is_empty() and creator_visual.is_empty():
   var display: RefCounted=load("res://render/toy_fireworks.gd").new()
-  if display.setup(aircraft_id,firework_choice,_airplane.root):
+  if display.setup(aircraft_id,firework_choice,_airplane.root,firework_skin):
    if _soundscape_audio!=null: display.soundscape=_soundscape_audio.soundscape
    display.environment=session.environment
    _fireworks=display

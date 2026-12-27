@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 
 from reference import aggregate_daily_gpu, encode, render_report, validate_body
-from generate_contracts import NOTICE, SCHEMA_VERSION
+from generate_contracts import NOTICE, SCHEMA_VERSION, WORKLOAD
 
 ROOT = Path(__file__).resolve().parent
 
@@ -23,6 +23,10 @@ def example():
             "resolution_class": "1080p", "resolution_basis": "viewport_coordinates",
             "vsync": "on", "fps_cap_bucket": "31_60",
             "graphics_profile": "custom", "input_class": "rc",
+            "workload": {
+                **dict.fromkeys(WORKLOAD, "unknown"),
+                "gpu_generation": "rtx_30", "gpu_model": "rtx_3090", "window_size": "1920x1080",
+            },
         },
         "events": [{
             "name": "performance_window", "seq": 1, "mode": "flight",

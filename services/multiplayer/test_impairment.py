@@ -9,20 +9,48 @@ import unittest
 
 from impairment import (TRACE_FORMAT, capture, check_burst, check_circuit, check_crossing, check_dive, check_landing,
                         check_outage, check_roll, check_taxi, check_terminal, delivery_times, displayed_ticks,
-                        compare_unshifted, report, rolls, rotation_report, save_motion, source_ages, start_report, timing_report,
-                        owner_blackout, passing_radius, sensitivity_radius, timing_sensitivity)
+                        compare_unshifted, regrade, report, series, rolls, rotation_report, save_motion, source_ages, start_report, timing_report,
+                        admission_blackout, downlink_blackout, passing_radius, request_blackout, sensitivity_radius, timing_sensitivity)
 
 
 class PathTests(unittest.TestCase):
+    def test_admission_cut_follows_second_pilot_after_one_leg(self):
+        log = "START 1 admitted 1 500000\nSTART 2 admitted 1 1000000\n"
+        self.assertFalse(admission_blackout(.550, log))
+        self.assertFalse(admission_blackout(1.049999, log))
+        self.assertTrue(admission_blackout(1.050, log))
+        self.assertTrue(admission_blackout(1.057999, log))
+        self.assertFalse(admission_blackout(1.058, log))
+
+    def test_outbound_loss_is_local_to_the_resuming_pilot(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            marker = directory / "pilot1" / "resume-start"
+            marker.parent.mkdir()
+            self.assertFalse(request_blackout(0, 1., directory))
+            marker.write_text("1000000")
+            self.assertFalse(request_blackout(2, 1., directory))
+            self.assertFalse(request_blackout(0, .999999, directory))
+            self.assertTrue(request_blackout(0, 1., directory))
+            self.assertTrue(request_blackout(0, 1.007999, directory))
+            self.assertFalse(request_blackout(0, 1.008, directory))
+
     def test_owner_outage_keeps_copy_and_other_downlink(self):
         log = "START 1 accepted 1 1000000\nSTART 1 copy 1 1010000\nSTART 2 accepted 1 1200000\n"
-        self.assertFalse(owner_blackout(1, .999999, log))
-        self.assertTrue(owner_blackout(1, 1., log))
-        self.assertTrue(owner_blackout(1, 1.007999, log))
-        self.assertFalse(owner_blackout(1, 1.008, log))
-        self.assertFalse(owner_blackout(1, 1.010, log))
-        self.assertFalse(owner_blackout(3, 1., log))
-        self.assertTrue(owner_blackout(3, 1.201, log))
+        self.assertFalse(downlink_blackout(1, .999999, log, "receipt-loss"))
+        self.assertTrue(downlink_blackout(1, 1., log, "receipt-loss"))
+        self.assertTrue(downlink_blackout(1, 1.007999, log, "receipt-loss"))
+        self.assertFalse(downlink_blackout(1, 1.008, log, "receipt-loss"))
+        self.assertFalse(downlink_blackout(1, 1.010, log, "receipt-loss"))
+        self.assertFalse(downlink_blackout(3, 1., log, "receipt-loss"))
+        self.assertTrue(downlink_blackout(3, 1.201, log, "receipt-loss"))
+
+    def test_baseline_cut_follows_the_other_pilot(self):
+        log = "START 1 accepted 1 1000000\nSTART 2 accepted 1 1200000\n"
+        self.assertFalse(downlink_blackout(1, 1., log, "baseline-loss"))
+        self.assertTrue(downlink_blackout(3, 1., log, "baseline-loss"))
+        self.assertFalse(downlink_blackout(3, 1.008, log, "baseline-loss"))
+        self.assertTrue(downlink_blackout(1, 1.201, log, "baseline-loss"))
 
     def test_opposing_asymmetry(self):
         for link, expected in enumerate((.070, .030, .030, .070)):
@@ -112,6 +140,62 @@ class CaptureTests(unittest.TestCase):
             "accepted 1 1040000", "applied 1 1080000", "incoming 2 1100000", "queued 2 1100000")]
         return dict(format=TRACE_FORMAT, mode="impaired", origin=1000000, relay=events,
                     blackout=None, pilots=[pilot(), pilot()])
+
+    def test_series_regrades_every_pass_and_rejects_spliced_tracks(self):
+        with tempfile.TemporaryDirectory() as tmp, redirect_stdout(StringIO()) as log:
+            root = Path(tmp)
+            trace = self.pair()
+            events = ["ORIGIN 1000000"]
+            for number in range(1, 4):
+                delta = number * 2000000
+                if number == 1:
+                    for event in trace["relay"]:
+                        prefix, stamp = event.rsplit(" ", 1)
+                        events.append(f"{prefix} {int(stamp)+delta}")
+                for i, pilot in enumerate(self.pair()["pilots"], 1):
+                    pilot.update(epoch=2*number, private="exclude")
+                    pilot["resume"] += delta
+                    pilot["confirmed_poll"] += delta
+                    pilot["terminal"][1] += delta
+                    pilot["terminal"][2] += delta
+                    pilot["initial"][1] += delta
+                    for row in pilot["truth"]:
+                        row[0] += delta
+                    for row in pilot["view"]:
+                        for j in (0, 1, 2, 11, 13):
+                            row[j] += delta
+                    for row in pilot["arrivals"]:
+                        for j in (1, 2, 3):
+                            row[j] += delta
+                    folder = root / f"pilot{i}"
+                    folder.mkdir(exist_ok=True)
+                    (folder / f"motion-{number}.json").write_text(json.dumps(pilot))
+            (root / "relay.log").write_text("\n".join(events))
+            self.assertTrue(series("impaired", 3, root, save=root))
+            saved, = root.glob("mp-series-*")
+            self.assertTrue(regrade(saved))
+            middle = saved / "pass-2.json"
+            self.assertNotIn("exclude", middle.read_text())
+            data = json.loads(middle.read_bytes())
+            for row in data["pilots"][1]["view"][20:60]:
+                row[4] += .51
+            middle.write_text(json.dumps(data))
+            self.assertFalse(regrade(saved))
+            self.assertIn("failed=[2]", log.getvalue())
+            self.assertIn("Q5 threshold missed viewer=2", log.getvalue())
+            self.assertIn("worst maneuver=impaired pass=2 viewer=2 position_m=0.5100", log.getvalue())
+            self.assertEqual(log.getvalue().count("hold viewer=2"), 9)
+            for field, value in (("epoch", 2), ("resume", 3000000)):
+                middle.write_text(json.dumps({**data, "pilots": [
+                    {**data["pilots"][0], field: value}, data["pilots"][1]]}))
+                with self.assertRaisesRegex(ValueError, "overlapping"):
+                    regrade(saved)
+            middle.write_text(json.dumps({**data, "origin": 123}))
+            with self.assertRaisesRegex(ValueError, "Changed room"):
+                regrade(saved)
+            middle.unlink()
+            with self.assertRaisesRegex(ValueError, "Club series"):
+                regrade(saved)
 
     def test_regrade_checks_both_viewers_when_one_misses(self):
         trace = self.pair()
@@ -254,21 +338,78 @@ class ResumeTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "transaction"):
             start_report(self.viewer, self.sender, 2, self.relay)
 
+    def test_admission_must_be_acknowledged_before_first_batch(self):
+        self.relay.append("START 2 admitted 1 400")
+        with self.assertRaisesRegex(RuntimeError, "admission receipt"):
+            start_report(self.viewer, self.sender, 1, self.relay, "admission-loss")
+        self.relay.append("START 2 ready 1 771")
+        with self.assertRaisesRegex(RuntimeError, "admission receipt"):
+            start_report(self.viewer, self.sender, 1, self.relay, "admission-loss")
+        self.relay[-1] = "START 2 ready 1 760"
+        with self.assertRaisesRegex(RuntimeError, "uplink cut"):
+            start_report(self.viewer, self.sender, 1, self.relay, "admission-loss")
+        trace = start_report(self.viewer, self.sender, 1, self.relay)
+        self.assertEqual(trace["viewer_admitted_us"], -100)
+        self.assertEqual(trace["viewer_ready_us"], 260)
+        self.relay.append(self.relay[-1])
+        with self.assertRaisesRegex(RuntimeError, "Unexpected viewer admission"):
+            start_report(self.viewer, self.sender, 1, self.relay)
+
+    def test_baseline_loss_requires_viewer_installation_time(self):
+        with self.assertRaisesRegex(RuntimeError, "baseline installation"):
+            start_report(self.viewer, self.sender, 1, self.relay, "baseline-loss")
+        self.viewer["initial"] = [0, 80, 700]
+        trace = start_report(self.viewer, self.sender, 1, self.relay, "baseline-loss")
+        self.assertEqual(trace["viewer_installed_us"], 200)
+
+    def test_request_loss_requires_copy_and_stream_match(self):
+        self.viewer["delay"] = 450
+        def review():
+            return start_report(self.viewer, self.sender, 1, self.relay, "request-loss")
+        with self.assertRaisesRegex(RuntimeError, "No early resume"):
+            review()
+        self.relay.append("START 1 request 1 570")
+        with self.assertRaisesRegex(RuntimeError, "No early resume"):
+            review()
+        self.relay[-1] = "START 1 recovered 1 570"
+        with self.assertRaisesRegex(RuntimeError, "ordered resume match"):
+            review()
+        self.relay.insert(0, "START 1 matched 1 579")
+        with self.assertRaisesRegex(RuntimeError, "ordered resume match"):
+            review()
+        self.relay[0] = "START 1 matched 1 682"
+        self.assertEqual(review()["matched_us"], 182)
+        self.assertEqual(review()["request_us"], 70)
+        self.sender["enqueued"] = 571
+        with self.assertRaisesRegex(RuntimeError, "enqueue timing"):
+            review()
+        self.sender["enqueued"] = 510
+        self.assertEqual(review()["enqueued_us"], 10)
+        self.viewer["delay"] -= 1
+        with self.assertRaisesRegex(RuntimeError, "playback"):
+            review()
+        self.relay[-1] = "START 1 recovered 1 590"
+        with self.assertRaisesRegex(RuntimeError, "request timing"):
+            review()
+        self.relay.append("START 1 request 1 570")
+        with self.assertRaisesRegex(RuntimeError, "request timing"):
+            review()
+
     def test_owner_loss_needs_early_movement_and_on_time_display(self):
         self.viewer["delay"] = 450
         self.viewer["initial"] = [0, 80, 700]
         self.sender["confirmed_poll"] = 850
         with self.assertRaisesRegex(RuntimeError, "ordered owner"):
-            start_report(self.viewer, self.sender, 1, self.relay, True)
+            start_report(self.viewer, self.sender, 1, self.relay, "receipt-loss")
         self.relay.insert(1, "START 1 copy 1 600")
-        trace = start_report(self.viewer, self.sender, 1, self.relay, True)
+        trace = start_report(self.viewer, self.sender, 1, self.relay, "receipt-loss")
         self.assertEqual(trace["copy_queued_us"], 100)
         self.viewer["delay"] -= 1
         with self.assertRaisesRegex(RuntimeError, "playback"):
-            start_report(self.viewer, self.sender, 1, self.relay, True)
+            start_report(self.viewer, self.sender, 1, self.relay, "receipt-loss")
         self.sender["confirmed_poll"] = 740
         with self.assertRaisesRegex(RuntimeError, "ordered owner"):
-            start_report(self.viewer, self.sender, 1, self.relay, True)
+            start_report(self.viewer, self.sender, 1, self.relay, "receipt-loss")
         self.relay.append("START 1 copy 1 750")
         with self.assertRaisesRegex(RuntimeError, "Invalid resume copy"):
             start_report(self.viewer, self.sender, 1, self.relay)

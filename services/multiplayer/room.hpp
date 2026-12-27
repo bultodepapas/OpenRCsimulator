@@ -1,4 +1,4 @@
-// MP-PUB-02. Two seats on a dedicated relay. No simulation, files or scene data
+// MP-PUB-03. Four seats on a dedicated relay. No simulation, files or scene data
 // from clients. A new run allocates a new incarnation and new connections.
 #pragma once
 #include "club.hpp"
@@ -17,29 +17,54 @@ struct Pilot {
     Stream stream;
     LoadingLease lease;
     uint32_t subject{}, activity{}, probe{}, transaction{}, revision{}, member_id{};
+    uint32_t member_count{};
     std::optional<Lifecycle> model;
     Control ready;
-    struct ReceiptDue { Control event; uint32_t sent; bool copy_resume{}; };
+    struct ReceiptDue {
+        Control event;
+        uint32_t sent;
+        bool copy_resume{};
+        AckProbes probes{};
+
+        // A viewer can have no traffic after the reliable baseline. Give
+        // QUIC three opportunities to detect a lost tail packet before the
+        // first motion arrives. Never catch up after a stalled poll.
+        bool probe_viewer(uint32_t recipient, uint32_t time) {
+            return event.kind == Kind::state && event.action == Action::resume &&
+                   event.pose.subject != recipient && probes.due(time - sent);
+        }
+    };
+    static constexpr size_t receipt_limit = 16;
     std::deque<ReceiptDue> awaiting;
-    bool dirty{};
+    // While this is nonzero the same request must arrive on stream 0
+    // before the owner can acknowledge its acceptance or propose again.
+    uint32_t pending_resume{};
+    // Each bit is a viewer that still needs this source's latest sample.
+    // Pacing, admission or backpressure on one link cannot consume another's copy.
+    uint32_t dirty{};
     uint32_t next_batch{};
 
-    // An empty batch consumes no send slot. After jitter or a stall the
-    // first fresh pose can go immediately, without granting catch-up credit.
-    bool take_batch(const Pilot &source, uint32_t time) {
-        if (time < next_batch || !source.dirty || source.phase != Phase::flying ||
+    bool may_forward(const Pilot &source) const {
+        if (!source.dirty || source.phase != Phase::flying ||
             phase != Phase::flying) return false;
-        // Both pilots must have installed the member. Once the relay has
-        // accepted a resume, the viewer gates movement on that epoch locally.
-        // APPLIED can still be in flight. Keep it queued with its deadline.
+        // A pending receipt for a third aircraft never blocks this source.
+        // The viewer must acknowledge its own admission and this member.
+        // Only the current resume can travel alongside its APPLIED receipt.
         for (const auto &due : awaiting) {
             const auto &event = due.event;
+            if (event.pose.subject != subject && event.pose.subject != source.subject) continue;
             if (event.action == Action::ready) return false;
             if (event.pose.subject == subject) continue;
             if (event.kind != Kind::state || event.action != Action::resume ||
-                event.pose.subject != source.subject || !source.model || !source.model->last() ||
+                !source.model || !source.model->last() ||
                 event.pose.epoch != source.model->last()->epoch) return false;
         }
+        return true;
+    }
+
+    // Only the first eligible record consumes the viewer's 20 Hz send slot.
+    bool take_batch(const Pilot &source, uint32_t time) {
+        if (time < next_batch || !may_forward(source)) return false;
         next_batch = time + 50;
         return true;
     }
@@ -50,7 +75,8 @@ struct Room {
     uint32_t next_subject = 1, revision = 1, next_group = 1;
     const int64_t start = micros();
     QuicTransport &net;
-    std::array<Pilot, 2> pilots;
+    static_assert(seat_limit <= 32 && seat_limit - 1 <= max_records);
+    std::array<Pilot, seat_limit> pilots;
 
     const bool reusable;
     const bool utc;
@@ -72,37 +98,72 @@ struct Room {
     }
     void event(size_t i, const Control &control) {
         auto &acks = pilots[i].awaiting;
-        check(acks.size() < 16, "Missing lifecycle receipts");
+        check(acks.size() < Pilot::receipt_limit, "Missing lifecycle receipts");
         send(i, encode_control(control).value());
         acks.push_back({control, now()});
     }
     void broadcast(size_t i, const Control &change) {
-        auto status = pilots[1-i].phase;
-        if (status != Phase::flying && status != Phase::baseline) return;
-        try {
-            event(1-i, change);
-        } catch (const std::runtime_error &error) {
-            // The receiver owns its queue. Never evict a healthy sender
-            // when the other pilot stops acknowledging.
-            reject(1-i, error.what());
+        // A removal advances the revision. Finish this revision for every
+        // recipient before announcing even the first failed recipient.
+        std::array<bool, seat_limit> removed{};
+        for (size_t j = 0; j < pilots.size(); ++j) {
+            auto status = pilots[j].phase;
+            if (i == j || (status != Phase::flying && status != Phase::baseline)) continue;
+            // One network poll can close several pilots. Let step() retire
+            // each in turn instead of enqueueing changes on a closed link.
+            if (net.closed(j)) continue;
+            try {
+                event(j, change);
+            } catch (const std::runtime_error &error) {
+                close(j, error.what());
+                removed[j] = detach(j);
+            }
         }
+        for (size_t j = 0; j < pilots.size(); ++j)
+            if (removed[j]) announce_removal(j);
     }
-    void propose(size_t i, const Control &request) {
+    void propose(size_t i, const Control &request, bool copy = false) {
         auto &p = pilots[i];
-        check(complete(request.pose), "Incomplete Stik state");
-        auto receipt = p.model->propose(1, request, revision + 1, now());
-        check(bool(receipt), "Rejected proposal");
-        if (receipt->changed) {
-            ++revision;
-            p.dirty = false;
-            if (request.action == Action::resume) trace("accepted", receipt->reply.pose);
+        if (copy) {
+            if (p.phase != Phase::flying || p.pending_resume || p.stream.frame.size ||
+                p.awaiting.size() >= Pilot::receipt_limit || p.model->status() != Status::held ||
+                request.action != Action::resume || !complete(request.pose)) return;
+            for (const auto &due : p.awaiting)
+                if (due.event.pose.subject == p.subject) return;
         }
-        // A failed broadcast can issue a later removal back to this pilot.
-        // Queue the transition first to preserve reliable revision order.
+        check(complete(request.pose), "Incomplete Stik state");
+        if (p.pending_resume)
+            check(request.id == p.pending_resume, "Missing ordered resume");
+        const auto received = trace_start ? micros() : 0;
+        auto candidate = *p.model;
+        auto receipt = candidate.propose(1, request, revision + 1, now());
+        if (copy && (!receipt || !receipt->changed)) return;
+        check(bool(receipt), "Rejected proposal");
+        if (p.pending_resume) {
+            // Lifecycle::retry compared every decoded field. The original
+            // acceptance is already queued, with its original deadline.
+            check(!receipt->changed, "Resume changed during recovery");
+            p.pending_resume = 0;
+            trace("matched", receipt->reply.pose);
+            return;
+        }
+        // If the owner queue is full, removal must reference the epoch
+        // the peer actually saw. A failed broadcast can itself send a later
+        // removal to the owner, so enqueue before committing and broadcasting.
         event(i, receipt->reply);
-        if (receipt->changed && request.action == Action::resume)
+        if (!receipt->changed) return;
+        p.model = candidate;
+        ++revision;
+        p.dirty = 0;
+        if (copy) p.pending_resume = request.id;
+        if (trace_start && request.action == Action::resume && request.previous_epoch == 1)
+            std::printf("START %u %s 1 %lld\n", p.subject, copy ? "recovered" : "request",
+                        static_cast<long long>(received));
+        if (request.action == Action::resume) {
+            trace("accepted", receipt->reply.pose);
             p.awaiting.back().copy_resume = true;
-        if (receipt->changed) broadcast(i, receipt->reply);
+        }
+        broadcast(i, receipt->reply);
     }
     void admit(size_t i) {
         auto &p = pilots[i];
@@ -112,19 +173,32 @@ struct Room {
         event(i, receipt->reply);
         p.phase = Phase::flying;
         broadcast(i, receipt->reply);
+        if (trace_start)
+            std::printf("START %u admitted 1 %lld\n", p.subject, static_cast<long long>(micros()));
         std::printf("Admitted subject %u at revision %u\n", p.subject, revision);
         std::fflush(stdout);
     }
+    uint32_t flying_count() const {
+        return uint32_t(std::count_if(pilots.begin(), pilots.end(),
+                                      [](const Pilot &p) { return p.phase == Phase::flying; }));
+    }
     void roster(size_t i) {
         auto &p = pilots[i];
-        auto &other = pilots[1-i];
-        if (other.phase == Phase::roster || other.phase == Phase::baseline) return;
+        // Serialize admissions, not loading. Until INSTALLED, the announced
+        // roster can only shrink. No replacement occupant can sneak in.
+        for (const auto &other : pilots)
+            if (&other != &p && (other.phase == Phase::roster || other.phase == Phase::baseline)) return;
         p.phase = Phase::roster;
         p.revision = revision;
-        p.member_id = other.phase == Phase::flying ? other.subject : 0;
-        send(i, envelope(begin, revision, room, p.member_id ? 1 : 0));
-        if (p.member_id) send(i, envelope(member, revision, room, p.member_id));
-        send(i, envelope(end, revision, room, p.member_id ? 1 : 0));
+        p.member_count = flying_count();
+        p.member_id = 0;
+        send(i, envelope(begin, revision, room, p.member_count));
+        for (const auto &other : pilots) {
+            if (other.phase != Phase::flying) continue;
+            p.member_id = other.subject;
+            send(i, envelope(member, revision, room, p.member_id));
+        }
+        send(i, envelope(end, revision, room, p.member_count));
     }
     void control(size_t i, const Message &m) {
         auto &p = pilots[i];
@@ -157,55 +231,71 @@ struct Room {
             p.phase = Phase::queued;
         } else if (p.phase == Phase::roster) {
             check(m.type == installed && m.id == p.revision && m.value == p.member_id, "Wrong roster receipt");
-            if (!p.member_id) return admit(i);
-            auto &other = pilots[1-i];
-            // Only one roster transaction can be in flight. A departing
-            // member advances the room revision, but has no baseline left
-            // to send. Replace the roster under the original deadline.
-            if (other.phase != Phase::flying) {
+            if (!p.member_count) return admit(i);
+            if (flying_count() != p.member_count) {
                 check(revision > p.revision, "Roster removal without revision");
                 return roster(i);
             }
-            check(other.subject == p.member_id, "Unexpected roster replacement");
             p.phase = Phase::baseline;
-            auto state = other.model->snapshot(revision).value();
-            event(i, state);
-            std::printf("Snapshot subject %u status %u age %lld ms\n", state.pose.subject,
-                        unsigned(state.status), static_cast<long long>(now()) - state.pose.capture_ms);
+            for (const auto &other : pilots) {
+                if (other.phase != Phase::flying) continue;
+                auto state = other.model->snapshot(revision).value();
+                event(i, state);
+                std::printf("Snapshot subject %u status %u age %lld ms\n", state.pose.subject,
+                            unsigned(state.status), static_cast<long long>(now()) - state.pose.capture_ms);
+            }
         } else if (m.control && m.control->kind == Kind::applied) {
             check(!p.awaiting.empty() && acknowledges(1, 1, *m.control, p.awaiting.front().event), "Wrong event receipt");
             const auto &event = p.awaiting.front().event;
+            check(!p.pending_resume || event.pose.subject != p.subject, "APPLIED before ordered resume");
             if (event.action == Action::resume && event.pose.subject != p.subject) trace("applied", event.pose);
+            if (trace_start && event.action == Action::ready && event.pose.subject == p.subject) {
+                std::printf("START %u ready 1 %lld\n", p.subject, static_cast<long long>(micros()));
+                std::fflush(stdout);
+            }
             p.awaiting.pop_front();
-            if (p.phase == Phase::baseline) admit(i);
+            // All snapshots were queued together. Later changes (including
+            // removals) still have their own receipts and deadlines.
+            if (p.phase == Phase::baseline &&
+                (p.awaiting.empty() || p.awaiting.front().event.action != Action::snapshot)) admit(i);
         } else {
             check(p.phase == Phase::flying && m.control && m.control->kind == Kind::proposal,
                   "Unexpected pilot message");
             propose(i, *m.control);
         }
     }
-    void leave(size_t i) {
+    bool detach(size_t i) {
         auto &p = pilots[i];
         const bool was_flying = p.phase == Phase::flying;
         p.phase = Phase::gone;
         p.activity = now();
-        if (was_flying) {
-            std::printf("Released subject %u\n", p.subject);
-            std::fflush(stdout);
-            Control remove{Kind::remove, ++revision, room};
-            remove.pose = *p.model->last();
-            broadcast(i, remove);
-        }
+        p.dirty = 0;
+        for (auto &source : pilots) source.dirty &= ~(uint32_t{1} << i);
+        return was_flying;
     }
-    void reject(size_t i, const char *reason) {
+    void announce_removal(size_t i) {
+        const auto &p = pilots[i];
+        std::printf("Released subject %u\n", p.subject);
+        std::fflush(stdout);
+        Control remove{Kind::remove, ++revision, room};
+        remove.pose = *p.model->last();
+        broadcast(i, remove);
+    }
+    void leave(size_t i) {
+        if (detach(i)) announce_removal(i);
+    }
+    void close(size_t i, const char *reason) {
         std::fprintf(stderr, "Closing Club slot %zu: %s\n", i, reason);
         net.close(i);
+    }
+    void reject(size_t i, const char *reason) {
+        close(i, reason);
         leave(i);
     }
     void step(size_t i) {
         auto &p = pilots[i];
         if (p.phase == Phase::gone) {
-            if (reusable && now() - p.activity >= 250) {
+            if (reusable && now() - p.activity >= retire_delay_ms) {
                 net.retire(i);
                 p = Pilot{};
             }
@@ -229,10 +319,17 @@ struct Room {
         bool datagram;
         for (int n = 0; n < 16 && net.receive(i, buf.data(), buf.size(), size, datagram); ++n) {
             if (datagram) {
+                if (size == 28 + record_size) {
+                    auto request = decode_control(Direction::upstream, buf.data(), size);
+                    if (request && request->kind == Kind::proposal) propose(i, *request, true);
+                    continue;
+                }
                 auto group = decode(buf.data(), size, max_payload);
                 if (p.phase == Phase::flying && group && complete(group->records[0]) && p.model->motion(1, *group, 0, time)) {
                     trace("incoming", group->records[0]);
-                    p.dirty = true;
+                    for (size_t j = 0; j < pilots.size(); ++j)
+                        if (i != j && (pilots[j].phase == Phase::flying || pilots[j].phase == Phase::baseline))
+                            p.dirty |= uint32_t{1} << j;
                 }
             } else {
                 p.stream.read(buf.data(), size, Direction::upstream, time, [&](auto m) { control(i, m); });
@@ -243,23 +340,32 @@ struct Room {
     void forward_motion() {
         const auto time = now();
         for (size_t i = 0; i < pilots.size(); ++i) {
-            auto &source = pilots[i];
-            if (!pilots[1-i].take_batch(source, time)) continue;
-            Group group{Direction::downstream, room, next_group++, 1};
-            group.records[0] = *source.model->last();
-            auto packet = encode(group, 64).value();
-            if (net.send(1-i, packet.bytes.data(), packet.size, true)) trace("queued", group.records[0]);
-            source.dirty = false;
+            auto &viewer = pilots[i];
+            if (viewer.phase != Phase::flying || time < viewer.next_batch) continue;
+            const auto bit = uint32_t{1} << i;
+            Group group{Direction::downstream, room, next_group, 0};
+            for (auto &source : pilots) {
+                if (!(source.dirty & bit)) continue;
+                if (group.count ? !viewer.may_forward(source) : !viewer.take_batch(source, time)) continue;
+                group.records[group.count++] = *source.model->last();
+                source.dirty &= ~bit;
+            }
+            if (!group.count) continue;
+            ++next_group;
+            auto packet = encode(group, max_payload).value();
+            if (net.send(i, packet.bytes.data(), packet.size, true))
+                for (size_t j = 0; j < group.count; ++j) trace("queued", group.records[j]);
         }
     }
-    // Give QUIC a separate send opportunity after the reliable acceptance.
-    // One attempt only, behind any fresh peer pose. Popping APPLIED cancels it.
-    void copy_resumes() {
+    // Probe the viewer and attempt one owner copy behind fresh peer poses.
+    // Receiving APPLIED cancels any remaining work for that event.
+    void help_resumes() {
         const auto time = now();
         for (size_t i = 0; i < pilots.size(); ++i) {
             auto &pilot = pilots[i];
             if (pilot.phase != Phase::flying) continue;
             for (auto &due : pilot.awaiting) {
+                if (due.probe_viewer(pilot.subject, time)) net.request_ack(i);
                 if (!due.copy_resume || time - due.sent < 10) continue;
                 due.copy_resume = false;
                 auto packet = encode_control(due.event).value();
@@ -277,9 +383,14 @@ struct Room {
                 reject(i, error.what());
             }
         }
-        if (!reusable && pilots[0].phase == Phase::gone && pilots[1].phase == Phase::gone) return false;
+        // The single-use two-pilot fixture stops after both connections
+        // close. Never stop it while another pilot is loading or flying.
+        if (!reusable && pilots[0].phase == Phase::gone && pilots[1].phase == Phase::gone &&
+            std::all_of(pilots.begin() + 2, pilots.end(), [](const Pilot &p) {
+                return p.phase == Phase::pending || p.phase == Phase::gone;
+            })) return false;
         forward_motion();
-        copy_resumes();
+        help_resumes();
         return true;
     }
 };

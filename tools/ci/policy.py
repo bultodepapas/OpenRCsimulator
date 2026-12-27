@@ -23,6 +23,8 @@ QUALIFIED_BASES: dict[str, str] = {}
 LOGO = "site/assets/brands/revoc/revoc-custom-logo.png"
 SHARED = (".github/workflows/ci.yml", "tools/ci/policy.py", ".gitattributes")
 PACKAGE = (*SHARED, "app/export*", "app/get-godot.sh", "app/project.godot", "app/native/*",
+           "app/app_root.tscn", "app/networking/*", "app/ui/multiplayer/*", "services/multiplayer/*",
+           "shared/multiplayer/*", "research/multiplayer-public-beta/*", "research/multiplayer/packet-vectors.json",
            "app/get-templates.sh", "app/tests/check_*", "app/telemetry/*", "app/app_state/build_info.gd",
            "tools/godot/run_checked.py", "tools/flight_log/*", "research/performance/session_baseline.py",
            "research/aircraft-standardization/rotorcraft_package_smoke.gd",
@@ -54,6 +56,7 @@ SPECIALISTS = {
         "tools/testqueue/common.py", ".gitattributes", ".github/workflows/metalfx-source.yml",
     ),
     "telemetry-contracts": (
+        "app/telemetry/telemetry_categories.gd",
         "research/telemetry/*", "services/telemetry/*", "tools/telemetry/*",
         "tools/analytics/github_history.py", ".github/workflows/telemetry-contracts.yml",
     ),

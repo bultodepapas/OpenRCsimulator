@@ -10,7 +10,7 @@ The choice appears over Home after the intro fades and held skip inputs are rele
 
 ## Current client copy
 
-TELEM-27 and TELEM-28 share notice `2026-12-27` for pilot milestones, language categories and a receiver-side country estimate. A previous Enable requires a fresh decision. A saved decline still applies. The [notice screen](../../../app/ui/telemetry_screen.gd) supplies the English text. `%s` in the launch disclosure is the configured operator.
+TELEM-29 uses notice `2026-12-27-hw` for [hardware and graphics detail](data-contract.md#hardware-detail-in-schema-4), pilot milestones, language categories and a receiver-side country estimate. A previous Enable requires a fresh decision. A saved decline still applies. The [notice screen](../../../app/ui/telemetry_screen.gd) supplies the English text. `%s` in the launch disclosure is the configured operator.
 
 **Help improve OpenRC Simulator**
 
@@ -18,7 +18,7 @@ TELEM-27 and TELEM-28 share notice `2026-12-27` for pilot milestones, language c
 
 > If you enable telemetry, we send the simulator language and a broad system language category to help prioritize translations. At session start, the receiver may estimate your country from your IP address using a local database. It does not save your IP, contact a location service or collect your city or precise location.
 >
-> If you choose Enable, we will send performance summaries such as FPS and frame-time ranges, broad CPU/GPU and memory categories, operating system, graphics renderer and API, resolution range, VSync/frame-rate cap, whether graphics settings are customized, and the built-in aircraft and activities you use. We also send the broad input method, activity duration and outcome, whether the flight physics ran on the fast native engine or the slower fallback, supported takeoff/landing and model-aircraft crash counts, and fixed categories of software errors. Model-aircraft crash counts are not application crash dumps. We use these reports to find slow configurations and improve the simulator.
+> If you choose Enable, we will send performance summaries such as FPS and frame-time ranges, computer type, CPU series, core and thread ranges, GPU type, series and selected model names, RAM and video memory ranges or memory type, OS family, version group and architecture, graphics renderer and API, common window sizes, window mode, display and 3D resolution ranges, refresh rate range, scaling, detail, shadows and anti-aliasing, VSync/frame-rate cap, whether graphics settings are customized, and the built-in aircraft and activities you use. We also send the broad input method, activity duration and outcome, whether the flight physics ran on the fast native engine or the slower fallback, supported takeoff/landing and model-aircraft crash counts, and fixed categories of software errors. Model-aircraft crash counts are not application crash dumps. We use these reports to find slow configurations and improve the simulator.
 >
 > For your first runway start with a built-in fixed-wing aircraft, we report when the model is ready and whether you chose it on Home. We report the elapsed time from enabling telemetry to takeoff in broad ranges. We report whether that flight reaches 30 seconds and 2 minutes in the air, whether you land (including a touch-and-go) and whether you take off again with the same model. For the first model crash, we report the phase (on the ground, early in flight or later) and whether you reset or return Home.
 >

@@ -1,8 +1,18 @@
-## Removable display toys. Only the selected load is saved, keyed by vehicle ID.
+## The fitted load and its paint are independent choices for each vehicle.
 extends RefCounted
 
 const Catalog := preload("res://app_state/aircraft_catalog.gd")
 const LOADS := {"both": "2 bombs + 4 rockets", "bombs": "2 bombs", "rockets": "4 rockets"}
+const DEFAULT_SKIN := "show"
+const SKINS := {
+	"show": "Original",
+	"field": "Tactical",
+	"classic": "Classic racing",
+	"sunset": "Cinema sunset",
+	"cat": "Black cat",
+	"fallout": "Radioactive",
+	"nova": "Supernova",
+}
 
 # Visual fits measured on the stock models. Positive-X shoe origins in model mm,
 # mirrored at assembly. Bomb, inner rocket, outer rocket. Each sits under a fixed
@@ -59,3 +69,7 @@ static func offered(id: String) -> bool:
 
 static func valid(id: Variant, choice: Variant) -> bool:
 	return id is String and choice is String and LOADS.has(choice) and offered(id)
+
+
+static func valid_skin(id: Variant, skin: Variant) -> bool:
+	return id is String and skin is String and SKINS.has(skin) and offered(id)

@@ -1,6 +1,6 @@
 # VQ-RTL-V1e · Surface identity and reflected shadow control
 
-13 December 2026. Windows RTX 3090, NVIDIA 621.40, Vulkan Forward+, 1920×1080 window. These standalone editor runs cover analytic geometry and an isolated reflection. The [realism plan](../../../plans/ray-traced-realism.md) tracks flight images, reference radiance and GPU duration separately.
+13 December 2026. Windows RTX 3090, NVIDIA 621.40, Vulkan Forward+, 1920×1080 window. These standalone editor runs cover analytic geometry and an isolated reflection. The [realism plan](../../../plans/optional-ray-tracing.md#64-later-tiers) tracks flight images, reference radiance and GPU duration separately.
 
 ## Surface identity
 

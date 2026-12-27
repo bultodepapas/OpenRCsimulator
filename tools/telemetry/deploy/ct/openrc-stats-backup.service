@@ -10,6 +10,7 @@ ExecStart=/usr/bin/python3 /opt/openrc-stats/current/tools/telemetry/deploy/ct/b
 TimeoutStartSec=2min
 NoNewPrivileges=yes
 ProtectSystem=strict
+PrivateTmp=yes
 ProtectHome=yes
 ReadWritePaths=/var/lib/openrc-stats/backups
 CapabilityBoundingSet=

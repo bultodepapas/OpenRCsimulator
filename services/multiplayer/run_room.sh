@@ -16,8 +16,10 @@ bridge=
 pilot1=
 address=127.0.0.1
 impaired=0
+capture=0
+if [[ $mode == room && $packed == 0 && ${OPENRC_MP_CAPTURE:-} == 1 ]]; then capture=1; fi
 case $mode in
-    impaired|asymmetric|duplicates|circuit|crossing|roll|receipt-loss|dive) impaired=1 ;;
+    impaired|asymmetric|duplicates|circuit|crossing|roll|receipt-loss|request-loss|baseline-loss|admission-loss|dive) impaired=1 ;;
     taxi|landing|burst|outage) impaired=1; options=(--runway) ;;
 esac
 if [[ $mode == lan-check || $mode == churn || $impaired == 1 ]]; then
@@ -41,7 +43,10 @@ trap cleanup_room EXIT
 cd "$root"
 export OPENRC_TELEMETRY_DISABLE=1
 wait_for_room() {
-    for ((attempt=0; attempt<600; ++attempt)); do
+    local attempts=600
+    # Allow the normal loading lease for the rendered client's cold start.
+    if [[ $capture == 1 && -n $pilot1 ]]; then attempts=1550; fi
+    for ((attempt=0; attempt<attempts; ++attempt)); do
         if grep -q "^$1" "$work/relay.log"; then return; fi
         kill -0 "$relay" 2>/dev/null || break
         if [[ -n ${pilot1:-} ]] && ! kill -0 "$pilot1" 2>/dev/null; then break; fi
@@ -85,12 +90,23 @@ run_pilot() {
     fi
     if [[ $impaired == 1 ]]; then
         target=${ports[pilot]}
+        if [[ -n ${OPENRC_MP_PASSES:-} ]]; then
+            timeout=$((timeout + 60 * OPENRC_MP_PASSES))
+            expected+=(--require-text "MP-PUB pass=$OPENRC_MP_PASSES pilot=$pilot ")
+        fi
     fi
     if [[ $mode == fly ]]; then
         timeout=900
         display=(--resolution 960x540 --position "$(( (pilot-1)*960 )),100")
         args=()
         expected=()
+    fi
+    if [[ $capture == 1 && $pilot == 1 ]]; then
+        timeout=240
+        display=(--resolution 1920x1080)
+        if [[ $(uname) == Linux ]]; then display+=(--rendering-method forward_plus --rendering-driver vulkan); fi
+        args+=(--capture)
+        expected+=(--require-text 'MP-PUB room capture ')
     fi
     if [[ $mode == lan-check || $packed == 1 ]]; then
         # Use the same untrusted-folder path as a pilot on another machine.
@@ -135,6 +151,10 @@ if [[ $impaired == 1 && $status == 0 ]]; then
     wait "$bridge"
     bridge=
     cat "$work/links.log"
-    (cd "$work" && python3 "$fixture" grade "$mode" ${save_path:+"$save_path"})
+    if [[ -n ${OPENRC_MP_PASSES:-} ]]; then
+        (cd "$work" && python3 "$fixture" series "$mode" "$OPENRC_MP_PASSES" ${save_path:+"$save_path"})
+    else
+        (cd "$work" && python3 "$fixture" grade "$mode" ${save_path:+"$save_path"})
+    fi
 fi
 exit "$status"

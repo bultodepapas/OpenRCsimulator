@@ -1,6 +1,6 @@
 # Data, measurement and retention contract
 
-Scope: automatic payloads, measurement semantics, retention and disclosure rules. The client emits schema 3. The receiver accepts three exact schema/notice pairs. Every object is closed, and the receiver validates each batch independently. The [schema generator](../../../research/telemetry/generate_contracts.py) owns the wire types, bounds and enums. See the [generated batch schema](../../../research/telemetry/contracts/batch.schema.json), [synthetic 30-second batch](../../../research/telemetry/examples/batch.json) and [client validator](../../../app/telemetry/telemetry_contract.gd).
+Scope: automatic payloads, measurement semantics, retention and disclosure rules. The client emits schema 4. The matching receiver accepts four exact schema/notice pairs. Every object is closed, and the receiver validates each batch independently. The [schema generator](../../../research/telemetry/generate_contracts.py) owns the wire types, bounds and enums. See the [generated batch schema](../../../research/telemetry/contracts/batch.schema.json), [synthetic 30-second batch](../../../research/telemetry/examples/batch.json) and [client validator](../../../app/telemetry/telemetry_contract.gd).
 
 ## What the initial data can answer
 
@@ -16,7 +16,7 @@ The population consists of received observations from consenting, eligible runs.
 
 | Required fields | Representation |
 | --- | --- |
-| `schema_version`, `notice_version` | Integer `3` with `2026-12-27` allows pilot milestones and audience categories. Both this pair and `2` with `2026-11-20` require `physics_backend` on each activity summary. Integer `1` with `2026-11-18` forbids that field. Other pairings fail. |
+| `schema_version`, `notice_version` | Integer `4` with `2026-12-27-hw` adds the required hardware and workload objects. Both this pair and `3` with `2026-12-27` allow pilot milestones and audience categories. Versions 3 and 4 and `2` with `2026-11-20` require `physics_backend` on each activity summary. Integer `1` with `2026-11-18` forbids that field. Other pairings fail. |
 | `session_id`, `batch_id` | Two independently generated 128-bit random values, each encoded as exactly 32 lowercase hex characters. One groups a collection epoch. The other identifies immutable batch bytes for retry. |
 | `build` | `release_id` is a release tag of at most 32 characters. The form is `vX.Y.Z` with one to three decimal digits per component and an optional `-alpha`, `-beta` or `-rc` followed by an optional dot and one to three digits. `channel` is `stable` or `preview`. `engine_minor` is the string `4.8`. |
 | `context`, `events` | One hardware/settings context for all 1–16 events. Every event has an approved `name` and integer `seq` from 1 through 1,000,000, strictly increasing within the batch. Gaps are allowed. |
@@ -25,7 +25,7 @@ The receiver assigns the UTC receipt day. The client sends no absolute timestamp
 
 ## Hardware and effective graphics
 
-All fourteen context values are required enum strings. After grant, the client classifies raw engine values locally and builds a fresh object. An empty or ambiguous CPU/GPU name maps to `unknown` or `other`. The [hardware classifier](../../../app/telemetry/telemetry_hardware.gd) and [AppRoot context provider](../../../app/app_root.gd) own these projections.
+The fourteen base context values are required enum strings. After grant, the client classifies raw engine values locally and builds a fresh object. An empty or ambiguous CPU/GPU name maps to `unknown` or `other`. The [hardware classifier](../../../app/telemetry/telemetry_hardware.gd) and [AppRoot context provider](../../../app/app_root.gd) own these projections.
 
 | Fields | Meaning |
 | --- | --- |
@@ -37,12 +37,27 @@ All fourteen context values are required enum strings. After grant, the client c
 
 A cadence window keeps its observation context. An activity summary keeps the context at the start of its slice, even when the player later switches device or returns to Home. Error occurrences use the context active when they were observed, and coalescing stops at a context change. Activity durations do not measure time spent on each device. Historical packages through v0.5.3 used closure context for activities, could attach pending context to errors and consulted the flight registry during ground driving. Compare builds with compatible attribution rules. [Observer](../../../app/telemetry/telemetry_service.gd)
 
+### Hardware detail in schema 4
+
+The [closed categories](../../../research/telemetry/hardware.py) generate both client and receiver lists. Missing readings produce `unknown`. Only schema 4 accepts these objects. A v1–3 client contributes to the earlier mix tables alone.
+
+| Object | Reported fields and limits |
+| --- | --- |
+| `session_started.hardware` | CPU product series, physical core band, usable RAM with extra 12, 24 and 48 GiB boundaries, GPU type, video memory, OS group and form factor. Use the earliest received start by sequence per release, token and UTC receipt day. Lost starts and later token rotations have no hardware contribution. |
+| `context.workload` | GPU generation and selected model code, common window dimensions or other, window mode, display area and refresh bands, estimated 3D area, scaling method and scale band, scene detail, shadows, MSAA and graphics selection. A session can contribute once per category it used on each receipt day. |
+
+GPU codes come from the local [capability table](../../../app/render/gpu_capability.gd). Only a specific match on the model allowlist can send a model. A laptop GPU describes the adapter. Computer type requires separate evidence from a recognized Mac model prefix, Linux chassis code or Steam Deck match. Linux reads the kernel major version and groups CPU thread siblings to count cores. Other platforms report unknown physical core counts. The OS group uses reported Windows builds or macOS major versions where recognizable. CPU series are marketing groups and can span microarchitectures.
+
+The display reading uses Godot's active screen. Use the [reconstruction helper](../../../app/render/reconstruction.gd) to estimate 3D area from the viewport output after canvas stretch and the 3D scale on each axis. The scaling method is the configured mode. Backend execution can differ. This cannot verify backing pixels or driver behavior. Screen, window mode, size, scaling mode and fixed scale changes split a window. For dynamic scaling, compare the minimum and maximum sampled scales per window and mark each affected band `mixed` when its bounds differ. Non-window contexts show the instantaneous setting. Scene detail reports the resolved viewport preset. Some scene components only change on the next build. Shadows use the applied preference. Automatic requires the current default graphics profile, automatic scene detail and automatic renderer selection.
+
+[Private hardware reports](../../../tools/telemetry/README.md#tabs) apply the monthly disclosure rule separately to each dimension. Keep old 16∶9 matching separate from area classes. Pool flight metrics only within each release. For automatic graphics at window class 1080p, split by pacing with either GPU generation or selected model. Neither report includes arbitrary hardware combinations.
+
 ## Event catalog
 
 | Event | Fields and meaning |
 | --- | --- |
-| `session_started` | Emitted on admission. Schema 3 permits a closed [audience](#countries-and-languages) object alongside `name` and `seq`. Four-hour and UTC-day rotations can create tokens without this event. |
-| `pilot_progress` | Schema 3 only. One stock fixed-wing `vehicle_id` and one [milestone](#pilot-experience). No flight ID, tick, raw clock, control or trajectory. |
+| `session_started` | Emitted on admission. Schema 4 requires `hardware`. Schemas 3 and 4 permit a closed [audience](#countries-and-languages) object alongside `name` and `seq`. Four-hour and UTC-day rotations can create tokens without this event. |
+| `pilot_progress` | Schemas 3 and 4. One stock fixed-wing `vehicle_id` and one [milestone](#pilot-experience). No flight ID, tick, raw clock, control or trajectory. |
 | `performance_window` | `mode` (`home`, `flight`, `workshop`, `other`), `vehicle_id`, `phase` (`warmup` or `steady`), Boolean `window_complete` and the [interval/draw](#measurement-mathematics) and [GPU](#gpu-and-memory-truthfulness) fields below. |
 | `activity_summary` | `vehicle_id`, `active_seconds` (integer 0–1,800), `simulated_seconds` (integer 0–3,600), `outcome` (`returned_home`, `reset`, `interrupted`, `slice` or `unknown`), Boolean `complete_observation`, `classification` and three outcome counts. Schema 2 adds the evaluator category. |
 | `error_count` | `category` and integer `count` from 1 to 1,000. The client coalesces and caps counts. AppRoot emits `asset_load_failed` and `renderer_unavailable`. `aircraft_validation_failed` and `simulation_fault` are reserved. |
@@ -55,7 +70,7 @@ TELEM-19 cuts a slice after 300 eligible active seconds. The [service](../../../
 
 ## Countries and languages
 
-TELEM-28 measures the following categories once at telemetry admission. The client sends only `ui_language` and `system_language` in the optional `audience` object. Both are required together. The schema rejects any client-supplied country. The receiver estimates country only for a validated, admitted schema 3 batch with a start carrying these language fields.
+TELEM-28 measures the following categories once at telemetry admission. The client sends only `ui_language` and `system_language` in the optional `audience` object. Both are required together. The schema rejects any client-supplied country. The receiver estimates country only for a validated, admitted schema 3 or 4 batch with a start carrying these language fields.
 
 | Field | Measurement |
 | --- | --- |
@@ -63,7 +78,7 @@ TELEM-28 measures the following categories once at telemetry admission. The clie
 | `ui_language` | Primary language of the simulator when telemetry starts. Only English and Spanish currently have eligible notices. |
 | `system_language` | Primary system language read after admission. Both language fields use `en`, `es`, `fr`, `de`, `it`, `pt`, `ru`, `ja`, `zh`, `other` or `unknown`. Locale suffixes never leave the client. |
 
-The private reducer uses the earliest received schema 3 start by sequence for each temporary session, release and UTC receipt day. A start without the object contributes to none of these tables. Each eligible start contributes once to each of `audience_country`, `audience_ui` and `audience_system`. Exclusivity within each table makes the combined count exact. Apply the weekly floor independently and include unresolved observations in percentages. The charts never cross these dimensions or import website data. Counts include repeat sessions and a bias toward the two eligible interface languages. A VPN, proxy or stale mapping can change the estimated country. They cannot establish nationalities, unique players or the language preferences of all pilots.
+The private reducer uses the earliest received schema 3 or 4 start by sequence for each temporary session, release and UTC receipt day. A start without the object contributes to none of these tables. Each eligible start contributes once to each of `audience_country`, `audience_ui` and `audience_system`. Exclusivity within each table makes the combined count exact. Apply the weekly floor independently and include unresolved observations in percentages. The charts never cross these dimensions or import website data. Counts include repeat sessions and a bias toward the two eligible interface languages. A VPN, proxy or stale mapping can change the estimated country. They cannot establish nationalities, unique players or the language preferences of all pilots.
 
 ## Pilot experience
 
@@ -78,7 +93,7 @@ TELEM-27 follows one attempt during the first ten wall-clock minutes after a gra
 | `crash_ground`, `crash_lt30`, `crash_later` | First accepted accident before takeoff, before reaching 30 airborne seconds or at/after 30 seconds. Later revisions are ignored. These phases do not establish impact cause. |
 | `reset_after_crash`, `home_after_crash` | First observed reset (including automatic restart) or return to Home after the accident. Missing follow-up is unknown. |
 
-The private reducer requires a received schema 3 `session_started` and orders milestones by sequence within that release, temporary token and UTC receipt day. Old clients and rotations without a start contribute no denominator. It keeps the first occurrence of each milestone and requires observed predecessors. `pilot_all` counts starts. `pilot_vehicle` and `pilot_input` split eligible starts independently by first runway model and input at readiness. Their rate denominator is `ready`, including for folded rows whose disclosure bound can be lower. Weekly floors apply independently to each table. The public report has no pilot table.
+The private reducer requires a received schema 3 or 4 `session_started` and orders milestones by sequence within that release, temporary token and UTC receipt day. Old clients and rotations without a start contribute no denominator. It keeps the first occurrence of each milestone and requires observed predecessors. `pilot_all` counts starts. `pilot_vehicle` and `pilot_input` split eligible starts independently by first runway model and input at readiness. Their rate denominator is `ready`, including for folded rows whose disclosure bound can be lower. Weekly floors apply independently to each table. The public report has no pilot table.
 
 The strict funnel derives `landed_120` and `again_120` only after both same-flight time thresholds. Separate landing rates include shorter flights. Partial coverage, early exit, loss and day boundaries can hide steps. These rates cannot prove abandonment, pilot skill, causal difficulty or retention across launches.
 
@@ -102,7 +117,7 @@ A 100 ms hitch stays in the histogram. A foreground freeze above five seconds di
 
 Base telemetry leaves GPU timing off and sends `gpu_status=not_measured` with `gpu_ms=null`. The schema also allows `zero_ambiguous` and `invalid_reading` with null. Only `positive_freshness_unverified` carries a finite number in (0, 10,000] ms. A future timing adapter needs cost qualification and the shared timing lease. A positive reading establishes neither per-frame freshness nor alignment to a particular interval.
 
-An engine monitor can return zero for an unavailable exported-build measure. Usable physical RAM class is the only memory figure on the wire. Rendering-memory estimates, total/free VRAM, process RSS, temperatures, utilization, refresh rates, exact driver versions and detailed OS versions need a separate field proposal and capability evidence.
+An engine monitor can return zero for an unavailable exported-build measure. Dedicated VRAM bands use GiB upper bounds of 2, 4, 6, 8, 12, 16 and 24, then overflow. The Linux adapter reads `mem_info_vram_total` only for a discrete Radeon and one AMD DRM card. Integrated and Apple unified graphics use separate shared and unified categories. Other dedicated capacities remain unknown. Never use a catalogue estimate, allocation or available budget as installed capacity. Free VRAM, process RSS, temperatures, utilization and exact OS and driver versions stay outside the contract.
 
 ## Strict ingestion and versioning
 

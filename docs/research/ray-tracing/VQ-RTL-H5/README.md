@@ -1,6 +1,6 @@
 # VQ-RTL-H5 · Alpha-tested ray candidates
 
-[Plan](../../../plans/ray-traced-realism.md) · [Run](../../../../research/performance/raytracing/realism/README.md#alpha-scissor)
+[Plan](../../../plans/optional-ray-tracing.md#64-later-tiers) · [Run](../../../../research/performance/raytracing/realism/README.md#alpha-scissor)
 
 [Windows](shadow.json) tested the secondary sun shadow of a cutout on a reflected target. Fourteen checks passed. The lit linear red channel was 0.07449 and the shadowed channel was zero. Alpha 0.4 blocked at threshold 0.3 and passed at 0.6. Equality blocked. Forcing a distinct 1×1 mip, moving the UV, replacing image data, suppressing the ray mask and withdrawing the feature each selected the expected visibility. Removing the map reproduced the original hashed coverage window at 0.00208. A single narrow window need not reproduce the global coverage fraction.
 

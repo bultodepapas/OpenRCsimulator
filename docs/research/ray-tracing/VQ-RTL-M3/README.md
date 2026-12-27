@@ -1,6 +1,6 @@
 # VQ-RTL-M3 · Cold lake capture
 
-13 December 2026 · [Plan](../../../plans/ray-traced-realism.md) · [Measurements and hashes](lake.json)
+13 December 2026 · [Plan](../../../plans/optional-ray-tracing.md#64-later-tiers) · [Measurements and hashes](lake.json)
 
 Windows, RTX 3090, official 4.8-beta2, Vulkan Forward+, 1920×1080. At 08:00 with the clock fixed at 1.5 s, the overhead lake region averaged (8, 13, 15) in display RGB8 on draws 2, 4 and 8. Draws 16, 32 and 60 agreed at (39, 52, 65). The probe reported one refresh request throughout. Removing the probe kept the region stable from the first draw. The active planar route used a 960×540 viewport with reflection mask zero and matched its own final region by draw 2.
 

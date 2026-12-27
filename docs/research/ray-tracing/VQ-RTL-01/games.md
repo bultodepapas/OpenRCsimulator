@@ -1,6 +1,6 @@
 # What shipped games teach us about ray tracing in flight
 
-**VQ-RTL-01 · 13 December 2026.** These are proposed checks for the [realism plan](../../../plans/ray-traced-realism.md). The sources document other engines. The OpenRC experiments below still need captures and timings.
+**VQ-RTL-01 · 13 December 2026.** These are proposed checks for the [realism plan](../../../plans/optional-ray-tracing.md#64-later-tiers). The sources document other engines. The OpenRC experiments below still need captures and timings.
 
 The most useful first test is a low pass with the camera locked to the runway. The aircraft moves, the ground stays still and the shadow crosses it. A missing aircraft, stale lighting and an overactive filter can all look like a flickering shadow. Capture the inputs separately.
 
@@ -21,4 +21,4 @@ The most useful first test is a low pass with the camera locked to the runway. T
 
 ## Limits of the comparison
 
-[Cyberpunk 2077 update 2.1](https://www.cyberpunk.net/en/news/49597/update-2-1-patch-notes) added ReSTIR GI in Overdrive and separately expanded DLSS Ray Reconstruction to other modes with traced reflections. Test P1 against L6 on the same fast pass with the propeller visible. Record when reconstruction replaces 4× MSAA so the comparison captures both changes. The AMD filter manual illustrates a failure mode. It does not establish the behavior of the pinned SDK in OpenRC. Use the [project measurement protocol](../../../plans/ray-traced-realism.md#12-budgets-and-verification) for device claims.
+[Cyberpunk 2077 update 2.1](https://www.cyberpunk.net/en/news/49597/update-2-1-patch-notes) added ReSTIR GI in Overdrive and separately expanded DLSS Ray Reconstruction to other modes with traced reflections. Test P1 against L6 on the same fast pass with the propeller visible. Record when reconstruction replaces 4× MSAA so the comparison captures both changes. The AMD filter manual illustrates a failure mode. It does not establish the behavior of the pinned SDK in OpenRC. Use the [project measurement protocol](../../../plans/optional-ray-tracing.md#5-budgets-and-gates) for device claims.

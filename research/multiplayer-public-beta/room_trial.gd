@@ -31,11 +31,15 @@ var _initial_origin := Vector3.INF
 var _moved := false
 var _held_at := -1
 var _recorded_ticks := 0
+var _recordings: Array[Dictionary] = []
+var _first_active_epoch := 2
 var _remote_ticks := 0
 var _resumed := false
 var _reset_sent := false
 var _reset_seen := false
 var _offline_test := false
+var _capture := false
+var _frame: Image
 
 
 func _arguments() -> bool:
@@ -65,6 +69,8 @@ func _arguments() -> bool:
 			_duration_usec = 5_500_000
 		elif argument == "--check" and not _check:
 			_check = true
+		elif argument == "--capture" and not _capture and DisplayServer.get_name() != "headless":
+			_capture = true
 		else:
 			return false
 	_peer_roll_sign = -1.0 if _pilot == 1 else 1.0
@@ -136,6 +142,19 @@ func _present(state: Dictionary, delta: float) -> void:
 			_initial_origin = _plane.view.root.position
 		elif _plane.view.root.position.distance_to(_initial_origin) > 1.0:
 			_moved = true
+			if _capture and not _flight.sim.paused and _plane_in_view():
+				_capture = false
+				_capture_frame()
+
+
+func _plane_in_view() -> bool:
+	var camera := get_viewport().get_camera_3d()
+	return camera != null and camera.is_position_in_frustum(_plane.view.root.global_position)
+
+
+func _capture_frame() -> void:
+	await RenderingServer.frame_post_draw
+	_frame = get_viewport().get_texture().get_image()
 
 
 func _test_sticks(local: Flight) -> Dictionary:
@@ -173,7 +192,7 @@ func _receive(row: Dictionary, now: int, room_usec: int) -> bool:
 			if not _peer_finished:
 				_remote_ticks = row.tick
 				_peer_finished = true
-			elif row.tick == 0 and row.epoch == 4:
+			elif row.tick == 0 and row.epoch == _first_active_epoch + 2:
 				_reset_seen = true
 		if _peer_active:
 			print("MP-PUB remote playback pilot=", _pilot, " baseline_age_us=", room_usec - row.capture_usec,
@@ -293,21 +312,56 @@ func _solo(backend: String) -> Flight:
 	return solo
 
 
+func _solo_terminal(solo: Flight) -> bool:
+	return solo.crash.is_empty()
+
+
 func _finish_check() -> void:
 	_offline_test = false
 	_stop()
+	if _capture or _frame:
+		var path := ProjectSettings.globalize_path("res://../tmp/mp-room-%d.png" % OS.get_process_id())
+		if not _frame or _frame.is_empty() or _frame.save_png(path) != OK:
+			_fail("No frame with the moving peer in view")
+			return
+		print("MP-PUB room capture ", path, " pixels=", _frame.get_size(),
+			" renderer=", RenderingServer.get_current_rendering_method(),
+			" device=", RenderingServer.get_video_adapter_name())
 	var backend: String = _flight.stage_backend_status().identity.backend
+	_recordings.append({path = _log.path, ticks = _recorded_ticks})
 	var solo := _solo(backend)
 	if not solo:
 		_fail("Could not start the independent offline flight")
 		return
-	var digest := Replay.verify_tape(_log.path, backend, _recorded_ticks, _replay_check, solo)
+	for index in _recordings.size():
+		var recording := _recordings[index]
+		# Reset the same independent pilot. Tick zero contains its previous
+		# raw input even though the airplane has returned to the start.
+		if index > 0:
+			solo.hold("trial_decision")
+			solo.reset()
+			solo.release("trial_decision")
+			solo.resume()
+			if solo.sim.paused or solo.sim.tick != 0 or not solo.start_error.is_empty():
+				solo.free()
+				_fail("Independent offline restart failed")
+				return
+		var digest := Replay.verify_tape(recording.path, backend, recording.ticks, _replay_check, solo)
+		if not _exact or digest.is_empty() or not _solo_terminal(solo):
+			solo.free()
+			_fail("Local physical rows diverged in replay or independent offline flight")
+			return
+		print("MP-PUB identical offline sticks and rows pilot=", _pilot, " rows=", recording.ticks + 1)
+		print("MP-PUB exact replay pilot=", _pilot, " sha256=", digest, " pass=", index + 1)
+		# These private fixtures disappear on runner exit. Reclaim each
+		# verified pair now so replay cannot double a long run's disk use.
+		if _recordings.size() > 1:
+			for path: String in [recording.path, recording.path + ".solo.orfl"]:
+				if DirAccess.remove_absolute(path) != OK:
+					solo.free()
+					_fail("Cannot release verified temporary recording")
+					return
 	solo.free()
-	if not _exact or digest.is_empty():
-		_fail("Local physical rows diverged in replay or independent offline flight")
-		return
-	print("MP-PUB identical offline sticks and rows pilot=", _pilot, " rows=", _recorded_ticks + 1)
-	print("MP-PUB exact replay pilot=", _pilot, " sha256=", digest)
 	_report_success()
 	_finish()
 

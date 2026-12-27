@@ -44,5 +44,7 @@
   "elevator_axis_aft": 1648, "rudder_axis_aft": 1759,
   "motor_diameter": 38, "motor_length": 46, "propeller_radius": 197, "pitch_reference": 203,
   "pin_radius": 38, "pin_aft": 40, "fold_degrees": 79, "blade_root_width": 8,
+  "rib_spacing": 60, "rib_thickness": 3, "spar_chord_fraction": 0.29,
+  "canopy_pivot_aft": 245, "canopy_pivot_up": 47, "canopy_open_degrees": 66,
   "main_wheel_diameter": 104, "main_wheel_aft": 684
 }

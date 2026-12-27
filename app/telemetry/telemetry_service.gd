@@ -73,6 +73,9 @@ var _window: RefCounted
 var _window_origin := -1
 var _window_key: Array = []
 var _window_context: Dictionary = {}
+var _scale_low := 0.0
+var _scale_high := 0.0
+var _scale_target := Vector2i.ZERO
 var _window_mode := ""
 var _window_vehicle := ""
 var _warmup_left_us := 0
@@ -295,7 +298,7 @@ func _start() -> void:
 	var now := int(clock_usec.call())
 	_new_session(now, int(utc_day.call()))
 	_pilot = Pilot.new(now, _append)
-	_append({"name": "session_started", "audience": {
+	_append({"name": "session_started", "hardware": Hardware.hardware(hardware_facts), "audience": {
 		"ui_language": _language(locale), "system_language": _language(system_language.call())}}, now)
 
 
@@ -325,6 +328,9 @@ func _discard_unsealed() -> void:
 	_window_origin = -1
 	_window_key = []
 	_window_context = {}
+	_scale_target = Vector2i.ZERO
+	_scale_low = 0.0
+	_scale_high = 0.0
 	_last_usec = -1
 	_activity = {}
 	_activity_from_start = false
@@ -409,7 +415,9 @@ func _observe(now: int) -> void:
 	var vehicle := _vehicle(ctx, in_activity)
 	var key := [mode, vehicle, ctx.get("window_size", Vector2i.ZERO), ctx.get("vsync", -1),
 		_frame_cap(ctx), ctx.get("input_class", "unknown"), ctx.get("graphics_profile", "unknown"),
-		ctx.get("graphics_revision", 0), ctx.get("activity_id", 0), ctx.get("activity_revision", 0)]
+		ctx.get("graphics_revision", 0), ctx.get("screen", -1), ctx.get("window_mode", -1),
+		ctx.get("viewport_size", Vector2i.ZERO), ctx.get("scaling_mode", -1), ctx.get("scene_detail", "unknown"),
+		-1.0 if ctx.get("dynamic_scale", false) else ctx.get("scale_3d", 0.0), ctx.get("activity_id", 0), ctx.get("activity_revision", 0)]
 	var restarted := _track_activity(ctx, mode, vehicle, now, in_activity)
 	var changed := restarted or key != _window_key
 	if not eligible or changed:
@@ -417,6 +425,7 @@ func _observe(now: int) -> void:
 		_last_usec = -1
 		if changed:
 			_window_key = key
+			_scale_target = Vector2i.ZERO
 			_window_context = _context(ctx)
 			_window_mode = mode
 			_window_vehicle = vehicle
@@ -451,6 +460,11 @@ func _observe(now: int) -> void:
 		_close_window(now, false)
 		_last_usec = -1
 		return
+	if result == FrameWindow.RECORDED and ctx.get("dynamic_scale", false):
+		var scale := float(ctx.get("scale_3d", 0.0))
+		_scale_target = ctx.get("viewport_size", Vector2i.ZERO)
+		_scale_low = scale if _window.interval_count == 1 else minf(_scale_low, scale)
+		_scale_high = scale if _window.interval_count == 1 else maxf(_scale_high, scale)
 	if result == FrameWindow.RECORDED and _warmup_left_us > 0:
 		_warmup_left_us -= interval
 		if _warmup_left_us <= 0:
@@ -472,7 +486,12 @@ func _close_window(now: int, complete: bool, phase := "") -> void:
 	_window = null
 	_window_origin = -1
 	if not event.is_empty():
-		_append(event, now, _window_context, origin)
+		var context := _window_context
+		if _scale_target != Vector2i.ZERO:
+			context = context.duplicate(true)
+			context.workload.merge(Hardware.scale_bands(_scale_target, _scale_low, _scale_high), true)
+			_scale_target = Vector2i.ZERO
+		_append(event, now, context, origin)
 
 
 func _track_activity(ctx: Dictionary, mode: String, vehicle: String, now: int, active: bool) -> bool:
@@ -643,6 +662,7 @@ func _context(ctx: Dictionary) -> Dictionary:
 		_hardware = Hardware.context(facts)
 	var out := _hardware.duplicate()
 	var size: Vector2i = ctx.get("window_size", Vector2i.ZERO)
+	out.workload = Hardware.workload(ctx, _hardware.workload)
 	out.resolution_class = Hardware.resolution_class(size)
 	out.resolution_basis = "viewport_coordinates" if size != Vector2i.ZERO else "unknown"
 	out.vsync = Hardware.vsync(int(ctx.get("vsync", -1)))

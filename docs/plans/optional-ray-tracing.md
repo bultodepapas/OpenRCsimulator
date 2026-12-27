@@ -1,348 +1,264 @@
-# Optional ray tracing (VQ-RT)
+# Ray tracing in OpenRC Simulator
 
-**Experimental. No ray-tracing (RT) configuration has passed product qualification.** The official engine can trace an aircraft shadow, Off by default. The patched engine traces the whole scene and requests Full by default.
+**VQ-RT and VQ-RTL share this plan.** The experimental menu already exists. The official engine can trace a vehicle shadow. Full scene lighting needs a different engine. No exported Full build has passed the player checks below.
 
-| Question | Owner |
-| --- | --- |
-| Modes, admission, scene rules, engine lane, product gates, status of `VQ-RT-` steps | This page |
-| Lit reflections, sky and ground light, water, bounce light, and their budgets (`VQ-RTL-` steps) | [Ray-traced realism](ray-traced-realism.md) |
-| What to do next, in which order, and how to close it | [Execution order](ray-tracing-execution.md#start-here) |
+[Next task](#start-here) · [Implementation](#4-implementation-map) · [Phases and exits](#60-status) · [Cost limits](#5-budgets-and-gates) · [Source and visual audit, 27 December 2026](../research/ray-tracing/2026-12-27-audit.md) · [Evidence by step](../research/README.md#ray-tracing)
 
-[Evidence index](../research/README.md#ray-tracing) · [Original inputs](../research/ray-tracing/2026-12-11-plan-inputs.md) · [Roadmap](../../ROADMAP.md#graphics-landscape-and-readability)
+## Start here
 
-VQ owns the image, GDU/DT the engine and package, VQ-04b shadows, FW/TOD/SUN lighting, L/LU/SC scenery and UI the settings.
+**Next task — [A.1](#61-foundation), VQ-RT-F3.** In [capabilities.gd](../../app/render/ray_tracing/capabilities.gd) separate hardware evidence from permission to try RT. The only [policy record](../../app/data/gpu/ray_tracing_policy.json) is an extension probe. [The current test](../../app/tests/test_rt_capabilities.gd) rewards a false positive. Change the expectation with the resolver. Then take A.2. The package owner can start [C.1](#63-deliver-the-windows-experiment) independently.
+
+**Estimate — about 60% of the first experimental Full option.** This is an engineering estimate of deliverables, with [the breakdown and exclusions](../research/ray-tracing/2026-12-27-audit.md#completion-estimate). The renderer is ahead of delivery. A player still needs a reproducible build, honest feedback, a visible gain in motion and measured headroom.
 
 ## 1. Outcome and scope
 
-Rasterization stays the primary renderer and the fallback.
+Deliver an **experimental NVIDIA option** in a separately identified Windows build. Use Vulkan Forward+, first at native 1920×1080. Develop on Uranio's RTX 3060 Ti 8 GiB and verify the installed package on DEVIL's RTX 3090. These are separate results. Keep the ordinary distribution and Standard recovery route usable without the patched renderer.
 
-| Build | Default request | What runs after admission |
-| --- | --- | --- |
-| Official engine | Off | **Aircraft shadows** uses the screen composite (seam A2). Full falls back to it with a notice. Aircraft drawn by a batched flight shell, such as the Extra 300 EP, keep raster shadows. |
-| [Patched engine](../../tools/graphics/raytracing/README.md) with scene queries | Full | Integrated shadows (seam B). Full adds field casters, vegetation coverage, local lights, ambient and specular occlusion, and approximate hit colour and emission. |
-| [Realism build](../../tools/graphics/raytracing/README.md#optional-realism-experiments) | As the patched engine | Developer trials of lit hits, diffuse light and water. [Maximum](../research/ray-tracing/VQ-RTL-D7/README.md) is a separate opt-in. |
+**The first scene** is the Ugly Stik at Club Field in daylight. From the pilot station a low bank should be easy to read against trees. The shadow should cross grass and runway, soften with height and meet the wheels on touchdown. In chase or close-up, struts should shade the fuselage and the shelter roof should shade the people beneath it. Require a visible improvement at normal size. A difference visible only in a magnified crop is a reason to keep working.
 
-**Target (owner, 2026-12-11).** Ray tracing across the whole game: sun and moon shadows, the aircraft, lighting, night flying, LEDs and lamps. RTX 3060 Ti first, then RTX 3090, then the top cards.
-
-| Tier | Result wanted | Steps |
-| --- | --- | --- |
-| 1 | Exact sun or moon shadow of the aircraft on every surface at any distance, with a penumbra that widens with height; sharp self-shadows | S |
-| 2 | Buildings, props, people, vehicles and terrain features cast traced shadows | S, E |
-| 3 | Night lights stop at the airframe and shadow objects on the ground | N |
-| 4 | Traced ambient occlusion under overcast, at dusk and at night | O |
-| 5 | Vegetation in the traced scene, with alpha | M |
-| 6 | The lake reflects the real scene without rendering it twice | R, now VQ-RTL |
-| 7 | Indirect light on the aircraft and under cover. Conditional | G, now VQ-RTL |
-| 8 | Path tracing for the fastest cards and for stills. Conditional | P |
-
-| Hardware to qualify | Intended preset |
+| Player path | What the code offers today |
 | --- | --- |
-| RTX 3060 Ti, 8 GiB | Tiers 1–2, and 3 with few lights |
-| RTX 3090, 24 GiB | Tiers 1–6 |
-| RTX 5090 | Tiers 1–7, and 8 through the NVIDIA lane |
+| Official engine, fresh profile Off | Aircraft shadows uses a screen composite (A2). Full resolves to Aircraft shadows with a note. A batched shell such as the Extra 300 EP needs the engine scene and keeps raster here. |
+| [Regular patched engine](../../tools/graphics/raytracing/README.md), scene queries available, fresh profile Full | Integrated lighting (B). Aircraft shadows still uses script casters. Full requests the engine scene, eligible field objects, foliage, lamps, ambient and glossy occlusion, approximate reflected colour and emission. |
+| [Research engine](../../tools/graphics/raytracing/README.md#optional-realism-experiments) | Adds a separate patch series. Lit surfaces, filtered diffuse and traced water require runtime controls. [Maximum](../research/ray-tracing/VQ-RTL-D7/README.md) also needs renderer support and `OPENRC_RT_MAXIMUM=1`. A saved unavailable Maximum runs at High. |
 
-**Out of scope.** Changes to simulation, physics, collision, replay or the 240 Hz clock; the Compatibility and Mobile renderers; frame generation; RT as a default on the official engine or in Automatic. The [C++ shadow lab](native-shadows/README.md) is raster only; its [RT phases](native-shadows/gpu-routing.md#implementation-subphases) are proposals.
+The experiment targets NVIDIA first. Capability checks still apply to every adapter. Automatic graphics never selects RT. Preserve both engine defaults unless the owner changes them. Installing the experimental build is a choice and its Full default must be clear before first flight.
 
-## 2. Engine facts
+## 2. How to work
 
-- The pinned official engine exposes acceleration structures and ray queries to scripts, on Vulkan only. It has no BLAS refit or compaction.
-- `tlas_build` needs a nonzero hit-SBT range even for ray queries, so scripts build a minimal pipeline first. [Upstream closed the fix unmerged](../research/ray-tracing/2026-12-11-plan-inputs.md#31-godot-upstream).
-- [F2](../research/ray-tracing/VQ-RT-F2/README.md) proved ray queries in RD compute and fragment shaders. A front face is counter-clockwise from the ray origin, the opposite of raster, so casters are traced two-sided. `blas_create` accepts malformed spans, so the application validates geometry first.
-- A spatial `.gdshader` cannot issue ray queries. That is why the integrated form needs an engine patch.
-- **Assumed:** everything about AMD and Intel drivers. No such hardware is available.
+1. Take the first open subphase in [delivery order](#60-status). Use its existing VQ step IDs in code and evidence. VQ owns rendering, UI owns settings, GDU/DT own engine and packaging. [Lighting](dynamic-lighting.md), [shadows](shadows.md), scenery and aircraft owners supply shared inputs.
+2. Reproduce one problem using [the smallest relevant check](#7-verification). Keep a matched Off or last accepted control. Change one thing. Compare the actual draw, including any fallback.
+3. Mark the row **done** only when its exit is observed. Link the dated result and advance **Next task**. A partial row has working code and an outstanding check or repair. If blocked, state what would unblock it and take an independent row. An optional trial can close by retaining the cheaper path.
+4. Record revision, changed files or patches, actual settings and device, reproduction, before/after result, cost, limits and rollback. Include output, drawable, internal and traced sizes. Reopen only affected rows when an input changes. Keep captures and logs outside Git except for concise supporting evidence.
 
-## 3. Design decisions
+## 3. Rendering design
 
-1. **Hybrid.** Raster draws primary visibility, materials, sky, transparency and UI. RT replaces one lighting term at a time.
-2. **Ray queries, not pipelines.** They need no shader tables and run in compute and fragment shaders.
-3. **Three integration designs.**
-   - **Seam A1**, a sun-aligned shadow window on the official engine: a feasibility experiment, not in the application.
-   - **Seam A2**, a [screen composite](../../app/render/ray_tracing/shadow_composite.gd) on the official engine: traces from resolved depth after the transparent pass and scales the colour by a diffuse model. It cannot separate specular light, emission or other lights from the sun's share, and it can darken a transparent layer over a shadowed pixel. [Chosen for the official build](../research/ray-tracing/VQ-RT-S3/README.md).
-   - **Seam B**, integrated in the patched Forward+ scene shader: the query is the light's own shadow term for every receiver on the engine's light path, per shaded fragment under MSAA.
-4. **No screen-space shadow history.** Penumbrae come from several samples on the light's disc, so a fast aircraft's shadow cannot lag or ghost. If the result is too noisy, filter in space only.
-5. **One owner per caster.** A traced caster leaves the shadow map; the lit term takes the minimum of both visibilities.
-6. **RT refines native shadows and never overrides the player's shadow choice.** It works only while the native directional shadow is active. Projected, Off and ShadowCore make it ineffective, with the reason `native_shadows_inactive`.
-7. **Two registries.** A2 and the aircraft-only path use the [script registry](../../app/render/ray_tracing/scene_registry.gd). Full on the patched engine [marks casters](../../app/render/ray_tracing/engine_scene.gd) and the engine builds the scene. Compare both with the raster caster census.
-8. **Thin engine lane.** One separable patch per seam, offered upstream where general. No path-tracing fork as the application engine.
-9. **Traced ground truth.** Judge visibility against a many-sample trace, not against the shadow map. Judge darkness against a relit reference.
-10. **Admission by capability and self-test**, not by GPU name.
-11. **Requested, effective and observed state stay distinct.**
-12. **Linux on Uranio is the first development row**, Windows the first packaged row.
+Raster owns primary surfaces, the sky, transparent layers and UI. Trace selected lighting terms. No renderer writes into the 240 Hz simulation.
 
-[Differences from the audited plan](../research/ray-tracing/2026-12-11-plan-inputs.md#22-changed-with-reasons)
+- **A2** reconstructs world position from resolved depth after transparency. The [compute composite](../../app/render/ray_tracing/shadow_composite.gd) estimates the sun's share using diffuse lighting and scales the entire pixel. This can darken glass, highlights and emission, especially at MSAA edges. The [sun-aligned window A1](../research/ray-tracing/VQ-RT-S1/README.md) was retired.
+- **B** queries visibility inside the patched Forward+ lighting shader. It can shadow the affected light independently. The shader cannot supply lighting to a material that bypasses that path. Record custom receivers explicitly.
+- Keep direct moving shadows free of screen history. Give each lighting contribution one owner. Preserve the environment or raster result on a missing hit, failed build or unsupported material. [Graphics decisions](../decisions/graphics-policy.md#ray-traced-realism-adds-light)
 
-## 4. Architecture
+## 4. Implementation map
 
 ### 4.1 Components
 
-| Source | Responsibility |
-| --- | --- |
-| [settings.gd](../../app/render/ray_tracing/settings.gd) | Modes, profiles and pure policy resolution with reasons |
-| [capabilities.gd](../../app/render/ray_tracing/capabilities.gd), [policy](../../app/data/gpu/ray_tracing_policy.json) | Device facts, deny list, driver minimums, tested list |
-| [admission.gd](../../app/render/ray_tracing/admission.gd), [self_test.gd](../../app/render/ray_tracing/self_test.gd) | Self-test record, crash marker and its ownership |
-| [flight_session.gd](../../app/render/ray_tracing/flight_session.gd) | Player and developer routes into a flight |
-| [controller.gd](../../app/render/ray_tracing/controller.gd) | One active world: activation, per-frame update, retirement, status |
-| [device.gd](../../app/render/ray_tracing/device.gd) | Ray-tracing GPU objects for one consumer |
-| [static_casters.gd](../../app/render/ray_tracing/static_casters.gd), [foliage_coverage.gd](../../app/render/ray_tracing/foliage_coverage.gd), [motion_proxies.gd](../../app/render/ray_tracing/motion_proxies.gd) | Field casters, leaf coverage, rigid stand-ins for the windsock and flags |
-| [light_selection.gd](../../app/render/ray_tracing/light_selection.gd), [emissive_casters.gd](../../app/render/ray_tracing/emissive_casters.gd) | Traced lamps and glowing hardware |
-| `app/tests/test_rt_*.gd` | Headless policy, settings, registry and lifecycle tests |
-| [research/performance/raytracing](../../research/performance/raytracing/README.md) | Known-answer fixture and measurement tools |
-| [tools/graphics/raytracing](../../tools/graphics/raytracing/README.md) | Patches, build and verification |
-
-Moving more per-frame work into native code belongs to [VQ-RTL-E1/E2](ray-traced-realism.md#2a-preserve-behaviour-during-the-port).
+[FlightSession](../../app/render/ray_tracing/flight_session.gd) starts and retires one [controller](../../app/render/ray_tracing/controller.gd) for fixed wing, helicopter, ground vehicle, multirotor or airship. [Device](../../app/render/ray_tracing/device.gd) manages rendering resources. The script route needs both ray queries and a minimal pipeline for the pinned engine's hit shader binding table requirement. Keep the [known-answer fixture](../research/ray-tracing/VQ-RT-F2/README.md) when changing this workaround.
 
 ### 4.2 Scene contract
 
-- **Which parts cast.** A part casts in the traced scene exactly when it casts natively. Blended canopies, the propeller disc, smoke and flames do not. Alpha-tested aircraft parts stay in raster and the census lists them.
-- **Script geometry.** Build each BLAS from decoded mesh arrays, once per mesh, surface and LOD. Check spans and indices on the CPU with 64-bit arithmetic. The registry refuses a flight shell and any set above its triangle limit.
-- **Flight shell.** The engine scene marks the shadow silhouettes once per carrier.
-- **Rigid parts.** One BLAS per part, moved by instance transform only. Nothing is refitted.
-- **Replaced meshes.** Crash fragments and rebuilt meshes are not admitted. When the aircraft breaks, RT retires for it and its casters return to the shadow maps.
-- **Traced-only casters (engine scene).** Field objects whose shadow is off only because a shadow map cost too much are also traced: parked cars and aircraft, rocks and distant static meshes. They have no other shadow, so nothing is handed over. Flat overlays and decals stay out.
-- **People (M1a).** Batches whose only sun cue is the contact patch are traced as solid triangles in their rest pose. Accepted approximations: vertex motion is ignored and alpha-cut hair casts solid. Where a native shadow or an active projected cue exists, that one stays. The contact patch stays too.
-- **Vegetation (M1b).** Real 3D trees and the club hedge join through an explicit allow-rule. Leaves block a fixed pattern with the measured fraction of the leaf texture. Accepted approximations: rest pose, LOD 0, a pattern that ignores the texture, and bark that takes its foliage's coverage. Cards, impostors and ground cover stay out. A tree with a projected contact hull is traced only while projected cues are off. Reach and budgets are constants in [static_casters.gd](../../app/render/ray_tracing/static_casters.gd); `--rt_vegetation=<metres>` overrides the reach for measurements.
-- **Wind and skinning.** Deforming geometry stays with the shadow maps unless a measured per-frame rebuild fits the budget.
-- **TLAS.** Rebuild every frame. Include offscreen casters that can shadow a visible receiver.
-- **Masks and facing.** Apply the full native layer and cast-shadow tests before admission. Keep double-sided and mirrored parts through instance flags.
-- **Ray origin.** Offset along the geometric normal in proportion to the pixel footprint, plus a scale-aware minimum. This bounds the raster LOD error.
-- **Lifetime.** Each record carries a world generation. Retire GPU objects after their last dependent frame.
+| Source | Working boundary and failure to check |
+| --- | --- |
+| [Geometry intake](../../app/render/ray_tracing/scene_geometry.gd) and [script registry](../../app/render/ray_tracing/scene_registry.gd) | Validate vertex and index spans before submission. Reuse rigid mesh acceleration structures (BLAS) and move instances in the top-level structure (TLAS). The registry caps aircraft at 400,000 triangles and refuses flight shells. Check mirrored parts and replaced meshes. |
+| [Engine marks](../../app/render/ray_tracing/engine_scene.gd) and [engine patches](../../tools/graphics/raytracing/README.md#patches) | Use raster buffers for rigid surfaces and MultiMesh, including shell silhouettes. Build up to eight surfaces per frame. Skinned and morphing geometry cannot be assumed current. Verify partial batches, off-camera casters, damage and new world generations. |
+| [Static selection](../../app/render/ray_tracing/static_casters.gd), [foliage](../../app/render/ray_tracing/foliage_coverage.gd), [motion proxies](../../app/render/ray_tracing/motion_proxies.gd) | Field selection starts at load. Refreshing existing marks does not discover a new field. Some parked objects cast only in RT. People use solid rest poses, trees and hedge use fixed coverage, and flags and windsocks have rigid stand-ins. Distant impostors and ground cover stay out. |
+| [Caster colour](../../app/render/ray_tracing/caster_color.gd) and [emission](../../app/render/ray_tracing/emissive_casters.gd) | Regular Full uses an average from the casting surface with most triangles, plus approximate lighting and eligible emission. It cannot reproduce every painted marking or a secondary shadow. Check in-place material changes as well as material replacement. |
 
 ### 4.3 Caster ownership and composition
 
-1. **Mechanism.** On the script path the controller turns off casting per instance, which affects other lights too. With [engine ownership](../research/ray-tracing/VQ-RT-E4/README.md#patches-0008-and-0011-on-the-gpu) the engine decides every frame, before sun culling. A caster it skips, loses or has not built keeps its shadow-map shadow.
-2. **Lit term.** `min(shadow_map_visibility, ray_traced_visibility)`, then the light's opacity, fade and cloud multiplication, applied once.
-3. **Selected light.** Follow `ShadowSettings.casting_sun(world)` and check its identity every frame; lightning adds a second directional light. No casting sun means RT is ineffective.
-4. **Transitions.** Publish ownership and the TLAS before the same draw. A late failure may leave the aircraft without a sun shadow for at most two frames.
-5. **Projected cue.** Suppress it only after a confirmed good traced frame and restore it at once. The Vertical pilot aid is untouched.
-6. **Receipt.** `ShadowSettings` reports RT as the owner of the affected casters.
-7. **Other views.** Each viewport either traces the same scene or has a declared, tested omission. With A2, the lake reflection and the magnifier are declared omissions. They must show neither a doubled nor a wrong-side shadow.
+For the integrated sun use the lesser of raster and traced visibility, then apply opacity once. The engine excludes a caster from the sun map only when fully traced. Script ownership changes the instance's casting flag and can affect other lights. Confirm tracing before hiding a projected Sun cue. Restore it on withdrawal. Preserve the Vertical aid and the separate missing-skylight contact patch.
+
+Admission requires native shadows under [Automatic or Native](../../app/render/shadow_settings.gd). Projected, ShadowCore and Off block activation. During a flight, a lost casting sun can suspend the aircraft shadow while lamp or ambient work continues. Check the actual light, especially at twilight or during lightning. The magnifier yields tracing while open. Do not infer ownership from an enabled setting or a nonempty TLAS.
 
 ### 4.4 Sampling
 
-- **Soft.** 4, 8 or 16 stratified samples (Low, Medium, High) on the light's disc, 0.53° for the sun. Every sample is traced.
-- **Early-out by bounds only.** A receiver whose cone misses every caster bound is lit without tracing. This is exact. Three probe samples that skip the rest were [rejected](../research/ray-tracing/VQ-RT-F6/README.md): they lost more than half of the penumbra at 100 m.
-- **Rotation.** Advance the pattern only while a temporal antialiasing or reconstruction provider is active. The controller owns the index. It never comes from `TIME`, simulation random streams or weather.
-- **Open.** With MSAA alone a moving penumbra can shimmer, and four samples quantise visibility in steps of 0.25. A close view that fills the screen with the footprint cost 1–4 ms at 16 samples.
+[Profiles](../../app/render/ray_tracing/settings.gd) use 4, 8 or 16 solar samples for Low, Medium or High. Full adds 2, 4 or 4 ambient rays out to 1.5, 3 or 5 m and one glossy ray (normally 2.5 m). Vegetation reach is 150, 300 or 300 m. Quad sharing reduces grain. Use a fixed sample pattern without temporal reconstruction. Keep conservative cone bounds and the 0.53° solar diameter. [Sparse early rejection](../research/ray-tracing/VQ-RT-F6/README.md) lost thin penumbrae. A centre miss cannot clear the disc.
 
 ### 4.5 Frame order
 
-1. The simulation commits its tick; presentation poses the aircraft; the flight shell and camera finish their late updates.
-2. On `RenderingServer.frame_pre_draw` the controller reads the transforms, updates the scene, publishes the frame and applies ownership.
-3. Seam B traces during lighting. A2 runs after transparency.
-4. Nothing flows back to simulation.
-
-F5 still needs a test that moves a node late and compares the traced with the drawn transform.
+After the accepted pose, shell and camera updates, the controller samples the scene at `frame_pre_draw`. Publish transforms, light identity, visibility and generation for the same draw. B shades during lighting, A2 after transparency. Verify a late gear movement against the displayed transform. On failure restore raster, stop submissions and retire resources after their last use. The controller still performs main-thread work and synchronous status queries.
 
 ### 4.6 Settings, admission and fallback
 
-[Display preferences](../../app/app_state/display_preferences.gd) store `ray_tracing` (Off, Aircraft shadows, Full) and `ray_tracing_quality` (Low, Medium, High). Automatic never turns RT on. A saved Maximum survives a build change and runs as High without the [research opt-in](../../research/performance/raytracing/realism/README.md#maximum-trial).
+[Settings → Graphics → Ray tracing (experimental)](../../app/ui/settings_screen.gd) predicts the next flight. [Preferences](../../app/app_state/display_preferences.gd) omit values equal to that engine's defaults. A missing key follows the reader's defaults when moving between engines. Check both explicit and absent keys.
 
-| Route | Preference and admission | Crash marker |
-| --- | --- | --- |
-| Menu, or `--rt=settings` | Yes | Written before the tracer starts |
-| Direct launch without `--rt` | Engine default, with admission | None |
-| `--rt=aircraft_shadows`, `--rt=full` and the other `--rt_*` arguments | Developer override, no admission | None. These routes cannot verify player recovery. |
-
-- **Eligibility.** Forward+, the main viewport, native directional shadows and a supported activity. The [Settings screen](../../app/ui/settings_screen.gd) estimates it for the selected vehicle; flight checks the real scene. Read `owns_aircraft` in the controller status for shadow ownership and the magnifier handoff.
-- **Device.** Ray queries, pipeline support for the hit-SBT workaround, a discrete adapter, deny patterns, a minimum driver and a passed self-test. The self-test key holds adapter, driver and build. A pending self-test may start the test. A failed one, or an open marker, blocks RT.
-- **Marker ownership.** The route writes a random token and holds a loopback UDP lease that sends no packets. Clean retirement checks the token before it removes the marker. If the marker cannot be written, flight stays on raster with the reason `latch_write_failed`, or `crash_latch_open` when another session holds it.
-- **Manual recovery.** Saving Off clears an abandoned marker and leaves a held lease alone. A crash during the short file transaction can leave a `.lock` directory beside the marker; remove it only with all simulators closed. Markers from older builds carry no owner, so close those builds first.
-
-**Open admission gaps.**
-
-| Gap in the code | Closure |
+| Route | What it proves |
 | --- | --- |
-| `device_facts()` leaves VRAM and required MiB at zero, and `evaluate()` then skips the memory check. | Supply measured facts. Test unknown, insufficient, exact and sufficient memory. Report unknown as unknown. |
-| `tested_hardware` matches an adapter substring and a comparable driver only. The one policy entry is a Linux RTX 3060 Ti *extension probe*; its OS, driver and scope are ignored, and [the test](../../app/tests/test_rt_capabilities.gd) expects `true` for it. | Separate a probe from a qualified configuration. Vary OS and driver for the same model. |
-| `latch_write_failed` has no player text in `reason_text`, and a refusal at flight start is only logged. | Tell the player why RT did not start. |
-| Marker failure, competing launches and interrupted ownership are [tested headless](../../app/tests/test_rt_flight_session.gd) only. | Exercise them on each packaged platform. |
+| Menu → Keep → Fly | Saved request, applied preference, [admission](../../app/render/ray_tracing/admission.gd), self-test, crash marker and actual flight. Required for the player verdict. |
+| Direct `--rt=settings` | Loads `user://settings.cfg.display` and takes admission and marker handling. Useful for repeatable captures. It skips menu interaction. |
+| Direct with no mode | Engine default through admission, without a player marker. |
+| `--rt=full` or `--rt=aircraft_shadows` | Developer rendering only. Bypasses admission and recovery. Clear `OPENRC_RT_ARGS` and all individual overrides for player checks. |
 
-**Acceptance contract.** Keep the player's request and recover to raster on failure. Retire GPU resources after completion. No scans, builds or traces while Off, including after deactivation. Compile shaders at loading boundaries. Show requested and effective state. Keep, Revert and Restore work on both engines.
+[Device admission](../../app/render/ray_tracing/capabilities.gd) checks policy validity, ray query and pipeline support, software exclusions, adapter type, known driver minimums and known memory limits. The current policy accepts discrete adapters. Unknown driver and memory values can pass. Use the main viewport on Forward+.
+
+A pending [self-test](../../app/render/ray_tracing/self_test.gd) may start binding. A failed result or open marker blocks it. The key includes adapter, driver and build. The registry and engine bind functions both run the device check even when a previous pass exists. A failed marker write refuses before controller allocation with `latch_write_failed`. A live lease can produce `crash_latch_open`. A token and loopback lease protect the live owner. Keeping Off clears an abandoned marker and respects a live one. A stranded marker `.lock` directory needs manual removal with every simulator closed.
 
 ### 4.7 Engine lane
 
-The [patch table](../../tools/graphics/raytracing/README.md#patches) lists what each patch adds, with its evidence and [rules](../../tools/graphics/raytracing/README.md#rules).
+The [project](../../app/project.godot) sets `rendering/openrc/ray_tracing/scene_queries`. Only a supporting build and device can expose it. The [build wrappers](../../tools/graphics/raytracing/README.md) apply the pinned regular series through 0020, with 0012 retired. Patch 0019 adds native lamp IDs and 0020 adds fireflies. Avoid double registration with the native kernel. Only `RT_REALISM=1` appends the [research series](../../research/performance/raytracing/realism/series). Its surface table has a separate startup switch.
 
-- The startup setting `rendering/openrc/ray_tracing/scene_queries` gates every RT code path. With it off, a frame must stay byte-identical to the official engine ([checked through patch 0018](../../tools/graphics/raytracing/README.md#patches)).
-- Compatibility and Mobile must keep compiling.
-- The sun seam reaches receivers on the engine's directional-light path only. S4 must list the shaders that compute their own lighting.
-- The traced term keeps the light's opacity and clouds but not the shadow-map distance fade.
-- A lane build is a different engine: it needs its own native-kernel, replay and package checks.
-- The upstream API is experimental. Recheck it at each pin move.
+The [export presets](../../app/export_presets.cfg) include the policy file. [Export](../../app/export.sh) uses official inputs and the [release manifest](../../tools/release/manifest.py) rejects custom Windows and Linux release templates. Building a patched editor or placing it beside a pack does not qualify an installed Full option. See C.1.
 
 ## 5. Budgets and gates
 
-Proposed limits, to freeze in F0. Reference device: RTX 3060 Ti at a real 1920×1080 output and internal resolution.
+**Working targets.** Freeze before comparing a candidate. Budget over Off on the same binary, content, backend, viewport, scale and input tape. Use the 1080p envelope on the 3090 first as a proposed conservative check. Report each device separately. Higher resolutions come later, 720p last.
 
-| Gate | Limit |
-| --- | --- |
-| Frame pacing | Process-loop p95 ≤ 18 ms and p99 ≤ 25 ms, simulation-to-wall ratio 0.99–1.01, in ordinary flight |
-| Added GPU time, p95 of matched per-frame differences | Tier 1 ≤ 0.7 ms; tiers 1–2 ≤ 1.5 ms; tier 3 from the N1 measurement; tier 4 adds ≤ 1.5 ms; tier 6 costs no more than the planar reflection it replaces |
-| Added CPU | ≤ 0.25 ms per frame; no recurring scene traversal or mesh readback |
-| Added peak GPU memory | Tier 1 ≤ 32 MiB; tiers 1–2 ≤ 128 MiB; all tiers ≤ 512 MiB |
-| Off | No RT counters advance. On the patched engine, at most the larger of 0.10 ms or 1% of the control p95 |
-| Hard shadows | Known-answer cases match a float64 CPU oracle exactly away from declared edges |
-| Soft shadows, 16 samples | Mean visibility error ≤ 0.02 and p95 ≤ 0.10 against 256 samples, with the caster 2, 30 and 100 m above the receiver |
-| Soft shadows, 8 and 4 samples | Reported against the same reference; S2 sets the limits. Do not offer a level with visible dither at the default MSAA. |
-| Thin parts | Struts, wires and a parked propeller are separate regions with the limits of their level |
-| Darkness | Umbra within 5% of the native umbra on the same receiver, at noon, low sun and haze |
-| Motion | No lag, trail or detachment, including a pass faster than one shadow width per frame |
-| Benefit | The predeclared defect regions improve, and a blinded pilot review of ordinary circuits prefers or accepts the result. A still alone does not qualify. |
-| Simulation tripwire | Same inputs, backend and checkpoints give the same accepted state with RT on and off |
+| Scope | Added GPU time, p95 of matched differences | Added peak GPU memory |
+| --- | ---: | ---: |
+| Aircraft alone | ≤ 0.7 ms | ≤ 32 MiB |
+| Aircraft and field shadows alone | ≤ 1.5 ms | ≤ 128 MiB |
+| First Full preset, RTX 3060 Ti 1080p | ≤ 2.5 ms total | ≤ 256 MiB |
+| Later Maximum trial, RTX 3090 1440p | ≤ 4 ms total | ≤ 512 MiB |
+| Conditional RTX 5090 4K | ≤ 6 ms total | ≤ 512 MiB |
 
-- Budget 1440p and 4K after 1080p; 720p last.
-- RT is opt-in on the official engine, so its On cost is budgeted here. Its Off cost counts against the [shared visual allowance](global-performance-visual-quality.md#gates-to-freeze-in-vq-01c).
-- Uranio shares its GPU. Qualify limits below 0.2 ms only on a dedicated host.
-- Report source review, compilation, GPU completion, image, performance and package evidence separately. Record output, drawable, internal and traced sizes.
+The Full envelope adapts the existing D5 target to the first build. It includes structures, tracing and filtering. Component limits diagnose regressions and do not add to the total. Measure the cost per night light. A water replacement must also beat or match active planar at paired p95.
 
-## 6. Steps
+- Added main-thread time ≤ 0.25 ms/frame. No recurring tree traversal or mesh readback. Live process-loop p95 ≤ 18 ms, p99 ≤ 25 ms, simulation/wall 0.99–1.01. Check real presentation and first-use hitches separately. A GPU median or a capped FPS readout cannot clear this gate.
+- Off has no active RT work or increasing RT counters. Patched Off overhead ≤ the larger of 0.10 ms or 1% of control p95. Shared changes stay under the [common allowance](global-performance-visual-quality.md#gates-to-freeze-in-vq-01c). Treat the separate On allowance as proposed until the owner approves it.
+- For a shadow algorithm change, require hard queries to match the float64 CPU oracle exactly away from edges. At 16 samples target mean visibility error ≤ 0.02 and p95 ≤ 0.10 against ≥ 256 samples at 2, 30 and 100 m. Include thin gear, stopped propeller and glancing angles. Aim for umbra within 5% of native on the same diffuse receiver. Report the same errors at 4 and 8 samples and check visually for dither. Reject a detached shadow, trail, lost bank cue or new flicker even if the averages pass.
 
-Evidence goes under `docs/research/ray-tracing/<step>/`. Each step ends with retain, revise or stop.
+## 6. Delivery order
 
 ### 6.0 Status
 
-**The code runs; qualification is missing.** The tables below hold the only status of each VQ-RT step. [Execution order](ray-tracing-execution.md#start-here) sets the next task. The people and vegetation rules (M1a, M1b) are in [the scene contract](#42-scene-contract).
+**Phases A through C deliver the initial option.** D and E improve it. F is conditional. Product qualification is separate. A row label such as A.2 is a location in this plan. Use the listed track IDs for evidence. RT and RTL stand for VQ-RT and VQ-RTL. A prefix carries to the next step in a group. Unprefixed groups in A–C start with RT.
+
+| Phase | Current state | Next handoff |
+| --- | --- | --- |
+| [A. Player trust](#61-foundation) | Partial | Reliable admission and a clear refusal |
+| [B. First flight](#62-compare-aircraft-shadows-and-full-in-flight) | Both paths implemented, pilot review open | Matched daylight circuit with visible benefit |
+| [C. Windows experiment](#63-deliver-the-windows-experiment) | Editor demonstrated, package open | An installable, measured NVIDIA option |
+| [D. Materials and light](#phase-d--wing-light-and-materials) | Research | A more readable bank and convincing paint |
+| [E. Coverage](#phase-e--extend-coverage) | Mixed | Stable field, lamp and vehicle coverage |
+| [F. Additional techniques](#phase-f--conditional-work) | Deferred | Promote a measured gain or stop |
+
+For M1a people and M1b vegetation, see [scene limits](#42-scene-contract) and the [Club measurements](../research/ray-tracing/VQ-RT-M1/README.md). E.1 owns remaining coverage.
 
 ### 6.1 Foundation
 
-| Step | Done | Open |
+**Phase A — Make the player route trustworthy.** F1 guarded launches, F2 query fixtures and the F3 marker-write refusal are implemented. Settings and ownership already have focused tests. Do not rebuild them.
+
+| Subphase and state | Work | Complete when |
 | --- | --- | --- |
-| VQ-RT-F0 · Baseline | Proposed limits in section 5 | Club and Green raster controls at 1080p: Ugly Stik circuit, approach, landing and ground roll; Extra 300 electric with its shell; noon, low sun, overcast and moonlit night. Declare the defect regions: shadow beyond native range, gear contact, tail and strut self-shadow, non-ground receivers. Freeze the budgets. |
-| VQ-RT-F1 · Host | [Guarded GPU session](../research/ray-tracing/VQ-RT-F2/README.md#f1-guarded-session) | — |
-| VQ-RT-F2 · Known-answer fixture | [Answers and cases](../research/ray-tracing/VQ-RT-F2/README.md); [malformed geometry rejected](../research/ray-tracing/VQ-RTL-V1e/README.md#invalid-geometry) in the research build | Keep the original and strict results separate |
-| VQ-RT-F3 · Admission | Policy, self-test, marker and refusal in code; [player path on a real GPU](../research/ray-tracing/VQ-RT-S3/README.md#the-player-route-on-a-real-gpu) | The [gaps above](#46-settings-admission-and-fallback); unsupported hosts; forced exit |
-| VQ-RT-F4 · Settings | Resolver, persistence, Settings row, Keep, Revert, Restore | Compare preview, saved request and flight receipt on both engines |
-| VQ-RT-F5 · Registry and ownership | [Aircraft registry](../research/ray-tracing/VQ-RT-F6/README.md#f5-caster-scene), engine ownership | Census across fields, shell and shadow techniques: traced set equals raster set. Rendered ownership and motion tests. |
-| VQ-RT-F6 · Feasibility | [Ledger](../research/ray-tracing/VQ-RT-F6/README.md#f6-ledger). The Extra 300 electric parts cost 169.9 MiB against 32 allowed; the engine scene later used the shell silhouettes. | World cost and retiring memory |
+| A.1 · F3 · open | Match a tested result to the rendering adapter, OS, normalized driver and relevant render scope. Keep this label independent of admission. | Probe-only, different OS or driver, unknown version and similar model names stay untested. A synthetic exact render record passes. An unlisted capable card can still try the self-test. |
+| A.2 · F3 · open | Supply trustworthy dedicated total VRAM and required footprint in MiB from the active device where available. Use native device reporting if needed. Godot allocation totals cannot stand in for capacity. | Test below, exactly at and above both 6,000 MiB and required + 1,024 MiB. Reject known insufficiency. Report unknown separately and never certify headroom from it. |
+| A.3 · F3/F4 · partial | Add localized marker-write and bind-failure feedback. Carry observed mode and failure from flight to a readable status. Check Keep, Revert, Restore, failed self-test, stale marker and interrupted start. | Preview, persisted request and final outcome agree or give a clear reason. A blocked flight draws raster, retains the request and recovers through Off without deleting another process's marker. Repeat on a helicopter or MT8. |
+| A.4 · F4/E4 · partial | Exercise unsupported renderer, inactive native shadows, Extra shell, saved Maximum and an engine missing its caster API. Inspect the actual controller after binding. | Supported Full reports integrated engine ownership. A downgrade to the script scene, aircraft-only mode or raster is visible. Off starts no controller. |
 
-### 6.2 Shadows on the official engine
+**Exit A.** All four rows pass on the supported development route. Keep a failed-start case for the packaged repeat. Continue with B.
 
-| Step | Done | Open |
+<a id="62-shadows-on-the-official-engine"></a>
+
+### 6.2 Compare aircraft shadows and Full in flight
+
+**Phase B — Make one flight look better.** Use the official option as the fallback and the regular patched engine as the Full candidate. The [composite](../research/ray-tracing/VQ-RT-S3/README.md), [integrated sun](../research/ray-tracing/VQ-RT-E3/README.md) and [Full profiles](../research/ray-tracing/VQ-RT-S7/README.md) already run in editor builds.
+
+| Subphase and state | Work | Complete when |
 | --- | --- | --- |
-| VQ-RT-S1 · Aircraft shadow | [Composite probe](../research/ray-tracing/VQ-RT-S1/README.md). The ground window (A1) gained little over the projected cue and was not adopted. | Handoff, lake, magnifier and shell-fallback captures; frames without a shadow across transitions |
-| VQ-RT-S2 · Soft penumbra | [Sampled disc in the composite](../research/ray-tracing/VQ-RT-S3/README.md) | MSAA off to 8× and each reconstruction provider; moving thin parts; visible grain per level |
-| VQ-RT-S3 · Checkpoint | A2 selected on 12 December 2026 | Pilot readability |
+| B.1 · F0, RTL-V1a–d · partial | Record Club with current natural light, seed `VQ-RTL`, 4× MSAA, native scale and fixed exposure per comparison. Save a normal pilot approach, bank, low pass, flare and roll, plus chase and close-up. Reuse [recorded inputs](../research/ray-tracing/VQ-RTL-V1d/README.md) with the route checks below. | The same accepted poses, camera, time and FOV play on both sides. Official Off vs aircraft, patched Off vs Full and both Off views have route receipts. Reject a deliberately wrong camera or inactive trace. |
+| B.2 · S1–S4, RTL-S1 · partial | Fix the largest visible contact or self-shadow defect. Check moving wheel/strut detail, shadow width, fast pass, cut, low sun, overcast, transparent and emissive receivers. | Contact follows height and old pixels clear on the next draw. No doubled cue, unexpected lamp dimming or obvious edge noise. A2 limitations are bounded or it yields to raster. |
+| B.3 · F5/F6, E4, S5/S9 · partial | Compare the raster caster list with traced and deliberately excluded surfaces. Check shelter and occupants, off-camera caster, gear, Extra shell, magnifier, partial MultiMesh, break-up and Home. Force one failed build. | The presented frame has the intended owner, or an explained omission and a working fallback. No stale shadow or missing contact during return. A second affected vehicle still works. |
+| B.4 · S7/S8, RTL-A0–A2 · open | Compare matched, randomly labelled pilot clips at normal size against the same build Off. If the gain is invisible, isolate sun, ambient and specular contributions. Fix the dominant cue first. Pull D.1 or D.2 forward if lighting or a missing reflection limits readability. | A reviewer can point to an improved flight cue and see a better close view without losing orientation. Check Green briefly for a field-specific regression. A tie leaves the visual goal open. |
 
-### 6.3 Engine lane and integrated shadows
+**Recorder change for B.1.** The [V1 fixture](../../research/performance/raytracing/realism/v1_flight_probe.gd) tests an explicit Full argument, research flags and lit hits. Preserve those checks for research. Add separate expectations for A2 (active composite), regular Full (integrated scene, live rays and `owns_aircraft` in daylight) and Off (no submissions). Keep pose and camera validation for every route. Use the menu for C.3.
 
-| Step | Done | Open |
+**Exit B.** Retain the smallest visibly better preset. If only Aircraft shadows passes, keep it available and leave Full open. Preserve fallback views and the matched flight for C. Do not spend the first milestone on water or global illumination.
+
+<a id="63-engine-lane-and-integrated-shadows"></a>
+
+### 6.3 Deliver the Windows experiment
+
+**Phase C — Package and measure Full.** C.1 can proceed alongside A and B. Use the regular lane and its [engine caster scene](#42-scene-contract), without the research bundle or a required vendor SDK. [Static decisions](../research/ray-tracing/VQ-RTL-E2a/README.md) and [flag and light selection](../research/ray-tracing/VQ-RTL-E2b/README.md) already have C++ comparisons. The script still manages ordinary flights.
+
+| Subphase and state | Work | Complete when |
 | --- | --- | --- |
-| VQ-RT-E1 · Lane tooling | [Linux baseline](../research/ray-tracing/VQ-RT-E1/README.md), Windows in X1 | Native-kernel admission, replay and package identity |
-| VQ-RT-E2 · RD repairs | Geometry checks in the [research series](../../research/performance/raytracing/realism/series) | Bring them into the ordinary lane, remove the pipeline workaround, report upstream |
-| VQ-RT-E3 · Sun seam | [Integrated sun, Off controls and idle cost](../research/ray-tracing/VQ-RT-E3/README.md) | [Listed there](../research/ray-tracing/VQ-RT-E3/README.md#open) |
-| VQ-RT-E4 · Engine caster scene | [Stage 1 rigid meshes, stage 2 MultiMesh, engine ownership](../research/ray-tracing/VQ-RT-E4/README.md) | Stage 3: refit skinned meshes from the skinning output, which needs an RD refit call. Partial batches and bounds under failure. |
-| VQ-RT-S4 · Integrated aircraft shadows | Runs in the game on the lane | Opaque, transparent and custom-light receivers; every viewport; other lights unchanged with the sun off; list of shaders with their own lighting |
-| VQ-RT-S5 · Static world | [Club casters](../research/ray-tracing/VQ-RT-S5/README.md) | Contact cues, long low-sun shadows, tier 2 budget, terrain decision |
-| VQ-RT-S6 · Product qualification | [Shutdown repair](../research/ray-tracing/2026-12-12-test-host-crashes.md#the-shutdown-deadlock) | Everything in [section 7](#7-verification) on the exported package, with owner flight review. Needs X1. |
-| VQ-RT-S7 · Full mode | [Profiles and vehicle families](../research/ray-tracing/VQ-RT-S7/README.md) on the RTX 3090 | Full levels on the 3060 Ti; [items not shown](../research/ray-tracing/VQ-RT-S7/README.md#not-shown-yet). Its frame medians are not GPU p95. |
-| VQ-RT-S8 · Day cycle | [Day and dusk](../research/ray-tracing/VQ-RT-S8/README.md) | Other fields |
-| VQ-RT-S9 · Nearby objects | [Moving stand-ins](../research/ray-tracing/VQ-RT-S9/README.md) | Windsock and flags in wind; other fields |
+| C.1 · E1/E2, X1 · open | Build matching Windows editor and `template_release` from the [pin and patch list](../../tools/graphics/raytracing/README.md#build-on-windows). Add an explicit experimental export and manifest path. Keep ordinary template checks strict. Identify engine, patch hashes, pack, native libraries, build identity and notices. | A clean install runs Vulkan High and the production native backend. The receipt identifies the RT variant. Mixed or missing components fail safely. Standard recovery works. Run F2 and synchronization validation on the candidate engine. |
+| C.2 · RTL-E1/E2a/E2b, RTL-V2 · partial | Add [moving flight timing](#7-verification) for regular Full. Separate first compile, world marking, warm updates, render waits and presentation. Compile at loading boundaries. Compare noon and night. Profile light selection and synchronous status reads. Move only a measured hot path to C++ with immutable main-thread inputs and one submitter. | Before switching owners compare ordered operations, replacement, world exit and failure against the script control. Recheck B and the [budget](#5-budgets-and-gates) with profiling disabled. If over, reduce one costly background term or tier and repeat. |
+| C.3 · F3/F4, X1 · open | In the installed build select High, restart if required, choose Full, Keep, Fly, return Home, select Off and fly again. Repeat with one refused setup and one interrupted start in an isolated profile. | No developer arguments. Evidence shows effective settings, a live engine scene, active rays, aircraft ownership, clean teardown and usable raster recovery. Replaying identical inputs on the same native backend gives identical accepted state. |
+| C.4 · S6 experimental checkpoint · open | Review B's daylight sequence and a short dusk/night smoke flight on the package. Check cold entry, warm paired cost, peak memory, stable presentation and a second vehicle. Record supported configurations and known limits. | Pass the [visual and performance checks](#7-verification) on the named target, including the menu route. Label only the tested hardware/build combination. Keep the prior package and Off available for rollback. |
 
-E4 rules: keep the script registry as the A2 route and as the comparison reference; count memory where structures are created; cap BLAS builds per frame. Retain notices for code reused from the [NVIDIA fork](../research/ray-tracing/VQ-RT-P1/README.md).
+**Exit C.** A player can install, understand, enjoy and disable Full without console flags. The 3060 Ti Linux and 3090 Windows rows remain distinct. Do not infer Windows 3060 Ti performance from Linux. A limited experiment does not authorize a default change or public release.
 
 ### 6.4 Later tiers
 
-Start a new tier only when captures show its trigger. Write its specification first.
+A research result below means a fixture or a specific build worked. Port only the selected pieces, one at a time, with an Off switch, a matched improvement and a measured cost. Keep the previous flight when a trial loses.
 
-| Step | Done | Open, or trigger to start |
-| --- | --- | --- |
-| VQ-RT-N1 · Positional lights | [Landing lights and lamps](../research/ray-tracing/VQ-RT-N1/README.md) | Cost per light, then the tier 3 budget |
-| VQ-RT-N2 · Occlusion for aircraft and field lamps | [Roles, stops and reserved slots](../../app/render/ray_tracing/light_selection.gd), [emissive hardware](../research/ray-tracing/VQ-RT-N1/emissive-reflections-2026-12-12.jpg), [strips](../research/ray-tracing/VQ-RT-N1/README.md#rgb-strips-vq-rt-n2-12-december) | Blocked increment within the lighting track's [5% gate](night-flight-lighting.md#research-informed-follow-up-work); strobe spill at the Standard light budget; source changes. A reflected flash does not prove spill. |
-| VQ-RT-O1 · Ambient occlusion | [Runs in Full](../research/ray-tracing/VQ-RT-O1/README.md) | Overlap with SSAO; night cost |
-| VQ-RT-O2 · Occlusion wiring | In Full with O1 | Double-darkening check against SSAO and contact cues; tier 4 budget and benefit |
-| VQ-RT-M1 · Coverage | [People and vegetation](../research/ray-tracing/VQ-RT-M1/README.md) | Worker batches and hedge cost. True alpha is [VQ-RTL-H5](ray-traced-realism.md#9-phase-5-bounce-light-foliage-and-night). |
-| VQ-RT-M2 · Static vegetation | Trees and hedge within the profile's reach | Wind deformation, only if a per-frame rebuild fits; opacity micromaps |
-| VQ-RT-R0 · Specular occlusion | [One ray for glossy surfaces](../research/ray-tracing/VQ-RT-R0/README.md), with approximate hit colour and emission | [Listed there](../research/ray-tracing/VQ-RT-R0/README.md#open) |
-| VQ-RT-R1, R2, G1 | Superseded on 2026-12-13 | [VQ-RTL-L1 to L5](ray-traced-realism.md#7-phase-3-ray-tracing-adds-light) |
-| VQ-RT-P1 · NVIDIA path tracer | [Trial stopped](../research/ray-tracing/VQ-RT-P1/README.md): the game's shaders do not compile there | Reopen if the fork gains ray-differential support for custom shaders |
-| VQ-RT-P2 · Reference renderer | [Offline accumulation](../research/ray-tracing/VQ-RTL-P2/README.md) as VQ-RTL-P2 | A paused-view mode needs its own plan |
+#### Phase D — Wing light and materials
 
-New lights come from their owners: [FW-RGB-18](night-flight-lighting.md#lamps-that-light-their-surroundings-fw-rgb-18) for aircraft and [FW-91 to FW-96](../FIELD-WORLD-PLAN.md#night-light-review-fw-9196) for the field. The [scene-light setting](local-lights.md#levels-and-budget) governs how many are drawn; at Maximum, submit every eligible active light that fits the renderer and record any limit. [Content census for tiers 3 to 6](../research/ray-tracing/2026-12-11-next-tier-inputs.md)
+**Goal.** A banking Stik picks up the sky on one side and the field on the other. Keep the pilot's orientation cues. Reuse the [lighting baseline](../LIGHTING.md#natural-light) and the [research controls](../../research/performance/raytracing/realism/README.md).
+
+| Subphase and state | Next change and exit |
+| --- | --- |
+| D.1 · RTL-A0–A3, S3, M1 · shared changes landed | Hold exposure and weather. Compare current ambient against the [sky/field variants](../research/ray-tracing/VQ-RTL-L1/README.md) on up, down and vertical cards, at noon and low sun. Keep one solar contribution, a readable underside and an unchanged sky. Retain the current day/night curves. Credit shared gains to lighting. |
+| D.2 · RT-R0, RTL-H0–H2a, V1e, L1 · research | Publish the final TLAS, primitive spans, material and geometric normal together or roll back together. Start with one opaque reflected surface. Check the [off-camera blocker](../research/ray-tracing/VQ-RTL-L1/README.md), mirrored seam, failed upload and overflow. The reflected direct component falls with the blocker, the visible source stays fixed and a missing span uses the declared fallback. |
+| D.3 · RTL-H2b/H3, M1/M2/M4 · research | Start with film, painted markings, metal and canopy on one aircraft. Decode albedo once, use linear masks, tangent normals, roughness and distance mips. Check the developer `--rt_baked` [layer path](../../app/render/ray_tracing/hero_layers.gd), skin swap, unbound map and residency overflow. Require the right marking and a stable highlight at 20/50/100 m. Count actual mapped hits. Extend to grass, soil and glass only for a visible error. |
+| D.4 · RTL-H4a/b, L3a · partial field | Compare the nearest terrain and mesh hit. Increase glossy reach from 2.5 m only until useful. Cross the [800 m seam](../research/ray-tracing/VQ-RTL-H4b/README.md) both ways. First draw and settled draws must have valid normals and materials or fade to the environment. No blind terrain rejection, sudden cut or stale tile after teleport. |
+| D.5 · RTL-L2/A4/L6a, S1 · research | Replace ambient once with cosine-weighted sky and lit hits. Remove overlapping SSAO on the replaced term. Compare raw and spatially filtered underside and porch, with SSAO toggled. Try [4/3/1](../research/ray-tracing/VQ-RTL-L6a/README.md) against the accepted preset. Keep full-resolution mirror rays. The interleaved trial requires its switch, three diffuse rays, sharing, filtering, frame index zero and 4× MSAA. Remove one condition and verify fallback. Pass if bounce reads in motion without grain, leaks, lost struts or trails and fits the budget. |
+
+**Exit D.** The pilot sees a gain during the bank and the close view holds through a livery change. Required materials survive the saved settings path without a developer layer directory. Reuse C's timing and withdrawal checks on the chosen effects.
+
+#### Phase E — Extend coverage
+
+| Subphase and state | Next change and exit |
+| --- | --- |
+| E.1 · RT-M1/M2/S9, RTL-H5/S2 · approximate | Prioritize visible gaps in people, hedge, trunks, grass by wheels and wind motion. Compare [alpha cutouts](../research/ray-tracing/VQ-RTL-H5/README.md) with fixed coverage. Use the right mip and threshold. Keep existing approximations where there is no visible gain. Pass when holes, wheel contact and off-screen casters survive a pan without edge pops or distant darkening. |
+| E.2 · RT-N1/N2/O1/O2, RTL-N1/N3 · partial | Compare [lamp selection](../../app/render/ray_tracing/light_selection.gd) to active native IDs and receivers at dusk and 21:00. Check housing stops, beam priority, beacon crossings and a strip variant on two aircraft. Separate visible emission, reflected pulse and spill. Pass the [blocked-light fixture](night-flight-lighting.md#discriminating-acceptance-fixtures), with no slot flicker or doubled contact. Respect [Scene lights](local-lights.md#levels-and-budget). |
+| E.3 · RTL-M3/L4 · retain planar and probe | [Traced water](../research/ray-tracing/VQ-RTL-L4/README.md) tracked an off-screen aircraft but lost at paired p95. Reopen for a visible lake defect. Compare at the same wave phase from displaced water, cold and warm. Require readable markings, one glint, no black frame or feedback, restored masks on failure and no simultaneous planar draw. |
+| E.4 · RT-E4/S5/S7/S8, RTL-V2 · open | Extend selection across field changes, vehicle families, moving gear and camera distance. Check the first newly visible object and a replacement after damage. Add deformation/refit only for an observed silhouette error. Exit with a coverage list and fallback for every omission and unchanged B/C results. |
+
+**Exit E.** Each retained extension earns its cost on its own scene and the combined daylight and night flights. Repeat the chosen 1080p row before the 3090 lake at 1440p.
+
+#### Phase F — Conditional work
+
+| Trigger | Trial and stop rule |
+| --- | --- |
+| F.1 · RTL-L3b/L6b/N2 · persistent noise | Keep the 0.25 gloss cutoff and exhaustive eligible lights. Test wider lobes or resampling only if the [mottled rim](../research/ray-tracing/VQ-RTL-L3b/README.md) and [red variance](../research/ray-tracing/VQ-RTL-N2/README.md) improve. Reuse history only for indirect light on static receivers. Reject moving hits and reset on disocclusion, cuts, resize, seek and generation changes. |
+| F.2 · RTL-L5a/L5b/L7 · missing bounce | Resolve the [runway disagreement](../research/ray-tracing/VQ-RTL-L5a/README.md#stik-replay) before expanding probes or a second bounce. Require lower independent error than L2, no wall leaks, stale cells or light left after a flash. |
+| F.3 · RTL-C2/P1/P2/S4, RT-P1/P2/X3 · reference or top tier | Keep [offline references](../research/ray-tracing/VQ-RTL-P2/README.md) independent. Retain ordinary fog if shafts cost contrast. Compare one reconstruction provider per signal only after guides and motion work. Whole-frame temporal reconstruction needs a D3 decision. The [NVIDIA fork](../research/ray-tracing/VQ-RT-P1/README.md) stays stopped pending custom shader support. |
+
+**Exit F.** Retain a trial only if it beats the current control on the target device without losing a flight cue. Otherwise document the counterexample and close it.
 
 ### 6.5 Platforms
 
-| Step | Status and work |
-| --- | --- |
-| VQ-RT-X1 · Windows | [Editor build demonstrated](../research/ray-tracing/VQ-RT-X1/README.md). Open: export, licences, receipts, Standard recovery launcher, production native backend, replay. |
-| VQ-RT-X2 · AMD and Intel | Waits for hardware. Admitted by self-test and labelled untested. |
-| VQ-RT-X3 · NVIDIA lane | DLSS and DLAA with integrated shadows. Ray Reconstruction only with a radiance tier. |
-| VQ-RT-X4 · Apple | Stays with [DT-MAC-13d](apple-metalfx.md#8-denoised-upscaling-and-its-rt-prerequisite). Share the registry contract and the settings key. |
-
-### 6.6 Order
-
-[Execution order](ray-tracing-execution.md#start-here). One runtime candidate at a time, and one owner for the Uranio GPU.
+- **X1.** Windows is the first package. Linux is the development row. Each installed platform needs its own receipt and recovery test. The [earlier Windows demonstration](../research/ray-tracing/VQ-RT-X1/README.md) used an editor.
+- **X2.** Keep capable AMD and Intel trials labelled untested until measured. Verify refusal on unsupported devices, Compatibility and Mobile.
+- **X3/X4.** DLSS, DLAA, Reflex and Ray Reconstruction are separate choices. Plan the first trial without them. Ray Reconstruction needs noisy radiance and matched guides, with no competing upscaler, MSAA or second denoiser. [MetalFX](apple-metalfx.md) and the [standalone C++ lab](native-shadows/gpu-routing.md#optional-ray-tracing) have independent prerequisites. Their results cannot qualify the in-game renderer.
 
 ## 7. Verification
 
-| Family | Covers | Where |
-| --- | --- | --- |
-| Known-answer GPU | BLAS, TLAS, query results, validation layers | F2 fixture on Uranio and RTX 3090 |
-| Policy and settings | Resolver, persistence, Keep, Revert, Restore, Automatic exclusion | Headless, test pool |
-| Negative hosts | Clear refusal and zero RT work | Intel UHD 630, Compatibility, M1 when reachable |
-| Census | Traced set equals raster casters per technique, shell and aircraft | Headless plus one GPU capture |
-| Image | Reference tracer and relit comparison, thin parts, low sun, both fields | GPU hosts, lossless |
-| Motion | Fast pass, hover, flare, camera cuts, pause, reset, world replacement | GPU hosts |
-| Lifecycle | On and off, Home to Fly to Home over 20 cycles, break-up, device loss, crash marker | GPU hosts |
-| Performance | Off and On runs of the [performance tour](../../tools/godtest/PERFORMANCE_TOUR.md) and an ordinary circuit | GPU hosts |
-| Simulation | Exact replay with RT on and off | [Flight-log workflow](../FLIGHT-LOGGING.md) |
-| Package | Exported identity, missing-component refusal, recovery launcher | Target OS |
+**During development** run the nearest [checked script](../tools/shared.md#one-godot-script) and one matched visual comparison. For admission use `test_rt_capabilities`, `test_rt_admission`, `test_rt_settings`, `test_rt_settings_ui` or `test_rt_flight_session` under [app/tests](../../app/tests/). For ownership use `test_rt_engine_scene`, `test_rt_whole_field` or `test_rt_magnifier_hold`. Use [guarded GPU fixtures](../../research/performance/raytracing/README.md#guarded-runner) for device claims. A missing device is inconclusive.
 
-- S6 uses eleven alternating Off and On process pairs, matched per-frame differences and the [baseline protocol](global-performance-visual-quality.md#baseline-protocol). Earlier steps use three pairs and make no claim below 0.2 ms.
-- A GPU test must fail, not skip, without a device.
-- A result qualifies only the measured device, driver, build, content and resolution.
+**For a visual decision** compare at normal size before crops. Lock seed, weather, clock, camera, exposure, AA and actual resolution. Separate cold and settled frames. Check the worst moving frame and the first draw after a switch. Save the controller status, effective scene, light IDs, active terms and any rejected materials. Explicit numeric overrides can bypass the named comparison. Disable the tested term once to prove attribution. More samples in the same shader only measure sampling error.
+
+**For a realism claim or promotion** choose views, target and control masks, independent reference and tolerances before reviewing candidates. Require exact deterministic repeats or use the median change over at least three paired seeds. Require a gain beyond both repeat variation and the shift from doubling reference samples. Control regions must stay within tolerance. Keep display comparisons separate from linear light error. Randomize matched clip labels for pilot review and record which cues improved or regressed.
+
+**For research comparisons** record the [named configuration](../../research/performance/raytracing/realism/README.md#flight-comparisons), debug flags, reach, sample counts, lit instances and material hits. Check the surface table enabled and disabled. [Live V2](../../research/performance/raytracing/realism/v2_live_probe.gd) reads final status. Use per-draw evidence to diagnose transitions.
+
+**Moving flight timing for C.2.** The [Club timing reader](../../research/performance/raytracing/realism/viewport_cost.py) requires a frozen scene, 100 m reach and lit, textured hits. Keep those checks for research. Add a separate Off versus regular Full path to the recorder and reader. Verify the actual profile, reach, active terms and owner. Match each GPU timestamp pair to one unique draw and the same tape position, simulation clock, pose and camera in both runs. Reject missing, duplicate or mismatched draws.
+
+**For a preset decision** reuse the [paired GPU protocol](../../research/performance/raytracing/realism/README.md#paired-gpu-cost) on an idle admitted host. Run three alternating pairs with at least 10 s warm-up and 60 s on the same complete tape per arm. Every paired p95 must meet budget. A short tape or missing peak memory or presentation evidence leaves the result inconclusive. Exclude image readbacks and validation from timing. A shared host cannot resolve claims below 0.2 ms.
+
+Measure CPU, waits, stalls, backend and pacing separately in [live flight](../../research/performance/raytracing/realism/README.md#live-flight). For the standalone recorder set `OPENRC_RT_FLIGHT_HOST=1` in both arms and verify the [cache gate](../research/ray-tracing/VQ-RTL-E1/README.md#native-chase-at-noon-and-night) at both endpoints.
+
+**For product promotion only — VQ-RT-S6.** Repeat on the actual package with no overrides. Use the [baseline protocol](global-performance-visual-quality.md#baseline-protocol), eleven alternating process pairs, the [performance tour](../../tools/godtest/PERFORMANCE_TOUR.md), [exact replay](../FLIGHT-LOGGING.md), first launch and 20 warm Home returns. Cover forced interruption, teardown, negative hosts and recovery. Check changed receivers, validation, package identity and CI. Obtain blind pilot review of tracking, height, landing and night guidance. Publish the supported rows, exclusions and rollback. A new default needs a separate decision.
+
+## 8. Packaging and licences
+
+**VQ-RTL-C1/C3/C4.** Preserve a clean build without vendor downloads. Inventory redistributed code, generated shaders, libraries, versions, hashes, licences and notices per platform. Keep restricted inputs outside Git and developer tools out of packages. Before adding an SDK, have the package owner review its exact terms, attribution, marks, credits, end-user notices, release notification and recreational scope. Keep vendor packages private while rights are unresolved. [Licensing record](../research/ray-tracing/2026-12-13-rtx-sdk-licensing.md) · [Package guide](../../tools/graphics/native/README.md) · [Project policy](../../LICENSING.md)
 
 ## 9. Risks and stop rules
 
-| Risk | Response |
-| --- | --- |
-| A2 over-darkens or fails under MSAA | Keep it as a development fixture; other receivers wait for seam B |
-| The engine API changes | Keep RD ray-tracing calls behind the registry and controller |
-| Grain or shimmer at the default MSAA | Offer only the levels that pass. Add a spatial filter, never a temporal one without a new decision. |
-| A close view fills the screen with the footprint | Per-part bounds, fewer samples at close range, or a cap on the traced area |
-| A caster set is too heavy | The registry refuses it; that aircraft needs a lighter caster |
-| Fragment queries exceed the budget | Trace only where the shadow map cannot decide, or lower the samples |
-| The extra shader version multiplies compile time | Restrict it to the permutations flight uses, or stop seam B |
-| LOD mismatch causes acne | Footprint-scaled offset; if that fails, pin the traced part's raster LOD |
-| Crashes or wrong images on untested hardware | Self-test, crash marker, deny list, untested label |
-| A tier shows no benefit the pilot can see | Stop it. A smaller set is a valid result. |
-| Uranio overheats or its shared workload degrades | Stop the run. Never bypass the guards. |
-
-After two materially different failures of one gate, record the counterexample and leave that capability blocked. Do not lower a limit after seeing a result.
+On device or publication failure restore the last valid owner, release safely and report the reason. If a level misses budget, remove the most expensive low-value term first. Never lower a saved choice silently or change physics. If two different fixes fail the same gate, record the failing case, keep that capability blocked and advance independent work. Avoid widening the matrix without a new risk.
 
 ## 10. Owner decisions
 
-| Decision | State |
+The December 11–12 decisions retain the two engine defaults, experimental A2, trials on capable unlisted cards, Linux development and Windows delivery. The separate On allowance and any mandatory DLSS/Reflex bundle remain undecided. An engine upgrade follows [GDU](godot-4.8-upgrade.md).
+
+Keep these VQ-RTL decision IDs with the [graphics rationale](../decisions/graphics-policy.md#ray-traced-realism-adds-light).
+
+| IDs | Direction |
 | --- | --- |
-| Scope and hardware order | **Decided 2026-12-11:** section 1. |
-| Default in the patched engine | **Decided 2026-12-12:** Full, as an experimental feature. The official engine stays Off. |
-| Ship seam A2 in the official build | Experimental option, Off by default ([S3](../research/ray-tracing/VQ-RT-S3/README.md)). |
-| Offer RT on untested RT hardware | **Decided 2026-12-11: yes**, behind the self-test and crash marker, labelled untested. |
-| Carry a patched engine for Linux and Windows | **Yes**, it follows from the scope. |
-| Direction | **Stated 2026-12-11:** native engine code in C++, robustness and optional quality. GDScript keeps orchestration, settings and admission. |
-| NVIDIA fork's path tracer | **Stopped.** See P1 for the condition to reopen. |
-| Specify later tiers only at their trigger | Accepted by the lead, 2026-12-11. |
-| Exempt opt-in RT from the shared +0.5 ms allowance while On | **Pending.** Recommended: yes; Off stays inside it. |
-| Must the Windows RT build carry DLSS and Reflex | **Pending.** Recommended: not for the first qualified row (X3). |
-| NRD under NVIDIA's licence if a denoiser becomes necessary | Deferred. |
-| Move the lane to 4.8 stable | **Pending** GDU qualification. |
+| D1, D2, D6, D8 | Directional sky and lit ground replace overlapping terms. Use calibrated relative units. The sky owner controls atmosphere. LGT-25 superseded the all-day AgX trial. |
+| D3, D4 | Limit screen history to indirect light on static receivers. Compare optional providers against an open implementation of each signal. |
+| D5, D7 | Use the [cost gates](#5-budgets-and-gates). RT Maximum combines research terms at High sample counts. Scene lights Maximum controls light selection independently. |
+| D9, D10 | Start texture trials at 512² and 256², then adjust for visible quality and residency. Use C++ for hot paths and GDScript for orchestration. |
 
-Audit branches are kept by the tags `audit/VQ-RT-ray-tracing-2026-11-20-evidence` and `audit/VQ-RT-nvidia-2026-12-06-evidence`.
+## 11. Deferred work
 
-## 11. Not planned
+Keep the [strict geometry checks](../research/ray-tracing/VQ-RTL-V1e/README.md#invalid-geometry) on the guarded research build until ported. For VQ-RT-E2, move validated span and stride checks to the ordinary engine and retire the minimal pipeline only once a query-only TLAS passes the original and invalid-input cases. Verify the fallback on the official engine and report general repairs upstream. Keep skinned BLAS refit conditional on a visible defect and a measured budget.
 
-Cloud and volumetric shadows, frame generation, multiview and XR, Home and Workshop previews, photographic scenery with baked light. Each needs its own trigger and plan.
+Home previews, XR, frame generation and volumetric tracing stay outside this effort. The standalone lab's H01–H10 proposals remain behind its own raster decision. They are independent of Full.
 
 ## 12. Mapping to the audited phases
 
-The [audited plan](https://github.com/bultodepapas/OpenRCsimulator/blob/78a55683ee61aa0494601773cfaab3bfac2175d6/docs/plans/optional-ray-tracing.md) used `VQ-RT-00` to `VQ-RT-19` on unmerged branches. They are not step IDs here. This page governs where they conflict.
-
-| This plan | Audited | Still useful |
-| --- | --- | --- |
-| F0, F1 | 00 | Identity freeze, drift table, measurement discipline |
-| F2, E2 | 01, 02 | Span checks, typed inputs, synchronization table, negative cases |
-| F3, F4 | 03, 04, 12 | Requested and effective state, inert Off |
-| F5, F6 | 05–08 | Caster rules, masks, facing, generations |
-| S1–S5, E3 | 09–11 | Light identity, receiver rules, sampling mathematics |
-| S6, X1, E1 | 13–15 | Recovery, lifetime, paired statistics, package admission |
-| X2–X4 | 16–18 | Per-lane prerequisites |
-| O, M, R, G, P | Section 10 | Their prerequisites |
+The [unmerged audit](https://github.com/bultodepapas/OpenRCsimulator/blob/78a55683ee61aa0494601773cfaab3bfac2175d6/docs/plans/optional-ray-tracing.md) numbered its work 00–19. Use F0–F6 for foundation, E1–E4 for the engine, S1–S9 for shadows and delivery, N/O/M/R for coverage and X for platforms. VQ-RTL-L1–L5 replace RT-R1/R2/G1. [Original inputs](../research/ray-tracing/2026-12-11-plan-inputs.md) · [Tool survey](../research/ray-tracing/2026-12-13-toolbox-survey.md)

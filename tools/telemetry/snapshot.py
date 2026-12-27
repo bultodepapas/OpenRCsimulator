@@ -2,7 +2,7 @@
 
 Runs on the receiver host with the deployed service package importable (current directory
 `services/telemetry`, the service venv and the service's OPENRC_TELEMETRY_* environment). It uses only the
-receiver's read paths and the weekly insights reducer. Monthly vehicle cells are pooled and disclosed
+receiver's read paths and the weekly insights reducer. Monthly vehicle and hardware cells are pooled and disclosed
 inside the receiver. No session or batch identifier, raw body or address is read or printed. It refuses to run unless both
 databases already exist, so a wrong data directory never creates empty stores.
 
@@ -70,14 +70,27 @@ def _fleet_series(release):
     return None
 
 
-def _fleet_tables(rows, floor):
+def _hardware_series(release):
+    # TELEM-18 changed window classification in v0.3.0. Later stable tags use pixel-area bands.
+    major, minor, _, rank, _, _ = release_key(release)
+    if rank != 9:
+        return None
+    if (major, minor) == (0, 2):
+        return "16:9"
+    if (major == 0 and 3 <= minor <= 7) or (major, minor) == (4, 0):
+        return "area"
+    # Keep unreviewed stable releases separate until their classifier compatibility is known.
+    return release
+
+
+def _monthly_tables(rows, floor, kind):
     """Keep (date, release) distinct for metrics, but never sum overlapping token counts."""
     if type(floor) is not int or floor < MIN_FLOOR:
         raise ContractError("cohort_floor")
     tables = {}
     for table, cells in insights._pool(rows).items():
         for dims, cell in cells.items():
-            if len(dims) != 1:
+            if kind == "fleet" and len(dims) != 1:
                 raise ContractError("insight_cell")
             daily = {}
             for (day, _release), count in cell["sessions_by_day"].items():
@@ -87,16 +100,17 @@ def _fleet_tables(rows, floor):
         published, combined = insights._disclose(cells, floor)
         if published or combined:
             for row in published + ([combined] if combined else []):
-                row["sessions_lower_bound"] = True
+                if kind != "cadence":
+                    row["sessions_lower_bound"] = True
             tables[table] = {"published": published, "combined": combined}
     return tables
 
 
-def fleet_months(agg, today, commits, floor, read_coverage):
+def monthly_reports(agg, today, commits, floor, read_coverage):
     """Two calendar months, independent of the weekly and ingest selectors."""
     current = today.replace(day=1)
     previous = (current - timedelta(days=1)).replace(day=1)
-    reports = []
+    fleet, hardware = [], []
     for start, end in ((current, today), (previous, current)):
         groups = {}
         rolled = verified = 0
@@ -113,21 +127,35 @@ def fleet_months(agg, today, commits, floor, read_coverage):
             rolled += 1
             verified += read_coverage(day) == "verified"
             for release in by_release:
-                series = _fleet_series(release)
-                if series and statuses[release + "/cells"] == "ready":
-                    groups.setdefault(series, {})[day, release] = [
-                        row for row in agg.get_cells(day, release) if row[0] in ("usage_vehicle", "flight_vehicle")]
-        for series in ("current", "legacy"):
-            if series not in groups:
-                continue
+                if statuses[release + "/cells"] != "ready":
+                    continue
+                series, classifier = _fleet_series(release), _hardware_series(release)
+                if not classifier:
+                    continue
+                rows = agg.get_cells(day, release)
+                if series:
+                    groups.setdefault(("fleet", series), {})[day, release] = [
+                        row for row in rows if row[0] in ("usage_vehicle", "flight_vehicle")]
+                groups.setdefault(("mix", classifier), {})[day, release] = [
+                    row for row in rows if row[0].startswith("mix_") and row[0] != "mix_input"]
+                groups.setdefault(("cadence", release), {})[day, release] = [
+                    row for row in rows if row[0].startswith("flight_") and row[0] != "flight_vehicle"]
+        for (kind, series), rows in sorted(groups.items()):
             report = {"month": start.isoformat()[:7], "series": series, "provisional": start == current,
                       "elapsed_days": elapsed, "rolled_days": rolled, "verified_days": verified, "floor": floor}
+            if kind != "fleet":
+                report.update(kind=kind, releases=sorted({r for day, r in rows}, key=release_key),
+                              contributing_days=len({day for (day, r), cells in rows.items() if cells}))
             try:
-                report["tables"] = _fleet_tables(groups[series], floor)
+                report["tables"] = _monthly_tables(rows, floor, kind)
+                if kind != "fleet":
+                    # Only table keys leave the receiver for withheld groups, never dimension values.
+                    present = {row[0] for cells in rows.values() for row in cells}
+                    report["withheld"] = sorted(present - report["tables"].keys())
             except ContractError:
-                report["error"] = "Invalid vehicle aggregate"
-            reports.append(report)
-    return reports
+                report["error"] = "Invalid monthly aggregate"
+            (fleet if kind == "fleet" else hardware).append(report)
+    return fleet, hardware
 
 
 def collect(config, now, days=30, weeks=4, floor=DEFAULT_FLOOR):
@@ -178,11 +206,12 @@ def collect(config, now, days=30, weeks=4, floor=DEFAULT_FLOOR):
                     continue
                 if any(d["status"] != "missing" for d in data["days"]):
                     reports.append(data)
+        fleet, hardware = monthly_reports(agg, today, commits, floor, read_coverage)
         return {
             "snapshot_version": SNAPSHOT_VERSION, "generated_unix": int(now), "days": days, "weeks": weeks,
             "floor": floor, "status": status_report_data, "ingest": ingest, "coverage": coverage,
             "rollup_days": rollup_days, "releases_with_cells": ordered, "insights": reports,
-            "fleet_months": fleet_months(agg, today, commits, floor, read_coverage),
+            "fleet_months": fleet, "hardware_months": hardware,
         }
 
 

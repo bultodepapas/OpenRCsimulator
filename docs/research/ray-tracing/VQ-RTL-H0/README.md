@@ -1,6 +1,6 @@
 # VQ-RTL-H0 · Reading a surface at a reflection hit
 
-13 December 2026. A Vulkan Forward+ fragment shader can read a renderer-owned buffer by the committed TLAS instance ordinal. The probe runs on Godot 4.8 beta 2 with the lane through 0020 on Windows and 0018 on Linux plus the same [experimental patch](../../../../research/performance/raytracing/realism/h0-surface-table.patch). The patch is outside the default lane. The [plan](../../../plans/ray-traced-realism.md#2b-make-a-hit-addressable) owns the remaining H0 and H1 gates.
+13 December 2026. A Vulkan Forward+ fragment shader can read a renderer-owned buffer by the committed TLAS instance ordinal. The probe runs on Godot 4.8 beta 2 with the lane through 0020 on Windows and 0018 on Linux plus the same [experimental patch](../../../../research/performance/raytracing/realism/h0-surface-table.patch). The patch is outside the default lane. The [plan](../../../plans/optional-ray-tracing.md#phase-d--wing-light-and-materials) owns the remaining H0 and H1 gates.
 
 ## What the pixels prove
 

@@ -1,6 +1,6 @@
 # VQ-RTL-L2 · Field reflections and diffuse light
 
-13 December 2026 · [Plan](../../../plans/ray-traced-realism.md) · [Reproduction](../../../../research/performance/raytracing/realism/README.md#field-and-diffuse-fixtures)
+13 December 2026 · [Plan](../../../plans/optional-ray-tracing.md#64-later-tiers) · [Reproduction](../../../../research/performance/raytracing/realism/README.md#field-and-diffuse-fixtures)
 
 ## Two ceiling panels
 

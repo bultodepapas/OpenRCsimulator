@@ -91,7 +91,7 @@ The owner can change them; note the reason here.
 | --- | --- | --- |
 | **LGT-01** · Reference set | [capture_lighting.gd](../../app/tests/capture_lighting.gd) draws field, crash and trucks at twelve times, with grey-card readings. [How to run it](../tools/graphics.md#lighting-reference-set) | – |
 | **LGT-02, 03, 05** · Trucks, crash fire, glow | Beams in candela, lenses and flames that keep their brightness on screen, no glow pass | Trucks still carry one hidden fill lamp, `NightSkyFill` (LGT-12) |
-| **LGT-04** · Smooth night | High and Mobile store night light brighter and divide exposure by the same factor. [How](../LIGHTING.md#night-light-on-high-and-mobile) | The ray-tracing engine build, with [ray-traced realism](ray-traced-realism.md) |
+| **LGT-04** · Smooth night | High and Mobile store night light brighter and divide exposure by the same factor. [How](../LIGHTING.md#night-light-on-high-and-mobile) | The ray-tracing engine build, with [ray-traced realism](optional-ray-tracing.md#64-later-tiers) |
 | **LGT-06** · Cost baseline | [benchmark_lighting.gd](../../app/tests/benchmark_lighting.gd), measured on an RTX 3060 Ti, an [M1](../research/dynamic-lighting/phase-d-2026-12-25.md#cost) and, for Standard, a [UHD 630](../research/dynamic-lighting/natural-light-default-2026-12-25.md#cost) | At golden hour natural light costs 4 ms on the UHD 630 and 1.9 ms on the M1 |
 | **LGT-11** · Lamp data | [lamps.json](../../app/data/lighting/lamps.json) holds every lamp with value, unit, kind and source. A test fails for a lamp without an entry | – |
 | **LGT-12**, first half | One limit for pools of light. The turf is cut into pieces so that lamps reach it | Second half in [E1](#e1--one-look-for-every-lamp) |
@@ -344,13 +344,13 @@ Start a row only when its needs are met and there is measured time left in the f
 
 | Step | Work | Notes |
 | --- | --- | --- |
-| **LGT-61** · Fly through a sunbreak | Sun shafts and a moving light edge across sky, field and wing | Needs LGT-24. The [earlier fog trial](ray-traced-realism.md) lowered Stik contrast at 20 and 50 m, so keep shafts away from the flying area. The [moonshot's stretch goal](graphics-moonshot.md#the-stretch-goal--fly-through-a-sunbreak) |
+| **LGT-61** · Fly through a sunbreak | Sun shafts and a moving light edge across sky, field and wing | Needs LGT-24. The [earlier fog trial](../research/ray-tracing/VQ-RTL-S4/README.md) lowered Stik contrast at 20 and 50 m, so keep shafts away from the flying area. The [moonshot's stretch goal](graphics-moonshot.md#the-stretch-goal--fly-through-a-sunbreak) |
 | **LGT-62** · Better lit clouds | Bright rims, darker cores and coloured undersides | Storm skies already cost [10 ms on an M1 or UHD 630](../research/god-test/2026-12-23-graphics-options.md), so this must be paid for by the [cloud texture work](graphics-performance-1080p.md). Volume clouds stay with [FW-85](sky-clouds-weather.md#remaining-work-and-acceptance) |
 | **LGT-63** · Storm light | Lightning that lights cloud, ground and aircraft from the bolt's side, at stable exposure | Always respect Reduced and Off. With FW-84b/c |
 | **LGT-64** · Wet ground | Darker, shinier runway and paint after rain, with lamp reflections at night | Appearance only. Grip belongs to physics |
 | **LGT-67** · Weather in motion | A sky that builds from fair cumulus to storm, or clears after rain, over minutes. Cards switch in one frame today. Blend cover, light, haze and glow on the simulation clock | Needs LGT-15 and LGT-23. Owner of the cards: [sky and clouds](sky-clouds-weather.md). It never changes wind |
 | **LGT-65** · HDR displays | Real highlights on HDR screens (Windows, macOS, Wayland) | Needs LGT-25: Godot keeps ACES in standard range |
-| **LGT-66** · Ray tracing on top | The same sun, fill and lamp values, traced | Owned by [ray-traced realism](ray-traced-realism.md) |
+| **LGT-66** · Ray tracing on top | The same sun, fill and lamp values, traced | Owned by [ray-traced realism](optional-ray-tracing.md#64-later-tiers) |
 
 ## Time-of-day steps
 
@@ -394,7 +394,7 @@ The [frame target](graphics-performance-1080p.md) is 8.33 ms. Local lamps also h
 | A new sky table moves every hour at once | Compare tables with LGT-07 before drawing. Anchor at 45° as today, so Day does not move |
 | Calibrated evidence and tests depend on the current Day | Keep the old Day as a named control. Do not edit old records |
 | Sky changes break the [rainbow](solar-rainbows.md), glare or ray-traced light | They read the same sun and sky values. Run their checks after LGT-15, LGT-22 and LGT-31 |
-| Several plans change the same light | This plan owns sun, sky, fill, exposure and scale. Ray-tracing rows [1.1 and 1.3](ray-tracing-execution.md#1--give-the-field-and-aircraft-believable-daylight) use its results |
+| Several plans change the same light | This plan owns sun, sky, fill, exposure and scale. The [ray tracing plan](optional-ray-tracing.md#phase-d--wing-light-and-materials) uses its results |
 | An engine change is hard to maintain | Choose it last, and only for a gap shown in the pilot view |
 
 ## What we borrow from other productions
@@ -433,5 +433,5 @@ Costs are from other hardware and scenes. They rank ideas; they do not predict o
 | [Sky and clouds](sky-clouds-weather.md) | Cards, motion and storms stay there. Light through clouds is LGT-15, LGT-23 and LGT-24 |
 | [Shadows](shadows.md) | Techniques, coverage and quality levels stay there |
 | [Local lights](local-lights.md) · [Night flight](night-flight-lighting.md) | Lamp installation, receivers, budgets and pilot tests stay there. Scale, exposure and switching hours are here |
-| [Ray-traced realism](ray-traced-realism.md) | Its daylight trials (VQ-RTL-A) use the balance from Phase B. Its atmosphere trial (S3) can inform LGT-32 |
+| [Ray-traced realism](optional-ray-tracing.md#64-later-tiers) | Its daylight trials (VQ-RTL-A) use the balance from Phase B. Its atmosphere trial (S3) can inform LGT-32 |
 | [1080p performance](graphics-performance-1080p.md) | Owns the cost of clouds and the frame target |

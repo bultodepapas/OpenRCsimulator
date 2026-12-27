@@ -1,6 +1,6 @@
 # VQ-RTL-A4 · Directional sky and scene repeatability
 
-13 December 2026 · [Plan](../../../plans/ray-traced-realism.md) · [Reproduction](../../../../research/performance/raytracing/realism/README.md#directional-sky-and-copy-synchronization)
+13 December 2026 · [Plan](../../../plans/optional-ray-tracing.md#64-later-tiers) · [Reproduction](../../../../research/performance/raytracing/realism/README.md#directional-sky-and-copy-synchronization)
 
 ## Directional sky
 

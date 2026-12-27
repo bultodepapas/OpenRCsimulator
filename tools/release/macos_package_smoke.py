@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
-"""Run the shipped Mac release's headless Stik checks on the same-run ZIP.
+"""Run the shipped Mac release's headless Stik and Club checks on the same-run ZIP.
 
-This does not exercise Home, pause, saved settings, rendering, Gatekeeper or a
-radio. The technical CLI bypasses the player preferences and the debug bridge
-is intentionally unavailable in release templates.
+The Club check opens the installed lobby and returns to Home. Live networking,
+rendering, physical controllers and Gatekeeper require separate tests.
 """
 from __future__ import annotations
 
@@ -98,6 +97,12 @@ def extract_verified(archive: Path, destination: Path, zip_identity: dict):
         require(identity[field] == zip_identity[field], f"extracted bundle differs from ZIP: {field}")
     expected_arm = hashlib.sha256((identity["receipt_sha256"] + "\narm64").encode("utf-8")).hexdigest()
     require(identity["sha256"] == expected_arm, "extracted arm64 identity mismatch")
+    club = destination / receipt.CLUB
+    if "club_sha256" in zip_identity:
+        require(receipt._club_identity(receipt.club_files(club)) ==
+                (identity["source_commit"], zip_identity["club_sha256"]), "extracted Club differs from ZIP")
+    else:
+        require(not club.exists(), "unexpected Club directory after extraction")
     return executable, identity
 
 
@@ -171,6 +176,22 @@ def checked(command, checks, label, required=()):
     return Path(result["log"]).read_text(encoding="utf-8", errors="replace")
 
 
+def verify_club_signatures(folder: Path):
+    # The application's deep signature check cannot cover its sibling libraries.
+    for name in receipt.CLUB_LIBRARIES:
+        receipt._codesign("--verify", "--strict", str(folder / receipt.CLUB / name))
+
+
+def check_club(executable: Path, checks: Path):
+    verify_club_signatures(executable.parents[3])
+    os.environ["OPENRC_CLUB_PACKAGE_CHECK"] = "installed"
+    try:
+        checked([str(executable), "--headless", "--audio-driver", "Dummy"], checks, "club-home",
+                ["MP-PUB package installed=true home_return=true"])
+    finally:
+        del os.environ["OPENRC_CLUB_PACKAGE_CHECK"]
+
+
 def run(directory: Path, out: Path, commit: str, run_id: str, repository: str):
     require(sys.platform == "darwin" and platform.machine() == "arm64", "macOS arm64 host required")
     # Do not erase a configured authority or its inherited handle. This private
@@ -187,6 +208,9 @@ def run(directory: Path, out: Path, commit: str, run_id: str, repository: str):
         if key.startswith("OPENRC_"):
             del os.environ[key]
     os.environ["HOME"] = str(profile)
+    os.environ["OPENRC_TELEMETRY_DISABLE"] = "1"
+    require("club_sha256" in zip_identity, "expected experimental Club in the Mac release")
+    check_club(executable, evidence / "checks")
     trace = evidence / "flight.csv"
     command = [str(executable), "--headless", "--audio-driver", "Dummy", "--", "--quick-flight",
                f"--aircraft={AIRCRAFT}", "--weather=calm", "--t=0.05", f"--trace={trace}"]
@@ -207,8 +231,9 @@ def run(directory: Path, out: Path, commit: str, run_id: str, repository: str):
     result = {"format": "openrc-macos-package-smoke-v1", "result": "pass", "source_commit": commit,
               "run_id": run_id, "repository": repository, "zip": row, "bundle_identity": identity,
               "flight": flight, "default_backend": backend, "diagnostic_backend": diagnostic,
-              "scope": "headless technical Stik trace and packaged session diagnostic",
-              "not_covered": ["Home and player settings", "pause and resume", "rendering", "radio",
+              "scope": "headless technical Stik trace, packaged session diagnostic and Club lobby round trip",
+              "club_sha256": zip_identity["club_sha256"],
+              "not_covered": ["live multiplayer", "player settings", "pause and resume", "rendering", "radio",
                               "Gatekeeper and notarization", "target-hardware acceptance"]}
     manifest.write_new(evidence / "summary.json", manifest.json_text(result))
     print(json.dumps(result, indent=2, sort_keys=True))

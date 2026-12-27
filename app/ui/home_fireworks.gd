@@ -6,10 +6,18 @@ const Prompts := preload("res://ui/controller_prompts.gd")
 const Policy := preload("res://render/lighting/lighting_policy.gd")
 const Choice := preload("res://app_state/firework_choice.gd")
 signal choice_changed(id: String, choice: String)
+signal skin_changed(id: String, skin: String)
 
 var saved_choice := Callable()
+var saved_skin := Callable()
 var scene_source := Callable()
 var buttons: Dictionary[String, Button] = {}
+var previous_skin := Widgets.arrow_button("PreviousFireworkSkin", "left")
+var next_skin := Widgets.arrow_button("NextFireworkSkin", "right")
+var _skin_name := Widgets.label("", "SectionLabel", true, false)
+var _sample := TextureRect.new()
+var _studio: SkinSample
+var _skin := Choice.DEFAULT_SKIN
 var _actions: Dictionary[String, Label] = {}
 var _profile := {}
 var _device := {}
@@ -40,6 +48,22 @@ func _init() -> void:
 		button.toggled.connect(func(_on: bool) -> void: tick.queue_redraw())
 		buttons[key] = button
 	_options.add_child(HSeparator.new())
+	var selector := Widgets.button_row(6)
+	previous_skin.pressed.connect(_step_skin.bind(-1))
+	next_skin.pressed.connect(_step_skin.bind(1))
+	_skin_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_skin_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_skin_name.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	selector.add_child(previous_skin)
+	selector.add_child(_skin_name)
+	selector.add_child(next_skin)
+	_options.add_child(selector)
+	_sample.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_sample.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_sample.custom_minimum_size.y = 50
+	_sample.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_options.add_child(_sample)
+	_options.add_child(HSeparator.new())
 	for action: String in ["toy_bomb", "toy_rocket"]:
 		var line := Widgets.button_row(10)
 		var cap := KeyCap.for_key(KEY_X if action == "toy_bomb" else KEY_M)
@@ -63,12 +87,28 @@ func offered() -> bool:
 func reload() -> void:
 	var saved: Variant = saved_choice.call(_aircraft_id) if offered() and saved_choice.is_valid() else ""
 	_selected = saved if Choice.valid(_aircraft_id, saved) else ""
+	var paint: Variant = saved_skin.call(_aircraft_id) if offered() and saved_skin.is_valid() else ""
+	_skin = paint if Choice.valid_skin(_aircraft_id, paint) else Choice.DEFAULT_SKIN
 	_refresh()
 	sync_preview()
 
 
 func launch_choice() -> String:
 	return _selected
+
+
+func launch_skin() -> String:
+	return _skin
+
+
+func _step_skin(direction: int) -> void:
+	if not _added():
+		return
+	var ids := Choice.SKINS.keys()
+	_skin = ids[posmod(ids.find(_skin) + direction, ids.size())]
+	_refresh()
+	sync_preview()
+	skin_changed.emit(_aircraft_id, _skin)
 
 
 func _added() -> bool:
@@ -80,11 +120,11 @@ func _first_option() -> Control:
 
 
 func rows() -> Array[Button]:
-	return [row, remove_button, buttons.both, buttons.bombs, buttons.rockets]
+	return [row, remove_button, buttons.both, buttons.bombs, buttons.rockets, previous_skin, next_skin]
 
 
 func small_texts() -> Array[Label]:
-	return [_actions.toy_bomb, _actions.toy_rocket, _hint]
+	return [_actions.toy_bomb, _actions.toy_rocket, _hint, _skin_name]
 
 
 func _press_row() -> void:
@@ -130,6 +170,12 @@ func _refresh() -> void:
 	_row_glyph.kind = "open" if _added() else "add"
 	_row_glyph.queue_redraw()
 	row.text = tr(Choice.LOADS[_selected]) if _added() else tr("Add fireworks")
+	_skin_name.text = "%s · %s" % [tr("Paint"), tr(Choice.SKINS[_skin])]
+	previous_skin.tooltip_text = tr("Previous paint")
+	next_skin.tooltip_text = tr("Next paint")
+	previous_skin.accessibility_name = previous_skin.tooltip_text
+	next_skin.accessibility_name = next_skin.tooltip_text
+	_update_sample()
 	_badge.kind = _selected
 	_place_icons()
 	for key: String in buttons:
@@ -137,6 +183,26 @@ func _refresh() -> void:
 		button.text = tr(Choice.LOADS[key])
 		button.button_pressed = _selected == key
 	refresh_hint()
+
+
+func _update_sample() -> void:
+	if not _added():
+		if _studio != null:
+			_sample.texture = null
+			_badge.texture = null
+			for button: Button in buttons.values():
+				button.get_node("ToyIcon").texture = null
+			_studio.free()
+			_studio = null
+		return
+	if _studio == null:
+		_studio = SkinSample.new()
+		add_child(_studio)
+	_studio.show_skin(_skin)
+	_sample.texture = _studio.picture(_selected)
+	_badge.texture = _sample.texture
+	for key: String in buttons:
+		buttons[key].get_node("ToyIcon").texture = _studio.picture(key)
 
 
 func _place_icons() -> void:
@@ -193,16 +259,74 @@ func sync_preview() -> void:
 		_clear_preview()
 		return
 	# A paint change can replace or reseat the model. Keep the rack beside the
-	# preview cache and only rebuild it when the airframe or load changes.
-	var key := [scene.get_instance_id(), _aircraft_id, _selected]
+	# preview cache and rebuild it when the airframe, load or toy paint changes.
+	var key := [scene.get_instance_id(), _aircraft_id, _selected, _skin]
 	if key != _preview_key or not is_instance_valid(_preview):
 		_clear_preview()
 		_preview = Node3D.new()
 		_preview.name = "FireworkPreview"
 		scene.add_child(_preview)
-		load("res://render/toy_fireworks.gd").mount(_aircraft_id, _selected, _preview, _preview)
+		load("res://render/toy_fireworks.gd").mount(_aircraft_id, _selected, _preview, _preview, _skin)
 		_preview_key = key
 	_preview.transform = scene.airplane.root.transform
+
+
+## One still of the actual mesh pair for the picker and all three icons.
+## The isolated viewport draws once per paint, even if the load changes.
+class SkinSample extends SubViewport:
+	const SkinQuality := preload("res://render/skin_quality.gd")
+	var _shown := ""
+	var _scene: PackedScene
+	var _bomb := MeshInstance3D.new()
+	var _rocket := MeshInstance3D.new()
+	var _pictures := {}
+
+	func _init() -> void:
+		size = Vector2i(640, 112)
+		match SkinQuality.level():
+			"high": msaa_3d = Viewport.MSAA_4X
+			"medium": msaa_3d = Viewport.MSAA_2X
+		transparent_bg = true
+		own_world_3d = true
+		gui_disable_input = true
+		var camera := Camera3D.new()
+		camera.set_orthogonal(0.112, 0.05, 2.0)
+		camera.position.z = 1.0
+		var env := Environment.new()
+		env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+		env.ambient_light_color = Color.WHITE
+		env.ambient_light_energy = 0.6
+		camera.environment = env
+		add_child(camera)
+		var light := DirectionalLight3D.new()
+		light.rotation_degrees = Vector3(-38, -25, 0)
+		add_child(light)
+		for body in [_bomb, _rocket]:
+			body.rotation_degrees.y = 98
+			body.position.x = -0.16 if body == _bomb else 0.16
+			add_child(body)
+
+	func show_skin(skin: String) -> void:
+		if _shown == skin:
+			return
+		# Keep the selected scene cached for the matching aircraft preview.
+		_scene = load("res://render/toy_fireworks.gd").models_for(skin)
+		var pair := _scene.instantiate()
+		_bomb.mesh = pair.get_node("Bomb").mesh
+		_rocket.mesh = pair.get_node("Rocket").mesh
+		pair.free()
+		_shown = skin
+		render_target_update_mode = SubViewport.UPDATE_ONCE
+
+	func picture(kind: String) -> Texture2D:
+		if kind == "both":
+			return get_texture()
+		if not _pictures.has(kind):
+			var crop := AtlasTexture.new()
+			crop.atlas = get_texture()
+			crop.region = Rect2(0 if kind == "bombs" else 320, 0, 320, 112)
+			_pictures[kind] = crop
+		return _pictures[kind]
 
 
 ## A tick stays on the fitted load even when the pilot moves focus elsewhere.
@@ -222,6 +346,10 @@ class ToyIcon extends Control:
 	const GOLD := Color("ffbe19")
 	const RED := Color("ff4954")
 	const BLUE := Color("16bfed")
+	var texture: Texture2D:
+		set(value):
+			texture = value
+			queue_redraw()
 	var kind := "":
 		set(value):
 			kind = value
@@ -251,11 +379,13 @@ class ToyIcon extends Control:
 			_sparks(center, 0.35)
 			draw_circle(center, 3, Color("fff5da"), true, -1, true)
 			return
-		var pair := kind == "both"
-		if kind != "rockets":
-			_toy(center + (Vector2(-7, -3) if pair else Vector2.ZERO), false, pair)
-		if kind != "bombs":
-			_toy(center + (Vector2(7, 3) if pair else Vector2.ZERO), true, pair)
+		if texture != null:
+			draw_set_transform(center, 0.42)
+			if kind == "both":
+				draw_texture_rect_region(texture, Rect2(-21, -12, 36, 13), Rect2(0, 0, 320, 112))
+				draw_texture_rect_region(texture, Rect2(-15, -1, 36, 13), Rect2(320, 0, 320, 112))
+			else:
+				draw_texture_rect(texture, Rect2(-22, -8, 44, 16), false)
 		if _age < 1.0:
 			draw_set_transform(Vector2.ZERO)
 			_sparks(center, _age)
@@ -266,16 +396,3 @@ class ToyIcon extends Control:
 			var color: Color = [GOLD, RED, BLUE][i % 3]
 			var radius := age * 6 + (7 if i % 2 else 10)
 			draw_line(center + ray * (radius - 6), center + ray * radius, Color(color, 1.0 - age * age), 2, true)
-
-	func _toy(center: Vector2, rocket: bool, pair: bool) -> void:
-		draw_set_transform(center, -0.78 if pair else -0.48, Vector2.ONE * (0.8 if pair else 1.0))
-		var fin := RED if rocket else GOLD
-		draw_colored_polygon(PackedVector2Array([Vector2(-14, -8), Vector2(-3, 0), Vector2(-14, 8)]), fin)
-		draw_line(Vector2(-10, 0), Vector2(7, 0), BLUE if rocket else RED, 9 if rocket else 12, true)
-		if rocket:
-			draw_colored_polygon(PackedVector2Array([Vector2(7, -5), Vector2(16, 0), Vector2(7, 5)]), RED)
-		else:
-			draw_circle(Vector2(5, 0), 8, RED, true, -1, true)
-		draw_line(Vector2(-6, -4), Vector2(-6, 4), Color.WHITE, 2, true)
-		draw_circle(Vector2(4, -1), 2.6, Color.WHITE, true, -1, true)
-		draw_circle(Vector2(5, -1), 1.6, UiTheme.ACCENT_INK, true, -1, true)

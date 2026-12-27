@@ -65,6 +65,22 @@ FLIGHT_TABLES = [("flight_gpu", "GPU family"), ("flight_pacing", "Frame pacing l
 MIX_TABLES = [("mix_os", "OS / architecture"), ("mix_cpu", "CPU family / threads"), ("mix_ram", "RAM (GiB)"),
               ("mix_gpu", "GPU family"), ("mix_renderer", "Renderer / driver"), ("mix_display", "Resolution class"),
               ("mix_pacing", "Frame pacing limit"), ("mix_graphics", "Graphics settings"), ("mix_input", "Input")]
+HARDWARE_MIX = [
+    ("mix_gpu_model", "GPU model group"), ("mix_gpu_generation", "GPU generation"),
+    ("mix_gpu_type", "GPU type"), ("mix_vram_capacity", "Dedicated VRAM (GiB)"),
+    ("mix_cpu_series", "CPU series"), ("mix_physical_cores", "Physical cores"),
+    ("mix_ram_detail", "Usable RAM (GiB)"), ("mix_form_factor", "Computer type"),
+    ("mix_os_series", "OS series"), ("mix_window_size", "Window size"),
+    ("mix_display_class", "Display pixel band"), ("mix_render_class", "Estimated 3D render pixel band"),
+    ("mix_refresh_hz", "Display refresh (Hz)"), ("mix_window_mode", "Window mode"),
+    ("mix_scaling", "Configured scaling method"), ("mix_render_scale", "Render scale (%)"),
+    ("mix_graphics_selection", "Graphics selection"), ("mix_scene_detail", "Scene detail"),
+    ("mix_shadows", "Shadows"), ("mix_msaa", "MSAA"),
+] + [(key, title) for key, title in MIX_TABLES if key != "mix_input"]
+HARDWARE_FLIGHT = [
+    ("flight_gpu_1080", "GPU generation / pacing · automatic, 1080p class"),
+    ("flight_gpu_model", "GPU model group / pacing · automatic, 1080p class"),
+] + [(key, title) for key, title in FLIGHT_TABLES if key != "flight_vehicle"]
 # Coverage state -> (css class, glyph, label). Stored statuses first, then derived ones for days without a row.
 STATES = {
     "ready": ("good", "\u2713", "ready"),
@@ -522,7 +538,7 @@ def cadence(metrics):
             "hitch_per_min": over(ABOVE_100_MS) * 60 / seconds if seconds else 0.0}
 
 
-def cadence_block(title, entry, *, label_of=None, expanded=False):
+def cadence_block(title, entry, *, label_of=None, expanded=False, histogram=False):
     rows = table_rows(entry)
     bars, body = [], []
     for row in rows:
@@ -547,6 +563,7 @@ def cadence_block(title, entry, *, label_of=None, expanded=False):
         + "".join(body) + "</tbody></table>") + "</details>")
     return (f'<div class="card"><h4>{e(title)}</h4>'
             f'<p class="sub">Intervals above 100 ms per observed minute</p>{chart}{table}'
+            + (interval_histogram(entry) if histogram else "")
             + ('<p class="note">Hardware and frame limits vary. Combined groups may differ from activity.</p>'
                if expanded else "") + '</div>')
 
@@ -634,7 +651,7 @@ def report_section(index, report, hidden, spans, interrupted):
              if r["metrics"]["classified_summaries"] else "-"))])
     backend = simple_block(
         "Vehicle / physics evaluator", tables.get("usage_backend"), lambda r: r["metrics"]["active_seconds"] / 3600,
-        lambda v: f"{v:.1f} h", "Active hours · evaluator reported by schema v2 clients",
+        lambda v: f"{v:.1f} h", "Active hours · evaluator reported by schema v2 and later clients",
         [("Summaries", lambda r: r["metrics"]["summaries"])])
     errors = ('<div class="card"><h4>Error category</h4><p class="sub">Occurrences in the selected week. '
               'First and last are disclosed weeks for this release in the snapshot.</p>'
@@ -643,6 +660,8 @@ def report_section(index, report, hidden, spans, interrupted):
                   for key, title in MIX_TABLES if table_rows(tables.get(key)))
     activity = "".join(block for key, block in (("usage_vehicle", usage), ("usage_backend", backend), ("errors", errors))
                        if table_rows(tables.get(key)))
+    if any(table_rows(tables.get(key)) for key, _ in HARDWARE_MIX + HARDWARE_FLIGHT):
+        head += '<p><a href="#hardware">Explore hardware and performance →</a></p>'
     if tables.get("pilot_all"):
         head += '<p><a href="#pilot">View the pilot experience funnel by week →</a></p>'
     if tables.get("audience_country"):
@@ -1859,7 +1878,7 @@ VEHICLE_NAMES = {
     "sebart-avanti-s-a200-p100rx": "Vantage Jet (Avanti S)", "turbo-lumber-evolution": "Turbo Lumber Evolution",
     "moonrunner-x99": "MoonRunner X99", "xcell-60-research": "X-Cell .60 Trainer",
     "openrc-fpv5-x1": "ION R5", "rc-blimp-5m": "RC blimp", "mt8-bisonte": "Bisonte MT8",
-    "monster-car-2": "Monster Car 2", "sendero-318": "Sendero 318",
+    "monster-car-2": "Monster Car 2", "sendero-318": "Sendero 318", "glider_trainer": "Glider Trainer",
     "custom": "Custom builds", "unknown": "Unknown vehicle",
 }
 
@@ -1990,6 +2009,103 @@ def fleet_section(snapshot):
             'several times. Summaries include resets and five-minute slices. Rates are shown for individual models '
             'only. Legacy accident counts are unavailable. Cadence uses separate steady windows across different '
             'hardware and frame limits. Combined groups can differ between tables.</p></details>')
+
+
+def hardware_label(value):
+    if value.startswith("le") and value[2:].isdigit():
+        return "≤" + value[2:]
+    if value.endswith("_plus") and value[:-5].isdigit():
+        return value[:-5] + "+"
+    if all(part.isdigit() for part in value.split("_")):
+        return value.replace("_", "–")
+    if value.startswith(("rtx_", "gtx_", "rx_", "arc_")):
+        return value.replace("_", " ").upper()
+    return {"vsync_or_fps_cap": "VSync or cap", "unlimited": "Uncapped", "unknown": "Unknown",
+            "above100": ">100", "x86_64": "x86_64"}.get(value, value.replace("_", " "))
+
+
+def interval_histogram(entry):
+    columns = ("≤8.333", "≤16.667", "≤33.333", "≤50", "≤100", "≤250", "≤1,000", "≤5,000")
+    head = "".join(f"<th>{label}</th>" for label in columns)
+    rows = []
+    for row in table_rows(entry):
+        values = "".join(f'<td>{fmt_int(row["metrics"][f"hist{i}"])}</td>' for i in range(HIST_LEN))
+        rows.append(f'<tr><th scope="row">{e(" / ".join(row["dims"]))}</th>{values}</tr>')
+    return ('<details><summary>Frame interval histogram</summary>'
+            '<p class="sub">Counts in separate bins. Each limit is the inclusive upper edge in ms.</p>'
+            + scroll(f'<table><thead><tr><th>Group</th>{head}</tr></thead><tbody>{"".join(rows)}</tbody></table>')
+            + '</details>')
+
+
+def hardware_section(snapshot):
+    # Older snapshots still support the weekly view through their existing disclosure rules.
+    reports = snapshot.get("hardware_months", []) + [
+        r for r in snapshot["insights"] if "error" not in r and any(d["status"] == "ready" for d in r["days"])]
+    if not reports:
+        return '<p class="empty">No hardware reports available. Fetch a new snapshot for monthly coverage.</p>'
+    hardware_fields = HARDWARE_MIX + HARDWARE_FLIGHT
+    selected = next((i for i, r in enumerate(reports) if r.get("kind") == "mix" and r.get("tables")),
+                    next((i for i, r in enumerate(reports)
+                          if any(table_rows((r.get("tables") or {}).get(k)) for k, _ in hardware_fields)), 0))
+    sections, choices = [], []
+    for i, report in enumerate(reports):
+        kind = report.get("kind")
+        if kind:
+            series = report["series"]
+            label = {"area": "Pixel bands", "16:9": "Legacy 16∶9"}.get(series, series)
+            period = report["month"] + (" · Mix · " if kind == "mix" else " · Flight · ") + label
+            if report["provisional"]:
+                period += " · in progress"
+            coverage = (f'{int(report["contributing_days"])} days with data · '
+                        f'{int(report["rolled_days"])}/{int(report["elapsed_days"])} elapsed UTC days rolled up · '
+                        f'{int(report["verified_days"])} with verified intake')
+            if kind == "mix":
+                coverage += " · " + ", ".join(report["releases"])
+            tables = report.get("tables") or {}
+        else:
+            period = f'{report["week"]} · {report["release_id"]}' + ("" if report["week_closed"] else " · in progress")
+            ready = sum(d["status"] == "ready" for d in report["days"])
+            verified = sum(d.get("ingress_coverage") == "verified" for d in report["days"])
+            coverage = f"{ready}/7 days with data · {verified} with verified intake"
+            tables = report_tables(report)
+        blocks = []
+        withheld = []
+        for title, fields in (("Hardware and settings", HARDWARE_MIX), ("Steady flight", HARDWARE_FLIGHT)):
+            cards = []
+            for key, name in fields:
+                if key in report.get("withheld", []):
+                    withheld.append(name)
+                rows = table_rows(tables.get(key))
+                if not rows:
+                    continue
+                entry = {"published": [{**r, "dims": [hardware_label(v) for v in r["dims"]]} for r in rows]}
+                if key.startswith("mix_"):
+                    cards.append(simple_block(name, entry, lambda r: r["sessions"], fmt_int, "Session-days", []))
+                else:
+                    cards.append(cadence_block(name, entry, histogram=True))
+            if cards:
+                blocks.append(f'<h3>{title}</h3><div class="cards">{"".join(cards)}</div>')
+        state = " · invalid" if "error" in report else "" if blocks else " · no disclosed rows"
+        choices.append(f'<option value="{i}"{" selected" if i == selected else ""}>{e(period + state)}</option>')
+        note = '<p class="note">Below the disclosure floor · ' + e(", ".join(withheld)) + '</p>' if withheld else ""
+        sections.append(f'<section data-hardware="{i}"{"" if i == selected else " hidden"}>'
+                        f'<div class="period"><b>{e(period + state)}</b><span>{e(coverage)}</span></div>'
+                        f'{note}{"".join(blocks)}</section>')
+    return ('<div class="section-head"><h2>Hardware and performance</h2>'
+            '<div class="controls"><label for="hardware-period">Period and scope</label>'
+            f'<select id="hardware-period">{"".join(choices)}</select></div></div>'
+            '<p class="sub">Mix pools compatible releases. Flight keeps each release separate. '
+            'Compare weeks and months without adding their counts. ≥ marks a lower bound. '
+            'Session-days can overlap between groups and cannot identify unique computers.</p>'
+            '<details class="method"><summary>Coverage and interpretation</summary>'
+            '<p>Only consenting sessions contribute. Unknown means the client could not classify a value. '
+            'Older builds lack detailed fields. Missing charts may have no data or be below the floor. '
+            'Combined rows mix categories and can include unknown values. Resolution classes describe the window, '
+            'which can differ from the display and internal render target. The 3D estimate uses viewport size and '
+            'render scale. Mixed means a band changed during a window. Automatic settings can vary by GPU. '
+            'Compare render FPS within the same pacing class. Only complete steady windows with observed draws contribute. '
+            'Excluded gaps count interruptions inside those windows. The report cannot count omitted windows.'
+            '</p></details>' + "".join(sections))
 
 
 LANGUAGE_NAMES = {"en": "English", "es": "Spanish", "fr": "French", "de": "German", "it": "Italian",
@@ -2137,7 +2253,7 @@ def pilot_section(snapshot):
     title = '<h2>Pilot experience</h2>'
     if not reports:
         return (title + '<div class="panel"><h4>Waiting for a disclosed week</h4>'
-                f'<p>Each release needs at least {snapshot["floor"]} session-days with a received schema 3 start. '
+                f'<p>Each release needs at least {snapshot["floor"]} session-days with a received schema 3 or 4 start. '
                 'Earlier releases only reported activity totals, so their flight paths cannot be reconstructed.</p>'
                 '<a href="#fleet">View monthly fleet activity →</a></div>')
     choices, sections = [], []
@@ -2486,6 +2602,7 @@ function bindPeriod(id,store,selectId=id){
  pick()}
 bindPeriod('report','openrc-telem-report');
 bindPeriod('month');
+bindPeriod('hardware',null,'hardware-period');
 bindPeriod('pilot',null,'pilot-week');
 bindPeriod('audience',null,'audience-week');
 // Expand the offline ISO labels with the browser's local names when available.
@@ -2513,7 +2630,8 @@ const STALE=Number(document.body.dataset.stale);tick();setInterval(tick,30000);
 """
 
 
-TABS = [("overview", "Overview"), ("players", "Players"), ("fleet", "Fleet"), ("pilot", "Pilot experience"),
+TABS = [("overview", "Overview"), ("players", "Players"), ("fleet", "Fleet"), ("hardware", "Hardware"),
+        ("pilot", "Pilot experience"),
         ("audience", "Countries & languages"), ("releases", "Releases"),
         ("downloads", "Downloads"), ("github", "GitHub"),
         ("website", "Website"), ("receiver", "Receiver")]
@@ -2526,7 +2644,7 @@ def render(snapshot):
     floor = snapshot.get("floor")
     if type(floor) is not int or floor < MIN_FLOOR:
         raise ValueError(f"fetch a new snapshot with --floor >= {MIN_FLOOR}")
-    for report in snapshot["insights"] + snapshot.get("fleet_months", []):
+    for report in snapshot["insights"] + snapshot.get("fleet_months", []) + snapshot.get("hardware_months", []):
         if "error" in report and not report.get("tables"):
             continue
         tables = report_tables(report) if "week" in report else report["tables"]
@@ -2581,6 +2699,7 @@ def render(snapshot):
         "overview": overview_section(snapshot, rows, alert_items),
         "players": players_section(snapshot, insight_html, rows),
         "fleet": fleet_section(snapshot),
+        "hardware": hardware_section(snapshot),
         "pilot": pilot_section(snapshot),
         "audience": audience_section(snapshot),
         "releases": releases_section(snapshot),

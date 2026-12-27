@@ -90,6 +90,7 @@ public:
         out["confirmed_hold_tick"] = update.confirmed_hold_tick;
         out["now_usec"] = update.now_usec;
         out["poll_usec"] = update.poll_usec;
+        out["first_resume_enqueued_usec"] = update.first_resume_enqueued_usec;
         out["spread_usec"] = update.spread_usec;
         out["utc"] = update.utc;
         out["probe_radius_usec"] = update.probe_radius_usec;

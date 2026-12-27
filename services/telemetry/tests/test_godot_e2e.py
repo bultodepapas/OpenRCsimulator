@@ -19,6 +19,8 @@ import time
 import unittest
 import urllib.request
 
+from openrc_telemetry.audience import HARDWARE, WORKLOAD
+
 SERVICE_DIR = Path(__file__).resolve().parents[1]
 REPO_ROOT = SERVICE_DIR.parents[1]
 GODOT = os.environ.get("OPENRC_GODOT", "")
@@ -82,20 +84,25 @@ class GodotClientEndToEnd(unittest.TestCase):
                     db.close()
         self.assertEqual(len(bodies), sent)
         names = set()
+        hardware = []
         audience = []
         milestones = []
         for body in bodies:
             payload = json.loads(body)
             self.assertEqual(payload["build"], {"release_id": "v0.0.0", "channel": "preview", "engine_minor": "4.8"})
-            self.assertEqual((payload["schema_version"], payload["notice_version"]), (3, "2026-12-27"))
+            self.assertEqual((payload["schema_version"], payload["notice_version"]), (4, "2026-12-27-hw"))
+            self.assertEqual(set(payload["context"]["workload"]), set(WORKLOAD))
+            self.assertEqual(payload["context"]["workload"]["window_size"], "1920x1080")
+            hardware.extend(event["hardware"] for event in payload["events"] if event["name"] == "session_started")
             names.update(event["name"] for event in payload["events"])
             audience.extend(event["audience"] for event in payload["events"] if "audience" in event)
             milestones.extend((event["seq"], event["milestone"]) for event in payload["events"]
                               if event["name"] == "pilot_progress")
             self.assertNotIn("private-", body.decode("utf-8"))
             text = body.decode("utf-8").lower()
-            for forbidden in ("user", "path", "\\\\", "c:/", "home/", "godot", "geforce", "radeon", "intel(r)"):
+            for forbidden in ("user", "path", "\\\\", "c:/", "home/", "godot", "geforce", "radeon ", "intel(r)"):
                 self.assertNotIn(forbidden, text)
+        self.assertEqual([set(fields) for fields in hardware], [set(HARDWARE)])
         self.assertEqual(audience, [{"ui_language": "en", "system_language": "pt"}])
         self.assertEqual([step for _, step in sorted(milestones)],
                          ["ready", "chosen", "takeoff_lt60", "airborne_30", "airborne_120", "landed", "again"])

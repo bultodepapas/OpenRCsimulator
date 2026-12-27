@@ -62,6 +62,7 @@ func _initialize() -> void:
 	_failed_revocation_restart()
 	_event_contexts()
 	_context_boundaries()
+	_dynamic_scale()
 	_activities()
 	_pilot_funnel()
 	_pilot_boundaries()
@@ -196,7 +197,9 @@ func _lifecycle() -> void:
 	_check("the sealed batch carries the classified context only", batch.context.gpu_family == "nvidia_rtx"
 		and batch.context.cpu_family == "amd_ryzen" and batch.context.resolution_class == "1080p"
 		and batch.context.fps_cap_bucket == "unlimited" and batch.context.input_class == "keyboard"
-		and not JSON.stringify(batch).contains("3060") and not JSON.stringify(batch).contains("5600"), str(batch.context))
+		and batch.context.workload.gpu_model == "rtx_3060" and batch.context.workload.gpu_generation == "rtx_30"
+		and batch.events[0].hardware.cpu_series == "ryzen_4000_5000"
+		and not JSON.stringify(batch).contains("GeForce") and not JSON.stringify(batch).contains("5600"), str(batch.context))
 	_check("the sealed batch satisfies the contract", Contract.check_batch(_ints(batch)) == "", Contract.check_batch(_ints(batch)))
 	_check("it was sent to the configured endpoint", s.sender.sent.size() == 1
 		and s.sender.sent[0].endpoint == "http://127.0.0.1:9/v1/batches" and s.sender.sent[0].body == s.queue.items[0].body)
@@ -292,12 +295,27 @@ func _event_contexts() -> void:
 	s.free()
 
 
+func _dynamic_scale() -> void:
+	var s := _enabled_service()
+	_ctx.merge({"viewport_size": Vector2i(2560, 1440), "scale_3d": 1.0, "dynamic_scale": true})
+	_run(s, 23.0)
+	_ctx.scale_3d = 0.75
+	_run(s, 18.0)
+	var windows := _events(s, "performance_window")
+	_check("dynamic scaling keeps a complete steady window", windows.size() == 2 and windows[1].window_complete
+		and s._pending_context.workload.render_class == "mixed" and s._pending_context.workload.render_scale == "mixed")
+	_run(s, 31.0)
+	_check("next steady window starts fresh", s._pending_context.workload.render_class == "1080p"
+		and s._pending_context.workload.render_scale == "68_75")
+	s.queue_free()
+
+
 func _context_boundaries() -> void:
 	for change: Dictionary in [
 		{"window_size": Vector2i(3840, 2160)}, {"window_size": Vector2i(1919, 1080)},
 		{"vsync": DisplayServer.VSYNC_DISABLED}, {"max_fps": 60},
 		{"input_class": "gamepad"}, {"graphics_revision": 1}, {"activity_revision": 1},
-		{"activity_id": 2},
+		{"activity_id": 2}, {"screen": 1}, {"scale_3d": 0.75}, {"window_mode": Window.MODE_FULLSCREEN},
 	]:
 		var s := _enabled_service()
 		_ctx.merge({"mode": "flight", "activity": true, "vehicle": "f4u-corsair-250", "activity_id": 1,

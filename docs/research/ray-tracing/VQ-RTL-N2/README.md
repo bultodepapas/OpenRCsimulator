@@ -1,6 +1,6 @@
 # VQ-RTL-N2 · Clustered night lights
 
-13 December 2026 · [Plan](../../../plans/ray-traced-realism.md) · [Fixture](../../../../research/performance/raytracing/realism/README.md#clustered-night-lights) · [Windows measurements](overlap.json)
+13 December 2026 · [Plan](../../../plans/optional-ray-tracing.md#64-later-tiers) · [Fixture](../../../../research/performance/raytracing/realism/README.md#clustered-night-lights) · [Windows measurements](overlap.json)
 
 The RTX 3090 ran the experimental Vulkan editor at 1920×1080, 4× MSAA. Profiling the central 192² window first found all 16 overlapping lights and none of the 16 spread lights. One protected green light stayed in the cluster. The full run passed 24 checks across 46 readbacks, including co-located emitters, a dim blue lamp and an independently verified blocked bright lamp.
 

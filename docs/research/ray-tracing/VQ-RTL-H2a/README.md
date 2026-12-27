@@ -14,7 +14,7 @@ The H2a compute pass copies the position and index streams already used by the r
 
 The independent fixture also sends secondary rays toward and away from the hit. A nearby parallel blocker is translated by 4 mm in world Z. The expected distance along the face normal includes the projection of that translation and subtracts the applied offset. The controls include nonuniform scale, mirror winding, a narrow strut and a target around 512 m from the origin. The offset is a candidate tested at these coordinates. Large triangles, other transforms, moving flight and production hit shading still need qualification.
 
-[Fixture sources and reproduction](../../../../research/performance/raytracing/realism/README.md#transactional-publication-and-geometric-normals-h1-h2a) · [Plan and next gate](../../../plans/ray-traced-realism.md)
+[Fixture sources and reproduction](../../../../research/performance/raytracing/realism/README.md#transactional-publication-and-geometric-normals-h1-h2a) · [Plan and next gate](../../../plans/optional-ray-tracing.md#64-later-tiers)
 
 ## Uranio results on 13 December 2026
 

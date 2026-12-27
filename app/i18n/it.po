@@ -14261,8 +14261,8 @@ msgstr "Consigliamo di condividere la telemetria tecnica per questa sessione."
 msgid "If you enable telemetry, we send the simulator language and a broad system language category to help prioritize translations. At session start, the receiver may estimate your country from your IP address using a local database. It does not save your IP, contact a location service or collect your city or precise location."
 msgstr "Se attivi la telemetria, inviamo la lingua del simulatore e una categoria generale della lingua di sistema per stabilire le priorità delle traduzioni. A inizio sessione il servizio ricevente può stimare il tuo paese dall’indirizzo IP usando una banca dati locale. Non salva il tuo indirizzo IP, non consulta servizi di localizzazione e non raccoglie la tua città o la tua posizione precisa."
 
-msgid "If you choose Enable, we will send performance summaries such as FPS and frame-time ranges, broad CPU/GPU and memory categories, operating system, graphics renderer and API, resolution range, VSync/frame-rate cap, whether graphics settings are customized, and the built-in aircraft and activities you use. We also send the broad input method, activity duration and outcome, whether the flight physics ran on the fast native engine or the slower fallback, supported takeoff/landing and model-aircraft crash counts, and fixed categories of software errors. Model-aircraft crash counts are not application crash dumps. We use these reports to find slow configurations and improve the simulator."
-msgstr "Se scegli Attiva, invieremo riepiloghi delle prestazioni come FPS e intervalli dei tempi di frame, categorie generali di CPU/GPU e memoria, sistema operativo, renderer e API grafica, fascia di risoluzione, VSync/limite di frame rate, se le impostazioni grafiche sono personalizzate e gli aerei e le attività inclusi che usi. Inviamo anche il tipo generale di comando, la durata e l'esito dell'attività, se la fisica di volo ha usato il motore nativo veloce o il ripiego più lento, i conteggi supportati di decolli, atterraggi e incidenti del modello e categorie fisse di errori del software. I conteggi degli incidenti del modello non sono dump di arresti anomali dell'applicazione. Usiamo questi report per trovare configurazioni lente e migliorare il simulatore."
+msgid "If you choose Enable, we will send performance summaries such as FPS and frame-time ranges, computer type, CPU series, core and thread ranges, GPU type, series and selected model names, RAM and video memory ranges or memory type, OS family, version group and architecture, graphics renderer and API, common window sizes, window mode, display and 3D resolution ranges, refresh rate range, scaling, detail, shadows and anti-aliasing, VSync/frame-rate cap, whether graphics settings are customized, and the built-in aircraft and activities you use. We also send the broad input method, activity duration and outcome, whether the flight physics ran on the fast native engine or the slower fallback, supported takeoff/landing and model-aircraft crash counts, and fixed categories of software errors. Model-aircraft crash counts are not application crash dumps. We use these reports to find slow configurations and improve the simulator."
+msgstr "Se scegli Attiva, invieremo riepiloghi delle prestazioni come FPS e intervalli dei tempi di frame, tipo di computer, serie CPU, intervalli di core e thread, tipo, serie e alcuni modelli di GPU, intervalli di RAM e memoria video o tipo di memoria, gruppo di versione e architettura del sistema, dimensioni comuni e modalità della finestra, fasce di risoluzione 3D e frequenza di aggiornamento, ridimensionamento, dettagli, ombre e antialiasing, sistema operativo, renderer e API grafica, fascia di risoluzione, VSync/limite di frame rate, se le impostazioni grafiche sono personalizzate e gli aerei e le attività inclusi che usi. Inviamo anche il tipo generale di comando, la durata e l'esito dell'attività, se la fisica di volo ha usato il motore nativo veloce o il ripiego più lento, i conteggi supportati di decolli, atterraggi e incidenti del modello e categorie fisse di errori del software. I conteggi degli incidenti del modello non sono dump di arresti anomali dell'applicazione. Usiamo questi report per trovare configurazioni lente e migliorare il simulatore."
 
 msgid "For your first runway start with a built-in fixed-wing aircraft, we report when the model is ready and whether you chose it on Home. We report the elapsed time from enabling telemetry to takeoff in broad ranges. We report whether that flight reaches 30 seconds and 2 minutes in the air, whether you land (including a touch-and-go) and whether you take off again with the same model. For the first model crash, we report the phase (on the ground, early in flight or later) and whether you reset or return Home."
 msgstr "La prima volta che inizi in pista con un aereo ad ala fissa incluso nel simulatore, segnaliamo quando è pronto e se lo hai scelto dalla Home. Raggruppiamo per fasce il tempo trascorso tra l’attivazione della telemetria e il decollo. Segnaliamo se in quel volo raggiungi 30 secondi e 2 minuti in aria, se atterri (anche con una toccata e riattaccata) e se decolli di nuovo con lo stesso modello. Per il primo incidente del modello indichiamo la fase (a terra, a inizio volo o più tardi) e se ripristini il volo o torni a Home."
@@ -14297,8 +14297,8 @@ msgstr "Dati in attesa di invio"
 msgid "Nothing is waiting to be sent. Batches are sealed about once a minute while telemetry is on."
 msgstr "Non c'è nulla in attesa di invio. Con la telemetria attiva, i lotti vengono chiusi circa una volta al minuto."
 
-msgid "Performance summaries, broad hardware categories and the built-in aircraft you fly, sent only while this is on. Separate from update checks."
-msgstr "Riepiloghi delle prestazioni, categorie hardware generali e gli aerei inclusi che piloti, inviati solo mentre questa opzione è attiva. Separata dalla ricerca degli aggiornamenti."
+msgid "Performance summaries, hardware details including selected GPU models and graphics settings and the built-in aircraft you fly, sent only while this is on. Separate from update checks."
+msgstr "Riepiloghi delle prestazioni, dati hardware inclusi alcuni modelli di GPU e impostazioni grafiche e gli aerei inclusi che piloti, inviati solo mentre questa opzione è attiva. Separata dalla ricerca degli aggiornamenti."
 
 msgid "Share technical telemetry"
 msgstr "Condividi la telemetria tecnica"
@@ -15716,6 +15716,30 @@ msgstr "2 bombe"
 msgid "4 rockets"
 msgstr "4 razzi"
 
+msgid "Tactical"
+msgstr "Tattica"
+
+msgid "Classic racing"
+msgstr "Corse classiche"
+
+msgid "Cinema sunset"
+msgstr "Tramonto da film"
+
+msgid "Black cat"
+msgstr "Gatto nero"
+
+msgid "Radioactive"
+msgstr "Radioattiva"
+
+msgid "Supernova"
+msgstr "Supernova"
+
+msgid "Previous paint"
+msgstr "Vernice precedente"
+
+msgid "Next paint"
+msgstr "Vernice successiva"
+
 msgid "Drop toy bomb"
 msgstr "Sgancia bomba giocattolo"
 
@@ -15874,3 +15898,27 @@ msgstr "Nucleo %s  ·  Restano %d s"
 
 msgid "Filtered climb %s   ·   Heading %03d°   ·   Bank %d°\nAid   ·   %s   ·   Home %s"
 msgstr "Salita filtrata %s   ·   Prua %03d°   ·   Inclinazione %d°\nAiuto   ·   %s   ·   Partenza %s"
+
+msgid "Multiplayer (Experimental)"
+msgstr "Multigiocatore (sperimentale)"
+
+msgid "EXPERIMENTAL MULTIPLAYER   /   UP TO FOUR PILOTS"
+msgstr "MULTIGIOCATORE SPERIMENTALE   /   FINO A QUATTRO PILOTI"
+
+msgid "Join the Club field with the stock Ugly Stik"
+msgstr "Entra nel campo del club con l’Ugly Stik di serie"
+
+msgid "Select an airplane to join the Club field"
+msgstr "Seleziona un aereo per entrare nel campo del club"
+
+msgid "The optional Club client is unavailable."
+msgstr "Il client opzionale del club non è disponibile."
+
+msgid "Choose your own invitation folder from a trusted host."
+msgstr "Scegli la tua cartella di invito ricevuta da un host fidato."
+
+msgid "Join field"
+msgstr "Entra nel campo"
+
+msgid "The host sees your network address. Joining shares your airplane’s position, orientation and motion with the host and other pilots under a pilot number."
+msgstr "L’host vede il tuo indirizzo di rete. Quando entri, condividi posizione, orientamento e movimento del tuo aereo con l’host e gli altri piloti tramite un numero di pilota."

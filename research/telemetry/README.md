@@ -11,6 +11,7 @@
 | File | Purpose |
 | --- | --- |
 | [generate_contracts.py](generate_contracts.py) | Authoritative source for closed JSON Schemas and the OpenAPI proposal |
+| [hardware.py](hardware.py) | Closed schema 4 hardware and graphics categories. The generator also emits the [Godot constants](../../app/telemetry/telemetry_categories.gd) and the [receiver catalogue](../../services/telemetry/openrc_telemetry/audience.py). |
 | [contracts/batch.schema.json](contracts/batch.schema.json) | Versioned hardware/performance/stock-activity/error wire shape |
 | [contracts/report.schema.json](contracts/report.schema.json) | One closed UTC day's fixed GPU aggregate, explicitly not a complete weekly report |
 | [contracts/openapi.json](contracts/openapi.json) | HTTPS batch API/status proposal; example.invalid is not a live endpoint |

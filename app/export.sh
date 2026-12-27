@@ -209,14 +209,26 @@ python3 "$ROOT/research/native-kernel/package.py" prepare-windows --tool-root "$
 echo "== package size: imported scenes keep one copy of each embedded texture"
 run_checked export-scene-textures 180 --require-text "with repeated textures" -- "$GODOT" --headless --path "$HERE" --audio-driver Dummy \
   --script res://tests/check_scene_textures.gd > "$LOG" 2>&1 || { cat "$LOG"; echo "an imported scene stores repeated textures"; exit 1; }
+# The pack pins the descriptor and both native binaries for its own platform.
+echo "== prepare experimental Club clients"
+(
+  cd "$ROOT"
+  for platform in windows macos; do
+    python3 services/multiplayer/desktop_package.py verify "$ROOT/tmp/club-$platform/experimental-club" \
+      --platform "$platform" --commit "$OPENRC_BUILD_COMMIT"
+  done
+  python3 services/multiplayer/build_quiche.py "$NK3_EVIDENCE/club-quic"
+  OPENRC_GODOT="$GODOT" services/multiplayer/test_echo.sh --source "$NK3_EVIDENCE/club-quic" \
+    --release-linux "$NK3_EVIDENCE/club-linux"
+)
 for preset in Linux Windows macOS; do
   case "$preset" in
-    Linux) out="$DIST/linux/openrc-simulator.x86_64" ;;
-    Windows) out="$DIST/windows/OpenRC Simulator.exe" ;;
-    macOS) out="$DIST/macos/OpenRC Simulator.zip" ;;
+    Linux) club="$NK3_EVIDENCE/club-linux"; out="$DIST/linux/openrc-simulator.x86_64" ;;
+    Windows) club="$ROOT/tmp/club-windows/experimental-club"; out="$DIST/windows/OpenRC Simulator.exe" ;;
+    macOS) club="$ROOT/tmp/club-macos/experimental-club"; out="$DIST/macos/OpenRC Simulator.zip" ;;
   esac
   echo "== export $preset"
-  run_checked "export-$preset" 600 -- "$GODOT" --headless --path "$HERE" --audio-driver Dummy \
+  OPENRC_CLUB_DIRECTORY="$club" run_checked "export-$preset" 600 -- "$GODOT" --headless --path "$HERE" --audio-driver Dummy \
     --export-release "$preset" "$out" > "$LOG" 2>&1 || { cat "$LOG"; echo "export $preset failed"; exit 1; }
   [ -s "$out" ] || { echo "export $preset produced no file"; exit 1; }
   if [[ "$preset" == Linux ]]; then
@@ -484,16 +496,36 @@ except (ValueError, TypeError) as error:
     raise SystemExit(f"native package identity check failed: {error}")
 PYNATIVE
 
+echo "== MP-PUB-03: experimental four-pilot Club in the Linux download"
+(
+  cd "$ROOT"
+  unset OPENRC_MP_INVITATION OPENRC_CLUB_CLOCK OPENRC_CLUB_VPN_PEER OPENRC_RC_TRACK
+  export OPENRC_TELEMETRY_DISABLE=1
+  for mode in offline installed; do
+    installed=false
+    if [[ $mode == installed ]]; then
+      cp -R "$NK3_EVIDENCE/club-linux" "$DIST/linux/experimental-club"
+      installed=true
+    fi
+    XDG_DATA_HOME="$NK3_EVIDENCE/club-$mode" OPENRC_CLUB_PACKAGE_CHECK="$mode" \
+      run_checked "club-$mode" 300 --require-text "MP-PUB package installed=$installed home_return=true" \
+      -- "$LINUX_EXE" --headless --audio-driver Dummy > "$LOG" 2>&1 || { cat "$LOG"; exit 1; }
+  done
+)
 echo "== packages"
 python3 "$ROOT/tools/release/legal_notices.py" --root "$ROOT" --inputs "$DIST/.release-inputs.json" \
   --output "$DIST/linux/legal"
 cp -R "$DIST/linux/legal" "$DIST/windows/legal"
+cp -R "$ROOT/tmp/club-windows/experimental-club" "$DIST/windows/experimental-club"
 # Include exporter-managed GDExtension libraries beside the executable, preserving their relative paths.
 (cd "$DIST/linux" && zip -q -9 -r "$DIST/openrc-simulator-$VERSION-linux-x86_64.zip" .)
+python3 "$ROOT/services/multiplayer/check_release.py" "$DIST/openrc-simulator-$VERSION-linux-x86_64.zip" \
+  "$NK3_EVIDENCE/club-quic" "$DIST/linux/experimental-club"
 (cd "$DIST/windows" && zip -q -9 -r "$DIST/openrc-simulator-$VERSION-windows-x86_64.zip" .)
 python3 "$ROOT/tools/release/macos_reference_receipt.py" package-zip \
   "$DIST/macos/OpenRC Simulator.zip" --output "$DIST/openrc-simulator-$VERSION-macos-universal.zip" \
-  --inputs "$DIST/.release-inputs.json" --root "$ROOT" --legal-notices "$DIST/linux/legal"
+  --inputs "$DIST/.release-inputs.json" --root "$ROOT" --legal-notices "$DIST/linux/legal" \
+  --club-dir "$ROOT/tmp/club-macos/experimental-club"
 echo "== final macOS archive: universal and ad-hoc signed"
 python3 "$HERE/tests/check_macos_export.py" "$DIST/openrc-simulator-$VERSION-macos-universal.zip"
 PACKAGES=("openrc-simulator-$VERSION-linux-x86_64.zip"

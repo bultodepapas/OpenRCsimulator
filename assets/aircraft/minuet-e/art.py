@@ -266,3 +266,18 @@ def fascia():
 
 
 fascia()
+
+
+def timber():
+    # Long grain follows the ribs. Use a different part of the same board per bay.
+    y, x = np.mgrid[:512, :2048]
+    grain = y + 3 * np.sin(x * 0.01 + y * 0.04) + 4 * np.sin(x * 0.006 - y * 0.1)
+    tone = (
+        7 * np.sin(grain * 0.65) + 4 * np.sin(grain * 2.71) + 9 * np.sin(grain * 0.14)
+    )
+    tone += np.random.default_rng(42).normal(0, 3.2, tone.shape)
+    rgb = np.clip(tone[:, :, None] + [226, 168, 101], 0, 255)
+    Image.fromarray(rgb.astype("uint8")).save(args.out / "Spruce.jpg", quality=94)
+
+
+timber()

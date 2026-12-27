@@ -1,6 +1,6 @@
 # VQ-RTL-E2b · Flag handoff
 
-[Plan](../../../plans/ray-traced-realism.md#2a-preserve-behaviour-during-the-port) · [Windows results](flag.json)
+[Plan](../../../plans/optional-ray-tracing.md#63-engine-lane-and-integrated-shadows) · [Windows results](flag.json)
 
 `--rt_flag=native` requests the [native flag predictor](../../../../research/performance/raytracing/realism/e2-cloth.patch) for Full whole-field captures. The main thread still owns the nodes. It submits one set of transforms after validating all eight outputs. A missing method, malformed batch or nonfinite transform selects the script calculation on the same grid. The observer switch takes precedence. A frozen grid issues no second batch. Keep the windsock and normal flights on their existing paths.
 

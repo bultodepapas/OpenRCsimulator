@@ -8,6 +8,7 @@ on:
     branches-ignore: [main]
     tags-ignore: ['v*']
     paths:
+      - 'app/telemetry/telemetry_categories.gd'
       - 'research/telemetry/**'
       - 'services/telemetry/**'
       - 'tools/telemetry/**'
@@ -36,6 +37,7 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
           sparse-checkout: |
+            app/telemetry
             research/telemetry
             services/telemetry
             tools/telemetry

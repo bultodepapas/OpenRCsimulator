@@ -1,6 +1,6 @@
 # VQ-RTL-M1/A3 · Stik covering and tone curves
 
-[Plan](../../../plans/ray-traced-realism.md) · [Capture script](../../../../app/tests/capture_rt_film.gd) · [Windows results](film.json)
+[Plan](../../../plans/optional-ray-tracing.md#64-later-tiers) · [Capture script](../../../../app/tests/capture_rt_film.gd) · [Windows results](film.json)
 
 After import, run the official 4.8-beta2 editor with `--path app --resolution 1920x1080 --rendering-method forward_plus --rendering-driver vulkan --script res://tests/capture_rt_film.gd -- --out=<fresh>/film.json`. The RTX 3090 produced 54 settled frames with 4× MSAA. The day captures lock exposure at 0.6. The sky model otherwise gave 0.637 at 25° elevation. The test uses the clear analytic sky and a stationary aircraft without a field.
 

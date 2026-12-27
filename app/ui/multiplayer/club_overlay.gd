@@ -34,14 +34,17 @@ func _ready() -> void:
 	loading.configure(tr("Club field") + "   ·   Ugly Stik")
 	loading.set_stage("Preparing resources")
 	loading.cancel_requested.connect(func() -> void: cancel_requested.emit())
-	add_child(_bar)
+	var banner := CenterContainer.new()
+	banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(banner)
+	banner.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	banner.offset_top = 12
+	banner.offset_bottom = 12
+	banner.add_child(_bar)
 	_bar.hide()
 	_bar.theme = loading.surface.theme
 	_bar.theme_type_variation = "Card"
 	_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_bar.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	_bar.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_bar.offset_top = 12
 	var contents := VBoxContainer.new()
 	contents.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_bar.add_child(contents)

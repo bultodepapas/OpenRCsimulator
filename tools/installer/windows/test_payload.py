@@ -61,6 +61,8 @@ class PayloadTests(unittest.TestCase):
         self.assertTrue(any(r'DestDir: "{app}\incoming";' in line for line in lines))
         self.assertTrue(any(r'DestDir: "{app}\incoming\native\kernel";' in line for line in lines))
         self.assertTrue(any(r'DestDir: "{app}\incoming\legal";' in line for line in lines))
+        self.assertEqual(sum(r'DestDir: "{app}\incoming\experimental-club";' in line for line in lines), 8)
+        self.assertIn("experimental-club/codec.dll", digests)
         self.assertEqual(payload.verify(self.archive, self.tree), digests)
         with self.assertRaises(FileExistsError):
             payload.extract(self.archive, self.tree)

@@ -17,6 +17,7 @@ const SkinQuality := preload("res://render/skin_quality.gd")
 const LEVELS: Array[String] = ["low", "medium", "high", "extreme"]
 const DEFAULT := "high"
 const AUTO := "auto"
+const APPLIED_LEVEL := &"openrc_scene_detail"
 # scenery_quality: Scenery tier filter. field_tree_half_angle_deg: 3D field trees within this angle
 # of the runway as seen from the pilot (0 = cards only; 180 = the whole near ring).
 # mesh_lod_threshold_px: Godot's per-viewport LOD error; 1 px is its perceptually lossless default.
@@ -176,4 +177,7 @@ static func sky_cirrus(detail_level: String = "") -> bool:
 ## Applies the saved choice: the viewport's LOD threshold at once, the scene parts at the next build.
 static func apply(viewport: Viewport, saved_level: String) -> void:
 	set_preference(saved_level)
-	viewport.mesh_lod_threshold = float(profile().mesh_lod_threshold_px)
+	var resolved := level()
+	viewport.mesh_lod_threshold = float(PROFILES[resolved].mesh_lod_threshold_px)
+	# High and Extreme share the same threshold. Keep the applied preset for read-only observers.
+	viewport.set_meta(APPLIED_LEVEL, resolved)

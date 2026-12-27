@@ -4,7 +4,7 @@
 
 **Opt-in telemetry is implemented and collecting. Stable-release qualification is open.** The receiver and dashboard repairs from the [December field audit](../research/telemetry/field-audit-2026-12-12.md) are deployed. What remains is evidence: elapsed deletion, exact desktop packages, observer cost, a volunteer week and four useful private weeks.
 
-This plan owns the status, dependencies and closure criteria of **TELEM-00…28**. The [roadmap](../../ROADMAP.md) owns priority between projects.
+This plan owns the status, dependencies and closure criteria of **TELEM-00…29**. The [roadmap](../../ROADMAP.md) owns priority between projects.
 
 The purpose is to use consenting observations to investigate slow configurations, frame cadence, stock-vehicle use and release changes. The game stays fully usable with telemetry off or the receiver unavailable.
 
@@ -15,6 +15,7 @@ The purpose is to use consenting observations to investigate slow configurations
 | Task | Home |
 | --- | --- |
 | Find status, dependencies or a TELEM ID | This plan |
+| Inspect hardware reporting and qualification | [TELEM-29](#telem-29) |
 | Understand a decision and when to revisit it | [Telemetry decisions](../decisions/telemetry.md) |
 | Change client admission, lifecycle or transport | [Architecture](telemetry/architecture.md) |
 | Change the notice, choice or Settings controls | [Consent](telemetry/consent.md) |
@@ -47,7 +48,8 @@ The purpose is to use consenting observations to investigate slow configurations
 | TELEM-20/21/22 | Series admission, suspension, catalogue compatibility check, public compatibility response, outcome counters and [TELEM-22a activation evidence](https://github.com/bultodepapas/OpenRCsimulator/commit/a70d2a8f7c382451a47d6d327a2939a176954348). | A renewed deployment baseline and a receipt for each configured release. |
 | TELEM-23/24 | Dashboard, archive, scheduled build, second-host monitor and [TELEM-24c private-access evidence](https://github.com/bultodepapas/OpenRCsimulator/commit/85a2fa98dd2f3028d11de2d9cca0007f960a9b98). | Private field reporting, GA4 setup, longer schedule evidence and acknowledged alerts. |
 | TELEM-27 | [Pilot experience](#telem-27--pilot-experience) implemented in the client. Receiver and private dashboard deployed. | Human review of revised notices, package qualification and field coverage. |
-| TELEM-28 | [Countries and languages](telemetry/data-contract.md#countries-and-languages) share the unreleased schema 3 notice. The receiver has a local country database. | Review both notices and verify address resolution on consenting schema 3 starts. Measure unresolved estimates after rollout. |
+| TELEM-28 | [Countries and languages](telemetry/data-contract.md#countries-and-languages) use schema 3 or 4. The receiver has a local country database. | Review both notices and verify address resolution on consenting starts. Measure unresolved estimates after rollout. |
+| TELEM-29 | [Hardware](#telem-29) collector in source, schema 4 receiver and private dashboard deployed. | Desktop package and observer cost checks, notice review and pilot coverage. |
 | TELEM-25/26 | Proposals only. | See [conditional improvements](#conditional-coverage-improvements). |
 
 <a id="implementation-telem-0211"></a>
@@ -63,9 +65,11 @@ The purpose is to use consenting observations to investigate slow configurations
 
 ## Activation and release checklist
 
-On 27 December 2026, receiver `telem-913668386153eb9a`, the snapshot collector and private dashboard `telem-e3bc9175036880da` went live ahead of the schema 3 client. The installed schema SHA-256 was `f0b024dfd971f096505f057eb2612ac5577b2896b53d66dd0502bf15c9e43a6a`. All 34 retained client catalogues passed before activation. The installed receiver accepted 272 offline catalogue fixtures for the provisional `v0.7.3` check. Public compatibility checks passed for `v0.7.2` and `v0.7.3` without submitting batches. Repeat the check for the actual tag. The configured series remains `v0.7.*`.
+**27 December 2026 · TELEM-29.** Receiver `telem-693c9c90b8a4a989`, the host collector and private dashboard `telem-f4cc87f48338d752` are running ahead of the schema 4 client. The receiver retained its release allowlist including `v0.7.*`, the country database and the existing data directories. All 34 retained catalogues passed before and after activation. The installed receiver accepted 451 offline fixtures for provisional tag `v0.7.3`. Read-only public checks passed for `v0.7.2` and `v0.7.3`. Repeat the gate for the chosen tag.
 
-The receiver loaded the December 2026 [DB-IP Country Lite](https://db-ip.com/db/download/ip-to-country-lite) database behind the loopback proxy. The purge succeeded and the private HTTPS page matched the rebuilt dashboard at a floor of 22. Older reports cannot populate the new charts. Keep the previous receiver `telem-a5a08425a95acef9`, its configuration and dashboard `telem-6d2fe17556df9d92` for rollback. Recheck compatibility before rolling back once schema 3 clients ship.
+The [receiver check](../../services/telemetry/README.md#is-data-arriving-telem-20) compared file SHA-256 `527cad915145e3c5c855d7cd66e8bd4fd5d558ba806798c19752e399500a4b9a`. The [public release gate](../../tools/telemetry/release_gate.py) uses canonical JSON SHA-256 `6ee4ea796a468d7e4e5409f3f1e72c6e99e0887b0de78ffe9224ca80ca8f1ebd`. A first activation rolled back after comparing unlike hashes. Use the matching check for each format.
+
+The private HTTPS dashboard and health document matched the rebuilt files at a floor of 22. Receiver checks and scheduled purge passed. Website reporting remains partial pending GA4 dimensions. The daily GitHub archive backup and host export passed after isolating SQLite temporary files. Previous versions are receiver `telem-913668386153eb9a` and dashboard `telem-e3bc9175036880da`. Once schema 4 clients contribute, retain support for their batches and aggregate tables during any rollback.
 
 1. **Receiver compatibility.** Before switching receiver versions, run the retained-catalogue inventory. For each release, run `check-release <tag> --client-schema <file>` on the installed receiver. Configured release CI compares the public compatibility response with the client schema. [Receiver commands](../../services/telemetry/README.md#is-data-arriving-telem-20)
 2. **Packages.** Only an official annotated version-tag push may package `OPENRC_TELEMETRY_ENDPOINT`, `OPENRC_TELEMETRY_OPERATOR` and `OPENRC_TELEMETRY_CONTACT`. CI verifies the build identity and configuration of each configured release. For other builds, including manual runs on tags, CI checks all three ZIPs with `python3 tools/telemetry/release_gate.py disabled <zip> …` and rejects any packed `telemetry_release.json`. Shipped binaries keep their endpoint.
@@ -198,6 +202,31 @@ Store sanitized receipts by TELEM step under [telemetry research](../research/te
 4. Check the projection, consent boundaries, rotations, slices, disorder, disclosure and desktop/mobile rendering with synthetic observations. Roll out the compatible receiver before enabling a new client. Verify the revised notices and exact packages before shipping.
 
 Follow-up measurements need separate evidence. Use controlled replay to qualify impact, stall and control-state measurements before assigning crash causes. Evaluate load time, camera, scenario and graphics changes against the payload budget. Cross-launch loyalty would require a separate choice and design for local history. This observer stores no cross-launch activity.
+
+<a id="telem-29"></a>
+
+## TELEM-29 · Hardware and performance reports
+
+**Receiver and dashboard live. Client pending release and desktop qualification.** The [data contract](telemetry/data-contract.md#hardware-detail-in-schema-4) owns field definitions, provenance and limits. The [private Hardware tab](../../tools/telemetry/README.md#tabs) compares previously retained observations and new reports. Use the results to choose test PCs and investigate sustained flight below 60 FPS at 1080p or higher.
+
+| Step | Implemented | Remaining evidence |
+| --- | --- | --- |
+| 29A | Monthly mix across compatible releases, per-release flight performance and weekly fallback for older snapshots. | Record contributing days, unknowns and withheld groups when comparing weeks with months. Historical observations cannot supply discarded models. |
+| 29B | Post-grant hardware classification and display, rendering and settings bands. | TELEM-18-R1 desktop comparisons on Windows, Linux and macOS, including dual GPUs, integrated graphics, VRAM variants, Retina, external monitors and dynamic scaling. Add platform adapters or driver branches only after validating active-device attribution. |
+| 29C | Closed schema 4, revised notice, generated catalogues, receiver compatibility and private aggregates. | Follow the [activation checklist](#activation-and-release-checklist). Review English and Spanish consent, preview, network, retention and package receipts. Measure payload and observer cost. Keep the receiver compatible with shipped clients during rollback. |
+| 29D | Automatic 1080p flight by GPU generation or model and pacing, with exposure and frame interval histograms. | Review overlapping tables, lost starts and missing windows. After four complete pilot weeks compare useful groups, classification coverage and costs against 29A. Merge sparse groups, remove unused fields and reproduce suspected regressions with matched replays before tuning defaults. |
+
+### Desktop classifier checks on 27 December 2026
+
+Isolated checks using Godot 4.8.beta2.cafc17a19 ran in 1920×1080 windows with uploads disabled. All three reported a 1080p window and estimated 3D area. Screen area was measured separately.
+
+| System | Renderer | Observed categories |
+| --- | --- | --- |
+| Windows 11, GeForce RTX 3090 | Vulkan Mobile | Discrete RTX 30, RTX 3090, 2160p display class. Dedicated capacity unknown. |
+| macOS 27, MacBook Air M1 | Metal Mobile | Laptop, Apple M1, unified memory. The 2560×1600 Retina display falls in the 1440p area class. |
+| Linux, Xvfb and llvmpipe | OpenGL Compatibility | Software rendering, unknown model and refresh rate. The driver rejected VSync changes. |
+
+These checks cover classification only. Physical Linux GPUs, dedicated memory capacity, observer cost and final packages still need separate evidence.
 
 ## Sources and audit history
 

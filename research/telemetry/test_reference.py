@@ -5,6 +5,7 @@ import math
 from pathlib import Path
 import unittest
 
+from generate_contracts import HARDWARE, WORKLOAD
 from generate_examples import cohort, example, outputs
 from reference import (
     BATCH_VALIDATOR, REPORT_VALIDATOR, ClientModel, ContractError, FrameWindow,
@@ -14,6 +15,24 @@ from reference import (
 )
 
 ROOT = Path(__file__).resolve().parent
+
+
+NOTICES = {1: "2026-11-18", 2: "2026-11-20", 3: "2026-12-27", 4: "2026-12-27-hw"}
+
+
+def versioned_example(version):
+    batch = example()
+    batch.update(schema_version=version, notice_version=NOTICES[version])
+    if version < 4:
+        del batch["context"]["workload"]
+    return batch
+
+
+def start_event(seq, version=4):
+    event = {"name": "session_started", "seq": seq}
+    if version >= 4:
+        event["hardware"] = dict.fromkeys(HARDWARE, "unknown")
+    return event
 
 
 def daily_report(bodies, release_id):
@@ -138,7 +157,7 @@ class PayloadTests(unittest.TestCase):
         self.assertNotIn("PRIVATE-CANARY", str(raised.exception))
 
     def test_unknown_schema_notice_and_missing_fields(self):
-        for key, value in [("schema_version", 4), ("notice_version", "future")]:
+        for key, value in [("schema_version", 5), ("notice_version", "future")]:
             candidate = deepcopy(self.payload)
             candidate[key] = value
             with self.assertRaises(ContractError):
@@ -148,10 +167,9 @@ class PayloadTests(unittest.TestCase):
             validate_body(encode(self.payload))
 
     def test_schema_and_notice_versions_pair(self):
-        notices = {1: "2026-11-18", 2: "2026-11-20", 3: "2026-12-27"}
-        for version, expected in notices.items():
-            for notice in notices.values():
-                candidate = dict(self.payload, schema_version=version, notice_version=notice)
+        for version, expected in NOTICES.items():
+            for notice in NOTICES.values():
+                candidate = dict(versioned_example(version), notice_version=notice)
                 with self.subTest(version=version, notice=notice):
                     if notice == expected:
                         self.assertEqual(validate_body(encode(candidate)), candidate)
@@ -159,15 +177,49 @@ class PayloadTests(unittest.TestCase):
                         with self.assertRaises(ContractError):
                             validate_body(encode(candidate))
 
-    def test_start_audience_is_optional_closed_and_v3_only(self):
-        start = {"name": "session_started", "seq": 1}
+    def test_hardware_and_workload_require_v4_and_closed_enums(self):
+        for version in (1, 2, 3):
+            old = dict(versioned_example(version), events=[start_event(1, version)])
+            validate_body(encode(old))
+            with self.subTest(version=version, field="hardware"), self.assertRaises(ContractError):
+                validate_body(encode(dict(old, events=[start_event(1)])))
+            old["context"]["workload"] = self.payload["context"]["workload"]
+            with self.subTest(version=version, field="workload"), self.assertRaises(ContractError):
+                validate_body(encode(old))
+        batch = dict(self.payload, events=[start_event(1)])
+        validate_body(encode(batch))
+        for container, name in [(batch["events"][0], "hardware"), (batch["context"], "workload")]:
+            original = container.pop(name)
+            with self.subTest(missing=name), self.assertRaises(ContractError):
+                validate_body(encode(batch))
+            invalid = [None, {}, dict(original, serial="PRIVATE")]
+            for field in original:
+                invalid.append({k: v for k, v in original.items() if k != field})
+                invalid.append(dict(original, **{field: "PRIVATE"}))
+            for change in invalid:
+                container[name] = change
+                with self.subTest(name=name, change=change), self.assertRaisesRegex(ContractError, "^schema$"):
+                    validate_body(encode(batch))
+            container[name] = original
+
+    def test_full_batch_with_longest_hardware_categories_fits(self):
+        self.payload["context"]["workload"] = {k: max(v, key=len) for k, v in WORKLOAD.items()}
+        event = start_event(1)
+        event["hardware"] = {k: max(v, key=len) for k, v in HARDWARE.items()}
+        event["audience"] = {"ui_language": "unknown", "system_language": "unknown"}
+        self.payload["events"] = [event] + [dict(self.payload["events"][0], seq=n) for n in range(2, 17)]
+        body = encode(self.payload)
+        self.assertLessEqual(len(body), MAX_BODY)
+        validate_body(body)
+
+    def test_start_audience_is_optional_closed_from_v3(self):
         audience = {"ui_language": "es", "system_language": "en"}
-        detailed = dict(start, audience=audience)
-        for version, notice in [(1, "2026-11-18"), (2, "2026-11-20"), (3, "2026-12-27")]:
-            plain = dict(self.payload, schema_version=version, notice_version=notice, events=[start])
+        for version in NOTICES:
+            start = start_event(1, version)
+            plain = dict(versioned_example(version), events=[start])
             self.assertEqual(validate_body(encode(plain)), plain)
-            candidate = dict(plain, events=[detailed])
-            if version == 3:
+            candidate = dict(plain, events=[dict(start, audience=audience)])
+            if version >= 3:
                 self.assertEqual(validate_body(encode(candidate)), candidate)
             else:
                 with self.subTest(version=version), self.assertRaises(ContractError):
@@ -178,13 +230,13 @@ class PayloadTests(unittest.TestCase):
         invalid.extend({k: v for k, v in audience.items() if k != omitted} for omitted in audience)
         for value in invalid:
             with self.subTest(value=value), self.assertRaises(ContractError):
-                validate_body(encode(dict(self.payload, events=[dict(start, audience=value)])))
+                validate_body(encode(dict(self.payload, events=[dict(start_event(1), audience=value)])))
 
     def test_pilot_progress_requires_its_notice_and_closed_milestones(self):
         event = {"name": "pilot_progress", "seq": 1, "vehicle_id": "f4u-corsair-250", "milestone": "ready"}
-        for version, notice in [(1, "2026-11-18"), (2, "2026-11-20")]:
+        for version in (1, 2):
             with self.subTest(version=version), self.assertRaises(ContractError):
-                validate_body(encode(dict(self.payload, schema_version=version, notice_version=notice, events=[event])))
+                validate_body(encode(dict(versioned_example(version), events=[event])))
         for milestone in ("ready", "chosen", "takeoff_lt60", "takeoff_60_179", "takeoff_ge180", "airborne_30",
                           "airborne_120", "landed", "again", "crash_ground", "crash_lt30", "crash_later",
                           "reset_after_crash", "home_after_crash"):
@@ -213,7 +265,7 @@ class PayloadTests(unittest.TestCase):
         self.payload["events"] = [dict(activity)]
         with self.assertRaises(ContractError):
             validate_body(encode(self.payload))  # required since v2
-        v1 = dict(self.payload, schema_version=1, notice_version="2026-11-18")
+        v1 = versioned_example(1)
         v1["events"] = [dict(activity)]
         validate_body(encode(v1))
         v1["events"] = [dict(activity, physics_backend="native")]
@@ -227,7 +279,7 @@ class PayloadTests(unittest.TestCase):
 
     def test_sequences_must_increase_within_batch(self):
         self.payload["events"] = [
-            {"name": "session_started", "seq": 2},
+            start_event(2),
             {"name": "error_count", "seq": 1, "category": "simulation_fault", "count": 1},
         ]
         with self.assertRaisesRegex(ContractError, "^sequence_order$"):
@@ -313,7 +365,7 @@ class PayloadTests(unittest.TestCase):
 
     def test_start_and_bounded_error_event(self):
         self.payload["events"] = [
-            {"name": "session_started", "seq": 1},
+            start_event(1),
             {"name": "error_count", "seq": 2, "category": "simulation_fault", "count": 1},
         ]
         validate_body(encode(self.payload))

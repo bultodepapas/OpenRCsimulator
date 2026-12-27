@@ -198,7 +198,7 @@ This is an early alpha. Handling, takeoffs and landings, controller compatibilit
 
 The [current roadmap](ROADMAP.md) owns engineering priorities and acceptance gates. ArduPilot / Mission Planner SITL integration is a longer-term product proposal; it is not available in the current download.
 
-We also want to bring OpenRC Simulator to **Steam**. Steam could make updates and installation easier, help more pilots discover the project, grow the community and give the developer better usage analytics. Its services could also help with a future online multiplayer implementation; multiplayer is not available yet.
+We also want to bring OpenRC Simulator to **Steam**. Steam could make updates and installation easier, help more pilots discover the project, grow the community and give the developer better usage analytics. Steam could also support future public multiplayer. The next Linux, Windows and Apple Silicon downloads include [experimental multiplayer for up to four pilots](services/multiplayer/PLAY.md) for private invitations. This option is absent from v0.7.2.
 
 The first donation goal is Steam's [**US$100 app submission fee**](https://partner.steamgames.com/doc/gettingstarted/appfee). If donations exceed that goal, the remaining funds will pay for AI model tokens to help develop and improve the simulator. **[Donate via PayPal](https://www.paypal.com/paypalme/bultodepapas).** Every contribution helps; thank you for supporting the project.
 

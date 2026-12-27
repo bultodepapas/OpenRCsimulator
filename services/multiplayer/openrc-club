@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# Standalone Club launcher. Only run programs from the trusted build.
+set -euo pipefail
+umask 077
+here=$(cd -- "$(dirname -- "$0")" && pwd -P)
+unset OPENRC_CLUB_VPN_PEER OPENRC_MP_INVITATION OPENRC_CLUB_CLOCK OPENRC_RC_TRACK
+export OPENRC_TELEMETRY_DISABLE=1
+
+usage() {
+    echo "Use openrc-club join [INVITATION [VPN_RELAY]] or openrc-club host LOCAL_IP [VPN_GUEST ...] (up to three guests)" >&2
+    exit 2
+}
+
+case ${1:-join} in
+    join)
+        (( $# <= 3 )) || usage
+        if [[ $# -ge 2 ]]; then
+            [[ -d $2 && ! -L $2 ]] || { echo "Select an invitation folder." >&2; exit 1; }
+            invitation=$2
+            if [[ $invitation != /* ]]; then invitation="$PWD/$invitation"; fi
+            export OPENRC_MP_INVITATION="$invitation"
+        fi
+        if [[ $# == 3 ]]; then export OPENRC_CLUB_VPN_PEER="$3"; fi
+        if [[ ! -x $here/godot && -x $here/../openrc-simulator.x86_64 ]]; then
+            echo "Choose Multiplayer (Experimental) on Home."
+            exec "$here/../openrc-simulator.x86_64"
+        fi
+        exec "$here/godot" --resolution 1920x1080
+        ;;
+    host)
+        (( $# >= 2 && $# <= 5 )) || usage
+        [[ -x $here/club ]] || { echo "Host the room on Linux." >&2; exit 1; }
+        address=$2
+        shift 2
+        if (( $# )); then
+            [[ $address == 100.* ]] || usage
+            for guest in "$@"; do
+                [[ $guest == 100.* && $guest != *,* ]] || usage
+            done
+            IFS=,
+            export OPENRC_CLUB_VPN_PEER="$*"
+        fi
+        exec "$here/serve_lan.sh" "$address" "$here/club"
+        ;;
+    *) usage ;;
+esac

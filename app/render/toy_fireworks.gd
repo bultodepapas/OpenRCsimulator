@@ -76,12 +76,22 @@ static func _rack(parent: Node3D, models: Node, fit: Dictionary, choice: String,
 	Magnifier.tag(bar)
 
 
+## The artwork is part of the mesh. All detail levels share the same vertex
+## colours and material. Only load the selected pair, with no per-frame work.
+static func models_for(skin: String) -> PackedScene:
+	if skin != Choice.DEFAULT_SKIN and Choice.SKINS.has(skin):
+		return load("res://assets/toy_fireworks/%s.glb" % skin)
+	return Models
+
+
 ## Home supplies a single preview carrier. Only the Corsair uses folding panels.
-static func mount(id: String, choice: String, left: Node3D, right: Node3D) -> Array[MeshInstance3D]:
+static func mount(id: String, choice: String, left: Node3D, right: Node3D, skin := "") -> Array[MeshInstance3D]:
 	var toys: Array[MeshInstance3D] = []
 	if not Choice.valid(id, choice) or left == null or right == null:
 		return toys
 	var models := Models.instantiate()
+	var pair := models_for(skin)
+	var bodies := models if pair == Models else pair.instantiate()
 	var fit := Choice.fit(id)
 	var seats: Array = fit.get("seats", [])
 	if fit.has("rack"):
@@ -102,23 +112,25 @@ static func mount(id: String, choice: String, left: Node3D, right: Node3D) -> Ar
 			shoe.scale = Vector3.ONE * float(fit.scale)
 			var toy := MeshInstance3D.new()
 			toy.name = kind
-			toy.mesh = models.get_node(kind).mesh
+			toy.mesh = bodies.get_node(kind).mesh
 			shoe.add_child(toy)
 			(left if side < 0 else right).add_child(shoe)
 			Magnifier.tag(shoe)
 			toys.append(toy)
+	if bodies != models:
+		bodies.free()
 	models.free()
 	return toys
 
 
-func setup(id: String, choice: String, model: Node3D) -> bool:
+func setup(id: String, choice: String, model: Node3D, skin := "") -> bool:
 	# Rigid aircraft use the model frame, independent of the painted or batched skin.
 	# The Corsair's folding panels share that frame at rest and move with their mounts.
 	if id == "f4u-corsair-250":
 		_toys = mount(id, choice, model.find_child("wing_left_fixed", true, false),
-			model.find_child("wing_right_fixed", true, false))
+			model.find_child("wing_right_fixed", true, false), skin)
 	else:
-		_toys = mount(id, choice, model, model)
+		_toys = mount(id, choice, model, model, skin)
 	return not _toys.is_empty()
 
 

@@ -1,6 +1,6 @@
 # VQ-RTL-D7 · Maximum trial
 
-[Plan](../../../plans/ray-traced-realism.md) · [Windows captures](settings.json) · [Research launch](../../../../research/performance/raytracing/realism/README.md#maximum-trial)
+[Plan](../../../plans/optional-ray-tracing.md#64-later-tiers) · [Windows captures](settings.json) · [Research launch](../../../../research/performance/raytracing/realism/README.md#maximum-trial)
 
 The optional Maximum level keeps High's 16/4/1 ray counts. It adds combined lighting, including lit hits, the reflected field, filtered diffuse replacement, the solar disc, material response and traced water. No other optional array, temporal filter, vendor SDK or probe cache is enabled by this choice. The renderer and device still have to pass ordinary Full admission. Maximum does not change the separate Scene lights level.
 

@@ -1,6 +1,6 @@
 # VQ-RTL-L4 · Off-screen aircraft on the lake
 
-13 December 2026 · [Plan](../../../plans/ray-traced-realism.md) · [Reproduction](../../../../research/performance/raytracing/realism/README.md#lake-reflections)
+13 December 2026 · [Plan](../../../plans/optional-ray-tracing.md#64-later-tiers) · [Reproduction](../../../../research/performance/raytracing/realism/README.md#lake-reflections)
 
 The camera and Ugly Stik are both 4 m above the mean water level, 9 m apart. The camera faces the mirrored aircraft centre, 41.6° below horizontal with a 50° vertical field of view. Only the reflection is in frame. These are unscaled OpenRC PNG crops from (780, 420), 360×240 pixels.
 

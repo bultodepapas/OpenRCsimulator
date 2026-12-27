@@ -41,6 +41,8 @@ neither a new asset license nor an automatic clearance gate.
 
 ## Export and transfer contract
 
+The desktop downloads include [experimental Club for up to four pilots](../../services/multiplayer/README.md#experimental-desktop-packages). Local exporters need the [locked QUIC build tools](../../services/multiplayer/README.md#build-with-private-trust) in addition to the normal native packages. CI stages the Windows and Mac clients in the respective native jobs and checks the commit and hashes at export. Keep the optional directory with the executable, including the release notices under `experimental-club/quiche/` or in `quiche-notices.zip` on Windows. Check the final ABI inventory for the Club relay, codec and QUIC library. Confirm that the ZIP contains no pilot invitation, key, log or recording. Release notes should identify the experimental Home option and Linux hosting requirement and link the [player instructions](../../services/multiplayer/PLAY.md).
+
 Each successful Linux export produces exactly six transfer files at its output root.
 
 - The existing Linux x86_64, Windows x86_64 and macOS universal ZIP filenames.

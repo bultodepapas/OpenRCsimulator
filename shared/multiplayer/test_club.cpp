@@ -51,6 +51,52 @@ void jitter_traces() {
     expect(errors[(95*n-1)/100] <= 2000 && errors.back() <= 5000);
 }
 
+// Exercise the actual single-outstanding-probe schedule, including
+// acquisition, expiry and steady flight. Read once per second after 15 s.
+void scheduled_probes() {
+    std::array<int64_t, 128 * 75> errors{};
+    size_t n = 0;
+    unsigned probes = 0;
+    for (int path = 0; path < 128; ++path) {
+        std::mt19937 random(20261227 + path);
+        Clock clock;
+        uint32_t next = 0, read = 15000;
+        while (next < 90000) {
+            const auto sent = next;
+            const auto forward = 30u + uint32_t(random() % 41);
+            const auto received = sent + forward + 30u + uint32_t(random() % 41);
+            next = std::max(received, sent + clock.probe_interval_ms());
+            while (read < received && read < 90000) {
+                clock.advance(read);
+                errors[n++] = std::abs(clock.offset() - 3000000);
+                read += 1000;
+            }
+            clock.advance(received);
+            clock.observe(sent, sent + 3000 + forward, sent + 3000 + forward, received);
+            ++probes;
+        }
+    }
+    expect(n == errors.size());
+    std::sort(errors.begin(), errors.end());
+    const auto p95 = errors[(95*n-1)/100];
+    std::printf("Scheduled clock readings=%zu probes=%u p95_us=%lld max_us=%lld\n", n, probes,
+                static_cast<long long>(p95), static_cast<long long>(errors.back()));
+    expect(p95 <= 1000 && errors.back() <= 3000 && probes <= 128 * 340);
+}
+
+void probe_cadence() {
+    Clock nearby, remote, anchored;
+    for (uint32_t i = 1; i <= 96; ++i) {
+        const auto sent = 125 * i;
+        nearby.observe(sent, sent+2, sent+2, sent+4);
+        remote.observe(sent, sent+50, sent+50, sent+100);
+        anchored.observe(sent, sent+50, sent+50, sent+100, Clock::Reference{0, 0});
+        const auto sparse = i < 3 ? 25u : (i < 32 ? 125u : 1000u);
+        expect(nearby.probe_interval_ms() == sparse && anchored.probe_interval_ms() == sparse);
+        expect(remote.probe_interval_ms() == (i < 3 ? 25u : (i < 96 ? 125u : 333u)));
+    }
+}
+
 void clock_paths() {
     Clock clock;
     // Alternating asymmetric queues. No individual exchange has the right
@@ -61,7 +107,7 @@ void clock_paths() {
         clock.advance(t + 100);
         clock.observe(t, server, server, t + 100);
         expect(clock.ready() == (i >= 15));
-        expect(clock.probe_interval_ms() == (i < 2 ? 25u : (i < 31 ? 125u : 1000u)));
+        expect(clock.probe_interval_ms() == (i < 2 ? 25u : 125u));
     }
     expect(clock.offset() == 4000000 && clock.spread_usec() == 40000);
     // Eliminate the old samples. A fixed 30/50 ms path has an irreducible
@@ -181,7 +227,15 @@ void reference_paths() {
 }
 
 int main() {
+    AckProbes admission;
+    expect(!admission.due(9) && admission.due(10) && !admission.due(10));
+    expect(admission.due(23) && !admission.due(32) && admission.due(33));
+    expect(!admission.due(43));
+    admission = {};
+    expect(admission.due(10) && !admission.due(40));
     jitter_traces();
+    scheduled_probes();
+    probe_cadence();
     clock_paths();
     reference_paths();
     for (auto type : {hello, welcome, ping, pong, begin, member, end, installed, admitted, loading, utc_ping, utc_pong}) {

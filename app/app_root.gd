@@ -360,6 +360,7 @@ var _telemetry_renderer_noted := false
 var _telemetry_graphics_values: Dictionary = {}
 var _telemetry_graphics_profile := "unknown"
 var _telemetry_graphics_revision := 0
+var _telemetry_automatic := false
 var _telemetry_reset_source: WeakRef
 var _telemetry_reset_signal: StringName
 var _telemetry_activity_revision := 0
@@ -1344,6 +1345,12 @@ func _install_home(setup: Dictionary) -> void:
 	home.smoke.reload()
 	home.fireworks.scene_source = home.parachutes.scene_source
 	home.fireworks.saved_choice = func(id: String) -> String: return preferences.get("fireworks", {}).get(id, "")
+	home.fireworks.saved_skin = func(id: String) -> String: return preferences.get("firework_skins", {}).get(id, "")
+	home.fireworks.skin_changed.connect(func(id: String, skin: String) -> void:
+		var skins: Dictionary = preferences.get("firework_skins", {}).duplicate()
+		skins[id] = skin
+		preferences.firework_skins = skins
+		_save_home_selection())
 	home.fireworks.choice_changed.connect(func(id: String, choice: String) -> void:
 		var choices: Dictionary = preferences.get("fireworks", {}).duplicate()
 		if choice.is_empty():
@@ -1609,6 +1616,7 @@ func start_airship(skin_id: String = "") -> void:
 			candidate.start_index = 1 if departing_home.start_choice == "runway" else 0
 			if departing_home.selected_id() == VehicleRoster.AirshipCatalog.STOCK_ID:
 				candidate.firework_choice = departing_home.fireworks.launch_choice()
+				candidate.firework_skin = departing_home.fireworks.launch_skin()
 		candidate.field_path = field_path
 		candidate.lighting_config = preferences.get("lighting_config", TimeOfDay.defaults()).duplicate(true)
 		candidate.night_options = _night_options_from_preferences()
@@ -2396,6 +2404,7 @@ func start_flight(request: Dictionary = {}, imported_landscape := "", landing_di
 		if departing_home != null and not is_random and not lesson else {}
 	var chosen_fireworks: String = departing_home.fireworks.launch_choice() \
 		if departing_home != null and not is_random and not lesson else ""
+	var firework_skin: String = departing_home.fireworks.launch_skin() if not chosen_fireworks.is_empty() else ""
 	var chosen_smoke: Dictionary = departing_home.smoke.launch_choice() \
 		if departing_home != null and not is_random and not lesson else {}
 	var saved_fixed_start: String = departing_home.start_preference(false) if departing_home != null else "airborne"
@@ -2576,6 +2585,7 @@ func start_flight(request: Dictionary = {}, imported_landscape := "", landing_di
 		flight.toy_load = chosen_toys
 	if "firework_choice" in flight:
 		flight.firework_choice = chosen_fireworks
+		flight.firework_skin = firework_skin
 	if "smoke_choice" in flight:
 		flight.smoke_choice = chosen_smoke
 	if "livery" in flight: # F4U-16: the pilot's paint scheme for this aircraft; the direct route uses --livery=
@@ -4392,6 +4402,7 @@ func _on_telemetry_state_changed() -> void:
 		_telemetry_graphics_values.clear()
 		_telemetry_graphics_profile = "unknown"
 		_telemetry_graphics_revision = 0
+		_telemetry_automatic = false
 		_telemetry_activity_revision = 0
 		_bind_telemetry_reset(null, &"")
 		return
@@ -4436,6 +4447,8 @@ func _remember_telemetry_graphics(config: Dictionary, calibration_changed := fal
 	if calibration_changed or values != _telemetry_graphics_values or profile != _telemetry_graphics_profile:
 		_telemetry_graphics_values = values
 		_telemetry_graphics_profile = profile
+		_telemetry_automatic = profile == "current_default" and values.get("scene_detail") == SceneDetail.AUTO \
+			and RendererPreference.load_state().mode == "auto"
 		_telemetry_graphics_revision += 1
 
 
@@ -4572,6 +4585,11 @@ func _telemetry_context() -> Dictionary:
 	return {"mode": mode, "activity": activity != null, "vehicle": vehicle, "custom": custom, "eligible": eligible,
 		"simulated_seconds": simulated, "physics_backend": physics_backend,
 		"fixed_wing_accepted": fixed_wing, "window_size": window.size,
+		"window_mode": window.mode, "screen": window.current_screen, "viewport_size": Reconstruction.viewport_output_size(window),
+		"scaling_mode": window.scaling_3d_mode, "msaa": window.msaa_3d, "scene_detail": window.get_meta(SceneDetail.APPLIED_LEVEL, "unknown"),
+		"scale_3d": window.scaling_3d_scale, "dynamic_scale": int(_telemetry_graphics_values.get("dynamic_resolution_fps", 0)) > 0,
+		"shadows": _telemetry_graphics_values.get("shadow_quality", "unknown"),
+		"graphics_selection": "automatic" if _telemetry_automatic else "manual",
 		"runway_start": runway_start, "airborne_seconds": airborne_seconds,
 		"vsync": DisplayServer.window_get_vsync_mode(window.get_window_id()), "max_fps": Engine.max_fps,
 		"input_class": input_class, "graphics_profile": _telemetry_graphics_profile,

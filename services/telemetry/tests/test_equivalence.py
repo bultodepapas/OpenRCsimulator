@@ -62,7 +62,7 @@ def dict_mutations():
         cases[f"bad_context_{key}"] = mutate(base, "context", key, value="bogus")
         cases[f"drop_context_{key}"] = mutate(base, "context", key, delete=True)
     cases.update({
-        "schema_version_4": mutate(base, "schema_version", value=4),
+        "schema_version_5": mutate(base, "schema_version", value=5),
         "schema_version_str": mutate(base, "schema_version", value="1"),
         "notice_old": mutate(base, "notice_version", value="2026-01-01"),
         "session_upper": mutate(base, "session_id", value="A" * 32),
@@ -229,7 +229,7 @@ class EquivalenceTests(unittest.TestCase):
         self.assertEqual(outcomes["rich_v3"], ("ok", 202))
         self.assertEqual(outcomes["audience_v3"], ("ok", 202))
         for name in ("rich_v2_missing_backend", "rich_v2_bad_backend", "rich_v2_old_notice",
-                     "rich_v1_with_backend", "rich_v1_new_notice", "schema_version_4",
+                     "rich_v1_with_backend", "rich_v1_new_notice", "schema_version_5",
                      "rich_v3_missing_backend", "rich_v3_old_notice", "pilot_v1", "pilot_v2",
                      "pilot_unlisted", "pilot_missing", "pilot_extra", "pilot_unsupported",
                      "audience_v1", "audience_v2", "audience_extra", "audience_country",

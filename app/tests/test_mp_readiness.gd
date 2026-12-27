@@ -62,8 +62,28 @@ func _run() -> void:
 	_raw_switches()
 	_keyboard_fallback()
 	_unknown_device()
+	await _banner()
 	print("MP_READINESS %d checks, %d failed" % [_checks, _failures])
 	quit(1 if _failures else 0)
+
+
+func _banner() -> void:
+	var viewport := SubViewport.new()
+	viewport.size = Vector2i(1920, 1080)
+	root.add_child(viewport)
+	var overlay := ClubFlight.Overlay.new()
+	viewport.add_child(overlay)
+	overlay.finish_loading()
+	for online in [true, false]:
+		overlay.update_traffic(1, online, "Pilot 2 flying", false)
+		overlay.update_hint("Press P to fly" if online else "")
+		await process_frame
+		var bar := overlay._bar.get_global_rect()
+		var screen := viewport.get_visible_rect()
+		_check("traffic banner centered and visible", screen.encloses(bar)
+			and absf(bar.get_center().x - screen.get_center().x) <= 1.0)
+		viewport.size = Vector2i(1280, 720)
+	viewport.free()
 
 
 func _stage() -> Flight:

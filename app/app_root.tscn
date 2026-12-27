@@ -1,6 +1,10 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://app_root.gd" id="1"]
+[ext_resource type="Script" path="res://networking/club_package.gd" id="2"]
 
 [node name="AppRoot" type="Node"]
 script = ExtResource("1")
+
+[node name="ClubPackage" type="Node" parent="."]
+script = ExtResource("2")

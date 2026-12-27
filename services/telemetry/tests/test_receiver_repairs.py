@@ -105,6 +105,18 @@ class ReceiverRepairs(unittest.TestCase):
         self.assertFalse(ok)
         self.assertIn("session_started", message)
 
+    def test_missing_gpu_code_blocks_catalogue_check(self):
+        client_bytes = (SCHEMA_DIR / "batch.schema.json").read_bytes()
+        deployed = json.loads(client_bytes)
+        workload = deployed["properties"]["context"]["properties"]["workload"]["properties"]
+        workload["gpu_model"]["enum"].remove("rtx_3060")
+        (self.root / "batch.schema.json").write_text(json.dumps(deployed), encoding="utf-8")
+        (self.root / "report.schema.json").write_bytes((SCHEMA_DIR / "report.schema.json").read_bytes())
+        config = make_config(self.root, schema_dir=self.root)
+        ok, message = check_release_tag(config, RELEASE, FIXTURE, client_schema_bytes=client_bytes)
+        self.assertFalse(ok)
+        self.assertIn("receiver refused schema 4", message)
+
     def test_public_compatibility_reports_only_requested_tag_and_active_schema(self):
         config = make_config(self.root)
         schema = json.loads((SCHEMA_DIR / "batch.schema.json").read_bytes())

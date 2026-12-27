@@ -15,6 +15,7 @@ LoadCredential=ssh-key:/etc/openrc-stats-backup/id_ed25519
 LoadCredential=known-hosts:/etc/openrc-stats-backup/known_hosts
 ExecStart=/usr/bin/python3 /usr/local/lib/openrc-stats/openrc_stats_backup.py pull --host ${OPENRC_STATS_BACKUP_HOST}
 ProtectSystem=strict
+PrivateTmp=yes
 ProtectHome=yes
 NoNewPrivileges=yes
 TimeoutStartSec=90s

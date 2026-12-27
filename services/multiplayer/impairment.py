@@ -18,6 +18,8 @@ SEED = 20261227
 TICK_RATE = 240
 MAX_TURN = 12  # rad/s, provisional Club limit shared with club.hpp
 INTERRUPTIONS = {"burst": .2, "outage": 1.}
+DOWNLINK_CUTS = ("receipt-loss", "baseline-loss")
+ROLLS = ("roll", "request-loss", "admission-loss", *DOWNLINK_CUTS)
 
 
 def p95(values):
@@ -56,7 +58,7 @@ def bridge(port, mode):
     queue = []
     blackout = None
     blocked = [0, 0]
-    receipt_loss = mode == "receipt-loss"
+    targeted_loss = mode in DOWNLINK_CUTS or mode in ("request-loss", "admission-loss")
     serial = 0
     running = True
 
@@ -98,11 +100,17 @@ def bridge(port, mode):
                     blocked[int(down)] += 1
                     continue
             rng = randoms[link]
-            # Isolate the owner's return path. The relay flushes START before
-            # sending the acceptance. A transport ACK may go first, so
-            # drop the first 8 ms, ending before the 10 ms copy timer.
-            if receipt_loss:
-                if down and owner_blackout(link, start, Path("relay.log").read_text()):
+            # Cut one direction for 8 ms from the local proposal or relay
+            # acceptance. An ACK can be the first encrypted packet.
+            if targeted_loss:
+                if mode == "admission-loss" and link == 2 and admission_blackout(start, Path("relay.log").read_text()):
+                    dropped[link] += 1
+                    continue
+                if down and mode in DOWNLINK_CUTS and downlink_blackout(
+                        link, start, Path("relay.log").read_text(), mode):
+                    dropped[link] += 1
+                    continue
+                if mode == "request-loss" and not down and request_blackout(link, start):
                     dropped[link] += 1
                     continue
             elif rng.random() < .02:
@@ -110,7 +118,7 @@ def bridge(port, mode):
                 continue
             originals[link] += 1
             target = clients[path] if down else relay
-            times = (.050,) if receipt_loss else delivery_times(mode, link, originals[link], rng.uniform(.030, .070))
+            times = (.050,) if targeted_loss else delivery_times(mode, link, originals[link], rng.uniform(.030, .070))
             for copy, delay in enumerate(times):
                 if len(queue) >= 256:
                     raise RuntimeError("Impairment fixture saturated")
@@ -122,8 +130,12 @@ def bridge(port, mode):
         Path("outage-start").write_text(str(round(blackout * 1_000_000)))
         print(f"MP-PUB blocked pilot=2 duration_ms={round(INTERRUPTIONS[mode]*1000)} "
               f"up={blocked[0]} down={blocked[1]}")
-    if receipt_loss and not (dropped[1] and dropped[3]):
-        raise RuntimeError("Missing owner downlink loss")
+    if mode in DOWNLINK_CUTS and not (dropped[1] and dropped[3]):
+        raise RuntimeError("Missing resume downlink loss")
+    if mode == "request-loss" and not (dropped[0] and dropped[2]):
+        raise RuntimeError("Missing owner uplink loss")
+    if mode == "admission-loss" and not dropped[2]:
+        raise RuntimeError("Missing admission uplink loss")
     for i, times in enumerate(delays):
         if not times:
             raise RuntimeError("Missing traffic on a link")
@@ -136,8 +148,29 @@ def bridge(port, mode):
         path.close()
 
 
-def owner_blackout(link, now, log):
-    prefix = f"START {link // 2 + 1} accepted 1 "
+def admission_blackout(now, log):
+    # The second pilot receives its own held admission one 50 ms leg later.
+    prefix = "START 2 admitted 1 "
+    for line in log.splitlines():
+        if line.startswith(prefix) and line[len(prefix):].isdigit():
+            return 50000 <= round(now * 1_000_000) - int(line[len(prefix):]) < 58000
+    return False
+
+
+def request_blackout(link, now, directory=Path(".")):
+    marker = directory / f"pilot{link // 2 + 1}" / "resume-start"
+    if not marker.exists():
+        return False
+    stamp = marker.read_text()
+    return stamp.isdigit() and 0 <= round(now * 1_000_000) - int(stamp) < 8000
+
+
+def downlink_blackout(link, now, log, mode):
+    # The same acceptance goes to the owner and the other pilot. Only
+    # interrupt the selected recipient, even on simultaneous starts.
+    pilot = link // 2 + 1
+    subject = pilot if mode == "receipt-loss" else 3 - pilot
+    prefix = f"START {subject} accepted 1 "
     for line in log.splitlines():
         if line.startswith(prefix) and line[len(prefix):].isdigit():
             return 0 <= round(now * 1_000_000) - int(line[len(prefix):]) < 8000
@@ -623,10 +656,16 @@ def compare_unshifted(viewer, truth, ticks, radius):
             *timing_sensitivity(previous, truth, ticks, viewer["delay"], radius))
 
 
-def start_report(viewer, sender, subject, lines, receipt_loss=False):
+def start_report(viewer, sender, subject, lines, mode=None):
     """Compare both ends with the first resume transaction on the same host."""
     stages = {}
+    viewer_events = {}
     for line in lines:
+        if line.startswith((f"START {3-subject} admitted ", f"START {3-subject} ready ")):
+            _, _, stage, sequence, timestamp = line.split()
+            if sequence != "1" or stage in viewer_events:
+                raise RuntimeError("Unexpected viewer admission event")
+            viewer_events[stage] = int(timestamp)
         if not line.startswith(f"START {subject} "):
             continue
         _, _, stage, sequence, timestamp = line.split()
@@ -661,18 +700,50 @@ def start_report(viewer, sender, subject, lines, receipt_loss=False):
     report = dict(accepted_us=accepted-start, owner_poll_us=sender["confirmed_poll"]-start,
                   viewer_applied_us=applied-start, incoming=event(incoming), queued=event(queued),
                   received=f"{first}@{received-start}")
+    if viewer_events or mode == "admission-loss":
+        if (set(viewer_events) != {"admitted", "ready"}
+                or not 0 < viewer_events["admitted"] <= viewer_events["ready"] <= (queued[0][1] if queued else received)):
+            raise RuntimeError("Missing or late viewer admission receipt")
+        # A packet count alone might reflect an unrelated ACK. With two
+        # fixed 50 ms legs, the receipt cannot return before the cut ends
+        # plus the return leg.
+        if mode == "admission-loss" and subject == 1 and viewer_events["ready"] - viewer_events["admitted"] < 108000:
+            raise RuntimeError("Admission receipt preceded the end of the uplink cut")
+        report.update(viewer_admitted_us=viewer_events["admitted"]-start,
+                      viewer_ready_us=viewer_events["ready"]-start)
     if len(initial) >= 3:
         report["viewer_installed_us"] = installed-start
+    request = stages.get("request", [])
+    recovered = stages.get("recovered", [])
+    if request or recovered:
+        proposals = request + recovered
+        if len(proposals) != 1 or proposals[0][0] != 1 or not start <= proposals[0][1] <= accepted:
+            raise RuntimeError("Invalid resume request timing")
+        report.update(request_us=proposals[0][1]-start, recovered=bool(recovered))
+        if "enqueued" in sender:
+            if not start <= sender["enqueued"] <= proposals[0][1]:
+                raise RuntimeError("Invalid resume enqueue timing")
+            report["enqueued_us"] = sender["enqueued"] - start
+    matches = stages.get("matched", [])
+    if recovered or matches:
+        if (not recovered or len(matches) != 1 or matches[0][0] != 1
+                or matches[0][1] < accepted):
+            raise RuntimeError("Missing or invalid ordered resume match")
+        report["matched_us"] = matches[0][1] - start
     copies = stages.get("copy", [])
     if copies:
         if len(copies) != 1 or copies[0][0] != 1 or copies[0][1] < accepted:
             raise RuntimeError("Invalid resume copy")
         report["copy_queued_us"] = copies[0][1]-start
-    if receipt_loss:
+    if mode == "receipt-loss":
         if not (copies and incoming and copies[0][1] < incoming[0][1] < sender["confirmed_poll"]):
             raise RuntimeError("Missing movement ahead of ordered owner confirmation")
-        if received > start + viewer["delay"]:
-            raise RuntimeError("First movement missed the playback deadline")
+    if mode == "baseline-loss" and len(initial) < 3:
+        raise RuntimeError("Missing baseline installation time")
+    if mode == "request-loss" and not recovered:
+        raise RuntimeError("No early resume accepted from a copy")
+    if mode in ("request-loss", "receipt-loss") and received > start + viewer["delay"]:
+        raise RuntimeError("First movement missed the playback deadline")
     return report
 
 
@@ -751,7 +822,7 @@ def sensitivity_radius(viewer, sender, presentation_error, stamp_error):
     return display + capture
 
 
-def grade(viewer, sender, pilot, relay_origin, mode, blackout):
+def grade(viewer, sender, pilot, relay_origin, mode, blackout, *, worst=None, number=1):
     # Both clients and the dedicated relay run on the same monotonic clock.
     # Compare with the last accepted tick at actual presentation time minus
     # the configured delay. Never infer wall time from a tick or packet time.
@@ -833,9 +904,18 @@ def grade(viewer, sender, pilot, relay_origin, mode, blackout):
             print(f"MP-PUB reference viewer={pilot} common={common_phase(clock, clock_record(sender))} "
                   f"max_mapping_error_us={clock['max_mapping_error_us']}")
     distance, angle = timing_sensitivity(view, truth, ticks, viewer["delay"], radius)
+    if worst is not None:
+        # A maximum for each metric retains the viewer and flight that set
+        # it. Never average away a short landing or the first missed resume.
+        metrics = dict(age_ms=max(source.displayed_ms, source.latest_ms, p95(ages), p95(latest_ages)),
+                       missing_pct=100*max(source.miss_rate, misses/n), stale_pct=100*stale_time/elapsed,
+                       position_m=distance, attitude_deg=angle, radius_us=radius)
+        for key, value in metrics.items():
+            if key not in worst or value > worst[key][0]:
+                worst[key] = value, number, pilot
     print(f"MP-PUB timing sensitivity viewer={pilot} radius_us={radius} "
           f"worst_p95_m={distance:.3f} worst_p95_deg={angle:.3f}")
-    if mode in ("roll", "receipt-loss"):
+    if mode in ROLLS:
         previous = compare_unshifted(viewer, truth, ticks, radius)
         if previous:
             print(f"MP-PUB unshifted viewer={pilot} p95_m={previous[0]:.3f} p95_deg={previous[1]:.3f} "
@@ -852,7 +932,7 @@ def grade(viewer, sender, pilot, relay_origin, mode, blackout):
             or source.displayed_ms > 300 or source.latest_ms > 300 or source.miss_rate >= .01
             or misses/n >= .01 or stale_time/elapsed >= .01 or max_roll_error >= math.pi
             or late_start or rotation["ambiguous_steps"]):
-        print("MP-PUB Q5 threshold missed in this short diagnostic")
+        print(f"MP-PUB Q5 threshold missed viewer={pilot}")
         return False
     elif distance > .5 or angle > 2:
         limit = passing_radius(view, truth, ticks, viewer["delay"], radius)
@@ -863,25 +943,30 @@ def grade(viewer, sender, pilot, relay_origin, mode, blackout):
 
 
 TRACE_FORMAT = "openrc-club-motion-v1"
-MODES = ("impaired", "circuit", "crossing", "roll", "receipt-loss", "dive", "taxi", "landing",
+MODES = ("impaired", "circuit", "crossing", *ROLLS, "dive", "taxi", "landing",
          "asymmetric", "duplicates", *INTERRUPTIONS)
 
 
-def capture(mode, directory):
+def capture(mode, directory, number=None):
     # Keep only scripted measurements. The runner also holds private keys,
     # endpoint files, session logs and executable code in this directory.
     fields = ("truth", "view", "arrivals", "initial", "terminal", "delay", "resume",
               "confirmed_poll", "first_sequence")
     pilots = []
     for i in (1, 2):
-        raw = json.loads((directory / f"pilot{i}/motion.json").read_bytes())
+        name = "motion.json" if number is None else f"motion-{number}.json"
+        raw = json.loads((directory / f"pilot{i}" / name).read_bytes())
         pilot = {key: raw[key] for key in fields}
+        if number is not None:
+            pilot["epoch"] = raw["epoch"]
+        if "enqueued" in raw and number in (None, 1):
+            pilot["enqueued"] = raw["enqueued"]
         if "clock" in raw:
             pilot["clock"] = clock_record(raw)
         pilots.append(pilot)
     lines = (directory / "relay.log").read_text().splitlines()
     origin = int(next(line.split()[1] for line in lines if line.startswith("ORIGIN ")))
-    events = [line for line in lines if line.startswith("START ")]
+    events = [line for line in lines if line.startswith("START ")] if number in (None, 1) else []
     blackout = int((directory / "outage-start").read_text()) if mode in INTERRUPTIONS else None
     return dict(format=TRACE_FORMAT, mode=mode, origin=origin, relay=events, blackout=blackout, pilots=pilots)
 
@@ -894,7 +979,7 @@ def save_motion(trace, directory):
         return Path(out.name)
 
 
-def report(trace):
+def report(trace, *, number=1, worst=None):
     if trace["format"] != TRACE_FORMAT or trace["mode"] not in MODES or len(trace["pilots"]) != 2:
         raise ValueError("Expected a two-pilot Club motion capture")
     mode, origin, relay, pilots = trace["mode"], trace["origin"], trace["relay"], trace["pilots"]
@@ -902,9 +987,11 @@ def report(trace):
         raise ValueError("Inconsistent outage record")
     within_limits = True
     for i in range(2):
-        start = start_report(pilots[i], pilots[1-i], 2-i, relay, mode == "receipt-loss")
-        print(f"MP-PUB resume viewer={i+1}", *(f"{k}={v}" for k, v in start.items()))
-        if not grade(pilots[i], pilots[1-i], i + 1, origin, mode, trace["blackout"]):
+        # The relay's START trace is intentionally limited to epoch 2.
+        if number == 1:
+            start = start_report(pilots[i], pilots[1-i], 2-i, relay, mode)
+            print(f"MP-PUB resume viewer={i+1}", *(f"{k}={v}" for k, v in start.items()))
+        if not grade(pilots[i], pilots[1-i], i + 1, origin, mode, trace["blackout"], worst=worst, number=number):
             within_limits = False
         if mode == "dive":
             speed, sink, distance, angle = check_dive(pilots[i], pilots[1-i])
@@ -925,7 +1012,7 @@ def report(trace):
             gap, shown, angle, observed, shift = check_crossing(pilots[i], pilots[1-i])
             print(f"MP-PUB crossing viewer={i+1} actual_m={gap:.3f} visible_m={shown:.3f} "
                   f"actual_deg={angle:.1f} visible_deg={observed:.1f} shift_ms={shift:.1f}")
-        if mode in ("roll", "receipt-loss"):
+        if mode in ROLLS:
             flown, shown, speed = check_roll(pilots[i], pilots[1-i], -1 if i == 0 else 1)
             print(f"MP-PUB roll viewer={i+1} accepted_turns={flown:.3f} "
                   f"visible_turns={shown:.3f} max_angular_speed_rad_s={speed:.3f}")
@@ -936,16 +1023,78 @@ def report(trace):
     return within_limits
 
 
+SERIES_FORMAT = "openrc-club-series-v1"
+REPEATABLE = ("impaired", "circuit", "crossing", "roll", "taxi", "landing", "dive", "duplicates", "asymmetric")
+
+
+def series(mode, count, directory, *, regrade=False, save=None):
+    """Read one paired flight at a time. Every pilot and pass must qualify."""
+    if mode not in REPEATABLE or type(count) is not int or not 2 <= count <= 1200:
+        raise ValueError("Expected a repeatable maneuver and 2 to 1200 passes")
+    if save:
+        # Save all flights before grading, even when a hard maneuver check
+        # such as a missing inverted turn stops the first pass.
+        output = Path(tempfile.mkdtemp(prefix="mp-series-", dir=save))
+        for number in range(1, count+1):
+            trace = capture(mode, directory, number)
+            (output / f"pass-{number}.json").write_text(json.dumps(trace, separators=(",", ":"), allow_nan=False))
+        (output / "series.json").write_text(json.dumps(dict(format=SERIES_FORMAT, mode=mode, count=count)))
+        print("MP-PUB saved series", output, flush=True)
+        directory, regrade = output, True
+    origin = first = previous = None
+    active = [0, 0]
+    failed = []
+    worst = {}
+    for number in range(1, count+1):
+        name = f"pass-{number}.json"
+        trace = (json.loads((directory / name).read_bytes()) if regrade
+                 else capture(mode, directory, number))
+        if number == 1:
+            origin = trace["origin"]
+            first = min(p["resume"] for p in trace["pilots"])
+            previous = origin
+        if trace["origin"] != origin or trace["mode"] != mode or len(trace["pilots"]) != 2:
+            raise ValueError("Changed room, maneuver or pilot count")
+        for i, pilot in enumerate(trace["pilots"]):
+            start = pilot["resume"]
+            ticks = pilot["truth"]
+            if (pilot["epoch"] != 2 * number or not ticks or not previous < start <= ticks[0][0]
+                    or not start <= pilot["confirmed_poll"] <= ticks[-1][0]
+                    or pilot["initial"][0] != 0):
+                raise ValueError(f"Invalid or overlapping pass {number} pilot {i+1}")
+            active[i] += ticks[-1][0] - start
+        previous = max(p["view"][-1][0] for p in trace["pilots"])
+        print(f"MP-PUB pass={number} epoch={number*2} maneuver={mode}")
+        if not report(trace, number=number, worst=worst):
+            failed.append(number)
+    for key, (value, number, pilot) in worst.items():
+        print(f"MP-PUB worst maneuver={mode} pass={number} viewer={pilot} {key}={value:.4f}")
+    print(f"MP-PUB series passes={count} span_s={(previous-first)/1e6:.3f} "
+          f"active_s={active[0]/1e6:.3f},{active[1]/1e6:.3f} failed={failed}")
+    return not failed
+
+
+def regrade(path):
+    if not path.is_dir():
+        return report(json.loads(path.read_bytes()))
+    meta = json.loads((path / "series.json").read_bytes())
+    if meta["format"] != SERIES_FORMAT or len(list(path.glob("pass-*.json"))) != meta["count"]:
+        raise ValueError("Expected a Club series")
+    return series(meta["mode"], meta["count"], path, regrade=True)
+
+
 if __name__ == "__main__":
     if len(sys.argv) == 4 and sys.argv[1] == "bridge" and sys.argv[3] in MODES:
         bridge(int(sys.argv[2]), sys.argv[3])
+    elif len(sys.argv) in (4, 5) and sys.argv[1] == "series":
+        series(sys.argv[2], int(sys.argv[3]), Path.cwd(), save=sys.argv[4] if len(sys.argv) == 5 else None)
     elif len(sys.argv) in (3, 4) and sys.argv[1] == "grade" and sys.argv[2] in MODES:
         trace = capture(sys.argv[2], Path.cwd())
         if len(sys.argv) == 4:
             print("MP-PUB saved motion", save_motion(trace, sys.argv[3]))
         report(trace)
     elif sys.argv[1:2] == ["regrade"] and len(sys.argv) >= 3 and sys.argv[3:] in ([], ["--strict"]):
-        within_limits = report(json.loads(Path(sys.argv[2]).read_bytes()))
+        within_limits = regrade(Path(sys.argv[2]))
         if not within_limits and sys.argv[3:]:
             raise SystemExit("Motion thresholds missed, uncertain or inapplicable to an interruption.")
     else:

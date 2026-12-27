@@ -60,6 +60,12 @@ lights = [
     area((3, 0.72, 2), 225, 1.6, (1, 0.94, 0.84), 3),
 ]
 views = {
+    "open": ((-0.97, -0.31, 0.65), 211, (0, -0.37, 0.111), 0.767),
+    "seat": ((0.61, 1.0, 1.67), 211, (0, -0.446, 0.058), 0.379),
+    "structure": ((1.3, 1.85, 1.65), 48),
+    "truss": ((0.65, 1.42, 0.89), 48, (0.766, -0.69, 0.202), 1.13),
+    "servo": ((0.74, 1.2, 0.93), 48, (1.244, -0.724, 0.208), 0.51),
+    "skid": ((1, 0.53, -0.63), 1, (0, -0.566, -0.06), 0.68),
     "hero": ((1.35, 2, 1.04), 48),
     "bank": ((-1.3, -2, 1.01), 1),
     "top": ((0, -0.001, 1), 48),
@@ -87,6 +93,14 @@ for name in names:
         ob.hide_render = (name in ("service", "engine") and group == "30") or (
             name == "service" and group in ("31", "32", "40", "41", "10", "14", "20")
         )
+        if (
+            name in ("structure", "truss", "servo")
+            and ob.name.startswith(("Inner_", "Outer_"))
+            and (name != "structure" or ob.name.endswith("right"))
+        ):
+            ob.hide_render = True
+        if group == "11" and name not in ("structure", "truss", "servo"):
+            ob.hide_render = True
     floor.location.z = 0.43 if under else -0.205
     floor.hide_render = name in ("front", "side")
     for light in lights:

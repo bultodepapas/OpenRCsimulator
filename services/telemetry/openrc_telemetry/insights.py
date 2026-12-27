@@ -18,7 +18,7 @@ from hashlib import sha256
 import json
 import re
 
-from .audience import COUNTRIES, LANGUAGES
+from .audience import COUNTRIES, HARDWARE, LANGUAGES, WORKLOAD
 from .contract import HISTOGRAM_UPPER_US, ContractError
 from .report import (FIRST_ABOVE_33_MS, FIRST_ABOVE_50_MS, FIRST_ABOVE_100_MS, check_release, parse_week,
                      week_closed)
@@ -31,7 +31,7 @@ MAX_REPORT_BYTES = 48 * 1024
 
 
 def cap_class(context):
-    """Whether frame pacing is limited by VSync or an FPS cap (the refresh rate is not reported, so the limit itself is
+    """Whether frame pacing is limited by VSync or an FPS cap (a refresh band alone leaves the limit
     unknown); `unlimited` only when VSync is off and no cap is set."""
     vsync, cap = context["vsync"], context["fps_cap_bucket"]
     if vsync in ("on", "adaptive", "mailbox") or cap in ("le30", "31_60", "61_120", "121_plus"):
@@ -62,6 +62,27 @@ MIX_TABLES = {
     "mix_graphics": ("Graphics settings", lambda c: (c["graphics_profile"],)),
     "mix_input": ("Input", lambda c: (c["input_class"],)),
 }
+# TELEM-29: start-only hardware categories are exclusive within a release and receipt day.
+# Workload can change within a session. Give each field its own marginal, never a PC profile.
+HARDWARE_TABLES = {
+    "mix_cpu_series": "CPU series", "mix_physical_cores": "Physical cores", "mix_ram_detail": "Usable RAM (GiB)",
+    "mix_gpu_type": "Graphics adapter type", "mix_vram_capacity": "Dedicated VRAM (GiB) or memory type",
+    "mix_os_series": "OS series", "mix_form_factor": "Computer type",
+}
+WORKLOAD_TABLES = {
+    "mix_gpu_generation": "GPU generation", "mix_gpu_model": "GPU model", "mix_window_size": "Window size",
+    "mix_display_class": "Display pixel class", "mix_render_class": "3D render pixel class",
+    "mix_refresh_hz": "Refresh rate (Hz)", "mix_window_mode": "Window mode", "mix_scaling": "Scaling method",
+    "mix_render_scale": "Render scale (%)", "mix_scene_detail": "Scene detail", "mix_shadows": "Shadows",
+    "mix_msaa": "MSAA", "mix_graphics_selection": "Graphics selection",
+}
+HARDWARE_FLIGHT_TABLES = {
+    "flight_gpu_1080": "Automatic 1080p window class by GPU generation and frame pacing",
+    "flight_gpu_model": "Automatic 1080p window class by GPU model and frame pacing",
+}
+DETAIL_VALUES = {f"mix_{k}": v for k, v in {**HARDWARE, **WORKLOAD}.items()}
+FLIGHT_GPU_FIELDS = {"flight_gpu_1080": "gpu_generation", "flight_gpu_model": "gpu_model"}
+
 # TELEM-28: separate partitions for the receiver's country estimate and two client language categories.
 AUDIENCE_TABLES = {
     "audience_country": ("Country", "country", COUNTRIES | {"unknown"}),
@@ -83,9 +104,11 @@ PILOT_METRICS = ("ready", "chosen", *TAKEOFFS, "airborne_30", "airborne_120", "l
 TITLES = {**{k: v[0] for k, v in FLIGHT_TABLES.items()}, MENU_TABLE[0]: MENU_TABLE[1],
           **{k: v[0] for k, v in AUDIENCE_TABLES.items()},
           **{k: v[0] for k, v in MIX_TABLES.items()}, USAGE_TABLE: "Vehicle",
-          BACKEND_TABLE: "Vehicle / physics backend", ERROR_TABLE: "Error category", **PILOT_TABLES}
+          BACKEND_TABLE: "Vehicle / physics backend", ERROR_TABLE: "Error category", **PILOT_TABLES,
+          **HARDWARE_TABLES, **WORKLOAD_TABLES, **HARDWARE_FLIGHT_TABLES}
 KINDS = {**{k: "cadence" for k in FLIGHT_TABLES}, MENU_TABLE[0]: "cadence", **{k: "mix" for k in MIX_TABLES},
-         **{k: "mix" for k in AUDIENCE_TABLES},
+         **{k: "mix" for k in AUDIENCE_TABLES}, **{k: "mix" for k in DETAIL_VALUES},
+         **{k: "cadence" for k in HARDWARE_FLIGHT_TABLES},
          USAGE_TABLE: "usage", BACKEND_TABLE: "usage", ERROR_TABLE: "errors", **{k: "pilot" for k in PILOT_TABLES}}
 
 
@@ -158,10 +181,13 @@ def daily_cells(payloads, *, countries=None):
         context, session = payload["context"], payload["session_id"]
         for table, (_title, dims_of) in MIX_TABLES.items():
             cell(table, dims_of(context))["sessions"].add(session)
+        if payload["schema_version"] == 4:
+            for key, value in context["workload"].items():
+                cell(f"mix_{key}", (value,))["sessions"].add(session)
     starts, pilots = {}, {}
     for payload, event in unique_events(payloads):
         context, session, name = payload["context"], payload["session_id"], event["name"]
-        if payload["schema_version"] == 3 and name == "session_started":
+        if payload["schema_version"] in (3, 4) and name == "session_started":
             # Uploads may arrive out of order. Never use a later start to fill missing audience data.
             if session not in starts or event["seq"] < starts[session][0]:
                 audience = event.get("audience")
@@ -170,8 +196,8 @@ def daily_cells(payloads, *, countries=None):
                     if not isinstance(country, str) or country not in COUNTRIES:
                         country = "unknown"
                     audience = {**audience, "country": country}
-                starts[session] = (event["seq"], audience)
-        elif payload["schema_version"] == 3 and name == "pilot_progress":
+                starts[session] = (event["seq"], audience, event.get("hardware"))
+        elif payload["schema_version"] in (3, 4) and name == "pilot_progress":
             # Keep one small tuple per closed milestone, even for a client sending many repeated claims.
             first = pilots.setdefault(session, {})
             stage = event["milestone"]
@@ -183,6 +209,10 @@ def daily_cells(payloads, *, countries=None):
                 continue
             if event["mode"] == "flight":
                 targets = [(t, dims_of(context, event)) for t, (_title, dims_of) in FLIGHT_TABLES.items()]
+                workload = context.get("workload", {})
+                if context["resolution_class"] == "1080p" and workload.get("graphics_selection") == "automatic":
+                    targets.extend((table, (workload[field], cap_class(context)))
+                                   for table, field in FLIGHT_GPU_FIELDS.items())
             else:
                 targets = [(MENU_TABLE[0], MENU_TABLE[2](context, event))]
             for table, dims in targets:
@@ -222,7 +252,10 @@ def daily_cells(payloads, *, countries=None):
             entry = cell(ERROR_TABLE, (event["category"],))
             entry["sessions"].add(session)
             entry["metrics"]["count"] += int(event["count"])
-    for session, (start_seq, audience) in starts.items():
+    for session, (start_seq, audience, hardware) in starts.items():
+        if hardware is not None:
+            for key, value in hardware.items():
+                cell(f"mix_{key}", (value,))["sessions"].add(session)
         if audience is not None:
             for table, (_, key, _) in AUDIENCE_TABLES.items():
                 cell(table, (audience[key],))["sessions"].add(session)
@@ -256,6 +289,16 @@ def validate_cell(table, dims, sessions, metrics, *, combined=False):
     if table in AUDIENCE_TABLES:
         allowed = {"combined"} if combined else AUDIENCE_TABLES[table][2]
         if len(dims) != 1 or dims[0] not in allowed:
+            raise ContractError("insight_cell")
+    if table in DETAIL_VALUES or table in FLIGHT_GPU_FIELDS:
+        if combined:
+            valid = tuple(dims) == ("combined",)
+        elif table in DETAIL_VALUES:
+            valid = len(dims) == 1 and dims[0] in DETAIL_VALUES[table]
+        else:
+            valid = (len(dims) == 2 and dims[0] in WORKLOAD[FLIGHT_GPU_FIELDS[table]]
+                     and dims[1] in {"vsync_or_fps_cap", "unlimited", "unknown"})
+        if not valid:
             raise ContractError("insight_cell")
     if KINDS[table] == "cadence":
         hist = sum(metrics[f"hist{i}"] for i in range(HIST_LEN))
@@ -364,7 +407,7 @@ def collect(agg, week, release_id, floor=MIN_TOKENS, *, now=None):
             rows[day] = agg.get_cells(day, release_id)
     tables = {}
     for table, cells in _pool(rows).items():
-        published, combined = _disclose(cells, floor, exclusive=table in AUDIENCE_TABLES)
+        published, combined = _disclose(cells, floor, exclusive=table in AUDIENCE_TABLES or table in HARDWARE_TABLES)
         if published or combined:
             tables[table] = {"published": published, "combined": combined}
     return {"insights_version": 2, "week": week, "release_id": release_id, "floor": floor,
@@ -456,15 +499,19 @@ def render(data):
         sections = [*sections, ("Pilot experience", list(PILOT_TABLES))]
     if AUDIENCE_TABLES.keys() & data["tables"].keys():
         sections = [*sections, ("Audience", list(AUDIENCE_TABLES))]
+    for heading, entries in (("Hardware at start", HARDWARE_TABLES), ("Graphics workload", WORKLOAD_TABLES),
+                             ("Automatic graphics flight cadence", HARDWARE_FLIGHT_TABLES)):
+        if entries.keys() & data["tables"].keys():
+            sections = [*sections, (heading, list(entries))]
     for heading, tables in sections:
         lines += ["", f"## {heading}"]
         if tables[0] in PILOT_TABLES:
-            lines += ["", "Schema 3 starts only. Ready counts the first stock fixed-wing runway activity in the first 10 minutes. "
+            lines += ["", "Schema 3 or 4 starts only. Ready counts the first stock fixed-wing runway activity in the first 10 minutes. "
                       "Aircraft and input use that activity as their denominator. Takeoff time starts at consent. "
                       "The 120 s landing and repeat counts require both airborne milestones on the first flight. "
                       "Missing receipts or crossing a UTC receipt day can hide progress. No exit is inferred."]
         if tables[0] in AUDIENCE_TABLES:
-            lines += ["", "Each table counts the first schema 3 start per token and UTC receipt day when it includes "
+            lines += ["", "Each table counts the first schema 3 or 4 start per token and UTC receipt day when it includes "
                       "audience data. Country estimates use the connection IP at receipt and can reflect a VPN or proxy. "
                       "An unavailable estimate counts as unknown. "
                       "Combined rows sum mutually exclusive categories within a table. Do not add the tables together.",

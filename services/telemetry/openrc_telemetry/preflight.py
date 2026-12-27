@@ -54,6 +54,29 @@ def _events(branches, performance, version):
             yield {"name": "pilot_progress", "seq": 1, "vehicle_id": vehicles[0], "milestone": milestone}
 
 
+def _fixtures(envelope, branches, performance, version, props):
+    """Exercise each tagged hardware code without a Cartesian product of the two independent catalogues."""
+    if version < 4:
+        envelope = {**envelope, "context": {k: v for k, v in envelope["context"].items() if k != "workload"}}
+    else:
+        hardware = branches["session_started"]["properties"]["hardware"]["properties"]
+        workload = props["context"]["properties"]["workload"]["properties"]
+        empty = dict.fromkeys(hardware, "unknown")
+        context = {**envelope["context"], "workload": dict.fromkeys(workload, "unknown")}
+        envelope = {**envelope, "context": context}
+    for event in _events(branches, performance, version):
+        if version == 4 and event["name"] == "session_started":
+            event["hardware"] = empty
+        yield {**envelope, "events": [event]}
+    if version == 4:
+        def sample(fields, i):
+            return {key: spec["enum"][i % len(spec["enum"])] for key, spec in fields.items()}
+
+        for i in range(max(len(spec["enum"]) for spec in (*hardware.values(), *workload.values()))):
+            start = {"name": "session_started", "seq": 1, "hardware": sample(hardware, i)}
+            yield {**envelope, "context": {**context, "workload": sample(workload, i)}, "events": [start]}
+
+
 def check_catalogue(contracts, allowed, tag, example, client_schema_bytes):
     """Exercise the catalogue from the release input against the installed schema and semantic validator."""
     try:
@@ -74,17 +97,17 @@ def check_catalogue(contracts, allowed, tag, example, client_schema_bytes):
         performance = next(e for e in example["events"] if e["name"] == "performance_window")
         checked = 0
         for version in versions:
-            if version not in (1, 2, 3):
+            if version not in (1, 2, 3, 4):
                 return False, "tagged schema version needs updated release fixtures"
             found_notice = False
             for notice in _values(props["notice_version"]):
                 envelope = {**base, "schema_version": version, "notice_version": notice}
-                started = {"name": "session_started", "seq": 1}
-                if not client.is_valid({**envelope, "events": [started]}):
+                first = next(_fixtures(envelope, branches, performance, version, props))
+                if not client.is_valid(first):
                     continue
                 found_notice = True
-                for event in _events(branches, performance, version):
-                    payload = {**envelope, "events": [event]}
+                for payload in _fixtures(envelope, branches, performance, version, props):
+                    event = payload["events"][0]
                     if not client.is_valid(payload):
                         return False, f"tagged schema {version}: invalid {event['name']} release fixture"
                     try:
@@ -99,7 +122,7 @@ def check_catalogue(contracts, allowed, tag, example, client_schema_bytes):
                 return False, f"no supported tagged fixture for schema {version}"
         if not checked:
             return False, "empty tagged event catalogue"
-    except (KeyError, ValueError, TypeError, StopIteration, SchemaError, RuntimeError):
+    except (KeyError, ValueError, TypeError, ZeroDivisionError, StopIteration, SchemaError, RuntimeError):
         return False, "unrecognised tagged batch schema or fixture"
     return True, (f"accepted {checked} catalogue fixtures; client_schema_sha256={sha256(client_schema_bytes).hexdigest()} "
                   f"receiver_schema_sha256={contracts.batch_schema_sha256}")

@@ -1,6 +1,6 @@
 # VQ-RTL-L5a · Fixed irradiance volume
 
-[Plan](../../../plans/ray-traced-realism.md) · [Run](../../../../research/performance/raytracing/realism/README.md#fixed-irradiance-volume)
+[Plan](../../../plans/optional-ray-tracing.md#64-later-tiers) · [Run](../../../../research/performance/raytracing/realism/README.md#fixed-irradiance-volume)
 
 Windows RTX 3090, 621.40, Vulkan Forward+, 1920×1080. The renderer used the series through solid cutouts. The GPU traced 64 directions at each of 75 probes in a 5×3×5 grid with 1 m spacing. A probe stores six directional estimates of irradiance divided by π, distance moments, position and validity in 208 bytes. Total volume storage was 15,600 bytes. Upper limits per update are 4,800 sky queries plus the short relocation tests. Gathering can use up to eight additional visibility segments per receiver.
 

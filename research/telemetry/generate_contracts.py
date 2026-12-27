@@ -1,17 +1,20 @@
-"""Authoritative telemetry schema source (v1 through v3). No network, runtime probes or uploads."""
+"""Authoritative telemetry schema source (v1 through v4). No network, runtime probes or uploads."""
 from __future__ import annotations
 
 import argparse
 import json
 from pathlib import Path
 
+from hardware import HARDWARE, WORKLOAD
+
 ROOT = Path(__file__).resolve().parent
 SCHEMA_URI = "https://json-schema.org/draft/2020-12/schema"
-# Each version retains its own notice. v2 added evaluator categories and v3 adds pilot milestones and optional audience categories.
+# Each version retains its own notice. v2 added evaluator categories, v3 added pilot and audience categories, and v4 adds hardware detail.
 NOTICE_V1 = "2026-11-18"
 NOTICE_V2 = "2026-11-20"
-NOTICE = "2026-12-27"
-SCHEMA_VERSION = 3
+NOTICE_V3 = "2026-12-27"
+NOTICE = "2026-12-27-hw"
+SCHEMA_VERSION = 4
 # TELEM-28. ISO 3166-1 alpha-2 identifiers checked against Debian iso-codes 4.16.0 iso_3166-1.json.
 # This pinned catalogue is receiver-only. Clients cannot supply a country.
 COUNTRIES = (
@@ -44,7 +47,7 @@ FIXED_WING_VEHICLES = [
 ]
 VEHICLES = [
     "none", "custom", "unknown", *FIXED_WING_VEHICLES, "xcell-60-research",
-    "openrc-fpv5-x1", "rc-blimp-5m", "mt8-bisonte", "monster-car-2", "sendero-318",
+    "openrc-fpv5-x1", "rc-blimp-5m", "mt8-bisonte", "monster-car-2", "sendero-318", "glider_trainer",
 ]
 GPU_FAMILIES = [
     "nvidia_gtx", "nvidia_rtx", "amd_radeon", "intel_arc",
@@ -92,13 +95,18 @@ def schemas():
         "fps_cap_bucket": enum("unlimited", "le30", "31_60", "61_120", "121_plus", "unknown"),
         "graphics_profile": enum("current_default", "custom", "unknown"),
         "input_class": enum("keyboard", "gamepad", "rc", "other", "unknown"),
+        "workload": closed({key: enum(*values) for key, values in WORKLOAD.items()}),
     })
+    # TELEM-29. The version rules below require both nested objects in v4 and forbid them in older batches.
+    context["required"].remove("workload")
     started = event("session_started", {
+        "hardware": closed({key: enum(*values) for key, values in HARDWARE.items()}),
         "audience": closed({
             "ui_language": enum(*LANGUAGES),
             "system_language": enum(*LANGUAGES),
         }),
     })
+    started["required"].remove("hardware")
     started["required"].remove("audience")
     perf = event("performance_window", {
         "mode": enum("home", "flight", "workshop", "other"),
@@ -145,8 +153,8 @@ def schemas():
         }},
     }]
     batch = closed({
-        "schema_version": {"enum": [1, 2, SCHEMA_VERSION]},
-        "notice_version": enum(NOTICE_V1, NOTICE_V2, NOTICE),
+        "schema_version": {"enum": [1, 2, 3, SCHEMA_VERSION]},
+        "notice_version": enum(NOTICE_V1, NOTICE_V2, NOTICE_V3, NOTICE),
         "session_id": {"type": "string", "minLength": 32, "maxLength": 32, "pattern": "^[0-9a-f]{32}$"},
         "batch_id": {"type": "string", "minLength": 32, "maxLength": 32, "pattern": "^[0-9a-f]{32}$"},
         "build": closed({
@@ -170,19 +178,29 @@ def schemas():
         ]}},
     })
     batch["allOf"] = []
-    for version, notice in ((SCHEMA_VERSION, NOTICE), (2, NOTICE_V2), (1, NOTICE_V1)):
+    for version, notice in ((SCHEMA_VERSION, NOTICE), (3, NOTICE_V3), (2, NOTICE_V2), (1, NOTICE_V1)):
         backend = {"required": ["physics_backend"]}
         items = {"if": {"properties": {"name": {"const": "activity_summary"}}},
                  "then": backend if version >= 2 else {"not": backend}}
+        workload = {"required": ["workload"]}
+        hardware = {"required": ["hardware"]}
+        items["allOf"] = [{
+            "if": {"properties": {"name": {"const": "session_started"}}},
+            "then": hardware if version >= 4 else {"not": hardware},
+        }]
         if version < 3:
             items["not"] = {"anyOf": [{"properties": {"name": {"const": "pilot_progress"}}},
                                      {"required": ["audience"]}]}
         batch["allOf"].append({
             "if": {"properties": {"schema_version": {"const": version}}},
-            "then": {"properties": {"notice_version": {"const": notice}, "events": {"items": items}}},
+            "then": {"properties": {
+                "notice_version": {"const": notice},
+                "context": workload if version >= 4 else {"not": workload},
+                "events": {"items": items},
+            }},
         })
-    batch.update({"$schema": SCHEMA_URI, "$id": "urn:openrc:telemetry:batch:3",
-                  "title": "OpenRC telemetry batch v3 (accepts v1 and v2)"})
+    batch.update({"$schema": SCHEMA_URI, "$id": "urn:openrc:telemetry:batch:4",
+                  "title": "OpenRC telemetry batch v4 (accepts v1 through v3)"})
     row = closed({
         "gpu_family": enum(*GPU_FAMILIES),
         "session_observations": integer(20, 1000000000),
@@ -257,6 +275,18 @@ def audience_module():
     for i in range(0, len(COUNTRIES), 32):
         lines.append('    "' + " ".join(COUNTRIES[i:i + 32]) + ' "')
     lines.extend([").split())", "LANGUAGES = frozenset(" + json.dumps(LANGUAGES) + ")", ""])
+    for name, catalogue in (("HARDWARE", HARDWARE), ("WORKLOAD", WORKLOAD)):
+        lines.append(name + " = {")
+        for key, values in catalogue.items():
+            lines.append(f'    "{key}": frozenset({json.dumps(values)}),')
+        lines.extend(["}", ""])
+    return "\n".join(lines)
+
+
+def client_categories():
+    lines = ["## Generated by research/telemetry/generate_contracts.py. Do not edit.", "extends RefCounted", ""]
+    for name, catalogue in (("HARDWARE", HARDWARE), ("WORKLOAD", WORKLOAD)):
+        lines.extend([f"const {name} := " + json.dumps(catalogue, indent="\t"), ""])
     return "\n".join(lines)
 
 
@@ -268,6 +298,7 @@ def main():
     products = {ROOT / "contracts" / name: json.dumps(schema, indent=2, ensure_ascii=False) + "\n"
                 for name, schema in schemas().items()}
     products[ROOT.parents[1] / "services/telemetry/openrc_telemetry/audience.py"] = audience_module()
+    products[ROOT.parents[1] / "app/telemetry/telemetry_categories.gd"] = client_categories()
     for path, content in products.items():
         if args.check:
             if not path.exists() or path.read_text(encoding="utf-8") != content:
@@ -277,7 +308,7 @@ def main():
             path.write_text(content, encoding="utf-8")
     if mismatch:
         raise SystemExit("Generated contracts differ: " + ", ".join(mismatch))
-    print("Contracts match source" if args.check else "Wrote 3 contracts and the receiver audience catalogue")
+    print("Contracts match source" if args.check else "Wrote 3 contracts and the receiver and client catalogues")
 
 
 if __name__ == "__main__":

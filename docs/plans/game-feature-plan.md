@@ -43,7 +43,7 @@ Ranked by how often a pilot sees the result. Follow the linked owner for details
 | Interface and capture | Confirm a saved setup with one small cue (#299). Announce a camera change only if pilots lose orientation (#304). Record a repeatable capture path (#236). |
 | Smoke | Test one small flipbook atlas if repeated sprites are visible (#280). |
 | People | After SC-HUM-09, blend a small gaze offset over the base pose with hands fixed on the transmitter (#265). |
-| Ray tracing | Compare research diffuse bounce (#83), one offline path-traced reference (#88), one sampling distribution (#92) and one fixed noise pattern (#93) under [VQ-RTL](ray-traced-realism.md). |
+| Ray tracing | Compare research diffuse bounce (#83), one offline path-traced reference (#88), one sampling distribution (#92) and one fixed noise pattern (#93) under [VQ-RTL](optional-ray-tracing.md#64-later-tiers). |
 
 ## Already in the game
 
@@ -65,7 +65,7 @@ Improve these through their owners. The last column names what still needs a che
 | Motion and effects | Native physics (#286, #287), linkages, hinges and suspension driven by accepted poses (#264, #267), gear flex (#272), flag and windsock motion (#275), particles and GPU smoke (#277, #278, #283), soft smoke edges from Medium up (#281), truck dirt and wet sheen (#132, #195), impacts, breakaway parts, fracture detail and debris (#284, #285, #289, #290) | One effect per accepted event, no emitters left after reset, smoke overdraw |
 | Sound | Positioned sources (#306), Doppler and delay (#316), procedural engines (#312), mix and limiter (#314), field ambience (#317), canopy screening (#308) | Real output driver, source position when views change, limiter recovery |
 | People | Poses and [gaze targets](../../app/scenery/population.gd) (#261) | Correct gaze target after an arrival, departure or crash |
-| Ray tracing | [Hardware tracing](../../app/render/ray_tracing/settings.gd) with ray queries and acceleration structures (#79–82), vehicle shadows (#53, #85), field reflections (#72, #84), ambient occlusion (#60) and spatial denoising (#89) on admitted builds. Off by default on the official engine. | Follow the [execution plan](ray-tracing-execution.md#start-here) |
+| Ray tracing | [Ray queries and acceleration structures](../../app/render/ray_tracing/settings.gd) (#79–82) support vehicle shadows (#53, #85). The official engine defaults to Off. Patched Full adds approximate reflections (#72, #84), ambient occlusion (#60) and quad sharing. Richer spatial filtering (#89) is experimental. | Follow the [execution plan](optional-ray-tracing.md#start-here) |
 
 ## Waiting for a reason
 

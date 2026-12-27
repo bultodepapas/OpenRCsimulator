@@ -11,12 +11,14 @@ const Preferences := preload("res://app_state/preferences.gd")
 const Scale := preload("res://ui/ui_scale.gd")
 const Policy := preload("res://render/lighting/lighting_policy.gd")
 const Kit := preload("res://render/toy_fireworks.gd")
+const Choice := preload("res://app_state/firework_choice.gd")
 const Lake := preload("res://physics/lake_surface.gd")
 const Profile := preload("res://input/controller_profile.gd")
 const F4U := "f4u-corsair-250"
 const STIK := "jensen-das-ugly-stik-60"
 var failures := 0
 var saved := {}
+var skins := {}
 
 
 class Preview extends Node3D:
@@ -59,6 +61,8 @@ func _home() -> void:
 	card.scene_source = func() -> Node3D: return scene
 	card.saved_choice = func(id: String) -> String: return saved.get(id, "")
 	card.choice_changed.connect(func(id: String, choice: String) -> void: saved[id] = choice)
+	card.saved_skin = func(id: String) -> String: return skins.get(id, "")
+	card.skin_changed.connect(func(id: String, skin: String) -> void: skins[id] = skin)
 	root.add_child(home)
 	home.enable_inspection(func(_event: InputEvent) -> void: pass, func() -> void: pass)
 	home.reset_view.show()
@@ -68,6 +72,19 @@ func _home() -> void:
 	await _frames()
 	_check(card.is_open() and card.buttons.both.has_focus() and card.launch_choice() == "both", "default load")
 	var ui := Driver.new(self)
+	_check(card.launch_skin() == Choice.DEFAULT_SKIN, "existing loads keep the original finish")
+	var stock := Kit.Models.instantiate()
+	for skin: String in Choice.SKINS:
+		_check(card.launch_skin() == skin and card.launch_choice() == "both", "paint preserves load", skin)
+		for kind: String in ["Bomb", "Rocket"]:
+			var toy: MeshInstance3D = card._preview.get_node(kind + "Shoe/" + kind)
+			_check(toy.mesh.resource_path.contains("/%s.glb" % skin)
+				and toy.mesh.get_aabb().is_equal_approx(stock.get_node(kind).mesh.get_aabb())
+				and toy.get_parent().mesh == stock.get_node(kind + "Shoe").mesh,
+				"preview uses selected mesh and stock fit", [skin, kind, toy.mesh.resource_path])
+		card.next_skin.pressed.emit()
+	stock.free()
+	_check(card.launch_skin() == Choice.DEFAULT_SKIN, "cycle returns to the original")
 	for key: String in ["both", "bombs", "rockets"]:
 		var expected: int = {"both": 6, "bombs": 2, "rockets": 4}[key]
 		_check(await ui.down_to(card.buttons[key].name, 2), "keyboard reaches " + key)
@@ -78,6 +95,13 @@ func _home() -> void:
 		_check(card._actions.toy_bomb.is_visible_in_tree() == (expected != 4)
 			and card._actions.toy_rocket.is_visible_in_tree() == (expected != 2),
 			"hint only lists fitted toys", card._hint.text)
+	await ui.tap(KEY_DOWN)
+	_check(card.previous_skin.has_focus() or card.next_skin.has_focus(), "keyboard reaches the paint arrows", ui.focus_name())
+	if card.next_skin.has_focus():
+		await ui.tap(KEY_LEFT)
+	await ui.tap(KEY_ENTER)
+	_check(card.launch_skin() == Choice.SKINS.keys().back() and saved[F4U] == "rockets"
+		and card._preview.get_child_count() == 4, "previous wraps without changing rockets")
 	card.close_options()
 	card.row.pressed.emit()
 	_check(card.buttons.rockets.has_focus(), "reopening focuses the saved choice")
@@ -134,7 +158,8 @@ func _home() -> void:
 		_check(home.aircraft_id == id and card.offered(), "airplane offers fireworks", id)
 	home.set_aircraft(STIK)
 	await _frames()
-	_check(card.is_visible_in_tree() and card.launch_choice().is_empty() and card._preview == null, "Stik starts clean")
+	_check(card.is_visible_in_tree() and card.launch_choice().is_empty() and card._preview == null
+		and card.launch_skin() == Choice.DEFAULT_SKIN, "Stik starts clean")
 	card.row.pressed.emit()
 	card.buttons.bombs.pressed.emit()
 	_check(card.launch_choice() == "bombs" and card._preview == null, "preview waits for the right airplane")
@@ -174,19 +199,24 @@ func _home() -> void:
 	scene.airplane.aircraft_id = F4U
 	home.set_aircraft(F4U)
 	await _frames()
-	_check(card.launch_choice() == "both" and card._preview.get_child_count() == 6, "returns with the Corsair load")
+	_check(card.launch_choice() == "both" and card._preview.get_child_count() == 6
+		and card.launch_skin() == skins[F4U], "returns with the Corsair load and paint")
 	var path := "user://test_fireworks_%d.cfg" % Time.get_ticks_usec()
 	var prefs := Preferences.DEFAULTS.duplicate(true)
 	prefs.fireworks = {F4U: saved[F4U], STIK: saved[STIK], "invalid": "both", "xcell-60-research": saved["xcell-60-research"],
 		"rc-blimp-5m": saved["rc-blimp-5m"], "mega-stick": 12}
+	prefs.firework_skins = {F4U: skins[F4U], STIK: "unknown", "invalid": "cat", "mega-stick": 12}
 	_check(Preferences.save_to(path, prefs) == OK and Preferences.load_from(path).fireworks == {
 		F4U: "both", STIK: "bombs", "xcell-60-research": "bombs", "rc-blimp-5m": "rockets"},
 		"only valid vehicle choices persist")
+	_check(Preferences.load_from(path).firework_skins == {F4U: skins[F4U]}, "only valid toy paints persist")
 	for file: String in DirAccess.get_files_at("user://"):
 		if file.begins_with(path.get_file()):
 			DirAccess.remove_absolute("user://" + file)
 	card.remove()
 	_check(card._preview == null and saved[F4U].is_empty() and saved[STIK] == "bombs", "remove only affects the selected airplane")
+	card.row.pressed.emit()
+	_check(card.launch_skin() == skins[F4U] and card._preview.get_child_count() == 6, "refitting keeps the paint")
 	home.free()
 	scene.free()
 
@@ -269,6 +299,7 @@ func _flight() -> void:
 	flight.process_mode = Node.PROCESS_MODE_DISABLED
 	flight.external_controller_selection = true
 	flight.firework_choice = "both"
+	flight.firework_skin = "cat"
 	flight.smoke_choice = preload("res://app_state/smoke_choice.gd").default_choice(F4U)
 	flight.set_user_args(PackedStringArray(["--aircraft=" + F4U, "--start=airborne", "--toy-parachutes",
 		"--accident-report=off", "--crash-effects=off"]))
@@ -304,6 +335,9 @@ func _flight() -> void:
 		if kit._active.size() == 2:
 			var drop: Node3D = kit._active[0]
 			var jet: Node3D = kit._active[1]
+			_check(drop.body.mesh == toy.mesh and jet.body.mesh == kit._toys[2].mesh
+				and drop.body.mesh.resource_path.contains("/cat.glb") and jet.body.mesh.resource_path.contains("/cat.glb"),
+				"both airborne toys retain their paint")
 			kit.present(sim.time() + 0.5, floor_y)
 			var bomb: Vector3 = drop.body.position
 			var rocket: Vector3 = jet.body.position
@@ -437,6 +471,7 @@ func _helicopter() -> void:
 	flight.process_mode = Node.PROCESS_MODE_DISABLED
 	flight.external_controller_selection = true
 	flight.firework_choice = "rockets"
+	flight.firework_skin = "field"
 	flight.set_user_args(PackedStringArray(["--start=airborne", "--soundscape=off"]))
 	root.add_child(flight)
 	while not flight.startup_complete:
@@ -450,7 +485,8 @@ func _helicopter() -> void:
 		flight.session.resume()
 		_press(flight, KEY_X)
 		_press(flight, KEY_M)
-		_check(kit._active.size() == 1 and kit._active[0].rocket, "only the fitted control fires")
+		_check(kit._active.size() == 1 and kit._active[0].rocket
+			and kit._active[0].body.mesh.resource_path.contains("/field.glb"), "only the fitted painted rocket fires")
 		flight.session.set_start_choice("ground")
 		flight.session.reset()
 		_press(flight, KEY_M)
@@ -463,6 +499,7 @@ func _blimp() -> void:
 	scene.enable_audio = false
 	scene.enable_world = false
 	scene.firework_choice = "both"
+	scene.firework_skin = "fallout"
 	root.add_child(scene)
 	var kit := scene._fireworks
 	_check(kit != null and kit._toys.size() == 6, "blimp carries six toys")
@@ -475,6 +512,7 @@ func _blimp() -> void:
 		scene._open_menu("Pause")
 		var from: Vector3 = kit._toys[2].global_position
 		scene._swap_skin("historico")
+		_check(kit._toys[2].mesh.resource_path.contains("/fallout.glb"), "blimp paint leaves toy paint alone")
 		_check(kit._toys[2].global_position.is_equal_approx(from) and kit._active.size() == 2
 			and not kit._toys[0].visible and not kit._toys[2].visible, "blimp paint preserves spent slots and active toys")
 		scene.start_index = 1

@@ -11,3 +11,29 @@ COUNTRIES = frozenset((
     "tr tt tv tw tz ua ug um us uy uz va vc ve vg vi vn vu wf ws ye yt za zm zw "
 ).split())
 LANGUAGES = frozenset(["en", "es", "fr", "de", "it", "pt", "ru", "ja", "zh", "other", "unknown"])
+
+HARDWARE = {
+    "cpu_series": frozenset(["intel_core_2_7", "intel_core_8_10", "intel_core_11_12", "intel_core_13_14", "intel_ultra", "ryzen_1000_3000", "ryzen_4000_5000", "ryzen_6000_7000", "ryzen_8000_9000", "ryzen_ai", "apple_m1", "apple_m2", "apple_m3", "apple_m4", "apple_m5", "unknown"]),
+    "physical_cores": frozenset(["le2", "3_4", "5_6", "7_8", "9_12", "13_16", "17_plus", "unknown"]),
+    "ram_detail": frozenset(["le4", "5_8", "9_12", "13_16", "17_24", "25_32", "33_48", "49_64", "65_plus", "unknown"]),
+    "gpu_type": frozenset(["discrete", "laptop_discrete", "integrated", "unified", "software", "unknown"]),
+    "vram_capacity": frozenset(["le2", "3_4", "5_6", "7_8", "9_12", "13_16", "17_24", "25_plus", "shared", "unified", "unknown"]),
+    "os_series": frozenset(["windows_10", "windows_11", "macos_12_14", "macos_15", "macos_26", "macos_27", "linux_5", "linux_6", "linux_7", "unknown"]),
+    "form_factor": frozenset(["desktop", "laptop", "handheld", "unknown"]),
+}
+
+WORKLOAD = {
+    "gpu_generation": frozenset(["gtx_10", "gtx_16", "rtx_20", "rtx_30", "rtx_40", "rtx_50", "rx_500", "rx_5000", "rx_6000", "rx_7000", "rx_9000", "radeon_integrated", "intel_arc_a", "intel_arc_b", "intel_integrated", "apple_m1", "apple_m2", "apple_m3", "apple_m4", "apple_m5", "software", "unknown"]),
+    "gpu_model": frozenset(["gtx_1050_ti", "gtx_1060", "gtx_1650", "gtx_1660_super", "rtx_2060", "rtx_2070", "rtx_3050", "rtx_3060", "rtx_3060_ti", "rtx_3070", "rtx_3080", "rtx_3090", "rtx_4060", "rtx_4060_ti", "rtx_4070", "rtx_4080", "rtx_4090", "rtx_5060", "rtx_5070", "rtx_5080", "rtx_5090", "rtx_3050_laptop", "rtx_3060_laptop", "rtx_4050_laptop", "rtx_4060_laptop", "rtx_4070_laptop", "rtx_5060_laptop", "rx_580", "rx_6600", "rx_6700_xt", "rx_7600", "rx_7800_xt", "rx_9070_xt", "radeon_780m", "uhd_630_igpu", "iris_xe_igpu", "arc_a770", "arc_b580", "apple_m1", "apple_m2", "apple_m3", "apple_m4", "apple_m5", "steam_deck", "unknown"]),
+    "window_size": frozenset(["1280x720", "1366x768", "1600x900", "1920x1080", "1920x1200", "2560x1440", "2560x1600", "3440x1440", "3840x2160", "other", "unknown"]),
+    "display_class": frozenset(["below1080p", "1080p", "1440p", "2160p", "above2160p", "unknown"]),
+    "render_class": frozenset(["below1080p", "1080p", "1440p", "2160p", "above2160p", "unknown", "mixed"]),
+    "refresh_hz": frozenset(["le60", "61_90", "91_120", "121_144", "145_165", "166_240", "241_plus", "unknown"]),
+    "window_mode": frozenset(["windowed", "maximized", "fullscreen", "exclusive", "unknown"]),
+    "scaling": frozenset(["bilinear", "fsr", "fsr2", "fsr3", "dlss", "metalfx_spatial", "metalfx_temporal", "unknown"]),
+    "render_scale": frozenset(["le50", "51_67", "68_75", "76_99", "native", "above100", "mixed", "unknown"]),
+    "scene_detail": frozenset(["low", "medium", "high", "extreme", "unknown"]),
+    "shadows": frozenset(["current", "low", "medium", "high", "ultra", "unknown"]),
+    "msaa": frozenset(["off", "2x", "4x", "8x", "unknown"]),
+    "graphics_selection": frozenset(["automatic", "manual", "unknown"]),
+}

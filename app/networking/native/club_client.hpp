@@ -6,6 +6,7 @@
 #include <atomic>
 #include <mutex>
 #include <thread>
+#include <vector>
 
 namespace openrc::mp::club {
 
@@ -21,23 +22,34 @@ struct Update {
     bool synced{}, admitted{}, utc{};
     int64_t probe_radius_usec{}, slew_remaining_usec{};
     int64_t stable_phase_usec = -1, max_mapping_error_usec{};
+    int64_t first_resume_enqueued_usec{};
     uint32_t subject{};
     int64_t now_usec{}, poll_usec{}, spread_usec{}, confirmed_hold_tick = -1;
     // Separate limits in one ordered batch. A slow frame can discard old
     // motion, never an epoch boundary, snapshot, crash or removal.
     static constexpr size_t motion_limit = 32, control_limit = 32;
-    std::array<Row, motion_limit + control_limit> rows{};
+    static constexpr size_t motion_capacity = motion_limit * (seat_limit - 1);
+    std::array<Row, motion_capacity + control_limit> rows{};
     size_t count{}, controls{};
 
     void append(const Row &row) {
         if (row.baseline) {
             check(controls < control_limit, "Presentation control backlog");
             ++controls;
-        } else if (count - controls == motion_limit) {
+        } else if (count - controls >= motion_limit) {
+            // Give each aircraft its own motion history, even after a slow
+            // frame. Rows from a departed pilot may still await presentation.
             auto end = rows.begin() + static_cast<std::ptrdiff_t>(count);
-            auto oldest = std::find_if(rows.begin(), end, [](const Row &r) { return !r.baseline; });
-            std::move(oldest + 1, end, oldest);
-            --count;
+            const auto same = [&](const Row &r) { return !r.baseline && r.pose.subject == row.pose.subject; };
+            auto oldest = end;
+            if (size_t(std::count_if(rows.begin(), end, same)) >= motion_limit)
+                oldest = std::find_if(rows.begin(), end, same);
+            else if (count - controls == motion_capacity)
+                oldest = std::find_if(rows.begin(), end, [](const Row &r) { return !r.baseline; });
+            if (oldest != end) {
+                std::move(oldest + 1, end, oldest);
+                --count;
+            }
         }
         rows[count++] = row;
     }
@@ -64,11 +76,23 @@ class Client {
     std::optional<UtcBridge> utc_;
     Stream stream_;
     uint64_t room_{};
-    uint32_t subject_{}, retired_{}, probe_{}, sent_{}, probe_due_{}, revision_{}, remote_{}, group_{};
+    uint32_t subject_{}, probe_{}, sent_{}, probe_due_{}, revision_{}, group_{};
     bool waiting_{}, installed_{}, accepted_{}, admitted_{};
-    int roster_count_ = -1;
+    struct Peer {
+        uint32_t subject{};
+        std::optional<Lifecycle> model;
+    };
+    std::array<Peer, seat_limit - 1> peers_{};
+    std::array<uint32_t, seat_limit - 1> roster_{};
+    size_t expected_{}, members_{}, snapshots_{};
+    // Assignment precedes loading. A slow pilot can legitimately arrive
+    // after a newer subject has left. Only reject IDs actually retired.
+    static constexpr size_t max_subject = seat_limit * (1 + room_lifetime_ms / retire_delay_ms);
+    std::vector<bool> retired_;
     std::optional<Publisher> pilot_;
-    std::optional<Lifecycle> peer_;
+    AckProbes ready_probes_;
+    uint32_t ready_at_{};
+    int64_t repeat_resume_at_{};
     std::thread worker_;
 
     uint32_t local_ms() const { return uint32_t((micros() - origin_) / 1000); }
@@ -80,9 +104,79 @@ class Client {
         std::lock_guard guard(lock_);
         result_.append(row);
     }
+    Peer *peer(uint32_t id) {
+        for (auto &p : peers_)
+            if (p.subject == id) return &p;
+        return nullptr;
+    }
+    void retire(uint32_t id) {
+        check(id && id <= max_subject, "Invalid retired subject");
+        if (id >= retired_.size()) retired_.resize(size_t(id) + 1);
+        retired_[id] = true;
+    }
+    void install(QuicTransport &net, const Message &m) {
+        if (m.type == begin) {
+            check(m.value <= peers_.size() && pilot_->pending(), "Invalid roster");
+            if (revision_) {
+                // Before snapshots the serialized admission can only lose
+                // members. Each replacement must be a strict subset.
+                check(installed_ && !accepted_ && !snapshots_ && m.id > revision_ && m.value < expected_,
+                      "Unexpected roster replacement");
+            }
+            roster_.fill(0);
+            expected_ = m.value;
+            members_ = 0;
+            installed_ = false;
+            revision_ = m.id;
+        } else if (m.type == member) {
+            check(!installed_ && members_ < expected_ && m.id == revision_ &&
+                  m.value && m.value <= max_subject && m.value != subject_ &&
+                  std::find(roster_.begin(), roster_.end(), m.value) == roster_.end() &&
+                  (!peers_[0].subject || peer(m.value)), "Unexpected roster member");
+            roster_[members_++] = m.value;
+        } else {
+            check(!installed_ && m.id == revision_ && m.value == expected_ && members_ == expected_,
+                  "Incomplete roster");
+            for (size_t i = 0; i < peers_.size(); ++i) {
+                const auto prior = peers_[i].subject;
+                if (prior && std::find(roster_.begin(), roster_.end(), prior) == roster_.end()) retire(prior);
+                peers_[i].subject = roster_[i];
+            }
+            installed_ = true;
+            send(net, envelope(installed, revision_, room_, members_ ? roster_[members_ - 1] : 0));
+        }
+    }
+    void remote_event(QuicTransport &net, const Control &event, uint32_t now) {
+        const auto id = event.pose.subject;
+        auto *p = peer(id);
+        if (event.action == Action::snapshot) {
+            // All snapshots form one revision, in announced member order.
+            check(!accepted_ && snapshots_ < expected_ && id == roster_[snapshots_] && p && !p->model &&
+                  (snapshots_ ? event.id == revision_ : event.id >= revision_), "Unexpected remote snapshot");
+            ++snapshots_;
+        } else {
+            check(snapshots_ == expected_ && event.id > revision_, "Stale lifecycle revision");
+            if (!p) {
+                check(admitted_ && event.action == Action::ready && id && id <= max_subject &&
+                      (id >= retired_.size() || !retired_[id]), "Unannounced remote aircraft");
+                p = peer(0);
+                check(p != nullptr, "Club roster full");
+                p->subject = id;
+            }
+        }
+        if (!p->model) p->model.emplace(seat(room_, id, Direction::downstream), 1);
+        auto result = p->model->apply(1, event, now);
+        check(result && result->changed, "Rejected remote baseline");
+        present({event.pose, p->model->status(), true});
+        send(net, encode_control(result->reply).value());
+        if (event.kind == Kind::remove) {
+            retire(id);
+            *p = {};
+        }
+    }
     void control(QuicTransport &net, const Message &m, uint32_t local) {
         if (!room_) {
-            check(m.type == welcome && m.id == 1 && m.value, "Missing Club welcome");
+            check(m.type == welcome && m.id == 1 && m.value && m.value <= max_subject, "Missing Club welcome");
             room_ = m.room;
             subject_ = m.value;
             pilot_.emplace(seat(room_, subject_, Direction::upstream), 1);
@@ -100,30 +194,10 @@ class Client {
         }
         check(clock_.ready(), "Roster before clock sync");
         const auto now = clock_.advance(local);
-        if (m.type == begin) {
-            check(m.value <= 1 && pilot_->pending(), "Invalid roster");
-            if (revision_) {
-                // The only valid replacement before admission is a newer,
-                // empty roster after the announced member left before snapshot.
-                check(installed_ && !accepted_ && remote_ && !peer_ && m.id > revision_ && !m.value,
-                      "Unexpected roster replacement");
-                retired_ = remote_;
-                remote_ = 0;
-                installed_ = false;
-            }
-            roster_count_ = int(m.value);
-            revision_ = m.id;
-        } else if (m.type == member) {
-            check(!installed_ && !remote_ && roster_count_ == 1 && m.id == revision_ &&
-                  m.value && m.value != subject_, "Unexpected roster member");
-            remote_ = m.value;
-        } else if (m.type == end) {
-            check(!installed_ && m.id == revision_ && m.value == unsigned(roster_count_) &&
-                  m.value == (remote_ ? 1u : 0u), "Incomplete roster");
-            installed_ = true;
-            send(net, envelope(installed, revision_, room_, remote_));
+        if (m.type == begin || m.type == member || m.type == end) {
+            install(net, m);
         } else if (m.type == admitted) {
-            check(installed_ && !accepted_ && (!remote_ || peer_) && m.value == subject_ &&
+            check(installed_ && !accepted_ && snapshots_ == expected_ && m.value == subject_ &&
                   m.id > revision_, "Invalid admission");
             accepted_ = true;
             revision_ = m.id;
@@ -134,6 +208,7 @@ class Client {
             if (event.pose.subject == subject_) {
                 check(accepted_ && (admitted_ ? m.id > revision_ : m.id == revision_) &&
                       pilot_->confirm(1, event, now), "Invalid pilot receipt");
+                repeat_resume_at_ = 0;
                 admitted_ = true;
                 {
                     std::lock_guard guard(lock_);
@@ -143,31 +218,31 @@ class Client {
                 ack.pose = event.pose;
                 send(net, encode_control(ack).value());
             } else {
-                if (!peer_) {
-                    const bool snapshot = event.action == Action::snapshot;
-                    check(event.pose.subject > retired_ && event.pose.subject != subject_ &&
-                          (snapshot ? remote_ == event.pose.subject && !accepted_ && m.id >= revision_ :
-                           admitted_ && !remote_ && event.action == Action::ready && m.id > revision_),
-                          "Unannounced remote aircraft");
-                    remote_ = event.pose.subject;
-                    peer_.emplace(seat(room_, remote_, Direction::downstream), 1);
-                } else {
-                    check(m.id > revision_, "Stale lifecycle revision");
-                }
-                auto result = peer_->apply(1, event, now);
-                check(result && result->changed, "Rejected remote baseline");
-                present({event.pose, peer_->status(), true});
-                send(net, encode_control(result->reply).value());
-                if (event.kind == Kind::remove) {
-                    retired_ = remote_;
-                    remote_ = 0;
-                    peer_.reset();
-                }
+                remote_event(net, event, now);
+            }
+            // The relay needs APPLIED for both our own held admission
+            // and a new peer before it can forward that peer's first pose.
+            if (event.kind == Kind::state && event.action == Action::ready) {
+                ready_at_ = local;
+                ready_probes_ = {};
             }
             revision_ = m.id;
         }
     }
     void publish(QuicTransport &net) {
+        if (repeat_resume_at_) {
+            // Every request still goes on stream 0. Only the same, still
+            // outstanding resume gets a single independent send opportunity.
+            const auto late = micros() - repeat_resume_at_;
+            if (!pilot_->pending() || pilot_->motion_granted()) repeat_resume_at_ = 0;
+            else if (late >= 0) {
+                repeat_resume_at_ = 0;
+                if (late < 50000) {
+                    const auto frame = encode_control(*pilot_->pending()).value();
+                    net.send(0, frame.bytes.data(), frame.size, true);
+                }
+            }
+        }
         if (pilot_->pending() && !pilot_->motion_granted()) return;
         std::optional<Sample> next;
         {
@@ -188,6 +263,12 @@ class Client {
         if (next->action != Action{}) {
             check(pilot_->begin(next->action, next->pose), "Invalid local boundary");
             send(net, encode_control(*pilot_->pending()).value());
+            if (next->action == Action::resume) {
+                const auto queued = micros();
+                repeat_resume_at_ = queued + 10000;
+                std::lock_guard guard(lock_);
+                if (!result_.first_resume_enqueued_usec) result_.first_resume_enqueued_usec = queued;
+            }
         } else {
             check(pilot_->observe(next->pose), "Invalid local motion");
             Group group{Direction::upstream, room_, ++group_, 1};
@@ -231,14 +312,19 @@ class Client {
                             continue;
                         }
                         auto batch = decode(buf.data(), size, max_payload);
-                        if (peer_ && batch && batch->count == 1 && complete(batch->records[0]) &&
-                            peer_->motion(1, *batch, 0, now))
-                            present({*peer_->last(), Status::active, false});
+                        if (!batch || batch->count > peers_.size()) continue;
+                        for (size_t i = 0; i < batch->count; ++i) {
+                            const auto &pose = batch->records[i];
+                            auto *p = peer(pose.subject);
+                            if (p && p->model && complete(pose) && p->model->motion(1, *batch, i, now))
+                                present({*p->model->last(), Status::active, false});
+                        }
                     } else {
                         stream_.read(buf.data(), size, Direction::downstream, local,
                                      [&](auto m) { control(net, m, local); });
                     }
                 }
+                if (admitted_ && ready_probes_.due(local - ready_at_)) net.request_ack(0);
                 if (room_ && !waiting_ && local >= probe_due_) {
                     sent_ = local;
                     send(net, envelope(utc_ ? utc_ping : ping, ++probe_, room_, sent_));

@@ -1,6 +1,6 @@
 # VQ-RTL-L3b · Reflection cone limits
 
-[Plan](../../../plans/ray-traced-realism.md#4a-supply-the-right-data-at-the-right-time) · [Results](gloss.json) · [Capture](../../../../app/tests/capture_rt_gloss.gd)
+[Plan](../../../plans/optional-ray-tracing.md#phase-f--conditional-work) · [Results](gloss.json) · [Capture](../../../../app/tests/capture_rt_gloss.gd)
 
 Keep 0.25. At 0.30 even four rays leave visible mottling inside the MT8 wheel. The current bronze material uses a 0.58 multiplier and a brushed-metal roughness texture. A uniform 0.28 test would miss that variation. Chrome, spokes, rim and background share this crop.
 

@@ -4,6 +4,7 @@ from unittest.mock import Mock, patch
 
 from starlette.testclient import TestClient
 
+from openrc_telemetry.audience import HARDWARE, WORKLOAD
 from openrc_telemetry.ingress import create_app
 from openrc_telemetry.config import Config
 from openrc_telemetry.country import estimate_country, open_country_db
@@ -266,6 +267,20 @@ class CountryTests(IngressCase):
         payload = batch(number, events=[{"name": "session_started", "seq": 1,
                                        "audience": {"ui_language": "es", "system_language": "pt"}}])
         return {**payload, "schema_version": 3, "notice_version": "2026-12-27"}
+
+    def test_schema_four_hardware_does_not_bypass_audience_or_validation(self):
+        headers = {**JSON, "x-forwarded-for": "8.8.8.8"}
+        body = self.start()
+        body.update(schema_version=4, notice_version="2026-12-27-hw")
+        body["events"][0]["hardware"] = dict.fromkeys(HARDWARE, "unknown")
+        self.assertEqual(self.post(encode(body), headers).status_code, 422)
+        body["context"]["workload"] = dict.fromkeys(WORKLOAD, "unknown")
+        body["context"]["workload"]["gpu_model"] = "free-text"
+        self.assertEqual(self.post(encode(body), headers).status_code, 422)
+        self.reader.get.assert_not_called()
+        body["context"]["workload"]["gpu_model"] = "rtx_3060"
+        self.assertEqual(self.post(encode(body), headers).status_code, 202)
+        self.reader.get.assert_called_once_with("8.8.8.8")
 
     def test_estimate_only_after_validation_preserves_exact_body_and_first_country(self):
         headers = {**JSON, "x-forwarded-for": "9.9.9.9, 8.8.8.8", "cf-ipcountry": "BR"}

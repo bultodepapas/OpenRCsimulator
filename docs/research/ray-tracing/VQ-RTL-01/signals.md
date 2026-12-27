@@ -1,6 +1,6 @@
 # VQ-RTL-01 · Light transport and temporal reconstruction
 
-Source review on 2026-12-13 of [VQ-RTL](../../../plans/ray-traced-realism.md) at OpenRC `07cbecdc7e269ed7c1dcccd781448ae8af24b5a6` and the [engine lane](../../../../tools/graphics/raytracing/README.md) based on Godot `cafc17a192acf67903910a68aeb3c076c0907a4b`. The checks below are proposed experiments and analytic predictions. No new GPU captures or timings were made.
+Source review on 2026-12-13 of [VQ-RTL](../../../plans/optional-ray-tracing.md#64-later-tiers) at OpenRC `07cbecdc7e269ed7c1dcccd781448ae8af24b5a6` and the [engine lane](../../../../tools/graphics/raytracing/README.md) based on Godot `cafc17a192acf67903910a68aeb3c076c0907a4b`. The checks below are proposed experiments and analytic predictions. No new GPU captures or timings were made.
 
 **Keep the glossy cutoff at 0.25 until L6 passes on the MT8.** [VQ-RT-S7 runs 14–15](../VQ-RT-S7/README.md) isolated blotches on the bronze rims at roughness 0.28 with one ray and a 0.35 cutoff. A 0.40 cutoff puts those rims fully inside the traced range. Prove narrow reflections first. Qualify wider lobes and lower sampling rates separately.
 

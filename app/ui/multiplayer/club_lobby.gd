@@ -61,7 +61,7 @@ func _ready() -> void:
 
 
 func _build_form() -> void:
-	var heading := Widgets.label(tr("MULTIPLAYER   /   TWO PILOTS"), "SectionLabel")
+	var heading := Widgets.label(tr("EXPERIMENTAL MULTIPLAYER   /   UP TO FOUR PILOTS"), "SectionLabel", true)
 	heading.add_theme_color_override("font_color", UiTheme.FOCUS)
 	_body.add_child(heading)
 	var title := Widgets.button_row()
@@ -117,7 +117,7 @@ func _build_actions(shell: VBoxContainer) -> void:
 	# Keep the sharing notice with the button, even when the form scrolls.
 	var notice := PanelContainer.new()
 	notice.theme_type_variation = "Notice"
-	notice.add_child(Widgets.label(tr("The host sees your network address. Joining shares your airplane’s position, orientation and motion with the host and other pilot under a pilot number."), "SecondaryLabel", true))
+	notice.add_child(Widgets.label(tr("The host sees your network address. Joining shares your airplane’s position, orientation and motion with the host and other pilots under a pilot number."), "SecondaryLabel", true))
 	shell.add_child(notice)
 	message_label = Widgets.label("", "SecondaryLabel", true, false)
 	message_label.name = "Message"

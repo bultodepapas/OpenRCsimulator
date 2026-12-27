@@ -136,6 +136,7 @@ var workshop_trial: Dictionary = {}
 ## TPD: the toy parachutes this flight carries (toy_parachute_loadout.gd), {} for none.
 var toy_load: Dictionary = {}
 var firework_choice := ""
+var firework_skin := ""
 var _fireworks: RefCounted
 var _firework_ceiling := INF
 ## SM-27: the show smoke chosen on Home (smoke_choice.gd), {} for the standard smoke.
@@ -1586,7 +1587,7 @@ func _prepare_flight() -> void:
 	_fit_toy_parachutes()
 	if not firework_choice.is_empty() and not _scripted and _visual_pose.is_empty():
 		var display: RefCounted = load("res://render/toy_fireworks.gd").new()
-		if display.setup(aircraft_id, firework_choice, _airplane.root):
+		if display.setup(aircraft_id, firework_choice, _airplane.root, firework_skin):
 			if _soundscape_audio != null:
 				display.soundscape = _soundscape_audio.soundscape
 			_fireworks = display

@@ -6,7 +6,7 @@
 
 ## What main now supplies
 
-The first read at [07cbecdc](https://github.com/bultodepapas/OpenRCsimulator/tree/07cbecdc7e269ed7c1dcccd781448ae8af24b5a6) was followed by the [next 12 commits](https://github.com/bultodepapas/OpenRCsimulator/compare/07cbecdc7e269ed7c1dcccd781448ae8af24b5a6...79b4c0820b36fe3e265a958ff529f91ee9814262). The second pass added the updated [VQ-RTL baseline](../../plans/ray-traced-realism.md), the flash pool and its source stop. Use the following evidence only for its named build.
+The first read at [07cbecdc](https://github.com/bultodepapas/OpenRCsimulator/tree/07cbecdc7e269ed7c1dcccd781448ae8af24b5a6) was followed by the [next 12 commits](https://github.com/bultodepapas/OpenRCsimulator/compare/07cbecdc7e269ed7c1dcccd781448ae8af24b5a6...79b4c0820b36fe3e265a958ff529f91ee9814262). The second pass added the updated [VQ-RTL baseline](../../plans/optional-ray-tracing.md#64-later-tiers), the flash pool and its source stop. Use the following evidence only for its named build.
 
 | Boundary | Evidence checked | Consequence |
 | --- | --- | --- |

@@ -1,6 +1,6 @@
 # VQ-RTL-L3a · What the wing reflects
 
-13 December 2026 · [Plan](../../../plans/ray-traced-realism.md) · [Reproduction](../../../../research/performance/raytracing/realism/README.md#reflection-identity) · [Capture records](classes.json)
+13 December 2026 · [Plan](../../../plans/optional-ray-tracing.md#64-later-tiers) · [Reproduction](../../../../research/performance/raytracing/realism/README.md#reflection-identity) · [Capture records](classes.json)
 
 Uranio RTX 3060 Ti, driver 620.70.10, Vulkan Forward+, 1920×1080, 4× MSAA. Lane 0018 with the research chain through A4, the graph dependency and L3a, without H2b/H3. The underside capture also included L4 with its lake bit disabled. The installed layout was the electric Stik in Club Regatta paint with fuselage cargo. The ordinary field PNG still matched the [seeded control](../VQ-RTL-A4/README.md). Khronos synchronization validation reported no errors.
 

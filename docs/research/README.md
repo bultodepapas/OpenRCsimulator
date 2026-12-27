@@ -8,7 +8,7 @@
 | A physical law or handling result | [Flight model and simulation](#flight-model-and-simulation) · [Ground physics](#ground-physics) · [Flight-test battery](#flight-test-battery) · [Wind and atmosphere](#wind-and-atmosphere) |
 | Cross-family runtime | [Adversarial review and accepted findings](one-engine-review-2026-12-12.md) · [ONE source inventory, branch comparison and port decisions](one-engine-2026-12-11.md) · [Wheel, airflow and lake experiments](one-engine-physics-2026-12-11.md) · [Dependencies, four-wheel forces and tick timing](one-engine-boundaries-2026-12-11.md) |
 | A vehicle family | [Fixed-wing sources](aircraft-reference-index.md) · [Helicopter](#helicopter-and-shared-rotor-foundations) · [Quad](#drone-racing-shared-foundation-review) · [Truck](#rc-monster-truck) · [Airship](#rc-airship) |
-| A flight feature | [Workshop](#aircraft-workshop) · [Flight logging](#flight-logging) · [Controller support](#controller-support) · [Emergency practice](#random-failures-and-emergency-practice) · [Multiplayer flight and QUIC trials](multiplayer-2026-12-27.md) |
+| A flight feature | [Workshop](#aircraft-workshop) · [Flight logging](#flight-logging) · [Controller support](#controller-support) · [Emergency practice](#random-failures-and-emergency-practice) · [Toy rocket trials](toy-fireworks-2026-12-27.md) · [Multiplayer flight and QUIC trials](multiplayer-2026-12-27.md) |
 | A visual change or platform measurement | [Visual quality and landscape](#visual-quality-and-landscape) · [Intel UHD 630](#intel-uhd-630) · [Desktop delivery](#desktop-delivery) |
 | A project investigation or product-data result | [Whole-project audits](#whole-project-audit) · [Product telemetry](#product-telemetry) · [Roadmap studies](#roadmap-knowledge-base-all-phases) |
 
@@ -392,7 +392,7 @@ Current implementation guidance is in the [visual quality guide](../VISUAL-QUALI
 
 ### Ray tracing
 
-[Engine modes and qualification](../plans/optional-ray-tracing.md) · [Realism experiments](../plans/ray-traced-realism.md) · [GPU fixtures](../../research/performance/raytracing/README.md) · [Offline measurements](../../research/performance/raytracing/realism/README.md)
+[Unified plan](../plans/optional-ray-tracing.md) · [Source and visual audit, 27 December 2026](ray-tracing/2026-12-27-audit.md) · [GPU fixtures](../../research/performance/raytracing/README.md) · [Offline measurements](../../research/performance/raytracing/realism/README.md)
 
 | Question | Evidence by step |
 | --- | --- |

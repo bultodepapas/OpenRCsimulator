@@ -7,6 +7,8 @@
 
 namespace openrc::mp {
 
+inline constexpr std::size_t seat_limit = 4;
+
 class QuicTransport {
 public:
     // Every addressed room, including loopback, requires mutual TLS and
@@ -19,7 +21,7 @@ public:
     std::uint16_t port() const;
 
     // Call frequently from the same thread as all other methods. Never sleeps.
-    // Slots 0 and 1 on a server, 0 on a client. Unused slots are neither
+    // Slots [0, seat_limit) on a server, 0 on a client. Unused slots are neither
     // connected nor closed. A closed slot stays reserved until retired.
     void poll();
     bool connected(std::size_t i) const;
@@ -28,6 +30,8 @@ public:
     // Enqueue all bytes or none. The client must open stream 0 with its first
     // control. A successful enqueue is not a peer receipt.
     bool send(std::size_t i, const std::uint8_t *data, std::size_t size, bool datagram);
+    // Ask QUIC to elicit an ACK on its next paced send. Best effort.
+    void request_ack(std::size_t i);
     // Provide at least 1200 bytes. Read one whole datagram or a stream chunk.
     bool receive(std::size_t i, std::uint8_t *data, std::size_t capacity,
                  std::size_t &size, bool &datagram);

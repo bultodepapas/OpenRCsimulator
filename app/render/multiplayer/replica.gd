@@ -21,6 +21,7 @@ const MAX_GAP_TICKS := 48
 
 var view: Dictionary = {}
 var stale := false
+var pilot_label: Label3D
 var display_usec := -1
 var target_usec := -1
 var _delay_usec: int
@@ -108,6 +109,23 @@ func _append(sample: Dictionary) -> void:
 	if _history.size() == HISTORY_LIMIT:
 		_history.pop_front()
 	_history.append(_to_render(sample))
+
+
+## Keep the number upright through rolls. It inherits the replica's visibility
+## but does not rotate with the animated aircraft model.
+func identify(subject: int) -> void:
+	pilot_label = Label3D.new()
+	pilot_label.text = "#%d" % subject
+	pilot_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	pilot_label.fixed_size = true
+	pilot_label.font_size = 18
+	pilot_label.outline_size = 5
+	pilot_label.pixel_size = 0.0015
+	add_child(pilot_label)
+
+
+func latest_status() -> String:
+	return "" if _history.is_empty() else _history.back().status
 
 
 func latest_usec() -> int:

@@ -2,6 +2,7 @@
 import copy
 import hashlib
 import json
+import os
 import stat
 import zipfile
 from pathlib import Path
@@ -10,7 +11,7 @@ import unittest
 from unittest import mock
 
 from tools.release import macos_package_smoke as smoke, macos_reference_receipt as receipt, manifest
-from tools.release.test_macos_reference_receipt import write_fixture_zip
+from tools.release.test_macos_reference_receipt import stage_club, write_fixture_zip
 
 
 class MacPackageSmokeTests(unittest.TestCase):
@@ -71,6 +72,37 @@ class MacPackageSmokeTests(unittest.TestCase):
         self.assertEqual(extracted["executable_sha256"], identity["executable_sha256"])
         self.assertTrue(exe.stat().st_mode & 0o100)
         self.assertEqual(row["sha256"], hashlib.sha256(self.archive.read_bytes()).hexdigest())
+
+    def test_club_extraction_is_bound_to_the_inspected_zip(self):
+        runtime = self.root / "runtime"
+        stage_club(runtime, self.commit)
+        archive = self.root / "club.zip"
+        with mock.patch.object(receipt, "_source_snapshot", return_value=self.source):
+            identity = receipt.package_zip(self.root / "stage.zip", archive, self.snapshot, self.root, club_dir=runtime)
+        exe, _ = smoke.extract_verified(archive, self.root / "extracted", identity)
+        self.assertEqual(receipt.club_files(exe.parents[3] / receipt.CLUB), receipt.club_files(runtime))
+        identity["club_sha256"] = "0" * 64
+        with self.assertRaisesRegex(ValueError, "extracted Club differs"):
+            smoke.extract_verified(archive, self.root / "mismatch", identity)
+        del identity["club_sha256"]
+        with self.assertRaisesRegex(ValueError, "unexpected Club"):
+            smoke.extract_verified(archive, self.root / "injected", identity)
+
+    @mock.patch.dict(os.environ, {}, clear=True)
+    @mock.patch.object(receipt, "_codesign")
+    def test_club_home_check_requires_both_signatures_and_uses_no_user_arguments(self, codesign):
+        exe = self.root / "OpenRC Simulator.app/Contents/MacOS/OpenRC Simulator"
+        def check(command, checks, label, required):
+            self.assertEqual(codesign.call_args_list, [
+                mock.call("--verify", "--strict", str(self.root / receipt.CLUB / name))
+                for name in receipt.CLUB_LIBRARIES])
+            self.assertEqual(os.environ["OPENRC_CLUB_PACKAGE_CHECK"], "installed")
+            self.assertEqual(command, [str(exe), "--headless", "--audio-driver", "Dummy"])
+            self.assertEqual(required, ["MP-PUB package installed=true home_return=true"])
+            raise ValueError("missing marker")
+        with mock.patch.object(smoke, "checked", side_effect=check), self.assertRaisesRegex(ValueError, "missing marker"):
+            smoke.check_club(exe, self.root)
+        self.assertNotIn("OPENRC_CLUB_PACKAGE_CHECK", os.environ)
 
     def test_wrong_commit_run_repository_dirty_and_stale_checksums_fail(self):
         for mutation in (

@@ -13434,8 +13434,8 @@ msgstr "建议在本次运行期间共享技术遥测数据。"
 msgid "If you enable telemetry, we send the simulator language and a broad system language category to help prioritize translations. At session start, the receiver may estimate your country from your IP address using a local database. It does not save your IP, contact a location service or collect your city or precise location."
 msgstr "如果启用遥测，我们会发送模拟器语言和系统语言的大致类别，以确定翻译的优先级。会话开始时，接收服务可能会使用本地数据库，根据你的 IP 地址估算你所在的国家。接收服务不会保存你的 IP 地址，不会查询定位服务，也不会收集你所在的城市或精确位置。"
 
-msgid "If you choose Enable, we will send performance summaries such as FPS and frame-time ranges, broad CPU/GPU and memory categories, operating system, graphics renderer and API, resolution range, VSync/frame-rate cap, whether graphics settings are customized, and the built-in aircraft and activities you use. We also send the broad input method, activity duration and outcome, whether the flight physics ran on the fast native engine or the slower fallback, supported takeoff/landing and model-aircraft crash counts, and fixed categories of software errors. Model-aircraft crash counts are not application crash dumps. We use these reports to find slow configurations and improve the simulator."
-msgstr "如果选择“启用”，我们将发送性能摘要，例如 FPS 和帧时间范围、CPU/GPU 和内存的大致类别、操作系统、图形渲染器和 API、分辨率范围、垂直同步/帧率上限、图形设置是否经过自定义，以及你使用的内置飞机和活动。我们还会发送大致的输入方式、活动时长和结果、飞行物理使用的是快速原生引擎还是较慢的备用实现、支持统计的起飞/着陆次数和模型飞机坠毁次数，以及固定类别的软件错误。模型飞机坠毁次数不是应用程序崩溃转储。我们使用这些报告来找出运行缓慢的配置并改进模拟器。"
+msgid "If you choose Enable, we will send performance summaries such as FPS and frame-time ranges, computer type, CPU series, core and thread ranges, GPU type, series and selected model names, RAM and video memory ranges or memory type, OS family, version group and architecture, graphics renderer and API, common window sizes, window mode, display and 3D resolution ranges, refresh rate range, scaling, detail, shadows and anti-aliasing, VSync/frame-rate cap, whether graphics settings are customized, and the built-in aircraft and activities you use. We also send the broad input method, activity duration and outcome, whether the flight physics ran on the fast native engine or the slower fallback, supported takeoff/landing and model-aircraft crash counts, and fixed categories of software errors. Model-aircraft crash counts are not application crash dumps. We use these reports to find slow configurations and improve the simulator."
+msgstr "如果选择“启用”，我们将发送性能摘要，例如 FPS 和帧时间范围、电脑类型、CPU 系列、核心和线程数范围、GPU 类型和系列及部分型号、内存和显存容量范围或内存类型、系统版本分组和架构、常用窗口大小和窗口模式、3D 分辨率和刷新率范围、缩放、细节、阴影和抗锯齿设置、操作系统、图形渲染器和 API、分辨率范围、垂直同步/帧率上限、图形设置是否经过自定义，以及你使用的内置飞机和活动。我们还会发送大致的输入方式、活动时长和结果、飞行物理使用的是快速原生引擎还是较慢的备用实现、支持统计的起飞/着陆次数和模型飞机坠毁次数，以及固定类别的软件错误。模型飞机坠毁次数不是应用程序崩溃转储。我们使用这些报告来找出运行缓慢的配置并改进模拟器。"
 
 msgid "For your first runway start with a built-in fixed-wing aircraft, we report when the model is ready and whether you chose it on Home. We report the elapsed time from enabling telemetry to takeoff in broad ranges. We report whether that flight reaches 30 seconds and 2 minutes in the air, whether you land (including a touch-and-go) and whether you take off again with the same model. For the first model crash, we report the phase (on the ground, early in flight or later) and whether you reset or return Home."
 msgstr "当你首次使用内置固定翼飞机从跑道开始时，我们会报告飞机已准备就绪，以及你是否在主界面选择了它。从启用遥测到起飞的时长按区间报告。我们还会报告这次飞行的滞空时间是否达到 30 秒和 2 分钟、你是否着陆（包括触地复飞）以及是否使用同一机型再次起飞。对于模型飞机的首次事故，我们会报告事故发生的阶段（地面、飞行初期或之后），以及你随后是否重置或返回主界面。"
@@ -13470,8 +13470,8 @@ msgstr "待发送的数据"
 msgid "Nothing is waiting to be sent. Batches are sealed about once a minute while telemetry is on."
 msgstr "目前没有待发送的数据。启用遥测时，数据大约每分钟打包一次。"
 
-msgid "Performance summaries, broad hardware categories and the built-in aircraft you fly, sent only while this is on. Separate from update checks."
-msgstr "性能摘要、硬件大致类别以及你驾驶的内置飞机，仅在此选项开启时发送。与检查更新相互独立。"
+msgid "Performance summaries, hardware details including selected GPU models and graphics settings and the built-in aircraft you fly, sent only while this is on. Separate from update checks."
+msgstr "性能摘要、包括部分 GPU 型号和图形设置在内的硬件信息以及你驾驶的内置飞机，仅在此选项开启时发送。与检查更新相互独立。"
 
 msgid "Share technical telemetry"
 msgstr "共享技术遥测数据"
@@ -14889,6 +14889,30 @@ msgstr "2 枚炸弹"
 msgid "4 rockets"
 msgstr "4 枚火箭"
 
+msgid "Tactical"
+msgstr "战术"
+
+msgid "Classic racing"
+msgstr "经典竞速"
+
+msgid "Cinema sunset"
+msgstr "电影落日"
+
+msgid "Black cat"
+msgstr "黑猫"
+
+msgid "Radioactive"
+msgstr "放射性"
+
+msgid "Supernova"
+msgstr "超新星"
+
+msgid "Previous paint"
+msgstr "上一款涂装"
+
+msgid "Next paint"
+msgstr "下一款涂装"
+
 msgid "Drop toy bomb"
 msgstr "投放玩具炸弹"
 
@@ -15047,3 +15071,27 @@ msgstr "中心 %s  ·  剩余 %d s"
 
 msgid "Filtered climb %s   ·   Heading %03d°   ·   Bank %d°\nAid   ·   %s   ·   Home %s"
 msgstr "滤波爬升率 %s   ·   航向 %03d°   ·   坡度 %d°\n辅助   ·   %s   ·   起点 %s"
+
+msgid "Multiplayer (Experimental)"
+msgstr "多人游戏（实验性）"
+
+msgid "EXPERIMENTAL MULTIPLAYER   /   UP TO FOUR PILOTS"
+msgstr "实验性多人游戏   /   最多 4 人"
+
+msgid "Join the Club field with the stock Ugly Stik"
+msgstr "驾驶原装 Ugly Stik 加入俱乐部飞行场"
+
+msgid "Select an airplane to join the Club field"
+msgstr "选择一架飞机加入俱乐部飞行场"
+
+msgid "The optional Club client is unavailable."
+msgstr "可选的俱乐部客户端不可用。"
+
+msgid "Choose your own invitation folder from a trusted host."
+msgstr "请选择可信房主发给你的专属邀请文件夹。"
+
+msgid "Join field"
+msgstr "加入飞行场"
+
+msgid "The host sees your network address. Joining shares your airplane’s position, orientation and motion with the host and other pilots under a pilot number."
+msgstr "房主可以看到你的网络地址。加入后，房主和其他飞行员会看到以飞行员编号标识的飞机位置、姿态和运动信息。"

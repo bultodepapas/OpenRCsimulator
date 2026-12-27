@@ -1,7 +1,9 @@
-// MP-PUB-02. Run two independent client workers against a fresh room per
+// MP-PUB-02/03. Run independent client workers against a fresh room per
 // cycle. Same process here so that leaked descriptors and threads accumulate.
 #include "room.hpp"
 #include "club_client.hpp"
+#include <map>
+#include <memory>
 #ifdef __APPLE__
 #include <libproc.h>
 #else
@@ -29,6 +31,17 @@ void check_pacing() {
     Control local = remote;
     local.action = Action::resume;
     local.pose.subject = b.subject;
+    Pilot::ReceiptDue due{local, 130};
+    check(!due.probe_viewer(b.subject, 140) && !due.probe_viewer(a.subject, 139),
+          "Probed resume owner or sent too early");
+    check(due.probe_viewer(a.subject, 140) && !due.probe_viewer(a.subject, 149) &&
+          due.probe_viewer(a.subject, 150) && due.probe_viewer(a.subject, 160) &&
+          !due.probe_viewer(a.subject, 170), "Viewer probe spacing or limit");
+    due = {local, 130};
+    check(due.probe_viewer(a.subject, 169) && !due.probe_viewer(a.subject, 170),
+          "Caught up a late viewer probe");
+    due = {remote, 130};
+    check(!due.probe_viewer(b.subject, 140), "Probed a reset");
     b.awaiting.push_back({remote, 120});
     b.awaiting.push_back({local, 130});
     check(!b.take_batch(a, 170), "Movement overtook an unacknowledged reset");
@@ -159,6 +172,16 @@ struct Trial {
         }
     }
 
+    Control first_resume() const {
+        auto request = relay.pilots[0].ready;
+        ++request.id;
+        request.previous_epoch = 1;
+        request.action = Action::resume;
+        request.status = Status::active;
+        request.pose.capture_ms = relay.now();
+        return request;
+    }
+
     void ready(Client &pilot) {
         until([&] {
             auto state = pilot.poll();
@@ -199,6 +222,21 @@ void check_presentation_limits() {
     try { batch.append({{}, Status::held, true}); }
     catch (const std::runtime_error &) { refused = true; }
     check(refused && batch.count == 64 && batch.controls == 32, "Dropped reliable event on overflow");
+
+    Update full;
+    for (uint32_t tick = 0; tick <= 40; ++tick) {
+        for (uint32_t subject = 1; subject <= 3; ++subject) {
+            Row row{};
+            row.baseline = !tick;
+            row.pose.subject = subject;
+            row.pose.tick = tick;
+            full.append(row);
+        }
+    }
+    check(full.count == 99 && full.controls == 3, "Lost a peer's motion history");
+    for (size_t i = 0; i < full.count; ++i)
+        check(full.rows[i].pose.subject == i % 3 + 1 && full.rows[i].pose.tick == (i < 3 ? 0 : 8 + i / 3),
+              "Reordered multi-pilot presentation");
 }
 
 // The general codec allows missing animation channels. This field requires
@@ -253,6 +291,114 @@ void incomplete_channels(const std::string &dir) {
         check(!state.count, "Incomplete reliable boundary reached presentation");
         return state.error == "Incomplete Club state";
     });
+}
+
+void full_owner_queue(const std::string &dir, bool copy) {
+    Trial trial(dir);
+    auto &relay = trial.relay;
+    auto &p = relay.pilots[0];
+    auto &peer = relay.pilots[1];
+    Client owner(trial.net.port(), dir + "/pilot1");
+    trial.ready(owner);
+    trial.until([&] { return owner.poll().admitted && p.awaiting.empty(); });
+    Client viewer(trial.net.port(), dir + "/pilot2");
+    trial.ready(viewer);
+    trial.until([&] { return viewer.poll().admitted && p.awaiting.empty() && peer.awaiting.empty(); });
+    // Simulate a pilot who has stopped acknowledging the other airplane.
+    p.awaiting.resize(Pilot::receipt_limit, {peer.ready, relay.now()});
+    const auto request = trial.first_resume();
+    if (copy) {
+        relay.propose(0, request, true);
+        check(!p.pending_resume && p.model->last()->epoch == 1, "Full queue accepted a copy");
+        p.awaiting.pop_front();
+        relay.propose(0, request);
+        check(p.model->last()->epoch == 2 && p.awaiting.size() == Pilot::receipt_limit,
+              "Original request failed after a receipt drained");
+        return;
+    }
+    try {
+        relay.propose(0, request);
+    } catch (const std::runtime_error &error) {
+        check(std::string_view(error.what()) == "Missing lifecycle receipts", "Unexpected resume rejection");
+        relay.reject(0, error.what());
+    }
+    check(p.phase == Phase::gone && p.model->last()->epoch == 1, "Published an unqueued epoch");
+    bool removed = false;
+    trial.until([&] {
+        auto state = viewer.poll();
+        check(state.error.empty() && state.admitted, "Full owner queue lost healthy viewer");
+        if (state.count)
+            removed = state.count == 1 && state.rows[0].status == Status{} && state.rows[0].pose.epoch == 1;
+        return removed && peer.awaiting.empty();
+    });
+}
+
+// Stop polling after a real admission. Deliver the two copies in a known
+// order and inspect the relay before it flushes anything to the worker.
+void resume_proposal(const std::string &dir) {
+    Trial trial(dir);
+    auto &relay = trial.relay;
+    auto &p = relay.pilots[0];
+    Client owner(trial.net.port(), dir + "/pilot1");
+    trial.ready(owner);
+    trial.until([&] { return owner.poll().admitted && p.awaiting.empty(); });
+    const auto revision = relay.revision;
+    const auto request = trial.first_resume();
+    auto ignored = [&](const Control &bad) {
+        relay.propose(0, bad, true);
+        check(!p.pending_resume && relay.revision == revision && p.model->status() == Status::held,
+              "Invalid resume copy advanced lifecycle");
+    };
+    auto bad = request;
+    ++bad.id;
+    ignored(bad);
+    bad = request;
+    ++bad.pose.subject;
+    ignored(bad);
+    bad = request;
+    ++bad.room;
+    ignored(bad);
+    bad = request;
+    bad.pose.position_m[0] += 1;
+    ignored(bad);
+    bad = request;
+    bad.action = Action::reset;
+    bad.status = Status::held;
+    ignored(bad);
+    p.stream.frame.size = 1;
+    ignored(request);
+    p.stream.frame.size = 0;
+    p.awaiting.push_back({p.ready, relay.now()});
+    ignored(request);
+    p.awaiting.clear();
+    relay.propose(0, request, true);
+    relay.propose(0, request, true);
+    check(p.pending_resume == request.id && p.awaiting.size() == 1 &&
+          p.model->last()->epoch == 2 && relay.revision == revision + 1, "Resume copy not unique");
+    const auto due = p.awaiting.front();
+    auto refuse = [&](Control conflict) {
+        try {
+            relay.control(0, parse(encode_control(conflict).value(), Direction::upstream));
+        } catch (const std::runtime_error &) {
+            return;
+        }
+        throw std::runtime_error("Accepted conflicting ordered request or premature APPLIED");
+    };
+    Control ack{Kind::applied, due.event.id, relay.room};
+    ack.pose = due.event.pose;
+    refuse(ack);
+    bad = request;
+    ++bad.pose.capture_ms;
+    refuse(bad);
+    bad = request;
+    ++bad.id;
+    refuse(bad);
+    relay.propose(0, request);
+    relay.propose(0, request, true);
+    check(!p.pending_resume && p.awaiting.size() == 1 && p.awaiting.front().sent == due.sent &&
+          relay.revision == revision + 1, "Stream match repeated or refreshed the event");
+    relay.control(0, parse(encode_control(ack).value(), Direction::upstream));
+    check(p.awaiting.empty(), "Matched resume still awaiting APPLIED");
 }
 
 // Hold back only the owner's ordered acceptance. Use the real client, QUIC,
@@ -392,7 +538,7 @@ void delayed_resume_receipt(const std::string &dir) {
     check(!pending.take_batch(active, next), "Movement overtook older epoch");
     ++event.pose.epoch;
     ++event.pose.subject;
-    check(!pending.take_batch(active, next), "Movement overtook retired member");
+    check(pending.may_forward(active), "Unrelated pilot blocked movement");
     --event.pose.subject;
     for (auto action : {Action::ready, Action::snapshot, Action::hold, Action::crash, Action::reset}) {
         event.action = action;
@@ -451,26 +597,40 @@ void stalled_window(const std::string &dir) {
 
 // Drop a roster member on either side of INSTALLED. The joining pilot
 // should keep the same held start, clock, subject and transaction deadline.
-void departure_during_join(const std::string &dir, Phase at) {
+void departure_during_join(const std::string &dir, Phase at, bool keep_member = false) {
     Trial trial(dir);
     auto &relay = trial.relay;
     Pose pose = trial.origin;
     Client departing(trial.net.port(), dir + "/pilot1");
     trial.ready(departing);
     trial.until([&] { return departing.poll().admitted; });
+    std::unique_ptr<Client> survivor;
+    if (keep_member) {
+        survivor = std::make_unique<Client>(trial.net.port(), dir + "/pilot3");
+        trial.ready(*survivor);
+        trial.until([&] { return survivor->poll().admitted; });
+    }
+    const auto members = keep_member ? 2u : 1u;
     Client joining(trial.net.port(), dir + "/pilot2");
     trial.ready(joining);
-    const auto &pilot = relay.pilots[1];
+    const auto &pilot = relay.pilots[members];
     trial.until([&] { return pilot.phase == at; });
-    check(pilot.member_id == 1 && pilot.subject == 2, "Expected occupied roster");
+    check(pilot.member_id == members && pilot.member_count == members && pilot.subject == members + 1,
+          "Expected occupied roster");
     const auto transaction = pilot.transaction;
     trial.net.close(0);
-    bool snapshot = false, removed = false;
+    bool snapshot = false, removed = false, retained = false;
     trial.until([&] {
         auto state = joining.poll();
-        check(state.error.empty() && state.subject == 2, "Lost joining pilot");
+        check(state.error.empty() && state.subject == members + 1, "Lost joining pilot");
         for (size_t i = 0; i < state.count; ++i) {
             const auto &row = state.rows[i];
+            if (row.pose.subject == 2) {
+                check(keep_member && !retained && !removed && row.baseline && row.status == Status::held,
+                      "Unexpected surviving member");
+                retained = true;
+                continue;
+            }
             check(at == Phase::baseline && row.baseline && row.pose.subject == 1 && !removed,
                   "Displayed a member without a snapshot");
             if (!snapshot && row.status == Status::held) snapshot = true;
@@ -479,11 +639,124 @@ void departure_during_join(const std::string &dir, Phase at) {
         }
         return state.admitted && state.confirmed_hold_tick == 0 && pilot.awaiting.empty();
     });
-    check(removed == (at == Phase::baseline) && transaction == pilot.transaction &&
+    check(retained == keep_member && removed == (at == Phase::baseline) && transaction == pilot.transaction &&
           pilot.phase == Phase::flying && pilot.model->status() == Status::held,
           "Departure changed the join transaction");
     check(joining.submit(pose, Status::active, 2, joining.elapsed_usec()), "Resume after join rejected");
     trial.until([&] { return pilot.model->status() == Status::active && pilot.awaiting.empty(); });
+}
+
+void four_pilots(const std::string &dir) {
+    Trial trial(dir);
+    const auto port = trial.net.port();
+    using Roster = std::map<uint32_t, Status>;
+    const auto expect = [&](Client &pilot, Roster peers, uint32_t tick, bool baseline = true) {
+        trial.until([&] {
+            const auto state = pilot.poll();
+            check(state.error.empty(), state.error.c_str());
+            peers.erase(state.subject);
+            for (size_t i = 0; i < state.count; ++i) {
+                const auto &row = state.rows[i];
+                auto peer = peers.find(row.pose.subject);
+                check(peer != peers.end() && row.status == peer->second && row.baseline == baseline,
+                      "Unexpected, duplicate or missing peer state");
+                if (row.status != Status{})
+                    check(row.pose.tick == tick && row.pose.position_m[0] == (tick ? peer->first : 0),
+                          "Crossed peer histories");
+                peers.erase(peer);
+            }
+            return state.admitted && peers.empty();
+        });
+    };
+    // Subject 2 loads slowly. Subject 3 arrives and leaves before it,
+    // so the first pilot must still accept a previously unseen lower ID.
+    Client first(port, dir + "/pilot1");
+    trial.ready(first);
+    expect(first, {}, 0);
+    Client slow(port, dir + "/pilot2");
+    trial.until([&] { return slow.poll().synced; });
+    {
+        Client temporary(port, dir + "/pilot3");
+        trial.ready(temporary);
+        expect(temporary, {{1, Status::held}}, 0);
+        expect(first, {{3, Status::held}}, 0);
+    }
+    expect(first, {{3, Status{}}}, 0);
+    trial.until([&] { return trial.relay.pilots[2].phase == Phase::pending; });
+    Client fourth(port, dir + "/pilot4");
+    trial.until([&] { return fourth.poll().synced; });
+    auto fifth = std::make_unique<Client>(port, dir + "/pilot3");
+    trial.until([&] { return fifth->poll().synced; });
+    for (auto *p : {&slow, &fourth, fifth.get()})
+        check(p->submit(trial.origin, Status::held, 1, p->elapsed_usec()), "Concurrent start failed");
+
+    const auto held = Status::held, active = Status::active;
+    const std::map<uint32_t, Client *> pilots{{1, &first}, {2, &slow}, {4, &fourth}, {5, fifth.get()}};
+    for (auto [subject, p] : pilots) {
+        expect(*p, {{1, held}, {2, held}, {4, held}, {5, held}}, 0);
+        check(p->poll().subject == subject, "Unexpected pilot ID");
+    }
+    for (auto [subject, p] : pilots)
+        check(p->submit(trial.origin, active, 2, p->elapsed_usec()), "Simultaneous resume failed");
+    for (auto [subject, p] : pilots)
+        expect(*p, {{1, active}, {2, active}, {4, active}, {5, active}}, 0);
+    trial.until([&] {
+        for (const auto &p : trial.relay.pilots)
+            if (!p.awaiting.empty()) return false;
+        return true;
+    });
+    // Keep the next send slot closed until all four samples have arrived.
+    // Each viewer must then receive three distinct poses in one datagram.
+    for (auto &p : trial.relay.pilots) p.next_batch = UINT32_MAX;
+    const auto before = trial.relay.next_group;
+    Pose motion = trial.origin;
+    motion.tick = 12;
+    int64_t first_capture = 0;
+    for (auto [subject, p] : pilots) {
+        motion.position_m[0] = subject;
+        const auto capture = p->elapsed_usec();
+        if (subject == 1) first_capture = capture;
+        check(p->submit(motion, active, 2, capture), "Motion failed");
+    }
+    trial.until([&] {
+        for (const auto &p : trial.relay.pilots)
+            if (!p.dirty) return false;
+        return true;
+    });
+    for (auto &p : trial.relay.pilots) p.next_batch = 0;
+    for (auto [subject, p] : pilots)
+        expect(*p, {{1, active}, {2, active}, {4, active}, {5, active}}, 12, false);
+    check(trial.relay.next_group == before + pilots.size(), "Split the downstream batch");
+    motion.position_m[0] = 1;
+    check(first.submit(motion, held, 2, first_capture), "Hold failed");
+    for (auto *p : {&slow, &fourth, fifth.get()}) expect(*p, {{1, held}}, 12);
+    fifth.reset();
+    for (auto *p : {&first, &slow, &fourth}) expect(*p, {{5, Status{}}}, 0);
+    trial.until([&] { return trial.relay.pilots[3].phase == Phase::pending; });
+    Client replacement(port, dir + "/pilot3");
+    trial.ready(replacement);
+    expect(replacement, {{1, held}, {2, active}, {4, active}}, 12);
+    for (auto *p : {&first, &slow, &fourth}) expect(*p, {{6, held}}, 0);
+    motion.tick = 24;
+    motion.position_m[0] = 2;
+    const auto capture = slow.elapsed_usec();
+    check(slow.submit(motion, active, 2, capture), "Motion after replacement failed");
+    for (auto *p : {&first, &fourth, &replacement}) expect(*p, {{2, active}}, 24, false);
+    // Two failing viewers must not cause a removal to overtake the hold
+    // being broadcast to the last healthy viewer.
+    auto &relay = trial.relay;
+    trial.until([&] {
+        for (const auto &p : relay.pilots)
+            if (!p.awaiting.empty()) return false;
+        return true;
+    });
+    for (auto &p : relay.pilots)
+        if (p.subject == 1 || p.subject == 4)
+            p.awaiting.resize(Pilot::receipt_limit, {p.ready, relay.now()});
+    check(slow.submit(motion, held, 2, capture), "Hold after replacement failed");
+    expect(replacement, {{2, held}, {1, Status{}}, {4, Status{}}}, 24);
+    expect(slow, {{1, Status{}}, {4, Status{}}}, 0);
+    std::puts("MP-PUB four pilots PASS. 12 motion paths, hold, departure and fresh mixed roster.");
 }
 
 // Keep the first pilot admitted while the other cancels a loading attempt,
@@ -652,12 +925,19 @@ int main(int argc, char **argv) try {
     check_pacing();
     check_presentation_limits();
     incompatible_clock(argv[1]);
+    resume_proposal(argv[1]);
+    full_owner_queue(argv[1], false);
+    full_owner_queue(argv[1], true);
     check_joined();
     delayed_owner_receipt(argv[1]);
     delayed_resume_receipt(argv[1]);
     incomplete_channels(argv[1]);
     departure_during_join(argv[1], Phase::roster);
     departure_during_join(argv[1], Phase::baseline);
+    departure_during_join(argv[1], Phase::roster, true);
+    departure_during_join(argv[1], Phase::baseline, true);
+    four_pilots(argv[1]);
+    check_joined();
     stalled_window(argv[1]);
     replace_pilot(argv[1]);
     check_joined();

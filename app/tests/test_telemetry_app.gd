@@ -5,6 +5,7 @@
 # Run: godot --headless --path . --script res://tests/test_telemetry_app.gd
 extends SceneTree
 
+const UiScale := preload("res://ui/ui_scale.gd")
 const UiDriver := preload("res://tests/ui_driver.gd")
 const Collector := preload("res://tests/fake_telemetry_collector.gd")
 const Store := preload("res://telemetry/telemetry_consent_store.gd")
@@ -206,13 +207,26 @@ func _enable_button_and_send() -> void:
 		app.home.note_label.text)
 	_check("a headless window counts as minimized: nothing is measured", app._telemetry_context().eligible == false)
 	var original: Dictionary = app._telemetry_context()
+	var initial_size := root.size
+	root.size = Vector2i(2560, 1440)
+	UiScale.apply(root)
+	var scaled: Dictionary = app._telemetry_context()
+	_check("scaling the UI keeps the viewport output in pixels",
+		Vector2i(root.get_visible_rect().size) == Vector2i(1920, 1080)
+		and scaled.viewport_size == Vector2i(2560, 1440),
+		str([root.size, root.get_visible_rect().size, scaled.viewport_size]))
+	root.size = initial_size
+	UiScale.apply(root)
 	_check("default graphics choices report current_default", original.graphics_profile == "current_default",
 		original.graphics_profile)
 	var saved: Dictionary = app.display_preferences.config.duplicate(true)
 	var preview := saved.duplicate(true)
+	preview.scene_detail = "extreme"
 	preview.msaa_3d = 0 if int(saved.msaa_3d) != 0 else 2
 	app._apply_presentation(preview)
 	var applied: Dictionary = app._telemetry_context()
+	_check("Extreme stays distinct from High at the same LOD threshold", applied.scene_detail == "extreme"
+		and app.telemetry._context(applied).workload.scene_detail == "extreme")
 	_check("the effective preview changes the telemetry context before a save",
 		applied.graphics_profile == "custom" and applied.graphics_revision > original.graphics_revision
 		and app.display_preferences.config.msaa_3d == saved.msaa_3d)

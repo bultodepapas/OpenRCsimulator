@@ -25,10 +25,30 @@ func _export_begin(_features: PackedStringArray, is_debug: bool, _path: String, 
 		commit_date = OS.get_environment("OPENRC_BUILD_DATE"),
 	}
 	add_file("res://build_info.json", (JSON.stringify(info, "  ") + "\n").to_utf8_buffer(), false)
+	var club := OS.get_environment("OPENRC_CLUB_DIRECTORY")
+	if not is_debug and not club.is_empty():
+		_add_club(_features, club)
 	# An editor export must not pick up an operator's environment by accident.
 	if not is_debug and not info.dirty and OS.get_environment("GITHUB_ACTIONS") == "true" \
 			and OS.get_environment("OPENRC_TELEMETRY_RELEASE_TAG") == describe:
 		_add_telemetry_release()
+
+
+func _add_club(features: PackedStringArray, club: String) -> void:
+	var package := preload("res://networking/club_package.gd")
+	for platform: String in package.FILES:
+		if not features.has(platform.to_lower()):
+			continue
+		var pins := {}
+		for file: String in package.FILES[platform]:
+			var digest := FileAccess.get_sha256(club.path_join(file))
+			if digest.length() != 64:
+				push_error("Missing Club runtime file: " + file)
+				return
+			pins[file] = digest
+		add_file(package.PINS, JSON.stringify(pins).to_utf8_buffer(), false)
+		return
+	push_error("Unknown Club export platform")
 
 
 ## TELEM-02: the receiving service's HTTPS endpoint, operator name and contact let an approved release offer

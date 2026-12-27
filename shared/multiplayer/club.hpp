@@ -1,4 +1,4 @@
-// MP-PUB-02. One two-pilot Club room per relay.
+// MP-PUB-02. One private Club room per relay.
 #pragma once
 #include "lifecycle.hpp"
 #include "wire.hpp"
@@ -15,10 +15,22 @@ using wire::put;
 
 constexpr std::string_view manifest = "30adaf155c45f43d365dab20e9fcf61ecca4f0be8eac28a168818af3def4a12e";
 constexpr uint32_t timeout = 5000;
+inline constexpr uint32_t retire_delay_ms = 250;
 
 inline void check(bool ok, const char *reason) {
     if (!ok) throw std::runtime_error(reason);
 }
+
+// After a reliable send on an otherwise quiet path, give QUIC up to
+// three opportunities to detect loss. Never catch up after a stall.
+struct AckProbes {
+    uint32_t next = 10;
+    bool due(uint32_t age_ms) {
+        if (age_ms < next || age_ms >= 40) return false;
+        next = age_ms + 10;
+        return true;
+    }
+};
 
 // The server owns the loading deadline. Heartbeats keep the path alive,
 // but only a later preparation milestone can extend the lease, once.
@@ -192,10 +204,14 @@ struct Stream {
 class Clock {
     struct Sample {
         int64_t lower, upper;
+        uint32_t received;
         int64_t rtt() const { return upper - lower; }
         int64_t midpoint_us() const { return (upper + lower) * 500; }
     };
-    std::array<Sample, 32> recent_{};
+    // More chances to observe both propagation floors without retaining
+    // old path conditions for longer than the original 32 second window.
+    std::array<Sample, 96> recent_{};
+    bool dense_probes_{};
     size_t count_{};
     int64_t offset_{}, target_{}, spread_{}, lower_{}, upper_{};
     bool ready_{};
@@ -226,7 +242,8 @@ public:
     }
     uint32_t probe_interval_ms() const {
         if (count_ < 3) return 25;
-        return count_ < recent_.size() ? 125 : 1000;
+        if (dense_probes_) return count_ < recent_.size() ? 125 : 333;
+        return count_ < 32 ? 125 : 1000;
     }
     struct Reference { uint32_t local, relay; };
     void observe(uint32_t t0, uint32_t t1, uint32_t t2, uint32_t t3,
@@ -237,7 +254,7 @@ public:
         // The two-hop trial gives each probe leg 30–70 ms. Exclude
         // retransmission outliers without censoring normal high jitter.
         if (rtt > 160) return;
-        const Sample sample{int64_t(t2) - t3, int64_t(t1) - t0};
+        const Sample sample{int64_t(t2) - t3, int64_t(t1) - t0, t3};
         check(!count_ || std::abs(sample.midpoint_us() - offset_) <= 100000,
               "Room clock jumped, rejoin required");
         recent_[count_ % recent_.size()] = sample;
@@ -246,6 +263,7 @@ public:
         int64_t low = sample.midpoint_us(), high = low;
         for (size_t i = 0; i < std::min(count_, recent_.size()); ++i) {
             const auto &s = recent_[i];
+            if (t3 - s.received >= 32000) continue;
             if (s.rtt() < best.rtt()) best = s;
             bounds.lower = std::max(bounds.lower, s.lower);
             bounds.upper = std::min(bounds.upper, s.upper);
@@ -256,6 +274,7 @@ public:
         // Keep the low-latency path on a single exchange. Millisecond
         // rounding and drift can dominate or even separate tight bounds.
         const bool nearby = best.rtt() <= 10;
+        dense_probes_ = !nearby && !reference;
         if (bounds.lower > bounds.upper) bounds = best;
         lower_ = bounds.lower * 1000 - 1000;
         upper_ = bounds.upper * 1000 + 1000;

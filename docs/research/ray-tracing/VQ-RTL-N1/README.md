@@ -1,6 +1,6 @@
 # VQ-RTL-N1 · Lamp shadows
 
-13 December 2026 · [Plan](../../../plans/ray-traced-realism.md) · [Run](../../../../research/performance/raytracing/realism/README.md#lamp-apertures) · [Measurements](windows.json)
+13 December 2026 · [Plan](../../../plans/optional-ray-tracing.md#64-later-tiers) · [Run](../../../../research/performance/raytracing/realism/README.md#lamp-apertures) · [Measurements](windows.json)
 
 Windows RTX 3090, driver 621.40, Forward+ Vulkan, 1920×1080, 4.8-beta2 through 0019 and the experiments through S1 plus N1. The two-source scene used 4× MSAA. All 32 checks passed in 14 images. The red omni and green spot illuminate different receivers. Swapping the ID order and corresponding budgets produced identical pixels. An invalid radius skipped one lamp. Mismatched arrays withdrew both. Swapping only the housing stops swapped the blocked receiver.
 

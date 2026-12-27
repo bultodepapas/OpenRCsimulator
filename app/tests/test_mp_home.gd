@@ -4,6 +4,7 @@ extends SceneTree
 const Shell := preload("res://app_root.gd")
 const UiDriver := preload("res://tests/ui_driver.gd")
 const Pits := preload("res://scenery/club_pits.gd")
+const ClubPackage := preload("res://networking/club_package.gd")
 
 var _failed := 0
 var _checks := 0
@@ -27,6 +28,34 @@ func _missing_client() -> Node:
 
 
 func _run() -> void:
+	var directory := "user://test_club_%d" % OS.get_process_id()
+	_check("Windows sidecars", ClubPackage.location("D:/Game/OpenRC Simulator.exe", "Windows")
+		== "D:/Game/experimental-club")
+	_check("Mac sidecars outside bundle", ClubPackage.location(
+		"/Applications/OpenRC Simulator.app/Contents/MacOS/OpenRC Simulator", "macOS")
+		== "/Applications/experimental-club")
+	_check("Linux sidecars", ClubPackage.location("/games/openrc-simulator.x86_64", "Linux")
+		== "/games/experimental-club")
+	for platform: String in ClubPackage.FILES:
+		var pins := {}
+		for file: String in ClubPackage.FILES[platform]:
+			var path := directory.path_join(file)
+			DirAccess.make_dir_recursive_absolute(path.get_base_dir())
+			_write(path, file)
+			pins[file] = FileAccess.get_sha256(path)
+		_check("complete package offers Club", ClubPackage.installed(directory, platform))
+		_check("matching pins allow load", ClubPackage.installed(directory, platform, pins))
+		for file: String in ClubPackage.FILES[platform]:
+			var path := directory.path_join(file)
+			DirAccess.remove_absolute(path)
+			_check("missing file disables Club", not ClubPackage.installed(directory, platform))
+			_write(path, "modified")
+			_check("changed file blocks loading", not ClubPackage.installed(directory, platform, pins))
+			_write(path, file)
+		for file: String in ClubPackage.FILES[platform]:
+			DirAccess.remove_absolute(directory.path_join(file))
+	for folder in ["cloudflare-quiche/0.30.2/lib", "cloudflare-quiche/0.30.2", "cloudflare-quiche", ""]:
+		DirAccess.remove_absolute(directory.path_join(folder))
 	var driver := UiDriver.new(self)
 	var prefs := "user://test_mp_home_%d.cfg" % OS.get_process_id()
 	for enabled in [false, true]:
@@ -40,6 +69,8 @@ func _run() -> void:
 		var screen := app.home
 		var preview := app.home_scene
 		_check("only an explicit launcher adds Online", (screen.online_button != null) == enabled)
+		if enabled:
+			_check("experimental status visible before opening", screen.online_button.text.contains("Experimental"))
 		_check("no attempted connection on Home", _attempts == 0)
 		var visit := Pits.selection(true)
 		screen.online_requested.emit()
@@ -56,3 +87,9 @@ func _run() -> void:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(prefs))
 	print("MP-PUB offline Home: %d checks, %d failed" % [_checks, _failed])
 	quit(1 if _failed else 0)
+
+
+func _write(path: String, content: String) -> void:
+	var handle := FileAccess.open(path, FileAccess.WRITE)
+	handle.store_string(content)
+	handle.close()

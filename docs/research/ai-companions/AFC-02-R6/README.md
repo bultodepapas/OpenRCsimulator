@@ -374,3 +374,16 @@ Club reports matched byte for byte after 28,800 ticks. Changing either
 renewed file alone still refused admission. The other fourteen behavior
 pins are unchanged. See the [inputs and checks](2026-12-27-multiplayer-renewal.json)
 and [online to offline handoff](../../multiplayer-2026-12-27.md#online-from-home).
+
+### 2026-12-27 telemetry shell renewal
+
+[TELEM-29](../../../plans/telemetry.md#telem-29) reads graphics settings in
+AppRoot after consent. The tested AppRoot and Main also include changes to
+glider activity, controller guards and firework skins. The solver and the
+other fourteen behavior pins are unchanged.
+
+Both source pairs passed manifest, profile, strict shell and strict restore
+checks. Admission refused the stale pair and each independent source mutation.
+The renewed three-companion Club report matched the previous report byte for
+byte over 28,800 ticks. This separate check constructs the manager directly
+and skips AppRoot and Main. See the [inputs and results](2026-12-27-telemetry-shell-renewal.json).

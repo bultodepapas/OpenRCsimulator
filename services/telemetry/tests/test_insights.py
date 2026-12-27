@@ -64,6 +64,73 @@ class InsightsCase(unittest.TestCase):
         return insights.collect(self.agg, WEEK, RELEASE, floor, now=AFTER_WEEK)
 
 
+class HardwareTests(InsightsCase):
+    @staticmethod
+    def sample(session, selection="automatic", seq=1):
+        start = {"name": "session_started", "seq": seq,
+                 "hardware": {**dict.fromkeys(insights.HARDWARE, "unknown"), "ram_detail": "17_24"},
+                 "audience": {"ui_language": "es", "system_language": "pt"}}
+        pilot = {"name": "pilot_progress", "seq": seq + 1, "vehicle_id": "jensen-das-ugly-stik-60",
+                 "milestone": "ready"}
+        data = batch(session, batch_id=session * 100 + seq, events=[start, pilot, perf_event(seq + 2)])
+        data.update(schema_version=4, notice_version="2026-12-27-hw")
+        data["context"]["workload"] = {**dict.fromkeys(insights.WORKLOAD, "unknown"),
+                                       "graphics_selection": selection, "gpu_generation": "rtx_30",
+                                       "gpu_model": "rtx_3060"}
+        return data
+
+    def test_first_start_only_and_workload_changes(self):
+        early = self.sample(1)
+        late = self.sample(1, "manual", 4)
+        late["events"][0]["hardware"]["ram_detail"] = "25_32"
+        missing = self.sample(2)
+        missing["events"].pop(0)
+        missing["context"]["resolution_class"] = "1440p"
+        rows = insights.daily_cells([late, early, early, missing, batch(3)])
+        self.assertEqual(set(insights.HARDWARE_TABLES), {"mix_" + field for field in insights.HARDWARE})
+        self.assertEqual(set(insights.WORKLOAD_TABLES), {"mix_" + field for field in insights.WORKLOAD})
+        self.assertEqual([r for r in rows if r[0] == "mix_ram_detail"], [("mix_ram_detail", ("17_24",), 1, {})])
+        self.assertIn(("mix_graphics_selection", ("manual",), 1, {}), rows)
+        self.assertIn(("mix_graphics_selection", ("automatic",), 2, {}), rows)
+        self.assertIn(("mix_gpu_model", ("rtx_3060",), 2, {}), rows)
+        self.assertIn(("audience_system", ("pt",), 1, {}), rows)
+        cells = {(table, dims): metrics for table, dims, _, metrics in rows}
+        self.assertEqual(cells["pilot_all", ("all",)]["ready"], 1)
+        self.assertEqual(cells["flight_gpu_model", ("rtx_3060", "vsync_or_fps_cap")]["windows"], 1)
+        self.assertEqual(cells["flight_gpu_1080", ("rtx_30", "vsync_or_fps_cap")]["windows"], 1)
+        self.assertEqual(cells["flight_gpu", ("nvidia_rtx",)]["windows"], 4)
+        for table in ("mix_ram_detail", "mix_gpu_model"):
+            with self.assertRaises(ContractError):
+                insights.validate_cell(table, ["private"], 20, {})
+        with self.assertRaises(ContractError):
+            insights.validate_cell("flight_gpu_model", ["rtx_3060", "off"], 20,
+                                   cells["flight_gpu_model", ("rtx_3060", "vsync_or_fps_cap")])
+
+    def test_automatic_flight_pacing_and_hardware_floor(self):
+        for i in range(21):
+            data = self.sample(i)
+            data["events"][0]["hardware"]["physical_cores"] = "5_6" if i < 10 else "7_8"
+            if i >= 19:
+                data["context"].update(vsync="off", fps_cap_bucket="unlimited")
+            self.put(data, MONDAY)
+        self.roll(MONDAY)
+        tables = self.week()["tables"]
+        self.assertEqual(tables["mix_physical_cores"]["combined"]["sessions"], 21)
+        self.assertEqual(tables["mix_ram_detail"]["published"][0]["sessions"], 21)
+        self.assertNotIn("flight_gpu_model", tables)
+        self.assertIn("## Hardware at start", insights.render(self.week()))
+        for i in (21, 22):
+            day = MONDAY + timedelta(days=i - 20)
+            self.put(self.sample(i), day)
+            self.roll(day)
+            table = self.week()["tables"]["flight_gpu_model"]
+            self.assertEqual(table["published"], [])
+            self.assertEqual(table["combined"]["sessions"], i - 1)
+            self.assertTrue(table["combined"]["sessions_lower_bound"])
+            self.assertEqual(table["combined"]["metrics"]["windows"], i + 1)
+            self.assertIn("## Automatic graphics flight cadence", insights.render(self.week()))
+
+
 class DisclosureTests(InsightsCase):
     def test_small_cohort_day_folds_unproven_gpu_cells_into_a_safe_row(self):
         day = MONDAY

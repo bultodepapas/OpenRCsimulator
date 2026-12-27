@@ -65,6 +65,8 @@ class GeneratedPayloadTests(unittest.TestCase):
     @given(sequence=st.integers(min_value=1, max_value=100_000))
     def test_valid_short_start_body_is_accepted(self, sequence):
         payload = deepcopy(example())
+        # A legacy start still fits the original small-body allowance.
+        payload.update(schema_version=3, notice_version="2026-12-27")
         payload["build"]["release_id"] = "v0.0.0"
         payload["context"] = {
             "os_family": "linux", "architecture": "arm64", "cpu_family": "other",

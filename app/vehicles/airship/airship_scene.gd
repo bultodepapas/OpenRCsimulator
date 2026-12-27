@@ -53,6 +53,7 @@ signal skin_changed(id: String)
 var startup_error := ""
 var skin_id := "tiburon-blanco"
 var firework_choice := ""
+var firework_skin := ""
 var _fireworks: RefCounted
 var _firework_rack: Node3D
 var _firework_ceiling := INF
@@ -912,7 +913,7 @@ func _fit_fireworks() -> void:
 	var display: RefCounted = load("res://render/toy_fireworks.gd").new()
 	var rack := Node3D.new()
 	rack.name = "Fireworks"
-	if not display.setup(Catalog.STOCK_ID, firework_choice, rack):
+	if not display.setup(Catalog.STOCK_ID, firework_choice, rack, firework_skin):
 		rack.free()
 		return
 	visual.root.add_child(rack)

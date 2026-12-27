@@ -70,6 +70,19 @@ class DiskImageTests(unittest.TestCase):
         self.assertTrue(run.call_args_list[0].kwargs["check"])
         self.assertEqual(run.call_args_list[1].args[0][0], "spctl")
 
+    @mock.patch.object(dmg.smoke, "verify_club_signatures", side_effect=ValueError("bad signature"))
+    @mock.patch.object(subprocess, "run")
+    def test_mounted_club_requires_its_own_signatures(self, run, signatures):
+        mounted = self.mount / dmg.FOLDER
+        for directory in (self.folder, mounted):
+            club = directory / "experimental-club"
+            club.mkdir()
+            (club / "codec.dylib").write_bytes(b"fixture")
+        self.expected = dmg.inventory(self.folder)
+        with self.assertRaisesRegex(ValueError, "bad signature"):
+            self.check_image()
+        signatures.assert_called_once_with(mounted)
+
     def test_missing_receipt(self):
         (self.mount / dmg.FOLDER / self.receipt).unlink()
         with self.assertRaisesRegex(ValueError, "mounted files"):

@@ -32,6 +32,7 @@ func _initialize() -> void:
 	_audience()
 	_releases()
 	_hardware()
+	_details()
 	_windows()
 	print("all telemetry contract checks passed" if _failures == 0 else "%d failed" % _failures)
 	quit(1 if _failures > 0 else 0)
@@ -53,10 +54,12 @@ func _schema_parity(schema: Dictionary) -> void:
 	var pattern := str(build["release_id"]["pattern"])
 	_check("release pattern is the schema pattern", pattern == Contract.RELEASE_PATTERN, pattern)
 	var context: Dictionary = properties["context"]["properties"]
-	_check("context keys match in order", Array(context.keys()) == Array(Contract.CONTEXT_KEYS), str(context.keys()))
+	_check("context keys match in order", Array(context.keys()) == Array(Contract.CONTEXT_KEYS) + ["workload"], str(context.keys()))
 	for key: String in Contract.CONTEXT_KEYS:
 		_check("context %s values match" % key, Array(context[key]["enum"]) == Array(Contract.CONTEXT_VALUES[key]))
 	var events: Array = properties["events"]["items"]["oneOf"]
+	_categories(context.workload.properties, Contract.Categories.WORKLOAD)
+	_categories(events[0].properties.hardware.properties, Contract.Categories.HARDWARE)
 	var audience: Dictionary = events[0]["properties"]["audience"]["properties"]
 	_check("audience keys match", Array(audience.keys()) == Array(Contract.AUDIENCE_KEYS))
 	_check("language catalogues match", Array(audience["ui_language"]["enum"]) == Array(Contract.LANGUAGES)
@@ -85,6 +88,12 @@ func _schema_parity(schema: Dictionary) -> void:
 		if not Catalog.canonical_id(id) in Contract.STOCK_VEHICLES:
 			missing.append(id)
 	_check("every Home-selectable vehicle is a schema stock vehicle", missing.is_empty(), str(missing))
+
+
+func _categories(properties: Dictionary, values: Dictionary) -> void:
+	_check("closed technical fields", properties.keys() == values.keys())
+	for key: String in values:
+		_check("closed values for " + key, properties[key].enum == values[key])
 
 
 ## The fixture rebuilt from the client's own builders must equal the generated example byte for byte (compactly).
@@ -130,6 +139,10 @@ func _rejections() -> void:
 	var base := _valid()
 	_check("valid base batch", Contract.check_batch(base) == "", Contract.check_batch(base))
 	var cases := {
+		"missing workload": func(b: Dictionary) -> void: b.context.erase("workload"),
+		"missing hardware": func(b: Dictionary) -> void: b.events[0].erase("hardware"),
+		"adapter name": func(b: Dictionary) -> void: b.context.workload.gpu_model = "NVIDIA GeForce RTX 3090",
+		"unapproved hardware": func(b: Dictionary) -> void: b.events[0].hardware.serial = "private",
 		"extra top-level key": func(b: Dictionary) -> void: b["extra"] = 1,
 		"missing context key": func(b: Dictionary) -> void: b.context.erase("vsync"),
 		"unknown enum": func(b: Dictionary) -> void: b.context.gpu_family = "nvidia_rtx_4090",
@@ -196,6 +209,42 @@ func _releases() -> void:
 		_check("release %s accepted" % tag, Contract.valid_release(tag))
 	for tag: String in ["0.2.8", "v0.2.8+3.gabc1234", "v0.2.8-dirty", "v0.2", "export-manual", "v0.2.8-rc", "v0.2.8\n", "v0.2.8-preview1"]:
 		_check("release %s refused" % tag.c_escape(), not Contract.valid_release(tag))
+
+
+func _details() -> void:
+	var discrete := RenderingDevice.DEVICE_TYPE_DISCRETE_GPU
+	var integrated := RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU
+	var gpu := Hardware.gpu_codes("NVIDIA GeForce RTX 3060 Laptop GPU", discrete)
+	_check("mobile model stays separate", gpu.gpu_model == "rtx_3060_laptop" and gpu.gpu_type == "laptop_discrete", str(gpu))
+	_check("rare variants keep only generation", Hardware.gpu_codes("GeForce RTX 4070 Ti SUPER", discrete)
+		== {"gpu_model": "unknown", "gpu_type": "discrete", "gpu_generation": "rtx_40"})
+	_check("Radeon generations", Hardware.gpu_codes("AMD Radeon RX 6600", discrete).gpu_generation == "rx_6000"
+		and Hardware.gpu_codes("AMD Radeon RX 580", discrete).gpu_generation == "rx_500")
+	var facts := {"gpu": "NVIDIA GeForce RTX 3060", "adapter_type": discrete, "os": "Windows",
+		"version": "10.0.22631", "cores": 6, "cpu": "Intel(R) Core(TM) i5-12400", "memory_bytes": 24 * 1073741824}
+	var info := Hardware.hardware(facts)
+	_check("catalogue memory never becomes capacity", info.vram_capacity == "unknown" and info.ram_detail == "17_24")
+	_check("CPU and OS stay grouped", info.cpu_series == "intel_core_11_12" and info.physical_cores == "5_6"
+		and info.os_series == "windows_11", str(info))
+	facts.vram_bytes = 12 * 1073741824
+	_check("measured dedicated VRAM", Hardware.hardware(facts).vram_capacity == "9_12")
+	facts.merge({"gpu": "Intel(R) UHD Graphics 630", "adapter_type": integrated}, true)
+	_check("integrated memory is shared", Hardware.hardware(facts).vram_capacity == "shared")
+	facts.merge({"gpu": "Apple M1 Pro", "os": "macOS", "model": "MacBookPro18,3", "cpu": "Apple M1 Pro", "version": "27.0.1"}, true)
+	info = Hardware.hardware(facts)
+	_check("unified memory and Mac form factor", info.vram_capacity == "unified" and info.form_factor == "laptop"
+		and info.cpu_series == "apple_m1" and info.os_series == "macos_27" and not str(info).contains("MacBook"), str(info))
+	var workload := Hardware.workload({"window_size": Vector2i(1815, 1000), "screen_size": Vector2i(3840, 2160),
+		"viewport_size": Vector2i(2560, 1440), "scale_3d": 0.75, "refresh": 143.98,
+		"scaling_mode": Viewport.SCALING_3D_MODE_FSR2, "msaa": Viewport.MSAA_4X,
+		"window_mode": Window.MODE_FULLSCREEN, "shadows": "private", "scene_detail": "extreme"}, gpu)
+	_check("display, window and internal estimate are independent", workload.window_size == "other"
+		and workload.display_class == "2160p" and workload.render_class == "1080p" and workload.render_scale == "68_75"
+		and workload.refresh_hz == "121_144" and workload.scaling == "fsr2" and workload.msaa == "4x"
+		and workload.window_mode == "fullscreen" and workload.shadows == "unknown" and workload.scene_detail == "extreme",
+		str(workload))
+	_check("dynamic bands change independently", Hardware.scale_bands(Vector2i(2560, 1440), 0.7, 0.8)
+		== {"render_scale": "mixed", "render_class": "1080p"})
 
 
 func _hardware() -> void:

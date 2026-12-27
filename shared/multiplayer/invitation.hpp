@@ -1,12 +1,16 @@
 // MP-PUB-02b. Pilot invitations contain data only. The transport sees
 // a private snapshot for one client, never the user-selected directory.
 #pragma once
+#include "private_route.hpp"
 
-#include <arpa/inet.h>
+#ifdef _WIN32
+#include "windows_invitation.hpp"
+#else
 #include <fcntl.h>
 #include <limits.h>
 #include <sys/stat.h>
 #include <unistd.h>
+#endif
 
 #include <charconv>
 #include <cstdint>
@@ -20,6 +24,9 @@ class Invitation {
     static constexpr const char *files[] = {"ca.pem", "pilot.pem", "pilot.key", "server.der"};
     static constexpr const char *invalid = "Missing or invalid files. Request a fresh Club invitation.";
     static constexpr const char *staging = "Cannot prepare private credentials. Restart the Club launcher.";
+#ifdef _WIN32
+    win::Snapshot snapshot_;
+#else
 #ifdef __APPLE__
     static constexpr int folder_flags = O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC;
 #else
@@ -111,6 +118,7 @@ class Invitation {
         bytes.resize(info.st_size);
         return bytes;
     }
+#endif
 
     void parse_endpoint(const std::string &data) {
         // serve_lan.sh writes exactly two LF-terminated lines.
@@ -126,7 +134,7 @@ class Invitation {
         // Reject the private block boundaries here. The transport checks the
         // actual interface mask and rejects subnet and broadcast addresses.
         auto ip = ntohl(parsed.s_addr);
-        if (!(ip == INADDR_LOOPBACK || ip == INADDR_LOOPBACK + 1 ||
+        if (!(ip == INADDR_LOOPBACK || ip == INADDR_LOOPBACK + 1 || vpn_relay(ip, false) ||
               (ip > 0x0a000000 && ip < 0x0affffff) ||
               (ip > 0xac100000 && ip < 0xac1fffff) ||
               (ip > 0xc0a80000 && ip < 0xc0a8ffff)))
@@ -145,7 +153,18 @@ public:
 
     // work is the launcher's trusted temporary directory. Keep this object
     // alive until the transport worker has closed.
-    Invitation(const std::string &directory, const std::string &work) {
+    Invitation(const std::string &directory, const std::string &work)
+#ifdef _WIN32
+        : snapshot_(work, staging) {
+        win::Folder source(directory, "Select a local invitation folder without symbolic links.");
+        if (source.same(snapshot_.parent)) throw std::runtime_error(staging);
+        parse_endpoint(source.read("endpoint", invalid));
+        snapshot_.create(staging);
+        credentials = snapshot_.path.u8string();
+        for (auto name : files) snapshot_.write(name, source.read(name, invalid), staging);
+    }
+#else
+    {
         Fd source(open_folder(directory, "Select an invitation folder without symbolic links."));
         Fd parent(open_folder(work, staging));
         struct stat a{}, b{};
@@ -166,6 +185,7 @@ public:
                 throw std::runtime_error(staging);
         }
     }
+#endif
 };
 
 } // namespace openrc::mp

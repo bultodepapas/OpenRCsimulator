@@ -1,6 +1,6 @@
 # VQ-RTL-E2a · Static caster decisions
 
-13 December 2026 · [Plan](../../../plans/ray-traced-realism.md) · [Run](../../../../research/performance/raytracing/realism/README.md#static-caster-audit) · [Windows receipt](gates.json)
+13 December 2026 · [Plan](../../../plans/optional-ray-tracing.md#64-later-tiers) · [Run](../../../../research/performance/raytracing/realism/README.md#static-caster-audit) · [Windows receipt](gates.json)
 
 The observer predicts ordered mark, coverage, coverage removal and unmark operations on a snapshot of instance and base IDs. It consults no scene objects. Only the original controller submits renderer changes. The snapshot includes the previously marked base and coverage, so the comparison checks one transition at a time. It cannot detect an error shared by both inputs or prove an independently maintained world state.
 

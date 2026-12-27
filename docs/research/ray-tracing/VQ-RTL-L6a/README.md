@@ -1,6 +1,6 @@
 # VQ-RTL-L6a · Diffuse sample sharing
 
-[Plan](../../../plans/ray-traced-realism.md) · [Run](../../../../research/performance/raytracing/realism/README.md#diffuse-strata) · [Windows measurements](strata.json)
+[Plan](../../../plans/optional-ray-tracing.md#64-later-tiers) · [Run](../../../../research/performance/raytracing/realism/README.md#diffuse-strata) · [Windows measurements](strata.json)
 
 The RTX 3090 passed 16 checks on Vulkan Forward+ at 1920×1080. The two linear windows under the panels matched the full estimate for near hits. With partial coverage the largest deviation was 2.39% of the uniform sky. A repeat, withdrawal, one-ray fallback, disabled MSAA and 8× MSAA each reproduced their reference PNG exactly.
 

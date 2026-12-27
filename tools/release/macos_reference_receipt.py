@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import importlib.util
+import io
 import json
 import os
 from pathlib import Path
@@ -65,6 +66,14 @@ MAX_FILES = 10000
 MAX_RECEIPT = 4 * 1024 * 1024
 MAX_MEMBER = 4 * 1024 * 1024 * 1024
 MAX_EXPANDED = 8 * 1024 * 1024 * 1024
+CLUB = "experimental-club"
+CLUB_QUIC = "cloudflare-quiche/0.30.2/lib/libopenrc_quiche.dylib"
+CLUB_LIBRARIES = ("codec.dylib", CLUB_QUIC)
+CLUB_DESCRIPTOR = (
+    '[configuration]\nentry_symbol = "openrc_flight_codec_init"\ncompatibility_minimum = "4.7"\n'
+    'reloadable = false\n[libraries]\nlinux.x86_64 = "codec.so"\nmacos.arm64 = "codec.dylib"\n'
+).encode()
+MAX_CLUB = 32 * 1024 * 1024
 
 
 def digest(path: Path) -> str:
@@ -384,18 +393,19 @@ def verify_for_launch(executable: Path) -> dict:
     return result
 
 
-def _native_manifest(path: Path, library_hash: str, probe_hash: str, license_hash: str) -> dict:
-    def unique(pairs):
-        result = {}
-        for key, value in pairs:
-            if key in result:
-                raise ValueError("duplicate Mac native manifest key")
-            result[key] = value
-        return result
+def _unique_keys(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError("duplicate Mac manifest key")
+        result[key] = value
+    return result
 
+
+def _native_manifest(path: Path, library_hash: str, probe_hash: str, license_hash: str) -> dict:
     if path.is_symlink() or not path.is_file() or not 0 < path.stat().st_size <= MAX_RECEIPT:
         raise ValueError("missing, redirected or oversized Mac native manifest")
-    manifest = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=unique)
+    manifest = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=_unique_keys)
     if not isinstance(manifest, dict) or manifest.get("format") != NATIVE_MANIFEST_FORMAT \
             or manifest.get("platform") != "macos" or manifest.get("architecture") != "arm64" \
             or not isinstance(manifest.get("engine_version"), str) or not manifest["engine_version"] \
@@ -629,6 +639,45 @@ def verify_native_signing(executable: Path, team_id: str, dylib_certificate_sha1
             "notarization_checked": False, "quarantine_checked": False}
 
 
+def _club_identity(payload: dict[str, bytes]) -> tuple[str, str]:
+    """Keep the optional arm64 client outside the signed app and its replay identity."""
+    required = {"build.json", "codec.gdextension", *CLUB_LIBRARIES, "LICENSE.godot-cpp.md", "LICENSE", "PLAY.md",
+                "quiche/receipt.json", "quiche/Cargo.lock", "quiche/dependencies.json", "quiche/LICENSE",
+                "quiche/notices/rust/COPYRIGHT-library.html", "quiche/notices/boring-sys-5.7.2/deps/boringssl/LICENSE"}
+    if not required <= payload.keys() or any(not p.startswith("quiche/notices/") for p in payload.keys() - required):
+        raise ValueError("missing or unexpected Club payload")
+    if payload["codec.gdextension"] != CLUB_DESCRIPTOR:
+        raise ValueError("unexpected Club extension descriptor")
+    for path in CLUB_LIBRARIES:
+        data = payload[path]
+        if _macho_architectures_stream(io.BytesIO(data), len(data)) != ["arm64"]:
+            raise ValueError("Club library must contain only the arm64 slice")
+    hashes = {name: hashlib.sha256(data).hexdigest() for name, data in payload.items()}
+    build_hash = hashes.pop("build.json")
+    build = json.loads(payload["build.json"], object_pairs_hook=_unique_keys)
+    if (not isinstance(build, dict) or not isinstance(build.get("commit"), str)
+            or not GIT.fullmatch(build["commit"]) or build.get("files") != hashes):
+        raise ValueError("Club files differ from their build inventory")
+    # Only runtime files and readable notices go into the ZIP. The C header
+    # recorded by the dependency build stays on the build machine.
+    quic = json.loads(payload["quiche/receipt.json"], object_pairs_hook=_unique_keys)
+    expected = {p.removeprefix("quiche/"): h for p, h in hashes.items()
+                if p.startswith("quiche/") and p != "quiche/receipt.json"}
+    expected["lib/libopenrc_quiche.dylib"] = hashes[CLUB_QUIC]
+    if (not isinstance(quic, dict) or quic.get("target") != "aarch64-apple-darwin"
+            or not isinstance(quic.get("files"), dict)
+            or {k: v for k, v in quic["files"].items() if k != "include/quiche.h"} != expected):
+        raise ValueError("Club QUIC library or notices differ from their build")
+    return build["commit"], build_hash
+
+
+def club_files(directory: Path) -> dict[str, bytes]:
+    files = _files(directory)
+    if sum((directory / name).stat().st_size for name in files) > MAX_CLUB:
+        raise ValueError("oversized Club directory")
+    return {name: (directory / name).read_bytes() for name in files}
+
+
 def _archive_contents(path: Path, *, receipt_required: bool, native_receipt_required: bool = False):
     """Inspect the ZIP in place; never extract or change the signed bundle."""
     if native_receipt_required and not receipt_required:
@@ -679,13 +728,14 @@ def _archive_contents(path: Path, *, receipt_required: bool, native_receipt_requ
         bundle_name = roots.pop()
         receipt_name = bundle_name + SUFFIX
         native_receipt_name = bundle_name + NATIVE_SUFFIX
-        # Only the fixed, bounded, digest-checked readable bundle may accompany
-        # the app. It is not inserted into or covered by the app signature.
+        # Sibling files are covered by the release ZIP digest and checked
+        # independently of the signed app and its replay receipt.
         has_legal = any(name.casefold() == "legal" or name.casefold().startswith("legal/") for name in members)
         if has_legal:
             _legal_notices_module().verify_archive(archive, required=True)
         if bundle_name in members and not members[bundle_name].is_dir():
             raise ValueError("app bundle is not a directory")
+        club_members = {}
         for name, info in members.items():
             if name == bundle_name or name.startswith(bundle_name + "/"):
                 continue
@@ -695,7 +745,15 @@ def _archive_contents(path: Path, *, receipt_required: bool, native_receipt_requ
                 continue
             if has_legal and (name == "legal" and info.is_dir() or name.startswith("legal/")):
                 continue
+            if receipt_required and not native_receipt_required and name.startswith(CLUB + "/") and not info.is_dir():
+                club_members[name.removeprefix(CLUB + "/")] = info
+                continue
             raise ValueError(f"unexpected ZIP member outside app bundle: {name!r}")
+        club = None
+        if club_members:
+            if sum(info.file_size for info in club_members.values()) > MAX_CLUB:
+                raise ValueError("oversized Club ZIP payload")
+            club = _club_identity({name: archive.read(info) for name, info in club_members.items()})
         if receipt_required and receipt_name not in members:
             raise ValueError("missing external bundle receipt in ZIP")
         if receipt_required and members[receipt_name].file_size > MAX_RECEIPT:
@@ -739,14 +797,18 @@ def _archive_contents(path: Path, *, receipt_required: bool, native_receipt_requ
     after = path.stat()
     if (before.st_size, before.st_mtime_ns, before.st_ino) != (after.st_size, after.st_mtime_ns, after.st_ino):
         raise ValueError("ZIP changed while inspecting it")
-    result = (bundle_name, files, arches, executable, bundle_attributes, data)
+    result = (bundle_name, files, arches, executable, bundle_attributes, data, club)
     return (*result, native_data) if native_receipt_required else result
 
 
 def verify_zip(path: Path, *, source: dict | None = None, snapshot_hash: str | None = None,
                probe_hash: str | None = None, staged_zip: Path | None = None) -> dict:
-    bundle_name, files, arches, executable, attributes, data = _archive_contents(path, receipt_required=True)
+    bundle_name, files, arches, executable, attributes, data, club = _archive_contents(path, receipt_required=True)
     identity = _verify_receipt(data, bundle_name, executable, files, arches, arches[0])
+    if club is not None:
+        if "arm64" not in arches or club[0] != identity["source_commit"]:
+            raise ValueError("Club requires an arm64 app from the same commit")
+        identity["club_sha256"] = club[1]
     if staged_zip is not None:
         staged = _archive_contents(staged_zip, receipt_required=False)
         if staged[:5] != (bundle_name, files, arches, executable, attributes):
@@ -777,7 +839,7 @@ def _check_native_zip_members(path: Path, bundle_name: str) -> None:
 def verify_native_zip(path: Path, *, staged_zip: Path | None = None) -> dict:
     """Verify a native ZIP independently of the unchanged reference-only verifier."""
     before = path.stat()
-    bundle, files, arches, executable, attributes, reference_data, native_data = _archive_contents(
+    bundle, files, arches, executable, attributes, reference_data, _, native_data = _archive_contents(
         path, receipt_required=True, native_receipt_required=True)
     if "arm64" not in arches:
         raise ValueError("native ZIP has no arm64 executable slice")
@@ -802,7 +864,7 @@ def package_native_zip(source_zip: Path, output_zip: Path, snapshot: Path, root:
     source = _source_snapshot(snapshot, root)
     snapshot_hash = digest(snapshot)
     probe_hash = digest(root / "research/performance/session_probe.gd")
-    bundle, files, arches, _, _, _ = _archive_contents(source_zip, receipt_required=False)
+    bundle, files, arches, _, _, _, _ = _archive_contents(source_zip, receipt_required=False)
     if "arm64" not in arches or any(name not in files for name in (NATIVE_LIBRARY, NATIVE_DESCRIPTOR, NATIVE_LICENSE)):
         raise ValueError("native ZIP requires the arm64 library, descriptor and licence")
     _check_native_zip_members(source_zip, bundle)
@@ -830,13 +892,20 @@ def package_native_zip(source_zip: Path, output_zip: Path, snapshot: Path, root:
 
 
 def package_zip(source_zip: Path, output_zip: Path, snapshot: Path, root: Path,
-                notices_dir: Path | None = None) -> dict:
-    """Add one sibling receipt to a copy of Godot's final signed app ZIP."""
+                notices_dir: Path | None = None, club_dir: Path | None = None) -> dict:
+    """Add a receipt and optional notices and Club files beside Godot's signed app."""
     root = root.resolve()
     source = _source_snapshot(snapshot, root)
     snapshot_hash = digest(snapshot)
     probe_hash = digest(root / "research/performance/session_probe.gd")
-    bundle_name, files, arches, _, _, _ = _archive_contents(source_zip, receipt_required=False)
+    bundle_name, files, arches, _, _, _, _ = _archive_contents(source_zip, receipt_required=False)
+    club = {}
+    club_hash = None
+    if club_dir is not None:
+        club = club_files(club_dir)
+        commit, club_hash = _club_identity(club)
+        if commit != source["commit"] or "arm64" not in arches:
+            raise ValueError("Club requires an arm64 app from the same commit")
     data = _receipt_bytes(bundle_name, files, arches, source, snapshot_hash, probe_hash)
     # Exclusive creation preserves the exporter's existing-output contract.
     with source_zip.open("rb") as incoming, output_zip.open("xb") as outgoing:
@@ -849,10 +918,16 @@ def package_zip(source_zip: Path, output_zip: Path, snapshot: Path, root: Path,
         archive.writestr(info, data)
         if notices_dir is not None:
             _legal_notices_module().append_to_zip(archive, notices_dir)
+        for name, payload in sorted(club.items()):
+            entry = zipfile.ZipInfo(f"{CLUB}/{name}")
+            entry.create_system = 3
+            entry.external_attr = (stat.S_IFREG | (0o755 if name in CLUB_LIBRARIES else 0o644)) << 16
+            archive.writestr(entry, payload, compress_type=zipfile.ZIP_DEFLATED)
     identity = verify_zip(output_zip, source=source, snapshot_hash=snapshot_hash, probe_hash=probe_hash,
                           staged_zip=source_zip)
     if (_source_snapshot(snapshot, root) != source or digest(snapshot) != snapshot_hash
             or digest(root / "research/performance/session_probe.gd") != probe_hash
+            or identity.get("club_sha256") != club_hash
             or identity["receipt_sha256"] != hashlib.sha256(data).hexdigest()):
         raise ValueError("inputs changed while creating ZIP receipt")
     return identity
@@ -896,6 +971,7 @@ def main() -> None:
     package.add_argument("--inputs", type=Path, required=True)
     package.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[2])
     package.add_argument("--legal-notices", type=Path, help="readable notice bundle outside the signed app")
+    package.add_argument("--club-dir", type=Path, help="verified Apple Silicon client for experimental multiplayer")
     args = parser.parse_args()
     try:
         if args.command == "capture":
@@ -928,7 +1004,7 @@ def main() -> None:
             print(f"Wrote {path}; runtime must independently verify the PCK manifest and diagnostics.")
             return
         if args.command == "package-zip":
-            identity = package_zip(args.archive, args.output, args.inputs, args.root, args.legal_notices)
+            identity = package_zip(args.archive, args.output, args.inputs, args.root, args.legal_notices, args.club_dir)
             print(f"Wrote {args.output}; receipt {identity['receipt_sha256']}; signing trust is checked separately.")
             return
         path = create(args.bundle.absolute(), args.inputs, args.root)

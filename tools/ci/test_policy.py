@@ -106,6 +106,8 @@ class PolicyTests(unittest.TestCase):
 
     def test_pull_request_rehearsal_on_package_inputs_and_missing_history(self):
         for path, expected in (("app/export.sh", True), ("tools/release/manifest.py", True),
+                               ("shared/multiplayer/quiche/Cargo.lock", True), ("app/networking/club_package.gd", True),
+                               ("services/multiplayer/test_template.sh", True),
                                ("tools/installer/windows/setup.iss", True),
                                ("app/tests/check_macos_export.py", True), ("app/get-templates.sh", True),
                                ("tools/godot/run_checked.py", True), ("app/get-godot.sh", True), ("app/ordinary.gd", False)):
@@ -131,7 +133,8 @@ class PolicyTests(unittest.TestCase):
         self.assertEqual(condition.split(" && "), [
             "github.event_name == 'push'", "github.repository == 'bultodepapas/OpenRCsimulator'",
             "startsWith(github.ref, 'refs/tags/v')", "needs.scope.outputs.tag_object != ''",
-            "needs.required.result == 'success'", "needs.export.result == 'success'",
+            "needs.required.result == 'success'", "needs.macos-package.result == 'success'",
+            "needs.export.result == 'success'",
             "needs.native-kernel-windows-package.result == 'success'"])
         self.assertEqual(source.count("contents: write"), 1)
         self.assertIn("--expected-tag-object", job)

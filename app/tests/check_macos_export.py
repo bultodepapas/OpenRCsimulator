@@ -7,6 +7,7 @@ import sys
 import zipfile
 
 CPU = {0x01000007: "x86_64", 0x0100000C: "arm64"}
+MH_DYLIB = 6
 LC_CODE_SIGNATURE = 0x1D
 CSMAGIC_CODEDIRECTORY = 0xFADE0C02
 CS_ADHOC = 0x2
@@ -59,6 +60,13 @@ for arch, sig in slices:
     if sig != "ad-hoc signed":
         problems.append(f"{arch}: {sig}")
 print(f"macOS export: {info.filename} mode {oct(mode)}, slices {', '.join(f'{a} {s}' for a, s in slices)}")
+# The receipt verifier checks the exact Club inventory. Its two libraries
+# are thin arm64 dylibs outside the universal app's signature.
+for member in z.infolist():
+    if member.filename.startswith("experimental-club/") and member.filename.endswith(".dylib"):
+        library = z.read(member)
+        if struct.unpack_from("<I", library, 12)[0] != MH_DYLIB or slice_signature(library) != ("arm64", "ad-hoc signed"):
+            problems.append(f"{member.filename} must be an ad-hoc signed arm64 dylib")
 if problems:
     print("FAIL " + "; ".join(problems))
     sys.exit(1)
