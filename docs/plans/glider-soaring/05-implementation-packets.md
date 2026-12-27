@@ -147,6 +147,8 @@ Qualify swept aircraft encounters and conditional rope bounds with GP/CR. Unknow
 
 **Result:** a calm airborne tow with actual actuators, independent release, bounded tug recovery and complete pair logging.
 
+Use the [AI aerotow mission](10-ai-aerotow.md) for the candidate installations, route, release cases and expansion order. Its numerical seeds need qualification before they enter an aircraft profile.
+
 Reuse AFC observation/controller utilities without bypassing their current source/weather admission. A new tow profile needs its own reachable speed/climb/turn envelope, anti-windup, held-sample policy and recovery behavior. Label any simulation-truth sensor as assistance.
 
 Include interruption, free-flight continuation, unsafe encounter and recovery-controller failure. Prove [separated landing](01-launch-and-control.md#8-what-the-tug-does-after-release) with active glider contact and a flying tug. Repeat after takeover in WP-11. The AI does not set aircraft position or velocity. A successfully released glider does not permit discarding the still-live tug.

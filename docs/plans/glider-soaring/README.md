@@ -47,6 +47,10 @@ OPENRC_TELEMETRY_DISABLE=1 "$(app/get-godot.sh)" --path app \
 
 This airborne experiment ends at impact. Propeller parking and folding are visual states. The [calibration record](../../../research/glider-soaring/calibration/2026-12-27-soaring.md) describes assumptions, performance and limitations.
 
+## Plan the AI tow
+
+The [AI aerotow mission](10-ai-aerotow.md) specifies the trainer and Minuet installation trials, one-button release, tug circuit and wind progression. It is a design for WP-04–06 and WP-09–12. The existing pair experiment cannot launch an aircraft.
+
 ## Initial work packages
 
 | Work | First reviewable change | Handoff |
