@@ -40,6 +40,7 @@ const AirplaneBuilder := preload("res://render/airplane.gd")
 const HomePaints := preload("res://app_state/home_paints.gd")
 const Parachutes := preload("res://ui/home_parachutes.gd") # TPD-14a
 const OptionCard := preload("res://ui/home_option_card.gd")
+const Aerotow := preload("res://ui/home_aerotow.gd")
 const Fireworks := preload("res://ui/home_fireworks.gd")
 const ShowSmoke := preload("res://ui/home_smoke.gd") # SM-27
 
@@ -257,6 +258,7 @@ var parachutes: Parachutes
 ## SM-27: the show smoke, under the parachutes and with the same behavior.
 var smoke: ShowSmoke
 var fireworks: Fireworks
+var aerotow: Aerotow
 var _extras: Array[OptionCard] = []
 var _compact_extras := false
 var _field_fold: Button
@@ -597,7 +599,9 @@ func _init(online_available := false) -> void:
 	parachutes.workshop_requested.connect(func(from: Control) -> void: toy_workshop_requested.emit(from))
 	smoke = ShowSmoke.new()
 	fireworks = Fireworks.new()
-	_extras = [parachutes, smoke, fireworks]
+	aerotow = Aerotow.new()
+	aerotow.choice_changed.connect(func(_choice: String) -> void: reapply_start_preference())
+	_extras = [parachutes, smoke, fireworks, aerotow]
 	for card: OptionCard in _extras:
 		card.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 		card.grow_horizontal = Control.GROW_DIRECTION_BEGIN
@@ -1472,9 +1476,10 @@ func showcase_area() -> Rect2:
 	var left := maxf((occupied + 20.0) / maxf(size.x, 1.0), 0.36)
 	var top := clampf((_header_actions.get_rect().end.y + 20.0) / maxf(size.y, 1.0), 0.15, 0.4)
 	var right := 0.95
-	if _field_card.visible:
+	var side_card: Control = aerotow if aerotow.in_place and aerotow.visible else _field_card
+	if side_card.visible:
 		left = (occupied + 20.0) / maxf(size.x, 1.0)
-		right = (_field_card.position.x - 20.0) / maxf(size.x, 1.0)
+		right = (side_card.position.x - 20.0) / maxf(size.x, 1.0)
 	return Rect2(left, top, right - left, 0.85 - top)
 
 
@@ -1913,15 +1918,21 @@ func _fold_field() -> void:
 	if focused == _field_fold and not folded:
 		landscape_button.grab_focus()
 	if is_inside_tree():
+		var right: Control = _field_fold if folded else landscape_button
+		if not _field_card.visible:
+			right = _page_buttons[0]
+			if aerotow.in_place and aerotow.visible:
+				right = aerotow.weather if aerotow.is_open() else aerotow.row
+				_change_aircraft.focus_neighbor_right = _change_aircraft.get_path_to(right)
 		for header_button: Button in [language_button, settings_button]:
-			header_button.focus_neighbor_bottom = header_button.get_path_to((_field_fold if folded else landscape_button)
-				if _field_card.visible else _page_buttons[0])
+			header_button.focus_neighbor_bottom = header_button.get_path_to(right)
 	_stack_extras()
 
 
 func _stack_extras() -> void:
 	var gap := 6.0 if _compact_extras else 12.0
-	var top := _field_card.offset_top + _field_card.size.y + gap
+	var top := _field_card.offset_top
+	if _field_card.visible: top += _field_card.size.y + gap
 	for card: OptionCard in _extras:
 		if card.in_place and card.visible:
 			card.offset_top = top
@@ -2281,7 +2292,7 @@ func _refresh_selection() -> void:
 		online_button.tooltip_text = tr("Join the Club field with the stock Ugly Stik") if _airplane_selected() else tr("Select an airplane to join the Club field")
 	_refresh_statistics_summary()
 	for card: OptionCard in _extras:
-		card.show_aircraft(selected_id() if card == fireworks or _airplane_selected() else "")
+		card.show_aircraft(selected_id() if card == fireworks or card == aerotow or _airplane_selected() else "")
 	var focused_catalog_index := -1
 	for index in _catalog_buttons.size():
 		if _catalog_buttons[index].has_focus():
@@ -2410,7 +2421,7 @@ func _show_start_choice(choice: String) -> void:
 	if Roster.family(activity_id) == Roster.GLIDER:
 		var trainer := Roster.entry(activity_id)
 		start_button.disabled = true
-		start_button.text = tr(trainer.summary)
+		start_button.text = tr(trainer.summary) if aerotow.launch_choice().is_empty() else aerotow.summary()
 		start_button.tooltip_text = tr(trainer.status_note)
 		limits_label.text = trainer.status_note
 		_update_launch_caption()

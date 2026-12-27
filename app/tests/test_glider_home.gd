@@ -2,6 +2,8 @@
 extends SceneTree
 
 const AppRoot := preload("res://app_root.gd")
+const HomeTow := preload("res://ui/home_aerotow.gd")
+const Preferences := preload("res://app_state/preferences.gd")
 const Glider := preload("res://vehicles/glider/glider_scene.gd")
 const Driver := preload("res://tests/ui_driver.gd")
 const Reader := preload("res://tools/flight_log_cli.gd")
@@ -31,6 +33,7 @@ func _run() -> void:
 	await ui.settle()
 	var saved: String = app.home.aircraft_id
 	var original: String = app.home.start_choice
+	check(not app.home.aerotow.visible, "no tow on the default airplane")
 	app.home._page_buttons[1].pressed.emit()
 	app.home.set_hangar_filter("airplane")
 	var index: int = app.home._catalog_ids.find(Glider.Visual.ID)
@@ -42,6 +45,22 @@ func _run() -> void:
 			and not app.home.fly_button.disabled and app.home.start_button.disabled
 			and not app.home._field_rows.visible and not app.home._field_card.visible, "independent launch controls")
 		for staged in [false, true]:
+			app.home._page_buttons[0].pressed.emit()
+			await ui.settle()
+			var card := app.home.aerotow as HomeTow
+			check(card.row.is_visible_in_tree() and not app.home.fireworks.visible and not app.home.smoke.visible, "only the tow card appears")
+			if card.in_place:
+				check(app.home.showcase_area().end.x * app.home.size.x < card.position.x, "glider preview clears the tow card")
+			check(card.launch_choice() == ("calm" if staged else ""), "tow selection survives Home rebuild")
+			card.row.grab_focus()
+			await ui.tap(KEY_ENTER)
+			check(card.is_open() and card.launch_choice() == "calm", "add calm tow or reopen the saved choice")
+			if staged: card.weather.pressed.emit()
+			var chosen := "breeze" if staged else "calm"
+			check(card.launch_choice() == chosen and app.home.start_button.text == card.summary()
+				and Preferences.load_from(PREFS).glider_tow == chosen, "tow weather saved separately")
+			card.close_options()
+			await ui.settle()
 			app.flight_loading_enabled = staged
 			app.home.fly_button.pressed.emit()
 			for frame in 240:
@@ -53,7 +72,6 @@ func _run() -> void:
 			check(scene.flight.sim.paused and scene.flight.stage_backend_status().requested == "native"
 				and scene.bindings.size() == 4 and scene.lesson == Glider.Lesson.GLIDE, "paused native request")
 			print("Home glider stage ", scene.flight.stage_backend_status())
-			await ui.tap(KEY_5 if staged else KEY_4)
 			check(scene.tow != null and scene.tow.pair.breeze == staged and scene.tow.pair.sim.paused, "paused airborne tow")
 			if scene.tow != null:
 				await ui.tap(KEY_SPACE)
@@ -66,6 +84,9 @@ func _run() -> void:
 				check(scene.tow.pair.sim.paused, "focus pauses both actors")
 				await ui.tap(KEY_4)
 				check(scene.tow == null and scene.flight.sim.paused, "return to the paused solo lesson")
+				await ui.tap(KEY_5 if staged else KEY_4)
+				check(scene.tow != null and scene.tow.pair.breeze == staged, "keyboard shortcuts retained")
+				await ui.tap(KEY_4)
 			await ui.tap(KEY_2)
 			await ui.tap(KEY_SPACE)
 			check(scene.release_state == Glider.Release.COUNTDOWN, "held throw countdown")
@@ -93,6 +114,20 @@ func _run() -> void:
 				check(false, "lesson log created")
 			if app.home == null: break
 		if app.home != null:
+			app.home._page_buttons[0].pressed.emit()
+			# The release notice moves extras into the compact Flight layout.
+			app.home.show_update({"version": "1.0", "tag": "v1.0"})
+			await ui.settle()
+			var compact := app.home.aerotow as HomeTow
+			compact.row.pressed.emit()
+			await ui.settle()
+			check(not compact.in_place and compact.weather.is_visible_in_tree()
+				and compact.weather.has_focus() and compact.launch_choice() == "breeze", "compact weather dialog")
+			compact.remove_button.pressed.emit()
+			await ui.settle()
+			check(not compact.is_open() and compact.row.is_visible_in_tree(), "remove closes compact options")
+			app.home.hide_update()
+			check(app.home.aerotow.launch_choice().is_empty() and Preferences.load_from(PREFS).glider_tow.is_empty(), "remove saved tow")
 			check(app.set_aircraft(saved) and app.home.start_choice == original, "powered aircraft retained its start")
 	await ui.close_app(app)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(PREFS))

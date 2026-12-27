@@ -94,6 +94,7 @@ const DEFAULTS := {
 	vehicle_skins = {},
 	# SM-27: the show smoke added per airplane on Home ([smoke] section, smoke_choice.gd). Additive: no schema change.
 	smoke = {},
+	glider_tow = "",
 	fireworks = {},
 	firework_skins = {},
 	# An absent key allows a random paint. An empty value pins factory paint.
@@ -341,6 +342,9 @@ static func _load_locked(path: String) -> Dictionary:
 			var skin: Variant = cfg.get_value("firework_skins", aircraft_id)
 			if FireworkChoice.valid_skin(aircraft_id, skin):
 				prefs.firework_skins[aircraft_id] = skin
+	var tow: Variant = cfg.get_value("glider", "aerotow", "")
+	if tow is String and tow in ["calm", "breeze"]:
+		prefs.glider_tow = tow
 	if cfg.has_section("smoke"):
 		for aircraft_id: String in cfg.get_section_keys("smoke"):
 			var smoke: Variant = cfg.get_value("smoke", aircraft_id)
@@ -526,6 +530,9 @@ static func save_to(path: String, prefs: Dictionary, commit_aircraft := false) -
 		for aircraft_id: Variant in firework_skins:
 			if FireworkChoice.valid_skin(aircraft_id, firework_skins[aircraft_id]):
 				cfg.set_value("firework_skins", aircraft_id, firework_skins[aircraft_id])
+	var tow: Variant = prefs.get("glider_tow", "")
+	if tow is String and tow in ["calm", "breeze"]:
+		cfg.set_value("glider", "aerotow", tow)
 	var smokes: Variant = prefs.get("smoke", {})
 	if smokes is Dictionary:
 		var smoke_ids: Array = smokes.keys()

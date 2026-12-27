@@ -1315,6 +1315,7 @@ func _install_home(setup: Dictionary) -> void:
 	home.set_landscape(landscape_id)
 	home.set_battery_mode(preferences.get("battery_mode", Preferences.DEFAULTS.battery_mode))
 	home.set_fuel_fill(preferences.get("fuel_fill", Preferences.DEFAULTS.fuel_fill))
+	home.aerotow.restore(preferences.get("glider_tow", ""))
 	home.set_aircraft(aircraft)
 	home.set_start_preferences(preferences.get("start_choice", Preferences.DEFAULTS.start_choice),
 		preferences.get("rotorcraft_start_choice", Preferences.DEFAULTS.rotorcraft_start_choice),
@@ -1343,6 +1344,9 @@ func _install_home(setup: Dictionary) -> void:
 	home.smoke.saved_choice = func(id: String) -> Dictionary: return preferences.get("smoke", {}).get(id, {})
 	home.smoke.choice_changed.connect(set_smoke_choice)
 	home.smoke.reload()
+	home.aerotow.choice_changed.connect(func(choice: String) -> void:
+		preferences.glider_tow = choice
+		_save_home_selection())
 	home.fireworks.scene_source = home.parachutes.scene_source
 	home.fireworks.saved_choice = func(id: String) -> String: return preferences.get("fireworks", {}).get(id, "")
 	home.fireworks.saved_skin = func(id: String) -> String: return preferences.get("firework_skins", {}).get(id, "")
@@ -1701,6 +1705,7 @@ func _start_flying_activity(vehicle_id: String) -> void:
 	var departing_home := home
 	if departing_home != null and not screens.is_top("home"):
 		return
+	var tow: String = departing_home.aerotow.launch_choice() if glider and departing_home != null else ""
 	var staged := departing_home != null and flight_loading_enabled
 	if staged and not await _prepare_activity_launch(departing_home, vehicle_id, staged):
 		return
@@ -1728,6 +1733,8 @@ func _start_flying_activity(vehicle_id: String) -> void:
 		if not await _attach_activity_candidate(candidate, departing_home, staged):
 			return
 		error = str(candidate.get("startup_error"))
+		if error.is_empty() and not tow.is_empty() and not candidate.start_tow(tow == "breeze"):
+			error = tr("Glider activity could not be loaded") + " " + candidate.notice
 		if error.is_empty():
 			if staged:
 				if not glider: candidate.finish_activity_preparation()

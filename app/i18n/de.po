@@ -15996,6 +15996,12 @@ msgstr "Auto-Aufzeichnung"
 msgid "L   Log"
 msgstr "L   Aufzeichnen"
 
+msgid "AI aerotow"
+msgstr "KI-Flugzeugschlepp"
+
+msgid "Add AI aerotow"
+msgstr "KI-Flugzeugschlepp hinzufügen"
+
 msgid "4   AI tow       5   Tow in wind"
 msgstr "4   KI-Schlepp       5   Schlepp bei Wind"
 

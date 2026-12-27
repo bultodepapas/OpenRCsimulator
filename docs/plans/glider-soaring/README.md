@@ -49,7 +49,9 @@ This airborne experiment ends at impact. Propeller parking and folding are visua
 
 ## Fly the experimental AI tow
 
-From a paused, intact solo lesson, stop any solo recording and press **4** for calm air or **5** for a light southeasterly wind. The Trainer flies behind the Turbo Lumber. The Minuet research launcher pairs it with the electric Stik 6S and keeps the Minuet motor off throughout. Either launcher accepts `--tow` after the argument separator, optionally with `--breeze`. Keep the Minuet model argument. Use `--tow --smoke` for a checked scene test.
+Select **Soaring Trainer** in Hangar, then open the **Flight** tab. Choose **Add AI aerotow** and press **Fly**. The card starts in calm air. Select the wind row to switch to light southeasterly wind. Expand the card and choose **Remove** to return to a solo start. Home remembers this choice separately from powered aircraft settings.
+
+You can also switch from a paused, intact solo lesson. Stop any solo recording and press **4** for calm air or **5** for light wind. The Trainer flies behind the Turbo Lumber. The Minuet research launcher pairs it with the electric Stik 6S and keeps the Minuet motor off throughout. Either launcher accepts `--tow` after the argument separator, optionally with `--breeze`. Keep the Minuet model argument. Use `--tow --smoke` for a checked scene test.
 
 1. Start already airborne at 40 m. Press **Space** to fly. Use **C** for a close view looking along the line, or switch back to the pilot on the ground.
 2. Fly the glider with the solo flight keys. Make small corrections. Follow the broad left turn instead of cutting across it. The HUD shows local true airspeed, hook tension and loss of tension.

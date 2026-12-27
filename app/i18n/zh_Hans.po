@@ -15051,6 +15051,12 @@ msgstr "自动记录"
 msgid "L   Log"
 msgstr "L   记录"
 
+msgid "AI aerotow"
+msgstr "AI 飞机牵引"
+
+msgid "Add AI aerotow"
+msgstr "添加 AI 飞机牵引"
+
 msgid "4   AI tow       5   Tow in wind"
 msgstr "4   AI 牵引       5   有风牵引"
 

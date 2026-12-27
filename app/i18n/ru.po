@@ -15852,6 +15852,12 @@ msgstr "Автозапись"
 msgid "L   Log"
 msgstr "L   Запись"
 
+msgid "AI aerotow"
+msgstr "Буксировка самолётом ИИ"
+
+msgid "Add AI aerotow"
+msgstr "Добавить буксировку самолётом ИИ"
+
 msgid "4   AI tow       5   Tow in wind"
 msgstr "4   Буксировка ИИ       5   Буксировка с ветром"
 
