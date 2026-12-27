@@ -80,6 +80,9 @@ static func layout(field: Dictionary, quality: String = "high", exclusions: Arra
 		var asset_id: String = ASSET_IDS[asset_index]
 		var source_triangles := int(triangle_counts.get(asset_id, 0))
 		var keep_count := int(quality_limits.get(asset_id, 0))
+		# SC-26: a club that mows its flying ground has no tall tufts there; its hay meadow starts at the edge.
+		if asset_index > 0 and field.get("mown", false):
+			continue
 		if source_triangles <= 0 or keep_count <= 0:
 			continue
 		var accepted_count := 0
@@ -253,7 +256,7 @@ static func _plants_for_build(field: Dictionary, quality: String, exclusions: Ar
 		if count <= 0:
 			return layout(field, quality, exclusions)
 		triangles.append(count)
-	var key := var_to_bytes([field.pilot, field.surfaces, field.get("flight_cues", []),
+	var key := var_to_bytes([field.pilot, field.surfaces, field.get("flight_cues", []), field.get("mown", false),
 		quality, GrassQuality.enhanced(), exclusions, triangles])
 	if key.is_empty() or key.size() > 256 * 1024:
 		return layout(field, quality, exclusions)

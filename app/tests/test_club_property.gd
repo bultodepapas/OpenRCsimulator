@@ -6,6 +6,7 @@ extends SceneTree
 const Property := preload("res://scenery/club_property.gd")
 const View := preload("res://render/property/property_view.gd")
 const HedgeKit := preload("res://render/property/hedge_kit.gd")
+const Meadow := preload("res://render/property/meadow.gd")
 const ClubPits := preload("res://scenery/club_pits.gd")
 const RaceVenue := preload("res://scenery/race_venue.gd")
 const CollisionSetup := preload("res://scenery/collision_setup.gd")
@@ -110,6 +111,7 @@ func _view(property: Dictionary) -> void:
 	_check("no node without a record", View.build({}, "high", {}) == null)
 	var shapes := {}
 	var inward := {}
+	var grass := {}
 	for quality: String in ["low", "balanced", "high"]:
 		var view := View.build(Property.record(), quality, {})
 		var bodies := {}
@@ -118,15 +120,16 @@ func _view(property: Dictionary) -> void:
 		var down := 0
 		for node: Node in view.find_children("*", "GeometryInstance3D", true, false):
 			var label := str(node.name)
-			draws["near" if label.begins_with("Sprays") or label.begins_with("Top") else "always"] += 1
+			draws["near" if node.visibility_range_end > 0.0 else "always"] += 1
 			if label.begins_with("Body"):
 				bodies[label] = node.multimesh.instance_count
 				inward[label.get_slice("_", 1)] = _facing_in(node.multimesh.mesh)
 			for span: Dictionary in node.get_meta("damage_ranges", []):
 				ids[str(span.get("id", ""))] = true
-			if label.begins_with("Margin") or label in ["Lane", "NearFields"]:
+			if label.begins_with("Margin") or label in ["Lane", "NearFields", "Ground"]:
 				down += _facing_down(node.mesh)
 		shapes[quality] = bodies
+		grass[quality] = view.get_node("Meadow").get_meta("stats")
 		_check(quality + ": ground surfaces face up", down == 0, down)
 		_check(quality + ": few draws that never cull by range", draws.always <= 130, draws)
 		var missing: Array = property.fences.filter(func(f: Dictionary) -> bool:
@@ -135,11 +138,30 @@ func _view(property: Dictionary) -> void:
 		view.free()
 	_check("hedge bodies are closed towards the outside", inward.size() == 4 and inward.values().max() == 0, inward)
 	_check("every quality has the same hedges", shapes.low == shapes.high and shapes.balanced == shapes.high)
+	_check("the edge of the meadow shows at every quality, its standing grass only from Medium", grass.low.edge > 200
+		and grass.low.edge == grass.high.edge and grass.low.standing == 0 and grass.balanced.standing > 1000, grass)
+	_meadow(property)
 	var fewer := HedgeKit.TIERS
 	_check("a lower quality draws fewer separate leaves, nearer", fewer.low.range_m < fewer.balanced.range_m and fewer.balanced.range_m < fewer.high.range_m
 		and fewer.low.top_m < fewer.balanced.top_m and fewer.balanced.top_m < fewer.high.top_m
 		and fewer.low.side < fewer.balanced.side and fewer.balanced.side < fewer.high.side)
 	_check("the lane keeps the meadow off", not View.grass_exclusions(Property.record()).is_empty() and View.grass_exclusions({}).is_empty())
+
+
+## The club mows what people and models use, and nothing tall may grow there.
+func _meadow(property: Dictionary) -> void:
+	var tall := func(at: Vector2) -> bool: return Meadow.distance(property.meadow, at) > -1.0
+	var used: Array[Vector2] = [Vector2.ZERO, Vector2(-40, -15), Vector2(-22, 0), Vector2(-18, 31), Vector2(-18, -31), Vector2(62, 0), Vector2(20, 24), Vector2(20, -24)]
+	for east in range(-70, 71, 10):
+		used.append_array([Vector2(3, east), Vector2(15, east), Vector2(35, east)])
+	for prop: Dictionary in JSON.parse_string(FileAccess.get_file_as_string("res://data/race/venue.json")).props:
+		used.append(Vector2(prop.north_m, prop.east_m))
+	_check("runway, pits, circuit and race ground are mown", used.filter(tall).is_empty(), used.filter(tall))
+	_check("mown paths reach the field gates", not tall.call(Vector2(75, -44)) and not tall.call(Vector2(44, 160)))
+	_check("hay stands towards the boundary", Meadow.distance(property.meadow, Vector2(80, -120)) > 5.0 and Meadow.distance(property.meadow, Vector2(0, 160)) > 5.0
+		and Meadow.distance(property.meadow, Vector2(500, 0)) < 0.0)
+	_check("the edge line lies on the edge", property.meadow.edge.all(func(line: PackedVector2Array) -> bool:
+		return Array(line).all(func(at: Vector2) -> bool: return absf(Meadow.distance(property.meadow, at)) < 2.6)))
 
 
 static func _facing_down(mesh: ArrayMesh) -> int:

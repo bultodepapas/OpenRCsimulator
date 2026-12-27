@@ -20,6 +20,7 @@ const END_MARGIN_M := 28.0 # beyond each runway threshold
 const EDGE_FADE_M := 8.0 # density fade at the outer domain edge
 const MOWN_CLEAR_M := 0.7 # bare mown lip next to the runway
 const FRINGE_M := 3.0 # short, sparse transition band
+const MOWN_GRASS_M := 0.12 # SC-26: tallest grass between two cuts, where a club mows all of its flying ground
 const PILOT_FOCUS_M := 26.0 # the fixed pilot view sees this foreground at grazing angles
 const MAX_SOURCE_TRIANGLES := 160000
 const QUALITY_FRACTION := {"low": 0.3, "balanced": 0.6, "high": 1.0}
@@ -274,6 +275,8 @@ static func _compute_layout(field: Dictionary, quality: String, exclusions: Arra
 		var height := lerpf(range_m.x, range_m.y, clampf(float(plant.size_u), 0.0, 1.0))
 		if asset_id.begins_with("grass_"):
 			height *= _grass_height_scale(area, north, east)
+			if field.get("mown", false):
+				height = minf(height, MOWN_GRASS_M)
 		result.append({
 			"asset_id": asset_id,
 			"colony": str(plant.colony),

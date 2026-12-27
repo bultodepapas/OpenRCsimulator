@@ -55,6 +55,8 @@ uniform bool use_backlight_texture = false;
 #endif
 // L6c-R1: highest mip for the foliage alpha test; the default never clamps (StandardMaterial3D parity).
 uniform float alpha_scissor_max_mip = 1000.0;
+// SC-26: leaf cover given back per mip level past the second, for species whose narrow leaflets blur under the cutoff.
+uniform float alpha_far_gain = 0.0;
 // Source-mesh bend frame (local units) and the per-asset crown-top limit in metres.
 uniform float plant_height = 1.0;
 uniform float plant_base_y = 0.0;
@@ -129,6 +131,7 @@ void fragment() {
 			albedo_tex = textureLod(albedo_texture, base_uv, alpha_scissor_max_mip);
 			alpha_tex = albedo_tex.a;
 		}
+		alpha_tex *= 1.0 + alpha_far_gain * clamp(mip - 2.0, 0.0, 4.0);
 	}
 	if (use_vertex_color) {
 		albedo_tex *= COLOR;

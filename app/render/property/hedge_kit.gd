@@ -169,7 +169,7 @@ class Cards:
 	var centres := PackedFloat32Array()
 	var indices := PackedInt32Array()
 	var _known := {}
-	var around := false # a bush, whose UV.x runs around it
+	var around := false # a bush or the end of a row, whose leaves follow UV.x and not the row
 
 	func corner(at: Vector3, normal: Vector3, texture: Vector2, part: float, height: float, tone: float, centre: Vector3) -> void:
 		var key := [at, normal, texture, part, tone]
@@ -247,12 +247,13 @@ func _body_mesh(kind: String) -> ArrayMesh:
 				cards.corner(Vector3(p[0], p[1].y, p[1].x), p[2], Vector2(0.0, p[3]), 0.0, p[1].y / size.y, 1.0, Vector3.ZERO)
 		run += step
 	if kind == "outer":
-		# Both ends are closed: an outlying hedge has no bush to round them.
+		# Both ends are closed: an outlying hedge has no bush to round them. Their leaves run across the row.
+		cards.around = true
 		for end: float in [-1.0, 1.0]:
 			for i in [1, 2, 3]:
 				var fan := [Vector2(section[0]) * size, Vector2(section[i]) * size, Vector2(section[i + 1]) * size]
 				for point: Vector2 in (fan if end < 0.0 else [fan[0], fan[2], fan[1]]):
-					cards.corner(Vector3(end * long * 0.5, point.y, point.x), Vector3(end, 0.3, 0.0).normalized(), Vector2(0.0, point.y), 0.0, point.y / size.y, 1.0, Vector3.ZERO)
+					cards.corner(Vector3(end * long * 0.5, point.y, point.x), Vector3(end, 0.3, 0.0).normalized(), point, 0.0, point.y / size.y, 1.0, Vector3.ZERO)
 	return cards.mesh(_body, false)
 
 

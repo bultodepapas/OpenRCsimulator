@@ -1,6 +1,7 @@
 // SC-26: the cut-outs of the club property's hedges and shrubs (hedge_kit.gd): the ragged top and, near the camera,
 // separate leaf sprays and the uncut grass at the foot. The body has its own solid shader (hedge_body.gdshader).
-// UV2.x is the part: 1 leaves, 2 grass or flowers. UV2.y is the height in the hedge, 0 to 1.
+// UV2.x is the part: 1 leaves, 2 grass or flowers at a hedge, 3 the hay meadow (meadow.gd). UV2.y is the height in
+// the hedge or plant, 0 to 1. sprays.png and meadow.png keep their cover in every mipmap (import settings).
 shader_type spatial;
 render_mode cull_disabled, world_vertex_coords, diffuse_burley, specular_schlick_ggx;
 
@@ -19,9 +20,16 @@ void vertex() {
 	float shrink = smoothstep(0.70 * card_range, card_range, distance(centre, CAMERA_POSITION_WORLD));
 	vec3 foot = (MODEL_MATRIX * vec4(CUSTOM0.xyz, 1.0)).xyz;
 	bool leaves = UV2.x < 1.5;
-	if (!leaves) {
+	if (!leaves && UV2.x < 2.5) {
 		// Grass keeps its own size at the foot of a large bush.
 		VERTEX = foot + (VERTEX - foot) / vec2(length(MODEL_MATRIX[0].xyz), length(MODEL_MATRIX[1].xyz)).xyx;
+	}
+	if (UV2.x > 2.5) {
+		UV.y += 0.5 * COLOR.a; // the ripe half of meadow.png
+		// Upright cards look like sticks from overhead, so the meadow lies down there and its ground takes over.
+		vec3 eye = CAMERA_POSITION_WORLD - foot;
+		float over = smoothstep(2.0, 6.0, eye.y);
+		shrink = max(shrink, smoothstep(mix(0.30, 0.06, over), mix(0.65, 0.26, over), eye.y / max(length(eye), 0.01)));
 	}
 	VERTEX = mix(VERTEX, foot, shrink);
 	if (leaves) {
@@ -37,11 +45,8 @@ void vertex() {
 
 void fragment() {
 	vec4 leaf = texture(sprays, UV);
-	// Averaged alpha thins cut-outs with distance; give back what each mip level takes.
-	vec2 texels = UV * vec2(textureSize(sprays, 0));
-	float level = 0.5 * log2(max(dot(dFdx(texels), dFdx(texels)), dot(dFdy(texels), dFdy(texels))) + 1.0e-6);
-	ALBEDO = leaf.rgb * leaf_tint * (UV2.x < 1.5 ? mix(0.82, 1.08, UV2.y) : mix(0.60, 0.98, UV2.y));
-	ALPHA = leaf.a * (1.0 + 0.28 * max(level, 0.0));
+	ALBEDO = leaf.rgb * leaf_tint * (UV2.x < 1.5 ? mix(0.82, 1.08, UV2.y) : UV2.x < 2.5 ? mix(0.74, 1.0, UV2.y) : mix(0.90, 1.03, UV2.y));
+	ALPHA = leaf.a;
 	ALPHA_SCISSOR_THRESHOLD = 0.5;
 	BACKLIGHT = vec3(0.30, 0.34, 0.16);
 	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(outward), 0.0)).xyz);

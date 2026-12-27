@@ -125,13 +125,18 @@ def split(line, gaps):
 
 
 def nearest(line, p):
-    best, s = (1e9, 0.0), 0.0
-    for a, b in zip(line, line[1:]):
-        d = dist(a, b)
-        t = max(0.0, min(1.0, ((p[0] - a[0]) * (b[0] - a[0]) + (p[1] - a[1]) * (b[1] - a[1])) / (d * d)))
-        best = min(best, (dist(lerp(a, b, t), p), s + t * d))
+    """Distance to a polyline and how far along it that is."""
+    best, at_s, s, (n, e) = math.inf, 0.0, 0.0, p
+    for (n0, e0), (n1, e1) in zip(line, line[1:]):
+        dn, de = n1 - n0, e1 - e0
+        square = dn * dn + de * de
+        t = max(0.0, min(1.0, ((n - n0) * dn + (e - e0) * de) / square))
+        gap = (n0 + dn * t - n) ** 2 + (e0 + de * t - e) ** 2
+        d = math.sqrt(square)
+        if gap < best:
+            best, at_s = gap, s + t * d
         s += d
-    return best
+    return math.sqrt(best), at_s
 
 
 def offset(line, side):
@@ -263,6 +268,90 @@ def height_limit(n, e, radius):
     return limit
 
 
+VERGES = "https://www.hants.gov.uk/transport/highways/grasscutting"
+# What the club mows: [north from, to, east from, to, corner radius]. The runway with its overrun and the pits, the car
+# circuit, the drone race ground beside the lake, and a path to each field gate. Everything else is hay meadow.
+MOWN = [(-58.0, 45.0, -112.0, 112.0, 16.0), (10.0, 69.0, -34.0, 34.0, 12.0), (10.0, 90.0, 18.0, 102.0, 14.0),
+        (30.0, 101.0, -46.2, -41.8, 2.0), (41.8, 46.2, 90.0, 196.5, 2.0)]
+MEADOW_STEP_M = 6.0
+
+
+def box_distance(p, box):
+    """Signed distance to a rounded rectangle, negative inside."""
+    n0, n1, e0, e1, r = box
+    n, e = abs(p[0] - (n0 + n1) / 2) - (n1 - n0) / 2 + r, abs(p[1] - (e0 + e1) / 2) - (e1 - e0) / 2 + r
+    return math.hypot(max(n, 0.0), max(e, 0.0)) + min(max(n, e), 0.0) - r
+
+
+def mown_distance(p):
+    """Metres outside the mown ground, negative on it."""
+    return min(box_distance(p, box) for box in MOWN)
+
+
+def club_meadow(lane):
+    """Where the hay meadow stands on the club's ground, as distances in decimetres from its nearest edge (positive in
+    the meadow), and the line where the mower turns."""
+    ground, bank = NORTH[:-1] + EAST[:-1] + SOUTH[:-1] + WEST[:-1], lake_bank()
+    ring = lambda poly, p: nearest(poly + poly[:1], p)[0] * (1 if inside(p, poly) else -1)
+
+    def others(p):
+        return min(ring(ground, p) + 0.6, -ring(bank, p) - 1.2, nearest(lane, p)[0] - 3.4)
+    n0, e0, rows, columns = -100.0, -188.0, 44, 68 # the paths to the gates lie on grid lines
+    cells = [[round(10 * max(-6.0, min(12.0, min(mown_distance(p), others(p)))))
+              for p in ((n0 + i * MEADOW_STEP_M, e0 + j * MEADOW_STEP_M) for j in range(columns))] for i in range(rows)]
+    # Walk around the mown ground two metres at a time and drop back onto its edge after every step.
+    def slope(p):
+        d = [(mown_distance((p[0] + dn, p[1] + de)) - mown_distance((p[0] - dn, p[1] - de))) / 0.02 for dn, de in ((0.01, 0), (0, 0.01))]
+        size = math.hypot(*d) or 1.0
+        return d[0] / size, d[1] / size
+    p, walk = (-58.0, 0.0), []
+    for _ in range(2000):
+        walk.append(p)
+        n, e = slope(p)
+        p = (p[0] - e * 2.0, p[1] + n * 2.0)
+        for _ in range(6):
+            n, e = slope(p)
+            d = mown_distance(p)
+            p = (p[0] - n * d, p[1] - e * d)
+        if len(walk) > 4 and dist(p, walk[0]) < 1.5:
+            break
+    edges, run = [], []
+    for p in walk + walk[:1]:
+        if others(p) > 0.6:
+            run.append(p)
+        elif run:
+            edges.append(run)
+            run = []
+    edges = [cut(e, 0.0, length(e)) for e in edges + [run] if len(e) > 2]
+    return {"north_m": n0, "east_m": e0, "step_m": MEADOW_STEP_M, "distance_dm": cells,
+            "edge": [[(round(n, 2), round(e, 2)) for n, e in (at(line, length(line) * i / max(1, round(length(line) / 4)))[0]
+                                                                for i in range(max(1, round(length(line) / 4)) + 1))] for line in edges]}
+
+
+def road_verges(lane, hedges):
+    """The grass beside the village road: a metre is cut for sight lines, the rest is left to flower. `edge` is where
+    grass and grit creep over the asphalt."""
+    roads = json.loads(COUNTRYSIDE.read_text())["roads"]
+    road = next(r for r in roads if r["id"] == "village-road")
+    line, others = [tuple(p) for p in road["centerline_ne_m"]], [r for r in roads if r["id"] not in ("village-road", "divided-highway")]
+    mouths = [([tuple(p) for p in r["centerline_ne_m"]], r["width_m"] / 2) for r in others if r["id"] != "club-link"] + [(lane, 3.0)]
+    out = []
+    for kind, reach, half, gap in (("edge", road["width_m"] / 2 + 0.05, 0.22, 1.6), ("tall", 5.35, 0.95, 3.5)):
+        for side in (1, -1):
+            beside, run = offset(line, side * reach), []
+            points = [at(beside, s)[0] for s in range(0, int(length(beside)), 6)]
+            for p in points + [None]:
+                clear = p and math.hypot(*p) < OUTER_REACH_M and all(nearest(m, p)[0] > w + gap for m, w in mouths) \
+                    and (kind == "edge" or not any(nearest(h["points"], p)[0] < h["width_m"] / 2 - 0.4 for h in hedges))
+                if clear:
+                    run.append(p)
+                elif run:
+                    if len(run) > 2:
+                        out.append({"kind": kind, "half_m": half, "points": run})
+                    run = []
+    return out
+
+
 # asset -> crown radius as a share of the height
 CROWN = {"landscapelab_quercus": 0.44, "landscapelab_quercus2": 0.24, "landscapelab_fagus": 0.40,
          "landscapelab_fraxinus": 0.38, "landscapelab_betula": 0.25, "landscapelab_pine": 0.20, "maple_tree": 0.42}
@@ -273,11 +362,12 @@ def build():
     rng = random.Random(2612)
     rnd = lambda v: round(float(v), 3)
     lane = smooth(LANE_KNOTS, 4.0)
-    hedges, fences, gates, trees, shrubs = [], [], [], [], []
+    hedges, fences, gates, trees, shrubs, gaps_worn = [], [], [], [], [], []
 
     def hedge(name, line, style="clipped", gaps=(), height=None, width=None):
         height = height or (CLIPPED if style == "clipped" else FREE)
         width = width or (CLIPPED_W if style == "clipped" else FREE_W)
+        gaps_worn.extend((name, *at(line, s), wide) for s, wide in gaps if wide < 10.0)
         for i, part in enumerate(split(line, gaps)):
             hedges.append({"id": f"{name}-{i}", "style": style, "height_m": height, "width_m": width, "points": part})
 
@@ -463,6 +553,10 @@ def build():
     poles = [(-47.5, -43.0)] + poles
 
     line = lambda pts: [[rnd(n), rnd(e)] for n, e in pts]
+    # Tractors and stock wear the ground in every gateway: [north, east, heading, half the opening].
+    tracks = [[rnd(p[0]), rnd(p[1]), rnd(math.degrees(math.atan2(d[0], -d[1]))), rnd(wide / 2 - 1.0)]
+              for _, p, d, wide in gaps_worn if nearest(lane, p)[0] > 4.0]
+    tracks.append([-20.0 + 34.0, 330.0, 90.0, 1.6])
     stations = []
     for i, p in enumerate(lane):
         half, crown, apron = 1.6, 1.0, 0.0
@@ -490,7 +584,8 @@ def build():
         "bales": [[rnd(v) for v in b] for b in bales],
         "poles": line(poles),
         "sign": {"north_m": -666.2, "east_m": -340.8, "heading_deg": 168.0},
-        "lane": stations,
+        "lane": stations, "tracks": tracks, "meadow": club_meadow(lane),
+        "verges": [{**v, "points": line(v["points"])} for v in road_verges(lane, hedges + outer)],
         "parcels": [{"id": i, "cover": c, "color": list(t), "left": line(a), "right": line(b)} for i, c, t, a, b in parcels],
     }
     return data
@@ -501,6 +596,10 @@ def check(data):
     errors, bank, wild = [], lake_bank(), field_trees()
     race = [(p["north_m"], p["east_m"]) for p in json.loads(RACE.read_text())["props"]]
     lane = [(p[0], p[1]) for p in data["lane"]]
+    used = race + [(n, e) for n in (3, 9, 21, 27) for e in range(-80, 81, 10)] + [(-46, -36), (-46, 7), (-40, -34), (60, -22), (60, 22)]
+    for p in used:
+        if mown_distance(p) > -2.0:
+            errors.append(f"nobody mows N {p[0]:.0f}, E {p[1]:.0f}, which models or people use")
     ids = [f"{key}/{x['id']}" for key in ("hedges", "outer_hedges", "fences", "gates", "parcels") for x in data[key]]
     if len(set(ids)) != len(ids):
         errors.append("repeated id")

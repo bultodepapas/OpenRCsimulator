@@ -7,6 +7,7 @@ extends RefCounted
 const Property := preload("res://scenery/club_property.gd")
 const FenceParts := preload("res://scenery/fence_parts.gd")
 const HedgeKit := preload("res://render/property/hedge_kit.gd")
+const Meadow := preload("res://render/property/meadow.gd")
 const MeshKit := preload("res://scenery/mesh_kit.gd")
 const Palette := preload("res://scenery/palette.gd")
 const Prefabs := preload("res://scenery/prefabs.gd")
@@ -37,6 +38,9 @@ const FIELD_STEP_M := 24.0
 const HEDGE_MARGIN_M := 1.9
 ## Ragged edge that a strip may add outside its half width (m).
 const FRAY_M := 1.1
+## Uncut grass along a fence that has no hedge or meadow beside it (m), and the worn ground on each side of a gateway.
+const FENCE_MARGIN_M := {"rail": 1.0, "stock": 0.7}
+const TRACK_M := 9.0
 ## Cover -> kind in countryside_surface.gdshader (tools/scenery/bake_countryside.py KINDS).
 const COVERS := {"crop": 0, "soil": 1, "wheat": 0, "maize": 6, "pasture": 7, "stubble": 8, "wheat_harvest": 9}
 
@@ -57,6 +61,7 @@ static func build(installed: Dictionary, quality: String, lighting: Dictionary, 
 	root.name = "ClubProperty"
 	_fields(root, property, lighting, material)
 	_ground_strips(root, property)
+	root.add_child(Meadow.build(property.meadow, quality, load(GROUND + "dirt-albedo.jpg"), load(GROUND + "grass-albedo.jpg")))
 	root.add_child(_hedges(property, quality))
 	_fences(root, property, quality)
 	return root
@@ -94,11 +99,20 @@ static func _hedges(property: Dictionary, quality: String) -> Node3D:
 	for shrub: Dictionary in property.shrubs:
 		kit.add_shrub(shrub)
 	for fence: Dictionary in property.fences:
-		if fence.style == "rail":
+		if _bare(property, fence):
 			kit.add_verge(fence.points)
+	for verge: Dictionary in property.verges:
+		if verge.kind == "tall":
+			kit.add_verge(verge.points)
 	var node := kit.finish()
 	node.set_meta("stats", kit.stats)
 	return node
+
+
+## Does this fence stand by itself in short grass? The stock fences of the boundary share the hedge's margin and the meadow.
+static func _bare(property: Dictionary, fence: Dictionary) -> bool:
+	var middle: Vector2 = fence.points[0].lerp(fence.points[1], 0.5)
+	return fence.style == "rail" or Meadow.distance(property.meadow, middle) < -1.0
 
 
 # ---------------- fences, gates and poles ----------------
@@ -106,11 +120,12 @@ static func _hedges(property: Dictionary, quality: String) -> Node3D:
 static func _fences(root: Node3D, property: Dictionary, quality: String) -> void:
 	var timber := {}
 	var wires := {}
+	var lines := {}
 	for fence: Dictionary in property.fences:
 		_pieces(timber, wires, "property-fence-" + str(fence.id), fence.points, Property.CONTACT_STYLE[fence.style], Property.seed_of(fence.id))
 	for gate: Dictionary in property.gates:
 		_pieces(timber, wires, "property-gate-" + str(gate.id), Property.gate_line(gate), "gate_" + str(gate.style), 0)
-	_pieces(timber, wires, "property-line", property.poles, "power", 0)
+	_pieces(lines, wires, "property-line", property.poles, "power", 0)
 	for index: int in property.poles.size():
 		_pole(_kit(timber, property.poles[index]), property.poles, index)
 	var wood := ShaderMaterial.new()
@@ -120,6 +135,12 @@ static func _fences(root: Node3D, property: Dictionary, quality: String) -> void
 	wire.shader = load(SHADERS + "wire.gdshader")
 	for cell: Vector2i in timber:
 		_cell_node(root, timber[cell], wood, "Fences", cell, POST_RANGE_M.get(quality, POST_RANGE_M.high))
+	var conductor := ShaderMaterial.new()
+	conductor.shader = load(SHADERS + "line.gdshader")
+	for cell: Vector2i in lines:
+		var node := _cell_node(root, lines[cell], conductor, "PowerLine", cell, POST_RANGE_M.get(quality, POST_RANGE_M.high))
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		node.extra_cull_margin = 0.5 # the shader widens a distant wire to a pixel
 	for cell: Vector2i in wires:
 		var node := _cell_node(root, wires[cell], wire, "Wires", cell, WIRE_RANGE_M.get(quality, WIRE_RANGE_M.high))
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -171,6 +192,11 @@ static func _pieces(timber: Dictionary, wires: Dictionary, group_id: String, poi
 			if piece.has("hangs"):
 				a.y = piece.hangs.x
 				b.y = piece.hangs.y
+			if style == "power":
+				_strand(kit, a, b, piece.width * 0.5)
+				kit.tag_damage(first, "fence:%s:%s" % [group_id, piece.id])
+				kit.damage_ranges.back()["beam"] = piece
+				continue
 			var metal: bool = piece.profile != "wood"
 			_bar(kit, a, b, piece.width * (1.0 if metal else 1.25), piece.width * (1.0 if metal else 0.42), piece.color, metal)
 			if gate and piece.level == 0:
@@ -204,6 +230,16 @@ static func _pole(kit: MeshKit, points: PackedVector2Array, index: int) -> void:
 	_bar(kit, ends[0] + reach, ends[1] - reach, 0.11, 0.09, dark)
 	for end: Vector3 in ends:
 		_bar(kit, end, end + Vector3.UP * 0.15, 0.06, 0.06, Color("#6f5b4c"), true)
+	for brace: Vector3 in ends:
+		_bar(kit, brace.lerp(foot + Vector3.UP * brace.y, 0.25) , foot + Vector3.UP * (FenceParts.LINE.arm - 0.62), 0.035, 0.012, Palette.col("steel_dark"), true)
+	if index == 0:
+		# The club's own supply starts here: a small transformer and the guard over the cable that goes underground.
+		var beside := reach.normalized() * 0.34
+		var tank := MeshKit.new()
+		tank.cylinder(0.21, 0.21, 0.62, 10, Vector3.ZERO, Color.WHITE)
+		tank.cylinder(0.05, 0.03, 0.20, 6, Vector3(0.09, 0.62, 0.0), Color.WHITE)
+		_add(kit, tank, Transform3D(Basis.IDENTITY, foot + beside + Vector3.UP * 5.35), Color(0.50, 0.53, 0.52, 0.02))
+		_bar(kit, foot - beside * 0.42, foot - beside * 0.42 + Vector3.UP * 2.6, 0.07, 0.05, Palette.col("steel_dark"), true)
 	kit.tag_damage(first, "prop:property-poles:%02d" % index)
 
 
@@ -233,6 +269,22 @@ static func _bar(kit: MeshKit, a: Vector3, b: Vector3, tall: float, thick: float
 	elif absf(along.normalized().y) < 0.95:
 		surface = 0.1 + 0.5 * fposmod(atan2(along.z, along.x), PI) / PI * 0.99
 	_add(kit, _shapes.bar, Transform3D(Basis(along, up * tall, across * thick), a), Color(color, surface))
+
+
+## A three-sided wire whose normals point out of its corners, so that line.gdshader can thicken it.
+static func _strand(kit: MeshKit, a: Vector3, b: Vector3, half: float) -> void:
+	var side := (b - a).cross(Vector3.UP).normalized()
+	var up := side.cross(b - a).normalized()
+	var out: Array[Vector3] = []
+	for i in 3:
+		out.append(side * cos(TAU * i / 3.0) + up * sin(TAU * i / 3.0))
+	for i in 3:
+		var p := out[i]
+		var q := out[(i + 1) % 3]
+		kit.verts.append_array([a + p * half, b + q * half, b + p * half, a + p * half, a + q * half, b + q * half])
+		kit.norms.append_array([p, q, p, p, q, q])
+		for corner in 6:
+			kit.cols.append(Color.BLACK)
 
 
 static func _add(kit: MeshKit, unit: MeshKit, xf: Transform3D, color: Color) -> void:
@@ -277,7 +329,7 @@ class Strip:
 		return result
 
 
-## stations: [Vector2 at, half width, crown, loose gravel]. Mitred joints, so a bend neither gapes nor overlaps.
+## stations: [Vector2 at, half width, crown, loose gravel, faded]. Mitred joints, so a bend neither gapes nor overlaps.
 static func _ribbon(strip: Strip, stations: Array, kind: float, lift: float) -> void:
 	var along := 0.0
 	var base := strip.vertices.size()
@@ -296,7 +348,7 @@ static func _ribbon(strip: Strip, stations: Array, kind: float, lift: float) -> 
 			strip.vertices.append(_render(at + side * x, lift))
 			strip.uv.append(Vector2(x, along))
 			strip.uv2.append(Vector2(stations[i][1], kind))
-			strip.colors.append(Color(stations[i][2], stations[i][3], 0.0))
+			strip.colors.append(Color(stations[i][2], stations[i][3], stations[i][4]))
 		if i > 0:
 			for column in 2:
 				var v := base + (i - 1) * 3 + column
@@ -314,30 +366,39 @@ static func _ground_strips(root: Node3D, property: Dictionary) -> void:
 	for hedge: Dictionary in property.hedges:
 		_margin(margins, hedge.points, 0.5 * float(hedge.width_m) + HEDGE_MARGIN_M)
 	for fence: Dictionary in property.fences:
-		if fence.style == "rail":
-			_margin(margins, fence.points, 1.0)
+		if _bare(property, fence):
+			_margin(margins, fence.points, FENCE_MARGIN_M[fence.style], 1.0, 1.0)
+	for verge: Dictionary in property.verges:
+		_margin(margins, verge.points, verge.half_m, 1.0 if verge.kind == "tall" else 2.0, 1.0)
 	for shrub: Dictionary in property.shrubs:
 		var at := Vector2(shrub.north_m, shrub.east_m)
 		_margin(margins, PackedVector2Array([at - Vector2(0.6, 0), at + Vector2(0.6, 0)]), float(shrub.width_m) * 0.5 + 0.5)
 	for cell: Vector2i in margins:
 		_flat_node(root, margins[cell].mesh(material), "Margin_%d_%d" % [cell.x, cell.y])
 	var lane := Strip.new()
-	var stations: Array = property.lane.map(func(row: Array) -> Array: return [Vector2(row[0], row[1]), row[2], row[3], row[4]])
+	var stations: Array = property.lane.map(func(row: Array) -> Array: return [Vector2(row[0], row[1]), row[2], row[3], row[4], 0.0])
 	_ribbon(lane, stations, 0.0, LANE_LIFT_M)
+	for track: Array in property.tracks:
+		var at := Vector2(track[0], track[1])
+		var along := Vector2.from_angle(deg_to_rad(track[2]))
+		var worn: Array = []
+		for step: float in [-1.0, -0.6, -0.25, 0.25, 0.6, 1.0]:
+			worn.append([at + along * TRACK_M * step + along.orthogonal() * 0.8 * sin(3.0 * step), track[3], 0.35 + 0.5 * absf(step), 0.0, absf(step) ** 2])
+		_ribbon(lane, worn, 0.0, LANE_LIFT_M)
 	var over := material.duplicate() as ShaderMaterial
 	over.render_priority = -3
 	_flat_node(root, lane.mesh(over), "Lane")
 
 
-static func _margin(cells: Dictionary, points: PackedVector2Array, half: float) -> void:
+static func _margin(cells: Dictionary, points: PackedVector2Array, half: float, kind := 1.0, open := 0.0) -> void:
 	var cell := Vector2i(((points[0] + points[points.size() - 1]) * 0.5 / STRIP_CELL_M).floor())
 	if not cells.has(cell):
 		cells[cell] = Strip.new()
 	var line := Property.divided(points, 12.0)
 	var stations: Array = []
 	for point in line:
-		stations.append([point, half, 0.0, 0.0])
-	_ribbon(cells[cell], stations, 1.0, MARGIN_LIFT_M)
+		stations.append([point, half, open, 0.0, 0.0])
+	_ribbon(cells[cell], stations, kind, MARGIN_LIFT_M)
 
 
 static func _flat_node(root: Node3D, mesh: ArrayMesh, label: String) -> void:

@@ -5,13 +5,15 @@ Writes to app/assets/scenery/property/:
   sprays.png       2048x1024 cut-out atlas: four leaf sprays, cow parsley, two ragged hedge tops, two rough-grass tufts
   hedge_wall.png   1024x1024 tile of 2.4 m of dense hedge face; alpha holds how open the foliage is (1 = outer leaves)
   hedge_wall_n.png 512x512 normal map (OpenGL, +Y) of the same tile
+  meadow.png       2048x512: uncut hay meadow 0.5 m tall, fresh and ripe: a strip of 2 m that tiles and two tussocks
 
-Sources: LandscapeLab twig photographs (CC BY 4.0, git-ignored references/). Grass and cow parsley are drawn here.
+Sources: LandscapeLab twig photographs (CC BY 4.0, git-ignored references/). Grass, cow parsley and the meadow are drawn here.
 See LICENSE.txt beside the output.
 Usage: python3 tools/scenery/property/bake_foliage.py [--out DIR]
 """
 import argparse
 import concurrent.futures
+import math
 import pathlib
 
 import numpy as np
@@ -107,9 +109,11 @@ def grass_tuft(rng, width, height, seed_heads):
     draw = ImageDraw.Draw(image)
     blades = []
     for _ in range(520):
-        x = rng.normal(0.5, 0.20) * width * k
-        tall = rng.uniform(0.35, 0.92) * height * k * (1.0 - 0.55 * abs(x / (width * k) - 0.5) * 2)
-        bend = rng.normal(0, 0.13) * width * k
+        # A tussock: a narrow foot whose outer blades arch away from the middle.
+        x = rng.normal(0.5, 0.095)
+        bend = (rng.normal(0, 0.10) + 1.5 * (x - 0.5)) * width * k
+        x *= width * k
+        tall = rng.uniform(0.35, 0.92) * height * k * (1.0 - 0.45 * min(1.0, abs(bend) / (0.4 * width * k)))
         blades.append((tall, x, bend, rng.uniform(2.0, 4.6) * k * 0.7))
     for tall, x, bend, thick in sorted(blades, reverse=True):
         dry = rng.random() < 0.24
@@ -129,6 +133,57 @@ def grass_tuft(rng, width, height, seed_heads):
                 draw.line([(previous[0] + dx, previous[1] + dy), (previous[0] + dx * 2.2, previous[1] + dy - 5 * k)],
                           fill=(176, 158, 104, 255), width=k)
     return image.resize((width, height), Image.LANCZOS)
+
+
+def meadow_grass(rng, width, height, ripe, tussock):
+    """Grass before the hay cut, with buttercups and daisies in the fresh kind and brown seed heads in the ripe one: a
+    strip that tiles along its length, or one tussock whose outer blades arch away from a narrow foot."""
+    k = 2
+    image = Image.new("RGBA", (width * k, height * k))
+    draw = ImageDraw.Draw(image)
+    wave = lambda x, a, b: math.sin(math.tau * (a * x + b)) # whole turns, so the strip tiles
+    plants = []
+    for _ in range(620 if tussock else 2600):
+        x = float(rng.normal(0.5, 0.105)) if tussock else rng.uniform(0, 1)
+        stand = 0.80 if tussock else 0.64 + 0.09 * wave(x, 1, 0.1) + 0.09 * wave(x, 3, 0.6) + 0.07 * wave(x, 5, 0.3)
+        kind = rng.choice(["blade", "seed", "flower"], p=[0.86, 0.12, 0.02] if ripe else [0.93, 0.03, 0.04])
+        tall = stand * {"blade": rng.uniform(0.25, 0.85), "seed": rng.uniform(0.85, 1.15), "flower": rng.uniform(0.7, 1.0)}[kind]
+        bend = rng.normal(0, 26) * k
+        if tussock:
+            bend += 1.25 * (x - 0.5) * width * k
+            tall *= 1.0 - 0.45 * min(1.0, abs(bend) / (0.45 * width * k))
+        plants.append((min(tall, 0.97) * height * k, x * width * k, bend, kind))
+    for tall, x, bend, kind in sorted(plants, key=lambda plant: -plant[0]):
+        dry = rng.random() < (0.45 if ripe else 0.16)
+        low = np.array((74, 78, 38) if dry else (56, 74, 28), float) * rng.uniform(0.85, 1.1)
+        high = np.array((166, 150, 96) if dry else (112, 134, 58), float) * rng.uniform(0.85, 1.12)
+        line = [(x + bend * (t / 7) ** 2, height * k - tall * t / 7) for t in range(8)]
+        thick, taper = (rng.uniform(1.6, 3.2) * k, 0.7) if kind == "blade" else (1.7 * k, 0.15)
+        flower = (np.array((214, 182, 40)) if rng.random() < 0.6 else np.array((226, 226, 214))) if not ripe else \
+            (np.array((122, 58, 44)) if rng.random() < 0.6 else np.array((138, 84, 134)))
+        for shift in (0,) if tussock else (-width * k, 0, width * k):
+            if not -40 * k < x + shift < (width + 40) * k:
+                continue
+            for t in range(7):
+                colour = tuple(int(v) for v in low + (high - low) * t / 7) + (255,)
+                draw.line([(line[t][0] + shift, line[t][1]), (line[t + 1][0] + shift, line[t + 1][1])], fill=colour,
+                          width=max(1, round(thick * (1 - taper * t / 7))))
+            tip = (line[7][0] + shift, line[7][1])
+            if kind == "seed":
+                draw.ellipse([tip[0] - 1.9 * k, tip[1] - 3 * k, tip[0] + 1.9 * k, tip[1] + 14 * k], fill=(158, 134, 88, 255))
+            elif kind == "flower":
+                r = rng.uniform(3.0, 4.6) * k
+                draw.ellipse([tip[0] - r, tip[1] - r * 0.7, tip[0] + r, tip[1] + r * 0.7], fill=(*(int(v) for v in flower), 255))
+    return image.resize((width, height), Image.LANCZOS)
+
+
+def meadow(rng):
+    """Two rows, fresh above and ripe below: a strip of 2 m and two tussocks of 1 m (app/render/property/meadow.gd)."""
+    sheet = Image.new("RGBA", (2048, 512))
+    for row, ripe in enumerate((False, True)):
+        for x, width in ((0, 1024), (1024, 512), (1536, 512)):
+            sheet.paste(bleed(meadow_grass(rng, width, 256, ripe, x > 0)), (x, 256 * row))
+    return sheet
 
 
 def hedge_top(rng, parts, width, height, ragged):
@@ -230,10 +285,12 @@ def main():
     out = parser.parse_args().out
     parts = sources()
     small = {name: fit(image, 700, 700) for name, image in parts.items()}
-    with concurrent.futures.ProcessPoolExecutor(2) as pool:
+    with concurrent.futures.ProcessPoolExecutor(3) as pool:
         sheet = pool.submit(atlas, np.random.default_rng(26), small)
         face = pool.submit(wall, np.random.default_rng(27), small)
+        grass = pool.submit(meadow, np.random.default_rng(28))
         sheet.result().save(out / "sprays.png")
+        grass.result().save(out / "meadow.png")
         for image, name in zip(face.result(), ("hedge_wall.png", "hedge_wall_n.png")):
             image.save(out / name)
 

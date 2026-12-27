@@ -134,7 +134,7 @@ python3 tools/trees/check_review.py --app app --godot "$(app/get-godot.sh)" --ou
 
 Trees read the session's shared wind and simulation clock, and stay still in calm weather. Field cards lean rigidly. Close downloaded trees bend and flutter through `app/scenery/imported_tree_wind*`; flutter changes shading only.
 
-A downloaded tree moves only if it has a measured limit in `TREE_WIND_LEAN_LIMITS_M` ([`imported_vegetation.gd`](../../app/scenery/imported_vegetation.gd)): the largest crown sway that keeps every vertex inside its collision proxy. The two Quercus, the pine and the Fagus have one; the maples, the blended oak and the Quaternius trees stay static. After changing a tree source, placement height or proxy rule, measure the limit again with [`proxy_slack_probe.gd`](../../docs/research/visual-quality-implementation/L15b-R2/fixtures/proxy_slack_probe.gd). [Evidence](../../docs/research/visual-quality-implementation/L15b-R2/README.md).
+A downloaded tree moves only if it has a measured limit in `TREE_WIND_LEAN_LIMITS_M` ([`imported_vegetation.gd`](../../app/scenery/imported_vegetation.gd)): the largest crown sway that keeps every vertex inside its collision proxy. The two Quercus, the pine, the Fagus, the ash and the birch have one; the maples, the blended oak and the Quaternius trees stay static. After changing a tree source, placement height or proxy rule, measure the limit again with [`proxy_slack_probe.gd`](../../docs/research/visual-quality-implementation/L15b-R2/fixtures/proxy_slack_probe.gd). [Evidence](../../docs/research/visual-quality-implementation/L15b-R2/README.md).
 
 ```sh
 "$(app/tests/visual-env.sh)" tools/trees/check_wind.py \

@@ -419,7 +419,7 @@ static func _tri_colored(k: MeshKit, a: Vector3, b: Vector3, c: Vector3, ca: Col
 
 ## Adds a soft contact shadow for a prop placed with `t` (render), footprint `size` (w × h × l, local), mode:
 ## "solid" (the footprint swept along the sun to its height), "roof" (only the roof outline, cast from `size.y`),
-## "crown" (a disc of the crown, cast from 70 % of the height, plus the trunk's line).
+## "crown" (the uneven, soft-edged shade of a crown that starts at 40 % of the height, plus the trunk's line).
 static func contact_shadow(k: MeshKit, t: Transform3D, size: Vector3, mode: String, sun: Vector3) -> void:
 	if mode.begins_with("aircraft_"):
 		_aircraft_shadow(k, t, size, mode, sun)
@@ -435,6 +435,9 @@ static func contact_shadow(k: MeshKit, t: Transform3D, size: Vector3, mode: Stri
 			var db := t.basis * Vector3(cos(b) * size.x * 0.62, 0.0, sin(b) * size.z * 0.66)
 			_emit_fill_triangle(k, center, center + Vector2(da.x, da.z), center + Vector2(db.x, db.z),
 				Color(0, 0, 0, 0.65), Color(0, 0, 0, 0), Color(0, 0, 0, 0), lift)
+		return
+	if mode == "crown":
+		_crown_shadow(k, t, size, shadow_cast(sun))
 		return
 	if mode == "vehicle":
 		# Estimated tire patches stay in the existing scene-local shadow batch.
@@ -461,14 +464,6 @@ static func contact_shadow(k: MeshKit, t: Transform3D, size: Vector3, mode: Stri
 		"roof":
 			for p: Vector2 in base:
 				pts.append(p + cast * size.y)
-		"crown":
-			var centre := t * Vector3.ZERO
-			var r := maxf(hw, hl) * 0.85
-			var c2 := Vector2(centre.x, centre.z) + cast * size.y * 0.7
-			for i in 12:
-				var a := TAU * i / 12.0
-				pts.append(c2 + Vector2(cos(a), sin(a)) * r)
-			pts.append(Vector2(centre.x, centre.z))
 		_:
 			for p: Vector2 in base:
 				pts.append(p)
@@ -491,6 +486,36 @@ static func contact_shadow(k: MeshKit, t: Transform3D, size: Vector3, mode: Stri
 		_shadow_tri(k, centroid, a, b, core, core, core)
 		_shadow_tri(k, a, ao, bo, core, edge, edge)
 		_shadow_tri(k, a, bo, b, core, edge, core)
+
+
+## Leaves let light through towards the outside of a crown, so its shade fades over half its radius.
+static func _crown_shadow(k: MeshKit, t: Transform3D, size: Vector3, cast: Vector2) -> void:
+	const STEPS := 14
+	var foot := Vector2(t.origin.x, t.origin.z)
+	var centre := foot + cast * size.y * 0.7
+	var along := cast.normalized() if cast.length() > 0.001 else Vector2.RIGHT
+	var wide := 0.5 * maxf(size.x, size.z)
+	var long := Vector2(wide, cast.length() * size.y * 0.3).length()
+	var seed_value := hash(Vector2i(foot * 10.0))
+	var ring := func(step: int, share: float) -> Vector2:
+		var lump := 0.86 + 0.30 * Palette.hash01(seed_value, step % STEPS)
+		var around := Vector2.from_angle(TAU * step / STEPS) * share * lump
+		return centre + along * around.x * long + along.orthogonal() * around.y * wide
+	var core := Color(0, 0, 0, SHADOW_ALPHA)
+	var clear := Color(0, 0, 0, 0)
+	for step in STEPS:
+		var a: Vector2 = ring.call(step, 0.55)
+		var b: Vector2 = ring.call(step + 1, 0.55)
+		var ao: Vector2 = ring.call(step, 1.0)
+		var bo: Vector2 = ring.call(step + 1, 1.0)
+		_shadow_tri(k, centre, a, b, core, core, core)
+		_shadow_tri(k, a, ao, bo, core, clear, clear)
+		_shadow_tri(k, a, bo, b, core, clear, core)
+	var end := centre - along * long * 0.75
+	if (end - foot).dot(along) > 0.3:
+		var half := along.orthogonal() * maxf(0.10, 0.018 * size.y)
+		_shadow_tri(k, foot - half, foot + half, end + half, core, core, core)
+		_shadow_tri(k, foot - half, end + half, end - half, core, core, core)
 
 
 ## Compact, feathered planform shadow on the actual grass/slab receiver.

@@ -4,6 +4,7 @@ import importlib.util
 import json
 import pathlib
 import unittest
+import unittest.mock
 
 HERE = pathlib.Path(__file__).resolve().parent
 spec = importlib.util.spec_from_file_location("property_place", HERE / "place.py")
@@ -36,6 +37,17 @@ class PropertyPlaceTests(unittest.TestCase):
         self.assertIn("lane", self.broken(tree(*self.data["lane"][60][:2], 6.0)))
         self.assertIn("car circuit", self.broken(tree(40.0, 0.0, 1.0)))
         self.assertIn("repeated id", self.broken(lambda data: data["hedges"].append(data["hedges"][0])))
+
+    def test_the_club_mows_the_ground_that_it_uses(self):
+        with unittest.mock.patch.object(place, "MOWN", place.MOWN[:2]):
+            self.assertIn("nobody mows", " ".join(place.check(self.data)))
+
+    def test_the_meadow_edge_is_one_line_with_the_lane_and_the_lake_cut_out(self):
+        edges = self.data["meadow"]["edge"]
+        self.assertGreater(sum(place.length(e) for e in edges), 700)
+        for p in (p for e in edges for p in e):
+            self.assertLess(abs(place.mown_distance(p)), 0.4)
+            self.assertGreater(place.nearest([q[:2] for q in self.data["lane"]], p)[0], 3.4)
 
     def test_trees_come_in_many_sizes(self):
         heights = [t["height_m"] for t in self.data["trees"]]

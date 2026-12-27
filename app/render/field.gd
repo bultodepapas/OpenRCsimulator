@@ -375,7 +375,7 @@ static func _advance_build(context: _BuildContext) -> void:
 					if context.player_station != null:
 						meadow_field.flight_cues = context.flight_cues.duplicate()
 						meadow_field.flight_cues.append_array(context.scenery_build.scenery.get("pilot_stations", []))
-					context.meadow = RunwayMeadow.prepare_layout(meadow_field,
+					context.meadow = RunwayMeadow.prepare_layout(_turf(context, meadow_field),
 						str(context.scenery_options.quality), context.meadow_masks)
 				if Time.get_ticks_usec() - started >= SCENERY_BUILD_BUDGET_USEC:
 					return
@@ -445,11 +445,11 @@ static func _advance_build(context: _BuildContext) -> void:
 					masks = ImportedNearGrass.exclusions_for(context.scenery_node.get_meta("source_definition", {}), context.lake)
 					masks.append_array(context.extra_grass_exclusions)
 					masks.append_array(context.field_light_exclusions)
-				near_grass = ImportedNearGrass.build(context.field,
+				near_grass = ImportedNearGrass.build(_turf(context, context.field),
 					str(context.scenery_options.quality), masks)
 				# L11a-R3: optional graphics setting (Settings > Graphics > Runway meadow).
 				if bool(context.scenery_options.get("runway_meadow", true)):
-					context.result.add_child(RunwayMeadow.build(context.field,
+					context.result.add_child(RunwayMeadow.build(_turf(context, context.field),
 						str(context.scenery_options.quality), masks))
 			else:
 				near_grass = NearGrass.build(context.field, context.grass, context.exclusions)
@@ -544,6 +544,11 @@ static func _attach_companion_stations(context: _BuildContext) -> void:
 		var visual_cue := cue.duplicate()
 		visual_cue.id = str(context.result.get_path_to(station))
 		context.flight_cues.append(visual_cue)
+
+
+## SC-26: the field as the small ground plants see it. A club with its own land mows the ground that it flies from.
+static func _turf(context: _BuildContext, field: Dictionary) -> Dictionary:
+	return field if context.club_property.is_empty() else field.merged({mown = true})
 
 
 static func _countryside_layout_is_present(context: _BuildContext) -> bool:

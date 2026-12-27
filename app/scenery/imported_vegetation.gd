@@ -26,6 +26,8 @@ const TREE_WIND_LEAN_LIMITS_M := {
 	"landscapelab_pine": 0.22,
 	"landscapelab_fagus": 0.13,
 	"landscapelab_quercus2": 0.15,
+	"landscapelab_fraxinus": 0.11, # SC-26: ash and birch, measured the same way.
+	"landscapelab_betula": 0.09,
 }
 # Foliage normal tilt at full flutter; shading only, so it cannot change any envelope.
 const LEAF_FLUTTER_TILT := 0.12
@@ -40,6 +42,9 @@ const LEAF_FLUTTER_TILT := 0.12
 const WORLD_LOD_SOURCE_IDS := ["landscapelab_tree_2026", "landscapelab_hedge_trees"]
 const FOLIAGE_LOD_MIN_FRACTION := 0.25
 const FOLIAGE_ALPHA_MAX_MIP := 6.0
+# SC-26: the ash carries narrow leaflets on few cards. From about 100 m they blurred under the cutoff and the crown fell
+# apart into dots. A gain per mip level keeps its near cover (chosen by eye at 60, 100 and 160 m beside the others).
+const FOLIAGE_FAR_GAIN := {"landscapelab_fraxinus": 0.45}
 # L8a-R2: every LandscapeLab GLB authors roughnessFactor 0.5 (with metallicFactor 0.5, reset below)
 # on its leaves. Glossy leaf cards in every orientation mirrored the sky: 3D crowns rendered
 # grey-blue (Quercus blue/green 0.78) against their yellow-green leaf textures (0.43). A roughness
@@ -692,6 +697,7 @@ static func _part(
 			if (material as StandardMaterial3D).transparency == BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR:
 				(material as StandardMaterial3D).roughness = LANDSCAPELAB_FOLIAGE_ROUGHNESS
 				(material as StandardMaterial3D).metallic_specular = LANDSCAPELAB_FOLIAGE_SPECULAR
+				material.set_meta(&"foliage_far_gain", FOLIAGE_FAR_GAIN.get(str(asset.get("id", "")), 0.0))
 				if str(asset.get("id", "")) == "landscapelab_fagus":
 					if OS.get_environment("OPENRC_RT_LEAVES") == "fagus":
 						(material as StandardMaterial3D).roughness = 0.72
@@ -888,6 +894,7 @@ static func _tree_wind_material(base_material: BaseMaterial3D, bounds_value: AAB
 	material.set_shader_parameter("use_alpha_scissor", scissor)
 	material.set_shader_parameter("alpha_scissor_threshold", base_material.alpha_scissor_threshold)
 	material.set_shader_parameter("alpha_scissor_max_mip", FOLIAGE_ALPHA_MAX_MIP if scissor else 1000.0)
+	material.set_shader_parameter("alpha_far_gain", base_material.get_meta(&"foliage_far_gain", 0.0))
 	_tree_wind_material_cache[key] = material
 	return material
 

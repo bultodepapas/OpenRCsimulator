@@ -4,6 +4,7 @@ const ImportedVegetation := preload("res://scenery/imported_vegetation.gd")
 const ShaderClock := preload("res://render/shader_clock.gd")
 const VegetationPlacement := preload("res://scenery/vegetation_placement.gd")
 const CollisionWorld := preload("res://scenery/collision_world.gd")
+const ClubProperty := preload("res://scenery/club_property.gd")
 const EXPECTED_TREE_LEAF_TEXTURES := {
 	"common_tree_1": "Leaves_NormalTree_C.png",
 	"common_tree_2": "Leaves_NormalTree_C.png",
@@ -460,7 +461,8 @@ func _test_tree_wind_qualification() -> void:
 	var qualified: Array = ImportedVegetation.TREE_WIND_LEAN_LIMITS_M.keys()
 	qualified.sort()
 	_check("only the placed downloaded LandscapeLab trees carry measured sway limits",
-		qualified == ["landscapelab_fagus", "landscapelab_pine", "landscapelab_quercus", "landscapelab_quercus2"])
+		qualified == ["landscapelab_betula", "landscapelab_fagus", "landscapelab_fraxinus", "landscapelab_pine",
+			"landscapelab_quercus", "landscapelab_quercus2"])
 
 	var batches: Dictionary = {}
 	for index in range(actual_tree_ids.size()):
@@ -525,7 +527,11 @@ func _test_tree_wind_stays_inside_collision_proxies() -> void:
 				if str(spec.get("asset_id", "")) == asset_id \
 						and (smallest.is_empty() or float(spec.height) < float(smallest.height)):
 					smallest = spec
-		_check("%s is placed by shade-tree or sapling specs" % asset_id, not smallest.is_empty())
+		# SC-26: the club's own trees name their asset and height, some far smaller than the seeded ones.
+		for tree: Dictionary in ClubProperty.load_version().property.trees:
+			if str(tree.asset) == asset_id and (smallest.is_empty() or float(tree.height_m) < float(smallest.height)):
+				smallest = VegetationPlacement.asset_spec(asset_id, float(tree.height_m))
+		_check("%s is placed by shade-tree, sapling or club property specs" % asset_id, not smallest.is_empty())
 		if smallest.is_empty():
 			continue
 		var parts := ImportedVegetation.get_parts(asset_id)

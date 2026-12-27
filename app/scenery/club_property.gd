@@ -17,7 +17,8 @@ const FORMAT := "openrc-club-property v1"
 const RECORD_VERSION := 1
 const PATHS := {1: "res://data/scenery/property.json"}
 const PINNED_LAUNCHES: Array[String] = ["trace", "native-qualification", "flight-log-cli"]
-const LISTS: Array[String] = ["replaces", "hedges", "outer_hedges", "fences", "gates", "trees", "shrubs", "bales", "poles", "lane", "parcels"]
+const LISTS: Array[String] = ["replaces", "hedges", "outer_hedges", "fences", "gates", "trees", "shrubs", "bales", "poles", "lane", "parcels",
+	"tracks", "verges"]
 const HEDGE_STYLES: Array[String] = ["clipped", "free"]
 const FENCE_STYLES: Array[String] = ["stock", "rail"]
 const GATE_STYLES: Array[String] = ["timber", "metal"]
@@ -65,7 +66,7 @@ static func load_version(version: int = RECORD_VERSION) -> Dictionary:
 static func _load(path: String) -> Dictionary:
 	var raw: Variant = JSON.parse_string(FileAccess.get_file_as_string(path)) if FileAccess.file_exists(path) else null
 	if typeof(raw) != TYPE_DICTIONARY or raw.get("format") != FORMAT or typeof(raw.get("quantities")) != TYPE_DICTIONARY \
-			or typeof(raw.get("sign")) != TYPE_DICTIONARY or not LISTS.all(func(key: String) -> bool: return raw.get(key) is Array):
+			or typeof(raw.get("sign")) != TYPE_DICTIONARY or typeof(raw.get("meadow")) != TYPE_DICTIONARY or not LISTS.all(func(key: String) -> bool: return raw.get(key) is Array):
 		return {ok = false, errors = PackedStringArray(["%s: not an %s document" % [path, FORMAT]]), property = {}}
 	var errors := PackedStringArray()
 	for list: String in ["hedges", "outer_hedges", "fences", "gates", "parcels"]:
@@ -92,9 +93,12 @@ static func _load(path: String) -> Dictionary:
 		parcel.left = _line(parcel.left, errors, path)
 		parcel.right = _line(parcel.right, errors, path)
 	raw.poles = _line(raw.poles, errors, path)
-	for row: Array in raw.bales + raw.lane:
+	for verge: Dictionary in raw.verges:
+		verge.points = _line(verge.points, errors, path)
+	raw.meadow.edge = Array(raw.meadow.edge).map(func(points: Array) -> PackedVector2Array: return _line(points, errors, path))
+	for row: Array in raw.bales + raw.lane + raw.tracks + raw.meadow.distance_dm:
 		if not row.all(func(value: Variant) -> bool: return value is float and is_finite(value)):
-			errors.append("%s: a bale or lane station is not numeric" % path)
+			errors.append("%s: a bale, lane station, track or meadow distance is not numeric" % path)
 	if not errors.is_empty():
 		return {ok = false, errors = errors, property = {}}
 	return {ok = true, errors = errors, property = raw}

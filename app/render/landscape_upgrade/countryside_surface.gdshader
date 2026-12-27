@@ -223,8 +223,10 @@ void fragment() {
 		vec3 soil = texture(soil_tex, vec2(cross_m, along_m) / max(soil_tile_m, 0.001)).rgb;
 		albedo *= photo_value(soil);
 		albedo *= 0.86 + 0.42 * texture(soil_tex, world_pos.xz / 48.0).r;
-		float furrows = periodic_band(cross_m, 1.4, 0.16);
-		albedo *= 1.0 - 0.16 * furrows * field_interior(along_m, full_width_m);
+		// Furrows 0.4 m apart melt into one tone with distance; the 2.8 m passes of a seven-furrow plough stay.
+		float ridge = cos(15.7079632679 * cross_m + 5.0 * luminance(soil)) * (1.0 - smoothstep(0.08, 0.22, fwidth(cross_m)));
+		float pass = periodic_band(cross_m, 5.6, 2.8) - 0.5;
+		albedo *= 1.0 + (0.13 * ridge + 0.05 * pass) * field_interior(along_m, full_width_m);
 	} else if (kind < 2.5) {
 		vec3 asphalt = texture(asphalt_tex,
 			vec2(cross_m, along_m) / max(asphalt_tile_m, 0.001)).rgb;
