@@ -69,3 +69,19 @@ This index covers the task specifications and supporting design notes under `doc
 | --- | --- |
 | Test queue and hosts | [Queue resilience, multi-host routing, PRIMIS and fleet automation](test-fleet.md) |
 | Telemetry and website measurement | [Product telemetry, consent, data and verification](telemetry.md#task-navigation) · [Website analytics](website-analytics.md) |
+
+## Proposed features
+
+These designs have no delivery date. Start with the question in the last column. The source reviews, provider assumptions and measurements in each proposal describe its original revision. Use the [track registry](../TRACKS.md#proposed-work) to find the current owner. The [branch review](../research/branch-integration-2026-12-27.md) also covers fixes, prototypes and experiments that remain outside the game.
+
+| Area | Design and tests | First decision or check |
+| --- | --- | --- |
+| Aircraft | [AERIS-120](aeris-120-3d-gas.md) · [Reference kit](../../research/aeris-120/README.md) | Establish asset rights and measurements. Compare the proposed installation with [Big Gasser](big-gasser.md) before creating another 3D aerobat. |
+| Soaring | [Launch, thermal flight and tow](glider-soaring.md) · [Acceptance scenarios](glider-soaring/07-acceptance-scenarios.md) | Admit a power-free airframe and verify a still-air glide before adding lift, launch equipment or a second aircraft. |
+| Jet power | [Electric ducted fan](edf-propulsion.md) · [Planning calculations](../../research/edf-propulsion/README.md) · [Afterburner](jet-afterburner.md) | Keep the existing turbine as a control. EDF needs its own fan map and battery load. An exhaust effect provides no evidence of increased thrust. |
+| Multiplayer | [Private LAN](multiplayer.md) · [LAN protocol](multiplayer-protocol.md) · [Public airshow](multiplayer/README.md) · [Comparison](multiplayer/history.md) | Choose the first audience before choosing ENet or a dedicated QUIC relay. Compare two stock Stiks with the same offline input tape, lost packets and a late join. Keep local flight independent. |
+| Input | [Handheld controls](handheld-controller-automation.md) · [Acceptance matrix](handheld-controller-acceptance.md) | Test initial detection, disconnect and reconnect on real devices. Preserve existing transmitter profiles and explicit mappings. |
+| Statistics | [Achievements](aircraft-achievements.md) · [Earned finishes](earned-aircraft-finishes.md) · [Aircraft effects](aircraft-effects.md) | Recheck save recovery and duplicate landing counts under [UI-FS](flight-statistics.md) before awarding a finish. Validate unlocks separately from rendering. |
+| Workshop | [Sponsor decals](sponsor-decal-workshop.md) | Prove placement and undo on an original test mark. Clear distribution rights before bundling any brand artwork. |
+| Night flight | [Wingtip sparks](wingtip-sparks.md) · [Qualification](wingtip-sparks/qualification.md) | Test readability on Stik and Extra, reduced flashes, pause and disabled cost against [aircraft lighting](night-flight-lighting.md). |
+| Scenery | [Photographic and hybrid sites](photorealistic-flying-sites.md) | Verify capture rights, camera limits and alignment between visible ground and contact geometry at one site. |
