@@ -25,9 +25,17 @@ func _check() -> bool:
 
 
 func _inspect(first: Node3D, second: Node3D, measured: Dictionary) -> bool:
+	var kit := first.get_node("Navigation")
+	assert(kit.get_child_count() == 3)
+	for lamp: String in ["nav_left", "nav_right", "nav_tail"]:
+		var lens := kit.get_node(lamp) as MeshInstance3D
+		assert(lens.get_meta("lighting_physical", false))
+		assert(lens.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
 	var count := 0
 	var indices := 0
 	for node: MeshInstance3D in first.find_children("*", "MeshInstance3D", true, false):
+		if node.get_parent() == kit:
+			continue
 		assert(node.get_meta("extras", {}).has("openrc_section"))
 		var material := node.mesh.surface_get_material(0) as StandardMaterial3D
 		assert(material.vertex_color_use_as_albedo)

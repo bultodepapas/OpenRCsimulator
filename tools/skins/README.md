@@ -6,6 +6,8 @@ For stock artwork, start with [inventory](#stock-source-inventory) and [studio p
 
 ## Develop a stock skin
 
+The [Soaring Trainer](../../assets/aircraft/glider-trainer/README.md#paint-and-navigation-lights) shows how to replace a factory vertex livery while retaining its canopy and shared finish. Set `vertex_color_use_as_albedo` to `false` on a material that receives complete replacement artwork. Omit it to preserve the imported setting. A binding with `vertex_paint` needs vertex colours enabled and cannot specify this override.
+
 Use the [tier contract](../../docs/plans/vehicle-skin-quality.md#player-controls-and-quality-contract) for every new appearance, including generated and animated finishes. For the Mega Stick family, follow the [adaptation guide](../../assets/aircraft/mega-stick/SKINS.md) alongside this checklist.
 
 1. **Identify the selection.** List the Home build IDs and variants. Keep one stable ID per appearance, including its favorite. Check that picker labels are distinct within each build. Verify the assembled mesh, UVs, moving pivots, light groups and current material users. Keep player archives on their original model and kit identities.

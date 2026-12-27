@@ -21,7 +21,8 @@ MAPS = {"albedo_texture", "high_albedo_texture", "metallic_texture", "normal_tex
         "roughness_texture", "emission_texture", "packed_rm_texture", "detail_texture"}
 FINISH = set("""albedo metallic roughness clearcoat clearcoat_roughness normal_scale specular
     triplanar_scale shader_part spatial_shader emission transparency opacity glazed_albedo
-    blur_albedo blur_tip_albedo blur_tip_start render_priority door_interior vertex_paint cull""".split())
+    blur_albedo blur_tip_albedo blur_tip_start render_priority door_interior vertex_paint cull
+    vertex_color_use_as_albedo""".split())
 
 
 def unique_keys(pairs):
@@ -122,6 +123,9 @@ def rules(registry):
             for node, bindings in [(None, materials), *nodes.items()]:
                 for material, binding in bindings.items():
                     where = f"{family}/{group}/{node}/{material}"
+                    if "vertex_color_use_as_albedo" in binding and (
+                            type(binding["vertex_color_use_as_albedo"]) is not bool or "vertex_paint" in binding):
+                        raise ValueError(f"{where} invalid or conflicting vertex colour mode")
                     if binding.get("detail_texture") is not None and not (
                             binding.get("spatial_shader") and binding.get("albedo_texture")):
                         raise ValueError(f"{where} detail_texture requires a mapped spatial_shader")

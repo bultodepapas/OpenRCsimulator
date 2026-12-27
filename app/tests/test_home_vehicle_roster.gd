@@ -7,6 +7,7 @@ const Catalog := preload("res://app_state/aircraft_catalog.gd")
 const Preferences := preload("res://app_state/preferences.gd")
 const VehiclePreview := preload("res://ui/home_vehicle_preview.gd")
 const PreviewResources := preload("res://ui/home_preview_resources.gd")
+const SkinQuality := preload("res://render/skin_quality.gd")
 const AirshipCatalog := preload("res://vehicles/airship/airship_catalog.gd")
 const GroundCatalog := preload("res://vehicles/ground/vehicle_catalog.gd")
 const PREFS := "user://test_home_vehicle_roster.cfg"
@@ -46,13 +47,14 @@ func _run() -> void:
 		and Roster.step("unknown", 1).is_empty())
 	check("the blimp has one paint per skin; aircraft use their own liveries", Roster.skin_choices("rc-blimp-5m").size() == AirshipCatalog.SKIN_IDS.size()
 		and Roster.skin_choices(Catalog.DEFAULT_ID).is_empty())
-	for car_id: String in GroundCatalog.IDS + ["openrc-fpv5-x1"]:
+	for car_id: String in GroundCatalog.IDS + ["openrc-fpv5-x1", Roster.Glider.ID]:
 		var paints: Array = Roster.skin_choices(car_id)
 		check("%s offers its delivered paint first, then stock paints" % car_id, paints.size() >= 2 and paints[0].id == ""
 			and Roster.resolve_skin(car_id, str(paints[1].id)) == str(paints[1].id) and Roster.resolve_skin(car_id, "nope") == "")
 	check("an unknown blimp skin flies the default skin", Roster.resolve_skin("rc-blimp-5m", "nope") == AirshipCatalog.DEFAULT_SKIN
 		and Roster.resolve_skin("rc-blimp-5m", "historico") == "historico")
 
+	_check_glider_paints()
 	# Render-only backdrop models: each delivered model builds, stands on the ground and is preloadable.
 	for entry: Dictionary in Roster.ACTIVITIES:
 		var id: String = entry.id
@@ -96,15 +98,44 @@ func _run() -> void:
 		and sanitized.airship_skin == AirshipCatalog.DEFAULT_SKIN)
 	# RC car stock paints: one per car in [vehicle_skins]; stale or foreign entries are dropped, never fatal.
 	var car_paint := str(Roster.skin_choices("monster-car-2")[1].id)
-	sanitized.paint_favorites = {"openrc-fpv5-x1": "apex_solar"}
+	sanitized.paint_favorites = {"openrc-fpv5-x1": "apex_solar", Roster.Glider.ID: "classic_red"}
 	sanitized.vehicle_skins = {"monster-car-2": car_paint, "mt8-bisonte": "retired", "rc-blimp-5m": "historico"}
 	check("RC car paints save", Preferences.save_to(PREFS, sanitized) == OK)
 	var painted := Preferences.load_from(PREFS)
-	check("the quad favorite survives reload", painted.paint_favorites == sanitized.paint_favorites)
+	check("the quad and glider favorites survive reload", painted.paint_favorites == sanitized.paint_favorites)
 	check("only the valid RC car paint loads back", painted.vehicle_skins == {"monster-car-2": car_paint}, str(painted.vehicle_skins))
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(PREFS))
 	print("Home vehicle roster: %d checks, %d failures" % [checks, failures])
 	quit(1 if failures > 0 else 0)
+
+
+func _check_glider_paints() -> void:
+	var id := Roster.Glider.ID
+	var saved := SkinQuality.mode
+	for tier: String in ["high", "low", "medium", "high"]:
+		SkinQuality.mode = tier
+		var solar := VehiclePreview.build(id, "")
+		var red := VehiclePreview.build(id, "classic_red")
+		check("both trainer skins build on " + tier, not solar.is_empty() and not red.is_empty())
+		if not solar.is_empty() and not red.is_empty():
+			var wing := red.root.find_child("Outer_left", true, false) as MeshInstance3D
+			var other := solar.root.find_child("Outer_left", true, false) as MeshInstance3D
+			var film := wing.get_active_material(0) as StandardMaterial3D
+			var original := other.get_active_material(0) as StandardMaterial3D
+			check("red replaces Solar without tinting another instance", not film.vertex_color_use_as_albedo
+				and original.vertex_color_use_as_albedo and original.albedo_texture == null
+				and wing.mesh.surface_get_material(0).vertex_color_use_as_albedo)
+			check("correct red atlas on " + tier, film.albedo_texture != null
+				and film.albedo_texture.get_width() == (2048 if tier == "high" else 1024))
+			check("film relief follows " + tier, film.normal_enabled == (tier != "low")
+				and (film.roughness_texture != null) == (tier != "low")
+				and film.normal_texture == original.normal_texture and film.clearcoat_enabled)
+			var bounds := HomeBounds.of(red.root)
+			check("light halos don't change the trainer's framing or ground contact",
+				absf(bounds.size.x - 1.8) < 0.01 and absf(bounds.position.y + 0.085) < 0.001, str(bounds))
+		if not solar.is_empty(): solar.root.free()
+		if not red.is_empty(): red.root.free()
+	SkinQuality.mode = saved
 
 
 class HomeBounds:

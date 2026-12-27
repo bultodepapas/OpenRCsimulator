@@ -7626,6 +7626,38 @@
 					}
 				}
 			]
+		},
+		"glider_trainer": {
+			"default_label": "Solar 18",
+			"base": {
+				"Satin": {
+					"roughness": 1.0,
+					"roughness_texture": "res://assets/vehicle-paints/glider-trainer/film_roughness.png",
+					"normal_texture": "res://assets/vehicle-paints/glider-trainer/film_normal.png",
+					"normal_scale": 0.42,
+					"clearcoat": 0.22,
+					"clearcoat_roughness": 0.21
+				},
+				"Smoked": {
+					"roughness": 0.17,
+					"clearcoat": 0.46,
+					"clearcoat_roughness": 0.12
+				}
+			},
+			"skins": [
+				{
+					"id": "classic_red",
+					"label": "Classic Red",
+					"materials": {
+						"Satin": {
+							"vertex_color_use_as_albedo": false,
+							"albedo_texture": "res://assets/vehicle-paints/glider-trainer/classic_red.png",
+							"high_albedo_texture": "res://assets/vehicle-paints/glider-trainer/classic_red_high.png",
+							"clearcoat": 0.32
+						}
+					}
+				}
+			]
 		}
 	},
 	"detail_map_means": {
@@ -7678,6 +7710,7 @@
 		"res://assets/vehicle-paints/avanti-s-a200/marqueteria_real_stab_roughness.jpg": 0.1172,
 		"res://assets/vehicle-paints/avanti-s-a200/marqueteria_real_fin_roughness.jpg": 0.0863,
 		"res://assets/vehicle-paints/hx-700/prisma_ionico_main_roughness.png": 0.19918073267718545,
-		"res://assets/vehicle-paints/hx-700/prisma_ionico_tail_roughness.png": 0.19940033956290848
+		"res://assets/vehicle-paints/hx-700/prisma_ionico_tail_roughness.png": 0.19940033956290848,
+		"res://assets/vehicle-paints/glider-trainer/film_roughness.png": 0.31296000013164443
 	}
 }

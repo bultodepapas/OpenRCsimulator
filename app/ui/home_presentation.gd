@@ -26,7 +26,12 @@ static func mesh_bounds(root: Node3D, subtree: Node3D) -> AABB:
 			if current is Node3D: visible = visible and current.visible
 			current = current.get_parent()
 		if not visible: continue
-		var box: AABB = relative(root, mesh) * mesh.get_aabb()
+		# The glow quad is one metre wide before its shader scales it. Frame
+		# the lamp's physical envelope, as supplied by AircraftLights.bulb().
+		var local := mesh.get_aabb()
+		if mesh.get_meta("lighting_physical", false) and mesh.custom_aabb.has_volume():
+			local = mesh.custom_aabb
+		var box: AABB = relative(root, mesh) * local
 		result = result.merge(box) if found else box
 		found = true
 	return result

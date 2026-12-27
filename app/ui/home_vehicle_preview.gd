@@ -61,7 +61,7 @@ static func build(id: String, skin := "") -> Dictionary:
 				return {}
 			root = built.root
 		Roster.GLIDER:
-			root = Roster.Glider.build().get("root")
+			root = Roster.Glider.build(skin).get("root")
 		Roster.MULTIROTOR:
 			var loaded: Dictionary = MultirotorData.load_file(MultirotorCatalog.DATA_PATH)
 			var prepared: Dictionary = MultirotorData.prepare(loaded.data, str(loaded.sha256)) if loaded.get("ok", false) else {}

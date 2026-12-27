@@ -1705,10 +1705,11 @@ func _start_flying_activity(vehicle_id: String) -> void:
 	if script != null and script.can_instantiate():
 		candidate = script.new()
 	var error := tr("Glider activity could not be loaded") if glider else "FPV quad activity could not be loaded"
+	if candidate != null:
+		candidate.vehicle_skin = _home_paint_for(vehicle_id) if departing_home != null else ""
 	if candidate != null and not glider:
 		candidate.departure_managed = true
 		candidate.vehicle_id = vehicle_id
-		candidate.vehicle_skin = _home_paint_for(vehicle_id) if departing_home != null else ""
 		candidate.field_path = field_path
 		candidate.lighting_config = preferences.get("lighting_config", TimeOfDay.defaults()).duplicate(true)
 		candidate.night_options = _night_options_from_preferences()

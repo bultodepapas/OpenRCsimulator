@@ -724,6 +724,9 @@ static func _paint(source: StandardMaterial3D, binding: Dictionary, textures: Di
 		painted.albedo_color.a = float(binding.opacity)
 	if binding.has("vertex_paint"):
 		painted.vertex_color_use_as_albedo = true
+	elif binding.has("vertex_color_use_as_albedo"):
+		# A complete replacement atlas must not multiply the delivered vertex livery.
+		painted.vertex_color_use_as_albedo = binding.vertex_color_use_as_albedo
 	for field: String in ["blur_albedo", "blur_tip_albedo"]:
 		if binding.has(field):
 			painted.set_meta(field, Color(str(binding[field])))

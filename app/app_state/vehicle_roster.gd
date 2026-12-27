@@ -111,11 +111,11 @@ static func step(id: String, delta: int) -> String:
 
 
 static func uses_stock_paints(id: String) -> bool:
-	return family(id) in [GROUND, MULTIROTOR]
+	return family(id) in [GROUND, MULTIROTOR, GLIDER]
 
 
 ## Skins of a vehicle that has paint choices, as livery-picker choices [{id, label}]; [] for the others.
-## RC cars and the FPV quad list their stock paints (data/vehicle_paints.json) with the delivered paint first as id "".
+## Stock paint families list the delivered paint first as id "".
 static func skin_choices(id: String) -> Array:
 	if uses_stock_paints(id):
 		return VehiclePaint.choices(id)

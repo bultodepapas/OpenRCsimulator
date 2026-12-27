@@ -15,6 +15,7 @@ const Adapter := preload("res://statistics/fixed_wing_adapter.gd")
 const Detector := preload("res://statistics/detector.gd")
 const Thermal := preload("thermal.gd")
 var vehicle_id := Visual.ID
+var vehicle_skin := ""
 var prefer_native := true
 var startup_error := ""
 
@@ -160,7 +161,7 @@ func _observe(sample: Dictionary) -> void:
 
 
 func _load_plane() -> bool:
-	var built := Visual.build()
+	var built := Visual.build(vehicle_skin)
 	if built.is_empty():
 		notice = tr("Glider model or control surfaces unavailable.")
 		return false
