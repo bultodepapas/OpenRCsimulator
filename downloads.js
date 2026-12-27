@@ -8,14 +8,20 @@
   const release = query.get('release');
   const source = query.get('utm_source') === 'github' && query.get('utm_campaign') === 'readme'
     ? 'github_readme' : 'website';
-  const platforms = ['windows', 'linux', 'macos'];
+  const targets = new Map([
+    ['windows-x86_64.zip', 'windows'],
+    ['windows-x86_64-setup.exe', 'windows-setup'],
+    ['linux-x86_64.zip', 'linux'],
+    ['macos-universal.zip', 'macos'],
+  ]);
   const links = new Map();
   for (const link of document.querySelectorAll('#download a[href]')) {
     const url = new URL(link.href);
-    const match = url.pathname.match(/^\/bultodepapas\/OpenRCsimulator\/releases\/download\/(v\d+\.\d+\.\d+(?:-[0-9A-Za-z]+(?:\.[0-9A-Za-z]+)*)?)\/openrc-simulator-\1-(windows-x86_64|linux-x86_64|macos-universal)\.zip$/);
-    if (url.origin !== 'https://github.com' || !match || match[1].length > 160 || url.search || url.hash) continue;
-    const platform = match[2].split('-')[0];
-    links.set(platform, {link, release: match[1]});
+    const match = url.pathname.match(/^\/bultodepapas\/OpenRCsimulator\/releases\/download\/(v\d+\.\d+\.\d+(?:-[0-9A-Za-z]+(?:\.[0-9A-Za-z]+)*)?)\/openrc-simulator-\1-([a-z0-9_.-]+)$/);
+    if (url.origin !== 'https://github.com' || url.username || url.password || !match || match[1].length > 160 || url.search || url.hash) continue;
+    const platform = targets.get(match[2]);
+    // Ambiguous links are still clickable but never auto-selected.
+    if (platform) links.set(platform, links.has(platform) ? null : {link, release: match[1]});
   }
 
   window.dataLayer = window.dataLayer || [];
@@ -53,13 +59,16 @@
     if (steps) steps.open = true;
   }
   for (const [platform, item] of links) {
+    if (!item) continue;
     item.link.addEventListener('click', () => {
       showInstallSteps(platform);
       track(platform, item, 'manual');
     });
   }
 
-  if (!platforms.includes(requested)) return;
+  // Never infer Setup from a ZIP request or start a mismatched or unversioned EXE.
+  if (query.getAll('download').length !== 1 || query.getAll('release').length > 1) return;
+  if (requested === 'windows-setup' && (!release || release !== links.get('windows')?.release)) return;
   const item = links.get(requested);
   if (!item || (release && release !== item.release)) return;
   const key = `${requested}:${item.release}`;
@@ -119,7 +128,7 @@
   status.className = 'download-intro';
   status.setAttribute('role', 'status');
 
-  // WEB-20: phones and tablets cannot run the simulator; offer the link for a computer instead of a ZIP.
+  // WEB-20: phones and tablets cannot run the simulator; offer the link for a computer instead of a download.
   if (handheld()) {
     const text = handoff[lang] || handoff.en;
     status.removeAttribute?.('role');  // plain text: a live region inserted with content is rarely announced

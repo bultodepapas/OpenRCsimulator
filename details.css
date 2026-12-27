@@ -199,3 +199,18 @@ html[data-theme=night] .donation-button { background:var(--lime); color:var(--in
 @media (max-width: 700px) {
   .hangar-stills, .vehicle-guide header { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* DT-INS-40. The optional installer and portable ZIP share the first row. */
+.windows-edition { display:block; font-size:16px; font-weight:500; letter-spacing:normal; color:var(--lime); margin-top:5px; }
+.download-intro[data-setup] a { text-decoration:underline; text-underline-offset:3px; }
+@media(min-width:701px) {
+  .download-links:has(a[data-setup]) { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .download-links:has(a[data-setup]) a { padding-inline-end:56px; overflow-wrap:anywhere; }
+}
+@media(min-width:701px) and (max-width:1199px) {
+  .download-links:has(a[data-setup]) a:nth-child(n+3) { border-top:1px solid #ffffff40; }
+  html .download-links:has(a[data-setup]) a:nth-child(3) { border-inline-start:0; }
+}
+@media(min-width:1200px) {
+  .download-links:has(a[data-setup]) { grid-template-columns:repeat(4,minmax(0,1fr)); }
+}
