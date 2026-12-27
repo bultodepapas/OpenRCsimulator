@@ -1,0 +1,1314 @@
+{
+  "format": "openrc-aircraft v2",
+  "id": "minuet_e",
+  "description": "Minuet 42 experimental RC electric sustainer, airborne only",
+  "frames": {
+    "le_frame": "positions in metres from the wing leading edge at the fuselage centreline: [x_aft, y_right, z_up]; z = 0 on the thrust line",
+    "body": "simulation body axes FRD about the CG: x forward = -x_aft, y right, z down = -z_up"
+  },
+  "reference": {
+    "wing_area": {
+      "value": 1.1106099999999999,
+      "unit": "m2",
+      "kind": "derived",
+      "source": "assets/aircraft/minuet-e/dimensions.json integrated by research/glider-soaring/build_minuet.py"
+    },
+    "wing_span": {
+      "value": 4.2,
+      "unit": "m",
+      "kind": "derived",
+      "source": "assets/aircraft/minuet-e/dimensions.json integrated by research/glider-soaring/build_minuet.py"
+    },
+    "mean_chord": {
+      "value": 0.2644309523809523,
+      "unit": "m",
+      "kind": "derived",
+      "source": "assets/aircraft/minuet-e/dimensions.json integrated by research/glider-soaring/build_minuet.py"
+    },
+    "aero_reference_point": {
+      "value": [
+        0.11246,
+        0,
+        0.19139281140394318
+      ],
+      "unit": "m",
+      "kind": "derived",
+      "source": "SG-03 Minuet estimate, research/glider-soaring/build_minuet.py and calibration/README.md"
+    },
+    "planform": "tapered",
+    "root_chord": {
+      "value": 0.383,
+      "unit": "m",
+      "kind": "derived",
+      "source": "assets/aircraft/minuet-e/dimensions.json integrated by research/glider-soaring/build_minuet.py"
+    },
+    "tip_chord": {
+      "value": 0.14586190476190464,
+      "unit": "m",
+      "kind": "derived",
+      "source": "assets/aircraft/minuet-e/dimensions.json integrated by research/glider-soaring/build_minuet.py"
+    }
+  },
+  "balance": {
+    "plan_cg": {
+      "value": [
+        0.11246,
+        0.0,
+        0.09264363636363636
+      ],
+      "unit": "m",
+      "kind": "derived",
+      "source": "SG-03 Minuet estimate, research/glider-soaring/build_minuet.py and calibration/README.md"
+    },
+    "configuration": "minuet-e-v1",
+    "cg_tolerance": {
+      "value": 0.001,
+      "unit": "m",
+      "kind": "estimated",
+      "source": "SG-03 Minuet estimate, research/glider-soaring/build_minuet.py and calibration/README.md"
+    },
+    "firewall": {
+      "value": [
+        -0.453,
+        0,
+        0
+      ],
+      "unit": "m",
+      "kind": "estimated",
+      "source": "SG-03 Minuet estimate, research/glider-soaring/build_minuet.py and calibration/README.md"
+    }
+  },
+  "inventory": [
+    {
+      "id": "wing",
+      "name": "wing",
+      "mass": {
+        "value": 2.35,
+        "unit": "kg",
+        "kind": "estimated",
+        "source": "SG-03 Minuet estimate, research/glider-soaring/build_minuet.py and calibration/README.md"
+      },
+      "position": {
+        "value": [
+          0.149,
+          0,
+          0.176
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "SG-03 Minuet estimate, research/glider-soaring/build_minuet.py and calibration/README.md"
+      },
+      "size": {
+        "value": [
+          0.3,
+          3.35,
+          0.13
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "SG-03 Minuet estimate, research/glider-soaring/build_minuet.py and calibration/README.md"
+      }
+    },
+    {
+      "id": "forward_pod",
+      "name": "forward pod",
+      "mass": {
+        "value": 1.2,
+        "unit": "kg",
+        "kind": "estimated",
+        "source": "SG-03 Minuet estimate, research/glider-soaring/build_minuet.py and calibration/README.md"
+      },
+      "position": {
+        "value": [
+          -0.099,
+          0,
+          0.022
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "SG-03 Minuet estimate, research/glider-soaring/build_minuet.py and calibration/README.md"
+      },
+      "size": {
+        "value": [
+          0.574,
+          0.153,
+          0.153
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "SG-03 Minuet estimate, research/glider-soaring/build_minuet.py and calibration/README.md"
+      }
+    },
+    {
+      "id": "tail_boom",
+      "name": "tail boom",
+      "mass": {
+        "value": 0.45,
+        "unit": "kg",
+        "kind": "estimated",
+        "source": "SG-03 Minuet estimate, research/glider-soaring/build_minuet.py and calibration/README.md"
+      },
+      "position": {
+        "value": [
+          0.497,
+          0,
+          0.038
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "SG-03 Minuet estimate, research/glider-soaring/build_minuet.py and calibration/README.md"
+      },
+      "size": {
+        "value": [
+          0.888,
+          0.068,
+          0.09
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "SG-03 Minuet estimate, research/glider-soaring/build_minuet.py and calibration/README.md"
+      }
+    },
+    {
+      "id": "empennage",
+      "name": "empennage",
+      "mass": {
+        "value": 0.27,
+        "unit": "kg",
+        "kind": "estimated",
+        "source": "SG-03 Minuet estimate, research/glider-soaring/build_minuet.py and calibration/README.md"
+      },
+      "position": {
+        "value": [
+          1.08,
+          0,
+          0.109
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "SG-03 Minuet estimate, research/glider-soaring/build_minuet.py and calibration/README.md"
+      },
+      "size": {
+        "value": [
+          0.245,
+          0.65,
+          0.167
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "SG-03 Minuet estimate, research/glider-soaring/build_minuet.py and calibration/README.md"
+      }
+    },
+    {
+      "id": "motor",
+      "name": "motor",
+      "mass": {
+        "value": 0.18,
+        "unit": "kg",
+        "kind": "estimated",
+        "source": "SG-03 Minuet estimate, research/glider-soaring/build_minuet.py and calibration/README.md"
+      },
+      "position": {
+        "value": [
+          -0.42,
+          0,
+          0.0
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "SG-03 Minuet estimate, research/glider-soaring/build_minuet.py and calibration/README.md"
+      },
+      "size": {
+        "value": [
+          0.046,
+          0.038,
+          0.038
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "SG-03 Minuet estimate, research/glider-soaring/build_minuet.py and calibration/README.md"
+      }
+    },
+    {
+      "id": "folding_drive",
+      "name": "folding drive",
+      "mass": {
+        "value": 0.065,
+        "unit": "kg",
+        "kind": "estimated",
+        "source": "SG-03 Minuet estimate, research/glider-soaring/build_minuet.py and calibration/README.md"
+      },
+      "position": {
+        "value": [
+          -0.489,
+          0,
+          0.0
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "SG-03 Minuet estimate, research/glider-soaring/build_minuet.py and calibration/README.md"
+      },
+      "size": {
+        "value": [
+          0.049,
+          0.254,
+          0.025
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "SG-03 Minuet estimate, research/glider-soaring/build_minuet.py and calibration/README.md"
+      }
+    },
+    {
+      "id": "esc",
+      "name": "esc",
+      "mass": {
+        "value": 0.08,
+        "unit": "kg",
+        "kind": "estimated",
+        "source": "SG-03 Minuet estimate, research/glider-soaring/build_minuet.py and calibration/README.md"
+      },
+      "position": {
+        "value": [
+          -0.339,
+          0,
+          -0.018
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "SG-03 Minuet estimate, research/glider-soaring/build_minuet.py and calibration/README.md"
+      },
+      "size": {
+        "value": [
+          0.068,
+          0.032,
+          0.019
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "SG-03 Minuet estimate, research/glider-soaring/build_minuet.py and calibration/README.md"
+      }
+    },
+    {
+      "id": "flight_pack",
+      "name": "flight pack",
+      "mass": {
+        "value": 0.26,
+        "unit": "kg",
+        "kind": "estimated",
+        "source": "SG-03 Minuet estimate, research/glider-soaring/build_minuet.py and calibration/README.md"
+      },
+      "position": {
+        "value": [
+          -0.082,
+          0,
+          -0.043
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "SG-03 Minuet estimate, research/glider-soaring/build_minuet.py and calibration/README.md"
+      },
+      "size": {
+        "value": [
+          0.134,
+          0.044,
+          0.025
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "SG-03 Minuet estimate, research/glider-soaring/build_minuet.py and calibration/README.md"
+      }
+    },
+    {
+      "id": "cockpit",
+      "name": "cockpit",
+      "mass": {
+        "value": 0.19,
+        "unit": "kg",
+        "kind": "estimated",
+        "source": "SG-03 Minuet estimate, research/glider-soaring/build_minuet.py and calibration/README.md"
+      },
+      "position": {
+        "value": [
+          -0.129,
+          0,
+          0.049
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "SG-03 Minuet estimate, research/glider-soaring/build_minuet.py and calibration/README.md"
+      },
+      "size": {
+        "value": [
+          0.185,
+          0.131,
+          0.098
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "SG-03 Minuet estimate, research/glider-soaring/build_minuet.py and calibration/README.md"
+      }
+    },
+    {
+      "id": "wing_servos",
+      "name": "wing servos",
+      "mass": {
+        "value": 0.15,
+        "unit": "kg",
+        "kind": "estimated",
+        "source": "SG-03 Minuet estimate, research/glider-soaring/build_minuet.py and calibration/README.md"
+      },
+      "position": {
+        "value": [
+          0.221,
+          0,
+          0.201
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "SG-03 Minuet estimate, research/glider-soaring/build_minuet.py and calibration/README.md"
+      },
+      "size": {
+        "value": [
+          0.058,
+          2.73,
+          0.016
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "SG-03 Minuet estimate, research/glider-soaring/build_minuet.py and calibration/README.md"
+      }
+    },
+    {
+      "id": "receiver_servos",
+      "name": "receiver servos",
+      "mass": {
+        "value": 0.12,
+        "unit": "kg",
+        "kind": "estimated",
+        "source": "SG-03 Minuet estimate, research/glider-soaring/build_minuet.py and calibration/README.md"
+      },
+      "position": {
+        "value": [
+          0.231,
+          0,
+          0.026
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "SG-03 Minuet estimate, research/glider-soaring/build_minuet.py and calibration/README.md"
+      },
+      "size": {
+        "value": [
+          0.134,
+          0.065,
+          0.042
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "SG-03 Minuet estimate, research/glider-soaring/build_minuet.py and calibration/README.md"
+      }
+    },
+    {
+      "id": "wheel_skid",
+      "name": "wheel skid",
+      "mass": {
+        "value": 0.115,
+        "unit": "kg",
+        "kind": "estimated",
+        "source": "SG-03 Minuet estimate, research/glider-soaring/build_minuet.py and calibration/README.md"
+      },
+      "position": {
+        "value": [
+          0.151,
+          0,
+          -0.072
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "SG-03 Minuet estimate, research/glider-soaring/build_minuet.py and calibration/README.md"
+      },
+      "size": {
+        "value": [
+          0.332,
+          0.03,
+          0.084
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "SG-03 Minuet estimate, research/glider-soaring/build_minuet.py and calibration/README.md"
+      }
+    },
+    {
+      "id": "nose_weight",
+      "name": "nose weight",
+      "mass": {
+        "value": 0.07,
+        "unit": "kg",
+        "kind": "estimated",
+        "source": "SG-03 Minuet estimate, research/glider-soaring/build_minuet.py and calibration/README.md"
+      },
+      "position": {
+        "value": [
+          -0.371,
+          0,
+          0.019
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "SG-03 Minuet estimate, research/glider-soaring/build_minuet.py and calibration/README.md"
+      },
+      "size": {
+        "value": [
+          0.038,
+          0.034,
+          0.012
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "SG-03 Minuet estimate, research/glider-soaring/build_minuet.py and calibration/README.md"
+      }
+    }
+  ],
+  "crash_hull": {
+    "value": [
+      [
+        -0.53,
+        0,
+        0
+      ],
+      [
+        -0.059,
+        0,
+        0.143
+      ],
+      [
+        0.15,
+        0,
+        -0.133
+      ],
+      [
+        -0.2,
+        0,
+        -0.101
+      ],
+      [
+        0.26,
+        -2.1,
+        0.204
+      ],
+      [
+        0.26,
+        2.1,
+        0.204
+      ],
+      [
+        1.08,
+        -0.466,
+        0.072
+      ],
+      [
+        1.08,
+        0.466,
+        0.072
+      ],
+      [
+        1.23,
+        0,
+        0.356
+      ],
+      [
+        1.37,
+        0,
+        0.036
+      ]
+    ],
+    "unit": "m",
+    "kind": "estimated",
+    "source": "SG-03 Minuet estimate, research/glider-soaring/build_minuet.py and calibration/README.md"
+  },
+  "plausibility": {
+    "mass_range": {
+      "value": [
+        4.5,
+        6.5
+      ],
+      "unit": "kg",
+      "kind": "estimated",
+      "source": "SG-03 Minuet estimate, research/glider-soaring/build_minuet.py and calibration/README.md"
+    },
+    "inertia_reference": {
+      "value": [
+        0.07151,
+        0.08636,
+        0.15364
+      ],
+      "unit": "kg·m2",
+      "kind": "borrowed",
+      "source": "Borrowed synthetic-template example only; not evidence for the new aircraft. Donor evidence kind: borrowed. Donor provenance: UltraStick25e Jxx Jyy Jzz (1.959 kg, 1.27 m span); compared after scaling by m·b²"
+    }
+  },
+  "controls": {
+    "max_throw": {
+      "aileron": {
+        "value": 18,
+        "unit": "deg",
+        "kind": "estimated",
+        "source": "SG-03 Minuet estimate, research/glider-soaring/build_minuet.py and calibration/README.md"
+      },
+      "elevator": {
+        "value": 17,
+        "unit": "deg",
+        "kind": "estimated",
+        "source": "SG-03 Minuet estimate, research/glider-soaring/build_minuet.py and calibration/README.md"
+      },
+      "rudder": {
+        "value": 25,
+        "unit": "deg",
+        "kind": "estimated",
+        "source": "SG-03 Minuet estimate, research/glider-soaring/build_minuet.py and calibration/README.md"
+      }
+    },
+    "servo_full_throw_time": {
+      "value": 0.19,
+      "unit": "s",
+      "kind": "estimated",
+      "source": "SG-03 Minuet estimate, research/glider-soaring/build_minuet.py and calibration/README.md"
+    },
+    "surface_ids": {
+      "aileron_left": "surface_aileron_left",
+      "aileron_right": "surface_aileron_right",
+      "elevator": "surface_elevator",
+      "rudder": "surface_rudder"
+    }
+  },
+  "aero": {
+    "source": "SG-03 minuet_e / research/glider-soaring/soaring_aero.py and calibration/README.md. Design estimates pending measurements. Remaining template terms retain donor labels.",
+    "envelope": {
+      "CL_max": {
+        "value": 1.24,
+        "unit": "1",
+        "kind": "estimated",
+        "source": "SG-03 minuet_e / research/glider-soaring/soaring_aero.py and calibration/README.md"
+      },
+      "CL_min": {
+        "value": -0.77,
+        "unit": "1",
+        "kind": "estimated",
+        "source": "SG-03 minuet_e / research/glider-soaring/soaring_aero.py and calibration/README.md"
+      },
+      "stall_blend_width": {
+        "value": 5.0,
+        "unit": "deg",
+        "kind": "estimated",
+        "source": "SG-03 minuet_e / research/glider-soaring/soaring_aero.py and calibration/README.md"
+      },
+      "CD90": {
+        "value": 1.3958969395197234,
+        "unit": "1",
+        "kind": "derived",
+        "source": "SG-03 minuet_e / research/glider-soaring/soaring_aero.py and calibration/README.md"
+      },
+      "sideslip_blend": {
+        "value": [
+          15.0,
+          25.0
+        ],
+        "unit": "deg",
+        "kind": "borrowed",
+        "source": "Borrowed synthetic-template example only; not evidence for the new aircraft. Donor evidence kind: estimated. Donor provenance: Sideslip range where the linear beta terms (CYb, Clb, Cnb) give way to their sin(beta) form, finite and restoring up to knife edge"
+      }
+    },
+    "conventions": {
+      "alpha_beta": "rad",
+      "rates": "p_hat = p·b/(2V), q_hat = q·c/(2V), r_hat = r·b/(2V)",
+      "elevator": "per radian, positive = trailing edge DOWN (dCm/dElev < 0)",
+      "aileron": "per radian per surface, positive = trailing edge DOWN; right and left listed separately",
+      "rudder": "per radian, positive = trailing edge LEFT (dCn/dRud < 0)",
+      "drag": "CD = CD0 + k·(CL - CL_minD)² + sum |dCD/dδ·δ|",
+      "axes": "lift, drag, side force in wind axes; roll, pitch, yaw moments in body axes about the aero reference point"
+    },
+    "coefficients": {
+      "CL0": {
+        "value": 0.245,
+        "unit": "1",
+        "kind": "estimated",
+        "source": "SG-03 minuet_e / research/glider-soaring/soaring_aero.py and calibration/README.md"
+      },
+      "CLa": {
+        "value": 5.481684284837523,
+        "unit": "1/rad",
+        "kind": "derived",
+        "source": "SG-03 minuet_e / research/glider-soaring/soaring_aero.py and calibration/README.md"
+      },
+      "CLq": {
+        "value": 4.566997112996958,
+        "unit": "1/rad",
+        "kind": "derived",
+        "source": "SG-03 minuet_e / research/glider-soaring/soaring_aero.py and calibration/README.md"
+      },
+      "CLde": {
+        "value": 0.3434060232664933,
+        "unit": "1/rad",
+        "kind": "derived",
+        "source": "SG-03 minuet_e / research/glider-soaring/soaring_aero.py and calibration/README.md"
+      },
+      "CLda_each": {
+        "value": 0.23755,
+        "unit": "1/rad",
+        "kind": "borrowed",
+        "source": "Borrowed synthetic-template example only; not evidence for the new aircraft. Donor evidence kind: borrowed. Donor provenance: OpenFlightSim UltraStick25e"
+      },
+      "CD0": {
+        "value": 0.0215,
+        "unit": "1",
+        "kind": "estimated",
+        "source": "SG-03 minuet_e / research/glider-soaring/soaring_aero.py and calibration/README.md"
+      },
+      "CL_minD": {
+        "value": 0.16,
+        "unit": "1",
+        "kind": "estimated",
+        "source": "SG-03 minuet_e / research/glider-soaring/soaring_aero.py and calibration/README.md"
+      },
+      "k_induced": {
+        "value": 0.0253679886545667,
+        "unit": "1",
+        "kind": "derived",
+        "source": "SG-03 minuet_e / research/glider-soaring/soaring_aero.py and calibration/README.md"
+      },
+      "CDda_each": {
+        "value": 0.0151,
+        "unit": "1/rad",
+        "kind": "borrowed",
+        "source": "Borrowed synthetic-template example only; not evidence for the new aircraft. Donor evidence kind: borrowed. Donor provenance: OpenFlightSim UltraStick25e"
+      },
+      "CDdr": {
+        "value": 0.0303,
+        "unit": "1/rad",
+        "kind": "borrowed",
+        "source": "Borrowed synthetic-template example only; not evidence for the new aircraft. Donor evidence kind: borrowed. Donor provenance: OpenFlightSim UltraStick25e"
+      },
+      "CDde": {
+        "value": 0.0135,
+        "unit": "1/rad",
+        "kind": "borrowed",
+        "source": "Borrowed synthetic-template example only; not evidence for the new aircraft. Donor evidence kind: borrowed. Donor provenance: OpenFlightSim UltraStick25e"
+      },
+      "CYb": {
+        "value": -0.25495768091409227,
+        "unit": "1/rad",
+        "kind": "derived",
+        "source": "SG-03 minuet_e / research/glider-soaring/soaring_aero.py and calibration/README.md"
+      },
+      "CYp": {
+        "value": -0.0375,
+        "unit": "1/rad",
+        "kind": "borrowed",
+        "source": "Borrowed synthetic-template example only; not evidence for the new aircraft. Donor evidence kind: borrowed. Donor provenance: OpenFlightSim UltraStick25e"
+      },
+      "CYr": {
+        "value": 0.07997472107020266,
+        "unit": "1/rad",
+        "kind": "derived",
+        "source": "SG-03 minuet_e / research/glider-soaring/soaring_aero.py and calibration/README.md"
+      },
+      "CYdr": {
+        "value": 0.08317799407532799,
+        "unit": "1/rad",
+        "kind": "derived",
+        "source": "SG-03 minuet_e / research/glider-soaring/soaring_aero.py and calibration/README.md"
+      },
+      "Clb": {
+        "value": -0.08404077210287611,
+        "unit": "1/rad",
+        "kind": "derived",
+        "source": "SG-03 minuet_e / research/glider-soaring/soaring_aero.py and calibration/README.md"
+      },
+      "Clp": {
+        "value": -0.64,
+        "unit": "1/rad",
+        "kind": "estimated",
+        "source": "SG-03 minuet_e / research/glider-soaring/soaring_aero.py and calibration/README.md"
+      },
+      "Clr": {
+        "value": 0.14,
+        "unit": "1/rad",
+        "kind": "estimated",
+        "source": "SG-03 minuet_e / research/glider-soaring/soaring_aero.py and calibration/README.md"
+      },
+      "Clda_right": {
+        "value": -0.118,
+        "unit": "1/rad",
+        "kind": "estimated",
+        "source": "SG-03 minuet_e / research/glider-soaring/soaring_aero.py and calibration/README.md"
+      },
+      "Clda_left": {
+        "value": 0.118,
+        "unit": "1/rad",
+        "kind": "estimated",
+        "source": "SG-03 minuet_e / research/glider-soaring/soaring_aero.py and calibration/README.md"
+      },
+      "Cldr": {
+        "value": -0.0004987985065044232,
+        "unit": "1/rad",
+        "kind": "derived",
+        "source": "SG-03 minuet_e / research/glider-soaring/soaring_aero.py and calibration/README.md"
+      },
+      "Cm0": {
+        "value": 0.13583231585927205,
+        "unit": "1",
+        "kind": "derived",
+        "source": "SG-03 minuet_e / research/glider-soaring/soaring_aero.py and calibration/README.md"
+      },
+      "Cma": {
+        "value": -1.8312043341704014,
+        "unit": "1/rad",
+        "kind": "derived",
+        "source": "SG-03 minuet_e / research/glider-soaring/soaring_aero.py and calibration/README.md"
+      },
+      "Cmq": {
+        "value": -15.487943164450027,
+        "unit": "1/rad",
+        "kind": "derived",
+        "source": "SG-03 minuet_e / research/glider-soaring/soaring_aero.py and calibration/README.md"
+      },
+      "Cmde": {
+        "value": -1.1645842638142245,
+        "unit": "1/rad",
+        "kind": "derived",
+        "source": "SG-03 minuet_e / research/glider-soaring/soaring_aero.py and calibration/README.md"
+      },
+      "Cmda_each": {
+        "value": 0.02335,
+        "unit": "1/rad",
+        "kind": "borrowed",
+        "source": "Borrowed synthetic-template example only; not evidence for the new aircraft. Donor evidence kind: borrowed. Donor provenance: OpenFlightSim UltraStick25e"
+      },
+      "Cnb": {
+        "value": 0.02798736053510133,
+        "unit": "1/rad",
+        "kind": "derived",
+        "source": "SG-03 minuet_e / research/glider-soaring/soaring_aero.py and calibration/README.md"
+      },
+      "Cnp": {
+        "value": -0.025,
+        "unit": "1/rad",
+        "kind": "estimated",
+        "source": "SG-03 minuet_e / research/glider-soaring/soaring_aero.py and calibration/README.md"
+      },
+      "Cnr": {
+        "value": -0.06999265047388305,
+        "unit": "1/rad",
+        "kind": "estimated",
+        "source": "SG-03 minuet_e / research/glider-soaring/soaring_aero.py and calibration/README.md"
+      },
+      "Cnda_right": {
+        "value": 0.008,
+        "unit": "1/rad",
+        "kind": "estimated",
+        "source": "SG-03 minuet_e / research/glider-soaring/soaring_aero.py and calibration/README.md"
+      },
+      "Cnda_left": {
+        "value": -0.008,
+        "unit": "1/rad",
+        "kind": "estimated",
+        "source": "SG-03 minuet_e / research/glider-soaring/soaring_aero.py and calibration/README.md"
+      },
+      "Cndr": {
+        "value": -0.020793427478252694,
+        "unit": "1/rad",
+        "kind": "derived",
+        "source": "SG-03 minuet_e / research/glider-soaring/soaring_aero.py and calibration/README.md"
+      }
+    },
+    "surfaces": {
+      "wing_aileron_effectiveness": {
+        "value": 0.125,
+        "unit": "1",
+        "kind": "estimated",
+        "source": "SG-03 minuet_e / research/glider-soaring/soaring_aero.py and calibration/README.md"
+      },
+      "attached_limit": {
+        "value": 5,
+        "unit": "deg",
+        "kind": "estimated",
+        "source": "SG-03 Minuet estimate, research/glider-soaring/build_minuet.py and calibration/README.md"
+      },
+      "tail_local_limit": {
+        "value": 12.0,
+        "unit": "deg",
+        "kind": "borrowed",
+        "source": "Borrowed synthetic-template example only; not evidence for the new aircraft. Donor evidence kind: estimated. Donor provenance: docs/research/flight-repair-implementation.md: provisional surface model; estimated, not measured flight data; complete local loads before tail stall"
+      },
+      "tail_stall_end": {
+        "value": 24.0,
+        "unit": "deg",
+        "kind": "borrowed",
+        "source": "Borrowed synthetic-template example only; not evidence for the new aircraft. Donor evidence kind: estimated. Donor provenance: docs/research/flight-repair-implementation.md: provisional surface model; estimated, not measured flight data; symmetric tail blend width 12 deg"
+      },
+      "tail_CD0": {
+        "value": 0.012,
+        "unit": "1",
+        "kind": "borrowed",
+        "source": "Borrowed synthetic-template example only; not evidence for the new aircraft. Donor evidence kind: estimated. Donor provenance: docs/research/flight-repair-implementation.md: provisional surface model; estimated, not measured flight data"
+      },
+      "tail_k": {
+        "value": 0.08,
+        "unit": "1",
+        "kind": "borrowed",
+        "source": "Borrowed synthetic-template example only; not evidence for the new aircraft. Donor evidence kind: estimated. Donor provenance: docs/research/flight-repair-implementation.md: provisional surface model; estimated, not measured flight data"
+      },
+      "tail_CD90": {
+        "value": 1.2,
+        "unit": "1",
+        "kind": "borrowed",
+        "source": "Borrowed synthetic-template example only; not evidence for the new aircraft. Donor evidence kind: borrowed. Donor provenance: docs/research/flight-repair-implementation.md: provisional surface model; estimated, not measured flight data; same flat-plate approximation as wing"
+      },
+      "horizontal": {
+        "area": {
+          "value": 0.223231,
+          "unit": "m2",
+          "kind": "derived",
+          "source": "assets/aircraft/minuet-e/dimensions.json integrated by research/glider-soaring/build_minuet.py"
+        },
+        "position": {
+          "value": [
+            1.0092180797768524,
+            0,
+            0.07199999999999998
+          ],
+          "unit": "m",
+          "kind": "derived",
+          "source": "assets/aircraft/minuet-e/dimensions.json integrated by research/glider-soaring/build_minuet.py"
+        },
+        "lift_slope": {
+          "value": 2.686463059944978,
+          "unit": "1/rad",
+          "kind": "derived",
+          "source": "SG-03 minuet_e / research/glider-soaring/soaring_aero.py and calibration/README.md"
+        },
+        "control_effectiveness": {
+          "value": 0.6359663103035529,
+          "unit": "1",
+          "kind": "derived",
+          "source": "SG-03 minuet_e / research/glider-soaring/soaring_aero.py and calibration/README.md"
+        },
+        "incidence": {
+          "value": -0.07417649320975901,
+          "unit": "rad",
+          "kind": "derived",
+          "source": "SG-03 minuet_e / research/glider-soaring/soaring_aero.py and calibration/README.md"
+        },
+        "downwash_gradient": {
+          "value": 0.19807072837463346,
+          "unit": "1",
+          "kind": "derived",
+          "source": "SG-03 minuet_e / research/glider-soaring/soaring_aero.py and calibration/README.md"
+        }
+      },
+      "vertical": {
+        "area": {
+          "value": 0.075596,
+          "unit": "m2",
+          "kind": "derived",
+          "source": "assets/aircraft/minuet-e/dimensions.json integrated by research/glider-soaring/build_minuet.py"
+        },
+        "position": {
+          "value": [
+            1.162405918743496,
+            0,
+            0.16620641744713127
+          ],
+          "unit": "m",
+          "kind": "derived",
+          "source": "assets/aircraft/minuet-e/dimensions.json integrated by research/glider-soaring/build_minuet.py"
+        },
+        "lift_slope": {
+          "value": 2.35,
+          "unit": "1/rad",
+          "kind": "estimated",
+          "source": "SG-03 minuet_e / research/glider-soaring/soaring_aero.py and calibration/README.md"
+        },
+        "control_effectiveness": {
+          "value": 0.52,
+          "unit": "1",
+          "kind": "estimated",
+          "source": "SG-03 minuet_e / research/glider-soaring/soaring_aero.py and calibration/README.md"
+        },
+        "incidence": {
+          "value": 0.0,
+          "unit": "rad",
+          "kind": "estimated",
+          "source": "SG-03 Minuet estimate, research/glider-soaring/build_minuet.py and calibration/README.md"
+        }
+      },
+      "body_cn_beta": {
+        "value": -0.012,
+        "unit": "1/rad",
+        "kind": "estimated",
+        "source": "SG-03 Minuet estimate, research/glider-soaring/build_minuet.py and calibration/README.md"
+      },
+      "wing_body_cl_beta": {
+        "value": -0.085,
+        "unit": "1/rad",
+        "kind": "estimated",
+        "source": "SG-03 Minuet estimate, research/glider-soaring/build_minuet.py and calibration/README.md"
+      },
+      "body_cy_beta": {
+        "value": -0.095,
+        "unit": "1/rad",
+        "kind": "estimated",
+        "source": "SG-03 Minuet estimate, research/glider-soaring/build_minuet.py and calibration/README.md"
+      },
+      "body_crossflow_area": {
+        "value": 0.15,
+        "unit": "m2",
+        "kind": "estimated",
+        "source": "SG-03 Minuet estimate, research/glider-soaring/build_minuet.py and calibration/README.md"
+      },
+      "body_crossflow_position": {
+        "value": [
+          0.115,
+          0,
+          0.04
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "SG-03 Minuet estimate, research/glider-soaring/build_minuet.py and calibration/README.md"
+      }
+    },
+    "reference_coefficients": {
+      "CLadot": {
+        "value": 1.9724,
+        "unit": "1/rad",
+        "kind": "borrowed",
+        "source": "Borrowed synthetic-template example only; not evidence for the new aircraft. Donor evidence kind: borrowed. Donor provenance: OpenFlightSim UltraStick25e"
+      }
+    }
+  },
+  "propulsion": {
+    "kind": "electric_prop",
+    "id": "propulsion_main",
+    "motor": {
+      "kv_rpm_per_volt": {
+        "value": 780.0,
+        "unit": "rpm/V",
+        "kind": "estimated",
+        "source": "SG-03 Minuet estimate, research/glider-soaring/build_minuet.py and calibration/README.md"
+      },
+      "resistance_ohm": {
+        "value": 0.07,
+        "unit": "ohm",
+        "kind": "estimated",
+        "source": "SG-03 Minuet estimate, research/glider-soaring/build_minuet.py and calibration/README.md"
+      },
+      "resistance_scope": "motor_winding_equivalent",
+      "no_load_current_a": {
+        "value": 1.4,
+        "unit": "A",
+        "kind": "estimated",
+        "source": "SG-03 Minuet estimate, research/glider-soaring/build_minuet.py and calibration/README.md"
+      },
+      "no_load_context": {
+        "voltage_v": {
+          "value": 11.1,
+          "unit": "V",
+          "kind": "estimated",
+          "source": "SG-03 Minuet estimate, research/glider-soaring/build_minuet.py and calibration/README.md"
+        },
+        "rpm": {
+          "value": 8581.56,
+          "unit": "rpm",
+          "kind": "derived",
+          "source": "SG-03 Minuet estimate, research/glider-soaring/build_minuet.py and calibration/README.md"
+        },
+        "temperature_c": {
+          "value": 25,
+          "unit": "°C",
+          "kind": "estimated",
+          "source": "SG-03 Minuet estimate, research/glider-soaring/build_minuet.py and calibration/README.md"
+        }
+      }
+    },
+    "battery": {
+      "kind": "ocv_resistance",
+      "capacity_ah": {
+        "value": 3.3,
+        "unit": "Ah",
+        "kind": "estimated",
+        "source": "SG-03 Minuet estimate, research/glider-soaring/build_minuet.py and calibration/README.md"
+      },
+      "resistance_ohm": {
+        "value": 0.024,
+        "unit": "ohm",
+        "kind": "estimated",
+        "source": "SG-03 Minuet estimate, research/glider-soaring/build_minuet.py and calibration/README.md"
+      },
+      "auxiliary_current_a": {
+        "value": 0.32,
+        "unit": "A",
+        "kind": "estimated",
+        "source": "SG-03 Minuet estimate, research/glider-soaring/build_minuet.py and calibration/README.md"
+      },
+      "initial_soc": {
+        "value": 0.95,
+        "unit": "1",
+        "kind": "estimated",
+        "source": "SG-03 Minuet estimate, research/glider-soaring/build_minuet.py and calibration/README.md"
+      },
+      "ocv_points": [
+        {
+          "soc": {
+            "value": 0,
+            "unit": "1",
+            "kind": "estimated",
+            "source": "SG-03 Minuet estimate, research/glider-soaring/build_minuet.py and calibration/README.md"
+          },
+          "voltage": {
+            "value": 9.6,
+            "unit": "V",
+            "kind": "estimated",
+            "source": "SG-03 Minuet estimate, research/glider-soaring/build_minuet.py and calibration/README.md"
+          }
+        },
+        {
+          "soc": {
+            "value": 0.1,
+            "unit": "1",
+            "kind": "estimated",
+            "source": "SG-03 Minuet estimate, research/glider-soaring/build_minuet.py and calibration/README.md"
+          },
+          "voltage": {
+            "value": 10.65,
+            "unit": "V",
+            "kind": "estimated",
+            "source": "SG-03 Minuet estimate, research/glider-soaring/build_minuet.py and calibration/README.md"
+          }
+        },
+        {
+          "soc": {
+            "value": 0.5,
+            "unit": "1",
+            "kind": "estimated",
+            "source": "SG-03 Minuet estimate, research/glider-soaring/build_minuet.py and calibration/README.md"
+          },
+          "voltage": {
+            "value": 11.4,
+            "unit": "V",
+            "kind": "estimated",
+            "source": "SG-03 Minuet estimate, research/glider-soaring/build_minuet.py and calibration/README.md"
+          }
+        },
+        {
+          "soc": {
+            "value": 0.9,
+            "unit": "1",
+            "kind": "estimated",
+            "source": "SG-03 Minuet estimate, research/glider-soaring/build_minuet.py and calibration/README.md"
+          },
+          "voltage": {
+            "value": 12.18,
+            "unit": "V",
+            "kind": "estimated",
+            "source": "SG-03 Minuet estimate, research/glider-soaring/build_minuet.py and calibration/README.md"
+          }
+        },
+        {
+          "soc": {
+            "value": 1,
+            "unit": "1",
+            "kind": "estimated",
+            "source": "SG-03 Minuet estimate, research/glider-soaring/build_minuet.py and calibration/README.md"
+          },
+          "voltage": {
+            "value": 12.6,
+            "unit": "V",
+            "kind": "estimated",
+            "source": "SG-03 Minuet estimate, research/glider-soaring/build_minuet.py and calibration/README.md"
+          }
+        }
+      ]
+    },
+    "propeller": {
+      "diameter": {
+        "value": 0.394,
+        "unit": "m",
+        "kind": "derived",
+        "source": "assets/aircraft/minuet-e/dimensions.json integrated by research/glider-soaring/build_minuet.py"
+      },
+      "ct_table": {
+        "value": [
+          [
+            0,
+            0.0981
+          ],
+          [
+            0.103,
+            0.0936
+          ],
+          [
+            0.2,
+            0.0842
+          ],
+          [
+            0.3,
+            0.0712
+          ],
+          [
+            0.36,
+            0.0626
+          ],
+          [
+            0.415,
+            0.0536
+          ],
+          [
+            0.49,
+            0.0406
+          ],
+          [
+            0.55,
+            0.03
+          ],
+          [
+            0.607,
+            0.0192
+          ],
+          [
+            0.647,
+            0.012
+          ],
+          [
+            0.683,
+            0.0026
+          ],
+          [
+            0.715,
+            -0.005
+          ]
+        ],
+        "unit": "1",
+        "kind": "estimated",
+        "source": "Estimated CAM 15x8 proxy from UIUC volume 3 runs 0975, 0980, 0981. Different diameter and yoke. SG-03 Minuet estimate, research/glider-soaring/build_minuet.py and calibration/README.md"
+      },
+      "cp_table": {
+        "value": [
+          [
+            0,
+            0.032
+          ],
+          [
+            0.103,
+            0.0328
+          ],
+          [
+            0.2,
+            0.0335
+          ],
+          [
+            0.3,
+            0.0327
+          ],
+          [
+            0.36,
+            0.0313
+          ],
+          [
+            0.415,
+            0.0291
+          ],
+          [
+            0.49,
+            0.0251
+          ],
+          [
+            0.55,
+            0.0211
+          ],
+          [
+            0.607,
+            0.0166
+          ],
+          [
+            0.647,
+            0.0129
+          ],
+          [
+            0.683,
+            0.00784
+          ],
+          [
+            0.715,
+            0.005
+          ]
+        ],
+        "unit": "1",
+        "kind": "estimated",
+        "source": "Estimated CAM 15x8 proxy from UIUC volume 3 runs 0975, 0980, 0981. Different diameter and yoke. SG-03 Minuet estimate, research/glider-soaring/build_minuet.py and calibration/README.md"
+      },
+      "rotating_inertia": {
+        "value": 0.00047,
+        "unit": "kg·m2",
+        "kind": "estimated",
+        "source": "SG-03 Minuet estimate, research/glider-soaring/build_minuet.py and calibration/README.md"
+      },
+      "thrust_line_offset": {
+        "value": [
+          -0.60146,
+          0,
+          -0.09264363636363636
+        ],
+        "unit": "m",
+        "kind": "derived",
+        "source": "SG-03 Minuet estimate, research/glider-soaring/build_minuet.py and calibration/README.md"
+      }
+    },
+    "esc": {
+      "kind": "ideal_motoring",
+      "command_mapping": "identity"
+    }
+  },
+  "convention_id": "openrc-le-frd-v1",
+  "capabilities": {
+    "controls": "conventional",
+    "gear": "locked_up",
+    "energy": "ocv_resistance",
+    "propulsion_layout": "single_tractor",
+    "damage": "terminal_hull",
+    "flaps": "not_simulated"
+  },
+  "start": {
+    "level_speed": {
+      "value": 12.0,
+      "unit": "m/s",
+      "kind": "estimated",
+      "source": "SG-03 Minuet estimate, research/glider-soaring/build_minuet.py and calibration/README.md"
+    }
+  },
+  "physical_identity_version": 1,
+  "crash_hull_ids": [
+    "probe_0",
+    "probe_1",
+    "probe_2",
+    "probe_3",
+    "probe_4",
+    "probe_5",
+    "probe_6",
+    "probe_7",
+    "probe_8",
+    "probe_9"
+  ],
+  "crash_hull_components": [
+    "nose",
+    "canopy",
+    "belly",
+    "belly",
+    "left_wing_tip",
+    "right_wing_tip",
+    "left_stab_tip",
+    "right_stab_tip",
+    "fin_top",
+    "tail_end"
+  ]
+}

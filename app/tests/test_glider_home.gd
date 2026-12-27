@@ -59,6 +59,7 @@ func _run() -> void:
 			root.focus_exited.emit()
 			check(scene.held and scene.countdown.is_stopped(), "focus cancels release")
 			await ui.tap(KEY_3)
+			check(scene.flight.start.V == 8.5 and not scene.flight.engine_running, "thermal entry trim")
 			await ui.tap(KEY_L)
 			await ui.tap(KEY_SPACE)
 			await physics_frame

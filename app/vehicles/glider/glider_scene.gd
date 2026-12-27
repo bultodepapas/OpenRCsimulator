@@ -109,6 +109,11 @@ func _install(next: Lesson) -> bool:
 	candidate.setup(Visual.DATA_PATH, vehicle_id)
 	if next == Lesson.LIFT and candidate.is_flyable():
 		candidate.set_start_altitude(Thermal.HEIGHT_M)
+		var trim := candidate.trim_at(Thermal.TRAINER_ENTRY_MPS, "glide")
+		if not trim.ok:
+			notice = trim.message
+			candidate.free()
+			return false
 		candidate.reset()
 	if not candidate.is_flyable() or not candidate.start_error.is_empty():
 		notice = candidate.pause_reason + " " + candidate.start_error

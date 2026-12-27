@@ -19,7 +19,7 @@ While paused, press **1**, **2** or **3** to select a lesson. Switching closes a
 | --- | --- | --- |
 | **1** | Calm glide | Press **Space** to start a trimmed descent. Keep the wings level for a belly landing. |
 | **2** | Hand launch | Center the controls. **Space** starts a three-second countdown. Press it again to cancel. The throw starts an automatic recording. In this simulation a short **Down** tap near 0.45 m can soften touchdown. A hands-off throw can result in a contact incident. |
-| **3** | Wide first lift | Start at 80 m, heading east toward a drifting thermal. Try rolling into a 35° turn after about 1.4 s. Use the climb reading and core bearing to circle in lift. Return toward **Home**, the ground point below the start. The cell fades over the remaining 300 seconds. |
+| **3** | Wide first lift | Start at 80 m and 8.5 m/s, heading east toward a drifting thermal. Try rolling into a 35° turn after about 1.4 s. Use the climb reading and core bearing to circle in lift. Return toward **Home**, the ground point below the start. The cell fades over the remaining 300 seconds. |
 
 Append `-- --hand` or `-- --thermal` to open that lesson directly. After release **Space** pauses and resumes. Use **Left/Right** to roll, **Down** to pull up, **Up** to push over and **A/D** for rudder. **C** switches between inspection and pilot views. **R** resets the selected lesson and returns a hand launch to the held state. **L** starts or stops an [ORFL recording](../../FLIGHT-LOGGING.md) and **Esc** returns to Home or exits the command-line session. Losing focus pauses flight and cancels a throw countdown. Belly contact describes the current supporting points. A banked touchdown can trigger a contact incident. Wait for the [flight detector](../../../app/statistics/detector.gd) to confirm a controlled full stop. The summary shows airborne time and peak airspeed when available. Reset clears the summary. The scene never saves player statistics.
 
@@ -30,6 +30,22 @@ Home requests an installed C++ stage. The command-line wrapper defaults to GDScr
 For a headless scene check use the [checked runner](../../tools/shared.md#one-godot-script) with the absolute script path and `-- --smoke`. Use `-- --smoke-landing` for a banked approach, reset, supported stop and debrief. Use `-- --smoke-lessons` for cancellation, release, switching and reset. Run [test_hand_landing.gd](../../../research/glider-soaring/test_hand_landing.gd) and [test_thermal.gd](../../../research/glider-soaring/test_thermal.gd) separately through the same runner without extra arguments. For the longer turn comparison, append `-- --turn` to the thermal test. Run `python3 research/glider-soaring/build_trainer.py --check` after changes to the geometry or generator.
 
 After [installing the native kernel](../../../research/native-kernel/README.md), run [test_glider_installed.gd](../../../research/native-kernel/test_glider_installed.gd) through the checked runner. It refuses fallback and compares 1,200 ticks with reference flights. [test_glider_home.gd](../../../app/tests/test_glider_home.gd) also covers the fallback-capable Home path. The [calibration workflow](../../../research/glider-soaring/calibration/README.md) accepts measured observations when available. The [two-body tow experiment](../../../research/glider-soaring/tow/README.md) runs separately from these lessons.
+
+## Fly the experimental Minuet 42
+
+Use the [Minuet GLB](../../../assets/aircraft/minuet-e/README.md) with its original pivot names. This [research launcher](../../../research/glider-soaring/minuet_play.gd) loads it by absolute path. The Minuet has no Hangar entry. Use the same field, views, pause, log, reset and flight controls as the trainer. Choose the exercise at launch. Keys **1** through **3** are disabled.
+
+```sh
+OPENRC_TELEMETRY_DISABLE=1 "$(app/get-godot.sh)" --path app \
+  --script "$PWD/research/glider-soaring/minuet_play.gd" -- \
+  --model="/absolute/path/to/Minuet-42.glb"
+```
+
+- The default start is level at 80 m and 12 m/s. Use **W/S** to increase or decrease throttle. Ease the nose down as power falls and watch the shaft coast to rest. The HUD shows duty, rpm, loaded voltage, pack current, terminal power and charge.
+- Append `--thermal` to start at 10 m/s with the motor disabled and blades folded. Start rolling toward a 35° bank immediately. Pull progressively to hold speed in the turn. Reset or relaunch in still air for powered flight.
+- Append `--native` to request the installed C++ stage and check the displayed backend. The checked headless `--smoke` run requires native selection when requested.
+
+This airborne experiment ends at impact. Propeller parking and folding are visual states. The [calibration record](../../../research/glider-soaring/calibration/2026-12-27-soaring.md) describes assumptions, performance and limitations.
 
 ## Initial work packages
 

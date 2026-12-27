@@ -2,7 +2,7 @@
 
 A 4.2 m experimental RC sailplane with a folding electric sustainer. The high gull break, round rudder and sprung skid come from vintage sailplane practice. The vented nose, lift-off motor cover, radio shelf and under-seat battery are specific to this model. The cream, petrol, poppy and saffron paint is original OpenRC artwork.
 
-This directory builds an editable presentation model. It has no registered OpenRC aircraft, simulation parameters or flight controls. The dimensions are design estimates. They are unsuitable for fabrication or selecting a power system.
+This directory builds an editable presentation model. The [airborne research launcher](../../../docs/plans/glider-soaring/README.md#fly-the-experimental-minuet-42) uses the exported GLB and a separate [estimated flight model](../../../app/data/aircraft/glider/minuet_e.json). The dimensions are design estimates. They are unsuitable for fabrication or selecting a power system.
 
 ## Inspect the mechanism
 

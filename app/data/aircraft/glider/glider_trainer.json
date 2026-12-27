@@ -373,31 +373,31 @@
     }
   },
   "aero": {
-    "source": "OpenRC SG-02A engineering estimate, research/glider-soaring/build_trainer.py. Remaining coefficients borrowed from the AS template for software tests only.",
+    "source": "SG-03 glider_trainer / research/glider-soaring/soaring_aero.py and calibration/README.md. Design estimates pending measurements. Remaining template terms retain donor labels.",
     "envelope": {
       "CL_max": {
-        "value": 1.1,
+        "value": 1.16,
         "unit": "1",
-        "kind": "borrowed",
-        "source": "Borrowed synthetic-template example only; not evidence for the new aircraft. Donor evidence kind: estimated. Donor provenance: Whole-airplane maximum lift: mid value of the CLmax 1.0-1.2 assumed in the ROADMAP predicted-handling table (semi-symmetric Jensen section, Re about 3e5); gives a 1-g stall near 9.0 m/s"
+        "kind": "estimated",
+        "source": "SG-03 glider_trainer / research/glider-soaring/soaring_aero.py and calibration/README.md"
       },
       "CL_min": {
-        "value": -0.8,
+        "value": -0.79,
         "unit": "1",
-        "kind": "borrowed",
-        "source": "Borrowed synthetic-template example only; not evidence for the new aircraft. Donor evidence kind: estimated. Donor provenance: Negative stall of a semi-symmetric section is weaker than the positive one; assumed about 0.7 x CL_max"
+        "kind": "estimated",
+        "source": "SG-03 glider_trainer / research/glider-soaring/soaring_aero.py and calibration/README.md"
       },
       "stall_blend_width": {
-        "value": 6.0,
+        "value": 5.0,
         "unit": "deg",
-        "kind": "borrowed",
-        "source": "Borrowed synthetic-template example only; not evidence for the new aircraft. Donor evidence kind: estimated. Donor provenance: Width of the smooth transition from attached flow to flat-plate flow (PicaSim uses a cosine ramp of about 10 deg, YASim a stall-width parameter); the start is solved so the lift peak equals CL_max"
+        "kind": "estimated",
+        "source": "SG-03 glider_trainer / research/glider-soaring/soaring_aero.py and calibration/README.md"
       },
       "CD90": {
-        "value": 1.2,
+        "value": 1.2805263157894737,
         "unit": "1",
-        "kind": "borrowed",
-        "source": "Borrowed synthetic-template example only; not evidence for the new aircraft. Donor evidence kind: borrowed. Donor provenance: Flat-plate drag of the finite wing at 90 deg: Viterna CDmax = 1.11 + 0.018 AR with AR = b^2/S = 5.0 (NASA CR-1983, RESEARCH.md plan review #3)"
+        "kind": "derived",
+        "source": "SG-03 glider_trainer / research/glider-soaring/soaring_aero.py and calibration/README.md"
       },
       "sideslip_blend": {
         "value": [
@@ -420,28 +420,28 @@
     },
     "coefficients": {
       "CL0": {
-        "value": 0.1068,
+        "value": 0.185,
         "unit": "1",
-        "kind": "borrowed",
-        "source": "Borrowed synthetic-template example only; not evidence for the new aircraft. Donor evidence kind: borrowed. Donor provenance: OpenFlightSim UltraStick25e"
+        "kind": "estimated",
+        "source": "SG-03 glider_trainer / research/glider-soaring/soaring_aero.py and calibration/README.md"
       },
       "CLa": {
-        "value": 4.58,
+        "value": 4.987965311285451,
         "unit": "1/rad",
-        "kind": "borrowed",
-        "source": "Borrowed synthetic-template example only; not evidence for the new aircraft. Donor evidence kind: borrowed. Donor provenance: OpenFlightSim UltraStick25e"
+        "kind": "derived",
+        "source": "SG-03 glider_trainer / research/glider-soaring/soaring_aero.py and calibration/README.md"
       },
       "CLq": {
-        "value": 2.951,
+        "value": 5.24550246229609,
         "unit": "1/rad",
-        "kind": "borrowed",
-        "source": "Borrowed synthetic-template example only; not evidence for the new aircraft. Donor evidence kind: derived. Donor provenance: research/aero/d11g/derive_rate_derivatives.gd (D11g): the Stik's verified local model at the 15 m/s level trim, about the CG, downwash settled; closed form 2*a_f*(S_t/S)*(l_t/c) = 3.13; the borrowed UltraStick 25e value was 6.1639"
+        "kind": "derived",
+        "source": "SG-03 glider_trainer / research/glider-soaring/soaring_aero.py and calibration/README.md"
       },
       "CLde": {
-        "value": 0.0983,
+        "value": 0.37156491228070165,
         "unit": "1/rad",
-        "kind": "borrowed",
-        "source": "Borrowed synthetic-template example only; not evidence for the new aircraft. Donor evidence kind: borrowed. Donor provenance: OpenFlightSim UltraStick25e"
+        "kind": "derived",
+        "source": "SG-03 glider_trainer / research/glider-soaring/soaring_aero.py and calibration/README.md"
       },
       "CLda_each": {
         "value": 0.23755,
@@ -450,22 +450,22 @@
         "source": "Borrowed synthetic-template example only; not evidence for the new aircraft. Donor evidence kind: borrowed. Donor provenance: OpenFlightSim UltraStick25e"
       },
       "CD0": {
-        "value": 0.024,
+        "value": 0.0235,
         "unit": "1",
         "kind": "estimated",
-        "source": "OpenRC SG-02A engineering estimate, research/glider-soaring/build_trainer.py"
+        "source": "SG-03 glider_trainer / research/glider-soaring/soaring_aero.py and calibration/README.md"
       },
       "CL_minD": {
-        "value": 0.23,
+        "value": 0.15,
         "unit": "1",
-        "kind": "borrowed",
-        "source": "Borrowed synthetic-template example only; not evidence for the new aircraft. Donor evidence kind: borrowed. Donor provenance: OpenFlightSim UltraStick25e"
+        "kind": "estimated",
+        "source": "SG-03 glider_trainer / research/glider-soaring/soaring_aero.py and calibration/README.md"
       },
       "k_induced": {
-        "value": 0.04199922109369461,
+        "value": 0.041480712191303316,
         "unit": "1",
         "kind": "derived",
-        "source": "SG-02A geometric or force derivation from assets/aircraft/glider-trainer/geometry.json and build_trainer.py"
+        "source": "SG-03 glider_trainer / research/glider-soaring/soaring_aero.py and calibration/README.md"
       },
       "CDda_each": {
         "value": 0.0151,
@@ -489,7 +489,7 @@
         "value": -0.3039473684210527,
         "unit": "1/rad",
         "kind": "derived",
-        "source": "SG-02A geometric or force derivation from assets/aircraft/glider-trainer/geometry.json and build_trainer.py"
+        "source": "SG-03 glider_trainer / research/glider-soaring/soaring_aero.py and calibration/README.md"
       },
       "CYp": {
         "value": -0.0375,
@@ -498,76 +498,76 @@
         "source": "Borrowed synthetic-template example only; not evidence for the new aircraft. Donor evidence kind: borrowed. Donor provenance: OpenFlightSim UltraStick25e"
       },
       "CYr": {
-        "value": 0.15,
+        "value": 0.1418881578947369,
         "unit": "1/rad",
-        "kind": "borrowed",
-        "source": "Borrowed synthetic-template example only; not evidence for the new aircraft. Donor evidence kind: borrowed. Donor provenance: OpenFlightSim UltraStick25e"
+        "kind": "derived",
+        "source": "SG-03 glider_trainer / research/glider-soaring/soaring_aero.py and calibration/README.md"
       },
       "CYdr": {
         "value": 0.109421052631579,
         "unit": "1/rad",
         "kind": "derived",
-        "source": "SG-02A geometric or force derivation from assets/aircraft/glider-trainer/geometry.json and build_trainer.py"
+        "source": "SG-03 glider_trainer / research/glider-soaring/soaring_aero.py and calibration/README.md"
       },
       "Clb": {
         "value": -0.06771052631578947,
         "unit": "1/rad",
         "kind": "derived",
-        "source": "SG-02A geometric or force derivation from assets/aircraft/glider-trainer/geometry.json and build_trainer.py"
+        "source": "SG-03 glider_trainer / research/glider-soaring/soaring_aero.py and calibration/README.md"
       },
       "Clp": {
-        "value": -0.4496,
+        "value": -0.55,
         "unit": "1/rad",
-        "kind": "borrowed",
-        "source": "Borrowed synthetic-template example only; not evidence for the new aircraft. Donor evidence kind: borrowed. Donor provenance: OpenFlightSim UltraStick25e"
+        "kind": "estimated",
+        "source": "SG-03 glider_trainer / research/glider-soaring/soaring_aero.py and calibration/README.md"
       },
       "Clr": {
-        "value": 0.1086,
+        "value": 0.14,
         "unit": "1/rad",
-        "kind": "borrowed",
-        "source": "Borrowed synthetic-template example only; not evidence for the new aircraft. Donor evidence kind: borrowed. Donor provenance: OpenFlightSim UltraStick25e"
+        "kind": "estimated",
+        "source": "SG-03 glider_trainer / research/glider-soaring/soaring_aero.py and calibration/README.md"
       },
       "Clda_right": {
-        "value": -0.0823,
+        "value": -0.097,
         "unit": "1/rad",
-        "kind": "borrowed",
-        "source": "Borrowed synthetic-template example only; not evidence for the new aircraft. Donor evidence kind: borrowed. Donor provenance: OpenFlightSim UltraStick25e"
+        "kind": "estimated",
+        "source": "SG-03 glider_trainer / research/glider-soaring/soaring_aero.py and calibration/README.md"
       },
       "Clda_left": {
-        "value": 0.0823,
+        "value": 0.097,
         "unit": "1/rad",
-        "kind": "borrowed",
-        "source": "Borrowed synthetic-template example only; not evidence for the new aircraft. Donor evidence kind: borrowed. Donor provenance: OpenFlightSim UltraStick25e"
+        "kind": "estimated",
+        "source": "SG-03 glider_trainer / research/glider-soaring/soaring_aero.py and calibration/README.md"
       },
       "Cldr": {
         "value": 0.006990789473684213,
         "unit": "1/rad",
         "kind": "derived",
-        "source": "SG-02A geometric or force derivation from assets/aircraft/glider-trainer/geometry.json and build_trainer.py"
+        "source": "SG-03 glider_trainer / research/glider-soaring/soaring_aero.py and calibration/README.md"
       },
       "Cm0": {
-        "value": -0.0278,
+        "value": 0.0898862451792921,
         "unit": "1",
-        "kind": "borrowed",
-        "source": "Borrowed synthetic-template example only; not evidence for the new aircraft. Donor evidence kind: borrowed. Donor provenance: OpenFlightSim UltraStick25e"
+        "kind": "derived",
+        "source": "SG-03 glider_trainer / research/glider-soaring/soaring_aero.py and calibration/README.md"
       },
       "Cma": {
-        "value": -0.723,
+        "value": -1.8393223160898495,
         "unit": "1/rad",
-        "kind": "borrowed",
-        "source": "Borrowed synthetic-template example only; not evidence for the new aircraft. Donor evidence kind: borrowed. Donor provenance: OpenFlightSim UltraStick25e"
+        "kind": "derived",
+        "source": "SG-03 glider_trainer / research/glider-soaring/soaring_aero.py and calibration/README.md"
       },
       "Cmq": {
-        "value": -7.476,
+        "value": -17.772590579490046,
         "unit": "1/rad",
-        "kind": "borrowed",
-        "source": "Borrowed synthetic-template example only; not evidence for the new aircraft. Donor evidence kind: derived. Donor provenance: research/aero/d11g/derive_rate_derivatives.gd (D11g): the Stik's verified local model at the 15 m/s level trim, about the CG, downwash settled; the downwash lag adds Cmadot -3.59 as a state (E0a2b), so Cmq+Cmadot = -11.07; closed-form tail -7.40; the borrowed UltraStick 25e value -13.5664 lumped both"
+        "kind": "derived",
+        "source": "SG-03 glider_trainer / research/glider-soaring/soaring_aero.py and calibration/README.md"
       },
       "Cmde": {
-        "value": -0.8488,
+        "value": -1.2589205909510617,
         "unit": "1/rad",
-        "kind": "borrowed",
-        "source": "Borrowed synthetic-template example only; not evidence for the new aircraft. Donor evidence kind: borrowed. Donor provenance: OpenFlightSim UltraStick25e"
+        "kind": "derived",
+        "source": "SG-03 glider_trainer / research/glider-soaring/soaring_aero.py and calibration/README.md"
       },
       "Cmda_each": {
         "value": 0.02335,
@@ -579,45 +579,45 @@
         "value": 0.046944078947368455,
         "unit": "1/rad",
         "kind": "derived",
-        "source": "SG-02A geometric or force derivation from assets/aircraft/glider-trainer/geometry.json and build_trainer.py"
+        "source": "SG-03 glider_trainer / research/glider-soaring/soaring_aero.py and calibration/README.md"
       },
       "Cnp": {
-        "value": 0.118,
+        "value": -0.025,
         "unit": "1/rad",
-        "kind": "borrowed",
-        "source": "Borrowed synthetic-template example only; not evidence for the new aircraft. Donor evidence kind: borrowed. Donor provenance: OpenFlightSim UltraStick25e"
+        "kind": "estimated",
+        "source": "SG-03 glider_trainer / research/glider-soaring/soaring_aero.py and calibration/README.md"
       },
       "Cnr": {
-        "value": -0.1319,
+        "value": -0.08559692297149127,
         "unit": "1/rad",
-        "kind": "borrowed",
-        "source": "Borrowed synthetic-template example only; not evidence for the new aircraft. Donor evidence kind: derived. Donor provenance: research/aero/d11g/derive_rate_derivatives.gd (D11g): the Stik's verified local model at the 15 m/s level trim, about the CG, downwash settled; fin -2*(l_v/b)*Cnb_fin plus wing profile -CD0/3 = -0.1324 (D11f); the borrowed UltraStick 25e value -0.1833 contradicts the fin-derived Cnb"
+        "kind": "estimated",
+        "source": "SG-03 glider_trainer / research/glider-soaring/soaring_aero.py and calibration/README.md"
       },
       "Cnda_right": {
-        "value": 0.0287,
+        "value": 0.012,
         "unit": "1/rad",
-        "kind": "borrowed",
-        "source": "Borrowed synthetic-template example only; not evidence for the new aircraft. Donor evidence kind: borrowed. Donor provenance: OpenFlightSim UltraStick25e"
+        "kind": "estimated",
+        "source": "SG-03 glider_trainer / research/glider-soaring/soaring_aero.py and calibration/README.md"
       },
       "Cnda_left": {
-        "value": -0.0287,
+        "value": -0.012,
         "unit": "1/rad",
-        "kind": "borrowed",
-        "source": "Borrowed synthetic-template example only; not evidence for the new aircraft. Donor evidence kind: borrowed. Donor provenance: OpenFlightSim UltraStick25e"
+        "kind": "estimated",
+        "source": "SG-03 glider_trainer / research/glider-soaring/soaring_aero.py and calibration/README.md"
       },
       "Cndr": {
         "value": -0.03901924342105266,
         "unit": "1/rad",
         "kind": "derived",
-        "source": "SG-02A geometric or force derivation from assets/aircraft/glider-trainer/geometry.json and build_trainer.py"
+        "source": "SG-03 glider_trainer / research/glider-soaring/soaring_aero.py and calibration/README.md"
       }
     },
     "surfaces": {
       "wing_aileron_effectiveness": {
-        "value": 0.144,
+        "value": 0.14,
         "unit": "1",
-        "kind": "borrowed",
-        "source": "Borrowed synthetic-template example only; not evidence for the new aircraft. Donor evidence kind: derived. Donor provenance: docs/research/flight-repair-implementation.md: provisional surface model; estimated, not measured flight data; |Clda_right|/(0.125*CLa), rounded"
+        "kind": "estimated",
+        "source": "SG-03 glider_trainer / research/glider-soaring/soaring_aero.py and calibration/README.md"
       },
       "attached_limit": {
         "value": 5,
@@ -673,28 +673,28 @@
           "source": "SG-02A geometric or force derivation from assets/aircraft/glider-trainer/geometry.json and build_trainer.py"
         },
         "lift_slope": {
-          "value": 1.75,
+          "value": 2.138949740047755,
           "unit": "1/rad",
-          "kind": "borrowed",
-          "source": "Borrowed synthetic-template example only; not evidence for the new aircraft. Donor evidence kind: estimated. Donor provenance: docs/research/flight-repair-implementation.md: provisional surface model; estimated, not measured flight data; effective finite-span surface slope"
+          "kind": "derived",
+          "source": "SG-03 glider_trainer / research/glider-soaring/soaring_aero.py and calibration/README.md"
         },
         "control_effectiveness": {
-          "value": 1.174,
+          "value": 0.6844480599938333,
           "unit": "1",
-          "kind": "borrowed",
-          "source": "Borrowed synthetic-template example only; not evidence for the new aircraft. Donor evidence kind: estimated. Donor provenance: docs/research/flight-repair-implementation.md: provisional surface model; estimated, not measured flight data ; effective whole-tail calibration Cmde/Cma including omitted downwash"
+          "kind": "derived",
+          "source": "SG-03 glider_trainer / research/glider-soaring/soaring_aero.py and calibration/README.md"
         },
         "incidence": {
-          "value": 0,
+          "value": -0.048869219055841226,
           "unit": "rad",
-          "kind": "estimated",
-          "source": "OpenRC SG-02A engineering estimate, research/glider-soaring/build_trainer.py"
+          "kind": "derived",
+          "source": "SG-03 glider_trainer / research/glider-soaring/soaring_aero.py and calibration/README.md"
         },
         "downwash_gradient": {
-          "value": 0.457,
+          "value": 0.2987050032630311,
           "unit": "1",
-          "kind": "borrowed",
-          "source": "Borrowed synthetic-template example only; not evidence for the new aircraft. Donor evidence kind: derived. Donor provenance: E0a2: dε/dα at the horizontal tail point from a flat-wing vortex lattice of the AR 5 rectangular wing (docs/research/roadmap-investigations/02-aerodynamics-rc-scale.md T2: VLM 0.457; elliptic estimate 2·CLα/(πA) = 0.50). With it the tail's free slope is lift_slope/(1 − dε/dα) = 3.22/rad, which a Helmbold tail of AR 3.27 with η 0.9 also gives (3.17); downwash follows the wing's lift, pitch rate and elevator do not. Not measured"
+          "kind": "derived",
+          "source": "SG-03 glider_trainer / research/glider-soaring/soaring_aero.py and calibration/README.md"
         }
       },
       "vertical": {
@@ -717,14 +717,14 @@
         "lift_slope": {
           "value": 2.4,
           "unit": "1/rad",
-          "kind": "borrowed",
-          "source": "Borrowed synthetic-template example only; not evidence for the new aircraft. Donor evidence kind: estimated. Donor provenance: docs/research/flight-repair-implementation.md: provisional surface model; estimated, not measured flight data; effective finite-span surface slope"
+          "kind": "estimated",
+          "source": "SG-03 glider_trainer / research/glider-soaring/soaring_aero.py and calibration/README.md"
         },
         "control_effectiveness": {
           "value": 0.55,
           "unit": "1",
-          "kind": "borrowed",
-          "source": "Borrowed synthetic-template example only; not evidence for the new aircraft. Donor evidence kind: estimated. Donor provenance: docs/research/flight-repair-implementation.md: provisional surface model; estimated, not measured flight data; finite-span rudder effectiveness, provisional handling calibration"
+          "kind": "estimated",
+          "source": "SG-03 glider_trainer / research/glider-soaring/soaring_aero.py and calibration/README.md"
         },
         "incidence": {
           "value": 0.0,

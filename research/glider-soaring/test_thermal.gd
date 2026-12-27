@@ -7,9 +7,11 @@ const Adapter := preload("res://statistics/fixed_wing_adapter.gd")
 const Field := preload("res://physics/wind_thermal_field.gd")
 const M := preload("res://physics/math3d.gd")
 const RB := preload("res://physics/rigid_body.gd")
+const Minuet := preload("minuet_setup.gd")
 const TRAINER := "res://data/aircraft/glider/glider_trainer.json"
 
 var failures := 0
+var large := false
 
 func check(ok: bool, label: String) -> void:
 	if not ok:
@@ -30,8 +32,9 @@ func _run() -> void:
 	removed.spatial_wind.thermal_field.cells = []
 	check(removed == empty, "only the cell differs")
 	_instrument()
-	_pass(recipe, empty)
-	if "--turn" in OS.get_cmdline_user_args():
+	large = "--minuet" in OS.get_cmdline_user_args()
+	if not large: _pass(recipe, empty)
+	if large or "--turn" in OS.get_cmdline_user_args():
 		_turn(recipe, true)
 		_turn(empty, false)
 	print("Wide first lift failures ", failures)
@@ -79,11 +82,26 @@ func _instrument() -> void:
 func _flight(recipe: Dictionary) -> Node:
 	var flight := Flight.new()
 	flight.input_enabled = false
-	flight.soft_hull_contacts = true
-	flight.setup(TRAINER, "glider_trainer")
-	check(flight.setup_weather(recipe), "weather admission " + flight.weather_error)
-	flight.set_start_altitude(Thermal.HEIGHT_M)
-	flight.reset()
+	flight.soft_hull_contacts = not large
+	if "--native" in OS.get_cmdline_user_args():
+		check(flight.setup_stage_backend("native"), "select native")
+	if large:
+		var error := Minuet.prepare(flight, recipe)
+		check(error.is_empty(), error)
+		check(flight.start.V == Minuet.ENTRY_MPS, "Minuet thermal reset speed")
+	else:
+		flight.setup(TRAINER, "glider_trainer")
+		check(flight.setup_weather(recipe), "weather admission " + flight.weather_error)
+		flight.set_start_altitude(Thermal.HEIGHT_M)
+		if "--cruise" not in OS.get_cmdline_user_args():
+			var trim := flight.trim_at(Thermal.TRAINER_ENTRY_MPS, "glide")
+			check(trim.ok, "thermal speed " + trim.message)
+		flight.reset()
+		check(flight.start.V == (10.0 if "--cruise" in OS.get_cmdline_user_args() else Thermal.TRAINER_ENTRY_MPS), "thermal reset speed")
+	check(not flight.engine_running and flight.sim.inputs[3] == 0.0, "power-off entry")
+	print("Entry ", flight.start.V, " ", flight.stage_backend_identity().backend)
+	if "--native" in OS.get_cmdline_user_args():
+		check(flight.stage_backend_identity().backend == "native", "native required")
 	check(flight.is_flyable(), "session " + flight.start_error)
 	return flight
 
@@ -147,16 +165,21 @@ func _turn(recipe: Dictionary, with_cell: bool) -> void:
 	var turn := 0.0
 	var max_distance := 0.0
 	var peak_input := 0.0
-	for tick in 3600:
+	# The longer wing needs more time to roll in. Begin immediately and pull
+	# more elevator in bank to stay near the Minuet's best glide speed.
+	var entry_delay := 0.0 if large else 1.4
+	var speed_gain := 0.15 if large else 0.07
+	var bank_gain := 0.38 if large else 0.12
+	for tick in 5400 if large else 3600:
 		var state: PackedFloat64Array = sim.state
 		var air: Dictionary = flight.air_data(state)
 		var bank := M.q_to_euler(state.slice(RB.ATT, RB.ATT + 4))[2]
-		var target := deg_to_rad(35.0) if sim.time() >= 1.4 else 0.0
+		var target := deg_to_rad(35.0) if sim.time() >= entry_delay else 0.0
 		# Bank and rate feedback follows test_banked_thermal_glide.gd. Add elevator
 		# in the turn to counter the increase in required lift.
 		flight.commands = {
 			roll = clampf(target - bank - 0.2 * state[10], -0.5, 0.5),
-			pitch = clampf(0.07 * (air.V - 10.0) - 0.12 * state[11] + 0.12 * bank, -0.5, 0.5),
+			pitch = clampf(speed_gain * (air.V - flight.start.V) - 0.12 * state[11] + bank_gain * bank, -0.5, 0.5),
 			yaw = clampf(5.0 * air.beta, -0.5, 0.5), throttle = 0.0,
 		}
 		sim.inputs = flight._inputs()
@@ -170,6 +193,9 @@ func _turn(recipe: Dictionary, with_cell: bool) -> void:
 		var east: float = state[1] - Thermal.EAST_M - Thermal.DRIFT_MPS * sim.time()
 		max_distance = maxf(max_distance, sqrt((state[0] - Thermal.NORTH_M) ** 2 + east ** 2))
 		if turn >= TAU: break
+	if large:
+		var battery: Dictionary = flight.electrical_state()
+		check(battery.ok and battery.rpm == 0.0 and battery.duty == 0.0 and is_equal_approx(battery.pack_current_a, 0.32), "receiver draw only")
 	var height: float = -sim.state[2]
 	print("Turn with cell ", with_cell, " tick ", sim.tick, " max offset ", max_distance,
 		" peak input ", peak_input, " height ", height, " speed ", flight.air_data(sim.state).V)

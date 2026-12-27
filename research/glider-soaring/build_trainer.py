@@ -2,8 +2,9 @@
 """SG-02A internal estimation fixture. Run with --check to detect stale data."""
 import argparse
 import json
-import math
 from pathlib import Path
+
+from soaring_aero import configure
 
 ROOT = Path(__file__).resolve().parents[2]
 GEOMETRY = ROOT / "assets/aircraft/glider-trainer/geometry.json"
@@ -46,7 +47,7 @@ def build():
     cg = geometry["cg"]
     arp = [cg[0], 0, 0]
     # Keep the standard template's explicit donor provenance for uncalibrated
-    # stability derivatives, stall envelope, tail polar and inertia comparator.
+    # secondary control drag, tail polar and inertia comparator.
     data = json.loads(TEMPLATE.read_text(encoding="utf-8"))
     del data["fuel_system"], data["landing_gear"]
     data.update(id="glider_trainer", description="SG-02A internal estimated unpowered engineering trainer",
@@ -68,7 +69,6 @@ def build():
                                  rudder=q(f["rudder_deg"], "deg"))
     controls["servo_full_throw_time"] = q(.14, "s")
     aero = data["aero"]
-    aero["source"] = SOURCE + ". Remaining coefficients borrowed from the AS template for software tests only."
     surfaces = aero["surfaces"]
     surfaces.update(body_cn_beta=q(-.024, "1/rad"), wing_body_cl_beta=q(-.055, "1/rad"),
                     body_cy_beta=q(-.105, "1/rad"), body_crossflow_area=q(.045, "m2"),
@@ -85,15 +85,7 @@ def build():
     x, z = le + chord/4, (root + tip)/2
     fin = surfaces["vertical"]
     fin.update(area=q(fin_area, "m2", True), position=q([x, 0, z], "m", True))
-    slope = fin["lift_slope"]["value"] * fin_area / area
-    cy = slope * fin["control_effectiveness"]["value"]
-    ax, az = (x - arp[0])/b, (z - arp[2])/b
-    coeff = aero["coefficients"]
-    coeff.update(CD0=q(.024, "1"), k_induced=q(area / (math.pi * .8 * b*b), "1", True))
-    for key, value in dict(CYdr=cy, Cndr=-cy*ax, Cldr=cy*az, Cnb=slope*ax + surfaces["body_cn_beta"]["value"],
-                           Clb=-slope*az + surfaces["wing_body_cl_beta"]["value"],
-                           CYb=-slope + surfaces["body_cy_beta"]["value"]).items():
-        coeff[key] = q(value, "1/rad", True)
+    configure(data, large=False)
     supports = list(geometry["supports"])
     # The authored rest pose is level. Require the skid references to be
     # coplanar, below the incidental probes and bracketing the estimated CG.

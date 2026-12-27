@@ -47,6 +47,9 @@ func _session(scenario: String, backend: String) -> Flight:
 	flight.setup(Trainer.DATA_PATH, Trainer.ID)
 	if scenario in ["lift", "touchdown"]:
 		flight.set_start_altitude(Thermal.HEIGHT_M if scenario == "lift" else 0.6)
+		if scenario == "lift" and not _check(flight.trim_at(Thermal.TRAINER_ENTRY_MPS, "glide").ok, "thermal entry"):
+			flight.free()
+			return null
 		flight.reset()
 	if not _check(flight.is_flyable() and flight.stage_backend_identity().backend == backend,
 			scenario + " " + str(flight.stage_backend_status()) + flight.start_error):

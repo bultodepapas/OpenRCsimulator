@@ -1,4 +1,17 @@
-# SG-03 trainer calibration
+# SG-03 sailplane calibration
+
+Read the [design assumptions and results](2026-12-27-soaring.md) before tuning. Rebuild both v2 aircraft from the repository root by omitting `--check` below.
+
+```sh
+python3 -B research/glider-soaring/build_trainer.py --check
+python3 -B research/glider-soaring/build_minuet.py --check
+python3 tools/godot/run_checked.py --timeout 360 -- "$(app/get-godot.sh)" --headless --path app \
+  --audio-driver Dummy --script "$PWD/research/glider-soaring/calibration/flight_card.gd" -- --climb
+```
+
+The [card](flight_card.gd) runs both aircraft by default. Use `--fleet` for the comparison with powered aircraft. Use `--trainer` or `--minuet` for one aircraft, `--trim-only` for steady calculations, and `--climb` for the extended powered run. Add `--native` to require the installed stage for dynamic tests. Steady trim and operating points use the reference solver in either case. Use the same checked runner with [test_thermal.gd](../test_thermal.gd) and `--turn` for the trainer lesson, `--turn --cruise` for the original 10 m/s entry, or `--minuet` for the motor-off entry.
+
+## Audit trainer measurements
 
 Run from the repository root after [Godot setup](../../../docs/TOOLS.md). The first command audits the [trainer](../../../app/data/aircraft/glider/glider_trainer.json) and prints JSON. It invokes the checked runner with telemetry disabled. The second exercises the comparisons with synthetic inputs.
 

@@ -6,6 +6,8 @@ const M := preload("res://physics/math3d.gd")
 const RB := preload("res://physics/rigid_body.gd")
 
 const HEIGHT_M := 80.0
+# Near best glide, with extra speed for banked lift. Keep the calm and hand starts separate.
+const TRAINER_ENTRY_MPS := 8.5
 const NORTH_M := 60.0
 const EAST_M := -20.0
 const DRIFT_MPS := 0.5
