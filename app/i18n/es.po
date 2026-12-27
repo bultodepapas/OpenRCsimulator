@@ -14454,3 +14454,27 @@ msgstr "Bocanadas"
 
 msgid "Press %s in flight, or the smoke control of your radio or gamepad."
 msgstr "Pulsa %s en vuelo, o el control de humo de tu emisora o mando."
+
+msgid "Fireworks"
+msgstr "Pirotecnia"
+
+msgid "Toy fireworks"
+msgstr "Pirotecnia de juguete"
+
+msgid "Add fireworks"
+msgstr "Añadir pirotecnia"
+
+msgid "2 bombs + 4 rockets"
+msgstr "2 bombas + 4 cohetes"
+
+msgid "2 bombs"
+msgstr "2 bombas"
+
+msgid "4 rockets"
+msgstr "4 cohetes"
+
+msgid "In flight, press %s to drop a toy bomb or %s to launch a rocket. Visual effects only."
+msgstr "En vuelo, pulsa %s para soltar una bomba de juguete o %s para lanzar un cohete. Solo efectos visuales."
+
+msgid "Fireworks: drop toy bomb / launch rocket"
+msgstr "Pirotecnia: soltar bomba de juguete / lanzar cohete"

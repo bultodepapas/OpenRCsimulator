@@ -15809,3 +15809,27 @@ msgstr "Rauchstöße"
 
 msgid "Press %s in flight, or the smoke control of your radio or gamepad."
 msgstr "Drücke im Flug %s oder nutze den Rauchschalter an Sender oder Gamepad."
+
+msgid "Fireworks"
+msgstr "Feuerwerk"
+
+msgid "Toy fireworks"
+msgstr "Spielzeugfeuerwerk"
+
+msgid "Add fireworks"
+msgstr "Feuerwerk hinzufügen"
+
+msgid "2 bombs + 4 rockets"
+msgstr "2 Bomben + 4 Raketen"
+
+msgid "2 bombs"
+msgstr "2 Bomben"
+
+msgid "4 rockets"
+msgstr "4 Raketen"
+
+msgid "In flight, press %s to drop a toy bomb or %s to launch a rocket. Visual effects only."
+msgstr "Im Flug wirfst du mit %s eine Spielzeugbombe ab oder startest mit %s eine Rakete. Nur optische Effekte."
+
+msgid "Fireworks: drop toy bomb / launch rocket"
+msgstr "Feuerwerk: Spielzeugbombe abwerfen / Rakete starten"

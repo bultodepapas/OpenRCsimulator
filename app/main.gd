@@ -135,6 +135,8 @@ var aircraft_id := ""
 var workshop_trial: Dictionary = {}
 ## TPD: the toy parachutes this flight carries (toy_parachute_loadout.gd), {} for none.
 var toy_load: Dictionary = {}
+var firework_choice := ""
+var _fireworks: RefCounted
 ## SM-27: the show smoke chosen on Home (smoke_choice.gd), {} for the standard smoke.
 var smoke_choice: Dictionary = {}
 var _toy_drop: RefCounted
@@ -1580,6 +1582,10 @@ func _prepare_flight() -> void:
 	_companions_initialized = true
 	flight_log = FlightLog.new(session)
 	_fit_toy_parachutes()
+	if not firework_choice.is_empty() and not _scripted and _visual_pose.is_empty():
+		var display: RefCounted = load("res://render/toy_fireworks.gd").new()
+		if display.setup(aircraft_id, firework_choice, _airplane.root):
+			_fireworks = display
 	var fleet_capture: Dictionary = CompanionConfig.recording_options(user_args)
 	if not str(fleet_capture.directory).is_empty():
 		var capture_started: Dictionary = companions.start_recording(str(fleet_capture.directory))
@@ -1775,6 +1781,8 @@ func _process(delta: float) -> void:
 	if _toy_drop != null:
 		_poll_toy_switch()
 		_present_toys(1.0 if frozen else Engine.get_physics_interpolation_fraction(), dt)
+	if _fireworks != null:
+		_fireworks.present(sim.time(), _ground_height, _camera.global_basis, World.Exposure.last)
 	_update_storm(visual_clock_s, frozen)
 	var smoke_clock_s: float = sim.time()
 	if not _scripted and _visual_pose.is_empty() and session.crash.is_empty() and sim.tick > 0:
@@ -2247,6 +2255,19 @@ func _fit_toy_parachutes() -> void:
 	print("toy drop: " + reason)
 
 
+func _release_firework(rocket: bool) -> void:
+	if not _companions_application_focused or session.sim.paused or not session.holds.is_empty() or session.calibration != null \
+			or not session.crash.is_empty() or not session.sim.fault_reason.is_empty() or _wing_fold > 0.0 or _wing_fold_target > 0.0:
+		return
+	var pose := _pose_of(session.sim.state)
+	var position: Vector3 = pose.pos
+	var ground := _ground_height(position.x, position.z)
+	if is_finite(ground) and position.y > ground + 1.0:
+		_fireworks.release(self, rocket, session.sim.time(), pose.vel)
+		if _lens != null and _failure_overlays_visible:
+			_lens.show_message(tr("Fireworks") + "    " + _fireworks.remaining(), 1.2)
+
+
 func discard_toy_press() -> void:
 	if _toy_drop != null:
 		_toy_drop.drop.discard_press()
@@ -2616,6 +2637,10 @@ func _unhandled_input(event: InputEvent) -> void:
 				elif flight_log != null and flight_log.recording:
 					flight_log.mark()
 					_note = "Flight log marker at tick %d" % session.sim.tick
+					get_viewport().set_input_as_handled()
+			KEY_X, KEY_M:
+				if _fireworks != null and not event.is_command_or_control_pressed() and not event.alt_pressed and not event.shift_pressed:
+					_release_firework(event.physical_keycode == KEY_M)
 					get_viewport().set_input_as_handled()
 			KEY_G:
 				controller_action("gear_toggle")
@@ -3743,6 +3768,8 @@ func _on_resetting() -> void:
 			or session.weather_configuration() != flight_scenario.weather_config):
 		_forget_scenario() # developer reload/environment replacement is no longer the accepted random draw
 	_smoke_key_on = false
+	if _fireworks != null:
+		_fireworks.reset()
 	_wing_fold = 0.0
 	_wing_fold_target = 0.0
 	session.set_throttle_hold("wing_fold", false)

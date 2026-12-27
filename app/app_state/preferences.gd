@@ -22,6 +22,7 @@ const OutOfTrim := preload("res://sim/out_of_trim.gd")
 const MoonConfig := preload("res://environment/moon_config.gd")
 const CompanionConfig := preload("res://ai/companions/config.gd")
 const ModelManifest := preload("res://aircraft/model_manifest.gd")
+const FireworkChoice := preload("res://app_state/firework_choice.gd")
 const SmokeChoice := preload("res://app_state/smoke_choice.gd")
 
 const NIGHT_FIELD_LIGHTING_CHOICES: Array[String] = ["club", "airfield", "off"]
@@ -93,6 +94,7 @@ const DEFAULTS := {
 	vehicle_skins = {},
 	# SM-27: the show smoke added per airplane on Home ([smoke] section, smoke_choice.gd). Additive: no schema change.
 	smoke = {},
+	fireworks = {},
 	# An absent key allows a random paint. An empty value pins factory paint.
 	paint_favorites = {},
 }
@@ -328,6 +330,11 @@ static func _load_locked(path: String) -> Dictionary:
 			var skin: Variant = cfg.get_value("vehicle_skins", vehicle_id)
 			if _valid_vehicle_skin(vehicle_id, skin):
 				prefs.vehicle_skins[vehicle_id] = skin
+	if cfg.has_section("fireworks"):
+		for aircraft_id: String in cfg.get_section_keys("fireworks"):
+			var choice: Variant = cfg.get_value("fireworks", aircraft_id)
+			if FireworkChoice.valid(aircraft_id, choice):
+				prefs.fireworks[aircraft_id] = choice
 	if cfg.has_section("smoke"):
 		for aircraft_id: String in cfg.get_section_keys("smoke"):
 			var smoke: Variant = cfg.get_value("smoke", aircraft_id)
@@ -503,6 +510,11 @@ static func save_to(path: String, prefs: Dictionary, commit_aircraft := false) -
 		for vehicle_id: Variant in vehicle_ids:
 			if _valid_vehicle_skin(vehicle_id, vehicle_skins[vehicle_id]):
 				cfg.set_value("vehicle_skins", vehicle_id, vehicle_skins[vehicle_id])
+	var fireworks: Variant = prefs.get("fireworks", {})
+	if fireworks is Dictionary:
+		for aircraft_id: Variant in fireworks:
+			if FireworkChoice.valid(aircraft_id, fireworks[aircraft_id]):
+				cfg.set_value("fireworks", aircraft_id, fireworks[aircraft_id])
 	var smokes: Variant = prefs.get("smoke", {})
 	if smokes is Dictionary:
 		var smoke_ids: Array = smokes.keys()

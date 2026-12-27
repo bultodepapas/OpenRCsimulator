@@ -15665,3 +15665,27 @@ msgstr "Клубы"
 
 msgid "Press %s in flight, or the smoke control of your radio or gamepad."
 msgstr "Нажмите %s в полёте или используйте управление дымом на пульте или геймпаде."
+
+msgid "Fireworks"
+msgstr "Фейерверки"
+
+msgid "Toy fireworks"
+msgstr "Игрушечные фейерверки"
+
+msgid "Add fireworks"
+msgstr "Добавить фейерверки"
+
+msgid "2 bombs + 4 rockets"
+msgstr "2 бомбы + 4 ракеты"
+
+msgid "2 bombs"
+msgstr "2 бомбы"
+
+msgid "4 rockets"
+msgstr "4 ракеты"
+
+msgid "In flight, press %s to drop a toy bomb or %s to launch a rocket. Visual effects only."
+msgstr "В полёте нажмите %s, чтобы сбросить игрушечную бомбу, или %s, чтобы запустить ракету. Только визуальные эффекты."
+
+msgid "Fireworks: drop toy bomb / launch rocket"
+msgstr "Фейерверки: сбросить игрушечную бомбу / запустить ракету"

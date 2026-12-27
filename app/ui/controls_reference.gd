@@ -33,6 +33,7 @@ const SHORTCUTS := [
 	[[KEY_H], "Stik smoke pump"],
 	[[KEY_J], "Assign smoke AUX"],
 	[[KEY_I], "Release toy parachute"],
+	[[KEY_X, KEY_M], "Fireworks: drop toy bomb / launch rocket"],
 	[[KEY_G, KEY_B], "Gear toggle · wheel brake (hold)"],
 	[[KEY_F], "Flaps: next position (Shift+F previous)"],
 	[[KEY_O], "Fold / spread folding wings (on the ground, stopped)"],

@@ -14915,3 +14915,27 @@ msgstr "断続"
 
 msgid "Press %s in flight, or the smoke control of your radio or gamepad."
 msgstr "飛行中に %s を押すか、送信機またはゲームパッドの煙操作を使います。"
+
+msgid "Fireworks"
+msgstr "花火"
+
+msgid "Toy fireworks"
+msgstr "おもちゃの花火"
+
+msgid "Add fireworks"
+msgstr "花火を追加"
+
+msgid "2 bombs + 4 rockets"
+msgstr "爆弾2個＋ロケット4発"
+
+msgid "2 bombs"
+msgstr "爆弾2個"
+
+msgid "4 rockets"
+msgstr "ロケット4発"
+
+msgid "In flight, press %s to drop a toy bomb or %s to launch a rocket. Visual effects only."
+msgstr "飛行中に %s でおもちゃの爆弾を投下し、%s でロケットを発射します。視覚効果のみです。"
+
+msgid "Fireworks: drop toy bomb / launch rocket"
+msgstr "花火：おもちゃの爆弾を投下 / ロケットを発射"

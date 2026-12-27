@@ -40,6 +40,7 @@ const AirplaneBuilder := preload("res://render/airplane.gd")
 const HomePaints := preload("res://app_state/home_paints.gd")
 const Parachutes := preload("res://ui/home_parachutes.gd") # TPD-14a
 const OptionCard := preload("res://ui/home_option_card.gd")
+const Fireworks := preload("res://ui/home_fireworks.gd")
 const ShowSmoke := preload("res://ui/home_smoke.gd") # SM-27
 
 ## The Fly button was pressed (emitted once: further presses are ignored while the flight starts).
@@ -252,6 +253,7 @@ var _field_heading: Label
 var parachutes: Parachutes
 ## SM-27: the show smoke, under the parachutes and with the same behavior.
 var smoke: ShowSmoke
+var fireworks: Fireworks
 var _extras: Array[OptionCard] = []
 var _field_fold: Button
 var _change_aircraft: Button
@@ -590,7 +592,8 @@ func _init() -> void:
 	parachutes = Parachutes.new()
 	parachutes.workshop_requested.connect(func(from: Control) -> void: toy_workshop_requested.emit(from))
 	smoke = ShowSmoke.new()
-	_extras = [parachutes, smoke]
+	fireworks = Fireworks.new()
+	_extras = [parachutes, smoke, fireworks]
 	for card: OptionCard in _extras:
 		card.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 		card.grow_horizontal = Control.GROW_DIRECTION_BEGIN
@@ -1765,7 +1768,9 @@ func _apply_responsive_layout() -> void:
 ## Keep one set of selectors, including their current values, focus and signal connections.
 ## A short or enlarged layout uses the scrolling Flight page. Release notices own the same corner.
 func _place_field_setup(viewport_size: Vector2, margin: float, compact: bool, large_text: bool) -> void:
-	var split := viewport_size.x >= 1200 and viewport_size.y >= 720 and not large_text \
+	# The third card needs another row below the expanded parachute controls.
+	var minimum_height := 810 if fireworks.offered() else 720
+	var split := viewport_size.x >= 1200 and viewport_size.y >= minimum_height and not large_text \
 		and (update_notice == null or not update_notice.visible)
 	var focused := get_viewport().gui_get_focus_owner()
 	var parent: Control = _field_card if split else _pages[0]
@@ -2297,6 +2302,7 @@ func set_preview_state(state: String) -> void:
 		label.visible = state != "ready"
 	if state == "ready":
 		parachutes.sync_pod.call_deferred()
+		fireworks.sync_preview.call_deferred()
 
 
 ## The pilot's explicit start for the selected vehicle class (remembered for that class).

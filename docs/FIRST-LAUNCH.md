@@ -59,6 +59,14 @@ A fresh installation starts the Ugly Stick stopped on the Club field runway, in 
 
 Other activities have their own controls: [helicopter](HELICOPTER.md#historical-playable-reference-start-and-controls), [RC trucks](../research/rc-monster-truck/README.md#drive-and-experiment), [FPV racing and blimp](../README.md#fpv-racing-and-rc-blimp).
 
+### Toy fireworks
+
+Choose the **F4U Corsair** on **Home → Flight** and press **Add fireworks** below [smoke](SMOKE.md#add-smoke-on-home-sm-27). Press the load button to cycle between both toys, two bombs or four rockets. **Remove** takes off the toys and their mounts. Home remembers the choice for this airplane. You can also carry [toy parachutes](TOY-PARACHUTES.md).
+
+Fly more than a metre above the ground with the wings spread. Each press of **X** drops one toy bomb and **M** launches one rocket. Releases alternate between wings. Restart the flight to refill the racks.
+
+The toys are visual only. They cause no damage and leave aircraft handling unchanged. For trails and coloured bursts, turn on **Aircraft show effects**, set **Aircraft lighting** to Standard or High and leave **Reduce aircraft flashes** off.
+
 ### Keyboard
 
 Keys refer to physical QWERTY positions; in-game Help shows your keyboard's labels. A key for equipment does nothing on an aircraft without it.
@@ -84,6 +92,8 @@ Keys refer to physical QWERTY positions; in-game Help shows your keyboard's labe
 | G · B | Toggle retractable gear · hold the wheel brakes |
 | O · U · Y | F4U Corsair: fold or spread the wings (stopped on the ground) · canopy · tailhook |
 | H | Toggle show smoke while no radio is connected |
+| I | Release a [toy parachute](TOY-PARACHUTES.md) |
+| X · M | [Toy fireworks](#toy-fireworks) on the Corsair · drop a bomb / launch a rocket |
 | F6 · F7 · F8 · F9 | Glow engine: cut · start · lean mixture · rich mixture |
 | K · Enter | Calibrate the radio in flight · next step |
 | J · Enter | Assign the radio's smoke switch · next step |

@@ -14864,3 +14864,27 @@ msgstr "阵阵"
 
 msgid "Press %s in flight, or the smoke control of your radio or gamepad."
 msgstr "飞行中按 %s，或使用遥控器或手柄上的烟雾控制。"
+
+msgid "Fireworks"
+msgstr "烟花"
+
+msgid "Toy fireworks"
+msgstr "玩具烟花"
+
+msgid "Add fireworks"
+msgstr "添加烟花"
+
+msgid "2 bombs + 4 rockets"
+msgstr "2 枚炸弹 + 4 枚火箭"
+
+msgid "2 bombs"
+msgstr "2 枚炸弹"
+
+msgid "4 rockets"
+msgstr "4 枚火箭"
+
+msgid "In flight, press %s to drop a toy bomb or %s to launch a rocket. Visual effects only."
+msgstr "飞行时按 %s 投放玩具炸弹，按 %s 发射火箭。仅有视觉效果。"
+
+msgid "Fireworks: drop toy bomb / launch rocket"
+msgstr "烟花：投放玩具炸弹 / 发射火箭"

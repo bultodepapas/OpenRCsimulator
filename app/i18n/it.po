@@ -15691,3 +15691,27 @@ msgstr "Sbuffi"
 
 msgid "Press %s in flight, or the smoke control of your radio or gamepad."
 msgstr "Premi %s in volo, o il comando del fumo della radio o del gamepad."
+
+msgid "Fireworks"
+msgstr "Fuochi d’artificio"
+
+msgid "Toy fireworks"
+msgstr "Fuochi d’artificio giocattolo"
+
+msgid "Add fireworks"
+msgstr "Aggiungi fuochi d’artificio"
+
+msgid "2 bombs + 4 rockets"
+msgstr "2 bombe + 4 razzi"
+
+msgid "2 bombs"
+msgstr "2 bombe"
+
+msgid "4 rockets"
+msgstr "4 razzi"
+
+msgid "In flight, press %s to drop a toy bomb or %s to launch a rocket. Visual effects only."
+msgstr "In volo, premi %s per sganciare una bomba giocattolo o %s per lanciare un razzo. Solo effetti visivi."
+
+msgid "Fireworks: drop toy bomb / launch rocket"
+msgstr "Fuochi d’artificio: sgancia bomba giocattolo / lancia razzo"

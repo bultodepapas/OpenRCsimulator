@@ -1331,6 +1331,17 @@ func _install_home(setup: Dictionary) -> void:
 	home.smoke.saved_choice = func(id: String) -> Dictionary: return preferences.get("smoke", {}).get(id, {})
 	home.smoke.choice_changed.connect(set_smoke_choice)
 	home.smoke.reload()
+	home.fireworks.scene_source = home.parachutes.scene_source
+	home.fireworks.saved_choice = func(id: String) -> String: return preferences.get("fireworks", {}).get(id, "")
+	home.fireworks.choice_changed.connect(func(id: String, choice: String) -> void:
+		var choices: Dictionary = preferences.get("fireworks", {}).duplicate()
+		if choice.is_empty():
+			choices.erase(id)
+		else:
+			choices[id] = choice
+		preferences.fireworks = choices
+		_save_home_selection())
+	home.fireworks.reload()
 	home.toy_workshop_requested.connect(func(from: Control) -> void:
 		_last_workshop_page = "setup"
 		open_workshop(from))
@@ -2319,6 +2330,8 @@ func start_flight(request: Dictionary = {}, imported_landscape := "", landing_di
 	var fuel_preference: float = departing_home.fuel_preference() if departing_home != null else Preferences.DEFAULTS.fuel_fill
 	var chosen_toys: Dictionary = departing_home.parachutes.launch_load() \
 		if departing_home != null and not is_random and not lesson else {}
+	var chosen_fireworks: String = departing_home.fireworks.launch_choice() \
+		if departing_home != null and not is_random and not lesson else ""
 	var chosen_smoke: Dictionary = departing_home.smoke.launch_choice() \
 		if departing_home != null and not is_random and not lesson else {}
 	var saved_fixed_start: String = departing_home.start_preference(false) if departing_home != null else "airborne"
@@ -2497,6 +2510,8 @@ func start_flight(request: Dictionary = {}, imported_landscape := "", landing_di
 		flight.fuel_start_fill = chosen_fuel if has_home and not is_random and not lesson else 1.0
 	if "toy_load" in flight:
 		flight.toy_load = chosen_toys
+	if "firework_choice" in flight:
+		flight.firework_choice = chosen_fireworks
 	if "smoke_choice" in flight:
 		flight.smoke_choice = chosen_smoke
 	if "livery" in flight: # F4U-16: the pilot's paint scheme for this aircraft; the direct route uses --livery=

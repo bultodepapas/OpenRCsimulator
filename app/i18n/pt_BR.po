@@ -15703,3 +15703,27 @@ msgstr "Baforadas"
 
 msgid "Press %s in flight, or the smoke control of your radio or gamepad."
 msgstr "Pressione %s em voo, ou o comando de fumaça do rádio ou controle."
+
+msgid "Fireworks"
+msgstr "Fogos"
+
+msgid "Toy fireworks"
+msgstr "Fogos de brinquedo"
+
+msgid "Add fireworks"
+msgstr "Adicionar fogos"
+
+msgid "2 bombs + 4 rockets"
+msgstr "2 bombas + 4 foguetes"
+
+msgid "2 bombs"
+msgstr "2 bombas"
+
+msgid "4 rockets"
+msgstr "4 foguetes"
+
+msgid "In flight, press %s to drop a toy bomb or %s to launch a rocket. Visual effects only."
+msgstr "Em voo, pressione %s para soltar uma bomba de brinquedo ou %s para lançar um foguete. Apenas efeitos visuais."
+
+msgid "Fireworks: drop toy bomb / launch rocket"
+msgstr "Fogos: soltar bomba de brinquedo / lançar foguete"
