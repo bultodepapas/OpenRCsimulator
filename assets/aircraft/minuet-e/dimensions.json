@@ -46,5 +46,8 @@
   "pin_radius": 38, "pin_aft": 40, "fold_degrees": 79, "blade_root_width": 8,
   "rib_spacing": 60, "rib_thickness": 3, "spar_chord_fraction": 0.29,
   "canopy_pivot_aft": 245, "canopy_pivot_up": 47, "canopy_open_degrees": 66,
+  "wheel_axle_up": -81, "wheel_bay_half_width": 19, "wheel_bay_top": -21,
+  "service_formers": [612, 758, 897, 1030, 1175, 1315, 1435, 1505],
+  "rudder_ball": [32,1796,48], "elevator_ball": [-42,1676,42],
   "main_wheel_diameter": 104, "main_wheel_aft": 684
 }

@@ -72,6 +72,7 @@ mat("Petrol", "006466", 0.25, coat=0.38)
 mat("Midnight", "06303B", 0.29, coat=0.3)
 mat("Poppy", "E84319", 0.24, coat=0.38)
 mat("Saffron", "F4AC38", 0.3, coat=0.23)
+mat("Instrument labels", "FFFFFF", 0.37, texture="Equipment.png")
 mat("Spruce", "E0AA68", 0.46, texture="Spruce.jpg")
 mat("Walnut", "924827", 0.38)
 mat("Birch", "CB8D50", 0.4)
@@ -580,7 +581,7 @@ def flying_surfaces():
 
     for sign, side in [(-1, "left"), (1, "right")]:
         collection("10 • Gull wing / " + side)
-        panel("wing", sign, "Inner_" + side, (48, start - 0.65), hinge, full=True)
+        panel("wing", sign, "Inner_" + side, (83, start - 0.65), hinge, full=True)
         panel("wing", sign, "Outer_" + side, (start + 0.65, stop - 0.65), hinge)
         panel("wing", sign, "Tip_" + side, (stop + 0.65, 2100), hinge, full=True)
         a = pivot(
@@ -602,13 +603,13 @@ def flying_surfaces():
         collection("20 • Empennage")
         elevator = lambda x: G["elevator_axis_aft"]
         panel("tail", sign, "Stabilizer_" + side, (0.01, 422), elevator)
-        panel("tail", sign, "Ear_" + side, (422.7, 466), elevator, full=True)
+        panel("tail", sign, "Ear_" + side, (421.9, 466), elevator, full=True)
         e = pivot("elevator_" + side + "_hinge", (0, elevator(0), 72), root)
         panel("tail", sign, "Elevator_" + side, (28, 419), elevator, True, parent=e)
         drive(e, "x", "Elevator", -17, 17)
     rudder = lambda z: G["rudder_axis_aft"]
     panel("fin", 1, "Keel", (36, 351), rudder)
-    panel("fin", 1, "Fin crown", (351.3, 356), rudder, full=True)
+    panel("fin", 1, "Fin crown", (350.9, 356), rudder, full=True)
     r = pivot("rudder_hinge", (0, rudder(0), 36), root, (0, 0, 1))
     panel("fin", 1, "Rudder", (36, 349), rudder, True, parent=r)
     drive(r, "x", "Rudder", -25, 25)
@@ -634,9 +635,216 @@ def hull_point(row, angle, extra=0):
     )
 
 
+def wheel_part(name, profile, material, wheel):
+    # Closed, revolved profiles. The tyre bead and metal rim both have an open centre.
+    count = 80
+    points = []
+    faces = []
+    for row, (x, radius) in enumerate(profile):
+        for i in range(count):
+            angle = 2 * pi * i / count
+            points.append(
+                xyz(
+                    (
+                        x,
+                        G["main_wheel_aft"] + radius * sin(angle),
+                        G["wheel_axle_up"] + radius * cos(angle),
+                    )
+                )
+            )
+            a = row * count
+            b = ((row + 1) % len(profile)) * count
+            j = (i + 1) % count
+            faces.append((a + i, a + j, b + j, b + i))
+    return mesh(name, points, faces, material, wheel)
+
+
+def wheel_assembly():
+    s, z = G["main_wheel_aft"], G["wheel_axle_up"]
+    r = G["main_wheel_diameter"] / 2
+    wheel = pivot("wheel_hinge", (0, s, z), root)
+    # Moulded grooves interrupt the tread itself, with no extra tubes or end caps.
+    half = [
+        (15, 27),
+        (15.8, 30),
+        (16, 37),
+        (15.4, 42),
+        (13.4, 46),
+        (10.5, 49),
+        (8.8, 50),
+        (8.3, 48.7),
+        (7.1, 49.3),
+        (6.9, 50.9),
+        (4, 51.7),
+        (1.1, r),
+        (0.65, r - 1.2),
+    ]
+    wheel_part(
+        "Low pressure tyre", [(-x, t) for x, t in half] + half[::-1], "Tyre", wheel
+    )
+    wheel_part(
+        "Wheel rim",
+        [
+            (-16, 24),
+            (-16, 29),
+            (-14, 29),
+            (-13, 27),
+            (13, 27),
+            (14, 29),
+            (16, 29),
+            (16, 24),
+            (13, 23),
+            (-13, 23),
+        ],
+        "Bright",
+        wheel,
+    )
+    wheel_part(
+        "Hub barrel",
+        [(-16, 3.3), (-16, 9), (-11, 11), (11, 11), (16, 9), (16, 3.3)],
+        "Titanium",
+        wheel,
+    )
+    rod("Wheel spindle", (-26, s, z), (26, s, z), 3, "Bright")
+    for side in (-1, 1):
+        for i in range(7):
+            angle = 2 * pi * i / 7
+            rows = []
+            for radius, width, x in [(8.5, 4, 12), (15, 2.5, 10), (24, 3.6, 11)]:
+                rows.append(
+                    [
+                        (
+                            side * (x + dx),
+                            s + radius * sin(angle) + dw * cos(angle),
+                            z + radius * cos(angle) - dw * sin(angle),
+                        )
+                        for dx, dw in [
+                            (-2, -width),
+                            (-2, width),
+                            (2, width),
+                            (2, -width),
+                        ]
+                    ]
+                )
+            skin("Rim spoke", rows, "Titanium", wheel)
+        wheel_part(
+            "Bronze bushing",
+            [
+                (side * x, radius)
+                for x, radius in [(15, 3.2), (15, 7.5), (17.1, 7.5), (17.1, 3.2)]
+            ],
+            "Brass",
+            wheel,
+        )
+        # Forks taper to the axle below the lip, leaving both cheeks of the tyre clear.
+        rows = []
+        for h, w, x in [
+            (-41, 21, 21),
+            (-64, 17, 21),
+            (-80, 10, 21),
+            (-88, 7, 21),
+            (-91, 2, 21),
+        ]:
+            rows.append(
+                [
+                    (side * (x + dx), s + dy, h)
+                    for dx, dy in [(-3, -w), (-3, w), (3, w), (3, -w)]
+                ]
+            )
+        skin("Fork cheek", rows, "Titanium")
+        rod(
+            "Thrust ring",
+            (side * 23, s, z),
+            (side * 25, s, z),
+            8.5,
+            "Graphite",
+            sides=28,
+        )
+        rod("Axle nut", (side * 24, s, z), (side * 29, s, z), 6.3, "Bright", sides=6)
+        rod("Cotter cap", (side * 28, s, z), (side * 30, s, z), 3.3, "Brass")
+        # Follow the belly at the edge of the cutout, including its shallow upsweep.
+        rail = []
+        for d in (-57, -48, -32, -16, 0, 16, 32, 48, 57):
+            _, width, datum, depth, _, _ = interp(G["hull"], s + d)
+            rail.append(
+                (side * width * sin(pi / 12), s + d, datum - depth * cos(pi / 12))
+            )
+        tube("Wheel arch", rail, 2.5, "Midnight")
+        for x, y, h in rail[1::3]:
+            rod("Arch rivet", (x, y, h - 1), (x, y, h - 3), 1.8, "Brass", sides=12)
+    return wheel
+
+
+def shell_point(row, j):
+    x, s, h = hull_point(row, j * pi / 48)
+    # Recess the actual belly. Four longitudinal strips form the jambs and roof.
+    if abs(s - G["main_wheel_aft"]) <= 57 and abs(j - 48) <= 3:
+        return ((48 - j) * G["wheel_bay_half_width"] / 3, s, G["wheel_bay_top"])
+    if row[4] < 0 and min(j, 96 - j) < 24:
+        h = max(h, -2.5)
+    return (x, s, h)
+
+
+def saddle(sign):
+    # Section-shaped fairing, narrow by the rear window and wrapping the crown aft.
+    rows = []
+    for s, inner, z, breadth, height in [
+        (532, 85.5, 101, 7, 3),
+        (549, 85.5, 105, 18, 12),
+        (577, 85.5, 106, 24, 19),
+        (597, 79, 106, 32, 23),
+        (629, 48, 106, 67, 27),
+        (687, 39, 105, 74, 28),
+        (740, 37, 104, 72, 24),
+        (810, 34, 98, 67, 17),
+        (864, 29, 94, 61, 10),
+        (902, 21, 93, 56, 4),
+        (929, 13, 91, 18, 2),
+    ]:
+        rows.append(
+            [
+                (
+                    sign * (inner + 0.5 * breadth * (1 + cos(i * pi / 16))),
+                    s,
+                    z + height * sin(i * pi / 16),
+                )
+                for i in range(32)
+            ]
+        )
+    skin("Root fillet", rows, "Petrol")
+    for s, x, z in [(630, 77, 133), (810, 67, 115)]:
+        rod(
+            "Joiner washer",
+            (sign * x, s, z - 2),
+            (sign * x, s, z + 0.4),
+            6,
+            "Brass",
+            sides=28,
+        )
+        rod(
+            "Joiner cap",
+            (sign * x, s, z),
+            (sign * x, s, z + 1.3),
+            4.4,
+            "Bright",
+            sides=24,
+        )
+        rod(
+            "Joiner drive",
+            (sign * x, s, z + 1.2),
+            (sign * x, s, z + 1.5),
+            2.1,
+            "Gasket",
+            sides=6,
+        )
+
+
 def hull():
     collection("30 • Shell / removable nose")
-    stations = G["hull"]
+    stations = sorted(
+        G["hull"]
+        + [interp(G["hull"], G["main_wheel_aft"] + d) for d in (-60, -57, 57, 60)]
+    )
     # A recessed cockpit tub and the exterior share a continuous sheer line.
     angles = [i * pi / 48 for i in range(96)]
 
@@ -684,9 +892,28 @@ def hull():
                     for j in range(96)
                 ]
             )
+        if name == "Motor cowling":
+            outside = [[hull_point(row, t) for t in angles] for row in rows]
+            inside = [
+                [hull_point(row, t, -1.6) for t in angles] for row in reversed(rows[1:])
+            ]
+            # Rolled flange around the shaft port. Match the enamel strips on each row.
+            lip = [
+                [(r * sin(t), s, r * cos(t)) for t in angles]
+                for r, s in ((29, 59), (11, 59), (11, 57))
+            ]
+            contours = outside + inside + lip
+            ring = ring_mesh(name, contours, ["Midnight"] * len(contours), root)
+            for key in ("Petrol", "Saffron", "Poppy", "Porcelain"):
+                ring.data.materials.append(M[key])
+            for face in ring.data.polygons:
+                i, j = divmod(face.index, len(angles))
+                if i < len(rows) - 1:
+                    face.material_index = ring.data.materials.find(enamel(i, j))
+            continue
         skin(
             name,
-            [[hull_point(row, t) for t in angles] for row in rows],
+            [[shell_point(row, j) for j in range(len(angles))] for row in rows],
             lambda i, j, first=first: enamel(first + i, j),
             uv=uv,
         )
@@ -746,78 +973,13 @@ def hull():
                 sides=12,
             )
         collection("31 • Shell / permanent")
-        # Broad faired saddles tie the dihedral roots into the upper deck.
-        ellipse("Root fillet", (sign * 57, 703, 93), (45, 181, 36), "Petrol")
-        ellipse("Shoulder", (sign * 52, 584, 95), (35, 68, 30), "Petrol")
-        for s in (603, 813):
-            rod("Joiner cap", (sign * 72, s, 111), (sign * 72, s, 122), 5.7, "Brass")
-            rod(
-                "Joiner drive",
-                (sign * 72, s, 121),
-                (sign * 72, s, 122.4),
-                2.6,
-                "Gasket",
-                sides=6,
-            )
+        saddle(sign)
         for s in (988, 1012, 1036):
             row = interp(stations, s)
             p = hull_point(row, sign * 1.44, 0.5)
             ellipse("Air outlet", p, (1.2, 6.1, 4), "Gasket")
     collection("32 • Belly wheel and skids")
-    y = G["main_wheel_aft"]
-    box("Wheel well", (0, y, -79), (51, 123, 23), "Gasket", edge=10)
-    wheel = pivot("wheel_hinge", (0, y, -81), root)
-    rings = []
-    for x, r in [
-        (-16, 27),
-        (-16, 41),
-        (-13, 47),
-        (-7, 51),
-        (0, 52),
-        (7, 51),
-        (13, 47),
-        (16, 41),
-        (16, 27),
-    ]:
-        rings.append(
-            [
-                (x, y + r * sin(i * pi / 32), -81 + r * cos(i * pi / 32))
-                for i in range(64)
-            ]
-        )
-    skin("Low pressure tyre", rings, "Tyre", wheel)
-    for x in (-8, 0, 8):
-        tube(
-            "Tread groove",
-            [
-                (x, y + 51.36 * sin(i * pi / 42), -81 + 51.36 * cos(i * pi / 42))
-                for i in range(85)
-            ],
-            0.75,
-            "Gasket",
-            wheel,
-        )
-    for sign in (-1, 1):
-
-        def axle(x1, x2, r, m, sign=sign):
-            rod("Axle", (sign * x1, y, -81), (sign * x2, y, -81), r, m, wheel, sides=32)
-
-        axle(15, 17, 29, "Bright")
-        axle(17, 18, 24, "Titanium")
-        axle(18, 20, 11, "Brass")
-        for i in range(6):
-            s = y + 17 * sin(i * pi / 3)
-            z = -81 + 17 * cos(i * pi / 3)
-            rod(
-                "Wheel vent",
-                (sign * 17, s, z),
-                (sign * 18.6, s, z),
-                4.6,
-                "Midnight",
-                wheel,
-            )
-        box("Fork cheek", (sign * 22, y, -77), (6, 48, 49), "Titanium", edge=2.5)
-        rod("Axle nut", (sign * 24, y, -81), (sign * 29, y, -81), 8, "Bright", sides=6)
+    wheel_assembly()
     # The thin shoe wraps around the upturned nose of the laminated runner.
     path = [
         (172, -51),
@@ -988,6 +1150,17 @@ def cockpit():
             lid,
         )
     for s in (360, 441):
+        for angle in (-0.76, -1.27):
+            row = interp(canopy, s)
+            rod(
+                "Vent stud",
+                pane(row, angle, -0.6),
+                pane(row, angle, 2.3),
+                1.4,
+                "Brass",
+                lid,
+                10,
+            )
         tube(
             "Vent frame",
             [pane(interp(canopy, s), -0.76 - i * 0.051, 1.5) for i in range(11)],
@@ -1082,9 +1255,16 @@ def cockpit():
             "Graphite",
             sides=24,
         )
-    rod("Control column", (0, 373, -8), (0, 396, 45), 3, "Titanium")
+    rod("Control column", (0, 373, -1), (0, 396, 45), 3, "Titanium")
     rod("Stick grip", (0, 395, 42), (0, 398, 60), 5.5, "Gasket")
     ellipse("Trigger", (0, 398, 60), (3, 3, 2), "Poppy")
+    for side in (-1, 1):
+        box("Binnacle bearer", (side * 41, 330, 8), (8, 15, 23), "Birch", edge=1.4)
+        for at in (368, 481):
+            box(
+                "Console bracket", (side * 67, at, 32), (23, 6, 9), "Titanium", edge=1.2
+            )
+        box("Webbing anchor", (side * 28, 526, 103), (19, 6, 10), "Titanium", edge=2)
     box("Instrument panel", (0, 332, 48), (115, 19, 73), "Birch", edge=8)
     box("Binnacle", (0, 341, 49), (109, 6, 65), "Midnight", edge=2)
     box("Glare hood", (0, 333, 86), (117, 25, 5), "Gasket", edge=2)
@@ -1093,21 +1273,66 @@ def cockpit():
         rod("Dial bezel", (x, 343, z), (x, 347, z), r + 1.7, "Bright", sides=36)
         rod("Dial seal", (x, 347, z), (x, 348, z), r + 0.5, "Gasket", sides=32)
         circle = [(cos(i * pi / 20), sin(i * pi / 20)) for i in range(40)]
-        mesh(
+        skin(
             "Gauge",
-            [xyz((x + r * a, 348.2, z + r * b)) for a, b in circle],
-            [list(range(40))],
+            [[(x + r * a, s, z + r * b) for a, b in circle] for s in (347.8, 348.3)],
             "Instrument",
-            uv=[((n + 0.5 + 0.49 * a) / 5, 0.5 + 0.49 * b) for a, b in circle],
-            closed=False,
+            uv=[
+                [((n + 0.5 + 0.49 * a) / 5, 0.5 + 0.49 * b) for a, b in circle]
+                for _ in range(2)
+            ],
         )
     for j in range(4):
+        rod(
+            "Lamp holder",
+            (-46 + 5 * j, 343, 32),
+            (-46 + 5 * j, 346.4, 32),
+            2.3,
+            "Brass",
+            sides=14,
+        )
         ellipse(
             "Panel lamp",
             (-46 + 5 * j, 347, 32),
             (1.8, 2, 1.8),
             "Saffron" if j == 3 else "Petrol",
         )
+
+
+def placard(index, center, width, height):
+    # Separate UV islands on a common atlas for the pack, receiver and two servos.
+    x, s, z = center
+    corners = [(-1, -1), (-1, 1), (1, 1), (1, -1)]
+    rows = [
+        [(x + a * width / 2, s + b * height / 2, z + h) for a, b in corners]
+        for h in (-0.38, 0.24)
+    ]
+    uv = [
+        [((1 + 0.98 * a) / 2, 1 - (index + 0.5 + 0.48 * b) / 4) for a, b in corners]
+        for _ in rows
+    ]
+    skin("Equipment plate", rows, "Instrument labels", uv=uv)
+
+
+def harness_leads(sign):
+    # Fan out at the servo connectors. Sleeved three-wire leads link to the receiver.
+    for i, col in enumerate(("Gasket", "Poppy", "Saffron")):
+        tube(
+            "Servo ribbon",
+            [
+                (sign * (6 + i * 3), 740, 26),
+                (sign * (6 + i * 3), 746, 32),
+                (sign * (18 + i * 2), 752, 30),
+                (sign * (29 + i * 1.9), 758, 17),
+                (sign * (28 + i * 1.9), 772, 14),
+                (sign * (28 + i * 1.9), 779, 14),
+            ],
+            0.86,
+            col,
+            sides=8,
+        )
+    box("Servo plug", (sign * 30, 778, 14), (10, 7, 7), "Midnight", edge=0.8)
+    box("Receiver plug", (sign * 9, 739, 26), (11, 7, 6), "Graphite", edge=0.7)
 
 
 def services():
@@ -1121,13 +1346,16 @@ def services():
                 (sign * 32, 215, -40),
                 (sign * 33, 325, -47),
                 (sign * 33, 520, -47),
+                (sign * 44, 597, -36),
+                (sign * 51, 615, -1),
             ],
             3.7,
             "Birch",
         )
         box("Receiver mount", (sign * 52, 779, 32), (8, 14, 56), "Birch", edge=2)
-    box("Battery sled", (0, 387, -43), (80, 242, 6), "Birch", edge=2)
+    box("Battery sled", (0, 396, -43), (72, 208, 6), "Birch", edge=2)
     box("Flight pack", (0, 379, -23), (51, 155, 34), "Graphite", edge=5)
+    placard(1, (0, 379, -6), 46, 21)
     for s in (322, 435):
         box("Battery tie", (0, s, -24), (54, 16, 39), "Poppy", edge=3)
     box("Speed controller", (0, 217, -12), (39, 66, 15), "Midnight", edge=3)
@@ -1157,6 +1385,7 @@ def services():
         )
     box("Radio shelf", (0, 772, 4), (118, 209, 6), "Birch", edge=3)
     box("Receiver", (0, 710, 19), (37, 57, 22), "Graphite", edge=4)
+    placard(0, (0, 705, 30), 32, 17)
     for i in range(6):
         box("Receiver pin", (13 - i * 5.3, 737, 26), (3.6, 10, 5), "Brass", edge=0.6)
     for sign in (-1, 1):
@@ -1170,37 +1399,166 @@ def services():
         box("Tail servo", (x, 798, 23), (24, 43, 38), "Graphite", edge=3)
         box("Servo tab", (x, 798, 34), (27, 54, 4), "Poppy", edge=1.5)
         rod("Servo boss", (x, 808, 36), (x, 808, 48), 7, "Brass")
-        box("Servo horn", (x - sign * 10, 808, 48), (31, 9, 3), "Porcelain", edge=1.3)
-        tube(
-            "Bowden housing",
-            [
-                (sign * 9, 808, 51),
-                (sign * 10, 860, 50),
-                (sign * 12, 1270, 42),
-                (sign * 10, 1512, 44),
-            ],
-            1.8,
-            "Bright",
+        placard(2 if sign < 0 else 3, (x, 792, 42), 20, 9)
+        harness_leads(sign)
+        tail_drive(sign)
+
+
+def backbone():
+    collection("51 • Fuselage structure")
+    stations = G["service_formers"]
+    # Open, laminated frames sit just inside the elliptical shell.
+    for s in stations:
+        row = interp(G["hull"], s)
+        width = min(9, row[1] * 0.19)
+        contours = []
+        for shift, inset in ((-2, 0), (2, 0), (2, width), (-2, width)):
+            contour = []
+            for i in range(48):
+                x, _, z = hull_point(row, pi * i / 24, -1.9 - inset)
+                contour.append((x, s + shift, z))
+            contours.append(contour)
+        ring_mesh("Ply former", contours, ["Walnut", "Spruce", "Birch", "Spruce"])
+    # The longerons meet the same points on every former. Interpolate extra
+    # stations on the curves to stay inside the fuselage between frames.
+    nodes = sorted(
+        {*stations, *(s for s, *_ in G["hull"] if stations[0] < s < stations[-1])}
+    )
+    for side in (-1, 1):
+        for t in (1.04, 2.12):
+            points = [hull_point(interp(G["hull"], s), side * t, -3.3) for s in nodes]
+            tube("Spruce longeron", points, 2.15, "Birch")
+        for i, (a, b) in enumerate(pairwise(stations[2:])):
+            ua, ub = (1.04, 2.12) if i % 2 else (2.12, 1.04)
+            tube(
+                "Diagonal brace",
+                [
+                    hull_point(interp(G["hull"], s), side * t, -4)
+                    for s, t in ((a, ua), (b, ub))
+                ],
+                1.7,
+                "Walnut",
+            )
+        # Through rails carry the equipment pallet directly on the first frames.
+        box("Radio bearer", (side * 51, 751, 0), (8, 282, 8), "Walnut", edge=1)
+        for s in (686, 836):
+            rod(
+                "Shelf bolt", (side * 53, s, 5), (side * 53, s, 9), 3, "Brass", sides=12
+            )
+            rod(
+                "Bolt centre",
+                (side * 53, s, 8.9),
+                (side * 53, s, 9.2),
+                1.6,
+                "Graphite",
+                sides=6,
+            )
+    # Two independent cable guides on each intermediate frame.
+    for s in stations[2:-1]:
+        h = interp(G["hull"], s)[2]
+        r = interp(G["hull"], s)[1]
+        box("Cable bridge", (0, s, h - 1), (2 * r - 9, 6, 6), "Birch", edge=1)
+
+
+def tail_drive(sign):
+    channel = "Rudder" if sign > 0 else "Elevator"
+    key = channel.lower()
+    x = sign * 29
+    servo = pivot(key + "_servo_hinge", (x, 808, 48), root)
+    drive(
+        servo,
+        "z",
+        channel,
+        -25 if sign > 0 else -17,
+        25 if sign > 0 else 17,
+        -1.52 * sign,
+    )
+    box(
+        "Servo horn " + key,
+        (x - sign * 10, 808, 48),
+        (31, 9, 3),
+        "Porcelain",
+        servo,
+        1.3,
+    )
+    rod("Servo screw", (x, 808, 49), (x, 808, 51), 3.1, "Titanium", servo, 10)
+    rod("Servo link pin", (sign * 9, 808, 46), (sign * 9, 808, 54), 2.1, "Brass", servo)
+    slider("servo_" + key, (sign * 9, 862, 51), (sign * 9, 808, 52), servo, 1.12)
+    guide = (sign * 27, 1519, 44)
+    path = [
+        (sign * 9, 862, 51),
+        (sign * 9, 902, 49),
+        (sign * 10, 1175, 45),
+        (sign * 11, 1315, 44),
+        (sign * 12, 1435, 44),
+        (sign * 17, 1475, 44),
+        guide,
+    ]
+    tube("Bowden housing " + key, path, 1.95, "Midnight")
+    tube("Fairlead ferrule " + key, path[-2:], 2.8, "Brass")
+    ellipse("Tail exit", (sign * 21, 1496, 44), (4, 15, 5), "Petrol")
+    ball = G[key + "_ball"]
+    bx, bs, bh = ball
+    if sign > 0:
+        parent = bpy.data.objects["rudder_hinge"]
+        rows = [
+            [(u, bs + ds, bh + dh) for ds, dh in ((-w, -2), (-w, 2), (w, 2), (w, -2))]
+            for u, w in ((2, 11), (16, 9), (32, 5), (36, 2))
+        ]
+        pin = (0, 0, 4)
+    else:
+        parent = bpy.data.objects["elevator_left_hinge"]
+        rows = [
+            [(bx + dx, bs + ds, v) for dx, ds in ((-2, -w), (-2, w), (2, w), (2, -w))]
+            for v, w in ((72, 11), (58, 8), (42, 5), (38, 2))
+        ]
+        pin = (4, 0, 0)
+        rod(
+            "Elevator torque tube",
+            (-36, 1648, 72),
+            (36, 1648, 72),
+            2.8,
+            "Titanium",
+            parent,
         )
+    skin(channel + " horn", rows, "Midnight", parent)
+    rod(
+        channel + " clevis pin",
+        tuple(b - d for b, d in zip(ball, pin)),
+        tuple(b + d for b, d in zip(ball, pin)),
+        2.2,
+        "Brass",
+        parent,
+    )
+    ellipse(channel + " ball", ball, (3, 3, 3), "Titanium", parent)
+    slider(key, guide, ball, parent, 1.27)
+
+
+def ring_mesh(name, contours, materials, parent=root):
+    n = len(contours[0])
+    faces = []
+    colors = []
+    for i in range(len(contours)):
+        j = i * n
+        k = ((i + 1) % len(contours)) * n
+        for a in range(n):
+            b = (a + 1) % n
+            faces.append((j + a, j + b, k + b, k + a))
+            colors.append(materials[i])
+    points = [xyz(v) for contour in contours for v in contour]
+    uv = (
+        [(0.5 + p.x * 4, 0.5 + p.z * 3) for p in points] if "Spruce" in colors else None
+    )
+    return mesh(name, points, faces, colors, parent, uv=uv)
 
 
 def annulus(name, front, back, inner, outer, material, parent=root):
-    # Closed bore, end faces and outer wall, including inside the rotor.
     sections = [(front, inner), (front, outer), (back, outer), (back, inner)]
-    count = 48
-    pts = [
-        xyz((rad * cos(i * 2 * pi / count), s, rad * sin(i * 2 * pi / count)))
-        for s, rad in sections
-        for i in range(count)
+    contours = [
+        [(r * cos(i * pi / 24), s, r * sin(i * pi / 24)) for i in range(48)]
+        for s, r in sections
     ]
-    faces = []
-    for row in range(4):
-        j = row * count
-        k = ((row + 1) % 4) * count
-        for i in range(count):
-            a = (i + 1) % count
-            faces.append((j + i, j + a, k + a, k + i))
-    return mesh(name, pts, faces, material, parent)
+    return ring_mesh(name, contours, [material] * 4, parent)
 
 
 def drive_unit():
@@ -1288,10 +1646,10 @@ def drive_unit():
     drive(prop, "y", "Shaft spin", 0, 720)
     rod("Motor shaft", (0, 20, 0), (0, rear + 3, 0), 3, "Bright", prop, 32)
     for s, rad, c, width in [
-        (92, r, "Poppy", 3),
+        (92, r, "Poppy", 3.03),
         (95, r, "Graphite", 4),
-        (118, r, "Graphite", 6),
-        (124, r, "Poppy", 4),
+        (118, r, "Graphite", 6.04),
+        (124, r, "Poppy", 4.02),
         (128, r, "Titanium", 3),
         (131, 9, "Graphite", 3),
     ]:
@@ -1303,7 +1661,7 @@ def drive_unit():
     for i in range(14):
         a = i * pi / 7
         rings = []
-        for s in (99, 118):
+        for s in (98.96, 118.04):
             rings.append(
                 [
                     (rr * cos(a + da), s, rr * sin(a + da))
@@ -1533,9 +1891,14 @@ def hardware():
                     (
                         sign * (tip + dx),
                         station + ds,
-                        base + 5.4 - ds * 0.1 - 0.075 * dx**2,
+                        base
+                        + (
+                            4.13 - 0.21 * dx**2
+                            if ds == 11
+                            else (6.8 if ds < 0 else 5.7) - 0.107 * dx**2
+                        ),
                     )
-                    for dx in range(-4, 5)
+                    for dx in (range(-3, 4) if ds == 11 else range(-4, 5))
                 ],
                 0.38,
                 "Bright",
@@ -1545,7 +1908,7 @@ def hardware():
         def strip(name, x0, x1, s, w, h, offset, material, parent=root, sign=sign):
             rows = []
             for x in (x0, x1):
-                z = surface(x, s) + offset
+                z = surface(x, 694 if name == "Spoiler highlight" else s) + offset
                 rows.append(
                     [
                         (sign * x, s + ds, z + dz)
@@ -1563,7 +1926,7 @@ def hardware():
         )
         drive(brake, "x", "Spoilers", 0, 65, -1)
         strip("Spoiler blade", 229, 587, 694, 26, 2, 0.9, "Poppy", brake)
-        strip("Spoiler highlight", 231, 585, 704, 3, 0.4, 3, "Saffron", brake)
+        strip("Spoiler highlight", 231, 585, 704, 3, 0.55, 2.72, "Saffron", brake)
         for x in (245, 389, 570):
             z = surface(x, 694)
             rod(
@@ -1614,31 +1977,34 @@ def hardware():
             "Brass",
             horn,
         )
-        # The shaft slides in the fairing. Direct the exposed end at the moving ball.
-        socket = pivot("pushrod_socket_" + side, (sign * x, s + 9, z - 11), root)
-        target = pivot("ball_" + side, (sign * x, 803, z - 13), horn)
-        length = (
-            target.matrix_world.translation - socket.matrix_world.translation
-        ).length
-        rod(
-            "Pushrod",
-            (sign * x, s + 9, z - 11),
-            (sign * x, s + 9 + length * 1000, z - 11),
-            1.5,
-            "Bright",
-            socket,
-        )
-        track = socket.constraints.new("DAMPED_TRACK")
-        track.track_axis = "TRACK_NEGATIVE_Y"
-        track.target = target
-        stretch = socket.driver_add("scale", 1).driver
-        var = stretch.variables.new()
-        var.type = "LOC_DIFF"
-        var.name = "reach"
-        var.targets[0].id = target
-        anchor = pivot("fairlead_" + side, (sign * x, s + 9, z - 11), root)
-        var.targets[1].id = anchor
-        stretch.expression = f"reach/{length:.9f}"
+        slider(side, (sign * x, s + 9, z - 11), (sign * x, 803, z - 13), horn, 1.5)
+
+
+def slider(key, base, tip, parent, radius):
+    # The visible rod slides through its guide. Its distal end follows the moving pin.
+    socket = pivot("pushrod_socket_" + key, base, root)
+    target = pivot("ball_" + key, tip, parent)
+    length = (target.matrix_world.translation - socket.matrix_world.translation).length
+    x, s, z = base
+    rod(
+        "Pushrod " + key,
+        base,
+        (x, s + length * 1000, z),
+        radius,
+        "Graphite" if key in ("elevator", "rudder") else "Bright",
+        socket,
+    )
+    track = socket.constraints.new("DAMPED_TRACK")
+    track.track_axis = "TRACK_NEGATIVE_Y"
+    track.target = target
+    stretch = socket.driver_add("scale", 1).driver
+    var = stretch.variables.new()
+    var.type = "LOC_DIFF"
+    var.name = "reach"
+    var.targets[0].id = target
+    anchor = pivot("fairlead_" + key, base, root)
+    var.targets[1].id = anchor
+    stretch.expression = f"reach/{length:.9f}"
 
 
 def sequence():
@@ -1680,6 +2046,7 @@ wing_frame()
 hull()
 cockpit()
 services()
+backbone()
 propeller = drive_unit()
 hardware()
 sequence()

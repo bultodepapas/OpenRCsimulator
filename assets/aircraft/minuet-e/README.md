@@ -6,7 +6,7 @@ This directory builds an editable presentation model. It has no registered OpenR
 
 ## Inspect the mechanism
 
-Open `Minuet-42.blend` in Blender 5.2 LTS. The seven texture maps are packed. Use Material Preview and play the timeline from frame 1 at 30 fps. The saved frame is 48. The sequence slows down the shaft deliberately.
+Open `Minuet-42.blend` in Blender 5.2 LTS. The eight texture maps are packed. Use Material Preview and play the timeline from frame 1 at 30 fps. The saved frame is 48. The sequence slows down the shaft deliberately.
 
 | Frame | What to inspect |
 | --- | --- |
@@ -19,9 +19,13 @@ Open `Minuet-42.blend` in Blender 5.2 LTS. The seven texture maps are packed. Us
 | 211–219 | The forward canopy opens to 66°. The aft window stays with the wing saddle. |
 | 240 | The canopy closes and the aircraft returns to the soaring pose. |
 
-Select `airplane` for the keyed properties in degrees. For manual posing, mute its action first. Keep the shaft indexed at zero or a whole number of revolutions when folding. Hide collection 30 to see the motor. Also hide 31, 32, 40, 41, 10, 14 and 20 to isolate the electrical installation. Groups 60 through 63 separate the motor mount, rotor, spinner and blades. The five dial faces are static scale details.
+Select `airplane` for the keyed properties in degrees. For manual posing, mute its action first. Keep the shaft indexed at zero or a whole number of revolutions when folding. Hide collection 30 to see the motor. Also hide 31, 32, 40, 41, 10, 11, 14, 20 and 51 to isolate the electrical installation. Groups 60 through 63 separate the motor mount, rotor, spinner and blades. The five dial faces are static scale details.
 
 To inspect the wing, hide only `Inner_right` and `Outer_right` in the Outliner. The tip and aileron stay in place. Collection 11 holds the structure, with 34 cut-out plywood ribs per side at nominal 60 mm spacing, a capped spar, leading rail, aileron sill, gull doublers, servo and three leads. The rib holes are open geometry. The spar passes through the rib profiles and the bay joints are schematic. The lamp lenses use fixed emission. The cowl louvers have recessed throats over a continuous shell.
+
+Hide collections 30 and 31 to see the fuselage. Collection 51 carries the eight timber formers, rails, cable bridges and diagonal braces. In collection 50 follow the receiver leads to the two tail servos. The left servo feeds the elevator and the right feeds the rudder. At frame 163, check the short rods at the servo arms and the longer rods at the tail exits. Their exposed lengths vary to suggest the cores sliding in the Bowden housings. Servo throw is illustrative. Cable strain, slack and force transmission are unmodelled.
+
+In collection 32, rotate `wheel_hinge` about local X to inspect the wheel. The 104 mm tyre has moulded tread grooves and rides on a seven-spoke rim. The fork, spindle and arch trim stay fixed. The belly mesh steps inward around the wheel opening. This creates a blind wheel bay with the roof 21 mm below the motor axis.
 
 The GLB captures the neutral, extended pose with named pivots and section IDs. Blender constraints and the timeline stay in the blend file. The GLB uses metres with +X right, +Y up and the nose toward −Z. Rotate `propeller` about local −Z. The two child pivots `blade_left_hinge` and `blade_right_hinge` fold about local +Y and −Y respectively. Rotate `canopy_hinge` about local −X to open the forward hood. The Blender source uses +Y forward and +Z up. In the dimension tables, distances are in mm, stations increase aft, and thickness fractions are dimensionless.
 
@@ -54,10 +58,22 @@ blender -b --factory-startup --python-exit-code 1 -P build.py -- "$out"
 blender -b --factory-startup --python-exit-code 1 -P verify.py -- "$out"
 blender -b "$out/Minuet-42.blend" --python-exit-code 1 -P studio.py -- \
   "$out/gallery" 1920 6 hero bank top front side below nose fold engine service cabin panel tail approach link \
-  structure truss servo wingtip open seat skid stator
+  structure truss servo wingtip open seat skid stator skeleton radio boom rudder horns gear saddle
 ```
 
-The studio script adds a temporary Cycles camera and lights without saving them over the asset. The verification script reopens the packed file and checks the timeline, then reimports the GLB. It samples each blade at one-degree intervals at the parked shaft index, the moving skins at 21 poses and each spoiler at 11 poses. It also checks the ribs for open edges, the structure against the upper and lower covering, the canopy against selected fixed parts at each degree and the radial separation of stator and magnets. It reports selected mesh overlaps and the nearest folded blade vertex to the cowling in `inspection.json`. This does not bound continuous clearance, shell flex, bearing loads or every part pair.
+The studio script adds a temporary Cycles camera and lights without saving them over the asset. The verification script reopens the packed file and then independently imports the GLB. See `inspection.json` in the output directory for measured model dimensions and selected checks.
+
+## Fit audit
+
+| Priority | Problem found in the earlier model | Change and regression check |
+| --- | --- | --- |
+| 1 | The tyre cut through the belly and solid wheel well. | Recessed belly, clearance around the fork and rim. Rotate the wheel in 15° steps against the shell, fork, spindle, trim and fasteners. |
+| 1 | The shaft crossed the nose cap. | Form the cowl as a hollow shell with a rolled opening. Check shaft and cowl, then sample each blade every degree at the parking index. |
+| 1 | The saddle extended through the seat and rear window. The stick and battery overlapped. | Shape the root around the glazing, raise the cockpit floor and shorten the stick base. Check the saddle and wing against cockpit parts, and the pack against the stick and shell. |
+| 2 | The cables stopped inside the boom. | Complete the servo arms, cable exits and tail horns. Check all six exposed rod endpoints on all 240 frames. |
+| 2 | Tail caps, cockpit hardware and other small parts lacked surface contact. | Test contact from three separate assemblies at frame 48. Every mesh must be reachable from the airframe, rotor or wheel. |
+
+The checks also cover rib manifold edges, the wing and fuselage structure against the shell, the forward canopy at each degree, the fixed radial envelope of the motor, control surfaces at 21 poses and each spoiler at 11 poses. An assembly contact is a mesh intersection at a joint. It cannot prove attachment strength or exclude other intersections. The two nearest-vertex measurements are sampled distances. They do not bound continuous clearance under load.
 
 ## Reference photographs and drawings
 

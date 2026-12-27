@@ -13,11 +13,39 @@ from mathutils.bvhtree import BVHTree
 dest = Path(sys.argv[sys.argv.index("--") + 1]).resolve()
 
 
+def check_mounts(rig):
+    # A disconnected component can also mean a buried part. Check physical surface
+    # contact from each of the three independent assemblies at the neutral pose.
+    rig.frame_set(48)
+    shells = {}
+    for o in rig.objects:
+        if o.type == "MESH":
+            points = [o.matrix_world @ v.co for v in o.data.vertices]
+            shells[o.name] = BVHTree.FromPolygons(
+                points, [p.vertices[:] for p in o.data.polygons]
+            )
+    sizes = {}
+    for anchor in ("Monocoque", "Motor shaft", "Low pressure tyre"):
+        assert anchor in shells, f"{anchor} touches a different assembly"
+        pending = [shells.pop(anchor)]
+        count = 0
+        while pending:
+            part = pending.pop()
+            count += 1
+            for name in list(shells):
+                if part.overlap(shells[name]):
+                    pending.append(shells.pop(name))
+        sizes[anchor] = count
+    assert not shells, sorted(shells)
+    print("MINUET ASSEMBLIES", sizes)
+    return sizes
+
+
 def check_rig():
     bpy.ops.wm.open_mainfile(filepath=str(dest / "Minuet-42.blend"))
     rig = bpy.context.scene
     packed = [i for i in bpy.data.images if i.source == "FILE"]
-    assert len(packed) == 7 and all(i.packed_file for i in packed)
+    assert len(packed) == 8 and all(i.packed_file for i in packed)
     hub = rig.objects["propeller"]
     for side in ("left", "right"):
         ribs = rig.objects["Plywood ribs " + side]
@@ -26,6 +54,7 @@ def check_rig():
         assert all(e.is_manifold for e in solid.edges)
         assert solid.calc_volume(signed=True) > 0
         solid.free()
+    sizes = check_mounts(rig)
     previous = 0
     for frame in range(1, rig.frame_end + 1):
         rig.frame_set(frame)
@@ -47,26 +76,31 @@ def check_rig():
             assert (
                 abs(degrees(rig.objects["rudder_hinge"].rotation_euler.x) - 18) < 0.001
             )
-            for side in ("left", "right"):
-                socket = rig.objects["pushrod_socket_" + side]
-                link = socket.children[0]
-                ball = rig.objects["ball_" + side].matrix_world.translation
-                tip = (
-                    sum(
-                        (
-                            link.matrix_world @ v.co
-                            for v in list(link.data.vertices)[16:]
-                        ),
-                        Vector(),
-                    )
-                    / 16
+        for side in (
+            "left",
+            "right",
+            "rudder",
+            "elevator",
+            "servo_rudder",
+            "servo_elevator",
+        ):
+            socket = rig.objects["pushrod_socket_" + side]
+            link = socket.children[0]
+            ball = rig.objects["ball_" + side].matrix_world.translation
+            tip = (
+                sum(
+                    (link.matrix_world @ v.co for v in list(link.data.vertices)[16:]),
+                    Vector(),
                 )
-                assert (tip - ball).length < 0.00001
+                / 16
+            )
+            assert (tip - ball).length < 0.00001
         previous = spin
     print("MINUET RIG PASS", rig.frame_end, "frames,", len(packed), "packed maps")
+    return sizes
 
 
-check_rig()
+assemblies = check_rig()
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=str(dest / "Minuet-42.glb"))
 scene = bpy.context.scene
@@ -165,6 +199,66 @@ def motor_gap():
     return round((inner - stator) * 1000, 3)
 
 
+def check_fit(hits):
+    # A bearing must permit relative rotation. Keep each moving subassembly
+    # separate from the adjacent stationary parts through a full revolution.
+    wheel = objects["wheel_hinge"]
+    wheel.rotation_mode = "XYZ"
+    fixed = {
+        o.name: tree(o)
+        for o in meshes
+        if o.name == "Monocoque"
+        or o.name.startswith(
+            ("Fork cheek", "Wheel arch", "Wheel spindle", "Thrust ring", "Arch rivet")
+        )
+    }
+    for angle in range(0, 360, 15):
+        wheel.rotation_euler.x = radians(angle)
+        bpy.context.view_layer.update()
+        for part in wheel.children:
+            moving = tree(part)
+            for name, surface in fixed.items():
+                if moving.overlap(surface):
+                    hits.add((part.name, name))
+    wheel.rotation_euler.x = 0
+    bpy.context.view_layer.update()
+    belly = fixed["Monocoque"]
+    for o in meshes:
+        if o.name.startswith(
+            (
+                "Ply former",
+                "Spruce longeron",
+                "Diagonal brace",
+                "Radio bearer",
+                "Flight pack",
+                "Battery sled",
+                "Cable bridge",
+            )
+        ) and tree(o).overlap(belly):
+            hits.add((o.name, "Monocoque"))
+        if o.name.startswith(("Root fillet", "Inner_")):
+            surface = tree(o)
+            for part in meshes:
+                if part.name.startswith(
+                    ("Seat", "Backrest", "Head rest", "Rear light", "Cockpit sill")
+                ) and surface.overlap(tree(part)):
+                    hits.add((o.name, part.name))
+    for a, b in [("Flight pack", "Control column"), ("Motor shaft", "Motor cowling")]:
+        if tree(objects[a]).overlap(tree(objects[b])):
+            hits.add((a, b))
+    for a, b in [
+        ("Fin crown", "Keel"),
+        ("Ear_left", "Stabilizer_left"),
+        ("Ear_right", "Stabilizer_right"),
+        ("Low pressure tyre", "Wheel rim"),
+    ]:
+        assert tree(objects[a]).overlap(tree(objects[b])), (a, b)
+    return (
+        min(belly.find_nearest(pt)[3] for pt in verts(objects["Low pressure tyre"]))
+        * 1000
+    )
+
+
 def test():
     assert objects["propeller"].parent == objects["airplane"]
     assert objects["airplane"]["Blade fold"] == 0, (
@@ -188,6 +282,7 @@ def test():
     obstacles = {name: tree(objects[name]) for name in fixed}
     hits = set()
     assert all(o.matrix_world.determinant() > 0 for o in meshes)
+    tire_gap = check_fit(hits)
     check_wings(hits)
     check_canopy(hits)
     print("WING AND CANOPY", sorted(hits), flush=True)
@@ -256,6 +351,10 @@ def test():
         o.data.calc_loop_triangles()
     report = {
         "dimensions_mm": extents,
+        "connected_mesh_counts": assemblies,
+        "tyre_vertex_distance_to_belly_mm": round(tire_gap, 3),
+        "wheel_sweep_samples": 24,
+        "pushrods_checked_per_frame": 6,
         "meshes": len(meshes),
         "triangles": sum(len(o.data.loop_triangles) for o in meshes),
         "folded_vertex_distance_to_cowl_mm": clearances,

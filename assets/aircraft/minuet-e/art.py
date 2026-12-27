@@ -281,3 +281,30 @@ def timber():
 
 
 timber()
+
+
+def equipment():
+    atlas = Image.new("RGB", (1024, 1024), ink)
+    for n, (title, sub) in enumerate(
+        [
+            ("RX  •  06", "MINUET    /    DIVERSITY"),
+            ("MX–42", "FLIGHT   PACK    •    +    –"),
+            ("ELE", "TAIL  01"),
+            ("RUD", "TAIL  02"),
+        ]
+    ):
+        tile = Image.new("RGB", (1024, 256), ink)
+        d = ImageDraw.Draw(tile)
+        d.rounded_rectangle((13, 10, 1010, 245), radius=24, outline=gold, width=6)
+        for x in (47, 102, 157):
+            d.polygon(
+                [(x, 211), (x + 38, 211), (x + 107, 41), (x + 69, 41)],
+                red if x == 47 else gold,
+            )
+        label(d, 588, 99, title, 124)
+        label(d, 580, 199, sub, 43, cream, "Mono-Bold")
+        atlas.paste(tile, (0, n * 256))
+    atlas.save(args.out / "Equipment.png")
+
+
+equipment()
