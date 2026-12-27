@@ -19,6 +19,7 @@ The [generated data](../../app/data/aircraft/big_gasser_123.json) and its [build
 | Area | Installed now | Evidence |
 | --- | --- | --- |
 | Airframe | Donor geometry scaled uniformly by 2.6416/1.029. Span 2.6416 m, area 1.2556 m², 12.97 kg with 0.90 L of premix, CG 160.5 mm aft of the root leading edge | [Delivery and datum](../research/big-gasser/2026-12-16-delivery.md#datum-and-articulation) |
+| Wing mass | Exposed panels follow the taper. A central 1.18 m carbon joiner and sleeve account for an estimated 381 g of the two panels' 2.42 kg. Full-tank roll inertia is 1.651 kg·m² | [BG-02 mass model and BG-09 flight comparison](../research/big-gasser/2026-12-27-wing-inertia.md) |
 | Power | Axial shaft, finite gasoline, BSFC consumption, estimated power curve and Ct/Cp tables. Static model 266.4 N at 6,702 rpm | [Flight envelope](../research/big-gasser/2026-12-16-flight-audit.md#bg-03-and-bg-09--flight-envelope) |
 | Propeller side loads | Velocity at the hub plus an in-plane drag estimate (`hover_h_force`) blended into the forward table | [Hub flow](../research/big-gasser/2026-12-16-hub-sources.md) |
 | Wing and tail in the wake | Low-speed wing increment over the real aileron span, and tail wash | [Powered wing](../research/big-gasser/2026-12-16-powered-3d.md) |
@@ -31,13 +32,13 @@ The [generated data](../../app/data/aircraft/big_gasser_123.json) and its [build
 
 The [audit](../research/big-gasser/2026-12-16-flight-audit.md) corrected the pitch and yaw damping reference point, added the explicit rate choice in Pause, reduced contact preparation and added a propeller power-budget check.
 
-Known limits of the current model:
+The [post-stall work](../research/big-gasser/2026-12-25-post-stall-trial.md) and [wing inertia trials](../research/big-gasser/2026-12-27-wing-inertia.md) supersede the audit's original slow-flight and snap results. The current model still has these limits.
 
-- **Upright harrier.** At 12 and 13 m/s the trim needs 43.4° and 37.8° of up elevator, past the 35° stop. The modeled wake misses the tail there. Measure tail flow and pitch moment through 25–45° before changing trim or travel.
+- **Upright harrier.** The scripted pilot barely meets the 30° case's sink limit and runs out of elevator in the 45° case. Measure tail flow and pitch moment through 25–45° before changing trim or travel.
 - **Roll arrest is fragile.** A 10% narrower wake changes the right-stop margin at zero speed from +0.68 to −0.57 N·m.
 - **Knife edge** holds at full power only. Both half-power holds fail.
-- **Snaps** stop at 258° right and 416° left for a one-turn request.
-- **Spins** descend at 22.7–24.8 m/s, against 14.8–15.9 m/s on a measured 105-inch electric Extra. Full-control entries spiral.
+- **Snaps** finish close to one roll to the left but lose over 100° of heading. The right snap overshoots. Check both exits with a pilot.
+- **Spins** enter and recover in both directions, upright and inverted, under scripted controls. The entry, developed motion and recovery still need comparison with a similar gasoline model.
 - **Landing gear** is stiff: about 16.6 times the Ugly Stik per kilogram. [Contact measurements](../research/ground-physics/GP-04/2026-12-22-fleet-touchdown.md)
 - **Not modeled:** signed or reverse propeller inflow (negative axial advance is clamped to zero and a stopped propeller gives no load), wake delay to the wing, fuselage scrubbing, wing-wake feedback into tail downwash, loaded servos, carburettor delay, smoke-fluid mass.
 

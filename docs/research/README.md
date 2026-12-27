@@ -301,7 +301,7 @@ Start with the [current model guide and remaining acceptance](../UGLY-STIK-PLAN.
 
 The [BG-15 finish audit](big-gasser/BG-15/README.md) records the defects, repairs and checks of the Big Gasser's stock paints.
 
-The experimental **Big Gasser 123** has a [flight and God Test guide](big-gasser/2026-12-16-realism.md), [research register](big-gasser/2026-12-16-evidence.md), [delivery and Blender audit](big-gasser/2026-12-16-delivery.md), [first engineering flight](big-gasser/2026-12-16-flight.md) and [integration plan](../plans/big-gasser.md).
+The experimental **Big Gasser 123** has a [flight and God Test guide](big-gasser/2026-12-16-realism.md), [research register](big-gasser/2026-12-16-evidence.md), [delivery and Blender audit](big-gasser/2026-12-16-delivery.md), [first engineering flight](big-gasser/2026-12-16-flight.md) and [integration plan](../plans/big-gasser.md). Later trials cover [post-stall flight](big-gasser/2026-12-25-post-stall-trial.md) and [wing inertia and roll response](big-gasser/2026-12-27-wing-inertia.md).
 
 **Mega Stick** · [Delivery and measurements](mega-stick/2026-12-17-delivery.md) · [Low tier](mega-stick/2026-12-17-low-tier.md) · [Assembly and mechanisms](mega-stick/2026-12-17-assembly-audit.md) · [Variant physics and ground handling](mega-stick/2026-12-18-variants.md) · [Stock finishes and shadow checks](mega-stick/2026-12-20-covering.md) · [Mechanical revision and GP123 inspection](mega-stick/2026-12-21-mechanical-audit.md)
 

@@ -86,6 +86,10 @@ func _installation(session: Node) -> void:
 	var model: Dictionary = session.aircraft.model
 	_elevator_polar(model)
 	check("wet mass and LE balance", absf(model.mass_kg - 12.9730683) < .00001 and absf(model.cg_le[0] - .160517) < .00001)
+	var inertia: PackedFloat64Array = model.inertia
+	check("wet inertia with tapered panels and central joiner", absf(inertia[0] - 1.6508524) < .00001
+		and absf(inertia[1] - 2.9442114) < .00001 and absf(inertia[2] - 4.3001257) < .00001)
+	check("mirrored wing mass", absf(model.cg_le[1]) < 1e-12 and absf(inertia[3]) < 1e-12 and absf(inertia[5]) < 1e-12)
 	check("reference geometry", absf(model.reference.b - 2.6416) < 1e-6 and absf(model.reference.S - 1.25563) < .00002)
 	check("four gear substeps and liquid store", model.landing_gear.substeps == 4 and session.liquid_fuel_is_active())
 	var prop: Dictionary = model.propulsion

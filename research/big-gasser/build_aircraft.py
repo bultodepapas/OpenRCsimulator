@@ -19,6 +19,12 @@ ID = "big-gasser-123"
 DATA = ROOT / "app/data"
 SPAN = 2.6416
 SCALE = SPAN / 1.029
+WING_ROOT = .0384 * SCALE  # First exposed station, also used by the powered wing.
+PANEL_KG = 1.210  # One panel including its share of the joiner, excluding the servos.
+JOINER_SPAN = 1.180
+JOINER_KG = .394 * JOINER_SPAN / 1.220
+WING_INERTIA = ("BG-02: tapered exposed panel and 1.18 m tube with sleeve, mass scaled from Gator RC GC1008. "
+                "Equivalent box for spanwise inertia, other dimensions estimated. See docs/plans/big-gasser.md")
 SPEED = 22.0
 DIAMETER = 28 * .0254
 HUB = [(-.210 + .05982472) * SCALE, 0., 0.]
@@ -39,14 +45,31 @@ def q(value, unit, kind="estimated", source=EST):
     return dict(value=value, unit=unit, kind=kind, source=source)
 
 
-def inventory():
+def wing_mass_box(donor_reference):
+    """Match the first two spanwise mass moments of one panel and half the joiner, in metres."""
+    half_span = SPAN / 2
+    length = half_span - WING_ROOT
+    root = donor_reference["root_chord"]["value"] * SCALE
+    tip = donor_reference["tip_chord"]["value"] * SCALE
+    inner = root + (tip - root) * WING_ROOT / half_span
+    # Integrate y and y² against a linear chord, starting at the fuselage side.
+    mean = length * (inner + 2 * tip) / (3 * (inner + tip))
+    second = length**2 * (inner + 3 * tip) / (6 * (inner + tip))
+    tube_fraction = JOINER_KG / (2 * PANEL_KG)
+    center = (1 - tube_fraction) * (WING_ROOT + mean) + tube_fraction * JOINER_SPAN / 4
+    panel_second = WING_ROOT**2 + 2 * WING_ROOT * mean + second
+    moment = (1 - tube_fraction) * panel_second + tube_fraction * JOINER_SPAN**2 / 12
+    return center, math.sqrt(12 * (moment - center**2))
+
+
+def inventory(donor_reference):
     """Grouped estimates in kg and mm from BG-02b. Use finite boxes for intrinsic inertia."""
     items = []
 
-    def add(key, name, kg, x, y, z, size, source=EST):
+    def add(key, name, kg, x, y, z, size, source=EST, geometry_source=EST):
         items.append(dict(id=key, name=name, mass=q(kg, "kg", source=source),
-                          position=q([x/1000, y/1000, z/1000], "m"),
-                          size=q([v/1000 for v in size], "m")))
+                          position=q([x/1000, y/1000, z/1000], "m", source=geometry_source),
+                          size=q([v/1000 for v in size], "m", source=geometry_source)))
 
     gp = EST + ", BG-02b GP123 V2 net weight, ignition and mufflers listed separately in GP June 2023 manual p. 3"
     servo = EST + ", BG-04 Savox SB-2290SG nominal mass"
@@ -56,12 +79,14 @@ def inventory():
     add("cowl", "Mount and cowl", .430, -215, 0, 0, [280, 330, 340])
     # Accumulate mirrored parts consecutively so the loaded first moments
     # and products of inertia cancel even with JSON decimal round-off.
-    def pair(key, name, kg, x, y, z, size, source=EST):
+    def pair(key, name, kg, x, y, z, size, source=EST, geometry_source=EST):
         for side, sign in (("left", -1), ("right", 1)):
-            add(key + "_" + side, side + " " + name, kg, x, sign*y, z, size, source)
+            add(key + "_" + side, side + " " + name, kg, x, sign*y, z, size, source, geometry_source)
 
     pair("muffler", "muffler", .165, -180, 130, -135, [190, 52, 55], gp)
-    pair("wing", "wing, tube and aileron", 1.210, 200, 630, -88, [480, 1240, 70])
+    center, width = wing_mass_box(donor_reference)
+    pair("wing", "wing, tube and aileron", PANEL_KG, 200, center*1000, -88, [480, width*1000, 70],
+         geometry_source=WING_INERTIA)
     pair("gear", "main gear and wheel", .400, 20, 245, -304, [180, 115, 210])
     for station, y in (("inner", 500), ("outer", 1000)):
         pair("aileron_" + station, station + " aileron servo", .081, 291, y, -100, [40, 20, 40], servo)
@@ -201,7 +226,7 @@ def wake(surfaces):
     pieces += [piece("horizontal", .212*SCALE, [0., sign, 0.], .02765*SCALE) for sign in (-1., 1.)]
     source = "BG-05: borrowed P51-12/26 tail wash estimates, unmeasured in hover"
     # Exposed wing, start and end of moving film, then the inboard hinge x aft of LE.
-    wing = [v*SCALE for v in (.0384, .1155, .5135, .1225494 + .05982472)]
+    wing = [WING_ROOT, .1155*SCALE, .5135*SCALE, (.1225494 + .05982472)*SCALE]
     return dict(hub=q(HUB, "m", "derived", GEO), pieces=pieces,
                 wing_stations=q(wing, "m", "derived", GEO + ", BG-05c wing film and aileron hinge"),
                 wash_factor=q([.8, 1.8], "1", "borrowed", source), swirl_factor=q(.6, "1", "borrowed", source),
@@ -310,7 +335,7 @@ def ground(mass, cg):
 
 def build():
     donor = json.loads((DATA / "aircraft/extra_300_electric.json").read_text(encoding="utf-8"))
-    items = inventory()
+    items = inventory(donor["reference"])
     mass = sum(item["mass"]["value"] for item in items)
     cg = [sum(i["mass"]["value"]*i["position"]["value"][k] for i in items)/mass for k in range(3)]
     ref, aero = geometry(donor, mass, cg)

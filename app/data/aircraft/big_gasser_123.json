@@ -289,22 +289,22 @@
       "position": {
         "value": [
           0.2,
-          -0.63,
+          -0.5943408587311702,
           -0.088
         ],
         "unit": "m",
         "kind": "estimated",
-        "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate"
+        "source": "BG-02: tapered exposed panel and 1.18 m tube with sleeve, mass scaled from Gator RC GC1008. Equivalent box for spanwise inertia, other dimensions estimated. See docs/plans/big-gasser.md"
       },
       "size": {
         "value": [
           0.48,
-          1.24,
+          1.2160190628091871,
           0.07
         ],
         "unit": "m",
         "kind": "estimated",
-        "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate"
+        "source": "BG-02: tapered exposed panel and 1.18 m tube with sleeve, mass scaled from Gator RC GC1008. Equivalent box for spanwise inertia, other dimensions estimated. See docs/plans/big-gasser.md"
       }
     },
     {
@@ -319,22 +319,22 @@
       "position": {
         "value": [
           0.2,
-          0.63,
+          0.5943408587311702,
           -0.088
         ],
         "unit": "m",
         "kind": "estimated",
-        "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate"
+        "source": "BG-02: tapered exposed panel and 1.18 m tube with sleeve, mass scaled from Gator RC GC1008. Equivalent box for spanwise inertia, other dimensions estimated. See docs/plans/big-gasser.md"
       },
       "size": {
         "value": [
           0.48,
-          1.24,
+          1.2160190628091871,
           0.07
         ],
         "unit": "m",
         "kind": "estimated",
-        "source": "research/big-gasser/build_aircraft.py and docs/plans/big-gasser.md, fictional class estimate"
+        "source": "BG-02: tapered exposed panel and 1.18 m tube with sleeve, mass scaled from Gator RC GC1008. Equivalent box for spanwise inertia, other dimensions estimated. See docs/plans/big-gasser.md"
       }
     },
     {
