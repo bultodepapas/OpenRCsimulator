@@ -1,4 +1,4 @@
-## SG-01 detached oracle. Run with -- --extension=<absolute research descriptor>.
+## SG-01/05/06 detached oracle. Run with -- --extension=<absolute research descriptor>.
 ## Compare a reference FlightSession against a detached Simulation with C++
 ## loads and sampled pre-step. Both use reference RK4. No production install.
 extends SceneTree
@@ -9,6 +9,7 @@ const Weather := preload("res://physics/wind_config.gd")
 const NativeConfiguration := preload("res://sim/native/native_configuration.gd")
 const WeatherAdapter := preload("res://sim/native/weather_adapter.gd")
 const StageConfig := preload("res://sim/native/stage_config.gd")
+const Thermal := preload("../glider-soaring/thermal.gd")
 const TRAINER := "res://tests/fixtures/glider_trainer.json"
 
 var failures := 0
@@ -37,15 +38,23 @@ func _run() -> void:
 			and GDExtensionManager.load_extension(descriptor) == OK, "load requested research extension"):
 		quit(1)
 		return
-	for weather in ["calm", "spatial-light-breeze-v1"]:
+	for scenario in ["calm", "spatial-light-breeze-v1", "hand", "thermal"]:
 		var flight := Flight.new()
 		flight.input_enabled = false
 		flight.soft_hull_contacts = true
+		if scenario == "hand": flight.start_choice = Flight.START_HAND_LAUNCH
+		if scenario == "thermal": _check(flight.setup_weather(Thermal.weather()), "thermal weather")
 		flight.setup(TRAINER, "glider_trainer")
-		if weather != "calm":
-			_check(flight.setup_weather(Weather.preset(weather)), "spatial weather")
+		if scenario == "spatial-light-breeze-v1":
+			_check(flight.setup_weather(Weather.preset(scenario)), "spatial weather")
+			flight.reset()
+		elif scenario == "thermal":
+			flight.set_start_altitude(Thermal.HEIGHT_M)
 			flight.reset()
 		if _check(flight.is_flyable(), "trainer setup " + flight.start_error):
+			print("Checking glider ", scenario)
+			if scenario == "hand": _check(flight.trace_meta().launch_choice == "hand_launch", "hand release")
+			if scenario == "thermal": _check(flight.sim.state[2] == -Thermal.HEIGHT_M, "thermal altitude")
 			_exercise(flight)
 		flight.free()
 	print("Glider native stage checks=", checks, " failures=", failures)

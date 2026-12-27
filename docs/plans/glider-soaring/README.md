@@ -1,6 +1,6 @@
 # Glider implementation handoff — start here
 
-Build the calm solo flight first. The [master plan](../glider-soaring.md) owns scope and status. Its [source audit](../glider-soaring.md#3-what-exists-and-what-this-project-must-add) supersedes November implementation assumptions. The [implementation status](../glider-soaring.md#7-delivery-sequence-and-canonical-step-status) lists completed checks and outstanding qualification.
+Try the three solo lessons below. The [master plan](../glider-soaring.md) owns scope and status. Its [source audit](../glider-soaring.md#3-what-exists-and-what-this-project-must-add) supersedes November implementation assumptions. The [implementation status](../glider-soaring.md#7-delivery-sequence-and-canonical-step-status) lists completed checks and outstanding qualification.
 
 ## Fly the source prototype
 
@@ -11,11 +11,23 @@ OPENRC_TELEMETRY_DISABLE=1 "$(app/get-godot.sh)" --path app \
   --script "$PWD/research/glider-soaring/play.gd"
 ```
 
-Press **Space** to fly or pause. Use **Left/Right** to roll, **Down** to pull up, **Up** to push over and **A/D** for rudder. **C** switches between inspection and pilot views. **R** resets to paused trim. **L** starts or stops an [ORFL recording](../../FLIGHT-LOGGING.md) and **Esc** exits. Belly contact describes the current supporting points. A banked touchdown can trigger a contact incident. Wait for the [flight detector](../../../app/statistics/detector.gd) to confirm a controlled full stop. The summary shows airborne time and peak airspeed when available. Reset clears the summary. The scene never saves player statistics.
+While paused, press **1**, **2** or **3** to select a lesson. Switching closes an active log and starts a fresh session.
 
-The default stage is the GDScript reference. Append `-- --native` to request an installed C++ stage. The HUD shows the actual backend and the console gives any fallback reason. For a headless scene check use the [checked runner](../../tools/shared.md#one-godot-script) with the absolute script path and `-- --smoke`. Use `-- --smoke-landing` for a banked approach, reset, supported stop and debrief. Run `python3 research/glider-soaring/build_trainer.py --check` after changes to the geometry or generator.
+| Key | Lesson | What to try |
+| --- | --- | --- |
+| **1** | Calm glide | Press **Space** to start a trimmed descent. Keep the wings level for a belly landing. |
+| **2** | Hand launch | Center the controls. **Space** starts a three-second countdown. Press it again to cancel. The throw starts an automatic recording. In this simulation a short **Down** tap near 0.45 m can soften touchdown. A hands-off throw can result in a contact incident. |
+| **3** | Wide first lift | Start at 80 m, heading east toward a drifting thermal. Try rolling into a 35° turn after about 1.4 s. Use the climb reading and core bearing to circle in lift. Return toward **Home**, the ground point below the start. The cell fades over the remaining 300 seconds. |
 
-## First work to assign
+Append `-- --hand` or `-- --thermal` to open that lesson directly. After release **Space** pauses and resumes. Use **Left/Right** to roll, **Down** to pull up, **Up** to push over and **A/D** for rudder. **C** switches between inspection and pilot views. **R** resets the selected lesson and returns a hand launch to the held state. **L** starts or stops an [ORFL recording](../../FLIGHT-LOGGING.md) and **Esc** exits. Belly contact describes the current supporting points. A banked touchdown can trigger a contact incident. Wait for the [flight detector](../../../app/statistics/detector.gd) to confirm a controlled full stop. The summary shows airborne time and peak airspeed when available. Reset clears the summary. The scene never saves player statistics.
+
+The lift aid shows the simulated position of the core. The climb reading is the aircraft’s vertical speed over ground with a 0.4 s filter and a 0.5 s warmup. It includes changes from pitching and airspeed. It does not estimate the strength of the thermal. Reset restores the same weather epoch and clears the filter.
+
+The default stage is the GDScript reference. Append `-- --native` to request an installed C++ stage. The HUD shows the actual backend and the console gives any fallback reason.
+
+For a headless scene check use the [checked runner](../../tools/shared.md#one-godot-script) with the absolute script path and `-- --smoke`. Use `-- --smoke-landing` for a banked approach, reset, supported stop and debrief. Use `-- --smoke-lessons` for cancellation, release, switching and reset. Run [test_hand_landing.gd](../../../research/glider-soaring/test_hand_landing.gd) and [test_thermal.gd](../../../research/glider-soaring/test_thermal.gd) separately through the same runner without extra arguments. For the longer turn comparison, append `-- --turn` to the thermal test. Run `python3 research/glider-soaring/build_trainer.py --check` after changes to the geometry or generator.
+
+## Initial work packages
 
 | Work | First reviewable change | Handoff |
 | --- | --- | --- |
