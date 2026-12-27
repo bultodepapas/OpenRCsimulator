@@ -95,7 +95,7 @@ Start here and open the guide for your task. Follow its linked contract, source 
 | Review telemetry implementation, rationale or remaining qualification | [Current status and gates](plans/telemetry.md) · [Decisions and trade-offs](decisions/telemetry.md) |
 | Review telemetry consent or data collection | [Consent, disclosure and controls](plans/telemetry/consent.md) · [Data contract](plans/telemetry/data-contract.md) |
 | Operate a project service or prepare a trailer | [Telemetry receiver](../services/telemetry/README.md) · [Private dashboard and archive](../tools/telemetry/README.md) · [Project website](../site/README.md) · [Website analytics](plans/website-analytics.md) · [Trailer production](../tools/trailer/README.md) |
-| Review unmerged proposals and competing approaches | [Dated branch comparison](research/branch-review-2026-11-28.md); recheck each candidate against current source before adoption. [The roadmap](../ROADMAP.md#unresolved-proposals) owns project priority. |
+| Find proposed features, recovered tests or archived branch code | [Designs and first checks](plans/README.md#proposed-features) · [Branch integration and recovery](research/branch-integration-2026-12-27.md) · [Roadmap](../ROADMAP.md#unresolved-proposals) |
 | Review outside audit reports | [Pending findings](../external%20Audits/CONSOLIDATED-AUDITS.md) · [Completed work](../external%20Audits/COMPLETED-AUDIT-WORK.md). Reproduce a finding on current source before acting on it. |
 
 ## Agent instruction files
