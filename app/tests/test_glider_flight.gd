@@ -1,10 +1,12 @@
-## SG-01/03. Unpowered session admission, descending equilibrium and exact continuation.
+## SG-01/03/05. Unpowered session admission, descending equilibrium, release and exact continuation.
 extends SceneTree
 
 const Flight := preload("res://sim/flight_session.gd")
 const Log := preload("res://sim/flight_log.gd")
 const Reader := preload("res://tools/flight_log_cli.gd")
 const Trace := preload("res://sim/trace.gd")
+const Wind := preload("res://physics/wind_config.gd")
+const M := preload("res://physics/math3d.gd")
 const TRAINER := "res://tests/fixtures/glider_trainer.json"
 var failures := 0
 
@@ -36,8 +38,61 @@ func _run() -> void:
 		_glide(flight)
 		_refit(flight)
 	flight.free()
+	_throws()
 	print("Glider flight failures: ", failures)
 	quit(1 if failures else 0)
+
+
+func _throws() -> void:
+	var still := PackedFloat64Array()
+	for direction in [-1, 90, 270, 0]:
+		var weather := Wind.defaults()
+		if direction >= 0:
+			weather.from_deg = float(direction)
+			weather.speed_mps = 1.5
+		var flight := Flight.new()
+		flight.soft_hull_contacts = true
+		flight.input_enabled = false
+		flight.start_choice = Flight.START_HAND_LAUNCH
+		check(flight.setup_weather(weather), "steady wind")
+		flight.setup(TRAINER, "glider_trainer")
+		check(flight.is_flyable(), "hand release " + flight.start_error + flight.pause_reason)
+		if not flight.is_flyable():
+			flight.free()
+			continue
+		var sim := flight.sim
+		var state: PackedFloat64Array = sim.state.duplicate()
+		if direction == -1: still = state
+		check(state == still and state.slice(0, 3) == M.v3(8, 0, -1.7) and state.slice(10) == M.v3(0, 0, 0), "same release pose and rates")
+		var ground := M.q_rotate(state.slice(6, 10), state.slice(3, 6))
+		var energy: float = 0.5 * sim.mass * M.norm(ground) ** 2 - sim.mass * sim.gravity * state[2]
+		check(absf(energy - 0.9 * (0.5 * 10.5 ** 2 + sim.gravity * 1.7)) < 1e-9, "ground release energy")
+		var east := 10.5 * cos(deg_to_rad(3.0))
+		var down := -10.5 * sin(deg_to_rad(3.0))
+		check(absf(ground[0]) < 1e-12 and absf(ground[1] - east) < 1e-12 and absf(ground[2] - down) < 1e-12, "ground velocity")
+		var relative_east := east + (1.5 if direction == 90 else (-1.5 if direction == 270 else 0.0))
+		var speed := sqrt(relative_east ** 2 + down ** 2 + (2.25 if direction == 0 else 0.0))
+		check(absf(flight.air_data(state).V - speed) < 1e-10, "wind subtracted once")
+		check(not flight.engine_running and sim.inputs[3] == 0.0 and sim.aux[0] == 0.0 \
+			and sim.aux.slice(1, 4) == sim.inputs.slice(0, 3), "achieved trim, no drive")
+		var meta := flight.trace_meta()
+		check(meta.launch_choice == "hand_launch" and meta.launch_kind == "glider_trainer_estimated_release_v1", "release receipt")
+		for i in 48: sim.step()
+		check(sim.tick == 48 and sim.fault_reason.is_empty() and sim.state[1] > 1.8, "early free flight")
+		if direction == -1:
+			var after: float = 0.5 * sim.mass * M.norm(sim.state.slice(3, 6)) ** 2 - sim.mass * sim.gravity * sim.state[2]
+			check(after < energy, "unassisted calm glide dissipates translational plus potential energy")
+		flight.reset()
+		check(sim.tick == 0 and state == sim.state, "repeat throw")
+		if direction == 90: _record(flight)
+		flight.free()
+	var invalid := Flight.new()
+	invalid.soft_hull_contacts = true
+	invalid.start_choice = Flight.START_HAND_LAUNCH
+	check(invalid.setup_weather(Wind.GENTLE_PRACTICE), "unsupported gust profile loaded")
+	invalid.setup(TRAINER, "glider_trainer")
+	check(not invalid.is_flyable() and invalid.sim.tick == 0, "unsupported release must refuse")
+	invalid.free()
 
 
 func _glide(flight: Node) -> void:

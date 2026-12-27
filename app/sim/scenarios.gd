@@ -5,8 +5,31 @@ extends RefCounted
 const M := preload("res://physics/math3d.gd")
 const RB := preload("res://physics/rigid_body.gd")
 const Trim := preload("res://physics/trim.gd")
+const Wind := preload("res://physics/wind_config.gd")
 
 const AIRCRAFT := "res://data/aircraft/jensen_ugly_stik_60.json"
+
+## SG-05. One estimated throw on the flat training field. The helper grips below the CG,
+## eight metres north of the pilot. Body pitch (7°) and ground path (3°) are independent.
+## This is a ground velocity. The normal force evaluation subtracts wind at each stage.
+const TRAINER_THROW := "glider_trainer_estimated_release_v1"
+
+
+static func trainer_throw(model: Dictionary, weather: Dictionary) -> Dictionary:
+	if model.get("id") != "glider_trainer" or not Trim.Propulsion.is_absent(model.propulsion) \
+			or not model.has("intended_hull_support") or model.glide_speed != 10.0:
+		return {ok = false, message = "No release profile for this glider."}
+	if weather.format != Wind.FORMAT or weather.speed_mps > 1.5 \
+			or weather.gust_mps != 0.0 or weather.gust_up_mps != 0.0:
+		return {ok = false, message = "Trainer throw requires steady wind up to 1.5 m/s."}
+	var state := Trim.state_for(10.5, deg_to_rad(4.0), deg_to_rad(3.0), PI / 2.0, M.v3(8.0, 0.0, -1.7))
+	var attitude := state.slice(RB.ATT, RB.ATT + 4)
+	var hull: PackedFloat64Array = model.crash_hull
+	for i in range(0, hull.size(), 3):
+		var point := M.q_rotate(attitude, hull.slice(i, i + 3))
+		if state[RB.POS + 2] + point[2] >= 0.0:
+			return {ok = false, message = "Trainer release intersects the ground."}
+	return {ok = true, state = state}
 
 ## C6: thrown across the pilot's view. 60 m north, 40 m to the west, 30 m up, heading east at 15 m/s.
 ## With gravity only (no lift until Phase D) it is a ballistic arc: ~2.5 s to the ground.

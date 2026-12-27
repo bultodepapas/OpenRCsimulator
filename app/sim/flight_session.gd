@@ -1110,8 +1110,8 @@ func _selected_airborne_trim_request(model: Dictionary, down_m: float = -30.0) -
 	if not is_finite(density) or not is_finite(charge):
 		return {kind = "inline", result = {ok = false, message = "starting altitude is outside the atmosphere's supported domain"}}
 	if Propulsion.is_absent(query_model.propulsion):
-		if start_choice != START_AIRBORNE:
-			return {kind = "inline", result = {ok = false, message = "unpowered aircraft require an airborne glide start"}}
+		if start_choice not in [START_AIRBORNE, START_HAND_LAUNCH]:
+			return {kind = "inline", result = {ok = false, message = "unpowered aircraft require a glide or hand release"}}
 		return {kind = "inline", result = Scenarios.trimmed_glide_across_view(
 			query_model, sim.gravity, query_model.controls.throw_rad, query_model.glide_speed, density, charge)}
 	var target: float = selected_trim_throttle()
@@ -4979,8 +4979,8 @@ func _reset_impl(preserve_radio_readiness := false, supplied_transaction: Dictio
 	_fuel_start_fill_known = true
 	_shaft_pending_reset = false
 	var pilot_trim: PackedFloat64Array = _pilot_trim_offset() # D6-TRIM-01: before a refit replaces the start trim
-	if is_unpowered() and start_choice != START_AIRBORNE:
-		return _refuse_start_transaction(transaction, "unpowered aircraft require an airborne glide start")
+	if is_unpowered() and start_choice not in [START_AIRBORNE, START_HAND_LAUNCH]:
+		return _refuse_start_transaction(transaction, "unpowered aircraft require a glide or hand release")
 	var selection_refit: Dictionary = _refit_selected_trim()
 	if not selection_refit.ok:
 		return _refuse_start_transaction(transaction, str(selection_refit.message))
@@ -5109,6 +5109,15 @@ func _reset_airborne_candidate(release := PackedFloat64Array(), release_throttle
 func _reset_hand_launch_start(transaction: Dictionary) -> Dictionary:
 	if not aircraft.get("ok", false) or not _has_valid_start():
 		return {ok = false, message = _start_failure_reason()}
+	if is_unpowered():
+		if not soft_hull_contacts or _field_installed or not ground_surfaces.is_empty() \
+				or not airframe_surfaces.is_empty() or not _collision_world.is_empty() \
+				or not _lake.is_empty() or not _rc_track.is_empty():
+			return {ok = false, message = "Glider release requires the flat training field and soft hull contacts."}
+		var toss := Scenarios.trainer_throw(aircraft.model, weather_configuration())
+		if not toss.ok: return toss
+		return _reset_airborne_candidate(toss.state, 0.0, 0.0,
+			[START_HAND_LAUNCH, Scenarios.TRAINER_THROW, "flat_training"], transaction)
 	if not _hand_launch_model_supported(aircraft.model):
 		return {ok = false, message = "hand launch is offered to airplanes without landing gear"}
 	if _runway_field.is_empty():
@@ -7315,6 +7324,10 @@ func trace_meta() -> Dictionary:
 			scenario = "runway threshold on field '%s' (warm glow engine stopped; explicit starter required; experimental)" % str(_launch_metadata.get("launch_field_id", ""))
 	elif str(_launch_metadata.get("launch_choice", "")) == "failed":
 		scenario = "start refused: " + str(_launch_metadata.get("launch_error", "unknown start error"))
+	elif _launch_metadata.get("launch_kind") == Scenarios.TRAINER_THROW:
+		scenario = "estimated hand release, ground-relative, unassisted"
+	elif _launch_metadata.get("launch_kind") == "trimmed_glide":
+		scenario = "unpowered glide at %.1f m/s with the recorded weather" % float(start.V)
 	elif str(_launch_metadata.get("launch_kind", "")) == "checkpoint_restore":
 		scenario = "checkpoint replay (original launch unknown)"
 	var metadata: Dictionary = {
