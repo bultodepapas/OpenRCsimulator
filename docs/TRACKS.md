@@ -88,3 +88,16 @@ Airframe owners maintain their source pipeline, geometry, declared bindings and 
 | PT1, PT1-CI, v* tags | [Releases](releases/), build identities, `.github/workflows/`, `tools/ci/`, `app/test.sh`, `app/capture.sh` | DT owns promotion/provenance. Native, numerical and visual owners define their checks. |
 | TELEM | [Telemetry](plans/telemetry.md), `app/telemetry/`, `services/telemetry/`, `tools/telemetry/` | UI owns consent, sessions own lifecycle, PT/VQ own metric meaning, operator owns publication. |
 | WEB, TRA | [Public website](../site/README.md) in `site/` and [trailer production](../tools/trailer/README.md) in `tools/trailer/` | WEB owns publication. Release owners control build identity. Camera, vehicle and model tracks own source behavior. |
+
+## Proposed work
+
+These IDs identify design work. The [proposal index](plans/README.md#proposed-features) lists the first checks. Existing tracks continue to own shipped behavior.
+
+| Proposal | Owner and dependencies |
+| --- | --- |
+| [A120](plans/aeris-120-3d-gas.md) and [SG](plans/glider-soaring.md) | Aircraft authors own installations and binding data. FWU, SF and FL own shared loads, launch and replay. |
+| [EDF](plans/edf-propulsion.md) | Propulsion with AV, BAT and NK for the fan installation, electrical load and backend parity. [Afterburner](plans/jet-afterburner.md) has separate local design steps. |
+| [MP](plans/multiplayer.md) and [MP-PUB](plans/multiplayer/README.md) | Alternative scopes for network play. SF owns accepted state, UI owns joining and leaving, and DT owns deployment and offline fallback. |
+| [D6-HH](plans/handheld-controller-automation.md) | Input and UI own handheld detection, mappings and recovery. |
+| [UI-FS-07](plans/aircraft-achievements.md) and [AE-24e](plans/sponsor-decal-workshop.md) | Statistics owns awards. Workshop and aircraft authors own appearance, fit and asset provenance. |
+| [FW-RGB-19](plans/wingtip-sparks.md) and [SC-PHOTO](plans/photorealistic-flying-sites.md) | Field World owns lighting. Scenery owns site alignment with camera and contact owners. VQ qualifies both on target devices. |

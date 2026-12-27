@@ -219,6 +219,8 @@ Every packet carries its `CAM-FPV` ID. An open packet needs its implementation a
 
 ### Open
 
+[PR #32](https://github.com/bultodepapas/OpenRCsimulator/pull/32) contains a [prototype of cockpit and tail mounts, OSD and native optics](https://github.com/bultodepapas/OpenRCsimulator/tree/1aaf422e8ecbdbf2105f227a552724030385967a). Evaluate each capability separately against the current nose and forward routes. Keep the existing stock mount and replay checks as controls.
+
 | ID | Work | Proof |
 | --- | --- | --- |
 | CAM-FPV-00b | Pin compatible firmware, configurator and backend pairs for both styles | Reference captures |
