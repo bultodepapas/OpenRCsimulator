@@ -8,10 +8,15 @@ const Camera := preload("res://render/pilot_camera.gd")
 const Atmosphere := preload("res://render/atmosphere.gd")
 const Ground := preload("res://render/ground.gd")
 const Keyboard := preload("res://input/keyboard.gd")
+const Adapter := preload("res://statistics/fixed_wing_adapter.gd")
+const Detector := preload("res://statistics/detector.gd")
 const TRAINER := "res://tests/fixtures/glider_trainer.json"
 
 var flight := Flight.new()
 var recorder := Log.new(flight)
+var adapter := Adapter.new()
+var detector := Detector.new()
+var debrief := ""
 var world := Node3D.new()
 var plane: Node3D
 var camera: Camera3D
@@ -43,6 +48,9 @@ func _start() -> void:
 		quit(1)
 		return
 	print("Glider stage ", flight.stage_backend_status())
+	_begin_observation()
+	flight.statistics_lifecycle.connect(_begin_observation)
+	adapter.attach()
 	camera = Camera.create(world)
 	_field()
 	world.add_child(hud)
@@ -55,10 +63,34 @@ func _start() -> void:
 	root.close_requested.connect(_finish)
 	auto_accept_quit = false
 	_draw_flight()
-	if smoke:
+	if "--smoke-landing" in OS.get_cmdline_user_args():
+		_landing_test()
+	elif smoke:
 		_smoke_test()
 	else:
 		process_frame.connect(_draw_flight)
+
+
+## Keep the detector local to this scene. A committed reset starts a new observation.
+func _begin_observation(_receipt: Dictionary = {}) -> void:
+	adapter.configure(flight, "glider_trainer", _observe)
+	detector.configure(adapter.profile, true)
+	debrief = ""
+
+
+func _observe(sample: Dictionary) -> void:
+	if debrief.is_empty() and sample.get("valid", false) and sample.get("incident", false):
+		debrief = "CONTACT INCIDENT"
+	for event: Dictionary in detector.observe(sample):
+		if event.type == "started":
+			debrief = ""
+		elif event.type == "closed":
+			var result: String = event.outcome.replace("_", " ").to_upper()
+			if event.outcome == "completed" and event.flight.full_stops == 1:
+				result = "CONTROLLED FULL STOP"
+			debrief = "%s    ·    %.1f s airborne" % [result, event.flight.airborne_seconds]
+			if event.flight.max_tas_mps >= 0.0:
+				debrief += "    ·    %.1f m/s peak TAS" % event.flight.max_tas_mps
 
 
 func _load_plane() -> bool:
@@ -98,6 +130,7 @@ func _field() -> void:
 
 
 func _finish() -> void:
+	adapter.detach()
 	if recorder.recording: recorder.stop()
 	quit()
 
@@ -145,6 +178,8 @@ func _draw_flight() -> void:
 		status, stage, log_status, -s[2], flight.air_data(s).V, sim.time(),
 		"Space  Play / pause     R  Reset     C  View     L  Log     Esc  Exit",
 		"Arrows  Roll / pitch     A D  Rudder"]
+	if not debrief.is_empty():
+		hud.text += "\n" + debrief
 
 
 func _smoke_test() -> void:
@@ -164,4 +199,40 @@ func _smoke_test() -> void:
 	_draw_flight()
 	ok = ok and flight.sim.tick == 0 and plane.position.is_equal_approx(initial) and rest.is_equal_approx(roll.basis)
 	print("Glider scene smoke ", "passed" if ok else "failed")
+	quit(0 if ok else 1)
+
+
+func _landing_test() -> void:
+	flight.input_enabled = false
+	flight.set_start_altitude(1.6)
+	flight.reset()
+	var ok: bool = adapter.profile.landing_available and adapter.profile.support_kind == "authored_hull"
+	for tick in 600:
+		if tick > 240: flight.sim.inputs[0] = -1.0
+		flight.sim.step()
+		if not debrief.is_empty(): break
+	print("Banked approach ", flight.sim.tick, " ", debrief)
+	ok = ok and debrief == "CONTACT INCIDENT" and flight.sim.fault_reason.is_empty()
+	flight.set_start_altitude(1.4)
+	flight.reset()
+	ok = ok and debrief.is_empty() and detector.last_observed_tick() == 0
+	var touchdown := -1
+	for tick in 1650:
+		flight.sim.step()
+		if touchdown < 0 and not flight.soft_contacts.is_empty():
+			touchdown = flight.sim.tick
+			ok = ok and debrief.is_empty()
+		if not debrief.is_empty(): break
+	_draw_flight()
+	print("Level approach contact ", touchdown, " result ", flight.sim.tick, " ", debrief)
+	ok = ok and touchdown > 0 and flight.sim.tick > touchdown and flight.sim.fault_reason.is_empty() \
+		and hud.text.contains("CONTROLLED FULL STOP") and not detector.continuity_lost()
+	var summary := debrief
+	for tick in 48: flight.sim.step()
+	_draw_flight()
+	ok = ok and debrief == summary and hud.text.contains(summary) and detector.flight.is_empty()
+	flight.reset()
+	_draw_flight()
+	ok = ok and debrief.is_empty() and not hud.text.contains("CONTROLLED FULL STOP")
+	print("Glider landing smoke ", "passed" if ok else "failed")
 	quit(0 if ok else 1)

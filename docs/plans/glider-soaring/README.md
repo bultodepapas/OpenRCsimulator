@@ -11,9 +11,9 @@ OPENRC_TELEMETRY_DISABLE=1 "$(app/get-godot.sh)" --path app \
   --script "$PWD/research/glider-soaring/play.gd"
 ```
 
-Press **Space** to fly or pause. Use **Left/Right** to roll, **Down** to pull up, **Up** to push over and **A/D** for rudder. **C** switches between inspection and pilot views. **R** resets to paused trim. **L** starts or stops an [ORFL recording](../../FLIGHT-LOGGING.md) and **Esc** exits. Belly contact describes the current supporting points. It awards no landing credit.
+Press **Space** to fly or pause. Use **Left/Right** to roll, **Down** to pull up, **Up** to push over and **A/D** for rudder. **C** switches between inspection and pilot views. **R** resets to paused trim. **L** starts or stops an [ORFL recording](../../FLIGHT-LOGGING.md) and **Esc** exits. Belly contact describes the current supporting points. A banked touchdown can trigger a contact incident. Wait for the [flight detector](../../../app/statistics/detector.gd) to confirm a controlled full stop. The summary shows airborne time and peak airspeed when available. Reset clears the summary. The scene never saves player statistics.
 
-The default stage is the GDScript reference. Append `-- --native` to request an installed C++ stage. The HUD shows the actual backend and the console gives any fallback reason. For a headless scene check use the [checked runner](../../tools/shared.md#one-godot-script) with the absolute script path and `-- --smoke`. Run `python3 research/glider-soaring/build_trainer.py --check` after changes to the geometry or generator.
+The default stage is the GDScript reference. Append `-- --native` to request an installed C++ stage. The HUD shows the actual backend and the console gives any fallback reason. For a headless scene check use the [checked runner](../../tools/shared.md#one-godot-script) with the absolute script path and `-- --smoke`. Use `-- --smoke-landing` for a banked approach, reset, supported stop and debrief. Run `python3 research/glider-soaring/build_trainer.py --check` after changes to the geometry or generator.
 
 ## First work to assign
 
