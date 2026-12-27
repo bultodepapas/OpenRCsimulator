@@ -364,7 +364,12 @@ def rib_blank(x, sign, index, end):
         for _ in range(2)
         for p in coords
     ]
-    n = len(coords)
+    return pt, perforated_faces(paths), uv
+
+
+def perforated_faces(paths):
+    # Planar outline followed by cutouts. The two skins share vertex order.
+    n = sum(map(len, paths))
     triangles = tessellate_polygon(paths)
     faces = [tuple(k + offset for k in tri) for offset in (0, n) for tri in triangles]
     start = 0
@@ -374,7 +379,7 @@ def rib_blank(x, sign, index, end):
             b = start + (j + 1) % len(path)
             faces.append((a, b, b + n, a + n))
         start += len(path)
-    return pt, faces, uv
+    return faces
 
 
 def wing_frame():
@@ -557,17 +562,26 @@ def panel(kind, side, role, limits, axis, moving=False, full=False, parent=root)
                 elif kind == "tail":
                     uv.append((0.002 + 0.996 * u / 466, 0.997 - 0.994 * t))
                 else:
-                    uv.append(((s - 1500) / 415, (u - 10) / 360))
+                    uv.append(((s - 1500) / 415, (u - 10) / 720))
                 ring.append((h, s, u) if kind == "fin" else (side * u, s, h))
         faces.append(ring)
         coords.append(uv)
-    return skin(
+    surface = skin(
         role,
         faces,
         {"wing": "Silk", "tail": "Tail silk", "fin": "Rudder silk"}[kind],
         parent,
         coords,
     )
+    if kind == "fin":
+        # Select one tile per face, including the narrow closing faces along the
+        # hinge and crown. A per-vertex split smears both tiles across those edges.
+        layer = surface.data.uv_layers.active
+        for face in surface.data.polygons:
+            if face.center.x < 0:
+                for loop in face.loop_indices:
+                    layer.data[loop].uv.y += 0.5
+    return surface
 
 
 def aileron_axis(x):
@@ -1141,6 +1155,47 @@ def cockpit():
             "Brass",
             parent,
         )
+
+    # Offset the yaw yarn from the crown rail. Tape and yarn travel with the lid.
+    def windscreen(s, t, h):
+        return pane(interp(canopy, s), t, h)
+
+    skin(
+        "Yaw tape",
+        [
+            [
+                windscreen(s, t, h)
+                for t, h in (
+                    (-0.31, -0.35),
+                    (-0.13, -0.35),
+                    (-0.13, 0.94),
+                    (-0.31, 0.94),
+                )
+            ]
+            for s in (344, 357)
+        ],
+        "Porcelain",
+        lid,
+    )
+    tube(
+        "Yaw string",
+        [
+            windscreen(s, t, h)
+            for s, t, h in [
+                (349, -0.22, 0.55),
+                (357, -0.22, 1.31),
+                (365, -0.221, 1.32),
+                (381, -0.235, 1.72),
+                (399, -0.23, 2.2),
+                (414, -0.24, 2.28),
+                (436, -0.29, 3.22),
+                (451, -0.30, 3.5),
+            ]
+        ],
+        1.08,
+        "Poppy",
+        lid,
+    )
     for angle in (-0.76, -1.27):
         tube(
             "Clear vent rail",
@@ -1227,8 +1282,25 @@ def cockpit():
             "Birch",
         )
         box("Cockpit sill", (side * 60, 426, 38), (12, 155, 13), "Birch", edge=4)
+        # Colour-coded quadrant, gated slot and detents along each console.
+        cx = side * 60
+        box("Lever gate", (cx, 405, 44.8), (11, 44, 1.66), "Midnight", edge=0.66)
+        box("Lever track", (cx, 405, 45.64), (3.6, 36, 0.42), "Gasket", edge=0.2)
+        for j in range(7):
+            box(
+                "Gate detent",
+                (cx + side * 3.55, 389 + j * 5.35, 45.64),
+                (2.5, 1.25, 0.42),
+                "Saffron" if j in (0, 6) else "Porcelain",
+            )
+        rod("Lever ferrule", (cx, 405, 44.8), (cx, 406.5, 49), 2.27, "Brass")
         rod("Switch stalk", (side * 60, 405, 42), (side * 60, 410, 57), 1.2, "Bright")
-        ellipse("Switch cap", (side * 60, 410, 57), (2.6, 2.6, 4), "Poppy")
+        ellipse(
+            "Switch cap",
+            (side * 60, 410, 57),
+            (3.45, 4, 5.8),
+            "Poppy" if side > 0 else "Petrol",
+        )
         for s in (374, 441, 473):
             rod(
                 "Console fitting",
@@ -1242,6 +1314,34 @@ def cockpit():
             x = side * 49
             rod("Panel screw", (x, 344, z), (x, 345.4, z), 1.8, "Bright")
             rod("Screw recess", (x, 345.3, z), (x, 345.6, z), 0.9, "Graphite", sides=6)
+    for side in (-1, 1):
+        # Inboard lap straps complete the four-point harness.
+        path = [
+            (side * 5, 440, 23),
+            (side * 17, 434, 19),
+            (side * 44, 427, 16),
+            (side * 53, 424, 14),
+            (side * 54, 419, 5),
+        ]
+        skin(
+            "Lap belt",
+            [
+                [(x, s + ds, z + h) for ds, h in ((-6, -1), (6, -1), (6, 1), (-6, 1))]
+                for x, s, z in path
+            ],
+            "Harness",
+        )
+        for ds in (-4.7, 4.7):
+            tube(
+                "Lap binding",
+                [(x, s + ds, z + 1) for x, s, z in path],
+                0.43,
+                "Saffron",
+                sides=6,
+            )
+        box("Lap slide", (side * 30, 431, 17.7), (10, 17, 3.1), "Bright", edge=1.3)
+        box("Lap tongue", (side * 30, 431, 19), (5.5, 12.8, 1.6), "Midnight", edge=0.65)
+        box("Belt bracket", (side * 53, 420, 4), (6, 12, 11), "Graphite", edge=1)
     box("Buckle", (0, 441, 24), (21, 15, 5), "Titanium", edge=2)
     rod("Buckle release", (0, 441, 26), (0, 441, 29), 6.3, "Brass", sides=24)
     rod("Release button", (0, 441, 29), (0, 441, 30), 4.4, "Poppy", sides=24)
@@ -1257,6 +1357,15 @@ def cockpit():
         )
     rod("Control column", (0, 373, -1), (0, 396, 45), 3, "Titanium")
     rod("Stick grip", (0, 395, 42), (0, 398, 60), 5.5, "Gasket")
+    for j in range(4):
+        rod(
+            "Grip rib",
+            (0, 395.4 + 0.66 * j, 45 + j * 4),
+            (0, 395.65 + 0.66 * j, 46.5 + j * 4),
+            5.96,
+            "Graphite",
+        )
+    rod("Trigger collar", (0, 397.8, 58.9), (0, 398.12, 60.59), 4.3, "Brass")
     ellipse("Trigger", (0, 398, 60), (3, 3, 2), "Poppy")
     for side in (-1, 1):
         box("Binnacle bearer", (side * 41, 330, 8), (8, 15, 23), "Birch", edge=1.4)
@@ -1282,6 +1391,13 @@ def cockpit():
                 for _ in range(2)
             ],
         )
+    for index, x, z, width in [(4, -38, 40, 22), (5, 40, 42, 20), (6, 0, 21, 18)]:
+        placard(index, (x, 344, z), width, 6.5, vertical=True)
+    for x, col in [(36, "Poppy"), (45, "Petrol")]:
+        rod("Switch nut", (x, 343, 32), (x, 346.1, 32), 3.45, "Bright", sides=6)
+        rod("Switch bushing", (x, 346, 32), (x, 347, 32), 2.15, "Gasket")
+        rod("Toggle", (x, 346, 32), (x, 352, 29), 1.2, "Titanium")
+        rod("Toggle boot", (x, 350, 30), (x, 354, 28), 1.78, col)
     for j in range(4):
         rod(
             "Lamp holder",
@@ -1299,16 +1415,21 @@ def cockpit():
         )
 
 
-def placard(index, center, width, height):
-    # Separate UV islands on a common atlas for the pack, receiver and two servos.
+def placard(index, center, width, height, vertical=False):
+    # Each equipment stencil uses a separate row of the atlas.
     x, s, z = center
     corners = [(-1, -1), (-1, 1), (1, 1), (1, -1)]
     rows = [
-        [(x + a * width / 2, s + b * height / 2, z + h) for a, b in corners]
+        [
+            (x + a * width / 2, s + h, z - b * height / 2)
+            if vertical
+            else (x + a * width / 2, s + b * height / 2, z + h)
+            for a, b in corners
+        ]
         for h in (-0.38, 0.24)
     ]
     uv = [
-        [((1 + 0.98 * a) / 2, 1 - (index + 0.5 + 0.48 * b) / 4) for a, b in corners]
+        [((1 + 0.98 * a) / 2, 1 - (index + 0.5 + 0.48 * b) / 8) for a, b in corners]
         for _ in rows
     ]
     skin("Equipment plate", rows, "Instrument labels", uv=uv)
@@ -1698,30 +1819,71 @@ def drive_unit():
             8,
         )
     collection("62 • Spinner and yoke")
-    spinner = [
-        (0, 2),
-        (1, 6),
-        (4, 11),
-        (10, 17),
-        (19, 22.5),
-        (29, 26.6),
-        (39, 29),
-        (45, 30),
-        (48, 30.3),
-        (52, 30.7),
-        (54, 30.7),
+    # Revolve both walls of the ogive. A rolled lip frames the recessed three-arm
+    # retainer. The annular opening ends at the solid yoke backplate.
+    profile = [
+        (0, 9.2, "Bright"),
+        (0, 10.3, "Bright"),
+        (0.6, 11.3, "Midnight"),
+        (2.8, 13.6, "Saffron"),
+        (3.95, 14.56, "Poppy"),
+        (9, 18.3, "Poppy"),
+        (18, 23.2, "Poppy"),
+        (29, 27, "Poppy"),
+        (38, 29, "Poppy"),
+        (44, 29.9, "Saffron"),
+        (45, 30, "Poppy"),
+        (48, 30.3, "Saffron"),
+        (49.5, 30.55, "Midnight"),
+        (54, 30.7, "Midnight"),
+        (54, 28.8, "Graphite"),
+        (39, 27, "Graphite"),
+        (20, 21.5, "Graphite"),
+        (8, 15, "Graphite"),
+        (4, 11, "Graphite"),
+        (6, 9.4, "Graphite"),
+        (6, 8.6, "Midnight"),
+        (0.6, 8.6, "Bright"),
     ]
-    skin(
+    ring_mesh(
         "Spinner",
         [
-            [(rad * cos(i * pi / 36), s, rad * sin(i * pi / 36)) for i in range(72)]
-            for s, rad in spinner
+            [(r * cos(i * pi / 48), s, r * sin(i * pi / 48)) for i in range(96)]
+            for s, r, _ in profile
         ],
-        lambda i, j: "Poppy" if i < 7 else "Saffron" if i == 7 else "Midnight",
+        [color for _, _, color in profile],
         prop,
     )
-    rod("Retainer", (0, -0.8, 0), (0, 1, 0), 3, "Titanium", prop, 16)
+    for i in range(3):
+        a = pi / 2 + 2 * pi * i / 3
+        rod(
+            "Retainer spoke",
+            (0, 7, 0),
+            (16 * cos(a), 7, 16 * sin(a)),
+            1.17,
+            "Titanium",
+            prop,
+            12,
+        )
+    rod("Retainer boss", (0, 3.5, 0), (0, 22, 0), 3.9, "Brass", prop, 36)
+    rod("Retainer", (0, -0.8, 0), (0, 4, 0), 3, "Titanium", prop, 16)
     rod("Retainer socket", (0, -1, 0), (0, -0.6, 0), 1.8, "Gasket", prop, 6)
+    for i in range(4):
+        a = (i + 0.5) * pi / 2
+
+        def radial(r, a=a):
+            return (r * cos(a), 40, r * sin(a))
+
+        rod("Spinner stud", radial(28.8), radial(29.75), 1.95, "Bright", prop)
+        rod(
+            "Spinner stud socket",
+            radial(29.65),
+            radial(29.86),
+            0.94,
+            "Graphite",
+            prop,
+            6,
+        )
     rod("Spinner backplate", (0, 54, 0), (0, 55, 0), 30.5, "Titanium", prop, 64)
     rod("Clamp collet", (0, 32, 0), (0, 68, 0), 6.7, "Graphite", prop, 32)
     pin, station = G["pin_radius"], G["pin_aft"]
@@ -1840,6 +2002,99 @@ def drive_unit():
     return prop
 
 
+def airbrake(sign, side, surface):
+    # Stay straight between mounts so the spanwise hinge follows one axis.
+    slope = (surface(590, 680) - surface(228, 680)) / 362
+    origin = surface(228, 680)
+
+    def point(x, s, h):
+        return (sign * x, s, origin + (x - 228) * slope + h)
+
+    brake = pivot(
+        "airbrake_" + side + "_hinge", point(228, 680, 1.8), root, (1, 0, sign * slope)
+    )
+    drive(brake, "x", "Spoilers", 0, 65, -1)
+
+    def strip(name, x0, x1, s0, s1, low, high, material, parent):
+        skin(
+            name,
+            [
+                [
+                    point(x, s, h)
+                    for s, h in [(s0, low), (s0, high), (s1, high), (s1, low)]
+                ]
+                for x in (x0, x1)
+            ],
+            material,
+            parent,
+        )
+
+    strip("Spoiler recess " + side, 222, 594, 677, 710, -2.8, 0.62, "Midnight", root)
+    strip("Spoiler bed " + side, 228, 588, 685, 706, 0.5, 0.74, "Graphite", root)
+    paths = [
+        [Vector((x, s, 0)) for x, s in ((229, 682), (587, 682), (587, 707), (229, 707))]
+    ]
+    for i in range(8):
+        center = 261 + 42 * i
+        paths.append(
+            [
+                Vector(
+                    (
+                        center + f * (7 + 7.25 * cos(j * pi / 12)),
+                        694 + f * 7.25 * sin(j * pi / 12),
+                        0,
+                    )
+                )
+                for f in (1, -1)
+                for j in range(-6, 7)
+            ]
+        )
+    points = [
+        xyz(point(v.x, v.y, h)) for h in (1.38, 3.64) for path in paths for v in path
+    ]
+    faces = perforated_faces(paths)
+    bore_faces = sum(map(len, paths[1:]))
+    mesh(
+        "Spoiler blade " + side,
+        points,
+        faces,
+        ["Poppy"] * (len(faces) - bore_faces) + ["Brass"] * bore_faces,
+        brake,
+    )
+    strip("Spoiler highlight", 229, 587, 703, 706, 3.5, 3.99, "Saffron", brake)
+    strip("Spoiler lip", 229, 587, 706, 707, 1.28, 4, "Midnight", brake)
+    for x in (238, 408, 578):
+        rod(
+            "Brake pivot",
+            point(x - 9, 680, 1.8),
+            point(x + 9, 680, 1.8),
+            1.92,
+            "Titanium",
+            root,
+        )
+        rod(
+            "Brake knuckle",
+            point(x - 5, 680, 1.8),
+            point(x + 5, 680, 1.8),
+            2.53,
+            "Brass",
+            brake,
+        )
+        strip("Hinge leaf", x - 5, x + 5, 681, 699, 3.27, 4.16, "Midnight", brake)
+        for s in (686, 695):
+            rod(
+                "Leaf rivet",
+                point(x, s, 3.87),
+                point(x, s, 4.55),
+                1.72,
+                "Bright",
+                brake,
+            )
+    for x in (225, 591):
+        for s in (684, 704):
+            rod("Tray screw", point(x, s, 0), point(x, s, 1.2), 1.9, "Bright")
+
+
 def hardware():
     for sign, side in [(-1, "left"), (1, "right")]:
         collection("14 • Wing fittings / " + side)
@@ -1905,39 +2160,7 @@ def hardware():
                 sides=5,
             )
 
-        def strip(name, x0, x1, s, w, h, offset, material, parent=root, sign=sign):
-            rows = []
-            for x in (x0, x1):
-                z = surface(x, 694 if name == "Spoiler highlight" else s) + offset
-                rows.append(
-                    [
-                        (sign * x, s + ds, z + dz)
-                        for ds, dz in [(-w / 2, 0), (w / 2, 0), (w / 2, h), (-w / 2, h)]
-                    ]
-                )
-            return skin(name, rows, material, parent)
-
-        strip("Spoiler recess", 222, 594, 694, 32, 2, -1, "Midnight")
-        brake = pivot(
-            "airbrake_" + side + "_hinge",
-            (sign * 228, 680, surface(228, 680)),
-            root,
-            (1, 0, sign * (surface(590, 680) - surface(228, 680)) / 362),
-        )
-        drive(brake, "x", "Spoilers", 0, 65, -1)
-        strip("Spoiler blade", 229, 587, 694, 26, 2, 0.9, "Poppy", brake)
-        strip("Spoiler highlight", 231, 585, 704, 3, 0.55, 2.72, "Saffron", brake)
-        for x in (245, 389, 570):
-            z = surface(x, 694)
-            rod(
-                "Flush pin",
-                (sign * x, 694, z + 1),
-                (sign * x, 694, z + 3.4),
-                2.0,
-                "Bright",
-                brake,
-                10,
-            )
+        airbrake(sign, side, surface)
         for x in (910, 1380, 1900):
             s = 770 + (x - 860) * 0.04
             z = 229 - (x - 860) * 0.0193
@@ -1957,27 +2180,65 @@ def hardware():
             "Midnight",
             edge=1.7,
         )
+        box("Hatch face", (sign * x, s, z - 3.08), (54, 57, 1.14), "Petrol", edge=0.5)
         for dx in (-23, 23):
             for ds in (-23, 23):
+                px, ps = sign * (x + dx), s + ds
                 rod(
                     "Door fastener",
-                    (sign * (x + dx), s + ds, z - 2),
-                    (sign * (x + dx), s + ds, z - 4),
-                    1.8,
+                    (px, ps, z - 3.4),
+                    (px, ps, z - 4.3),
+                    2.32,
                     "Bright",
                 )
-        ellipse("Drive shroud", (sign * x, s + 8, z - 4), (10, 23, 9), "Petrol")
+                rod(
+                    "Door keyway",
+                    (px, ps, z - 4.1),
+                    (px, ps, z - 4.45),
+                    1.12,
+                    "Graphite",
+                    sides=6,
+                )
+        for dx, width, finish in [(-16, 4, "Saffron"), (-12, 2, "Porcelain")]:
+            box(
+                "Alignment stripe",
+                (sign * (x + dx), s, z - 3.69),
+                (width, 49, 0.16),
+                finish,
+            )
+        px = sign * (x + 4.5)
+        ellipse("Shroud flange", (px, s + 6, z - 3.65), (12.6, 23, 2), "Midnight")
+        ellipse("Drive shroud", (px, s + 6, z - 4), (10, 21, 10), "Petrol")
         horn = bpy.data.objects["aileron_" + side + "_hinge"]
-        box("Control horn", (sign * x, 803, z - 4), (3, 14, 25), "Graphite", horn, 1.4)
+        box("Horn shoe", (sign * x, 808, z - 5), (17, 19, 5), "Midnight", horn, 2)
+        box("Control horn", (sign * x, 803, z - 6), (3, 14, 22), "Graphite", horn, 1.4)
         rod(
             "Ball link",
-            (sign * x - 3, 803, z - 13),
-            (sign * x + 3, 803, z - 13),
-            3,
+            (sign * (x - 2.5), 803, z - 13),
+            (sign * (x + 8), 803, z - 13),
+            2.55,
             "Brass",
             horn,
         )
-        slider(side, (sign * x, s + 9, z - 11), (sign * x, 803, z - 13), horn, 1.5)
+        rod(
+            "Ball head",
+            (sign * (x + 7), 803, z - 13),
+            (sign * (x + 9), 803, z - 13),
+            3.31,
+            "Bright",
+            horn,
+            6,
+        )
+        rod(
+            "Ball socket",
+            (sign * (x + 8.8), 803, z - 13),
+            (sign * (x + 9.2), 803, z - 13),
+            1.6,
+            "Graphite",
+            horn,
+            6,
+        )
+        slider(side, (px, s + 9, z - 11), (px, 803, z - 13), horn, 1.5)
 
 
 def slider(key, base, tip, parent, radius):
@@ -1994,6 +2255,33 @@ def slider(key, base, tip, parent, radius):
         "Graphite" if key in ("elevator", "rudder") else "Bright",
         socket,
     )
+    if key in ("left", "right"):
+        end = s + length * 1000
+        for a, b, r, material, n in [
+            (39, 32, 2.4, "Graphite", 16),
+            (31, 27, 2.92, "Brass", 6),
+            (27, 17, 2.71, "Titanium", 6),
+            (17, 14, 3.1, "Brass", 6),
+            (14, 2, 2.9, "Midnight", 16),
+        ]:
+            rod(
+                "Link adjuster",
+                (x, end - a, z),
+                (x, end - b, z),
+                r,
+                material,
+                socket,
+                n,
+            )
+        rod(
+            "Rod eye",
+            (x - 2.25, end, z),
+            (x + 2.25, end, z),
+            4.4,
+            "Midnight",
+            socket,
+            24,
+        )
     track = socket.constraints.new("DAMPED_TRACK")
     track.track_axis = "TRACK_NEGATIVE_Y"
     track.target = target

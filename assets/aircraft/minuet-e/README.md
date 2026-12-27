@@ -57,11 +57,28 @@ python3 art.py "$out/maps" --fonts /usr/share/fonts/truetype/ibm-plex
 blender -b --factory-startup --python-exit-code 1 -P build.py -- "$out"
 blender -b --factory-startup --python-exit-code 1 -P verify.py -- "$out"
 blender -b "$out/Minuet-42.blend" --python-exit-code 1 -P studio.py -- \
-  "$out/gallery" 1920 6 hero bank top front side below nose fold engine service cabin panel tail approach link \
+  "$out/gallery" 1920 6 hero bank top front side below nose fold engine service cabin panel tail approach link brake quarter hub planform registration \
   structure truss servo wingtip open seat skid stator skeleton radio boom rudder horns gear saddle
 ```
 
 The studio script adds a temporary Cycles camera and lights without saving them over the asset. The verification script reopens the packed file and then independently imports the GLB. See `inspection.json` in the output directory for measured model dimensions and selected checks.
+
+## Series IV visual audit
+
+Compare the same named views at the same timeline frames. Start with the deployed mechanisms, then check legibility at cockpit distance and across the full span.
+
+| Studio view | Frame | Finding and change |
+| --- | --- | --- |
+| `hub` | 48 | The retainer sat on a solid cap. A rolled opening now exposes a recessed three-arm support. The backplate is solid, so the opening does not imply a cooling path. |
+| `brake` | 163 | Each flat spoiler now has eight through-slots, three pivot assemblies, a dark tray and a raised trailing lip. The tray sits on the wing covering. The lift mechanism and aerodynamic effect are outside this study. |
+| `link` | 163 | The rod ran into the horn centre. Its eye now sits on an offset pin and the hex adjuster follows the rod. The rig scales these parts together to illustrate changing reach. |
+| `quarter` | 1 | A static yaw string and tape pick out the transparent forward hood. They follow the canopy hinge. |
+| `seat` | 211 | Lap straps complete the harness. The two levers now sit in marked gates. |
+| `panel` | 1 | The lamp bank has a label and the empty lower corner carries a pair of miniature toggles. |
+| `tail` and `registration` | 163 and 48 | Each side of the rudder has its own upright number. Check the hinge edge for texture streaks. |
+| `planform` | 48 | Tapered stripes follow the outer panels. Check the clearance between the paint, crest and lettering. |
+
+The verifier checks closed edges, volume and the Euler characteristic of the hollow spinner and slotted blades. The spoiler sweeps include the lip, leaves and rivets against the wing and tray. The bearing knuckles intentionally meet the fixed pivots.
 
 ## Fit audit
 

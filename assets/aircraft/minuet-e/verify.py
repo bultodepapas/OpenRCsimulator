@@ -47,10 +47,20 @@ def check_rig():
     packed = [i for i in bpy.data.images if i.source == "FILE"]
     assert len(packed) == 8 and all(i.packed_file for i in packed)
     hub = rig.objects["propeller"]
-    for side in ("left", "right"):
-        ribs = rig.objects["Plywood ribs " + side]
+    for name, holes in [
+        ("Spinner", 1),
+        ("Spoiler blade left", 8),
+        ("Spoiler blade right", 8),
+        ("Plywood ribs left", None),
+        ("Plywood ribs right", None),
+    ]:
         solid = bmesh.new()
-        solid.from_mesh(ribs.data)
+        solid.from_mesh(rig.objects[name].data)
+        if holes is not None:
+            # Euler characteristic of each connected shell with through-bores.
+            assert (
+                len(solid.verts) - len(solid.edges) + len(solid.faces) == 2 - 2 * holes
+            ), name
         assert all(e.is_manifold for e in solid.edges)
         assert solid.calc_volume(signed=True) > 0
         solid.free()
@@ -85,7 +95,8 @@ def check_rig():
             "servo_elevator",
         ):
             socket = rig.objects["pushrod_socket_" + side]
-            link = socket.children[0]
+            link = rig.objects["Pushrod " + side]
+            assert link.parent == socket
             ball = rig.objects["ball_" + side].matrix_world.translation
             tip = (
                 sum(
@@ -276,7 +287,7 @@ def test():
         o.name
         for o in meshes
         if o.name.startswith(
-            ("Louvre", "Cooling inlet", "Cowl screw", "Circumferential")
+            ("Spinner stud", "Louvre", "Cooling inlet", "Cowl screw", "Circumferential")
         )
     ]
     obstacles = {name: tree(objects[name]) for name in fixed}
@@ -316,8 +327,8 @@ def test():
     # Check the moving skin against fixed neighbours. Knuckles are part of the bearings.
     targets = {
         "rudder_hinge": (25, "Rudder", ["Keel", "Fin crown", "Monocoque"]),
-        "airbrake_left_hinge": (65, "Spoiler blade", ["Inner_left"]),
-        "airbrake_right_hinge": (65, "Spoiler blade", ["Inner_right"]),
+        "airbrake_left_hinge": (65, "Spoiler blade left", ["Inner_left"]),
+        "airbrake_right_hinge": (65, "Spoiler blade right", ["Inner_right"]),
     }
     for side in ("left", "right"):
         targets["aileron_" + side + "_hinge"] = (
@@ -334,15 +345,27 @@ def test():
         pivot = objects[name]
         pivot.rotation_mode = "XYZ"
         start = pivot.rotation_euler.x
-        movable = next(o for o in pivot.children if o.name.startswith(part))
+        moving_parts = [objects[part]]
+        assert objects[part].parent == pivot
+        if name.startswith("aileron"):
+            moving_parts = [o for o in pivot.children if o.type == "MESH"]
+        if name.startswith("airbrake"):
+            moving_parts = [
+                o
+                for o in pivot.children
+                if o.type == "MESH" and not o.name.startswith("Brake knuckle")
+            ]
+            side = name.split("_")[1]
+            others.extend(["Spoiler recess " + side, "Spoiler bed " + side])
         shells = [(n, tree(objects[n])) for n in others]
         for i in range(-10, 1 if name.startswith("airbrake") else 11):
             pivot.rotation_euler.x = start + radians(i * angle / 10)
             bpy.context.view_layer.update()
-            moving = tree(movable)
-            for n, shell in shells:
-                if moving.overlap(shell):
-                    hits.add((n, movable.name))
+            for movable in moving_parts:
+                moving = tree(movable)
+                for n, shell in shells:
+                    if moving.overlap(shell):
+                        hits.add((n, movable.name))
         pivot.rotation_euler.x = start
         bpy.context.view_layer.update()
     print("Blade vertex to cowling, folded (mm)", clearances)

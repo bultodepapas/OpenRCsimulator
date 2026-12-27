@@ -131,6 +131,19 @@ def wing():
             width = 810 if row == 0 else 930
             mark = mark.resize((width, 634), Image.Resampling.LANCZOS)
             im.paste(mark, (2300 - width // 2, 80), mark)
+        if not lower:
+            # Echo the gull break with a pair of tapered flashes along the trailing edge.
+            for y, color in [(0, teal), (54, gold), (80, red)]:
+                d.polygon(
+                    [
+                        (1405, 553 + y),
+                        (1580, 682 + y),
+                        (3160, 680 + y),
+                        (1558, 646 + y),
+                        (1405, 464 + y),
+                    ],
+                    color,
+                )
         for x in (340, 1380, 2870):
             d.line((x, 170, x + 43, 170), ink, 5)
             d.line((x, 160, x, 180), ink, 4)
@@ -168,7 +181,20 @@ def tail():
     crest(d, 799, 413, 117)
     d.line((0, 915, 1024, 827), ink, 20)
     d.line((0, 947, 1024, 859), gold, 10)
-    im.save(args.out / "Fin.png")
+    # Both sides read upright, with the registration inside the moving rudder.
+    atlas = Image.new("RGB", (1024, 2048), cream)
+    for face in range(2):
+        side = im.copy()
+        plate = Image.new("RGBA", (226, 145))
+        pen = ImageDraw.Draw(plate)
+        label(pen, 113, 44, "42", 108, ink)
+        pen.line((13, 101, 213, 101), red, 7)
+        label(pen, 113, 125, "M I N U E T", 27, teal, "Mono-Bold")
+        if face:
+            plate = plate.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+        side.paste(plate, (710, 566), plate)
+        atlas.paste(side, (0, face * 1024))
+    atlas.save(args.out / "Fin.png")
 
 
 def dial():
@@ -284,13 +310,16 @@ timber()
 
 
 def equipment():
-    atlas = Image.new("RGB", (1024, 1024), ink)
+    atlas = Image.new("RGB", (1024, 2048), ink)
     for n, (title, sub) in enumerate(
         [
             ("RX  •  06", "MINUET    /    DIVERSITY"),
             ("MX–42", "FLIGHT   PACK    •    +    –"),
             ("ELE", "TAIL  01"),
             ("RUD", "TAIL  02"),
+            ("PACK", "1    2    3    4"),
+            ("AUX", "RX    /    VARIO"),
+            ("MX–42", "E L E C T R I C"),
         ]
     ):
         tile = Image.new("RGB", (1024, 256), ink)
