@@ -10,7 +10,7 @@ from mathutils import Vector
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from verify import verify
+from verify import tree, verify
 
 
 G = json.loads((HERE / "geometry.json").read_text())
@@ -22,12 +22,14 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 collection = bpy.data.collections.new("EXPORT_aircraft")
 bpy.context.scene.collection.children.link(collection)
 
-# Linear colours for the upper sunburst, dark underside and contrasting tip bars.
+# Linear colours for the swept upper bands, dark underside and contrasting tip bars.
 IVORY = (.95, .95, .90, 1)
 PAPAYA = (1, .15, .008, 1)
 INK = (.009, .028, .074, 1)
 AQUA = (.016, .60, .68, 1)
-GLASS = (.018, .066, .11, 1)
+GLASS = (.006, .032, .058, 1)
+ALLOY = (.42, .53, .59, 1)
+GRAPHITE = (.023, .043, .056, 1)
 
 
 def appearance(name, roughness):
@@ -107,10 +109,60 @@ def loft(name, section, rings, paint, parent=None, material=foam):
     return part(name, section, mesh, parent)
 
 
-def oval(name, section, stations, paint, material=foam):
-    angles = [2*pi*j/40 for j in range(40)]
-    rings = [[xyz(x, w*cos(a), z+h*sin(a)) for a in angles] for x, z, w, h in stations]
-    loft(name, section, rings, paint, material=material)
+def oval(name, section, stations, paint, material=foam, steps=40, right=0):
+    angles = [2*pi*j/steps for j in range(steps)]
+    rings = [[xyz(x, right+w*cos(a), z+h*sin(a)) for a in angles] for x, z, w, h in stations]
+    return loft(name, section, rings, paint, material=material)
+
+
+def attach(base, *parts):
+    """Batch closed details into their carrier without adding glTF primitives."""
+    bpy.context.view_layer.update()
+    bpy.ops.object.select_all(action="DESELECT")
+    base.select_set(True)
+    bpy.context.view_layer.objects.active = base
+    connected = [tree(base)]
+    for obj in parts:
+        assert obj.parent == base.parent and obj["openrc_section"] == base["openrc_section"]
+        shell = tree(obj)
+        assert any(shell.overlap(other) for other in connected), obj.name
+        connected.append(shell)
+        obj.select_set(True)
+    bpy.ops.object.join()
+    base.select_set(False)
+
+
+def fastener(section, x, y, z, radius, sign):
+    # Recessed socket surrounded by a bevelled metal head.
+    rings = [[xyz(x+r*radius*cos(j*pi/6), y+r*radius*sin(j*pi/6), z+sign*h*radius)
+              for j in range(12)] for r, h in [(1, -.45), (1, 0), (.85, .15), (.44, .15), (.4, .01)]]
+    return loft("Fastener", section, rings, lambda i, j: ALLOY if i in (1, 2) else GRAPHITE)
+
+
+def servo(section, panel, blade, center):
+    """Streamlined underside cover and the matching moving horn fairing."""
+    x, y, z = -center.y, center.x, center.z
+    cover = oval("Servo_cover", section, [
+        (x+dx, z+dz, w, h) for dx, dz, w, h in [
+            (-.072, -.007, .003, .002), (-.070, -.007, .011, .003),
+            (-.066, -.007, .015, .004), (-.063, -.007, .016, .0045),
+            (-.038, -.006, .016, .004), (-.035, -.006, .014, .0038),
+            (-.032, -.006, .006, .003)]],
+        lambda i, j: GRAPHITE if i in (0, 5) else ALLOY, steps=16, right=y)
+    blister = oval("Drive_shroud", section, [
+        (x+dx, z+dz, w, h) for dx, dz, w, h in [
+            (-.060, -.010, .002, .001), (-.053, -.010, .005, .003),
+            (-.042, -.010, .006, .006), (-.030, -.009, .006, .009),
+            (-.015, -.008, .005, .010), (-.007, -.008, .004, .009)]],
+        lambda i, j: GRAPHITE if i == 4 else IVORY, steps=16, right=y)
+    screws = [fastener(section, x-.057, y+offset, z-.011, .002, -1) for offset in (-.008, .008)]
+    attach(panel, cover, blister, *screws)
+
+    # Leave the actuation gap open at both travel limits. No simulated pushrod.
+    horn = [[xyz(x+dx, y+w*cos(j*pi/6), z+dz+h*sin(j*pi/6)) for j in range(12)]
+            for dx, dz, w, h in [(.004, -.008, .003, .008), (.007, -.008, .004, .009),
+                                 (.014, -.005, .003, .006), (.021, -.002, .002, .002)]]
+    attach(blade, loft("Horn", section, horn, lambda i, j: PAPAYA if i < 2 else GRAPHITE, blade.parent))
 
 
 def fuselage():
@@ -130,13 +182,26 @@ def fuselage():
         (.77, .001, .009, .013), (.785, .003, .005, .006)],
         lambda i, j: PAPAYA if i < 5 else INK if i == 5 or 22 <= j < 38
         else AQUA if j in (21, 38) else IVORY)
+    # The rolled sill sits inside the pod. The crown fades into the wing saddle.
     oval("Cockpit", "canopy", [
-        (-.232, -.004, .009, .009), (-.203, .001, .021, .014),
-        (-.160, .006, .029, .025), (-.126, .008, .031, .032),
-        (-.09, .009, .032, .035), (-.055, .009, .031, .033),
-        (-.024, .009, .029, .027), (-.012, .009, .027, .023),
-        (-.008, .009, .026, .021), (.012, .010, .021, .014),
-        (.025, .010, .013, .008)], lambda i, j: IVORY if i == 7 else GLASS, glazing)
+        (-.235, -.005, .006, .006), (-.231, -.005, .011, .009),
+        (-.220, -.004, .017, .013), (-.198, -.003, .022, .021),
+        (-.165, -.002, .027, .032), (-.130, -.001, .0305, .041),
+        (-.090, .000, .032, .044), (-.065, .001, .032, .042),
+        (-.038, .001, .031, .038), (-.018, .002, .029, .033),
+        (-.007, .003, .026, .029), (-.003, .004, .024, .027),
+        (.007, .006, .019, .023), (.015, .010, .010, .015)],
+        lambda i, j: GRAPHITE if i in (0, 1, 10, 11, 12) or j in (0, 19)
+        else ALLOY if j in (1, 18) else GLASS, glazing)
+    saddle = oval("Wing_saddle", "core", [
+        (-.031, -.007, .024, .021), (-.012, -.005, .034, .029),
+        (.008, -.005, .046, .035), (.035, -.005, .054, .035),
+        (.086, -.005, .056, .033), (.155, -.006, .052, .030),
+        (.212, -.010, .047, .028), (.235, -.014, .041, .027),
+        (.26, -.016, .033, .023), (.302, -.019, .021, .019)],
+        lambda i, j: IVORY, steps=32)
+    attach(saddle, fastener("core", .035, 0, .0304, .005, 1),
+           fastener("core", .155, 0, .0244, .005, 1))
     _, b, z = G["supports"]["front_right"]
     rings = []
     for x, dz in [(-.085, .023), (-.07, .008), (G["supports"]["front_right"][0], 0),
@@ -146,21 +211,19 @@ def fuselage():
     loft("Belly_runner", "core", rings, lambda i, j: INK)
 
 
-def section_ring(le, chord, span, z, thickness, start, end, vertical=False, camber=0):
-    # Cosine samples, rounded leading edge and finite trailing edge.
-    coords = [start+(end-start)*(.5-.5*cos(pi*j/24)) for j in range(25)]
-    # Pin the leading-edge trim stripe to the same chord fraction on both
-    # the full sections and the sections truncated by the aileron cutout.
-    if camber and start == 0:
-        coords[6] = .115
-    ring = []
-    for side in [1, -1]:
-        for u in (coords if side == 1 else reversed(coords)):
-            t = 5*thickness*(.2969*sqrt(u)-.126*u-.3516*u*u+.2843*u**3-.1015*u**4)
-            h = 4*camber*u*(1-u)*chord + side*max(.00025, t*chord)
-            x = le + chord*u
-            ring.append(xyz(x, h, z) if vertical else xyz(x, span, z+h))
-    return ring
+# The same samples on adjacent panels keep the leading edge and trim continuous.
+# A separate short grid covers the nearly flat region behind each hinge.
+FORE = (0, .006, .015, .032, .055, .080, .11, .15, .20, .26, .33, .395, .475, .54, .625, .69)
+AFT = (0, .08, .26, .5, .75, .94, 1)
+
+
+def profile(u, chord, thickness, side, camber=0):
+    t = 5*thickness*(.2969*sqrt(u)-.126*u-.3516*u*u+.2843*u**3-.1015*u**4)
+    return 4*camber*u*(1-u)*chord + side*max(.00025, t*chord)
+
+
+def ring(samples, point):
+    return [point(u, 1) for u in samples] + [point(u, -1) for u in reversed(samples)]
 
 
 def wing(side, sign):
@@ -181,36 +244,77 @@ def wing(side, sign):
 
     axis = sign*(pivot(b)-pivot(a))
     joint = hinge(role, section, pivot(a), axis, W["aileron_deg"])
-    stripes = [.16, .22, .48, .55, .56, .59, .71, .75, .765, .81]
 
-    def panel(name, lo, hi, kind):
-        ys = [lo] + [y for y in stripes if lo < y < hi] + [hi]
-        rings = []
-        for y in ys:
+    # Each tuple is a paint boundary at the leading and trailing edges in metres.
+    # Both sides of the aileron gap evaluate the same curve at the hinge.
+    inner = [(0, 0), (.056, .045), (.295, .065), (.303, .071),
+             (.322, .078), (.333, .153), (.344, .226), (a, a)]
+    # The fixed skin overlaps each end cap by 0.15 mm. The blade clears both by 1 mm.
+    outer = [(a-.00015, a-.00015), (.456, .526), (.464, .585), (.476, .594),
+             (.501, .607), (.518, .718), (.537, .739), (.582, .748),
+             (.623, .759), (.739, .814), (.759, .825), (b+.00015, b+.00015)]
+
+    def panel(name, lines, top, bottom, *, full=False, moving=False):
+        # Read 18 from behind. On the port wing increasing span goes right to left.
+        # The digits use the five rows from 33 to 69 percent chord.
+        digits = ("110111", "010101", "010111", "010101", "010111")
+        numbered = not full and not moving and side == "left"
+        if numbered:
+            marks = [(y-.014, y+.015) for y in (.387, .400, .418, .431, .440, .453, .463)]
+            lines = lines[:1] + marks + lines[1:]
+            top = [top[0]]*len(marks) + top
+            bottom = [bottom[0]]*len(marks) + bottom
+        samples = AFT if moving else FORE + ((split, .84, .92, .98, 1) if full else (split,))
+
+        assert len(top) == len(bottom) == len(lines)-1
+
+        def point(line, u, face):
+            t = split + (1-split)*u if moving else u
+            y = line[0] + (line[1]-line[0])*t*(1.6-.6*t)
             x, c, r, z = station(y)
-            start = split+.001/c if kind == "control" else 0
-            end = split-.001/c if kind == "fixed" else 1
-            rings.append(section_ring(x, c, r, z, W["thickness_ratio"], start, end, camber=camber))
+            if moving:
+                t += .001*(1-u)/c
+            elif not full and u == split:
+                t -= .001/c
+            return xyz(x+c*t, r, z+profile(t, c, W["thickness_ratio"], face, camber))
 
-        def stripe(i, j):
-            y = (ys[i]+ys[i+1])/2
-            if y > .81 or .71 < y < .75:
+        rings = [ring(samples, lambda u, face: point(line, u, face)) for line in lines]
+
+        def paint(i, j):
+            if j >= len(samples):
+                return bottom[i]
+            if numbered and 1 <= i <= 6 and 10 <= j < 15:
+                return INK if digits[j-10][-i] == "1" else IVORY
+            if not moving and j < 4:
                 return PAPAYA
-            if j >= 25:
-                return IVORY if .48 < y < .55 or .16 < y < .22 else INK
-            if .75 < y < .765 or .55 < y < .56:
+            if not moving and j == 4:
                 return INK
-            if .56 < y < .59:
-                return AQUA
-            if kind != "control" and j < 6:
-                return PAPAYA
-            return IVORY
-        loft(name, section, rings, stripe, joint if kind == "control" else root)
+            return top[i]
+        return loft(name, section, rings, paint, joint if moving else root)
 
-    panel("Inner_" + side, 0, a, "full")
-    panel("Outer_" + side, a-.00015, b+.00015, "fixed")
-    panel("Tip_" + side, b, span, "full")
-    panel(role, a+.001, b-.001, "control")
+    panel("Inner_" + side, inner, [IVORY, INK, IVORY, AQUA, IVORY, IVORY, IVORY],
+          [INK, INK, INK, INK, INK, IVORY, INK], full=True)
+    top = [IVORY, AQUA, IVORY, INK, IVORY, INK, INK, IVORY, PAPAYA, IVORY, PAPAYA]
+    bottom = [INK, INK, INK, INK, IVORY, INK, INK, INK, INK, IVORY, PAPAYA]
+    fixed = panel("Outer_" + side, outer, top, bottom)
+    ends = [(a+.001, a+.001)] + outer[1:-1] + [(b-.001, b-.001)]
+    blade = panel(role, ends, top, bottom, moving=True)
+    servo(section, fixed, blade, pivot(.470))
+
+    # Roll the trailing corner around the prescribed outer leading-edge point.
+    tips = []
+    for y, fraction in [(b, 1), (.872, .982), (.882, .925), (.890, .823),
+                        (.896, .665), (.899, .455), (span, .21)]:
+        x, c, r, z = station(y)
+        # Ease the nose of the cap forward just before it curls into the tip.
+        x -= .0035*sin(pi*(1-fraction)/.79)
+        c *= fraction
+
+        def cap(u, face):
+            return xyz(x+c*u, r, z+profile(u, c, W["thickness_ratio"], face, camber))
+
+        tips.append(ring(FORE + (split, .84, .92, .98, 1), cap))
+    loft("Tip_" + side, section, tips, lambda i, j: PAPAYA)
 
 
 def tail():
@@ -220,25 +324,58 @@ def tail():
     e = hinge("elevator", h, xyz(x, 0, z), xyz(0, 1, 0), T["elevator_deg"])
     r = hinge("rudder", v, xyz(F["hinge_x"], 0, F["root_z"]), xyz(0, 0, 1), F["rudder_deg"])
     tip = T["span"]/2
-    fixed = [section_ring(le, c, y, z, .085, 0, (x-le-.0008)/c)
-             for y in (-tip, -.22, -.20, .20, .22, tip)]
-    loft("Stabilizer", h, fixed, lambda i, j: PAPAYA if i in (0, 4) else INK if j >= 25 else IVORY)
+    split = (x-le)/c
+
+    # Trim the stationary and moving skins independently to keep the hinge straight.
+    def blade(y, moving):
+        cut = max(0, (abs(y)-(tip-.030))/.030)
+        end = 1-.275*(1-sqrt(max(0, 1-cut*cut)))
+        start, stop = (split+.0008/c, end) if moving else (0, split-.0008/c)
+        samples = AFT if moving else FORE + (.79, .90, 1)
+
+        def point(t, face):
+            u = start + (stop-start)*t
+            height = profile(u, c, .085, face)*(1-.64*cut**4)
+            return xyz(le+c*u, y, z+height)
+        return ring(samples, point)
+
+    ys = [.028, .172, .185, .191, .212, .222, .250, .264, .273, .278, tip]
+    bands = [IVORY, AQUA, IVORY, INK, IVORY] + [PAPAYA]*5
+    fixed = [blade(y, False) for y in [-y for y in reversed(ys)] + ys]
+    colours = bands[::-1] + [IVORY] + bands
+    loft("Stabilizer", h, fixed, lambda i, j: INK if j >= len(FORE)+3 and colours[i] != PAPAYA
+         else colours[i])
     for sign, side in [(-1, "left"), (1, "right")]:
-        blades = [section_ring(le, c, sign*y, z, .085, (x-le+.0008)/c, 1)
-                  for y in (.028, .22, tip)]
-        loft("Elevator_" + side, h, blades, lambda i, j: PAPAYA if i else INK if j >= 25 else IVORY, e)
-    fin, rudder = [], []
-    for z in (.004, F["root_z"], .11, .12, .145, .16, F["tip_z"]):
-        f = max(0, (z-F["root_z"])/(F["tip_z"]-F["root_z"]))
-        le = F["root_le"]*(1-f)+F["tip_le"]*f
-        chord = F["hinge_x"]+F["rudder_chord"]-le
-        split = (F["hinge_x"]-le)/chord
-        fin.append(section_ring(le, chord, 0, z, .09, 0, split-.0015/chord, True))
-        if z >= F["root_z"]:
-            rudder.append(section_ring(le, chord, 0, z, .09, split+.0015/chord, 1, True))
-    palette = [IVORY, IVORY, AQUA, INK, IVORY, PAPAYA]
-    loft("Fin", v, fin, lambda i, j: palette[i])
-    loft("Rudder", v, rudder, lambda i, j: palette[i+1], r)
+        blades = [blade(sign*y, True) for y in ys]
+        loft("Elevator_" + side, h, blades, lambda i, j: INK if j >= len(AFT) and i < 5 else bands[i], e)
+
+    # The fin blends forward into the boom and the rudder has a radiused crown.
+    heights = [(.004, 0), (F["root_z"], 0), (.041, 0), (.075, 0),
+               (.095, .032), (.107, .035), (.116, .035), (.144, .027),
+               (.152, .025), (.185, 0), (.195, 0), (.201, 0), (.204, 0), (F["tip_z"], 0)]
+    palette = [IVORY]*4 + [AQUA, IVORY, INK, IVORY] + [PAPAYA]*5
+
+    def vertical(level, moving):
+        base, sweep = level
+
+        def point(t, face):
+            u = .6+.4*t if moving else .6*t
+            height = base+sweep*u
+            f = max(0, (height-F["root_z"])/(F["tip_z"]-F["root_z"]))
+            leading = F["root_le"]*(1-f)+F["tip_le"]*f
+            if base < F["root_z"]:
+                leading -= .047
+            cut = max(0, (height-.185)/.020)
+            trailing = F["hinge_x"]+F["rudder_chord"]-.031*(1-sqrt(max(0, 1-cut*cut)))
+            lo, hi = ((F["hinge_x"]+.0015, trailing) if moving
+                      else (leading, F["hinge_x"]-.0015))
+            aft = lo+t*(hi-lo)
+            chord = trailing-leading
+            return xyz(aft, profile((aft-leading)/chord, chord, .09, face), height)
+        return ring(AFT if moving else FORE + (.8, .91, 1), point)
+
+    loft("Fin", v, [vertical(level, False) for level in heights], lambda i, j: palette[i])
+    loft("Rudder", v, [vertical(level, True) for level in heights[1:]], lambda i, j: palette[i+1], r)
 
 
 fuselage()
@@ -256,6 +393,16 @@ bpy.ops.mesh.select_all(action="SELECT")
 bpy.ops.uv.smart_project(angle_limit=radians(65), island_margin=.002)
 bpy.ops.object.mode_set(mode="OBJECT")
 bpy.ops.object.select_all(action="DESELECT")
+# Open the editable master with the vertex finish visible and the full span in frame.
+for area in bpy.context.screen.areas:
+    if area.type == "VIEW_3D":
+        view = area.spaces.active
+        view.overlay.show_overlays = False
+        view.shading.color_type = "VERTEX"
+        view.region_3d.view_location = (0, -.22, .03)
+        view.region_3d.view_rotation = Vector((-1.1, -1.55, 1.42)).to_track_quat("Z", "Y")
+        view.region_3d.view_distance = 2.1
+        view.region_3d.view_perspective = "ORTHO"
 bpy.ops.wm.save_as_mainfile(filepath=str(out/"trainer.blend"), compress=True)
 bpy.ops.export_scene.gltf(filepath=str(out/"trainer.glb"), export_format="GLB", export_yup=True,
                           export_apply=True, export_extras=True, export_animations=False)

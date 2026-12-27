@@ -1,14 +1,14 @@
 {
   "source_sha256": {
-    "build.py": "0176b76a086becf5c867c610dfafd6ab220db2c7f1b2fd7e8e6d6c36acdb1c2c",
+    "build.py": "f7e744e66ff557084a744b82811071dcbc224961191e0810ced57bbc692ddafe",
     "geometry.json": "485827aded6602eedb169d2f0b05024b39c0917a7ce34a1fd617006753460332",
     "verify.py": "fe83028a6f12383f4e1ebe023ecf22617b41f1abeb76071e0c061605439ba450"
   },
-  "sha256": "23306af232e3ad1cbd8d261d463ee83fd2f9522f87d37b6c0a9dca00902c79a7",
+  "sha256": "22f6be8732a2b2aedb6cc2b16165d81629032732be08ace0d0d3360054131ce9",
   "blender": "5.2.6 LTS",
-  "bytes": 494520,
-  "triangles": 10336,
-  "primitives": 16,
+  "bytes": 629476,
+  "triangles": 14224,
+  "primitives": 17,
   "span_m": 1.8,
   "length_m": 1.14,
   "landmark_error_m": {
@@ -16,8 +16,8 @@
     "canopy": 0.0,
     "wing_left": 0.00025,
     "wing_right": 0.00025,
-    "tail_left": 0.00025,
-    "tail_right": 0.00025,
+    "tail_left": 9e-05,
+    "tail_right": 9e-05,
     "fin_tip": 0.00025,
     "tail_skid": 0.0,
     "front_left": 0.0,
