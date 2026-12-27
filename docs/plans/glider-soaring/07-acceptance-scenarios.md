@@ -1,7 +1,6 @@
 # Acceptance scenarios and independent oracles
 
 **Status:** executable-test specifications for future implementation, not runnable test files or passed tests.
-**Source:** main `ad21070798bfb9658785576a9c0b8bfc9a71fc7f`; planning baseline `f10619263cb74596d001064b9bc4cc5c3d55396c`; reviewed 15 November 2026.
 **Read with:** [acceptance matrices](04-acceptance-and-delivery.md), [interface contracts](06-interface-contracts.md), [work packets](05-implementation-packets.md) and [evidence kit](08-data-and-evidence-kit.md).
 
 SC IDs below identify concrete cases beneath A/T/C and SG gates. They do not create another implementation-status register. Every case requires a positive supported case and the stated negative control where applicable: an implementation that refuses everything cannot pass the requested usable flow.
@@ -31,12 +30,18 @@ At the inspected source, guarded publication exists for prepared reset/restore; 
 
 ### SC-01: Absent propulsion through every consumer
 
-**Maps:** WP-01/02; SG-01/02; A01/A02.
-**Setup/stimulus:** one source-generated unpowered fixture, a powered baseline and variants with contradictory/missing absence, identity, module or observation data. Exercise load, prepared launch, telemetry, log/trace, Workshop, contact identity and audio consumers.
+**WP-01/02/03 · SG-01/02/04 · A01/A02.** Use a source-generated unpowered fixture, powered controls and single-field mutations.
 
-**Oracle:** the admitted absence produces no fabricated motor/rotor identity, thrust, shaft/fuel/RPM or engine sound. Receiver/servo/release masses and the declared supply remain. Contradictory or unsupported versions refuse before replacing the old session; powered identities and expected behavior remain compatible.
+| Checkpoint | Scope |
+| --- | --- |
+| M0 | Test admission, identity, contact and callbacks on a detached fixture. Supply a solved glide candidate to the shared preparation boundary without Home, the stock catalog or a rendered asset. Check one accepted tick, restore, recorder field roles, audio profile selection and unsupported Workshop operations at their respective interfaces. |
+| M1a | Repeat through both actual launch routes, including the installed aircraft, input, accepted contact, HUD, flight audio, trace, complete recording, replay and restart. Verify that the propulsion voice is never allocated and that applicable air and skid cues still work. |
 
-**Evidence:** normalized data/identity comparison, consumer results and compatibility receipt. Do not declare a real glider calibrated.
+**Oracle.** The admitted absence produces no fabricated propulsion identity, thrust, shaft, fuel, RPM or engine sound. The declared supply and all installed electronics masses remain. Contradictory or unsupported versions refuse before replacing the old session; powered identities and expected behavior remain compatible.
+
+Mutate each [installation selector](06-interface-contracts.md#first-installation) separately. Try an omitted kind, conflicting `level_speed`, fake propulsion ID, prop disc, driven pack, missing receiver inventory, unsupported shaft option and failed callback preparation. Exercise both powered → glider and glider → powered changes. Compare a stopped powered engine with a fresh glider. Verify that a nonzero hardware throttle cannot produce thrust, a brake command or a motor voice.
+
+**Evidence:** normalized data, contact and observation identities, diagnostics, unchanged powered flight and contact evidence, and the retained session and writer on refusal.
 
 ### SC-02: Prepared launch, cancellation and source equivalence
 
@@ -145,7 +150,7 @@ At release, no unexplained velocity impulse appears and stored line energy is ac
 **Maps:** WP-04/06/10/11; SG-07/10/11/15; T08/T10/C03.
 **Setup/stimulus:** version the SF/AFC/FL timing decision first. Exercise all phases of a declared guidance hold; a four-tick divisor is a useful synthetic phase fixture, not a production default. Submit release and transfer immediately before, on and after guidance refresh, including a held-control tick.
 
-**Oracle:** the record identifies observed/sampled input, effective mechanical/ownership time, which owner/commands drive each interval, and the accepted publication boundary. Release intent handling cannot silently wait for a different cadence than declared. A left-boundary and endpoint implementation must not be mixed.
+**Oracle.** Under the [proposed timing contract](06-interface-contracts.md#6-timing-events-and-failure-boundaries), refresh guidance at ticks 0, 4 and 8. Start attached and stretched. Request release at tick 5. The row ending at 5 still belongs to the prior attached interval. Every stage from k1 of 5 → 6 has zero tension. Row 6 publishes exactly one opening effective at 5/240 s. With combined takeover the arbiter supplies the new owners' commands immediately. Test ticks 3 and 4 on separate runs, repeat with zero, one and multiple physics ticks per rendered frame, and inject a k3 failure. A rejected 5 → 6 leaves tick 5 attached with its previous owners and no row 6.
 
 Include ideal instantaneous release versus any separately admitted finite actuation; request acknowledgment alone does not prove the hook opened. Test retry, duplicate intent, equal-time events and restore. The baseline endpoint merge appends events; the owner must supply and verify causal composition/tie policy rather than assume automatic sorting.
 
@@ -153,7 +158,7 @@ Include ideal instantaneous release versus any separately admitted finite actuat
 
 ### SC-11: Combined refusal, release-first and later takeover
 
-**Maps:** WP-10/11; SG-10/11; C13/T16.
+**WP-11 · SG-11 · C13/T16.**
 **Setup/stimulus:** begin with human tug/AI glider. Make pickup or tug recovery unavailable, refuse combined transfer, accept independently available release, restore readiness, then Take glider.
 
 **Oracle:** the human retains the tug until an accepted takeover. The released AI glider has bounded free flight or the whole activity holds; no tow follower targets a disconnected tug. Later takeover preserves released line state, publishes one new ownership result, initializes tug control at the correct boundary and creates no duplicate release or credit. Repeated already-completed requests are idempotent under the declared policy.
@@ -209,10 +214,12 @@ Reject incompatible source/law/layout/backend/field or label a changed-solver co
 
 ### SC-17: Concurrent events and separated recovery failure
 
-**Maps:** WP-05/10/11/12; SG-08/10/11/14; T09/T10/T15/T16/C14.
+**WP-05/09/10/11/12 · SG-08/09/10/11/12/14 · T09/T10/T15/T16/C14.**
 **Setup/stimulus:** release near a located contact/source-loss boundary, plus post-release recovery-path/controller failure and unsupported intersections. Add an overload excursion between endpoints only when a physical break law is actually admitted.
 
 **Oracle:** qualified compositions have one deterministic causal outcome with the stated timing error and tie policy. Unsupported compositions refuse/hold with no partial state or success. After separation, no actor disappears or freezes independently; both final states and ownership remain complete. Disabled physical break cannot appear as an unexplained strength threshold; scripted release stays labelled.
+
+**Interactive landing.** After release, fly the glider to a controlled stop while the tug flies its recovery. Run both human roles, including takeover. Require SC-03 support, one landing result, both final states and complete replay. Require correct glider contact subdivision on the supported path. In separate negative cases force an unsupported simultaneous tug event and an expired recovery window. An unsupported combination cannot advance the other actor alone.
 
 **Evidence:** independent event oracle/refinement, ordered events, rejected versus committed faults and complete/incomplete record classification.
 
@@ -243,6 +250,34 @@ Reject incompatible source/law/layout/backend/field or label a changed-solver co
 
 **Evidence:** the 08 claim receipt, applicable A/T/C/SC results, actual 1080p complete-activity cost, device/platform/package artifacts and retained failures. Do not convert missing evidence into a pass, and do not treat a narrower claim as a waiver of repository release gates.
 
+### SC-21 Blender export and installed model
+
+**WP-16/03/09/15 · SG-02B/09/13/17 · A03/A07/A16.** Use one [model receipt](08-data-and-evidence-kit.md#blender-model-receipt) per installation. The M0B and M1a rows apply to the glider. Retain the powered tug’s own rotor, gear and control checks at M2b.
+
+| Stage | Stimulus | Pass condition |
+| --- | --- | --- |
+| M0B | Fresh export, clean pinned import and two independent instances. Move one through neutral, positive and negative extremes, combined inputs and return. | Geometry matches the agreed landmark tolerances and importer transform limits. Four physical surface roles move about the measured local axes with the expected sign and travel. The other instance stays unchanged. No active rotor, gear, unintended intersections or missing section tags. Record actual LOD and material counts against the budget. |
+| M0B refusal | Offset the datum, mutate a rest transform beyond the importer limit, duplicate a hinge, reflect an ancestor, add a rotor construction or change a pinned asset. Reverse an aileron sign in a separate valid rig. | Construction or binding refuses malformed data. Landmark and travel comparisons catch a shifted model or a mechanically reversed but structurally valid hinge. No bad candidate replaces an accepted model. |
+| M1a | Inspect Home, line-of-sight bank and approach over sky and terrain at native 1920×1080. Compare accepted controls against deflection and accepted touchdown against the underside. | Correct left/right and top/bottom cues, no gear or propeller artifacts, no visible support offset beyond tolerance. Vary LOD and camera with the same control tape. Accepted flight state stays identical. |
+| M2b and M4 | Check both installed hooks and line endpoints through release and restore for tow. For each shipped slice, load its package without source-tree assets. | Endpoints follow accepted installations until release. Package proof, default material, controls and limits match the admitted revision. Missing proofs fail. |
+
+### SC-22 Native and reference execution
+
+**WP-01/03/04/05/15 · SG-01/07/08/17 · A01/A02/C10.** At M0 use the detached fixture for dispatch, guard and stage tests. At M1a run fixed inputs from the same physical initial conditions under explicit reference and requested native. Include trim, a control reversal, nonzero body rates, spatial wind, soft-hull contact and a restore. At M2a compare both actor derivatives and line loads in the synthetic pair evaluator. Qualify an installed native pair separately before offering that route.
+
+- Compare stage inputs, loads, rotor contribution, derivatives, sampled state, every accepted endpoint, ordered events and restored continuation. Apply [native parity](../../STACK.md#native-backend-policy) to common numerical payloads, retaining distinct implementation identities. Replay each recording with its own solver. Refuse a mismatched exact replay.
+- Record requested and actual backend, fallback reason, source, library and layout identity, stage calls and answered native integration calls. For a native [flight card](../../tools/physics.md#flight-test-battery) require `native_ticks == accepted_ticks > 0` for the flown portion. Those counters alone do not establish whole-tick integration. A native stage with reference RK4 must be labeled accordingly.
+- Force missing library, stale receipt, unsupported layout and live configuration failure separately. Require visible supported fallback or clean preflight refusal, and no accepted tick on a live guard failure. Verify no attempt to sample an absent prop station. A malformed installation cannot reach either backend through fallback.
+- Recheck the powered controls from WP-01 with unchanged inputs, identity rules, telemetry and golden trajectories. Keep the pre-change fleet comparison separate from the added configuration.
+
+### SC-23 Descending trim and restart
+
+**WP-03 · SG-03/04/15 · A04/A05/A07/A09.** Solve the generated trainer at its authored glide speed in explicit spatial calm, clear of obstacles and outside ground effect. Use the same constant density, mass, controls and pose for synchronous, staged and reset starts. Run a separate valid asymmetric placement case with nonzero sideslip, and reject out-of-travel, nonfinite, incompatible throttle and insufficient-clearance cases.
+
+1. For the symmetric case require `ok`, finite in-range controls, the [solver's six-component residual norm](../../../app/physics/trim.gd) at most `1e-8` and `gamma < 0`. Recompute the six accelerations on the placed state. Cross-check NED down speed, height loss, drag work and [steady glide ratio](02-physics-and-tow.md#3-trim-polar-speeds-cg-and-launch) from the trajectory. Positive pitch alone says nothing about climb.
+2. Verify the resolved position, heading, solved sideslip and initial actuators after placement. With no pilot changes, compare speed, attitude, angular rates and sink over a predeclared free-flight window at common simulated times and under refinement. Set drift bounds before the run from solver residuals and the chosen envelope. Keep stall, flare, ground effect and control transients outside the steady polar. Report failed speed points. Claim neither optimum when the sweep fails to bracket it.
+3. In separate uniform headwind, tailwind and crosswind fixtures, recover the same air-relative state by subtracting wind once. Check altitude-dependent refit, restart and a restored mid-glide continuation. Require identical accepted state and event order under same-identity replay. Keep these engineering tests separate from offered M1a weather.
+
 ## 6. Existing test roots and execution route
 
 The following paths exist in the inspected source. Extend/reuse only the relevant cases; these checks have not been run for this handoff and are not current glider/tow coverage.
@@ -250,7 +285,13 @@ The following paths exist in the inspected source. Extend/reuse only the relevan
 | Source test roots under `app/tests/` | Relevant new cases |
 | --- | --- |
 | `test_aircraft_modules.gd`, `test_aircraft_contract.gd` | SC-01, source/generated compatibility |
-| `test_trim.gd`, `test_flight_session_staged.gd`, `test_home_launch_setup.gd` | SC-02/03 and prepared lifecycle |
+| `test_trim.gd`, `test_flight_session_staged.gd`, `test_home_launch_setup.gd`, `test_launch_trim_cache.gd` | SC-02/03 and prepared lifecycle |
+| `test_aircraft_physical_identity_contacts.gd`, `test_aircraft_propulsion_runtime.gd`, `test_aircraft_contact_contract.gd` | SC-01 identity, installation and absent rotor |
+| `test_intended_hull_support.gd`, `test_intended_hull_support_session.gd`, `test_flight_statistics_detector.gd` | SC-03 observation and result |
+| `test_aircraft_model_manifest.gd`, `test_imported_aircraft_model.gd`, `test_aircraft_render_contract.gd`, `test_aircraft_package_proofs.gd` | SC-21 model and package |
+| `test_native_stage.gd`, `test_native_session.gd`, `test_native_replay.gd` | SC-22 actual backend, guards and parity |
+| `test_trim.gd`, `test_trim_result_rpm.gd`, `test_flight_session_staged.gd` | SC-23 placed glide, powered trim and reset |
+| `test_balanced_thermal_field.gd`, `test_spatial_weather_session.gd`, `test_spatial_propulsion_flow.gd` | SC-15/16/22 field and station selection |
 | `test_hand_launch.gd` | SC-04 |
 | `test_sf_vehicle_model.gd`, `test_sf_framed_sampled.gd` | SC-05/07/08/10, layout and finite guards |
 | `test_sf_event_protocol.gd`, `test_sf_event_refinement.gd`, `test_sf_contact_substeps.gd` | SC-06/07/10/17/18 |

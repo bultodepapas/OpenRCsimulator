@@ -1,7 +1,8 @@
 # Implementation packets for the glider handoff
 
 **Status:** proposed, issue-ready work descriptions; no packet is implemented by this document.
-**Source:** main `ad21070798bfb9658785576a9c0b8bfc9a71fc7f`; planning baseline `f10619263cb74596d001064b9bc4cc5c3d55396c`; reviewed 15 November 2026.
+[Current source audit](../glider-soaring.md#3-what-exists-and-what-this-project-must-add) · [Blender phase](09-blender-modeling.md)
+
 **Authority:** the [master](../glider-soaring.md#7-delivery-sequence-and-canonical-step-status) owns SG status and milestone order. WP IDs below subdivide work; they do not replace SG IDs, create completed steps or set dates.
 
 ## 1. How to use the packets
@@ -20,15 +21,16 @@ Dependencies mean a demonstrated usable boundary, not completion of every physic
 
 | Packet | SG / checkpoint | Start after | Accountable lead |
 | --- | --- | --- | --- |
-| WP-01 Absence contract | SG-00/01; M0 | Current source and consumer inventory | AS + physics |
-| WP-02 Generated trainer and support | SG-02; M0 | WP-01 for runtime admission; source intake can start immediately | Aircraft/AS + GP |
-| WP-03 Calm solo loop | SG-03/04/13/15; M1a | WP-01/02 | Session/physics + UI-FS/FL |
+| WP-01 Absence contract | SG-00/01 and early SG-17, M0 | Current source and consumer inventory | AS + physics/NK |
+| WP-02 Generated trainer and support | SG-02A, M0 | Start intake immediately. Use WP-01 for runtime admission | Aircraft/AS + GP |
+| [WP-16 Blender modeling](09-blender-modeling.md) | SG-02B, M0B | WP-02 geometry and WP-14 intake for blockout, M0 for binding | Aircraft art + AS/render |
+| WP-03 Calm solo loop | SG-03/04/13/15/17, M1a | M0 for trim, WP-16 for playable integration | Session/physics + UI-FS/FL/NK |
 | WP-04 Pair transaction experiment | SG-07; M2a | Bounded synthetic fixture; independent of real aircraft | SF + physics |
-| WP-05 Line and event experiment | SG-08; M2a | A WP-04 candidate; their evidence jointly selects production design | Physics + SF |
+| WP-05 Line and event experiment | SG-08; M2a | A WP-04 candidate. Their evidence jointly selects production design | Physics + SF |
 | WP-06 Pair recording and replay | SG-07/15; M2a–M2b | Design alongside WP-04/05; freeze/adopt after their contract choice | FL + SF/session |
 | WP-07 Hand release | SG-05/13; M1b | WP-03 | Session/input + physics |
 | WP-08 Finite thermal exercise | SG-06/13/15; M1c | WP-03 and applicable M5 field evidence | M5/scenarios + HUD |
-| WP-09 Pair installation and exclusion | SG-09/07; M2b prerequisite | WP-03/04/05/06 | Aircraft/physics + GP/CR |
+| WP-09 Pair installation and exclusion | SG-09/07, M2b prerequisite | WP-03/04/05/06 and identified hook geometry for both actors | Aircraft/physics + GP/CR |
 | WP-10 AI tug activity | SG-10/13; M2b | WP-09 and minimum complete pair recording | AFC/session |
 | WP-11 Manual tug and takeover | SG-11/13; M2c | WP-10; follower/free-glide and input readiness | AFC/input + SF/FL |
 | WP-12 Ground tow and bounded faults | SG-12/14; M3 | WP-11 and ground/contact event design | GP/CR + SF/AFC |
@@ -36,37 +38,40 @@ Dependencies mean a demonstrated usable boundary, not completion of every physic
 | WP-14 Physical data and assets | SG-02/03/09/16 | Start protocols/intake now; measurements need the identified build | Aircraft/FT + AS |
 | WP-15 Per-slice release qualification | SG-13/17, applicable SG-16; M4 | Each selected candidate and its advertised scope | Release/platform + owners |
 
-WP-04/05 and WP-14 can proceed beside WP-01…03. Neither a measured rope nor a finished thermal lesson is required for a synthetic pair experiment. Physical claims require the corresponding measurements before promotion. A release candidate cannot bypass existing CI/export/backend policy.
+WP-04/05 and WP-14 can proceed beside WP-01…03 and WP-16. Neither a measured rope nor a finished thermal lesson is required for a synthetic pair experiment. Physical claims require the corresponding measurements before promotion. A release candidate cannot bypass existing CI/export/backend policy.
 
 ## 2. Contract and first playable slice
 
 ### WP-01 — Admit explicit absent propulsion through all consumers
 
-**Result:** one versioned, generated unpowered reference configuration loads and behaves consistently across physics, observations and presentation. The old powered fleet remains compatible.
+Work in this order against the [installation contract](06-interface-contracts.md#first-installation). Each change should leave unsupported paths unavailable.
 
-Inspect `app/physics/aircraft_modules.gd`, `aircraft_data.gd`, `physical_identity.gd`, the schema/compiler, `app/sim/aircraft_propulsion_runtime.gd`, session contact/trace/log metadata, Workshop, audio and catalog consumers. AS owns the representation; do not invent a motor/rotor ID, zero-thrust engine or undocumented schema escape.
-
-Produce the consumer/absence decision, source-owned fixture, contradictory-data fixtures and compatibility receipt. Include receiver/servo/release supply assumptions and installed masses. Existing roots: `test_aircraft_modules.gd` and `test_aircraft_contract.gd`. New proof: SC-01 plus the preflight preservation portion of SC-02.
-
-**Stop/admit:** a loader-only change is insufficient. Keep public capability exposure unavailable until every required consumer either supports absence or gives the declared unsupported result. This packet does not qualify a physical aircraft.
+1. **Freeze the regression set.** Record [fleet conformance](../../tools/physics.md#aircraft-conformance-and-unchanged-behavior), contact identities and matched accepted command tapes before changing shared code. Include the Ugly Stik, powered Mega Stick Glider, a gearless electric MoonRunner and a no-rotor turbine. Keep model IDs, order and old recording readers stable.
+2. **Admit the data.** Generate a minimal internal v2 specimen and single-field mutations. Implement the registry, structural and identity checks, numerical derivation and schema generation together. Compare offline, runtime and Workshop results, including supported reads and explicit unsupported edits. Run the [schema checks](../../../research/aircraft-data/schema/README.md). Do not expose a catalog entry yet.
+3. **Bind the model.** Implement the [state and consumer rules](06-interface-contracts.md#state-and-consumers) and [C++ evaluator](06-interface-contracts.md#native-execution) against identical inputs. Solve the fixture with `Trim.solve("glide", …)` and pass its placed candidate through the same validation as `_finish_aircraft_prepare`. Production start selection belongs to WP-03. Exercise preparation, one accepted tick, invalid refit, reset and checkpoint continuation before UI integration. Retain the real aerodynamic and soft-hull paths. Version the solver, observable roles and recorder together.
+4. **Prove the boundary.** Require the M0 fixture cases of SC-01 and SC-22 and candidate preservation from SC-02. For unsupported native platforms prove explicit fallback status or refusal. Verify player disclosure in M1a. A passing loader, silent engine loop or successful reference run alone cannot qualify native execution.
 
 ### WP-02 — Generate a trainer and its intended landing support
 
-**Result:** an identified engineering trainer with correct units/axes, inventory, controls, render bindings and authored belly/skid intent. Keep source estimates and asset rights visible.
+**Result:** a generated engineering trainer with correct units, axes, inventory, controls, intended belly/skid support and a geometry sheet for WP-16. Keep source estimates and asset rights visible.
 
-Reuse an appropriate distributable source or existing generator before creating a substitute. Inspect source inventories and the current hull-support path: `app/physics/intended_hull_support.gd`, normalized aircraft data, session accepted observations and `app/statistics/profiles.gd`. Geometry and physics are regenerated from their owning sources, never hand-edited output.
+Start from the [aircraft template and source workflow](../../AIRCRAFT_CONTRACT.md#add-an-aircraft-using-supported-laws). Pin the installation revision and identify estimated geometry and coefficients. Generate all quantities with value, unit, kind and source. Check the [fleet baseline](../../AIRCRAFT_CONTRACT.md#fixed-wing-fleet-baseline) and document physically inapplicable mechanisms. Inspect source inventories and the current hull-support path: `app/physics/intended_hull_support.gd`, normalized aircraft data, session accepted observations and `app/statistics/profiles.gd`. Geometry and physics are regenerated from their owning sources, never hand-edited output.
 
 Produce the build/parameter/asset receipts from 08, a generator/check receipt, and valid versus wrong-pose/identity fixtures. Prove the current flat-solid/no-lake scope; intended-support observation adds no contact force and is not itself a landing classifier.
 
-**Stop/admit:** SC-01/03 and source-pipeline checks. Missing measured EG4 data permits a clearly estimated engineering configuration, not a calibrated named replica.
+**M0 exit.** Require the fixture portion of SC-01, the authored and synthetic support cases of SC-03 and generator freshness. The actual flight and landing belong to WP-03. Missing measured EG4 data limits the claim to an estimated engineering airframe.
+
+### WP-16 — Model and bind the glider in Blender
+
+Deliver the [SG-02B phase](09-blender-modeling.md) against the WP-02 geometry sheet. Start source and rights review immediately. Close M0B with the SC-21 import, rig and failure cases and the [model receipt](08-data-and-evidence-kit.md#blender-model-receipt). Repeat flight views during WP-03 and attachment checks during WP-09. Prepare the default asset independently of the player-selection gate.
 
 ### WP-03 — Complete the calm solo loop
 
 **Result:** choose a supported unpowered aircraft, resolve calm air start, descend in valid trim, control it, land, inspect an accepted outcome, restart and replay.
 
-Inspect `app/sim/flight_session.gd`, `scenarios.gd`, `app/app_root.gd`, shared prepared-launch/input paths, `app/statistics/fixed_wing_adapter.gd` and `app/sim/flight_log.gd`. Keep Home draft cancellation separate from accepted session replacement; equivalent explicit CLI/Home inputs must resolve the same scenario.
+Implement [capability-driven start resolution](01-launch-and-control.md#3-solo-airborne-start) and run SC-23 first. Then connect `app/app_root.gd`, the shared prepared-launch and input paths, `app/statistics/fixed_wing_adapter.gd` and `app/sim/flight_log.gd`. Keep Home draft cancellation separate from accepted session replacement. Equivalent explicit CLI and Home inputs must resolve the same scenario. Publish the trainer to player selection only once the integrated checks pass.
 
-Include minimal actor-neutral outcome/logging and the first SG-13/17 slices now. Existing roots: `test_trim.gd`, `test_flight_session_staged.gd`, `test_home_launch_setup.gd`, `test_checkpoint.gd` and `test_flight_log_inputs.gd`. New proof: SC-02/03 and applicable SC-19/20.
+Include minimal actor-neutral outcome/logging and the first SG-13/17 slices now. Existing roots: `test_trim.gd`, `test_flight_session_staged.gd`, `test_home_launch_setup.gd`, `test_checkpoint.gd` and `test_flight_log_inputs.gd`. Require integrated SC-01/02/03, the flight portion of SC-21, SC-22/23 for the admitted path and applicable SC-19/20.
 
 **Stop/admit:** successful positive flow plus invalid-trim, unsupported terrain, cancellation and restore negatives. Refusing every landing is not a passing playable milestone.
 
@@ -76,7 +81,7 @@ Include minimal actor-neutral outcome/logging and the first SG-13/17 slices now.
 
 **Result:** a generic, source-identified synthetic pair candidate, with both bodies validated and restored together. Its experiment informs the production representation.
 
-Inspect `app/sim/vehicle_model.gd`, `simulation.gd`, `app/physics/integrator.gd`, sampled-frame callbacks and endpoint/event contracts. Keep one model/transaction; use float64. Determine trial rotation/inverse and accepted projection, state ownership, cadence phase, complete previous/current publication and restore generations. An external checkpoint envelope needs an actual staged commit/rollback mechanism; its existence alone is not atomicity.
+Implement the [first pair experiment](06-interface-contracts.md#first-pair-experiment) using one float64 model and transaction. Inspect `app/sim/vehicle_model.gd`, `simulation.gd`, `app/physics/integrator.gd` and the sampled-frame, endpoint and event contracts. Determine trial rotation/inverse and accepted projection, state ownership, cadence phase, complete previous/current publication and restore generations. An external checkpoint envelope needs an actual staged commit/rollback mechanism; its existence alone is not atomicity.
 
 Produce the decision record, state inventory and failure ledger. Distinguish rejected candidates from committed observer faults. Current guarded reset/restore publication does not supply a generic ordinary-tick guarantee; qualify that pair boundary before interactive admission.
 
@@ -86,7 +91,7 @@ Produce the decision record, state inventory and failure ledger. Distinguish rej
 
 **Result:** a bounded tension-only line coupled at the same stage, with correct hook loads, energy and release accounting.
 
-Use the independent SC-05 oracle before aircraft aerodynamics. Add SC-06/07 for slack, clipping, rotating hooks and detached energy. Choose a credible solver candidate from explicit bounded subdivision or a separately justified alternative; implementing every researched method is unnecessary. Do not suppress current step-policy/substep restrictions or weaken stiffness to hide failure.
+Implement the line as a pure float64 C++ function with an equivalent GDScript reference. Take same-stage hook positions, velocities, parameters and line mode. Return both loads and moments, extension, extension rate, tension and stored energy, or a bounded error. Use the independent SC-05 oracle before aircraft aerodynamics. Add SC-06/07 for slack, clipping, rotating hooks and detached energy. Choose a credible solver candidate from explicit bounded subdivision or a separately justified alternative; implementing every researched method is unnecessary. Do not suppress current step-policy/substep restrictions or weaken stiffness to hide failure.
 
 Produce a parameter-envelope record, predeclared tolerances, refinement/error/cost results and versioned event composition. The installed physical rope remains a separate WP-14 claim. Existing roots: `test_sf_event_protocol.gd`, `test_sf_event_refinement.gd` and `test_sf_contact_substeps.gd`.
 
@@ -118,7 +123,7 @@ Produce release-recipe identity, cancellation/held-button behavior, record-start
 
 ### WP-08 — Qualify one finite thermal exercise, then additional recipes
 
-**Result:** a complete admitted weather object and usable exercise, starting with one of the five proposed recipes.
+**Result:** a complete admitted weather object and usable exercise, starting with Wide first lift and its matched no-cell control. Calm trim is the baseline and has no thermal.
 
 Reuse M5's atmosphere/spatial/thermal schemas, preset builder and provider; no second wind engine or hidden lift. Preserve epoch, finite life, world horizon, field translation and all station-domain checks. Use true state, sensor-derived instruments and assisted cues as separate channels.
 
@@ -132,7 +137,7 @@ Produce schema/identity and analytic checks, sensor/filter policy, task-feasibil
 
 **Result:** an identified pair and line with feasible starts, controls/power margins and a qualified airborne incident/clearance policy.
 
-Bind both hooks, aircraft configurations, release assumptions and contact proxies through their owners. Use synthetic values only within the declared engineering envelope. Establish joint force/moment trim, reachable transitions and calm shared weather. Source-specific AI/native receipts must be regenerated/qualified through their existing owners when affected.
+Bind both hooks, aircraft configurations, release assumptions and contact proxies through their owners. Run [SC-21 hook checks on both installations](09-blender-modeling.md#4-exit-and-later-installations) with aircraft art during WP-09. Verify the moving endpoints in WP-10. Reuse the existing aircraft family and require a separate tug model delivery if no compatible asset exists. Use synthetic values only within the declared engineering envelope. Establish joint force/moment trim, reachable transitions and calm shared weather. Source-specific AI/native receipts must be regenerated/qualified through their existing owners when affected.
 
 Qualify swept aircraft encounters and conditional rope bounds with GP/CR. Unknown required slack clearance cannot earn successful-tow credit; a conservative enclosure intersection is not proved impact. Full crash/entanglement physics remains a separate capability.
 
@@ -144,9 +149,9 @@ Qualify swept aircraft encounters and conditional rope bounds with GP/CR. Unknow
 
 Reuse AFC observation/controller utilities without bypassing their current source/weather admission. A new tow profile needs its own reachable speed/climb/turn envelope, anti-windup, held-sample policy and recovery behavior. Label any simulation-truth sensor as assistance.
 
-Include interruption, free-flight continuation, unsafe encounter and recovery-controller failure. The AI does not set aircraft position or velocity. A successfully released glider does not permit discarding the still-live tug.
+Include interruption, free-flight continuation, unsafe encounter and recovery-controller failure. Prove [separated landing](01-launch-and-control.md#8-what-the-tug-does-after-release) with active glider contact and a flying tug. Repeat after takeover in WP-11. The AI does not set aircraft position or velocity. A successfully released glider does not permit discarding the still-live tug.
 
-**Proof:** C01 and SC-08…10/13/14/17/19 as integrated with the AI-tug/human-glider role, including a positive straight/turning flow, release/recovery, complete replay and deliberate negative cases. This SC-13 variant covers release, interruption, restore and full replay without takeover: the human already owns the glider. SC-13's transfer variant and full SC-11/12 manual-tug takeover/pickup belong to WP-11 and are not dependencies of this packet. Autonomous landing and nonzero-weather towing remain unavailable until separately qualified.
+**Proof:** C01 and SC-08…10/13/14/17/19 as integrated with the AI-tug/human-glider role, including a positive straight/turning flow, release/recovery, complete replay and deliberate negative cases. This SC-13 variant covers release, interruption, restore and full replay without takeover: the human already owns the glider. SC-13's transfer variant and full SC-11/12 manual-tug takeover/pickup belong to WP-11 and are not dependencies of this packet. Autonomous tug landing and nonzero-weather towing remain unavailable until separately qualified.
 
 ### WP-11 — Deliver manual tug, follower and both takeover paths
 
@@ -194,11 +199,11 @@ Scope measurements to the claimed mode: solo air start need not wait for towline
 
 **Result:** a candidate whose package, performance, device support and advertised claims match its evidence.
 
-Measure the complete activity at actual 1920×1080 on the declared host/renderer, including pair physics, input, AI, weather, logging, presentation and audio. Retain the current budget and required CI/export/backend policies. Native optimization is optional and must cover the entire claimed law/layout; reference fallback follows the owning policy.
+Measure the complete activity at actual 1920×1080 on the declared host/renderer, including pair physics, input, AI, weather, logging, presentation and audio. Retain the current budget and required CI/export/backend policies. Verify [actual backend coverage](06-interface-contracts.md#native-execution) for every claimed law and layout. Keep accelerated stage evaluation, whole-tick integration and fallback evidence separate.
 
 Test actual supported devices and OS paths, focus/reconnect, log compatibility and resource packaging. Retain unsupported capabilities as unavailable. A narrower experimental release still needs the appropriate software/user-flow/package evidence.
 
-**Proof:** SC-19/20 and the applicable 04 milestone slice, exact source/package identities and unperformed checks explicitly recorded. Publication to an end-user release is a separate delivery action from this planning branch.
+**Proof:** SC-19/20, applicable SC-21/22 and the 04 milestone slice, exact source/package identities and unperformed checks explicitly recorded. Publication to an end-user release is a separate delivery action from this planning branch.
 
 ## 7. PR and handoff record
 

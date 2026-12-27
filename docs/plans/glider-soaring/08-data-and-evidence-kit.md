@@ -1,6 +1,6 @@
 # Glider data and evidence kit
 
-**Status:** proposed collection and reporting templates; no aircraft, line, simulator, device, performance or learner test has been performed by this document. **Owners:** aircraft/data and flight test, with the relevant SG, M5, FL, input, performance and release owners. **Runtime baseline:** `ad21070798bfb9658785576a9c0b8bfc9a71fc7f`.
+**Status:** proposed collection and reporting templates; no aircraft, line, simulator, device, performance or learner test has been performed by this document. **Owners:** aircraft/data and flight test, with the relevant SG, M5, FL, input, performance and release owners.
 
 The [master plan](../glider-soaring.md) owns SG status; [aircraft and weather](03-aircraft-and-weather.md) owns their recommendations; [acceptance and delivery](04-acceptance-and-delivery.md) owns gates and thresholds. The [GI-01…24 index](https://github.com/bultodepapas/OpenRCsimulator/blob/9cfd3aacfd7fa16cf79ca876465e86a2ce78f059/docs/research/glider-soaring/2026-11-15-investigations.md) links the rationale and exact primary sources. These are human evidence records, **not new runtime schemas**. Existing aircraft authoring and [flight-log rules](../../FLIGHT-LOGGING.md) still apply.
 
@@ -44,6 +44,19 @@ Complete one asset row **per actual file** before intake; reference the owning s
 | File ID / role (mesh, texture, polar, code, etc.) | Exact original URL, author, revision and file hash | File-specific terms/notices and intended-use review | Editable source, scale/axes, datums, hinges and physical applicability | Conversion/generator and output hashes | Decision, reviewer, date, gaps |
 | --- | --- | --- | --- | --- | --- |
 | `<ID>` | `<origin>` | `<terms / review>` | `<fit>` | `<pipeline>` | `<admitted / pending / rejected + reason>` |
+
+### Blender model receipt
+
+Attach this to the installation dossier for [SG-02B](09-blender-modeling.md). Keep detailed reports and captures with the asset evidence. Record the actual revision and repeat the affected checks after any rig, geometry or binding change.
+
+| Item | Record |
+| --- | --- |
+| Build and rights | Configuration and geometry sheet IDs, per-file intake rows, editable scene, textures, exporter and verifier versions, reproduction command, license and hashes |
+| Measured agreement | D0 and frame transform, landmark ID, source value and uncertainty, predeclared tolerance, exported and imported values, maximum deviation and disposition |
+| Rig and support | Surface ID, hinge path, rest basis, axis/sign, commanded and achieved extremes, clearance sweep, return error, section, underside and installed hook checks |
+| Budget | Comparator, camera and distances, renderer, target and measured LOD triangles, draws, texture memory, transition error and any unresolved overrun |
+| Runtime | GLB and import hashes, generated bindings, selected family and manifest, generator checks, SC-21 cases, visual review and package proof by milestone |
+| Decision | Reviewer, date, accepted scope, excluded hardware or modes, rejected revisions and required rechecks |
 
 ### Parameter register
 

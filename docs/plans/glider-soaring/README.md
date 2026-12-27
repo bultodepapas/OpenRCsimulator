@@ -1,27 +1,40 @@
 # Glider implementation handoff — start here
 
-> **Proposal** · [Original design and evidence](https://github.com/bultodepapas/OpenRCsimulator/blob/9cfd3aacfd7fa16cf79ca876465e86a2ce78f059/docs/plans/glider-soaring/README.md). Use the [plan index](../README.md#proposed-features) for dependencies and scope.
+Build the calm solo flight first. The [master plan](../glider-soaring.md) owns scope and status. Its [source audit](../glider-soaring.md#3-what-exists-and-what-this-project-must-add) supersedes November implementation assumptions. The [implementation status](../glider-soaring.md#7-delivery-sequence-and-canonical-step-status) lists completed checks and outstanding qualification.
 
-**Outcome:** build an unpowered RC soaring activity covering air start, hand release, AI aerotow, and a human-flown tug followed by glider takeover. The [master plan](../glider-soaring.md) is the sole authority for SG-00…17 scope, dependencies and implementation status. All implementation and qualification remain pending; the reviewed planning and research are ready to use.
+## Fly the source prototype
 
-**Source identity:** runtime main [`ad21070798bfb9658785576a9c0b8bfc9a71fc7f`](https://github.com/bultodepapas/OpenRCsimulator/commit/ad21070798bfb9658785576a9c0b8bfc9a71fc7f). This senior pass extends planning baseline [`f10619263cb74596d001064b9bc4cc5c3d55396c`](https://github.com/bultodepapas/OpenRCsimulator/commit/f10619263cb74596d001064b9bc4cc5c3d55396c), reviewed 15 November 2026. Reconcile changed source interfaces before implementation. Proposed semantic fields, file homes and test cards are not current APIs or executed tests.
+Run from the repository root on a [suitable graphics host](../../tools/test-hosts.md) with an imported checkout. The [technical scene](../../../research/glider-soaring/play.gd) uses the fixed-wing session, a flat field and the [Blender trainer](../../../assets/aircraft/glider-trainer/README.md). It starts paused at 30 m and 10 m/s in calm air. It does not register an aircraft in Home.
+
+```sh
+OPENRC_TELEMETRY_DISABLE=1 "$(app/get-godot.sh)" --path app \
+  --script "$PWD/research/glider-soaring/play.gd"
+```
+
+Press **Space** to fly or pause. Use **Left/Right** to roll, **Down** to pull up, **Up** to push over and **A/D** for rudder. **C** switches between inspection and pilot views. **R** resets to paused trim. **L** starts or stops an [ORFL recording](../../FLIGHT-LOGGING.md) and **Esc** exits. Belly contact describes the current supporting points. It awards no landing credit.
+
+The default stage is the GDScript reference. Append `-- --native` to request an installed C++ stage. The HUD shows the actual backend and the console gives any fallback reason. For a headless scene check use the [checked runner](../../tools/shared.md#one-godot-script) with the absolute script path and `-- --smoke`. Run `python3 research/glider-soaring/build_trainer.py --check` after changes to the geometry or generator.
 
 ## First work to assign
 
-Start **WP-01 → WP-02 → WP-03** for explicit absent propulsion, a generated trainer with intended landing support, and a complete calm solo loop. That loop includes descending trim, real controls, landing/stop/incident observations, basic recording, restart and replay. Preserve existing powered aircraft and source pipelines.
+| Work | First reviewable change | Handoff |
+| --- | --- | --- |
+| WP-01 · AS, physics and NK | Capture the powered baseline. Add a generated, nonselectable absence fixture and contradictory cases. Extend the [installation contract](06-interface-contracts.md#first-installation), then the reference and [native paths](06-interface-contracts.md#native-execution). | M0 cases of SC-01 and SC-22. Preserve the powered fleet and exclude invalid starts. |
+| WP-02 + WP-14 · aircraft and flight test | Prepare the installation sheet, inventory, support geometry, control throws, estimates and file rights. | SG-02A closes M0 with WP-01. Measured validation can continue independently. |
+| WP-16 · aircraft art and AS | Start the [Blender phase](09-blender-modeling.md) from that geometry sheet. Build and bind the pure nose, wing, four moving surfaces and belly. | M0B accepts the reproducible imported model under SC-21. |
+| WP-03 · session, physics, input and FL | Test descending trim and reset against M0 while art proceeds. Integrate the M0B asset for the playable loop. | M1a requires integrated SC-01/02/03, SC-21…23, controls, landing and incident cases, restart and exact replay. |
+| WP-04/05 + WP-06 · SF, physics and FL | Independently build the [synthetic pair](06-interface-contracts.md#first-pair-experiment). Use the analytic line fixture before aircraft aerodynamics. | M2a selects the representation and event policy. Prove both replay modes on the fixture before integrating controllers. |
 
-In parallel, assign **WP-04/05** to SF/physics for the bounded synthetic coupled-model and line experiment. Use its evidence to choose the production representation and event policy. Draft **WP-06** with FL alongside that experiment; adopt its record/timing contract after the physical transaction is defined. Begin **WP-14** build, asset and measurement preparation immediately. Missing measured aircraft/rope data does not block the clearly synthetic experiment; it keeps the corresponding physical-fidelity claim open.
-
-After the solo loop, hand release and a finite thermal exercise can proceed separately. Airborne towing follows pair mechanics, complete recording, joint envelope and swept exclusion; manual tug and takeover follow the AI tug slice. Ground towing adds dual contact and event composition. Apply **WP-15** to each distributed candidate and its advertised devices/platforms, not only to the last milestone.
-
-The [packet dependency table](05-implementation-packets.md#dependency-map) names prerequisites and accountable leads. Its WP IDs subdivide the master SG work; they are not a second status system or fixed delivery estimates.
+After M1a, hand launch and a finite thermal exercise can proceed independently. Start interactive tow only after the installation, exclusion, controller and recording gates. Apply WP-15 to every distributed candidate. The [dependency map](05-implementation-packets.md#dependency-map) lists all prerequisites. Packet numbers identify work, not execution order.
 
 ## Read by responsibility
 
 | Role / decision | Start with | Work and evidence |
 | --- | --- | --- |
-| Technical lead / scope | [Master plan](../glider-soaring.md), [audit](https://github.com/bultodepapas/OpenRCsimulator/blob/9cfd3aacfd7fa16cf79ca876465e86a2ce78f059/docs/research/glider-soaring/2026-11-15-plan-audit.md) | Assign packets; keep implementation, physical claims and release scope distinct |
+| Technical lead / scope | [Current audit](../glider-soaring.md#3-what-exists-and-what-this-project-must-add), [November audit](https://github.com/bultodepapas/OpenRCsimulator/blob/9cfd3aacfd7fa16cf79ca876465e86a2ce78f059/docs/research/glider-soaring/2026-11-15-plan-audit.md) | Assign packets; keep implementation, physical claims and release scope distinct |
 | AS / aircraft / assets | [Aircraft and weather](03-aircraft-and-weather.md), [absence contract](06-interface-contracts.md#2-proposed-admission-and-absent-propulsion-semantics) | WP-01/02/14; SC-01/03; build, parameter and per-file provenance cards |
+| Aircraft art / rendering | [Blender modeling](09-blender-modeling.md), [model receipt](08-data-and-evidence-kit.md#blender-model-receipt) | WP-16 and WP-09 for the installed hooks, SC-21 |
+| Native kernel / physics | [Native execution](06-interface-contracts.md#native-execution), [backend policy](../../STACK.md#native-backend-policy) | WP-01/03/04/05/15, SC-22/23 |
 | SF / physics / GP/CR | [Physics and tow](02-physics-and-tow.md), [interface contracts](06-interface-contracts.md) | WP-04/05/09/12; SC-05…10/14/17/18; solver, state, event and clearance receipts |
 | AFC / session / input | [Launch and control](01-launch-and-control.md), [action contract](06-interface-contracts.md#5-arbitration-and-action-results) | WP-03/07/10/11; SC-02/04/10…12/17/19; role, timing, fallback and device proof |
 | M5 / scenarios / HUD | [Weather recipes](03-aircraft-and-weather.md), [acceptance gates](04-acceptance-and-delivery.md) | WP-08; SC-15/16; complete field/epoch, instrument and task-feasibility evidence |
@@ -30,12 +43,7 @@ The [packet dependency table](05-implementation-packets.md#dependency-map) names
 
 ## Document map
 
-The four core guides own player behavior, physical assumptions, aircraft/weather choices and acceptance gates. The four implementation appendices make those requirements actionable:
-
-- [05 — Implementation packets](05-implementation-packets.md): 15 bounded work descriptions, dependencies, source seams, deliverables, stop/admit rules and a PR handoff template.
-- [06 — Proposed interface contracts](06-interface-contracts.md): source facts versus design decisions for absence, scenario identity, composite state, control arbitration, action identity, timing, publication faults, checkpoints and replay.
-- [07 — Acceptance scenarios](07-acceptance-scenarios.md): 20 setup/stimulus/oracle/evidence cards, including an independent analytic tow fixture and a rejection/publication ledger. They refine the acceptance matrices; none is a passed runtime test.
-- [08 — Data and evidence kit](08-data-and-evidence-kit.md): copyable build, parameter, holdout/exclusion, hand-release, installed-line, weather/instrument and claim receipts. Unknown measurements stay unknown.
+Use the [packets](05-implementation-packets.md) to assign work, [interface contracts](06-interface-contracts.md) to implement it, [scenarios](07-acceptance-scenarios.md) to test it and [evidence kit](08-data-and-evidence-kit.md) to report what passed. The [Blender phase](09-blender-modeling.md) owns model delivery.
 
 The [24-investigation index](https://github.com/bultodepapas/OpenRCsimulator/blob/9cfd3aacfd7fa16cf79ca876465e86a2ce78f059/docs/research/glider-soaring/2026-11-15-investigations.md) links primary evidence and proposed discriminating experiments across aerodynamics, towing, weather and delivery. The [source review](https://github.com/bultodepapas/OpenRCsimulator/blob/9cfd3aacfd7fa16cf79ca876465e86a2ce78f059/docs/research/glider-soaring/2026-11-15-source-review.md) records the earlier repository inspection; the [audit](https://github.com/bultodepapas/OpenRCsimulator/blob/9cfd3aacfd7fa16cf79ca876465e86a2ce78f059/docs/research/glider-soaring/2026-11-15-plan-audit.md) records corrected planning gaps and the senior integration pass. Keep new implementation decisions in the existing project decision process and SG evidence in its owning paths.
 
@@ -43,7 +51,7 @@ The [24-investigation index](https://github.com/bultodepapas/OpenRCsimulator/blo
 
 AS must admit absence through identity, generated data, runtime observations and consumers; an empty propulsion object is insufficient. SF/session must demonstrate one same-stage pair transaction, both-body validation/projection and complete rejection/restore. External checkpoint serialization alone does not make controllers, intent queues or RNG transactional.
 
-SF/AFC/input/FL must choose one effective-time convention and guidance phase, including release actions between guidance updates. Define request/result identity and mechanical opening independently of ownership. The ordinary pair publication fault path needs its own proof; the existing guarded reset/restore path is only a precedent. Final-command physics replay requires timed external interventions and a declared comparison projection; full decision replay also regenerates controller and arbiter state.
+Test the [proposed release timeline](06-interface-contracts.md#6-timing-events-and-failure-boundaries) between guidance updates and version it with SF/AFC/input/FL. Define request/result identity and mechanical opening independently of ownership. The ordinary pair publication fault path needs its own proof; the existing guarded reset/restore path is only a precedent. Final-command physics replay requires timed external interventions and a declared comparison projection; full decision replay also regenerates controller and arbiter state.
 
 Every packet needs a successful supported case and its discriminating refusal/fault cases. Select numerical tolerances before judging results. Use the [existing tool index](../../tools/README.md) and repository queue/owner rules for execution; this handoff introduces no glider-specific CLI or mandatory third-party solver.
 

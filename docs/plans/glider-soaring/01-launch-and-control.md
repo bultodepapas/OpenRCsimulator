@@ -2,7 +2,7 @@
 
 **Owner:** SG session/product with input/UI, AFC, CAM, GP/CR and FL.
 **Status:** proposed contracts for [SG-04…14](../glider-soaring.md#7-delivery-sequence-and-canonical-step-status).
-**Source baseline:** `ad21070798bfb9658785576a9c0b8bfc9a71fc7f`. Existing paths and limitations are recorded in the [source review](https://github.com/bultodepapas/OpenRCsimulator/blob/9cfd3aacfd7fa16cf79ca876465e86a2ce78f059/docs/research/glider-soaring/2026-11-15-source-review.md).
+[Current source audit](../glider-soaring.md#3-what-exists-and-what-this-project-must-add) · [First installation](06-interface-contracts.md#first-installation)
 
 ## 1. Mode matrix
 
@@ -41,10 +41,14 @@ Direct-flight CLI and Home must produce the same resolved scenario when given eq
 
 ## 3. Solo airborne start
 
-Choose the complete configuration first, then:
+Resolve “trimmed glide” in the preparation shared by Home, direct launch, reset and reload. [FlightSession._selected_airborne_trim_request](../../../app/sim/flight_session.gd) normally selects level or throttle trim. Dispatch on validated absence **before** those branches, including staged setup, `half_power_start_supported`, cruise refit and atmosphere changes. The later scripted `trim_at` path cannot prepare an initial flight on its own.
+
+[Home](../../../app/app_root.gd) and [Workshop qualification](../../../app/workshop/start_qualification.gd) currently set cruise throttle. Distinguish that default from an explicit half-power request. Keep cached cruise solutions out of glide preparation. Disable unsupported trials and keep stale [preferences](../../../app/app_state/preferences.gd) from restoring a powered launch into the glider.
+
+For M1a, default to the admitted glide speed and the explicit Calm trim recipe. Show the resolved field, height and airspeed. Keep saved powered throttle, runway and weather preferences intact for the next powered session. Refuse an explicitly requested incompatible start with a reason. Offer the glide in Home without committing changes on Cancel. Use the same resolved inputs in the following steps.
 
 1. Set a position with valid terrain clearance and weather/station clearance; distinguish height above actual terrain from height above the weather's flat datum.
-2. Solve an unpowered trim at the requested **airspeed**, density and configuration. Include its descent angle, pitch and actual control settings.
+2. Solve a [descending trim](02-physics-and-tow.md#3-trim-polar-speeds-cg-and-launch) at the requested **airspeed**, local density and configuration. Preserve solved sideslip, attitude, surface commands and selected placement. Refuse invalid trim before constructing the accepted state.
 3. Convert air-relative velocity to ground velocity by adding local wind exactly once.
 4. Initialize actual actuators, sampled control state, instrument filters and event modes consistently.
 5. Commit the prepared state and observers through the existing accepted-start transaction.
@@ -140,7 +144,7 @@ Use nested guidance and bounded control:
 
 Candidate control cadence is 60 Hz with commands held for four 240 Hz ticks, subject to measurement; this is a design seed, not an existing qualification. Stage evaluations reuse the accepted tick sample. Controllers' integrators, previous errors, mode, held commands, timers, cadence phase and decisions belong to the transactionally accepted pair. Checkpoint inclusion alone does not make a session-owned sidecar transactional; [the proposed interface contract](06-interface-contracts.md#4-composite-frame-and-evaluator-boundary) requires kernel-owned state or proved staged commit, rejection recovery and restore.
 
-The framed sampler runs once per physics tick even when guidance updates less often. SF/AFC/input/FL must freeze a tick-labelled timeline before pair admission: which owner and command drive each interval, the guidance phase, release-edge processing on held-guidance ticks, and the sampled, effective and published times of an action. Either boundary convention may be evaluated; none is selected by the existing phrase “accepted tick boundary.” Release must not silently wait for the next guidance update. See [timing and failure boundaries](06-interface-contracts.md#6-timing-events-and-failure-boundaries) and SC-10 in the [scenario cards](07-acceptance-scenarios.md).
+The framed sampler runs once per physics tick even when guidance updates less often. SF/AFC/input/FL must freeze a tick-labelled timeline before pair admission: which owner and command drive each interval, the guidance phase, release-edge processing on held-guidance ticks, and the sampled, effective and published times of an action. Start with the proposed left-boundary rule and test its behavior when guidance is held. Release must not silently wait for the next guidance update. See [timing and failure boundaries](06-interface-contracts.md#6-timing-events-and-failure-boundaries) and SC-10 in the [scenario cards](07-acceptance-scenarios.md).
 
 The current companion circuit controller can supply patterns and utilities. Its admission must not simply be bypassed: towing, spatial weather, terrain and takeoff are new conditions. Evaluate a new tow profile on a defined matrix. A control law that passes straight calm towing is not automatically qualified in gusts, turns or at low release height.
 
@@ -166,13 +170,13 @@ On release while the human still owns the tug, the glider controller changes fro
 
 ### Atomic handoff
 
-At the effective boundary chosen and versioned by SF/AFC/input/FL:
+Use the [proposed interval timeline](06-interface-contracts.md#6-timing-events-and-failure-boundaries) in the first experiment. For each combined handoff, follow these steps.
 
 1. Validate the intent, actor identities, connection mode, input readiness and available tug recovery controller.
 2. Capture both actual aircraft/actuator states and the current held commands.
 3. Initialize each tug-controller loop at its actual output boundary, using the accepted post-limit/arbiter command and a guidance target consistent with the accepted trajectory. Preserve achieved physical servo positions separately. Seed/track integrators and filters under explicit anti-windup and saturation semantics; a lagging servo position is not the previous actuator command.
 4. Release the line if requested, change ownership, and update takeover/axis-pickup state as one transaction.
-5. Publish a single ordered event containing tick, reason, old/new owners and release status.
+5. After successful integration and session acceptance, publish one ordered event with effective time, accepted tick, reason, old/new owners and release status.
 6. Change the camera target from the accepted event and animate the view separately.
 
 If validation fails, none of these changes commit. The source's guarded accepted-observer publication covers prepared reset/restore; ordinary tick publication does not have the same guard or receipt. Pair handoff and normal pair ticks therefore require an explicitly designed and tested SF/session/FL publication boundary. A postcommit observer or recorder failure preserves the newly accepted pair and event identity, pauses/faults as appropriate and marks the affected record incomplete; it must not claim rollback or retry the physical action. SC-08/09 distinguish rejected candidates from committed publication faults.
@@ -199,7 +203,9 @@ The [GI-19 investigation](https://github.com/bultodepapas/OpenRCsimulator/blob/9
 
 Both aircraft continue to exist and fly. Choose a bounded, tested recovery route using the accepted state, present airspeed, terrain and actual separation. Do not always hard-code “turn left” if the glider or terrain is there.
 
-The first airborne slice may use a safe circuit/loiter with a defined distance/altitude envelope. Autonomous landing is a separate gate; existing companion takeoff/landing research does not establish runtime support. A mission can end when the player lands, but the pair's terminal event and final aircraft states must remain complete. Removing a tug for presentation/performance is allowed only after an explicit out-of-activity transition, with persistence/logging semantics; never delete a still-attached actor.
+For M2b and M2c, prove a separated glider landing while the tug stays airborne in a bounded recovery circuit. Reuse M1a support and stopping rules **inside the pair transaction**, with contact substeps and filtering qualified for the glider even when it is the secondary body. Keep the tug clear throughout the landing window. If an actor reaches an unsupported contact or the recovery window expires, record a hold or incident without landing credit. A release-only experiment can finish in the air, but cannot close this landing case. M3 adds attached ground operation and dual contact.
+
+Autonomous tug landing is a separate gate. Existing companion takeoff/landing research does not establish runtime support. A mission can end when the player lands, but the pair's terminal event and final aircraft states must remain complete. Removing a tug for presentation/performance is allowed only after an explicit out-of-activity transition, with persistence/logging semantics; never delete a still-attached actor.
 
 If the tug engine fails, loss of thrust comes from the propulsion/failure owner. If the human releases, the free glider remains controllable. Unknown structural strength must not be replaced with a fabricated break rating. Scripted emergency-release lessons can exist separately from physically modeled weak-link breakage.
 

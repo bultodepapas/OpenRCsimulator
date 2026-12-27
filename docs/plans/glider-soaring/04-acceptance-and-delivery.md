@@ -1,8 +1,8 @@
 # Glider acceptance, implementation boundaries, and delivery
 
 **Owner:** SG lead with each shared-track owner.
-**Status:** proposed acceptance plan. No tests in this matrix have been executed for a glider implementation.
-**Baseline:** `ad21070798bfb9658785576a9c0b8bfc9a71fc7f`, reviewed 15 November 2026.
+The [prototype results](../glider-soaring.md#7-delivery-sequence-and-canonical-step-status) cover a subset of this acceptance plan.
+The [source audit](../glider-soaring.md#3-what-exists-and-what-this-project-must-add) explains the current integration points.
 The [master plan](../glider-soaring.md#7-delivery-sequence-and-canonical-step-status) is the only authority for SG step status; this document defines the proof each work package needs.
 
 ## 1. Definition of a usable delivery
@@ -33,19 +33,20 @@ These are proposed homes to review against the current tree at implementation ti
 | Work package | Existing seams to inspect or extend | Proposed new homes / evidence | Shared owner |
 | --- | --- | --- | --- |
 | SG-01 absent propulsion | `app/physics/aircraft_modules.gd`, `aircraft_data.gd`, `physical_identity.gd`, schema registry/compiler, `app/sim/aircraft_propulsion_runtime.gd`; observation, contact rotor identity, trace/log, audio and Workshop consumers | Versioned absence/identity/observation contract through all consumers; evidence `docs/research/glider-soaring/SG-01/` | AS + physics, SF/FL/AE/AUD |
-| SG-02 trainer | Aircraft inventory, geometry/control manifests, catalog, conformance; authored intended hull support and physical identity | New `research/glider-soaring/aircraft/` and aircraft asset/source directories chosen by AS; generated runtime output | Aircraft + AS/asset owners, GP/UI-FS |
+| SG-02A trainer | Inventory, physical identity, controls and authored hull support | Source-owned generator, configuration sheet and conformance report | Aircraft + AS, GP/UI-FS |
+| SG-02B Blender | [Model packages](../../aircraft/model-packages.md), imported builder, render contract and catalog | [Model phase](09-blender-modeling.md), default finish, generated bindings and SC-21 evidence | Aircraft art + AS/render, GP/CR |
 | SG-03 glide | `aero.gd`, `wing_polar.gd`, trim/scenario and actuator paths | Polar/measurement reducer and bounded flight cards in owning research path | Physics/FT |
 | SG-04/05 starts | `app/sim/flight_session.gd`, `app/app_root.gd`, shared launch resolver, input and staged-start tests; `app/physics/intended_hull_support.gd`, `app/statistics/profiles.gd`, `fixed_wing_adapter.gd` | Glider start adapter/recipe; accepted belly/skid outcome and minimum solo record/replay slice | Physics/UI/input/GP/UI-FS/FL |
 | SG-06 environment | `wind_config.gd`, `wind_spatial_config.gd`, `wind_spatial_presets.gd`, `wind_thermal_field.gd` | Soaring scenario authoring using existing weather schema; no second wind engine | M5 + scenarios |
 | SG-07 pair foundation | `vehicle_model.gd`, `simulation.gd`, `integrator.gd`, event/contact contracts | New `app/sim/soaring/` pair adapter/session if approved; generic SF extensions remain SF-owned | SF + physics |
-| SG-08 line | Joint force evaluator and generic event boundary | New `app/physics/soaring/tow_line.gd` or agreed equivalent; analytic fixture and measurement source | Physics/SF |
+| SG-08 line | Joint force evaluator and generic event boundary | Pure C++ line evaluator in `research/native-kernel/src/` with selectable reference under `app/physics/` and independent analytic fixture | Physics/SF |
 | SG-09 tow installations | Per-aircraft inventory, generated mount/release and visual bindings | Source-owned FunCub/approved tug and glider hook data; no stock-hook invention | AS/aircraft/GP |
 | SG-10/11 AI and handoff | Sampled-frame protocol and existing AI observation/controller utilities | New `app/ai/soaring/` guidance and actor ownership, with explicit admission profiles | AFC/input/session |
 | SG-12 ground | Shared contact, point/hull geometry, prepared runway state, collision and event composition | Pair ground/abort evidence and qualified configuration bounds | GP/CR/SF |
 | SG-13 UI/camera/audio | Shell, profile/actions, camera facade, HUD, localization, flight sound | Narrow integrations, optional glider presentation modules | UI/input/CAM/HUD/AUD |
 | SG-14 failure | Existing failure adapters, physical propulsion source loss, release events | Tow-specific fault recipes with declared physical versus scripted semantics | EM/CR/SF |
 | SG-15 logs/scoring | `app/sim/flight_log.gd`, trace/readers, statistics and debrief | Minimum solo outcome/record with SG-04; pair envelope/actor channels/replay before SG-10/11; richer debrief/scoring later | FL/UI-FS |
-| SG-16/17 qualification | Existing tools, test queue, CI, source receipts and export/runtime admission | Evidence under SG steps; generated packages through existing release workflow | FT/PT/DT/NK |
+| SG-16/17 qualification | [Native preparation and evaluation](06-interface-contracts.md#native-execution), test queue, CI, source receipts and export/runtime admission | Evidence under SG steps; generated packages through existing release workflow | FT/PT/DT/NK |
 
 Do not add all these files in one change. Start by proving one boundary with a synthetic fixture and the smallest relevant regression set. Coordinate mixed-purpose files whose hash changes invalidate AI/native source admission.
 
@@ -79,6 +80,8 @@ Test combinations must cover actual declared behavior. Do not weaken existing gu
 | A14 | Both-wing/tail station domain and finite horizon | All required queries valid; unsupported boundary rejects the whole candidate and explains the failure |
 | A15 | Energy/TE/netto in calm, updraft and shear | Correct signs/work ledger, speed-height exchange and stated estimator biases/filter lag |
 | A16 | Belly/skid accepted support and landing outcome | Matching authored hull identity/pose and soft-contact law feed accepted support/accident observations and UI-FS statistics; distinguish intended support, wrong-pose/incidental contact, touchdown, stop and incident; no duplicate outcome on restart/restore. Current observer scope is flat solid/no lake; unsupported terrain is refused or yields an unavailable result until separately qualified |
+
+Use [SC-21 through SC-23](07-acceptance-scenarios.md#sc-21-blender-export-and-installed-model) for model agreement, native execution and placed trim. Include a powered regression and a discriminating failure for each applicable boundary.
 
 Weather correctness checks precede pilot difficulty claims. A preset's configured peak is not its actual lift at a particular altitude, radius, time, bank or aircraft sink rate.
 
@@ -192,11 +195,11 @@ Debrief scores must read accepted events. Restored checkpoints, paused time, rej
 
 Measure the complete solo and paired activity at actual **1920×1080 first**, including controls, AI, both physics bodies, weather queries, rope, recorder, views and audio. Test higher resolutions after that and 720p as fallback. Record source/package, actual viewport/renderer, host/GPU, power state, warmup, timing windows and configuration.
 
-Retain the existing 500 µs physics acceptance policy unless its owner explicitly adopts a measured pair-specific budget. A 240 Hz period of approximately 4.17 ms is not permission to consume all of it. Report full tick and frame p50/p95/p99/max, simulation-to-wall-time ratio, missed catch-up behavior, memory growth and sustained operation. Measure observers separately as well as the whole activity.
+Apply the [500 µs Gate P method](../../research/simulation-state/Gate-P/README.md) to the whole simulation tick, using p95 of 120-tick batch averages. Measure both actors together for tow. The 240 Hz period is about 4.17 ms and includes work outside the physics allocation. Report full tick and frame p50/p95/p99/max, simulation-to-wall-time ratio, missed catch-up behavior, memory growth and sustained operation. Measure observers separately as well as the whole activity.
 
 No cost claim follows from having only two aircraft: local station weather, substeps, event searches and recording can dominate. Disabled diagnostics, thermal visualization and companion systems should avoid unnecessary work. Graphics quality must not alter physical time, polar fidelity, weather or controller decisions.
 
-For native adoption, pin the correct complete new law and all data/layout contracts, maintain reference fallback, and follow the current parity/source/target-host policy. A pre-existing fixed-wing native binary does not establish a glider/tow backend. Qualify Windows, Linux and macOS packages through their existing owners; do not infer packaged success from an editor test.
+For native adoption, run [SC-22](07-acceptance-scenarios.md#sc-22-native-and-reference-execution). Check actual stage and integration coverage separately. A pre-existing fixed-wing binary provides no glider or tow evidence. Qualify Windows, Linux and macOS packages through their existing owners; do not infer packaged success from an editor test.
 
 Roll out by capabilities: solo experimental, then hand/thermal, then airborne pair, then ground pair. Apply SG-17's applicable cost, CI, export and platform checks to each distributed slice; it is not an end-only task. Advertise only tested support and retain the repository's required gates. Lessons can ship as exercises after their usability and stated model-scope checks; controlled learner studies are required for causal learning-effect claims, not as a universal package prerequisite. Update availability/help/catalog text only for admitted modes. Maintain read-only access to old logs where feasible and refuse incompatible restoration without silently rewriting data. Rollback removes the experimental capability/preset exposure while preserving saved user data and diagnostic evidence.
 
@@ -213,6 +216,8 @@ Roll out by capabilities: solo experimental, then hand/thermal, then airborne pa
 | Axis remapping at handoff | Unexpected full brakes/flaps | Named roles, pickup and real-device tests; input/UI |
 | Unqualified AI recovery | Tug collides or freezes after transfer | Bounded controller/admission and geometry incident policy; AFC/CR |
 | Implicit aircraft/rope contacts | False successful towing through obstacles | Explicit contact scope and exclusion/terminal checks; GP/CR |
+| Wrong datum, floating skid or reversed aileron | Incorrect contact cues or control feedback | Exported landmark comparison, accepted travel sweep and two independent instances under SC-21 |
+| Missing motor interpreted as legacy power | Phantom forces, sound, RPM or contact | Typed absence through every consumer and malformed-data refusals under SC-01/22 |
 | Unclear asset/data rights | Model cannot be distributed | Per-file source/license review before import; asset owner |
 | Mixed schema/backend/log versions | Replay silently changes meaning | Complete receipts, versioned format and fail-closed restore; AS/FL/NK |
 | Scope expansion into DLG/winch/ridge/network | Delays the requested useful core | Keep each later capability behind its own evidence and owner |
@@ -223,13 +228,13 @@ Decisions still needed include exact measured build, asset license, receiver-pow
 
 For each implementation increment, provide: intended behavior; affected owner/step; exact source/config identity; scope of changes; smallest relevant existing checks plus new boundary tests; accepted output/refusal cases; retained failures; physical/visual/device limitations; and the next release gate.
 
-Start with the [team entry point](README.md). Use [WP-01…15](05-implementation-packets.md) for bounded issue/PR scope, [proposed interface contracts](06-interface-contracts.md) for cross-owner decisions, [SC-01…20](07-acceptance-scenarios.md) for test design, and the [data/evidence kit](08-data-and-evidence-kit.md) for collection and claim receipts. These refine this guide; they do not create another SG status table, new runtime APIs or passed tests.
+Start with the [team entry point](README.md). Use [implementation packets](05-implementation-packets.md) for bounded issue/PR scope, [proposed interface contracts](06-interface-contracts.md) for cross-owner decisions, [acceptance scenarios](07-acceptance-scenarios.md) for test design, and the [data/evidence kit](08-data-and-evidence-kit.md) for collection and claim receipts. These refine this guide; they do not create another SG status table, new runtime APIs or passed tests.
 
-Start with existing checks such as `test_aircraft_contract.gd`, `test_aircraft_modules.gd`, `test_trim.gd`, `test_hand_launch.gd`, `test_flight_session_staged.gd`, `test_sf_vehicle_model.gd`, `test_sf_framed_sampled.gd`, `test_sf_event_protocol.gd`, `test_sf_event_refinement.gd` and `test_sf_contact_substeps.gd`. Relevant source links and additional log/companion seams are in the [review](https://github.com/bultodepapas/OpenRCsimulator/blob/9cfd3aacfd7fa16cf79ca876465e86a2ce78f059/docs/research/glider-soaring/2026-11-15-source-review.md). Their current existence is not coverage for the new feature.
+Select [existing test roots](07-acceptance-scenarios.md#6-existing-test-roots-and-execution-route) by changed boundary. Run the applicable [numerical checks](../../tools/physics.md#numerical-change-checks) and matched before/after flights with backend identity. Check the [companion solver pin](../../../tools/companions/README.md#when-a-physics-edit-lands) and affected native receipts when their inputs change. Keep product telemetry disabled for internal testing.
 
-Use the [tool index](../../tools/README.md), [physics checks](../../tools/physics.md), [flight logging](../../FLIGHT-LOGGING.md) and repository test-queue instructions. Run broader coverage only for the shared boundaries actually changed or the required release gates.
+Use the [tool index](../../tools/README.md), [physics checks](../../tools/physics.md), [flight logging](../../FLIGHT-LOGGING.md) and repository test-queue instructions. Run the full suite for broad or uncertain changes and releases.
 
-This documentation-only handoff is verified by content, cross-reference, numeric-example and published-diff checks. It does not need a flight-simulation run and makes no claim of runtime, physical, native, controller or CI qualification.
+Review content, links, numerical examples and the combined diff for planning changes. Record executed tests separately during implementation.
 
 ## 11. Research-driven acceptance additions
 
@@ -278,14 +283,15 @@ The [master milestone table](../glider-soaring.md#milestones-and-dependencies) o
 
 | Delivery slice | Required software and user-flow evidence | Additional evidence when making the claim |
 | --- | --- | --- |
-| M0 / first data contract | A01–A03; generated-source consistency, explicit absence through all consumers and powered-aircraft compatibility | Independent mass/CG/inertia and geometry before a named physical-build claim |
-| M1a / calm solo | A04–A09 as applicable; A16; input/focus/restart behavior; basic accepted outcome, complete recording and same-identity replay; first SG-13/15/17 slices | Held-out polar/control and actual build evidence for advertised physical fidelity; real devices/1080p and package gates for advertised playtest support |
+| M0 / first data contract | A01–A03 on a detached candidate, M0 cases of SC-01/03/22 and unchanged powered behavior | Independent mass/CG/inertia and geometry before a named physical-build claim |
+| M0B / Blender model | [SC-21](07-acceptance-scenarios.md#sc-21-blender-export-and-installed-model) import, geometry, rig and failure cases against the M0 installation | File rights and source measurements for the exact revision |
+| M1a / calm solo | Integrated SC-01/02/03, A04–A09 as applicable, A16, SC-21 flight views, SC-22 for admitted paths and SC-23. Include focus, restart, accepted outcome, complete recording and exact replay | Held-out polar/control and actual build evidence for advertised physical fidelity; real devices/1080p and package gates for advertised playtest support |
 | M1b / hand launch | A10 plus solo gates; correlated release state, cancellation/held-action and first-trajectory evidence | Measured release distribution and actual device exercise before realistic launch/device claims |
 | M1c / finite thermal | A11–A15 plus solo gates; complete schema, epoch/domain, instrument and return/expiry checks for each admitted recipe | Weather/instrument and task-feasibility evidence for that recipe; learning gains need their own study |
-| M2a / coupled feasibility fixture | T01–T08 and T10–T12 applicable synthetic cases; bounded solver/events, trial/accepted orientation, whole-pair rollback and minimum state/record envelope | A fixture establishes software evidence only; no physical installation or collision qualification follows |
-| M2b / AI tug and player glider | Pair mechanics; airborne T13; T15/T16; C01 and applicable C03–C14; bounded recovery; full pair record/restore/replay and SG-13/17 slices | Installed aircraft/line and held-out pair-flight evidence for physical towing claims; wake omission remains explicit |
-| M2c / manual tug and transfer | M2b plus C02/C04/C05/C11/C13/C14, both takeover paths and released AI glider fallback; full ownership/event replay | Actual radio/profile/platform and usable transition evidence for advertised support; no assumed training transfer |
+| M2a / coupled feasibility fixture | T01–T08 and T10–T12 applicable synthetic cases, reference and C++ evaluator comparisons, bounded solver/events, trial/accepted orientation, whole-pair rollback and minimum state/record envelope | A fixture establishes software evidence only; no physical installation or collision qualification follows |
+| M2b / AI tug and player glider | Pair mechanics, SC-21 hook checks on both installations, airborne T13, T15/T16, C01 and applicable C03–C14. Include bounded recovery and separated glider landing under SC-17, full pair record/restore/replay and SG-13/17 slices | Installed aircraft/line and held-out pair-flight evidence for physical towing claims; wake omission remains explicit |
+| M2c / manual tug and transfer | M2b plus C02/C04/C05/C11/C13/C14. Prove both takeover paths, released AI glider fallback, post-transfer landing and full ownership/event replay | Actual radio/profile/platform and usable transition evidence for advertised support; no assumed training transfer |
 | M3 / ground and richer lessons | T14, ground T08/T10, dual contact and aborts, applicable failures; accepted-event scoring/debrief; all airborne prerequisites | Installed ground/contact/line evidence and any independently claimed failure/break law; controlled study only for a learning-effect claim |
-| M4 / selected release candidate | Applicable prior slices and required CI/export/backend/platform checks; native 1080p evidence, complete limitation text and source/package identities | SG-16 evidence for each advertised physical, instrument or learning claim; a narrower release cannot waive existing repository gates |
+| M4 / selected release candidate | Applicable prior slices, SC-21 package proof, SC-22 for advertised routes and required CI/export/backend/platform checks, native 1080p evidence, complete limitation text and source/package identities | SG-16 evidence for each advertised physical, instrument or learning claim; a narrower release cannot waive existing repository gates |
 
 Engineering parameters may remain explicitly estimated/synthetic within a bounded experimental slice. Missing physical evidence keeps the corresponding physical claim open; it does not erase numerical, input, contact, observer, event, replay or release requirements. Solo physical qualification is independent of the tug/rope dossier. The full SG-16 record lists each claim as supported, unsupported or outside scope instead of demanding a learner study for every exercise package.
