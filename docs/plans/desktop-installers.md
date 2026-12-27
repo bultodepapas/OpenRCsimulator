@@ -4,7 +4,7 @@
 
 **Ship one Windows x86_64 game in two forms.** Keep the portable ZIP as a first-class release. Add a single offline, per-user Setup built from the verified contents of that ZIP. A player downloads **one** of them. Each update is a complete package, so players can skip releases. Both get the same Windows optimizations, native physics, assets and fixes.
 
-**Current status.** [v0.7.0](../../README.md#download-and-fly) shipped as ZIPs. [Windows Setup is selected](../../tools/installer/windows/enabled.txt) alongside the ZIPs for the next release. [The release manual](../../tools/release/README.md#windows-setup) owns the workflow and failure handling. The [Mac disk image](#phase-2--macos-disk-image) and [Linux menu install](#phase-3--linux-menu-install) have separate schedules.
+**Current status.** [v0.7.2](https://github.com/bultodepapas/OpenRCsimulator/releases/tag/v0.7.2) is the first release with the unsigned Windows Setup beside the ZIPs. [Its delivery record](../../site/README.md) lists the checks. [Setup stays selected](../../tools/installer/windows/enabled.txt) for later releases. [The release manual](../../tools/release/README.md#windows-setup) owns the workflow and failure handling. The [Mac disk image](#phase-2--macos-disk-image) and [Linux menu install](#phase-3--linux-menu-install) have separate schedules.
 
 **Remaining evidence.** Require a Windows rehearsal of the complete candidate before tagging. Check free space on the runner, installed native startup and recovery. Keep the installer an explicit second choice. A passing silent run leaves [browser trust, profile compatibility, physical controller and desktop acceptance](#windows-qualification) open.
 
