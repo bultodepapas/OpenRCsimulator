@@ -483,7 +483,9 @@ static func _validate_legacy(raw: Dictionary, domain: Dictionary = {}, layout: D
 
 	var ref := _dictionary(errors, "reference", raw.get("reference", {}))
 	var area = _dq(domain, errors, "reference.wing_area", ref.get("wing_area"), "m2", 0.05, 3.0)
-	var span = _dq(domain, errors, "reference.wing_span", ref.get("wing_span"), "m", 0.3, 4.0)
+	# The validated v2 layout admits large RC sailplanes. Retain the historical v1 ceiling.
+	var max_span := 4.0 if layout.is_empty() else 4.2
+	var span = _dq(domain, errors, "reference.wing_span", ref.get("wing_span"), "m", 0.3, max_span)
 	var chord = _dq(domain, errors, "reference.mean_chord", ref.get("mean_chord"), "m", 0.05, 1.0)
 	var arp = _dq(domain, errors, "reference.aero_reference_point", ref.get("aero_reference_point"), "m", -2.0, 2.0, 3)
 	# mean_chord is the coefficient reference length S/b for every planform (v1 contract); a tapered wing declares its
