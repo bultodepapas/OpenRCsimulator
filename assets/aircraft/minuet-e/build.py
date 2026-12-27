@@ -58,6 +58,15 @@ def mat(name, code, rough=0.34, metal=0, coat=0, texture=None):
     return bs
 
 
+for name, base, light in [
+    ("Port lens", "BC0616", (1, 0.018, 0.008, 1)),
+    ("Starboard lens", "03744D", (0.005, 0.93, 0.24, 1)),
+]:
+    lens = mat(name, base, 0.14, coat=0.58)
+    lens.inputs["Emission Color"].default_value = light
+    lens.inputs["Emission Strength"].default_value = 0.85
+
+
 mat("Porcelain", "FFF1CD", 0.28, coat=0.26)
 mat("Petrol", "006466", 0.25, coat=0.38)
 mat("Midnight", "06303B", 0.29, coat=0.3)
@@ -470,7 +479,7 @@ def wing_frame():
         rod(
             "Servo output",
             (sign * x, 741, h - 5),
-            (sign * x, 741, h - 10),
+            (sign * x, 741, h - 8),
             4.6,
             "Brass",
         )
@@ -935,7 +944,7 @@ def cockpit():
     cut = next(i for i, row in enumerate(canopy) if row[0] == 470)
     for section_rows, parent, name in (
         (canopy[: cut + 1], lid, "Windshield"),
-        (canopy[cut:], root, "Rear light"),
+        ([interp(canopy, 477), *canopy[cut + 1 :]], root, "Rear light"),
     ):
         rows = [
             [pane(row, (i - 20) * pi / 40) for i in range(41)] for row in section_rows
@@ -958,7 +967,7 @@ def cockpit():
             "Petrol",
             parent,
         )
-    for s in (248, 322, 470, 596):
+    for s in (248, 322, 470, 477, 596):
         row = interp(canopy, s)
         parent = lid if s <= 470 else root
         points = [pane(row, (i - 20) * pi / 40, 0.9) for i in range(41)]
@@ -1175,14 +1184,34 @@ def services():
         )
 
 
+def annulus(name, front, back, inner, outer, material, parent=root):
+    # Closed bore, end faces and outer wall, including inside the rotor.
+    sections = [(front, inner), (front, outer), (back, outer), (back, inner)]
+    count = 48
+    pts = [
+        xyz((rad * cos(i * 2 * pi / count), s, rad * sin(i * 2 * pi / count)))
+        for s, rad in sections
+        for i in range(count)
+    ]
+    faces = []
+    for row in range(4):
+        j = row * count
+        k = ((row + 1) % 4) * count
+        for i in range(count):
+            a = (i + 1) % count
+            faces.append((j + i, j + a, k + a, k + i))
+    return mesh(name, pts, faces, material, parent)
+
+
 def drive_unit():
     collection("60 • Outrunner / fixed")
     r = G["motor_diameter"] / 2
     rear = 87 + G["motor_length"]
-    rod("Firewall", (0, 76, 0), (0, 82, 0), 32, "Birch", sides=56)
-    rod("Carrier", (0, 82, 0), (0, 86, 0), 22, "Titanium", sides=48)
-    rod("Bearing", (0, 72, 0), (0, 90, 0), 9, "Graphite", sides=36)
-    rod("Stator", (0, 86, 0), (0, 128, 0), 12, "Titanium", sides=32)
+    annulus("Firewall", 76, 82, 9, 32, "Birch")
+    annulus("Carrier", 82, 86, 9, 22, "Titanium")
+    annulus("Bearing", 72, 90, 3.15, 9, "Graphite")
+    annulus("Stator", 86, 127, 3.18, 11.4, "Titanium")
+    annulus("Bearing race", 125, 127.3, 3.15, 6, "Brass")
     for i in range(12):
         a = i * pi / 6
 
@@ -1193,9 +1222,24 @@ def drive_unit():
                 radius * sin(a) + offset * cos(a),
             )
 
-        rod("Stator tooth", pole(90, 13, 0), pole(123, 13, 0), 3.6, "Graphite", sides=8)
+        skin(
+            "Stator tooth",
+            [
+                [
+                    pole(s, radius, edge)
+                    for radius, edge in (
+                        (11, -1.82),
+                        (16.4, -1.82),
+                        (16.4, 1.82),
+                        (11, 1.82),
+                    )
+                ]
+                for s in (90, 121)
+            ],
+            "Graphite",
+        )
         for turn in range(4):
-            rad = 12.1 + turn * 1.15
+            rad = 12.0 + turn * 1.07
             tube(
                 "Enamel coil",
                 [
@@ -1214,7 +1258,7 @@ def drive_unit():
                         (89, -2.1),
                     ]
                 ],
-                0.62,
+                0.49,
                 "Copper",
                 sides=6,
             )
@@ -1253,26 +1297,13 @@ def drive_unit():
     ]:
         if s in (92, 95, 118, 124):
             # Open centre, with the winding heads visible through the cage.
-            rings = []
-            for y, rr in [
-                (s, rad - 2),
-                (s, rad),
-                (s + width, rad),
-                (s + width, rad - 2),
-            ]:
-                rings.append(
-                    [
-                        (rr * cos(i * pi / 24), y, rr * sin(i * pi / 24))
-                        for i in range(48)
-                    ]
-                )
-            skin("Rotor collar", rings, c, prop, cap=False)
+            annulus("Rotor collar", s, s + width, rad - 2, rad, c, prop)
         else:
             rod("Rotor backplate", (0, s, 0), (0, s + width, 0), rad, c, prop, 48)
     for i in range(14):
         a = i * pi / 7
         rings = []
-        for s in (98, 119):
+        for s in (99, 118):
             rings.append(
                 [
                     (rr * cos(a + da), s, rr * sin(a + da))
@@ -1285,6 +1316,20 @@ def drive_unit():
                 ]
             )
         skin("Bell bridge", rings, "Graphite", prop)
+        # Bonded magnet strip behind each bridge with a small radial air gap.
+        strip = [
+            [
+                (rad * cos(a + da), s, rad * sin(a + da))
+                for rad, da in (
+                    (16.78, -0.104),
+                    (17.14, -0.104),
+                    (17.14, 0.104),
+                    (16.78, 0.104),
+                )
+            ]
+            for s in (99, 118)
+        ]
+        skin("Rotor magnet", strip, "Titanium", prop)
         rod(
             "Rotor bolt",
             (14 * cos(a), 130, 14 * sin(a)),
@@ -1447,6 +1492,56 @@ def hardware():
             t = (s - le) / (te - le)
             return wing_center(x, t) + f * section(t, thick) * (te - le)
 
+        # A low teardrop fairing houses the position lamp under a coloured lens.
+        station = 774
+        tip = 2060
+        base = surface(tip, station)
+        for scale, height, level, finish in [
+            (1, 2, 0, "Midnight"),
+            (0.91, 1.4, 1.8, "Bright"),
+            (0.81, 4.2, 2.7, "Port lens" if sign < 0 else "Starboard lens"),
+        ]:
+            rows = []
+            for d, w in [
+                (-17, 0.10),
+                (-16, 0.56),
+                (-13, 0.84),
+                (-8, 1),
+                (-1, 0.93),
+                (7, 0.68),
+                (18, 0.37),
+                (25, 0.08),
+            ]:
+                rows.append(
+                    [
+                        (
+                            sign * (tip + 8 * scale * w * cos(i * pi / 10)),
+                            station + d * scale,
+                            base
+                            + level
+                            + height * w * sin(i * pi / 10)
+                            - max(0, d) * 0.054,
+                        )
+                        for i in range(20)
+                    ]
+                )
+            skin("Position lamp " + side, rows, finish)
+        for ds in (-3, 4, 11):
+            tube(
+                "Lens flute",
+                [
+                    (
+                        sign * (tip + dx),
+                        station + ds,
+                        base + 5.4 - ds * 0.1 - 0.075 * dx**2,
+                    )
+                    for dx in range(-4, 5)
+                ],
+                0.38,
+                "Bright",
+                sides=5,
+            )
+
         def strip(name, x0, x1, s, w, h, offset, material, parent=root, sign=sign):
             rows = []
             for x in (x0, x1):
@@ -1607,6 +1702,7 @@ print("MINUET", len(scene.objects), "objects")
 bpy.ops.export_scene.gltf(
     filepath=str(OUT / "Minuet-42.glb"),
     export_format="GLB",
+    export_current_frame=True,
     export_yup=True,
     export_animations=False,
     export_extras=True,

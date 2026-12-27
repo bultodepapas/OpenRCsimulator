@@ -60,8 +60,10 @@ lights = [
     area((3, 0.72, 2), 225, 1.6, (1, 0.94, 0.84), 3),
 ]
 views = {
+    "wingtip": ((0.91, 1.4, 0.89), 48, (2.02, -0.778, 0.21), 0.267),
+    "stator": ((0.96, -0.49, 0.47), 48, (0, -0.105, 0), 0.127),
     "open": ((-0.97, -0.31, 0.65), 211, (0, -0.37, 0.111), 0.767),
-    "seat": ((0.61, 1.0, 1.67), 211, (0, -0.446, 0.058), 0.379),
+    "seat": ((0.53, 0.53, 1.95), 211, (0, -0.446, 0.058), 0.334),
     "structure": ((1.3, 1.85, 1.65), 48),
     "truss": ((0.65, 1.42, 0.89), 48, (0.766, -0.69, 0.202), 1.13),
     "servo": ((0.74, 1.2, 0.93), 48, (1.244, -0.724, 0.208), 0.51),
@@ -90,13 +92,19 @@ for name in names:
         if ob.type != "MESH":
             continue
         group = ob.users_collection[0].name[:2]
-        ob.hide_render = (name in ("service", "engine") and group == "30") or (
-            name == "service" and group in ("31", "32", "40", "41", "10", "14", "20")
-        )
+        ob.hide_render = (
+            name in ("service", "engine", "stator") and group == "30"
+        ) or (name == "service" and group in ("31", "32", "40", "41", "10", "14", "20"))
         if (
             name in ("structure", "truss", "servo")
             and ob.name.startswith(("Inner_", "Outer_"))
             and (name != "structure" or ob.name.endswith("right"))
+        ):
+            ob.hide_render = True
+        if (
+            name == "stator"
+            and group in ("61", "62", "63")
+            and ob.name != "Motor shaft"
         ):
             ob.hide_render = True
         if group == "11" and name not in ("structure", "truss", "servo"):

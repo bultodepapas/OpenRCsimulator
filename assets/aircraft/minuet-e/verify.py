@@ -5,6 +5,7 @@ import sys
 from math import degrees, radians
 from pathlib import Path
 
+import bmesh
 import bpy
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
@@ -18,6 +19,13 @@ def check_rig():
     packed = [i for i in bpy.data.images if i.source == "FILE"]
     assert len(packed) == 7 and all(i.packed_file for i in packed)
     hub = rig.objects["propeller"]
+    for side in ("left", "right"):
+        ribs = rig.objects["Plywood ribs " + side]
+        solid = bmesh.new()
+        solid.from_mesh(ribs.data)
+        assert all(e.is_manifold for e in solid.edges)
+        assert solid.calc_volume(signed=True) > 0
+        solid.free()
     previous = 0
     for frame in range(1, rig.frame_end + 1):
         rig.frame_set(frame)
@@ -28,6 +36,11 @@ def check_rig():
         assert abs(spin - previous) < 0.001 or abs(left) < 0.001
         if frame in (1, 134, 163):
             assert abs(left - 79) < 0.001
+        canopy = degrees(rig.objects["canopy_hinge"].rotation_euler.x)
+        if frame <= 180 or frame == 240:
+            assert abs(canopy) < 0.001
+        if frame == 211:
+            assert abs(canopy + 66) < 0.001
         if frame == 92:
             assert abs(spin - 720) < 0.001
         if frame == 163:
@@ -69,8 +82,94 @@ def tree(o):
     return BVHTree.FromPolygons(verts(o), [p.vertices[:] for p in o.data.polygons])
 
 
+def check_wings(hits):
+    # Exclude closure faces on the artificial panel splits. Spanwise beams go
+    # through those end caps, but must stay inside the top and bottom covering.
+    for side, sign in (("left", -1), ("right", 1)):
+        skins = []
+        for prefix in ("Inner_", "Outer_", "Tip_"):
+            shell = objects[prefix + side]
+            coords = verts(shell)
+            faces = [
+                p.vertices[:] for p in shell.data.polygons if abs(p.normal.x) < 0.99999
+            ]
+            skins.append(BVHTree.FromPolygons(coords, faces))
+        for part in meshes:
+            if part.get("section_id") != "11":
+                continue
+            coords = verts(part)
+            if coords[0].x * sign < 0:
+                continue
+            frame = tree(part)
+            for cover in skins:
+                if frame.overlap(cover):
+                    hits.add(("covering", part.name))
+            if part.name.startswith("Wing servo "):
+                assert not frame.overlap(tree(objects["Plywood ribs " + side]))
+
+
+def check_canopy(hits):
+    hinge = objects["canopy_hinge"]
+    hinge.rotation_mode = "XYZ"
+    assert (
+        objects["Windshield"].parent == hinge and objects["Rear light"].parent != hinge
+    )
+    fixed = {
+        o.name: tree(o)
+        for o in meshes
+        if o.get("section_id") == "41"
+        or (o.parent != hinge and o.name.startswith("Canopy arch"))
+        or o.name.startswith(
+            (
+                "Inner_",
+                "Shoulder",
+                "Root fillet",
+                "Motor cowling",
+                "Spinner",
+                "Rear light",
+            )
+        )
+    }
+    moving = [
+        o
+        for o in hinge.children
+        if o.type == "MESH" and not o.name.startswith("Canopy pin")
+    ]
+    for angle in range(67):
+        hinge.rotation_euler.x = radians(-angle)
+        bpy.context.view_layer.update()
+        for o in moving:
+            surface = tree(o)
+            for name, shell in fixed.items():
+                if shell.overlap(surface):
+                    hits.add((name, o.name))
+    hinge.rotation_euler.x = 0
+    bpy.context.view_layer.update()
+
+
+def motor_gap():
+    # The inner chord on each flat magnet is closer to the axis than either vertex.
+    copper_and_iron = [
+        v
+        for o in meshes
+        if o.name.startswith(("Enamel coil", "Stator tooth"))
+        for v in verts(o)
+    ]
+    stator = max(Vector((v.x, v.z)).length for v in copper_and_iron)
+    inner = min(
+        tree(o).find_nearest(Vector((0, -0.108, 0)))[3]
+        for o in meshes
+        if o.name.startswith("Rotor magnet")
+    )
+    assert inner > stator
+    return round((inner - stator) * 1000, 3)
+
+
 def test():
     assert objects["propeller"].parent == objects["airplane"]
+    assert objects["airplane"]["Blade fold"] == 0, (
+        "GLB extras should agree with the neutral pose"
+    )
     points = [v for o in meshes for v in verts(o)]
     extents = [
         round(1000 * (max(p[k] for p in points) - min(p[k] for p in points)), 3)
@@ -88,6 +187,10 @@ def test():
     ]
     obstacles = {name: tree(objects[name]) for name in fixed}
     hits = set()
+    assert all(o.matrix_world.determinant() > 0 for o in meshes)
+    check_wings(hits)
+    check_canopy(hits)
+    print("WING AND CANOPY", sorted(hits), flush=True)
     clearances = {}
     for side, sign in [("left", -1), ("right", 1)]:
         blade = objects["Carbon blade " + side]
@@ -156,6 +259,8 @@ def test():
         "meshes": len(meshes),
         "triangles": sum(len(o.data.loop_triangles) for o in meshes),
         "folded_vertex_distance_to_cowl_mm": clearances,
+        "rotor_radial_margin_mm": motor_gap(),
+        "canopy_sweep_degrees": [0, 66],
         "overlaps": sorted(hits),
     }
     (dest / "inspection.json").write_text(json.dumps(report, indent=2) + "\n")
