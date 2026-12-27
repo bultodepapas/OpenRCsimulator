@@ -135,6 +135,12 @@ def aircraft(source, pack, pack_bytes, terms=("W3", "W4"), swirl=stik_witness.SH
                           "and a 6S 4000 mAh pack mass. Fixed 22.2 V supply; no depletion. "
                           "No current or overspeed protection; not physically validated.")
     raw["inventory"] = inventory
+    # Tune the electric installation before the ideal/pack split. Keep the Jensen stops and low rates.
+    raw["controls"]["rates"]["sport"] = {
+        "aileron_expo": q(0.25, "1", "estimated",
+                          "Hangar 9 Ultra Stick 10cc (HAN2345) manual p.31, 25% high-rate aileron expo. "
+                          "Transferred to the 6S Sport curve only. See research/propulsion/stik-6s/README.md.")
+    }
     raw.pop("fuel_system", None)
     raw["balance"].pop("fuel_state", None)
     raw["balance"]["configuration"] = "estimated-electric-inventory-v1"

@@ -46,7 +46,69 @@ The unchanged donor's 247.7 g virtual balance fixture, glow engine/muffler, fuel
 
 The resulting estimated mass is **2.600082 kg**; CG is `[0.1209, 0, 0.0046845] m` in the LE frame. Aligned-box inventory inertia is approximately `[0.112806, 0.179426, 0.277193] kg·m²` on its diagonal, with the full tensor derived by the runtime. Propeller plus estimated rotor polar inertia is `0.000242794 kg·m²`. The modeled pack and tray are centered 0.16448 m aft of the leading edge to obtain the donor plan's longitudinal CG; real bay volume, access, restraint, wiring and cooling are unverified. Four glow-cylinder hull probes are replaced by estimated motor-box extrema; the closed hull category still uses its generic `engine` label for this powerplant region. The spinning disc uses the 0.3048 m diameter and the unchanged fixed donor hub. At level rigid geometry, wheel-bottom height versus the 0.1524 m prop radius gives roughly 0.098 m minimum clearance before suspension, pitch and terrain. The declared 0.12 m maximum gear compression alone can remove that margin, so the normal operational clearance envelope is not yet qualified.
 
-## Software evidence and identity
+## Sport roll response (D6e-R5, 2026-12-27)
+
+The 2.60 kg Electric 6S retained more bank after a small correction than the
+2.88 kg basic Jensen at the same entry speed. Use the Jensen as the handling
+reference for corrections, while preserving the full aileron authority called
+for in the [earlier Stik investigation](../../../docs/research/aero-consistency/D11-R1/README.md).
+The [Hangar 9 Ultra Stick 10cc manual, p. 31](https://my.spektrumrc.com/ProdInfo/Files/HAN2345-Manual-MULTI.pdf#page=31)
+specifies 15% low and 25% high aileron expo. This is a comparable 60-inch
+model with different surfaces. Its high-rate setting is an estimate for this conversion.
+
+Both 6S energy modes now use 25% Sport roll expo. With
+[OpenRC's curve](../../../docs/research/radio-input/D6e/README.md),
+the command before trim is `20° × ((1 − e)x + ex³)`. Going from 15% to 25%
+reduces the centre slope from 17° to 15° per unit stick and half-stick travel
+from 8.875° to 8.125°. The slope at the ends increases from 26° to 30°,
+with the same ±20° stops. This affects simulator-shaped linear inputs.
+Gamepads already apply their own expo and transmitter-owned rates pass through.
+Normal, Full, pitch, yaw, propulsion and the basic Jensen are unchanged.
+
+### Matching the manoeuvre
+
+Following the use of aileron time histories in
+[Dorobantu et al., Fig. 8](https://dept.aem.umn.edu/~AerospaceControl/CPSWebpage/Papers/UltrastickSYSID.pdf#page=11),
+test the response through the stick and servo path. Fly separate left and
+right pulses from each model's own calm 15 m/s trim at 30 m. Hold for 90 ticks
+(0.375 s), then centre for 120 ticks (0.5 s). Report half the difference
+between right and left bank angles at the end to cancel common bias.
+The last column averages the absolute percentage gap to the Jensen across
+the three small corrections (10%, 25%, 50%), weighted equally.
+
+| Native run, bank in degrees | 10% | 25% | 50% | 75% | 100% | Mean gap |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Basic Jensen | 2.869 | 7.256 | 14.961 | 22.994 | 32.910 | — |
+| 6S pack, 15% (previous) | 3.174 | 7.986 | 16.321 | 24.987 | 34.542 | 9.92% |
+| 6S pack, 20% | 2.989 | 7.553 | 15.649 | 24.550 | 34.542 | 4.29% |
+| 6S pack, 25% (selected) | 2.805 | 7.120 | 14.975 | 24.054 | 34.542 | 1.40% |
+| 6S pack, 30% | 2.620 | 6.686 | 14.298 | 23.528 | 34.542 | 6.99% |
+
+The choice prioritizes bank after centring. At the instant of release the
+half-stick response moves **further** from the Jensen's 16.611°, from 16.528°
+to 15.250°. The metric describes consistency between two simulated aircraft
+at one speed. Physical flight data and pilot acceptance remain open.
+
+Run [roll_response.gd](roll_response.gd) from the repository root. Omit
+`--require-native` to run the reference. To compare the donor or the old
+pack, append `--data=res://data/aircraft/jensen_ugly_stik_60.json` or
+`--data=/absolute/path/to/pack.json` with the pack from `ffb743268`.
+
+```sh
+python3 tools/godot/run_checked.py --timeout 140 -- "$(app/get-godot.sh)" \
+  --headless --path app --audio-driver Dummy \
+  --script "$PWD/research/propulsion/stik-6s/roll_response.gd" -- --require-native
+```
+
+In two headless native game flights at Club Field, the same Sport sequence
+started from the airborne preset in wind. After 60 neutral ticks, the first
+quarter-stick right pulse gave 11.34° → 10.13° at release and 11.44° → 10.18°
+half a second later. Each recording replayed exactly over 1,381 samples.
+The six post-rate flight cards (trim, power-off stall, maximum speed, roll rate,
+roll feel and point roll) matched at zero tolerance. They check the underlying
+aircraft independently of the stick curve.
+
+## Software evidence and identity (original installation, 2026-11-08)
 
 The checked Godot test admitted both v2 resources and passed 32 checks, including corruption/mass mismatch rejection, ideal/pack physical consistency, sampled steady full-charge RPM, pack sag, generic LVC response and recovery, ideal/pack coupled session setup and a one-second exact checkpoint replay. A low-SOC flight test with an estimated 8% initial charge reached the generic soft cutoff at tick 3,817 (15.90 s), then reset after throttle release; this is software behavior, not a Tribunus firmware measurement.
 

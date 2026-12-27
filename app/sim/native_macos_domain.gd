@@ -33,8 +33,8 @@ const AIRCRAFT := {
 	"stik-glow-55ax-2t": {"ideal": ["res://data/aircraft/stik_glow_55ax_2t.json", "2381e5e88c40d57fa3b331cbf040a36f08ec4c11398904012c286ce9e2601d05"]},
 	"stik-glow-fs64v-4t": {"ideal": ["res://data/aircraft/stik_glow_fs64v_4t.json", "62472a3cc6daff8b4d79ecd104011eae8ac0578041955c65595fbac88ac3b929"]},
 	"stik-electric-6s": {
-		"ideal": ["res://data/aircraft/stik_electric_6s.json", "48534836e18db5a683de93c11498a8d58456e5e6c815c3b2cd07452c329964fd"],
-		"pack": ["res://data/aircraft/battery/stik_electric_6s_pack.json", "2f0d1a04a3bd617b24fb2d219ca96246bf52b92faa321fea79797351c37d0746"]},
+		"ideal": ["res://data/aircraft/stik_electric_6s.json", "fddbda4a6df15e9b4f3f8f5963e1f5fd24db9e6e4fed3ce15b174e2d66cab654"],
+		"pack": ["res://data/aircraft/battery/stik_electric_6s_pack.json", "ffcf49babcea6f2885ac2c03ac1cf36028f81fbb27466eac484260aaa9c92fb8"]},
 	"big-gasser-123": {"ideal": ["res://data/aircraft/big_gasser_123.json", "310866a335b474ba6711371b4fa69b5ee20121dc228862de6231bad7302bde86"]},
 	"gp-extra-300s-60": {"ideal": ["res://data/aircraft/gp_extra_300s_60.json", "8aa2973d08e9e42bb8a1227225802cb4c3fbaddb76ab0467e618b9edad4dfba0"]},
 	"p51d-mustang-120": {"ideal": ["res://data/aircraft/p51d_mustang_120.json", "039b62f2f9f0c0089bfc6fe00c925df3bf7d321b407211a639418c09782ec00c"]},

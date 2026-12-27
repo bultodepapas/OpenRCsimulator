@@ -4,7 +4,7 @@
   "price_date": "2026-10-25",
   "generated_from": {
     "price_catalog_sha256": "a4b6017efc68b5840d68a4701783f5b8b511d4d85aeb8304104a1dd416c06dea",
-    "aircraft_costing_sha256": "055b73803714ecb7e24497a796ca95aa5dac2fb2f24bbdc51aa4ed86f623e515",
+    "aircraft_costing_sha256": "4f4c162e1eab3adaea8bbec4364a938cb0e8ebce428356c3f517149747c6c90a",
     "aircraft_catalog_sha256": "fecc680f142a57968ac8c175d316daddef2764487ee7c75f1c29a0f94bf176a1",
     "price_research_components_sha256": "9e4fae3dc663ff8212604790b1c2a3308cc7923f1164d5f71419cd6a77600bdd",
     "price_research_fleet_sha256": "c8b34bac1aabf0ce74a9c696e8bb65c888b39021f50e350b01c67dd46a4a9708"
@@ -5372,7 +5372,7 @@
     {
       "format": "openrc-aircraft-economics v1",
       "aircraft_id": "stik-electric-6s",
-      "source_sha256": "48534836e18db5a683de93c11498a8d58456e5e6c815c3b2cd07452c329964fd",
+      "source_sha256": "fddbda4a6df15e9b4f3f8f5963e1f5fd24db9e6e4fed3ce15b174e2d66cab654",
       "currency": "USD",
       "price_date": "2026-10-25",
       "valuation_kind": "independent_partial_inventory_costing",

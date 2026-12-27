@@ -2430,7 +2430,7 @@
       ],
       "notes": "Independent unpriced electric inventory; no inherited glow engine, tank or fuel valuation. Contact maps identify inspection scope, not damage or replacement claims.",
       "dossier": {
-        "expected_source_sha256": "48534836e18db5a683de93c11498a8d58456e5e6c815c3b2cd07452c329964fd",
+        "expected_source_sha256": "fddbda4a6df15e9b4f3f8f5963e1f5fd24db9e6e4fed3ce15b174e2d66cab654",
         "lines": [
           {
             "id": "item_spinner_main",

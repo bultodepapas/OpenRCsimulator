@@ -1064,6 +1064,14 @@
           "kind": "estimated",
           "source": "No Ugly Stik source states expo. Ultra Stick 10cc (Hangar 9 HAN2345, 60 in class) specification listing: 15 % expo on low rates, 25 % on high (https://www.skyraccoon.com/aircraft/Hangar-9_Ultra-Stick-10_HAN2345, unattributed listing); the owner's own radio values replace it"
         }
+      },
+      "sport": {
+        "aileron_expo": {
+          "value": 0.25,
+          "unit": "1",
+          "kind": "estimated",
+          "source": "Hangar 9 Ultra Stick 10cc (HAN2345) manual p.31, 25% high-rate aileron expo. Transferred to the 6S Sport curve only. See research/propulsion/stik-6s/README.md."
+        }
       }
     },
     "surface_ids": {

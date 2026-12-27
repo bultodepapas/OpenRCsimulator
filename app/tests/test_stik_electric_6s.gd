@@ -35,6 +35,8 @@ func _initialize() -> void:
 		check("shared wheel alias retains the exact donor gear", a.landing_gear == donor.landing_gear and b.landing_gear == donor.landing_gear)
 		check("same physical inventory", a.inventory == b.inventory)
 		check("same start, airframe, gear and controls", a.start == b.start and a.aero == b.aero and a.controls == b.controls and a.landing_gear == b.landing_gear)
+		check("6S retains Jensen low rates and mechanical travel", a.controls.rates.normal == donor.controls.rates.normal
+			and a.controls.max_throw == donor.controls.max_throw)
 		check("distinct energy modes", a.capabilities.energy == "fixed_voltage" and b.capabilities.energy == "pack_ecm")
 		check("no glow or synthetic ballast", not a.has("fuel_system") and not str(a.inventory).contains("item_balance_mass_virtual") and not str(a.inventory).contains("item_engine_main"))
 		var wrong_pack := b.duplicate(true)
@@ -106,6 +108,29 @@ func _initialize() -> void:
 					break
 			check("one-second coupled pack replay is exact", clean and var_to_bytes(first.checkpoint()) == var_to_bytes(second.checkpoint()), first.sim.fault_reason + " " + second.sim.fault_reason)
 			second.free()
+			_check_sport_roll(first)
 		first.free()
 	print("STIK_ELECTRIC_TEST %d checks, %d failures" % [checks, failures])
 	quit(1 if failures else 0)
+
+
+func _check_sport_roll(flight: Node) -> void:
+	flight.commands.roll = 0.5
+	flight.commands.pitch = -0.35
+	flight.commands.yaw = 0.4
+	flight.commands.throttle = 0.6
+	flight.rate_profile = "normal"
+	var low: Dictionary = flight.flown_commands()
+	flight.rate_profile = "sport"
+	var high: Dictionary = flight.flown_commands()
+	check("Sport changes roll alone", high.pitch == low.pitch and high.yaw == low.yaw and high.throttle == low.throttle)
+	for direction in [-1.0, 1.0]:
+		flight.commands.roll = direction * 0.5
+		# 25% expo gives 0.40625 of the 20 degree travel at half stick, before trim.
+		check("Sport half stick gives 8.125 degrees before trim",
+			absf(flight.flown_commands().roll - flight.trims.roll - direction * 0.40625) < 1e-12)
+		flight.commands.roll = direction
+		flight.rate_profile = "full"
+		var full: Dictionary = flight.flown_commands()
+		flight.rate_profile = "sport"
+		check("Sport retains the Full roll endpoint", flight.flown_commands().roll == full.roll)
