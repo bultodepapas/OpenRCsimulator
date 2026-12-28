@@ -17,17 +17,17 @@ Every aircraft picture on this page comes from the simulator or its models. The 
 
 ## Download and fly
 
-**v0.7.2 · Early alpha · About 1.4 GB per platform.** On Windows, choose Setup or the ZIP. If you use a ZIP, extract all of it, keep the files together and launch the simulator. You don’t need to install Godot.
+**v0.8.1 · Early alpha · About 1.4–1.5 GB per platform.** On Windows, choose Setup or the ZIP. If you use a ZIP, extract all of it, keep the files together and launch the simulator. You don’t need to install Godot.
 
 | Platform | Download and launch |
 | --- | --- |
-| **Windows · x86_64** | [Download Setup](https://bultodepapas.github.io/OpenRCsimulator/en.html?download=windows-setup&release=v0.7.2&utm_source=github&utm_medium=referral&utm_campaign=readme&utm_content=download_windows_setup#download) · Install or update, with a Start menu shortcut.<br>[Download ZIP](https://bultodepapas.github.io/OpenRCsimulator/en.html?download=windows&release=v0.7.2&utm_source=github&utm_medium=referral&utm_campaign=readme&utm_content=download_windows#download) · Portable. Extract it and open `OpenRC Simulator.exe`. |
-| **Linux · x86_64** | [Download ZIP](https://bultodepapas.github.io/OpenRCsimulator/en.html?download=linux&release=v0.7.2&utm_source=github&utm_medium=referral&utm_campaign=readme&utm_content=download_linux#download) · Run `openrc-simulator.x86_64`. |
-| **macOS · Apple Silicon / Intel** | [Download ZIP](https://bultodepapas.github.io/OpenRCsimulator/en.html?download=macos&release=v0.7.2&utm_source=github&utm_medium=referral&utm_campaign=readme&utm_content=download_macos#download) · [Install the complete folder and open the app](docs/FIRST-LAUNCH.md#install-on-macos). |
+| **Windows · x86_64** | [Download Setup](https://bultodepapas.github.io/OpenRCsimulator/en.html?download=windows-setup&release=v0.8.1&utm_source=github&utm_medium=referral&utm_campaign=readme&utm_content=download_windows_setup#download) · Install or update, with a Start menu shortcut.<br>[Download ZIP](https://bultodepapas.github.io/OpenRCsimulator/en.html?download=windows&release=v0.8.1&utm_source=github&utm_medium=referral&utm_campaign=readme&utm_content=download_windows#download) · Portable. Extract it and open `OpenRC Simulator.exe`. |
+| **Linux · x86_64** | [Download ZIP](https://bultodepapas.github.io/OpenRCsimulator/en.html?download=linux&release=v0.8.1&utm_source=github&utm_medium=referral&utm_campaign=readme&utm_content=download_linux#download) · Run `openrc-simulator.x86_64`. |
+| **macOS · Apple Silicon / Intel** | [Download ZIP](https://bultodepapas.github.io/OpenRCsimulator/en.html?download=macos&release=v0.8.1&utm_source=github&utm_medium=referral&utm_campaign=readme&utm_content=download_macos#download) · [Install the complete folder and open the app](docs/FIRST-LAUNCH.md#install-on-macos). |
 
-[Direct downloads](https://github.com/bultodepapas/OpenRCsimulator/releases/tag/v0.7.2) · [First-launch help](docs/FIRST-LAUNCH.md) · [Latest release](https://github.com/bultodepapas/OpenRCsimulator/releases/latest)
+[Direct downloads](https://github.com/bultodepapas/OpenRCsimulator/releases/tag/v0.8.1) · [First-launch help](docs/FIRST-LAUNCH.md) · [Latest release](https://github.com/bultodepapas/OpenRCsimulator/releases/latest)
 
-**New in v0.7.2.** Install on Windows with an offline Setup, fly a new P-51D Mustang model and see redrawn Big Gasser and Avanti finishes. Natural lighting is now the default, and several aircraft handle differently. [All changes](https://github.com/bultodepapas/OpenRCsimulator/blob/v0.7.2/docs/releases/v0.7.2.md)
+**New in v0.8.1.** Practice hand launches, circle in a thermal or fly behind an AI tug with the Soaring Trainer. Invite up to three friends to fly the Ugly Stik at Club field. This release also updates helicopter landings and adds per-airplane rates and expo settings. [All changes](https://github.com/bultodepapas/OpenRCsimulator/blob/v0.8.1/docs/releases/v0.8.1.md)
 
 Flight models are experimental: they come from estimates and published data and have not been validated against real aircraft. [Tell us how your aircraft handles](#help-shape-the-flight-model) if you fly RC in real life.
 
@@ -36,9 +36,9 @@ Flight models are experimental: they come from estimates and published data and 
 
 Windows offers [Setup or a portable ZIP](docs/FIRST-LAUNCH.md#windows-setup-or-portable-zip) with the same game. Both are unsigned, and so are the other archives. The macOS app is ad-hoc signed and has not been notarized. See the first-launch guide for platform permissions.
 
-[Checksums](https://github.com/bultodepapas/OpenRCsimulator/releases/download/v0.7.2/SHA256SUMS) · [Release manifest](https://github.com/bultodepapas/OpenRCsimulator/releases/download/v0.7.2/release-manifest.json) · [Linux ABI report](https://github.com/bultodepapas/OpenRCsimulator/releases/download/v0.7.2/linux-abi.json) · [Download checks and first launch](docs/FIRST-LAUNCH.md#1-download-and-check) · [Release notes](https://github.com/bultodepapas/OpenRCsimulator/blob/v0.7.2/docs/releases/v0.7.2.md)
+[Checksums](https://github.com/bultodepapas/OpenRCsimulator/releases/download/v0.8.1/SHA256SUMS) · [Release manifest](https://github.com/bultodepapas/OpenRCsimulator/releases/download/v0.8.1/release-manifest.json) · [Linux ABI report](https://github.com/bultodepapas/OpenRCsimulator/releases/download/v0.8.1/linux-abi.json) · [Download checks and first launch](docs/FIRST-LAUNCH.md#1-download-and-check) · [Release notes](https://github.com/bultodepapas/OpenRCsimulator/blob/v0.8.1/docs/releases/v0.8.1.md)
 
-If you use v4.0.2, download v0.7.2 manually. The in-app update notice follows semantic version ordering, and the earlier 4.x number was a mistake.
+If you use v4.0.2, download v0.8.1 manually. The in-app update notice follows semantic version ordering, and the earlier 4.x number was a mistake.
 
 </details>
 
@@ -60,7 +60,7 @@ If you use v4.0.2, download v0.7.2 manually. The in-app update notice follows se
 | **Gamepad** | Mapped pads have a Mode 2 starting layout. Check the displayed bindings and remap buttons as needed. |
 | **Keyboard** | **← / →** roll, **↓ / ↑** pitch, **A / D** steer the rudder and **W / S** adjust throttle. Press **↓** to pull back. |
 
-[Radio setup for this release](https://github.com/bultodepapas/OpenRCsimulator/blob/v0.7.2/docs/FIRST-LAUNCH.md#radio-setup) covers calibration. [Controls, rates, trims and equipment](docs/FIRST-LAUNCH.md#3-fly). Controller compatibility depends on the device, firmware and operating system.
+[Radio setup for this release](https://github.com/bultodepapas/OpenRCsimulator/blob/v0.8.1/docs/FIRST-LAUNCH.md#radio-setup) covers calibration. [Controls, rates, trims and equipment](docs/FIRST-LAUNCH.md#3-fly). Controller compatibility depends on the device, firmware and operating system.
 
 ![The on-screen stick display, keyboard guide and wind indicator at Club field in low evening light](docs/media/v0614-controls.png)
 
@@ -198,7 +198,7 @@ This is an early alpha. Handling, takeoffs and landings, controller compatibilit
 
 The [current roadmap](ROADMAP.md) owns engineering priorities and acceptance gates. ArduPilot / Mission Planner SITL integration is a longer-term product proposal; it is not available in the current download.
 
-We also want to bring OpenRC Simulator to **Steam**. Steam could make updates and installation easier, help more pilots discover the project, grow the community and give the developer better usage analytics. Steam could also support future public multiplayer. The next Linux, Windows and Apple Silicon downloads include [experimental multiplayer for up to four pilots](services/multiplayer/PLAY.md) for private invitations. This option is absent from v0.7.2.
+We also want to bring OpenRC Simulator to **Steam**. Steam could make updates and installation easier, help more pilots discover the project, grow the community and give the developer better usage analytics. Steam could also support future public multiplayer. The Linux, Windows and Apple Silicon downloads include [experimental multiplayer for up to four pilots](services/multiplayer/PLAY.md) for private invitations. A Linux computer hosts the room.
 
 The first donation goal is Steam's [**US$100 app submission fee**](https://partner.steamgames.com/doc/gettingstarted/appfee). If donations exceed that goal, the remaining funds will pay for AI model tokens to help develop and improve the simulator. **[Donate via PayPal](https://www.paypal.com/paypalme/bultodepapas).** Every contribution helps; thank you for supporting the project.
 
