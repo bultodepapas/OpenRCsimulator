@@ -1594,6 +1594,11 @@ func _apply_responsive_layout() -> void:
 	var span := UiScale.span_margin(viewport_size.x) # UI-35c (UI-30 SP-5): centred span beyond 21:9
 	var rail_width := minf(viewport_size.x * 0.48, 500.0) if large_text else \
 		clampf(viewport_size.x * 0.24, 280.0, 304.0) if compact else clampf(viewport_size.x * 0.167, 280.0, 340.0)
+	# When field settings and extras share the Flight rail, use its full compact
+	# width so the translated weather controls need fewer lines.
+	var inline_flight := _pages[0].visible and not large_text and viewport_size.x < 1200 and viewport_size.y >= 720
+	if inline_flight:
+		rail_width = 304.0
 	# Practice retains a bounded rail but uses its full normal-width allowance.
 	if not compact and not large_text and _pages[2].visible:
 		rail_width = 340.0
@@ -1727,7 +1732,8 @@ func _apply_responsive_layout() -> void:
 		_catalog_detail.offset_bottom = viewport_size.y - 24.0
 		_update_catalog_detail_visibility()
 	_left_layout.offset_top = maxf(88.0 if compact else 108.0, header_top + header_height + 16.0)
-	_left_layout.offset_bottom = -24.0
+	_left_layout.offset_bottom = -16.0 if inline_flight else -24.0
+	_left_layout.add_theme_constant_override("separation", 4 if inline_flight else 8)
 	_navigation.columns = 2 if compact else 1
 	_conditions_row.columns = 1 if large_text else 2 if compact else 1
 	_place_field_setup(viewport_size, inset + span, compact, large_text)
