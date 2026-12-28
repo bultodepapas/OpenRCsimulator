@@ -143,8 +143,11 @@ func _check_airframe(id: String, aircraft: Dictionary) -> void:
 		var rocket := kit._active[1]
 		_check(bomb.global_position.is_equal_approx(start) and is_equal_approx(bomb.body.scale.x, size)
 			and is_equal_approx(rocket.body.scale.x, size), label + " preserves release position and scale")
-		_check(is_equal_approx(rocket.velocity.z, -19.0) and is_equal_approx(bomb.velocity.y, -1.5),
-			label + " scale does not alter velocity")
+		_check(rocket.velocity.is_equal_approx(Vector3(0, -1.5, -4.0)) and bomb.velocity.is_equal_approx(Vector3.DOWN * 1.5),
+			label + " scale does not alter release velocity")
+		# The remaining forward speed is delivered over the motor burn, before drag.
+		_check(is_equal_approx(rocket.burn_s, 0.4) and (rocket.boost * rocket.burn_s).is_equal_approx(Vector3.FORWARD * 15.0),
+			label + " scale does not alter rocket boost")
 		_check(is_equal_approx(rocket.trail.material_override.get_shader_parameter("toy_scale"), size),
 			label + " exhaust follows toy size")
 	kit.reset()
