@@ -677,3 +677,20 @@ All numerical and provenance fields matched. On separate disposable inputs,
 a physics comment and a change to 0.7.3 each invalidated the previous report
 and passed after recalculation. Both current-law checks rejected altered
 derivative source text. Aircraft data and flight goldens stayed unchanged.
+
+### 2026-12-28 release v0.8.0
+
+On Linux, Godot 4.8 beta2 reproduced the v0.7.2 report at `33f8e4039`
+byte for byte. Of 157 inputs in the [v0.8.0 report](2026-12-28-release-v080/candidate-report.json),
+18 physics scripts changed by `083f7654b`. The version bump and generator
+guard account for the other two changes. The tail velocity helper preserves
+the grouping of the cross product and addition. The sailplane and rotorcraft
+changes left the Stik's trim, unrounded and rounded derivatives, sensitivity
+rows, aircraft identity and provenance identical. Both guards now pin
+`2be25fc0261d077965538a0c790a8673cfe9be3654777ab29179307d28b271f4`.
+
+In isolated projects, the updater refused the retained report after adding
+a comment to `aero.gd` or changing the version to 0.8.1. Each fresh report
+passed both current-law checks with unchanged results. Both checks rejected
+altered Cmq, CLq and Cnr provenance. Aircraft data and goldens were unchanged
+by this qualification.
