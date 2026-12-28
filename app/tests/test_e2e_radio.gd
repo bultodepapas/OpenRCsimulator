@@ -88,7 +88,7 @@ func _run() -> void:
 	_check("fixture calibration is saved", _session.RcCalibration.save_profile(PROFILES, device_key, RcInput.DEFAULT_PROFILE) == OK)
 	# BAT-13: the Lumber flies its finite pack by default (owner decision 2026-10-19).
 	_check("direct radio test loads Lumber electric physics", _session.aircraft.ok and _session.aircraft.model.id == AIRCRAFT
-		and _session.start.ok and _session.trace_meta().propulsion_model == "electric-pack-ecm-coupled-events-v1")
+		and _session.start.ok and _session.trace_meta().propulsion_model == "electric-pack-ecm-coupled-events-v2")
 	_check("starts on the keyboard", not _session.radio.connected and _panel_has("input: keyboard"))
 
 	Input.joy_connection_changed.emit(ID, true)

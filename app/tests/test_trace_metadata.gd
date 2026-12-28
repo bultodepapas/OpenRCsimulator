@@ -13,9 +13,9 @@ const LiquidFlight := preload("res://sim/liquid_fuel_flight.gd")
 const Turbine := preload("res://physics/turbine.gd")
 const TIMBER := "turbo-lumber-evolution"
 const ELECTRIC_LAWS := {
-	"fixed_voltage": "electric-fixed-bus-coupled-stop-v1",
-	"ocv_resistance": "electric-ocv-resistance-coupled-events-v1",
-	"pack_ecm": "electric-pack-ecm-coupled-events-v1",
+	"fixed_voltage": "electric-fixed-bus-coupled-stop-v2",
+	"ocv_resistance": "electric-ocv-resistance-coupled-events-v2",
+	"pack_ecm": "electric-pack-ecm-coupled-events-v2",
 }
 const WHEEL_LAYOUT_SUFFIX := "wheel rim speeds in m/s, landing-gear contact order, appended continuous tail"
 

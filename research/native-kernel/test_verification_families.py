@@ -43,7 +43,7 @@ def make_electric():
         kind="fixed_voltage" if name.endswith("/ideal") else "ocv_resistance" if name == "synthetic_ocv" else "pack_ecm")
         for name in sorted(real | synthetic)]
     data["electric_coupled_cases"] = [dict(name=name, states=1000, accepted=900, rejected=100,
-        locked=1, forward_breakaway=1, reverse_refused=1, negative_trial=1) for name in sorted(real)]
+        locked=1, forward_breakaway=1, reverse_held=1, negative_trial=1) for name in sorted(real)]
     cases = len(real) + len(synthetic)
     comparisons(data, ("electric_validity",), 1000 * cases)
     comparisons(data, ("electric_values", "electric_rates"), 900 * cases)
