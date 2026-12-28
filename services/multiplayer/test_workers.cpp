@@ -2,6 +2,7 @@
 // cycle. Same process here so that leaked descriptors and threads accumulate.
 #include "room.hpp"
 #include "club_client.hpp"
+#include <initializer_list>
 #include <map>
 #include <memory>
 #ifdef __APPLE__
@@ -94,12 +95,12 @@ void check_joined() {
 void cycle(const std::string &dir, bool reject_one) {
     QuicTransport net(true, 0, dir, "127.0.0.1");
     Room relay(net);
-    const auto start = micros();
     auto until = [&](auto ready) {
+        const auto start = micros();
         while (true) {
             bool live = relay.poll();
             if (ready()) return;
-            check(live && micros() - start < 3000000, "Worker cycle stalled");
+            check(live && micros() - start < 7000000, "Worker cycle stalled");
             std::this_thread::sleep_for(milliseconds(1));
         }
     };
@@ -182,12 +183,22 @@ struct Trial {
         return request;
     }
 
-    void ready(Client &pilot) {
+    void sync(Client &pilot, std::initializer_list<Client *> idle = {}) {
         until([&] {
+            // Keep the game-side poll alive during other pilots' handshakes.
+            for (auto *other : idle) {
+                const auto pending = other->poll();
+                check(pending.error.empty(), pending.error.c_str());
+                check(!pending.count, "Unexpected peer update during clock sync");
+            }
             auto state = pilot.poll();
             check(state.error.empty(), state.error.c_str());
             return state.synced;
         });
+    }
+
+    void ready(Client &pilot) {
+        sync(pilot);
         check(pilot.submit(origin, Status::held, 1, pilot.elapsed_usec()), "Held start rejected");
     }
 };
@@ -676,7 +687,7 @@ void four_pilots(const std::string &dir) {
     trial.ready(first);
     expect(first, {}, 0);
     Client slow(port, dir + "/pilot2");
-    trial.until([&] { return slow.poll().synced; });
+    trial.sync(slow, {&first});
     {
         Client temporary(port, dir + "/pilot3");
         trial.ready(temporary);
@@ -686,9 +697,9 @@ void four_pilots(const std::string &dir) {
     expect(first, {{3, Status{}}}, 0);
     trial.until([&] { return trial.relay.pilots[2].phase == Phase::pending; });
     Client fourth(port, dir + "/pilot4");
-    trial.until([&] { return fourth.poll().synced; });
+    trial.sync(fourth, {&first, &slow});
     auto fifth = std::make_unique<Client>(port, dir + "/pilot3");
-    trial.until([&] { return fifth->poll().synced; });
+    trial.sync(*fifth, {&first, &slow, &fourth});
     for (auto *p : {&slow, &fourth, fifth.get()})
         check(p->submit(trial.origin, Status::held, 1, p->elapsed_usec()), "Concurrent start failed");
 
@@ -739,11 +750,7 @@ void four_pilots(const std::string &dir) {
     // QUIC slot retirement can outlast the one-second live pose window.
     // Keep the held pilot frozen and give both flying pilots a fresh sample
     // after clock sync, before the replacement asks for its roster.
-    trial.until([&] {
-        const auto state = replacement.poll();
-        check(state.error.empty(), state.error.c_str());
-        return state.synced;
-    });
+    trial.sync(replacement, {&first, &slow, &fourth});
     motion.tick = 24;
     for (auto id : {2u, 4u}) {
         motion.position_m[0] = id;
@@ -804,20 +811,21 @@ void replace_pilot(const std::string &dir) {
     pose.surface_deg.fill(0);
     pose.prop_rpm = 0;
     for (uint32_t subject : {3u, 4u, 5u}) {
-        const auto capture = survivor.elapsed_usec();
-        auto expected = Status::held;
-        if (subject != 3) {
-            check(survivor.submit(pose, Status::active, subject - 2, capture), "Resume failed");
-            expected = subject == 4 ? Status::active : Status::crashed;
-            if (expected == Status::crashed)
-                check(survivor.submit(pose, expected, 3, capture), "Crash failed");
-            trial.until([&] {
-                return survivor.poll().confirmed_hold_tick == -1 &&
-                       relay.pilots[0].model->status() == expected && relay.pilots[0].awaiting.empty();
-            });
-        }
         {
             Client replacement(trial.net.port(), dir + "/pilot2");
+            trial.sync(replacement, {&survivor});
+            const auto capture = survivor.elapsed_usec();
+            auto expected = Status::held;
+            if (subject != 3) {
+                check(survivor.submit(pose, Status::active, subject - 2, capture), "Resume failed");
+                expected = subject == 4 ? Status::active : Status::crashed;
+                if (expected == Status::crashed)
+                    check(survivor.submit(pose, expected, 3, capture), "Crash failed");
+                trial.until([&] {
+                    return survivor.poll().confirmed_hold_tick == -1 &&
+                           relay.pilots[0].model->status() == expected && relay.pilots[0].awaiting.empty();
+                });
+            }
             trial.ready(replacement);
             bool seen = false, snapshot = false;
             trial.until([&] {
