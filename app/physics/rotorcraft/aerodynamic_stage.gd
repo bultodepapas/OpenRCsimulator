@@ -9,7 +9,7 @@ const Airframe = preload("res://physics/rotorcraft/airframe.gd")
 const PerformanceContext = preload("res://physics/rotorcraft/performance_context.gd")
 const M = preload("res://physics/math3d.gd")
 const STATE_LAYOUT: Array = ["a1_rad", "b1_rad", "induced_velocity_mps"]
-const WAKE_LAW: String = "openrc-xcell-shaft-airframe-wake-v2"
+const WAKE_LAW: String = "openrc-xcell-shaft-airframe-wake-v3"
 
 
 # Prepare immutable model/configuration values once per aircraft/atmosphere
@@ -143,15 +143,13 @@ static func _evaluate_models(main_model: Dictionary, tail_model: Dictionary, air
 		loads[i] = main_rotor.loads[i] + tail.loads[i] + airframe.loads[i]
 		if not is_finite(loads[i]):
 			return {"ok": false}
-	var effective_height_over_radius: float = height_over_radius
 	var wake_intersects_ground: bool = true
 	if not is_nan(thrust_axis_downworld_scalar):
 		wake_intersects_ground = main_rotor.thrust_n * thrust_axis_downworld_scalar < 0.0
-		if not wake_intersects_ground:
-			effective_height_over_radius = -1.0
 	var result: Dictionary = {"ok": true, "loads": loads, "derivative": derivative,
 		"main_rotor": main_rotor, "inflow": inflow, "tail_rotor": tail, "airframe": airframe,
-		"ground_effect_height_over_radius_used": effective_height_over_radius,
+		"hub_height_over_radius": height_over_radius,
+		"ground_effect_height_over_radius_used": inflow.effective_height_over_radius,
 		"ground_effect_wake_intersects_ground": wake_intersects_ground}
 	if diagnostics:
 		result["wake_law"] = WAKE_LAW

@@ -14,17 +14,18 @@ const FRACTION_TOLERANCE := 0.0000152587890625 # 2^-16 tick; retain and arbitrat
 const SEARCH_TOLERANCE := FRACTION_TOLERANCE * 0.5 # Leave room for nearby unresolved roundoff.
 const MIN_WIDTH := 9.094947017729282e-13 # 2^-40
 const ROUNDING := 1.0e-12
-const LAW := "rotor-disc-composed-interval-v1"
+const LAW := "rotor-disc-composed-interval-v2"
 
 
-## `axis_body` and `hub_body` are fixed over this collision pose estimate. `stop`
+## The hub is fixed in the body. When supplied, the initial axis rotates to
+## axis_body along the shorter arc at constant speed over the tick. `stop`
 ## limits the search to [0, stop], inclusive. A finite fraction identifies an
 ## actually penetrating point and its onset is no earlier than fraction-uncertainty.
 ## Callers must arbitrate that interval against competing events, or refuse.
 static func first(previous: PackedFloat64Array, current: PackedFloat64Array,
 		hub_body: PackedFloat64Array, axis_body: PackedFloat64Array, radius: float,
 		surfaces: PackedFloat64Array, lake: Dictionary = {}, stop: float = 1.0,
-		budget: int = MAX_NODES) -> Dictionary:
+		budget: int = MAX_NODES, initial_axis_body := PackedFloat64Array()) -> Dictionary:
 	if not _valid_body(previous) or not _valid_body(current) \
 			or hub_body.size() != 3 or axis_body.size() != 3 \
 			or not _finite(hub_body) or not _finite(axis_body) \
@@ -38,6 +39,23 @@ static func first(previous: PackedFloat64Array, current: PackedFloat64Array,
 		return _failure("invalid rotor disc axis")
 	var axis := M.scale(axis_body, 1.0 / axis_length)
 	var reference := M.v3(1.0, 0.0, 0.0)
+	var tilt := 0.0
+	if not initial_axis_body.is_empty():
+		if initial_axis_body.size() != 3 or not _finite(initial_axis_body):
+			return _failure("invalid initial disc axis")
+		var initial_length := M.norm(initial_axis_body)
+		if not is_finite(initial_length) or initial_length <= 1.0e-12:
+			return _failure("invalid initial disc axis")
+		var initial := M.scale(initial_axis_body, 1.0 / initial_length)
+		# u is the intersection of the two disc planes. Only v needs to turn.
+		var hinge := M.cross(axis, M.sub(initial, axis))
+		var sine := M.norm(hinge)
+		var cosine := M.dot(axis, initial)
+		if sine > 1.0e-14:
+			reference = M.scale(hinge, 1.0 / sine)
+			tilt = M.atan2_(sine, cosine)
+		elif cosine < 0.0:
+			return _failure("ambiguous rotation between opposite disc axes")
 	var u := M.sub(reference, M.scale(axis, M.dot(reference, axis)))
 	if M.norm(u) <= 1.0e-10:
 		reference = M.v3(0.0, 0.0, 1.0)
@@ -46,10 +64,14 @@ static func first(previous: PackedFloat64Array, current: PackedFloat64Array,
 	var v := M.cross(axis, u)
 	var motion := _motion_bounds(previous, current, M.norm(hub_body) + radius)
 	if motion.is_empty(): return _failure("invalid pose interpolation bound")
-	var query := {previous = previous, current = current, hub = hub_body, axis = axis,
+	# A disc point moves at most R*tilt in either projection per unit
+	# fraction in addition to the rigid-body motion. Include this term in
+	# every interval bound, even when both endpoint discs are clear.
+	var query := {previous = previous, current = current, hub = hub_body, axis = axis, tilt = tilt,
 		u = u, v = v, radius = radius, surfaces = surfaces, lake = lake,
-		gradient = _dry_gradient_bound(surfaces), hessian = _dry_hessian_bound(surfaces), horizontal_motion = motion.horizontal,
-		vertical_motion = motion.vertical, max_height = Terrain.max_height_validated(surfaces),
+		gradient = _dry_gradient_bound(surfaces), hessian = _dry_hessian_bound(surfaces),
+		horizontal_motion = motion.horizontal + radius * tilt, vertical_motion = motion.vertical + radius * tilt,
+		max_height = Terrain.max_height_validated(surfaces),
 		bank_bounds = _bank_bounds(lake)}
 	if not is_finite(float(query.gradient) + float(query.hessian) + float(query.horizontal_motion) \
 			+ float(query.vertical_motion) + float(query.max_height)):
@@ -60,13 +82,23 @@ static func first(previous: PackedFloat64Array, current: PackedFloat64Array,
 	var midpoint_q := RB._att(midpoint_state)
 	var midpoint_center := M.add(RB._slice3(midpoint_state, RB.POS), M.q_rotate(midpoint_q, hub_body))
 	var midpoint_u := M.q_rotate(midpoint_q, u)
-	var midpoint_v := M.q_rotate(midpoint_q, v)
+	var midpoint_v := M.q_rotate(midpoint_q, _v_at(query, stop * 0.5))
 	var support := radius * sqrt(midpoint_u[2] * midpoint_u[2] + midpoint_v[2] * midpoint_v[2])
 	if midpoint_center[2] + support + float(query.vertical_motion) * stop * 0.5 \
 			+ float(query.max_height) + _rounding(midpoint_center, radius) < 0.0:
 		return _clear()
 	var flat: bool = _flat_over_sweep(previous, current, hub_body, radius, surfaces, query.bank_bounds, stop)
-	return _search_flat(query, stop, budget) if flat else _search_general(query, stop, budget)
+	var result := _search_flat(query, stop, budget) if flat else _search_general(query, stop, budget)
+	if result.ok and is_finite(result.fraction):
+		result.axis_body = M.cross(u, _v_at(query, result.fraction)) if tilt > 0.0 else axis
+		result.tilt_rotation_body = M.scale(u, -tilt)
+	return result
+
+
+static func _v_at(query: Dictionary, fraction: float) -> PackedFloat64Array:
+	if query.tilt == 0.0 or fraction == 1.0: return query.v
+	var angle: float = query.tilt * (1.0 - fraction)
+	return M.add(M.scale(query.v, M.cos_(angle)), M.scale(query.axis, M.sin_(angle)))
 
 
 ## Exact circular support on z=0 at each pose; the time bound still covers every
@@ -117,7 +149,8 @@ static func _flat_at(query: Dictionary, fraction: float) -> Dictionary:
 	var q := RB._att(state)
 	var center := M.add(RB._slice3(state, RB.POS), M.q_rotate(q, query.hub))
 	var uw := M.q_rotate(q, query.u)
-	var vw := M.q_rotate(q, query.v)
+	var v := _v_at(query, fraction)
+	var vw := M.q_rotate(q, v)
 	# hypot of the in-plane components avoids cancellation for near-horizontal discs.
 	var length := sqrt(uw[2] * uw[2] + vw[2] * vw[2])
 	var support := float(query.radius) * length
@@ -125,7 +158,7 @@ static func _flat_at(query: Dictionary, fraction: float) -> Dictionary:
 	if length > 1.0e-14:
 		# Keep the witness strictly inside the ideal disc despite floating rounding.
 		arm_body = M.add(M.scale(query.u, float(query.radius) * (1.0 - ROUNDING) * uw[2] / length),
-			M.scale(query.v, float(query.radius) * (1.0 - ROUNDING) * vw[2] / length))
+			M.scale(v, float(query.radius) * (1.0 - ROUNDING) * vw[2] / length))
 	var body_point := M.add(query.hub, arm_body)
 	var point := M.add(center, M.q_rotate(q, arm_body))
 	var error := _rounding(point, float(query.radius))
@@ -172,14 +205,15 @@ static func _search_general(query: Dictionary, stop: float, budget: int) -> Dict
 		if state.is_empty(): return _failure("invalid pose in disc query")
 		var q := RB._att(state)
 		var uw := M.q_rotate(q, query.u)
-		var vw := M.q_rotate(q, query.v)
+		var v := _v_at(query, middle)
+		var vw := M.q_rotate(q, v)
 		var center := M.add(RB._slice3(state, RB.POS), M.q_rotate(q, query.hub))
 		var whole_support := float(query.radius) * sqrt(uw[2] * uw[2] + vw[2] * vw[2])
 		var time_half := 0.5 * (high - low)
 		var whole_error := _rounding(center, float(query.radius))
 		if center[2] + whole_support + float(query.vertical_motion) * time_half \
 				+ float(query.max_height) + whole_error < 0.0: continue
-		var arm := M.add(M.scale(query.u, float(query.radius) * uc), M.scale(query.v, float(query.radius) * vc))
+		var arm := M.add(M.scale(query.u, float(query.radius) * uc), M.scale(v, float(query.radius) * vc))
 		var point := M.add(center, M.q_rotate(q, arm))
 		var spatial_radius := float(query.radius) * sqrt(hu * hu + hv * hv)
 		var horizontal_radius := spatial_radius + float(query.horizontal_motion) * time_half
@@ -225,6 +259,14 @@ static func _search_general(query: Dictionary, stop: float, budget: int) -> Dict
 				best = {ok = true, fraction = middle, depth_m = point[2] + terrain[0], terrain = terrain,
 					point_world_ned = point, point_body_frd = M.add(query.hub, arm)}
 				if middle == 0.0: return _hit(best, 0.0, 0.0)
+		elif best.is_empty() or middle < float(best.fraction):
+			# A cell crossing the rim can keep its center outside the disc at
+			# every depth. Seek a real witness just inside the rim instead.
+			# This can only improve the global hit time, never prove clearance.
+			var scale := (1.0 - ROUNDING) / sqrt(uc * uc + vc * vc)
+			var rim := _sample(query, middle, uc * scale, vc * scale)
+			if not rim.ok: return rim
+			if rim.depth_m > 0.0: best = rim
 		var lake_split := 1.0 if lake_active else 0.0 # split ordering only, never a height bound
 		var gradient := maxf(float(query.gradient), lake_split)
 		var local_slope := maxf(gradient, dry_slope + float(query.hessian) * horizontal_radius)
@@ -258,7 +300,7 @@ static func _search_general(query: Dictionary, stop: float, budget: int) -> Dict
 static func _sample(query: Dictionary, fraction: float, u: float, v: float) -> Dictionary:
 	var state := Pose.state_at_fraction(query.previous, query.current, fraction)
 	if state.is_empty(): return _failure("invalid witness pose")
-	var arm := M.add(M.scale(query.u, float(query.radius) * u), M.scale(query.v, float(query.radius) * v))
+	var arm := M.add(M.scale(query.u, float(query.radius) * u), M.scale(_v_at(query, fraction), float(query.radius) * v))
 	var body_point := M.add(query.hub, arm)
 	var point := M.add(RB._slice3(state, RB.POS), M.q_rotate(RB._att(state), body_point))
 	var terrain := Terrain.sample_validated(point[0], point[1], query.surfaces, query.lake)

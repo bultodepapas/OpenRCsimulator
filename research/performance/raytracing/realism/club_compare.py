@@ -4,6 +4,7 @@ import hashlib
 import json
 from pathlib import Path
 import secrets
+import shutil
 import subprocess
 
 # Position is significant. Each pair must use one editor and its own Off control.
@@ -15,6 +16,7 @@ ARMS = {
 }
 SETUP = ("device", "field", "approach", "start", "lighting", "sky", "exposure", "sun", "sequence", "cut")
 POSE = ("camera", "fov", "state", "model", "support", "clock")
+PAIRS = ((0, 1), (2, 3), (0, 2))
 
 
 def arguments(report):
@@ -126,6 +128,29 @@ def clip(folder, samples, output):
             raise ValueError(f"Failed to encode {output}")
 
 
+def blind_clips(root, folders, reports):
+    root.mkdir(mode=0o700)
+    review = root / "review"
+    controls = root / "controls"
+    review.mkdir()
+    controls.mkdir()
+    key = {}
+    encoded = {}
+    for pair, arms in enumerate(PAIRS, 1):
+        order = list(arms)
+        secrets.SystemRandom().shuffle(order)
+        for label, index in zip("AB", order):
+            name = f"{pair}{label}.mkv"
+            if index in encoded:
+                # Showing the repeated Off clips alongside the effects would reveal both controls.
+                shutil.copyfile(encoded[index], controls / name)
+            else:
+                encoded[index] = review / name
+                clip(folders[index], reports[index]["samples"], encoded[index])
+            key[name] = reports[index]["arm"]
+    (root / "key.json").write_text(json.dumps(key, indent=2) + "\n")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folders", nargs=4, type=Path, help="Directories in order: " + ", ".join(ARMS))
@@ -135,7 +160,7 @@ def main():
     validate(reports)
     for folder, report in zip(args.folders, reports):
         verify_files(folder, report)
-    for left, right in ((0, 1), (2, 3), (0, 2)):
+    for left, right in PAIRS:
         control, candidate = reports[left], reports[right]
         changed = sum(a["sha256"] != b["sha256"] for a, b in zip(control["samples"], candidate["samples"]))
         a, b = control["coverage"], candidate["coverage"]
@@ -146,18 +171,7 @@ def main():
     if args.blind:
         if not reports[0]["sequence"]:
             parser.error("Clips require OPENRC_RT_SEQUENCE=1")
-        pair_dir = args.blind / "review"
-        args.blind.mkdir(mode=0o700)
-        pair_dir.mkdir()
-        key = {}
-        for pair, first in enumerate((0, 2), 1):
-            order = [first, first + 1]
-            secrets.SystemRandom().shuffle(order)
-            for label, index in zip("AB", order):
-                name = f"{pair}{label}.mkv"
-                clip(args.folders[index], reports[index]["samples"], pair_dir / name)
-                key[name] = reports[index]["arm"]
-        (args.blind / "key.json").write_text(json.dumps(key, indent=2) + "\n")
+        blind_clips(args.blind, args.folders, reports)
 
 
 if __name__ == "__main__":

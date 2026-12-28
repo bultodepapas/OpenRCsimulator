@@ -444,7 +444,7 @@ python3 -B "$D/club_compare.py" "$RUN"/{official_off,aircraft,patched_off,full}
 Only official Off drives [the approach](club_approach.gd). The other three processes read that log at 240 Hz. The official editor uses the normal replay checks. The two patched processes start fresh because editor version strings differ. They accept only inspected input rows with matching solver digest, backend, aircraft, field, time step and channel names. All three compare simulation data byte for byte at every tick. No checkpoint crosses editors. Check the bank at tick 1920, low pass at 2400, flare at 2640, first wheel support between 2744 and 2748 and rollout at 2880. Each report includes every fourth tick even with sparse PNGs. At the first settled draw, check the aircraft inventory and Full field summary. `composite_candidate` means the A2 mesh passed the bind filter and left the raster map. A2 cannot prove an individual mesh contributed to a pixel. Full must confirm at least one actual field mesh through the engine and record its path in `traced_field_caster`. Investigate raster fallbacks and exclusions in the scene before treating a difference as a bug. The comparator needs Pillow. It verifies the runner, flight and PNGs. Different PNG hashes alone say nothing about quality.
 
 - Use a fresh directory per view. Repeat with `--view=chase` and `--view=closeup`. Unset `OPENRC_RT_APPROACH` for a short two-second flight, optionally with `OPENRC_RT_CUT=chase` from pilot. Add `--start=runway` for the four-second takeoff and hold checks.
-- For blind review, export `OPENRC_RT_SEQUENCE=1` **before** capture. Allow space for 3,364 native PNGs per approach comparison and the clips. Append `--blind "$RUN/blind"` to the comparator with FFmpeg and libx264rgb available. Give the reviewer only `blind/review`. Show each pair at 1920×1080 and 60 Hz. Record the better cue or a tie before opening `blind/key.json`. Pair 1 compares the official editor, pair 2 the patched editor. The third comparison checks both Off controls. Synchronous diagnostics and PNG readback invalidate timing.
+- For blind review, export `OPENRC_RT_SEQUENCE=1` **before** capture. Allow space for 3,364 native PNGs per approach comparison and the clips. Append `--blind "$RUN/blind"` to the comparator with FFmpeg and libx264rgb available. Give the reviewer only `blind/review`. Show each pair at 1920×1080 and 60 Hz. Record the better cue or a tie for both pairs before sharing `blind/controls`. That third pair repeats the Off clips and can reveal both controls. Record the third result before opening `blind/key.json`. Pair 1 compares the official editor, pair 2 the patched editor. Synchronous diagnostics and PNG readback invalidate timing.
 - Use the checked runner with `--script "$D/test_club_approach.gd"` for the headless landing and input log check. Append `-- --native` to include a verified native kernel. Run `(cd "$D" && python3 -B -m unittest test_club_compare)` for synthetic camera, timing and route controls. The [research flight](v1_flight_probe.gd) still requires the combined flags and lit hits.
 
 ## Moving Club GPU timing
@@ -485,6 +485,24 @@ On the [realism editor](../../../../tools/graphics/raytracing/README.md#optional
 | `reduced` | 3389128 | 100 m | Combined with four sun, one ambient and one specular ray. Diagnostic only. |
 
 The names apply only to explicit Full requests with the engine caster scene. Individual field, range and aperture arguments win. Supplying `--rt_debug_flags` bypasses the named arm entirely. Renderer flags are installed after the controller claims the world and restored when it releases the claim. [Integrated Club evidence and limitations](../../../../docs/research/ray-tracing/VQ-RTL-L4/README.md#combined-flight-comparison)
+
+## Windows Club and fin run
+
+Use the same [private checkout, bulk drive and exclusive queue](#windows-wing-and-coverage-run) as the wing run. Build the [regular editor](../../../../tools/graphics/raytracing/README.md#build-on-windows) in its own directory through patch 0021 with `RT_REALISM` unset and `-Extra "vulkan=yes module_openrc_fireflies_enabled=no"`. Add the compiler options for that host. Keep the original build log with its final editor digest. The worker needs Pillow and `nvidia-smi`. The desktop opens several 1080p windows.
+
+```powershell
+$env:OPENRC_TELEMETRY_DISABLE = '1'
+$env:OPENRC_TESTQUEUE_OWNER = 'rt-club'
+python -B tools/graphics/raytracing/windows_wing.py D:\OpenRC\scratch\rt-regular --club
+```
+
+Inspect `rt-club/checks.json`, the checked logs and the comparison files under the owned attempt. Allow two hours of execution after snapshot preparation. The [runner](../../../../tools/graphics/raytracing/windows_club.py) verifies the regular build, runs F2 and imports the project once. It uses the registered official editor for Off and Aircraft shadows and the regular editor for Off and Full. Each arm uses its own display file.
+
+- **F.1** uses the [held factory Stik](fin_noise_probe.gd) at noon, 4 m from the camera. Saved High is the control. Keep the sun at 16 rays and test zero ambient, zero specular, both zero, eight ambient or two specular. Restore High and require identical PNGs for each of the three ray patterns. Inspect the fin and the black cross at native resolution. Run `python -B fin_noise.py PATH/TO/rt-club/fin` to reproduce `metrics.json`. Verify the mask still falls inside the fin if the model or framing changes.
+- The [reader](fin_noise.py) takes each pixel's largest RGB channel range across patterns 0, 7 and 19 inside a fixed polygon. It reports the mean and nearest-rank p95 in 8-bit display codes, the count above eight and the mean grayscale value. Fixed paint detail cancels. These are sensitivity checks across chosen patterns. A stationary capture does not measure shimmer in motion or absolute lighting error.
+- Use the zero-ray arms only to locate the source. For this trial, follow up on a higher count if both mean and p95 fall by at least a quarter, mean grayscale shifts by at most two codes and the cross stays crisp. Check the result in motion and measure the cost before changing a preset.
+- **B.1** records [three sparse comparisons](#club-flight-comparison) in `pilot`, `chase` and `closeup`. Review each `comparison.txt` and the matching PNGs. Use the separate sequence recipe for blind clips.
+- **C.2** replays the matched pilot tape without PNGs for [short GPU timing](#moving-club-gpu-timing). Inspect `timing/cost.json` and each `gpu.csv`. These flights use the GDScript reference backend.
 
 ## Windows wing and coverage run
 

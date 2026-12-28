@@ -18,9 +18,13 @@ Rebuild the [native ground extension](native/README.md) to use v8 acceleration. 
 
 ## Sendero 318 crawler
 
-Select **Sendero 318** in Home and press **Drive**, or launch with `-- --vehicle=sendero-318`. Choose Graphite & bronze or Cobalt anodized. Both finishes expose the chassis. Press **L** or use the garage to switch the bumper lights. Brake and reverse lights work independently. Release the throttle to engage drag braking. Use Space for full braking. On loose ground the crawler can still slide.
+Select **Sendero 318** in Home. Choose **Cumbre 318** in the paint picker for the pickup, or **Graphite & bronze** or **Cobalt anodized** for the open chassis. Press **Drive**. The garage **Body** button lifts the pickup off and puts it back. A direct launch with `-- --vehicle=sendero-318` uses the open chassis.
+
+Press **L** or use the garage to switch the bumper lights. The pickup shares the same circuit for its headlights and roof bar. Brake and reverse lights work independently. Release the throttle to engage drag braking. Use Space for full braking. On loose ground the crawler can still slide.
 
 The [Blender source](sendero-318/rest_pose.py) reconstructs the bare chassis from the owner’s multi-view reference set. The [SCX10 PRO kit](https://www.axialadventure.com/product/axial-1-10-scx10-pro-4x4-kit/AXI03028.html) supplies the 318 mm wheelbase reference. Wheel centres are 212 mm apart across the rig and tire diameter is 116 mm. The game datum is 20 mm above the neutral axle line. The source contains no photos, studio or demonstration animation.
+
+The [Cumbre generator](sendero-318/build_cumbre.py) builds an original single-cab shell in that datum. RC4WD's [Mojave II pickup photos](https://www.rc4wd.com/ProductImages/PDFs/Z-RTR0101_2020_V3.pdf#page=4) informed the cab, grille and contrasting stripe. The [long-wheelbase detail photos](https://www.rc4wd.com/ProductImages/PDFs/Z-K0058_V19.pdf#page=4) informed the mirrors, latches and ribbed bed. All geometry, lettering and graphics are original. The shell shares the crawler's mass, handling and collision probes. The roof, aerial and accessories can pass through obstacles during a rollover.
 
 The [model adapter](../../app/vehicles/ground/sendero_318_model.gd) draws the axles from mean travel and left/right height differences. The links fit the displayed pin positions. The [vehicle data](../../app/data/vehicles/ground/sendero_318.json) estimates the mass, tire, suspension, drive and brake parameters for the existing four-contact solver. Equal wheel torque and independent hub paths approximate a crawler. Axle roll, shaft and spur reduction are visual. Locked differentials and rigid suspension constraints remain unmodelled. Water response uses the shared truck approximation.
 
@@ -39,6 +43,12 @@ OPENBLAS_NUM_THREADS=1 python "$src/build_vehicle.py" "$scratch/Ruedas.glb" --ch
 ```
 
 Import the GLB with the pinned engine. [Sendero activity checks](../../app/tests/test_rcv_sendero.gd) exercise Home, direct launch, ride height, articulation, driving and replay. [Crawler drive checks](../../app/tests/test_rcv_crawler_drive.gd) cover the tabletop climb, restart, descent, grip loss and timestep refinement. [Native step checks](../../app/tests/test_rcv_native_steps.gd) compare the installed ground backend with the reference.
+
+Rebuild the pickup separately with Blender 5.2.2. Omit `-- --check` to write the GLB. With `--check` the generator compares bytes, reimports both meshes and checks for contact with each rotating tire envelope, padded by 1 mm. It samples left and right axle travel independently from −10 to +26 mm and front steering every 3° up to ±21°. The check covers the undamaged body at those poses.
+
+```sh
+blender --background --factory-startup --disable-autoexec --python-exit-code 1 --python research/rc-monster-truck/sendero-318/build_cumbre.py -- --check
+```
 
 ## Optional RC bodies
 

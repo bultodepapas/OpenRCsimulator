@@ -48,9 +48,33 @@ func _initialize() -> void:
 	check("stopped stage keeps residual wake derivative", stopped.ok and stopped.loads == PackedFloat64Array([0.0, 0.0, 0.0, 0.0, 0.0, 0.0]) and stopped.derivative[2] < 0.0)
 	check("malformed joint state refused", not _response(PackedFloat64Array()).ok)
 	check("nonfinite joint state refused", not _response(PackedFloat64Array([NAN, 0.0, 0.0])).ok)
+	_ground_effect(z)
 	_hover_stand()
 	print("HELI-05a main stage: %d checks, %d failed" % [checks, failures])
 	quit(1 if failures else 0)
+
+
+func _ground_effect(z: PackedFloat64Array) -> void:
+	var previous := 0.0
+	for speed: float in [0.0, 2.0, 6.0, 12.0]:
+		var axial := Stage.evaluate(model, z, 167.0, M.v3(speed, 0.0, 0.0), M.v3(0, 0, 0),
+			0.096, 0.0, 0.0, 0.1, 0.4)
+		var side := Stage.evaluate(model, z, 167.0, M.v3(0.0, -speed, 0.0), M.v3(0, 0, 0),
+			0.096, 0.0, 0.0, 0.1, 0.4)
+		check("ground-effect stand accepts translation", axial.ok and side.ok)
+		if not axial.ok or not side.ok: return
+		# Independent solution for the level OGE induced speed squared.
+		var vh: float = axial.inflow.hover
+		var v2 := speed * speed
+		var vi2 := 0.5 * (sqrt(v2 * v2 + 4.0 * pow(vh, 4)) - v2)
+		var cosine2 := vi2 / (vi2 + v2)
+		close("project the bounded height along the skewed wake", axial.inflow.effective_height_over_radius,
+			0.5 / sqrt(cosine2))
+		close("Hayden multiplier weakens with translation", axial.inflow.ground_factor,
+			0.9926 / (0.9926 + 0.03794 * 16.0 * cosine2))
+		close("shaft-plane translation is direction independent", side.inflow.ground_factor, axial.inflow.ground_factor)
+		check("monotone approach to free air", axial.inflow.ground_factor > previous and axial.inflow.ground_factor <= 1.0)
+		previous = axial.inflow.ground_factor
 
 
 func _hover_stand() -> void:

@@ -1,4 +1,4 @@
-## Third ground activity, open-chassis bindings and a reproducible airfield drive.
+## Third ground activity, optional body, open chassis and a reproducible airfield drive.
 extends SceneTree
 
 const Activity := preload("res://vehicles/ground/ground_scene.gd")
@@ -48,6 +48,7 @@ func _run() -> void:
 	if button >= 0:
 		app.home._catalog_buttons[button].pressed.emit()
 		await process_frame
+		app.set_livery("") # Home can choose a different paint on each visit.
 		app.home.fly_button.pressed.emit()
 		await process_frame
 		await process_frame
@@ -62,6 +63,12 @@ func _run() -> void:
 		await process_frame
 		await process_frame
 		check(app.home != null and app.home.ground_vehicle_id == ID, "Home remembers the crawler")
+		if app.home != null:
+			app.set_livery("cumbre_318")
+			app.home.fly_button.pressed.emit()
+			await process_frame
+			await process_frame
+			_check_pickup(app.ground_vehicle)
 	await ui.close_app(app)
 	var direct := AppRoot.new()
 	direct.user_args = PackedStringArray(["--vehicle=" + ID])
@@ -73,6 +80,20 @@ func _run() -> void:
 	await ui.close_app(direct)
 	print("RCV Sendero: %d checks, %d failures" % [checks, failures])
 	quit(1 if failures else 0)
+
+
+func _check_pickup(activity: Node3D) -> void:
+	var ready: bool = activity != null and activity.startup_error.is_empty() and activity.visual.nodes.has("Body")
+	check(ready, "Home launches the selected pickup")
+	if not ready: return
+	var n: Dictionary = activity.visual.nodes
+	check(activity.dashboard.crawler and activity.dashboard.has_shell and activity._damage_view != null,
+		"pickup keeps the 1:10 crawler garage and enables damage")
+	activity.handle_action("body")
+	check(not n.Body.visible and n.Frame.visible and n.FR_WheelMesh.visible, "remove only the pickup shell")
+	activity.handle_action("body")
+	check(n.Body.visible and activity._effects.diagnostic_snapshot().grime_shell_mesh_count == 1,
+		"refit the pickup with grime and wet sheen")
 
 
 func _exercise(activity: Node3D) -> void:

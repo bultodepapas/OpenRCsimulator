@@ -69,6 +69,8 @@ The headings below preserve incoming links. Each opens its authoritative subject
 
 ### [Helicopter terrain follows the accepted scene context](decisions/ground-contact.md#helicopter-terrain-follows-the-accepted-scene-context)
 
+### [Helicopter skid support follows load through touchdown and release](decisions/ground-contact.md#helicopter-skid-support-follows-load-through-touchdown-and-release)
+
 ### [The RC circuit is terrain under aircraft, never decoration](decisions/ground-contact.md#the-rc-circuit-is-terrain-under-aircraft-never-decoration)
 
 ### [RC trucks share running gear and specialize the power source](decisions/ground-contact.md#rc-trucks-share-running-gear-and-specialize-the-power-source)

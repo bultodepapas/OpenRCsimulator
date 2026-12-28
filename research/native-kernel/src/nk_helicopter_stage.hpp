@@ -314,7 +314,7 @@ inline HeliStageResult heli_stage(const R *body, const R *continuous, int contin
 	result.derivative[2] = aero.derivative[1];
 	result.derivative[3] = aero.derivative[2];
 	result.derivative[4] = control.controller_derivative[0];
-	result.derivative[5] = tick.ground_start && contact.max_depth > 0.0 ? R(0.0) : control.controller_derivative[1];
+	result.derivative[5] = contact.loaded ? R(0.0) : control.controller_derivative[1];
 	if (continuous_size == 14) {
 		for (int i = 0; i < 8; ++i) result.derivative[6 + i] = contact.bristle_derivative[i];
 	}

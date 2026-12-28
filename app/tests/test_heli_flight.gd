@@ -157,7 +157,8 @@ func _initialize() -> void:
 			close_ground.aero.inflow.ground_factor < far_ground.aero.inflow.ground_factor)
 		check("level positive thrust gates ground effect on a wake toward the terrain",
 			close_ground.aero.ground_effect_wake_intersects_ground
-			and close_ground.aero.ground_effect_height_over_radius_used == 0.5)
+			and close_ground.aero.hub_height_over_radius == 0.5
+			and close_ground.aero.ground_effect_height_over_radius_used >= 0.5)
 	var inverted: PackedFloat64Array = state.duplicate()
 	var inverted_q: PackedFloat64Array = M.q_from_euler(0.0, 0.0, PI)
 	for index: int in range(4):

@@ -34,12 +34,36 @@ static func build(skin := "") -> Dictionary:
 		if not nodes.has(binding):
 			root.free()
 			return {"ok": false, "error": "Missing Sendero assembly " + binding}
+	var shell_path := VehiclePaint.body_scene("sendero-318", skin)
+	var body: MeshInstance3D
+	if not shell_path.is_empty():
+		var packed_body := load(shell_path) as PackedScene
+		var shell := packed_body.instantiate() if packed_body != null else null
+		if shell != null:
+			body = shell.get_node_or_null("Body") as MeshInstance3D
+		if body == null or body.mesh == null:
+			if shell != null: shell.free()
+			root.free()
+			return {"ok": false, "error": "Missing Sendero Body"}
+		root.add_child(shell)
+		nodes.Body = body
 	var paint := VehiclePaint.apply(root, "sendero-318", skin)
 	if not paint.ok:
 		root.free()
 		return {"ok": false, "error": paint.error}
+	var pods := _bumper_lamps(nodes.Bumper_F, nodes.Bumper_R)
+	if body != null:
+		# The clip-on lights share this rig's switching circuit with its permanent pods.
+		var lenses := {"Cumbre_Light_Head": pods.head, "Cumbre_Light_Tail": pods.tail,
+			"Cumbre_Light_Backup": pods.backup}
+		for i in body.mesh.get_surface_count():
+			var insert := body.mesh.surface_get_material(i) as StandardMaterial3D
+			if insert != null and lenses.has(insert.resource_name):
+				var lens: StandardMaterial3D = lenses[insert.resource_name]
+				lens.albedo_color = insert.albedo_color
+				body.set_surface_override_material(i, lens)
 	return {"ok": true, "root": root, "nodes": nodes, "rest": rest,
-		"bumper_lamps": _bumper_lamps(nodes.Bumper_F, nodes.Bumper_R),
+		"bumper_lamps": pods,
 		"skin": paint.get("skin", ""), "travel_outside_art": false}
 
 

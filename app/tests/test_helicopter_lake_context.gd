@@ -78,7 +78,7 @@ func _run() -> void:
 	check("A15 bank has no premature dry skid force", dry.ok and wet.ok and dry.contact_count > 0 and wet.contact_count == 0, str([dry,wet]))
 	check("A15 bank witness remains admitted", not s._water_contact_possible(witness,witness))
 	s.sim.state=witness.duplicate(); s.sim.previous=witness.duplicate()
-	s.sim.continuous=PackedFloat64Array([0.0,0.0,0.0,0.0,0.0,0.0]); s.sim.aux=PackedFloat64Array([0.0])
+	s.sim.continuous.fill(0.0); s.sim.aux=PackedFloat64Array([0.0])
 	s._phase_omega=PackedFloat64Array([0.0,0.0]); s.shaft_phase=PackedFloat64Array([0.0,0.0])
 	s.sim._remember_valid_state(); s.sim.step()
 	check("A15 constructed real tick avoids dry-bank false crash", s.sim.tick==1 and s.sim.fault_reason.is_empty() and s.crash.is_empty(), s.pause_reason)
@@ -102,7 +102,7 @@ func _run() -> void:
 		var pos: PackedFloat64Array=first_impact.point_world_ned
 		var ground: PackedFloat64Array=s.environment.ground(pos[0],pos[1])
 		var norm: float=sqrt(1.0+ground[1]*ground[1]+ground[2]*ground[2])
-		var depth: float=pos[2]+ground[0]
+		var depth: float=(pos[2]+ground[0])/norm
 		var expected_depth: float=0.04 if str(first_impact.component).begins_with("skid_") else 0.0
 		contact_ok=absf(depth-expected_depth)<1e-6 and absf(first_impact.normal_world_ned[0]+ground[1]/norm)<1e-10 and absf(first_impact.normal_world_ned[1]+ground[2]/norm)<1e-10
 	check("first terminal bank contact reports composed surface and normal", contact_ok, str(first_impact))
@@ -110,6 +110,14 @@ func _run() -> void:
 	var offset: PackedFloat64Array=s._hub_offset(joined)
 	var h: float=s.environment.ground(joined[0]+offset[0],joined[1]+offset[1])[0]
 	check("ground effect reads the same composed hub height", s._ground_under_hub(joined)==h and s._height_over_radius(joined)==(-joined[2]-offset[2]-h)/s.aircraft.context.main_model.rotor_radius_m)
+	var over_water := joined.duplicate()
+	over_water[1] = 125.0
+	over_water[2] = float(lake.water_level_down_m) - 0.25
+	var level := over_water.duplicate()
+	over_water[14] = 0.8
+	check("a tilting main disc cannot clear the lake using only its final plane",
+		not s._water_contact_possible(level, level, 0.0, s.sim.dt(), s.sim.continuous)
+		and s._water_contact_possible(over_water, level, 0.0, s.sim.dt(), s.sim.continuous))
 	var scene:=Main.new(); scene.session=s
 	check("camera uses same bank height", scene._ground_height(173.0,-110.0)==s.environment.ground(110.0,173.0)[0])
 	check("camera clears the bounded wave above the lake bed", scene._ground_height(125.0,-110.0) \
@@ -251,7 +259,7 @@ func _run() -> void:
 	ambiguous.sim.state=blocked.duplicate(); ambiguous.sim.previous=blocked.duplicate()
 	ambiguous.sim.continuous[0]=168.0; ambiguous.sim.continuous[1]=0.0; ambiguous.sim.continuous[2]=0.0
 	var body_rate:=PackedFloat64Array(); body_rate.resize(13); body_rate[2]=0.15/ambiguous.sim.dt()
-	var rotor_rate:=PackedFloat64Array(); rotor_rate.resize(6)
+	var rotor_rate:=PackedFloat64Array(); rotor_rate.resize(ambiguous.sim.continuous.size())
 	ambiguous.sim.model.stage=func(_body: PackedFloat64Array,_continuous: PackedFloat64Array,_t: float) -> Dictionary:
 		return {loads=PackedFloat64Array([0,0,0,0,0,0]),body_derivative=body_rate.duplicate(),
 			derivative=rotor_rate.duplicate(),rotor_momentum=PackedFloat64Array([0,0,0])}

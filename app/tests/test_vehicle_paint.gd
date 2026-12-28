@@ -9,6 +9,7 @@ const Articulated := preload("res://aircraft/hx700_articulated_model.gd")
 const AirplaneBuilder := preload("res://render/airplane.gd")
 const P51Finish := preload("res://aircraft/p51d_finish.gd")
 const Mt8Model := preload("res://vehicles/ground/mt8_model.gd")
+const SenderoModel := preload("res://vehicles/ground/sendero_318_model.gd")
 const MonsterCar2Model := preload("res://vehicles/ground/monster_car_2_model.gd")
 const MonsterCar2Lights := preload("res://vehicles/ground/monster_car_2_lights.gd")
 const SceneDetail := preload("res://render/scene_detail.gd")
@@ -1110,7 +1111,8 @@ func _check_clip_on_body(id: String, skin: String, builder: Script) -> void:
 	var path := VehiclePaint.body_scene(id, skin)
 	check(skin + " loads its own mesh only when selected", path.ends_with(".glb")
 		and path in VehiclePaint.resource_paths(id, skin) and path not in VehiclePaint.resource_paths(id, "")
-		and fitted != stock.nodes.Body.mesh and truck.nodes.FL_WheelMesh.mesh == stock.nodes.FL_WheelMesh.mesh)
+		and (not stock.nodes.has("Body") or fitted != stock.nodes.Body.mesh)
+		and truck.nodes.FL_WheelMesh.mesh == stock.nodes.FL_WheelMesh.mesh)
 	check(skin + " requires a rebuild both ways", not VehiclePaint.can_repaint(stock.root, id, skin)
 		and not VehiclePaint.can_repaint(truck.root, id, "")
 		and not VehiclePaint.apply(stock.root, id, skin).ok and not VehiclePaint.apply(truck.root, id, "").ok)
@@ -1132,7 +1134,19 @@ func _check_clip_on_body(id: String, skin: String, builder: Script) -> void:
 	var report := effects.diagnostic_snapshot()
 	check(skin + " covers all fitted pieces", body in shell and report.grime_shell_mesh_count == shell.size()
 		and report.headlights_enabled)
-	if id == "monster-car-2":
+	if id == "sendero-318":
+		var pods: Dictionary = truck.bumper_lamps
+		var lenses := {"Cumbre_Light_Head": pods.head, "Cumbre_Light_Tail": pods.tail, "Cumbre_Light_Backup": pods.backup}
+		for i in fitted.get_surface_count():
+			var slot: String = fitted.surface_get_material(i).resource_name
+			if lenses.has(slot) and body.get_active_material(i) == lenses[slot]:
+				lenses.erase(slot)
+		effects.headlights_enabled = false
+		effects.refresh_lights({"reverse": true, "brake": 1.0})
+		check("Cumbre follows the bumper circuit without lighting the other chassis", lenses.is_empty()
+			and pods.head.emission_energy_multiplier == 0.0 and pods.tail.emission_energy_multiplier > 0.0
+			and pods.backup.emission_energy_multiplier > 0.0 and stock.bumper_lamps.backup.emission_energy_multiplier == 0.0)
+	elif id == "monster-car-2":
 		var strip := _node_material(truck.root, "Neon_Lateral", "MantaStrip")
 		var lacquer := _node_material(truck.root, "Carroceria_Casco", "MantaLacquer")
 		var glass := _node_material(truck.root, "Carroceria_Casco", "Vidrio_Polarizado")
@@ -1165,6 +1179,7 @@ func _check_clip_on_body(id: String, skin: String, builder: Script) -> void:
 func _check_cars() -> void:
 	_check_clip_on_body("mt8-bisonte", "sierra_74", Mt8Model)
 	_check_clip_on_body("monster-car-2", "manta_09", MonsterCar2Model)
+	_check_clip_on_body("sendero-318", "cumbre_318", SenderoModel)
 	var prior_mode := SkinQuality.mode
 	for skin: Dictionary in VehiclePaint.choices("mt8-bisonte"):
 		var built: Dictionary = Mt8Model.build(str(skin.id))

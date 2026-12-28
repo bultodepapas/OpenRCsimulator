@@ -217,6 +217,11 @@ inline HeliMainStageResult heli_main_stage(const HeliMainRotorModel &m, const st
 		}
 	}
 	const R crossflow = sqrt_(air[0] * air[0] + air[1] * air[1]);
+	if (inflow_height >= 0.0 && crossflow > 0.0 && rotor.thrust != 0.0) {
+		// NDARC effective height with the same level-flight skew proxy as main_rotor_stage.gd.
+		const R u = m.rho_kg_m3 * kPi * m.rotor_radius_m * m.rotor_radius_m * crossflow * crossflow / absf(rotor.thrust);
+		inflow_height = maxf(0.5, inflow_height) * (sqrt_(1.0 + u * u) + u);
+	}
 	HeliDynamicInflow flow = heli_dynamic_inflow(state[2], rotor.thrust, m.rho_kg_m3, m.rotor_radius_m,
 		-air[2], crossflow, flow_floor, inflow_height, loss, instability);
 	if (!flow.ok && rotor.estimated_regime) {

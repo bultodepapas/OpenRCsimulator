@@ -16,6 +16,7 @@ struct HeliSkidModel {
 
 struct HeliSkidResult {
 	bool ok = false;
+	bool loaded = false;
 	std::array<R, 6> loads{};
 	R max_depth = 0.0;
 	std::array<R, 8> bristle_derivative{};
@@ -67,21 +68,26 @@ inline HeliSkidResult heli_skids(const R *state, const HeliSkidModel &cfg, const
 			point_velocity[axis] += state[3 + axis];
 		}
 		const R v_up = normal[0] * point_velocity[0] + normal[1] * point_velocity[1] + normal[2] * point_velocity[2];
-		const R force_n = maxf(0.0, cfg.spring_n_m * depth - cfg.damping_n_s_m * v_up);
+		// Match skid_contact.gd: estimated progressive engagement on compression,
+		// full damping on release with a non-tensile contact.
+		const R spring = cfg.spring_n_m * depth;
+		const R demand = -cfg.damping_n_s_m * v_up;
+		const R force_n = demand > spring ? spring * (3.0 - spring / demand) : maxf(0.0, spring + demand);
+		out.loaded = out.loaded || force_n > 0.0;
 		const R world_north = state[0] + offset[0];
 		const R world_east = state[1] + offset[1];
 		bool flat_rotorpad = false;
-		std::size_t surface_index = 0;
-		if (bristles != nullptr && !surfaces.values.empty()) {
-			surface_index = wheel_surface_at(surfaces.values, world_north, world_east);
-			flat_rotorpad = surface_index + 5 < surfaces.values.size()
+		R mu = cfg.friction;
+		if (!surfaces.values.empty()) {
+			const std::size_t surface_index = wheel_surface_at(surfaces.values, world_north, world_east);
+			mu *= surfaces.values[surface_index + 4];
+			flat_rotorpad = bristles != nullptr
 				&& surfaces.values[surface_index + 5] == kRollingRotorpad
+				&& (!lake.present || absf(terrain[0]) <= 1.0e-12)
 				&& absf(terrain[1]) <= 1.0e-12 && absf(terrain[2]) <= 1.0e-12;
 		}
 		Vec3 tangent_force_body = {0.0, 0.0, 0.0};
 		if (flat_rotorpad && force_n > 1.0e-8) {
-			const R friction_factor = surfaces.values[surface_index + 4];
-			const R mu = cfg.friction * friction_factor;
 			const R stiffness = cfg.spring_n_m;
 			const R damping = cfg.damping_n_s_m;
 			const Vec3 world_velocity = q_rotate3(q, point_velocity.data());
@@ -114,7 +120,7 @@ inline HeliSkidResult heli_skids(const R *state, const HeliSkidModel &cfg, const
 			const Vec3 tangent = {point_velocity[0] - v_up * normal[0], point_velocity[1] - v_up * normal[1],
 				point_velocity[2] - v_up * normal[2]};
 			const R slip = sqrt_(tangent[0] * tangent[0] + tangent[1] * tangent[1] + tangent[2] * tangent[2]);
-			const R drag = cfg.friction * force_n / maxf(cfg.slip_m_s, slip);
+			const R drag = mu * force_n / maxf(cfg.slip_m_s, slip);
 			tangent_force_body = {tangent[0] * -drag, tangent[1] * -drag, tangent[2] * -drag};
 		}
 		const Vec3 force = {force_n * normal[0] + tangent_force_body[0], force_n * normal[1] + tangent_force_body[1],

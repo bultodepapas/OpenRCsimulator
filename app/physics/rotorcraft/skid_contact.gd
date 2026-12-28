@@ -13,6 +13,17 @@ const MAX_BRISTLE_RELAXATION_RATE_PROXY_S := 100.0
 const ROTORPAD_ROLLING_FACTOR := 0.5
 const CONTACT_FORCE_EPSILON_N := 1.0e-8
 
+## HELI-20. Progressively engage compression damping as the skid flexes.
+## With spring S = k*x and closing demand D = -c*v_up, the estimated
+## fraction r*(2-r), r = S/D, reaches full damping smoothly at S = D.
+## This bounds the initial reaction by 3*S even on a hard arrival.
+## During rebound the damper can unload the spring but never pull the ground.
+static func normal_force(spring: float, demand: float) -> float:
+ if spring <= 0.0: return 0.0
+ if demand > spring: return spring * (3.0 - spring / demand)
+ return maxf(0.0, spring + demand)
+
+
 static func evaluate(state: PackedFloat64Array, cfg: Dictionary, surfaces: PackedFloat64Array,
   diagnostics: bool = false, bristles: PackedFloat64Array = PackedFloat64Array(), lake: Dictionary = {}) -> Dictionary:
  var loads: PackedFloat64Array = PackedFloat64Array([0,0,0,0,0,0])
@@ -32,10 +43,11 @@ static func evaluate(state: PackedFloat64Array, cfg: Dictionary, surfaces: Packe
   normal_forces.resize(4)
   compressions.resize(4)
  var contact_count: int = 0
+ var loaded := false
  var max_depth: float = 0.0
  if state.size() < 13: return {ok=false}
  if -state[2] > cfg.reach_m+Terrain.max_height_validated(surfaces):
-  var no_contact: Dictionary = {ok=true,loads=loads,max_depth_m=0.0}
+  var no_contact: Dictionary = {ok=true,loads=loads,max_depth_m=0.0,loaded=false}
   if diagnostics:
    no_contact.merge({normal_forces_n=normal_forces,compressions_m=compressions,contact_count=0}, true)
   if has_bristles:
@@ -67,16 +79,16 @@ static func evaluate(state: PackedFloat64Array, cfg: Dictionary, surfaces: Packe
   var point_velocity: PackedFloat64Array = M.cross(state.slice(10,13),arm)
   for axis: int in 3: point_velocity[axis]+=state[3+axis]
   var v_up: float = M.dot(normal,point_velocity)
-  var force_n: float = maxf(0.0,cfg.spring_n_m*depth-cfg.damping_n_s_m*v_up)
+  var force_n: float = normal_force(cfg.spring_n_m*depth, -cfg.damping_n_s_m*v_up)
+  loaded = loaded or force_n > 0.0
   if diagnostics: normal_forces[point_index] = force_n
   var world_north: float = state[0] + offset[0]
   var world_east: float = state[1] + offset[1]
-  var flat_rotorpad: bool = has_bristles and _is_flat_rotorpad(surfaces, world_north, world_east, terrain, lake)
+  var surface_index := GroundContact.surface_at(surfaces, world_north, world_east) if not surfaces.is_empty() else -1
+  var mu: float = cfg.friction * (surfaces[surface_index + 4] if surface_index >= 0 else 1.0)
+  var flat_rotorpad: bool = has_bristles and _is_flat_rotorpad(surfaces, surface_index, terrain, lake)
   var tangent_force_body := PackedFloat64Array([0.0, 0.0, 0.0])
   if flat_rotorpad and force_n > CONTACT_FORCE_EPSILON_N:
-   var surface_index: int = GroundContact.surface_at(surfaces, world_north, world_east)
-   var friction_factor: float = surfaces[surface_index + 4]
-   var mu: float = float(cfg.friction) * friction_factor
    var stiffness: float = float(cfg.spring_n_m)
    var damping: float = float(cfg.damping_n_s_m)
    var world_velocity: PackedFloat64Array = M.q_rotate(q, point_velocity)
@@ -110,7 +122,7 @@ static func evaluate(state: PackedFloat64Array, cfg: Dictionary, surfaces: Packe
     _decay_bristle_pair(bristles, bristle_derivative, point_index * 2)
    var tangent: PackedFloat64Array = M.v3(point_velocity[0]-v_up*normal[0],point_velocity[1]-v_up*normal[1],point_velocity[2]-v_up*normal[2])
    var slip: float = M.norm(tangent)
-   var drag: float = cfg.friction*force_n/maxf(cfg.slip_m_s,slip)
+   var drag: float = mu*force_n/maxf(cfg.slip_m_s,slip)
    tangent_force_body = M.scale(tangent, -drag)
   var force: PackedFloat64Array = M.v3(force_n*normal[0]+tangent_force_body[0],force_n*normal[1]+tangent_force_body[1],force_n*normal[2]+tangent_force_body[2])
   var moment: PackedFloat64Array = M.cross(arm,force)
@@ -123,7 +135,7 @@ static func evaluate(state: PackedFloat64Array, cfg: Dictionary, surfaces: Packe
  if has_bristles:
   for value: float in bristle_derivative:
    if not is_finite(value): return {ok=false}
- var result: Dictionary = {ok=true,loads=loads,max_depth_m=max_depth}
+ var result: Dictionary = {ok=true,loads=loads,max_depth_m=max_depth,loaded=loaded}
  if diagnostics:
   result.merge({normal_forces_n=normal_forces,compressions_m=compressions,contact_count=contact_count}, true)
  if has_bristles:
@@ -132,11 +144,8 @@ static func evaluate(state: PackedFloat64Array, cfg: Dictionary, surfaces: Packe
  return result
 
 
-static func _is_flat_rotorpad(surfaces: PackedFloat64Array, north: float, east: float,
+static func _is_flat_rotorpad(surfaces: PackedFloat64Array, surface_index: int,
 		terrain: PackedFloat64Array, lake: Dictionary = {}) -> bool:
- if surfaces.is_empty() or terrain.size() != 3:
-  return false
- var surface_index: int = GroundContact.surface_at(surfaces, north, east)
  return surface_index >= 0 and surface_index + 5 < surfaces.size() \
   and surfaces[surface_index + 5] == ROTORPAD_ROLLING_FACTOR \
   and (lake.is_empty() or absf(terrain[0]) <= 1.0e-12) \

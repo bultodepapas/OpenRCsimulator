@@ -60,6 +60,7 @@ func _run() -> void:
 	var unresolved := Disc.first(tangent, tangent, hub, tail_axis, 0.13, flat, {}, 1.0, 1)
 	_check("budget exhaustion refuses a boundary, never fabricates impact", not unresolved.ok)
 	var rough := PackedFloat64Array([-INF, INF, -INF, INF, 0.8, 7.5])
+	_test_flapping(flat, rough)
 	var crest := _state(200.0, 200.274, -0.003, M.q_identity())
 	var center_depth := crest[2] + Terrain.sample_validated(crest[0], crest[1], rough)[0]
 	var crest_point := Terrain.sample_validated(200.0 - 0.58125, 200.274 + 0.34875, rough)[0] + crest[2]
@@ -116,6 +117,34 @@ func _run() -> void:
 	quit(1 if failures else 0)
 
 
+func _test_flapping(flat: PackedFloat64Array, rough: PackedFloat64Array) -> void:
+	# Artificial geometry to isolate plane motion. Both endpoints have 5 mm
+	# clearance, but the tip descends below the ground at mid-step.
+	var a := _state(0, 0, -M.sin_(0.5) - 0.005, M.q_identity())
+	var b := _state(0, 0, -0.005, M.q_identity())
+	var hub := M.v3(0, 0, 0)
+	var start := M.v3(-M.sin_(0.5), 0, -M.cos_(0.5))
+	var end := M.v3(0, 0, -1)
+	var frozen := Disc.first(a, b, hub, end, 1.0, flat)
+	var early := Disc.first(a, b, hub, end, 1.0, flat, {}, 0.05, Disc.MAX_NODES, start)
+	var moving := Disc.first(a, b, hub, end, 1.0, flat, {}, 1.0, Disc.MAX_NODES, start)
+	_check("shortened interval preserves the full-tick flap rate", frozen.ok and is_inf(frozen.fraction)
+		and early.ok and is_inf(early.fraction))
+	_check("tip strikes mid-step as the disc levels", moving.ok and moving.fraction > 0.0
+		and moving.fraction < 0.5 and _witness(moving, flat))
+	if moving.ok and is_finite(moving.fraction):
+		var angle: float = 0.5 * (1.0 - moving.fraction)
+		var axis := M.v3(-M.sin_(angle), 0, -M.cos_(angle))
+		_check("witness and strike axis share the interpolated plane", _in_disc(moving, hub, axis, 1.0)
+			and M.norm(M.sub(moving.axis_body, axis)) < 1.0e-10)
+	var over_rough := _state(100, 0, -0.1, M.q_identity())
+	var tilted := Disc.first(over_rough, over_rough, hub, start, 1.0, rough, {}, 1.0, Disc.MAX_NODES, end)
+	_check("flap alone can reach rough terrain", tilted.ok and tilted.fraction > 0.0 and tilted.fraction < 1.0
+		and _witness(tilted, rough) and _in_disc(tilted, hub, tilted.axis_body, 1.0))
+	_check("ambiguous axis reversal refused", not Disc.first(a, b, hub, end, 1.0, flat, {},
+		1.0, Disc.MAX_NODES, M.scale(end, -1.0)).ok)
+
+
 func _state(n: float, e: float, d: float, q: PackedFloat64Array) -> PackedFloat64Array:
 	return RB.make_state(M.v3(n, e, d), M.v3(0.0, 0.0, 0.0), q, M.v3(0.0, 0.0, 0.0))
 
@@ -134,7 +163,7 @@ func _in_disc(result: Dictionary, hub: PackedFloat64Array, axis: PackedFloat64Ar
 
 func _test_a15_reconstructed_tick(rough: PackedFloat64Array) -> void:
 	# Production 240 Hz X-Cell tick reconstructed from A15's inverted reset;
-	# the accepted end flap defines this collision proxy throughout the pose sweep.
+	# compare the static end plane with a sweep from the initial level disc.
 	var initial := PackedFloat64Array([200.0, 200.274, -0.245, 0.0, 0.0, -1.68,
 		0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0])
 	var endpoint := PackedFloat64Array([200.00000000290902, 200.27400734997218, -0.23787687888699313,
@@ -152,6 +181,10 @@ func _test_a15_reconstructed_tick(rough: PackedFloat64Array) -> void:
 	_check("A15 inverted sweep has a bounded, observed strike", swept_hit.ok \
 		and is_finite(swept_hit.fraction) and swept_hit.uncertainty <= Disc.FRACTION_TOLERANCE \
 		and _witness(swept_hit, rough) and _in_disc(swept_hit, hub, axis, 0.775))
+	var moving := Disc.first(initial, endpoint, hub, axis, 0.775, rough, {}, 1.0, Disc.MAX_NODES, M.v3(0, 0, -1))
+	_check("A15 sweep with moving flap bounds the actual witness", moving.ok and is_finite(moving.fraction)
+		and moving.uncertainty <= Disc.FRACTION_TOLERANCE and _witness(moving, rough)
+		and _in_disc(moving, hub, moving.axis_body, 0.775))
 
 
 func _test_stock_pad() -> void:

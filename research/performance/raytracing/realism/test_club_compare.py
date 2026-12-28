@@ -1,5 +1,9 @@
 """Synthetic recorder controls. No rendering or visual claims."""
+import json
+from pathlib import Path
+import tempfile
 import unittest
+from unittest.mock import patch
 
 import club_compare as club
 
@@ -34,6 +38,23 @@ def fixture(approach=False):
 
 
 class ClubComparison(unittest.TestCase):
+    def test_blind_review_holds_back_repeated_controls(self):
+        def encode(arm, samples, output):
+            output.write_text(arm)
+
+        with tempfile.TemporaryDirectory() as temp, patch.object(club, "clip", side_effect=encode) as clip:
+            root = Path(temp) / "blind"
+            club.blind_clips(root, list(club.ARMS), fixture())
+            self.assertEqual(clip.call_count, 4)
+            key = json.loads((root / "key.json").read_text())
+            review = {p.name: p.read_text() for p in (root / "review").iterdir()}
+            controls = {p.name: p.read_text() for p in (root / "controls").iterdir()}
+            self.assertEqual(set(review), {"1A.mkv", "1B.mkv", "2A.mkv", "2B.mkv"})
+            self.assertEqual(set(review.values()), set(club.ARMS))
+            self.assertEqual(set(controls), {"3A.mkv", "3B.mkv"})
+            self.assertEqual(set(controls.values()), {"official_off", "patched_off"})
+            self.assertEqual(key, {**review, **controls})
+
     def test_matched(self):
         club.validate(fixture())
         club.validate(fixture(approach=True))

@@ -284,7 +284,7 @@ func prepare_activity() -> void:
 	preload("res://render/vehicle_shadow_cue.gd").attach(self, visual.root, _lighting,
 		func(x: float, z: float) -> float: return _drawn_surface(-z, x).height_m)
 	if _vehicle_entry.nitro: visual["gear_ratio"] = float(_model.powertrain.gear_ratio)
-	visual["has_shell"] = _vehicle_entry.get("has_shell", true)
+	visual["has_shell"] = visual.nodes.has("Body")
 	if visual.has_shell:
 		_damage_view = DamageView.new()
 		if not _damage_view.prepare(visual):
@@ -357,6 +357,7 @@ func prepare_activity() -> void:
 	dashboard = Dashboard.new()
 	dashboard.vehicle_name = _vehicle_entry.name
 	dashboard.nitro = _vehicle_entry.nitro
+	dashboard.crawler = _vehicle_entry.get("crawler", false)
 	dashboard.has_shell = visual.has_shell
 	dashboard.has_lights = _effects != null
 	dashboard.airfield = not use_practice_fixture

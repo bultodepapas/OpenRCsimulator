@@ -129,11 +129,44 @@ func _run() -> void:
 		and malformed.impact.is_empty(), str(malformed))
 
 	_test_rotor_and_rollover(context, skids, surfaces, rest, phase)
+	_test_flap_strike(context, skids, rest, phase)
+	var terrain := Terrain.sample(100.0, 0.0, surfaces)
+	var length := sqrt(1.0 + terrain[1] * terrain[1] + terrain[2] * terrain[2])
+	var point := M.v3(100.0, 0.0, 0.04 * length - terrain[0])
+	var contact := Detector._terrain_sample(point, M.v3(0, 0, 0), surfaces,
+		Terrain.max_height_validated(surfaces), Detector.SKID_TERMINAL_TRAVEL_M)
+	_check("terminal skid travel follows spring compression on sloped terrain",
+		length > 1.0 and absf(contact.depth_m - 0.04) < 1.0e-12)
 	_test_rotor_scenery(context, skids, surfaces, rest)
 	_test_a15_disc_integration(context, skids)
 	_test_sampled_competitor_uncertainty(context, skids)
 	print("HELI impact detector: %d checks, %d failed" % [_checks, _failures])
 	quit(1 if _failures else 0)
+
+
+func _test_flap_strike(context: Dictionary, skids: Dictionary, rest: PackedFloat64Array,
+		phase: PackedFloat64Array) -> void:
+	# A motionless fuselage and a disc tipping into the pad. At the
+	# lowest point spin is tangent, so only the changing plane closes the gap.
+	var pose := rest.duplicate()
+	pose[2] = -0.12
+	_set_attitude(pose, M.q_identity())
+	var h: float = -pose[2] - context.main_model.hub_z_m
+	var radius: float = context.main_model.rotor_radius_m
+	var angle := asin(h / radius)
+	var dt := 1.0 / 240.0
+	var continuous := PackedFloat64Array([167, angle + 0.005, 0, 0, 0, 0])
+	var initial := PackedFloat64Array([angle - 0.005, 0.0])
+	var hit := Detector.evaluate(pose, pose, continuous, context, skids, PackedFloat64Array(),
+		phase, {}, {}, {}, initial, dt)
+	_check("flapping alone causes a timed main rotor impact", hit.ok and hit.impact.get("component") == "main_rotor"
+		and absf(hit.impact.time_fraction - 0.5) <= 1.0 / 65536.0)
+	if hit.ok and not hit.impact.is_empty():
+		var expected := radius * M.cos_(angle) * 0.01 / dt
+		_check("flap rate contributes to reported normal speed and energy",
+			absf(hit.impact.normal_speed_mps - expected) < 1.0e-5 and hit.impact.normal_energy_j > 0.0)
+	_check("a moving disc needs a valid tick interval", not Detector.evaluate(pose, pose, continuous,
+		context, skids, PackedFloat64Array(), phase, {}, {}, {}, initial, 0.0).ok)
 
 
 func _test_a15_disc_integration(context: Dictionary, skids: Dictionary) -> void:

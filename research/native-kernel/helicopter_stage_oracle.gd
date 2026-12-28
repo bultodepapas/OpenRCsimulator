@@ -53,6 +53,7 @@ func _checks() -> void:
 			if weather_id != "hot-high":
 				_check_trajectory(loaded_field.field, start, weather_id, ticks)
 	_check_trajectory(loaded_field.field, "airborne", "crosswind", ticks, true)
+	_check_trajectory(loaded_field.field, "airborne", "calm", ticks, false, {}, true)
 	var lake: Dictionary = LakeLoader.load_from().lake
 	for start: String in ["airborne", "ground"]:
 		_check_checkpoint_replay(loaded_field.field, start, ticks)
@@ -61,7 +62,7 @@ func _checks() -> void:
 	_check_lake_stages(loaded_field.field, lake)
 	if _report.helicopter_stage.cases.size() != 14:
 		_failures.append("helicopter stage start/weather matrix incomplete")
-	if _report.helicopter_stage.trajectories.size() != 15:
+	if _report.helicopter_stage.trajectories.size() != 16:
 		_failures.append("helicopter supported start/weather and stop trajectories incomplete")
 	if _report.helicopter_stage.replays.size() != 4:
 		_failures.append("helicopter checkpoint replay matrix incomplete")
@@ -132,8 +133,10 @@ static func _tape(session: Node) -> PackedByteArray:
 		session.flight_mode, session.trainer_enabled, session.zero_drive_hold, session.commands])
 
 
-func _check_trajectory(field: Dictionary, start: String, weather_id: String, ticks: int, stop := false, lake: Dictionary = {}) -> void:
+func _check_trajectory(field: Dictionary, start: String, weather_id: String, ticks: int, stop := false,
+		lake: Dictionary = {}, landing := false) -> void:
 	var label := "%s/%s%s" % [start, weather_id, "/rotor-stop" if stop else ""]
+	if landing: label += "/landing"
 	if not lake.is_empty(): label += "/lake"
 	var reference := _make_session(field, start, weather_id, lake)
 	var native := _make_session(field, start, weather_id, lake)
@@ -141,6 +144,14 @@ func _check_trajectory(field: Dictionary, start: String, weather_id: String, tic
 		if reference != null: reference.free()
 		if native != null: native.free()
 		return
+	if landing:
+		# An airborne reset followed by an oblique arrival on the pad, with
+		# enough forward slip to load the initially relaxed friction pairs.
+		for session: Node in [reference, native]:
+			var z: float = session.aircraft.skids.points_body_frd_m[2]
+			session.sim.state = PackedFloat64Array([6, 0, -z - 0.002, 0.5, 0, 1.5, 1, 0, 0, 0, 0, 0, 0])
+			session.commands.throttle = 0.3
+			session.sim.inputs[3] = 0.3
 	if stop:
 		# Same bounded low-RPM, zero-drive fixture as HELI-17b, on actual
 		# accepted session body and shared Simulation event policy.
@@ -164,6 +175,7 @@ func _check_trajectory(field: Dictionary, start: String, weather_id: String, tic
 	var changed_mode := false
 	var changed_trainer := false
 	var held_drive := false
+	var skid_strain := false
 	var first_divergence := -1
 	if not _compare("helicopter_trajectory_tick", _tape(reference), _tape(native), [label, 0]): first_divergence = 0
 	for i: int in ticks:
@@ -200,6 +212,9 @@ func _check_trajectory(field: Dictionary, start: String, weather_id: String, tic
 			break
 		previous = stats
 		ran += 1
+		if landing and not skid_strain:
+			for strain: float in reference.sim.continuous.slice(6):
+				skid_strain = skid_strain or absf(strain) > 1.0e-9
 		for event: Dictionary in reference.sim.last_events:
 			if event.get("type") == "rotor_stop":
 				stopped = true
@@ -214,6 +229,7 @@ func _check_trajectory(field: Dictionary, start: String, weather_id: String, tic
 		native_context_calls = int(previous.get("context_calls", 0))})
 	if first_divergence >= 0: _failures.append("helicopter trajectory %s diverged at tick %d" % [label, first_divergence])
 	if stop and not stopped: _failures.append("helicopter stop trajectory did not locate rotor stop: " + label)
+	if landing and not skid_strain: _failures.append("airborne landing did not load the skid friction pairs")
 	if not stop and ticks >= 4 and (not changed_mode or not changed_trainer or not held_drive):
 		_failures.append("helicopter trajectory missed a requested control boundary: " + label)
 	reference.free()

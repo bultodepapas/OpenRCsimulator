@@ -28,7 +28,7 @@ To take off from the pad:
 2. Center cyclic and yaw. Press **B** to arm, then **H** to release hold.
 3. Wait for **GOVERNED**, then raise collective with **W**. The startup ramp takes 12 s.
 
-When landing, reduce collective as the ground cushion builds.
+Reduce collective as you slow down near the ground. At the same height the ground cushion strengthens as drift decreases. A firm arrival can flex the skids and lift them off the surface again.
 
 ### Controls
 
@@ -99,9 +99,9 @@ On Linux use `"$(app/get-godot.sh)" --path app -- --aircraft=xcell-60-research`.
 
 Gentle landings and ordinary skid support create no wreckage. A terminal impact cuts the motor and replaces the model with loose parts. **P** pauses the aftermath, **Esc** opens the menu and **R** restores the selected start.
 
-- **Detection.** The report names the struck component, contact point, normal and speed. Body probes sweep against terrain and obstacle proxies. Fast rotors sweep a full disc along the flown path; stopped or slow rotors use a finite blade at its end-of-tick position. Onset is bracketed within 2⁻¹⁶ of a tick. A search that cannot prove clearance or contact order refuses the tick.
-- **Thresholds.** Skids fail at 40 mm of travel. The disc check applies above 20 rad/s on each rotor, which the tail reaches at only about 4.29 rad/s of main-shaft speed. These are estimates, not fracture limits.
-- **Water.** The session checks hull, skids and rotor discs against the moving lake surface. Contact or an unresolved sweep refuses the tick. There is no water landing.
+- **Detection.** The report names the struck component, contact point, normal and speed. Body probes sweep against terrain and obstacle proxies. Over solid terrain the fast main disc follows the body and interpolates its tilt between the two flap states. Stopped or slow rotors use finite blades at the end-of-tick phase. Onset is bracketed within 2⁻¹⁶ of a tick. A search that cannot prove clearance or contact order refuses the tick.
+- **Thresholds.** Skids fail beyond 40 mm of travel normal to the surface. A boom, fin or rotor can hit first. The disc check applies from 20 rad/s on each rotor, which the tail reaches at only about 4.29 rad/s of main-shaft speed. These are estimates, not fracture limits.
+- **Water.** The session checks hull, skids and rotor discs against the moving lake surface. A conservative thickness covers changes in main disc tilt. Possible contact or an unresolved sweep refuses the tick. There is no water landing.
 - **Wreckage.** Parts release by contact and estimated severity. Blades keep tangential motion bounded by their share of shaft energy. Dust, chips and sounds continue while the flight solver is stopped. The grey plume is fracture dust. No battery fire is shown, because this aircraft declares no crash battery.
 
 Debris, severity and effects are presentation estimates. Against scenery, a fast rotor disc is approximated by 32 padded diameters. Some slow-rotor, body and scenery contacts are still sampled rather than swept. [HELI-33 evidence](research/helicopter/HELI-33/README.md)
@@ -121,17 +121,17 @@ The light kit changes no mass, aerodynamics or motor load. Use pilot zoom at lon
 
 [HelicopterFlightSession](../app/sim/helicopter_flight_session.gd) installs the model, and [Simulation](../app/sim/simulation.gd) runs one float64 1/240 s transaction. [Flight dynamics](../app/physics/rotorcraft/flight_dynamics.gd) couples the controller, aerodynamics, shaft, body and contact in every RK stage. Pilot commands stay fixed over a tick.
 
-The state has 13 body values and six rotor values: shaft speed, two flap harmonics, induced velocity, heading reference and yaw integral. Ground starts add eight skid friction strains. Telemetry, camera, sound and animation only read accepted state.
+The state has 13 body values and six rotor values: shaft speed, two flap harmonics, induced velocity, heading reference and yaw integral. Both starts carry eight additional skid friction strains so an airborne start can land and hold on the same pad. Telemetry, camera, sound and animation only read accepted state.
 
 | Part | Implemented law |
 | --- | --- |
 | [Main rotor](../app/physics/rotorcraft/main_rotor.gd) | Mean untwisted disc with first-harmonic flapping, a hard thrust-coefficient cap and constant section drag. It follows the [Gavrilets X-Cell model](https://users.encs.concordia.ca/~bwgordon/mit_heli_report.pdf#page=1), simplified. |
 | [Inflow](../app/physics/rotorcraft/inflow.gd) | Signed normal, transition and windmill-brake branches after [Johnson](https://ntrs.nasa.gov/citations/20060024029), with [wake lag](../app/physics/rotorcraft/dynamic_inflow.gd). The extra instability term is off. |
-| Ground effect | [Hayden multiplier](research/helicopter/HELI-04/README.md) on target inflow, from hub clearance over the solid terrain. Not qualified over water. |
+| Ground effect | [Hayden multiplier](research/helicopter/HELI-04/README.md) on target inflow. The [wake angle estimate](research/helicopter/HELI-20/landing-2026-12-27.md#ground-effect) weakens the correction with shaft-plane airspeed. Not qualified over water. |
 | [Tail rotor](../app/physics/rotorcraft/tail_rotor.gd) | Geared to the main shaft, with linearized pitch and normal-flow response, a thrust cap and blockage. [HELI-06](research/helicopter/HELI-06/README.md) |
 | [Airframe](../app/physics/rotorcraft/airframe.gd) | Drag areas plus fin and stabilizer forces with wake interference. [HELI-06b](research/helicopter/HELI-06b/README.md) |
 | [Drive](../app/physics/rotorcraft/drive.gd) | Torque feed-forward plus a proportional governor, with torque and power limits. The motor and rotor share [one geared speed](../app/physics/rotorcraft/geared_coupling.gd). There is no battery and no freewheel. |
-| [Skids](../app/physics/rotorcraft/skid_contact.gd) | Springs and dampers with bristle friction on the flat pad. Other surfaces use sliding contact. |
+| [Skids](../app/physics/rotorcraft/skid_contact.gd) | [Progressive compression damping](research/helicopter/HELI-20/landing-2026-12-27.md), unilateral release and surface friction. The flat pad stores tangential strain. Other surfaces use sliding contact. |
 
 The main-rotor law uses radians, positive shaft speed Ω, solidity σ, lift slope a and hub air velocity (u, v, w):
 
@@ -184,9 +184,9 @@ The checks assume a stationary aircraft, so they can refuse a start that a lucky
 
 **Aircraft data.** Regenerate both profiles and their shared schema with `python3 research/helicopter/xcell/derive.py` and `python3 research/helicopter/hx700/derive.py`. Do not edit the generated JSON. The loader rejects invalid units, evidence, inertias, gearing, controller capabilities and contact values.
 
-**Trace.** **T** records `openrc-helicopter-trace v2` with 46 columns of state, commands, loads, power, mode and rotor phase. Loads belong to the *start* of the interval: align them with `loads_t_s` and the state with `t_s`. Mixing the two shifts a response by 4.167 ms. Friction columns are zero for airborne starts. A failed recording cannot save a misleading partial trace, and a recovered prefix does not qualify a whole flight. [Recorder](../app/sim/rotorcraft_recorder.gd) · [Chunk recovery](research/memory-2026-11-08.md#interactive-telemetry-chunks--c7--heli-16-continuation)
+**Trace.** **T** records `openrc-helicopter-trace v2` with 46 columns of state, commands, loads, power, mode and rotor phase. Loads belong to the *start* of the interval: align them with `loads_t_s` and the state with `t_s`. Mixing the two shifts a response by 4.167 ms. Friction columns start at zero in the air and can change on landing. A failed recording cannot save a misleading partial trace, and a recovered prefix does not qualify a whole flight. [Recorder](../app/sim/rotorcraft_recorder.gd) · [Chunk recovery](research/memory-2026-11-08.md#interactive-telemetry-chunks--c7--heli-16-continuation)
 
-**Checkpoint.** The reference writes `openrc-helicopter-checkpoint v10`. The native evaluator writes v11 with its backend identity. Both checkpoints and the v2 trace metadata identify the main rotor, tail rotor and wake laws. Reset the same aircraft and start before restoring. Restore checks aircraft, weather, field, lake, obstacles, trim, commands, phase, laws and lifecycle, then pauses. A failed restore changes nothing. Files from v1–v9, or with an older heading law than `accepted-skid-stopped-or-manual-yaw-v3`, are refused. Crashed sessions cannot save one.
+**Checkpoint.** The reference writes `openrc-helicopter-checkpoint v10`. The native evaluator writes v11 with its backend identity. Both checkpoints and the v2 trace metadata identify the main rotor, tail rotor and wake laws. Reset the same aircraft and start before restoring. Restore checks aircraft, weather, field, lake, obstacles, trim, commands, phase, laws and lifecycle, then pauses. A failed restore changes nothing. Files from v1–v9 and earlier wake, contact or heading laws are refused. The current heading law is `loaded-skid-stopped-or-manual-yaw-v4`. Crashed sessions cannot save one.
 
 Helicopters have no command-tape replay yet. [HELI-17a](plans/helicopter.md#recording-and-replay) proposes it. Fixed-wing [`.orfl` logs](FLIGHT-LOGGING.md) are separate.
 

@@ -50,7 +50,7 @@ func _initialize() -> void:
 		and absf(rest.loads[1]) < 1.0e-8 and absf(rest.loads[5]) < 1.0e-8
 		and _max_abs(rest.bristle_derivative) == 0.0,
 		str(rest.get("loads", PackedFloat64Array())))
-	_check("legacy airborne calls preserve old result shape",
+	_check("component calls without strain have no strain derivative",
 		not Skids.evaluate(state, skids, surfaces).has("bristle_derivative"))
 
 	var light_preload := PackedFloat64Array()
@@ -128,6 +128,9 @@ func _initialize() -> void:
 
 	var high_slip: PackedFloat64Array = moving.duplicate()
 	high_slip[3] = 1.0
+	var slide := Skids.evaluate(high_slip, skids, surfaces)
+	_check("sliding contact uses the same surface friction cap",
+		absf(slide.loads[0] - friction_mu * slide.loads[2]) < 1.0e-9)
 	var initial_high := PackedFloat64Array()
 	initial_high.resize(8)
 	for index: int in 4:

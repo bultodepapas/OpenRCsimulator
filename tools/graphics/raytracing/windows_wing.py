@@ -1,4 +1,4 @@
-"""Exclusive Windows D.1–D.5 research run with a frozen editor and fixed fixtures."""
+"""Exclusive Windows RT comparisons with a frozen editor and fixed fixtures."""
 
 from __future__ import annotations
 
@@ -20,6 +20,7 @@ from tools.testqueue import common, integration
 
 PART = "rt-wing"
 VEHICLES = "rt-vehicles"
+CLUB = "rt-club"
 RESEARCH = ROOT / "research/performance/raytracing"
 REALISM = RESEARCH / "realism"
 STAGE = RESEARCH / ".wing-editor"
@@ -30,30 +31,34 @@ FLIGHT = ["--capture", "--aircraft=jensen-das-ugly-stik-60", "--engine_shadows",
           "--time-of-day=12:00", "--rt=full", "--rt_quality=high"]
 
 
-def identity(engine: Path, log: str) -> dict:
-    names = (REALISM / "series").read_text(encoding="ascii").splitlines()
-    require(names and all(re.fullmatch(r"[a-z0-9-]+\.patch", n) for n in names), "invalid research series")
-    files = sorted((HERE / "patches").glob("*.patch")) + [REALISM / n for n in names]
+def identity(engine: Path, log: str, part: str = PART) -> dict:
+    files = sorted((HERE / "patches").glob("*.patch"))
+    lock = (HERE / "patches.sha256").read_text(encoding="ascii").splitlines()
+    require(lock == [file_info(p)["sha256"] + "  " + p.name for p in files], "regular patches changed")
+    if part != CLUB:
+        names = (REALISM / "series").read_text(encoding="ascii").splitlines()
+        require(names and all(re.fullmatch(r"[a-z0-9-]+\.patch", n) for n in names), "invalid research series")
+        files += [REALISM / n for n in names]
     hashes = [p.name + ":" + file_info(p)["sha256"] for p in files]
     lines = log.splitlines()
     require(len(lines) >= 4 and f" pin={PIN} target=editor " in lines[0]
             and lines[1] == "patches: " + " ".join(hashes)
             and {"platform=windows", "arch=x86_64", "vulkan=yes", "module_openrc_fireflies_enabled=no"}
             <= set(lines[2].split()) and any(line.startswith("exit=0 end ") for line in lines[3:]),
-            "expected a successful research editor build matching the snapshot")
+            "expected a successful editor build matching the selected partition and snapshot")
     digest = file_info(engine)["sha256"]
     require(lines[-1] == "editor_sha256=" + digest, "missing build digest or editor changed since build")
     return {"pin": PIN, "patches": hashes, "sha256": digest, "code": code_hash(engine)}
 
 
 def submit(build: Path, part: str = PART) -> int:
-    require(part in (PART, VEHICLES), "unknown RT partition")
+    require(part in (PART, VEHICLES, CLUB), "unknown RT partition")
     require(sys.platform == "win32" and common.enabled(), "requires an enrolled Windows host")
     require(all(p.resolve().drive.upper() in {"F:", "U:", "D:"} for p in (ROOT, build, common.bulk_root())),
             "use a private source checkout, build and queue bulk on an approved data drive")
     log = (build / "build-editor.log").read_text(encoding="ascii")
     editor = build / "godot/bin" / ENGINE
-    receipt = identity(editor, log)
+    receipt = identity(editor, log, part)
     STAGE.mkdir()
     try:
         # Keep executable metadata out of the source inventory. Older Windows
@@ -68,14 +73,14 @@ def submit(build: Path, part: str = PART) -> int:
         shutil.rmtree(STAGE)
 
 
-def unpack_editor(editor: Path) -> dict:
+def unpack_editor(editor: Path, part: str = PART) -> dict:
     receipt = json.loads((STAGE / "receipt.json").read_text(encoding="utf-8"))
     with ZipFile(STAGE / "editor.zip") as archive:
         require(archive.namelist() == [ENGINE], "unexpected editor archive contents")
         with archive.open(ENGINE) as source, editor.open("xb") as target:
             shutil.copyfileobj(source, target)
-    build = identity(editor, receipt["log"])
-    require(build == receipt["identity"], "research editor or patches changed")
+    build = identity(editor, receipt["log"], part)
+    require(build == receipt["identity"], "editor or patches changed")
     return build
 
 
@@ -97,30 +102,34 @@ def matched_helicopter_views(out: Path) -> bool:
 
 
 def run_partition(attempt: Path, part: str = PART) -> dict:
-    require(part in (PART, VEHICLES), "unknown RT partition")
+    require(part in (PART, VEHICLES, CLUB), "unknown RT partition")
     require(sys.platform == "win32" and attempt.resolve().drive.upper() in {"F:", "U:", "D:"}
             and ROOT == attempt.resolve() / "source"
             and Path(os.environ["OPENRC_TESTQUEUE_ATTEMPT_DIR"]).resolve() == attempt.resolve()
             and common.inherited("rendered") and common.inherited("performance"), "expected owned exclusive desktop")
-    out = attempt / "rt-wing"
+    out = attempt / (CLUB if part == CLUB else PART)
     out.mkdir()
     editor = attempt / "temp" / ENGINE
-    build = unpack_editor(editor)
+    build = unpack_editor(editor, part)
     common.write_json(out / "engine.json", build)
     app = ROOT / "app"
-    with (app / "override.cfg").open("x", encoding="ascii") as config:
-        config.write("[rendering]\nopenrc/ray_tracing/surface_table_probe=true\n")
+    if part != CLUB:
+        with (app / "override.cfg").open("x", encoding="ascii") as config:
+            config.write("[rendering]\nopenrc/ray_tracing/surface_table_probe=true\n")
+    else:
+        require(not (app / "override.cfg").exists(), "Club requires the regular project settings")
     env = {k: v for k, v in os.environ.items() if not k.startswith(("OPENRC_RT_", "OPENRC_GRAPHICS_"))}
     env.update(OPENRC_TELEMETRY_DISABLE="1", OPENRC_GRAPHICS_PROFILE="high", OPENRC_CLUB_PITS_SEED="VQ-RTL",
                LOCALAPPDATA=str(attempt / "profile"), OPENRC_NATURAL_LIGHT="on")
     results = {}
 
-    def run(name, script, args=(), *, project=app, extra=None, output="result.json", required=None):
+    def run(name, script, args=(), *, project=app, extra=None, output="result.json", required=None,
+            binary=editor, display=DISPLAY):
         folder = out / name
-        folder.mkdir()
-        command = [str(editor), "--path", str(project), "--audio-driver", "Dummy"]
+        folder.mkdir(parents=True)
+        command = [str(binary), "--path", str(project), "--audio-driver", "Dummy"]
         if script:
-            command += DISPLAY + ["--script", script.as_posix() if isinstance(script, Path) else script,
+            command += display + ["--script", script.as_posix() if isinstance(script, Path) else script,
                                   "--", "--out=" + (folder / output).as_posix(), *args]
         else:
             command += ["--headless", "--import"]
@@ -140,6 +149,16 @@ def run_partition(attempt: Path, part: str = PART) -> dict:
             and device["rendering_method"] == "forward_plus" and device["rendering_driver"] == "vulkan"
             and "NVIDIA" in device["adapter"].upper(), "expected the NVIDIA Vulkan surface checks")
     require(run("import", None), "application import failed")
+
+    def summary():
+        failed = [name for name, row in results.items() if not row["passed"]]
+        return {"partition": part, "editor": build["sha256"], "device": device["adapter"],
+                "checks": list(results), "failed": failed}
+
+    if part == CLUB:
+        from tools.graphics.raytracing.windows_club import run_club
+        run_club(out, run, editor, REALISM, DISPLAY)
+        return summary()
     for lamps in ("off", "on"):
         run("helicopter-" + lamps, REALISM / "heli_lamps_probe.gd",
             ["--capture", "--t=0", "--physics-backend=gdscript_reference", "--alt=1.5", "--view=chase",
@@ -152,11 +171,6 @@ def run_partition(attempt: Path, part: str = PART) -> dict:
 
     run("strike", REALISM / "prop_strike_probe.gd", FLIGHT + ["--scripted", "--t=1.5", "--visual_pose=level",
         "--visual_distance=5", "--visual_elevation=20", "--autozoom=0"], required=["E.4 prop strike true"])
-
-    def summary():
-        failed = [name for name, row in results.items() if not row["passed"]]
-        return {"partition": part, "editor": build["sha256"], "device": device["adapter"],
-                "checks": list(results), "failed": failed}
 
     if part == VEHICLES:
         return summary()
@@ -202,7 +216,9 @@ def run_partition(attempt: Path, part: str = PART) -> dict:
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("build", type=Path, help="work directory of a completed RT_REALISM=1 editor build")
-    parser.add_argument("--vehicles", action="store_true", help="only the HX-700 light pair and Stik strike after setup")
+    parser.add_argument("build", type=Path, help="completed Windows editor work directory")
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--vehicles", action="store_true", help="only the HX-700 light pair and Stik strike after setup")
+    group.add_argument("--club", action="store_true", help="regular editor only, compare against pinned official Godot")
     args = parser.parse_args()
-    raise SystemExit(submit(args.build.resolve(strict=True), VEHICLES if args.vehicles else PART))
+    raise SystemExit(submit(args.build.resolve(strict=True), CLUB if args.club else VEHICLES if args.vehicles else PART))

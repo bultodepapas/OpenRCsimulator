@@ -85,6 +85,16 @@ static func _evaluate_parts(model: Dictionary, state: PackedFloat64Array, omega:
 	# Match the paper's shaft/body-frame inflow approximation. Projecting this
 	# flow into the exact tilted TPP would be a separately qualified extension.
 	var crossflow: float = sqrt(hub_air_velocity[0] * hub_air_velocity[0] + hub_air_velocity[1] * hub_air_velocity[1])
+	if inflow_height_over_radius >= 0.0:
+		inflow_height_over_radius = maxf(0.5, inflow_height_over_radius)
+	if inflow_height_over_radius >= 0.0 and crossflow > 0.0 and rotor.thrust_n != 0.0:
+		# NDARC effective height h/cos(wake skew). Estimate skew from level,
+		# out-of-ground-effect momentum theory, also during descent. With
+		# u = Vxy²/(2*vi_hover²), sec(skew) = sqrt(1 + u²) + u.
+		# Clamp the physical height before projection, as in axial hover.
+		var radius: float = model.rotor_radius_m
+		var u: float = model.rho_kg_m3 * PI * radius * radius * crossflow * crossflow / absf(rotor.thrust_n)
+		inflow_height_over_radius *= sqrt(1.0 + u * u) + u
 	var flow: Dictionary = Inflow.evaluate(state[2], rotor.thrust_n, model.rho_kg_m3, model.rotor_radius_m,
 		-hub_air_velocity[2], crossflow, flow_floor, inflow_height_over_radius, loss, instability)
 	if not flow.ok and rotor.has("estimated_regime"):
@@ -114,4 +124,5 @@ static func _evaluate_parts(model: Dictionary, state: PackedFloat64Array, omega:
 			flow["tau"] = response.tau
 			flow["target"] = faded_target
 			flow["estimated_regime"] = "decaying_low_rpm_wake"
+	flow["effective_height_over_radius"] = inflow_height_over_radius if flow.hover > 0.0 else -1.0
 	return [rotor, flow, PackedFloat64Array([rotor.flap_rate_a1_rad_s, rotor.flap_rate_b1_rad_s, flow.rate])]

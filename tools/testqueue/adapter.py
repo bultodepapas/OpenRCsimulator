@@ -46,7 +46,7 @@ def main(directory: Path) -> int:
     code = 2
     try:
         part = request.get("environment", {}).get("OPENRC_TEST_PART")
-        if preset == "suite" and part in ("rt-wing", "rt-vehicles"):
+        if preset == "suite" and part in ("rt-wing", "rt-vehicles", "rt-club"):
             if options["argv"] or set(request["environment"]) != {"OPENRC_TEST_PART"}:
                 raise ValueError(f"{part} takes no arguments or additional suite settings")
             from tools.graphics.raytracing.windows_wing import run_partition

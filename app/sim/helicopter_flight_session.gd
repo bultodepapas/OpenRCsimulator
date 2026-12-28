@@ -102,10 +102,12 @@ var _ready_to_fly: bool = false
 var _stage_failure: String = ""
 var _stage_domain_diagnostics: Dictionary = {}
 var _fault_domain_diagnostics: Dictionary = {}
+# Both starts can land on the pad. Keep all four elastic friction pairs in the joint state.
+const CONTINUOUS_SIZE := Flight.STATE_SIZE - RB.SIZE + 8
 ## Reconciliation changes accepted controller state and exact continuation.
-const HEADING_MEMORY_LAW: String = "accepted-skid-stopped-or-manual-yaw-v3"
-const DRY_CONTACT_LAW: String = "composed-lake-unsupported-water-disc-v1"
-const CONTACT_LAW: String = "composed-lake-unsupported-water-disc-v2"
+const HEADING_MEMORY_LAW: String = "loaded-skid-stopped-or-manual-yaw-v4"
+const DRY_CONTACT_LAW: String = "progressive-skid-dry-v3"
+const CONTACT_LAW: String = "progressive-skid-lake-unsupported-water-disc-v4"
 const ROTOR_LAWS: String = MainRotor.LAW + "/" + TailRotor.LAW + "/" + Flight.Stage.WAKE_LAW
 const CHECKPOINT_FORMAT: String = "openrc-helicopter-checkpoint v10"
 const NATIVE_CHECKPOINT_FORMAT: String = "openrc-helicopter-checkpoint v11"
@@ -266,7 +268,7 @@ func _init() -> void:
  var vehicle: VehicleModel=VehicleModel.new()
  vehicle.input_size=4
  vehicle.aux_size=1
- vehicle.continuous_size=Flight.STATE_SIZE-13 # hover layout; reset() redeclares a ground start
+ vehicle.continuous_size=CONTINUOUS_SIZE
  vehicle.identity={"vehicle":"rotorcraft","rotor_laws":ROTOR_LAWS,"state_layout":Flight.STATE_LAYOUT,"heading_memory_law":HEADING_MEMORY_LAW,"contact_law":DRY_CONTACT_LAW}
  vehicle.stage=_stage
  vehicle.step_policy=_step_with_heading_tracking
@@ -318,7 +320,8 @@ func _step_with_heading_tracking(state: PackedFloat64Array,t: float,dt: float,f:
  var omega:=PackedFloat64Array([continuous[0]*aircraft.context.main_model.rotation_sense,continuous[0]*aircraft.context.tail_model.tail_to_main_speed_ratio*aircraft.context.tail_model.rotation_sense])
  var phase: PackedFloat64Array=shaft_phase.duplicate()
  for index: int in 2: phase[index]+=.5*(_phase_omega[index]+omega[index])*dt
- var detected: Dictionary=ImpactDetector.evaluate(state.slice(0,RB.SIZE),body,continuous,aircraft.context,aircraft.skids,ground_surfaces,phase,_collision_world,_impact_geometry,environment.lake)
+ var detected: Dictionary=ImpactDetector.evaluate(state.slice(0,RB.SIZE),body,continuous,aircraft.context,aircraft.skids,ground_surfaces,
+  phase,_collision_world,_impact_geometry,environment.lake,state.slice(Flight.A1,Flight.VI),dt)
  if not detected.get("ok",false):
   _stage_failure="Contact detection refused: "+str(detected.get("error","invalid input"))
   return PackedFloat64Array()
@@ -340,14 +343,9 @@ func _step_with_heading_tracking(state: PackedFloat64Array,t: float,dt: float,f:
  if (state[Flight.OMEGA]==0.0 or manual_turn) and aircraft.context.electronics_model.law==Electronics.TRAINER_LAW \
  and -body[2]<=aircraft.skids.reach_m+Terrain.max_height_validated(ground_surfaces):
   var bristles: PackedFloat64Array=endpoint.slice(19) if endpoint.size()==27 else PackedFloat64Array()
-  var contact: Dictionary=Skids.evaluate(body,aircraft.skids,ground_surfaces,true,bristles,environment.lake)
+  var contact: Dictionary=Skids.evaluate(body,aircraft.skids,ground_surfaces,false,bristles,environment.lake)
   if not contact.get("ok",false): return PackedFloat64Array()
-  var loaded: bool=false
-  for normal_force: float in contact.normal_forces_n:
-   if normal_force>0.0:
-    loaded=true
-    break
-  if loaded:
+  if contact.loaded:
    var attitude: PackedFloat64Array=M.q_normalized(body.slice(RB.ATT,RB.ATT+4))
    endpoint[Flight.HEADING_REF]=M.q_to_euler(attitude)[0]
    endpoint[Flight.YAW_INTEGRATOR]=0.0
@@ -471,8 +469,8 @@ func set_lake_context(normalized_lake: Dictionary) -> bool:
 func lake_context() -> Dictionary:
  return environment.lake.duplicate(true)
 
-## Refuse an actual water witness or an unresolved sweep. Geometry matches the solid
-## hull probes and rotor discs, with the same end-of-interval flap angles.
+## Refuse a water witness or an unresolved sweep. Bound the main disc's
+## shorter-arc tilt by a conservative thickness around its final plane.
 func _water_contact_possible(previous: PackedFloat64Array,current: PackedFloat64Array,start_time:=0.0,
  end_time:=0.0,continuous:=PackedFloat64Array()) -> bool:
  if environment.lake.is_empty(): return false
@@ -487,8 +485,13 @@ func _water_contact_possible(previous: PackedFloat64Array,current: PackedFloat64
  var flap_a: float=rotor_state[1] if rotor_state.size()>=3 else 0.0
  var flap_b: float=rotor_state[2] if rotor_state.size()>=3 else 0.0
  var main: Dictionary=aircraft.context.main_model
- var main_axis:=M.v3(-M.sin_(flap_a),M.sin_(flap_b),-M.cos_(flap_a)*M.cos_(flap_b))
- if sweep.disc(M.v3(main.hub_x_m,main.hub_y_m,main.hub_z_m),main_axis,main.rotor_radius_m)!=WaterSweep.Result.CLEAR:
+ var main_axis:=ImpactDetector.main_axis(flap_a,flap_b)
+ var thickness:=0.0
+ if previous.size()>=Flight.STATE_SIZE and end_time>start_time:
+  var initial_axis:=ImpactDetector.main_axis(previous[Flight.A1],previous[Flight.B1])
+  var chord:=M.norm(M.sub(M.scale(initial_axis,1.0/M.norm(initial_axis)),M.scale(main_axis,1.0/M.norm(main_axis))))
+  thickness=main.rotor_radius_m*minf(1.0,chord)
+ if sweep.disc(M.v3(main.hub_x_m,main.hub_y_m,main.hub_z_m),main_axis,main.rotor_radius_m,thickness)!=WaterSweep.Result.CLEAR:
   return true
  var tail: Dictionary=aircraft.context.tail_model
  return sweep.disc(M.v3(-tail.hub_distance_aft_m,0.0,-tail.hub_height_above_cg_m),M.v3(0,1,0),tail.tail_rotor_radius_m)!=WaterSweep.Result.CLEAR
@@ -658,8 +661,6 @@ func _reset_impl() -> bool:
    if not reference.ok:
     start_error="Ground trainer control reference refused: "+str(reference.get("message","no hover reference"))
     return false
-   # Four N/E elastic friction pairs are integrated and checkpointed with the rotor.
-   state.append_array(PackedFloat64Array([0,0,0,0,0,0,0,0]))
    solved={ok=true,state=state,trim={"ground_yaw_precomp_tail_bias_rad":reference.trim.tail_collective_bias_rad,"ground_yaw_precomp_collective_rad":reference.collective_75_rad},sticks=PackedFloat64Array([0,0,0,pickup.stick])}
    startup_collective=pickup.collective
   else:
@@ -690,9 +691,8 @@ func _reset_impl() -> bool:
  _pending_impact={}
  crash={}
  sim.inputs=PackedFloat64Array([0,0,0,commands.throttle])
- # SF-02: six rotor states in hover; a ground start adds four N/E elastic skid-friction pairs. Declared per start, fixed for the run.
- sim.model.continuous_size=Flight.STATE_SIZE-13+(8 if start_choice=="ground" else 0)
- sim.continuous=solved.state.slice(13)
+ sim.continuous=solved.state.slice(RB.SIZE)
+ sim.continuous.resize(CONTINUOUS_SIZE)
  sim.aux=PackedFloat64Array([solved.state[13]*60.0/(2.0*PI)])
  # Both backends prepare the reference stage before publishing the accepted
  # reset. A native helper may then be installed for the new layout.
@@ -747,9 +747,8 @@ func _stage(body: PackedFloat64Array,continuous: PackedFloat64Array,t: float) ->
   if result.get("fault","")=="main_rotor_advance_ratio_out_of_domain":
    _stage_domain_diagnostics=_rotor_domain_at_stage(state,wind)
   return {}
- # Do not accumulate heading-hold I error against constrained skids during startup.
- # Existing airborne/contact trajectories retain their original control law.
- if start_choice=="ground" and contact.max_depth_m>0.0:
+ # A flexed skid can already be unloaded on rebound.
+ if contact.loaded:
   result.derivative[5]=0.0
  if continuous.size()==14: result.derivative.append_array(contact.bristle_derivative)
  return {loads=result.loads,body_derivative=result.body_derivative,derivative=result.derivative,rotor_momentum=result.rotor_momentum}
@@ -1203,7 +1202,7 @@ func telemetry() -> Dictionary:
  var out: Dictionary=Flight.evaluate(state,aircraft.context,sticks,flight_mode,trainer_enabled,zero_drive_hold or not power.armed,wind_at(sim.time(),state.slice(0,RB.SIZE)),false,PackedFloat64Array(),_trim,_height_over_radius(state),Lifecycle.scale(power,zero_drive_hold,sim.time()))
  return out
 func trace_meta() -> Dictionary:
- var metadata: Dictionary={aircraft_id=aircraft.id,aircraft_sha256=aircraft.input_identity.sha256,vehicle="rotorcraft",law="experimental-rotorcraft-v3",rotor_laws=ROTOR_LAWS,heading_memory_law=HEADING_MEMORY_LAW,lifecycle_law=Lifecycle.LAW,power_at_record_start=power.duplicate(),control_reference=_trim.duplicate(),start_choice=start_choice,pad=_field.get("rotorcraft_pad",{}),continuous_layout="Omega,a1,b1,vi,heading_reference,yaw_integrator"+(",skid0_z_n,skid0_z_e,skid1_z_n,skid1_z_e,skid2_z_n,skid2_z_e,skid3_z_n,skid3_z_e" if start_choice=="ground" else ""),qualification=aircraft.qualification,weather=weather_configuration()}
+ var metadata: Dictionary={aircraft_id=aircraft.id,aircraft_sha256=aircraft.input_identity.sha256,vehicle="rotorcraft",law="experimental-rotorcraft-v3",rotor_laws=ROTOR_LAWS,heading_memory_law=HEADING_MEMORY_LAW,lifecycle_law=Lifecycle.LAW,power_at_record_start=power.duplicate(),control_reference=_trim.duplicate(),start_choice=start_choice,pad=_field.get("rotorcraft_pad",{}),continuous_layout="Omega,a1,b1,vi,heading_reference,yaw_integrator,skid0_z_n,skid0_z_e,skid1_z_n,skid1_z_e,skid2_z_n,skid2_z_e,skid3_z_n,skid3_z_e",qualification=aircraft.qualification,weather=weather_configuration()}
  metadata.contact_law=sim.model.identity.contact_law
  metadata.lake_identity=str(environment.lake.get("identity",""))
  var backend: Dictionary=stage_backend_identity()
@@ -1233,7 +1232,7 @@ func _lake_identity_valid() -> bool:
 func _simulation_configuration_matches(saved: Dictionary) -> bool:
  if not aircraft.get("ok",false) or not saved.has_all(["mass","gravity","inertia","aux","continuous"]): return false
  if not saved.aux is PackedFloat64Array or saved.aux.size()!=1 \
- or not saved.continuous is PackedFloat64Array or saved.continuous.size()!=(14 if start_choice=="ground" else 6): return false
+ or not saved.continuous is PackedFloat64Array or saved.continuous.size()!=CONTINUOUS_SIZE: return false
  var projected_rpm: PackedFloat64Array=PackedFloat64Array([saved.continuous[0]*60.0/(2.0*PI)])
  if projected_rpm.to_byte_array()!=saved.aux.to_byte_array(): return false
  var context: Dictionary=aircraft.context

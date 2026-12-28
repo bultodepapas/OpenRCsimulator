@@ -93,7 +93,7 @@ func _make_session(field: Dictionary, start: String, weather_id: String, lake: D
 		_failures.append("helicopter reset %s/%s: %s / %s" % [start, weather_id, str(session.start_error), str(session.weather_error)])
 		session.free()
 		return null
-	if session.sim.continuous.size() != (14 if start == "ground" else 6):
+	if session.sim.continuous.size() != 14:
 		_failures.append("helicopter continuous layout mismatch: " + start)
 		session.free()
 		return null

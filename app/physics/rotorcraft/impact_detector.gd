@@ -64,11 +64,17 @@ static func prepare(context: Dictionary, skids: Dictionary) -> Dictionary:
 ## `continuous` is the rotorcraft's six-value coupled state prefix (optionally followed by
 ## skid memory); `phase` is the signed main/tail shaft phase in radians at the end of the tick.
 ## `prepared` is the cache returned by prepare(); omitting it remains valid but rebuilds geometry.
+## The session supplies initial [a1,b1] for the swept fast main disc over solid terrain.
+## A standalone pose query without them uses the supplied end plane throughout.
 static func evaluate(previous_body: PackedFloat64Array, body: PackedFloat64Array,
 		continuous: PackedFloat64Array, context: Dictionary, skids: Dictionary,
 		surfaces: PackedFloat64Array, phase: PackedFloat64Array = PackedFloat64Array(),
-		world: Dictionary = {}, prepared: Dictionary = {}, lake: Dictionary = {}) -> Dictionary:
+		world: Dictionary = {}, prepared: Dictionary = {}, lake: Dictionary = {},
+		initial_flap := PackedFloat64Array(), dt := 0.0) -> Dictionary:
 	var invalid: String = _input_error(previous_body, body, continuous, context, skids, surfaces, phase, world)
+	if not initial_flap.is_empty() and (initial_flap.size() != 2 or not _finite(initial_flap)
+			or not is_finite(dt) or dt <= 0.0):
+		return {"ok": false, "impact": {}, "error": "invalid initial rotor flap or time interval"}
 	if not lake.is_empty() and not LakeSurface.is_valid_definition(lake):
 		return {"ok": false, "impact": {}, "error": "lake terrain is malformed"}
 	if not invalid.is_empty():
@@ -95,7 +101,7 @@ static func evaluate(previous_body: PackedFloat64Array, body: PackedFloat64Array
 	var nonterminal: Dictionary = {}
 	if bool(sweep.terrain_possible):
 		best = _terrain_contact(previous_body, body, continuous, context, skids,
-			surfaces, phase, probes, int(sweep.steps), rotor_speeds, max_height, lake)
+			surfaces, phase, probes, int(sweep.steps), rotor_speeds, max_height, lake, initial_flap, dt)
 		if not best.is_empty() and not bool(best.get("ok", true)):
 			return {"ok": false, "impact": {}, "error": str(best.get("error", "terrain sampling failed"))}
 	if not world.is_empty():
@@ -326,7 +332,8 @@ static func _sweep_plan(previous: PackedFloat64Array, current: PackedFloat64Arra
 static func _terrain_contact(previous: PackedFloat64Array, current: PackedFloat64Array,
 		continuous: PackedFloat64Array, context: Dictionary, skids: Dictionary,
 		surfaces: PackedFloat64Array, phase: PackedFloat64Array, probes: Array[Dictionary],
-		steps: int, rotor_speeds: PackedFloat64Array, max_height: float, lake: Dictionary = {}) -> Dictionary:
+		steps: int, rotor_speeds: PackedFloat64Array, max_height: float, lake: Dictionary = {},
+		initial_flap := PackedFloat64Array(), dt := 0.0) -> Dictionary:
 	var best: Dictionary = {}
 	var main_state: PackedFloat64Array = SceneryCollision.state_at_fraction(previous, current, 0.0)
 	var fast_main: bool = absf(rotor_speeds[0]) >= FULL_DISC_SPEED_RAD_S
@@ -411,7 +418,7 @@ static func _terrain_contact(previous: PackedFloat64Array, current: PackedFloat6
 		var stop: float = minf(1.0, float(best.get("time_fraction", 1.0)))
 		var event: Dictionary = _first_disc_terrain(previous, current, continuous,
 			context.main_model if main_rotor else context.tail_model, main_rotor,
-			surfaces, max_height, lake, context, rotor_speeds, stop)
+			surfaces, max_height, lake, context, rotor_speeds, stop, initial_flap, dt)
 		if not bool(event.get("ok", true)): return event
 		best = _arbitrate(best, event)
 		if not bool(best.get("ok", true)): return best
@@ -430,19 +437,27 @@ static func _measure_body_probe(state: PackedFloat64Array, probe: Dictionary,
 	return _terrain_sample(point, probe.point, surfaces, max_height, float(probe.threshold_m), lake)
 
 
+static func main_axis(a: float, b: float) -> PackedFloat64Array:
+	return M.v3(-M.sin_(a), M.sin_(b), -M.cos_(a) * M.cos_(b))
+
+
 ## H05: search the complete swept fast-rotor disc. A hit is an actual witness;
 ## its onset can precede that witness by the returned bounded fraction interval.
 static func _first_disc_terrain(previous: PackedFloat64Array, current: PackedFloat64Array,
 		continuous: PackedFloat64Array, model: Dictionary, main_rotor: bool,
 		surfaces: PackedFloat64Array, max_height: float, lake: Dictionary,
-		context: Dictionary, rotor_speeds: PackedFloat64Array, stop: float = 1.0) -> Dictionary:
+		context: Dictionary, rotor_speeds: PackedFloat64Array, stop: float,
+		initial_flap: PackedFloat64Array, dt: float) -> Dictionary:
 	var hub: PackedFloat64Array
 	var axis: PackedFloat64Array
+	var initial_axis := PackedFloat64Array()
 	var radius: float
 	var component: String
 	if main_rotor:
 		hub = M.v3(model.hub_x_m, model.hub_y_m, model.hub_z_m)
-		axis = M.v3(-M.sin_(continuous[1]), M.sin_(continuous[2]), -M.cos_(continuous[1]) * M.cos_(continuous[2]))
+		axis = main_axis(continuous[1], continuous[2])
+		if not initial_flap.is_empty():
+			initial_axis = main_axis(initial_flap[0], initial_flap[1])
 		radius = float(model.rotor_radius_m)
 		component = "main_rotor"
 	else:
@@ -450,8 +465,8 @@ static func _first_disc_terrain(previous: PackedFloat64Array, current: PackedFlo
 		axis = M.v3(0.0, 1.0, 0.0)
 		radius = float(model.tail_rotor_radius_m)
 		component = "tail_rotor"
-	axis = M.scale(axis, 1.0 / M.norm(axis))
-	var found: Dictionary = DiscTerrain.first(previous, current, hub, axis, radius, surfaces, lake, stop)
+	var found: Dictionary = DiscTerrain.first(previous, current, hub, axis, radius, surfaces, lake, stop,
+		DiscTerrain.MAX_NODES, initial_axis)
 	if not bool(found.get("ok", false)): return found
 	if not is_finite(float(found.fraction)): return {}
 	var fraction: float = float(found.fraction)
@@ -462,9 +477,12 @@ static func _first_disc_terrain(previous: PackedFloat64Array, current: PackedFlo
 	measured["method"] = DiscTerrain.LAW
 	measured["component"] = component
 	measured["rotating_envelope"] = true
-	var rotor := {"point": found.point_body_frd, "rotor_axis_body": axis, "hub_body": hub,
+	var rotor := {"point": found.point_body_frd, "rotor_axis_body": found.axis_body, "hub_body": hub,
 		"rotor_arm_body": M.sub(found.point_body_frd, hub), "component": component,
 		"speed_ratio": 1.0 if main_rotor else float(model.tail_to_main_speed_ratio)}
+	if not initial_axis.is_empty():
+		rotor.tilt_rate_body = M.scale(found.tilt_rotation_body, 1.0 / dt)
+		if not _finite(rotor.tilt_rate_body): return {"ok": false, "error": "invalid rotor tilt rate"}
 	var event: Dictionary = _make_terrain_impact(state, measured, {}, fraction, context, rotor_speeds, rotor)
 	event["time_fraction_uncertainty"] = float(found.uncertainty)
 	event["time_fraction_lower_bound"] = maxf(0.0, fraction - float(found.uncertainty))
@@ -497,9 +515,7 @@ static func _measure_rotor(state: PackedFloat64Array, continuous: PackedFloat64A
 	var rotor_index: int = 0 if main_rotor else 1
 	if main_rotor:
 		hub = M.v3(float(model.hub_x_m), float(model.hub_y_m), float(model.hub_z_m))
-		var flap_a: float = float(continuous[1])
-		var flap_b: float = float(continuous[2])
-		axis_body = M.v3(-M.sin_(flap_a), M.sin_(flap_b), -M.cos_(flap_a) * M.cos_(flap_b))
+		axis_body = main_axis(continuous[1], continuous[2])
 		radius = float(model.rotor_radius_m)
 		component = "main_rotor"
 	else:
@@ -589,10 +605,16 @@ static func _terrain_sample(point_world: PackedFloat64Array, point_body: PackedF
 	if terrain.size() != 3 or not _finite(terrain):
 		return {"ok": false, "error": "terrain sample is invalid at a candidate contact point"}
 	var normal: PackedFloat64Array = M.v3(-terrain[1], -terrain[2], -1.0)
-	normal = M.scale(normal, 1.0 / M.norm(normal))
+	var length := M.norm(normal)
+	normal = M.scale(normal, 1.0 / length)
 	var surface_index: int = GroundContact.surface_at(surfaces, point_world[0], point_world[1]) if not surfaces.is_empty() else -1
 	var rolling_factor: float = float(surfaces[surface_index + 5]) if surface_index >= 0 else Terrain.ROLLING_ROUGH
-	return {"ok": true, "depth_m": point_world[2] + terrain[0], "point_world_ned": point_world,
+	# Only the skids have travel. Compare their limit along the terrain normal,
+	# in the same coordinate as the spring in skid_contact.gd.
+	var depth := point_world[2] + terrain[0]
+	if threshold > 0.0:
+		depth /= length
+	return {"ok": true, "depth_m": depth, "point_world_ned": point_world,
 		"point_body_frd": point_body, "normal_world_ned": normal,
 		"terrain": terrain, "surface": _surface_id(rolling_factor),
 		"surface_detail": {"kind": "terrain", "row": floori(float(surface_index) / float(Terrain.SURFACE_STRIDE)) if surface_index >= 0 else -1,
@@ -680,6 +702,8 @@ static func _impact_kinematics(state: PackedFloat64Array, point_body: PackedFloa
 		var signed_omega: float = rotor_speeds[0] if str(rotor_data.component) == "main_rotor" else rotor_speeds[1]
 		# `rotor_speeds` are signed about their physical FRD shaft axes; rotor arm is relative to hub.
 		velocity_body = M.add(velocity_body, M.scale(M.cross(axis_body, arm_body), signed_omega))
+		if rotor_data.has("tilt_rate_body"):
+			velocity_body = M.add(velocity_body, M.cross(rotor_data.tilt_rate_body, arm_body))
 	var velocity_point: PackedFloat64Array = M.q_rotate(q, velocity_body)
 	var normal_component: float = M.dot(velocity_point, normal_world)
 	var normal_speed: float = maxf(0.0, -normal_component)
@@ -917,9 +941,7 @@ static func _rotor_scene_descriptor(state: PackedFloat64Array, continuous: Packe
 	var rotor_index: int = 0 if main_rotor else 1
 	if main_rotor:
 		hub_body = M.v3(float(model.hub_x_m), float(model.hub_y_m), float(model.hub_z_m))
-		var flap_a: float = float(continuous[1])
-		var flap_b: float = float(continuous[2])
-		axis_body = M.v3(-M.sin_(flap_a), M.sin_(flap_b), -M.cos_(flap_a) * M.cos_(flap_b))
+		axis_body = main_axis(continuous[1], continuous[2])
 		radius = float(model.rotor_radius_m)
 		component = "main_rotor"
 	else:

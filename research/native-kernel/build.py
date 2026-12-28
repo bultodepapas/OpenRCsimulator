@@ -672,9 +672,10 @@ def _helicopter_verification(key: str, data: dict, components: dict) -> None:
              "missing helicopter start/weather matrix")
     for row in cases:
         _require(row["states"] == coverage["helicopter_" + row["start"] + "_" + row["weather"]]["states"]
-                 and row["continuous_size"] == (14 if row["start"] == "ground" else 6)
+                 and row["continuous_size"] == 14
                  and row["seeded_only"] is (row["weather"] == "hot-high"), "invalid helicopter case layout")
     names = {s + "/" + w for s in starts for w in weather - {"hot-high"}} | {"airborne/crosswind/rotor-stop"}
+    names.add("airborne/calm/landing")
     names.update(s + "/calm/lake" for s in starts)
     _counts(components, tuple("helicopter_lake_" + case for case in
             ("dry_pad", "outer_bank", "shore", "low_pass", "water")), 1)

@@ -7,6 +7,7 @@ from unittest.mock import patch
 from zipfile import ZipFile
 
 from tools.graphics.raytracing import windows_wing as wing
+from tools.graphics.raytracing import windows_club as club
 from tools.graphics.raytracing.test_package_windows import pe
 from tools.testqueue import adapter
 
@@ -26,6 +27,13 @@ class WingTests(unittest.TestCase):
             log += "editor_sha256=" + wing.file_info(engine)["sha256"] + "\n"
             receipt = wing.identity(engine, log)
             self.assertEqual(receipt["patches"], hashes)
+            regular = [record for record in hashes if record[0].isdigit()]
+            regular_log = log.replace(" ".join(hashes), " ".join(regular))
+            self.assertEqual(wing.identity(engine, regular_log, wing.CLUB)["patches"], regular)
+            with self.assertRaises(ValueError):
+                wing.identity(engine, log, wing.CLUB)
+            with self.assertRaises(ValueError):
+                wing.identity(engine, regular_log, wing.VEHICLES)
             with patch.object(wing, "STAGE", Path(temp)):
                 (wing.STAGE / "receipt.json").write_text(json.dumps({"log": log, "identity": receipt}))
                 with ZipFile(wing.STAGE / "editor.zip", "x") as archive:
@@ -96,6 +104,9 @@ class WingTests(unittest.TestCase):
             incoming["environment"]["OPENRC_TEST_PART"] = wing.VEHICLES
             self.assertEqual(adapter.main(attempt), 0)
             runner.assert_called_with(attempt, wing.VEHICLES)
+            incoming["environment"]["OPENRC_TEST_PART"] = wing.CLUB
+            self.assertEqual(adapter.main(attempt), 0)
+            runner.assert_called_with(attempt, wing.CLUB)
             runner.return_value["failed"] = ["strike"]
             self.assertEqual(adapter.main(attempt), 1)
             self.assertFalse(save.call_args.args[1]["ok"])
@@ -104,7 +115,37 @@ class WingTests(unittest.TestCase):
             incoming["environment"].pop("OPENRC_RT_ARM")
             incoming["options"]["argv"] = ["other.exe"]
             self.assertEqual(adapter.main(attempt), 2)
-            self.assertEqual(runner.call_count, 3)
+            self.assertEqual(runner.call_count, 4)
+
+    def test_club_receipt_binds_checked_launch_and_device(self):
+        with tempfile.TemporaryDirectory() as temp:
+            folder = Path(temp)
+            engine = folder / wing.ENGINE
+            engine.write_bytes(pe(b"regular"))
+            script = wing.REALISM / "club_flight_probe.gd"
+            checked = folder / "checked"
+            checked.mkdir()
+            command = [str(engine), "--single-window", "--disable-vsync", "--max-fps", "60", "--script",
+                       script.as_posix(), "--", "--out=" + (folder / "result.json").as_posix()]
+            data = dict(format="openrc-godot-check v1", command=command, complete=True, ok=True, process_exit=0,
+                        reason="passed", required_text=[club.MARKER], elapsed_seconds=33.5, capture_id="test",
+                        started_utc="2026-12-27T22:00:00.123456+00:00")
+            path = checked / "report.json"
+            path.write_text(json.dumps(data))
+            gpu = folder / "gpu.csv"
+            gpu.write_text("RTX, 621.40, 45\nRTX, 621.40, 49\n")
+            result = club.receipt(folder, engine, script, timing=True)
+            self.assertEqual(result["engine_sha256"], wing.file_info(engine)["sha256"])
+            self.assertEqual(result["gpu_temp_peak_c"], 49)
+            self.assertEqual(result["extra_arguments"], "--single-window --disable-vsync --max-fps 60")
+            gpu.write_text("RTX, 621.40, 45\nOther, 621.40, 49\n")
+            with self.assertRaises(ValueError):
+                club.receipt(folder, engine, script, timing=True)
+            for change in (dict(complete=False), dict(ok=False), dict(process_exit=2), dict(required_text=[]),
+                           dict(command=["another.exe", *command[1:]]), dict(command=[*command[:-1], "--out=other"])):
+                path.write_text(json.dumps(dict(data, **change)))
+                with self.assertRaises(ValueError):
+                    club.receipt(folder, engine, script, timing=False)
 
 
 if __name__ == "__main__":

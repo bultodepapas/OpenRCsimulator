@@ -53,7 +53,7 @@ const ACTIVITIES := [
 	{
 		id = "sendero-318", family = GROUND,
 		name = "Sendero 318", short_name = "Sendero 318",
-		summary = "1:10 RC crawler · electric 4WD · exposed chassis",
+		summary = "1:10 RC crawler · electric 4WD · optional pickup body",
 		status_note = "Experimental crawler with estimated tires and gearing. The displayed solid axles follow four independent wheel contacts.",
 	},
 ]

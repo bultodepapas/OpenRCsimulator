@@ -13,6 +13,7 @@ signal controller_selected(device_id: int)
 var menu_visible := true
 var vehicle_name := "Bisonte MT8"
 var nitro := false
+var crawler := false
 var has_shell := true
 var has_lights := true
 var fuel_status: Label
@@ -144,7 +145,7 @@ func _ready() -> void:
 	var description := words("1:8 · Electric 4WD · Experimental", "1:8 · Eléctrico 4×4 · Experimental")
 	if nitro:
 		description = words("1:8 · Nitro 4WD · Experimental", "1:8 · Nitro 4×4 · Experimental")
-	elif not has_shell:
+	elif crawler:
 		description = words("1:10 · Electric 4WD crawler · Experimental", "1:10 · Crawler eléctrico 4×4 · Experimental")
 	header.add_child(_label(description, 14))
 	if nitro:

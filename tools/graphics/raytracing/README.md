@@ -26,6 +26,7 @@ powershell -ExecutionPolicy Bypass -File tools\graphics\raytracing\build_lane.ps
 - Needed: Git, Python 3.11+, Visual Studio 2026 with C++ tools and the Windows SDK, and `python -m pip install scons==4.10.1 zstandard`. SCons finds Visual Studio itself, as in [`native/build.py`](../native/build.py).
 - It uses `platform=windows arch=x86_64 d3d12=no angle=no accesskit=no winrt=no debug_symbols=no`, the same disabled options as the native build.
 - The checkout is set to `core.autocrlf false` so the LF patches apply. There is no temperature guard on Windows.
+- For the [regular Club comparison](../../../research/performance/raytracing/realism/README.md#windows-club-and-fin-run) leave `RT_REALISM` unset. Include `vulkan=yes module_openrc_fireflies_enabled=no` in `-Extra`. The builder records `editor_sha256` after a successful build. Keep the complete log with the executable.
 - The [X1 Windows editor](../../../docs/research/ray-tracing/VQ-RT-X1/README.md) used MinGW on the RTX 3090 workstation. Export template and package qualification remain separate.
 
 A full editor build took 19 minutes with four jobs on a Ryzen 5 5500. Later builds reuse the objects.

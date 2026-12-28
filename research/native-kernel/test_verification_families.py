@@ -141,7 +141,7 @@ def make_helicopter(stage):
             data["coverage"]["helicopter_" + start + "_" + condition] = dict(
                 states=715, accepted=715, direct=1, trainer=1, normal=1, idle_up=1, near_stop=1,
                 running=1, stopped=1, contact=1, unloaded=1)
-            cases.append(dict(start=start, weather=condition, states=715, continuous_size=14 if start == "ground" else 6,
+            cases.append(dict(start=start, weather=condition, states=715, continuous_size=14,
                               seeded_only=condition == "hot-high"))
     data["coverage"]["helicopter"] = {"accepted": 14 * 715}
     data["reference_start_refusals"] = [dict(start=start, weather="hot-high",
@@ -153,6 +153,7 @@ def make_helicopter(stage):
         comparisons(data, ("helicopter_stage_bytes",), 14 * 715)
         comparisons(data, ("helicopter_weather_refusal",), 8)
         names = {s + "/" + w for s in starts for w in weather - {"hot-high"}} | {"airborne/crosswind/rotor-stop"}
+        names.add("airborne/calm/landing")
         names.update(s + "/calm/lake" for s in starts)
         comparisons(data, tuple("helicopter_lake_" + case for case in
                     ("dry_pad", "outer_bank", "shore", "low_pass", "water")), 1)

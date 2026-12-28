@@ -128,8 +128,7 @@ func _prepare_case(spec: Dictionary) -> Dictionary:
 	var restored: Dictionary = session_b.restore_checkpoint(checkpoint)
 	if not restored.get("ok", false):
 		return _prepare_error(session_a, session_b, "%s candidate restore failed: %s" % [str(spec.name), "; ".join(restored.get("errors", []))])
-	var start_choice: String = str(spec.start)
-	if session_a.sim.continuous.size() != (14 if start_choice == "ground" else 6):
+	if session_a.sim.continuous.size() != 14:
 		return _prepare_error(session_a, session_b, "%s continuous layout mismatch" % str(spec.name))
 	return {"ok": true, "session_a": session_a, "session_b": session_b, "checkpoint": checkpoint}
 

@@ -2757,6 +2757,17 @@
 						"Sendero_Damper": {"albedo": "#3e92cf"},
 						"Sendero_Beadlock": {"albedo": "#c4d1de"}
 					}
+				},
+				{
+					"id": "cumbre_318",
+					"label": "Cumbre 318",
+					"body_scene": "res://assets/vehicles/sendero-318/cumbre_318.glb",
+					"materials": {
+						"Cumbre_Enamel": {"clearcoat": 0.75, "clearcoat_roughness": 0.16},
+						"Cumbre_Ivory": {"clearcoat": 0.45, "clearcoat_roughness": 0.21},
+						"Sendero_Beadlock": {"albedo": "#daa05f"},
+						"Sendero_Damper": {"albedo": "#e46121"}
+					}
 				}
 			]
 		},
