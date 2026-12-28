@@ -56,6 +56,9 @@ uniform float shore_fade_m : hint_range(0.1, 12.0) = 5.5;
 uniform float shore_foam_start_m : hint_range(0.0, 1.0) = 0.02;
 uniform float shore_foam_end_m : hint_range(0.1, 2.0) = 0.48;
 uniform float water_roughness : hint_range(0.0, 1.0) = 0.22;
+// Optional fine reflection detail for near-surface cameras. No displacement.
+uniform float ripple_gain = 0.0;
+uniform sampler2D ripple_slopes : repeat_enable, filter_linear_mipmap;
 uniform float water_specular : hint_range(0.0, 1.0) = 0.76;
 
 // x amplitude (m), y wavelength (m), z period (s), w heading (rad);
@@ -176,6 +179,18 @@ void fragment() {
 	vec2 shore_gradient_ne = shore_distance_gradient_ne(world_ne, shore_distance_m);
 	vec2 gradient_ne = shore_fade.x * raw_gradient_ne + raw_height * shore_fade.y * shore_gradient_ne;
 	vec3 wave_normal_world = normalize(vec3(-gradient_ne.y, 1.0, gradient_ne.x));
+	if (ripple_gain > 0.0) {
+		// Two crossing bands near 16 cm and 7 cm. Advect at approximately
+		// sqrt(g/k + tension*k/density), quantized to the shared clock wrap.
+		// Mip filtering attenuates unresolved slopes in the distance.
+		vec2 uv = world_ne / 3.2 - vec2(fract(sim_clock * 0.15625), 0.0);
+		mat2 turn = mat2(vec2(0.6, -0.8), vec2(0.8, 0.6));
+		vec2 cross_uv = turn * world_ne / 1.44 - vec2(fract(sim_clock * 0.234375), 0.0);
+		vec2 slope = texture(ripple_slopes, uv).rg - 0.5;
+		slope += 0.65 * transpose(turn) * (texture(ripple_slopes, cross_uv).rg - 0.5);
+		vec3 normal_offset = vec3(-slope.y, 0.0, slope.x) * (0.19 * ripple_gain * shore_fade.x);
+		wave_normal_world = normalize(wave_normal_world + normal_offset);
+	}
 	// Small, outward-running ripples perturb reflection and refraction.
 	// The analytic wave mesh, shore crossing and depth stay untouched.
 	float wash_roughness = 0.0;

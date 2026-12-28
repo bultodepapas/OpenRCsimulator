@@ -139,7 +139,7 @@ $patches = @(Get-ChildItem -LiteralPath $PatchDir -Filter '*.patch' -File | Sort
 if ($Pair) {
     # Freeze the verified bytes before the fetch and apply those same copies to both targets.
     $expected = @(Get-Content -LiteralPath (Join-Path $PSScriptRoot 'patches.sha256'))
-    if ($expected.Count -ne 20 -or $patches.Count -ne $expected.Count) { throw 'Unexpected regular patch set.' }
+    if ($expected.Count -ne 21 -or $patches.Count -ne $expected.Count) { throw 'Unexpected regular patch set.' }
     $snapshot = New-Item -ItemType Directory -Path (Join-Path $WorkDir 'patches')
     $records = @()
     for ($i = 0; $i -lt $patches.Count; ++$i) {

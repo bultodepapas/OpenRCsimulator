@@ -1,5 +1,5 @@
 extends RefCounted
-## Commands for the ground and airship activities' ordinary fixed-tick control inputs.
+## Commands for the ground, boat and airship activities' ordinary fixed-tick control inputs.
 ## Each input poll reads the body committed by the previous physics tick.
 
 const M := preload("res://physics/math3d.gd")
@@ -78,6 +78,10 @@ func configure(owner: Node, _field: Dictionary, _scenery: Dictionary, options: D
 			return {ok = false, reason = "prepared car differs from requested car"}
 		family = "car"
 		nitro_track = vehicle == "monster-car-2" and owner.spawn_id == "track_start"
+	elif vehicle == "openrc-speedboat-460":
+		if owner.course == null or owner.course.slalom or owner.sim.model.identity.vehicle != vehicle:
+			return {ok = false, reason = "requires Sprint 460 oval trial"}
+		family = "boat"
 	elif vehicle == "rc-blimp-5m":
 		if owner.options.start != "air" or float(owner.options.wind_speed_mps) != 0.0:
 			return {ok = false, reason = "airship cruise requires a calm airborne release"}
@@ -110,6 +114,7 @@ func configure(owner: Node, _field: Dictionary, _scenery: Dictionary, options: D
 
 func begin_phase(requested: String) -> Dictionary:
 	var expected := "car_drive" if family == "car" else "airship_cruise"
+	if family == "boat": expected = "boat_oval"
 	if not is_instance_valid(session) or session.paused or phase != "idle" or requested != expected:
 		return {ok = false, reason = "motion requires the selected running activity"}
 	var state: PackedFloat64Array = session.sim.state
@@ -127,6 +132,24 @@ func car_controls(tick: int) -> Dictionary:
 	_sample(tick)
 	return {armed = true, reverse = false, steering = steering, throttle = throttle,
 		brake = 1.0 if brake_start >= 0 or not reason.is_empty() else 0.0}
+
+
+func boat_sticks(tick: int) -> PackedFloat64Array:
+	_sample(tick)
+	return PackedFloat64Array([throttle, steering])
+
+
+## Follow the tangent to the nearest straight or semicircle, correcting lateral error.
+static func oval_steer(body: PackedFloat64Array) -> float:
+	var north := body[0] - 110.0
+	var east := body[1] - 125.0
+	var offset := east - clampf(east, -14.0, 14.0)
+	var distance := sqrt(offset * offset + north * north)
+	var desired := atan2(-north, offset) - atan((distance - 8.0) / 3.0)
+	var yaw := atan2(2.0 * (body[6] * body[9] + body[7] * body[8]),
+			1.0 - 2.0 * (body[8] * body[8] + body[9] * body[9]))
+	var feedforward := -0.78 if absf(east) > 14.0 else 0.0
+	return clampf(feedforward + 2.4 * wrapf(desired - yaw, -PI, PI), -1.0, 1.0)
 
 
 func airship_sticks(tick: int) -> PackedFloat64Array:
@@ -184,6 +207,14 @@ func _sample(tick: int) -> void:
 	else:
 		moving_since = -1
 		motion_ticks = 0
+	if family == "boat":
+		if session.course.invalid or session.sim.modes[0] != 0:
+			reason = "invalid oval or disabled boat"
+			return
+		done = motion_ticks >= required_ticks and session.course.next >= 3
+		throttle = 0.88
+		steering = oval_steer(state)
+		return
 	if not route.is_empty():
 		if route == "blimp-turn":
 			_blimp_turn(tick, state, euler, velocity)
@@ -317,6 +348,9 @@ func observe() -> Dictionary:
 		forward_displacement_m = forward_m, peak_speed_mps = peak_speed, speed_mps = speed,
 		min_agl_m = min_agl if is_finite(min_agl) else null, pilot_updates = updates,
 		done = done, failed = not reason.is_empty(), reason = reason}
+	if family == "boat":
+		result.gates = session.course.next
+		result.charge = session.sim.continuous[2]
 	if _profile() == DRIVE_PROFILE:
 		result.brake_entry_mps = brake_entry_speed
 		result.braking_distance_m = stopping_distance

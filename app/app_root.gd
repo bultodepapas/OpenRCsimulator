@@ -258,6 +258,7 @@ var _loading_active := false
 var _loading_cancelled := false
 var _loading_quit_requested := false
 var _loading_focus_lost := false
+var _boat_waves := false
 var _loading_screen: CanvasLayer
 var _loading_retained_home: Control
 var _loading_retained_random: CanvasLayer
@@ -457,6 +458,14 @@ func _ready() -> void:
 			get_tree().quit(ERR_INVALID_PARAMETER)
 			return
 		start_ground_vehicle(user_args[0].trim_prefix("--vehicle="))
+		return
+	if user_args.has("--boat") or user_args.has("--boat-waves"):
+		TranslationServer.set_locale("en")
+		if user_args.size() != int(user_args.has("--boat")) + int(user_args.has("--boat-waves")):
+			printerr("The speedboat route accepts only --boat and --boat-waves")
+			get_tree().quit(ERR_INVALID_PARAMETER)
+			return
+		_start_dedicated_activity(VehicleRoster.BOAT_ID, user_args.has("--boat-waves"))
 		return
 	# BL-10: the experimental RC blimp has its own activity route and data contract.
 	if user_args.size() == 1 and user_args[0].begins_with("--airship="):
@@ -678,6 +687,9 @@ func _tick_flight_dynamic_resolution() -> void:
 	elif has_home and is_instance_valid(ground_vehicle) and ground_vehicle.get("vehicle_id") == VehicleRoster.Glider.ID:
 		session = ground_vehicle.flight
 		running = is_instance_valid(session) and not session.sim.paused
+	elif has_home and is_instance_valid(ground_vehicle) and ground_vehicle.get("vehicle_id") == VehicleRoster.BOAT_ID:
+		session = ground_vehicle.session
+		running = is_instance_valid(session) and not session.paused
 	elif has_home and is_instance_valid(ground_vehicle):
 		session = ground_vehicle.session
 		var menu: CanvasLayer = ground_vehicle.dashboard if "dashboard" in ground_vehicle else ground_vehicle.hud
@@ -1004,6 +1016,9 @@ func _remember_home_preparation() -> void:
 
 
 func _on_home_launch_setup_changed() -> void:
+	if is_instance_valid(home) and home.activity_id == VehicleRoster.BOAT_ID and home.boat_waves != _boat_waves:
+		_boat_waves = home.boat_waves
+		_home_activity_revision += 1
 	if is_instance_valid(_home_flight_preparation):
 		_home_flight_preparation.intent_changed()
 
@@ -1309,6 +1324,7 @@ func _install_home(setup: Dictionary) -> void:
 	var home := Home.new(online_factory.is_valid())
 	if home.online_button:
 		home.online_requested.connect(_start_online)
+	home.boat_waves = _boat_waves
 	home.statistics_service = statistics_service
 	home.ground_vehicle_id = selected_ground_vehicle_id
 	home.runway_available = Landscapes.has_bundled_runway(landscape_id, home_scene.field.get("id", ""))
@@ -1338,7 +1354,9 @@ func _install_home(setup: Dictionary) -> void:
 	home.ground_vehicle_requested.connect(start_ground_vehicle)
 	home.airship_requested.connect(start_airship)
 	home.multirotor_requested.connect(start_multirotor)
-	home.glider_requested.connect(_start_flying_activity.bind(VehicleRoster.Glider.ID))
+	home.glider_requested.connect(_start_dedicated_activity.bind(VehicleRoster.Glider.ID))
+	home.boat_requested.connect(func(waves: bool) -> void:
+		_start_dedicated_activity(VehicleRoster.BOAT_ID, waves))
 	home.workshop_requested.connect(open_workshop)
 	home.parachutes.scene_source = func() -> Node3D: return home_scene
 	home.parachutes.use_store(toy_loads)
@@ -1452,7 +1470,9 @@ func _prepare_activity_launch(departing_home: Control, vehicle_id: String, stage
 	_loading_started_usec = Time.get_ticks_usec()
 	_loading_phase_usec = _loading_started_usec
 	_loading_phase = ""
-	last_flight_loading = {status = "loading", phases = [], aircraft = vehicle_id, landscape = landscape_id, accepted_usec = _loading_started_usec}
+	last_flight_loading = {status = "loading", phases = [], aircraft = vehicle_id,
+		landscape = Landscapes.DEFAULT_ID if vehicle_id == VehicleRoster.BOAT_ID else landscape_id,
+		accepted_usec = _loading_started_usec}
 	_suspend_preview_for_launch()
 	_loading_screen = FlightLoading.new(departing_home.theme)
 	_loading_screen.configure("%s · %s" % [tr(VehicleRoster.short_name(vehicle_id)), departing_home.start_button.text])
@@ -1488,7 +1508,8 @@ func _attach_activity_candidate(candidate: Node3D, departing_home: Control, stag
 	if staged:
 		if candidate.has_method("prepare_activity"):
 			await candidate.prepare_activity()
-		if is_inside_tree() and "session" in candidate and str(candidate.get("startup_error")).is_empty():
+		if is_inside_tree() and "session" in candidate \
+				and str(candidate.get("startup_error")).is_empty():
 			last_flight_loading.draw_warmup = await FlightDrawWarmup.prepare(candidate, _warmup_ready,
 				_flight_dynamic_resolution is FlightCompatibilityResolution)
 			if is_inside_tree() and is_instance_valid(candidate):
@@ -1690,11 +1711,12 @@ func start_multirotor(vehicle_id: String = "") -> void:
 	if vehicle_id.is_empty():
 		vehicle_id = MultirotorCatalog.ID
 	if MultirotorCatalog.contains(vehicle_id):
-		await _start_flying_activity(vehicle_id)
+		await _start_dedicated_activity(vehicle_id)
 
 
-## The quad uses the selected landscape. Glider lessons own their flat field and weather.
-func _start_flying_activity(vehicle_id: String) -> void:
+## The quad uses the selected landscape. Glider lessons and the boat supply dedicated fields.
+func _start_dedicated_activity(vehicle_id: String, waves := false) -> void:
+	var boat := vehicle_id == VehicleRoster.BOAT_ID
 	var glider := vehicle_id == VehicleRoster.Glider.ID
 	if online or _home_preparation_route_pending or _home_preparation_quit_pending or _loading_active or home_build_pending:
 		return
@@ -1702,7 +1724,7 @@ func _start_flying_activity(vehicle_id: String) -> void:
 		return
 	if ground_vehicle != null or flight != null:
 		return
-	if not glider and _activity_landscape_refused():
+	if not glider and not boat and _activity_landscape_refused():
 		return
 	var departing_home := home
 	if departing_home != null and not screens.is_top("home"):
@@ -1716,16 +1738,29 @@ func _start_flying_activity(vehicle_id: String) -> void:
 	if home_scene != null:
 		remove_child(home_scene)
 	var candidate: Node3D
-	var script = load("res://vehicles/glider/glider_scene.gd" if glider else "res://vehicles/multirotor/multirotor_scene.gd")
+	var path := "res://vehicles/multirotor/multirotor_scene.gd"
+	if glider:
+		path = "res://vehicles/glider/glider_scene.gd"
+	elif boat:
+		path = VehicleRoster.BOAT_SCENE
+	var script = load(path)
 	if script != null and script.can_instantiate():
 		candidate = script.new()
 	var error := tr("Glider activity could not be loaded") if glider else "FPV quad activity could not be loaded"
+	if boat:
+		error = tr("Speedboat activity could not be loaded")
 	if candidate != null:
 		candidate.vehicle_skin = _home_paint_for(vehicle_id) if departing_home != null else ""
 	if candidate != null and not glider:
-		candidate.departure_managed = true
-		candidate.vehicle_id = vehicle_id
-		candidate.field_path = field_path
+		if boat:
+			candidate.waves = waves
+			if controllers != null:
+				candidate.controller_profile_for = Callable(controllers, "profile_for_device")
+				candidate.controller_confirmation = Callable(controllers, "_confirmed_gamepad_connection")
+		else:
+			candidate.departure_managed = true
+			candidate.vehicle_id = vehicle_id
+			candidate.field_path = field_path
 		candidate.lighting_config = preferences.get("lighting_config", TimeOfDay.defaults()).duplicate(true)
 		candidate.night_options = _night_options_from_preferences()
 		candidate.sky_config = preferences.get("sky_config", SkyConfig.defaults()).duplicate(true)
@@ -1739,9 +1774,11 @@ func _start_flying_activity(vehicle_id: String) -> void:
 			error = tr("Glider activity could not be loaded") + " " + candidate.notice
 		if error.is_empty():
 			if staged:
-				if not glider: candidate.finish_activity_preparation()
+				if candidate.has_method("finish_activity_preparation"): candidate.finish_activity_preparation()
 				_commit_activity_loading()
 			_menu_feedback(&"accept")
+			if boat and staged and (_loading_focus_lost or not window_focus_probe.call()):
+				candidate.session.set_pause(true)
 			ground_vehicle = candidate
 			ground_vehicle.home_requested.connect(end_ground_vehicle)
 			if departing_home != null: departing_home.queue_free()
@@ -1775,6 +1812,8 @@ func end_ground_vehicle() -> void:
 
 
 func _commit_end_ground_vehicle() -> void:
+	if ground_vehicle.get("vehicle_id") == VehicleRoster.BOAT_ID:
+		_boat_waves = ground_vehicle.waves
 	_menu_feedback(&"exit")
 	_departing_world_resources = WorldResourceHold.collect(ground_vehicle) # Home reuses them instead of reloading
 	remove_child(ground_vehicle)
@@ -4874,6 +4913,8 @@ func _help_controls_text(vehicle_id: String) -> String:
 	var device: Dictionary = controllers.registry.device_for_id(id) if id >= 0 else {}
 	var profile: Dictionary = _controller_profile(id) if id >= 0 else {}
 	match VehicleRoster.family(vehicle_id):
+		VehicleRoster.BOAT:
+			return tr("Space arms or disarms. W accelerates, A/D steer. 1/2/3 switch cameras, R retrieves, T starts a time trial, P pauses and Esc exits.")
 		VehicleRoster.GLIDER:
 			return tr("Keyboard only. Use arrows for roll and pitch, A and D for rudder, Space to start or pause.")
 		VehicleRoster.AIRSHIP:

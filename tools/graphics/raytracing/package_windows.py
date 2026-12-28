@@ -35,7 +35,11 @@ OPTIONS = ("platform=windows arch=x86_64 d3d12=no angle=no accesskit=no winrt=no
 KERNEL = "native/kernel"
 KERNEL_DLL = "openrc_native_kernel.dll"
 GROUND_DLL = "openrc_ground_vehicle.dll"
-NOTICES = ("LICENSE.txt", "COPYRIGHT.txt")
+# git show <PIN>:<name>. A managed attempt keeps these files without the Godot checkout.
+NOTICES = {
+    "LICENSE.txt": "b0435e3b3e4e55238f05f4b306f30524a1b2e20147810d436eaa554fa6855c80",
+    "COPYRIGHT.txt": "d5aeff0741d5cb7a566befd8867667549c8bb46399a0e93091273b632bbefd96",
+}
 NATIVE_PACK = b"native/kernel/package-windows.json"
 GROUND_PACK = b"native/ground_vehicle/build-receipt.json"
 POLICY = b"data/gpu/ray_tracing_policy.json"
@@ -98,6 +102,14 @@ def binding(path, pair):
     return dict(variant=FEATURE, godot_commit=PIN, runtime_version="4.8-beta (custom_build)",
                 pair_sha256=file_info(path)["sha256"], editor_sha256=pair["editor"]["sha256"],
                 template_sha256=pair["template_release"]["sha256"])
+
+
+def engine_notice(pair, name):
+    godot = pair.parent / "godot"
+    data = (release.git(godot, "show", PIN + ":" + name) if (godot / ".git").exists()
+            else (godot / name).read_bytes())
+    require(sha256(data).hexdigest() == NOTICES[name], f"{name} differs from pinned Godot")
+    return data
 
 
 def configure(app, template):
@@ -252,7 +264,7 @@ def inspect_candidate(folder, path, source):
     require(legal_notices.staged_files(folder / "legal") == legal_notices.build_bundle(ROOT, source),
             "source notices changed")
     for name in NOTICES:
-        require((folder / "engine-notices" / name).read_bytes() == release.git(path.parent / "godot", "show", PIN + ":" + name),
+        require((folder / "engine-notices" / name).read_bytes() == engine_notice(path, name),
                 "engine notices changed")
     return dict(schema=1, variant=FEATURE, status="internal-candidate", source=source, engine_pair=pair,
                 rt_engine=engine, pack=pack, files=files)
@@ -264,10 +276,22 @@ def verify(folder, path):
     require(receipt == inspect_candidate(folder, path, source), "package differs from RT manifest")
 
 
+def export_environment(build):
+    env = {k: v for k, v in os.environ.items() if not k.startswith(("OPENRC_", "GITHUB_"))}
+    if queue.enabled():
+        # The checked child validates the live admission. Without this it would submit a second job.
+        for key in ("OPENRC_TESTQUEUE_CONTEXT", "OPENRC_TESTQUEUE_ROOT", "OPENRC_TESTQUEUE_ATTEMPT_DIR"):
+            env[key] = os.environ[key]
+    env.update(build, OPENRC_TELEMETRY_DISABLE="1")
+    return env
+
+
 def export(output, path, tool_root):
     require(os.name == "nt" and all(p.resolve().drive.upper() in {"F:", "U:", "D:"} for p in (output, path, tool_root, ROOT)),
             "use an isolated Windows checkout, tools, engine pair and output on F:, U: or D:")
-    require(not queue.enabled(), "managed hosts need an approved custom-engine export adapter")
+    if queue.enabled():
+        from tools.graphics.raytracing.windows_export import require_attempt
+        require_attempt(output.parent, output, path, tool_root)
     require(not any(output.is_relative_to(root) for root in (ROOT, path.parent, tool_root)), "use a separate output")
     build = build_env()
     source = release.source_identity(ROOT, build)
@@ -281,8 +305,7 @@ def export(output, path, tool_root):
         pending = work / "pending"
         pending.mkdir()
         exe = pending / EXE
-        env = {k: v for k, v in os.environ.items() if not k.startswith(("OPENRC_", "GITHUB_"))}
-        env.update(build, OPENRC_TELEMETRY_DISABLE="1")
+        env = export_environment(build)
         for name in ("APPDATA", "LOCALAPPDATA", "TEMP", "TMP"):
             (work / name).mkdir()
             env[name] = str(work / name)
@@ -295,7 +318,7 @@ def export(output, path, tool_root):
         legal_notices.stage(ROOT, pending / "legal", source)
         (pending / "engine-notices").mkdir()
         for name in NOTICES:
-            (pending / "engine-notices" / name).write_bytes(release.git(path.parent / "godot", "show", PIN + ":" + name))
+            (pending / "engine-notices" / name).write_bytes(engine_notice(path, name))
         require(release.source_identity(ROOT, build) == source, "source changed during export")
         receipt = inspect_candidate(pending, path, source)
         release.write_new(pending / RECEIPT, release.json_text(receipt))

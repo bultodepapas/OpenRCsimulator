@@ -1,0 +1,226 @@
+[
+  {
+    "host": "angela",
+    "scenario": "sprint-oval",
+    "hull": "native",
+    "effects": true,
+    "spray": true,
+    "logical_viewport": [
+      1920.0,
+      1080.0
+    ],
+    "window": [
+      1920,
+      1080
+    ],
+    "mode": "windowed",
+    "fps_limit": 0,
+    "vsync": "disabled",
+    "active_callbacks": 532,
+    "fps": 65.53,
+    "one_percent_low": 40.29,
+    "frame_ms": {
+      "p50": 15.328,
+      "p95": 16.821,
+      "p99": 17.382,
+      "max": 50.695
+    },
+    "focus_losses": 0,
+    "sim_per_wall": 1.0003,
+    "gates": 3,
+    "peak_mps": 6.428,
+    "report_sha256": "40495f6ef7f27516edf32187b89614a2bafa353361f4dcb811b5b581e5161972"
+  },
+  {
+    "host": "angela",
+    "scenario": "sprint-waves",
+    "hull": "native",
+    "effects": true,
+    "spray": true,
+    "logical_viewport": [
+      1920.0,
+      1080.0
+    ],
+    "window": [
+      1920,
+      1080
+    ],
+    "mode": "windowed",
+    "fps_limit": 0,
+    "vsync": "disabled",
+    "active_callbacks": 531,
+    "fps": 65.34,
+    "one_percent_low": 41.11,
+    "frame_ms": {
+      "p50": 15.406,
+      "p95": 16.771,
+      "p99": 17.38,
+      "max": 51.229
+    },
+    "focus_losses": 0,
+    "sim_per_wall": 1.0003,
+    "gates": 3,
+    "peak_mps": 6.129,
+    "report_sha256": "2a735feddb53b381557f3e51ce3f3d2c451fbb65b834f9bdb30723c9df4e5b44"
+  },
+  {
+    "host": "angela",
+    "scenario": "sprint-waves",
+    "hull": "native",
+    "effects": false,
+    "spray": false,
+    "logical_viewport": [
+      1920.0,
+      1080.0
+    ],
+    "window": [
+      1920,
+      1080
+    ],
+    "mode": "windowed",
+    "fps_limit": 0,
+    "vsync": "disabled",
+    "active_callbacks": 532,
+    "fps": 65.45,
+    "one_percent_low": 43.75,
+    "frame_ms": {
+      "p50": 15.348,
+      "p95": 16.846,
+      "p99": 17.496,
+      "max": 42.689
+    },
+    "focus_losses": 0,
+    "sim_per_wall": 1.0003,
+    "gates": 3,
+    "peak_mps": 6.127,
+    "report_sha256": "77a0e0b2cde735cff107773e1b113809da69d6973388e0f29a1b1e5173b7fb87"
+  },
+  {
+    "host": "angela",
+    "scenario": "sprint-waves",
+    "hull": "reference",
+    "effects": true,
+    "spray": true,
+    "logical_viewport": [
+      1920.0,
+      1080.0
+    ],
+    "window": [
+      1920,
+      1080
+    ],
+    "mode": "windowed",
+    "fps_limit": 0,
+    "vsync": "disabled",
+    "active_callbacks": 530,
+    "fps": 65.18,
+    "one_percent_low": 40.53,
+    "frame_ms": {
+      "p50": 15.386,
+      "p95": 16.855,
+      "p99": 17.565,
+      "max": 52.166
+    },
+    "focus_losses": 0,
+    "sim_per_wall": 1.0003,
+    "gates": 3,
+    "peak_mps": 6.129,
+    "report_sha256": "692928ce2b52722985f2abbef0b1b38137e30446cfd65bbbe9771676545621e9"
+  },
+  {
+    "host": "angela",
+    "scenario": "sprint-waves",
+    "hull": "native",
+    "effects": true,
+    "spray": true,
+    "logical_viewport": [
+      1920.0,
+      1200.0
+    ],
+    "window": [
+      2880,
+      1800
+    ],
+    "mode": "borderless",
+    "fps_limit": 0,
+    "vsync": "disabled",
+    "active_callbacks": 259,
+    "fps": 28.19,
+    "one_percent_low": 1.76,
+    "frame_ms": {
+      "p50": 31.157,
+      "p95": 33.593,
+      "p99": 66.536,
+      "max": 613.176
+    },
+    "focus_losses": 0,
+    "sim_per_wall": 0.8848,
+    "gates": 3,
+    "peak_mps": 6.115,
+    "report_sha256": "3604f21621b46cc35b050e02d9e0e20675c9778957899add71ac1995324138ff"
+  },
+  {
+    "host": "uranio",
+    "scenario": "sprint-oval",
+    "hull": "native",
+    "effects": true,
+    "spray": true,
+    "logical_viewport": [
+      1920.0,
+      1080.0
+    ],
+    "window": [
+      1920,
+      1080
+    ],
+    "mode": "borderless",
+    "fps_limit": 60,
+    "vsync": "disabled",
+    "active_callbacks": 482,
+    "fps": 50.42,
+    "one_percent_low": 2.54,
+    "frame_ms": {
+      "p50": 16.677,
+      "p95": 18.63,
+      "p99": 30.698,
+      "max": 1472.346
+    },
+    "focus_losses": 0,
+    "sim_per_wall": 0.8498,
+    "gates": 3,
+    "peak_mps": 6.428,
+    "report_sha256": "2731850ad226a09e512ba99a857a1a07b4a31260f8b1c95f45b33fd9f8905720"
+  },
+  {
+    "host": "uranio",
+    "scenario": "sprint-waves",
+    "hull": "native",
+    "effects": true,
+    "spray": true,
+    "logical_viewport": [
+      1920.0,
+      1080.0
+    ],
+    "window": [
+      1920,
+      1080
+    ],
+    "mode": "borderless",
+    "fps_limit": 60,
+    "vsync": "disabled",
+    "active_callbacks": 485,
+    "fps": 49.83,
+    "one_percent_low": 2.29,
+    "frame_ms": {
+      "p50": 16.655,
+      "p95": 17.825,
+      "p99": 20.376,
+      "max": 1641.864
+    },
+    "focus_losses": 0,
+    "sim_per_wall": 0.8352,
+    "gates": 3,
+    "peak_mps": 6.115,
+    "report_sha256": "b09204b431f7853b3fd820e1c0fc84064ba50508e0529b8ad7ffaa51955963a2"
+  }
+]

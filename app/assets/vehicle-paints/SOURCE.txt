@@ -1,5 +1,17 @@
 Stock vehicle paint textures
 
+- sprint-460/laton.gdshader and laton.tres · Latón Remachado.
+  Original OpenRC plate layout and rivet shading. The template uses
+  shared/brushed_metal_roughness.jpg (ambientCG Metal 009, CC0).
+  See shared/LICENSES.txt for the texture source.
+  Shader SHA-256 4f40d1630af66762fb4ec15808bb16e0c62a66c2faa74ce2e823a387e940a59a
+  Template SHA-256 5ce104b1b36bd8ff04542ee374eeec20f700eccca31a82422f5fd0a594fdef05
+
+- sprint-460/marea.gdshader · Marea Eléctrica. Original OpenRC artwork.
+  Hull-space bands, offset spine and distance-filtered checks use the
+  Sprint enamel face colours from tools/boat/build.py. No external assets.
+  SHA-256 045685deb791ba62a951b0d21511a0db8f043cef55458798d2dbd239e8a48e73
+
 - Mega Stick procedural collection (panels, glass, display, plumes) uses
   original shader artwork based on the owner's Ultra Stick delivery notes.
   See assets/source-deliveries/ultra-stick-delivery/skins-index.csv and

@@ -1,7 +1,7 @@
 # OpenRC GOD TEST
 
 GOD TEST runs repeatable app sessions without a person at the controls: normal startup, Home selection, a flight or drive,
-and the return to Home. It covers fixed-wing aircraft, the helicopter, the FPV quad, the RC cars and the airship, and writes a
+and the return to Home. It covers fixed-wing aircraft, the helicopter, the FPV quad, the RC cars, the airship and the Sprint 460, and writes a
 report with outcome, frame pacing, loading, memory and errors.
 
 The automatic pilots are experimental. A completed command is not physical validation, and exit 0 does not mean that a
@@ -40,7 +40,7 @@ machine with no competing GPU work for performance. Rendered campaigns run one a
 
 | Command | Use |
 | --- | --- |
-| `list [--brief] [--family plane\|helicopter\|drone\|car\|airship]` | List scenarios. |
+| `list [--brief] [--family plane\|helicopter\|drone\|car\|airship\|boat]` | List scenarios. |
 | `run SCENARIO` | Run one scenario. |
 | `campaign SCENARIO…` | Run up to 32 named scenarios in order, sharing one project snapshot. |
 | `quick` | `smoke`, `helicopter-hover` and `drone-hover`. |
@@ -112,6 +112,7 @@ fixed rosters and phases, so they refuse `--phase` or `--vehicle` overrides; `ca
 | `bisonte-drive`, `sendero-drive`, `nitro-drive` | Drive straight, brake and hold a stop. The first two start on the dirt track, the Monster Car 2 on the runway; all accept `--start track` or `runway`. |
 | `bisonte-ramp`, `bisonte-ramp-full` | Jump the tabletop at about 4.55 m/s, or at full throttle, then turn and brake. |
 | `blimp-cruise`, `blimp-turn` | Cruise forward; or fly out, turn right and return to the pilot. |
+| `sprint-oval`, `sprint-waves` | Run the opening straight and east bend on the Club lake in calm water or waves. |
 | `memory`, `soak` | See the commands above. |
 
 Only the stock Stik has takeoff, aerobatic and landing profiles. Pass criteria for the short activities:
@@ -126,6 +127,21 @@ Only the stock Stik has takeoff, aerobatic and landing profiles. Pass criteria f
 - **`blimp-turn`:** within 50 m of the pilot, above 3 m, finishing within 12 m. Event ticks are in `pilot.maneuver`.
 - **`stik-club`:** within 220 m of the pilot, crossing at 30–60 m, within 60 simulation seconds. The report checks the gates
   against `trajectory.csv`.
+
+### Sprint 460
+
+Run `godtest campaign sprint-oval sprint-waves --camera chase` to compare lake conditions. The other views are
+`pilot` (shore) and `fpv` (onboard). Both runs select the boat at Home, set Calm or Waves through the launch controls, press Launch, arm at neutral and apply
+88% throttle through the ordinary scene tick. The first three gates must register in order, with at least
+`--sample-s` seconds of continuous motion (2–8, default 6). A short sample still runs through the east bend.
+The report checks the sampled trajectory against the opening straight and bend. Use the separate
+[three-lap driver](../../research/rc-speedboat/oval.gd) for course completion.
+
+Check `runtime.json` under `identity.physics` for the installed `hull` (native or reference), lake digest,
+`waves` and `effects` (wake enabled). Low scene detail omits the airborne spray quads. Set `OPENRC_BOAT_REFERENCE=1` for the reference hull
+or `OPENRC_BOAT_EFFECTS=0` to disable wake and spray for a comparison.
+A native hull accelerates the strip loads. The rest of the boat session still runs in Godot.
+Use `--headless` for functional checks only. Compare FPS at the same view, renderer, display size and effects setting.
 
 ### RC car circuit
 

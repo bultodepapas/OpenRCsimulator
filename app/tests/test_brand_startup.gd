@@ -42,6 +42,7 @@ class StagedApp extends Node:
 
 class TestStartup extends "res://ui/startup.gd":
 	var gate: LoadGate
+	var primer_gate: Node
 	var unavailable := false
 	var quit_count := 0
 	var failure_count := 0
@@ -51,6 +52,8 @@ class TestStartup extends "res://ui/startup.gd":
 		return PREFS
 	func _presentation_frame() -> Signal:
 		return _owned_frame(get_tree().process_frame) # explicit seam; production waits for actual post_draw
+	func _start_cloud_primer() -> Node:
+		return primer_gate
 	func _new_startup_scene_load() -> Node:
 		if unavailable:
 			return UnavailableLoad.new()
@@ -295,17 +298,31 @@ func _handoff_checks() -> void:
 
 
 func _loader_checks() -> void:
+	check("Linux NVIDIA Vulkan waits for shader preparation",
+		Startup._wait_for_cloud_primer("Linux", "vulkan", "NVIDIA Corporation"))
+	check("Windows NVIDIA Vulkan keeps parallel loading",
+		not Startup._wait_for_cloud_primer("Windows", "vulkan", "NVIDIA"))
+	check("Linux AMD Vulkan keeps parallel loading",
+		not Startup._wait_for_cloud_primer("Linux", "vulkan", "AMD"))
+	check("Linux NVIDIA OpenGL keeps parallel loading",
+		not Startup._wait_for_cloud_primer("Linux", "opengl3", "NVIDIA"))
 	var policy_before := auto_accept_quit
 	root.child_entered_tree.connect(_on_child_entered)
 	var startup := _fixture()
+	startup.primer_gate = Node.new()
+	root.add_child(startup.primer_gate)
 	root.add_child(startup)
 	startup._reduced_motion = true
 	check("startup waits for its presentation boundary before creating a worker", startup._scene_job == null)
 	check("startup owns close requests while its loader is pending", not auto_accept_quit)
+	await _frames()
+	startup._request_skip()
+	await _frames()
+	check("skip keeps the Home worker behind shader preparation", startup._skip and startup._scene_job == null)
+	startup.primer_gate.queue_free()
 	var started := await _wait_started(startup.gate)
 	var job_ref: WeakRef = weakref(startup._scene_job)
 	var startup_ref: WeakRef = weakref(startup)
-	startup._skip = true
 	await _frames()
 	check("skip cannot commit an unfinished worker", started and not startup._committing and root.get_node_or_null("StartupTestApp") == null)
 	startup.gate.release.post()
@@ -320,6 +337,18 @@ func _loader_checks() -> void:
 	if app != null:
 		app.free()
 	await _handoff_checks()
+
+	startup = _fixture()
+	startup.primer_gate = Node.new()
+	root.add_child(startup.primer_gate)
+	root.add_child(startup)
+	await _frames()
+	startup.notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
+	startup.primer_gate.queue_free()
+	await _frames()
+	check("primer completion cannot start a worker after quit", startup._closing and startup._scene_job == null)
+	startup.gate.release.post()
+	startup.free()
 
 	startup = _fixture()
 	root.add_child(startup)

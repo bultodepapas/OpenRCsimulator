@@ -2,6 +2,66 @@
 	"format": "openrc-vehicle-paints-v1",
 	"version": 1,
 	"vehicles": {
+		"openrc-speedboat-460": {
+			"default_label": "Factory",
+			"base": {},
+			"skins": [
+				{
+					"id": "marea_electrica",
+					"label": "Marea Eléctrica",
+					"materials": {
+						"Sprint enamel": {
+							"albedo": "#2546ef",
+							"spatial_shader": "res://assets/vehicle-paints/sprint-460/marea.gdshader",
+							"shader_part": 0
+						}
+					},
+					"nodes": {
+						"hull": {
+							"Sprint enamel": {
+								"albedo": "#2546ef",
+								"spatial_shader": "res://assets/vehicle-paints/sprint-460/marea.gdshader",
+								"shader_part": 1
+							}
+						},
+						"hatch": {
+							"Sprint enamel": {
+								"albedo": "#2546ef",
+								"spatial_shader": "res://assets/vehicle-paints/sprint-460/marea.gdshader",
+								"shader_part": 2
+							}
+						}
+					}
+				},
+				{
+					"id": "laton_remachado",
+					"label": "Latón Remachado",
+					"materials": {
+						"Sprint enamel": {
+							"albedo": "#dca749",
+							"spatial_shader": "res://assets/vehicle-paints/sprint-460/laton.tres",
+							"shader_part": 0
+						}
+					},
+					"nodes": {
+						"hull": {
+							"Sprint enamel": {
+								"albedo": "#dca749",
+								"spatial_shader": "res://assets/vehicle-paints/sprint-460/laton.tres",
+								"shader_part": 1
+							}
+						},
+						"hatch": {
+							"Sprint enamel": {
+								"albedo": "#dca749",
+								"spatial_shader": "res://assets/vehicle-paints/sprint-460/laton.tres",
+								"shader_part": 2
+							}
+						}
+					}
+				}
+			]
+		},
 		"openrc-fpv5-x1": {
 			"default_label": "Factory",
 			"base": {},

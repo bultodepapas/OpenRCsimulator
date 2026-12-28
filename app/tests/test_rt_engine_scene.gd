@@ -581,6 +581,8 @@ func _test_stik_marks() -> void:
 	_frames(controller, 3)
 	check("Stik: repeated frames mark nothing again", controller.count(EngineScene.MARK) == marks_before)
 	check("Stik: confirmed and owned", controller.state == Controller.State.ACTIVE and controller.owns_aircraft())
+	check("Stik: legacy handoff covers only marked aircraft meshes", not controller._engine_ownership
+		and _rids(controller._owned) == _rids(registry_nodes))
 	check("Stik: no script-registry object exists in engine mode", controller._registry == null and controller._effect == null)
 	var scene_calls := controller.calls.filter(func(call: Array) -> bool: return call[0] == &"openrc_rt_set_scene")
 	var all_engine_frames := true
@@ -753,10 +755,12 @@ func _test_confirmation() -> void:
 	controller.retire()
 	_teardown(harness, [aircraft])
 
-	for case: String in ["disabled", "failed_build", "error"]:
+	for case: String in ["disabled", "failed_build", "error", "reentered", "replacement"]:
 		aircraft = Node3D.new()
 		fuselage = _box("Fuselage")
 		aircraft.add_child(fuselage)
+		var wing := _box("Wing")
+		aircraft.add_child(wing)
 		root.add_child(aircraft)
 		await process_frame
 		harness = _harness(aircraft)
@@ -769,9 +773,15 @@ func _test_confirmation() -> void:
 				controller.engine_status.blas_failed = 1
 			"error":
 				controller.engine_status.engine_error = "TLAS build failed"
+			"reentered":
+				# The fuselage still supplies a valid mark and can satisfy the TLAS count.
+				aircraft.remove_child(wing)
+				aircraft.add_child(wing)
+			"replacement":
+				wing.mesh = BoxMesh.new()
 		_frames(controller, 8)
 		check("confirm %s: never owned, ray tracing ends" % case, controller.state == Controller.State.FAILED
-			and fuselage.cast_shadow == ON and controller.marks.is_empty(), "%s %s" % [Controller.State.keys()[controller.state],
+			and fuselage.cast_shadow == ON and wing.cast_shadow == ON and controller.marks.is_empty(), "%s %s" % [Controller.State.keys()[controller.state],
 				controller.reason])
 		_teardown(harness, [aircraft])
 

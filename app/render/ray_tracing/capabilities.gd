@@ -316,13 +316,12 @@ static func dedicated_mib(rd: Object) -> int:
 	return mib if mib is int and mib > 0 else 0
 
 
-## Sample close to bind, including the loaded world. Add the relevant RT budget to current
-## device-local allocations. Zero means we lack a baseline, never that the scene costs nothing.
-static func required_mib(rd: Object, reserve_mib: int) -> int:
-	if rd == null or reserve_mib <= 0 or not rd.has_method(&"openrc_rt_get_local_allocations_mib"):
+## Sample close to bind, including the loaded world. Zero means the baseline is unknown.
+static func local_allocations_mib(rd: Object) -> int:
+	if rd == null or not rd.has_method(&"openrc_rt_get_local_allocations_mib"):
 		return 0
 	var mib: Variant = rd.call(&"openrc_rt_get_local_allocations_mib")
-	return int(mib) + reserve_mib if mib is int and mib > 0 else 0
+	return mib if mib is int and mib > 0 else 0
 
 
 ## Cached device facts. `rd` may be null. The current footprint belongs to the requested profile.

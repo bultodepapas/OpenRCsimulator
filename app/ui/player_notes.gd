@@ -14,4 +14,6 @@ const NOTES := {
 
 
 static func player_note(entry: Dictionary) -> String:
+	if entry.get("family") == "boat":
+		return str(entry.status_note)
 	return str(NOTES.get(str(entry.get("status", "")), NOTES[Catalog.PREVIEW]))

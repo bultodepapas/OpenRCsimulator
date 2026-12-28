@@ -61,7 +61,7 @@ class BuildLanePs1Test(unittest.TestCase):
 
     def test_pair_patch_lock(self):
         patches = sorted((HERE / "patches").glob("*.patch"))
-        self.assertEqual([int(p.name[:4]) for p in patches], [i for i in range(1, 22) if i != 12])
+        self.assertEqual([int(p.name[:4]) for p in patches], [i for i in range(1, 23) if i != 12])
         self.assertEqual((HERE / "patches.sha256").read_text(encoding="ascii").splitlines(),
                          [f"{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.name}" for p in patches])
 

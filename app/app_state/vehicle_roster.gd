@@ -17,6 +17,9 @@ const AIRCRAFT := "aircraft"
 const GROUND := "ground"
 const MULTIROTOR := "multirotor"
 const AIRSHIP := "airship"
+const BOAT := "boat"
+const BOAT_ID := "openrc-speedboat-460"
+const BOAT_SCENE := "res://vehicles/boat/boat_scene.gd"
 
 ## Dedicated activities follow the stock aircraft. Every activity is experimental.
 const ACTIVITIES := [
@@ -55,6 +58,12 @@ const ACTIVITIES := [
 		name = "Sendero 318", short_name = "Sendero 318",
 		summary = "1:10 RC crawler · electric 4WD · optional pickup body",
 		status_note = "Experimental crawler with estimated tires and gearing. The displayed solid axles follow four independent wheel contacts.",
+	},
+	{
+		id = BOAT_ID, family = BOAT,
+		name = "OpenRC Sprint 460", short_name = "Sprint 460",
+		summary = "RC speedboat · 460 mm deep-V · 3S electric",
+		status_note = "Experimental boat with estimated handling. Single-player only on the Club lake.",
 	},
 ]
 
@@ -111,7 +120,7 @@ static func step(id: String, delta: int) -> String:
 
 
 static func uses_stock_paints(id: String) -> bool:
-	return family(id) in [GROUND, MULTIROTOR, GLIDER]
+	return family(id) in [GROUND, MULTIROTOR, GLIDER, BOAT]
 
 
 ## Skins of a vehicle that has paint choices, as livery-picker choices [{id, label}]; [] for the others.
@@ -149,6 +158,7 @@ static func validation_errors() -> PackedStringArray:
 			GLIDER: installed = id == Glider.ID and FileAccess.file_exists(Glider.DATA_PATH)
 			GROUND: installed = GroundCatalog.contains(id)
 			MULTIROTOR: installed = MultirotorCatalog.contains(id)
+			BOAT: installed = id == BOAT_ID and ResourceLoader.exists(BOAT_SCENE)
 			AIRSHIP: installed = AirshipCatalog.is_stock_id(id)
 		if not installed:
 			errors.append("activity id names no installed vehicle: " + id)

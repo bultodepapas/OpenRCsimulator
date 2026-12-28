@@ -12,6 +12,8 @@ const AirshipCatalog := preload("res://vehicles/airship/airship_catalog.gd")
 const MultirotorCatalog := preload("res://vehicles/multirotor/multirotor_catalog.gd")
 const MultirotorData := preload("res://physics/multirotor_data.gd")
 const MultirotorVisual := preload("res://vehicles/multirotor/multirotor_visual.gd")
+const BOAT_CRADLE := "res://assets/vehicles/boat/cradle.glb"
+const BoatVisual := preload("res://vehicles/boat/visual.gd")
 const AirshipVisual := preload("res://vehicles/airship/airship_visual.gd")
 const SenderoModel := preload("res://vehicles/ground/sendero_318_model.gd")
 const Mt8Model := preload("res://vehicles/ground/mt8_model.gd")
@@ -30,6 +32,8 @@ static func resource_path(id: String, skin := "") -> String:
 				"mt8-bisonte": return Mt8Model.SCENE
 				"monster-car-2": return MonsterCar2Model.SCENE
 				"sendero-318": return SenderoModel.SCENE
+		Roster.BOAT:
+			return BoatVisual.MODEL_PATH
 		Roster.GLIDER:
 			return Roster.Glider.MODEL_PATH
 		Roster.MULTIROTOR:
@@ -41,6 +45,8 @@ static func resource_path(id: String, skin := "") -> String:
 
 ## Geometry installed by the activity adapter in addition to its main scene.
 static func extra_scene_paths(id: String, paint := "", common_only := false) -> PackedStringArray:
+	if id == Roster.BOAT_ID:
+		return PackedStringArray([BOAT_CRADLE])
 	if id == "monster-car-2":
 		if common_only or not VehiclePaint.body_scene(id, paint).is_empty():
 			return PackedStringArray([MonsterCar2Model.SUSPENSION_SCENE])
@@ -69,6 +75,17 @@ static func build(id: String, skin := "") -> Dictionary:
 				var contact := tire.get_center()
 				contact.y = tire.position.y
 				wheel_contacts.append(contact)
+		Roster.BOAT:
+			var cradle := load(BOAT_CRADLE) as PackedScene
+			if cradle == null:
+				return {}
+			var boat := BoatVisual.new()
+			boat.skin = skin
+			boat.add_child(cradle.instantiate())
+			if not boat.build():
+				boat.free()
+				return {}
+			root = boat
 		Roster.GLIDER:
 			root = Roster.Glider.build(skin).get("root")
 		Roster.MULTIROTOR:
@@ -103,8 +120,12 @@ static func prepare(model: Dictionary, bounds: AABB) -> Dictionary:
 	var contacts := PackedVector3Array()
 	if model.vehicle == Roster.GROUND:
 		contacts = model.wheel_contacts
+	elif model.vehicle == Roster.BOAT:
+		# The GLB supplies the four physical soles for placement and contact shadows.
+		for foot: Node3D in model.root.find_children("foot_*", "Node3D", true, false):
+			contacts.append(Presentation.relative(model.root, foot).origin)
 	elif model.vehicle in [Roster.GLIDER, Roster.MULTIROTOR] and bounds.has_volume():
-		# Both the belly runner and the quad's bottom plate straddle the model origin.
+		# The belly runner and bottom plate straddle the model origin.
 		# Use the visible underside for height without reading back the meshes or fitting the LED quads.
 		contacts.append(Vector3(0.0, bounds.position.y, 0.0))
 	return {bounds = bounds, alignment = Basis.IDENTITY, lift = -bounds.position.y + 0.005,

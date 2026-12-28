@@ -34,8 +34,9 @@ func _run() -> void:
 	var ids := Roster.ids()
 	var aircraft := Catalog.player_ids()
 	check("the roster lists the stock aircraft first, in catalog order", ids.slice(0, aircraft.size()) == aircraft)
-	check("then the glider, the FPV quad, the RC blimp and every RC car", ids.slice(aircraft.size()) \
-		== PackedStringArray(["glider_trainer", "openrc-fpv5-x1", "rc-blimp-5m"] + GroundCatalog.IDS), str(ids))
+	check("then the glider, quad, blimp, cars and speedboat", ids.slice(aircraft.size()) \
+		== PackedStringArray(["glider_trainer", "openrc-fpv5-x1", "rc-blimp-5m"] + GroundCatalog.IDS + ["openrc-speedboat-460"]), str(ids))
+	check("the boat belongs to a dedicated family", Roster.family(Roster.BOAT_ID) == Roster.BOAT)
 	check("technical aircraft stay out of the roster", not ids.has("stik-glow-61fx-2t") and not Roster.has("stik-glow-61fx-2t"))
 	for id: String in ids:
 		var entry := Roster.entry(id)
@@ -70,7 +71,17 @@ func _run() -> void:
 				and model.visual.rotors.all(func(rotor: Dictionary) -> bool: return rotor.blur == null)
 				and model.root.find_children("PropellerBlur*", "", true, false).is_empty())
 		var bounds := HomeBounds.of(model.root)
+		if id == Roster.BOAT_ID:
+			check("parked boat preloads its cradle below the rudder",
+				model.root.find_child("saddles", true, false) != null and bounds.position.y < -0.098
+				and VehiclePreview.BOAT_CRADLE in VehiclePreview.extra_scene_paths(id))
 		var presentation := VehiclePreview.prepare(model, bounds)
+		if id == Roster.BOAT_ID:
+			var corners := {}
+			for point: Vector3 in presentation.contacts:
+				corners[Vector2(signf(point.x), signf(point.z))] = true
+				check("sole meets the lowest plane", absf(point.y - bounds.position.y) < 0.0001)
+			check("four distinct foot contacts", corners.size() == 4 and presentation.contacts.size() == 4)
 		check("%s preview rests on its lowest point" % id, bounds.size.length() > 0.1
 			and is_equal_approx(float(presentation.lift), -bounds.position.y + 0.005) and presentation.alignment == Basis.IDENTITY,
 			str(bounds))

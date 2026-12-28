@@ -133,7 +133,35 @@ func _ready() -> void:
 	await _presentation_frame()
 	if _closing or not is_inside_tree():
 		return
-	CloudShadePrimer.start(get_tree()) # LGT-26: before the first model
+	var primer := _start_cloud_primer()
+	if primer != null:
+		primer.tree_exited.connect(_start_home_load, CONNECT_DEFERRED | CONNECT_ONE_SHOT)
+	else:
+		_start_home_load()
+	if not _failed and not _skip and not _reduced_motion:
+		intro.play_flyby(presentation.intro_gain)
+
+
+## LGT-26 / VQ-RT-F4. On Linux NVIDIA Vulkan a cold launch can crash when
+## Home preloads shaders during the primer's rewrites. Keep the intro playing
+## and wait for that work on this path only. Elsewhere keep the parallel load.
+func _start_cloud_primer() -> Node:
+	if OS.get_environment("OPENRC_CLOUD_SHADE_PRIME") == "off":
+		return null
+	var primer := CloudShadePrimer.start(get_tree())
+	if primer != null and _wait_for_cloud_primer(OS.get_name(),
+			RenderingServer.get_current_rendering_driver_name(), RenderingServer.get_video_adapter_vendor()):
+		return primer
+	return null
+
+
+static func _wait_for_cloud_primer(platform: String, driver: String, vendor: String) -> bool:
+	return platform == "Linux" and driver == "vulkan" and vendor.to_lower().contains("nvidia")
+
+
+func _start_home_load() -> void:
+	if _closing or not is_inside_tree() or is_queued_for_deletion():
+		return
 	# Reuse the dedicated ordinary-load owner: WorkerThreadPool nested script
 	# preloads can leak count-zero LoadTokens on the pinned engine, even after get.
 	_scene_job = _new_startup_scene_load()
@@ -144,8 +172,6 @@ func _ready() -> void:
 		_scene_job.abandon()
 		_scene_job = null
 		_fail()
-	elif not _skip and not _reduced_motion:
-		intro.play_flyby(presentation.intro_gain)
 
 
 func _godtest_requested() -> bool:

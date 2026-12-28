@@ -1,4 +1,5 @@
 """Synthetic recorder controls. No rendering or visual claims."""
+from copy import deepcopy
 import json
 from pathlib import Path
 import tempfile
@@ -6,6 +7,7 @@ import unittest
 from unittest.mock import patch
 
 import club_compare as club
+import club_shadow_review as shadows
 
 
 def fixture(approach=False):
@@ -14,7 +16,7 @@ def fixture(approach=False):
     for i, (arm, (mode, seam, rays)) in enumerate(club.ARMS.items()):
         report = dict(arm=arm, engine_sha256=str(i // 2), device="GPU", backend={"identity": {"backend": "native"}},
                       arguments=["--rt=settings", "--view=pilot", "--aircraft=jensen-das-ugly-stik-60", f"--out={i}"],
-                      field="club_field", start="airborne", approach=approach, lighting={"mode": "astronomical"},
+                      field="club_field", start="airborne", approach=approach, lighting={"mode": "astronomical", "local_seconds": 43200},
                       sky={}, sun="sun", exposure=1, cut="", sequence=not approach, rate=240, step_ticks=4,
                       frames=end // 4 + 1, matched=end + 1 if i else 0, tape_sha256="source", source_sha256="source" if i else "",
                       renderer="forward_plus", driver="vulkan", viewport=[1920, 1080], scale_3d=1, msaa4=True, seed="VQ-RTL",
@@ -29,7 +31,7 @@ def fixture(approach=False):
             frame = dict(tick=tick, view="pilot", fov=40, state=str(tick), rays=rays)
             report["draws"].append(dict(frame, clock=tick / 240, camera="eye", model="pose", support=tick >= 2748,
                                         active=bool(seam), owns_aircraft=bool(seam), engine_owner=arm == "full",
-                                        cue=not seam, seam=seam, count=tick + 1 if seam else 0,
+                                        cue=not seam, seam=seam, count=tick // 4 + 1 if seam else 0,
                                         traced_instances=int(arm == "full")))
             if not approach or tick % 120 == 0 or tick in (2744, 2748):
                 report["samples"].append(dict(frame, transform="eye", flags=0))
@@ -59,6 +61,175 @@ class ClubComparison(unittest.TestCase):
         club.validate(fixture())
         club.validate(fixture(approach=True))
 
+    def lighting_trials(self, bank=False):
+        off, full = fixture(approach=not bank)[2:]
+        trials = []
+        for label in club.LIGHT_TRIALS:
+            enabled = not label.endswith("_off")
+            r = deepcopy(full if enabled else off)
+            r["light_trial"] = label
+            r["directional_fill"] = label.startswith("directional_")
+            r["sky_reflections"] = True
+            r["admission"]["profile"] = club.PROFILE if enabled else {}
+            r["arguments"].append("--weather=calm")
+            if bank:
+                r["lighting"]["local_seconds"] = 28800
+                r.update(field="green_paradise", sequence=False, receiver_only=True, traced_field_caster="")
+                r["casters"]["admitted_nodes"] = 0
+                r["arguments"].remove("--view=pilot")
+                r["arguments"] += ["--time-of-day=08:00", "--view=closeup", "--alt=4", "--landscape=green_paradise"]
+            else:
+                r["arguments"].append("--time-of-day=12:00")
+            if not trials:
+                r.update(matched=0, source_sha256="")
+            r["samples"] = []
+            for d in r["draws"]:
+                d["terms"] = dict(enabled=enabled, active=enabled, engine_scene=enabled,
+                                  engine_shadow_ownership=enabled, debug_flags=0, pending_builds=0,
+                                  frame_index=0, **(club.FULL if enabled else club.OFF))
+                d["terms"].update(light_count=0, lights_matched=0, tlas_instances=int(enabled))
+                if label.endswith("_half"):
+                    d["terms"]["ambient_strength"] = 0.5
+                if bank:
+                    d["bank_deg"] = 24
+                    d["view"] = "closeup" if d["tick"] < 128 else "orbit"
+                elif 2100 <= d["tick"] < 2544:
+                    d["view"] = "closeup"
+                if d["tick"] in (club.BANK_TICKS if bank else club.LIGHT_TICKS):
+                    r["samples"].append(dict(d, flags=0, transform=d["camera"]))
+            trials.append(r)
+        return trials
+
+    def test_green_requires_low_sun_and_airborne_bank(self):
+        trials = self.lighting_trials(bank=True)
+        club.validate(trials, light=True)
+        with patch.dict(trials[1], shadow_terms={}), self.assertRaisesRegex(ValueError, "held lighting"):
+            club.validate(trials, light=True)
+        for target, key, bad in ((trials[2]["draws"][39], "view", "closeup"),
+                                 (trials[5]["draws"][40], "bank_deg", 0),
+                                 (trials[1], "receiver_only", False), (trials[0], "sequence", True)):
+            with self.subTest(key=key), patch.dict(target, {key: bad}), self.assertRaises(ValueError):
+                club.validate(trials, light=True)
+        trials[0]["arguments"].remove("--time-of-day=08:00")
+        with self.assertRaisesRegex(ValueError, "Green bank"):
+            club.validate(trials, light=True)
+
+    def test_only_held_bank_may_insert_the_extra_draws(self):
+        trials = self.lighting_trials(bank=True)
+        moving = deepcopy(trials[1])
+        for draw in trials[1]["draws"][40:]:
+            draw["count"] += 32
+        with self.assertRaisesRegex(ValueError, "draw count at tick 160"):
+            club.validate(trials, light=True)
+        trials[1]["shadow_terms"] = {}
+        club.validate(trials, light=True, moving_high=moving)
+        trials[1]["draws"][40]["count"] -= 1
+        with self.assertRaisesRegex(ValueError, "draw count at tick 160"):
+            club.validate(trials, light=True, moving_high=moving)
+
+    def test_lighting_needs_each_control_and_every_draw(self):
+        trials = self.lighting_trials()
+        club.validate(trials, light=True)
+        for target, key, bad in ((trials[2]["draws"][12]["terms"], "ambient_strength", 1),
+                                 (trials[4]["draws"][210]["terms"], "tlas_instances", 2),
+                                 (trials[5]["draws"][677]["terms"], "light_count", 1),
+                                 (trials[3], "directional_fill", False), (trials[4], "engine_sha256", "other"),
+                                 (trials[5]["draws"][609], "view", "pilot"), (trials[1], "sun", "changed")):
+            with self.subTest(key=key), patch.dict(target, {key: bad}), self.assertRaises(ValueError):
+                club.validate(trials, light=True)
+
+    def test_shadow_review(self):
+        reports = fixture(approach=True)
+        for r in reports:
+            r["shadow_review"] = True
+            r["arguments"].extend(["--time-of-day=12:00", "--weather=calm"])
+            r["coverage"].update(dict.fromkeys(club.ROTOR_RASTER, "raster"))
+            r["samples"] = [dict(d, transform=d["camera"], flags=0) for d in r["draws"]
+                            if any(d["tick"] in window for window in club.PILOT_WINDOWS)]
+        full = reports[-1]
+        reports[1]["admission"]["memory"] = dict(status="unknown", vram_mib=0, local_allocations_mib=0,
+                                                  reserve_mib=32, required_mib=0)
+        full["admission"]["memory"] = dict(status="within_budget", vram_mib=8192, local_allocations_mib=500,
+                                            reserve_mib=256, required_mib=756)
+        club.validate(reports)
+        with self.assertRaisesRegex(ValueError, "dedicated noon"):
+            club.validate(reports[2:], timing=True)
+        full["samples"].pop(90)
+        with self.assertRaisesRegex(ValueError, "incomplete flight"):
+            club.validate(reports)
+        for r, chase in zip(reports, fixture(approach=True)):
+            r["samples"] = chase["samples"]
+            r["arguments"][1] = "--view=chase"
+            for frame in r["samples"] + r["draws"]:
+                frame["view"] = "chase"
+        aircraft = reports[1]["admission"]
+        aircraft["requested"]["ray_tracing"] = "full"
+        aircraft["notes"] = ["scene_queries_unavailable"]
+        club.validate(reports)
+        for obj, key, wrong, error in [(aircraft, "notes", [], "admission"),
+                                       (aircraft["memory"], "required_mib", 32, "unknown memory"),
+                                       (reports[1]["coverage"], club.ROTOR_RASTER[2], "excluded", "rotor"),
+                                       (full["admission"]["memory"], "required_mib", 256, "allowance")]:
+            with self.subTest(key=key), patch.dict(obj, {key: wrong}), self.assertRaisesRegex(ValueError, error):
+                club.validate(reports)
+
+    def test_held_lighting(self):
+        full = fixture(approach=True)[-1]
+        for sample in full["samples"]:
+            sample["sha256"] = "same"
+        rows = full["shadow_terms"] = {}
+        for tick in (2400, 2744):
+            high = dict(samples=16, ambient_samples=4, ambient_range=5, ambient_strength=1, specular_samples=1,
+                        specular_range=2.5, specular_strength=1, specular_max_roughness=0.25, frame_index=0,
+                        debug_flags=0, exposure=1, camera="eye", state=str(tick), fov=40, sha256="same",
+                        tlas_instances=4, traced_instances=4, tan_angular_radius=0.005, shadow_opacity=1,
+                        sun_dot=1, excluded_from_shadow_maps=4)
+            rows[f"{tick}_high"] = high
+            rows[f"{tick}_no_bounds"] = dict(high, debug_flags=1)
+            rows[f"{tick}_repeat"] = high.copy()
+        high = rows["2400_high"]
+        rows["2400_no_ambient"] = dict(high, ambient_samples=0)
+        rows["2400_no_gloss"] = dict(high, specular_samples=0)
+        rows["2400_sun_only"] = dict(high, ambient_samples=0, specular_samples=0)
+        rows["2400_half_ambient"] = dict(high, ambient_strength=0.5)
+        rows["2400_raster_sun"] = dict(high, specular_samples=0, sun_dot=0, excluded_from_shadow_maps=0)
+        shadows.validate_terms(full)
+        bank = dict(full, shadow_terms={"160_" + k[5:]: dict(v, state="160") for k, v in rows.items()
+                                        if k.startswith("2400_")}, samples=[dict(tick=160, sha256="same")])
+        bank["draws"][40].update(terms={"tlas_instances": 4}, traced_instances=4)
+        shadows.validate_terms(bank, bank=True)
+        with patch.dict(bank["draws"][40]["terms"], tlas_instances=5), self.assertRaisesRegex(ValueError, "160_high"):
+            shadows.validate_terms(bank, bank=True)
+        with patch.dict(bank["draws"][40], traced_instances=3), self.assertRaisesRegex(ValueError, "160_high"):
+            shadows.validate_terms(bank, bank=True)
+        with patch.dict(bank["shadow_terms"]["160_high"], sha256="drift"), self.assertRaisesRegex(ValueError, "160_high"):
+            shadows.validate_terms(bank, bank=True)
+        for label, key, wrong in [("2400_raster_sun", "excluded_from_shadow_maps", 1),
+                                  ("2400_half_ambient", "ambient_strength", 1), ("2400_no_gloss", "camera", "other"),
+                                  ("2744_no_bounds", "debug_flags", 0), ("2744_repeat", "sha256", "drift")]:
+            with self.subTest(label=label), patch.dict(rows[label], {key: wrong}), self.assertRaisesRegex(ValueError, label):
+                shadows.validate_terms(full)
+
+    def test_green_bank_uses_separate_red_and_white_patches(self):
+        from PIL import Image
+        wing = Image.new("RGB", (1920, 1080))
+        wing.paste((95, 36, 42), (947, 593, 969, 620))
+        wing.paste((100, 100, 100), (1040, 172, 1065, 188))
+        wing.paste((110, 110, 110), (1065, 172, 1090, 188))
+        self.assertEqual(shadows.bank_patches(wing), dict(underside_rgb=(95, 36, 42), white_stddev=5))
+
+    def test_shadow_repeat_requires_exact_measurement(self):
+        from PIL import Image
+        high = Image.new("RGB", (1920, 1080))
+        restored = high.copy()
+        restored.putpixel((15, 30), (1, 0, 0))
+        self.assertEqual(shadows.check_baseline(high, restored, 2400), 1)
+        for point, amount in [((875, 738), 1), ((875, 708), 1), ((15, 30), 2)]:
+            changed = high.copy()
+            changed.putpixel(point, (0, amount, 0))
+            with self.assertRaisesRegex(ValueError, "baseline"):
+                shadows.check_baseline(high, changed, 2400)
+
     def test_bad_draw_between_saved_images(self):
         for arm, key, value in [(1, "camera", "wrong"), (3, "active", False), (1, "count", 1),
                                 (3, "cue", True), (2, "count", 1), (3, "engine_owner", False), (1, "support", True)]:
@@ -85,6 +256,16 @@ class ClubComparison(unittest.TestCase):
     def test_aircraft_alone_cannot_confirm_full(self):
         reports = fixture()
         reports[3].pop("traced_field_caster")
+        with self.assertRaisesRegex(ValueError, "Missing Full field"):
+            club.validate(reports)
+        reports[3].update(receiver_only=True)
+        reports[3]["casters"]["admitted_nodes"] = 0
+        with self.assertRaisesRegex(ValueError, "Missing Full field"):
+            club.validate(reports)
+        for report in reports:
+            report["field"] = "green_paradise"
+        club.validate(reports)
+        reports[3]["casters"]["error"] = "failed build"
         with self.assertRaisesRegex(ValueError, "Missing Full field"):
             club.validate(reports)
 

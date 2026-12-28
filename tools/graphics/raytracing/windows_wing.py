@@ -21,6 +21,13 @@ from tools.testqueue import common, integration
 PART = "rt-wing"
 VEHICLES = "rt-vehicles"
 CLUB = "rt-club"
+CLUB_TIMING = "rt-club-timing"
+CLUB_SHADOWS = "rt-club-shadows"
+CLUB_LIGHT = "rt-club-light"
+CLUB_LIGHT_COST = "rt-club-light-cost"
+CLUB_AMBIENT = "rt-club-ambient"
+CLUB_BANK = "rt-club-bank"
+REGULAR = (CLUB, CLUB_TIMING, CLUB_SHADOWS, CLUB_LIGHT, CLUB_LIGHT_COST, CLUB_AMBIENT, CLUB_BANK)
 RESEARCH = ROOT / "research/performance/raytracing"
 REALISM = RESEARCH / "realism"
 STAGE = RESEARCH / ".wing-editor"
@@ -35,7 +42,7 @@ def identity(engine: Path, log: str, part: str = PART) -> dict:
     files = sorted((HERE / "patches").glob("*.patch"))
     lock = (HERE / "patches.sha256").read_text(encoding="ascii").splitlines()
     require(lock == [file_info(p)["sha256"] + "  " + p.name for p in files], "regular patches changed")
-    if part != CLUB:
+    if part not in REGULAR:
         names = (REALISM / "series").read_text(encoding="ascii").splitlines()
         require(names and all(re.fullmatch(r"[a-z0-9-]+\.patch", n) for n in names), "invalid research series")
         files += [REALISM / n for n in names]
@@ -52,7 +59,7 @@ def identity(engine: Path, log: str, part: str = PART) -> dict:
 
 
 def submit(build: Path, part: str = PART) -> int:
-    require(part in (PART, VEHICLES, CLUB), "unknown RT partition")
+    require(part in (PART, VEHICLES, *REGULAR), "unknown RT partition")
     require(sys.platform == "win32" and common.enabled(), "requires an enrolled Windows host")
     require(all(p.resolve().drive.upper() in {"F:", "U:", "D:"} for p in (ROOT, build, common.bulk_root())),
             "use a private source checkout, build and queue bulk on an approved data drive")
@@ -102,18 +109,18 @@ def matched_helicopter_views(out: Path) -> bool:
 
 
 def run_partition(attempt: Path, part: str = PART) -> dict:
-    require(part in (PART, VEHICLES, CLUB), "unknown RT partition")
+    require(part in (PART, VEHICLES, *REGULAR), "unknown RT partition")
     require(sys.platform == "win32" and attempt.resolve().drive.upper() in {"F:", "U:", "D:"}
             and ROOT == attempt.resolve() / "source"
             and Path(os.environ["OPENRC_TESTQUEUE_ATTEMPT_DIR"]).resolve() == attempt.resolve()
             and common.inherited("rendered") and common.inherited("performance"), "expected owned exclusive desktop")
-    out = attempt / (CLUB if part == CLUB else PART)
+    out = attempt / (CLUB if part in REGULAR else PART)
     out.mkdir()
     editor = attempt / "temp" / ENGINE
     build = unpack_editor(editor, part)
     common.write_json(out / "engine.json", build)
     app = ROOT / "app"
-    if part != CLUB:
+    if part not in REGULAR:
         with (app / "override.cfg").open("x", encoding="ascii") as config:
             config.write("[rendering]\nopenrc/ray_tracing/surface_table_probe=true\n")
     else:
@@ -134,7 +141,8 @@ def run_partition(attempt: Path, part: str = PART) -> dict:
         else:
             command += ["--headless", "--import"]
         with patch.dict(os.environ, {**env, **(extra or {})}, clear=True):
-            check = run_checked(command, folder, timeout=600 if script else 1200, label=name, required=required)
+            timeout = 1200 if not script or (part == CLUB_SHADOWS and name.startswith("pilot/")) else 600
+            check = run_checked(command, folder, timeout=timeout, label=name, required=required)
         passed = check["ok"] and check["complete"] and (not script or (folder / output).is_file())
         results[name] = {"passed": bool(passed), "reason": check["reason"], "log": check["log"]}
         common.write_json(out / "checks.json", results)
@@ -155,9 +163,11 @@ def run_partition(attempt: Path, part: str = PART) -> dict:
         return {"partition": part, "editor": build["sha256"], "device": device["adapter"],
                 "checks": list(results), "failed": failed}
 
-    if part == CLUB:
+    if part in REGULAR:
         from tools.graphics.raytracing.windows_club import run_club
-        run_club(out, run, editor, REALISM, DISPLAY)
+        run_club(out, run, editor, REALISM, DISPLAY, timing_only=part == CLUB_TIMING,
+                 shadows=part == CLUB_SHADOWS, bank=part == CLUB_BANK,
+                 light=part in (CLUB_LIGHT, CLUB_LIGHT_COST), ambient=part in (CLUB_AMBIENT, CLUB_LIGHT_COST))
         return summary()
     for lamps in ("off", "on"):
         run("helicopter-" + lamps, REALISM / "heli_lamps_probe.gd",
@@ -218,7 +228,20 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("build", type=Path, help="completed Windows editor work directory")
     group = parser.add_mutually_exclusive_group()
-    group.add_argument("--vehicles", action="store_true", help="only the HX-700 light pair and Stik strike after setup")
-    group.add_argument("--club", action="store_true", help="regular editor only, compare against pinned official Godot")
+    parser.set_defaults(part=PART)
+    group.add_argument("--vehicles", dest="part", action="store_const", const=VEHICLES, help="HX-700 lights and Stik strike")
+    group.add_argument("--club", dest="part", action="store_const", const=CLUB, help="regular and official comparisons")
+    group.add_argument("--club-light", dest="part", action="store_const", const=CLUB_LIGHT,
+                       help="regular editor Off, High and half ambient under flat and directional fill")
+    group.add_argument("--club-light-cost", dest="part", action="store_const", const=CLUB_LIGHT_COST,
+                       help="run --club-light then --club-ambient in separate processes with one import")
+    group.add_argument("--club-bank", dest="part", action="store_const", const=CLUB_BANK,
+                       help="Green low-sun bank and held underside lighting isolation on the regular editor")
+    group.add_argument("--club-ambient", dest="part", action="store_const", const=CLUB_AMBIENT,
+                       help="time regular Off, High and half ambient on one pilot tape without screenshots")
+    group.add_argument("--club-shadows", dest="part", action="store_const", const=CLUB_SHADOWS,
+                       help="matched chase lighting diagnostics and short blind pilot sequences")
+    group.add_argument("--club-timing", dest="part", action="store_const", const=CLUB_TIMING,
+                       help="only the matched pilot controls and moving GPU pair after setup")
     args = parser.parse_args()
-    raise SystemExit(submit(args.build.resolve(strict=True), CLUB if args.club else VEHICLES if args.vehicles else PART))
+    raise SystemExit(submit(args.build.resolve(strict=True), args.part))

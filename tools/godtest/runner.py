@@ -18,7 +18,7 @@ import sys
 import time
 import uuid
 
-from catalog import CARS, SHADOW_CHOICES, validate
+from catalog import BOAT, CARS, SHADOW_CHOICES, validate
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
@@ -274,6 +274,9 @@ def source_identity() -> dict:
     listed = [name for name in listed if not (name.endswith(".md") and name.startswith(("tools/godtest/", "research/performance/godtest/")))]
     # The pilot uses this exact shared input conversion helper outside its folder.
     listed.append("research/performance/sustained_input.gd")
+    # The installed boat hull verifies these sources at session startup.
+    if (ROOT / "app/native/boat/source.json").is_file():
+        listed.extend(("research/rc-speedboat/boat.cpp", "research/rc-speedboat/build.py"))
     # Installed runtime extensions are intentionally ignored by Git but loaded by
     # the copied extension list. Their exact delivery bytes belong to this workload.
     native_root = ROOT / "app/native"
@@ -1042,7 +1045,7 @@ def run(manifest: dict, output: Path | None = None, *, godot: str | None = None,
         raise ValueError("GOD TEST on an enrolled host requires the admitted godtest.py CLI or inherited attempt")
     validate(manifest)
     render_options = rendering_options(manifest)
-    if manifest.get("require_native") and not manifest["headless"] and manifest["aircraft"] not in CARS:
+    if manifest.get("require_native") and not manifest["headless"] and manifest["aircraft"] not in (*CARS, BOAT):
         # Fail before creating, freezing or launching, not after a reference-backend flight.
         stale = native_install_problem(Path(snapshot["root"]) if snapshot else ROOT,
                                        engine=Path(godot or _bridge().godot()).resolve())

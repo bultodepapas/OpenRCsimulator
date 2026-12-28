@@ -78,7 +78,9 @@ var redraw_count := 0
 ## The shape is captured at bind time. Only live blade parts enter from a rotor.
 ## SA-03: unless `min_height` crops it (static scenery), meshes under an articulated node are returned as `parts`
 ## in that node's frame; `mesh` holds the rest. `bounds` and `triangles` always cover the whole bind-time model.
-static func collect(model: Node3D, min_height: float = -INF, caster_lookup := Callable(), keep_vertices := false) -> Dictionary:
+## For the script RT registry, report the actual sources before assembly merges them into parts.
+static func collect(model: Node3D, min_height: float = -INF, caster_lookup := Callable(), keep_vertices := false,
+		on_aircraft_caster := Callable()) -> Dictionary:
 	var aircraft := min_height == -INF
 	var entries := mesh_entries(model, aircraft)
 	var faces: Array[PackedVector3Array] = []
@@ -90,6 +92,8 @@ static func collect(model: Node3D, min_height: float = -INF, caster_lookup := Ca
 			faces.append(casting_faces(instance))
 		else:
 			faces.append(instance.mesh.get_faces())
+		if aircraft and on_aircraft_caster.is_valid() and not faces.back().is_empty():
+			on_aircraft_caster.call(instance)
 	return assemble(model, entries, faces, min_height, caster_lookup, keep_vertices)
 
 

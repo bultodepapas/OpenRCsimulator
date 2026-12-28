@@ -29,6 +29,8 @@ const Landscapes := preload("res://landscapes/catalog.gd")
 const LandscapeImport := preload("res://ui/landscape_import.gd")
 const GroundCatalog := preload("res://vehicles/ground/vehicle_catalog.gd")
 const AirshipCatalog := preload("res://vehicles/airship/airship_catalog.gd")
+const LakeWorld := preload("res://render/lake/lake_world.gd")
+const Scenery := preload("res://scenery/scenery.gd")
 const Roster := preload("res://app_state/vehicle_roster.gd")
 const FlightSession := preload("res://sim/flight_session.gd")
 const OutOfTrim := preload("res://sim/out_of_trim.gd")
@@ -57,6 +59,7 @@ signal airship_requested
 ## DR-36a, UI-39: Fly with the experimental FPV quad selected.
 signal multirotor_requested
 signal glider_requested
+signal boat_requested(waves: bool)
 ## UI-39: the player chose a non-aircraft vehicle (a roster id); the owner remembers it and calls set_activity().
 signal activity_requested(id: String)
 signal workshop_requested(from: Control)
@@ -117,6 +120,7 @@ const HOME_AUTOWRAP_META := "_home_authored_autowrap_mode"
 
 ## The catalog aircraft that Fly starts (set_aircraft() changes it).
 var aircraft_id := Catalog.DEFAULT_ID
+var boat_waves := false
 var start_choice: String = "runway"
 ## UI-32 (UI-30 AS-7): each vehicle class keeps the start the pilot chose; the field and aircraft only limit what is
 ## shown and launched, so browsing a helicopter or a runway-less landscape never rewrites the airplane choice.
@@ -271,7 +275,7 @@ var _pressed_catalog_row: Button
 ## UI-40o: the Hangar. Outside enlarged text the vehicle list leaves the narrow rail for a wide panel beside it,
 ## with family filters and a name search, so a long catalog stays easy to browse; the rail keeps the summary.
 const HANGAR_FILTERS: Array[Array] = [["all", "All"], ["airplane", "Airplanes"], ["helicopter", "Helicopters"],
-	["drone", "Drones"], ["airship", "Airships"], ["ground", "Cars & trucks"]]
+	["drone", "Drones"], ["airship", "Airships"], ["ground", "Cars & trucks"], ["boat", "Boats"]]
 var _catalog_list: GridContainer
 var _other_vehicles_heading: Label
 var _hangar_panel: PanelContainer
@@ -1059,16 +1063,17 @@ func _build_hangar() -> void:
 	_hangar_body.add_child(_hangar_empty_label)
 
 
-## The Hangar family of a roster id: the filter chips group airplanes, helicopters, drones, airships and cars.
+## Match each roster id to a Hangar filter chip.
 static func hangar_family(id: String) -> String:
 	match Roster.family(id):
 		Roster.MULTIROTOR: return "drone"
 		Roster.AIRSHIP: return "airship"
 		Roster.GROUND: return "ground"
+		Roster.BOAT: return "boat"
 	return "helicopter" if Catalog.is_rotorcraft(id) else "airplane"
 
 
-## Shows one family ("all", "airplane", "helicopter", "drone", "airship" or "ground") in the Hangar.
+## Show one family or all available vehicles.
 func set_hangar_filter(filter: String) -> void:
 	if not _hangar_filter_buttons.has(filter):
 		return
@@ -1203,7 +1208,8 @@ func _update_catalog_detail() -> void:
 	_detail_summary_label.text = tr(entry.get("summary", ""))
 	_detail_note_label.text = tr(PlayerNotes.player_note(entry))
 	_detail_technical_label.text = tr(entry.get("status_note", ""))
-	_detail_technical_heading.visible = not _detail_technical_label.text.is_empty()
+	_detail_technical_heading.visible = not _detail_technical_label.text.is_empty() \
+		and _detail_technical_label.text != _detail_note_label.text
 	_detail_technical_label.visible = _detail_technical_heading.visible
 
 
@@ -1292,8 +1298,10 @@ func _selection_can_launch() -> bool:
 	return not activity_id.is_empty() or Catalog.can_fly(aircraft_id)
 
 
-## The pinned action: cars drive, everything else flies.
+## Use the action for the selected vehicle.
 func _fly_text() -> String:
+	if Roster.family(activity_id) == Roster.BOAT:
+		return "LAUNCH"
 	return "DRIVE" if Roster.family(activity_id) == Roster.GROUND else "FLY"
 
 
@@ -1350,6 +1358,9 @@ func _update_catalog_row_labels() -> void:
 ## Preview the exact Home fields consumed by ordinary Fly; compatibility stays in _show_start_choice.
 func _update_launch_caption() -> void:
 	if _fly_caption == null or start_button == null:
+		return
+	if Roster.family(activity_id) == Roster.BOAT:
+		_fly_caption.text = _aircraft_display_name() + "\n" + start_button.text
 		return
 	var next := tr("Next drive: %s") if Roster.family(activity_id) == Roster.GROUND else tr("Next flight: %s")
 	if Roster.family(activity_id) == Roster.GLIDER:
@@ -1804,8 +1815,8 @@ func _place_field_setup(viewport_size: Vector2, margin: float, compact: bool, la
 		and (update_notice == null or not update_notice.visible)
 	var focused := get_viewport().gui_get_focus_owner()
 	var parent: Control = _field_card if split else _pages[0]
-	# Glider lessons use a dedicated flat field, weather and daylight.
-	var uses_field := Roster.family(activity_id) != Roster.GLIDER
+	# Glider lessons and boating each supply their own field.
+	var uses_field := Roster.family(activity_id) not in [Roster.GLIDER, Roster.BOAT]
 	_field_rows.visible = uses_field
 	_field_card.visible = uses_field and split and _pages[0].visible
 	if _field_rows.get_parent() != parent:
@@ -2424,6 +2435,13 @@ func _show_start_choice(choice: String) -> void:
 		if start_choice != previous:
 			launch_setup_changed.emit()
 		return
+	if Roster.family(activity_id) == Roster.BOAT:
+		start_button.disabled = false
+		start_button.text = tr("Club lake") + " · " + (tr("Waves") if boat_waves else tr("Calm"))
+		limits_label.text = Roster.entry(activity_id).status_note
+		start_button.tooltip_text = tr(limits_label.text)
+		_update_launch_caption()
+		return
 	if Roster.family(activity_id) == Roster.GLIDER:
 		var trainer := Roster.entry(activity_id)
 		start_button.disabled = true
@@ -2671,6 +2689,11 @@ func _cycle_fuel_fill() -> void:
 
 
 func _cycle_start_choice() -> void:
+	if activity_id == Roster.BOAT_ID:
+		boat_waves = not boat_waves
+		reapply_start_preference()
+		launch_setup_changed.emit()
+		return
 	if activity_id == AirshipCatalog.STOCK_ID and is_club_field():
 		start_requested.emit("runway" if start_choice == "airborne" else "airborne")
 		return
@@ -3234,6 +3257,7 @@ func _on_fly() -> void:
 			Roster.AIRSHIP: airship_requested.emit()
 			Roster.MULTIROTOR: multirotor_requested.emit()
 			Roster.GLIDER: glider_requested.emit()
+			Roster.BOAT: boat_requested.emit(boat_waves)
 		return
 	if not Catalog.can_fly(aircraft_id):
 		return
@@ -3253,7 +3277,10 @@ func _update_launch_admission() -> bool:
 	if launch_warning == null or fly_button == null:
 		return true
 	var error := ""
-	if not activity_id.is_empty() and Roster.family(activity_id) != Roster.GLIDER:
+	if activity_id == Roster.BOAT_ID:
+		if not LakeWorld.club_lake_available(Scenery.options()):
+			error = "The speedboat requires the Club lake."
+	elif not activity_id.is_empty() and Roster.family(activity_id) != Roster.GLIDER:
 		error = Landscapes.vehicle_activity_error(landscape_id)
 	if activity_id.is_empty() and Catalog.is_rotorcraft(aircraft_id):
 		var session_script: Script = load("res://sim/helicopter_flight_session.gd")

@@ -1,11 +1,12 @@
 """Activity reports must bind real movement and the prepared vehicle to each requested cycle."""
 from pathlib import Path
+import math
 import tempfile
 import unittest
 
 import catalog
 from analysis import report
-from activity_evidence import DRIVE_PROFILE, _motion_receipt_valid, _verify_trajectory
+from activity_evidence import DRIVE_PROFILE, _identity_problem, _motion_receipt_valid, _verify_trajectory
 from runner import read_json, write_json
 from test_godtest import artifacts
 
@@ -48,6 +49,39 @@ def fixture(directory, scenario):
 
 
 class ActivityEvidenceTests(unittest.TestCase):
+    def test_sprint_oval_checks_lake_hull_and_bend(self):
+        manifest = catalog.scenario("sprint-waves", {"sample_s": 6, "require_native": True})
+        vehicle = catalog.BOAT
+        physics = dict(vehicle=vehicle, hull="native", data="a"*64, lake="b"*64, course="club-oval-v2",
+                       effects=True, waves=True)
+        identity = dict(camera={"view": "chase"}, backend={"backend": "native"}, physics=physics,
+                        flight_aircraft=dict(requested=vehicle, flight=vehicle, model=vehicle, data_sha256="a"*64))
+        self.assertEqual(_identity_problem(manifest, identity), "")
+        for change in (dict(waves=False), dict(lake=None), dict(course="club-oval-v1"), dict(hull="reference")):
+            self.assertTrue(_identity_problem(manifest, dict(identity, physics=dict(physics, **change))))
+        pilot = dict(profile="experimental-god-activity-v1", phase="boat_oval", family="boat", gates=3,
+                     charge=0.997, phase_start_tick=0, phase_end_tick=1440, tick=1440, required_motion_ticks=1440,
+                     motion_ticks=1440, pilot_updates=1441, done=True, failed=False, brake_ticks=0,
+                     forward_displacement_m=28, speed_mps=6, peak_speed_mps=6.4)
+        phase = dict(name="boat_oval", start_tick=0, end_tick=1440, start_usec=0, end_usec=6000000, pilot=pilot)
+        self.assertTrue(_motion_receipt_valid(phase, manifest))
+        for change in (dict(gates=2), dict(charge=-1), dict(tick=1441)):
+            self.assertFalse(_motion_receipt_valid(dict(phase, pilot=dict(pilot, **change)), manifest))
+        with tempfile.TemporaryDirectory() as work:
+            path = Path(work) / "trajectory.csv"
+            rows = ["wall_usec,cycle,phase,tick,sim_s,north_m,east_m,down_m,paused,crashed"]
+            for tick in range(0, 1441, 24):
+                angle = max(0, tick - 960) * math.pi / 960
+                n = 110 - 8 * math.cos(angle)
+                e = 119 + min(tick / 48, 20) + 8 * math.sin(angle)
+                rows.append(f"{tick*1000000//240},0,boat_oval,{tick},{tick/240},{n},{e},0,0,0")
+            state = [102, 119, 0, 0, 0, 0, math.sqrt(.5), 0, 0, math.sqrt(.5), 0, 0, 0]
+            path.write_text("\n".join(rows), encoding="utf8")
+            _verify_trajectory(path, {(0, "boat_oval"): phase}, state)
+            path.write_text("\n".join(rows).replace(",102.0,", ",114.0,"), encoding="utf8")
+            with self.assertRaises(ValueError):
+                _verify_trajectory(path, {(0, "boat_oval"): phase}, state)
+
     def test_ramp_requires_sampled_height_and_braking(self):
         with tempfile.TemporaryDirectory() as work:
             phase = dict(name="car_drive", start_tick=0, end_tick=3600, start_usec=0, end_usec=15000000,

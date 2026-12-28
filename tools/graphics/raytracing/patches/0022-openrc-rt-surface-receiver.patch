@@ -1,0 +1,106 @@
+OpenRC ray-tracing lane, patch 0022 (VQ-RT-B.4 / VQ-RTL-D.1)
+
+Keep the material's LIGHT_VERTEX for direct shadows. The covering shader moves
+that point toward the sun for transmission. Tracing ambient and glossy visibility
+there instead of at the interpolated surface causes false hits under the wing.
+Use the original triangle for secondary rays, including its normal, bias distance
+and reflection view. Leave ray budgets and the non-query shader unchanged.
+
+diff --git a/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl b/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
+--- a/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
++++ b/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
+@@ -1263,7 +1263,19 @@
+ 	return lit / float(sample_count);
+ }
+ 
+-// Receiver shared by the sun and positional-light queries; written once per fragment in fragment_shader().
++// LIGHT_VERTEX can move the direct shadow lookup through a translucent
++// surface. Secondary rays must still leave the visible triangle.
++vec3 openrc_rt_direct_position = vec3(0.0);
++vec3 openrc_rt_direct_normal = vec3(0.0, 1.0, 0.0);
++float openrc_rt_direct_distance = 0.0;
++
++vec3 openrc_rt_face_normal(vec3 dx, vec3 dy, vec3 to_eye) {
++	vec3 n = cross(dx, dy);
++	float len_sq = dot(n, n);
++	n = len_sq > 1e-24 ? n * inversesqrt(len_sq) : to_eye;
++	return dot(n, to_eye) < 0.0 ? -n : n;
++}
++
+ vec3 openrc_rt_receiver_position = vec3(0.0);
+ vec3 openrc_rt_receiver_normal = vec3(0.0, 1.0, 0.0);
+ float openrc_rt_receiver_distance = 0.0;
+@@ -1417,14 +1429,14 @@
+ float openrc_rt_positional_visibility(float light_slot, float stop_distance, vec3 view_position) {
+ 	if (light_slot < 0.0) {
+ 		vec3 source = vec4(view_position, 1.0) * scene_data_block.data.inv_view_matrix;
+-		return openrc_rt_light_visibility(openrc_rt_receiver_position, openrc_rt_receiver_normal, openrc_rt_receiver_distance, source, stop_distance);
++		return openrc_rt_light_visibility(openrc_rt_direct_position, openrc_rt_direct_normal, openrc_rt_direct_distance, source, stop_distance);
+ 	}
+ 	uint slot = uint(light_slot);
+ 	if (openrc_rt.enabled == 0u || slot == 0u || slot > min(openrc_rt.light_count, 16u)) {
+ 		return 1.0;
+ 	}
+ 	vec4 entry = openrc_rt.lights[slot - 1u];
+-	return openrc_rt_light_visibility(openrc_rt_receiver_position, openrc_rt_receiver_normal, openrc_rt_receiver_distance, entry.xyz, entry.w);
++	return openrc_rt_light_visibility(openrc_rt_direct_position, openrc_rt_direct_normal, openrc_rt_direct_distance, entry.xyz, entry.w);
+ }
+ 
+ // Fraction of ambient light reaching a receiver: cosine-weighted rays around the geometric normal; a hit at
+@@ -2317,19 +2329,23 @@
+ #endif
+ 
+ #if defined(OPENRC_RT_QUERY) && !defined(MODE_RENDER_DEPTH) && !defined(MODE_UNSHADED)
+-	// OpenRC: receiver for the ray-traced sun, positional-light and ambient visibility, shared through module-scope
+-	// variables. The geometric normal comes from the position derivatives the engine already takes in
+-	// uniform control flow (vertex_ddx, vertex_ddy). sc_openrc_rt_active() removes all of it from idle pipelines.
++	// Keep the material's direct-light lookup for the sun and lamps. The
++	// interpolated position, its derivatives and the original view vector
++	// describe the actual surface even when LIGHT_VERTEX was displaced.
+ 	if (sc_openrc_rt_active() && openrc_rt.enabled != 0u) {
+-		openrc_rt_receiver_position = (inv_view_matrix * vec4(vertex, 1.0)).xyz;
+-		vec3 openrc_rt_normal_view = cross(vertex_ddx, vertex_ddy);
+-		float openrc_rt_normal_length_sq = dot(openrc_rt_normal_view, openrc_rt_normal_view);
+-		openrc_rt_normal_view = openrc_rt_normal_length_sq > 1e-24 ? openrc_rt_normal_view * inversesqrt(openrc_rt_normal_length_sq) : view;
+-		if (dot(openrc_rt_normal_view, view) < 0.0) {
+-			openrc_rt_normal_view = -openrc_rt_normal_view; // Geometric normal facing the camera.
+-		}
+-		openrc_rt_receiver_normal = normalize(mat3(inv_view_matrix) * openrc_rt_normal_view);
+-		openrc_rt_receiver_distance = length(vertex);
++		openrc_rt_direct_position = (inv_view_matrix * vec4(vertex, 1.0)).xyz;
++		openrc_rt_direct_normal = normalize(mat3(inv_view_matrix) * openrc_rt_face_normal(vertex_ddx, vertex_ddy, view));
++		openrc_rt_direct_distance = length(vertex);
++#ifdef LIGHT_VERTEX_USED
++		openrc_rt_receiver_position = (inv_view_matrix * vec4(vertex_interp, 1.0)).xyz;
++		vec3 face = openrc_rt_face_normal(dFdx(vertex_interp), dFdy(vertex_interp), view_highp);
++		openrc_rt_receiver_normal = normalize(mat3(inv_view_matrix) * face);
++		openrc_rt_receiver_distance = length(vertex_interp);
++#else
++		openrc_rt_receiver_position = openrc_rt_direct_position;
++		openrc_rt_receiver_normal = openrc_rt_direct_normal;
++		openrc_rt_receiver_distance = openrc_rt_direct_distance;
++#endif
+ 		// 0017: foliage receivers trace their sun and lamp shadows past other foliage (see openrc_rt_shadow_ray_type()).
+ 		openrc_rt_receiver_foliage = sc_openrc_rt_coverage() && bool(instances.data[instance_index].flags & INSTANCE_FLAGS_OPENRC_RT_FOLIAGE);
+ 	}
+@@ -2886,9 +2902,9 @@
+ 		// occlusion below and not scaled by it: the blocked part of the lobe shows the caster, not the sky.
+ 		vec3 openrc_rt_hit_light = vec3(0.0);
+ 		if (sc_openrc_rt_active() && openrc_rt.specular_samples != 0u && openrc_rt.enabled != 0u && roughness < openrc_rt.specular_max_roughness) {
+-			// The direction the sky lookup above samples (the lobe's dominant direction), in world space. It is zero only
++			// Reflect the view from the visible surface, even for a shifted light lookup. The vector is zero only
+ 			// for a shading normal facing away from the camera at roughness 0.707; such fragments are not traced.
+-			vec3 openrc_rt_reflection = mat3(inv_view_matrix) * mix(reflect(-view, normal), normal, roughness * roughness);
++			vec3 openrc_rt_reflection = mat3(inv_view_matrix) * mix(reflect(-view_highp, normal), normal, roughness * roughness);
+ 			float openrc_rt_reflection_length_sq = dot(openrc_rt_reflection, openrc_rt_reflection);
+ 			if (openrc_rt_reflection_length_sq > 1e-8) {
+ 				// Faded in from max_roughness down to 0.75 * max_roughness, so no line crosses a surface whose roughness varies.
+@@ -3442,7 +3458,7 @@
+ #ifdef OPENRC_RT_QUERY
+ 			// OpenRC: the sun is the directional light whose direction matches the supplied one.
+ 			if (sc_openrc_rt_active() && openrc_rt.enabled != 0u && dot(normalize(mat3(inv_view_matrix) * directional_lights.data[i].direction), openrc_rt.sun_direction) > 0.99999) {
+-				float openrc_rt_visibility = openrc_rt_sun_visibility(openrc_rt_receiver_position, openrc_rt_receiver_normal, openrc_rt_receiver_distance);
++				float openrc_rt_visibility = openrc_rt_sun_visibility(openrc_rt_direct_position, openrc_rt_direct_normal, openrc_rt_direct_distance);
+ 				if (directional_lights.data[i].shadow_opacity > 0.001) {
+ 					// Joins the faded shadow-map term; the light's opacity is then applied once, as for the shadow map.
+ 					shadow = mix(1.0, min(shadow, openrc_rt_visibility), directional_lights.data[i].shadow_opacity);

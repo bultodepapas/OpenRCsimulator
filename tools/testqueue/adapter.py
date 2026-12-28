@@ -46,7 +46,17 @@ def main(directory: Path) -> int:
     code = 2
     try:
         part = request.get("environment", {}).get("OPENRC_TEST_PART")
-        if preset == "suite" and part in ("rt-wing", "rt-vehicles", "rt-club"):
+        if preset == "suite" and part == "rt-package":
+            if options["argv"] or set(request["environment"]) != {"OPENRC_TEST_PART"}:
+                raise ValueError("rt-package takes no arguments or additional suite settings")
+            from tools.graphics.raytracing.windows_export import run_partition
+            prepare_history(preset, directory, request)
+            evidence = run_partition(directory)
+            verdict.update(ok=True, complete=True, evidence=evidence)
+            code = 0
+            return code
+        if preset == "suite" and part in ("rt-wing", "rt-vehicles", "rt-club", "rt-club-timing", "rt-club-shadows",
+                                          "rt-club-light", "rt-club-light-cost", "rt-club-ambient", "rt-club-bank"):
             if options["argv"] or set(request["environment"]) != {"OPENRC_TEST_PART"}:
                 raise ValueError(f"{part} takes no arguments or additional suite settings")
             from tools.graphics.raytracing.windows_wing import run_partition

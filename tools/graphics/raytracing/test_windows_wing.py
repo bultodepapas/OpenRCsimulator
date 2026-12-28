@@ -30,6 +30,12 @@ class WingTests(unittest.TestCase):
             regular = [record for record in hashes if record[0].isdigit()]
             regular_log = log.replace(" ".join(hashes), " ".join(regular))
             self.assertEqual(wing.identity(engine, regular_log, wing.CLUB)["patches"], regular)
+            self.assertEqual(wing.identity(engine, regular_log, wing.CLUB_TIMING)["patches"], regular)
+            self.assertEqual(wing.identity(engine, regular_log, wing.CLUB_SHADOWS)["patches"], regular)
+            self.assertEqual(wing.identity(engine, regular_log, wing.CLUB_LIGHT)["patches"], regular)
+            self.assertEqual(wing.identity(engine, regular_log, wing.CLUB_LIGHT_COST)["patches"], regular)
+            self.assertEqual(wing.identity(engine, regular_log, wing.CLUB_AMBIENT)["patches"], regular)
+            self.assertEqual(wing.identity(engine, regular_log, wing.CLUB_BANK)["patches"], regular)
             with self.assertRaises(ValueError):
                 wing.identity(engine, log, wing.CLUB)
             with self.assertRaises(ValueError):
@@ -107,15 +113,34 @@ class WingTests(unittest.TestCase):
             incoming["environment"]["OPENRC_TEST_PART"] = wing.CLUB
             self.assertEqual(adapter.main(attempt), 0)
             runner.assert_called_with(attempt, wing.CLUB)
+            incoming["environment"]["OPENRC_TEST_PART"] = wing.CLUB_TIMING
+            self.assertEqual(adapter.main(attempt), 0)
+            runner.assert_called_with(attempt, wing.CLUB_TIMING)
+            incoming["environment"]["OPENRC_TEST_PART"] = wing.CLUB_SHADOWS
+            self.assertEqual(adapter.main(attempt), 0)
+            runner.assert_called_with(attempt, wing.CLUB_SHADOWS)
+            incoming["environment"]["OPENRC_TEST_PART"] = wing.CLUB_LIGHT
+            self.assertEqual(adapter.main(attempt), 0)
+            runner.assert_called_with(attempt, wing.CLUB_LIGHT)
+            incoming["environment"]["OPENRC_TEST_PART"] = wing.CLUB_LIGHT_COST
+            self.assertEqual(adapter.main(attempt), 0)
+            runner.assert_called_with(attempt, wing.CLUB_LIGHT_COST)
+            incoming["environment"]["OPENRC_TEST_PART"] = wing.CLUB_AMBIENT
+            self.assertEqual(adapter.main(attempt), 0)
+            runner.assert_called_with(attempt, wing.CLUB_AMBIENT)
+            incoming["environment"]["OPENRC_TEST_PART"] = wing.CLUB_BANK
+            self.assertEqual(adapter.main(attempt), 0)
+            runner.assert_called_with(attempt, wing.CLUB_BANK)
             runner.return_value["failed"] = ["strike"]
             self.assertEqual(adapter.main(attempt), 1)
             self.assertFalse(save.call_args.args[1]["ok"])
+            runner.reset_mock()
             incoming["environment"]["OPENRC_RT_ARM"] = "override"
             self.assertEqual(adapter.main(attempt), 2)
             incoming["environment"].pop("OPENRC_RT_ARM")
             incoming["options"]["argv"] = ["other.exe"]
             self.assertEqual(adapter.main(attempt), 2)
-            self.assertEqual(runner.call_count, 4)
+            runner.assert_not_called()
 
     def test_club_receipt_binds_checked_launch_and_device(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -138,6 +163,12 @@ class WingTests(unittest.TestCase):
             self.assertEqual(result["engine_sha256"], wing.file_info(engine)["sha256"])
             self.assertEqual(result["gpu_temp_peak_c"], 49)
             self.assertEqual(result["extra_arguments"], "--single-window --disable-vsync --max-fps 60")
+            gpu.write_text("RTX, 621.40, 43.50\nRTX, 621.40, 45.97\nRTX, 621.40, 45\n")
+            self.assertEqual(club.receipt(folder, engine, script, timing=True)["gpu_temp_peak_c"], 45.97)
+            for missing in ("N/A", "NaN", "inf"):
+                gpu.write_text(f"RTX, 621.40, 45\nRTX, 621.40, {missing}\n")
+                with self.assertRaises(ValueError):
+                    club.receipt(folder, engine, script, timing=True)
             gpu.write_text("RTX, 621.40, 45\nOther, 621.40, 49\n")
             with self.assertRaises(ValueError):
                 club.receipt(folder, engine, script, timing=True)
@@ -146,6 +177,116 @@ class WingTests(unittest.TestCase):
                 path.write_text(json.dumps(dict(data, **change)))
                 with self.assertRaises(ValueError):
                     club.receipt(folder, engine, script, timing=False)
+
+    def test_combined_timing_requires_matched_images_and_records_a_new_tape(self):
+        for matched in (True, False):
+            with self.subTest(matched=matched), tempfile.TemporaryDirectory() as temp:
+                out = Path(temp)
+                official = out / "official.exe"
+                official.write_bytes(pe(b"official"))
+                launches = []
+
+                def run(name, script, args, *, extra, **kwargs):
+                    (out / name).mkdir(parents=True)
+                    launches.append(name)
+                    view, arm = name.split("/")
+                    tape = None if arm == "flat_off" else (out / view / "flat_off/flight.orfl").as_posix()
+                    self.assertEqual(extra.get("OPENRC_RT_TAPE"), tape)
+                    self.assertEqual(extra.get("OPENRC_RT_TIMING"), "1" if view == "ambient" else None)
+                    if view == "ambient":
+                        (out / f"{arm}.csv").touch()
+                    return True
+
+                with patch.dict(club.os.environ, OPENRC_GODOT=str(official)), patch.object(club, "receipt", return_value={}), \
+                        patch.object(club, "gpu_log"), patch.object(club.subprocess, "run") as compare:
+                    compare.return_value.returncode = 0 if matched else 1
+                    if not matched:
+                        with self.assertRaisesRegex(ValueError, "comparison failed"):
+                            club.run_club(out, run, out / wing.ENGINE, wing.REALISM, wing.DISPLAY, light=True, ambient=True)
+                        self.assertEqual(len(launches), 6)
+                        continue
+                    club.run_club(out, run, out / wing.ENGINE, wing.REALISM, wing.DISPLAY, light=True, ambient=True)
+                    self.assertEqual(len(launches), 9)
+                    self.assertEqual(launches[6:], ["ambient/flat_off", "ambient/flat_high", "ambient/flat_half"])
+                    self.assertEqual([c.args[0][3] for c in compare.call_args_list], ["--light", "--ambient"])
+
+    def test_lighting_replays_one_tape_on_regular_editor(self):
+        for mode in ("light", "ambient", "green"):
+            with self.subTest(mode=mode):
+                self._check_lighting(mode)
+
+    def _check_lighting(self, mode):
+        timed = mode == "ambient"
+        bank = mode == "green"
+        with tempfile.TemporaryDirectory() as temp:
+            out = Path(temp)
+            official, editor = out / "official.exe", out / wing.ENGINE
+            official.write_bytes(pe(b"official"))
+            labels = []
+
+            def run(name, script, args, *, extra, binary, **kwargs):
+                (out / name).mkdir(parents=True)
+                held = bank and len(labels) == 6
+                label = "held" if held else extra["OPENRC_RT_LIGHT_TRIAL"]
+                self.assertEqual(extra.get("OPENRC_RT_BANK_TERMS"), "1" if held else None)
+                self.assertEqual(extra.get("OPENRC_RT_APPROACH"), None if bank else "1")
+                self.assertEqual(kwargs["required"], [club.BANK_MARKER if bank else club.MARKER])
+                if held:
+                    self.assertEqual(extra["OPENRC_RT_LIGHT_TRIAL"], "flat_high")
+                if bank:
+                    self.assertEqual(args, club.BANK)
+                self.assertEqual(name, mode + "/" + label)
+                self.assertEqual(binary, editor)
+                self.assertEqual(extra["OPENRC_RT_ARM"], "patched_off" if label.endswith("_off") else "full")
+                self.assertEqual(extra["OPENRC_RT_DIRECTIONAL_FILL"], "1" if label.startswith("directional_") else "0")
+                self.assertEqual(extra.get("OPENRC_RT_TAPE"), (out / mode / "flat_off/flight.orfl").as_posix() if labels else None)
+                self.assertEqual(extra.get("OPENRC_RT_TIMING"), "1" if timed else None)
+                self.assertEqual("--disable-vsync" in kwargs.get("display", []), timed)
+                if timed:
+                    (out / f"{label}.csv").touch()
+                labels.append(label)
+                return True
+
+            with patch.dict(club.os.environ, OPENRC_GODOT=str(official)), patch.object(club, "receipt", return_value={}), \
+                    patch.object(club, "gpu_log"), patch.object(club.subprocess, "run") as compare:
+                compare.return_value.returncode = 0
+                club.run_club(out, run, editor, wing.REALISM, wing.DISPLAY, light=mode == "light", ambient=timed, bank=bank)
+                command = compare.call_args.args[0]
+                self.assertIn("--ambient" if timed else "--light", command)
+                if bank:
+                    self.assertEqual(command[-8:], ["--bank-terms", str(out / "green/held"),
+                                                    *[str(out / "green" / name) for name in labels[:-1]]])
+            self.assertEqual(labels, ["flat_off", "flat_high", "flat_half"] +
+                             ([] if timed else ["directional_off", "directional_high", "directional_half"]) +
+                             (["held"] if bank else []))
+
+    def test_timing_subset_requires_a_fresh_matching_pilot_comparison(self):
+        for matched in (True, False):
+            with self.subTest(matched=matched), tempfile.TemporaryDirectory() as temp:
+                out = Path(temp)
+                engine = out / wing.ENGINE
+                engine.write_bytes(pe(b"regular"))
+                names = []
+
+                def run(name, script, args, *, extra, **kwargs):
+                    (out / name).mkdir(parents=True)
+                    names.append(name)
+                    if name.startswith("timing/"):
+                        self.assertEqual(extra["OPENRC_RT_TAPE"], (out / "pilot/official_off/flight.orfl").as_posix())
+                        self.assertEqual(extra["OPENRC_RT_TIMING"], "1")
+                        (out / (extra["OPENRC_RT_ARM"] + ".csv")).touch()
+                    return True
+
+                with patch.dict(club.os.environ, OPENRC_GODOT=str(engine)), patch.object(club, "gpu_log"), \
+                        patch.object(club, "receipt", return_value={}), patch.object(club.subprocess, "run") as compare:
+                    compare.return_value.returncode = 0 if matched else 1
+                    if matched:
+                        club.run_club(out, run, engine, wing.REALISM, wing.DISPLAY, timing_only=True)
+                    else:
+                        with self.assertRaisesRegex(ValueError, "comparison failed"):
+                            club.run_club(out, run, engine, wing.REALISM, wing.DISPLAY, timing_only=True)
+                self.assertEqual(names, ["pilot/" + arm for arm in club.ARMS]
+                                 + (["timing/patched_off", "timing/full"] if matched else []))
 
 
 if __name__ == "__main__":

@@ -71,6 +71,24 @@ func _run() -> void:
 		_check("only an explicit launcher adds Online", (screen.online_button != null) == enabled)
 		if enabled:
 			_check("experimental status visible before opening", screen.online_button.text.contains("Experimental"))
+		var aircraft: String = screen.aircraft_id
+		screen._page_buttons[1].pressed.emit()
+		screen.set_hangar_filter("boat")
+		var index: int = screen._catalog_ids.find(Shell.VehicleRoster.BOAT_ID)
+		_check("boat is offered in the Hangar", index >= 0 and screen._catalog_buttons[index].visible)
+		screen._catalog_buttons[index].pressed.emit()
+		await driver.settle()
+		_check("boat selects local lake without changing the airplane", screen.activity_id == Shell.VehicleRoster.BOAT_ID
+			and screen.aircraft_id == aircraft and not screen.fly_button.disabled)
+		if enabled:
+			_check("Club is unavailable for the speedboat", screen.online_button.disabled)
+		screen.online_requested.emit()
+		await driver.settle()
+		_check("no online fallback from the boat", _attempts == 0 and app.online == null)
+		screen.set_hangar_filter("all")
+		app.set_aircraft(aircraft)
+		if enabled:
+			_check("airplane restores Club entry", not screen.online_button.disabled)
 		_check("no attempted connection on Home", _attempts == 0)
 		var visit := Pits.selection(true)
 		screen.online_requested.emit()

@@ -5,6 +5,7 @@
 ## arming endpoint; the reversible stern thruster is driven only by the spring-centred yaw stick.
 extends RefCounted
 
+const ControllerActions := preload("res://input/controller_actions.gd")
 const RcInput = preload("res://input/rc_input.gd")
 const RcCalibration = preload("res://input/rc_calibration.gd")
 const ControllerStore = preload("res://input/controller_profile_store.gd")
@@ -29,7 +30,61 @@ static func pause_binding(profile: Dictionary) -> Dictionary:
 		return {}
 	if profile.get("kind", "") != "gamepad" and not profile.get("actions", {}).has("pause"):
 		return {}
-	return preload("res://input/controller_actions.gd").effective_bindings(profile, {}).get("pause", {})
+	return ControllerActions.effective_bindings(profile, {}).get("pause", {})
+
+
+func confirmed_direct_gamepad(id: int, host: Node) -> bool:
+	if not host.is_inside_tree() or not host.get_window().has_focus() or not radio.connected \
+			or id != int(radio.device_id) or not Input.get_connected_joypads().has(id) or not Input.is_joy_known(id):
+		return false
+	var info: Dictionary = Input.get_joy_info(id)
+	info.merge({name = Input.get_joy_name(id), guid = Input.get_joy_guid(id), known = true})
+	return RcInput.key_for(id, info) == str(radio.device_key)
+
+
+## Shared by the airship and boat. A held control consumes repeats without
+## toggling Pause twice. Uncalibrated raw inputs must first be observed off.
+enum Edge { NONE, PRESS, HELD }
+
+
+static func binding_edge(event: InputEvent, entry: Dictionary, action: String, held: Dictionary, off_seen: Dictionary) -> Edge:
+	if (event is InputEventJoypadButton or event is InputEventJoypadMotion) and event.device != int(entry.id):
+		return Edge.NONE
+	var binding: Dictionary = entry.binding
+	var kind := str(binding.get("type", ""))
+	if kind == "button":
+		if not event is InputEventJoypadButton or event.button_index != int(binding.get("button", -1)):
+			return Edge.NONE
+	elif kind == "axis":
+		if not event is InputEventJoypadMotion or event.axis != int(binding.get("axis", -1)) or not is_finite(event.axis_value):
+			return Edge.NONE
+	elif kind == "key":
+		if not event is InputEventKey or event.echo:
+			return Edge.NONE
+		var physical := int(binding.get("physical_keycode", 0))
+		if (event.physical_keycode != physical if physical != 0 else event.keycode != int(binding.get("keycode", 0))):
+			return Edge.NONE
+	else:
+		return Edge.NONE
+	var key := "%d:%d:%s" % [int(entry.id), int(entry.generation), var_to_str(binding)] if action == "pause" else action
+	var was_held := bool(held.get(key, false))
+	var active := ControllerActions.matches_binding(binding, event, int(entry.id), was_held)
+	if kind == "button":
+		active = (event as InputEventJoypadButton).pressed
+	elif kind == "key":
+		active = (event as InputEventKey).pressed and active
+	if not active:
+		held.erase(key)
+		if kind in ["axis", "button"]:
+			off_seen[key] = true
+		return Edge.NONE
+	var needs_off: bool = kind == "axis" or (kind == "button" and str(entry.get("kind", "")) in ["radio", "joystick"])
+	if needs_off and not bool(off_seen.get(key, false)):
+		return Edge.NONE
+	if was_held:
+		return Edge.HELD
+	held[key] = true
+	return Edge.PRESS
 
 
 func connect_first_device() -> void:

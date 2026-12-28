@@ -79,10 +79,17 @@ static func capability(scope := "", quality := "high", preview_owner := "") -> D
 		if _read_latch(dir, marker) == OK and marker.get("owner") is String and marker.owner == preview_owner:
 			state.crash_latch_open = false
 	var current := device()
+	var allowance := reserve_mib(scope, quality)
+	var allocations := int(current.get("local_allocations_mib", 0))
 	if device_override.is_empty() and int(current.vram_mib) > 0:
-		current.required_mib = Capabilities.required_mib(RenderingServer.get_rendering_device(), reserve_mib(scope, quality))
+		allocations = Capabilities.local_allocations_mib(RenderingServer.get_rendering_device())
+	# Use the same sample for the policy and the flight receipt. An allowance alone cannot establish usage.
+	if allocations > 0:
+		current.required_mib = allocations + allowance
 	var result := Capabilities.evaluate(current, policy(), state)
 	result.vram_mib = int(current.get("vram_mib", 0))
+	result.local_allocations_mib = allocations
+	result.reserve_mib = allowance
 	result.required_mib = int(current.get("required_mib", 0))
 	return result
 
@@ -110,6 +117,7 @@ static func resolve(config: Dictionary, activity: String, native_sun_shadow_effe
 	current.flight_shell = flight_shell
 	var result := RayTracingSettings.resolve(request, current, RayTracingSettings.delivered_modes())
 	result.memory = {"status": current.capability.memory_status, "vram_mib": current.capability.vram_mib,
+		"local_allocations_mib": current.capability.local_allocations_mib, "reserve_mib": current.capability.reserve_mib,
 		"required_mib": current.capability.required_mib}
 	return result
 

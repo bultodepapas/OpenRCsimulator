@@ -182,10 +182,21 @@ func _test_scoped_facts() -> void:
 		and Admission.reserve_mib(Capabilities.SCOPE_INTEGRATED_SHADOWS, "high") == 32)
 	Settings.test_maximum = false
 	check("unavailable Maximum reserves High", Admission.reserve_mib(Capabilities.SCOPE_ENGINE_FULL, "maximum") == 256)
+	Admission.device_override.local_allocations_mib = 603
+	check("Full reports the measured baseline separately from its allowance",
+		Admission.resolve(full, "fixed_wing", true).memory == {"status": "within_budget", "vram_mib": 8192,
+			"local_allocations_mib": 603, "reserve_mib": 256, "required_mib": 859})
 	Settings.test_scene_queries = false
 	var fallback := Admission.resolve(full, "fixed_wing", true)
 	check("a downgraded Full request cannot borrow the label", not fallback.tested_hardware
-		and fallback.memory == {"status": "within_budget", "vram_mib": 8192, "required_mib": 32})
+		and fallback.memory == {"status": "within_budget", "vram_mib": 8192,
+			"local_allocations_mib": 603, "reserve_mib": 32, "required_mib": 635})
+	Admission.device_override = device()
+	Admission.device_override.required_mib = 0
+	var unknown: Dictionary = Admission.resolve(full, "fixed_wing", true).memory
+	check("the reserve alone cannot establish headroom", unknown.status == "unknown"
+		and unknown.local_allocations_mib == 0 and unknown.reserve_mib == 32 and unknown.required_mib == 0)
+	Admission.device_override = device()
 	Admission._policy = saved
 	Settings.test_maximum = null
 	Settings.test_scene_queries = null

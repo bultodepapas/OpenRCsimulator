@@ -75,7 +75,7 @@ static func build(lake: Dictionary) -> Node3D:
 	var root := Node3D.new()
 	root.name = "LakePlants"
 	var records := layout(lake)
-	var wave_data := _wave_data(lake)
+	var floating: Array[ShaderMaterial] = []
 	root.set_meta("layout", records)
 	var source := LEAF_SCENE.instantiate()
 	var source_mesh := _first_mesh(source)
@@ -100,7 +100,8 @@ static func build(lake: Dictionary) -> Node3D:
 		instance.name = "NymphaeaLeaves"
 		instance.multimesh = multimesh
 		instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		var material := _water_plant_material(lake, wave_data, false, Color.WHITE)
+		var material := _water_plant_material(false, Color.WHITE)
+		floating.append(material)
 		instance.material_override = material
 		root.add_child(instance)
 	source.free()
@@ -110,8 +111,9 @@ static func build(lake: Dictionary) -> Node3D:
 		var flower_mesh := flower_part.mesh.duplicate() as Mesh
 		var flower_colors := [Color(0.78, 0.75, 0.61), Color(0.90, 0.69, 0.29)]
 		for surface_index in flower_mesh.get_surface_count():
-			flower_mesh.surface_set_material(surface_index, _water_plant_material(lake,
-				wave_data, true, flower_colors[mini(surface_index, 1)]))
+			var petal := _water_plant_material(true, flower_colors[mini(surface_index, 1)])
+			floating.append(petal)
+			flower_mesh.surface_set_material(surface_index, petal)
 		var multimesh := MultiMesh.new()
 		multimesh.transform_format = MultiMesh.TRANSFORM_3D
 		multimesh.use_custom_data = true
@@ -141,6 +143,8 @@ static func build(lake: Dictionary) -> Node3D:
 		emergents.name = "EmergentReeds"
 		_tone_reeds(emergents)
 		root.add_child(emergents)
+	root.set_meta("floating_materials", floating)
+	sync_waves(root, lake)
 	return root
 
 
@@ -156,14 +160,18 @@ static func _wave_data(lake: Dictionary) -> Dictionary:
 	return {"count": mini(2, water.size()), "params": params, "phases": phases}
 
 
-static func _water_plant_material(lake: Dictionary, wave_data: Dictionary,
-		flower: bool, color: Color) -> ShaderMaterial:
+static func sync_waves(root: Node, lake: Dictionary) -> void:
+	var wave_data := _wave_data(lake)
+	for material: ShaderMaterial in root.get_meta("floating_materials", []):
+		material.set_shader_parameter("wave_count", int(wave_data.count))
+		material.set_shader_parameter("wave_params", wave_data.params)
+		material.set_shader_parameter("wave_phase_rad", wave_data.phases)
+		material.set_shader_parameter("shore_fade_m", float(lake.wave_bounds.shore_fade_m))
+
+
+static func _water_plant_material(flower: bool, color: Color) -> ShaderMaterial:
 	var material := ShaderMaterial.new()
 	material.shader = LEAF_SHADER
-	material.set_shader_parameter("wave_count", int(wave_data.count))
-	material.set_shader_parameter("wave_params", wave_data.params)
-	material.set_shader_parameter("wave_phase_rad", wave_data.phases)
-	material.set_shader_parameter("shore_fade_m", float(lake.wave_bounds.shore_fade_m))
 	material.set_shader_parameter("flower_mode", flower)
 	material.set_shader_parameter("flower_color", Vector3(color.r, color.g, color.b))
 	return material

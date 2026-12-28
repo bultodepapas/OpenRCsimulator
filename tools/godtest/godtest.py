@@ -72,7 +72,7 @@ def parser():
         command.add_argument("--time", choices=sorted(catalog.TIMES))
         command.add_argument("--weather", choices=sorted(catalog.WEATHER))
         command.add_argument("--sky", choices=sorted(catalog.SKIES))
-        command.add_argument("--start", choices=("runway", "airborne", "hand_launch", "track"))
+        command.add_argument("--start", choices=("runway", "airborne", "hand_launch", "track", "lake"))
         command.add_argument("--landscape", choices=("club_field", "green_paradise"))
         command.add_argument("--rc-track", choices=catalog.RC_TRACK_CHOICES,
                              help="RC car circuit at Club Field; the product default is on")
@@ -100,7 +100,7 @@ def parser():
         command.add_argument("--entry", choices=("continuous", "isolated"))
         command.add_argument("--seed", type=int)
         command.add_argument("--cycles", type=int)
-        command.add_argument("--sample-s", type=float, help="sample duration in seconds (car drive / airship cruise: 2 to 8)")
+        command.add_argument("--sample-s", type=float, help="sample duration in seconds (car, airship or boat: 2 to 8)")
         command.add_argument("--pause-s", type=float, help="wall seconds for a pause phase (5 to 60)")
         command.add_argument("--minutes", type=float)
         command.add_argument("--timeout-s", type=float)
@@ -671,6 +671,7 @@ def _print_brief_case(case: dict, monitor: bool = True) -> None:
               and phase.get("status") == "complete" and phase.get("name") in catalog.ACTIVITY_PHASES):
             pilot = phase["pilot"]
             detail = (f"speed after braking {pilot['speed_mps']:.2f} m/s" if phase["name"] == "car_drive"
+                      else f"{pilot['gates']} gates, peak {pilot['peak_speed_mps']:.2f} m/s" if phase["name"] == "boat_oval"
                       else f"minimum height {pilot['min_agl_m']:.2f} m AGL")
             print(f"  {phase_id}: moved for {pilot['motion_ticks'] / 240:.2f} sim s,"
                   f" advanced {pilot['forward_displacement_m']:.2f} m, {detail}")

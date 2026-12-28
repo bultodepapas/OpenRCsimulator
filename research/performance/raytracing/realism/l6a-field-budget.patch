@@ -141,7 +141,7 @@ index 771cf05..4623e73 100644
  		vec3 direction = (tangent * cos(angle) + bitangent * sin(angle)) * sqrt(radius_sq) + normal * sqrt(1.0 - radius_sq);
  		// A direction under the face contributes zero. Keep it in the
 @@ -3005,6 +3035,21 @@ void fragment_shader(in SceneData scene_data) {
- 		openrc_rt_receiver_distance = length(vertex);
+ #endif
  		// 0017: foliage receivers trace their sun and lamp shadows past other foliage (see openrc_rt_shadow_ray_type()).
  		openrc_rt_receiver_foliage = sc_openrc_rt_coverage() && bool(instances.data[instance_index].flags & INSTANCE_FLAGS_OPENRC_RT_FOLIAGE);
 +#ifdef OPENRC_RT_FIELD_BUDGET

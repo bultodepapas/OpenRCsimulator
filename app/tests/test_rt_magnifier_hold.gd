@@ -6,6 +6,8 @@ extends SceneTree
 
 const Controller := preload("res://render/ray_tracing/controller.gd")
 const ShadowSettings := preload("res://render/shadow_settings.gd")
+const Helicopter := preload("res://aircraft/hx700_model.gd")
+const Cue := preload("res://render/vehicle_shadow_cue.gd")
 
 class TestRegistry extends "res://render/ray_tracing/scene_registry.gd":
 	func commit(_instances: Variant = null, _frame_spheres: Variant = null) -> bool:
@@ -31,6 +33,8 @@ func check(label: String, ok: bool) -> void:
 
 
 func run() -> void:
+	_test_script_sources()
+	_test_helicopter()
 	_test_nesting()
 	_test_inset_while_active()
 	_test_inset_before_bind()
@@ -45,6 +49,7 @@ func run() -> void:
 func _objects() -> Dictionary:
 	var model := Node3D.new()
 	var mesh := MeshInstance3D.new()
+	mesh.mesh = BoxMesh.new()
 	model.add_child(mesh)
 	return {"airplane": {"root": model}, "model": model, "mesh": mesh, "camera": Camera3D.new(),
 		"sun": DirectionalLight3D.new()}
@@ -53,10 +58,77 @@ func _objects() -> Dictionary:
 func _controller(objects: Dictionary, state: int) -> Node:
 	var controller: Node = Controller.new()
 	controller._model = objects.model
+	Controller.Projected.collect(objects.model, -INF, Callable(), false, controller._remember_source)
 	controller._camera = objects.camera
 	controller._sun = objects.sun
 	controller.state = state
 	return controller
+
+
+func _test_script_sources() -> void:
+	var objects := _objects()
+	var rotor := Node3D.new()
+	rotor.name = "propeller"
+	objects.model.add_child(rotor)
+	var hub := MeshInstance3D.new()
+	hub.mesh = BoxMesh.new()
+	hub.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
+	rotor.add_child(hub)
+	var blade := MeshInstance3D.new()
+	blade.mesh = BoxMesh.new()
+	blade.set_meta(Controller.Projected.ARTICULATED_META, true)
+	blade.set_meta(Controller.Projected.ROTOR_META, true)
+	blade.visible = false
+	rotor.add_child(blade)
+	var controller := _controller(objects, Controller.State.READY)
+	_activate(controller)
+	check("the bound hidden blade leaves raster but the excluded hub keeps its casting mode",
+		blade.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF and not _casts(objects)
+		and hub.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
+		and not hub.has_meta(Controller.PRIOR_CAST_META))
+	controller.yield_ownership()
+	blade.visible = true
+	controller.resume()
+	_activate(controller)
+	check("a visible blade is retaken without claiming the hub", controller._owned.has(blade)
+		and not controller._owned.has(hub))
+	controller.yield_ownership()
+	blade.mesh = SphereMesh.new()
+	controller.resume()
+	check("changed geometry refuses the stale handoff and leaves raster intact",
+		not controller._take_casting() and controller.state == Controller.State.FAILED and _casts(objects)
+		and blade.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON)
+	_free(objects, [controller])
+
+
+func _test_helicopter() -> void:
+	var built := Helicopter.build()
+	if not built.get("root") is Node3D:
+		check("the stock HX-700 builds", false)
+		return
+	var rotors := Cue.helicopter_rotors(built)
+	Controller.Projected.tag_articulation(built)
+	for pivot: Node3D in rotors:
+		Controller.Projected.tag_rotor(pivot)
+	var original := {}
+	for mesh: MeshInstance3D in built.root.find_children("*", "MeshInstance3D", true, false):
+		original[mesh] = mesh.cast_shadow
+	var objects := {"model": built.root, "sun": DirectionalLight3D.new(), "camera": Camera3D.new()}
+	var controller := _controller(objects, Controller.State.READY)
+	_activate(controller)
+	for pivot: Node3D in rotors:
+		var blades := 0
+		var intact := true
+		for part: MeshInstance3D in pivot.find_children("*", "MeshInstance3D", true, false):
+			if part.has_meta(Controller.Projected.ARTICULATED_META) and original[part] != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+				blades += int(controller._owned.has(part))
+			else:
+				intact = intact and part.cast_shadow == original[part]
+		check("HX-700 handoff takes blades and preserves the rest of " + str(pivot.name), blades > 0 and intact)
+	controller.yield_ownership()
+	check("HX-700 yield restores all original modes", original.keys().all(
+		func(part: MeshInstance3D) -> bool: return part.cast_shadow == original[part]))
+	_free(objects, [controller])
 
 
 ## An owned aircraft: its mesh is out of the shadow maps, as after a confirmed traced frame.

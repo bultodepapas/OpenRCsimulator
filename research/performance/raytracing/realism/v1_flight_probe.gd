@@ -16,6 +16,9 @@ class Flight extends "res://main.gd":
 	func _before_draw(_tick: int) -> void:
 		pass
 
+	func _capture_camera(tick: int, cut: String) -> bool:
+		return tick != _ticks / 2 or cut.is_empty() or _rig.set_view(cut)
+
 	func _finish_draws(_report: Dictionary) -> String:
 		return ""
 
@@ -138,7 +141,7 @@ class Flight extends "res://main.gd":
 					return
 			if tick % STRIDE != 0:
 				continue
-			if tick == _ticks / 2 and not cut.is_empty() and not _rig.set_view(cut):
+			if not _capture_camera(tick, cut):
 				_fail_probe("Camera cut was rejected")
 				return
 			_camera_dt = 0.0 if tick == 0 else STRIDE * sim.dt()

@@ -5,7 +5,6 @@ extends Node3D
 
 const Session = preload("res://sim/airship/session.gd")
 const PilotInput = preload("res://input/airship_input.gd")
-const RcInput = preload("res://input/rc_input.gd")
 const ControllerActions = preload("res://input/controller_actions.gd")
 const Visual = preload("res://vehicles/airship/airship_visual.gd")
 const Hud = preload("res://vehicles/airship/airship_hud.gd")
@@ -548,16 +547,7 @@ func _bind_gamepad_confirmation() -> void:
 		if controller_confirmation.is_valid():
 			input.radio.confirmed_gamepad_connection = controller_confirmation.bind(id, _controller_generation)
 	else:
-		input.radio.confirmed_gamepad_connection = _confirmed_direct_gamepad
-
-
-func _confirmed_direct_gamepad(id: int) -> bool:
-	if not is_inside_tree() or not get_window().has_focus() or not input.radio.connected \
-			or id != int(input.radio.device_id) or not Input.get_connected_joypads().has(id) or not Input.is_joy_known(id):
-		return false
-	var info: Dictionary = Input.get_joy_info(id)
-	info.merge({name = Input.get_joy_name(id), guid = Input.get_joy_guid(id), known = true})
-	return RcInput.key_for(id, info) == str(input.radio.device_key)
+		input.radio.confirmed_gamepad_connection = input.confirmed_direct_gamepad.bind(self)
 
 
 func _sync_selected_controller() -> void:
@@ -661,41 +651,10 @@ func _route_controller_event(event: InputEvent) -> bool:
 
 
 func _route_binding(event: InputEvent, entry: Dictionary, action: String) -> bool:
-	if (event is InputEventJoypadButton or event is InputEventJoypadMotion) and event.device != int(entry.id):
+	var edge := PilotInput.binding_edge(event, entry, action, _binding_held, _binding_off_seen)
+	if edge == PilotInput.Edge.NONE:
 		return false
-	var binding: Dictionary = entry.binding
-	var kind := str(binding.get("type", ""))
-	if kind == "button":
-		if not event is InputEventJoypadButton or event.button_index != int(binding.get("button", -1)):
-			return false
-	elif kind == "axis":
-		if not event is InputEventJoypadMotion or event.axis != int(binding.get("axis", -1)) or not is_finite(event.axis_value):
-			return false
-	elif kind == "key":
-		if not event is InputEventKey or event.echo:
-			return false
-		var physical := int(binding.get("physical_keycode", 0))
-		if (event.physical_keycode != physical if physical != 0 else event.keycode != int(binding.get("keycode", 0))):
-			return false
-	else:
-		return false
-	var key := "%d:%d:%s" % [int(entry.id), int(entry.generation), var_to_str(binding)] if action == "pause" else action
-	var was_held := bool(_binding_held.get(key, false))
-	var active := ControllerActions.matches_binding(binding, event, int(entry.id), was_held)
-	if kind == "button":
-		active = (event as InputEventJoypadButton).pressed
-	elif kind == "key":
-		active = (event as InputEventKey).pressed and active
-	if not active:
-		_binding_held.erase(key)
-		if kind in ["axis", "button"]:
-			_binding_off_seen[key] = true
-		return false
-	var needs_off: bool = kind == "axis" or (kind == "button" and str(entry.get("kind", "")) in ["radio", "joystick"])
-	if needs_off and not bool(_binding_off_seen.get(key, false)):
-		return false
-	if not was_held:
-		_binding_held[key] = true
+	if edge == PilotInput.Edge.PRESS:
 		if action != "pause": controller_action(action)
 		elif hud.menu_visible: handle_action("resume")
 		else: _open_menu("Paused")

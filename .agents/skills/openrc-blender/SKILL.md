@@ -15,6 +15,7 @@ Apply OpenRC file and bridge rules first. Megatrón, the Linux development VM, s
 | Match a drawing, photo or real part | [Model from references](references/modelling-from-references.md) |
 | Inspect materials, masks or emission in a delivery | [Delivery audit](references/delivery-audit.md) |
 | Look inside a `.blend`, or look up the API or manual | [Connect](#connect) |
+| Model the Sprint 460 | [Boat generator and coordinates](../../../tools/boat/README.md). Check the loaded CG, shaft and rudder pivots, then inspect Home and a chase run. |
 | Paint or finish a vehicle | [openrc-skins](../openrc-skins/SKILL.md) |
 
 For a craft question these pages do not answer, open one matching pack skill:

@@ -16280,3 +16280,108 @@ msgstr "Jeu d’hélices ≈ %s"
 
 msgid "Envelope and seams"
 msgstr "Enveloppe et coutures"
+
+msgid "Boats"
+msgstr "Bateaux"
+
+msgid "LAUNCH"
+msgstr "NAVIGUER"
+
+msgid "Club lake"
+msgstr "Lac du club"
+
+msgid "RC speedboat · 460 mm deep-V · 3S electric"
+msgstr "Bateau RC · coque en V profond de 460 mm · électrique 3S"
+
+msgid "Experimental boat with estimated handling. Single-player only on the Club lake."
+msgstr "Bateau expérimental au comportement estimé. En solo uniquement sur le lac du club."
+
+msgid "Speedboat activity could not be loaded"
+msgstr "Impossible de charger la navigation en bateau"
+
+msgid "Space arms or disarms. W accelerates, A/D steer. 1/2/3 switch cameras, R retrieves, T starts a time trial, P pauses and Esc exits."
+msgstr "Espace arme ou désarme le moteur. W accélère, A/D dirigent le bateau. 1/2/3 changent la caméra, R récupère le bateau, T lance un contre-la-montre, P met en pause et Esc quitte."
+
+msgid "Space to arm"
+msgstr "Espace pour armer"
+
+msgid "Center controls"
+msgstr "Centrez les commandes"
+
+msgid "Battery depleted"
+msgstr "Batterie vide"
+
+msgid "Best %.2f s"
+msgstr "Record %.2f s"
+
+msgid "Capsized"
+msgstr "Chaviré"
+
+msgid "Finish"
+msgstr "Arrivée"
+
+msgid "Gate %d"
+msgstr "Porte %d"
+
+msgid "Grounded"
+msgstr "Échoué"
+
+msgid "Invalid lap"
+msgstr "Tour invalide"
+
+msgid "Lap %d/3"
+msgstr "Tour %d/3"
+
+msgid "Launch point  %.1f m"
+msgstr "Départ  %.1f m"
+
+msgid "Paused"
+msgstr "En pause"
+
+msgid "Replay paused"
+msgstr "Rediffusion en pause"
+
+msgid "Replay"
+msgstr "Rediffusion"
+
+msgid "Return complete"
+msgstr "Retour réussi"
+
+msgid "Slalom"
+msgstr "Slalom"
+
+msgid "The speedboat requires the Club lake."
+msgstr "Le bateau nécessite le lac du club."
+
+msgid "Waves"
+msgstr "Vagues"
+
+msgid "S  Slalom     N  New pack     K  Calm / waves     F  Replay"
+msgstr "S  Slalom     N  Batterie neuve     K  Calme / vagues     F  Rediffusion"
+
+msgid "Hit buoy at gate %d"
+msgstr "Collision avec une bouée à la porte %d"
+
+msgid "Motor off"
+msgstr "Moteur arrêté"
+
+msgid "R  Retrieve     F  Replay     Esc  Home"
+msgstr "R  Récupérer     F  Revoir     Esc  Accueil"
+
+msgid "Damage    Hull %d%%    Propeller %d%%    Rudder %d%%"
+msgstr "Dégâts    Coque %d%%    Hélice %d%%    Gouvernail %d%%"
+
+msgid "4  Impact camera     L  Slow replay     N  Repair"
+msgstr "4  Caméra de choc     L  Ralenti     N  Réparer"
+
+msgid "U  Right boat"
+msgstr "U  Redresser le bateau"
+
+msgid "Righting"
+msgstr "Redressement"
+
+msgid "N  Repair"
+msgstr "N  Réparer"
+
+msgid "Hit a return buoy"
+msgstr "Choc avec une bouée de retour"

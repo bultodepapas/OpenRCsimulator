@@ -55,6 +55,21 @@ class VehicleCampaignTests(unittest.TestCase):
             args = godtest.parser().parse_args(["run", "bisonte-drive", alias, catalog.CARS[1], "--sample-s", "8"])
             self.assertEqual(godtest.plan(args)[0]["aircraft"], catalog.CARS[1])
 
+    def test_boat_discovery_and_lake_routes(self):
+        output = io.StringIO()
+        with redirect_stdout(output):
+            self.assertEqual(godtest.main(["list", "--family", "boat"]), 0)
+        family = json.loads(output.getvalue())
+        self.assertEqual(family["vehicles"], [catalog.BOAT])
+        self.assertEqual(set(family["scenarios"]), {"sprint-oval", "sprint-waves"})
+        for camera in ("pilot", "chase", "fpv"):
+            args = godtest.parser().parse_args(["campaign", *catalog.BOAT_ROUTES, "--camera", camera])
+            cases = godtest.plan(args)
+            self.assertEqual([item["id"] for item in cases], list(catalog.BOAT_ROUTES))
+            for item in cases:
+                self.assertEqual((item["aircraft"], item["camera"], item["start"]), (catalog.BOAT, camera, "lake"))
+                self.assertIn("boat_oval", item["phases"])
+
     def test_big_gasser_discovery_and_experimental_pass(self):
         output = io.StringIO()
         with redirect_stdout(output):
@@ -75,6 +90,9 @@ class VehicleCampaignTests(unittest.TestCase):
 
     def test_invalid_combinations_are_refused_before_launch(self):
         for name, override in [
+                ("sprint-waves", {"camera": "orbit"}), ("sprint-oval", {"start": "runway"}),
+                ("sprint-oval", {"aircraft": catalog.CARS[0]}), ("smoke", {"start": "lake"}),
+                ("sprint-oval", {"phases": ["airship_cruise"]}), ("sprint-waves", {"sample_s": 9}),
                 ("nitro-drive", {"aircraft": catalog.AIRSHIP}), ("blimp-cruise", {"start": "track"}),
                 ("smoke", {"start": "track"}), ("bisonte-drive", {"sample_s": 9}),
                 ("bisonte-drive", {"phases": ["loading"], "sample_s": 10}),

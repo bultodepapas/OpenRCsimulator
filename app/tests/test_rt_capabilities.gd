@@ -190,11 +190,12 @@ class TestDevice:
 func _test_memory() -> void:
 	var gpu := TestDevice.new()
 	check("capacity is separate from the changing allocation estimate",
-		Capabilities.dedicated_mib(gpu) == 8192 and Capabilities.required_mib(gpu, 256) == 5256)
+		Capabilities.dedicated_mib(gpu) == 8192 and Capabilities.local_allocations_mib(gpu) == 5000)
 	gpu.usage = 5500
-	check("admission refreshes the loaded footprint", Capabilities.required_mib(gpu, 32) == 5532)
+	check("admission refreshes the loaded footprint", Capabilities.local_allocations_mib(gpu) == 5500)
 	gpu.usage = 0
-	check("missing allocation data stays unknown", Capabilities.required_mib(gpu, 32) == 0)
+	check("missing allocation data stays unknown", Capabilities.local_allocations_mib(gpu) == 0
+		and Capabilities.local_allocations_mib(RefCounted.new()) == 0)
 	check("older engines never substitute usage for capacity", Capabilities.dedicated_mib(RefCounted.new()) == 0)
 	for threshold: int in [6000, 8192]:
 		var need := 32 if threshold == 6000 else threshold - 1024

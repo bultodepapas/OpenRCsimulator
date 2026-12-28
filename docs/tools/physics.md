@@ -2,6 +2,10 @@
 
 Use these tools to change, measure and compare simulated behavior. A software result is not physical validation. The [shared guide](shared.md) owns the engine, checked runner and suite; the [tool index](README.md) routes other tasks.
 
+## Sprint 460
+
+Follow the [build and check procedure](../../research/rc-speedboat/README.md). Run `test_boat_dynamics.gd` for heel, displacement, heave, propulsion, bank friction, damaged controls and backend parity. Run `test_boat_activity.gd` for neutral arming, charge, normal and slow replay, wake lifetime, course scoring, sustained float contact, wear and righting. Verify a native comparison actually selected the extension. Compare both three-lap inputs before and after course changes. Run [God Test](../../tools/godtest/README.md#sprint-460) for rendered behavior and camera coverage.
+
 ## Flight-test battery
 
 The [flight-test card](../../research/flight-test/README.md) exercises fixed-wing session behavior and reports pilot validity and aircraft response. For fixed-wing tuning, first preserve an `.orfl` baseline and verify exact replay under the [flight logging workflow](#flight-log-and-replay). The card supplies complementary evidence; changes to input conditioning also need the affected controller and live-flight checks below.

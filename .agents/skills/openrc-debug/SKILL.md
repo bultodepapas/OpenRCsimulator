@@ -62,3 +62,9 @@ wait until='not app.home_flight_preparation.scene_active and (not app.home_fligh
 Check whether a focus-loss pause menu obscures the wing. For a clean capture, hide a visible `app.pause_menu` layer only while taking the screenshot, then restore it. Keep the simulation paused. On a shutdown warning, repeat with `--verbose` and a known finish under the same sequence. Distinguish a successful selection from a clean exit. A generic `RefCounted` warning alone does not identify its owner.
 
 Inspect saved images before closing the session. Keep galleries outside Git. Report studio renders, game captures and headless checks separately.
+
+## Sprint 460
+
+Choose Hangar → Boats → OpenRC Sprint 460. Toggle the Club lake condition on the launch page and press Launch, then wait for `app.ground_vehicle` and its `session`. Verify `vehicle_id` is `openrc-speedboat-460`. Read `session.sim.model.identity.hull`, `session.sim.tick`, `session.armed`, `session.paused` and the optional `session.course` on that activity. Follow the [boat keys](../../../docs/plans/rc-speedboat.md#first-run). Release held keys before retrieving or replaying. Check that focus loss disarms and pauses. Run `test_boat_home.gd` for the field, plant materials and return path. Check `test_mp_home.gd` for the single-player boundary. Compare the [automated oval](../../../tools/godtest/README.md#sprint-460) with a manual slalom and retrieval.
+
+For a [boat incident](../../../docs/research/rc-speedboat/audit.md#shore-buoy-and-capsize-review), log the first accepted event and inspect the full 360-tick response. Check that the propeller cannot push the hull through a returning buoy. Wait for the automatic pause before comparing F and L. Verify that R preserves live damage and charge during playback, N repairs and U starts disarmed practice after a capsize when the prompt appears. Use `test_boat_activity.gd` for the seeded approaches and inverted fixture.

@@ -137,6 +137,33 @@ func _check_inspection(probe: Recorder.Flight, rig: Rig) -> String:
 		Cameras.apply_at_start(rig, {})
 		if rig.view != "pilot" or not probe._select_capture_view(view) or rig.view != view:
 			return "Failed to restore the inspection camera after landing reset"
+	probe.light_trial = "flat_off"
+	if not probe._record_source():
+		return "The lighting control must record the tape"
+	probe.light_trial = "directional_off"
+	var sampled := 0
+	for tick in range(0, Club.TICKS + 1, 4):
+		if not probe._capture_camera(tick, "") or probe._record_source():
+			return "Lighting replay lost its control or camera"
+		if probe._sample_tick(tick):
+			sampled += 1
+			if rig.view != ("closeup" if absi(tick - 2400) <= 32 else "pilot"):
+				return "Wrong lighting review camera"
+	if sampled != 51 or not probe._sample_tick(2744) or not probe._sample_tick(2748):
+		return "Incomplete lighting review"
+	probe.green_bank = true
+	sampled = 0
+	if not rig.set_view("closeup"):
+		return "Failed to select the initial Green inspection view"
+	for tick in range(0, 481, 4):
+		if not probe._capture_camera(tick, "") or rig.view != ("closeup" if tick < 128 else "orbit"):
+			return "Wrong Green bank camera"
+		if probe._sample_tick(tick):
+			sampled += 1
+	if sampled != 14 or not probe._sample_tick(160) or rig.orbit.distance != 10.0:
+		return "Incomplete Green bank or missing wide shot"
+	probe.green_bank = false
+	probe.light_trial = ""
 	var model := Node3D.new()
 	root.add_child(model)
 	for part in ["Wing", "propeller"]:
@@ -150,22 +177,41 @@ func _check_inspection(probe: Recorder.Flight, rig: Rig) -> String:
 	var controller := Controller.new()
 	probe._ray_tracing = controller
 	controller._model = model
+	Controller.Projected.collect(model, -INF, Callable(), false, controller._remember_source)
 	var taken := controller._take_casting()
 	var coverage := probe._coverage()
 	controller._restore_casting()
 	controller.free()
 	model.free()
-	if not taken or coverage != {"Wing": "composite_candidate", "propeller": "excluded"}:
+	if not taken or coverage != {"Wing": "composite_candidate", "propeller": "raster"}:
 		return "Raster handoff misreported A2 eligibility: " + str(coverage)
+	var field := Node3D.new()
+	root.add_child(field)
+	probe._field_node = field
+	var grass := MeshInstance3D.new()
+	grass.name = "rough"
+	grass.mesh = PlaneMesh.new()
+	field.add_child(grass)
+	probe.landscape_id = "club_field"
+	var valid := not probe._green_receiver_only()
+	probe.landscape_id = "green_paradise"
+	valid = valid and probe._green_receiver_only()
+	field.add_child(MeshInstance3D.new())
+	valid = valid and not probe._green_receiver_only()
+	field.free()
+	if not valid:
+		return "Only an empty Green paradise grass field can skip the scenery query"
 	return _check_gpu_tags(probe)
 
 
 func _check_gpu_tags(probe: Recorder.Flight) -> String:
 	var timing := Recorder.Flight.GPU.new()
 	probe.timing = timing
+	probe.light_trial = "flat_half"
+	probe._rig.set_view("pilot")
 	for tick in range(0, Club.TICKS + 1, 4):
-		if probe._sample_tick(tick):
-			return "Image requested during timing"
+		if probe._sample_tick(tick) or not probe._capture_camera(tick, "") or probe._rig.view != "pilot":
+			return "Image or camera change requested during timing"
 	timing._submitted.assign([0, 4])
 	timing._receive(["0"], 100, [1000], [2000])
 	timing._receive(["4"], 101, [2000], [3000])

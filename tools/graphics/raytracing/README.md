@@ -33,10 +33,10 @@ A full editor build took 19 minutes with four jobs on a Ryzen 5 5500. Later buil
 
 ### Windows experimental package
 
-[VQ-RT C.1](../../../docs/plans/optional-ray-tracing.md#63-deliver-the-windows-experiment) produces a private portable candidate for single-player flight. Use a clean, isolated checkout with LF files and a fresh work directory for each command that creates output. Choose a [bulk drive](../../../docs/TOOLS.md#scratch-and-caches) for the checkout, build, tools, caches and export. Substitute `U:` or `D:` for `F:` throughout when needed. Use the [host rules](../../../docs/tools/test-hosts.md) first. These commands require an admitted standalone Windows x86_64 machine. An enrolled host needs a queue adapter for the custom engine and export. Leave the normal release pipeline and enrollment intact.
+[VQ-RT C.1](../../../docs/plans/optional-ray-tracing.md#63-deliver-the-windows-experiment) produces a private portable candidate for single-player flight. Use a clean, isolated checkout with LF files and a fresh work directory for each command that creates output. Choose a [bulk drive](../../../docs/TOOLS.md#scratch-and-caches) for the checkout, build, tools, caches and export. Substitute `U:` or `D:` for `F:` throughout when needed. Use the [host rules](../../../docs/tools/test-hosts.md) first. Build the pair on an admitted Windows x86_64 host. On an enrolled desktop use the managed export below. Leave the normal release pipeline and enrollment intact.
 
-1. Use the Windows prerequisites above. Use a short checkout path. Set `OPENRC_NK_TOOL_ROOT` to the directory on the chosen drive containing the [qualified Windows kernel and its oracle evidence](../../../research/native-kernel/README.md#windows-build-nk-4). Install that kernel and the [ground vehicle Windows build](../../../research/rc-monster-truck/native/README.md) in the checkout. A developer-only receipt is insufficient.
-2. Build the regular engine pair and export. Stop at the first failure. Use a new path after an interrupted job.
+1. Use the Windows prerequisites above and a short checkout path. Set `OPENRC_NK_TOOL_ROOT` to the directory on the chosen drive containing the [qualified Windows kernel and its oracle evidence](../../../research/native-kernel/README.md#windows-build-nk-4). Install that kernel in the checkout. For the [ground vehicle installation](../../../research/rc-monster-truck/native/README.md#installing-and-exporting), stage the Windows and Linux x86_64 libraries, both current build receipts and the pinned `LICENSE.godot-cpp.md` in `.tools/native-ground-vehicle/`. Run `python -B research/rc-monster-truck/native/build.py --install-only`. Both platforms are required for the installation receipt. The Windows package includes only the Windows library.
+2. Build the regular engine pair. Stop at the first failure. Use a new path after an interrupted job.
 
 ```powershell
 $env:OPENRC_TELEMETRY_DISABLE = '1'
@@ -44,14 +44,29 @@ $rt = 'tools\graphics\raytracing'
 $pair = 'F:\rt-c1\engine-pair.json'
 powershell -ExecutionPolicy Bypass -File "$rt\build_lane.ps1" -Target pair -WorkDir F:\rt-c1 -Jobs 8
 if ($LASTEXITCODE) { throw 'Engine pair failed' }
+```
+
+3. **Enrolled Windows desktop.** After releasing the build reservation, submit the [fixed export](windows_export.py) from that same clean checkout. The authority must support [Windows file signatures](../../testqueue/snapshots.py) for tracked launchers. Keep the tracked `.cmd` files in place. Keep the checkout and ticket until the job finishes.
+
+```powershell
+$env:OPENRC_TESTQUEUE_OWNER = 'rt-package'
+python -B "$rt\windows_export.py" --pair $pair --tool-root "$env:OPENRC_NK_TOOL_ROOT"
+if ($LASTEXITCODE) { throw 'Managed export failed' }
+```
+
+The [exclusive queue](../../testqueue/README.md#presets) captures the installed native libraries and receipts. The launcher adds both engine binaries, the pair receipt, pinned engine notices, cited oracle JSON files and the negative-control DLL. The worker uses the enrolled official editor for qualification checks. The paired custom editor imports and exports inside the owned attempt. Inspect `verdict.json` and `rt-package/checks`. Only use `rt-package/verified-copy` after a successful verdict and matching manifest digest. Keep that copy and the evidence on the bulk drive before retention runs. Runtime checks remain separate.
+
+4. **Standalone Windows only.** Use this export command instead of queue submission.
+
+```powershell
 python -B "$rt\package_windows.py" export --pair $pair --tool-root "$env:OPENRC_NK_TOOL_ROOT" --output F:\rt-app
 if ($LASTEXITCODE) { throw 'Export failed' }
 python -B "$rt\package_windows.py" verify --pair $pair --package F:\rt-app\portable
 ```
 
-3. Keep the pair, build logs, `checks/` and clean source checkout for verification. Copy **only the entire portable directory** to a new location and repeat `verify` there against that same checkout and pair before running the executable. Keep the previous working build available. No installer, signing, public upload or release qualification happens here.
+Keep the pair, build logs, `checks/` and clean source checkout for verification. Copy the entire portable directory to a new location and repeat `verify` there against that same checkout and pair before running the executable. Keep the previous working build available. This workflow produces a private candidate with no signing, publishing or release qualification.
 
-The [pair builder](build_lane.ps1) freezes the 20 regular [patches](patches.sha256) through 0021 and builds both targets from the same index with Vulkan enabled. Patch 0020 is applied with its module disabled because the kernel registers the same firefly class. Research patches and extra compiler options are excluded. The [exporter](package_windows.py) derives a private Windows preset, retains resource filters and changes the application name in a disposable project. The new name separates even the early `user://renderer.cfg` read from normal profiles. Home shows **RT Experimental**. A fresh profile requests Full High when scene queries are offered. Admission can reduce it or keep raster. The ordinary build keeps its existing default.
+The [pair builder](build_lane.ps1) freezes the 21 regular [patches](patches.sha256) through 0022 and builds both targets from the same index with Vulkan enabled. Patch 0020 is applied with its module disabled because the kernel registers the same firefly class. Research patches and extra compiler options are excluded. The [exporter](package_windows.py) derives a private Windows preset, retains resource filters and changes the application name in a disposable project. The new name separates even the early `user://renderer.cfg` read from normal profiles. Home shows **RT Experimental**. A fresh profile requests Full High when scene queries are offered. Admission can reduce it or keep raster. The ordinary build keeps its existing default.
 
 `rt-manifest.json` records source, pair, embedded pack and exact file inventory including the kernel, ground vehicle library, [player instructions](windows-player.txt) and notices. Verify compares the executable's PE code with the paired template and checks the packed identity and policy. The NK-4 receipt keeps the official **qualification** editor. The embedded `rt_engine` binds the **export** editor and template separately. Only the Windows experimental feature accepts that combination. The checks cover the solver, mirrored sources, native ABI, descriptor and six embedded qualification scripts. They establish consistency. The candidate still needs [F2](../../../research/performance/raytracing/README.md#f2-known-answer-ray-queries), Vulkan synchronization validation and a native replay on this engine. A different compiler can affect numerical results.
 
@@ -89,6 +104,7 @@ The table follows build order. Each result applies to its recorded patch set. Th
 | `0019-openrc-rt-native-light-sources.patch` | Matches spots and omnis by their native light resource ID, including co-located lamps. The renderer reports its source capacity through `max_light_sources`. At Scene lights → Maximum the app offers every eligible active source. Earlier packages use their original positional API. | [32-light receiver check](../../../research/performance/raytracing/native_light_capacity.gd) · [Scene-light budgets](../../../docs/plans/local-lights.md#levels-and-budget) |
 | `0020-openrc-fireflies-module.patch` | SC-FIREFLY-RT, independent of ray tracing: a module `openrc_fireflies` that registers `OpenRCNativeFireflies`, the same sparse firefly population and API as the native kernel's binding, for lane builds without the native kernel. The [isolated native flight editor](../../../docs/research/ray-tracing/VQ-RTL-H3/README.md#native-flight-editor) uses the kernel implementation alone to avoid duplicate registration. Its `ambient_fireflies.hpp` is a copy of `research/native-kernel/src/ambient_fireflies.hpp`; `check_firefly_header.py` fails when they differ. Built on Windows (RTX 3090) on 2026-12-13; a headless probe instantiates the class and evaluates a population | [SC-FIREFLY-RT](../../../docs/research/scenery-investigations/SC-FIREFLY-RT/README.md) |
 | `0021-openrc-rt-dedicated-vram.patch` | `RenderingDevice.openrc_rt_get_dedicated_vram_mib()` reports the selected discrete Vulkan adapter’s total device-local heap capacity rounded down to MiB. `openrc_rt_get_local_allocations_mib()` reports its current VMA allocations on those heaps rounded up to MiB. Both return zero for unknown capacity. These values cannot establish free memory. | [F3 memory admission](../../../docs/plans/optional-ray-tracing.md#61-foundation) |
+| `0022-openrc-rt-surface-receiver.patch` | Sun and lamp shadows keep the material’s light lookup. Ambient and glossy rays leave the visible triangle even when thin covering shifts `LIGHT_VERTEX`. | [Green low-sun bank](../../../research/performance/raytracing/realism/README.md#green-low-sun-bank) |
 
 There is no patch 0012: it was written from a wrong reading of the exit hang and retired when 0014 fixed the real cause.
 

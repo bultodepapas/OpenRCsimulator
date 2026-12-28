@@ -26,6 +26,7 @@ godtest campaign drone-hover helicopter-hover
 godtest run drone-hover --camera pilot --sample-s 12
 godtest campaign bisonte-drive sendero-drive nitro-drive --sample-s 6
 godtest campaign bisonte-ramp bisonte-ramp-full
+godtest campaign sprint-oval sprint-waves --camera chase --sample-s 8
 godtest campaign blimp-cruise blimp-turn
 godtest run ugly-standard --phase roll
 godtest run ugly-standard --phase large_loop
@@ -33,6 +34,7 @@ godtest run ugly-standard --phase large_loop
 
 - Compare FPV and pilot hover on the quad. Keep the rotor routes calm and clear in daytime at Club Field. The helicopter supports pilot view. Record arming, climb, drift, clearance and the continuous hold. Expect reference physics on the quad.
 - Compare truck entry speed, surface, braking distance, upright tire contact and stop duration. Separate the two ramp speeds. Check airborne and landing ticks, impact, actual damage and any disable reason. Read `pilot.maneuver` on the `car_drive` phase of `runtime.json`. Subtract the launch tick from the landing tick and divide by 240 for air time. Check `car_damage` in `events.jsonl` even on PASS. A truck can finish with reduced drive power. On the stock eastern bend, entry is near 46.8 m north and 12 m east. The stop is near 39.6 m north and 19.2 m east. Verify at least two independent trajectory samples in the final hold. If the sampler missed the stop, rerun with adequate sampling and retain the failed receipt.
+- Compare [Sprint 460](../../../../tools/godtest/README.md#sprint-460) in calm water and waves. Inspect `boat_oval`, course progress, charge and speed. Compare the same bend with `OPENRC_BOAT_EFFECTS=0` and a separate `OPENRC_BOAT_REFERENCE=1` run. Check the recorded hull each time. Inspect the shore, chase and onboard cameras separately. Use the [offline driver](../../../../research/rc-speedboat/README.md#exercise) for complete laps.
 - Check blimp outbound distance, clearance, turn and return distance against the pilot events. Use the stock Stik for the automatic roll and loop. Inspect the full manifest for setup and exit phases. For example, `--phase large_loop` includes the preceding roll and recovery in a continuous flight.
 - For 1080p NVIDIA timing add `--window-mode borderless --resolution 1920x1080 --rendering-method forward_plus --rendering-driver vulkan --max-fps 60 --vsync-mode disabled --resources`. For M1 use the verified window size, `--window-mode borderless --rendering-method mobile --rendering-driver metal --resources`. Record the advertised and actual cap, scene detail, sky, RC track and backend. Keep overrides specific to each vehicle family.
 
@@ -40,7 +42,7 @@ godtest run ugly-standard --phase large_loop
 
 Check `godtest list --brief` before promising a crash route. When the catalog lacks one, keep the automatic control run and use a separate [debug bridge session](../../openrc-debug/SKILL.md) with a disposable profile. Check the live controls and selected model. Drive through player inputs, without writing physics state. Start a frame capture before the maneuver, hold a bounded stick or drive command, then release it explicitly before restart. A crash can preserve held inputs. Record the last healthy tick, contact or damage event, crash or disable reason, and state after reset and return to Home. Verify that time advances again. A stopped trajectory, a contact and a process crash have different meanings. Report any missing coverage.
 
-With the bridge pinned to your own launch, select one route from Home. Wait for `app.ground_vehicle != null and app.ground_vehicle.session != null` and check `state`. This activity slot also holds the quad and blimp. Call `handle_action` with `["resume"]` on the activity only when ready and paused. Use `key name=W action=press` and a matching `action=release` for held keys. Log ticks and position between inputs. Wall-clock holds vary with load.
+With the bridge pinned to your own launch, select one route from Home. Wait for `app.ground_vehicle != null and app.ground_vehicle.session != null` and check `state`. This activity slot also holds the quad, blimp and boat. For the boat use [its own controls](../../../../docs/plans/rc-speedboat.md#first-run) and resume disarmed with P. Call `handle_action` with `["resume"]` on the activity only when ready and paused. Use `key name=W action=press` and a matching `action=release` for held keys. Log ticks and position between inputs. Wall-clock holds vary with load.
 
 | AppRoot method and arguments | Keyboard exercise with default bindings |
 | --- | --- |

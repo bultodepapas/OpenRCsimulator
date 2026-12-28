@@ -17,9 +17,17 @@ static func options() -> Dictionary:
 			path = arg.trim_prefix("--lake-file=")
 	return {enabled = value.to_lower() not in ["off", "false", "0"], path = path}
 
+static func club_lake_available(scenery_options: Dictionary) -> bool:
+	var lake := options()
+	return lake.enabled and lake.path == Loader.DEFAULT_PATH and _supports_lake(scenery_options)
+
+
+static func _supports_lake(scenery_options: Dictionary) -> bool:
+	return bool(scenery_options.get("enabled", true)) and not bool(scenery_options.get("file_explicit", false))
+
+
 static func resolve(field: Dictionary, scenery_options: Dictionary = {}) -> Dictionary:
-	if not options().enabled or not bool(scenery_options.get("enabled", true)) \
-			or bool(scenery_options.get("file_explicit", false)) or not _matches_default(field):
+	if not options().enabled or not _supports_lake(scenery_options) or not _matches_default(field):
 		return {ok = true, enabled = false, lake = {}, errors = PackedStringArray()}
 	var loaded := Loader.load_from(str(options().path))
 	if not loaded.ok:

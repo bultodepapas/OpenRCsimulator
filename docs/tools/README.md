@@ -43,6 +43,7 @@ Choose a tool before writing ad-hoc test or debug code. Read the linked contract
 | Frame time or GPU cost | [Frame diagnosis](graphics.md#frame-diagnosis); use the target display/GPU and record actual pixels. |
 | Shadow cost per technique, renderer and view | [Shadow cost matrix](../../tools/shadows/README.md#shadow-cost-matrix): root GPU, delta against Off and offscreen-pass attribution. |
 | Cost of each player graphics option on a real display (macOS, Windows/NVIDIA) | [Graphics ladder](../../research/performance/graphics_ladder/README.md): saved settings through Home → Fly, closed-loop orbit and crash, raw frames, GPU utilisation (AGX or `nvidia-smi`), per-thread CPU and host conditions. |
+| Sprint 460 hull, wake, buoy courses and replay | [Boat physics](physics.md#sprint-460), [God Test maneuvers](../../tools/godtest/README.md#sprint-460) and [Blender generator](../../tools/boat/README.md). |
 | Automated vehicle scenarios, mixed campaigns or saved run reports | [God Test commands](../../tools/godtest/README.md#commands) and [report interpretation](../../tools/godtest/README.md#measurements-and-reports). |
 | Compare shadow techniques in flight or driving | [God Test shadow pairs](../../tools/godtest/README.md#compare-in-game-shadows) with per-phase policy and depth coverage. |
 | Compare two performance-tour suites as Markdown tables | [`tour_compact.py`](../../tools/godtest/README.md#compact-tour-summaries): compact per-case JSON from retained suites, then `compare`. |

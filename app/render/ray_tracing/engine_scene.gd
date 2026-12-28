@@ -551,6 +551,19 @@ func _stale(node: GeometryInstance3D) -> bool:
 	return known == null or (known as Dictionary).mesh != _base(node)
 
 
+## Before patch 0011 a single healthy TLAS instance could confirm the whole aircraft.
+## Refuse a partial handoff if a bound part left the tree or changed base while building.
+func legacy_aircraft_sources() -> Array[MeshInstance3D]:
+	var sources: Array[MeshInstance3D] = []
+	for reference: WeakRef in _aircraft:
+		var node := reference.get_ref() as MeshInstance3D
+		if node == null or not node.is_inside_tree() or _stale(node) \
+				or _marks[node.get_instance_id()].kind != Kind.AIRCRAFT:
+			return []
+		sources.append(node)
+	return sources
+
+
 ## A plan entry that is marked only in some states: exclusive ones, and whole-field `auto_only` people.
 static func gated(entry: Dictionary) -> bool:
 	return bool(entry.exclusive) or bool(entry.get("auto_only", false))

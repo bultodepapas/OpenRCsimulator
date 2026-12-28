@@ -60,7 +60,7 @@ index a640d4a..eaa62c3 100644
 +		openrc_regular_reflection = !openrc_lake;
 +#endif
 +		if (openrc_regular_reflection && sc_openrc_rt_active() && openrc_rt.specular_samples != 0u && openrc_rt.enabled != 0u && roughness < openrc_rt.specular_max_roughness) {
- 			// The direction the sky lookup above samples (the lobe's dominant direction), in world space. It is zero only
+ 			// Reflect the view from the visible surface, even for a shifted light lookup. The vector is zero only
 @@ -3113,3 +3139,3 @@ void fragment_shader(in SceneData scene_data) {
  				vec3 openrc_rt_blocked_emission;
 -				float openrc_rt_visibility = openrc_rt_specular_visibility(openrc_rt_receiver_position, openrc_rt_receiver_normal, openrc_rt_receiver_distance, openrc_rt_reflection_unit, roughness, openrc_rt_blocked_albedo, openrc_rt_blocked_emission);

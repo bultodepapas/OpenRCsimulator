@@ -446,6 +446,7 @@ Only official Off drives [the approach](club_approach.gd). The other three proce
 - Use a fresh directory per view. Repeat with `--view=chase` and `--view=closeup`. Unset `OPENRC_RT_APPROACH` for a short two-second flight, optionally with `OPENRC_RT_CUT=chase` from pilot. Add `--start=runway` for the four-second takeoff and hold checks.
 - For blind review, export `OPENRC_RT_SEQUENCE=1` **before** capture. Allow space for 3,364 native PNGs per approach comparison and the clips. Append `--blind "$RUN/blind"` to the comparator with FFmpeg and libx264rgb available. Give the reviewer only `blind/review`. Show each pair at 1920×1080 and 60 Hz. Record the better cue or a tie for both pairs before sharing `blind/controls`. That third pair repeats the Off clips and can reveal both controls. Record the third result before opening `blind/key.json`. Pair 1 compares the official editor, pair 2 the patched editor. Synchronous diagnostics and PNG readback invalidate timing.
 - Use the checked runner with `--script "$D/test_club_approach.gd"` for the headless landing and input log check. Append `-- --native` to include a verified native kernel. Run `(cd "$D" && python3 -B -m unittest test_club_compare)` for synthetic camera, timing and route controls. The [research flight](v1_flight_probe.gd) still requires the combined flags and lit hits.
+- For the [Green Paradise check](../../../../docs/research/ray-tracing/2026-12-27-audit.md#green-paradise-at-0800), unset `OPENRC_RT_APPROACH`, set `OPENRC_RT_CUT=chase`, replace the time and view with `--time-of-day=08:00 --view=closeup` and add `--landscape=green_paradise --alt=4`. The recorder accepts zero scenery casters only on Green with the single visible grass plane. Keep the same four arms and reader.
 
 ## Moving Club GPU timing
 
@@ -488,7 +489,7 @@ The names apply only to explicit Full requests with the engine caster scene. Ind
 
 ## Windows Club and fin run
 
-Use the same [private checkout, bulk drive and exclusive queue](#windows-wing-and-coverage-run) as the wing run. Build the [regular editor](../../../../tools/graphics/raytracing/README.md#build-on-windows) in its own directory through patch 0021 with `RT_REALISM` unset and `-Extra "vulkan=yes module_openrc_fireflies_enabled=no"`. Add the compiler options for that host. Keep the original build log with its final editor digest. The worker needs Pillow and `nvidia-smi`. The desktop opens several 1080p windows.
+Use the same [private checkout, bulk drive and exclusive queue](#windows-wing-and-coverage-run) as the wing run. Build the [regular editor](../../../../tools/graphics/raytracing/README.md#build-on-windows) in its own directory through patch 0022 with `RT_REALISM` unset and `-Extra "vulkan=yes module_openrc_fireflies_enabled=no"`. Add the compiler options for that host. Keep the original build log with its final editor digest. The worker needs Pillow and `nvidia-smi`. The desktop opens several 1080p windows.
 
 ```powershell
 $env:OPENRC_TELEMETRY_DISABLE = '1'
@@ -503,6 +504,66 @@ Inspect `rt-club/checks.json`, the checked logs and the comparison files under t
 - Use the zero-ray arms only to locate the source. For this trial, follow up on a higher count if both mean and p95 fall by at least a quarter, mean grayscale shifts by at most two codes and the cross stays crisp. Check the result in motion and measure the cost before changing a preset.
 - **B.1** records [three sparse comparisons](#club-flight-comparison) in `pilot`, `chase` and `closeup`. Review each `comparison.txt` and the matching PNGs. Use the separate sequence recipe for blind clips.
 - **C.2** replays the matched pilot tape without PNGs for [short GPU timing](#moving-club-gpu-timing). Inspect `timing/cost.json` and each `gpu.csv`. These flights use the GDScript reference backend.
+
+To repeat C.2 alone, replace `--club` with `--club-timing`. This fixed partition runs F2, import and all four pilot controls before the two timed arms. It skips the fin, chase and close-up captures. Require a successful pilot comparison and a complete timing pair from the same attempt. The output directory is still `rt-club`. The peak temperature retains fractional readings from `nvidia-smi`.
+
+### Shadow review
+
+For B.2–B.4 replace `--club` with `--club-shadows`. The same F2, import and four-way approach checks run for chase and pilot. The chase Aircraft arm saves a Full request on the official editor and requires the fallback note. Pilot requests Aircraft directly. Check the memory breakdown, both drives and the hub on raster, then inspect `rt-club/chase/comparison.txt`. These readbacks and extra draws exclude timing.
+
+- At tick 2400 the [held draws](club_shadow_review.gd) isolate the effect of removing ambient or glossy visibility or both. Compare `no_gloss` with `raster_sun` for the sun handoff with ambient intact. Compare `half_ambient` with High for a strength trial. Each setting lasts four draws. At 2400 and 2744, compare the bounds shortcut disabled with restored High. Require the restored PNG to match the next ordinary High draw byte for byte.
+- The [reader](club_shadow_review.py) also compares the first and restored High images. Require identical RGB throughout the low-pass shadow and grass references at 2400 and the contact area at 2744. Elsewhere report the count of changed pixels and reject drift larger than one display code. Confirm the fixed sample patches are still on grass before interpreting the linearized luminance.
+- For the [blind comparison](#club-flight-comparison), run `club_compare.py` with the four pilot directories in the usual order and append `--blind` with a new directory. Each lossless 60 Hz clip cuts once after frame 59. The first second shows ticks 1800–2036, the second 2628–2864. Bank is frame 30 and wheel support changes from frame 89 to 90, counting from zero. Record orientation, contact and any shimmer separately. Withhold the controls and key as above.
+
+### Moving ambient and wing comparison
+
+For B.4 and D.1 use `--club-light` in the [regular Windows command](#windows-club-and-fin-run). Keep the same regular editor through 0022 for all six launches. Each group uses its own Off control with the same environment. The first Off run records one input log. All five replays must match every accepted sample and camera pose.
+
+| Shared lighting | Off | Full High | Full with half ambient visibility strength |
+| --- | --- | --- | --- |
+| Regular flat fill | `flat_off` | `flat_high` | `flat_half` |
+| Sky and field fill | `directional_off` | `directional_high` | `directional_half` |
+
+From `rt-club/light` run `python -B PATH/TO/club_compare.py --light flat_off flat_high flat_half directional_off directional_high directional_half`. Check the exit status and the actual PNGs. A changed digest alone says nothing about readability. Compare within a row for the traced contribution and across rows for shared lighting. The [recorder](club_flight_probe.gd) overrides only the two half-strength runs after High submits. Check 16/4/1 rays, 5 m ambient reach, fixed exposure, sun and settled ownership across all 841 draws.
+
+Review the 17 consecutive frames around each cue at native size, four simulation ticks apart. Use pilot view for the bank at 1920 and wheel contact at 2744 → 2748. The cut to close-up at 2100 and back at 2544 isolates the shaded fin and markings around 2400. Keep orientation, contact and moving grain separate. Retain High on a tie. Readbacks exclude performance conclusions. Use a separate paired run with the winning settings before promotion.
+
+**Time the same ambient change.** Use `--club-ambient` instead of `--club-light` on the idle Windows host. The regular editor runs only the flat row in launch order. Off records a fresh tape. Both Full runs replay it in pilot view. Each has at least 10 s of warm-up, then 841 tagged draws over 14 s with VSync disabled, a 60 FPS cap and no image capture. The half override stays connected through warm-up and submission. Check `rt-club/ambient/cost.json` or run `python -B PATH/TO/club_cost.py --ambient flat_off flat_high flat_half` in that directory. Read p95 of per-tick differences against Off and against High. This short comparison cannot qualify a preset under the [cost protocol](../../../../docs/plans/optional-ray-tracing.md#7-verification).
+
+**Share one import on a free Windows host.** Use `--club-light-cost` for the same six image runs followed by the three `--club-ambient` timings. This saves a second checkout and asset import on the bulk drive. Reserve an idle machine for the whole comparison. Keep other builds, captures and file transfers off the host until the attempt finishes. Timing runs only after all six visual flights and their reader pass. It records a new Off tape with separate profiles and no screenshots. Read both `rt-club/light/comparison.txt` and `rt-club/ambient/cost.json`. A reader pass does not establish pilot preference.
+
+### Green low-sun bank
+
+**Windows.** Use `--club-bank` in place of `--club` in the [regular Windows command](#windows-club-and-fin-run). This runs import, F2, six moving flights and the held replay. Read `rt-club/green/comparison.txt` and the original PNGs under each arm. A passing comparison confirms the inputs, poses and isolation. Inspect the actual images for quality.
+
+**Linux.** Use the [Club setup](#club-flight-comparison) in an isolated imported checkout with a regular patched editor, fresh absolute `RUN` and private profile. Run from the repository root. Use one editor throughout. The earlier Linux series through 0018 supports this daylight diagnostic with unknown memory. Verify the correction on the regular Windows build through 0022.
+
+```bash
+set -eu
+D="$PWD/research/performance/raytracing/realism"
+mkdir -m 700 "$RUN"
+export OPENRC_TELEMETRY_DISABLE=1 OPENRC_NATURAL_LIGHT=on OPENRC_GRAPHICS_PROFILE=high OPENRC_CLUB_PITS_SEED=VQ-RTL
+export RT_RESOLUTION=1920x1080 RT_TIMEOUT_S=480
+export RT_USER_ARGS="--capture --t=0 --aircraft=jensen-das-ugly-stik-60 --physics-backend=gdscript_reference --weather=calm --engine_shadows --time-of-day=08:00 --rt=settings --view=closeup --landscape=green_paradise --alt=4"
+unset OPENRC_RT_APPROACH OPENRC_RT_TIMING OPENRC_RT_TAPE OPENRC_RT_SEQUENCE OPENRC_RT_CUT OPENRC_RT_SHADOW_REVIEW OPENRC_RT_BANK_TERMS
+trials=(flat_off flat_high flat_half directional_off directional_high directional_half)
+for name in "${trials[@]}" held; do
+    export OPENRC_RT_ARM=full OPENRC_RT_DIRECTIONAL_FILL=0 OPENRC_RT_LIGHT_TRIAL=$name
+    if [[ $name == *_off ]]; then export OPENRC_RT_ARM=patched_off; fi
+    if [[ $name == directional_* ]]; then export OPENRC_RT_DIRECTIONAL_FILL=1; fi
+    if [[ $name == held ]]; then export OPENRC_RT_LIGHT_TRIAL=flat_high OPENRC_RT_BANK_TERMS=1; fi
+    XDG_DATA_HOME="$RUN/$name-data" XDG_CONFIG_HOME="$RUN/$name-config" \
+        bash "$D/../run_gpu_fixture.sh" "$PATCHED" "$PWD/app" "$D/club_flight_probe.gd" "$RUN/$name" --single-window --max-fps 60
+    export OPENRC_RT_TAPE="$RUN/flat_off/flight.orfl"
+done
+(cd "$RUN" && python3 -B "$D/club_compare.py" --light --bank-terms held "${trials[@]}")
+```
+
+The Stik starts at 4 m. The recorder adds a roll and reversal to the solved trim. Reject wheel contact. Compare the fin at 120, wing underside and gear at 156/160/164, backlighting at 280–360 and the long ground shadow at 420/480. The shared camera enters orbit at 128 and changes angle at 132, 260 and 376. Require 481 matching states per replay and 121 identical poses across all six flights. Green has a grass receiver and no field caster.
+
+The optional seventh run freezes tick 160 for [lighting isolation](club_shadow_review.gd). Require all 14 ordinary PNGs to match flat High and check the eight extra images, including High before and after. Compare `160_no_ambient.png`, `160_no_gloss.png` and `160_sun_only.png` before changing either term. Omit `held` from the loop and `--bank-terms held` from the reader for motion only.
+
+**0022 visual check.** Compare the red wing behind the silver leg and the white marking across all three bank views. At 160 the reader prints mean underside RGB and the standard deviation of grayscale on the upper white panel for each held term. Use [the measured patches and controls](../../../../docs/research/ray-tracing/2026-12-27-audit.md#surface-receiver-correction) as references. Investigate a new dark stripe or lost markings even if the controls match. Some contact shading should remain at the root. Check the fin and the linkage separately for grain. Keep the long grass shadow crisp enough to distinguish wing, tail and gear.
 
 ## Windows wing and coverage run
 

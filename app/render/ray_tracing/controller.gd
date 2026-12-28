@@ -251,6 +251,8 @@ var _registry: RefCounted
 var _effect: CompositorEffect
 ## Untyped, as `_static_owned`: a freed mesh must not fail a typed loop before is_instance_valid can run.
 var _owned: Array = []
+## The script BLAS retain their original geometry across a yield. Keep the same sources on the main thread.
+var _script_sources: Dictionary = {}
 var _bind_error := ""
 var _bound := false
 var _commit_failed := false
@@ -451,7 +453,7 @@ func configure(airplane: Dictionary, camera: Camera3D, sun: DirectionalLight3D, 
 			return _refuse("flight_shell")
 		_bounds = EngineScene.caster_bounds(_model, EngineScene.aircraft_casters(_model))
 	else:
-		shape = Projected.collect(_model)
+		shape = Projected.collect(_model, -INF, Callable(), false, Callable() if engine_owned else _remember_source)
 		if shape.is_empty():
 			return _refuse("aircraft has no casting geometry")
 		_bounds = shape.get("bounds", AABB())
@@ -1801,7 +1803,12 @@ func _update_light() -> void:
 	_effect.sun_to_ambient = ratio
 
 
-## The aircraft leaves the shadow maps: every mesh that casts now is switched off and remembers its setting.
+func _remember_source(mesh: MeshInstance3D) -> void:
+	_script_sources[mesh] = mesh.mesh.get_rid()
+
+
+## Only withdraw a mesh whose triangles entered the bound scene. Hubs and drives excluded
+## by the rotor rule must keep their shadow maps. A replacement mesh needs a new binding.
 ## Refused while `yield_ownership` holds the aircraft in the shadow maps.
 func _take_casting() -> bool:
 	if _held or not is_instance_valid(_model):
@@ -1810,7 +1817,20 @@ func _take_casting() -> bool:
 	if _engine_ownership:
 		_take_static() # no cast setting is written: the engine chooses per instance and frame
 		return true
-	for item: Node in _model.find_children("*", "MeshInstance3D", true, false):
+	var sources: Array
+	if _engine_scene != null:
+		sources = _engine_scene.legacy_aircraft_sources()
+		if sources.is_empty():
+			_fail("aircraft marks changed before confirmation")
+			return false
+	else:
+		sources = _script_sources.keys()
+		for item: Variant in sources:
+			if not is_instance_valid(item) or item.mesh == null or item.mesh.get_rid() != _script_sources[item] \
+					or (item != _model and not _model.is_ancestor_of(item)):
+				_fail("aircraft caster changed after binding")
+				return false
+	for item: Variant in sources:
 		var mesh := item as MeshInstance3D
 		if mesh.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
 			continue

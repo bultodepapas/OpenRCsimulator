@@ -275,6 +275,8 @@ func _test_yield_hold() -> void:
 	var mesh: MeshInstance3D = objects.mesh
 	var controller: Node = Controller.new()
 	controller._model = objects.airplane.root
+	mesh.mesh = BoxMesh.new()
+	controller._remember_source(mesh)
 	controller.state = controller.State.READY
 	controller._confirmed_from = 5
 	controller.yield_ownership()

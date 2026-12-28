@@ -140,18 +140,18 @@ index 2fc6933..091b5a3 100644
  float openrc_rt_positional_visibility(float light_slot, float stop_distance, vec3 view_position) {
  	if (light_slot < 0.0) {
  		vec3 source = vec4(view_position, 1.0) * scene_data_block.data.inv_view_matrix;
--		return openrc_rt_light_visibility(openrc_rt_receiver_position, openrc_rt_receiver_normal, openrc_rt_receiver_distance, source, stop_distance);
+-		return openrc_rt_light_visibility(openrc_rt_direct_position, openrc_rt_direct_normal, openrc_rt_direct_distance, source, stop_distance);
 +		uint disc = uint(-light_slot);
 +		float radius = float(disc & 0xfffffu) * 0.00001;
-+		return openrc_rt_light_visibility(openrc_rt_receiver_position, openrc_rt_receiver_normal, openrc_rt_receiver_distance, source, stop_distance, radius, disc >> 20u);
++		return openrc_rt_light_visibility(openrc_rt_direct_position, openrc_rt_direct_normal, openrc_rt_direct_distance, source, stop_distance, radius, disc >> 20u);
  	}
  	uint slot = uint(light_slot);
  	if (openrc_rt.enabled == 0u || slot == 0u || slot > min(openrc_rt.light_count, 16u)) {
  		return 1.0;
  	}
  	vec4 entry = openrc_rt.lights[slot - 1u];
--	return openrc_rt_light_visibility(openrc_rt_receiver_position, openrc_rt_receiver_normal, openrc_rt_receiver_distance, entry.xyz, entry.w);
-+	return openrc_rt_light_visibility(openrc_rt_receiver_position, openrc_rt_receiver_normal, openrc_rt_receiver_distance, entry.xyz, entry.w, 0.0, 0u);
+-	return openrc_rt_light_visibility(openrc_rt_direct_position, openrc_rt_direct_normal, openrc_rt_direct_distance, entry.xyz, entry.w);
++	return openrc_rt_light_visibility(openrc_rt_direct_position, openrc_rt_direct_normal, openrc_rt_direct_distance, entry.xyz, entry.w, 0.0, 0u);
  }
  
  // Fraction of ambient light reaching a receiver: cosine-weighted rays around the geometric normal; a hit at

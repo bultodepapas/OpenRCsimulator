@@ -1,10 +1,12 @@
-"""Synthetic C.2 draws and guarded receipts. No GPU required."""
+"""Synthetic Club draws and guarded receipts. No GPU required."""
+from copy import deepcopy
 import hashlib
 import json
 from pathlib import Path
 import tempfile
 import unittest
 
+import club_compare as club
 import club_cost as cost
 from test_club_compare import fixture
 
@@ -15,7 +17,7 @@ def flights():
         r["arguments"].extend(["--physics-backend=native", "--time-of-day=12:00", "--weather=calm"])
         r.update(samples=[], holds=[], tape_sha256=hashlib.sha256(r["arm"].encode()).hexdigest())
         if i:
-            r["admission"]["profile"] = cost.PROFILE.copy()
+            r["admission"]["profile"] = club.PROFILE.copy()
         timing = dict(warmup_us=10_000_000, submission_span_us=14_000_000,
                       cache_deferred_first=True, cache_deferred_last=True, intervals=[])
         r["timing"] = timing
@@ -23,7 +25,7 @@ def flights():
             draw["terms"] = dict(enabled=bool(i), active=bool(i), engine_scene=bool(i),
                                  engine_shadow_ownership=bool(i), pending_builds=0, debug_flags=0, frame_index=0,
                                  tlas_instances=i, light_count=0, lights_matched=0)
-            draw["terms"].update(cost.FULL if i else cost.OFF)
+            draw["terms"].update(club.FULL if i else club.OFF)
             start = 1 + 16_666_667 * j
             # Alternating slow frames give a nonzero paired p95 even though
             # subtracting the two independent p95s would give zero.
@@ -31,6 +33,36 @@ def flights():
             timing["intervals"].append(dict(tick=draw["tick"], frame=100 + i + j,
                                              begin_ns=start, end_ns=start + duration))
     return reports
+
+
+def ambient_flights():
+    off, high = flights()
+    off.update(matched=0, source_sha256="")
+    high.update(source_sha256=off["tape_sha256"])
+    half = deepcopy(high)
+    for draw, stamp in zip(half["draws"], half["timing"]["intervals"]):
+        draw["terms"]["ambient_strength"] = 0.5
+        stamp["end_ns"] = stamp["begin_ns"] + 5_000_000
+    reports = [off, high, half]
+    for label, report in zip(club.LIGHT_TRIALS, reports):
+        report.update(light_trial=label, directional_fill=False, sky_reflections=True)
+    return reports
+
+
+def write_runs(tmp, reports):
+    folders = []
+    for i, r in enumerate(reports):
+        folder = Path(tmp) / str(i)
+        folder.mkdir()
+        folders.append(folder)
+        (folder / "flight.orfl").write_bytes(r["arm"].encode())
+        (folder / "result.json").write_text(json.dumps(r))
+        receipt = dict(engine_sha256=r["engine_sha256"], engine_exit=0, stop_reason="completed",
+                       started_utc=f"2026-12-20T00:0{i}:00Z", duration_s=30, gpu_temp_peak_c=70,
+                       driver="driver", gpu="GPU", script="/dir/club_flight_probe.gd",
+                       extra_arguments="--single-window --disable-vsync --max-fps 60")
+        (folder / "receipt.json").write_text(json.dumps(receipt))
+    return folders
 
 
 class MovingCost(unittest.TestCase):
@@ -84,19 +116,8 @@ class MovingCost(unittest.TestCase):
 
     def test_launch_order_and_diagnostic(self):
         with tempfile.TemporaryDirectory() as tmp:
-            folders = []
             off, full = flights()
-            for i, r in enumerate((off, full, full, off)):
-                folder = Path(tmp) / str(i)
-                folder.mkdir()
-                folders.append(folder)
-                (folder / "flight.orfl").write_bytes(r["arm"].encode())
-                (folder / "result.json").write_text(json.dumps(r))
-                receipt = dict(engine_sha256=r["engine_sha256"], engine_exit=0, stop_reason="completed",
-                               started_utc=f"2026-12-20T00:0{i}:00Z", duration_s=30, gpu_temp_peak_c=70,
-                               driver="driver", gpu="GPU", script="/dir/club_flight_probe.gd",
-                               extra_arguments="--single-window --disable-vsync --max-fps 60")
-                (folder / "receipt.json").write_text(json.dumps(receipt))
+            folders = write_runs(tmp, (off, full, full, off))
             result = cost.pair(folders)
             self.assertEqual(result["preset_decision"], "inconclusive")
             self.assertEqual(len(result["rounds"]), 2)
@@ -114,6 +135,44 @@ class MovingCost(unittest.TestCase):
             (folders[0] / "0.png").touch()
             with self.assertRaises(ValueError):
                 cost.pair(folders)
+
+    def test_ambient_deltas_by_tick(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            reports = ambient_flights()
+            folders = write_runs(tmp, reports)
+            result = cost.pair(folders, ambient=True)
+            self.assertEqual(result["preset_decision"], "inconclusive")
+            self.assertEqual(result["tape"], reports[0]["tape_sha256"])
+            self.assertEqual([r["light_trial"] for r in result["runs"]], list(club.LIGHT_TRIALS[:3]))
+            stats, = result["rounds"]
+            self.assertEqual(stats["pairs"], 841)
+            self.assertEqual([stats[k + "_ms"]["p95"] for k in ("off", "high", "half")], [6, 6, 5])
+            self.assertEqual(stats["high_minus_off_ms"]["p95"], 2)
+            self.assertEqual(stats["half_minus_off_ms"]["p95"], 1)
+            self.assertEqual(stats["half_minus_high_ms"]["p95"], 1)
+            self.assertEqual(stats["half_minus_high_ms"]["max_tick"], 4)
+            with self.assertRaises(ValueError):
+                cost.pair(folders[:2], ambient=True)
+            (folders[2] / "flight.orfl").write_bytes(b"changed")
+            with self.assertRaisesRegex(ValueError, "flight log"):
+                cost.pair(folders, ambient=True)
+
+    def test_ambient_rejects_substitutions(self):
+        for index, path, value in ((0, ["matched"], 3361), (1, ["source_sha256"], "other"),
+                                   (2, ["source_sha256"], "other"), (2, ["light_trial"], "directional_half"),
+                                   (2, ["draws", 4, "terms", "ambient_strength"], 1),
+                                   (2, ["timing", "intervals", 4, "tick"], 20)):
+            with self.subTest(index=index, path=path):
+                reports = ambient_flights()
+                obj = reports[index]
+                for key in path[:-1]:
+                    obj = obj[key]
+                obj[path[-1]] = value
+                with self.assertRaises(ValueError):
+                    cost.compare(*reports)
+        off, high, half = ambient_flights()
+        with self.assertRaises(ValueError):
+            cost.compare(off, half, high)
 
 
 if __name__ == "__main__":

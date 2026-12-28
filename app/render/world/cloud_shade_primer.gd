@@ -13,12 +13,16 @@ var _ear := Shaders.Ear.new()
 var _asked := 0
 
 
-static func start(tree: SceneTree) -> void:
+## The caller can wait for tree_exited to avoid loading the same shader resources
+## while the primer rewrites them. GPU compilation can still continue afterwards.
+static func start(tree: SceneTree) -> Node:
 	if Shaders.enabled and Shaders.SkyLight.enabled and Shaders.kept.is_empty() and DisplayServer.get_name() != "headless":
 		Shaders.register()
 		var primer := new()
 		primer.name = NODE
 		tree.root.add_child.call_deferred(primer)
+		return primer
+	return null
 
 
 func _ready() -> void:

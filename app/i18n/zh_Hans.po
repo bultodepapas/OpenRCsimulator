@@ -15308,3 +15308,108 @@ msgstr "整套螺旋桨 ≈ %s"
 
 msgid "Envelope and seams"
 msgstr "气囊和接缝"
+
+msgid "Boats"
+msgstr "快艇"
+
+msgid "LAUNCH"
+msgstr "下水"
+
+msgid "Club lake"
+msgstr "俱乐部湖泊"
+
+msgid "RC speedboat · 460 mm deep-V · 3S electric"
+msgstr "遥控快艇 · 460 mm 深 V 型船底 · 3S 电动"
+
+msgid "Experimental boat with estimated handling. Single-player only on the Club lake."
+msgstr "实验性快艇，操控特性为估算值。仅限在俱乐部湖泊单人游玩。"
+
+msgid "Speedboat activity could not be loaded"
+msgstr "无法加载快艇活动"
+
+msgid "Space arms or disarms. W accelerates, A/D steer. 1/2/3 switch cameras, R retrieves, T starts a time trial, P pauses and Esc exits."
+msgstr "按空格键解锁或锁定电机。W 加速，A/D 转向，1/2/3 切换视角，R 回收快艇，T 开始计时赛，P 暂停，Esc 退出。"
+
+msgid "Space to arm"
+msgstr "空格键解锁"
+
+msgid "Center controls"
+msgstr "操纵杆回中"
+
+msgid "Battery depleted"
+msgstr "电池耗尽"
+
+msgid "Best %.2f s"
+msgstr "最佳 %.2f 秒"
+
+msgid "Capsized"
+msgstr "已翻船"
+
+msgid "Finish"
+msgstr "终点"
+
+msgid "Gate %d"
+msgstr "门 %d"
+
+msgid "Grounded"
+msgstr "搁浅"
+
+msgid "Invalid lap"
+msgstr "本圈无效"
+
+msgid "Lap %d/3"
+msgstr "第 %d/3 圈"
+
+msgid "Launch point  %.1f m"
+msgstr "距起点  %.1f 米"
+
+msgid "Paused"
+msgstr "已暂停"
+
+msgid "Replay paused"
+msgstr "回放暂停"
+
+msgid "Replay"
+msgstr "回放"
+
+msgid "Return complete"
+msgstr "已返回"
+
+msgid "Slalom"
+msgstr "绕标"
+
+msgid "The speedboat requires the Club lake."
+msgstr "快艇需要俱乐部湖泊。"
+
+msgid "Waves"
+msgstr "波浪"
+
+msgid "S  Slalom     N  New pack     K  Calm / waves     F  Replay"
+msgstr "S  绕标     N  更换电池     K  平静 / 波浪     F  回放"
+
+msgid "Hit buoy at gate %d"
+msgstr "撞上了第 %d 道门的浮标"
+
+msgid "Motor off"
+msgstr "电机已关闭"
+
+msgid "R  Retrieve     F  Replay     Esc  Home"
+msgstr "R  收回     F  回放     Esc  主页"
+
+msgid "Damage    Hull %d%%    Propeller %d%%    Rudder %d%%"
+msgstr "损伤    船体 %d%%    螺旋桨 %d%%    船舵 %d%%"
+
+msgid "4  Impact camera     L  Slow replay     N  Repair"
+msgstr "4  碰撞镜头     L  慢动作回放     N  修理"
+
+msgid "U  Right boat"
+msgstr "U  扶正快艇"
+
+msgid "Righting"
+msgstr "正在扶正"
+
+msgid "N  Repair"
+msgstr "N  修理"
+
+msgid "Hit a return buoy"
+msgstr "撞到返航浮标"

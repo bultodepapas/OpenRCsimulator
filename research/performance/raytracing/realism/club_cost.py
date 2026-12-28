@@ -1,18 +1,11 @@
-"""Pair regular patched Off and High Full Club draws. Short diagnostic only."""
+"""Pair patched Club draws by tick. Short GPU diagnostic only."""
 import argparse
 from datetime import datetime, timedelta
 import json
 from pathlib import Path
 
-from club_compare import arguments, validate, verify_files
+from club_compare import PROFILE, arguments, expected_terms, validate, verify_files
 from paired_cost import distribution
-
-PROFILE = dict(samples=16, ambient_samples=4, specular_samples=1, ambient_range_m=5,
-               world_casters=True, trace_lights=True, caster_scene="engine",
-               trace_whole_field=True, vegetation_reach_m=300)
-FULL = dict(ambient_samples=4, ambient_range=5, ambient_strength=1, specular_samples=1,
-            specular_range=2.5, specular_max_roughness=0.25, specular_strength=1, specular_hit_color=True)
-OFF = dict(ambient_samples=0, specular_samples=0, light_count=0, lights_matched=0, tlas_instances=0)
 
 
 def intervals(report):
@@ -28,8 +21,9 @@ def intervals(report):
             or not timing["cache_deferred_first"]
             or not timing["cache_deferred_last"] or report["holds"] or report["samples"]):
         raise ValueError("Incomplete timing, cache gate, warm-up or unexpected readbacks")
-    expected = dict(enabled=full, active=full, engine_scene=full, engine_shadow_ownership=full,
-                    debug_flags=0, pending_builds=0, frame_index=0, **(FULL if full else OFF))
+    # Lighting trials already check the exact strength and zero local lights
+    # on every draw in club_compare.validate.
+    expected = {} if report.get("light_trial") else expected_terms(full)
     durations = []
     previous = None
     for draw, stamp in zip(report["draws"], stamps, strict=True):
@@ -50,27 +44,36 @@ def intervals(report):
     return durations
 
 
-def compare(off, full):
-    validate([off, full], timing=True)
+def compare(off, full, half=None):
+    reports = [off, full] if half is None else [off, full, half]
+    validate(reports, timing=True, light=half is not None)
     backend = off["backend"]["identity"]["backend"]
     if (backend not in ("native", "gdscript_reference") or f"--physics-backend={backend}" not in arguments(off)
             or "--time-of-day=12:00" not in arguments(off) or "--weather=calm" not in arguments(off)):
         raise ValueError("Expected the requested backend, noon and calm air")
-    control, candidate = intervals(off), intervals(full)
+    names = ("off", "full") if half is None else ("off", "high", "half")
+    durations = {name: intervals(report) for name, report in zip(names, reports, strict=True)}
 
     def stats(ns):
         result = distribution(ns)
         tick = off["draws"][result.pop("max_sample") - 1]["tick"]
         return dict(max_tick=tick, **{key: value / 1e6 for key, value in result.items()})
 
-    return dict(pairs=len(control), off_ms=stats(control), full_ms=stats(candidate),
-                full_minus_off_ms=stats([b - a for a, b in zip(control, candidate)]))
+    result = dict(pairs=len(durations["off"]))
+    for i, name in enumerate(names):
+        result[f"{name}_ms"] = stats(durations[name])
+        for control in names[:i]:
+            delta = [b - a for a, b in zip(durations[control], durations[name], strict=True)]
+            result[f"{name}_minus_{control}_ms"] = stats(delta)
+    return result
 
 
-def pair(folders):
-    if not folders or len(folders) % 2:
+def pair(folders, *, ambient=False):
+    if ambient and len(folders) != 3:
+        raise ValueError("Supply flat Off, High and half in launch order")
+    if not ambient and (not folders or len(folders) % 2):
         raise ValueError("Supply complete Off/Full pairs in alternating launch order")
-    runs, rounds = [], []
+    runs, rounds, trials = [], [], []
     available = baseline = driver = None
     for i, folder in enumerate(folders):
         report = json.loads((folder / "result.json").read_text())
@@ -92,6 +95,10 @@ def pair(folders):
                          submission_span_us=timing["submission_span_us"], gpu_temp_peak_c=receipt["gpu_temp_peak_c"]))
         if baseline is None:
             baseline = report
+        if ambient:
+            runs[-1]["light_trial"] = report.get("light_trial", "")
+            trials.append(report)
+            continue
         if arm == "full":
             # Compare each candidate to the first control as well as its own
             # pair so a later round cannot silently switch tapes or cameras.
@@ -102,18 +109,22 @@ def pair(folders):
             off = report
         if i % 2:
             rounds.append(compare(off, full))
-    return dict(preset_decision="inconclusive", reason="14 s tape, no peak memory or presentation evidence",
+    if ambient:
+        rounds.append(compare(*trials))
+    return dict(preset_decision="inconclusive", reason="Short 14 s diagnostic, no peak memory or presentation evidence",
                 interval="root viewport GPU, nearest-rank percentiles", runs=runs, rounds=rounds,
                 device=baseline["device"], driver=driver, backend=baseline["backend"]["identity"],
-                editor=baseline["engine_sha256"], tape=baseline["source_sha256"], arguments=arguments(baseline))
+                editor=baseline["engine_sha256"], tape=baseline["tape_sha256" if ambient else "source_sha256"],
+                arguments=arguments(baseline))
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--ambient", action="store_true", help="Supply the flat Off, High and half trials in order")
     parser.add_argument("folders", nargs="+", type=Path)
     args = parser.parse_args()
     try:
-        print(json.dumps(pair(args.folders), allow_nan=False, indent=2))
+        print(json.dumps(pair(args.folders, ambient=args.ambient), allow_nan=False, indent=2))
     except (OSError, TypeError, ValueError, KeyError) as error:
         parser.error(str(error))
 

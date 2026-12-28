@@ -511,6 +511,32 @@ func _run() -> void:
 			and garage_home.launch_warning.text == "Choose Club field or Green paradise for this vehicle.")
 	garage_home._on_fly()
 	_check("blocked Kyoto drive sends no activity request", garage_requests[0] == 1)
+	var boat_requests := [0]
+	garage_home.boat_requested.connect(func(waves: bool) -> void: boat_requests[0] += 1 if waves else 0)
+	garage_home.set_activity(Roster.BOAT_ID)
+	_check("the speedboat offers the Club lake without changing the saved field",
+		Home.hangar_family(garage_home.selected_id()) == "boat" and garage_home.landscape_id == "kyoto_pontocho"
+		and not garage_home.fly_button.disabled and not garage_home.launch_warning.visible
+		and garage_home.fly_button.text == "LAUNCH" and not garage_home.start_button.disabled
+		and garage_home.start_button.text == garage_home.tr("Club lake") + " · " + garage_home.tr("Calm"))
+	var saved_start: String = garage_home.start_choice
+	garage_home.start_button.pressed.emit()
+	_check("Club waves change neither aircraft start nor saved landscape", garage_home.boat_waves
+		and garage_home.start_button.text.ends_with(garage_home.tr("Waves"))
+		and garage_home.start_choice == saved_start and garage_home.landscape_id == "kyoto_pontocho")
+	garage_home._on_fly()
+	_check("launch requests only the speedboat activity",
+		boat_requests[0] == 1 and garage_requests[0] == 1 and garage_flight_requests[0] == 0)
+	var had_lake := OS.has_environment("OPENRC_LAKE")
+	var previous_lake := OS.get_environment("OPENRC_LAKE")
+	OS.set_environment("OPENRC_LAKE", "off")
+	garage_home._on_fly()
+	_check("disabled lake blocks stale requests", garage_home.fly_button.disabled
+		and garage_home.launch_warning.visible and boat_requests[0] == 1)
+	if had_lake:
+		OS.set_environment("OPENRC_LAKE", previous_lake)
+	else:
+		OS.unset_environment("OPENRC_LAKE")
 	garage_home.set_aircraft(Catalog.DEFAULT_ID)
 	_check("choosing an airplane enables its Kyoto launch", not garage_home.fly_button.disabled
 		and not garage_home.launch_warning.visible)
