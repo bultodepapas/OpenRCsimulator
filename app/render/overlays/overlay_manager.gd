@@ -64,6 +64,7 @@ var _since_text := INF
 var _last_telemetry := {}
 var _radio_mass := {}
 var _radio_equipment := {}
+var _telemetry_rise := 0.0
 var _radio_status := ""
 var _radio_controls := {}
 var _radio_preview: Control
@@ -153,8 +154,7 @@ func _build() -> void:
 	_place(WindOverlay.new(), Control.PRESET_TOP_RIGHT)
 	var telemetry := TelemetryPanel.new()
 	_place(telemetry, Control.PRESET_CENTER_RIGHT)
-	telemetry.offset_top -= TELEMETRY_RISE
-	telemetry.offset_bottom -= TELEMETRY_RISE
+	_dock_telemetry()
 	_place(WarningsBar.new(), Control.PRESET_CENTER_TOP)
 	frames.warnings.presentation_changed.connect(_sync_warning_visibility)
 	var controls := ControlsGuide.new()
@@ -547,6 +547,8 @@ func _show_radio_numbers(widget: Control) -> void:
 	widget.footer.text = _radio_status
 	widget.set_screen_sample(settings.get("radio_page", "controls"), _last_telemetry,
 		unit_system(), _battery_reading, _radio_mass, _radio_equipment)
+	if widget == frames.transmitter:
+		_dock_telemetry()
 
 
 func _refresh_radio_screens() -> void:
@@ -717,6 +719,19 @@ func _refresh_battery(battery: Dictionary, system: String) -> void:
 	if visible:
 		diagnostics_battery.text = BatteryPanel.truth_text(battery) if frames.diagnostics.visible else ""
 		diagnostics_battery.visible = not diagnostics_battery.text.is_empty()
+
+
+## O5 sits above O2, which is taller on aircraft with flaps. Moved only when that changes.
+func _dock_telemetry() -> void:
+	var gauge: Control = frames.transmitter.flap_gauge
+	var rise := TELEMETRY_RISE
+	if gauge.visible:
+		rise += gauge.custom_minimum_size.y + gauge.get_parent().get_theme_constant("separation")
+	if rise == _telemetry_rise or not frames.has("telemetry"):
+		return
+	frames.telemetry.offset_top -= rise - _telemetry_rise
+	frames.telemetry.offset_bottom -= rise - _telemetry_rise
+	_telemetry_rise = rise
 
 
 ## O9 sits centre right: against the edge in the Pilot preset (that side is free there), and left of the Telemetry

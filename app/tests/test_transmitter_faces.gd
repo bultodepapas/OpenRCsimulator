@@ -82,8 +82,18 @@ func _run() -> void:
 	equipment.waiting = {flaps = true}
 	manager.refresh_numbers(sample)
 	_check(not radio.screen_summary().contains("/3"), "waiting for OFF suppresses the virtual switch")
+	_check(not radio.flap_gauge.visible, "a flap state without an angle draws no gauge")
+	flaps.merge({angle_deg = 12.0, target_deg = 36.0})
+	manager.refresh_numbers(sample)
+	_check(radio.flap_gauge.visible and radio._flap_angle == 12.0 and radio._flap_target == 36.0,
+		"the gauge shows the moving surface and where it is going")
+	equipment.flaps = {available = false}
+	manager.refresh_numbers(sample)
+	_check(not radio.flap_gauge.visible, "an aircraft without flaps shows no gauge")
+	equipment.flaps = flaps
+	manager.refresh_numbers(sample)
 	manager.refresh_numbers({})
-	_check(radio.screen_summary().contains("Unavailable"), "empty snapshot invalidates the LCD")
+	_check(radio.screen_summary().contains("Unavailable") and not radio.flap_gauge.visible, "empty snapshot invalidates the LCD and the gauge")
 	_check_flap_source(manager)
 
 	var active_id: String = manager.settings.radio_model
