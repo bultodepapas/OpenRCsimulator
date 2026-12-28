@@ -243,13 +243,15 @@ func _test_envelope_flags(session: Node) -> void:
 func _flags_match_flight(body: PackedFloat64Array, continuous: PackedFloat64Array,
 		context: Dictionary, wind: PackedFloat64Array, session: Node) -> bool:
 	var state: PackedFloat64Array = body.duplicate()
-	state.append_array(continuous)
+	# Flight.evaluate takes the rotor and controller state. Skid friction pairs belong to contact.
+	state.append_array(continuous.slice(0, Flight.STATE_SIZE - Flight.RB.SIZE))
 	var inputs: PackedFloat64Array = session.sim.inputs
 	var sticks: PackedFloat64Array = PackedFloat64Array([-inputs[1], inputs[0], inputs[2], 2.0 * inputs[3] - 1.0])
 	var reference: Dictionary = Flight.evaluate(state, context, sticks, session.flight_mode,
 		session.trainer_enabled, session.zero_drive_hold, wind, false, PackedFloat64Array(),
 		session._trim, session._height_over_radius(state))
 	if not reference.get("ok", false):
+		printerr("Envelope reference refused the state: ", reference.get("message", "unknown reason"))
 		return false
 	var expected: Dictionary = reference.aero.main_rotor
 	var actual: Dictionary = FlightMain.main_rotor_envelope_flags(body, continuous, context, wind)
