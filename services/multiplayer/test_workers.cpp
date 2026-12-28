@@ -650,7 +650,8 @@ void four_pilots(const std::string &dir) {
     Trial trial(dir);
     const auto port = trial.net.port();
     using Roster = std::map<uint32_t, Status>;
-    const auto expect = [&](Client &pilot, Roster peers, uint32_t tick, bool baseline = true) {
+    const auto expect = [&](Client &pilot, Roster peers, uint32_t tick, bool baseline = true,
+                            uint32_t held_tick = 0) {
         trial.until([&] {
             const auto state = pilot.poll();
             check(state.error.empty(), state.error.c_str());
@@ -661,7 +662,8 @@ void four_pilots(const std::string &dir) {
                 check(peer != peers.end() && row.status == peer->second && row.baseline == baseline,
                       "Unexpected, duplicate or missing peer state");
                 if (row.status != Status{})
-                    check(row.pose.tick == tick && row.pose.position_m[0] == (tick ? peer->first : 0),
+                    check(row.pose.tick == (held_tick && row.status == Status::held ? held_tick : tick) &&
+                          row.pose.position_m[0] == (tick ? peer->first : 0),
                           "Crossed peer histories");
                 peers.erase(peer);
             }
@@ -734,14 +736,29 @@ void four_pilots(const std::string &dir) {
     for (auto *p : {&first, &slow, &fourth}) expect(*p, {{5, Status{}}}, 0);
     trial.until([&] { return trial.relay.pilots[3].phase == Phase::pending; });
     Client replacement(port, dir + "/pilot3");
-    trial.ready(replacement);
-    expect(replacement, {{1, held}, {2, active}, {4, active}}, 12);
-    for (auto *p : {&first, &slow, &fourth}) expect(*p, {{6, held}}, 0);
+    // QUIC slot retirement can outlast the one-second live pose window.
+    // Keep the held pilot frozen and give both flying pilots a fresh sample
+    // after clock sync, before the replacement asks for its roster.
+    trial.until([&] {
+        const auto state = replacement.poll();
+        check(state.error.empty(), state.error.c_str());
+        return state.synced;
+    });
     motion.tick = 24;
+    for (auto id : {2u, 4u}) {
+        motion.position_m[0] = id;
+        auto &pilot = *pilots.at(id);
+        check(pilot.submit(motion, active, 2, pilot.elapsed_usec()), "Fresh motion before replacement failed");
+    }
+    for (auto *p : {&first, &slow, &fourth}) expect(*p, {{2, active}, {4, active}}, 24, false);
+    trial.ready(replacement);
+    expect(replacement, {{1, held}, {2, active}, {4, active}}, 24, true, 12);
+    for (auto *p : {&first, &slow, &fourth}) expect(*p, {{6, held}}, 0);
+    motion.tick = 36;
     motion.position_m[0] = 2;
     const auto capture = slow.elapsed_usec();
     check(slow.submit(motion, active, 2, capture), "Motion after replacement failed");
-    for (auto *p : {&first, &fourth, &replacement}) expect(*p, {{2, active}}, 24, false);
+    for (auto *p : {&first, &fourth, &replacement}) expect(*p, {{2, active}}, 36, false);
     // Two failing viewers must not cause a removal to overtake the hold
     // being broadcast to the last healthy viewer.
     auto &relay = trial.relay;
@@ -754,7 +771,7 @@ void four_pilots(const std::string &dir) {
         if (p.subject == 1 || p.subject == 4)
             p.awaiting.resize(Pilot::receipt_limit, {p.ready, relay.now()});
     check(slow.submit(motion, held, 2, capture), "Hold after replacement failed");
-    expect(replacement, {{2, held}, {1, Status{}}, {4, Status{}}}, 24);
+    expect(replacement, {{2, held}, {1, Status{}}, {4, Status{}}}, 36);
     expect(slow, {{1, Status{}}, {4, Status{}}}, 0);
     std::puts("MP-PUB four pilots PASS. 12 motion paths, hold, departure and fresh mixed roster.");
 }
