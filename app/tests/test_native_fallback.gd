@@ -57,6 +57,8 @@ func _test_kinds() -> void:
 		_fallback("native package executable differs from its artifact receipt")) == "stale")
 	_check("package engine mismatch is stale", NativeFallback.classify(
 		_fallback("native package has no valid verified Windows receipt")) == "stale")
+	_check("experimental Windows build mismatch is stale", NativeFallback.classify(
+		_fallback("experimental engine, build or native inputs differ from the Windows receipt")) == "stale")
 	_check("missing library", NativeFallback.classify(_fallback("native stage library not installed")) == "missing")
 	_check("case-insensitive", NativeFallback.classify(_fallback(
 		"native stage requires the exact verified Godot executable; reinstall after verification")) == "stale")

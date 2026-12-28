@@ -12,7 +12,7 @@ extends RefCounted
 ## Refusals from native_stage.gd and native_package.gd that mean a native build or package was refused for its
 ## identity. Any "native package" refusal is a broken shipped build. Matched case-insensitively.
 const STALE_MARKERS: Array[String] = [
-	"native package", "mac native package", "mac native receipt", "mac native bundle", "mac native manifest",
+	"native package", "mac native package", "mac native receipt", "windows receipt", "mac native bundle", "mac native manifest",
 	"mac native licence", "mac native default", "mac package", "artifact receipt", "mirrored source differs",
 	"receipt lists no mirrored sources", "receipt is malformed", "does not match its receipt", "identity does not match",
 	"binary differs", "descriptor differs", "manifest differs", "requires the exact verified godot executable",
