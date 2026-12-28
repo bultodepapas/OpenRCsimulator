@@ -24,6 +24,8 @@ public:
     // Slots [0, seat_limit) on a server, 0 on a client. Unused slots are neither
     // connected nor closed. A closed slot stays reserved until retired.
     void poll();
+    // A handshake or a draining connection still occupies its slot.
+    bool vacant(std::size_t i) const;
     bool connected(std::size_t i) const;
     bool closed(std::size_t i) const;
 

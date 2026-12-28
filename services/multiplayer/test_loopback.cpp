@@ -32,6 +32,21 @@ void until(const char *phase, QuicTransport &relay, QuicTransport &a, QuicTransp
     } while (std::chrono::steady_clock::now() < end);
     throw std::runtime_error(std::string("loopback timeout during ") + phase);
 }
+// A retired slot is neither connected nor closed while QUIC drains.
+// Allow the transport's five-second deadline and one second for scheduling.
+void retire_first(QuicTransport &relay, QuicTransport &peer) {
+    check(!relay.vacant(0), "closed slot released before retirement");
+    relay.retire(0);
+    check(!relay.closed(0) && !relay.connected(0), "retired slot exposed");
+    const auto end = std::chrono::steady_clock::now() + 6s;
+    while (!relay.vacant(0)) {
+        check(std::chrono::steady_clock::now() < end, "relay slot did not drain");
+        peer.poll();
+        relay.poll();
+        std::this_thread::sleep_for(1ms);
+    }
+}
+
 constexpr auto mutual = "127.0.0.1";
 
 void refusal(const std::string &dir, const std::string &wrong, const std::string &missing) {
@@ -122,11 +137,11 @@ void anonymous_handshake(const std::string &dir) {
         forward(ntohs(from.sin_port) == anonymous.port(), bytes.data(), n);
     }
     check(captured && client_verified, "anonymous client did not authenticate relay");
-    relay.retire(0);
-    std::this_thread::sleep_for(50ms);
-    relay.poll();
+    retire_first(relay, anonymous);
     // A replayed Initial from the old source must not claim the freed slot.
     forward(true, initial.data(), initial.size());
+    relay.poll();
+    check(relay.vacant(0), "replayed Initial reclaimed retired slot");
     QuicTransport fresh(false, relay.port(), dir, mutual);
     until("replacement after anonymous client", relay, fresh, anonymous, [&] { return fresh.connected(0) && relay.connected(0); });
     check(!relay.connected(1), "replayed Initial displaced replacement");
@@ -171,8 +186,7 @@ void mutual_echo(const std::string &dir) {
     });
     a.close(0);
     until("mutual close", relay, a, b, [&] { return relay.closed(0); });
-    relay.retire(0);
-    check(!relay.closed(0) && !relay.connected(0), "retired slot exposed");
+    retire_first(relay, b);
     QuicTransport replacement(false, relay.port(), dir, mutual);
     until("mutual slot reuse", relay, replacement, b, [&] {
         return relay.connected(0) && replacement.connected(0) && relay.connected(1);

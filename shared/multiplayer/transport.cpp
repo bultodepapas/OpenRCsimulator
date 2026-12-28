@@ -559,6 +559,7 @@ void QuicTransport::poll() {
     for (auto &slot : impl_->slots) slot.flush(impl_->fd, impl_->server);
 }
 
+bool QuicTransport::vacant(std::size_t i) const { return !impl_->slots.at(i).conn; }
 bool QuicTransport::connected(std::size_t i) const { return impl_->slots.at(i).ready; }
 bool QuicTransport::closed(std::size_t i) const {
     const auto &slot = impl_->slots.at(i);
