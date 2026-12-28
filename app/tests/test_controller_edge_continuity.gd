@@ -134,12 +134,12 @@ func _run() -> void:
 	shell._input(motion(9, 0.8))
 	shell._input(motion(8, -0.8))
 	check("restart re-arms after OFF", shell.restarts == 1)
-	check("real rate consumer toggles after OFF", session.rate_profile == "normal")
+	check("real rate consumer advances Sport to Full after OFF", session.rate_profile == "full")
 	shell._input(motion(9, NAN))
 	shell._input(motion(8, INF))
 	shell._input(motion(9, 0.81))
 	shell._input(motion(8, -0.81))
-	check("nonfinite samples do not erase either held latch", shell.restarts == 1 and session.rate_profile == "normal")
+	check("nonfinite samples do not erase either held latch", shell.restarts == 1 and session.rate_profile == "full")
 	# A changed binding cannot use an unrelated or nonfinite sample as OFF.
 	service.flight_profile.actions.restart_flight = {"type": "button", "button": 20}
 	shell._clear_controller_actions(false)
