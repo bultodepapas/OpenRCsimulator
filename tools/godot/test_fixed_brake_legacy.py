@@ -217,6 +217,9 @@ class ComparisonTests(unittest.TestCase):
              self.assertRaisesRegex(ValueError, "evolution differs"):
             gate.check_input_bytes(fuel, avanti, altered, stik)
 
+    def test_current_project_matches_candidate_physics_markers(self) -> None:
+        gate.check_candidate_physics_identity(gate.ROOT / "app")
+
     def test_candidate_physics_markers_must_each_occur_once(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             project = Path(directory)

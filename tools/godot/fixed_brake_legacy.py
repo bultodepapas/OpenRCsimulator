@@ -1767,12 +1767,16 @@ REFERENCE_IDENTITY_HASHES = {
                          # FWU-38 step 2, 9a327ea0… before FWU-22/23).
                          "e1eb91c1d6f4ea7fa8c22d7c87b2b6313bbc81c3509a9d78c73abf4f70c5dd0c"),
 }
+# SG-01 adds an unpowered branch only to the candidate. Keep the historical
+# decoder and the four powered captures on their original propulsion paths.
+CANDIDATE_PROPULSION_CALL = b'\tvar prop := {kind = "absent"} if absent else _propulsion(errors, raw.get("propulsion"), domain)\n'
 CANDIDATE_IDENTITY_MARKERS = {
     AERO_PATH: (AERO_CURRENT,
                 b'flap_couple -= lift_q_area * flap_delta_cl * float(flap_model.lift_reference_offset_m) * (f0 / plane_speed)'),
     PROPULSION_PATH: (COEFFICIENT_DECLARATION,
                       b'return maxf(minf(floor_value, table[2 * n - 1]), table[2 * n - 1] + slope * (J - jb))'),
-    SESSION_PATH: (b'\tif Turbine.is_turbine(aircraft.model.propulsion):\n'
+    SESSION_PATH: (b'\tif is_unpowered():\n\t\tparts.append(PropulsionRuntime.ABSENT_LAW)\n'
+                   b'\telif Turbine.is_turbine(aircraft.model.propulsion):\n'
                    b'\t\tparts.append(Turbine.LOADS_LAW)\n\telse:\n'
                    b'\t\t# Propeller Ct/Cp, engine power and optional crossflow tables share this continuation.\n'
                    b'\t\tparts.append(Propulsion.COEFFICIENT_LAW)\n'
@@ -1782,7 +1786,8 @@ CANDIDATE_IDENTITY_MARKERS = {
                    TRACE_PROPULSION_MODEL + PROPELLER_DECLARATIONS, PROPWASH_DECLARATION),
     AIRCRAFT_DATA_PATH: (EXTRA_DECODER, CROSSFLOW_DECODER, ELEVATOR_TAU_LINE + ELEVATOR_CAMBER_GAIN,
                          HORIZONTAL_RAW_LINE + ELEVATOR_CAMBER_DECODER, *(after for _, after in FWU38_STEP2_EDITS),
-                         *HOVER_CANDIDATE_BLOCKS, *(after for _, after in FWU22_23_DECODER_EDITS[1:])),
+                         *HOVER_CANDIDATE_BLOCKS, SIDEWASH_COMMENT + WING_DECODER,
+                         CANDIDATE_PROPULSION_CALL + WING_STATIONS_BLOCK),
     TRACE_PATH: (TRACE_HEADER_ENCODING[1],),
 }
 CARB_R3 = "16d8065ae5ce49d1d79d8d6f14ea3f7e613983587b5b00eeb0f357e536505505"
