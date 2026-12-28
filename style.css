@@ -21,3 +21,5 @@
 #mac-steps ol{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr));gap:12px 36px;padding-inline-start:22px;margin:16px 0}
 #mac-steps li{list-style:decimal}
 #mac-steps a{text-decoration:underline;text-underline-offset:3px}
+
+.download-intro[data-setup] a{display:inline-block;max-width:100%}
