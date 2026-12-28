@@ -57,7 +57,7 @@ jobs:
             --godot "$(cat tmp/nk-macos-ci-bootstrap/godot-path.txt)"
       - name: Build and check experimental Club on Apple Silicon
         run: |
-          rustup toolchain install 1.100.1 --profile minimal
+          rustup toolchain install 1.100.1 --profile minimal --component rustfmt
           python3 -m venv "$RUNNER_TEMP/club-tools"
           export PATH="$RUNNER_TEMP/club-tools/bin:$PATH"
           python3 -m pip install --only-binary=:all: --require-hashes -r services/multiplayer/requirements-quiche.txt

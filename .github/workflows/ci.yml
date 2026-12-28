@@ -876,7 +876,10 @@ jobs:
         shell: pwsh
         run: |
           $env:RUSTUP_TOOLCHAIN = '1.100.1-x86_64-pc-windows-msvc'
-          rustup toolchain install $env:RUSTUP_TOOLCHAIN --profile minimal
+          rustup toolchain install $env:RUSTUP_TOOLCHAIN --profile minimal --component rustfmt
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          rustfmt --version
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python -m venv "$env:RUNNER_TEMP\club-tools"
           $env:LIBCLANG_PATH = "$env:ProgramFiles\LLVM\bin"
           $env:Path = "$env:RUNNER_TEMP\club-tools\Scripts;$env:LIBCLANG_PATH;$env:ProgramFiles\NASM;$env:Path"
@@ -1385,7 +1388,7 @@ jobs:
           bash tools/ci/ubuntu-apt.sh update
           bash tools/ci/ubuntu-apt.sh install -y zip binutils libgl1-mesa-dri libxcursor1 libxinerama1 libxrandr2 libxi6 libxkbcommon0 libfontconfig1
           bash tools/ci/ubuntu-apt.sh install -y clang libclang-dev patchelf python3-venv openssl
-          rustup toolchain install 1.100.1 --profile minimal
+          rustup toolchain install 1.100.1 --profile minimal --component rustfmt
           python3 -m venv "$RUNNER_TEMP/club-tools"
           "$RUNNER_TEMP/club-tools/bin/pip" install --only-binary=:all: --require-hashes -r services/multiplayer/requirements-quiche.txt
           mkdir "$RUNNER_TEMP/club-bin"
