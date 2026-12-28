@@ -3488,6 +3488,9 @@ func _on_axis_changed(value: float, channel_name: String, property: String) -> v
 	else:
 		channel[property] = int(value) if property == "axis" else value
 	_draft_profile[channel_name] = channel
+	if property == "axis":
+		_action_bindings = ControllerActions.effective_bindings(_draft_profile, action_capabilities)
+		_update_action_controls()
 	_update_preview()
 	_draft_validation_changed()
 
@@ -5581,8 +5584,10 @@ func _axis_owners(profile: Dictionary, channel: String, axis: int) -> Array[Stri
 			var binding: Variant = aux.get(aux_name, {})
 			if binding is Dictionary and str(binding.get("type", "")) == "axis" and int(binding.get("axis", -1)) == axis:
 				owners.append("aux:" + aux_name)
+	# An inherited trigger action yields when the proposed flight channel claims its axis.
+	var bindings := ControllerActions.effective_bindings(profile, action_capabilities)
 	for definition in ControllerActions.ACTIONS:
-		var binding: Dictionary = _action_bindings.get(str(definition.id), {})
+		var binding: Dictionary = bindings.get(str(definition.id), {})
 		if str(definition.context) in ["flight", "both"] and str(binding.get("type", "")) == "axis" and int(binding.get("axis", -1)) == axis:
 			owners.append("action:" + str(definition.id))
 	return owners

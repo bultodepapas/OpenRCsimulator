@@ -158,6 +158,14 @@ func _test_detection() -> void:
 	_check("the largest deviation wins after the hold", int(profile.roll.axis) == 4 and not bool(profile.roll.invert), str(profile.roll))
 	_check("detection reports success once", finished == [["axis:roll", true, ""]], str(finished))
 	_check("the result is only a draft change", setup.has_unsaved_changes() and store.saved == 0)
+	_check("Detect gives roll priority over an inherited left trigger action",
+		setup._action_bindings.toy_bomb.type == "unbound" and not setup._profile_candidate().actions.has("toy_bomb"))
+	setup._axis_controls.roll.axis.value = JOY_AXIS_TRIGGER_RIGHT
+	var edited: Dictionary = setup._profile_candidate()
+	_check("Advanced restores the free trigger and keeps automatic bindings out of the saved overrides",
+		setup._action_bindings.toy_bomb.get("axis") == JOY_AXIS_TRIGGER_LEFT and setup._action_bindings.toy_rocket.type == "unbound"
+		and not edited.actions.has("toy_bomb") and not edited.actions.has("toy_rocket") and ControllerActions.validate_profile_bindings(edited).ok)
+	setup._axis_controls.roll.axis.value = JOY_AXIS_TRIGGER_LEFT
 	_check("the overlay closes and the picture highlight is released", not setup.capture_overlay.visible and setup.workspace._capture_id == "")
 	raw[4] = 0.0
 	raw[5] = 0.0
@@ -371,8 +379,17 @@ func _test_conflicts() -> void:
 	overlay.replace_button.pressed.emit()
 	profile = setup.current_profile()
 	_check("Replace removes the extra channel's assignment", int(profile.actions.camera_previous.button) == 15 and not profile.get("aux", {}).has("smoke"), str(profile))
-	# Flight axes: Swap exchanges the two channels' axes; Replace is not possible.
+	# A saved trigger action still owns its axis until the user chooses how to resolve the conflict.
 	setup.select_section("axes")
+	_with_actions(setup, {"toy_bomb": {"type": "axis", "axis": JOY_AXIS_TRIGGER_LEFT, "sign": 1, "threshold": 0.65}})
+	before = setup.current_profile()
+	setup.start_capture_for("axis:roll")
+	raw[JOY_AXIS_TRIGGER_LEFT] = 0.9
+	await _samples(setup, 4)
+	raw[JOY_AXIS_TRIGGER_LEFT] = 0.0
+	_check("Detect asks before taking an explicitly assigned trigger", overlay.is_conflict() and setup.current_profile() == before)
+	overlay.conflict_cancel_button.pressed.emit()
+	# Flight axes: Swap exchanges the two channels' axes; Replace is not possible.
 	var roll_axis := int(setup.current_profile().roll.axis)
 	var pitch_axis := int(setup.current_profile().pitch.axis)
 	finished.clear()
