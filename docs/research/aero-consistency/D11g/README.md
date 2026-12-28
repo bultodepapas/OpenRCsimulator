@@ -694,3 +694,15 @@ a comment to `aero.gd` or changing the version to 0.8.1. Each fresh report
 passed both current-law checks with unchanged results. Both checks rejected
 altered Cmq, CLq and Cnr provenance. Aircraft data and goldens were unchanged
 by this qualification.
+
+### 2026-12-28 release v0.8.1
+
+Linux Godot 4.8 beta2 reproduced the v0.8.0 report at `db7f24ba5` byte for
+byte. Of 157 inputs in the [v0.8.1 report](2026-12-28-release-v081/candidate-report.json),
+only the version and generator guard changed. All numerical and provenance
+fields matched exactly. Both guards pin
+`9ac03f2a02c02b7444ede74dbc2f7ae968e20cef220da08acd2ef801713c7660`.
+
+A disposable physics comment and a version change to 0.8.2 each invalidated
+the previous report. Fresh reports passed both current-law checks with
+identical results. Both checks rejected altered Cmq, CLq and Cnr source text.
