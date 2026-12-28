@@ -41,6 +41,17 @@ class StageTest(unittest.TestCase):
             self.stage()
         self.assertFalse(self.out.exists())
 
+    def test_select_libclang_from_the_active_compiler(self):
+        for layout in ("CommandLineTools", "Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain"):
+            with self.subTest(layout=layout):
+                usr = self.root / layout / "usr"
+                clang = usr / "bin/clang"
+                (usr / "lib").mkdir(parents=True)
+                with self.assertRaisesRegex(ValueError, "libclang.dylib"):
+                    builder.mac_libclang(clang)
+                (usr / "lib/libclang.dylib").touch()
+                self.assertEqual(builder.mac_libclang(clang), str(usr / "lib"))
+
     def test_only_stages_runtime_and_header(self):
         self.stage()
         self.assertEqual(builder.inventory(self.out), {

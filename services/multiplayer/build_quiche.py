@@ -109,6 +109,15 @@ def collect(package, graph, built, sysroot):
     (package / "dependencies.json").write_text(json.dumps(records, indent=2, sort_keys=True) + "\n")
 
 
+def mac_libclang(clang):
+    # Xcode and Command Line Tools have different developer roots. Both put
+    # libclang in the toolchain's usr/lib alongside usr/bin/clang.
+    directory = Path(clang).parent.parent / "lib"
+    if not (directory / "libclang.dylib").is_file():
+        raise ValueError(f"Missing libclang.dylib for {clang} in {directory}")
+    return str(directory)
+
+
 def build(output, target, offline):
     sources = inputs()
     if output.exists():
@@ -139,9 +148,11 @@ def build(output, target, offline):
         env.update(CFLAGS=flags, CXXFLAGS=flags,
                    CARGO_ENCODED_RUSTFLAGS="\x1f".join(f"--remap-path-prefix={p}=/openrc/{n}" for p, n in remap))
         if mac:
+            if "DEVELOPER_DIR" in os.environ:
+                env["DEVELOPER_DIR"] = os.environ["DEVELOPER_DIR"]
             sdk = run("xcrun", "--show-sdk-path")
             env.update(SDKROOT=sdk, MACOSX_DEPLOYMENT_TARGET="13.0", BINDGEN_EXTRA_CLANG_ARGS="-isysroot " + sdk,
-                       LIBCLANG_PATH=run("xcode-select", "-p") + "/usr/lib",
+                       LIBCLANG_PATH=mac_libclang(run("xcrun", "--sdk", "macosx", "--find", "clang")),
                        CXXFLAGS=flags + " -isystem " + sdk + "/usr/include/c++/v1")
             tools["sdk"] = run("xcrun", "--show-sdk-version")
         else:

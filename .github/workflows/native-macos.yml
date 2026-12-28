@@ -45,16 +45,6 @@ jobs:
           python3 -m venv .tools/nk-macos-resources-venv
           .tools/nk-macos-resources-venv/bin/python -m pip install --disable-pip-version-check \
             -r tools/godot/requirements-resources.txt
-      - name: Run the Mac source correctness gates
-        run: |
-          .tools/nk-macos-resources-venv/bin/python research/native-kernel/ci_macos.py \
-            --godot "$(cat tmp/nk-macos-ci-bootstrap/godot-path.txt)" \
-            --out "$PWD/tmp/nk-macos-ci" --jobs 2
-      - name: Qualify the Apple Silicon ground evaluator
-        run: |
-          python3 research/rc-monster-truck/native/test_macos_install.py
-          python3 research/rc-monster-truck/native/build_macos.py --stage-export --jobs 2 \
-            --godot "$(cat tmp/nk-macos-ci-bootstrap/godot-path.txt)"
       - name: Build and check experimental Club on Apple Silicon
         run: |
           rustup toolchain install 1.100.1 --profile minimal --component rustfmt
@@ -67,6 +57,16 @@ jobs:
           OPENRC_GODOT="$(cat tmp/nk-macos-ci-bootstrap/godot-path.txt)" services/multiplayer/test_echo.sh \
             --source tmp/club-quic --release-macos tmp/club-macos/experimental-club
           python3 services/multiplayer/desktop_package.py seal tmp/club-macos/experimental-club --platform macos --commit "$(git rev-parse HEAD)"
+      - name: Run the Mac source correctness gates
+        run: |
+          .tools/nk-macos-resources-venv/bin/python research/native-kernel/ci_macos.py \
+            --godot "$(cat tmp/nk-macos-ci-bootstrap/godot-path.txt)" \
+            --out "$PWD/tmp/nk-macos-ci" --jobs 2
+      - name: Qualify the Apple Silicon ground evaluator
+        run: |
+          python3 research/rc-monster-truck/native/test_macos_install.py
+          python3 research/rc-monster-truck/native/build_macos.py --stage-export --jobs 2 \
+            --godot "$(cat tmp/nk-macos-ci-bootstrap/godot-path.txt)"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: club-macos
