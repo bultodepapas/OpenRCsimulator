@@ -18,8 +18,8 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[2]
-BASELINE = "dccf13787ec8ad678f81c057c0f6b833b3a8a2a8"
-PRIOR_FIXTURE_SHA256 = "3d4f6c2baaac235a4035ba41a1d72d4b512ec07161a5ae9907cdd026a7f3c5ab"
+BASELINE = "083f7654bf46bb12eb0fe968220afe178ebd40c5"
+PRIOR_FIXTURE_SHA256 = "d56b45b1f6bdaed310bb1191306de35fbbd329fb8c722f27fc39f3ca1dff0e2a"
 PIN_FILE = ROOT / "app/tests/fixtures/publication_fwu.json"
 PRIOR_RECEIPT = ROOT / "docs/research/release-readiness/PT1-CI-00/publication-rebind-2026-11-11.json"
 CAPTURE_SCRIPTS = {"shaft": "audit_fixture_shaft_capture.gd", "weather": "audit_fixture_weather_capture.gd"}

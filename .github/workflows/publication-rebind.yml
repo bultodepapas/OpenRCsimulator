@@ -7,14 +7,14 @@ on:
         description: Previously accepted publication source commit
         type: string
         required: false
-        default: 'dccf13787ec8ad678f81c057c0f6b833b3a8a2a8'
+        default: '083f7654bf46bb12eb0fe968220afe178ebd40c5'
   workflow_call:
     inputs:
       baseline-ref:
         description: Previously accepted publication source commit
         type: string
         required: false
-        default: 'dccf13787ec8ad678f81c057c0f6b833b3a8a2a8'
+        default: '083f7654bf46bb12eb0fe968220afe178ebd40c5'
 
 permissions:
   contents: read
@@ -54,7 +54,7 @@ jobs:
           architecture: x64
       - name: Verify collector and obtain the baseline tree
         run: |
-          test "$BASELINE_REF" = dccf13787ec8ad678f81c057c0f6b833b3a8a2a8
+          test "$BASELINE_REF" = 083f7654bf46bb12eb0fe968220afe178ebd40c5
           python tools/godot/test_collect_publication_rebind.py
           # Fetch the commit and trees only. checkout-index lazily requests only
           # changed historical blobs; unrelated historical assets stay absent.

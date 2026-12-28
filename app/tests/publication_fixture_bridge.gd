@@ -4,7 +4,7 @@ extends RefCounted
 const FIXTURE_PATH := "res://tests/fixtures/publication_fixture_bridge.json"
 const FIXTURE_SHA256 := "6331ce45c0357419c021af1b958abf3a8e93aeaeecc97b41633d75429b6cf1f3"
 const FWU_PATH := "res://tests/fixtures/publication_fwu.json"
-const FWU_SHA256 := "3d4f6c2baaac235a4035ba41a1d72d4b512ec07161a5ae9907cdd026a7f3c5ab"
+const FWU_SHA256 := "d56b45b1f6bdaed310bb1191306de35fbbd329fb8c722f27fc39f3ca1dff0e2a"
 const CURRENT_ENGINE := "cafc17a192acf67903910a68aeb3c076c0907a4b"
 const OLD_AERO := "section-plane-source-weighted-wake-velocity-v2"
 const CURRENT_AERO := "section-plane-source-weighted-wake-velocity-v4"
