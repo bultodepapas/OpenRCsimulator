@@ -725,7 +725,8 @@ jobs:
     # NK-4 (owner decision 2026-11-18, native kernel always): required. Its qualified DLL, receipt and oracle
     # evidence feed the release export; native-kernel-windows-package qualifies the exported executable.
     name: NK-4 native kernel qualification (Windows)
-    runs-on: windows-2025
+    # Club pins CMake 3.31.10, which supports the VS 2022 generator.
+    runs-on: windows-2022
     timeout-minutes: 180
     defaults:
       run:
