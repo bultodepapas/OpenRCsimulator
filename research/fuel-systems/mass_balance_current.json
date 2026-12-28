@@ -449,6 +449,94 @@
    "variant_kind": "catalog"
   },
   {
+   "balance_fuel_state": "as_inventory",
+   "catalog_ids": [],
+   "cg_range_check": {
+    "plan_cg_x_m": 0.08,
+    "plan_state": "declared",
+    "status": "not_declared"
+   },
+   "cg_tolerance_m": 0.001,
+   "energy": "receiver_ideal",
+   "file": "glider/glider_trainer.json",
+   "flags": [
+    "missing_neutral_point",
+    "cg_range_not_declared"
+   ],
+   "fuel_items": [],
+   "id": "glider_trainer",
+   "inventory_identity": {
+    "idless_inventory_items": 0,
+    "physical_identity_version": 1
+   },
+   "mac_m": 0.195307,
+   "neutral_donor_items": [],
+   "neutral_point": null,
+   "plan_cg_m": [
+    0.08,
+    0,
+    -0.02
+   ],
+   "plan_cg_matches_inventory": true,
+   "plan_cg_state": "declared",
+   "states": {
+    "declared": {
+     "cg_m": [
+      0.08,
+      0.0,
+      -0.02
+     ],
+     "cg_shift_from_declared_mm": 0.0,
+     "mass_kg": 0.9
+    }
+   },
+   "variant_kind": "data_variant"
+  },
+  {
+   "balance_fuel_state": "as_inventory",
+   "catalog_ids": [],
+   "cg_range_check": {
+    "plan_cg_x_m": 0.11246,
+    "plan_state": "declared",
+    "status": "not_declared"
+   },
+   "cg_tolerance_m": 0.001,
+   "energy": "ocv_resistance",
+   "file": "glider/minuet_e.json",
+   "flags": [
+    "missing_neutral_point",
+    "cg_range_not_declared"
+   ],
+   "fuel_items": [],
+   "id": "minuet_e",
+   "inventory_identity": {
+    "idless_inventory_items": 0,
+    "physical_identity_version": 1
+   },
+   "mac_m": 0.282153,
+   "neutral_donor_items": [],
+   "neutral_point": null,
+   "plan_cg_m": [
+    0.11246,
+    0.0,
+    0.092644
+   ],
+   "plan_cg_matches_inventory": true,
+   "plan_cg_state": "declared",
+   "states": {
+    "declared": {
+     "cg_m": [
+      0.11246,
+      0.0,
+      0.092644
+     ],
+     "cg_shift_from_declared_mm": 0.0,
+     "mass_kg": 5.5
+    }
+   },
+   "variant_kind": "data_variant"
+  },
+  {
    "balance_fuel_state": "empty_tanks",
    "catalog_ids": [
     "gp-extra-300s-60"
@@ -2307,6 +2395,8 @@
    "big_gasser_123.json",
    "extra_300_electric.json",
    "f4u_corsair_250.json",
+   "glider/glider_trainer.json",
+   "glider/minuet_e.json",
    "gp_extra_300s_60.json",
    "guaro3d_twin_porter.json",
    "jensen_ugly_stik_60.json",
@@ -2332,6 +2422,8 @@
    "turbo_lumber_evolution.json"
   ],
   "supported_data_variants": [
+   "glider/glider_trainer.json",
+   "glider/minuet_e.json",
    "stik_glow_55ax_2t_apc_13x6.json",
    "stik_glow_fs64v_4t_apc_13x6.json",
    "synthetic_stik_electric_4s.json",

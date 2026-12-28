@@ -117,7 +117,8 @@ def consumer(path: str) -> str:
     families = [
         ("inventory[].", "AircraftData.inertia_about / mass-CG sum → rigid_body, trim, rotor carrier"),
         ("reference.", "AircraftData reference/strip derivation → Aero.loads, trim, render datum checks"),
-        ("start.", "FlightSession._prepare_aircraft → Scenarios.trimmed_level_across_view"),
+        ("start.glide_speed", "FlightSession._selected_airborne_trim_request → Scenarios.trimmed_glide_across_view"),
+        ("start.level_speed", "FlightSession._prepare_aircraft → Scenarios.trimmed_level_across_view"),
         ("aero.coefficients.", "Aero._global_loads / local-oracle calibration: normalized force or moment derivative"),
         ("aero.envelope.", "AircraftData._envelope → Aero stall/sideslip blend and local plate loads"),
         ("aero.surfaces.", "AircraftData._surfaces/_induced_map → Aero local wing/tail and downwash"),

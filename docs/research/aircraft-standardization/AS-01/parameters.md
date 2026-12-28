@@ -262,6 +262,7 @@ explains the original consumers. Metadata/capability enums are specified in the 
 | `reference.tip_chord` | m | ≥0.02, ≤1 | AircraftData reference/strip derivation → Aero.loads, trim, render datum checks |
 | `reference.wing_area` | m2 | ≥0.05, ≤3 | AircraftData reference/strip derivation → Aero.loads, trim, render datum checks |
 | `reference.wing_span` | m | ≥0.3, ≤4 | AircraftData reference/strip derivation → Aero.loads, trim, render datum checks |
+| `start.glide_speed` | m/s | ≥5, ≤60 | FlightSession._selected_airborne_trim_request → Scenarios.trimmed_glide_across_view |
 | `start.level_speed` | m/s | ≥5, ≤60 | FlightSession._prepare_aircraft → Scenarios.trimmed_level_across_view |
 
-Total: 250 distinct quantity paths. Shared paths retain branch-dependent ranges.
+Total: 251 distinct quantity paths. Shared paths retain branch-dependent ranges.
