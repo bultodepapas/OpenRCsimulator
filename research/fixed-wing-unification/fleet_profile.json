@@ -377,6 +377,90 @@
    ],
    "waivers": {}
   },
+  "glider/glider_trainer": {
+   "present": [
+    "BCN",
+    "BCY",
+    "DW",
+    "FIN",
+    "IND",
+    "STALL",
+    "WBL",
+    "XF"
+   ],
+   "waivers": {
+    "GE": {
+     "status": "waived",
+     "reason": "SG-03 experimental 1.8 m trainer retains its free-air polar pending low-height calibration against measured hand launches and flares."
+    },
+    "RT": {
+     "status": "waived",
+     "reason": "SG-03 trainer roll checks use direct fractions of the authored surface throws. Preserve this lesson response pending SG-13 transmitter qualification."
+    }
+   },
+   "waiver_scope": {
+    "id": "glider_trainer",
+    "capabilities.airframe_layout": null,
+    "capabilities.propulsion_layout": "none",
+    "capabilities.energy": "receiver_ideal",
+    "propulsion.id": null,
+    "propulsion.kind": "absent"
+   }
+  },
+  "glider/minuet_e": {
+   "present": [
+    "BCN",
+    "BCY",
+    "DW",
+    "FIN",
+    "IND",
+    "SPIN",
+    "STALL",
+    "WBL",
+    "XF"
+   ],
+   "waivers": {
+    "GE": {
+     "status": "waived",
+     "reason": "SG-03 experimental 4.2 m Minuet uses a straight equivalent wing for the gull planform. Ground clearance along the span needs review before calibrating flare lift."
+    },
+    "TA": {
+     "status": "waived",
+     "reason": "SG-03 Minuet locates the shaft below the CG but has no measured side or down thrust. Retain the axial assumption pending installation measurements."
+    },
+    "NF": {
+     "status": "waived",
+     "reason": "The experimental Minuet uses axial thrust and power tables for the 394 mm propeller. Oblique inflow loads need separate evidence."
+    },
+    "PF": {
+     "status": "waived",
+     "reason": "SG-03 Minuet static thrust checks cannot identify asymmetric blade loading in climb. Review with oblique inflow data before tuning powered yaw."
+    },
+    "SS": {
+     "status": "waived",
+     "reason": "SG-03 Minuet tail response was calibrated in glide. The tractor wake coverage and powered tail authority still need validation."
+    },
+    "RT": {
+     "status": "waived",
+     "reason": "SG-03 Minuet roll checks at 12 m/s use direct fractions of the authored throws. Preserve this response pending SG-13 transmitter qualification."
+    }
+   },
+   "waiver_scope": {
+    "id": "minuet_e",
+    "capabilities.airframe_layout": null,
+    "capabilities.propulsion_layout": "single_tractor",
+    "capabilities.energy": "ocv_resistance",
+    "propulsion.id": "propulsion_main",
+    "propulsion.kind": "electric_prop",
+    "propulsion.propeller.thrust_line_offset": [
+     -0.60146,
+     0,
+     -0.09264363636363636
+    ],
+    "propulsion.propeller.diameter": 0.394,
+    "propulsion.propeller.thrust_angles": null
+   }
+  },
   "gp_extra_300s_60": {
    "present": [
     "BCY",

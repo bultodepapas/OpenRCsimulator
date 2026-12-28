@@ -277,6 +277,25 @@ class RobustnessTests(LedgerCase):
         self.write()
         self.assertEqual(self.check()[0], 0)
 
+    def test_absent_kind_cannot_hide_an_electric_drive(self):
+        data = airplane(keys=ALL_TIER0)
+        data["propulsion"]["kind"] = "absent"
+        self.put("mixed", data)
+        code, _, err = self.check()
+        self.assertEqual(code, 2)
+        self.assertIn("mixed.json: inconsistent unpowered installation", err)
+
+    def test_receipt_exception_is_limited_to_the_trainer_visual(self):
+        receipt = {"source_sha256": {}, "sha256": "", "blender": "", "triangles": 0}
+        self.put("glider/model-geometry", receipt)
+        self.put("a", airplane(keys=ALL_TIER0))
+        self.write()
+        self.assertEqual(set(self.load()["aircraft"]), {"a"})
+        self.put("other/model-geometry", receipt)
+        code, _, err = self.check()
+        self.assertEqual(code, 2)
+        self.assertIn("other/model-geometry.json", err)
+
     def test_bad_profile(self):
         self.put("a", airplane())
         self.profile.write_text("[]")
@@ -286,6 +305,18 @@ class RobustnessTests(LedgerCase):
 
 
 class RealTreeTests(unittest.TestCase):
+    def test_glider_installations_keep_distinct_requirements(self):
+        fleet = dict(LEDGER.load_fleet())
+        trainer = fleet["glider/glider_trainer"]
+        numbers = LEDGER.numbers(trainer)
+        for key in ("static_thrust_n", "thrust_to_weight", "static_rpm", "wake_q_ratio"):
+            self.assertIsNone(numbers[key])
+        mechanisms = LEDGER.default_mechanisms()
+        trainer_required = set(LEDGER.required_absent(trainer, [], mechanisms))
+        minuet_required = set(LEDGER.required_absent(fleet["glider/minuet_e"], [], mechanisms))
+        self.assertTrue({"GE", "RT", "DW"} <= trainer_required)
+        self.assertEqual(minuet_required - trainer_required, {"SPIN", "NF", "PF", "SS", "TA"})
+
     def test_geometry_change_only_reopens_affected_waivers(self):
         fleet = dict(LEDGER.load_fleet())
         profile = LEDGER.read_profile(LEDGER.PROFILE)

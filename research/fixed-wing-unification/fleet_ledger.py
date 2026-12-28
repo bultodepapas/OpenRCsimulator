@@ -129,11 +129,21 @@ def load_fleet(data_dir=None):
             raise LedgerError(f"{relative}: cannot read aircraft file ({err})") from err
         if not isinstance(data, dict):
             raise LedgerError(f"{relative}: top level is not an object")
+        # The trainer visual stores its Blender verification receipt beside the aircraft.
+        if (relative.as_posix() == "glider/model-geometry.json" and "format" not in data
+                and {"source_sha256", "sha256", "blender", "triangles"} <= data.keys()):
+            continue
         if data.get("vehicle") == "rotorcraft":
             continue
         if data.get("format") != "openrc-aircraft v2" or "aero" not in data or "reference" not in data:
             raise LedgerError(f"{relative}: expected an openrc-aircraft v2 airplane")
-        if node(data, "propulsion.kind") not in ("glow_prop", "electric_prop", "turbine"):
+        kind = node(data, "propulsion.kind")
+        if kind == "absent":
+            if (data["propulsion"] != {"kind": "absent"}
+                    or node(data, "capabilities.propulsion_layout") != "none"
+                    or node(data, "capabilities.energy") != "receiver_ideal"):
+                raise LedgerError(f"{relative}: inconsistent unpowered installation")
+        elif kind not in ("glow_prop", "electric_prop", "turbine"):
             raise LedgerError(f"{relative}: missing or unsupported propulsion kind")
         fleet.append((relative.with_suffix("").as_posix(), data))
     if not fleet:
@@ -147,6 +157,8 @@ def static_point(data):
     A glow installation flies on its own blade model and a finite pack has no fixed
     bus, so neither has a table-defined static point: thrust and rpm stay None.
     """
+    if node(data, "propulsion.kind") == "absent":
+        return None, None, None
     prop = node(data, "propulsion.propeller")
     if prop and node(data, "propulsion.engine.glow_installation") is not None:
         return None, None, val(prop, "diameter")
