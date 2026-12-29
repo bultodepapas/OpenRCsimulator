@@ -276,7 +276,67 @@ class Circuit extends "club_flight_probe.gd".Flight:
 		get_tree().quit()
 
 
+# Exported flight logs are bound to the executable. Record each private build's
+# own scripted flight and compare every accepted state, input and draw offline.
+class Pictures extends "club_flight_probe.gd".Flight:
+	var tape := HashingContext.new()
+
+	func _record_source() -> bool:
+		return true
+
+	func _source_inputs(sim: Node, tick: int, runway: bool) -> void:
+		if tick == 1:
+			tape.start(HashingContext.HASH_SHA256)
+		_hash_tick(sim)
+		super(sim, tick, runway)
+
+	func _hash_tick(sim: Node) -> void:
+		tape.update(var_to_bytes([sim.tick, sim.inputs, sim.state, sim.aux, sim.continuous, sim.modes, sim.last_loads]))
+
+	func _finish_draws(report: Dictionary) -> String:
+		_hash_tick(session.sim)
+		report.accepted_sha256 = tape.finish().hex_encode()
+		return await super(report)
+
+
+func _pictures(view: String) -> void:
+	var scene := Pictures.new()
+	var args := scene._user_args()
+	var bank := view == "bank"
+	scene.arm = OS.get_environment("OPENRC_RT_ARM")
+	if view not in ["bank", "landing"] or scene.arm not in ["full", "patched_off"] \
+			or not args.has("capture") or not args.has("out") or args.get("rt") != "settings" \
+			or args.get("view") != ("closeup" if bank else "pilot") \
+			or args.get("time-of-day") != ("08:00" if bank else "12:00") \
+			or args.get("landscape", "club_field") != ("green_paradise" if bank else "club_field") \
+			or (bank and args.get("alt") != "4") or args.get("weather") != "calm" \
+			or not OS.get_environment("OPENRC_RT_TAPE").is_empty() or not OS.get_environment("OPENRC_CLUB_PASSES").is_empty():
+		scene.free()
+		get_tree().quit(2)
+		return
+	scene.mode = "full" if scene.arm == "full" else "off"
+	scene.requested_mode = scene.mode
+	scene.light_trial = "flat_high" if scene.mode == "full" else "flat_off"
+	scene.green_bank = bank
+	scene.landing_direction = "" if bank else "east"
+	scene.display_file = "user://settings.cfg.display"
+	var profile := ConfigFile.new()
+	profile.set_value("meta", "schema", 1)
+	profile.set_value("graphics", "ray_tracing", scene.mode)
+	profile.set_value("graphics", "ray_tracing_quality", "high")
+	if FileAccess.file_exists(scene.display_file) or profile.save(scene.display_file) != OK:
+		scene.free()
+		get_tree().quit(2)
+		return
+	flight = scene
+	add_child(scene)
+
+
 func _ready() -> void:
+	var view := OS.get_environment("OPENRC_CLUB_PICTURES")
+	if not view.is_empty():
+		_pictures(view)
+		return
 	var scene := Circuit.new()
 	var args := scene._user_args()
 	scene.arm = OS.get_environment("OPENRC_RT_ARM")

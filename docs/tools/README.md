@@ -18,7 +18,7 @@ Choose a tool before writing ad-hoc test or debug code. Read the linked contract
 | Full app checks or a CI partition | `app/test.sh`; [suite and snapshot rules](shared.md#full-app-suite). |
 | Local quick/full/release preflight | [CI tools](../../tools/ci/README.md); Linux/WSL, no branch creation or publication. |
 | One Godot test, probe or parse check | [Checked runner](shared.md#one-godot-script); catches errors even when Godot exits zero. |
-| Simulated OpenXR pilot flight | [Managed Windows simulator](../../tools/vr/README.md#managed-windows-simulator), [Windows launcher](../../tools/vr/README.md#windows-pilot-launcher), [automated Linux flight](../../tools/vr/README.md#automate-the-poses-on-linux), [stereo measurements](../../tools/vr/README.md#measure-a-saved-stereo-pair), [private exports](../../tools/vr/README.md#private-desktop-exports) and [headless checks](../research/virtual-reality/2026-12-29-pilot.md#repeat-the-headless-checks) |
+| Simulated OpenXR pilot flight | [Managed Windows simulator](../../tools/vr/README.md#managed-windows-simulator), [Windows pilot ZIP](../../tools/vr/README.md#build-the-windows-pilot-zip), [Windows launcher](../../tools/vr/README.md#windows-pilot-launcher), [automated Linux flight](../../tools/vr/README.md#automate-the-poses-on-linux), [stereo measurements](../../tools/vr/README.md#measure-a-saved-stereo-pair), [private exports](../../tools/vr/README.md#private-desktop-exports) and [headless checks](../research/virtual-reality/2026-12-29-pilot.md#repeat-the-headless-checks) |
 
 ### Flight checks and recording
 

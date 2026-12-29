@@ -6,7 +6,9 @@
 
 ## Try the pilot station
 
-On Windows x64, the [interactive simulator demo](../../tools/vr/README.md#local-windows-demo) lets you look with a right-drag, lean with the wheel and reset the simulated head with Home. For a separate installation use the [pilot launcher and recovery instructions](../../tools/vr/README.md#windows-pilot-launcher). For a Linux source run, start the [desktop OpenXR runtime or simulator](../research/virtual-reality/headset-free.md#2-establish-the-rendered-path-once) first. Use a private, imported checkout and the [pinned Godot executable](../../app/get-godot.sh). From the repository root on a [graphics host](../tools/test-hosts.md), run
+On Windows x64, extract the [private pilot kit](../../tools/vr/README.md#prepare-a-private-headset-trial). For headset-free practice, extract the optional simulator add-on into the same folder. Open `Simulated VR.cmd`, right-drag to look, scroll to lean and press Home to reset the simulated head. Use `Desktop.cmd` for normal flight and recovery. Reserve `Experimental VR.cmd` for a configured headset.
+
+For a Linux source run, start the [desktop OpenXR runtime or simulator](../research/virtual-reality/headset-free.md#2-establish-the-rendered-path-once) first. Use a private, imported checkout and the [pinned Godot executable](../../app/get-godot.sh). From the repository root on a [graphics host](../tools/test-hosts.md), run
 
 ```sh
 OPENRC_TELEMETRY_DISABLE=1 "$(app/get-godot.sh)" --path app \
@@ -97,7 +99,7 @@ Inspect [OpenXR session state](https://docs.godotengine.org/en/4.8/classes/class
 
 ## 9.3 — First real pilot trial
 
-Use the [private launcher and offline pilot card](../../tools/vr/README.md#prepare-a-private-headset-trial) to prepare for a trial. The card records one launch, leaves measurements and pilot feedback open and makes no acceptance decision. Keep simulator rehearsals separate from physical runs.
+Use the [private Windows build procedure](../../tools/vr/README.md#build-the-windows-pilot-zip) for 9.3a. A tester can fill out the [pilot card](../../tools/vr/README.md#prepare-a-private-headset-trial) by hand or start with the observations from one numbered log. Keep simulator rehearsals separate from physical runs.
 
 **3a · Distribute a test build.** Label it **Highly experimental · headset behavior unverified**. Include a normal launcher, an opt-in launcher and a short recovery note. Record a clean build identity. Use Windows 11 x64, Quest 3 over wired Meta Horizon Link, Meta PC as the active OpenXR runtime and a calibrated PC transmitter first. If another device is available sooner, record that exact combination and leave the intended target open. No headset purchase is needed for 9.0–9.2.
 

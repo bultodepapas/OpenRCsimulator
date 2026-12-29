@@ -16,6 +16,15 @@ def diagnostics(**fields):
 
 
 class PilotTrialTests(unittest.TestCase):
+    def test_blank_card_shares_the_checklist_without_log_results(self):
+        blank = pilot_trial.blank_card()
+        logged = pilot_trial.card(["VR_PILOT ready tick=0"])
+        self.assertEqual(blank.split("## Setup to record")[1], logged.split("## Setup to record")[1])
+        for fragment in ("unverified", "Manual observations", "per-eye", "9.3b", "9.3c", "owner evaluation"):
+            self.assertIn(fragment, blank)
+        for fragment in ("VR_PILOT", "Logged observation", "tick 0", "none logged", "[x]"):
+            self.assertNotIn(fragment, blank)
+
     def test_runtime_snapshot_and_recovery_leave_physical_checks_open(self):
         report = pilot_trial.card([
             diagnostics(system=dict(XRRuntimeName="Oculus", XRRuntimeVersion="1.101.0"),

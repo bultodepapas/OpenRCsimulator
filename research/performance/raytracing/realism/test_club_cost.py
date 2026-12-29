@@ -210,6 +210,23 @@ class SustainedCost(unittest.TestCase):
             observed = sustained.clock_context(root, self.off, self.full, 60)
             self.assertEqual(observed["sampled_ranges"]["off_higher"]["draws"], 3601)
             self.assertEqual(observed["peak_neighborhood"][0]["tick"], 0)
+            for arm in ("off", "full"):
+                rows8 = (root / arm / "gpu.csv").read_text().splitlines()
+                extended = [row + (", Disabled, 810, P5" if arm == "full" and 154 <= i <= 157
+                                   else ", Disabled, 5001, P3") for i, row in enumerate(rows8)]
+                raw = root / arm / "gpu-raw.csv"
+                raw.write_text("\n".join(extended))
+            context = sustained.clock_context(root, self.off, self.full, 60, power=True)
+            power = context.pop("power")
+            self.assertEqual(context, observed)
+            self.assertEqual(sum(g["draws"] for g in power["by_memory_and_state"].values()), 3601)
+            self.assertEqual(power["display_flags"], ["Disabled"])
+            self.assertIn("5001 MHz P3 / 810 MHz P5", [w["modes"] for w in power["tick_window"]])
+            self.assertIn("5001 MHz P3 / mixed", power["by_memory_and_state"])
+            for change, message in [("750", "mismatched GPU polls"), ("P5", "invalid NVIDIA power state")]:
+                raw.write_text("\n".join(extended).replace(change, "bad"))
+                with self.assertRaisesRegex(ValueError, message):
+                    sustained.clock_context(root, self.off, self.full, 60, power=True)
             with self.assertRaisesRegex(ValueError, "cover"):
                 sustained.clock_context(root, self.off, self.full, 0)
             (folder / "gpu.csv").write_text("".join(rows[:5] + rows[7:]))

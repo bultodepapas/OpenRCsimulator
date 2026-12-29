@@ -185,7 +185,22 @@ def repeat_control(off, repeat, full, identity):
                 scope="One Full flight against two baselines. Do not subtract noise or count two trials.")
 
 
-def clock_ranges(path, report, zone):
+def power_samples(path, rows):
+    """Bind the extra fields to the exact clock samples used for this arm."""
+    states = []
+    with path.open(encoding="utf-8", newline="") as stream:
+        for row, extended in zip(rows, csv.reader(stream, skipinitialspace=True), strict=True):
+            if len(extended) != 11 or extended[:8] != row:
+                raise ValueError(f"{path}: mismatched GPU polls")
+            display, memory, state = extended[8:]
+            if (display not in ("Enabled", "Disabled") or int(memory) <= 0
+                    or not re.fullmatch(r"P(?:[0-9]|1[0-5])", state)):
+                raise ValueError(f"{path}: invalid NVIDIA power state")
+            states.append((int(memory), state, display))
+    return states
+
+
+def clock_observations(path, report, zone, *, power=False):
     """Bracket draws with host samples. GPU timestamps need not share the host epoch."""
     stamps = report["timing"]["intervals"]
     start = report["start"]
@@ -199,34 +214,66 @@ def clock_ranges(path, report, zone):
     polls, clocks = [], []
     driver = None
     with path.open(encoding="utf-8", newline="") as stream:
-        for stamp, version, device, _, _, _, speed, _ in csv.reader(stream, skipinitialspace=True):
-            instant = datetime.strptime(stamp, "%Y/%m/%d %H:%M:%S.%f").replace(tzinfo=zone).timestamp()
-            if (device != report["device"] or not version or driver not in (None, version)
-                    or int(speed) <= 0 or (polls and instant <= polls[-1])):
-                raise ValueError(f"{path}: inconsistent NVIDIA clock log")
-            driver = version
-            polls.append(instant)
-            clocks.append(int(speed))
+        rows = list(csv.reader(stream, skipinitialspace=True))
+    for stamp, version, device, _, _, _, speed, _ in rows:
+        instant = datetime.strptime(stamp, "%Y/%m/%d %H:%M:%S.%f").replace(tzinfo=zone).timestamp()
+        if (device != report["device"] or not version or driver not in (None, version)
+                or int(speed) <= 0 or (polls and instant <= polls[-1])):
+            raise ValueError(f"{path}: inconsistent NVIDIA clock log")
+        driver = version
+        polls.append(instant)
+        clocks.append(int(speed))
     if not polls or polls[0] > times[0] - margin or polls[-1] < times[-1] + margin:
         raise ValueError(f"{path}: clock log does not cover the flight")
     first = bisect_right(polls, times[0] - margin) - 1
     last = bisect_left(polls, times[-1] + margin)
     if any(polls[i + 1] - polls[i] > 0.5 for i in range(first, last)):
         raise ValueError(f"{path}: gap in clock samples during flight")
+    states = power_samples(path.with_name("gpu-raw.csv"), rows) if power else []
+    nearby_states = []
     ranges = []
     for t in times:
         left = bisect_right(polls, t - margin) - 1
         right = bisect_left(polls, t + margin)
         nearby = clocks[left:right + 1]
         ranges.append((min(nearby), max(nearby)))
+        if power:
+            nearby_states.append(set(states[left:right + 1]))
+    return driver, ranges, nearby_states
+
+
+def clock_ranges(path, report, zone):
+    driver, ranges, _ = clock_observations(path, report, zone)
     return driver, ranges
 
 
-def clock_context(root, off, full, offset_minutes, *, off_folder="off"):
+def power_context(left, right, delta):
+    """Keep transitions and every draw in the count. Polls cannot establish per-draw clocks."""
+    def label(values):
+        modes = {(memory, state) for memory, state, _ in values}
+        return "%d MHz %s" % next(iter(modes)) if len(modes) == 1 else "mixed"
+
+    groups = {}
+    windows = []
+    for tick, a, b, cost in zip(DRAWS, left, right, delta, strict=True):
+        pair = label(a) + " / " + label(b)
+        group = groups.setdefault(pair, dict(draws=0, over_2_5_ms=0))
+        group["draws"] += 1
+        group["over_2_5_ms"] += int(cost > GPU_BUDGET_NS)
+        if 9240 <= tick <= 9380:
+            if not windows or windows[-1]["modes"] != pair:
+                windows.append(dict(first_tick=tick, modes=pair))
+            windows[-1]["last_tick"] = tick
+    return dict(by_memory_and_state=groups, tick_window=windows,
+                display_flags=sorted({flag for arm in (left, right) for values in arm for _, _, flag in values}),
+                order="Off / Full. Mixed means multiple memory speeds or power states in nearby polls.")
+
+
+def clock_context(root, off, full, offset_minutes, *, off_folder="off", power=False):
     """Describe clock bias around a checked pair without dropping or rescaling any GPU times."""
     zone = timezone(timedelta(minutes=offset_minutes))
-    driver, a = clock_ranges(root / off_folder / "gpu.csv", off, zone)
-    version, b = clock_ranges(root / "full/gpu.csv", full, zone)
+    driver, a, left = clock_observations(root / off_folder / "gpu.csv", off, zone, power=power)
+    version, b, right = clock_observations(root / "full/gpu.csv", full, zone, power=power)
     if version != driver:
         raise ValueError("Different NVIDIA drivers across arms")
     control, trial = (tagged_intervals(r["timing"]["intervals"], DRAWS) for r in (off, full))
@@ -240,8 +287,11 @@ def clock_context(root, off, full, offset_minutes, *, off_folder="off"):
     window = [dict(tick=DRAWS[i], off_ms=control[i] / 1e6, full_ms=trial[i] / 1e6,
                    off_mhz=a[i], full_mhz=b[i])
               for i in range(max(0, peak - 2), min(len(delta), peak + 3))]
-    return dict(driver=driver, utc_offset_minutes=offset_minutes, sampled_ranges=groups,
-                peak_neighborhood=window, scope="Nearby NVIDIA polls only. No per-draw clock or adjusted cost.")
+    result = dict(driver=driver, utc_offset_minutes=offset_minutes, sampled_ranges=groups,
+                  peak_neighborhood=window, scope="Nearby NVIDIA polls only. No per-draw clock or adjusted cost.")
+    if power:
+        result["power"] = power_context(left, right, delta)
+    return result
 
 
 def checked_log(folder, cap, *, automatic=False, capture_id=None, vsync=False, phases=False, desktop=False, gpu_profile=False):
@@ -505,9 +555,12 @@ def main():
     parser.add_argument("--official", action="store_true", help="Check official/result.json against the patched Off flight")
     parser.add_argument("--repeat-off", action="store_true", help="Check repeat/off/result.json between Off and Full")
     parser.add_argument("--clock-offset-minutes", type=int, help="Read both GPU arms' gpu.csv using local time minus UTC in minutes")
+    parser.add_argument("--power-context", action="store_true", help="Check extended gpu-raw.csv beside each paired gpu.csv")
     parser.add_argument("--wait-control", action="store_true", help="Read only the two instrumented ten-second Off flights")
     parser.add_argument("--desktop", choices=("liveoff", "livefull"), help="Read a separate 15 s desktop marker run")
     args = parser.parse_args()
+    if args.power_context and args.clock_offset_minutes is None:
+        parser.error("--power-context requires --clock-offset-minutes")
     if args.sync_control and not args.live:
         parser.error("--sync-control requires --live")
     if (args.wait_control or args.desktop) and (args.live or args.official or args.repeat_off
@@ -545,13 +598,16 @@ def main():
             official = arms["official"]
             result["official_control"] = official_control(official, reports[0], reference, reports[2])
         if args.clock_offset_minutes is not None:
-            result["clock_context"] = clock_context(args.directory, reports[0], reports[1], args.clock_offset_minutes)
+            result["clock_context"] = clock_context(
+                args.directory, reports[0], reports[1], args.clock_offset_minutes, power=args.power_context)
             if args.repeat_off:
                 result["off_repeat"]["clock_context"] = clock_context(
-                    args.directory, arms["repeat/off"], arms["full"], args.clock_offset_minutes, off_folder="repeat/off")
+                    args.directory, arms["repeat/off"], arms["full"], args.clock_offset_minutes,
+                    off_folder="repeat/off", power=args.power_context)
             if args.official:
-                driver, _ = clock_ranges(args.directory / "official/gpu.csv", official,
-                                         timezone(timedelta(minutes=args.clock_offset_minutes)))
+                driver, _, _ = clock_observations(
+                    args.directory / "official/gpu.csv", official, timezone(timedelta(minutes=args.clock_offset_minutes)),
+                    power=args.power_context)
                 if driver != result["clock_context"]["driver"]:
                     raise ValueError("Different NVIDIA driver for the official control")
         if args.live:

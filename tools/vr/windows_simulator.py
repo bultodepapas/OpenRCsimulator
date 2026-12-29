@@ -139,6 +139,7 @@ def standard_command(exe: Path) -> list[str]:
 
 
 def run_partition(directory: Path) -> dict:
+    from . import pilot_source
     from .windows_exit import build
     from .windows_export import export
 
@@ -148,6 +149,12 @@ def run_partition(directory: Path) -> dict:
     for needed in (ARCHIVE.parent / "exit", templates):
         if not needed.is_dir():
             raise ValueError(f"Missing Windows VR test inputs at {needed}")
+    receipt = ROOT / "tools/vr" / pilot_source.RECEIPT
+    pilot = None
+    missing_uids = set()
+    if receipt.exists():
+        pilot = json.loads(receipt.read_text(encoding="utf-8"))
+        missing_uids = pilot_source.check_inputs(ROOT, pilot)
     out = directory / PART
     out.mkdir()
     profile = out / "profile"
@@ -216,7 +223,10 @@ def run_partition(directory: Path) -> dict:
     if not evidence["failed"]:
         evidence["replay"] = verify_replay(report, recording, backend)
         from .windows_cold import drive
-        exe = export(ROOT, templates, out, env)
+        if pilot is not None:
+            # Discard only the simulator override we created in this private attempt.
+            (app / "override.cfg").unlink()
+        exe = export(ROOT, templates, out, env, pilot, missing_uids)
         cold = out / "cold"
         private = cold / "simulator"
         private.mkdir(parents=True)
@@ -224,6 +234,8 @@ def run_partition(directory: Path) -> dict:
         evidence["export"] = drive(exe, cold, dict(xr_env, SIMXR_DATA_DIR=str(private)))
         if evidence["export"]["backend"] != backend:
             evidence["failed"].append("packaged backend")
+        if pilot is not None and not evidence["failed"]:
+            evidence["pilot"] = pilot
     return evidence
 
 

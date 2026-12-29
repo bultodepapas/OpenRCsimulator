@@ -1,0 +1,123 @@
+"""Exercise the private pilot ZIP on a tiny embedded pack, without an XR runtime."""
+
+from hashlib import sha256
+import json
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+from zipfile import ZipFile
+
+from tools.graphics.raytracing.test_package_windows import embedded
+from tools.release import legal_notices
+from tools.vr import pilot_kit as kit, pilot_source, windows_export, windows_simulator
+
+
+class PilotKitTests(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
+        self.target = self.root / "trial.zip"
+        self.sdk = self.root / "LICENSE.OpenXR-SDK"
+        self.sdk.write_bytes(b"test license")
+        self.source = dict(commit="a" * 40, commit_date="2026-01-01T00:00:00Z", version="v0.8.1-1-gaaaaaaa",
+                           dirty=False, worktree_sha256=sha256(b"").hexdigest())
+        self.pilot = dict(source=self.source, inputs_sha256="b" * 64)
+        (self.root / pilot_source.RECEIPT).write_text(json.dumps(self.pilot))
+        for name in legal_notices.DOCUMENTS:
+            (self.root / name).write_text("Example " + name)
+        with patch.object(legal_notices, "tracked_sources", return_value=legal_notices.DOCUMENTS):
+            legal_notices.stage(self.root, self.root / "legal", self.source)
+        self.folder = self.root / "vr-simulator/windows"
+        self.folder.mkdir(parents=True)
+        (self.folder / "openrc_vr_exit.dll").write_bytes(b"bridge")
+        (self.folder / "LICENSE.godot-cpp.md").write_bytes(b"license")
+        self.exe = self.folder / kit.EXE
+        self.exe.write_bytes(embedded([
+            (b"native/vr_exit/vr_exit.gdextension", b'res://openrc_vr_exit.dll'),
+            (b"native/vr_exit/openrc_vr_exit.dll.sha256", sha256(b"bridge").hexdigest().encode()),
+            (b"native/vr_exit/LICENSE.godot-cpp.md", b"license"),
+            (b"build_info.json", json.dumps(pilot_source.build_info(self.pilot)).encode())
+        ]))
+        export = dict(backend="gdscript_reference", xr_focus_hold_tick=24, paused_tick=60)
+        evidence = dict(partition="vr-simulator", failed=[], pilot=self.pilot, backend=export["backend"],
+                        export=export, replay=dict(rows=1201))
+        verdict = self.root / "verdict.json"
+        verdict.write_text(json.dumps(dict(ok=True, complete=True, evidence=evidence)))
+        artifacts = {p.relative_to(self.root).as_posix(): sha256(p.read_bytes()).hexdigest()
+                     for p in [verdict, *self.folder.iterdir()]}
+        self.data = dict(output=str(self.root), artifacts=artifacts, runner_exit_code=0,
+                         outcome="PASSED", evidence="COMPLETE", cleanup="CONFIRMED")
+        self.job = dict(state="FINISHED", attempts=[dict(data=self.data)])
+
+    def package(self):
+        with patch.object(kit, "NOTICES", {self.sdk.name: sha256(b"test license").hexdigest()}):
+            return kit.package(self.job, self.root, self.root, self.target)
+
+    def test_private_archive_is_allowlisted_and_bound_to_the_tested_build(self):
+        (self.folder / "private.log").write_text("private")
+        (self.folder / "openxr_simulator.dll").touch()
+        build = self.package()
+        with ZipFile(self.target) as archive:
+            legal_notices.verify_archive(archive, required=True)
+            self.assertEqual(json.loads(archive.read("BUILD.json")), build)
+            self.assertEqual(build["game"]["commit"], self.source["commit"])
+            self.assertNotIn("private.log", archive.namelist())
+            self.assertNotIn("openxr_simulator.dll", archive.namelist())
+            for name in ("Desktop.cmd", "Experimental VR.cmd", "README.txt"):
+                self.assertIn(b"\r\n", archive.read(name))
+            self.assertIn(b"100 m", archive.read("PILOT-CARD.md"))
+            for name, value in build["sha256"].items():
+                self.assertEqual(sha256(archive.read(name)).hexdigest(), value)
+        before = self.target.read_bytes()
+        with self.assertRaises(FileExistsError):
+            self.package()
+        self.assertEqual(before, self.target.read_bytes())
+
+    def test_no_kit_for_unconfirmed_or_modified_output(self):
+        self.sdk.write_bytes(b"other notice")
+        with self.assertRaisesRegex(ValueError, "dependency notice"):
+            self.package()
+        self.sdk.write_bytes(b"test license")
+        self.data["evidence"] = "INCOMPLETE"
+        with self.assertRaises(ValueError):
+            self.package()
+        self.data["evidence"] = "COMPLETE"
+        self.data["artifacts"]["vr-simulator/windows/" + kit.EXE] = "f" * 64
+        with self.assertRaisesRegex(ValueError, "Changed pilot file"):
+            self.package()
+        (self.root / "verdict.json").write_text("{}")
+        with self.assertRaisesRegex(ValueError, "verdict changed"):
+            self.package()
+        self.assertFalse(self.target.exists())
+
+    def test_separate_simulator_archive_omits_activation_tools(self):
+        runtime = self.root / "OpenXR-Simulator-v1.7.1-windows.zip"
+        names = ("openxr_simulator.dll", "openxr_simulator.json", "LICENSE")
+        with ZipFile(runtime, "x") as archive:
+            for name in (*names, "Activate Simulator.cmd"):
+                archive.writestr(name, "fixture")
+        with patch.multiple(windows_simulator, ARCHIVE=runtime, SHA256=sha256(runtime.read_bytes()).hexdigest()):
+            kit.simulator_addon(self.target)
+            with ZipFile(self.target) as archive:
+                self.assertEqual(set(archive.namelist()), {"Simulated VR.cmd", "SIMULATOR.txt",
+                                                           *(runtime.stem + "/" + name for name in names)})
+                self.assertIn(runtime.stem.encode(), archive.read("Simulated VR.cmd"))
+            runtime.write_bytes(b"changed")
+            with self.assertRaisesRegex(ValueError, "digest"):
+                kit.simulator_addon(self.root / "bad.zip")
+
+    def test_refuse_wrong_commit_or_license_and_missing_proof(self):
+        with self.assertRaises(ValueError):
+            windows_export.validate(self.exe)
+        self.source["commit"] = "f" * 40
+        with self.assertRaisesRegex(ValueError, "identity"):
+            windows_export.validate(self.exe, self.pilot)
+        (self.folder / "LICENSE.godot-cpp.md").write_bytes(b"other")
+        with self.assertRaisesRegex(ValueError, "license"):
+            windows_export.validate(self.exe, self.pilot)
+
+
+if __name__ == "__main__":
+    unittest.main()

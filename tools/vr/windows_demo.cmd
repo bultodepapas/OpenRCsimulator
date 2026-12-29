@@ -1,14 +1,17 @@
 @echo off
-rem Private DEVIL demo. Launch the verified Windows build beside this file.
+rem The portable add-on keeps its own runtime. Only the original development
+rem launcher may use the shared worker's installation.
 setlocal EnableExtensions DisableDelayedExpansion
 cd /d "%~dp0" || exit /b 1
 set "GAME=%~dp0OpenRC Simulator.exe"
 set "PROFILE=%~dp0pilot-profile"
-set "RUNTIME=D:\OpenRC\tools\vr\OpenXR-Simulator-v1.7.1-windows"
+set "RUNTIME=%~dp0OpenXR-Simulator-v1.7.1-windows"
+if /i "%~nx0"=="windows_demo.cmd" set "RUNTIME=D:\OpenRC\tools\vr\OpenXR-Simulator-v1.7.1-windows"
 if not exist "%GAME%" goto missing
 if not exist "%~dp0openrc_vr_exit.dll" goto missing
 if not "%~2"=="" goto usage
 if /i "%~1"=="check" goto check
+if /i not "%~nx0"=="windows_demo.cmd" if not "%~1"=="" goto usage
 if /i "%~1"=="desktop" goto prepare
 if /i "%~1"=="headset" goto standard
 if not "%~1"=="" goto usage
@@ -78,15 +81,16 @@ echo Press Enter to fly and Esc to pause.
 if errorlevel 1 goto failed
 exit /b 0
 :missing
-echo Missing OpenRC game, exit DLL or simulator files. Use the complete DEVIL build.
+echo Missing OpenRC game, exit DLL or simulator files. Keep the game and simulator together.
 if /i "%~1"=="check" exit /b 1
 goto failed
 :conflict
 echo Existing pilot-profile folder is not an OpenRC VR profile. No changes made.
 :failed
-echo Run windows_demo.cmd desktop for the ordinary menu.
+echo Use the desktop launcher to return to the ordinary menu.
 pause
 exit /b 1
 :usage
-echo Usage: windows_demo.cmd [desktop^|headset^|check]
+if /i "%~nx0"=="windows_demo.cmd" echo Usage: windows_demo.cmd [desktop^|headset^|check]
+if /i not "%~nx0"=="windows_demo.cmd" echo Usage: "%~nx0" [check]
 exit /b 2

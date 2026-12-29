@@ -141,17 +141,33 @@ def card(lines):
         ("Shutdown", shutdown),
     ]
     table = "\n".join(f"| {key} | {value} |" for key, value in rows)
-    return f"""# X-PERC-9.3 pilot card
+    return _render(f"""## One launch
 
-**Highly experimental. Headset behavior is unverified.** A log cannot establish physical use or pilot acceptance.
-
-## One launch
-
-Only VR_PILOT markers are counted. Missing markers leave events unconfirmed. Render targets do not establish what reached either eye.
+A log cannot establish physical use or pilot acceptance. Only VR_PILOT markers are counted. Missing markers leave events unconfirmed. Render targets do not establish what reached either eye.
 
 | Logged observation | Value |
 | --- | --- |
-{table}
+{table}""")
+
+
+def blank_card() -> str:
+    """Return a printable checklist for one launch without reading a log."""
+    return _render("""## Manual observations
+
+Use a fresh copy for each launch. Mark unavailable readings as unknown.
+
+- Active runtime and version, renderer, driver and flight backend ______
+- Actual per-eye render target (pixels) and reference space ______
+- Startup, focus, tracking, interruptions and recovery ______
+- Quit behavior and errors ______""")
+
+
+def _render(observations: str) -> str:
+    return f"""# X-PERC-9.3 pilot card
+
+**Highly experimental. Headset behavior is unverified.**
+
+{observations}
 
 ## Setup to record
 
