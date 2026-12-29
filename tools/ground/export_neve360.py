@@ -59,6 +59,8 @@ def binding(part):
 
 
 def material_key(part, group):
+    if "neve_finish" in part.active_material:
+        return part.active_material["neve_finish"]
     name = part.active_material.name
     if name == "Vermilion enamel" and group == "Body":
         return "Vermilion"
@@ -223,4 +225,5 @@ def main():
     print(manifest)
 
 
-main()
+if __name__ == "__main__":
+    main()

@@ -1,10 +1,13 @@
 """Synthetic Club draws and guarded receipts. No GPU required."""
 from copy import deepcopy
+from datetime import datetime, timedelta
 import hashlib
 import json
 from pathlib import Path
+import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 import club_compare as club
 import club_cost as cost
@@ -93,6 +96,42 @@ class SustainedCost(unittest.TestCase):
         self.assertEqual(result["full_minus_off_ms"]["p95"], 2)
         self.assertEqual(result["preset_decision"], "inconclusive")
 
+    def test_gpu_clock_context_preserves_ticks_and_uses_relative_time(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for arm, report, mhz in [("off", self.off, 900), ("full", self.full, 750)]:
+                report.update(start=3600, end=3660)
+                folder = root / arm
+                folder.mkdir()
+                rows = []
+                for i in range(-1, 242):
+                    t = datetime(1970, 1, 1, 2) + timedelta(seconds=i / 4)
+                    rows.append(f"{t:%Y/%m/%d %H:%M:%S.%f}, 621.40, {report['device']}, 0, 0, 40, {mhz}, 0\n")
+                (folder / "gpu.csv").write_text("".join(rows))
+            observed = sustained.clock_context(root, self.off, self.full, 60)
+            self.assertEqual(observed["sampled_ranges"]["off_higher"]["draws"], 3601)
+            self.assertEqual(observed["peak_neighborhood"][0]["tick"], 0)
+            with self.assertRaisesRegex(ValueError, "cover"):
+                sustained.clock_context(root, self.off, self.full, 0)
+            (folder / "gpu.csv").write_text("".join(rows[:5] + rows[7:]))
+            with self.assertRaisesRegex(ValueError, "gap"):
+                sustained.clock_context(root, self.off, self.full, 60)
+
+    def test_wait_control_requires_complete_drawn_intervals(self):
+        with patch.object(sys, "path", [str(Path(__file__).resolve().parents[4]), *sys.path]):
+            from tools.godtest.frame_phases import DURATIONS
+
+            metrics = {f"phase_{k}_usec": [1000] for k in DURATIONS}
+            metrics.update(phase_valid=[1], phase_drawn=[1], phase_ticks=[2],
+                           phase_tick_scripts_usec=[600], phase_tick_max_usec=[400])
+            report = dict(raw_metrics=metrics, frame_wall_usec=[8000],
+                          frame_diagnostics=dict(format="openrc-frame-phases v1", enabled=True,
+                                                 started=True, separate_render_thread=False))
+            self.assertEqual(sustained.phase_summary(report)["typical"]["phases_ms"]["render"], 1)
+            for key, value in (("phase_render_usec", 900), ("phase_valid", 0), ("phase_drawn", 0)):
+                with self.subTest(key=key), self.assertRaises(ValueError):
+                    sustained.phase_summary(dict(report, raw_metrics=dict(metrics, **{key: [value]})))
+
     def test_live_capture_belongs_to_checked_run(self):
         with tempfile.TemporaryDirectory() as tmp:
             check = Path(tmp) / "checked"
@@ -102,6 +141,61 @@ class SustainedCost(unittest.TestCase):
             for capture_id in ("off-run", ""):
                 with self.subTest(capture_id=capture_id), self.assertRaisesRegex(ValueError, "capture ID"):
                     sustained.checked_log(Path(tmp), 120, automatic=True, capture_id=capture_id)
+
+    def test_vsync_control_requires_a_distinct_invocation(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            check = Path(tmp) / "checked"
+            check.mkdir()
+            (check / "engine.log").write_bytes(b"test")
+            command = ["game", "--audio-driver", "Dummy", "--rendering-method", "forward_plus",
+                       "--rendering-driver", "vulkan", "--windowed", "--resolution", "1920x1080",
+                       "--single-window", "--max-fps", "120", "--", *sustained.ARGS[:-2],
+                       "--warmup=10", "--t=60", "--frametimes=frames.json"]
+            receipt = dict(command=command, capture_id="off", ok=True, complete=True, process_exit=0,
+                           log_sha256=hashlib.sha256(b"test").hexdigest())
+            (check / "report.json").write_text(json.dumps(receipt))
+            self.assertEqual(sustained.checked_log(Path(tmp), 120, automatic=True, capture_id="off", vsync=True),
+                             (["test"], "game"))
+            with self.assertRaises(ValueError):
+                sustained.checked_log(Path(tmp), 120, automatic=True, capture_id="off")
+            with self.assertRaises(ValueError):
+                sustained.checked_log(Path(tmp), 60, automatic=True, capture_id="off", vsync=True)
+            with self.assertRaises(ValueError):
+                sustained.checked_log(Path(tmp), 120, automatic=True, capture_id="off", vsync=True, phases=True)
+            command[-2] = "--t=10"
+            (check / "report.json").write_text(json.dumps(receipt))
+            self.assertEqual(sustained.checked_log(Path(tmp), 120, automatic=True, capture_id="off",
+                                                   vsync=True, phases=True), (["test"], "game"))
+            with self.assertRaises(ValueError):
+                sustained.checked_log(Path(tmp), 120, automatic=True, capture_id="off", vsync=True)
+
+    def test_live_controls_share_cap_display_and_executable(self):
+        runs = [dict(capture_id=arm, fps_cap=120, screen_index=0, display_hz=59.951, executable="game", controls={})
+                for arm in ("off", "full", "sync")]
+        sustained.check_live_group(*runs)
+        for key, value in (("capture_id", "off"), ("screen_index", 1), ("display_hz", 30),
+                           ("fps_cap", 60), ("executable", "other")):
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                sustained.check_live_group(*runs[:2], dict(runs[2], **{key: value}))
+        with self.assertRaises(ValueError):
+            sustained.check_live_group(*(dict(r, display_hz=-1) for r in runs))
+
+    def test_sync_control_rejects_changed_off_workload(self):
+        frames = dict(scene_at_report=dict(installed_scenery_quality="high", mesh_lod_threshold_px=1,
+                                           field_tree_detail_instances=127, runway_meadow={"present": True}),
+                      shadows=dict(effective={"native": True}),
+                      render_settings=dict(screen_space_aa=0, scaling_3d_mode=0, reconstruction={"effective": "native"},
+                                           lake_reflections={"mode": "probe"}))
+        off = dict(capture_id="off", fps_cap=120, screen_index=0, display_hz=60, executable="game",
+                   controls=sustained.render_controls(frames))
+        for group, key, value in (("scene_at_report", "installed_scenery_quality", "low"),
+                                  ("shadows", "effective", {"native": False}),
+                                  ("render_settings", "screen_space_aa", 1)):
+            other = deepcopy(frames)
+            other[group][key] = value
+            sync = dict(off, capture_id="sync", controls=sustained.render_controls(other))
+            with self.subTest(group=group), self.assertRaisesRegex(ValueError, "rendering settings"):
+                sustained.check_live_group(off, dict(off, capture_id="full"), sync)
 
     def test_incomplete_or_mismatched_circuit(self):
         for key in sustained.DIGESTS:

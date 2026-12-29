@@ -1,5 +1,8 @@
 """Compare one native Club circuit pair. Does not grade presentation or qualify a preset."""
 import argparse
+from bisect import bisect_left, bisect_right
+import csv
+from datetime import datetime, timedelta, timezone
 import hashlib
 import json
 from pathlib import Path
@@ -86,25 +89,118 @@ def compare(off, full, identity):
                 full_minus_off_ms=stats([b - a for a, b in zip(control, trial, strict=True)]))
 
 
-def checked_log(folder, cap, *, automatic=False, capture_id=None):
+def clock_ranges(path, report, zone):
+    """Bracket draws with host samples. GPU timestamps need not share the host epoch."""
+    stamps = report["timing"]["intervals"]
+    start = report["start"]
+    elapsed = report["end"] - start
+    times = [start + (s["begin_ns"] - stamps[0]["begin_ns"]) / 1e9 for s in stamps]
+    # Allow up to three draws for endpoint skew. A larger discrepancy needs investigation.
+    margin = 0.05
+    if (abs(elapsed - report["timing"]["submission_span_us"] / 1e6) > margin
+            or abs(times[-1] - report["end"]) > margin):
+        raise ValueError(f"{path}: inconsistent host, submission or GPU spans")
+    polls, clocks = [], []
+    driver = None
+    with path.open(encoding="utf-8", newline="") as stream:
+        for stamp, version, device, _, _, _, speed, _ in csv.reader(stream, skipinitialspace=True):
+            instant = datetime.strptime(stamp, "%Y/%m/%d %H:%M:%S.%f").replace(tzinfo=zone).timestamp()
+            if (device != report["device"] or not version or driver not in (None, version)
+                    or int(speed) <= 0 or (polls and instant <= polls[-1])):
+                raise ValueError(f"{path}: inconsistent NVIDIA clock log")
+            driver = version
+            polls.append(instant)
+            clocks.append(int(speed))
+    if not polls or polls[0] > times[0] - margin or polls[-1] < times[-1] + margin:
+        raise ValueError(f"{path}: clock log does not cover the flight")
+    first = bisect_right(polls, times[0] - margin) - 1
+    last = bisect_left(polls, times[-1] + margin)
+    if any(polls[i + 1] - polls[i] > 0.5 for i in range(first, last)):
+        raise ValueError(f"{path}: gap in clock samples during flight")
+    ranges = []
+    for t in times:
+        left = bisect_right(polls, t - margin) - 1
+        right = bisect_left(polls, t + margin)
+        nearby = clocks[left:right + 1]
+        ranges.append((min(nearby), max(nearby)))
+    return driver, ranges
+
+
+def clock_context(root, off, full, offset_minutes):
+    """Describe clock bias around a checked pair without dropping or rescaling any GPU times."""
+    zone = timezone(timedelta(minutes=offset_minutes))
+    driver, a = clock_ranges(root / "off/gpu.csv", off, zone)
+    version, b = clock_ranges(root / "full/gpu.csv", full, zone)
+    if version != driver:
+        raise ValueError("Different NVIDIA drivers across arms")
+    control, trial = (tagged_intervals(r["timing"]["intervals"], DRAWS) for r in (off, full))
+    delta = [y - x for x, y in zip(control, trial, strict=True)]
+    peak = delta.index(max(delta))
+    groups = {key: dict(draws=0, over_2_5_ms=0) for key in ("off_higher", "full_higher", "overlap")}
+    for (lo, hi), (low, high), cost in zip(a, b, delta, strict=True):
+        group = groups["off_higher" if lo > high else "full_higher" if low > hi else "overlap"]
+        group["draws"] += 1
+        group["over_2_5_ms"] += int(cost > 2_500_000)
+    window = [dict(tick=DRAWS[i], off_ms=control[i] / 1e6, full_ms=trial[i] / 1e6,
+                   off_mhz=a[i], full_mhz=b[i])
+              for i in range(max(0, peak - 2), min(len(delta), peak + 3))]
+    return dict(driver=driver, utc_offset_minutes=offset_minutes, sampled_ranges=groups,
+                peak_neighborhood=window, scope="Nearby NVIDIA polls only. No per-draw clock or adjusted cost.")
+
+
+def checked_log(folder, cap, *, automatic=False, capture_id=None, vsync=False, phases=False):
     log, = folder.glob("*/engine.log")
     receipt = json.loads(log.with_name("report.json").read_bytes())
     if automatic and (not capture_id or receipt["capture_id"] != capture_id):
         raise ValueError(f"{folder}: live frame capture ID does not match the checked run")
     content = log.read_bytes()
     args = ["--audio-driver", "Dummy", "--rendering-method", "forward_plus", "--rendering-driver", "vulkan",
-            "--windowed", "--resolution", "1920x1080", "--single-window", "--disable-vsync", "--max-fps", str(cap), "--"]
-    tail = ["--warmup=10", "--t=60"] if automatic else ["--capture", "--t=0"]
+            "--windowed", "--resolution", "1920x1080", "--single-window"]
+    if not vsync:
+        args.append("--disable-vsync")
+    args.extend(["--max-fps", str(cap), "--"])
+    tail = ["--warmup=10", "--t=10" if phases else "--t=60"] if automatic else ["--capture", "--t=0"]
     command = receipt["command"]
     prefix = "--frametimes=" if automatic else "--out="
     if (not receipt["ok"] or not receipt["complete"] or receipt["process_exit"] != 0
             or hashlib.sha256(content).hexdigest() != receipt["log_sha256"]
             or command[1:-1] != args + ARGS[:-2] + tail or not command[-1].startswith(prefix)):
         raise ValueError(f"{folder}: failed check, unexpected arguments or modified engine log")
-    return content.decode("utf-8", errors="replace").splitlines()
+    return content.decode("utf-8", errors="replace").splitlines(), command[0]
 
 
-def live(folder, circuit):
+def render_controls(frames):
+    """Compare the workload settings without matching the aircraft's final position or transient counters."""
+    scene = frames["scene_at_report"]
+    settings = frames["render_settings"]
+    return dict(scenery=scene["installed_scenery_quality"], lod=scene["mesh_lod_threshold_px"],
+                trees=scene["field_tree_detail_instances"], meadow=scene["runway_meadow"],
+                shadows=frames["shadows"]["effective"], aa=settings["screen_space_aa"],
+                scaling=settings["scaling_3d_mode"], reconstruction=settings["reconstruction"]["effective"],
+                reflections=settings["lake_reflections"]["mode"])
+
+
+def phase_summary(frames):
+    from tools.godtest.frame_phases import DURATIONS, summarize
+
+    meta = frames["frame_diagnostics"]
+    if (meta.get("format") != "openrc-frame-phases v1" or meta.get("enabled") is not True
+            or meta.get("started") is not True or meta.get("separate_render_thread") is not False):
+        raise ValueError("Missing main-thread phase probe")
+    metrics = frames["raw_metrics"]
+    keys = ["phase_valid", "phase_drawn", "phase_ticks", "phase_tick_scripts_usec", "phase_tick_max_usec",
+            *(f"phase_{k}_usec" for k in DURATIONS)]
+    rows = []
+    for values in zip(frames["frame_wall_usec"], *(metrics[k] for k in keys), strict=True):
+        row = dict(zip(["wall_usec", *keys], values, strict=True))
+        if (row["phase_valid"] != 1 or row["phase_drawn"] != 1
+                or any(v < 0 or int(v) != v for v in values)):
+            raise ValueError("Incomplete or invalid main-loop phase split")
+        rows.append(row)
+    return summarize(rows, (25.0,))
+
+
+def live(folder, circuit, *, vsync=False, phases=False):
     """Check ordinary process timing independently of the manually stepped GPU frames."""
     from native_summary import rendering_gate, validate_native_report
 
@@ -112,7 +208,8 @@ def live(folder, circuit):
     errors, result = validate_native_report(frames)
     if errors or result is None or not rendering_gate(frames)["eligible"]:
         raise ValueError(f"{folder}: invalid live frame report or render progress {errors[:2]}")
-    lines = checked_log(folder, frames["max_fps"], automatic=True, capture_id=frames["capture_id"])
+    lines, executable = checked_log(folder, frames["max_fps"], automatic=True, capture_id=frames["capture_id"],
+                                    vsync=vsync, phases=phases)
     status, = (json.loads(line.removeprefix("Club live ")) for line in lines if line.startswith("Club live "))
     flight = status["rt"]
     mode, seam, _ = ARMS[circuit["arm"]]
@@ -127,14 +224,14 @@ def live(folder, circuit):
     settings = frames["render_settings"]
     if (frames["adapter"] != circuit["device"] or frames["backend"] != circuit["renderer"]
             or frames["rendering_driver"] != circuit["driver"] or frames["window_size_at_report"] != circuit["viewport"]
-            or settings["msaa_3d"] != 2 or settings["scaling_3d_scale"] != 1 or frames["vsync_mode"] != 0
+            or settings["msaa_3d"] != 2 or settings["scaling_3d_scale"] != 1 or frames["vsync_mode"] != int(vsync)
             or frames["graphics_profile"]["active"] != "high" or frames["camera"]["mode"] != "chase"
             or frames["scene_at_report"]["landscape_id"] != circuit["field"]
-            or frames["aircraft_id"] != "jensen-das-ugly-stik-60" or frames["frame_diagnostics"]["enabled"]
-            or frames["actual_warmup_s"] < 10 or frames["actual_sample_s"] < 60
+            or frames["aircraft_id"] != "jensen-das-ugly-stik-60" or frames["frame_diagnostics"]["enabled"] != phases
+            or frames["actual_warmup_s"] < 10 or frames["actual_sample_s"] < (10 if phases else 60)
             or not session["window_focused"] or session["crashed"] or session["holds"]
             or sim["fault"] or sim["paused"] or sim["physics_ticks_per_second"] != 240
-            or status["backend"]["identity"] != circuit["backend"]["identity"]
+            or (not phases and status["backend"]["identity"] != circuit["backend"]["identity"])
             or status["arm"] != circuit["arm"] or status["pilot_error"] or status["inputs"] != sim["end_tick"]
             or not status["clearance_m"] > 0 or not status["cache_deferred"]
             or flight["admission"]["route"] != "settings" or flight["admission"]["requested"]["ray_tracing"] != mode
@@ -143,31 +240,89 @@ def live(folder, circuit):
             or (seam and (not flight["engine_owns_casters"] or not flight["scene_live"]
                           or flight["admission"]["effective_quality"] != "high"))):
         raise ValueError(f"{folder}: unexpected live flight, endpoint or renderer")
-    return dict(process_ms=result["frame_ms"], sim_wall=result["tick_wall_ratio"],
+    stats = result["frame_ms"]
+    ratio = result["tick_wall_ratio"]
+    summary = dict(process_ms=stats, sim_wall=ratio, vsync=vsync, capture_id=frames["capture_id"],
+                executable=executable, screen_index=frames["screen_index"], controls=render_controls(frames),
                 over_25_ms=sum(t > 25000 for t in frames["frame_wall_usec"]),
                 display_hz=frames["screen_refresh_hz"], fps_cap=frames["max_fps"], frames=frames["frames"])
+    if phases:
+        if frames["requested_seconds"] != 10 or frames["warmup_s"] != 10:
+            raise ValueError("Expected a ten-second phase sample after ten seconds of warm-up")
+        summary.update(phases=phase_summary(frames), backend=status["backend"]["identity"],
+                       engine_sha256=frames["frame_diagnostics"]["engine_sha256"])
+    else:
+        summary["process_in_limits"] = stats["p95"] <= 18 and stats["p99"] <= 25 and 0.99 <= ratio <= 1.01
+    return summary
+
+
+def check_live_group(off, full, sync=None):
+    runs = [r for r in (off, full, sync) if r is not None]
+    if len({r["capture_id"] for r in runs}) != len(runs):
+        raise ValueError("Repeated live capture ID")
+    if len({(r["fps_cap"], r["screen_index"], r["display_hz"]) for r in runs}) != 1:
+        raise ValueError("Different live cap or display")
+    if sync is None:
+        return
+    if len({r["executable"] for r in runs}) != 1 or off["display_hz"] <= 0 or off["fps_cap"] <= 0:
+        raise ValueError("VSync control requires the same executable path, a known refresh rate and a fixed cap")
+    if off["controls"] != sync["controls"]:
+        raise ValueError("VSync control changed the Off rendering settings")
+
+
+def wait_control(root):
+    identity = json.loads((root / "identity.json").read_bytes())
+    device = json.loads((root / "liveoff/frames.json").read_bytes())["adapter"]
+    setup = dict(arm="patched_off", device=device, renderer="forward_plus", driver="vulkan",
+                 viewport=[1920, 1080], field="club_field")
+    off = live(root / "liveoff", setup, phases=True)
+    sync = live(root / "sync_off", setup, vsync=True, phases=True)
+    check_live_group(off, None, sync)
+    if (not device or not re.fullmatch("[0-9a-f]{64}", off["engine_sha256"])
+            or not re.fullmatch("[0-9a-f]{64}", off["backend"]["binary_sha256"])
+            or not off["engine_sha256"] == sync["engine_sha256"] == identity["exe"]["sha256"]
+            or off["backend"] != sync["backend"] or off["backend"]["backend"] != "native"
+            or off["backend"]["binary_sha256"] != identity["dll"]["sha256"] or off["fps_cap"] != 120):
+        raise ValueError("Expected the same native kernel and 120 FPS limit for both Off flights")
+    return dict(device=device, vsync_off=off, vsync_on=sync, scope="Diagnostic only. No displayed-frame or GPU timing.")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path)
     parser.add_argument("--live", type=Path, metavar="ROOT", help="Also check the two live flights under ROOT")
+    parser.add_argument("--sync-control", action="store_true", help="Also check live Off with VSync enabled under ROOT/sync_off")
+    parser.add_argument("--clock-offset-minutes", type=int, help="Read both GPU arms' gpu.csv using local time minus UTC in minutes")
+    parser.add_argument("--wait-control", action="store_true", help="Read only the two instrumented ten-second Off flights")
     args = parser.parse_args()
+    if args.sync_control and not args.live:
+        parser.error("--sync-control requires --live")
+    if args.wait_control and (args.live or args.clock_offset_minutes is not None):
+        parser.error("--wait-control is separate from GPU and uninstrumented live timing")
     try:
+        if args.wait_control:
+            sys.path[:0] = [str(Path(__file__).resolve().parents[i]) for i in (4, 2)]
+            print(json.dumps(wait_control(args.directory), indent=2, allow_nan=False))
+            return
         reports = [json.loads((args.directory / f).read_text(encoding="utf-8"))
                    for f in ("off/result.json", "full/result.json", "identity.json")]
         for folder in ("off", "full"):
-            if "Club circuit 14400 ticks, 3601 draws" not in checked_log(args.directory / folder, 60):
+            lines, _ = checked_log(args.directory / folder, 60)
+            if "Club circuit 14400 ticks, 3601 draws" not in lines:
                 raise ValueError(f"{folder}: missing completed circuit")
         result = compare(*reports)
+        if args.clock_offset_minutes is not None:
+            result["clock_context"] = clock_context(args.directory, reports[0], reports[1], args.clock_offset_minutes)
         if args.live:
             sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
             if json.loads((args.live / "identity.json").read_bytes()) != reports[2]:
                 raise ValueError("Different benchmark build for the live runs")
-            result["live_off"] = live(args.live / "liveoff", reports[0])
-            result["live_full"] = live(args.live / "livefull", reports[1])
-            if any(result["live_off"][k] != result["live_full"][k] for k in ("display_hz", "fps_cap")):
-                raise ValueError("Different live cap or display")
+            runs = {"live_off": live(args.live / "liveoff", reports[0]),
+                    "live_full": live(args.live / "livefull", reports[1])}
+            if args.sync_control:
+                runs["sync_off"] = live(args.live / "sync_off", reports[0], vsync=True)
+            check_live_group(runs["live_off"], runs["live_full"], runs.get("sync_off"))
+            result.update(runs)
         print(json.dumps(result, indent=2, allow_nan=False))
     except (OSError, ValueError, KeyError, TypeError) as error:
         parser.error(str(error))

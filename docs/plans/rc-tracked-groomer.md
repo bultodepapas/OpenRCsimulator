@@ -4,7 +4,19 @@
 
 ## RCV-53b in OpenRC
 
-Choose **Névé 360 Trail** in Home, select Vermilion or Glacier and open the garage. Release the driving controls and press Enter. W and S request forward and reverse. A and D turn, including a pivot with the throttle released. Space brakes, C cycles cameras, R requests recovery and Escape opens the garage. The regular ground controller bindings also work. The model shares the airfield, garage, body switch, light controls, damage, recovery, checkpoint and replay paths with the trucks.
+Choose **Névé 360 Trail** in Home, select a finish or body and open the garage. Release the driving controls and press Enter. W and S request forward and reverse. A and D turn, including a pivot with the throttle released. Space brakes, C cycles cameras, R requests recovery and Escape opens the garage. The regular ground controller bindings also work. The model shares the airfield, garage, body switch, light controls, damage, recovery, checkpoint and replay paths with the trucks.
+
+### Interchangeable bodies
+
+Vermilion and Glacier share the utility cab and load deck. The same selector offers three [Blender bodies](../../tools/ground/README.md#rcv-53-interchangeable-bodies).
+
+| Body | Design | Equipment |
+| --- | --- | --- |
+| Apex 86 | Low competition wedge with a wraparound canopy | Twin light blades, rear extractors and a raised wing |
+| Páramo | Two-tone expedition van with a split windscreen | Round lamps, ladder, roof basket, trunks and bedrolls |
+| Selene | Lunar survey concept with a gold visor | Separate instrument pod, radiator panels, scanner and dish |
+
+Each selection replaces the cab and deck together. Removing the body takes the front lights with it and exposes the original drivetrain. The rear lamps stay on the bumper. The three designs share the same mass, collision envelope and driving model. The roof equipment is decorative. A physical build would need fresh measurements of mass distribution, rollover stability and mount loads.
 
 ### Two driven belts and four contact patches
 
@@ -12,9 +24,9 @@ The [vehicle data](../../app/data/vehicles/ground/neve_360.json) use a 3.2 kg es
 
 The filtered steering state commands a speed difference with fixed axle directions. The mixer divides both signed commands by `max(1, abs(drive) + abs(turn))`. Each motor has a bounded speed controller. Full steering at rest requests 26% of nominal free speed in opposite directions. At 7.4 V, 3000 rpm/V and 20.25:1, the nominal no-load limit is 1,096 sprocket rpm or 3.07 m/s at the belt. Surface grip, load, slip and rolling loss determine simulated travel. Neither that limit nor an in-game speed is a measured vehicle speed.
 
-The [visual adapter](../../app/vehicles/ground/neve_360_model.gd) draws the accepted motion. Each beam stays level at its sampled height, with a swinging arm, two spinning rollers and a sliding rear tensioner. The renderer closes each 728 mm loop around the lower support envelope and places 52 shoes at 14 mm intervals. The [audio adapter](../../app/vehicles/ground/neve_360_voice.gd) drives two synthetic motor voices from the separate shaft rates. It uses the fast-stage pinion order and the full reduction. No per-link collision, track shedding, snow compaction, motor temperature, battery sag or gear tooth stress is simulated.
+The [visual adapter](../../app/vehicles/ground/neve_360_model.gd) draws the accepted motion. Each beam stays level at its sampled height, with a swinging arm, two spinning rollers and a sliding rear tensioner. The visual arms can follow 1 mm of elastic stop deflection beyond the nominal 4 mm droop and 9 mm bump limits. The renderer closes each 728 mm loop around the lower support envelope and places 52 shoes at 14 mm intervals. The [audio adapter](../../app/vehicles/ground/neve_360_voice.gd) drives two synthetic motor voices from the separate shaft rates. It uses the fast-stage pinion order and the full reduction. No per-link collision, track shedding, snow compaction, motor temperature, battery sag or gear tooth stress is simulated.
 
-See the [export and verification steps](../../tools/ground/README.md#rcv-53b-game-export) and the [native capability decision](../decisions/native-execution.md#track-drives-require-an-explicit-native-capability).
+See the [export and verification steps](../../tools/ground/README.md#rcv-53d-game-export) and the [native capability decision](../decisions/native-execution.md#track-drives-require-an-explicit-native-capability).
 
 ## Mechanical audit
 
@@ -134,12 +146,12 @@ The [Kyosho Blizzard 2.0](https://rc.kyosho.com/en/34902d.html) is the styling a
 | [Morooka crawler carriers](https://www.morooka.com/wpe/wp-content/uploads/2016/09/General_catalogue.pdf#page=3) and [Soucy tandem bogies](https://www.soucy-track.com/en/track-systems/s-tech-9110) | Compare a civilian short tub and load-sharing wheel pairs. |
 | [KHK technical data, gear dimensions](https://d2t1xqejof9utc.cloudfront.net/files/227482/gear_guide1.pdf?1634738312=#page=14) and [J. Y. Wong, Theory of Ground Vehicles, 5th edition](https://doi.org/10.1002/9781119719984) | Use the standard spur reference geometry. Consult the book's off-road vehicle chapters for the future traction study. No dimensions or measured tyre laws were taken from the book. |
 
-## Remaining programme
+## Implementation and remaining trials
 
-| Step | Next decision and acceptance evidence |
+| Step | Current scope and next check |
 | --- | --- |
 | RCV-53a | Complete physical clearance and service trials. Sweep individual bumps, diagonal extremes, droop and belt side offsets. Check adjuster reserve and hard stops. Inspect a 30 mm step under load. |
-| RCV-53b | Add a tracked VehicleModel behind the [ground session](../../app/sim/ground_vehicle/session.gd) and [shared runtime](one-engine.md). Record reference and native C++ runs at 240 Hz in float64. Load individual belt spans and apply traction and lateral scrub without double-counting roller contact. Test crawl, reverse, pivot, split grip, slope and coast. |
+| RCV-53b | The [ground session](../../app/sim/ground_vehicle/session.gd) runs the two-belt model at 240 Hz in float64. The [driving tests](../../app/tests/test_rcv_neve_drive.gd) cover crawl, reverse, pivot, split grip, slope and coast. Compare patch loads with distributed belt pressures before adding more contact stations. |
 | RCV-53c | Calibrate bushing torque and damping, motor limits, steering effort, idler force and energy balance against measurements. Compare temperature, current, travel and track retention before tuning speed. |
-| RCV-53d | Prepare a separate real-time export following the [vehicle delivery contract](rc-monster-truck.md#13-letter-and-delivery-contract-for-the-blender-developer). Batch shoes, preserve pivots, bake detail, inspect the underside, Home and chase at 1920×1080. |
-| RCV-53e | Check checkpoint and rollback through a pivot, replay, vehicle changes, existing truck regressions and graphics-independent state. Measure cost on identified hardware. Keep deformable snow as a separate follow-up. |
+| RCV-53d | The [game export](../../tools/ground/README.md#rcv-53d-game-export) preserves the moving pivots and batches shoes. The [manifest](../../app/assets/vehicles/neve-360/source-manifest.json) counts 144,374 triangles with all links at full detail. This exceeds the provisional [LOD0 budget](rc-monster-truck.md#133-materials-geometry-and-performance). Review the underside and measure imported LOD switching and cost on target devices. |
+| RCV-53e | The [activity tests](../../app/tests/test_rcv_neve.gd) cover Home, garage controls, articulation, pivot, drive, brake and return to Home. The session test restores and replays mixed belt commands. Still check injected rollback failures, graphics-independent state across renderers and performance on target hardware. Keep deformable snow as a separate follow-up. |

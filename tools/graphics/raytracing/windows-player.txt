@@ -7,14 +7,20 @@ Keep your previous build available.
 
 On a new profile, a supported renderer requests Full at High quality.
 Open Settings > Graphics before your first flight. Choose High graphics,
-restart if prompted, and check Ray tracing (experimental). Select Full
-and Keep. The game checks your hardware when the flight starts. After
-flying, check Graphics again to see what ran and any fallback reason.
+restart if prompted, then open Details + and scroll to Ray tracing
+(experimental). If needed, select Full and Keep changes. The game checks your
+hardware when the flight starts. After flying, open Details + again
+and scroll down to see what ran and any fallback reason.
 
 For a first look, try the Ugly Stik at Club Field in daylight at 1920x1080.
 Watch the shadow move across the grass and meet the wheels as you land.
 
-If the image stutters, lower ray tracing quality or choose Off and Keep.
-After an interrupted start, reopen the game and Keep Off to recover.
+If the whole flight runs in slow motion, first try Settings > Graphics.
+Set Vertical synchronization to Off and Frame rate limit to 120 FPS.
+Choose Keep changes and try the same flight. This can help even with ray tracing
+off. If you see tearing or prefer your old settings, restore them.
+
+If only Full stutters, lower ray tracing quality or choose Off and Keep changes.
+After an interrupted start, reopen the game, select Off and Keep changes.
 Choose Standard graphics and restart if needed. If the build cannot open,
 return to your previous installation. Do not mix files from the two builds.

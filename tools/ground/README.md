@@ -326,7 +326,7 @@ The Outliner holds the pivots under `Neve_360`. Enable overlays to see the empty
 
 The generator checks closed edges, transforms, belt length and adjacent roller gaps. After reopening the file, the checker verifies mesh connectivity at rest, equipment dimensions, the shaft flat and pinion, bearing pivots, selected cable endpoints and cable crossings. It then samples geared rotation, support geometry, seam spacing, moving web locations and selected surface intersections at integer frames. Read the [audit and limits](../../docs/plans/rc-tracked-groomer.md#mechanical-audit) before using the study for other work.
 
-### RCV-53b game export
+### RCV-53d game export
 
 Run the [exporter](export_neve360.py) on the assembled R4 file. It bakes the neutral pose, preserves the running gear pivots and emits one shoe template. The runtime instantiates the links in two batches. Home freezes the same links into one mesh for worktop placement and shadows.
 
@@ -339,6 +339,22 @@ blender -b --factory-startup tmp/neve360-study/Neve360.blend --python-exit-code 
 Keep the GLB, its Godot import settings and [manifest](../../app/assets/vehicles/neve-360/source-manifest.json) together. Check the generator and GLB digests in [neve_360.json](../../app/data/vehicles/ground/neve_360.json) after an intended rebuild. The authoring files and reference photographs stay outside Git.
 
 Use the [checked runner](../../docs/tools/shared.md#one-godot-script) with `test_rcv_neve_drive.gd` for the contact and control laws and `test_rcv_neve.gd` for the Home, garage and belt poses. With a current [native build](../../research/rc-monster-truck/native/README.md), check `test_rcv_native_steps.gd` for `RCV_NEVE_NATIVE verdict=pass`. A legacy reference result verifies fallback only. The [God Test](../godtest/README.md) scenario is `neve-drive`.
+
+### RCV-53 interchangeable bodies
+
+Build each [body](../../docs/plans/rc-tracked-groomer.md#interchangeable-bodies) from a fresh copy of the assembled R4 scene. The [generator](neve360_bodies.py) uses the [game exporter](export_neve360.py) beside it. Keep the editable scenes, renders and fit reports outside Git. Only copy the three body meshes into the vehicle folder.
+
+```sh
+for body in apex_86 paramo selene; do
+  blender -b --factory-startup tmp/neve360-study/Neve360.blend --python-exit-code 1 -P tools/ground/neve360_bodies.py -- "$body" tmp/neve360-bodies render || exit 1
+  cp "tmp/neve360-bodies/$body/$body.glb" app/assets/vehicles/neve-360/
+done
+"$(app/get-godot.sh)" --headless --path app --audio-driver Dummy --import
+```
+
+Use `preview` for smaller views or omit `render` to skip stills. Move `Body_lift_off` in Blender to lift both collections 05 and 06. The source stays articulated. Each game GLB contains one `Body` mesh with the factory 62 mm datum. Keep `Neve_Coach` for the paint finish, `Neve_Light_Head` for the lamp circuit and `Glass` in glazing slot names for damage protection.
+
+`fit.json` records mesh intersections against fixed hardware at frame 1 and a conservative vertical gap between the body and track bounds at frames 1, 25, 49, 73 and 97. Surface checks can miss full containment. This sample does not establish manufacturing clearance or cover every suspension pose. After import, run `test_rcv_neve.gd`, `test_vehicle_paint.gd` and `test_rcv_sendero.gd` with the [checked runner](../../docs/tools/shared.md#one-godot-script).
 
 ### RCV-53 gearbox measurements
 

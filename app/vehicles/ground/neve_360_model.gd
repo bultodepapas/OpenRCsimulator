@@ -16,6 +16,10 @@ const DATUM := 0.062
 const DRIVE := Vector2(0.140, 0.052)
 const OFFSET := 0.051
 const DROP := 0.028
+# The spring stops start at -4 and +9 mm. The rig allows another millimetre
+# for elastic stop deflection, including droop when a belt unloads.
+const MIN_LIFT := -0.005
+const MAX_LIFT := 0.010
 
 
 static func build(skin := "") -> Dictionary:
@@ -40,11 +44,23 @@ static func build(skin := "") -> Dictionary:
 		if not nodes.has(binding):
 			root.free()
 			return {"ok": false, "error": "Missing Névé binding " + binding}
+	# All shells use the same datum. Keep the Body node for damage, grime and removal.
+	var shell_path := VehiclePaint.body_scene("neve-360", skin)
+	if not shell_path.is_empty():
+		var scene := load(shell_path) as PackedScene
+		var shell := scene.instantiate() if scene != null else null
+		var body := shell.get_node_or_null("Body") as MeshInstance3D if shell != null else null
+		if body == null or body.mesh == null or not body.transform.is_equal_approx(nodes.Body.transform):
+			if shell != null: shell.free()
+			root.free()
+			return {"ok": false, "error": "Missing or misaligned Névé Body in " + shell_path}
+		nodes.Body.mesh = body.mesh
+		shell.free()
 	var paint := VehiclePaint.apply(root, "neve-360", skin)
 	if not paint.ok:
 		root.free()
 		return {"ok": false, "error": paint.error}
-	var lamps := _lights(nodes)
+	var lamps := _lights(nodes, not shell_path.is_empty())
 	if lamps.is_empty():
 		root.free()
 		return {"ok": false, "error": "Missing Névé lamp surfaces"}
@@ -104,15 +120,30 @@ static func park_tracks(visual: Dictionary) -> void:
 		visual.track_contacts[i] = contact
 
 
-static func _lights(nodes: Dictionary) -> Dictionary:
+static func _lights(nodes: Dictionary, replacement: bool) -> Dictionary:
 	var tints := {"head": Color(0.84, 0.95, 1.0), "tail": Lamps.STOP_RED, "backup": Color(0.91, 0.94, 1.0)}
-	var pods := {"front": Vector3(0, 0.151, -0.142), "rear": Vector3(0, 0.039, 0.163)}
+	# The roof bar leaves with the cab. The rear lenses stay on the bumper.
+	var pods := {"front_mount": nodes.Body, "front": Vector3(0, 0.213, -0.142), "rear": Vector3(0, 0.039, 0.163)}
 	for part: MeshInstance3D in [nodes.Body, nodes.Bumper_R]:
 		for i in part.mesh.get_surface_count():
 			var surface := part.mesh.surface_get_material(i)
 			var key := surface.resource_name.trim_prefix("Neve_Light_").to_lower()
 			if not tints.has(key):
 				continue
+			if replacement and key == "head":
+				# Use the forward lenses for the beam. The Páramo roof spots
+				# share the circuit but sit further back on the shell.
+				var points: PackedVector3Array = part.mesh.surface_get_arrays(i)[Mesh.ARRAY_VERTEX]
+				var front := points[0].z
+				for point in points:
+					front = minf(front, point.z)
+				var lower := INF
+				var upper := -INF
+				for point in points:
+					if point.z <= front + 0.003:
+						lower = minf(lower, point.y)
+						upper = maxf(upper, point.y)
+				pods.front = Vector3(0, (lower + upper) * 0.5, front - 0.001)
 			var lens := StandardMaterial3D.new()
 			lens.emission = tints[key]
 			lens.albedo_color = lens.emission.darkened(0.54)
@@ -152,7 +183,7 @@ static func _pose_side(visual: Dictionary, state: PackedFloat64Array, index: int
 	# arc, keeping its walking beam level at the one measured bogie height.
 	for corner: int in [index + 2, index]:
 		var station := side + ("_rear" if corner >= 2 else "_front")
-		var lift := clampf(state[13 + corner], -0.004, 0.009)
+		var lift := clampf(state[13 + corner], MIN_LIFT, MAX_LIFT)
 		if lift != state[13 + corner]:
 			visual.travel_outside_art = true
 		var drop := DROP - lift

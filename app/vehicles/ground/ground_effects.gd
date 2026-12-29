@@ -75,6 +75,9 @@ func _exit_tree() -> void:
 	if is_instance_valid(_lamp_mount):
 		_lamp_mount.queue_free()
 	if is_instance_valid(_body_mesh):
+		for beam in _headlight_lights:
+			if is_instance_valid(beam) and beam.get_parent() == _body_mesh:
+				beam.queue_free()
 		for surface: int in _authored_lenses:
 			var binding: Dictionary = _authored_lenses[surface]
 			if _body_mesh.get_surface_override_material(surface) == binding.copy:
@@ -518,8 +521,10 @@ func _build_vehicle_lights(visual: Dictionary) -> bool:
 		_tail_lens_colors.append(pods.tail.emission)
 		_reverse_materials.append(pods.backup)
 		_reverse_lens_colors.append(pods.backup.emission)
-		# At 72 mm separation a single cone covers both pods at trail distances.
-		_headlight_lights.append(Lamps.low_beam(_lamp_mount, "TrailBeam", pods.front, pods.head.emission, 5.0))
+		# A single cone covers both pods at trail distances. Its aperture is local
+		# to the removable body on the Névé and the chassis on the Sendero.
+		var front_mount: Node3D = pods.get("front_mount", _lamp_mount)
+		_headlight_lights.append(Lamps.low_beam(front_mount, "TrailBeam", pods.front, pods.head.emission, 5.0))
 		_brake_beams.append(_rear_spot("BrakeSpill", pods.rear, pods.tail.emission, 0.55))
 		_reverse_beams.append(_rear_spot("ReverseSpill", pods.rear, pods.backup.emission, 0.9))
 		_update_lights({}, _night_weight)

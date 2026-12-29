@@ -5,6 +5,39 @@ var flight: Node
 var _loading_active := false
 
 
+# Private Off diagnostics only. Use the recorder's exact endpoints so the eight
+# phase durations add up to each wall interval. No extra render-server polls.
+class WaitProbe extends RefCounted:
+	const Phases := preload("res://render/frame_phases.gd")
+	var flight: Node
+	var phases: RefCounted
+	var previous_usec: int
+	var info: Dictionary
+
+	func start(owner: Node) -> bool:
+		flight = owner
+		phases = Phases.acquire(owner.get_tree().root)
+		if phases == null:
+			return false
+		info = phases.metadata()
+		if info.separate_render_thread:
+			stop()
+			return false
+		info.enabled = true
+		return true
+
+	func sample() -> Dictionary:
+		return phases.split(previous_usec, flight._frametimes_last_usec)
+
+	func metadata() -> Dictionary:
+		info.engine_sha256 = FileAccess.get_sha256(OS.get_executable_path())
+		return info
+
+	func stop() -> void:
+		Phases.release(phases)
+		phases = null
+
+
 class Circuit extends "club_flight_probe.gd".Flight:
 	const TICKS := 60 * 240
 	const PILOT_SEED := 20261021
@@ -33,6 +66,8 @@ class Circuit extends "club_flight_probe.gd".Flight:
 		return raw
 
 	func _log_frame_time(delta: float) -> void:
+		if _frame_diagnostics is WaitProbe:
+			_frame_diagnostics.previous_usec = _frametimes_last_usec
 		super(delta)
 		if live_start == 0.0 and _frametime_samples._actual_sample_start_usec >= 0:
 			live_start = Time.get_unix_time_from_system()
@@ -160,3 +195,11 @@ func _ready() -> void:
 	add_child(scene)
 	if args.has("frametimes") and (not scene.startup_complete or not scene._install_pilot()):
 		scene._fail_probe("Invalid automatic circuit start")
+		return
+	if OS.get_environment("OPENRC_CLUB_PHASES") == "1":
+		var probe := WaitProbe.new()
+		if not args.has("frametimes") or scene.mode != "off" or scene._frame_diagnostics != null \
+				or not probe.start(scene):
+			scene._fail_probe("Phase timing requires a live Off flight without other diagnostics on the main render thread")
+			return
+		scene._frame_diagnostics = probe

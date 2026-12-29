@@ -496,6 +496,20 @@ In that copy alone, use a single Node named `AppRoot` with `res://rt_circuit/clu
 
 Keep each checked runner’s `engine.log` and `report.json` under its arm, for example `off/<check>/engine.log`. Run `python3 -B club_sustained_cost.py <gpu-root> --live <live-root>` here. Use the same root twice for one batch. A separate live pair may change the cap in both arms with an identical build receipt. Omit the live argument to inspect just the GPU pair. The [reader](club_sustained_cost.py) compares one pair of root viewport intervals by tick. The result cannot prove uninterrupted ownership, application-wide GPU time, main-thread cost, display cadence or peak memory. Use the [preset protocol](../../../../docs/plans/optional-ray-tracing.md#7-verification) for those decisions. Run `python3 -B -m unittest test_club_cost` for the timestamp and mismatch checks.
 
+**VSync control.** To isolate a slow clock, run both live arms at the same supported cap, such as 120 FPS. In a third fresh process repeat live Off with only `--disable-vsync` removed. Store the result under `sync_off/` and add `--sync-control` to the reader command. Keep the GPU comparison at its original 60 FPS cap. The reader verifies VSync enabled, matching cap and display, and matching scenery, shadows, antialiasing, reconstruction and reflection settings between the Off flights. All three samples must use the same executable, device and monitor. A driver override, dropped frame or presentation delay may still be invisible to the process loop. Inspect each `process_in_limits` flag separately. A valid report can describe a failed performance target.
+
+**Clock context for a GPU pair.** Start this poll before each launch and stop it after the circuit. Save the output as `gpu.csv` under that arm. Use one device and the same driver throughout.
+
+```sh
+nvidia-smi --query-gpu=timestamp,driver_version,name,memory.used,utilization.gpu,temperature.gpu,clocks.gr,power.draw --format=csv,noheader,nounits --loop-ms=250
+```
+
+Run `python3 -B club_sustained_cost.py <gpu-root> --clock-offset-minutes -300` for UTC−05:00. Substitute the local offset at capture. The reader aligns elapsed GPU time to the host start, checks both spans within 50 ms of the host duration and requires polls covering the run without gaps over 500 ms. It reports the range of polls inside and bracketing ±50 ms around each estimated draw start. These ranges cannot resolve the exact draw clock. Keep every draw and the original paired cost.
+
+**Locate a long wait with tracing Off.** In a new private export use the live arguments above with `OPENRC_RT_ARM=patched_off`, `OPENRC_CLUB_PHASES=1`, `--max-fps 120`, `--warmup=10` and `--t=10`. Keep other diagnostics off. Run `liveoff/` with `--disable-vsync`, then `sync_off/` without that flag. Retain the build receipt, frame reports and checked logs. Read these two flights alone with `python3 -B club_sustained_cost.py <root> --wait-control`. Unset `OPENRC_CLUB_PHASES` for normal measurements.
+
+Compare the [main-loop phases](../../../../tools/godtest/frame_phases.py) between runs. Each drawn interval must reconcile exactly to wall time on the main render thread. If all frames stall, compare phase medians across runs. The slow-frame excess is relative to the same run. A long `render` phase directs the next trace to rendering and presentation. A long `between` phase includes the limiter, events and sync. Neither isolates a specific wait or proves display cadence. Exclude these instrumented runs from the performance decision.
+
 ## Flight comparisons
 
 On the [realism editor](../../../../tools/graphics/raytracing/README.md#optional-realism-experiments) with both scene queries and the surface table available at startup, use `--rt=full --rt_quality=high --rt_realism=combined` after Godot's argument separator. Use the same command without `--rt_realism` for the existing Full control. Keep the same field, camera and light state.

@@ -1127,6 +1127,19 @@ func _check_clip_on_body(id: String, skin: String, builder: Script) -> void:
 	var damage := preload("res://vehicles/ground/ground_damage_view.gd").new()
 	check(skin + " dents the installed shell", damage.prepare(truck)
 		and damage.update({"body_front_damage": 0.65}) and body.mesh != fitted)
+	if id == "neve-360":
+		var pane := "Neve_Solar_Glass" if skin == "selene" else "Neve_Glass"
+		var rigid := false
+		var dented := false
+		for i in fitted.get_surface_count():
+			var slot: String = fitted.surface_get_material(i).resource_name
+			var before: PackedVector3Array = fitted.surface_get_arrays(i)[Mesh.ARRAY_VERTEX]
+			var after: PackedVector3Array = body.mesh.surface_get_arrays(i)[Mesh.ARRAY_VERTEX]
+			if slot == pane:
+				rigid = before == after
+			elif slot == "Neve_Coach":
+				dented = before != after
+		check(skin + " protects glazing while denting the coachwork", rigid and dented)
 	damage.reset()
 	check(skin + " repairs to the same mesh", body.mesh == fitted)
 	var effects := preload("res://vehicles/ground/ground_effects.gd").new()
@@ -1147,6 +1160,32 @@ func _check_clip_on_body(id: String, skin: String, builder: Script) -> void:
 		check("Cumbre follows the bumper circuit without lighting the other chassis", lenses.is_empty()
 			and pods.head.emission_energy_multiplier == 0.0 and pods.tail.emission_energy_multiplier > 0.0
 			and pods.backup.emission_energy_multiplier > 0.0 and stock.bumper_lamps.backup.emission_energy_multiplier == 0.0)
+	elif id == "neve-360":
+		var pods: Dictionary = truck.bumper_lamps
+		var beam: SpotLight3D = effects._headlight_lights[0]
+		check(skin + " replaces the cab and keeps the chassis and rear lights",
+			truck.root.get_node("Body") == body and truck.nodes.Frame.mesh == stock.nodes.Frame.mesh
+			and truck.nodes.Bumper_R.mesh == stock.nodes.Bumper_R.mesh
+			and _node_material(truck.root, "Body", "Neve_Coach") != null)
+		if skin == "paramo":
+			var roof_spots := false
+			for i in fitted.get_surface_count():
+				if body.get_active_material(i) == pods.head:
+					var points: PackedVector3Array = fitted.surface_get_arrays(i)[Mesh.ARRAY_VERTEX]
+					for point in points:
+						if point.y > 0.23:
+							roof_spots = true
+							break
+			check("Páramo roof spots share the front lamps without raising the beam",
+				roof_spots and absf(pods.front.y - 0.134) < 0.001)
+		body.hide()
+		effects.refresh_lights({"reverse": true, "brake": 1.0})
+		check(skin + " takes the beam with the cab and keeps the bumper lit", not beam.is_visible_in_tree()
+			and pods.tail.emission_energy_multiplier > 0.0 and pods.backup.emission_energy_multiplier > 0.0
+			and stock.bumper_lamps.backup.emission_energy_multiplier == 0.0)
+		body.show()
+		check(skin + " restores the fitted headlights", beam.is_visible_in_tree()
+			and pods.head.emission_energy_multiplier > 0.0)
 	elif id == "monster-car-2":
 		var strip := _node_material(truck.root, "Neon_Lateral", "MantaStrip")
 		var lacquer := _node_material(truck.root, "Carroceria_Casco", "MantaLacquer")
@@ -1195,6 +1234,8 @@ func _check_neve_paint() -> void:
 
 func _check_cars() -> void:
 	_check_neve_paint()
+	for skin: String in ["apex_86", "paramo", "selene"]:
+		_check_clip_on_body("neve-360", skin, NeveModel)
 	_check_clip_on_body("mt8-bisonte", "sierra_74", Mt8Model)
 	_check_clip_on_body("monster-car-2", "manta_09", MonsterCar2Model)
 	_check_clip_on_body("sendero-318", "cumbre_318", SenderoModel)

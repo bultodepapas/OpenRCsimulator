@@ -59,7 +59,8 @@ static func _draw(rt: Session) -> Dictionary:
 		engine = RenderingServer.call(&"openrc_rt_get_status")
 	result.engine = {}
 	for key: String in ["enabled", "active", "engine_scene", "engine_shadow_ownership", "tlas_instances",
-			"traced_instances", "samples", "ambient_samples", "specular_samples", "debug_flags", "engine_error"]:
+			"traced_instances", "samples", "ambient_samples", "specular_samples",
+			"light_count", "lights_matched", "light_samples", "debug_flags", "engine_error"]:
 		if engine.has(key):
 			result.engine[key] = engine[key]
 	return result

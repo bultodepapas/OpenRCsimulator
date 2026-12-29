@@ -332,6 +332,9 @@ static func select_ranked(candidates: Array, aircraft: Vector3, reference: Varia
 			"order": index, "base_id": candidate.get("base_id", 0),
 			"fixture_id": candidate.get("fixture_id", id), "binding_revision": candidate.get("binding_revision", 0),
 			"rank": score * (1.0 + HYSTERESIS if previous_ids.has(id) else 1.0)})
+	# Keep empty batches visible to the native planner and its audit.
+	if pool.is_empty() and audit == null:
+		return {"list": pool, "ids": [], "dropped": dropped, "reserved": 0}
 	var by_rank := func(a: Dictionary, b: Dictionary) -> bool:
 		if a.rank != b.rank:
 			return a.rank > b.rank
@@ -351,18 +354,22 @@ static func select_ranked(candidates: Array, aircraft: Vector3, reference: Varia
 			order = pool.duplicate()
 	pool.sort_custom(by_rank)
 	var list: Array[Dictionary] = []
-	var rest := _reserve(pool, list, func(kind: int) -> bool: return kind == Kind.LANDING, most)
-	var spill := func(kind: int) -> bool: return kind in [Kind.NAV, Kind.STRIP, Kind.WASH]
+	var rest := pool
 	var strobes := 0
-	if managed:
-		rest = _reserve(rest, list, spill, mini(MANAGED_SPILL_RESERVATION, most - list.size()))
-	else:
-		var field_floor := mini(mini(reserved_field(most), fields), most - list.size())
-		var before_strobes := list.size()
-		rest = _reserve(rest, list, func(kind: int) -> bool: return kind == Kind.STROBE,
-			mini(reserved_strobe(most), most - field_floor - list.size()))
-		strobes = list.size() - before_strobes
-		rest = _reserve(rest, list, spill, mini(reserved_carried(most), most - field_floor - list.size()))
+	var field_floor := 0 if managed else mini(reserved_field(most), fields)
+	# With the night kit dark, every eligible light belongs to the field.
+	if fields < pool.size():
+		rest = _reserve(pool, list, func(kind: int) -> bool: return kind == Kind.LANDING, most)
+		field_floor = mini(field_floor, most - list.size())
+		if not managed:
+			var before_strobes := list.size()
+			rest = _reserve(rest, list, func(kind: int) -> bool: return kind == Kind.STROBE,
+				mini(reserved_strobe(most), most - field_floor - list.size()))
+			strobes = list.size() - before_strobes
+		var spill := func(kind: int) -> bool: return kind in [Kind.NAV, Kind.STRIP, Kind.WASH]
+		var slots := MANAGED_SPILL_RESERVATION if managed else reserved_carried(most)
+		rest = _reserve(rest, list, spill, mini(slots, most - field_floor - list.size()))
+	if field_floor > 0:
 		rest = _reserve_field(rest, list, field_floor, previous_ids)
 	var reserved := list.size()
 	var ids: Array = []
@@ -389,19 +396,22 @@ static func select_ranked(candidates: Array, aircraft: Vector3, reference: Varia
 ## view therefore competes for the free slots and cannot take the aircraft's lamps out of the list.
 static func _reserve_field(pool: Array[Dictionary], list: Array[Dictionary], count: int, previous: Dictionary) -> Array[Dictionary]:
 	var near: Array[Dictionary] = []
+	var needs_sort := false
 	for entry in pool:
 		if int(entry.kind) == Kind.FIELD and float(entry.near_score) > 0.0:
 			near.append(entry)
-	var near_rank := func(entry: Dictionary) -> float:
-		return float(entry.near_score) * (1.0 + HYSTERESIS if previous.has(entry.id) else 1.0)
-	near.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		var rank_a: float = near_rank.call(a)
-		var rank_b: float = near_rank.call(b)
-		if rank_a != rank_b:
-			return rank_a > rank_b
-		if str(a.id) != str(b.id):
-			return str(a.id) < str(b.id)
-		return a.order < b.order)
+			# The pool is already ranked unless the view boosted a nearby lamp.
+			if entry.score > entry.near_score:
+				needs_sort = true
+	if needs_sort:
+		near.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+			var rank_a := float(a.near_score) * (1.0 + HYSTERESIS if previous.has(a.id) else 1.0)
+			var rank_b := float(b.near_score) * (1.0 + HYSTERESIS if previous.has(b.id) else 1.0)
+			if rank_a != rank_b:
+				return rank_a > rank_b
+			if str(a.id) != str(b.id):
+				return str(a.id) < str(b.id)
+			return a.order < b.order)
 	var taken := 0
 	for entry in near:
 		if taken >= count:
@@ -419,6 +429,8 @@ static func _reserve_field(pool: Array[Dictionary], list: Array[Dictionary], cou
 ## Moves up to `count` entries of `pool` (rank order) whose kind passes `wanted` into `list`, marked reserved; returns
 ## the others in their order.
 static func _reserve(pool: Array[Dictionary], list: Array[Dictionary], wanted: Callable, count: int) -> Array[Dictionary]:
+	if count <= 0:
+		return pool
 	var others: Array[Dictionary] = []
 	var taken := 0
 	for entry in pool:

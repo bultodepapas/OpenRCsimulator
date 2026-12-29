@@ -469,7 +469,6 @@ func _test_runtime_outcomes() -> void:
 	host.free()
 
 
-## A second start (a replaced vehicle visual) retires and frees the first controller.
 func _test_smoke() -> void:
 	check("ordinary builds cannot enable package logging", not Smoke.enabled())
 	var session := Session.new()
@@ -485,6 +484,10 @@ func _test_smoke() -> void:
 	check("the smoke receipt includes actual engine rays and aircraft ownership", full.route == "menu"
 		and full.controller and full.admission.effective_mode == "full" and full.owns_aircraft
 		and full.engine_owns_casters and full.scene_confirmed and full.engine == fake.observed.engine_status)
+	fake.observed.engine_status.merge({"light_count": 3, "lights_matched": 2, "light_samples": 4})
+	var lamps := Smoke._draw(session)
+	check("the smoke receipt distinguishes requested lights, matches and samples",
+		lamps.engine.light_count == 3 and lamps.engine.lights_matched == 2 and lamps.engine.light_samples == 4)
 	fake.free()
 	session.note_admission(preference, ["crash_latch_open"], false, 0)
 	var blocked := Smoke._draw(session)
@@ -501,6 +504,7 @@ func _test_smoke() -> void:
 		and not JSON.parse_string(lines[1]).controller)
 
 
+## A second start (a replaced vehicle visual) retires and frees the first controller.
 func _test_second_start() -> void:
 	var host := Node.new()
 	var session := Session.new()

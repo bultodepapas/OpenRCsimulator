@@ -150,6 +150,16 @@ func _floods(count: int, near: Vector3) -> Array:
 
 
 func _test_managed_reservations() -> void:
+	var field_only := _floods(5, Vector3.ZERO)
+	var automatic := Lights.select_ranked(field_only, Vector3.ZERO, null, [], TEST_CAPACITY)
+	var managed := Lights.select_ranked(field_only, Vector3.ZERO, null, [], TEST_CAPACITY, true)
+	check("field-only fixtures keep automatic reservations and managed rank order",
+		automatic.reserved == Lights.reserved_field(TEST_CAPACITY) and managed.reserved == 0
+		and managed.list.size() == 5 and automatic.ids == managed.ids)
+	var dark := Lights.select_ranked([_lamp("dark", Lights.Kind.FIELD, Vector3.UP, 0.0)],
+		Vector3.ZERO, null, automatic.ids, TEST_CAPACITY)
+	check("an unlit frame drops the zero-score lamp and clears previous slots",
+		dark.list.is_empty() and dark.ids.is_empty() and dark.dropped == 1 and dark.reserved == 0)
 	var lamps := _night_kit(Vector3.ZERO)
 	for index in 7:
 		lamps.append(_lamp("field%d" % index, Lights.Kind.FIELD, Vector3(2 + index, 0, 0), 4.0, 40.0))
