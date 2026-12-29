@@ -27,7 +27,7 @@ func _flat(_north: float, _east: float) -> Dictionary:
 
 func _initialize() -> void:
 	_surface_cases()
-	for id in ["mt8-bisonte", "monster-car-2", "sendero-318"]:
+	for id in ["mt8-bisonte", "monster-car-2", "sendero-318", "neve-360"]:
 		var loaded := Data.load_vehicle(id)
 		_check(loaded.ok, "load " + id)
 		if loaded.ok:

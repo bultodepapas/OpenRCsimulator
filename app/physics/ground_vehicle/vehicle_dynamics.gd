@@ -712,9 +712,19 @@ static func begin_tick(
 
 ## Sample the electronic speed controller once per tick. Its output is held for
 ## every integration stage on both backends. The driver's tape stays unchanged.
-## A single motor sees mean wheel speed. The existing brake constraints oppose
+## Single-motor cars use mean wheel speed. The brake constraints oppose
 ## each rotor, including at rest, subject to the available torque and grip.
 static func _esc_controls(state: PackedFloat64Array, model: Dictionary, controls: Dictionary) -> Dictionary:
+	if model.has("track_drag_brake_fraction"):
+		# Both sticks centred requests hill hold. Steering alone must still
+		# drive the two belts in opposite directions. Brake takes priority.
+		if controls.brake == 0.0 and (controls.throttle > 0.0 or controls.steering != 0.0):
+			return controls
+		var stopped := controls.duplicate()
+		stopped.steering = 0.0
+		stopped.throttle = 0.0
+		stopped.brake = lerpf(model.track_drag_brake_fraction, 1.0, controls.brake)
+		return stopped
 	if not model.has("esc_drag_brake_fraction"):
 		return controls
 	var duty: float = controls.throttle
@@ -797,8 +807,8 @@ static func _native_for_model(model: Dictionary) -> Object:
 	if _backend_override_for_tests == BACKEND_GDSCRIPT_REFERENCE:
 		return null
 	var native := _load_native_backend()
-	# Older extensions accept the dictionary but would simulate a steering axle.
-	if model.has("track_steer_fraction") and native != null and not native.has_method(&"evaluate_tracks"):
+	# Older builds either steer an axle or apply full reverse torque on overrun.
+	if model.has("track_steer_fraction") and native != null and not native.has_method(&"evaluate_tracks_v2"):
 		return null
 	return native
 
@@ -1905,12 +1915,25 @@ static func _evaluate(
 			var limit := clampf(speed, -1.0, 1.0)
 			var demand := clampf(model.track_speed_gain * (command - speed), -1.0 - minf(0.0, limit), 1.0 - maxf(0.0, limit))
 			torque = 0.0 if controls.brake > 0.0 else model.drive_torque_per_wheel_nm * demand * (model.reverse_torque_fraction if command < 0.0 else 1.0)
+			# Lift-off is limited to ESC drag. A deliberate reversal adds
+			# opposite torque continuously as the stick crosses neutral.
+			if torque * wheel_spin < 0.0:
+				var opposing := maxf(0.0, -signf(wheel_spin) * command)
+				var cap: float = model.track_drag_brake_fraction * model.brake_torque_per_wheel_nm \
+					+ model.drive_torque_per_wheel_nm * model.track_speed_gain * opposing
+				torque = clampf(torque, -cap, cap)
 		rhs[10 + corner] += torque
 		if normal_load > 0.0:
-			var rolling_torque := (
-				rolling_scale * float(sample["rolling"]) * normal_load * radius
-				* wheel_spin / sqrt(wheel_spin * wheel_spin + 1.0e-6)
-			)
+			# The short belt radius and high bending loss make the wheel
+			# epsilon stiff at 240 Hz. As with landing gear, widen the creep
+			# band on rough surfaces. Limit the free rotor decay rate from
+			# this term alone to 240/s even as the normal load changes.
+			var rolling_torque := rolling_scale * float(sample["rolling"]) * normal_load * radius
+			if model.has("track_steer_fraction"):
+				var creep := maxf(0.025, rolling_torque * radius / (240.0 * wheel_inertia))
+				rolling_torque *= clampf(wheel_spin * radius / creep, -1.0, 1.0)
+			else:
+				rolling_torque = rolling_torque * wheel_spin / sqrt(wheel_spin * wheel_spin + 1.0e-6)
 			rhs[10 + corner] -= rolling_torque
 		var rotor_rate := M.dot(body_rate, wheel_axis) + wheel_spin
 		if calculate_energy:
@@ -2689,12 +2712,13 @@ static func _valid_model(model: Dictionary) -> bool:
 		if model.esc_drag_brake_fraction > 1.0 or model.drive_torque_fade_rad_s <= 0.0:
 			return false
 	var tracked: bool = model.get("drive_configuration", "") == "electric_tracks"
-	for key in ["track_steer_fraction", "track_scrub_speed_m_per_s", "track_speed_gain"]:
+	for key in ["track_steer_fraction", "track_scrub_speed_m_per_s", "track_speed_gain", "track_drag_brake_fraction"]:
 		if tracked != model.has(key):
 			return false
 		if tracked and (typeof(model[key]) not in [TYPE_INT, TYPE_FLOAT] or not is_finite(model[key]) or model[key] <= 0.0):
 			return false
-	if tracked and (model.track_steer_fraction > 1.0 or model.drive_torque_fade_rad_s <= 0.0 or model.has("steering_split_at_lock_rad")):
+	if tracked and (model.track_steer_fraction > 1.0 or model.track_drag_brake_fraction > 1.0 \
+			or model.drive_torque_fade_rad_s <= 0.0 or model.has("steering_split_at_lock_rad")):
 		return false
 	var brake_split: Variant = model.get("brake_front_fraction", 0.5)
 	if typeof(brake_split) not in [TYPE_INT, TYPE_FLOAT] or not is_finite(float(brake_split)) \

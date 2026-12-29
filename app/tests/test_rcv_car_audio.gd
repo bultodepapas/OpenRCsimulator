@@ -48,6 +48,75 @@ func _motor(spin: float, duty: float, brake := 0.0, scale := 1.0) -> float:
 	return _rms(voice.render(2048))
 
 
+func _amplitude(block: PackedVector2Array, hz: float) -> float:
+	var real := 0.0
+	var imaginary := 0.0
+	for i in block.size():
+		var angle := TAU * hz * i / Electric.RATE
+		real += block[i].x * cos(angle)
+		imaginary += block[i].x * sin(angle)
+	return 2.0 * sqrt(real * real + imaginary * imaginary) / block.size()
+
+
+func _check_tracks(tracked: Dictionary) -> void:
+	# Eight sprocket turns per second, one side coasting in air. The window
+	# spans whole numbers of shoe, gear and brushless motor cycles.
+	var state := _state(0.0)
+	state[Body.WHEEL_SPIN] = -8.0 * TAU
+	state[Body.WHEEL_SPIN + 2] = -8.0 * TAU
+	var twin := Neve.new()
+	twin.set_wheels(state, tracked)
+	twin.observe({}, {}, false, true)
+	twin.render(4096)
+	var coast := twin.render(3675)
+	_check("12 shoes and 72 spur teeth per sprocket turn in reverse",
+		_amplitude(coast, 96.0) > 0.008 and _amplitude(coast, 576.0) > 0.004)
+	_check("fast pinion stays at 16 times the reduced motor rate", _amplitude(coast, 2592.0) > 0.003)
+	var road := {"surface_id": "asphalt", "wheel_in_contact": PackedByteArray([1, 1, 1, 1]),
+		"wheel_load_n": PackedFloat64Array([8, 8, 8, 8]),
+		"wheel_longitudinal_force_n": PackedFloat64Array([-5, 5, -5, 5]),
+		"wheel_slip_speed_m_per_s": PackedFloat64Array([0.25, 0, 0.25, 0])}
+	state[Body.WHEEL_SPIN + 1] = 8.0 * TAU
+	state[Body.WHEEL_SPIN + 3] = 8.0 * TAU
+	state[Body.STEER] = -tracked.max_steer_angle_rad
+	var original := var_to_bytes([road, state])
+	var pivot := Neve.new()
+	var replay := Neve.new()
+	var turn := {"steering": -1.0}
+	for voice in [pivot, replay]:
+		voice.set_wheels(state, tracked)
+		voice.observe(road, turn, false, true)
+	var block := pivot.render(4096)
+	var split := replay.render(753)
+	split.append_array(replay.render(3343))
+	_check("pivot mix is deterministic across generator refills and detached",
+		block == split and original == var_to_bytes([road, state]) and _rms(block) > 0.0)
+	_check("supported pivot scrub below car skid speed", pivot.last_skid_level > 0.0)
+	var light := Neve.new()
+	var unladen := road.duplicate(true)
+	unladen.wheel_longitudinal_force_n.fill(0.0)
+	light.set_wheels(state, tracked)
+	light.observe(unladen, turn, false, true)
+	_check("measured traction loads the motors at equal track speed", _rms(block) > 1.25 * _rms(light.render(4096)))
+	replay.observe(road, {"steering": 0.0}, false, true)
+	_check("released pivot winds down without commanded drive load",
+		replay.shafts[0]._load == 0.0 and replay.shafts[1]._load == 0.0 and _rms(replay.render(512)) > 0.0)
+	var soft := Neve.new()
+	road.surface_id = "mud"
+	soft.set_wheels(state, tracked)
+	soft.observe(road, turn, false, true)
+	_check("mud softens shoe strikes and scrub", _rms(soft.render(4096)) < _rms(block) and soft.last_skid_level < pivot.last_skid_level)
+	road.wheel_load_n.fill(0.0)
+	pivot.observe(road, {}, false, true)
+	pivot.render(512)
+	_check("unloaded tracks still turn without false ground scrub", _rms(pivot.render(512)) > 0.0 and pivot.last_skid_level == 0.0)
+	pivot.observe(road, {}, true, true)
+	_check("pause cuts both tracks and resonance", _rms(pivot.render(512)) == 0.0)
+	pivot.set_wheels(_state(0.0), tracked)
+	pivot.observe(road, {"throttle": 1.0}, false, true)
+	_check("no rotation after pause stays silent even with command", _rms(pivot.render(512)) == 0.0)
+
+
 func _initialize() -> void:
 	_check("reserve one slow driver burst", Player.EngineAudio.refill_target(4096, 4096.0 / 44100.0, 0.016, Electric.RATE) == 2176)
 	_check("normal driver and 60 Hz use short queue", Player.EngineAudio.refill_target(4096, 0.01, 0.016, Electric.RATE) == 772)
@@ -77,6 +146,7 @@ func _initialize() -> void:
 	_check("opposing wheel rotation still drives gears", _rms(pivot.render(1024)) > 0.0)
 	var twin := Neve.new()
 	var tracked: Dictionary = Data.load_vehicle("neve-360").model
+	_check_tracks(tracked)
 	spins[Body.WHEEL_SPIN] = -25.0
 	spins[Body.WHEEL_SPIN + 2] = -25.0
 	twin.set_wheels(spins, tracked)

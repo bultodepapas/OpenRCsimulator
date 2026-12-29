@@ -25,8 +25,8 @@ func _initialize() -> void:
 		return
 	var track_verdict := ""
 	for id in preload("res://vehicles/ground/vehicle_catalog.gd").IDS:
-		if id == "neve-360" and Vehicle.native_method(&"evaluate_tracks") == null:
-			# A legacy build may still integrate trucks. It must never steer the belts as wheels.
+		if id == "neve-360" and Vehicle.native_method(&"evaluate_tracks_v2") == null:
+			# A legacy build may still integrate trucks. It lacks the current track law.
 			var fallback := Session.new()
 			_check("legacy extension selects the tracked reference solver", fallback.prepare_default({}, id)
 				and fallback.checkpoint().solver_identity.backend_identity.backend == Vehicle.BACKEND_GDSCRIPT_REFERENCE)

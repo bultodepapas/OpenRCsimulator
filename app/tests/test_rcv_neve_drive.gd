@@ -27,6 +27,9 @@ func _initialize() -> void:
 		invalid = source.duplicate(true)
 		invalid.parameters[field].value = 0.0
 		_check(not Data.validate(invalid).ok, "reject zero " + field)
+	var excess := source.duplicate(true)
+	excess.parameters.track_drag_brake_fraction.value = 1.01
+	_check(not Data.validate(excess).ok, "reject drag above available brake torque")
 	source.drive_configuration = "electric_4wd"
 	_check(not Data.validate(source).ok, "reject differential commands on steering axles")
 	var loaded := Data.load_vehicle("neve-360")
@@ -38,6 +41,9 @@ func _initialize() -> void:
 		if rest.ok:
 			_oracles(rest.state)
 			_driving(rest.state)
+			_pace_and_brakes(rest.state)
+			_ride(rest.state)
+			_rough_slide(rest.state)
 			_pivot(rest.state)
 			_session()
 	print("RCV Névé drive: %d checks, %d failures" % [checks, failures])
@@ -121,9 +127,103 @@ func _driving(rest: PackedFloat64Array) -> void:
 	inclined[2] /= cos(grade)
 	inclined[Vehicle.ATT] = cos(grade / 2.0)
 	inclined[Vehicle.ATT + 2] = sin(grade / 2.0)
+	var held := _run(inclined, _command(), 120, hill)
+	_check(not held.is_empty() and absf(held[0]) < 0.005 and absf(held[3]) < 0.01,
+		"centred mixer holds an eight-degree grade within available grip")
 	var climbed := _run(inclined, _command(0.6), 60, hill)
 	_check(not climbed.is_empty() and climbed[0] > 0.025 and climbed[2] < inclined[2],
 		"positive climb on a uniform eight-degree grade")
+
+
+func _pace_and_brakes(rest: PackedFloat64Array) -> void:
+	# At full duty, motor power balances rolling work. An unloaded belt
+	# advances 168 mm per turn. The level road carries all 3.2 kg.
+	var radius := 0.168 / TAU
+	var rolling_force := 3.2 * 9.80665 * 0.085
+	var free_speed := 0.168 * (3000.0 * 7.4) / (60.0 * 20.25)
+	var expected := free_speed * (1.0 - rolling_force * radius / (2.0 * 0.36))
+	var cruise := _run(rest, _command(1.0), 720, _flat)
+	if cruise.is_empty(): return
+	_check(absf(cruise[3] - expected) < 0.01 and absf(cruise[21] * radius - cruise[3]) < 0.002,
+		"ground and belt speeds approach the loaded equilibrium below the gearing limit")
+
+	# Identical initial conditions, including attitude and wheel spin.
+	var previous := INF
+	for brake: float in [0.0, 0.01, 0.25, 0.5, 1.0]:
+		var input := _command(0.0, 0.0, brake)
+		var snapshot := input.duplicate()
+		var slowing := _run(cruise, input, 60, _flat)
+		if slowing.is_empty(): return
+		_check(slowing[3] > 0.0 and slowing[3] < previous and input == snapshot,
+			"increasing brake shortens runout without changing recorded input at " + str(brake))
+		previous = slowing[3]
+	var lifted := _run(cruise, _command(0.05), 60, _flat)
+	_check(not lifted.is_empty() and lifted[3] > 2.0 and lifted[3] < cruise[3],
+		"partial lift-off limits overrun torque without cutting propulsion on both belts")
+	var stopped := _run(cruise, _command(1.0, 1.0, 1.0), 240, _flat)
+	if stopped.is_empty(): return
+	# The sprung CG still rocks around the planted belts. Check drift at
+	# the contacts independently of the body's pitch velocity.
+	var planted := Vehicle.telemetry(stopped, model, _flat, _command(0.0, 0.0, 1.0))
+	_check(planted.ok and absf(stopped[Vehicle.STEER]) < 1.0e-8
+		and absf(stopped[21]) < 0.01 and absf(stopped[22]) < 0.01,
+		"braking releases the mixer and settles both sprockets")
+	for speed: float in planted.wheel_slip_speed_m_per_s:
+		_check(absf(speed) < 0.002, "braked contact stays planted during pitch recovery")
+	var settled := _run(stopped, _command(), 120, _flat)
+	_check(not settled.is_empty() and absf(settled[3]) < 0.002 and absf(settled[0] - stopped[0]) < 0.002,
+		"no launch or sustained creep on release of brake and steering")
+
+
+func _ride(rest: PackedFloat64Array) -> void:
+	# Force differences at equal displacement remove preload and spring load.
+	var pose := rest.duplicate()
+	pose[Vehicle.TRAVEL] = 0.003
+	var steady := Vehicle.telemetry(pose, model, _flat)
+	pose[Vehicle.TRAVEL_RATE] = 0.1
+	var bump := Vehicle.telemetry(pose, model, _flat)
+	pose[Vehicle.TRAVEL_RATE] = -0.1
+	var rebound := Vehicle.telemetry(pose, model, _flat)
+	var compression_force: float = bump.suspension_force_n[0] - steady.suspension_force_n[0]
+	var rebound_force: float = steady.suspension_force_n[0] - rebound.suspension_force_n[0]
+	_check(rebound_force > compression_force and compression_force > 0.0, "stronger damping on rebound")
+	var x := rest.duplicate()
+	x[2] -= 0.04 + 3.2 * 9.80665 / (4.0 * model.tire_stiffness_n_per_m)
+	var peak := 0.0
+	var late_error := 0.0
+	for tick in 108:
+		x = Vehicle.step(x, model, _command(), DT, _flat)
+		if x.is_empty():
+			_check(false, "accepted drop trajectory")
+			return
+		peak = maxf(peak, x[Vehicle.TRAVEL])
+		if tick >= 72:
+			late_error = maxf(late_error, absf(x[2] - rest[2]))
+	_check(peak > model.bumper_onset_m and peak < model.travel_bump_m and late_error < 0.0005,
+		"40 mm drop engages the elastomer, avoids the hard stop and settles within 0.5 mm")
+
+
+func _rough_slide(rest: PackedFloat64Array) -> void:
+	var grass := func(n: float, e: float) -> Dictionary:
+		var sample := _flat(n, e)
+		sample.mu = 0.595
+		sample.rolling = 7.5
+		return sample
+	# High rolling loss, a sliding chassis and initially stationary rotors.
+	var peaks: Array[float] = []
+	for subdivision: int in [1, 2, 4]:
+		var slide := rest.duplicate()
+		slide[3] = 1.5
+		var peak := 0.0
+		for tick in 24 * subdivision:
+			slide = Vehicle.step(slide, model, _command(), DT / subdivision, grass)
+			if slide.is_empty():
+				_check(false, "accepted high-loss slide")
+				return
+			peak = maxf(peak, slide[Vehicle.WHEEL_SPIN])
+		peaks.append(peak)
+	_check(peaks[2] > 0.0 and absf(peaks[0] - peaks[2]) < 0.1 and absf(peaks[1] - peaks[2]) < 0.1,
+		"peak sprocket speed on rough grass agrees at 240, 480 and 960 Hz")
 
 
 func _pivot(rest: PackedFloat64Array) -> void:

@@ -68,6 +68,7 @@ struct Model {
 	double track_steer_fraction = 0.0;
 	double track_scrub_speed_m_per_s = 0.0;
 	double track_speed_gain = 0.0;
+	double track_drag_brake_fraction = 0.0;
 	double rolling_resistance_coefficient = 0.0;
 	double tire_friction_scale = 0.0;
 	double max_steer_angle_rad = 0.0;
@@ -194,9 +195,10 @@ inline bool finite(const std::array<double, N> &a) {
 }
 
 inline bool valid_model(const Model &m, std::string &error) {
-	if (m.track_steer_fraction != 0.0 || m.track_scrub_speed_m_per_s != 0.0 || m.track_speed_gain != 0.0) {
+	if (m.track_steer_fraction != 0.0 || m.track_scrub_speed_m_per_s != 0.0 || m.track_speed_gain != 0.0 || m.track_drag_brake_fraction != 0.0) {
 		if (!(m.track_steer_fraction > 0.0 && m.track_steer_fraction <= 1.0 &&
 				std::isfinite(m.track_scrub_speed_m_per_s) && m.track_scrub_speed_m_per_s > 0.0 &&
+				m.track_drag_brake_fraction > 0.0 && m.track_drag_brake_fraction <= 1.0 &&
 				std::isfinite(m.track_speed_gain) && m.track_speed_gain > 0.0 && m.drive_torque_fade_rad_s > 0.0)) {
 			error = "Invalid differential track drive";
 			return false;
@@ -1032,11 +1034,27 @@ inline bool evaluate(const std::array<double, kStateSize> &state, const Model &m
 			const double limit = clampf(speed, -1.0, 1.0);
 			const double demand = clampf(m.track_speed_gain * (command - speed), -1.0 - minf(0.0, limit), 1.0 - maxf(0.0, limit));
 			torque = controls.brake > 0.0 ? 0.0 : m.drive_torque_per_wheel_nm * demand * (command < 0.0 ? m.reverse_torque_fraction : 1.0);
+			// Limit overrun separately on each belt. Crossing neutral into
+			// reverse adds commanded motor torque to the drag allowance.
+			if (torque * wheel_spin < 0.0) {
+				const double opposing = maxf(0.0, -signf(wheel_spin) * command);
+				const double cap = m.track_drag_brake_fraction * m.brake_torque_per_wheel_nm
+					+ m.drive_torque_per_wheel_nm * m.track_speed_gain * opposing;
+				torque = clampf(torque, -cap, cap);
+			}
 		}
 		rhs[10 + corner] += torque;
 		if (normal_load > 0.0) {
-			const double rolling_torque = m.rolling_resistance_coefficient * sample.rolling * normal_load * m.tire_radius_m
-				* wheel_spin / std::sqrt(wheel_spin * wheel_spin + 1.0e-6);
+			// Resolve the belt's high rolling loss near rest at the production tick.
+			const double capacity = m.rolling_resistance_coefficient * sample.rolling * normal_load * m.tire_radius_m;
+			double rolling_torque;
+			if (m.track_steer_fraction > 0.0) {
+				// Cap the rolling term's free rotor decay at 240/s under varying load.
+				const double creep = maxf(0.025, capacity * m.tire_radius_m / (240.0 * m.wheel_spin_inertia_kg_m2));
+				rolling_torque = capacity * clampf(wheel_spin * m.tire_radius_m / creep, -1.0, 1.0);
+			} else {
+				rolling_torque = capacity * wheel_spin / std::sqrt(wheel_spin * wheel_spin + 1.0e-6);
+			}
 			rhs[10 + corner] -= rolling_torque;
 		}
 		const double rotor_rate = dot(body_rate, wheel_axis) + wheel_spin;

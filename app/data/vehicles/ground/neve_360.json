@@ -148,10 +148,34 @@
       "source": "Estimated vertical rate of one bonded torsion bushing at the rocker centre."
     },
     "suspension_damping_n_s_per_m": {
-      "value": 23,
+      "value": 30,
       "unit": "N s/m",
       "kind": "estimated",
-      "source": "Equivalent vertical dissipation of one torsion bushing."
+      "source": "Nominal compression rate per rocker for scalar suspension tools."
+    },
+    "axle_damping_n_s_per_m": {
+      "value": [30, 43, 30, 43],
+      "unit": "N s/m",
+      "kind": "estimated",
+      "source": "Equivalent front and rear compression and rebound rates at the rocker. About 56% and 80% of critical for a 0.65 kg sprung share on a rigid support."
+    },
+    "bumper_onset_m": {
+      "value": 0.0055,
+      "unit": "m",
+      "kind": "estimated",
+      "source": "Progressive elastomer engagement over the final 3.5 mm before the R4 bump stop."
+    },
+    "bumper_linear_n_per_m": {
+      "value": 500,
+      "unit": "N/m",
+      "kind": "estimated",
+      "source": "Initial additional vertical stiffness at each rocker after bumper contact."
+    },
+    "bumper_cubic_n_per_m3": {
+      "value": 160000000,
+      "unit": "N/m^3",
+      "kind": "estimated",
+      "source": "Progressive contribution of 6.86 N plus 1.75 N linear force at 9 mm compression. Selected with the RCV-53 drop cases."
     },
     "tire_stiffness_n_per_m": {
       "value": 7000,
@@ -160,10 +184,10 @@
       "source": "Estimated contact stiffness of each loaded belt span, including tread compliance."
     },
     "tire_damping_n_s_per_m": {
-      "value": 19,
+      "value": 23,
       "unit": "N s/m",
       "kind": "estimated",
-      "source": "Névé R4 four-bogie simulation estimate pending instrumented tests."
+      "source": "Equivalent belt contact damping per loaded span, selected with the RCV-53 drop cases."
     },
     "tire_slip_relaxation_s": {
       "value": 0.025,
@@ -236,6 +260,12 @@
       "unit": "rad/s",
       "kind": "derived",
       "source": "R4 nominal no-load limit from 3000 rpm/V at 7.4 V with 20.25:1 reduction. See tools/ground/neve360_drive.py."
+    },
+    "track_drag_brake_fraction": {
+      "value": 0.25,
+      "unit": "1",
+      "kind": "estimated",
+      "source": "Neutral hold and overrun torque of 0.07 N m per belt, one quarter of service braking. Assumes a bidirectional ESC with drag braking."
     },
     "track_speed_gain": {
       "value": 6.0,

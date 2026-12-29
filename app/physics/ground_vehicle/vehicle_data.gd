@@ -37,7 +37,7 @@ const POWERTRAIN_PARAMETER_UNITS := {
 }
 const POWERTRAIN_ARRAY_SIZES := {"engine_curve_rpm": 11, "engine_curve_torque_nm": 11}
 const ESC_FIELDS := ["esc_drag_brake_fraction", "esc_overrun_band_rad_s", "esc_speed_gain"]
-const TRACK_FIELDS := ["track_steer_fraction", "track_scrub_speed_m_per_s", "track_speed_gain"]
+const TRACK_FIELDS := ["track_steer_fraction", "track_scrub_speed_m_per_s", "track_speed_gain", "track_drag_brake_fraction"]
 const OPTIONAL_CHASSIS := ESC_FIELDS + TRACK_FIELDS + [
 	"axle_damping_n_s_per_m",
 	"anti_roll_n_per_m",
@@ -50,6 +50,7 @@ const PARAMETER_UNITS := {
 	"track_steer_fraction": "1",
 	"track_scrub_speed_m_per_s": "m/s",
 	"track_speed_gain": "1",
+	"track_drag_brake_fraction": "1",
 	"esc_drag_brake_fraction": "1",
 	"esc_speed_gain": "1",
 	"esc_overrun_band_rad_s": "rad/s",
@@ -258,7 +259,7 @@ static func validate(data: Variant) -> Dictionary:
 		elif values.esc_drag_brake_fraction > 1.0:
 			errors.append("ESC brake fraction cannot exceed full brake")
 	if drive_configuration == "electric_tracks":
-		if not values.has_all(TRACK_FIELDS) or values.track_steer_fraction > 1.0 \
+		if not values.has_all(TRACK_FIELDS) or values.track_steer_fraction > 1.0 or values.track_drag_brake_fraction > 1.0 \
 				or values.drive_torque_fade_rad_s <= 0.0 or values.has("steering_split_at_lock_rad"):
 			errors.append("Differential tracks require two speed-controlled drives and fixed axles")
 	else:
