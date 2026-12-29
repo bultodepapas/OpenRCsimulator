@@ -14,6 +14,7 @@ const MultirotorData := preload("res://physics/multirotor_data.gd")
 const MultirotorVisual := preload("res://vehicles/multirotor/multirotor_visual.gd")
 const BOAT_CRADLE := "res://assets/vehicles/boat/cradle.glb"
 const BoatVisual := preload("res://vehicles/boat/visual.gd")
+const Heron := preload("res://aircraft/heron_110_model.gd")
 const AirshipVisual := preload("res://vehicles/airship/airship_visual.gd")
 const NeveModel := preload("res://vehicles/ground/neve_360_model.gd")
 const SenderoModel := preload("res://vehicles/ground/sendero_318_model.gd")
@@ -36,6 +37,8 @@ static func resource_path(id: String, skin := "") -> String:
 				"neve-360": return NeveModel.SCENE
 		Roster.BOAT:
 			return BoatVisual.MANTA_PATH if Roster.Manta.is_manta(id) else BoatVisual.MODEL_PATH
+		Roster.FLOATPLANE:
+			return Heron.ASSET
 		Roster.GLIDER:
 			return Roster.Glider.MODEL_PATH
 		Roster.MULTIROTOR:
@@ -98,6 +101,8 @@ static func build(id: String, skin := "") -> Dictionary:
 			root = boat
 		Roster.GLIDER:
 			root = Roster.Glider.build(skin).get("root")
+		Roster.FLOATPLANE:
+			root = Heron.build().get("root")
 		Roster.MULTIROTOR:
 			var loaded: Dictionary = MultirotorData.load_file(MultirotorCatalog.DATA_PATH)
 			var prepared: Dictionary = MultirotorData.prepare(loaded.data, str(loaded.sha256)) if loaded.get("ok", false) else {}

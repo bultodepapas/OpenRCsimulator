@@ -49,6 +49,7 @@ Airframe owners maintain their source pipeline, geometry, declared bindings and 
 | DR | [Multirotor flight and racing](plans/drone-racing.md), `app/physics/multirotor/`, `app/sim/multirotor/`, `app/sim/race/`, `app/vehicles/multirotor/` | SF sampled-event protocol, EL/BAT, controller, camera and UI. |
 | RCV | [RC trucks and courses](plans/rc-monster-truck.md), [Névé 360 Trail](plans/rc-tracked-groomer.md), `app/physics/ground_vehicle/`, `app/sim/ground_vehicle/`, `app/vehicles/ground/` | GP/SF contact and state, UI routes and landscape material. |
 | RCB | [RC speedboat](plans/rc-speedboat.md), hull, propulsion, boat activity and buoy courses | ONE/SF runtime, NK native parity, L lake, UI controls and presentation. |
+| AS-VF / FLP | [Heron 110 floatplane](plans/floatplane.md), experimental aircraft generator, twin floats, three installations, lake starts and flight cards | AS/FWU aircraft data and laws, L/RCB water, GP/CR impacts, SF/NK integration, FUEL/G2/EL/BAT power, UI/CAM lakeside pilot. |
 | BL | [RC airship](plans/rc-airship.md), `app/physics/airship/`, `app/sim/airship/`, `app/vehicles/airship/` | SF, airframe data, atmosphere, power, contact and session controls. |
 
 ## Flight features and authoring
@@ -96,6 +97,7 @@ These IDs identify design work. The [proposal index](plans/README.md#proposed-fe
 
 | Proposal | Owner and dependencies |
 | --- | --- |
+| [X-PERC-9](plans/virtual-reality.md) | CAM owns the experimental VR pilot station. VQ checks stereo and pacing, input and UI own transmitter recovery, SF owns pause, AUD owns the listener and DT owns target packages. |
 | [A120](plans/aeris-120-3d-gas.md) and [SG](plans/glider-soaring.md) | Aircraft authors own installations and binding data. FWU, SF and FL own shared loads, launch and replay. |
 | [EDF](plans/edf-propulsion.md) | Propulsion with AV, BAT and NK for the fan installation, electrical load and backend parity. [Afterburner](plans/jet-afterburner.md) has separate local design steps. |
 | [MP](plans/multiplayer.md) and [MP-PUB](plans/multiplayer/README.md) | Alternative scopes for network play. SF owns accepted state, UI owns joining and leaving, and DT owns deployment and offline fallback. |

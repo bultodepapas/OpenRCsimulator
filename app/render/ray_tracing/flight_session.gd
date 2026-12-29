@@ -366,17 +366,18 @@ func _outcome(draw: Dictionary) -> Dictionary:
 	var result := {"mode": "off", "quality": "", "reason": ""}
 	var state := str(draw.get("state", "NOT_STARTED"))
 	var why := str(draw.get("reason", ""))
+	var engine_scene: bool = draw.get("seam") == "integrated" and draw.get("caster_scene", {}).get("effective") == "engine"
+	var night: bool = state == "SUSPENDED" and engine_scene and draw.get("lamps_confirmed", false)
 	if state == "FAILED" or admission.has("configure_error"):
 		result.reason = why if why in ["self_test_failed", "flight_shell", "renderer_unsupported"] else "bind_failed"
 	elif state in ["BINDING", "READY"]:
 		result.reason = "starting"
 	elif state == "SUSPENDED" and not draw.get("scene_live", false):
 		result.reason = "shadow_suspended"
-	elif state == "SUSPENDED" and not draw.get("scene_confirmed", false):
+	elif state == "SUSPENDED" and not night and not draw.get("scene_confirmed", false):
 		result.reason = "unconfirmed"
 	elif state in ["ACTIVE", "SUSPENDED"]:
-		var full: bool = draw.get("seam") == "integrated" and draw.get("caster_scene", {}).get("effective") == "engine" \
-			and draw.get("engine_owns_casters", false)
+		var full: bool = night or (engine_scene and draw.get("engine_owns_casters", false))
 		result.mode = "full" if full else "aircraft_shadows"
 		result.quality = admission.requested.ray_tracing_quality
 		if result.quality == "maximum" and not (full and admission.get("maximum_active", false)):

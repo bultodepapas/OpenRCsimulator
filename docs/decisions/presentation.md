@@ -46,6 +46,10 @@ The local model keeps each accepted state until the next tick. Linear interpolat
 
 ## One read-only camera rig, with a ground-pilot reference
 
+**X-PERC-9 (2026-12-29).** In the [experimental OpenXR flight](../plans/virtual-reality.md), the runway defines the initial bearing and the headset owns subsequent motion and both projections. The desktop rig would aim at the aircraft and zoom while the pilot turns. Keep the pilot station fixed, retain the same 240 Hz flight and route focus or tracking failures through the existing session holds. Evaluate recognition aids and additional views only after a pilot tests scale and aircraft visibility in a headset.
+
+Keep session teardown with Godot. The [optional Linux exit helper](../research/virtual-reality/2026-12-29-recovery.md#session-exit) requests the STOPPING transition through the active runtime because this engine pin has no corresponding GDScript method. Revisit the helper when upgrading Godot. It loads only on committed VR quit and stays independent of the physics kernel.
+
 **CAM.** Cameras share the presented aircraft pose and query the existing collision world for clearance; they do not alter simulation or require a duplicate obstacle scene. Ground-pilot view remains the reference. Default auto-zoom and FAR use one size target relative to 1080p, so higher-resolution displays preserve screen-relative readability. Optional aids and magnification retain their own pilot/performance gates. [Camera principles](../plans/camera-views.md#3-principles), [clearance](../research/camera-views/CAM-09/README.md), [reference-height correction](../research/camera-views/CAM-23-27/README.md).
 
 **CAM-06 / CAM-22.** Offer [Constant size ×1.5](../plans/camera-views.md#51-pilot-v1) as a saved pilot option. Increase the span target before applying the existing lens limits so close passes keep the selected wide view. A narrower lens also removes ground references. Keep FAR at the original 30 px per 1080 px readability threshold across zoom laws. Revisit the default only after blinded orientation checks and a live circuit.

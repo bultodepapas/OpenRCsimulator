@@ -110,6 +110,11 @@ sizes; regenerate/test all locales, review Spanish/English at 1920×1080, publis
 with `site/publish.py` and verify public links and bytes. The
 [website procedure](../../../site/README.md#preview-and-maintain) owns those steps.
 
+Record the verification host, download directory, published asset digests and
+verification result in the checkpoint. Keep the checkpoint and receipts separate
+from the bulk downloads so [later cleanup](../openrc-cleanup/references/commands.md#release-downloads)
+can reclaim the copies without losing release evidence.
+
 Continue through publication and verification when requested. Distinguish
 prepared, tag pushed, CI passed, published and download verified; report any
 unresolved gate explicitly. Finish with the release link, platforms, verification

@@ -108,7 +108,7 @@ Four retained two-second native clips exercise the Stik at 100 m and 1280×720 o
 | CAM-15, CAM-19, CAM-20 | Field/scenery and HUD own the station data, off-screen indicator and distant scenery checks in §§5.6 and 6. |
 | CAM-21, CAM-22, CAM-25, CAM-31 | Measure target frame times, jitter, first use, V-Sync A/B and pilot performance under §7. The project sets `physics_jitter_fix = 0`. The VM evidence for this choice leaves the physical-display A/B open. [Audit and tools](../research/camera-views/CAM-AUD-2026-10-24/README.md) |
 | CAM-26, CAM-29 | Helicopter supports reverse cycle, fractional wheel zoom, restart and its own Backspace zoom (0.35). The trucks use a 0.05 m near plane. A shared input router, data-defined per-vehicle camera parameters, controller orbit and hold-to-zoom remain open with UI and vehicle owners. Retain the key-map consistency check at the actual handler. |
-| CAM-30 | Proposed field videographer uses a 2.3–10° vertical telephoto, operator pan/tilt, safe re-placement, optional handheld motion and a shutter-aware prop disc. Verify placement and cost and that comfort mode disables handheld motion. Head tracking (X-PERC-8, opentrack UDP) and pilot-station VR (X-PERC-9, OpenXR) remain separate perception research. |
+| CAM-30 | Proposed field videographer uses a 2.3–10° vertical telephoto, operator pan/tilt, safe re-placement, optional handheld motion and a shutter-aware prop disc. Verify placement and cost and that comfort mode disables handheld motion. Head tracking (X-PERC-8, opentrack UDP) and [pilot-station VR](virtual-reality.md) (X-PERC-9, OpenXR) remain separate perception research. |
 
 ## 9. Reproducing the evidence
 

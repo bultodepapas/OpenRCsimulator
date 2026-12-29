@@ -42,7 +42,8 @@ static func stations(count: int = STATIONS) -> PackedFloat64Array:
 ## world down unit vector in FRD, vertical particle speed. Cells = x,y,bottom,deck,area.
 ## Integrate sealed vertical columns clipped against the local tangent to the analytic lake.
 ## Wet area scales empirical planing pressure and viscous forces separately from displaced volume.
-static func hull_loads(body: PackedFloat64Array, plane: PackedFloat64Array, cells: PackedFloat64Array) -> PackedFloat64Array:
+static func hull_loads(body: PackedFloat64Array, plane: PackedFloat64Array, cells: PackedFloat64Array,
+		damage: float = 0.0) -> PackedFloat64Array:
 	var u := body[3]
 	var v := body[4]
 	var w := body[5]
@@ -58,8 +59,10 @@ static func hull_loads(body: PackedFloat64Array, plane: PackedFloat64Array, cell
 	var mx := 0.0
 	var my := 0.0
 	var mz := 0.0
-	var incidence := clampf(-plane[1], 0.0, 0.30)
-	var pressure := 499.0 * maxf(0.0, u) * maxf(0.0, u) * (0.018 + 0.52 * incidence) * maxf(0.0, dz)
+	# FLP-01. Fade the estimated flat-trim lift to zero as the bow digs in.
+	# Full abrasion doubles the quadratic skin resistance of wetted cells.
+	var lift_scale := 499.0 * maxf(0.0, 0.018 + 0.52 * minf(-plane[1], 0.30)) * maxf(0.0, dz)
+	var resistance := 2.0 * (1.0 + damage)
 	for i in range(0, cells.size(), 5):
 		var x := cells[i]
 		var y := cells[i + 1]
@@ -82,10 +85,12 @@ static func hull_loads(body: PackedFloat64Array, plane: PackedFloat64Array, cell
 		var heave := vx * dx + vy * dy + vz * dz
 		# Signed damping opposes local vertical motion. Positive heave is entry.
 		var up := 998.0 * GRAVITY * area * depth + wet * heave * (690.0 + 260.0 * maxf(0.0, heave))
-		var lift := pressure * wet
-		var ax := -up * dx - wet * vx * (0.9 + 2.0 * absf(vx))
+		# During local exit, redirect pressure normal to the relative flow.
+		# Planing work = -k * vx * max(vz, 0), including rotational motion.
+		var k := lift_scale * wet * maxf(0.0, vx)
+		var ax := -up * dx - wet * vx * (0.9 + resistance * absf(vx)) + k * minf(0.0, vz)
 		var ay := -up * dy - wet * vy * (95.0 + 110.0 * absf(vx) + 420.0 * absf(vy))
-		var az := -up * dz - lift
+		var az := -up * dz - k * vx
 		fx += ax
 		fy += ay
 		fz += az
@@ -187,7 +192,8 @@ static func _stage(body: PackedFloat64Array, continuous: PackedFloat64Array, tim
 				rotor_momentum = M.v3(SHAFT_INERTIA * continuous[0], 0.0, 0.0),
 				derivative = PackedFloat64Array([-12.0*continuous[0], -continuous[1]/0.055, 0.0, continuous[0]])}
 	var plane := water_plane(body, time, lake)
-	var loads: PackedFloat64Array = evaluator.call(body, plane, cells)
+	var damage: float = context.aux[Impact.HULL] if context.aux.size() >= Impact.COUNT else 0.0
+	var loads: PackedFloat64Array = evaluator.call(body, plane, cells, damage)
 	if loads.size() != 6:
 		return {}
 	var fraction := prop_immersion(plane)
@@ -200,7 +206,6 @@ static func _stage(body: PackedFloat64Array, continuous: PackedFloat64Array, tim
 	if context.aux.size() >= Impact.COUNT:
 		thrust *= 1.0 - 0.8 * context.aux[Impact.PROP]
 		authority_factor -= 0.85 * context.aux[Impact.RUDDER]
-		loads[0] -= 0.045 * context.aux[Impact.HULL] * advance * advance
 	# Rudder side force opposes local lateral flow plus steering incidence in prop wash.
 	var wash := M.sqrt_(advance * advance + 1.6 * thrust)
 	var lateral := body[4] - 0.205 * body[12] - 0.046 * body[10] - plane[5] * plane[7]
@@ -274,8 +279,8 @@ static func _residual(down: float, pitch: float, cells: PackedFloat64Array, mass
 
 
 ## Balance weight and pitch moment in calm water before applying the launch phase.
-static func _trim(cells: PackedFloat64Array, mass: float, cg_x := 0.0) -> PackedFloat64Array:
-	var down := -0.003
+static func _trim(cells: PackedFloat64Array, mass: float, cg_x := 0.0, initial_down := -0.003) -> PackedFloat64Array:
+	var down := initial_down
 	var pitch := 0.025
 	var eps := 0.000001
 	for iteration in 12:
@@ -318,7 +323,7 @@ static func build(lake: Dictionary, native_hull: Callable = Callable()) -> Dicti
 	model.continuous_size = 4
 	model.aux_size = Impact.COUNT
 	model.modes_size = 1
-	model.identity = {vehicle = data.id, law = "rcb-strip-v4", data = JSON.stringify(data).sha256_text(),
+	model.identity = {vehicle = data.id, law = "rcb-strip-v5", data = JSON.stringify(data).sha256_text(),
 			lake = Loader.identity(water), hull = "native" if native_hull.is_valid() else "reference"}
 	model.sample_tick = _sample
 	model.stage_sampled = _stage.bind(water, cells, native_hull if native_hull.is_valid() else hull_loads)

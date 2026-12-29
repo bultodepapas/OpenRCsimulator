@@ -173,6 +173,8 @@ var _trace_recording_generation := -1
 
 ## Set before adding the node to change the route or the settings file (tests never touch the player's files).
 var user_args: PackedStringArray = OS.get_cmdline_user_args()
+## Allocated only for the isolated direct OpenXR flight.
+var _vr_pilot: Node
 var preferences_path := Preferences.DEFAULT_PATH
 ## DT-MAC-05b: post-initialization recovery marker for the RD Standard renderer (empty outside the Home route).
 var renderer_guard_path := ""
@@ -405,6 +407,19 @@ func _enter_tree() -> void:
 
 
 func _ready() -> void:
+	for argument in user_args:
+		if argument.begins_with("--vr-pilot"):
+			_vr_pilot = load("res://app_state/vr_pilot.gd").new()
+			var refusal: String = _vr_pilot.prepare(user_args)
+			if not refusal.is_empty():
+				printerr("VR_PILOT refused: ", refusal, " Launch normally without XR for desktop flight.")
+				_vr_pilot.free()
+				_vr_pilot = null
+				get_tree().quit(ERR_UNAVAILABLE)
+				return
+			user_args = _vr_pilot.flight_args()
+			SceneDetail.set_preference("low") # Process-local, never save over desktop settings.
+			break
 	preload("res://scenery/club_pits.gd").next_visit()
 	# Global graphics switches also apply to direct vehicle routes and never select a flight.
 	if user_args.has("--managed-scene-lights"):
@@ -414,8 +429,9 @@ func _ready() -> void:
 			if arg != "--managed-scene-lights" and not arg.begins_with("--scene-lights="):
 				route_args.append(arg)
 		user_args = route_args
-	Reconstruction.apply(get_viewport(), Reconstruction.startup_config())
-	if OS.get_environment("OPENRC_METALFX_FRAME_GENERATION") == "1" and OS.get_environment("OPENRC_METALFX_DISPLAY_LINK") == "1":
+	if _vr_pilot == null:
+		Reconstruction.apply(get_viewport(), Reconstruction.startup_config())
+	if _vr_pilot == null and OS.get_environment("OPENRC_METALFX_FRAME_GENERATION") == "1" and OS.get_environment("OPENRC_METALFX_DISPLAY_LINK") == "1":
 		load("res://render/frame_generation.gd").install(self)
 	# UI-28-R5: the staged first Home attaches the bridge once Home exists, so "bridge answers" keeps
 	# meaning a usable route for agents that act right after launch.
@@ -460,6 +476,11 @@ func _ready() -> void:
 			return
 		start_ground_vehicle(user_args[0].trim_prefix("--vehicle="))
 		return
+	if user_args.size() == 1 and user_args[0].begins_with("--vehicle="):
+		var requested := user_args[0].trim_prefix("--vehicle=")
+		if VehicleRoster.family(requested) == VehicleRoster.FLOATPLANE:
+			_start_dedicated_activity(requested)
+			return
 	var boat_id := ""
 	for id: String in VehicleRoster.BOAT_IDS:
 		if user_args.has("--vehicle=" + id):
@@ -524,9 +545,15 @@ func _ready() -> void:
 			printerr("Failure options currently support fixed-wing aircraft only.")
 			get_tree().quit(ERR_INVALID_PARAMETER)
 			return
-		if user_args.has("--approach=east") or user_args.has("--approach=west"):
+		if _vr_pilot != null or user_args.has("--approach=east") or user_args.has("--approach=west"):
 			_initialize_controllers() # the opt-in manual approach uses the same calibrated controls as Home
-		start_flight()
+		if _vr_pilot != null:
+			add_child(_vr_pilot)
+			# Startup changes scenes after idle processing. Build before the next
+			# idle pass so XRCamera3D installs both projections before its first draw.
+			get_tree().process_frame.connect(start_flight, CONNECT_ONE_SHOT)
+		else:
+			start_flight()
 		return
 	renderer_guard_path = preferences_path + ".renderer"
 	if RendererGuard.begin(get_tree(), renderer_guard_path):
@@ -697,6 +724,9 @@ func _tick_flight_dynamic_resolution() -> void:
 	elif has_home and is_instance_valid(ground_vehicle) and ground_vehicle.get("vehicle_id") in VehicleRoster.BOAT_IDS:
 		session = ground_vehicle.session
 		running = is_instance_valid(session) and not session.paused
+	elif has_home and is_instance_valid(ground_vehicle) and VehicleRoster.family(str(ground_vehicle.get("vehicle_id"))) == VehicleRoster.FLOATPLANE:
+		session = ground_vehicle.session
+		running = is_instance_valid(session) and not session.sim.paused
 	elif has_home and is_instance_valid(ground_vehicle):
 		session = ground_vehicle.session
 		var menu: CanvasLayer = ground_vehicle.dashboard if "dashboard" in ground_vehicle else ground_vehicle.hud
@@ -1365,6 +1395,7 @@ func _install_home(setup: Dictionary) -> void:
 	home.airship_requested.connect(start_airship)
 	home.multirotor_requested.connect(start_multirotor)
 	home.glider_requested.connect(_start_dedicated_activity.bind(VehicleRoster.Glider.ID))
+	home.floatplane_requested.connect(_start_dedicated_activity)
 	home.boat_requested.connect(func(waves: bool) -> void:
 		_start_dedicated_activity(home.activity_id, waves))
 	home.workshop_requested.connect(open_workshop)
@@ -1481,7 +1512,7 @@ func _prepare_activity_launch(departing_home: Control, vehicle_id: String, stage
 	_loading_phase_usec = _loading_started_usec
 	_loading_phase = ""
 	last_flight_loading = {status = "loading", phases = [], aircraft = vehicle_id,
-		landscape = Landscapes.DEFAULT_ID if vehicle_id in VehicleRoster.BOAT_IDS else landscape_id,
+		landscape = Landscapes.DEFAULT_ID if VehicleRoster.family(vehicle_id) in [VehicleRoster.BOAT, VehicleRoster.FLOATPLANE] else landscape_id,
 		accepted_usec = _loading_started_usec}
 	_suspend_preview_for_launch()
 	_loading_screen = FlightLoading.new(departing_home.theme)
@@ -1724,9 +1755,10 @@ func start_multirotor(vehicle_id: String = "") -> void:
 		await _start_dedicated_activity(vehicle_id)
 
 
-## The quad uses the selected landscape. Glider lessons and the boat supply dedicated fields.
+## The quad uses the selected landscape. Glider lessons and lake activities supply dedicated fields.
 func _start_dedicated_activity(vehicle_id: String, waves := false) -> void:
 	var boat := vehicle_id in VehicleRoster.BOAT_IDS
+	var floatplane := VehicleRoster.family(vehicle_id) == VehicleRoster.FLOATPLANE
 	var glider := vehicle_id == VehicleRoster.Glider.ID
 	if online or _home_preparation_route_pending or _home_preparation_quit_pending or _loading_active or home_build_pending:
 		return
@@ -1734,7 +1766,7 @@ func _start_dedicated_activity(vehicle_id: String, waves := false) -> void:
 		return
 	if ground_vehicle != null or flight != null:
 		return
-	if not glider and not boat and _activity_landscape_refused():
+	if not glider and not boat and not floatplane and _activity_landscape_refused():
 		return
 	var departing_home := home
 	if departing_home != null and not screens.is_top("home"):
@@ -1753,15 +1785,20 @@ func _start_dedicated_activity(vehicle_id: String, waves := false) -> void:
 		path = "res://vehicles/glider/glider_scene.gd"
 	elif boat:
 		path = VehicleRoster.BOAT_SCENE
+	elif floatplane:
+		path = VehicleRoster.HERON_SCENE
 	var script = load(path)
 	if script != null and script.can_instantiate():
 		candidate = script.new()
 	var error := tr("Glider activity could not be loaded") if glider else "FPV quad activity could not be loaded"
 	if boat:
 		error = tr("Speedboat activity could not be loaded")
-	if candidate != null:
+	if floatplane:
+		error = tr("Floatplane activity could not be loaded")
+		if candidate != null: candidate.vehicle_id = vehicle_id
+	elif candidate != null:
 		candidate.vehicle_skin = _home_paint_for(vehicle_id) if departing_home != null else ""
-	if candidate != null and not glider:
+	if candidate != null and not glider and not floatplane:
 		if boat:
 			candidate.vehicle_id = vehicle_id
 			candidate.waves = waves
@@ -2619,6 +2656,8 @@ func start_flight(request: Dictionary = {}, imported_landscape := "", landing_di
 	if home_scene != null and home_scene.is_inside_tree():
 		remove_child(home_scene) # one camera and one WorldEnvironment when the flight builds its own
 	flight = candidate_flight
+	if _vr_pilot != null:
+		flight.vr_pilot = true
 	_flight_companions_available = not lesson and not is_random and not helicopter_route \
 		and launch_landscape == Landscapes.DEFAULT_ID and _has_property(flight, "companion_config") \
 		and CompanionConfig.engine_qualified()
@@ -2694,6 +2733,10 @@ func start_flight(request: Dictionary = {}, imported_landscape := "", landing_di
 		if trace_sound:
 			flight.trace_sound_preparation = true
 	add_child(flight)
+	if _vr_pilot != null and (not flight.startup_error.is_empty() or flight.session == null or flight.vr_view == null):
+		printerr("VR_PILOT refused: could not prepare pilot view. ", flight.startup_error)
+		get_tree().quit(ERR_CANT_CREATE)
+		return
 	if staged and _has_property(flight, "startup_complete") and not flight.startup_complete:
 		await flight.startup_finished
 	_frame_generation_bind_flight()
@@ -2801,10 +2844,13 @@ func start_flight(request: Dictionary = {}, imported_landscape := "", landing_di
 			if flight.has_signal("scenario_changed"):
 				flight.scenario_changed.connect(_on_scenario_changed)
 		_keyboard_reader = flight.session.read_raw
-		_attach_calibration_card(flight)
+		if _vr_pilot == null:
+			_attach_calibration_card(flight)
 		if controllers != null:
 			controllers.attach_session(flight.session)
-			if controllers.registry.selected_device_id("flight") >= 0:
+			if _vr_pilot != null:
+				_vr_pilot.attach(self)
+			elif controllers.registry.selected_device_id("flight") >= 0:
 				_finish_controller_launch.call_deferred(flight.session)
 		if is_random:
 			HeldKeys.mask(flight.session, _keyboard_reader)
@@ -3683,6 +3729,7 @@ func _controller_ui_changed(id: int) -> void:
 ## raw-event propagation, so a nested GUI push cannot leak the original event.
 func _observe_radio_menu_event(event: InputEvent) -> void:
 	if _radio_menu_input == null: return
+	if _vr_pilot != null and not _vr_pilot.menu_focused(): return
 	if not bool(window_focus_probe.call()): return
 	_radio_menu_input.observe(event)
 	# A popup must not hide a held Pause activation from flight's OFF gate.
@@ -3710,6 +3757,8 @@ func _radio_menu_state() -> Dictionary:
 	var calibrating: bool = flight != null and flight.session != null and flight.session.calibration != null
 	var accident: bool = flight != null and flight.has_method("accident_menu_active") and flight.accident_menu_active()
 	var focused: bool = window_focus_probe.call()
+	if _vr_pilot != null:
+		focused = focused and _vr_pilot.menu_focused()
 	var popup := _radio_menu_popup()
 	return {"surface": top.get_instance_id() if top != null else 0, "epoch": _radio_menu_epoch,
 		"popup": popup.get_instance_id() if popup != null else 0,
@@ -3815,6 +3864,8 @@ func _cancel_radio_menu_press(target: Dictionary) -> void:
 
 
 func _update_radio_menu_hint(show_hint: bool) -> void:
+	if _vr_pilot != null:
+		return # The VR menu displays readiness in world space.
 	if show_hint and not is_instance_valid(_radio_menu_hint):
 		var layer := CanvasLayer.new()
 		layer.name = "RadioMenuHint"
@@ -4117,7 +4168,7 @@ func _route_controller_event(event: InputEvent) -> void:
 				and action in ["back", "pause"]: continue
 		if in_menu:
 			if action in ["back", "pause"] and (_focused_editor_consumes_key(event) or _controller_capture_owns(event)): continue
-			if action == "calibrate" and (screens.is_top("home") or screens.is_top("pause")):
+			if _vr_pilot == null and action == "calibrate" and (screens.is_top("home") or screens.is_top("pause")):
 				open_controls()
 				get_viewport().set_input_as_handled()
 				return
@@ -4841,6 +4892,9 @@ func open_pause() -> void:
 	_release_controller_holds()
 	var session: Node = flight.session
 	session.cancel_calibration()
+	if _vr_pilot != null:
+		_vr_pilot.open_pause()
+		return
 	var trial_pause := not _workshop_screens.is_empty()
 	var pause_menu := PauseMenu.new(has_home, trial_pause)
 	var helicopter_route: bool = Catalog.is_rotorcraft(str(flight.get("aircraft_id")))
@@ -4925,6 +4979,8 @@ func _help_controls_text(vehicle_id: String) -> String:
 	var device: Dictionary = controllers.registry.device_for_id(id) if id >= 0 else {}
 	var profile: Dictionary = _controller_profile(id) if id >= 0 else {}
 	match VehicleRoster.family(vehicle_id):
+		VehicleRoster.FLOATPLANE:
+			return tr("Space pauses or resumes. W/S adjust throttle, A/D steer, arrows roll and pitch. C changes camera, P moves the pilot, R restarts and Esc exits.")
 		VehicleRoster.BOAT:
 			return tr("Space arms or disarms. W accelerates, A/D steer. 1/2/3 switch cameras, R retrieves, T starts a time trial, P pauses and Esc exits.")
 		VehicleRoster.GLIDER:
@@ -6291,6 +6347,8 @@ func continue_flight() -> void:
 	if not screens.is_top("pause"):
 		return
 	var session: Node = flight.session
+	if _vr_pilot != null and not _vr_pilot.can_continue():
+		return
 	if not session.is_flyable():
 		_menu_feedback(&"reject")
 		return # nothing to go back to: the menu stays, Continue is disabled and says why
@@ -6313,12 +6371,18 @@ func continue_flight() -> void:
 		_menu_feedback(&"reject")
 		return
 	# UI-31 (UI-30 PS-4): closing Pause while another hold remains would leave a frozen flight without a menu.
-	if session.holds.keys().any(func(reason: Variant) -> bool: return str(reason) != "menu"):
+	for reason: String in session.holds:
+		if reason == "menu" or (_vr_pilot != null and reason == "vr_start"):
+			continue
 		pause_menu.set_note(tr("Close the other open window before continuing."))
 		_menu_feedback(&"reject")
 		return
+	if _vr_pilot != null:
+		session.release("vr_start")
 	_close_pause()
 	session.resume()
+	if _vr_pilot != null:
+		print("VR_PILOT resumed tick=", session.sim.tick, " paused=", session.sim.paused)
 	_menu_feedback(&"resume")
 
 
@@ -6331,7 +6395,7 @@ func _request_flight_restart() -> void:
 
 
 func restart_flight() -> void:
-	if not screens.is_top("pause"):
+	if not screens.is_top("pause") or (_vr_pilot != null and not _vr_pilot.can_operate()):
 		return
 	# UI-31 (UI-30 PS-11): an active manual trace is saved first; a failed save is the same explicit decision as End.
 	_begin_exit_request("restart", [_flight_recorder(flight)], Callable(self, "_commit_restart_flight"))
@@ -6339,6 +6403,9 @@ func restart_flight() -> void:
 
 func _commit_restart_flight() -> void:
 	if flight == null or not screens.is_top("pause"):
+		return
+	if _vr_pilot != null and not _vr_pilot.can_operate():
+		_cancel_exit_request()
 		return
 	# Keep the menu hold until reset succeeds; rejected starts remain reviewable and frozen.
 	var helicopter_route := Catalog.is_rotorcraft(str(flight.get("aircraft_id")))
@@ -6354,13 +6421,15 @@ func _commit_restart_flight() -> void:
 		_menu_feedback(&"reject")
 		return
 	_menu_feedback(&"restart")
+	if _vr_pilot != null:
+		print("VR_PILOT restarted tick=", session.sim.tick, " paused=", session.sim.paused)
 	if controllers != null and session.radio.connected and not helicopter_route:
 		# Refresh readiness after reset without advancing the flight or incremental throttle.
 		session._poll_controller(false)
 	# Reset has committed. Release this guard before the explicit Resume below;
 	# the menu/controller holds still own sessions that are not ready to resume.
 	_complete_exit_request()
-	if flight.get("landing_attempt") != null or not _radio_menu_flight_centered() or (controllers != null and (session._controller_lost or (session.radio.connected and (helicopter_route or session.radio.recovery_center_required or not session.radio.armed)))):
+	if _vr_pilot != null or flight.get("landing_attempt") != null or not _radio_menu_flight_centered() or (controllers != null and (session._controller_lost or (session.radio.connected and (helicopter_route or session.radio.recovery_center_required or not session.radio.armed)))):
 		pause_menu.refresh()
 		pause_menu.set_note(tr("Flight restarted. Select Resume when the controls are ready."))
 		pause_menu.continue_button.grab_focus()
@@ -6472,6 +6541,8 @@ func _commit_app_quit() -> void:
 	if not renderer_guard_path.is_empty():
 		RendererGuard.confirm(renderer_guard_path) # a clean quit proves the renderer survived
 	_home_preparation_quit_pending = true
+	if _vr_pilot != null:
+		await _vr_pilot.request_stop()
 	await shutdown_home_for_exit()
 	if not is_inside_tree():
 		return

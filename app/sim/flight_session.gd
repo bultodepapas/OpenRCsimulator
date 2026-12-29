@@ -4273,6 +4273,13 @@ func _resolve_collision_candidate(previous: PackedFloat64Array, candidate: Packe
 	return response.state
 
 
+## Extra terminal probes for a water-capable installation. Ordinary airframes
+## have no additional contacts. Equal times keep the existing winner.
+func _water_support_impact(_previous: PackedFloat64Array, _candidate: PackedFloat64Array,
+		_next_tick: int, _mass_at_fraction: Callable, _limit: float) -> Dictionary:
+	return {}
+
+
 func _resolve_collision_step_with_lake(previous: PackedFloat64Array, candidate: PackedFloat64Array,
 		next_tick: int, mass_at_fraction: Callable = Callable()) -> PackedFloat64Array:
 	if not aircraft.get("ok", false):
@@ -4300,9 +4307,12 @@ func _resolve_collision_step_with_lake(previous: PackedFloat64Array, candidate: 
 	elif reach & REACH_LAKE_CLEAR:
 		lake_hit = null # NK-5d: the unsampled sweep returns null for this proof and for invalid inputs alike
 	else:
+		var lake_failure := {}
 		lake_hit = LakeCollision.first_hit(_lake, previous, candidate,
 			aircraft.model.crash_hull, current_landing_gear(), next_tick, sim.dt(), sim.mass,
-			sim.inertia, soft_hull_contacts, _prop_disc, _hull_contact)
+			sim.inertia, soft_hull_contacts, _prop_disc, _hull_contact, lake_failure)
+		if not lake_failure.is_empty():
+			return PackedFloat64Array()
 	var ground_hit: ImpactSnapshot.Snapshot = null
 	var ground_fraction: float = INF
 	if not soft_hull_contacts:
@@ -4324,6 +4334,11 @@ func _resolve_collision_step_with_lake(previous: PackedFloat64Array, candidate: 
 			and ground_fraction <= winner_fraction + SceneryCollision.FRACTION_TIE:
 		winner = "ground"
 		winner_fraction = ground_fraction
+	var support := _water_support_impact(previous, candidate, next_tick, mass_at_fraction, winner_fraction)
+	if not support.is_empty():
+		if not support.get("ok", false): return PackedFloat64Array()
+		winner = "support"
+		winner_fraction = support.fraction
 	# RC-TRACK: the raised dirt wins only strictly earlier contacts; every legacy tie keeps its winner.
 	var dirt: Dictionary = _rc_track_hit(previous, candidate, next_tick)
 	if not dirt.ok:
@@ -4339,6 +4354,11 @@ func _resolve_collision_step_with_lake(previous: PackedFloat64Array, candidate: 
 		_last_scenery_event = null
 		_last_lake_event = null
 		return candidate
+	if winner == "support":
+		_last_scenery_event = null
+		_last_lake_event = support.impact as LakeCollision.WaterEvent
+		_crash(support.impact, support.state)
+		return support.state
 	if winner == "ground":
 		_last_scenery_event = null
 		_last_lake_event = null

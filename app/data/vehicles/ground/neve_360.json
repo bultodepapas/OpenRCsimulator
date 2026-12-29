@@ -9,7 +9,7 @@
     "spec_path": "tools/ground/neve360.py",
     "spec_sha256": "abd1a567755229a3ae247548e0fff071d30b7a314970eadec7637fd7afcc02da",
     "glb_path": "assets/vehicles/neve-360/neve_360.glb",
-    "glb_sha256": "eb9b7535ba6ee28067b6360ffd5b11e8e4222556ce7e483031637387d991a178",
+    "glb_sha256": "3ea0424957f1213e657612b23352a90abb65cfc599468e1f78eab9f81c206cfd",
     "asset_frame": {
       "right": "+X",
       "up": "+Y",
@@ -62,14 +62,14 @@
     },
     "corner_x_datum_frd_m": {
       "value": [
-        0.056,
-        0.056,
-        -0.056,
-        -0.056
+        0.076,
+        0.076,
+        -0.076,
+        -0.076
       ],
       "unit": "m",
-      "kind": "derived",
-      "source": "R4 front and rear rocker centres in tools/ground/neve360.py."
+      "kind": "estimated",
+      "source": "Equivalent belt support stations inside the outer rollers at ±82 mm. The R4 rocker pivots remain at ±56 mm. Calibrated against the RCV-53 tabletop restart and pivot tests."
     },
     "corner_y_datum_frd_m": {
       "value": [
@@ -268,16 +268,16 @@
       "source": "Neutral hold and overrun torque of 0.07 N m per belt, one quarter of service braking. Assumes a bidirectional ESC with drag braking."
     },
     "track_speed_gain": {
-      "value": 6.0,
+      "value": 2.7,
       "unit": "1",
       "kind": "estimated",
-      "source": "Estimated proportional ESC speed gain relative to rated stall torque and no-load speed."
+      "source": "RCV-53 launch and crawl trials. Combined with the steering mix, the inside drive retains torque headroom at full lock while a straight launch retains rated torque."
     },
     "track_steer_fraction": {
-      "value": 0.26,
+      "value": 0.47,
       "unit": "1",
       "kind": "estimated",
-      "source": "Fraction of no-load belt speed requested on each side at full stationary steering lock."
+      "source": "RCV-53 differential mix. Fraction of no-load belt speed per side at full stationary lock, calibrated to about a quarter turn in half a second on the runway."
     },
     "track_scrub_speed_m_per_s": {
       "value": 0.38,

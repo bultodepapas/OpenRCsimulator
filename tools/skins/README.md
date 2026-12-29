@@ -17,6 +17,23 @@ Use the [tier contract](../../docs/plans/vehicle-skin-quality.md#player-controls
 5. **Prove the result.** Run the [inventory](#stock-source-inventory), [binding checks](../../app/tests/test_skin_bindings.gd), [paint tests](../../app/tests/test_vehicle_paint.gd) and affected model and [kit checks](#export-and-check). Exercise High → Low → High, luminous → plain → factory, a second untouched instance and Home → activity → Home. Check every variant at all three tiers. Vary structural detail separately.
 6. **Inspect matched renders.** Start at 1920×1080 in [both studio environments](#inspection-and-previews). Review flanks, top, underside, distant mips, deflected controls, backlit glass, seams and shadows. Compare tire, hub, gear, spinner, blade tips and blur in motion. Render the partial fade in the scene tree to catch incorrect pivot transforms on copied blades. Measure load, switching, memory and frame time on target hardware before making performance claims.
 
+### Interchangeable ground vehicle bodies
+
+Treat body geometry and paint quality as separate choices. Check the factory mesh and every replacement. Bind a mapped material in the family base only if its named slot exists on all bodies. Keep glass and lamp names stable so damage and lighting can identify them. Leave small marks on independent surfaces when the underlying grain tiles or mirrors. Read the lettering from both sides.
+
+For the [Névé collection](../ground/README.md#rcv-53-interchangeable-bodies), inspect the same front view at High, Medium and Low. Inspect both flanks, the roof, the underside and the rear at the same tier. Leave space for the top of the exhaust stacks and both ends of the tracks.
+
+```sh
+python3 tools/skins/audit_stock_paints.py
+python3 tools/godot/run_checked.py --timeout 300 --label neve-finishes -- \
+  "$(app/get-godot.sh)" --path app --audio-driver Dummy --resolution 1920x1080 \
+  --script "$PWD/tools/skins/paint_preview.gd" -- --fleet --vehicle=neve-360 \
+  --views=front34,right,left,top,below,rear34 --zoom=0.86 --size=1920x1080 \
+  --out="$PWD/tmp/neve-finishes"
+```
+
+Use a fresh output directory on a [render host](../../docs/tools/test-hosts.md). Run `test_skin_inventory.gd`, `test_skin_bindings.gd` and `test_vehicle_paint.gd` through the [checked runner](../../docs/tools/shared.md#one-godot-script). Confirm the selector loads the right mesh again after switching bodies, then remove and restore the cab in the garage.
+
 ## Stock source inventory
 
 Run [the source audit](audit_stock_paints.py) on its own to check declared resources, including optional High textures, without starting Godot. To include the actual Home providers and their tier choices, use a fresh scratch directory on an admitted host. Run from the repository root.

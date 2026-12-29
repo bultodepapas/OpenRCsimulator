@@ -1,9 +1,10 @@
 {
   "blender": "5.2.2 LTS",
+  "body_generator": "tools/ground/neve360_bodies.py",
   "datum_m": 0.062,
   "exporter": "tools/ground/export_neve360.py",
-  "glb_sha256": "eb9b7535ba6ee28067b6360ffd5b11e8e4222556ce7e483031637387d991a178",
-  "instanced_triangles": 144374,
+  "glb_sha256": "3ea0424957f1213e657612b23352a90abb65cfc599468e1f78eab9f81c206cfd",
+  "instanced_triangles": 147194,
   "source": "Original OpenRC Neve360.blend R4, tools/ground/neve360.py",
   "source_sha256": "8aa94bf4582ffdc106f44daef758b94e80fbe484c1c8266aec1afec9b6ace330",
   "triangles": {
@@ -11,7 +12,7 @@
     "Arm_L_rear": 696,
     "Arm_R_front": 696,
     "Arm_R_rear": 696,
-    "Body": 16179,
+    "Body": 18999,
     "Bumper_F": 4544,
     "Bumper_R": 1613,
     "Frame": 40806,

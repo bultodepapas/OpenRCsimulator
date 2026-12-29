@@ -342,19 +342,27 @@ Use the [checked runner](../../docs/tools/shared.md#one-godot-script) with `test
 
 ### RCV-53 interchangeable bodies
 
-Build each [body](../../docs/plans/rc-tracked-groomer.md#interchangeable-bodies) from a fresh copy of the assembled R4 scene. The [generator](neve360_bodies.py) uses the [game exporter](export_neve360.py) beside it. Keep the editable scenes, renders and fit reports outside Git. Only copy the three body meshes into the vehicle folder.
+Build each [body](../../docs/plans/rc-tracked-groomer.md#interchangeable-bodies) from the assembled R4 scene. Run the [factory exporter](#rcv-53d-game-export) first. It includes the utility cab. The [body generator](neve360_bodies.py) saves two editable colour studies of that cab and six replacements, each on the original animated chassis. Keep the editable assemblies, renders and fit reports outside Git.
 
 ```sh
-for body in apex_86 paramo selene; do
+for body in vermilion glacier apex_86 paramo selene titan_900 veloce_gt khepri; do
   blender -b --factory-startup tmp/neve360-study/Neve360.blend --python-exit-code 1 -P tools/ground/neve360_bodies.py -- "$body" tmp/neve360-bodies render || exit 1
-  cp "tmp/neve360-bodies/$body/$body.glb" app/assets/vehicles/neve-360/
+  case "$body" in
+    vermilion|glacier) continue ;;
+  esac
+  cp "tmp/neve360-bodies/$body/$body.glb" app/assets/vehicles/neve-360/ || exit 1
 done
+blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P tools/ground/check_neve360_bodies.py -- tmp/neve360-bodies
 "$(app/get-godot.sh)" --headless --path app --audio-driver Dummy --import
 ```
 
-Use `preview` for smaller views or omit `render` to skip stills. Move `Body_lift_off` in Blender to lift both collections 05 and 06. The source stays articulated. Each game GLB contains one `Body` mesh with the factory 62 mm datum. Keep `Neve_Coach` for the paint finish, `Neve_Light_Head` for the lamp circuit and `Glass` in glazing slot names for damage protection.
+Use `preview` for smaller views or omit `render` to skip stills. Move `Body_lift_off` in Blender to lift the cab and deck. The [tractor](neve360_titan.py), [coupé](neve360_veloce.py) and [scarab](neve360_khepri.py) use the same millimetre coordinates and mounts as the R4. Each replacement exports one `Body` mesh with the factory 62 mm datum. Keep `Neve_Vermilion` for the factory paint, `Neve_Coach` for replacement paint, `Neve_Light_Head` for the lamp circuit and `Glass` in glazing slot names for damage protection.
 
-`fit.json` records mesh intersections against fixed hardware at frame 1 and a conservative vertical gap between the body and track bounds at frames 1, 25, 49, 73 and 97. Surface checks can miss full containment. This sample does not establish manufacturing clearance or cover every suspension pose. After import, run `test_rcv_neve.gd`, `test_vehicle_paint.gd` and `test_rcv_sendero.gd` with the [checked runner](../../docs/tools/shared.md#one-godot-script).
+The [inspection material builder](neve360_finish.py) reads the [stock paint registry](../../app/data/vehicle_paints.json). It packs the four [shared CC0 maps](../../app/assets/vehicle-paints/shared/LICENSES.txt) into each editable file. In Godot the registry supplies them at High and Medium. Low retains vertex colours and uses the mean sheen. The exporter projects repeating grain onto the assembled body in metres. One tile spans 160 mm on alloy, 80 mm on rubber and 115 mm on composite. Apply readable emblems and text as separate geometry on each flank. See [body finish checks](../skins/README.md#interchangeable-ground-vehicle-bodies).
+
+`fit.json` records mesh intersections against fixed hardware at frame 1 and a conservative vertical gap between the body and track bounds at frames 1, 25, 49, 73 and 97. Surface checks can miss full containment. This sample does not establish manufacturing clearance or cover every suspension pose.
+
+The [collection checker](check_neve360_bodies.py) reopens each assembly, checks the lift-off parent, track motion, UVs and packed map digests, then reimports the installed GLBs in clean scenes. After Godot import, run `test_rcv_neve.gd`, `test_vehicle_paint.gd` and `test_rcv_neve_drive.gd` with the [checked runner](../../docs/tools/shared.md#one-godot-script).
 
 ### RCV-53 gearbox measurements
 

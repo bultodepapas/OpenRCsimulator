@@ -3,6 +3,7 @@
 
   space                             read-only: tool caches, trash and space that a deletion did not free
   inventory ROOT...                 read-only: age, size, Git state and use of each entry in ROOT
+  links TARGET ROOT...              read-only: check active projects for links into or above TARGET
   hashes PATH...                    read-only: commits and file blobs that PATH holds, one per line
   missing --repo REPO < hashes      read-only: the lines that REPO has in no branch, tag or stash
   delete --root ROOT TARGET...      dry run; add --execute to delete
@@ -313,6 +314,90 @@ def inventory(options):
                   flush=True)
     if processes.hidden:
         print(f"note: {processes.hidden} processes of other users hide their open files", file=sys.stderr)
+
+
+def overlap(a, b):
+    return a == b or a in b.parents or b in a.parents
+
+
+def link_destination(path, target):
+    """A link may pass through target and end elsewhere. Check each hop before resolving '..'."""
+    destination = path.resolve(strict=True)
+    if overlap(target, destination):
+        return destination
+    folder, pending, hops = path.parent, [path.name], 0
+    while pending:
+        name = pending.pop()
+        if name == "..":
+            folder = folder.parent
+            continue
+        child = folder / name
+        if child == target:
+            return child
+        if not is_link(os.lstat(long_path(child))):
+            folder = child
+            continue
+        hops += 1
+        if hops > 40:
+            raise Refused(f"too many links at {path}")
+        link = Path(os.readlink(long_path(child)))
+        if link.anchor:
+            folder = Path(link.anchor).resolve(strict=True)
+            link = link.relative_to(link.anchor)
+        pending.extend(reversed(link.parts))
+    return None
+
+
+def linked_dependency(target, root):
+    """Return the first dependency. A directory link can expose a whole project."""
+    device = root.stat().st_dev
+    pending = [root]
+    while pending:
+        folder = pending.pop()
+        with os.scandir(long_path(folder)) as entries:
+            for entry in entries:
+                info = entry.stat(follow_symlinks=False)
+                path = folder / entry.name
+                if is_link(info):
+                    destination = link_destination(path, target)
+                    if destination:
+                        return path, destination
+                elif stat.S_ISDIR(info.st_mode):
+                    # On Windows DirEntry.stat() reports st_dev as zero even on the same volume.
+                    if WINDOWS:
+                        info = os.lstat(long_path(path))
+                        if is_link(info):
+                            raise Refused(f"directory became a link at {path}")
+                    if info.st_dev != device:
+                        raise Refused(f"other volume mounted at {path}")
+                    pending.append(path)
+    return None
+
+
+def links(options):
+    try:
+        target = Path(options.target).expanduser().resolve(strict=True)
+    except (OSError, RuntimeError) as error:
+        raise Refused(str(error)) from error
+    blocked = False
+    for name in options.roots:
+        try:
+            root = Path(name).expanduser().absolute()
+            if root != root.resolve(strict=True):
+                raise Refused("use the real path of the active project and check its aliases separately")
+            if overlap(root, target):
+                raise Refused("choose an active project separate from the cleanup target")
+            hit = linked_dependency(target, root)
+        except (OSError, Refused, RuntimeError) as error:
+            print(f"INCOMPLETE\t{name}\t{error}")
+            blocked = True
+            continue
+        if hit:
+            print(f"LINKED\t{root}\t{hit[0]} -> {hit[1]}")
+            blocked = True
+        else:
+            print(f"NO-MATCH\t{root}")
+    return int(blocked)
 
 
 def blob_ids(path):
@@ -657,6 +742,10 @@ def main():
     sub.add_argument("--match", help="only names that match this regular expression")
     sub.add_argument("--min-age-hours", type=age, default=MIN_AGE_HOURS)
     sub.set_defaults(call=inventory)
+    sub = commands.add_parser("links")
+    sub.add_argument("target", help="file or folder being considered for cleanup")
+    sub.add_argument("roots", nargs="+", help="separate active project folders to search for links")
+    sub.set_defaults(call=links)
     sub = commands.add_parser("hashes")
     sub.add_argument("paths", nargs="+")
     sub.set_defaults(call=hashes)

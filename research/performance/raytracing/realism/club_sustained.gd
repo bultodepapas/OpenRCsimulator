@@ -5,6 +5,32 @@ var flight: Node
 var _loading_active := false
 
 
+# Private desktop observation only. The reader samples one row inside this window.
+class DesktopMarker extends Control:
+	var tag: int
+	var draws := 0
+	var gaps := 0
+	var last := -1
+
+	func _draw() -> void:
+		var frame := Engine.get_frames_drawn()
+		if last >= 0 and frame != last + 1:
+			gaps += 1
+		last = frame
+		draws += 1
+		# 8-bit sync, 32 bits of the checked capture ID, then a counter and its complement.
+		draw_rect(Rect2(32, 32, 288, 8), Color.BLACK)
+		_word(0, 0xd3, 8)
+		_word(8, tag, 32)
+		_word(40, draws, 16)
+		_word(56, ~draws, 16)
+
+	func _word(offset: int, value: int, width: int) -> void:
+		for i in width:
+			if value & (1 << i):
+				draw_rect(Rect2(32 + 4 * (offset + i), 32, 4, 8), Color.WHITE)
+
+
 # Private Off diagnostics only. Use the recorder's exact endpoints so the eight
 # phase durations add up to each wall interval. No extra render-server polls.
 class WaitProbe extends RefCounted:
@@ -43,6 +69,13 @@ class Circuit extends "club_flight_probe.gd".Flight:
 	const PILOT_SEED := 20261021
 	var pilot: RefCounted
 	var live_start := 0.0
+	var marker: DesktopMarker
+
+	func expected_renderer() -> bool:
+		var patched := arm != "official_off"
+		return RenderingServer.has_method(&"openrc_rt_get_status") == patched \
+			and RenderingServer.has_method(&"openrc_rt_is_available") == patched \
+			and RayTracingSession.Settings.engine_offers_scene_queries() == patched
 
 	func _install_pilot() -> bool:
 		var script: Script = load("res://rt_circuit/sustained_input.gd")
@@ -71,9 +104,17 @@ class Circuit extends "club_flight_probe.gd".Flight:
 		super(delta)
 		if live_start == 0.0 and _frametime_samples._actual_sample_start_usec >= 0:
 			live_start = Time.get_unix_time_from_system()
+			if marker != null:
+				marker.show()
+		if marker != null and live_start > 0.0:
+			marker.queue_redraw()
 
 	func _finish_frame_time(exit_code: int = OK) -> void:
 		var end := Time.get_unix_time_from_system()
+		if marker != null:
+			print("Club desktop ", JSON.stringify({"pid": OS.get_process_id(), "tag": marker.tag,
+				"draws": marker.draws, "gaps": marker.gaps,
+				"engine_sha256": FileAccess.get_sha256(OS.get_executable_path())}))
 		print("Club live ", JSON.stringify({"start": live_start, "end": end, "arm": arm,
 			"backend": session.stage_backend_status(), "pilot_error": pilot.failure,
 			"inputs": pilot.input_reads, "clearance_m": pilot.min_clearance_m,
@@ -171,14 +212,15 @@ func _ready() -> void:
 	var scene := Circuit.new()
 	var args := scene._user_args()
 	scene.arm = OS.get_environment("OPENRC_RT_ARM")
-	if scene.arm not in ["patched_off", "full"] or args.get("rt") != "settings" \
+	if scene.arm not in ["official_off", "patched_off", "full"] or not scene.expected_renderer() \
+			or args.get("rt") != "settings" \
 			or args.has("capture") == args.has("frametimes") or args.get("physics-backend") != "native" \
 			or args.get("view") != "chase" or OS.get_environment("OPENRC_CLUB_PITS_SEED") != "VQ-RTL" \
 			or not OS.get_environment("OPENRC_RT_SMOKE").is_empty() or not OS.get_environment("OPENRC_RT_ARGS").is_empty():
 		scene.free()
 		get_tree().quit(2)
 		return
-	scene.mode = "off" if scene.arm == "patched_off" else "full"
+	scene.mode = "full" if scene.arm == "full" else "off"
 	scene.requested_mode = scene.mode
 	scene.display_file = "user://settings.cfg.display"
 	var profile := ConfigFile.new()
@@ -196,6 +238,20 @@ func _ready() -> void:
 	if args.has("frametimes") and (not scene.startup_complete or not scene._install_pilot()):
 		scene._fail_probe("Invalid automatic circuit start")
 		return
+	if OS.get_environment("OPENRC_CLUB_DESKTOP") == "1":
+		var capture := OS.get_environment("OPENRC_DIAGNOSTIC_CAPTURE_ID").replace("-", "")
+		if not args.has("frametimes") or capture.length() != 32 or not capture.is_valid_hex_number() \
+				or OS.get_environment("OPENRC_CLUB_PHASES") == "1":
+			scene._fail_probe("Desktop marker requires a checked live flight without phase timing")
+			return
+		var layer := CanvasLayer.new()
+		layer.layer = 127
+		scene.add_child(layer)
+		scene.marker = DesktopMarker.new()
+		scene.marker.hide()
+		scene.marker.tag = capture.left(8).hex_to_int()
+		scene.marker.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		layer.add_child(scene.marker)
 	if OS.get_environment("OPENRC_CLUB_PHASES") == "1":
 		var probe := WaitProbe.new()
 		if not args.has("frametimes") or scene.mode != "off" or scene._frame_diagnostics != null \

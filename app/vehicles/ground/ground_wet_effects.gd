@@ -1,4 +1,4 @@
-## Bounded, render-only water and mud response for the MT8 tires.
+## Bounded, render-only water and mud response for tires and track stations.
 ## Input telemetry is treated as an accepted read-only snapshot.
 extends Node3D
 
@@ -21,6 +21,7 @@ var _pools_clear := true
 var _vehicle_root: Node3D
 var _wheel_nodes: Array[MeshInstance3D] = []
 var _wheel_radii := PackedFloat32Array()
+var _belt_speed := PackedFloat64Array()
 var _water_droplets: MultiMeshInstance3D
 var _water_multimesh: MultiMesh
 var _mud_droplets: MultiMeshInstance3D
@@ -53,9 +54,12 @@ func prepare(visual: Dictionary, scene_parent: Node = null) -> bool:
 		checked_wheels.append(wheel_value as MeshInstance3D)
 	_vehicle_root = root_value as Node3D
 	_wheel_nodes = checked_wheels
+	if visual.has("belt_speed_mps"):
+		_belt_speed = visual.belt_speed_mps
 	for wheel: MeshInstance3D in _wheel_nodes:
 		var bounds := wheel.get_aabb()
-		_wheel_radii.append(clampf(maxf(bounds.size.y, bounds.size.z) * 0.5, 0.035, 0.10))
+		var radius := clampf(maxf(bounds.size.y, bounds.size.z) * 0.5, 0.035, 0.10)
+		_wheel_radii.append(float(visual.get("contact_radius_m", radius)))
 	if scene_parent != null and get_parent() == null:
 		scene_parent.add_child(self)
 	_build_pools()
@@ -287,6 +291,9 @@ func _sync_wheel_pool(wheel_index: int, wheel_position: Vector3, radius: float,
 	var vehicle_basis := _vehicle_root.global_basis.orthonormalized()
 	var side_axis := _outward_side_vector(wheel_index, 1.0)
 	var rear_axis := vehicle_basis * Vector3(0.0, 0.0, 1.0)
+	if _belt_speed.size() == 2:
+		# In a pivot the opposing tracks throw spray in opposite directions.
+		rear_axis *= signf(_belt_speed[wheel_index % 2])
 	var wheel_depth_factor := clampf(total_water_depth / maxf(radius * 5.0, 0.1), 0.0, 1.0)
 	var water_count := ceili(water_activity * DROPS_PER_WHEEL) if water_activity > 0.02 else 0
 	var mud_count := ceili(mud_activity * DROPS_PER_WHEEL) if mud_activity > 0.02 else 0

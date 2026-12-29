@@ -24,6 +24,7 @@ func _initialize() -> void:
 	_test_terrain()
 	_test_water()
 	_test_sweeps()
+	_test_inter_sample_crest()
 	_test_shape_sweeps()
 	print("all lake surface checks passed" if _failures == 0 else "%d lake surface checks failed" % _failures)
 	quit(1 if _failures > 0 else 0)
@@ -244,6 +245,29 @@ func _test_sweeps() -> void:
 		PackedFloat64Array([110.0, 90.0, 0.6]), PackedFloat64Array([110.0, 160.0, 0.6]), 0.0, 0.5, _flat_waves())
 	_check("already-submerged probe reports immediate water contact", starts_below.ok and starts_below.hit
 		and starts_below.material == "water" and starts_below.fraction == 0.0, str(starts_below))
+
+
+func _test_inter_sample_crest() -> void:
+	# FLP-01 W4. A 24 m/s chord crosses a crest and emerges during one tick.
+	# Shift the crest to 1/4 of the tick as well, so a midpoint-only fix also fails.
+	const DT := 1.0 / 240.0
+	var phase_span := TAU * (0.1 / 4.0 + DT / 1.2)
+	for peak: float in [0.5, 0.25]:
+		var phase := PI / 288.0 + (peak - 0.5) * phase_span
+		var waves := [{"amplitude_m": 0.06, "wavelength_m": 4.0, "period_s": 1.2,
+			"heading_rad": 0.0, "phase_rad": phase}]
+		var down := 0.3901 if peak == 0.5 else 0.39002
+		var a := PackedFloat64Array([109.05, 125.0, down])
+		var b := PackedFloat64Array([108.95, 125.0, down])
+		var event := Lake.sweep_probe(_lake, a, b, 0.0, DT, waves)
+		var first := peak - acos((0.45 - down) / 0.06) / phase_span
+		_check("FLP-01 first water entry before crest at %.2f" % peak,
+			event.ok and event.hit and absf(event.fraction - first) < 1e-5
+			and absf(event.penetration_m) <= Lake.CONTACT_EPSILON_M, str(event))
+		a[2] = 0.389999
+		b[2] = a[2]
+		var clear := Lake.sweep_probe(_lake, a, b, 0.0, DT, waves)
+		_check("FLP-01 clear over crest at %.2f" % peak, clear.ok and not clear.hit, str(clear))
 
 
 func _flat_waves() -> Array[Dictionary]:

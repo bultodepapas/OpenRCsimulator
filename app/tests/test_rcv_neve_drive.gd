@@ -4,6 +4,8 @@ extends SceneTree
 const Data := preload("res://physics/ground_vehicle/vehicle_data.gd")
 const Vehicle := preload("res://physics/ground_vehicle/vehicle_dynamics.gd")
 const Session := preload("res://sim/ground_vehicle/session.gd")
+const Field := preload("res://data/field_loader.gd")
+const Controls := preload("res://input/ground_vehicle_input.gd")
 const DT := 1.0 / 240.0
 
 var failures := 0
@@ -41,11 +43,13 @@ func _initialize() -> void:
 		if rest.ok:
 			_oracles(rest.state)
 			_driving(rest.state)
+			_powered_turn(rest.state)
 			_pace_and_brakes(rest.state)
 			_ride(rest.state)
 			_rough_slide(rest.state)
 			_pivot(rest.state)
 			_session()
+			_hill_restart()
 	print("RCV Névé drive: %d checks, %d failures" % [checks, failures])
 	quit(1 if failures else 0)
 
@@ -133,6 +137,60 @@ func _driving(rest: PackedFloat64Array) -> void:
 	var climbed := _run(inclined, _command(0.6), 60, hill)
 	_check(not climbed.is_empty() and climbed[0] > 0.025 and climbed[2] < inclined[2],
 		"positive climb on a uniform eight-degree grade")
+
+
+func _powered_turn(rest: PackedFloat64Array) -> void:
+	var straight := _run(rest, _command(1.0), 120, _flat)
+	if straight.is_empty(): return
+	for direction: float in [-1.0, 1.0]:
+		var steering := _command(1.0, direction)
+		var turn := _run(rest, steering, 120, _flat)
+		var rolling := _run(straight, steering, 60, _flat)
+		if turn.is_empty() or rolling.is_empty(): return
+		# The flat symmetric fixture starts facing north. A powered correction
+		# must turn while translating, even before either control is released.
+		_check(direction * _yaw(turn) > deg_to_rad(5.0) and turn[0] > 0.25
+			and direction * (turn[21] - turn[22]) > 0.0, "steer on launch %s" % direction)
+		_check(direction * _yaw(rolling) > deg_to_rad(4.0) and rolling[3] > 1.0,
+			"rolling steering pulse %s" % direction)
+		if direction > 0.0:
+			for subdivisions in [2, 4]:
+				var finer := _run(rest, steering, 120 * subdivisions, _flat, DT / subdivisions)
+				_check(not finer.is_empty() and absf(_yaw(finer) - _yaw(turn)) < deg_to_rad(0.5)
+					and absf(finer[0] - turn[0]) < 0.002, "powered turn refinement %s" % subdivisions)
+
+
+func _yaw(x: PackedFloat64Array) -> float:
+	return atan2(2.0 * (x[6] * x[9] + x[7] * x[8]), 1.0 - 2.0 * (x[8] * x[8] + x[9] * x[9]))
+
+
+## Reproduce the RCV-53 stop on the dirt tabletop. The original calibration
+## turned over 100 degrees downhill despite centred steering and no damage.
+func _hill_restart() -> void:
+	var car := Session.new()
+	var pad := Controls.new()
+	var axes := {"connected": true, "device_id": 0, "left_x": 0.0,
+		"reverse": false, "right_trigger": 0.0, "left_trigger": 0.0}
+	var ready := car.prepare_airfield(Field.load_from(), {}, {}, "neve-360") and car.reset("track_start") \
+		and car.tick_once(pad.sample({}, axes)) and car.resume()
+	_check(ready, "arm at the ramp start")
+	if ready:
+		var origin := car.state_snapshot()
+		axes.right_trigger = 0.72
+		var drive := pad.sample({}, axes)
+		while car.tick < 1200 and origin[2] - car.state_snapshot()[2] < 0.20:
+			if not car.tick_once(drive): break
+		var stop := car.state_snapshot()
+		_check(origin[2] - stop[2] >= 0.20, "reach the 20 cm brake point")
+		var brake := _command(0.0, 0.0, 1.0)
+		var start_tick := car.tick
+		for i in 720:
+			if not car.tick_once(brake if i < 480 else drive): break
+		var end := car.state_snapshot()
+		var heading_change := wrapf(_yaw(end) - _yaw(stop), -PI, PI)
+		_check(car.tick == start_tick + 720 and origin[2] - end[2] > 0.40 and absf(heading_change) < deg_to_rad(15.0),
+			"release after two seconds and climb toward the plateau without steering")
+	car.free()
 
 
 func _pace_and_brakes(rest: PackedFloat64Array) -> void:

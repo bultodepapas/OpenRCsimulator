@@ -21,6 +21,7 @@ This index covers the task specifications and supporting design notes under `doc
 | --- | --- |
 | Aircraft data and Workshop builds | [Aircraft standardization and bindings](aircraft-standardization.md) · [Workshop editing and trial flights](aircraft-editor.md) |
 | Big Gasser | [Experimental 104-inch Extra 300 with GP123-class power, controls and flight tests](big-gasser.md) |
+| Heron 110 floatplane (experimental) | [Flight controls, three power options, shared water fixes and Blender stages](floatplane.md) |
 | Mega Stick (experimental) | [Experimental ultra-detailed aircraft: reduction tiers, working linkages, fuel level and variants](mega-stick.md) · [Anatomy: exploded view, assembly film and system labs](aircraft-exploration-mode.md) |
 | Guaro3d Twin Porter | [Current aircraft and flight-realism steps GTP-08…14](guaro3d-twin-porter.md) |
 | Source-model import | [Creator and ClearView](aircraft-creator.md) · [Phoenix aircraft](phoenix-aircraft-import.md) and its [format contracts](phoenix-aircraft-import/contracts.md) · [Quality across import formats](imported-aircraft-quality.md) |
@@ -76,6 +77,7 @@ These designs have no delivery date. Start with the question in the last column.
 
 | Area | Design and tests | First decision or check |
 | --- | --- | --- |
+| Virtual reality | [Experimental VR from the pilot station](virtual-reality.md) | Fly one Stik at Club Field through a simulated OpenXR runtime. Keep headset compatibility and comfort open until pilots test real devices. |
 | Aircraft | [AERIS-120](aeris-120-3d-gas.md) · [Reference kit](../../research/aeris-120/README.md) | Establish asset rights and measurements. Compare the proposed installation with [Big Gasser](big-gasser.md) before creating another 3D aerobat. |
 | Soaring | [Launch, thermal flight and tow](glider-soaring.md) · [AI tow mission](glider-soaring/10-ai-aerotow.md) · [Blender modeling](glider-soaring/09-blender-modeling.md) · [Acceptance scenarios](glider-soaring/07-acceptance-scenarios.md) | Admit a power-free airframe and verify a still-air glide before adding lift, launch equipment or a second aircraft. |
 | Jet power | [Electric ducted fan](edf-propulsion.md) · [Planning calculations](../../research/edf-propulsion/README.md) · [Afterburner](jet-afterburner.md) | Keep the existing turbine as a control. EDF needs its own fan map and battery load. An exhaust effect provides no evidence of increased thrust. |

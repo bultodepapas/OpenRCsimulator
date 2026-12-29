@@ -36,8 +36,9 @@ func _run() -> void:
 	var aircraft := Catalog.player_ids()
 	check("the roster lists the stock aircraft first, in catalog order", ids.slice(0, aircraft.size()) == aircraft)
 	var boats := ["openrc-speedboat-460", "openrc-manta-720-electric", "openrc-manta-720-nitro"]
-	check("then the glider, quad, blimp, cars and boats", ids.slice(aircraft.size()) \
-		== PackedStringArray(["glider_trainer", "openrc-fpv5-x1", "rc-blimp-5m"] + GroundCatalog.IDS + boats), str(ids))
+	var herons := ["heron-110-g30", "heron-110-n120", "heron-110-e6s"]
+	check("then the glider, quad, blimp, cars, boats and floatplanes", ids.slice(aircraft.size()) \
+		== PackedStringArray(["glider_trainer", "openrc-fpv5-x1", "rc-blimp-5m"] + GroundCatalog.IDS + boats + herons), str(ids))
 	check("all launchable boats belong to the lake family", Roster.BOAT_IDS == boats
 		and boats.all(func(id: String) -> bool: return Roster.family(id) == Roster.BOAT))
 	_check_boat_setup()
@@ -163,6 +164,10 @@ func _check_boat_setup() -> void:
 	check("pack and lake survive model changes", menu.boat_energy_option() == 1 and menu.boat_waves)
 	menu.boat_energy_button.pressed.emit()
 	check("pack wraps independently of fuel", menu.boat_energy_option() == 0 and menu.boat_energy[Roster.Manta.NITRO] == 1)
+	menu.set_activity("heron-110-g30")
+	check("floatplane has its own calm launch without erasing the boat setting", menu.boat_waves
+		and menu.start_button.disabled and menu.start_button.text.ends_with("Calm")
+		and not menu.boat_energy_button.visible and Home.hangar_family(menu.activity_id) == "airplane")
 	menu.set_aircraft(Catalog.DEFAULT_ID)
 	check("airplane has no boat controls", not menu.boat_energy_button.visible)
 	menu.free()

@@ -2966,7 +2966,22 @@
 		},
 		"neve-360": {
 			"default_label": "Vermilion",
-			"base": {},
+			"base": {
+				"Neve_Alloy": {
+					"metallic": 0.78, "roughness": 0.62,
+					"roughness_texture": "res://assets/vehicle-paints/shared/brushed_metal_roughness.jpg"
+				},
+				"Neve_Rubber": {
+					"metallic": 0.0, "roughness": 0.59, "normal_scale": 0.44,
+					"normal_texture": "res://assets/vehicle-paints/shared/rubber_normal.jpg"
+				},
+				"Neve_Composite": {
+					"metallic": 0.18, "roughness": 1.0, "normal_scale": 0.38,
+					"clearcoat": 0.34, "clearcoat_roughness": 0.27,
+					"normal_texture": "res://assets/vehicle-paints/shared/carbon_twill_normal.jpg",
+					"roughness_texture": "res://assets/vehicle-paints/shared/carbon_twill_roughness.jpg"
+				}
+			},
 			"skins": [
 				{
 					"id": "glacier",
@@ -2998,6 +3013,30 @@
 					"materials": {
 						"Neve_Coach": {"clearcoat": 0.28, "clearcoat_roughness": 0.32},
 						"Neve_Solar_Glass": {"clearcoat": 0.82, "clearcoat_roughness": 0.12}
+					}
+				},
+				{
+					"id": "titan_900",
+					"label": "Titán 900",
+					"body_scene": "res://assets/vehicles/neve-360/titan_900.glb",
+					"materials": {
+						"Neve_Coach": {"clearcoat": 0.75, "clearcoat_roughness": 0.17}
+					}
+				},
+				{
+					"id": "veloce_gt",
+					"label": "Veloce GT",
+					"body_scene": "res://assets/vehicles/neve-360/veloce_gt.glb",
+					"materials": {
+						"Neve_Coach": {"clearcoat": 0.72, "clearcoat_roughness": 0.17}
+					}
+				},
+				{
+					"id": "khepri",
+					"label": "Khepri",
+					"body_scene": "res://assets/vehicles/neve-360/khepri.glb",
+					"materials": {
+						"Neve_Coach": {"clearcoat": 0.82, "clearcoat_roughness": 0.13}
 					}
 				}
 			]

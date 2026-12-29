@@ -1,0 +1,234 @@
+{
+  "format": "openrc-glow-installation v2",
+  "family": "glow_2t",
+  "profile": "res://data/glow/heron_110_n120_profile.json",
+  "fuel_inventory": "usable glow premix",
+  "settings": {
+    "throttle_effective_area_m2": {
+      "value": 2.9407237570209807e-05,
+      "unit": "m2",
+      "kind": "estimated",
+      "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md"
+    },
+    "idle_opening": {
+      "value": 0.015,
+      "unit": "1",
+      "kind": "estimated",
+      "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md"
+    },
+    "throttle_travel_exponent": {
+      "value": 0.55,
+      "unit": "1",
+      "kind": "estimated",
+      "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md"
+    },
+    "servo_time_constant_s": {
+      "value": 0.06,
+      "unit": "s",
+      "kind": "estimated",
+      "source": "NITRO-02 experimental installation estimate; no matched hardware measurement"
+    },
+    "air_time_constant_s": {
+      "value": 0.045,
+      "unit": "s",
+      "kind": "estimated",
+      "source": "NITRO-02 experimental installation estimate; no matched hardware measurement"
+    },
+    "fuel_transport_time_constant_s": {
+      "value": 0.12,
+      "unit": "s",
+      "kind": "estimated",
+      "source": "NITRO-02 experimental installation estimate; no matched hardware measurement"
+    },
+    "stall_rpm": {
+      "value": 1200.0,
+      "unit": "rpm",
+      "kind": "estimated",
+      "source": "NITRO-02 experimental installation estimate; no matched hardware measurement"
+    },
+    "minimum_start_rpm": {
+      "value": 2200.0,
+      "unit": "rpm",
+      "kind": "estimated",
+      "source": "NITRO-02 experimental installation estimate; no matched hardware measurement"
+    },
+    "starter_prime_kg": {
+      "value": 1e-05,
+      "unit": "kg",
+      "kind": "estimated",
+      "source": "NITRO-02 experimental installation estimate; no matched hardware measurement"
+    },
+    "temperature_firing_min_k": {
+      "value": 280.0,
+      "unit": "K",
+      "kind": "estimated",
+      "source": "NITRO-02 experimental installation estimate; no matched hardware measurement"
+    },
+    "temperature_firing_full_k": {
+      "value": 360.0,
+      "unit": "K",
+      "kind": "estimated",
+      "source": "NITRO-02 experimental installation estimate; no matched hardware measurement"
+    },
+    "temperature_firing_hot_full_k": {
+      "value": 450.0,
+      "unit": "K",
+      "kind": "estimated",
+      "source": "NITRO-02 experimental installation estimate; no matched hardware measurement"
+    },
+    "temperature_firing_hot_zero_k": {
+      "value": 560.0,
+      "unit": "K",
+      "kind": "estimated",
+      "source": "NITRO-02 experimental installation estimate; no matched hardware measurement"
+    },
+    "lean_misfire_zero_ratio": {
+      "value": 0.2,
+      "unit": "1",
+      "kind": "estimated",
+      "source": "NITRO-02 experimental installation estimate; no matched hardware measurement"
+    },
+    "lean_misfire_start_ratio": {
+      "value": 0.6,
+      "unit": "1",
+      "kind": "estimated",
+      "source": "NITRO-02 experimental installation estimate; no matched hardware measurement"
+    },
+    "rich_misfire_start_ratio": {
+      "value": 1.25,
+      "unit": "1",
+      "kind": "estimated",
+      "source": "NITRO-02 experimental installation estimate; no matched hardware measurement"
+    },
+    "rich_misfire_zero_ratio": {
+      "value": 1.8,
+      "unit": "1",
+      "kind": "estimated",
+      "source": "NITRO-02 experimental installation estimate; no matched hardware measurement"
+    },
+    "thermal": {
+      "heat_capacity_j_k": {
+        "value": 235.0,
+        "unit": "J/K",
+        "kind": "estimated",
+        "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md"
+      },
+      "head_heat_fraction": {
+        "value": 0.2,
+        "unit": "1",
+        "kind": "estimated",
+        "source": "NITRO-02 experimental installation estimate; no matched hardware measurement"
+      },
+      "cooling_base_w_k": {
+        "value": 2.3,
+        "unit": "W/K",
+        "kind": "estimated",
+        "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md"
+      },
+      "cooling_airflow_w_s_m_k": {
+        "value": 0.19,
+        "unit": "W/(K m/s)",
+        "kind": "estimated",
+        "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md"
+      },
+      "premix_evaporation_j_kg": {
+        "value": 700000.0,
+        "unit": "J/kg",
+        "kind": "estimated",
+        "source": "NITRO-02 experimental installation estimate; no matched hardware measurement"
+      },
+      "evaporation_head_fraction": {
+        "value": 0.08,
+        "unit": "1",
+        "kind": "estimated",
+        "source": "NITRO-02 experimental installation estimate; no matched hardware measurement"
+      }
+    }
+  },
+  "initial_temperature_k": {
+    "value": 390.0,
+    "unit": "K",
+    "kind": "estimated",
+    "source": "NITRO-02 experimental installation estimate; no matched hardware measurement"
+  },
+  "propeller": {
+    "max_rpm": {
+      "value": 11875.0,
+      "unit": "rpm",
+      "kind": "estimated",
+      "source": "APC sport envelope estimate, https://www.apcprop.com/technical-information/rpm-limits/"
+    },
+    "diameter_m": {
+      "value": 0.4064,
+      "unit": "m",
+      "kind": "estimated",
+      "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md"
+    },
+    "pitch_m": {
+      "value": 0.2032,
+      "unit": "m",
+      "kind": "estimated",
+      "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md"
+    },
+    "chord_m": {
+      "value": 0.023,
+      "unit": "m",
+      "kind": "estimated",
+      "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md"
+    },
+    "blades": {
+      "value": 2.0,
+      "unit": "1",
+      "kind": "estimated",
+      "source": "NITRO-02 experimental installation estimate; no matched hardware measurement"
+    },
+    "lift_slope": {
+      "value": 5.5,
+      "unit": "1/rad",
+      "kind": "estimated",
+      "source": "NITRO-02 experimental installation estimate; no matched hardware measurement"
+    },
+    "cd0": {
+      "value": 0.022,
+      "unit": "1",
+      "kind": "estimated",
+      "source": "NITRO-02 experimental installation estimate; no matched hardware measurement"
+    },
+    "induced_drag": {
+      "value": 0.06,
+      "unit": "1",
+      "kind": "estimated",
+      "source": "NITRO-02 experimental installation estimate; no matched hardware measurement"
+    },
+    "zero_lift_angle_rad": {
+      "value": -0.075,
+      "unit": "rad",
+      "kind": "estimated",
+      "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md"
+    }
+  },
+  "fuel_feed": {
+    "carburetor_position": {
+      "value": [
+        -0.385,
+        0,
+        0.02
+      ],
+      "unit": "m",
+      "kind": "estimated",
+      "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md"
+    },
+    "idle_drive_pressure_pa": {
+      "value": 1500.0,
+      "unit": "Pa",
+      "kind": "estimated",
+      "source": "NITRO-05 estimate: fuel-feed pressure at the spray bar (carburetor suction plus tank pressurization); order of magnitude from modeler practice, no measured pressure for this engine"
+    },
+    "wot_drive_pressure_pa": {
+      "value": 6000.0,
+      "unit": "Pa",
+      "kind": "estimated",
+      "source": "NITRO-05 estimate: fuel-feed pressure at the spray bar (carburetor suction plus tank pressurization); order of magnitude from modeler practice, no measured pressure for this engine"
+    }
+  }
+}

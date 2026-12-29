@@ -2598,6 +2598,12 @@ msgstr "前回のフライトを再現"
 msgid "Back"
 msgstr "戻る"
 
+msgid "Body and paint"
+msgstr "ボディと塗装"
+
+msgid "Body and paint changes are cosmetic. Mass and collisions stay the same."
+msgstr "ボディと塗装の変更は外観にのみ反映されます。質量と衝突判定は変わりません。"
+
 msgid "Change skin"
 msgstr "塗装を変更"
 

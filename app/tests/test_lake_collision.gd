@@ -32,6 +32,8 @@ func _initialize() -> void:
 	_test_surface_normals()
 	_test_aircraft_bank_tolerance(lake)
 	_test_moving_interface_speed(lake)
+	_test_club_crest(lake)
+	_test_refused_wave_sweep(lake)
 	print("all lake collision checks passed" if _failures == 0 else "%d lake collision checks failed" % _failures)
 	quit(1 if _failures > 0 else 0)
 
@@ -329,6 +331,44 @@ func _test_moving_interface_speed(lake: Dictionary) -> void:
 	_check("CR-AUD-34 normal speed is relative to the rising interface", analytic > 0.04
 		and absf(event.normal_speed_mps - analytic) < 1.0e-5,
 		"reported %.9f analytic %.9f" % [event.normal_speed_mps, analytic])
+
+
+func _test_club_crest(lake: Dictionary) -> void:
+	# FLP-01 W4b. Both endpoints clear the stock lake, the midpoint is wet by 4 micrometres.
+	const DT := 1.0 / 240.0
+	var point := PackedFloat64Array([0.0, 0.0, 0.0])
+	for down: float in [0.39834214, 0.398335]:
+		var start := _state([110.0, 111.367, down], [0, -10.8, 0], M.q_from_euler(0, 0, 0), [0, 0, 0])
+		var finish := start.duplicate()
+		finish[1] = 111.322
+		var a := start.slice(0, 3)
+		var b := finish.slice(0, 3)
+		var direct := LakeSurface.sweep_probe(lake, a, b, 0, DT)
+		var continuation := LakeCollision._sweep_water(lake, a, b, 0, DT, lake.waves)
+		var event := LakeCollision.first_hit(lake, start, finish, point, {}, 1, DT, MASS, _inertia)
+		if down > 0.39834:
+			_check("FLP-01 stock crest reports the first crossing in both sweep paths",
+				direct.ok and direct.hit and direct.fraction > 0.0 and direct.fraction < 0.5
+				and continuation.ok and continuation.hit and absf(continuation.fraction - direct.fraction) < 1e-6
+				and event != null and event.trigger == "water" and event.time_fraction < 0.5,
+				str([direct, continuation, event]))
+		else:
+			_check("FLP-01 stock crest has no contact above the peak",
+				direct.ok and not direct.hit and continuation.ok and not continuation.hit and event == null)
+
+
+func _test_refused_wave_sweep(lake: Dictionary) -> void:
+	# Force the wave-resolution budget to reject before either sampler can declare a miss.
+	var body := _state([110, 125, 0.38], [0, 0, 0], M.q_from_euler(0, 0, 0), [0, 0, 0])
+	var point := PackedFloat64Array([0, 0, 0])
+	var failure := {}
+	var fixed := LakeCollision.first_hit(lake, body, body, point, {}, 1, 4096.0,
+		MASS, _inertia, true, {}, {}, failure)
+	var sampled := LakeCollision.first_hit_sampled(lake, body, body, point, {}, 1, 4096.0,
+		func(_fraction: float) -> Dictionary: return {})
+	_check("FLP-01 bounded sweep refusals reach both mass paths",
+		fixed == null and failure.get("reason") == "lake_sweep_failed"
+		and not sampled.ok and sampled.reason == "lake_sweep_failed")
 
 
 func _state(pos: Array, vel: Array, attitude: PackedFloat64Array, rate: Array) -> PackedFloat64Array:

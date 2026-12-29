@@ -4,6 +4,7 @@ extends RefCounted
 const GRAVEL_SHADER := preload("res://scenery/gravel.gdshader")
 const PALETTE := preload("res://scenery/palette.gd")
 const MeshKit := preload("res://scenery/mesh_kit.gd")
+const MeshLods := preload("res://vehicles/ground/ground_mesh_lods.gd")
 const GroundFeatures := preload("res://scenery/ground_features.gd")
 const Scenery := preload("res://scenery/scenery.gd")
 const TRACK_FURNITURE := preload("res://vehicles/ground/track_furniture.gd")
@@ -835,7 +836,7 @@ static func _fitted_barrier(size: Vector3, turn_around: bool) -> ArrayMesh:
 			arrays[Mesh.ARRAY_TANGENT] = tangents
 		# The fit keeps vertex order, so the importer's LOD index lists stay valid for the fitted vertices.
 		fitted.add_surface_from_arrays(source.surface_get_primitive_type(surface), arrays, [],
-			_surface_lods(source, surface))
+			MeshLods.read_surface(source, surface))
 		fitted.surface_set_material(surface, source.surface_get_material(surface))
 	asset.free()
 	_fitted_barriers[key] = fitted
@@ -981,30 +982,6 @@ static func _scaled_extent(instance: MeshInstance3D) -> float:
 		scale_factor *= (node as Node3D).scale.x
 		node = node.get_parent()
 	return maxf(size.x, maxf(size.y, size.z)) * scale_factor
-
-
-## The imported mesh's generated LODs as add_surface_from_arrays expects them ({edge length: indices}).
-## Empty when the rendering server keeps no surface data (headless dummy driver); the full mesh then draws.
-static func _surface_lods(mesh: Mesh, surface: int) -> Dictionary:
-	var data: Dictionary = RenderingServer.mesh_get_surface(mesh.get_rid(), surface)
-	var count := int(data.get("index_count", 0))
-	var main_bytes: PackedByteArray = data.get("index_data", PackedByteArray())
-	if count <= 0 or main_bytes.is_empty():
-		return {}
-	var wide := main_bytes.size() >= count * 4
-	var lods := {}
-	for lod: Dictionary in data.get("lods", []):
-		var bytes: PackedByteArray = lod.get("index_data", PackedByteArray())
-		var indices := PackedInt32Array()
-		if wide:
-			indices = bytes.to_int32_array()
-		else:
-			indices.resize(bytes.size() / 2)
-			for index in indices.size():
-				indices[index] = bytes.decode_u16(index * 2)
-		if indices.size() >= 3 and indices.size() % 3 == 0:
-			lods[float(lod.get("edge_length", 0.0))] = indices
-	return lods
 
 
 static func _mark_material(color: Color) -> ShaderMaterial:

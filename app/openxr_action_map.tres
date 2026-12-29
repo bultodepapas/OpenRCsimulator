@@ -1,0 +1,8 @@
+[gd_resource type="OpenXRActionMap" format=3]
+
+[sub_resource type="OpenXRActionSet" id="OpenXRActionSet_viulp"]
+resource_name = "pilot"
+localized_name = "OpenRC pilot"
+
+[resource]
+action_sets = [SubResource("OpenXRActionSet_viulp")]

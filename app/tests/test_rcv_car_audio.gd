@@ -58,6 +58,57 @@ func _amplitude(block: PackedVector2Array, hz: float) -> float:
 	return 2.0 * sqrt(real * real + imaginary * imaginary) / block.size()
 
 
+func _steady_tracks(tracked: Dictionary, state: PackedFloat64Array, road: Dictionary, controls := {}) -> PackedVector2Array:
+	var voice := Neve.new()
+	voice.set_wheels(state, tracked)
+	voice.observe(road, controls, false, true)
+	voice.render(4096)
+	return voice.render(3675)
+
+
+func _check_track_cues(tracked: Dictionary) -> void:
+	# Separate the left and right shoe rates (96 and 132 Hz) in the mono mix.
+	var state := _state(8.0 * TAU)
+	state[Body.WHEEL_SPIN + 1] = 11.0 * TAU
+	state[Body.WHEEL_SPIN + 3] = 11.0 * TAU
+	var road := {"wheel_in_contact": PackedByteArray([1, 1, 1, 1]),
+		"wheel_load_n": PackedFloat64Array([8, 8, 8, 8])}
+	var supported := _steady_tracks(tracked, state, road)
+	road.wheel_load_n = PackedFloat64Array([0, 8, 0, 8])
+	var lifted := _steady_tracks(tracked, state, road)
+	_check("one free belt loses its low thud and exposes its spur mesh",
+		_amplitude(lifted, 96.0) < 0.5 * _amplitude(supported, 96.0)
+		and _amplitude(lifted, 576.0) > 1.5 * _amplitude(supported, 576.0)
+		and _amplitude(lifted, 132.0) > 0.007 and _rms(lifted) > 0.0)
+
+	# Isolate a single moving side to distinguish drag from service braking.
+	state[Body.WHEEL_SPIN + 1] = 0.0
+	state[Body.WHEEL_SPIN + 3] = 0.0
+	var limit: float = tracked.brake_torque_per_wheel_nm
+	var drag: float = limit * tracked.track_drag_brake_fraction
+	var coast := _steady_tracks(tracked, state, {})
+	var opposite := _steady_tracks(tracked, state, {"wheel_brake_torque_n_m": PackedFloat64Array([0, -limit, 0, -limit])})
+	_check("torque on a stationary belt cannot excite the other motor", coast == opposite)
+	var hold := _steady_tracks(tracked, state, {"wheel_brake_torque_n_m": PackedFloat64Array([-drag, 0, -drag, 0])})
+	var brake := _steady_tracks(tracked, state, {"wheel_brake_torque_n_m": PackedFloat64Array([-limit, 0, -limit, 0])}, {"brake": 1.0})
+	_check("low drag order yields to electrical braking at equal speed",
+		_amplitude(hold, 192.0) > 0.006 and _amplitude(brake, 192.0) < 0.002
+		and _amplitude(brake, 972.0) > 1.7 * _amplitude(hold, 972.0))
+	road.wheel_load_n.fill(8.0)
+	road.wheel_longitudinal_force_n = PackedFloat64Array([-2.5, 0, -2.5, 0])
+	var overrun := _steady_tracks(tracked, state, road, {"throttle": 0.1})
+	_check("back-driven belt sounds drag under partial throttle", _amplitude(overrun, 192.0) > 0.006)
+	var parked := _steady_tracks(tracked, _state(0.0), road)
+	road.wheel_slip_speed_m_per_s = PackedFloat64Array([0.25, 0, 0.25, 0])
+	_check("parked drive is silent but a locked slide still scrubs", _rms(parked) == 0.0
+		and _rms(_steady_tracks(tracked, _state(0.0), road)) > 0.0)
+	state[Body.WHEEL_SPIN] *= 2.0
+	state[Body.WHEEL_SPIN + 2] *= 2.0
+	var fast := _steady_tracks(tracked, state, {})
+	_check("5.2 kHz pinion rolls off while the motor fundamental remains",
+		_amplitude(fast, 5184.0) < 0.7 * _amplitude(coast, 2592.0) and _amplitude(fast, 648.0) > 0.006)
+
+
 func _check_tracks(tracked: Dictionary) -> void:
 	# Eight sprocket turns per second, one side coasting in air. The window
 	# spans whole numbers of shoe, gear and brushless motor cycles.
@@ -69,6 +120,10 @@ func _check_tracks(tracked: Dictionary) -> void:
 	twin.observe({}, {}, false, true)
 	twin.render(4096)
 	var coast := twin.render(3675)
+	var next := twin.render(3675)
+	for i in next.size():
+		next[i] -= coast[i]
+	_check("successive complete rotations vary the shoe strikes", _rms(next) > 0.0001)
 	_check("12 shoes and 72 spur teeth per sprocket turn in reverse",
 		_amplitude(coast, 96.0) > 0.008 and _amplitude(coast, 576.0) > 0.004)
 	_check("fast pinion stays at 16 times the reduced motor rate", _amplitude(coast, 2592.0) > 0.003)
@@ -117,6 +172,30 @@ func _check_tracks(tracked: Dictionary) -> void:
 	_check("no rotation after pause stays silent even with command", _rms(pivot.render(512)) == 0.0)
 
 
+func _check_track_stop(tracked: Dictionary) -> void:
+	# Stop the right shaft while the left keeps spinning. After the fade,
+	# the mixed block must match a voice that only ever ran the left shaft.
+	var twin := Neve.new()
+	var single := Neve.new()
+	var left_only := _state(50.0)
+	left_only[Body.WHEEL_SPIN + 1] = 0.0
+	left_only[Body.WHEEL_SPIN + 3] = 0.0
+	twin.set_wheels(_state(50.0), tracked)
+	single.set_wheels(left_only, tracked)
+	for voice in [twin, single]:
+		voice.observe({}, {}, false, true)
+		voice.render(2048)
+		voice.set_wheels(left_only, tracked)
+		voice.observe({}, {}, false, true)
+		voice.render(2048)
+	var left := twin.render(2048)
+	_check("a stopped shaft leaves the other track intact", _rms(left) > 0.0 and left == single.render(2048))
+	twin.set_wheels(_state(0.0), tracked)
+	twin.observe({}, {}, false, true)
+	_check("last shaft fades then stays silent across refills", _rms(twin.render(2048)) > 0.0
+		and _rms(twin.render(2048)) == 0.0 and _rms(twin.render(753)) == 0.0)
+
+
 func _initialize() -> void:
 	_check("reserve one slow driver burst", Player.EngineAudio.refill_target(4096, 4096.0 / 44100.0, 0.016, Electric.RATE) == 2176)
 	_check("normal driver and 60 Hz use short queue", Player.EngineAudio.refill_target(4096, 0.01, 0.016, Electric.RATE) == 772)
@@ -147,6 +226,8 @@ func _initialize() -> void:
 	var twin := Neve.new()
 	var tracked: Dictionary = Data.load_vehicle("neve-360").model
 	_check_tracks(tracked)
+	_check_track_cues(tracked)
+	_check_track_stop(tracked)
 	spins[Body.WHEEL_SPIN] = -25.0
 	spins[Body.WHEEL_SPIN + 2] = -25.0
 	twin.set_wheels(spins, tracked)

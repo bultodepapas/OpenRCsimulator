@@ -13,6 +13,7 @@ func _initialize() -> void:
 	_test_malformed_gamepad_fails_safe()
 	_test_resting_deadzone_and_full_range()
 	_test_direction_change()
+	_test_independent_tracks()
 	print("RCV input: %d checks, %d failed" % [checks, failures])
 	quit(0 if failures == 0 else 1)
 
@@ -22,6 +23,73 @@ func _check(label: String, passed: bool) -> void:
 	if not passed:
 		failures += 1
 		push_error("FAIL: " + label)
+
+
+func _test_independent_tracks() -> void:
+	var sampler := InputSampler.new()
+	var pad := {"connected": true, "device_id": 7, "left_x": 0.0, "right_y": 0.0, "left_y": 0.0,
+		"right_trigger": 0.0, "left_trigger": 0.0, "reverse": false}
+	var limit := 0.47
+	sampler.set_track_limit(limit)
+	_check("arm both sticks at rest", sampler.sample({}, pad).armed)
+	# Check the settled ESC targets, including zero, unequal and opposite requests.
+	for left: float in [-1.0, -0.4, 0.0, 0.4, 1.0]:
+		for right: float in [-1.0, -0.4, 0.0, 0.4, 1.0]:
+			pad.left_y = -(left * 0.88 + signf(left) * 0.12)
+			pad.right_y = -(right * 0.88 + signf(right) * 0.12)
+			var u := sampler.sample({}, pad)
+			var drive := float(u.throttle) * (-1.0 if u.reverse else 1.0)
+			var turn := float(u.steering) * limit
+			var gain := minf(1.0, 2.0 * limit / maxf(absf(left - right), 0.001))
+			_check("preserve track ratio %.1f / %.1f" % [left, right], u.armed and absf(u.steering) <= 1.0
+				and absf(drive + turn - gain * left) < 1e-9 and absf(drive - turn - gain * right) < 1e-9)
+	for direction in [-1.0, 1.0]:
+		pad.left_y = direction
+		pad.right_y = direction
+		for trigger in [0.04, 0.05, 0.8, 1.0, 0.0]:
+			pad.right_trigger = trigger
+			var straight := sampler.sample({}, pad)
+			_check("stick keeps authority when the trigger moves", straight.steering == 0.0 and straight.throttle == 1.0)
+	pad.left_y = 0.0
+	pad.right_y = 0.0
+	sampler.sample({}, pad)
+	pad.left_y = 1.0
+	pad.right_trigger = 1.0
+	var launch := sampler.sample({}, pad)
+	_check("trigger outranks conflicting left stick", launch.track_left == 1.0 and launch.track_right == 0.0)
+	sampler.follow_track_mixer(launch, 0.0)
+	_check("one-sided launch waits for the differential", launch.throttle == 0.0 and launch.steering == 1.0)
+	launch = sampler.sample({}, pad)
+	sampler.follow_track_mixer(launch, 0.5)
+	_check("idle track target stays at rest as the mixer moves", launch.throttle == limit * 0.5)
+	launch = sampler.sample({}, pad)
+	sampler.follow_track_mixer(launch, 0.5, 0.5)
+	_check("damage applies once to each channel", launch.throttle == limit)
+	for rhs in [-0.001, 0.0, 0.001]:
+		var reduced := sampler._tracks("gamepad", 0.4, rhs, 0.0, false)
+		sampler.follow_track_mixer(reduced, 1.0)
+		_check("analogue reduction is continuous either side of zero", absf(reduced.throttle - limit) < 0.003)
+	var unpowered := sampler._tracks("gamepad", 0.0, 1.0, 0.0, false)
+	sampler.follow_track_mixer(unpowered, -0.5, 0.0)
+	_check("no division under complete drive loss", is_finite(unpowered.throttle))
+	sampler.sample({}, {}) # Disconnect, then rearm on a neutral sample.
+	sampler.sample({}, {})
+	var fine := sampler.sample({"accelerate": true, "precision": true}, {})
+	sampler.follow_track_mixer(fine, 1.0)
+	_check("downshift leaves the passive track idle", fine.throttle == limit and fine.steering == 0.4)
+	pad.left_y = 0.0
+	pad.right_trigger = 0.0
+	sampler.sample({}, pad)
+	pad.right_trigger = 1.0
+	pad.left_y = 1.0
+	sampler.sample({}, pad)
+	pad.right_trigger = 0.0
+	_check("release trigger without stick takeover", sampler.sample({}, pad).throttle == 0.0)
+	pad.left_trigger = 1.0
+	var stopped := sampler.sample({}, pad)
+	_check("braking cancels a pivot request", stopped.brake == 1.0 and stopped.throttle == 0.0 and stopped.steering == 0.0)
+	pad.erase("right_y")
+	_check("missing right stick fails closed in independent mode", not sampler.sample({}, pad).armed)
 
 
 func _test_direction_change() -> void:

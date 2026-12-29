@@ -17,6 +17,13 @@ const SceneDetail := preload("res://render/scene_detail.gd")
 const SkinQuality := preload("res://render/skin_quality.gd")
 const Shadow := preload("res://render/projected_shadow.gd")
 const HELI := "xcell-60-research"
+const SHARED_MAPS := "res://assets/vehicle-paints/shared/"
+const NEVE_MAPS := {
+	"Neve_Alloy": {"roughness": SHARED_MAPS + "brushed_metal_roughness.jpg"},
+	"Neve_Rubber": {"normal": SHARED_MAPS + "rubber_normal.jpg"},
+	"Neve_Composite": {"normal": SHARED_MAPS + "carbon_twill_normal.jpg",
+		"roughness": SHARED_MAPS + "carbon_twill_roughness.jpg"},
+}
 
 var checks := 0
 var failures := 0
@@ -1099,7 +1106,31 @@ func _check_suspension() -> void:
 	monster.root.free()
 
 
-func _check_clip_on_body(id: String, skin: String, builder: Script) -> void:
+func _check_neve_finish(truck: Dictionary, skin: String, tier: String) -> void:
+	var paths := VehiclePaint.resource_paths("neve-360", skin)
+	var base: Dictionary = VehiclePaint._vehicles()["neve-360"].base
+	var detail := tier != "low"
+	for slot: String in NEVE_MAPS:
+		var label := "%s %s %s" % [skin, tier, slot]
+		var material := _node_material(truck.root, "Body", slot)
+		check(label + " uses the shell UVs", material != null and not material.uv1_triplanar)
+		if material == null:
+			continue
+		var maps: Dictionary = NEVE_MAPS[slot]
+		for path: String in maps.values():
+			check(label + " requests only active maps " + path.get_file(), (path in paths) == detail)
+		var normal: String = maps.get("normal", "") if detail else ""
+		var roughness: String = maps.get("roughness", "") if detail else ""
+		var factor := float(base.get(slot, {}).get("roughness", -1.0))
+		if not detail and maps.has("roughness"):
+			factor *= float(VehiclePaint._detail_means().get(maps.roughness, -1.0))
+		check(label + " relief", material.normal_enabled == (not normal.is_empty())
+			and (material.normal_texture.resource_path if material.normal_texture != null else "") == normal)
+		check(label + " roughness", is_equal_approx(material.roughness, factor)
+			and (material.roughness_texture.resource_path if material.roughness_texture != null else "") == roughness)
+
+
+func _check_body(id: String, skin: String, builder: Script) -> void:
 	var stock: Dictionary = builder.call("build")
 	var truck: Dictionary = builder.call("build", skin)
 	check(skin + " builds alongside factory", truck.ok and stock.ok and truck.skin == skin)
@@ -1110,18 +1141,25 @@ func _check_clip_on_body(id: String, skin: String, builder: Script) -> void:
 	var body: MeshInstance3D = truck.nodes.Body
 	var fitted := body.mesh
 	var path := VehiclePaint.body_scene(id, skin)
-	check(skin + " loads its own mesh only when selected", path.ends_with(".glb")
-		and path in VehiclePaint.resource_paths(id, skin) and path not in VehiclePaint.resource_paths(id, "")
-		and (not stock.nodes.has("Body") or fitted != stock.nodes.Body.mesh)
-		and truck.nodes.FL_WheelMesh.mesh == stock.nodes.FL_WheelMesh.mesh)
-	check(skin + " requires a rebuild both ways", not VehiclePaint.can_repaint(stock.root, id, skin)
-		and not VehiclePaint.can_repaint(truck.root, id, "")
-		and not VehiclePaint.apply(stock.root, id, skin).ok and not VehiclePaint.apply(truck.root, id, "").ok)
+	var factory_cab := id == "neve-360" and skin in ["", "glacier"]
+	if factory_cab:
+		check("Névé " + skin + " retains the repaintable factory cab", path.is_empty()
+			and fitted == stock.nodes.Body.mesh and VehiclePaint.can_repaint(truck.root, id, ""))
+	else:
+		check(skin + " loads its own mesh only when selected", path.ends_with(".glb")
+			and path in VehiclePaint.resource_paths(id, skin) and path not in VehiclePaint.resource_paths(id, "")
+			and (not stock.nodes.has("Body") or fitted != stock.nodes.Body.mesh)
+			and truck.nodes.FL_WheelMesh.mesh == stock.nodes.FL_WheelMesh.mesh)
+		check(skin + " requires a rebuild both ways", not VehiclePaint.can_repaint(stock.root, id, skin)
+			and not VehiclePaint.can_repaint(truck.root, id, "")
+			and not VehiclePaint.apply(stock.root, id, skin).ok and not VehiclePaint.apply(truck.root, id, "").ok)
 	var prior := SkinQuality.mode
-	for tier in ["high", "low", "medium", "high"]:
+	for tier: String in ["high", "medium", "low", "high"]:
 		SkinQuality.mode = tier
 		check(skin + " keeps its shell on " + tier, VehiclePaint.apply(truck.root, id, skin).ok
 			and body.mesh == fitted and not truck.root.has_meta("vehicle_paint_fallbacks"))
+		if id == "neve-360":
+			_check_neve_finish(truck, skin, tier)
 	SkinQuality.mode = prior
 	root.add_child(truck.root)
 	var damage := preload("res://vehicles/ground/ground_damage_view.gd").new()
@@ -1129,17 +1167,31 @@ func _check_clip_on_body(id: String, skin: String, builder: Script) -> void:
 		and damage.update({"body_front_damage": 0.65}) and body.mesh != fitted)
 	if id == "neve-360":
 		var pane := "Neve_Solar_Glass" if skin == "selene" else "Neve_Glass"
+		var panel := "Neve_Vermilion" if factory_cab else "Neve_Coach"
 		var rigid := false
 		var dented := false
+		var lens := false
 		for i in fitted.get_surface_count():
 			var slot: String = fitted.surface_get_material(i).resource_name
-			var before: PackedVector3Array = fitted.surface_get_arrays(i)[Mesh.ARRAY_VERTEX]
+			var arrays := fitted.surface_get_arrays(i)
+			var before: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+			if NEVE_MAPS.has(slot):
+				var uv: Variant = arrays[Mesh.ARRAY_TEX_UV]
+				check(skin + " UVs on " + slot, uv is PackedVector2Array and uv.size() == before.size()
+					and not uv.is_empty() and uv.count(uv[0]) < uv.size())
+				continue
 			var after: PackedVector3Array = body.mesh.surface_get_arrays(i)[Mesh.ARRAY_VERTEX]
 			if slot == pane:
 				rigid = before == after
-			elif slot == "Neve_Coach":
+			elif slot == panel:
 				dented = before != after
+				var paint := body.get_active_material(i) as StandardMaterial3D
+				check(skin + " retains its panel finish", paint != null and paint.resource_name == panel
+					and (factory_cab or paint.clearcoat_enabled))
+			elif slot == "Neve_Light_Head":
+				lens = before == after and body.get_active_material(i) == truck.bumper_lamps.head
 		check(skin + " protects glazing while denting the coachwork", rigid and dented)
+		check(skin + " preserves the working headlight lenses under damage", lens)
 	damage.reset()
 	check(skin + " repairs to the same mesh", body.mesh == fitted)
 	var effects := preload("res://vehicles/ground/ground_effects.gd").new()
@@ -1163,10 +1215,9 @@ func _check_clip_on_body(id: String, skin: String, builder: Script) -> void:
 	elif id == "neve-360":
 		var pods: Dictionary = truck.bumper_lamps
 		var beam: SpotLight3D = effects._headlight_lights[0]
-		check(skin + " replaces the cab and keeps the chassis and rear lights",
+		check(skin + " keeps the chassis and rear lights",
 			truck.root.get_node("Body") == body and truck.nodes.Frame.mesh == stock.nodes.Frame.mesh
-			and truck.nodes.Bumper_R.mesh == stock.nodes.Bumper_R.mesh
-			and _node_material(truck.root, "Body", "Neve_Coach") != null)
+			and truck.nodes.Bumper_R.mesh == stock.nodes.Bumper_R.mesh)
 		if skin == "paramo":
 			var roof_spots := false
 			for i in fitted.get_surface_count():
@@ -1234,11 +1285,11 @@ func _check_neve_paint() -> void:
 
 func _check_cars() -> void:
 	_check_neve_paint()
-	for skin: String in ["apex_86", "paramo", "selene"]:
-		_check_clip_on_body("neve-360", skin, NeveModel)
-	_check_clip_on_body("mt8-bisonte", "sierra_74", Mt8Model)
-	_check_clip_on_body("monster-car-2", "manta_09", MonsterCar2Model)
-	_check_clip_on_body("sendero-318", "cumbre_318", SenderoModel)
+	for skin: String in ["", "glacier", "apex_86", "paramo", "selene", "titan_900", "veloce_gt", "khepri"]:
+		_check_body("neve-360", skin, NeveModel)
+	_check_body("mt8-bisonte", "sierra_74", Mt8Model)
+	_check_body("monster-car-2", "manta_09", MonsterCar2Model)
+	_check_body("sendero-318", "cumbre_318", SenderoModel)
 	var prior_mode := SkinQuality.mode
 	for skin: Dictionary in VehiclePaint.choices("mt8-bisonte"):
 		var built: Dictionary = Mt8Model.build(str(skin.id))

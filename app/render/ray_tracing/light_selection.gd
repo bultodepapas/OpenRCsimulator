@@ -354,27 +354,27 @@ static func select_ranked(candidates: Array, aircraft: Vector3, reference: Varia
 			order = pool.duplicate()
 	pool.sort_custom(by_rank)
 	var list: Array[Dictionary] = []
-	var rest := pool
 	var strobes := 0
 	var field_floor := 0 if managed else mini(reserved_field(most), fields)
 	# With the night kit dark, every eligible light belongs to the field.
 	if fields < pool.size():
-		rest = _reserve(pool, list, func(kind: int) -> bool: return kind == Kind.LANDING, most)
+		_reserve(pool, list, [Kind.LANDING], most)
 		field_floor = mini(field_floor, most - list.size())
 		if not managed:
 			var before_strobes := list.size()
-			rest = _reserve(rest, list, func(kind: int) -> bool: return kind == Kind.STROBE,
+			_reserve(pool, list, [Kind.STROBE],
 				mini(reserved_strobe(most), most - field_floor - list.size()))
 			strobes = list.size() - before_strobes
-		var spill := func(kind: int) -> bool: return kind in [Kind.NAV, Kind.STRIP, Kind.WASH]
 		var slots := MANAGED_SPILL_RESERVATION if managed else reserved_carried(most)
-		rest = _reserve(rest, list, spill, mini(slots, most - field_floor - list.size()))
+		_reserve(pool, list, [Kind.NAV, Kind.STRIP, Kind.WASH], mini(slots, most - field_floor - list.size()))
 	if field_floor > 0:
-		rest = _reserve_field(rest, list, field_floor, previous_ids)
+		_reserve_field(pool, list, field_floor, previous_ids)
 	var reserved := list.size()
 	var ids: Array = []
 	var overflow := 0
-	for entry in rest: # already in rank order
+	for entry in pool: # already in rank order
+		if entry.reserved:
+			continue
 		if list.size() < most:
 			list.append(entry)
 			continue
@@ -394,7 +394,7 @@ static func select_ranked(candidates: Array, aircraft: Vector3, reference: Varia
 ## The field lamps' reserved slots: first the lamps that light the aircraft or the observer's place (`near_score`,
 ## the FW-95 score, with the same hysteresis and tie rules), then any field lamp by rank. A lamp listed only for the
 ## view therefore competes for the free slots and cannot take the aircraft's lamps out of the list.
-static func _reserve_field(pool: Array[Dictionary], list: Array[Dictionary], count: int, previous: Dictionary) -> Array[Dictionary]:
+static func _reserve_field(pool: Array[Dictionary], list: Array[Dictionary], count: int, previous: Dictionary) -> void:
 	var near: Array[Dictionary] = []
 	var needs_sort := false
 	for entry in pool:
@@ -419,28 +419,18 @@ static func _reserve_field(pool: Array[Dictionary], list: Array[Dictionary], cou
 		entry.reserved = true
 		list.append(entry)
 		taken += 1
-	var others: Array[Dictionary] = []
-	for entry in pool:
-		if not bool(entry.reserved):
-			others.append(entry)
-	return _reserve(others, list, func(kind: int) -> bool: return kind == Kind.FIELD, count - taken)
+	_reserve(pool, list, [Kind.FIELD], count - taken)
 
 
-## Moves up to `count` entries of `pool` (rank order) whose kind passes `wanted` into `list`, marked reserved; returns
-## the others in their order.
-static func _reserve(pool: Array[Dictionary], list: Array[Dictionary], wanted: Callable, count: int) -> Array[Dictionary]:
-	if count <= 0:
-		return pool
-	var others: Array[Dictionary] = []
-	var taken := 0
+## Mark this draw's ranked rows in place. Each pass can stop when its slots are full.
+static func _reserve(pool: Array[Dictionary], list: Array[Dictionary], kinds: Array, count: int) -> void:
 	for entry in pool:
-		if taken < count and wanted.call(int(entry.kind)):
+		if count <= 0:
+			break
+		if entry.kind in kinds and not entry.reserved:
 			entry.reserved = true
 			list.append(entry)
-			taken += 1
-		else:
-			others.append(entry)
-	return others
+			count -= 1
 
 
 ## VQ-RT-N2: stop of a navigation or strobe aperture light from its height above the lamp's seat (`offset_m`, metres).

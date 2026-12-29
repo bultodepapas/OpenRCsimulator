@@ -2707,6 +2707,12 @@ msgstr "Повторить последний полёт"
 msgid "Back"
 msgstr "Назад"
 
+msgid "Body and paint"
+msgstr "Кузов и окраска"
+
+msgid "Body and paint changes are cosmetic. Mass and collisions stay the same."
+msgstr "Кузов и окраска меняют только внешний вид. Масса и параметры столкновений остаются прежними."
+
 msgid "Change skin"
 msgstr "Сменить окраску"
 

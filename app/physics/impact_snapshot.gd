@@ -19,7 +19,7 @@ class Snapshot:
 	var detected_state: PackedFloat64Array = PackedFloat64Array()
 	# Index is local to this exact model's hull/gear list, not a stable component ID.
 	var point_index: int = -1
-	var component_name: String = "" # Known only for named landing-gear contacts.
+	var component_name: String = "" # Named gear or float contact.
 	var body_point: PackedFloat64Array = PackedFloat64Array()
 	var has_kinematics: bool = false
 	var point_ned: PackedFloat64Array = PackedFloat64Array()
@@ -33,6 +33,8 @@ class Snapshot:
 	var soft_rule: String = "" # E3d1: why a soft hull contact became a crash ("impact", "depth"); empty otherwise.
 
 	func description() -> String:
+		if trigger == "hull_contact" and component_name == "float":
+			return "float struck solid ground"
 		if trigger == "gear_limit":
 			return "landing gear travel limit" + (" (%s)" % component_name if not component_name.is_empty() else "")
 		var cause: String = "airframe contact"

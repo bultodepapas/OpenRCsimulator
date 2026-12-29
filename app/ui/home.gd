@@ -60,6 +60,7 @@ signal airship_requested
 signal multirotor_requested
 signal glider_requested
 signal boat_requested(waves: bool)
+signal floatplane_requested(id: String)
 ## UI-39: the player chose a non-aircraft vehicle (a roster id); the owner remembers it and calls set_activity().
 signal activity_requested(id: String)
 signal workshop_requested(from: Control)
@@ -1379,7 +1380,7 @@ func _update_launch_caption() -> void:
 		_fly_caption.text = boat + "\n" + start_button.text
 		return
 	var next := tr("Next drive: %s") if Roster.family(activity_id) == Roster.GROUND else tr("Next flight: %s")
-	if Roster.family(activity_id) == Roster.GLIDER:
+	if Roster.family(activity_id) in [Roster.GLIDER, Roster.FLOATPLANE]:
 		_fly_caption.text = (next % _aircraft_display_name()) + "\n" + start_button.text
 		return
 	_fly_caption.text = "%s\n%s · %s" % [
@@ -1833,7 +1834,7 @@ func _place_field_setup(viewport_size: Vector2, margin: float, compact: bool, la
 	var focused := get_viewport().gui_get_focus_owner()
 	var parent: Control = _field_card if split else _pages[0]
 	# Glider lessons and boating each supply their own field.
-	var uses_field := Roster.family(activity_id) not in [Roster.GLIDER, Roster.BOAT]
+	var uses_field := Roster.family(activity_id) not in [Roster.GLIDER, Roster.BOAT, Roster.FLOATPLANE]
 	_field_rows.visible = uses_field
 	_field_card.visible = uses_field and split and _pages[0].visible
 	if _field_rows.get_parent() != parent:
@@ -2456,9 +2457,10 @@ func _show_start_choice(choice: String) -> void:
 		if start_choice != previous:
 			launch_setup_changed.emit()
 		return
-	if Roster.family(activity_id) == Roster.BOAT:
-		start_button.disabled = false
-		start_button.text = tr("Club lake") + " · " + (tr("Waves") if boat_waves else tr("Calm"))
+	if Roster.family(activity_id) in [Roster.BOAT, Roster.FLOATPLANE]:
+		var calm_only := Roster.family(activity_id) == Roster.FLOATPLANE
+		start_button.disabled = calm_only
+		start_button.text = tr("Club lake") + " · " + (tr("Waves") if boat_waves and not calm_only else tr("Calm"))
 		limits_label.text = Roster.entry(activity_id).status_note
 		start_button.tooltip_text = tr(limits_label.text)
 		_update_launch_caption()
@@ -2679,11 +2681,15 @@ func _update_livery_row() -> void:
 func _update_paint_caption(in_corner: bool) -> void:
 	if livery_button.visible:
 		var selected_paint := str(_livery_choices[_livery_index()].label)
-		var action := tr("Change skin")
+		var tracked: bool = GroundCatalog.entry(activity_id).get("tracked", false)
+		var action := tr("Body and paint") if tracked else tr("Change skin")
 		livery_button.accessibility_name = "%s · %s" % [action, selected_paint]
 		# The compact catalog scroll can be shorter than two enlarged lines.
 		livery_button.text = livery_button.accessibility_name if not in_corner and UiTheme.text_scale >= 1.5 else action + "\n" + selected_paint
 		livery_button.tooltip_text = "%s\n%s" % [tr("Choose paint (%d)") % _livery_choices.size(), selected_paint]
+		if tracked:
+			livery_button.tooltip_text = "%s\n%s" % [livery_button.accessibility_name,
+				tr("Body and paint changes are cosmetic. Mass and collisions stay the same.")]
 
 
 func _livery_index() -> int:
@@ -3301,6 +3307,7 @@ func _on_fly() -> void:
 			Roster.MULTIROTOR: multirotor_requested.emit()
 			Roster.GLIDER: glider_requested.emit()
 			Roster.BOAT: boat_requested.emit(boat_waves)
+			Roster.FLOATPLANE: floatplane_requested.emit(activity_id)
 		return
 	if not Catalog.can_fly(aircraft_id):
 		return
@@ -3320,9 +3327,9 @@ func _update_launch_admission() -> bool:
 	if launch_warning == null or fly_button == null:
 		return true
 	var error := ""
-	if Roster.family(activity_id) == Roster.BOAT:
+	if Roster.family(activity_id) in [Roster.BOAT, Roster.FLOATPLANE]:
 		if not LakeWorld.club_lake_available(Scenery.options()):
-			error = "The speedboat requires the Club lake."
+			error = "The speedboat requires the Club lake." if Roster.family(activity_id) == Roster.BOAT else "The floatplane requires the Club lake."
 	elif not activity_id.is_empty() and Roster.family(activity_id) != Roster.GLIDER:
 		error = Landscapes.vehicle_activity_error(landscape_id)
 	if activity_id.is_empty() and Catalog.is_rotorcraft(aircraft_id):

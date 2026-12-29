@@ -297,6 +297,11 @@ class Flight extends "v1_flight_probe.gd".Flight:
 			# Reject research engines even if the optional surface table is disabled.
 			if engine.has("surface_table_available") or flight.has("cpu_profile"):
 				return "Expected the regular editor with profiling off"
+			if arm == "official_off":
+				if not engine.is_empty() or RenderingServer.has_method(&"openrc_rt_get_status"):
+					return "Unexpected scene query status on the official engine"
+				report.draws.back().terms = null
+				return ""
 			var terms := {}
 			for key in ["enabled", "active", "engine_scene", "engine_shadow_ownership", "tlas_instances",
 					"debug_flags", "frame_index", "pending_builds", "ambient_samples", "specular_samples",

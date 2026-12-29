@@ -65,6 +65,15 @@ static func native_current() -> bool:
 	return true
 
 
+## Shared by the boat activity and aircraft fitted with sealed floats.
+static func native_evaluator() -> RefCounted:
+	if OS.get_environment("OPENRC_BOAT_REFERENCE") == "1" or not native_current():
+		return null
+	if not ClassDB.class_exists(&"OpenRCBoatHull") and FileAccess.file_exists(EXTENSION):
+		GDExtensionManager.load_extension(EXTENSION)
+	return ClassDB.instantiate(&"OpenRCBoatHull") if ClassDB.class_exists(&"OpenRCBoatHull") else null
+
+
 func prepare(waves := false, prefer_native := true, vehicle_id := Design.SPRINT, option := 0) -> bool:
 	spec = Design.configuration(vehicle_id, option)
 	if spec.is_empty() and (vehicle_id != Design.SPRINT or option != 0):
@@ -76,12 +85,7 @@ func prepare(waves := false, prefer_native := true, vehicle_id := Design.SPRINT,
 		return false
 	_source_lake = loaded.lake
 	_conditions.clear()
-	native = null
-	if prefer_native and OS.get_environment("OPENRC_BOAT_REFERENCE") != "1" and native_current():
-		if not ClassDB.class_exists(&"OpenRCBoatHull") and FileAccess.file_exists(EXTENSION):
-			GDExtensionManager.load_extension(EXTENSION)
-		if ClassDB.class_exists(&"OpenRCBoatHull"):
-			native = ClassDB.instantiate(&"OpenRCBoatHull")
+	native = native_evaluator() if prefer_native else null
 	return select_water(waves)
 
 

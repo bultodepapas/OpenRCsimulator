@@ -1,0 +1,56 @@
+"""Build a private debug package with the pinned engine inside vr-simulator."""
+
+from hashlib import sha256, sha512
+import json
+from pathlib import Path
+from unittest.mock import patch
+
+from tools.godot.run_checked import run_checked
+from tools.telemetry.release_gate import pack_entries
+
+
+# Extracted from the SHA-512 verified 4.8-beta2 archive in app/get-templates.sh.
+TEMPLATES = {
+    "windows_debug_x86_64.exe": "362373c9387ee3155bdc56846387defb226cb80d227585aa9f127fa8c21d7c07"
+                               "c8c4ecdd9a3d137500aee45782395157500c2eed85663fd86dac04b20ff25f95",
+    "windows_debug_x86_64_console.exe": "07e6e4aa6332dc02ef9beea217b809b47e388fbbdbee3f69785a9d1c9b94c88d"
+                                       "e4d08ae9c96117e58586aa5b3b5e6d2a8babeedee3a76c3821d9d777ac57e40a",
+}
+
+
+def validate(exe: Path) -> None:
+    library = exe.with_name("openrc_vr_exit.dll")
+    digest = sha256(library.read_bytes()).hexdigest().encode()
+    descriptor = b"native/vr_exit/vr_exit.gdextension"
+    pin = b"native/vr_exit/openrc_vr_exit.dll.sha256"
+    build = b"build_info.json"
+    with exe.open("rb") as stream:
+        offset, entries = pack_entries(stream, exe.stat().st_size, {
+            descriptor: 4096, pin: 64, build: 4096, b"telemetry_release.json": 4096,
+            b"tests/probe_vr_runtime.gd.remap": 4096,
+        })
+    if (not offset or set(entries) != {descriptor, pin, build} or entries[pin] != digest
+            or b'res://openrc_vr_exit.dll' not in entries[descriptor] or json.loads(entries[build])["dirty"] is not True):
+        raise ValueError("Unexpected Windows debug package or exit helper")
+
+
+def export(root: Path, templates: Path, out: Path, env: dict) -> Path:
+    target = Path(env["APPDATA"]) / "Godot/export_templates/4.8.beta2"
+    target.mkdir(parents=True)
+    for name, expected in TEMPLATES.items():
+        data = (templates / name).read_bytes()
+        if sha512(data).hexdigest() != expected:
+            raise ValueError(f"Unexpected export template {name}")
+        (target / name).write_bytes(data)
+    exe = out / "windows/OpenRC Simulator.exe"
+    exe.parent.mkdir()
+    variables = dict(env, OPENRC_VR_PACKAGE_EXIT="1", OPENRC_BUILD_DIRTY="1",
+                     OPENRC_BUILD_DESCRIBE="vr-simulator-dirty", OPENRC_BUILD_COMMIT="", OPENRC_BUILD_DATE="")
+    with patch.dict("os.environ", variables, clear=True):
+        result = run_checked([env["OPENRC_GODOT"], "--headless", "--path", str(root / "app"),
+                              "--audio-driver", "Dummy", "--export-debug", "Windows", str(exe)],
+                             out / "checks", label="export", timeout=900)
+    if not result["ok"] or not result["complete"]:
+        raise RuntimeError(f"Debug export failed. See {result['log']}")
+    validate(exe)
+    return exe

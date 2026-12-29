@@ -18,7 +18,7 @@ const NORMAL_EPSILON := 1.0e-10
 const WATER_SLOPE_EPSILON_M := 0.025
 ## CR-AUD-34: central-difference half step (s) for the wave surface's down-velocity.
 const WATER_RATE_EPSILON_S := 0.001
-const LAW := "positive-down-lake-sweep-aircraft-tolerance-v2"
+const LAW := "positive-down-lake-sweep-bounded-wave-v3"
 
 
 class WaterEvent:
@@ -38,12 +38,13 @@ class WaterEvent:
 
 ## First terminal water or bank impact in a tick. `soft_bank` follows the existing HullContact thresholds;
 ## gear may hit water but dry-bank support stays with GroundContact's terrain sampler.
+## Pass an empty failure dictionary to distinguish a refused sweep from clear water.
 static func first_hit(lake: Dictionary, previous: PackedFloat64Array, candidate: PackedFloat64Array,
 		hull: PackedFloat64Array, gear: Dictionary, tick: int, dt: float, mass: float,
 		inertia: PackedFloat64Array, soft_bank: bool = true, prop_disc: Dictionary = {},
-		hull_contact: Dictionary = {}) -> WaterEvent:
+		hull_contact: Dictionary = {}, failure: Dictionary = {}) -> WaterEvent:
 	return _first_hit_core(lake, previous, candidate, hull, gear, tick, dt, mass, inertia,
-		soft_bank, prop_disc, Callable(), {}, hull_contact)
+		soft_bank, prop_disc, Callable(), failure, hull_contact)
 
 
 ## Dynamic contact path. The pure sampler returns one coherent fixed-datum mass-properties Dictionary for a
@@ -196,47 +197,29 @@ static func _first_hit_core(lake: Dictionary, previous: PackedFloat64Array, cand
 			var segment_end_time: float = lerpf(start_time, end_time, fraction1)
 			var local_hit: Dictionary = LakeSurface.sweep_probe(lake, sweep0, sweep1,
 				segment_start_time, segment_end_time, waves)
-			var material: String = ""
-			var hit: Dictionary = {}
-			if bool(local_hit.get("hit", false)):
-				material = str(local_hit.get("material", ""))
-				hit = local_hit
-			if material == "bank_ground":
-				if str(probe.kind) != "hull":
-					var gear_water_hit: Dictionary = _sweep_water(lake, sweep0, sweep1,
-						segment_start_time, segment_end_time, waves)
-					if bool(gear_water_hit.get("hit", false)):
-						var gear_water_event: WaterEvent = _event_at(lake, previous, candidate, probe,
-							gear_water_hit, "water", fraction0, fraction1, tick, mass, inertia, soft_bank,
-							mass_at_fraction, sample_failure, best, hull_contact)
-						if gear_water_event != null:
-							best = _admit(seen, gear_water_event)
-					continue
-				var bank_event: WaterEvent = _event_at(lake, previous, candidate, probe, hit, material,
-					fraction0, fraction1, tick, mass, inertia, soft_bank, mass_at_fraction, sample_failure, best, hull_contact)
-				if bank_event != null:
-					best = _admit(seen, bank_event)
-					continue
-				if soft_bank:
-					var water_hit: Dictionary = _sweep_water(lake, sweep0, sweep1,
-						segment_start_time, segment_end_time, waves)
-					if bool(water_hit.get("hit", false)):
-						var water_event: WaterEvent = _event_at(lake, previous, candidate, probe,
-							water_hit, "water", fraction0, fraction1, tick, mass, inertia, soft_bank,
-							mass_at_fraction, sample_failure, best, hull_contact)
-						if water_event != null:
-							best = _admit(seen, water_event)
-				continue
-			if material == "water":
-				var water_event: WaterEvent = _event_at(lake, previous, candidate, probe, hit, material,
-					fraction0, fraction1, tick, mass, inertia, soft_bank, mass_at_fraction, sample_failure, best, hull_contact)
+			if not local_hit.ok:
+				sample_failure.reason = "lake_sweep_failed"
+				return null
+			if local_hit.hit and local_hit.material == "bank_ground":
+				if str(probe.kind) == "hull":
+					var bank_event: WaterEvent = _event_at(lake, previous, candidate, probe, local_hit,
+						"bank_ground", fraction0, fraction1, tick, mass, inertia, soft_bank,
+						mass_at_fraction, sample_failure, best, hull_contact)
+					if bank_event != null:
+						best = _admit(seen, bank_event)
+						continue
+					if not soft_bank:
+						continue
+				local_hit = _sweep_water(lake, sweep0, sweep1, segment_start_time, segment_end_time, waves)
+				if not local_hit.ok:
+					sample_failure.reason = "lake_sweep_failed"
+					return null
+			if local_hit.hit and local_hit.material == "water":
+				var water_event: WaterEvent = _event_at(lake, previous, candidate, probe, local_hit,
+					"water", fraction0, fraction1, tick, mass, inertia, soft_bank,
+					mass_at_fraction, sample_failure, best, hull_contact)
 				if water_event != null:
 					best = _admit(seen, water_event)
-			elif material == "bank_ground" and str(probe.kind) == "hull":
-				var bank_event: WaterEvent = _event_at(lake, previous, candidate, probe, hit, material,
-					fraction0, fraction1, tick, mass, inertia, soft_bank, mass_at_fraction, sample_failure, best, hull_contact)
-				if bank_event != null:
-					best = _admit(seen, bank_event)
 			# Once a probe has a terminal event, later pieces of that same probe cannot precede it.
 			if best != null and best.probe_order == int(probe.order) \
 					and best.time_fraction <= fraction1 + FRACTION_TIE:
@@ -254,51 +237,7 @@ static func _sweep_water(lake: Dictionary, from_ned: PackedFloat64Array, to_ned:
 	start_time: float, end_time: float, waves: Array) -> Dictionary:
 	# LakeSurface.sweep_probe reports the first material. This material-only continuation keeps a
 	# soft bank touch or a gear-on-bank path from hiding a later water entry in the same tick segment.
-	var normalized: Dictionary = LakeSurface._normalize_waves(lake, waves)
-	if not bool(normalized.get("ok", false)):
-		return {ok = false, hit = false, reason = "invalid_waves"}
-	var north_delta: float = to_ned[0] - from_ned[0]
-	var east_delta: float = to_ned[1] - from_ned[1]
-	var cuts: Array[float] = [0.0, 1.0]
-	LakeSurface._add_polygon_crossings(cuts, lake.shoreline_ne_m,
-		from_ned[0], from_ned[1], north_delta, east_delta)
-	cuts.sort()
-	var unique_cuts: Array[float] = []
-	for cut: float in cuts:
-		if unique_cuts.is_empty() or absf(cut - float(unique_cuts[unique_cuts.size() - 1])) > LakeSurface.EDGE_EPSILON_M:
-			unique_cuts.append(cut)
-	for interval_index: int in range(unique_cuts.size() - 1):
-		var lo: float = float(unique_cuts[interval_index])
-		var hi: float = float(unique_cuts[interval_index + 1])
-		if hi - lo <= LakeSurface.EDGE_EPSILON_M:
-			continue
-		var midpoint: float = (lo + hi) * 0.5
-		if not LakeSurface._contains(lake.shoreline_ne_m,
-				lerpf(from_ned[0], to_ned[0], midpoint), lerpf(from_ned[1], to_ned[1], midpoint)):
-			continue
-		var steps: int = LakeSurface._subdivision_count(lake, normalized.components, from_ned, to_ned,
-			start_time, end_time, lo, hi, "water")
-		if steps > LakeSurface.MAX_SWEEP_STEPS:
-			return {ok = false, hit = false, reason = "bounded_sweep_steps_exceeded"}
-		var previous_fraction: float = lo
-		var previous_penetration: float = LakeSurface._penetration(lake, from_ned, to_ned,
-			start_time, end_time, previous_fraction, "water", normalized.components)
-		if previous_penetration >= -LakeSurface.CONTACT_EPSILON_M:
-			return LakeSurface._event_at(lake, from_ned, to_ned, start_time, end_time,
-				previous_fraction, "water", normalized.components, previous_penetration)
-		for step_index: int in range(1, steps + 1):
-			var fraction: float = lerpf(lo, hi, float(step_index) / float(steps))
-			var penetration: float = LakeSurface._penetration(lake, from_ned, to_ned,
-				start_time, end_time, fraction, "water", normalized.components)
-			if penetration >= -LakeSurface.CONTACT_EPSILON_M:
-				var contact_fraction: float = LakeSurface._bisect_contact(lake, from_ned, to_ned,
-					start_time, end_time, previous_fraction, fraction, "water", normalized.components)
-				var final_penetration: float = LakeSurface._penetration(lake, from_ned, to_ned,
-					start_time, end_time, contact_fraction, "water", normalized.components)
-				return LakeSurface._event_at(lake, from_ned, to_ned, start_time, end_time,
-					contact_fraction, "water", normalized.components, final_penetration)
-			previous_fraction = fraction
-	return {ok = true, hit = false, fraction = 1.0, material = ""}
+	return LakeSurface.sweep_probe(lake, from_ned, to_ned, start_time, end_time, waves, true)
 
 
 static func _event_at(lake: Dictionary, previous: PackedFloat64Array, candidate: PackedFloat64Array,

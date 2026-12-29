@@ -62,6 +62,78 @@ func _heel() -> void:
 	_check(symmetric and peak < 0.01, "heel sweep 0-180 degrees, peak 16/64 station roll difference %.7f Nm" % peak)
 
 
+## FLP-01 W1. Subtract reversible buoyancy at the same pose, then check
+## the work of all passive forces, including moments around the datum.
+func _passive_work(evaluator: Callable, cells: PackedFloat64Array) -> bool:
+	var still := PackedFloat64Array([110,125,0.45,0,0,0,1,0,0,0,0,0,0])
+	for pitch: float in [-30.0, -1.0, 0.0, 10.0, 180.0]:
+		var x := -sin(deg_to_rad(pitch))
+		var z := cos(deg_to_rad(pitch))
+		var plane := PackedFloat64Array([0,x,0,z,x,0,z,0])
+		var rest: PackedFloat64Array = evaluator.call(still, plane, cells)
+		for speed: float in [-3.0, 0.0, 8.0]:
+			for spin: float in [-1.0, 0.0, 1.0]:
+				var moving := still.duplicate()
+				moving[3] = speed * z
+				moving[5] = -speed * x
+				moving[10] = spin
+				moving[11] = 3.0 * spin
+				moving[12] = -2.0 * spin
+				var loads: PackedFloat64Array = evaluator.call(moving, plane, cells)
+				var work := 0.0
+				for i in 3:
+					work += moving[3+i] * (loads[i] - rest[i]) + moving[10+i] * (loads[3+i] - rest[3+i])
+				if not is_finite(work) or work > 1e-10:
+					print("passive power ", work, " W at pitch ", pitch, " speed ", speed, " spin ", spin)
+					return false
+	return true
+
+
+func _water_regressions() -> void:
+	var ids := [Session.Design.SPRINT, Session.Design.ELECTRIC, Session.Design.NITRO]
+	var prism := PackedFloat64Array([0,0,0.02,-0.02,0.01])
+	_check(_passive_work(Boat.hull_loads, prism), "single prism cannot propel itself")
+	for id: String in ids:
+		var s := Session.new()
+		if not s.prepare(false, true, id):
+			_check(false, "prepare " + id)
+			s.free()
+			continue
+		var cells := Boat.stations() if id == Session.Design.SPRINT else Session.Manta.stations()
+		_check(_passive_work(Boat.hull_loads, cells), id + " passive reference hull")
+		if s.native != null:
+			_check(_passive_work(Callable(s.native, "hull_loads"), cells), id + " passive native hull")
+		var body := PackedFloat64Array([110,125,-1,6,0,0,1,0,0,0,0,0,0])
+		var start: Dictionary = s._start
+		var stage: Callable = start.model.stage_sampled
+		var ctx := {aux = start.aux.duplicate(), modes = start.modes}
+		var clean: Dictionary = stage.call(body, start.continuous, 0.0, ctx)
+		ctx.aux[Boat.Impact.HULL] = 1.0
+		var worn: Dictionary = stage.call(body, start.continuous, 0.0, ctx)
+		_check(worn.loads == clean.loads and worn.loads[0] == 0.0, id + " dry damage has no drag")
+		body[2] = 0.45
+		worn = stage.call(body, start.continuous, 0.0, ctx)
+		ctx.aux[Boat.Impact.HULL] = 0.0
+		clean = stage.call(body, start.continuous, 0.0, ctx)
+		_check(worn.loads[0] < clean.loads[0], id + " immersed damage resists motion")
+		body[1] = 171.0
+		var shape: Dictionary = start.get("shape", {})
+		var grounded := not Boat.Impact.bank_contact(body, s.lake, shape).is_empty()
+		body[2] = -1.0
+		_check(grounded and Boat.Impact.bank_contact(body, s.lake, shape).is_empty(), id + " bank needs solid contact")
+		if id != Session.Design.SPRINT:
+			var wear := PackedFloat64Array()
+			for roll: float in [-10.0, 10.0]:
+				var half := deg_to_rad(roll) * 0.5
+				var prior := PackedFloat64Array([110,180,-0.042,3,0,0,cos(half),sin(half),0,0,0,0,0])
+				var frame := {body = prior.duplicate(), aux = start.aux.duplicate()}
+				Boat.Impact.run_up({body = prior, continuous = start.continuous}, frame, s.lake, 1.0/240,
+						Boat.Impact.slide, shape)
+				wear.append(frame.aux[Boat.Impact.HULL])
+			_check(wear[0] > 0.0 and wear[0] == wear[1], id + " mirrored slide wears both sponsons equally")
+		s.free()
+
+
 func _prop_disc() -> void:
 	var plane := PackedFloat64Array([-0.046, 0, 0, 1, 0, 0, 1, 0])
 	_check(Boat.prop_immersion(plane) == 0.5, "prop centre at surface")
@@ -99,7 +171,8 @@ func _appendage_flow() -> void:
 	var command := {aux = PackedFloat64Array([0.8, 0])}
 	var empty := PackedFloat64Array()
 	var base := Boat._stage(body, drive, 0.0, command, s.lake, empty, Boat.hull_loads)
-	for part in [Boat.Impact.HULL, Boat.Impact.PROP, Boat.Impact.RUDDER]:
+	# Hull wear is tested with installed cells in _water_regressions.
+	for part in [Boat.Impact.PROP, Boat.Impact.RUDDER]:
 		var damaged := Boat.Impact.initial()
 		damaged[0] = 0.8
 		damaged[part] = 0.75
@@ -211,6 +284,7 @@ func _trajectory() -> void:
 func _initialize() -> void:
 	_hydrostatics()
 	_heel()
+	_water_regressions()
 	_prop_disc()
 	_appendage_flow()
 	_drive()

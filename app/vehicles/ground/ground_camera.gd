@@ -9,6 +9,7 @@ const Reconstruction := preload("res://render/reconstruction.gd")
 const VehicleCatalog := preload("res://vehicles/ground/vehicle_catalog.gd")
 
 const OVERVIEW := 3
+const ORBIT := 2
 const FPV := 4
 const GARAGE := 5
 const GARAGE_OVERVIEW := 6
@@ -21,6 +22,9 @@ var orbit_yaw := PI + 0.65
 var orbit_pitch := 0.28
 var distance := 2.0
 var _vehicle_scale := 1.0
+var _tracked := false
+var _inspection_angles := Vector2.ZERO
+var precision_course := false
 var pilot_position := Vector3(4.0, 1.6, 2.0)
 var track_center := Vector3(0.0, 0.0, -45.0)
 var _front_mount := Transform3D.IDENTITY
@@ -41,6 +45,13 @@ func bind_front(vehicle_id: String, visual: Dictionary) -> bool:
 	_vehicle_scale = car.get("camera_scale", 1.0)
 	orbit_yaw = car.get("garage_yaw", orbit_yaw)
 	orbit_pitch = car.get("garage_pitch", orbit_pitch)
+	_tracked = car.get("tracked", false)
+	if _tracked:
+		# Keep a lower inspection angle in the garage. The raised driving
+		# orbit stays world-aligned as the chassis pivots under it.
+		_inspection_angles = Vector2(orbit_yaw, orbit_pitch)
+		orbit_pitch = 0.79
+		orbit_yaw = 0.64
 	zoom(2.0 * _vehicle_scale / distance)
 	var chassis := visual.get("root") as Node3D
 	var bumper := visual.get("nodes", {}).get("Bumper_F") as MeshInstance3D
@@ -79,7 +90,11 @@ func reset(teleported := false) -> void:
 	chase.reset()
 	_teleported = _teleported or teleported
 
-func drag(relative: Vector2) -> void:
+func drag(relative: Vector2, garage := false) -> void:
+	if _tracked and garage:
+		_inspection_angles.x -= relative.x * 0.006
+		_inspection_angles.y = clampf(_inspection_angles.y + relative.y * 0.006, 0.08, 1.3)
+		return
 	orbit_yaw -= relative.x * 0.006
 	orbit_pitch = clampf(orbit_pitch + relative.y * 0.005, 0.08, 1.3)
 
@@ -121,7 +136,16 @@ func update(camera: Camera3D, target: Vector3, body: Basis, dt: float, menu: boo
 		camera.fov = clampf(rad_to_deg(2.0 * atan(2.0 / maxf(position.distance_to(target), 0.1))), 18.0, 65.0)
 	else:
 		var radius := distance if not menu else 1.65 * _vehicle_scale
-		position = target + Vector3(sin(orbit_yaw) * cos(orbit_pitch), sin(orbit_pitch), cos(orbit_yaw) * cos(orbit_pitch)) * radius
+		var yaw := _inspection_angles.x if _tracked and menu else orbit_yaw
+		var pitch := _inspection_angles.y if _tracked and menu else orbit_pitch
+		if precision_course and not menu:
+			# Leave the reverse gate in frame during the pivot and look far
+			# enough uphill to see the next marker before passing this one.
+			radius *= 3.05
+			pitch = minf(pitch + 0.14, 1.35)
+			target -= Vector3(sin(yaw), 0.0, cos(yaw)) * 0.44
+			target.y += 0.10
+		position = target + Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch)) * radius
 		position.y = maxf(position.y, float(terrain.call(position.x, position.z)) + 0.12)
 		camera.global_position = position
 		var look_target := target + Vector3(0, 0.01, 0)

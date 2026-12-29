@@ -10,6 +10,7 @@ const EDGE_EPSILON_M: float = 0.00000001
 const TOI_ITERATIONS: int = 48 # Upper bound; ordinary contacts select only the iterations their path needs.
 const LOG_TWO: float = 0.6931471805599453
 const MAX_SWEEP_STEPS: int = 8192
+const INTERVAL_CLEAR := {"ok": true, "hit": false} # Internal sentinel, never exposed as a sweep result.
 const TAU: float = 6.2831853071795864769
 const WAVE_PARAMETER_KEYS: Array[String] = ["amplitude_m", "wavelength_m", "period_s", "heading_rad", "phase_rad"]
 
@@ -172,8 +173,9 @@ static func water_height_down(lake: Dictionary, north: float, east: float, time_
 
 ## Report the earliest terminal point contact against water or the bounded dry bank.
 ## Inputs are two PackedFloat64Array NED points [north, east, down], interpolated over the supplied times.
+## Water-only probes continue past dry bank contacts with the same moving-surface bounds.
 static func sweep_probe(lake: Dictionary, from_ned: PackedFloat64Array, to_ned: PackedFloat64Array,
-	start_time_s: float = 0.0, end_time_s: float = 0.0, waves: Array = []) -> Dictionary:
+	start_time_s: float = 0.0, end_time_s: float = 0.0, waves: Array = [], water_only := false) -> Dictionary:
 	if not is_valid_definition(lake):
 		return _invalid_event("lake: expected validated normalized data")
 	if from_ned.size() != 3 or to_ned.size() != 3:
@@ -206,7 +208,9 @@ static func sweep_probe(lake: Dictionary, from_ned: PackedFloat64Array, to_ned: 
 		# normal's 2.5 cm finite-difference stencil stay past the wave fade radius.
 		shore_fade_override = 1.0
 	var cuts: Array[float] = [0.0, 1.0]
-	_add_polygon_crossings(cuts, lake.bank_ne_m, from_ned[0], from_ned[1], north_delta, east_delta)
+	var coverage: PackedFloat64Array = lake.shoreline_ne_m if water_only else lake.bank_ne_m
+	if not water_only:
+		_add_polygon_crossings(cuts, lake.bank_ne_m, from_ned[0], from_ned[1], north_delta, east_delta)
 	_add_polygon_crossings(cuts, lake.shoreline_ne_m, from_ned[0], from_ned[1], north_delta, east_delta)
 	cuts.sort()
 	var unique_cuts: Array[float] = []
@@ -220,7 +224,7 @@ static func sweep_probe(lake: Dictionary, from_ned: PackedFloat64Array, to_ned: 
 			continue
 		var start_north: float = from_ned[0] + north_delta * interval_start
 		var start_east: float = from_ned[1] + east_delta * interval_start
-		if _contains(lake.bank_ne_m, start_north, start_east):
+		if _contains(coverage, start_north, start_east):
 			var start_material: String = "water" if _contains(lake.shoreline_ne_m, start_north, start_east) else "bank_ground"
 			var start_penetration: float = _penetration(lake, from_ned, to_ned, start_time_s,
 				end_time_s, interval_start, start_material, normalized.components, shore_fade_override)
@@ -230,10 +234,10 @@ static func sweep_probe(lake: Dictionary, from_ned: PackedFloat64Array, to_ned: 
 		var midpoint: float = (interval_start + interval_end) * 0.5
 		var midpoint_north: float = from_ned[0] + north_delta * midpoint
 		var midpoint_east: float = from_ned[1] + east_delta * midpoint
-		if not _contains(lake.bank_ne_m, midpoint_north, midpoint_east):
+		if not _contains(coverage, midpoint_north, midpoint_east):
 			var end_north: float = from_ned[0] + north_delta * interval_end
 			var end_east: float = from_ned[1] + east_delta * interval_end
-			if _contains(lake.bank_ne_m, end_north, end_east):
+			if _contains(coverage, end_north, end_east):
 				var end_material: String = "water" if _contains(lake.shoreline_ne_m, end_north, end_east) else "bank_ground"
 				var end_penetration: float = _penetration(lake, from_ned, to_ned, start_time_s,
 					end_time_s, interval_end, end_material, normalized.components, shore_fade_override)
@@ -242,30 +246,86 @@ static func sweep_probe(lake: Dictionary, from_ned: PackedFloat64Array, to_ned: 
 						interval_end, end_material, normalized.components, end_penetration, shore_fade_override)
 			continue
 		var material: String = "water" if _contains(lake.shoreline_ne_m, midpoint_north, midpoint_east) else "bank_ground"
-		var steps: int = _subdivision_count(lake, normalized.components, from_ned, to_ned,
-			start_time_s, end_time_s, interval_start, interval_end, material)
-		if steps > MAX_SWEEP_STEPS:
-			return _invalid_event("sweep: requested wave and path resolution exceeds the bounded query budget")
-		var previous_fraction: float = interval_start
-		var previous_penetration: float = _penetration(lake, from_ned, to_ned, start_time_s, end_time_s,
-			previous_fraction, material, normalized.components, shore_fade_override)
-		if previous_penetration >= -CONTACT_EPSILON_M:
-			return _event_at(lake, from_ned, to_ned, start_time_s, end_time_s,
-				previous_fraction, material, normalized.components, previous_penetration, shore_fade_override)
-		for step_index: int in range(1, steps + 1):
-			var fraction: float = lerpf(interval_start, interval_end, float(step_index) / float(steps))
-			var penetration: float = _penetration(lake, from_ned, to_ned, start_time_s, end_time_s,
-				fraction, material, normalized.components, shore_fade_override)
-			if penetration >= -CONTACT_EPSILON_M:
-				var contact_fraction: float = _bisect_contact(lake, from_ned, to_ned, start_time_s,
-					end_time_s, previous_fraction, fraction, material, normalized.components, shore_fade_override)
-				var event_penetration: float = _penetration(lake, from_ned, to_ned,
-					start_time_s, end_time_s, contact_fraction, material, normalized.components, shore_fade_override)
-				return _event_at(lake, from_ned, to_ned, start_time_s, end_time_s,
-					contact_fraction, material, normalized.components, event_penetration, shore_fade_override)
-			previous_fraction = fraction
-			previous_penetration = penetration
+		var result := _sweep_interval(lake, from_ned, to_ned, start_time_s, end_time_s,
+			interval_start, interval_end, material, normalized, shore_fade_override)
+		if not result.ok or result.hit:
+			return result
 	return _miss_event()
+
+
+## One polygon-clipped chord. Shared with the aircraft water-only continuation.
+static func _sweep_interval(lake: Dictionary, a: PackedFloat64Array, b: PackedFloat64Array,
+		t0: float, t1: float, lo: float, hi: float, material: String, query: Dictionary,
+		fade: float = -1.0) -> Dictionary:
+	var waves: Array = query.components
+	var steps := _subdivision_count(lake, waves, a, b, t0, t1, lo, hi, material)
+	if steps > MAX_SWEEP_STEPS:
+		return _invalid_event("sweep: requested wave and path resolution exceeds the bounded query budget")
+	var left := lo
+	var depth := _penetration(lake, a, b, t0, t1, left, material, waves, fade)
+	if depth >= -CONTACT_EPSILON_M:
+		return _event_at(lake, a, b, t0, t1, left, material, waves, depth, fade)
+	var curvature := 0.0
+	var fade_rate := 0.0
+	if material == "water":
+		var dn := b[0] - a[0]
+		var de := b[1] - a[1]
+		var length := sqrt(dn * dn + de * de)
+		for wave: Dictionary in waves:
+			var travel := dn * M.cos_(wave.heading_rad) + de * M.sin_(wave.heading_rad)
+			var phase := TAU * (travel / float(wave.wavelength_m) - (t1 - t0) / float(wave.period_s))
+			curvature += float(wave.amplitude_m) * phase * phase
+			if fade < 0.0:
+				# Signed shore distance is 1-Lipschitz. Smoothstep's maximum slope is 1.5.
+				fade_rate += float(wave.amplitude_m) * 1.5 * length / float(lake.wave_bounds.shore_fade_m)
+	for index in range(1, steps + 1):
+		var right := lerpf(lo, hi, float(index) / float(steps))
+		var next_depth := _penetration(lake, a, b, t0, t1, right, material, waves, fade)
+		var fraction := INF
+		if curvature > 0.0 or fade_rate > 0.0:
+			fraction = _first_wave_entry(lake, a, b, t0, t1, query, fade,
+				left, right, depth, next_depth, curvature, fade_rate)
+			if is_nan(fraction):
+				return _invalid_event("sweep: unresolved wave crossing")
+		elif next_depth >= -CONTACT_EPSILON_M:
+			fraction = _bisect_contact(lake, a, b, t0, t1, left, right, material, waves, fade)
+		if is_finite(fraction):
+			var penetration := _penetration(lake, a, b, t0, t1, fraction, material, waves, fade)
+			return _event_at(lake, a, b, t0, t1, fraction, material, waves, penetration, fade)
+		left = right
+		depth = next_depth
+	return INTERVAL_CLEAR
+
+
+## FLP-01 W4. Dry endpoints can straddle a crest. Bound the difference between
+## penetration and its chord. A sine contributes at most max|second derivative| / 8
+## on a unit interval. Multiplying by a varying shore fade adds at most half its
+## Lipschitz bound times amplitude, even at a nearest-edge switch. Four times
+## this error bounds the local derivative's departure from the secant slope.
+static func _first_wave_entry(lake: Dictionary, a: PackedFloat64Array, b: PackedFloat64Array,
+		t0: float, t1: float, query: Dictionary, fade: float, lo: float, hi: float,
+		left: float, right: float, curvature: float, fade_rate: float) -> float:
+	var span := hi - lo
+	var error := span * (curvature * span * 0.125 + fade_rate * 0.5)
+	if right < -CONTACT_EPSILON_M and maxf(left, right) + error < 0.0:
+		return INF
+	if absf(right - left) > 4.0 * error or error <= CONTACT_EPSILON_M * 0.25:
+		if right < -CONTACT_EPSILON_M:
+			return INF
+		return _bisect_contact(lake, a, b, t0, t1, lo, hi, "water", query.components, fade)
+	var mid := (lo + hi) * 0.5
+	# Only ambiguous intervals consume work. The query is local to this sweep.
+	var remaining: int = query.get("remaining", MAX_SWEEP_STEPS)
+	if remaining <= 0 or span <= 1.0 / (1 << TOI_ITERATIONS) or not is_finite(error):
+		return NAN
+	query.remaining = remaining - 1
+	var depth := _penetration(lake, a, b, t0, t1, mid, "water", query.components, fade)
+	var first := _first_wave_entry(lake, a, b, t0, t1, query, fade,
+		lo, mid, left, depth, curvature, fade_rate)
+	if first != INF:
+		return first
+	return _first_wave_entry(lake, a, b, t0, t1, query, fade,
+		mid, hi, depth, right, curvature, fade_rate)
 
 
 # LU-25-R1: one detached, bounded successful definition. Never trust the identity

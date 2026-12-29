@@ -6,23 +6,58 @@
 
 Choose **Névé 360 Trail** in Home, select a finish or body and open the garage. Release the driving controls and press Enter. W and S request forward and reverse. A and D turn, including a pivot with the throttle released. Space brakes, C cycles cameras, R requests recovery and Escape opens the garage. The regular ground controller bindings also work. The model shares the airfield, garage, body switch, light controls, damage, recovery, checkpoint and replay paths with the trucks.
 
+Hold Shift for fine keyboard control. It requests 45% throttle and 35% steering and keeps the full brake. The signed speeds in the lower corner show belt travel. A stationary pivot has opposite signs and almost zero vehicle speed. Pilot and Overview can show a heading arrow. Turn it off or dismiss the driving tips in the garage.
+
+Watch the amber notes next to each belt. **Front only** or **Rear only** identifies the end still carrying load. **No load** means both bogies on that side have lost support. **Slip** means a loaded station has reached the model's scrub speed (0.38 m/s). This can happen during a deliberate pivot as well as on a loose climb. Ease off the throttle if the belts spin without making progress. Use Contacts to compare all four bogies over the last two seconds of simulation. The dashed lines mark the nominal suspension stops.
+
+### Pivoting and independent tracks
+
+With the standard controls, stop and release the throttle and brake. Hold A or D, or move the left stick sideways, to spin in place. The circular gauge measures how far the chassis has turned with the belts running in opposite directions. It turns green at 360°. Release early to allow for coast. The gauge reads the simulated heading, so a full turn depends on the surface.
+
+For separate speed and direction on each side, open the Névé garage and enable **Independent tracks** under the controller selector. Centre both sticks and release the triggers, reverse button and driving keys before pressing Drive. The layout stays active through restarts and the precision trail in this driving session. Clear the checkbox to restore conventional steering. Flight bindings and wheeled vehicles are unaffected.
+
+| Manoeuvre | Gamepad | Keyboard |
+| --- | --- | --- |
+| Left belt forward / reverse | RT / hold B and RT, or push / pull the left stick | W / S |
+| Right belt forward / reverse | Push / pull the right stick | ↑ / ↓ |
+| Drive straight | Match both sticks or match RT with the right stick | W + ↑ |
+| Pivot right | RT and pull the right stick back | W + ↓ |
+| Pivot left | Hold B and RT and push the right stick forward | S + ↑ |
+| Brake both belts | LT | Space |
+
+The trigger takes priority over the left stick when pressed. The two vertical sticks also work together, following the [Kyosho Blizzard FR twin-stick layout](https://rc.kyosho.com/en/34901.html). The HUD uses the selected gamepad's button names. A raw RC transmitter without a recognized gamepad mapping is outside this layout. Shift scales both keyboard requests to 40% in independent mode.
+
+The signed percentages show driver requests. The adjacent m/s readings show actual belt speeds. The [input sampler](../../app/input/ground_vehicle_input.gd) scales both requests proportionally at the differential limit and allows the mixer to build turn before feeding the full average throttle on a one-sided launch. A passive belt can roll with the ground. The existing direction interlock, brake and four-channel control tape still apply. The [driving test](../../app/tests/test_rcv_track_controls.gd) checks both turn directions, drift, replay, mode changes and controller loss.
+
+### Precision trail
+
+Choose **Precision trail · Bridge** in the garage. If a run is already underway at another start, confirm the restart at Bridge or keep the existing run. A fresh run opens a raised orbit when entering from Chase. The camera holds its compass direction while the vehicle turns. Drag with the right mouse button to adjust it.
+
+Pivot right without throttle and settle inside the box. Reverse through the amber gate, drive through two offset gates, hold the brake in the uphill box for 0.75 seconds and cross the crest. Blue shows the next target. A missed gate can be retried. The score counts clean gates, stop error, recoveries and elapsed simulation time. Restart keeps the selected start and resets the score. Recovery keeps a count of assists. Restoring a vehicle checkpoint leaves the lesson because checkpoint state does not contain a score.
+
 ### Interchangeable bodies
 
-Vermilion and Glacier share the utility cab and load deck. The same selector offers three [Blender bodies](../../tools/ground/README.md#rcv-53-interchangeable-bodies).
+The eight finishes use seven [Blender bodies](../../tools/ground/README.md#rcv-53-interchangeable-bodies). Vermilion and Glacier share the utility cab and load deck. Selecting either colour on that cab preserves its geometry. The remaining entries replace the entire upper assembly.
 
 | Body | Design | Equipment |
 | --- | --- | --- |
+| Vermilion / Glacier | Red or blue alpine utility cab | Roof number, radio aerial, removable deck and field case |
+| Titán 900 | Long-bonnet highway tractor in burgundy and ivory | Twin exhaust stacks, saddle tanks, air lines and fifth wheel |
+| Veloce GT | Blue touring coupé with swept wings | Brightwork, fluted lamps, mirrors and a side filler cap |
+| Khepri | Scarab-inspired field robot with split emerald wing cases | Twin compound lamp clusters, brass ribs and paired feelers |
 | Apex 86 | Low competition wedge with a wraparound canopy | Twin light blades, rear extractors and a raised wing |
 | Páramo | Two-tone expedition van with a split windscreen | Round lamps, ladder, roof basket, trunks and bedrolls |
 | Selene | Lunar survey concept with a gold visor | Separate instrument pod, radiator panels, scanner and dish |
 
-Each selection replaces the cab and deck together. Removing the body takes the front lights with it and exposes the original drivetrain. The rear lamps stay on the bumper. The three designs share the same mass, collision envelope and driving model. The roof equipment is decorative. A physical build would need fresh measurements of mass distribution, rollover stability and mount loads.
+Removing the body takes the front lights with it and exposes the original drivetrain. The rear lamps stay on the bumper. All designs share the same mass, collision envelope and driving model. The fifth wheel, roof equipment and sensor props are decorative. A physical build would need fresh measurements of mass distribution, rollover stability and mount loads.
 
 ### Two driven belts and four contact patches
 
 The [vehicle data](../../app/data/vehicles/ground/neve_360.json) use a 3.2 kg estimated operating mass. At 240 Hz the ground solver samples one front and one rear contact per belt. They can carry different loads, but share a single spin rate and phase per side. Projecting the free accelerations and the friction response onto each common spin preserves the existing session state layout. A single contact per side would lose the opposing lateral forces at the ends of the footprint in a pivot. Revisit this approximation with instrumented turn, slope and obstacle tests.
 
-The filtered steering state commands a speed difference with fixed axle directions. The mixer divides both signed commands by `max(1, abs(drive) + abs(turn))`. Each motor has a bounded speed controller. Full steering at rest requests 26% of nominal free speed in opposite directions. At 7.4 V, 3000 rpm/V and 20.25:1, the nominal no-load limit is 1,096 sprocket rpm or 3.07 m/s at the belt. Surface grip, load, slip and rolling loss determine simulated travel. Neither that limit nor an in-game speed is a measured vehicle speed.
+The four effective support points sit 76 mm forward and aft of the datum, inside the outer rollers at 82 mm. The visible rocker centres remain at 56 mm. This estimated footprint keeps front support on steep slopes and leaves separate left and right forces. The [driving audit and follow-up](../research/rc-monster-truck/RCV-53/README.md) record the limits on short obstacles. A narrow gap can still unload a simulated point while the real belt would bridge it.
+
+The filtered steering state commands a speed difference with fixed axle directions. The mixer divides both signed commands by `max(1, abs(drive) + abs(turn))`. Full steering at rest requests 47% of nominal free speed in opposite directions. At full steering and throttle the inside motor requests about 36% of free speed. With a proportional gain of 2.7, its initial torque demand stays below the cap at full lock. At 7.4 V, 3000 rpm/V and 20.25:1, the nominal no-load limit is 1,096 sprocket rpm or 3.07 m/s at the belt. Surface grip, load, slip and rolling loss determine simulated travel. Neither that limit nor an in-game speed is a measured vehicle speed.
 
 On level ground with no slip, the nominal 3.2 kg mass and a rolling multiplier of 1 give about 2.67 N of rolling resistance. With two 0.36 N·m outputs and linear torque fade, the steady speed estimate is `3.0696 × (1 − 2.67 × 0.026738 / 0.72)`, about 2.77 m/s or 10 km/h. The [driving test](../../app/tests/test_rcv_neve_drive.gd) compares chassis speed with this estimate and the belt pitch speed. Grass, inclines and turns change the result.
 
@@ -30,7 +65,9 @@ Centring both sticks applies a drag brake of up to 0.07 N·m per side. The brake
 
 The four protected torsion cartridges use estimated vertical damping of 30 N·s/m in compression and 43 N·s/m in rebound. A progressive elastomer adds force over the final 3.5 mm before the 9 mm stop. The [touchdown tests](../../app/tests/test_rcv_touchdown.gd) compare the normal load law with equivalent aircraft wheel contacts and check a 40 mm drop at 240, 480 and 960 Hz. The simulation runs at 240 Hz.
 
-The [visual adapter](../../app/vehicles/ground/neve_360_model.gd) draws the accepted motion. Each beam stays level at its sampled height, with a swinging arm, two spinning rollers and a sliding rear tensioner. The visual arms can follow 1 mm of elastic stop deflection beyond the nominal 4 mm droop and 9 mm bump limits. The renderer closes each 728 mm loop around the lower support envelope and places 52 shoes at 14 mm intervals. The [audio adapter](../../app/vehicles/ground/neve_360_voice.gd) synthesizes each belt separately. Motor speed sets the 16-tooth pinion frequency. Each output turn produces 72 gear tooth passes and 12 shoe strikes. Contact load, braking, slip and surface type change the mix. The [audio tests](../../app/tests/test_rcv_car_audio.gd) check the generated samples before the game's spatial mixer. No per-link collision, track shedding, snow compaction, motor temperature, battery sag or gear tooth stress is simulated.
+The [visual adapter](../../app/vehicles/ground/neve_360_model.gd) takes each pivot height from accepted travel. The two rollers on a loaded beam sample a 52 mm terrain chord, rotating the beam up to ±0.15 rad. An unloaded beam returns to neutral. The visual arms can follow 1 mm of elastic stop deflection beyond the nominal 4 mm droop and 9 mm bump limits. The rear tensioner and the lower support envelope determine the closed 728 mm belt path, with 52 shoes at 14 mm intervals. Soil impressions fade over two seconds of driving time. The effects do not change surface grip.
+
+The [audio adapter](../../app/vehicles/ground/neve_360_voice.gd) synthesizes each belt separately. Motor speed sets the 16-tooth pinion frequency. Each output turn produces 72 gear tooth passes and 12 shoe strikes. The voice distinguishes uneven support, coasting under drag, service braking and sliding with a locked belt. Impact decay varies independently of the mechanical cadence. The [audio tests](../../app/tests/test_rcv_car_audio.gd) check the generated samples before the game's spatial mixer. No per-link collision, track shedding, snow compaction, motor temperature, battery sag or gear tooth stress is simulated.
 
 See the [export and verification steps](../../tools/ground/README.md#rcv-53d-game-export) and the [native capability decision](../decisions/native-execution.md#track-drives-require-an-explicit-native-capability).
 

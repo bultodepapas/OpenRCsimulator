@@ -28,9 +28,12 @@ var _body_mesh: MeshInstance3D
 var _shell_meshes: Array[MeshInstance3D] = []
 var _wheel_nodes: Array[Node3D] = []
 var _wheel_radii := PackedFloat32Array()
+var _belt_speed := PackedFloat64Array()
+var _prints: TrackPrints
 var _emitters: Array[CPUParticles3D] = []
 var _dust_levels := PackedFloat32Array([0.0, 0.0, 0.0, 0.0])
 var _grime_material: ShaderMaterial
+var _grime_meshes: Array[GeometryInstance3D] = []
 var _grime_materials: Array[ShaderMaterial] = []
 # Bindings remain per mesh; only distinct, vehicle-owned resources need uploads.
 var _grime_update_materials: Array[ShaderMaterial] = []
@@ -91,9 +94,8 @@ func _bind_grime(coverage: Coverage) -> void:
 	if coverage == _coverage:
 		return
 	_coverage = coverage
-	var shell_count := _shell_meshes.size()
 	for i in _grime_materials.size():
-		var mesh: MeshInstance3D = _shell_meshes[i] if i < shell_count else _wheel_nodes[i - shell_count]
+		var mesh := _grime_meshes[i]
 		if not is_instance_valid(mesh):
 			continue
 		var covered := coverage == Coverage.FULL or (coverage == Coverage.DIRT_BAND and not _above_dirt_band.has(i))
@@ -157,7 +159,7 @@ func prepare(visual: Dictionary, scene_parent: Node = null) -> bool:
 		_append_shell_mesh(_body_mesh)
 	_full_shell_grime = _shell_meshes.size() > 1
 	var has_shell: bool = visual.get("has_shell", true)
-	if (has_shell and _shell_meshes.is_empty()) or not _build_grime_overlay():
+	if (has_shell and _shell_meshes.is_empty()) or not _build_grime_overlay(visual):
 		_vehicle_root = null
 		_shell_meshes.clear()
 		_wheel_nodes.clear()
@@ -166,7 +168,11 @@ func prepare(visual: Dictionary, scene_parent: Node = null) -> bool:
 	_sync_grime_frame()
 	if scene_parent != null and get_parent() == null:
 		scene_parent.add_child(self)
-	_build_dust_emitters()
+	if visual.has("belt_speed_mps"):
+		_belt_speed = visual.belt_speed_mps
+		_prints = TrackPrints.new()
+		add_child(_prints)
+	_build_dust_emitters(float(visual.get("contact_radius_m", 0.0)))
 	if not _build_vehicle_lights(visual):
 		return false
 	_prepared = true
@@ -197,6 +203,8 @@ func update_render(
 		return
 	for emitter in _emitters:
 		emitter.speed_scale = 1.0
+	if _prints != null:
+		_prints.advance(dt)
 	var contacts: Variant = telemetry.get("wheel_in_contact", PackedByteArray())
 	var slips: Variant = telemetry.get("wheel_slip_speed_m_per_s", PackedFloat64Array())
 	var speed_value: Variant = telemetry.get("speed_m_per_s", 0.0)
@@ -227,6 +235,10 @@ func update_render(
 	for i in 4:
 		var level := 0.0
 		var source := _wheel_nodes[i].global_position
+		if _prints != null:
+			# Sample directly under the contact, including when the cab is pitched.
+			source -= _vehicle_root.global_basis.y * _wheel_radii[i]
+			source.y += _wheel_radii[i]
 		var sample_value: Variant = {}
 		if _vector3_is_finite(source):
 			sample_value = road.call(-source.z, source.x)
@@ -271,6 +283,10 @@ func update_render(
 				var ground_height: Variant = sample.get("height_m", source.y - _wheel_radii[i])
 				var ground_height_valid := typeof(ground_height) in [TYPE_FLOAT, TYPE_INT] \
 					and is_finite(float(ground_height))
+				if _prints != null and dt > 0.0 and not over_wet_surface and ground_height_valid and sample.has("height_m") \
+						and (speed > 0.02 or slip_speed > 0.04) and (surface_factor > 0.0 or over_mud):
+					var patch := Vector3(source.x, float(ground_height), source.z)
+					_prints.press(i, patch, _vehicle_root.global_basis, sample, slip_speed, maxf(surface_factor, wheel_mud))
 				if _full_shell_grime and surface_factor > 0.0 and ground_height_valid \
 						and not over_wet_surface and not over_mud:
 					distance_soil_activity += surface_factor * maxf(speed, slip_speed)
@@ -282,6 +298,8 @@ func update_render(
 					source.y = float(ground_height) + 0.018
 					var emitter := _emitters[i]
 					emitter.global_transform = Transform3D(_vehicle_root.global_basis.orthonormalized(), source)
+					if _prints != null:
+						emitter.direction = Vector3(0.0, 0.84, 0.54 * signf(_belt_speed[i % 2]))
 					emitter.speed_scale = 0.45 + sqrt(level) * 0.9
 					emitter.initial_velocity_max = lerpf(0.5, 1.4, level)
 					emitter.scale_amount_max = lerpf(0.45, 0.9, level)
@@ -328,6 +346,8 @@ func clean_vehicle() -> void:
 	_sync_grime_frame()
 	_sync_grime_amounts()
 	_clear_dust_levels()
+	if _prints != null:
+		_prints.clear()
 	for emitter in _emitters:
 		emitter.restart()
 		emitter.emitting = false
@@ -353,6 +373,7 @@ func diagnostic_snapshot() -> Dictionary:
 		"grime_overlay_count": _grime_materials.size(),
 		"grime_material_count": _grime_update_materials.size(),
 		"grime_shell_mesh_count": _shell_meshes.size(),
+		"track_prints": _prints.count if _prints != null else 0,
 		"full_shell_grime": _full_shell_grime,
 		"grime_amount": _grime_amount,
 		"wet_amount": _wet_amount,
@@ -365,7 +386,7 @@ func diagnostic_snapshot() -> Dictionary:
 	}
 
 
-func _build_grime_overlay() -> bool:
+func _build_grime_overlay(visual: Dictionary) -> bool:
 	var shader := ResourceLoader.load(GRIME_SHADER_PATH, "Shader") as Shader
 	if shader == null:
 		return false
@@ -382,6 +403,7 @@ func _build_grime_overlay() -> bool:
 			var part := _shell_meshes[i]
 			if _full_shell_grime and part != _body_mesh and _mesh_bounds_in_vehicle_space(part).position.y > top + 0.001:
 				_above_dirt_band[i] = true
+			_grime_meshes.append(part)
 			_grime_materials.append(_grime_material)
 	for wheel_value in _wheel_nodes:
 		var wheel_mesh := wheel_value as MeshInstance3D
@@ -389,8 +411,19 @@ func _build_grime_overlay() -> bool:
 			return false
 		var wheel_bounds := _mesh_bounds_in_vehicle_space(wheel_mesh) if _full_shell_grime else wheel_mesh.get_aabb()
 		var wheel_material := _make_grime_material(shader, wheel_bounds, true, _full_shell_grime)
+		_grime_meshes.append(wheel_mesh)
 		_grime_materials.append(wheel_material)
 		_grime_update_materials.append(wheel_material)
+	if visual.has("running_gear"):
+		# Both complete belts share one local-space pass with the eight rollers
+		# and four end wheels. No changes to imported materials or shoe meshes.
+		var radius: float = visual.contact_radius_m
+		var bounds := AABB(Vector3.DOWN * radius, Vector3.UP * (2.0 * radius))
+		var coat := _make_grime_material(shader, bounds, true)
+		_grime_update_materials.append(coat)
+		for part: GeometryInstance3D in visual.running_gear:
+			_grime_meshes.append(part)
+			_grime_materials.append(coat)
 	return true
 
 
@@ -457,7 +490,7 @@ func _live_coverage() -> Coverage:
 	return Coverage.DIRT_BAND if _grime_amount > 0.0 else Coverage.CLEAN
 
 
-func _build_dust_emitters() -> void:
+func _build_dust_emitters(contact_radius_m: float) -> void:
 	var dust_material := StandardMaterial3D.new()
 	dust_material.diffuse_mode = BaseMaterial3D.DIFFUSE_LAMBERT_WRAP
 	dust_material.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
@@ -477,7 +510,9 @@ func _build_dust_emitters() -> void:
 	for i in 4:
 		var wheel := _wheel_nodes[i] as MeshInstance3D
 		var radius := TIRE_RADIUS_FALLBACK_M
-		if wheel != null and wheel.mesh != null:
+		if contact_radius_m > 0.0:
+			radius = contact_radius_m
+		elif wheel != null and wheel.mesh != null:
 			var wheel_bounds := wheel.get_aabb()
 			radius = clampf(maxf(wheel_bounds.size.y, wheel_bounds.size.z) * 0.5, 0.035, 0.10)
 		_wheel_radii.append(radius)
@@ -843,3 +878,144 @@ static func _surface_dust_factor(surface_id: String) -> float:
 	if id.contains("grass") or id.contains("mown") or id.contains("rough"):
 		return 0.48
 	return 0.0
+
+
+## Three 14 mm pitches per instance. The four loaded stations trace the two
+## belts in a straight run, then sweep separate arcs as the chassis pivots.
+## Use a fixed pool and age the marks in simulation time, including on coast.
+class TrackPrints extends MultiMeshInstance3D:
+	const CAPACITY := 256
+	const PITCH := 0.014
+	const STEP := 3.0 * PITCH
+	const LIFE := 2.0
+	const FADE := 0.45
+	var count := 0
+	var _next := 0
+	var _clock := 0.0
+	var _birth := PackedFloat64Array()
+	var _alpha := PackedFloat32Array()
+	var _poses: Array[Transform3D] = []
+	var _last := PackedVector3Array()
+	var _previous := 0
+	var _pressed := 0
+
+	func _init() -> void:
+		name = "TrackPrints"
+		top_level = true
+		cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		multimesh = MultiMesh.new()
+		multimesh.transform_format = MultiMesh.TRANSFORM_3D
+		multimesh.use_colors = true
+		multimesh.mesh = _tread()
+		multimesh.instance_count = CAPACITY
+		_birth.resize(CAPACITY)
+		_alpha.resize(CAPACITY)
+		_poses.resize(CAPACITY)
+		_last.resize(4)
+		clear()
+
+	func clear() -> void:
+		count = 0
+		_next = 0
+		_clock = 0.0
+		_pressed = 0
+		_previous = 0
+		multimesh.visible_instance_count = 0
+
+	func advance(dt: float) -> void:
+		if dt <= 0.0:
+			return
+		_previous = _pressed
+		_pressed = 0
+		_clock += dt
+		if count == 0:
+			return
+		# Oldest first. Only touch instances during their fade interval.
+		var oldest := posmod(_next - count, CAPACITY)
+		var before := count
+		for j in before:
+			var slot := (oldest + j) % CAPACITY
+			var fade := _fade(slot)
+			if fade >= 1.0:
+				break
+			multimesh.set_instance_color(slot, Color(1, 1, 1, _alpha[slot] * fade))
+			if fade <= 0.0:
+				count -= 1
+		if count == 0:
+			multimesh.visible_instance_count = 0
+			_next = 0
+		elif count < before and count * 2 <= multimesh.visible_instance_count:
+			_compact()
+
+	func _fade(slot: int) -> float:
+		return clampf((LIFE - (_clock - _birth[slot])) / FADE, 0.0, 1.0)
+
+	func _compact() -> void:
+		# At half occupancy the high end of a wrapped run is outside the new
+		# prefix. Move its low slots up first so no unread mark is overwritten.
+		var oldest := posmod(_next - count, CAPACITY)
+		for j in count:
+			var dst := count - 1 - j if _next < count else j
+			var src := (oldest + dst) % CAPACITY
+			_birth[dst] = _birth[src]
+			_alpha[dst] = _alpha[src]
+			_poses[dst] = _poses[src]
+			multimesh.set_instance_transform(dst, _poses[dst])
+			multimesh.set_instance_color(dst, Color(1, 1, 1, _alpha[dst] * _fade(dst)))
+		_next = count
+		multimesh.visible_instance_count = count
+
+	func press(i: int, point: Vector3, chassis: Basis, sample: Dictionary, slip: float, soil: float) -> void:
+		var normal := Vector3.UP
+		var ned: Variant = sample.get("normal_ned")
+		if ned is PackedFloat64Array and ned.size() == 3:
+			normal = Vector3(ned[1], -ned[2], -ned[0]).normalized()
+		var right := normal.cross(chassis.z).normalized()
+		if not normal.is_finite() or normal.y < 0.2 or right.is_zero_approx():
+			return
+		point += normal * 0.004
+		var bit := 1 << i
+		_pressed |= bit
+		var distance := _last[i].distance_to(point)
+		# Break the trail over jumps, water, hard surfaces and spawn changes.
+		if (_previous & bit) == 0 or distance > 0.25:
+			_last[i] = point
+			return
+		if distance < STEP:
+			return
+		var surface_basis := Basis(right, normal, right.cross(normal))
+		var delta := (point - _last[i]).normalized() * STEP
+		var opacity := soil * lerpf(0.18, 0.38, smoothstep(0.04, 0.48, slip))
+		for j in floori(distance / STEP):
+			var centre := _last[i] + delta * 0.5
+			_last[i] += delta
+			_birth[_next] = _clock
+			_alpha[_next] = opacity
+			_poses[_next] = Transform3D(surface_basis, centre)
+			multimesh.set_instance_transform(_next, _poses[_next])
+			multimesh.set_instance_color(_next, Color(1, 1, 1, opacity))
+			if _next >= multimesh.visible_instance_count:
+				multimesh.visible_instance_count = _next + 1
+			count = mini(count + 1, CAPACITY)
+			_next = (_next + 1) % CAPACITY
+
+	## Match the two angled grip blocks and centre lug of the Blender shoe.
+	static func _tread() -> Mesh:
+		var material := StandardMaterial3D.new()
+		material.vertex_color_use_as_albedo = true
+		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		material.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+		material.albedo_color = Color(0.17, 0.12, 0.07)
+		material.roughness = 1.0
+		var tool := SurfaceTool.new()
+		tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+		tool.set_material(material)
+		for pitch: int in [-1, 0, 1]:
+			for pad: int in [-1, 0, 1]:
+				var width := 0.014 if pad == 0 else 0.025
+				for corner: Vector2 in [Vector2(-1,-1), Vector2(1,-1), Vector2(-1,1),
+						Vector2(-1,1), Vector2(1,-1), Vector2(1,1)]:
+					var x := corner.x * width * 0.5
+					tool.set_normal(Vector3.UP)
+					tool.add_vertex(Vector3(pad * 0.0305 + x, 0.0, pitch * PITCH + 0.004 * corner.y - pad * x * 0.105))
+		return tool.commit()

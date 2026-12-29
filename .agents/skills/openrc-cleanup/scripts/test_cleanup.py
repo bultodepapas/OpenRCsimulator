@@ -118,6 +118,51 @@ class Cleanup(unittest.TestCase):
         self.assertIn("absolute", self.delete("old").stdout)
         self.assertIn("not exist", self.delete(self.root / "none").stdout)
 
+    def test_incoming_links_same_volume(self):
+        active = self.file("active/project/app/test.txt").parents[2]
+        done = tool("links", self.old, active)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn("NO-MATCH", done.stdout)
+
+    @unittest.skipIf(os.name == "nt", "needs the right to create symlinks")
+    def test_incoming_links(self):
+        cache = self.old / "sub"
+        active = self.root / "active"
+        active.mkdir()
+        link = active / "imported"
+        sibling = self.file("old-other/other.txt")
+        (active / "unrelated").symlink_to(sibling)
+        self.assertEqual(tool("links", cache, active).returncode, 0)
+        for destination in (cache, cache / "a.txt", self.old):
+            link.symlink_to(os.path.relpath(destination, active))
+            done = tool("links", cache, active)
+            self.assertEqual(done.returncode, 1, done.stderr)
+            self.assertIn("LINKED", done.stdout)
+            self.assertIn(str(link), done.stdout)
+            self.assertTrue(link.exists())
+            link.unlink()
+        # The last file is elsewhere, but removing the alias still breaks the consumer.
+        (cache / "alias").symlink_to(sibling)
+        link.symlink_to(cache / "alias")
+        self.assertIn("LINKED", tool("links", cache, active).stdout)
+        link.unlink()
+        bridge = self.root / "bridge"
+        bridge.symlink_to(cache / "alias")
+        link.symlink_to(bridge)
+        self.assertIn("LINKED", tool("links", cache, active).stdout)
+
+    @unittest.skipIf(os.name == "nt", "needs the right to create symlinks")
+    def test_incoming_links_incomplete(self):
+        active = self.root / "active"
+        active.mkdir()
+        (active / "cycle").symlink_to("cycle")
+        clean = self.file("clean/a").parent
+        done = tool("links", self.old, active, clean, self.root)
+        self.assertEqual(done.returncode, 1)
+        self.assertEqual(done.stdout.count("INCOMPLETE"), 2)
+        self.assertIn(f"NO-MATCH\t{clean}", done.stdout)
+        self.assertNotEqual(tool("links", self.root / "absent", clean).returncode, 0)
+
     @unittest.skipIf(os.name == "nt", "needs the right to create symlinks")
     def test_links(self):
         link = self.root / "link"

@@ -1,0 +1,133 @@
+## Experimental Heron activity. Use the reference flight stages until the
+## native stage contract includes float loads. The hull can run natively.
+extends "res://sim/flight_session.gd"
+
+const TwinFloats := preload("res://physics/twin_floats.gd")
+const HeronGeometry := preload("res://aircraft/heron_110_geometry.gd")
+const BoatSession := preload("res://sim/boat/session.gd")
+
+var floats: TwinFloats
+var _first_float_probe := 0
+var _water_pose := PackedFloat64Array()
+
+
+func prepare_floatplane(variant := "g30") -> bool:
+	if variant not in ["g30", "n120", "e6s"] or floats != null:
+		return false
+	var loaded := LakeLoader.load_from()
+	if not loaded.ok or not setup_stage_backend("gdscript_reference"):
+		return false
+	crash_auto_restart = false
+	setup("res://data/floatplanes/heron_110_%s.json" % variant, "heron-110-" + variant)
+	if not is_flyable(): return false
+	var water: Dictionary = loaded.lake.duplicate(true)
+	water.waves = []
+	water.identity = LakeLoader.identity(water)
+	if not set_lake_context(water): return false
+	floats = TwinFloats.new()
+	floats.prepare(HeronGeometry, aircraft.model.cg_le, BoatSession.native_evaluator())
+	_first_float_probe = _contact_bindings.hull_probes.size()
+	for i in range(0, floats.keels.size(), 3):
+		_contact_bindings.hull_probes.append({
+			id = "float_%03d" % (i / 3), point_index = _first_float_probe + i / 3,
+			position = floats.keels.slice(i, i + 3), hull_label = "float",
+			visual_section_id = "", visual_section_status = "unbound"})
+	_water_pose = floats.equilibrium(aircraft.model.mass_kg, water, 110.0, 95.0, PI * 0.5)
+	if _water_pose.size() != RB.SIZE: return false
+	reset()
+	return is_flyable() and sim.state == _water_pose
+
+
+func reset(preserve_radio_readiness := false) -> void:
+	super.reset(preserve_radio_readiness)
+	if not _water_pose.is_empty(): sim.set_paused(true)
+
+
+func _reset_airborne_candidate(release := PackedFloat64Array(), release_throttle := NAN, release_rpm := NAN,
+		launch := ["airborne", "trimmed_airborne", ""], supplied_transaction: Dictionary = {}) -> Dictionary:
+	if _water_pose.is_empty():
+		return super._reset_airborne_candidate(release, release_throttle, release_rpm, launch, supplied_transaction)
+	# Preserve the shared cruise trim. Only the launch has neutral controls.
+	start = start.duplicate(true)
+	start.state = _water_pose.duplicate()
+	start.throttle = 0.0
+	start.rpm = float(aircraft.model.propulsion.get("idle_rpm", 0.0))
+	trims = {roll = 0.0, pitch = 0.0, yaw = 0.0}
+	return super._reset_airborne_candidate(PackedFloat64Array(), NAN, NAN,
+			["water", "floatplane", ""], supplied_transaction)
+
+
+func _ground_evaluation(s: PackedFloat64Array, aux: PackedFloat64Array, values: PackedFloat64Array,
+		stage_air: Dictionary = {}, properties: Dictionary = {}) -> Dictionary:
+	var ground := super._ground_evaluation(s, aux, values, stage_air, properties)
+	if floats == null or not ground.ok: return ground
+	var water := floats.water_loads(s, _lake, -float(_deflections(aux).rudder))
+	if water.size() not in [0, 6]:
+		return {ok = false}
+	# Calm air only. Additional equivalent drag areas of the two pontoons
+	# and braces, evaluated at their center of pressure below the datum.
+	var z := 0.31
+	var u := s[3] + z*s[11]
+	var v := s[4] - z*s[10]
+	var scale := -0.5 * air_density(s)
+	var fx := scale * 0.014 * absf(u)*u
+	var fy := scale * 0.15 * absf(v)*v
+	var drag := PackedFloat64Array([fx, fy, 0, -z*fy, z*fx, 0])
+	ground.loads = _add_loads(ground.loads, _add_loads(drag, water))
+	return ground
+
+
+func _ground_up(s: PackedFloat64Array) -> float:
+	var up := super._ground_up(s)
+	if floats == null or not is_finite(up): return up
+	var blend := LakeSurface._blend_fraction(_lake, s[0], s[1])
+	return lerpf(up, -float(_lake.water_level_down_m), blend)
+
+
+func _water_support_impact(previous: PackedFloat64Array, candidate: PackedFloat64Array,
+		next_tick: int, mass_at_fraction: Callable, limit: float) -> Dictionary:
+	if floats == null: return {}
+	var hit := floats.impact(previous, candidate, _lake)
+	if hit.is_empty() or hit.fraction >= limit - SceneryCollision.FRACTION_TIE: return {}
+	var index: int = hit.index
+	var binding: int = _first_float_probe + index
+	if hit.rule == "float_overload":
+		var probe := {index = binding, order = binding, kind = "hull", name = "float",
+				body_point = floats.keels.slice(3 * index, 3 * index + 3)}
+		var entry := {hit = true, fraction = hit.fraction, time_s = (next_tick - 1 + hit.fraction) * sim.dt()}
+		var failure := {}
+		var event := LakeCollision._event_at(_lake, previous, candidate, probe, entry, "water",
+				0.0, 1.0, next_tick, sim.mass, sim.inertia, false, mass_at_fraction, failure, null, {})
+		if event == null or not failure.is_empty(): return {ok = false}
+		event.obstacle_kind = "hard_float_landing"
+		event.soft_rule = hit.rule
+		return {ok = true, impact = event, state = event.contact_state(), fraction = hit.fraction}
+	var state := SceneryCollision.state_at_fraction(previous, candidate, hit.fraction)
+	if state.is_empty(): return {ok = false}
+	var impact := ImpactSnapshot.hull_point(state, next_tick, floats.keels, index, PackedFloat64Array(), "impact")
+	impact.point_index = binding
+	impact.component_name = "float"
+	return {ok = true, impact = impact, state = state, fraction = hit.fraction}
+
+
+func _impact_policy(impact: ImpactSnapshot.Snapshot) -> String:
+	if impact.component_name == "float": return TwinFloats.LAW
+	return super._impact_policy(impact)
+
+
+func _configuration_for_weather(field: WeatherField, mix_owner := "") -> String:
+	var base := super._configuration_for_weather(field, mix_owner)
+	if floats == null: return base
+	var digest := HashingContext.new()
+	digest.start(HashingContext.HASH_SHA256)
+	digest.update(var_to_bytes([base, TwinFloats.LAW, floats.cells, floats.keels, floats.native != null]))
+	return digest.finish().hex_encode()
+
+
+func trace_meta() -> Dictionary:
+	var meta := super.trace_meta()
+	if floats != null:
+		meta.ground = "Club Lake calm water with stepped floats"
+		meta.float_law = TwinFloats.LAW
+		meta.float_backend = "native" if floats.native != null else "gdscript_reference"
+	return meta

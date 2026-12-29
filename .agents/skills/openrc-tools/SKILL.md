@@ -40,5 +40,6 @@ With the test pool:
 - Follow the [verification scope](../../../docs/tools/shared.md#verification-scope): start small and widen when the impact is broad or unclear.
 - Import once in a fresh checkout or copy: `"$(app/get-godot.sh)" --headless --path <app> --audio-driver Dummy --import`.
 - Write to a fresh directory on the [scratch drive](../../../docs/TOOLS.md#scratch-and-caches). Check the log as well as the exit code.
+- On shared hosts, record the scratch path, borrowed assets or import caches and the evidence to retain. If a GPU guest runs out of space or Godot disappears, [distinguish disk pressure from a RAM limit](../openrc-cleanup/references/hosts.md#uranio). Check the affected run before retrying.
 - Run one interactive app per desktop. Do not stash a shared working tree.
 - Check the [known tool problems](../../../docs/tools/shared.md#known-broken-or-stale-tools) when a result looks odd. Software-rendered (llvmpipe) timings say nothing about real GPU speed.

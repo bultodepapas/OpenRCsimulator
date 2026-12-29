@@ -1,0 +1,1905 @@
+{
+  "format": "openrc-aircraft v2",
+  "physical_identity_version": 1,
+  "id": "heron-110-e6s",
+  "description": "Heron 110 experimental floatplane. Estimated E6S installation. 415 rpm/V, 6S 5 Ah class pack, ideal ESC with generic soft cutoff.",
+  "convention_id": "openrc-le-frd-v1",
+  "frames": {
+    "le_frame": "positions in metres from the wing leading edge at the fuselage centreline: [x_aft, y_right, z_up]; z = 0 on the thrust line",
+    "body": "simulation body axes FRD about the CG: x forward = -x_aft, y right, z down = -z_up"
+  },
+  "capabilities": {
+    "controls": "conventional",
+    "gear": "locked_up",
+    "propulsion_layout": "single_tractor",
+    "energy": "pack_ecm",
+    "damage": "terminal_hull",
+    "flaps": "not_simulated"
+  },
+  "reference": {
+    "wing_area": {
+      "value": 0.982,
+      "unit": "m2",
+      "kind": "estimated",
+      "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md"
+    },
+    "wing_span": {
+      "value": 2.794,
+      "unit": "m",
+      "kind": "estimated",
+      "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md"
+    },
+    "mean_chord": {
+      "value": 0.3514674302075877,
+      "unit": "m",
+      "kind": "estimated",
+      "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md"
+    },
+    "aero_reference_point": {
+      "value": [
+        0.095,
+        0,
+        0.13
+      ],
+      "unit": "m",
+      "kind": "estimated",
+      "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md"
+    },
+    "planform": "rectangular"
+  },
+  "start": {
+    "level_speed": {
+      "value": 16.0,
+      "unit": "m/s",
+      "kind": "estimated",
+      "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md"
+    }
+  },
+  "balance": {
+    "plan_cg": {
+      "value": [
+        0.11430000000000001,
+        0.0,
+        -0.0300648305238951
+      ],
+      "unit": "m",
+      "kind": "estimated",
+      "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md"
+    },
+    "firewall": {
+      "value": [
+        -0.219,
+        0,
+        0
+      ],
+      "unit": "m",
+      "kind": "estimated",
+      "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md"
+    },
+    "configuration": "estimated-full-tank-v1",
+    "cg_tolerance": {
+      "value": 0.001,
+      "unit": "m",
+      "kind": "estimated",
+      "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md"
+    }
+  },
+  "inventory": [
+    {
+      "id": "wing_left",
+      "name": "wing left",
+      "mass": {
+        "value": 0.87,
+        "unit": "kg",
+        "kind": "estimated",
+        "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md"
+      },
+      "position": {
+        "value": [
+          0.159,
+          -0.64,
+          0.13
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md"
+      },
+      "size": {
+        "value": [
+          0.35,
+          1.28,
+          0.05
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md"
+      }
+    },
+    {
+      "id": "float_left",
+      "name": "float left",
+      "mass": {
+        "value": 0.6,
+        "unit": "kg",
+        "kind": "estimated",
+        "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md"
+      },
+      "position": {
+        "value": [
+          0.091,
+          -0.3,
+          -0.333
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md"
+      },
+      "size": {
+        "value": [
+          1.41,
+          0.1,
+          0.1
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md"
+      }
+    },
+    {
+      "id": "water_rudder_left",
+      "name": "water rudder left",
+      "mass": {
+        "value": 0.05,
+        "unit": "kg",
+        "kind": "estimated",
+        "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md"
+      },
+      "position": {
+        "value": [
+          0.849,
+          -0.3,
+          -0.35
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md"
+      },
+      "size": {
+        "value": [
+          0.16,
+          0.02,
+          0.15
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md"
+      }
+    },
+    {
+      "id": "wing_right",
+      "name": "wing right",
+      "mass": {
+        "value": 0.87,
+        "unit": "kg",
+        "kind": "estimated",
+        "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md"
+      },
+      "position": {
+        "value": [
+          0.159,
+          0.64,
+          0.13
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md"
+      },
+      "size": {
+        "value": [
+          0.35,
+          1.28,
+          0.05
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md"
+      }
+    },
+    {
+      "id": "float_right",
+      "name": "float right",
+      "mass": {
+        "value": 0.6,
+        "unit": "kg",
+        "kind": "estimated",
+        "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md"
+      },
+      "position": {
+        "value": [
+          0.091,
+          0.3,
+          -0.333
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md"
+      },
+      "size": {
+        "value": [
+          1.41,
+          0.1,
+          0.1
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md"
+      }
+    },
+    {
+      "id": "water_rudder_right",
+      "name": "water rudder right",
+      "mass": {
+        "value": 0.05,
+        "unit": "kg",
+        "kind": "estimated",
+        "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md"
+      },
+      "position": {
+        "value": [
+          0.849,
+          0.3,
+          -0.35
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md"
+      },
+      "size": {
+        "value": [
+          0.16,
+          0.02,
+          0.15
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md"
+      }
+    },
+    {
+      "id": "float_frame",
+      "name": "float frame",
+      "mass": {
+        "value": 0.36,
+        "unit": "kg",
+        "kind": "estimated",
+        "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md"
+      },
+      "position": {
+        "value": [
+          0.112,
+          0,
+          -0.19
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md"
+      },
+      "size": {
+        "value": [
+          0.55,
+          0.6,
+          0.23
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md"
+      }
+    },
+    {
+      "id": "motor",
+      "name": "motor",
+      "mass": {
+        "value": 0.5484,
+        "unit": "kg",
+        "kind": "estimated",
+        "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md"
+      },
+      "position": {
+        "value": [
+          -0.389,
+          0,
+          0
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md"
+      },
+      "size": {
+        "value": [
+          0.053,
+          0.059,
+          0.059
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md"
+      }
+    },
+    {
+      "id": "standoffs_and_hardware",
+      "name": "standoffs and hardware",
+      "mass": {
+        "value": 0.2162,
+        "unit": "kg",
+        "kind": "estimated",
+        "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md"
+      },
+      "position": {
+        "value": [
+          -0.291,
+          0,
+          0
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md"
+      },
+      "size": {
+        "value": [
+          0.144,
+          0.08,
+          0.08
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md"
+      }
+    },
+    {
+      "id": "esc",
+      "name": "esc",
+      "mass": {
+        "value": 0.155,
+        "unit": "kg",
+        "kind": "estimated",
+        "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md"
+      },
+      "position": {
+        "value": [
+          -0.16,
+          0,
+          -0.04
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md"
+      },
+      "size": {
+        "value": [
+          0.075,
+          0.0365,
+          0.027
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md"
+      }
+    },
+    {
+      "id": "propeller",
+      "name": "propeller",
+      "mass": {
+        "value": 0.11,
+        "unit": "kg",
+        "kind": "estimated",
+        "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md"
+      },
+      "position": {
+        "value": [
+          -0.435,
+          0,
+          0
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md"
+      },
+      "size": {
+        "value": [
+          0.025,
+          0.4826,
+          0.4826
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md"
+      }
+    },
+    {
+      "id": "battery_main",
+      "name": "battery main",
+      "mass": {
+        "value": 0.7734375,
+        "unit": "kg",
+        "kind": "derived",
+        "source": "EFL105250B manual (E-flite Turbo Timber Evolution): flying weight with 4S 3200 mAh battery 2190 g minus without battery 1860 g = 0.33 kg, scaled by series·capacity 6·5 Ah / (4·3.2 Ah) (same cell family and packaging)"
+      },
+      "position": {
+        "value": [
+          0,
+          0,
+          -0.02
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md"
+      },
+      "size": {
+        "value": [
+          0.162455609176,
+          0.0498970799613,
+          0.0556990660034
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "TT-07 Timber inventory battery_main aligned box estimate, app/data/aircraft/turbo_lumber_evolution.json, scaled: cell length and width by (Q/3.2 Ah)^(1/3), stack height by (series/4)·(Q/3.2 Ah)^(1/3) (cell volume ∝ capacity, stacked cells)"
+      },
+      "energy_source": "lipo"
+    },
+    {
+      "id": "tail",
+      "name": "tail",
+      "mass": {
+        "value": 0.36,
+        "unit": "kg",
+        "kind": "estimated",
+        "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md"
+      },
+      "position": {
+        "value": [
+          1.24,
+          0,
+          0.061
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md"
+      },
+      "size": {
+        "value": [
+          0.31,
+          0.79,
+          0.24
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md"
+      }
+    },
+    {
+      "id": "fuselage",
+      "name": "fuselage",
+      "mass": {
+        "value": 1.4,
+        "unit": "kg",
+        "kind": "estimated",
+        "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md"
+      },
+      "position": {
+        "value": [
+          0.163,
+          0,
+          0.031
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md"
+      },
+      "size": {
+        "value": [
+          1.31,
+          0.17,
+          0.22
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md"
+      }
+    },
+    {
+      "id": "radio",
+      "name": "radio",
+      "mass": {
+        "value": 0.25,
+        "unit": "kg",
+        "kind": "estimated",
+        "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md"
+      },
+      "position": {
+        "value": [
+          -0.04935205499999995,
+          0,
+          0.065
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md"
+      },
+      "size": {
+        "value": [
+          0.18,
+          0.1,
+          0.055
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md"
+      }
+    }
+  ],
+  "plausibility": {
+    "mass_range": {
+      "value": [
+        6.0,
+        7.26
+      ],
+      "unit": "kg",
+      "kind": "estimated",
+      "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md"
+    },
+    "inertia_reference": {
+      "value": [
+        0.07151,
+        0.08636,
+        0.15364
+      ],
+      "unit": "kg·m2",
+      "kind": "borrowed",
+      "source": "Dimensionless Mega Stick high-wing surrogate, uncalibrated on Heron"
+    }
+  },
+  "crash_hull": {
+    "value": [
+      [
+        -0.3,
+        0,
+        -0.1
+      ],
+      [
+        0.15,
+        0,
+        -0.14
+      ],
+      [
+        1.3,
+        0,
+        0.38
+      ],
+      [
+        1.445,
+        0,
+        0.012
+      ],
+      [
+        -0.479,
+        0,
+        0
+      ],
+      [
+        0.15,
+        -1.397,
+        0.13
+      ],
+      [
+        1.26,
+        -0.48,
+        0.015
+      ],
+      [
+        0.15,
+        1.397,
+        0.13
+      ],
+      [
+        1.26,
+        0.48,
+        0.015
+      ]
+    ],
+    "unit": "m",
+    "kind": "estimated",
+    "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md"
+  },
+  "crash_hull_ids": [
+    "probe_nose",
+    "probe_belly",
+    "probe_fin_top",
+    "probe_tail_end",
+    "probe_spinner",
+    "probe_left_wing_tip",
+    "probe_left_stab_tip",
+    "probe_right_wing_tip",
+    "probe_right_stab_tip"
+  ],
+  "crash_hull_components": [
+    "nose",
+    "belly",
+    "fin_top",
+    "tail_end",
+    "spinner",
+    "left_wing_tip",
+    "left_stab_tip",
+    "right_wing_tip",
+    "right_stab_tip"
+  ],
+  "controls": {
+    "surface_ids": {
+      "aileron_left": "surface_aileron_left",
+      "aileron_right": "surface_aileron_right",
+      "elevator": "surface_elevator",
+      "rudder": "surface_rudder"
+    },
+    "rates": {
+      "normal": {
+        "aileron": {
+          "value": 0.75,
+          "unit": "1",
+          "kind": "estimated",
+          "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md"
+        },
+        "elevator": {
+          "value": 0.75,
+          "unit": "1",
+          "kind": "estimated",
+          "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md"
+        },
+        "rudder": {
+          "value": 0.75,
+          "unit": "1",
+          "kind": "estimated",
+          "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md"
+        },
+        "aileron_expo": {
+          "value": 0.3,
+          "unit": "1",
+          "kind": "borrowed",
+          "source": "Dimensionless Mega Stick high-wing surrogate, uncalibrated on Heron"
+        },
+        "elevator_expo": {
+          "value": 0.3,
+          "unit": "1",
+          "kind": "borrowed",
+          "source": "Dimensionless Mega Stick high-wing surrogate, uncalibrated on Heron"
+        },
+        "rudder_expo": {
+          "value": 0.3,
+          "unit": "1",
+          "kind": "borrowed",
+          "source": "Dimensionless Mega Stick high-wing surrogate, uncalibrated on Heron"
+        }
+      },
+      "sport": {
+        "aileron_expo": {
+          "value": 0.6871,
+          "unit": "1",
+          "kind": "borrowed",
+          "source": "Dimensionless Mega Stick high-wing surrogate, uncalibrated on Heron"
+        }
+      }
+    },
+    "max_throw": {
+      "aileron": {
+        "value": 26.0,
+        "unit": "deg",
+        "kind": "estimated",
+        "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md"
+      },
+      "elevator": {
+        "value": 21.0,
+        "unit": "deg",
+        "kind": "estimated",
+        "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md"
+      },
+      "rudder": {
+        "value": 25.0,
+        "unit": "deg",
+        "kind": "estimated",
+        "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md"
+      }
+    },
+    "servo_full_throw_time": {
+      "value": 0.12,
+      "unit": "s",
+      "kind": "borrowed",
+      "source": "Dimensionless Mega Stick high-wing surrogate, uncalibrated on Heron"
+    }
+  },
+  "aero": {
+    "source": "Dimensionless Mega Stick high-wing surrogate, uncalibrated on Heron",
+    "envelope": {
+      "CL_max": {
+        "value": 1.1,
+        "unit": "1",
+        "kind": "borrowed",
+        "source": "Dimensionless Mega Stick high-wing surrogate, uncalibrated on Heron"
+      },
+      "CL_min": {
+        "value": -0.8,
+        "unit": "1",
+        "kind": "borrowed",
+        "source": "Dimensionless Mega Stick high-wing surrogate, uncalibrated on Heron"
+      },
+      "stall_blend_width": {
+        "value": 6.0,
+        "unit": "deg",
+        "kind": "borrowed",
+        "source": "Dimensionless Mega Stick high-wing surrogate, uncalibrated on Heron"
+      },
+      "CD90": {
+        "value": 1.2,
+        "unit": "1",
+        "kind": "borrowed",
+        "source": "Dimensionless Mega Stick high-wing surrogate, uncalibrated on Heron"
+      },
+      "sideslip_blend": {
+        "value": [
+          15.0,
+          25.0
+        ],
+        "unit": "deg",
+        "kind": "borrowed",
+        "source": "Dimensionless Mega Stick high-wing surrogate, uncalibrated on Heron"
+      }
+    },
+    "conventions": {
+      "alpha_beta": "rad",
+      "rates": "p_hat = p·b/(2V), q_hat = q·c/(2V), r_hat = r·b/(2V)",
+      "elevator": "per radian, positive = trailing edge DOWN (dCm/dElev < 0)",
+      "aileron": "per radian per surface, positive = trailing edge DOWN; right and left listed separately",
+      "rudder": "per radian, positive = trailing edge LEFT (dCn/dRud < 0)",
+      "drag": "CD = CD0 + k·(CL - CL_minD)² + sum |dCD/dδ·δ|",
+      "axes": "lift, drag, side force in wind axes; roll, pitch, yaw moments in body axes about the aero reference point"
+    },
+    "coefficients": {
+      "CL0": {
+        "value": 0.25,
+        "unit": "1",
+        "kind": "estimated",
+        "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md"
+      },
+      "CLa": {
+        "value": 5.0,
+        "unit": "1/rad",
+        "kind": "estimated",
+        "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md"
+      },
+      "CLq": {
+        "value": 2.724536213439501,
+        "unit": "1/rad",
+        "kind": "borrowed",
+        "source": "Dimensionless Mega Stick high-wing surrogate, uncalibrated on Heron"
+      },
+      "CLde": {
+        "value": 0.0983,
+        "unit": "1/rad",
+        "kind": "borrowed",
+        "source": "Dimensionless Mega Stick high-wing surrogate, uncalibrated on Heron"
+      },
+      "CLda_each": {
+        "value": 0.23755,
+        "unit": "1/rad",
+        "kind": "borrowed",
+        "source": "Dimensionless Mega Stick high-wing surrogate, uncalibrated on Heron"
+      },
+      "CD0": {
+        "value": 0.0434,
+        "unit": "1",
+        "kind": "borrowed",
+        "source": "Dimensionless Mega Stick high-wing surrogate, uncalibrated on Heron"
+      },
+      "CL_minD": {
+        "value": 0.23,
+        "unit": "1",
+        "kind": "borrowed",
+        "source": "Dimensionless Mega Stick high-wing surrogate, uncalibrated on Heron"
+      },
+      "k_induced": {
+        "value": 0.052,
+        "unit": "1",
+        "kind": "estimated",
+        "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md"
+      },
+      "CDda_each": {
+        "value": 0.0151,
+        "unit": "1/rad",
+        "kind": "borrowed",
+        "source": "Dimensionless Mega Stick high-wing surrogate, uncalibrated on Heron"
+      },
+      "CDdr": {
+        "value": 0.0303,
+        "unit": "1/rad",
+        "kind": "borrowed",
+        "source": "Dimensionless Mega Stick high-wing surrogate, uncalibrated on Heron"
+      },
+      "CDde": {
+        "value": 0.0135,
+        "unit": "1/rad",
+        "kind": "borrowed",
+        "source": "Dimensionless Mega Stick high-wing surrogate, uncalibrated on Heron"
+      },
+      "CYb": {
+        "value": -0.35,
+        "unit": "1/rad",
+        "kind": "borrowed",
+        "source": "Dimensionless Mega Stick high-wing surrogate, uncalibrated on Heron"
+      },
+      "CYp": {
+        "value": -0.018870566897636488,
+        "unit": "1/rad",
+        "kind": "borrowed",
+        "source": "Dimensionless Mega Stick high-wing surrogate, uncalibrated on Heron"
+      },
+      "CYr": {
+        "value": 0.16543507489193457,
+        "unit": "1/rad",
+        "kind": "borrowed",
+        "source": "Dimensionless Mega Stick high-wing surrogate, uncalibrated on Heron"
+      },
+      "CYdr": {
+        "value": 0.1263543788187373,
+        "unit": "1/rad",
+        "kind": "estimated",
+        "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md"
+      },
+      "Clb": {
+        "value": -0.039,
+        "unit": "1/rad",
+        "kind": "borrowed",
+        "source": "Dimensionless Mega Stick high-wing surrogate, uncalibrated on Heron"
+      },
+      "Clp": {
+        "value": -0.44508313438841857,
+        "unit": "1/rad",
+        "kind": "borrowed",
+        "source": "Dimensionless Mega Stick high-wing surrogate, uncalibrated on Heron"
+      },
+      "Clr": {
+        "value": 0.10803880080182539,
+        "unit": "1/rad",
+        "kind": "borrowed",
+        "source": "Dimensionless Mega Stick high-wing surrogate, uncalibrated on Heron"
+      },
+      "Clda_right": {
+        "value": -0.0823,
+        "unit": "1/rad",
+        "kind": "borrowed",
+        "source": "Dimensionless Mega Stick high-wing surrogate, uncalibrated on Heron"
+      },
+      "Clda_left": {
+        "value": 0.0823,
+        "unit": "1/rad",
+        "kind": "borrowed",
+        "source": "Dimensionless Mega Stick high-wing surrogate, uncalibrated on Heron"
+      },
+      "Cldr": {
+        "value": 0.0013567041390701927,
+        "unit": "1/rad",
+        "kind": "estimated",
+        "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md"
+      },
+      "Cm0": {
+        "value": -0.0151,
+        "unit": "1",
+        "kind": "borrowed",
+        "source": "Dimensionless Mega Stick high-wing surrogate, uncalibrated on Heron"
+      },
+      "Cma": {
+        "value": -0.723,
+        "unit": "1/rad",
+        "kind": "borrowed",
+        "source": "Dimensionless Mega Stick high-wing surrogate, uncalibrated on Heron"
+      },
+      "Cmq": {
+        "value": -9.0,
+        "unit": "1/rad",
+        "kind": "estimated",
+        "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md"
+      },
+      "Cmde": {
+        "value": -1.08,
+        "unit": "1/rad",
+        "kind": "estimated",
+        "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md"
+      },
+      "Cmda_each": {
+        "value": 0.02335,
+        "unit": "1/rad",
+        "kind": "borrowed",
+        "source": "Dimensionless Mega Stick high-wing surrogate, uncalibrated on Heron"
+      },
+      "Cnb": {
+        "value": 0.046,
+        "unit": "1/rad",
+        "kind": "borrowed",
+        "source": "Dimensionless Mega Stick high-wing surrogate, uncalibrated on Heron"
+      },
+      "Cnp": {
+        "value": -0.04461322696220566,
+        "unit": "1/rad",
+        "kind": "borrowed",
+        "source": "Dimensionless Mega Stick high-wing surrogate, uncalibrated on Heron"
+      },
+      "Cnr": {
+        "value": -0.0829527166975369,
+        "unit": "1/rad",
+        "kind": "borrowed",
+        "source": "Dimensionless Mega Stick high-wing surrogate, uncalibrated on Heron"
+      },
+      "Cnda_right": {
+        "value": 0.01040721638979645,
+        "unit": "1/rad",
+        "kind": "borrowed",
+        "source": "Dimensionless Mega Stick high-wing surrogate, uncalibrated on Heron"
+      },
+      "Cnda_left": {
+        "value": -0.01040721638979645,
+        "unit": "1/rad",
+        "kind": "borrowed",
+        "source": "Dimensionless Mega Stick high-wing surrogate, uncalibrated on Heron"
+      },
+      "Cndr": {
+        "value": -0.04997193578908543,
+        "unit": "1/rad",
+        "kind": "estimated",
+        "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md"
+      }
+    },
+    "surfaces": {
+      "body_cn_beta": {
+        "value": -0.04485806507106442,
+        "unit": "1/rad",
+        "kind": "estimated",
+        "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md"
+      },
+      "wing_body_cl_beta": {
+        "value": -0.03653326520169056,
+        "unit": "1/rad",
+        "kind": "estimated",
+        "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md"
+      },
+      "body_cy_beta": {
+        "value": -0.12026476578411402,
+        "unit": "1/rad",
+        "kind": "estimated",
+        "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md"
+      },
+      "body_crossflow_area": {
+        "value": 0.13527003034561624,
+        "unit": "m2",
+        "kind": "borrowed",
+        "source": "Dimensionless Mega Stick high-wing surrogate, uncalibrated on Heron"
+      },
+      "body_crossflow_position": {
+        "value": [
+          0.3852118897637795,
+          0.0,
+          -0.00832245406824147
+        ],
+        "unit": "m",
+        "kind": "borrowed",
+        "source": "Dimensionless Mega Stick high-wing surrogate, uncalibrated on Heron"
+      },
+      "wing_aileron_effectiveness": {
+        "value": 0.253485,
+        "unit": "1",
+        "kind": "borrowed",
+        "source": "Dimensionless Mega Stick high-wing surrogate, uncalibrated on Heron"
+      },
+      "attached_limit": {
+        "value": 8.0,
+        "unit": "deg",
+        "kind": "borrowed",
+        "source": "Dimensionless Mega Stick high-wing surrogate, uncalibrated on Heron"
+      },
+      "tail_local_limit": {
+        "value": 12.0,
+        "unit": "deg",
+        "kind": "borrowed",
+        "source": "Dimensionless Mega Stick high-wing surrogate, uncalibrated on Heron"
+      },
+      "tail_stall_end": {
+        "value": 24.0,
+        "unit": "deg",
+        "kind": "borrowed",
+        "source": "Dimensionless Mega Stick high-wing surrogate, uncalibrated on Heron"
+      },
+      "tail_CD0": {
+        "value": 0.012,
+        "unit": "1",
+        "kind": "borrowed",
+        "source": "Dimensionless Mega Stick high-wing surrogate, uncalibrated on Heron"
+      },
+      "tail_k": {
+        "value": 0.08,
+        "unit": "1",
+        "kind": "borrowed",
+        "source": "Dimensionless Mega Stick high-wing surrogate, uncalibrated on Heron"
+      },
+      "tail_CD90": {
+        "value": 1.2,
+        "unit": "1",
+        "kind": "borrowed",
+        "source": "Dimensionless Mega Stick high-wing surrogate, uncalibrated on Heron"
+      },
+      "horizontal": {
+        "area": {
+          "value": 0.258,
+          "unit": "m2",
+          "kind": "estimated",
+          "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md"
+        },
+        "position": {
+          "value": [
+            1.2,
+            0,
+            0.015
+          ],
+          "unit": "m",
+          "kind": "estimated",
+          "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md"
+        },
+        "lift_slope": {
+          "value": 1.75,
+          "unit": "1/rad",
+          "kind": "borrowed",
+          "source": "Dimensionless Mega Stick high-wing surrogate, uncalibrated on Heron"
+        },
+        "control_effectiveness": {
+          "value": 1.174,
+          "unit": "1",
+          "kind": "borrowed",
+          "source": "Dimensionless Mega Stick high-wing surrogate, uncalibrated on Heron"
+        },
+        "incidence": {
+          "value": 0.02205,
+          "unit": "rad",
+          "kind": "borrowed",
+          "source": "Dimensionless Mega Stick high-wing surrogate, uncalibrated on Heron"
+        },
+        "downwash_gradient": {
+          "value": 0.457,
+          "unit": "1",
+          "kind": "borrowed",
+          "source": "Dimensionless Mega Stick high-wing surrogate, uncalibrated on Heron"
+        },
+        "elevator_camber_fraction": {
+          "value": 0.5,
+          "unit": "1",
+          "kind": "borrowed",
+          "source": "Dimensionless Mega Stick high-wing surrogate, uncalibrated on Heron"
+        }
+      },
+      "vertical": {
+        "area": {
+          "value": 0.094,
+          "unit": "m2",
+          "kind": "estimated",
+          "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md"
+        },
+        "position": {
+          "value": [
+            1.2,
+            0,
+            0.16
+          ],
+          "unit": "m",
+          "kind": "estimated",
+          "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md"
+        },
+        "lift_slope": {
+          "value": 2.4,
+          "unit": "1/rad",
+          "kind": "borrowed",
+          "source": "Dimensionless Mega Stick high-wing surrogate, uncalibrated on Heron"
+        },
+        "control_effectiveness": {
+          "value": 0.55,
+          "unit": "1",
+          "kind": "borrowed",
+          "source": "Dimensionless Mega Stick high-wing surrogate, uncalibrated on Heron"
+        },
+        "incidence": {
+          "value": 0.0,
+          "unit": "rad",
+          "kind": "borrowed",
+          "source": "Dimensionless Mega Stick high-wing surrogate, uncalibrated on Heron"
+        }
+      }
+    },
+    "ground_effect": {
+      "induced_coefficient": {
+        "value": 33.0,
+        "unit": "1",
+        "kind": "borrowed",
+        "source": "Dimensionless Mega Stick high-wing surrogate, uncalibrated on Heron"
+      },
+      "induced_exponent": {
+        "value": 1.5,
+        "unit": "1",
+        "kind": "borrowed",
+        "source": "Dimensionless Mega Stick high-wing surrogate, uncalibrated on Heron"
+      },
+      "downwash_coefficient": {
+        "value": 25.0,
+        "unit": "1",
+        "kind": "borrowed",
+        "source": "Dimensionless Mega Stick high-wing surrogate, uncalibrated on Heron"
+      },
+      "downwash_exponent": {
+        "value": 2.0,
+        "unit": "1",
+        "kind": "borrowed",
+        "source": "Dimensionless Mega Stick high-wing surrogate, uncalibrated on Heron"
+      }
+    },
+    "reference_coefficients": {
+      "CLadot": {
+        "value": 1.9724,
+        "unit": "1/rad",
+        "kind": "borrowed",
+        "source": "Dimensionless Mega Stick high-wing surrogate, uncalibrated on Heron"
+      }
+    }
+  },
+  "propulsion": {
+    "id": "propulsion_main",
+    "kind": "electric_prop",
+    "propeller": {
+      "name": "19x10 two-blade Sport-class estimate on electric motor",
+      "diameter": {
+        "value": 0.4826,
+        "unit": "m",
+        "kind": "estimated",
+        "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md"
+      },
+      "ct_table": {
+        "value": [
+          [
+            0.0,
+            0.0742
+          ],
+          [
+            0.05,
+            0.07113
+          ],
+          [
+            0.1,
+            0.06754
+          ],
+          [
+            0.15,
+            0.06339
+          ],
+          [
+            0.2,
+            0.05872
+          ],
+          [
+            0.25,
+            0.05349
+          ],
+          [
+            0.3,
+            0.04773
+          ],
+          [
+            0.35,
+            0.04152
+          ],
+          [
+            0.4,
+            0.03501
+          ],
+          [
+            0.45,
+            0.0282
+          ],
+          [
+            0.5,
+            0.02113
+          ],
+          [
+            0.55,
+            0.01382
+          ],
+          [
+            0.6,
+            0.00624
+          ],
+          [
+            0.65,
+            -0.00233
+          ],
+          [
+            0.7,
+            -0.01222
+          ],
+          [
+            0.75,
+            -0.02256
+          ],
+          [
+            0.8,
+            -0.03291
+          ],
+          [
+            0.85,
+            -0.0426
+          ],
+          [
+            0.9,
+            -0.05129
+          ],
+          [
+            0.95,
+            -0.0588
+          ],
+          [
+            1.0,
+            -0.06507
+          ],
+          [
+            1.05,
+            -0.06995
+          ],
+          [
+            1.1,
+            -0.07354
+          ]
+        ],
+        "unit": "1",
+        "kind": "estimated",
+        "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md"
+      },
+      "cp_table": {
+        "value": [
+          [
+            0.0,
+            0.02393
+          ],
+          [
+            0.05,
+            0.02446
+          ],
+          [
+            0.1,
+            0.02479
+          ],
+          [
+            0.15,
+            0.02485
+          ],
+          [
+            0.2,
+            0.0246
+          ],
+          [
+            0.25,
+            0.02398
+          ],
+          [
+            0.3,
+            0.02291
+          ],
+          [
+            0.35,
+            0.02138
+          ],
+          [
+            0.4,
+            0.0194
+          ],
+          [
+            0.45,
+            0.01693
+          ],
+          [
+            0.5,
+            0.01393
+          ],
+          [
+            0.55,
+            0.01036
+          ],
+          [
+            0.6,
+            0.00619
+          ],
+          [
+            0.65,
+            0.00087
+          ],
+          [
+            0.7,
+            -0.00603
+          ],
+          [
+            0.75,
+            -0.01409
+          ],
+          [
+            0.8,
+            -0.02292
+          ],
+          [
+            0.85,
+            -0.03184
+          ],
+          [
+            0.9,
+            -0.0405
+          ],
+          [
+            0.95,
+            -0.04864
+          ],
+          [
+            1.0,
+            -0.05574
+          ],
+          [
+            1.05,
+            -0.06187
+          ],
+          [
+            1.1,
+            -0.06654
+          ]
+        ],
+        "unit": "1",
+        "kind": "estimated",
+        "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md"
+      },
+      "rotating_inertia": {
+        "value": 0.002130856333333333,
+        "unit": "kg·m2",
+        "kind": "estimated",
+        "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md"
+      },
+      "thrust_angles": {
+        "value": [
+          0.0,
+          0.0
+        ],
+        "unit": "deg",
+        "kind": "estimated",
+        "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md"
+      },
+      "thrust_line_offset": {
+        "value": [
+          -0.5493,
+          0.0,
+          0.0300648305238951
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md"
+      },
+      "normal_force": {
+        "value": [
+          [
+            0.0,
+            0.0
+          ],
+          [
+            0.05,
+            7.2e-05
+          ],
+          [
+            0.1,
+            0.00024
+          ],
+          [
+            0.15,
+            0.000524
+          ],
+          [
+            0.2,
+            0.000933
+          ],
+          [
+            0.25,
+            0.001467
+          ],
+          [
+            0.3,
+            0.002121
+          ],
+          [
+            0.35,
+            0.002888
+          ],
+          [
+            0.4,
+            0.003756
+          ],
+          [
+            0.45,
+            0.004713
+          ],
+          [
+            0.5,
+            0.005741
+          ],
+          [
+            0.55,
+            0.006823
+          ],
+          [
+            0.6,
+            0.007936
+          ],
+          [
+            0.65,
+            0.009009
+          ],
+          [
+            0.7,
+            0.009971
+          ],
+          [
+            0.75,
+            0.010831
+          ],
+          [
+            0.8,
+            0.011591
+          ],
+          [
+            0.85,
+            0.012299
+          ],
+          [
+            0.9,
+            0.012998
+          ],
+          [
+            0.95,
+            0.013728
+          ],
+          [
+            1.0,
+            0.014528
+          ],
+          [
+            1.05,
+            0.01546
+          ],
+          [
+            1.1,
+            0.016556
+          ]
+        ],
+        "unit": "1",
+        "kind": "estimated",
+        "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md"
+      },
+      "pfactor_moment": {
+        "value": [
+          [
+            0.0,
+            0.0
+          ],
+          [
+            0.05,
+            0.000588
+          ],
+          [
+            0.1,
+            0.001196
+          ],
+          [
+            0.15,
+            0.001809
+          ],
+          [
+            0.2,
+            0.002413
+          ],
+          [
+            0.25,
+            0.00299
+          ],
+          [
+            0.3,
+            0.003525
+          ],
+          [
+            0.35,
+            0.004006
+          ],
+          [
+            0.4,
+            0.004429
+          ],
+          [
+            0.45,
+            0.004783
+          ],
+          [
+            0.5,
+            0.005059
+          ],
+          [
+            0.55,
+            0.00525
+          ],
+          [
+            0.6,
+            0.005343
+          ],
+          [
+            0.65,
+            0.005253
+          ],
+          [
+            0.7,
+            0.004916
+          ],
+          [
+            0.75,
+            0.004401
+          ],
+          [
+            0.8,
+            0.00375
+          ],
+          [
+            0.85,
+            0.00305
+          ],
+          [
+            0.9,
+            0.002361
+          ],
+          [
+            0.95,
+            0.001733
+          ],
+          [
+            1.0,
+            0.0012
+          ],
+          [
+            1.05,
+            0.000813
+          ],
+          [
+            1.1,
+            0.000586
+          ]
+        ],
+        "unit": "1",
+        "kind": "estimated",
+        "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md"
+      },
+      "slipstream": {
+        "hub": {
+          "value": [
+            -0.435,
+            0,
+            0
+          ],
+          "unit": "m",
+          "kind": "estimated",
+          "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md"
+        },
+        "pieces": [
+          {
+            "surface": "vertical",
+            "area": {
+              "value": 0.094,
+              "unit": "m2",
+              "kind": "estimated",
+              "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md"
+            },
+            "root": {
+              "value": [
+                1.2,
+                0,
+                0.015
+              ],
+              "unit": "m",
+              "kind": "estimated",
+              "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md"
+            },
+            "span_dir": {
+              "value": [
+                0.0,
+                0.0,
+                1.0
+              ],
+              "unit": "1",
+              "kind": "borrowed",
+              "source": "Dimensionless Mega Stick high-wing surrogate, uncalibrated on Heron"
+            },
+            "span": {
+              "value": 0.365,
+              "unit": "m",
+              "kind": "estimated",
+              "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md"
+            },
+            "chords": {
+              "value": [
+                0.28328767123287674,
+                0.23178082191780824
+              ],
+              "unit": "m",
+              "kind": "estimated",
+              "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md"
+            }
+          },
+          {
+            "surface": "horizontal",
+            "area": {
+              "value": 0.129,
+              "unit": "m2",
+              "kind": "estimated",
+              "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md"
+            },
+            "root": {
+              "value": [
+                1.2,
+                0,
+                0.015
+              ],
+              "unit": "m",
+              "kind": "estimated",
+              "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md"
+            },
+            "span_dir": {
+              "value": [
+                0.0,
+                -1.0,
+                0.0
+              ],
+              "unit": "1",
+              "kind": "borrowed",
+              "source": "Dimensionless Mega Stick high-wing surrogate, uncalibrated on Heron"
+            },
+            "span": {
+              "value": 0.48,
+              "unit": "m",
+              "kind": "estimated",
+              "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md"
+            },
+            "chords": {
+              "value": [
+                0.2956250000000001,
+                0.24187500000000003
+              ],
+              "unit": "m",
+              "kind": "estimated",
+              "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md"
+            }
+          },
+          {
+            "surface": "horizontal",
+            "area": {
+              "value": 0.129,
+              "unit": "m2",
+              "kind": "estimated",
+              "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md"
+            },
+            "root": {
+              "value": [
+                1.2,
+                0,
+                0.015
+              ],
+              "unit": "m",
+              "kind": "estimated",
+              "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md"
+            },
+            "span_dir": {
+              "value": [
+                0.0,
+                1.0,
+                0.0
+              ],
+              "unit": "1",
+              "kind": "borrowed",
+              "source": "Dimensionless Mega Stick high-wing surrogate, uncalibrated on Heron"
+            },
+            "span": {
+              "value": 0.48,
+              "unit": "m",
+              "kind": "estimated",
+              "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md"
+            },
+            "chords": {
+              "value": [
+                0.2956250000000001,
+                0.24187500000000003
+              ],
+              "unit": "m",
+              "kind": "estimated",
+              "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md"
+            }
+          }
+        ],
+        "wash_factor": {
+          "value": [
+            0.8,
+            1.8
+          ],
+          "unit": "1",
+          "kind": "borrowed",
+          "source": "Dimensionless Mega Stick high-wing surrogate, uncalibrated on Heron"
+        },
+        "swirl_factor": {
+          "value": 0.6,
+          "unit": "1",
+          "kind": "borrowed",
+          "source": "Dimensionless Mega Stick high-wing surrogate, uncalibrated on Heron"
+        },
+        "vertical_drift": {
+          "value": 0.56,
+          "unit": "1",
+          "kind": "borrowed",
+          "source": "Dimensionless Mega Stick high-wing surrogate, uncalibrated on Heron"
+        },
+        "propeller_sidewash": {
+          "value": 1.0,
+          "unit": "1",
+          "kind": "borrowed",
+          "source": "Dimensionless Mega Stick high-wing surrogate, uncalibrated on Heron"
+        }
+      },
+      "stopped_drag": {
+        "value": 0.0236,
+        "unit": "1",
+        "kind": "estimated",
+        "source": "FWU-44a (research/aero/stopped_propeller.py): locked-propeller drag / (rho V2 D2); NACA TR 464 fig. 12, https://ntrs.nasa.gov/citations/19930091538, 0.0239 at 12.6 deg blade angle at 0.75R, times solidity 0.0560 / 0.0569 of the tested propeller 4412 (NACA TR 306 fig. 1); full-size data on a model propeller, not measured on this one"
+      }
+    },
+    "motor": {
+      "kv_rpm_per_volt": {
+        "value": 415,
+        "unit": "rpm/V",
+        "kind": "estimated",
+        "source": "https://www.scorpionsystem.com/catalog/aeroplane/a_series/A_50_series/A_5025_415/"
+      },
+      "resistance_ohm": {
+        "value": 0.00545,
+        "unit": "ohm",
+        "kind": "estimated",
+        "source": "https://www.scorpionsystem.com/catalog/aeroplane/a_series/A_50_series/A_5025_415/; assumed winding equivalent"
+      },
+      "resistance_scope": "motor_winding_equivalent",
+      "no_load_current_a": {
+        "value": 2.15,
+        "unit": "A",
+        "kind": "estimated",
+        "source": "https://www.scorpionsystem.com/catalog/aeroplane/a_series/A_50_series/A_5025_415/"
+      },
+      "no_load_context": {
+        "voltage_v": {
+          "value": 20.0,
+          "unit": "V",
+          "kind": "estimated",
+          "source": "https://www.scorpionsystem.com/catalog/aeroplane/a_series/A_50_series/A_5025_415/"
+        },
+        "rpm": {
+          "value": 8295.137237500001,
+          "unit": "rpm",
+          "kind": "estimated",
+          "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md"
+        },
+        "temperature_c": {
+          "value": 25.0,
+          "unit": "°C",
+          "kind": "estimated",
+          "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md"
+        }
+      }
+    },
+    "battery": {
+      "kind": "pack_ecm",
+      "pack": {
+        "id": "lipo-6s1p-5000-30c-class",
+        "sha256": "c930ba3bf6283b03b4e2d99471b73e6994670ad2a6322d6ed46701b7acbd5cf9"
+      },
+      "mount_inventory_id": "battery_main",
+      "initial_soc": {
+        "value": 1.0,
+        "unit": "1",
+        "kind": "estimated",
+        "source": "EL1e-STIK-03a: fresh balanced charge"
+      },
+      "auxiliary_current_a": {
+        "value": 0.2,
+        "unit": "A",
+        "kind": "estimated",
+        "source": "EL1e-STIK-03a: receiver and four servos via assumed BEC; no measured load"
+      },
+      "cooling_airflow_fraction": {
+        "value": 0.1,
+        "unit": "1",
+        "kind": "estimated",
+        "source": "EL1e-STIK-03a: tentative enclosed bay airflow fraction; cooling not measured"
+      },
+      "weak_cell": {
+        "capacity_factor": {
+          "value": 1.0,
+          "unit": "1",
+          "kind": "estimated",
+          "source": "EL1e-STIK-03a: initial balanced pack"
+        },
+        "resistance_factor": {
+          "value": 1.0,
+          "unit": "1",
+          "kind": "estimated",
+          "source": "EL1e-STIK-03a: initial balanced pack"
+        },
+        "soc_offset": {
+          "value": 0.0,
+          "unit": "1",
+          "kind": "estimated",
+          "source": "EL1e-STIK-03a: initial balanced pack"
+        }
+      }
+    },
+    "esc": {
+      "kind": "ideal_motoring",
+      "command_mapping": "identity",
+      "low_voltage_cutoff": {
+        "mode": "soft",
+        "cell_detection": "fixed",
+        "fixed_cells": {
+          "value": 6,
+          "unit": "1",
+          "kind": "derived",
+          "source": "specified 6S pack"
+        },
+        "cutoff_per_cell_v": {
+          "value": 3.2,
+          "unit": "V",
+          "kind": "estimated",
+          "source": "EL1e-STIK-03a: generic model assumption; Tribunus III configuration and firmware unknown"
+        },
+        "soft_limit": {
+          "value": 0.5,
+          "unit": "1",
+          "kind": "estimated",
+          "source": "EL1e-STIK-03a: generic model assumption; Tribunus III configuration and firmware unknown"
+        },
+        "soft_ramp_s": {
+          "value": 3.0,
+          "unit": "s",
+          "kind": "estimated",
+          "source": "EL1e-STIK-03a: generic model assumption; Tribunus III configuration and firmware unknown"
+        },
+        "debounce_s": {
+          "value": 0.5,
+          "unit": "s",
+          "kind": "estimated",
+          "source": "EL1e-STIK-03a: generic model assumption; Tribunus III configuration and firmware unknown"
+        },
+        "recovery": "throttle_reset",
+        "reset_throttle_max": {
+          "value": 0.05,
+          "unit": "1",
+          "kind": "estimated",
+          "source": "EL1e-STIK-03a: generic model assumption; Tribunus III configuration and firmware unknown"
+        },
+        "voltage_filter_s": {
+          "value": 0.1,
+          "unit": "s",
+          "kind": "estimated",
+          "source": "EL1e-STIK-03a: generic model assumption; Tribunus III configuration and firmware unknown"
+        }
+      }
+    }
+  }
+}

@@ -113,14 +113,14 @@ static func _stage(b: PackedFloat64Array, c: PackedFloat64Array, time: float, co
 	var constrained: bool = context.modes[0] in [Impact.BANK, Impact.RIGHTING]
 	var loads := PackedFloat64Array([0,0,0,0,0,0])
 	if not constrained:
-		loads = evaluator.call(b, plane, cells)
+		loads = evaluator.call(b, plane, cells, a[Impact.HULL])
 		if loads.size() != 6:
 			return {}
 		var thrust: float = source.thrust * (1.0 - 0.8 * a[Impact.PROP])
 		var side := -0.16 * hub[4] * absf(flow[0]) * flow[1] * (1.0 - 0.85 * a[Impact.RUDDER])
 		var fx := thrust * hub[2] + side * hub[3]
 		var fy := -thrust * hub[3] + side * hub[2]
-		loads[0] += fx - 0.06 * a[Impact.HULL] * b[3] * absf(b[3])
+		loads[0] += fx
 		loads[1] += fy
 		loads[3] -= DEPTH * fy + float(source.mount) * hub[2] + hub[4] * 0.08 * b[10]
 		loads[4] += DEPTH * fx + float(source.mount) * hub[3] - hub[4] * 0.18 * b[11]
@@ -202,7 +202,7 @@ static func build(lake: Dictionary, native_hull: Callable, spec: Dictionary) -> 
 	model.continuous_size = c.size()
 	model.aux_size = Impact.COUNT + 1
 	model.modes_size = 1
-	model.identity = {vehicle = spec.id, law = "rcb-tunnel-v1", data = JSON.stringify(spec).sha256_text(),
+	model.identity = {vehicle = spec.id, law = "rcb-tunnel-v2", data = JSON.stringify(spec).sha256_text(),
 			lake = Boat.Loader.identity(water), hull = "native" if native_hull.is_valid() else "reference"}
 	model.sample_tick = _sample
 	model.stage_sampled = _stage.bind(water, cells, native_hull if native_hull.is_valid() else Boat.hull_loads,

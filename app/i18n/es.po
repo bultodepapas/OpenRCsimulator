@@ -2499,6 +2499,12 @@ msgid "Back"
 msgstr "Volver"
 
 # F4U-20-R3: direct paint gallery.
+msgid "Body and paint"
+msgstr "Carrocería y pintura"
+
+msgid "Body and paint changes are cosmetic. Mass and collisions stay the same."
+msgstr "Los cambios de carrocería y pintura son visuales. La masa y las colisiones son las mismas."
+
 msgid "Change skin"
 msgstr "Cambiar pintura"
 

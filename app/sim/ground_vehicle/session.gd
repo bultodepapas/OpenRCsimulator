@@ -520,12 +520,13 @@ func tick_once(sample: Dictionary) -> bool:
 	_last_sample_is_neutral_armed = parsed.neutral and parsed.armed
 	if paused:
 		return true
-	if not _state_is_valid(_state):
+	# Each _state read joins the kernel arrays. Take one snapshot on either side of the step.
+	var previous_state: PackedFloat64Array = _state
+	if not _state_is_valid(previous_state):
 		_fail_safe("ground-vehicle state became invalid before tick")
 		return false
 	# Record the requested controls; damage only reduces propulsion authority.
 	var effective_controls: Dictionary = _damage.effective_controls(parsed.controls, _model.has("track_steer_fraction"))
-	var previous_state: PackedFloat64Array = _state
 	# SF-03: the kernel integrates this tick's plan. Damage, events and recording stay tick-boundary observers
 	# here, so an observer that rejects the tick rolls the kernel back to the state it had committed.
 	_tick_plan = NitroDynamics.begin_tick(previous_state, _model, effective_controls, DT, _road) \
@@ -572,7 +573,7 @@ func tick_once(sample: Dictionary) -> bool:
 		if recording:
 			_recording_events.append(event.duplicate(true))
 	if recording:
-		if not _capture_record_sample(parsed.controls):
+		if not _capture_record_sample(parsed.controls, next_state):
 			_interrupt_recording("accepted simulation sample did not match the recording schema")
 		else:
 			_recording_ticks += 1
@@ -582,7 +583,7 @@ func tick_once(sample: Dictionary) -> bool:
 					or _recording_sample_count() >= MAX_RECORDING_SAMPLES:
 				_stop_recording_at_limit()
 	if not _suppress_signals:
-		tick_advanced.emit(tick, time_s(), _state.duplicate(), _last_telemetry.duplicate(true))
+		tick_advanced.emit(tick, time_s(), next_state.duplicate(), _last_telemetry.duplicate(true))
 		for event in new_events:
 			event_added.emit(event.duplicate(true))
 	return true
@@ -715,7 +716,7 @@ func manual_recovery() -> bool:
 	_recovery_actions.append({"type": "manual_recovery", "tick": tick, "spawn_id": spawn_id})
 	if recording:
 		_recording_events.append(event.duplicate(true))
-		if not _capture_record_sample(_neutral_controls()):
+		if not _capture_record_sample(_neutral_controls(), _state):
 			_interrupt_recording("recovery sample did not match the recording schema")
 		else:
 			_recording_end_tick = tick
@@ -1049,7 +1050,7 @@ func start_recording() -> bool:
 	_recorded_controls_sha256 = ""
 	_recording_exported = false
 	recording = true
-	if not _capture_record_sample(_last_controls):
+	if not _capture_record_sample(_last_controls, _state):
 		recording = false
 		_record_samples.clear()
 		_record_sample_width = 0
@@ -1219,14 +1220,14 @@ func _remove_recording_export_path(path: String) -> Error:
 	return DirAccess.remove_absolute(path)
 
 
-func _capture_record_sample(controls: Dictionary) -> bool:
-	if _record_sample_width <= 0 or not _state_is_valid(_state) \
+func _capture_record_sample(controls: Dictionary, sample_state: PackedFloat64Array) -> bool:
+	if _record_sample_width <= 0 or not _state_is_valid(sample_state) \
 			or not _recording_sample_is_valid(_last_telemetry, controls):
 		return false
 	var initial_size := _record_samples.size()
 	_record_samples.append(float(tick))
 	_record_samples.append_array(_controls_to_packed(controls))
-	_record_samples.append_array(_state)
+	_record_samples.append_array(sample_state)
 	var telemetry: Dictionary = _last_telemetry
 	_record_samples.append(float(telemetry.speed_m_per_s))
 	_record_samples.append(float(telemetry.forward_speed_m_per_s))

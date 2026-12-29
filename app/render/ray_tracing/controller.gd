@@ -269,6 +269,9 @@ var _scene_live := false
 ## Submission can start with only lamps at night. Keep a positive confirmation across
 ## sunset only while the same scene continues tracing, never across a yield or restart.
 var _scene_confirmed := false
+## A flight can start after sunset. Evidence of a matched lamp never hands off the sun shadow.
+var _lamps_confirmed := false
+var _lamp_check_draw := -1
 ## The sun light whose direction the last submitted frame carried; null for a lamps-only frame.
 var _submitted_light: DirectionalLight3D
 ## The aircraft's bind-time bounds in its own frame, for the stop distance of the lamps it carries.
@@ -605,7 +608,7 @@ func activation() -> Dictionary:
 	return {"state": State.keys()[state], "reason": reason, "owns_aircraft": owns_aircraft(), "samples": samples,
 		"seam": "integrated" if integrated else "composite",
 		"engine_owns_casters": _engine_ownership and _scene_confirmed and _engine_scene != null and _engine_scene.enabled,
-		"scene_live": _scene_live, "scene_confirmed": _scene_confirmed,
+		"scene_live": _scene_live, "scene_confirmed": _scene_confirmed, "lamps_confirmed": _lamps_confirmed,
 		"caster_scene": {"requested": caster_scene, "effective": "engine" if _engine_scene != null else "script",
 			"reason": _caster_scene_reason}}
 
@@ -1212,11 +1215,39 @@ func _submit_frame(caster: DirectionalLight3D) -> void:
 	RenderingServer.call_on_render_thread(_commit_frame.bind(_registry, frame, snapshot.instances, snapshot.spheres))
 
 
+## A fresh night start never reaches the sun's _confirm(). Check the previous light buffer
+## before replacing its list. Wait for real draws and use the same slow cadence as the
+## daytime health check. A match confirms selection in the scene, not a particular pixel.
+func _check_lamp_scene() -> void:
+	var drawn := Engine.get_frames_drawn()
+	if _lamp_check_draw < 0:
+		_lamp_check_draw = drawn + CONFIRM_FRAMES
+		return
+	if drawn < _lamp_check_draw:
+		return
+	var now := Time.get_ticks_msec()
+	if now < _engine_check_due_ms:
+		return
+	_engine_check_due_ms = now + ENGINE_CHECK_MS
+	var status := _engine_status()
+	_lamps_confirmed = _lights_live and status.get("enabled") == true and status.get("active") == true \
+		and status.get("engine_scene") == true and status.get("engine_shadow_ownership") == true \
+		and status.get("engine_error", "") == "" and int(status.get("tlas_instances", 0)) > 0 \
+		and int(status.get("traced_instances", 0)) > 0 and int(status.get("light_count", 0)) == _lamps.size() \
+		and int(status.get("light_samples", 0)) == Lights.light_samples(samples) and int(status.get("lights_matched", 0)) > 0
+
+
 ## VQ-RT-E4, main thread: the engine rebuilds its TLAS from the marked instances before the scenario is drawn, so
 ## the frame's parameters are sent from here. frame_pre_draw runs on the main thread before the draw is queued, and
 ## these RenderingServer methods are queued commands, so they apply to this frame as the render-thread commit does in
 ## script mode. The marks follow the static world's exclusive state of this frame (no-ops when unchanged).
 func _submit_engine_frame(caster: DirectionalLight3D, lamps: Array[Dictionary]) -> void:
+	if caster == null and player_full and not _scene_confirmed and _engine_ownership \
+			and not lamps.is_empty() and _current_generation():
+		_check_lamp_scene()
+	elif _lamp_check_draw >= 0:
+		_lamp_check_draw = -1
+		_lamps_confirmed = false
 	var started := Time.get_ticks_usec() if _costs != null else 0
 	if _motion_proxies != null:
 		_motion_proxies.update() # VQ-RT-S9: the cloth's stand-ins follow this frame's shape before the TLAS build
@@ -1287,6 +1318,8 @@ func _stop_tracing() -> void:
 	_publication_epoch += 1
 	_scene_live = false
 	_scene_confirmed = false
+	_lamps_confirmed = false
+	_lamp_check_draw = -1
 	_submitted_light = null
 	_lamps = []
 	_lamp_ids = []

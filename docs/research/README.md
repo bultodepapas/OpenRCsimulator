@@ -7,7 +7,7 @@
 | A publication, dataset or model reference | [Sources, data and conversions](#sources-data-and-conversions) · [Aircraft source index](aircraft-reference-index.md) · [Earlier model snapshots](#earlier-source-and-model-snapshots) |
 | A physical law or handling result | [Flight model and simulation](#flight-model-and-simulation) · [Ground physics](#ground-physics) · [Flight-test battery](#flight-test-battery) · [Wind and atmosphere](#wind-and-atmosphere) |
 | Cross-family runtime | [Adversarial review and accepted findings](one-engine-review-2026-12-12.md) · [ONE source inventory, branch comparison and port decisions](one-engine-2026-12-11.md) · [Wheel, airflow and lake experiments](one-engine-physics-2026-12-11.md) · [Dependencies, four-wheel forces and tick timing](one-engine-boundaries-2026-12-11.md) |
-| A vehicle family | [Fixed-wing sources](aircraft-reference-index.md) · [Helicopter](#helicopter-and-shared-rotor-foundations) · [Quad](#drone-racing-shared-foundation-review) · [Truck](#rc-monster-truck) · [Airship](#rc-airship) · [RC speedboat and native water animation](rc-speedboat/README.md) |
+| A vehicle family | [Fixed-wing sources](aircraft-reference-index.md) · [Floatplane feasibility and boat water audit](floatplane-2026-12-29.md) · [Helicopter](#helicopter-and-shared-rotor-foundations) · [Quad](#drone-racing-shared-foundation-review) · [Truck](#rc-monster-truck) · [Airship](#rc-airship) · [RC speedboat and native water animation](rc-speedboat/README.md) |
 | A flight feature | [Workshop](#aircraft-workshop) · [Flight logging](#flight-logging) · [Controller support](#controller-support) · [Emergency practice](#random-failures-and-emergency-practice) · [Toy rocket trials](toy-fireworks-2026-12-27.md) · [Multiplayer flight and QUIC trials](multiplayer-2026-12-27.md) |
 | A visual change or platform measurement | [Visual quality and landscape](#visual-quality-and-landscape) · [Intel UHD 630](#intel-uhd-630) · [Desktop delivery](#desktop-delivery) |
 | A project investigation or product-data result | [Whole-project audits](#whole-project-audit) · [Product telemetry](#product-telemetry) · [Roadmap studies](#roadmap-knowledge-base-all-phases) |
@@ -166,6 +166,8 @@ unqualified for full hardware acceptance.
 [AE-00 customization investigation, 2026-10-19](aircraft-editor/AE-00/README.md) records the current code seams, official Godot research, moving-tree diagnostics and an isolated retained-color probe. Compiler/legacy-trial failures and the probe's pause/reset assertions remain open. The resulting requirements and subphases live in the [AE implementation packages](../plans/aircraft-editor.md#56-implementation-packages-and-order).
 
 ### RC monster truck
+
+[RCV-53 Névé 360 Trail driving audit](rc-monster-truck/RCV-53/README.md) compares the tracked vehicle with the three wheeled RC cars and documents steering, braking, hill restarts and driver feedback.
 
 [RCV-52 natural ground](rc-monster-truck/RCV-52/README.md) records the reference photographs, matched before/after captures, checks and frame cost of the mounds, soil finish and plants around the airfield circuit.
 
@@ -343,6 +345,8 @@ The [companion evidence index](ai-companions/README.md) separates dated behavior
 [HUD-01…10 evidence](flight-overlays/HUD-01-10/README.md) records the overlay tests, trace identity with overlays on and the per-frame cost. The [six-face transmitter checks](flight-overlays/HUD-15-19/README.md) cover picker behavior, flight invariance and headless M1 callback timings. The [flight overlays plan](../plans/flight-overlays.md) owns open work.
 
 ### Camera views
+
+[Pilot-station VR research, 2026-12-29](virtual-reality/README.md) compares headset routes, existing simulators and Godot's XR implementation. The [headset-free protocol](virtual-reality/headset-free.md) separates test doubles, runtime simulation and device evidence.
 
 [CAM-00…10 first delivery](camera-views/CAM-01-10/README.md) records camera math, routing, native comparisons, trace identity and measured cost in its stated environment. The [2026-10-24 camera audit](camera-views/CAM-AUD-2026-10-24/README.md) measures the remaining defects (resolution-dependent auto-zoom, chase frame-rate dependence, overhead flip, crash and route bypasses) and surveys simulators, real cameras, comfort and Godot 4.7/4.8. [CAM-23…27](camera-views/CAM-23-27/README.md) fixes its first findings: resolution-independent auto-zoom and FAR, frame-rate-independent chase, wreck framing after a crash, helicopter camera parity, truck near plane and the jitter-fix setting. [CAM-02b/17/29](camera-views/CAM-02b-17-29/README.md) adds per-view near planes, the Settings Camera page and eased orbit controls; [CAM-06/06b/28/14](camera-views/CAM-06-28/README.md) the pilot-view aids as options and the fly-by view; [CAM-09](camera-views/CAM-09/README.md) obstacle clearance for chase, orbit and fly-by and the 3D-follow chase. The [camera plan](../plans/camera-views.md) owns remaining view, audio-listener and pilot-acceptance work.
 

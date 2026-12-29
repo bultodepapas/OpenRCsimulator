@@ -4,6 +4,7 @@ extends CanvasLayer
 const UiTheme = preload("res://ui/ui_theme.gd")
 const Plot = preload("res://vehicles/ground/telemetry_plot.gd")
 const Prompts = preload("res://ui/controller_prompts.gd")
+const Dynamics = preload("res://physics/ground_vehicle/vehicle_dynamics.gd")
 signal action_requested(action: String)
 signal mode_selected(index: int)
 signal experiment_requested(knobs: Dictionary)
@@ -37,6 +38,7 @@ var input_status: Label
 var control_hint: Label
 var _controller_ids: Array[int] = []
 var _using_gamepad := false
+var camera_binding := "C"
 var _menu_button: Button
 var record_button: Button
 var checkpoint_notice: Label
@@ -56,6 +58,7 @@ var spawn_notice: Label
 var camera_button: Button
 var camera_status: Label
 var overview_button: Button
+var heading_marker: CheckBox
 var _camera_mode := 0
 var _accepted_spawn := "start"
 var _pending_spawn := ""
@@ -67,8 +70,148 @@ var lab: VBoxContainer
 var gauges: Label
 var sliders := {}
 var root_control: Control
-var plot: Control
+var plot: Plot
+var track_meter: TrackMeter
+var independent_tracks: CheckBox
+var track_tips: CheckBox
+var _lesson: Label
+var _lessons_seen := {}
+var _lesson_end_s := 0.0
+var _foot: VBoxContainer
 var _es := false
+
+
+## The linked front and rear stations share a single spin on each side.
+## Use accepted sprocket speeds, including when both tracks slip in place.
+class TrackMeter extends Control:
+	var speeds := Vector2.ZERO
+	var requests := Vector2.ZERO
+	var independent := false
+	var pivot_angle := 0.0
+	var _pivoting := false
+	var _hold_until := 0.0
+	var brake := 0.0
+	var radius_m := 0.0
+	var free_speed := 1.0
+	var scrub_speed := INF
+	var contact_notes := ["", ""]
+	var spanish := false
+	var _last_pivot := NAN
+	var _last_free_speed := 0.0
+	var _last_independent := false
+	var _last_spanish := false
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		custom_minimum_size = Vector2(686, 54)
+
+	func observe(state: PackedFloat64Array, controls: Dictionary, snapshot: Dictionary) -> bool:
+		if state.size() < Dynamics.WHEEL_SPIN + 2: return false
+		var speed := Vector2(state[Dynamics.WHEEL_SPIN], state[Dynamics.WHEEL_SPIN + 1]) * radius_m
+		var request := Vector2(controls.get("track_left", 0.0), controls.get("track_right", 0.0))
+		var pedal := clampf(controls.get("brake", 0.0), 0.0, 1.0)
+		var dirty := speeds != speed or requests != request or brake != pedal or pivot_angle != _last_pivot \
+			or independent != _last_independent or spanish != _last_spanish or free_speed != _last_free_speed
+		for i in 2:
+			var note := _support(i, snapshot)
+			if contact_notes[i] != note:
+				dirty = true
+				contact_notes[i] = note
+		if not dirty:
+			return false
+		speeds = speed
+		requests = request
+		brake = pedal
+		_last_pivot = pivot_angle
+		_last_independent = independent
+		_last_spanish = spanish
+		_last_free_speed = free_speed
+		queue_redraw()
+		return true
+
+	func reset_pivot() -> void:
+		_pivoting = false
+		_hold_until = 0.0
+		pivot_angle = 0.0
+
+	# Measure the heading swept on the ground, including crossings of ±180°.
+	# Sample accepted poses so skipped render frames cannot erase a full turn.
+	func observe_pivot(previous: PackedFloat64Array, state: PackedFloat64Array, telemetry: Dictionary, time_s: float) -> void:
+		var spin := Dynamics.WHEEL_SPIN
+		var opposing := state[spin] * state[spin + 1] < 0.0
+		var slow := state[3] * state[3] + state[4] * state[4] < 0.25 * 0.25
+		var upright := 1.0 - 2.0 * (state[7] * state[7] + state[8] * state[8]) > 0.7
+		if previous.is_empty() or not opposing or not slow or not upright or telemetry.airborne or absf(state[12]) < 0.02:
+			_pivoting = false
+			if time_s >= _hold_until:
+				pivot_angle = 0.0
+			return
+		if not _pivoting:
+			pivot_angle = 0.0
+			_pivoting = true
+		pivot_angle += wrapf(_heading(state) - _heading(previous), -PI, PI)
+		_hold_until = time_s + 1.5
+
+	func _heading(x: PackedFloat64Array) -> float:
+		return atan2(2.0 * (x[6] * x[9] + x[7] * x[8]), 1.0 - 2.0 * (x[8] * x[8] + x[9] * x[9]))
+
+	# Slip speed includes lateral scrub. A spinning, airborne station cannot
+	# indicate slip against the ground. Its partner may still be carrying load.
+	func _support(side: int, snapshot: Dictionary) -> String:
+		var contact: PackedByteArray = snapshot.get("wheel_in_contact", PackedByteArray())
+		var load_n: PackedFloat64Array = snapshot.get("wheel_load_n", PackedFloat64Array())
+		if contact.size() != 4 or load_n.size() != 4:
+			return ""
+		var front := contact[side] != 0 and load_n[side] > 0.0
+		var rear := contact[side + 2] != 0 and load_n[side + 2] > 0.0
+		if not front and not rear:
+			return "SIN APOYO" if spanish else "NO LOAD"
+		var slip: PackedFloat64Array = snapshot.get("wheel_slip_speed_m_per_s", PackedFloat64Array())
+		if slip.size() == 4 and ((front and slip[side] >= scrub_speed) or (rear and slip[side + 2] >= scrub_speed)):
+			return "PATINA" if spanish else "SLIP"
+		if not front:
+			return "SOLO ATRÁS" if spanish else "REAR ONLY"
+		if not rear:
+			return "SOLO DELANTE" if spanish else "FRONT ONLY"
+		return ""
+
+	func _draw() -> void:
+		var font := ThemeDB.fallback_font
+		var width := 336.0 if contact_notes[0].is_empty() and contact_notes[1].is_empty() else 468.0
+		if independent:
+			draw_rect(Rect2(0, 0, 72, 54), Color("10313aec"))
+			for i in 2:
+				draw_string(font, Vector2(8, 20 + i * 24), "%+d%%" % roundi(requests[i] * 100.0),
+					HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("acf5ea"))
+			draw_set_transform(Vector2(72, 0))
+		draw_rect(Rect2(0, 0, width, size.y), Color(0.06, 0.10, 0.11, 0.88))
+		var sides := ["IZQ", "DER"] if spanish else ["L", "R"]
+		for i in 2:
+			var y := 15.0 + i * 24.0
+			var speed := 0.0 if absf(speeds[i]) < 0.005 else speeds[i]
+			var length := 61.0 * clampf(speed / free_speed, -1.0, 1.0)
+			var tint := Color("79efd0") if speed >= 0.0 else Color("f4d183")
+			draw_string(font, Vector2(9, y + 5), sides[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 14)
+			draw_rect(Rect2(45, y - 4, 122, 8), Color("39494b"))
+			draw_rect(Rect2(106 + minf(0, length), y - 4, absf(length), 8), tint)
+			draw_line(Vector2(106, y - 7), Vector2(106, y + 7), Color.WHITE)
+			draw_string(font, Vector2(177, y + 5), "%+.2f m/s" % speed, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, tint)
+			if not contact_notes[i].is_empty():
+				draw_string(font, Vector2(340, y + 5), contact_notes[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("ffb666"))
+		var brake_color := Color("ffad87") if brake > 0.0 else Color("bbc6c7")
+		draw_string(font, Vector2(266, 20), "FRENO" if spanish else "BRAKE", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, brake_color)
+		draw_string(font, Vector2(266, 44), "%d%%" % roundi(brake * 100.0), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, brake_color)
+		if absf(pivot_angle) >= deg_to_rad(1.0):
+			var center := Vector2(width + 27, 27)
+			var color := Color("7bf5cb") if absf(pivot_angle) >= TAU else Color("ffcd6a")
+			draw_rect(Rect2(width, 0, 144, 54), Color("10202cf2"))
+			draw_arc(center, 16.0, 0.0, TAU, 48, Color("455b66"), 4.0, true)
+			draw_arc(center, 16.0, -PI / 2.0, -PI / 2.0 + clampf(pivot_angle, -TAU, TAU), 48, color, 4.0, true)
+			draw_string(font, Vector2(width + 55, 20), "GIRO" if spanish else "PIVOT", HORIZONTAL_ALIGNMENT_LEFT, -1, 13)
+			draw_string(font, Vector2(width + 55, 43), "%d°" % floori(rad_to_deg(absf(pivot_angle))),
+				HORIZONTAL_ALIGNMENT_LEFT, -1, 19, color)
+
 
 func words(english: String, spanish: String) -> String:
 	return spanish if _es else english
@@ -94,22 +237,43 @@ func _ready() -> void:
 	_menu_button = _button(words("Garage · Esc", "Garaje · Esc"), "menu")
 	_menu_button.size_flags_horizontal = Control.SIZE_SHRINK_END
 	top.add_child(_menu_button)
-	var foot := VBoxContainer.new()
-	foot.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	foot.offset_left = 24
-	foot.offset_right = -24
-	foot.offset_top = -160
-	root_control.add_child(foot)
+	# Grow upwards from the bottom edge as travel, damage, nitro and controller
+	# rows appear. The plot and speed readout must never share the same space.
+	_foot = VBoxContainer.new()
+	_foot.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	_foot.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_foot.alignment = BoxContainer.ALIGNMENT_END
+	_foot.offset_left = 24
+	_foot.offset_right = -388
+	_foot.offset_top = -18
+	_foot.offset_bottom = -18
+	_foot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root_control.add_child(_foot)
+	plot = Plot.new()
+	plot.visible = false
+	_foot.add_child(plot)
+	if tracked:
+		track_meter = TrackMeter.new()
+		track_meter.spanish = _es
+		track_meter.visible = false
+		_foot.add_child(track_meter)
 	telemetry = _label("0.0 km/h", 28)
-	foot.add_child(telemetry)
+	_foot.add_child(telemetry)
 	condition_status = _label("", 14)
 	condition_status.visible = false
-	foot.add_child(condition_status)
+	_foot.add_child(condition_status)
 	toast = _label(words("Release controls, then select Drive.", "Suelta los controles y pulsa Conducir."), 16)
-	foot.add_child(toast)
+	toast.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_foot.add_child(toast)
+	if tracked:
+		_lesson = _label("", 16)
+		_lesson.visible = false
+		_lesson.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_lesson.modulate = Color("a8ffef")
+		_foot.add_child(_lesson)
 	control_hint = _label("", 14)
 	control_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	foot.add_child(control_hint)
+	_foot.add_child(control_hint)
 	panel = PanelContainer.new()
 	panel.theme_type_variation = "Sidebar"
 	var panel_style: StyleBoxFlat = root_control.theme.get_stylebox("panel", "Sidebar").duplicate()
@@ -184,6 +348,13 @@ func _ready() -> void:
 	controller_choice.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	controller_choice.item_selected.connect(func(index: int): controller_selected.emit(_controller_ids[index]))
 	header.add_child(controller_choice)
+	if tracked:
+		independent_tracks = CheckBox.new()
+		independent_tracks.name = "IndependentTracks"
+		independent_tracks.text = words("Independent tracks", "Orugas independientes")
+		independent_tracks.tooltip_text = words("Drive one track per side. Opposite directions pivot in place.",
+			"Controla cada oruga por separado. Con sentidos opuestos giras sobre el sitio.")
+		header.add_child(independent_tracks)
 	input_status = _label("", 14)
 	input_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	header.add_child(input_status)
@@ -197,6 +368,8 @@ func _ready() -> void:
 	if not airfield:
 		modes.add_item(words("Jump practice", "Práctica de saltos"), 1)
 	modes.add_item(words("Physics lab", "Laboratorio de física"), 2)
+	if tracked and track_available:
+		modes.add_item(words("Precision trail · Bridge", "Precisión · Puente"), 3)
 	modes.item_selected.connect(func(index: int): mode_selected.emit(modes.get_item_id(index)))
 	column.add_child(modes)
 	locations = OptionButton.new()
@@ -246,6 +419,12 @@ func _ready() -> void:
 		overview_button = _button("", "track_view")
 		overview_button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		column.add_child(overview_button)
+	if tracked:
+		heading_marker = CheckBox.new()
+		heading_marker.text = words("Direction in Pilot and Overview", "Dirección en piloto y vista general")
+		heading_marker.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		heading_marker.button_pressed = true
+		column.add_child(heading_marker)
 	update_camera(0)
 	var toggles := HBoxContainer.new()
 	if has_shell:
@@ -253,6 +432,18 @@ func _ready() -> void:
 	toggles.add_child(_button(words("Contacts", "Contactos"), "contacts"))
 	toggles.add_child(_button(words("Sound", "Sonido"), "sound"))
 	column.add_child(toggles)
+	if tracked:
+		track_tips = CheckBox.new()
+		track_tips.text = words("Track driving tips", "Consejos de conducción")
+		track_tips.button_pressed = true
+		track_tips.toggled.connect(func(_enabled: bool):
+			_lessons_seen.clear()
+			_lesson.visible = false)
+		column.add_child(track_tips)
+		var body_hint := _label(words("Choose a body in Home. All bodies use the same chassis and handling.",
+			"Elige la carrocería en Inicio. Todas usan el mismo chasis y se manejan igual."), 14)
+		body_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		column.add_child(body_hint)
 	column.add_child(_button(words("Clean vehicle", "Limpiar carro"), "clean"))
 	if has_lights:
 		headlights_button = _button(words("Headlights on · L", "Faros encendidos · L"), "lights")
@@ -321,12 +512,6 @@ func _ready() -> void:
 	gauges = _label("", 15)
 	gauges.position = Vector2(24, 80)
 	root_control.add_child(gauges)
-	plot = Plot.new()
-	plot.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
-	plot.position = Vector2(24, -300 if nitro else -250)
-	plot.size = Vector2(300, 120)
-	plot.visible = false
-	root_control.add_child(plot)
 	set_controllers([], -1, false)
 	_focus_resume.call_deferred()
 
@@ -337,18 +522,25 @@ static func keyboard_help(nitro_engine: bool) -> String:
 	return TranslationServer.translate("W/S or ↑/↓: forward / reverse · A/D or ←/→: steer · Space: brake\nC: camera · R: recover · Esc: garage · Enter: continue")
 
 
-static func controls_help(nitro_engine: bool, current: Dictionary, lights := true) -> String:
+static func controls_help(nitro_engine: bool, current: Dictionary, lights := true, split := false, spanish := false) -> String:
 	if current.is_empty():
+		if split:
+			return ("Oruga izq. W/S · Oruga der. ↑/↓ · W + ↓ o S + ↑ para girar 360° · Espacio frena ambas\nC cámara · R recuperar · Esc garaje · Enter continuar" if spanish else
+				"Left track W/S · Right track ↑/↓ · W + ↓ or S + ↑ to pivot 360° · Space brakes both\nC camera · R recover · Esc garage · Enter continue")
 		return keyboard_help(nitro_engine)
 	var text: String
 	var family := Prompts.resolve_family("auto", current)
-	var rt := "R2" if family == "playstation" else ("ZR" if family == "nintendo" else "RT")
-	var lt := "L2" if family == "playstation" else ("ZL" if family == "nintendo" else "LT")
+	var rt := Prompts.trigger_name(JOY_AXIS_TRIGGER_RIGHT, family)
+	var lt := Prompts.trigger_name(JOY_AXIS_TRIGGER_LEFT, family)
 	var reverse := _button_name(JOY_BUTTON_B, current)
 	var camera_button := _button_name(JOY_BUTTON_X, current)
 	var recover_button := _button_name(JOY_BUTTON_Y, current)
 	var start := _button_name(JOY_BUTTON_START, current)
-	if not nitro_engine:
+	if split:
+		var help := ("Oruga izquierda · %s adelante, %s + %s atrás o stick izquierdo ↑/↓    Oruga derecha · stick derecho ↑/↓\n%s frena ambas · %s cámara · %s recuperar · %s garaje · Suelta ambos para cambiar de mando izquierdo" if spanish else
+			"Left track · %s forward, %s + %s reverse or left stick ↑/↓    Right track · right stick ↑/↓\n%s brakes both · %s camera · %s recover · %s garage · Release both to switch left controls")
+		text = help % [rt, reverse, rt, lt, camera_button, recover_button, start]
+	elif not nitro_engine:
 		text = TranslationServer.translate("Left stick: steer · %s: accelerate · %s: brake · Hold %s + %s: reverse\n%s: camera · %s: recover · %s: garage / continue") % [rt, lt, reverse, rt, camera_button, recover_button, start]
 	else:
 		text = TranslationServer.translate("Left stick: steer · %s: accelerate · %s: brake · No reverse\n%s: camera · %s: recover · %s: garage / continue") % [rt, lt, camera_button, recover_button, start]
@@ -372,6 +564,7 @@ func set_controllers(devices: Array, selected: int, needs_selection: bool) -> vo
 		controller_choice.add_item(str(device.get("name", "Gamepad")))
 		if int(device.id) == selected: current = device
 	_using_gamepad = not current.is_empty()
+	camera_binding = _button_name(JOY_BUTTON_X, current) if _using_gamepad else "C"
 	if needs_selection:
 		controller_choice.add_item(words("Select controls…", "Elige los controles…"))
 		_controller_ids.append(-2)
@@ -379,7 +572,9 @@ func set_controllers(devices: Array, selected: int, needs_selection: bool) -> vo
 		controller_choice.select(controller_choice.item_count - 1)
 	else:
 		controller_choice.select(maxi(0, _controller_ids.find(selected)))
-	control_hint.text = controls_help(nitro, current, has_lights)
+	control_hint.text = controls_help(nitro, current, has_lights, tracked and independent_tracks.button_pressed, _es)
+	if tracked and current.is_empty():
+		control_hint.text += words(" · Hold Shift for precision", " · Mantén Mayús para precisión")
 	if _using_gamepad:
 		var start := _button_name(JOY_BUTTON_START, current)
 		resume_button.text = words("DRIVE · ", "CONDUCIR · ") + start
@@ -402,6 +597,9 @@ func update_input_status(ready: bool, needs_selection: bool, focused: bool) -> v
 		input_status.text = words("Return to this window to continue.", "Vuelve a esta ventana para continuar.")
 	elif ready:
 		input_status.text = words("Controls ready. Select Drive.", "Controles listos. Pulsa Conducir.")
+	elif tracked and _using_gamepad and independent_tracks.button_pressed:
+		input_status.text = words("Centre both sticks and release the triggers and reverse button.",
+			"Centra ambos sticks y suelta los gatillos y el botón de reversa.")
 	else:
 		input_status.text = words("Release the stick, triggers and reverse button.", "Suelta la palanca, los gatillos y el botón de reversa.") if _using_gamepad else words("Release the driving keys.", "Suelta las teclas de conducción.")
 
@@ -447,6 +645,7 @@ func _slider(key: String, title: String, low: float, high: float, initial: float
 func set_menu(shown: bool) -> void:
 	menu_visible = shown
 	panel.visible = shown
+	_foot.offset_right = -388 if shown else -24
 	if shown:
 		_focus_resume.call_deferred()
 	else:
@@ -505,6 +704,62 @@ func _notification(what: int) -> void:
 
 func message(english: String, spanish: String) -> void:
 	toast.text = words(english, spanish)
+	toast.visible = not toast.text.is_empty()
+
+
+func configure_model(model: Dictionary) -> void:
+	plot.configure(model, _es)
+	if tracked:
+		track_meter.radius_m = model.tire_radius_m
+		track_meter.free_speed = model.tire_radius_m * model.drive_torque_fade_rad_s
+		track_meter.scrub_speed = model.get("track_scrub_speed_m_per_s", INF)
+		track_meter.reset_pivot()
+
+
+func reset_track_help() -> void:
+	track_meter.independent = independent_tracks.button_pressed
+	track_meter.reset_pivot()
+	_lessons_seen.clear()
+	_lesson.visible = false
+
+
+func begin_drive() -> void:
+	message("", "")
+
+
+func _track_lesson(time_s: float, controls: Dictionary, paused: bool) -> void:
+	if paused or not track_tips.button_pressed or toast.visible or modes.get_selected_id() == 3:
+		_lesson.visible = false
+		return
+	var topic := "pivot"
+	if track_meter.brake > 0.0:
+		topic = "brake"
+	elif controls.get("reverse", false) and controls.get("throttle", 0.0) > 0.0:
+		topic = "reverse"
+	if not _lessons_seen.has(topic):
+		_lessons_seen[topic] = true
+		_lesson_end_s = time_s + 6.0
+		_lesson.visible = true
+		match topic:
+			"pivot":
+				if independent_tracks.button_pressed:
+					_lesson.text = words("Opposite tracks pivot 360°. Match both sides to go straight. Percentages show your inputs.",
+						"Orugas opuestas para girar 360°. Iguala ambos lados para ir recto. El porcentaje indica tu mando.")
+				else:
+					_lesson.text = words("Steer without throttle to pivot 360°. Ease off for tighter turns.",
+						"Gira sin acelerar para pivotar 360°. Suelta el acelerador para cerrar el giro.")
+			"brake":
+				_lesson.text = words("Braking stops both tracks. Release the brake before steering.",
+					"El freno detiene ambas orugas. Suéltalo antes de girar.")
+			"reverse":
+				if independent_tracks.button_pressed:
+					_lesson.text = words("Reverse both tracks equally to back up straight.",
+						"Mueve ambas orugas hacia atrás por igual para retroceder en línea recta.")
+				else:
+					_lesson.text = words("Even in reverse, steer right to point the nose right.",
+						"Incluso en reversa, gira a la derecha para orientar el frente a la derecha.")
+	elif time_s >= _lesson_end_s:
+		_lesson.visible = false
 
 ## Only values validated against the active vehicle and course are shown as saved settings.
 func show_checkpoint_inspection(info: Dictionary, reveal: bool = false) -> void:
@@ -620,16 +875,23 @@ func _surface_title(surface: String) -> String:
 		"gravel": return words("Gravel", "Grava")
 		"slippery": return words("Low grip", "Poco agarre")
 		"runway": return words("Runway", "Pista de aviones")
+		"helicopter-pad-surface", "rotorpad": return words("Helipad", "Helipuerto")
 		"mown": return words("Mown grass", "Césped corto")
-		"rough": return words("Rough grass", "Césped")
+		"rough": return words("Rough grass", "Césped alto")
 		"rc_dirt": return words("Dirt circuit", "Circuito de tierra")
+		"bridge_deck": return words("Bridge deck", "Puente")
 		"mud": return words("Mud", "Barro")
-	return surface
+		"outside": return words("Outside field", "Fuera del campo")
+	return words("Ground", "Suelo")
 
 
-func update_snapshot(snapshot: Dictionary, paused: bool, time_s: float, recording: bool, diagnostic: bool) -> void:
+func update_snapshot(snapshot: Dictionary, paused: bool, time_s: float, recording: bool, diagnostic: bool,
+		state := PackedFloat64Array(), controls := {}) -> void:
 	var speed := float(snapshot.get("speed_m_per_s", 0.0)) * 3.6
-	status.text = vehicle_name.to_upper() + "  /  " + (words("PAUSED", "PAUSA") if paused else words("DRIVING", "CONDUCIENDO"))
+	var activity := words("PAUSED", "PAUSA") if paused else words("DRIVING", "CONDUCIENDO")
+	if tracked and independent_tracks.button_pressed and not paused:
+		activity = words("INDEPENDENT TRACKS", "ORUGAS INDEPENDIENTES")
+	status.text = vehicle_name.to_upper() + "  /  " + activity
 	var surface := str(snapshot.get("surface_id", ""))
 	var environment: Dictionary = snapshot.get("environment", {})
 	var wet := float(environment.get("body_submersion", 0.0)) > 0.01
@@ -660,6 +922,11 @@ func update_snapshot(snapshot: Dictionary, paused: bool, time_s: float, recordin
 			words("Fuel", "Combustible"), roundi(100.0 * float(powertrain.get("fuel_fraction", 0.0))),
 			clutch]
 	telemetry.text = readout
+	if tracked:
+		track_meter.visible = not paused or diagnostic
+		if track_meter.visible:
+			track_meter.observe(state, controls, snapshot)
+		_track_lesson(time_s, controls, paused)
 	var damage: Dictionary = snapshot.get("damage", {})
 	var stage := str(damage.get("stage", "intact"))
 	condition_status.visible = stage != "intact"
@@ -670,15 +937,19 @@ func update_snapshot(snapshot: Dictionary, paused: bool, time_s: float, recordin
 			roundi(float(damage.get("drive_scale",1.0))*100.0), words("R: recover + repair", "R: recuperar + reparar")]
 		condition_status.modulate = Color(1.0,0.65,0.35) if stage != "scuffed" else Color(0.92,0.85,0.65)
 	gauges.visible = diagnostic
+	if not diagnostic and plot.visible:
+		plot.clear_history()
 	plot.visible = diagnostic
-	plot.observe(roundi(time_s * 240.0), snapshot.get("suspension_travel_m", PackedFloat64Array()))
 	if diagnostic:
+		plot.observe(roundi(time_s * 240.0), snapshot.get("suspension_travel_m", PackedFloat64Array()))
 		var loads = snapshot.get("wheel_load_n", [0, 0, 0, 0])
 		var slips = snapshot.get("wheel_slip_ratio", [0, 0, 0, 0])
 		var travels = snapshot.get("suspension_travel_m", [0,0,0,0])
 		var text := words("WHEEL   LOAD N   SLIP   TRAVEL mm", "RUEDA   CARGA N  DESL.  RECORR. mm")
+		if tracked:
+			text = words("BOGIE   LOAD N   SLIP   TRAVEL mm", "BOGIE   CARGA N  DESL.  RECORR. mm")
 		for i in 4:
-			text += "\n%s       %6.1f    %5.2f    %6.1f" % [["FL", "FR", "RL", "RR"][i], loads[i], slips[i], float(travels[i])*1000.0]
+			text += "\n%s       %6.1f    %5.2f    %6.1f" % [plot.corners[i], loads[i], slips[i], float(travels[i])*1000.0]
 		if int(snapshot.get("wall_contact_count", 0)) > 0:
 			text += "\n" + words("Wall contacts: %d · %.0f N", "Contactos con pared: %d · %.0f N") % [int(snapshot.wall_contact_count), float(snapshot.wall_normal_load_n)]
 		if wet:

@@ -5,7 +5,7 @@ description: Find and safely delete old OpenRC leftovers on our Windows, Linux a
 
 # Clean our machines
 
-**The rule:** delete an OpenRC leftover only when it has been idle for **48 hours**, nothing uses it, and everything unique in it is saved somewhere else. Only the owner can make an exception, for the items they name.
+Delete an OpenRC leftover only when it has been idle for **48 hours**, nothing uses it, and everything unique in it is saved somewhere else. Apply an owner's age exception only within the scope they authorize. Never assume a standing waiver. The CLI enforces a 48-hour floor. Keep its checks intact and report any blocked targets separately.
 
 A request to clean one machine covers old, reproducible OpenRC material on that machine. It does not cover other projects, personal files, another machine or another session's work. [Ángel needs permission first](../../../docs/tools/test-hosts.md#using-ángel).
 
@@ -16,12 +16,13 @@ A request to clean one machine covers old, reproducible OpenRC material on that 
 ### 1. Look, without changing anything
 
 1. Check that nobody is working there: `sim_fleet`, running Godot, Blender and build processes, and other agents' sessions. Do not scan a disk during a benchmark. If another session uses the host, agree on which folders are theirs and on a time window. Stop when the window ends.
-2. Record the free space. List the usual places from the host notes, then take the inventory:
+2. Record available bytes on each affected filesystem. If the disk is nearly full, start with a small batch of verified exports or caches to make room for recovery copies. Keep the inventory outside the targets.
 
 ```sh
 S=.agents/skills/openrc-cleanup/scripts/cleanup.py
 python3 $S space
-python3 $S inventory tmp /var/tmp --match 'openrc|godtest'
+python3 "$S" inventory tmp
+python3 "$S" inventory /tmp /var/tmp --match 'openrc|godtest'
 ssh HOST 'python3 -I - inventory /path/to/scratch' < $S
 ```
 
@@ -40,7 +41,9 @@ ssh HOST 'python3 -I - inventory /path/to/scratch' < $S
 
 Open what you do not recognize. A folder name does not prove what is inside. Search the documentation for citations with limited paths, for example `git grep -n 'tmp/NAME' -- docs research tools`.
 
-**The test queue and pool have their own tools.** Use [`retention.py`, `local_gc.py` and `pool gc`](../../../tools/testqueue/README.md#operator-storage-and-reconciliation-tools) and their age rules. Never delete their snapshots, attempts or jobs by hand.
+**Check who else depends on the folder.** A live experiment can borrow another project's assets and `.godot/imported` even between runs. Check [incoming links](references/commands.md#incoming-links) from active and queued projects, including those on a different mount. Protect the shared source and clean only independent siblings.
+
+**Use the owning tool.** For standalone GodTest snapshots follow [GodTest cleanup](../openrc-godtest/SKILL.md#retire-a-standalone-snapshot). The queue and pool have [their own tools and age rules](../../../tools/testqueue/README.md#operator-storage-and-reconciliation-tools). Never delete their snapshots, attempts or jobs by hand. For release downloads, [verify the published copies](references/commands.md#release-downloads) first.
 
 ### 3. Prove what is unique
 
@@ -57,7 +60,7 @@ python3 $S missing --repo . < held.txt
 ### 4. Save the unique work, or ask
 
 - **Commits:** `git bundle create work.bundle --branches --tags --not --remotes`. Add a branch for a detached `HEAD` and each stash first. Restore the bundle in a temporary clone and check that the commits are there.
-- **Edits:** `git diff HEAD --binary > work.patch`, plus the untracked files.
+- **Edits:** `git diff HEAD --binary > work.patch`, plus untracked and ignored work. For an incomplete checkout or a failed diff use [recovery from test copies](references/commands.md#recovery-from-test-copies).
 - **Reports, scripts and sources:** copy them, then compare the count and the checksums on both sides.
 
 Put the copies in a dated `openrc-kept-YYYYMMDD` folder on a disk with room, with a short note of where each came from. Never put private files in the public repository. Ask the owner before deleting anything they made or finished, even when a copy exists.
@@ -71,7 +74,7 @@ python3 $S delete --root /path/to/scratch --list targets.txt
 python3 $S delete --root /path/to/scratch --list targets.txt --execute
 ```
 
-- Before each deletion it checks the age, use, protected names, links, mounts and Git state again. It refuses what fails and continues with the rest.
+- Recheck active jobs and incoming links immediately before execution. The delete command checks the target itself and samples processes periodically. It cannot discover queued work or search other projects for links. It refuses what fails and continues with the rest.
 - `--saved` states that step 4 is done for **every** target in that command. Use a separate list for those targets.
 - `--protect PATH` keeps a path that another session named.
 - A refusal is information. Find the reason. Do not repeat the deletion with `rm -rf`, `rd` or `robocopy /MIR`.
@@ -81,7 +84,7 @@ python3 $S delete --root /path/to/scratch --list targets.txt --execute
 
 1. Compare the free space. If much less came back than was listed, [find out why](references/commands.md#space-that-did-not-come-back). Confirm that the queue worker, pinned engine and other sessions still work.
 2. Remove scheduled tasks that only served deleted runs, after reading what they start. Run `git worktree prune --dry-run` before the real prune.
-3. Report the space freed, what was saved and where, what was kept, and what waits for the owner. Do not count a refused or skipped item as cleaned.
+3. Report the change in available bytes per filesystem, recovery location, exclusions and checks performed. Separate RAM, free disk space and physical blocks returned to a storage pool. Never sum overlapping measures or count a skipped target.
 
 ## What the script cannot see
 

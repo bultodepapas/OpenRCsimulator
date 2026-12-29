@@ -6,6 +6,7 @@ extends EditorExportPlugin
 
 const BuildInfo := preload("res://app_state/build_info.gd")
 const TelemetryRelease := preload("res://telemetry/telemetry_release.gd")
+const VrExit := preload("res://app_state/vr_exit.gd")
 
 
 func _get_name() -> String:
@@ -27,6 +28,11 @@ func _export_begin(_features: PackedStringArray, is_debug: bool, _path: String, 
 	if _features.has(BuildInfo.RT_VARIANT):
 		info.variant = BuildInfo.RT_VARIANT
 	add_file(BuildInfo.PATH, (JSON.stringify(info, "  ") + "\n").to_utf8_buffer(), false)
+	if is_debug and _features.has("x86_64") and OS.get_environment("OPENRC_VR_PACKAGE_EXIT") == "1":
+		for platform: String in VrExit.LIBRARIES:
+			if _features.has(platform):
+				_add_vr_exit(VrExit.LIBRARIES[platform])
+				break
 	var club := OS.get_environment("OPENRC_CLUB_DIRECTORY")
 	if not is_debug and not club.is_empty():
 		_add_club(_features, club)
@@ -34,6 +40,24 @@ func _export_begin(_features: PackedStringArray, is_debug: bool, _path: String, 
 	if not _features.has(BuildInfo.RT_VARIANT) and not is_debug and not info.dirty and OS.get_environment("GITHUB_ACTIONS") == "true" \
 			and OS.get_environment("OPENRC_TELEMETRY_RELEASE_TAG") == describe:
 		_add_telemetry_release()
+
+
+## Keep this out of the automatic extension list. The pilot loads it on Quit.
+func _add_vr_exit(library: String) -> void:
+	var path := VrExit.DIRECTORY + library
+	for file: String in [path, VrExit.DESCRIPTOR, VrExit.LICENSE]:
+		if not FileAccess.file_exists(file):
+			push_error("Missing VR exit build input: " + file)
+			return
+	var digest := FileAccess.get_sha256(path)
+	var descriptor := FileAccess.get_file_as_string(VrExit.DESCRIPTOR)
+	if digest.length() != 64 or not descriptor.contains(path):
+		push_error("Invalid VR exit build. Rebuild the helper for this target.")
+		return
+	add_shared_object(path, PackedStringArray(), "")
+	add_file(VrExit.DESCRIPTOR, descriptor.replace(path, "res://" + library).to_utf8_buffer(), false)
+	add_file(path + ".sha256", digest.to_utf8_buffer(), false)
+	add_file(VrExit.LICENSE, FileAccess.get_file_as_bytes(VrExit.LICENSE), false)
 
 
 func _add_club(features: PackedStringArray, club: String) -> void:

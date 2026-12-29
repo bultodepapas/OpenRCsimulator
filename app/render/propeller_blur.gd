@@ -58,6 +58,20 @@ var _fade_materials: Array[Material] = []
 var _rotor_observers: Array[Node3D] = []
 
 
+## Single-mesh Blender rotors need a separate pivot so the blade observer
+## can measure the descendants while the shaft continues to turn.
+static func shaft_pivot(rotor: Node3D) -> Node3D:
+	if not rotor is MeshInstance3D: return rotor
+	var pivot := Node3D.new()
+	pivot.transform = rotor.transform
+	pivot.name = rotor.name
+	rotor.name = "blades"
+	rotor.get_parent().add_child(pivot)
+	rotor.reparent(pivot, false)
+	rotor.transform = Transform3D.IDENTITY
+	return pivot
+
+
 ## Attaches the blur beside `airplane` (render/airplane.gd build result) under `parent`, reading `session.sim.aux[0]`
 ## each frame; `session` may be null for callers that drive update() themselves (tests, captures). Returns null for
 ## an aircraft without a propeller (the Vantage Jet) and never touches the model until the first update() with speed.

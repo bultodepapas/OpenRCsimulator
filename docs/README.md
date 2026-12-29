@@ -65,6 +65,7 @@ Start here and open the guide for your task. Follow its linked contract, source 
 | Aircraft smoke | [Current behavior and outlet authoring](SMOKE.md) · [Qualification and remaining SM work](SMOKE-PLAN.md) · [Renderer research and design choices](research/smoke-renderer-choices-2026-10-20.md) |
 | Rain, impact blood and camera grime | [Lens controls, activity inputs and qualification](plans/lens-screen-effects.md) |
 | Camera views, FPV mounts and instruments | [Camera controls and ownership](plans/camera-views.md) · [Universal FPV implementation and remaining work](plans/universal-fpv.md) · [Flight overlays](plans/flight-overlays.md) |
+| Experimental virtual reality | [Pilot-station VR plan](plans/virtual-reality.md) · [Platforms, code reviews and headset-free testing](research/virtual-reality/README.md) |
 
 ## Aircraft and flight features
 

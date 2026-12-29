@@ -115,6 +115,17 @@ class FakeOwnershipController extends FakeMultiMeshController:
 		return result
 
 
+class NightController extends FakeOwnershipController:
+	var lit := true
+
+	func _select_lamps() -> Array[Dictionary]:
+		var lamps: Array[Dictionary] = []
+		if lit:
+			for index in 16:
+				lamps.append({"position": Vector3(index, 1, 0), "stop": 0.2})
+		return lamps
+
+
 ## Lane patch 0010 on top of 0011: per-caster colours. `colors` holds the colour of each instance now (RID -> Color);
 ## `color_calls` counts the setter per instance; `unmarked_colors` counts calls for an instance that is not marked.
 class FakeColorController extends FakeOwnershipController:
@@ -239,6 +250,7 @@ func _run() -> void:
 	await _test_coverage_marks()
 	await _test_coverage_absent()
 	await _test_engine_ownership()
+	await _test_lamp_confirmation()
 	await _test_engine_ownership_teardown()
 	await _test_mark_refresh()
 	await _test_aircraft_probe_refresh()
@@ -1551,6 +1563,68 @@ func _test_engine_ownership() -> void:
 	check("ownership: no cast setting written at retire, the cues shown", _casts(tracked) == initial
 		and manager.suppressed.is_empty() and controller.marks.is_empty(), str(_casts(tracked)))
 	_teardown(harness, [aircraft, field, built.policy])
+
+
+func _test_lamp_confirmation() -> void:
+	var built := _ownership_world()
+	root.add_child(built.field)
+	root.add_child(built.aircraft)
+	await process_frame
+	var controller := NightController.new()
+	var harness := _harness(built.aircraft, built.field, controller)
+	controller.player_full = true
+	controller._generation = Controller._world_generation
+	controller.ambient_samples = 4
+	harness.sun.light_energy = 0.0
+	var status := controller.engine_status
+	status.merge({"traced_instances": 12, "light_count": 16, "lights_matched": 14, "light_samples": 4}, true)
+	_frames(controller, 4)
+	check("dusk: submissions without a new draw cannot reuse the last light buffer",
+		controller._lamp_check_draw > Engine.get_frames_drawn() and not controller.activation().lamps_confirmed)
+	controller._lamp_check_draw = 0 # simulate the delay on the headless fake
+	_frames(controller, 1)
+	var reads := controller.status_reads
+	var night := controller.activation()
+	check("dusk: 14 matches across 16 lamps confirm the scene without taking the aircraft shadow", night.lamps_confirmed
+		and night.state == "SUSPENDED" and not night.scene_confirmed and not night.engine_owns_casters
+		and not night.owns_aircraft and controller._frames_submitted == 0)
+	_frames(controller, 5)
+	check("dusk: Settings and subsequent frames do not poll the engine again", controller.status_reads == reads)
+	status.lights_matched = 18
+	controller._engine_check_due_ms = 0
+	_frames(controller, 1)
+	check("dusk: 18 buffer matches can come from 16 lamps", controller.activation().lamps_confirmed)
+	status.light_count = 15
+	controller._engine_check_due_ms = 0
+	_frames(controller, 1)
+	check("dusk: a positive count for a different submission is unconfirmed", not controller.activation().lamps_confirmed)
+	status.light_count = 16
+	for key: String in ["lights_matched", "light_count", "light_samples", "traced_instances", "tlas_instances",
+			"engine_shadow_ownership"]:
+		var value: Variant = status[key]
+		status.erase(key)
+		controller._engine_check_due_ms = 0
+		_frames(controller, 1)
+		check("dusk: missing %s is unconfirmed" % key, not controller.activation().lamps_confirmed)
+		status[key] = value
+	controller._engine_check_due_ms = 0
+	_frames(controller, 1)
+	check("dusk: matching can resume", controller.activation().lamps_confirmed)
+	controller.lit = false
+	_frames(controller, 1)
+	check("dusk: ambient alone cannot keep a lamp match", controller.activation().scene_live
+		and not controller.activation().lamps_confirmed)
+	controller.lit = true
+	_frames(controller, 1)
+	controller._lamp_check_draw = 0
+	controller._engine_check_due_ms = 0
+	_frames(controller, 1)
+	controller.yield_ownership()
+	check("dusk: a yield clears the observation", not controller.activation().lamps_confirmed)
+	controller.resume()
+	_frames(controller, 1)
+	check("dusk: after resume the scene needs a fresh draw", not controller.activation().lamps_confirmed)
+	_teardown(harness, [built.aircraft, built.field, built.policy])
 
 
 ## Teardown order and the health check: ownership off before the engine scene is disabled; only engine_error fails.

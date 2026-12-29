@@ -45,4 +45,16 @@ Use the [fireworks scenario](../../../tools/godtest/README.md#corsair-fireworks)
 2. **Standalone runs.** Use the printed output path or a fresh `--out`. For [long remote tours](../../../tools/godtest/PERFORMANCE_TOUR.md#launch-detached-and-poll), detach and log the process. Check `progress.json` with bounded waits. The default clear sky omits cloud cost. Use `--sky classic` for the player default.
 3. **Check coverage.** Read `summary.json` or `godtest report --brief <run-or-suite-directory>`. Report the roster, phase outcomes, data validity, actual backend, renderer and resolution. Include braking speed and distance for cars, drift and hold time for helicopters, and distance and clearance for blimps. Separate scenario success from hardware qualification. `NOT_QUALIFIED` limits performance claims.
 4. **Diagnose exceptions.** Follow the first cause into `execution.json` for supervisor faults, `bridge/engine.log` for engine failures, `runtime.json` and `events.jsonl` for driver state, or `trajectory.csv` for movement. Use [godtest fps](../../../tools/godtest/README.md#callback-fps-and-stutters) with a retained directory or `--latest`. Read `cases[].frame_pacing.active` and `phases[].peaks` with `--json`. Check short tails and capture overlap before attributing spikes. A lost display server requires a compositor check and [recovery](../../../tools/godtest/PERFORMANCE_TOUR.md#recovery-and-verification). Preserve failed attempts.
-5. **Compare and retain.** Use [compact tour summaries](../../../tools/godtest/README.md#compact-tour-summaries) for paired suites. Link the retained [measurements and verdicts](../../../tools/godtest/README.md#measurements-and-reports). Preserve [snapshot dependencies](../../../tools/godtest/README.md#identity-and-isolation) before cleanup. Preview pruning with `godtest clean --dry-run`.
+5. **Compare and retain.** Use [compact tour summaries](../../../tools/godtest/README.md#compact-tour-summaries) for paired suites. Link the retained [measurements and verdicts](../../../tools/godtest/README.md#measurements-and-reports). Record the output root and [snapshot dependencies](../../../tools/godtest/README.md#identity-and-isolation) for later cleanup.
+
+## Retire a standalone snapshot
+
+Follow the [cleanup rules](../openrc-cleanup/SKILL.md) on the owning host. Each scratch checkout can have its own multi-gigabyte cache. Point `--root` at the **output directory containing `snapshots/`**. Check the run record for a custom output root.
+
+```sh
+./tools/godtest/godtest clean --root "$output_root" --dry-run
+```
+
+The default keeps the newest complete snapshot. The cleaner skips leases it sees when listing entries. Coordinate a window without new launches against this root through deletion. A stopped suite can still need its snapshot for `resume` or `--snapshot`.
+
+To include the last copy, preview again with `--keep-snapshots 0`. This can select **all** unleased complete snapshots regardless of age. Check every proposed removal against the cleanup rules before repeating the reviewed command without `--dry-run`. Verify the result on disk. Leave run reports and managed queue storage alone.

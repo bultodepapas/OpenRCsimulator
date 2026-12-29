@@ -2805,6 +2805,12 @@ msgstr "Ripeti l’ultimo volo"
 msgid "Back"
 msgstr "Indietro"
 
+msgid "Body and paint"
+msgstr "Carrozzeria e vernice"
+
+msgid "Body and paint changes are cosmetic. Mass and collisions stay the same."
+msgstr "Carrozzeria e vernice cambiano solo l’aspetto. Massa e collisioni restano invariate."
+
 msgid "Change skin"
 msgstr "Cambia livrea"
 

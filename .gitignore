@@ -27,6 +27,7 @@ app/captures/
 /app/native/kernel/
 /app/native/shadow_core/
 /app/native/paint_motion/
+/app/native/vr_exit/
 
 # Local isolated worktrees.
 /.drafts/

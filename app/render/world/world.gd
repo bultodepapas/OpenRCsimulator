@@ -306,10 +306,11 @@ static func _restore_flow_context(raw: Dictionary) -> Dictionary:
 ## `conditions` (FW-03): Conditions.resolve() output; empty = resolve from the command line and environment.
 ## A nonempty `lighting` snapshot replaces `conditions`: its clock time is shown by the same sky, standing still (LGT-14).
 ## Returns {environment, world_environment, field (null when replaced), field_build_ms, sun, conditions, sky (time-of-day state or {})}.
-static func build(parent: Node, field: Dictionary, build_field := Callable(), conditions: Dictionary = {}, lighting: Dictionary = {}, night_options: Dictionary = {}) -> Dictionary:
+static func build(parent: Node, field: Dictionary, build_field := Callable(), conditions: Dictionary = {},
+		lighting: Dictionary = {}, night_options: Dictionary = {}, screen_glare := true) -> Dictionary:
 	var context := _new_build_context(parent, field, build_field, conditions, lighting, night_options)
 	var stage_started := Time.get_ticks_usec()
-	_build_environment_stage(context)
+	_build_environment_stage(context, screen_glare)
 	_record_construction_span(context, "environment", stage_started)
 	stage_started = Time.get_ticks_usec()
 	_build_field_stage(context)
@@ -397,7 +398,7 @@ static func _new_build_context(parent: Node, field: Dictionary, build_field: Cal
 	}
 
 
-static func _build_environment_stage(context: Dictionary) -> void:
+static func _build_environment_stage(context: Dictionary, screen_glare := true) -> void:
 	var parent: Node = context.parent
 	if parent.is_inside_tree():
 		ViewportColor.configure(parent.get_viewport())
@@ -458,7 +459,7 @@ static func _build_environment_stage(context: Dictionary) -> void:
 	world_environment.environment = environment
 	world_environment.name = "WorldEnvironment" # a stable path for tools and reports
 	parent.add_child(world_environment)
-	if LandscapeOptions.enabled():
+	if screen_glare and LandscapeOptions.enabled():
 		SunGlare.attach(parent, environment)
 	context.conditions = conditions
 	context.flowing = flowing

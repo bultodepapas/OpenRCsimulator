@@ -94,7 +94,42 @@ class SustainedCost(unittest.TestCase):
         result = sustained.compare(self.off, self.full, self.identity)
         self.assertEqual(result["pairs"], 3601)
         self.assertEqual(result["full_minus_off_ms"]["p95"], 2)
+        self.assertEqual(result["over_2_5_ms_windows"], [])
         self.assertEqual(result["preset_decision"], "inconclusive")
+
+    def test_official_off_requires_a_distinct_build_and_the_same_flight(self):
+        identity = dict(self.identity, build=dict(commit="1" * 40, dirty=False), omitted=[])
+        reference = dict(identity, exe=dict(sha256="c" * 64), editor=dict(sha256="d" * 64),
+                         template=dict(sha256="e" * 64))
+        official = deepcopy(self.off)
+        official.update(arm="official_off", engine_sha256=reference["exe"]["sha256"])
+        for draw in official["draws"]:
+            draw["terms"] = None
+        result = sustained.official_control(official, self.off, reference, identity)
+        self.assertEqual(result["pairs"], 3601)
+        self.assertEqual(result["allowance_ms"], .1)
+        self.assertEqual(result["patched_minus_official_ms"]["p95"], 0)
+        for changed in (dict(reference, exe=identity["exe"]), dict(reference, omitted=["tree"]),
+                        dict(reference, build=dict(commit="2" * 40, dirty=False))):
+            with self.assertRaises(ValueError):
+                sustained.official_control(official, self.off, changed, identity)
+        with self.assertRaises(ValueError):
+            sustained.official_control(dict(official, poses_sha256="f" * 64), self.off, reference, identity)
+        official["draws"][0]["terms"] = self.off["draws"][0]["terms"]
+        with self.assertRaises(ValueError):
+            sustained.official_control(official, self.off, reference, identity)
+
+    def test_excess_windows_split_at_budget_and_include_last_draw(self):
+        for index, ns in [(0, 3_000_000), (1, 4_000_000), (2, 2_500_000), (3, 3_000_000), (-1, 3_500_000)]:
+            stamp = self.full["timing"]["intervals"][index]
+            stamp["end_ns"] = self.off["timing"]["intervals"][index]["end_ns"] + ns
+        result = sustained.compare(self.off, self.full, self.identity)
+        self.assertEqual(result["full_minus_off_ms"]["p95"], 2)
+        self.assertEqual(result["over_2_5_ms_windows"], [
+            dict(first_tick=0, last_tick=4, draws=2, peak_tick=4, peak_ms=4),
+            dict(first_tick=12, last_tick=12, draws=1, peak_tick=12, peak_ms=3),
+            dict(first_tick=14400, last_tick=14400, draws=1, peak_tick=14400, peak_ms=3.5),
+        ])
 
     def test_gpu_clock_context_preserves_ticks_and_uses_relative_time(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -168,6 +203,32 @@ class SustainedCost(unittest.TestCase):
                                                    vsync=True, phases=True), (["test"], "game"))
             with self.assertRaises(ValueError):
                 sustained.checked_log(Path(tmp), 120, automatic=True, capture_id="off", vsync=True)
+
+    def test_desktop_observations_separate_missing_draws_from_observer_loss(self):
+        capture = "abcde123-62c9-426d-878a-879aa1acf404"
+        tag = int(capture[:8], 16)
+        marker = dict(pid=52, draws=1801, tag=tag, gaps=0)
+        rows = [f"52,60000,{1+i*1000},1,{tag},{1+2*i}\n" for i in range(901)]
+        header = "pid,hz,qpc,updates,tag,draw\n"
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "desktop.csv"
+            path.write_text(header + "".join(rows))
+            result = sustained.desktop_summary(path, marker, capture)
+            self.assertEqual((result["changes_per_second"], result["unobserved_draws"]), (60, 900))
+            self.assertEqual(result["coalesced_updates"], 0)
+            for invalid in (dict(marker, gaps=1), dict(marker, draws=1800),
+                            dict(marker, pid=53), dict(marker, tag=1)):
+                with self.assertRaises(ValueError):
+                    sustained.desktop_summary(path, invalid, capture)
+            for broken in (rows[:300], rows + rows[-1:], rows + ["0,0\n"], rows + [f"52,60000,901001,1,{tag},1\n"]):
+                path.write_text(header + "".join(broken))
+                with self.assertRaises(ValueError):
+                    sustained.desktop_summary(path, marker, capture)
+            rows[1] = f"52,60000,1001,2,{tag},1\n"
+            path.write_text(header + "".join(rows))
+            result = sustained.desktop_summary(path, marker, capture)
+            self.assertEqual((result["repeated_updates"], result["coalesced_updates"]), (1, 1))
+            self.assertEqual(result["unobserved_draws"], 901)
 
     def test_live_controls_share_cap_display_and_executable(self):
         runs = [dict(capture_id=arm, fps_cap=120, screen_index=0, display_hz=59.951, executable="game", controls={})

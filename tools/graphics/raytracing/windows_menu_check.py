@@ -1,4 +1,4 @@
-"""Check the recorder portion of C.3 against a verified Windows RT manifest."""
+"""Check C.3 recovery or one C.4 Blue hour flight against a verified Windows RT manifest."""
 import argparse
 import json
 from pathlib import Path
@@ -8,7 +8,10 @@ from tools.graphics.raytracing.windows_package_check import STIK, check_high
 from tools.release.manifest import read_json, require
 
 
-def check_identity(row, manifest, first):
+DUSK_AIRCRAFT = {"stik": STIK, "hx": "xcell-60-research"}
+
+
+def check_identity(row, manifest, first, aircraft=STIK):
     files = manifest["files"]
     source = manifest["source"]
     require(row["build"] == first["build"] and row["build"].split("|")[:2] ==
@@ -21,9 +24,9 @@ def check_identity(row, manifest, first):
             "unexpected window, adapter, arguments or renderer failure")
     if row["event"] in ("flight_ready", "flight_end"):
         identity = row["physics"]["identity"]
-        require(row["route"] == "menu" and row["aircraft"] == STIK and identity["backend"] == "native"
+        require(row["route"] == "menu" and row["aircraft"] == aircraft and identity["backend"] == "native"
                 and identity["binary_sha256"] == files[f"{rt.KERNEL}/{rt.KERNEL_DLL}"]["sha256"],
-                "expected the menu Stik and packaged native kernel")
+                f"expected menu aircraft {aircraft} and packaged native kernel")
 
 
 def check_idle(row):
@@ -56,7 +59,32 @@ def check_full(row, *, interrupted=False):
             and row["admission"]["self_test"]["passed"] is True, "missing enabled scene, shadow claim or self-test")
 
 
-def check_events(rows, manifest):
+def check_dusk(ready, row):
+    for event in (ready, row):
+        require(event["landscape"] == "club_field" and event["home_preset"] == "blue_hour"
+                and abs(event["sun_elevation_deg"] + 4) < 0.1
+                and (event["aircraft"] != DUSK_AIRCRAFT["hx"] or event["stock_visual"] is True),
+                "expected Club Blue hour and the selected stock aircraft")
+    require(row["tick"] > ready["tick"] >= 0 and row["livery"] == ready["livery"],
+            "expected simulation progress and the same paint")
+    # A fresh dusk start has no directional handoff. The engine API still owns the scene.
+    engine, admission = row["engine"], row["admission"]
+    require(admission["effective_mode"] == "full" and admission["effective_quality"] == "high"
+            and admission["self_test"]["passed"] is True and admission["runtime_reason"] == "shadow_suspended"
+            and row["state"] == "SUSPENDED" and row["reason"] == "native_shadows_inactive"
+            and row["seam"] == "integrated" and row["caster_scene"]["effective"] == "engine"
+            and row["scene_live"] is True and row["lamps_confirmed"] is True and row["landing_selected"] > 0
+            and all(row[k] is False for k in ("scene_confirmed", "owns_aircraft", "engine_owns_casters"))
+            and row["frames_submitted"] == 0 and row["effect_error"] == "",
+            "expected Full High lamps, landing beam selected and the sun suspended from entry")
+    require(all(engine[k] is True for k in ("enabled", "active", "engine_scene", "engine_shadow_ownership"))
+            and all(engine[k] > 0 for k in ("tlas_instances", "traced_instances", "light_count", "lights_matched"))
+            and [engine[k] for k in ("samples", "ambient_samples", "specular_samples", "light_samples")] == [1, 4, 1, 4]
+            and engine["debug_flags"] == 0 and engine["engine_error"] == "",
+            "missing live scene, matches or High lamp samples")
+
+
+def check_events(rows, manifest, *, dusk=None):
     index = 0
 
     def next_event():
@@ -66,7 +94,7 @@ def check_events(rows, manifest):
         nonlocal index
         require(next_event() == event, f"event {index + 1}: expected {event}, got {next_event()}")
         row = rows[index]
-        check_identity(row, manifest, rows[0])
+        check_identity(row, manifest, rows[0], DUSK_AIRCRAFT[dusk] if dusk else STIK)
         if index:
             last = rows[index - 1]
             require(row["time"] >= last["time"] and (row["pid"] != last["pid"]) == restart,
@@ -81,10 +109,13 @@ def check_events(rows, manifest):
         if flight and mode == "full" and not refusal:
             require(row["controller"] is True and row["latched"] is True and row["admission"]["may_start"] is True,
                     "Full flight did not start")
-            if event == "flight_end":
+            if event == "flight_end" and not dusk:
                 check_full(row)
         else:
             check_idle(row)
+            if dusk:
+                require(row["engine"]["light_count"] == row["engine"]["lights_matched"] == 0,
+                        "lamp list or matches survived teardown")
             if flight:
                 check_raster(row, refusal)
         index += 1
@@ -105,6 +136,11 @@ def check_events(rows, manifest):
             require(row["graphics_mode"] == ("standard" if standard else "high"), "missing renderer selection")
 
     take("home", "full")
+    if dusk:
+        flight("full")
+        require(index == len(rows), "expected a single Blue hour flight")
+        check_dusk(rows[1], rows[2])
+        return
     take("keep", "off")
     take("keep", "full")
     flight("full")
@@ -127,15 +163,17 @@ def check_events(rows, manifest):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--dusk", choices=DUSK_AIRCRAFT, help="check one fresh Full High Blue hour flight")
     parser.add_argument("manifest", type=Path)
     parser.add_argument("logs", type=Path, nargs="+", help="rt-smoke.jsonl files in launch order")
     args = parser.parse_args()
     rows = [json.loads(line) for path in args.logs for line in path.read_text(encoding="utf-8").splitlines()]
     try:
-        check_events(rows, read_json(args.manifest))
+        check_events(rows, read_json(args.manifest), dusk=args.dusk)
     except (KeyError, TypeError, ValueError) as exc:
         parser.error(str(exc))
-    print(f"C.3 recorder passed on {rows[0]['gpu']} ({len(rows)} events). Check settings, images and replays separately.")
+    step = f"C.4 Blue hour ({args.dusk})" if args.dusk else "C.3"
+    print(f"{step} recorder passed on {rows[0]['gpu']} ({len(rows)} events). Check settings, images and replays separately.")
 
 
 if __name__ == "__main__":

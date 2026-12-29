@@ -12,6 +12,8 @@ const Registry = preload("res://input/controller_registry.gd")
 const UiInput = preload("res://ui/ui_input.gd")
 const VehicleCatalog = preload("res://vehicles/ground/vehicle_catalog.gd")
 const Dashboard = preload("res://vehicles/ground/ground_dashboard.gd")
+const PrecisionTrail := preload("res://vehicles/ground/precision_trail.gd")
+const PRECISION_MODE := 3
 const CheckpointReview = preload("res://vehicles/ground/checkpoint_review.gd")
 const CameraRig = preload("res://vehicles/ground/ground_camera.gd")
 const CameraSettings := preload("res://render/camera/camera_settings.gd")
@@ -181,6 +183,9 @@ var _lake_ambience: AudioStreamPlayer3D
 var _ray_tracing := RayTracingSession.new()
 var _presentation_context := {}
 var mode := 0
+var _trail: PrecisionTrail
+var _automatic_orbit := false
+var _heading_arrow: Polygon2D
 var _course := {}
 var _model := {}
 var _focused := true
@@ -209,6 +214,7 @@ var _owns_auto_quit := false
 var _departure_recorder: DepartureRecorder
 var _contact_debug: MeshInstance3D
 var _render_road: Callable
+var _parked_tracks_drawn := false
 var _drawn_up_m := 0.0
 var _audio_weight_n := 0.0
 var _controller_device_id := -1
@@ -217,6 +223,7 @@ var _controller_requires_selection := false
 var _keyboard_neutral_gate := false
 var _source_controller_registry: RefCounted
 var _last_controls := {}
+var _track_drive_scale := 1.0
 var _shortcut_buttons := {}
 var _pending_spawn_id := ""
 var _run_was_driven := false
@@ -266,11 +273,8 @@ func prepare_activity() -> void:
 	_model = session.model_snapshot()
 	_course = session.course_snapshot()
 	# The camera, wheels and track mesh sample the surface. The session owns scenery collisions.
-	var surface_course := _course.duplicate()
-	surface_course.erase("scenery_walls")
-	surface_course.erase("scenery_bins")
 	# The Windows extension differs from the reference terrain at some coordinates.
-	_render_road = SimEnvironment.course_road(surface_course, OS.get_name() != "Windows")
+	_render_road = _make_render_road(_course, OS.get_name() != "Windows")
 	if startup_checkpoint.is_valid() and not await startup_checkpoint.call("Preparing resources"):
 		return
 	visual = _visual_adapter.build(vehicle_skin)
@@ -367,6 +371,21 @@ func prepare_activity() -> void:
 	for spawn: Dictionary in _course.get("spawns", []):
 		if spawn.id == "lake_shore": dashboard.lake_available = true
 	add_child(dashboard)
+	dashboard.configure_model(_model)
+	if dashboard.tracked:
+		dashboard.independent_tracks.toggled.connect(_set_independent_tracks)
+		_heading_arrow = Polygon2D.new()
+		_heading_arrow.name = "VehicleHeading"
+		_heading_arrow.polygon = PackedVector2Array([Vector2(11, 0), Vector2(-7, 8), Vector2(-3, 0), Vector2(-7, -8)])
+		_heading_arrow.color = Color("ffda59")
+		var border := Line2D.new()
+		border.points = _heading_arrow.polygon
+		border.closed = true
+		border.width = 2.0
+		border.default_color = Color("1c2127")
+		_heading_arrow.add_child(border)
+		_heading_arrow.hide()
+		dashboard.add_child(_heading_arrow)
 	dashboard.action_requested.connect(handle_action)
 	dashboard.controller_selected.connect(select_driving_device)
 	dashboard.mode_selected.connect(_select_mode)
@@ -399,6 +418,17 @@ func _capture_initial_spawn() -> void:
 	_run_was_driven = false
 
 
+static func _make_render_road(course: Dictionary, freeze: bool) -> Callable:
+	var surface_course := course.duplicate()
+	surface_course.erase("scenery_walls")
+	surface_course.erase("scenery_bins")
+	# Keep reference sampling on Windows. Its immutable bridge geometry
+	# otherwise gets rebuilt for every camera and bogie query.
+	if not freeze and course.get("track", {}).has("bridge"):
+		surface_course.bridge_boxes = SimEnvironment.AirfieldCourse._bridge_boxes(course.track)
+	return SimEnvironment.course_road(surface_course, freeze)
+
+
 func _can_choose_initial_spawn() -> bool:
 	return not _run_was_driven and session.tick == 0 and session.run_valid \
 		and not session.recording and not session.has_unexported_recording() and session.recording_generation == 0 \
@@ -411,6 +441,10 @@ func _can_choose_initial_spawn() -> bool:
 func _select_spawn(id: String) -> void:
 	if _departure_guard_active or not dashboard.menu_visible or not session.paused or not dashboard.spawn_ids.has(id):
 		return
+	if mode == PRECISION_MODE and _trail == null:
+		if id == PrecisionTrail.SPAWN:
+			return
+		_select_mode(0)
 	if id == session.spawn_id:
 		_clear_spawn_proposal()
 	elif _can_choose_initial_spawn():
@@ -423,7 +457,9 @@ func _select_spawn(id: String) -> void:
 		dashboard.set_spawn_proposal(session.spawn_id, id)
 
 
-func _clear_spawn_proposal() -> void:
+func _clear_spawn_proposal(fresh_start := false) -> void:
+	if mode == PRECISION_MODE and (session.spawn_id != PrecisionTrail.SPAWN or (_trail == null and not fresh_start)):
+		_select_mode(0)
 	_pending_spawn_id = ""
 	if is_instance_valid(dashboard) and dashboard.is_node_ready():
 		dashboard.set_spawn_proposal(session.spawn_id)
@@ -502,6 +538,26 @@ func _refresh_controller_ui() -> void:
 	var selected := _registry_selected_device_id("flight")
 	dashboard.set_controllers(controller_registry.get_devices(), selected, _controller_requires_selection)
 	UiInput.set_gamepad(selected if _has_flight_gamepad() else -1)
+	_sync_lesson_controls()
+
+
+func _sync_lesson_controls() -> void:
+	if _trail != null:
+		_trail.gamepad = dashboard._using_gamepad
+		_trail.camera_button = dashboard.camera_binding
+		_trail.independent_tracks = driver.independent_tracks()
+
+
+func _set_independent_tracks(enabled: bool) -> void:
+	if not session.paused or not dashboard.menu_visible:
+		dashboard.independent_tracks.set_pressed_no_signal(driver.independent_tracks())
+		return
+	driver.set_track_limit(_model.track_steer_fraction if enabled else 0.0)
+	_last_controls = {}
+	dashboard.reset_track_help()
+	_refresh_controller_ui()
+	_sync_lesson_controls()
+
 
 func _build_airfield() -> void:
 	_attach_airfield(_build_airfield_field(_airfield_exclusions()))
@@ -644,6 +700,8 @@ func _physics_process(_delta: float) -> void:
 		controls = scripted_controls.call(session.tick)
 	elif not session.paused:
 		# Resume must see the raw neutral state, including a held direction button.
+		if driver.independent_tracks():
+			driver.follow_track_mixer(controls, _snapshot[VehicleDynamics.STEER] / _model.max_steer_angle_rad, _track_drive_scale)
 		Driver.apply_direction(controls, session.forward_speed_m_per_s(), _vehicle_entry.get("nitro", false))
 	_last_controls = controls
 	if not controls.get("armed", false) and not session.paused:
@@ -676,12 +734,25 @@ func _update_landing_award() -> void:
 
 func _read_controls() -> Dictionary:
 	var joy: Dictionary = _registry_joy_controls() if controller_registry != null else {"connected": false}
-	var keys := {"accelerate": _key(KEY_W) or _key(KEY_UP), "reverse": _key(KEY_S) or _key(KEY_DOWN),
-		"left": _key(KEY_A) or _key(KEY_LEFT), "right": _key(KEY_D) or _key(KEY_RIGHT),
+	var keys := {"accelerate": _key(KEY_W), "reverse": _key(KEY_S),
 		"brake": _key(KEY_SPACE), "blocked": not _focused, "focused": _focused}
+	if driver.independent_tracks():
+		keys.right_forward = _key(KEY_UP)
+		keys.right_reverse = _key(KEY_DOWN)
+		keys.precision = _key(KEY_SHIFT)
+	else:
+		keys.accelerate = keys.accelerate or _key(KEY_UP)
+		keys.reverse = keys.reverse or _key(KEY_DOWN)
+		keys.left = _key(KEY_A) or _key(KEY_LEFT)
+		keys.right = _key(KEY_D) or _key(KEY_RIGHT)
 	if controller_registry != null:
 		keys.blocked = keys.blocked or _controller_requires_selection or _keyboard_neutral_gate
 	var controls: Dictionary = driver.sample(keys, joy)
+	# Scale the keyboard axes before direction interlock and recording.
+	# Keep the pedal and analogue devices at full authority.
+	if _vehicle_entry.get("tracked", false) and not driver.independent_tracks() and controls.source == "keyboard" and _key(KEY_SHIFT):
+		controls.steering *= 0.35
+		controls.throttle *= 0.45
 	if controller_registry != null and _keyboard_neutral_gate:
 		_keyboard_neutral_gate = false
 	return controls
@@ -713,11 +784,15 @@ func _registry_joy_controls() -> Dictionary:
 	return _joy_controls(device)
 
 func _joy_controls(device: int) -> Dictionary:
-	return {"connected": true, "device_id": device,
+	var joy := {"connected": true, "device_id": device,
 		"left_x": joy_axis_reader.call(device, JOY_AXIS_LEFT_X),
 		"right_trigger": joy_axis_reader.call(device, JOY_AXIS_TRIGGER_RIGHT),
 		"left_trigger": joy_axis_reader.call(device, JOY_AXIS_TRIGGER_LEFT),
 		"reverse": joy_button_reader.call(device, JOY_BUTTON_B)}
+	if driver.independent_tracks():
+		joy.left_y = joy_axis_reader.call(device, JOY_AXIS_LEFT_Y)
+		joy.right_y = joy_axis_reader.call(device, JOY_AXIS_RIGHT_Y)
+	return joy
 
 func _connect_controller_registry() -> void:
 	if controller_registry == null or not controller_registry.has_signal("selection_changed"):
@@ -851,6 +926,12 @@ func _key(code: Key) -> bool:
 	return Input.is_physical_key_pressed(code)
 
 func _accepted_tick(_tick: int, _time: float, state: PackedFloat64Array, telemetry: Dictionary) -> void:
+	if dashboard.tracked:
+		_parked_tracks_drawn = false
+		_track_drive_scale = telemetry.damage.drive_scale
+		dashboard.track_meter.observe_pivot(_snapshot, state, telemetry, _time)
+	if _trail != null:
+		_trail.observe(_tick, state, telemetry, session.sim.inputs[2])
 	if enable_audio:
 		var player := _car_audio()
 		if player != null and player.voice.capture_contact(telemetry, _audio_weight_n):
@@ -947,6 +1028,14 @@ func _update_camera(target: Vector3, basis: Basis, delta: float, garage: bool) -
 	_drawn_up_m = target.y
 	camera_rig.update(camera, target, basis, delta, garage,
 		func(x: float, z: float) -> float: return _drawn_surface(-z, x).height_m, visual.root)
+	if _heading_arrow != null:
+		_heading_arrow.visible = not garage and dashboard.heading_marker.button_pressed \
+			and camera_rig.mode in [1, CameraRig.OVERVIEW] and camera.is_position_in_frustum(target)
+		if _heading_arrow.visible:
+			var center := camera.unproject_position(target)
+			var forward := camera.unproject_position(target - basis.z * 0.18) - center
+			_heading_arrow.position = center + forward.normalized() * (maxf(15.0, forward.length()) + 13.0)
+			_heading_arrow.rotation = forward.angle()
 
 
 func _process(delta: float) -> void:
@@ -962,15 +1051,25 @@ func _process(delta: float) -> void:
 	var visual_cg := Vector3(float(_model.get("cg_right_from_datum_m", 0.0)),
 		float(_model.cg_height_above_chassis_datum_m), -float(_model.get("cg_forward_from_datum_m", 0.0)))
 	visual["cg_offset"] = visual_cg
-	_visual_adapter.draw(visual, drawn, _model.cg_height_above_chassis_datum_m)
 	var basis := Basis(qa.slerp(qb, alpha))
 	var target := Frames.ned_to_render([drawn[0], drawn[1], drawn[2]])
-	visual.root.transform = Frames.root_transform(basis, target, visual_cg)
+	var drawn_pose := Frames.root_transform(basis, target, visual_cg)
+	var telemetry: Dictionary = session.telemetry_snapshot()
+	if visual.has("track_contacts"):
+		_drawn_up_m = target.y
+		if not session.paused or not _parked_tracks_drawn:
+			_visual_adapter.draw(visual, drawn, _model.cg_height_above_chassis_datum_m,
+				_drawn_surface, drawn_pose, telemetry.wheel_in_contact)
+			_parked_tracks_drawn = session.paused
+	else:
+		_visual_adapter.draw(visual, drawn, _model.cg_height_above_chassis_datum_m)
+		visual.root.transform = drawn_pose
+	if _trail != null:
+		_trail.visible = not dashboard.menu_visible
 	_update_camera(target, basis, delta, dashboard.menu_visible)
 	World.update(_environment, 37.0 + session.time_s(), Vector3.ZERO, target, camera)
 	if is_instance_valid(_lake_ambience):
 		_lake_ambience.stream_paused = session.paused or not enable_audio
-	var telemetry: Dictionary = session.telemetry_snapshot()
 	telemetry.surface_id = _drawn_surface(drawn[0], drawn[1]).surface_id
 	telemetry["service_stationary"] = session.nitro_service_stationary()
 	if _damage_view != null:
@@ -993,7 +1092,8 @@ func _process(delta: float) -> void:
 	_contact_debug.update_snapshot(drawn, _model, telemetry, _drawn_surface)
 	if _lens != null:
 		_lens.advance(delta, session.time_s(), session.paused)
-	dashboard.update_snapshot(telemetry, session.paused, session.time_s(), session.recording, _show_diagnostics or mode == 2)
+	dashboard.update_snapshot(telemetry, session.paused, session.time_s(), session.recording,
+		_show_diagnostics or mode == 2, _snapshot, _last_controls)
 	dashboard.update_input_status(_controls_ready(_last_controls), _controller_requires_selection, _focused)
 	if visual.travel_outside_art:
 		dashboard.message("Suspension beyond visual travel; see recorded physical state.", "Suspensión fuera del recorrido visual; consulta el estado físico grabado.")
@@ -1140,7 +1240,7 @@ func open_garage() -> void:
 func _controls_ready(controls: Dictionary) -> bool:
 	return controls.get("armed", false) == true and controls.get("throttle", -1.0) == 0.0 \
 		and controls.get("brake", -1.0) == 0.0 and controls.get("steering", -1.0) == 0.0 \
-		and controls.get("reverse", true) == false
+		and controls.get("reverse", true) == false and controls.get("input_neutral", true)
 
 func handle_action(action: String) -> void:
 	if _departure_guard_active: return
@@ -1171,13 +1271,13 @@ func handle_action(action: String) -> void:
 				if mode == 1:
 					dashboard.message("Follow the central lane. Start gently; release throttle before landing.", "Sigue el carril central. Empieza suave; suelta el acelerador antes de aterrizar.")
 				else:
-					dashboard.message("Ready to drive.", "Listo para conducir.")
+					dashboard.begin_drive()
 			else:
 				session.add_pause_hold("garage")
 				dashboard.message("Release all controls before continuing.", "Suelta todos los controles antes de continuar.")
 		"reset":
 			if not _finish_recording(): return
-			if session.reset(): _after_reset()
+			if session.reset(session.spawn_id): _after_reset()
 		"restart_at_spawn": _restart_at_spawn()
 		"cancel_spawn": _clear_spawn_proposal()
 		"engine_start", "engine_stop", "refuel":
@@ -1198,14 +1298,16 @@ func handle_action(action: String) -> void:
 			dashboard.message("Vehicle cleaned.", "Carro limpio.")
 		"recover":
 			if session.manual_recovery():
-				_after_reset()
+				_after_reset(false, true)
 				_run_was_driven = true
 				dashboard.message("Recovered and repaired. This run is marked as assisted.", "Recuperado y reparado. Esta prueba queda marcada como asistida.")
 		"camera":
+			_automatic_orbit = false
 			camera_rig.cycle(_course.has("track"))
 			_update_camera_status()
 		"track_view":
 			if _course.has("track"):
+				_automatic_orbit = false
 				camera_rig.mode = 0 if camera_rig.mode == 3 else 3
 				camera_rig.reset()
 				_update_camera_status()
@@ -1453,13 +1555,26 @@ func _on_recording_interrupted(reason: String, _sample_count: int) -> void:
 	dashboard.record_button.text = dashboard.words("Save interrupted recording", "Guardar grabación interrumpida")
 	dashboard.message("Recording interrupted; data kept: " + reason, "Grabación interrumpida; datos conservados: " + reason)
 
-func _after_reset(restored := false) -> void:
-	_clear_spawn_proposal()
+func _after_reset(restored := false, recovered := false) -> void:
+	_parked_tracks_drawn = false
+	_clear_spawn_proposal(not restored and not recovered)
 	_capture_initial_spawn()
 	_snapshot = session.state_snapshot()
 	if _vehicle_entry.get("nitro", false): visual["engine_phase_rad"] = 0.0
 	_previous = _snapshot.duplicate()
 	_model = session.model_snapshot()
+	dashboard.configure_model(_model)
+	if dashboard.tracked:
+		_track_drive_scale = session.damage_visual_state().drive_scale
+	if driver.independent_tracks():
+		driver.set_track_limit(_model.track_steer_fraction)
+	if mode == PRECISION_MODE:
+		if restored or session.spawn_id != PrecisionTrail.SPAWN:
+			_select_mode(0)
+		elif _trail != null:
+			_trail.restart(recovered)
+		else:
+			_start_precision()
 	_reset_audio()
 	_effects_time_s = session.time_s()
 	if _effects != null: _effects.reset()
@@ -1484,12 +1599,58 @@ func _after_reset(restored := false) -> void:
 	activity_reset.emit()
 
 func _select_mode(index: int) -> void:
+	if index == PRECISION_MODE and (not dashboard.tracked or not dashboard.track_available):
+		return
+	if mode == PRECISION_MODE and _trail == null and index != PRECISION_MODE:
+		_pending_spawn_id = ""
+		dashboard.set_spawn_proposal(session.spawn_id)
+	if _trail != null and index != PRECISION_MODE:
+		camera_rig.precision_course = false
+		if _automatic_orbit:
+			camera_rig.mode = 0
+			camera_rig.reset()
+			_update_camera_status()
+			_automatic_orbit = false
+		_trail.free()
+		_trail = null
 	mode = index
+	dashboard.modes.select(dashboard.modes.get_item_index(mode))
 	dashboard.lab.visible = mode == 2
-	if mode == 1:
+	if mode == PRECISION_MODE:
+		if _trail != null:
+			return
+		if not _can_choose_initial_spawn():
+			_pending_spawn_id = PrecisionTrail.SPAWN
+			dashboard.set_spawn_proposal(session.spawn_id, _pending_spawn_id)
+			dashboard.message("Restart at Circuit · Bridge for a new attempt.", "Reinicia en Circuito · Puente para un nuevo intento.")
+		elif session.spawn_id == PrecisionTrail.SPAWN:
+			_start_precision()
+		elif session.reset(PrecisionTrail.SPAWN):
+			_after_reset()
+		else:
+			_select_mode(0)
+	elif mode == 1:
 		dashboard.message("Follow the central lane. Start gently; release throttle before landing.", "Sigue el carril central. Empieza suave; suelta el acelerador antes de aterrizar.")
 	elif mode == 2:
 		dashboard.message("Record the same route before and after changing one parameter.", "Graba la misma ruta antes y después de cambiar un parámetro.")
+
+
+func _start_precision() -> void:
+	_trail = PrecisionTrail.new()
+	_sync_lesson_controls()
+	add_child(_trail)
+	_trail.hide()
+	if not _trail.setup(_course, _render_road):
+		_select_mode(0)
+		dashboard.message("Bridge course unavailable.", "Circuito del puente no disponible.")
+		return
+	camera_rig.precision_course = true
+	if camera_rig.mode == 0:
+		_automatic_orbit = true
+		camera_rig.mode = CameraRig.ORBIT
+		camera_rig.reset()
+		_update_camera_status()
+
 
 func _experiment(knobs: Dictionary) -> void:
 	if _departure_guard_active: return
@@ -1662,7 +1823,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		handle_action(action)
 		get_viewport().set_input_as_handled()
 	elif event is InputEventMouseMotion and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
-		camera_rig.drag(event.relative)
+		camera_rig.drag(event.relative, dashboard.menu_visible)
 	elif event is InputEventMouseButton and event.pressed:
 		var notches: float = Wheel.notches(event)
 		if event.button_index == MOUSE_BUTTON_WHEEL_UP: camera_rig.zoom(pow(0.9, notches))

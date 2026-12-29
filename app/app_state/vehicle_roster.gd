@@ -22,6 +22,9 @@ const BOAT := "boat"
 const BOAT_ID := Manta.SPRINT
 const BOAT_IDS := [BOAT_ID, Manta.ELECTRIC, Manta.NITRO]
 const BOAT_SCENE := "res://vehicles/boat/boat_scene.gd"
+const FLOATPLANE := "floatplane"
+const HERON_SCENE := "res://vehicles/floatplane/heron.gd"
+const HERON_NOTE := "Experimental floatplane with estimated handling. Single-player only on calm Club lake water."
 
 ## Dedicated activities follow the stock aircraft. Every activity is experimental.
 const ACTIVITIES := [
@@ -84,6 +87,18 @@ const ACTIVITIES := [
 		name = "OpenRC Manta 720 Nitro", short_name = "Manta 720 Nitro",
 		summary = "RC tunnel racer · 720 mm · two-stroke nitro",
 		status_note = "Experimental boat with estimated handling. Single-player only on the Club lake.",
+	},
+	{
+		id = "heron-110-g30", family = FLOATPLANE, name = "Heron 110 Gasoline", short_name = "Heron 110 G30",
+		summary = "Twin floats · 2.79 m span · 30 cc gasoline", status_note = HERON_NOTE,
+	},
+	{
+		id = "heron-110-n120", family = FLOATPLANE, name = "Heron 110 Nitro", short_name = "Heron 110 N120",
+		summary = "Twin floats · 2.79 m span · 1.20 glow", status_note = HERON_NOTE,
+	},
+	{
+		id = "heron-110-e6s", family = FLOATPLANE, name = "Heron 110 Electric", short_name = "Heron 110 E6S",
+		summary = "Twin floats · 2.79 m span · 6S electric", status_note = HERON_NOTE,
 	},
 ]
 
@@ -179,6 +194,8 @@ static func validation_errors() -> PackedStringArray:
 			GROUND: installed = GroundCatalog.contains(id)
 			MULTIROTOR: installed = MultirotorCatalog.contains(id)
 			BOAT: installed = id in BOAT_IDS and ResourceLoader.exists(BOAT_SCENE)
+			FLOATPLANE: installed = ResourceLoader.exists(HERON_SCENE) and FileAccess.file_exists(
+				"res://data/floatplanes/" + id.replace("-", "_") + ".json")
 			AIRSHIP: installed = AirshipCatalog.is_stock_id(id)
 		if not installed:
 			errors.append("activity id names no installed vehicle: " + id)

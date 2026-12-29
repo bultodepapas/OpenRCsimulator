@@ -30,6 +30,7 @@ const Propulsion := preload("res://physics/propulsion.gd")
 const Slipstream := preload("res://physics/slipstream.gd")
 const SmokeAssignment := preload("res://ui/smoke_aux_assignment.gd")
 const PilotCamera := preload("res://render/pilot_camera.gd")
+const VrPilotView := preload("res://render/camera/vr_pilot_view.gd")
 const CameraRig := preload("res://render/camera/camera_rig.gd")
 const FpvStockMounts := preload("res://render/camera/fpv_stock_mounts.gd")
 const CameraSettings := preload("res://render/camera/camera_settings.gd")
@@ -369,6 +370,8 @@ func _render_wind(time_s: float) -> Vector3:
 ## LENS-01: the lens stack reads accepted contact events, the accepted state and the camera; it never writes back.
 ## Scripted, capture and trace routes get nothing unless --lens-effects is passed explicitly.
 func _start_lens_effects(args: Dictionary) -> void:
+	if vr_pilot:
+		return
 	_lens_args = args
 	if _lens != null:
 		if session != null and session.contact_events_changed.is_connected(_lens.on_contacts):
@@ -465,6 +468,10 @@ var _airplane: Dictionary
 var _held_linkage_pose: Array = []
 var _held_root_inputs: Array = []
 var _held_root_transform := Transform3D.IDENTITY
+## X-PERC-9. Only the experimental launch in AppRoot selects this presentation.
+var vr_pilot: bool = false
+var vr_simulated: bool = false # Tests inject tracking without a running XR interface.
+var vr_view: VrPilotView
 var _camera: Camera3D
 ## CAM-02: views, zoom and camera input (render/camera/camera_rig.gd); built with the world.
 var _rig: CameraRig
@@ -642,7 +649,7 @@ var _treeline_hidden: bool = false # L6c background-only capture (--hide_treelin
 
 
 func _ready() -> void:
-	if OS.get_environment("OPENRC_METALFX_FRAME_GENERATION") == "1" and OS.get_environment("OPENRC_METALFX_DISPLAY_LINK") == "1":
+	if not vr_pilot and OS.get_environment("OPENRC_METALFX_FRAME_GENERATION") == "1" and OS.get_environment("OPENRC_METALFX_DISPLAY_LINK") == "1":
 		load("res://render/frame_generation.gd").install(self)
 	# This fixed release observer is loaded only for its explicit technical route.
 	var package_observer: Node = null
@@ -693,7 +700,7 @@ func _ready() -> void:
 			get_tree().quit(ERR_CANT_CREATE)
 			return
 	var startup_args := _user_args()
-	var prime_pose := (interactive_start and startup_checkpoint.is_valid()) or startup_args.has("quick-flight") \
+	var prime_pose := vr_pilot or (interactive_start and startup_checkpoint.is_valid()) or startup_args.has("quick-flight") \
 			or (_rig != null and _rig.view == "fpv")
 	if prime_pose and not _capturing and not _scripted and not startup_args.has("capture") and not startup_args.has("trace") \
 			and startup_error.is_empty() \
@@ -798,6 +805,11 @@ func _cancel_preparing_session() -> void:
 
 func _prepare_flight() -> void:
 	var args := _user_args()
+	if vr_pilot:
+		# No depth-reading smoke, 2D report or auxiliary views in the stereo viewport.
+		args["smoke"] = "off"
+		accident_reports_enabled = false
+		_failure_overlays_visible = false
 	var companion_options: Dictionary = CompanionConfig.from_args(user_args, companion_config)
 	if not companion_options.ok:
 		startup_error = "; ".join(companion_options.errors)
@@ -1111,9 +1123,10 @@ func _prepare_flight() -> void:
 			printerr(startup_error)
 			get_tree().quit(ERR_INVALID_DATA)
 		return
-	_rig.auto_zoom = _auto_zoom
-	_rig.look = _look
-	_rig.look_height = float(field.pilot.eye_height) if _rig.fixed_pilot_eye else _look_height
+	if _rig != null:
+		_rig.auto_zoom = _auto_zoom
+		_rig.look = _look
+		_rig.look_height = float(field.pilot.eye_height) if _rig.fixed_pilot_eye else _look_height
 	if args.has("hide_airplane"):
 		# L0c readability: the same view without the airplane (and its pilot-aid shadow) is the background reference.
 		_airplane.root.visible = false
@@ -1165,9 +1178,10 @@ func _prepare_flight() -> void:
 		set_process_unhandled_input(false)
 		get_tree().quit(ERR_INVALID_DATA)
 		return
-	_rig.fpv_look_active_changed.connect(_set_fpv_tick_observer)
-	_refresh_fpv_mount()
-	if not _rig.set_view(_initial_view) and _initial_view == "fpv":
+	if _rig != null:
+		_rig.fpv_look_active_changed.connect(_set_fpv_tick_observer)
+		_refresh_fpv_mount()
+	if _rig != null and not _rig.set_view(_initial_view) and _initial_view == "fpv":
 		startup_error = "No FPV mount is available for this aircraft, visual and field."
 		printerr(startup_error)
 		session.free()
@@ -1177,7 +1191,7 @@ func _prepare_flight() -> void:
 		if not interactive_start:
 			get_tree().quit(ERR_INVALID_PARAMETER)
 		return
-	if not camera_preferences.is_empty():
+	if _rig != null and not camera_preferences.is_empty():
 		CameraSettings.apply_at_start(_rig, camera_preferences)
 	if session.aircraft.get("ok", false) and session.aircraft.model.propulsion.get("glow", {}).is_empty() and startup_checkpoint.is_valid():
 		_sync_shadow_preference()
@@ -1336,6 +1350,9 @@ func _prepare_flight() -> void:
 					_landing_camera = camera_preferences.duplicate(true)
 					break
 	session.name = "FlightSession" # a stable path for tools and reports
+	if vr_pilot:
+		session.hold("vr_start") # before either the session or the simulation can process
+		session.crash_auto_restart = false
 	add_child(session)
 	var fg_owner: Variant = get_viewport().get_meta(&"openrc_frame_generation_owner") if get_viewport().has_meta(&"openrc_frame_generation_owner") else null
 	if fg_owner is WeakRef and is_instance_valid(fg_owner.get_ref()):
@@ -1363,6 +1380,10 @@ func _prepare_flight() -> void:
 		_engine_audio = EngineSound.create(_airplane.root, session.sim, session.aircraft.model.propulsion.max_rpm)
 	_choose_toy_parachutes(args)
 	session.reset()
+	if vr_pilot and session.is_flyable():
+		vr_view = VrPilotView.new(field.pilot, _pose_of(session.sim.state).pos, vr_simulated)
+		add_child(vr_view)
+		_camera = vr_view.camera
 	_sync_radio_flap_detents()
 	GroundGear.attach(_airplane, session)
 	TimberVisualMotion.attach(_airplane, session)
@@ -1466,7 +1487,7 @@ func _prepare_flight() -> void:
 			_mountain_shower = shower_script.new()
 			_mountain_shower.name = "MountainShower"
 			_field_node.add_child(_mountain_shower)
-	if args.has("ambient-study") or interactive_start or args.has("quick-flight"):
+	if not vr_pilot and (args.has("ambient-study") or interactive_start or args.has("quick-flight")):
 		var scenery_options := preload("res://scenery/scenery.gd").options()
 		var balloon_model := FieldDetail.balloon_model(scenery_options.quality) if interactive_start else "off"
 		if args.has("ambient-study") or balloon_model != "off" or session.weather_is_calm():
@@ -1712,7 +1733,7 @@ func _companion_positions() -> Array:
 
 func _process(delta: float) -> void:
 	_flush_presentation_observers()
-	if not interactive_start and Engine.get_process_frames() % 60 == 0:
+	if not vr_pilot and not interactive_start and Engine.get_process_frames() % 60 == 0:
 		Reconstruction.guard_runtime_failure(get_viewport())
 	if _accident_report != null:
 		_accident_report.suspend(not session.holds.is_empty())
@@ -1783,7 +1804,7 @@ func _process(delta: float) -> void:
 	# per-frame formatting, air-data queries or label layout. Revealing them refreshes
 	# on the next frame, at the same cadence as visible diagnostics.
 	var diagnostics_visible: bool = _failure_overlays_visible and (_overlays == null or (_overlays.visible and _overlays.frames.diagnostics.visible))
-	if diagnostics_visible or _panel.text.is_empty():
+	if _panel != null and (diagnostics_visible or _panel.text.is_empty()):
 		InputPanel.update(_panel, session.raw, session.commands, _view_name(), _status(), surfaces, session.throws_deg())
 	_camera_dt = dt
 	CameraRig.release_cursor_if_up()
@@ -1821,7 +1842,7 @@ func _process(delta: float) -> void:
 		_retire_ray_tracing()
 	if _crash_director != null:
 		_crash_director.update(dt)
-		crash_camera_active = _crash_director.active and is_nan(_look.x)
+		crash_camera_active = _rig != null and _crash_director.active and is_nan(_look.x)
 		if crash_camera_active:
 			# CAM-27: the pilot keeps the director's view of the impact; the other views follow the wreck through the rig.
 			if _rig.view == "pilot":
@@ -1830,7 +1851,7 @@ func _process(delta: float) -> void:
 				_rig.focus(_crash_director.focus_point(), _ground_height, _camera_clearance)
 		if _crash_director.active and diagnostics_visible:
 			_panel.text = _crash_director.description()
-	if not crash_camera_active and _rig.view == "fpv" and not session.crash.is_empty():
+	if _rig != null and not crash_camera_active and _rig.view == "fpv" and not session.crash.is_empty():
 		_rig.focus(_last_render_pose.pos, _ground_height, _camera_clearance)
 	if crash_camera_active != _history_crash_camera_active:
 		_rig.queue_history_reset("camera_crash_focus_changed")
@@ -1838,11 +1859,13 @@ func _process(delta: float) -> void:
 	# Crash focus can place the camera again after _render_pose(). Submit only
 	# after its final pose, before this frame is drawn.
 	World.update_cloud_eye(_camera)
-	if not _rig.pending_history_reset.is_empty():
+	if _rig != null and not _rig.pending_history_reset.is_empty():
 		for ambient in _ambient_views:
 			ambient.invalidate_view()
 		_rig.commit_history_reset()
 	_present_ambient()
+	if vr_pilot:
+		return
 	if _lens != null:
 		_lens.advance(delta, visual_clock_s, not session.holds.is_empty())
 	var performance_visible: bool = _overlays == null or (_overlays.visible and _overlays.frames.performance.visible)
@@ -1871,7 +1894,7 @@ func _sync_accepted_installation_geometry(force_refresh := false) -> bool:
 	_extent = Shadow.model_extent(_airplane.root)
 	_sync_shadow_preference()
 	_bind_aircraft_shadow()
-	if force_refresh or not is_equal_approx(float(_rig.get("_span")), _extent.x):
+	if _rig != null and (force_refresh or not is_equal_approx(float(_rig.get("_span")), _extent.x)):
 		_rig.set_span(_extent.x)
 	return true
 
@@ -2211,7 +2234,7 @@ func _current_pose() -> Dictionary:
 	var pose := _pose_of(drawn)
 	if _fireworks != null:
 		pose.rack_state = drawn
-	if _rig.can_drag_fpv():
+	if _rig != null and _rig.can_drag_fpv():
 		pose.fpv_fraction = fraction
 	return pose
 
@@ -2314,6 +2337,8 @@ func _present_toys(fraction: float, dt: float) -> void:
 
 func controller_action(action: String) -> bool:
 	if session == null: return false
+	if vr_pilot and (action.begins_with("camera_") or action in ["view_reset", "calibrate", "accept"]):
+		return false
 	if _accident_report != null and _accident_report.controller_action(action):
 		return true
 	match action:
@@ -2607,6 +2632,17 @@ func _request_restart() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if vr_pilot and event is InputEventKey:
+		# Resume, calibration and restart readiness belong to the shell. Keep flight controls.
+		match event.physical_keycode:
+			KEY_P, KEY_ESCAPE:
+				if event.pressed and not event.echo:
+					pause_requested.emit()
+					get_viewport().set_input_as_handled()
+				return
+			KEY_C, KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_EQUAL, KEY_MINUS, KEY_Z, KEY_BACKSPACE, \
+					KEY_J, KEY_K, KEY_T, KEY_F1, KEY_F2, KEY_F3, KEY_F5, KEY_F10, KEY_F11:
+				return
 	if _smoke_assignment != null:
 		return
 	if _toy_drop != null and event.is_action_pressed("toy_release", false, true):
@@ -2878,7 +2914,7 @@ func apply_camera_preferences(config: Dictionary) -> void:
 
 
 func _fpv_input_available() -> bool:
-	return _rig.can_drag_fpv() and not session.sim.paused and _companions_application_focused
+	return _rig != null and _rig.can_drag_fpv() and not session.sim.paused and _companions_application_focused
 
 
 func _reset_camera_input() -> void:
@@ -2997,6 +3033,8 @@ func _smoke_requested_for_presentation() -> bool:
 ## Shows or hides the flight's text overlays (input panel and HUD). A menu hides them: the paused picture then
 ## shows the airplane alone, and the panel's "[P] resume" never contradicts the menu.
 func set_overlays_visible(on: bool) -> void:
+	if vr_pilot:
+		return
 	_failure_overlays_visible = on
 	if _failure_notice != null:
 		_failure_notice.visible = on and failure_notifications and bool(session.failure_status().get("active", false))
@@ -4078,6 +4116,8 @@ func _validate_experimental_aircraft_data(path: Variant, selected_aircraft_id: S
 
 
 func _view_name() -> String:
+	if vr_pilot:
+		return "VR pilot"
 	if not _visual_pose.is_empty():
 		return "fixed inspection"
 	return _rig.view_name()
@@ -4155,7 +4195,7 @@ func _build_world() -> bool:
 		built = await World.build_staged(self, field, _build_field_staged, {}, snapshot, night_options, startup_checkpoint)
 		if built.get("cancelled", false): return false
 	else:
-		built = World.build(self, field, _build_field, {}, snapshot, night_options)
+		built = World.build(self, field, _build_field, {}, snapshot, night_options, not vr_pilot)
 	if _field_node == null and not _phoenix_calibration.is_empty():
 		return false
 	_field_world_lighting = built.conditions.time_of_day and not built.conditions.get("snapshot", false)
@@ -4165,7 +4205,7 @@ func _build_world() -> bool:
 	# Queue the lake cube once the field and sky are complete. Its pipelines
 	# can compile while the flight model, contacts and audio are prepared.
 	var capture: SubViewport
-	if startup_checkpoint.is_valid() and interactive_start and _field_node != null \
+	if not vr_pilot and startup_checkpoint.is_valid() and interactive_start and _field_node != null \
 			and LakeReflection.usable(RenderingServer.get_current_rendering_method()):
 		var probe := _field_node.get_node_or_null("Lake/Reflection") as LakeReflection
 		if probe != null:
@@ -4214,6 +4254,9 @@ func _build_world() -> bool:
 	_update_aircraft_lights(0.0) # after the extent is measured; fixed TOD and field-world clocks share the policy
 	# Batch the airframe for small views now that customization and lights own their materials.
 	AirplaneBuilder.prepare_flight_view(_airplane)
+	if vr_pilot:
+		# The accepted start will supply the bearing after reset. Never create a desktop camera.
+		return true
 	_camera = PilotCamera.create(self, field.pilot)
 	_storm_fx = Lightning.new()
 	_storm_fx.name = "ElectricalStorm"
@@ -4460,9 +4503,10 @@ func _render_pose(pose: Dictionary, c: Dictionary, prop_angle: float, live_frame
 			_poll_toy_switch()
 		if _fireworks != null:
 			_present_fireworks(paused)
-	_rig.light_direction = _camera_light_direction(snapshot_lighting) # CAM-14: the fly-by stands with the sun behind it
-	_rig.update(pose.pos, _airplane.root.transform, pose.basis, _camera_dt, paused, _ground_height, pose.get("vel", Vector3.INF),
-		_camera_clearance, live_frame, float(pose.get("fpv_fraction", 1.0)))
+	if _rig != null:
+		_rig.light_direction = _camera_light_direction(snapshot_lighting) # CAM-14: the fly-by stands with the sun behind it
+		_rig.update(pose.pos, _airplane.root.transform, pose.basis, _camera_dt, paused, _ground_height, pose.get("vel", Vector3.INF),
+			_camera_clearance, live_frame, float(pose.get("fpv_fraction", 1.0)))
 	if _magnifier != null:
 		_magnifier.mode = _rig.magnifier
 		_magnifier.update(_camera, pose.pos, _extent.x, _airplane.root, _rig.shown_view() == "pilot" and is_nan(_look.x)
@@ -4804,7 +4848,7 @@ func _finish_frame_time(exit_code: int = OK) -> void:
 			lake_reflections = LakeReflection.describe(_field_node)},
 		camera = {
 			fov_deg = _camera.fov,
-			autozoom = _rig.auto_zoom,
+			autozoom = _rig != null and _rig.auto_zoom,
 			near_m = _camera.near,
 			far_m = _camera.far,
 			mode = _view_name(),
@@ -4967,7 +5011,7 @@ func capture_evidence() -> Dictionary:
 		pose = VisualEvidence.transform(Transform3D(basis, position)), coordinate_frame = "render: east/up/south; metres",
 		distance_to_pilot_m = position.distance_to(pilot), distance_to_camera_m = position.distance_to(_camera.global_position),
 		camera = {transform = VisualEvidence.transform(_camera.global_transform), fov_deg = _camera.fov,
-			autozoom = _rig.auto_zoom, near_m = _camera.near, far_m = _camera.far, mode = _view_name(),
+			autozoom = _rig != null and _rig.auto_zoom, near_m = _camera.near, far_m = _camera.far, mode = _view_name(),
 			projection = _camera.projection, keep_aspect = _camera.keep_aspect,
 			viewport = [get_viewport().get_visible_rect().size.x, get_viewport().get_visible_rect().size.y]},
 		exposure = _env.tonemap_exposure, tonemapper = _env.tonemap_mode,

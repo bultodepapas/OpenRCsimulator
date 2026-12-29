@@ -1,0 +1,434 @@
+{
+  "format": "openrc-glow-engine v1",
+  "id": "heron_110_n120_profile",
+  "manufacturer": "OpenRC",
+  "model": "Heron N120 (120AX-class estimate)",
+  "family": "glow_2t",
+  "status": "candidate",
+  "feed": "naturally_aspirated",
+  "oil_model": "inert",
+  "parameters": {
+    "displacement_m3": {
+      "value": 1.996e-05,
+      "unit": "m3",
+      "kind": "estimated",
+      "source": "https://www.os-engines.co.jp/english/line_up/engine/air/aircraft/catalog/19210.htm"
+    },
+    "bore_m": {
+      "value": 0.0304,
+      "unit": "m",
+      "kind": "estimated",
+      "source": "https://www.os-engines.co.jp/english/line_up/engine/air/aircraft/catalog/19210.htm"
+    },
+    "stroke_m": {
+      "value": 0.0275,
+      "unit": "m",
+      "kind": "estimated",
+      "source": "https://www.os-engines.co.jp/english/line_up/engine/air/aircraft/catalog/19210.htm"
+    },
+    "rod_to_crank_radius_ratio": {
+      "value": 3.5,
+      "unit": "1",
+      "kind": "estimated",
+      "source": "NITRO-03 explicit unmeasured slider-crank geometry estimate; connecting-rod length / crank radius = 3.5; matched internal dimension unavailable"
+    },
+    "reciprocating_mass_kg": {
+      "value": 0.016175000000000002,
+      "unit": "kg",
+      "kind": "estimated",
+      "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md; 2.5% of 647 g dry engine"
+    },
+    "mechanical_torque_nm": {
+      "value": [
+        [
+          0.0,
+          0.017881298992161256
+        ],
+        [
+          1125.0,
+          0.026821948488241883
+        ],
+        [
+          2250.0,
+          0.03576259798432251
+        ],
+        [
+          3937.5,
+          0.04917357222844345
+        ],
+        [
+          5625.0,
+          0.0625845464725644
+        ],
+        [
+          7312.5,
+          0.07599552071668535
+        ],
+        [
+          9000.0,
+          0.08940649496080628
+        ],
+        [
+          9562.5,
+          0.09387681970884658
+        ],
+        [
+          11250.0,
+          0.10728779395296753
+        ],
+        [
+          13500.0,
+          0.1251690929451288
+        ],
+        [
+          18000.0,
+          0.1609316909294513
+        ]
+      ],
+      "unit": "rpm, N·m",
+      "kind": "estimated",
+      "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md; MAX-55AX candidate at scaled rpm, torque by displacement"
+    },
+    "combustion_efficiency": {
+      "value": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          0.5,
+          0.5
+        ],
+        [
+          0.8,
+          0.9
+        ],
+        [
+          1.0,
+          0.98
+        ],
+        [
+          1.15,
+          1.0
+        ],
+        [
+          1.6,
+          0.85
+        ],
+        [
+          2.5,
+          0.2
+        ],
+        [
+          3.0,
+          0.0
+        ],
+        [
+          20.0,
+          0.0
+        ]
+      ],
+      "unit": "1, 1",
+      "kind": "estimated",
+      "source": "NITRO-01 candidate assumption; unmeasured and not physically validated"
+    },
+    "delivery_ratio": {
+      "value": [
+        [
+          0.0,
+          0.45
+        ],
+        [
+          1125.0,
+          0.55
+        ],
+        [
+          2250.0,
+          0.66
+        ],
+        [
+          3937.5,
+          0.8
+        ],
+        [
+          5625.0,
+          0.95
+        ],
+        [
+          7312.5,
+          1.02
+        ],
+        [
+          9000.0,
+          1.0
+        ],
+        [
+          9562.5,
+          0.96
+        ],
+        [
+          11250.0,
+          0.85
+        ],
+        [
+          13500.0,
+          0.75
+        ],
+        [
+          18000.0,
+          0.6
+        ]
+      ],
+      "unit": "rpm, 1",
+      "kind": "estimated",
+      "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md; MAX-55AX candidate at scaled rpm, torque by displacement"
+    },
+    "trapping_efficiency": {
+      "value": [
+        [
+          0.0,
+          0.6
+        ],
+        [
+          1125.0,
+          0.65
+        ],
+        [
+          2250.0,
+          0.7
+        ],
+        [
+          3937.5,
+          0.74
+        ],
+        [
+          5625.0,
+          0.76
+        ],
+        [
+          7312.5,
+          0.76
+        ],
+        [
+          9000.0,
+          0.74
+        ],
+        [
+          9562.5,
+          0.72
+        ],
+        [
+          11250.0,
+          0.66
+        ],
+        [
+          13500.0,
+          0.62
+        ],
+        [
+          18000.0,
+          0.55
+        ]
+      ],
+      "unit": "rpm, 1",
+      "kind": "estimated",
+      "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md; MAX-55AX candidate at scaled rpm, torque by displacement"
+    },
+    "scavenge_pressure_pa": {
+      "value": [
+        [
+          0.0,
+          2000.0
+        ],
+        [
+          1125.0,
+          2800.0
+        ],
+        [
+          2250.0,
+          3600.0
+        ],
+        [
+          3937.5,
+          4800.0
+        ],
+        [
+          5625.0,
+          6000.0
+        ],
+        [
+          7312.5,
+          7200.0
+        ],
+        [
+          9000.0,
+          8400.0
+        ],
+        [
+          9562.5,
+          8800.0
+        ],
+        [
+          11250.0,
+          10000.0
+        ],
+        [
+          13500.0,
+          11600.0
+        ],
+        [
+          18000.0,
+          14800.0
+        ]
+      ],
+      "unit": "rpm, Pa",
+      "kind": "estimated",
+      "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md; MAX-55AX candidate at scaled rpm, torque by displacement"
+    },
+    "indicated_efficiency": {
+      "value": [
+        [
+          0.0,
+          0.008528106814117696
+        ],
+        [
+          1125.0,
+          0.13478985107488126
+        ],
+        [
+          2250.0,
+          0.17154210718684862
+        ],
+        [
+          3937.5,
+          0.2294763906204685
+        ],
+        [
+          5625.0,
+          0.2529935871976457
+        ],
+        [
+          7312.5,
+          0.263908445648004
+        ],
+        [
+          9000.0,
+          0.26765849475756703
+        ],
+        [
+          9562.5,
+          0.2706953038813072
+        ],
+        [
+          11250.0,
+          0.2256239558554599
+        ],
+        [
+          13500.0,
+          0.0
+        ],
+        [
+          18000.0,
+          0.0
+        ]
+      ],
+      "unit": "rpm, 1",
+      "kind": "estimated",
+      "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md; MAX-55AX candidate at scaled rpm, torque by displacement; scaled to 3.1 PS at full throttle, 9000 rpm"
+    }
+  },
+  "fuel": {
+    "nitromethane_volume_fraction": {
+      "value": 0.1,
+      "unit": "1",
+      "kind": "borrowed",
+      "source": "https://doi.org/10.2514/6.2016-5011, Table 1; oil-inert lower bound, 25 degC"
+    },
+    "lubricant_volume_fraction": {
+      "value": 0.18,
+      "unit": "1",
+      "kind": "borrowed",
+      "source": "https://doi.org/10.2514/6.2016-5011, Table 1; oil-inert lower bound, 25 degC"
+    },
+    "methanol_density_kg_m3": {
+      "value": 792.0,
+      "unit": "kg/m3",
+      "kind": "borrowed",
+      "source": "https://doi.org/10.2514/6.2016-5011, Table 1; oil-inert lower bound, 25 degC"
+    },
+    "nitromethane_density_kg_m3": {
+      "value": 1137.0,
+      "unit": "kg/m3",
+      "kind": "borrowed",
+      "source": "https://doi.org/10.2514/6.2016-5011, Table 1; oil-inert lower bound, 25 degC"
+    },
+    "lubricant_density_kg_m3": {
+      "value": 961.0,
+      "unit": "kg/m3",
+      "kind": "borrowed",
+      "source": "https://doi.org/10.2514/6.2016-5011, Table 1; oil-inert lower bound, 25 degC"
+    },
+    "methanol_lhv_j_kg": {
+      "value": 20000000.0,
+      "unit": "J/kg",
+      "kind": "borrowed",
+      "source": "https://doi.org/10.2514/6.2016-5011, Table 1; oil-inert lower bound, 25 degC"
+    },
+    "nitromethane_lhv_j_kg": {
+      "value": 11300000.0,
+      "unit": "J/kg",
+      "kind": "borrowed",
+      "source": "https://doi.org/10.2514/6.2016-5011, Table 1; oil-inert lower bound, 25 degC"
+    },
+    "methanol_stoich_air_fuel_ratio": {
+      "value": 6.429,
+      "unit": "1",
+      "kind": "borrowed",
+      "source": "https://doi.org/10.2514/6.2016-5011, Table 1; oil-inert lower bound, 25 degC"
+    },
+    "nitromethane_stoich_air_fuel_ratio": {
+      "value": 1.687,
+      "unit": "1",
+      "kind": "borrowed",
+      "source": "https://doi.org/10.2514/6.2016-5011, Table 1; oil-inert lower bound, 25 degC"
+    }
+  },
+  "operation": {
+    "max_rpm": {
+      "value": 18000.0,
+      "unit": "rpm",
+      "kind": "estimated",
+      "source": "FLP estimate, research/heron-110/build_aircraft.py and docs/research/floatplane-2026-12-29.md; numerical curve extent only"
+    },
+    "rated_rpm": {
+      "value": 9000.0,
+      "unit": "rpm",
+      "kind": "estimated",
+      "source": "https://www.os-engines.co.jp/english/line_up/engine/air/aircraft/catalog/19210.htm"
+    },
+    "rated_power_w": {
+      "value": 2280.046125,
+      "unit": "W",
+      "kind": "estimated",
+      "source": "https://www.os-engines.co.jp/english/line_up/engine/air/aircraft/catalog/19210.htm; metric PS to W"
+    },
+    "reference_dry_density_kg_m3": {
+      "value": 1.225,
+      "unit": "kg/m3",
+      "kind": "estimated",
+      "source": "NITRO-01 candidate assumption; unmeasured and not physically validated"
+    },
+    "nominal_mixture": {
+      "value": 1.15,
+      "unit": "1",
+      "kind": "estimated",
+      "source": "NITRO-01 candidate assumption; unmeasured and not physically validated"
+    },
+    "recommended_max_rpm": {
+      "value": 9500.0,
+      "unit": "rpm",
+      "kind": "estimated",
+      "source": "https://www.os-engines.co.jp/english/line_up/engine/air/aircraft/catalog/19210.htm"
+    }
+  }
+}

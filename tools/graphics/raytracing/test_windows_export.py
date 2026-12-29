@@ -136,6 +136,48 @@ class ExportQueue(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     menu.check_full({**row, **bad}, interrupted=interrupted)
 
+    def test_blue_hour_needs_a_native_flight_end_and_clean_return(self):
+        files = {lane.rt.EXE: {"sha256": "exe"}, f"{lane.rt.KERNEL}/{lane.rt.KERNEL_DLL}": {"sha256": "kernel"}}
+        manifest = dict(files=files, source=dict(application_version="1", commit="abc"), variant=lane.rt.FEATURE)
+        idle = dict(active=False, enabled=False, engine_scene=False, engine_shadow_ownership=False,
+                    tlas_instances=0, traced_instances=0, debug_flags=0, engine_error="", light_count=0, lights_matched=0)
+        home = dict(event="home", build="1|abc", variant=lane.rt.FEATURE, feature=lane.rt.FEATURE, pid=7, time=1,
+                    window=[1920, 1080], gpu="NVIDIA", user_args=False, rt_args=False, guard_failed={}, high=True,
+                    graphics_mode="high", renderer="forward_plus", driver="vulkan", executable_sha256="exe",
+                    package_error="", request=dict(ray_tracing="full", ray_tracing_quality="high"),
+                    latch_open=False, engine=idle)
+        admission = dict(may_start=True, effective_mode="full", effective_quality="high",
+                         self_test={"passed": True}, runtime_reason="shadow_suspended")
+        scene = dict(idle, active=True, enabled=True, engine_scene=True, engine_shadow_ownership=True,
+                     tlas_instances=300, traced_instances=40, light_count=16, lights_matched=18,
+                     samples=1, ambient_samples=4, specular_samples=1, light_samples=4)
+        for choice, aircraft in menu.DUSK_AIRCRAFT.items():
+            ready = dict(home, event="flight_ready", aircraft=aircraft, route="menu", stock_visual=True,
+                         physics=dict(identity=dict(backend="native", binary_sha256="kernel")),
+                         landscape="club_field", home_preset="blue_hour", sun_elevation_deg=-4.001,
+                         controller=True, latched=True, latch_open=True, admission=admission, lamps_confirmed=False,
+                         tick=0, livery="stock")
+            end = dict(ready, event="flight_end", engine=scene, seam="integrated", state="SUSPENDED",
+                       reason="native_shadows_inactive", scene_live=True, scene_confirmed=False, lamps_confirmed=True,
+                       engine_owns_casters=False, owns_aircraft=False, frames_submitted=0, effect_error="",
+                       caster_scene={"effective": "engine"}, landing_selected=1, tick=480)
+            rows = [home, ready, end, home]
+            menu.check_events(rows, manifest, dusk=choice)
+            with self.assertRaises(ValueError):
+                menu.check_events(rows, manifest)  # Never stands in for C.3.
+            for bad in (dict(lamps_confirmed=False), dict(home_preset="night"), dict(sun_elevation_deg=45),
+                        dict(tick=0), dict(livery="changed"), dict(landing_selected=0),
+                        dict(aircraft="other"), dict(scene_confirmed=True), dict(frames_submitted=1),
+                        dict(engine=dict(scene, light_samples=1)), dict(engine=dict(scene, lights_matched=0)),
+                        dict(physics=dict(identity={"backend": "gdscript_reference"}))):
+                with self.subTest(choice=choice, bad=bad), self.assertRaises(ValueError):
+                    menu.check_events([home, ready, dict(end, **bad), home], manifest, dusk=choice)
+            with self.assertRaises(ValueError):
+                menu.check_events([home, ready, end, dict(home, engine=dict(idle, light_count=1))], manifest, dusk=choice)
+            if choice == "hx":
+                with self.assertRaises(ValueError):
+                    menu.check_events([home, ready, dict(end, stock_visual=False), home], manifest, dusk=choice)
+
     def test_standard_checks_capture_identity_and_actual_physics(self):
         folder = self.attempt / "standard"
         folder.mkdir()

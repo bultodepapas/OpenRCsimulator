@@ -143,6 +143,8 @@ Lessons that change how to inspect aircraft, scenes and rendered evidence. Repor
 
 ## Cameras and presentation
 
+- **Recenter twice from different positions.** A first OpenXR recenter can succeed while the next adds physical eye height to the pilot station again. On the pinned engine the render thread can still see the previous reference frame. In Stage, clear that frame before centering again. Check the actual camera after a known lean and on return. [Moving simulator evidence](../research/virtual-reality/2026-12-29-motion.md#repeated-recenter).
+
 - **Spring the camera offset and test moving targets.** A spring on world position trails steady flight by a speed-dependent distance. Spring the target-relative offset; a closed-form step is exact only for a stationary goal during that step. Test turns and loops at different frame rates with interpolated target motion, and seed look-ahead from simulation velocity when entering the view. [CAM-08](../research/camera-views/CAM-01-10/README.md), [CAM-24](../research/camera-views/CAM-23-27/README.md).
 
 - **Give pixel targets a reference height.** A fixed 30-pixel target rendered the aircraft half as large on 4K as on 1080p, while an independent warning used 720p. Define readable size as a share of the stated 1080p reference and derive all consumers from the same target. Qualify the primary 1080p view first; 720p is a fallback. [CAM-23](../research/camera-views/CAM-23-27/README.md), [resolution policy](../../AGENTS.md#display-resolution-priorities).

@@ -2506,6 +2506,12 @@ msgstr "重飞上次飞行"
 msgid "Back"
 msgstr "返回"
 
+msgid "Body and paint"
+msgstr "车身和涂装"
+
+msgid "Body and paint changes are cosmetic. Mass and collisions stay the same."
+msgstr "更换车身和涂装只影响外观。质量和碰撞判定保持不变。"
+
 msgid "Change skin"
 msgstr "更换涂装"
 

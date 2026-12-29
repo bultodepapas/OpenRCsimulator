@@ -3,6 +3,7 @@ extends SceneTree
 const Damage = preload("res://physics/ground_vehicle/vehicle_damage.gd")
 const DamageView = preload("res://vehicles/ground/ground_damage_view.gd")
 const Model = preload("res://vehicles/ground/mt8_model.gd")
+const Neve = preload("res://vehicles/ground/neve_360_model.gd")
 
 var _checks := 0
 var _failures := 0
@@ -290,6 +291,8 @@ func _run() -> void:
 
 	_test_probe_face_ownership()
 	_test_view()
+	_test_neve_dent("")
+	_test_neve_dent("titan_900")
 	print("RCV damage: %d checks, %d failures" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
 
@@ -433,6 +436,7 @@ func _test_view() -> void:
 	_check(view.update(damage_state), "damage view updates from visual state")
 	_check(body.mesh != source_mesh and not body.visible,
 		"deformation swaps a private mesh without changing Body visibility")
+	_check_dent_geometry("Bisonte", source_mesh, body.mesh)
 	_check(body.mesh.get_surface_count() == source_mesh.get_surface_count(),
 		"private mesh preserves all Body material surfaces")
 	var private_materials_preserved := true
@@ -515,6 +519,57 @@ func _test_view() -> void:
 		and front_bumper.transform == front_transform and rear_bumper.transform == rear_transform,
 		"repair restores original mesh and bumper transforms without changing visibility")
 	visual.root.free()
+
+
+func _test_neve_dent(skin: String) -> void:
+	var visual := Neve.build(skin)
+	var label := "Névé " + (skin if skin != "" else "stock")
+	_check(visual.ok and visual.skin == skin, label + " builds its selected shell")
+	if not visual.ok:
+		return
+	var body: MeshInstance3D = visual.nodes.Body
+	var source: ArrayMesh = body.mesh
+	var view := DamageView.new()
+	_check(view.prepare(visual) and view.update({body_front_damage = 0.9}),
+		label + " prepares and dents the selected shell")
+	_check_dent_geometry(label, source, body.mesh)
+	view.reset()
+	_check(body.mesh == source, label + " repairs to the imported mesh")
+	visual.root.free()
+
+
+func _check_dent_geometry(label: String, source: ArrayMesh, dented: ArrayMesh) -> void:
+	var shadow := dented.shadow_mesh
+	_check(dented != source and shadow != null and source.shadow_mesh != null
+		and shadow != source.shadow_mesh, label + " uses private visible and shadow meshes")
+	if shadow == null or source.shadow_mesh == null:
+		return
+	var lod_count := 0
+	var shadow_moved := false
+	for surface in source.get_surface_count():
+		var part := "%s surface %d" % [label, surface]
+		_check(dented.surface_get_name(surface) == source.surface_get_name(surface)
+			and dented.surface_get_material(surface) == source.surface_get_material(surface),
+			part + " retains the imported name and material")
+		for pair: Array in [[source, dented], [source.shadow_mesh, shadow]]:
+			var original := RenderingServer.mesh_get_surface(pair[0].get_rid(), surface)
+			var copy := RenderingServer.mesh_get_surface(pair[1].get_rid(), surface)
+			lod_count += original.get("lods", []).size()
+			_check(original.vertex_count == copy.vertex_count and original.index_data == copy.index_data
+				and original.get("lods", []) == copy.get("lods", []),
+				part + " retains the full index buffer and every LOD threshold and buffer")
+		var visible_positions := {}
+		for point in dented.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX]:
+			visible_positions[point] = true
+		var projected: PackedVector3Array = shadow.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX]
+		shadow_moved = shadow_moved or projected != source.shadow_mesh.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX]
+		var matches := true
+		for point in projected:
+			if not visible_positions.has(point):
+				matches = false
+				break
+		_check(matches, part + " shadow uses the dented shell positions")
+	_check(lod_count > 0 and shadow_moved, label + " exercises generated LODs and a moving shadow")
 
 
 func _test_snapshot_contract() -> void:

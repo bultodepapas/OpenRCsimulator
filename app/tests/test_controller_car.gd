@@ -205,6 +205,12 @@ func _run() -> void:
 	activity.test_keys[KEY_W] = true
 	activity.handle_action("resume")
 	check(activity.session.paused, "fresh keyboard throttle also rejects stale neutral")
+	activity.test_keys[KEY_S] = true
+	activity.handle_action("resume")
+	check(activity.session.paused, "opposite throttle keys cannot cancel at the resume boundary")
+	activity.test_keys = {KEY_A: true, KEY_D: true}
+	activity.handle_action("resume")
+	check(activity.session.paused, "opposite steer keys cannot cancel at the resume boundary")
 	activity.test_keys.clear()
 	step()
 	activity.handle_action("resume")

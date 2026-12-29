@@ -27,10 +27,15 @@ def check(success):
 
 
 def main(args):
-    import _winapi as win
-
     if not args or not Path(args[0]).is_absolute() or Path(args[0]).name != "godot.windows.editor.x86_64.exe":
         raise ValueError("expected the paired F2 editor")
+    return run_standard_user(args)
+
+
+def run_standard_user(args):
+    """Launch an already validated command while retaining the Windows job and pipes."""
+    import _winapi as win
+
     api = c.WinDLL("advapi32", use_last_error=True)
     level, token = w.HANDLE(), w.HANDLE()
     # SAFER_SCOPEID_USER, SAFER_LEVELID_NORMALUSER, SAFER_LEVEL_OPEN

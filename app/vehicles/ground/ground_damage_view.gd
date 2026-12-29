@@ -1,8 +1,9 @@
 class_name GroundDamageView
 extends RefCounted
-## Render-only local deformation for the supplied Bisonte body shell and bumpers.
+## Render-only local deformation for ground vehicle body shells and bumpers.
 ## It copies the imported ArrayMesh and keeps the source geometry/materials intact.
 
+const MeshLods := preload("res://vehicles/ground/ground_mesh_lods.gd")
 const MAX_DENT_M := 0.014
 const FRONT_BUMPER_SHIFT_M := 0.018
 const REAR_BUMPER_SHIFT_M := 0.018
@@ -11,6 +12,8 @@ const REAR_BUMPER_SHIFT_M := 0.018
 ## owns its array slots. Vertex and normal buffers are replaced, never edited in place.
 class DentWork:
 	var surfaces: Array[Array] = []
+	var shadows: Array[Array] = []
+	var shadow_sources: Array[PackedInt32Array]
 	var deformable: Array[bool]
 	var bounds: AABB
 	var basis: Basis
@@ -30,7 +33,10 @@ var _rear_bumper: Node3D
 var _source_mesh: ArrayMesh
 var _base_arrays: Array = []
 var _surface_primitives: Array[int] = []
-var _surface_formats: Array[int] = []
+var _surface_lods: Array[Dictionary] = []
+var _shadow_arrays: Array[Array] = []
+var _shadow_sources: Array[PackedInt32Array] = []
+var _shadow_lods: Array[Dictionary] = []
 var _surface_names: Array[String] = []
 var _surface_materials: Array[Material] = []
 var _surface_deformable: Array[bool] = []
@@ -69,7 +75,7 @@ func prepare(visual: Dictionary) -> bool:
 		return false
 	var arrays_by_surface: Array = []
 	var primitives: Array[int] = []
-	var formats: Array[int] = []
+	var lods: Array[Dictionary] = []
 	var names: Array[String] = []
 	var materials: Array[Material] = []
 	var deformable: Array[bool] = []
@@ -91,9 +97,7 @@ func prepare(visual: Dictionary) -> bool:
 				bounds = bounds.expand(vertex)
 		arrays_by_surface.append(arrays)
 		primitives.append(source.surface_get_primitive_type(surface))
-		# Array formats are inferred from the copied arrays. Only the optional
-		# dynamic-update flag is needed for the private runtime copy.
-		formats.append(Mesh.ARRAY_FLAG_USE_DYNAMIC_UPDATE)
+		lods.append(MeshLods.read_surface(source, surface))
 		names.append(source.surface_get_name(surface))
 		var material := source.surface_get_material(surface)
 		materials.append(material)
@@ -106,16 +110,48 @@ func prepare(visual: Dictionary) -> bool:
 	_source_mesh = source
 	_base_arrays = arrays_by_surface
 	_surface_primitives = primitives
-	_surface_formats = formats
+	_surface_lods = lods
 	_surface_names = names
 	_surface_materials = materials
 	_surface_deformable = deformable
+	_prepare_shadow(source.shadow_mesh)
 	_body_bounds = bounds
 	_front_bumper_base = _front_bumper.transform
 	_rear_bumper_base = _rear_bumper.transform
 	_prepared = true
 	reset()
 	return true
+
+
+## Imported shadows weld vertices across normal and UV seams and may reorder triangles.
+## The dent depends only on position within each surface. Resolve the correspondence
+## once, leaving Godot to use the visible mesh if a custom shadow is incompatible.
+func _prepare_shadow(shadow: ArrayMesh) -> void:
+	if shadow == null or shadow.get_surface_count() != _base_arrays.size():
+		return
+	var sources: Array[PackedInt32Array] = []
+	var shadows: Array[Array] = []
+	var lods: Array[Dictionary] = []
+	for surface in shadow.get_surface_count():
+		var arrays := shadow.surface_get_arrays(surface)
+		if shadow.surface_get_primitive_type(surface) != _surface_primitives[surface] \
+				or not arrays[Mesh.ARRAY_VERTEX] is PackedVector3Array:
+			return
+		var vertices: PackedVector3Array = _base_arrays[surface][Mesh.ARRAY_VERTEX]
+		var positions := {}
+		for i in vertices.size():
+			positions[vertices[i]] = i
+		var indices := PackedInt32Array()
+		for vertex in arrays[Mesh.ARRAY_VERTEX]:
+			if not positions.has(vertex):
+				return
+			indices.append(positions[vertex])
+		sources.append(indices)
+		shadows.append(arrays)
+		lods.append(MeshLods.read_surface(shadow, surface))
+	_shadow_sources = sources
+	_shadow_arrays = shadows
+	_shadow_lods = lods
 
 
 ## Live rendering polls once per frame. Restores and isolated callers can
@@ -141,8 +177,11 @@ func update(damage: Dictionary, background := false) -> bool:
 	work.basis = _damage_basis
 	work.inverse_basis = _inverse_damage_basis
 	work.deformable = _surface_deformable.duplicate()
+	work.shadow_sources = _shadow_sources.duplicate()
 	for arrays: Array in _base_arrays:
 		work.surfaces.append(arrays.duplicate())
+	for arrays in _shadow_arrays:
+		work.shadows.append(arrays.duplicate())
 	for key in CHANNELS:
 		work.damage.append(float(damage.get(key, 0.0)))
 	if background:
@@ -163,7 +202,7 @@ static func _still_damaged(work: DentWork, damage: Dictionary) -> bool:
 
 
 func _publish(work: DentWork) -> void:
-	_body.mesh = _make_mesh(work.surfaces)
+	_body.mesh = _make_mesh(work)
 	var front_damage := work.damage[0]
 	var rear_damage := work.damage[1]
 	_front_bumper.transform = _bumper_transform(
@@ -207,6 +246,13 @@ static func _deform(work: DentWork) -> void:
 		for vertex_index in vertices.size():
 			vertices[vertex_index] = _dent_vertex(vertices[vertex_index], work)
 		arrays[Mesh.ARRAY_VERTEX] = vertices
+		if not work.shadows.is_empty():
+			var sources := work.shadow_sources[surface]
+			var projected := PackedVector3Array()
+			projected.resize(sources.size())
+			for i in sources.size():
+				projected[i] = vertices[sources[i]]
+			work.shadows[surface][Mesh.ARRAY_VERTEX] = projected
 		if arrays[Mesh.ARRAY_NORMAL] is PackedVector3Array:
 			var indices := PackedInt32Array()
 			if arrays[Mesh.ARRAY_INDEX] is PackedInt32Array:
@@ -214,16 +260,23 @@ static func _deform(work: DentWork) -> void:
 			arrays[Mesh.ARRAY_NORMAL] = _recalculate_normals(vertices, indices)
 
 
-func _make_mesh(surfaces: Array[Array]) -> ArrayMesh:
+func _make_mesh(work: DentWork) -> ArrayMesh:
 	var result := ArrayMesh.new()
 	result.resource_name = _source_mesh.resource_name + " Damage Copy"
 	if _source_mesh.custom_aabb.size.length_squared() > 0.0:
 		result.custom_aabb = _source_mesh.custom_aabb.grow(MAX_DENT_M)
-	for surface in surfaces.size():
-		result.add_surface_from_arrays(_surface_primitives[surface], surfaces[surface], [], {}, _surface_formats[surface])
+	for surface in work.surfaces.size():
+		result.add_surface_from_arrays(_surface_primitives[surface], work.surfaces[surface], [],
+			_surface_lods[surface], Mesh.ARRAY_FLAG_USE_DYNAMIC_UPDATE)
 		if not _surface_names[surface].is_empty():
 			result.surface_set_name(surface, _surface_names[surface])
 		result.surface_set_material(surface, _surface_materials[surface])
+	if not work.shadows.is_empty():
+		var shadow := ArrayMesh.new()
+		for surface in work.shadows.size():
+			shadow.add_surface_from_arrays(_surface_primitives[surface], work.shadows[surface], [],
+				_shadow_lods[surface])
+		result.shadow_mesh = shadow
 	return result
 
 

@@ -1,0 +1,65 @@
+## FLP-05. Hangar to a populated Club lake and back, using the real activity owner.
+extends SceneTree
+
+const AppRoot := preload("res://app_root.gd")
+const UiDriver := preload("res://tests/ui_driver.gd")
+const Heron := preload("res://vehicles/floatplane/heron.gd")
+const ID := "heron-110-e6s"
+
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+
+func _run() -> void:
+	var app := AppRoot.new()
+	app.user_args = PackedStringArray()
+	app.preferences_path = "user://test_heron_activity.cfg"
+	app.update_check_url = "http://127.0.0.1:1/unavailable"
+	root.add_child(app)
+	await process_frame
+	await process_frame
+	var ok := await _launch(app)
+	await UiDriver.new(self).close_app(app)
+	print("Heron Hangar round trip ", "passed" if ok else "FAILED")
+	quit(0 if ok else 1)
+
+
+func _launch(app: AppRoot) -> bool:
+	if app.home == null: return false
+	var index: int = app.home._catalog_ids.find(ID)
+	if index < 0: return false
+	app.home._catalog_buttons[index].pressed.emit()
+	await process_frame
+	if app.home.activity_id != ID or app.home.fly_button.disabled: return false
+	AppRoot.SceneDetail.set_preference("low")
+	app.home.fly_button.pressed.emit()
+	for i in 12:
+		await process_frame
+		if app.ground_vehicle != null: break
+	var scene := app.ground_vehicle as Heron
+	if scene == null or app.flight != null or app.home != null: return false
+	if not scene.startup_error.is_empty() or scene.variant != "e6s" or not scene.session.sim.paused: return false
+	if scene._obstacles.get("proxies", []).is_empty() or scene._field_node.get_meta("lake_identity") != scene.session.lake_context().identity:
+		return false
+	# Presentation can project an observed taxi speed without changing the session.
+	var model: Node3D = scene.visual.root
+	var original := model.transform
+	scene._update_wakes(0.1, Vector3.RIGHT * 2.0)
+	if scene._wakes.size() != 2 or scene._blur == null: return false
+	for trail in scene._wakes:
+		if trail._trail == null or trail._trail.multimesh.visible_instance_count != 1: return false
+	model.position.y += 5.0
+	scene._update_wakes(2.1, Vector3.RIGHT * 20.0)
+	for trail in scene._wakes:
+		if trail._trail.visible: return false
+	model.transform = original
+	if scene.session.sim.tick != 0: return false
+	var escape := InputEventKey.new()
+	escape.keycode = KEY_ESCAPE
+	escape.pressed = true
+	scene._unhandled_input(escape)
+	for i in 12:
+		await process_frame
+		if app.home != null: break
+	return app.ground_vehicle == null and app.home != null and app.home.activity_id == ID

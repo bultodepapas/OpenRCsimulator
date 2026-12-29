@@ -2828,6 +2828,12 @@ msgstr "Letzten Flug wiederholen"
 msgid "Back"
 msgstr "Zurück"
 
+msgid "Body and paint"
+msgstr "Karosserie und Lack"
+
+msgid "Body and paint changes are cosmetic. Mass and collisions stay the same."
+msgstr "Karosserie und Lack ändern nur das Aussehen. Masse und Kollisionen bleiben gleich."
+
 msgid "Change skin"
 msgstr "Lackierung ändern"
 

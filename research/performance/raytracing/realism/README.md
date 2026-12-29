@@ -496,6 +496,11 @@ In that copy alone, use a single Node named `AppRoot` with `res://rt_circuit/clu
 
 Keep each checked runner’s `engine.log` and `report.json` under its arm, for example `off/<check>/engine.log`. Run `python3 -B club_sustained_cost.py <gpu-root> --live <live-root>` here. Use the same root twice for one batch. A separate live pair may change the cap in both arms with an identical build receipt. Omit the live argument to inspect just the GPU pair. The [reader](club_sustained_cost.py) compares one pair of root viewport intervals by tick. The result cannot prove uninterrupted ownership, application-wide GPU time, main-thread cost, display cadence or peak memory. Use the [preset protocol](../../../../docs/plans/optional-ray-tracing.md#7-verification) for those decisions. Run `python3 -B -m unittest test_club_cost` for the timestamp and mismatch checks.
 
+**Official Off control.** Use the same frozen development tree and all assets. In a second private staging directory use the [pinned official editor](../../../../app/get-godot.sh) and [release template](../../../../app/get-templates.sh) with the same Windows content filters. Clear the experimental custom feature, run [prepare_windows and finalize_windows](../../../../research/native-kernel/package.py) without an `rt_engine` binding, and verify the exported code against the official template. Keep each native DLL with its own executable. Never modify a portable candidate.
+
+- Record `official.json` beside `identity.json`. Each has the same clean `build` source record, `omitted: []` and `dll` file receipt. Keep separate `exe` receipts. Save the official `editor` and `template` receipts and the experimental `pair`. Verify these inputs against their trusted pins before the run.
+- Use the GPU arguments above with `OPENRC_RT_ARM=official_off` and `official/result.json`. Require the official engine to lack the patched methods. Its draw terms are unavailable. Keep the checked logs with each arm. Add `--official` to the reader. The two Off runs must match on the native kernel, inputs, accepted states, submitted poses and scene. Inspect both the difference between p95s and the p95 of paired differences. Report clock bias before interpreting the [Off allowance](../../../../docs/plans/optional-ray-tracing.md#5-budgets-and-gates).
+
 **VSync control.** To isolate a slow clock, run both live arms at the same supported cap, such as 120 FPS. In a third fresh process repeat live Off with only `--disable-vsync` removed. Store the result under `sync_off/` and add `--sync-control` to the reader command. Keep the GPU comparison at its original 60 FPS cap. The reader verifies VSync enabled, matching cap and display, and matching scenery, shadows, antialiasing, reconstruction and reflection settings between the Off flights. All three samples must use the same executable, device and monitor. A driver override, dropped frame or presentation delay may still be invisible to the process loop. Inspect each `process_in_limits` flag separately. A valid report can describe a failed performance target.
 
 **Clock context for a GPU pair.** Start this poll before each launch and stop it after the circuit. Save the output as `gpu.csv` under that arm. Use one device and the same driver throughout.
@@ -504,11 +509,27 @@ Keep each checked runner’s `engine.log` and `report.json` under its arm, for e
 nvidia-smi --query-gpu=timestamp,driver_version,name,memory.used,utilization.gpu,temperature.gpu,clocks.gr,power.draw --format=csv,noheader,nounits --loop-ms=250
 ```
 
-Run `python3 -B club_sustained_cost.py <gpu-root> --clock-offset-minutes -300` for UTC−05:00. Substitute the local offset at capture. The reader aligns elapsed GPU time to the host start, checks both spans within 50 ms of the host duration and requires polls covering the run without gaps over 500 ms. It reports the range of polls inside and bracketing ±50 ms around each estimated draw start. These ranges cannot resolve the exact draw clock. Keep every draw and the original paired cost.
+Run `python3 -B club_sustained_cost.py <gpu-root> --clock-offset-minutes -300` for UTC−05:00. Substitute the local offset at capture. The reader aligns elapsed GPU time to the host start, checks both spans within 50 ms of the host duration and requires polls covering the run without gaps over 500 ms. It reports the range of polls inside and bracketing ±50 ms around each estimated draw start. The span check cannot detect a constant delay between submission and execution. Treat these polls as context only.
+
+Use `over_2_5_ms_windows` with or without clock logs to locate consecutive draws where Full minus Off exceeds 2.5 ms. Tick ranges include both ends. Compare the longest stretches and the largest peak across repeats before isolating an effect. Keep every draw in the paired p95. The budget applies to that percentile.
 
 **Locate a long wait with tracing Off.** In a new private export use the live arguments above with `OPENRC_RT_ARM=patched_off`, `OPENRC_CLUB_PHASES=1`, `--max-fps 120`, `--warmup=10` and `--t=10`. Keep other diagnostics off. Run `liveoff/` with `--disable-vsync`, then `sync_off/` without that flag. Retain the build receipt, frame reports and checked logs. Read these two flights alone with `python3 -B club_sustained_cost.py <root> --wait-control`. Unset `OPENRC_CLUB_PHASES` for normal measurements.
 
 Compare the [main-loop phases](../../../../tools/godtest/frame_phases.py) between runs. Each drawn interval must reconcile exactly to wall time on the main render thread. If all frames stall, compare phase medians across runs. The slow-frame excess is relative to the same run. A long `render` phase directs the next trace to rendering and presentation. A long `between` phase includes the limiter, events and sync. Neither isolates a specific wait or proves display cadence. Exclude these instrumented runs from the performance decision.
+
+### Windows desktop observation
+
+Run this short check **separately** on an unlocked, unobstructed primary display at 60 Hz or faster. Build [the reader](club_desktop.cpp) with Windows x64 MinGW in the private test directory.
+
+```sh
+g++ -std=c++17 -O2 -Wall -Wextra -static -D_WIN32_WINNT=0x0A00 -o club_desktop.exe club_desktop.cpp -ld3d11 -ldxgi -ldxguid -luser32
+```
+
+1. Use the [private circuit](#sustained-native-circuit) with `OPENRC_CLUB_DESKTOP=1`, VSync off, a 120 FPS cap, `--warmup=10 --t=15` and the live frame file. Keep phase timing off. Retain `identity.json` and the checked logs. Repeat for Full and Off.
+2. In the same managed desktop attempt start `club_desktop.exe <game-pid>` during warm-up without taking focus. Bind the PID to the checked child executable. Save stdout as `desktop.csv`, stderr separately and the PID and exit code as `observer.json` (keys `pid` and `exit`) under each live arm. The Windows reader copies just one row of the foreground client's binary marker to the CPU. It saves no images.
+3. Run `python3 -B club_sustained_cost.py <root> --desktop livefull`, then repeat with `liveoff`. The reader checks the draw sequence, PID, checked capture tag and at least 14 seconds of coverage. Time only changes of draw number using [DXGI desktop update timestamps](https://learn.microsoft.com/en-us/windows/win32/api/dxgi1_2/ns-dxgi1_2-dxgi_outdupl_frame_info). Report repeated images, unseen draw numbers between the endpoints and accumulated updates separately. Missed updates make the exact count of skipped draws uncertain. This measures desktop composition. It cannot establish physical scan-out or qualify performance with observation disabled.
+
+Unset `OPENRC_CLUB_DESKTOP` and exit the observer before running timing pairs.
 
 ## Flight comparisons
 

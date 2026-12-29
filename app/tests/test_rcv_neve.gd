@@ -7,6 +7,12 @@ const UiDriver := preload("res://tests/ui_driver.gd")
 const Model := preload("res://vehicles/ground/neve_360_model.gd")
 const ID := "neve-360"
 
+class CountedRig:
+	static var draws := 0
+	static func draw(visual, state, cg, road, pose, contacts) -> bool:
+		draws += 1
+		return Model.draw(visual, state, cg, road, pose, contacts)
+
 var failures := 0
 var checks := 0
 
@@ -45,6 +51,9 @@ func _run() -> void:
 		app.home._catalog_buttons[button].pressed.emit()
 		await process_frame
 		await _preview_shells(app, ui)
+		_check(app.home.livery_button.text.contains(tr("Body and paint"))
+			and app.home.livery_button.tooltip_text.contains(tr("Body and paint changes are cosmetic. Mass and collisions stay the same.")),
+			"Home distinguishes bodies from changes to the handling model")
 		app.home.fly_button.pressed.emit()
 		await process_frame
 		await process_frame
@@ -55,8 +64,11 @@ func _run() -> void:
 		activity.set_physics_process(false)
 		activity.set_process(false)
 		_garage(activity)
+		_parked(activity)
+		_bridge_sampling(activity)
 		_motion(activity)
 		_drive(activity)
+		_precision(activity)
 		activity.handle_action("home")
 		await process_frame
 		await process_frame
@@ -69,7 +81,8 @@ func _run() -> void:
 
 func _preview_shells(app: Node, ui: UiDriver) -> void:
 	var shapes := {}
-	for skin: String in ["", "apex_86", "paramo", "selene", "glacier", "apex_86"]:
+	for skin: String in ["", "apex_86", "paramo", "selene", "titan_900", "veloce_gt", "khepri",
+			"titan_900", "glacier", "apex_86"]:
 		app.set_livery(skin)
 		var ready: bool = await ui.wait_until(func() -> bool: return app.home_scene.preview_state() != "loading")
 		var parked: Dictionary = app.home_scene.airplane
@@ -111,6 +124,38 @@ func _garage(activity: Node3D) -> void:
 		"reverse strip")
 	activity.handle_action("lights")
 	_check(pods.head.emission_energy_multiplier > 0.0, "running lights")
+
+
+func _parked(activity: Node3D) -> void:
+	activity._visual_adapter = CountedRig
+	activity.handle_action("reset")
+	activity._process(0.0)
+	var started := CountedRig.draws
+	for i in 300:
+		activity._process(1.0 / 60.0)
+	_check(started == 1 and CountedRig.draws == started, "no shoe writes or rocker samples in 300 identical paused frames")
+	activity.handle_action("reset")
+	activity._process(0.0)
+	_check(CountedRig.draws == started + 1, "same-tick reset refreshes the parked tracks")
+	activity._visual_adapter = Model
+
+
+func _bridge_sampling(activity: Node3D) -> void:
+	var course: Dictionary = activity.session.course_snapshot()
+	var track: Dictionary = course.track
+	var unbaked := course.duplicate()
+	unbaked.erase("scenery_walls")
+	unbaked.erase("scenery_bins")
+	unbaked.erase("bridge_boxes")
+	var render := Activity._make_render_road(unbaked, false)
+	var reference := Activity.SimEnvironment.course_road(unbaked, false)
+	var matched := true
+	for along in range(-10, 11):
+		for across in range(-8, 9):
+			var n: float = track.center_north_m + along * 0.4
+			var e: float = track.center_east_m + across * 0.35
+			matched = matched and render.call(n, e) == reference.call(n, e)
+	_check(matched and not unbaked.has("bridge_boxes"), "cached reference rendering preserves deck, walls and approaches")
 
 
 func _motion(activity: Node3D) -> void:
@@ -192,3 +237,61 @@ func _drive(activity: Node3D) -> void:
 			followed = false
 	_check(followed and absf(session.forward_speed_m_per_s()) < 0.1, "follow the suspension through a stop")
 	activity.open_garage()
+
+
+func _precision(activity: Node3D) -> void:
+	var session: Node = activity.session
+	var previous: String = session.spawn_id
+	var recorded: PackedByteArray = session.state_snapshot().to_byte_array()
+	activity.dashboard.mode_selected.emit(Activity.PRECISION_MODE)
+	_check(activity._trail == null and activity._pending_spawn_id == "track_rollers"
+		and session.state_snapshot().to_byte_array() == recorded, "choosing a lesson preserves a driven run")
+	activity.handle_action("cancel_spawn")
+	_check(activity.mode == 0 and session.spawn_id == previous and activity.dashboard.modes.get_selected_id() == 0,
+		"cancelling Bridge returns to free drive")
+	activity.dashboard.mode_selected.emit(Activity.PRECISION_MODE)
+	activity.dashboard.mode_selected.emit(0)
+	_check(activity._pending_spawn_id.is_empty() and not activity.dashboard.spawn_proposal.visible,
+		"switching back to free drive cancels a pending lesson start")
+	activity.dashboard.mode_selected.emit(Activity.PRECISION_MODE)
+	activity.handle_action("restart_at_spawn")
+	_check(activity._trail != null and session.spawn_id == "track_rollers" and not activity._trail.visible
+		and activity.camera_rig.precision_course and activity.camera_rig.mode == activity.camera_rig.ORBIT,
+		"admit the course only at Bridge")
+	if activity._trail == null: return
+	activity.handle_action("resume")
+	session.tick_once({"armed": true, "steering": 0.0, "throttle": 0.0, "brake": 0.0, "reverse": false})
+	activity.handle_action("track_view")
+	activity._process(0.016)
+	_check(activity._trail.visible and activity._trail.elapsed_ticks == 1 and activity._heading_arrow.visible,
+		"guidance uses accepted ticks and the overview marks heading")
+	activity.dashboard.heading_marker.button_pressed = false
+	activity._process(0.016)
+	_check(not activity._heading_arrow.visible and activity._trail.elapsed_ticks == 1,
+		"marker visibility and redundant renders have no scoring authority")
+	activity.handle_action("recover")
+	_check(activity._trail.recoveries == 1 and session.spawn_id == "track_rollers", "recovery counts at Bridge")
+	activity.handle_action("reset")
+	_check(session.spawn_id == "track_rollers" and activity._trail.recoveries == 0 and session.tick == 0,
+		"restart preserves Bridge and clears the score")
+	activity.dashboard.mode_selected.emit(0)
+	_check(activity._trail == null and not activity.camera_rig.precision_course, "free drive removes the lesson")
+	activity.handle_action("resume")
+	for i in 190:
+		session.tick_once({"armed": true, "steering": 0.0, "throttle": 1.0, "brake": 0.0, "reverse": false})
+	activity.open_garage()
+	recorded = session.state_snapshot().to_byte_array()
+	activity.dashboard.mode_selected.emit(Activity.PRECISION_MODE)
+	_check(activity._trail == null and activity._pending_spawn_id == session.spawn_id
+		and activity.dashboard.spawn_proposal.visible and session.state_snapshot().to_byte_array() == recorded,
+		"even at Bridge a driven run needs a confirmed restart")
+	activity.handle_action("restart_at_spawn")
+	activity.handle_action("resume")
+	activity.handle_action("recover")
+	activity.dashboard.mode_selected.emit(0)
+	activity.dashboard.mode_selected.emit(Activity.PRECISION_MODE)
+	_check(activity._trail == null and activity.dashboard.spawn_proposal.visible and not session.run_valid
+		and not session.recovery_actions_snapshot().is_empty(), "mode change cannot hide a recovery on the same run")
+	activity.handle_action("restart_at_spawn")
+	_check(session.run_valid and session.tick == 0 and activity._trail.recoveries == 0,
+		"only a new attempt starts at Bridge with clean history")

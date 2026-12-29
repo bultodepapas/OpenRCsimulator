@@ -21,6 +21,32 @@ REAR = (
     "360   /   DUAL",
 )
 WHITE = (1, 1, 1, 1)
+# Keep the underlying colours on the vertices, but give these three surfaces
+# independent finish maps. Only the removable shell uses the new draw groups.
+TRIM = {
+    "Machined alloy": "Alloy",
+    "Gunmetal": "Alloy",
+    "Anodized amber": "Alloy",
+    "EPDM": "Rubber",
+    "Graphite": "Composite",
+}
+TILES = {"Alloy": 0.16, "Rubber": 0.08, "Composite": 0.115}
+
+
+def project(mesh, slots, transform=None):
+    """Box-project tileable grain in assembled metres, never the lettering."""
+    layer = mesh.uv_layers.new(name="Finish")
+    coords = [transform @ v.co if transform else v.co for v in mesh.vertices]
+    basis = transform.to_3x3().inverted().transposed() if transform else None
+    for polygon in mesh.polygons:
+        normal = basis @ polygon.normal if basis else polygon.normal
+        axis = max(range(3), key=lambda i: abs(normal[i]))
+        u, v = ((1, 2), (0, 2), (0, 1))[axis]
+        tile = TILES.get(slots[polygon.material_index], 0.1)
+        flip = -1 if (normal[axis] < 0) != (axis == 1) else 1
+        for index in polygon.loop_indices:
+            p = coords[mesh.loops[index].vertex_index]
+            layer.data[index].uv = (flip * p[u] / tile, p[v] / tile)
 
 
 def sha(path):
@@ -62,6 +88,8 @@ def material_key(part, group):
     if "neve_finish" in part.active_material:
         return part.active_material["neve_finish"]
     name = part.active_material.name
+    if group == "Body" and name in TRIM:
+        return TRIM[name]
     if name == "Vermilion enamel" and group == "Body":
         return "Vermilion"
     if name == "Smoked glazing":
@@ -84,8 +112,13 @@ def finish(key):
         material.use_nodes = True
         bsdf = material.node_tree.nodes.get("Principled BSDF")
         bsdf.inputs["Base Color"].default_value = WHITE
-        bsdf.inputs["Metallic"].default_value = 0.24
-        bsdf.inputs["Roughness"].default_value = 0.41
+        metal, rough = {
+            "Alloy": (0.78, 0.29),
+            "Rubber": (0.0, 0.59),
+            "Composite": (0.18, 0.26),
+        }.get(key, (0.24, 0.41))
+        bsdf.inputs["Metallic"].default_value = metal
+        bsdf.inputs["Roughness"].default_value = rough
     material.name = "Neve_" + key
     material.use_backface_culling = True
     return material
@@ -117,7 +150,11 @@ def bake(name, pivot, parts, graph, materials):
 
     for part in parts:
         key = material_key(part, name)
-        rgba = part.active_material.diffuse_color if key == "Hardware" else WHITE
+        rgba = (
+            part.active_material.diffuse_color
+            if key == "Hardware" or key in TILES
+            else WHITE
+        )
         bm = bmesh.new()
         if name == "Shoe":
             cube(bm, Vector(part.bound_box[0]), Vector(part.bound_box[6]))
@@ -159,6 +196,8 @@ def bake(name, pivot, parts, graph, materials):
     mesh.polygons.foreach_set("material_index", indices)
     mesh.polygons.foreach_set("use_smooth", [True] * len(faces))
     mesh.set_sharp_from_angle(angle=math.radians(42))
+    if name == "Body":
+        project(mesh, slots)
     color = mesh.color_attributes.new(name="Color", type="FLOAT_COLOR", domain="POINT")
     color.data.foreach_set("color", colors)
     mesh.update()
@@ -193,6 +232,7 @@ def main():
     output = dest / "neve_360.glb"
     bpy.ops.export_scene.gltf(
         filepath=str(output),
+        export_apply=True,
         export_format="GLB",
         use_selection=True,
         export_animations=False,
@@ -211,6 +251,7 @@ def main():
     assert len(triangles) == len(groups) and "Shoe" in triangles
     manifest = {
         "source": "Original OpenRC Neve360.blend R4, tools/ground/neve360.py",
+        "body_generator": "tools/ground/neve360_bodies.py",
         "source_sha256": sha(bpy.data.filepath),
         "exporter": "tools/ground/export_neve360.py",
         "blender": bpy.app.version_string,
@@ -226,4 +267,8 @@ def main():
 
 
 if __name__ == "__main__":
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from neve360_bodies import trail
+
+    trail()
     main()

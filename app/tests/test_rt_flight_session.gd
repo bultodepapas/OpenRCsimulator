@@ -35,7 +35,7 @@ class FakeController extends Node:
 		resumes += 1
 
 	func describe() -> Dictionary:
-		return {"state": "ACTIVE", "reason": "", "owns_aircraft": true, "samples": 16, "seam": "integrated"}.merged(observed)
+		return {"state": "ACTIVE", "reason": "", "owns_aircraft": true, "samples": 16, "seam": "integrated"}.merged(observed, true)
 
 
 var checks := 0
@@ -440,6 +440,12 @@ func _test_runtime_outcomes() -> void:
 		"engine_owns_casters": true, "scene_live": true}
 	check("a night start cannot claim Full on submission alone", session._outcome(night).mode == "off"
 		and session._outcome(night).reason == "unconfirmed")
+	var lit := night.merged({"engine_owns_casters": false, "lamps_confirmed": true}, true)
+	check("a fresh night flight can confirm Full independently of sun ownership",
+		session._outcome(lit).mode == "full" and session._outcome(lit).reason == "shadow_suspended")
+	check("stale lamp evidence cannot promote a stopped or fallback scene",
+		session._outcome(lit.merged({"scene_live": false}, true)).mode == "off"
+		and session._outcome(lit.merged({"caster_scene": {"effective": "script"}}, true)).mode == "off")
 	night.scene_confirmed = true
 	check("a suspended sun can coexist with traced lamps", session._outcome(night).mode == "full"
 		and session._outcome(night).reason == "shadow_suspended")
@@ -471,6 +477,22 @@ func _test_runtime_outcomes() -> void:
 
 func _test_smoke() -> void:
 	check("ordinary builds cannot enable package logging", not Smoke.enabled())
+	var heli := preload("res://helicopter_main.gd").new()
+	heli.session = heli.Session.new()
+	heli._ray_tracing.route = "menu"
+	var parked := Smoke._flight_draw(heli)
+	check("the helicopter records its real menu session and backend even while Off",
+		parked.aircraft == "xcell-60-research" and parked.stock_visual and parked.route == "menu"
+		and not parked.controller and parked.physics == heli.session.stage_backend_status() and parked.tick == 0
+		and parked.landscape == heli.landscape_id and parked.livery == heli.livery)
+	heli.creator_visual = {"name": "donor"}
+	check("a donor is not the stock HX-700", not Smoke._flight_draw(heli).stock_visual)
+	heli.session.free()
+	heli.free()
+	var unrelated := Node.new()
+	check("only aircraft produce flight rows", Smoke._flight_draw(unrelated).is_empty()
+		and not Smoke._flight_draw(null).has("aircraft"))
+	unrelated.free()
 	var session := Session.new()
 	session.route = "menu"
 	var preference := Settings.normalize({"ray_tracing": "full"})
@@ -485,9 +507,15 @@ func _test_smoke() -> void:
 		and full.controller and full.admission.effective_mode == "full" and full.owns_aircraft
 		and full.engine_owns_casters and full.scene_confirmed and full.engine == fake.observed.engine_status)
 	fake.observed.engine_status.merge({"light_count": 3, "lights_matched": 2, "light_samples": 4})
+	fake.observed.lights = {"roles": {"landing": {"chosen": 1}, "nav": {"chosen": 2}}}
+	fake.observed.merge({"state": "SUSPENDED", "scene_confirmed": false, "lamps_confirmed": true,
+		"engine_owns_casters": false, "owns_aircraft": false}, true)
 	var lamps := Smoke._draw(session)
 	check("the smoke receipt distinguishes requested lights, matches and samples",
-		lamps.engine.light_count == 3 and lamps.engine.lights_matched == 2 and lamps.engine.light_samples == 4)
+		lamps.engine.light_count == 3 and lamps.engine.lights_matched == 2 and lamps.engine.light_samples == 4
+		and lamps.landing_selected == 1 and lamps.nav_selected == 2
+		and lamps.lamps_confirmed and not lamps.scene_confirmed and not lamps.engine_owns_casters
+		and lamps.admission.effective_mode == "full" and lamps.admission.runtime_reason == "shadow_suspended")
 	fake.free()
 	session.note_admission(preference, ["crash_latch_open"], false, 0)
 	var blocked := Smoke._draw(session)

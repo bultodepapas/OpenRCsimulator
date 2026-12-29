@@ -70,7 +70,7 @@ static func bank_contact(b: PackedFloat64Array, lake: Dictionary, shape := {}) -
 		var e := b[1] + off[1]
 		var terrain := Lake._terrain_point_state(lake, n, e)
 		var depth := b[2] + off[2] - terrain[6]
-		if depth < 0.0 and terrain[0] > 0.5:
+		if depth < 0.0:
 			continue
 		if depth > worst:
 			worst = depth
@@ -256,18 +256,27 @@ static func run_up(prior: Dictionary, frame: Dictionary, lake: Dictionary, dt: f
 	for i in 3:
 		b[3+i] = velocity[i]
 		b[10+i] = rates[i]
-	# A dragging prop and rudder wear independently, only while in contact.
+	# Each part wears once per slide interval. For a multi-point hull choose
+	# its deepest contact on either side, independent of the probe count.
 	var distance := sqrt(step[0]*step[0] + step[1]*step[1])
 	if distance > 0.0:
-		for index in 3:
-			var f: Array = features[index]
+		var speed := sqrt(v[0]*v[0] + v[1]*v[1])
+		var exposure := distance * minf(1.0, speed/3.0)
+		var hull_depth := 0.0
+		var hull_point := PackedFloat64Array()
+		for f: Array in features:
 			var local := M.v3(f[0], f[1], f[2])
 			var off := M.q_rotate(attitude, local)
 			var depth := b[2] + off[2] - Lake._terrain_point_state(lake, b[0]+off[0], b[1]+off[1])[6]
-			var abrasion := distance * smoothstep(-0.001, 0.015, depth)
-			var speed := sqrt(v[0]*v[0] + v[1]*v[1])
-			var rate := [0.8, 0.65 + minf(prior.continuous[0] / 1800.0, 1.0), 0.3]
-			damage(frame.aux, f[3], abrasion * float(rate[index]) * minf(1.0, speed/3.0), local)
+			if f[3] == HULL:
+				if depth > hull_depth:
+					hull_depth = depth
+					hull_point = local
+				continue
+			var rate := 0.8 if f[3] == RUDDER else 0.65 + minf(prior.continuous[0] / 1800.0, 1.0)
+			damage(frame.aux, f[3], exposure * rate * smoothstep(0.0, 0.015, depth), local)
+		if hull_depth > 0.0:
+			damage(frame.aux, HULL, exposure * 0.3 * smoothstep(0.0, 0.015, hull_depth), hull_point)
 
 
 ## Assisted righting holds station. Apply the remaining fraction of a smooth

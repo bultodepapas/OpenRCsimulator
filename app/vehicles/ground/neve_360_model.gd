@@ -16,6 +16,9 @@ const DATUM := 0.062
 const DRIVE := Vector2(0.140, 0.052)
 const OFFSET := 0.051
 const DROP := 0.028
+const ROCKER_SPAN := 0.052
+# Keep the walking beams inside the ±0.15 rad sweep of the R4 assembly.
+const ROCKER_LIMIT := 0.15
 # The spring stops start at -4 and +9 mm. The rig allows another millimetre
 # for elastic stop deflection, including droop when a belt unloads.
 const MIN_LIFT := -0.005
@@ -64,12 +67,17 @@ static func build(skin := "") -> Dictionary:
 	if lamps.is_empty():
 		root.free()
 		return {"ok": false, "error": "Missing Névé lamp surfaces"}
+	if skin == "khepri":
+		_fit_eye_rings(nodes.Body, lamps.head)
 	var contacts := PackedVector3Array()
 	var shoe_poses := {}
+	var running_gear: Array[GeometryInstance3D] = []
 	for corner: String in CORNERS:
 		var station := corner.right(1) + ("_front" if corner.begins_with("F") else "_rear")
-		# Wet and dry ground effects use one visible roller per contact.
-		nodes[corner + "_WheelMesh"] = nodes["Roller_" + station + "_A"]
+		# Dust and spray originate at the measured station between the two axles.
+		nodes[corner + "_WheelMesh"] = nodes["Rocker_" + station]
+		for suffix: String in ["_A", "_B"]:
+			running_gear.append(nodes["Roller_" + station + suffix])
 		var contact: Vector3 = rest["Rocker_" + station]
 		contact.y = -DATUM
 		contacts.append(contact)
@@ -85,10 +93,15 @@ static func build(skin := "") -> Dictionary:
 		belt.multimesh.instance_count = COUNT
 		root.add_child(belt)
 		nodes[str(belt.name)] = belt
+		running_gear.append(belt)
+		running_gear.append(nodes["Sprocket_" + side])
+		running_gear.append(nodes["Idler_" + side])
 	nodes.Shoe.free()
 	nodes.erase("Shoe")
 	var visual := {"ok": true, "root": root, "nodes": nodes, "rest": rest,
 		"skin": paint.get("skin", ""), "bumper_lamps": lamps,
+		"running_gear": running_gear, "contact_radius_m": DATUM - DROP,
+		"belt_speed_mps": PackedFloat64Array([0.0, 0.0]),
 		"track_contacts": contacts, "shoe_poses": shoe_poses, "travel_outside_art": false}
 	var parked := PackedFloat64Array()
 	parked.resize(31)
@@ -102,6 +115,7 @@ static func build(skin := "") -> Dictionary:
 static func park_tracks(visual: Dictionary) -> void:
 	var surface := SurfaceTool.new()
 	var shoe: Mesh = visual.nodes.Belt_L.multimesh.mesh
+	visual.erase("running_gear")
 	for side: String in SIDES:
 		for pose: Transform3D in visual.shoe_poses[side]:
 			surface.append_from(shoe, 0, pose)
@@ -155,32 +169,73 @@ static func _lights(nodes: Dictionary, replacement: bool) -> Dictionary:
 	return pods if pods.has_all(tints.keys()) else {}
 
 
-static func draw(visual: Dictionary, state: PackedFloat64Array, cg_height_m: float) -> bool:
+## The recessed seven-LED clusters are too small to read from the pilot station.
+## Use their existing circuit for two thin running lights around the black bezels.
+static func _fit_eye_rings(body: MeshInstance3D, lens: Material) -> void:
+	var ring := TorusMesh.new()
+	ring.inner_radius = 0.016
+	ring.outer_radius = 0.019
+	ring.rings = 32
+	ring.ring_segments = 6
+	ring.material = lens
+	for side in [-1.0, 1.0]:
+		var light := MeshInstance3D.new()
+		light.name = "EyeRingL" if side < 0.0 else "EyeRingR"
+		light.mesh = ring
+		light.rotation.x = PI / 2.0
+		light.position = Vector3(side * 0.061, 0.149, -0.1785)
+		light.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		body.add_child(light)
+
+
+static func draw(visual: Dictionary, state: PackedFloat64Array, cg_height_m: float,
+		road := Callable(), drawn_pose := Transform3D.IDENTITY, contacts := PackedByteArray()) -> bool:
 	if state.size() != 31 or not visual.get("ok", false) or not is_finite(cg_height_m):
 		return false
 	for value in state:
 		if not is_finite(value):
 			return false
-	var rotation := Frames.quat_to_render(state.slice(6, 10))
-	var position := Frames.ned_to_render([state[0], state[1], state[2]])
-	visual.root.transform = Frames.root_transform(rotation, position, Vector3.UP * cg_height_m)
+	if road.is_valid():
+		visual.root.transform = drawn_pose
+	else:
+		var rotation := Frames.quat_to_render(state.slice(6, 10))
+		var position := Frames.ned_to_render([state[0], state[1], state[2]])
+		visual.root.transform = Frames.root_transform(rotation, position, Vector3.UP * cg_height_m)
 	visual.travel_outside_art = false
-	_pose_side(visual, state, 0)
-	_pose_side(visual, state, 1)
+	_pose_side(visual, state, 0, road, contacts)
+	_pose_side(visual, state, 1, road, contacts)
 	return true
 
 
-static func _pose_side(visual: Dictionary, state: PackedFloat64Array, index: int) -> void:
+## Sample at the two shoe footprints. Resolve their chord in the interpolated
+## chassis frame so an aligned hill produces zero rotation relative to the cab.
+static func _rocker_angle(road: Callable, pose: Transform3D, pivot: Vector3) -> float:
+	var centre := pose * (pivot - Vector3.UP * (DATUM - DROP))
+	var chord := -pose.basis.z * ROCKER_SPAN
+	var rear := centre - chord * 0.5
+	var front := centre + chord * 0.5
+	var a: Dictionary = road.call(-rear.z, rear.x)
+	var b: Dictionary = road.call(-front.z, front.x)
+	chord.y = float(b.get("height_m", NAN)) - float(a.get("height_m", NAN))
+	if not is_finite(chord.y):
+		return 0.0
+	var angle := atan2(chord.dot(pose.basis.y), -chord.dot(pose.basis.z))
+	return clampf(angle, -ROCKER_LIMIT, ROCKER_LIMIT)
+
+
+static func _pose_side(visual: Dictionary, state: PackedFloat64Array, index: int,
+		road := Callable(), contacts := PackedByteArray()) -> void:
 	var side: String = SIDES[index]
 	var nodes: Dictionary = visual.nodes
 	var rest: Dictionary = visual.rest
 	var phase := state[25 + index]
 	var advance := phase * RADIUS
+	visual.belt_speed_mps[index] = state[21 + index] * RADIUS
 	var sprocket: Node3D = nodes["Sprocket_" + side]
 	sprocket.basis = Basis(Vector3.RIGHT, -fmod(phase, TAU))
 	var rollers := PackedVector2Array()
-	# Walk from the rear idler towards the front drive. Each arm sweeps an
-	# arc, keeping its walking beam level at the one measured bogie height.
+	# The measured lift controls the fulcrum. Only the visual rocker angle
+	# follows the local terrain. An unsupported station returns to neutral.
 	for corner: int in [index + 2, index]:
 		var station := side + ("_rear" if corner >= 2 else "_front")
 		var lift := clampf(state[13 + corner], MIN_LIFT, MAX_LIFT)
@@ -190,11 +245,18 @@ static func _pose_side(visual: Dictionary, state: PackedFloat64Array, index: int
 		var offset := sqrt(OFFSET * OFFSET + DROP * DROP - drop * drop)
 		var delta := Vector3(0, lift, offset - OFFSET)
 		nodes["Arm_" + station].basis = Basis(Vector3.RIGHT, atan2(drop, offset) - atan2(DROP, OFFSET))
-		nodes["Rocker_" + station].position = rest["Rocker_" + station] + delta
-		var rotation := Basis(Vector3.RIGHT, -fmod((advance - delta.z) / ROLLER_RADIUS, TAU))
+		var fulcrum: Vector3 = rest["Rocker_" + station]
+		var pivot := fulcrum + delta
+		var angle := 0.0
+		if contacts.size() == 4 and contacts[corner] != 0 and road.is_valid():
+			angle = _rocker_angle(road, visual.root.transform, pivot)
+		var rocker := Basis(Vector3.RIGHT, angle)
+		nodes["Rocker_" + station].transform = Transform3D(rocker, pivot)
 		for suffix: String in ["_A", "_B"]:
 			var key := "Roller_" + station + suffix
-			var center: Vector3 = rest[key] + delta
+			var origin: Vector3 = rest[key]
+			var center := pivot + rocker * (origin - fulcrum)
+			var rotation := Basis(Vector3.RIGHT, -fmod((advance - (center.z - origin.z)) / ROLLER_RADIUS, TAU))
 			nodes[key].transform = Transform3D(rotation, center)
 			rollers.append(Vector2(-center.z, center.y + DATUM))
 	var idler: Node3D = nodes["Idler_" + side]

@@ -118,6 +118,7 @@ func run() -> void:
 	_test_scaling()
 	_test_sixteen()
 	_test_view()
+	_test_field_fallback()
 	_test_fixture_families()
 	print("RT light priority: %d passed, %d failed" % [checks - failures, failures])
 	quit(1 if failures else 0)
@@ -428,6 +429,23 @@ func _test_view() -> void:
 		and _ids(Lights.select_ranked([_lamp("mid", Lights.Kind.FIELD, Vector3(0, 3, 100), 5.0, 20.0)], runway_aircraft, eye, [], 16, false, distant).list) == ["mid"])
 	check("N2 view: an aircraft light takes no view score",
 		float(Lights.select_ranked([_lamp("nav", Lights.Kind.NAV, Vector3(0, 2, 15), 1.0, 3.0)], Vector3(0, 2, 15), eye, [], 16, false, pavilion).list[0].view_score) == 0.0)
+
+
+func _test_field_fallback() -> void:
+	# One near lamp and two view-only lamps compete for two field reservations.
+	var lamps := [
+		_lamp("near", Lights.Kind.FIELD, Vector3(0, 0, -1), 4.0, 4.0),
+		_lamp("visible", Lights.Kind.FIELD, Vector3(0, 0, -10), 1.0, 2.0),
+		_lamp("next", Lights.Kind.FIELD, Vector3(0, 0, -20), 1.0, 2.0),
+	]
+	var original := lamps.duplicate(true)
+	var result := Lights.select_ranked(lamps, Vector3.ZERO, Vector3.ZERO, [], TEST_CAPACITY, false,
+		_view(Vector3.ZERO, Vector3.FORWARD))
+	check("field fallback skips the near lamp and leaves the last lamp free",
+		result.ids == ["near", "visible", "next"] and _ids(result.list) == result.ids
+		and result.reserved == 2 and result.dropped == 0
+		and result.list[0].reserved and result.list[1].reserved and not result.list[2].reserved)
+	check("reservations never change the candidate lamps", lamps == original)
 
 
 ## VQ-RT-N2: stops by fixture family, from the role meta or the fixture builders' node names.

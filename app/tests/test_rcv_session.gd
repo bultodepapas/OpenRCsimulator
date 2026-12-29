@@ -463,7 +463,15 @@ func _test_recording_export(session) -> void:
 	session.tick_once(neutral)
 	_check("recording can explicitly resume after neutral arming", session.resume())
 	var forward: Dictionary = sampler.sample({"accelerate": true}, {})
+	var published := []
+	session.tick_advanced.connect(func(_tick, _time, state, telemetry):
+		published.append(state[0])
+		state[0] = NAN
+		telemetry.damage.drive_scale = -1.0, CONNECT_ONE_SHOT)
 	_check("recording tick advances", session.tick_once(forward) and session.tick == 1)
+	_check("published pose and damage cannot mutate the session or its recording", published.size() == 1
+		and session.state_snapshot()[0] == published[0] and session.telemetry_snapshot().damage.drive_scale >= 0.0
+		and session._record_samples[session._record_sample_width + 5] == published[0])
 	_check("recovery during recording stays explicit and marks the run invalid",
 		session.manual_recovery() and session.recording and session.paused and not session.run_valid
 		and not session.event_tape_snapshot().is_empty())

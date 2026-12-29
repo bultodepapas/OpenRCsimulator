@@ -13,7 +13,7 @@ protected:
 	static void _bind_methods() {
 		ClassDB::bind_method(D_METHOD("slide", "vn", "ve", "spin", "dt"), &OpenRCBoatHull::slide);
 		ClassDB::bind_method(D_METHOD("wake_sample", "body", "plane", "wash"), &OpenRCBoatHull::wake_sample);
-		ClassDB::bind_method(D_METHOD("hull_loads", "body", "plane", "cells"), &OpenRCBoatHull::hull_loads);
+		ClassDB::bind_method(D_METHOD("hull_loads", "body", "plane", "cells", "damage"), &OpenRCBoatHull::hull_loads, DEFVAL(0.0));
 	}
 
 	// The transom is linear from keel to chine. Clip each half separately,
@@ -81,14 +81,13 @@ public:
 	}
 
 	PackedFloat64Array hull_loads(const PackedFloat64Array &body, const PackedFloat64Array &plane,
-			const PackedFloat64Array &cells) const {
+			const PackedFloat64Array &cells, double damage) const {
 		if (body.size() != 13 || plane.size() != 8 || !cells.size() || cells.size() % 5) return {};
 		const auto *b = body.ptr(), *s = plane.ptr(), *c = cells.ptr();
 		const double u = b[3], v = b[4], w = b[5], p = b[10], q = b[11], r = b[12];
 		const double dx = s[4], dy = s[5], dz = s[6];
-		const double incidence = std::clamp(-s[1], 0.0, 0.30);
-		const double pressure = 499.0 * std::max(0.0, u) * std::max(0.0, u)
-				* (0.018 + 0.52 * incidence) * std::max(0.0, dz);
+		const double lift_scale = 499.0 * std::max(0.0, 0.018 + 0.52 * std::min(-s[1], 0.30)) * std::max(0.0, dz);
+		const double resistance = 2.0 * (1.0 + damage);
 		PackedFloat64Array result;
 		result.resize(6);
 		auto *loads = result.ptrw();
@@ -106,9 +105,11 @@ public:
 			const double vz = w + p * y - q * x - dz * s[7];
 			const double heave = vx * dx + vy * dy + vz * dz;
 			const double up = 998.0 * 9.80665 * area * depth + wet * heave * (690.0 + 260.0 * std::max(0.0, heave));
-			const double ax = -up * dx - wet * vx * (0.9 + 2.0 * std::abs(vx));
+			// FLP-01. Limit the planing force to zero positive work at each moving cell.
+			const double k = lift_scale * wet * std::max(0.0, vx);
+			const double ax = -up * dx - wet * vx * (0.9 + resistance * std::abs(vx)) + k * std::min(0.0, vz);
 			const double ay = -up * dy - wet * vy * (95.0 + 110.0 * std::abs(vx) + 420.0 * std::abs(vy));
-			const double az = -up * dz - pressure * wet;
+			const double az = -up * dz - k * vx;
 			loads[0] += ax;
 			loads[1] += ay;
 			loads[2] += az;

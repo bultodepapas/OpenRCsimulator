@@ -42,6 +42,7 @@ finishes = {}
 
 def enamel(name, color, metal=0.24, roughness=0.24, slot=None):
     mat = materials.new(name)
+    mat.use_backface_culling = True
     rgb = tuple((int(color[i : i + 2], 16) / 255) ** 2.2 for i in (0, 2, 4)) + (1,)
     mat.diffuse_color = rgb
     bsdf = mat.node_tree.nodes["Principled BSDF"].inputs
@@ -224,6 +225,58 @@ def saddles(width):
             disk("Quarter turn", (s * (width + 2), y, 111), 1.55, 1, silver, X, 6)
 
 
+def trail():
+    """Keep R4 hardpoints, light groups and rear bumper separate."""
+    global frame
+    frame = bpy.data.objects.new("Body_lift_off", None)
+    scene.collection.objects.link(frame)
+    frame.parent = bpy.data.objects["Neve_360"]
+    frame.empty_display_size = 0.012
+    for group in list(scene.collection.children):
+        if group.name[:2] not in ("05", "06"):
+            continue
+        for obj in list(group.objects):
+            if obj.name.startswith(game.REAR):
+                continue
+            if obj.type == "EMPTY":
+                obj.parent = frame
+            elif obj.type in ("MESH", "FONT", "CURVE"):
+                parts.append(obj)
+                # The inspection model embeds the ends of these fittings in
+                # their seats. Trim them to the mating planes for lift-off.
+                if obj.name == "Engine skirt":
+                    for vertex in obj.data.vertices:
+                        if vertex.co.z < 0.11:
+                            vertex.co.z += 0.00255
+                elif obj.name.startswith("Cab catch"):
+                    obj.location.z = 0.11305
+                elif obj.name.startswith("Hatch riser"):
+                    obj.scale.z = 26.45 / 28
+                    obj.location.z = 0.109775
+                elif obj.name.startswith("Service skirt"):
+                    obj.location.z = 0.10955
+                elif obj.name == "Radiator":
+                    obj.location.z = 0.12405
+    section("05 | Alpine team • roof and load bed")
+    # Service markings and pressed roof stiffeners flank the beacon.
+    red = materials["Vermilion enamel"]
+    for s in (-1, 1):
+        for x in (42, 51):
+            box("Pressed roof bead", (s * x, 71, 215), (3, 85, 2), ivory, 0.95)
+        box("Roof team flash", (s * 29, 57, 215.22), (5, 129, 0.46), red, 0.15)
+        box("Roof keyline", (s * 24, 57, 215.23), (1.5, 129, 0.46), gray, 0.13)
+        for y in (-133, -113):
+            box("Bed tie-down", (s * 42, y, 129), (19, 5, 3), black, 1)
+            rod("Bed loop", (s * 42 - 6, y, 130), (s * 42 + 6, y, 130), 1.25, silver)
+        for y in (-129, -111, -93):
+            box("Reflector", (s * 77, y, 117), (1.1, 12, 3), orange, 0.38)
+    disk("Roof roundel", (0, 68, 215.35), 21, 0.65, gray, Z, 48)
+    text("36", (0, 68, 215.9), 32, ivory, (0, 0, pi), 0.15)
+    text("A L P I N E", (0, 22, 215.2), 9, gray, (0, 0, pi))
+    text("F I E L D    K I T", (0, -65, 151.65), 9, ivory, (0, 0, 0))
+    bpy.context.view_layer.update()
+
+
 def apex():
     section("05 | Apex 86 • ground effect")
     aqua = enamel("Lagoon blue", "00bfae", 0.31, 0.21, "Coach")
@@ -241,7 +294,7 @@ def apex():
         0.8,
         2.4,
     )
-    box("Carbon splitter", (0, 172, 111), (180, 12, 4), ink, 1.8)
+    box("Carbon splitter", (0, 172, 111), (180, 12, 4), gray, 1.8)
     saddles(110)
     # Continuous canopy and a narrow roof. The leading edge slopes down
     # over the radio tray, the trailing edge blends into the engine cover.
@@ -322,7 +375,22 @@ def apex():
     box("Chin slot", (0, 176.6, 117), (85, 3, 8), black, 1.4)
     for x in range(-36, 37, 6):
         box("Inlet fin", (x, 178, 117), (1, 1, 6), steel, 0.25)
-    text("A P E X", (8, 176.55, 128), 9, ink, FRONT, 0.18)
+    for s in (-1, 1):
+        # Recessed pins and flag squares use geometry so the race markings
+        # remain legible even without detail maps.
+        for y in (6, 96):
+            disk("Hood pin ring", (s * 94, y, 140.2), 4.4, 1, ink)
+            disk("Pin fastener", (s * 94, y, 141), 2.2, 1, silver, Z, 6)
+        for row in range(2):
+            for j in range(5):
+                box(
+                    "Chequer",
+                    (s * 110.55, 110 + 5.5 * j, 121 + 5.5 * row),
+                    (1, 5.5, 5.5),
+                    ink if (row + j) % 2 else ivory,
+                    0.1,
+                )
+    text("A P E X", (8, 176.13, 128), 9, ink, FRONT, 0.18)
     section("06 | Apex 86 • aero pack")
     box("Engine cover", (0, -129, 140), (144, 56, 3), ink, 1.45)
     for y in range(-150, -102, 8):
@@ -350,7 +418,7 @@ def apex():
         box("Rear mesh", (s * 65, -165, 126), (42, 3, 11), ink)
         for j in range(5):
             box("Outlet", (s * (50 + j * 7), -167, 126), (2, 2, 8), steel)
-    box("Inverted wing", (0, -149, 168), (209, 35, 5), ink, 2).rotation_euler.x = -0.12
+    box("Inverted wing", (0, -149, 168), (209, 35, 5), gray, 2).rotation_euler.x = -0.12
     box("Gurney", (0, -166, 172), (209, 2, 5), aqua)
     text("A P E X   /   8 6", (0, -165.3, 126), 11, ink)
 
@@ -459,7 +527,12 @@ def paramo():
                 0.5,
                 0.09,
             )
-        flank("P Á R A M O", s, 97, 4, 143, 9, pine)
+        flank("P Á R A M O", s, 96.15, 4, 143, 9, pine)
+        for z in (134, 151):
+            box("Cab hinge", (s * 97, 138, z), (3, 9, 5), pine, 1)
+            disk("Hinge pin", (s * 99, 139, z), 1.4, 7, silver)
+        for y in (-70, 127):
+            disk("Rubber plug", (s * 96.5, y, 115), 2.2, 2, black, X)
         for j in range(8):
             box(
                 "Rear air scoop", (s * 96.6, -132 + j * 7, 145), (3, 4, 17), pine, 1
@@ -652,6 +725,19 @@ def selene():
         disk("Navcam", (x, 183, 145), 7, 5, black, Y)
         disk("Navcam lens", (x, 186, 145), 5, 2, glass, Y)
         disk("Navcam glint", (x + 1, 187.2, 146), 1, 1, teal, Y)
+    for s in (-1, 1):
+        # A three-bar survey mark and exposed service locks on the roof.
+        for j in range(3):
+            box(
+                "Survey bars",
+                (s * (27 + 5 * j), 109, 224.25),
+                (3, 15 + j * 4, 0.6),
+                ink,
+                0.15,
+            )
+        for y in (56, 135):
+            disk("Roof insert", (s * 42, y, 224), 3.1, 1.1, steel)
+            disk("Access screw", (s * 42, y, 224.6), 1.8, 1, black, Z, 6)
     text("S E L E N E", (0, 178.65, 126), 10, ink, FRONT)
     # Scanning head on the roof centreline.
     for z, r, h, m in (
@@ -818,19 +904,22 @@ def fit():
 
 def render(dest, kind, aim_z):
     cam = scene.camera
-    scene.cycles.samples = 6 if kind == "preview" else 24
+    scene.cycles.samples = 6 if kind == "preview" else 12
+    scene.render.image_settings.file_format = "JPEG"
+    scene.render.image_settings.quality = 96
     scene.render.resolution_percentage = 52 if kind == "preview" else 100
     for name, p in (
         ("Front", (0.68, 0.87, 0.47)),
         ("Rear", (0.92, -0.76, 0.48)),
-        ("Profile", (1, 0, 0.125)),
+        ("Profile", (1, 0, aim_z)),
     ):
+        bpy.data.objects["Plinth"].hide_render = name == "Profile"
         cam.location = p
         cam.rotation_euler = (
             (V((0, 0.004, aim_z)) - V(p)).to_track_quat("-Z", "Y").to_euler()
         )
         cam.data.ortho_scale = 0.66 if name == "Profile" else 0.705
-        scene.render.filepath = str(dest / (name + ".png"))
+        scene.render.filepath = str(dest / (name + ".jpg"))
         bpy.ops.render.render(write_still=True)
 
 
@@ -842,24 +931,54 @@ def build():
     assert original.name == "Neve360.blend" and original.parent != dest
     source = game.sha(original)
     scene.frame_set(1)
-    for group in list(scene.collection.children):
-        if group.name[:2] not in ("05", "06"):
-            continue
-        for obj in list(group.objects):
-            if obj.name.startswith(game.REAR):
-                bpy.data.objects["Rear housing"].users_collection[0].objects.link(obj)
-            else:
-                bpy.data.objects.remove(obj, do_unlink=True)
-        bpy.data.collections.remove(group)
-    global frame
-    frame = bpy.data.objects.new("Body_lift_off", None)
-    scene.collection.objects.link(frame)
-    frame.parent = bpy.data.objects["Neve_360"]
-    frame.empty_display_size = 0.012
-    aim_z = {"selene": 0.143, "paramo": 0.134, "apex_86": 0.104}[key]
-    designs[key]()
+    stock = key in ("vermilion", "glacier")
+    if stock:
+        aim_z = 0.12
+        trail()
+    else:
+        for group in list(scene.collection.children):
+            if group.name[:2] not in ("05", "06"):
+                continue
+            for obj in list(group.objects):
+                if obj.name.startswith(game.REAR):
+                    bpy.data.objects["Rear housing"].users_collection[0].objects.link(
+                        obj
+                    )
+                else:
+                    bpy.data.objects.remove(obj, do_unlink=True)
+            bpy.data.collections.remove(group)
+        global frame
+        frame = bpy.data.objects.new("Body_lift_off", None)
+        scene.collection.objects.link(frame)
+        frame.parent = bpy.data.objects["Neve_360"]
+        frame.empty_display_size = 0.012
+        aim_z = {
+            "selene": 0.143,
+            "paramo": 0.134,
+            "apex_86": 0.104,
+            "titan_900": 0.145,
+            "veloce_gt": 0.111,
+            "khepri": 0.12,
+        }[key]
+        if key == "titan_900":
+            from neve360_titan import titan_900
+
+            titan_900()
+        elif key == "veloce_gt":
+            from neve360_veloce import veloce_gt
+
+            veloce_gt()
+        elif key == "khepri":
+            from neve360_khepri import khepri
+
+            khepri()
+        else:
+            designs[key]()
     bpy.context.view_layer.update()
     report = fit()
+    import neve360_finish
+
+    neve360_finish.studio(key, parts)
     bpy.ops.object.select_all(action="DESELECT")
     scene.view_settings.exposure = -0.38
     cam = scene.camera
@@ -877,6 +996,12 @@ def build():
     bpy.ops.wm.save_as_mainfile(filepath=str(dest / (key + ".blend")), compress=True)
     if options:
         render(dest, options[0], aim_z)
+    report.update(
+        blender=bpy.app.version_string, source_sha256=source, parts=len(parts)
+    )
+    if stock:
+        (dest / "fit.json").write_text(json.dumps(report, indent=2) + "\n")
+        return
     for slot, mat in finishes.items():
         game_mat = mat.copy()
         game_mat.name = "Neve_" + slot
@@ -885,6 +1010,7 @@ def build():
     output = dest / (key + ".glb")
     bpy.ops.export_scene.gltf(
         filepath=str(output),
+        export_apply=True,
         export_format="GLB",
         use_selection=True,
         export_animations=False,
@@ -894,7 +1020,15 @@ def build():
     raw = output.read_bytes()
     doc = json.loads(raw[20 : 20 + int.from_bytes(raw[12:16], "little")])
     assert [node["name"] for node in doc["nodes"]] == ["Body"]
-    assert "Neve_Light_Head" in [mat["name"] for mat in doc["materials"]]
+    assert {
+        "Neve_Light_Head",
+        "Neve_Coach",
+        "Neve_Rubber",
+        "Neve_Alloy",
+        "Neve_Composite",
+    } <= {mat["name"] for mat in doc["materials"]}
+    assert all("TEXCOORD_0" in p["attributes"] for p in doc["meshes"][0]["primitives"])
+    assert not doc.get("images")
     report.update(
         blender=bpy.app.version_string,
         source_sha256=source,
@@ -910,4 +1044,7 @@ def build():
 
 
 designs = {"apex_86": apex, "paramo": paramo, "selene": selene}
-build()
+
+if __name__ == "__main__":
+    sys.modules["neve360_bodies"] = sys.modules[__name__]
+    build()

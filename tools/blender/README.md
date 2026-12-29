@@ -18,6 +18,12 @@ tools/blender/mcp-bridge.sh --gui path/to/file.blend   # full Blender under Xvfb
 
 The agent client starts `mcp-server.sh` itself after you approve the project server (`/mcp` in Claude Code). The bridge must be running for the live tools: `execute_blender_code`, `get_objects_summary`, `render_*`. The `*_for_cli` tools open a `.blend` in a background Blender of their own and need no bridge. The documentation tools (`search_api_docs`, `search_manual_docs`, `get_python_api_docs`) work offline.
 
+## Checking a removable vehicle body
+
+Use the [Névé generator](../ground/README.md#rcv-53-interchangeable-bodies) for a repeatable build. It runs without a bridge. Reopen the saved assembly, move the body parent and play the articulated chassis. Check mount contact, cable and antenna clearance, then inspect both sides for floating trim or reversed markings. Check the top and underside through the actual camera.
+
+Inspect the saved materials too. Verify that linked maps are packed, roughness and normals are non-colour data, and mesh UVs have a consistent physical scale. Reimport the game GLB in a clean scene and check the neutral transform, visible faces and named surfaces. The game can supply maps at runtime through the [skin registry](../skins/README.md#interchangeable-ground-vehicle-bodies). Check the final result through the production builder at each quality level.
+
 ## Facts and limits (2026-10-24, this VM)
 
 - Blender refuses the add-on's socket unless online access is allowed, so the bridge passes `--online-mode`.

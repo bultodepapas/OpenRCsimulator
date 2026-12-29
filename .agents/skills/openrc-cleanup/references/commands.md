@@ -1,12 +1,42 @@
 # Commands for caches, logs and missing space
 
-Use this page when the space is not in OpenRC folders, or when a deletion freed less than expected. It was checked against the linked documentation and our machines on 2026-12-23. Start with the read-only report, which names the command for what it finds:
+Use this page to check dependencies, preserve work and explain differences in free space. Start with the read-only report.
 
 ```sh
 python3 .agents/skills/openrc-cleanup/scripts/cleanup.py space
 ```
 
-The caches and logs below serve every project on the machine. Cleaning one costs downloads or build time and is not covered by a request to clean OpenRC folders. Say what you will run first, and use the tool's own command. Never delete inside its folder by hand.
+## Incoming links
+
+Check from the projects that will **stay**. Run on the machine that owns the files. Give the candidate first, then the real paths of separate active and queued projects. Set the variables below to those paths.
+
+```sh
+S=.agents/skills/openrc-cleanup/scripts/cleanup.py
+python3 "$S" links "$old_copy/app/.godot" "$render_project" "$vr_project"
+```
+
+The command reports the first matching link per project. A link to the whole app also exposes its import cache. `LINKED` or `INCOMPLETE` returns a nonzero status. Keep that dependency or resolve the uncertainty, then rerun. Check the exact smaller target if only part of a tree is shared.
+
+`NO-MATCH` covers only the directories searched. The scan resolves link paths but does not descend into linked directories. Include borrowed projects as separate roots to check their links too. Check launch scripts, manifests, open files and pending jobs for direct path references. The delete command has no memory of this report. Pass the shared dependency to `--protect` in both the preview and execution.
+
+## Recovery from test copies
+
+- For a shallow checkout, compare HEAD, shallow boundaries, local refs and stashes with the retained repository. A disposable Git identity can track only a manifest. Check the actual files too. The [cleanup procedure](../SKILL.md#3-prove-what-is-unique) compares nested repositories separately. Keep an external dependency if its commit is absent from the main project.
+- If `git diff` fails, discard its partial patch. Check staged and unstaged changes separately, including deletions. Save full modified files plus untracked and ignored work. If HEAD or the index is unreadable, compare individual source directories with `hashes` and retain the repository metadata until the history is accounted for. A file comparison alone cannot recover a lost commit.
+- On Linux, use a private recovery directory outside the targets. For a reviewed list of relative paths under a known base, compare the archive against the originals before removing anything. Record the base, commits and exclusions. Keep the archive and inventory together.
+
+```sh
+umask 077
+tar -C "$base" -czf "$keep/files.tar.gz" --verbatim-files-from -T "$keep/relative-paths.txt" &&
+tar -C "$base" -dzf "$keep/files.tar.gz" &&
+sha256sum "$keep/files.tar.gz" > "$keep/files.sha256"
+```
+
+Check the list against the expected files. Stop on any mismatch. For isolated test profiles, keep logs, configuration and measurements apart from regenerable shader caches. For frame sequences, compare each numbered frame with its retained counterpart. Identical pictures can accompany different audio. Preserve both tracks and any edit sources.
+
+## Release downloads
+
+Read the release checkpoint first. Match the published repository, tag and actual asset list. Compare local sizes and SHA-256 values with the published digests. If using `sha256sum -c SHA256SUMS`, authenticate the checksum file against its published digest first and account for files outside its list. Preserve receipts, scripts and failed-run evidence. Retire only verified downloads from a finished run under the [cleanup rules](../SKILL.md). A missing package or digest needs investigation.
 
 ## Space that did not come back
 
@@ -19,6 +49,8 @@ The caches and logs below serve every project on the machine. Cleaning one costs
 | **Any:** the files went to the trash | `space` | Remove only the reviewed OpenRC entries. |
 
 ## Tool caches and logs
+
+These caches and logs can serve other projects. Cleaning one costs downloads or build time and is outside a request limited to OpenRC folders. Say what you will run first and use the tool's own command. Never delete inside its folder by hand.
 
 | Tool | Look | Clean |
 | --- | --- | --- |
