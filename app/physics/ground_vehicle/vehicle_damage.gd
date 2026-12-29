@@ -277,13 +277,16 @@ func visual_state() -> Dictionary:
 	}
 
 
-## Propulsion derating is the only operational damage effect. Steering, braking,
-## wheel state, and contact forces are passed through unchanged.
-func effective_controls(controls: Dictionary) -> Dictionary:
+## Propulsion derating also affects turn demand on twin-drive tracks.
+## Mechanical steering, brakes, wheel state and contacts stay unchanged.
+func effective_controls(controls: Dictionary, tracked := false) -> Dictionary:
 	if not _controls_are_valid(controls):
 		return {}
 	var result := controls.duplicate(true)
-	result["throttle"] = float(result["throttle"]) * float(visual_state()["drive_scale"])
+	var drive_scale := float(visual_state()["drive_scale"])
+	result["throttle"] = float(result["throttle"]) * drive_scale
+	if tracked:
+		result["steering"] = float(result["steering"]) * drive_scale
 	return result
 
 

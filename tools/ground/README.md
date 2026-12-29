@@ -318,10 +318,36 @@ blender -b --factory-startup tmp/neve360-study/Neve360.blend --python-exit-code 
 blender -b --factory-startup tmp/neve360-study/Neve360.blend --python-exit-code 1 -P tools/ground/neve360_exploded.py
 ```
 
-The last command saves a static exploded view as `Neve360-Service.blend` and renders `Exploded.png`. The main output includes the editable scene, `assembly.json` and eight inspection renders. Append `preview` to the generator command for smaller stills or `motion` for a 97-frame camera pass followed by full-size stills. On compatible NVIDIA hosts, `gpu` requests CUDA for rendering. Confirm the selected device in the log. All meshes, materials and fonts are local to the file.
+The last command saves a static exploded view as `Neve360-Service.blend` and renders `Exploded.png`. The main output includes the editable scene, `assembly.json` and twelve inspection renders. Keep [neve360_drive.py](neve360_drive.py) beside the generator. The isolated `Neve360-Gearbox.blend` plays one motor revolution over 192 intervals at 24 fps. Its `Gearset` and `Helix` views show the right transmission and the input mesh. Append `preview` to the generator command for smaller stills or `motion` for a 97-frame camera pass followed by full-size stills. On compatible NVIDIA hosts, `gpu` requests CUDA for rendering. Confirm the selected device in the log. All meshes, materials and fonts are local to the file.
 
-Play frames 1–97 at 24 fps. The test stand runs forward through frame 41, counter-rotates through 69 and reverses through 97. Hide collections 05 and 06 to inspect the powertrain and 03 to see the running gear. The `Bogie` and `Cartridge` renders also remove the outer road wheels. The `Reduction` render hides the cassette cover and the external hardware on that side.
+Play frames 1–97 at 24 fps. The test stand runs forward through frame 41, counter-rotates through 69 and reverses through 97. Hide collections 05 and 06 to inspect the powertrain and 03 to see the running gear. The `Electronics` and `Fusion` renders show the R4 [equipment](neve360_bom.csv). The manifest records wire centreline lengths in millimetres. The `Bogie` and `Cartridge` renders also remove the outer road wheels. The `Reduction` render hides the cassette cover and the external hardware on that side.
 
 The Outliner holds the pivots under `Neve_360`. Enable overlays to see the empty axes. Make a single-user copy of a repeated mesh to edit one instance. Dimensions in the generator are millimetres, converted to metres on creation. Local +Y is forward, +X right and +Z up. The pivot manifest uses parent-local metres. Rebuild after editing the geometry or motion so the web shape keys, shafts and walking beams stay synchronized.
 
-The generator checks closed edges, transforms, belt length and adjacent roller gaps. The reload check includes a mesh connectivity test at rest, then samples geared rotation, support geometry, seam spacing, moving web locations and selected surface intersections at integer frames. Read the [audit and limits](../../docs/plans/rc-tracked-groomer.md#mechanical-audit) before using the study for other work.
+The generator checks closed edges, transforms, belt length and adjacent roller gaps. After reopening the file, the checker verifies mesh connectivity at rest, equipment dimensions, the shaft flat and pinion, bearing pivots, selected cable endpoints and cable crossings. It then samples geared rotation, support geometry, seam spacing, moving web locations and selected surface intersections at integer frames. Read the [audit and limits](../../docs/plans/rc-tracked-groomer.md#mechanical-audit) before using the study for other work.
+
+### RCV-53b game export
+
+Run the [exporter](export_neve360.py) on the assembled R4 file. It bakes the neutral pose, preserves the running gear pivots and emits one shoe template. The runtime instantiates the links in two batches. Home freezes the same links into one mesh for worktop placement and shadows.
+
+```sh
+blender -b --factory-startup tmp/neve360-study/Neve360.blend --python-exit-code 1 -P tools/ground/export_neve360.py -- app/assets/vehicles/neve-360
+"$(app/get-godot.sh)" --headless --path app --audio-driver Dummy --import
+"$(app/get-godot.sh)" --path app -- --vehicle=neve-360
+```
+
+Keep the GLB, its Godot import settings and [manifest](../../app/assets/vehicles/neve-360/source-manifest.json) together. Check the generator and GLB digests in [neve_360.json](../../app/data/vehicles/ground/neve_360.json) after an intended rebuild. The authoring files and reference photographs stay outside Git.
+
+Use the [checked runner](../../docs/tools/shared.md#one-godot-script) with `test_rcv_neve_drive.gd` for the contact and control laws and `test_rcv_neve.gd` for the Home, garage and belt poses. With a current [native build](../../research/rc-monster-truck/native/README.md), check `test_rcv_native_steps.gd` for `RCV_NEVE_NATIVE verdict=pass`. A legacy reference result verifies fallback only. The [God Test](../godtest/README.md) scenario is `neve-drive`.
+
+### RCV-53 gearbox measurements
+
+Run the [speed calculation](neve360_drive.py) with Python 3. The example uses hypothetical measurements of 15,000 mechanical motor rpm and 10 m in 5 s. Use readings from a steady straight run with equal track speeds. Without a timed run, shaft rpm alone gives belt speed. With no arguments the script prints gearing, no-load estimates and the zero-slip target.
+
+```sh
+python3 tools/ground/neve360_drive.py
+python3 tools/ground/neve360_drive.py --rpm 15000 --run 10 5
+python3 tools/ground/test_neve360_drive.py -v
+```
+
+The [tests](test_neve360_drive.py) use the standard library for rpm and geometry checks. Install Shapely 2 in the test environment for the optional flank sweep. It covers one pitch per stage, then injects axial offsets into the fast stage. Interference at ±0.15 mm is the expected fault response. See the [gearbox study](../../docs/plans/rc-tracked-groomer.md#r4-gearbox) for the limits of these tests.

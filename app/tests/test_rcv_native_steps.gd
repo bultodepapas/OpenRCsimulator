@@ -23,15 +23,28 @@ func _initialize() -> void:
 		print("SKIP installed native ground integration unavailable")
 		quit(0)
 		return
+	var track_verdict := ""
 	for id in preload("res://vehicles/ground/vehicle_catalog.gd").IDS:
+		if id == "neve-360" and Vehicle.native_method(&"evaluate_tracks") == null:
+			# A legacy build may still integrate trucks. It must never steer the belts as wheels.
+			var fallback := Session.new()
+			_check("legacy extension selects the tracked reference solver", fallback.prepare_default({}, id)
+				and fallback.checkpoint().solver_identity.backend_identity.backend == Vehicle.BACKEND_GDSCRIPT_REFERENCE)
+			fallback.free()
+			track_verdict = "legacy_reference"
+			continue
 		_session(id)
 		_wrapped_stage(id)
 		_wall_stages(id)
+		if id == "neve-360":
+			track_verdict = "pass"
 	_body_parity()
 	_engine_parity()
 	_nitro_braking()
 	print("RCV native steps: %d checks, %d failed" % [checks, failures])
 	if failures == 0:
+		if not track_verdict.is_empty():
+			print("RCV_NEVE_NATIVE verdict=" + track_verdict)
 		print("RCV_NATIVE_STEPS verdict=pass")
 	quit(0 if failures == 0 else 1)
 
@@ -108,9 +121,10 @@ func _wall_stages(id: String) -> void:
 		return
 	var model := session.model_snapshot()
 	session.free()
+	var barrier := float({"sendero-318": 0.19, "neve-360": 0.17}.get(id, 0.28))
 	var wall := func(n: float, e: float) -> Dictionary:
 		var sample := _flat(n, e)
-		sample.walls = [{"id": "barrier", "north_min_m": 0.19 if id == "sendero-318" else 0.28, "north_max_m": 0.6,
+		sample.walls = [{"id": "barrier", "north_min_m": barrier, "north_max_m": 0.6,
 			"east_min_m": -1.0, "east_max_m": 1.0, "bottom_up_m": 0.0, "top_up_m": 0.7, "mu": 0.8}]
 		return sample
 	var batch := func(xy: PackedFloat64Array) -> PackedFloat64Array:

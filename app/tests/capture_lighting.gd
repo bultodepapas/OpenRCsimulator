@@ -41,7 +41,7 @@ const LakeReflection := preload("res://render/lake/lake_reflection.gd")
 const ParkedAircraft := preload("res://scenery/parked_aircraft.gd")
 const ProfileSmoke := preload("res://render/smoke/profile_smoke.gd")
 const GROUND_SCENE := "res://vehicles/ground/ground_scene.gd"
-const TRUCKS := ["mt8-bisonte", "monster-car-2", "sendero-318"]
+const TRUCKS := preload("res://vehicles/ground/vehicle_catalog.gd").IDS
 
 ## Label -> [time preset ("" = the fixed Day), sky card, clock time on 15 June where no preset has that hour].
 const TIMES := {

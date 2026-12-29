@@ -7,6 +7,7 @@ const FORMAT := "openrc-ground-vehicle"
 const VERSION := 1
 const DEFAULT_PATH := "res://data/vehicles/ground/mt8_bisonte.json"
 const SENDERO_PATH := "res://data/vehicles/ground/sendero_318.json"
+const NEVE_PATH := "res://data/vehicles/ground/neve_360.json"
 const MONSTER_CAR_2_PATH := "res://data/vehicles/ground/monster_car_2.json"
 const KINDS := ["manual", "measured", "derived", "borrowed", "estimated"]
 const TOP_KEYS := ["format", "version", "id", "name", "description", "drive_configuration", "geometry_source", "parameters", "powertrain"]
@@ -36,7 +37,8 @@ const POWERTRAIN_PARAMETER_UNITS := {
 }
 const POWERTRAIN_ARRAY_SIZES := {"engine_curve_rpm": 11, "engine_curve_torque_nm": 11}
 const ESC_FIELDS := ["esc_drag_brake_fraction", "esc_overrun_band_rad_s", "esc_speed_gain"]
-const OPTIONAL_CHASSIS := ESC_FIELDS + [
+const TRACK_FIELDS := ["track_steer_fraction", "track_scrub_speed_m_per_s", "track_speed_gain"]
+const OPTIONAL_CHASSIS := ESC_FIELDS + TRACK_FIELDS + [
 	"axle_damping_n_s_per_m",
 	"anti_roll_n_per_m",
 	"steering_split_at_lock_rad",
@@ -45,6 +47,9 @@ const OPTIONAL_CHASSIS := ESC_FIELDS + [
 	"bumper_cubic_n_per_m3",
 ]
 const PARAMETER_UNITS := {
+	"track_steer_fraction": "1",
+	"track_scrub_speed_m_per_s": "m/s",
+	"track_speed_gain": "1",
 	"esc_drag_brake_fraction": "1",
 	"esc_speed_gain": "1",
 	"esc_overrun_band_rad_s": "rad/s",
@@ -134,6 +139,8 @@ static func load_vehicle(vehicle_id: String) -> Dictionary:
 			return load_file(MONSTER_CAR_2_PATH)
 		"sendero-318":
 			return load_file(SENDERO_PATH)
+		"neve-360":
+			return load_file(NEVE_PATH)
 		_:
 			return _result(PackedStringArray(["Unknown ground vehicle id: %s" % vehicle_id]))
 
@@ -184,7 +191,7 @@ static func validate(data: Variant) -> Dictionary:
 	if not _text(data.get("id")) or not _text(data.get("name")) or not _text(data.get("description")):
 		errors.append("Ground vehicle id, name, and description must be nonempty text")
 	var drive_configuration := str(data.get("drive_configuration", ""))
-	if drive_configuration not in ["electric_4wd", "nitro_4wd"]:
+	if drive_configuration not in ["electric_4wd", "electric_tracks", "nitro_4wd"]:
 		errors.append("Unsupported ground-vehicle drive configuration")
 	_validate_geometry_source(data.get("geometry_source"), errors)
 	var powertrain_values: Dictionary = {}
@@ -250,6 +257,14 @@ static func validate(data: Variant) -> Dictionary:
 			errors.append("ESC speed control requires all settings on an electric vehicle")
 		elif values.esc_drag_brake_fraction > 1.0:
 			errors.append("ESC brake fraction cannot exceed full brake")
+	if drive_configuration == "electric_tracks":
+		if not values.has_all(TRACK_FIELDS) or values.track_steer_fraction > 1.0 \
+				or values.drive_torque_fade_rad_s <= 0.0 or values.has("steering_split_at_lock_rad"):
+			errors.append("Differential tracks require two speed-controlled drives and fixed axles")
+	else:
+		for field in TRACK_FIELDS:
+			if values.has(field):
+				errors.append("parameters.%s requires electric_tracks" % field)
 	_validate_values(values, errors)
 	if not errors.is_empty():
 		return _result(errors)

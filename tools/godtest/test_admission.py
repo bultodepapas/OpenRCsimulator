@@ -80,9 +80,18 @@ class AdmissionBudgetTests(unittest.TestCase):
 
     def test_adapter_and_import_allowances_cover_current_explicit_timeouts(self):
         history = function("tools/testqueue/adapter.py", "prepare_history")
-        history_timeouts = [keyword_literal(call, "timeout") for call in calls(history, "run")]
-        self.assertEqual(history_timeouts[:2], [300, 60])
-        self.assertGreaterEqual(admission.ADAPTER_HISTORY_ALLOWANCE_S, sum(history_timeouts[:2]))
+        clone, reset = calls(history, "run")[:2]
+        # Only the RT package suite gets the longer reset timeout.
+        timeout = next(item.value for item in reset.keywords if item.arg == "timeout")
+        if isinstance(timeout, ast.IfExp):
+            self.assertEqual(ast.unparse(timeout.test), "package")
+            package = next(node for node in ast.walk(history) if isinstance(node, ast.Assign)
+                           and ast.unparse(node.targets[0]) == "package")
+            self.assertEqual(ast.unparse(package.value.values[0]), "preset == 'suite'")
+            timeout = timeout.orelse
+        history_timeouts = [keyword_literal(clone, "timeout"), ast.literal_eval(timeout)]
+        self.assertEqual(history_timeouts, [300, 60])
+        self.assertGreaterEqual(admission.ADAPTER_HISTORY_ALLOWANCE_S, sum(history_timeouts))
         adapter = function("tools/testqueue/adapter.py", "main")
         imported = calls(adapter, "run_checked")[0]
         self.assertEqual(keyword_literal(imported, "timeout"), 600)

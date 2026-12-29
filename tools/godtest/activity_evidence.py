@@ -33,6 +33,9 @@ def _identity_problem(manifest: dict, identity: dict) -> str:
     if vehicle in catalog.BOATS:
         if catalog.BOAT_ROUTES.get(manifest["id"]) != vehicle:
             return "selected boat differs from its lake scenario"
+        if "paint" in manifest and (flight.get("paint") != manifest["paint"]
+                                    or identity.get("returned_paint") != manifest["paint"]):
+            return "boat paint was not verified on the loaded model and return to Home"
         if vehicle == catalog.MANTA_NITRO and (physics.get("tank_ml") != 300 or "pack_ah" in physics):
             return "Manta Nitro requires the stock 300 mL tank"
         if vehicle == catalog.MANTA_ELECTRIC and (physics.get("pack_ah") != 5 or "tank_ml" in physics):
@@ -286,7 +289,7 @@ def activity_problems(directory: Path, manifest: dict, requested: dict, runtime:
     vehicle = manifest["aircraft"]
     if vehicle not in (*catalog.CARS, catalog.AIRSHIP, *catalog.BOATS) and requested["aircraft"] not in (*catalog.CARS, catalog.AIRSHIP, *catalog.BOATS):
         return []
-    if {k: manifest.get(k) for k in requested} != requested:
+    if {k: manifest.get(k) for k in requested} != requested or manifest.get("paint") != requested.get("paint"):
         return ["requested activity and resolved workload differ"]
     expected = [name for name in manifest["phases"] if name in catalog.ACTIVITY_PHASES]
     if not expected and not any(p.get("name") == "loading" and p.get("status") == "complete"

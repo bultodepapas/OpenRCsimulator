@@ -62,6 +62,12 @@ const ACTIVITIES := [
 		status_note = "Experimental crawler with estimated tires and gearing. The displayed solid axles follow four independent wheel contacts.",
 	},
 	{
+		id = "neve-360", family = GROUND,
+		name = "Névé 360 Trail", short_name = "Névé 360 Trail",
+		summary = "Tracked RC vehicle · twin brushless motors · 2S electric",
+		status_note = "Experimental tracked vehicle with estimated traction and suspension. Steer at a standstill to pivot in place.",
+	},
+	{
 		id = BOAT_ID, family = BOAT,
 		name = "OpenRC Sprint 460", short_name = "Sprint 460",
 		summary = "RC speedboat · 460 mm deep-V · 3S electric",

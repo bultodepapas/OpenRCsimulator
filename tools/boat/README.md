@@ -18,12 +18,24 @@ Append `-- --blend /absolute/scratch/Sprint460.blend` to save the editable hull 
 
 ## Stock paint
 
+Use [God Test boat paints](../godtest/README.md#boat-paints) for an automated Home → Club lake → Home check. Run [the stock preview](../skins/README.md#develop-a-stock-skin) to compare all finishes with Factory at the same camera angle, lighting and tier.
+
 Home → Hangar → Boats → Sprint 460 → Change skin offers Factory, **Marea Eléctrica** and **Latón Remachado**. Use the favorite button to pin the startup choice. Direct boat launches use Factory.
 
 The [registry](../../app/data/vehicle_paints.json) binds both custom finishes to Sprint enamel. Keep the original face colours and the hull and hatch node names. Both paints use the rest position in millimetres and treat red, white, turquoise and dark blue as masks. Part 1 wraps the hull, part 2 carries the stripe across the lid and part 0 recolours the stand and fittings. All tiers share geometry, the number and the original metal and canopy materials. The Blender and GLB files retain the factory finish.
 
 - [Marea Eléctrica](../../app/assets/vehicle-paints/sprint-460/marea.gdshader) drops the checker pattern, pinline and clearcoat on Low.
 - [Latón Remachado](../../app/assets/vehicle-paints/sprint-460/laton.gdshader) pairs brushed brass with satin aluminium panels and polished stainless trim. Its rivet rows follow the rub rail and chine. Keep the height formula in sync with `section()` in [build.py](build.py). The [material](../../app/assets/vehicle-paints/sprint-460/laton.tres) uses the shared Metal 009 roughness map. Low keeps the seams and rivet colour, skipping the texture sample and the domed normal detail.
+
+### Manta 720 Electric
+
+Choose **Hangar → Boats → Manta 720 Electric → Change skin**. Factory restores the original GLB. Only the electric ID offers these three additional finishes. The Nitro shares the mesh and retains its original colours.
+
+- [Caoba Náutica](../../app/assets/vehicle-paints/manta-720/caoba.gdshader) simulates varnished mahogany, pale maple seams and brass inlay. Check the port number oval and starboard compass against the raised deck graphics.
+- [Arrecife](../../app/assets/vehicle-paints/manta-720/arrecife.tres) wraps an [original vector illustration](../../app/assets/vehicle-paints/manta-720/arrecife.svg) over the deck. Each SVG unit represents one millimetre. The origin of the boat is at (300, 200), with the bow pointing right. Keep the koi clear of the port vents and the wave crest on the opposite float. Import with mipmaps.
+- [Pulso Boreal](../../app/assets/vehicle-paints/manta-720/boreal.gdshader) projects a polar sky over two mountain ridges. Low retains the crescent, peaks and aurora while omitting fine trees and star spikes.
+
+These are original OpenRC designs. The mesh has no UVs. The [shared projection](../../app/assets/vehicle-paints/manta-720/manta.gdshaderinc) uses rest millimetres. Map all five enamel slots on `hull` to the same finish with part numbers 1–5 so the art crosses the factory stripes and raised plates. Bind the moving `lower_unit` separately. The stand and propeller share material names with the hull, so use node bindings. Leave the clear shield, mechanical fittings and the stand alone. Run [the preview and tier checks](../skins/README.md#develop-a-stock-skin), `test_home_vehicle_roster.gd` and `test_boat_home.gd` after changing the paint bindings or the Blender export.
 
 ## Water detail
 

@@ -20,6 +20,10 @@ extends RefCounted
 ## optional inner/outer steering split, equal four-wheel drive torque, no differential
 ## gearing dynamics, and axial-only wheel inertia. Terrain callbacks must be
 ## deterministic and return a unit outward/up normal in NED.
+##
+## Differential tracks use two linked contact stations per belt. The steering
+## state filters the mixer input, the bogies move vertically on parallel axes,
+## and the two motor controllers regulate signed belt speed independently.
 
 const GroundContact := preload("res://physics/ground_contact.gd")
 const M := preload("res://physics/math3d.gd")
@@ -96,8 +100,8 @@ const DEFAULT_CONTROLS := {"throttle": 0.0, "steering": 0.0, "brake": 0.0, "reve
 ## Return the cached identity for the active solver implementation. The reference
 ## backend has no native artifact or toolchain receipt; native builds replace this
 ## through the app loader and provide their receipt hashes here.
-static func backend_identity() -> Dictionary:
-	if _backend_override_for_tests == BACKEND_GDSCRIPT_REFERENCE or _load_native_backend() == null:
+static func backend_identity(model: Dictionary = {}) -> Dictionary:
+	if _native_for_model(model) == null:
 		return _reference_backend_identity()
 	return _native_backend_identity.duplicate(true)
 
@@ -647,6 +651,16 @@ static func _touchdown_substeps(state: PackedFloat64Array, model: Dictionary, dt
 	return count
 
 
+## The two contacts on one belt integrate exactly the same phase and speed.
+## Reject inconsistent initial data before any road samples or solver stages.
+static func track_motion_is_valid(state: PackedFloat64Array, model: Dictionary) -> bool:
+	if not model.has("track_steer_fraction"):
+		return true
+	return state.size() == STATE_SIZE \
+		and state[WHEEL_SPIN] == state[WHEEL_SPIN + 2] and state[WHEEL_SPIN + 1] == state[WHEEL_SPIN + 3] \
+		and state[WHEEL_ANGLE] == state[WHEEL_ANGLE + 2] and state[WHEEL_ANGLE + 1] == state[WHEEL_ANGLE + 3]
+
+
 ## SF-03: validate one tick's inputs and resolve its integration plan: the initial road sample is cached for
 ## every stage that lands on the start position, and the substep count follows tire approach, water and walls.
 ## The returned model, controls, road closure and substep count describe this tick only.
@@ -661,7 +675,7 @@ static func begin_tick(
 		return {"ok": false}
 	if not road.is_valid() or not is_finite(dt) or dt <= 0.0 or dt > 1.0 / 30.0:
 		return {"ok": false}
-	if not _finite_array(state) or not _valid_attitude(state):
+	if not _finite_array(state) or not _valid_attitude(state) or not track_motion_is_valid(state, model):
 		return {"ok": false}
 	var provider := ContactRoad.from_road(road)
 	var scalar: Callable = provider.get("point", road)
@@ -779,10 +793,18 @@ static func _with_preload(model: Dictionary, controls: Dictionary) -> Dictionary
 
 ## Both the session policy and standalone integrator use this capability check.
 ## Older verified builds still provide the force evaluator alone.
-static func native_method(method: StringName) -> Object:
+static func _native_for_model(model: Dictionary) -> Object:
 	if _backend_override_for_tests == BACKEND_GDSCRIPT_REFERENCE:
 		return null
 	var native := _load_native_backend()
+	# Older extensions accept the dictionary but would simulate a steering axle.
+	if model.has("track_steer_fraction") and native != null and not native.has_method(&"evaluate_tracks"):
+		return null
+	return native
+
+
+static func native_method(method: StringName, model: Dictionary = {}) -> Object:
+	var native := _native_for_model(model)
 	return native if native != null and native.has_method(method) else null
 
 
@@ -864,7 +886,7 @@ static func integrate_plan(
 	dt: float, integration_road: Callable, substeps: int,
 	t := 0.0, stage := Callable(), first := PackedFloat64Array(),
 ) -> PackedFloat64Array:
-	var native := native_method(&"integrate_body")
+	var native := native_method(&"integrate_body", model)
 	if native != null:
 		return _integrate_native(native, state, model, controls, dt, integration_road, substeps, first)
 	if stage.is_valid():
@@ -938,7 +960,7 @@ static func derivative(
 ) -> PackedFloat64Array:
 	if state.size() != STATE_SIZE or not _valid_model(model) or not _valid_controls(controls):
 		return PackedFloat64Array()
-	if not road.is_valid() or not _finite_array(state) or not _valid_attitude(state):
+	if not road.is_valid() or not _finite_array(state) or not _valid_attitude(state) or not track_motion_is_valid(state, model):
 		return PackedFloat64Array()
 	return _derivative_core(state, model, _esc_controls(state, model, controls), road)
 
@@ -988,7 +1010,8 @@ static func _derivative_core(
 ## gravitational, suspension/stop, tire and hull elastic terms. Friction and
 ## damping dissipate energy; this is diagnostic, not a conserved invariant.
 static func energy(state: PackedFloat64Array, model: Dictionary, road: Callable) -> float:
-	if state.size() != STATE_SIZE or not _valid_model(model) or not road.is_valid() or not _finite_array(state):
+	if state.size() != STATE_SIZE or not _valid_model(model) or not road.is_valid() \
+			or not _finite_array(state) or not track_motion_is_valid(state, model):
 		return NAN
 	var evaluated := _evaluate_active(state, model, DEFAULT_CONTROLS, road)
 	if not bool(evaluated["ok"]):
@@ -1004,7 +1027,8 @@ static func telemetry(
 	road: Callable,
 	controls: Dictionary = DEFAULT_CONTROLS,
 ) -> Dictionary:
-	if state.size() != STATE_SIZE or not _valid_model(model) or not road.is_valid() or not _valid_controls(controls) or not _finite_array(state) or not _valid_attitude(state):
+	if state.size() != STATE_SIZE or not _valid_model(model) or not road.is_valid() or not _valid_controls(controls) \
+			or not _finite_array(state) or not _valid_attitude(state) or not track_motion_is_valid(state, model):
 		return {"ok": false, "error": "Invalid telemetry input"}
 	# Instantaneous forces at the sampled state, as for derivative(). The
 	# preceding tick held its command from the start of that interval.
@@ -1138,7 +1162,7 @@ static func _evaluate_active(
 	if _backend_override_for_tests == BACKEND_GDSCRIPT_REFERENCE:
 		result = _evaluate(state, model, applied_controls, evaluation_road, calculate_energy, adaptive_friction)
 	else:
-		var native := _load_native_backend()
+		var native := _native_for_model(model)
 		if native == null:
 			result = _evaluate(state, model, applied_controls, evaluation_road, calculate_energy, adaptive_friction)
 		else:
@@ -1319,6 +1343,8 @@ static func _apply_wall_contacts(
 	var acceleration: PackedFloat64Array = result.get("generalized_acceleration", PackedFloat64Array())
 	if wall_acceleration.size() != GENERALIZED_SIZE or acceleration.size() != GENERALIZED_SIZE:
 		return _failure("Wall response returned malformed generalized acceleration")
+	if model.has("track_steer_fraction"):
+		_link_track_rotors(wall_acceleration)
 	acceleration = acceleration.duplicate()
 	for degree in GENERALIZED_SIZE:
 		acceleration[degree] += wall_acceleration[degree]
@@ -1871,6 +1897,14 @@ static func _evaluate(
 		var aligned_spin := -wheel_spin if bool(controls["reverse"]) else wheel_spin
 		var emf := maxf(0.0, aligned_spin) / drive_fade if drive_fade > 0.0 else 0.0
 		var torque := drive_base * maxf(0.0, controls_throttle - emf)
+		if model.has("track_steer_fraction"):
+			var drive := -controls_throttle if controls.reverse else controls_throttle
+			var turn := clampf(state[STEER] / model.max_steer_angle_rad, -1.0, 1.0) * float(model.track_steer_fraction)
+			var command := (drive + (turn if corner % 2 == 0 else -turn)) / maxf(1.0, absf(drive) + absf(turn))
+			var speed := wheel_spin / drive_fade
+			var limit := clampf(speed, -1.0, 1.0)
+			var demand := clampf(model.track_speed_gain * (command - speed), -1.0 - minf(0.0, limit), 1.0 - maxf(0.0, limit))
+			torque = 0.0 if controls.brake > 0.0 else model.drive_torque_per_wheel_nm * demand * (model.reverse_torque_fraction if command < 0.0 else 1.0)
 		rhs[10 + corner] += torque
 		if normal_load > 0.0:
 			var rolling_torque := (
@@ -1970,7 +2004,7 @@ static func _evaluate(
 		return _failure("Unconstrained generalized acceleration is non-finite")
 	var friction_result := _solve_tangent_friction(
 		factor, acceleration, friction_contacts, tire_longitudinal_force, tire_lateral_force, brake_torque,
-		adaptive_friction,
+		adaptive_friction, float(model.get("track_scrub_speed_m_per_s", 0.0)),
 	)
 	if not bool(friction_result["ok"]):
 		return friction_result
@@ -2006,6 +2040,11 @@ static func _evaluate(
 
 static func _corner_geometry(state: PackedFloat64Array, model: Dictionary, steer_right: float,
 		steer_rate_right: float, steer_accel_right: float, detail := CornerDetail.FULL) -> Dictionary:
+	var tracked := model.has("track_steer_fraction")
+	if tracked:
+		steer_right = 0.0
+		steer_rate_right = 0.0
+		steer_accel_right = 0.0
 	var corner_x: PackedFloat64Array = model["corner_x_m"]
 	var corner_y: PackedFloat64Array = model["corner_y_m"]
 	var arm_length := float(model["arm_length_m"])
@@ -2031,7 +2070,7 @@ static func _corner_geometry(state: PackedFloat64Array, model: Dictionary, steer
 		if absf(travel) >= arm_length:
 			return _failure("Suspension travel reaches the A-arm geometric singularity")
 		var lateral_offset := sqrt(arm_length * arm_length - travel * travel)
-		var side := signf(corner_y[corner])
+		var side := 0.0 if tracked else signf(corner_y[corner])
 		# Preserve the authored wheel station about the shifted CG; travel moves
 		# the hub laterally along its arm from that zero-travel location.
 		var y := corner_y[corner] + side * (lateral_offset - arm_length)
@@ -2274,6 +2313,15 @@ static func _tire_contact_bias(
 	return {"ok": true, "bias": point_bias_world}
 
 
+## Equal rotor inertias and parallel axes give an exact common acceleration
+## by averaging. Apply this to the free response and every contact column.
+static func _link_track_rotors(value: PackedFloat64Array) -> void:
+	for side in 2:
+		var mean := 0.5 * (value[10 + side] + value[12 + side])
+		value[10 + side] = mean
+		value[12 + side] = mean
+
+
 static func _solve_tangent_friction(
 	factor: Dictionary,
 	acceleration: PackedFloat64Array,
@@ -2282,7 +2330,10 @@ static func _solve_tangent_friction(
 	lateral_force: PackedFloat64Array,
 	brake_torque: PackedFloat64Array,
 	adaptive_early_out: bool = true,
+	scrub_speed := 0.0,
 ) -> Dictionary:
+	if scrub_speed > 0.0:
+		_link_track_rotors(acceleration)
 	if contacts.is_empty():
 		return {"ok": true, "acceleration": acceleration, "sweeps_used": 0}
 	var rows: Array[PackedFloat64Array] = []
@@ -2296,6 +2347,8 @@ static func _solve_tangent_friction(
 			indexes.append(rows.size())
 			rows.append(row)
 			columns.append(_solve_generalized(factor, row))
+			if scrub_speed > 0.0:
+				_link_track_rotors(columns[-1])
 		contact_row_indexes.append(indexes)
 	var forces := PackedFloat64Array()
 	forces.resize(rows.size())
@@ -2316,10 +2369,16 @@ static func _solve_tangent_friction(
 		var w01 := _dot_generalized(rows[i0], columns[i1])
 		var w10 := _dot_generalized(rows[i1], columns[i0])
 		var w11 := _dot_generalized(rows[i1], columns[i1])
+		# Steady lateral shear is -mu*N*v_lateral/scrub_speed until saturation.
+		var compliance := 0.0
+		if scrub_speed > 0.0:
+			var patch := contacts[contact_index]
+			compliance = scrub_speed / (maxf(patch.tau, 1.0e-5) * maxf(patch.mu_load, 1.0e-6))
+			w11 += compliance
 		var determinant := w00 * w11 - w01 * w10
 		if not is_finite(determinant) or determinant <= 1.0e-18:
 			return _failure("Tangent contact mobility is singular")
-		mobilities.append(PackedFloat64Array([w00, w01, w10, w11, determinant]))
+		mobilities.append(PackedFloat64Array([w00, w01, w10, w11, determinant, compliance]))
 	var slip_bias: Array[PackedFloat64Array] = []
 	for contact in contacts:
 		if str(contact["kind"]) == "brake":
@@ -2380,7 +2439,7 @@ static func _solve_tangent_friction(
 			var target_long := -slip[0] / tau
 			var target_lateral := -slip[1] / tau
 			var error_long := target_long - current_long
-			var error_lateral := target_lateral - current_lateral
+			var error_lateral := target_lateral - current_lateral - mobility[5] * forces[i1]
 			var delta_long := (w11 * error_long - w01 * error_lateral) / determinant
 			var delta_lateral := (-w10 * error_long + w00 * error_lateral) / determinant
 			var trial_long := forces[i0] + delta_long
@@ -2629,6 +2688,14 @@ static func _valid_model(model: Dictionary) -> bool:
 				return false
 		if model.esc_drag_brake_fraction > 1.0 or model.drive_torque_fade_rad_s <= 0.0:
 			return false
+	var tracked: bool = model.get("drive_configuration", "") == "electric_tracks"
+	for key in ["track_steer_fraction", "track_scrub_speed_m_per_s", "track_speed_gain"]:
+		if tracked != model.has(key):
+			return false
+		if tracked and (typeof(model[key]) not in [TYPE_INT, TYPE_FLOAT] or not is_finite(model[key]) or model[key] <= 0.0):
+			return false
+	if tracked and (model.track_steer_fraction > 1.0 or model.drive_torque_fade_rad_s <= 0.0 or model.has("steering_split_at_lock_rad")):
+		return false
 	var brake_split: Variant = model.get("brake_front_fraction", 0.5)
 	if typeof(brake_split) not in [TYPE_INT, TYPE_FLOAT] or not is_finite(float(brake_split)) \
 			or float(brake_split) < 0.0 or float(brake_split) > 1.0:
@@ -2800,7 +2867,7 @@ static func _check_static_spawn_patch(
 	heights.resize(CORNER_COUNT)
 	var mean_height := 0.0
 	for corner in CORNER_COUNT:
-		var side := signf(y[corner])
+		var side := 0.0 if model.has("track_steer_fraction") else signf(y[corner])
 		var lateral_offset := sqrt(arm_length * arm_length - travel * travel)
 		var r := PackedFloat64Array([
 			x[corner],

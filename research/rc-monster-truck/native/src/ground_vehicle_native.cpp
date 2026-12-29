@@ -321,6 +321,15 @@ bool read_model(const godot::Dictionary &dictionary, Model &model, std::string &
 	}
 	READ_MODEL_SCALAR(reverse_torque_fraction)
 	READ_MODEL_SCALAR(drive_torque_fade_rad_s)
+	if (dictionary.has("track_steer_fraction")) {
+		READ_MODEL_SCALAR(track_steer_fraction)
+		READ_MODEL_SCALAR(track_scrub_speed_m_per_s)
+		READ_MODEL_SCALAR(track_speed_gain)
+		if (model.track_steer_fraction <= 0.0) {
+			error = "Invalid track steering fraction";
+			return false;
+		}
+	}
 	READ_MODEL_SCALAR(rolling_resistance_coefficient)
 	READ_MODEL_SCALAR(tire_friction_scale)
 	READ_MODEL_SCALAR(max_steer_angle_rad)
@@ -1076,6 +1085,8 @@ protected:
 		godot::ClassDB::bind_method(godot::D_METHOD("nitro_midpoint", "powertrain", "speed", "fuel", "throttle",
 				"reverse", "wheels", "dt", "wheel_inertia"), &OpenRCGroundVehicleNative::nitro_midpoint);
 		godot::ClassDB::bind_method(godot::D_METHOD("evaluate", "state", "model", "controls", "road_batch", "calculate_energy", "adaptive_friction"), &OpenRCGroundVehicleNative::evaluate);
+		// Capability marker for callers with an older extension installed.
+		godot::ClassDB::bind_method(godot::D_METHOD("evaluate_tracks", "state", "model", "controls", "road_batch", "calculate_energy", "adaptive_friction"), &OpenRCGroundVehicleNative::evaluate);
 	}
 
 public:

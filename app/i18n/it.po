@@ -16261,3 +16261,12 @@ msgstr "Potenza limitata"
 
 msgid "Fuel depleted"
 msgstr "Carburante esaurito"
+
+msgid "Tracked RC vehicle · twin brushless motors · 2S electric"
+msgstr "Cingolato RC · due motori senza spazzole · batteria 2S"
+
+msgid "Experimental tracked vehicle with estimated traction and suspension. Steer at a standstill to pivot in place."
+msgstr "Cingolato sperimentale con valori stimati di trazione e sospensioni. Sterza da fermo per ruotare sul posto."
+
+msgid "Twin-track electric · Differential steering · Experimental"
+msgstr "Due cingoli elettrici · Sterzo differenziale · Sperimentale"

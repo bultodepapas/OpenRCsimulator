@@ -14,6 +14,7 @@ var menu_visible := true
 var vehicle_name := "Bisonte MT8"
 var nitro := false
 var crawler := false
+var tracked := false
 var has_shell := true
 var has_lights := true
 var fuel_status: Label
@@ -145,9 +146,13 @@ func _ready() -> void:
 	var description := words("1:8 · Electric 4WD · Experimental", "1:8 · Eléctrico 4×4 · Experimental")
 	if nitro:
 		description = words("1:8 · Nitro 4WD · Experimental", "1:8 · Nitro 4×4 · Experimental")
+	elif tracked:
+		description = tr("Twin-track electric · Differential steering · Experimental")
 	elif crawler:
 		description = words("1:10 · Electric 4WD crawler · Experimental", "1:10 · Crawler eléctrico 4×4 · Experimental")
-	header.add_child(_label(description, 14))
+	var description_label := _label(description, 14)
+	description_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	header.add_child(description_label)
 	if nitro:
 		fuel_status = _label("", 15)
 		fuel_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

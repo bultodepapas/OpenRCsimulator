@@ -24,9 +24,7 @@ def intervals(report):
     # Lighting trials already check the exact strength and zero local lights
     # on every draw in club_compare.validate.
     expected = {} if report.get("light_trial") else expected_terms(full)
-    durations = []
-    previous = None
-    for draw, stamp in zip(report["draws"], stamps, strict=True):
+    for draw in report["draws"]:
         tick = draw["tick"]
         terms = draw["terms"]
         if (any(terms[key] != value for key, value in expected.items())
@@ -34,6 +32,14 @@ def intervals(report):
                               or not 0 <= terms["lights_matched"] <= terms["light_count"]
                               or (terms["light_count"] and terms["light_samples"] != 4)))):
             raise ValueError(f"Wrong engine route or active terms at tick {tick}")
+    return tagged_intervals(stamps, (draw["tick"] for draw in report["draws"]))
+
+
+def tagged_intervals(stamps, ticks):
+    """Validate the timestamp ring separately from any synchronous scene observations."""
+    durations = []
+    previous = None
+    for tick, stamp in zip(ticks, stamps, strict=True):
         start, end, frame = stamp["begin_ns"], stamp["end_ns"], stamp["frame"]
         if (any(type(value) is not int for value in (start, end, frame, stamp["tick"]))
                 or stamp["tick"] != tick or frame < 0 or not 0 < start < end

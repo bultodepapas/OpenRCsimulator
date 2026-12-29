@@ -41,6 +41,7 @@ func _run() -> void:
 	check("all launchable boats belong to the lake family", Roster.BOAT_IDS == boats
 		and boats.all(func(id: String) -> bool: return Roster.family(id) == Roster.BOAT))
 	_check_boat_setup()
+	_check_manta_paints()
 	check("technical aircraft stay out of the roster", not ids.has("stik-glow-61fx-2t") and not Roster.has("stik-glow-61fx-2t"))
 	for id: String in ids:
 		var entry := Roster.entry(id)
@@ -103,11 +104,15 @@ func _run() -> void:
 	var prefs := Preferences.load_from(PREFS)
 	check("defaults select the aircraft", str(prefs.home_vehicle).is_empty() and prefs.airship_skin == AirshipCatalog.DEFAULT_SKIN)
 	prefs.home_vehicle = "monster-car-2"
+	prefs.vehicle_skins[Roster.Manta.ELECTRIC] = "caoba_nautica"
+	prefs.vehicle_skins[Roster.Manta.NITRO] = "caoba_nautica"
 	prefs.airship_skin = "cromo-carbono-azul"
 	check("new profiles start the blimp on its wheels", prefs.airship_start_choice == "runway")
 	prefs.airship_start_choice = "airborne"
 	check("an RC vehicle selection saves", Preferences.save_to(PREFS, prefs) == OK)
 	var loaded := Preferences.load_from(PREFS)
+	check("only electric Manta accepts the saved wood finish",
+		loaded.vehicle_skins.get(Roster.Manta.ELECTRIC) == "caoba_nautica" and not loaded.vehicle_skins.has(Roster.Manta.NITRO))
 	check("an RC vehicle selection and blimp skin load back", loaded.home_vehicle == "monster-car-2"
 		and loaded.airship_skin == "cromo-carbono-azul" and loaded.aircraft == prefs.aircraft)
 	check("the saved blimp start is independent of the aircraft start", loaded.airship_start_choice == "airborne"
@@ -116,6 +121,11 @@ func _run() -> void:
 		loaded.home_vehicle = boat
 		check(boat + " selection survives reload", Preferences.save_to(PREFS, loaded) == OK
 			and Preferences.load_from(PREFS).home_vehicle == boat)
+	loaded.home_vehicle = "neve-360"
+	loaded.vehicle_skins["neve-360"] = "glacier"
+	check("the tracked vehicle and finish save", Preferences.save_to(PREFS, loaded) == OK)
+	var tracked := Preferences.load_from(PREFS)
+	check("Névé reloads with Glacier", tracked.home_vehicle == "neve-360" and tracked.vehicle_skins.get("neve-360") == "glacier")
 	loaded.home_vehicle = Catalog.DEFAULT_ID # an aircraft id is never an RC vehicle selection
 	loaded.airship_skin = "missing"
 	check("invalid values still save", Preferences.save_to(PREFS, loaded) == OK)
@@ -156,6 +166,55 @@ func _check_boat_setup() -> void:
 	menu.set_aircraft(Catalog.DEFAULT_ID)
 	check("airplane has no boat controls", not menu.boat_energy_button.visible)
 	menu.free()
+
+
+func _check_manta_paints() -> void:
+	var id := Roster.Manta.ELECTRIC
+	var previous := SkinQuality.mode
+	var factory := VehiclePreview.build(id)
+	var painted := VehiclePreview.build(id, "caoba_nautica")
+	check("both electric Mantas build", not painted.is_empty() and not factory.is_empty())
+	if painted.is_empty() or factory.is_empty():
+		if not painted.is_empty(): painted.root.free()
+		if not factory.is_empty(): factory.root.free()
+		return
+	var hull := painted.root.find_child("hull", true, false) as MeshInstance3D
+	var plain := factory.root.find_child("hull", true, false) as MeshInstance3D
+	check("Manta finishes share geometry", hull.mesh == plain.mesh and Roster.skin_choices(id).size() == 4)
+	for skin: String in ["caoba_nautica", "arrecife", "pulso_boreal"]:
+		for tier: String in ["high", "low", "medium", "high"]:
+			SkinQuality.mode = tier
+			var result := VehiclePaint.apply(painted.root, id, skin)
+			var paths := VehiclePaint.resource_paths(id, skin)
+			var ok: bool = result.ok and result.fallbacks.is_empty() and paths.size() == 1
+			var template := load(paths[0]) if ok else null
+			var lacquer := 0
+			for part: MeshInstance3D in painted.root.find_children("*", "MeshInstance3D", true, false):
+				for slot in part.mesh.get_surface_count():
+					var source := part.mesh.surface_get_material(slot)
+					var active := part.get_active_material(slot)
+					var enamel := str(part.name) in ["hull", "lower_unit"] and source.resource_name.left(2) in ["01", "02", "03", "04", "05"]
+					ok = ok and (active != source) == enamel
+					if part == hull:
+						ok = ok and plain.get_active_material(slot) == source
+						if enamel:
+							var coat := active as ShaderMaterial
+							lacquer += 1
+							ok = ok and coat != null and coat.get_shader_parameter("part") == int(source.resource_name.left(2))
+							ok = ok and coat.get_shader_parameter("fine_detail") == (tier != "low")
+							if skin == "arrecife":
+								ok = ok and template is ShaderMaterial and coat.shader == template.shader
+								ok = ok and coat.get_shader_parameter("illustration") is Texture2D
+							else:
+								ok = ok and coat.shader == template
+			check("isolated Manta paint and untouched hardware " + skin + " " + tier, ok and lacquer == 5)
+		var restored := VehiclePaint.apply(painted.root, id)
+		check("restore factory after " + skin, restored.ok and painted.root.get_meta("vehicle_paint") == ""
+			and range(hull.mesh.get_surface_count()).all(func(i: int) -> bool:
+				return hull.get_active_material(i) == plain.get_active_material(i)))
+	SkinQuality.mode = previous
+	painted.root.free()
+	factory.root.free()
 
 
 func _check_glider_paints() -> void:

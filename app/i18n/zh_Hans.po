@@ -15434,3 +15434,12 @@ msgstr "动力受限"
 
 msgid "Fuel depleted"
 msgstr "燃料耗尽"
+
+msgid "Tracked RC vehicle · twin brushless motors · 2S electric"
+msgstr "遥控履带车 · 双无刷电机 · 2S 电池"
+
+msgid "Experimental tracked vehicle with estimated traction and suspension. Steer at a standstill to pivot in place."
+msgstr "实验性履带车，抓地力和悬挂参数为估算值。停车时操作转向即可原地旋转。"
+
+msgid "Twin-track electric · Differential steering · Experimental"
+msgstr "电动双履带 · 差速转向 · 实验性"

@@ -34,7 +34,7 @@ FIREWORK_VFX = ("standard", "high", "reduced", "off")
 HELICOPTER = "xcell-60-research"
 DRONE = "openrc-fpv5-x1"
 ROTOR_AIRCRAFT = (HELICOPTER, DRONE)
-CARS = ("mt8-bisonte", "monster-car-2", "sendero-318")
+CARS = ("mt8-bisonte", "monster-car-2", "sendero-318", "neve-360")
 BOAT = "openrc-speedboat-460"
 MANTA_ELECTRIC = "openrc-manta-720-electric"
 MANTA_NITRO = "openrc-manta-720-nitro"
@@ -70,6 +70,7 @@ SCENARIOS = {
     "mustang-pass": dict(aircraft="p51d-mustang-120", start="airborne", phases=["startup", "selection", "loading", "recover", "home", "shutdown"], timeout_s=240),
     "bisonte-drive": dict(aircraft=CARS[0], start="track", camera="chase", phases=["startup", "selection", "loading", "car_drive", "home", "shutdown"], sample_s=4, timeout_s=240),
     "sendero-drive": dict(aircraft=CARS[2], start="track", camera="chase", phases=["startup", "selection", "loading", "car_drive", "home", "shutdown"], sample_s=4, timeout_s=240),
+    "neve-drive": dict(aircraft=CARS[3], start="track", camera="chase", phases=["startup", "selection", "loading", "car_drive", "home", "shutdown"], sample_s=4, timeout_s=240),
     "bisonte-ramp": dict(aircraft=CARS[0], start="track", camera="chase", phases=["startup", "selection", "loading", "car_drive", "home", "shutdown"], sample_s=4, timeout_s=240),
     "bisonte-ramp-full": dict(aircraft=CARS[0], start="track", camera="chase", phases=["startup", "selection", "loading", "car_drive", "home", "shutdown"], sample_s=4, timeout_s=240),
     **{name: dict(aircraft=vehicle, start="lake", camera="chase",
@@ -235,10 +236,10 @@ def validate(value: dict, *, resolved: bool = False) -> None:
     if not isinstance(phases, list) or not 1 <= len(phases) <= 64 or any(type(p) is not str or p not in PHASES for p in phases):
         raise ValueError("phases must contain 1..64 supported phase names")
     if "paint" in value:
-        if (value["aircraft"] not in FAMILIES["plane"] or not isinstance(value["paint"], str)
+        if (value["aircraft"] not in (*FAMILIES["plane"], BOAT, MANTA_ELECTRIC) or not isinstance(value["paint"], str)
                 or not re.fullmatch(r"[a-z0-9][a-z0-9_-]{0,95}", value["paint"])
                 or not (set(phases) - {"startup", "selection", "home", "shutdown"})):
-            raise ValueError("paint requires a fixed-wing flight and a stock paint ID")
+            raise ValueError("paint requires a loaded airplane, Sprint 460 or Manta 720 Electric and a stock paint ID")
     if value["id"] == FIREWORKS:
         route = SCENARIOS[FIREWORK_ROUTES.get(value["aircraft"], FIREWORKS)]
         if (value["aircraft"] not in (*FAMILIES["plane"], *FIREWORK_ROUTES)

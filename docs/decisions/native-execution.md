@@ -103,3 +103,7 @@ place during a native flight: it should install a new provider at an accepted bo
 ## Gate P targets
 
 **NK-10 / FWU-61, owner direction on 22 December 2026.** Use Primis and Uranio on Linux and DEVIL on Windows for [Gate P](../../ROADMAP.md#phase-h--state-contract-and-measured-headroom). The original Linux KVM remains part of the [October record](../research/simulation-state/Gate-P/README.md). Current [host rules](../tools/test-hosts.md#benchmark-turns) exclude benchmarking on Megatrón. Keep comparisons on one physical host and report each target separately. Revisit the baseline if its hardware or execution environment changes.
+
+## Track drives require an explicit native capability
+
+**RCV-53b, 2026-12-29.** The [Névé](../plans/rc-tracked-groomer.md#rcv-53b-in-openrc) uses the ground chassis state layout. Older extensions can read that layout but would steer the front wheels and let four rotors spin independently. Select the reference evaluator and integrator for a tracked model whenever the verified extension lacks `evaluate_tracks`. Record the actual backend in the session and retain native execution for supported cars. This check can retire when every loadable ground extension understands the track constraints.

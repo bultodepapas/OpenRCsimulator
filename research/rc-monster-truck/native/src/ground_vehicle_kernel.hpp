@@ -65,6 +65,9 @@ struct Model {
 	double brake_front_fraction = 0.5;
 	double reverse_torque_fraction = 0.0;
 	double drive_torque_fade_rad_s = 0.0;
+	double track_steer_fraction = 0.0;
+	double track_scrub_speed_m_per_s = 0.0;
+	double track_speed_gain = 0.0;
 	double rolling_resistance_coefficient = 0.0;
 	double tire_friction_scale = 0.0;
 	double max_steer_angle_rad = 0.0;
@@ -191,6 +194,14 @@ inline bool finite(const std::array<double, N> &a) {
 }
 
 inline bool valid_model(const Model &m, std::string &error) {
+	if (m.track_steer_fraction != 0.0 || m.track_scrub_speed_m_per_s != 0.0 || m.track_speed_gain != 0.0) {
+		if (!(m.track_steer_fraction > 0.0 && m.track_steer_fraction <= 1.0 &&
+				std::isfinite(m.track_scrub_speed_m_per_s) && m.track_scrub_speed_m_per_s > 0.0 &&
+				std::isfinite(m.track_speed_gain) && m.track_speed_gain > 0.0 && m.drive_torque_fade_rad_s > 0.0)) {
+			error = "Invalid differential track drive";
+			return false;
+		}
+	}
 	if (!std::isfinite(m.brake_front_fraction) || m.brake_front_fraction < 0.0 || m.brake_front_fraction > 1.0) {
 		error = "Brake front fraction must be finite and in [0, 1]";
 		return false;
@@ -293,6 +304,8 @@ inline bool valid_controls(const Controls &c, std::string &error) {
 inline bool corner_geometry(const std::array<double, kStateSize> &state, const Model &m,
 		double steer_right, double steer_rate_right, double steer_accel_right,
 		CornerGeometry &out, std::string &error) {
+	// A track's steering channel is a filtered mixer demand. Its axles stay parallel.
+	if (m.track_steer_fraction > 0.0) steer_right = steer_rate_right = steer_accel_right = 0.0;
 	const Vec3 body_rate{state[10], state[11], state[12]};
 	for (std::size_t corner = 0; corner < 4; ++corner) {
 		const double travel = state[13 + corner];
@@ -301,7 +314,7 @@ inline bool corner_geometry(const std::array<double, kStateSize> &state, const M
 			return false;
 		}
 		const double lateral_offset = std::sqrt(m.arm_length_m * m.arm_length_m - travel * travel);
-		const double side = signf(m.corner_y_m[corner]);
+		const double side = m.track_steer_fraction > 0.0 ? 0.0 : signf(m.corner_y_m[corner]);
 		const double y = m.corner_y_m[corner] + side * (lateral_offset - m.arm_length_m);
 		const double y_prime = -side * travel / lateral_offset;
 		const double y_second = -side * m.arm_length_m * m.arm_length_m /
@@ -617,15 +630,23 @@ inline std::array<double, 2> project_passive_tire(double w00, double w01, double
 	return {magnitude * ex, magnitude * ey};
 }
 
+// Each track's two rotor slots have equal inertia and identical coupling to
+// the body. Their mean therefore enforces one belt speed without losing torque.
+inline void link_track_rotors(Vec14 &value) {
+	value[10] = value[12] = 0.5 * (value[10] + value[12]);
+	value[11] = value[13] = 0.5 * (value[11] + value[13]);
+}
+
 inline bool solve_tangent_friction(const Factor &factor, Vec14 &acceleration,
 		const std::array<Contact, kMaximumContacts> &contacts, std::size_t contact_count,
-		bool adaptive, EvalResult &result, std::string &error) {
+		bool adaptive, EvalResult &result, std::string &error, double scrub_speed = 0.0) {
+	if (scrub_speed > 0.0) link_track_rotors(acceleration);
 	if (contact_count == 0) return true;
 	std::array<Vec14, kMaximumContactRows> rows{};
 	std::array<Vec14, kMaximumContactRows> columns{};
 	std::array<std::array<std::size_t, 2>, kMaximumContacts> row_indexes{};
 	std::array<double, kMaximumContactRows> forces{};
-	std::array<std::array<double, 5>, kMaximumContacts> mobilities{};
+	std::array<std::array<double, 6>, kMaximumContacts> mobilities{};
 	// The contact law fixes these for the entire solve, including adaptive sweeps.
 	std::array<double, kMaximumContactRows> targets;
 	std::array<double, kMaximumContacts> limits;
@@ -646,6 +667,7 @@ inline bool solve_tangent_friction(const Factor &factor, Vec14 &acceleration,
 				error = "Could not solve generalized contact mobility";
 				return false;
 			}
+			if (scrub_speed > 0.0) link_track_rotors(columns[row_count]);
 			++row_count;
 		}
 	}
@@ -664,6 +686,12 @@ inline bool solve_tangent_friction(const Factor &factor, Vec14 &acceleration,
 		w[1] = dot14(rows[i0], columns[i1]);
 		w[2] = dot14(rows[i1], columns[i0]);
 		w[3] = dot14(rows[i1], columns[i1]);
+		// Finite lateral shear lets a rigid belt yaw within the friction circle.
+		// At steady slip, Fy = -mu*N * v_lateral / scrub_speed before saturation.
+		if (scrub_speed > 0.0) {
+			w[5] = scrub_speed / (maxf(contacts[c].tau, 1.0e-5) * maxf(limits[c], 1.0e-6));
+			w[3] += w[5];
+		}
 		w[4] = w[0] * w[3] - w[1] * w[2];
 		if (!std::isfinite(w[4]) || w[4] <= 1.0e-18) {
 			error = "Tangent contact mobility is singular";
@@ -699,7 +727,7 @@ inline bool solve_tangent_friction(const Factor &factor, Vec14 &acceleration,
 			const double current_long = dot14(rows[i0], acceleration) + contact.bias[0];
 			const double current_lateral = dot14(rows[i1], acceleration) + contact.bias[1];
 			const double error_long = targets[i0] - current_long;
-			const double error_lateral = targets[i1] - current_lateral;
+			const double error_lateral = targets[i1] - current_lateral - w[5] * forces[i1];
 			double delta_long = (w11 * error_long - w01 * error_lateral) / determinant;
 			double delta_lateral = (-w10 * error_long + w00 * error_lateral) / determinant;
 			double trial_long = forces[i0] + delta_long;
@@ -995,7 +1023,16 @@ inline bool evaluate(const std::array<double, kStateSize> &state, const Model &m
 		}
 		const double aligned_spin = controls.reverse ? -wheel_spin : wheel_spin;
 		const double emf = m.drive_torque_fade_rad_s > 0.0 ? maxf(0.0, aligned_spin) / m.drive_torque_fade_rad_s : 0.0;
-		const double torque = drive_base * maxf(0.0, controls.throttle - emf);
+		double torque = drive_base * maxf(0.0, controls.throttle - emf);
+		if (m.track_steer_fraction > 0.0) {
+			const double drive = controls.reverse ? -controls.throttle : controls.throttle;
+			const double turn = clampf(state[29] / m.max_steer_angle_rad, -1.0, 1.0) * m.track_steer_fraction;
+			const double command = (drive + (corner % 2 == 0 ? turn : -turn)) / maxf(1.0, std::abs(drive) + std::abs(turn));
+			const double speed = wheel_spin / m.drive_torque_fade_rad_s;
+			const double limit = clampf(speed, -1.0, 1.0);
+			const double demand = clampf(m.track_speed_gain * (command - speed), -1.0 - minf(0.0, limit), 1.0 - maxf(0.0, limit));
+			torque = controls.brake > 0.0 ? 0.0 : m.drive_torque_per_wheel_nm * demand * (command < 0.0 ? m.reverse_torque_fraction : 1.0);
+		}
 		rhs[10 + corner] += torque;
 		if (normal_load > 0.0) {
 			const double rolling_torque = m.rolling_resistance_coefficient * sample.rolling * normal_load * m.tire_radius_m
@@ -1073,7 +1110,7 @@ inline bool evaluate(const std::array<double, kStateSize> &state, const Model &m
 		return false;
 	}
 	if (!solve_tangent_friction(factor, result.generalized_acceleration, contacts, contact_count,
-			adaptive_friction, result, error)) {
+			adaptive_friction, result, error, m.track_scrub_speed_m_per_s)) {
 		result.error = error;
 		return false;
 	}

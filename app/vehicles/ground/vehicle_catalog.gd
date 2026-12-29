@@ -2,7 +2,7 @@
 extends RefCounted
 
 const DEFAULT_ID := "mt8-bisonte"
-const IDS := [DEFAULT_ID, "monster-car-2", "sendero-318"]
+const IDS := [DEFAULT_ID, "monster-car-2", "sendero-318", "neve-360"]
 const ENTRIES := {
 	"mt8-bisonte": {
 		"name": "Bisonte MT8", "nitro": false,
@@ -16,6 +16,11 @@ const ENTRIES := {
 		"name": "Sendero 318", "nitro": false, "crawler": true, "camera_scale": 0.42,
 		"garage_yaw": PI - 0.75, "garage_pitch": 0.38,
 		"model_path": "res://vehicles/ground/sendero_318_model.gd",
+	},
+	"neve-360": {
+		"name": "Névé 360 Trail", "nitro": false, "tracked": true, "camera_scale": 0.52,
+		"garage_yaw": PI - 0.75, "garage_pitch": 0.38,
+		"model_path": "res://vehicles/ground/neve_360_model.gd",
 	},
 }
 

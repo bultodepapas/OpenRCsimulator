@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="2048" height="1024" viewBox="0 0 800 400">
+  <!-- OpenRC Manta. One unit per millimetre, stern left, starboard below. -->
+  <defs>
+    <linearGradient id="sea" x2="1" y2=".25">
+      <stop stop-color="#071733"/><stop offset=".48" stop-color="#00648a"/>
+      <stop offset="1" stop-color="#00b9ba"/>
+    </linearGradient>
+    <linearGradient id="silk" x2="0" y2="1">
+      <stop stop-color="#ffb123"/><stop offset=".48" stop-color="#ff4918"/>
+      <stop offset="1" stop-color="#b50d21"/>
+    </linearGradient>
+    <path id="ripple" d="M0 16a16 16 0 0 1 32 0m-27 0a11 11 0 0 1 22 0m-17 0a6 6 0 0 1 12 0"/>
+    <g id="row"><use xlink:href="#ripple"/><use xlink:href="#ripple" x="32"/><use xlink:href="#ripple" x="64"/><use xlink:href="#ripple" x="96"/><use xlink:href="#ripple" x="128"/></g>
+    <g id="shoal">
+      <use xlink:href="#row"/><use xlink:href="#row" x="-16" y="16"/>
+      <use xlink:href="#row" y="32"/><use xlink:href="#row" x="-16" y="48"/>
+    </g>
+    <g id="spray" fill="#fff5cd">
+      <circle r="3"/><circle cx="12" cy="-7" r="1.5"/><circle cx="32" cy="-18" r="2.5"/>
+      <circle cx="5" cy="-16" r="1"/><circle cx="22" cy="-3" r="4"/>
+      <path d="M-13 6q-8-15-23-15q10 3 14 12q4 7 9 3M31 1q8-9 19-5q-10-1-13 5q-4 5-6 0"/>
+    </g>
+    <g id="breaker" stroke-linejoin="round">
+      <path fill="#061e42" d="M0 100C98 91 103 0 189 3Q239 6 226 51C211 4 148 89 272 77L349 123H0Z"/>
+      <path fill="#057ba0" d="M0 105C114 89 126 -5 202 12C127 19 168 124 296 84V118H0"/>
+      <path fill="#22c3bf" d="M15 111C122 85 133 19 181 19C138 39 170 117 265 93C179 128 151 66 156 42Q93 117 15 111"/>
+      <path fill="none" stroke="#c6efd9" stroke-width="1.7" d="M20 99C140 58 112 7 207 10M42 105Q124 81 151 37M112 99Q141 81 148 70Q168 108 209 107M169 32Q158 62 195 81"/>
+      <path fill="#fff6d6" d="M40 78C94 66 121 11 151 11Q178-8 198 4Q215 0 217 12Q242 15 236 35Q230 21 221 24Q238 37 221 58Q222 35 213 39Q204 39 213 50Q200 48 204 36Q192 32 190 49Q182 42 190 32Q173 28 177 45Q167 40 172 29Q158 48 157 31Q139 37 136 57Q130 50 134 43Q113 50 111 68Q108 65 108 61Q90 78 77 71Q65 82 40 78"/>
+      <path fill="#68ccca" d="M136 34Q156 7 193 9L180 14Q203 10 216 25Q188 17 168 25L175 18Z"/>
+      <use xlink:href="#spray" x="130" y="9"/><use xlink:href="#spray" x="224" y="1"/>
+      <use xlink:href="#spray" x="248" y="53"/>
+    </g>
+    <g id="fin" stroke="#081b32" stroke-width="2">
+      <path fill="url(#silk)" d="M0 0Q-24-34-59-26Q-51-23-50-15Q-37 5 0 0Z"/>
+      <path fill="none" stroke="#ffda7c" stroke-width="1.4" d="M-9-4Q-36-9-47-20M-12-9Q-35-20-45-22M-19-5L-38-9"/>
+    </g>
+    <g id="koi" stroke="#071d34" stroke-width="2.5" stroke-linejoin="round">
+      <path fill="url(#silk)" d="M76 57C46 48 45 15 -4 9Q7 20 9 35Q13 48 48 54Q19 59 0 88C27 73 51 89 76 57Z"/>
+      <path fill="none" stroke="#ffdd87" stroke-width="1.5" d="M54 51Q23 42 12 21M42 43L22 25M62 58Q38 74 13 80M54 58L23 71"/>
+      <use xlink:href="#fin" transform="translate(176 35) rotate(16)"/>
+      <use xlink:href="#fin" transform="translate(164 66) scale(1 -1) rotate(13)"/>
+      <path fill="#fff5df" d="M55 51C96 73 110 5 178 23C202 28 224 48 217 61C209 80 155 68 131 63C105 57 78 84 55 61Z"/>
+      <path fill="url(#silk)" stroke="none" d="M57 53Q69 58 90 49Q80 60 97 66Q74 75 57 60ZM100 44Q119 29 142 25Q130 40 151 39Q172 39 153 65L135 62Q140 52 122 54Q96 56 100 44M170 23Q192 26 207 41Q187 36 190 51Q175 64 166 47Q180 37 170 23"/>
+      <path fill="#071d34" stroke="none" d="M117 36Q129 27 130 38Q125 49 117 36M151 25Q169 17 162 34Q146 34 151 25M105 59Q117 52 124 60L107 63ZM159 56Q169 51 174 63Q159 71 159 56"/>
+      <path fill="none" stroke="#a55024" stroke-width="1.2" d="M180 33Q169 48 181 61M98 50q9 2 5 9m2-14q10 3 6 11m3-15q9 4 5 12m5-15q9 3 4 12m4-18q9 6 4 13m6-15q10 5 3 13m-7 2q9 4 1 12m10-14q9 6 1 13m9-20q8 5 2 12"/>
+      <path fill="#ffc548" d="M82 58Q127 29 166 43Q129 39 82 58Z" stroke-width="1"/>
+      <circle cx="200" cy="45" r="5" fill="#ffcf55"/><circle cx="201" cy="44" r="2"/>
+      <circle cx="195" cy="66" r="3"/>
+      <path fill="none" stroke="#fff2cb" stroke-width="1.7" d="M215 56q24-29 43-12M213 63q26 26 51 7"/>
+    </g>
+  </defs>
+  <path fill="url(#sea)" d="M0 0H800V400H0Z"/>
+  <g fill="none" stroke="#47e0d3" stroke-width="1.5" opacity=".55">
+    <use xlink:href="#shoal" x="55" y="15"/><use xlink:href="#shoal" x="127" y="77"/>
+    <use xlink:href="#shoal" x="83" y="270"/><use xlink:href="#shoal" x="27" y="334"/>
+    <use xlink:href="#shoal" x="552" y="13"/><use xlink:href="#shoal" x="540" y="77"/>
+    <use xlink:href="#shoal" x="574" y="307"/>
+  </g>
+  <path fill="#fff2cc" d="M70 400C239 359 252 244 423 261Q557 270 689 390H800V400ZM412 97Q556 79 800 9V0H788Q509 65 412 97"/>
+  <circle cx="485" cy="329" r="56" fill="url(#silk)"/>
+  <g fill="none" stroke="#feb746" stroke-width="2">
+    <circle cx="485" cy="329" r="62"/><circle cx="485" cy="329" r="68"/>
+    <path d="M40 245C260 370 315 107 574 204M70 251C260 352 330 94 574 200M14 126Q230 235 476 69"/>
+  </g>
+  <use xlink:href="#breaker" transform="translate(0 167) scale(.88 -.89)"/>
+  <use xlink:href="#breaker" transform="translate(40 265) scale(.9)"/>
+  <use xlink:href="#breaker" transform="translate(149 284) scale(1.3 1.04)"/>
+  <use xlink:href="#breaker" transform="translate(228 345) scale(.87 .7)"/>
+  <use xlink:href="#breaker" transform="translate(753 315) scale(-.87 .75)"/>
+  <use xlink:href="#breaker" transform="translate(785 54) scale(-.92 .83)"/>
+  <path fill="#072443" d="M20 45Q132 155 318 63C441 2 558 130 732 47Q611 158 412 99C260 76 137 199 20 45"/>
+  <path fill="none" stroke="#44dabf" stroke-width="4" d="M40 33Q150 151 324 44M144 125Q303 57 386 91T630 92M205 120Q390 74 458 117"/>
+  <use xlink:href="#spray" x="307" y="34"/><use xlink:href="#spray" x="534" y="87"/>
+  <use xlink:href="#koi" transform="translate(273 17) scale(1.25 1)"/>
+  <use xlink:href="#spray" x="555" y="330"/>
+  <circle cx="517" cy="199" r="39" fill="#ff4016"/>
+  <use xlink:href="#breaker" transform="translate(357 177) scale(.73 .68)"/>
+</svg>

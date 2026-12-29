@@ -1,6 +1,7 @@
 ## Check the detached mix, independently of audio hardware and mixer latency.
 extends SceneTree
 
+const Neve := preload("res://vehicles/ground/neve_360_voice.gd")
 const Electric := preload("res://audio/electric_car_voice.gd")
 const Nitro := preload("res://audio/nitro_voice.gd")
 const Player := preload("res://audio/car_audio.gd")
@@ -74,6 +75,15 @@ func _initialize() -> void:
 	pivot.set_wheels(spins, model)
 	pivot.observe({}, {}, false, true)
 	_check("opposing wheel rotation still drives gears", _rms(pivot.render(1024)) > 0.0)
+	var twin := Neve.new()
+	var tracked: Dictionary = Data.load_vehicle("neve-360").model
+	spins[Body.WHEEL_SPIN] = -25.0
+	spins[Body.WHEEL_SPIN + 2] = -25.0
+	twin.set_wheels(spins, tracked)
+	twin.observe({}, {}, false, true)
+	_check("tracks mix both motors", _rms(twin.render(2048)) > 0.0)
+	_check("independent R4 shaft frequencies", absf(twin.shafts[0].shaft_hz - 25.0 * 20.25 / TAU) < 0.01
+		and absf(twin.shafts[1].shaft_hz - 50.0 * 20.25 / TAU) < 0.01)
 	var road := {"forward_speed_m_per_s": 7.0, "surface_id": "asphalt", "wheel_in_contact": PackedByteArray([1, 1, 1, 1]),
 		"wheel_load_n": PackedFloat64Array([10, 10, 10, 10]), "wheel_slip_ratio": PackedFloat64Array([1, 1, 1, 1]),
 		"wheel_slip_speed_m_per_s": PackedFloat64Array([0, 0, 0, 0])}

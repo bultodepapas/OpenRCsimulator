@@ -16235,3 +16235,12 @@ msgstr "Мощность ограничена"
 
 msgid "Fuel depleted"
 msgstr "Топливо закончилось"
+
+msgid "Tracked RC vehicle · twin brushless motors · 2S electric"
+msgstr "Радиоуправляемый вездеход · два бесколлекторных мотора · аккумулятор 2S"
+
+msgid "Experimental tracked vehicle with estimated traction and suspension. Steer at a standstill to pivot in place."
+msgstr "Экспериментальный гусеничный вездеход с оценочными параметрами сцепления и подвески. Чтобы развернуться на месте, поверните руль при остановке."
+
+msgid "Twin-track electric · Differential steering · Experimental"
+msgstr "Две гусеницы · Электропривод · Дифференциальное управление · Экспериментальная модель"

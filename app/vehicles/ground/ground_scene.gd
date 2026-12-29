@@ -41,6 +41,7 @@ const CarFoley := preload("res://audio/car_foley.gd")
 const ContactMaterial := preload("res://audio/car_contact_material.gd")
 const CarAudio = preload("res://audio/car_audio.gd")
 const ElectricVoice = preload("res://audio/electric_car_voice.gd")
+const NeveVoice := preload("res://vehicles/ground/neve_360_voice.gd")
 const NitroAudio = preload("res://audio/nitro_engine_audio.gd")
 const GroundEffects = preload("res://vehicles/ground/ground_effects.gd")
 const GroundWetEffects = preload("res://vehicles/ground/ground_wet_effects.gd")
@@ -358,6 +359,7 @@ func prepare_activity() -> void:
 	dashboard.vehicle_name = _vehicle_entry.name
 	dashboard.nitro = _vehicle_entry.nitro
 	dashboard.crawler = _vehicle_entry.get("crawler", false)
+	dashboard.tracked = _vehicle_entry.get("tracked", false)
 	dashboard.has_shell = visual.has_shell
 	dashboard.has_lights = _effects != null
 	dashboard.airfield = not use_practice_fixture
@@ -610,7 +612,7 @@ func _build_audio() -> void:
 		_nitro_sound = NitroAudio.create(self)
 	else:
 		_sound = CarAudio.new()
-		_sound.voice = ElectricVoice.new()
+		_sound.voice = NeveVoice.new() if vehicle_id == "neve-360" else ElectricVoice.new()
 		_sound.volume_db = -9.0
 		_sound.unit_size = 4.0
 		_sound.max_distance = 50.0

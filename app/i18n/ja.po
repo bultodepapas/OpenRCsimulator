@@ -15485,3 +15485,12 @@ msgstr "出力制限中"
 
 msgid "Fuel depleted"
 msgstr "燃料切れ"
+
+msgid "Tracked RC vehicle · twin brushless motors · 2S electric"
+msgstr "履帯式RC車・ブラシレスモーター2基・2Sバッテリー"
+
+msgid "Experimental tracked vehicle with estimated traction and suspension. Steer at a standstill to pivot in place."
+msgstr "試験用の履帯式車両です。グリップとサスペンションには推定値を使用しています。停止中にステアリングを操作すると、その場で旋回できます。"
+
+msgid "Twin-track electric · Differential steering · Experimental"
+msgstr "電動式の左右履帯・差動ステアリング・試験用"

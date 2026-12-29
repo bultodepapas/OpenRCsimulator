@@ -1,5 +1,11 @@
 Stock vehicle paint textures
 
+- manta-720/ · Original OpenRC finishes for Manta 720 Electric.
+  The mahogany compass inlay and polar landscape are procedural.
+  arrecife.svg is the original koi and breaking wave artwork, drawn in
+  deck coordinates for arrecife.tres. No external images or fonts.
+  See tools/boat/README.md for the projection and material slots.
+
 - sprint-460/laton.gdshader and laton.tres · Latón Remachado.
   Original OpenRC plate layout and rivet shading. The template uses
   shared/brushed_metal_roughness.jpg (ambientCG Metal 009, CC0).

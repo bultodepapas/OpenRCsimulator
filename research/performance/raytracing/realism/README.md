@@ -472,6 +472,30 @@ The [reader](club_cost.py) checks the guarded receipts, engine, tape, pose, came
 
 **The result is always inconclusive for a preset.** The approach lasts 14 seconds and per-draw status checks can stall the CPU. The root viewport interval excludes other GPU work, presentation and peak memory. Follow the [verification protocol](../../../../docs/plans/optional-ray-tracing.md#7-verification) for a complete 60-second tape and independent measurements. Use [live flight](#live-flight) for pacing and [controller profiling](#live-cpu-profile) for night lighting. This daylight check requires an active solar shadow owner and rejects a suspended sun. Keep the [frozen research comparison](#paired-gpu-cost) separate.
 
+### Sustained native circuit
+
+Use the [circuit](club_sustained.gd) for C.2 on Windows. Keep the [portable candidate](../../../../tools/graphics/raytracing/README.md) intact for real launch, menu and pacing controls. A release template can ignore an external `--script`. Require the circuit completion line or the live status line from the selected mode.
+
+**Private benchmark export only.** Use a disposable checkout of the paired source, a distinct output and the regular Windows editor, template and verified native installation. Copy the following into a new `app/rt_circuit/` before import. Use the files from this directory plus [sustained_input.gd](../../sustained_input.gd).
+
+```text
+club_sustained.gd   club_flight_probe.gd   v1_flight_probe.gd   v2_live_probe.gd
+club_gpu.gd         club_approach.gd       club_shadow_review.gd sustained_input.gd
+```
+
+In that copy alone, use a single Node named `AppRoot` with `res://rt_circuit/club_sustained.gd` as the contents of `app/app_root.tscn`. Freeze the copy. Keep Startup and the cache gate. Follow the [isolated exporter](../../../../tools/graphics/raytracing/package_windows.py) through checked import, release export, native finalization and template code comparison. Record the two SHA-256 file receipts in `identity.json` at the run root, with `exe` for the embedded executable and `dll` for `native/kernel/openrc_native_kernel.dll`. Preserve source, pair, driver, run order and logs. Never distribute this build or copy its entry scene into the game.
+
+**Run on an exclusive desktop.** Use fresh APPDATA and LOCALAPPDATA directories per launch. Set `OPENRC_TELEMETRY_DISABLE=1`, `OPENRC_GRAPHICS_PROFILE=high`, `OPENRC_NATURAL_LIGHT=on`, `OPENRC_CLUB_PITS_SEED=VQ-RTL` and `OPENRC_RT_ARM=patched_off` or `full`. Clear RT diagnostics, validation, profiling and overrides. Use the checked runner with these common arguments in order.
+
+```text
+--audio-driver Dummy --rendering-method forward_plus --rendering-driver vulkan --windowed --resolution 1920x1080 --single-window --disable-vsync --max-fps 60 -- --aircraft=jensen-das-ugly-stik-60 --physics-backend=native --rates=full --start=airborne --view=chase --weather=calm --engine_shadows --time-of-day=12:00 --rt=settings
+```
+
+- **GPU pair.** Append `--capture --t=0 --out=<absolute path>` for `off/result.json` and `full/result.json`. The circuit replaces image capture with a ten-second warm-up at tick zero and a tagged draw every four ticks. Require `Club circuit 14400 ticks, 3601 draws` and clean exit. The synthetic pilot uses seed 20261021 and 10% stick demand with normal throttle and keyboard rate limits. It independently regenerates the commands on each launch. Hash inputs and accepted state from tick zero through 14,400, then compare those hashes and all submitted poses. Only the settled endpoints inspect ownership.
+- **Live pair.** Instead append `--warmup=10 --t=60 --frametimes=<absolute path>` in separate processes. Keep `liveoff/frames.json`, `livefull/frames.json` and the associated checked logs. Verify the final `Club live` status, native identity, clearance, input count and cache deferral. Use [native_summary.py](../../native_summary.py) to validate the raw wall intervals, render progress and simulation ratio. Live starts moving during warm-up. Do not pair these frames by index with the manually stepped draws.
+
+Keep each checked runner’s `engine.log` and `report.json` under its arm, for example `off/<check>/engine.log`. Run `python3 -B club_sustained_cost.py <gpu-root> --live <live-root>` here. Use the same root twice for one batch. A separate live pair may change the cap in both arms with an identical build receipt. Omit the live argument to inspect just the GPU pair. The [reader](club_sustained_cost.py) compares one pair of root viewport intervals by tick. The result cannot prove uninterrupted ownership, application-wide GPU time, main-thread cost, display cadence or peak memory. Use the [preset protocol](../../../../docs/plans/optional-ray-tracing.md#7-verification) for those decisions. Run `python3 -B -m unittest test_club_cost` for the timestamp and mismatch checks.
+
 ## Flight comparisons
 
 On the [realism editor](../../../../tools/graphics/raytracing/README.md#optional-realism-experiments) with both scene queries and the surface table available at startup, use `--rt=full --rt_quality=high --rt_realism=combined` after Godot's argument separator. Use the same command without `--rt_realism` for the existing Full control. Keep the same field, camera and light state.

@@ -44,7 +44,7 @@ def parser():
         command = sub.add_parser(name, help=description, description=description, allow_abbrev=False)
         if name == "run":
             command.add_argument("scenario", choices=sorted(catalog.SCENARIOS))
-            command.add_argument("--paint", help="Fixed-wing stock VehiclePaint ID verified on the loaded model")
+            command.add_argument("--paint", help="Stock paint ID for an airplane, Sprint 460 or Manta 720 Electric")
         if name == "campaign":
             command.add_argument("--shadow-pair", nargs=2, choices=catalog.SHADOW_CHOICES["shadow_technique"],
                                  metavar=("BASELINE", "CANDIDATE"),
@@ -619,7 +619,13 @@ def plan(args) -> list[dict]:
             case["captures"] = args.captures
     if not 1 <= args.repeats <= 20: raise ValueError("repeats must be in 1..20")
     expanded = [dict(item) for _ in range(args.repeats) for item in cases]
-    for item in expanded: catalog.validate(item)
+    for item in cases:
+        catalog.validate(item)
+        if "paint" in item and item["aircraft"] in catalog.BOATS:
+            # Check new runs against this checkout. Saved reports use their frozen evidence.
+            paints = read_json(ROOT / "app/data/vehicle_paints.json")["vehicles"][item["aircraft"]]["skins"]
+            if item["paint"] not in {skin["id"] for skin in paints}:
+                raise ValueError(f"unknown paint for {item['aircraft']}; choose " + ", ".join(skin["id"] for skin in paints))
     return expanded
 
 

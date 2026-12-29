@@ -441,7 +441,7 @@ func run() -> void:
 			var corners := {}
 			for contact: Vector3 in scene._presentation.contacts:
 				corners[Vector2(signf(contact.x), signf(contact.z))] = true
-			check(corners.size() == 4, id + " has a separate support under each tire")
+			check(corners.size() == 4, id + " has support at all four corners")
 		check(on_bench(scene) and is_equal_approx((model * bounds).position.y, bench.position.y + Bench.HEIGHT),
 			id + " touches the deck without a gap or penetration")
 		check(pit_lap(scene, app.home.showcase_area()), id + " stays framed for a full lap above the deck")

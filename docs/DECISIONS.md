@@ -217,6 +217,8 @@ The headings below preserve incoming links. Each opens its authoritative subject
 
 ### [Gate P targets](decisions/native-execution.md#gate-p-targets)
 
+### [Track drives require an explicit native capability](decisions/native-execution.md#track-drives-require-an-explicit-native-capability)
+
 ## Maintaining this record
 
 Follow the [decision-record conventions](DOCUMENTATION.md#decision-records). Historical dates and measurements do not establish present-day implementation.

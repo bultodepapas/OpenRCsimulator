@@ -65,7 +65,7 @@ godtest run ugly-standard --time night
 godtest run jet-circuit --weather gusty --time sunset
 godtest run ugly-standard --phase landing --entry isolated --start airborne
 godtest campaign porter-pass mustang-pass bisonte-drive nitro-drive blimp-cruise
-godtest campaign bisonte-drive nitro-drive sendero-drive --start track --headless
+godtest campaign bisonte-drive nitro-drive sendero-drive neve-drive --start track --headless
 godtest run soak --vehicle big-gasser-123 --paint diamond_gp123 --camera chase --sample-s 30
 godtest performance-tour --repeats 3 --out tmp/performance-tour/baseline-01
 ```
@@ -90,8 +90,7 @@ fixed rosters and phases, so they refuse `--phase` or `--vehicle` overrides; `ca
 - A continuous `--phase` includes the phases before it. `--entry isolated` starts that phase from a new flight; an isolated
   approach or landing needs an airborne stock Stik at calm Club Field.
 - `--resources` needs the [pinned psutil environment](../godot/README.md#process-ram-io-and-storage-pt1h-r4).
-- `--paint` selects a stock paint for a fixed-wing flight. The report records the paint that was loaded, and a different one
-  invalidates the measurement.
+- `--paint` selects a stock finish for an airplane or a [paintable boat](#boat-paints). A different loaded finish invalidates the measurement.
 - `--repeats` repeats runs. It does not give an alternating A/B comparison or statistical confidence.
 
 ### Scenarios
@@ -109,7 +108,7 @@ fixed rosters and phases, so they refuse `--phase` or `--vehicle` overrides; `ca
 | [`corsair-fireworks`](#corsair-fireworks) | Check toy releases, sounds, trails, impacts and cleanup on any airplane, the helicopter or the blimp. The Corsair is the default. |
 | `big-gasser-pass`, `mega-stick-pass` | Short airborne flights of **experimental** aircraft. See [Big Gasser flight limits](../../docs/research/big-gasser/2026-12-16-flight.md). |
 | `helicopter-hover`, `drone-hover` | Arm, climb to 1.2 m or 1.5 m, and hold for five simulation seconds. |
-| `bisonte-drive`, `sendero-drive`, `nitro-drive` | Drive straight, brake and hold a stop. The first two start on the dirt track, the Monster Car 2 on the runway; all accept `--start track` or `runway`. |
+| `bisonte-drive`, `sendero-drive`, `neve-drive`, `nitro-drive` | Drive straight, brake and hold a stop. MONSTER CAR 2 starts on the runway and the other vehicles start on the dirt track. All accept `--start track` or `runway`. |
 | `bisonte-ramp`, `bisonte-ramp-full` | Jump the tabletop at about 4.55 m/s, or at full throttle, then turn and brake. |
 | `blimp-cruise`, `blimp-turn` | Cruise forward; or fly out, turn right and return to the pilot. |
 | `sprint-oval`, `sprint-waves` | Sprint 460 on the Club lake in calm water or waves. |
@@ -154,6 +153,21 @@ Check `runtime.json` under `identity.physics` for the installed `hull` (native o
 or `OPENRC_BOAT_EFFECTS=0` to disable wake and spray for a comparison.
 A native hull accelerates the strip loads. The rest of the boat session still runs in Godot.
 Use `--headless` for functional checks only. Compare FPS at the same view, renderer, display size and effects setting.
+
+#### Boat paints
+
+Use `run --paint` with a stock ID. Each command selects a finish at Home, launches the boat, rounds the first bend and returns to Home.
+
+```sh
+godtest run manta-electric-oval --paint caoba_nautica --headless
+godtest run manta-electric-waves --paint arrecife --headless
+godtest run manta-electric-oval --paint pulso_boreal --headless
+godtest run sprint-waves --paint laton_remachado --headless
+```
+
+Sprint also accepts `marea_electrica`. Manta Nitro shares the Electric mesh but only offers Factory. Omit `--paint` for the ordinary scenario. Use `--dry-run` to check an ID against the selected boat before launching.
+
+For an explicit paint, compare `paint` in `manifest.requested.json` with `identity.flight_aircraft.paint` and `identity.returned_paint` in `runtime.json`. The driver checks the loaded visual for texture fallbacks and verifies the selection on return. Inspect the [artwork and tier checks](../boat/README.md#stock-paint) separately. A matching ID cannot establish that the artwork is aligned or legible.
 
 ### RC car circuit
 

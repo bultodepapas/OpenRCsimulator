@@ -16406,3 +16406,12 @@ msgstr "Puissance limitée"
 
 msgid "Fuel depleted"
 msgstr "Réservoir vide"
+
+msgid "Tracked RC vehicle · twin brushless motors · 2S electric"
+msgstr "Véhicule RC à chenilles · deux moteurs sans balais · batterie 2S"
+
+msgid "Experimental tracked vehicle with estimated traction and suspension. Steer at a standstill to pivot in place."
+msgstr "Véhicule à chenilles expérimental avec des valeurs de motricité et de suspension estimées. À l’arrêt, actionnez la direction pour pivoter sur place."
+
+msgid "Twin-track electric · Differential steering · Experimental"
+msgstr "Deux chenilles électriques · Direction différentielle · Expérimental"

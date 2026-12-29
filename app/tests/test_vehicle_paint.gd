@@ -10,6 +10,7 @@ const AirplaneBuilder := preload("res://render/airplane.gd")
 const P51Finish := preload("res://aircraft/p51d_finish.gd")
 const Mt8Model := preload("res://vehicles/ground/mt8_model.gd")
 const SenderoModel := preload("res://vehicles/ground/sendero_318_model.gd")
+const NeveModel := preload("res://vehicles/ground/neve_360_model.gd")
 const MonsterCar2Model := preload("res://vehicles/ground/monster_car_2_model.gd")
 const MonsterCar2Lights := preload("res://vehicles/ground/monster_car_2_lights.gd")
 const SceneDetail := preload("res://render/scene_detail.gd")
@@ -1176,7 +1177,24 @@ func _check_clip_on_body(id: String, skin: String, builder: Script) -> void:
 	stock.root.free()
 
 
+func _check_neve_paint() -> void:
+	var built: Dictionary = NeveModel.build("glacier")
+	check("Névé builds with Glacier", built.ok)
+	if not built.ok:
+		return
+	var imported := _shared_material(built.root, "Neve_Vermilion")
+	var painted := _materials_named(built.root, "Neve_Vermilion")
+	check("Glacier repaints the panels without mutating the factory material",
+		imported != null and imported.albedo_color.r > imported.albedo_color.b and not painted.is_empty()
+		and painted.all(func(panel: StandardMaterial3D) -> bool: return panel.albedo_color.is_equal_approx(Color("#1778b8"))))
+	var restored := VehiclePaint.repaint_parked(built.root, "neve-360", "")
+	var factory := _materials_named(built.root, "Neve_Vermilion")
+	check("Home restores the imported Névé finish in place", restored and factory.size() == 1 and factory[0] == imported)
+	built.root.free()
+
+
 func _check_cars() -> void:
+	_check_neve_paint()
 	_check_clip_on_body("mt8-bisonte", "sierra_74", Mt8Model)
 	_check_clip_on_body("monster-car-2", "manta_09", MonsterCar2Model)
 	_check_clip_on_body("sendero-318", "cumbre_318", SenderoModel)

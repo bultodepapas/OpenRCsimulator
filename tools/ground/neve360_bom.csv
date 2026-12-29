@@ -8,7 +8,11 @@ quantity,item,maker,reference,status,interface,check_before_build,source
 2,Power branch socket,AMASS,EC2-F,Candidate only,Battery side of branch. 15 A rated in V1.2 drawing,Verify actual mate and measured current before wiring,https://cdn.promelec.ru/upload/items/2025/03/25/EC2-M%28F%29_Amass_.pdf
 1,Supply plug,AMASS,XT60H-M,Candidate only,Pack mate. 2025 V0 drawing,Confirm gender and exact pack mate. Verify combined demand,https://www.marutsu.co.jp/contents/shop/marutsu/datasheet/XT60H-M.pdf
 1,Distribution harness,Custom,XT60 to two EC2,Route only,One supply with two parallel drive branches,Specify conductor sizes and protection after measuring current. Keep BEC outputs separate,
-2,Motor pinion,Custom,18T module 0.7,Design only,20 degree pressure angle. 6 mm face. 2.3 mm D bore,Specify retention and fit. Trial machine before ordering gears,
+2,Motor pinion,Custom,16T double helical,Design only,Normal module 0.6. 22.51 deg. 6.8 mm total face. 2.3 mm D bore,Verify 0.8 mm relief and motor end play. Specify axial retention,
+2,Countershaft gear,Custom,81T double helical,Design only,Normal module 0.6. Opposing hands. 7 mm bore,Check phase and load sharing against the 16T pinion,
+2,Countershaft pinion,Custom,18T spur,Design only,Module 0.7. 20 deg. 7.6 mm face. 7 mm bore,Specify root fillet and torque transfer,
+2,Output gear,Custom,72T spur,Design only,Module 0.7. 20 deg. 7.6 mm face. 7 mm bore,Verify hub lock and loaded contact pattern,
+2,Axial spacer set,Custom,5 pieces per side,Design only,7 mm bore and 8.2 mm OD. See R4 axial stack,Select shims against measured shaft and bearing end play,
 4,Mount screw,TBD,M3,Head positions,Two per motor on 17 mm pitch,Select head and length for actual plate. Motor thread depth 4 mm,https://www.hobbywing.com/en/uploads/file/20241111/031bc0e6cc83ba4421688cf50c880d57.pdf
 1,Power protection and disconnect,TBD,TBD,Pending,Upstream of both controllers,Select using tested branch and pack faults. Provide external access,
 1,Balance charger,TBD,TBD,Off vehicle,2S LiPo balance charging,Verify plug compatibility and allowable charge rate with pack maker,

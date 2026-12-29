@@ -102,7 +102,7 @@ class ManifestTests(unittest.TestCase):
             with self.subTest(name=name, options=options), self.assertRaisesRegex(ValueError, "circuit|rc_track"):
                 catalog.scenario(name, options)
 
-    def test_stock_paint_requires_an_airplane_and_loaded_model(self):
+    def test_stock_paint_requires_a_supported_vehicle_and_loaded_model(self):
         case = plan(parser().parse_args(["run", "big-gasser-pass", "--paint", "diamond_gp123"]))[0]
         self.assertEqual(case["paint"], "diamond_gp123")
         isolated = plan(parser().parse_args(["run", "big-gasser-pass", "--paint", "diamond_gp123",
@@ -112,6 +112,21 @@ class ManifestTests(unittest.TestCase):
                                 ("big-gasser-pass", "../custom"), ("big-gasser-pass", True)):
             with self.subTest(scenario=scenario, paint=paint), self.assertRaises(ValueError):
                 catalog.scenario(scenario, {"paint": paint})
+
+    def test_boat_paint_is_checked_against_the_selected_drive(self):
+        for route, paint in (("manta-electric-oval", "caoba_nautica"), ("manta-electric-waves", "arrecife"),
+                             ("manta-electric-oval", "pulso_boreal"), ("sprint-waves", "laton_remachado"),
+                             ("sprint-oval", "marea_electrica")):
+            with self.subTest(route=route, paint=paint):
+                case = plan(parser().parse_args(["run", route, "--paint", paint]))[0]
+                self.assertEqual(case["paint"], paint)
+                self.assertIn("boat_oval", case["phases"])
+        for route, paint in (("manta-nitro-oval", "arrecife"), ("sprint-oval", "caoba_nautica"),
+                             ("manta-electric-waves", "laton_remachado"), ("manta-electric-oval", "missing")):
+            with self.subTest(route=route, paint=paint), self.assertRaisesRegex(ValueError, "paint"):
+                plan(parser().parse_args(["run", route, "--paint", paint]))
+        with self.assertRaisesRegex(ValueError, "paint"):
+            plan(parser().parse_args(["run", "manta-electric-oval", "--paint", "arrecife", "--phase", "selection"]))
 
     def test_new_cases_are_uncapped_and_older_manifests_still_validate(self):
         for name in catalog.SCENARIOS:

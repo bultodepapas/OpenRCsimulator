@@ -1,0 +1,369 @@
+{
+  "format": "openrc-ground-vehicle",
+  "version": 1,
+  "id": "neve-360",
+  "name": "Névé 360 Trail",
+  "description": "Electric twin-track snow vehicle. Two independently driven belts with front and rear bogie contacts per side. Geometry and gearing follow the R4 design. Dynamics are estimates pending physical tests.",
+  "drive_configuration": "electric_tracks",
+  "geometry_source": {
+    "spec_path": "tools/ground/neve360.py",
+    "spec_sha256": "abd1a567755229a3ae247548e0fff071d30b7a314970eadec7637fd7afcc02da",
+    "glb_path": "assets/vehicles/neve-360/neve_360.glb",
+    "glb_sha256": "eb9b7535ba6ee28067b6360ffd5b11e8e4222556ce7e483031637387d991a178",
+    "asset_frame": {
+      "right": "+X",
+      "up": "+Y",
+      "forward": "-Z"
+    },
+    "physics_frame": {
+      "forward": "+X",
+      "right": "+Y",
+      "down": "+Z"
+    },
+    "rights_status": "Original OpenRC Blender geometry. Photographic references excluded."
+  },
+  "parameters": {
+    "sprung_mass_kg": {
+      "value": 2.6,
+      "unit": "kg",
+      "kind": "estimated",
+      "source": "Illustrative 3.2 kg operating mass less four moving bogie and belt shares."
+    },
+    "unsprung_mass_kg": {
+      "value": 0.15,
+      "unit": "kg",
+      "kind": "estimated",
+      "source": "Moving mass per bogie including a share of the continuous belt."
+    },
+    "sprung_inertia_kg_m2": {
+      "value": [
+        0.014,
+        0.024,
+        0.029,
+        0,
+        0,
+        0
+      ],
+      "unit": "kg m^2",
+      "kind": "estimated",
+      "source": "Symmetric equivalent inertia about the sprung CG, approximating a low battery, twin drives and a hollow cab."
+    },
+    "wheel_spin_inertia_kg_m2": {
+      "value": 0.000155,
+      "unit": "kg m^2",
+      "kind": "estimated",
+      "source": "Half of the equivalent rotating inertia per belt, including the geared motor and moving belt."
+    },
+    "gravity_m_per_s2": {
+      "value": 9.80665,
+      "unit": "m/s^2",
+      "kind": "manual",
+      "source": "Conventional standard gravity."
+    },
+    "corner_x_datum_frd_m": {
+      "value": [
+        0.056,
+        0.056,
+        -0.056,
+        -0.056
+      ],
+      "unit": "m",
+      "kind": "derived",
+      "source": "R4 front and rear rocker centres in tools/ground/neve360.py."
+    },
+    "corner_y_datum_frd_m": {
+      "value": [
+        -0.12,
+        0.12,
+        -0.12,
+        0.12
+      ],
+      "unit": "m",
+      "kind": "derived",
+      "source": "R4 belt centres, 240 mm apart."
+    },
+    "corner_z_datum_frd_m": {
+      "value": [
+        0.03526196956056158,
+        0.03526196956056158,
+        0.03526196956056158,
+        0.03526196956056158
+      ],
+      "unit": "m",
+      "kind": "derived",
+      "source": "62 mm pivot datum minus effective sprocket radius."
+    },
+    "cg_forward_from_datum_m": {
+      "value": 0,
+      "unit": "m",
+      "kind": "estimated",
+      "source": "Assumed central balance with the battery behind the twin drives."
+    },
+    "cg_right_from_datum_m": {
+      "value": 0,
+      "unit": "m",
+      "kind": "estimated",
+      "source": "Assumed left-right symmetry."
+    },
+    "cg_height_above_chassis_datum_m": {
+      "value": 0.023,
+      "unit": "m",
+      "kind": "estimated",
+      "source": "Estimated sprung CG 85 mm above the unloaded ground plane."
+    },
+    "arm_inner_offset_m": {
+      "value": 0.082,
+      "unit": "m",
+      "kind": "derived",
+      "source": "R4 anchor station in tools/ground/neve360.py. The vertical travel approximation keeps belt spacing constant."
+    },
+    "arm_length_m": {
+      "value": 0.058180752831155425,
+      "unit": "m",
+      "kind": "derived",
+      "source": "R4 pivot to rocker distance. Used as a bound on vertical displacement."
+    },
+    "wheel_center_rest_below_chassis_datum_m": {
+      "value": 0.03526196956056158,
+      "unit": "m",
+      "kind": "derived",
+      "source": "62 mm pivot datum minus effective sprocket radius."
+    },
+    "tire_radius_m": {
+      "value": 0.02673803043943842,
+      "unit": "m",
+      "kind": "derived",
+      "source": "Equivalent belt radius. Twelve 14 mm pitches per output revolution divided by 2 pi."
+    },
+    "suspension_preload_n": {
+      "value": 5.8,
+      "unit": "N",
+      "kind": "estimated",
+      "source": "Estimated torsion preload expressed at each rocker centre."
+    },
+    "suspension_stiffness_n_per_m": {
+      "value": 1100,
+      "unit": "N/m",
+      "kind": "estimated",
+      "source": "Estimated vertical rate of one bonded torsion bushing at the rocker centre."
+    },
+    "suspension_damping_n_s_per_m": {
+      "value": 23,
+      "unit": "N s/m",
+      "kind": "estimated",
+      "source": "Equivalent vertical dissipation of one torsion bushing."
+    },
+    "tire_stiffness_n_per_m": {
+      "value": 7000,
+      "unit": "N/m",
+      "kind": "estimated",
+      "source": "Estimated contact stiffness of each loaded belt span, including tread compliance."
+    },
+    "tire_damping_n_s_per_m": {
+      "value": 19,
+      "unit": "N s/m",
+      "kind": "estimated",
+      "source": "Névé R4 four-bogie simulation estimate pending instrumented tests."
+    },
+    "tire_slip_relaxation_s": {
+      "value": 0.025,
+      "unit": "s",
+      "kind": "estimated",
+      "source": "Névé R4 four-bogie simulation estimate pending instrumented tests."
+    },
+    "travel_droop_m": {
+      "value": 0.004,
+      "unit": "m",
+      "kind": "estimated",
+      "source": "Nominal droop of one R4 rocker."
+    },
+    "travel_bump_m": {
+      "value": 0.009,
+      "unit": "m",
+      "kind": "estimated",
+      "source": "Nominal bump travel of one R4 rocker."
+    },
+    "bump_stop_stiffness_n_per_m": {
+      "value": 6000,
+      "unit": "N/m",
+      "kind": "estimated",
+      "source": "Névé R4 four-bogie simulation estimate pending instrumented tests."
+    },
+    "bump_stop_damping_n_s_per_m": {
+      "value": 42,
+      "unit": "N s/m",
+      "kind": "estimated",
+      "source": "Névé R4 four-bogie simulation estimate pending instrumented tests."
+    },
+    "droop_stop_stiffness_n_per_m": {
+      "value": 6000,
+      "unit": "N/m",
+      "kind": "estimated",
+      "source": "Névé R4 four-bogie simulation estimate pending instrumented tests."
+    },
+    "droop_stop_damping_n_s_per_m": {
+      "value": 42,
+      "unit": "N s/m",
+      "kind": "estimated",
+      "source": "Névé R4 four-bogie simulation estimate pending instrumented tests."
+    },
+    "drive_torque_per_wheel_nm": {
+      "value": 0.18,
+      "unit": "N m",
+      "kind": "estimated",
+      "source": "Half the estimated current-limited 0.36 N m per output, shared between both contacts. The motor has no measured loaded curve here."
+    },
+    "brake_torque_per_wheel_nm": {
+      "value": 0.14,
+      "unit": "N m",
+      "kind": "estimated",
+      "source": "Half the estimated 0.28 N m braking limit per output."
+    },
+    "brake_front_fraction": {
+      "value": 0.5,
+      "unit": "1",
+      "kind": "derived",
+      "source": "Equal shares of brake torque at both linked stations."
+    },
+    "reverse_torque_fraction": {
+      "value": 1.0,
+      "unit": "1",
+      "kind": "estimated",
+      "source": "Assumed symmetric bidirectional motor controllers."
+    },
+    "drive_torque_fade_rad_s": {
+      "value": 114.80387968673811,
+      "unit": "rad/s",
+      "kind": "derived",
+      "source": "R4 nominal no-load limit from 3000 rpm/V at 7.4 V with 20.25:1 reduction. See tools/ground/neve360_drive.py."
+    },
+    "track_speed_gain": {
+      "value": 6.0,
+      "unit": "1",
+      "kind": "estimated",
+      "source": "Estimated proportional ESC speed gain relative to rated stall torque and no-load speed."
+    },
+    "track_steer_fraction": {
+      "value": 0.26,
+      "unit": "1",
+      "kind": "estimated",
+      "source": "Fraction of no-load belt speed requested on each side at full stationary steering lock."
+    },
+    "track_scrub_speed_m_per_s": {
+      "value": 0.38,
+      "unit": "m/s",
+      "kind": "estimated",
+      "source": "Estimated lateral speed saturating the contact grip budget with no longitudinal traction."
+    },
+    "rolling_resistance_coefficient": {
+      "value": 0.085,
+      "unit": "1",
+      "kind": "estimated",
+      "source": "Equivalent tread and track bending loss on the reference surface."
+    },
+    "tire_friction_scale": {
+      "value": 1.05,
+      "unit": "1",
+      "kind": "estimated",
+      "source": "Estimated belt grip relative to the terrain traction coefficient."
+    },
+    "max_steer_angle_rad": {
+      "value": 1.0,
+      "unit": "rad",
+      "kind": "manual",
+      "source": "One radian represents full virtual mixer travel. The bogies have fixed axles."
+    },
+    "steer_servo_natural_frequency_rad_s": {
+      "value": 24,
+      "unit": "rad/s",
+      "kind": "estimated",
+      "source": "Second-order filter for differential speed commands."
+    },
+    "steer_servo_damping_ratio": {
+      "value": 1.0,
+      "unit": "1",
+      "kind": "estimated",
+      "source": "Critical damping for the electronic mixer."
+    },
+    "hull_probe_centers_datum_frd_m": {
+      "value": [
+        0.14,
+        -0.12,
+        0.01,
+        0.14,
+        0.12,
+        0.01,
+        -0.14,
+        -0.12,
+        0.01,
+        -0.14,
+        0.12,
+        0.01,
+        0.134,
+        0,
+        0.002,
+        -0.131,
+        0,
+        0.002,
+        0.001,
+        0,
+        0.002,
+        0.112,
+        -0.047,
+        -0.124,
+        0.112,
+        0.047,
+        -0.124,
+        0.008,
+        -0.047,
+        -0.124,
+        0.008,
+        0.047,
+        -0.124,
+        -0.122,
+        0,
+        -0.042
+      ],
+      "unit": "m",
+      "kind": "estimated",
+      "source": "Proxy spheres for belt ends, belly, roof and rear deck relative to the 62 mm pivot datum."
+    },
+    "hull_probe_radii_m": {
+      "value": [
+        0.038,
+        0.038,
+        0.038,
+        0.038,
+        0.027,
+        0.027,
+        0.027,
+        0.029,
+        0.029,
+        0.029,
+        0.029,
+        0.027
+      ],
+      "unit": "m",
+      "kind": "estimated",
+      "source": "Estimated R4 impact envelope. The raised end probes clear level ground so the belts carry the static load."
+    },
+    "hull_contact_stiffness_n_per_m": {
+      "value": 8500,
+      "unit": "N/m",
+      "kind": "estimated",
+      "source": "Névé R4 four-bogie simulation estimate pending instrumented tests."
+    },
+    "hull_contact_damping_n_s_per_m": {
+      "value": 72,
+      "unit": "N s/m",
+      "kind": "estimated",
+      "source": "Névé R4 four-bogie simulation estimate pending instrumented tests."
+    },
+    "hull_contact_friction_scale": {
+      "value": 0.55,
+      "unit": "1",
+      "kind": "estimated",
+      "source": "Névé R4 four-bogie simulation estimate pending instrumented tests."
+    }
+  }
+}

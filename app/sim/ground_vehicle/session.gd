@@ -229,7 +229,7 @@ func _stage_session(vehicle_result: Dictionary, course_result: Dictionary, reque
 	var base_vehicle_copy: Dictionary = baseline_vehicle_result.duplicate(true)
 	var course_result_copy: Dictionary = _course_result if reuse_airfield else course_result.duplicate(true)
 	var backend_identity := _backend_identity_for_model(model_copy)
-	var body_backend_identity := VehicleDynamics.backend_identity()
+	var body_backend_identity := VehicleDynamics.backend_identity(model_copy)
 	var damping := VehicleDynamics._reference_implementation_artifact(CONTACT_DAMPING_PATH)
 	if not _backend_identity_is_valid(backend_identity) or not _backend_identity_is_valid(body_backend_identity):
 		return {"ok": false, "errors": PackedStringArray(["vehicle dynamics backend identity is malformed"])}
@@ -240,12 +240,12 @@ func _stage_session(vehicle_result: Dictionary, course_result: Dictionary, reque
 		return {"ok": false, "errors": PackedStringArray(["spawn CG-height adjustment must be finite"])}
 	var spawn_pose: Dictionary = staged_spawn.pose.duplicate(true)
 	var road := _road if reuse_airfield else SimEnvironment.course_road(course_copy, true)
-	# The practice pads specify a truck CG altitude. Fit the crawler's base
+	# The practice pads specify a truck CG altitude. Fit the low chassis' base
 	# ride height at this heading, then apply any experiment or caller offset.
 	# Keep the fitted pose on the private course for manual recovery.
 	var base_id: Variant = base_vehicle_copy.get("identity", {})
 	if course_id_value.id == "mt8-practice-course-estimate-v1" and base_id is Dictionary \
-			and base_id.get("id") == "sendero-318":
+			and base_id.get("id") in ["sendero-318", "neve-360"]:
 		var supported := VehicleDynamics.make_terrain_state(base_vehicle_copy.get("model", {}), spawn_pose, road)
 		if supported.is_empty():
 			return {"ok": false, "errors": PackedStringArray(["Could not fit practice ride height"])}
@@ -260,7 +260,7 @@ func _stage_session(vehicle_result: Dictionary, course_result: Dictionary, reque
 	if not _telemetry_is_valid_for_model(telemetry, model_copy):
 		return {"ok": false, "errors": PackedStringArray([str(telemetry.get("error", "initial vehicle telemetry is invalid"))])}
 	if not _backend_identities_equal(backend_identity, _backend_identity_for_model(model_copy)) \
-			or not _backend_identities_equal(body_backend_identity, VehicleDynamics.backend_identity()) \
+			or not _backend_identities_equal(body_backend_identity, VehicleDynamics.backend_identity(model_copy)) \
 			or not _implementation_artifact_matches(damping, VehicleDynamics._reference_implementation_artifact(CONTACT_DAMPING_PATH)):
 		return {"ok": false, "errors": PackedStringArray(["vehicle dynamics backend changed during session preparation"])}
 	return {
@@ -524,7 +524,7 @@ func tick_once(sample: Dictionary) -> bool:
 		_fail_safe("ground-vehicle state became invalid before tick")
 		return false
 	# Record the requested controls; damage only reduces propulsion authority.
-	var effective_controls: Dictionary = _damage.effective_controls(parsed.controls)
+	var effective_controls: Dictionary = _damage.effective_controls(parsed.controls, _model.has("track_steer_fraction"))
 	var previous_state: PackedFloat64Array = _state
 	# SF-03: the kernel integrates this tick's plan. Damage, events and recording stay tick-boundary observers
 	# here, so an observer that rejects the tick rolls the kernel back to the state it had committed.
@@ -1902,7 +1902,7 @@ func _state_layout_for_model(model: Dictionary) -> Array:
 
 
 func _backend_identity_for_model(model: Dictionary) -> Dictionary:
-	return NitroDynamics.backend_identity() if _uses_nitro(model) else VehicleDynamics.backend_identity()
+	return NitroDynamics.backend_identity() if _uses_nitro(model) else VehicleDynamics.backend_identity(model)
 
 
 func _initialize_model(model: Dictionary, road: Callable, north_m: float = 0.0, east_m: float = 0.0) -> Dictionary:
@@ -1986,7 +1986,7 @@ func _identity_equal(left: Variant, right: Dictionary) -> bool:
 		and JSON.stringify(left, "", true, true) == JSON.stringify(right, "", true, true)
 
 
-## A damage modifier may reduce requested throttle only. Braking and steering stay driver-owned.
+## Both mixer inputs command propulsion on a tracked chassis.
 func _applied_controls_are_valid(applied: Dictionary, requested: Dictionary, minimum_drive_scale: float) -> bool:
 	if _controls_to_packed(applied).size() != 4: return false
 	if not is_finite(minimum_drive_scale) or minimum_drive_scale < 0.0 or minimum_drive_scale > 1.0:
@@ -1994,9 +1994,15 @@ func _applied_controls_are_valid(applied: Dictionary, requested: Dictionary, min
 	# Drive damage is monotone during a run. The pre-tick scale may be higher than
 	# this post-tick scale, so this lower bound checks internal consistency only.
 	var throttle_floor := float(requested.throttle) * minimum_drive_scale
+	var steering_valid: bool = applied.steering == requested.steering
+	if _model.has("track_steer_fraction"):
+		var reduced := float(requested.steering) * minimum_drive_scale
+		steering_valid = applied.steering >= minf(reduced, requested.steering) - 1.0e-12 \
+			and applied.steering <= maxf(reduced, requested.steering) + 1.0e-12 \
+			and absf(applied.throttle * requested.steering - requested.throttle * applied.steering) <= 1.0e-12
 	return float(applied.throttle) <= float(requested.throttle) \
 		and float(applied.throttle) + 1.0e-12 >= throttle_floor \
-		and applied.steering == requested.steering and applied.brake == requested.brake \
+		and steering_valid and applied.brake == requested.brake \
 		and applied.reverse == requested.reverse
 
 
@@ -2074,7 +2080,7 @@ func _active_backend_matches_prepared() -> bool:
 ## 124 KiB of Nitro sources (ROI review row 2).
 func _tick_backend_matches_prepared() -> bool:
 	return prepared and not _prepared_body_backend_identity.is_empty() \
-		and _backend_identities_equal(_prepared_body_backend_identity, VehicleDynamics.backend_identity())
+		and _backend_identities_equal(_prepared_body_backend_identity, VehicleDynamics.backend_identity(_model))
 
 
 func _backend_identity_is_valid(value: Variant) -> bool:
@@ -2145,6 +2151,8 @@ func _state_is_valid_for_model(value: Variant, model: Dictionary) -> bool:
 	if typeof(value) != TYPE_PACKED_FLOAT64_ARRAY or value.size() != _state_size_for_model(model):
 		return false
 	if _uses_nitro(model) and not NitroDynamics._valid_state(value, model):
+		return false
+	if not VehicleDynamics.track_motion_is_valid(value, model):
 		return false
 	for item in value:
 		if not is_finite(float(item)):
@@ -2459,7 +2467,7 @@ func _stage(body: PackedFloat64Array, continuous: PackedFloat64Array, _t: float)
 		_tick_plan.whole_native = get_script() == GroundVehicleSession \
 			and sim.model.callback_protocol == VehicleModel.PROTOCOL_LEGACY \
 			and sim.model.stage == Callable(self, &"_stage") and sim.model.step_policy == Callable(self, &"_tick_policy") \
-			and VehicleDynamics.native_method(&"integrate_body") != null
+			and VehicleDynamics.native_method(&"integrate_body", _tick_plan.model) != null
 	if not _tick_plan.whole_native:
 		var chassis := body.duplicate()
 		chassis.append_array(continuous)

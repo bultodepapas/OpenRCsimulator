@@ -5,7 +5,10 @@ extends "res://audio/car_voice.gd"
 const REDUCTION := 8.0
 const SIZE := 4096
 # Precompute the motor, gear mesh and braking waveforms together.
-static var _table := PackedVector3Array()
+static var _tables := {}
+var _table: PackedVector3Array
+var _reduction: float
+var _limit_hz: float
 
 var shaft_hz := 0.0
 var _phase := 0.0
@@ -20,16 +23,20 @@ var _brake_capacity := 0.0
 var _reverse_scale := 0.0
 
 
-func _init() -> void:
-	if not _table.is_empty():
+func _init(reduction := REDUCTION, pinion_teeth := 14) -> void:
+	_reduction = reduction
+	_limit_hz = minf(700.0, 0.49 * RATE / (pinion_teeth + 1))
+	if _tables.has(pinion_teeth):
+		_table = _tables[pinion_teeth]
 		return
 	_table.resize(SIZE + 1)
 	for i in SIZE:
 		var angle := TAU * i / SIZE
 		var motor := 0.57 * sin(2.0 * angle) + 0.26 * sin(6.0 * angle) + 0.17 * sin(12.0 * angle)
-		var mesh := sin(14.0 * angle) * (0.65 + 0.35 * sin(angle))
+		var mesh := sin(pinion_teeth * angle) * (0.65 + 0.35 * sin(angle))
 		_table[i] = Vector3(motor, mesh, sin(6.0 * angle))
 	_table[SIZE] = _table[0]
+	_tables[pinion_teeth] = _table
 
 
 func set_wheels(state: PackedFloat64Array, model: Dictionary) -> void:
@@ -55,7 +62,7 @@ func _observe_motor(telemetry: Dictionary, controls: Dictionary) -> void:
 	if reverse:
 		_load *= clampf(_reverse_scale, 0.0, 1.0)
 	# Keep mesh sidebands below Nyquist even with anomalous spin.
-	_target_hz = minf(mean_spin * REDUCTION / TAU, 700.0)
+	_target_hz = minf(mean_spin * _reduction / TAU, _limit_hz)
 	_brake = 0.0
 	var torques: Variant = telemetry.get("wheel_brake_torque_n_m")
 	if torques is PackedFloat64Array and _brake_capacity > 0.0:

@@ -62,6 +62,165 @@
 				}
 			]
 		},
+		"openrc-manta-720-electric": {
+			"default_label": "Factory",
+			"base": {},
+			"skins": [
+				{
+					"id": "caoba_nautica",
+					"label": "Caoba Náutica",
+					"materials": {},
+					"nodes": {
+						"hull": {
+							"01 • Ultraviolet pearl": {
+								"albedo": "#ac5020",
+								"spatial_shader": "res://assets/vehicle-paints/manta-720/caoba.gdshader",
+								"shader_part": 1
+							},
+							"02 • Night violet": {
+								"albedo": "#091a26",
+								"spatial_shader": "res://assets/vehicle-paints/manta-720/caoba.gdshader",
+								"shader_part": 2
+							},
+							"03 • Citron": {
+								"albedo": "#ffdda0",
+								"spatial_shader": "res://assets/vehicle-paints/manta-720/caoba.gdshader",
+								"shader_part": 3
+							},
+							"04 • Ice blue": {
+								"albedo": "#f7b64b",
+								"spatial_shader": "res://assets/vehicle-paints/manta-720/caoba.gdshader",
+								"shader_part": 4
+							},
+							"05 • Ceramic white": {
+								"albedo": "#fff1cf",
+								"spatial_shader": "res://assets/vehicle-paints/manta-720/caoba.gdshader",
+								"shader_part": 5
+							}
+						},
+						"lower_unit": {
+							"01 • Ultraviolet pearl": {
+								"albedo": "#8c3216"
+							},
+							"02 • Night violet": {
+								"albedo": "#091a26"
+							},
+							"03 • Citron": {
+								"albedo": "#ffdda0"
+							},
+							"04 • Ice blue": {
+								"albedo": "#daa34c"
+							},
+							"05 • Ceramic white": {
+								"albedo": "#fff1cf"
+							}
+						}
+					}
+				},
+				{
+					"id": "arrecife",
+					"label": "Arrecife",
+					"materials": {},
+					"nodes": {
+						"hull": {
+							"01 • Ultraviolet pearl": {
+								"albedo": "#00648a",
+								"spatial_shader": "res://assets/vehicle-paints/manta-720/arrecife.tres",
+								"shader_part": 1
+							},
+							"02 • Night violet": {
+								"albedo": "#05132b",
+								"spatial_shader": "res://assets/vehicle-paints/manta-720/arrecife.tres",
+								"shader_part": 2
+							},
+							"03 • Citron": {
+								"albedo": "#ff310a",
+								"spatial_shader": "res://assets/vehicle-paints/manta-720/arrecife.tres",
+								"shader_part": 3
+							},
+							"04 • Ice blue": {
+								"albedo": "#00b9ba",
+								"spatial_shader": "res://assets/vehicle-paints/manta-720/arrecife.tres",
+								"shader_part": 4
+							},
+							"05 • Ceramic white": {
+								"albedo": "#fff6d8",
+								"spatial_shader": "res://assets/vehicle-paints/manta-720/arrecife.tres",
+								"shader_part": 5
+							}
+						},
+						"lower_unit": {
+							"01 • Ultraviolet pearl": {
+								"albedo": "#00648a"
+							},
+							"02 • Night violet": {
+								"albedo": "#05132b"
+							},
+							"03 • Citron": {
+								"albedo": "#ff310a"
+							},
+							"04 • Ice blue": {
+								"albedo": "#00b9ba"
+							},
+							"05 • Ceramic white": {
+								"albedo": "#fff6d8"
+							}
+						}
+					}
+				},
+				{
+					"id": "pulso_boreal",
+					"label": "Pulso Boreal",
+					"materials": {},
+					"nodes": {
+						"hull": {
+							"01 • Ultraviolet pearl": {
+								"albedo": "#140934",
+								"spatial_shader": "res://assets/vehicle-paints/manta-720/boreal.gdshader",
+								"shader_part": 1
+							},
+							"02 • Night violet": {
+								"albedo": "#080722",
+								"spatial_shader": "res://assets/vehicle-paints/manta-720/boreal.gdshader",
+								"shader_part": 2
+							},
+							"03 • Citron": {
+								"albedo": "#06ffae",
+								"spatial_shader": "res://assets/vehicle-paints/manta-720/boreal.gdshader",
+								"shader_part": 3
+							},
+							"04 • Ice blue": {
+								"albedo": "#5814c4",
+								"spatial_shader": "res://assets/vehicle-paints/manta-720/boreal.gdshader",
+								"shader_part": 4
+							},
+							"05 • Ceramic white": {
+								"albedo": "#caffff",
+								"spatial_shader": "res://assets/vehicle-paints/manta-720/boreal.gdshader",
+								"shader_part": 5
+							}
+						},
+						"lower_unit": {
+							"01 • Ultraviolet pearl": {
+								"albedo": "#140934"
+							},
+							"02 • Night violet": {
+								"albedo": "#080722"
+							},
+							"03 • Citron": {
+								"albedo": "#06ffae"
+							},
+							"04 • Ice blue": {
+								"albedo": "#5814c4"
+							},
+							"05 • Ceramic white": {
+								"albedo": "#caffff"
+							}
+						}
+					}
+				}
+			]
+		},
 		"openrc-fpv5-x1": {
 			"default_label": "Factory",
 			"base": {},
@@ -2804,6 +2963,19 @@
 					}
 				}
 			}
+		},
+		"neve-360": {
+			"default_label": "Vermilion",
+			"base": {},
+			"skins": [
+				{
+					"id": "glacier",
+					"label": "Glacier",
+					"materials": {
+						"Neve_Vermilion": {"albedo": "#1778b8"}
+					}
+				}
+			]
 		},
 		"sendero-318": {
 			"default_label": "Graphite & bronze",

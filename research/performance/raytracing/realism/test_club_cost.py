@@ -8,6 +8,7 @@ import unittest
 
 import club_compare as club
 import club_cost as cost
+import club_sustained_cost as sustained
 from test_club_compare import fixture
 
 
@@ -63,6 +64,60 @@ def write_runs(tmp, reports):
                        extra_arguments="--single-window --disable-vsync --max-fps 60")
         (folder / "receipt.json").write_text(json.dumps(receipt))
     return folders
+
+
+class SustainedCost(unittest.TestCase):
+    def setUp(self):
+        self.identity = dict(exe=dict(sha256="a" * 64), dll=dict(sha256="b" * 64))
+        self.off, self.full = flights()
+        for i, r in enumerate((self.off, self.full)):
+            r.update(arguments=sustained.ARGS.copy(), ticks=14400, frames=3601, pilot_seed=20261021,
+                     engine_sha256="a" * 64, distance_m=1100, clearance_m=25,
+                     inputs_sha256="1" * 64, states_sha256="2" * 64, poses_sha256="3" * 64)
+            r["backend"]["identity"]["binary_sha256"] = "b" * 64
+            r["draws"] = [r["draws"][0], r["draws"][-1]]
+            for tick, draw in zip((0, 14400), r["draws"], strict=True):
+                draw.update(tick=tick, view="chase", clock=tick / 240, support=False)
+            if i:
+                r["draws"][1]["count"] = r["draws"][0]["count"] + 3601
+            stamps = []
+            for j, tick in enumerate(sustained.DRAWS):
+                start = 1 + j * 16_666_667
+                duration = 4_000_000 if j % 2 == i else 6_000_000
+                stamps.append(dict(tick=tick, frame=100 + j, begin_ns=start, end_ns=start + duration))
+            r["timing"].update(intervals=stamps, submission_span_us=60_000_000)
+
+    def test_pair(self):
+        result = sustained.compare(self.off, self.full, self.identity)
+        self.assertEqual(result["pairs"], 3601)
+        self.assertEqual(result["full_minus_off_ms"]["p95"], 2)
+        self.assertEqual(result["preset_decision"], "inconclusive")
+
+    def test_live_capture_belongs_to_checked_run(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            check = Path(tmp) / "checked"
+            check.mkdir()
+            (check / "engine.log").touch()
+            (check / "report.json").write_text(json.dumps({"capture_id": "full-run"}))
+            for capture_id in ("off-run", ""):
+                with self.subTest(capture_id=capture_id), self.assertRaisesRegex(ValueError, "capture ID"):
+                    sustained.checked_log(Path(tmp), 120, automatic=True, capture_id=capture_id)
+
+    def test_incomplete_or_mismatched_circuit(self):
+        for key in sustained.DIGESTS:
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                sustained.compare(self.off, dict(self.full, **{key: "f" * 64}), self.identity)
+        for target, key, wrong in [(self.identity["dll"], "sha256", "f" * 64),
+                                   (self.full["timing"], "submission_span_us", 14_000_000),
+                                   (self.off["timing"]["intervals"][123], "tick", 488),
+                                   (self.full["draws"][1], "owns_aircraft", False),
+                                   (self.full["draws"][1], "count", self.full["draws"][0]["count"] + 3600),
+                                   (self.off["draws"][0]["terms"], "tlas_instances", 1)]:
+            original = target[key]
+            target[key] = wrong
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                sustained.compare(self.off, self.full, self.identity)
+            target[key] = original
 
 
 class MovingCost(unittest.TestCase):

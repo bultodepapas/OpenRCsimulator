@@ -15,6 +15,7 @@ const MultirotorVisual := preload("res://vehicles/multirotor/multirotor_visual.g
 const BOAT_CRADLE := "res://assets/vehicles/boat/cradle.glb"
 const BoatVisual := preload("res://vehicles/boat/visual.gd")
 const AirshipVisual := preload("res://vehicles/airship/airship_visual.gd")
+const NeveModel := preload("res://vehicles/ground/neve_360_model.gd")
 const SenderoModel := preload("res://vehicles/ground/sendero_318_model.gd")
 const Mt8Model := preload("res://vehicles/ground/mt8_model.gd")
 const MonsterCar2Model := preload("res://vehicles/ground/monster_car_2_model.gd")
@@ -32,6 +33,7 @@ static func resource_path(id: String, skin := "") -> String:
 				"mt8-bisonte": return Mt8Model.SCENE
 				"monster-car-2": return MonsterCar2Model.SCENE
 				"sendero-318": return SenderoModel.SCENE
+				"neve-360": return NeveModel.SCENE
 		Roster.BOAT:
 			return BoatVisual.MANTA_PATH if Roster.Manta.is_manta(id) else BoatVisual.MODEL_PATH
 		Roster.GLIDER:
@@ -72,13 +74,16 @@ static func build(id: String, skin := "") -> Dictionary:
 				push_warning("Home preview: %s" % built.get("error", "no RC car model"))
 				return {}
 			root = built.root
-			# The ground builders bind the same four wheel aliases, even for nested suspension rigs.
-			for corner: String in builder.CORNERS:
-				var wheel: MeshInstance3D = built.nodes[corner + "_WheelMesh"]
-				var tire := Presentation.relative(root, wheel) * wheel.get_aabb()
-				var contact := tire.get_center()
-				contact.y = tire.position.y
-				wheel_contacts.append(contact)
+			if entry.get("tracked", false):
+				builder.call("park_tracks", built)
+				wheel_contacts = built.track_contacts
+			else:
+				for corner: String in builder.CORNERS:
+					var wheel: MeshInstance3D = built.nodes[corner + "_WheelMesh"]
+					var tire := Presentation.relative(root, wheel) * wheel.get_aabb()
+					var contact := tire.get_center()
+					contact.y = tire.position.y
+					wheel_contacts.append(contact)
 		Roster.BOAT:
 			var cradle := load(_cradle_path(id)) as PackedScene
 			if cradle == null:

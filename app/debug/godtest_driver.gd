@@ -572,7 +572,7 @@ func _configure_home() -> bool:
 	if config.has("paint"):
 		var paint := str(config.paint)
 		if not preload("res://render/vehicle_paint.gd").contains(str(config.aircraft), paint):
-			_fail("unknown stock paint for the selected aircraft")
+			_fail("unknown stock paint for the selected vehicle")
 			return false
 		app.set_livery(paint)
 		if app.home.livery_id != paint:
@@ -880,6 +880,12 @@ func _prepare_boat(activity: Node, session: Node) -> bool:
 	var model: Dictionary = session.sim.model.identity
 	identity.camera = {view = BOAT_VIEWS[activity._view], fov_deg = activity.camera.fov}
 	identity.flight_aircraft = {requested = config.aircraft, flight = activity.vehicle_id, model = model.vehicle, data_sha256 = model.data}
+	if config.has("paint"):
+		var installed := str(activity.visual.get_meta("vehicle_paint", ""))
+		if activity.vehicle_skin != config.paint or installed != config.paint or activity.visual.has_meta("vehicle_paint_fallbacks"):
+			_fail("loaded boat paint differs from the requested finish or uses fallback textures")
+			return false
+		identity.flight_aircraft.paint = installed
 	identity.backend = {backend = "native" if model.hull == "native" else "gdscript_reference", source = "boat hull"}
 	identity.physics = model.duplicate(true)
 	if Manta.is_manta(config.aircraft):
@@ -1247,6 +1253,11 @@ func _end_home() -> bool:
 		if app.pause_menu == null: app.open_pause()
 		app.end_flight()
 	var ok := await _wait_home()
+	if ok and config.aircraft in BOATS and config.has("paint"):
+		if app.home.selected_id() != config.aircraft or app.home.livery_id != config.paint:
+			_fail("Home lost the selected boat or paint after the lake run")
+			return false
+		identity.returned_paint = app.home.livery_id
 	if ok: _event("home_returned", {cycle = cycle, after_accident = accident})
 	return ok
 

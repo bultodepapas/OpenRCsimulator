@@ -1,7 +1,7 @@
 """Reopen and inspect the RCV-53 Trail assembly with Blender in background mode."""
 
 import json
-from math import hypot, pi
+from math import atan2, hypot, pi
 from pathlib import Path
 
 import bpy
@@ -111,6 +111,9 @@ checks = [([a], [b]) for a, b in gear_sets] + [
             "Compound_",
             "Intermediate_",
             "Final_",
+            "Machined rim",
+            "Locking boss",
+            "Compound collar",
             "Rotor shaft",
             "Spindle seat",
         ),
@@ -241,6 +244,18 @@ def equipment():
                 near(
                     min(hypot(v.co.y, v.co.z) for v in inner.data.vertices) * 1000, 3.5
                 )
+        for name, lo, hi, pivot in [
+            ("Counter shim in", 47.54, 48.35, "Countershaft_"),
+            ("Counter distance sleeve", 55.65, 58, "Countershaft_"),
+            ("Counter shim out", 66, 66.46, "Countershaft_"),
+            ("Output distance sleeve", 47.56, 57.95, "Sprocket_"),
+            ("Output shim", 66.05, 66.44, "Sprocket_"),
+        ]:
+            spacer = objects[name + "_" + s]
+            assert spacer.parent == objects[pivot + s]
+            start, stop = sorted(sign * x for x in bounds_mm(spacer)[0])
+            near(start, lo)
+            near(stop, hi)
         housing = objects["Mini16_" + s]
         rotor = objects["Rotor_" + s]
         assert housing["part"] == "Hobbywing 30120403"
@@ -267,8 +282,8 @@ def equipment():
         assert tooth.parent == rotor
         near(stations(shaft)[0], 43)
         near(stations(shaft)[1], 56.5)
-        near(stations(tooth)[0], 49)
-        near(stations(tooth)[1], 55)
+        near(stations(tooth)[0], 48.6)
+        near(stations(tooth)[1], 55.4)
         # Check the shaft flat and D bore at rest in rotor coordinates.
         flats = [
             v.co.z * 1000 for v in shaft.data.vertices if sign * v.co.x * 1000 > 47.99
@@ -331,7 +346,43 @@ def equipment():
     )
 
 
+def inspect_teeth():
+    # Measure the actual tip vertices on the two bands. Check the tooth
+    # trace along X in pitch-circle mm independently of object properties.
+    for pin, wheel in gear_sets:
+        for gear in (pin, wheel):
+            n = gear["teeth"]
+            beta = n in (16, 81)
+            r = 31.5 * n / (97 if beta else 90)
+            tip = r + (0.6 if beta else 0.7)
+            near(bounds_mm(gear)[0][1] - bounds_mm(gear)[0][0], 6.8 if beta else 7.6)
+            rings = {}
+            for v in gear.data.vertices:
+                x, y, z = v.co * 1000
+                if abs(hypot(y, z) - tip) < 0.0001:
+                    rings.setdefault(round(x, 4), []).append(atan2(z, y))
+            assert all(len(row) == 3 * n for row in rings.values())
+            if beta:
+                assert len(rings) == 18 and min(abs(x) for x in rings) == 0.4
+                for sign in (-1, 1):
+                    start = rings[sign * 0.4][0]
+                    for i in range(9):
+                        # Keep the same vertex index across adjacent rings.
+                        angle = rings[sign * round(0.4 + i * 0.375, 4)][0] - start
+                        travel = r * ((angle + pi) % (2 * pi) - pi)
+                        near(
+                            travel, (1 if gear == pin else -1) * i * 0.375 * 0.41442786
+                        )
+            else:
+                assert sorted(rings) == [-3.8, 3.8]
+                near(rings[-3.8][0], rings[3.8][0])
+    print(
+        "Measured double helix bands, centre relief and spur output widths", flush=True
+    )
+
+
 equipment()
+inspect_teeth()
 wires = [objects[name] for name in manifest["routed_lengths_mm"]]
 static_checks = [
     *[([wire], wires[i + 1 :]) for i, wire in enumerate(wires)],
@@ -451,12 +502,13 @@ for f in range(1, 98):
             assert abs((arm - rocker).length * 1000 - hypot(51, 28)) < 0.001
             strokes.append(rocker.z * 1000 - 34)
         angle = objects["Sprocket_" + s].rotation_euler.x - pi / 12
-        ratios.append(abs(objects["Rotor_" + s].rotation_euler.x - 16 * angle))
+        ratios.append(abs(objects["Rotor_" + s].rotation_euler.x - 20.25 * angle))
         assert abs(objects["Countershaft_" + s].rotation_euler.x + 4 * angle) < 1e-5
         rotations.append(angle)
     drive_trace.append(rotations)
     for a, b in gear_sets:
-        assert a["teeth"] == 18 and b["teeth"] == 72
+        expected = (16, 81) if a.name.startswith("Pinion_") else (18, 72)
+        assert (a["teeth"], b["teeth"]) == expected
         assert (
             abs(
                 (a.matrix_world.translation - b.matrix_world.translation).length * 1000
@@ -475,7 +527,7 @@ assert max(slides) - min(slides) > 0.5
 assert 9 < max(strokes) < 10
 print("97 poses, 4 gear pairs, forward / counter-rotation / reverse")
 print("Lateral half widths, cleat, hub and suspension (mm)", outer, hubs, guarded)
-print("Maximum 16:1 angle residual (rad)", max(ratios))
+print("Maximum 20.25:1 angle residual (rad)", max(ratios))
 print("Shoe chord range (mm)", min(chords), max(chords))
 print("Equalizer vertical rise (mm)", max(strokes))
 print("Idler centre range behind datum (mm)", min(slides), max(slides))

@@ -15024,3 +15024,12 @@ msgstr "Potencia limitada"
 
 msgid "Fuel depleted"
 msgstr "Sin combustible"
+
+msgid "Tracked RC vehicle · twin brushless motors · 2S electric"
+msgstr "Vehículo RC de orugas · dos motores sin escobillas · batería 2S"
+
+msgid "Experimental tracked vehicle with estimated traction and suspension. Steer at a standstill to pivot in place."
+msgstr "Vehículo de orugas experimental con tracción y suspensión estimadas. Acciona la dirección con el vehículo detenido para girar sobre su eje."
+
+msgid "Twin-track electric · Differential steering · Experimental"
+msgstr "Dos orugas eléctricas · Dirección diferencial · Experimental"

@@ -49,6 +49,18 @@ def fixture(directory, scenario):
 
 
 class ActivityEvidenceTests(unittest.TestCase):
+    def test_boat_paint_requires_installed_and_returned_finish(self):
+        manifest = catalog.scenario("manta-electric-waves", {"paint": "arrecife"})
+        vehicle = manifest["aircraft"]
+        flight = dict(requested=vehicle, flight=vehicle, model=vehicle, data_sha256="a"*64, paint="arrecife")
+        identity = dict(camera={"view": "chase"}, backend={"backend": "native"}, flight_aircraft=flight,
+                        returned_paint="arrecife", physics=dict(vehicle=vehicle, hull="native", data="a"*64,
+                        lake="b"*64, course="club-oval-v2", effects=True, waves=True, pack_ah=5))
+        self.assertEqual(_identity_problem(manifest, identity), "")
+        for other in (None, "", "pulso_boreal"):
+            self.assertIn("paint", _identity_problem(manifest, dict(identity, returned_paint=other)))
+            self.assertIn("paint", _identity_problem(manifest, dict(identity, flight_aircraft=dict(flight, paint=other))))
+
     def test_sprint_oval_checks_lake_hull_and_bend(self):
         manifest = catalog.scenario("sprint-waves", {"sample_s": 6, "require_native": True})
         vehicle = catalog.BOAT
@@ -179,7 +191,7 @@ class ActivityEvidenceTests(unittest.TestCase):
 
     def test_all_cars_and_airship_require_verified_motion(self):
         with tempfile.TemporaryDirectory() as work:
-            for name in ("bisonte-drive", "nitro-drive", "sendero-drive", "blimp-cruise"):
+            for name in ("bisonte-drive", "nitro-drive", "sendero-drive", "neve-drive", "blimp-cruise"):
                 directory = Path(work) / name
                 runtime = fixture(directory, name)
                 result = report(directory)

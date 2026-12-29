@@ -36,7 +36,7 @@ const STOCK_VEHICLES: Array[String] = [
 	"mega-stick-low-wing", "mega-stick-forward-sweep", "mega-stick-aft-sweep", "mega-stick-glider", "mega-stick-biplane",
 	"guaro3d-twin-porter", "p51d-mustang-120",
 	"f4u-corsair-250", "sebart-avanti-s-a200-p100rx", "turbo-lumber-evolution", "moonrunner-x99",
-	"xcell-60-research", "openrc-fpv5-x1", "rc-blimp-5m", "mt8-bisonte", "monster-car-2", "sendero-318", "glider_trainer",
+	"xcell-60-research", "openrc-fpv5-x1", "rc-blimp-5m", "mt8-bisonte", "monster-car-2", "sendero-318", "neve-360", "glider_trainer",
 	"openrc-speedboat-460", "openrc-manta-720-electric", "openrc-manta-720-nitro",
 ]
 const MODES: Array[String] = ["home", "flight", "workshop", "other"]

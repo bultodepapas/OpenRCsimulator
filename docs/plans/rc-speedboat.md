@@ -4,7 +4,9 @@
 
 The boat is single-player. [Online Club](../../services/multiplayer/README.md#open-online-from-home) uses the stock Ugly Stik. Home blocks online entry from the boat. Sharing the lake geometry does not synchronize clocks, wakes or vehicle state between players. Online boats would need an agreed hull and lake configuration, launch positions, remote poses and a multiplayer test with multiple clients.
 
-Run [God Test](../../tools/godtest/README.md#sprint-460) for the automated bend. The [audit](../research/rc-speedboat/audit.md) covers observed behavior and remaining verification.
+Choose **Change skin** on the Sprint 460 or Manta 720 Electric to preview a [stock finish](../../tools/boat/README.md#stock-paint). The favorite button pins a separate choice for each boat. Manta 720 Nitro keeps the factory finish.
+
+Run [God Test](../../tools/godtest/README.md#club-boats) for the automated bend or [verify a paint through launch and return](../../tools/godtest/README.md#boat-paints). The [audit](../research/rc-speedboat/audit.md) covers observed behavior and remaining verification.
 
 ### Choose a power source
 

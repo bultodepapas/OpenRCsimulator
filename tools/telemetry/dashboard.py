@@ -1878,7 +1878,7 @@ VEHICLE_NAMES = {
     "sebart-avanti-s-a200-p100rx": "Vantage Jet (Avanti S)", "turbo-lumber-evolution": "Turbo Lumber Evolution",
     "moonrunner-x99": "MoonRunner X99", "xcell-60-research": "X-Cell .60 Trainer",
     "openrc-fpv5-x1": "ION R5", "rc-blimp-5m": "RC blimp", "mt8-bisonte": "Bisonte MT8",
-    "monster-car-2": "Monster Car 2", "sendero-318": "Sendero 318", "glider_trainer": "Glider Trainer",
+    "monster-car-2": "Monster Car 2", "sendero-318": "Sendero 318", "neve-360": "Névé 360 Trail", "glider_trainer": "Glider Trainer",
     "openrc-speedboat-460": "Sprint 460", "openrc-manta-720-electric": "Manta 720 Electric",
     "openrc-manta-720-nitro": "Manta 720 Nitro",
     "custom": "Custom builds", "unknown": "Unknown vehicle",

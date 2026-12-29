@@ -75,9 +75,9 @@ func build() -> bool:
 		push_error("The Club speedboat GLB could not be loaded.")
 		return false
 	add_child(_model)
-	# Manta carries its factory markings in the GLB itself.
-	if not _manta:
-		var paint := VehiclePaint.apply(self, ID, skin)
+	# Each drive has its own paint family even when the hull GLB is shared.
+	if VehiclePaint.has_family(vehicle_id):
+		var paint := VehiclePaint.apply(self, vehicle_id, skin)
 		if not paint.ok:
 			push_warning(paint.error)
 			_model.free()

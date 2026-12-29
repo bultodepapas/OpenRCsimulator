@@ -13,6 +13,7 @@ class Shell extends "res://app_root.gd":
 const Bench := preload("res://ui/home_workbench.gd")
 
 const PAINT := "laton_remachado"
+const WOOD := "caoba_nautica"
 
 var failures := 0
 
@@ -153,8 +154,28 @@ func _run() -> void:
 			if app.home_scene.airplane.get("aircraft_id") == id and not app.home_scene.presentation_pending:
 				break
 			await process_frame
-		_check(app.home_scene.airplane.get("aircraft_id") == id and not menu.livery_button.visible,
-				id + " dry display without Sprint paints")
+		var electric := id == Shell.VehicleRoster.Manta.ELECTRIC
+		_check(app.home_scene.airplane.get("aircraft_id") == id and menu.livery_button.visible == electric,
+				id + " offers only its own finishes")
+		if electric:
+			menu.livery_button.pressed.emit()
+			await process_frame
+			if app.screens.is_top("liveries"):
+				var gallery := app.screens.top()
+				for button: Button in gallery.buttons:
+					if button.get_meta("livery_id") == WOOD:
+						button.pressed.emit()
+				gallery.favorite_button.pressed.emit()
+				gallery.cancel_button.pressed.emit()
+				await process_frame
+			_check(menu.livery_id == WOOD and app.preferences.paint_favorites.get(id) == WOOD
+					and app.preferences.paint_favorites.get(Shell.VehicleRoster.BOAT_ID) == PAINT,
+					"separate favorites for electric Manta and Sprint")
+			for frame in 600:
+				if app.home_scene.airplane.get("livery") == WOOD and not app.home_scene.presentation_pending:
+					break
+				await process_frame
+			_check(app.home_scene.airplane.root.get_meta("vehicle_paint", "") == WOOD, "varnished Manta on the bench")
 		menu._page_buttons[0].pressed.emit()
 		_check(menu.boat_energy_button.is_visible_in_tree(), id + " energy choice")
 		menu.boat_energy_button.pressed.emit()
@@ -169,6 +190,8 @@ func _run() -> void:
 				id + " launches selected propulsion and supply")
 		if ride == null:
 			break
+		_check(ride.visual.get_meta("vehicle_paint", "") == (WOOD if electric else ""),
+				id + " launches with the correct finish")
 		_water(ride, true)
 		_key(ride, KEY_E)
 		_check(ride.session.course.lap_target == 30 and not ride.session.armed, "fresh endurance start")
@@ -178,6 +201,8 @@ func _run() -> void:
 			if app.home != null and app.screens.is_top("home"):
 				break
 		_check(app.home.selected_id() == id and app.home.boat_energy_option() == 1, id + " keeps pit choice")
+		if electric:
+			_check(app.home.livery_id == WOOD, "return retains Manta paint")
 	await Ui.new(self).close_app(app)
 	print("Boat Home failures ", failures)
 	quit(int(failures > 0))

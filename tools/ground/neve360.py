@@ -2,12 +2,15 @@
 
 import json
 import sys
-from math import atan2, cos, sin, pi, hypot, radians, tan, acos, sqrt
+from math import atan2, cos, sin, pi, hypot, radians, degrees, sqrt
 from pathlib import Path
 
 import bpy
 import bmesh
 from mathutils import Vector
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import neve360_drive as drive_spec
 
 out = Path(sys.argv[sys.argv.index("--") + 1]).resolve()
 out.mkdir(parents=True, exist_ok=True)
@@ -20,7 +23,7 @@ V = Vector
 X, Y, Z = (1, 0, 0), (0, 1, 0), (0, 0, 1)
 zero = (0, 0, 0)
 # Design estimates in mm. A flexible belt follows the circular pitch line.
-pitch, count, teeth = 14, 52, 12
+pitch, count, teeth = drive_spec.PITCH_MM, 52, drive_spec.DOGS
 radius = pitch * teeth / (2 * pi)
 parts = {}
 end_z = 52
@@ -640,43 +643,13 @@ for s, side in [(-1, "L"), (1, "R")]:
 group("04 | Electric drive and service tray")
 
 
-# Two 0.7 module spur stages. Reference rack proportions in the RCV-53 audit.
-pinion, driven = 18, 72
-module = 0.7
-pressure = radians(20)
-ratio = driven / pinion
-centre = module * (driven + pinion) / 2
+# The opposed input helices and spur output share the R3 shaft positions.
+fast, final = drive_spec.FAST, drive_spec.FINAL
+centre = drive_spec.CENTER
 dz = 27.5
 dy = sqrt(centre**2 - dz**2)
 line = atan2(-dz, dy)
 axles = [(140 - 2 * dy, end_z + 2 * dz), (140 - dy, end_z + dz), (140, end_z)]
-
-
-def gear_profile(n):
-    r = n * module / 2
-    base = r * cos(pressure)
-    root_r = r - 1.25 * module
-    top = r + module
-
-    # Remove 0.05 mm of tooth thickness per wheel at the reference circle.
-    def half(rad):
-        alpha = acos(min(1, base / rad))
-        return (
-            pi / (2 * n) - 0.025 / r + tan(pressure) - pressure - (tan(alpha) - alpha)
-        )
-
-    profile = []
-    for j in range(n):
-        a = 2 * pi * j / n
-        start = max(root_r, base)
-        flank = [(root_r, half(start))]
-        for i in range(11):
-            rad = start + (top - start) * i / 10
-            if rad > root_r:
-                flank.append((rad, half(rad)))
-        for rad, angle in [(r, -t) for r, t in flank] + [(top, 0)] + flank[::-1]:
-            profile.append((rad * cos(a + angle), rad * sin(a + angle)))
-    return profile
 
 
 def input_shaft(motor, s):
@@ -698,26 +671,40 @@ def input_shaft(motor, s):
     annulus("Spindle seat", (s * 43.6, 0, 0), 1.15, 2.7, 1.4, steel, motor)
 
 
-def gear(name, shaft, side, x, n, phase):
-    profile = gear_profile(n)
+def gear(name, shaft, side, x, stage, n, phase):
+    profile = stage.profile(n)
     bore = 1.15 if name == "Pinion" else 3.5
-    # The bore and hub rotate on the same object as the shaft.
+    half = stage.face / 2
+    relief = stage.radius(n) - 1.25 * stage.normal_module - 0.15
+    # Walk from one end face to the other. A narrow waist joins two
+    # opposite-handed involute bands. Both sides meet the gap at zero twist.
+    if stage.gap:
+        edge = stage.gap / 2
+        band = [edge + (half - edge) * i / 8 for i in range(9)]
+        sections = [(-dx, None) for dx in reversed(band)]
+        sections += [(-edge, relief), (edge, relief)]
+        sections += [(dx, None) for dx in band]
+    else:
+        sections = [(-half, None), (half, None)]
+    # Both ends have the same phase. Keep the bore parallel to the shaft.
+    sections += [(half, bore), (-half, bore)]
     ring = []
-    for dx, outer in [(-3, True), (3, True), (3, False), (-3, False)]:
+    for dx, radial in sections:
+        twist = stage.twist(n, dx)
+        c, t = cos(twist), sin(twist)
         for y, z in profile:
-            scale = 1 if outer else bore / hypot(y, z)
-            u, v = y * scale, z * scale
-            if name == "Pinion" and not outer:
-                # Align the D bore with the rotor flat after tooth phasing.
+            scale = radial / hypot(y, z) if radial else 1
+            u, v = (y * c - z * t) * scale, (y * t + z * c) * scale
+            if name == "Pinion" and radial == bore:
                 excess = max(0, u * sin(phase) + v * cos(phase) - 0.85)
                 u -= excess * sin(phase)
                 v -= excess * cos(phase)
             ring.append((dx, u, v))
     npts = len(profile)
     faces = []
-    for i in range(4):
+    for i in range(len(sections)):
         a = i * npts
-        b = (i + 1) % 4 * npts
+        b = (i + 1) % len(sections) * npts
         for j in range(npts):
             k = (j + 1) % npts
             faces.append((a + j, a + k, b + k, b + j))
@@ -725,19 +712,32 @@ def gear(name, shaft, side, x, n, phase):
         name + "_" + side,
         ring,
         faces,
-        orange if n == pinion else steel,
+        orange if n == stage.pinion else steel,
         (x, 0, 0),
         shaft,
     )
     wheel.rotation_euler.x = phase
     wheel["teeth"] = n
+    wheel["width_mm"] = stage.face
+    wheel["relief_mm"] = stage.gap
+    wheel["helix_deg"] = degrees(stage.beta)
+    wheel["normal_module_mm"] = stage.normal_module
     if name == "Compound":
-        annulus("Compound collar", zero, bore, 4.2, 7, alloy, wheel)
-    if n == driven:
+        annulus("Compound collar", zero, bore, 4.2, stage.face + 0.4, alloy, wheel)
+    if n == stage.wheel:
         for j in range(6):
             a = pi * j / 3
-            cyl("Recess", (0, 16 * cos(a), 16 * sin(a)), 4.8, 6.1, dark, wheel)
-        annulus("Locking boss", zero, 3.5, 8, 7.2, alloy, wheel)
+            cyl(
+                "Recess",
+                (0, 16 * cos(a), 16 * sin(a)),
+                4.8,
+                stage.face + 0.1,
+                dark,
+                wheel,
+            )
+        annulus("Locking boss", zero, 3.5, 8, stage.face + 0.5, alloy, wheel)
+        annulus("Machined rim", zero, 20.9, 22.1, stage.face + 0.13, alloy, wheel, 96)
+        annulus("Hub register", zero, 8, 9.6, stage.face + 0.12, dark, wheel)
     return wheel
 
 
@@ -846,21 +846,52 @@ for s, side in [(-1, "L"), (1, "R")]:
     motor = obj("Rotor_" + side, (0, my, mz), root)
     input_shaft(motor, s)
     cyl("Counter shaft", (s * 57, 0, 0), 3.5, 30, alloy, counter)
-    gear("Pinion", motor, side, s * 52, pinion, input_line)
-    gear("Intermediate", counter, side, s * 52, driven, input_line + pi / driven)
-    gear("Compound", counter, side, s * 62, pinion, line)
+    gear("Pinion", motor, side, s * 52, fast, fast.pinion, input_line)
+    # Point a tooth at the mating space. Include the half-turn for an
+    # odd wheel count. Adjacent pairs rotate in opposite directions.
+    gear(
+        "Intermediate",
+        counter,
+        side,
+        s * 52,
+        fast,
+        fast.wheel,
+        input_line + pi + pi / fast.wheel,
+    )
+    gear("Compound", counter, side, s * 62, final, final.pinion, line)
     gear(
         "Final",
         output,
         side,
         s * (62 - track_x),
-        driven,
-        line + pi / driven - pi / teeth,
+        final,
+        final.wheel,
+        line + pi / final.wheel - pi / teeth,
     )
+
+    # Nominal axial stack, from the 687 inner races at 47.5 and 66.5 mm.
+    # The countershaft has 0.04 mm end clearance at each side in this pose.
+    # Shoulder heights stay inside the inner race OD. Select on the bench.
+    def spacer(name, owner, lo, hi, offset=0):
+        annulus(
+            name + "_" + side,
+            (s * ((lo + hi) / 2 - offset), 0, 0),
+            3.5,
+            4.1,
+            hi - lo,
+            alloy,
+            owner,
+        )
+
+    spacer("Counter shim in", counter, 47.54, 48.35)
+    spacer("Counter distance sleeve", counter, 55.65, 58)
+    spacer("Counter shim out", counter, 66, 66.46)
+    spacer("Output distance sleeve", output, 47.56, 57.95, track_x)
+    spacer("Output shim", output, 66.05, 66.44, track_x)
     for f in range(1, 98):
         spin = -travel(side, f) / radius
-        pose(motor, f, angle=ratio**2 * spin)
-        pose(counter, f, angle=-ratio * spin)
+        pose(motor, f, angle=drive_spec.REDUCTION * spin)
+        pose(counter, f, angle=-final.ratio * spin)
 
 # RC electronics. The product dimensions are catalog envelopes. The
 # connector bodies, lead paths and strain reliefs are packaging estimates.
@@ -1257,17 +1288,7 @@ scene.frame_set(1)
 bpy.context.view_layer.update()
 assert all(o.matrix_world.determinant() > 0 for o in scene.objects)
 report = {
-    "drive": {
-        "module_mm": module,
-        "pinion": pinion,
-        "wheel": driven,
-        "centres_mm": centre,
-        "total_ratio": ratio**2,
-        "pitch_mm": pitch,
-        "pitch_radius_mm": radius,
-        "belt_teeth": teeth,
-        "shoes": count,
-    },
+    "drive": {**drive_spec.report(), "shoes": count},
     "equipment": {
         "drive": "2 x Hobbywing 30120403",
         "receiver": "ER6",
@@ -1464,3 +1485,70 @@ for o in scene.objects:
 aim(cam, (0.76, 0.32, 0.29), (0.05, 0.121, 0.078))
 cam.data.ortho_scale = 0.264
 render("Reduction")
+
+# In the two detail views remove the housing and wires without changing the
+# saved assembly. Aim across the tooth width to show the two helix hands.
+for o in scene.objects:
+    if o.type in {"MESH", "FONT"}:
+        o.hide_render = not (
+            o.name == "Plinth"
+            or (
+                o.parent
+                and o.parent.name
+                in (
+                    "Rotor_R",
+                    "Countershaft_R",
+                    "Pinion_R",
+                    "Intermediate_R",
+                    "Compound_R",
+                    "Final_R",
+                )
+            )
+            or o.name in ("Final_R", "Output distance sleeve_R", "Output shim_R")
+        )
+# Reduce specular glare on the exposed tooth flanks.
+scene.view_settings.exposure = -0.85
+aim(cam, (0.31, -0.18, 0.32), (0.055, 0.124, 0.078))
+cam.data.ortho_scale = 0.17
+render("Gearset")
+# Standalone inspection file. The vehicle saved above keeps its full motion.
+# Only the three shafts, their geometry and the studio belong to this copy.
+axes = [parts[n] for n in ("Rotor_R", "Countershaft_R", "Sprocket_R")]
+for o in list(scene.objects):
+    if (
+        o in [root, *axes, cam, ground]
+        or o.type == "LIGHT"
+        or (o.type == "MESH" and not o.hide_render)
+    ):
+        continue
+    for col in list(o.users_collection):
+        col.objects.unlink(o)
+scene.frame_end = 193
+scene.timeline_markers.clear()
+scene.timeline_markers.new("One input turn at inspection speed", frame=1)
+scene.timeline_markers.new("One turn complete", frame=193)
+for o in axes:
+    o.animation_data_clear()
+for f in range(1, 194):
+    input_angle = -2 * pi * (f - 1) / 192
+    pose(axes[0], f, angle=input_angle)
+    pose(axes[1], f, angle=-input_angle / fast.ratio)
+    pose(axes[2], f, angle=pi / teeth + input_angle / drive_spec.REDUCTION)
+scene.frame_set(1)
+for area in bpy.context.screen.areas:
+    if area.type == "VIEW_3D":
+        view = area.spaces.active.region_3d
+        view.view_distance = 0.155
+        view.view_location = (0.055, 0.124, 0.078)
+        view.view_rotation = cam.rotation_euler.to_quaternion()
+scene.render.filepath = "//Gearset.png"
+bpy.ops.wm.save_as_mainfile(filepath=str(out / "Neve360-Gearbox.blend"), compress=True)
+for o in scene.objects:
+    if o.type in {"MESH", "FONT"}:
+        o.hide_render = not (
+            o.name in ("Pinion_R", "Intermediate_R", "Plinth")
+            or (o.parent and o.parent.name in ("Rotor_R", "Intermediate_R"))
+        )
+aim(cam, (0.23, -0.47, 0.405), (0.052, 0.138, 0.102))
+cam.data.ortho_scale = 0.055
+render("Helix")

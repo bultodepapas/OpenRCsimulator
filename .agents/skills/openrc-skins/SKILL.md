@@ -84,6 +84,7 @@ hinges and moving parts intact. Keep player kits and their hashes separate.
 
 | Working on | Read |
 | --- | --- |
+| Sprint 460 or Manta 720 Electric | [Boat finishes and projection](../../../tools/boat/README.md#stock-paint) and [God Test paint checks](../../../tools/godtest/README.md#boat-paints). Compare top and side views across the painted hull, raised markings and moving outboard. Check that the shared Nitro mesh stays factory-painted. |
 | Mega Stick finishes | [Mega Stick](references/mega-stick.md) |
 | Shader-projected paint, missing UVs, clear film or shadows | [Projected and transparent finishes](references/projected-and-transparent.md) |
 | Atlases, lettering, baked maps, metal, coatings or emission | [UV and materials](references/uv-and-materials.md) |

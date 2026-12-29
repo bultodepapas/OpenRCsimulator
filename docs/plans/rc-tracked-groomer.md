@@ -1,10 +1,24 @@
 # RCV-53 • Névé 360 Trail | Tracked RC utility vehicle
 
-**R2 is an articulated Blender prototype.** This is a civilian snow and trail vehicle with two independently driven tracks. The revised brief removes the front blade and outboard dampers. Keep the elevated red cab, short overhangs, open crossbars and load deck of the Blizzard family. Keep all suspension parts inside the lateral track envelope. The [generator and inspection guide](../../tools/ground/README.md#rcv-53-articulated-blender-study) explains how to rebuild both Blender files. OpenRC driving and hardware tests are future work.
+**R4 is an articulated Blender prototype with a [20.25:1 gearbox](#r4-gearbox) and a [hardware and wiring audit](#hardware-and-installation).** This is a civilian snow and trail vehicle with two independently driven tracks. The revised brief removes the front blade and outboard dampers. Keep the elevated red cab, short overhangs, open crossbars and load deck of the Blizzard family. Keep all suspension parts inside the lateral track envelope. The [generator and inspection guide](../../tools/ground/README.md#rcv-53-articulated-blender-study) explains how to rebuild both Blender files. The game uses the R4 geometry. Physical calibration and hardware testing remain open.
+
+## RCV-53b in OpenRC
+
+Choose **Névé 360 Trail** in Home, select Vermilion or Glacier and open the garage. Release the driving controls and press Enter. W and S request forward and reverse. A and D turn, including a pivot with the throttle released. Space brakes, C cycles cameras, R requests recovery and Escape opens the garage. The regular ground controller bindings also work. The model shares the airfield, garage, body switch, light controls, damage, recovery, checkpoint and replay paths with the trucks.
+
+### Two driven belts and four contact patches
+
+The [vehicle data](../../app/data/vehicles/ground/neve_360.json) use a 3.2 kg estimated operating mass. At 240 Hz the ground solver samples one front and one rear contact per belt. They can carry different loads, but share a single spin rate and phase per side. Projecting the free accelerations and the friction response onto each common spin preserves the existing session state layout. A single contact per side would lose the opposing lateral forces at the ends of the footprint in a pivot. Revisit this approximation with instrumented turn, slope and obstacle tests.
+
+The filtered steering state commands a speed difference with fixed axle directions. The mixer divides both signed commands by `max(1, abs(drive) + abs(turn))`. Each motor has a bounded speed controller. Full steering at rest requests 26% of nominal free speed in opposite directions. At 7.4 V, 3000 rpm/V and 20.25:1, the nominal no-load limit is 1,096 sprocket rpm or 3.07 m/s at the belt. Surface grip, load, slip and rolling loss determine simulated travel. Neither that limit nor an in-game speed is a measured vehicle speed.
+
+The [visual adapter](../../app/vehicles/ground/neve_360_model.gd) draws the accepted motion. Each beam stays level at its sampled height, with a swinging arm, two spinning rollers and a sliding rear tensioner. The renderer closes each 728 mm loop around the lower support envelope and places 52 shoes at 14 mm intervals. The [audio adapter](../../app/vehicles/ground/neve_360_voice.gd) drives two synthetic motor voices from the separate shaft rates. It uses the fast-stage pinion order and the full reduction. No per-link collision, track shedding, snow compaction, motor temperature, battery sag or gear tooth stress is simulated.
+
+See the [export and verification steps](../../tools/ground/README.md#rcv-53b-game-export) and the [native capability decision](../decisions/native-execution.md#track-drives-require-an-explicit-native-capability).
 
 ## Mechanical audit
 
-The dimensions below are design estimates from the generated geometry, in millimetres. The former local R1 file is preserved for comparison. Its geometry is superseded.
+The dimensions below are design estimates from the generated geometry, in millimetres. The table records the R1 to R2 changes. R3 revises the powertrain, bearing pockets and battery installation as described below. R4 revises the gears and axial stack.
 
 | R1 finding | R2 change | Check or limitation |
 | --- | --- | --- |
@@ -25,15 +39,88 @@ At an illustrative 3.2 kg equally divided across four stations, the static react
 
 The pitch line is a flexible cord with 14 arc pitch and 12 drive positions. Its radius is 168/(2π) ≈ 26.738. The running surface is at radius 24. The line length is 728 per side, held by solving the rear idler position. The shorter chord around a wheel follows from the arc pitch. This distinction matters if a pinned chain is ever considered. An actual reinforced belt still needs bend-radius, tooth load, alignment and throw-off testing.
 
-### Drive and controls
+### R4 gearbox
 
-Both 4:1 stages share one rigid countershaft. The output gear, axle and sprocket share one pivot. Each flank uses a sampled involute above the base circle with a simplified radial root transition. The generator removes 0.05 of pitch-circle tooth thickness per wheel for a nominal 0.10 tangential allowance per mesh. The covers are removable in the inspection views. Visual recesses and fasteners are simplified.
+Use the **20.25:1 assembly** for the first instrumented bench trial. R3 used two identical 4:1 spur stages. R4 preserves the shaft centres and replaces the fast mesh with an opposed pair of helices. Its two spur output gears are 7.6 mm wide, up from 6 mm. Both gears on the countershaft rotate together. The output gear, axle and sprocket share one pivot.
 
-The output advances 168 per turn. At a target of 2 m/s this means 714 rpm at the sprocket and about 11,430 rpm under load at the motor with the new 16:1 reduction. At 0.05 m/s the motor runs at about 286 rpm. The paired cans represent sensored motors with reversible speed controls. Verify the actual torque-speed curve, controller start quality, available battery voltage, efficiency, current and temperature during a sustained pivot before choosing hardware. Neither the 2S label nor a no-load motor constant establishes performance.
+| Parameter | Input pair | Output pair |
+| --- | --- | --- |
+| Teeth and ratio | 16 driving 81, 5.0625:1 | 18 driving 72, 4:1 |
+| Normal module, normal pressure angle | 0.6 mm, 20° | 0.7 mm, 20° |
+| Helix, face | ±22.5105°, two 3 mm bands and a 0.8 mm centre relief | 0°, 7.6 mm |
+| Pitch diameters and centres | 10.392 / 52.608 mm, 31.5 mm | 12.6 / 50.4 mm, 31.5 mm |
+| Theoretical contact ratio | 1.489 transverse + 0.609 overlap **per band** | 1.671 transverse |
 
-As a separate sizing exercise, a steady 30° climb at 3.2 kg would require about 15.7 N of drawbar effort just to oppose gravity. With equal traction and a 26.74 mm pitch radius, that is about 0.21 N·m per output or 0.0164 N·m per motor at an assumed 80% drivetrain efficiency. This lower bound excludes rolling resistance, track bending and steering scrub. It does not establish gradeability, stall safety or a continuous motor rating.
+The [gear calculations](../../tools/ground/neve360_drive.py) use [KG's normal-system geometry](https://www.kggear.co.jp/en/wp-content/themes/bizvektor-global-edition/pdf/9.3_Calculation-for-the-Normal-standard-helical-gear_TechnicalData_KGSTOCKGEARS.pdf) and the [transverse and overlap equations](https://www.drivetrainhub.com/notebooks/gears/geometry/Chapter%203%20-%20Helical%20Gears.html). The helix angle follows from `cos β = mn × (z1 + z2) / (2a)`. Each flank uses a sampled involute with a simplified radial root transition. Each gear loses 0.05 mm of transverse tooth thickness for 0.10 mm nominal tangential backlash per pair. The odd 81-tooth wheel needs the half-turn included in the assembly phase. Its teeth encounter every pinion tooth over a full repeat cycle.
 
-The animation runs at inspection speed. For the future model, support twin sticks or mix throttle plus steering on the left and throttle minus steering on the right. Normalize both demands by the maximum of one and their absolute values. Ramp reversals through neutral, apply current and temperature limits, and bound hill hold by available grip. The test stand prescribes both track travels directly.
+| Option | Engineering decision |
+| --- | --- |
+| R3 straight teeth | Simple to make and inspect. Keep R3 as the physical comparison if lead accuracy or end play prevents consistent load sharing. |
+| Single helix | At 22.51° the axial load is about 0.414 times tangential load. The motor shaft would see reversing thrust. Its axial rating is unknown. |
+| R4 double helix | Opposite hands balance thrust when both carry equal force. With a 60/40 split the residual is about 0.083 times total tangential load. Confirm the contact pattern on both bands. The central relief requires a manufacturing review. |
+| Continuous herringbone | No centre gap, more difficult tool access and apex control at this size. See [KHK's distinction](https://khkgears.net/new/gear_knowledge/gear-nomenclature/double-helical-gears.html). |
+| Wide spur output | The high-torque stage retains its larger module and avoids added thrust. Average tangential load per unit width falls 21% at equal output torque and uniform contact. At equal motor torque the new ratio nearly consumes that benefit. |
+
+The [KHK mounting guide](https://khkgears.net/pdf/helical-tech.pdf) covers helical thrust. Positive retention of the motor pinion, torque transfer at the 7 mm hubs, bearing location, tool-generated fillets, contact fatigue, material and lubrication still need design work. Increased reduction alone does not establish strength. At nominal no-load speed the fast pitch line runs at about 12.08 m/s and passes 5,920 teeth per second.
+
+### Axial stack
+
+The countershaft has two shims (0.81 and 0.46 mm) and a 2.35 mm inter-gear sleeve. Its nominal end clearance is 0.04 mm on each side when centred. The output uses a 10.39 mm sleeve and a 0.39 mm shim. All five spacers per side bear on the 7 mm shaft inside the inner race outline. These dimensions are design targets. Select shims against measured shoulder spacing and bearing widths.
+
+At the nominal centre distance, a relative axial shift of 0.05 mm changes flank phase by about 0.021 mm at the pitch circle. At 0.15 mm the shift exceeds half the nominal backlash. The [profile checks](../../tools/ground/test_neve360_drive.py) include both signs of these offsets. The large offsets deliberately fail to mesh. Measure **combined** motor, gear and countershaft axial motion during reversal, including bearing float and thermal growth. A nominal 0.04 mm clearance at one shoulder leaves little margin elsewhere. Require a verified contact pattern without binding in either direction before use.
+
+### Speed and load
+
+Use `belt speed = motor rpm × 0.168 / (60 × total reduction)` in m/s for each track. The two motors increase available tractive effort. Their speeds do not add. The following estimates assume nominal KV, no losses in speed under load and zero slip. They are kinematic comparisons only.
+
+| Configuration | Ideal belt at 7.4 V, 22,200 rpm | Ideal belt at 8.4 V, 25,200 rpm | Motor rpm needed for 2 m/s without slip |
+| --- | ---: | ---: | ---: |
+| R3, 16:1 | 13.99 km/h | 15.88 km/h | 11,429 |
+| R4, 20.25:1 | 11.05 km/h | 12.54 km/h | 14,464 |
+| Hypothetical extra 3:1 stage, 60.75:1 | 3.68 km/h | 4.18 km/h | 43,393 |
+
+At the same input speed R4 lowers belt speed by 21.0%. At equal input torque and equal efficiency it increases sprocket torque by 26.6%. A 0.05 m/s crawl requires about 362 motor rpm. The 2 m/s target requires 2,857 countershaft rpm and 714 sprocket rpm. With 10% slip it would take 16,071 motor rpm. No loaded speed has been measured.
+
+[Hobbywing](https://www.hobbywing.com/en/products/quicrunfusionmini16.html) cites a minimum 60:1 ratio for certain larger lightweight single-speed models up to 1.8 kg. This application example cannot qualify a 3.2 kg twin-drive track vehicle. The 60.75:1 comparison would sacrifice the 2 m/s goal on 2S. The extra stage is a calculation only. Revisit the motor or reduction if current or temperatures are excessive.
+
+A steady 30° climb at an illustrative 3.2 kg requires about 15.7 N just to oppose gravity. With equal traction and a 26.74 mm pitch radius, each output needs about 0.21 N·m. Assuming 80% overall drivetrain efficiency this corresponds to 0.01295 N·m per motor. This lower bound excludes rolling resistance, track bending and steering scrub.
+
+For a speed trial record loaded pack voltage, current per side, temperatures and mechanical rpm over the same timed straight section. Use a flying start and repeat in both directions on each surface. Report distance divided by time separately from track speed. Apparent slip is `1 − ground speed / belt speed`. Compare R3 and R4 at matching mass, state of charge, surface and control calibration. Test pivot turns separately. Check for one-sided cutoff, binding, temperature rise and uneven tooth wear. The available motor specification gives no loaded speed curve.
+
+The Blender test stand prescribes both track travels at inspection speed. A physical controller still needs to ramp reversals through neutral, apply current and temperature limits and bound hill hold by available grip.
+
+## Hardware and installation
+
+Use the [parts list](../../tools/ground/neve360_bom.csv) for a bench prototype. The vehicle uses separate left and right drives and a shared 2S pack. Each motor contains its own controller. The model uses catalog envelopes, estimated connectors and simplified housings. It does not establish power capacity, sealing or manufacturability. The selected onboard motors, pack and receiver total approximately 266.5 g before mounts, bearings and distribution wiring.
+
+| Quantity | Selected hardware | Installation decision |
+| --- | --- | --- |
+| 2 | [Hobbywing QuicRun Fusion Mini16, 30120403](https://www.hobbywing.com/en/products/quicrunfusionmini16.html) | Sensored four-pole brushless motor, 3000 KV, integrated FOC ESC, 2–3S, 72 g with leads per side. The maker lists 30 A continuous and 80 A peak for the controller. The intended application is a 1/16 or 1/18 crawler. Trial one track under load before committing to both. |
+| 1 | [RadioMaster ER6, HP0157.RX-ER6](https://radiomasterrc.com/products/er6-2-4ghz-elrs-pwm-receiver) | 43 × 25 × 15, 14.5 g, six PWM outputs, 4.5–8.4 V. Mount on the centre pad. The two short paths in Blender indicate antenna placement. Allow for both full 200 mm assemblies and test range with the cab fitted. |
+| 1 | [RadioMaster TX12 Mark II](https://radiomasterrc.com/products/tx12-mark-ii-radio-controller) | Choose the 2.4 GHz ELRS version. Use the self-centering stick for combined speed and steering. Match receiver and transmitter firmware and regional settings. The transmitter stays off the vehicle. |
+| 1 | [Gens ace G-Tech GRP-76, GEA222S60X76GT](https://gensace.de/collections/2s-lipo-battery/products/gens-ace-g-tech-2200mah-7-4v-2s1p-60c-grp-76-hardcase-lipo-b) | Hardcase LiPo, 2S, 2200 mAh, 7.4 V nominal, 16.28 Wh, XT60, about 108 g. The maker lists about 92 × 31 × 17. [OZRC](https://ozrc.com.au/products/gens-ace-2200mah-2s-60c-g-tech-hardcase-lipo-xt60-gea222s60x76gt) lists 92.8 × 31.8 × 17.6. Reserve 93 × 32 × 18 on the low sled and route both main and balance leads separately. |
+| 8 | [Avid RC Halo 687-2RS](https://www.avidrc.com/product/p/556/7x14x5-Rubber) | Two sealed 7 × 14 × 5 bearings on each countershaft and output shaft. The original 15 mm pockets need resizing. A [7 × 15 × 5 thrust bearing](https://www.avidrc.com/product/p/196/7x15x5-Thrust-Bearing) serves a different load direction. The inner races rotate with the shafts. Verify radial capacity, speed, plate stiffness, fits and axial retention. |
+
+### Mounts and reduction
+
+Opposing 42 mm cans on faces 86 mm apart leave only 2 mm between tails. Stagger the axes longitudinally by 30.72 mm so leads can exit at the rear. Flip the right input mesh about the countershaft while keeping both 31.5 mm centres and phasing the teeth to the new centre line. Two 24 mm diameter envelopes have 6.72 mm of separation in longitudinal projection. Check lead boots and fin cooling in the actual enclosure.
+
+The [Mini16 drawing and manual](https://www.hobbywing.com/en/uploads/file/20241111/031bc0e6cc83ba4421688cf50c880d57.pdf) give a 2.3 mm shaft projecting 13.5 mm, with an 8.5 mm flat and 2.0 mm across the flat. The custom 6.8 mm D-bore pinion spans 5.6–12.4 mm from the motor face and leaves 1.1 mm of shaft beyond it. Specify tolerances and axial retention before cutting gears. The two M3 screw centres are 17 mm apart. Verify head clearance, tapped hole positions and engagement against the 4 mm thread depth. The illustration shows the heads only.
+
+### Wiring and acceptance
+
+1. Feed both drives from one custom XT60 to twin EC2 harness. Reserve a disconnect accessible with the cab closed and size source and branch protection for the measured loads. The Blender splitter is a routing envelope. The switches provide separate controller access under the cab. They do not isolate the pack.
+2. Verify connector identity on the actual units. The [AMASS EC2 V1.2 drawing](https://cdn.promelec.ru/upload/items/2025/03/25/EC2-M%28F%29_Amass_.pdf) specifies 15 A rated and 30 A momentary with 18 AWG recommended. The [XT60H-M 2025 V0 example](https://www.marutsu.co.jp/contents/shop/marutsu/datasheet/XT60H-M.pdf) specifies 35 A with 12 AWG under its stated test condition. Neither vendor identifies every fitted contact. Do not infer allowable harness current by adding the two ESC ratings or multiplying pack capacity by its C label. Check the 150 mm input leads against the routed lengths in `assembly.json`. Allow additional room for bends, service loops, abrasion protection and strain relief.
+3. Set the left BEC to 6 V for the ER6. Keep signal, ground and positive on PWM output 1. On output 2 retain signal and ground and insulate the detached right positive separately as shown in the scene. Keep the BEC outputs separate. The [Mini16 manual](https://www.hobbywing.com/en/uploads/file/20241111/031bc0e6cc83ba4421688cf50c880d57.pdf) warns against a second receiver feed. Park both yellow AUX leads unless programming or deliberately assigning drag brake.
+4. Remove the pinions for initial setup. Use a compatible [Hobbywing LED Program Box](https://www.hobbywing.com/en/products/quicrunfusionmini16.html) on each drive separately. Select 2S, retain voltage and thermal protection, verify forward/reverse RPM matching, set opposite motor directions for the mirrored shafts and match reverse limits. Calibrate neutral and both endpoints independently. A single mix should give straight travel, a stationary pivot and reverse. Verify the sense of each shaft before installing pinions.
+5. Set both [ExpressLRS PWM failsafes](https://www.expresslrs.org/hardware/pwm-receivers/) to the calibrated neutral pulse, typically 1500 µs. Output 3 defaults low and could request reverse with a bidirectional ESC. Verify startup, link loss, recovery, receiver brownout and loss of either controller with the pinions removed. A fault on just one side can still yaw the vehicle. Require a demonstrated stop of both tracks before unrestricted operation.
+6. With guards installed on a restrained stand, measure each supply branch and total pack current, voltage sag, case and connector temperatures and actual speed. Progress from unloaded rotation to single-track drag, straight driving and short high-grip turns. Stop on unexpected motion, overheating, supply interruption or unequal cutoff. Revisit gearing, protection and cooling from those measurements before snow trials.
+
+### Alternatives considered
+
+The [Furitek Torpedo UTB18 FUR-2340](https://furitek.com/collections/axial-utb18-motors-combo/products/furitek-torpedo-utb18-brushless-power-system-for-axial-utb18-capra) pairs a 2500 KV Komodo 2208 motor (Ø28 × 23) with a separate Python ESC (26 × 15.5 × 9, 40 A continuous and 70 A burst). Its rotating bell needs clearance around the saddle and the manufacturer lists the ESC as non-waterproof. The [Holmes Revolver V2 380](https://holmeshobbies.com/products/revolver-v2-380-2000kv) is a sensorless 2000 KV option with a 30 mm mounting face, 39 mm body and 3.175 mm shaft. It needs a different mount and pinion plus an external controller. The Mini16 keeps the outside of the motor stationary and eliminates two separate ESC mounting locations.
+
+The local R4 package in `~/OpenRC-evidence/rcv53-neve360-trail-r4/` contains the full vehicle, isolated gearbox and exploded scenes, renders, wiring routes, product photos, drawings and checks. Keep the reference media outside Git and out of the vehicle assets.
 
 ## Reference record
 

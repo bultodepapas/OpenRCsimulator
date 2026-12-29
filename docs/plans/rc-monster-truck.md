@@ -1,6 +1,6 @@
 # RC trucks: physics laboratory and playable vehicles
 
-**Status:** three experimental trucks drive on the club airfield: **Bisonte MT8** (electric), **MONSTER CAR 2** (nitro) and **Sendero 318** (electric crawler). Garage, dirt circuit, lake shore, laboratory, recording, replay, damage and audio are implemented. All mass, tire, suspension and powertrain values are estimates. Physical calibration, hardware and pilot acceptance, the 500 µs tick target and full package qualification remain open.
+The club airfield supports four experimental ground vehicles. **Bisonte MT8** is electric, **MONSTER CAR 2** runs on nitro, **Sendero 318** is an electric crawler and [Névé 360 Trail](rc-tracked-groomer.md#rcv-53b-in-openrc) uses two electric tracks. Garage, dirt circuit, lake shore, laboratory, recording, replay, damage and audio are implemented. All mass, tire, suspension and powertrain values are estimates. Physical calibration, hardware and pilot acceptance, the 500 µs tick target and full package qualification remain open.
 
 **Prefix:** RCV, registered in the [ownership index](../TRACKS.md). This plan owns scope, contracts, open work and acceptance for the trucks. Related documents:
 
@@ -271,6 +271,7 @@ Finish contact and suspension qualification before the full jump curriculum, the
 | RCV-49 | Suspension linkage, dampers, bars, brakes and powertrain tuning | [49](../research/rc-monster-truck/RCV-49/README.md) |
 | RCV-50, 51 | Powertrain voices; wheel, water and collision audio | [50](../research/rc-monster-truck/RCV-50/README.md), [51](../research/rc-monster-truck/RCV-51/README.md) |
 | RCV-52 | Natural ground around the airfield circuit: mounds, berm backs, loam and mud finish, trackside plants | [52](../research/rc-monster-truck/RCV-52/README.md) |
+| RCV-53 | Névé articulated Blender study and playable twin-track drive | [Design and limits](rc-tracked-groomer.md) |
 
 ## 12. Decisions
 

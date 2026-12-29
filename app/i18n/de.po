@@ -16379,3 +16379,12 @@ msgstr "Leistung begrenzt"
 
 msgid "Fuel depleted"
 msgstr "Tank leer"
+
+msgid "Tracked RC vehicle · twin brushless motors · 2S electric"
+msgstr "RC-Kettenfahrzeug · zwei bürstenlose Motoren · 2S-Akku"
+
+msgid "Experimental tracked vehicle with estimated traction and suspension. Steer at a standstill to pivot in place."
+msgstr "Experimentelles Kettenfahrzeug mit geschätzten Werten für Traktion und Federung. Lenke im Stand, um auf der Stelle zu drehen."
+
+msgid "Twin-track electric · Differential steering · Experimental"
+msgstr "Zwei elektrische Kettenantriebe · Differenziallenkung · Experimentell"
