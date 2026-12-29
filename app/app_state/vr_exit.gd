@@ -1,5 +1,5 @@
 ## X-PERC-9. Only an explicitly prepared debug pack may load the optional
-## exit bridge beside the executable. Source runs use the local build.
+## session bridge beside the executable. Source runs use the local build.
 extends RefCounted
 
 const DIRECTORY := "res://native/vr_exit/"

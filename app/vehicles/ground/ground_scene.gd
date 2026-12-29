@@ -958,8 +958,15 @@ func prepare_drive_view(ready: Callable) -> Dictionary:
 	var target := Frames.ned_to_render([_snapshot[0], _snapshot[1], _snapshot[2]])
 	var basis := Frames.quat_to_render(_snapshot.slice(6, 10))
 	_update_camera(target, basis, 0.0, false)
+	var compatibility := RenderingServer.get_current_rendering_method() == "gl_compatibility"
+	var prime_tracks: bool = compatibility and dashboard.tracked
+	var show_meter: bool = prime_tracks and not dashboard.track_meter.visible
+	if show_meter:
+		dashboard.track_meter.show()
 	var sample: MultiMeshInstance3D = _effects.begin_surface_draw() if _effects != null else null
 	var completed := await _hold_covered_view(ready)
+	if show_meter and is_instance_valid(dashboard):
+		dashboard.track_meter.hide()
 	if sample != null:
 		if is_instance_valid(sample):
 			sample.free()
@@ -969,26 +976,34 @@ func prepare_drive_view(ready: Callable) -> Dictionary:
 	# Draw the car in that view too, without resetting or advancing the session.
 	if completed and _course.has("track"):
 		for spawn: Dictionary in _course.spawns:
-			if spawn.id != "track_start":
+			var bridge: bool = prime_tracks and spawn.id == PrecisionTrail.SPAWN
+			if spawn.id != "track_start" and not bridge:
 				continue
 			var initial: Transform3D = visual.root.transform
 			var track := Frames.ned_to_render([spawn.north_m, spawn.east_m, _snapshot[2]])
 			var rotation := Frames.attitude_to_render(spawn.heading_rad, 0.0, 0.0)
 			# On Compatibility the first metres expose additional draw
-			# variants missed by the stationary car at the start line.
-			var offsets := [0.0]
-			if RenderingServer.get_current_rendering_method() == "gl_compatibility":
-				offsets.append_array([1.0, 2.0, 4.0])
-			for offset: float in offsets:
-				var position_m: Vector3 = track - rotation.z * offset
-				visual.root.transform = Frames.root_transform(rotation, position_m, visual.cg_offset)
+			# variants. At the bridge a pivot exposes the entire horizon.
+			var views: Array[Transform3D] = []
+			if bridge:
+				for i in 4:
+					views.append(Transform3D(rotation.rotated(Vector3.UP, i * PI / 2.0), track))
+			else:
+				var offsets := [0.0, 1.0, 2.0, 4.0] if compatibility else [0.0]
+				for offset: float in offsets:
+					views.append(Transform3D(rotation, track - rotation.z * offset))
+			for view in views:
+				visual.root.transform = Frames.root_transform(view.basis, view.origin, visual.cg_offset)
 				camera_rig.reset(true)
-				_update_camera(position_m, rotation, 0.0, false)
+				_update_camera(view.origin, view.basis, 0.0, false)
+				if bridge:
+					camera.fov = 100.0
 				completed = await _hold_covered_view(ready, 1)
 				if not completed:
 					break
 			visual.root.transform = initial
-			break
+			if not completed:
+				break
 	if not is_inside_tree():
 		return {}
 	camera_rig.reset()

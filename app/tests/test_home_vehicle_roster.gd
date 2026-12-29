@@ -55,7 +55,7 @@ func _run() -> void:
 		and Roster.step("unknown", 1).is_empty())
 	check("the blimp has one paint per skin; aircraft use their own liveries", Roster.skin_choices("rc-blimp-5m").size() == AirshipCatalog.SKIN_IDS.size()
 		and Roster.skin_choices(Catalog.DEFAULT_ID).is_empty())
-	for car_id: String in GroundCatalog.IDS + ["openrc-fpv5-x1", Roster.Glider.ID]:
+	for car_id: String in GroundCatalog.IDS + ["openrc-fpv5-x1", Roster.Glider.ID] + herons:
 		var paints: Array = Roster.skin_choices(car_id)
 		check("%s offers its delivered paint first, then stock paints" % car_id, paints.size() >= 2 and paints[0].id == ""
 			and Roster.resolve_skin(car_id, str(paints[1].id)) == str(paints[1].id) and Roster.resolve_skin(car_id, "nope") == "")
@@ -63,6 +63,9 @@ func _run() -> void:
 		and Roster.resolve_skin("rc-blimp-5m", "historico") == "historico")
 
 	_check_glider_paints()
+	for id: String in herons:
+		for skin: String in ["kingfisher_27", "scarlet_skipper", "silver_wake_51"]:
+			_check_heron_paint(id, skin)
 	# Render-only backdrop models: each delivered model builds, stands on the ground and is preloadable.
 	for entry: Dictionary in Roster.ACTIVITIES:
 		var id: String = entry.id
@@ -94,9 +97,23 @@ func _run() -> void:
 				corners[Vector2(signf(point.x), signf(point.z))] = true
 				check("sole meets the lowest plane", absf(point.y - bounds.position.y) < 0.0001)
 			check("four distinct foot contacts", corners.size() == 4 and presentation.contacts.size() == 4)
-		check("%s preview rests on its lowest point" % id, bounds.size.length() > 0.1
-			and is_equal_approx(float(presentation.lift), -bounds.position.y + 0.005) and presentation.alignment == Basis.IDENTITY,
-			str(bounds))
+		if id in herons:
+			check(id + " exhaust matches power source", model.root.has_node("exhaust") == (id != "heron-110-e6s"))
+			var blade := model.root.get_node("propeller") as MeshInstance3D
+			var diameter := (blade.transform * blade.get_aabb()).size.y
+			var inches: int = [18, 16, 19][herons.find(id)]
+			check(id + " parked prop span", absf(diameter - inches * 0.0254) < 0.0005, str(diameter))
+			for side: String in ["left", "right"]:
+				var hull := model.root.get_node("float_" + side) as MeshInstance3D
+				var lowest := INF
+				for vertex: Vector3 in hull.mesh.get_faces():
+					lowest = minf(lowest, (presentation.alignment * (hull.transform * vertex)).y + presentation.lift)
+				check(id + " " + side + " keel rests on the bench", absf(lowest - 0.005) < 0.002, str(lowest))
+			check(id + " has stable bench contacts", presentation.grounded and presentation.contacts.size() >= 3)
+		else:
+			check("%s preview rests on its lowest point" % id, bounds.size.length() > 0.1
+				and is_equal_approx(float(presentation.lift), -bounds.position.y + 0.005) and presentation.alignment == Basis.IDENTITY,
+				str(bounds))
 		model.root.free()
 	check("an aircraft preview path is unchanged", PreviewResources.path_for(Catalog.DEFAULT_ID) == PreviewResources.path_for(Catalog.DEFAULT_ID, ""))
 
@@ -220,6 +237,46 @@ func _check_manta_paints() -> void:
 	SkinQuality.mode = previous
 	painted.root.free()
 	factory.root.free()
+
+
+func _check_heron_paint(id: String, skin: String) -> void:
+	var saved := SkinQuality.mode
+	var factory := VehiclePreview.build(id)
+	var painted := VehiclePreview.build(id, skin)
+	check(id + " builds Factory and " + skin, not factory.is_empty() and not painted.is_empty())
+	if not factory.is_empty() and not painted.is_empty():
+		var wing := painted.root.get_node("wing_right") as MeshInstance3D
+		var other := factory.root.get_node("wing_right") as MeshInstance3D
+		check(id + " Home installs " + skin, painted.root.get_meta("vehicle_paint") == skin
+				and wing.mesh == other.mesh and wing.get_active_material(0) != other.get_active_material(0))
+		var base := "res://assets/vehicle-paints/heron-110/" + skin
+		var film := load(base + ".png") as Texture2D
+		var metal: Texture2D = load(base + "_metallic.png") if skin == "silver_wake_51" else null
+		for tier in ["high", "low", "medium", "high"]:
+			SkinQuality.mode = tier
+			var paths := VehiclePaint.resource_paths(id, skin)
+			var result := VehiclePaint.apply(painted.root, id, skin)
+			var valid: bool = result.ok and result.quality == tier and film != null and film.resource_path in paths
+			if skin == "silver_wake_51":
+				valid = valid and metal != null and metal.has_mipmaps() and metal.resource_path in paths and paths.size() == 2
+			else:
+				valid = valid and paths.size() == 1
+			for part: MeshInstance3D in painted.root.find_children("*", "MeshInstance3D", true, false):
+				for slot in part.mesh.get_surface_count():
+					var original := part.mesh.surface_get_material(slot)
+					var active := part.get_active_material(slot) as StandardMaterial3D
+					if original.resource_name in ["Ivory", "DeepTeal", "RescueOrange"]:
+						valid = valid and active != original and active.albedo_texture == film and active.metallic_texture == metal \
+								and active.albedo_texture.has_mipmaps() and active.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED
+					elif original.resource_name in ["SmokeBlue", "Aluminium"]:
+						valid = valid and active == original
+			check(id + " " + skin + " " + tier + " film preserves glass and fittings", valid)
+		check(id + " factory restores original materials", VehiclePaint.apply(painted.root, id).ok
+				and wing.get_active_material(0) == other.get_active_material(0)
+				and VehiclePaint.resource_paths(id, "").is_empty())
+	if not painted.is_empty(): painted.root.free()
+	if not factory.is_empty(): factory.root.free()
+	SkinQuality.mode = saved
 
 
 func _check_glider_paints() -> void:

@@ -18,6 +18,73 @@ func _initialize() -> void:
 	call_deferred("_run")
 
 
+func _check_blades(floats: Session.TwinFloats, water: Dictionary) -> void:
+	var level: float = water.water_level_down_m
+	var tip := floats.keels.slice(-3)
+	var b := RB.make_state(M.v3(110, 170.70, level - tip[2] + 0.01),
+			M.v3(2, 0, 0), M.q_from_euler(PI * 0.5, 0, 0), M.v3(0, 0, 0))
+	var loads := floats.water_loads(b, water, 0.2)
+	_check(floats._active_cells(b, water).is_empty() and loads.size() == 6 and loads[5] > 0,
+			"one wet rudder still steers with all strip centers ashore")
+	b[1] = 125
+	for roll: float in [0.0, 0.05]:
+		var q := M.q_from_euler(0, 0.35, roll)
+		for i in 4: b[6+i] = q[i]
+		b[2] = level - M.q_rotate(q, tip)[2]
+		if roll == 0.0:
+			# Both blades have 23 mm underwater along the blade axis. No hull touches.
+			b[2] += 0.023 * cos(0.35)
+			loads = floats.water_loads(b, water, 0.2)
+			_check(loads.size() == 6 and loads[1] < 0 and
+					absf(-loads[3] / loads[1] - (tip[2] - 0.0115)) < 1e-10,
+					"inclined rudders load the submerged centroid")
+		else:
+			b[2] -= 0.001
+			loads = floats.water_loads(b, water, 0.2)
+			_check(loads.is_empty() or M.norm(loads.slice(0, 3)) == 0.0,
+					"inclined blade one millimeter above water has no steering force")
+
+
+func _check_sweep(s: Session, water: Dictionary) -> void:
+	var floats := s.floats
+	var tip := floats.keels.slice(-3)
+	var pitch := atan2(-tip[0], tip[2])
+	var radius := sqrt(tip[0]*tip[0] + tip[2]*tip[2])
+	# The blade descends then rises. At the midpoint its tip is directly
+	# below the datum, either on the dry field or at the Club shoreline.
+	for shore in [false, true]:
+		var surface := float(water.water_level_down_m) if shore else 0.0
+		var pos := M.v3(110, 170 - tip[1] if shore else 180, surface - radius*cos(0.075))
+		var a := RB.make_state(pos, M.v3(0,0,0), M.q_from_euler(0, pitch - 0.15, 0), M.v3(0,0,0))
+		var b := a.duplicate()
+		var q := M.q_from_euler(0, pitch + 0.15, 0)
+		for i in 4: b[6+i] = q[i]
+		var hit := floats.impact(a, b, water)
+		var t := float(hit.get("fraction", 0.0))
+		var state := Session.SceneryCollision.state_at_fraction(a, b, t)
+		var point := M.add(pos, M.q_rotate(RB._att(state), tip))
+		var ground := Boat.Lake._terrain_down(water, point[0], point[1])
+		_check(hit.get("rule") == "float_ground" and t > 0.0 and t < 0.5 and
+				absf(point[2] - ground) <= Boat.Lake.CONTACT_EPSILON_M,
+				"rotating tip hits between clear endpoints, shoreline=%s" % shore)
+		var mid := Session.SceneryCollision.state_at_fraction(a, b, 0.5)
+		var half := floats.impact(a, mid, water)
+		# The first half traces the same arc with a slightly different nlerp clock.
+		var pose := Session.SceneryCollision.state_at_fraction(a, mid, half.get("fraction", 0.0))
+		var refined := M.add(pos, M.q_rotate(RB._att(pose), tip))
+		_check(half.get("rule") == "float_ground" and M.norm(M.sub(refined, point)) < 0.000005,
+				"half-step resolves the same contact pose, shoreline=%s" % shore)
+		a[2] = surface - radius - 0.001
+		b[2] = a[2]
+		_check(floats.impact(a, b, water).is_empty(), "grazing miss, shoreline=%s" % shore)
+		if not shore:
+			# A double root is ambiguous for the analytic flat-plane crossing.
+			a[2] = -radius
+			b[2] = -radius
+			var rejected := s._water_support_impact(a, b, 1, Callable(), INF)
+			_check(not rejected.get("ok", true), "ambiguous tangent refuses the contact candidate")
+
+
 func _run() -> void:
 	var s := Session.new()
 	s.input_enabled = false
@@ -29,6 +96,8 @@ func _run() -> void:
 		return
 	var launch: PackedFloat64Array = s.sim.state.duplicate()
 	var water := s.lake_context()
+	_check_blades(s.floats, water)
+	_check_sweep(s, water)
 	var force := s.floats.water_loads(launch, water, 0.0)
 	var up := M.q_rotate(RB._att(launch), force.slice(0, 3))
 	_check(absf(up[2] + s.aircraft.model.mass_kg * Boat.GRAVITY) < 1e-7 and

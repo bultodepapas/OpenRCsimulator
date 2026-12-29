@@ -507,6 +507,10 @@ func apply_lighting(snapshot: Dictionary) -> void:
 		var material: ShaderMaterial = binding.material
 		if is_instance_valid(material):
 			if not str(binding.marker_row).is_empty():
+				# These two rows contain only additive glows. Drawing black
+				# quads can still compile a new shader on the first daytime turn.
+				if is_instance_valid(binding.node):
+					binding.node.visible = factor > 0.0
 				# Marker optics apply inverse-square size gain, dusk-aware display cap, and range fade in the shader.
 				# Keep authored radiance intact until after sizing; pre-capping here attenuates twice.
 				material.set_shader_parameter("radiance", float(binding.radiance) * _sdr_local_gain * factor)
@@ -670,7 +674,7 @@ func _bind_field_lights(field_lights_node: Node3D) -> void:
 					mesh.surface_set_material(surface, material)
 				if not material.has_meta("lu03_base_radiance"):
 					material.set_meta("lu03_base_radiance", float(material.get_shader_parameter("radiance")))
-				_sprite_bindings.append({"material": material,
+				_sprite_bindings.append({"material": material, "node": candidate,
 					"radiance": float(material.get_meta("lu03_base_radiance")),
 					"display_cap": maxf(float(material.get_shader_parameter("display_cap")), 0.0),
 					"marker_row": marker_row, "pilot": str(candidate.get_meta("role", "")) == "pilot_station", "head": _head_directions.get(str(candidate.name), {})})

@@ -18,7 +18,7 @@ from .common import inherited
 ROOT = Path(__file__).resolve().parents[2]
 KERNEL = ROOT / "research/native-kernel"
 REGIMES = ("hull", "rolling", "airborne", "soft_cut")
-PARTS = {"nk4-qualify", "fwu61", *("fwu61-" + regime.replace("_", "-") for regime in REGIMES)}
+PARTS = {"nk4-qualify", "rcv-qualify", "fwu61", *("fwu61-" + regime.replace("_", "-") for regime in REGIMES)}
 
 
 def run_partition(attempt: Path, part: str) -> dict:
@@ -32,6 +32,8 @@ def run_partition(attempt: Path, part: str) -> dict:
     engine = Path(os.environ["OPENRC_GODOT"])
     env = dict(os.environ, LOCALAPPDATA=str(attempt / "profile"), PYTHONDONTWRITEBYTECODE="1",
                PYTHONUTF8="1", GIT_CONFIG_COUNT="1", GIT_CONFIG_KEY_0="core.autocrlf", GIT_CONFIG_VALUE_0="false")
+    if part == "rcv-qualify":
+        return qualify_ground(attempt, engine, env)
     if part == "nk4-qualify":
         with tempfile.TemporaryDirectory(dir=attempt / "temp") as scratch:
             return qualify(attempt, Path(scratch), engine, env)
@@ -39,17 +41,7 @@ def run_partition(attempt: Path, part: str) -> dict:
     return campaign(attempt, engine, env, regimes)
 
 
-def qualify(attempt: Path, tools: Path, engine: Path, env: dict) -> dict:
-    """Follow NK-4's installer gates, including its separate mutation build."""
-    subprocess.run([sys.executable, str(ROOT / "tools/godot/run_checked.py"), "--timeout", "180",
-                    "--out-dir", str(attempt / "checks"), "--label", "stage-parse", "--",
-                    str(engine), "--headless", "--path", str(ROOT / "app"), "--audio-driver", "Dummy",
-                    "--check-only", "--script", str(KERNEL / "stage_oracle.gd")], cwd=ROOT, env=env, check=True)
-    spec = importlib.util.spec_from_file_location("nk4", KERNEL / "build_windows.py")
-    windows = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(windows)
-    builder = windows.nk
-    env["OPENRC_NK_TOOL_ROOT"] = str(tools)
+def seed_toolchain(tools: Path, builder, env: dict) -> None:
     # Reuse installed dependencies read-only. The builder verifies the pins in the private copy.
     cache = Path("D:/OpenRC/nk-toolchain")
     compiler = cache / "mingw/components-20.0"
@@ -64,6 +56,40 @@ def qualify(attempt: Path, tools: Path, engine: Path, env: dict) -> dict:
     if wheel.is_file():
         (tools / "downloads").mkdir()
         shutil.copyfile(wheel, tools / "downloads" / wheel.name)
+
+
+def qualify_ground(attempt: Path, engine: Path, env: dict) -> dict:
+    """Build and prove the development DLL without modifying the source checkout."""
+    script = ROOT / "research/rc-monster-truck/native/build.py"
+    spec = importlib.util.spec_from_file_location("ground", script)
+    ground = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(ground)
+    tools = ground.locked.TOOL_ROOT / "mingw"
+    tools.mkdir(parents=True)
+    seed_toolchain(tools, ground, env)
+    command = [sys.executable, str(script), "--mingw-dev"]
+    subprocess.run([*command, "--jobs", "8", "--godot", str(engine)], cwd=ROOT, env=env, check=True)
+    subprocess.run([*command, "--install-host-only"], cwd=ROOT, env=env, check=True)
+    evidence = attempt / "rcv"
+    evidence.mkdir()
+    for name in ("openrc_ground_vehicle.dll", "build-receipt.windows.json", "LICENSE.godot-cpp.md",
+                 "parity-windows-latest.log"):
+        shutil.copyfile(tools / name, evidence / name)
+    return json.loads((evidence / "build-receipt.windows.json").read_bytes())
+
+
+def qualify(attempt: Path, tools: Path, engine: Path, env: dict) -> dict:
+    """Follow NK-4's installer gates, including its separate mutation build."""
+    subprocess.run([sys.executable, str(ROOT / "tools/godot/run_checked.py"), "--timeout", "180",
+                    "--out-dir", str(attempt / "checks"), "--label", "stage-parse", "--",
+                    str(engine), "--headless", "--path", str(ROOT / "app"), "--audio-driver", "Dummy",
+                    "--check-only", "--script", str(KERNEL / "stage_oracle.gd")], cwd=ROOT, env=env, check=True)
+    spec = importlib.util.spec_from_file_location("nk4", KERNEL / "build_windows.py")
+    windows = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(windows)
+    builder = windows.nk
+    env["OPENRC_NK_TOOL_ROOT"] = str(tools)
+    seed_toolchain(tools, builder, env)
 
     def launch(script, *args):
         print(script, *args, flush=True)

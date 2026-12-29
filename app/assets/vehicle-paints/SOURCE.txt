@@ -1,5 +1,33 @@
 Stock vehicle paint textures
 
+- heron-110/kingfisher_27.png · Kingfisher 27.
+  Original OpenRC vector artwork and hand-drawn numerals under the project
+  license. No external images, fonts or marks. Blender layout and rebuild
+  instructions are in assets/aircraft/heron-110/README.md. build_film.gd
+  rasterizes kingfisher_27.svg as an opaque RGB sheet at 2048 by 1024.
+  SVG SHA-256 7a7fe8615c3d94e9599f06884da35f06fa570070f0ef9c2768c64a4c534e8c83
+  PNG SHA-256 c5705dd90dfc1fe9e009e86bf1fd9a86c60cc48900cb8c4f8e89e5c16320e047
+
+- heron-110/scarlet_skipper.png · Scarlet Skipper.
+  Original OpenRC vector art under the project license. The red covering,
+  ivory panels and flared crosses take inspiration from the classic finish
+  in assets/aircraft/ugly-stik-60/appearance.json. No external assets.
+  See assets/aircraft/heron-110/README.md for the Blender layout and
+  build_film.gd for the opaque 2048 by 1024 raster of scarlet_skipper.svg.
+  SVG SHA-256 1571028c9ab15f09834b2f82f10b24151c4df7edd7c31dce8f021d9a96155cf7
+  PNG SHA-256 058da29ff26d6b667f4ff4a07ae7837ba581ae43aeff290468c3f2e6ff86218c
+
+- heron-110/silver_wake_51.png and silver_wake_51_metallic.png · Silver Wake 51.
+  Original OpenRC vector artwork under the project license. The aluminium
+  finish and olive panel draw on assets/aircraft/p51d-mustang-120/appearance.json.
+  The star and bars, checkerboards, lightning and numerals are drawn in
+  assets/aircraft/heron-110/silver_wake_51.svg. No external images or fonts.
+  build_film.gd generates a 2048 by 1024 RGB sheet and a 1024 by 512 linear
+  metallic mask. See assets/aircraft/heron-110/README.md for the Blender build.
+  SVG SHA-256 ab622c52264b6ca2992daffecb40ee2d83c34d7d6aec803c76b033fb31b09247
+  Albedo PNG SHA-256 eafc55afa55e2088e6edc94e6f861c8e0a7713323db77140bd5f5514818d1e7f
+  Metallic PNG SHA-256 a307881d01d7297cd63da5dafe0b16475feabd418f4d496f79633c9ad080dba2
+
 - manta-720/ · Original OpenRC finishes for Manta 720 Electric.
   The mahogany compass inlay and polar landscape are procedural.
   arrecife.svg is the original koi and breaking wave artwork, drawn in

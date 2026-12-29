@@ -94,21 +94,37 @@ func _test_drive_entry(id: String) -> void:
 	# The small fixture has no airfield. Exercise a cut during the optional
 	# circuit view against the render copy without changing the session.
 	car._course.track = {}
-	car._course.spawns = [{id = "track_start", north_m = 12.0, east_m = 4.0, heading_rad = 1.0}]
+	car._course.spawns = [
+		{id = "track_start", north_m = 12.0, east_m = 4.0, heading_rad = 1.0},
+		{id = "track_rollers", north_m = 33.3, east_m = 8.4, heading_rad = -0.9273},
+	]
 	var stop_on_track := func() -> bool: return chassis.transform == pose
 	var interrupted := await car.prepare_drive_view(stop_on_track)
 	check(interrupted.is_empty() and chassis.transform == pose
 		and car.camera.global_transform.is_equal_approx(inspection), id + " interrupted track draw restores pose")
 	var covered_positions: Array[Vector3] = []
+	var bridge_poses: Array[Transform3D] = []
 	var on_track := func() -> bool:
-		if chassis.transform != pose and not covered_positions.has(chassis.position):
+		if chassis.position.z < -30.0:
+			if not bridge_poses.has(chassis.transform):
+				bridge_poses.append(chassis.transform)
+		elif chassis.transform != pose and not covered_positions.has(chassis.position):
 			covered_positions.append(chassis.position)
 		return true
 	var tracked := await car.prepare_drive_view(on_track)
-	var expected := 4 if RenderingServer.get_current_rendering_method() == "gl_compatibility" else 1
+	var compatibility := RenderingServer.get_current_rendering_method() == "gl_compatibility"
+	var expected := 4 if compatibility else 1
+	var bridge := compatibility and id == "neve-360"
+	check(bridge_poses.size() == (4 if bridge else 0), id + " only tracked Compatibility covers the bridge pivot")
 	check(tracked.has("draws") and covered_positions.size() == expected and chassis.transform == pose
 		and wheel.material_overlay == null and chassis.get_child_count() == count,
 		id + " circuit approach is bounded and restores the garage")
+	if bridge:
+		var stop_on_bridge := func() -> bool: return chassis.position.z >= -30.0
+		var stopped := await car.prepare_drive_view(stop_on_bridge)
+		check(stopped.is_empty() and chassis.transform == pose and chassis.get_child_count() == count
+			and not car.dashboard.track_meter.visible and is_equal_approx(car.camera.fov, fov)
+			and car.camera.global_transform.is_equal_approx(inspection), id + " cancelling a pivot restores inspection")
 	check(car.session.tick == 0 and car.session.paused and car.dashboard.menu_visible
 		and car.session.state_snapshot().to_byte_array() == state, id + " entry leaves car paused and unchanged")
 	car.free()

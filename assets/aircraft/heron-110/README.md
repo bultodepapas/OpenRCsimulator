@@ -11,7 +11,31 @@ blender -b -t 1 --factory-startup --python-exit-code 1 --python assets/aircraft/
 sha256sum app/assets/aircraft/heron-110/heron_110.glb
 ```
 
-The generator checks manifold edges, normals, section metadata, dimensions and the reimported mesh set. The FLP-02 GLB has 18 meshes, 2,636 triangles and SHA-256 `7746c89405decfc382fe65bc8378bb6b13de083359bc5d15571edddc061504de`. After [Godot import](../../../docs/tools/shared.md#engine), run [test_heron_110_model.gd](../../../app/tests/test_heron_110_model.gd) with the [checked runner](../../../docs/tools/shared.md#one-godot-script).
+The generator checks manifold edges, normals, section metadata, dimensions and the reimported mesh set. The FLP-02 GLB has 19 meshes, 2,636 triangles and SHA-256 `ab9fc749b4c15077492ce7e86ab569030132c595ec03d245d0f57fae3bcabf2a`. The [installation adapter](../../../app/aircraft/heron_110_model.gd) scales the propeller and removes the separate exhaust from the E6S in both the Hangar and flight. After [Godot import](../../../docs/tools/shared.md#engine), run [test_heron_110_model.gd](../../../app/tests/test_heron_110_model.gd) with the [checked runner](../../../docs/tools/shared.md#one-godot-script).
+
+## Stock finishes
+
+Select a Heron in the Hangar and open **Change skin**. The G30, N120 and E6S share the [same finishes](../../../app/data/vehicle_paints.json). Each keeps its own favorite. Choose **Factory** to restore the original covering.
+
+- [Kingfisher 27](kingfisher_27.svg) places the diving kingfisher and race number on opposite wings. Orange recognition bars distinguish the underside.
+- [Scarlet Skipper](scarlet_skipper.svg) takes its red covering, ivory panels and flared crosses from the [classic Ugly Stik palette and layout](../ugly-stik-60/appearance.json). The winged anchor, scalloped trim and gold waterlines are specific to the Heron. The crosses sit ahead of the aileron and rudder hinges. Diagonal bands mark the underside.
+- [Silver Wake 51](silver_wake_51.svg) adapts the [P-51D metal finish](../p51d-mustang-120/appearance.json) to the Heron. The upper wing carries the star and bars on the left and the number 51 on the right. Look for checked tips above and solid yellow below.
+
+The Blender generator lays out the UVs in the assembled neutral pose before export, including the moving flaps, ailerons and elevator. The unlettered fuselage sides, floats and tail fin share artwork. Solid swatches handle struts and narrow fittings. The glazing and metal keep their original materials.
+
+Each skin uses one [2048 × 1024 color sheet](../../../app/assets/vehicle-paints/heron-110/) with mipmaps across all three quality settings. Silver Wake 51 also uses a 1024 × 512 linear metallic mask. The [rasterizer](build_film.gd) removes the SVG alloy layer and uses the remaining paint coverage to mask the metal. Keep panel seams and rivets in the alloy group and paint above it.
+
+Omit `-- --check` to rebuild all maps after editing a vector master. The Blender command packs the selected sheet and its metallic mask, if present. Use `kingfisher_27.png` or `scarlet_skipper.png` for the other finishes. The shared GLB retains the factory materials.
+
+```sh
+OPENRC_TELEMETRY_DISABLE=1 python3 tools/godot/run_checked.py -- \
+  "$(app/get-godot.sh)" --headless --path app --audio-driver Dummy \
+  --script "$PWD/assets/aircraft/heron-110/build_film.gd" -- --check
+blender -b -t 1 --factory-startup --python-exit-code 1 \
+  --python assets/aircraft/heron-110/generate.py -- \
+  --out tmp/heron_110.glb --blend tmp/silver_wake_51.blend \
+  --film app/assets/vehicle-paints/heron-110/silver_wake_51.png
+```
 
 ## Alignment and motion
 

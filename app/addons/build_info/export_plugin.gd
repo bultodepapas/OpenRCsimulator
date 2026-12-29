@@ -42,7 +42,7 @@ func _export_begin(_features: PackedStringArray, is_debug: bool, _path: String, 
 		_add_telemetry_release()
 
 
-## Keep this out of the automatic extension list. The pilot loads it on Quit.
+## Keep this out of the automatic extension list. Only the pilot loads it.
 func _add_vr_exit(library: String) -> void:
 	var path := VrExit.DIRECTORY + library
 	for file: String in [path, VrExit.DESCRIPTOR, VrExit.LICENSE]:

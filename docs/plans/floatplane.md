@@ -4,7 +4,7 @@
 
 ## Fly the prototype
 
-Open **Hangar → Airplanes**, choose **Heron 110 G30**, **N120** or **E6S**, then select **Fly**. Each starts paused on calm Club Lake, facing east along the trial lane at N110 E95. For direct launch from the repository root, substitute the desired [activity ID](../../app/app_state/vehicle_roster.gd) below.
+Open **Hangar → Airplanes**, choose **Heron 110 G30**, **N120** or **E6S**, then select **Fly**. Use **Change skin** before launch to choose [a stock finish](../../assets/aircraft/heron-110/README.md#stock-finishes). Each starts paused on calm Club Lake, facing east along the trial lane at N110 E95. For direct launch from the repository root, substitute the desired [activity ID](../../app/app_state/vehicle_roster.gd) below.
 
 ```sh
 "$(app/get-godot.sh)" --path app -- --vehicle=heron-110-g30
@@ -20,7 +20,9 @@ Press **Space** to resume. Use **W/S** for throttle, **A/D** for rudder and the 
 
 Use **C** to alternate between shore and chase and **P** to move the pilot between two dry stations. **F6/F7** cut and restart the N120 at idle. **R** restores the airplane and supply at the water start. **Esc** returns to Home when launched from the Hangar.
 
-**Implementation boundary.** The [activity](../../app/vehicles/floatplane/heron.gd) uses a [fixed-wing session](../../app/sim/floatplane_session.gd) with [float loads](../../app/physics/twin_floats.gd) and the [Blender blockout](../../assets/aircraft/heron-110/README.md). Each configuration includes 1.66 kg of floats, frame and rudders. The airframe uses estimated high-wing coefficients. All three share the same exterior with installation-specific propeller diameter. The [prototype checks](../research/floatplane-2026-12-29.md#prototype-checks) demonstrate separate takeoff and touchdown runs for all three variants. The remaining milestones cover a full circuit and recovery, native stage integration, detailed Blender variants, calibration, waves, wind and release evidence.
+Choose the controller in Home. Lower throttle and center the sticks before starting, after a restart and when returning from another window. On a standard gamepad **Start** toggles pause, **Y** changes camera and **Back** restarts. Custom bindings take precedence. Raw transmitters need explicit action bindings. If the selected controller disconnects, return to Home and select a device or the keyboard.
+
+**Implementation boundary.** The [activity](../../app/vehicles/floatplane/heron.gd) uses a [fixed-wing session](../../app/sim/floatplane_session.gd) with [float loads](../../app/physics/twin_floats.gd) and the [Blender blockout](../../assets/aircraft/heron-110/README.md). Each configuration includes 1.66 kg of floats, frame and rudders. The airframe uses estimated high-wing coefficients. The variants share an airframe. Each uses its installed propeller diameter and only the combustion versions have an exhaust. The [prototype checks](../research/floatplane-2026-12-29.md#prototype-checks) demonstrate separate takeoff and touchdown runs for all three variants. The remaining milestones cover a full circuit and recovery, native stage integration, detailed Blender variants, calibration, waves, wind and release evidence.
 
 **First circuit goal.** Taxi from the recovery area, turn onto the water lane, accelerate onto the step, fly a circuit, land, coast and taxi back. The player can abort, go around, tip over or hit land. Restart places the plane afloat again. One calm lake, one model, one finish and two views suffice.
 

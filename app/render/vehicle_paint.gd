@@ -41,6 +41,8 @@ static var _data: Dictionary = {}
 
 ## Paint family of a roster id: the HX-700 visual for the X-Cell research helicopter, the car ids as they are.
 static func family_for(vehicle_id: String) -> String:
+	if vehicle_id in ["heron-110-n120", "heron-110-e6s"]:
+		return "heron-110-g30"
 	if vehicle_id.begins_with("mega-stick") and Catalog.variant_base(vehicle_id) == "mega-stick":
 		return "mega-stick"
 	if vehicle_id == "xcell-60-research":

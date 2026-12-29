@@ -393,6 +393,12 @@ func _ready() -> void:
 	spawn_proposal.name = "PendingGroundStart"
 	spawn_proposal.visible = false
 	column.add_child(spawn_proposal)
+	# Give the confirmation notice and its actions the description's space.
+	# A device change can wrap the readiness message after the first layout.
+	spawn_proposal.visibility_changed.connect(func(): description_label.visible = not spawn_proposal.visible)
+	menu_scroll.resized.connect(func():
+		if spawn_proposal.visible:
+			_after_menu_layout.call_deferred(_reveal_spawn_proposal))
 	spawn_notice = _label("", 14)
 	spawn_notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	spawn_proposal.add_child(spawn_notice)
@@ -669,6 +675,7 @@ func select_spawn(id: String) -> void:
 
 
 func set_spawn_proposal(current: String, pending: String = "") -> void:
+	var reveal := not pending.is_empty() and pending != _pending_spawn
 	_accepted_spawn = current
 	_pending_spawn = pending
 	var focused := root_control.get_viewport().gui_get_focus_owner()
@@ -682,8 +689,17 @@ func set_spawn_proposal(current: String, pending: String = "") -> void:
 		var pending_index := spawn_ids.find(pending)
 		spawn_notice.text = tr("Current start: %s. Restart ends this run; recordings are saved first.") % locations.get_item_text(current_index)
 		restart_at_button.text = tr("Restart at %s") % locations.get_item_text(pending_index)
+		if reveal:
+			_after_menu_layout.call_deferred(_reveal_spawn_proposal)
 	if hiding_focused_action:
 		locations.grab_focus()
+
+
+func _reveal_spawn_proposal() -> void:
+	if is_inside_tree() and spawn_proposal.is_visible_in_tree():
+		# At 720p both buttons fit, but the notice may need a further scroll.
+		# Align the bottom of the action pair if the whole group is too tall.
+		menu_scroll.ensure_control_visible(keep_run_button if spawn_proposal.size.y > menu_scroll.size.y else spawn_proposal)
 
 
 func update_camera(selected: int) -> void:
@@ -770,7 +786,7 @@ func show_checkpoint_inspection(info: Dictionary, reveal: bool = false) -> void:
 		"compatible": checkpoint_notice.text = tr("This saved run matches the current setup.")
 		"refused": checkpoint_notice.text = tr("Restore was not completed.")
 	checkpoint_notice.visible = true
-	if not reveal and restore_button.has_focus(): _after_checkpoint_layout.call_deferred(_reveal_checkpoint_notice)
+	if not reveal and restore_button.has_focus(): _after_menu_layout.call_deferred(_reveal_checkpoint_notice)
 	if reveal or checkpoint_review.visible:
 		checkpoint_review.visible = true
 		var lines: Array[String] = []
@@ -796,10 +812,10 @@ func show_checkpoint_inspection(info: Dictionary, reveal: bool = false) -> void:
 			if focused == checkpoint_review_button:
 				close_checkpoint_button.grab_focus()
 				focused = close_checkpoint_button
-			_after_checkpoint_layout.call_deferred(_reveal_checkpoint_start.bind(focused))
+			_after_menu_layout.call_deferred(_reveal_checkpoint_start.bind(focused))
 
 
-func _after_checkpoint_layout(reveal: Callable) -> void:
+func _after_menu_layout(reveal: Callable) -> void:
 	if is_inside_tree() and not get_tree().process_frame.is_connected(reveal):
 		get_tree().process_frame.connect(reveal, CONNECT_ONE_SHOT)
 

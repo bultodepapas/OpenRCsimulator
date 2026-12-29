@@ -56,7 +56,7 @@ For the complete [Linux check](check_monado.py), use a private, imported source 
 
 This route targets x86-64 [Debian Monado 25.0.0](https://packages.debian.org/source/trixie/monado), its matching OpenXR runtime manifest, Vulkan, Xvfb, xauth and xdotool. The motion driver uses the Remote driver's native packet layout. Remote can open a network listener by default. The checker requires [socket_wrapper](https://manpages.debian.org/trixie/libsocket-wrapper/socket_wrapper.1.en.html) for a private Unix endpoint. It checks the transport before startup and verifies the service's sockets afterwards. Leave the system runtime and user profile unchanged.
 
-For a clean application-initiated exit, build the [small native helper](session_exit.cpp) in this checkout. The [build script](build_exit.sh) reuses the Linux x86-64 archive from the [pinned godot-cpp build](../../research/rc-monster-truck/native/README.md#pinned-build-tools). It needs OpenXR headers from `libopenxr-dev`. Set `OPENXR_INCLUDE_DIR` to the directory containing `openxr/` for an unpacked SDK. The outputs in `app/native/vr_exit/` are ignored local development files. Only the VR quit path loads them. The desktop and ordinary experimental launches work without this helper.
+For independent tracking checks and a clean application-initiated exit, build the [native OpenXR bridge](session_exit.cpp) in this checkout. The [build script](build_exit.sh) reuses the Linux x86-64 archive from the [pinned godot-cpp build](../../research/rc-monster-truck/native/README.md#pinned-build-tools). It needs OpenXR headers from `libopenxr-dev`. Set `OPENXR_INCLUDE_DIR` to the directory containing `openxr/` for an unpacked SDK. The outputs in `app/native/vr_exit/` are ignored local development files. Only the VR pilot loads the bridge, when attaching to a live runtime. A manual run without a current bridge logs `tracking=engine_only`. It can miss position loss while rotation stays tracked.
 
 ```sh
 bash tools/vr/build_exit.sh
@@ -65,9 +65,128 @@ python3 tools/vr/check_monado.py --godot "$(app/get-godot.sh)" \
   --digest "${digest:?}" --backend "${backend:?}"
 ```
 
-Use `--wrapper /absolute/path/to/libsocket_wrapper.so` for a nonstandard location. The `digest` and `backend` variables must match both [paired headless flights](#verify-headset-motion-and-flight-timing). The checker requires both eye markers, a successful exit request, a STOPPING event, an inactive session, and 1,201 exact replay rows. Inspect the two eye images and runtime warnings separately.
+Use `--wrapper /absolute/path/to/libsocket_wrapper.so` for a nonstandard location. The `digest` and `backend` variables must match both [paired headless flights](#verify-headset-motion-and-flight-timing). The checker requires a fully tracked location at tick zero (`flags=15`), both eyes at rest and during the lean, a successful exit request, a STOPPING event, an inactive session and 1,201 exact replay rows.
+
+Compare `vr-<pid>-<view>.png` with `lean-<pid>-<view>.png` for each eye. A 20 cm right lean should shift the near panel to the left against the distant field before recenter. Check that the panel still has the expected left-to-right disparity. The Linux source check enables `OPENRC_VR_CAPTURE_LEAN=1` for the second pair. Inspect runtime warnings separately.
+
+### Measure a saved stereo pair
+
+On a machine with Python, Pillow and NumPy, run the [offline checker](check_stereo.py) on one source probe directory. Keep its log and `profile` together. The Linux example requires the second pair during the lean. The Windows example checks the initial pair.
+
+```sh
+python3 tools/vr/check_stereo.py /path/to/vr-check-1234 --lean
+python3 tools/vr/check_stereo.py /path/to/vr-simulator
+```
+
+Each result lists the two panel edges in pixels for the left eye, then the right eye. The checker [locates the edges independently](../../docs/research/virtual-reality/2026-12-29-tracking.md#stereo-during-a-20-cm-lean) and requires less than two pixels of error against each eye's own projection and offset. It assumes the stock 1.38 m wide panel at 1.65 m, facing forward. Inspect the background, text and compositor separately.
+
+### Check standing and seated reference spaces
+
+Use the same private source checkout for both runs. Under `[xr]` in its scratch `app/override.cfg`, keep `openxr/startup_alert=false`. Choose the [reference space setting](https://github.com/godotengine/godot/blob/cafc17a19/modules/openxr/openxr_api.cpp#L3351-L3365) before launching each process. Append the matching option to the checker command above.
+
+| Setting | Checker option | Expected result |
+| --- | --- | --- |
+| `openxr/reference_space=1` | `--expect-space stage` | Stage, reported play area 4. Recenter from the lean and again on return. |
+| `openxr/reference_space=0` | `--expect-space local` | Local, reported play area 2. The application leaves recentering to the runtime. |
+
+The option checks the reported space and cannot force a runtime to support it. In both modes the source probe must observe lean, turn and return. Compare the accepted flight digest with the paired runs on the same backend. Require 1,200 actual native ticks when using `--backend native`.
+
+### Simulate position loss with rotation intact
+
+Repeat the same source check with the [test layer](test_position_layer.cpp). Use the OpenXR SDK headers including `openxr_loader_negotiation.h`. Inside the admitted scratch checkout, run
+
+```sh
+mkdir -p tmp
+g++ -std=c++17 -O2 -Wall -Wextra -fPIC -shared -fvisibility=hidden -Wl,-z,defs \
+  -I"${OPENXR_INCLUDE_DIR:-/usr/include}" tools/vr/test_position_layer.cpp -o tmp/position-test.so
+python3 tools/vr/check_monado.py --godot "$(app/get-godot.sh)" \
+  --digest "${digest:?}" --backend "${backend:?}" --position-layer "$PWD/tmp/position-test.so"
+```
+
+The checker enables an [explicit API layer](https://registry.khronos.org/OpenXR/specs/1.1/loader.html) only for the probe. Keep it out of packages. After restart and focus recovery, the probe makes position inferred (`I`, flags 7), then unavailable (`L`, flags 5), with a return to 15 between trials. Both cases must keep Godot's tracking confidence high, freeze the entire flight checkpoint, block an early Resume and stay paused on recovery. Require a later tick only after explicit Resume. Run once without the layer as a control. See the [recorded trials](../../docs/research/virtual-reality/2026-12-29-tracking.md).
 
 For a pacing investigation only, set `U_PACING_APP_LOG=debug` in the test shell. A separate run with `U_PACING_APP_USE_MIN_FRAME_PERIOD=1` asks this Monado version to use its minimum period. Record this override, cache state and the actual timing. Leave it unset for ordinary tests.
+
+## Private desktop exports
+
+Use an isolated import and the stock x86-64 **debug** templates from the [pinned archive](../../app/get-templates.sh). Keep telemetry disabled. These unsigned builds can fall back to reference physics. Check `VR_PILOT diagnostics` for the actual backend, renderer, runtime, `template` and `debug` flags. A cold launch starts the exported executable in a fresh profile without an editor, project path or test script.
+
+For Linux, build [the exit helper](build_exit.sh) before exporting. Set `OPENRC_VR_PACKAGE_EXIT=1` only on the debug export process. For example, inside an admitted Linux build with the [build identity](../../app/addons/build_info/export_plugin.gd) supplied, set an absolute path to a new output folder and run
+
+```sh
+mkdir -p "$out"
+OPENRC_TELEMETRY_DISABLE=1 OPENRC_VR_PACKAGE_EXIT=1 OPENRC_BUILD_DIRTY=1 \
+  "$(app/get-godot.sh)" --headless --path app --audio-driver Dummy \
+  --export-debug Linux "$out/openrc-simulator.x86_64"
+```
+
+Keep the executable and its matching library together. The [export plugin](../../app/addons/build_info/export_plugin.gd) puts the descriptor, license and library digest in the pack. It leaves the extension off the automatic load list. The [pilot](../../app/app_state/vr_exit.gd) checks the library beside the executable when it attaches to OpenXR. A missing or different file leaves tracking and teardown to Godot. Require `location tick=0 flags=15` at startup and `request_exit result=0` followed by `exit stopping_seen=true running=false` on exit. This option has no effect on release presets.
+
+Launch the Linux package with the same private runtime as the source test, using `--xr-mode on --rendering-method mobile --rendering-driver vulkan -- --vr-pilot`. For a desktop recovery check, clear the per-process runtime override and start the same executable with no arguments.
+
+To repeat the cold check with the [Linux simulator setup](#automate-the-poses-on-linux), give the checker the extracted executable and expected backend. It starts a fresh profile, private Xvfb display and Monado instance. It checks the window owner before sending any key, waits for delivered frames, and tests Start, Pause at a nonzero tick, Restart and Quit.
+
+```sh
+python3 tools/vr/check_monado.py --package "$out/openrc-simulator.x86_64" --backend gdscript_reference
+```
+
+This menu check uses the reduced scene. Keep the source test for matched input, motion, eye readback, focus recovery and exact replay.
+
+## Managed Windows simulator
+
+On DEVIL use the exclusive [queue](../testqueue/README.md#parallel-and-exclusive-admission) and the [fixed Windows flight](windows_simulator.py). It uses the open source [OpenXR Simulator 1.7.1](https://github.com/elliotttate/OpenXR-Simulator/releases/tag/v1.7.1). Treat this as a separate runtime from Meta XR Simulator. The editor test drives the [six poses](#verify-headset-motion-and-flight-timing) through the simulator's private `head_pose_command.json` with its Quest 3 profile, 64 mm eye separation and reduced render targets. It never activates a system runtime.
+
+The worker reads the following inputs from `D:\OpenRC\tools\vr`. Use the [configured bulk drive](../../docs/TOOLS.md#scratch-and-caches) for the queue attempt. Keep the staging directory separate from the project.
+
+| Input | Source |
+| --- | --- |
+| `OpenXR-Simulator-v1.7.1-windows.zip` | Use the [published SHA-256](https://github.com/elliotttate/OpenXR-Simulator/releases/expanded_assets/v1.7.1). The attempt extracts the runtime DLL, manifest and license only. |
+| `exit\openxr\openxr.h` and `exit\openxr\openxr_platform_defines.h` | [Khronos OpenXR SDK 1.1.53](https://github.com/KhronosGroup/OpenXR-SDK/tree/release-1.1.53/include/openxr). Keep the license. The [Windows helper build](windows_exit.py) checks both headers and reuses the installed MinGW and godot-cpp archive under `D:\OpenRC\nk-toolchain`. |
+| `templates\windows_debug_x86_64.exe` and `templates\windows_debug_x86_64_console.exe` | Extract both from the verified Godot archive. The [debug exporter](windows_export.py) verifies both hashes before using a private template folder. |
+
+From the staged checkout, run the following in a fresh PowerShell session. Use the installed Python 3 path if `python` resolves to the Store alias.
+
+```powershell
+$env:OPENRC_TEST_PART = 'vr-simulator'
+python tools/testqueue/entry.py suite
+```
+
+The queue owns the rendered session. An elevated worker launches OpenXR children with the [standard user helper](../graphics/raytracing/standard_editor.py). Look under the attempt's `vr-simulator` directory for the checked logs, eye PNGs, recording, replay and cold launch report. The source check requires matching 1,200-tick desktop, simulated and rendered flights, a turn away and reacquisition, both eyes, restart, 1,201 exact replay rows on the same backend and clean shutdown.
+
+The [cold check](windows_cold.py) runs the exported game with a fresh profile. A private, authenticated loopback bridge sends mouse and keyboard events only to the game. Check the camera response to a turn, tilt, lean and reset while tick zero is held. Compare the two side-by-side images in `cold/simulator/screenshot.{pilot,turn}.bmp`. The simulator captures its projection at the requested eye resolution. These images complement the source probe's eye readbacks.
+
+After at least 24 ticks of flight, the cold test requests [visible without XR focus](https://registry.khronos.org/OpenXR/specs/1.1/man/html/XrSessionState.html) with the desktop still focused. The tick must stay fixed through a premature Enter and focus recovery. A fresh Enter must advance the flight before a final pause and Quit. The Linux test separately exercises window focus and position loss.
+
+### Local Windows demo
+
+For a private trial on DEVIL, place [windows_demo.cmd](windows_demo.cmd) beside the Windows-built `OpenRC Simulator.exe` and its matching `openrc_vr_exit.dll`. Keep the simulator manifest and DLL from the verified archive in `D:\OpenRC\tools\vr\OpenXR-Simulator-v1.7.1-windows`. Leave the system runtime alone.
+
+Use `windows_demo.cmd check` for a read-only file check. Double-click the command file as a standard user to run the local simulator with reduced scenery and muted audio. Leave the game window focused. Use the keyboard to fly or first configure a transmitter with `windows_demo.cmd desktop`. Desktop and simulation share the private `pilot-profile` folder.
+
+| Control | Action |
+| --- | --- |
+| Right-drag | Turn and tilt the simulated head, including while paused |
+| Wheel up / down | Lean right / left in 10 cm steps, up to 30 cm each way |
+| Home | Return the simulated head to its original physical pose |
+| Up / Down and Enter | Navigate the panel and select an action |
+| W, Down and Right in flight | Add throttle, pull back and bank right |
+| Esc | Pause or resume when ready |
+
+**Home and Recenter do different things.** Home moves the simulated head. Recenter sets the pilot station relative to the current head pose. To restore the original alignment after recentering from a turn, press Home, pause and select Recenter again.
+
+The [demo input](../../app/app_state/vr_demo_look.gd) runs only for an opted-in Windows debug build using the named simulator and its private data folder. The simulator receives [absolute pose commands](https://github.com/elliotttate/OpenXR-Simulator/blob/v1.7.1/src/mcp_integration.h#L516-L545). Keep its own keyboard polling off so flight keys cannot move the headset. There is no global mouse hook or camera override.
+
+### Prepare a private headset trial
+
+**Highly experimental. Headset behavior is unverified.** Keep the Windows EXE, matching bridge, launcher and license together. The original Linux cross-export lacks the Windows bridge. Use `windows_demo.cmd desktop` to configure the transmitter. On a PC with an active 64-bit OpenXR runtime and a headset, `windows_demo.cmd headset` uses that runtime and regular audio. It clears the simulator overrides and writes `pilot-profile\pilot.log`. This command does not select or install a system runtime. Return to desktop mode if startup fails. Stop the trial if the pilot feels uncomfortable.
+
+Run the [offline pilot card writer](pilot_trial.py) after each launch. Save the card before starting a new trial. From the game folder, with the script copied next to the launcher, run
+
+```bat
+python pilot_trial.py pilot-profile\pilot.log --out first-flight.md
+```
+
+Use a new output filename for the cold repeat. The writer refuses to overwrite an existing card. With a source checkout, pass the single-session Godot log to `python3 tools/vr/pilot_trial.py`. Exact replay can rotate the original log. Choose the launch containing the `VR_PILOT` markers. The writer includes selected diagnostic fields and event counts. Keep the raw logs private. Fill in the [pilot observations and timing](../../docs/plans/virtual-reality.md#93--first-real-pilot-trial) separately. A simulator card cannot qualify a headset.
 
 ## Windows pilot launcher
 

@@ -17,6 +17,13 @@ class TestPilot extends Pilot:
 	func _state() -> int:
 		return state
 
+class LocationSample extends RefCounted:
+	var flags := 15
+	func tracking_flags() -> int:
+		return flags
+	func close_tracking() -> void:
+		pass
+
 class TestShell extends "res://app_root.gd":
 	var quits := 0
 	var focused := true
@@ -157,7 +164,15 @@ func _run() -> void:
 	pilot.state = OpenXRInterface.SESSION_STATE_FOCUSED
 	await ui.tap(KEY_ENTER)
 	check("cannot start without tracking", sim.tick == 0 and sim.paused and session.holds.has("vr_tracking"))
+	var sample := LocationSample.new()
+	sample.flags = 7
+	pilot._tracking = sample
 	view.set_simulated_pose(HEAD)
+	await ui.tap(KEY_ENTER)
+	check("inferred position cannot establish the pilot station", not pilot._ready_reported
+		and pilot._last_reason == "Waiting for headset position" and sim.paused and sim.tick == 0
+		and session.holds.has("vr_tracking") and session.holds.has("vr_start"))
+	sample.flags = 15
 	await physics_frame
 	await ui.settle()
 	check("tracked and centered at tick zero", pilot._ready_reported and not session.holds.has("vr_tracking")
@@ -201,6 +216,33 @@ func _run() -> void:
 	_arm(session)
 	await ui.tap(KEY_ESCAPE)
 	check("explicit resume", app.pause_menu == null and not sim.paused)
+	# Keep the engine's pose fully confident throughout. Inferred position
+	# alone must stop the flight before the next simulation step.
+	tick = sim.tick
+	sample.flags = 7
+	check("dispatch rechecks the current location", not pilot.can_operate())
+	await physics_frame
+	await ui.settle()
+	check("inferred position disarms a live radio", sim.paused and sim.tick == tick
+		and not session.radio.armed and session.holds.has("vr_tracking") and session.holds.has("menu")
+		and pilot._last_reason == "Waiting for headset position" and view.tracking_ready())
+	for flags: int in [5, 13, 11, 14, 0, -1]:
+		sample.flags = flags
+		await physics_frame
+		await ui.settle()
+		app.continue_flight()
+		check("incomplete or failed location %d blocks Resume" % flags, sim.paused
+			and sim.tick == tick and session.holds.has("vr_tracking") and app.pause_menu != null)
+	sample.flags = 15
+	await physics_frame
+	await ui.settle()
+	app.continue_flight()
+	check("restored position leaves the menu hold and requires fresh controls", sim.paused
+		and sim.tick == tick and not session.holds.has("vr_tracking")
+		and session.holds.has("menu") and not session.radio.armed)
+	_arm(session)
+	await ui.tap(KEY_ENTER)
+	check("explicit resume after tracked position returns", app.pause_menu == null and not sim.paused)
 	view.set_simulated_pose(HEAD, false)
 	tick = sim.tick
 	await physics_frame
@@ -252,6 +294,13 @@ func _run() -> void:
 	await ui.tap(KEY_ESCAPE)
 	await ui.tap(KEY_DOWN)
 	await ui.tap(KEY_DOWN)
+	var menu: Node = app.pause_menu
+	check("world panel marks Restart instead of Resume", menu.restart_button.has_focus()
+		and menu._rows[2].text == "›  Restart flight  ‹" and menu._rows[0].text == "Resume")
+	await ui.tap(KEY_DOWN)
+	check("world panel follows focus to Quit", menu._buttons[3].has_focus()
+		and menu._rows[3].text == "›  Quit  ‹" and menu._rows[2].text == "Restart flight")
+	await ui.tap(KEY_UP)
 	await ui.tap(KEY_ENTER)
 	check("restart remains held", sim.paused and sim.tick == 0 and app.pause_menu != null)
 	axes[2] = 0.7

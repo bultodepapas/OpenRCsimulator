@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="2048" height="1024" viewBox="0 0 2048 1024">
+  <!-- Original Heron 110 covering. The first layer is alloy, everything above it is enamel. -->
+  <defs>
+    <g id="rib" fill="none">
+      <path stroke="#73818f" stroke-width="1.6" d="M0 0V277"/>
+      <path stroke="#f6fcff" stroke-width="1.2" d="M2 0V277"/>
+      <path stroke="#627180" stroke-width="2.4" stroke-dasharray="2 9" d="M-5 0V277M7 0V277"/>
+    </g>
+    <g id="skin">
+      <path fill="#bcc5cf" d="M0 0H1024V286H0Z"/>
+      <path fill="#cbd2db" d="M0 0H1024V60H0ZM212 60H314V208H212ZM416 60H518V208H416ZM808 60H918V208H808Z"/>
+      <path fill="#a9b4bf" d="M0 211H1024V287H0ZM919 61H1024V210H919Z"/>
+      <path fill="#b8c4ce" d="M314 211H518V284H314ZM808 211H918V284H808Z"/>
+      <g opacity=".76">
+        <use xlink:href="#rib" x="212"/><use xlink:href="#rib" x="314"/>
+        <use xlink:href="#rib" x="416"/><use xlink:href="#rib" x="518"/>
+        <use xlink:href="#rib" x="808"/><use xlink:href="#rib" x="918"/>
+        <path stroke="#657481" stroke-width="2" d="M0 60H1024M0 209H1024"/>
+        <path stroke="#677682" stroke-width="2.2" stroke-dasharray="2 9" d="M0 66H1024M0 202H1024M0 262H1024"/>
+        <rect x="836" y="106" width="56" height="73" rx="7" fill="#b6c0c8" stroke="#72818d" stroke-width="2"/>
+        <path stroke="#596778" stroke-width="4" stroke-dasharray="4 17" d="M841 113H888M841 172H888"/>
+      </g>
+    </g>
+    <g id="alloy">
+      <path fill="#cdd4dc" d="M0 0H2048V1024H0Z"/>
+      <use xlink:href="#skin"/><use xlink:href="#skin" transform="translate(2048 0) scale(-1 1)"/>
+      <use xlink:href="#skin" y="288"/><use xlink:href="#skin" transform="translate(2048 288) scale(-1 1)"/>
+      <!-- Cabin, floats and tail. -->
+      <path fill="#b9c4cf" d="M0 706H1104V760H0ZM0 816H710V947H0ZM719 951H1100V1024H719ZM1114 655H1930V748H1114ZM1114 912H1930V1024H1114Z"/>
+      <path fill="#dae0e4" d="M100 581H175V705H100ZM343 581H434V705H343ZM561 581H665V705H561ZM133 766H221V815H133ZM308 766H398V815H308ZM813 768H905V950H813ZM1410 764H1640V911H1410Z"/>
+      <g opacity=".8" stroke="#697886" fill="none">
+        <path stroke-width="1.5" d="M0 706H1100M100 581V756M175 581V756M343 581V756M434 581V756M561 581V756M665 581V756M895 581V756M0 816H701M133 766V928M221 766V928M308 766V928M398 766V928M490 766V928M580 766V928M905 768V995M1410 765V1011M1640 765V1011M1114 912H1930M1114 685H1930"/>
+        <path stroke-width="2.5" stroke-dasharray="2 7" d="M0 700H1100M0 715H1100M94 581V756M181 581V756M349 581V756M440 581V756M567 581V756M671 581V756M0 810H701M0 825H701M139 766V928M227 766V928M314 766V928M404 766V928M496 766V928M586 766V928M911 768V995M1114 905H1930M1114 678H1930"/>
+      </g>
+    </g>
+    <g id="star">
+      <path fill="#142849" d="M-164 -35H164V35H-164Z"/>
+      <path fill="#fffefa" d="M-155 -26H155V26H-155Z"/>
+      <circle r="83" fill="#142849"/>
+      <path fill="#fffefa" d="M0 -74L16.6 -22.9H70.4L26.9 8.7L43.5 59.9L0 28.3L-43.5 59.9L-26.9 8.7L-70.4 -22.9H-16.6Z"/>
+    </g>
+    <path id="serial" fill-rule="evenodd" d="M0 0H112V31H34V57H92L115 80V135L92 158H20L0 138V111H34V126H80V88H0ZM134 26L171 0H203V126H228V158H134V126H168V41L134 63Z"/>
+    <g id="pair">
+      <path fill="#ffcb21" d="M0 0H38V38H0ZM38 38H76V76H38Z"/>
+    </g>
+    <g id="checks">
+      <path fill="#133a78" d="M0 0H76V304H0Z"/>
+      <use xlink:href="#pair"/><use xlink:href="#pair" y="76"/>
+      <use xlink:href="#pair" y="152"/><use xlink:href="#pair" y="228"/>
+    </g>
+    <g id="tip">
+      <path fill="#133a78" d="M0 0H191V287H0Z"/>
+      <path fill="#ffcb21" d="M0 0H72V287H0ZM198 0H208V287H198Z"/>
+      <use xlink:href="#checks" x="101" y="-9"/>
+    </g>
+    <g id="stripes">
+      <path fill="#fffefa" d="M0 0H275V286H0Z"/>
+      <path fill="#181e27" d="M55 0H110V286H55ZM165 0H220V286H165Z"/>
+    </g>
+    <g id="bands">
+      <use xlink:href="#stripes" x="532"/>
+      <use xlink:href="#stripes" x="1241"/>
+    </g>
+    <g id="tail">
+      <path fill="#133a78" d="M0 0H105V449H0Z"/>
+      <path fill="#ffcb21" d="M0 0H58V449H0ZM114 0H125V449H114Z"/>
+      <path fill="#181e27" d="M183 0H226V449H183Z"/>
+    </g>
+  </defs>
+  <use xlink:href="#alloy"/>
+  <!-- Upper port insignia and starboard racing code, both clear of the ailerons. -->
+  <use xlink:href="#tip"/><use xlink:href="#tip" transform="translate(2048 0) scale(-1 1)"/>
+  <use xlink:href="#bands"/>
+  <use xlink:href="#star" transform="translate(368 121) scale(.91)"/>
+  <g transform="translate(1573 37) skewX(-9)">
+    <use xlink:href="#serial" fill="#ffbf06" stroke="#ffbf06" stroke-width="6" x="6" y="5"/>
+    <use xlink:href="#serial" fill="#142849" stroke="#f9fcff" stroke-width="4"/>
+  </g>
+  <!-- Twin anti-slip walks and fuel caps at the roots. -->
+  <path fill="#37404a" d="M929 29H952V274H929ZM1096 29H1119V274H1096Z"/>
+  <circle cx="865" cy="85" r="10" fill="#a32428" stroke="#293044" stroke-width="3"/>
+  <circle cx="1183" cy="85" r="10" fill="#a32428" stroke="#293044" stroke-width="3"/>
+  <!-- Broad yellow lower tips distinguish the underside. -->
+  <use xlink:href="#bands" y="288"/>
+  <path fill="#133a78" d="M0 289H210V574H0ZM1838 289H2048V574H1838Z"/>
+  <path fill="#ffcb21" d="M0 289H174V574H0ZM1874 289H2048V574H1874Z"/>
+  <use xlink:href="#star" transform="translate(1680 410) scale(.91)"/>
+  <!-- Anti-glare paint, a tapered lightning bolt and aft fuselage bands. -->
+  <path fill="#424e30" d="M0 580H296L118 649H0Z"/>
+  <path fill="#133a78" d="M0 658L255 702L206 675L488 719L294 702L350 735L0 694Z"/>
+  <path fill="#ffcb21" d="M0 664L281 711L236 683L456 716L282 696L328 724L0 687Z"/>
+  <use xlink:href="#star" transform="translate(598 676) scale(.30)"/>
+  <use xlink:href="#stripes" transform="translate(657 582) scale(.48 .60)"/>
+  <!-- Matching bow flashes and floats with dark keels. -->
+  <path fill="#133a78" d="M0 762H80L160 840L122 800L431 821L179 835L205 869L0 902ZM0 875L698 819V957H0Z"/>
+  <path fill="#ffcb21" d="M0 762H53L162 850L135 805L371 821L164 825L201 866L0 885ZM0 859L698 812V821L0 883Z"/>
+  <use xlink:href="#stripes" transform="translate(474 764) scale(.32 .39)"/>
+  <!-- Checked rudder, lightning on the fin, and yellow tail tips. -->
+  <path fill="#133a78" d="M718 762H1105V1024H991V845L718 931Z"/>
+  <path fill="#ffcb21" d="M718 909L927 829L909 860L993 830L876 898L892 864L718 939Z"/>
+  <use xlink:href="#checks" transform="translate(994 771) scale(1.1 1.04)"/>
+  <use xlink:href="#star" transform="translate(918 935) scale(.38 .36)"/>
+  <use xlink:href="#tail" transform="translate(1142 577)"/>
+  <use xlink:href="#tail" transform="translate(1908 577) scale(-1 1)"/>
+  <!-- Swatches for cowl, spinner, propeller tips and struts. -->
+  <path fill="#ffcb21" d="M1940 764H2048V841H1940ZM1940 931H2048V1024H1940Z"/>
+  <path fill="#133a78" d="M1940 842H2048V928H1940Z"/>
+</svg>

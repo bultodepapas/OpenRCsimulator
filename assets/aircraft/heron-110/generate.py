@@ -3,6 +3,7 @@ from ast import literal_eval
 from math import cos, sin, tau
 from pathlib import Path
 import argparse
+import json
 import re
 import sys
 
@@ -137,8 +138,10 @@ def cabin():
                for x, r in [(.41, .065), (.394, .086), (.376, .090), (.302, .098), (.288, .099)]],
               lambda i, j: [RUBBER, ORANGE, TEAL, IVORY][i])
     cowl.tube((.385, 0, .13), (.435, 0, .13), .017)
-    cowl.tube((.325, .074, .186), (.255, .088, .250), .012, RUBBER)
     cowl.finish()
+    exhaust = Part("exhaust", "engine")
+    exhaust.tube((.325, .074, .186), (.255, .088, .250), .012, RUBBER)
+    exhaust.finish()
     rotor = Part("propeller", "propeller", (.435, 0, .13))
     rotor.loft([[(x, r*cos(tau*j/16), .13 + r*sin(tau*j/16)) for j in range(16)]
                 for x, r in [(.479, .002), (.467, .018), (.445, .028), (.424, .03)]], ORANGE)
@@ -238,11 +241,91 @@ def floats():
     rig.finish()
 
 
+def paint_layout(obj):
+    """Project in assembled rest space so the film crosses each hinge in register.
+
+    Coordinates are pixels from the top left of the 2048 x 1024 stock sheet.
+    Port and starboard intentionally share the unlettered hull, fin and floats.
+    """
+    mesh = obj.data
+    layer = mesh.uv_layers.new(name="Stock")
+    name = obj.name
+    for face in mesh.polygons:
+        up = face.normal.z >= 0
+        center = face.center + obj.location
+        for i in face.loop_indices:
+            side, forward, height = mesh.vertices[mesh.loops[i].vertex_index].co + obj.location
+            aft, down = -forward, -height
+            if name.startswith(("wing_", "aileron_", "flap_")) and center.z > -.05:
+                u, v = 1024 + side * 700, (16 if up else 304) + aft * 700
+            elif name == "cabin":
+                u, v = 32 + (.30 + aft) * 620, 596 + down * 605
+            elif name.startswith("float_"):
+                u, v = 30 + (.641 + aft) * 430, 775 + (down - .414) * 1060
+            elif name in ("fin", "rudder_hinge"):
+                u, v = 727 + (aft - .948) * 700, 771 + (down + .25) * 660
+            elif name in ("stabilizer", "elevator_hinge"):
+                u = 1525 + side * 770
+                v = 774 + (aft - 1.12) * 720 if up else 590 + (aft - 1.12) * 491
+            else:
+                # Solid swatches for fittings, wing stays, cowl and spinner.
+                u = 1992 + 25 * side
+                v = {IVORY: 800, TEAL: 882, ORANGE: 968}.get(face.material_index, 882) + 20 * down
+            assert 0 < u < 2048 and 0 < v < 1024, (name, u, v)
+            layer.data[i].uv = (u / 2048, 1 - v / 1024)
+
+
+def preview_film(image_path):
+    """Pack the same opaque stock sheet for an editable Blender inspection copy."""
+    image = bpy.data.images.load(str(image_path.resolve()))
+    assert tuple(image.size) == (2048, 1024)
+    image.pack()
+    # Match the in-game stock finish. Unregistered work-in-progress films use plain lacquer.
+    registry = json.loads((ROOT / "app/data/vehicle_paints.json").read_text(encoding="utf-8"))
+    skins = registry["vehicles"]["heron-110-g30"]["skins"]
+    materials = next((s["materials"] for s in skins if s["id"] == image_path.stem), {})
+    for slot in (IVORY, TEAL, ORANGE):
+        nodes = PALETTE[slot].node_tree
+        texture = nodes.nodes.new('ShaderNodeTexImage')
+        texture.image = image
+        nodes.nodes.active = texture
+        texture.location = (-420, 240)
+        shader = nodes.nodes.get("Principled BSDF")
+        nodes.links.new(texture.outputs["Color"], shader.inputs["Base Color"])
+        finish = materials.get(PALETTE[slot].name, {})
+        shader.inputs["Roughness"].default_value = finish.get("roughness", .29)
+        shader.inputs["Coat Weight"].default_value = finish.get("clearcoat", .22)
+        shader.inputs["Coat Roughness"].default_value = finish.get("clearcoat_roughness", .18)
+        if "metallic_texture" in finish:
+            mask_path = ROOT / "app" / finish["metallic_texture"].removeprefix("res://")
+            mask = bpy.data.images.load(str(mask_path), check_existing=True)
+            mask.colorspace_settings.name = "Non-Color"
+            if not mask.packed_file:
+                mask.pack()
+            metal = nodes.nodes.new("ShaderNodeTexImage")
+            metal.image = mask
+            metal.location = (-420, -80)
+            nodes.links.new(metal.outputs["Color"], shader.inputs["Metallic"])
+            nodes.nodes.active = texture
+    # A packed film copy should open on the complete model even offline.
+    for area in bpy.context.screen.areas:
+        if area.type != "VIEW_3D":
+            continue
+        view = area.spaces.active
+        view.shading.type = "SOLID"
+        view.shading.color_type = "TEXTURE"
+        view.overlay.show_overlays = False
+        view.region_3d.view_location = Vector((0, -.33, -.12))
+        view.region_3d.view_distance = 3.5
+        view.region_3d.view_rotation = Vector((-.9, 1.6, -1.7)).to_track_quat('-Z', 'Y')
+
+
 def main():
     global PALETTE
     args = argparse.ArgumentParser()
     args.add_argument("--out", type=Path, default=OUTPUT)
     args.add_argument("--blend", type=Path)
+    args.add_argument("--film", type=Path, help="Pack a raster preview into --blend only")
     opts = args.parse_args(sys.argv[sys.argv.index("--")+1:] if "--" in sys.argv else [])
     bpy.ops.wm.read_factory_settings(use_empty=True)
     PALETTE = [paint("Ivory", "fff0cf"), paint("DeepTeal", "085365"),
@@ -254,15 +337,20 @@ def main():
     tail()
     floats()
     opts.out.parent.mkdir(parents=True, exist_ok=True)
-    if opts.blend:
-        bpy.ops.wm.save_as_mainfile(filepath=str(opts.blend.resolve()))
+    for obj in bpy.context.scene.objects:
+        paint_layout(obj)
     names = {o.name for o in bpy.context.scene.objects}
     bpy.ops.export_scene.gltf(filepath=str(opts.out.resolve()), export_format="GLB", export_extras=True,
                               export_yup=True, export_apply=True, export_animations=False)
+    if opts.blend:
+        if opts.film:
+            preview_film(opts.film)
+        bpy.ops.wm.save_as_mainfile(filepath=str(opts.blend.resolve()))
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.ops.import_scene.gltf(filepath=str(opts.out.resolve()))
     meshes = [o for o in bpy.context.scene.objects if o.type == "MESH"]
     assert {o.name for o in meshes} == names
+    assert all(o.data.uv_layers.active is not None for o in meshes)
     assert all(o["openrc_section"] and o.matrix_world.determinant() > 0 for o in meshes)
     bpy.context.view_layer.update()
     assert all(f.area > 1e-10 for o in meshes for f in o.data.polygons)

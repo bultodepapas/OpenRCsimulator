@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="2048" height="1024" viewBox="0 0 2048 1024">
+  <!-- Scarlet Skipper. Original Heron 110 covering inspired by the classic Ugly Stik. -->
+  <defs>
+    <linearGradient id="scarlet" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#be0d26"/><stop offset=".28" stop-color="#df1830"/><stop offset="1" stop-color="#b50923"/>
+    </linearGradient>
+    <g id="cross">
+      <path fill="#13141b" d="M-55 -90H55 Q24 -47 19 -19 Q47 -24 90 -55V55 Q47 24 19 19 Q24 47 55 90H-55 Q-24 47 -19 19 Q-47 24 -90 55V-55 Q-47 -24 -19 -19 Q-24 -47 -55 -90Z"/>
+    </g>
+    <!-- The outboard cross ends just before the aileron cut. -->
+    <g id="panel">
+      <path fill="#17171c" d="M142 0H486V285H142Z"/>
+      <path fill="#fff6df" d="M150 0H478V285H150Z"/>
+      <path fill="#f4bb52" d="M129 0H134V285H129ZM494 0H499V285H494Z"/>
+      <use xlink:href="#cross" transform="translate(314 120) scale(.91)"/>
+    </g>
+    <g id="wing">
+      <path fill="#15161d" stroke="#ffcb62" stroke-width="5" d="M-44 -28H-193L-154 9H-134L-110 31H-48Z"/>
+      <path fill="#fff6df" d="M-172 -19H-36V-10H-162ZM-149 -2H-35V6H-140ZM-120 14H-41V22H-111Z"/>
+    </g>
+    <g id="badge">
+      <use xlink:href="#wing"/><use xlink:href="#wing" transform="scale(-1 1)"/>
+      <circle r="68" fill="#15161d" stroke="#ffcc6c" stroke-width="6"/>
+      <circle r="57" fill="none" stroke="#fff6df" stroke-width="2.5"/>
+      <circle cy="-32" r="9" fill="none" stroke="#ffcb64" stroke-width="7"/>
+      <path fill="#ffcb64" d="M-5 -22H5V-15H23V-7H5V29 Q20 26 28 12L20 11L40 1L38 23L33 18 Q24 32 0 45 Q-24 32 -33 18L-38 23L-40 1L-20 11L-28 12 Q-20 26 -5 29V-7H-23V-15H-5Z"/>
+    </g>
+    <g id="belly">
+      <path fill="#17171e" d="M0 0H158L272 280H0ZM354 0H426L540 280H468ZM490 0H562L676 280H604Z"/>
+      <path fill="#cc102b" d="M0 0H125L239 280H0ZM690 0H1025V280H804Z"/>
+      <path fill="#f9bc57" d="M172 0H183L297 280H286ZM665 0H676L790 280H779Z"/>
+    </g>
+    <g id="tail">
+      <path fill="#161720" d="M0 0H78V233H0Z"/>
+      <path fill="#fff6df" d="M0 0H70V233H0Z"/>
+      <path fill="#d11029" d="M0 0H30V233H0Z"/>
+      <path fill="#ffc85c" d="M87 0H92V233H87Z"/>
+    </g>
+  </defs>
+  <path fill="#15161d" d="M0 0H2048V1024H0Z"/>
+  <!-- Upper wing. The crest straddles the wing roots. -->
+  <path fill="url(#scarlet)" d="M0 0H2048V287H0Z"/>
+  <use xlink:href="#panel"/><use xlink:href="#panel" transform="translate(2048 0) scale(-1 1)"/>
+  <use xlink:href="#badge" transform="translate(1024 121) scale(1.07)"/>
+  <path fill="#ffcf71" d="M552 233Q611 281 670 233Q729 281 788 233Q847 281 906 233Q965 281 1024 233Q1083 281 1142 233Q1201 281 1260 233Q1319 281 1378 233Q1437 281 1496 233V285H552Z"/>
+  <path fill="#17171e" d="M552 241Q611 289 670 241Q729 289 788 241Q847 289 906 241Q965 289 1024 241Q1083 289 1142 241Q1201 289 1260 241Q1319 289 1378 241Q1437 289 1496 241V285H552Z"/>
+  <!-- Distinct broad bands below for bank recognition. -->
+  <path fill="#fff6df" d="M0 290H2048V575H0Z"/>
+  <use xlink:href="#belly" transform="translate(0 293)"/>
+  <use xlink:href="#belly" transform="translate(2048 293) scale(-1 1)"/>
+  <!-- Fuselage. The tapered ivory pennant sits just below the glazing. -->
+  <path fill="url(#scarlet)" d="M0 580H1108V760H0Z"/>
+  <path fill="#14151c" d="M0 669L990 660L353 717L0 706Z"/>
+  <path fill="#fff6df" d="M0 673L950 663L355 709L0 699Z"/>
+  <path fill="#ffc45d" d="M0 712L348 724L901 675L352 733L0 720Z"/>
+  <path fill="#14151c" d="M0 746L295 749L500 729L401 758H0Z"/>
+  <!-- Crimson decks, a gold waterline and an ivory bow flash. -->
+  <path fill="url(#scarlet)" d="M0 765H710V944H0Z"/>
+  <path fill="#15161d" d="M0 831L693 789V972H0Z"/>
+  <path fill="#ffca63" d="M0 824L693 783V789L0 832Z"/>
+  <path fill="#fff6df" d="M0 767H53L113 811L500 788L97 826Z"/>
+  <path fill="#fff6df" d="M0 843L657 800L249 842L0 883Z"/>
+  <!-- White fin with a red cap. Keep the cross forward of the rudder hinge. -->
+  <path fill="#fff6df" d="M716 765H1108V1024H716Z"/>
+  <path fill="#15161d" d="M716 765H1108V825L716 880ZM716 985L1108 949V1024H716Z"/>
+  <path fill="#cd102a" d="M716 765H1108V818L716 873ZM716 992L1108 956V1024H716Z"/>
+  <path fill="#ffc55c" d="M716 1002L1108 966V971L716 1007Z"/>
+  <use xlink:href="#cross" transform="translate(935 903) scale(.55 .52)"/>
+  <!-- Horizontal tail, lower then upper. -->
+  <path fill="#fff6df" d="M1116 579H1933V754H1116Z"/>
+  <path fill="#161720" d="M1210 579H1285L1350 754H1275ZM1765 579H1840L1775 754H1700Z"/>
+  <path fill="url(#scarlet)" d="M1116 765H1933V1024H1116Z"/>
+  <use xlink:href="#tail" transform="translate(1156 765)"/>
+  <use xlink:href="#tail" transform="translate(1894 765) scale(-1 1)"/>
+  <!-- Ivory, ink and scarlet swatches for the nose, braces and blade tips. -->
+  <path fill="#fff6df" d="M1940 764H2048V841H1940Z"/>
+  <path fill="#15161d" d="M1940 842H2048V928H1940Z"/>
+  <path fill="#d4112b" d="M1940 931H2048V1024H1940Z"/>
+</svg>

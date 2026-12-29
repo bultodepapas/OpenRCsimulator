@@ -54,7 +54,11 @@ func configure(app: Node, view: Node3D, session: Node) -> void:
 	_choice(choices, "Recenter", _recenter)
 	restart_button = _choice(choices, "Restart flight", app.restart_flight)
 	_choice(choices, "Quit", app.quit_app)
-	_text(-0.384, 25, Color("bbcbdb")).text = "Up / Down    ·    Enter to select    ·    Esc to pause or resume"
+	var hint := _text(-0.384, 25, Color("bbcbdb"))
+	hint.text = "Up / Down    ·    Enter to select    ·    Esc to pause or resume"
+	if _app._vr_pilot._demo_look != null:
+		hint.position.y = -0.357
+		hint.text += "\nSimulator    ·    Right-drag to look    ·    Wheel to lean    ·    Home to reset"
 	surface.focus_fallback = continue_button.grab_focus
 
 

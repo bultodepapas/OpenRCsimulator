@@ -2,14 +2,16 @@
 extends RefCounted
 
 const Crossing := preload("res://physics/hull_crossing.gd")
+const ShapeSweep := preload("res://physics/lake_shape_sweep.gd")
 const Boat := preload("res://physics/boat/model.gd")
 const M := Boat.M
 const RB := Boat.RB
 const Lake := Boat.Lake
-const LAW := "stepped-twin-calm-v1"
+const LAW := "stepped-twin-calm-v2"
 const RADIUS := 1.24
 const BLADE_END := 0.56
 const BLADE_ARM := -0.91
+const BLADE_HEIGHT := 0.09
 const HARD_ENTRY := 3.5 # m/s normal to the calm surface, gameplay estimate
 
 var cells := PackedFloat64Array()
@@ -60,8 +62,8 @@ func equilibrium(mass: float, lake: Dictionary, north: float, east: float, headi
 	return body
 
 
-func _active_cells(body: PackedFloat64Array, lake: Dictionary) -> PackedFloat64Array:
-	var shore := Lake.shore_distance_validated(lake, body[0], body[1])
+func _active_cells(body: PackedFloat64Array, lake: Dictionary, shore := NAN) -> PackedFloat64Array:
+	if is_nan(shore): shore = Lake.shore_distance_validated(lake, body[0], body[1])
 	if shore > RADIUS: return cells
 	if shore < -RADIUS: return PackedFloat64Array()
 	var subset := PackedFloat64Array()
@@ -73,13 +75,18 @@ func _active_cells(body: PackedFloat64Array, lake: Dictionary) -> PackedFloat64A
 	return subset
 
 
+## Support of an enclosing box of both pontoons and blade tips along a body axis.
+static func _projected_reach(x: float, y: float, z: float) -> float:
+	return absf(x)*0.85 + absf(y)*0.36 + absf(z)*0.45
+
+
 func water_loads(body: PackedFloat64Array, lake: Dictionary, rudder: float) -> PackedFloat64Array:
 	# No height or polygon samples on a clear airborne stage. Keep the
 	# independently swept aircraft collision path active even on these ticks.
 	if body[2] + RADIUS < float(lake.water_level_down_m):
 		return PackedFloat64Array()
 	var plane := Boat.water_plane(body, 0, lake)
-	var lowest := plane[0] + absf(plane[1])*0.85 + absf(plane[2])*0.36 + absf(plane[3])*0.45
+	var lowest := plane[0] + _projected_reach(plane[1], plane[2], plane[3])
 	if lowest < 0: return PackedFloat64Array()
 	# Close to the surface the section vertices bound every interior strip.
 	# Account for the chine and flat deck at high bank angles.
@@ -90,22 +97,33 @@ func water_loads(body: PackedFloat64Array, lake: Dictionary, rudder: float) -> P
 			touched = true
 			break
 	if not touched: return PackedFloat64Array()
-	var active := _active_cells(body, lake)
-	if active.is_empty(): return PackedFloat64Array()
-	var loads: PackedFloat64Array = evaluator.call(body, plane, active, 0.0)
-	if loads.size() != 6: return PackedFloat64Array([NAN])
+	var shore := Lake.shore_distance_validated(lake, body[0], body[1])
+	if shore < -RADIUS: return PackedFloat64Array()
+	var active := _active_cells(body, lake, shore)
+	var loads := PackedFloat64Array()
+	if not active.is_empty():
+		loads = evaluator.call(body, plane, active, 0.0)
+		if loads.size() != 6: return PackedFloat64Array([NAN])
 	# A blade trails to starboard for right rudder. Resist flow normal to
 	# the blade, including yaw rate. At rest it cannot generate a turn.
 	var sn := M.sin_(rudder)
 	var cs := M.cos_(rudder)
 	var x := origin[0] + BLADE_ARM
-	var z := origin[2] + BLADE_END - 0.045
-	for y: float in [-half_track, half_track]:
-		var depth := plane[0] + plane[1]*x + plane[2]*y + plane[3]*z
-		var wet := clampf(depth + 0.045, 0.0, 0.09)
-		if wet == 0: continue
-		var offset := M.q_rotate(RB._att(body), M.v3(x,y,z))
-		if Lake.shore_distance_validated(lake, body[0]+offset[0], body[1]+offset[1]) <= 0: continue
+	var tip := origin[2] + BLADE_END
+	for side in 2:
+		var y := origin[1] + (-half_track if side == 0 else half_track)
+		# Clip along the blade axis. The wet end can be the root when inverted.
+		var bottom := plane[0] + plane[1]*x + plane[2]*y + plane[3]*tip
+		var top := bottom - plane[3]*BLADE_HEIGHT
+		if maxf(bottom, top) <= 0.0: continue
+		var wet := BLADE_HEIGHT
+		if minf(bottom, top) < 0.0:
+			wet = maxf(bottom, top) / absf(plane[3])
+		var z := tip - 0.5*wet if plane[3] >= 0.0 else tip - BLADE_HEIGHT + 0.5*wet
+		if shore <= RADIUS:
+			var offset := M.q_rotate(RB._att(body), M.v3(x,y,z))
+			if not Lake._contains(lake.shoreline_ne_m, body[0]+offset[0], body[1]+offset[1]): continue
+		if loads.is_empty(): loads.resize(6)
 		var ax := body[3] + body[11]*z - body[12]*y
 		var ay := body[4] + body[12]*x - body[10]*z
 		var normal := ax*sn + ay*cs
@@ -118,17 +136,47 @@ func water_loads(body: PackedFloat64Array, lake: Dictionary, rudder: float) -> P
 	return loads
 
 
+## Search earliest first along the same shortest nlerp as the contact pose.
+## Signed distance to each polygon changes by at most the horizontal travel.
+## Thus the smallest bank inset and largest shore gap bound the bank blend,
+## and the smallest shore inset bounds the monotone bed profile.
+static func _solid_entry(sweep: ShapeSweep, arm: PackedFloat64Array, travel_ne: float,
+		travel_down: float, budget: Dictionary, lo: float, hi: float) -> float:
+	budget.left -= 1
+	if budget.left < 0: return NAN
+	var mid := 0.5 * (lo + hi)
+	var half := 0.5 * (hi - lo)
+	var q := sweep.qa.duplicate()
+	for axis in 4: q[axis] = lerpf(q[axis], sweep.qb[axis], mid)
+	var offset := M.q_rotate(M.q_normalized(q), arm)
+	var down := lerpf(sweep.start[2], sweep.finish[2], mid) + offset[2]
+	var deepest := down + travel_down * half
+	if deepest < 0.0: return INF
+	var n := lerpf(sweep.start[0], sweep.finish[0], mid) + offset[0]
+	var e := lerpf(sweep.start[1], sweep.finish[1], mid) + offset[1]
+	var terrain := Lake._terrain_point_state(sweep.lake, n, e)
+	var radius := travel_ne * half
+	var shore := terrain[2] if terrain[0] > 0.5 else -terrain[2]
+	var level := float(sweep.lake.water_level_down_m)
+	if shore > radius:
+		if deepest < level + Lake._bed_depth(sweep.lake.bed_profile, shore - radius): return INF
+	elif terrain[1] > 0.5 and terrain[3] > radius:
+		var bank := terrain[3] - radius
+		if deepest < level * Lake._smoothstep(bank / (bank + radius - shore)): return INF
+	if half < 1.0e-7 and down >= terrain[6] - Lake.CONTACT_EPSILON_M: return mid
+	if half <= 1.0 / (1 << Lake.TOI_ITERATIONS): return NAN
+	var first := _solid_entry(sweep, arm, travel_ne, travel_down, budget, lo, mid)
+	if first != INF: return first
+	return _solid_entry(sweep, arm, travel_ne, travel_down, budget, mid, hi)
+
+
 ## Solid ground and hard water entries are separate from ordinary support.
+## An empty result is clear. An unresolved crossing refuses the candidate.
 func impact(previous: PackedFloat64Array, body: PackedFloat64Array, lake: Dictionary) -> Dictionary:
-	if maxf(previous[2], body[2]) + RADIUS < 0: return {}
-	var shore := Lake.shore_distance_validated(lake, body[0], body[1])
-	# Away from the rim even the deepest part of the aircraft must clear
-	# the bed. Use the nearest possible inset, not the center depth.
-	var level := float(lake.water_level_down_m)
-	var near_shore := shore <= RADIUS or body[2] + RADIUS >= level + Lake._bed_depth(lake.bed_profile, shore - RADIUS)
+	var deepest := maxf(previous[2], body[2]) + RADIUS
+	if deepest < 0: return {}
 	var att := RB._att(body)
 	var old_att := RB._att(previous)
-	var down := M.q_rotate(M.q_conj(att), M.v3(0, 0, 1))
 	var old_down := M.q_rotate(M.q_conj(old_att), M.v3(0, 0, 1))
 	# The normalized shortest quaternion arc never rotates a unit vector
 	# farther than twice the length of the (sign-aligned) quaternion chord.
@@ -139,28 +187,48 @@ func impact(previous: PackedFloat64Array, body: PackedFloat64Array, lake: Dictio
 		var delta := old_att[axis] - (att[axis] if dot >= 0.0 else -att[axis])
 		chord_sq += delta * delta
 	var turn := 2.0 * sqrt(chord_sq)
+	var projected := _projected_reach(old_down[0], old_down[1], old_down[2])
+	deepest = minf(deepest, maxf(previous[2], body[2]) + projected + RADIUS * turn)
+	if deepest < 0.0: return {}
+	var shore := Lake.shore_distance_validated(lake, body[0], body[1])
+	var dn := body[0] - previous[0]
+	var de := body[1] - previous[1]
+	var travel := sqrt(dn*dn + de*de)
+	var extent := RADIUS + travel
+	var level := float(lake.water_level_down_m)
+	var near_shore := shore <= extent or deepest >= level + Lake._bed_depth(lake.bed_profile, shore - extent)
+	var flat := shore < -extent and Lake._signed_polygon_distance(lake.bank_ne_m, body[0], body[1]) < -extent
 	var v0 := previous.slice(3, 6)
 	var v1 := body.slice(3, 6)
 	var omega0 := previous.slice(10, 13)
 	var omega1 := body.slice(10, 13)
 	var max_closing := maxf(M.dot(old_down, v0), M.dot(old_down, v1)) + turn * maxf(M.norm(v0), M.norm(v1))
 	max_closing += RADIUS * maxf(M.norm(omega0), M.norm(omega1))
-	var check_entry := max_closing >= HARD_ENTRY and maxf(previous[2], body[2]) + RADIUS >= level
+	var check_entry := max_closing >= HARD_ENTRY and deepest >= level and shore >= -extent
 	if not near_shore and not check_entry: return {}
-	var start := previous.duplicate()
-	var end := body.duplicate()
-	start[2] -= level
-	end[2] -= level
+	var start: PackedFloat64Array
+	var end: PackedFloat64Array
+	if check_entry:
+		start = previous.duplicate()
+		end = body.duplicate()
+		start[2] -= level
+		end[2] -= level
+	var sweep: ShapeSweep
+	var down := M.q_rotate(M.q_conj(att), M.v3(0, 0, 1))
+	var budget := {left = ShapeSweep.MAX_CELLS}
 	var best := {}
 	var first := INF
 	for i in range(0, keels.size(), 3):
 		var arm := keels.slice(i, i + 3)
 		var z := body[2] + M.dot(down, arm)
 		var old := previous[2] + M.dot(old_down, arm)
+		var bound := maxf(z, old) + RADIUS * turn
+		if bound < 0.0: continue
 		# Shift the calm water plane to zero and use the same interpolated
 		# pose as the aircraft incident. Check each previously dry probe.
-		if check_entry and old < level and maxf(z, old) + RADIUS * turn >= level:
+		if check_entry and old < level and bound >= level:
 			var crossing := Crossing.reconstruct(start, end, arm)
+			if not crossing.available and crossing.reason != "no_crossing": return {ok = false}
 			if crossing.available and crossing.fraction < first:
 				var t := crossing.fraction
 				var velocity := M.add(M.scale(v0, 1.0 - t), M.scale(v1, t))
@@ -170,18 +238,22 @@ func impact(previous: PackedFloat64Array, body: PackedFloat64Array, lake: Dictio
 						crossing.point_ned[0], crossing.point_ned[1]):
 					best = {index = i/3, rule = "float_overload", fraction = t}
 					first = t
-		if not near_shore or z < 0.0: continue
-		var point := M.add(body.slice(0,3), M.q_rotate(att, arm))
-		if z < Lake._terrain_down(lake, point[0], point[1]): continue
-		var before := M.add(previous.slice(0,3), M.q_rotate(old_att, arm))
-		var lo := 0.0
-		var hi := 1.0
-		for iteration in 16:
-			var t := (lo + hi) * 0.5
-			var ground := Lake._terrain_down(lake, lerpf(before[0], point[0], t), lerpf(before[1], point[1], t))
-			if lerpf(old, z, t) >= ground: hi = t
-			else: lo = t
-		if hi < first:
-			best = {index = i/3, rule = "float_ground", fraction = hi}
-			first = hi
+		if not near_shore: continue
+		var ground := INF
+		if flat:
+			if old >= 0.0:
+				ground = 0.0
+			else:
+				var crossing := Crossing.reconstruct(previous, body, arm)
+				if crossing.available: ground = crossing.fraction
+				elif crossing.reason != "no_crossing": return {ok = false}
+		else:
+			if sweep == null: sweep = ShapeSweep.new(lake, previous, body, 0.0, 0.0)
+			var rotation := sweep.angular_motion * M.norm(arm)
+			ground = _solid_entry(sweep, arm, travel + rotation, absf(body[2] - previous[2]) + rotation,
+					budget, 0.0, minf(first, 1.0))
+			if is_nan(ground): return {ok = false}
+		if ground < first:
+			best = {index = i/3, rule = "float_ground", fraction = ground}
+			first = ground
 	return best

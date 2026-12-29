@@ -64,6 +64,50 @@ class WaitProbe extends RefCounted:
 		phases = null
 
 
+# Optional GPU timestamp boundaries for a private diagnostic flight only.
+# Pre-opaque follows depth. The interval between callbacks also includes
+# pre-opaque work such as shadow maps. Never qualify a preset with these on.
+class PassMark extends CompositorEffect:
+	var title: String
+
+	func _render_callback(_kind: int, _data: RenderData) -> void:
+		RenderingServer.get_rendering_device().capture_timestamp(title)
+
+
+class PassTimer extends "club_gpu.gd":
+	var stages: Array[Dictionary] = []
+
+	func install(camera: Camera3D) -> void:
+		if camera.compositor == null:
+			camera.compositor = Compositor.new()
+		var effects := camera.compositor.compositor_effects
+		for before: bool in [true, false]:
+			var mark := PassMark.new()
+			mark.title = "club_pre" if before else "club_post"
+			mark.effect_callback_type = CompositorEffect.EFFECT_CALLBACK_TYPE_PRE_OPAQUE if before \
+				else CompositorEffect.EFFECT_CALLBACK_TYPE_POST_OPAQUE
+			effects.append(mark)
+		camera.compositor.compositor_effects = effects
+
+	func _timestamps(tick: int) -> void:
+		var rd := RenderingServer.get_rendering_device()
+		var record := {"frame": rd.get_captured_timestamps_frame()}
+		for i in rd.get_captured_timestamps_count():
+			var label := rd.get_captured_timestamp_name(i)
+			if label.begins_with(TAG):
+				record.tick = int(label.trim_prefix(TAG))
+			elif label in ["club_pre", "club_post", "OpenRC Ray-Traced Caster Scene", "Render 3D Scene", "Render Opaque Pass"]:
+				if record.has(label):
+					record.duplicate_mark = true
+				record[label] = rd.get_captured_timestamp_gpu_time(i)
+		if record.has("tick"):
+			_record_stage.call_deferred(record)
+		super(tick)
+
+	func _record_stage(record: Dictionary) -> void:
+		stages.append(record)
+
+
 class Circuit extends "club_flight_probe.gd".Flight:
 	const TICKS := 60 * 240
 	const PILOT_SEED := 20261021
@@ -135,6 +179,7 @@ class Circuit extends "club_flight_probe.gd".Flight:
 			_fail_probe("Invalid native circuit setup: " + str(backend))
 			return
 		var report := {"backend": backend, "cut": "", "frames": 0, "device": RenderingServer.get_video_adapter_name(),
+			"capture_id": OS.get_environment("OPENRC_DIAGNOSTIC_CAPTURE_ID"), "executable": OS.get_executable_path(),
 			"engine_sha256": FileAccess.get_sha256(OS.get_executable_path()), "arguments": OS.get_cmdline_user_args(),
 			"pilot_seed": PILOT_SEED, "seed": OS.get_environment("OPENRC_CLUB_PITS_SEED")}
 		var controls := HashingContext.new()
@@ -144,7 +189,24 @@ class Circuit extends "club_flight_probe.gd".Flight:
 			digest.start(HashingContext.HASH_SHA256)
 		var prop_angle := 0.0
 		var distance := 0.0
-		timing = GPU.new()
+		var profile_arm := OS.get_environment("OPENRC_CLUB_PASSES")
+		var pass_timer: PassTimer
+		var shadow_us := PackedInt64Array()
+		if profile_arm.is_empty():
+			timing = GPU.new()
+		else:
+			var variants := {"full": [16, 4, 1], "one_sun": [1, 4, 1], "no_ambient": [16, 0, 1], "no_gloss": [16, 4, 0]}
+			if arm == "full" and variants.has(profile_arm) and is_instance_valid(_ray_tracing):
+				_expected_full_rays = variants[profile_arm]
+				_ray_tracing.samples = _expected_full_rays[0]
+				_ray_tracing.ambient_samples = _expected_full_rays[1]
+				_ray_tracing.specular_samples = _expected_full_rays[2]
+			elif arm != "patched_off" or profile_arm != "off":
+				_fail_probe("Unexpected pass diagnostic arm")
+				return
+			pass_timer = PassTimer.new()
+			pass_timer.install(_camera)
+			timing = pass_timer
 		for tick in TICKS + 1:
 			if tick > 0:
 				var north: float = sim.state[0]
@@ -169,7 +231,10 @@ class Circuit extends "club_flight_probe.gd".Flight:
 			World.update(_env, _t, _render_wind(_t), pose.pos, _camera, not _trace_carried_lights())
 			_update_aircraft_lights(_t)
 			_present_ambient(true)
+			var before := Time.get_ticks_usec() if pass_timer != null else 0
 			_update_aircraft_shadow(pose, true)
+			if pass_timer != null:
+				shadow_us.append(Time.get_ticks_usec() - before)
 			if tick == 0:
 				for draw in 900:
 					await RenderingServer.frame_post_draw
@@ -190,6 +255,8 @@ class Circuit extends "club_flight_probe.gd".Flight:
 			report.frames += 1
 		report.end = Time.get_unix_time_from_system()
 		var error := await _finish_draws(report)
+		if pass_timer != null:
+			report.passes = {"arm": profile_arm, "stages": pass_timer.stages, "shadow_update_us": shadow_us}
 		if error.is_empty():
 			error = _observe_draw(TICKS, report)
 		if not error.is_empty() or pilot.input_reads != TICKS or pilot.min_clearance_m <= 0.0 or distance < 500.0:
@@ -204,6 +271,7 @@ class Circuit extends "club_flight_probe.gd".Flight:
 			return
 		file.store_string(JSON.stringify(report))
 		file.close()
+		print("Club result SHA256 ", FileAccess.get_sha256(out))
 		print("Club circuit ", sim.tick, " ticks, ", report.frames, " draws")
 		get_tree().quit()
 

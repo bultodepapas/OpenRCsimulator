@@ -1,21 +1,26 @@
-"""X-PERC-9.2 stationary Windows OpenXR flight in an exclusive queue attempt."""
+"""X-PERC-9.2 Windows OpenXR flight and replay in an exclusive queue attempt."""
 
 from __future__ import annotations
 
+from concurrent.futures import Future, ThreadPoolExecutor
 import ctypes
 from hashlib import sha256
 from io import BytesIO
 import json
+import math
 import os
 from pathlib import Path
 import re
 import struct
 import sys
+import time
 from unittest.mock import patch
 from zipfile import ZipFile
 
+from tools.flight_log import flight_log
 from tools.godot.run_checked import run_checked
 from tools.testqueue import common
+from tools.vr.monado_motion import MOVES
 
 ROOT = Path(__file__).resolve().parents[2]
 PART = "vr-simulator"
@@ -24,11 +29,48 @@ SHA256 = "8bc7039f9762cfebbec583884c1cec4abb3095733323230eb9ba741bc86f976a"
 EYE_SIZE = (640, 704)
 MARKERS = [
     "OpenXR Simulator Runtime",
-    "VR_PILOT ready tick=0", "VR_PILOT diagnostics ",
+    "VR_PILOT ready tick=0", "VR_PILOT diagnostics ", "VR_PILOT location tick=0 flags=15",
+    "VR_PROBE observed=lean ", "VR_PROBE centered_from_lean=", "VR_PROBE observed=away ",
+    "VR_PROBE observed=return ", "VR_PROBE recenter before=",
     "VR_PROBE eye=0 size=", "VR_PROBE eye=1 size=", "VR_PROBE crossing tick=",
     "VR_PROBE flight ", "VR_PROBE log=", "VR_PROBE completed 1200 ticks, paused and restarted",
     "VR_PILOT request_exit result=0", "VR_PILOT exit stopping_seen=true running=false",
 ]
+
+
+def drive_motion(flight: Future, log: Path, simulator: Path) -> list[str]:
+    """Follow the shared flight card using only this runtime's private command file."""
+    command = simulator / "head_pose_command.json"
+    deadline = time.monotonic() + 300
+    sent = []
+    offset = 0
+    while len(sent) < len(MOVES) or command.exists():
+        if flight.done() or time.monotonic() >= deadline:
+            if flight.done():
+                flight.result()  # Propagate a checked runner exception.
+            raise RuntimeError(f"Simulator stopped responding after {sent}. See {log}")
+        # The v1.7.1 watcher deletes each command on consumption. Never overwrite one.
+        if not command.exists() and len(sent) < len(MOVES) and log.is_file():
+            cue, x, degrees = MOVES[len(sent)]
+            marker = "VR_PROBE " + cue
+            index = log.read_text(encoding="utf-8", errors="replace").find(marker, offset)
+            if index >= 0:
+                offset = index + len(marker)
+                # Absolute Stage metres and Euler radians, including the default eye height.
+                common.write_json(command, dict(x=x, y=1.7, z=0, yaw=math.radians(degrees), pitch=0, roll=0))
+                sent.append(cue.strip())
+        time.sleep(0.02)
+    return sent
+
+
+def verify_replay(path: Path, recording: Path, backend: str) -> dict:
+    report = json.loads(path.read_text(encoding="utf-8"))
+    first, last, _, _ = flight_log._validate_exact_replay_report(report, recording)
+    if ((first, last) != (0, 1200) or report["current_stage_backend"]["backend"] != backend
+            or report["baseline_stage_backend"] != report["current_stage_backend"]):
+        raise ValueError("Expected exact replay of the same backend and all 1200 ticks")
+    return {"report": str(path), "rows": report["rows"], "source_sha256": report["source_sha256"],
+            "solver_sha256": report["current_solver_sha256"], "backend": backend}
 
 
 def unpack(folder: Path) -> Path:
@@ -67,6 +109,8 @@ def verify_flight(text: str, profile: Path, backend: str, digest: str) -> dict:
             or flight["accepted_ticks"] != 1200 or flight["native_ticks"] != (1200 if backend == "native" else 0)
             or flight["numeric_sha256"] != digest):
         raise ValueError("Rendered flight differs from the paired flights")
+    if flight["aircraft_out_of_view"] is not True or flight["aircraft_reacquired"] is not True:
+        raise ValueError("Expected the pilot to turn away and reacquire the aircraft")
     eyes = sorted(profile.rglob("vr-*-*.png"))
     if (len(eyes) != 2 or not re.fullmatch(r"vr-\d+-0\.png", eyes[0].name)
             or eyes[1] != eyes[0].with_name(eyes[0].name.replace("-0.png", "-1.png"))):
@@ -126,9 +170,9 @@ def run_partition(directory: Path) -> dict:
     command = [env["OPENRC_GODOT"], "--path", str(app), "--audio-driver", "Dummy"]
     evidence = {"partition": PART, "runtime_sha256": SHA256, "checks": {}, "failed": []}
 
-    def check(label, args, required=None):
-        with patch.dict(os.environ, env, clear=True):
-            result = run_checked(command + args, out / "checks", timeout=1200 if label == "import" else 300,
+    def check(label, args, required=None, *, child_env=env, executable=command):
+        with patch.dict(os.environ, child_env, clear=True):
+            result = run_checked(executable + args, out / "checks", timeout=1200 if label == "import" else 300,
                                  label=label, required=required)
         evidence["checks"][label] = result["log"]
         print(PART, label, result["reason"], result["log"], flush=True)
@@ -145,27 +189,39 @@ def run_partition(directory: Path) -> dict:
     if evidence["failed"]:
         return evidence
     backend, digest = baseline(paired)
-    export_env = env.copy()
-    env.update(XR_RUNTIME_JSON=str(manifest), SIMXR_DATA_DIR=str(simulator), SIMXR_AUTOMATION_ONLY="1",
-               OPENRC_VR_CAPTURE_EYES="1")
-    command = standard_command(Path(command[0])) + command[1:]
-    text = check("flight", ["--resolution", "1920x1080", "--xr-mode", "on", "--rendering-method", "mobile",
-                            "--rendering-driver", "vulkan", "--script", "res://tests/probe_vr_runtime.gd",
-                            "--", "--vr-pilot", "--quick-flight", "--start=runway"], MARKERS)
+    xr_env = dict(env, XR_RUNTIME_JSON=str(manifest), SIMXR_AUTOMATION_ONLY="1")
+    flight_env = dict(xr_env, SIMXR_DATA_DIR=str(simulator), OPENRC_VR_CAPTURE_EYES="1", OPENRC_VR_MOTION="1")
+    live = out / "motion.log"
+    args = ["--log-file", str(live), "--resolution", "1920x1080", "--xr-mode", "on", "--rendering-method", "mobile",
+            "--rendering-driver", "vulkan", "--script", "res://tests/probe_vr_runtime.gd",
+            "--", "--vr-pilot", "--quick-flight", "--start=runway"]
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        flight = pool.submit(check, "flight", args, MARKERS, child_env=flight_env,
+                             executable=standard_command(Path(command[0])) + command[1:])
+        evidence["motion"] = drive_motion(flight, live, simulator)
+        text = flight.result()
     if not evidence["failed"]:
         evidence.update(verify_flight(text, profile, backend, digest))
     evidence["shutdown"] = re.findall(r"^VR_PILOT (?:exit|request_exit|timeout).*$", text, re.M)
     if "XR_ERROR_" in text or "OpenXR: Failed to end session" in text or "VR_PILOT timeout" in text:
         evidence["failed"].append("OpenXR")
+    if evidence["failed"]:
+        return evidence
+    recording, = profile.rglob("*.orfl")
+    replay = out / "replay"
+    replay.mkdir()
+    report = replay / "replay.json"
+    check("replay", ["--headless", "--script", flight_log.GODOT_SCRIPT, "--", f"--log={recording}",
+                     f"--csv={replay / 'flight.csv'}", f"--report={report}", "--replay"])
     if not evidence["failed"]:
+        evidence["replay"] = verify_replay(report, recording, backend)
         from .windows_cold import drive
-        exe = export(ROOT, templates, out, export_env)
+        exe = export(ROOT, templates, out, env)
         cold = out / "cold"
-        cold.mkdir()
-        env.pop("OPENRC_VR_CAPTURE_EYES")
-        env["SIMXR_DATA_DIR"] = str(cold)
-        (cold / "settings.json").write_bytes((simulator / "settings.json").read_bytes())
-        evidence["export"] = drive(exe, cold, env)
+        private = cold / "simulator"
+        private.mkdir(parents=True)
+        (private / "settings.json").write_bytes((simulator / "settings.json").read_bytes())
+        evidence["export"] = drive(exe, cold, dict(xr_env, SIMXR_DATA_DIR=str(private)))
         if evidence["export"]["backend"] != backend:
             evidence["failed"].append("packaged backend")
     return evidence

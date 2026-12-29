@@ -111,20 +111,28 @@ func begin_surface_draw() -> MultiMeshInstance3D:
 	if not _prepared or _coverage != Coverage.CLEAN:
 		return null
 	_bind_grime(Coverage.FULL)
-	# Match the instanced dust draw without advancing a live particle pool.
+	var sample := _surface_sample(_emitters[0].mesh, true)
+	if _prints != null and RenderingServer.get_current_rendering_method() == "gl_compatibility":
+		# The tread has a different vertex format from the dust. Use the
+		# live mesh but keep the impression ring empty through cancellation.
+		sample.add_child(_surface_sample(_prints.multimesh.mesh, false))
+	_vehicle_root.add_child(sample)
+	sample.position = Vector3.UP * 0.4
+	return sample
+
+
+static func _surface_sample(mesh: Mesh, custom_data: bool) -> MultiMeshInstance3D:
 	var sample := MultiMeshInstance3D.new()
 	var batch := MultiMesh.new()
 	batch.transform_format = MultiMesh.TRANSFORM_3D
 	batch.use_colors = true
-	batch.use_custom_data = true
-	batch.mesh = _emitters[0].mesh
+	batch.use_custom_data = custom_data
+	batch.mesh = mesh
 	batch.instance_count = 1
 	batch.set_instance_transform(0, Transform3D.IDENTITY)
 	batch.set_instance_color(0, Color.WHITE)
 	sample.multimesh = batch
 	sample.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_vehicle_root.add_child(sample)
-	sample.position = Vector3.UP * 0.4
 	return sample
 
 

@@ -21,8 +21,14 @@ class FakeShell extends Node:
 class FakeBridge extends RefCounted:
 	var calls := 0
 	var result := 0
+	var closes := 0
+	var closed_before_request := false
+
+	func close_tracking() -> void:
+		closes += 1
 
 	func request_exit() -> int:
+		closed_before_request = closes == 1
 		calls += 1
 		return result
 
@@ -55,6 +61,7 @@ func _pilot() -> TestPilot:
 	pilot.add_child(shell)
 	pilot._app = shell
 	pilot._session = shell
+	pilot._tracking = pilot.bridge
 	pilot._ready_reported = true
 	root.add_child(pilot)
 	return pilot
@@ -84,17 +91,24 @@ func _run() -> void:
 	await process_frame
 	check("waited for runtime stop", pilot._stopping_seen and not pilot.running)
 	check("no duplicate quit request", pilot._app.quits == 0 and pilot.bridge.calls == 1)
+	var bridge := pilot.bridge
 	pilot.free()
+	check("owned space released once before exit", bridge.closes == 1 and bridge.closed_before_request)
 	pilot = _pilot()
 	pilot._session_stopping()
 	pilot._stop()
 	await process_frame
 	await pilot.request_stop()
 	check("runtime-initiated stop quits once without asking again", pilot._app.held
-		and pilot._app.quits == 1 and pilot.bridge.calls == 0)
+		and pilot._app.quits == 1 and pilot.bridge.calls == 0 and pilot.bridge.closes == 1)
 	pilot.free()
 	pilot = _pilot()
+	bridge = pilot.bridge
+	pilot.free()
+	check("unexpected tree exit also releases the owned space", bridge.closes == 1 and bridge.calls == 0)
+	pilot = _pilot()
 	pilot.bridge = null
+	pilot._tracking = null
 	await pilot.request_stop()
 	check("optional helper absent", pilot._app.held and not pilot._stopping_seen)
 	pilot.free()

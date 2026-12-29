@@ -1,0 +1,37 @@
+diff --git a/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl b/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
+--- a/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
++++ b/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
+@@ -3458,15 +3458,20 @@
+ #ifdef OPENRC_RT_QUERY
+-			// OpenRC: the sun is the directional light whose direction matches the supplied one.
+-			if (sc_openrc_rt_active() && openrc_rt.enabled != 0u && dot(normalize(mat3(inv_view_matrix) * directional_lights.data[i].direction), openrc_rt.sun_direction) > 0.99999) {
+-				float openrc_rt_visibility = openrc_rt_sun_visibility(openrc_rt_direct_position, openrc_rt_direct_normal, openrc_rt_direct_distance);
+-				if (directional_lights.data[i].shadow_opacity > 0.001) {
+-					// Joins the faded shadow-map term; the light's opacity is then applied once, as for the shadow map.
+-					shadow = mix(1.0, min(shadow, openrc_rt_visibility), directional_lights.data[i].shadow_opacity);
+-				} else {
+-					// Without native shadows the light reports zero opacity: the traced term darkens at full opacity.
+-					shadow = openrc_rt_visibility;
+-				}
+-			} else {
+-				shadow = mix(1.0, shadow, directional_lights.data[i].shadow_opacity);
+-			}
++			// OpenRC: the sun is the directional light whose direction matches the supplied one.
++			if (sc_openrc_rt_active() && openrc_rt.enabled != 0u && dot(normalize(mat3(inv_view_matrix) * directional_lights.data[i].direction), openrc_rt.sun_direction) > 0.99999) {
++				// A fully blocked native shadow already wins min(). Without native shadows
++				// the traced visibility is used directly, even at zero shadow opacity.
++				float openrc_rt_visibility = 1.0;
++				if (shadow > 0.0 || directional_lights.data[i].shadow_opacity <= 0.001) {
++					openrc_rt_visibility = openrc_rt_sun_visibility(openrc_rt_direct_position, openrc_rt_direct_normal, openrc_rt_direct_distance);
++				}
++				if (directional_lights.data[i].shadow_opacity > 0.001) {
++					// Joins the faded shadow-map term; the light's opacity is then applied once, as for the shadow map.
++					shadow = mix(1.0, min(shadow, openrc_rt_visibility), directional_lights.data[i].shadow_opacity);
++				} else {
++					// Without native shadows the light reports zero opacity: the traced term darkens at full opacity.
++					shadow = openrc_rt_visibility;
++				}
++			} else {
++				shadow = mix(1.0, shadow, directional_lights.data[i].shadow_opacity);
++			}
+ #else

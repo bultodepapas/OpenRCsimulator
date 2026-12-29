@@ -58,6 +58,38 @@ class InstallOnly(unittest.TestCase):
             self.skipTest("host installation supports Windows/Linux x86_64")
         return host
 
+    def test_mingw_development_requires_matching_parity_and_preserves_release_pins(self):
+        lock = self.builder.mingw_development_lock(self.lock)
+        dev = self.cache / "mingw"
+        dev.mkdir()
+        shutil.copyfile(self.inputs[-1], dev / self.inputs[-1].name)
+        library = dev / self.builder.expected_library_name("windows")
+        library.write_bytes(b"development DLL")
+        with patch.object(self.builder.locked, "TOOL_ROOT", dev):
+            row = self.builder.refresh_receipt("windows", library, lock["windows"], lock)
+        with self.assertRaises(SystemExit):
+            self.builder.validate_platform_receipt("windows", row, self.lock, self.builder.source_digest())
+        args = ("--mingw-dev", "--install-only")
+        log = dev / "parity-windows-latest.log"
+        header = dict(row, extension_target="template_release", godot_version=lock["godot"]["version"])
+        ok = "OPENRC_NATIVE_PARITY_OK checks=1\n"
+        destination = self.root / "app/native/ground_vehicle"
+        for changes, output in (({}, None), ({"binary_sha256": "0" * 64}, ok), ({"platform": "linux"}, ok),
+                                ({}, ""), ({}, "SCRIPT ERROR: failure\n" + ok)):
+            with self.subTest(changes=changes, output=output):
+                if output is not None:
+                    log.write_text(json.dumps({**header, **changes}) + "\n\n" + output)
+                self.assertNotEqual(self.invoke(*args).returncode, 0)
+                self.assertFalse(destination.exists())
+        log.write_text(json.dumps(header) + "\n\n" + ok)
+        result = self.invoke(*args)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        receipt = json.loads((destination / "build-receipt.json").read_text())
+        self.assertTrue(receipt["development_host_only"])
+        self.assertEqual(receipt["platforms"]["windows"], row)
+        self.assertEqual(receipt["platforms"]["linux"], json.loads((self.cache / "build-receipt.linux.json").read_text()))
+        self.assertEqual((destination / library.name).read_bytes(), library.read_bytes())
+
     def test_installs_exact_qualified_inputs_without_building(self):
         before = {path: path.read_bytes() for path in self.inputs}
         result = self.invoke("--install-only")

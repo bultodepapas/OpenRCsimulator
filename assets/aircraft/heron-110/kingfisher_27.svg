@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="2048" height="1024" viewBox="0 0 2048 1024">
+  <!-- Kingfisher 27. Original vector film for the Heron 110 rest-space UVs. -->
+  <defs>
+    <linearGradient id="water" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#133879"/><stop offset="1" stop-color="#071535"/>
+    </linearGradient>
+    <linearGradient id="fire" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#ffcf35"/><stop offset=".5" stop-color="#ff7227"/><stop offset="1" stop-color="#ff3544"/>
+    </linearGradient>
+    <!-- Faceted kingfisher in a dive. The long black bill points into the splash. -->
+    <g id="dive">
+      <circle r="98" fill="#fff4cf"/>
+      <circle r="90" fill="url(#fire)"/>
+      <path fill="#fff4cf" d="M-122 -35H-45L-23 -28H-107ZM30 17H115L102 23H35ZM-98 47H-20L-38 53H-110Z"/>
+      <path fill="#061532" stroke="#fff4cf" stroke-width="5" stroke-linejoin="round"
+            d="M-126 88L-74 13L-49 -15L-20 -15L-85 -105L9 -63L47 -19L129 -70L99 -13L146 -17L83 13L48 21L106 44L42 38L11 22L-23 24L-48 36L-71 35Z"/>
+      <path fill="#00cad3" d="M-77 14L-48 -11L-15 -10L15 13L-29 5L-45 1ZM-14 -15L-71 -93L7 -56L37 -19L9 2ZM30 7L115 -56L87 -11L62 2L111 -7L74 8Z"/>
+      <path fill="#1580ce" d="M-58 -79L-5 -51L22 -16L3 -24ZM9 3L-36 -44L-14 -31ZM46 10L100 -32L84 -9Z"/>
+      <path fill="#abfff0" d="M-46 -71L5 -51L18 -38ZM43 -5L116 -58L81 -26ZM-66 9L-46 -8L-29 -8L-42 -2Z"/>
+      <path fill="#ff8825" d="M-51 24L-28 8L28 18L-16 19L-39 30ZM28 16L68 20L83 34L49 29Z"/>
+      <path fill="#fff4cf" d="M-68 29L-48 18L-29 10L-42 22L-50 30ZM-121 84L-74 26L-69 26Z"/>
+      <circle cx="-53" cy="11" r="6" fill="#ffbc25"/><circle cx="-54" cy="11" r="3.8" fill="#07132d"/>
+      <path fill="#58f6df" d="M-140 99L-118 94L-94 70L-104 92L-72 91L-113 99ZM-165 86L-130 95L-147 92Z"/>
+    </g>
+    <!-- Drawn numerals. No font or external marks. -->
+    <g id="race" transform="skewX(-13)">
+      <path fill="#fff7db" d="M0 0H88L104 16V65L86 83H36V111H101V143H0V70L20 50H68V32H0ZM116 0H226V33L172 143H129L187 33H116Z"/>
+      <path fill="#ff6232" d="M194 143L224 82L239 82L209 143Z"/>
+    </g>
+    <g id="plumes">
+      <path fill="#00ced4" d="M0 0H368L150 104L462 51L140 179L469 124L140 241L385 210L284 286H0Z"/>
+      <path fill="#2859d0" d="M0 26H261L109 118L349 84L92 183L308 162L86 242L234 225L174 286H0Z"/>
+      <path fill="#f4f6d9" d="M43 0H244L96 93L196 70L66 163L144 137L51 248H0V0Z"/>
+      <path fill="url(#fire)" d="M0 0H190L45 121L139 91L34 197L89 173L8 286H0Z"/>
+      <path fill="#62ffeb" d="M228 118L526 30L298 111L336 99L255 132ZM257 202L538 117L337 194L396 176L275 225Z"/>
+      <path fill="#ff7930" d="M362 24L566 16L323 66ZM331 257L531 192L401 252Z"/>
+      <path fill="#00eddb" d="M734 287L1024 0V287Z"/>
+      <path fill="#fff5ce" d="M778 287L1024 44V287Z"/>
+      <path fill="url(#fire)" d="M808 287L1024 70V287Z"/>
+      <path fill="#00eddb" d="M695 287L931 44L726 287Z"/>
+    </g>
+    <g id="bars">
+      <path fill="#081735" d="M0 0H152L222 284H0ZM248 0H351L424 284H323ZM586 0L808 284H679L463 0Z"/>
+      <path fill="#fff6d4" d="M165 0H207L281 284H235ZM387 0H427L638 284H600Z"/>
+      <path fill="#17d9d4" d="M0 0H105L178 284H0ZM526 0L745 284H707L492 0Z"/>
+    </g>
+    <g id="tail">
+      <path fill="#07cacf" d="M0 0H360L101 86L306 63L43 176L234 135L99 244H0Z"/>
+      <path fill="#fff5d5" d="M0 0H256L40 94L134 74L0 191Z"/>
+      <path fill="url(#fire)" d="M0 0H177L54 65L100 54L5 171L109 131L29 244H0Z"/>
+    </g>
+  </defs>
+  <rect width="2048" height="1024" fill="#081735"/>
+  <!-- Upper wing. The numbers face a pilot standing behind the aircraft. -->
+  <path fill="url(#water)" d="M0 0H2048V287H0Z"/>
+  <use xlink:href="#plumes"/>
+  <use xlink:href="#plumes" transform="translate(2048 0) scale(-1 1)"/>
+  <use xlink:href="#dive" transform="translate(603 138) scale(1.08)"/>
+  <use xlink:href="#race" transform="translate(1342 62) scale(1.04)"/>
+  <path fill="#ff692f" d="M1282 233H1584L1564 245H1271Z"/>
+  <path fill="#13e1d4" d="M1280 253H1516L1295 261Z"/>
+  <!-- Ventral recognition bars and an asymmetric cream panel. -->
+  <path fill="url(#fire)" d="M0 288H2048V577H0Z"/>
+  <use xlink:href="#bars" transform="translate(0 290)"/>
+  <use xlink:href="#bars" transform="translate(2048 290) scale(-1 1)"/>
+  <path fill="#081735" d="M752 304L1024 502L1296 304L1024 410Z"/>
+  <path fill="#fff5d5" d="M1282 302L1473 554H1403L1231 302Z"/>
+  <!-- Fuselage, nose at left. A tapered sunburst continues behind the windows. -->
+  <path fill="url(#water)" d="M0 578H1110V760H0Z"/>
+  <path fill="#02cdd4" d="M0 578H1110V645L498 707L829 675L488 730H0Z"/>
+  <path fill="#fff5d5" d="M0 579H1110V626L440 698L531 693L334 724H0Z"/>
+  <path fill="url(#fire)" d="M0 674L418 684L935 633L479 707L307 716H0Z"/>
+  <path fill="#112256" d="M0 702L300 724L462 714L332 735H0Z"/>
+  <path fill="#00a8d4" d="M648 652L792 612H903L670 651ZM715 654L1018 603L1043 619Z"/>
+  <path fill="#ffb627" d="M575 717L761 684L678 712Z"/>
+  <!-- Float sides and decks, with bright bows. -->
+  <path fill="#00c8cf" d="M0 762H706V827L129 864L0 938Z"/>
+  <path fill="#fff4d8" d="M0 764L249 793L680 773L282 812L531 808L110 854L0 941Z"/>
+  <path fill="url(#fire)" d="M0 761L208 766L59 819L220 791L52 866L345 823L117 891L0 917Z"/>
+  <path fill="#ff602e" d="M377 856L667 828L542 868L625 840Z"/>
+  <path fill="#35edda" d="M60 902L595 849L397 885L221 898Z"/>
+  <!-- Fin and rudder. -->
+  <path fill="#00d5d8" d="M717 760H1108V858L786 923L973 855L750 895Z"/>
+  <path fill="url(#fire)" d="M717 760H1108V808L799 876Z"/>
+  <path fill="#ff6330" d="M752 1000L1099 928V957Z"/>
+  <use xlink:href="#dive" transform="translate(949 912) scale(.56)"/>
+  <!-- Tailplane and accessory swatches. -->
+  <path fill="url(#fire)" d="M1119 578H1935V754H1119Z"/>
+  <path fill="#081735" d="M1222 578H1286L1344 754H1280ZM1764 578H1828L1770 754H1706Z"/>
+  <use xlink:href="#tail" transform="translate(1130 765)"/>
+  <use xlink:href="#tail" transform="translate(1920 765) scale(-1 1)"/>
+  <path fill="#fff5d5" d="M1940 764H2048V841H1940Z"/>
+  <path fill="#04ced1" d="M1940 842H2048V928H1940Z"/>
+  <path fill="#ff5829" d="M1940 931H2048V1024H1940Z"/>
+</svg>

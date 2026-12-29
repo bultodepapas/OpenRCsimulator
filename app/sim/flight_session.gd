@@ -4045,6 +4045,8 @@ func touches_ground(s: PackedFloat64Array) -> bool:
 		var down := 2.0 * (q[1] * q[3] - q[0] * q[2]) * hull[i] + 2.0 * (q[2] * q[3] + q[0] * q[1]) * hull[i + 1] \
 			+ (1.0 - 2.0 * (q[1] * q[1] + q[2] * q[2])) * hull[i + 2]
 		var ground_down: float = 0.0
+		# Lake banks and beds are at or below the surrounding flat field.
+		if s[RB.POS + 2] + down < 0.0: continue
 		if not _lake.is_empty():
 			var world_point: PackedFloat64Array = M.add(RB._slice3(s, RB.POS), M.q_rotate(q, hull.slice(i, i + 3)))
 			var point_north: float = world_point[0]
@@ -4203,6 +4205,11 @@ func _resolve_collision_candidate(previous: PackedFloat64Array, candidate: Packe
 	_clear_pending_scenery_damage()
 	if not _lake.is_empty():
 		return _resolve_collision_step_with_lake(previous, candidate, next_tick, mass_at_fraction)
+	return _resolve_land_and_scenery(previous, candidate, next_tick, mass_at_fraction)
+
+
+func _resolve_land_and_scenery(previous: PackedFloat64Array, candidate: PackedFloat64Array,
+		next_tick: int, mass_at_fraction: Callable) -> PackedFloat64Array:
 	var has_world: bool = not _collision_world.is_empty() and not _collision_world.proxies.is_empty()
 	if (not has_world and _rc_track.is_empty()) or not aircraft.get("ok", false):
 		_last_scenery_event = null
@@ -4430,6 +4437,12 @@ func _soft_ground_owns_terminal(previous: PackedFloat64Array, contact_state: Pac
 	return 1
 
 
+## A water-capable installation can add solid probes without treating
+## ordinary float support as a terminal water strike.
+func _scenery_probes() -> PackedFloat64Array:
+	return aircraft.model.crash_hull
+
+
 func _scenery_hit(previous: PackedFloat64Array, candidate: PackedFloat64Array,
 		next_tick: int, mass_at_fraction: Callable, reach: int = 0) -> Dictionary:
 	if reach & REACH_SCENERY_CLEAR:
@@ -4442,9 +4455,9 @@ func _scenery_hit(previous: PackedFloat64Array, candidate: PackedFloat64Array,
 				and SceneryCollision._world_is_valid(_collision_world):
 			return {ok = true, event = null, reason = ""}
 	if mass_at_fraction.is_valid():
-		return SceneryCollision.first_hit_sampled(previous, candidate, aircraft.model.crash_hull,
+		return SceneryCollision.first_hit_sampled(previous, candidate, _scenery_probes(),
 			_collision_world, next_tick, mass_at_fraction, _scenery_damage)
-	return {ok = true, event = SceneryCollision.first_hit(previous, candidate, aircraft.model.crash_hull,
+	return {ok = true, event = SceneryCollision.first_hit(previous, candidate, _scenery_probes(),
 		_collision_world, next_tick, sim.mass, sim.inertia, _scenery_damage)}
 
 

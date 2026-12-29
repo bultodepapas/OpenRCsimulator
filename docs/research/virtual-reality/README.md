@@ -1,8 +1,8 @@
 # VR for an RC pilot — research and platform selection
 
-**29 December 2026 · X-PERC-9 · source review.** [Implementation plan](../../plans/virtual-reality.md) · [Headset-free test protocol](headset-free.md) · [First stereo flight](2026-12-29-pilot.md) · [Motion](2026-12-29-motion.md) · [Recovery and shutdown](2026-12-29-recovery.md)
+**29 December 2026 · X-PERC-9 · source review.** [Implementation plan](../../plans/virtual-reality.md) · [Headset-free test protocol](headset-free.md) · [First stereo flight](2026-12-29-pilot.md) · [Motion](2026-12-29-motion.md) · [Recovery and shutdown](2026-12-29-recovery.md) · [Desktop exports](2026-12-29-export.md) · [Position loss](2026-12-29-tracking.md) · [Native flights and interactive controls](2026-12-29-interactive.md)
 
-Start with **Windows x86-64, Godot Mobile on Vulkan, desktop OpenXR and a physical radio connected to the PC**. Use Meta XR Simulator first. Seek a Quest 3 on wired Link for the first pilot trial. This exercises an existing desktop target, keeps the transmitter driver on the PC and removes Wi-Fi as a variable. The cable still carries encoded video. An independent SteamVR route is the next useful comparison.
+Start with **Windows x86-64, Godot Mobile on Vulkan, desktop OpenXR and a physical radio connected to the PC**. The [automated Windows check](../../../tools/vr/README.md#managed-windows-simulator) uses an isolated open source runtime. Keep Meta XR Simulator as a separate vendor check. Seek a Quest 3 on wired Link for the first pilot trial. This exercises an existing desktop target, keeps the transmitter driver on the PC and removes Wi-Fi as a variable. The cable still carries encoded video. An independent SteamVR route is the next useful comparison.
 
 The OpenRC baseline was local revision `06526342f` plus the working tree. [The engine pin](../../../app/get-godot.sh) is [Godot 4.8 beta 2](https://godotengine.org/article/dev-snapshot-godot-4-8-beta-2/). The 4.8 manuals guide implementation. Where details matter, the links below point to that beta's code. No game, runtime or device was exercised for this study. All compatibility entries are candidates.
 

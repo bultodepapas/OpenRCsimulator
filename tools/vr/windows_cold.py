@@ -2,17 +2,20 @@
 
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import suppress
+from hashlib import sha256
 import json
 import os
 from pathlib import Path
 import re
 import secrets
+import struct
 import time
 from unittest.mock import patch
 
 from tools.debug import debugctl
 from tools.godot.run_checked import run_checked
-from .windows_simulator import standard_command
+from tools.testqueue import common
+from .windows_simulator import EYE_SIZE, standard_command
 
 
 READY = "VR_PILOT ready tick=0"
@@ -21,7 +24,78 @@ STOP = "VR_PILOT request_exit result=0"
 EXIT = "VR_PILOT exit stopping_seen=true running=false"
 
 
-def _exercise(job, bridge_log: Path, port: int) -> int:
+def projection(simulator: Path, name: str) -> dict:
+    """Read a correlated stereo frame from the simulator, never the desktop."""
+    status = simulator / f"screenshot_status.{name}.json"
+    image = simulator / f"screenshot.{name}.bmp"
+    if status.exists() or image.exists():
+        raise RuntimeError("Expected a fresh simulator capture directory")
+    request = {"capture_id": name, "eye": "both", "layer": "projection_native"}
+    common.write_json(simulator / "screenshot_request.json", request)
+    deadline = time.monotonic() + 10
+    while not status.is_file():
+        if time.monotonic() >= deadline:
+            raise TimeoutError(f"Missing simulator projection {name}")
+        time.sleep(0.05)
+    meta = json.loads(status.read_text(encoding="utf-8"))
+    width, height = EYE_SIZE[0] * 2, EYE_SIZE[1]
+    if (any(meta.get(k) != value for k, value in request.items())
+            or (meta["width"], meta["height"]) != (width, height)
+            or not 0 < meta["requestFrame"] <= meta["capturedFrame"]):
+        raise RuntimeError(f"Unexpected simulator projection status for {name}")
+    # v1.7.1 writes uncompressed 24-bit BMPs. The pair width is a multiple of four.
+    data = image.read_bytes()
+    if (len(data) != 54 + width * height * 3 or data[:2] != b"BM"
+            or struct.unpack_from("<IIHH", data, 18) != (width, height, 1, 24)):
+        raise RuntimeError(f"Invalid simulator projection for {name}")
+    return {"capture": name, "frame": meta["capturedFrame"], "sha256": sha256(data).hexdigest()}
+
+
+def exercise_look(call, simulator: Path):
+    # Check the transform that came back through OpenXR. A command file by
+    # itself proves neither camera movement nor the direction of the axes.
+    head = "app.flight.vr_view.camera.transform"
+    initial = projection(simulator, "pilot")
+    call("mouse", action="drag", button="right", x=650, y=460, to_x=1100, to_y=360)
+    call("wait", until=f"{head}.basis.z.x < -0.4 and {head}.basis.z.y < -0.08")
+    call("mouse", action="wheel", x=650, y=460, amount=2)
+    call("wait", until=f"{head}.origin.x > 0.15 and {head}.basis.z.x < -0.4")
+    call("wait", frames=4)
+    turned = projection(simulator, "turn")
+    if turned["frame"] <= initial["frame"] or turned["sha256"] == initial["sha256"]:
+        raise RuntimeError("Simulator did not display a new view during the turn")
+    call("key", name="Home")
+    call("wait", until=f"{head}.origin.length() < 0.02 and {head}.basis.z.z > 0.995")
+    flight = call("state", fresh=True)["flight"]
+    if flight["tick"] != 0 or not flight["paused"]:
+        raise RuntimeError("The simulator look controls started the flight")
+    return [initial, turned]
+
+
+def exercise_focus(call, wait_for, simulator: Path) -> int:
+    # The runtime changes session state. The Windows desktop keeps focus.
+    target = simulator / "session_focus_command.json"
+    common.write_json(target, {"focused": False})
+    held = int(wait_for(r"VR_PILOT hold tick=([1-9]\d*) reason=Waiting for headset focus")[1])
+    if held < 24:
+        raise RuntimeError("Expected an interruption during a running flight")
+    wait_for(rf"VR_PILOT focus tick={held} session=4 window=true")
+    call("key", name="Enter")
+    for restored in (False, True):
+        if restored:
+            common.write_json(target, {"focused": True})
+            wait_for(rf"VR_PILOT recovered tick={held} paused=true")
+        call("wait", frames=3)
+        flight = call("state", fresh=True)["flight"]
+        if not flight["paused"] or flight["tick"] != held:
+            raise RuntimeError("The flight advanced before explicit focus recovery")
+    call("key", name="Enter")
+    wait_for(rf"VR_PILOT resumed tick={held} paused=false")
+    call("wait", until=f"app.flight.session.sim.tick >= {held + 24}")
+    return held
+
+
+def _exercise(job, bridge_log: Path, port: int) -> tuple[int, int, list]:
     # The bridge flushes this private JSONL file while the checked runner
     # buffers stdout. Wait for our listener before sending the session token.
     def wait_for(pattern, timeout=20):
@@ -49,17 +123,20 @@ def _exercise(job, bridge_log: Path, port: int) -> int:
         initial = call("state", fresh=True)["flight"]
         if initial["tick"] != 0 or not initial["paused"] or initial["radio_connected"]:
             raise RuntimeError("Expected a held keyboard start at tick zero")
+        simulator = bridge_log.parent / "simulator"
+        projections = exercise_look(call, simulator)
         call("key", name="Enter")
         wait_for(START)
         call("wait", until="app.flight.session.sim.tick >= 24")
+        held = exercise_focus(call, wait_for, simulator)
         call("key", name="Escape")
-        tick = int(wait_for(r"VR_PILOT paused tick=([1-9]\d*)")[1])
+        tick = int(wait_for(rf"VR_PILOT paused tick=(?!{held}\b)([1-9]\d*)")[1])
         paused = call("state", fresh=True)["flight"]
-        if tick < 24 or paused["tick"] != tick or not paused["paused"] or paused["fault"] or paused["crashed"]:
+        if tick <= held or paused["tick"] != tick or not paused["paused"] or paused["fault"] or paused["crashed"]:
             raise RuntimeError("The exported flight did not pause cleanly")
         # The bridge's generic quit skips AppRoot and its OpenXR exit helper.
         call("press", text="Quit", mode="signal", frames=0)
-        return tick
+        return held, tick, projections
     except Exception:
         if not job.done():
             with suppress(Exception):
@@ -69,29 +146,34 @@ def _exercise(job, bridge_log: Path, port: int) -> int:
 
 def drive(exe: Path, folder: Path, env: dict) -> dict:
     """The caller holds exclusive desktop admission and supplies a private simulator."""
-    profile = folder.resolve() / "profile"
-    profile.mkdir(parents=True)
+    profile = folder.resolve()
     bridge_log = profile / "bridge.jsonl"
     port = debugctl.free_port()
     child = dict(env, APPDATA=str(profile), LOCALAPPDATA=str(profile), OPENRC_TELEMETRY_DISABLE="1",
+                 OPENRC_VR_DEMO_LOOK="1",
                  OPENRC_DEBUG_BRIDGE=str(port), OPENRC_DEBUG_TOKEN=secrets.token_hex(32),
                  OPENRC_DEBUG_LOG=str(bridge_log), OPENRC_DEBUG_OUT=str(profile))
     command = standard_command(exe) + [
         "--audio-driver", "Dummy", "--resolution", "1920x1080", "--xr-mode", "on",
         "--rendering-method", "mobile", "--rendering-driver", "vulkan", "--", "--vr-pilot",
     ]
-    required = ["OpenXR Simulator Runtime", "VR_PILOT diagnostics ", READY, START, STOP, EXIT]
+    required = ["OpenXR Simulator Runtime", "VR_PILOT diagnostics ", "VR_PILOT demo_look=enabled",
+                "VR_PILOT location tick=0 flags=15",
+                READY, START, STOP, EXIT]
     with patch.dict(os.environ, child, clear=True), ThreadPoolExecutor(max_workers=1) as runner:
         job = runner.submit(run_checked, command, folder / "checks", label="cold", timeout=300, required=required)
-        tick = _exercise(job, bridge_log, port)
+        held, tick, projections = _exercise(job, bridge_log, port)
         result = job.result()
     log = Path(result["log"])
     text = log.read_text(encoding="utf-8", errors="replace")
     if (not result["ok"] or not result["complete"] or "XR_ERROR_" in text
-            or "OpenXR: Failed to end session" in text or "VR_PILOT hold tick=" in text[text.find(START):]):
+            or "OpenXR: Failed to end session" in text):
         raise RuntimeError(f"Cold flight or shutdown failed. See {log}")
     events = re.findall(r"^VR_PILOT (?:ready|resumed|paused|request_exit|exit|timeout).*$", text, re.M)
-    if events[-5:] != [READY, START, f"VR_PILOT paused tick={tick}", STOP, EXIT]:
+    holds = re.findall(r"^VR_PILOT hold .*$", text[text.find(START):], re.M)
+    if holds != [f"VR_PILOT hold tick={held} reason=Waiting for headset focus"] or events[-7:] != [
+            READY, START, f"VR_PILOT paused tick={held}", f"VR_PILOT resumed tick={held} paused=false",
+            f"VR_PILOT paused tick={tick}", STOP, EXIT]:
         raise RuntimeError(f"Unexpected flight sequence {events}. See {log}")
     diagnostics, = re.findall(r"^VR_PILOT diagnostics (.+)$", text, re.M)
     xr = json.loads(diagnostics)
@@ -101,4 +183,5 @@ def drive(exe: Path, folder: Path, env: dict) -> dict:
             or xr["session"] != 5 or xr["space"] != 4 or xr["window_focused"] is not True):
         raise RuntimeError(f"Expected a focused stereo debug export in Stage space. See {log}")
     return {"log": str(log), "report": result["report"], "paused_tick": tick,
+            "xr_focus_hold_tick": held, "projections": projections, "demo_look": ["turn", "tilt", "lean", "reset"],
             "gpu": xr["gpu"], "backend": xr["backend"]}

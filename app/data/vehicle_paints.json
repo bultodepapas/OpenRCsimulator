@@ -8033,6 +8033,138 @@
 					}
 				}
 			]
+		},
+		"heron-110-g30": {
+			"default_label": "Factory",
+			"base": {},
+			"skins": [
+				{
+					"id": "kingfisher_27",
+					"label": "Kingfisher 27",
+					"materials": {
+						"Ivory": {
+							"albedo": "#ffffff",
+							"albedo_texture": "res://assets/vehicle-paints/heron-110/kingfisher_27.png",
+							"roughness": 0.29,
+							"clearcoat": 0.22,
+							"clearcoat_roughness": 0.18
+						},
+						"DeepTeal": {
+							"albedo": "#ffffff",
+							"albedo_texture": "res://assets/vehicle-paints/heron-110/kingfisher_27.png",
+							"roughness": 0.29,
+							"clearcoat": 0.22,
+							"clearcoat_roughness": 0.18
+						},
+						"RescueOrange": {
+							"albedo": "#ffffff",
+							"albedo_texture": "res://assets/vehicle-paints/heron-110/kingfisher_27.png",
+							"roughness": 0.29,
+							"clearcoat": 0.22,
+							"clearcoat_roughness": 0.18
+						}
+					},
+					"nodes": {
+						"propeller": {
+							"Graphite": {
+								"blur_albedo": "#232e35"
+							},
+							"Ivory": {
+								"blur_albedo": "#fff5d5"
+							},
+							"RescueOrange": {
+								"blur_albedo": "#ff5829"
+							}
+						}
+					}
+				},
+				{
+					"id": "scarlet_skipper",
+					"label": "Scarlet Skipper",
+					"materials": {
+						"Ivory": {
+							"albedo": "#ffffff",
+							"albedo_texture": "res://assets/vehicle-paints/heron-110/scarlet_skipper.png",
+							"roughness": 0.29,
+							"clearcoat": 0.22,
+							"clearcoat_roughness": 0.18
+						},
+						"DeepTeal": {
+							"albedo": "#ffffff",
+							"albedo_texture": "res://assets/vehicle-paints/heron-110/scarlet_skipper.png",
+							"roughness": 0.29,
+							"clearcoat": 0.22,
+							"clearcoat_roughness": 0.18
+						},
+						"RescueOrange": {
+							"albedo": "#ffffff",
+							"albedo_texture": "res://assets/vehicle-paints/heron-110/scarlet_skipper.png",
+							"roughness": 0.29,
+							"clearcoat": 0.22,
+							"clearcoat_roughness": 0.18
+						}
+					},
+					"nodes": {
+						"propeller": {
+							"Graphite": {
+								"blur_albedo": "#232e35"
+							},
+							"Ivory": {
+								"blur_albedo": "#fff6df"
+							},
+							"RescueOrange": {
+								"blur_albedo": "#d4112b"
+							}
+						}
+					}
+				},
+				{
+					"id": "silver_wake_51",
+					"label": "Silver Wake 51",
+					"materials": {
+						"Ivory": {
+							"albedo": "#ffffff",
+							"albedo_texture": "res://assets/vehicle-paints/heron-110/silver_wake_51.png",
+							"roughness": 0.37,
+							"clearcoat": 0.08,
+							"clearcoat_roughness": 0.18,
+							"metallic": 1.0,
+							"metallic_texture": "res://assets/vehicle-paints/heron-110/silver_wake_51_metallic.png"
+						},
+						"DeepTeal": {
+							"albedo": "#ffffff",
+							"albedo_texture": "res://assets/vehicle-paints/heron-110/silver_wake_51.png",
+							"roughness": 0.37,
+							"clearcoat": 0.08,
+							"clearcoat_roughness": 0.18,
+							"metallic": 1.0,
+							"metallic_texture": "res://assets/vehicle-paints/heron-110/silver_wake_51_metallic.png"
+						},
+						"RescueOrange": {
+							"albedo": "#ffffff",
+							"albedo_texture": "res://assets/vehicle-paints/heron-110/silver_wake_51.png",
+							"roughness": 0.37,
+							"clearcoat": 0.08,
+							"clearcoat_roughness": 0.18,
+							"metallic": 1.0,
+							"metallic_texture": "res://assets/vehicle-paints/heron-110/silver_wake_51_metallic.png"
+						}
+					},
+					"nodes": {
+						"propeller": {
+							"Graphite": {
+								"blur_albedo": "#232e35"
+							},
+							"Ivory": {
+								"blur_albedo": "#ffcb21"
+							},
+							"RescueOrange": {
+								"blur_albedo": "#ffcb21"
+							}
+						}
+					}
+				}
+			]
 		}
 	},
 	"detail_map_means": {

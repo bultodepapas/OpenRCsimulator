@@ -1795,8 +1795,11 @@ func _start_dedicated_activity(vehicle_id: String, waves := false) -> void:
 		error = tr("Speedboat activity could not be loaded")
 	if floatplane:
 		error = tr("Floatplane activity could not be loaded")
-		if candidate != null: candidate.vehicle_id = vehicle_id
-	elif candidate != null:
+		if candidate != null:
+			candidate.vehicle_id = vehicle_id
+			candidate.controller_service = controllers
+			candidate.has_home = has_home
+	if candidate != null:
 		candidate.vehicle_skin = _home_paint_for(vehicle_id) if departing_home != null else ""
 	if candidate != null and not glider and not floatplane:
 		if boat:

@@ -28,6 +28,10 @@ class WindowsNativeSuite(unittest.TestCase):
             history.assert_not_called()
             run.assert_called_once_with(attempt, "fwu61-hull")
             self.assertEqual(save.call_args.args[1]["evidence"], run.return_value)
+            env["OPENRC_TEST_PART"] = "rcv-qualify"
+            self.assertEqual(adapter.main(attempt), 0)
+            run.assert_called_with(attempt, "rcv-qualify")
+            history.assert_not_called()
             env["OPENRC_TEST_PART"] = "nk4-qualify"
             run.side_effect = subprocess.CalledProcessError(1, "oracle")
             self.assertNotEqual(adapter.main(attempt), 0)
@@ -35,7 +39,7 @@ class WindowsNativeSuite(unittest.TestCase):
             self.assertFalse(save.call_args.args[1]["complete"])
             env["OPENRC_UNIT_SHARDS"] = "2"
             self.assertNotEqual(adapter.main(attempt), 0)
-            self.assertEqual(run.call_count, 2)
+            self.assertEqual(run.call_count, 3)
 
     def test_rejects_missing_scope_or_wrong_attempt(self):
         attempt = Path("D:/owned" if os.name == "nt" else "/owned").resolve()

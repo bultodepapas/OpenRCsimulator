@@ -4,8 +4,8 @@ Research, 2026-12-29. This protocol defines checks for the [VR plan](../../plans
 The engine baseline is [Godot 4.8 beta 2](../../../app/get-godot.sh), revision `cafc17a19`.
 
 **Start with ordinary automated tests and one real OpenXR runtime driving a simulated headset.**
-Use Meta XR Simulator on Windows x64 with Vulkan for the first rendered run. This exercises the intended
-PC executable and graphics API. It leaves the Link transport, SteamVR, Android and actual headset untested.
+Use the [managed Windows check](../../../tools/vr/README.md#managed-windows-simulator) for a reproducible desktop Vulkan run.
+Use Meta XR Simulator separately to check the vendor runtime. Both leave the Link transport, SteamVR, Android and actual headset untested.
 Keep Linux Monado available if the Windows integration is blocked. There is no need to write a runtime.
 
 ## 1. Check the pilot view and session rules on every change
@@ -30,7 +30,7 @@ is a separate phone implementation.
 
 ## 2. Establish the rendered path once
 
-1. Reserve a [Windows graphics session](../../tools/test-hosts.md), use isolated scratch on `F:` and
+1. For the Meta run, reserve a [Windows graphics session](../../tools/test-hosts.md), use [isolated scratch](../../TOOLS.md#scratch-and-caches) and
    keep product telemetry disabled. Record the exact [Windows simulator build](https://developers.meta.com/vr/downloads/package/meta-xr-simulator-windows/)
    and open its desktop frontend. Start with the default Quest 3 profile, no room simulation or controllers.
    [Meta documents](https://developers.meta.com/vr/documentation/native/xrsim-intro/) Vulkan, keyboard and
@@ -63,12 +63,17 @@ is a separate phone implementation.
   device profile, eye target size, configured eye spacing and [session states](https://docs.godotengine.org/en/4.8/classes/class_openxrinterface.html).
   Require initialized OpenXR, the active XR viewport, stereo configuration and focused session.
   A visible session can still lack input focus. Log desktop window focus separately.
+  The Windows [cold check](../../../tools/vr/windows_cold.py) uses the simulator's
+  [session-focus command](https://github.com/elliotttate/OpenXR-Simulator/blob/v1.7.1/src/mcp_integration.h#L487-L502)
+  to exercise the XR transition while the desktop stays focused. Confirm a frozen tick until a new Resume.
 - Check [actual play area](https://github.com/godotengine/godot/blob/cafc17a19/modules/openxr/openxr_interface.cpp#L783-L801).
   Stage can [fall back to Local](https://github.com/godotengine/godot/blob/cafc17a19/modules/openxr/openxr_api.cpp#L1090-L1094).
   Apply the [Stage recenter rule](https://docs.godotengine.org/en/4.8/tutorials/xr/openxr_settings.html) only in Stage. In Local, test a persisted offset and runtime recenter. Record any space exercised only by test doubles.
   Inspect tracking confidence on the head tracker's default pose. [Last pose can persist](https://github.com/godotengine/godot/blob/cafc17a19/modules/openxr/openxr_interface.cpp#L1249-L1286).
   Test lean explicitly because [orientation alone can give high confidence](https://github.com/godotengine/godot/blob/cafc17a19/modules/openxr/openxr_api.cpp#L3426-L3463).
-  Neither the lean test nor the confidence signal proves that every later loss of positional tracking is detectable.
+  Check the [VIEW location flags](https://registry.khronos.org/OpenXR/specs/1.1/man/html/xrLocateSpace.html) independently.
+  Run the [Linux position-loss test](../../../tools/vr/README.md#simulate-position-loss-with-rotation-intact) and a clean control.
+  A run reporting `tracking=engine_only` cannot qualify this case. See the [observed holds](2026-12-29-tracking.md).
 - Query [camera offsets and projections](https://github.com/godotengine/godot/blob/cafc17a19/doc/classes/XRInterface.xml#L20-L35)
   for `head`. Require two finite projections and offsets separated by the configured eye spacing at unit scale.
   The [view count can default to two](https://github.com/godotengine/godot/blob/cafc17a19/modules/openxr/openxr_interface.cpp#L1076-L1098)

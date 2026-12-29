@@ -202,6 +202,17 @@ func _effects(rig: Dictionary) -> void:
 	var wet := Wet.new()
 	wet.audio_enabled = false
 	_check(fx.prepare(rig, root) and wet.prepare(rig, root), "prepare tracked effects")
+	var sample := fx.begin_surface_draw()
+	_check(sample != null and sample.multimesh.use_custom_data, "covered draw primes dust")
+	if RenderingServer.get_current_rendering_method() == "gl_compatibility":
+		var mark := sample.get_child(0) as MultiMeshInstance3D
+		_check(mark.multimesh.mesh == fx._prints.multimesh.mesh and not mark.multimesh.use_custom_data
+			and mark.multimesh.use_colors and mark.multimesh.instance_count == 1,
+			"covered draw uses the single tread with the live vertex layout")
+	sample.free()
+	fx.end_surface_draw()
+	_check(fx._prints.count == 0 and fx._prints.multimesh.visible_instance_count == 0
+		and rig.nodes.Belt_L.material_overlay == null, "warmup leaves no tread marks or grime")
 	var n: Dictionary = rig.nodes
 	var ring := n.Body.get_node_or_null("EyeRingL") as MeshInstance3D
 	_check(ring != null and ring.get_active_material(0) == rig.bumper_lamps.head

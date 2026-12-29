@@ -23,7 +23,8 @@ checked = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(checked)
 
 CASES = (
-    ("rcv-native-steps", "res://tests/test_rcv_native_steps.gd", "RCV_NATIVE_STEPS verdict=pass"),
+    ("rcv-native-steps", "res://tests/test_rcv_native_steps.gd",
+     "RCV_NATIVE_STEPS verdict=pass", "RCV_NEVE_NATIVE verdict=pass"),
     ("rcv-native-session", "res://tests/test_rcv_session.gd", "RCV_NATIVE_SESSION_GUARDS verdict=pass"),
     ("rcv-native-trajectory", "res://tests/test_rcv_vehicle_dynamics.gd", "RCV_NATIVE_TRAJECTORY verdict=pass"),
 )
@@ -99,8 +100,8 @@ def run(root: Path, godot: Path, out: Path, *, host: str = sys.platform, import_
         if not imported["ok"]:
             return False
         results = []
-        for label, script, marker in CASES:
-            result = _check([*base, "--script", script], out, label=label, timeout=600, required=[marker])
+        for label, script, *markers in CASES:
+            result = _check([*base, "--script", script], out, label=label, timeout=600, required=markers)
             results.append(result["ok"])
         # Do not accept evidence if the editor changed during its execution.
         if check_editor(root, godot, host) != version:

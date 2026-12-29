@@ -143,6 +143,8 @@ Lessons that change how to inspect aircraft, scenes and rendered evidence. Repor
 
 ## Cameras and presentation
 
+- **Check position separately from rotation.** The pinned engine kept head tracking confidence high with inferred and even unavailable position. Check both valid and tracked bits on a VIEW space, freeze the checkpoint and require a fresh Resume. [OpenXR position-loss trials](../research/virtual-reality/2026-12-29-tracking.md)
+
 - **Recenter twice from different positions.** A first OpenXR recenter can succeed while the next adds physical eye height to the pilot station again. On the pinned engine the render thread can still see the previous reference frame. In Stage, clear that frame before centering again. Check the actual camera after a known lean and on return. [Moving simulator evidence](../research/virtual-reality/2026-12-29-motion.md#repeated-recenter).
 
 - **Spring the camera offset and test moving targets.** A spring on world position trails steady flight by a speed-dependent distance. Spring the target-relative offset; a closed-form step is exact only for a stationary goal during that step. Test turns and loops at different frame rates with interpolated target motion, and seed look-ahead from simulation velocity when entering the view. [CAM-08](../research/camera-views/CAM-01-10/README.md), [CAM-24](../research/camera-views/CAM-23-27/README.md).

@@ -32,6 +32,23 @@ func _launch(app: AppRoot) -> bool:
 	app.home._catalog_buttons[index].pressed.emit()
 	await process_frame
 	if app.home.activity_id != ID or app.home.fly_button.disabled: return false
+	if not app.home.has_multiple_liveries(): return false
+	app.home.livery_button.pressed.emit()
+	var gallery := app.screens.get_screen("liveries")
+	if gallery == null: return false
+	for skin: String in ["kingfisher_27", "scarlet_skipper", "", "silver_wake_51"]:
+		var index_in_picker: int = gallery.buttons.find_custom(func(button: Button) -> bool:
+			return button.get_meta("livery_id") == skin)
+		if index_in_picker < 0: return false
+		gallery.buttons[index_in_picker].pressed.emit()
+		if app.home.livery_id != skin: return false
+	app.close_livery_picker()
+	if app.home.livery_id != "silver_wake_51" or app.preferences.vehicle_skins.get(ID) != "silver_wake_51": return false
+	app.controllers.enumerate_devices = func() -> Array: return [
+		{id = 13, name = "Unconfigured USB", guid = "heron-raw", known = false},
+		{id = 17, name = "Selected pad", guid = "heron-pad", known = true}]
+	app.controllers.refresh()
+	if not app.controllers.select_devices(17, -1): return false
 	AppRoot.SceneDetail.set_preference("low")
 	app.home.fly_button.pressed.emit()
 	for i in 12:
@@ -39,11 +56,13 @@ func _launch(app: AppRoot) -> bool:
 		if app.ground_vehicle != null: break
 	var scene := app.ground_vehicle as Heron
 	if scene == null or app.flight != null or app.home != null: return false
+	if app.controllers.session != scene.session or scene.session.radio.device_id != 17: return false
 	if not scene.startup_error.is_empty() or scene.variant != "e6s" or not scene.session.sim.paused: return false
 	if scene._obstacles.get("proxies", []).is_empty() or scene._field_node.get_meta("lake_identity") != scene.session.lake_context().identity:
 		return false
 	# Presentation can project an observed taxi speed without changing the session.
 	var model: Node3D = scene.visual.root
+	if model.get_meta("vehicle_paint", "") != "silver_wake_51": return false
 	var original := model.transform
 	scene._update_wakes(0.1, Vector3.RIGHT * 2.0)
 	if scene._wakes.size() != 2 or scene._blur == null: return false
@@ -62,4 +81,6 @@ func _launch(app: AppRoot) -> bool:
 	for i in 12:
 		await process_frame
 		if app.home != null: break
-	return app.ground_vehicle == null and app.home != null and app.home.activity_id == ID
+	return app.ground_vehicle == null and app.home != null and app.home.activity_id == ID \
+			and app.home.livery_id == "silver_wake_51" \
+			and app.controllers.session == null and app.controllers.registry.selected_device_id("flight") == 17

@@ -37,8 +37,8 @@ class NativeImportPolicy(unittest.TestCase):
                 self.assertEqual(by_label["rcv-editor-version"][1:], (30, ["fixture.version"]))
                 self.assertEqual(by_label["rcv-native-import"][1], timeout)
                 self.assertEqual("--verbose" in by_label["rcv-native-import"][0], host == "win32")
-                for label, _, marker in check_rcv_native.CASES:
-                    self.assertEqual(by_label[label][1:], (600, [marker]))
+                for label, _, *markers in check_rcv_native.CASES:
+                    self.assertEqual(by_label[label][1:], (600, markers))
                     self.assertNotIn("--verbose", by_label[label][0])
 
     def test_failed_import_still_prevents_native_checks(self):
@@ -92,6 +92,7 @@ class NativeChecks(unittest.TestCase):
             "elif '--import' in sys.argv:\n"
             "    print('SCRIPT ERROR: import failed' if mode == 'bad_import' else 'import complete')\n"
             "elif 'res://tests/test_rcv_native_steps.gd' in sys.argv:\n"
+            "    print('RCV_NEVE_NATIVE verdict=' + ('legacy_reference' if mode == 'legacy_tracks' else 'pass'))\n"
             "    print('SKIP native steps' if mode == 'skip_steps' else 'RCV_NATIVE_STEPS verdict=pass')\n"
             "elif 'res://tests/test_rcv_session.gd' in sys.argv:\n"
             "    print('SKIP native Session backend-switch guard' if mode == 'skip_session' else 'RCV_NATIVE_SESSION_GUARDS verdict=pass')\n"
@@ -133,12 +134,14 @@ class NativeChecks(unittest.TestCase):
         self.assertEqual(set(reports), {"rcv-editor-version", "rcv-native-import", "rcv-native-steps",
                                         "rcv-native-session", "rcv-native-trajectory"})
         self.assertTrue(all(report["ok"] and Path(report["log"]).is_file() for report in reports.values()))
-        self.assertEqual(reports["rcv-native-steps"]["required_text"], ["RCV_NATIVE_STEPS verdict=pass"])
+        self.assertEqual(reports["rcv-native-steps"]["required_text"],
+                         ["RCV_NATIVE_STEPS verdict=pass", "RCV_NEVE_NATIVE verdict=pass"])
         self.assertEqual(reports["rcv-native-session"]["required_text"], ["RCV_NATIVE_SESSION_GUARDS verdict=pass"])
         self.assertEqual(reports["rcv-native-trajectory"]["required_text"], ["RCV_NATIVE_TRAJECTORY verdict=pass"])
 
     def test_any_native_skip_fails_despite_zero_exit(self):
-        for mode, label in (("skip_steps", "rcv-native-steps"), ("skip_session", "rcv-native-session"), ("skip_trajectory", "rcv-native-trajectory")):
+        for mode, label in (("skip_steps", "rcv-native-steps"), ("legacy_tracks", "rcv-native-steps"),
+                            ("skip_session", "rcv-native-session"), ("skip_trajectory", "rcv-native-trajectory")):
             with self.subTest(mode=mode):
                 self.out = self.root / mode
                 self.assertFalse(self.run_case(mode))

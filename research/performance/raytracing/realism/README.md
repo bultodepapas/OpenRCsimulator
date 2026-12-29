@@ -496,9 +496,17 @@ In that copy alone, use a single Node named `AppRoot` with `res://rt_circuit/clu
 
 Keep each checked runner’s `engine.log` and `report.json` under its arm, for example `off/<check>/engine.log`. Run `python3 -B club_sustained_cost.py <gpu-root> --live <live-root>` here. Use the same root twice for one batch. A separate live pair may change the cap in both arms with an identical build receipt. Omit the live argument to inspect just the GPU pair. The [reader](club_sustained_cost.py) compares one pair of root viewport intervals by tick. The result cannot prove uninterrupted ownership, application-wide GPU time, main-thread cost, display cadence or peak memory. Use the [preset protocol](../../../../docs/plans/optional-ray-tracing.md#7-verification) for those decisions. Run `python3 -B -m unittest test_club_cost` for the timestamp and mismatch checks.
 
+**Bind each GPU flight to its receipt.** Keep the exact `--out=` path in the report and one checked capture ID per arm. New exports record the ID and executable and log the result SHA-256 after closing the file. The reader also checks the engine banner. Older results without those fields or the digest are marked `legacy output path only`. Use those for diagnosis and rerun before promotion.
+
+**Measure repeat variation.** With the same complete patched export and GPU arguments, run three fresh processes in order. Write `off/result.json`, then `repeat/off/result.json` with `OPENRC_RT_ARM=patched_off` again, then `full/result.json`. Keep each checked receipt and clock log under its own output directory. Run `python3 -B club_sustained_cost.py <root> --repeat-off --clock-offset-minutes -300` for UTC−05:00. Adjust the offset for the test host.
+
+- Require unique capture IDs, matching executable and result digests, and identical input, state and pose hashes. Run each process to completion before starting the next. The reader checks that each measurement falls within its checked run and that no two runs overlap, including setup and warm-up.
+- Compare the p95 of absolute Off-to-Off changes with the [Off allowance](../../../../docs/plans/optional-ray-tracing.md#5-budgets-and-gates). If repeat variation is larger, this test cannot resolve that allowance. Keep the original signed differences as well.
+- Inspect both Full comparisons. `over_2_5_ms_against_both` lists stretches where Full exceeds both controls by more than 2.5 ms. Its peak uses the smaller of the two differences at each tick. Treat these as leads for profiling. One Full flight counts once. Keep all samples in the primary p95.
+
 **Official Off control.** Use the same frozen development tree and all assets. In a second private staging directory use the [pinned official editor](../../../../app/get-godot.sh) and [release template](../../../../app/get-templates.sh) with the same Windows content filters. Clear the experimental custom feature, run [prepare_windows and finalize_windows](../../../../research/native-kernel/package.py) without an `rt_engine` binding, and verify the exported code against the official template. Keep each native DLL with its own executable. Never modify a portable candidate.
 
-- Record `official.json` beside `identity.json`. Each has the same clean `build` source record, `omitted: []` and `dll` file receipt. Keep separate `exe` receipts. Save the official `editor` and `template` receipts and the experimental `pair`. Verify these inputs against their trusted pins before the run.
+- Record `official.json` beside `identity.json`. Each has the same clean `build` source record, `omitted: []` and `dll` file receipt. Keep separate `exe` receipts. Save the official `editor` and `template` receipts and the experimental `pair`. Verify these inputs against their trusted pins before the run. The reader checks the official file hashes, engine commit, build options and patch list. The exporter must separately verify the actual patched binaries and template code.
 - Use the GPU arguments above with `OPENRC_RT_ARM=official_off` and `official/result.json`. Require the official engine to lack the patched methods. Its draw terms are unavailable. Keep the checked logs with each arm. Add `--official` to the reader. The two Off runs must match on the native kernel, inputs, accepted states, submitted poses and scene. Inspect both the difference between p95s and the p95 of paired differences. Report clock bias before interpreting the [Off allowance](../../../../docs/plans/optional-ray-tracing.md#5-budgets-and-gates).
 
 **VSync control.** To isolate a slow clock, run both live arms at the same supported cap, such as 120 FPS. In a third fresh process repeat live Off with only `--disable-vsync` removed. Store the result under `sync_off/` and add `--sync-control` to the reader command. Keep the GPU comparison at its original 60 FPS cap. The reader verifies VSync enabled, matching cap and display, and matching scenery, shadows, antialiasing, reconstruction and reflection settings between the Off flights. All three samples must use the same executable, device and monitor. A driver override, dropped frame or presentation delay may still be invisible to the process loop. Inspect each `process_in_limits` flag separately. A valid report can describe a failed performance target.
@@ -517,19 +525,51 @@ Use `over_2_5_ms_windows` with or without clock logs to locate consecutive draws
 
 Compare the [main-loop phases](../../../../tools/godtest/frame_phases.py) between runs. Each drawn interval must reconcile exactly to wall time on the main render thread. If all frames stall, compare phase medians across runs. The slow-frame excess is relative to the same run. A long `render` phase directs the next trace to rendering and presentation. A long `between` phase includes the limiter, events and sync. Neither isolates a specific wait or proves display cadence. Exclude these instrumented runs from the performance decision.
 
+### Profile the Club circuit
+
+Use the [private circuit export](#sustained-native-circuit) on one idle Windows host. Keep the same binary, full assets, native DLL, settings and checked command. To avoid exhausting GPU timestamp slots during startup, put this `override.cfg` beside a disposable **diagnostic copy only** and retain the file with the measurements.
+
+```ini
+[debug]
+settings/profiler/max_timestamp_query_elements=2048
+```
+
+Add `--gpu-profile` just before `--max-fps`. Set the cap, `OPENRC_RT_ARM` and `OPENRC_CLUB_PASSES` for each fresh process in this order. Put each checked log and `result.json` under its named folder.
+
+| Folder | Cap | RT arm | Passes | Sun / ambient / glossy |
+| --- | ---: | --- | --- | --- |
+| `normal_full` | 60 | full | full | 16 / 4 / 1 |
+| `normal_off` | 60 | patched_off | off | 0 / 0 / 0 |
+| `fast_full` | 240 | full | full | 16 / 4 / 1 |
+| `fast_off` | 240 | patched_off | off | 0 / 0 / 0 |
+| `fast_sun` | 240 | full | one_sun | 1 / 4 / 1 |
+| `fast_ambient` | 240 | full | no_ambient | 16 / 0 / 1 |
+| `fast_gloss` | 240 | full | no_gloss | 16 / 4 / 0 |
+| `fast_again` | 240 | full | full | 16 / 4 / 1 |
+
+Keep the same eight-column `gpu.csv` per flight. For this short burst request a 25 ms polling period. Run `python3 -B club_pass_cost.py <root> --clock-offset-minutes -300` for UTC−05:00. The [reader](club_pass_cost.py) checks all 3,601 tagged draws against the same input, state and pose hashes. Inspect the median paired changes before, during and after the burst. Compare each variant with both fast Full flights and check repeat variation before attributing a difference to one term.
+
+- The five GPU intervals cover the root viewport exactly. The boundaries are viewport start, `Render 3D Scene`, the pre-opaque callback, `Render Opaque Pass`, the post-opaque callback and viewport end. These groups cover scene work through culling, preparation and depth, pre-opaque work including shadow maps, opaque shading through any resolve before the callback, then the remaining passes.
+- Full must also report `OpenRC Ray-Traced Caster Scene` inside the first interval. Its time through culling includes more than the TLAS build. Never add it to the total. The CPU field `shadow_update_us` wraps the projected cue, separate from the RT controller’s pre-draw submission.
+- The fast replay submits the same poses at a higher cap to check clock sensitivity. Its wall time can be shorter than 60 s. The one-sun flight retains one solar ray and can also change lamp sampling. Check the light counts at both endpoints. These observations cannot rule out lamps between them. Keep every instrumented run out of preset decisions. Clear `OPENRC_CLUB_PASSES` and remove `--gpu-profile` before timing the ordinary circuit.
+
+**Solar trial.** In a private engine tree with the regular patches through 0023, apply [the trial](c2-sun-shadow.patch) after checking it with `git apply --check`. Rebuild the editor and template as a separate research pair. Keep the verified package and regular patch list untouched. Use [the ownership fixture](../e4_ownership_probe.gd) with scene queries, 16 samples and 4× MSAA. Compare all five PNGs with the control, then check bank and landing on both builds. Require an uninstrumented Full-to-Full improvement above repeat variation before proposing adoption. [Current evidence](../../../../docs/research/ray-tracing/2026-12-27-audit.md#skip-fully-shadowed-sun-queries)
+
 ### Windows desktop observation
 
-Run this short check **separately** on an unlocked, unobstructed primary display at 60 Hz or faster. Build [the reader](club_desktop.cpp) with Windows x64 MinGW in the private test directory.
+Run this short check **separately** on an unlocked, unobstructed primary display at 60 Hz or faster. On NVIDIA, check `nvidia-smi --query-gpu=display_attached,display_active --format=csv` before and during the flight. An [attached display](https://docs.nvidia.com/deploy/nvidia-smi/index.html) can have an inactive display engine. If it stays inactive, defer the display check and keep the GPU measurements separate.
+
+Build [the reader](club_desktop.cpp) with Windows x64 MinGW in the private test directory.
 
 ```sh
 g++ -std=c++17 -O2 -Wall -Wextra -static -D_WIN32_WINNT=0x0A00 -o club_desktop.exe club_desktop.cpp -ld3d11 -ldxgi -ldxguid -luser32
 ```
 
 1. Use the [private circuit](#sustained-native-circuit) with `OPENRC_CLUB_DESKTOP=1`, VSync off, a 120 FPS cap, `--warmup=10 --t=15` and the live frame file. Keep phase timing off. Retain `identity.json` and the checked logs. Repeat for Full and Off.
-2. In the same managed desktop attempt start `club_desktop.exe <game-pid>` during warm-up without taking focus. Bind the PID to the checked child executable. Save stdout as `desktop.csv`, stderr separately and the PID and exit code as `observer.json` (keys `pid` and `exit`) under each live arm. The Windows reader copies just one row of the foreground client's binary marker to the CPU. It saves no images.
+2. In the same managed desktop attempt start `club_desktop.exe <game-pid>` during warm-up without taking focus. Bind the PID to the checked child executable. On scaled displays use a per-monitor DPI-aware launcher. Verify the physical client rectangle and foreground PID during warm-up. Save stdout as `desktop.csv`, stderr separately and the PID and exit code as `observer.json` (keys `pid` and `exit`) under each live arm. The Windows reader copies just one row of the foreground client's binary marker to the CPU. It saves no images.
 3. Run `python3 -B club_sustained_cost.py <root> --desktop livefull`, then repeat with `liveoff`. The reader checks the draw sequence, PID, checked capture tag and at least 14 seconds of coverage. Time only changes of draw number using [DXGI desktop update timestamps](https://learn.microsoft.com/en-us/windows/win32/api/dxgi1_2/ns-dxgi1_2-dxgi_outdupl_frame_info). Report repeated images, unseen draw numbers between the endpoints and accumulated updates separately. Missed updates make the exact count of skipped draws uncertain. This measures desktop composition. It cannot establish physical scan-out or qualify performance with observation disabled.
 
-Unset `OPENRC_CLUB_DESKTOP` and exit the observer before running timing pairs.
+If no marker is observed, distinguish incorrect foreground ownership, zero DXGI image updates and an unreadable marker. A positive focus flag in Godot alone is insufficient. Unset `OPENRC_CLUB_DESKTOP` and exit the observer before timing pairs.
 
 ## Flight comparisons
 

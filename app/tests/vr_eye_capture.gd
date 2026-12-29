@@ -19,6 +19,7 @@ void main() {
 """
 
 var _sent := false
+var _lean := false
 var _done := false
 var _ok := false
 var _resources: Array[RID] = []
@@ -29,10 +30,11 @@ func _init() -> void:
 	access_resolved_color = true
 
 
-static func capture(camera: Camera3D) -> bool:
+static func capture(camera: Camera3D, lean := false) -> bool:
 	if camera.compositor != null:
 		return false
 	var probe := preload("res://tests/vr_eye_capture.gd").new()
+	probe._lean = lean
 	var compositor := Compositor.new()
 	compositor.compositor_effects = [probe]
 	camera.compositor = compositor
@@ -102,7 +104,7 @@ func _save(bytes: PackedByteArray, size: Vector2i) -> void:
 	for view in 2:
 		var image := Image.create_from_data(size.x, size.y, false, Image.FORMAT_RGBA8,
 			bytes.slice(view * stride, (view + 1) * stride))
-		var path := "user://vr-%d-%d.png" % [OS.get_process_id(), view]
+		var path := "user://%s-%d-%d.png" % ["lean" if _lean else "vr", OS.get_process_id(), view]
 		var low := 1.0
 		var high := 0.0
 		for y in range(0, size.y, 16):
@@ -112,7 +114,8 @@ func _save(bytes: PackedByteArray, size: Vector2i) -> void:
 				high = maxf(high, value)
 		if high - low < 0.02 or image.save_png(path) != OK:
 			return
-		print("VR_PROBE eye=", view, " size=", size, " file=", ProjectSettings.globalize_path(path))
+		print("VR_PROBE ", "lean_" if _lean else "", "eye=", view, " size=", size,
+			" file=", ProjectSettings.globalize_path(path))
 	_ok = true
 
 

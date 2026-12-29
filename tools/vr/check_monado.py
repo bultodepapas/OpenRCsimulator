@@ -62,12 +62,17 @@ def check_service(pid, endpoint):
     raise RuntimeError("Missing private Monado Remote endpoint")
 
 
-def switch_windows(display, server, engine, log, env):
+def private_keyboard(display, server, env):
     def xdotool(*args):
         if server.poll() is not None or int(Path(f"/tmp/.X{display}-lock").read_text()) != server.pid:
             raise RuntimeError("Private Xvfb display lost")
         return subprocess.check_output(["xdotool", *args], env=env, text=True, timeout=5).strip()
 
+    return xdotool
+
+
+def switch_windows(display, server, engine, log, env):
+    xdotool = private_keyboard(display, server, env)
     # Only change focus on the Xvfb instance started for this probe.
     deadline = time.monotonic() + 300
     for focused in ("false", "true"):
@@ -85,6 +90,76 @@ def switch_windows(display, server, engine, log, env):
         xdotool("windowfocus", app if focused == "true" else mono)
 
 
+def drive_package(exe, display, server, engine, log, compositor, env):
+    """Use the visible app on our Xvfb display, without a test script or bridge."""
+    xdotool = private_keyboard(display, server, env)
+    deadline = time.monotonic() + 280
+
+    def wait(predicate, label):
+        while not predicate():
+            if engine.poll() is not None or time.monotonic() >= deadline:
+                raise RuntimeError(f"Missing {label}. See {log}")
+            time.sleep(0.1)
+
+    def cue(pattern):
+        wait(lambda: log.is_file() and re.search("^VR_PILOT " + pattern, log.read_text(errors="replace"), re.M),
+             pattern)
+
+    def frames():
+        return compositor.read_bytes().count(b"[pa_mark_gpu_done] Delivered frame")
+
+    def settle(count):
+        # The first cold shader draw may still be compiling at the ready marker.
+        target = frames() + count
+        wait(lambda: frames() >= target, "compositor frames")
+
+    cue("paused tick=0")
+    window = xdotool("search", "--onlyvisible", "--name", "OpenRC Simulator|DEBUG")
+    if not window.isdecimal():
+        raise RuntimeError("Expected one packaged game window")
+    pid = xdotool("getwindowpid", window)
+    if not pid.isdecimal() or Path(f"/proc/{pid}/exe").resolve(strict=True) != exe:
+        raise RuntimeError("Window does not belong to this executable")
+    xdotool("windowfocus", window)
+
+    def key(name):
+        if xdotool("getwindowfocus", "-f") != window or xdotool("getwindowpid", window) != pid:
+            raise RuntimeError("Lost the private game window")
+        xdotool("keydown", name)
+        time.sleep(0.14)
+        xdotool("keyup", name)
+
+    cue("ready tick=0")
+    settle(3)
+    key("Return")
+    cue("resumed tick=0 paused=false")
+    settle(5)
+    key("Escape")
+    cue(r"paused tick=[1-9]\d*")
+    for count in (2, 3):  # Restart returns focus to Resume. Quit is last.
+        settle(2)
+        for _ in range(count):
+            key("Down")
+            settle(2)
+        key("Return")
+        if count == 2:
+            cue("restarted tick=0 paused=true")
+
+
+def with_position_layer(env, runtime, log, library):
+    # Only the source probe's loader sees this explicit API layer. No
+    # installation, activation, or changes to the Monado service or replay.
+    name = "XR_APILAYER_OPENRC_position_test"
+    folder = runtime / "layers"
+    folder.mkdir(mode=0o700)
+    manifest = {"file_format_version": "1.0.0", "api_layer": {
+        "name": name, "library_path": str(library), "api_version": "1.0",
+        "implementation_version": "1", "description": "OpenRC test-only VIEW position loss"}}
+    (folder / "position.json").write_text(json.dumps(manifest))
+    return dict(env, XR_API_LAYER_PATH=str(folder), XR_ENABLE_API_LAYERS=name,
+                OPENRC_VR_POSITION_TEST=str(log.parent.parent / "vr-position-test"))
+
+
 def run_flight(args, out, runtime, env):
     display = 100 + secrets.randbelow(10000)
     if Path(f"/tmp/.X11-unix/X{display}").exists() or Path(f"/tmp/.X{display}-lock").exists():
@@ -96,8 +171,9 @@ def run_flight(args, out, runtime, env):
     env.pop("WAYLAND_DISPLAY", None)
     env.update(DISPLAY=f":{display}", XAUTHORITY=str(auth), XDG_RUNTIME_DIR=str(runtime),
                SOCKET_WRAPPER_DIR=str(sockets), LD_PRELOAD=str(args.wrapper.resolve(strict=True)),
-               XRT_COMPOSITOR_FORCE_XCB="1", OPENRC_VR_CAPTURE_EYES="1", OPENRC_VR_MOTION="1",
-               OPENRC_VR_FOCUS="1")
+               XRT_COMPOSITOR_FORCE_XCB="1")
+    if not args.package:
+        env.update(OPENRC_VR_CAPTURE_EYES="1", OPENRC_VR_CAPTURE_LEAN="1", OPENRC_VR_MOTION="1", OPENRC_VR_FOCUS="1")
     subprocess.run([sys.executable, MOTION, "--check"], env=env, check=True)
     subprocess.run(["xauth", "-q"], input=f"add :{display} MIT-MAGIC-COOKIE-1 {secrets.token_hex(16)}\n",
                    env=env, text=True, check=True)
@@ -105,31 +181,81 @@ def run_flight(args, out, runtime, env):
     config.mkdir()
     (config / "config_v0.json").write_text(json.dumps(
         {"active": "remote", "remote": {"version": 0, "port": 43971, "view_count": 2}}))
-    markers = ["VR_PILOT ready tick=0", "VR_PROBE eye=0 size=", "VR_PROBE eye=1 size=",
-               "VR_PROBE focus_resumed tick=", "VR_PROBE completed 1200 ticks",
-               "VR_PILOT request_exit result=0", "VR_PILOT exit stopping_seen=true running=false"]
+    markers = ["VR_PILOT location tick=0 flags=15", "VR_PILOT ready tick=0", "VR_PILOT request_exit result=0",
+               "VR_PILOT exit stopping_seen=true running=false"]
+    if args.package:
+        markers.extend(["VR_PILOT resumed tick=0 paused=false", "VR_PILOT restarted tick=0 paused=true"])
+    else:
+        markers.extend(["VR_PROBE eye=0 size=", "VR_PROBE eye=1 size=",
+                        "VR_PROBE lean_eye=0 size=", "VR_PROBE lean_eye=1 size=",
+                        "VR_PROBE focus_resumed tick=", "VR_PROBE completed 1200 ticks"])
+    if args.position_layer:
+        markers.extend(["VR_LAYER position test active",
+                        "VR_PROBE position=I flags=7", "VR_PROBE position=L flags=5",
+                        "VR_PROBE position_resumed=I", "VR_PROBE position_resumed=L"])
     runner = [sys.executable, "tools/godot/run_checked.py", "--timeout", "300", "--out-dir", out / "check"]
     for marker in markers:
         runner.extend(["--require-text", marker])
-    runner.extend(["--", args.godot, "--path", "app", "--audio-driver", "Dummy", "--display-driver", "x11",
+    runner.append("--")
+    runner.extend([args.package] if args.package else [args.godot, "--path", "app"])
+    runner.extend(["--audio-driver", "Dummy", "--display-driver", "x11",
                    "--resolution", "1920x1080", "--xr-mode", "on", "--rendering-method", "mobile",
-                   "--rendering-driver", "vulkan", "--script", "res://tests/probe_vr_runtime.gd", "--",
-                   "--vr-pilot", "--quick-flight", "--start=runway"])
+                   "--rendering-driver", "vulkan"])
+    runner.extend(["--", "--vr-pilot"] if args.package else
+                  ["--script", "res://tests/probe_vr_runtime.gd", "--", "--vr-pilot", "--quick-flight", "--start=runway"])
     log = out / "profile/godot/app_userdata/OpenRC Simulator/logs/godot.log"
     xvfb = ["Xvfb", f":{display}", "-screen", "0", "1920x1080x24", "-auth", auth, "-nolisten", "tcp", "-noreset"]
     with child(xvfb, out / "xvfb.log", env) as server:
         wait_for(server, Path(f"/tmp/.X11-unix/X{display}").exists, out / "xvfb.log")
-        with child(["monado-service"], out / "monado.log", dict(env, P_OVERRIDE_ACTIVE_CONFIG="remote")) as service:
+        service_env = dict(env, P_OVERRIDE_ACTIVE_CONFIG="remote")
+        if args.package:
+            service_env["U_PACING_APP_LOG"] = "debug"
+        with child(["monado-service"], out / "monado.log", service_env) as service:
             endpoint = sockets / "T01ABC3"
             wait_for(service, lambda: listening(endpoint), out / "monado.log")
             check_service(service.pid, endpoint)
             wait_for(service, lambda: listening(runtime / "monado_comp_ipc"), out / "monado.log")
+            if args.package:
+                with child(runner, out / "checked.log", env, signal.SIGINT) as engine:
+                    drive_package(args.package, display, server, engine, log, out / "monado.log", env)
+                    if engine.wait(timeout=45):
+                        raise RuntimeError(f"Package failed. See {out}")
+                return
             with child([sys.executable, MOTION, "--log", log], out / "motion.log", env) as driver:
                 # run_checked handles SIGINT and reaps its Godot process group.
-                with child(runner, out / "checked.log", env, signal.SIGINT) as engine:
+                probe_env = with_position_layer(env, runtime, log, args.position_layer) if args.position_layer else env
+                with child(runner, out / "checked.log", probe_env, signal.SIGINT) as engine:
                     switch_windows(display, server, engine, log, env)
                     if engine.wait(timeout=90) or driver.wait(timeout=5):
                         raise RuntimeError(f"Flight failed. See {out}")
+
+
+def verify_position_loss(text):
+    # A failure that Godot already detects would not exercise the bridge's
+    # distinguishing case. Both transitions must keep engine confidence high.
+    for mode, flags in (("I", 7), ("L", 5)):
+        samples = re.findall(rf"^VR_PROBE position={mode} flags={flags} tick=(\d+) engine_tracking=true$", text, re.M)
+        recoveries = re.findall(rf"^VR_PROBE position_resumed={mode} held=(\d+) tick=(\d+)$", text, re.M)
+        if len(samples) != 1 or len(recoveries) != 1:
+            raise RuntimeError(f"Expected one position loss with high engine confidence and one recovery for {mode}")
+        held, resumed = recoveries[0]
+        if int(held) <= 0 or held != samples[0] or int(resumed) <= int(held):
+            raise RuntimeError(f"Invalid position recovery for {mode}")
+
+
+def verify_space(text, expected, packaged):
+    diagnostics, = re.findall(r"^VR_PILOT diagnostics (.+)$", text, re.M)
+    xr = json.loads(diagnostics)
+    # Godot reports its play area enum, distinct from the project's OpenXR setting.
+    actual = {2: "local", 4: "stage"}.get(xr["space"])
+    if not actual or (expected and expected != actual):
+        raise RuntimeError(f"Expected {expected or 'Stage or Local'}, got play area {xr['space']}")
+    if not packaged:
+        moves = re.findall(r"^VR_PROBE observed=(\w+) ", text, re.M)
+        recenters = text.count("VR_PROBE recenter before=")
+        if moves != ["lean", "away", "return"] or recenters != (2 if actual == "stage" else 0):
+            raise RuntimeError(f"Unexpected motion or recenter sequence in {actual}")
+    return xr
 
 
 def verify(args, out, env):
@@ -137,6 +263,16 @@ def verify(args, out, env):
     text = engine.read_text(errors="replace")
     if "XR_ERROR_" in text or "OpenXR: Failed to end session" in text:
         raise RuntimeError(f"OpenXR reported a runtime error. See {engine}")
+    xr = verify_space(text, args.expect_space, args.package)
+    if (xr["template"] is not bool(args.package) or xr["debug"] is not True or xr["backend"] != args.backend
+            or xr["renderer"] != "mobile" or xr["driver"] != "vulkan" or not xr["use_xr"]
+            or xr["view_count"] != 2 or not xr["system"]["XRRuntimeName"].startswith("Monado")):
+        raise RuntimeError(f"Unexpected OpenXR session. See {engine}")
+    if args.package:
+        print(f"Cold {args.backend} package started, paused, restarted and shut down. See {out}.")
+        return
+    if args.position_layer:
+        verify_position_loss(text)
     summary, = re.findall(r"^VR_PROBE flight (.+)$", text, re.MULTILINE)
     flight = json.loads(summary)
     if (flight["backend"] != args.backend or flight["backend_ok"] is not True or
@@ -155,16 +291,31 @@ def verify(args, out, env):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--godot", type=Path, required=True)
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--godot", type=Path)
+    mode.add_argument("--package", type=Path, help="Cold Linux debug executable with the exit helper")
     parser.add_argument("--wrapper", type=Path, default=Path("/usr/lib/x86_64-linux-gnu/libsocket_wrapper.so"))
-    parser.add_argument("--digest", required=True)
+    parser.add_argument("--digest")
+    parser.add_argument("--expect-space", choices=("stage", "local"), help="Reject a silent reference space fallback")
+    parser.add_argument("--position-layer", type=Path, help="Explicit Linux test layer for inferred and lost position")
     parser.add_argument("--backend", choices=("gdscript_reference", "native"), required=True)
     args = parser.parse_args()
-    args.godot = args.godot.resolve(strict=True)
+    if args.package:
+        args.package = args.package.resolve(strict=True)
+        if args.digest or args.position_layer or not args.package.with_name("libopenrc_vr_exit.so").is_file():
+            parser.error("--package needs its exit library and takes no flight digest or test layer")
+    else:
+        args.godot = args.godot.resolve(strict=True)
+        if args.position_layer:
+            args.position_layer = args.position_layer.resolve(strict=True)
+            if not args.position_layer.is_file():
+                parser.error("Supply a compiled test_position_layer.cpp library")
+        if not re.fullmatch("[0-9a-f]{64}", args.digest or ""):
+            parser.error("Supply the paired flight digest for --godot")
     os.chdir(ROOT)
-    if not re.fullmatch("[0-9a-f]{64}", args.digest) or not Path(os.getenv("XR_RUNTIME_JSON", "")).is_file():
-        parser.error("Set XR_RUNTIME_JSON to the private Monado manifest and supply the paired flight digest")
-    if not Path("app/native/vr_exit/vr_exit.gdextension").is_file():
+    if not Path(os.getenv("XR_RUNTIME_JSON", "")).is_file():
+        parser.error("Set XR_RUNTIME_JSON to the private Monado manifest")
+    if not args.package and not Path("app/native/vr_exit/vr_exit.gdextension").is_file():
         parser.error("Build the optional shutdown helper before this strict test")
     Path("tmp").mkdir(exist_ok=True)
     out = Path(tempfile.mkdtemp(prefix="vr-check-", dir=ROOT / "tmp"))
@@ -172,6 +323,9 @@ def main():
     env = dict(os.environ, OPENRC_TELEMETRY_DISABLE="1", OPENRC_SCENERY="off", OPENRC_RUNWAY_MEADOW="off",
                OPENRC_SCENERY_BIRDS="off", OPENRC_SCENERY_AUDIO="off", OPENRC_LAKE_LIFE="0",
                OPENRC_SCENE_DETAIL="low", OPENRC_NATURAL_LIGHT="off")
+    for key in list(env):
+        if key.startswith(("OPENRC_DEBUG_", "OPENRC_VR_")):
+            env.pop(key)
     for key, name in (("HOME", "home"), ("XDG_DATA_HOME", "profile"), ("XDG_CACHE_HOME", "cache"),
                       ("XDG_CONFIG_HOME", "config")):
         (out / name).mkdir(mode=0o700)

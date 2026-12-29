@@ -106,6 +106,63 @@ func _second_flight() -> bool:
 	return _session.sim.paused
 
 
+## The private Linux API layer changes only the VIEW location flags. Godot
+## still updates the real camera. The product never reads this test file.
+func _exercise_position_loss(mode: String, expected: int) -> bool:
+	var pilot: Node = _app._vr_pilot
+	var sim: Node = _session.sim
+	var path := "user://vr-position-test"
+	if pilot._tracking == null or pilot._last_flags != 15 or not pilot.can_operate():
+		return false
+	var start: int = sim.tick
+	_app.pause_menu.continue_button.pressed.emit()
+	await physics_frame
+	await physics_frame
+	if sim.paused or sim.tick <= start or _app.pause_menu != null:
+		return false
+	var control := FileAccess.open(path, FileAccess.WRITE)
+	if control == null:
+		return false
+	control.store_string(mode)
+	control.close()
+	var deadline := Time.get_ticks_msec() + 20000
+	while not sim.paused and Time.get_ticks_msec() < deadline:
+		await process_frame
+	if not sim.paused or pilot._last_flags != expected or pilot._last_reason != "Waiting for headset position" \
+			or _app.pause_menu == null or not _session.holds.has("vr_tracking") or not _session.holds.has("menu"):
+		return false
+	var checkpoint: Dictionary = sim.checkpoint()
+	if checkpoint.is_empty():
+		return false
+	var frozen := var_to_bytes(checkpoint)
+	var tick: int = sim.tick
+	print("VR_PROBE position=", mode, " flags=", pilot._last_flags, " tick=", tick,
+		" engine_tracking=", _app.flight.vr_view.tracking_ready())
+	_app.continue_flight()
+	for i in 3:
+		await process_frame
+		if not sim.paused or pilot.can_operate() or var_to_bytes(sim.checkpoint()) != frozen:
+			return false
+	if DirAccess.remove_absolute(ProjectSettings.globalize_path(path)) != OK:
+		return false
+	deadline = Time.get_ticks_msec() + 20000
+	while not pilot.menu_focused() and Time.get_ticks_msec() < deadline:
+		await process_frame
+	for i in 2:
+		await process_frame
+		if not sim.paused or not pilot.can_operate() or pilot._last_flags != 15 or _session.holds.has("vr_tracking") \
+				or _app.pause_menu == null or not _session.holds.has("menu") or var_to_bytes(sim.checkpoint()) != frozen:
+			return false
+	_app.pause_menu.continue_button.pressed.emit()
+	await physics_frame
+	await physics_frame
+	if sim.paused or sim.tick <= tick or _app.pause_menu != null:
+		return false
+	print("VR_PROBE position_resumed=", mode, " held=", tick, " tick=", sim.tick)
+	_app.open_pause()
+	return sim.paused
+
+
 ## The active simulator supplies every pose. Never write to a tracker or
 ## replace the XR camera in a rendered test.
 func _check_recenter(camera: Camera3D) -> bool:
@@ -137,6 +194,16 @@ func _exercise_motion(camera: Camera3D) -> bool:
 				break
 			if Time.get_ticks_msec() >= deadline:
 				printerr("VR_PROBE motion timeout ", step, " last=", local)
+				return false
+		if step == "lean" and OS.get_environment("OPENRC_VR_CAPTURE_LEAN") == "1":
+			# Read the settled pose before recenter moves the panel. The driver
+			# holds its command until the next cue.
+			await process_frame
+			var capture: GDScript = load("res://tests/vr_eye_capture.gd")
+			if not await capture.capture(camera, true) or not _app._vr_pilot.menu_focused() \
+					or _session.sim.tick != 0 or not _session.sim.paused or _app.pause_menu == null \
+					or _app.pause_menu._panel.global_transform != panel \
+					or not Observations.pose_matches("lean", start.affine_inverse() * camera.transform):
 				return false
 		if step == "lean" and not _app.flight.vr_view.uses_local_space():
 			# Recenter from a known displacement. Rebase the original physical
@@ -230,5 +297,9 @@ func _run() -> void:
 	if OS.get_environment("OPENRC_VR_FOCUS") == "1" and not await _second_flight():
 		_fail("Window focus interruption or explicit resume failed")
 		return
+	if not OS.get_environment("OPENRC_VR_POSITION_TEST").is_empty():
+		if not await _exercise_position_loss("I", 7) or not await _exercise_position_loss("L", 5):
+			_fail("Inferred or missing position did not hold and recover")
+			return
 	print("VR_PROBE completed ", _samples, " ticks, paused and restarted")
 	_app.quit_app()

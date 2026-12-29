@@ -116,7 +116,11 @@ func _layout(size: Vector2i, kind: String, spanish: bool) -> void:
 		snapshot.wheel_slip_speed_m_per_s.fill(0.05)
 		hud.update_snapshot(snapshot, false, 8.3, false, true, state, {})
 		check(hud.track_meter.contact_notes == ["", ""], label + " full contact clears warnings")
-		check(not hud.track_meter.observe(state, {}, snapshot), label + " identical samples skip redraw")
+		var refreshes := 0
+		for i in 300:
+			if hud.track_meter.observe(state, {}, snapshot):
+				refreshes += 1
+		check(refreshes == 0, label + " 300 identical samples skip redraw")
 		hud.track_meter.pivot_angle = PI
 		check(hud.track_meter.observe(state, {}, snapshot), label + " angle alone redraws the meter")
 		hud.track_meter.reset_pivot()
@@ -134,6 +138,15 @@ func _layout(size: Vector2i, kind: String, spanish: bool) -> void:
 			hud.track_meter.get_global_rect().end.x <= size.x and hud.control_hint.get_global_rect().end.y <= size.y
 			and hud.gauges.get_global_rect().end.y <= hud.plot.get_global_rect().position.y,
 			label + " independent layout fits with contacts and recording")
+		hud.set_menu(true)
+		hud.update_input_status(true, false, true)
+		hud.set_spawn_proposal("track_rollers", "track_rollers")
+		for i in 5: await process_frame
+		hud.update_input_status(false, false, true)
+		for i in 4: await process_frame
+		var bounds := hud.menu_scroll.get_global_rect()
+		check(bounds.encloses(hud.restart_at_button.get_global_rect()) and bounds.encloses(hud.keep_run_button.get_global_rect()),
+			label + " same-location lesson restart and cancellation are visible without scrolling")
 	view.free()
 
 

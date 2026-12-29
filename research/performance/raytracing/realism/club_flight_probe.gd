@@ -23,6 +23,7 @@ class Flight extends "v1_flight_probe.gd".Flight:
 	var display_file := ""
 	var _last_count := 0
 	var _sample_rays := [0, 0, 0]
+	var _expected_full_rays := [16, 4, 1]
 	var _composite_candidates: Array[MeshInstance3D] = []
 
 	func _saved_display_path() -> String:
@@ -237,7 +238,7 @@ class Flight extends "v1_flight_probe.gd".Flight:
 		else:
 			if flight.state != "ACTIVE" or not flight.owns_aircraft or _shadow.visible or not flight.scene_confirmed or not flight.scene_live \
 					or not _ray_tracing_session.latched or not request.self_test.passed or request.effective_quality != "high" \
-					or flight.samples != 16 or not flight.effect_error.is_empty():
+					or flight.samples != _expected_full_rays[0] or not flight.effect_error.is_empty():
 				return "Unconfirmed High aircraft shadow at tick %d" % tick
 			if arm == "aircraft":
 				if flight.seam != "composite" or flight.caster_scene.effective != "script" or flight.owned_meshes <= 0:
@@ -254,7 +255,7 @@ class Flight extends "v1_flight_probe.gd".Flight:
 					return "Expected integrated Full with field and engine ownership at tick %d" % tick
 				count = flight.frames_submitted
 				_sample_rays = [engine.samples, engine.ambient_samples, engine.specular_samples]
-				if _sample_rays != [16, 4, 1]:
+				if _sample_rays != _expected_full_rays:
 					return "Unexpected Full rays at tick %d" % tick
 			if count <= _last_count:
 				return "Stalled trace at tick %d" % tick

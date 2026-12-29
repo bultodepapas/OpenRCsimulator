@@ -8,6 +8,8 @@ const BoatSession := preload("res://sim/boat/session.gd")
 
 var floats: TwinFloats
 var _first_float_probe := 0
+var _solid_probes := PackedFloat64Array()
+var _contact_radius := INF
 var _water_pose := PackedFloat64Array()
 
 
@@ -26,6 +28,11 @@ func prepare_floatplane(variant := "g30") -> bool:
 	if not set_lake_context(water): return false
 	floats = TwinFloats.new()
 	floats.prepare(HeronGeometry, aircraft.model.cg_le, BoatSession.native_evaluator())
+	_solid_probes = aircraft.model.crash_hull.duplicate()
+	_solid_probes.append_array(floats.keels)
+	_contact_radius = maxf(TwinFloats.RADIUS, _contact_probe_reach())
+	for i in range(0, _solid_probes.size(), 3):
+		_contact_radius = maxf(_contact_radius, M.norm(_solid_probes.slice(i, i + 3)))
 	_first_float_probe = _contact_bindings.hull_probes.size()
 	for i in range(0, floats.keels.size(), 3):
 		_contact_bindings.hull_probes.append({
@@ -36,6 +43,26 @@ func prepare_floatplane(variant := "g30") -> bool:
 	if _water_pose.size() != RB.SIZE: return false
 	reset()
 	return is_flyable() and sim.state == _water_pose
+
+
+func set_lake_context(normalized_lake: Dictionary) -> bool:
+	# Float trim, calm-plane entry and the airborne bound share this datum.
+	if floats != null: return normalized_lake == _lake
+	return super.set_lake_context(normalized_lake)
+
+
+func _scenery_probes() -> PackedFloat64Array:
+	return _solid_probes if floats != null else super._scenery_probes()
+
+
+func _resolve_collision_step_with_lake(previous: PackedFloat64Array, candidate: PackedFloat64Array,
+		next_tick: int, mass_at_fraction: Callable = Callable()) -> PackedFloat64Array:
+	# Every rotated probe stays inside this sphere, and the datum moves
+	# linearly during the sweep. Still test obstacles throughout the flight.
+	if maxf(previous[2], candidate[2]) + _contact_radius < 0.0:
+		_last_lake_event = null
+		return _resolve_land_and_scenery(previous, candidate, next_tick, mass_at_fraction)
+	return super._resolve_collision_step_with_lake(previous, candidate, next_tick, mass_at_fraction)
 
 
 func reset(preserve_radio_readiness := false) -> void:
@@ -59,11 +86,16 @@ func _reset_airborne_candidate(release := PackedFloat64Array(), release_throttle
 
 func _ground_evaluation(s: PackedFloat64Array, aux: PackedFloat64Array, values: PackedFloat64Array,
 		stage_air: Dictionary = {}, properties: Dictionary = {}) -> Dictionary:
-	var ground := super._ground_evaluation(s, aux, values, stage_air, properties)
-	if floats == null or not ground.ok: return ground
-	var water := floats.water_loads(s, _lake, -float(_deflections(aux).rudder))
-	if water.size() not in [0, 6]:
-		return {ok = false}
+	if floats == null:
+		return super._ground_evaluation(s, aux, values, stage_air, properties)
+	# A float-only airframe has no tyre loads or wheel state. Skip surface
+	# sampling and validation in the wheel solver on every flight stage.
+	var ground: Dictionary
+	if not soft_hull_contacts and _carried_load.is_empty() and aircraft.model.get("landing_gear", {}).is_empty():
+		ground = {ok = true, loads = PackedFloat64Array(), derivative = PackedFloat64Array()}
+	else:
+		ground = super._ground_evaluation(s, aux, values, stage_air, properties)
+		if not ground.ok: return ground
 	# Calm air only. Additional equivalent drag areas of the two pontoons
 	# and braces, evaluated at their center of pressure below the datum.
 	var z := 0.31
@@ -73,7 +105,11 @@ func _ground_evaluation(s: PackedFloat64Array, aux: PackedFloat64Array, values: 
 	var fx := scale * 0.014 * absf(u)*u
 	var fy := scale * 0.15 * absf(v)*v
 	var drag := PackedFloat64Array([fx, fy, 0, -z*fy, z*fx, 0])
-	ground.loads = _add_loads(ground.loads, _add_loads(drag, water))
+	if s[2] + TwinFloats.RADIUS >= float(_lake.water_level_down_m):
+		var water := floats.water_loads(s, _lake, -float(_deflections(aux).rudder))
+		if water.size() not in [0, 6]: return {ok = false}
+		drag = _add_loads(drag, water)
+	ground.loads = _add_loads(ground.loads, drag)
 	return ground
 
 
@@ -88,6 +124,7 @@ func _water_support_impact(previous: PackedFloat64Array, candidate: PackedFloat6
 		next_tick: int, mass_at_fraction: Callable, limit: float) -> Dictionary:
 	if floats == null: return {}
 	var hit := floats.impact(previous, candidate, _lake)
+	if not hit.get("ok", true): return {ok = false}
 	if hit.is_empty() or hit.fraction >= limit - SceneryCollision.FRACTION_TIE: return {}
 	var index: int = hit.index
 	var binding: int = _first_float_probe + index

@@ -31,11 +31,14 @@ func _run() -> void:
 		var scene := Scene.instantiate() as Activity
 		scene.enable_world = false
 		scene.vehicle_id = "heron-110-" + variant
+		scene.vehicle_skin = "kingfisher_27"
 		scene.home_requested.connect(func() -> void: _home_count += 1)
 		root.add_child(scene)
 		_check(scene.startup_error.is_empty() and scene.camera != null, variant + " " + scene.startup_error)
 		if scene.camera != null:
 			_check_installation(scene, variant)
+			if variant == "e6s":
+				_check_controls(scene)
 		scene.free()
 	print("Heron scene failures: ", _failures)
 	quit(int(_failures > 0))
@@ -44,8 +47,7 @@ func _run() -> void:
 func _check_installation(scene: Activity, variant: String) -> void:
 	var session := scene.session
 	# A connected controller on a test host must not replace this keyboard flight.
-	if session.radio.connected:
-		session.radio.disconnect_device()
+	_check(scene.controller_service.select_devices(-1, -1), "select keyboard")
 	var sim := session.sim
 	var lake := session.lake_context()
 	var spawn: PackedFloat64Array = sim.state.duplicate()
@@ -55,9 +57,27 @@ func _check_installation(scene: Activity, variant: String) -> void:
 	var diameter: float = session.aircraft.model.propulsion.diameter
 	_check(absf(prop.scale.x * 0.4572 - diameter) < 0.00001 and prop.scale.x == prop.scale.y, variant + " propeller")
 	var model: Node3D = scene.visual.root
+	_check(model.get_meta("vehicle_paint", "") == "kingfisher_27", variant + " flight paint")
+	_check(model.has_node("exhaust") == (variant != "e6s"), variant + " exhaust matches power source")
 	var step := model.transform * Vector3(-0.30, -0.53, 0.1193)
 	var immersion := -float(lake.water_level_down_m) - step.y
 	_check(immersion > 0.0 and immersion < 0.116, variant + " step between keel and deck")
+	scene._setup_audio(session.aircraft.model.propulsion)
+	if variant == "n120":
+		_check(scene._engine != null and scene._recording == null, "glow oscillator")
+		_check_wakes(scene)
+	else:
+		var family := "electric" if variant == "e6s" else "gasoline"
+		_check(scene._recording != null and scene._recording.profile.family == family
+				and scene._engine == null, variant + " installed recording")
+	var original_size := root.size
+	for size: Vector2i in [Vector2i(1920, 1080), Vector2i(1280, 720)]:
+		root.size = size
+		for label: Label in [scene._readout, scene._hint]:
+			var rect := label.get_global_rect()
+			_check(label.get_viewport_rect().encloses(rect) and rect.size.x >= label.get_combined_minimum_size().x,
+					"%s HUD %s in %s" % [variant, rect, size])
+	root.size = original_size
 	var eye := scene.camera.position
 	_check(eye.x == 125.0 and eye.z == -75.0 and eye.y > 1.0, "south bank")
 	_press(scene, KEY_C)
@@ -73,9 +93,10 @@ func _check_installation(scene: Activity, variant: String) -> void:
 	_check(not sim.paused, "resume")
 	if variant == "n120":
 		_press(scene, KEY_F6)
-		_check(not session.propulsion_source_running(), "nitro cut")
+		_check(not session.propulsion_source_running() and sim.aux[0] > 0.0 and scene._engine.volume_db <= -80.0,
+				"nitro cut silences firing with shaft still spinning (%f rpm, %f dB)" % [sim.aux[0], scene._engine.volume_db])
 		_press(scene, KEY_F7)
-		_check(session.propulsion_source_running(), "nitro starter at idle")
+		_check(session.propulsion_source_running() and scene._engine.volume_db == 0.0, "nitro starter at idle")
 	session.read_raw = func() -> Dictionary:
 		return {roll = 0.0, pitch = 0.0, yaw = 1.0, throttle = 1.0, airplane_keys = true}
 	session._physics_process(sim.dt())
@@ -92,3 +113,114 @@ func _check_installation(scene: Activity, variant: String) -> void:
 	_press(scene, KEY_SPACE)
 	_press(scene, KEY_ESCAPE)
 	_check(sim.paused and _home_count == before + 1, "Escape pauses and returns to Home")
+
+
+func _check_wakes(scene: Activity) -> void:
+	for side in 2:
+		var trail := Activity.Wake.new()
+		scene.add_child(trail)
+		trail.configure_lake(scene.session.lake_context())
+		scene._wakes.append(trail)
+	scene._update_wakes(7.9, Vector3.RIGHT * 2.0)
+	scene._update_wakes(8.1, Vector3.RIGHT * 2.0)
+	for trail in scene._wakes:
+		_check(trail._next == 2 and is_zero_approx(float(trail._foam.get_shader_parameter("trail_seconds"))),
+				"wake shader and deposits share the rebased epoch")
+	var model: Node3D = scene.visual.root
+	var original := model.transform
+	model.position.y += 5.0
+	scene._update_wakes(10.0, Vector3.RIGHT * 10.0)
+	for trail in scene._wakes:
+		_check(trail._next == 2 and not trail._trail.visible, "dry flight ages both wakes without emission")
+	model.transform = original
+
+
+func _check_controls(scene: Activity) -> void:
+	var session := scene.session
+	var sim := session.sim
+	var service := scene.controller_service
+	var devices := [{id = 13, name = "Unknown USB", guid = "heron-raw", known = false},
+			{id = 17, name = "Mapped pad", guid = "heron-pad", known = true},
+			{id = 19, name = "EdgeTX Radio", kind = "radio", guid = "heron-tx", known = false}]
+	service.enumerate_devices = func() -> Array: return devices
+	service.refresh()
+	session._on_joy_connection_changed(13, true)
+	_check(not session.radio.connected, "plugging in a device cannot take over the keyboard")
+	var axes := {1: -1.0}
+	session.read_axis = func(_id: int, axis: int) -> float: return float(axes.get(axis, 0.0))
+	session.read_button = func(_id: int, _button: int) -> bool: return false
+	_check(service.select_devices(17, -1), "select mapped gamepad")
+	session.radio.confirmed_gamepad_connection = func(id: int) -> bool: return id == 17
+	_press(scene, KEY_SPACE)
+	_check(sim.paused, "held throttle blocks launch on a verified gamepad")
+	axes.clear()
+	var start := InputEventJoypadButton.new()
+	start.device = 17
+	start.button_index = JOY_BUTTON_START
+	start.pressed = true
+	scene._input(start)
+	scene._input(start)
+	_check(not sim.paused, "one Pause edge resumes once")
+	start.pressed = false
+	scene._input(start)
+	var button := InputEventJoypadButton.new()
+	button.button_index = JOY_BUTTON_Y
+	button.pressed = true
+	button.device = 13
+	scene._input(button)
+	_check(not scene._following, "unselected pad cannot switch views")
+	button.device = 17
+	scene._input(button)
+	scene._input(button)
+	_check(scene._following, "held camera button changes view only once")
+	button.pressed = false
+	scene._input(button)
+	session.radio.set_rate_throttle_for_start(0.85)
+	session._physics_process(sim.dt())
+	_check(session.commands.throttle > 0.8, "gamepad supplies power")
+	button.button_index = JOY_BUTTON_BACK
+	button.pressed = true
+	scene._input(button)
+	session._physics_process(sim.dt())
+	_check(sim.paused and not scene._following and session.commands.throttle == 0.0 and sim.inputs[3] == 0.0,
+			"restart clears power and restores pilot view")
+	_press(scene, KEY_SPACE)
+	_check(not sim.paused and session.radio.throttle_position() == 0.0, "restart clears virtual throttle")
+	scene._input(button)
+	_check(not sim.paused, "held restart button cannot restart again")
+	button.pressed = false
+	scene._input(button)
+	var profile := Activity.ControllerService.Profile.defaults("radio", "radio_custom")
+	_check(service.apply_profile(profile, 19) and service.select_devices(19, -1), "select calibrated transmitter")
+	axes[2] = -1.0
+	session.radio.on_motion(19, 2, -1.0)
+	_press(scene, KEY_SPACE)
+	_check(not sim.paused, "fresh low throttle enables transmitter")
+	axes[2] = 0.8
+	session._physics_process(sim.dt())
+	_check(session.commands.throttle > 0.8, "radio supplies power")
+	_press(scene, KEY_R)
+	session._physics_process(sim.dt())
+	_press(scene, KEY_SPACE)
+	_check(sim.paused and sim.inputs[3] == 0.0, "held radio throttle cannot restart the flight")
+	axes[2] = -1.0
+	session.radio.on_motion(19, 2, -1.0)
+	_press(scene, KEY_SPACE)
+	_check(not sim.paused, "radio recovers after restart")
+	scene._notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	_press(scene, KEY_SPACE)
+	_check(sim.paused and not session.is_processing_input(), "background controls are inactive")
+	scene._notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
+	_press(scene, KEY_SPACE)
+	_check(sim.paused, "focus return needs new radio evidence")
+	session.radio.on_motion(19, 2, -1.0)
+	axes[0] = 0.8
+	_press(scene, KEY_SPACE)
+	_check(sim.paused, "focus return requires centered sticks")
+	axes[0] = 0.0
+	_press(scene, KEY_SPACE)
+	_check(not sim.paused, "explicit recovery at idle")
+	devices.pop_back()
+	service.refresh()
+	_press(scene, KEY_SPACE)
+	_check(sim.paused and session._controller_lost, "disconnect cannot silently switch to keyboard")

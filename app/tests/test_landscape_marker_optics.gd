@@ -202,11 +202,13 @@ func _initialize() -> void:
 	_check("threshold point data remains on both east-west endpoints",
 		endpoint_east_values[0] < -50.0 and endpoint_east_values[1] > 50.0)
 
+	_check("daylight skips both unpowered optical rows", not edge_node.visible and not threshold_node.visible)
 	_check("daylight keeps optical radiance and cap off", is_zero_approx(float(edge_material.get_shader_parameter("radiance")))
 		and is_zero_approx(float(threshold_material.get_shader_parameter("radiance")))
 		and is_zero_approx(float(edge_material.get_shader_parameter("night_factor")))
 		and is_zero_approx(float(threshold_material.get_shader_parameter("night_factor"))))
 	helper.apply_lighting({"sun_elevation_deg": -1.0})
+	_check("dusk restores both optical rows", edge_node.visible and threshold_node.visible)
 	var dusk_factor := float(helper.get_meta("night_factor"))
 	_check("dusk fades both rows continuously", dusk_factor > 0.45 and dusk_factor < 0.55
 		and float(edge_material.get_shader_parameter("radiance")) > 0.0

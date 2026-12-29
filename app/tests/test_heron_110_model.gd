@@ -12,7 +12,19 @@ func _check(ok: bool, message: String) -> void:
 		_failures += 1
 
 
+## Test actual trailing edges. A reversed mesh relative to its pivot would
+## still pass an assertion on the angle of the transform alone.
+func _check_edge(hinge: MeshInstance3D, direction: Vector3) -> void:
+	var aft := Vector3.ZERO
+	for point: Vector3 in hinge.mesh.get_faces():
+		if point.z > aft.z:
+			aft = point
+	var movement := hinge.basis * aft - aft
+	_check(movement.dot(direction) > 0.01, str(hinge.name) + " trailing edge")
+
+
 func _initialize() -> void:
+	_check(Heron.build(0.0).is_empty(), "reject zero installed diameter")
 	var model := Heron.build()
 	if model.is_empty():
 		print("FAIL Heron model or pivot missing")
@@ -47,8 +59,13 @@ func _initialize() -> void:
 	Heron.set_flaps(model, 20)
 	for key: String in ["rudder", "water_rudder_left", "water_rudder_right"]:
 		_check(absf(model.hinges[key].rotation_degrees.y - 30.0) < 0.01, key + " right")
+		_check_edge(model.hinges[key], Vector3.RIGHT)
 	for key: String in ["flap_left", "flap_right"]:
 		_check(absf(model.hinges[key].rotation_degrees.x - 20.0) < 0.01, key + " down")
+		_check_edge(model.hinges[key], Vector3.DOWN)
+	_check_edge(model.hinges.aileron_left, Vector3.DOWN)
+	_check_edge(model.hinges.aileron_right, Vector3.UP)
+	_check_edge(model.hinges.elevator, Vector3.UP)
 	_check(model.hinges.aileron_left.rotation.x > 0 and model.hinges.aileron_right.rotation.x < 0
 			and model.hinges.elevator.rotation.x < 0, "control polarity")
 	plane.free()

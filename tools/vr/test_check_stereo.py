@@ -1,0 +1,77 @@
+"""Synthetic, offline checks for the pilot panel's stereo projection."""
+
+import json
+from pathlib import Path
+import tempfile
+import unittest
+
+try:
+    import numpy as np
+    from PIL import Image
+except ImportError:
+    Image = None
+else:
+    from tools.vr.check_stereo import verify
+
+
+@unittest.skipIf(Image is None, "Stereo checks require Pillow and NumPy")
+class StereoTests(unittest.TestCase):
+    def capture(self, *, windows=False):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.folder = Path(temp.name)
+        self.profile = self.folder / "profile" / "OpenRC Simulator"
+        self.profile.mkdir(parents=True)
+        offsets, projections = [], []
+        for sign in (-1, 1):
+            offsets.append(dict(type="Transform3D", args=[1, 0, 0, 0, 1, 0, 0, 0, 1, sign * 0.032, 0, 0]))
+            projections.append(dict(type="Projection", args=[
+                1.03125, 0, 0, 0, 0, 1, 0, 0, sign * 0.1, 0, -1.00001, -1, 0, 0, -0.2, 0]))
+        snapshot = dict(view_count=2, use_xr=True, eye_size=[320.0, 352.0], world_scale=1.0, eye_separation_m=0.064,
+                        offsets=dict(args=offsets), projections=dict(args=projections))
+        lines = ["VR_PILOT diagnostics " + json.dumps(snapshot)]
+        # At 1.65 m the panel spans 138 px. Off-axis centres are 176 and 144 px
+        # before the 3.2 px eye offsets. A 20 cm right lean shifts both edges left.
+        pairs = [("vr", "eye", 0)] if windows else [("vr", "eye", 0), ("lean", "lean_eye", 20)]
+        for prefix, marker, shift in pairs:
+            for eye, (left, right) in enumerate(((110, 248), (72, 210))):
+                pixels = np.full((352, 320, 3), 210, dtype=np.uint8)
+                pixels[130:222, left + 1 - shift:right + 1 - shift] = (16, 29, 41)
+                path = self.profile / f"{prefix}-123-{eye}.png"
+                Image.fromarray(pixels).save(path)
+                source = f"D:\\profile\\{path.name}" if windows else path.as_posix()
+                lines.append(f"VR_PROBE {marker}={eye} size=(320, 352) file={source}")
+        log = self.folder / ("checks/flight-abc" if windows else "check/godot-abc") / "engine.log"
+        log.parent.mkdir(parents=True)
+        log.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        return log
+
+    def test_rest_and_stale_lean(self):
+        self.capture()
+        self.assertEqual(verify(self.folder, lean=True)["leftward_shift_px"], [[20, 20], [20, 20]])
+        for eye in (0, 1):
+            (self.profile / f"lean-123-{eye}.png").write_bytes((self.profile / f"vr-123-{eye}.png").read_bytes())
+        with self.assertRaises(ValueError):
+            verify(self.folder, lean=True)
+
+    def test_windows_pair_identity_order_and_dimensions(self):
+        log = self.capture(windows=True)
+        self.assertEqual(verify(self.folder)["vr"], [[110, 248], [72, 210]])
+        left, right = sorted(self.profile.glob("vr-*.png"))
+        wrong = right.rename(self.profile / "vr-456-1.png")
+        text = log.read_text(encoding="utf-8")
+        log.write_text(text.replace(right.name, wrong.name), encoding="utf-8")
+        with self.assertRaises(ValueError):
+            verify(self.folder)
+        log.write_text(text, encoding="utf-8")
+        wrong.rename(right)
+        a, b = left.read_bytes(), right.read_bytes()
+        left.write_bytes(b)
+        right.write_bytes(a)
+        with self.assertRaises(ValueError):
+            verify(self.folder)
+        with Image.open(right) as original:
+            original.crop((0, 0, 320, 351)).save(left)
+        right.write_bytes(b)
+        with self.assertRaises(ValueError):
+            verify(self.folder)

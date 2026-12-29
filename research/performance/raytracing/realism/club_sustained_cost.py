@@ -5,7 +5,8 @@ import csv
 from datetime import datetime, timedelta, timezone
 import hashlib
 import json
-from pathlib import Path
+import math
+from pathlib import Path, PureWindowsPath
 import re
 import sys
 
@@ -14,6 +15,10 @@ from club_cost import tagged_intervals
 from paired_cost import distribution
 
 
+# Windows x64 SHA-256 of the two 4.8 beta 2 files checked against the SHA-512
+# member pins in app/get-godot.sh and app/get-templates.sh. Recheck on engine changes.
+OFFICIAL = {"editor": "9d735a72c1a06bf42379829257b0bf966a6cf0ea507c6d8efa051bcfc8faccf2",
+            "template": "afb685959c66c67df9016a5f9d54996d4360b61542cdd6b15410beb2b86aeede"}
 TICKS = 14400
 DRAWS = range(0, TICKS + 1, 4)
 GPU_BUDGET_NS = 2_500_000
@@ -23,7 +28,10 @@ ARGS = ["--aircraft=jensen-das-ugly-stik-60", "--physics-backend=native", "--rat
         "--time-of-day=12:00", "--rt=settings", "--capture", "--t=0"]
 
 
-def durations(r, arm, identity):
+def durations(r, arm, identity, *, pass_rays=None, cap=60):
+    profiling = pass_rays is not None
+    if profiling != ("passes" in r) or cap not in ((60, 240) if profiling else (60,)):
+        raise ValueError("Keep instrumented flights separate from sustained timing")
     backend = r["backend"]["identity"]
     if (r["arm"] != arm or arguments(r) != ARGS or backend["backend"] != "native"
             or backend["binary_sha256"] != identity["dll"]["sha256"]
@@ -40,6 +48,8 @@ def durations(r, arm, identity):
         raise ValueError(f"{arm}: wrong build, native backend, scene or circuit")
     mode, seam, rays = ARMS[arm]
     full = mode == "full"
+    if pass_rays is not None:
+        rays = pass_rays
     a = r["admission"]
     if (a["route"] != "settings" or a["requested"]["ray_tracing"] != mode
             or a["requested"]["ray_tracing_quality"] != "high" or a["effective_mode"] != mode
@@ -49,6 +59,8 @@ def durations(r, arm, identity):
             or (not full and a["reason"] != "off_requested")):
         raise ValueError(f"{arm}: wrong settings or coverage")
     expected = dict(expected_terms(full), light_count=0, lights_matched=0)
+    if pass_rays is not None and full:
+        expected.update(ambient_samples=rays[1], specular_samples=rays[2])
     for tick, draw in zip((0, TICKS), r["draws"], strict=True):
         terms = draw["terms"]
         if arm == "official_off":
@@ -69,7 +81,7 @@ def durations(r, arm, identity):
         raise ValueError("Insufficient Full submissions for the circuit")
     timing = r["timing"]
     if (not timing["cache_deferred_first"] or not timing["cache_deferred_last"]
-            or not timing["warmup_us"] >= 10_000_000 or not timing["submission_span_us"] >= 59_750_000):
+            or not timing["warmup_us"] >= 10_000_000 or not timing["submission_span_us"] >= 3_600_000_000 // cap - 250_000):
         raise ValueError(f"{arm}: incomplete warm-up, cache deferral or duration")
     return tagged_intervals(timing["intervals"], DRAWS)
 
@@ -105,12 +117,34 @@ def same_circuit(control, trial):
         raise ValueError("Backend or endpoint pose mismatch")
 
 
+def check_engine_receipts(reference, pair):
+    if any(reference[key]["sha256"] != digest for key, digest in OFFICIAL.items()):
+        raise ValueError("Official pins mismatch")
+    check_patched_pair(pair)
+
+
+def check_patched_pair(pair):
+    # Actual PE code and file hashes are checked by the exporter before capture.
+    root = str(Path(__file__).resolve().parents[4])
+    if root not in sys.path:
+        sys.path.insert(0, root)
+    from tools.graphics.raytracing import package_windows as windows
+
+    pins = (windows.HERE / "patches.sha256").read_text(encoding="ascii").splitlines()
+    hashes = [pair[key]["sha256"] for key in ("editor", "template_release")]
+    if (pair["schema"] != 1 or pair["variant"] != "windows-rt"
+            or pair["godot_commit"] != windows.PIN or pair["scons_args"] != windows.OPTIONS
+            or [row["sha256"] + "  " + row["name"] for row in pair["patches"]] != pins
+            or hashes[0] == hashes[1] or any(not re.fullmatch("[0-9a-f]{64}", h) for h in hashes)):
+        raise ValueError("Experimental engine pair mismatch")
+
+
 def official_control(official, off, reference, identity):
     """Compare two native Off runs. The official engine has no RT status API."""
+    check_engine_receipts(reference, identity["pair"])
     if (reference["build"] != identity["build"] or reference["build"]["dirty"]
             or reference["omitted"] != [] or identity["omitted"] != []
-            or reference["dll"] != identity["dll"] or reference["exe"]["sha256"] == identity["exe"]["sha256"]
-            or any(not re.fullmatch("[0-9a-f]{64}", reference[key]["sha256"]) for key in ("editor", "template"))):
+            or reference["dll"] != identity["dll"] or reference["exe"]["sha256"] == identity["exe"]["sha256"]):
         raise ValueError("Expected two distinct releases of the same complete private circuit")
     control = durations(official, "official_off", reference)
     trial = durations(off, "patched_off", identity)
@@ -129,6 +163,26 @@ def compare(off, full, identity):
     return dict(pairs=len(control), device=off["device"], preset_decision="inconclusive",
                 interval="root viewport GPU, nearest rank", off_ms=stats(control), full_ms=stats(trial),
                 full_minus_off_ms=stats(delta), over_2_5_ms_windows=excess_windows(delta))
+
+
+def repeat_control(off, repeat, full, identity):
+    """Keep the initial comparison and report how sensitive it is to the Off run."""
+    if identity["build"]["dirty"] or identity["omitted"] != []:
+        raise ValueError("The Off repeat needs a clean complete circuit")
+    first = durations(off, "patched_off", identity)
+    second = durations(repeat, "patched_off", identity)
+    trial = durations(full, "full", identity)
+    same_circuit(off, repeat)
+    same_circuit(off, full)
+    if not off["start"] < off["end"] < repeat["start"] < repeat["end"] < full["start"] < full["end"]:
+        raise ValueError("Expected separate flights in order Off, Off, Full")
+    noise = [b - a for a, b in zip(first, second, strict=True)]
+    shared = [b - max(a, r) for a, r, b in zip(first, second, trial, strict=True)]
+    return dict(pairs=len(first), repeat_ms=stats(second), repeat_minus_off_ms=stats(noise),
+                absolute_change_ms=stats([abs(value) for value in noise]),
+                full_minus_repeat_ms=stats([b - a for a, b in zip(second, trial, strict=True)]),
+                over_2_5_ms_against_both=excess_windows(shared),
+                scope="One Full flight against two baselines. Do not subtract noise or count two trials.")
 
 
 def clock_ranges(path, report, zone):
@@ -168,10 +222,10 @@ def clock_ranges(path, report, zone):
     return driver, ranges
 
 
-def clock_context(root, off, full, offset_minutes):
+def clock_context(root, off, full, offset_minutes, *, off_folder="off"):
     """Describe clock bias around a checked pair without dropping or rescaling any GPU times."""
     zone = timezone(timedelta(minutes=offset_minutes))
-    driver, a = clock_ranges(root / "off/gpu.csv", off, zone)
+    driver, a = clock_ranges(root / off_folder / "gpu.csv", off, zone)
     version, b = clock_ranges(root / "full/gpu.csv", full, zone)
     if version != driver:
         raise ValueError("Different NVIDIA drivers across arms")
@@ -190,7 +244,7 @@ def clock_context(root, off, full, offset_minutes):
                 peak_neighborhood=window, scope="Nearby NVIDIA polls only. No per-draw clock or adjusted cost.")
 
 
-def checked_log(folder, cap, *, automatic=False, capture_id=None, vsync=False, phases=False, desktop=False):
+def checked_log(folder, cap, *, automatic=False, capture_id=None, vsync=False, phases=False, desktop=False, gpu_profile=False):
     log, = folder.glob("*/engine.log")
     receipt = json.loads(log.with_name("report.json").read_bytes())
     if automatic and (not capture_id or receipt["capture_id"] != capture_id):
@@ -200,6 +254,8 @@ def checked_log(folder, cap, *, automatic=False, capture_id=None, vsync=False, p
             "--windowed", "--resolution", "1920x1080", "--single-window"]
     if not vsync:
         args.append("--disable-vsync")
+    if gpu_profile:
+        args.append("--gpu-profile")
     args.extend(["--max-fps", str(cap), "--"])
     seconds = 10 if phases else 15 if desktop else 60
     tail = ["--warmup=10", f"--t={seconds}"] if automatic else ["--capture", "--t=0"]
@@ -209,7 +265,66 @@ def checked_log(folder, cap, *, automatic=False, capture_id=None, vsync=False, p
             or hashlib.sha256(content).hexdigest() != receipt["log_sha256"]
             or command[1:-1] != args + ARGS[:-2] + tail or not command[-1].startswith(prefix)):
         raise ValueError(f"{folder}: failed check, unexpected arguments or modified engine log")
-    return content.decode("utf-8", errors="replace").splitlines(), command[0]
+    return content.decode("utf-8", errors="replace").splitlines(), receipt
+
+
+def check_processes(arms, receipts):
+    """Include setup, warm-up and shutdown when checking for concurrent GPU work."""
+    spans = []
+    for name, receipt in receipts.items():
+        stamp = datetime.fromisoformat(receipt["started_utc"])
+        if stamp.utcoffset() != timedelta(0):
+            raise ValueError(f"{name}: expected a UTC launch time")
+        start = stamp.timestamp()
+        end = start + receipt["elapsed_seconds"]
+        if not (math.isfinite(end) and start <= arms[name]["start"] < arms[name]["end"] <= end):
+            raise ValueError(f"{name}: measured flight outside checked process lifetime")
+        spans.append((start, end))
+    spans.sort()
+    if any(before[1] > after[0] for before, after in zip(spans, spans[1:])):
+        raise ValueError("Checked processes overlap during GPU measurements")
+
+
+def gpu_receipts(root, arms, *, pass_caps=None):
+    receipts = {}
+    ids, paths, executables, bindings = set(), set(), {}, {}
+    for name, report in arms.items():
+        folder = root / name
+        if pass_caps is None:
+            lines, receipt = checked_log(folder, 60)
+        else:
+            lines, receipt = checked_log(folder, pass_caps[name], gpu_profile=True)
+        receipts[name] = receipt
+        command, capture = receipt["command"], receipt["capture_id"]
+        target = PureWindowsPath(command[-1].removeprefix("--out="))
+        executable = PureWindowsPath(command[0])
+        version = "4.8.beta2.official" if name == "official" else "4.8.beta.custom_build"
+        suffix = PureWindowsPath(name, "result.json").parts
+        if (not lines or not lines[0].startswith(f"Godot Engine v{version}.cafc17a19 ")
+                or lines.count("Club circuit 14400 ticks, 3601 draws") != 1
+                or command[command.index("--") + 1:] != report["arguments"]
+                or not target.is_absolute() or target.parts[-len(suffix):] != suffix
+                or not capture or capture in ids or target in paths):
+            raise ValueError(f"{name}: wrong engine, output, capture or incomplete circuit")
+        ids.add(capture)
+        paths.add(target)
+        executables[name] = executable
+        digests = [line.split()[-1] for line in lines if line.startswith("Club result SHA256 ")]
+        if "capture_id" in report or "executable" in report or digests:
+            if (report.get("capture_id") != capture or PureWindowsPath(report["executable"]) != executable
+                    or digests != [hashlib.sha256((folder / "result.json").read_bytes()).hexdigest()]):
+                raise ValueError(f"{name}: result does not belong to the checked process")
+            bindings[name] = "capture ID, executable, output path and logged digest"
+        else:
+            bindings[name] = "legacy output path only"
+    if "repeat/off" in arms or pass_caps is not None:
+        if "legacy output path only" in bindings.values():
+            raise ValueError("This diagnostic requires capture IDs and result digests for every arm")
+        check_processes(arms, receipts)
+    patched = {exe for key, exe in executables.items() if key != "official"}
+    if len(patched) != 1 or executables.get("official") in patched:
+        raise ValueError("Expected one patched executable and a distinct official executable")
+    return bindings
 
 
 def render_controls(frames):
@@ -286,8 +401,9 @@ def live(folder, circuit, *, vsync=False, phases=False, desktop=False):
     errors, result = validate_native_report(frames)
     if errors or result is None or not rendering_gate(frames)["eligible"]:
         raise ValueError(f"{folder}: invalid live frame report or render progress {errors[:2]}")
-    lines, executable = checked_log(folder, frames["max_fps"], automatic=True, capture_id=frames["capture_id"],
+    lines, receipt = checked_log(folder, frames["max_fps"], automatic=True, capture_id=frames["capture_id"],
                                     vsync=vsync, phases=phases, desktop=desktop)
+    executable = receipt["command"][0]
     markers = [json.loads(line.removeprefix("Club desktop ")) for line in lines if line.startswith("Club desktop ")]
     if len(markers) != int(desktop) or (desktop and phases):
         raise ValueError("Desktop observation must be separate from performance or phase timing")
@@ -387,14 +503,15 @@ def main():
     parser.add_argument("--live", type=Path, metavar="ROOT", help="Also check the two live flights under ROOT")
     parser.add_argument("--sync-control", action="store_true", help="Also check live Off with VSync enabled under ROOT/sync_off")
     parser.add_argument("--official", action="store_true", help="Check official/result.json against the patched Off flight")
+    parser.add_argument("--repeat-off", action="store_true", help="Check repeat/off/result.json between Off and Full")
     parser.add_argument("--clock-offset-minutes", type=int, help="Read both GPU arms' gpu.csv using local time minus UTC in minutes")
     parser.add_argument("--wait-control", action="store_true", help="Read only the two instrumented ten-second Off flights")
     parser.add_argument("--desktop", choices=("liveoff", "livefull"), help="Read a separate 15 s desktop marker run")
     args = parser.parse_args()
     if args.sync_control and not args.live:
         parser.error("--sync-control requires --live")
-    if (args.wait_control or args.desktop) and (args.live or args.official or args.clock_offset_minutes is not None
-                                               or (args.wait_control and args.desktop)):
+    if (args.wait_control or args.desktop) and (args.live or args.official or args.repeat_off
+                                               or args.clock_offset_minutes is not None or (args.wait_control and args.desktop)):
         parser.error("Run each diagnostic separately from GPU and uninstrumented live timing")
     try:
         if args.desktop:
@@ -413,17 +530,25 @@ def main():
             return
         reports = [json.loads((args.directory / f).read_text(encoding="utf-8"))
                    for f in ("off/result.json", "full/result.json", "identity.json")]
-        for folder in (("off", "full", "official") if args.official else ("off", "full")):
-            lines, _ = checked_log(args.directory / folder, 60)
-            if "Club circuit 14400 ticks, 3601 draws" not in lines:
-                raise ValueError(f"{folder}: missing completed circuit")
+        arms = {"off": reports[0], "full": reports[1]}
+        if args.repeat_off:
+            arms["repeat/off"] = json.loads((args.directory / "repeat/off/result.json").read_bytes())
+        if args.official:
+            arms["official"] = json.loads((args.directory / "official/result.json").read_bytes())
+        bindings = gpu_receipts(args.directory, arms)
         result = compare(*reports)
+        result["gpu_receipt_binding"] = bindings
+        if args.repeat_off:
+            result["off_repeat"] = repeat_control(arms["off"], arms["repeat/off"], arms["full"], reports[2])
         if args.official:
             reference = json.loads((args.directory / "official.json").read_bytes())
-            official = json.loads((args.directory / "official/result.json").read_bytes())
+            official = arms["official"]
             result["official_control"] = official_control(official, reports[0], reference, reports[2])
         if args.clock_offset_minutes is not None:
             result["clock_context"] = clock_context(args.directory, reports[0], reports[1], args.clock_offset_minutes)
+            if args.repeat_off:
+                result["off_repeat"]["clock_context"] = clock_context(
+                    args.directory, arms["repeat/off"], arms["full"], args.clock_offset_minutes, off_folder="repeat/off")
             if args.official:
                 driver, _ = clock_ranges(args.directory / "official/gpu.csv", official,
                                          timezone(timedelta(minutes=args.clock_offset_minutes)))

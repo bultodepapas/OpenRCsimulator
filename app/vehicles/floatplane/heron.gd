@@ -8,10 +8,12 @@ const Heron := preload("res://aircraft/heron_110_model.gd")
 const Wake := preload("res://vehicles/boat/wake_trail.gd")
 const Detail := preload("res://render/scene_detail.gd")
 const PropBlur := preload("res://render/propeller_blur.gd")
-const Airplane := preload("res://render/airplane.gd")
 const EngineSound := preload("res://render/engine_sound.gd")
 const Powertrain := preload("res://audio/powertrain_audio.gd")
 const Keyboard := preload("res://input/keyboard.gd")
+const HeldKeys := preload("res://ui/held_keys.gd")
+const ControllerService := preload("res://input/controller_service.gd")
+const ControllerInput := preload("res://input/airship_input.gd")
 const FieldLoader := preload("res://data/field_loader.gd")
 const FieldBuilder := preload("res://render/field.gd")
 const World := preload("res://render/world/world.gd")
@@ -29,7 +31,15 @@ const STATIONS := [
 ]
 
 var enable_world := true
+var controller_service: ControllerService
+var has_home := true
+var _focused := true
+var _require_neutral := true
+var _bindings := {}
+var _held := {}
+var _off_seen := {}
 var vehicle_id := ""
+var vehicle_skin := ""
 var session: Session
 var visual: Dictionary
 var camera: Camera3D
@@ -68,8 +78,10 @@ func _ready() -> void:
 	else:
 		variant = vehicle_id.get_slice("-", 2)
 	session = Session.new()
+	# Never let direct-flight enumeration replace the pilot selected on Home.
+	session.external_controller_selection = true
+	session.read_raw = Keyboard.read_airplane
 	add_child(session)
-	session.read_raw = _keyboard
 	if not session.prepare_floatplane(variant):
 		_fail("Cannot start Heron 110. " + session.pause_reason)
 		return
@@ -92,16 +104,12 @@ func _ready() -> void:
 			_fail("Cannot load Club field obstacles. " + ", ".join(obstacles.errors))
 			return
 		_obstacles = obstacles.world
-	visual = Heron.build()
+	var propulsion: Dictionary = session.aircraft.model.propulsion
+	visual = Heron.build_installed(session.aircraft.model.id, propulsion, vehicle_skin)
 	if visual.is_empty():
-		_fail("Heron 110 model or control pivots missing.")
+		_fail("Cannot prepare the Heron 110 model, controls or propeller.")
 		return
 	add_child(visual.root)
-	var propulsion: Dictionary = session.aircraft.model.propulsion
-	visual._scaled_propeller_visual = true
-	if not Airplane.apply_propeller_diameter(visual, propulsion.diameter):
-		_fail("Cannot match the propeller to the selected powerplant.")
-		return
 	if enable_world:
 		_setup_audio(propulsion)
 		visual.propeller = PropBlur.shaft_pivot(visual.propeller)
@@ -117,13 +125,25 @@ func _ready() -> void:
 	_span = session.aircraft.model.reference.b
 	_chase.configure(_span)
 	_set_station(0)
+	if controller_service == null:
+		controller_service = ControllerService.new()
+		add_child(controller_service)
+	controller_service.attach_session(session)
+	controller_service.flight_selection_changed.connect(_bind_controls)
+	_bind_controls()
 	_process(0.0)
+
+
+func _exit_tree() -> void:
+	if is_instance_valid(controller_service) and controller_service.session == session:
+		controller_service.flight_selection_changed.disconnect(_bind_controls)
+		controller_service.attach_session(null)
 
 
 func _fail(message: String) -> void:
 	startup_error = message
 	_readout.text = message
-	_hint.text = "Esc   Exit" if vehicle_id.is_empty() else "Esc   Home"
+	_hint.text = "Esc   Exit" if vehicle_id.is_empty() or not has_home else "Esc   Home"
 	set_process(false)
 	session.set_physics_process(false)
 	session.set_process_input(false)
@@ -177,6 +197,7 @@ func _setup_audio(propulsion: Dictionary) -> void:
 		# The distributed banks have no glow recording. Use the shared RPM oscillator.
 		if session.glow_is_active():
 			_engine = EngineSound.create(visual.root, session.sim, propulsion.max_rpm)
+			_engine.position = visual.propeller.position
 
 
 func _set_station(index: int) -> void:
@@ -190,21 +211,88 @@ func _set_station(index: int) -> void:
 		camera.set_meta("pilot_station", [spot.north, spot.east, down])
 
 
-func _keyboard() -> Dictionary:
-	if session.sim.paused:
-		return {roll = 0.0, pitch = 0.0, yaw = 0.0, throttle = 0.0, airplane_keys = true}
-	return Keyboard.read_airplane()
+func _bind_controls() -> void:
+	_held.clear()
+	_off_seen.clear()
+	_bindings.clear()
+	_require_neutral = true
+	var radio := session.radio
+	if not radio.connected or not radio.profile.get("configured", false): return
+	var actions := ControllerInput.ControllerActions.effective_bindings(radio.profile, {})
+	for action: String in ["pause", "camera_cycle", "restart_flight"]:
+		# Raw transmitters have no standard button layout.
+		if not radio.is_gamepad() and not radio.profile.get("actions", {}).has(action): continue
+		var binding: Dictionary = actions[action]
+		if binding.get("type") in ["axis", "button"]:
+			_bindings[action] = {id = radio.device_id, generation = radio.connection_generation,
+					kind = radio.profile.kind, binding = binding}
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and camera != null:
-		if session.radio.connected:
-			session.radio.require_neutral(true, true)
+	if camera == null: return
+	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_WINDOW_FOCUS_OUT]:
+		_focused = false
+		_require_neutral = true
+		_off_seen.clear()
+		session.set_process_input(false)
+		session.controller_focus_lost()
 		session.sim.set_paused(true)
+	elif what in [NOTIFICATION_APPLICATION_FOCUS_IN, NOTIFICATION_WM_WINDOW_FOCUS_IN]:
+		_focused = true
+		session.set_process_input(true)
+
+
+func _input(event: InputEvent) -> void:
+	if not _focused or _bindings.is_empty() or not session.radio.connected: return
+	for action: String in _bindings:
+		var edge := ControllerInput.binding_edge(event, _bindings[action], action, _held, _off_seen)
+		if edge == ControllerInput.Edge.NONE: continue
+		get_viewport().set_input_as_handled()
+		if edge == ControllerInput.Edge.PRESS:
+			match action:
+				"pause": _toggle_pause()
+				"camera_cycle": _cycle_camera()
+				"restart_flight": _restart()
+		return
+
+
+func _toggle_pause() -> void:
+	if not session.sim.paused:
+		session.sim.set_paused(true)
+		return
+	if session.radio.connected:
+		# Poll again on the actual resume edge. A previously armed transmitter
+		# can have moved since the last paused physics sample.
+		if not session._poll_controller(false): return
+		if _require_neutral and not session.radio.start_controls_neutral(): return
+	elif not session._controller_lost:
+		HeldKeys.mask(session, Keyboard.read_airplane)
+	session.resume()
+	if not session.sim.paused:
+		_require_neutral = false
+
+
+func _restart() -> void:
+	session.reset()
+	_require_neutral = true
+	if _engine != null:
+		EngineSound.restart(_engine)
+	if _recording != null:
+		_recording.reset_observer()
+	_clock = 0.0
+	_last_wet_time = -INF
+	for trail in _wakes: trail.reset_effects()
+	visual.propeller.rotation.z = 0.0
+	_set_station(_station)
+
+
+func _cycle_camera() -> void:
+	_following = not _following
+	_chase.reset()
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not (event is InputEventKey and event.pressed and not event.echo):
+	if not _focused or not (event is InputEventKey and event.pressed and not event.echo):
 		return
 	var key: Key = event.physical_keycode if event.physical_keycode else event.keycode
 	if key == KEY_ESCAPE:
@@ -220,25 +308,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	match key:
 		KEY_SPACE:
-			if session.sim.paused:
-				if not session.radio.connected or session.radio.armed:
-					session.resume()
-			else:
-				session.sim.set_paused(true)
+			_toggle_pause()
 		KEY_R:
-			session.reset()
-			if _engine != null:
-				EngineSound.restart(_engine)
-			if _recording != null:
-				_recording.reset_observer()
-			_clock = 0.0
-			_last_wet_time = -INF
-			for trail in _wakes: trail.reset_effects()
-			visual.propeller.rotation.z = 0.0
-			_set_station(_station)
+			_restart()
 		KEY_C:
-			_following = not _following
-			_chase.reset()
+			_cycle_camera()
 		KEY_P:
 			_set_station((_station + 1) % STATIONS.size())
 		KEY_F6, KEY_F7:
@@ -281,7 +355,9 @@ func _process(delta: float) -> void:
 			throttle = session.propulsion_throttle(), source = visual.propeller.global_position,
 			listener = camera.global_position, paused = sim.paused}, delta, 0.0 if sim.paused else 1.0)
 	if _engine != null:
+		# A cut or stalled glow engine can still have a windmilling prop.
 		_engine.stream_paused = sim.paused
+		_engine.volume_db = 0.0 if session.propulsion_source_running() else -80.0
 		if not sim.paused:
 			EngineSound.update(_engine, 0.0, rpm, session.aircraft.model.propulsion.max_rpm)
 	_update_hud(velocity.length(), pos.y - _water_y, rpm)
@@ -290,9 +366,15 @@ func _process(delta: float) -> void:
 ## Render-only. A raised float leaves no new trail. Previously deposited
 ## foam lives for a bounded time after lift-off, frozen on pause.
 func _update_wakes(clock: float, velocity: Vector3) -> void:
+	# Depositing may rebase the shader timestamps. Publish the new clock
+	# once, after both trails have accepted this frame's contact.
+	_deposit_wakes(clock, velocity)
 	if is_finite(_last_wet_time):
 		for trail in _wakes: trail.advance_trail(clock)
 		if clock - _last_wet_time >= Wake.LIFETIME_S: _last_wet_time = -INF
+
+
+func _deposit_wakes(clock: float, velocity: Vector3) -> void:
 	var pose: Transform3D = visual.root.transform
 	if pose.origin.y - _water_y > Session.TwinFloats.RADIUS: return
 	var heading := -pose.basis.z
@@ -310,7 +392,6 @@ func _update_wakes(clock: float, velocity: Vector3) -> void:
 		deepest.y = _water_y
 		_wakes[i].deposit(deepest, heading.normalized(), speed, 0.0, clock,
 				Color(wet, wet, clampf(-velocity.y / 1.5, 0.0, 1.0)))
-		_wakes[i].advance_trail(clock)
 		_last_wet_time = clock
 
 
@@ -320,16 +401,18 @@ func _update_hud(speed: float, height: float, rpm: float) -> void:
 		variant.to_upper(), view, speed, height, roundi(session.propulsion_throttle() * 100.0), roundi(rpm)]
 	if session.sim.paused:
 		_readout.text += "\n" + (session.pause_reason if not session.pause_reason.is_empty() else "Paused")
-		if session.radio.connected and not session.radio.armed:
+		if session.radio.connected and (not session.radio.armed or (_require_neutral and not session.radio.start_controls_neutral())):
 			_readout.text += "   Lower throttle and center sticks"
 	var action := "Space  Fly" if session.sim.paused else "Space  Pause"
 	if not session.crash.is_empty():
 		action = "Flight ended"
-	var exit_label := "Exit" if vehicle_id.is_empty() else "Home"
+	elif session._controller_lost:
+		action = "Check Controls on Home" if has_home else "Reconnect and relaunch"
+	var exit_label := "Exit" if vehicle_id.is_empty() or not has_home else "Home"
 	_hint.text = "%s      C  Camera      P  Pilot      R  Restart      Esc  %s" % [action, exit_label]
 	if session.glow_is_active() and session.crash.is_empty():
 		_hint.text += "      F6  Cut      F7  Start at idle"
-	if session.sim.paused and session.crash.is_empty() and not session.radio.connected:
+	if session.sim.paused and session.crash.is_empty() and not session.radio.connected and not session._controller_lost:
 		_hint.text += "\nW/S  Throttle      A/D  Rudder      ←/→  Roll      ↓  Nose up      ↑  Nose down"
 
 

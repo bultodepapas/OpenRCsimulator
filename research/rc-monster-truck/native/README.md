@@ -99,6 +99,23 @@ The CI workflow uploads the Linux library, platform receipt and parity log from 
 
 The previous Windows and isolated WSL Ubuntu builds passed GDExtension load/float64 smoke and 50 evaluator parity checks for evaluator-v2/solver-v3. Their dated evidence is retained in [the handling verification](../../../docs/research/rc-monster-truck/RCV-handling/performance-native-final/README.md); it does not qualify evaluator-v3/solver-v4. Windows used the pinned MSVC/SDK; its installed Visual Studio shell reported 18.10.4, while the lock's distribution label remains 18.9.12128.139. WSL qualification used Ubuntu 24.04, GCC 13.3.0 and the pinned Linux Godot binary. The timing probe used a debug Godot engine with a `template_release` extension; these short evaluator timings do not qualify exported-release performance.
 
+## Windows development with MinGW
+
+The Névé 360 requires `evaluate_tracks_v2`. An older DLL can run trucks natively while the tracked vehicle falls back to GDScript. Check the selected backend before timing a drive.
+
+On a managed Windows machine with the NK-4 toolchain, set `OPENRC_TEST_PART=rcv-qualify` for one [exclusive suite submission](../../../tools/testqueue/README.md). The worker builds in a private attempt off `C:`, runs the load, float64 and parity checks, and verifies installation. Copy the four files from the successful attempt's `rcv/` directory into `.tools/native-ground-vehicle/mingw/` in the matching checkout. Run the second command below to install them.
+
+On an unmanaged Windows x86_64 development host with GCC 15.2.0 and MinGW-w64 runtime 11.0.1, run both commands from the repository root with Godot closed.
+
+```powershell
+python -B research/rc-monster-truck/native/build.py --mingw-dev --jobs 8
+python -B research/rc-monster-truck/native/build.py --mingw-dev --install-host-only
+```
+
+For a shared development checkout with a matching Linux build, use `--mingw-dev --install-only` instead of the second command. The installer checks the parity result against the engine, binary, sources and toolchain. Distribution builds still require the pinned MSVC toolchain.
+
+Start a fresh process and run [the installed test](../../../app/tests/test_rcv_native_steps.gd) through the [checked runner](../../../docs/tools/shared.md#one-godot-script). Require both `RCV_NEVE_NATIVE verdict=pass` and `RCV_NATIVE_STEPS verdict=pass`. The second marker alone permits the legacy tracked fallback.
+
 ## Apple Silicon source builds
 
 Use a task-owned source checkout and the verified official ARM64 editor. Select the profile matching the installed Apple Clang and macOS SDK. [M1 host setup](../../../docs/tools/macos-m1.md) · [Pinned Apple toolchains](../../native-kernel/README.md#experimental-macos-arm64)
@@ -144,7 +161,7 @@ Replacement is atomic per file, not across the whole installation. If staging fa
 
 This mode writes `development_host_only: true` and exactly one platform row. Any other library already present is left on disk but receives no qualification from this installation; native selection on the other OS falls back until a full matching installation is restored. The checked `app/export.sh` gate still requires both current-source platform rows and both matching exported binaries. `check_native_pack.gd` checks two-row identity consistency and the running host's sidecar. Use normal `--install-only` once both current builds are available for export.
 
-The descriptor selects the Windows DLL or Linux shared library, and Godot exports the library declared by its `.gdextension` entry. The Linux and Windows presets use `all_resources`, include the receipt JSON and license, and allow Godot's resource dependency export to carry the declared extension library. On Windows and Linux, `VehicleDynamics` checks the receipt and binary SHA before loading; it searches the resource path and executable-relative native locations so a packaged library can load when Godot relocates it beside the executable. The Windows DLL currently depends only on `KERNEL32.dll`; it does not require an extra bundled runtime DLL. The native-enabled Windows RC-only release passed import, export, startup and backend-identified tick measurement; see the [dated evidence](../../../docs/research/rc-monster-truck/RCV-runtime/README.md#release-tick-cost). Its mean/p95 passed the 240 Hz interval, but its maximum ticks exceeded that interval and the 500 µs mean target remains open.
+The descriptor selects the Windows DLL or Linux shared library, and Godot exports the library declared by its `.gdextension` entry. The Linux and Windows presets use `all_resources`, include the receipt JSON and license, and allow Godot's resource dependency export to carry the declared extension library. On Windows and Linux, `VehicleDynamics` checks the receipt and binary SHA before loading; it searches the resource path and executable-relative native locations so a packaged library can load when Godot relocates it beside the executable. The MSVC build used in the release test depends only on `KERNEL32.dll`. The development MinGW build also uses the Windows library `msvcrt.dll`. The native-enabled Windows RC-only release passed import, export, startup and backend-identified tick measurement; see the [dated evidence](../../../docs/research/rc-monster-truck/RCV-runtime/README.md#release-tick-cost). Its mean/p95 passed the 240 Hz interval, but its maximum ticks exceeded that interval and the 500 µs mean target remains open.
 
 Godot's [4.7 `.gdextension` file documentation](https://docs.godotengine.org/en/4.7/engine_details/engine_api/gdextension/gdextension_file.html) describes platform library selection, export and dependency placement. The native Windows and Linux CI jobs passed in [workflow run 38911589589](https://github.com/bultodepapas/OpenRCsimulator/actions/runs/38911589589), producing platform artifacts and receipts for that revision. A clean export preflight at commit `7a4db6e5` (`v0.1.1-97-g7a4db6e5`, numeric version `0.1.1`) exported all three desktop packages; the SHA-256 manifest and archive CRC checks passed, as did the field/rotorcraft pack checks and Linux native-package/trimmed-flight smoke. Windows and macOS binaries were not executed on those target systems. The preflight predates the pending v0.1.2 release commit, so the full application, capture and release gate remains pending. These software checks do not establish physical accuracy or target-machine performance.
 

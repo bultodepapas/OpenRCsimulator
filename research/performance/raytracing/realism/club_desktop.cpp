@@ -96,6 +96,7 @@ static int observe(DWORD pid, HANDLE process) {
     std::printf("pid,hz,qpc,updates,tag,draw\n");
     ComPtr<IDXGIOutputDuplication> desktop;
     bool started = false;
+    unsigned images = 0;
     ULONGLONG deadline = GetTickCount64() + 150000;
     while (GetTickCount64() < deadline && WaitForSingleObject(process, 0) == WAIT_TIMEOUT) {
         POINT pos{};
@@ -114,6 +115,7 @@ static int observe(DWORD pid, HANDLE process) {
             check(desktop->ReleaseFrame(), "pointer release");
             continue;
         }
+        ++images;
         POINT verified{};
         if (!client(pid, verified) || pos.x != verified.x || pos.y != verified.y) {
             desktop->ReleaseFrame();
@@ -139,7 +141,12 @@ static int observe(DWORD pid, HANDLE process) {
         std::printf("%lu,%lld,%lld,%u,%u,%u\n", pid, frequency.QuadPart, info.LastPresentTime.QuadPart,
                 info.AccumulatedFrames, tag, number);
     }
-    return started ? 0 : 2;
+    if (!started) {
+        std::fprintf(stderr, "%s\n", !desktop ? "No unobstructed foreground 1080p client" :
+                images == 0 ? "No DXGI desktop image updates" : "No readable Club marker");
+        return 2;
+    }
+    return 0;
 }
 
 int main(int argc, char **argv) {

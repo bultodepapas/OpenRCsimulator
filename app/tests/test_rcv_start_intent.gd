@@ -56,6 +56,7 @@ func run() -> void:
 		check("browsing preserves full accepted run",snapshot(a.session)==before and a._pending_spawn_id=="track_rollers" and a.dashboard.spawn_proposal.is_visible_in_tree())
 		await settle()
 		check("garage proposal stays inside native target bounds",a.dashboard.panel.get_global_rect().end.x<=1920 and a.dashboard.panel.get_global_rect().end.y<=1080)
+		check("both restart choices are visible after the layout settles",a.dashboard.menu_scroll.get_global_rect().encloses(a.dashboard.spawn_proposal.get_global_rect()))
 		check("explicit action names the pending destination",a.dashboard.restart_at_button.text==a.dashboard.tr("Restart at %s")%a.dashboard.locations.get_item_text(a.dashboard.spawn_ids.find("track_rollers")))
 		a.dashboard.keep_run_button.grab_focus()
 		await settle()

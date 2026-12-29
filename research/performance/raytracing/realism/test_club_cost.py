@@ -11,6 +11,7 @@ from unittest.mock import patch
 
 import club_compare as club
 import club_cost as cost
+import club_pass_cost as passes
 import club_sustained_cost as sustained
 from test_club_compare import fixture
 
@@ -97,10 +98,67 @@ class SustainedCost(unittest.TestCase):
         self.assertEqual(result["over_2_5_ms_windows"], [])
         self.assertEqual(result["preset_decision"], "inconclusive")
 
+    def test_pass_profile_requires_matching_gpu_boundaries_and_actual_rays(self):
+        stages = [dict(tick=s["tick"], frame=s["frame"], club_pre=s["begin_ns"] + 1_000_000,
+                       club_post=s["end_ns"] - 500_000) for s in self.full["timing"]["intervals"]]
+        for mark in stages:
+            start = mark["club_pre"] - 1_000_000
+            mark[passes.SCENE] = start + 200_000
+            mark["Render 3D Scene"] = start + 500_000
+            mark["Render Opaque Pass"] = start + 1_500_000
+        self.full["passes"] = dict(arm="no_ambient", stages=stages)
+        with self.assertRaisesRegex(ValueError, "instrumented"):
+            sustained.compare(self.off, self.full, self.identity)
+        with self.assertRaisesRegex(ValueError, "engine status"):
+            passes.stages(self.full, "fast_ambient", self.identity)
+        for draw in self.full["draws"]:
+            draw["rays"] = [16, 0, 1]
+            draw["terms"]["ambient_samples"] = 0
+        parts = passes.stages(self.full, "fast_ambient", self.identity)
+        self.assertEqual(parts["opaque"][0], 4_000_000)
+        self.assertEqual(sum(parts[k][0] for k in passes.INTERVALS), parts["root"][0])
+        self.assertEqual(passes.summary(parts)["scene"]["burst"], .5)
+        self.assertEqual(passes.compare(parts, parts)["root"]["p95"], 0)
+        for invalid in (dict(tick=1), dict(frame=4), dict(club_pre=0), dict(club_post=6_000_001),
+                        dict(club_post=100), {passes.SCENE: 0}, dict(duplicate_mark=True)):
+            with patch.dict(stages[0], invalid), self.assertRaisesRegex(ValueError, "boundaries"):
+                passes.stages(self.full, "fast_ambient", self.identity)
+
+    def test_unchanged_off_repeat_measures_both_directions(self):
+        identity = dict(self.identity, build=dict(dirty=False), omitted=[])
+        self.off.update(start=10, end=70)
+        repeat = deepcopy(self.off)
+        repeat.update(start=80, end=140)
+        self.full.update(start=150, end=210)
+        # A faster second Off run can inflate the measured Full delta.
+        for stamp in repeat["timing"]["intervals"]:
+            stamp["end_ns"] -= 500_000
+        result = sustained.repeat_control(self.off, repeat, self.full, identity)
+        self.assertEqual(result["pairs"], 3601)
+        self.assertEqual(result["repeat_minus_off_ms"]["p95"], -.5)
+        self.assertEqual(result["absolute_change_ms"]["p95"], .5)
+        self.assertEqual(result["full_minus_repeat_ms"]["p95"], 2.5)
+        self.assertEqual(result["over_2_5_ms_against_both"], [])
+        self.full["timing"]["intervals"][0]["end_ns"] += 1_000_000
+        self.full["timing"]["intervals"][2]["end_ns"] += 250_000
+        shared = sustained.repeat_control(self.off, repeat, self.full, identity)["over_2_5_ms_against_both"]
+        self.assertEqual(shared, [dict(first_tick=0, last_tick=0, draws=1, peak_tick=0, peak_ms=3)])
+        for broken in (dict(repeat, start=69), dict(repeat, poses_sha256="f" * 64)):
+            with self.assertRaises(ValueError):
+                sustained.repeat_control(self.off, broken, self.full, identity)
+        with self.assertRaisesRegex(ValueError, "complete"):
+            sustained.repeat_control(self.off, repeat, self.full, dict(identity, omitted=["art"]))
+
     def test_official_off_requires_a_distinct_build_and_the_same_flight(self):
-        identity = dict(self.identity, build=dict(commit="1" * 40, dirty=False), omitted=[])
-        reference = dict(identity, exe=dict(sha256="c" * 64), editor=dict(sha256="d" * 64),
-                         template=dict(sha256="e" * 64))
+        with patch.object(sys, "path", [str(Path(__file__).resolve().parents[4]), *sys.path]):
+            from tools.graphics.raytracing import package_windows as windows
+        pins = (windows.HERE / "patches.sha256").read_text().splitlines()
+        pair = dict(variant="windows-rt", schema=1, godot_commit=windows.PIN, scons_args=windows.OPTIONS,
+                    patches=[dict(sha256=h, name=n) for h, n in (row.split("  ") for row in pins)],
+                    editor=dict(sha256="4" * 64), template_release=dict(sha256="5" * 64))
+        identity = dict(self.identity, build=dict(commit="1" * 40, dirty=False), omitted=[], pair=pair)
+        reference = dict(identity, exe=dict(sha256="c" * 64), editor=dict(sha256=sustained.OFFICIAL["editor"]),
+                         template=dict(sha256=sustained.OFFICIAL["template"]))
         official = deepcopy(self.off)
         official.update(arm="official_off", engine_sha256=reference["exe"]["sha256"])
         for draw in official["draws"]:
@@ -109,6 +167,12 @@ class SustainedCost(unittest.TestCase):
         self.assertEqual(result["pairs"], 3601)
         self.assertEqual(result["allowance_ms"], .1)
         self.assertEqual(result["patched_minus_official_ms"]["p95"], 0)
+        for key in ("editor", "template"):
+            with self.assertRaisesRegex(ValueError, "pins"):
+                sustained.check_engine_receipts(dict(reference, **{key: dict(sha256="0" * 64)}), pair)
+        for change in (dict(patches=[]), dict(godot_commit="b" * 40), dict(variant="other")):
+            with self.assertRaisesRegex(ValueError, "pair"):
+                sustained.check_engine_receipts(reference, dict(pair, **change))
         for changed in (dict(reference, exe=identity["exe"]), dict(reference, omitted=["tree"]),
                         dict(reference, build=dict(commit="2" * 40, dirty=False))):
             with self.assertRaises(ValueError):
@@ -167,6 +231,56 @@ class SustainedCost(unittest.TestCase):
                 with self.subTest(key=key), self.assertRaises(ValueError):
                     sustained.phase_summary(dict(report, raw_metrics=dict(metrics, **{key: [value]})))
 
+    def test_gpu_receipts_reject_reuse_and_wrong_build_or_result(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            arms, receipts = {}, {}
+            for index, name in enumerate(("off", "repeat/off", "full")):
+                launch = datetime.fromisoformat("2026-12-29T12:00:00+00:00") + timedelta(minutes=2 * index)
+                folder = root / name
+                folder.mkdir(parents=True)
+                args = [*sustained.ARGS, f"--out=D:/flight/{name}/result.json"]
+                report = dict(capture_id=name, arguments=args, executable="D:/test.exe",
+                              start=launch.timestamp() + 40, end=launch.timestamp() + 100)
+                content = json.dumps(report).encode()
+                (folder / "result.json").write_bytes(content)
+                lines = ["Godot Engine v4.8.beta.custom_build.cafc17a19 (test)",
+                         "Club result SHA256 " + hashlib.sha256(content).hexdigest(),
+                         "Club circuit 14400 ticks, 3601 draws"]
+                receipt = dict(capture_id=name, command=["D:/test.exe", "--", *args],
+                               started_utc=launch.isoformat(), elapsed_seconds=105)
+                receipts[folder] = (lines, receipt)
+                arms[name] = report
+            with patch.object(sustained, "checked_log", side_effect=lambda path, _: receipts[path]):
+                def check():
+                    return sustained.gpu_receipts(root, arms)
+
+                self.assertIn("logged digest", check()["off"])
+                second = root / "repeat/off"
+                # Flight windows remain separate even when another launch starts too soon.
+                with patch.dict(receipts[second][1], elapsed_seconds=125), self.assertRaisesRegex(
+                        ValueError, "overlap"):
+                    check()
+                with patch.dict(receipts[second][1], elapsed_seconds=95), self.assertRaisesRegex(
+                        ValueError, "outside"):
+                    check()
+                with patch.dict(receipts, {second: receipts[root / "off"]}), self.assertRaises(ValueError):
+                    check()
+                with patch.dict(arms, {"repeat/off": dict(arguments=arms["repeat/off"]["arguments"])}), \
+                        patch.dict(receipts, {second: ([lines[0], lines[-1]], receipts[second][1])}), \
+                        self.assertRaisesRegex(ValueError, "capture IDs"):
+                    check()
+                for bad in (receipts[root / "off"], (lines, dict(receipt, capture_id="off")),
+                            (lines, dict(receipt, command=["other.exe", "--", *args])),
+                            (["Godot Engine v4.8.beta2.official.cafc17a19 (test)", *lines[1:]], receipt)):
+                    receipts[folder] = bad
+                    with self.assertRaises(ValueError):
+                        check()
+                receipts[folder] = (lines, receipt)
+                (folder / "result.json").write_bytes(b"{}")
+                with self.assertRaisesRegex(ValueError, "checked process"):
+                    check()
+
     def test_live_capture_belongs_to_checked_run(self):
         with tempfile.TemporaryDirectory() as tmp:
             check = Path(tmp) / "checked"
@@ -190,7 +304,7 @@ class SustainedCost(unittest.TestCase):
                            log_sha256=hashlib.sha256(b"test").hexdigest())
             (check / "report.json").write_text(json.dumps(receipt))
             self.assertEqual(sustained.checked_log(Path(tmp), 120, automatic=True, capture_id="off", vsync=True),
-                             (["test"], "game"))
+                             (["test"], receipt))
             with self.assertRaises(ValueError):
                 sustained.checked_log(Path(tmp), 120, automatic=True, capture_id="off")
             with self.assertRaises(ValueError):
@@ -200,7 +314,7 @@ class SustainedCost(unittest.TestCase):
             command[-2] = "--t=10"
             (check / "report.json").write_text(json.dumps(receipt))
             self.assertEqual(sustained.checked_log(Path(tmp), 120, automatic=True, capture_id="off",
-                                                   vsync=True, phases=True), (["test"], "game"))
+                                                   vsync=True, phases=True), (["test"], receipt))
             with self.assertRaises(ValueError):
                 sustained.checked_log(Path(tmp), 120, automatic=True, capture_id="off", vsync=True)
 

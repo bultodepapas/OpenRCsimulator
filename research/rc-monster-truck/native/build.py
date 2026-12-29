@@ -99,15 +99,37 @@ def source_digest() -> str:
     return digest.hexdigest()
 
 
+def mingw_development_lock(lock: dict) -> dict:
+    # Same Windows compiler and runtime as NK-4. Keep the distribution lock
+    # (including the digest used by existing Linux receipts) unchanged.
+    return dict(lock, windows={
+        "compiler": "MinGW-w64", "target": "x86_64-w64-mingw32",
+        "compiler_version": "15.2.0", "mingw_runtime": "11.0.1",
+        "floating_point_flags": ["-fno-fast-math", "-ffp-contract=off"],
+        "exception_flags": ["-fexceptions"],
+    })
+
+
+def check_mingw_toolchain(expected: dict) -> None:
+    version = subprocess.run(
+        ["g++", "-E", "-P", "-include", "_mingw.h", "-"], input="__MINGW64_VERSION_STR",
+        check=True, text=True, capture_output=True).stdout.strip().splitlines()[-1]
+    actual = {
+        "target": locked.run(["g++", "-dumpmachine"], capture=True).strip(),
+        "compiler_version": locked.run(["g++", "-dumpfullversion", "-dumpversion"], capture=True).strip(),
+        "mingw_runtime": ".".join(t.strip('"') for t in version.split() if t.strip('"') not in {"", "."}),
+    }
+    if any(expected[k] != v for k, v in actual.items()):
+        raise SystemExit(f"Unexpected Windows MinGW-w64 toolchain: {actual}")
+
+
 def compiler_identity(platform: str, lock: dict) -> dict:
-    return {
-        "windows": {
-            "visual_studio_version": lock["windows"]["visual_studio_version"],
-            "compiler_toolset": lock["windows"]["compiler_toolset"],
-            "sdk_version": lock["windows"]["sdk_version"],
-        },
-        "linux": {"compiler_version": lock["linux"]["compiler_version"]},
-    }[platform]
+    if platform == "linux":
+        return {"compiler_version": lock["linux"]["compiler_version"]}
+    windows = lock["windows"]
+    keys = (("compiler", "target", "compiler_version", "mingw_runtime") if windows["compiler"] == "MinGW-w64"
+            else ("visual_studio_version", "compiler_toolset", "sdk_version"))
+    return {key: windows[key] for key in keys}
 
 
 def toolchain_digest(platform: str, platform_lock: dict, lock: dict, lock_hash: str, builder_hash: str) -> str:
@@ -225,14 +247,16 @@ def atomic_install(destination: Path, *, source: Path | None = None, contents: s
 def stage_app_native(lock: dict, dependency_license: Path | None = None, *, host_only: bool = False) -> None:
     source_hash = source_digest()
     staged: dict[str, dict] = {}
+    mingw = lock["windows"]["compiler"] == "MinGW-w64"
+    roots = {"linux": locked.TOOL_ROOT, "windows": locked.TOOL_ROOT / "mingw" if mingw else locked.TOOL_ROOT}
     platforms = (locked.host_platform_name(),) if host_only else ("windows", "linux")
     if any(platform not in ("windows", "linux") for platform in platforms):
         raise SystemExit("Development host installation supports Windows and Linux x86_64 only.")
     if host_only and locked.host_arch_name() != "x86_64":
         raise SystemExit("Development host installation requires x86_64.")
     for platform in platforms:
-        library = locked.TOOL_ROOT / expected_library_name(platform)
-        receipt = locked.TOOL_ROOT / f"build-receipt.{platform}.json"
+        library = roots[platform] / expected_library_name(platform)
+        receipt = roots[platform] / f"build-receipt.{platform}.json"
         if not library.is_file() or not receipt.is_file():
             raise SystemExit(
                 f"Native installation requires verified {', '.join(platforms)} x86_64 builds in "
@@ -242,6 +266,18 @@ def stage_app_native(lock: dict, dependency_license: Path | None = None, *, host
         validate_platform_receipt(platform, record, lock, source_hash)
         if record.get("binary_sha256") != sha256_file(library):
             raise SystemExit(f"The {platform} native binary no longer matches its build receipt.")
+        if mingw and platform == "windows":
+            log = roots[platform] / "parity-windows-latest.log"
+            if not log.is_file():
+                raise SystemExit("Missing MinGW parity log")
+            header, _, output = log.read_text(encoding="utf-8").partition("\n\n")
+            proof = json.loads(header)
+            if (proof.get("platform") != platform or proof.get("extension_target") != "template_release"
+                    or any(proof.get(k) != record[k] for k in ("source_sha256", "binary_sha256", "toolchain_sha256"))
+                    or proof.get("godot_version") != lock["godot"]["version"]
+                    or not re.search(r"^OPENRC_NATIVE_PARITY_OK checks=[1-9]\d*$", output, re.MULTILINE)
+                    or _godot_error_lines(output)):
+                raise SystemExit("Missing or stale MinGW parity result")
         staged[platform] = record
 
     if dependency_license is None:
@@ -255,7 +291,7 @@ def stage_app_native(lock: dict, dependency_license: Path | None = None, *, host
     destination.mkdir(parents=True, exist_ok=True)
     for platform in platforms:
         name = expected_library_name(platform)
-        atomic_install(destination / name, source=locked.TOOL_ROOT / name)
+        atomic_install(destination / name, source=roots[platform] / name)
     descriptor = extension_descriptor("res://native/ground_vehicle/")
     atomic_install(destination / "openrc_ground_vehicle.gdextension", contents=descriptor)
     receipt = {
@@ -266,7 +302,7 @@ def stage_app_native(lock: dict, dependency_license: Path | None = None, *, host
         "solver_version": lock["solver_version"],
         "platforms": staged,
     }
-    if host_only:
+    if host_only or mingw:
         receipt["development_host_only"] = True
     atomic_install(destination / "LICENSE.godot-cpp.md", source=dependency_license)
     # Publish the new identity only after every described file is in place.
@@ -457,6 +493,8 @@ def run_parity_test(library: Path, godot_arg: Path | None, lock: dict) -> None:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--jobs", type=int)
+    parser.add_argument("--mingw-dev", action="store_true",
+                        help="Windows development build with the NK-4 compiler, or install its qualified output")
     parser.add_argument("--output", type=Path)
     parser.add_argument("--godot", type=Path, help="pinned Godot executable for smoke and parity checks")
     parser.add_argument("--skip-smoke", action="store_true", help="build only; skip loading the extension in Godot")
@@ -466,11 +504,18 @@ def main() -> int:
     install.add_argument("--install-only", action="store_true", help="validate and stage existing artifacts without building or downloading")
     install.add_argument("--install-host-only", action="store_true", help="development only: validate and stage existing current-host artifacts; not a two-platform export installation")
     args = parser.parse_args()
+    lock = locked.load_lock()
+    if args.mingw_dev:
+        if args.skip_smoke or args.skip_parity or args.output or args.install_app:
+            parser.error("--mingw-dev requires both checks and a separate installation")
+        if not args.install_only and locked.host_platform_name() != "windows":
+            parser.error("--mingw-dev builds and host-only installations require Windows")
+        lock = mingw_development_lock(lock)
     if args.install_only or args.install_host_only:
         if args.jobs is not None or args.output is not None or args.godot is not None or args.skip_smoke or args.skip_parity:
             parser.error("install-only modes cannot be combined with build, smoke or parity options")
-        lock = locked.load_lock()
-        license_path = locked.TOOL_ROOT / "LICENSE.godot-cpp.md"
+        root = locked.TOOL_ROOT / "mingw" if args.mingw_dev else locked.TOOL_ROOT
+        license_path = root / "LICENSE.godot-cpp.md"
         sources = json.loads((ROOT / "research/native-slipstream/sources.json").read_text(encoding="utf-8"))
         matching = [row for row in sources["sources"] if row.get("component") == "godot-cpp bindings"
                     and row.get("revision") == lock["godot_cpp"]["commit"]]
@@ -486,7 +531,6 @@ def main() -> int:
     if args.jobs < 1:
         parser.error("--jobs must be positive")
 
-    lock = locked.load_lock()
     platform = locked.host_platform_name()
     arch = locked.host_arch_name()
     if arch != "x86_64":
@@ -495,7 +539,11 @@ def main() -> int:
         raise SystemExit("This research prototype currently supports Windows and Linux x86_64 only.")
 
     build_env = os.environ.copy()
-    if platform == "windows":
+    if args.mingw_dev:
+        locked.TOOL_ROOT /= "mingw"
+        platform_lock = lock["windows"]
+        check_mingw_toolchain(platform_lock)
+    elif platform == "windows":
         check_windows_toolchain(lock)
         platform_lock = lock["windows"]
     else:
@@ -522,7 +570,7 @@ def main() -> int:
         dependency, locked.SOURCES, output_dir, profile_path, lock["godot"]["extension_api"]
     )
     exception_flag = platform_lock["exception_flags"][0]
-    if platform == "windows":
+    if platform == "windows" and not args.mingw_dev:
         default_fp = 'env.Append(CXXFLAGS=["/fp:strict"])'
         adapted_flags = f'env.Append(CXXFLAGS=["/fp:strict", "{exception_flag}"])'
     else:
@@ -531,6 +579,8 @@ def main() -> int:
             'env.Append(CXXFLAGS=["-fno-fast-math", "-ffp-contract=off", '
             f'"{exception_flag}"])'
         )
+        if args.mingw_dev:
+            adapted_flags += '\n    env.Append(LINKFLAGS=["-static-libgcc", "-static-libstdc++"])'
     if sconstruct.count(default_fp) != 1:
         raise SystemExit(f"Shared SConstruct floating-point policy changed for {platform}.")
     sconstruct = sconstruct.replace(default_fp, adapted_flags)
@@ -545,6 +595,7 @@ def main() -> int:
             str(build_dir),
             f"-j{args.jobs}",
             f"platform={platform}",
+            *(["use_mingw=yes"] if args.mingw_dev else []),
             f"arch={arch}",
             "target=template_release",
         ],
@@ -566,6 +617,8 @@ def main() -> int:
         run_smoke_test(output, args.godot, lock)
     if not args.skip_parity:
         run_parity_test(output, args.godot, lock)
+    if args.mingw_dev:
+        shutil.copyfile(dependency / "LICENSE.md", locked.TOOL_ROOT / "LICENSE.godot-cpp.md")
     if args.install_app:
         stage_app_native(lock)
     return 0

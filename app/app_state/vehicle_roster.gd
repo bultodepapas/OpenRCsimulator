@@ -155,7 +155,7 @@ static func step(id: String, delta: int) -> String:
 
 
 static func uses_stock_paints(id: String) -> bool:
-	return family(id) in [GROUND, MULTIROTOR, GLIDER, BOAT]
+	return family(id) in [GROUND, MULTIROTOR, GLIDER, BOAT, FLOATPLANE]
 
 
 ## Skins of a vehicle that has paint choices, as livery-picker choices [{id, label}]; [] for the others.

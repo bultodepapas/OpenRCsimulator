@@ -2,6 +2,24 @@
 
 29 December 2026 · Linux · Experimental RC vehicles
 
+## Second independent review
+
+Three reviewers worked in separate fresh contexts on the playable Névé. Each report preserves the findings and pairs them with an engineering response and checks. H04 and E4 cover the same recovery defect from different perspectives.
+
+| Review | Findings | Main changes |
+| --- | --- | --- |
+| [Handling and gameplay](handling.md) | H01–H06 | Pivot timing, box approach, Bridge restart, assistance, independent tracks and reversing in FPV |
+| [Development and recording](engineering.md) | E1–E4 | Damaged drive, control release, scoring and run continuity |
+| [Optimization](optimization.md) | O1–O7 | Parked tracks, bridge sampling, sound, damaged mesh detail, session snapshots, prints and meter redraws |
+
+The [automated Bridge driver](../../../../research/rc-monster-truck/rcv53/route.gd) finished in 12.225 s with four clean crossings, a 52 mm stop error and no recoveries. Replay reproduced the final state byte for byte. This check uses feedback from the simulated vehicle. It does not measure how quickly a person learns the course.
+
+The follow-up ran on Linux with Godot `4.8.beta2.official.cafc17a19` and native ground dynamics. The 26 checked scripts covered the tracked vehicle, shared ground sessions, controls, terrain, effects, damage and sound. They included the Sendero, nitro and MT8 regressions and four golden flight replays. The follow-up used the solver files from `57745577d`. Later floatplane development was outside this comparison.
+
+The shared ground session change also required an [AI companion solver comparison](../../ai-companions/AFC-02/rebinds/2026-12-29-cf62bc17-to-525f9273.json). All nine retained Ugly Stik tapes produced byte-identical CSV files against the accepted baseline, with 2,881 rows each. The receipt covers the committed solver tree at `57745577d`.
+
+**Separate companion admission issue.** The profile test accepted that solver identity but rejected the independent behavior manifest for `app_root.gd` and `main.gd` at the same revision. Substituting only those two files from `d0b99ff92` in the temporary test copy passed 95 profile checks and 39 behavior manifest checks. No behavior pins were changed. The companion feature on the combined revision still needs validation of its VR and floatplane entry changes.
+
 ## Follow-up after the driving changes
 
 **The revised Névé turns under power and completed all six hill restarts.** The [driving guide](../../../plans/rc-tracked-groomer.md#precision-trail) explains the new practice course and controls. The original review below records the earlier build. Its faults, line numbers and measurements describe that baseline.

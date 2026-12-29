@@ -6,6 +6,7 @@ extends RefCounted
 
 const VehiclePaint := preload("res://render/vehicle_paint.gd")
 const Presentation := preload("res://ui/home_presentation.gd")
+const InputMemo := preload("res://render/presentation_input_memo.gd")
 const Roster := preload("res://app_state/vehicle_roster.gd")
 const GroundCatalog := preload("res://vehicles/ground/vehicle_catalog.gd")
 const AirshipCatalog := preload("res://vehicles/airship/airship_catalog.gd")
@@ -102,7 +103,10 @@ static func build(id: String, skin := "") -> Dictionary:
 		Roster.GLIDER:
 			root = Roster.Glider.build(skin).get("root")
 		Roster.FLOATPLANE:
-			root = Heron.build().get("root")
+			var installed := InputMemo.aircraft_data("res://data/floatplanes/" + id.replace("-", "_") + ".json")
+			if not installed.ok:
+				return {}
+			root = Heron.build_installed(id, installed.model.propulsion, skin).get("root")
 		Roster.MULTIROTOR:
 			var loaded: Dictionary = MultirotorData.load_file(MultirotorCatalog.DATA_PATH)
 			var prepared: Dictionary = MultirotorData.prepare(loaded.data, str(loaded.sha256)) if loaded.get("ok", false) else {}
@@ -130,8 +134,12 @@ static func build(id: String, skin := "") -> Dictionary:
 		wheel_contacts = wheel_contacts, paint_motion = keep.paint_motion if keep is AirshipVisual else null}
 
 
-## Keep activity models upright. The five-metre blimp has no worktop contacts.
+## The five-metre blimp has no worktop contacts.
 static func prepare(model: Dictionary, bounds: AABB) -> Dictionary:
+	if model.vehicle == Roster.FLOATPLANE:
+		# The water rudders hang below the keels. Settle the parked airplane
+		# on the lower hull of its visible geometry, keeping the wings level.
+		return Presentation.prepare(model, true)
 	var contacts := PackedVector3Array()
 	if model.vehicle == Roster.GROUND:
 		contacts = model.wheel_contacts

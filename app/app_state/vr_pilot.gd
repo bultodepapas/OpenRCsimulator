@@ -7,8 +7,15 @@ const Diagnostics := preload("res://app_state/vr_diagnostics.gd")
 const FLAG := "--vr-pilot"
 const VrExit := preload("res://app_state/vr_exit.gd")
 const STOP_TIMEOUT_MS := 3000
+# XrSpaceLocationFlags for a fully tracked VIEW relative to the play space.
+const ORIENTATION_BITS := 0x01 | 0x04 # VALID | TRACKED
+const POSITION_BITS := 0x02 | 0x08
 
 var _xr: OpenXRInterface
+var _bridge: RefCounted
+var _tracking: RefCounted
+var _demo_look: Node
+var _last_flags := -1
 var _app: Node
 var _session: Node
 var _view: Node3D
@@ -66,12 +73,20 @@ func attach(app: Node) -> void:
 	_device = registry.device_for_id(id)
 	_had_menu_role = id >= 0 and registry.selected_device_id("ui") == id
 	if _xr != null:
+		_bridge = VrExit.load_bridge()
+		if _bridge != null and _bridge.has_method("tracking_flags") and _bridge.has_method("close_tracking"):
+			_tracking = _bridge
+		else:
+			print("VR_PILOT tracking=engine_only position_flags=unavailable")
 		_xr.session_visible.connect(_focus_lost)
 		_xr.session_synchronized.connect(_focus_lost)
 		_xr.session_stopping.connect(_session_stopping)
 		_xr.session_loss_pending.connect(_stop)
 		_xr.instance_exiting.connect(_stop)
 		_xr.pose_recentered.connect(_runtime_recentered)
+		if OS.has_feature("windows") and OS.is_debug_build() and OS.get_environment("OPENRC_VR_DEMO_LOOK") == "1":
+			var demo: GDScript = load("res://app_state/vr_demo_look.gd")
+			_demo_look = demo.attach_to(self, _xr.get_system_info())
 	_app.open_pause()
 	_update_session()
 
@@ -138,6 +153,17 @@ func _blocker(state: int, focused: bool) -> String:
 		return "Waiting for headset focus"
 	if not focused:
 		return "Return to the OpenRC window"
+	if _tracking != null:
+		var flags: int = _tracking.tracking_flags()
+		if flags != _last_flags:
+			print("VR_PILOT location tick=", _session.sim.tick, " flags=", flags)
+			_last_flags = flags
+		if flags < 0:
+			return "Waiting for a headset pose"
+		if (flags & ORIENTATION_BITS) != ORIENTATION_BITS:
+			return "Waiting for headset orientation"
+		if (flags & POSITION_BITS) != POSITION_BITS:
+			return "Waiting for headset position"
 	if not _view.tracking_ready():
 		return "Waiting for tracking in Stage or Local space"
 	if _pending_center:
@@ -161,6 +187,8 @@ func _focus_lost() -> void:
 func _hold(reason: String) -> void:
 	if _last_reason == reason:
 		return
+	if _demo_look != null:
+		_demo_look.cancel()
 	_last_reason = reason
 	if not _session.holds.has("vr_tracking"):
 		_session.hold("vr_tracking")
@@ -175,6 +203,7 @@ func _stop() -> void:
 		return
 	_closing = true
 	_session.hold("vr_stopping")
+	_close_tracking()
 	printerr("VR_PILOT stopped: OpenXR session ended. Relaunch without XR for desktop flight.")
 	_app.quit_app.call_deferred()
 
@@ -185,7 +214,17 @@ func _session_stopping() -> void:
 
 
 func _exit_bridge() -> RefCounted:
-	return VrExit.load_bridge()
+	return _bridge
+
+
+func _close_tracking() -> void:
+	if _tracking != null:
+		_tracking.close_tracking()
+		_tracking = null
+
+
+func _exit_tree() -> void:
+	_close_tracking()
 
 
 func _session_running() -> bool:
@@ -200,6 +239,7 @@ func request_stop() -> void:
 		return
 	_closing = true
 	_session.hold("vr_stopping")
+	_close_tracking()
 	if not _session_running():
 		return
 	var bridge := _exit_bridge()
