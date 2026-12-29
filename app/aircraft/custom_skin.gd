@@ -15,7 +15,10 @@ const MOONRUNNER_DERIVATIVE_ASSET_SHA256 := "54d67d9bbfe4ce4abdc4bafa523c3bf8124
 const TIMBER_LEGACY_PAINT_IDENTITY := "1cfbbec926b1589005a35769d957edcd3e67e7edfe690278aefd2b5f627540e6"
 const TIMBER_LOD_PAINT_IDENTITY := "375f9373e4755aad93a9907e829ed267e340c16142584991de0fb22aa4e9eedd"
 const TIMBER_LIGHTING_PAINT_IDENTITY := "53f22b761f7df22df02c0593226179d84d17c68e95e2c13913b3057d352dfbcc"
-const TIMBER_CURRENT_PAINT_IDENTITY := "1a04e53e9008d342725786220669196714a0e221d5bbe69b2e2ad056a0f31bec"
+const TIMBER_SAMPLING_PAINT_IDENTITY := "1a04e53e9008d342725786220669196714a0e221d5bbe69b2e2ad056a0f31bec"
+# The Blender fittings retain the positions, normals, indices and UVs
+# of all 34 paint surfaces in the distributed six-view projection.
+const TIMBER_CURRENT_PAINT_IDENTITY := "9a41173a7ab486c071d025ea28e5f7a3e9fbf1a7169fbe0a468cbbfe045a48e4"
 # Reviewed old-template/current-model pairs retain identical paint surfaces and UVs.
 const STIK_LEGACY_PAINT_IDENTITY := "2ef3a67e9501f9f85c80f795303ac8cd49f3449563dfbc83e351e7e2dfc0d94b"
 const STIK_CURRENT_PAINT_IDENTITY := "7a266dac7cf607e9211fd86215c714902288f48f405e8552e0622556f447a6e7"
@@ -341,7 +344,7 @@ static func _base(aircraft_id: String = "moonrunner-x99") -> Dictionary:
 
 static func _compatible_timber_template(visual_family: String, template_identity: String, actual_identity: String) -> bool:
 	return visual_family == "turbo-lumber-evolution" and actual_identity == TIMBER_CURRENT_PAINT_IDENTITY \
-		and template_identity in [TIMBER_LEGACY_PAINT_IDENTITY, TIMBER_LOD_PAINT_IDENTITY, TIMBER_LIGHTING_PAINT_IDENTITY]
+		and template_identity in [TIMBER_LEGACY_PAINT_IDENTITY, TIMBER_LOD_PAINT_IDENTITY, TIMBER_LIGHTING_PAINT_IDENTITY, TIMBER_SAMPLING_PAINT_IDENTITY]
 
 
 static func _compatible_paint_template(visual_family: String, template_identity: String, actual_identity: String) -> bool:

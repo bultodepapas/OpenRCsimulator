@@ -15039,3 +15039,9 @@ msgstr "Vehículo de orugas experimental con tracción y suspensión estimadas. 
 
 msgid "Twin-track electric · Differential steering · Experimental"
 msgstr "Dos orugas eléctricas · Dirección diferencial · Experimental"
+
+msgid "Lightweight 3D aerobat · 1.50 m · 6S electric"
+msgstr "Acrobático 3D ligero · 1,50 m · eléctrico 6S"
+
+msgid "Experimental 3D aerobat. Mass distribution, aerodynamic response and battery losses are estimates pending flight tests."
+msgstr "Acrobático 3D experimental. La distribución de masas, la respuesta aerodinámica y las pérdidas de la batería son estimaciones pendientes de pruebas de vuelo."

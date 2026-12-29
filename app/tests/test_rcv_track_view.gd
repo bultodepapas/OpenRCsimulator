@@ -1,4 +1,5 @@
 extends SceneTree
+const Activity := preload("res://vehicles/ground/ground_scene.gd")
 const Course := preload("res://physics/ground_vehicle/airfield_course.gd")
 const Field := preload("res://data/field_loader.gd")
 const View := preload("res://vehicles/ground/airfield_track_view.gd")
@@ -17,8 +18,27 @@ func _initialize() -> void:
 		return
 	var course: Dictionary = built.course
 	var road := func(n: float, e: float) -> Dictionary: return Course.sample(course, n, e)
-	var view := View.build(course, road, null, {track_bands = true})
+	var key := Activity._drive_surface_key(course, false)
+	var options := {track_bands = true, cache_key = key}
+	var view := View.build(course, road, null, options)
 	var surface := view.get_node("DirtLoopSurface") as MeshInstance3D
+	var next := course.duplicate(true)
+	var warm := View.build(next, road, null, {track_bands = true, cache_key = Activity._drive_surface_key(next, false)})
+	var reused := warm.get_node("DirtLoopSurface") as MeshInstance3D
+	check(reused.mesh == surface.mesh and reused.material_override != surface.material_override
+		and warm.get_node("ReliefShadow").mesh == view.get_node("ReliefShadow").mesh,
+		"repeated drive keeps both meshes and has a private finish")
+	warm.free()
+	var changed := course.duplicate(true)
+	changed.track.shoulder_m += 0.01
+	check(Activity._drive_surface_key(changed, false) != key, "drive cache follows the actual layout")
+	changed = course.duplicate(true)
+	changed.surface_rects[0] += 0.01
+	check(Activity._drive_surface_key(changed, false) != key, "drive cache follows ground geometry")
+	changed = course.duplicate(true)
+	changed.lake.identity = "another lake"
+	check(Activity._drive_surface_key(changed, false) != key and Activity._drive_surface_key(course, true) != key,
+		"drive cache separates lakes and road samplers")
 	var bridge := view.get_node("TrackBridge") as MeshInstance3D
 	check(bridge.get_aabb().size.distance_to(Vector3(8.6, 0.37, 3.44)) < 0.0001
 		and (bridge.transform * Vector3(4.3, 0.0, 0.0)).distance_to(Vector3(3.44, 1.195, -37.02)) < 0.0001

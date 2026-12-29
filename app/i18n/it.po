@@ -16276,3 +16276,9 @@ msgstr "Cingolato sperimentale con valori stimati di trazione e sospensioni. Ste
 
 msgid "Twin-track electric · Differential steering · Experimental"
 msgstr "Due cingoli elettrici · Sterzo differenziale · Sperimentale"
+
+msgid "Lightweight 3D aerobat · 1.50 m · 6S electric"
+msgstr "Acrobatico 3D leggero · 1,50 m · elettrico 6S"
+
+msgid "Experimental 3D aerobat. Mass distribution, aerodynamic response and battery losses are estimates pending flight tests."
+msgstr "Acrobatico 3D sperimentale. Distribuzione delle masse, risposta aerodinamica e perdite della batteria sono stime da verificare in volo."

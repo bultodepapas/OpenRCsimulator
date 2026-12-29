@@ -90,7 +90,7 @@ func _check_installation(scene: Activity, variant: String) -> void:
 		_check(not Lake.sample_terrain_validated(lake, spot.north, spot.east).covered, "pilot outside bank slope")
 	_check(sim.state == spawn and sim.tick == 0 and sim.paused, "changing views preserves paused state")
 	_press(scene, KEY_SPACE)
-	_check(not sim.paused, "resume")
+	_check(not sim.paused and scene.is_simulation_running(), "resume defers pipeline cache writes")
 	if variant == "n120":
 		_press(scene, KEY_F6)
 		_check(not session.propulsion_source_running() and sim.aux[0] > 0.0 and scene._engine.volume_db <= -80.0,
@@ -105,7 +105,7 @@ func _check_installation(scene: Activity, variant: String) -> void:
 	_check(sim.tick == 1 and session.commands.yaw > 0.0 and session.commands.throttle > 0.0
 			and session.crash.is_empty() and sim.fault_reason.is_empty(), variant + " first flight tick")
 	_press(scene, KEY_SPACE)
-	_check(sim.paused, "pause")
+	_check(sim.paused and not scene.is_simulation_running(), "pause permits pipeline cache writes")
 	_press(scene, KEY_C)
 	_press(scene, KEY_R)
 	_check(sim.paused and sim.tick == 0 and sim.state == spawn and scene.camera.position.x == 100.0, "restart at selected bank")

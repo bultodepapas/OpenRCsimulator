@@ -72,6 +72,7 @@ def generated_files() -> dict[Path, bytes]:
         "aircraft_id": spec["aircraft_id"],
         "geometry_revision": geometry["revision"],
         "source_glb_sha256": actual_glb_hash,
+        "fittings_sha256": sha256(APP / "fittings.glb"),
         "material_profiles": spec["material_profiles"],
         "surface_details": spec["surface_details"],
         "paint_seam_repair": spec["paint_seam_repair"],

@@ -172,9 +172,26 @@ func _run() -> void:
 	check("inferred position cannot establish the pilot station", not pilot._ready_reported
 		and pilot._last_reason == "Waiting for headset position" and sim.paused and sim.tick == 0
 		and session.holds.has("vr_tracking") and session.holds.has("vr_start"))
+	# A simulator preview can own the desktop even when OpenXR is focused.
+	app.focused = false
 	sample.flags = 15
 	await physics_frame
 	await ui.settle()
+	_enter(true)
+	await ui.settle()
+	check("a focused headset cannot start an unfocused game", not pilot._ready_reported
+		and pilot._last_reason == "Return to the OpenRC window" and sim.paused and sim.tick == 0
+		and session.holds.has("vr_tracking") and session.holds.has("vr_start"))
+	app.focused = true
+	await physics_frame
+	await ui.settle()
+	_enter(false)
+	await ui.settle()
+	check("returning to the game discards the early start", pilot._ready_reported
+		and sim.paused and sim.tick == 0 and session.holds.has("menu") and session.holds.has("vr_start"))
+	check("the start panel faces the centered pilot after focus returns",
+		app.pause_menu._panel.global_transform.is_equal_approx(
+			view.camera.global_transform.translated_local(Vector3(0, 0, -1.65))))
 	check("tracked and centered at tick zero", pilot._ready_reported and not session.holds.has("vr_tracking")
 		and sim.tick == 0 and sim.paused and app.pause_menu.continue_button.has_focus())
 	await ui.tap(KEY_ENTER)
@@ -269,7 +286,9 @@ func _run() -> void:
 	check("menu stays in world", panel == app.pause_menu._panel.global_transform)
 	await ui.tap(KEY_DOWN)
 	await ui.tap(KEY_ENTER)
-	check("recenter through keyboard", view.camera.position.is_zero_approx() and sim.paused)
+	check("recenter through keyboard", view.camera.position.is_zero_approx() and sim.paused
+		and app.pause_menu._panel.global_transform.is_equal_approx(
+			view.camera.global_transform.translated_local(Vector3(0, 0, -1.65))))
 	app.devices.clear()
 	app.controllers.refresh()
 	await ui.settle()

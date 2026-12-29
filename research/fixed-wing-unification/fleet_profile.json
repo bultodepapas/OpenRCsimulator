@@ -189,6 +189,31 @@
     ]
    }
   },
+  "battery/impulso_xl_pack": {
+   "present": [
+    "BCY",
+    "CAM",
+    "DW",
+    "FIN",
+    "GE",
+    "HH",
+    "IND",
+    "NF",
+    "PF",
+    "PST",
+    "RT",
+    "SD",
+    "SEP",
+    "SPIN",
+    "SS",
+    "STALL",
+    "TA",
+    "WBL",
+    "WS",
+    "XF"
+   ],
+   "waivers": {}
+  },
   "battery/moonrunner_x99_6s_pack": {
    "present": [
     "BCY",
@@ -538,6 +563,31 @@
      0.0
     ]
    }
+  },
+  "impulso_xl": {
+   "present": [
+    "BCY",
+    "CAM",
+    "DW",
+    "FIN",
+    "GE",
+    "HH",
+    "IND",
+    "NF",
+    "PF",
+    "PST",
+    "RT",
+    "SD",
+    "SEP",
+    "SPIN",
+    "SS",
+    "STALL",
+    "TA",
+    "WBL",
+    "WS",
+    "XF"
+   ],
+   "waivers": {}
   },
   "jensen_ugly_stik_60": {
    "present": [

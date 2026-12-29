@@ -16,6 +16,7 @@ const CATALOG_AIRPLANE_TAGS := {
 	"stik-electric-6s": "lipo",
 	"gp-extra-300s-60": "glow_fuel",
 	"extra-300-electric": "lipo",
+	"impulso-xl": "lipo",
 	"big-gasser-123": "gasoline",
 	"mega-stick": "gasoline",
 	"mega-stick-low-wing": "gasoline",

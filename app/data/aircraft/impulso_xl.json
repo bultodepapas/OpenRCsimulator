@@ -1,0 +1,2104 @@
+{
+  "format": "openrc-aircraft v2",
+  "id": "impulso-xl",
+  "convention_id": "openrc-le-frd-v1",
+  "physical_identity_version": 1,
+  "description": "Impulso XL, light electric 3D aerobat, 6S nominal bus and 16x7 wood prop. Estimated installation without flight validation.",
+  "frames": {
+    "le_frame": "Aft/right/up from the wing root leading edge at station 290 mm on the shaft axis",
+    "body": "Forward/right/down about inventory CG"
+  },
+  "capabilities": {
+    "controls": "conventional",
+    "gear": "fixed_taildragger",
+    "propulsion_layout": "single_tractor",
+    "energy": "fixed_voltage",
+    "damage": "terminal_hull",
+    "flaps": "not_simulated"
+  },
+  "reference": {
+    "wing_area": {
+      "value": 0.6806438,
+      "unit": "m2",
+      "kind": "derived",
+      "source": "https://www.precisionaerobatics.com/wp-content/uploads/2021/12/ADXL-iPAs-set-up.pdf 1055 square inches"
+    },
+    "wing_span": {
+      "value": 1.5,
+      "unit": "m",
+      "kind": "manual",
+      "source": "https://www.precisionaerobatics.com/wp-content/uploads/2021/12/ADXL-iPAs-set-up.pdf"
+    },
+    "mean_chord": {
+      "value": 0.453762533333,
+      "unit": "m",
+      "kind": "derived",
+      "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py S/b"
+    },
+    "root_chord": {
+      "value": 0.52,
+      "unit": "m",
+      "kind": "derived",
+      "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py dimensions.json centre chord"
+    },
+    "tip_chord": {
+      "value": 0.387525066667,
+      "unit": "m",
+      "kind": "derived",
+      "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py area-equivalent trapezoid from span, area and root"
+    },
+    "aero_reference_point": {
+      "value": [
+        0.115,
+        0.0,
+        0.0
+      ],
+      "unit": "m",
+      "kind": "estimated",
+      "source": "assets/aircraft/impulso-xl/blender/wings.py approximate quarter MAC, 457.6 mm MAC"
+    },
+    "planform": "tapered"
+  },
+  "balance": {
+    "plan_cg": {
+      "value": [
+        0.15,
+        0.0,
+        -0.005
+      ],
+      "unit": "m",
+      "kind": "estimated",
+      "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py estimated 32.8 percent MAC and 5 mm below thrust axis"
+    },
+    "configuration": "estimated-6s-2600-v1",
+    "cg_tolerance": {
+      "value": 0.001,
+      "unit": "m",
+      "kind": "estimated",
+      "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py inventory closure tolerance"
+    },
+    "firewall": {
+      "value": [
+        -0.168,
+        0.0,
+        0.0
+      ],
+      "unit": "m",
+      "kind": "derived",
+      "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py drive.py motor cross mount"
+    }
+  },
+  "inventory": [
+    {
+      "id": "item_wing_main",
+      "name": "Wing, ailerons and joiner",
+      "mass": {
+        "value": 0.43,
+        "unit": "kg",
+        "kind": "estimated",
+        "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py partition of the V3 flying weight"
+      },
+      "position": {
+        "value": [
+          0.21,
+          0.0,
+          0.0
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "assets/aircraft/impulso-xl/blender/ component centroid estimate"
+      },
+      "size": {
+        "value": [
+          0.44,
+          1.44,
+          0.05
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "assets/aircraft/impulso-xl/blender/ aligned inertia envelope"
+      }
+    },
+    {
+      "id": "item_fuselage_main",
+      "name": "Fuselage, canopy, covering, LEDs and remaining hardware",
+      "mass": {
+        "value": 0.4034,
+        "unit": "kg",
+        "kind": "derived",
+        "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py residual of the approximate 2080 g flying weight in https://www.precisionaerobatics.com/wp-content/uploads/2021/12/ADXL-iPAs-set-up.pdf"
+      },
+      "position": {
+        "value": [
+          0.216276152702,
+          0.00249429846306,
+          0.0108200297471
+        ],
+        "unit": "m",
+        "kind": "derived",
+        "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py aggregate centre closes the estimated balance point"
+      },
+      "size": {
+        "value": [
+          0.85,
+          0.15,
+          0.18
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "assets/aircraft/impulso-xl/blender/ forward concentration of equipment in fuselage"
+      }
+    },
+    {
+      "id": "item_horizontal_tail",
+      "name": "Stabilizer and elevator",
+      "mass": {
+        "value": 0.07,
+        "unit": "kg",
+        "kind": "estimated",
+        "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py partition of the V3 flying weight"
+      },
+      "position": {
+        "value": [
+          0.92,
+          0.0,
+          -0.012
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "assets/aircraft/impulso-xl/blender/ component centroid estimate"
+      },
+      "size": {
+        "value": [
+          0.24,
+          0.696,
+          0.012
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "assets/aircraft/impulso-xl/blender/ aligned inertia envelope"
+      }
+    },
+    {
+      "id": "item_vertical_tail",
+      "name": "Fin and rudder",
+      "mass": {
+        "value": 0.048,
+        "unit": "kg",
+        "kind": "estimated",
+        "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py partition of the V3 flying weight"
+      },
+      "position": {
+        "value": [
+          1.1,
+          0.0,
+          0.055
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "assets/aircraft/impulso-xl/blender/ component centroid estimate"
+      },
+      "size": {
+        "value": [
+          0.245,
+          0.012,
+          0.319
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "assets/aircraft/impulso-xl/blender/ aligned inertia envelope"
+      }
+    },
+    {
+      "id": "item_motor_main",
+      "name": "24-pole 450 Kv outrunner",
+      "mass": {
+        "value": 0.213,
+        "unit": "kg",
+        "kind": "manual",
+        "source": "https://precisionaerobatics.com/thrustwp/product/thrust-60-revo-24-poles-motor-with-rotorkool-technology/"
+      },
+      "position": {
+        "value": [
+          -0.191,
+          0.0,
+          0.0
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "assets/aircraft/impulso-xl/blender/ component centroid estimate"
+      },
+      "size": {
+        "value": [
+          0.0447,
+          0.0462,
+          0.0462
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "assets/aircraft/impulso-xl/blender/ aligned inertia envelope"
+      }
+    },
+    {
+      "id": "item_propeller_main",
+      "name": "16x7 laminated wood propeller",
+      "mass": {
+        "value": 0.035,
+        "unit": "kg",
+        "kind": "estimated",
+        "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py partition of the V3 flying weight"
+      },
+      "position": {
+        "value": [
+          -0.245,
+          0.0,
+          0.0
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "assets/aircraft/impulso-xl/blender/ component centroid estimate"
+      },
+      "size": {
+        "value": [
+          0.012,
+          0.308181764548,
+          0.032
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "assets/aircraft/impulso-xl/blender/ aligned inertia envelope"
+      }
+    },
+    {
+      "id": "item_spinner_main",
+      "name": "Carbon spinner and adapter",
+      "mass": {
+        "value": 0.019,
+        "unit": "kg",
+        "kind": "estimated",
+        "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py partition of the V3 flying weight"
+      },
+      "position": {
+        "value": [
+          -0.255,
+          0.0,
+          0.0
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "assets/aircraft/impulso-xl/blender/ component centroid estimate"
+      },
+      "size": {
+        "value": [
+          0.055,
+          0.055,
+          0.055
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "assets/aircraft/impulso-xl/blender/ aligned inertia envelope"
+      }
+    },
+    {
+      "id": "item_esc_main",
+      "name": "80 A ESC and leads",
+      "mass": {
+        "value": 0.086,
+        "unit": "kg",
+        "kind": "estimated",
+        "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py partition of the V3 flying weight"
+      },
+      "position": {
+        "value": [
+          -0.1,
+          0.0,
+          -0.025
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "assets/aircraft/impulso-xl/blender/ component centroid estimate"
+      },
+      "size": {
+        "value": [
+          0.055,
+          0.032,
+          0.016
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "assets/aircraft/impulso-xl/blender/ aligned inertia envelope"
+      }
+    },
+    {
+      "id": "item_receiver_main",
+      "name": "Receiver and antenna leads",
+      "mass": {
+        "value": 0.016,
+        "unit": "kg",
+        "kind": "estimated",
+        "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py partition of the V3 flying weight"
+      },
+      "position": {
+        "value": [
+          0.25,
+          0.0,
+          0.02
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "assets/aircraft/impulso-xl/blender/ component centroid estimate"
+      },
+      "size": {
+        "value": [
+          0.04,
+          0.028,
+          0.016
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "assets/aircraft/impulso-xl/blender/ aligned inertia envelope"
+      }
+    },
+    {
+      "id": "item_servos_wing",
+      "name": "Aileron servos",
+      "mass": {
+        "value": 0.0468,
+        "unit": "kg",
+        "kind": "manual",
+        "source": "https://www.precisionaerobatics.com/product/nexatec-nxt-200hv/ two at 23.4 g each"
+      },
+      "position": {
+        "value": [
+          0.245,
+          0.0,
+          -0.017
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "assets/aircraft/impulso-xl/blender/ component centroid estimate"
+      },
+      "size": {
+        "value": [
+          0.028,
+          1.17952659995,
+          0.018
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "assets/aircraft/impulso-xl/blender/ aligned inertia envelope"
+      }
+    },
+    {
+      "id": "item_servo_elevator",
+      "name": "Elevator servo",
+      "mass": {
+        "value": 0.0234,
+        "unit": "kg",
+        "kind": "manual",
+        "source": "https://www.precisionaerobatics.com/product/nexatec-nxt-200hv/"
+      },
+      "position": {
+        "value": [
+          0.758,
+          -0.043,
+          -0.046
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "assets/aircraft/impulso-xl/blender/ component centroid estimate"
+      },
+      "size": {
+        "value": [
+          0.028,
+          0.018,
+          0.0126
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "assets/aircraft/impulso-xl/blender/ aligned inertia envelope"
+      }
+    },
+    {
+      "id": "item_servo_rudder",
+      "name": "Pull-pull rudder servo",
+      "mass": {
+        "value": 0.0234,
+        "unit": "kg",
+        "kind": "manual",
+        "source": "https://www.precisionaerobatics.com/product/nexatec-nxt-200hv/"
+      },
+      "position": {
+        "value": [
+          0.83,
+          0.0,
+          0.008
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "assets/aircraft/impulso-xl/blender/ component centroid estimate"
+      },
+      "size": {
+        "value": [
+          0.028,
+          0.0126,
+          0.018
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "assets/aircraft/impulso-xl/blender/ aligned inertia envelope"
+      }
+    },
+    {
+      "id": "item_gear_main",
+      "name": "Carbon legs, wheels and fairings",
+      "mass": {
+        "value": 0.138,
+        "unit": "kg",
+        "kind": "estimated",
+        "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py partition of the V3 flying weight"
+      },
+      "position": {
+        "value": [
+          0.018,
+          0.0,
+          -0.191
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "assets/aircraft/impulso-xl/blender/ component centroid estimate"
+      },
+      "size": {
+        "value": [
+          0.1,
+          0.55,
+          0.17
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "assets/aircraft/impulso-xl/blender/ aligned inertia envelope"
+      }
+    },
+    {
+      "id": "item_gear_tail",
+      "name": "Tailwheel and spring wire",
+      "mass": {
+        "value": 0.01,
+        "unit": "kg",
+        "kind": "estimated",
+        "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py partition of the V3 flying weight"
+      },
+      "position": {
+        "value": [
+          1.06,
+          0.0,
+          -0.12
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "assets/aircraft/impulso-xl/blender/ component centroid estimate"
+      },
+      "size": {
+        "value": [
+          0.075,
+          0.015,
+          0.062
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "assets/aircraft/impulso-xl/blender/ aligned inertia envelope"
+      }
+    },
+    {
+      "id": "item_cowling",
+      "name": "Cowling and cooling baffles",
+      "mass": {
+        "value": 0.068,
+        "unit": "kg",
+        "kind": "estimated",
+        "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py partition of the V3 flying weight"
+      },
+      "position": {
+        "value": [
+          -0.118,
+          0.0,
+          0.0
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "assets/aircraft/impulso-xl/blender/ component centroid estimate"
+      },
+      "size": {
+        "value": [
+          0.19,
+          0.162,
+          0.194
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "assets/aircraft/impulso-xl/blender/ aligned inertia envelope"
+      }
+    },
+    {
+      "id": "item_motor_box",
+      "name": "Motor box and mount",
+      "mass": {
+        "value": 0.078,
+        "unit": "kg",
+        "kind": "estimated",
+        "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py partition of the V3 flying weight"
+      },
+      "position": {
+        "value": [
+          -0.096,
+          0.0,
+          0.0
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "assets/aircraft/impulso-xl/blender/ component centroid estimate"
+      },
+      "size": {
+        "value": [
+          0.132,
+          0.09,
+          0.076
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "assets/aircraft/impulso-xl/blender/ aligned inertia envelope"
+      }
+    },
+    {
+      "id": "item_battery_main",
+      "name": "6S 2600 mAh LiPo",
+      "energy_source": "lipo",
+      "mass": {
+        "value": 0.372,
+        "unit": "kg",
+        "kind": "manual",
+        "source": "https://www.precisionaerobatics.com/product/pa-v4-lipo-2600mah-6s-22-2v-25-50c/ approximately 372 g including XT60"
+      },
+      "size": {
+        "value": [
+          0.107,
+          0.035,
+          0.05
+        ],
+        "unit": "m",
+        "kind": "manual",
+        "source": "https://www.precisionaerobatics.com/product/pa-v4-lipo-2600mah-6s-22-2v-25-50c/ 107 x 35 x 50 mm (L x W x H)"
+      },
+      "position": {
+        "value": [
+          0.08,
+          0.0,
+          0.039
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "assets/aircraft/impulso-xl/blender/avionics.py pack centre, class dimensions replace the visual sleeve"
+      }
+    }
+  ],
+  "start": {
+    "level_speed": {
+      "value": 14.0,
+      "unit": "m/s",
+      "kind": "estimated",
+      "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py initial level flight near twice estimated stall speed"
+    }
+  },
+  "controls": {
+    "surface_ids": {
+      "aileron_left": "surface_aileron_left",
+      "aileron_right": "surface_aileron_right",
+      "elevator": "surface_elevator",
+      "rudder": "surface_rudder"
+    },
+    "max_throw": {
+      "aileron": {
+        "value": 45.0,
+        "unit": "deg",
+        "kind": "estimated",
+        "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py estimated 3D setup within the model's 55 degree inspection range, no measured throws"
+      },
+      "elevator": {
+        "value": 55.0,
+        "unit": "deg",
+        "kind": "estimated",
+        "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py estimated 3D setup within the model's 55 degree inspection range, no measured throws"
+      },
+      "rudder": {
+        "value": 50.0,
+        "unit": "deg",
+        "kind": "estimated",
+        "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py estimated 3D setup within the model's 55 degree inspection range, no measured throws"
+      }
+    },
+    "servo_full_throw_time": {
+      "value": 0.12,
+      "unit": "s",
+      "kind": "estimated",
+      "source": "https://www.precisionaerobatics.com/product/nexatec-nxt-200hv/ 0.116 s/60 deg at 7.4 V, 55 deg plus linkage and load allowance"
+    },
+    "rates": {
+      "normal": {
+        "aileron": {
+          "value": 0.311111111111,
+          "unit": "1",
+          "kind": "estimated",
+          "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py Normal 14 degrees, low-rate aerobatics estimate"
+        },
+        "aileron_expo": {
+          "value": 0.35,
+          "unit": "1",
+          "kind": "estimated",
+          "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py estimated Normal centre softening"
+        },
+        "elevator": {
+          "value": 0.218181818182,
+          "unit": "1",
+          "kind": "estimated",
+          "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py Normal 12 degrees, low-rate aerobatics estimate"
+        },
+        "elevator_expo": {
+          "value": 0.35,
+          "unit": "1",
+          "kind": "estimated",
+          "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py estimated Normal centre softening"
+        },
+        "rudder": {
+          "value": 0.48,
+          "unit": "1",
+          "kind": "estimated",
+          "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py Normal 24 degrees, low-rate aerobatics estimate"
+        },
+        "rudder_expo": {
+          "value": 0.3,
+          "unit": "1",
+          "kind": "estimated",
+          "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py estimated Normal centre softening"
+        }
+      },
+      "sport": {
+        "aileron_expo": {
+          "value": 0.45,
+          "unit": "1",
+          "kind": "estimated",
+          "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py estimated full-roll centre softening"
+        }
+      }
+    }
+  },
+  "aero": {
+    "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py Helmbold slopes, tail volume, FWU-38/39 lattice roll and CG rate moments transferred to ARP",
+    "ground_effect": {
+      "induced_coefficient": {
+        "value": 17.6993522133,
+        "unit": "1",
+        "kind": "derived",
+        "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py FWU-31 image Weissinger fit, research/p51/p51-20/ground_effect_vlm.py"
+      },
+      "induced_exponent": {
+        "value": 1.173828125,
+        "unit": "1",
+        "kind": "derived",
+        "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py FWU-31 image Weissinger fit, research/p51/p51-20/ground_effect_vlm.py"
+      },
+      "downwash_coefficient": {
+        "value": 19.1944478438,
+        "unit": "1",
+        "kind": "derived",
+        "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py FWU-31 image Weissinger fit, research/p51/p51-20/ground_effect_vlm.py"
+      },
+      "downwash_exponent": {
+        "value": 1.41229248047,
+        "unit": "1",
+        "kind": "derived",
+        "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py FWU-31 image Weissinger fit, research/p51/p51-20/ground_effect_vlm.py"
+      }
+    },
+    "conventions": {
+      "alpha_beta": "rad",
+      "rates": "p_hat = p·b/(2V), q_hat = q·c/(2V), r_hat = r·b/(2V)",
+      "elevator": "per radian, positive = trailing edge DOWN (dCm/dElev < 0)",
+      "aileron": "per radian per surface, positive = trailing edge DOWN; right and left listed separately",
+      "rudder": "per radian, positive = trailing edge LEFT (dCn/dRud < 0)",
+      "drag": "CD = CD0 + k·(CL - CL_minD)² + sum |dCD/dδ·δ|",
+      "axes": "lift, drag, side force in wind axes; roll, pitch, yaw moments in body axes about the aero reference point"
+    },
+    "coefficients": {
+      "CL0": {
+        "value": 0.0,
+        "unit": "1",
+        "kind": "estimated",
+        "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py symmetric wing, flat tail and fixed gear, unmeasured drag"
+      },
+      "CLa": {
+        "value": 3.57565954665,
+        "unit": "1/rad",
+        "kind": "derived",
+        "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py Helmbold slopes, tail volume, FWU-38/39 lattice roll and CG rate moments transferred to ARP"
+      },
+      "CLq": {
+        "value": 2.10447306583,
+        "unit": "1/rad",
+        "kind": "derived",
+        "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py Helmbold slopes, tail volume, FWU-38/39 lattice roll and CG rate moments transferred to ARP"
+      },
+      "CLde": {
+        "value": 0.319224841751,
+        "unit": "1/rad",
+        "kind": "derived",
+        "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py Helmbold slopes, tail volume, FWU-38/39 lattice roll and CG rate moments transferred to ARP"
+      },
+      "CLda_each": {
+        "value": 0.754015583794,
+        "unit": "1/rad",
+        "kind": "derived",
+        "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py Helmbold slopes, tail volume, FWU-38/39 lattice roll and CG rate moments transferred to ARP"
+      },
+      "CD0": {
+        "value": 0.042,
+        "unit": "1",
+        "kind": "estimated",
+        "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py symmetric wing, flat tail and fixed gear, unmeasured drag"
+      },
+      "CL_minD": {
+        "value": 0.0,
+        "unit": "1",
+        "kind": "estimated",
+        "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py symmetric wing, flat tail and fixed gear, unmeasured drag"
+      },
+      "k_induced": {
+        "value": 0.123450513111,
+        "unit": "1",
+        "kind": "derived",
+        "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py Helmbold slopes, tail volume, FWU-38/39 lattice roll and CG rate moments transferred to ARP"
+      },
+      "CDda_each": {
+        "value": 0.0151,
+        "unit": "1/rad",
+        "kind": "borrowed",
+        "source": "Extra 300 EP generic control drag estimates"
+      },
+      "CDdr": {
+        "value": 0.0303,
+        "unit": "1/rad",
+        "kind": "borrowed",
+        "source": "Extra 300 EP generic control drag estimates"
+      },
+      "CDde": {
+        "value": 0.0135,
+        "unit": "1/rad",
+        "kind": "borrowed",
+        "source": "Extra 300 EP generic control drag estimates"
+      },
+      "CYb": {
+        "value": -0.340127909926,
+        "unit": "1/rad",
+        "kind": "derived",
+        "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py Helmbold slopes, tail volume, FWU-38/39 lattice roll and CG rate moments transferred to ARP"
+      },
+      "CYp": {
+        "value": -0.0193919407594,
+        "unit": "1/rad",
+        "kind": "derived",
+        "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py Helmbold slopes, tail volume, FWU-38/39 lattice roll and CG rate moments transferred to ARP"
+      },
+      "CYr": {
+        "value": 0.287000723239,
+        "unit": "1/rad",
+        "kind": "derived",
+        "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py Helmbold slopes, tail volume, FWU-38/39 lattice roll and CG rate moments transferred to ARP"
+      },
+      "CYdr": {
+        "value": 0.216855221258,
+        "unit": "1/rad",
+        "kind": "derived",
+        "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py Helmbold slopes, tail volume, FWU-38/39 lattice roll and CG rate moments transferred to ARP"
+      },
+      "Clb": {
+        "value": -0.0173754940139,
+        "unit": "1/rad",
+        "kind": "derived",
+        "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py Helmbold slopes, tail volume, FWU-38/39 lattice roll and CG rate moments transferred to ARP"
+      },
+      "Clp": {
+        "value": -0.316994204706,
+        "unit": "1/rad",
+        "kind": "derived",
+        "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py Helmbold slopes, tail volume, FWU-38/39 lattice roll and CG rate moments transferred to ARP"
+      },
+      "Clr": {
+        "value": 0.0729316037185,
+        "unit": "1/rad",
+        "kind": "derived",
+        "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py Helmbold slopes, tail volume, FWU-38/39 lattice roll and CG rate moments transferred to ARP"
+      },
+      "Clda_right": {
+        "value": -0.123282640733,
+        "unit": "1/rad",
+        "kind": "derived",
+        "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py Helmbold slopes, tail volume, FWU-38/39 lattice roll and CG rate moments transferred to ARP"
+      },
+      "Clda_left": {
+        "value": 0.123282640733,
+        "unit": "1/rad",
+        "kind": "derived",
+        "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py Helmbold slopes, tail volume, FWU-38/39 lattice roll and CG rate moments transferred to ARP"
+      },
+      "Cldr": {
+        "value": 0.0079513581128,
+        "unit": "1/rad",
+        "kind": "derived",
+        "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py Helmbold slopes, tail volume, FWU-38/39 lattice roll and CG rate moments transferred to ARP"
+      },
+      "Cm0": {
+        "value": 0.0,
+        "unit": "1",
+        "kind": "estimated",
+        "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py symmetric wing, flat tail and fixed gear, unmeasured drag"
+      },
+      "Cma": {
+        "value": -0.36696551943,
+        "unit": "1/rad",
+        "kind": "derived",
+        "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py Helmbold slopes, tail volume, FWU-38/39 lattice roll and CG rate moments transferred to ARP"
+      },
+      "Cmq": {
+        "value": -3.57576620933,
+        "unit": "1/rad",
+        "kind": "derived",
+        "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py Helmbold slopes, tail volume, FWU-38/39 lattice roll and CG rate moments transferred to ARP"
+      },
+      "Cmde": {
+        "value": -0.542403426704,
+        "unit": "1/rad",
+        "kind": "derived",
+        "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py Helmbold slopes, tail volume, FWU-38/39 lattice roll and CG rate moments transferred to ARP"
+      },
+      "Cmda_each": {
+        "value": -0.0904818700553,
+        "unit": "1/rad",
+        "kind": "derived",
+        "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py Helmbold slopes, tail volume, FWU-38/39 lattice roll and CG rate moments transferred to ARP"
+      },
+      "Cnb": {
+        "value": 0.149156344341,
+        "unit": "1/rad",
+        "kind": "derived",
+        "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py Helmbold slopes, tail volume, FWU-38/39 lattice roll and CG rate moments transferred to ARP"
+      },
+      "Cnp": {
+        "value": -0.0192716143859,
+        "unit": "1/rad",
+        "kind": "derived",
+        "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py Helmbold slopes, tail volume, FWU-38/39 lattice roll and CG rate moments transferred to ARP"
+      },
+      "Cnr": {
+        "value": -0.2066011117,
+        "unit": "1/rad",
+        "kind": "derived",
+        "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py Helmbold slopes, tail volume, FWU-38/39 lattice roll and CG rate moments transferred to ARP"
+      },
+      "Cnda_right": {
+        "value": 0.00923262372882,
+        "unit": "1/rad",
+        "kind": "derived",
+        "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py Helmbold slopes, tail volume, FWU-38/39 lattice roll and CG rate moments transferred to ARP"
+      },
+      "Cnda_left": {
+        "value": -0.00923262372882,
+        "unit": "1/rad",
+        "kind": "derived",
+        "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py Helmbold slopes, tail volume, FWU-38/39 lattice roll and CG rate moments transferred to ARP"
+      },
+      "Cndr": {
+        "value": -0.133438246148,
+        "unit": "1/rad",
+        "kind": "derived",
+        "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py Helmbold slopes, tail volume, FWU-38/39 lattice roll and CG rate moments transferred to ARP"
+      }
+    },
+    "reference_coefficients": {
+      "CLadot": {
+        "value": 1.47061887113,
+        "unit": "1/rad",
+        "kind": "derived",
+        "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py tail downwash lag"
+      }
+    },
+    "envelope": {
+      "CL_max": {
+        "value": 1.1,
+        "unit": "1",
+        "kind": "estimated",
+        "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py low aspect ratio symmetric section estimate"
+      },
+      "CL_min": {
+        "value": -1.1,
+        "unit": "1",
+        "kind": "estimated",
+        "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py symmetric section estimate"
+      },
+      "stall_blend_width": {
+        "value": 6.0,
+        "unit": "deg",
+        "kind": "borrowed",
+        "source": "Borrowed Extra 300 EP local surface model, unmeasured on Impulso XL"
+      },
+      "CD90": {
+        "value": 1.16950248867,
+        "unit": "1",
+        "kind": "derived",
+        "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py Viterna AR estimate"
+      },
+      "sideslip_blend": {
+        "value": [
+          15.0,
+          25.0
+        ],
+        "unit": "deg",
+        "kind": "borrowed",
+        "source": "Borrowed Extra 300 EP local surface model, unmeasured on Impulso XL"
+      }
+    },
+    "surfaces": {
+      "attached_limit": {
+        "value": 8.0,
+        "unit": "deg",
+        "kind": "borrowed",
+        "source": "Borrowed Extra 300 EP local surface model, unmeasured on Impulso XL"
+      },
+      "tail_local_limit": {
+        "value": 12.0,
+        "unit": "deg",
+        "kind": "borrowed",
+        "source": "Borrowed Extra 300 EP local surface model, unmeasured on Impulso XL"
+      },
+      "tail_stall_end": {
+        "value": 24.0,
+        "unit": "deg",
+        "kind": "borrowed",
+        "source": "Borrowed Extra 300 EP local surface model, unmeasured on Impulso XL"
+      },
+      "tail_CD0": {
+        "value": 0.012,
+        "unit": "1",
+        "kind": "borrowed",
+        "source": "Borrowed Extra 300 EP local surface model, unmeasured on Impulso XL"
+      },
+      "tail_k": {
+        "value": 0.08,
+        "unit": "1",
+        "kind": "borrowed",
+        "source": "Borrowed Extra 300 EP local surface model, unmeasured on Impulso XL"
+      },
+      "tail_CD90": {
+        "value": 1.2,
+        "unit": "1",
+        "kind": "borrowed",
+        "source": "Borrowed Extra 300 EP local surface model, unmeasured on Impulso XL"
+      },
+      "horizontal": {
+        "area": {
+          "value": 0.145567,
+          "unit": "m2",
+          "kind": "estimated",
+          "source": "assets/aircraft/impulso-xl/blender/tail.py projected outline with horn balances, approximate quarter chord"
+        },
+        "position": {
+          "value": [
+            0.886,
+            0.0,
+            -0.012
+          ],
+          "unit": "m",
+          "kind": "estimated",
+          "source": "assets/aircraft/impulso-xl/blender/tail.py projected outline with horn balances, approximate quarter chord"
+        },
+        "incidence": {
+          "value": 0.0,
+          "unit": "rad",
+          "kind": "estimated",
+          "source": "assets/aircraft/impulso-xl/blender/tail.py projected outline with horn balances, approximate quarter chord"
+        },
+        "lift_slope": {
+          "value": 1.00984908481,
+          "unit": "1/rad",
+          "kind": "derived",
+          "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py Helmbold with 0.9 dynamic pressure ratio and downwash"
+        },
+        "downwash_gradient": {
+          "value": 0.667083500566,
+          "unit": "1",
+          "kind": "derived",
+          "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py free-air VLM mean tail downwash at four degrees"
+        },
+        "control_effectiveness": {
+          "value": 1.47807736145,
+          "unit": "1",
+          "kind": "derived",
+          "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py tail.py, estimated 56 percent aft chord and 72 percent effective span after balance and gap losses"
+        },
+        "elevator_camber_fraction": {
+          "value": 0.5,
+          "unit": "1",
+          "kind": "borrowed",
+          "source": "BG-05d estimated equal split of stall and camber effects"
+        }
+      },
+      "vertical": {
+        "area": {
+          "value": 0.073758,
+          "unit": "m2",
+          "kind": "estimated",
+          "source": "assets/aircraft/impulso-xl/blender/tail.py projected outline with horn balances, approximate quarter chord"
+        },
+        "position": {
+          "value": [
+            1.038,
+            0.0,
+            0.055
+          ],
+          "unit": "m",
+          "kind": "estimated",
+          "source": "assets/aircraft/impulso-xl/blender/tail.py projected outline with horn balances, approximate quarter chord"
+        },
+        "incidence": {
+          "value": 0.0,
+          "unit": "rad",
+          "kind": "estimated",
+          "source": "assets/aircraft/impulso-xl/blender/tail.py projected outline with horn balances, approximate quarter chord"
+        },
+        "lift_slope": {
+          "value": 2.23687671979,
+          "unit": "1/rad",
+          "kind": "derived",
+          "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py Helmbold with end plate and sidewash"
+        },
+        "control_effectiveness": {
+          "value": 0.894619982389,
+          "unit": "1",
+          "kind": "derived",
+          "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py flap estimate excluding rudder area ahead of hinge"
+        }
+      },
+      "wing_aileron_effectiveness": {
+        "value": 0.52499395528,
+        "unit": "1",
+        "kind": "derived",
+        "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py FWU-38 strip calibration to tapered aileron roll moment"
+      },
+      "wing_body_cl_beta": {
+        "value": -0.00848752116583,
+        "unit": "1/rad",
+        "kind": "derived",
+        "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py Extra EP wing-body estimate at reference CL"
+      },
+      "body_cy_beta": {
+        "value": -0.0977286504336,
+        "unit": "1/rad",
+        "kind": "derived",
+        "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py DATCOM estimate from maximum body width and depth"
+      },
+      "body_crossflow_area": {
+        "value": 0.225,
+        "unit": "m2",
+        "kind": "estimated",
+        "source": "assets/aircraft/impulso-xl/blender/body.py projected side area with cowl and canopy, 0.91 crossflow factor"
+      },
+      "body_crossflow_position": {
+        "value": [
+          0.37,
+          0.0,
+          0.004
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "assets/aircraft/impulso-xl/blender/body.py approximate side-area centroid"
+      },
+      "wing_separated_force_offset": {
+        "value": 0.125,
+        "unit": "1",
+        "kind": "borrowed",
+        "source": "BG-05c intermediate local chord offset for separated 3D flight"
+      },
+      "wing_separated_cl_beta": {
+        "value": -0.19,
+        "unit": "1/rad",
+        "kind": "borrowed",
+        "source": "BG-14 Owens et al. AIAA 2006-3306 fig. 2b, separated minus attached"
+      },
+      "separated_rotation_cm": {
+        "value": -1.5,
+        "unit": "1",
+        "kind": "borrowed",
+        "source": "BG-14 Denham and Owens 2016 fig. 25, estimated transfer from FASER"
+      },
+      "wing_separated_aileron": {
+        "value": 0.288746675404,
+        "unit": "1",
+        "kind": "derived",
+        "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py BG-14 TU Delft 10.4121/16620226 separated flap retention estimate"
+      }
+    }
+  },
+  "propulsion": {
+    "id": "propulsion_main",
+    "kind": "electric_prop",
+    "motor": {
+      "kv_rpm_per_volt": {
+        "value": 450.0,
+        "unit": "rpm/V",
+        "kind": "manual",
+        "source": "https://precisionaerobatics.com/thrustwp/product/thrust-60-revo-24-poles-motor-with-rotorkool-technology/"
+      },
+      "resistance_scope": "motor_winding_equivalent",
+      "resistance_ohm": {
+        "value": 0.116888888889,
+        "unit": "ohm",
+        "kind": "estimated",
+        "source": "https://precisionaerobatics.com/thrustwp/product/thrust-60-revo-24-poles-motor-with-rotorkool-technology/ VOX 16x7 on 6S, 23.16 V, 45 A, 8055 rpm and 5443 g static with Quantum 70 Pro. Equivalent winding R=(V-rpm/Kv)/I assuming ideal ESC, not separately measured"
+      },
+      "no_load_current_a": {
+        "value": 2.0,
+        "unit": "A",
+        "kind": "estimated",
+        "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py unmeasured 24-pole outrunner friction and iron loss estimate"
+      },
+      "no_load_context": {
+        "voltage_v": {
+          "value": 22.2,
+          "unit": "V",
+          "kind": "estimated",
+          "source": "https://www.precisionaerobatics.com/wp-content/uploads/2021/12/ADXL-iPAs-set-up.pdf nominal test condition assumed"
+        },
+        "rpm": {
+          "value": 9884.8,
+          "unit": "rpm",
+          "kind": "derived",
+          "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py predicted no-load RPM at nominal voltage"
+        },
+        "temperature_c": {
+          "value": 25.0,
+          "unit": "°C",
+          "kind": "estimated",
+          "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py assumed room temperature"
+        }
+      }
+    },
+    "propeller": {
+      "name": "16x7 wood, two blades (VOX static reference)",
+      "diameter": {
+        "value": 0.4064,
+        "unit": "m",
+        "kind": "derived",
+        "source": "https://www.precisionaerobatics.com/wp-content/uploads/2021/12/ADXL-iPAs-set-up.pdf 16 inches"
+      },
+      "ct_table": {
+        "value": [
+          [
+            0.0,
+            0.0886297522583
+          ],
+          [
+            0.05,
+            0.0825939751478
+          ],
+          [
+            0.1,
+            0.076064624175
+          ],
+          [
+            0.15,
+            0.0690392309178
+          ],
+          [
+            0.2,
+            0.0615055591602
+          ],
+          [
+            0.25,
+            0.053526829535
+          ],
+          [
+            0.3,
+            0.0452167270877
+          ],
+          [
+            0.35,
+            0.0366123189834
+          ],
+          [
+            0.4,
+            0.0277599757682
+          ],
+          [
+            0.45,
+            0.018684442544
+          ],
+          [
+            0.5,
+            0.00941
+          ],
+          [
+            0.55,
+            -0.00103
+          ],
+          [
+            0.6,
+            -0.0139
+          ],
+          [
+            0.65,
+            -0.02801
+          ],
+          [
+            0.7,
+            -0.04189
+          ],
+          [
+            0.75,
+            -0.0549
+          ],
+          [
+            0.8,
+            -0.06667
+          ],
+          [
+            0.85,
+            -0.077
+          ],
+          [
+            0.9,
+            -0.08558
+          ],
+          [
+            0.95,
+            -0.09232
+          ],
+          [
+            1.0,
+            -0.09722
+          ],
+          [
+            1.05,
+            -0.10045
+          ]
+        ],
+        "unit": "1",
+        "kind": "estimated",
+        "source": "https://precisionaerobatics.com/thrustwp/product/thrust-60-revo-24-poles-motor-with-rotorkool-technology/ VOX 16x7 on 6S, 23.16 V, 45 A, 8055 rpm and 5443 g static with Quantum 70 Pro. Static calibration at 1.225 kg/m3, Cp from estimated shaft power. research/p51/p51-06/bem.py with drive.py chord distribution, correction fades by J=0.5, no tunnel data"
+      },
+      "cp_table": {
+        "value": [
+          [
+            0.0,
+            0.0234246989631
+          ],
+          [
+            0.05,
+            0.0236518753174
+          ],
+          [
+            0.1,
+            0.0236480654723
+          ],
+          [
+            0.15,
+            0.0233593490565
+          ],
+          [
+            0.2,
+            0.0227110216245
+          ],
+          [
+            0.25,
+            0.0216446543781
+          ],
+          [
+            0.3,
+            0.0201094662965
+          ],
+          [
+            0.35,
+            0.01805310821
+          ],
+          [
+            0.4,
+            0.015402054838
+          ],
+          [
+            0.45,
+            0.0120903306675
+          ],
+          [
+            0.5,
+            0.00805
+          ],
+          [
+            0.55,
+            0.0026
+          ],
+          [
+            0.6,
+            -0.00504
+          ],
+          [
+            0.65,
+            -0.01453
+          ],
+          [
+            0.7,
+            -0.02489
+          ],
+          [
+            0.75,
+            -0.0356
+          ],
+          [
+            0.8,
+            -0.04625
+          ],
+          [
+            0.85,
+            -0.05619
+          ],
+          [
+            0.9,
+            -0.06527
+          ],
+          [
+            0.95,
+            -0.07303
+          ],
+          [
+            1.0,
+            -0.07927
+          ],
+          [
+            1.05,
+            -0.08368
+          ]
+        ],
+        "unit": "1",
+        "kind": "estimated",
+        "source": "https://precisionaerobatics.com/thrustwp/product/thrust-60-revo-24-poles-motor-with-rotorkool-technology/ VOX 16x7 on 6S, 23.16 V, 45 A, 8055 rpm and 5443 g static with Quantum 70 Pro. Static calibration at 1.225 kg/m3, Cp from estimated shaft power. research/p51/p51-06/bem.py with drive.py chord distribution, correction fades by J=0.5, no tunnel data"
+      },
+      "thrust_angles": {
+        "value": [
+          0.0,
+          0.0
+        ],
+        "unit": "deg",
+        "kind": "derived",
+        "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py drive.py axial mounting"
+      },
+      "thrust_line_offset": {
+        "value": [
+          -0.395,
+          0.0,
+          0.005
+        ],
+        "unit": "m",
+        "kind": "derived",
+        "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py drive.py hub minus CG"
+      },
+      "rotating_inertia": {
+        "value": 0.00032,
+        "unit": "kg·m2",
+        "kind": "estimated",
+        "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py 35 g wood at rounded mean squared radius 0.008 m² plus estimated bell and spinner"
+      },
+      "stopped_drag": {
+        "value": 0.0362,
+        "unit": "1",
+        "kind": "estimated",
+        "source": "FWU-44a (research/aero/stopped_propeller.py): locked-propeller drag / (rho V2 D2); NACA TR 464 fig. 12, https://ntrs.nasa.gov/citations/19930091538, 0.0245 at 10.5 deg blade angle at 0.75R, times solidity 0.0841 / 0.0569 of the tested propeller 4412 (NACA TR 306 fig. 1); full-size data on a model propeller, not measured on this one"
+      },
+      "normal_force": {
+        "value": [
+          [
+            0.0,
+            0.0
+          ],
+          [
+            0.05,
+            9.9e-05
+          ],
+          [
+            0.1,
+            0.000322
+          ],
+          [
+            0.15,
+            0.000698
+          ],
+          [
+            0.2,
+            0.001238
+          ],
+          [
+            0.25,
+            0.001948
+          ],
+          [
+            0.3,
+            0.002824
+          ],
+          [
+            0.35,
+            0.003858
+          ],
+          [
+            0.4,
+            0.005038
+          ],
+          [
+            0.45,
+            0.00635
+          ],
+          [
+            0.5,
+            0.007775
+          ],
+          [
+            0.55,
+            0.009246
+          ],
+          [
+            0.6,
+            0.010646
+          ],
+          [
+            0.65,
+            0.011957
+          ],
+          [
+            0.7,
+            0.013223
+          ],
+          [
+            0.75,
+            0.01447
+          ],
+          [
+            0.8,
+            0.015731
+          ],
+          [
+            0.85,
+            0.017043
+          ],
+          [
+            0.9,
+            0.018469
+          ],
+          [
+            0.95,
+            0.020068
+          ],
+          [
+            1.0,
+            0.021897
+          ],
+          [
+            1.05,
+            0.023992
+          ]
+        ],
+        "unit": "1",
+        "kind": "derived",
+        "source": "McCormick blade elements as BG-03, drive.py projected blade solidity and estimated Ct(J)"
+      },
+      "pfactor_moment": {
+        "value": [
+          [
+            0.0,
+            0.0
+          ],
+          [
+            0.05,
+            0.00069
+          ],
+          [
+            0.1,
+            0.001392
+          ],
+          [
+            0.15,
+            0.002092
+          ],
+          [
+            0.2,
+            0.002774
+          ],
+          [
+            0.25,
+            0.003423
+          ],
+          [
+            0.3,
+            0.00403
+          ],
+          [
+            0.35,
+            0.004583
+          ],
+          [
+            0.4,
+            0.005072
+          ],
+          [
+            0.45,
+            0.005489
+          ],
+          [
+            0.5,
+            0.005822
+          ],
+          [
+            0.55,
+            0.005978
+          ],
+          [
+            0.6,
+            0.005802
+          ],
+          [
+            0.65,
+            0.005354
+          ],
+          [
+            0.7,
+            0.004761
+          ],
+          [
+            0.75,
+            0.004102
+          ],
+          [
+            0.8,
+            0.003437
+          ],
+          [
+            0.85,
+            0.002819
+          ],
+          [
+            0.9,
+            0.002322
+          ],
+          [
+            0.95,
+            0.001997
+          ],
+          [
+            1.0,
+            0.001883
+          ],
+          [
+            1.05,
+            0.001991
+          ]
+        ],
+        "unit": "1",
+        "kind": "derived",
+        "source": "McCormick blade elements as BG-03, drive.py projected blade solidity and estimated Ct(J)"
+      },
+      "hover_h_force": {
+        "value": 0.012,
+        "unit": "1",
+        "kind": "borrowed",
+        "source": "BG-03 Gill and D'Andrea 2019 Table A5 grc-10x4 k4, similar pitch ratio"
+      },
+      "slipstream": {
+        "hub": {
+          "value": [
+            -0.245,
+            0.0,
+            0.0
+          ],
+          "unit": "m",
+          "kind": "derived",
+          "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py drive.py blade centre"
+        },
+        "pieces": [
+          {
+            "surface": "vertical",
+            "area": {
+              "value": 0.073758,
+              "unit": "m2",
+              "kind": "derived",
+              "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py tail load area"
+            },
+            "root": {
+              "value": [
+                1.038,
+                0.0,
+                -0.108
+              ],
+              "unit": "m",
+              "kind": "derived",
+              "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py tail force station and span origin"
+            },
+            "span_dir": {
+              "value": [
+                0.0,
+                0.0,
+                1.0
+              ],
+              "unit": "1",
+              "kind": "derived",
+              "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py outward in the LE frame"
+            },
+            "span": {
+              "value": 0.319,
+              "unit": "m",
+              "kind": "derived",
+              "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py neutral tail span from tail.py"
+            },
+            "chords": {
+              "value": [
+                0.302432601881,
+                0.16
+              ],
+              "unit": "m",
+              "kind": "derived",
+              "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py area-equivalent tail trapezoid"
+            }
+          },
+          {
+            "surface": "horizontal",
+            "area": {
+              "value": 0.0727835,
+              "unit": "m2",
+              "kind": "derived",
+              "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py tail load area"
+            },
+            "root": {
+              "value": [
+                0.886,
+                0.0,
+                -0.012
+              ],
+              "unit": "m",
+              "kind": "derived",
+              "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py tail force station and span origin"
+            },
+            "span_dir": {
+              "value": [
+                0.0,
+                -1.0,
+                0.0
+              ],
+              "unit": "1",
+              "kind": "derived",
+              "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py outward in the LE frame"
+            },
+            "span": {
+              "value": 0.348,
+              "unit": "m",
+              "kind": "derived",
+              "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py neutral tail span from tail.py"
+            },
+            "chords": {
+              "value": [
+                0.237295977011,
+                0.181
+              ],
+              "unit": "m",
+              "kind": "derived",
+              "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py area-equivalent tail trapezoid"
+            }
+          },
+          {
+            "surface": "horizontal",
+            "area": {
+              "value": 0.0727835,
+              "unit": "m2",
+              "kind": "derived",
+              "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py tail load area"
+            },
+            "root": {
+              "value": [
+                0.886,
+                0.0,
+                -0.012
+              ],
+              "unit": "m",
+              "kind": "derived",
+              "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py tail force station and span origin"
+            },
+            "span_dir": {
+              "value": [
+                0.0,
+                1.0,
+                0.0
+              ],
+              "unit": "1",
+              "kind": "derived",
+              "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py outward in the LE frame"
+            },
+            "span": {
+              "value": 0.348,
+              "unit": "m",
+              "kind": "derived",
+              "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py neutral tail span from tail.py"
+            },
+            "chords": {
+              "value": [
+                0.237295977011,
+                0.181
+              ],
+              "unit": "m",
+              "kind": "derived",
+              "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py area-equivalent tail trapezoid"
+            }
+          }
+        ],
+        "wash_factor": {
+          "value": [
+            0.8,
+            1.8
+          ],
+          "unit": "1",
+          "kind": "borrowed",
+          "source": "FWU-34 and BG-05 segmented propwash estimate, unmeasured on this installation"
+        },
+        "swirl_factor": {
+          "value": 0.5,
+          "unit": "1",
+          "kind": "estimated",
+          "source": "FWU-34 and BG-05 segmented propwash estimate, unmeasured on this installation lower end of FWU-34 retained swirl range for broad inboard wing"
+        },
+        "propeller_sidewash": {
+          "value": 1.0,
+          "unit": "1",
+          "kind": "borrowed",
+          "source": "FWU-34 and BG-05 segmented propwash estimate, unmeasured on this installation"
+        },
+        "vertical_drift": {
+          "value": 0.332916499434,
+          "unit": "1",
+          "kind": "derived",
+          "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py downwashed vertical velocity fraction"
+        },
+        "wing_stations": {
+          "value": [
+            0.0818,
+            0.084,
+            0.75,
+            0.319
+          ],
+          "unit": "m",
+          "kind": "derived",
+          "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py wings.py exposed root, aileron limits and hinge station"
+        }
+      }
+    },
+    "esc": {
+      "kind": "ideal_motoring",
+      "command_mapping": "identity"
+    },
+    "battery": {
+      "kind": "fixed_voltage",
+      "voltage_v": {
+        "value": 22.2,
+        "unit": "V",
+        "kind": "manual",
+        "source": "https://www.precisionaerobatics.com/wp-content/uploads/2021/12/ADXL-iPAs-set-up.pdf nominal 6S voltage"
+      }
+    }
+  },
+  "landing_gear": {
+    "description": "Fixed carbon legs with foam tyres and steerable wire tailwheel",
+    "contacts": [
+      {
+        "id": "contact_main_left",
+        "name": "main_left",
+        "position": {
+          "value": [
+            -0.027,
+            -0.218,
+            -0.287
+          ],
+          "unit": "m",
+          "kind": "derived",
+          "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py gear.py axle minus tyre radius"
+        },
+        "stiffness": {
+          "value": 2815.48414813,
+          "unit": "N/m",
+          "kind": "estimated",
+          "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py Extra 300 EP gear model scaled to Impulso weight and static wheel shares"
+        },
+        "damping": {
+          "value": 19.440179017,
+          "unit": "N·s/m",
+          "kind": "estimated",
+          "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py estimated compliant foam tyre, gradual lateral saturation at high slip leg damping ratio 0.22"
+        },
+        "max_compression": {
+          "value": 0.045,
+          "unit": "m",
+          "kind": "estimated",
+          "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py Extra 300 EP gear model scaled to Impulso weight and static wheel shares estimated leg and tyre collapse travel"
+        },
+        "max_steering": {
+          "value": 0.0,
+          "unit": "deg",
+          "kind": "estimated",
+          "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py rudder-linked spring tailwheel allowing steering compliance"
+        }
+      },
+      {
+        "id": "contact_main_right",
+        "name": "main_right",
+        "position": {
+          "value": [
+            -0.027,
+            0.218,
+            -0.287
+          ],
+          "unit": "m",
+          "kind": "derived",
+          "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py gear.py axle minus tyre radius"
+        },
+        "stiffness": {
+          "value": 2815.48414813,
+          "unit": "N/m",
+          "kind": "estimated",
+          "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py Extra 300 EP gear model scaled to Impulso weight and static wheel shares"
+        },
+        "damping": {
+          "value": 19.440179017,
+          "unit": "N·s/m",
+          "kind": "estimated",
+          "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py estimated compliant foam tyre, gradual lateral saturation at high slip leg damping ratio 0.22"
+        },
+        "max_compression": {
+          "value": 0.045,
+          "unit": "m",
+          "kind": "estimated",
+          "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py Extra 300 EP gear model scaled to Impulso weight and static wheel shares estimated leg and tyre collapse travel"
+        },
+        "max_steering": {
+          "value": 0.0,
+          "unit": "deg",
+          "kind": "estimated",
+          "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py rudder-linked spring tailwheel allowing steering compliance"
+        }
+      },
+      {
+        "id": "contact_tail",
+        "name": "tail",
+        "position": {
+          "value": [
+            1.09,
+            0.0,
+            -0.164
+          ],
+          "unit": "m",
+          "kind": "derived",
+          "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py gear.py axle minus tyre radius"
+        },
+        "stiffness": {
+          "value": 1269.97250373,
+          "unit": "N/m",
+          "kind": "estimated",
+          "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py Extra 300 EP gear model scaled to Impulso weight and static wheel shares"
+        },
+        "damping": {
+          "value": 13.0563227031,
+          "unit": "N·s/m",
+          "kind": "estimated",
+          "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py estimated compliant foam tyre, gradual lateral saturation at high slip leg damping ratio 0.22"
+        },
+        "max_compression": {
+          "value": 0.0375,
+          "unit": "m",
+          "kind": "estimated",
+          "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py Extra 300 EP gear model scaled to Impulso weight and static wheel shares estimated leg and tyre collapse travel"
+        },
+        "max_steering": {
+          "value": -40.0,
+          "unit": "deg",
+          "kind": "estimated",
+          "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py rudder-linked spring tailwheel allowing steering compliance"
+        }
+      }
+    ],
+    "rolling_resistance": {
+      "value": 0.04,
+      "unit": "1",
+      "kind": "borrowed",
+      "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py Extra 300 EP gear model scaled to Impulso weight and static wheel shares"
+    },
+    "side_friction": {
+      "value": 0.4,
+      "unit": "1",
+      "kind": "estimated",
+      "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py estimated compliant foam tyre, gradual lateral saturation at high slip"
+    },
+    "peak_slip_angle": {
+      "value": 18.0,
+      "unit": "deg",
+      "kind": "estimated",
+      "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py estimated compliant foam tyre, gradual lateral saturation at high slip"
+    },
+    "breakaway_factor": {
+      "value": 1.25,
+      "unit": "1",
+      "kind": "borrowed",
+      "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py Extra 300 EP gear model scaled to Impulso weight and static wheel shares"
+    }
+  },
+  "crash_hull": {
+    "value": [
+      [
+        0.1,
+        -0.75,
+        0.0
+      ],
+      [
+        0.1,
+        0.75,
+        0.0
+      ],
+      [
+        -0.29,
+        0.0,
+        0.0
+      ],
+      [
+        1.295,
+        0.0,
+        -0.108
+      ],
+      [
+        1.032,
+        -0.348,
+        -0.012
+      ],
+      [
+        1.032,
+        0.348,
+        -0.012
+      ],
+      [
+        1.145,
+        0.0,
+        0.211
+      ],
+      [
+        -0.245,
+        0.0,
+        -0.2032
+      ],
+      [
+        -0.096,
+        0.0,
+        -0.104
+      ],
+      [
+        0.05,
+        0.0,
+        -0.103
+      ],
+      [
+        0.43,
+        0.0,
+        -0.101
+      ],
+      [
+        0.8,
+        0.0,
+        -0.098
+      ],
+      [
+        1.032,
+        0.0,
+        -0.096
+      ],
+      [
+        -0.231,
+        0.0,
+        -0.072
+      ],
+      [
+        0.32,
+        0.0,
+        0.155
+      ],
+      [
+        1.043,
+        0.0,
+        -0.095
+      ]
+    ],
+    "unit": "m",
+    "kind": "estimated",
+    "source": "assets/aircraft/impulso-xl/blender/ neutral surface probes and lower propeller sweep"
+  },
+  "crash_hull_ids": [
+    "probe_wing_left_tip",
+    "probe_wing_right_tip",
+    "probe_spinner_tip",
+    "probe_tail_rudder_edge",
+    "probe_stabilizer_left_tip",
+    "probe_stabilizer_right_tip",
+    "probe_fin_top",
+    "probe_propeller_bottom",
+    "probe_belly_cowl",
+    "probe_belly_wing",
+    "probe_belly_cabin",
+    "probe_belly_rear",
+    "probe_belly_tail",
+    "probe_cowl_front",
+    "probe_canopy",
+    "probe_rudder_bottom"
+  ],
+  "crash_hull_components": [
+    "left_wing_tip",
+    "right_wing_tip",
+    "spinner",
+    "tail_end",
+    "left_stab_tip",
+    "right_stab_tip",
+    "fin_top",
+    "propeller",
+    "belly",
+    "belly",
+    "belly",
+    "belly",
+    "belly",
+    "nose",
+    "canopy",
+    "tail_end"
+  ],
+  "plausibility": {
+    "mass_range": {
+      "value": [
+        1.9,
+        2.3
+      ],
+      "unit": "kg",
+      "kind": "estimated",
+      "source": "https://www.precisionaerobatics.com/wp-content/uploads/2021/12/ADXL-iPAs-set-up.pdf approximate flying weight with 10 percent allowance"
+    },
+    "inertia_reference": {
+      "value": [
+        0.07151,
+        0.08636,
+        0.15364
+      ],
+      "unit": "kg·m2",
+      "kind": "borrowed",
+      "source": "Shared UltraStick 25e check scaled in aircraft_data.gd"
+    }
+  }
+}

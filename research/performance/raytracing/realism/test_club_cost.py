@@ -124,6 +124,42 @@ class SustainedCost(unittest.TestCase):
             with patch.dict(stages[0], invalid), self.assertRaisesRegex(ValueError, "boundaries"):
                 passes.stages(self.full, "fast_ambient", self.identity)
 
+    def test_alternating_pairs_check_each_p95_order_and_shared_tape(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(sustained, "gpu_receipts"), \
+                patch.object(sustained, "clock_context", return_value={"driver": "621.40"}):
+            root = Path(tmp)
+            identity = dict(self.identity, build=dict(dirty=False), omitted=[])
+            for index, name in enumerate(("one", "two", "three")):
+                folder = root / name
+                folder.mkdir()
+                (folder / "identity.json").write_text(json.dumps(identity))
+                for j, (mode, source) in enumerate((("full", self.full), ("off", self.off))):
+                    (folder / mode).mkdir()
+                    start = 1 + 200 * index + 90 * (j if index != 1 else 1 - j)
+                    report = dict(source, start=start, end=start + 60)
+                    (folder / mode / "result.json").write_text(json.dumps(report))
+            self.assertTrue(sustained.alternating_pairs(root, 0)["within_gpu_budget"])
+            path = root / "three/full/result.json"
+            last = json.loads(path.read_text())
+            for draw in last["timing"]["intervals"]:
+                draw["end_ns"] += 600_000
+            path.write_text(json.dumps(last))
+            result = sustained.alternating_pairs(root, 0)
+            self.assertEqual(result["paired_p95_ms"], [2, 2, 2.6])
+            self.assertFalse(result["within_gpu_budget"])
+            self.assertEqual(result["adjacent_absolute_change_ms"]["off"]["p95"], 0)
+            self.assertEqual(result["adjacent_absolute_change_ms"]["full"]["p95"], .6)
+            path.write_text(json.dumps(dict(last, start=601, end=661)))
+            with self.assertRaisesRegex(ValueError, "alternating"):
+                sustained.alternating_pairs(root, 0)
+            path.write_text(json.dumps(last))
+            for mode in ("off", "full"):
+                path = root / "three" / mode / "result.json"
+                arm = json.loads(path.read_text())
+                path.write_text(json.dumps(dict(arm, poses_sha256="f" * 64)))
+            with self.assertRaisesRegex(ValueError, "poses_sha256"):
+                sustained.alternating_pairs(root, 0)
+
     def test_unchanged_off_repeat_measures_both_directions(self):
         identity = dict(self.identity, build=dict(dirty=False), omitted=[])
         self.off.update(start=10, end=70)

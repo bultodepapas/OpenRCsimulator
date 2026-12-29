@@ -75,6 +75,16 @@ class PilotKitTests(unittest.TestCase):
             self.package()
         self.assertEqual(before, self.target.read_bytes())
 
+    def test_cold_pass_cannot_authorize_a_pilot_kit(self):
+        verdict = self.root / "verdict.json"
+        result = json.loads(verdict.read_bytes())
+        result["evidence"]["partition"] = "vr-cold"
+        verdict.write_text(json.dumps(result))
+        self.data["artifacts"]["verdict.json"] = sha256(verdict.read_bytes()).hexdigest()
+        with self.assertRaisesRegex(ValueError, "matching pilot export"):
+            self.package()
+        self.assertFalse(self.target.exists())
+
     def test_no_kit_for_unconfirmed_or_modified_output(self):
         self.sdk.write_bytes(b"other notice")
         with self.assertRaisesRegex(ValueError, "dependency notice"):

@@ -16394,3 +16394,9 @@ msgstr "Experimentelles Kettenfahrzeug mit geschätzten Werten für Traktion und
 
 msgid "Twin-track electric · Differential steering · Experimental"
 msgstr "Zwei elektrische Kettenantriebe · Differenziallenkung · Experimentell"
+
+msgid "Lightweight 3D aerobat · 1.50 m · 6S electric"
+msgstr "Leichtes 3D-Kunstflugmodell · 1,50 m · 6S elektrisch"
+
+msgid "Experimental 3D aerobat. Mass distribution, aerodynamic response and battery losses are estimates pending flight tests."
+msgstr "Experimentelles 3D-Kunstflugmodell. Die Schätzwerte für Massenverteilung, aerodynamisches Verhalten und Akkuverluste müssen noch im Flug überprüft werden."

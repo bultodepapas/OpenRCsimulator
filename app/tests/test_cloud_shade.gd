@@ -129,16 +129,28 @@ func _test_values() -> void:
 		var config := SkyCards.for_preset(card)
 		_check(card + " configures", Atmosphere.configure_appearance(config))
 		var environment := Atmosphere.environment()
+		World.SkyRetirement.retain_until_draw(environment.sky)
 		Atmosphere.update_clouds(environment, 7.25)
 		var ground := Atmosphere.ground_material(null)
-		_check(card + ": no tile, no shade", CloudShade.values_of(ground).is_empty())
+		ground.set_shader_parameter("cloud_shadow_map_enabled", false)
+		var pending := CloudShade.values_of(ground)
+		_check(card + ": a pending tile keeps analytic shade", pending.get(&"openrc_shade_analytic") == true
+			and pending.get(&"openrc_shade_tile") == null)
 		var layered: bool = ground.get_shader_parameter("appearance_cloud_shadow") == true
 		ground.set_shader_parameter("cloud_shadow_map_enabled", true)
 		ground.set_shader_parameter("cloud_shadow_map_ground_enabled", true)
 		ground.set_shader_parameter("cloud_shadow_map", tile)
-		ground.set_shader_parameter("cloud_shadow_map_seed", ground.get_shader_parameter("appearance_shadow_seed" if layered else "cloud_seed"))
+		var seed_value: int = ground.get_shader_parameter("appearance_shadow_seed" if layered else "cloud_seed")
+		ground.set_shader_parameter("cloud_shadow_map_seed", seed_value + 1)
+		_check(card + ": reject a stale tile", CloudShade.values_of(ground) == pending)
+		ground.set_shader_parameter("cloud_shadow_map_seed", seed_value)
+		ground.set_shader_parameter("cloud_shadow_map_ground_enabled", false)
+		_check(card + ": a sky-only tile keeps analytic shade", CloudShade.values_of(ground) == pending)
+		ground.set_shader_parameter("cloud_shadow_map_ground_enabled", true)
 		var values := CloudShade.values_of(ground)
-		_check(card + ": shade with a tile", not values.is_empty())
+		pending[&"openrc_shade_tile"] = tile
+		pending[&"openrc_shade_analytic"] = false
+		_check(card + ": the ready tile replaces only the noise lookup", values == pending)
 		if values.is_empty():
 			continue
 		var worst := 0.0
@@ -149,6 +161,13 @@ func _test_values() -> void:
 			worst = maxf(worst, absf(there - Atmosphere.cloud_sunlight(point)))
 			darkest = minf(darkest, there)
 		_check(card + ": the same shade as the ground", worst < 0.0005 and darkest < 0.99, "worst %.4f darkest %.2f" % [worst, darkest])
+		if layered:
+			ground.set_shader_parameter("appearance_shadow_cluster", 0.8)
+			for key: String in ["appearance_shadow_coverage", "appearance_shadow_density"]:
+				var old: Variant = ground.get_shader_parameter(key)
+				ground.set_shader_parameter(key, 0.0)
+				_check(card + ": no tile shade with zero " + key, CloudShade.values_of(ground).is_empty())
+				ground.set_shader_parameter(key, old)
 		Atmosphere.ShadowSettings.apply({shadow_cloud = "off"})
 		Atmosphere.update_cloud_shade(ground)
 		_check(card + ": Cloud shadows Off removes it", CloudShade.values_of(ground).is_empty())
@@ -160,6 +179,7 @@ func _test_values() -> void:
 func _test_two_worlds() -> void:
 	Atmosphere.configure_appearance(SkyCards.for_preset("fair_cumulus"))
 	var environment := Atmosphere.environment()
+	World.SkyRetirement.retain_until_draw(environment.sky)
 	Atmosphere.update_clouds(environment, 7.25)
 	var ground := Atmosphere.ground_material(null)
 	ground.set_shader_parameter("cloud_shadow_map_enabled", true)

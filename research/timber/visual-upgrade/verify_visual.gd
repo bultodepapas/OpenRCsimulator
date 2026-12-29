@@ -1,6 +1,7 @@
 ## TT-20: visual additions must not change original articulation or wreck contact boxes.
 extends SceneTree
 
+const Fittings := preload("res://assets/aircraft/turbo-lumber-evolution/visual-upgrade/fittings.glb")
 const Timber := preload("res://aircraft/timber_model.gd")
 const Builder := preload("res://render/airplane.gd")
 const Imported := preload("res://aircraft/imported_model.gd")
@@ -33,9 +34,11 @@ func _groups(wreck: Node) -> Array:
 
 ## Paint repartition and smoothed normals may change surface/index organization.
 ## Compare exact float32 position bits and triangle winding, including duplicate counts.
-func _geometry_signature(mesh: Mesh) -> Dictionary:
+func _geometry_signature(mesh: Mesh, omit: Array = []) -> Dictionary:
 	var triangles := {}
 	for surface in mesh.get_surface_count():
+		if mesh.surface_get_material(surface).resource_name in omit:
+			continue
 		if mesh.surface_get_primitive_type(surface) != Mesh.PRIMITIVE_TRIANGLES:
 			return {unsupported_primitive = true}
 		var arrays := mesh.surface_get_arrays(surface)
@@ -95,6 +98,7 @@ func _run() -> void:
 		return
 	root.add_child(source.root)
 	root.add_child(candidate.root)
+	var fittings := Fittings.instantiate()
 	var original_paths: Array[NodePath] = []
 	for original: Node in source.root.find_children("*", "Node3D", true, false):
 		var path: NodePath = source.root.get_path_to(original)
@@ -105,8 +109,27 @@ func _run() -> void:
 			continue
 		_check("rest transform " + str(path), Imported.relative(source.root, original).is_equal_approx(Imported.relative(candidate.root, current)))
 		if original is MeshInstance3D:
-			_check("exact original geometry and winding " + str(path),
-				original.mesh == current.mesh or _geometry_signature(original.mesh) == _geometry_signature(current.mesh))
+			_check("retained r2 bounds " + str(path), original.get_aabb() == current.get_aabb())
+			var part := fittings.find_child(original.name, true, false) as MeshInstance3D
+			match String(original.name):
+				"propeller_rotor", "canopy_glass", "wheel_left", "wheel_right", "tailwheel", "tailwheel_fork":
+					_check("uses the Blender fitting " + str(path), part != null and current.mesh == part.mesh)
+				"cowl":
+					_check("original cowl skin and winding",
+						_geometry_signature(original.mesh, ["metal"]) == _geometry_signature(current.mesh, ["metal", "inlet"]))
+					_check("only the new exhaust and duct surfaces",
+						part != null and _geometry_signature(part.mesh).triangles == _geometry_signature(current.mesh, ["white", "red", "black"]).triangles)
+				_:
+					_check("exact original geometry and winding " + str(path),
+						original.mesh == current.mesh or _geometry_signature(original.mesh) == _geometry_signature(current.mesh))
+	var seats := candidate.root.find_child("TimberFuselageFittings", true, false) as MeshInstance3D
+	_check("gear seats and wing retainer follow the fixed fuselage", seats != null and seats.get_parent().name == &"fuselage_core"
+		and seats.mesh == fittings.get_node("fuselage_core").mesh)
+	for side in ["left", "right"]:
+		var wing := candidate.root.find_child("wing_" + side + "_fixed", true, false) as MeshInstance3D
+		var nylon := (wing.mesh as ArrayMesh).surface_find_by_name("nylon")
+		_check("three pale fittings on " + side, nylon >= 0 and wing.mesh.surface_get_array_index_len(nylon) == 3 * 128 * 3)
+	fittings.free()
 	var details := 0
 	for node: MeshInstance3D in candidate.root.find_children("*", "MeshInstance3D", true, false):
 		if not original_paths.has(candidate.root.get_path_to(node)):
@@ -123,15 +146,31 @@ func _run() -> void:
 		Imported.apply_surfaces(candidate, pose)
 		for key: String in source.hinges:
 			_check("control pose " + key, Imported.relative(source.root, source.hinges[key].node).is_equal_approx(Imported.relative(candidate.root, candidate.hinges[key].node)))
+	for steering in [-30.0, 30.0, 0.0]:
+		for model in [source, candidate]:
+			Builder.apply_gear(model, {tail = deg_to_rad(steering * 3.0)}, deg_to_rad(steering))
+		for part_name in ["tailwheel", "tailwheel_fork"]:
+			var original := source.root.find_child(part_name, true, false) as Node3D
+			var fitted := candidate.root.find_child(part_name, true, false) as Node3D
+			_check("%s preserves the r2 pose at %.0f degrees of steering" % [part_name, steering],
+				Imported.relative(source.root, original).is_equal_approx(Imported.relative(candidate.root, fitted)))
 	var kit := Lights.attach(candidate.root)
 	_check("factory light kit builds", kit != null)
 	for light_name in ["nav_left", "nav_right", "strobe_dorsal", "strobe_ventral", "landing_lamp", "landing_lamp_right"]:
 		var lamp := kit.get_node_or_null(light_name) as Node3D
 		_check("factory lens present " + light_name, lamp != null and lamp.visible and lamp.has_meta("crash_no_bounds"))
-	for light_name in ["nav_tail", "strobe_left", "strobe_right", "strip_left", "strip_right", "strip_belly", "strip_top_left", "strip_top_right"]:
+	for light_name in ["nav_tail", "strobe_left", "strobe_right"]:
 		var lamp := kit.get_node_or_null(light_name) as Node3D
 		_check("unsupported light stays dark " + light_name, lamp == null or not lamp.visible)
+	# FW-RGB-17 adds orientation tape alongside the original factory lenses.
+	var strips := ["strip_left", "strip_right", "strip_belly", "strip_top_left", "strip_top_right"]
+	for strip_name in strips:
+		var strip := kit.get_node_or_null(strip_name) as Node3D
+		_check("ALL shows " + strip_name, strip != null and strip.visible)
 	Lights.set_mode(kit, "nav")
+	for strip_name in strips:
+		var strip := kit.get_node_or_null(strip_name) as Node3D
+		_check("NAV hides " + strip_name, strip != null and not strip.visible)
 	_check("NAV preserves beacons and disables landing lamps", kit.get_node("strobe_dorsal").visible and not kit.get_node("landing_lamp").visible and not kit.get_node("landing_lamp_right").visible)
 	Lights.set_mode(kit, "off")
 	_check("OFF disables complete factory kit", not kit.visible)
@@ -147,6 +186,7 @@ func _run() -> void:
 	_check("wreck section contact boxes and centers unchanged", source_groups == candidate_groups)
 	var report := {checks = _checks, failures = _failures, visual_detail_meshes = details,
 		source_groups = source_groups, candidate_groups = candidate_groups,
+		fittings_sha256 = FileAccess.get_sha256(Fittings.resource_path),
 		visual_details_sha256 = FileAccess.get_sha256("res://aircraft/timber_visual_details.gd"),
 		visual_detail_data_sha256 = FileAccess.get_sha256("res://assets/aircraft/turbo-lumber-evolution/visual-upgrade/visual_detail_data.gd"),
 		visual_lighting_sha256 = FileAccess.get_sha256("res://aircraft/timber_visual_lighting.gd"),

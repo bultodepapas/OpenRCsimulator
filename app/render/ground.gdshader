@@ -189,11 +189,14 @@ float square_filtered(float u, float du) {
 vec3 surface_colour(vec3 rough, vec3 underneath, vec2 p, vec3 view, vec2 footprint, int kind, vec4 rect) {
 	vec2 half_size = rect.zw;
 	vec2 d = p - rect.xy;
-	float edge = border_m * (0.2 + 0.55 * vnoise(p / 3.5 + 41.0) + 0.25 * vnoise(p / 1.1 + 7.0));
+	bool club_runway = club_field_detail && kind == 2 && !openrc_ground_simple;
+	float span_m = club_runway ? max(footprint.x, footprint.y) : 0.0;
+	float edge = border_m * (0.2 + 0.55 * filtered_vnoise(p / 3.5 + 41.0, span_m / 3.5)
+		+ 0.25 * filtered_vnoise(p / 1.1 + 7.0, span_m / 1.1));
 	// Integrate both sides of each interval. On the Club runway, a cut edge
 	// rolls into the apron over roughly a third of a mower deck.
 	float feather = 0.2;
-	if (club_field_detail && kind == 2 && !openrc_ground_simple) {
+	if (club_runway) {
 		feather = 0.52;
 		float pixel = max(footprint.x, footprint.y);
 		if (pixel < 0.3 && min(half_size.x - abs(d.x), half_size.y - abs(d.y)) < 1.2) {
@@ -218,7 +221,9 @@ vec3 surface_colour(vec3 rough, vec3 underneath, vec2 p, vec3 view, vec2 footpri
 		float u = across / (2.0 * stripe_m);
 		float stripe = square_filtered(u, (along_x ? footprint.y : footprint.x) / (2.0 * stripe_m));
 		vec2 axis = along_x ? vec2(1.0, 0.0) : vec2(0.0, 1.0);
-		float bend = dot(normalize(view.xz + vec2(1e-5)), axis);
+		// The view ray is already unit length. Sheen vanishes looking
+		// straight down, where the projected heading would flip by 180°.
+		float bend = dot(view.xz, axis);
 		// Keep the club's subtle cap while letting stripe_amp=0 remove the stripes for guarded captures.
 		float active_stripe_amp = club_field_detail ? clamp(stripe_amp, 0.0, 0.026) : stripe_amp;
 		if (openrc_ground_ultra) {
@@ -246,7 +251,8 @@ vec3 surface_colour(vec3 rough, vec3 underneath, vec2 p, vec3 view, vec2 footpri
 				mown *= 1.0 - active_stripe_amp * 2.4 * trim;
 				stripe *= 1.0 - trim;
 				overlap *= 1.0 - trim;
-				bend += 0.74 * (1.0 - bend * bend);
+				float across_view = along_x ? view.z : view.x;
+				bend += 0.74 * across_view * across_view;
 			}
 			mown *= 1.0 - active_stripe_amp * 1.15 * overlap;
 		}
@@ -254,17 +260,23 @@ vec3 surface_colour(vec3 rough, vec3 underneath, vec2 p, vec3 view, vec2 footpri
 		float from_end = half_len - abs(along);
 		float zone = smoothstep(6.0, 12.0, from_end) * (1.0 - smoothstep(26.0, 34.0, from_end));
 		float centre = 1.0 - smoothstep(0.12, 0.45, abs(across) / max(half_wid, 0.1));
-		float w = wear * zone * centre * (0.3 + 0.7 * vnoise(p / 2.2 + 5.0));
+		float w = wear * zone * centre;
 		if (club_field_detail && !openrc_ground_simple) {
-			// Keep the directional cut, with broken wheel wear in the two touchdown zones.
+			// Long patches of flattened grass follow the approach. Use signed
+			// field coordinates so the two thresholds wear differently.
 			float pixel = max(footprint.x, footprint.y);
 			float pressure = w * (1.0 - smoothstep(0.4, 2.2, pixel));
+			if (pressure > 0.0) {
+				float patchiness = vnoise(vec2(along / 6.0, across / 1.8) + vec2(17.0, 31.0));
+				pressure *= 0.12 + 0.78 * smoothstep(0.16, 0.86, patchiness);
+			}
 			if (pressure > 0.0 && pixel < 0.4) {
 				pressure *= 1.0 + (vnoise(vec2(along * 0.85, across * 3.7)) - 0.5)
 					* 1.6 * (1.0 - smoothstep(0.08, 0.4, pixel));
 			}
 			mown = club_wear(mown, pressure * 1.14);
 		} else {
+			w *= 0.3 + 0.7 * vnoise(p / 2.2 + 5.0);
 			mown *= mix(vec3(1.0), club_field_detail ? vec3(1.01, 0.985, 0.91) : vec3(1.12, 1.0, 0.78), w);
 		}
 	}
@@ -460,9 +472,7 @@ void fragment() {
 			float grass_roughness;
 			rc_grass_sample(uv_a, uv_b, turf_dx / 1.4, turf_dy / 1.4, uv_blend, grass_color, grass_normal, grass_roughness);
 			// Retain the accepted field palette/stripes and distant brightness.
-			vec3 grass_mean = OUTPUT_IS_SRGB ? RC_GRASS_MEAN_SRGB : RC_GRASS_MEAN_LINEAR;
-			vec3 modulation = clamp(grass_color / grass_mean, vec3(0.25), vec3(2.4));
-			ALBEDO *= mix(vec3(1.0), modulation, photo_weight * 0.7);
+			ALBEDO *= grass_photo_modulation(grass_color, uv_blend, photo_weight);
 			NORMAL = rc_project_normal(base_normal, grass_normal, VIEW_MATRIX, photo_weight * 0.65);
 			ROUGHNESS = mix(1.0, max(grass_roughness, 0.78), photo_weight);
 		}

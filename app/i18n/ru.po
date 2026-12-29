@@ -16250,3 +16250,9 @@ msgstr "Экспериментальный гусеничный вездеход
 
 msgid "Twin-track electric · Differential steering · Experimental"
 msgstr "Две гусеницы · Электропривод · Дифференциальное управление · Экспериментальная модель"
+
+msgid "Lightweight 3D aerobat · 1.50 m · 6S electric"
+msgstr "Лёгкая 3D-пилотажная модель · 1,50 м · электро 6S"
+
+msgid "Experimental 3D aerobat. Mass distribution, aerodynamic response and battery losses are estimates pending flight tests."
+msgstr "Экспериментальная 3D-пилотажная модель. Оценки распределения массы, аэродинамических характеристик и потерь в аккумуляторе требуют лётных испытаний."

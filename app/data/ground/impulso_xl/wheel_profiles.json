@@ -1,0 +1,92 @@
+{
+  "format": "openrc-wheel-profiles v1",
+  "description": "Impulso XL fixed taildragger with free-rolling wheels.",
+  "profiles": {
+    "impulso-xl": {
+      "description": "Tread dimensions from Impulso XL geometry. Wheel mass and slip response are estimates.",
+      "contacts": {
+        "main_left": {
+          "wheel_radius": {
+            "value": 0.035,
+            "unit": "m",
+            "kind": "derived",
+            "source": "Impulso XL blender/gear.py tread profile, outer radius in metres"
+          },
+          "wheel_inertia": {
+            "value": 8.575e-06,
+            "unit": "kg·m2",
+            "kind": "estimated",
+            "source": "Uniform disc at the design radius with assumed wheel mass 14 g"
+          },
+          "spin_relaxation": {
+            "value": 0.03,
+            "unit": "s",
+            "kind": "estimated",
+            "source": "GP-02 fleet tire spin-slip time scale"
+          },
+          "brake_torque": {
+            "value": 0.0,
+            "unit": "N·m",
+            "kind": "estimated",
+            "source": "Free-rolling hub, no brake fitted in the design"
+          },
+          "brake_availability": "unspecified"
+        },
+        "main_right": {
+          "wheel_radius": {
+            "value": 0.035,
+            "unit": "m",
+            "kind": "derived",
+            "source": "Impulso XL blender/gear.py tread profile, outer radius in metres"
+          },
+          "wheel_inertia": {
+            "value": 8.575e-06,
+            "unit": "kg·m2",
+            "kind": "estimated",
+            "source": "Uniform disc at the design radius with assumed wheel mass 14 g"
+          },
+          "spin_relaxation": {
+            "value": 0.03,
+            "unit": "s",
+            "kind": "estimated",
+            "source": "GP-02 fleet tire spin-slip time scale"
+          },
+          "brake_torque": {
+            "value": 0.0,
+            "unit": "N·m",
+            "kind": "estimated",
+            "source": "Free-rolling hub, no brake fitted in the design"
+          },
+          "brake_availability": "unspecified"
+        },
+        "tail": {
+          "wheel_radius": {
+            "value": 0.015,
+            "unit": "m",
+            "kind": "derived",
+            "source": "Impulso XL blender/gear.py tread profile, outer radius in metres"
+          },
+          "wheel_inertia": {
+            "value": 4.5e-07,
+            "unit": "kg·m2",
+            "kind": "estimated",
+            "source": "Uniform disc at the design radius with assumed wheel mass 4 g"
+          },
+          "spin_relaxation": {
+            "value": 0.03,
+            "unit": "s",
+            "kind": "estimated",
+            "source": "GP-02 fleet tire spin-slip time scale"
+          },
+          "brake_torque": {
+            "value": 0.0,
+            "unit": "N·m",
+            "kind": "estimated",
+            "source": "Free-rolling hub, no brake fitted in the design"
+          },
+          "brake_availability": "unspecified"
+        }
+      }
+    }
+  }
+}

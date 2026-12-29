@@ -2207,6 +2207,171 @@
       }
     },
     {
+      "visual_family": "impulso-xl",
+      "paint_slots": [
+        {
+          "id": "cowl",
+          "label": "Cowling",
+          "targets": [
+            {
+              "node_path": "airplane/visual_frame/engine_visual_frame_mesh",
+              "surface": 0,
+              "kind": "standard_albedo"
+            }
+          ]
+        },
+        {
+          "id": "trim",
+          "label": "Cowling trim",
+          "targets": [
+            {
+              "node_path": "airplane/visual_frame/engine_visual_frame_mesh",
+              "surface": 1,
+              "kind": "standard_albedo"
+            }
+          ]
+        },
+        {
+          "id": "wing",
+          "label": "Wing covering",
+          "targets": [
+            {
+              "node_path": "airplane/visual_frame/wing_left_visual_frame_mesh",
+              "surface": 15,
+              "kind": "standard_albedo"
+            },
+            {
+              "node_path": "airplane/visual_frame/wing_right_visual_frame_mesh",
+              "surface": 15,
+              "kind": "standard_albedo"
+            },
+            {
+              "node_path": "airplane/visual_frame/aileron_left_hinge/wing_left_aileron_left_hinge_mesh",
+              "surface": 3,
+              "kind": "standard_albedo"
+            },
+            {
+              "node_path": "airplane/visual_frame/aileron_right_hinge/wing_right_aileron_right_hinge_mesh",
+              "surface": 3,
+              "kind": "standard_albedo"
+            }
+          ]
+        },
+        {
+          "id": "tail",
+          "label": "Stabilizer",
+          "targets": [
+            {
+              "node_path": "airplane/visual_frame/horizontal_tail_visual_frame_mesh",
+              "surface": 2,
+              "kind": "standard_albedo"
+            },
+            {
+              "node_path": "airplane/visual_frame/elevator_hinge/horizontal_tail_elevator_hinge_mesh",
+              "surface": 5,
+              "kind": "standard_albedo"
+            }
+          ]
+        }
+      ],
+      "marking_slots": [],
+      "smoke_slots": [
+        {
+          "id": "show_wing_tip_left",
+          "label": "Left wingtip",
+          "kind": "show",
+          "pair": "wing_tips",
+          "role": "wing_tip_left",
+          "node_path": ".",
+          "position_m": [
+            -0.743,
+            0,
+            0.685
+          ],
+          "direction": [
+            0,
+            0,
+            1
+          ],
+          "radius_m": 0.0029,
+          "emissions_preset": "independent_show",
+          "activation_policy": "independent_request",
+          "provenance": "authored"
+        },
+        {
+          "id": "show_wing_tip_right",
+          "label": "Right wingtip",
+          "kind": "show",
+          "pair": "wing_tips",
+          "role": "wing_tip_right",
+          "node_path": ".",
+          "position_m": [
+            0.743,
+            0,
+            0.685
+          ],
+          "direction": [
+            0,
+            0,
+            1
+          ],
+          "radius_m": 0.0029,
+          "emissions_preset": "independent_show",
+          "activation_policy": "independent_request",
+          "provenance": "authored"
+        },
+        {
+          "id": "show_tail",
+          "label": "Tail",
+          "kind": "show",
+          "pair": "",
+          "role": "tail",
+          "node_path": ".",
+          "position_m": [
+            0,
+            -0.106,
+            1.322
+          ],
+          "direction": [
+            0,
+            -0.28,
+            0.96
+          ],
+          "radius_m": 0.0029,
+          "emissions_preset": "independent_show",
+          "activation_policy": "independent_request",
+          "provenance": "authored"
+        },
+        {
+          "id": "show_motor",
+          "label": "Motor",
+          "kind": "show",
+          "pair": "",
+          "role": "motor",
+          "node_path": ".",
+          "position_m": [
+            0,
+            -0.104,
+            0.211
+          ],
+          "direction": [
+            0,
+            -0.3,
+            0.953939
+          ],
+          "radius_m": 0.005,
+          "emissions_preset": "independent_show",
+          "activation_policy": "independent_request",
+          "provenance": "authored"
+        }
+      ],
+      "lighting_layout": {
+        "version": 1,
+        "anchors": [],
+        "strips": []
+      }
+    },
+    {
       "visual_family": "big-gasser-123",
       "paint_slots": [],
       "marking_slots": [],

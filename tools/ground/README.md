@@ -22,8 +22,13 @@ the analytic shader alongside the shipped variant. Pass
 `-- --profile-frames=120` for four alternating pairs at pilot height and
 close to the grass. It also compares the photographic material, an aerial view, a nonzero pilot station and Simple
 ground. A GPU grid checks each baked offset against the analytic arithmetic
-and includes deliberately perturbed controls. Use `--club-ground` to select
+and includes deliberately perturbed controls. It also checks resolved and
+unresolved noise, neutral grass colour, the photo-off limit and contrast
+through both endpoints and the midpoint of the offset blend. Use `--club-ground` to select
 the Club field’s 1.5 m tile, mowing markings and photographic grass.
+For a focused static check on a software renderer, `--quick` waits for
+two draws per still instead of six. It keeps all seven views and pixel
+thresholds. It cannot be combined with profiling.
 [Device and flight measurements](../../docs/research/god-test/2026-12-11-grass-sampling.md)
 
 ## L15c flag review

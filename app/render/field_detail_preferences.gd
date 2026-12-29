@@ -60,7 +60,7 @@ static func apply(tree: SceneTree, config: Dictionary) -> void:
 		for node: Node3D in tree.get_nodes_in_group(TREES):
 			_apply_tree(node)
 	if ground == previous_ground:
-		if tree_changed and ground == "ultra":
+		if tree_changed and ground != "simple":
 			tree.call_group(GROUND_CONSUMERS, &"refresh")
 		return
 	var was_simple := previous_ground == "simple"

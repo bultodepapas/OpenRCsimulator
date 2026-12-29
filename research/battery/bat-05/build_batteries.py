@@ -70,6 +70,8 @@ LIPO_CLASSES = (
 )
 HG2_PACKS = (("liion-4s1p-3000-hg2", 4, 1), ("liion-4s2p-6000-hg2", 4, 2))
 STIK_PACK_ID = "lipo-6s1p-4000-gea406s60x9gt-est-v1"
+IMPULSO_PACK_ID = "lipo-6s1p-2600-30c-class"
+IMPULSO_PACK_SOURCE = "https://www.precisionaerobatics.com/product/pa-v4-lipo-2600mah-6s-22-2v-25-50c/"
 STIK_PACK_SOURCE = "https://gensace.de/products/gea406s60x9gt (GEA406S60X9GT, checked 2026-11-08)"
 
 # Thermal correlation inputs (Incropera & DeWitt, Fundamentals of Heat and Mass Transfer).
@@ -299,6 +301,21 @@ def lipo_pack(pack_id: str, series: int, capacity_ah: float, c_rating: int, temp
     }
 
 
+def impulso_pack(template: dict, template_sha: str) -> dict:
+    """PA Gen2 envelope and label, with the fleet LiPo class electrical model."""
+    pack = lipo_pack(IMPULSO_PACK_ID, 6, 2.6, 30, template, template_sha)
+    dims = [0.107, 0.035, 0.050]
+    pack["class_note"] = ("PA Gen2 6S mass, dimensions and label from the manufacturer. The BAK/Galeotti "
+                          "cell curve and resistance anchor are class estimates.")
+    pack["rated_capacity_ah"] = q(2.6, "Ah", "manual", IMPULSO_PACK_SOURCE + " Gen2 2600 mAh")
+    pack["mass_kg"] = q(0.372, "kg", "manual", IMPULSO_PACK_SOURCE + " approximately 372 g including XT60")
+    pack["dimensions_m"] = q(dims, "m", "manual", IMPULSO_PACK_SOURCE + " 107 x 35 x 50 mm (L x W x H)")
+    pack["heat_transfer"] = heat_transfer(dims, "manufacturer-specified")
+    pack["label"] = {"c_rating_continuous": 30, "c_rating_burst": 60,
+                     "source": IMPULSO_PACK_SOURCE + " Gen2 label, informative only"}
+    return pack
+
+
 def stik_pack(template: dict, template_sha: str) -> dict:
     """An identified box and mass with the existing *estimated* LiPo electrical class law."""
     pack = lipo_pack(STIK_PACK_ID, 6, 4.0, 60, template, template_sha)
@@ -377,6 +394,7 @@ def build(fit: dict) -> dict:
     for pack_id, series, cap, c_rating in LIPO_CLASSES:
         out[PACK_DIR / f"{pack_id}.json"] = dumps(lipo_pack(pack_id, series, cap, c_rating, lipo, sha256(lipo_bytes)))
     out[PACK_DIR / f"{STIK_PACK_ID}.json"] = dumps(stik_pack(lipo, sha256(lipo_bytes)))
+    out[PACK_DIR / f"{IMPULSO_PACK_ID}.json"] = dumps(impulso_pack(lipo, sha256(lipo_bytes)))
     for pack_id, series, parallel in HG2_PACKS:
         out[PACK_DIR / f"{pack_id}.json"] = dumps(hg2_pack(pack_id, series, parallel, hg2, sha256(hg2_bytes)))
     validate(out)

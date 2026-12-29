@@ -6,8 +6,9 @@ const Projected := preload("res://render/projected_shadow.gd")
 const Shadow := preload("res://render/shadow.gd")
 const AirplaneBuilder := preload("res://render/airplane.gd")
 const Commands := preload("res://input/commands.gd")
+const Bench := preload("res://ui/home_workbench.gd")
 
-const GROUND_DATUM := 0.05
+const RECEIVER_LIFT := 0.05
 const EPSILON := 0.0001
 
 var _checks := 0
@@ -137,16 +138,22 @@ func _test_independent_projection_and_datum() -> void:
 	var receiver := renderer.get("receiver") as MeshInstance3D
 	var mask_material := renderer.get("mask_material") as ShaderMaterial
 	var frame_center: Vector2 = mask_material.get_shader_parameter("frame_center")
-	var root_at_datum := model.global_transform.origin - Vector3(0.0, GROUND_DATUM, 0.0)
 	var direction_for_datum := Vector3(0.31, 0.91, -0.24).normalized()
-	var expected_root_shadow := _ray_to_ground(root_at_datum, direction_for_datum)
+	var expected_root_shadow := _ray_to_ground(model.global_position, direction_for_datum)
 	var receiver_origin := Vector2(receiver.transform.origin.x, receiver.transform.origin.z)
 	_check("receiver origin separates mesh-local offset from model datum",
 		_near_vec2(receiver_origin - frame_center, expected_root_shadow),
 		"got %s expected %s" % [receiver_origin - frame_center, expected_root_shadow])
-	_check("receiver sits on the configured ground datum",
-		absf(receiver.transform.origin.y - GROUND_DATUM) <= EPSILON,
+	_check("only the drawing plane gets the receiver lift",
+		absf(receiver.transform.origin.y - RECEIVER_LIFT) <= EPSILON,
 		str(receiver.transform.origin.y))
+	var bench := Bench.new("club_field")
+	bench.deck_size = Vector2(2.0, 1.0)
+	bench.light(carrier, direction_for_datum, 1.0)
+	var top := _ray_to_ground(model.global_position - Vector3.UP * Bench.HEIGHT, direction_for_datum)
+	_check("the tabletop reuses the mask at the actual deck height",
+		_near_vec2(bench._finish.get_shader_parameter("shadow_center") - frame_center, top))
+	bench.free()
 	host.free()
 
 
@@ -656,11 +663,18 @@ func _test_framing_reuse_inputs() -> void:
 	var mat := projected.receiver.material_override as ShaderMaterial
 	_check("blocker and contact clearance use the same rolled model origin",
 		is_equal_approx(mat.get_shader_parameter("root_clearance"), 0.2))
+	var frame_center: Vector2 = projected.mask_material.get_shader_parameter("frame_center")
+	var at := projected.receiver.global_position
+	_check("oblique projection reaches the raised terrain before applying the drawing lift",
+		_near_vec2(Vector2(at.x, at.z) - frame_center, _ray_to_ground(model.global_position - Vector3.UP * 2.0, direction))
+		and is_equal_approx(at.y, 2.0 + RECEIVER_LIFT))
 	var count := projected.redraw_count
 	model.position.y += 0.01
 	projected.refresh(0.31, direction, 0.7, true)
-	_check("clearance updates even on a reused mask", projected.redraw_count == count
-		and is_equal_approx(mat.get_shader_parameter("root_clearance"), 0.21))
+	at = projected.receiver.global_position
+	_check("position and clearance update even on a reused mask", projected.redraw_count == count
+		and is_equal_approx(mat.get_shader_parameter("root_clearance"), 0.21)
+		and _near_vec2(Vector2(at.x, at.z) - frame_center, _ray_to_ground(model.global_position - Vector3.UP * 2.0, direction)))
 	projected.receiver_height = Projected.HEIGHT
 	for change: String in ["basis", "direction", "height", "bounds"]:
 		if change == "basis": model.rotation = Vector3(0.2, 0.3, -0.1)

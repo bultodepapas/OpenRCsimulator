@@ -78,8 +78,10 @@ func finish(tree: SceneTree, report: Dictionary) -> String:
 	RenderingServer.viewport_set_measure_render_time(_viewport, false)
 	if not _error.is_empty():
 		return _error
-	if not deferred or _stamps.size() != report.frames:
-		return "Missing GPU frames or lost pipeline cache deferral"
+	if not deferred:
+		return "Pipeline cache deferral ended before the last GPU submission"
+	if _stamps.size() != report.frames:
+		return "Expected %d tagged GPU intervals, received %d" % [report.frames, _stamps.size()]
 	report.timing = {"warmup_us": _warmup, "submission_span_us": _last - _first,
 		"cache_deferred_first": true, "cache_deferred_last": deferred, "intervals": _stamps}
 	return ""

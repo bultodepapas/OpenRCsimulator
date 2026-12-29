@@ -99,6 +99,17 @@ const _PROFILES := {
 			"contact_tail": [-0.5532556400327242, 0.0, 0.04547298881919825],
 		},
 	},
+	# Impulso XL tire contact points relative to the loaded 6S balance point.
+	"impulso-xl": {
+		"span_m": 1.5,
+		"main_ids": ["contact_main_left", "contact_main_right"],
+		"stop_ids": ["contact_main_left", "contact_main_right", "contact_tail"],
+		"points": {
+			"contact_main_left": [0.177, -0.218, 0.282],
+			"contact_main_right": [0.177, 0.218, 0.282],
+			"contact_tail": [-0.940, 0.0, 0.159],
+		},
+	},
 	"f4u-corsair-250": {
 		"span_m": 2.777778,
 		"main_ids": ["contact_main_left", "contact_main_right"],

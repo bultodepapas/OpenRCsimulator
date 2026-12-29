@@ -35,6 +35,7 @@ EXPECTED_FLEET = {
     "synthetic_stik_electric_6s",
     "stik_electric_6s",
     "extra_300_electric",
+    "impulso_xl",
     "big_gasser_123",
     "mega_stick",
     "mega_stick_low_wing",

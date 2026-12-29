@@ -87,9 +87,7 @@ void fragment() {
   float grass_roughness;
   rc_grass_sample(uv_a, uv_b, gx / 1.4, gy / 1.4, blend,
    grass_color, grass_normal, grass_roughness);
-  vec3 grass_mean = OUTPUT_IS_SRGB ? RC_GRASS_MEAN_SRGB : RC_GRASS_MEAN_LINEAR;
-  turf *= mix(vec3(1.0), clamp(grass_color / grass_mean, vec3(0.25), vec3(2.4)),
-   grass_photo_weight * 0.7);
+  turf *= grass_photo_modulation(grass_color, blend, grass_photo_weight);
   turf_normal = rc_project_normal(turf_normal, grass_normal, VIEW_MATRIX,
    grass_photo_weight * 0.65);
   turf_roughness = mix(1.0, max(grass_roughness, 0.78), grass_photo_weight);

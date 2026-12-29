@@ -190,7 +190,64 @@ func _check_grove(ground: ShaderMaterial, runway: ShaderMaterial, other: ShaderM
 	_check("a returning field follows the new ground setting", ground.get_shader_parameter("grove_map") == null)
 	Preferences.apply(self, {ground_detail = "full"})
 	cover.free()
+	trees.position = Vector3.ZERO
+	_check_understory(trees, positions, ground)
 	trees.free()
+
+
+func _check_understory(trees: Node3D, positions: Array, ground: ShaderMaterial) -> void:
+	const FLAG := "OPENRC_CLUB_UNDERSTORY"
+	var previous := OS.get_environment(FLAG)
+	OS.set_environment(FLAG, "")
+	var ordinary := Cover.new()
+	ordinary.setup(trees, positions, [ground], true)
+	root.add_child(ordinary)
+	_check("ordinary Club Full builds neither margins nor cover", ordinary.get_child_count() == 0
+		and ground.get_shader_parameter("grove_map") == null)
+	ordinary.free()
+	OS.set_environment(FLAG, "1")
+	var other := Cover.new()
+	other.setup(trees, positions, [ground])
+	root.add_child(other)
+	_check("the understory trial is Club-only", other.get_child_count() == 0
+		and ground.get_shader_parameter("grove_map") == null)
+	other.free()
+	var edge := [[360.0, 480.0], [0.0, -600.01]]
+	_check("the trial uses the inclusive near ring", Cover.Margins.within_radius(edge,
+		Cover.Treeline.FAR_RING_START_M) == [edge[0]])
+	var cover := Cover.new()
+	cover.setup(trees, positions + [[1200.0, 900.0, 0.0]], [ground], true)
+	OS.set_environment(FLAG, previous)
+	root.add_child(cover)
+	var count := cover.margin_count()
+	var size := _map_size(ground)
+	_check("Full selects near woodland from the Club bake and crops the map", count == 884
+		and size.x > 0 and size.y > 0 and maxi(size.x, size.y) <= 1236)
+	Preferences.apply(self, {tree_detail = "simple"})
+	_check("simple trees remove the trial even when the treeline stays visible",
+		trees.visible and cover.margin_count() == 0 and _map_size(ground) == Vector2i.ZERO)
+	Preferences.apply(self, {ground_detail = "ultra"})
+	_check("Ultra restores all Club margins and cover", cover.margin_count() == Cover.Margins.plants().size()
+		and _map_size(ground).y > size.y)
+	Preferences.apply(self, {ground_detail = "full"})
+	_check("returning to Full restores only near plants and cover",
+		cover.margin_count() == count and _map_size(ground) == size)
+	trees.hide()
+	_check("hidden trees leave no shrubs or cover", cover.margin_count() == 0
+		and _map_size(ground) == Vector2i.ZERO and ground.get_shader_parameter("grove_bounds") == Vector4.ZERO)
+	trees.show()
+	_check("showing trees restores the trial", cover.margin_count() == count and _map_size(ground) == size)
+	root.remove_child(cover)
+	Preferences.apply(self, {ground_detail = "simple"})
+	root.add_child(cover)
+	_check("simple ground drops the trial on re-entry", cover.margin_count() == 0 and _map_size(ground) == Vector2i.ZERO)
+	cover.free()
+	Preferences.apply(self, {ground_detail = "full"})
+
+
+func _map_size(ground: ShaderMaterial) -> Vector2i:
+	var map := ground.get_shader_parameter("grove_map") as Texture2D
+	return Vector2i(map.get_width(), map.get_height()) if map != null else Vector2i.ZERO
 
 
 func _check_photo_disabled(material: ShaderMaterial, label: String) -> void:

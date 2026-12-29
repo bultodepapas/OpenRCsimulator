@@ -197,6 +197,7 @@ func _run() -> void:
 		"engine": Engine.get_version_info().string,
 		"inspector_sha256": FileAccess.get_sha256("res://aircraft/inspect_timber.gd"),
 		"detail_textures": _detail_texture_records(),
+		"fittings_sha256": FileAccess.get_sha256(VisualDetails.FITTINGS.resource_path) if finish != "source" else "",
 		"visual_details_sha256": FileAccess.get_sha256("res://aircraft/timber_visual_details.gd"),
 		"visual_detail_data_sha256": FileAccess.get_sha256("res://assets/aircraft/turbo-lumber-evolution/visual-upgrade/visual_detail_data.gd"),
 		"visual_lighting_sha256": FileAccess.get_sha256("res://aircraft/timber_visual_lighting.gd"),

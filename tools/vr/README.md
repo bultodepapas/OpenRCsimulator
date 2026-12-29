@@ -76,9 +76,12 @@ On a machine with Python, Pillow and NumPy, run the [offline checker](check_ster
 ```sh
 python3 tools/vr/check_stereo.py /path/to/vr-check-1234 --lean
 python3 tools/vr/check_stereo.py /path/to/vr-simulator
+python3 tools/vr/check_stereo.py /path/to/vr-cold/cold --cold
 ```
 
 Each result lists the two panel edges in pixels for the left eye, then the right eye. The checker [locates the edges independently](../../docs/research/virtual-reality/2026-12-29-tracking.md#stereo-during-a-20-cm-lean) and requires less than two pixels of error against each eye's own projection and offset. It assumes the stock 1.38 m wide panel at 1.65 m, facing forward. Inspect the background, text and compositor separately.
+
+For a Windows debug export use `--cold` on the attempt's `cold/` directory. Keep `checks/` and the original `simulator/screenshot*` files together. The checker measures the forward panel in the submitted stereo image, then checks that the turn produced a later frame in the same session with two distinct, nonblank eyes and a change in each eye. The flight check separately verifies the direction of the head movement.
 
 ### Check standing and seated reference spaces
 
@@ -153,9 +156,29 @@ python tools/testqueue/entry.py suite
 
 The queue owns the rendered session. An elevated worker launches OpenXR children with the [standard user helper](../graphics/raytracing/standard_editor.py). Look under the attempt's `vr-simulator` directory for the checked logs, eye PNGs, recording, replay and cold launch report. The source check requires matching 1,200-tick desktop, simulated and rendered flights, a turn away and reacquisition, both eyes, restart, 1,201 exact replay rows on the same backend and clean shutdown.
 
+If startup stalls, inspect the worker's tick-zero message and `motion.log` for the source run or `cold/bridge.jsonl` for the export. With `session=5 window=false`, OpenXR has focus but the game window does not. The [simulator can activate its preview](https://github.com/elliotttate/OpenXR-Simulator/blob/v1.7.1/src/runtime.cpp#L5662-L5688). For this hold alone, the [managed check](windows_focus.py) can make one [Windows foreground request](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-setforegroundwindow) at startup. It checks the private bridge owner and requires the foreground preview and visible game window to belong to that same process. A request can fail. The probe still waits for real focus and readiness before sending a pose or menu input.
+
+If the hold remains, select the OpenRC game window on the admitted desktop. After timeout, keep the failed receipt and start a new managed attempt. The automated handoff is absent from the pilot launchers and never runs during flight.
+
 The [cold check](windows_cold.py) runs the exported game with a fresh profile. A private, authenticated loopback bridge sends mouse and keyboard events only to the game. Check the camera response to a turn, tilt, lean and reset while tick zero is held. Compare the two side-by-side images in `cold/simulator/screenshot.{pilot,turn}.bmp`. The simulator captures its projection at the requested eye resolution. These images complement the source probe's eye readbacks.
 
 After at least 24 ticks of flight, the cold test requests [visible without XR focus](https://registry.khronos.org/OpenXR/specs/1.1/man/html/XrSessionState.html) with the desktop still focused. The tick must stay fixed through a premature Enter and focus recovery. A fresh Enter must advance the flight before a final pause and Quit. The Linux test separately exercises window focus and position loss.
+
+### Check an existing Windows pilot build
+
+Use `vr-cold` for a private debug export built on another host. It checks the exact executable and companion files with a fresh profile. It skips source import, the 1,200-tick comparison, replay and export. Use the [full simulator job](#managed-windows-simulator) for those checks and for the managed ZIP packager.
+
+1. Verify the private archive against its independently recorded SHA-256. Use the original trusted [source receipt](pilot_source.py). Check that `BUILD.json` matches the receipt's commit and `inputs_sha256` (called `game_inputs_sha256` in the archive).
+2. In the private staging checkout, put the trusted receipt at `tools/vr/pilot-source.json`. Save just the `OpenRC Simulator.exe`, `openrc_vr_exit.dll` and `LICENSE.godot-cpp.md` entries from the `sha256` object of `BUILD.json` as a JSON object in `tools/vr/pilot-binaries.json`. Include both files in the queue snapshot. Keep the original receipt separate.
+3. Put only those three files in `D:\OpenRC\tools\vr\kits\<exe-sha256>\`, using the lowercase executable digest as the folder name. Keep them unchanged until the queue finishes. No links, launcher, override or profile belongs there. Use the same pinned simulator archive as the full job.
+4. In a fresh Windows shell in the staging checkout, run the following.
+
+```powershell
+$env:OPENRC_TEST_PART = 'vr-cold'
+python tools/testqueue/entry.py suite
+```
+
+The [validator](windows_candidate.py) checks the hashes, x64 binaries, embedded game identity, DLL pin and license before and after the trial. Look for `partition=vr-cold` in the verdict and `vr-cold/cold/` in the attempt. Require a complete pass, confirmed cleanup and two distinct stereo captures. Keep this result separate from physical headset testing.
 
 ### Local Windows demo
 

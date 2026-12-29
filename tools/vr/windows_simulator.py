@@ -27,6 +27,8 @@ PART = "vr-simulator"
 ARCHIVE = Path(r"D:\OpenRC\tools\vr\OpenXR-Simulator-v1.7.1-windows.zip")
 SHA256 = "8bc7039f9762cfebbec583884c1cec4abb3095733323230eb9ba741bc86f976a"
 EYE_SIZE = (640, 704)
+COLD_ARGS = ["--audio-driver", "Dummy", "--resolution", "1920x1080", "--xr-mode", "on",
+             "--rendering-method", "mobile", "--rendering-driver", "vulkan", "--", "--vr-pilot"]
 MARKERS = [
     "OpenXR Simulator Runtime",
     "VR_PILOT ready tick=0", "VR_PILOT diagnostics ", "VR_PILOT location tick=0 flags=15",
@@ -38,22 +40,36 @@ MARKERS = [
 ]
 
 
-def drive_motion(flight: Future, log: Path, simulator: Path) -> list[str]:
+def drive_motion(flight: Future, log: Path, simulator: Path, *, focus=None) -> list[str]:
     """Follow the shared flight card using only this runtime's private command file."""
     command = simulator / "head_pose_command.json"
     deadline = time.monotonic() + 300
     sent = []
     offset = 0
+    waiting = ""
     while len(sent) < len(MOVES) or command.exists():
         if flight.done() or time.monotonic() >= deadline:
             if flight.done():
                 flight.result()  # Propagate a checked runner exception.
+            if not sent and log.is_file():
+                reason = startup_hold(log.read_text(encoding="utf-8", errors="replace"))
+                if reason:
+                    raise RuntimeError(f"Pilot still held at tick zero: {reason}. See {log}")
             raise RuntimeError(f"Simulator stopped responding after {sent}. See {log}")
         # The v1.7.1 watcher deletes each command on consumption. Never overwrite one.
         if not command.exists() and len(sent) < len(MOVES) and log.is_file():
             cue, x, degrees = MOVES[len(sent)]
             marker = "VR_PROBE " + cue
-            index = log.read_text(encoding="utf-8", errors="replace").find(marker, offset)
+            text = log.read_text(encoding="utf-8", errors="replace")
+            index = text.find(marker, offset)
+            if not sent and index < 0:
+                reason = startup_hold(text)
+                if reason and reason != waiting:
+                    if focus and reason == "Return to the OpenRC window" and "VR_PILOT ready tick=0" not in text:
+                        print(PART, focus(text), flush=True)
+                        focus = None
+                    print(PART, "waiting at tick zero:", reason, flush=True)
+                waiting = reason
             if index >= 0:
                 offset = index + len(marker)
                 # Absolute Stage metres and Euler radians, including the default eye height.
@@ -61,6 +77,25 @@ def drive_motion(flight: Future, log: Path, simulator: Path) -> list[str]:
                 sent.append(cue.strip())
         time.sleep(0.02)
     return sent
+
+
+def startup_hold(text: str) -> str:
+    """Read the current tick-zero hold from Godot stdout or the cold launch bridge."""
+    reason = ""
+    for line in text.splitlines():
+        if line.startswith("{") and "VR_PILOT " in line:
+            try:
+                record = json.loads(line)
+            except ValueError:  # The bridge may still be writing the last line.
+                continue
+            if not isinstance(record, dict) or record.get("level") != "info":
+                continue
+            line = str(record.get("text", ""))
+        if line.startswith("VR_PILOT hold tick=0 reason="):
+            reason = line.partition(" reason=")[2]
+        elif line.startswith(("VR_PILOT recovered tick=0 ", "VR_PILOT ready tick=0", "VR_PILOT resumed tick=0 ")):
+            reason = ""
+    return reason
 
 
 def verify_replay(path: Path, recording: Path, backend: str) -> dict:
@@ -138,15 +173,63 @@ def standard_command(exe: Path) -> list[str]:
     return [str(exe)]
 
 
-def run_partition(directory: Path) -> dict:
+def _scene_env(profile: Path) -> dict:
+    env = {k: v for k, v in os.environ.items()
+           if not k.startswith(("XR_", "SIMXR_", "OPENRC_VR_", "OPENRC_DEBUG_"))}
+    env.update(APPDATA=str(profile), LOCALAPPDATA=str(profile), OPENRC_TELEMETRY_DISABLE="1",
+               OPENRC_SCENE_DETAIL="low", OPENRC_NATURAL_LIGHT="off", OPENRC_SCENERY="off",
+               OPENRC_RUNWAY_MEADOW="off", OPENRC_LAKE_LIFE="0", OPENRC_SCENERY_BIRDS="off",
+               OPENRC_SCENERY_AUDIO="off")
+    return env
+
+
+def _simulator(folder: Path) -> None:
+    folder.mkdir(parents=True)
+    common.write_json(folder / "settings.json", {
+        "headset_profile": "quest3", "ipd_mm": 64, "render_width": EYE_SIZE[0], "render_height": EYE_SIZE[1],
+    })
+
+
+def _cold(exe: Path, out: Path, env: dict) -> dict:
+    from .windows_cold import drive
+    cold = out / "cold"
+    private = cold / "simulator"
+    _simulator(private)
+    return drive(exe, cold, dict(env, SIMXR_DATA_DIR=str(private)))
+
+
+def run_candidate(directory: Path) -> dict:
+    """Exercise the existing cross-export without importing or claiming a source flight."""
+    from . import windows_candidate
+
+    directory = directory.resolve()
+    require_attempt(directory)
+    kits = ARCHIVE.parent / "kits"
+    exe, pilot, pins = windows_candidate.verify(ROOT, kits)
+    out = directory / "vr-cold"
+    out.mkdir()
+    manifest = unpack(out / "runtime")
+    env = dict(_scene_env(out / "cold"), XR_RUNTIME_JSON=str(manifest), SIMXR_AUTOMATION_ONLY="1")
+    export = _cold(exe, out, env)
+    if windows_candidate.verify(ROOT, kits) != (exe, pilot, pins):
+        raise ValueError("The VR candidate changed during the trial")
+    return dict(partition="vr-cold", runtime_sha256=SHA256, pilot=pilot, binaries=pins,
+                export=export, failed=[] if export["arrival"]["aligned"] else ["start panel"])
+
+
+def run_partition(directory: Path, *, part=PART) -> dict:
     from . import pilot_source
+    from . import windows_focus
+    from tools.debug import debugctl
     from .windows_exit import build
     from .windows_export import export
 
     directory = directory.resolve()
     require_attempt(directory)
+    if part not in (PART, "vr-source"):
+        raise ValueError("Expected a Windows VR source or full simulator trial")
     templates = ARCHIVE.parent / "templates"
-    for needed in (ARCHIVE.parent / "exit", templates):
+    for needed in [ARCHIVE.parent / "exit"] + ([templates] if part == PART else []):
         if not needed.is_dir():
             raise ValueError(f"Missing Windows VR test inputs at {needed}")
     receipt = ROOT / "tools/vr" / pilot_source.RECEIPT
@@ -155,34 +238,27 @@ def run_partition(directory: Path) -> dict:
     if receipt.exists():
         pilot = json.loads(receipt.read_text(encoding="utf-8"))
         missing_uids = pilot_source.check_inputs(ROOT, pilot)
-    out = directory / PART
+    out = directory / part
     out.mkdir()
     profile = out / "profile"
     profile.mkdir()
     simulator = out / "simulator"
     manifest = unpack(out / "runtime")
     build(ROOT, ARCHIVE.parent)
-    simulator.mkdir()
-    common.write_json(simulator / "settings.json", {
-        "headset_profile": "quest3", "ipd_mm": 64, "render_width": EYE_SIZE[0], "render_height": EYE_SIZE[1],
-    })
+    _simulator(simulator)
     app = ROOT / "app"
     with (app / "override.cfg").open("x", encoding="ascii") as config:
         config.write("[xr]\nopenxr/startup_alert=false\nopenxr/reference_space=1\n")
-    env = {k: v for k, v in os.environ.items() if not k.startswith(("XR_", "SIMXR_", "OPENRC_VR_"))}
-    env.update(APPDATA=str(profile), LOCALAPPDATA=str(profile), OPENRC_TELEMETRY_DISABLE="1",
-               OPENRC_SCENE_DETAIL="low", OPENRC_NATURAL_LIGHT="off", OPENRC_SCENERY="off",
-               OPENRC_RUNWAY_MEADOW="off", OPENRC_LAKE_LIFE="0", OPENRC_SCENERY_BIRDS="off",
-               OPENRC_SCENERY_AUDIO="off")
+    env = _scene_env(profile)
     command = [env["OPENRC_GODOT"], "--path", str(app), "--audio-driver", "Dummy"]
-    evidence = {"partition": PART, "runtime_sha256": SHA256, "checks": {}, "failed": []}
+    evidence = {"partition": part, "runtime_sha256": SHA256, "checks": {}, "failed": []}
 
     def check(label, args, required=None, *, child_env=env, executable=command):
         with patch.dict(os.environ, child_env, clear=True):
             result = run_checked(executable + args, out / "checks", timeout=1200 if label == "import" else 300,
                                  label=label, required=required)
         evidence["checks"][label] = result["log"]
-        print(PART, label, result["reason"], result["log"], flush=True)
+        print(part, label, result["reason"], result["log"], flush=True)
         if not result["complete"]:
             raise RuntimeError(f"Incomplete {label} check. See {result['log']}")
         if not result["ok"]:
@@ -197,7 +273,9 @@ def run_partition(directory: Path) -> dict:
         return evidence
     backend, digest = baseline(paired)
     xr_env = dict(env, XR_RUNTIME_JSON=str(manifest), SIMXR_AUTOMATION_ONLY="1")
-    flight_env = dict(xr_env, SIMXR_DATA_DIR=str(simulator), OPENRC_VR_CAPTURE_EYES="1", OPENRC_VR_MOTION="1")
+    port = debugctl.free_port()
+    flight_env = dict(xr_env, SIMXR_DATA_DIR=str(simulator), OPENRC_VR_CAPTURE_EYES="1", OPENRC_VR_MOTION="1",
+                      **windows_focus.bridge_env(profile, port))
     live = out / "motion.log"
     args = ["--log-file", str(live), "--resolution", "1920x1080", "--xr-mode", "on", "--rendering-method", "mobile",
             "--rendering-driver", "vulkan", "--script", "res://tests/probe_vr_runtime.gd",
@@ -205,7 +283,8 @@ def run_partition(directory: Path) -> dict:
     with ThreadPoolExecutor(max_workers=1) as pool:
         flight = pool.submit(check, "flight", args, MARKERS, child_env=flight_env,
                              executable=standard_command(Path(command[0])) + command[1:])
-        evidence["motion"] = drive_motion(flight, live, simulator)
+        evidence["motion"] = drive_motion(flight, live, simulator,
+                                           focus=lambda log: windows_focus.source_focus(log, profile, port))
         text = flight.result()
     if not evidence["failed"]:
         evidence.update(verify_flight(text, profile, backend, digest))
@@ -222,16 +301,15 @@ def run_partition(directory: Path) -> dict:
                      f"--csv={replay / 'flight.csv'}", f"--report={report}", "--replay"])
     if not evidence["failed"]:
         evidence["replay"] = verify_replay(report, recording, backend)
-        from .windows_cold import drive
+        if part == "vr-source":
+            return evidence
         if pilot is not None:
             # Discard only the simulator override we created in this private attempt.
             (app / "override.cfg").unlink()
         exe = export(ROOT, templates, out, env, pilot, missing_uids)
-        cold = out / "cold"
-        private = cold / "simulator"
-        private.mkdir(parents=True)
-        (private / "settings.json").write_bytes((simulator / "settings.json").read_bytes())
-        evidence["export"] = drive(exe, cold, dict(xr_env, SIMXR_DATA_DIR=str(private)))
+        evidence["export"] = _cold(exe, out, xr_env)
+        if not evidence["export"]["arrival"]["aligned"]:
+            evidence["failed"].append("start panel")
         if evidence["export"]["backend"] != backend:
             evidence["failed"].append("packaged backend")
         if pilot is not None and not evidence["failed"]:
@@ -239,12 +317,20 @@ def run_partition(directory: Path) -> dict:
     return evidence
 
 
+def _check_child(attempt: Path, command: list[str]) -> None:
+    require_attempt(attempt)
+    request = json.loads((attempt / "request.json").read_text(encoding="utf-8"))
+    if request["preset"] == "suite" and request["environment"] == {"OPENRC_TEST_PART": "vr-cold"}:
+        from . import windows_candidate
+        exe, _, _ = windows_candidate.verify(ROOT, ARCHIVE.parent / "kits")
+        if command != [str(exe), *COLD_ARGS]:
+            raise ValueError("Expected this attempt's pinned VR candidate and fixed launch options")
+    elif Path(command[0]) not in (Path(os.environ["OPENRC_GODOT"]), attempt / PART / "windows/OpenRC Simulator.exe"):
+        raise ValueError("Expected the registered editor or this attempt's Windows debug export")
+
+
 if __name__ == "__main__":
     from tools.graphics.raytracing.standard_editor import run_standard_user
 
-    attempt = Path(os.environ["OPENRC_TESTQUEUE_ATTEMPT_DIR"]).resolve()
-    require_attempt(attempt)
-    allowed = (Path(os.environ["OPENRC_GODOT"]), attempt / PART / "windows/OpenRC Simulator.exe")
-    if Path(sys.argv[1]) not in allowed:
-        raise ValueError("Expected the registered editor or this attempt's Windows debug export")
+    _check_child(Path(os.environ["OPENRC_TESTQUEUE_ATTEMPT_DIR"]).resolve(), sys.argv[1:])
     raise SystemExit(run_standard_user(sys.argv[1:]))

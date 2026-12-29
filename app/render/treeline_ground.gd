@@ -11,12 +11,16 @@ const MARGIN_M := 18.0
 # Projected crown half-widths as fractions of tree height, from treeline.gdshader.
 const CROWN := [0.416383, 0.324097, 0.187867]
 
+enum Mode { OFF, TREES, CLUB_NEAR, CLUB_ALL }
+
 var _trees: Node3D
 var _positions: Array
 var _materials: Array[ShaderMaterial]
 var _cover: ImageTexture
 var _club: bool
+var _near_understory: bool
 var _margins: Node3D
+var _mode := Mode.OFF
 
 
 func setup(trees: Node3D, positions: Array, materials: Array[ShaderMaterial], club := false) -> void:
@@ -25,6 +29,7 @@ func setup(trees: Node3D, positions: Array, materials: Array[ShaderMaterial], cl
 	_positions = positions
 	_materials = materials
 	_club = club
+	_near_understory = club and OS.get_environment("OPENRC_CLUB_UNDERSTORY") == "1"
 	add_to_group(Preferences.GROUND_CONSUMERS)
 	add_to_group(&"shadow_policy_consumers")
 	_trees.visibility_changed.connect(refresh)
@@ -42,34 +47,59 @@ func apply_shadow_policy() -> void:
 		material.set_shader_parameter("grove_projected", enabled)
 
 
+func _requested_mode() -> Mode:
+	# Follow the grove's own visibility, including capture overrides.
+	# Hiding an entire field temporarily should not rebuild its texture.
+	if not _trees.visible:
+		return Mode.OFF
+	var ground := Preferences.ground_detail()
+	if ground == "ultra":
+		return Mode.CLUB_ALL if _club and Preferences.detailed_trees() else Mode.TREES
+	if ground == "full" and _near_understory and Preferences.detailed_trees():
+		return Mode.CLUB_NEAR
+	return Mode.OFF
+
+
+func margin_count() -> int:
+	var count := 0
+	if _margins != null:
+		for batch: MultiMeshInstance3D in _margins.get_children():
+			count += batch.multimesh.instance_count
+	return count
+
+
 func refresh() -> void:
 	if not is_inside_tree() or not is_instance_valid(_trees):
 		return
-	# Follow the grove's own visibility, including capture overrides.
-	# Hiding an entire field temporarily should not rebuild its texture.
-	var active := _trees.visible and Preferences.ground_detail() == "ultra"
-	var planted := active and _club and Preferences.detailed_trees()
-	if active == (_cover != null) and planted == (_margins != null):
-		if active:
-			apply_shadow_policy()
+	var requested := _requested_mode()
+	if requested == _mode:
+		apply_shadow_policy()
 		return
+	_mode = requested
 	if _margins != null:
 		_margins.free()
 		_margins = null
-	if active:
-		var plants := Margins.plants() if planted else []
-		if not plants.is_empty():
-			_margins = Margins.build(plants)
-			add_child(_margins)
-		var bounds := footprint(_positions, plants)
-		var image := bake(_positions, bounds, plants)
+	var positions := _positions
+	var plants := []
+	if _mode == Mode.CLUB_NEAR:
+		# Crop the footprint instead of widening distant crowns with coarser texels.
+		positions = Margins.within_radius(_positions, Treeline.FAR_RING_START_M)
+		plants = Margins.plants(Treeline.FAR_RING_START_M)
+	elif _mode == Mode.CLUB_ALL:
+		plants = Margins.plants()
+	if not plants.is_empty():
+		_margins = Margins.build(plants)
+		add_child(_margins)
+	if _mode != Mode.OFF and not positions.is_empty():
+		var bounds := footprint(positions, plants)
+		var image := bake(positions, bounds, plants)
 		_cover = ImageTexture.create_from_image(image)
 		var pilot := Vector2(_trees.position.x, _trees.position.z)
 		var origin := bounds.position + pilot
 		# Exclude the open flying area from all canopy sampling. Allow the
 		# widest crown, the longest projected reach and filtering at its edge.
 		var nearest_sq := INF
-		for point: Array in _positions:
+		for point: Array in positions:
 			nearest_sq = minf(nearest_sq, Vector2(point[0], point[1]).length_squared())
 		for plant: Array in plants:
 			nearest_sq = minf(nearest_sq, Vector2(plant[0], plant[1]).length_squared())
@@ -79,7 +109,7 @@ func refresh() -> void:
 			material.set_shader_parameter("grove_clear", Vector3(pilot.x, pilot.y, clear * clear))
 			material.set_shader_parameter("grove_bounds", Vector4(origin.x, origin.y, 1.0 / bounds.size.x, 1.0 / bounds.size.y))
 		apply_shadow_policy()
-	else:
+	elif _cover != null:
 		for material in _materials:
 			material.set_shader_parameter("grove_bounds", Vector4.ZERO)
 			material.set_shader_parameter("grove_map", null)

@@ -13,7 +13,7 @@ Field World (FW) owns nine sky profiles, their cloud motion and the distant and 
 ## Appearance, lighting and physical weather
 
 - **Appearance.** `openrc-sky-appearance v1` holds preset, seed, motion, aloft wind, flash mode and thunder volume. The catalog owns layers, colors and bank geometry. A checkpoint without sky data restores Classic. A damaged preference falls back to Classic with a notice. An invalid launch option refuses the launch. [Validator](../../app/environment/sky_appearance_config.gd) · [Resolver](../../app/render/weather/sky_appearance.gd)
-- **Lighting.** Classic keeps its calibrated path. Coverage and optical density are separate, and clouds mask sun and stars. A card also dims sun, fill and sky by fixed factors, at every hour, and its cloud deck dims the sunset glow. Ground, grass, fog, terrain and water share cloud motion and haze. Third-party skies with their own sun or clock would break this. Weather layers read their shape from [cooked tiles](graphics-performance-1080p.md) to save GPU time. [Atmosphere](../../app/render/atmosphere.gd) · [Haze checks](../research/field-world/FW-78/README.md#exposure-and-haze-coherence-2026-11-09)
+- **Lighting.** Classic retains its calibrated sky gradient. Sky cards separately control optical density and coverage. With [natural light](../LIGHTING.md#natural-light), the deck changes the direct beam, fill and metered exposure. [Local shade](../LIGHTING.md#cloud-shade-on-every-surface) uses one eligible deck. [Cooked tiles](graphics-performance-1080p.md) can replace analytic noise. The visible [cloud relief](../../app/render/cloud_relief.gdshaderinc) cools sheltered daytime cumulus and stratocumulus with the existing light-path samples. It changes neither cloud coverage nor the sun mask. The deck is still a plane.
 - **Flight.** A sky card cannot change air density, wind, friction, forces or random numbers. No storm or tornado wind law exists. [Weather contract](../WIND-ATMOSPHERE-REFERENCE.md) · [Lens effects](lens-screen-effects.md) · [Field audio](../../app/audio/field_audio_scene.gd)
 
 ### Cloud transport and restore
@@ -34,6 +34,8 @@ Field World (FW) owns nine sky profiles, their cloud motion and the distant and 
 ## Remaining work and acceptance
 
 Each changed slice also passes FW-90.
+
+**FW-81 / LGT-62.** In [matched daylight views](graphics-moonshot.md#first-comparisons-on-the-official-engine), isolate Classic, Fair cumulus and Broken, then use Overcast as a closed-deck control. Lock heading, lens, exposure and seed. Compare a low horizon, 30° up and overhead, facing toward and away from the sun. Pan through the same edge, then move the eye laterally. A tint cannot supply thickness or parallax. Check for elongated streaks at the horizon, detached bright rims, a lighting jump at a tile swap and stepped motion in upper layers. Try bounded deck thickness on one layer only if these survive the colour and transport checks. Preserve sun visibility, the [glare model](sun.md) and the wing silhouette. At dusk judge the rain curtain against the bank and ridge in motion before spending more on shafts.
 
 | Step and owner | What closes it |
 | --- | --- |

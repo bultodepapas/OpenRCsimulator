@@ -214,6 +214,7 @@ var _owns_auto_quit := false
 var _departure_recorder: DepartureRecorder
 var _contact_debug: MeshInstance3D
 var _render_road: Callable
+var _render_surface_key := ""
 var _parked_tracks_drawn := false
 var _drawn_up_m := 0.0
 var _audio_weight_n := 0.0
@@ -274,7 +275,10 @@ func prepare_activity() -> void:
 	_course = session.course_snapshot()
 	# The camera, wheels and track mesh sample the surface. The session owns scenery collisions.
 	# The Windows extension differs from the reference terrain at some coordinates.
-	_render_road = _make_render_road(_course, OS.get_name() != "Windows")
+	var freeze := OS.get_name() != "Windows"
+	_render_road = _make_render_road(_course, freeze)
+	if _course.has("track") and not use_practice_fixture and enable_course_visual:
+		_render_surface_key = _drive_surface_key(_course, freeze)
 	if startup_checkpoint.is_valid() and not await startup_checkpoint.call("Preparing resources"):
 		return
 	visual = _visual_adapter.build(vehicle_skin)
@@ -590,6 +594,17 @@ func _airfield_exclusions() -> Array:
 	return exclusions
 
 
+## Only the activity's validated road uses this key. Bind the sampled geometry
+## directly so edits to a course cannot reuse stale heights or coverage. Flight
+## uses a coarser grid and a different road callback. Paint stays per instance.
+static func _drive_surface_key(course: Dictionary, freeze: bool) -> String:
+	var hashing := HashingContext.new()
+	hashing.start(HashingContext.HASH_SHA256)
+	hashing.update(var_to_bytes([course.track, course.surface_rects, course.lake, course.wet_bounds,
+		TrackView.GRID_STEP_M, TrackView.BANKED_GRID_STEP_M, freeze, VehicleDynamics.backend_identity()]))
+	return "drive:" + hashing.finish().hex_encode()
+
+
 func _attach_airfield(field_node: Node3D) -> void:
 	var lake_error := str(field_node.get_meta("lake_error", ""))
 	if not lake_error.is_empty():
@@ -601,7 +616,8 @@ func _attach_airfield(field_node: Node3D) -> void:
 	_lake_ambience = LakeWorld.ambience_player(field_node)
 	var ground_material := RcGroundMaterial.configure_field(field_node)
 	if _course.has("track"):
-		var track_view := TrackView.build(_course, _render_road, ground_material, {track_bands = true})
+		var track_view := TrackView.build(_course, _render_road, ground_material,
+			{track_bands = true, cache_key = _render_surface_key})
 		_configure_track_lighting(track_view)
 		add_child(track_view)
 		var surface := track_view.get_node_or_null("DirtLoopSurface") as MeshInstance3D

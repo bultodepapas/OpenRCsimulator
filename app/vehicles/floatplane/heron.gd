@@ -256,6 +256,10 @@ func _input(event: InputEvent) -> void:
 		return
 
 
+func is_simulation_running() -> bool:
+	return is_instance_valid(session) and is_instance_valid(session.sim) and not session.sim.paused
+
+
 func _toggle_pause() -> void:
 	if not session.sim.paused:
 		session.sim.set_paused(true)

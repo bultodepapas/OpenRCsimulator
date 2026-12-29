@@ -9,7 +9,7 @@ Step prefix: **LGT**. Owner: Field World with Visual Quality. The [roadmap](../.
 
 **Status.** The [foundation](#foundation--delivered) and [Phases A to D](#phases-at-a-glance) are in the game. Natural light is the default on every renderer since 25 December 2026, by the owner's decision. `OPENRC_NATURAL_LIGHT=off` brings the old light back for one release. Phase E has begun: lamps come on by [one rule](#when-a-lamp-comes-on). Phase F is open. **No pilot has reviewed the new light.** Values marked *proposed* are starting points to test.
 
-**Next:** a pilot's view of bank, dark aircraft, mist, the glowing wing and [night vision](#c3--night-eyes), then [Phase E](#phase-e--night-and-lamps), planned in nine [deliveries](#order-of-delivery). The first is in the game; the second is [lenses as strong as their lamp](#lenses-as-strong-as-their-lamp).
+**Next.** Review bank, a dark aircraft, mist, glowing film and [night vision](#c3--night-eyes) with a pilot. Use the [Club findings](../research/dynamic-lighting/field-review-2026-12-29.md) and [ranked daylight comparisons](graphics-moonshot.md#return-on-effort) for the visual pass. Check LGT-24/33/43 in a moving approach before adding effects. [Phase E](#phase-e--night-and-lamps) keeps its nine [deliveries](#order-of-delivery). The second is [lenses as strong as their lamp](#lenses-as-strong-as-their-lamp).
 
 ## Where we stand
 
@@ -17,11 +17,11 @@ Step prefix: **LGT**. Owner: Field World with Visual Quality. The [roadmap](../.
 | --- | --- | --- |
 | Sun, moon, stars | Real positions for a date and place, phases, eclipses, glare that hides a model crossing the sun. The same in every session with a clock time | – |
 | Exposure | Follows the light on the ground, the sky card and the floods in view. Ignores flashes. The ground only gets darker as the sun goes down. Fixed Day adapts to a heavy card | The shade of single clouds is not metered |
-| Daylight | Total light is close to published values. Sun and sky are in proportion, and the fill has direction on High and Mobile | On Standard the fill is one flat colour |
+| Daylight | Total light is close to published values. Sun and sky are in proportion, and the fill has direction on High and Mobile | Compatibility uses a flat estimate. The patched renderer has a [separate switch](../LIGHTING.md#natural-light) |
 | Weather | Nine sky cards dim sun, fill, sky and the sunset glow. Closed decks take the sun shadow away. One cloud edge shades field, trees, buildings and aircraft | Sky cards switch in one frame (LGT-67) |
 | Twilight | Smooth and blue from sunset to night. Clouds, summits and the Earth's shadow show the last sun by height | [Two differences](../research/dynamic-lighting/phase-c-2026-12-25.md#not-checked) from the measurements of 1952 |
 | Air | One law for every surface: distance turns blue, and the haze has the colour of the sky behind it. Mist in the morning | – |
-| Night eyes | Colours fade under moon and stars on High and Mobile, and lamps keep theirs | Standard shows full colour at night |
+| Night eyes | Colours fade under moon and stars on High and Mobile, and lamps keep theirs | Compatibility shows full colour at night |
 | Contact | Sun shadows and a soft patch under vehicles on every renderer. Pit shelters shade their floor, and a tree has one shadow. Ambient occlusion on High | Cars, drones and helicopters still use a drawn shadow in ShadowCore ([S11b](shadows.md#delivery-order)) |
 | Surfaces | A low sun shines through the Stik's wing and through leaves. Highlights of a distant aircraft are calm | Film on other covered models. Thin trims of parked cars sparkle at a low sun |
 | Lamps | One table in candela, one limit for pools of light, and [one rule](../LIGHTING.md#when-lamps-are-lit) for when each group comes on | A landing light of 700 cd is drawn like a navigation lamp of 10 cd. Most sessions lack the runway's real lamps ([evidence](../research/dynamic-lighting/night-lamps-2026-12-25.md)) |
@@ -161,14 +161,16 @@ In the game: LGT-21 to LGT-27, LGT-43 and LGT-45. [How it was built](../research
 | Step | Work | Done when |
 | --- | --- | --- |
 | **LGT-23** · Clouds that block the sun | Built. Closed decks take away sun and moon and their shadows, once. Fixed Day adapts its exposure to a heavy card | Met: no firm shadow under Overcast, Building or Electrical storm, on High and Standard. |
-| **LGT-43** · Soft contact on every renderer | Built: [contact_patch.gd](../../app/render/contact_patch.gd). Ten level plates stand for a vehicle; people, cars and parked aircraft share one mesh | The Stik passes: 22–24% darker below the wing under overcast, faint beside a sun shadow, gone in flight. The MT8 truck looks right too. People, parked aircraft and a helicopter were looked at for LGT-26; under the open frame of the helicopter it is very faint. Open: a parked car |
-| **LGT-24** · Cloud shade on everything | Built: [cloud_shade.gd](../../app/render/world/cloud_shade.gd) shades every lit surface, vehicles included. [How](../LIGHTING.md#cloud-shade-on-every-surface) | Met: one edge crosses strip, tree, building and wing, and lamps and sky fill do not dim. Open: exposure does not follow the shade of single clouds |
+| **LGT-43** · Soft contact on every renderer | [Contact plates](../../app/render/contact_patch.gd) approximate the vehicle. People, cars and parked aircraft share one mesh | The Stik passes: 22–24% darker below the wing under overcast, faint beside a sun shadow, gone in flight. The MT8 truck looks right too. People, parked aircraft and a helicopter were looked at for LGT-26; under the open frame of the helicopter it is very faint. Open: a parked car, a local sunbreak and the strength with SSAO disabled |
+| **LGT-24** · Cloud shade on lit surfaces | [Ordinary materials](../LIGHTING.md#cloud-shade-on-every-surface) follow the ground through tile and seed changes. Custom light functions need their own lookup. | Check a moving edge from a second camera, including a cold cache. Keep lamps and fill stable. Exposure still meters the wider sky. |
 
 #### Cloud shade on vehicles (LGT-24)
 
-Vehicles use Godot's standard material, which cannot receive our cloud map. [S09](shadows.md#s11d--restore-direct-lighting-and-realistic-edges) already rejected a second sun. Dimming the one sun at the followed vehicle would make distant objects pulse, and an engine change would have to be maintained on three renderers. The route built adds the lookup to the renderer's copy of each shader, standard materials included. It is correct at every point and needs no engine build.
+[S09](shadows.md#s11d--restore-direct-lighting-and-realistic-edges) rejected a second sun. Dimming the only sun over the followed vehicle would make distant objects pulse. [CloudShade](../../app/render/world/cloud_shade.gd) instead takes the selected ground deck before each draw and applies directional transmission at each supported receiver. [Check projection by height](graphics-moonshot.md#the-stretch-goal--fly-through-a-sunbreak) across grass, wing, roof and foliage. Force a stale seed, a missing tile and a zero-coverage layer. Compare a lit point, a shaded point and a lamp with the warm cache result. Time first use and sustained analytic fallback separately.
 
-**The first start stays almost as short as before.** Changed shaders used to compile twice, which added about 20 s to the first flight after an install. Now the known shaders get their new text during the brand intro, before anything has drawn them. [How](../LIGHTING.md#cloud-shade-on-every-surface) · [Times](../research/dynamic-lighting/natural-light-default-2026-12-25.md#first-start)
+**Contact under a moving cloud (LGT-43).** The patch approximates missing sky light. Its [strength](../../app/render/contact_patch.gd) follows the whole sky every ten process frames. A local cloud can take the direct beam off the grass while the patch stays faint. Forward+ also reduces strength by renderer name even if SSAO is absent. Hold exposure fixed. Compare the present patch with a trial weighting the blocked sky by `fill / (fill + direct × local transmission)` in daylight. Test the Stik, MT8 and a parked car, with SSAO on and off. Reject any extra shadow silhouette, black halo, lamp dimming, lag at the cloud edge or visible patch after liftoff. Keep visibility changes independent of opacity.
+
+**First start in the LGT-26 study.** Changed shaders used to compile twice, which added about 20 s to the first flight after an install. Now the known shaders get their new text during the brand intro, before anything has drawn them. [How](../LIGHTING.md#cloud-shade-on-every-surface) · [Times](../research/dynamic-lighting/natural-light-default-2026-12-25.md#first-start)
 
 ### B3 · Final look
 
@@ -191,7 +193,7 @@ Delivered. [Results, pictures and what was not checked](../research/dynamic-ligh
 | Step | Work | Done when |
 | --- | --- | --- |
 | **LGT-32** · Colour with distance | Built: [air.gd](../../app/render/world/air.gd). One function for sky, terrain, ridges, water, plants, buildings, people and vehicles | Met on the three renderers: ridges separate by hue, and [test_air.gd](../../app/tests/test_air.gd) compares painted cards at four distances with the law |
-| **LGT-33** · Height and morning haze | Built: a 12 m layer by hour and sky card, with a strength in Settings | Met: trees rise from it at dawn. At 100 m an aircraft keeps at least 90% of its contrast in every tested haze |
+| **LGT-33** · Height and morning haze | The 12 m layer follows the interpolated solar disc between clock updates. Settings control its strength | At 100 m an aircraft kept ≥90% contrast in the earlier haze checks. Review a 20× dawn through 4–16° with pause and restore, looking for banding or jumps against a fixed ridge |
 
 ### C2 · Low sun
 
@@ -217,7 +219,7 @@ Delivered. [Results, pictures and what was not checked](../research/dynamic-ligh
 
 | Step | Work | Done when |
 | --- | --- | --- |
-| **LGT-41** · Sun shadows | Built: the two pit shelters nearest the pilot cast with Automatic too, and imported trees no longer have a second, painted shadow | Met at the Club on the three renderers and on Metal. **Open, with [game shadows](shadows.md#delivery-order):** S11a and S11b for other vehicles, then S11d, so shadows darken only direct light |
+| **LGT-41** · Sun shadows | Near pit shelters cast in Automatic. Imported trees blend to distant shade. Vehicle projections now intersect the supporting plane before the draw offset | Met at the Club on the three renderers and on Metal. **Open, with [game shadows](shadows.md#delivery-order):** S11a and S11b for other vehicles, then S11d, so shadows darken only direct light |
 | **LGT-42** · Contact shadows on High | Decided: [removed](../research/dynamic-lighting/phase-d-2026-12-25.md#contact-shadows-of-the-engine). Godot's version draws stripes on grass | Met. Look again only after an engine update |
 
 ### D2 · Highlights and film
@@ -344,8 +346,8 @@ Start a row only when its needs are met and there is measured time left in the f
 
 | Step | Work | Notes |
 | --- | --- | --- |
-| **LGT-61** · Fly through a sunbreak | Sun shafts and a moving light edge across sky, field and wing | Needs LGT-24. The [earlier fog trial](../research/ray-tracing/VQ-RTL-S4/README.md) lowered Stik contrast at 20 and 50 m, so keep shafts away from the flying area. The [moonshot's stretch goal](graphics-moonshot.md#the-stretch-goal--fly-through-a-sunbreak) |
-| **LGT-62** · Better lit clouds | Bright rims, darker cores and coloured undersides | Storm skies already cost [10 ms on an M1 or UHD 630](../research/god-test/2026-12-23-graphics-options.md), so this must be paid for by the [cloud texture work](graphics-performance-1080p.md). Volume clouds stay with [FW-85](sky-clouds-weather.md#remaining-work-and-acceptance) |
+| **LGT-61** · Fly through a sunbreak | Sun shafts and a moving light edge across sky, field and wing | LGT-24 supplies ordinary receivers. Verify the moving edge before shafts. The [earlier fog trial](../research/ray-tracing/VQ-RTL-S4/README.md) lowered Stik contrast at 20 and 50 m, so keep shafts away from the flying area. The [moonshot's stretch goal](graphics-moonshot.md#the-stretch-goal--fly-through-a-sunbreak) |
+| **LGT-62** · Better lit clouds | [Daytime cumulus relief](../../app/render/cloud_relief.gdshaderinc) now cools sheltered cores. Photographic daylight already adds exposed rims. Open work includes low-angle depth, undersides lit through gaps and parallax | Compare the [same deck in motion](sky-clouds-weather.md#remaining-work-and-acceptance) with coverage held fixed. Storm skies already cost [10 ms on an M1 or UHD 630](../research/god-test/2026-12-23-graphics-options.md), so this must be paid for by the [cloud texture work](graphics-performance-1080p.md). Volume clouds stay with [FW-85](sky-clouds-weather.md#remaining-work-and-acceptance) |
 | **LGT-63** · Storm light | Lightning that lights cloud, ground and aircraft from the bolt's side, at stable exposure | Always respect Reduced and Off. With FW-84b/c |
 | **LGT-64** · Wet ground | Darker, shinier runway and paint after rain, with lamp reflections at night | Appearance only. Grip belongs to physics |
 | **LGT-67** · Weather in motion | A sky that builds from fair cumulus to storm, or clears after rain, over minutes. Cards switch in one frame today. Blend cover, light, haze and glow on the simulation clock | Needs LGT-15 and LGT-23. Owner of the cards: [sky and clouds](sky-clouds-weather.md). It never changes wind |

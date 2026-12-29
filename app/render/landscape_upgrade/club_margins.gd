@@ -8,13 +8,32 @@ const LIMIT := 9000
 const SECTORS := 8
 
 
-static func plants() -> Array:
+## A positive radius selects only the woodland understory near the pilot.
+## The v1 bake stores farm boundaries first, even where they pass near trees.
+static func plants(understory_radius_m := 0.0) -> Array:
 	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(PATH))
-	if data is Dictionary and data.get("format") == "openrc-club-margins v1" \
-			and data.get("plants") is Array and data.plants.size() <= LIMIT:
-		return data.plants
-	push_error("Club field margin data missing or incompatible")
-	return []
+	if not (data is Dictionary and data.get("format") == "openrc-club-margins v1" \
+			and data.get("plants") is Array and data.plants.size() <= LIMIT):
+		push_error("Club field margin data missing or incompatible")
+		return []
+	var points: Array = data.plants
+	if understory_radius_m <= 0.0:
+		return points
+	var first := int(data.get("boundary_count", -1))
+	if first < 0 or first > points.size():
+		push_error("Missing or invalid Club margin boundary count")
+		return []
+	return within_radius(points, understory_radius_m, first)
+
+
+static func within_radius(points: Array, radius_m: float, first := 0) -> Array:
+	var near_plants := []
+	var radius_sq := radius_m * radius_m
+	for index in range(first, points.size()):
+		var plant: Array = points[index]
+		if plant[0] * plant[0] + plant[1] * plant[1] <= radius_sq:
+			near_plants.append(plant)
+	return near_plants
 
 
 static func build(points: Array) -> Node3D:

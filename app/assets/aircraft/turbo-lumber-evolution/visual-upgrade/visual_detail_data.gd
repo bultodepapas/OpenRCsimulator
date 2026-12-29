@@ -4,6 +4,7 @@ extends RefCounted
 
 const DATA := {
   "aircraft_id": "turbo-lumber-evolution",
+  "fittings_sha256": "b79099d51693722534e2213d64b0bf658995e2ee7b1d469b3acaa182f725fca0",
   "fracture_details": {
     "wing_left": {
       "cut_x_m": 0.0040323841,
@@ -89,7 +90,7 @@ const DATA := {
   ],
   "material_profiles": {
     "cowl_black_finish": {
-      "grow_amount_m": 0.0004,
+      "grow_amount_m": 0.0008,
       "grow_meshes": [
         "cowl"
       ],
@@ -137,8 +138,8 @@ const DATA := {
       ],
       "metallic": 0.0,
       "opacity": 1.0,
-      "roughness": 0.62,
-      "specular": 0.22
+      "roughness": 0.38,
+      "specular": 0.35
     },
     "metal": {
       "materials": [
@@ -170,6 +171,18 @@ const DATA := {
       "specular": 0.17,
       "texture": "foam",
       "world_tiling_per_m": 3.0
+    },
+    "paint_fuselage_black": {
+      "grow_amount_m": 0.0011,
+      "grow_meshes": [
+        "fuselage_core"
+      ],
+      "materials": [
+        "black"
+      ],
+      "meshes": [
+        "fuselage_core"
+      ]
     },
     "plastic_hub": {
       "materials": [
@@ -250,33 +263,33 @@ const DATA := {
   "surface_details": {
     "fuselage_label": {
       "color": "#282c2f",
-      "font_size": 28,
+      "font_size": 42,
       "host": "fuselage_core",
-      "max_width_m": 0.17,
+      "max_width_m": 0.152,
       "sides": [
         "left",
         "right"
       ],
-      "surface_offset_m": 0.00025,
+      "surface_offset_m": 0.00045,
       "target_yz_root": [
-        -0.016,
-        0.06
+        -0.0145,
+        0.039
       ],
       "text": "TURBO LUMBER EVOLUTION"
     },
     "main_gear_springs": {
       "coil_radius_m": 0.00425,
       "host": "gear_cables",
-      "segments_per_turn": 12,
+      "segments_per_turn": 8,
       "travel_fraction": [
-        0.42,
-        0.64
+        0.56,
+        0.985
       ],
-      "turns": 8,
+      "turns": 19,
       "wire_radius_m": 0.00065
     },
     "main_wheel_hub_fasteners": {
-      "axial_center_m": 0.018,
+      "axial_center_m": 0.0121,
       "circle_radius_m": 0.0087,
       "count": 6,
       "head_depth_m": 0.0012,

@@ -118,6 +118,7 @@ REFERENCE_SOURCES = [
     "app/physics/swirl_loads.gd", "app/physics/wheel_profiles.gd", "app/app_state/aircraft_catalog.gd",
     "app/data/field_loader.gd", "app/data/lake_loader.gd",
     "app/data/fields/default.json", "app/data/fields/lake.json", "app/data/ground/wheel_profiles.json",
+    "app/data/ground/impulso_xl/wheel_profiles.json",
     "app/data/ground/extra_300_electric/wheel_profiles.json",
     "app/data/ground/big_gasser_123/wheel_profiles.json",
     "app/data/ground/mega_stick/wheel_profiles.json",
@@ -135,6 +136,7 @@ REFERENCE_SOURCES = [
     "app/data/aircraft/stik_glow_fs64v_4t.json", "app/data/aircraft/turbo_lumber_evolution.json",
     "app/data/aircraft/stik_electric_6s.json", "app/data/aircraft/big_gasser_123.json",
     "app/data/aircraft/mega_stick.json", "app/data/aircraft/mega_stick_low_wing.json", "app/data/aircraft/mega_stick_forward_sweep.json", "app/data/aircraft/mega_stick_aft_sweep.json", "app/data/aircraft/mega_stick_glider.json", "app/data/aircraft/mega_stick_biplane.json",
+    "app/data/aircraft/impulso_xl.json", "app/data/aircraft/battery/impulso_xl_pack.json",
     "app/data/aircraft/extra_300_electric.json", "app/data/aircraft/battery/extra_300_electric_pack.json",
     "app/data/aircraft/guaro3d_twin_porter.json", "app/data/aircraft/battery/guaro3d_twin_porter_pack.json",
     "app/data/aircraft/xcell_60_research.json",
@@ -144,6 +146,7 @@ REFERENCE_SOURCES = [
     "app/data/batteries/cells/lipo-bak503562-galeotti-v1.json",
     "app/data/batteries/packs/lipo-4s1p-3200-30c-class.json",
     "app/data/batteries/packs/lipo-3s1p-2200-25c-class.json",
+    "app/data/batteries/packs/lipo-6s1p-2600-30c-class.json",
     "app/data/batteries/packs/lipo-6s1p-5000-30c-class.json",
     "app/data/batteries/packs/lipo-6s1p-4000-gea406s60x9gt-est-v1.json",
     "app/data/glow/extra_61fx_2t.json", "app/data/glow/os_fs_64v_candidate.json",
@@ -1011,7 +1014,7 @@ def _extended_verification(key: str, data: dict, components: dict) -> str:
         coverage = data["coverage"]
         if key == "propeller":
             ids = ELECTRIC_IDS | (LIQUID_IDS - {"sebart-avanti-s-a200-p100rx"}) | {
-                "jensen-das-ugly-stik-60", "stik-electric-6s", "guaro3d-twin-porter"}  # Mega Stick family: in LIQUID_IDS
+                "jensen-das-ugly-stik-60", "stik-electric-6s", "guaro3d-twin-porter", "impulso-xl"}  # Mega Stick family: in LIQUID_IDS
             _require(set(coverage) == {"propeller_" + name for name in ids}, "incomplete propeller catalog")
             accepted = sum(row["states"] for row in coverage.values())
             _require(all(_positive(row["states"], MIN_COMPONENT_STATES) for row in coverage.values()),
@@ -1020,7 +1023,7 @@ def _extended_verification(key: str, data: dict, components: dict) -> str:
                                   "propeller_rotor", "propeller_normal", "propeller_pfactor"), accepted)
             _require(components["propeller_flow_validity"]["count"] >= accepted, "missing propeller validity checks")
             # FWU-44a: every electric aircraft declares stopped_drag; each of its three branches must have been compared.
-            stopped = [coverage["propeller_" + name] for name in ELECTRIC_IDS | {"stik-electric-6s", "guaro3d-twin-porter"}]
+            stopped = [coverage["propeller_" + name] for name in ELECTRIC_IDS | {"stik-electric-6s", "guaro3d-twin-porter", "impulso-xl"}]
             _counts(components, ("propeller_stopped_loads",), sum(row["states"] for row in stopped))
             _require(all(_positive(row.get(branch, 0)) for row in stopped for branch in (
                 "stopped_drag_stopped", "stopped_drag_locked", "stopped_drag_continuation")),

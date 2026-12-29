@@ -87,6 +87,10 @@ static func flight_running(tree: SceneTree) -> bool:
 		activity = app.get(&"ground_vehicle")
 	if not is_instance_valid(activity):
 		return false
+	# Some dedicated activities have a kernel behind the session, or a separate
+	# kernel for an aerotow. The activity knows which one is actually advancing.
+	if not kernel_owns_pause and activity.has_method(&"is_simulation_running"):
+		return activity.is_simulation_running()
 	var session: Variant = activity.get(&"session")
 	if not is_instance_valid(session):
 		return false

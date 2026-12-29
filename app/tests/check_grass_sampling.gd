@@ -9,6 +9,7 @@ const Photo := preload("res://render/grass_ground_material.gd")
 const SIZE := Vector2i(1920, 1080)
 var surfaces: Array[MeshInstance3D] = []
 var failed := false
+var settle_draws := 6
 
 func _initialize() -> void:
 	_run.call_deferred()
@@ -27,11 +28,18 @@ func _run() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--profile-frames="):
 			frames = arg.trim_prefix("--profile-frames=").to_int()
+		if arg == "--quick":
+			settle_draws = 2
+	if frames > 0 and settle_draws < 6:
+		printerr("--quick is for static image checks only")
+		quit(2)
+		return
 	if frames < 0 or frames > 600 or DisplayServer.window_get_vsync_mode() != DisplayServer.VSYNC_DISABLED:
 		quit(2)
 		return
 	print("Setup ", RenderingServer.get_video_adapter_name(), " ", RenderingServer.get_current_rendering_method(),
-		" size=", root.size, " max_fps=", Engine.max_fps, " vsync=", DisplayServer.window_get_vsync_mode())
+		" size=", root.size, " max_fps=", Engine.max_fps, " vsync=", DisplayServer.window_get_vsync_mode(),
+		" settle_draws=", settle_draws)
 	if not await _check_constants():
 		quit(1)
 		return
@@ -121,16 +129,17 @@ func _run() -> void:
 	print("Grass sampling check: ", "FAIL" if failed else "PASS")
 	quit(1 if failed else 0)
 
-# Each grid cell compares one table entry to the device's own arithmetic. The
-# last column deliberately perturbs the lookup to verify that this test can fail.
+# Compare the tables with device arithmetic, then check the shared grass filters.
+# The last column deliberately perturbs each row to verify that the test can fail.
 func _check_constants() -> bool:
 	var shader := Shader.new()
 	shader.code = """shader_type canvas_item;
 render_mode unshaded;
 #include "res://render/grass_surface.gdshaderinc"
+#include "res://render/rc_ground_detail.gdshaderinc"
 void fragment() {
 	int column = int(floor(UV.x * 10.0));
-	int row = int(floor(UV.y * 3.0));
+	int row = int(floor(UV.y * 6.0));
 	int cell = min(column, 8);
 	float i = float(cell);
 	float salt = row == 0 ? 17.0 : 43.0;
@@ -142,6 +151,24 @@ void fragment() {
 	if (row == 2) {
 		float m = 0.5 * vnoise(pilot_xz / 37.0) + 0.35 * vnoise(pilot_xz / 160.0 + 17.0) + 0.15 * vnoise(pilot_xz / 9.0 + 5.0);
 		error = abs(GRASS_ORIGIN_ANCHOR - (m * 2.0 - 1.0));
+	}
+	if (row == 3) {
+		vec2 p = vec2(i, 3.25);
+		error = max(abs(filtered_vnoise(p, 0.0) - vnoise(p)), abs(filtered_vnoise(p, 1.0) - 0.5));
+	}
+	if (row >= 4) {
+		vec3 mean = GRASS_IS_SRGB ? RC_GRASS_MEAN_SRGB : RC_GRASS_MEAN_LINEAR;
+		float t = i / 8.0;
+		// An equal mix of two independent samples loses sqrt(2) in contrast.
+		// The same mean must stay neutral at every blend and distance.
+		float expected_gain = 1.0 / length(vec2(t, 1.0 - t));
+		vec3 sample_value = grass_photo_modulation(mean * 1.2, t, 1.0);
+		vec3 ref = vec3(1.0 + 0.14 * expected_gain);
+		if (row == 5) {
+			sample_value = grass_photo_modulation(mean, t, 1.0) + grass_photo_modulation(mean * 0.2, t, 0.0);
+			ref = vec3(2.0);
+		}
+		error = length(sample_value - ref);
 	}
 	if (column == 9) { error += 0.25; }
 	COLOR = error <= 0.00390625 ? vec4(0, 1, 0, 1) : vec4(1, 0, 0, 1);
@@ -158,14 +185,14 @@ void fragment() {
 	rect.queue_free()
 	if result == null or result.get_size() != SIZE:
 		return false
-	for row in 3:
+	for row in 6:
 		for column in 10:
-			var pixel := result.get_pixel((column * 2 + 1) * SIZE.x / 20, (row * 2 + 1) * SIZE.y / 6)
+			var pixel := result.get_pixel((column * 2 + 1) * SIZE.x / 20, (row * 2 + 1) * SIZE.y / 12)
 			var correct := pixel.g > 0.9 and pixel.r < 0.1 if column < 9 else pixel.r > 0.9 and pixel.g < 0.1
 			if not correct:
 				printerr("Grass constant probe failed at row ", row, " column ", column, ": ", pixel)
 				return false
-	print("GPU grass constants and perturbed controls passed")
+	print("GPU grass constants and perturbed controls passed, including turf filters")
 	return true
 
 func _bind(material: ShaderMaterial) -> void:
@@ -174,7 +201,7 @@ func _bind(material: ShaderMaterial) -> void:
 
 func _capture(material: ShaderMaterial) -> Image:
 	_bind(material)
-	for i in 6: await RenderingServer.frame_post_draw
+	for i in settle_draws: await RenderingServer.frame_post_draw
 	return root.get_texture().get_image()
 
 func _difference(a: Image, b: Image) -> Dictionary:

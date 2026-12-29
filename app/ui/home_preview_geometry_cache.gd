@@ -35,6 +35,35 @@ static var _loaded := false
 static var _index: Dictionary = {} # key -> {file, bytes}
 static var _order: Array[String] = [] # least recently used first
 static var _pending: Array[Dictionary] = [] # {key, bytes}
+static var _writer: RecordWrite
+
+
+## Only the temporary file and immutable bytes cross to the worker. Publication,
+## eviction and index changes stay serialized with lookup on the main thread.
+class RecordWrite extends RefCounted:
+	var key: String
+	var temporary: String
+	var bytes: PackedByteArray
+	var digest := ""
+	var size: int
+	var task: int
+
+	func write() -> void:
+		size = bytes.size()
+		_store()
+		# Home may have given way to a flight before the next idle poll.
+		bytes = PackedByteArray()
+
+	func _store() -> void:
+		if DirAccess.make_dir_recursive_absolute(temporary.get_base_dir()) != OK:
+			return
+		var file := FileAccess.open(temporary, FileAccess.WRITE)
+		if file == null:
+			return
+		var stored := file.store_buffer(bytes)
+		file.close()
+		if stored:
+			digest = Descriptor._digest(bytes)
 
 
 static func packaged() -> bool:
@@ -153,7 +182,7 @@ static func remember(key: String, geometry: Dictionary) -> void:
 	var record := {}
 	if not key.is_empty():
 		_load()
-	if not key.is_empty() and _index.get(key, {}).is_empty() and _pending.size() < PENDING_LIMIT and vertices is PackedVector3Array \
+	if not key.is_empty() and not _index.has(key) and pending() < PENDING_LIMIT and not _queued(key) and vertices is PackedVector3Array \
 			and shape.get("bounds") is AABB and geometry.get("presentation") is Dictionary and geometry.get("extent") is Vector2:
 		var stored_parts := []
 		var complete := true
@@ -180,36 +209,61 @@ static func remember(key: String, geometry: Dictionary) -> void:
 		_pending.append({key = key, bytes = bytes})
 
 
-## Write one queued record. Returns whether one was written.
+static func _queued(key: String) -> bool:
+	if _writer != null and _writer.key == key:
+		return true
+	for item in _pending:
+		if item.key == key:
+			return true
+	return false
+
+
+## Start one write or publish its result. Return true only on publication.
+## An idle turn never waits for the worker to finish writing the payload.
 static func flush_one() -> bool:
+	if _writer != null:
+		return WorkerThreadPool.is_task_completed(_writer.task) and finish_write()
 	if not enabled or _pending.is_empty():
 		return false
-	_load()
 	var item: Dictionary = _pending.pop_front()
-	if not _index.get(item.key, {}).is_empty():
+	_writer = RecordWrite.new()
+	_writer.key = item.key
+	_writer.bytes = item.bytes
+	_writer.temporary = directory.path_join(_writer.key.left(32) + ".bin.tmp")
+	_writer.task = WorkerThreadPool.add_task(_writer.write, false, "Home preview cache")
+	return false
+
+
+## Join the single outstanding task on shutdown, even if Home has been replaced.
+static func finish_write() -> bool:
+	if _writer == null:
 		return false
-	DirAccess.make_dir_recursive_absolute(directory)
-	var name: String = str(item.key).substr(0, 32) + ".bin"
-	var temporary := directory.path_join(name + ".tmp")
-	var file := FileAccess.open(temporary, FileAccess.WRITE)
-	if file == null or not file.store_buffer(item.bytes):
+	var job := _writer
+	# At exit a pipeline compilation ahead of this job can need the main
+	# thread to service a rendering call. Idle publication never enters here.
+	while not WorkerThreadPool.is_task_completed(job.task):
+		RenderingServer.force_sync()
+		OS.delay_msec(2)
+	WorkerThreadPool.wait_for_task_completion(job.task)
+	_writer = null
+	var name := job.key.left(32) + ".bin"
+	if job.digest.is_empty() or not enabled or job.temporary.get_base_dir() != directory \
+			or DirAccess.rename_absolute(job.temporary, directory.path_join(name)) != OK:
+		DirAccess.remove_absolute(job.temporary)
 		return false
-	file.close()
-	if DirAccess.rename_absolute(temporary, directory.path_join(name)) != OK:
-		DirAccess.remove_absolute(temporary)
-		return false
-	_index[item.key] = {file = name, bytes = (item.bytes as PackedByteArray).size(), sha256 = Descriptor._digest(item.bytes)}
-	_order.append(item.key)
+	_index[job.key] = {file = name, bytes = job.size, sha256 = job.digest}
+	_order.append(job.key)
 	_prune()
 	_save_index()
 	return true
 
 
 static func pending() -> int:
-	return _pending.size()
+	return _pending.size() + int(_writer != null)
 
 
 static func clear() -> void:
+	finish_write()
 	_loaded = false
 	_identity = ""
 	_index = {}
@@ -316,13 +370,14 @@ static func _prune() -> void:
 	while not _order.is_empty() and (_order.size() > ENTRY_LIMIT or total > BYTE_LIMIT):
 		var key: String = _order[0]
 		total -= int(_index[key].bytes)
-		_forget(key)
+		_forget(key, false) # Publish the whole batch with the new entry.
 
 
-static func _forget(key: String) -> void:
+static func _forget(key: String, save := true) -> void:
 	var entry: Dictionary = _index.get(key, {})
 	_index.erase(key)
 	_order.erase(key)
 	if not entry.is_empty():
 		DirAccess.remove_absolute(directory.path_join(str(entry.file)))
-		_save_index()
+		if save:
+			_save_index()

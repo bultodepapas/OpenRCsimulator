@@ -15,12 +15,13 @@ from zipfile import ZipFile
 
 from tools.graphics.raytracing.test_package_windows import embedded
 from tools.testqueue import adapter, presets
-from tools.vr import windows_cold, windows_export, windows_simulator as vr
+from tools.vr import windows_candidate, windows_cold, windows_export, windows_simulator as vr
 
 
 DIGEST = "a" * 64
 PAIRED = "".join(f"VR={flag} backend=native ticks=1200 final NED=[]\nVR_FLIGHT numeric_sha256={DIGEST}\n"
                  for flag in ("false", "true"))
+COLD = {"backend": "native", "arrival": {"aligned": True}}
 
 
 class WindowsSimulatorTests(unittest.TestCase):
@@ -64,6 +65,29 @@ class WindowsSimulatorTests(unittest.TestCase):
                 windows_cold._exercise(Future(), path, 12345)
             send.assert_called_once_with("ping", {}, timeout=15, to_port=12345)
 
+    def test_unfocused_export_reports_hold_without_sending_input(self):
+        log = self.attempt / "bridge.jsonl"
+        hold = "VR_PILOT hold tick=0 reason=Return to the OpenRC window"
+        records = [
+            dict(level="info", text="debug bridge: listening on 127.0.0.1:12345 (pid 42)"),
+            dict(level="info", text=hold),
+            dict(level="event", text="VR_PILOT recovered tick=0 paused=true"),
+        ]
+        text = "".join(json.dumps(row) + "\n" for row in records)
+        recovered = json.dumps(dict(level="info", text="VR_PILOT recovered tick=0 paused=true"))
+        self.assertEqual(vr.startup_hold(text + recovered), "")
+        log.write_text(text + recovered[:-2])
+        ping = {"pid": 42, "out_dir": str(self.attempt)}
+        with patch.object(windows_cold.debugctl, "result_of", return_value=ping) as send, \
+                patch.object(windows_cold.windows_focus, "request_focus", return_value="declined") as request, \
+                patch.object(windows_cold.time, "monotonic", side_effect=[0, 1, 2, 3, 4, 103]), \
+                patch.object(windows_cold.time, "sleep"), patch("builtins.print") as status:
+            with self.assertRaisesRegex(TimeoutError, "held at tick zero: Return to the OpenRC window"):
+                windows_cold._exercise(Future(), log, 12345)
+            status.assert_called_once()
+            request.assert_called_once()
+            self.assertEqual([c.args[0] for c in send.call_args_list], ["ping", "quit"])
+
     def test_overlay_stops_the_aircraft_until_a_second_enter(self):
         def run(advance_on):
             focus = []
@@ -100,6 +124,27 @@ class WindowsSimulatorTests(unittest.TestCase):
         for early in (True, False):
             with self.assertRaisesRegex(RuntimeError, "advanced"):
                 run(early)
+
+    def test_recenter_does_not_hide_a_clipped_start_panel(self):
+        for initial, after in [(0.001, 0.0), (1.7, 0.001), (1.7, 1.7)]:
+            offsets = iter((initial, after))
+            keys = []
+
+            def call(command, **args):
+                if command == "key":
+                    keys.append(args["name"])
+                if command == "eval":
+                    return next(offsets)
+
+            with patch.object(windows_cold, "projection", return_value={"frame": 5}), patch("builtins.print"):
+                if after > 0.02:
+                    with self.assertRaisesRegex(RuntimeError, "misplaced"):
+                        windows_cold.exercise_panel(call, self.attempt)
+                else:
+                    entry = windows_cold.exercise_panel(call, self.attempt)
+                    self.assertEqual(entry["aligned"], initial < 0.02)
+                    self.assertEqual(entry["after_recenter_m"], after)
+                self.assertEqual(keys, ["Down", "Enter", "Up"])
 
     def test_look_check_rejects_flight_before_explicit_start(self):
         def call(command, **args):
@@ -143,7 +188,7 @@ class WindowsSimulatorTests(unittest.TestCase):
                   use_xr=True, backend="gdscript_reference", gpu="fixture")
         log = self.attempt / "cold.log"
         check = dict(ok=True, complete=True, report="fixture", log=str(log))
-        with patch.object(windows_cold, "_exercise", return_value=(24, 58, [])), \
+        with patch.object(windows_cold, "_exercise", return_value=(24, 58, [], COLD["arrival"])), \
                 patch.object(windows_cold, "run_checked", return_value=check) as run, \
                 patch.object(windows_cold.debugctl, "free_port", return_value=12345):
             for i, (change, error) in enumerate([({}, ""), ({"template": False}, ""), ({"session": 4}, ""),
@@ -178,6 +223,50 @@ class WindowsSimulatorTests(unittest.TestCase):
             run.assert_called_once_with(self.attempt)
             self.assertEqual(admitted.call_args_list[0].args, ("rendered",))
 
+    def test_cold_partition_uses_the_pinned_executable_without_source_or_replay_claims(self):
+        exe = self.attempt / "kits" / DIGEST / "OpenRC Simulator.exe"
+        expected = exe, {"inputs_sha256": DIGEST}, {exe.name: DIGEST}
+        request = dict(preset="suite", options=presets.validate("suite", {}),
+                       environment={"OPENRC_TEST_PART": "vr-cold"})
+        with patch.object(adapter, "inherited", return_value=True), patch.object(vr, "require_attempt"), \
+                patch.object(windows_candidate, "verify", return_value=expected) as verify, \
+                patch.object(windows_cold, "drive", return_value={**COLD, "backend": "gdscript_reference"}) as drive, \
+                patch.dict(os.environ, XR_RUNTIME_JSON="wrong", SIMXR_DATA_DIR="wrong", OPENRC_DEBUG_BRIDGE="1"):
+            for invalid in [dict(OPENRC_UNIT_SHARDS="2"), {}]:
+                to_run = {**request, "environment": {**request["environment"], **invalid}}
+                (self.attempt / "request.json").write_text(json.dumps(to_run))
+                self.assertEqual(adapter.main(self.attempt), 2 if invalid else 0)
+                if invalid:
+                    verify.assert_not_called()
+                    drive.assert_not_called()
+            self.assertEqual(verify.call_count, 2)
+            evidence = json.loads((self.attempt / "verdict.json").read_text())["evidence"]
+            self.assertEqual(evidence["partition"], "vr-cold")
+            self.assertEqual(evidence["binaries"], expected[2])
+            self.assertNotIn("replay", evidence)
+            self.assertNotIn("motion", evidence)
+            cold = self.attempt / "vr-cold/cold"
+            self.assertEqual(drive.call_args.args[:2], (exe, cold))
+            env = drive.call_args.args[2]
+            self.assertEqual(Path(env["XR_RUNTIME_JSON"]), cold.parent / "runtime/openxr_simulator.json")
+            self.assertEqual(Path(env["SIMXR_DATA_DIR"]), cold / "simulator")
+            self.assertEqual(env["OPENRC_TELEMETRY_DISABLE"], "1")
+            self.assertNotIn("OPENRC_DEBUG_BRIDGE", env)
+            self.assertEqual(env["SIMXR_AUTOMATION_ONLY"], "1")
+            self.assertEqual(os.environ["XR_RUNTIME_JSON"], "wrong")
+            vr._check_child(self.attempt, [str(exe), *vr.COLD_ARGS])
+            for cmd in ([str(exe), "--script", "other.gd"], ["other.exe", *vr.COLD_ARGS]):
+                with self.assertRaisesRegex(ValueError, "pinned VR candidate"):
+                    vr._check_child(self.attempt, cmd)
+
+    def test_cold_partition_rechecks_immutable_inputs_after_exit(self):
+        exe = self.attempt / "kits" / DIGEST / "OpenRC Simulator.exe"
+        pins = {exe.name: DIGEST}
+        with patch.object(vr, "require_attempt"), patch.object(windows_cold, "drive"), \
+                patch.object(windows_candidate, "verify", side_effect=[(exe, {}, pins), (exe, {}, {})]), \
+                self.assertRaisesRegex(ValueError, "changed during"):
+            vr.run_candidate(self.attempt)
+
     def test_debug_export_binds_companion_and_excludes_probe_and_telemetry(self):
         exe = self.attempt / "OpenRC Simulator.exe"
         dll = exe.with_name("openrc_vr_exit.dll")
@@ -201,6 +290,21 @@ class WindowsSimulatorTests(unittest.TestCase):
         for bad in ("", PAIRED.replace(DIGEST, "b" * 64, 1), PAIRED.replace("native", "gdscript_reference", 1)):
             with self.assertRaises(ValueError):
                 vr.baseline(bad)
+
+    def test_first_pose_timeout_reports_only_a_current_startup_hold(self):
+        log = self.attempt / "motion.log"
+        held = ("VR_PILOT focus tick=0 session=5 window=false\n"
+                "VR_PILOT hold tick=0 reason=Return to the OpenRC window\n")
+        log.write_text(held)
+        with patch.object(vr.time, "monotonic", side_effect=[0, 1, 301]), patch.object(vr.time, "sleep"), \
+                patch("builtins.print") as status:
+            with self.assertRaisesRegex(RuntimeError, "held at tick zero: Return to the OpenRC window"):
+                vr.drive_motion(Future(), log, self.attempt)
+            status.assert_called_once()
+        self.assertFalse((self.attempt / "head_pose_command.json").exists())
+        self.assertEqual(vr.startup_hold(held + "VR_PILOT recovered tick=0 paused=true\n"), "")
+        self.assertEqual(vr.startup_hold(held + "VR_PILOT hold tick=0 reason=Waiting for headset focus\n"),
+                         "Waiting for headset focus")
 
     def test_motion_waits_for_private_simulator_consumption(self):
         log = self.attempt / "motion.log"
@@ -237,6 +341,9 @@ class WindowsSimulatorTests(unittest.TestCase):
             self.assertIn("--headless", command)
             self.assertNotIn("XR_RUNTIME_JSON", os.environ)
             self.assertNotIn("OPENRC_VR_MOTION", os.environ)
+            if label == "import" and (self.root / "app/scenes/start.gd").is_file():
+                self.assertTrue((self.root / "app/override.cfg").is_file())
+                (self.root / "app/scenes/start.gd.uid").write_text("uid://ab17\n")
             log.write_text(PAIRED if label == "paired" else "")
             if label == "replay":
                 self.assertIn("res://tools/flight_log_cli.gd", command)
@@ -295,10 +402,37 @@ class WindowsSimulatorTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "eye captures"):
             vr.verify_flight((self.attempt / "flight.log").read_text(), self.root, "native", DIGEST)
 
+    def test_pilot_receipt_survives_import_and_excludes_simulator_settings(self):
+        from tools.vr import pilot_source
+        from tools.vr.test_pilot_source import DIGEST as input_digest, FILES
+
+        self.shutdown_error = ""
+        for name, content in FILES.items():
+            path = self.root / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(content)
+        pilot = dict(inputs_sha256=input_digest, source=dict(
+            commit="c" * 40, commit_date="2026-12-29T12:00:00Z", version="v0.8.1-9-gccccccccc",
+            dirty=False, worktree_sha256=sha256(b"").hexdigest()))
+        (self.root / "tools/vr" / pilot_source.RECEIPT).write_text(json.dumps(pilot))
+
+        def export(root, templates, out, env, receipt, missing_uids):
+            self.assertFalse((root / "app/override.cfg").exists())
+            self.assertEqual(receipt, pilot)
+            self.assertEqual(missing_uids, {"app/scenes/start.gd.uid"})
+            pilot_source.check_inputs(root, receipt, imported=True, missing_uids=missing_uids)
+            return out / "windows/OpenRC Simulator.exe"
+
+        with patch.object(windows_export, "export", export), \
+                patch.object(windows_cold, "drive", return_value=COLD):
+            evidence = self.run_fixture()
+        self.assertEqual(evidence["failed"], [])
+        self.assertEqual(evidence["pilot"], pilot)
+
     def test_exact_replay_before_interactive_cold_launch(self):
         self.shutdown_error = ""
         with patch.object(windows_export, "export"), \
-                patch.object(windows_cold, "drive", return_value={"backend": "native"}) as drive:
+                patch.object(windows_cold, "drive", return_value=COLD) as drive:
             evidence = self.run_fixture()
         self.assertEqual(evidence["failed"], [])
         self.assertEqual(evidence["replay"]["rows"], 1201)

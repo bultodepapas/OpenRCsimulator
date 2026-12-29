@@ -1928,6 +1928,291 @@
       "format": "openrc-aircraft-customization-bindings",
       "version": 4,
       "source_proof_version": 3,
+      "visual_family": "impulso-xl",
+      "model_manifest_sha256": "760c73b431cad50bbad36600ab1b5d12bae579f65aaccb25df947d33f4037199",
+      "paint_slots": [
+        {
+          "id": "cowl",
+          "label": "Cowling",
+          "targets": [
+            {
+              "node_path": "airplane/visual_frame/engine_visual_frame_mesh",
+              "surface": 0,
+              "kind": "standard_albedo"
+            }
+          ]
+        },
+        {
+          "id": "tail",
+          "label": "Stabilizer",
+          "targets": [
+            {
+              "node_path": "airplane/visual_frame/horizontal_tail_visual_frame_mesh",
+              "surface": 2,
+              "kind": "standard_albedo"
+            },
+            {
+              "node_path": "airplane/visual_frame/elevator_hinge/horizontal_tail_elevator_hinge_mesh",
+              "surface": 5,
+              "kind": "standard_albedo"
+            }
+          ]
+        },
+        {
+          "id": "trim",
+          "label": "Cowling trim",
+          "targets": [
+            {
+              "node_path": "airplane/visual_frame/engine_visual_frame_mesh",
+              "surface": 1,
+              "kind": "standard_albedo"
+            }
+          ]
+        },
+        {
+          "id": "wing",
+          "label": "Wing covering",
+          "targets": [
+            {
+              "node_path": "airplane/visual_frame/wing_left_visual_frame_mesh",
+              "surface": 15,
+              "kind": "standard_albedo"
+            },
+            {
+              "node_path": "airplane/visual_frame/wing_right_visual_frame_mesh",
+              "surface": 15,
+              "kind": "standard_albedo"
+            },
+            {
+              "node_path": "airplane/visual_frame/aileron_left_hinge/wing_left_aileron_left_hinge_mesh",
+              "surface": 3,
+              "kind": "standard_albedo"
+            },
+            {
+              "node_path": "airplane/visual_frame/aileron_right_hinge/wing_right_aileron_right_hinge_mesh",
+              "surface": 3,
+              "kind": "standard_albedo"
+            }
+          ]
+        }
+      ],
+      "marking_slots": [],
+      "smoke_slots": [
+        {
+          "id": "show_motor",
+          "label": "Motor",
+          "kind": "show",
+          "pair": "",
+          "role": "motor",
+          "node_path": ".",
+          "position_m": [
+            0,
+            -0.104,
+            0.211
+          ],
+          "direction": [
+            0,
+            -0.3,
+            0.953939
+          ],
+          "radius_m": 0.005,
+          "emissions_preset": "independent_show",
+          "activation_policy": "independent_request",
+          "provenance": "authored"
+        },
+        {
+          "id": "show_tail",
+          "label": "Tail",
+          "kind": "show",
+          "pair": "",
+          "role": "tail",
+          "node_path": ".",
+          "position_m": [
+            0,
+            -0.106,
+            1.322
+          ],
+          "direction": [
+            0,
+            -0.28,
+            0.96
+          ],
+          "radius_m": 0.0029,
+          "emissions_preset": "independent_show",
+          "activation_policy": "independent_request",
+          "provenance": "authored"
+        },
+        {
+          "id": "show_wing_tip_left",
+          "label": "Left wingtip",
+          "kind": "show",
+          "pair": "wing_tips",
+          "role": "wing_tip_left",
+          "node_path": ".",
+          "position_m": [
+            -0.743,
+            0,
+            0.685
+          ],
+          "direction": [
+            0,
+            0,
+            1
+          ],
+          "radius_m": 0.0029,
+          "emissions_preset": "independent_show",
+          "activation_policy": "independent_request",
+          "provenance": "authored"
+        },
+        {
+          "id": "show_wing_tip_right",
+          "label": "Right wingtip",
+          "kind": "show",
+          "pair": "wing_tips",
+          "role": "wing_tip_right",
+          "node_path": ".",
+          "position_m": [
+            0.743,
+            0,
+            0.685
+          ],
+          "direction": [
+            0,
+            0,
+            1
+          ],
+          "radius_m": 0.0029,
+          "emissions_preset": "independent_show",
+          "activation_policy": "independent_request",
+          "provenance": "authored"
+        }
+      ],
+      "lighting_layout": {
+        "version": 1,
+        "anchors": [],
+        "strips": []
+      },
+      "presentation_engine_version": "4.8.0",
+      "presentation_sources": [
+        {
+          "path": "res://audio/mechanical_profile.gd",
+          "sha256": "ebc29285b019ede829f781f7ae4569031ebecfe7c35aadf9ca7225d1c122ffbb"
+        },
+        {
+          "path": "res://render/aircraft_customization.gd",
+          "sha256": "b37341a0cb75fe7bb4ad826148979de5c5398a1485e3b424c8b485e0928f3f8e"
+        },
+        {
+          "path": "res://render/lighting/aircraft_lighting_rig_3d.gd",
+          "sha256": "d545548e4bb3ecadeb88ba7fb9ef0f8f6f93d9ef73db6cf705e242476cbdf4de"
+        },
+        {
+          "path": "res://render/lighting/lighting_patterns.gd",
+          "sha256": "9cb589bc1af7a8bacf35ed67b0b8e74b2d6a38603d4343f0c3838fb06bb440ac"
+        },
+        {
+          "path": "res://render/lighting/lighting_policy.gd",
+          "sha256": "8e1722281534a5ea5e288b57b2a67c892adb6ebc09f02e8ccdd7f6add8cf9d8b"
+        },
+        {
+          "path": "res://render/lighting/lighting_profile.gd",
+          "sha256": "3a3f756cd46a004b4642e90dc0f75a7f66bda45d326b21c1e143d2ece1ce0fae"
+        },
+        {
+          "path": "res://render/lighting/lighting_scene_budget.gd",
+          "sha256": "0d786168f7563b4658fbff334460d0dd236ec03cb1e552f00cf03f7cafc28a12"
+        },
+        {
+          "path": "res://render/lighting/lighting_skins.gd",
+          "sha256": "814a965453907ff03fa1f44f27ba05a7a23b3a01c43025975a9c8b617965561d"
+        },
+        {
+          "path": "res://render/lighting/lighting_vfx.gd",
+          "sha256": "f3d0fe346dd19bfa8b6c97aa97f32aa90e0fdda8ad19d2235eec8f3be737d5c4"
+        },
+        {
+          "path": "res://render/lighting/rgb_lamp.gdshader",
+          "sha256": "60d1a43842e0f18e324ca517c8ae4d7e1c14547de52de16dee6cdb15517e3d8a"
+        },
+        {
+          "path": "res://render/lighting/rgb_patterns.gdshaderinc",
+          "sha256": "bc64f728d3c431f7cb80716f3aad42d4fea0f9b97a83deafa85c90b6397d13f4"
+        },
+        {
+          "path": "res://render/lighting/rgb_skin.gdshader",
+          "sha256": "64cf09b91797bfd09444bbc1c6ab46db3e0fd5b16556bff401931f6be8b3d0f7"
+        },
+        {
+          "path": "res://render/lighting/rgb_strip.gdshader",
+          "sha256": "37001df14eb96c635f581c53cfaddbe2d293569b35ffa14ab7e7daabe1c0927c"
+        },
+        {
+          "path": "res://render/presentation_sources.gd",
+          "sha256": "3c30f5dea945fce4bb92cea0b2f9c7e6f03bc2bdbd7bead4e68ce11e4ff339da"
+        },
+        {
+          "path": "res://render/smoke/exhaust.gd",
+          "sha256": "43d1e23823ebb62d9b5c63782136256744f58ef1f81912b882182dd37c2c91cb"
+        },
+        {
+          "path": "res://render/smoke/process.gdshader",
+          "sha256": "afd82b620d579f8c108e18e0a4d1f91ab7a4f122437169b70d4235263d1478fb"
+        },
+        {
+          "path": "res://render/smoke/profile_process.gdshader",
+          "sha256": "0d1edd2d30248a5987d7dd4d29889c2dae90055a699d7bc70419ac2d6b54b0c8"
+        },
+        {
+          "path": "res://render/smoke/profile_smoke.gd",
+          "sha256": "1f51863823cb1de32be8a37e45124c0ab97a457b3f4eab22ab18698ee91e801c"
+        },
+        {
+          "path": "res://render/smoke/profile_smoke_schedule.gd",
+          "sha256": "ff79f5df7b06180c0656ed88774dde577580fe8b545f41cfd43ae1098dbc2a0d"
+        },
+        {
+          "path": "res://render/smoke/smoke_system.gd",
+          "sha256": "c4d18479f7e2bc377a0a45bf54ead19fa31bba72b0eb149cfe53bd008f3c3e4d"
+        },
+        {
+          "path": "res://render/smoke/stock_profile.gd",
+          "sha256": "0b7d9b6878eebaa23a213f257d869430b5587c752899846a3b92d554807e671f"
+        },
+        {
+          "path": "res://render/world/aircraft_light_state.gd",
+          "sha256": "fb36c123dc7fce796fe7d35fe92f3fb5536f560783283cc102e063d01eac47ec"
+        },
+        {
+          "path": "res://render/world/aircraft_lights.gd",
+          "sha256": "b325234a87e45d550264ee937f0e711f2741594b5c893bc68983e1dd493183e0"
+        },
+        {
+          "path": "res://render/world/engine_srgb.gdshaderinc",
+          "sha256": "cff6464c9e96331d2a2fa1d4c4cc3ecf7e9b0e8be02cbda7022e1a6f93f773ef"
+        },
+        {
+          "path": "res://render/world/exposure.gd",
+          "sha256": "407ac785476a37d294211c70718ee145d7eec87633f1568a308a16c0217859ae"
+        },
+        {
+          "path": "res://render/world/led_strip.gdshader",
+          "sha256": "d7ecc6254b8cdd24dd7372aa73c84ddb9ad922d510be0ca311a2831b839b3a34"
+        },
+        {
+          "path": "res://render/world/light_sprite.gdshader",
+          "sha256": "4c438fe5e342c119123d9aa0ce9bd15abb44f69abfe8b2fad2cb1c6e1964eeff"
+        },
+        {
+          "path": "res://workshop/presentation.gd",
+          "sha256": "ef8a4480fe4a9f1cdf46d2c407dbdd155e9ad10cec3ec230492611aef3651574"
+        }
+      ],
+      "slots_sha256": "070cf99c1c71493cc0cd454a18a8fe38ae754c755e013deffd31bdefbcf34147"
+    },
+    {
+      "format": "openrc-aircraft-customization-bindings",
+      "version": 4,
+      "source_proof_version": 3,
       "visual_family": "jensen-das-ugly-stik-60",
       "model_manifest_sha256": "7c43527a3e8b763723b2cce6c307a60c25f09d0867218b4cef5516fec31b8420",
       "paint_slots": [

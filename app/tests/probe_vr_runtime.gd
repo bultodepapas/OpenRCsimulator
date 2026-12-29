@@ -163,6 +163,13 @@ func _exercise_position_loss(mode: String, expected: int) -> bool:
 	return sim.paused
 
 
+## The simulator holds the head still during each placement check.
+func _panel_aligned(camera: Camera3D) -> bool:
+	var center := camera.to_local(_app.pause_menu._panel.global_position)
+	print("VR_PROBE panel_center=", center)
+	return center.distance_to(Vector3(0.0, 0.0, -1.65)) < 0.02
+
+
 ## The active simulator supplies every pose. Never write to a tracker or
 ## replace the XR camera in a rendered test.
 func _check_recenter(camera: Camera3D) -> bool:
@@ -174,7 +181,7 @@ func _check_recenter(camera: Camera3D) -> bool:
 		" hmd=", XRServer.get_hmd_transform(), " reference=", XRServer.get_reference_frame(),
 		" note=", _app.pause_menu._note)
 	return _app._vr_pilot.menu_focused() and _session.sim.tick == 0 and _session.sim.paused \
-		and Observations.pose_matches("centered", camera.transform)
+		and Observations.pose_matches("centered", camera.transform) and _panel_aligned(camera)
 
 
 func _exercise_motion(camera: Camera3D) -> bool:
@@ -249,6 +256,9 @@ func _run() -> void:
 		await process_frame
 	if _session.radio.connected or _session.sim.tick != 0 or not _session.sim.paused:
 		_fail("Expected a held keyboard flight at tick zero")
+		return
+	if not _panel_aligned(camera):
+		_fail("Start panel was not centered after the first tracked pose")
 		return
 	if OS.get_environment("OPENRC_VR_CAPTURE_EYES") == "1":
 		var capture: GDScript = load("res://tests/vr_eye_capture.gd")

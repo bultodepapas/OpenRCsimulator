@@ -15,6 +15,21 @@ class Flight extends Node3D:
 	var _camera: Camera3D
 
 
+class DelayedCamera extends VrPilotView:
+	# A local tracker allows the reference pose to change independently of
+	# XRCamera3D without registering a headset or enabling an XR viewport.
+	var head := XRPositionalTracker.new()
+
+	func _ready() -> void:
+		pass
+
+	func _exit_tree() -> void:
+		pass
+
+	func _head_pose() -> XRPose:
+		return head.get_pose(&"default")
+
+
 func _initialize() -> void:
 	_run.call_deferred()
 
@@ -101,9 +116,29 @@ func _local_and_audio() -> void:
 	previous.free()
 
 
+func _panel_after_center() -> void:
+	var view := DelayedCamera.new(PILOT, START)
+	root.add_child(view)
+	view.camera.position = Vector3.UP * 1.7
+	var stale := view.camera.global_transform
+	_check(view.panel_head().is_equal_approx(stale), "no tracker sample uses the current camera")
+	var pose := Transform3D(Basis(Vector3.RIGHT, 0.2), Vector3.ZERO)
+	view.head.set_pose(&"default", pose, Vector3.ZERO, Vector3.ZERO, XRPose.XR_TRACKING_CONFIDENCE_HIGH)
+	var menu := preload("res://ui/vr_pause.gd").new()
+	menu._view = view
+	menu.add_child(menu._panel)
+	root.add_child(menu)
+	var expected := view.global_transform * pose.translated_local(Vector3(0, 0, -1.65))
+	_check(menu._panel.global_transform.is_equal_approx(expected) and view.camera.global_transform == stale,
+		"the panel uses the centered eye and pitch even when the camera still has raw Stage height")
+	menu.free()
+	view.free()
+
+
 func _run() -> void:
 	_stage()
 	_local_and_audio()
+	_panel_after_center()
 	var unsupported := VrPilotView.new(PILOT, START, true, XRInterface.XR_PLAY_AREA_ROOMSCALE)
 	root.add_child(unsupported)
 	unsupported.set_simulated_pose(Transform3D.IDENTITY)

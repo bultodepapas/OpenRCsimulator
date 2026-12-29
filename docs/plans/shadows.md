@@ -14,13 +14,13 @@
 
 | Technique | Behavior |
 | --- | --- |
-| Automatic (default) | Godot directional maps near the camera, plus projected silhouettes for the aircraft, other vehicles and selected field objects. |
+| Automatic (default) | Godot directional maps near the camera. The fixed-wing Sun cue takes over across their fade band. Selected field casters use projections. Other vehicle cues switch off while native maps are enabled. |
 | Native | Godot directional maps only. Managed projections and cues stop. Where maps are unavailable it falls back to Projected and gives the reason. "Native" here does not mean C++. |
 | Projected | Planar ground silhouettes. No self-shadow and no shadow on roofs. |
 | ShadowCore | Light-space depth maps rendered by Godot. An optional C++ extension fits the maps. Without it a GDScript sphere fit is used. Godot directional maps are off. |
 | Off | Stops all managed direct shadows. AO, lighting and cloud shade are independent. |
 
-When ray tracing owns the aircraft shadow, [flight](../../app/main.gd) hides the aircraft's projected Sun cue.
+The [fixed-wing handoff](../../app/render/shadow.gd) uses camera depth and the range of the casting light. The [shared vehicle cue](../../app/render/vehicle_shadow_cue.gd) instead requires projections enabled and native maps disabled. A [soft contact patch](../LIGHTING.md#natural-light) can remain with direct shadows Off. When ray tracing owns the aircraft shadow, [flight](../../app/main.gd) hides the aircraft's projected Sun cue.
 
 | Area | ShadowCore today | Missing |
 | --- | --- | --- |
@@ -46,7 +46,7 @@ Open **Settings → Graphics → Details** in Home or Pause. Changes preview liv
 | Aircraft cue | Auto, Sun, Vertical, Off. Vertical is a pilot aid and is independent of cloud. Native and Off suppress it. Fixed-wing flight also has a local choice (V, or `--shadow`). |
 | Distance | Auto, or 100, 300 and 600 m for Near, Field and Far. An activity can cap it. |
 | Softness | Auto keeps the light's own angle. Hard sets it to zero. Soft uses PCF, or solar PCSS in the High profile. ShadowCore filters on its own. |
-| Cloud shadows | Off releases the shade tiles for ground, near grass and lake water. Clouds and weather do not change. |
+| Cloud shadows | Off removes local shade from ground, grass, water and [lit receivers](../LIGHTING.md#cloud-shade-on-every-surface). Sky tiles can still be in use. Weather and the overall light of the sky card stay. |
 
 [ShadowSettings](../../app/render/shadow_settings.gd) owns normalization, fallback reasons and the global atlas:
 
@@ -125,16 +125,18 @@ Test hard shadows first. Check light direction, depth precision and thin parts b
 
 **Exit.** Unblocked patches, emissive markers and sky-lit underwings keep their brightness. Grass away from the model does not change with the technique. Reject leaks, detached wheels, acne, transparent rectangles and double shadows. Repeat at noon, low sun, twilight, moonlit and moonless night, with moving clouds and with no direct beam. Measure the cost of each filter.
 
-**Projected cues now.** The [mask](../../app/render/projected_shadow_mask.gdshader) stores the lowest blocker within ±2 m of the visual root. Its [13-sample receiver](../../app/render/projected_shadow_receiver.gdshader) is tight at contact and reaches full blur by 45 cm of clearance. This is an artistic approximation. Projected vehicle and field cues lose contrast under cloud.
+**Projected contact.** A vehicle now [projects](../../app/render/projected_shadow.gd) onto the support height first. Raising the draw plane by 5 cm used to shorten the cast by `0.05 / tan(elevation)`, about 24 cm at 12°. [Vehicle masks](../../app/tests/test_projected_shadow.gd) and the [ellipse fallback](../../app/tests/test_pilot_aids.gd) check the ray separately from the lift. This fixes the horizontal error. Parallax from the lifted plane can still show at grazing angles. Check parked, first and last wheel contact, and one wheel raised in a bank. Include a ramp, the Home bench and a helicopter. Compare Automatic, Native and Projected with the vertical aid off. A roof needs a depth receiver.
 
-**Cloud shade on stock paint (S09).** Stock paint, buildings and trees receive the shade of the ground under them ([how](../LIGHTING.md#cloud-shade-on-every-surface)). Two approaches were tried before:
+**Edge model.** The [mask](../../app/render/projected_shadow_mask.gdshader) stores the lowest blocker within ±2 m of the visual root. Its [13-sample receiver](../../app/render/projected_shadow_receiver.gdshader) is tight at contact and reaches full blur by 45 cm of clearance. This is an artistic approximation. Projected vehicle and field cues lose contrast under cloud.
+
+**Cloud shade on stock paint (S09).** Supported paint, buildings and trees sample the same cloud deck as the ground, at the intersection of each point’s ray toward the light ([how](../LIGHTING.md#cloud-shade-on-every-surface)). Two approaches were tried before:
 
 - *A second directional light* separated by render layers changed native shadows even at full transmission (21,150 pixels by more than four levels in a fixed 1080p Forward+ comparison). Keep one light.
 - *An opt-in wing film* on the Classic Red Stik: `OPENRC_STIK_CLOUD_FILM=1`, Club, fixed daylight, Fair-Weather Cumulus, Cloud shadows On, Hard softness, ray tracing off. The [film](../../app/render/weather/stik_cloud_film.gd) and [shader](../../app/render/weather/stik_cloud_film.gdshader) apply transmission to direct light only. They approximate stock shading and assume a single sun. Forward+ High with its extended sun keeps the stock material.
 
 Film results on Intel UHD 630 at 1080p: shade changed more pixels than either control in every pilot crop of a 15–28 m pass and rollout. With auto zoom, 46–48 of 48 frames stood out at 50–200 m, but the median stable darkening was one or two pixels. At a fixed 50° view nothing stood out at 200 m. Viewport GPU time was within about 1 ms of stock in short capped clips. **A pilot benefit is unproven.** Keep the film opt-in and do not extend it until blind pilot answers and [sustained measurements](game-feature-plan.md#decision-after-each-change) exist.
 
-[Capture, motion and range recipes](../../tools/shadows/README.md#cloud-shade-on-the-stik-wing) · [Receiver check](../../app/tests/check_sunbreak_receivers.gd) (`--require-wing` reproduces the unshaded stock wing; `--film --require-wing --flight-builder` tests the film) · [Projection check](../../app/tests/check_sunbreak_projection.gd) · [Paused flight check](../../app/tests/test_stik_cloud_film.gd)
+[Capture, motion and range recipes](../../tools/shadows/README.md#cloud-shade-on-the-stik-wing) · [Receiver check](../../app/tests/check_sunbreak_receivers.gd) (`--require-wing` checks the wing in that isolated fixture and `--film --require-wing --flight-builder` tests the film) · [Projection check](../../app/tests/check_sunbreak_projection.gd) · [Paused flight check](../../app/tests/test_stik_cloud_film.gd)
 
 ### S11e · Spend work where it changes the image
 

@@ -84,11 +84,25 @@ func uses_local_space() -> bool:
 	return _space() == XRInterface.XR_PLAY_AREA_SITTING
 
 
+func _head_pose() -> XRPose:
+	var head := XRServer.get_tracker((camera as XRCamera3D).tracker) as XRPositionalTracker
+	return head.get_pose(&"default") if head != null else null
+
+
+func panel_head() -> Transform3D:
+	# Centering changes the reference frame immediately. XRCamera3D can still
+	# hold the previous eye height until the next tracker notification.
+	if not _simulated:
+		var pose := _head_pose()
+		if pose != null and pose.has_tracking_data and pose.transform.is_finite():
+			return camera.get_parent_node_3d().global_transform * pose.get_adjusted_transform()
+	return camera.global_transform
+
+
 func _tracked() -> bool:
 	if _simulated:
 		return _simulated_tracked
-	var head := XRServer.get_tracker((camera as XRCamera3D).tracker) as XRPositionalTracker
-	var pose := head.get_pose(&"default") if head != null else null
+	var pose := _head_pose()
 	return pose != null and pose.has_tracking_data and pose.transform.is_finite() \
 		and pose.tracking_confidence == XRPose.XR_TRACKING_CONFIDENCE_HIGH
 

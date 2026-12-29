@@ -47,14 +47,27 @@ class PilotLaunchers(unittest.TestCase):
     def test_check_mode_is_read_only_and_detects_missing_files(self):
         with tempfile.TemporaryDirectory(prefix="OpenRC trial ") as temp:
             root = Path(temp)
+
+            def check(name, expected):
+                result = subprocess.run(f'"{os.environ["COMSPEC"]}" /d /s /c ""{root / name}" check"',
+                                        cwd=root.parent, capture_output=True, stdin=subprocess.DEVNULL, timeout=5)
+                self.assertEqual(result.returncode, expected, result)
+                self.assertFalse((root / "pilot-profile").exists())
+
             for path in PILOT.glob("*.cmd"):
                 shutil.copyfile(path, root / path.name)
+            shutil.copyfile(PILOT.parent / "windows_demo.cmd", root / "Simulated VR.cmd")
             (root / "OpenRC Simulator.exe").touch()
             for expected in (1, 0):
                 if expected == 0:
                     (root / "openrc_vr_exit.dll").touch()
                 for name in ("Desktop.cmd", "Experimental VR.cmd"):
-                    result = subprocess.run(f'"{os.environ["COMSPEC"]}" /d /s /c ""{root / name}" check"',
-                                            cwd=root.parent, capture_output=True, stdin=subprocess.DEVNULL, timeout=5)
-                    self.assertEqual(result.returncode, expected, result)
-                    self.assertFalse((root / "pilot-profile").exists())
+                    check(name, expected)
+            # The renamed add-on must use its own runtime, even on the Windows worker.
+            runtime = root / "OpenXR-Simulator-v1.7.1-windows"
+            runtime.mkdir()
+            check("Simulated VR.cmd", 1)
+            (runtime / "openxr_simulator.json").touch()
+            check("Simulated VR.cmd", 1)
+            (runtime / "openxr_simulator.dll").touch()
+            check("Simulated VR.cmd", 0)

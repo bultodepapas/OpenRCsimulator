@@ -26,7 +26,10 @@ func _run() -> void:
 	_check("the source checkout has a derivation identity", not GeometryCache.identity().is_empty())
 	# Home construction stores its own first model. Start every case from an empty profile.
 	_check("Home construction queues its first model", GeometryCache.pending() == 1)
-	_check("first Home writes the parked preview", GeometryCache.flush_one())
+	GeometryCache.flush_one()
+	_check("an idle turn starts one write without publishing it", GeometryCache.pending() == 1
+		and GeometryCache._writer != null and GeometryCache._index.is_empty())
+	_check("first Home writes the parked preview", GeometryCache.finish_write())
 	GeometryCache.clear()
 	var id := "jensen-das-ugly-stik-60"
 	var built: Dictionary = home._build_model(id, "")
@@ -37,6 +40,7 @@ func _run() -> void:
 	GeometryCache.clear()
 	for case: Array in CASES:
 		_round_trip(home, case[0], case[1], case[2])
+	await _writer_lifecycle(home)
 	_code_identity()
 	_corruption(home)
 	_foreign_identity(home)
@@ -48,6 +52,11 @@ func _run() -> void:
 	GeometryCache.enabled = false
 	print("Home preview geometry cache: %d checks, %d failed" % [_checks, _failures])
 	quit(1 if _failures else 0)
+
+
+func _flush() -> bool:
+	GeometryCache.flush_one()
+	return GeometryCache.finish_write()
 
 
 func _build(home: Node3D, id: String, paint: String, share: bool) -> Dictionary:
@@ -64,7 +73,7 @@ func _round_trip(home: Node3D, id: String, paint: String, share: bool) -> void:
 	_check(id + " live shape no longer holds its CPU arrays", not live.geometry.shape.has("vertices")
 		and live.geometry.shape.get("parts", []).all(func(part: Dictionary) -> bool: return not part.has("vertices")))
 	_check(id + " queues one record", GeometryCache.pending() == 1)
-	_check(id + " writes it on an idle turn", GeometryCache.flush_one() and GeometryCache.pending() == 0)
+	_check(id + " writes it on an idle turn", _flush() and GeometryCache.pending() == 0)
 	GeometryCache.clear() # a new session: no state but the profile
 	var again := _build(home, id, paint, share)
 	_check(id + " a later session reuses the record", again.source.get("descriptor_route", "") == "profile")
@@ -92,6 +101,51 @@ func _round_trip(home: Node3D, id: String, paint: String, share: bool) -> void:
 	_check(id + " keeps every part, rebinding shared meshes to the new model", same_parts)
 	live.built.root.free()
 	again.built.root.free()
+
+
+func _writer_lifecycle(home: Node3D) -> void:
+	var id := "openrc-fpv5-x1"
+	var first := _build(home, id, "", true)
+	var duplicate := _build(home, id, "", true)
+	_check("duplicates occupy one slot before admission", GeometryCache.pending() == 1)
+	GeometryCache.flush_one()
+	var during := _build(home, id, "", true)
+	_check("an in-flight write cannot be read or queued twice", during.source.is_empty() and GeometryCache.pending() == 1)
+	for item: Dictionary in [first, duplicate, during]:
+		item.built.root.free()
+	GeometryCache.clear()
+	_check("clear joins only the active job", GeometryCache.pending() == 0 and GeometryCache._writer == null)
+	var again := _build(home, id, "", true)
+	_check("the completed write survives reopening", again.source.get("descriptor_route") == "profile")
+	again.built.root.free()
+	_remove_directory()
+	GeometryCache.clear()
+	# The new entry pushes two old records out of the byte budget.
+	var next := _build(home, id, "", true)
+	for key: String in ["old1", "old2", "recent"]:
+		GeometryCache._index[key] = {file = key + ".bin", bytes = GeometryCache.BYTE_LIMIT / 2, sha256 = ""}
+		GeometryCache._order.append(key)
+	GeometryCache.flush_one()
+	var deadline := Time.get_ticks_msec() + 5000
+	while GeometryCache.pending() > 0 and Time.get_ticks_msec() < deadline:
+		await create_timer(0.01).timeout
+		GeometryCache.flush_one()
+	_check("idle polling eventually publishes", GeometryCache.pending() == 0)
+	GeometryCache.clear()
+	GeometryCache._load()
+	_check("the reopened index reflects every eviction", GeometryCache._order.size() == 2
+		and GeometryCache._order.front() == "recent")
+	next.built.root.free()
+	_remove_directory()
+	GeometryCache.clear()
+	var failed := _build(home, id, "", true)
+	GeometryCache.flush_one()
+	GeometryCache.enabled = false
+	_check("disabling before publication discards the temporary record", not GeometryCache.finish_write()
+		and GeometryCache._index.is_empty() and DirAccess.get_files_at(DIRECTORY).is_empty())
+	GeometryCache.enabled = true
+	failed.built.root.free()
+	GeometryCache.clear()
 
 
 func _code_identity() -> void:
@@ -128,7 +182,7 @@ func _code_identity() -> void:
 func _corruption(home: Node3D) -> void:
 	var id := "openrc-fpv5-x1"
 	var first := _build(home, id, "", true)
-	GeometryCache.flush_one()
+	_flush()
 	first.built.root.free()
 	var files := Array(DirAccess.get_files_at(DIRECTORY)).filter(func(name: String) -> bool: return name.ends_with(".bin"))
 	var written := files.size()
@@ -144,7 +198,7 @@ func _corruption(home: Node3D) -> void:
 	_check("a corrupted record is refused", again.source.is_empty())
 	_check("a refused record is removed", not FileAccess.file_exists(path)
 		and Array(DirAccess.get_files_at(DIRECTORY)).filter(func(name: String) -> bool: return name.ends_with(".bin")).size() == written - 1)
-	GeometryCache.flush_one()
+	_flush()
 	again.built.root.free()
 	var truncated := FileAccess.open(DIRECTORY.path_join(str(GeometryCache._index[GeometryCache._order.back()].file)), FileAccess.WRITE)
 	truncated.store_buffer(PackedByteArray([1, 2, 3]))

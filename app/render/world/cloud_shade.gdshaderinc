@@ -10,6 +10,7 @@ global uniform vec4 openrc_shade_sun;  // toward the light, and how much of it t
 global uniform vec4 openrc_shade_deck; // height (m), noise cells per metre, coverage, clusters
 global uniform vec4 openrc_shade_look; // drift (cells), 1 for closed stratus, density of the deck
 global uniform uint openrc_shade_seed;
+global uniform bool openrc_shade_analytic;
 global uniform sampler2D openrc_shade_tile : filter_linear, repeat_enable;
 
 #ifdef OPENRC_SHADE_THROUGH
@@ -44,13 +45,18 @@ varying vec3 openrc_shade_coat_normal;
 varying vec2 openrc_shade_coat;
 #endif
 
-// The same shade as cloud_sunlight.gdshaderinc, from the tile only.
+// Match the ground through seed changes. Never sample a previous deck's tile.
 float openrc_cloud_shade(vec3 point) {
 	if (point.y >= openrc_shade_deck.x) return 1.0;
 	vec3 sun = openrc_shade_sun.xyz;
 	vec2 cells = cloud_intercept(point, sun, openrc_shade_deck.x) * openrc_shade_deck.y + openrc_shade_look.xy;
-	float noise = textureLod(openrc_shade_tile, cells / float(CLOUD_FIELD_PERIOD), 0.0).r;
-	float density = cloud_field_threshold(noise, cloud_cluster_coverage(cells, openrc_shade_seed, openrc_shade_deck.z, openrc_shade_deck.w));
+	float density;
+	if (openrc_shade_analytic) {
+		density = cloud_density(cells, openrc_shade_seed, openrc_shade_deck.z, openrc_shade_deck.w);
+	} else {
+		float noise = textureLod(openrc_shade_tile, cells / float(CLOUD_FIELD_PERIOD), 0.0).r;
+		density = cloud_field_threshold(noise, cloud_cluster_coverage(cells, openrc_shade_seed, openrc_shade_deck.z, openrc_shade_deck.w));
+	}
 	if (openrc_shade_look.z > 0.5) density = stratus_body(density, sun.y, openrc_shade_deck.z);
 	return 1.0 - clamp(openrc_shade_sun.w * density * openrc_shade_look.w, 0.0, 1.0) * smoothstep(0.01, 0.1, sun.y);
 }

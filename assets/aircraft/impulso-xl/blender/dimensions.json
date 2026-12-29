@@ -1,0 +1,11 @@
+{
+  "frame": "Millimetres. X starboard, Y aft from the spinner tip, Z up from the shaft. Visual design only.",
+  "span": {"value": 1500, "unit": "mm", "kind": "manual", "source": "https://www.precisionaerobatics.com/product/addiction-xl/"},
+  "length": {"value": 1585, "unit": "mm", "kind": "manual", "source": "https://www.precisionaerobatics.com/product/addiction-xl/"},
+  "area": {"value": 1055, "unit": "in^2", "kind": "manual", "source": "https://www.precisionaerobatics.com/product/addiction-xl/"},
+  "propeller": {"value": 406.4, "unit": "mm", "kind": "derived", "source": "16 inches at 25.4 mm per inch, PA Addiction XL V3 iPAs"},
+  "spinner": {"value": 55.1, "unit": "mm", "kind": "derived", "source": "2.17 inches rounded to 0.1 mm, PA Addiction XL V3 iPAs"},
+  "wing": {"value": [290, 609, 810, 680, 49], "unit": "mm", "kind": "estimated", "source": "Impulso design, LE, hinge, root and tip TE and nose radius from XL spare wing photos and published gross area"},
+  "tail": {"value": [348, 1100, 1210, -12, 1325], "unit": "mm", "kind": "estimated", "source": "Impulso half span, LE, elevator Y, incidence datum Z and rudder Y from XL spare tail photos"},
+  "body": {"value": [[252,82,92,-103],[340,82,92,-103],[465,82,92,-103],[600,82,92,-102],[720,82,92,-101],[810,74,122,-100],[940,60,95,-99],[1090,44,67,-98],[1210,32,44,-97],[1322,16,35,-96]], "unit": "mm", "kind": "estimated", "source": "Impulso longitudinal sections [Y, half beam, crown Z, keel Z]. Interpreted from PA XL body and canopy photographs. Canopy rises above these sections."}
+}

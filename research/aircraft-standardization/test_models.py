@@ -30,6 +30,7 @@ FAMILIES = {
     "jensen-das-ugly-stik-60",
     "gp-extra-300s-60",
     "extra-300-electric",
+    "impulso-xl",
     "big-gasser-123",
     "mega-stick",
     "mega-stick-low-wing",
@@ -69,7 +70,7 @@ class AircraftModelManifestTests(unittest.TestCase):
         self.assertEqual(set(self.by_family), FAMILIES)
         self.assertEqual(set(self.manifests), FAMILIES)
         self.assertEqual(self.registry["version"], 2)
-        imported = {"turbo-lumber-evolution", "sebart-avanti-s-a200-p100rx", "f4u-corsair-250", "skywalker-x8", "extra-300-electric", "big-gasser-123", "mega-stick"}
+        imported = {"turbo-lumber-evolution", "sebart-avanti-s-a200-p100rx", "f4u-corsair-250", "skywalker-x8", "extra-300-electric", "impulso-xl", "big-gasser-123", "mega-stick"}
         imported |= {family for family in FAMILIES if family.startswith("mega-stick-")}
         for family_id, manifest in self.manifests.items():
             self.assertEqual(manifest["version"], 2 if family_id in imported else 1)

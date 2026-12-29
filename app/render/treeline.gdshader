@@ -8,7 +8,7 @@ global uniform vec3 wind_vec;
 uniform bool wind_enabled = true; // capture ablation switch; cards follow the session wind (global wind_vec, ShaderClock)
 
 // Landscape improvement phases 0/1/3 (docs/research/landscape-improvement-2026-10-07, report 02):
-// - one crown normal per pixel: an ellipsoid around the crown centre in the view plane, written in fragment() (after
+// - one crown normal per pixel: an ellipsoid facing the eye with its long axis along world up, written in fragment() (after
 //   Godot's back-face flip), so the three crossed cards agree and the half-lit/half-dark seam disappears;
 // - soft fill (BACKLIGHT, a sky lean of the normal, a bounded underside) and trunk-base contact darkening;
 // - leaves and bark graded toward measured reflectance (linear space), with modest foliage-only patch and tree variation.
@@ -35,8 +35,8 @@ const vec3 LEAF_GRADE[3] = vec3[](vec3(0.92, 0.95, 0.82), vec3(0.96, 0.84, 0.62)
 // A crown seen from above shows its own shade, which one normal per card cannot.
 uniform float seen_from_above = 0.62;
 
-varying vec3 crown_view;
-varying vec2 crown_radius;
+varying vec3 crown_offset;
+varying vec3 to_eye;
 varying vec3 up_view;
 varying float height_frac;
 varying float far_tree;
@@ -67,9 +67,18 @@ void vertex() {
         VERTEX = tree_bend(VERTEX, local_wind.xz, identity.y, phase_hash, sim_clock);
         crown = tree_bend(crown, local_wind.xz, identity.y, phase_hash, sim_clock);
     }
-    crown_view = (MODELVIEW_MATRIX * vec4(crown, 1.0)).xyz;
-    crown_radius = vec2(CROWN_HALF_W[species], CROWN_HALF_H[species]) * identity.y;
-    up_view = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
+    // Project all three cards into the same plane through this crown. A camera
+    // pan or roll at a fixed eye must leave the light on the same branches.
+    vec3 crown_view = (MODELVIEW_MATRIX * vec4(crown, 1.0)).xyz;
+    to_eye = -crown_view / max(length(crown_view), 0.001);
+    up_view = VIEW_MATRIX[1].xyz;
+    float elevation = dot(up_view, to_eye);
+    vec3 offset = mat3(MODELVIEW_MATRIX) * (VERTEX - crown);
+    crown_offset = (offset - to_eye * dot(offset, to_eye)) / (CROWN_HALF_W[species] * identity.y);
+    // Projected up shrinks to zero overhead, leaving a circular crown without
+    // a singular choice of azimuth. At eye level use the atlas height exactly.
+    vec3 vertical = up_view - elevation * to_eye;
+    crown_offset += vertical * dot(crown_offset, vertical) * (CROWN_HALF_W[species] / CROWN_HALF_H[species] - 1.0);
     // Per-tree tint remains small; a broader continuous value field keeps nearby trees in a patch coherent.
     // MODEL_MATRIX translation is absolute rendered N/E, so the tint stays fixed in world space.
     vec2 world_ne = vec2(-MODEL_MATRIX[3].z, MODEL_MATRIX[3].x);
@@ -80,7 +89,7 @@ void vertex() {
     foliage_tint = foliage_gain * vec3(1.0 + patch_value * 0.010,
                                       1.0,
                                       1.0 - patch_value * 0.015);
-    foliage_tint *= LEAF_GRADE[species] * mix(1.0, seen_from_above, smoothstep(0.08, 0.55, up_view.z));
+    foliage_tint *= LEAF_GRADE[species] * mix(1.0, seen_from_above, smoothstep(0.08, 0.55, elevation));
     // The template carries CommonTree_1 UVs including its half-texel inset.
     UV += species == 1 ? vec2(0.5, 0.0) : (species == 2 ? vec2(0.0, 0.5) : vec2(0.0));
 }
@@ -103,10 +112,10 @@ void fragment() {
     float alpha_scale = 1.0 + 0.06 * mip_level * far_tree;
     ALPHA = min(tex.a * alpha_scale, 1.0);
     ALPHA_SCISSOR_THRESHOLD = 0.5;
-    vec2 q = (VERTEX.xy - crown_view.xy) / crown_radius;
-    q /= max(1.0, length(q));
-    q.y = max(q.y, underside);
-    NORMAL = normalize(vec3(q, sqrt(max(0.0, 1.0 - dot(q, q)))) + up_bias * up_view);
+    vec3 q = crown_offset / max(1.0, length(crown_offset));
+    vec3 vertical = up_view - dot(up_view, to_eye) * to_eye;
+    q += vertical * max(0.0, underside - dot(q, vertical));
+    NORMAL = normalize(q + to_eye * sqrt(max(0.0, 1.0 - dot(q, q))) + up_bias * up_view);
     // Source material IDs keep opaque trunks/branches out of the leaf-light path.
     BACKLIGHT = vec3(backlight) * foliage;
     ROUGHNESS = mix(1.0, leaf_roughness, foliage);

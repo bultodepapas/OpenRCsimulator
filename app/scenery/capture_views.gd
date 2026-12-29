@@ -44,6 +44,8 @@ const DETAIL_VIEWS := {
 	"carpark_close": {eye = [-39.0, -10.0, -1.4], at = [-39.0, -18.0, 0.0], fov = 55.0},
 	"runway_aerial": {eye = [-24.0, 0.0, -38.0], at = [12.0, 0.0, 0.0], fov = 55.0},
 	"runway_verge": {eye = [5.0, 46.0, -1.25], at = [10.0, 31.0, 0.0], fov = 48.0},
+	"grove_approach": {eye = [168.0, -354.0, -16.0], at = [200.0, -445.0, -4.0], fov = 46.0},
+	"grove_edge": {eye = [-112.0, -645.0, -107.0], at = [-96.0, -540.0, 0.0], fov = 55.0},
 	"circuit_overview": {eye = [15.0, 17.0, -24.0], at = [39.6, 0.0, 0.0], fov = 56.0},
 	"circuit_grid": {eye = [31.0, -9.8, -1.2], at = [37.0, -3.2, -0.2], fov = 56.0},
 	"circuit_plan": {eye = [38.6, 0.0, -32.0], at = [39.6, 0.0, 0.0], fov = 48.0},
@@ -130,6 +132,12 @@ func capture_field() -> int:
 		viewport_hdr_2d = root.use_hdr_2d,
 		scale_3d = root.scaling_3d_scale, vsync = DisplayServer.window_get_vsync_mode(),
 		stats = scenery.get_meta("stats") if scenery else {}, views = {}}
+	var grove_study: bool = _args.get("grove_study", "off") == "on"
+	var cover := field_node.get_node_or_null("TreelineGround") as FieldBuilder.TreelineGround
+	report["club_margin_plants"] = cover.margin_count() if cover else 0
+	if cover and cover._cover:
+		report["grove_map_pixels"] = [cover._cover.get_width(), cover._cover.get_height()]
+	report["grove_study"] = grove_study
 	var wanted: Array = Postcards.names()
 	if _args.has("views"):
 		wanted = str(_args.views).split(",")
@@ -173,6 +181,9 @@ func capture_field() -> int:
 			report.views[name].wall_median_ms = frame_times[samples / 2]
 			report.views[name].wall_p95_ms = frame_times[ceili(samples * 0.95) - 1]
 			print("CLUB PIT VIEW ", report.stats.get("pit_detail", ""), " ", name, " ", JSON.stringify(report.views[name]))
+		if grove_study and not await _grove_study(cover, out.path_join(name)):
+			world.free()
+			return 1
 	world.free()
 	var f := FileAccess.open(out.path_join("views.json"), FileAccess.WRITE)
 	if f == null: return 1
@@ -180,3 +191,27 @@ func capture_field() -> int:
 	f.close()
 	print("SCENERY VIEWS DONE ", out)
 	return 0
+
+
+## Keep the same scene and clock. Remove one contribution at a time.
+func _grove_study(cover: FieldBuilder.TreelineGround, prefix: String) -> bool:
+	if cover == null or cover._cover == null or cover._materials.is_empty() or cover._margins == null \
+			or not ShadowSettings.projected_enabled():
+		printerr("--grove_study requires Club, Ultra or the Full understory trial, full trees and projected shade")
+		return false
+	var bounds: Vector4 = cover._materials[0].get_shader_parameter("grove_bounds")
+	for mode: String in ["floor", "unshaded", "bare"]:
+		for mat: ShaderMaterial in cover._materials:
+			mat.set_shader_parameter("grove_projected", false)
+			mat.set_shader_parameter("grove_bounds", bounds if mode == "floor" else Vector4.ZERO)
+		cover._margins.visible = mode != "bare"
+		await RenderingServer.frame_post_draw
+		await RenderingServer.frame_post_draw
+		var pixels := World.ViewportColor.display_image(root.get_texture().get_image(), root.use_hdr_2d)
+		if pixels.save_png(prefix + "_" + mode + ".png") != OK:
+			return false
+	cover._margins.show()
+	for mat: ShaderMaterial in cover._materials:
+		mat.set_shader_parameter("grove_bounds", bounds)
+	cover.apply_shadow_policy()
+	return true

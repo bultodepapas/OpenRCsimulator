@@ -18,6 +18,8 @@ const NOSES := {
 	# projects 22 mm beyond the hub. The electric uses its own adapter and blade geometry.
 	BASIC_STIK: {sha = BASIC_STIK_MANIFEST, station = STIK_HUB},
 	"stik-electric-6s": {sha = "35592d3ab692c0c7ea12012e8b37c37466ae01c224254dcfa39353f553d90005", station = STIK_HUB},
+	# The Impulso XL origin is the spinner tip on the thrust axis.
+	"impulso-xl": {sha = "760c73b431cad50bbad36600ab1b5d12bae579f65aaccb25df947d33f4037199", station = Vector3.ZERO},
 	# Measured foremost spinner vertex of the owner's Extra 300 EP visual, in model coordinates.
 	"extra-300-electric": {sha = "8ab44abe7f2a3b3ed4d05d04fd61753fc1ed4f76fc1e2b3b66a0203e84f4496f",
 		station = Vector3(0.000000075, 0.034150, -0.176575273)},

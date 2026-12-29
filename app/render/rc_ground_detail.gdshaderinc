@@ -1,4 +1,4 @@
-// L9d: downloaded CC0 surface detail, enabled only by the RC presentation.
+// L9d/L9e: retained CC0 surface detail for Club grass and RC terrain.
 // UVs are world X/Z metres. Translation-only decorrelation keeps normal orientation.
 uniform bool rc_surface_enabled = false;
 uniform bool rc_track_surface = false;
@@ -18,6 +18,18 @@ varying float rc_soil_specular;
 float rc_near_weight(vec2 gx, vec2 gy, float distance_m) {
 	return (1.0 - smoothstep(28.0, 65.0, distance_m))
 		* (1.0 - smoothstep(0.025, 0.12, max(length(gx), length(gy))));
+}
+
+// Two unrelated offsets lose value contrast where they overlap. Restore the
+// missing deviation around the measured mean, without boosting the blue noise
+// of this scan. Keep single-tile endpoints and let the correction fade first.
+vec3 grass_photo_modulation(vec3 photo, float blend, float weight) {
+	vec3 mean = GRASS_IS_SRGB ? RC_GRASS_MEAN_SRGB : RC_GRASS_MEAN_LINEAR;
+	vec3 luma = vec3(0.2126, 0.7152, 0.0722);
+	float deviation = dot(photo - mean, luma) / dot(mean, luma);
+	float gain = inversesqrt(1.0 - 2.0 * blend * (1.0 - blend));
+	vec3 modulation = photo / mean + deviation * (gain - 1.0) * weight;
+	return mix(vec3(1.0), clamp(modulation, vec3(0.25), vec3(2.4)), weight * 0.7);
 }
 
 // A projected OpenGL normal in a frame orthogonal to the actual bank normal.

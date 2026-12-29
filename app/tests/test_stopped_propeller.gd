@@ -7,8 +7,8 @@ const RB := preload("res://physics/rigid_body.gd")
 const Propulsion := preload("res://physics/propulsion.gd")
 const Dynamics := preload("res://physics/dynamics.gd")
 const DATA := "res://data/aircraft/"
-const ADOPTERS := ["stik_electric_6s", "extra_300_electric", "turbo_lumber_evolution", "guaro3d_twin_porter", "moonrunner_x99",
-	"battery/stik_electric_6s_pack", "battery/extra_300_electric_pack", "battery/turbo_lumber_evolution_4s_pack",
+const ADOPTERS := ["stik_electric_6s", "extra_300_electric", "impulso_xl", "turbo_lumber_evolution", "guaro3d_twin_porter", "moonrunner_x99",
+	"battery/stik_electric_6s_pack", "battery/extra_300_electric_pack", "battery/impulso_xl_pack", "battery/turbo_lumber_evolution_4s_pack",
 	"battery/guaro3d_twin_porter_pack", "battery/moonrunner_x99_6s_pack"]
 const SHAFT := "p51d_mustang_120"
 const GLOW := "gp_extra_300s_60"

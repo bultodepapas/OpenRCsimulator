@@ -6,6 +6,7 @@ const CustomPaint := preload("res://aircraft/custom_skin.gd")
 const LEGACY_ID := "1cfbbec926b1589005a35769d957edcd3e67e7edfe690278aefd2b5f627540e6"
 const LOD_ID := "375f9373e4755aad93a9907e829ed267e340c16142584991de0fb22aa4e9eedd"
 const LIGHTING_ID := "53f22b761f7df22df02c0593226179d84d17c68e95e2c13913b3057d352dfbcc"
+const FITTINGS_ID := "9a41173a7ab486c071d025ea28e5f7a3e9fbf1a7169fbe0a468cbbfe045a48e4"
 const SAMPLING_ID := "1a04e53e9008d342725786220669196714a0e221d5bbe69b2e2ad056a0f31bec"
 
 var details: Script = CurrentDetails
@@ -38,6 +39,7 @@ func _initialize() -> void:
 	_test_wide_lod_indices()
 	_test_split_smoothing_defaults()
 	_test_split_index_order_and_fallbacks()
+	_test_fitting_surfaces()
 	_test_paint_compatibility()
 	print("%d checks, %d failed" % [checks, failed])
 	quit(1 if failed else 0)
@@ -383,15 +385,34 @@ func _test_split_index_order_and_fallbacks() -> void:
 	_check(split.red[Mesh.ARRAY_VERTEX][0] == Vector3(40, 50, 60) and var_to_bytes(split.white) == white_before and source[Mesh.ARRAY_VERTEX][0] == Vector3.ZERO, "bulk material-group arrays remain independently owned")
 
 
+func _test_fitting_surfaces() -> void:
+	var model := preload("res://aircraft/timber_model.gd").build()
+	CurrentDetails._repair_painted_surface_poke_through(model.root)
+	var retained := {}
+	for host_name in ["cowl", "wing_left_fixed", "wing_right_fixed"]:
+		var host := model.root.find_child(host_name, true, false) as MeshInstance3D
+		var slot := "metal" if host_name == "cowl" else "dark_grey"
+		var surfaces: Array = host.mesh.get("_surfaces")
+		retained[host] = surfaces.filter(func(surface: Dictionary) -> bool: return surface.name != slot)
+	CurrentDetails._install_fittings(model.root)
+	for host: MeshInstance3D in retained:
+		var fitted: Array = host.mesh.get("_surfaces")
+		_check(fitted.size() > retained[host].size() and fitted.slice(0, retained[host].size()) == retained[host],
+			"%s retains every packed paint and lens surface, including LODs" % host.name)
+		var slot := "inlet" if host.name == &"cowl" else "nylon"
+		_check(_surface(host.mesh, slot) >= 0, "%s receives its new hardware" % host.name)
+	model.root.free()
+
+
 func _test_paint_compatibility() -> void:
 	var family := "turbo-lumber-evolution"
-	_check(ProceduralSkin.identity(family) == SAMPLING_ID, "current paint adapter has the reviewed exact identity")
+	_check(ProceduralSkin.identity(family) == FITTINGS_ID, "current paint adapter has the reviewed exact identity")
 	_check(CustomPaint.base_identity(family) == LEGACY_ID, "distributed Timber kit retains its original base identity")
 	var base := CustomPaint._base(family)
 	if not base.ok: return
 	var manifest := {format = "openrc-skin", version = 1, aircraft_id = family, label = "Timber",
 		base_asset_sha256 = LEGACY_ID, materials = [{name = "openrc-paint-red", base_color = [1, 0, 0, 1]}]}
-	for identity: String in [LEGACY_ID, LOD_ID, LIGHTING_ID]:
+	for identity: String in [LEGACY_ID, LOD_ID, LIGHTING_ID, SAMPLING_ID]:
 		manifest.base_asset_sha256 = identity
 		_check(CustomPaint._validate_manifest(manifest, base, {}).ok, "reviewed Timber paint archive is accepted: " + identity)
 	manifest.aircraft_id = "moonrunner-x99"
@@ -399,6 +420,6 @@ func _test_paint_compatibility() -> void:
 	manifest.aircraft_id = family
 	base.adapter_identity = "0".repeat(64)
 	_check(not CustomPaint._validate_manifest(manifest, base, {}).ok, "compatibility rejects a different live adapter")
-	base.adapter_identity = SAMPLING_ID
+	base.adapter_identity = FITTINGS_ID
 	manifest.base_asset_sha256 = "0".repeat(64)
 	_check(not CustomPaint._validate_manifest(manifest, base, {}).ok, "compatibility rejects a different archive identity")

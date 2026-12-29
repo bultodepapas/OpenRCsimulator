@@ -220,10 +220,11 @@ static func footprint(b: Basis, pos: Vector3, span: float, length: float, along 
 		ground_y: float = NAN) -> Transform3D:
 	var s := along.normalized()
 	s.y = maxf(s.y, 0.05) # a sun on the horizon would cast an infinitely long shadow
-	var h: float = (ground_y if is_finite(ground_y) else 0.0) + Spec.SHADOW.height
+	var ground := ground_y if is_finite(ground_y) else 0.0
 	var right := b.x - s * (b.x.y / s.y)
 	var aft := b.z - s * (b.z.y / s.y) # model +Z = toward the tail
-	var center := pos - s * ((pos.y - h) / s.y)
+	var center := pos - s * ((pos.y - ground) / s.y)
+	center.y = ground + Spec.SHADOW.height
 	var aft_len := aft.length()
 	if aft_len > 1e-6:
 		center += aft / aft_len * (0.5 - WING_CENTER_V) * length * aft_len

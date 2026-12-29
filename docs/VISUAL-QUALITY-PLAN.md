@@ -1,6 +1,6 @@
 # Visual quality and renderer selection
 
-Use this guide to identify the renderer a player actually runs and the evidence needed for a visual change. The [project roadmap](../ROADMAP.md) sets priorities. The [graphics tools](tools/graphics.md) cover capture and frame diagnosis. [How dynamic lighting works](LIGHTING.md) explains light, exposure and lamps, and the [lighting plan](plans/dynamic-lighting.md) orders their improvement.
+Use this guide to identify the renderer a player actually runs and the evidence needed for a visual change. The [project roadmap](../ROADMAP.md) sets priorities. The [graphics tools](tools/graphics.md) cover capture and frame diagnosis. [How dynamic lighting works](LIGHTING.md) explains light, exposure and lamps, and the [lighting plan](plans/dynamic-lighting.md) orders their improvement. Use the [ranked comparisons](plans/graphics-moonshot.md#return-on-effort) to choose the next daylight, surface or motion experiment.
 
 ## Current implementation
 
@@ -22,7 +22,7 @@ Projected aircraft and field silhouettes provide contact cues. Native shadows ha
 Select **Settings → Graphics → Details → Photographic daylight** and restart
 with High graphics active. **Off** draws the [standard daylight](LIGHTING.md#natural-light),
 which already uses the scattered sky at low sun and directional sky fill on
-every renderer. **On** keeps the scattered sky for the whole day: it combines the
+stock Forward+ and Mobile. Compatibility uses flat fill. **On** keeps the scattered sky for the whole day: it combines the
 [daylight column](research/ray-tracing/VQ-RTL-S3/README.md) with the selected
 weather, directional sky fill, muted ground reflection and extra highlight
 range. **On + bounce** also uses Forward+ screen-space indirect lighting.

@@ -13,6 +13,8 @@ const LightingSkins := preload("res://render/lighting/lighting_skins.gd")
 const MegaStickCovering := preload("res://aircraft/mega_stick_covering.gd")
 const TimberVisualLighting := preload("res://aircraft/timber_visual_lighting.gd")
 const TimberVisualDetails := preload("res://aircraft/timber_visual_details.gd")
+const ImpulsoLinkage := preload("res://aircraft/impulso_xl_linkage.gd")
+const ImpulsoCrash := preload("res://aircraft/impulso_xl_crash.gd")
 const ExtraElectricLinkage := preload("res://aircraft/extra_300_electric_linkage.gd")
 const P51Linkage := preload("res://aircraft/p51d_linkage.gd")
 const ExtraPremiumSections := preload("res://aircraft/extra_300_electric_crash.gd")
@@ -155,7 +157,7 @@ static func build(id := STIK_ID, propeller_diameter_m := NAN, expected_presentat
 	# F4U-10: a gasoline shaft propeller is drawn at its physical diameter, as a finite glow propeller is, so the
 	# visual disc and the prop-strike geometry agree (the P-51's visual and physical propellers are both 26 in).
 	var shaft_diameter: float = float(model.get("propulsion", {}).get("diameter", NAN)) if model.get("propulsion", {}).has("shaft") else NAN
-	if family in ["stik-electric-6s", "extra-300-electric", "guaro3d-twin-porter"] and model.get("propulsion", {}).get("kind") == "electric_prop":
+	if family in ["stik-electric-6s", "extra-300-electric", "impulso-xl", "guaro3d-twin-porter"] and model.get("propulsion", {}).get("kind") == "electric_prop":
 		shaft_diameter = float(model.propulsion.get("diameter", NAN))
 		if is_finite(propeller_diameter_m) and propeller_diameter_m > 0.0:
 			shaft_diameter = propeller_diameter_m
@@ -203,6 +205,10 @@ static func build(id := STIK_ID, propeller_diameter_m := NAN, expected_presentat
 			airplane.exhausts.append({position = Vector3(anchor.position[0], anchor.position[1], anchor.position[2]),
 				direction = Vector3(anchor.direction[0], anchor.direction[1], anchor.direction[2]),
 				radius_m = float(anchor.radius_m), kind = str(anchor.kind), pump = bool(anchor.get("pump", false))})
+	if family == "impulso-xl" and (not ImpulsoLinkage.bind(airplane) or not ImpulsoCrash.bind(airplane)):
+		airplane.root.free()
+		push_error("Impulso XL linkage or crash sections do not match the imported model.")
+		return {}
 	if family == "extra-300-electric" and (not ExtraElectricLinkage.bind(airplane) or not ExtraPremiumSections.bind(airplane)):
 		airplane.root.free()
 		push_error("Extra 300 EP linkage or crash sections do not match the imported model.")
@@ -445,6 +451,8 @@ static func apply_surfaces(airplane: Dictionary, rotations: Dictionary, refresh_
 		builder.call(str(manifest.surface_method), airplane, surface_degrees(rotations))
 		if airplane.has(ExtraElectricLinkage.KEY):
 			ExtraElectricLinkage.apply(airplane)
+		if airplane.has(ImpulsoLinkage.KEY):
+			ImpulsoLinkage.apply(airplane)
 		return
 	for surface_name: String in rotations:
 		var r: Dictionary = rotations[surface_name]

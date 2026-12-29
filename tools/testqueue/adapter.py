@@ -51,11 +51,12 @@ def main(directory: Path) -> int:
     code = 2
     try:
         part = request.get("environment", {}).get("OPENRC_TEST_PART")
-        if preset == "suite" and part == "vr-simulator":
+        if preset == "suite" and part in ("vr-simulator", "vr-source", "vr-cold"):
             if options["headless"] or options["argv"] or set(request["environment"]) != {"OPENRC_TEST_PART"}:
-                raise ValueError("vr-simulator requires a rendered suite with no arguments or additional settings")
-            from tools.vr.windows_simulator import run_partition
-            evidence = run_partition(directory)
+                raise ValueError(f"{part} requires a rendered suite with no arguments or additional settings")
+            from tools.vr import windows_simulator
+            evidence = (windows_simulator.run_candidate(directory) if part == "vr-cold"
+                        else windows_simulator.run_partition(directory, part=part))
             code = 1 if evidence["failed"] else 0
             verdict.update(ok=code == 0, complete=True, evidence=evidence)
             return code

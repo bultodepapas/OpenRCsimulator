@@ -32,8 +32,10 @@ func _run() -> void:
 	check("field script does not preload optional gravel photo", not ResourceLoader.has_cached(
 		"res://assets/landscape/airfield_detail/river_small_rocks/river_small_rocks_Diffuse_2k.jpg"))
 	var previous := {}
-	for key: String in ["OPENRC_SCENERY", "OPENRC_SCENERY_FILE", "OPENRC_LANDSCAPE_UPGRADE", "OPENRC_SCENERY_QUALITY"]:
+	for key: String in ["OPENRC_SCENERY", "OPENRC_SCENERY_FILE", "OPENRC_LANDSCAPE_UPGRADE", "OPENRC_SCENERY_QUALITY",
+			"OPENRC_CLUB_UNDERSTORY"]:
 		previous[key] = OS.get_environment(key)
+	OS.set_environment("OPENRC_CLUB_UNDERSTORY", "")
 	OS.set_environment("OPENRC_SCENERY", "on")
 	OS.set_environment("OPENRC_SCENERY_FILE", "")
 	OS.set_environment("OPENRC_LANDSCAPE_UPGRADE", "on")

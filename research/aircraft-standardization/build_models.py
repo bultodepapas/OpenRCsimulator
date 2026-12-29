@@ -17,6 +17,7 @@ ROOT = Path(__file__).resolve().parents[2]
 REGISTRY_PATH = Path("assets/aircraft/model-bindings.json")
 # Keep each new family's source hash independent of the frozen multi-family registry.
 MODEL_REGISTRIES = (REGISTRY_PATH, Path("assets/aircraft/extra-300-electric/model-bindings.json"),
+                    Path("assets/aircraft/impulso-xl/model-bindings.json"),
                     Path("assets/aircraft/big-gasser-123/model-bindings.json"),
                     Path("assets/aircraft/guaro3d-twin-porter/model-bindings.json"),
                     Path("assets/aircraft/mega-stick/model-bindings.json"))

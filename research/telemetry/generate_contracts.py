@@ -39,7 +39,7 @@ PHYSICS_BACKENDS = [
 # Match the inspected shipped catalog; do not accept an arbitrary slug from a player.
 FIXED_WING_VEHICLES = [
     "jensen-das-ugly-stik-60",
-    "stik-electric-6s", "gp-extra-300s-60", "extra-300-electric", "big-gasser-123", "mega-stick",
+    "stik-electric-6s", "gp-extra-300s-60", "extra-300-electric", "impulso-xl", "big-gasser-123", "mega-stick",
     "mega-stick-low-wing", "mega-stick-forward-sweep", "mega-stick-aft-sweep", "mega-stick-glider", "mega-stick-biplane",
     "guaro3d-twin-porter", "p51d-mustang-120",
     "f4u-corsair-250", "sebart-avanti-s-a200-p100rx",

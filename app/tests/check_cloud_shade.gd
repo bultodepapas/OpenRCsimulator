@@ -90,6 +90,17 @@ func _go() -> void:
 	var open := await _draw(stage)
 	_cover(1.0)
 	var closed := await _draw(stage)
+	# Hold the whole fixture near cell zero. At half coverage the five-octave
+	# noise there is 0.276 for seed 2 (clear) and 0.794 for seed 11 (opaque).
+	# Leave the white tile bound to catch accidental use of a stale seed.
+	RenderingServer.global_shader_parameter_set(&"openrc_shade_deck", Vector4(1500.0, 0.00001, 0.5, 0.0))
+	RenderingServer.global_shader_parameter_set(&"openrc_shade_analytic", true)
+	RenderingServer.global_shader_parameter_set(&"openrc_shade_seed", 2)
+	var clear_seed := await _draw(stage)
+	RenderingServer.global_shader_parameter_set(&"openrc_shade_seed", 11)
+	var opaque_seed := await _draw(stage)
+	RenderingServer.global_shader_parameter_set(&"openrc_shade_analytic", false)
+	_cover(1.0)
 	(stage.sun as DirectionalLight3D).visible = false
 	var no_sun := await _draw(stage)
 	var worst := 0.0
@@ -104,6 +115,10 @@ func _go() -> void:
 			(same.x <= PEAK + noise.x or not steady) and same.y <= mean + noise.y)
 		if own.has(names[i]):
 			continue
+		var clear_error := _difference(open, clear_seed, i, stage.columns)
+		var opaque_error := _difference(closed, opaque_seed, i, stage.columns)
+		_check("%s: pending tiles follow the new seed, mean errors %.2f and %.2f" % [names[i], clear_error.y, opaque_error.y],
+			maxf(clear_error.y, opaque_error.y) <= mean + noise.y)
 		_check("%s: only the sun goes under a cloud, peak %.1f mean %.2f" % [names[i], shade.x, shade.y],
 			(shade.x <= PEAK or not steady) and shade.y <= mean + noise.y)
 	if rids.has("standard film"):

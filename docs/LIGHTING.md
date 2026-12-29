@@ -62,11 +62,11 @@ The default daylight since [LGT-26](plans/dynamic-lighting.md#b3--final-look), o
 
 | Subject | How it works |
 | --- | --- |
-| Light from the sky | Calculated from the sky that is drawn: zenith, haze, glow and cloud decks. High and Mobile read it by direction, and the lower half is the sunlit field, so a belly gets the light that the ground returns. Compatibility gets the same amount as one flat colour |
+| Light from the sky | Calculated from the sky that is drawn: zenith, haze, glow and cloud decks. Stock Forward+ and Mobile sample it by direction with average sunlit ground below. Compatibility uses a flat estimate. A [patched renderer](../app/render/world/sky_light.gd) defaults to flat fill and can opt into directional fill on Forward+ with `OPENRC_RT_DIRECTIONAL_FILL=1` |
 | Sun | By day, sunlit ground is about four times as bright as its shadow |
 | Sky at low sun | A [scattered sky](../app/render/weather/daylight_column.gd): orange around a visible disc, blue away from it. Full with the sun between 6° and 10°. Above, the calibrated Day sky takes over by 24°; below, the twilight table by 2°. The High setting [Photographic daylight](VISUAL-QUALITY-PLAN.md#photographic-daylight) keeps it all day |
 | Clouds | Closed decks take away the sun and its shadow. Fixed Day adapts its exposure to a heavy card. Single clouds shade [everything in their way](#cloud-shade-on-every-surface), and a solid cloud takes 90% of the sun |
-| Contact | A soft patch of missing sky light under vehicles, people, cars and parked aircraft, on every renderer |
+| Contact | A soft patch estimates missing sky light on every renderer. Its strength follows the overall sun and sky. [Local cloud response](plans/dynamic-lighting.md#cloud-shade-on-vehicles-lgt-24) remains open |
 | Shade | Pit shelters shade their own floor, and a tree has [one shadow, not two](#shadows-clouds-and-air) |
 | Thin parts | A low sun shines [through film and leaves](#light-through-film-and-leaves) |
 | Reflections | Bare metal and gloss mirror the sky, and the sunlit field below the horizon, at every clock time on every renderer |
@@ -85,11 +85,12 @@ One cloud edge crosses grass, trees, roofs, people and wing together. Only the s
 
 Godot has no input for this, so [cloud_shade_shaders.gd](../app/render/world/cloud_shade_shaders.gd) adds a `light()` with the cloud lookup to the renderer's own copy of each lit shader. Materials and shader files stay as they are. [cloud_shade.gd](../app/render/world/cloud_shade.gd) finds new objects and particle meshes when they enter the scene, and takes the values from the ground material just before each draw.
 
-- **A new lit shader or `StandardMaterial3D` needs no code.** The added `light()` repeats the engine's surface model: Lambert or Burley diffuse, highlights, backlight and clear coat.
+- **Supported per-pixel materials receive shade automatically.** The added `light()` repeats the engine's surface model: Lambert or Burley diffuse, highlights, backlight and clear coat.
 - **Left alone:** unshaded shaders, shaders with a `light()` of their own, and materials with rim, anisotropy, subsurface light, toon or per-vertex shading. Give a shader with its own `light()` the [ground's lookup](../app/render/cloud_sunlight.gdshaderinc).
 - **The first start does not wait for it.** Shaders in a [known list](../app/data/gpu/cloud_shade_shaders.json) get their longer text during the brand intro, before anything has drawn them ([cloud_shade_primer.gd](../app/render/world/cloud_shade_primer.gd)). A shader that is not in the list still works, but the graphics driver compiles it twice. After adding many shaders, [record the list again](tools/graphics.md#lighting-reference-set).
 - **After an engine update, or after adding a lit shader,** run the [surface check](tools/graphics.md#lighting-reference-set). It draws every lit shader with the engine's model and with ours, and fails if they differ.
-- **Settings → Cloud shadows: Off** removes it, like the shade on the ground.
+- **Cache changes.** The [receiver](../app/render/world/cloud_shade.gdshaderinc) projects its world position along the light to the selected deck. It uses the same analytic density as the ground while the tile is missing, belongs to another seed or is enabled only for the sky. A valid tile replaces the noise lookup. An empty layer casts nothing.
+- **Cloud shadows Off** stops the lookup on ground and supported objects. Sky appearance and the overall light of a closed deck remain.
 
 ### Light through film and leaves
 
@@ -179,7 +180,8 @@ Everything else mirrors the sky and, below the horizon, the average colour of th
 
 - **Sun and moon shadows.** One directional light follows whichever is brighter. Moon shadows fade as the moon's share of the light falls. Sun shadows stay full until the disc sets. A closed cloud deck takes both away. [Shadow settings and work](plans/shadows.md)
 - **Shadows drawn on the ground** (projected, baked and the pilot's cue) use the true direction of the sun but keep it at 12° or higher, because a flat patch cannot stretch without end. Real shadow maps use the true height. The baked shadows of scenery follow a flowing sun: their strength changes at once, their shape two ground cells at each sky step.
-- **One shadow per object.** The sun's own shadow maps end 300 m from the camera and fade out over the last 60 m. With natural light, the baked shadow of an imported tree fades in over the same 60 m, so it never lies under a real one and a distant view keeps its shadows. The two pit shelters nearest the pilot work the same way, and cast with the Automatic setting too. With Projected or Off the baked ones show at every distance. [scenery.gd](../app/scenery/scenery.gd) paints them as a second surface with a material of its own, and [shadow_field_policy.gd](../app/render/shadow_field_policy.gd) tells it when the setting changes.
+- **One direct shadow per caster.** In Automatic with natural light, participating imported trees and the two nearest pit shelters transition from native maps to distant baked shade over the last 20% of the effective range (240–300 m at 300 m). Projected can show the baked shade throughout. Native and Off hide managed projection planes. [Scenery fade](../app/scenery/scenery.gd) · [Field policy](../app/render/shadow_field_policy.gd) · [Separate field treelines](plans/tree-forest-quality.md#which-trees-the-player-sees)
+- **Vehicle projection.** The [planar cue](../app/render/projected_shadow.gd) intersects the local support plane. Its 5 cm draw offset prevents depth fighting and stays out of the horizontal ray calculation. A flat receiver can still disagree with a slope. [Handoff and checks](plans/shadows.md#s11d--restore-direct-lighting-and-realistic-edges)
 - **Cloud shade** moves across terrain, water, plants, buildings, people and vehicles together. [How](#cloud-shade-on-every-surface). [Cloud motion](plans/sky-clouds-weather.md#cloud-transport-and-restore)
 - **Haze, mist and the last light** have [their own part](#air-and-distance).
 - **Storm tower.** The [distant storm](../app/render/weather/storm_bank.gd) has a side in the sun and a side in the shade, by day and by moon. Its foot loses the sun before its top, and its thin edge glows with the sun behind it. The rain curtain follows.
@@ -201,7 +203,7 @@ Part of [natural light](#natural-light). With `OPENRC_NATURAL_LIGHT=off` haze ha
 
 `OPENRC_AIR` also keeps dark haze at full precision on Compatibility, whose own fog loses a colour channel below 0.000061 ([dark_haze.gdshaderinc](../app/render/world/dark_haze.gdshaderinc)).
 
-**Morning mist** is a layer 12 m thick in the same law. It is thickest at sunrise and gone with the sun at 16°. It is thin for the first 400 m, and an aircraft at 100 m always keeps 90% of its contrast. **Settings → Graphics → Morning mist** has Off, Faint and Normal.
+**Morning mist** is a layer 12 m thick in the same law. It follows the visible solar disc between clock steps, even when the moon owns the main light. It is thickest at sunrise and gone with the sun at 16°. It is thin for the first 400 m, and an aircraft at 100 m always keeps 90% of its contrast. **Settings → Graphics → Morning mist** has Off, Faint and Normal.
 
 **The last light** ([twilight.gd](../app/render/world/twilight.gd)). A high point sees the sun longer: 1.2° below the horizon at 1,500 m, 3° at 9,000 m. That gives three things from one rule:
 

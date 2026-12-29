@@ -146,6 +146,9 @@ class Circuit extends "club_flight_probe.gd".Flight:
 		if _frame_diagnostics is WaitProbe:
 			_frame_diagnostics.previous_usec = _frametimes_last_usec
 		super(delta)
+		# The base recorder can finish synchronously. Never queue a draw after its receipt.
+		if _frametime_samples.finished:
+			return
 		if live_start == 0.0 and _frametime_samples._actual_sample_start_usec >= 0:
 			live_start = Time.get_unix_time_from_system()
 			if marker != null:
@@ -156,6 +159,7 @@ class Circuit extends "club_flight_probe.gd".Flight:
 	func _finish_frame_time(exit_code: int = OK) -> void:
 		var end := Time.get_unix_time_from_system()
 		if marker != null:
+			marker.hide()
 			print("Club desktop ", JSON.stringify({"pid": OS.get_process_id(), "tag": marker.tag,
 				"draws": marker.draws, "gaps": marker.gaps,
 				"engine_sha256": FileAccess.get_sha256(OS.get_executable_path())}))
@@ -211,7 +215,12 @@ class Circuit extends "club_flight_probe.gd".Flight:
 			if tick > 0:
 				var north: float = sim.state[0]
 				var east: float = sim.state[1]
+				# Manual stepping bypasses the normal pause loop. A lost input would
+				# otherwise advance the aircraft on stale commands for the rest of the tape.
 				session._physics_process(sim.dt())
+				if sim.paused or pilot.input_reads != tick:
+					_fail_probe("Circuit interrupted before tick %d, paused=%s, pilot reads=%d" % [tick, sim.paused, pilot.input_reads])
+					return
 				sim.step()
 				prop_angle += TAU * _prop_rate(sim) * sim.dt()
 				distance += sqrt(pow(sim.state[0] - north, 2) + pow(sim.state[1] - east, 2))
@@ -304,7 +313,9 @@ func _pictures(view: String) -> void:
 	var args := scene._user_args()
 	var bank := view == "bank"
 	scene.arm = OS.get_environment("OPENRC_RT_ARM")
+	# V1 checks the installed backend against this argument before recording.
 	if view not in ["bank", "landing"] or scene.arm not in ["full", "patched_off"] \
+			or args.get("physics-backend") != "native" \
 			or not args.has("capture") or not args.has("out") or args.get("rt") != "settings" \
 			or args.get("view") != ("closeup" if bank else "pilot") \
 			or args.get("time-of-day") != ("08:00" if bank else "12:00") \

@@ -99,6 +99,17 @@ const ENTRIES := [
 		battery_data = "res://data/aircraft/battery/extra_300_electric_pack.json",
 	},
 	{
+		id = "impulso-xl",
+		visual_family = "impulso-xl",
+		name = "Impulso XL",
+		short_name = "Impulso XL",
+		summary = "Lightweight 3D aerobat · 1.50 m · 6S electric",
+		status = EXPERIMENTAL,
+		status_note = "Experimental 3D aerobat. Mass distribution, aerodynamic response and battery losses are estimates pending flight tests.",
+		data = "res://data/aircraft/impulso_xl.json",
+		battery_data = "res://data/aircraft/battery/impulso_xl_pack.json",
+	},
+	{
 		id = "big-gasser-123",
 		visual_family = "big-gasser-123",
 		name = "Big Gasser 123",

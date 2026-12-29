@@ -59,4 +59,33 @@ The test drove the game through its private debug bridge. The launcher has separ
 
 The six VR scripts passed 151 checks, including the [new mouse and keyboard cases](../../../app/tests/test_vr_demo_look.gd). Six affected desktop scripts passed 285 checks covering initial cameras, camera routing, controller recovery, radio menu navigation, accepted audio inputs and renderer recovery. These headless checks used the GDScript reference where a flight was needed. Audio output and physical controls were absent. The 32 Python tests also passed, including rejection of mixed launches, swapped eyes and stale lean images.
 
-For the [first real trial](../../plans/virtual-reality.md#93--first-real-pilot-trial), prepare a clean build and a [separate pilot card](../../../tools/vr/README.md#prepare-a-private-headset-trial) for each launch. Start with a wired Quest 3, Meta PC runtime and calibrated transmitter if available. Measure attitude recognition, pacing and comfort there. No headset or platform has passed that trial.
+## Windows pilot kit
+
+**[X-PERC-9.3a](../../plans/virtual-reality.md#93--first-real-pilot-trial) · Windows flight unverified.** The [source receipt](../../../tools/vr/pilot_source.py) identifies the clean game at `3d1453c79bf08bf6c70b09fa8e0f05a01fd489b7`. The 8,969 game and bridge inputs had digest `8201be95020f6a1ebe1bbf23f57a97a2dfa3ca890026b10642c5fa9baf93394d`. The disposable Windows staging checkout added the receipt and three test or export scripts. Both attempts used the same 17,541-file snapshot with digest `8ee4d68809dce1a1498bde67c93c1926fadaad3bf5cc58179a61c6e3816a3829`.
+
+| Check on that revision | Result |
+| --- | --- |
+| Windows source on DEVIL | Import and all 16 paired flight checks passed twice. Both reference flights matched the earlier Windows digest. The rendered source reached OpenXR session 5 with `window=false` and held at tick zero for 300 seconds in each attempt. Neither reached the first pose, export or cold launch. Both queue verdicts were `INFRA_FAILED` with cleanup confirmed. |
+| Linux source on Uranio | Monado Remote in Stage, Mobile Vulkan, 1344 × 1512 per eye, reduced scenery and reference physics. The rendered flight matched both Linux controls over 1,200 ticks and replayed exactly over 1,201 rows. A 20 cm right lean moved the near panel edges 88–89 pixels left. The pilot turned away and reacquired the aircraft. After restart, focus loss held tick 60 through recovery. Explicit resume advanced to 61. Shutdown completed. |
+| Linux debug export on Uranio | A fresh profile reached Start in Stage with tracking flags 15. The [cold check](../../../tools/vr/README.md#private-desktop-exports) started flight, paused at 72, restarted paused at zero and quit cleanly. The logs contained the expected reference fallback and the same 18 shader messages as the [earlier Linux export](2026-12-29-export.md#linux-cold-launch). |
+| Windows cross-export on Uranio | The project and bridge matched the Windows input inventory before and after import and export. Godot generated 16 missing UID sidecars. The [export check](../../../tools/vr/windows_export.py) verified the embedded build identity, bridge descriptor, DLL digest and license. The simulator override, test probe and release telemetry were absent. |
+| Windows game data on Uranio | The [field checker](../../../app/tests/check_field_pack.gd) mounted the Windows executable from an empty project. It validated the Club Field pilot station, 1,680-tree field and all three registered landscapes. This checked the embedded data only. |
+| Windows launcher preflight | The three command files passed `check` with placeholder files, without starting a game or creating a profile. A missing simulator DLL failed the add-on check. |
+
+The [managed packager](../../../tools/vr/pilot_kit.py) requires a passing Windows job. The separate private cross-export carries an unverified warning in its filename, guide and `BUILD.json`. The simulator add-on contains the pinned runtime, license, instructions and a process-local launcher. Neither archive contains a player profile or logs.
+
+| Private file | SHA-256 |
+| --- | --- |
+| `OpenRC-VR-pilot-3d1453c79-win64-UNVERIFIED.zip` | `ac0a00890f0f6368da466a9993698afe6d8f283ecba3c9d48ed39683c6beff91` |
+| `OpenRC-VR-simulator-addon-win64.zip` | `8d5004e9e80ec7a1a09ce46be64dee7ac8003e10e3d616e2014c0b5e67a5a527` |
+| `OpenRC Simulator.exe` | `676bc4577c8d30aab6222d12e509a98d47539b235010baf01bd921fbdbfb667d` |
+| `openrc_vr_exit.dll` | `23be125c72e0869296577d4945239811fedf93278a3095f4a78620e3594ac07b` |
+| Linux test executable | `8a90ee5dfe06881c747788367d5d0cc61c964f18e5aefaac50f17e866bcd9733` |
+
+### Windows startup and focus
+
+The two source logs identify the hold but cannot say which window was in front. [OpenXR Simulator 1.7.1](https://github.com/elliotttate/OpenXR-Simulator/blob/v1.7.1/src/runtime.cpp#L5662-L5688) requests foreground focus when it creates the preview. The [managed check](../../../tools/vr/windows_focus.py) now verifies the owner of both windows before asking Windows once to activate OpenRC. The [session regression](../../../app/tests/test_vr_session.gd) held Enter across a window switch with XR focused and all four location flags set. The flight still required fresh input at tick zero. All 69 checks passed with the GDScript reference.
+
+The [separate cold check](../../../tools/vr/README.md#check-an-existing-windows-pilot-build) can test a cross-export on a machine without room for another import and export. It checks the executable, bridge and license before and after the flight. A pass cannot authorize the managed pilot ZIP or establish exact replay.
+
+Repeat the [full Windows source test](../../../tools/vr/README.md#managed-windows-simulator) on a desktop with room for the private source, imports and export. For the first physical trial, use a [separate pilot card](../../../tools/vr/README.md#prepare-a-private-headset-trial) for each launch. Start with a wired Quest 3, Meta PC runtime and calibrated transmitter if available. Measure attitude recognition, pacing and comfort there. No headset or platform has passed that trial.

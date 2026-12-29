@@ -7,7 +7,6 @@ import json
 import os
 from pathlib import Path
 import re
-import secrets
 import struct
 import time
 from unittest.mock import patch
@@ -15,13 +14,15 @@ from unittest.mock import patch
 from tools.debug import debugctl
 from tools.godot.run_checked import run_checked
 from tools.testqueue import common
-from .windows_simulator import EYE_SIZE, standard_command
+from . import windows_focus
+from .windows_simulator import COLD_ARGS, EYE_SIZE, standard_command, startup_hold
 
 
 READY = "VR_PILOT ready tick=0"
 START = "VR_PILOT resumed tick=0 paused=false"
 STOP = "VR_PILOT request_exit result=0"
 EXIT = "VR_PILOT exit stopping_seen=true running=false"
+PANEL_TOLERANCE_M = 0.02
 
 
 def projection(simulator: Path, name: str) -> dict:
@@ -49,6 +50,29 @@ def projection(simulator: Path, name: str) -> dict:
             or struct.unpack_from("<IIHH", data, 18) != (width, height, 1, 24)):
         raise RuntimeError(f"Invalid simulator projection for {name}")
     return {"capture": name, "frame": meta["capturedFrame"], "sha256": sha256(data).hexdigest()}
+
+
+def exercise_panel(call, simulator: Path) -> dict:
+    """Measure the initial placement before trying the pilot's Recenter action."""
+    def error():
+        return call("eval", expr="app.flight.vr_view.camera.to_local(app.pause_menu._panel.global_position)"
+                    ".distance_to(Vector3(0, 0, -1.65))")
+
+    arrival = projection(simulator, "arrival")
+    arrival["panel_error_m"] = error()
+    arrival["aligned"] = 0 <= arrival["panel_error_m"] <= PANEL_TOLERANCE_M
+    print("Start panel error (m)", arrival["panel_error_m"], flush=True)
+    call("key", name="Down")
+    call("wait", until="app.pause_menu._buttons[1].has_focus()")
+    call("key", name="Enter")
+    call("wait", until='app.pause_menu._note == "View centered"')
+    call("key", name="Up")
+    call("wait", until="app.pause_menu.continue_button.has_focus()")
+    call("wait", frames=4)
+    arrival["after_recenter_m"] = error()
+    if not 0 <= arrival["after_recenter_m"] <= PANEL_TOLERANCE_M:
+        raise RuntimeError(f"Panel still misplaced after Recenter: {arrival}")
+    return arrival
 
 
 def exercise_look(call, simulator: Path):
@@ -95,28 +119,40 @@ def exercise_focus(call, wait_for, simulator: Path) -> int:
     return held
 
 
-def _exercise(job, bridge_log: Path, port: int) -> tuple[int, int, list]:
+def _exercise(job, bridge_log: Path, port: int) -> tuple[int, int, list, dict]:
     # The bridge flushes this private JSONL file while the checked runner
     # buffers stdout. Wait for our listener before sending the session token.
     def wait_for(pattern, timeout=20):
         deadline = time.monotonic() + timeout
+        waiting = ""
+        checked_preview = False
         while time.monotonic() < deadline:
             if job.done():
                 raise RuntimeError(f"Export exited before {pattern}. See {job.result()['log']}")
             if bridge_log.is_file():
-                match = re.search(pattern, bridge_log.read_text(encoding="utf-8", errors="replace"))
+                text = bridge_log.read_text(encoding="utf-8", errors="replace")
+                match = re.search(pattern, text)
                 if match:
                     return match
+                if pattern == READY:
+                    reason = startup_hold(text)
+                    if reason and reason != waiting:
+                        detail = ""
+                        if reason == windows_focus.WINDOW_HOLD and not checked_preview:
+                            checked_preview = True
+                            detail = " (" + windows_focus.request_focus(pid, call) + ")"
+                        print("Cold launch waiting at tick zero:", reason + detail, flush=True)
+                    waiting = reason
             time.sleep(0.1)
+        if waiting:
+            raise TimeoutError(f"Cold launch held at tick zero: {waiting}. See {bridge_log}")
         raise TimeoutError(f"Missing {pattern} in {bridge_log}")
 
     def call(command, **args):
         return debugctl.result_of(command, args, timeout=15, to_port=port)
 
-    listener = wait_for(rf"debug bridge: listening on 127\.0\.0\.1:{port} \(pid (\d+)\)", 120)
-    ping = call("ping")
-    if ping["pid"] != int(listener[1]) or Path(ping["out_dir"]) != bridge_log.parent:
-        raise RuntimeError("Unexpected debug bridge owner")
+    listener = wait_for(windows_focus.listener_pattern(port), 120)
+    pid = windows_focus.owner(call, listener, bridge_log.parent)
     try:
         wait_for(READY, 100)
         call("wait", frames=3)
@@ -124,6 +160,7 @@ def _exercise(job, bridge_log: Path, port: int) -> tuple[int, int, list]:
         if initial["tick"] != 0 or not initial["paused"] or initial["radio_connected"]:
             raise RuntimeError("Expected a held keyboard start at tick zero")
         simulator = bridge_log.parent / "simulator"
+        arrival = exercise_panel(call, simulator)
         projections = exercise_look(call, simulator)
         call("key", name="Enter")
         wait_for(START)
@@ -136,7 +173,7 @@ def _exercise(job, bridge_log: Path, port: int) -> tuple[int, int, list]:
             raise RuntimeError("The exported flight did not pause cleanly")
         # The bridge's generic quit skips AppRoot and its OpenXR exit helper.
         call("press", text="Quit", mode="signal", frames=0)
-        return held, tick, projections
+        return held, tick, projections, arrival
     except Exception:
         if not job.done():
             with suppress(Exception):
@@ -150,19 +187,14 @@ def drive(exe: Path, folder: Path, env: dict) -> dict:
     bridge_log = profile / "bridge.jsonl"
     port = debugctl.free_port()
     child = dict(env, APPDATA=str(profile), LOCALAPPDATA=str(profile), OPENRC_TELEMETRY_DISABLE="1",
-                 OPENRC_VR_DEMO_LOOK="1",
-                 OPENRC_DEBUG_BRIDGE=str(port), OPENRC_DEBUG_TOKEN=secrets.token_hex(32),
-                 OPENRC_DEBUG_LOG=str(bridge_log), OPENRC_DEBUG_OUT=str(profile))
-    command = standard_command(exe) + [
-        "--audio-driver", "Dummy", "--resolution", "1920x1080", "--xr-mode", "on",
-        "--rendering-method", "mobile", "--rendering-driver", "vulkan", "--", "--vr-pilot",
-    ]
+                 OPENRC_VR_DEMO_LOOK="1", **windows_focus.bridge_env(profile, port))
+    command = standard_command(exe) + COLD_ARGS
     required = ["OpenXR Simulator Runtime", "VR_PILOT diagnostics ", "VR_PILOT demo_look=enabled",
                 "VR_PILOT location tick=0 flags=15",
                 READY, START, STOP, EXIT]
     with patch.dict(os.environ, child, clear=True), ThreadPoolExecutor(max_workers=1) as runner:
         job = runner.submit(run_checked, command, folder / "checks", label="cold", timeout=300, required=required)
-        held, tick, projections = _exercise(job, bridge_log, port)
+        held, tick, projections, arrival = _exercise(job, bridge_log, port)
         result = job.result()
     log = Path(result["log"])
     text = log.read_text(encoding="utf-8", errors="replace")
@@ -182,6 +214,6 @@ def drive(exe: Path, folder: Path, env: dict) -> dict:
             or xr["renderer"] != "mobile" or xr["driver"] != "vulkan" or xr["view_count"] != 2
             or xr["session"] != 5 or xr["space"] != 4 or xr["window_focused"] is not True):
         raise RuntimeError(f"Expected a focused stereo debug export in Stage space. See {log}")
-    return {"log": str(log), "report": result["report"], "paused_tick": tick,
+    return {"log": str(log), "report": result["report"], "paused_tick": tick, "arrival": arrival,
             "xr_focus_hold_tick": held, "projections": projections, "demo_look": ["turn", "tilt", "lean", "reset"],
             "gpu": xr["gpu"], "backend": xr["backend"]}

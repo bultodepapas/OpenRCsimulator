@@ -3,6 +3,7 @@
 extends SceneTree
 
 const Trees := preload("res://render/treeline.gd")
+const Margins := preload("res://render/landscape_upgrade/club_margins.gd")
 const Clock := preload("res://render/shader_clock.gd")
 var checks := 0
 var failures := 0
@@ -80,6 +81,37 @@ func _run() -> void:
 	var ambient_delta := _maximum_delta(ambient_off, ambient_on)
 	metrics["ambient_max_delta_8bit"] = ambient_delta
 	_check("backlighting adds no energy without direct light", ambient_delta == 0)
+	# A bank rotates the image. The lit side and the underside must stay on the same branches.
+	sun.light_energy = 1.0
+	sun.look_at_from_position(Vector3(2, 3, 1), Vector3.ZERO)
+	var level := await _image(0.6, 1.0, default_backlight)
+	camera.rotation.z = PI
+	var banked := await _image(0.6, 1.0, default_backlight)
+	_check_roll(level, banked, "roll_mean_delta_8bit", "rolling in place preserves crown light")
+	# Tilt in place with just ambient light. Keep the same crown in view.
+	sun.light_energy = 0.0
+	camera.rotation = Vector3.ZERO
+	camera.fov = 80.0
+	var centre := await _image(0.6, 1.0, 0.0)
+	camera.rotation.x = deg_to_rad(-20.0)
+	var high := await _image(0.6, 1.0, 0.0)
+	var middle := centre.get_pixel(96, 96).g
+	var same_branch := camera.unproject_position(Vector3(0.0, height * 0.5, 0.0))
+	var tilted := high.get_pixelv(Vector2i(same_branch)).g
+	_check("tilting in place preserves leaf tint", middle > 0.0 and absf(middle - tilted) < 0.01)
+	# The understory faces the eye. Its normals must turn with the card, including directly overhead.
+	tree.hide()
+	var shrub := Margins.build([[0.0, 0.0, 5.0, 4.0, 19, 127]])
+	stage.add_child(shrub)
+	sun.light_energy = 1.0
+	var eyes := {"side": Vector3(0, 2, 9), "overhead": Vector3(0, 10, 0), "close": Vector3(3.5, 1.2, 2.5)}
+	for angle: String in eyes:
+		camera.fov = 70.0 if angle == "close" else 45.0
+		camera.look_at_from_position(eyes[angle], Vector3(0, 2, 0), Vector3.FORWARD if angle == "overhead" else Vector3.UP)
+		level = await _draw()
+		camera.rotate_object_local(Vector3.BACK, PI)
+		banked = await _draw()
+		_check_roll(level, banked, "shrub_" + angle + "_8bit", "bank preserves understory light " + angle)
 	for argument in OS.get_cmdline_user_args():
 		if argument.begins_with("--out="):
 			var path := argument.trim_prefix("--out=")
@@ -92,6 +124,7 @@ func _run() -> void:
 				continue
 			file.store_string(JSON.stringify({checks = checks, failures = failures, metrics = metrics,
 				shader_sha256 = FileAccess.get_sha256("res://render/treeline.gdshader"),
+				shrub_shader_sha256 = FileAccess.get_sha256(Margins.SHADER.resource_path),
 				godot = Engine.get_version_info(), adapter = RenderingServer.get_video_adapter_name(),
 				renderer = RenderingServer.get_current_rendering_method()}, "\t") + "\n")
 			file.close()
@@ -108,10 +141,29 @@ func _image(grey: float, foliage: float, backlight: float) -> Image:
 	material.set_shader_parameter("atlas", ImageTexture.create_from_image(atlas))
 	material.set_shader_parameter("foliage_mask", ImageTexture.create_from_image(mask))
 	material.set_shader_parameter("backlight", backlight)
+	return await _draw()
+
+
+func _draw() -> Image:
 	for _frame in 4:
 		await process_frame
 		RenderingServer.force_draw(false)
 	return viewport.get_texture().get_image()
+
+
+func _check_roll(level: Image, banked: Image, key: String, label: String) -> void:
+	banked.rotate_180()
+	var error := 0.0
+	var samples := 0
+	for y in level.get_height():
+		for x in level.get_width():
+			var a := level.get_pixel(x, y).g
+			var b := banked.get_pixel(x, y).g
+			if maxf(a, b) > 0.0:
+				error += absf(a - b)
+				samples += 1
+	metrics[key] = 255.0 * error / maxi(samples, 1)
+	_check(label, samples > 1000 and metrics[key] < 1.0)
 
 
 func _maximum_delta(a: Image, b: Image) -> int:

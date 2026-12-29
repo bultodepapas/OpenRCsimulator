@@ -118,6 +118,13 @@ func _stik() -> void:
 	_check("on the ground it is drawn", patch.visible and int(material.get_shader_parameter("count")) == patch.plates.size())
 	_check("the ground beside a wheel is dark too", _beside(patch, model) > 0.25, "%.2f" % _beside(patch, model))
 	var near := float(material.get_shader_parameter("strength"))
+	var visibility := Atmosphere.visibility_m
+	Atmosphere.visibility_m = visibility * 0.5
+	patch._process(0.0)
+	_check("a stationary contact follows a change of haze without a change of strength",
+		is_equal_approx(float(material.get_shader_parameter("beta")), Atmosphere.visual_beta())
+		and material.get_shader_parameter("strength") == near)
+	Atmosphere.visibility_m = visibility
 	model.position.y = 1.5
 	patch._process(0.0)
 	_check("in a low pass it is fainter", not patch.visible or float(material.get_shader_parameter("strength")) < near)

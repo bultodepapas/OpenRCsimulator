@@ -97,10 +97,11 @@ func _test_bypass_and_clear() -> void:
 
 func _test_geometry_budget() -> void:
 	_view.clear_surface_cache()
-	var large_a := _make_mesh(60000, true)
-	var large_b := _make_mesh(60000, true)
+	var count := int(_view.SURFACE_CACHE_MAX_GEOMETRY_BYTES / 80) + 1
+	var large_a := _make_mesh(count, true)
+	var large_b := _make_mesh(count, true)
 	var estimated: int = large_a.geometry_bytes
-	_check("geometry accounting uses source positions, normals, colors and indices", estimated == 40 * 60000 + 4 * 3)
+	_check("geometry accounting uses source positions, normals, colors and indices", estimated == 40 * count + 4 * 3)
 	_check("individual test mesh fits, but two exceed the byte budget", estimated <= _view.SURFACE_CACHE_MAX_GEOMETRY_BYTES \
 		and 2 * estimated > _view.SURFACE_CACHE_MAX_GEOMETRY_BYTES)
 	_view._retain_surface("large-a", large_a.mesh, large_a.geometry_bytes)

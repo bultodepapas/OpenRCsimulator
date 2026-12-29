@@ -15449,3 +15449,9 @@ msgstr "实验性履带车，抓地力和悬挂参数为估算值。停车时操
 
 msgid "Twin-track electric · Differential steering · Experimental"
 msgstr "电动双履带 · 差速转向 · 实验性"
+
+msgid "Lightweight 3D aerobat · 1.50 m · 6S electric"
+msgstr "轻型 3D 特技机 · 1.50 米 · 6S 电动"
+
+msgid "Experimental 3D aerobat. Mass distribution, aerodynamic response and battery losses are estimates pending flight tests."
+msgstr "实验性 3D 特技机。质量分布、气动响应和电池损耗均为估算值，有待飞行测试验证。"

@@ -1,0 +1,31 @@
+{
+  "design": "A-10 Thunderbolt II, twin turbine RC presentation, nominal 1/6.25",
+  "span": {"value": 2784, "unit": "mm", "kind": "manufacturer", "source": "https://www.skymasterjets.net/A10.pdf p. 1, metric span"},
+  "length": {"value": 2552, "unit": "mm", "kind": "manufacturer", "source": "https://www.skymasterjets.net/A10.pdf p. 1, metric length"},
+  "drawing": {
+    "kind": "estimate",
+    "source": "https://commons.wikimedia.org/wiki/File:Fairchild_Republic_A-10_Thunderbolt_II_3-view.svg and https://www.skymasterjets.net/a10.htm",
+    "unit": "one 1078th of RC length",
+    "length": 1078,
+    "wing_le": 455,
+    "tolerance_mm": 1,
+    "columns": ["station aft", "half width", "keel", "crown at sill", "section exponent"],
+    "body": [
+      [12.7, 0.38, 3.5, 4.5, 2], [12.85, 3.3, 1.2, 7.5, 2], [13.45, 6.1, -0.9, 9, 2], [15, 10, -4, 12, 2], [21, 18, -9, 23, 2.15],
+      [30, 24, -13, 29, 2.2], [44, 29, -16, 35, 2.35], [70, 35, -21, 45.5, 2.65],
+      [100, 40, -24, 54.4, 2.9], [125, 43, -25, 56, 3.15],
+      [145, 44, -25, 60, 3.4], [180, 45, -25, 65, 3.5], [230, 45.5, -25, 74, 3.5],
+      [285, 45.5, -25, 86, 3.4], [320, 45.5, -25, 95, 3.15],
+      [412, 45.5, -24, 90, 3.18], [507, 45.5, -20, 85, 3.12],
+      [620, 45.5, -15, 79, 3.05], [690, 44, -12, 75, 2.9],
+      [795, 40, -7, 70, 2.55], [900, 33, -3, 64, 2.32],
+      [983, 28, 1, 60, 2.05], [1021, 25, 4, 56, 2],
+      [1042, 22, 8, 51, 2], [1058, 17, 13, 45, 2], [1070, 9, 20, 38, 2], [1074, 2, 27, 31, 2]
+    ],
+    "fan_centers": [[-96, 642, 81], [96, 642, 81]],
+    "fin_centers": [-189, 189],
+    "leg_offset": 168.5,
+    "wheels": [[-184, 547, -98.5, 33.5], [184, 547, -98.5, 33.5], [22, 204, -109, 23]],
+    "ground": -132
+  }
+}

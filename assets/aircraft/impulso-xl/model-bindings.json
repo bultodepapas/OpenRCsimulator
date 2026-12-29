@@ -1,0 +1,140 @@
+{
+  "schema": "openrc-aircraft-model-bindings",
+  "version": 2,
+  "families": [
+    {
+      "family_id": "impulso-xl",
+      "builder": {
+        "script": "res://aircraft/imported_model.gd",
+        "adapter": "imported_glb"
+      },
+      "geometry": {
+        "script": "res://aircraft/impulso_xl_geometry.gd",
+        "source": "assets/aircraft/impulso-xl/geometry.json",
+        "revision_path": "revision",
+        "identity_path": "catalog_id",
+        "datum": {
+          "model_z_le": {
+            "path": "datum.model_z_le"
+          },
+          "model_y_thrust": {
+            "path": "datum.model_y_thrust"
+          }
+        }
+      },
+      "asset": {
+        "kind": "imported_glb",
+        "path": "res://assets/aircraft/impulso-xl/impulso-xl.glb",
+        "identity_path": "source_alias"
+      },
+      "bindings": {
+        "controls": {
+          "aileron_left": {
+            "visual_only": false,
+            "hinges": [
+              {
+                "key": "aileron_left",
+                "node": "aileron_left_hinge",
+                "source": "geometry_articulation",
+                "geometry_ref": "articulations.aileron_left_hinge"
+              }
+            ]
+          },
+          "aileron_right": {
+            "visual_only": false,
+            "hinges": [
+              {
+                "key": "aileron_right",
+                "node": "aileron_right_hinge",
+                "source": "geometry_articulation",
+                "geometry_ref": "articulations.aileron_right_hinge"
+              }
+            ]
+          },
+          "elevator": {
+            "visual_only": false,
+            "hinges": [
+              {
+                "key": "elevator",
+                "node": "elevator_hinge",
+                "source": "geometry_articulation",
+                "geometry_ref": "articulations.elevator_hinge"
+              }
+            ]
+          },
+          "rudder": {
+            "visual_only": false,
+            "hinges": [
+              {
+                "key": "rudder",
+                "node": "rudder_hinge",
+                "source": "geometry_articulation",
+                "geometry_ref": "articulations.rudder_hinge"
+              }
+            ]
+          }
+        },
+        "rotor": {
+          "present": true,
+          "node": "propeller",
+          "spin_node": "propeller_spin",
+          "diameter": {
+            "path": "thrust.propeller_diameter.value"
+          },
+          "source": "geometry_articulation",
+          "geometry_ref": "articulations.propeller_spin"
+        },
+        "gear": {
+          "keys": {
+            "left": "left",
+            "right": "right",
+            "steering": "steering",
+            "tail": "tail"
+          }
+        },
+        "crash": {
+          "provider": "gltf_extras",
+          "metadata_script": "",
+          "asset_node": ""
+        }
+      },
+      "authoring_sources": [],
+      "construction": {
+        "version": 1,
+        "hinge_axis": "+X",
+        "gear": [
+          {
+            "role": "left",
+            "node": "wheel_left_axle",
+            "wrapper": "gear_left_wheel",
+            "geometry_ref": "articulations.wheel_left_axle"
+          },
+          {
+            "role": "right",
+            "node": "wheel_right_axle",
+            "wrapper": "gear_right_wheel",
+            "geometry_ref": "articulations.wheel_right_axle"
+          },
+          {
+            "role": "steering",
+            "node": "tail_steer",
+            "wrapper": "gear_steering",
+            "geometry_ref": "articulations.tail_steer"
+          },
+          {
+            "role": "tail",
+            "node": "tailwheel_axle",
+            "wrapper": "gear_tail_wheel",
+            "geometry_ref": "articulations.tailwheel_axle"
+          }
+        ],
+        "material_grow": [],
+        "rotor": {
+          "frame_node": "thrust_frame",
+          "geometry_ref": "thrust",
+          "axis": "-Z"
+        }
+      }
+    }
+  ]
+}

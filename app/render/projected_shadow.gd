@@ -587,6 +587,12 @@ func _source_entered() -> void:
 		refresh(_last_request[0], _last_request[1], _last_request[2], _desired_shown)
 
 
+## Vehicle rays land on terrain. The lift prevents depth fighting only when drawing
+## the quad. Field casters retain their authored projection plane.
+func projection_height() -> float:
+	return receiver_height - HEIGHT if vehicle_contact else receiver_height
+
+
 func refresh(height: float, direction: Vector3, opacity: float, shown: bool) -> void:
 	if shadow_core != null and not depth_shadow:
 		_clear_core()
@@ -655,7 +661,9 @@ func refresh(height: float, direction: Vector3, opacity: float, shown: bool) -> 
 		live_box = _live_bounds(part_poses, part_visibility)
 		frame = framing(live_box, pose.basis, direction, blur)
 	var center := frame.get_center()
-	var ground_origin := project(pose.origin - Vector3(0, receiver_height, 0), direction) + center
+	# Use the actual model origin, which can roll around the CG used for blur.
+	var root := pose.origin - Vector3(0.0, projection_height(), 0.0)
+	var ground_origin := project(root, direction) + center
 	receiver.transform = Transform3D(Basis.from_scale(Vector3(frame.size.x, 1, frame.size.y)),
 		Vector3(ground_origin.x, receiver_height, ground_origin.y))
 	if track_planar_camera and not reuse and receiver.is_inside_tree():
@@ -671,9 +679,7 @@ func refresh(height: float, direction: Vector3, opacity: float, shown: bool) -> 
 	material.set_shader_parameter("opacity", opacity)
 	material.set_shader_parameter("blur_uv", blur / frame.size.x)
 	if vehicle_contact:
-		# Height is measured at the CG. The mask uses the actual model origin,
-		# which moves around the CG during a roll. Undo the receiver's lift.
-		material.set_shader_parameter("root_clearance", pose.origin.y - (receiver_height - HEIGHT))
+		material.set_shader_parameter("root_clearance", root.y)
 	if reuse:
 		return # the receiver moved with the aircraft; the mask on it is still the right shape
 	_frame_bounds = bounds

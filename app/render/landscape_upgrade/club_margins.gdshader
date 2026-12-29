@@ -9,23 +9,26 @@ global uniform vec3 wind_vec;
 
 uniform sampler2D atlas : source_color, filter_linear_mipmap, repeat_disable;
 varying vec3 foliage;
-varying vec2 crown;
+varying vec3 crown_offset;
+varying vec3 to_eye;
+varying float crown_y;
 varying vec3 up_view;
 
 void vertex() {
 	vec2 size = INSTANCE_CUSTOM.xy * 16.0;
 	float seed = INSTANCE_CUSTOM.z;
 	float hue = INSTANCE_CUSTOM.w;
-	vec3 centre = MODELVIEW_MATRIX[3].xyz;
 	up_view = VIEW_MATRIX[1].xyz;
-	vec3 view = normalize(-centre + vec3(0.0, 0.0, 0.0001));
-	vec3 side = cross(up_view, view);
+	// Aim from the raised crown. Using the root tilts a close shrub away from a low eye.
+	vec3 centre = MODELVIEW_MATRIX[3].xyz + up_view * (size.y * 0.42);
+	to_eye = length(centre) > 0.0001 ? normalize(-centre) : VIEW_MATRIX[2].xyz;
+	vec3 side = cross(up_view, to_eye);
 	float horizontal = length(side);
-	side = horizontal > 0.001 ? side / horizontal : vec3(1.0, 0.0, 0.0);
-	vec3 top = cross(view, side);
-	float depth = size.x * dot(up_view, view);
+	// At the pole use world east. A camera roll cannot rotate the atlas on the ground.
+	side = horizontal > 0.001 ? side / horizontal : VIEW_MATRIX[0].xyz;
+	vec3 top = cross(to_eye, side);
+	float depth = size.x * dot(up_view, to_eye);
 	float span = length(vec2(horizontal * size.y, depth));
-	centre += up_view * (size.y * 0.42);
 	VERTEX = centre + VERTEX.x * size.x * side + VERTEX.y * span * top;
 	// The same bounded wind response as the mature treeline. Shorter
 	// shoots flex less. The lower edge stays fixed even at full wind.
@@ -34,7 +37,10 @@ void vertex() {
 		vec3 lean = tree_bend(shoot, wind_vec.xz, 12.0, uint(seed * 65520.0), sim_clock);
 		VERTEX += mat3(VIEW_MATRIX) * (lean - shoot);
 	}
-	crown = 2.0 * UV - 1.0;
+	// Use the card basis for the rounded crown, including an off-axis or banked view.
+	vec2 crown = 2.0 * UV - 1.0;
+	crown_y = crown.y;
+	crown_offset = side * crown.x - top * crown.y;
 	float beech = step(0.55, seed);
 	vec2 tile = mix(vec2(0.90, 0.67), vec2(0.74, 0.72), beech);
 	vec2 local = vec2(0.5, 0.389) + 0.5 * crown * tile;
@@ -45,10 +51,10 @@ void vertex() {
 
 void fragment() {
 	vec4 leaf = texture(atlas, UV);
-	float height = 1.0 - smoothstep(-0.65, 0.95, crown.y);
+	float height = 1.0 - smoothstep(-0.65, 0.95, crown_y);
 	ALBEDO = leaf.rgb * foliage * (0.49 + 0.51 * height);
-	vec2 q = vec2(crown.x, -crown.y);
-	NORMAL = normalize(vec3(q, sqrt(max(0.0, 1.0 - dot(q, q)))) + up_view * 0.72);
+	float relief = sqrt(max(0.0, 1.0 - dot(crown_offset, crown_offset)));
+	NORMAL = normalize(crown_offset + to_eye * relief + up_view * 0.72);
 	ROUGHNESS = 1.0;
 	BACKLIGHT = vec3(0.16);
 	ALPHA = leaf.a;

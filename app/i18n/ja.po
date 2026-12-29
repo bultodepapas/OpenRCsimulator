@@ -15500,3 +15500,9 @@ msgstr "試験用の履帯式車両です。グリップとサスペンション
 
 msgid "Twin-track electric · Differential steering · Experimental"
 msgstr "電動式の左右履帯・差動ステアリング・試験用"
+
+msgid "Lightweight 3D aerobat · 1.50 m · 6S electric"
+msgstr "軽量3Dアクロ機 · 1.50 m · 6S電動"
+
+msgid "Experimental 3D aerobat. Mass distribution, aerodynamic response and battery losses are estimates pending flight tests."
+msgstr "実験用3Dアクロ機です。質量分布、空力応答、バッテリー損失は推定値で、飛行試験による確認が必要です。"

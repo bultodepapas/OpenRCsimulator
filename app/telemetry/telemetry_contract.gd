@@ -25,14 +25,14 @@ const ACTIVITY_MAX_COUNT := 1000
 const ERROR_MAX_COUNT := 1000
 
 const FIXED_WING_VEHICLES: Array[String] = [
-	"jensen-das-ugly-stik-60", "stik-electric-6s", "gp-extra-300s-60", "extra-300-electric", "big-gasser-123", "mega-stick",
+	"jensen-das-ugly-stik-60", "stik-electric-6s", "gp-extra-300s-60", "extra-300-electric", "impulso-xl", "big-gasser-123", "mega-stick",
 	"mega-stick-low-wing", "mega-stick-forward-sweep", "mega-stick-aft-sweep", "mega-stick-glider", "mega-stick-biplane",
 	"guaro3d-twin-porter", "p51d-mustang-120",
 	"f4u-corsair-250", "sebart-avanti-s-a200-p100rx", "turbo-lumber-evolution", "moonrunner-x99",
 ]
 ## Stock vehicles the receiver accepts. A new stock vehicle needs a schema change first; until then it is "unknown".
 const STOCK_VEHICLES: Array[String] = [
-	"jensen-das-ugly-stik-60", "stik-electric-6s", "gp-extra-300s-60", "extra-300-electric", "big-gasser-123", "mega-stick",
+	"jensen-das-ugly-stik-60", "stik-electric-6s", "gp-extra-300s-60", "extra-300-electric", "impulso-xl", "big-gasser-123", "mega-stick",
 	"mega-stick-low-wing", "mega-stick-forward-sweep", "mega-stick-aft-sweep", "mega-stick-glider", "mega-stick-biplane",
 	"guaro3d-twin-porter", "p51d-mustang-120",
 	"f4u-corsair-250", "sebart-avanti-s-a200-p100rx", "turbo-lumber-evolution", "moonrunner-x99",

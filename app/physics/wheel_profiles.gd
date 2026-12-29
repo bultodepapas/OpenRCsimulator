@@ -12,6 +12,7 @@ const PROFILE_ALIASES := {
 # Caller-supplied registry paths never pass through this mapping.
 const PROFILE_FILES := {
 	"extra-300-electric": "res://data/ground/extra_300_electric/wheel_profiles.json",
+	"impulso-xl": "res://data/ground/impulso_xl/wheel_profiles.json",
 	"big-gasser-123": "res://data/ground/big_gasser_123/wheel_profiles.json",
 	"guaro3d-twin-porter": "res://data/ground/guaro3d_twin_porter/wheel_profiles.json",
 	"mega-stick": "res://data/ground/mega_stick/wheel_profiles.json",

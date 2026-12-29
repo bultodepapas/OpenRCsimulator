@@ -9,6 +9,7 @@ const Shaders := preload("res://render/world/cloud_shade_shaders.gd")
 const Preferences := preload("res://render/field_detail_preferences.gd")
 const DisplayPreferences := preload("res://app_state/display_preferences.gd")
 const SkyLight := preload("res://render/world/sky_light.gd")
+const World := preload("res://render/world/world.gd")
 const PAINTS := [Color(0.02, 0.02, 0.02), Color(0.18, 0.18, 0.18), Color(0.05, 0.12, 0.03), Color(0.75, 0.70, 0.65)]
 const DISTANCES := [100.0, 1500.0, 4000.0, 9000.0]
 const TILE := 20
@@ -71,7 +72,9 @@ func _numbers() -> void:
 		_check("%s starts neutral in the project and in the export check" % key, Preferences.LIGHT_VECTORS.get(key) == Air.SHARED[key]
 			and ProjectSettings.get_setting("shader_globals/%s" % key, {}).get("value") == Air.SHARED[key])
 	_mist()
+	_mist_between_steps()
 	var environment := Atmosphere.environment()
+	World.SkyRetirement.retain_until_draw(environment.sky)
 	var sky := environment.sky.sky_material as ShaderMaterial
 	var values := Air.values_of(environment)
 	var haze: Vector3 = sky.get_shader_parameter("haze_lin")
@@ -108,6 +111,45 @@ func _mist() -> void:
 				_through(layer, 1.7, 0.0, 700.0) < 0.45 and _through(layer, 1.7, 15.0 / 700.0, 700.0) > _through(layer, 1.7, 0.0, 700.0) + 0.15,
 				"%.2f %.2f" % [_through(layer, 1.7, 0.0, 700.0), _through(layer, 1.7, 15.0 / 700.0, 700.0)])
 			_check("the sky overhead stays clear", _through(layer, 1.7, 0.7, 20000.0) > 0.995)
+
+
+## Match World._apply_frame_sky. The sky holds the intermediate frame when the
+## air uniforms are published, but the shared state has returned to the step.
+func _mist_between_steps() -> void:
+	var saved := Atmosphere.state
+	var now := _sky_at(65.0, 9.0)
+	var later := _sky_at(65.0, 9.1)
+	Atmosphere.state = now
+	var environment := Atmosphere.environment()
+	World.SkyRetirement.retain_until_draw(environment.sky)
+	var sky := environment.sky.sky_material as ShaderMaterial
+	var start: Vector4 = Air.values_of(environment)[Air.MIST]
+	Atmosphere.state = World.frame_state(now, later, 0.5)
+	Atmosphere.apply_state_to_sky(sky)
+	Atmosphere.state = now
+	var middle: Vector4 = Air.values_of(environment)[Air.MIST]
+	var expected := Air.mist(Air.morning(65.0, 9.05, Atmosphere._deck_cover()), environment.fog_density)
+	_check("mist follows the rising solar disc between sky steps", middle.x < start.x and middle.is_equal_approx(expected),
+		"start %.8f, middle %.8f, expected %.8f" % [start.x, middle.x, expected.x])
+	_check("holding the frame holds the mist", Air.values_of(environment)[Air.MIST] == middle)
+	Air.mist_strength = 0.0
+	_check("Off suppresses mist between sky steps", Air.values_of(environment)[Air.MIST] == Vector4.ZERO)
+	Air.mist_strength = 1.0
+	Atmosphere.state = _sky_at(295.0, -20.0)
+	Atmosphere.apply_state_to_sky(sky)
+	_check("an eastern moon does not bring morning mist", Atmosphere.state.light_source == "moon"
+		and Air.values_of(environment)[Air.MIST] == Vector4.ZERO)
+	Atmosphere.state = now
+	environment.sky = null
+	_check("without a sky material the step supplies the sun", Air.values_of(environment)[Air.MIST] == start)
+	Atmosphere.state = {}
+	_check("fixed Day has no mist", Air.values_of(environment)[Air.MIST] == Vector4.ZERO)
+	Atmosphere.state = saved
+
+
+static func _sky_at(azimuth: float, elevation: float) -> Dictionary:
+	return World.SkyState.state({sun = {azimuth_deg = azimuth, elevation_deg = elevation}, lst_deg = 0.0,
+		moon = {azimuth_deg = 90.0, elevation_deg = 12.0, phase_angle_deg = 0.0, illuminated = 1.0}})
 
 
 ## openrc_mist_to_point() of air_light.gdshaderinc.

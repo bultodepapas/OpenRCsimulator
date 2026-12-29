@@ -17,7 +17,7 @@ const ThinCovers := preload("res://render/world/thin_covers.gd")
 const REVISIT := 8
 ## What a ridge needs to draw the sky behind it (clear_sky.gdshaderinc).
 const SKY_KEYS: Array[StringName] = [&"zenith_lin", &"gradient_curve", &"column_view", &"column_scale", &"column_weight", &"daylight_relief", &"dusk"]
-const NO_CLOUD := {&"openrc_shade_sun": Shaders.OFF, &"openrc_shade_tile": null}
+const NO_CLOUD := {&"openrc_shade_sun": Shaders.OFF, &"openrc_shade_tile": null, &"openrc_shade_analytic": false}
 const NO_SUN := {Shaders.TOWARD: Vector4(0.0, 1.0, 0.0, 0.0)}
 
 var _owner: WeakRef
@@ -204,7 +204,7 @@ func _let_go() -> void:
 				_send(key, off[key])
 
 
-## Empty when the ground draws no cloud shade, or when its noise tile is not ready and only it can compute one.
+## Match cloud_shadow_density() on the ground, including the interval before a new seed's tile is ready.
 static func values_of(ground: ShaderMaterial) -> Dictionary:
 	var get_value := func(key: StringName, fallback: Variant) -> Variant:
 		var value: Variant = ground.get_shader_parameter(key)
@@ -213,10 +213,12 @@ static func values_of(ground: ShaderMaterial) -> Dictionary:
 	var strength: float = get_value.call(&"cloud_shadow_strength", 0.0)
 	var sun: Vector3 = get_value.call(&"sun_dir", Vector3.ZERO)
 	var seed_value: int = get_value.call(&"appearance_shadow_seed" if layered else &"cloud_seed", 1253)
-	if strength <= 0.0 or sun.y <= 0.01 or float(get_value.call(&"cloud_coverage", 0.0)) <= 0.0 \
-			or not get_value.call(&"cloud_shadow_map_enabled", false) or not get_value.call(&"cloud_shadow_map_ground_enabled", true) \
-			or int(get_value.call(&"cloud_shadow_map_seed", 0)) != seed_value:
+	if strength <= 0.0 or sun.y <= 0.01 or float(get_value.call(&"cloud_coverage", 0.0)) <= 0.0:
 		return {}
+	var tile: Texture2D
+	if get_value.call(&"cloud_shadow_map_enabled", false) and get_value.call(&"cloud_shadow_map_ground_enabled", true) \
+			and int(get_value.call(&"cloud_shadow_map_seed", 0)) == seed_value:
+		tile = ground.get_shader_parameter(&"cloud_shadow_map")
 	var height: float = get_value.call(&"cloud_deck_m", 1500.0)
 	var per_metre: float = 1.0 / maxf(get_value.call(&"appearance_shadow_scale_m", 250.0), 1.0) if layered \
 		else float(get_value.call(&"cloud_scale", 6.0)) / height
@@ -224,13 +226,18 @@ static func values_of(ground: ShaderMaterial) -> Dictionary:
 	var clusters: float = get_value.call(&"appearance_shadow_cluster" if layered else &"cluster_strength", 0.0)
 	var stratus: bool = layered and get_value.call(&"appearance_shadow_stratus", false)
 	var density: float = get_value.call(&"appearance_shadow_density", 1.0) if layered else 1.0
+	# A selected deck can be clear even while another deck covers the sky.
+	# Reject it before the tile's clustering can raise zero coverage.
+	if cover <= 0.0 or density <= 0.0:
+		return {}
 	var drift := Atmosphere.last_cloud_offset + Vector2(Atmosphere.cloud_phase.x, Atmosphere.cloud_phase.y)
 	return {
 		&"openrc_shade_sun": Vector4(sun.x, sun.y, sun.z, strength),
 		&"openrc_shade_deck": Vector4(height, per_metre, clampf(cover, 0.0, 1.0), clusters),
 		&"openrc_shade_look": Vector4(drift.x, drift.y, 1.0 if stratus else 0.0, density),
 		&"openrc_shade_seed": seed_value,
-		&"openrc_shade_tile": get_value.call(&"cloud_shadow_map", null),
+		&"openrc_shade_tile": tile,
+		&"openrc_shade_analytic": tile == null,
 	}
 
 

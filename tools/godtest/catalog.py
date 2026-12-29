@@ -98,7 +98,7 @@ SCENARIOS = {
 }
 ALL_V1 = ["ugly-standard", "ugly-night", "jet-circuit", "transitions", "green-paradise", "memory"]
 QUICK = ("smoke", "helicopter-hover", "drone-hover")
-AIRCRAFT = [STIK, "stik-electric-6s", "gp-extra-300s-60", "extra-300-electric", BIG_GASSER, MEGA_STICK, "guaro3d-twin-porter", "p51d-mustang-120", CORSAIR, JET, "turbo-lumber-evolution", "moonrunner-x99"]
+AIRCRAFT = [STIK, "stik-electric-6s", "gp-extra-300s-60", "extra-300-electric", "impulso-xl", BIG_GASSER, MEGA_STICK, "guaro3d-twin-porter", "p51d-mustang-120", CORSAIR, JET, "turbo-lumber-evolution", "moonrunner-x99"]
 # The fleet suite samples each base airframe once. Explicit vehicle selections
 # also accept the shapes reached through Home's Variants button.
 MEGA_VARIANTS = ("mega-stick-low-wing", "mega-stick-forward-sweep", "mega-stick-aft-sweep",

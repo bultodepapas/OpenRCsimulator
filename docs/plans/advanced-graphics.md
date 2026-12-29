@@ -43,7 +43,7 @@ Correctness, unreadable flight cues and release-blocking pacing come first. Then
 | 1 | Current baseline and one attributed performance repair · VQ-01c/d, DT-01/10a/11a, LU-10-R1 | Reuse collectors. A failed benchmark is not spare headroom. Limit: 1 day for triage, 2 days per repair before review. |
 | 2 | One demonstrated import, filter or marking error · VQ-02a/b | Correct inputs before artistic tuning. No blanket 4K or metallic conversion. |
 | 3 | Stable ground and foliage in motion · L9e-R1, [grass](grass-quality.md), [trees](tree-forest-quality.md) | Preserve population and contacts. |
-| 4 | Contact and light coherence · VQ-04b, L/FW/TOD/SUN; windsock, foliage and cloud motion · L15a/c, FW-81-R1; smoke · [SM](../SMOKE-PLAN.md) | Projected shadows stay the reference. Visual motion never changes physical wind. |
+| 4 | Contact and light coherence · VQ-04b, L/FW/TOD/SUN; windsock, foliage and cloud motion · L15a/c, FW-81-R1; smoke · [SM](../SMOKE-PLAN.md) | Use Automatic as the [shipping reference](shadows.md#what-the-game-does-today) and Projected to isolate the planar cue. Visual motion never changes physical wind. |
 | 5 | Forward+ qualification · VQ-07a–c | 3 days for parity, 2 days for cost, then review. Stop before effects if parity or cost fails. |
 | 6 | One anti-aliasing and one lighting choice · VQ-07d–f | Half a day to screen, 2 days before reviewing a finalist. |
 | 7 | Combined High decision and packages · VQ-07g, VQ-06a/b/c | Rerun the final checks after settings and export integration. |

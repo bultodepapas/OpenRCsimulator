@@ -2,6 +2,7 @@
 extends SceneTree
 
 const AppRoot := preload("res://app_root.gd")
+const CacheGate := preload("res://render/pipeline_cache_gate.gd")
 const HomeTow := preload("res://ui/home_aerotow.gd")
 const Preferences := preload("res://app_state/preferences.gd")
 const Glider := preload("res://vehicles/glider/glider_scene.gd")
@@ -25,6 +26,7 @@ func check(ok: bool, description: String) -> void:
 func _run() -> void:
 	var ui := Driver.new(self)
 	var app := AppRoot.new()
+	app.name = "AppRoot" # Match the production root used by PipelineCacheGate.
 	app.user_args = PackedStringArray()
 	app.preferences_path = PREFS
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(PREFS))
@@ -73,6 +75,7 @@ func _run() -> void:
 				and scene.bindings.size() == 4 and scene.lesson == Glider.Lesson.GLIDE, "paused native request")
 			print("Home glider stage ", scene.flight.stage_backend_status())
 			check(scene.tow != null and scene.tow.pair.breeze == staged and scene.tow.pair.sim.paused, "paused airborne tow")
+			check(not CacheGate.flight_running(self), "waiting for tow allows cache writes")
 			if scene.tow != null:
 				await ui.tap(KEY_SPACE)
 				await physics_frame
@@ -80,8 +83,10 @@ func _run() -> void:
 				await physics_frame
 				await physics_frame
 				check(not scene.tow.pair.attached() and scene.flight.sim.tick == 0, "release keeps solo frozen")
+				check(CacheGate.flight_running(self), "tow defers writes while solo is paused")
 				root.focus_exited.emit()
 				check(scene.tow.pair.sim.paused, "focus pauses both actors")
+				check(not CacheGate.flight_running(self), "paused tow allows writes")
 				await ui.tap(KEY_4)
 				check(scene.tow == null and scene.flight.sim.paused, "return to the paused solo lesson")
 				await ui.tap(KEY_5 if staged else KEY_4)
@@ -99,6 +104,7 @@ func _run() -> void:
 			await physics_frame
 			await physics_frame
 			check(scene.lesson == Glider.Lesson.LIFT and scene.flight.sim.tick > 0, "thermal flight advances")
+			check(CacheGate.flight_running(self), "solo flight defers writes")
 			var path := scene.recorder.path
 			await ui.tap(KEY_ESCAPE)
 			for frame in 240:

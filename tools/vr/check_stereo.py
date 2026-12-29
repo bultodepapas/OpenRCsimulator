@@ -14,29 +14,41 @@ EDGES_M = np.array([-0.69, 0.69])
 DEPTH_M = 1.65
 
 
-def panel_edges(path, size):
-    with Image.open(path) as image:
-        if image.size != size or image.format != "PNG":
-            raise ValueError(f"Unexpected eye target in {path.name}")
-        width, height = size
-        # Take the median over the central rows so text does not dominate.
-        band = image.crop((0, int(height * .42), width, int(height * .58))).convert("RGB")
-        gradient = np.abs(np.diff(np.asarray(band, dtype=np.int16), axis=1)).sum(axis=2)
-        strength = np.median(gradient, axis=0)
-        mid = width // 2
-        return np.array([strength[:mid].argmax(), mid + strength[mid:].argmax()])
+def panel_edges(image, xr, eye, label, shift=0.0):
+    width, height = map(int, xr["eye_size"])
+    if image.size != (width, height):
+        raise ValueError(f"Unexpected eye target in {label}")
+    # Godot serializes projection columns. Each eye has its own optical center.
+    p = xr["projections"]["args"][eye]["args"]
+    offset = xr["offsets"]["args"][eye]["args"][9]
+    center = (1 - p[8]) * width / 2
+    focal = p[0] * width / 2
+    expected = center + focal * (EDGES_M - offset - shift) / DEPTH_M
+    # Take the median over the central rows so text does not dominate.
+    band = image.crop((0, int(height * .42), width, int(height * .58))).convert("RGB")
+    gradient = np.abs(np.diff(np.asarray(band, dtype=np.int16), axis=1)).sum(axis=2)
+    strength = np.median(gradient, axis=0)
+    mid = width // 2
+    found = np.array([strength[:mid].argmax(), mid + strength[mid:].argmax()])
+    # The gradient index is the pixel just before a rasterized edge.
+    if not np.all(np.abs(found - expected) < 2):
+        raise ValueError(f"{label} panel edges {found}, expected {expected.round(1)} px")
+    return found.tolist()
+
+
+def diagnostics(log: Path) -> tuple[dict, str]:
+    text = log.read_text(encoding="utf-8", errors="replace")
+    snapshot, = re.findall(r"^VR_PILOT diagnostics (.+)$", text, re.M)
+    xr = json.loads(snapshot)
+    left, right = xr["offsets"]["args"]
+    if not left["args"][9] < 0 < right["args"][9]:
+        raise ValueError("Expected separate left and right eyes")
+    return xr, text
 
 
 def verify(folder: Path, *, lean: bool = False) -> dict:
     log, = [*folder.glob("check/*/engine.log"), *folder.glob("checks/flight-*/engine.log")]
-    text = log.read_text(encoding="utf-8", errors="replace")
-    snapshot, = re.findall(r"^VR_PILOT diagnostics (.+)$", text, re.M)
-    xr = json.loads(snapshot)
-    width, height = map(int, xr["eye_size"])
-    left, right = xr["offsets"]["args"]
-    offsets = np.array([left["args"][9], right["args"][9]])
-    if not offsets[0] < 0 < offsets[1]:
-        raise ValueError("Expected separate left and right eyes")
+    xr, text = diagnostics(log)
     results = {}
     pid = None
     for tag, marker, shift in [("vr", "eye", 0.0), ("lean", "lean_eye", 0.20)]:
@@ -54,29 +66,66 @@ def verify(folder: Path, *, lean: bool = False) -> dict:
             if pid is not None and pid != match[1]:
                 raise ValueError("Eye captures came from different processes")
             pid = match[1]
-            # Godot serializes projection columns. The optical center can differ
-            # substantially between eyes even with a symmetric physical IPD.
-            p = xr["projections"]["args"][eye]["args"]
-            center = (1 - p[8]) * width / 2
-            focal = p[0] * width / 2
-            expected = center + focal * (EDGES_M - offsets[eye] - shift) / DEPTH_M
-            found = panel_edges(path, (width, height))
-            # The gradient index is the pixel just before a rasterized edge.
-            if not np.all(np.abs(found - expected) < 2):
-                raise ValueError(f"{path.name} panel edges {found}, expected {expected.round(1)} px")
-            measured.append(found.tolist())
+            with Image.open(path) as image:
+                if image.format != "PNG":
+                    raise ValueError(f"Unexpected image format in {path.name}")
+                measured.append(panel_edges(image, xr, eye, path.name, shift))
         results[tag] = measured
     if lean:
         results["leftward_shift_px"] = (np.array(results["vr"]) - results["lean"]).tolist()
     return results
 
 
+def verify_cold(folder: Path) -> dict:
+    """Check the projection submitted by the Windows export before and after looking away."""
+    log, = folder.glob("checks/cold-*/engine.log")
+    xr, _ = diagnostics(log)
+    width, height = map(int, xr["eye_size"])
+    sim = folder / "simulator"
+    session, frame = None, 0
+    initial = []
+    measured = []
+    for name in ("pilot", "turn"):
+        status = json.loads((sim / f"screenshot_status.{name}.json").read_text(encoding="utf-8"))
+        geo = status["geometry"]
+        if (status["capture_id"] != name or status["layer"] != "projection_native" or status["eye"] != "both"
+                or geo["layout"] != "side_by_side" or not geo["session_id"]
+                or (session is not None and geo["session_id"] != session)
+                or not frame < status["requestFrame"] <= status["capturedFrame"] == geo["frame_id"]):
+            raise ValueError(f"Unrelated simulator capture for {name}")
+        session, frame = geo["session_id"], geo["frame_id"]
+        with Image.open(sim / f"screenshot.{name}.bmp") as pair:
+            if (pair.format != "BMP" or pair.mode != "RGB" or pair.size != (2 * width, height)
+                    or pair.size != (status["width"], status["height"]) or len(geo["projection_eyes"]) != 2):
+                raise ValueError(f"Unexpected stereo target for {name}")
+            eyes = []
+            for eye, side in enumerate(("left", "right")):
+                view = geo["projection_eyes"][eye]
+                if view["eye"] != side or view["viewport"] != [eye * width, 0, width, height]:
+                    raise ValueError(f"Unexpected {side} viewport for {name}")
+                image = pair.crop((eye * width, 0, (eye + 1) * width, height))
+                if all(lo == hi for lo, hi in image.getextrema()):
+                    raise ValueError(f"Blank {side} eye for {name}")
+                pixels = image.tobytes()
+                if pixels in eyes:
+                    raise ValueError(f"Duplicated eyes for {name}")
+                eyes.append(pixels)
+                if name == "pilot":
+                    measured.append(panel_edges(image, xr, eye, side))
+                    initial.append(pixels)
+                elif pixels == initial[eye]:
+                    raise ValueError(f"Unchanged {side} eye after turn")
+    return {"pilot": measured, "both_eyes_changed": True}
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folder", type=Path, help="One vr-check-* or vr-simulator output directory")
-    parser.add_argument("--lean", action="store_true", help="Require the second pair during the 20 cm lean")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--lean", action="store_true", help="Require the second pair during the 20 cm lean")
+    mode.add_argument("--cold", action="store_true", help="Check the Windows export's cold/ folder")
     args = parser.parse_args()
     try:
-        print(json.dumps(verify(args.folder, lean=args.lean)))
+        print(json.dumps(verify_cold(args.folder) if args.cold else verify(args.folder, lean=args.lean)))
     except (ValueError, OSError, KeyError, TypeError, IndexError) as error:
         parser.error(str(error))

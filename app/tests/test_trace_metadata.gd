@@ -71,7 +71,7 @@ func _initialize() -> void:
 		_check("reload " + entry.id, session.reload().begins_with("aircraft reloaded:"))
 		var meta: Dictionary = session.trace_meta()
 		var tail_model := "none" if not session.aircraft.model.surfaces.has("horizontal") else (
-			"split-camber-v1" if entry.id in ["big-gasser-123", "extra-300-electric", "f4u-corsair-250", "gp-extra-300s-60", "p51d-mustang-120", "sebart-avanti-s-a200-p100rx", "turbo-lumber-evolution",
+			"split-camber-v1" if entry.id in ["big-gasser-123", "extra-300-electric", "impulso-xl", "f4u-corsair-250", "gp-extra-300s-60", "p51d-mustang-120", "sebart-avanti-s-a200-p100rx", "turbo-lumber-evolution",
 				"guaro3d-twin-porter", "jensen-das-ugly-stik-60", "stik-glow-61fx-2t", "stik-glow-55ax-2t", "stik-glow-fs64v-4t", "stik-electric-6s",
 				"mega-stick"] or entry.id.begins_with("mega-stick-") else "effective-angle-v1")
 		_check("%s elevator law" % entry.id, meta.elevator_model == tail_model)

@@ -5514,6 +5514,7 @@ func _commit_return_to_workshop() -> void:
 
 
 func _exit_tree() -> void:
+	HomeScene.GeometryCache.finish_write()
 	_flush_preferences()
 	if _rotorcraft_prewarm == 1:
 		ResourceLoader.load_threaded_get(ROTORCRAFT_SESSION) # drain the UI-39-S9 loader thread before release

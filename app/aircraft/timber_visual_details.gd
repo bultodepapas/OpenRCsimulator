@@ -1,9 +1,10 @@
 ## Render-only finishes and construction cues for the Turbo Lumber Evolution.
-## The helper changes instance materials and adds meshes/labels with crash_no_bounds; it never edits source meshes.
+## The r2 scene owns the rig and metrology. Only the presentation instance receives the Blender fittings.
 extends RefCounted
 
 const ImportedModel := preload("res://aircraft/imported_model.gd")
 const VisualData := preload("res://assets/aircraft/turbo-lumber-evolution/visual-upgrade/visual_detail_data.gd")
+const FITTINGS := preload("res://assets/aircraft/turbo-lumber-evolution/visual-upgrade/fittings.glb")
 const FOAM_NORMAL: Texture2D = preload("res://assets/aircraft/turbo-lumber-evolution/visual-upgrade/textures/polystyrene_nor_gl_1k.jpg")
 const FOAM_ROUGHNESS: Texture2D = preload("res://assets/aircraft/turbo-lumber-evolution/visual-upgrade/textures/polystyrene_rough_1k.jpg")
 const RUBBER_NORMAL: Texture2D = preload("res://assets/aircraft/turbo-lumber-evolution/visual-upgrade/textures/Rubber002_1K-JPG_NormalGL.jpg")
@@ -37,6 +38,7 @@ static func apply(root: Node3D) -> bool:
 	if root.has_meta(APPLIED_META):
 		return true
 	_repair_painted_surface_poke_through(root)
+	_install_fittings(root)
 	_apply_material_finishes(root)
 	_add_fuselage_markings(root)
 	_add_gear_springs(root)
@@ -44,6 +46,44 @@ static func apply(root: Node3D) -> bool:
 	_add_fracture_reveals(root)
 	root.set_meta(APPLIED_META, true)
 	return true
+
+
+## Each Blender part is in its existing host's local coordinates. The cowl
+## and wings share a mesh with paint and lenses. Replace only their hardware.
+static func _install_fittings(root: Node3D) -> void:
+	var kit := FITTINGS.instantiate()
+	for part: MeshInstance3D in kit.find_children("*", "MeshInstance3D", true, false):
+		var host := _find_mesh(root, part.name)
+		if host == null:
+			continue
+		match String(part.name):
+			"wing_left_fixed", "wing_right_fixed":
+				host.mesh = _replace_hardware(host.mesh, "dark_grey", part.mesh)
+			"fuselage_core":
+				var mounts := MeshInstance3D.new()
+				mounts.name = "TimberFuselageFittings"
+				mounts.mesh = part.mesh
+				mounts.set_meta("crash_no_bounds", true)
+				host.add_child(mounts)
+			"cowl":
+				host.mesh = _replace_hardware(host.mesh, "metal", part.mesh)
+			"propeller_rotor", "wheel_left", "wheel_right", "canopy_glass", "tailwheel", "tailwheel_fork":
+				host.mesh = part.mesh
+	kit.free()
+
+
+static func _replace_hardware(source: ArrayMesh, slot: String, fittings: ArrayMesh) -> ArrayMesh:
+	var result := ArrayMesh.new()
+	result.resource_name = source.resource_name
+	# Keep the packed buffers, including normals, indices and all imported LODs.
+	# Decoding and repacking the paint would round its normals a second time.
+	var surfaces: Array = source.get("_surfaces")
+	for index in range(surfaces.size() - 1, -1, -1):
+		if source.surface_get_name(index) == slot:
+			surfaces.remove_at(index)
+	surfaces.append_array(fittings.get("_surfaces"))
+	result.set("_surfaces", surfaces)
+	return result
 
 
 static func _apply_material_finishes(root: Node3D) -> void:
@@ -842,6 +882,7 @@ static func _add_fuselage_markings(root: Node3D) -> void:
 					label.name = "TurboLumberName_%s_%02d" % [side, character_index]
 					label.text = character
 					label.font_size = font_size
+					label.outline_size = 0
 					label.pixel_size = pixel_size
 					label.modulate = Color(str(config.color))
 					label.shaded = true
@@ -998,7 +1039,9 @@ static func _coil_mesh(start: Vector3, finish: Vector3, coil_radius: float, wire
 	var first := axis.cross(reference).normalized()
 	var second := axis.cross(first).normalized()
 	var longitudinal_steps := maxi(turns * segments_per_turn, 12)
-	var radial_steps := 8
+	# A smooth pentagonal wire keeps the longer spring within the original
+	# 776 vertices per cable that follow the moving suspension.
+	var radial_steps := 5
 	var vertices := PackedVector3Array()
 	var normals := PackedVector3Array()
 	var indices := PackedInt32Array()

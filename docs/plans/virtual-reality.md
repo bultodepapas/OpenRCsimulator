@@ -4,9 +4,11 @@
 
 **X-PERC-9.2 progress.** Windows and Linux completed a [moving simulated flight and exact replay](../research/virtual-reality/2026-12-29-tracking.md). The Windows debug export passed [interactive head movement and XR focus recovery](../research/virtual-reality/2026-12-29-interactive.md#windows-results). Linux passed [native flights in Stage and Local](../research/virtual-reality/2026-12-29-interactive.md#linux-flight-and-recovery), including position loss in Stage while rotation stayed tracked. The next pilot milestone needs a physical headset. Keep comfort, visibility and performance claims open.
 
+**X-PERC-9.3a progress.** The [private kit for `3d1453c79`](../research/virtual-reality/2026-12-29-interactive.md#windows-pilot-kit) is a Windows x64 cross-export. Its source passed Linux simulation. Both Windows source runs waited for desktop focus at startup. Repeat the Windows flight and cold launch before treating this build as simulator verified.
+
 ## Try the pilot station
 
-On Windows x64, extract the [private pilot kit](../../tools/vr/README.md#prepare-a-private-headset-trial). For headset-free practice, extract the optional simulator add-on into the same folder. Open `Simulated VR.cmd`, right-drag to look, scroll to lean and press Home to reset the simulated head. Use `Desktop.cmd` for normal flight and recovery. Reserve `Experimental VR.cmd` for a configured headset.
+On Windows x64, extract the [private pilot kit](../../tools/vr/README.md#prepare-a-private-headset-trial). For headset-free practice, extract the optional simulator add-on into the same folder. Open `Simulated VR.cmd` and select the OpenRC game window if startup waits for focus. Right-drag to look, scroll to lean and press Home to reset the simulated head. Use `Desktop.cmd` for normal flight and recovery. Reserve `Experimental VR.cmd` for a configured headset.
 
 For a Linux source run, start the [desktop OpenXR runtime or simulator](../research/virtual-reality/headset-free.md#2-establish-the-rendered-path-once) first. Use a private, imported checkout and the [pinned Godot executable](../../app/get-godot.sh). From the repository root on a [graphics host](../tools/test-hosts.md), run
 

@@ -1,6 +1,13 @@
 // L11a: one texture and macro/pilot-pin function for the ground and blade roots. Ours, MIT.
-// Extracted without retuning; grass-off captures must match the pre-L11 ground.
 #include "res://render/grass_sampling_tables.gdshaderinc"
+
+// The sampling check also includes these functions in a canvas shader, where
+// the spatial OUTPUT_IS_SRGB built-in is unavailable.
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+const bool GRASS_IS_SRGB = true;
+#else
+const bool GRASS_IS_SRGB = false;
+#endif
 
 global uniform bool openrc_ground_simple;
 global uniform bool openrc_ground_ultra;
@@ -51,8 +58,7 @@ vec3 untiled(vec2 uv) {
 // Large-scale tone in [−1, 1] and a dry-patch weight in [0, 1].
 // LU-18: procedural octaves have no mip chain. Integrate unresolved cells toward their mean
 // to prevent distant grazing-angle horizontal bands and shimmer; close detail stays unchanged.
-float filtered_vnoise(vec2 p) {
-	float footprint = max(length(dFdx(p)), length(dFdy(p)));
+float filtered_vnoise(vec2 p, float footprint) {
 	// Once the filter reaches its mean, the noise has zero contribution.
 	// Keep derivatives before the branch and reconverge before later octave derivatives.
 	float value = 0.5;
@@ -60,6 +66,10 @@ float filtered_vnoise(vec2 p) {
 		value = mix(vnoise(p), 0.5, smoothstep(0.25, 0.9, footprint));
 	}
 	return value;
+}
+
+float filtered_vnoise(vec2 p) {
+	return filtered_vnoise(p, max(length(dFdx(p)), length(dFdy(p))));
 }
 
 vec2 macro(vec2 p) {
@@ -157,20 +167,38 @@ vec3 club_turf(vec3 grass_colour, vec2 p, bool enabled) {
 	vec2 delta = d - vec2(50.0, 6.0);
 	float edge = length(max(delta, vec2(0.0))) + min(max(delta.x, delta.y), 0.0);
 	if (edge >= 13.0) return grass_colour;
-	float mottling = vnoise(p / 3.7 + 19.0) - 0.5;
+	float mottling = filtered_vnoise(p / 3.7 + 19.0, openrc_ground_simple ? 0.0 : footprint / 3.7) - 0.5;
 	float apron = 1.0 - smoothstep(2.6, 6.0, edge + mottling * 1.6);
 	vec3 result = grass_colour * mix(vec3(1.0), vec3(1.045, 1.065, 1.025), apron);
 	if (openrc_ground_simple) return result;
 
-	float resolved = 1.0 - smoothstep(0.4, 2.5, footprint);
-	if (resolved == 0.0) return result;
-	float grain = 0.0;
-	if (footprint < 0.45) {
-		grain = (vnoise(p / 0.52 + 7.0) - 0.5) * (1.0 - smoothstep(0.1, 0.45, footprint));
-	}
 	float verge = smoothstep(0.0, 0.7, edge) * (1.0 - smoothstep(6.0, 13.0, edge));
-	result *= 1.0 + resolved * (0.13 * mottling + 0.055 * grain) * (apron + verge * (1.0 - apron));
-	if (edge < -0.75) return result;
+	// The mower travels east-west. A low view along the pass can still resolve
+	// differences across the cut after the individual blades have disappeared.
+	// Keep both patterns fixed in metres and blend their values at the shoulder.
+	float managed = 1.0 - smoothstep(-1.2, 1.8, edge);
+	float grain = 0.0;
+	if (managed < 1.0) {
+		grain = filtered_vnoise(p / 0.52 + 7.0, footprint / 0.52) - 0.5;
+	}
+	float growth_grain = grain;
+	if (managed > 0.0) {
+		// Rotate the noise lattice after stretching it. No row of lattice
+		// points coincides with a mower pass or the runway boundary.
+		vec2 scale = vec2(0.73, 0.12);
+		mat2 rotation = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8));
+		vec2 span = pixel / scale;
+		float lay = filtered_vnoise(rotation * (p / scale) + vec2(17.0, 12.0), length(span)) - 0.5;
+		growth_grain = mix(grain, 0.72 * lay, managed);
+	}
+	// Resolve patches to their local mean before fading the whole apron.
+	float cover_variation = clamp(1.15 * mottling + 1.22 * growth_grain, -1.0, 1.0);
+	vec3 growth = mix(vec3(0.72, 0.72, 1.13), vec3(1.05, 0.99, 1.015), cover_variation * 0.5 + 0.5);
+	float response = GRASS_IS_SRGB ? 0.5 : 1.0;
+	float coverage = apron + verge * (1.0 - apron);
+	result *= mix(vec3(1.0), growth, response * coverage * (1.0 - smoothstep(2.5, 12.0, footprint)));
+	float resolved = 1.0 - smoothstep(0.4, 2.5, footprint);
+	if (edge < -0.75 || resolved == 0.0) return result;
 	// Same metre-scale dry patches as RunwayMeadow._dryness (east, -north).
 	float dry = smoothstep(-0.35, 1.1, sin(0.41 * p.x - 0.26 * p.y)
 		+ 0.65 * sin(0.18 * p.x + 0.71 * p.y) + 0.45 * sin(0.93 * p.x + 0.17 * p.y));

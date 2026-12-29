@@ -73,15 +73,23 @@ static func values_of(environment: Environment) -> Dictionary:
 	if environment == null or not environment.fog_enabled:
 		return out
 	var beta := environment.fog_density
+	var sky := environment.sky.sky_material as ShaderMaterial if environment.sky != null else null
 	if enabled:
 		var ratio := colour(beta)
 		out[COLOUR] = Vector4(ratio.x, ratio.y, ratio.z, 0.0)
 		var now := Atmosphere.state # empty on fixed Day
 		if not now.is_empty() and mist_strength > 0.0:
-			out[MIST] = mist(mist_strength * morning(now.sun_azimuth_deg, now.sun_elevation_deg, Atmosphere._deck_cover()), beta)
+			var azimuth: float = now.sun_azimuth_deg
+			var elevation: float = now.sun_elevation_deg
+			# Between clock steps the sky keeps the interpolated solar disc.
+			# sun_dir can follow the moon. Keep the exact angles at the step.
+			var disc: Variant = sky.get_shader_parameter(&"disc_dir") if sky != null else null
+			if disc is Vector3 and disc != now.get("sun_dir") and disc != Vector3.ZERO:
+				azimuth = rad_to_deg(atan2(disc.x, -disc.z))
+				elevation = rad_to_deg(asin(clampf(disc.y, -1.0, 1.0)))
+			out[MIST] = mist(mist_strength * morning(azimuth, elevation, Atmosphere._deck_cover()), beta)
 	var fog := environment.fog_light_color.srgb_to_linear() * environment.fog_light_energy
 	out[&"openrc_air_haze"] = Vector4(fog.r, fog.g, fog.b, beta)
-	var sky := environment.sky.sky_material as ShaderMaterial if environment.sky != null else null
 	if sky == null or sky.get_shader_parameter(&"haze_lin") == null:
 		return out
 	var haze: Vector3 = sky.get_shader_parameter(&"haze_lin")

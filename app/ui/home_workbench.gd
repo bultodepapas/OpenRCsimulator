@@ -140,7 +140,7 @@ func apply_shadow_policy() -> void:
 		return
 	var plane := projector.receiver
 	var direction := Vector3.UP if ShadowSettings.aircraft_cue() == "vertical" else _sun
-	var shift := direction * ((position.y + HEIGHT - projector.receiver_height) / maxf(direction.y, 0.05))
+	var shift := direction * ((position.y + HEIGHT - projector.projection_height()) / maxf(direction.y, 0.05))
 	var center := plane.position + shift
 	_finish.set_shader_parameter("shadow_center", Vector2(center.x, center.z))
 	_finish.set_shader_parameter("shadow_scale", 1.0 / plane.basis.x.x)

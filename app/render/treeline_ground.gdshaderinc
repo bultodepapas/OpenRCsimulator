@@ -6,22 +6,32 @@ uniform vec3 grove_clear = vec3(0.0);
 uniform bool grove_projected = false;
 varying float grove_light;
 
+// A clamped coarse mip can carry colour past the black border. Fade each tap
+// inside that empty padding, including rays that enter the map from outside.
+vec2 grove_sample(vec2 uv, vec2 dx, vec2 dy) {
+	vec2 inset = min(uv, 1.0 - uv);
+	float edge = min(inset.x, inset.y);
+	if (edge <= 0.0) return vec2(0.0);
+	return textureGrad(grove_map, uv, dx, dy).rg * smoothstep(0.0, 1.0 / 1024.0, edge);
+}
+
 vec3 grove_floor(vec3 colour, vec2 world_xz, vec3 to_sun, out float transmission) {
 	transmission = 1.0;
-	if (!openrc_ground_ultra || grove_bounds.z == 0.0) return colour;
+	// The field binds a footprint only for Ultra or the near-woodland trial.
+	if (grove_bounds.z == 0.0) return colour;
 	vec2 uv = (world_xz - grove_bounds.xy) * grove_bounds.zw;
 	vec2 dx = dFdx(uv);
 	vec2 dy = dFdy(uv);
 	vec2 offset = world_xz - grove_clear.xy;
 	if (dot(offset, offset) < grove_clear.z) return colour;
-	vec2 cover = textureGrad(grove_map, uv, dx, dy).rg;
+	vec2 cover = grove_sample(uv, dx, dy);
 	if (grove_projected && to_sun.y > 0.08) {
 		// Integrate coverage up the light ray through representative crown
 		// heights. Limit the reach and fade the estimate at the horizon.
 		vec2 ray = to_sun.xz / max(to_sun.y, 0.42) * grove_bounds.zw;
-		float lower = textureGrad(grove_map, uv + 5.0 * ray, dx, dy).r;
-		float middle = textureGrad(grove_map, uv + 8.0 * ray, dx, dy).r;
-		float upper = textureGrad(grove_map, uv + 11.0 * ray, dx, dy).r;
+		float lower = grove_sample(uv + 5.0 * ray, dx, dy).r;
+		float middle = grove_sample(uv + 8.0 * ray, dx, dy).r;
+		float upper = grove_sample(uv + 11.0 * ray, dx, dy).r;
 		float canopy = 0.22 * lower + 0.42 * middle + 0.36 * upper;
 		transmission -= (OUTPUT_IS_SRGB ? 0.44 : 0.76) * smoothstep(0.02, 0.52, canopy)
 			* smoothstep(0.08, 0.38, to_sun.y);

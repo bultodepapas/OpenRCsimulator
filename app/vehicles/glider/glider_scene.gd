@@ -110,6 +110,13 @@ func _physics_process(_delta: float) -> void:
 	if tow != null: tow.step(flight.read_raw)
 
 
+func is_simulation_running() -> bool:
+	# Solo stays paused for the entire tow lesson, including after release.
+	if tow != null:
+		return not tow.pair.sim.paused
+	return is_instance_valid(flight) and is_instance_valid(flight.sim) and not flight.sim.paused
+
+
 func _pause() -> void:
 	if tow != null: tow.pause()
 	_cancel_throw()

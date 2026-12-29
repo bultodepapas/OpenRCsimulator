@@ -16288,3 +16288,9 @@ msgstr "Veículo experimental de esteiras com tração e suspensão estimadas. A
 
 msgid "Twin-track electric · Differential steering · Experimental"
 msgstr "Duas esteiras elétricas · Direção diferencial · Experimental"
+
+msgid "Lightweight 3D aerobat · 1.50 m · 6S electric"
+msgstr "Acrobático 3D leve · 1,50 m · elétrico 6S"
+
+msgid "Experimental 3D aerobat. Mass distribution, aerodynamic response and battery losses are estimates pending flight tests."
+msgstr "Acrobático 3D experimental. A distribuição de massa, a resposta aerodinâmica e as perdas da bateria são estimativas que aguardam testes de voo."

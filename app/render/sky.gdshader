@@ -219,7 +219,7 @@ vec3 cloud_dusk(vec3 ray, float height, float rise, out float below) {
 }
 
 vec3 shade_deck(vec3 base, vec3 tint, float strength, vec2 cells, float body,
-		vec3 direction, uint seed, float coverage, float clustering, bool tiled_relief) {
+		vec3 direction, uint seed, float coverage, float clustering, bool tiled_relief, bool cumulus) {
 	float detail = smoothstep(0.12, 0.40, direction.y);
 	vec3 color = base;
 	if (daylight_relief > 0.0 && detail < 1.0 && direction.y > 0.04) {
@@ -227,7 +227,9 @@ vec3 shade_deck(vec3 base, vec3 tint, float strength, vec2 cells, float body,
 		color = mix(color, bank, daylight_relief * smoothstep(0.04, 0.16, direction.y));
 	}
 	if (detail > 0.0) {
-		vec3 relief = cloud_relief(cells, body, direction, relief_light(), tint, seed, coverage, clustering, tiled_relief);
+		// Follow the handover from the low-sun sky. The moon can own sun_dir.
+		float cumulus_day = cumulus ? smoothstep(0.174, 0.407, disc_dir.y) : 0.0;
+		vec3 relief = cloud_relief(cells, body, direction, relief_light(), tint, seed, coverage, clustering, tiled_relief, cumulus_day);
 		color = mix(color, relief, detail);
 	}
 	return mix(base, color, strength);
@@ -326,7 +328,9 @@ void sky() {
 				strength *= AT_CUBEMAP_PASS ? daylight_relief : 1.0;
 				if (shape != 1 && shape != 2 && strength > 0.0 && body > 0.0) {
 					vec3 tint = deck_light * lighting * tower_shade * macro_tone;
-					layer_color = shade_deck(layer_color, tint, strength, cells, body, EYEDIR, layer_seed, layer.z, layer_motion.z, layered_cloud_tiles);
+					// Shape 0 includes stratocumulus. Shape 5 is fair cumulus.
+					layer_color = shade_deck(layer_color, tint, strength, cells, body, EYEDIR, layer_seed, layer.z, layer_motion.z,
+							layered_cloud_tiles, shape == 0 || shape == 5);
 				}
 				col = mix(col, layer_color, alpha);
 				density = 1.0 - (1.0 - density) * (1.0 - alpha);
@@ -354,7 +358,7 @@ void sky() {
 			strength *= AT_CUBEMAP_PASS ? daylight_relief : 1.0;
 			if (strength > 0.0 && density > 0.0) {
 				cloud_color = shade_deck(cloud_color, deck_light, strength, cells, body, EYEDIR,
-						cloud_seed, cloud_coverage, cluster_strength, cached);
+						cloud_seed, cloud_coverage, cluster_strength, cached, true);
 			}
 			col = mix(col, cloud_color, density);
 		}

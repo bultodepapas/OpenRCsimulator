@@ -93,6 +93,7 @@ static func register() -> void:
 	RenderingServer.global_shader_parameter_add(&"openrc_shade_deck", RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO)
 	RenderingServer.global_shader_parameter_add(&"openrc_shade_look", RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO)
 	RenderingServer.global_shader_parameter_add(&"openrc_shade_seed", RenderingServer.GLOBAL_VAR_TYPE_UINT, 0)
+	RenderingServer.global_shader_parameter_add(&"openrc_shade_analytic", RenderingServer.GLOBAL_VAR_TYPE_BOOL, false)
 	RenderingServer.global_shader_parameter_add(&"openrc_shade_tile", RenderingServer.GLOBAL_VAR_TYPE_SAMPLER2D, null)
 	RenderingServer.global_shader_parameter_add(TOWARD, RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4(0.0, 1.0, 0.0, 0.0))
 	for key: StringName in Air.OBJECT:

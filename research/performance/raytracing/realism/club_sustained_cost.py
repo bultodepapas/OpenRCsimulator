@@ -335,7 +335,7 @@ def check_processes(arms, receipts):
         raise ValueError("Checked processes overlap during GPU measurements")
 
 
-def gpu_receipts(root, arms, *, pass_caps=None):
+def gpu_receipts(root, arms, *, pass_caps=None, alternating=False):
     receipts = {}
     ids, paths, executables, bindings = set(), set(), {}, {}
     for name, report in arms.items():
@@ -367,7 +367,7 @@ def gpu_receipts(root, arms, *, pass_caps=None):
             bindings[name] = "capture ID, executable, output path and logged digest"
         else:
             bindings[name] = "legacy output path only"
-    if "repeat/off" in arms or pass_caps is not None:
+    if alternating or "repeat/off" in arms or pass_caps is not None:
         if "legacy output path only" in bindings.values():
             raise ValueError("This diagnostic requires capture IDs and result digests for every arm")
         check_processes(arms, receipts)
@@ -375,6 +375,44 @@ def gpu_receipts(root, arms, *, pass_caps=None):
     if len(patched) != 1 or executables.get("official") in patched:
         raise ValueError("Expected one patched executable and a distinct official executable")
     return bindings
+
+
+def alternating_pairs(root, offset_minutes, *, power=False):
+    """Measure three independent pairs. No two flights may share a receipt or overlap."""
+    names = ("one", "two", "three")
+    identity = json.loads((root / "one/identity.json").read_bytes())
+    if identity["build"]["dirty"] or identity["omitted"] != []:
+        raise ValueError("Alternating pairs need a clean full-asset circuit")
+    arms = {f"{name}/{mode}": json.loads((root / name / mode / "result.json").read_bytes())
+            for name in names for mode in ("off", "full")}
+    gpu_receipts(root, arms, alternating=True)
+    previous = None
+    repeats = {}
+    results = []
+    for name in names:
+        folder = root / name
+        if json.loads((folder / "identity.json").read_bytes()) != identity:
+            raise ValueError(f"{name}: different benchmark build")
+        off, full = arms[name + "/off"], arms[name + "/full"]
+        same_circuit(arms["one/off"], off)
+        order = sorted(("off", "full"), key=lambda key: arms[f"{name}/{key}"]["start"])
+        pair = compare(off, full, identity)
+        if previous is not None:
+            first = arms[name + "/" + order[0]]
+            if order == results[-1]["order"] or first["start"] <= previous["end"]:
+                raise ValueError("Expected three chronological pairs with alternating launch order")
+            # Reversing launch order also gives an adjacent repeat of each arm.
+            before, after = (tagged_intervals(r["timing"]["intervals"], DRAWS) for r in (previous, first))
+            repeats[order[0]] = stats([abs(x - y) for x, y in zip(before, after, strict=True)])
+        previous = arms[name + "/" + order[1]]
+        clocks = clock_context(folder, off, full, offset_minutes, power=power)
+        if results and clocks["driver"] != results[0]["clock_context"]["driver"]:
+            raise ValueError("Different NVIDIA drivers across pairs")
+        results.append(dict(name=name, order=order, clock_context=clocks, **pair))
+    costs = [pair["full_minus_off_ms"]["p95"] for pair in results]
+    return dict(pairs=results, paired_p95_ms=costs, adjacent_absolute_change_ms=repeats,
+                within_gpu_budget=max(costs) <= GPU_BUDGET_NS / 1e6,
+                scope="GPU timing only. Check Off variation, CPU, allocation peaks and presentation separately.")
 
 
 def render_controls(frames):
@@ -553,12 +591,16 @@ def main():
     parser.add_argument("--live", type=Path, metavar="ROOT", help="Also check the two live flights under ROOT")
     parser.add_argument("--sync-control", action="store_true", help="Also check live Off with VSync enabled under ROOT/sync_off")
     parser.add_argument("--official", action="store_true", help="Check official/result.json against the patched Off flight")
+    parser.add_argument("--alternating", action="store_true", help="Read three pairs under one/, two/ and three/")
     parser.add_argument("--repeat-off", action="store_true", help="Check repeat/off/result.json between Off and Full")
     parser.add_argument("--clock-offset-minutes", type=int, help="Read both GPU arms' gpu.csv using local time minus UTC in minutes")
     parser.add_argument("--power-context", action="store_true", help="Check extended gpu-raw.csv beside each paired gpu.csv")
     parser.add_argument("--wait-control", action="store_true", help="Read only the two instrumented ten-second Off flights")
     parser.add_argument("--desktop", choices=("liveoff", "livefull"), help="Read a separate 15 s desktop marker run")
     args = parser.parse_args()
+    if args.alternating and (args.clock_offset_minutes is None or args.live or args.official or args.repeat_off
+                             or args.wait_control or args.desktop):
+        parser.error("--alternating requires --clock-offset-minutes and a separate three-pair directory")
     if args.power_context and args.clock_offset_minutes is None:
         parser.error("--power-context requires --clock-offset-minutes")
     if args.sync_control and not args.live:
@@ -567,6 +609,10 @@ def main():
                                                or args.clock_offset_minutes is not None or (args.wait_control and args.desktop)):
         parser.error("Run each diagnostic separately from GPU and uninstrumented live timing")
     try:
+        if args.alternating:
+            result = alternating_pairs(args.directory, args.clock_offset_minutes, power=args.power_context)
+            print(json.dumps(result, indent=2, allow_nan=False))
+            return
         if args.desktop:
             sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
             device = json.loads((args.directory / args.desktop / "frames.json").read_bytes())["adapter"]

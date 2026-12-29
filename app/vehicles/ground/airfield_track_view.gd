@@ -34,11 +34,12 @@ const FLIGHT_FINE_EXTENT_M := 0.3
 # by exact dimensions and orientation; the source UVs and PBR maps stay intact.
 static var _fitted_barriers: Dictionary = {}
 ## Dirt meshes and their optional relief casters by caller key (flight: circuit, field surfaces and lake identities plus grid).
-## The cache owns at most two entries and at most 4 MiB of their uncompressed source-geometry
+## The stock drive grid and relief need 9.6 MiB. Leave room for the coarser flight grid too.
+## The cache owns at most two entries and at most 12 MiB of their uncompressed source-geometry
 ## proxy. This is not a measurement or hard limit of renderer/driver memory. Live scenes own
 ## their meshes independently. Only synchronous main-thread builders access the cache.
 const SURFACE_CACHE_MAX_ENTRIES := 2
-const SURFACE_CACHE_MAX_GEOMETRY_BYTES := 4 * 1024 * 1024
+const SURFACE_CACHE_MAX_GEOMETRY_BYTES := 12 * 1024 * 1024
 const SURFACE_CACHE_MAX_KEY_CHARS := 128
 static var _surface_cache: Dictionary = {}
 static var _surface_cache_order: Array[String] = [] # least recent first
@@ -448,7 +449,7 @@ static func _mound_cells(track: Dictionary, norths: Array[float], easts: Array[f
 
 ## Low-cost caster for the banks and hills. It holds only cells that stand clear of the field.
 static func _add_relief_shadow(root: Node3D, track: Dictionary, road: Callable, cache_key: String) -> void:
-	# Use the dirt surface's exact terrain key and lifetime. Drive views without a key always rebuild.
+	# Use the dirt surface's exact terrain key and lifetime.
 	var entry: Dictionary = _surface_cache.get(cache_key, {})
 	var mesh := entry.get("relief") as ArrayMesh
 	if mesh == null:

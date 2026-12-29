@@ -134,6 +134,12 @@ func _run() -> void:
 		and not home.fly_button.disabled and Catalog.default_battery_mode(home.aircraft_id) == "pack")
 	await ui.tap(KEY_ENTER)
 	await _preview(app)
+	_check("Impulso XL sits on the workbench with a finite 6S pack and Fly enabled",
+		home.aircraft_id == "impulso-xl" and app.home_scene.airplane.aircraft_id == home.aircraft_id
+		and not home.fly_button.disabled and Catalog.default_battery_mode(home.aircraft_id) == "pack"
+		and Preferences.load_from(PREFS).aircraft == home.aircraft_id, home.aircraft_id)
+	await ui.tap(KEY_ENTER)
+	await _preview(app)
 	_check("Big Gasser loads its own experimental gasoline Home preview",
 		home.aircraft_id == "big-gasser-123" and app.home_scene.airplane.aircraft_id == home.aircraft_id
 		and not home.fly_button.disabled and Catalog.has_finite_fuel(home.aircraft_id)

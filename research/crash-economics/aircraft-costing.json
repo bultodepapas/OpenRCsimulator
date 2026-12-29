@@ -5794,6 +5794,256 @@
           "fuselage"
         ]
       }
+    },
+    {
+      "aircraft_id": "impulso-xl",
+      "status": "independent_partial_inventory_costing",
+      "price_observations": [],
+      "replacement_total_minor": null,
+      "missing": [
+        "No reviewed complete USD bill of materials or assembly cost for this original build.",
+        "Installation, structural limits and compatibility of replacements remain unverified."
+      ],
+      "notes": "Film-covered wood structure with carbon reinforcements, four servos and a 6S electric installation. Inspect after contact before determining damage or reuse. Radio transmitter, charger and field equipment excluded.",
+      "dossier": {
+        "expected_source_sha256": "1649b09e377116149d1d6df8f1805ffc37a4650a5153dc903a03de008c65e1b1",
+        "lines": [
+          {
+            "id": "item_wing_main",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "item_wing_main"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Wing, ailerons and joiner. No reviewed replacement offer for the Impulso XL."
+          },
+          {
+            "id": "item_fuselage_main",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "item_fuselage_main"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Fuselage, canopy, covering, LEDs and remaining hardware. No reviewed replacement offer for the Impulso XL."
+          },
+          {
+            "id": "item_horizontal_tail",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "item_horizontal_tail"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Stabilizer and elevator. No reviewed replacement offer for the Impulso XL."
+          },
+          {
+            "id": "item_vertical_tail",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "item_vertical_tail"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Fin and rudder. No reviewed replacement offer for the Impulso XL."
+          },
+          {
+            "id": "item_motor_main",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "item_motor_main"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "24-pole 450 Kv outrunner. No reviewed replacement offer for the Impulso XL."
+          },
+          {
+            "id": "item_propeller_main",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "item_propeller_main"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "16x7 laminated wood propeller. No reviewed replacement offer for the Impulso XL."
+          },
+          {
+            "id": "item_spinner_main",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "item_spinner_main"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Carbon spinner and adapter. No reviewed replacement offer for the Impulso XL."
+          },
+          {
+            "id": "item_esc_main",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "item_esc_main"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "80 A ESC and leads. No reviewed replacement offer for the Impulso XL."
+          },
+          {
+            "id": "item_receiver_main",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "item_receiver_main"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Receiver and antenna leads. No reviewed replacement offer for the Impulso XL."
+          },
+          {
+            "id": "item_servos_wing",
+            "quantity": 2,
+            "physical_inventory_ids": [
+              "item_servos_wing"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Aileron servos. No reviewed replacement offer for the Impulso XL."
+          },
+          {
+            "id": "item_servo_elevator",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "item_servo_elevator"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Elevator servo. No reviewed replacement offer for the Impulso XL."
+          },
+          {
+            "id": "item_servo_rudder",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "item_servo_rudder"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Pull-pull rudder servo. No reviewed replacement offer for the Impulso XL."
+          },
+          {
+            "id": "item_gear_main",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "item_gear_main"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Carbon legs, wheels and fairings. No reviewed replacement offer for the Impulso XL."
+          },
+          {
+            "id": "item_gear_tail",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "item_gear_tail"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Tailwheel and spring wire. No reviewed replacement offer for the Impulso XL."
+          },
+          {
+            "id": "item_cowling",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "item_cowling"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Cowling and cooling baffles. No reviewed replacement offer for the Impulso XL."
+          },
+          {
+            "id": "item_motor_box",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "item_motor_box"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Motor box and mount. No reviewed replacement offer for the Impulso XL."
+          },
+          {
+            "id": "item_battery_main",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "item_battery_main"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "6S 2600 mAh LiPo. No reviewed replacement offer for the Impulso XL."
+          },
+          {
+            "id": "final_assembly_and_commissioning",
+            "quantity": 1,
+            "physical_inventory_ids": [],
+            "evidence_kind": "estimated",
+            "notes": "Assembly, setup and commissioning labor unpriced. No salvage credit."
+          }
+        ],
+        "contact_components": {
+          "probe_wing_left_tip": [
+            "item_wing_main"
+          ],
+          "probe_wing_right_tip": [
+            "item_wing_main"
+          ],
+          "probe_spinner_tip": [
+            "item_spinner_main",
+            "item_motor_main",
+            "item_motor_box"
+          ],
+          "probe_tail_rudder_edge": [
+            "item_vertical_tail"
+          ],
+          "probe_stabilizer_left_tip": [
+            "item_horizontal_tail"
+          ],
+          "probe_stabilizer_right_tip": [
+            "item_horizontal_tail"
+          ],
+          "probe_fin_top": [
+            "item_vertical_tail"
+          ],
+          "probe_propeller_bottom": [
+            "item_propeller_main"
+          ],
+          "probe_belly_cowl": [
+            "item_cowling"
+          ],
+          "probe_belly_wing": [
+            "item_fuselage_main"
+          ],
+          "probe_belly_cabin": [
+            "item_fuselage_main"
+          ],
+          "probe_belly_rear": [
+            "item_fuselage_main"
+          ],
+          "probe_belly_tail": [
+            "item_fuselage_main"
+          ],
+          "probe_cowl_front": [
+            "item_cowling",
+            "item_motor_box"
+          ],
+          "probe_canopy": [
+            "item_fuselage_main"
+          ],
+          "probe_rudder_bottom": [
+            "item_vertical_tail"
+          ],
+          "contact_main_left": [
+            "item_gear_main",
+            "item_fuselage_main"
+          ],
+          "contact_main_right": [
+            "item_gear_main",
+            "item_fuselage_main"
+          ],
+          "contact_tail": [
+            "item_gear_tail",
+            "item_fuselage_main"
+          ],
+          "propeller/propulsion_main": [
+            "item_propeller_main"
+          ]
+        },
+        "propeller_component_id": "item_propeller_main",
+        "propeller_inspection_ids": [
+          "item_motor_main",
+          "item_spinner_main",
+          "item_motor_box"
+        ]
+      }
     }
   ],
   "research_only_specimens": {

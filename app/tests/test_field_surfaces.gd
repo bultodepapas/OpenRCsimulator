@@ -25,6 +25,9 @@ func _run() -> void:
 	OS.set_environment("OPENRC_WORN_PATH_TURF", "auto")
 	OS.unset_environment("OPENRC_SCENERY_FILE")
 	_test_default_surface_is_consolidated()
+	OS.set_environment("OPENRC_SCENERY", "off")
+	_test_empty_field_shadows()
+	OS.set_environment("OPENRC_SCENERY", "on")
 	_test_explicit_scenery_keeps_legacy_shoulder()
 	_test_lower_presets_skip_shoulder_resources()
 	_test_independent_shoulder_override()
@@ -54,6 +57,7 @@ func _test_default_surface_is_consolidated() -> void:
 		and rough != null and field.get_node_or_null("runway") == null,
 		"consolidated=%s children=%s" % [field.get_meta("surfaces_consolidated", false), _child_names(field)])
 	if rough != null:
+		_check_ground_shadows(rough, "stock scenery")
 		var material: ShaderMaterial = rough.material_override as ShaderMaterial
 		var ordinary: ShaderMaterial = Ground.grass_material()
 		var scenery: Node = field.get_node_or_null("Scenery")
@@ -88,6 +92,23 @@ func _test_default_surface_is_consolidated() -> void:
 			and _rect_at(material, 1) == Vector4(0.0, -15.0, 50.0, 6.0) and _kind_at(material, 1) == 2,
 			str(material.get_shader_parameter("surface_rects")) if material != null else "missing material")
 	field.free()
+
+
+func _test_empty_field_shadows() -> void:
+	var field: Node3D = Builder.build(Loader.load_from().field)
+	_check("empty field exercises the no-lake path", not field.has_meta("lake_identity") and not field.has_node("Scenery"))
+	_check_ground_shadows(field.get_node("rough") as MeshInstance3D, "empty field")
+	field.free()
+
+
+func _check_ground_shadows(rough: MeshInstance3D, label: String) -> void:
+	var tiles := rough.find_children("*_tile_*", "MeshInstance3D", false, false)
+	var sectors := rough.find_children("*_sector_*", "MeshInstance3D", false, false)
+	var off := GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_check(label + " flat ground receives without casting", rough.cast_shadow == off
+		and tiles.all(func(tile: MeshInstance3D) -> bool: return tile.cast_shadow == off))
+	_check(label + " distant hills can still cast", not sectors.is_empty()
+		and sectors.all(func(sector: MeshInstance3D) -> bool: return sector.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON))
 
 
 func _test_explicit_scenery_keeps_legacy_shoulder() -> void:
@@ -215,6 +236,8 @@ func _test_outside_rough_falls_back_whole_field() -> void:
 	var rough: MeshInstance3D = field.get_node("rough") as MeshInstance3D
 	var runway: MeshInstance3D = field.get_node_or_null("runway") as MeshInstance3D
 	var rough_material: ShaderMaterial = rough.material_override as ShaderMaterial
+	_check("custom legacy planes retain their shadow settings", rough.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		and runway != null and runway.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON)
 	_check("uncontained runway uses complete legacy planes without partial shader merge",
 		not bool(field.get_meta("surfaces_consolidated", true)) and runway != null
 		and runway.mesh is PlaneMesh and is_equal_approx(runway.position.y, 0.03)

@@ -130,7 +130,7 @@ class PromotionEvidence(unittest.TestCase):
         data["format"] = "openrc-nk3-propeller-oracle v1"
         ids = {"jensen-das-ugly-stik-60", "stik-electric-6s", "turbo-lumber-evolution",
                "moonrunner-x99", "p51d-mustang-120", "f4u-corsair-250", "extra-300-electric",
-               "guaro3d-twin-porter", "big-gasser-123", "mega-stick",  # Mega Stick: flyable catalog since MGS (1ad7c3089)
+               "guaro3d-twin-porter", "impulso-xl", "big-gasser-123", "mega-stick",  # Mega Stick: flyable catalog since MGS (1ad7c3089)
                "mega-stick-low-wing", "mega-stick-forward-sweep", "mega-stick-aft-sweep", "mega-stick-glider", "mega-stick-biplane"}  # MGS-16 variants
         data["coverage"] = {"propeller_" + name: {"states": 1000} for name in ids}
         names = ("propeller_velocity", "propeller_thrust_torque", "propeller_loads", "propeller_rotor",
@@ -138,7 +138,7 @@ class PromotionEvidence(unittest.TestCase):
         count = len(ids) * 1000
         data["components"] = {name: {"count": count, "identical": count} for name in names}
         # FWU-44a: the electric aircraft also compare the stopped propeller on its three branches.
-        stopped = builder.ELECTRIC_IDS | {"stik-electric-6s", "guaro3d-twin-porter"}
+        stopped = builder.ELECTRIC_IDS | {"stik-electric-6s", "guaro3d-twin-porter", "impulso-xl"}
         for name in stopped:
             data["coverage"]["propeller_" + name].update(
                 stopped_drag_stopped=1, stopped_drag_locked=1, stopped_drag_continuation=1)
@@ -150,7 +150,7 @@ class PromotionEvidence(unittest.TestCase):
             del partial["coverage"]["propeller_moonrunner-x99"][branch]
             self.assertEqual(builder.verification_error("propeller", partial), "incomplete stopped-propeller coverage")
 
-        for aircraft in ("stik-electric-6s", "guaro3d-twin-porter", "big-gasser-123"):
+        for aircraft in ("stik-electric-6s", "guaro3d-twin-porter", "impulso-xl", "big-gasser-123"):
             missing = copy.deepcopy(data)
             missing["coverage"].pop("propeller_" + aircraft)
             self.assertEqual(builder.verification_error("propeller", missing), "incomplete propeller catalog")

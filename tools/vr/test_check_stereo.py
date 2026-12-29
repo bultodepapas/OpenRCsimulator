@@ -11,7 +11,7 @@ try:
 except ImportError:
     Image = None
 else:
-    from tools.vr.check_stereo import verify
+    from tools.vr.check_stereo import verify, verify_cold
 
 
 @unittest.skipIf(Image is None, "Stereo checks require Pillow and NumPy")
@@ -53,6 +53,42 @@ class StereoTests(unittest.TestCase):
             (self.profile / f"lean-123-{eye}.png").write_bytes((self.profile / f"vr-123-{eye}.png").read_bytes())
         with self.assertRaises(ValueError):
             verify(self.folder, lean=True)
+
+    def test_export_eyes_and_turn_belong_to_one_session(self):
+        log = self.capture(windows=True)
+        log.parent.rename(self.folder / "checks/cold-test")
+        sim = self.folder / "simulator"
+        sim.mkdir()
+        pair = Image.new("RGB", (640, 352))
+        for i, path in enumerate(sorted(self.profile.glob("vr-*.png"))):
+            with Image.open(path) as image:
+                pair.paste(image, (i * 320, 0))
+        turn = pair.crop((16, 0, 656, 352))
+        for frame, name in enumerate(("pilot", "turn"), 1):
+            eyes = [dict(eye=side, viewport=[320 * i, 0, 320, 352]) for i, side in enumerate(("left", "right"))]
+            geometry = dict(projection_eyes=eyes, layout="side_by_side", frame_id=frame, session_id="test")
+            status = dict(capture_id=name, layer="projection_native", eye="both", width=640, height=352,
+                          requestFrame=frame, capturedFrame=frame, geometry=geometry)
+            sidecar = sim / f"screenshot_status.{name}.json"
+            sidecar.write_text(json.dumps(status))
+        pilot_file = sim / "screenshot.pilot.bmp"
+        turn_file = sim / "screenshot.turn.bmp"
+        pair.save(pilot_file)
+        turn.save(turn_file)
+        self.assertEqual(verify_cold(self.folder)["pilot"], [[110, 248], [72, 210]])
+        for reason, left in [("Blank", Image.new("RGB", (320, 352), "blue")),
+                             ("Duplicated", turn.crop((320, 0, 640, 352))),
+                             ("Unchanged", pair.crop((0, 0, 320, 352)))]:
+            broken = turn.copy()
+            broken.paste(left, (0, 0))
+            broken.save(turn_file)
+            with self.subTest(reason=reason), self.assertRaisesRegex(ValueError, reason):
+                verify_cold(self.folder)
+        turn.save(turn_file)
+        geometry["session_id"] = "different"
+        sidecar.write_text(json.dumps(status))
+        with self.assertRaisesRegex(ValueError, "Unrelated"):
+            verify_cold(self.folder)
 
     def test_windows_pair_identity_order_and_dimensions(self):
         log = self.capture(windows=True)

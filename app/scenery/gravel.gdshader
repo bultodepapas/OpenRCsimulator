@@ -62,7 +62,7 @@ void fragment() {
 	}
 	// These detail fetches use explicit gradients and have no internal derivatives.
 	// Skip them on gravel/access surfaces and the fully worn center of the tread.
-	if (field_turf_enabled && worn_mask > 0.01 && worn_shoulder > 0.0) {
+	if (field_turf_enabled && !openrc_ground_simple && worn_mask > 0.01 && worn_shoulder > 0.0) {
 		float camera_distance = length(VERTEX);
 		float photo_weight = grass_photo_enabled ? rc_near_weight(turf_dx, turf_dy, camera_distance) : 0.0;
 		float turf_weight_value = turf_weight(turf_dx, turf_dy, camera_distance) * (1.0 - photo_weight);
@@ -76,8 +76,7 @@ void fragment() {
 			rc_uvs(p, 1.4, a, b, blend);
 			vec3 photo = mix(textureGrad(rc_grass_albedo, a, turf_dx / 1.4, turf_dy / 1.4).rgb,
 				textureGrad(rc_grass_albedo, b, turf_dx / 1.4, turf_dy / 1.4).rgb, blend);
-			vec3 source_mean = OUTPUT_IS_SRGB ? RC_GRASS_MEAN_SRGB : RC_GRASS_MEAN_LINEAR;
-			field_color *= mix(vec3(1.0), clamp(photo / source_mean, vec3(0.25), vec3(2.4)), photo_weight * 0.7);
+			field_color *= grass_photo_modulation(photo, blend, photo_weight);
 		}
 	}
 	float fine_filter = 1.0 - smoothstep(0.012, 0.05, footprint);
@@ -90,11 +89,11 @@ void fragment() {
 	// The source pebbles are seen only on gravel interiors. World UVs keep neighbouring
 	// patch cells seamless; a partial blend preserves the hand laid shoulder colour.
 	if (use_photo_aggregate && amount > 0.01) {
-		vec3 scanned = texture(aggregate_albedo, p / 2.9).rgb * vec3(0.88, 0.91, 0.82);
+		vec3 scanned = textureGrad(aggregate_albedo, p / 2.9, turf_dx / 2.9, turf_dy / 2.9).rgb * vec3(0.88, 0.91, 0.82);
 		base = mix(base, scanned, amount * 0.56 * broad_filter);
 	}
 	if (use_photo_worn && worn_mask > 0.01) {
-		vec3 sparse = texture(worn_albedo, p / 2.0).rgb;
+		vec3 sparse = textureGrad(worn_albedo, p / 2.0, turf_dx / 2.0, turf_dy / 2.0).rgb;
 		vec3 source_mean = OUTPUT_IS_SRGB ? WORN_MEAN_SRGB : WORN_MEAN_LINEAR;
 		// Transfer value detail without amplifying the scan's very small blue mean.
 		vec3 value_weights = vec3(0.2126, 0.7152, 0.0722);

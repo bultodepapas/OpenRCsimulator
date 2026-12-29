@@ -104,6 +104,18 @@ Capture views `hangar_west`, `hangar_east`, `hangar_micro`, `hangar_bench` and
 `hangar_service`, `hangar_ready` and `hangar_east_bench` are available through
 `app/scenery/capture_views.gd`.
 
+**Compare the Club woods.** Run [capture_views.gd](../../app/scenery/capture_views.gd) with the [checked runner](../../docs/tools/shared.md#one-godot-script) and a renderer at 1920×1080. Fix `OPENRC_CLUB_PITS_SEED=VQ-RTL` and use a separate output directory per run. The script arguments below follow Godot's `--` separator.
+
+```text
+--rc_track=off --ground_detail=full --views=runway_verge,grove_approach --out=<baseline>
+--rc_track=off --ground_detail=full --views=runway_verge,grove_approach --grove_study --out=<near>
+--rc_track=off --ground_detail=ultra --views=runway_verge,grove_approach --grove_study --out=<ultra>
+```
+
+Set `OPENRC_CLUB_UNDERSTORY=1` **only for the second run**. It selects the [near woodland trial](../../docs/plans/tree-forest-quality.md#outstanding-decisions-and-acceptance) when building Club with countryside and Full trees. Use `grove_edge` for a high view across the outermost near shrubs. These are fixed scenery cameras without a player aircraft.
+
+`--grove_study` requires projected shade and a planted canopy. The normal PNG includes every contribution. Compare it with `_floor` to isolate directional shade. Compare `_floor` with `_unshaded` to see ground tint, litter and root darkening. Compare `_unshaded` with `_bare` to see the low plants. All four keep the trees. The tool restores the material settings and plant visibility before moving the camera. Check `club_margin_plants`, `grove_map_pixels` (when allocated) and `grove_study` in `views.json`. Draw counts describe the normal frame.
+
 SC-13-R1 upgrades only the canonical default field's nearest tractor. An explicit
 scenery file or altered field/layout keeps its procedural representation. The
 existing ornament filter runs first: Low removes this placement without loading

@@ -30,6 +30,8 @@ const FITS := {
 		Vector3(380, -114.4, -6), Vector3(500, -100.7, -4), Vector3(620, -99, -9)]},
 	"extra-300-electric": {scale = 0.40, seats = [
 		Vector3(245, -39.6, 66), Vector3(320, -30.8, 61), Vector3(395, -29.5, 58)]},
+	"impulso-xl": {scale = 0.56, seats = [
+		Vector3(324, -62.2, 379), Vector3(479, -50.2, 379), Vector3(610, -48.5, 379)]},
 	"big-gasser-123": {scale = 0.98, seats = [
 		Vector3(650, -97.7, 166), Vector3(845, -75.9, 154), Vector3(1040, -73.3, 148)]},
 	"mega-stick": {scale = 0.78, seats = [

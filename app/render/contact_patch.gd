@@ -244,7 +244,10 @@ func _set_strength(fade := 1.0) -> void:
 	var strength := snappedf(sky_share() * fade, 0.002)
 	if material.get_shader_parameter(&"strength") != strength:
 		material.set_shader_parameter(&"strength", strength)
-		material.set_shader_parameter(&"beta", Atmosphere.visual_beta())
+	# Visibility can change while a parked model and its share of skylight stay fixed.
+	var beta := Atmosphere.visual_beta()
+	if material.get_shader_parameter(&"beta") != beta:
+		material.set_shader_parameter(&"beta", beta)
 
 
 ## How dark a point becomes when it loses all of the sky: the sky's share of the light on level ground, refreshed a few

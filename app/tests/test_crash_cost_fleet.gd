@@ -13,6 +13,7 @@ const RB := preload("res://physics/rigid_body.gd")
 const M := preload("res://physics/math3d.gd")
 const MATERIAL_EXAMPLES := {
 	"jensen-das-ugly-stik-60": "wood",
+	"impulso-xl": "wood",
 	"turbo-lumber-evolution": "foam",
 	"sebart-avanti-s-a200-p100rx": "composite",
 }
@@ -76,7 +77,7 @@ func _initialize() -> void:
 			prop.observe(_snapshot(1, [Events.strike_event(strike, 1, Hull.law(), bindings)]), bindings, false)
 			prop.evaluate_pending()
 			_check(id + " prop bill with explicit pending scope", prop.report.get("known_subtotal_minor", 0) > 0 and prop.report.get("errors", []).is_empty())
-	_check("all twenty fixed-wing configurations exercised", route_count == 20)
+	_check("all twenty-one fixed-wing configurations exercised", route_count == 21)
 	print("crash cost fleet: %d checks, %d failed" % [checks, failures])
 	quit(1 if failures else 0)
 

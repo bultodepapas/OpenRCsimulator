@@ -88,19 +88,13 @@ func _text(y: float, size_px: int, color: Color) -> Label3D:
 
 
 func _ready() -> void:
-	_place()
-
-
-func _place() -> void:
-	# Set this once on open or recovery. The user can turn away from the panel.
-	var head: Transform3D = _view.camera.global_transform
-	_panel.global_transform = head.translated_local(Vector3(0.0, 0.0, -1.65))
+	place_after_tracking()
 
 
 func place_after_tracking() -> void:
-	# A Stage reference change reaches XRCamera3D on the next tracker update.
-	if not get_tree().process_frame.is_connected(_place):
-		get_tree().process_frame.connect(_place, CONNECT_ONE_SHOT)
+	# Set this once on open or recovery. The user can turn away from the panel.
+	var head: Transform3D = _view.panel_head()
+	_panel.global_transform = head.translated_local(Vector3(0.0, 0.0, -1.65))
 
 
 func _recenter() -> void:

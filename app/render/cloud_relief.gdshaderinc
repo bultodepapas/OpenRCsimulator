@@ -7,7 +7,7 @@ float low_sun_weight(vec3 light_direction) {
 }
 
 vec3 cloud_relief(vec2 cells, float body, vec3 direction, vec3 light_direction,
-		vec3 light_color, uint seed, float coverage, float clustering, bool tiled_relief) {
+		vec3 light_color, uint seed, float coverage, float clustering, bool tiled_relief, float cumulus_day) {
 	// Three increasing light-path samples approximate occlusion through a rounded
 	// layer. A horizontal sun has a bounded path; zenith has no arbitrary azimuth.
 	vec2 ray = light_direction.xz / max(light_direction.y, 0.28);
@@ -35,6 +35,12 @@ vec3 cloud_relief(vec2 cells, float body, vec3 direction, vec3 light_direction,
 	float forward = pow(max(dot(direction, light_direction), 0.0), 12.0);
 	float edge = 4.0 * body * (1.0 - body);
 	float scatter = 0.12 * edge * forward * transmission;
+	vec3 base = vec3(clamp(illumination + shoulder + scatter, 0.50, 1.12));
+	// A thick core facing away from the sun sees more blue sky than direct
+	// light. Keep thin edges neutral. Use the existing light path so colour
+	// cannot move the silhouette, change its shadow or add another noise tap.
+	float sheltered = body * (1.0 - transmission) * (1.0 - max(shoulder, 0.0) * 4.0);
+	base *= mix(vec3(1.0), vec3(0.61, 0.75, 0.94), cumulus_day * sheltered);
 	if (daylight_relief > 0.0) {
 		// Reuse the three light-path samples for warm exposed shoulders,
 		// cool sky fill and a narrow backlit rim. Coverage stays unchanged.
@@ -44,9 +50,9 @@ vec3 cloud_relief(vec2 cells, float body, vec3 direction, vec3 light_direction,
 		float lit = clamp(transmission + 1.8 * shoulder, 0.0, 1.0);
 		vec3 cloud = mix(shade, 1.70 * beam, lit);
 		cloud += beam * edge * forward * (0.45 + transmission);
-		return light_color * mix(vec3(clamp(illumination + shoulder + scatter, 0.50, 1.12)), cloud, daylight_relief);
+		return light_color * mix(base, cloud, daylight_relief);
 	}
-	return light_color * clamp(illumination + shoulder + scatter, 0.50, 1.12);
+	return light_color * base;
 }
 
 // As the projected deck flattens, sample just its broadest octave towards
