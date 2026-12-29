@@ -341,9 +341,19 @@ func _latch_cases() -> void:
 	var interrupted := preload("res://render/ray_tracing/flight_session.gd").new()
 	_check("a later flight can acquire the marker", interrupted._claim_latch("test", 4) == OK)
 	interrupted = null # process lease disappears before a clean retirement
+	Admission.device_override = {"renderer": "forward_plus", "supports_ray_query": true,
+		"supports_raytracing_pipeline": true, "adapter_type": "discrete", "adapter_name": "Test GPU"}
+	Admission.set_preference(selected)
+	var refused := Session.new()
+	refused.start({"interactive": true, "activity": "helicopter", "host": settings})
+	refused.retire()
+	Admission.device_override = {}
+	var info: Label = settings.find_child("RayTracingInfo", true, false)
+	var instruction := RayTracingSettings.reason_text("crash_latch_open")
 	_check("simulate a busy recovery transaction", DirAccess.make_dir_absolute(guard) == OK)
 	_select(settings, "RayTracing", "off")
 	settings.keep_changes()
+	_check("the last flight explains how to recover while the marker remains", info.text.contains(instruction))
 	_check("a recovery failure is visible and does not undo saved Off", Admission.latch_open()
 		and settings._status.text.contains("Ray tracing is unavailable.")
 		and DisplayPreferences.load_from(PREFS).ray_tracing == "off")
@@ -352,6 +362,8 @@ func _latch_cases() -> void:
 	settings.keep_changes()
 	_check("explicit recovery works once the owner has gone", not Admission.latch_open()
 		and settings._keep_button.disabled and settings._status.text == "Settings saved.")
+	_check("Keep Off retires the instruction but preserves the last flight",
+		info.text.contains("Ray tracing last flight: Off") and not info.text.contains(instruction))
 	settings.queue_free()
 	await process_frame
 	_check("latch fixture saves again", DisplayPreferences.save_to(PREFS, selected) == OK)

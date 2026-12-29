@@ -234,16 +234,16 @@ static func _valid(frame: Dictionary, _context: Dictionary) -> bool:
 
 
 static func _endpoint(previous: Dictionary, candidate: Dictionary, context: Dictionary,
-		lake: Dictionary, slide_solver: Callable) -> Dictionary:
+		lake: Dictionary, slide_solver: Callable, shape := {}) -> Dictionary:
 	var body: PackedFloat64Array = candidate.body
 	var mode: PackedInt64Array = candidate.modes
 	var aux: PackedFloat64Array = candidate.aux
 	var events: Array[Dictionary] = []
 	candidate.events = events
 	if mode[0] == Impact.BANK:
-		Impact.run_up(previous, candidate, lake, context.dt, slide_solver)
+		Impact.run_up(previous, candidate, lake, context.dt, slide_solver, shape)
 	elif mode[0] == Impact.BUOY:
-		Impact.separate(candidate, (context.tick - aux[Impact.AT]) * context.dt)
+		Impact.separate(candidate, (context.tick - aux[Impact.AT]) * context.dt, shape)
 	elif mode[0] == Impact.RIGHTING:
 		Impact.right(previous, candidate, context.tick, lake)
 	elif mode[0] == Impact.FREE:
@@ -252,9 +252,9 @@ static func _endpoint(previous: Dictionary, candidate: Dictionary, context: Dict
 			aux[2] += float(context.dt)
 		elif upright > 0.1:
 			aux[2] = 0.0
-		var hit := Impact.bank_contact(body, lake)
+		var hit := Impact.bank_contact(body, lake, shape)
 		if not hit.is_empty():
-			Impact.strike(candidate, context.tick, hit, false)
+			Impact.strike(candidate, context.tick, hit, false, shape)
 			events.append({type = "boat_grounded", time_s = context.time_s, part = hit.part})
 		elif aux[2] >= 0.6:
 			mode[0] = Impact.ROLL
@@ -265,25 +265,25 @@ static func _endpoint(previous: Dictionary, candidate: Dictionary, context: Dict
 	return candidate
 
 
-static func _residual(down: float, pitch: float, cells: PackedFloat64Array, mass: float) -> PackedFloat64Array:
+static func _residual(down: float, pitch: float, cells: PackedFloat64Array, mass: float, cg_x := 0.0) -> PackedFloat64Array:
 	var x := -M.sin_(pitch)
 	var z := M.cos_(pitch)
 	var plane := PackedFloat64Array([down, x, 0.0, z, x, 0.0, z, 0.0])
 	var loads := hull_loads(PackedFloat64Array([0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0]), plane, cells)
-	return PackedFloat64Array([loads[0] * x + loads[2] * z + mass * GRAVITY, loads[4]])
+	return PackedFloat64Array([loads[0] * x + loads[2] * z + mass * GRAVITY, loads[4] - mass * GRAVITY * z * cg_x])
 
 
 ## Balance weight and pitch moment in calm water before applying the launch phase.
-static func _trim(cells: PackedFloat64Array, mass: float) -> PackedFloat64Array:
+static func _trim(cells: PackedFloat64Array, mass: float, cg_x := 0.0) -> PackedFloat64Array:
 	var down := -0.003
 	var pitch := 0.025
 	var eps := 0.000001
 	for iteration in 12:
-		var f := _residual(down, pitch, cells, mass)
+		var f := _residual(down, pitch, cells, mass, cg_x)
 		if absf(f[0]) < 1e-8 and absf(f[1]) < 1e-9:
 			return PackedFloat64Array([down, pitch])
-		var a := _residual(down + eps, pitch, cells, mass)
-		var b := _residual(down, pitch + eps, cells, mass)
+		var a := _residual(down + eps, pitch, cells, mass, cg_x)
+		var b := _residual(down, pitch + eps, cells, mass, cg_x)
 		var det := (a[0] - f[0]) * (b[1] - f[1]) - (b[0] - f[0]) * (a[1] - f[1])
 		if absf(det) < 1e-18:
 			break

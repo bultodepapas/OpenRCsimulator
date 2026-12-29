@@ -1,0 +1,19 @@
+OpenRC ray-tracing lane, patch 0023 (VQ-RT C.1)
+
+At the engine pin widechar_main constructs OS_Windows with a null instance.
+Use the window class registration fallback for the Vulkan surface too.
+Preserve any explicit instance supplied by an embedding application.
+Fixes VUID-VkWin32SurfaceCreateInfoKHR-hinstance-01307 on Windows.
+
+diff --git a/platform/windows/display_server_windows.cpp b/platform/windows/display_server_windows.cpp
+--- a/platform/windows/display_server_windows.cpp
++++ b/platform/windows/display_server_windows.cpp
+@@ -7603,7 +7603,7 @@
+ #ifdef VULKAN_ENABLED
+ 	if (p_rendering_driver == "vulkan") {
+ 		wpd.vulkan.window = wd.hWnd;
+-		wpd.vulkan.instance = hInstance;
++		wpd.vulkan.instance = hInstance ? hInstance : GetModuleHandle(nullptr);
+ 	}
+ #endif
+ #ifdef D3D12_ENABLED

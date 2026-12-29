@@ -6,7 +6,7 @@ import unittest
 
 import catalog
 from analysis import report
-from activity_evidence import DRIVE_PROFILE, _identity_problem, _motion_receipt_valid, _verify_trajectory
+from activity_evidence import DRIVE_PROFILE, boat_energy_label, _identity_problem, _motion_receipt_valid, _verify_trajectory
 from runner import read_json, write_json
 from test_godtest import artifacts
 
@@ -81,6 +81,43 @@ class ActivityEvidenceTests(unittest.TestCase):
             path.write_text("\n".join(rows).replace(",102.0,", ",114.0,"), encoding="utf8")
             with self.assertRaises(ValueError):
                 _verify_trajectory(path, {(0, "boat_oval"): phase}, state)
+
+    def test_manta_drives_and_signed_return_leg(self):
+        state = [102, 119, 0, 0, 0, 0, math.sqrt(.5), 0, 0, math.sqrt(.5), 0, 0, 0]
+        rows = ["wall_usec,cycle,phase,tick,sim_s,north_m,east_m,down_m,paused,crashed"]
+        for tick in range(0, 1921, 24):
+            angle = min(math.pi, max(0, tick - 480) * math.pi / 720)
+            n = 110 - 8 * math.cos(angle)
+            e = 119 + min(tick / 24, 20) + 8 * math.sin(angle) - max(0, tick - 1200) / 30
+            rows.append(f"{tick*1000000//240},0,boat_oval,{tick},{tick/240},{n},{e},0,0,0")
+        cases = (("manta-electric-oval", dict(pack_ah=5), dict(charge=0.992), "charge 99.2%"),
+                 ("manta-nitro-waves", dict(tank_ml=300), dict(fuel_ml=292.4), "fuel 292.4 mL"))
+        for route, capacity, energy, label in cases:
+            manifest = catalog.scenario(route, {"sample_s": 8})
+            vehicle = manifest["aircraft"]
+            physics = dict(vehicle=vehicle, hull="reference", data="a"*64, lake="b"*64, course="club-oval-v2",
+                           effects=True, waves=route.endswith("-waves"), **capacity)
+            identity = dict(camera={"view": "chase"}, backend={"backend": "gdscript_reference"}, physics=physics,
+                            flight_aircraft=dict(requested=vehicle, flight=vehicle, model=vehicle, data_sha256="a"*64))
+            self.assertEqual(_identity_problem(manifest, identity), "")
+            for change in (dict(waves=not physics["waves"]), dict(vehicle=catalog.BOAT), dict(tank_ml=0, pack_ah=0)):
+                self.assertTrue(_identity_problem(manifest, dict(identity, physics=dict(physics, **change))))
+            pilot = dict(profile="experimental-god-activity-v1", phase="boat_oval", family="boat", gates=4,
+                         phase_start_tick=0, phase_end_tick=1920, tick=1920, required_motion_ticks=1920,
+                         motion_ticks=1920, pilot_updates=1921, done=True, failed=False, brake_ticks=0,
+                         forward_displacement_m=-4, speed_mps=8, peak_speed_mps=10, **energy)
+            phase = dict(name="boat_oval", start_tick=0, end_tick=1920, start_usec=0, end_usec=8000000, pilot=pilot)
+            self.assertTrue(_motion_receipt_valid(phase, manifest))
+            self.assertEqual(boat_energy_label(pilot), label)
+            for change in (dict(gates=3), dict(charge=0.9, fuel_ml=290), dict.fromkeys(energy, 0)):
+                self.assertFalse(_motion_receipt_valid(dict(phase, pilot=dict(pilot, **change)), manifest))
+            with tempfile.TemporaryDirectory() as work:
+                path = Path(work) / "trajectory.csv"
+                path.write_text("\n".join(rows), encoding="utf8")
+                _verify_trajectory(path, {(0, "boat_oval"): phase}, state)
+                pilot["forward_displacement_m"] = 4
+                with self.assertRaisesRegex(ValueError, "forward displacement"):
+                    _verify_trajectory(path, {(0, "boat_oval"): phase}, state)
 
     def test_ramp_requires_sampled_height_and_braking(self):
         with tempfile.TemporaryDirectory() as work:

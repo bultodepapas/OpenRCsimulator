@@ -76,6 +76,21 @@ class PackageTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             rt.checked_pair(path)
 
+    def test_incomplete_ci_kernel_install_fails_before_export(self):
+        path = self.root / rt.KERNEL / "LICENSE.godot-cpp.md"
+        path.parent.mkdir(parents=True)
+        with self.assertRaisesRegex(ValueError, "godot-cpp license"):
+            rt.check_kernel_license(self.root)
+        path.write_bytes(b"unrelated")
+        with self.assertRaisesRegex(ValueError, "godot-cpp license"):
+            rt.check_kernel_license(self.root)
+        with patch.object(rt, "read_json", side_effect=[
+                {"godot_cpp": {"commit": "pin"}},
+                {"sources": [{"component": "godot-cpp bindings", "revision": "pin",
+                              "license_file_sha256": sha256(b"license\n").hexdigest()}]}]):
+            path.write_bytes(b"license\r\n")
+            rt.check_kernel_license(self.root)
+
     @patch.object(rt, "ground_identity")
     def test_pack_links_build_engine_and_native_receipt(self, ground):
         exe = self.root / rt.EXE

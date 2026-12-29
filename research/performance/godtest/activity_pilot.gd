@@ -3,6 +3,7 @@ extends RefCounted
 ## Each input poll reads the body committed by the previous physics tick.
 
 const M := preload("res://physics/math3d.gd")
+const Manta := preload("res://data/boats/manta_720.gd")
 const Cars := preload("res://vehicles/ground/vehicle_catalog.gd")
 const PROFILE := "experimental-god-activity-v1"
 const DRIVE_PROFILE := "experimental-god-car-drive-v2"
@@ -78,9 +79,9 @@ func configure(owner: Node, _field: Dictionary, _scenery: Dictionary, options: D
 			return {ok = false, reason = "prepared car differs from requested car"}
 		family = "car"
 		nitro_track = vehicle == "monster-car-2" and owner.spawn_id == "track_start"
-	elif vehicle == "openrc-speedboat-460":
+	elif vehicle == Manta.SPRINT or Manta.is_manta(vehicle):
 		if owner.course == null or owner.course.slalom or owner.sim.model.identity.vehicle != vehicle:
-			return {ok = false, reason = "requires Sprint 460 oval trial"}
+			return {ok = false, reason = "requires the selected boat in an oval trial"}
 		family = "boat"
 	elif vehicle == "rc-blimp-5m":
 		if owner.options.start != "air" or float(owner.options.wind_speed_mps) != 0.0:
@@ -350,7 +351,10 @@ func observe() -> Dictionary:
 		done = done, failed = not reason.is_empty(), reason = reason}
 	if family == "boat":
 		result.gates = session.course.next
-		result.charge = session.sim.continuous[2]
+		if session.sim.model.identity.vehicle == Manta.NITRO:
+			result.fuel_ml = session.sim.continuous[2] * session.spec.capacity
+		else:
+			result.charge = session.sim.continuous[2]
 	if _profile() == DRIVE_PROFILE:
 		result.brake_entry_mps = brake_entry_speed
 		result.braking_distance_m = stopping_distance

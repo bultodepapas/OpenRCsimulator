@@ -18,7 +18,7 @@ import sys
 import time
 import uuid
 
-from catalog import BOAT, CARS, SHADOW_CHOICES, validate
+from catalog import BOATS, CARS, SHADOW_CHOICES, validate
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
@@ -1045,7 +1045,7 @@ def run(manifest: dict, output: Path | None = None, *, godot: str | None = None,
         raise ValueError("GOD TEST on an enrolled host requires the admitted godtest.py CLI or inherited attempt")
     validate(manifest)
     render_options = rendering_options(manifest)
-    if manifest.get("require_native") and not manifest["headless"] and manifest["aircraft"] not in (*CARS, BOAT):
+    if manifest.get("require_native") and not manifest["headless"] and manifest["aircraft"] not in (*CARS, *BOATS):
         # Fail before creating, freezing or launching, not after a reference-backend flight.
         stale = native_install_problem(Path(snapshot["root"]) if snapshot else ROOT,
                                        engine=Path(godot or _bridge().godot()).resolve())

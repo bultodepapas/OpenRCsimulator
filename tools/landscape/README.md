@@ -1,5 +1,7 @@
 # Landscape upgrade tools
 
+For the Club shoreline, fish and race buoys, use the [lake generator and checks](lake/README.md#club-lake-detail).
+
 For the Kyoto district tile list, Python dependencies and conversion command, see [Regenerate the district](../../docs/LANDSCAPES.md#regenerate-the-district).
 
 Status: LU-06–14 native evidence tooling, updated 2026-11-01. Current target: official Godot 4.8-beta2 Compatibility. Historical LU evidence below remains scoped to its recorded engine. `verify_materials.py --engine beta1` explicitly selects historical beta1 verification; every capture in a comparison must use the selected exact build.

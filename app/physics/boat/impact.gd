@@ -19,6 +19,8 @@ enum { FREE, BANK, ROLL, BUOY, RIGHTING }
 enum { HULL = 5, PROP, RUDDER, SCUFF_X, SCUFF_Y, SCUFF_Z, AT, SPEED, CLOSING,
 	NORTH, EAST, NN, NE, MARK, KICK, COUNT }
 
+const CAPSULES := [[STERN, BOW, 0.0, HALF_BEAM, HULL]]
+
 # FRD feature centres or deepest rim points. The last value identifies the part.
 const FEATURES := [
 	[-0.205, 0.0, 0.066, RUDDER], [-0.180, 0.0, 0.060, PROP],
@@ -53,14 +55,15 @@ static func valid(a: PackedFloat64Array, mode: int, tick: int) -> bool:
 
 ## At a shoreline use the inward distance gradient. A buoy supplies its own
 ## horizontal contact normal and the centreline station from the swept test.
-static func bank_contact(b: PackedFloat64Array, lake: Dictionary) -> Dictionary:
+static func bank_contact(b: PackedFloat64Array, lake: Dictionary, shape := {}) -> Dictionary:
 	var shore := Lake.shore_distance_validated(lake, b[0], b[1])
-	if shore > 0.33 and b[2] + 0.33 < float(lake.water_level_down_m) + Lake._bed_depth(lake.bed_profile, shore - 0.33):
+	var radius: float = shape.get("radius", 0.33)
+	if shore > radius and b[2] + radius < float(lake.water_level_down_m) + Lake._bed_depth(lake.bed_profile, shore - radius):
 		return {}
 	var q := b.slice(6, 10)
 	var hit := {}
 	var worst := -INF
-	for f: Array in FEATURES:
+	for f: Array in shape.get("features", FEATURES):
 		var local := M.v3(f[0], f[1], f[2])
 		var off := M.q_rotate(q, local)
 		var n := b[0] + off[0]
@@ -96,18 +99,33 @@ static func damage(a: PackedFloat64Array, part: int, severity: float, local: Pac
 
 ## Resolve the normal velocity of a point on the hull, including yaw.
 ## A returning mooring acts as a moving constraint with no extra bounce.
-static func _push(b: PackedFloat64Array, arm: PackedFloat64Array, nn: float, ne: float,
-		normal_speed: float, gain: float, extra_inverse_mass: float) -> PackedFloat64Array:
+static func _push(frame: Dictionary, arm: PackedFloat64Array, nn: float, ne: float,
+		normal_speed: float, gain: float, extra_inverse_mass: float, shape: Dictionary) -> PackedFloat64Array:
+	var b: PackedFloat64Array = frame.body
+	var mass := MASS
+	var iz := IZ
 	var q := b.slice(6, 10)
+	var cg := PackedFloat64Array()
+	if shape.has("properties"):
+		var props: Dictionary = shape.properties.call(frame.continuous)
+		mass = props.mass_kg
+		iz = props.inertia[2]
+		cg = M.q_rotate(q, props.cg_body_m)
 	var v := M.q_rotate(q, b.slice(3, 6))
-	var lever := arm[0] * ne - arm[1] * nn
+	var point_lever := arm[0] * ne - arm[1] * nn
+	var lever := point_lever if cg.is_empty() else point_lever - cg[0] * ne + cg[1] * nn
 	var spin := M.q_rotate(q, b.slice(10, 13))
-	var closing := maxf(0.0, normal_speed - v[0] * nn - v[1] * ne - spin[2] * lever)
-	var inverse := 1.0 / MASS + lever * lever / IZ + extra_inverse_mass
+	var closing := maxf(0.0, normal_speed - v[0] * nn - v[1] * ne - spin[2] * point_lever)
+	var inverse := 1.0 / mass + lever * lever / iz + extra_inverse_mass
 	var impulse := gain * closing / inverse
-	v[0] += impulse * nn / MASS
-	v[1] += impulse * ne / MASS
-	spin[2] += impulse * lever / IZ
+	v[0] += impulse * nn / mass
+	v[1] += impulse * ne / mass
+	var delta_spin := impulse * lever / iz
+	spin[2] += delta_spin
+	if not cg.is_empty():
+		# The state stores velocity at the datum, not at the moving CG.
+		v[0] += delta_spin * cg[1]
+		v[1] -= delta_spin * cg[0]
 	var inv := M.q_conj(q)
 	var velocity := M.q_rotate(inv, v)
 	var rates := M.q_rotate(inv, spin)
@@ -117,10 +135,12 @@ static func _push(b: PackedFloat64Array, arm: PackedFloat64Array, nn: float, ne:
 	return PackedFloat64Array([closing, impulse, 0.5 * closing * closing / inverse])
 
 
-static func strike(frame: Dictionary, tick: int, hit: Dictionary, buoy: bool) -> void:
+static func strike(frame: Dictionary, tick: int, hit: Dictionary, buoy: bool, shape := {}) -> void:
 	var b: PackedFloat64Array = frame.body
 	var a: PackedFloat64Array = frame.aux
 	a[0] = 0.0
+	if shape.has("ignition"):
+		a[shape.ignition] = 0.0
 	a[AT] = tick
 	a[SPEED] = M.norm(b.slice(3, 6))
 	a[NORTH] = hit.n
@@ -130,13 +150,13 @@ static func strike(frame: Dictionary, tick: int, hit: Dictionary, buoy: bool) ->
 	# A compliant float moves with the impulse. Retain some normal
 	# speed on the bank to run up the slope before coming to rest.
 	var arm := M.q_rotate(b.slice(6, 10), hit.local)
-	var response := _push(b, arm, hit.nn, hit.ne, 0.0, 1.48 if buoy else 0.48, 1.0 / FLOAT_MASS if buoy else 0.0)
+	var response := _push(frame, arm, hit.nn, hit.ne, 0.0, 1.48 if buoy else 0.48, 1.0 / FLOAT_MASS if buoy else 0.0, shape)
 	a[CLOSING] = response[0]
 	frame.modes[0] = BUOY if buoy else BANK
 	if buoy:
 		a[MARK] = hit.mark
 		a[KICK] = response[1] / FLOAT_MASS
-		separate(frame, 0.0)
+		separate(frame, 0.0, shape)
 	# Estimated loss of serviceability, not measured material fracture.
 	var energy := response[2]
 	damage(a, hit.part, smoothstep(0.4, 19.0 if hit.part == HULL else 8.0, energy) * (0.55 if buoy else 0.92), hit.local)
@@ -150,21 +170,36 @@ static func buoy_offset(kick: float, age: float) -> float:
 ## The float may spring back while the shaft is still coasting. Project
 ## the moving circle out of the horizontal capsule and cancel only inward
 ## relative motion. A persistent contact generates no new event or damage.
-static func separate(frame: Dictionary, age: float) -> void:
+static func separate(frame: Dictionary, age: float, shape := {}) -> void:
 	var b: PackedFloat64Array = frame.body
 	var a: PackedFloat64Array = frame.aux
 	var distance := BUOY_RADIUS + buoy_offset(a[KICK], age)
 	var dn := b[0] - a[NORTH] + a[NN] * distance
 	var de := b[1] - a[EAST] + a[NE] * distance
-	if dn * dn + de * de > (BOW + HALF_BEAM + BUOY_RADIUS) ** 2:
+	if dn * dn + de * de > (float(shape.get("radius", BOW + HALF_BEAM)) + BUOY_RADIUS) ** 2:
 		return
 	var fn := 1.0 - 2.0 * (b[8] * b[8] + b[9] * b[9])
 	var fe := 2.0 * (b[6] * b[9] + b[7] * b[8])
-	var station := clampf(-(dn * fn + de * fe) / maxf(1e-12, fn * fn + fe * fe), STERN, BOW)
-	dn += station * fn
-	de += station * fe
+	var rn := 2.0 * (b[7] * b[8] - b[6] * b[9])
+	var re := 1.0 - 2.0 * (b[7] * b[7] + b[9] * b[9])
+	var worst := -INF
+	var arm_n := 0.0
+	var arm_e := 0.0
+	var radius := HALF_BEAM
+	for capsule: Array in shape.get("capsules", CAPSULES):
+		var x: float = dn + capsule[2] * rn
+		var y: float = de + capsule[2] * re
+		var station := clampf(-(x * fn + y * fe) / maxf(1e-12, fn * fn + fe * fe), capsule[0], capsule[1])
+		var gap: float = capsule[3] - sqrt((x + station * fn) ** 2 + (y + station * fe) ** 2)
+		if gap > worst:
+			worst = gap
+			arm_n = station * fn + capsule[2] * rn
+			arm_e = station * fe + capsule[2] * re
+			radius = capsule[3]
+	dn += arm_n
+	de += arm_e
 	var length := sqrt(dn * dn + de * de)
-	var overlap := HALF_BEAM + BUOY_RADIUS - length
+	var overlap := radius + BUOY_RADIUS - length
 	if overlap <= 0.0:
 		return
 	var nn := dn / length if length > 1e-10 else a[NN]
@@ -173,7 +208,7 @@ static func separate(frame: Dictionary, age: float) -> void:
 	b[1] += ne * overlap
 	var rate := a[KICK] * exp(-3.4 * age) * (cos(9.0 * age) - 3.4 / 9.0 * sin(9.0 * age))
 	var normal_speed := -rate * (a[NN] * nn + a[NE] * ne)
-	_push(b, M.v3(station * fn, station * fe, 0.0), nn, ne, normal_speed, 1.0, 0.0)
+	_push(frame, M.v3(arm_n, arm_e, 0.0), nn, ne, normal_speed, 1.0, 0.0, shape)
 
 
 ## Coulomb friction plus speed-dependent run-up resistance. Integrate the
@@ -187,7 +222,7 @@ static func slide(vn: float, ve: float, spin: float, dt: float) -> PackedFloat64
 	return PackedFloat64Array([vn * travel, ve * travel, vn * gain, ve * gain, spin / (1.0 + dt * 9.0)])
 
 
-static func run_up(prior: Dictionary, frame: Dictionary, lake: Dictionary, dt: float, solver: Callable) -> void:
+static func run_up(prior: Dictionary, frame: Dictionary, lake: Dictionary, dt: float, solver: Callable, shape := {}) -> void:
 	var old: PackedFloat64Array = prior.body
 	var b: PackedFloat64Array = frame.body
 	var q := old.slice(6, 10)
@@ -200,12 +235,17 @@ static func run_up(prior: Dictionary, frame: Dictionary, lake: Dictionary, dt: f
 	var yaw := angles[0] + (spin + step[4]) * 0.5 * dt
 	var n := cos(yaw)
 	var e := sin(yaw)
-	var front := Lake._terrain_point_state(lake, b[0]+0.19*n, b[1]+0.19*e)[6]
-	var rear := Lake._terrain_point_state(lake, b[0]-0.147*n, b[1]-0.147*e)[6]
-	var slope := clampf(atan2(rear-front, 0.337), -0.4, 0.4)
+	var features: Array = shape.get("features", FEATURES)
+	var x1: float = shape.get("front", 0.19)
+	var x2: float = shape.get("rear", 0.147)
+	var z1: float = shape.get("front_depth", 0.015)
+	var z2: float = shape.get("rear_depth", 0.034)
+	var front := Lake._terrain_point_state(lake, b[0]+x1*n, b[1]+x1*e)[6]
+	var rear := Lake._terrain_point_state(lake, b[0]-x2*n, b[1]-x2*e)[6]
+	var slope := clampf(atan2(rear-front, 0.337 if shape.is_empty() else x1 + x2), -0.4, 0.4)
 	var pitch := lerpf(angles[1], slope, dt * 14.0)
 	var attitude := M.q_from_euler(yaw, pitch, angles[2] / (1.0 + dt * 12.0))
-	var bed := minf(front - 0.015 + 0.19*sin(pitch), rear - 0.034 - 0.147*sin(pitch))
+	var bed := minf(front - z1 + x1*sin(pitch), rear - z2 - x2*sin(pitch))
 	var target := minf(bed, float(lake.water_level_down_m))
 	b[2] = lerpf(old[2], target, minf(1.0, dt * 38.0))
 	var inv := M.q_conj(attitude)
@@ -220,7 +260,7 @@ static func run_up(prior: Dictionary, frame: Dictionary, lake: Dictionary, dt: f
 	var distance := sqrt(step[0]*step[0] + step[1]*step[1])
 	if distance > 0.0:
 		for index in 3:
-			var f: Array = FEATURES[index]
+			var f: Array = features[index]
 			var local := M.v3(f[0], f[1], f[2])
 			var off := M.q_rotate(attitude, local)
 			var depth := b[2] + off[2] - Lake._terrain_point_state(lake, b[0]+off[0], b[1]+off[1])[6]

@@ -305,3 +305,23 @@ L10b reuses the flight-cue harness for the pilot station:
 ```
 
 Front, rear and raised views require a visible one-draw cue below 400 triangles. Both runway-threshold views use the field's actual pilot eye and require identical on/off pixels. A modified-pixel control tests that equality guard; it does not render an occluder. Default repeat and scenery-on runs produce 30 images. Both cue modes run in `app/capture.sh`. [L10b evidence and limits](../../docs/research/visual-quality-implementation/L10b/README.md).
+
+## RCV-53 articulated Blender study
+
+[Design and reference set](../../docs/plans/rc-tracked-groomer.md) · [Generator](neve360.py) · [Saved-scene checks](check_neve360.py)
+
+On an available Blender host, use Blender 5.2.2 with a fresh output directory. The generator resets the scene. Run it in its own process.
+
+```sh
+blender -b --factory-startup --python-exit-code 1 -P tools/ground/neve360.py -- tmp/neve360-study
+blender -b --factory-startup tmp/neve360-study/Neve360.blend --python-exit-code 1 -P tools/ground/check_neve360.py
+blender -b --factory-startup tmp/neve360-study/Neve360.blend --python-exit-code 1 -P tools/ground/neve360_exploded.py
+```
+
+The last command saves a static exploded view as `Neve360-Service.blend` and renders `Exploded.png`. The main output includes the editable scene, `assembly.json` and eight inspection renders. Append `preview` to the generator command for smaller stills or `motion` for a 97-frame camera pass followed by full-size stills. On compatible NVIDIA hosts, `gpu` requests CUDA for rendering. Confirm the selected device in the log. All meshes, materials and fonts are local to the file.
+
+Play frames 1–97 at 24 fps. The test stand runs forward through frame 41, counter-rotates through 69 and reverses through 97. Hide collections 05 and 06 to inspect the powertrain and 03 to see the running gear. The `Bogie` and `Cartridge` renders also remove the outer road wheels. The `Reduction` render hides the cassette cover and the external hardware on that side.
+
+The Outliner holds the pivots under `Neve_360`. Enable overlays to see the empty axes. Make a single-user copy of a repeated mesh to edit one instance. Dimensions in the generator are millimetres, converted to metres on creation. Local +Y is forward, +X right and +Z up. The pivot manifest uses parent-local metres. Rebuild after editing the geometry or motion so the web shape keys, shafts and walking beams stay synchronized.
+
+The generator checks closed edges, transforms, belt length and adjacent roller gaps. The reload check includes a mesh connectivity test at rest, then samples geared rotation, support geometry, seam spacing, moving web locations and selected surface intersections at integer frames. Read the [audit and limits](../../docs/plans/rc-tracked-groomer.md#mechanical-audit) before using the study for other work.

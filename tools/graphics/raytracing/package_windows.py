@@ -151,7 +151,19 @@ def ground_identity(receipt, dll_hash):
             "invalid ground vehicle receipt or library")
 
 
+def check_kernel_license(folder):
+    # NK-4 CI uploads the DLL and its receipts separately from the dependency license.
+    pin = read_json(ROOT / "research/native-kernel/toolchain-lock.json")["godot_cpp"]["commit"]
+    records = read_json(ROOT / "research/native-slipstream/sources.json")["sources"]
+    hashes = [r["license_file_sha256"] for r in records
+              if r["component"] == "godot-cpp bindings" and r["revision"] == pin]
+    path = folder / KERNEL / "LICENSE.godot-cpp.md"
+    require(path.is_file() and hashes == [sha256(path.read_bytes().replace(b"\r\n", b"\n")).hexdigest()],
+            f"missing or mismatched godot-cpp license at {path} for {pin}")
+
+
 def stage_project(work, template, nk, tool_root, engine):
+    check_kernel_license(ROOT / "app")
     release.desktop_template_inputs(ROOT, ROOT)
     for raw in release.git(ROOT, "ls-files", "-z", "--", "app", "assets/aircraft",
                            "research/performance/session_probe.gd").split(b"\0"):
@@ -256,6 +268,7 @@ def inspect_candidate(folder, path, source):
     engine = binding(path, pair)
     template = path.parent / pair["template_release"]["path"]
     files = inventory(folder)
+    check_kernel_license(folder)
     require((folder / PLAYER_GUIDE).read_bytes() == (HERE / "windows-player.txt").read_bytes(),
             "incorrect player instructions")
     require(code_hash(folder / EXE) == code_hash(template), "executable code differs from paired template")

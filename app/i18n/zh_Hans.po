@@ -15413,3 +15413,24 @@ msgstr "N  修理"
 
 msgid "Hit a return buoy"
 msgstr "撞到返航浮标"
+
+msgid "RC tunnel racer · 720 mm · 4S electric"
+msgstr "遥控双体赛艇 · 720 毫米 · 4S 电动"
+
+msgid "RC tunnel racer · 720 mm · two-stroke nitro"
+msgstr "遥控双体赛艇 · 720 毫米 · 二冲程硝基发动机"
+
+msgid "S  Slalom     N  Refuel     K  Calm / waves     F  Replay"
+msgstr "S  绕桩     N  加油     K  平静 / 波浪     F  回放"
+
+msgid "E  Endurance (%d laps)"
+msgstr "E  耐力赛（%d 圈）"
+
+msgid "Reserve"
+msgstr "余量不足"
+
+msgid "Power limited"
+msgstr "动力受限"
+
+msgid "Fuel depleted"
+msgstr "燃料耗尽"

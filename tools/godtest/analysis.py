@@ -21,7 +21,7 @@ from pace_windows import PaceWindowAccumulator
 from render_evidence import RenderAccumulator, validate_rendering
 from gpu_coverage import validate_gpu_timing
 from graphics_evidence import validate_graphics, validate_shadows
-from activity_evidence import DRIVE_PROFILE, activity_problems
+from activity_evidence import DRIVE_PROFILE, activity_problems, boat_energy_label
 from club_evidence import SHOTS, club_problem
 
 REDUCER_SOURCES = {name: hashlib.sha256(Path(__file__).with_name(name).read_bytes()).hexdigest()
@@ -1175,7 +1175,7 @@ def report(directory: Path, *, write: bool = True, on_chunk=None) -> dict:
                     continue
                 pilot = phase["pilot"]
                 outcome = (f"Braked to {pilot['speed_mps']:.2f} m/s" if phase["name"] == "car_drive"
-                           else f"{pilot['gates']} gates, charge {pilot['charge']:.1%}" if phase["name"] == "boat_oval"
+                           else f"{pilot['gates']} gates, {boat_energy_label(pilot)}" if phase["name"] == "boat_oval"
                            else f"Minimum clearance {pilot['min_agl_m']:.2f} m")
                 if phase["name"] == "car_drive" and pilot.get("profile") == DRIVE_PROFILE:
                     outcome += (f" from {pilot['brake_entry_mps']:.2f} m/s over {pilot['braking_distance_m']:.3f} m, "

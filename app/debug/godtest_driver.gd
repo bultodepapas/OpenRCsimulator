@@ -5,7 +5,8 @@ extends Node
 const PILOT_PHASES := ["club_pass", "takeoff", "climb_right", "farmhouse", "flag", "right_circuit", "runway_circuit", "roll", "recover", "large_loop", "approach", "landing", "stop", "rotor_takeoff", "rotor_hover", "car_drive", "airship_cruise", "boat_oval"]
 const CARS := preload("res://vehicles/ground/vehicle_catalog.gd").IDS
 const CAR_SPAWNS := {"runway": "start", "track": "track_start"}
-const BOAT := "openrc-speedboat-460"
+const Manta := preload("res://data/boats/manta_720.gd")
+const BOATS := {Manta.SPRINT: "sprint", Manta.ELECTRIC: "manta-electric", Manta.NITRO: "manta-nitro"}
 const BOAT_VIEWS := ["pilot", "chase", "fpv"]
 const AIRSHIP := "rc-blimp-5m"
 const HELI := "xcell-60-research"
@@ -267,7 +268,7 @@ func _run() -> void:
 	var catalog: Script = load("res://app_state/aircraft_catalog.gd")
 	var aircraft := str(config.aircraft)
 	var rotor := aircraft in [HELI, DRONE]
-	var activity_pilot := aircraft in CARS or aircraft in [AIRSHIP, BOAT]
+	var activity_pilot := aircraft in CARS or aircraft == AIRSHIP or aircraft in BOATS
 	if not rotor and not activity_pilot and (not catalog.is_player_selectable(aircraft) or not catalog.can_fly(aircraft) or catalog.is_rotorcraft(aircraft)):
 		_fail("this runtime requires a supported player-selectable vehicle")
 		return
@@ -286,8 +287,9 @@ func _run() -> void:
 		var maneuver := "car_drive" if aircraft in CARS else "airship_cruise"
 		var valid_start := CAR_SPAWNS.has(config.start) if aircraft in CARS else str(config.start) == "airborne"
 		var cameras := ["chase", "pilot", "orbit"]
-		if aircraft == BOAT:
-			valid_start = config.start == "lake" and config.id in ["sprint-oval", "sprint-waves"]
+		if aircraft in BOATS:
+			var route: String = BOATS[aircraft]
+			valid_start = config.start == "lake" and config.id in [route + "-oval", route + "-waves"]
 			cameras = BOAT_VIEWS
 			maneuver = "boat_oval"
 		var allowed := ["startup", "selection", "loading", maneuver, "home", "shutdown"]
@@ -576,7 +578,7 @@ func _configure_home() -> bool:
 		if app.home.livery_id != paint:
 			_fail("Home refused the requested paint")
 			return false
-	if str(config.aircraft) not in [DRONE, BOAT] and config.aircraft not in CARS and not app.set_start_choice(str(config.start)):
+	if config.aircraft != DRONE and config.aircraft not in BOATS and config.aircraft not in CARS and not app.set_start_choice(str(config.start)):
 		_fail("Home refused the requested start")
 		return false
 	var weather_id := str(config.get("weather", "calm"))
@@ -612,7 +614,7 @@ func _configure_home() -> bool:
 		return false
 	var start := str(app.home.start_choice)
 	if str(config.aircraft) == DRONE: start = "pad"
-	if config.aircraft in CARS or config.aircraft == BOAT: start = str(config.start)
+	if config.aircraft in CARS or config.aircraft in BOATS: start = str(config.start)
 	identity.selection = {aircraft = str(app.home.selected_id()), start = start,
 		landscape = str(app.landscape_id), time = str(app.preferences.time_of_day),
 		weather = app.preferences.weather_config.duplicate(true), sky = app.preferences.sky_config.duplicate(true),
@@ -735,20 +737,21 @@ func _check_rc_track(session: Node) -> bool:
 
 ## Home owns the exclusive activity slot, simulator and physics process for all activity families.
 func _is_vehicle_activity() -> bool:
-	return config.get("aircraft", "") in CARS or config.get("aircraft", "") in [AIRSHIP, DRONE, BOAT]
+	var vehicle := str(config.get("aircraft", ""))
+	return vehicle in CARS or vehicle in BOATS or vehicle in [AIRSHIP, DRONE]
 
 
 func _activity_menu(activity: Node) -> bool:
-	if config.aircraft == BOAT: return activity.session.paused
+	if config.aircraft in BOATS: return activity.session.paused
 	return activity.dashboard.menu_visible if config.aircraft in CARS else activity.hud.menu_visible
 
 
 func _load_activity(pilot_script: Script) -> bool:
 	_event("fly_requested", {})
-	if config.aircraft == BOAT:
-		if app.home.boat_waves != (config.id == "sprint-waves"):
+	if config.aircraft in BOATS:
+		if app.home.boat_waves != str(config.id).ends_with("-waves"):
 			app.home.start_button.pressed.emit()
-		if app.home.fly_button.disabled or app.home.boat_waves != (config.id == "sprint-waves"):
+		if app.home.fly_button.disabled or app.home.boat_waves != str(config.id).ends_with("-waves"):
 			_fail("Home did not offer the requested Club lake setup")
 			return false
 	app.home.fly_button.pressed.emit()
@@ -763,11 +766,11 @@ func _load_activity(pilot_script: Script) -> bool:
 	var activity: Node = app.ground_vehicle
 	var session: Node = activity.session
 	if not _check_graphics("activity ready"): return false
-	if not session.prepared or not str(session.error if config.aircraft == BOAT else session.fault_reason).is_empty():
+	if not session.prepared or not str(session.error if config.aircraft in BOATS else session.fault_reason).is_empty():
 		_fail("activity session failed to prepare")
 		return false
 	var start: String
-	if config.aircraft == BOAT:
+	if config.aircraft in BOATS:
 		if not _prepare_boat(activity, session): return false
 		start = "lake"
 	elif config.aircraft in CARS:
@@ -795,7 +798,7 @@ func _load_activity(pilot_script: Script) -> bool:
 	if not session.paused or not _activity_menu(activity) or identity.camera.view != config.camera:
 		_fail("activity Ready menu or selected camera did not match the request")
 		return false
-	if config.aircraft != DRONE and ((config.aircraft != BOAT and activity.field_path != app.field_path) or activity.sky_config.preset != config.sky \
+	if config.aircraft != DRONE and ((config.aircraft not in BOATS and activity.field_path != app.field_path) or activity.sky_config.preset != config.sky \
 			or int(activity.sky_config.seed) != int(config.seed) or app.preferences.time_of_day != config.time):
 		_fail("vehicle activity environment differs from the requested Home selection")
 		return false
@@ -804,7 +807,7 @@ func _load_activity(pilot_script: Script) -> bool:
 		return false
 	_event("flight_ready", {tick = session.sim.tick, paused = session.paused, start = start})
 	pilot = pilot_script.new()
-	var configured: Variant = pilot.configure(session, activity._field if config.aircraft == BOAT else activity.field, {}, config)
+	var configured: Variant = pilot.configure(session, activity._field if config.aircraft in BOATS else activity.field, {}, config)
 	if not configured is Dictionary or not configured.get("ok", false):
 		_fail("pilot configuration refused: " + str(configured))
 		return false
@@ -817,7 +820,7 @@ func _load_activity(pilot_script: Script) -> bool:
 		activity.scripted_controls = pilot.car_controls
 	elif config.aircraft == AIRSHIP:
 		activity.scripted_sticks = pilot.airship_sticks
-	elif config.aircraft == BOAT:
+	elif config.aircraft in BOATS:
 		activity.scripted_sticks = pilot.boat_sticks
 	else:
 		original_reader = activity.input.read_keys
@@ -846,7 +849,7 @@ func _load_activity(pilot_script: Script) -> bool:
 		if not running: return false
 		_event("drone_ready_draw_observed" if config.aircraft == DRONE else "activity_ready_draw_observed",
 			{drawn = Engine.get_frames_drawn()})
-	if config.aircraft == BOAT:
+	if config.aircraft in BOATS:
 		session.set_pause(false)
 		if not session.arm(0.0, 0.0):
 			_fail("boat refused neutral arming")
@@ -866,19 +869,27 @@ func _load_activity(pilot_script: Script) -> bool:
 
 
 func _prepare_boat(activity: Node, session: Node) -> bool:
-	if activity.vehicle_id != BOAT or activity._pilot.radio.connected or activity.scripted_sticks.is_valid() \
-			or activity.waves != (config.id == "sprint-waves") or activity.waves == session.lake.waves.is_empty() \
+	if activity.vehicle_id != config.aircraft or activity.energy_option != 0 or activity._pilot.radio.connected or activity.scripted_sticks.is_valid() \
+			or activity.waves != str(config.id).ends_with("-waves") or activity.waves == session.lake.waves.is_empty() \
 			or not session.launch(true):
-		_fail("expected the Sprint oval with the requested lake and keyboard input")
+		_fail("expected the selected boat on the requested Club oval with default energy and keyboard input")
 		return false
 	session.set_pause(true)
 	activity._sync_lake()
 	activity._view = BOAT_VIEWS.find(config.camera)
 	var model: Dictionary = session.sim.model.identity
 	identity.camera = {view = BOAT_VIEWS[activity._view], fov_deg = activity.camera.fov}
-	identity.flight_aircraft = {requested = BOAT, flight = activity.vehicle_id, model = model.vehicle, data_sha256 = model.data}
+	identity.flight_aircraft = {requested = config.aircraft, flight = activity.vehicle_id, model = model.vehicle, data_sha256 = model.data}
 	identity.backend = {backend = "native" if model.hull == "native" else "gdscript_reference", source = "boat hull"}
 	identity.physics = model.duplicate(true)
+	if Manta.is_manta(config.aircraft):
+		if session.spec != Manta.configuration(config.aircraft) or model.vehicle != config.aircraft:
+			_fail("loaded Manta drive or energy setup differs")
+			return false
+		if session.spec.nitro:
+			identity.physics.tank_ml = session.spec.capacity
+		else:
+			identity.physics.pack_ah = session.spec.capacity
 	identity.physics.waves = activity.waves
 	identity.physics.effects = activity.enable_effects and activity.visual.effects_enabled
 	identity.physics.spray = identity.physics.effects and activity.visual.spray_enabled
@@ -1217,7 +1228,7 @@ func _end_home() -> bool:
 		_event("home_requested_after_problem", {problem = last_flight_problem, accident = accident})
 	var activity := bound_activity
 	_unbind()
-	if config.aircraft == BOAT and is_instance_valid(activity):
+	if config.aircraft in BOATS and is_instance_valid(activity):
 		activity.session.set_pause(true)
 		activity.home_requested.emit()
 	elif _is_vehicle_activity() and is_instance_valid(activity):
@@ -1360,7 +1371,7 @@ func _flight_problem() -> String:
 	if not _same_bound_session():
 		_fail("bound flight session was replaced or removed")
 		return failure
-	if config.aircraft == BOAT:
+	if config.aircraft in BOATS:
 		if pilot == null or bound_activity.scripted_sticks != pilot.boat_sticks or bound_activity._pilot.radio.connected \
 				or bound_activity._view != BOAT_VIEWS.find(config.camera) or bound_session.replaying \
 				or bound_session.sim.model.identity.lake != identity.physics.lake or not bound_session.error.is_empty():
@@ -1501,7 +1512,7 @@ func _process(delta: float) -> void:
 		tick = bound_session.sim.tick
 		sim_s = bound_session.sim.time()
 		paused = int(_session_paused())
-		if config.aircraft == BOAT:
+		if config.aircraft in BOATS:
 			crashed = int(bound_session.sim.modes[0] != 0)
 		else:
 			crashed = _car_disabled_flag() if config.aircraft in CARS else int(not bound_session.crash.is_empty())
@@ -1933,7 +1944,7 @@ func _unbind() -> void:
 		car_damage_stage = ""
 		if is_instance_valid(bound_activity) and pilot != null and bound_activity.scripted_controls == pilot.car_controls:
 			bound_activity.scripted_controls = Callable()
-	elif config.get("aircraft", "") == BOAT:
+	elif config.get("aircraft", "") in BOATS:
 		if is_instance_valid(bound_activity) and pilot != null and bound_activity.scripted_sticks == pilot.boat_sticks:
 			bound_activity.scripted_sticks = Callable()
 	elif config.get("aircraft", "") == AIRSHIP:

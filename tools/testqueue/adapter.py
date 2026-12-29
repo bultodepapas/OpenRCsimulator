@@ -28,11 +28,16 @@ def prepare_history(preset, directory, request):
         if (ROOT / ".git").exists() or (ROOT / ".git").is_symlink():
             raise ValueError("history destination must be new inside the owned attempt")
         history = directory / "history"
-        subprocess.run(["git", "clone", "--no-checkout", "--no-hardlinks", request["source"], str(history)],
+        # The Windows RT exporter verifies every tracked byte against HEAD. Keep the
+        # submission's LF policy and allow for a cold index refresh of the full tree.
+        package = preset == "suite" and request.get("environment", {}).get("OPENRC_TEST_PART") == "rt-package"
+        config = ["-c", "core.autocrlf=false", "-c", "core.longpaths=true"] if package else []
+        subprocess.run(["git", "clone", "--no-checkout", "--no-hardlinks", *config, request["source"], str(history)],
                        check=True, capture_output=True, timeout=300, creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0)
         shutil.move(str(history / ".git"), str(ROOT / ".git"))
         subprocess.run(["git", "reset", "--mixed", request["manifest"]["commit"]], cwd=ROOT,
-                       check=True, capture_output=True, timeout=60, creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0)
+                       check=True, capture_output=True, timeout=600 if package else 60,
+                       creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0)
     elif preset == "landscape":
         subprocess.run(["git", "init", "-q", str(ROOT)], check=True, capture_output=True, timeout=30, creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0)
 

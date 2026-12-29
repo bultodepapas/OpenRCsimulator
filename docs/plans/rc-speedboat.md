@@ -1,10 +1,24 @@
 # RC speedboat on the Club lake
 
-**RCB · Experimental practice and timed courses implemented.** Open Home → Hangar → Boats → OpenRC Sprint 460. On the launch page, press **Club lake · Calm** to switch to waves, then **Launch**. The last condition stays selected until the app closes. The boat uses the Club lake regardless of the saved flight landscape. For a direct session use the pinned engine with `-- --boat` or `-- --boat-waves`. The lake and default Club scenery must be enabled. The [activity](../../app/vehicles/boat/boat_scene.gd) starts in chase view, disarmed.
+**RCB · Experimental practice and timed courses.** Open Home → Hangar → Boats. Choose Sprint 460, Manta 720 Electric or Manta 720 Nitro. On the launch page, press **Club lake · Calm** to switch to waves, then **Launch**. Home remembers the last water condition and each Manta’s supply choice until the app closes. The boat uses the Club lake regardless of the saved flight landscape. For a direct session use the pinned engine with `-- --boat` or `-- --boat-waves` for Sprint. For Manta use `-- --vehicle=openrc-manta-720-electric` or `-- --vehicle=openrc-manta-720-nitro`. Add `--boat-waves` after the vehicle argument for waves. The lake and default Club scenery must be enabled. The [activity](../../app/vehicles/boat/boat_scene.gd) starts in chase view, disarmed.
 
 The boat is single-player. [Online Club](../../services/multiplayer/README.md#open-online-from-home) uses the stock Ugly Stik. Home blocks online entry from the boat. Sharing the lake geometry does not synchronize clocks, wakes or vehicle state between players. Online boats would need an agreed hull and lake configuration, launch positions, remote poses and a multiplayer test with multiple clients.
 
 Run [God Test](../../tools/godtest/README.md#sprint-460) for the automated bend. The [audit](../research/rc-speedboat/audit.md) covers observed behavior and remaining verification.
+
+### Choose a power source
+
+On the launch page, cycle **Battery** or **Fuel** before launching a Manta. The selection sets the mass and balance for the run.
+
+| Boat | Available at launch | While driving |
+| --- | --- | --- |
+| Sprint 460 | Fixed 1,300 mAh 3S pack | The independent rudder remains effective while coasting. Drive tapers below 9% and cuts at 1%. |
+| Manta 720 Electric | 5,000 or 3,500 mAh 4S pack | The light pack saves 130 g and has more voltage sag. The HUD shows volts, pack current, charge and motor, ESC and pack temperatures. |
+| Manta 720 Nitro | 300, 150 or 75 mL in a 300 mL tank | Space starts the engine at neutral. Idle burns fuel below clutch engagement. The HUD shows crank RPM, volume, flow and engine temperature. Disarm to stop combustion. |
+
+Both Mantas steer the whole outboard. Throttle changes the turning force. At 10% of nominal capacity the reserve indicator warns the driver. The time estimate in minutes and seconds extrapolates recent consumption and can change quickly after a throttle change. Reach the two return buoys before power runs out. If stranded, use R to retrieve or N to service the boat.
+
+At zero charge, the electric steering servo stays at its last angle. The Nitro assumes a separate receiver supply. Its steering still moves after the tank empties, but the boat needs water flowing past the leg to turn. See the [30-lap results](../research/rc-speedboat/audit.md#manta-propulsion-and-endurance) for the effect of each supply choice.
 
 ### First run
 
@@ -14,24 +28,27 @@ Center steering and release power. Press Space to arm, hold W briefly and steer 
 | --- | --- |
 | Space, W, A/D | Arm or disarm, accelerate and steer. Arrow keys also work. |
 | 1, 2, 3, 4 | Shore, chase, onboard and incident view. A crash selects the incident view automatically. Press 1–3 to override it. |
-| T, S | Start a three-lap oval or a single slalom with a fresh pack. Cross the yellow gate in order. The first crossing starts the clock. A buoy strike ends the attempt. |
-| R, N | R retrieves with the remaining live charge and damage, even during playback. N repairs the boat and restarts practice with a fresh pack. |
-| K | Switch calm water and Club waves, resetting to practice with a fresh pack |
+| T, S, E | Start a three-lap oval, a single slalom or a 30-lap endurance oval with the selected supply. Cross the yellow gate in order. The first crossing starts the clock. A buoy strike ends the attempt. |
+| R, N | R retrieves with live energy, temperatures and damage, even during playback. N repairs and restarts practice with the selected battery or fuel amount. |
+| K | Switch calm water and Club waves, resetting to practice with the selected supply |
 | F | Play the current run from the beginning. F also restarts playback during a replay or after it ends. Runs of up to 30 minutes fit in the buffer. Retrieving or starting another run clears it. |
 | L | Replay from launch at normal speed, then at quarter speed starting 0.9 s before the recorded impact. Wait for the incident to finish to capture the whole sequence. |
-| U | Right a capsized boat in place when the prompt appears. Requires at least 0.85 m of shoreline clearance. Starts a new practice recording with existing damage and charge. The motor stays disarmed. |
+| U | Right a capsized boat in place when the prompt appears. Requires at least 0.85 m of shoreline clearance. Starts a new practice recording with existing damage and remaining energy. The motor stays disarmed. |
 | P, Esc | Pause or resume disarmed, or leave the activity |
 
 **After a collision.** The motor cuts out immediately and the timer stops. The boat slides on the bank, recoils from a buoy or drifts after a sustained inversion. Watch for 1.5 seconds of simulated time before the automatic pause. The panel keeps the original speed and identifies the buoy actually struck. The two return floats in practice also respond. A strike ends a timed attempt. P cannot resume a finished incident.
 
-**Damage.** A scraped hull adds drag, a damaged propeller loses thrust and a bent rudder reduces steering authority. Inspect the percentages after a crash or after retrieval. They are gameplay estimates. N, T, S and K start with repaired parts and a new pack. See the [incident review](../research/rc-speedboat/audit.md#shore-buoy-and-capsize-review) for tested cases and limits.
+**Damage.** A scraped hull adds drag, a damaged propeller loses thrust and a bent rudder reduces steering authority. Inspect the percentages after a crash or after retrieval. They are gameplay estimates. N, T, S, E and K start with repaired parts and the selected energy supply. See the [incident review](../research/rc-speedboat/audit.md#shore-buoy-and-capsize-review) for tested cases and limits.
 
 ### Implementation boundary
 
-- [Estimated design](../../app/data/boats/sport_460.gd), [float64 reference](../../app/physics/boat/model.gd) and [session](../../app/sim/boat/session.gd) implement calm trim, 64 sealed columns, local wave slope, speed-dependent lift, damping, submerged propeller disc area, shaft and servo dynamics, pack discharge and voltage sag. The Club setup limits motor duty to 73% with an estimated 16 A winding limit. The [contact model](../../app/physics/boat/impact.gd) checks eight hull and running gear points against the lake bed and bank. The [buoy sweep](../../app/sim/boat/course.gd) covers the projected hull between ticks.
+- [Manta geometry and supply data](../../app/data/boats/manta_720.gd) feed a [twin-sponson model](../../app/physics/boat/manta.gd) with separate immersed columns, a central bridge, six collision capsules and a rotating outboard. The fixed body datum follows the Blender export. The nitro tank uses the shared mass inventory and fixed-datum body derivative. Lateral fuel movement is a damped displacement estimate. It affects balance and can interrupt pickup below 8% fill. The model omits independent fluid momentum, tunnel aerodynamics and a separate starter battery.
+- [Manta drive](../../app/physics/boat/manta_drive.gd) uses a 44 mm propeller, shaft inertia, local inflow and disc coverage. The electric variant models current limiting, receiver and steering draw, thermal derating and water cooling. The two-stroke model estimates warm-up, idle, clutch slip, fuel flow and cooling. Ignition is recorded separately from throttle. The starter is implicit and fuel flow resumes when the pickup rewets. Coefficients and temperatures are game estimates. No hardware calibration is claimed.
+- [Sprint design](../../app/data/boats/sport_460.gd), [float64 reference](../../app/physics/boat/model.gd) and [session](../../app/sim/boat/session.gd) implement calm trim, 64 sealed columns, local wave slope, speed-dependent lift, damping, submerged propeller disc area, shaft and servo dynamics, pack discharge and voltage sag. The Club setup limits motor duty to 73% with an estimated 16 A winding limit. The [contact model](../../app/physics/boat/impact.gd) checks eight hull and running gear points against the lake bed and bank. The [buoy sweep](../../app/sim/boat/course.gd) covers the projected hull between ticks.
 - [Native hull, slide and wake observation](../../research/rc-speedboat/boat.cpp) are optional in source builds. [Build instructions and tests](../../research/rc-speedboat/README.md) describe fallback, receipt checks and limits. The shared simulation owns integration and rollback. [Course timing](../../app/sim/boat/course.gd) commits with the hull. Best times live only in the current activity.
-- The [Blender generator](../../tools/boat/README.md) supplies the rigged GLB and Home preview. [Visuals](../../app/vehicles/boat/visual.gd) include propeller blur and a bounded [wake and spray shader](../../app/vehicles/boat/wake.gdshader). Audio uses a proxy electric motor, existing lake ambience and re-entry splashes. Wakes have no force feedback.
-- The remaining sections describe design targets and acceptance work. Still open are measured RC coefficients and controller qualification, transient added mass, continuous terrain sweeps and measured damage thresholds, current and wind, ghost and endurance modes, full graphics tier qualification, packaged native delivery, sustained performance and wider device coverage. Surface drives, flooding, automatic righting, online races and physical wake interaction remain deferred.
+- The [Blender generator](../../tools/boat/README.md) supplies the rigged GLB and Home preview. [Visuals](../../app/vehicles/boat/visual.gd) include propeller blur and a bounded [wake and spray shader](../../app/vehicles/boat/wake.gdshader). Wakes have no force feedback.
+- [Boat audio](../../app/audio/boat_audio.gd) follows crank speed, shaft speed, blade count, disc immersion, wet stern speed and steering motion. Separate float and shore impacts play at the contact point. See the [mix and capture guide](../../tools/audio/README.md#club-boats).
+- The remaining sections describe design targets and acceptance work. Still open are measured RC coefficients and controller qualification, transient added mass, continuous terrain sweeps and measured damage thresholds, current and wind, ghost mode, full graphics tier qualification, packaged native delivery, sustained performance and wider device coverage. Surface drives, flooding, automatic righting, online races and physical wake interaction remain deferred.
 
 ## What OpenRC already supplies
 

@@ -3,6 +3,7 @@
 extends SceneTree
 
 const Roster := preload("res://app_state/vehicle_roster.gd")
+const Home := preload("res://ui/home.gd")
 const Catalog := preload("res://app_state/aircraft_catalog.gd")
 const Preferences := preload("res://app_state/preferences.gd")
 const VehiclePreview := preload("res://ui/home_vehicle_preview.gd")
@@ -34,9 +35,12 @@ func _run() -> void:
 	var ids := Roster.ids()
 	var aircraft := Catalog.player_ids()
 	check("the roster lists the stock aircraft first, in catalog order", ids.slice(0, aircraft.size()) == aircraft)
-	check("then the glider, quad, blimp, cars and speedboat", ids.slice(aircraft.size()) \
-		== PackedStringArray(["glider_trainer", "openrc-fpv5-x1", "rc-blimp-5m"] + GroundCatalog.IDS + ["openrc-speedboat-460"]), str(ids))
-	check("the boat belongs to a dedicated family", Roster.family(Roster.BOAT_ID) == Roster.BOAT)
+	var boats := ["openrc-speedboat-460", "openrc-manta-720-electric", "openrc-manta-720-nitro"]
+	check("then the glider, quad, blimp, cars and boats", ids.slice(aircraft.size()) \
+		== PackedStringArray(["glider_trainer", "openrc-fpv5-x1", "rc-blimp-5m"] + GroundCatalog.IDS + boats), str(ids))
+	check("all launchable boats belong to the lake family", Roster.BOAT_IDS == boats
+		and boats.all(func(id: String) -> bool: return Roster.family(id) == Roster.BOAT))
+	_check_boat_setup()
 	check("technical aircraft stay out of the roster", not ids.has("stik-glow-61fx-2t") and not Roster.has("stik-glow-61fx-2t"))
 	for id: String in ids:
 		var entry := Roster.entry(id)
@@ -75,8 +79,14 @@ func _run() -> void:
 			check("parked boat preloads its cradle below the rudder",
 				model.root.find_child("saddles", true, false) != null and bounds.position.y < -0.098
 				and VehiclePreview.BOAT_CRADLE in VehiclePreview.extra_scene_paths(id))
+		elif Roster.Manta.is_manta(id):
+			check(id + " uses its own tunnel hull and stand", model.root.vehicle_id == id
+				and path == VehiclePreview.BoatVisual.MANTA_PATH and bounds.size.z > 0.8
+				and model.root.find_child("saddles", true, false) != null
+				and VehiclePreview.BoatVisual.MANTA_STAND_PATH in VehiclePreview.extra_scene_paths(id))
+			check(id + " displays the selected outboard", (model.root._nitro != null) == (id == Roster.Manta.NITRO))
 		var presentation := VehiclePreview.prepare(model, bounds)
-		if id == Roster.BOAT_ID:
+		if id in Roster.BOAT_IDS:
 			var corners := {}
 			for point: Vector3 in presentation.contacts:
 				corners[Vector2(signf(point.x), signf(point.z))] = true
@@ -102,6 +112,10 @@ func _run() -> void:
 		and loaded.airship_skin == "cromo-carbono-azul" and loaded.aircraft == prefs.aircraft)
 	check("the saved blimp start is independent of the aircraft start", loaded.airship_start_choice == "airborne"
 		and loaded.start_choice == prefs.start_choice and loaded.rotorcraft_start_choice == prefs.rotorcraft_start_choice)
+	for boat: String in boats:
+		loaded.home_vehicle = boat
+		check(boat + " selection survives reload", Preferences.save_to(PREFS, loaded) == OK
+			and Preferences.load_from(PREFS).home_vehicle == boat)
 	loaded.home_vehicle = Catalog.DEFAULT_ID # an aircraft id is never an RC vehicle selection
 	loaded.airship_skin = "missing"
 	check("invalid values still save", Preferences.save_to(PREFS, loaded) == OK)
@@ -119,6 +133,29 @@ func _run() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(PREFS))
 	print("Home vehicle roster: %d checks, %d failures" % [checks, failures])
 	quit(1 if failures > 0 else 0)
+
+
+func _check_boat_setup() -> void:
+	var menu := Home.new()
+	menu.set_activity(Roster.Manta.ELECTRIC)
+	check("Manta defaults to a 5 Ah pack", menu.boat_energy_button.visible and menu.boat_energy_button.text.ends_with("5000 mAh"))
+	menu.boat_energy_button.pressed.emit()
+	check("Manta offers the light pack", menu.boat_energy_option() == 1 and menu.boat_energy_button.text.ends_with("3500 mAh"))
+	menu.set_activity(Roster.Manta.NITRO)
+	check("the nitro tank starts full", menu.boat_energy_option() == 0 and menu.boat_energy_button.text.ends_with("300 mL"))
+	menu.start_button.pressed.emit()
+	for ml in [150, 75, 300, 150]:
+		menu.boat_energy_button.pressed.emit()
+		check("tank choice %d mL" % ml, menu.boat_energy_button.text.ends_with("%d mL" % ml) and menu.boat_waves)
+	menu.set_activity(Roster.BOAT_ID)
+	check("Sprint has a fixed pack", not menu.boat_energy_button.visible and menu.boat_energy_option() == 0)
+	menu.set_activity(Roster.Manta.ELECTRIC)
+	check("pack and lake survive model changes", menu.boat_energy_option() == 1 and menu.boat_waves)
+	menu.boat_energy_button.pressed.emit()
+	check("pack wraps independently of fuel", menu.boat_energy_option() == 0 and menu.boat_energy[Roster.Manta.NITRO] == 1)
+	menu.set_aircraft(Catalog.DEFAULT_ID)
+	check("airplane has no boat controls", not menu.boat_energy_button.visible)
+	menu.free()
 
 
 func _check_glider_paints() -> void:

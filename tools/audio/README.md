@@ -1,5 +1,24 @@
 # Soundscape tools
 
+## Club boats
+
+RCB-07 uses [four moving loops and two contact players](../../app/audio/boat_audio.gd) per active boat. The existing lake ambience follows the scenery audio option. The radio-controlled boats have distinct electric motor and two-stroke sounds. The Sprint drives a two-blade propeller. Both Mantas drive three blades. The nitro engine can fire while its clutch is open. A wet stern can still make noise after power cuts. The stationary pilot view uses the shared Doppler model. Follow views suppress relative movement from camera cuts.
+
+[generate_boat.py](generate_boat.py) synthesizes the seven original mono PCM files at 32 kHz. Pitch references are 12,000 RPM for the drives and 400 Hz for blade pass. Tone, levels and distance curves are artistic estimates. The [servo clips](../../app/assets/audio/mechanical/LICENSE.txt) and [edited Peludo entries](../../app/assets/audio/cars/LICENSE.txt) reuse CC0 recordings. The [original splash sources](../../app/assets/audio/water/LICENSES.md) retain their credits.
+
+Run `python3 tools/audio/generate_boat.py --check` to compare against the bank (generated with NumPy 1.26.4). Omit `--check` to rebuild. Preserve the PCM import sidecars and run the pinned import after changing samples. Use the [checked runner](../../docs/tools/shared.md#one-godot-script) for `test_boat_audio.gd`, `test_boat_activity.gd` and `test_manta_activity.gd`.
+
+On an [available rendered host](../../docs/tools/test-hosts.md), set `out` to a fresh absolute scratch directory with room for the PNG sequence. Capture the mix without sending audio to speakers.
+
+```sh
+mkdir "$out"
+OPENRC_TELEMETRY_DISABLE=1 python3 tools/godot/run_checked.py --timeout 180 -- \
+  "$(app/get-godot.sh)" --path app --fixed-fps 60 --write-movie "$out/drive.png" \
+  --script "$PWD/tools/audio/boat_bench.gd"
+```
+
+[The bench](boat_bench.gd) writes `drive.wav` through Movie Maker. It isolates the chase mix with simulated waves, scenery off and the visible wake disabled. Listen for Sprint steering and acceleration from 0 s, the buoy at 6 s, the bank at 7.5 s, Manta Electric at 9.5 s and Manta Nitro at 16 s. Compare the logged backend, RPM and incident modes before comparing audio. This measures the offline mix. Check device latency, speaker balance and lake ambience separately in gameplay.
+
 ## Servo and retract mechanisms
 
 AUD-16 uses licensed recorded RC servo movements and recorded air textures. See the [implementation and limitations](../../docs/servo-retract-audio-implementation.md) and [source/attribution ledger](../../docs/audio-asset-sources.md). Reproduce offline from retained originals with the pinned recording dependencies:

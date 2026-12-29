@@ -17,6 +17,7 @@ import brief
 import catalog
 import frame_pacing
 import tour_compact
+from activity_evidence import boat_energy_label
 from analysis import compare, report
 from runner import ROOT, run, write_json, read_json, check_frozen, file_hash
 import runner
@@ -670,8 +671,11 @@ def _print_brief_case(case: dict, monitor: bool = True) -> None:
         elif (case.get("data") == "valid" and case.get("coverage") == "complete"
               and phase.get("status") == "complete" and phase.get("name") in catalog.ACTIVITY_PHASES):
             pilot = phase["pilot"]
+            if phase["name"] == "boat_oval":
+                print(f"  {phase_id}: {pilot['gates']} gates in {pilot['motion_ticks'] / 240:.2f} sim s,"
+                      f" peak {pilot['peak_speed_mps']:.2f} m/s, {boat_energy_label(pilot)}")
+                continue
             detail = (f"speed after braking {pilot['speed_mps']:.2f} m/s" if phase["name"] == "car_drive"
-                      else f"{pilot['gates']} gates, peak {pilot['peak_speed_mps']:.2f} m/s" if phase["name"] == "boat_oval"
                       else f"minimum height {pilot['min_agl_m']:.2f} m AGL")
             print(f"  {phase_id}: moved for {pilot['motion_ticks'] / 240:.2f} sim s,"
                   f" advanced {pilot['forward_displacement_m']:.2f} m, {detail}")

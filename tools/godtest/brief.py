@@ -13,7 +13,7 @@ import json
 import catalog
 import frame_pacing
 from pathlib import Path
-from activity_evidence import DRIVE_PROFILE
+from activity_evidence import DRIVE_PROFILE, boat_energy_label
 
 MAX_HITCHES = 5
 MAX_ISSUES = 6
@@ -252,7 +252,7 @@ def flight_lines(case: dict) -> list[str]:
                 lines.append(f"{phase_id}: moved for {pilot['motion_ticks'] / 240:.2f} sim s, advanced {pilot['forward_displacement_m']:.2f} m, {brake}")
             elif name == "boat_oval":
                 lines.append(f"{phase_id}: {pilot['gates']} gates, peak {pilot['peak_speed_mps']:.2f} m/s, "
-                             f"charge {pilot['charge']:.1%}")
+                             f"{boat_energy_label(pilot)}")
             elif name == "airship_cruise" and "maneuver" in pilot:
                 lines.append(f"{phase_id}: blimp turn and return in {pilot['motion_ticks']/240:.2f} s, "
                              f"peak {pilot['peak_speed_mps']:.2f} m/s, minimum height {pilot['min_agl_m']:.2f} m AGL")

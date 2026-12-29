@@ -16240,3 +16240,24 @@ msgstr "N  Ripara"
 
 msgid "Hit a return buoy"
 msgstr "Urto con una boa di rientro"
+
+msgid "RC tunnel racer · 720 mm · 4S electric"
+msgstr "Catamarano RC da gara · 720 mm · elettrico 4S"
+
+msgid "RC tunnel racer · 720 mm · two-stroke nitro"
+msgstr "Catamarano RC da gara · 720 mm · nitro a due tempi"
+
+msgid "S  Slalom     N  Refuel     K  Calm / waves     F  Replay"
+msgstr "S  Slalom     N  Rifornimento     K  Calma / onde     F  Replay"
+
+msgid "E  Endurance (%d laps)"
+msgstr "E  Resistenza (%d giri)"
+
+msgid "Reserve"
+msgstr "Riserva"
+
+msgid "Power limited"
+msgstr "Potenza limitata"
+
+msgid "Fuel depleted"
+msgstr "Carburante esaurito"

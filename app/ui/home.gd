@@ -121,6 +121,8 @@ const HOME_AUTOWRAP_META := "_home_authored_autowrap_mode"
 ## The catalog aircraft that Fly starts (set_aircraft() changes it).
 var aircraft_id := Catalog.DEFAULT_ID
 var boat_waves := false
+var boat_energy := {}
+var boat_energy_button: Button
 var start_choice: String = "runway"
 ## UI-32 (UI-30 AS-7): each vehicle class keeps the start the pilot chose; the field and aircraft only limit what is
 ## shown and launched, so browsing a helicopter or a runway-less landscape never rewrites the airplane choice.
@@ -505,6 +507,17 @@ func _init(online_available := false) -> void:
 	_change_aircraft.pressed.connect(open_aircraft_catalog)
 	Widgets.mark_row(_change_aircraft, "open")
 	flight_card_lines.add_child(_change_aircraft)
+	boat_energy_button = _button("", "HomeChoice")
+	boat_energy_button.name = "BoatEnergy"
+	Widgets.mark_row(boat_energy_button, "cycle")
+	boat_energy_button.custom_minimum_size.y = 36
+	boat_energy_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	boat_energy_button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	boat_energy_button.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	boat_energy_button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	boat_energy_button.visible = false
+	boat_energy_button.pressed.connect(_cycle_boat_energy)
+	flight_card_lines.add_child(boat_energy_button)
 	start_button = _button("", "HomeChoice")
 	start_button.name = "StartChoice"
 	Widgets.mark_row(start_button, "cycle")
@@ -1360,7 +1373,10 @@ func _update_launch_caption() -> void:
 	if _fly_caption == null or start_button == null:
 		return
 	if Roster.family(activity_id) == Roster.BOAT:
-		_fly_caption.text = _aircraft_display_name() + "\n" + start_button.text
+		var boat := _aircraft_display_name()
+		if boat_energy_button.visible:
+			boat += " · " + _boat_energy_label()
+		_fly_caption.text = boat + "\n" + start_button.text
 		return
 	var next := tr("Next drive: %s") if Roster.family(activity_id) == Roster.GROUND else tr("Next flight: %s")
 	if Roster.family(activity_id) == Roster.GLIDER:
@@ -1762,7 +1778,7 @@ func _apply_responsive_layout() -> void:
 		_fly_caption.reparent(caption_parent, false)
 		if caption_parent == _primary_actions:
 			_primary_actions.move_child(_fly_caption, fly_button.get_index())
-	for action: Button in [start_button, landscape_button, _landscape_import_button, wind_button, weather_button,
+	for action: Button in [start_button, boat_energy_button, landscape_button, _landscape_import_button, wind_button, weather_button,
 		time_button, _details_button]:
 		_set_compact_action_density(action, compact_action_density)
 	for action: Button in [statistics_button, landing_practice_button, natural_random_button, failures_button, trim_practice_button]:
@@ -1786,6 +1802,7 @@ func _apply_responsive_layout() -> void:
 	_set_responsive_font(aircraft_name_label, 20 if compact else 28)
 	_set_responsive_font(_change_aircraft, 20 if compact else UiTheme.SIZE.button)
 	_set_responsive_font(start_button, 20 if compact else UiTheme.SIZE.button)
+	_set_responsive_font(boat_energy_button, 20 if compact else UiTheme.SIZE.button)
 	_set_responsive_font(landscape_button, 20 if compact else UiTheme.SIZE.button)
 	_set_responsive_font(_landscape_import_button, 16 if compact else 20)
 	_update_weather_text() # compact rows use the two-line form and the shorter wind summary
@@ -2424,6 +2441,10 @@ func fuel_preference() -> float:
 
 func _show_start_choice(choice: String) -> void:
 	var previous := start_choice
+	boat_energy_button.visible = Roster.Manta.is_manta(activity_id)
+	if boat_energy_button.visible:
+		var label := tr("Fuel") if activity_id == Roster.Manta.NITRO else tr("Battery")
+		boat_energy_button.text = label + " · " + _boat_energy_label()
 	if activity_id == AirshipCatalog.STOCK_ID:
 		var ground_start := is_club_field()
 		start_choice = "runway" if ground_start and choice == "runway" else "airborne"
@@ -2688,8 +2709,30 @@ func _cycle_fuel_fill() -> void:
 	set_fuel_fill(FUEL_FILLS[(FUEL_FILLS.find(fuel_start_fill) + 1) % FUEL_FILLS.size()])
 
 
+## The Manta carries its own pack or tank selection. The airplane's
+## battery mode and fuel preference stay independent of both boats.
+func boat_energy_option() -> int:
+	return int(boat_energy.get(activity_id, 0))
+
+
+func _boat_energy_label() -> String:
+	var config := Roster.Manta.configuration(activity_id, boat_energy_option())
+	if config.nitro:
+		return "%d mL" % roundi(config.capacity * config.fill)
+	return "4S %d mAh" % roundi(config.capacity * 1000.0)
+
+
+func _cycle_boat_energy() -> void:
+	if not Roster.Manta.is_manta(activity_id):
+		return
+	var count := Roster.Manta.FILL.size() if activity_id == Roster.Manta.NITRO else Roster.Manta.PACK_AH.size()
+	boat_energy[activity_id] = (boat_energy_option() + 1) % count
+	reapply_start_preference()
+	launch_setup_changed.emit()
+
+
 func _cycle_start_choice() -> void:
-	if activity_id == Roster.BOAT_ID:
+	if Roster.family(activity_id) == Roster.BOAT:
 		boat_waves = not boat_waves
 		reapply_start_preference()
 		launch_setup_changed.emit()
@@ -3277,7 +3320,7 @@ func _update_launch_admission() -> bool:
 	if launch_warning == null or fly_button == null:
 		return true
 	var error := ""
-	if activity_id == Roster.BOAT_ID:
+	if Roster.family(activity_id) == Roster.BOAT:
 		if not LakeWorld.club_lake_available(Scenery.options()):
 			error = "The speedboat requires the Club lake."
 	elif not activity_id.is_empty() and Roster.family(activity_id) != Roster.GLIDER:

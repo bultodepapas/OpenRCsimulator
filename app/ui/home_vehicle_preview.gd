@@ -33,7 +33,7 @@ static func resource_path(id: String, skin := "") -> String:
 				"monster-car-2": return MonsterCar2Model.SCENE
 				"sendero-318": return SenderoModel.SCENE
 		Roster.BOAT:
-			return BoatVisual.MODEL_PATH
+			return BoatVisual.MANTA_PATH if Roster.Manta.is_manta(id) else BoatVisual.MODEL_PATH
 		Roster.GLIDER:
 			return Roster.Glider.MODEL_PATH
 		Roster.MULTIROTOR:
@@ -43,10 +43,14 @@ static func resource_path(id: String, skin := "") -> String:
 	return ""
 
 
+static func _cradle_path(id: String) -> String:
+	return BoatVisual.MANTA_STAND_PATH if Roster.Manta.is_manta(id) else BOAT_CRADLE
+
+
 ## Geometry installed by the activity adapter in addition to its main scene.
 static func extra_scene_paths(id: String, paint := "", common_only := false) -> PackedStringArray:
-	if id == Roster.BOAT_ID:
-		return PackedStringArray([BOAT_CRADLE])
+	if id in Roster.BOAT_IDS:
+		return PackedStringArray([_cradle_path(id)])
 	if id == "monster-car-2":
 		if common_only or not VehiclePaint.body_scene(id, paint).is_empty():
 			return PackedStringArray([MonsterCar2Model.SUSPENSION_SCENE])
@@ -76,11 +80,12 @@ static func build(id: String, skin := "") -> Dictionary:
 				contact.y = tire.position.y
 				wheel_contacts.append(contact)
 		Roster.BOAT:
-			var cradle := load(BOAT_CRADLE) as PackedScene
+			var cradle := load(_cradle_path(id)) as PackedScene
 			if cradle == null:
 				return {}
 			var boat := BoatVisual.new()
-			boat.skin = skin
+			boat.vehicle_id = id
+			boat.skin = Roster.resolve_skin(id, skin)
 			boat.add_child(cradle.instantiate())
 			if not boat.build():
 				boat.free()

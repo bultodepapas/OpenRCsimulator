@@ -20,7 +20,12 @@ func _run() -> void:
 		quit(1)
 		return
 	ride.enable_audio = false
-	ride.waves = "--waves" in OS.get_cmdline_user_args()
+	var args := OS.get_cmdline_user_args()
+	ride.waves = "--waves" in args
+	if "--electric" in args:
+		ride.vehicle_id = Activity.Manta.Design.ELECTRIC
+	elif "--nitro" in args:
+		ride.vehicle_id = Activity.Manta.Design.NITRO
 	root.add_child(ride)
 	ride.set_physics_process(false)
 	if ride._ambience != null:
@@ -30,7 +35,7 @@ func _run() -> void:
 		quit(1)
 		return
 	ride._sync_lake()
-	print("Sprint captures ", ride.session.sim.model.identity, " waves=", ride.waves)
+	print("Boat captures ", ride.session.sim.model.identity, " waves=", ride.waves)
 	for tick in [0, 480, 1200]:
 		while ride.session.sim.tick < tick:
 			var before := ride.session.sim.tick

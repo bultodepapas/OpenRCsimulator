@@ -60,14 +60,16 @@ class VehicleCampaignTests(unittest.TestCase):
         with redirect_stdout(output):
             self.assertEqual(godtest.main(["list", "--family", "boat"]), 0)
         family = json.loads(output.getvalue())
-        self.assertEqual(family["vehicles"], [catalog.BOAT])
-        self.assertEqual(set(family["scenarios"]), {"sprint-oval", "sprint-waves"})
+        self.assertEqual(family["vehicles"], [catalog.BOAT, catalog.MANTA_ELECTRIC, catalog.MANTA_NITRO])
+        self.assertEqual(set(family["scenarios"]), {"sprint-oval", "sprint-waves",
+                                                  "manta-electric-oval", "manta-electric-waves",
+                                                  "manta-nitro-oval", "manta-nitro-waves"})
         for camera in ("pilot", "chase", "fpv"):
             args = godtest.parser().parse_args(["campaign", *catalog.BOAT_ROUTES, "--camera", camera])
             cases = godtest.plan(args)
             self.assertEqual([item["id"] for item in cases], list(catalog.BOAT_ROUTES))
             for item in cases:
-                self.assertEqual((item["aircraft"], item["camera"], item["start"]), (catalog.BOAT, camera, "lake"))
+                self.assertEqual((item["aircraft"], item["camera"], item["start"]), (catalog.BOAT_ROUTES[item["id"]], camera, "lake"))
                 self.assertIn("boat_oval", item["phases"])
 
     def test_big_gasser_discovery_and_experimental_pass(self):
@@ -91,6 +93,8 @@ class VehicleCampaignTests(unittest.TestCase):
     def test_invalid_combinations_are_refused_before_launch(self):
         for name, override in [
                 ("sprint-waves", {"camera": "orbit"}), ("sprint-oval", {"start": "runway"}),
+                ("manta-nitro-oval", {"aircraft": catalog.MANTA_ELECTRIC}),
+                ("manta-electric-waves", {"aircraft": catalog.BOAT}),
                 ("sprint-oval", {"aircraft": catalog.CARS[0]}), ("smoke", {"start": "lake"}),
                 ("sprint-oval", {"phases": ["airship_cruise"]}), ("sprint-waves", {"sample_s": 9}),
                 ("nitro-drive", {"aircraft": catalog.AIRSHIP}), ("blimp-cruise", {"start": "track"}),

@@ -28,6 +28,11 @@ func _run() -> void:
 	root.add_child(scene)
 	var s := scene.session
 	_check(scene.startup_error.is_empty() and s.prepared and not s.armed, "cold launch disarmed")
+	var mark := scene._buoys[0]
+	_check(absf(mark.mesh.get_aabb().size.x - 2.0*Course.BUOY_RADIUS) < 0.001
+			and absf(mark.mesh.get_aabb().size.z - 2.0*Course.BUOY_RADIUS) < 0.001
+			and mark.mesh.get_surface_count() == 1 and mark.mesh == scene._buoys[1].mesh
+			and mark.material_override.get_shader_parameter("gate") == 0, "return mark matches the contact circle")
 	if not s.prepared:
 		scene.free()
 		quit(1)
@@ -191,6 +196,10 @@ func _run() -> void:
 	scene._update_course(s.sim.time())
 	_check(absf(scene._buoys[0].position.y - (0.10 - expected)) < 0.00001, "slalom buoy follows lake")
 	_check(s.course.slalom and s.course.next == 1 and not s.course.invalid, "cross the slalom start")
+	_check(mark.material_override.get_shader_parameter("gate") == 1
+			and scene._buoys[2].material_override.get_shader_parameter("gate") == 2
+			and scene._buoys[2].material_override.get_shader_parameter("jacket") == Color("ffda18")
+			and mark.material_override.get_shader_parameter("jacket") == Color.WHITE, "gate numbering and active jacket")
 	_incidents(scene)
 	_check(s.prepare(true, false) and s.lake.waves.size() == 2 and s.native == null, "wave mode and reference selection")
 	scene._sync_lake()

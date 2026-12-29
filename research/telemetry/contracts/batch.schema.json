@@ -705,7 +705,10 @@
                   "mt8-bisonte",
                   "monster-car-2",
                   "sendero-318",
-                  "glider_trainer"
+                  "glider_trainer",
+                  "openrc-speedboat-460",
+                  "openrc-manta-720-electric",
+                  "openrc-manta-720-nitro"
                 ]
               },
               "phase": {
@@ -878,7 +881,10 @@
                   "mt8-bisonte",
                   "monster-car-2",
                   "sendero-318",
-                  "glider_trainer"
+                  "glider_trainer",
+                  "openrc-speedboat-460",
+                  "openrc-manta-720-electric",
+                  "openrc-manta-720-nitro"
                 ]
               },
               "active_seconds": {

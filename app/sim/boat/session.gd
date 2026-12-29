@@ -4,12 +4,17 @@ extends Node
 const Simulation := preload("res://sim/simulation.gd")
 const Boat := preload("res://physics/boat/model.gd")
 const Impact := Boat.Impact
+const Manta := preload("res://physics/boat/manta.gd")
+const Design := Manta.Design
 const LakeLoader := preload("res://data/lake_loader.gd")
 const Course := preload("res://sim/boat/course.gd")
 const EXTENSION := "res://native/boat/boat.gdextension"
 const SLOW_LEAD_TICKS := 216
 const MAX_TICKS := 240 * 60 * 30
 
+var spec := {}
+var _initial_energy := PackedFloat64Array()
+var _live_energy := PackedFloat64Array()
 var sim := Simulation.new()
 var lake: Dictionary
 var native: RefCounted
@@ -23,8 +28,6 @@ var _source_lake: Dictionary
 var _conditions := {}
 var _start: Dictionary
 var _trials := {}
-var _initial_charge := 1.0
-var _live_charge := 1.0
 var _initial_damage := PackedFloat64Array()
 var _live_damage := PackedFloat64Array()
 var _right_start := PackedFloat64Array()
@@ -62,7 +65,11 @@ static func native_current() -> bool:
 	return true
 
 
-func prepare(waves := false, prefer_native := true) -> bool:
+func prepare(waves := false, prefer_native := true, vehicle_id := Design.SPRINT, option := 0) -> bool:
+	spec = Design.configuration(vehicle_id, option)
+	if spec.is_empty() and (vehicle_id != Design.SPRINT or option != 0):
+		error = "Invalid boat or energy option."
+		return false
 	var loaded := LakeLoader.load_from()
 	if not loaded.ok:
 		error = "; ".join(loaded.errors)
@@ -78,6 +85,11 @@ func prepare(waves := false, prefer_native := true) -> bool:
 	return select_water(waves)
 
 
+func _build(water: Dictionary) -> Dictionary:
+	var evaluator := Callable(native, "hull_loads") if native != null else Callable()
+	return Boat.build(water, evaluator) if spec.is_empty() else Manta.build(water, evaluator, spec)
+
+
 ## K switches only the surface, never the backend or the checked lake file.
 ## Keep at most two sets of immutable launch data for this prepared session.
 func select_water(waves: bool) -> bool:
@@ -88,12 +100,11 @@ func select_water(waves: bool) -> bool:
 		if not waves:
 			water.waves = []
 			water.identity = LakeLoader.identity(water)
-		var evaluator := Callable(native, "hull_loads") if native != null else Callable()
-		var built := Boat.build(water, evaluator)
+		var built := _build(water)
 		if not built.ok:
 			error = built.get("message", "Boat model refused")
 			return false
-		Course.install_practice(built.model)
+		Course.install_practice(built.model, built.get("shape", {}))
 		_conditions[waves] = {lake = water, start = built, trials = {}}
 	var selected: Dictionary = _conditions[waves]
 	lake = selected.lake
@@ -105,20 +116,28 @@ func select_water(waves: bool) -> bool:
 
 
 func launch(trial := false, fresh_pack := true, replay := false, slalom := false,
-		right_start := PackedFloat64Array()) -> bool:
+		right_start := PackedFloat64Array(), endurance := false) -> bool:
 	if _start.is_empty() or not _start.ok:
 		return false
-	if trial and not _trials.has(slalom):
-		var built := Boat.build(lake, Callable(native, "hull_loads") if native != null else Callable())
+	var target := Course.ENDURANCE if endurance and not slalom else Course.LAPS
+	var key := 1 if slalom else target
+	if trial and not _trials.has(key):
+		var built := _build(lake)
 		if not built.ok:
 			return false
-		_trials[slalom] = built.model
-		Course.install(built.model, slalom)
-	if not sim.set_model(_trials[slalom] if trial else _start.model):
+		_trials[key] = built.model
+		Course.install(built.model, slalom, built.get("shape", {}), target)
+	if not sim.set_model(_trials[key] if trial else _start.model):
 		return false
 	if not replay:
 		# Retrieval during playback must not refund the spent part of the pack.
-		_initial_charge = _start.continuous[2] if fresh_pack else (_live_charge if replaying else sim.continuous[2])
+		_initial_energy = _start.continuous.duplicate()
+		if not fresh_pack:
+			var live := _live_energy if replaying else sim.continuous
+			_initial_energy[2] = live[2]
+			if not spec.is_empty():
+				for i in [Manta.Drive.MOTOR, Manta.Drive.ESC, Manta.Drive.PACK]:
+					_initial_energy[i] = live[i]
 		_initial_damage = PackedFloat64Array() if fresh_pack else (
 				_live_damage if replaying else sim.aux.slice(Impact.HULL, Impact.AT))
 		_right_start = right_start.duplicate()
@@ -130,15 +149,20 @@ func launch(trial := false, fresh_pack := true, replay := false, slalom := false
 	returned = false
 	replaying = replay
 	armed = false
-	course = Course.new(slalom) if trial else null
+	course = Course.new(slalom, _start.get("shape", {}), target) if trial else null
 	var body: PackedFloat64Array = _start.body.duplicate()
+	if spec.get("nitro", false) and _right_start.is_empty() and _initial_energy[2] != _start.continuous[2]:
+		body = Manta.launch_body(lake, Manta.properties(spec, _initial_energy), Manta.stations())
+		if body.is_empty():
+			error = "Unbalanced Manta retrieval"
+			return false
 	if trial:
 		body[0] = 110.0 if slalom else 102.0
 		body[1] = 95.0 if slalom else 119.0
 		body[2] += Boat.Lake.water_height_down(lake, body[0], body[1]) - Boat.Lake.water_height_down(lake, 90.0, 125.0)
-	sim.inputs = PackedFloat64Array([0.0, 0.0])
-	sim.continuous = _start.continuous.duplicate()
-	sim.continuous[2] = _initial_charge
+	sim.inputs = PackedFloat64Array()
+	sim.inputs.resize(sim.model.input_size)
+	sim.continuous = _initial_energy.duplicate()
 	sim.modes = _start.modes.duplicate()
 	sim.aux = _start.aux.duplicate()
 	if trial:
@@ -174,13 +198,14 @@ func slow_motion() -> bool:
 func replay_run(slow := false) -> bool:
 	if slow and _impact_at == 0:
 		return false
-	if tape.is_empty() or (not replaying and sim.tick * 2 != tape.size()):
+	if tape.is_empty() or (not replaying and sim.tick * sim.model.input_size != tape.size()):
 		return false
 	if not replaying:
-		_live_charge = sim.continuous[2]
+		_live_energy = sim.continuous.duplicate()
 		_live_damage = sim.aux.slice(Impact.HULL, Impact.AT)
 	_slow = slow
-	return launch(course != null, false, true, course != null and course.slalom)
+	return launch(course != null, false, true, course != null and course.slalom,
+			PackedFloat64Array(), course != null and course.lap_target == Course.ENDURANCE)
 
 
 ## A stopped run can be inspected, replayed or replaced, never driven on.
@@ -188,7 +213,7 @@ func ended() -> bool:
 	return not prepared or not error.is_empty() or \
 			(sim.aux[Impact.AT] > 0.0 and sim.tick >= sim.aux[Impact.AT] + Impact.SETTLE_TICKS) \
 			or (course != null and course.finish_tick >= 0.0) \
-			or (replaying and sim.tick * 2 >= tape.size())
+			or (replaying and sim.tick * sim.model.input_size >= tape.size())
 
 
 func set_pause(value: bool) -> void:
@@ -200,9 +225,13 @@ func set_pause(value: bool) -> void:
 		armed = false
 
 
+func depleted() -> bool:
+	return sim.continuous[2] <= (0.01 if spec.is_empty() else 0.0)
+
+
 func arm(throttle: float, steering: float) -> bool:
 	armed = prepared and sim.modes[0] == Impact.FREE and not paused and not replaying and not ended() \
-			and absf(throttle) <= 0.04 and absf(steering) <= 0.1 and sim.continuous[2] > 0.01
+			and absf(throttle) <= 0.04 and absf(steering) <= 0.1 and not depleted()
 	return armed
 
 
@@ -212,19 +241,24 @@ func tick_once(throttle: float, steering: float) -> bool:
 	if not is_finite(throttle) or not is_finite(steering):
 		set_pause(true)
 		return false
+	var width: int = sim.model.input_size
 	if replaying:
-		if sim.tick * 2 >= tape.size():
+		if sim.tick * width >= tape.size():
 			set_pause(true)
 			return false
-		sim.inputs = tape.slice(sim.tick * 2, sim.tick * 2 + 2)
+		sim.inputs = tape.slice(sim.tick * width, (sim.tick + 1) * width)
 	else:
 		sim.inputs = PackedFloat64Array([clampf(throttle, 0.0, 1.0) if armed else 0.0, clampf(steering, -1.0, 1.0)])
+		if width == 3:
+			sim.inputs.append(float(armed))
 	var old_tick := sim.tick
 	sim.step()
 	if sim.tick != old_tick + 1 or not sim.fault_reason.is_empty():
 		error = sim.fault_reason if not sim.fault_reason.is_empty() else "Boat tick refused"
 		set_pause(true)
 		return false
+	if depleted():
+		armed = false
 	if sim.modes[0] != Impact.FREE:
 		armed = false
 		if not replaying and sim.tick == sim.aux[Impact.AT]:

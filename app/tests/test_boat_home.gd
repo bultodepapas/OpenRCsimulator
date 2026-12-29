@@ -141,6 +141,43 @@ func _run() -> void:
 		_check(app.ground_vehicle == null and app.home != null and app.home.boat_waves and app.home.livery_id == PAINT
 			and app.home.selected_id() == Shell.VehicleRoster.BOAT_ID and app.home.landscape_id == field,
 			"return retains boat setup and aircraft field")
+	for id: String in [Shell.VehicleRoster.Manta.ELECTRIC, Shell.VehicleRoster.Manta.NITRO]:
+		menu = app.home
+		menu._page_buttons[1].pressed.emit()
+		await process_frame
+		menu.set_hangar_filter("boat")
+		index = menu._catalog_ids.find(id)
+		menu._catalog_buttons[index].pressed.emit()
+		await process_frame
+		for frame in 600:
+			if app.home_scene.airplane.get("aircraft_id") == id and not app.home_scene.presentation_pending:
+				break
+			await process_frame
+		_check(app.home_scene.airplane.get("aircraft_id") == id and not menu.livery_button.visible,
+				id + " dry display without Sprint paints")
+		menu._page_buttons[0].pressed.emit()
+		_check(menu.boat_energy_button.is_visible_in_tree(), id + " energy choice")
+		menu.boat_energy_button.pressed.emit()
+		menu.fly_button.pressed.emit()
+		for frame in 3600:
+			await process_frame
+			if app.ground_vehicle != null and not app._loading_active:
+				break
+		ride = app.ground_vehicle
+		_check(ride != null and ride.vehicle_id == id and ride.session.spec.option == 1 \
+				and ride.visual.vehicle_id == id and ride.session.sim.model.identity.vehicle == id,
+				id + " launches selected propulsion and supply")
+		if ride == null:
+			break
+		_water(ride, true)
+		_key(ride, KEY_E)
+		_check(ride.session.course.lap_target == 30 and not ride.session.armed, "fresh endurance start")
+		_key(ride, KEY_ESCAPE)
+		for frame in 600:
+			await process_frame
+			if app.home != null and app.screens.is_top("home"):
+				break
+		_check(app.home.selected_id() == id and app.home.boat_energy_option() == 1, id + " keeps pit choice")
 	await Ui.new(self).close_app(app)
 	print("Boat Home failures ", failures)
 	quit(int(failures > 0))

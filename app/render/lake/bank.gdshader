@@ -20,6 +20,7 @@ uniform int lake_bank_count = 0;
 uniform vec2 lake_bank_points[64];
 uniform vec4 lake_bank_bounds = vec4(0.0);
 varying vec3 world_pos;
+varying float bank_coverage;
 bool inside_bank(vec2 p) {
  bool inside = false;
  int previous = lake_bank_count - 1;
@@ -34,18 +35,30 @@ bool inside_bank(vec2 p) {
  }
  return inside;
 }
-void vertex() { world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+void vertex() {
+ world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+ // The ground cut follows the exact polygon, but triangles on the 0.75 m
+ // basin grid dip below its rim. Raise the outer vertices of straddling
+ // triangles slightly so the lip meets the field even at grazing angles.
+ bank_coverage = inside_bank(world_pos.xz) ? 1.0 : 0.0;
+ VERTEX.y += (1.0 - bank_coverage) * 0.012;
+}
 void fragment() {
  vec3 turf = rough_grass_colour(world_pos.xz);
  // UV.x is signed distance to the water polygon (positive in water). Keep
  // the material fully damp at the true shoreline; vary only the inland edge.
  float boundary_noise = (filtered_vnoise(world_pos.xz / 2.8 + 43.0) - 0.5) * 1.2;
- float earth = smoothstep(-5.0, -0.7, UV.x + boundary_noise);
- float wet = smoothstep(-1.8, 0.6, UV.x + boundary_noise * 0.28);
+ // Keep the grass above the water. Let it run down to irregular pockets
+ // of silt instead of giving the entire perimeter the same wide beach.
+ float margin = 1.65 + 1.8 * boundary_noise;
+ float earth = smoothstep(-margin-0.65, min(-0.12, -margin+0.72), UV.x);
+ float wet = smoothstep(-0.72, 0.10, UV.x + boundary_noise * 0.12);
  vec3 soil = mix(vec3(0.40,0.36,0.29), vec3(0.27,0.29,0.25), wet);
  float sediment = 0.55 * filtered_vnoise(world_pos.xz / 3.8 + 71.0)
   + 0.45 * filtered_vnoise(world_pos.xz / 12.0 + 9.0);
  soil *= (0.85 + 0.25 * clamp(turf.g * 3.0, 0.0, 1.0)) * mix(0.82, 1.16, sediment);
+ float strand = smoothstep(-0.52, -0.04, UV.x) * (1.0 - smoothstep(0.05, 0.55, UV.x));
+ soil *= 1.0 - strand * (0.19 + 0.23 * sediment);
  vec3 base_normal = normalize(NORMAL);
  float d = distance(world_pos, CAMERA_POSITION_WORLD);
  vec2 gx = dFdx(world_pos.xz);
@@ -111,5 +124,6 @@ void fragment() {
  vec3 air_light = openrc_air_toward(v, haze_lin, sun_dir, sun_lin * sun_scatter, lobe_lin, lobe_dir, lobe_k, lobe_height);
  vec3 air_through = openrc_air_through(beta, CAMERA_POSITION_WORLD, v, d);
  OPENRC_AIR(air_light, air_through)
- if (!inside_bank(world_pos.xz)) discard;
+ // Preserve narrow corners that contain no basin-grid vertices.
+ if (bank_coverage <= 0.0 && !inside_bank(world_pos.xz)) discard;
 }

@@ -1,0 +1,14 @@
+quantity,item,maker,reference,status,interface,check_before_build,source
+2,Motor with ESC,Hobbywing,30120403,Modelled envelope,Fusion Mini16 3000 KV sensored FOC 2–3S EC2,Measure drag and temperature on one track before coupling the second,https://www.hobbywing.com/en/products/quicrunfusionmini16.html
+1,Receiver,RadioMaster,HP0157.RX-ER6,Modelled envelope,ER6 ExpressLRS 2.4 GHz PWM CH1 and CH2,Single 6 V supply from L only. Confirm neutral on both outputs,https://radiomasterrc.com/products/er6-2-4ghz-elrs-pwm-receiver
+1,Transmitter,RadioMaster,TX12 Mark II ELRS,Off vehicle,2.4 GHz ELRS version with EdgeTX,Match firmware and regulatory domain. Use a self-centering stick,https://radiomasterrc.com/products/tx12-mark-ii-radio-controller
+1,Battery,Gens ace,GEA222S60X76GT,Modelled envelope,GRP-76 2S 2200 mAh hardcase XT60,Check actual case and lead exit. Verify sustained combined current,https://gensace.de/collections/2s-lipo-battery/products/gens-ace-g-tech-2200mah-7-4v-2s1p-60c-grp-76-hardcase-lipo-b
+8,Radial bearing,Avid RC,687-2RS,Modelled envelope,7 × 14 × 5 mm sealed. Two per shaft in reduction boxes,Confirm speeds and loads. Specify fits and axial location,https://www.avidrc.com/product/p/556/7x14x5-Rubber
+1,Programming box,Hobbywing,30501003,Bench tool,LED Program Box General,Use manual wiring for each unit separately including yellow signal lead,https://www.hobbywing.com/en/products/quicrunfusionmini16.html
+2,Power branch socket,AMASS,EC2-F,Candidate only,Battery side of branch. 15 A rated in V1.2 drawing,Verify actual mate and measured current before wiring,https://cdn.promelec.ru/upload/items/2025/03/25/EC2-M%28F%29_Amass_.pdf
+1,Supply plug,AMASS,XT60H-M,Candidate only,Pack mate. 2025 V0 drawing,Confirm gender and exact pack mate. Verify combined demand,https://www.marutsu.co.jp/contents/shop/marutsu/datasheet/XT60H-M.pdf
+1,Distribution harness,Custom,XT60 to two EC2,Route only,One supply with two parallel drive branches,Specify conductor sizes and protection after measuring current. Keep BEC outputs separate,
+2,Motor pinion,Custom,18T module 0.7,Design only,20 degree pressure angle. 6 mm face. 2.3 mm D bore,Specify retention and fit. Trial machine before ordering gears,
+4,Mount screw,TBD,M3,Head positions,Two per motor on 17 mm pitch,Select head and length for actual plate. Motor thread depth 4 mm,https://www.hobbywing.com/en/uploads/file/20241111/031bc0e6cc83ba4421688cf50c880d57.pdf
+1,Power protection and disconnect,TBD,TBD,Pending,Upstream of both controllers,Select using tested branch and pack faults. Provide external access,
+1,Balance charger,TBD,TBD,Off vehicle,2S LiPo balance charging,Verify plug compatibility and allowable charge rate with pack maker,

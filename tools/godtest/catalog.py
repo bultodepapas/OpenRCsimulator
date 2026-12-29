@@ -36,7 +36,12 @@ DRONE = "openrc-fpv5-x1"
 ROTOR_AIRCRAFT = (HELICOPTER, DRONE)
 CARS = ("mt8-bisonte", "monster-car-2", "sendero-318")
 BOAT = "openrc-speedboat-460"
-BOAT_ROUTES = ("sprint-oval", "sprint-waves")
+MANTA_ELECTRIC = "openrc-manta-720-electric"
+MANTA_NITRO = "openrc-manta-720-nitro"
+BOATS = (BOAT, MANTA_ELECTRIC, MANTA_NITRO)
+BOAT_ROUTES = {f"{name}-{surface}": vehicle
+               for name, vehicle in (("sprint", BOAT), ("manta-electric", MANTA_ELECTRIC), ("manta-nitro", MANTA_NITRO))
+               for surface in ("oval", "waves")}
 AIRSHIP = "rc-blimp-5m"
 MANEUVERS = ("bisonte-ramp", "bisonte-ramp-full", "blimp-turn")
 ACTIVITY_PHASES = ("car_drive", "airship_cruise", "boat_oval")
@@ -67,9 +72,9 @@ SCENARIOS = {
     "sendero-drive": dict(aircraft=CARS[2], start="track", camera="chase", phases=["startup", "selection", "loading", "car_drive", "home", "shutdown"], sample_s=4, timeout_s=240),
     "bisonte-ramp": dict(aircraft=CARS[0], start="track", camera="chase", phases=["startup", "selection", "loading", "car_drive", "home", "shutdown"], sample_s=4, timeout_s=240),
     "bisonte-ramp-full": dict(aircraft=CARS[0], start="track", camera="chase", phases=["startup", "selection", "loading", "car_drive", "home", "shutdown"], sample_s=4, timeout_s=240),
-    **{name: dict(aircraft=BOAT, start="lake", camera="chase",
+    **{name: dict(aircraft=vehicle, start="lake", camera="chase",
                   phases=["startup", "selection", "loading", "boat_oval", "home", "shutdown"],
-                  sample_s=6, timeout_s=240) for name in BOAT_ROUTES},
+                  sample_s=6, timeout_s=240) for name, vehicle in BOAT_ROUTES.items()},
     "blimp-turn": dict(aircraft=AIRSHIP, start="airborne", camera="chase", phases=["startup", "selection", "loading", "airship_cruise", "home", "shutdown"], sample_s=4, timeout_s=240),
     "nitro-drive": dict(aircraft=CARS[1], start="runway", camera="chase", phases=["startup", "selection", "loading", "car_drive", "home", "shutdown"], sample_s=4, timeout_s=240),
     "blimp-cruise": dict(aircraft=AIRSHIP, start="airborne", camera="chase", phases=["startup", "selection", "loading", "airship_cruise", "home", "shutdown"], sample_s=4, timeout_s=240),
@@ -97,7 +102,7 @@ AIRCRAFT = [STIK, "stik-electric-6s", "gp-extra-300s-60", "extra-300-electric", 
 # also accept the shapes reached through Home's Variants button.
 MEGA_VARIANTS = ("mega-stick-low-wing", "mega-stick-forward-sweep", "mega-stick-aft-sweep",
                  "mega-stick-glider", "mega-stick-biplane")
-FAMILIES = {"plane": (*AIRCRAFT, *MEGA_VARIANTS), "helicopter": (HELICOPTER,), "drone": (DRONE,), "car": CARS, "airship": (AIRSHIP,), "boat": (BOAT,)}
+FAMILIES = {"plane": (*AIRCRAFT, *MEGA_VARIANTS), "helicopter": (HELICOPTER,), "drone": (DRONE,), "car": CARS, "airship": (AIRSHIP,), "boat": BOATS}
 FIREWORK_ROUTES = {HELICOPTER: "helicopter-hover", AIRSHIP: "blimp-cruise"}
 VEHICLES = tuple(vehicle for family in FAMILIES.values() for vehicle in family)
 TIMES = {"day", "dawn", "golden_hour", "sunset", "blue_hour", "daybreak", "evening", "moonrise", "night", "night_dark"}
@@ -171,7 +176,7 @@ def validate(value: dict, *, resolved: bool = False) -> None:
     if not isinstance(value["id"], str) or re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,95}", value["id"]) is None:
         raise ValueError("id must be a short nonempty string")
     cameras = {"fpv", "pilot"} if value["aircraft"] == DRONE else {"pilot", "chase", "flyby", "orbit", "closeup"}
-    if value["aircraft"] == BOAT:
+    if value["aircraft"] in BOATS:
         cameras = {"pilot", "chase", "fpv"}
     if value["aircraft"] == STIK and value["id"] == "stik-club":
         cameras.add("fpv")
@@ -261,9 +266,9 @@ def validate(value: dict, *, resolved: bool = False) -> None:
         if any(value[k] != route[k] for k in ("aircraft", "start")):
             raise ValueError("dynamic activity requires its calibrated vehicle and start")
     is_car = value["aircraft"] in CARS
-    is_boat = value["aircraft"] == BOAT
-    if is_boat != (value["id"] in BOAT_ROUTES):
-        raise ValueError("Sprint 460 requires sprint-oval or sprint-waves")
+    is_boat = value["aircraft"] in BOATS
+    if (is_boat or value["id"] in BOAT_ROUTES) and BOAT_ROUTES.get(value["id"]) != value["aircraft"]:
+        raise ValueError("boat scenarios require their matching Club lake model")
     if is_car or is_boat or value["aircraft"] == AIRSHIP:
         maneuver = "car_drive" if is_car else "boat_oval" if is_boat else "airship_cruise"
         if set(phases) - {"startup", "selection", "loading", maneuver, "home", "shutdown"} or phases.count(maneuver) > 1:

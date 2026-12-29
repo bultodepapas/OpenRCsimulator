@@ -1,6 +1,87 @@
-# Sprint 460 audit · 28 December 2026
+# Club boat audit · 28 December 2026
 
 [Controls and design](../../plans/rc-speedboat.md) · [Native build and capture](../../../research/rc-speedboat/README.md) · [God Test](../../../tools/godtest/README.md#sprint-460)
+
+## Manta propulsion and endurance
+
+**RCB-04, RCB-06 and RCB-08 · 28 December 2026.** The [oval driver](../../../research/rc-speedboat/oval.gd) held 88% throttle and used the same feedback controller on each boat. Ángela ran the pinned Godot 4.8 beta 2 headless with the native hull at 240 Hz and default pack or tank. Time starts at the first crossing. Remaining energy includes the approach.
+
+| Model | Calm, three laps | Waves, three laps | Calm, 30 laps | Supply at 30 laps |
+| --- | ---: | ---: | ---: | ---: |
+| Sprint 460 | 51.416 s | 52.018 s | Unchecked | — |
+| Manta 720 Electric | 40.548 s | 40.940 s | 405.545 s | 88.24% of 5 Ah |
+| Manta 720 Electric, light pack | — | — | 396.518 s | 84.21% of 3.5 Ah |
+| Manta 720 Nitro | 31.023 s | 31.148 s | 280.209 s | 181.84 mL of 300 mL |
+| Manta 720 Nitro, half tank | — | — | 275.209 s | 34.62 mL of 150 mL |
+| Manta 720 Nitro, quarter tank | — | — | Stopped producing power on lap 21 | Empty at 197.288 s |
+
+The reduced supplies used the [same controller and course](../../../research/rc-speedboat/README.md#exercise). The 75 mL run disarmed at tick 47,959 with 20 completed laps and no result on the leaderboard. With this input, 150 mL finished 5.00 s ahead of the full tank. Its remaining margin was only 4.62 mL above the 30 mL reserve warning. The lighter electric pack saved 9.03 s.
+
+The short Sprint runs matched the previous accepted lap times and charge at reported precision. In a separate open-water run with a 1.6/s throttle ramp, Electric reached 3.34 m/s after one second and 8.44 m/s after three. Nitro reached 0.90 and 7.92 m/s respectively. Its clutch and warm-up delay the initial response. The first three laps do not predict a constant rate through the rest of the race.
+
+The two Manta models reproduced the same final body, energy and thermal states on replay. Retrieval from playback retained live energy and heat. A near-empty start exercised the accepted depletion boundary and neutral rearm lockout. Matched 480-tick turns on Club waves agreed between the native and reference hulls to 12 decimal places. The [drive tests](../../../app/tests/test_manta_drive.gd) compare 240, 480 and 960 Hz on a stationary propeller. These results characterize synthetic vehicle data, not measured range, speed, component temperatures or human control quality.
+
+### Manta startup and exhaust
+
+The four Manta God Test cases completed selection, three gates and return to Home on Uranio with the native hull, 1920×1080 Vulkan Forward+, RTX 3060 Ti, chase camera, VSync off and a 60 FPS cap. These were single short screens before the exhaust warm-up change. Startup took 49.3–56.9 s and loading took 4.2–15.1 s. All four exceeded the loading targets. The engine reported no errors and one exit warning in each case except Electric on calm water.
+
+Electric recorded no active stalls. Its waves run had two short stutters. Nitro had a 1,304.5 ms interval on calm water and a 1,290.0 ms interval on waves, each with over 1,180 ms in the render block. The covered draw had requested propeller speed with zero engine speed, leaving the exhaust material and instance buffer for the first live ignition. The [visual](../../../app/vehicles/boat/visual.gd) now samples the engine too, then clears the exhaust before releasing control. The [activity test](../../../app/tests/test_manta_activity.gd) checks the covered draw, unchanged supply and disabled effect.
+
+For a focused comparison on the same GPU, launch Nitro directly with Club waves, native hull, High scenery, audio disabled, the same display settings and separate fresh user and NVIDIA cache directories. Hold the disarmed scene for 30 callbacks, run the covered draw, then wait 45 callbacks before arming. Advance four ticks per callback with the oval controller at 88% throttle. Both runs completed 1,440 ticks and filled all 18 exhaust slots. The comparison skipped only the exhaust during the covered draw. No screenshots were taken during timing.
+
+| Exhaust during loading | Covered wait | Worst active callback interval over 360 frames | Additional draw and specialization pipelines |
+| --- | ---: | ---: | ---: |
+| Enabled | 2,766.8 ms | 36.2 ms | 24 |
+| Skipped | 2,308.3 ms | 1,259.3 ms | 25 |
+
+This pair moved first-use work into loading at the cost of a longer covered wait. With an existing cache the same comparison peaked at 26.4 and 38.3 ms respectively. These are single samples of ignition in a direct scene. Repeat the full Home campaign to assess total startup, sustained frame pacing and the exit warnings.
+
+## Open-water control review and Manta 720 study
+
+**RCB-06 · 28 December 2026.** The [handling driver](../../../research/rc-speedboat/handling.gd) starts Sprint 460 at N 110 m, E 105 m facing east with a fresh pack. Throttle rises at 1.6/s. After three seconds it holds each manoeuvre for two seconds, then centres the helm for one second. The reversing cases switch direction halfway through the hold. Reported turns start at the end of the initial run. Positive means starboard. Coast distances are horizontal path lengths to half entry speed, not stopping distances.
+
+On Ángela (Apple M1, pinned Godot 4.8 beta 2, headless), all 13 cases completed in calm water and Club waves on both the native and reference hulls (`rcb-strip-v4`). All 3,120 paired 20 Hz samples and 52 paired summaries agreed at printed precision. The simulation ran at 240 Hz. The [exercise guide](../../../research/rc-speedboat/README.md#open-water-handling) describes the controls and diagnostics. The test injects commands into the session. It excludes physical device latency, frame pacing and human judgement. Each wave run uses one starting phase.
+
+| Sprint measure | Calm | Club waves |
+| --- | ---: | ---: |
+| Entry speed after 3 s | 25.39 km/h | 25.85 km/h |
+| Full port / starboard heading change in 2 s | −128.37° / +127.48° | −130.54° / +128.79° |
+| Peak heel magnitude during port / starboard holds | 10.91° / 12.59° | 11.43° / 14.98° |
+| 35% starboard heading change in 2 s | +54.56° | +54.53° |
+| Full starboard with instant power cut in 2 s | +94.57° | +99.12° |
+| Straight coast to half speed, instant cut | 14.34 m in 2.73 s | 13.32 m in 2.45 s |
+| Straight coast to half speed, keyboard release | 14.37 m in 2.74 s | 13.35 m in 2.45 s |
+| Time to 90% servo travel, direct / keyboard | 142 / 363 ms | 142 / 363 ms |
+| Time until yaw changes sign after reversal, direct / keyboard | 121 / 379 ms | 117 / 379 ms |
+| Extra turn in 1 s after releasing right, direct / keyboard | 2.30° / 12.39° | 3.34° / 13.17° |
+| Extra turn with experimental faster key return | 6.84° | 7.39° |
+
+**Steering.** At release the [keyboard](../../../app/vehicles/boat/boat_scene.gd) takes a third of a second to centre before allowing for servo lag. Doubling only its return rate to 6/s reduced the extra turn by about 45% without changing the powered entry. This experiment leaves a direct reversal untouched. Compare missed slalom gates, corrections and pilot preference with both mappings before changing a default. Keep transmitter response separate from the [servo and hydrodynamic forces](../../../app/physics/boat/model.gd).
+
+**Straight running.** In six seconds at neutral helm in calm water the boat travelled 35.27 m east and 3.45 m north, ending 9.53° to port with 2.69° of port heel. Cancelling the drive reaction and rotor momentum together, with the original thrust law, removed the drift in calm water. This isolates their combined effect without validating its magnitude. A constant +2% helm command from launch reduced heading error to 1.80° and cross-track error to 1.18 m, but increased final heel to 3.72°. Test user trim over the speed range before recommending a setting. The bow also settled 1.50° down at 7.98 m/s. Compare attitude and wetted length with side-on footage before tuning planing lift.
+
+### What should make Manta different?
+
+The [Manta 720](../../../tools/boat/README.md#manta-720-design-study) is a twin-sponson Blender design. At the time of this initial screen only Sprint had a playable model. See the subsequent integration results above. The [static screen](../../../research/rc-speedboat/manta_float.py) clips both closed sponsons of the export against still water at 998 kg/m³. At each imposed heel it solves displacement and longitudinal moment balance about a hypothetical CG. It excludes the outboard and bridge from displacement, all dynamic pressure, waves and tunnel airflow. A cube at eight waterlines checked the volume and first moments. Mirroring the heel swapped the float shares within 0.01 percentage point.
+
+| Assumption | Port / starboard displacement | Shaft depth | Lowest bridge point within ±85 mm of centre |
+| --- | ---: | ---: | ---: |
+| 1.4 kg, level roll, CG at origin | 50 / 50% | 33.0 mm | +15.2 mm |
+| 1.8 kg, level roll, CG at origin | 50 / 50% | 39.6 mm | +9.2 mm |
+| 2.2 kg, level roll, CG at origin | 50 / 50% | 46.1 mm | +3.3 mm |
+| 1.8 kg, 4° starboard down | 28 / 72% | 40.0 mm | +3.0 mm |
+| 1.8 kg, 6° starboard down | 18 / 82% | 40.6 mm | −0.3 mm |
+
+At 1.8 kg, moving the assumed CG from 20 mm forward to 20 mm aft changes shaft depth from 33.5 to 45.9 mm and pitch from −0.32° to +1.49°. The inner bridge reaches the water in the 6° case, so a floats-only model misses contact there. The central strip excludes the joints with the sponsons. Water can contact other surfaces earlier. These are geometry sensitivities, not measured mass, free-running heel, top speed or a capsize threshold.
+
+| Source in OpenRC | Manta handling proposal | Check |
+| --- | --- | --- |
+| [Aircraft rates](../../../app/input/airplane_rates.gd) and [actuators](../../../app/physics/control_actuators.gd) | Store steering trim and travel by boat and device. Retain the physical outboard servo limit. | Repeat the straight run and release on keyboard, pad and radio. Check replay after profile changes. |
+| [Truck contact loads](../../../app/physics/ground_vehicle/vehicle_dynamics.gd) | Resolve each sponson independently and sample the bridge on re-entry. Feed accepted wet fractions to separate trails. | Mirror turns and cross a crest diagonally. A dry float should lose support and stop generating fresh spray. |
+| [Multirotor rates](../../../app/physics/multirotor/rates.gd) | Keep centre sensitivity independent of maximum travel. Let the boat respond to water forces without commanding a fixed yaw rate. | Sweep 10%, 35% and full helm at matched entry speeds. Check response and saturation through reversal. |
+| [Airship vectored thrust](../../../app/physics/airship/airship_dynamics.gd) | Rotate the outboard axis and hub about the actual hinge. Compute local inflow and moments there. Model submerged leg drag separately. | Compare powered turns, coast and rest. Check the sign of yaw and residual steering with no thrust. |
+
+Prioritise loaded mass, CG, inertia and measured thrust versus shaft speed. Then compare both boats at equal speed and at equal transmitter travel on the same lake. Include half-speed distance, yaw reversal delay, heel, tunnel clearance, propeller immersion and gate errors. Test each exposed bow against a buoy, the open gap between them and the protruding drive against a bank. A single Sprint capsule would hide these distinctions. Run native and reference replays before pilot trials.
 
 ## Shore, buoy and capsize review
 

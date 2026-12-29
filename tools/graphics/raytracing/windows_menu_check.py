@@ -1,0 +1,142 @@
+"""Check the recorder portion of C.3 against a verified Windows RT manifest."""
+import argparse
+import json
+from pathlib import Path
+
+from tools.graphics.raytracing import package_windows as rt
+from tools.graphics.raytracing.windows_package_check import STIK, check_high
+from tools.release.manifest import read_json, require
+
+
+def check_identity(row, manifest, first):
+    files = manifest["files"]
+    source = manifest["source"]
+    require(row["build"] == first["build"] and row["build"].split("|")[:2] ==
+            [source["application_version"], source["commit"]]
+            and row["variant"] == row["feature"] == manifest["variant"] == rt.FEATURE
+            and row["executable_sha256"] == files[rt.EXE]["sha256"] and row["package_error"] == "",
+            "wrong build or executable")
+    require(row["window"] == [1920, 1080] and row["gpu"] == first["gpu"] and "NVIDIA" in row["gpu"]
+            and row["user_args"] is False and row["rt_args"] is False and not row["guard_failed"],
+            "unexpected window, adapter, arguments or renderer failure")
+    if row["event"] in ("flight_ready", "flight_end"):
+        identity = row["physics"]["identity"]
+        require(row["route"] == "menu" and row["aircraft"] == STIK and identity["backend"] == "native"
+                and identity["binary_sha256"] == files[f"{rt.KERNEL}/{rt.KERNEL_DLL}"]["sha256"],
+                "expected the menu Stik and packaged native kernel")
+
+
+def check_idle(row):
+    engine = row["engine"]
+    require(engine["active"] is False and engine["enabled"] is False, "tracing still enabled")
+    # Compatibility exposes no engine scene counters. Idle Vulkan can retain a sample setting of 1.
+    if row["high"]:
+        require(engine["engine_scene"] is False and engine["engine_shadow_ownership"] is False
+                and engine["tlas_instances"] == engine["traced_instances"] == engine["debug_flags"] == 0
+                and engine["engine_error"] == "", "engine scene or shadow claim survived teardown")
+
+
+def check_raster(row, refusal):
+    require(row["controller"] is False and row["latched"] is False and row["owns_aircraft"] is False
+            and row["state"] == "NOT_STARTED" and not row.get("frames_submitted"), "unexpected RT work")
+    if refusal:
+        admission = row["admission"]
+        require(admission["may_start"] is False and admission["effective_mode"] == "off"
+                and admission["samples"] == 0 and admission["reason"] == row["reason"] == refusal,
+                f"expected refusal {refusal}")
+    else:
+        require("admission" not in row, "Off entered admission")
+
+
+def check_full(row, *, interrupted=False):
+    # Ready can precede the aircraft handoff. The interrupted flight has no later end event.
+    engine = row["engine"]
+    check_high(dict(row, engine_status=engine), require_aircraft=not interrupted)
+    require(engine["enabled"] is True and engine["engine_shadow_ownership"] is True
+            and row["admission"]["self_test"]["passed"] is True, "missing enabled scene, shadow claim or self-test")
+
+
+def check_events(rows, manifest):
+    index = 0
+
+    def next_event():
+        return rows[index]["event"] if index < len(rows) else None
+
+    def take(event, mode, *, restart=False, standard=False, latch=False, refusal=None):
+        nonlocal index
+        require(next_event() == event, f"event {index + 1}: expected {event}, got {next_event()}")
+        row = rows[index]
+        check_identity(row, manifest, rows[0])
+        if index:
+            last = rows[index - 1]
+            require(row["time"] >= last["time"] and (row["pid"] != last["pid"]) == restart,
+                    f"event {index + 1}: unexpected process or time change")
+        profile = ("gl_compatibility", "opengl3") if standard else ("forward_plus", "vulkan")
+        high = not standard
+        require(row["high"] is high and (row["renderer"], row["driver"]) == profile
+                and row["graphics_mode"] in (("standard",) if standard else ("auto", "high"))
+                and row["request"] == {"ray_tracing": mode, "ray_tracing_quality": "high"}
+                and row["latch_open"] is latch, f"event {index + 1}: unexpected profile, request or marker")
+        flight = event in ("flight_ready", "flight_end")
+        if flight and mode == "full" and not refusal:
+            require(row["controller"] is True and row["latched"] is True and row["admission"]["may_start"] is True,
+                    "Full flight did not start")
+            if event == "flight_end":
+                check_full(row)
+        else:
+            check_idle(row)
+            if flight:
+                check_raster(row, refusal)
+        index += 1
+        return row
+
+    def flight(mode, refusal=None):
+        interrupted = refusal == "crash_latch_open"
+        tracing = mode == "full" and not refusal
+        for event in ("flight_ready", "flight_end"):
+            take(event, mode, latch=tracing or interrupted, refusal=refusal)
+        take("home", mode, latch=interrupted)
+
+    def restart_in(mode, *, standard=False, latch=False):
+        # A desktop handoff may need a second launch from the saved profile.
+        require(next_event() == "home", "missing restart")
+        while next_event() == "home":
+            row = take("home", mode, restart=True, standard=standard, latch=latch)
+            require(row["graphics_mode"] == ("standard" if standard else "high"), "missing renderer selection")
+
+    take("home", "full")
+    take("keep", "off")
+    take("keep", "full")
+    flight("full")
+    take("keep", "off")
+    flight("off")
+    restart_in("off", standard=True)
+    take("keep", "off", standard=True)
+    restart_in("off")
+    take("keep", "off")  # Projected shadows
+    take("keep", "full")
+    flight("full", "native_shadows_inactive")
+    take("keep", "full")  # Automatic shadows
+    check_full(take("flight_ready", "full", latch=True), interrupted=True)
+    restart_in("full", latch=True)
+    flight("full", "crash_latch_open")
+    take("keep", "off")
+    flight("off")
+    require(index == len(rows), "unexpected trailing events")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("manifest", type=Path)
+    parser.add_argument("logs", type=Path, nargs="+", help="rt-smoke.jsonl files in launch order")
+    args = parser.parse_args()
+    rows = [json.loads(line) for path in args.logs for line in path.read_text(encoding="utf-8").splitlines()]
+    try:
+        check_events(rows, read_json(args.manifest))
+    except (KeyError, TypeError, ValueError) as exc:
+        parser.error(str(exc))
+    print(f"C.3 recorder passed on {rows[0]['gpu']} ({len(rows)} events). Check settings, images and replays separately.")
+
+
+if __name__ == "__main__":
+    main()

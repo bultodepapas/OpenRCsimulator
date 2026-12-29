@@ -2,9 +2,13 @@
 
 Use these tools to change, measure and compare simulated behavior. A software result is not physical validation. The [shared guide](shared.md) owns the engine, checked runner and suite; the [tool index](README.md) routes other tasks.
 
-## Sprint 460
+<a id="sprint-460"></a>
+
+## Sprint 460 and Manta 720
 
 Follow the [build and check procedure](../../research/rc-speedboat/README.md). Run `test_boat_dynamics.gd` for heel, displacement, heave, propulsion, bank friction, damaged controls and backend parity. Run `test_boat_activity.gd` for neutral arming, charge, normal and slow replay, wake lifetime, course scoring, sustained float contact, wear and righting. Verify a native comparison actually selected the extension. Compare both three-lap inputs before and after course changes. Run [God Test](../../tools/godtest/README.md#sprint-460) for rendered behavior and camera coverage.
+
+For Manta 720, run `test_manta_drive.gd` for electrical losses, clutch engagement, fuel use and cooling. Run `test_manta_activity.gd` for mass changes, depletion, impact, replay and hull parity. Use `test_boat_home.gd` to verify supply choices from the Hangar. Compare the [matched oval runs](../research/rc-speedboat/audit.md#manta-propulsion-and-endurance) with the same water and supply options.
 
 ## Flight-test battery
 

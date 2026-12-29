@@ -10,6 +10,7 @@ const GroundCatalog := preload("res://vehicles/ground/vehicle_catalog.gd")
 const AirshipCatalog := preload("res://vehicles/airship/airship_catalog.gd")
 const MultirotorCatalog := preload("res://vehicles/multirotor/multirotor_catalog.gd")
 const VehiclePaint := preload("res://render/vehicle_paint.gd")
+const Manta := preload("res://data/boats/manta_720.gd")
 const Glider := preload("res://vehicles/glider/glider_visual.gd")
 
 const GLIDER := "glider"
@@ -18,7 +19,8 @@ const GROUND := "ground"
 const MULTIROTOR := "multirotor"
 const AIRSHIP := "airship"
 const BOAT := "boat"
-const BOAT_ID := "openrc-speedboat-460"
+const BOAT_ID := Manta.SPRINT
+const BOAT_IDS := [BOAT_ID, Manta.ELECTRIC, Manta.NITRO]
 const BOAT_SCENE := "res://vehicles/boat/boat_scene.gd"
 
 ## Dedicated activities follow the stock aircraft. Every activity is experimental.
@@ -63,6 +65,18 @@ const ACTIVITIES := [
 		id = BOAT_ID, family = BOAT,
 		name = "OpenRC Sprint 460", short_name = "Sprint 460",
 		summary = "RC speedboat · 460 mm deep-V · 3S electric",
+		status_note = "Experimental boat with estimated handling. Single-player only on the Club lake.",
+	},
+	{
+		id = Manta.ELECTRIC, family = BOAT,
+		name = "OpenRC Manta 720 Electric", short_name = "Manta 720 Electric",
+		summary = "RC tunnel racer · 720 mm · 4S electric",
+		status_note = "Experimental boat with estimated handling. Single-player only on the Club lake.",
+	},
+	{
+		id = Manta.NITRO, family = BOAT,
+		name = "OpenRC Manta 720 Nitro", short_name = "Manta 720 Nitro",
+		summary = "RC tunnel racer · 720 mm · two-stroke nitro",
 		status_note = "Experimental boat with estimated handling. Single-player only on the Club lake.",
 	},
 ]
@@ -158,7 +172,7 @@ static func validation_errors() -> PackedStringArray:
 			GLIDER: installed = id == Glider.ID and FileAccess.file_exists(Glider.DATA_PATH)
 			GROUND: installed = GroundCatalog.contains(id)
 			MULTIROTOR: installed = MultirotorCatalog.contains(id)
-			BOAT: installed = id == BOAT_ID and ResourceLoader.exists(BOAT_SCENE)
+			BOAT: installed = id in BOAT_IDS and ResourceLoader.exists(BOAT_SCENE)
 			AIRSHIP: installed = AirshipCatalog.is_stock_id(id)
 		if not installed:
 			errors.append("activity id names no installed vehicle: " + id)

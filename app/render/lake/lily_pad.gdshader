@@ -11,6 +11,7 @@ uniform vec4 wave_params[2];
 uniform float wave_phase_rad[2];
 uniform float shore_fade_m = 5.5;
 uniform bool flower_mode = false;
+uniform bool pigment_mode = false;
 uniform vec3 flower_color : source_color = vec3(0.82, 0.77, 0.58);
 
 varying vec3 leaf_color;
@@ -29,13 +30,18 @@ void vertex() {
 		height += wave.x * sin(TAU * dot(heading, ne) / wave.y
 			- TAU * sim_clock / wave.z + wave_phase_rad[i]);
 	}
-	VERTEX.y += height * fade;
+	// Displacement is in metres. Undo the instance scale on the local up axis.
+	VERTEX.y += height * fade / max(length(MODEL_MATRIX[1].xyz), 0.001);
 	leaf_color = COLOR.rgb;
 	leaf_uv = UV;
 }
 
 void fragment() {
-	if (flower_mode) {
+	if (pigment_mode) {
+		ALBEDO = leaf_color;
+		ROUGHNESS = 0.51;
+		SPECULAR = 0.32;
+	} else if (flower_mode) {
 		ALBEDO = flower_color;
 		METALLIC = 0.0;
 		ROUGHNESS = 0.82;

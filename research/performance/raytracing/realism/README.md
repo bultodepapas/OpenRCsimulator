@@ -489,7 +489,7 @@ The names apply only to explicit Full requests with the engine caster scene. Ind
 
 ## Windows Club and fin run
 
-Use the same [private checkout, bulk drive and exclusive queue](#windows-wing-and-coverage-run) as the wing run. Build the [regular editor](../../../../tools/graphics/raytracing/README.md#build-on-windows) in its own directory through patch 0022 with `RT_REALISM` unset and `-Extra "vulkan=yes module_openrc_fireflies_enabled=no"`. Add the compiler options for that host. Keep the original build log with its final editor digest. The worker needs Pillow and `nvidia-smi`. The desktop opens several 1080p windows.
+Use the same [private checkout, bulk drive and exclusive queue](#windows-wing-and-coverage-run) as the wing run. Build the [regular editor](../../../../tools/graphics/raytracing/README.md#build-on-windows) in its own directory through patch 0023 with `RT_REALISM` unset and `-Extra "vulkan=yes module_openrc_fireflies_enabled=no"`. Add the compiler options for that host. Keep the original build log with its final editor digest. The worker needs Pillow and `nvidia-smi`. The desktop opens several 1080p windows.
 
 ```powershell
 $env:OPENRC_TELEMETRY_DISABLE = '1'
@@ -517,7 +517,7 @@ For B.2–B.4 replace `--club` with `--club-shadows`. The same F2, import and fo
 
 ### Moving ambient and wing comparison
 
-For B.4 and D.1 use `--club-light` in the [regular Windows command](#windows-club-and-fin-run). Keep the same regular editor through 0022 for all six launches. Each group uses its own Off control with the same environment. The first Off run records one input log. All five replays must match every accepted sample and camera pose.
+For B.4 and D.1 use `--club-light` in the [regular Windows command](#windows-club-and-fin-run). Keep the same regular editor through 0023 for all six launches. Each group uses its own Off control with the same environment. The first Off run records one input log. All five replays must match every accepted sample and camera pose.
 
 | Shared lighting | Off | Full High | Full with half ambient visibility strength |
 | --- | --- | --- | --- |
@@ -536,7 +536,7 @@ Review the 17 consecutive frames around each cue at native size, four simulation
 
 **Windows.** Use `--club-bank` in place of `--club` in the [regular Windows command](#windows-club-and-fin-run). This runs import, F2, six moving flights and the held replay. Read `rt-club/green/comparison.txt` and the original PNGs under each arm. A passing comparison confirms the inputs, poses and isolation. Inspect the actual images for quality.
 
-**Linux.** Use the [Club setup](#club-flight-comparison) in an isolated imported checkout with a regular patched editor, fresh absolute `RUN` and private profile. Run from the repository root. Use one editor throughout. The earlier Linux series through 0018 supports this daylight diagnostic with unknown memory. Verify the correction on the regular Windows build through 0022.
+**Linux.** Use the [Club setup](#club-flight-comparison) in an isolated imported checkout with a regular patched editor, fresh absolute `RUN` and private profile. Run from the repository root. Use one editor throughout. The earlier Linux series through 0018 supports this daylight diagnostic with unknown memory. Verify the correction on the regular Windows build through 0023.
 
 ```bash
 set -eu

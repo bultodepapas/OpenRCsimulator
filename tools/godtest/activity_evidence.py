@@ -11,6 +11,10 @@ import catalog
 DRIVE_PROFILE = "experimental-god-car-drive-v2"
 
 
+def boat_energy_label(pilot: dict) -> str:
+    return f"fuel {pilot['fuel_ml']:.1f} mL" if "fuel_ml" in pilot else f"charge {pilot['charge']:.1%}"
+
+
 def _identity_problem(manifest: dict, identity: dict) -> str:
     vehicle = manifest["aircraft"]
     flight = identity.get("flight_aircraft")
@@ -26,11 +30,17 @@ def _identity_problem(manifest: dict, identity: dict) -> str:
     if (flight.get("requested") != vehicle or flight.get("flight") != vehicle or flight.get("model") != model
             or not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest)):
         return "selected activity, loaded vehicle or data identity differs"
-    if vehicle == catalog.BOAT:
+    if vehicle in catalog.BOATS:
+        if catalog.BOAT_ROUTES.get(manifest["id"]) != vehicle:
+            return "selected boat differs from its lake scenario"
+        if vehicle == catalog.MANTA_NITRO and (physics.get("tank_ml") != 300 or "pack_ah" in physics):
+            return "Manta Nitro requires the stock 300 mL tank"
+        if vehicle == catalog.MANTA_ELECTRIC and (physics.get("pack_ah") != 5 or "tank_ml" in physics):
+            return "Manta Electric requires the stock 5 Ah pack"
         hull = physics.get("hull")
         if (physics.get("vehicle") != vehicle or physics.get("data") != digest
                 or physics.get("course") != "club-oval-v2" or type(physics.get("effects")) is not bool
-                or physics.get("waves") is not (manifest["id"] == "sprint-waves")
+                or physics.get("waves") is not manifest["id"].endswith("-waves")
                 or not re.fullmatch(r"[0-9a-f]{64}", str(physics.get("lake")))
                 or hull not in ("native", "reference")
                 or backend.get("backend") != ("native" if hull == "native" else "gdscript_reference")
@@ -52,7 +62,7 @@ def _identity_problem(manifest: dict, identity: dict) -> str:
 
 def _motion_receipt_valid(phase: dict, manifest: dict) -> bool:
     car = manifest["aircraft"] in catalog.CARS
-    boat = manifest["aircraft"] == catalog.BOAT
+    boat = manifest["aircraft"] in catalog.BOATS
     pilot = phase.get("pilot")
     drive = car and manifest["id"] not in catalog.MANEUVERS
     profiles = ("experimental-god-activity-v1", DRIVE_PROFILE) if drive else ("experimental-god-activity-v1",)
@@ -73,18 +83,26 @@ def _motion_receipt_valid(phase: dict, manifest: dict) -> bool:
     if pilot["profile"] == DRIVE_PROFILE:
         fields.extend(["brake_entry_mps", "braking_distance_m"])
     if boat:
-        fields.append("charge")
+        nitro = manifest["aircraft"] == catalog.MANTA_NITRO
+        fields.append("fuel_ml" if nitro else "charge")
     elif not car:
         fields.append("min_agl_m")
     if any(type(pilot.get(key)) not in (int, float) or not math.isfinite(pilot[key]) for key in fields):
         return False
-    if (pilot["forward_displacement_m"] < 0.5 or pilot["peak_speed_mps"] < 0.35
+    if ((not boat and pilot["forward_displacement_m"] < 0.5) or pilot["peak_speed_mps"] < 0.35
             or not 0 <= pilot["speed_mps"] <= pilot["peak_speed_mps"]):
         return False
     route = pilot.get("maneuver")
     if boat:
+        if nitro:
+            valid_energy = 0 < pilot["fuel_ml"] < 300 and "charge" not in pilot
+        else:
+            valid_energy = 0 < pilot["charge"] <= 1 and "fuel_ml" not in pilot
+            if manifest["aircraft"] == catalog.MANTA_ELECTRIC:
+                valid_energy = valid_energy and pilot["charge"] < 1
         return (route is None and type(pilot.get("gates")) is int and 3 <= pilot["gates"] <= 6
-                and 0 < pilot["charge"] <= 1 and pilot["speed_mps"] >= 0.35 and pilot.get("brake_ticks") == 0)
+                and (pilot["gates"] >= 4 or pilot["forward_displacement_m"] >= 0.5)
+                and valid_energy and pilot["speed_mps"] >= 0.35 and pilot.get("brake_ticks") == 0)
     if manifest["id"] in catalog.MANEUVERS:
         if not isinstance(route, dict) or route.get("id") != manifest["id"]:
             return False
@@ -155,15 +173,19 @@ def _verify_motion_window(phase: dict, samples: list, heading: float) -> None:
     # The Ready orientation precedes the pilot's begin_phase by a few ticks.
     missing_seconds = (first[0] - start + end - last[0]) / 240
     tolerance = 0.02 + missing_seconds * (peak + 0.35) + 0.02 * math.hypot(north, east)
-    if distance <= 0 or abs(pilot["forward_displacement_m"] - distance) > tolerance:
+    # A fast boat can be west of the launch point on the return straight.
+    returning = phase["name"] == "boat_oval" and pilot["gates"] >= 4
+    if (not returning and distance <= 0) or abs(pilot["forward_displacement_m"] - distance) > tolerance:
         raise ValueError("claimed forward displacement differs from sampled forward displacement")
     if phase["name"] == "boat_oval":
-        # The sample ends at or beyond the east bend. Allow for the last
-        # unsampled fraction of the turn, and verify the opening straight.
+        # Require ordered samples of the opening straight, bend and, when
+        # claimed, the turn onto the return leg. Leave room for frame jitter.
+        track = iter(samples)
         if (math.hypot(first[1] - 102, first[2] - 119) > 1
-                or not any(abs(n - 102) < 3 and abs(e - 139) < 2 for _, n, e in samples)
-                or not any(abs(n - 110) < 3 and abs(e - 147) < 3 for _, n, e in samples)):
-            raise ValueError("trajectory lacks the Sprint oval straight and east bend")
+                or not any(abs(n - 102) < 3 and abs(e - 139) < 2 for _, n, e in track)
+                or not any(abs(n - 110) < 3 and abs(e - 147) < 3 for _, n, e in track)
+                or (returning and not any(abs(n - 118) < 3 and abs(e - 139) < 3 for _, n, e in track))):
+            raise ValueError("trajectory lacks the claimed Club oval gates")
     if phase["name"] == "car_drive" and (pilot.get("profile") == DRIVE_PROFILE or "maneuver" in pilot):
         hold = pilot["stopped_ticks"] if pilot.get("profile") == DRIVE_PROFILE else pilot["maneuver"]["stopped_ticks"]
         stopped = [p for p in samples if p[0] >= end - hold + 1]
@@ -262,7 +284,7 @@ def _verify_trajectory(path: Path, phases: dict, state: list) -> None:
 
 def activity_problems(directory: Path, manifest: dict, requested: dict, runtime: dict, phases: list) -> list[str]:
     vehicle = manifest["aircraft"]
-    if vehicle not in (*catalog.CARS, catalog.AIRSHIP, catalog.BOAT) and requested["aircraft"] not in (*catalog.CARS, catalog.AIRSHIP, catalog.BOAT):
+    if vehicle not in (*catalog.CARS, catalog.AIRSHIP, *catalog.BOATS) and requested["aircraft"] not in (*catalog.CARS, catalog.AIRSHIP, *catalog.BOATS):
         return []
     if {k: manifest.get(k) for k in requested} != requested:
         return ["requested activity and resolved workload differ"]

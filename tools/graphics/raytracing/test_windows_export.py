@@ -11,6 +11,8 @@ from zipfile import ZipFile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 from tools.graphics.raytracing import windows_export as lane
+from tools.graphics.raytracing import windows_menu_check as menu
+from tools.graphics.raytracing import windows_package_check as device
 from tools.testqueue import adapter
 
 
@@ -69,6 +71,17 @@ class ExportQueue(unittest.TestCase):
             with self.assertRaises(ValueError):
                 lane.require_attempt(*args)
 
+    def test_only_package_history_pins_lf_and_allows_a_cold_refresh(self):
+        self.request.update(source="submission", manifest={"commit": "candidate"})
+        with patch.object(adapter, "ROOT", self.root), patch.object(adapter.subprocess, "run") as run, \
+                patch.object(adapter.shutil, "move"):
+            for part in (lane.PART, "other"):
+                self.request["environment"]["OPENRC_TEST_PART"] = part
+                adapter.prepare_history("suite", self.attempt, self.request)
+                clone, refresh = run.call_args_list[-2:]
+                self.assertEqual("core.autocrlf=false" in clone.args[0], part == lane.PART)
+                self.assertEqual(refresh.kwargs["timeout"], 600 if part == lane.PART else 60)
+
     def test_checked_child_keeps_only_queue_identity_and_explicit_build_settings(self):
         with patch.dict(os.environ, OPENRC_RT_ARGS="--rt=off", OPENRC_TESTQUEUE_OWNER="other",
                         GITHUB_REF="refs/tags/testing", OPENRC_TELEMETRY_DISABLE="0"):
@@ -79,6 +92,80 @@ class ExportQueue(unittest.TestCase):
         self.assertEqual(env["OPENRC_TELEMETRY_DISABLE"], "1")
         self.assertEqual(env["OPENRC_BUILD_DIRTY"], "0")
         self.assertFalse({"OPENRC_TESTQUEUE_OWNER", "OPENRC_RT_ARGS", "GITHUB_REF"} & env.keys())
+
+    def test_sync_needs_the_pinned_layer_and_positive_confirmation(self):
+        archive = self.stage / "layer.zip"
+        archive.write_bytes(b"substitute")
+        with self.assertRaisesRegex(ValueError, "unexpected Windows"):
+            device.check_layer(archive)
+        banner = "Current Validation Enabled:\n  - Core Checks\n  - Synchronization\n"
+        device.check_sync(banner)
+        disabled = "Current Validation Enabled:\n  - Core Checks\nCurrent Validation Disabled:\n  - Synchronization\n"
+        for log in ("VK_LAYER_VALIDATE_SYNC=1", banner + "SYNC-HAZARD-WRITE-AFTER-READ",
+                    banner.replace("Synchronization", "Thread Safety"), disabled, banner + "VUID-example"):
+            with self.assertRaises(ValueError):
+                device.check_sync(log)
+
+    def test_high_requires_a_live_full_scene(self):
+        engine = dict(active=True, engine_scene=True, traced_instances=40, debug_flags=0, engine_error="",
+                      samples=16, ambient_samples=4, specular_samples=1)
+        draw = dict(admission=dict(effective_mode="full", effective_quality="high"), engine_status=engine,
+                    state="ACTIVE", frames_submitted=5, scene_live=True, scene_confirmed=True,
+                    owns_aircraft=True, engine_owns_casters=True, effect_error="")
+        device.check_high(draw)
+        for bad in (dict(scene_confirmed=False), dict(owns_aircraft=False), dict(frames_submitted=0),
+                    dict(engine_status=dict(engine, ambient_samples=0)), dict(engine_status=dict(engine, debug_flags=1)),
+                    dict(admission=dict(effective_mode="aircraft_shadows", effective_quality="high"))):
+            with self.assertRaises(ValueError):
+                device.check_high({**draw, **bad})
+
+        # A live scene can be interrupted before the aircraft handoff. Only that claim may be pending.
+        scene = dict(engine, enabled=True, engine_shadow_ownership=True)
+        admission = dict(draw["admission"], self_test={"passed": True})
+        ready = dict(draw, engine=scene, admission=admission, owns_aircraft=False)
+        menu.check_full(ready, interrupted=True)
+        with self.assertRaises(ValueError):
+            menu.check_full(ready)
+        for interrupted in (True, False):
+            row = dict(ready, owns_aircraft=not interrupted)
+            menu.check_full(row, interrupted=interrupted)
+            for bad in (dict(engine=dict(scene, enabled=False)), dict(engine=dict(scene, engine_scene=False)),
+                        dict(engine=dict(scene, engine_error="failure")), dict(effect_error="failure"),
+                        dict(admission=dict(admission, effective_mode="aircraft_shadows")),
+                        dict(admission=dict(admission, self_test={"passed": False}))):
+                with self.assertRaises(ValueError):
+                    menu.check_full({**row, **bad}, interrupted=interrupted)
+
+    def test_standard_checks_capture_identity_and_actual_physics(self):
+        folder = self.attempt / "standard"
+        folder.mkdir()
+        (folder / "club.png").write_bytes(b"shot")
+        identity = {"backend": "native", "binary_sha256": "kernel"}
+        scene = dict(camera=dict(viewport=[1920, 1080], mode="close-up"), route="physics-fixed", aircraft=device.STIK,
+                     field_data=dict(id="default"), clock_s=0,
+                     provenance=dict(build=dict(commit="candidate", variant=lane.rt.FEATURE)),
+                     physics_backend=dict(identity=identity))
+        report = dict(sha256=sha256(b"shot").hexdigest(), visual_evidence=scene,
+                      renderer="gl_compatibility", adapter="NVIDIA")
+        receipt = {"source": {"commit": "candidate"},
+                   "files": {lane.rt.KERNEL + "/" + lane.rt.KERNEL_DLL: {"sha256": "kernel"}}}
+        log = 'OpenGL API 3.3\nGraphics profile: {"active":"standard"}\n'
+        with patch.object(device, "checked", return_value=log) as checked, \
+                patch.object(device, "read_json", return_value=report):
+            args = (self.attempt / "game.exe", folder, False, "NVIDIA", receipt)
+            self.assertEqual(device.capture(*args), report["sha256"])
+            for bad in (log.replace("standard", "high"), log + "ray_tracing {}", log.replace("OpenGL", "Vulkan")):
+                checked.return_value = bad
+                with self.assertRaises(ValueError):
+                    device.capture(*args)
+            checked.return_value = log
+            identity["binary_sha256"] = "another kernel"
+            with self.assertRaisesRegex(ValueError, "native Stik"):
+                device.capture(*args)
+            identity["binary_sha256"] = "kernel"
+            identity["backend"] = "gdscript_reference"
+            with self.assertRaisesRegex(ValueError, "native Stik"):
+                device.capture(*args)
 
     def test_archive_excludes_unrequested_members_and_rechecks_notices(self):
         gate = dict(results="stage-1.json")

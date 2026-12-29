@@ -16214,3 +16214,24 @@ msgstr "N  Ремонт"
 
 msgid "Hit a return buoy"
 msgstr "Столкновение с буем зоны возврата"
+
+msgid "RC tunnel racer · 720 mm · 4S electric"
+msgstr "Гоночный радиоуправляемый катамаран · 720 мм · электромотор 4S"
+
+msgid "RC tunnel racer · 720 mm · two-stroke nitro"
+msgstr "Гоночный радиоуправляемый катамаран · 720 мм · двухтактный нитромотор"
+
+msgid "S  Slalom     N  Refuel     K  Calm / waves     F  Replay"
+msgstr "S  Слалом     N  Заправка     K  Штиль / волны     F  Повтор"
+
+msgid "E  Endurance (%d laps)"
+msgstr "E  Гонка на выносливость (%d кругов)"
+
+msgid "Reserve"
+msgstr "Резерв"
+
+msgid "Power limited"
+msgstr "Мощность ограничена"
+
+msgid "Fuel depleted"
+msgstr "Топливо закончилось"

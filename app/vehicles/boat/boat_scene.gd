@@ -1,9 +1,12 @@
-## Sprint 460 activity. Scene objects consume detached, accepted model observations only.
+## Club lake activities. Scene objects consume detached, accepted model observations only.
 extends Node3D
 
 const Session := preload("res://sim/boat/session.gd")
+const Manta := Session.Manta
 const Detail := preload("res://render/scene_detail.gd")
 const Course := preload("res://sim/boat/course.gd")
+const MARK := preload("res://assets/landscape/pond-plants/club_mark.glb")
+const MARK_PRINT := preload("res://vehicles/boat/club_mark.gdshader")
 const Visual := preload("res://vehicles/boat/visual.gd")
 const Pilot := preload("res://input/airship_input.gd")
 const Boat := preload("res://physics/boat/model.gd")
@@ -22,11 +25,14 @@ const Lighting := preload("res://environment/time_of_day_config.gd")
 const SkyConfig := preload("res://environment/sky_appearance_config.gd")
 const Sun := preload("res://render/time_of_day_lighting.gd")
 const Atmosphere := preload("res://render/atmosphere.gd")
-const MOTOR := "res://assets/audio/powertrains/electric_quad.wav"
+const BoatAudio := preload("res://audio/boat_audio.gd")
 
 signal home_requested
 
 var vehicle_id := Visual.ID
+var energy_option := 0
+var _manta := false
+var _nitro := false
 var vehicle_skin := ""
 var startup_error := ""
 var scripted_sticks := Callable()
@@ -58,8 +64,9 @@ var _water: ShaderMaterial
 var _lake_id := ""
 var _paused_tick := -1
 var _ambience: AudioStreamPlayer3D
-var _motor: AudioStreamPlayer3D
-var _splash: AudioStreamPlayer3D
+var _audio: BoatAudio
+var _immersion := 0.0
+var _wet_speed := 0.0
 var _was_clear := false
 var _last_splash := -240
 var _view := 1
@@ -97,7 +104,9 @@ func prepare_activity() -> void:
 	_field = loaded.field
 	session = Session.new()
 	add_child(session)
-	if not session.prepare(waves):
+	_manta = Manta.Design.is_manta(vehicle_id)
+	_nitro = vehicle_id == Manta.Design.NITRO
+	if not session.prepare(waves, true, vehicle_id, energy_option):
 		startup_error = session.error
 		return
 	if enable_world:
@@ -121,6 +130,7 @@ func prepare_activity() -> void:
 		_water = water_node.material_override as ShaderMaterial
 		_ambience = LakeWorld.ambience_player(_field_node)
 	visual = Visual.new()
+	visual.vehicle_id = vehicle_id
 	visual.skin = vehicle_skin
 	visual.effects_enabled = enable_effects
 	visual.spray_enabled = Detail.level() != "low"
@@ -140,18 +150,7 @@ func prepare_activity() -> void:
 	_build_course()
 	_sync_lake()
 	if enable_audio:
-		_motor = AudioStreamPlayer3D.new()
-		var stream := (load(MOTOR) as AudioStreamWAV).duplicate() as AudioStreamWAV
-		stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
-		stream.loop_end = int(stream.get_length() * stream.mix_rate)
-		_motor.stream = stream
-		_motor.unit_size = 5.0
-		_motor.max_db = -6.0
-		visual.add_child(_motor)
-		_splash = AudioStreamPlayer3D.new()
-		_splash.stream = load("res://assets/audio/water/peludo-splash1.wav")
-		_splash.unit_size = 3.0
-		add_child(_splash)
+		_audio = BoatAudio.new(self, visual, _manta, _nitro)
 	if controller_registry != null:
 		controller_registry.selection_changed.connect(_selection_changed)
 		controller_registry.devices_changed.connect(_sync_selected_controller)
@@ -205,8 +204,10 @@ func _sync_lake() -> void:
 	_marker_gate = -2
 	_was_clear = false
 	_last_splash = -240
-	if _splash != null:
-		_splash.stop()
+	_immersion = 0.0
+	_wet_speed = 0.0
+	if _audio != null:
+		_audio.reset()
 	# Restarting the same course should not rebind the plants and water.
 	if _lake_id == session.lake.identity:
 		visual.reset_effects()
@@ -371,7 +372,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			if session.replay_run(event.keycode == KEY_L):
 				_disarm()
 				_sync_lake()
-		KEY_R, KEY_T, KEY_N, KEY_K, KEY_S:
+		KEY_R, KEY_T, KEY_N, KEY_K, KEY_S, KEY_E:
 			_disarm()
 			if event.keycode == KEY_K:
 				if not session.select_water(not waves):
@@ -379,7 +380,10 @@ func _unhandled_input(event: InputEvent) -> void:
 					return
 				waves = not waves
 			else:
-				session.launch(event.keycode in [KEY_T, KEY_S], event.keycode != KEY_R, false, event.keycode == KEY_S)
+				if not session.launch(event.keycode in [KEY_T, KEY_S, KEY_E], event.keycode != KEY_R,
+						false, event.keycode == KEY_S, PackedFloat64Array(), event.keycode == KEY_E):
+					startup_error = session.error
+					return
 			_sync_lake()
 		_:
 			return
@@ -431,33 +435,34 @@ func _advance(power: float, helm: float) -> void:
 		if sim.modes[0] != Impact.ROLL:
 			_contact_effects()
 	if sim.modes[0] in [Impact.BANK, Impact.RIGHTING, Impact.ROLL]:
+		_immersion = 0.0
+		_wet_speed = 0.0
 		return
-	var plane := PackedFloat64Array()
-	if _splash != null or enable_effects:
-		plane = Boat.water_plane(sim.state, sim.time(), session.lake)
-	if enable_effects:
-		# Disturbed area scales with submerged disc area and squared shaft speed.
-		# Use the accepted shaft, including coast-down, independent of throttle.
-		var shaft := clampf(sim.continuous[0] / 2100.0, 0.0, 1.0)
-		var wash := shaft * shaft * Boat.prop_immersion(plane)
-		visual.observe(sim.state, sim.time(), wash, session.native, plane)
-	if _splash != null and sim.modes[0] == Impact.FREE:
-		var keel := plane[0] + 0.034 * plane[3]
+	var audible := _audio != null and enable_audio
+	if not audible and not enable_effects:
+		return
+	var plane := Boat.water_plane(sim.state, sim.time(), session.lake)
+	# Both presentation paths share one accepted water and transom sample.
+	var shaft := clampf(sim.continuous[0] / 2100.0, 0.0, 1.0)
+	_immersion = Manta.outboard(plane, sim.continuous[1], session.spec.diameter)[4] if _manta else Boat.prop_immersion(plane)
+	_wet_speed = visual.observe(sim.state, sim.time(), shaft * shaft * _immersion, session.native, plane, sim.continuous[1])
+	if audible and sim.modes[0] == Impact.FREE:
+		var bottom := 0.042 if _manta else 0.034
+		var keel := plane[0] + bottom * plane[3]
 		if keel < -0.005:
 			_was_clear = true
 		elif _was_clear and keel > 0.0:
 			_was_clear = false
-			var closing := (sim.state[3] + 0.034 * sim.state[11]) * plane[1] \
-					+ (sim.state[4] - 0.034 * sim.state[10]) * plane[2] + sim.state[5] * plane[3] - plane[7]
+			var closing := (sim.state[3] + bottom * sim.state[11]) * plane[1] \
+					+ (sim.state[4] - bottom * sim.state[10]) * plane[2] + sim.state[5] * plane[3] - plane[7]
 			if closing > 0.25 and sim.tick - _last_splash > 72:
 				_last_splash = sim.tick
-				_splash.position = Frames.ned_to_render([sim.state[0], sim.state[1], sim.state[2]])
-				_splash.volume_db = clampf(linear_to_db(closing * 0.4), -25.0, -4.0)
-				_splash.play()
+				_audio.landing(Frames.ned_to_render([sim.state[0], sim.state[1], sim.state[2]]),
+						closing, session.slow_motion())
 
 
 func _contact_effects() -> void:
-	if _splash == null and _burst == null:
+	if _audio == null and _burst == null:
 		return
 	var sim := session.sim
 	var a := sim.aux
@@ -470,10 +475,8 @@ func _contact_effects() -> void:
 	if _burst != null:
 		_burst.configure(point, Vector3(a[Impact.NE], 0, -a[Impact.NN]), speed,
 				Detail.level() == "low", sim.modes[0] == Impact.BUOY)
-	if _splash != null and speed > 0.2:
-		_splash.position = point
-		_splash.volume_db = clampf(linear_to_db(speed / 8.0), -25.0, -2.0)
-		_splash.play()
+	if _audio != null and enable_audio and speed > 0.2:
+		_audio.contact(point, speed, sim.modes[0] == Impact.BUOY, session.slow_motion())
 
 
 func _process(_delta: float) -> void:
@@ -504,22 +507,24 @@ func _process(_delta: float) -> void:
 		_burst.present(age, water_y)
 	visual.set_damage(a[Impact.HULL], a[Impact.PROP], a[Impact.RUDDER],
 			Vector3(a[Impact.SCUFF_Y], -a[Impact.SCUFF_Z], -a[Impact.SCUFF_X]))
-	visual.present(clock, sim.continuous[1] / Boat.RUDDER_TRAVEL, sim.continuous[3], rpm)
+	var motor := _power_readout()
+	var audio_rpm := rpm
+	if _nitro:
+		audio_rpm = float(motor.rpm) if motor.running else 0.0
+	visual.present(clock, sim.continuous[1] / Boat.RUDDER_TRAVEL, sim.continuous[3], rpm, audio_rpm)
 	_update_camera(pos, basis_world, water_y, age)
 	if _environment != null:
 		World.update(_environment, clock, Vector3.ZERO, pos, camera)
 	if _ambience != null:
 		_ambience.stream_paused = session.paused or not enable_audio
-	if _motor != null:
-		_splash.stream_paused = session.paused
-		if rpm > 250.0 and not session.paused:
-			_motor.volume_db = lerpf(-32.0, -11.0, clampf(rpm / 24000.0, 0.0, 1.0))
-			_motor.pitch_scale = clampf(rpm / 7000.0, 0.35, 4.0)
-			if not _motor.playing:
-				_motor.play()
-		elif _motor.playing:
-			_motor.stop()
-	_update_hud(speed, rpm)
+	if _audio != null:
+		var velocity := Vector3.ZERO
+		if _view == 0 and sim.modes[0] == Impact.FREE:
+			velocity = basis_world * Vector3(state[4], -state[5], -state[3])
+		_audio.present(sim.tick, sim.dt(), session.paused or not enable_audio, session.slow_motion(),
+				camera.global_position, velocity, rpm, motor, sim.continuous[1],
+				_immersion, _wet_speed, absf(sim.state[4]))
+	_update_hud(speed, rpm, motor)
 	_update_course(clock)
 
 
@@ -536,7 +541,7 @@ func _update_camera(pos: Vector3, axes: Basis, water_y: float, age: float) -> vo
 			camera.fov = 45.0
 			camera.look_at(pos - aft * 0.63)
 		2:
-			camera.position = pos + axes.y * 0.125 + forward * 0.035
+			camera.position = pos + axes.y * (0.17 if _manta else 0.125) + forward * (0.12 if _manta else 0.035)
 			camera.position.y = maxf(water_y + 0.055, camera.position.y)
 			camera.fov = 76.0
 			camera.look_at(camera.position + forward, axes.y)
@@ -634,10 +639,48 @@ func _damage_text() -> String:
 
 func _update_guide() -> void:
 	_guide.text = tr("Space arms or disarms. W accelerates, A/D steer. 1/2/3 switch cameras, R retrieves, T starts a time trial, P pauses and Esc exits.") \
-			+ "\n" + tr("S  Slalom     N  New pack     K  Calm / waves     F  Replay")
+			+ "\n" + (tr("S  Slalom     N  Refuel     K  Calm / waves     F  Replay") if _nitro else tr("S  Slalom     N  New pack     K  Calm / waves     F  Replay")) \
+			+ "     " + tr("E  Endurance (%d laps)") % Course.ENDURANCE
 
 
-func _update_hud(speed: float, rpm: float) -> void:
+## Read the accepted drive state. Replay uses the recorded ignition, even
+## when the input controller is disconnected or the live session disarmed.
+func _power_readout() -> Dictionary:
+	var sim := session.sim
+	var c := sim.continuous
+	if not _manta:
+		return Boat.drive(c, sim.aux[0], 1.0, sim.state[3])
+	var plane := Boat.water_plane(sim.state, sim.time(), session.lake)
+	var hub := Manta.outboard(plane, c[1], session.spec.diameter)
+	var flow := Manta.inflow(sim.state, plane, hub)
+	var powered := sim.aux[Manta.IGNITION] > 0.5 and sim.modes[0] == Impact.FREE
+	return Manta.Drive.sample(c, sim.aux[0], powered, hub[4], flow[0], session.spec)
+
+
+func _energy_text(motor: Dictionary) -> String:
+	var c := session.sim.continuous
+	var text := ""
+	if _nitro:
+		text = "%.0f / %d mL    %.2f mL/s    %s %.0f °C" % [
+			c[2] * session.spec.capacity, roundi(session.spec.capacity), motor.fuel_ml_s, tr("Engine"), motor.temp_c]
+	else:
+		text = "%.1f V    %.1f A    %d%%" % [motor.voltage, motor.current, roundi(c[2] * 100.0)]
+		if _manta:
+			text += "    %d mAh\n%s %.0f °C    ESC %.0f °C    %s %.0f °C" % [
+				roundi(session.spec.capacity * 1000.0), tr("Motor"), motor.temp_c, motor.esc_c, tr("Battery"), motor.pack_c]
+	if _manta and not session.depleted():
+		if c[2] <= 0.1:
+			text += "    " + tr("Reserve")
+		elif motor.derated and (not _nitro or motor.temp_c > 115.0):
+			text += "    " + tr("Power limited")
+		var estimate := Manta.Drive.remaining_s(c, session.sim.time())
+		if session.sim.time() >= 5.0 and estimate > 0.0 and estimate < 6000.0:
+			var seconds := ceili(estimate)
+			text += "    ≈ %02d:%02d" % [floori(seconds / 60.0), seconds % 60]
+	return text
+
+
+func _update_hud(speed: float, rpm: float, motor: Dictionary) -> void:
 	var sim := session.sim
 	var state := tr("Armed") if session.armed else tr("Space to arm") if _controls_ready else tr("Center controls")
 	if session.paused:
@@ -654,7 +697,10 @@ func _update_hud(speed: float, rpm: float) -> void:
 		_damage.text = _damage_text()
 		var retry := ""
 		if session.course != null:
-			retry = "%s  %s     " % ["S" if session.course.slalom else "T", tr("Retry")]
+			var key := "S" if session.course.slalom else "T"
+			if session.course.lap_target == Course.ENDURANCE:
+				key = "E"
+			retry = "%s  %s     " % [key, tr("Retry")]
 		_actions.text = retry + tr("R  Retrieve     F  Replay     Esc  Home")
 		_actions.text += "\n" + tr("4  Impact camera     L  Slow replay     N  Repair")
 		if session.can_right():
@@ -662,8 +708,8 @@ func _update_hud(speed: float, rpm: float) -> void:
 		state = tr("Replay") if session.replaying else tr("Motor off")
 	if session.slow_motion():
 		state += "    ×0.25"
-	if sim.continuous[2] <= 0.01:
-		state = tr("Battery depleted")
+	if session.depleted():
+		state = tr("Fuel depleted") if _nitro else tr("Battery depleted")
 	if not _input_error.is_empty() and not session.paused:
 		state = tr(_input_error)
 	if not session.error.is_empty():
@@ -672,17 +718,19 @@ func _update_hud(speed: float, rpm: float) -> void:
 	match _pilot.source():
 		"gamepad": source = tr("Gamepad")
 		"radio": source = tr("Radio")
-	var message := "SPRINT 460    /    %s    /    %s    /    %s" % [
+	var title := ("MANTA 720 NITRO" if _nitro else "MANTA 720 ELECTRIC") if _manta else "SPRINT 460"
+	var message := "%s    /    %s    /    %s    /    %s" % [title,
 			tr("Waves") if waves else tr("Calm"), source, state]
 	if not _incident.visible:
 		if sim.aux[Impact.HULL] + sim.aux[Impact.PROP] + sim.aux[Impact.RUDDER] > 0.0:
 			message += "\n" + _damage_text() + "     " + tr("N  Repair")
-		var motor := Boat.drive(sim.continuous, sim.aux[0], 1.0, sim.state[3])
-		message += "\n%.1f km/h     %d RPM     %.1f V     %d%%" % [
-				speed * 3.6, roundi(rpm), motor.voltage, roundi(sim.continuous[2] * 100.0)]
+		message += "\n%.1f km/h     %d RPM     %s" % [
+				speed * 3.6, roundi(motor.rpm if _nitro else rpm), _energy_text(motor)]
 	if session.course != null:
 		var c := session.course
 		var result := tr("Slalom") if c.slalom else tr("Lap %d/3") % (c.laps + 1)
+		if c.lap_target == Course.ENDURANCE:
+			result = "%s %d/%d" % [tr("Lap"), c.laps + 1, c.lap_target]
 		if c.finish_tick >= 0.0:
 			result = tr("Finish")
 		message += "\n%s     %05.2f s" % [tr("Invalid lap") if c.invalid else result, c.elapsed(int(sim.aux[Impact.AT]) if c.invalid else sim.tick)]
@@ -699,16 +747,17 @@ func _update_hud(speed: float, rpm: float) -> void:
 
 
 func _build_course() -> void:
-	var shape := CylinderMesh.new()
-	shape.top_radius = 0.09
-	shape.bottom_radius = Course.BUOY_RADIUS
-	shape.height = 0.36
-	shape.radial_segments = 12
+	# The Blender jacket reaches the collision circle at local y = -0.10 m.
+	var source := MARK.instantiate()
+	var shape := (source.get_node("ClubMark") as MeshInstance3D).mesh
+	source.free()
 	for _gate: Array in Course.GATES:
 		for _side in 2:
 			var mark := MeshInstance3D.new()
 			mark.mesh = shape
-			mark.material_override = StandardMaterial3D.new()
+			var print_material := ShaderMaterial.new()
+			print_material.shader = MARK_PRINT
+			mark.material_override = print_material
 			add_child(mark)
 			_buoys.append(mark)
 			_marker_insets.append(0.0)
@@ -733,15 +782,18 @@ func _update_course(clock: float) -> void:
 		if not mark.visible:
 			continue
 		if changed:
-			mark.rotation = Vector3.ZERO
+			# Reset the full pose. Extracting Euler angles after a kick can
+			# retain round-off in the old basis scale across retrievals.
+			mark.basis = Basis.IDENTITY
 			var index := i >> 1
 			var row: Array = course.gates()[index] if course != null else Course.RETURN_BOX[0]
 			var side := 1.0 if i % 2 else -1.0
 			mark.position = Vector3(row[1] - side * row[2] * Course.HALF_WIDTH, 0.0,
 					-row[0] - side * row[3] * Course.HALF_WIDTH)
 			var active := course != null and index == course.next
-			var mat := mark.material_override as StandardMaterial3D
-			mat.albedo_color = Color("ffe04e") if active else Color("ff5032") if i % 2 else Color.WHITE
+			var mat := mark.material_override as ShaderMaterial
+			mat.set_shader_parameter("jacket", Color("ffda18") if active else Color("ff4921") if i % 2 else Color.WHITE)
+			mat.set_shader_parameter("gate", index + 1 if course != null else 0)
 			_marker_insets[i] = Lake.shore_distance_validated(session.lake, -mark.position.z, mark.position.x)
 			mark.position.y = 0.10 - float(session.lake.water_level_down_m)
 		if i == struck:

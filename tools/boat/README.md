@@ -34,3 +34,17 @@ Run `python3 tools/boat/water.py` with NumPy to regenerate the [256 × 256 data 
 Blender coordinates are millimetres in the design functions, converted to metres before export. Blender +Y maps to Godot −Z forward. The origin is the loaded CG, 147.2 mm ahead of the transom and 34 mm above the keel. Preserve the shaft and rudder pivots at 180 and 205 mm aft of CG, both 46 mm below it. Each closed component is checked for manifold edges and triangle area. The GLB contains separate fittings and overlapping shells. Do not integrate the combined visible mesh to compute displacement.
 
 The [visual adapter](../../app/vehicles/boat/visual.gd) builds the parked model for Home. During a ride it reads the accepted rudder and shaft pose. The pushrod origin is the horn pin. Its forward axis aims through the fixed steering boot in the boat frame. The link is a visual approximation and adds no servo load. Verify both stops and centre with [the activity test](../../app/tests/test_boat_activity.gd), then check the [parked preview](../../app/tests/test_home_vehicle_roster.gd) and [Hangar route](../../app/tests/test_boat_home.gd). The [wake shader](../../app/vehicles/boat/wake.gdshader) expands a bounded history of world-space deposits into two crest bands, wash and six spray drops per sample. The fade uses shoreline distance at emission. The effects estimate wetness at the stern and sample once per accepted tick. They do not modify the water seen by physics.
+
+## Manta 720 design study
+
+The [Manta generator](manta720.py) builds an independent RC tunnel racer with two 720 mm sponsons, a central canopy, an aft wing and a steerable outboard. Overall length including the drive is 834 mm. Nominal beam is 360 mm. All dimensions are original design estimates. The model uses polygon markings and built-in materials. It has no external texture or font dependencies.
+
+Run it from the repository root with Blender 5.2.2 and a fresh scratch directory.
+
+```sh
+blender -b --factory-startup --python-exit-code 1 --python tools/boat/manta720.py -- /absolute/scratch/manta720
+```
+
+Open `Manta720.blend` to edit the components or render the studio camera. Hide the **Pit stand** collection to remove the fixture. The generator saves the master before joining the fixed parts. It exports `Manta720.glb` and `Manta720-stand.glb` in metres with a shared origin. Place them at the same transform for display. The stand feet sit at −104 mm in Blender Z. The generator checks individual solids, surface contacts and the reimported geometry and records the results in `audit.json`.
+
+In Godot, forward is −Z. Rotate `rudder_hinge` around local Y to steer the whole outboard and its child `propeller` around local Z to spin the shaft. The hoses and pushrods show the neutral pose. The origin is the fixed simulation datum. Copy the exports to `app/assets/vehicles/boat/manta720.glb` and `manta720-stand.glb` and reimport both. Home places the stand under both variants. The [visual adapter](../../app/vehicles/boat/visual.gd) adds a pipe to the Nitro outboard. Verify rig names and pivots against the [Manta model](../../app/physics/boat/manta.gd) and repeat the [static screen](../../research/rc-speedboat/README.md#open-water-handling) if the running surfaces change.

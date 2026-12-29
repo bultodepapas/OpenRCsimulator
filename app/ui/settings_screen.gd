@@ -1453,7 +1453,9 @@ func _refresh_ray_tracing_info() -> void:
 				_choice_caption("ray_tracing_quality", outcome.quality))
 		var caption := tr("Ray tracing this flight: %s") if outcome.get("current", false) else tr("Ray tracing last flight: %s")
 		lines.append(caption % actual)
-		if outcome.reason not in ["", "unconfirmed", receipt.reason]:
+		# Keep the last flight's Off result, but stop asking the player to repeat a completed recovery.
+		if outcome.reason not in ["", "unconfirmed", receipt.reason] \
+				and (outcome.reason != "crash_latch_open" or RayTracingAdmission.latch_open()):
 			lines.append(tr(RayTracingSettings.reason_text(outcome.reason)))
 	_ray_tracing_info.text = "\n".join(lines)
 
@@ -1755,6 +1757,8 @@ func keep_changes() -> void:
 		if recovery != OK:
 			push_warning("Could not clear ray tracing marker: " + error_string(recovery))
 			_latch_recovery_failed = true
+		else:
+			_refresh_ray_tracing_info()
 	# Only the production profile owns the calibration file (AppRoot's preferences_path + ".display").
 	if _calibration_reset_pending and display_preferences.path == Preferences.DEFAULT_PATH + ".display":
 		err = AutoCalibration.clear()

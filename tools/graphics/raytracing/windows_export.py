@@ -33,6 +33,7 @@ def evidence_files(receipt):
 
 
 def freeze(pair, tools):
+    rt.check_kernel_license(ROOT / "app")
     source = rt.release.source_identity(ROOT, rt.build_env())
     rt.checked_pair(pair)
     nk = rt.load_builder(ROOT / "research/native-kernel/package.py")
@@ -51,13 +52,17 @@ def freeze(pair, tools):
     common.write_json(STAGE / "source.json", source)
 
 
-def submit(pair, tools):
+def submit(pair, tools, validation_zip=None):
     require(sys.platform == "win32" and common.enabled(), "expected an enrolled Windows desktop")
     require(all(p.resolve().drive.upper() in DRIVES for p in (ROOT, pair, tools, common.bulk_root())),
             "keep the checkout, pair, tools and queue bulk on a data drive")
     STAGE.mkdir()
     try:
         freeze(pair, tools)
+        if validation_zip is not None:
+            from tools.graphics.raytracing.windows_package_check import check_layer
+            check_layer(validation_zip)
+            shutil.copyfile(validation_zip, STAGE / "validation.zip")
         with patch.dict(os.environ, OPENRC_TEST_PART=PART):
             return integration.run("suite", [], ROOT, timeout=5400)
     finally:
@@ -103,13 +108,21 @@ def run_partition(attempt):
     shutil.copytree(output / "portable", pending)
     rt.verify(pending, pair)
     copy = pending.rename(output / "verified-copy")
-    return {"commit": source["commit"], "engine_pair": file_info(pair)["sha256"],
-            "package": str(copy), "manifest": file_info(copy / rt.RECEIPT)["sha256"]}
+    result = {"commit": source["commit"], "engine_pair": file_info(pair)["sha256"],
+              "package": str(copy), "manifest": file_info(copy / rt.RECEIPT)["sha256"]}
+    layer = STAGE / "validation.zip"
+    if layer.exists():
+        from tools.graphics.raytracing.windows_package_check import qualify
+        require(common.inherited("rendered"), "package checks require the owned desktop")
+        result["runtime"] = qualify(pair, copy, layer, output / "runtime")
+    return result
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--pair", type=Path, required=True)
     parser.add_argument("--tool-root", type=Path, required=True)
+    parser.add_argument("--validation-zip", type=Path,
+                        help="Run F2 with the pinned Khronos layer and check High and Standard on the copy")
     args = parser.parse_args()
-    raise SystemExit(submit(args.pair.resolve(strict=True), args.tool_root.resolve(strict=True)))
+    raise SystemExit(submit(args.pair.resolve(strict=True), args.tool_root.resolve(strict=True), args.validation_zip))

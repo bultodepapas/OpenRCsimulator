@@ -2,6 +2,8 @@
 extends RefCounted
 
 const Surface := preload("res://physics/lake_surface.gd")
+const Detail := preload("res://render/scene_detail.gd")
+const Margin := preload("res://render/lake/lake_margin.gd")
 const Vegetation := preload("res://scenery/imported_vegetation.gd")
 const LEAF_SCENE := preload("res://assets/landscape/pond-plants/nymphaea_leaf.glb")
 const FLOWER_SCENE := preload("res://assets/landscape/pond-plants/white_waterlily_flower.glb")
@@ -36,12 +38,12 @@ static func layout(lake: Dictionary) -> Dictionary:
 					or float(sample.get("bed_depth_m", 0.0)) > 1.15:
 				continue
 			pads.append({"north": point.x, "east": point.y, "shore_m": distance,
-				"depth_m": float(sample.bed_depth_m), "diameter_m": rng.randf_range(0.56, 0.94),
+				"depth_m": float(sample.bed_depth_m), "diameter_m": rng.randf_range(0.20, 0.36),
 				"angle": rng.randf_range(-PI, PI), "tint": rng.randf_range(0.80, 1.18),
 				"cluster": anchor_index})
 			cluster_count += 1
 			if cluster_count == 5 or cluster_count == 12:
-				var flower_point: Vector2 = point + anchor.tangent * 0.46
+				var flower_point: Vector2 = point + anchor.tangent * 0.24
 				var flower_shore := Surface.shore_distance_validated(lake, flower_point.x, flower_point.y)
 				if flower_shore > 0.75:
 					flowers.append({"north": flower_point.x, "east": flower_point.y,
@@ -71,7 +73,7 @@ static func layout(lake: Dictionary) -> Dictionary:
 	return {"pads": pads, "flowers": flowers, "reeds": reeds}
 
 
-static func build(lake: Dictionary) -> Node3D:
+static func build(lake: Dictionary, detail := Detail.level(), fish := OS.get_environment("OPENRC_LAKE_FISH") != "0") -> Node3D:
 	var root := Node3D.new()
 	root.name = "LakePlants"
 	var records := layout(lake)
@@ -90,7 +92,7 @@ static func build(lake: Dictionary) -> Node3D:
 			var pad: Dictionary = records.pads[i]
 			var scale := float(pad.diameter_m) * 0.5
 			var basis := Basis(Vector3.UP, float(pad.angle)).scaled(Vector3.ONE * scale)
-			var center := Vector3(float(pad.east), -float(lake.water_level_down_m) + 0.035,
+			var center := Vector3(float(pad.east), -float(lake.water_level_down_m) + 0.008,
 				-float(pad.north))
 			multimesh.set_instance_transform(i, Transform3D(basis, center))
 			multimesh.set_instance_color(i, Color(float(pad.tint),
@@ -99,6 +101,7 @@ static func build(lake: Dictionary) -> Node3D:
 		var instance := MultiMeshInstance3D.new()
 		instance.name = "NymphaeaLeaves"
 		instance.multimesh = multimesh
+		instance.extra_cull_margin = 0.07
 		instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var material := _water_plant_material(false, Color.WHITE)
 		floating.append(material)
@@ -122,12 +125,13 @@ static func build(lake: Dictionary) -> Node3D:
 		for i in range(records.flowers.size()):
 			var flower: Dictionary = records.flowers[i]
 			multimesh.set_instance_transform(i, Transform3D(Basis(Vector3.UP, float(flower.angle))
-				.scaled(Vector3.ONE * 1.25), Vector3(float(flower.east),
-				-float(lake.water_level_down_m) + 0.050, -float(flower.north))))
+				.scaled(Vector3.ONE * 1.15), Vector3(float(flower.east),
+				-float(lake.water_level_down_m) + 0.007, -float(flower.north))))
 			multimesh.set_instance_custom_data(i, Color(float(flower.shore_m), 0.0, 0.0, 1.0))
 		var blossoms := MultiMeshInstance3D.new()
 		blossoms.name = "WaterlilyBlossoms"
 		blossoms.multimesh = multimesh
+		blossoms.extra_cull_margin = 0.07
 		blossoms.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		root.add_child(blossoms)
 	flower_source.free()
@@ -143,6 +147,11 @@ static func build(lake: Dictionary) -> Node3D:
 		emergents.name = "EmergentReeds"
 		_tone_reeds(emergents)
 		root.add_child(emergents)
+	if detail != "low" and OS.get_environment("OPENRC_LAKE_LIFE") != "0":
+		var litter := _water_plant_material(false, Color.WHITE)
+		litter.set_shader_parameter("pigment_mode", true)
+		floating.append(litter)
+		Margin.add(root, lake, records, litter, detail, fish)
 	root.set_meta("floating_materials", floating)
 	sync_waves(root, lake)
 	return root

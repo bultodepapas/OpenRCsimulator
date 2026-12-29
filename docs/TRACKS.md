@@ -47,7 +47,7 @@ Airframe owners maintain their source pipeline, geometry, declared bindings and 
 | X8 | [MoonRunner X99](X8-PLAN.md), `assets/aircraft/skywalker-x8/` and `research/skywalker-x8/` | AS elevons, tailless aero and pusher propulsion. |
 | HELI | [Helicopter guide](HELICOPTER.md) and [plan](plans/helicopter.md), `app/physics/rotorcraft/`, family session, recorder, schema and tests | SF, ground, input and model owners. |
 | DR | [Multirotor flight and racing](plans/drone-racing.md), `app/physics/multirotor/`, `app/sim/multirotor/`, `app/sim/race/`, `app/vehicles/multirotor/` | SF sampled-event protocol, EL/BAT, controller, camera and UI. |
-| RCV | [RC trucks and courses](plans/rc-monster-truck.md), `app/physics/ground_vehicle/`, `app/sim/ground_vehicle/`, `app/vehicles/ground/` | GP/SF contact and state, UI routes and landscape material. |
+| RCV | [RC trucks and courses](plans/rc-monster-truck.md), [Névé 360 Trail](plans/rc-tracked-groomer.md), `app/physics/ground_vehicle/`, `app/sim/ground_vehicle/`, `app/vehicles/ground/` | GP/SF contact and state, UI routes and landscape material. |
 | RCB | [RC speedboat](plans/rc-speedboat.md), hull, propulsion, boat activity and buoy courses | ONE/SF runtime, NK native parity, L lake, UI controls and presentation. |
 | BL | [RC airship](plans/rc-airship.md), `app/physics/airship/`, `app/sim/airship/`, `app/vehicles/airship/` | SF, airframe data, atmosphere, power, contact and session controls. |
 

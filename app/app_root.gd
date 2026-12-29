@@ -259,6 +259,7 @@ var _loading_cancelled := false
 var _loading_quit_requested := false
 var _loading_focus_lost := false
 var _boat_waves := false
+var _boat_energy := {}
 var _loading_screen: CanvasLayer
 var _loading_retained_home: Control
 var _loading_retained_random: CanvasLayer
@@ -459,13 +460,19 @@ func _ready() -> void:
 			return
 		start_ground_vehicle(user_args[0].trim_prefix("--vehicle="))
 		return
-	if user_args.has("--boat") or user_args.has("--boat-waves"):
+	var boat_id := ""
+	for id: String in VehicleRoster.BOAT_IDS:
+		if user_args.has("--vehicle=" + id):
+			boat_id = id
+			break
+	if not boat_id.is_empty() or user_args.has("--boat") or user_args.has("--boat-waves"):
 		TranslationServer.set_locale("en")
-		if user_args.size() != int(user_args.has("--boat")) + int(user_args.has("--boat-waves")):
-			printerr("The speedboat route accepts only --boat and --boat-waves")
+		var explicit_boat := not boat_id.is_empty() or user_args.has("--boat")
+		if user_args.size() != int(explicit_boat) + int(user_args.has("--boat-waves")):
+			printerr("Use --boat or --vehicle=<boat-id> with optional --boat-waves")
 			get_tree().quit(ERR_INVALID_PARAMETER)
 			return
-		_start_dedicated_activity(VehicleRoster.BOAT_ID, user_args.has("--boat-waves"))
+		_start_dedicated_activity(VehicleRoster.BOAT_ID if boat_id.is_empty() else boat_id, user_args.has("--boat-waves"))
 		return
 	# BL-10: the experimental RC blimp has its own activity route and data contract.
 	if user_args.size() == 1 and user_args[0].begins_with("--airship="):
@@ -687,7 +694,7 @@ func _tick_flight_dynamic_resolution() -> void:
 	elif has_home and is_instance_valid(ground_vehicle) and ground_vehicle.get("vehicle_id") == VehicleRoster.Glider.ID:
 		session = ground_vehicle.flight
 		running = is_instance_valid(session) and not session.sim.paused
-	elif has_home and is_instance_valid(ground_vehicle) and ground_vehicle.get("vehicle_id") == VehicleRoster.BOAT_ID:
+	elif has_home and is_instance_valid(ground_vehicle) and ground_vehicle.get("vehicle_id") in VehicleRoster.BOAT_IDS:
 		session = ground_vehicle.session
 		running = is_instance_valid(session) and not session.paused
 	elif has_home and is_instance_valid(ground_vehicle):
@@ -1016,9 +1023,11 @@ func _remember_home_preparation() -> void:
 
 
 func _on_home_launch_setup_changed() -> void:
-	if is_instance_valid(home) and home.activity_id == VehicleRoster.BOAT_ID and home.boat_waves != _boat_waves:
-		_boat_waves = home.boat_waves
-		_home_activity_revision += 1
+	if is_instance_valid(home) and home.activity_id in VehicleRoster.BOAT_IDS:
+		if home.boat_waves != _boat_waves or home.boat_energy != _boat_energy:
+			_boat_waves = home.boat_waves
+			_boat_energy = home.boat_energy.duplicate()
+			_home_activity_revision += 1
 	if is_instance_valid(_home_flight_preparation):
 		_home_flight_preparation.intent_changed()
 
@@ -1325,6 +1334,7 @@ func _install_home(setup: Dictionary) -> void:
 	if home.online_button:
 		home.online_requested.connect(_start_online)
 	home.boat_waves = _boat_waves
+	home.boat_energy = _boat_energy.duplicate()
 	home.statistics_service = statistics_service
 	home.ground_vehicle_id = selected_ground_vehicle_id
 	home.runway_available = Landscapes.has_bundled_runway(landscape_id, home_scene.field.get("id", ""))
@@ -1356,7 +1366,7 @@ func _install_home(setup: Dictionary) -> void:
 	home.multirotor_requested.connect(start_multirotor)
 	home.glider_requested.connect(_start_dedicated_activity.bind(VehicleRoster.Glider.ID))
 	home.boat_requested.connect(func(waves: bool) -> void:
-		_start_dedicated_activity(VehicleRoster.BOAT_ID, waves))
+		_start_dedicated_activity(home.activity_id, waves))
 	home.workshop_requested.connect(open_workshop)
 	home.parachutes.scene_source = func() -> Node3D: return home_scene
 	home.parachutes.use_store(toy_loads)
@@ -1471,7 +1481,7 @@ func _prepare_activity_launch(departing_home: Control, vehicle_id: String, stage
 	_loading_phase_usec = _loading_started_usec
 	_loading_phase = ""
 	last_flight_loading = {status = "loading", phases = [], aircraft = vehicle_id,
-		landscape = Landscapes.DEFAULT_ID if vehicle_id == VehicleRoster.BOAT_ID else landscape_id,
+		landscape = Landscapes.DEFAULT_ID if vehicle_id in VehicleRoster.BOAT_IDS else landscape_id,
 		accepted_usec = _loading_started_usec}
 	_suspend_preview_for_launch()
 	_loading_screen = FlightLoading.new(departing_home.theme)
@@ -1716,7 +1726,7 @@ func start_multirotor(vehicle_id: String = "") -> void:
 
 ## The quad uses the selected landscape. Glider lessons and the boat supply dedicated fields.
 func _start_dedicated_activity(vehicle_id: String, waves := false) -> void:
-	var boat := vehicle_id == VehicleRoster.BOAT_ID
+	var boat := vehicle_id in VehicleRoster.BOAT_IDS
 	var glider := vehicle_id == VehicleRoster.Glider.ID
 	if online or _home_preparation_route_pending or _home_preparation_quit_pending or _loading_active or home_build_pending:
 		return
@@ -1753,7 +1763,9 @@ func _start_dedicated_activity(vehicle_id: String, waves := false) -> void:
 		candidate.vehicle_skin = _home_paint_for(vehicle_id) if departing_home != null else ""
 	if candidate != null and not glider:
 		if boat:
+			candidate.vehicle_id = vehicle_id
 			candidate.waves = waves
+			candidate.energy_option = int(_boat_energy.get(vehicle_id, 0))
 			if controllers != null:
 				candidate.controller_profile_for = Callable(controllers, "profile_for_device")
 				candidate.controller_confirmation = Callable(controllers, "_confirmed_gamepad_connection")
@@ -1812,7 +1824,7 @@ func end_ground_vehicle() -> void:
 
 
 func _commit_end_ground_vehicle() -> void:
-	if ground_vehicle.get("vehicle_id") == VehicleRoster.BOAT_ID:
+	if ground_vehicle.get("vehicle_id") in VehicleRoster.BOAT_IDS:
 		_boat_waves = ground_vehicle.waves
 	_menu_feedback(&"exit")
 	_departing_world_resources = WorldResourceHold.collect(ground_vehicle) # Home reuses them instead of reloading

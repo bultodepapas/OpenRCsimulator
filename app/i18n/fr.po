@@ -16385,3 +16385,24 @@ msgstr "N  Réparer"
 
 msgid "Hit a return buoy"
 msgstr "Choc avec une bouée de retour"
+
+msgid "RC tunnel racer · 720 mm · 4S electric"
+msgstr "Catamaran de course RC · 720 mm · électrique 4S"
+
+msgid "RC tunnel racer · 720 mm · two-stroke nitro"
+msgstr "Catamaran de course RC · 720 mm · nitro deux temps"
+
+msgid "S  Slalom     N  Refuel     K  Calm / waves     F  Replay"
+msgstr "S  Slalom     N  Faire le plein     K  Calme / vagues     F  Replay"
+
+msgid "E  Endurance (%d laps)"
+msgstr "E  Endurance (%d tours)"
+
+msgid "Reserve"
+msgstr "Réserve"
+
+msgid "Power limited"
+msgstr "Puissance limitée"
+
+msgid "Fuel depleted"
+msgstr "Réservoir vide"

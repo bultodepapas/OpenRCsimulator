@@ -15464,3 +15464,24 @@ msgstr "N  修理"
 
 msgid "Hit a return buoy"
 msgstr "帰還地点のブイに衝突"
+
+msgid "RC tunnel racer · 720 mm · 4S electric"
+msgstr "RCレーシングカタマラン · 720 mm · 4S電動"
+
+msgid "RC tunnel racer · 720 mm · two-stroke nitro"
+msgstr "RCレーシングカタマラン · 720 mm · 2ストロークニトロ"
+
+msgid "S  Slalom     N  Refuel     K  Calm / waves     F  Replay"
+msgstr "S  スラローム     N  給油     K  凪 / 波     F  リプレイ"
+
+msgid "E  Endurance (%d laps)"
+msgstr "E  耐久レース（%d周）"
+
+msgid "Reserve"
+msgstr "残量わずか"
+
+msgid "Power limited"
+msgstr "出力制限中"
+
+msgid "Fuel depleted"
+msgstr "燃料切れ"

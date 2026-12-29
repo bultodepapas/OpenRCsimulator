@@ -1,7 +1,7 @@
 # OpenRC GOD TEST
 
 GOD TEST runs repeatable app sessions without a person at the controls: normal startup, Home selection, a flight or drive,
-and the return to Home. It covers fixed-wing aircraft, the helicopter, the FPV quad, the RC cars, the airship and the Sprint 460, and writes a
+and the return to Home. It covers fixed-wing aircraft, the helicopter, the FPV quad, the RC cars, the airship and the Club boats, and writes a
 report with outcome, frame pacing, loading, memory and errors.
 
 The automatic pilots are experimental. A completed command is not physical validation, and exit 0 does not mean that a
@@ -112,7 +112,9 @@ fixed rosters and phases, so they refuse `--phase` or `--vehicle` overrides; `ca
 | `bisonte-drive`, `sendero-drive`, `nitro-drive` | Drive straight, brake and hold a stop. The first two start on the dirt track, the Monster Car 2 on the runway; all accept `--start track` or `runway`. |
 | `bisonte-ramp`, `bisonte-ramp-full` | Jump the tabletop at about 4.55 m/s, or at full throttle, then turn and brake. |
 | `blimp-cruise`, `blimp-turn` | Cruise forward; or fly out, turn right and return to the pilot. |
-| `sprint-oval`, `sprint-waves` | Run the opening straight and east bend on the Club lake in calm water or waves. |
+| `sprint-oval`, `sprint-waves` | Sprint 460 on the Club lake in calm water or waves. |
+| `manta-electric-oval`, `manta-electric-waves` | Manta 720 Electric with the default 5 Ah pack. |
+| `manta-nitro-oval`, `manta-nitro-waves` | Manta 720 Nitro with a full 300 mL tank. |
 | `memory`, `soak` | See the commands above. |
 
 Only the stock Stik has takeoff, aerobatic and landing profiles. Pass criteria for the short activities:
@@ -128,13 +130,23 @@ Only the stock Stik has takeoff, aerobatic and landing profiles. Pass criteria f
 - **`stik-club`:** within 220 m of the pilot, crossing at 30–60 m, within 60 simulation seconds. The report checks the gates
   against `trajectory.csv`.
 
-### Sprint 460
+<a id="sprint-460"></a>
 
-Run `godtest campaign sprint-oval sprint-waves --camera chase` to compare lake conditions. The other views are
-`pilot` (shore) and `fpv` (onboard). Both runs select the boat at Home, set Calm or Waves through the launch controls, press Launch, arm at neutral and apply
+### Club boats
+
+Compare the lake conditions in each boat's own scenario pair.
+
+```sh
+godtest campaign sprint-oval sprint-waves --camera chase
+godtest campaign manta-electric-oval manta-electric-waves manta-nitro-oval manta-nitro-waves --camera chase
+```
+
+The other views are `pilot` (shore) and `fpv` (onboard). Runs select the boat at Home, set Calm or Waves through the launch controls, press Launch, arm at neutral and apply
 88% throttle through the ordinary scene tick. The first three gates must register in order, with at least
 `--sample-s` seconds of continuous motion (2–8, default 6). A short sample still runs through the east bend.
-The report checks the sampled trajectory against the opening straight and bend. Use the separate
+The report checks the sampled trajectory against the opening straight and bend. Longer samples can
+end west of the launch point after the fourth gate. The forward displacement then has a negative sign.
+The pilot reports electric charge as a fraction or remaining nitro fuel in mL. Use the separate
 [three-lap driver](../../research/rc-speedboat/oval.gd) for course completion.
 
 Check `runtime.json` under `identity.physics` for the installed `hull` (native or reference), lake digest,

@@ -3,6 +3,10 @@
 extends Node3D
 
 const ID := "openrc-speedboat-460"
+const Manta := preload("res://data/boats/manta_720.gd")
+const Nitro := preload("res://vehicles/boat/manta_nitro.gd")
+const MANTA_PATH := "res://assets/vehicles/boat/manta720.glb"
+const MANTA_STAND_PATH := "res://assets/vehicles/boat/manta720-stand.glb"
 const ShaderClock := preload("res://render/shader_clock.gd")
 const VehiclePaint := preload("res://render/vehicle_paint.gd")
 const Frames := preload("res://render/frames.gd")
@@ -17,7 +21,10 @@ const LOW_SAMPLES := 64
 const SPACING_M := 0.08
 const LIFETIME_S := 1.8
 
+var vehicle_id := ID
 var skin := ""
+var _manta := false
+var _nitro: Nitro
 var _model: Node3D
 var _hull: MeshInstance3D
 var _scuff: ShaderMaterial
@@ -52,26 +59,30 @@ func build() -> bool:
 	if _model != null:
 		return true
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	if ResourceLoader.exists(MODEL_PATH):
-		var scene := load(MODEL_PATH) as PackedScene
+	_manta = Manta.is_manta(vehicle_id)
+	var path := MANTA_PATH if _manta else MODEL_PATH
+	if ResourceLoader.exists(path):
+		var scene := load(path) as PackedScene
 		if scene != null:
 			_model = scene.instantiate() as Node3D
-	elif FileAccess.file_exists(MODEL_PATH):
+	elif FileAccess.file_exists(path):
 		# Developer checkout before the first scene import.
 		var document := GLTFDocument.new()
 		var state := GLTFState.new()
-		if document.append_from_file(MODEL_PATH, state) == OK:
+		if document.append_from_file(path, state) == OK:
 			_model = document.generate_scene(state) as Node3D
 	if _model == null:
 		push_error("The Club speedboat GLB could not be loaded.")
 		return false
 	add_child(_model)
-	var paint := VehiclePaint.apply(self, ID, skin)
-	if not paint.ok:
-		push_warning(paint.error)
-		_model.free()
-		_model = null
-		return false
+	# Manta carries its factory markings in the GLB itself.
+	if not _manta:
+		var paint := VehiclePaint.apply(self, ID, skin)
+		if not paint.ok:
+			push_warning(paint.error)
+			_model.free()
+			_model = null
+			return false
 	_hull = _model.find_child("hull", true, false) as MeshInstance3D
 	_rudder = _model.find_child("rudder_hinge", true, false) as Node3D
 	_pushrod = _model.find_child("pushrod", true, false) as Node3D
@@ -82,6 +93,14 @@ func build() -> bool:
 	else:
 		_pushrod = null
 	_prop = _model.find_child("propeller", true, false) as Node3D
+	if _manta and (_hull == null or _rudder == null or _prop == null or _prop.get_parent() != _rudder):
+		push_error("Manta requires a hull and a propeller on the outboard hinge.")
+		_model.free()
+		_model = null
+		return false
+	if vehicle_id == Manta.NITRO:
+		_nitro = Nitro.new()
+		_rudder.add_child(_nitro)
 	return true
 
 
@@ -102,7 +121,10 @@ func set_damage(hull: float, prop: float, rudder: float,
 		_prop.rotation.y = damage.y * 0.28
 	# Only rebuild the blade at visible increments during a slide.
 	var bend := snappedf(damage.z, 0.0625)
-	if _rudder is MeshInstance3D and bend != snappedf(_damage.z, 0.0625):
+	if _manta:
+		# A bent transom bracket tilts the entire steerable leg and shaft.
+		_rudder.rotation.z = bend * 0.22
+	elif _rudder is MeshInstance3D and bend != snappedf(_damage.z, 0.0625):
 		_bend_rudder(_rudder, bend)
 	_damage = damage
 	_strike = local_point
@@ -113,8 +135,12 @@ func _show_scuff(point: Vector3, severity: float) -> void:
 		_scuff = ShaderMaterial.new()
 		_scuff.shader = SCUFF_SHADER
 	# Project strikes on the steering gear back to the transom.
-	point.z = minf(point.z, 0.147)
-	point.y = maxf(point.y, -0.034)
+	if _manta:
+		point.z = minf(point.z, 0.244 if absf(point.x) < 0.095 else 0.270)
+		point.y = maxf(point.y, -0.013 if absf(point.x) < 0.095 else -0.042)
+	else:
+		point.z = minf(point.z, 0.147)
+		point.y = maxf(point.y, -0.034)
 	_scuff.set_shader_parameter("contact", point)
 	_scuff.set_shader_parameter("severity", severity)
 	_hull.material_overlay = _scuff
@@ -155,7 +181,11 @@ func configure_lake(lake: Dictionary) -> void:
 
 ## Only called under an opaque loading cover. Reset before revealing the view.
 func prime_surfaces() -> void:
-	present(0.0, 0.0, 0.0, 12000.0)
+	# The initial disarmed pose already sampled time zero. Allow a covered
+	# exhaust draw at the same instant before the first real ignition.
+	if _nitro != null:
+		_nitro.reset()
+	present(0.0, 0.0, 0.0, 12000.0, 12000.0)
 	if _hull != null and _damage.x == 0.0:
 		_show_scuff(Vector3(0, 0.033, -0.3), 1.0)
 	if effects_enabled:
@@ -165,6 +195,9 @@ func prime_surfaces() -> void:
 
 
 func reset_effects() -> void:
+	if _nitro != null:
+		_nitro.reset()
+		_rudder.rotation.x = 0.0
 	if _scuff != null and _damage.x == 0.0:
 		_hull.material_overlay = null
 	_epoch = 0.0
@@ -179,7 +212,7 @@ func reset_effects() -> void:
 
 
 func present(time_s: float, steering: float,
-		shaft_angle: float = 0.0, shaft_rpm: float = 0.0) -> void:
+		shaft_angle: float = 0.0, shaft_rpm: float = 0.0, engine_rpm: float = 0.0) -> void:
 	if _prop == null or _rudder == null:
 		return
 	if time_s < _last_time:
@@ -192,6 +225,12 @@ func present(time_s: float, steering: float,
 			# In the common boat frame the rod follows the horn and slides through the boot.
 			var pin := _rudder.transform * _horn_offset
 			_pushrod.transform = Transform3D(Basis.looking_at(_boot - pin), pin)
+	if _nitro != null and effects_enabled:
+		# A small mount oscillation avoids sampling the firing rate above display Nyquist.
+		var load := clampf(engine_rpm / 30000.0, 0.0, 1.0)
+		_rudder.rotation.x = 0.008 * sqrt(load) * sin(time_s * TAU * 13.0)
+		if spray_enabled:
+			_nitro.present(time_s, load)
 	if not _blur_prepared and shaft_rpm > 0.0:
 		_blur_prepared = true
 		# The shared observer measures descendants of the shaft pivot. Blender
@@ -218,24 +257,28 @@ func present(time_s: float, steering: float,
 			_trail.hide()
 
 
-## Called once per accepted tick, independent of how many frames are presented.
-func observe(body: PackedFloat64Array, time_s: float, wash: float, native: RefCounted, plane: PackedFloat64Array) -> void:
-	if not effects_enabled:
-		return
+## Return wet speed for the mixer even when the visible wake is disabled.
+func observe(body: PackedFloat64Array, time_s: float, wash: float, native: RefCounted,
+		plane: PackedFloat64Array, steering_rad := 0.0) -> float:
 	var sample: PackedFloat64Array
-	if native != null and native.has_method("wake_sample"):
+	# The native observer is calibrated for the Sprint V-bottom.
+	if _manta:
+		sample = wake_sample(body, plane, wash, true)
+	elif native != null and native.has_method("wake_sample"):
 		sample = native.wake_sample(body, plane, wash)
 	else:
 		sample = wake_sample(body, plane, wash)
 	if sample.is_empty():
-		return
+		return 0.0
 	var stern := Vector3(sample[1], -sample[5], -sample[0])
-	if time_s - _last_emission < 0.055 and stern.distance_squared_to(_last_point) < SPACING_M * SPACING_M:
-		return
+	if not effects_enabled or (time_s - _last_emission < 0.055 and stern.distance_squared_to(_last_point) < SPACING_M * SPACING_M):
+		return sample[4]
 	if _trail == null:
 		_create_trail()
 	var forward := Vector3(sample[3], 0.0, -sample[2]).normalized()
-	_emit(stern, forward, sample[4], wash, time_s, Color(sample[6], sample[7], sample[8]))
+	var jet := (0.5 + clampf(steering_rad, -PI / 6.0, PI / 6.0) * 3.0 / PI) if _manta else 1.0
+	_emit(stern, forward, sample[4], wash, time_s, Color(sample[6], sample[7], sample[8], jet))
+	return sample[4]
 
 
 ## Linear cut of one side of the V. Return the wet fraction of half-beam.
@@ -247,28 +290,48 @@ static func _wet_span(keel: float, chine: float) -> float:
 	return maxf(keel, chine) / absf(keel - chine)
 
 
+## The Manta's 62 mm stern sections each have a flat shoe between two
+## sloping chines. Clip those three strips separately at the local waterline.
+static func _wet_shoe(depth: float, lateral: float, down: float) -> float:
+	var inside := depth - 0.02046 * lateral
+	var outside := depth + 0.01054 * lateral
+	var inner_chine := depth - 0.02728 * lateral - 0.00924 * down
+	var outer_chine := depth + 0.02449 * lateral - 0.01023 * down
+	return (0.22 * _wet_span(inner_chine, inside) + _wet_span(inside, outside)
+			+ 0.45 * _wet_span(outside, outer_chine)) / 1.67
+
+
 ## Wet transom and horizontal speed of that point, including yaw and roll.
 ## A rotating wet prop can leave bubbles with the keel clear of the surface.
-static func wake_sample(body: PackedFloat64Array, plane: PackedFloat64Array, wash: float) -> PackedFloat64Array:
+static func wake_sample(body: PackedFloat64Array, plane: PackedFloat64Array, wash: float,
+		manta := false) -> PackedFloat64Array:
 	if body.size() != 13 or plane.size() != 8 or not is_finite(plane[0]):
 		return PackedFloat64Array()
 	var axes := Frames.quat_to_render(body.slice(6, 10))
-	var stern := axes * Vector3(0.0, -0.034, 0.1472)
+	var aft := 0.270 if manta else 0.1472
+	var down := 0.042 if manta else 0.034
+	var stern := axes * Vector3(0.0, -down, aft)
 	var forward := -axes.z.slide(Vector3.UP)
-	var depth := plane[0] - 0.1472 * plane[1] + 0.034 * plane[3]
-	var u := body[3] + 0.034 * body[11]
-	var v := body[4] - 0.1472 * body[12] - 0.034 * body[10]
-	var w := body[5] + 0.1472 * body[11]
+	var depth := plane[0] - aft * plane[1] + down * plane[3]
+	var u := body[3] + down * body[11]
+	var v := body[4] - aft * body[12] - down * body[10]
+	var w := body[5] + aft * body[11]
 	var vertical := u * plane[4] + v * plane[5] + w * plane[6]
-	var edge := depth - 0.0675 * 0.3249196962329063 * plane[3]
-	var port := _wet_span(depth, edge - 0.0675 * plane[2])
-	var starboard := _wet_span(depth, edge + 0.0675 * plane[2])
+	var port: float
+	var starboard: float
+	if manta:
+		port = _wet_shoe(depth - 0.128 * plane[2], -plane[2], plane[3])
+		starboard = _wet_shoe(depth + 0.128 * plane[2], plane[2], plane[3])
+	else:
+		var edge := depth - 0.0675 * 0.3249196962329063 * plane[3]
+		port = _wet_span(depth, edge - 0.0675 * plane[2])
+		starboard = _wet_span(depth, edge + 0.0675 * plane[2])
 	var speed := sqrt(maxf(0.0, u*u + v*v + w*w - vertical*vertical)) if maxf(port, starboard) > 0.0 else 0.0
 	if axes.y.y <= 0.0 or forward.length_squared() < 0.01 or (speed < 0.12 and wash < 0.025):
 		return PackedFloat64Array()
 	var closing := u * plane[1] + v * plane[2] + w * plane[3] - plane[7]
 	return PackedFloat64Array([body[0] - stern.z, body[1] + stern.x, -forward.z, forward.x, speed,
-			body[2] - 0.1472 * plane[4] + 0.034 * plane[6] - depth,
+			body[2] - aft * plane[4] + down * plane[6] - depth,
 			port, starboard, clampf((closing - 0.25) / 1.5, 0.0, 1.0)])
 
 
@@ -331,6 +394,7 @@ func _create_trail() -> void:
 	surface.index()
 	_foam = ShaderMaterial.new()
 	_foam.shader = WAKE_SHADER
+	_foam.set_shader_parameter("tunnel_hull", _manta)
 	_foam.set_shader_parameter("froth", load(WATER_DETAIL))
 	_foam.render_priority = 4
 	_bind_waves()

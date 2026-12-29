@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode blend_mix, cull_disabled, depth_draw_never, unshaded, world_vertex_coords;
 
 // One instance per accepted deposit. Clock and local timestamps freeze on pause.
+uniform bool tunnel_hull = false;
 uniform float ride_seconds;
 uniform float trail_seconds;
 uniform float mean_y;
@@ -48,6 +49,9 @@ void vertex() {
 	// If only one side is wet, the keel is clear. That strip reaches
 	// inward from the chine, so its outer edge stays at full beam.
 	float root = 0.0675 * (min(COLOR.r, COLOR.g) > 0.0 ? span : 1.0);
+	if (tunnel_hull) {
+		root = 0.128 + 0.02449 * span;
+	}
 	bool airborne = part > 2.5;
 	bool wash = part < 0.5;
 	kind = airborne ? (part < 4.5 ? 3.0 : 2.0) : (wash ? 0.0 : 1.0);
@@ -63,6 +67,15 @@ void vertex() {
 	float activity = jet ? drive : (wash ? max(energy, drive) : sheet);
 	if (age < life && activity > 0.001) {
 		vec3 offset;
+		// A Manta deposit remembers the hinge angle at emission in alpha.
+		// The shaft sits 83 mm aft of a pivot 14 mm behind the shoes.
+		vec3 jet_axis = aft;
+		vec3 hub = aft * 0.033;
+		if (tunnel_hull && (jet || wash)) {
+			float helm = (COLOR.a - 0.5) * 1.04719755;
+			jet_axis = aft * cos(helm) + right * sin(helm);
+			hub = aft * 0.014 + jet_axis * 0.083;
+		}
 		float up = 0.0;
 		if (!airborne) {
 			// Limit transverse crest speed at high Froude numbers. The angle
@@ -73,13 +86,13 @@ void vertex() {
 			// Shear each crest along its path so adjacent samples overlap
 			// along the V instead of forming a row of scallops.
 			float spread = wash ? 0.0 : side * (root + (age * speed + segment) * slope);
-			float along = wash ? 0.051 + 0.085 * drive * age : -0.014;
-			offset = right * (spread + width * corner.x) + aft * (along + segment);
+			offset = right * (spread + width * corner.x) + aft * segment;
+			offset += wash ? hub + jet_axis * (0.018 + 0.085 * drive * age) : -aft * 0.014;
 			float fade = 1.0 - smoothstep(0.05, 1.8, age);
 			strength = wash ? drive * 0.86 + energy * 0.09 : (0.18 * energy + 0.72 * sheet);
 			strength *= fade * mix(wash ? 0.17 : 0.36, 1.0, freshness);
 			// Drift only the small pockets. The large wake keeps its turn.
-			vec3 drift = wash ? aft * (0.31 * drive) : right * side * (0.12 * sheet);
+			vec3 drift = wash ? jet_axis * (0.31 * drive) : right * side * (0.12 * sheet);
 			bubble_flow = vec2(-drift.z, drift.x) * age / (1.0 + 2.0 * age);
 		} else {
 			// Launch sheets at the two chines and a narrower aerated jet at
@@ -93,8 +106,8 @@ void vertex() {
 			up = age * (rise - 4.905 * age);
 			float lateral = activity * (jet ? a * 0.38 : 0.58 + a * 1.32);
 			float rearward = jet ? drive * (0.65 + 1.85 * a) : 0.13 + b * 0.58;
-			vec3 velocity = right * side * lateral + aft * rearward;
-			offset = right * side * (jet ? 0.009 : root) + aft * (jet ? 0.033 : -0.095 * c) + velocity * age;
+			vec3 velocity = right * side * lateral + jet_axis * rearward;
+			offset = right * side * (jet ? 0.009 : root) + (jet ? hub : -aft * 0.095 * c) + velocity * age;
 			// Extend along the projected flight path. A head-on drop stays
 			// round and the elongation changes sign smoothly at the apex.
 			velocity.y = rise - 9.81 * age;

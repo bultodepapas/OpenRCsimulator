@@ -16358,3 +16358,24 @@ msgstr "N  Reparieren"
 
 msgid "Hit a return buoy"
 msgstr "Rückkehrboje getroffen"
+
+msgid "RC tunnel racer · 720 mm · 4S electric"
+msgstr "RC-Rennkatamaran · 720 mm · 4S-Elektroantrieb"
+
+msgid "RC tunnel racer · 720 mm · two-stroke nitro"
+msgstr "RC-Rennkatamaran · 720 mm · Zweitakt-Nitromotor"
+
+msgid "S  Slalom     N  Refuel     K  Calm / waves     F  Replay"
+msgstr "S  Slalom     N  Tanken     K  Ruhig / Wellen     F  Wiederholung"
+
+msgid "E  Endurance (%d laps)"
+msgstr "E  Langstrecke (%d Runden)"
+
+msgid "Reserve"
+msgstr "Reserve"
+
+msgid "Power limited"
+msgstr "Leistung begrenzt"
+
+msgid "Fuel depleted"
+msgstr "Tank leer"
