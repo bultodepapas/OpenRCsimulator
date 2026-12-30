@@ -13,8 +13,8 @@
     "Contact depth limits are the same for airplanes of every size, because depth follows vertical speed and not weight. An airplane with its own structural crash depth gets limits in proportion."
   ],
   "generated_from": {
-    "source_sha256": "762b4ea5e81460287c0eb19cd5acd7785e59ca4a2d7cd1d583aec9ccd2a96fd6",
-    "legacy_catalog_sha256": "05adaf5f06b0104ada85d204f4fcf10c86f9459cd20634f813b153f244c541c2",
+    "source_sha256": "6982c4a33d739c78afcb935001326bbcef5fbe92e2e9debcf4ad8bf81f57e5d0",
+    "legacy_catalog_sha256": "3cc179a190546ec0a7937c9746ee08d7921406f1675382c88168b86fabb2ae8a",
     "generator_sha256": "d393cdebe1fbac8a8bf43acd8205ad857e2a14b9719a871f57ddc8f1c61503cf"
   },
   "aircraft": {
@@ -4989,7 +4989,7 @@
       ],
       "shared_parent_children": {},
       "source_hashes": [
-        "9252b32313339f24d1fd8f3a3321c46a7644e15be24a2a4163248179b7d05711"
+        "243e42a0742b18a7baddd3caa96277df3fa7b909f0e148b1e806ac3b2347a81d"
       ],
       "construction_class": "wood",
       "propeller_followups": [

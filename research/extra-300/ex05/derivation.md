@@ -96,7 +96,7 @@ Throws (manual p43 high rate): aileron 17.6°, elevator 23.9°, rudder 30.0°.
 | slipstream | fin piece above the fuselage top: root height, span, chords (m), area (m2) | 0.04726, 0.2358, 0.2573, 0.1082, 0.04369 | fuselage top at the fin ac up to the fin tip; LE/TE lines of the fin polygon |
 | slipstream | rudder piece below the fuselage top: bottom height, span, chords (m), area (m2) | -0.02875, 0.06255, 0.1225, 0.1181, 0.007696 | rudder behind the tail post, from the mid-height of its slanted bottom edge to the fuselage top line at the post; polygon area |
 | ground effect | induced c, e; tail c, e (VLM fit) | 17.16, 1.215, 19.19, 1.332 | EX-14e image-method VLM of this planform, faded runtime law; ARP 0.216 m above the main-wheel contact in a level attitude (x 0.133) |
-| aero | post-stall polar knots (fraction of strip peak, EX-14h) | 1, 0.86, 0.86, 0.82 | D8b-R2d v2 recipe fitted to FASER retention and onset roll damping; RMS 0.059 / 0.240 |
+| aero | post-stall polar knots (fraction of strip peak, EX-14h) | 1, 0.86, 0.86, 0.82 | D8b-R2d v2 recipe fitted to FASER retention and onset roll damping; RMS 0.059 / 0.239 |
 
 ## Coefficients written (c_ref = S/b; moments about the ARP = wing-body ac)
 

@@ -36,7 +36,7 @@ AVANTI_PRIOR = "77674df18312f6235352a28a797c497013ef18451a41eb0141e3f16dffd220b9
 AVANTI_CURRENT = "826eac6c2889a577fd3b5489d64d1a531f41df5148059484d4ed540e5c2bffba"
 EXTRA_PRIOR = "0485b9f5713d0f4c7608c027a1ab3dbe2b0d8999820ec0c8548aa452c2f3ecfc"
 EXTRA_FWU_PRIOR = "0f1824940a58aa121bf001ccbf74234c0473a59a607561b0b91ad2b6fc912edf"
-EXTRA_CURRENT = "9252b32313339f24d1fd8f3a3321c46a7644e15be24a2a4163248179b7d05711"
+EXTRA_CURRENT = "243e42a0742b18a7baddd3caa96277df3fa7b909f0e148b1e806ac3b2347a81d"
 STIK_PRIOR = "5635e7f7b2a44bdfc7db5ad2646c74654af42944133bc39a91a0908bac887b66"
 STIK_CURRENT = "07e5e219f80abe61d176d2d4b64ba4538844e25f654e7c9bdb0c73c9d43d8908"
 P51_PRIOR = "45a9b854007e4ceed22f4c8ad8bcff166904ef3bb5c23c87f308174e6b31489c"
@@ -392,7 +392,7 @@ EXTRA_FWU_EDITS = (
         b'        ],\r\n'
         b'        "unit": "deg, 1, 1, 1",\r\n'
         b'        "kind": "estimated",\r\n'
-        b'        "source": "EX-14h, research/extra-300/ex14/fit_wing_polar.gd: the D8b-R2d post-stall v2 recipe (make_v2.gd) on this wing\'s calibrated attached line; post-peak knots [1.0, 0.86, 0.86, 0.82] of the strip peak at [18.0, 24.0, 30.0, 36.0] deg fitted with full spanwise progression to NASA FASER\'s measured whole-aircraft lift retention and stall-onset roll damping (Ultra Stick 120, Re ~3.6e5; Owens et al. AIAA 2006-3306 Fig. 2a, Hoe et al. AIAA 2012-4645 Fig. 14): RMS errors 0.059 retention, 0.240 Clp. Replaces the legacy blend\'s 14-18 deg roll instability (the violent stall wing drop; owners report a mild mushing stall). Analog RC airframe, not an Extra measurement; pre-peak knots and profile CD from the D8b-R2 fixture recipe, separated from 20 deg, Viterna beyond 36 deg"\r\n'
+        b'        "source": "EX-14h, research/extra-300/ex14/fit_wing_polar.gd: the D8b-R2d post-stall v2 recipe (make_v2.gd) on this wing\'s calibrated attached line; post-peak knots [1.0, 0.86, 0.86, 0.82] of the strip peak at [18.0, 24.0, 30.0, 36.0] deg fitted with full spanwise progression to NASA FASER\'s measured whole-aircraft lift retention and stall-onset roll damping (Ultra Stick 120, Re ~3.6e5; Owens et al. AIAA 2006-3306 Fig. 2a, Hoe et al. AIAA 2012-4645 Fig. 14): RMS errors 0.059 retention, 0.239 Clp. Replaces the legacy blend\'s 14-18 deg roll instability (the violent stall wing drop; owners report a mild mushing stall). Analog RC airframe, not an Extra measurement; pre-peak knots and profile CD from the D8b-R2 fixture recipe, separated from 20 deg, Viterna beyond 36 deg"\r\n'
         b'      },\r\n'
         b'      "negative": {\r\n'
         b'        "value": [\r\n'

@@ -36,7 +36,7 @@ const AIRCRAFT := {
 		"ideal": ["res://data/aircraft/stik_electric_6s.json", "fddbda4a6df15e9b4f3f8f5963e1f5fd24db9e6e4fed3ce15b174e2d66cab654"],
 		"pack": ["res://data/aircraft/battery/stik_electric_6s_pack.json", "ffcf49babcea6f2885ac2c03ac1cf36028f81fbb27466eac484260aaa9c92fb8"]},
 	"big-gasser-123": {"ideal": ["res://data/aircraft/big_gasser_123.json", "a37c68e98dbed96f07f00d7630f3ae592bfdbf2c2aaf4ef2bb291f3680981388"]},
-	"gp-extra-300s-60": {"ideal": ["res://data/aircraft/gp_extra_300s_60.json", "9252b32313339f24d1fd8f3a3321c46a7644e15be24a2a4163248179b7d05711"]},
+	"gp-extra-300s-60": {"ideal": ["res://data/aircraft/gp_extra_300s_60.json", "243e42a0742b18a7baddd3caa96277df3fa7b909f0e148b1e806ac3b2347a81d"]},
 	"p51d-mustang-120": {"ideal": ["res://data/aircraft/p51d_mustang_120.json", "8674c7a7d0eeb372f221045061c2734d5d0d79cf7e477be5eef092705aec9ffd"]},
 	"f4u-corsair-250": {"ideal": ["res://data/aircraft/f4u_corsair_250.json", "61d68b58e9408468b0f480c3a35a3b767451811767b863795ce43b8659b251d6"]},
 	"sebart-avanti-s-a200-p100rx": {"ideal": ["res://data/aircraft/sebart_avanti_s_a200.json", "826eac6c2889a577fd3b5489d64d1a531f41df5148059484d4ed540e5c2bffba"]},
