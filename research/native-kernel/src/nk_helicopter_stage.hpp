@@ -1,4 +1,4 @@
-// Experimental X-Cell rotorcraft joint-stage composition. This is not integrated or qualified; session-owned
+// X-Cell rotorcraft joint-stage composition, used by ordinary flights where the library is qualified. Session-owned
 // step policy, event location, reset, lifecycle updates and observers remain in GDScript.
 #pragma once
 

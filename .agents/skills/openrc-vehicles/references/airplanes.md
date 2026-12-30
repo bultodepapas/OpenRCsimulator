@@ -14,7 +14,7 @@ Aircraft JSON is generated. Pick the closest case, copy its generator and replac
 | Glow | `research/glow-engines/build_installations.py` | Stik family only. For another airframe take formulas from `research/extra-300/ex05/derive_physics.py` |
 | Tailless pusher, elevons, hand launch | `research/skywalker-x8/X8-06/derive_physics.py` | The only tailless example |
 | Twin propeller | `research/guaro3d-twin-porter/build_aircraft.py` | Both drives act as one on the centerline |
-| Shape variants of one airframe | `research/mega-stick/build_aircraft.py` | Its hinge chords are wrong on swept wings |
+| Shape variants of one airframe | `research/mega-stick/build_aircraft.py` | The Heron reads its drag and stall values, so regenerate the Heron after it |
 | Glider | `research/glider-soaring/build_minuet.py` | Its yaw terms (`Cnr`, `Cnp`, `CYp`) are typed by hand. Derive yours |
 
 Older generators (`ex05`, `p51-05`, `av06`, `F4U-07`) are good sources of formulas and poor models of structure.

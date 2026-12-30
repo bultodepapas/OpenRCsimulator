@@ -67,7 +67,7 @@ A folding propeller may add a follow-up row for itself. Below its two free limit
 
 | Family | Handling damage | Breakup | Bill |
 | --- | --- | --- | --- |
-| Cars, tracks | `vehicle_damage.gd` cuts drive, and steering on tracks. Energies fit the MT8 | Dents only | From the damage values, [below](#cars-tracks-and-boats) |
+| Cars, tracks | `vehicle_damage.gd` cuts drive, and steering on tracks. Each vehicle sets its own energies | Dents only | From the damage values, [below](#cars-tracks-and-boats) |
 | Boats | `impact.gd`: hull, propeller and rudder | None | From the damage values, [below](#cars-tracks-and-boats) |
 | Quad | Rotor health scales thrust | Blades and chips | Small preview |
 | Blimp, gliders | Contact ends the flight | Skin deforms, gliders break | Inspection note without a price |
@@ -87,7 +87,7 @@ These keep a damage value from 0 to 1 for each area. Their bill is a function of
 
 ### Floatplanes
 
-A floatplane uses the airplane dossier, profile and report. Follow [the airplane steps](#repair-costs-for-an-airplane) with these differences:
+A floatplane uses the airplane dossier, profile and report. Follow [the airplane steps](#airplane) with these differences:
 
 - `build_runtime.py` finds every file in `app/data/floatplanes/`. Add the same id and path to `FLOATPLANES` in `app/economy/routes.gd`, because these airplanes are outside the aircraft catalog.
 - The profile needs `float_left`, `float_right` and a zone for `probe_belly`. The float keel points exist only in the running session, so `routes.gd` makes their zones: each bills the float on its side, with the belly limits.
