@@ -135,8 +135,8 @@ class GroundVehicleExperimentTests(unittest.TestCase):
                     check = report["independent_analysis"]
                     self.assertEqual(check["check"], "pass")
                     self.assertLessEqual(check["free_flight_sample_count"], metadata["runs"][0]["airborne_sample_count"])
-                    self.assertLess(check["maximum_ballistic_height_error_m"], 1e-8)
-                    self.assertLess(check["maximum_ballistic_vertical_velocity_error_m_per_s"], 1e-7)
+                    self.assertLess(check["maximum_ballistic_height_error_m"], 1e-6)
+                    self.assertLess(check["maximum_ballistic_vertical_velocity_error_m_per_s"], 1e-5)
                     self.assertIn("system center of mass", check["analysis_limit"])
                 if scenario == "bump":
                     self.assertLessEqual(report["independent_analysis"]["maximum_road_height_reconstruction_error_m"], 1e-10)

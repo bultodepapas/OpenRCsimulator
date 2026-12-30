@@ -32,6 +32,7 @@ NATIVE_REL = Path("research/rc-monster-truck/native")
 SHARED_BUILDER_REL = Path("research/native-slipstream/build.py")
 PARITY_APP_FILES = (
     "physics/math3d.gd",
+    "physics/atmosphere.gd",
     "physics/rigid_body.gd",
     "physics/integrator.gd",
     "physics/generalized_coordinates.gd",

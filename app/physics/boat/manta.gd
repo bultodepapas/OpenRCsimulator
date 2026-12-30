@@ -49,15 +49,18 @@ static func stations() -> PackedFloat64Array:
 			var w := lerpf(a[2], b[2], t) * 0.001
 			var keel := lerpf(a[3], b[3], t) * 0.001
 			var deck := lerpf(a[4], b[4], t) * 0.001
+			var keel_rise: float = (a[3] - b[3]) * 0.001 / length
+			var deck_rise: float = (a[4] - b[4]) * 0.001 / length
 			for sign_y: float in [-1.0, 1.0]:
 				for strip: Array in [[-0.81,0.30,0.12], [-0.16,1.0,0.0], [0.61,0.54,0.10]]:
 					cells.append_array(PackedFloat64Array([x, sign_y * (y + w * strip[0]),
-							lerpf(keel, deck, strip[2]), deck, length / count * w * strip[1]]))
+							lerpf(keel, deck, strip[2]), deck, length / count * w * strip[1],
+							lerpf(keel_rise, deck_rise, strip[2])]))
 	for i in 8:
 		for j in 4:
 			var y := (j - 1.5) * 0.043
 			var bottom := (0.011 * (y / 0.12) ** 2) - (0.003 if i == 0 else 0.007)
-			cells.append_array(PackedFloat64Array([-0.244 + (i+0.5) * 0.057, y, bottom, -0.022, 0.057 * 0.043]))
+			cells.append_array(PackedFloat64Array([-0.244 + (i+0.5) * 0.057, y, bottom, -0.022, 0.057 * 0.043, 0.0]))
 	return cells
 
 
@@ -202,7 +205,7 @@ static func build(lake: Dictionary, native_hull: Callable, spec: Dictionary) -> 
 	model.continuous_size = c.size()
 	model.aux_size = Impact.COUNT + 1
 	model.modes_size = 1
-	model.identity = {vehicle = spec.id, law = "rcb-tunnel-v2", data = JSON.stringify(spec).sha256_text(),
+	model.identity = {vehicle = spec.id, law = "rcb-tunnel-v3", data = JSON.stringify(spec).sha256_text(),
 			lake = Boat.Loader.identity(water), hull = "native" if native_hull.is_valid() else "reference"}
 	model.sample_tick = _sample
 	model.stage_sampled = _stage.bind(water, cells, native_hull if native_hull.is_valid() else Boat.hull_loads,

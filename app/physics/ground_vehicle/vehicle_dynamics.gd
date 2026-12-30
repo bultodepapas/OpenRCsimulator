@@ -27,6 +27,7 @@ extends RefCounted
 
 const GroundContact := preload("res://physics/ground_contact.gd")
 const M := preload("res://physics/math3d.gd")
+const Atmosphere := preload("res://physics/atmosphere.gd")
 const Integrator := preload("res://physics/integrator.gd")
 const Generalized := preload("res://physics/generalized_coordinates.gd")
 const WetPhysics := preload("res://physics/ground_vehicle/vehicle_environment.gd")
@@ -45,7 +46,7 @@ const STATE_SIZE := 31
 const CORNER_COUNT := 4
 enum CornerDetail { FULL, WATER, HUBS }
 const GENERALIZED_SIZE := 14
-const SOLVER_VERSION := "openrc-ground-vehicle-dynamics-rk4-v8"
+const SOLVER_VERSION := "openrc-ground-vehicle-dynamics-rk4-v9"
 const SUBSTEPS_PER_TICK := 1
 const MAX_TOUCHDOWN_SUBSTEPS := 8
 const WALL_MAX_INTEGRATION_STEP_S := 1.0 / 120.0
@@ -1672,6 +1673,12 @@ static func _evaluate(
 	var sprung_mass := float(model["sprung_mass_kg"])
 	for axis in 3:
 		rhs[axis] += sprung_mass * gravity_body[axis]
+	# RCV-54. Still-air drag through the sprung CG, the same in every direction. The
+	# courses have no wind. Optional: a model without a drag area has none.
+	var body_velocity := _slice3(state, VEL)
+	var air_drag := -0.5 * Atmosphere.SEA_LEVEL_DENSITY_KGM3 * float(model.get("drag_area_m2", 0.0)) * M.norm(body_velocity)
+	for axis in 3:
+		rhs[axis] += air_drag * body_velocity[axis]
 	var inertia: PackedFloat64Array = model["sprung_inertia_kg_m2"]
 	var angular_momentum := _symmetric_inertia_mul(inertia, body_rate)
 	var body_gyro := M.cross(body_rate, angular_momentum)
@@ -1705,7 +1712,6 @@ static func _evaluate(
 	var hull_energy := 0.0
 	var friction_contacts: Array[Dictionary] = []
 	var position_world := _slice3(state, POS)
-	var body_velocity := _slice3(state, VEL)
 	var unsprung_mass := float(model["unsprung_mass_kg"])
 	var suspension_k := float(model["suspension_stiffness_n_per_m"])
 	var suspension_c := float(model["suspension_damping_n_s_per_m"])
@@ -2662,7 +2668,7 @@ static func _valid_model(model: Dictionary) -> bool:
 	for key in scalars:
 		if not model.has(key) or not is_finite(float(model[key])):
 			return false
-	for key in ["suspension_preload_n", "steering_split_at_lock_rad", "bumper_onset_m",
+	for key in ["suspension_preload_n", "drag_area_m2", "steering_split_at_lock_rad", "bumper_onset_m",
 			"bumper_linear_n_per_m", "bumper_cubic_n_per_m3"]:
 		if model.has(key) and (typeof(model[key]) not in [TYPE_INT, TYPE_FLOAT] \
 				or not is_finite(float(model[key])) or float(model[key]) < 0.0):

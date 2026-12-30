@@ -371,7 +371,7 @@ func _initialize() -> void:
 	# hand-authored vertical offset. This checks the reset against tire loads.
 	_check("reset altitude is finite and above tire radius", is_finite(start[DOWN]) and -start[DOWN] > float(model["tire_radius_m"]))
 	_check("state layout keeps the rigid-body prefix and append offsets", Vehicle.POS == 0 and Vehicle.VEL == 3 and Vehicle.ATT == 6 and Vehicle.RATE == 10 and Vehicle.TRAVEL == 13 and Vehicle.TRAVEL_RATE == 17 and Vehicle.WHEEL_SPIN == 21 and Vehicle.WHEEL_ANGLE == 25 and Vehicle.STEER == 29 and Vehicle.STEER_RATE == 30)
-	_check("checkpoint-visible solver version is explicit", Vehicle.SOLVER_VERSION == "openrc-ground-vehicle-dynamics-rk4-v8")
+	_check("checkpoint-visible solver version is explicit", Vehicle.SOLVER_VERSION == "openrc-ground-vehicle-dynamics-rk4-v9")
 	var reference_identity := Vehicle._reference_backend_identity()
 	_check("reference identity pins actual source or remapped bytecode bytes",
 		Vehicle._sha256_is_valid(reference_identity.get("source_sha256", ""))
@@ -616,6 +616,7 @@ func _test_airborne(start: PackedFloat64Array, model: Dictionary, flat: Callable
 	var conservative_model := model.duplicate(true)
 	conservative_model["suspension_damping_n_s_per_m"] = 0.0
 	conservative_model["tire_damping_n_s_per_m"] = 0.0
+	conservative_model.erase("drag_area_m2")
 	var state := start.duplicate()
 	state[DOWN] -= 0.7
 	var telemetry := Vehicle.telemetry(state, conservative_model, flat)
@@ -677,6 +678,7 @@ func _angular_momentum_world(state: PackedFloat64Array, model: Dictionary) -> Pa
 func _test_freeflight_momentum(model: Dictionary, flat: Callable) -> void:
 	var free_model: Dictionary = model.duplicate(true)
 	free_model["gravity_m_per_s2"] = 0.0
+	free_model.erase("drag_area_m2")
 	var reset: Dictionary = Vehicle.initialize(free_model, flat)
 	if not bool(reset.get("ok", false)):
 		_check("zero-gravity momentum setup", false, str(reset.get("error", "")))

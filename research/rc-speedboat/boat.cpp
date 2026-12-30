@@ -82,18 +82,37 @@ public:
 
 	PackedFloat64Array hull_loads(const PackedFloat64Array &body, const PackedFloat64Array &plane,
 			const PackedFloat64Array &cells, double damage) const {
-		if (body.size() != 13 || plane.size() != 8 || !cells.size() || cells.size() % 5) return {};
+		if (body.size() != 13 || plane.size() != 8 || !cells.size() || cells.size() % 6) return {};
 		const auto *b = body.ptr(), *s = plane.ptr(), *c = cells.ptr();
 		const double u = b[3], v = b[4], w = b[5], p = b[10], q = b[11], r = b[12];
 		const double dx = s[4], dy = s[5], dz = s[6];
-		const double lift_scale = 499.0 * std::max(0.0, 0.018 + 0.52 * std::min(-s[1], 0.30)) * std::max(0.0, dz);
+		// RCB-03. Same planing law and pressure distribution as model.gd.
+		const double lift_scale = 499.0 * 0.37 * std::max(0.0, dz);
+		double middle = 0.0, slope = 0.0, share = 4.0;
+		double sum = 0.0, first = 0.0, second = 0.0;
+		for (int64_t i = 0; i < cells.size(); i += 6) {
+			const double h = s[0] + c[i] * s[1] + c[i+1] * s[2];
+			const double hb = h + c[i+2] * s[3], ht = h + c[i+3] * s[3];
+			if (std::max(hb, ht) <= 0.0) continue;
+			const double depth = std::min(hb, ht) < 0.0 ? std::max(hb, ht) / std::abs(s[3]) : c[i+2] - c[i+3];
+			const double wet = c[i+4] * std::min(1.0, depth / 0.012);
+			sum += wet;
+			first += wet * c[i];
+			second += wet * c[i] * c[i];
+		}
+		if (sum > 0.0) {
+			middle = first / sum;
+			const double spread = std::max(0.0, second / sum - middle * middle);
+			slope = 1.0 / std::sqrt(12.0 * (spread + 0.0001));
+			share = 1.0 / (0.25 + spread * slope * slope);
+		}
 		const double resistance = 2.0 * (1.0 + damage);
 		PackedFloat64Array result;
 		result.resize(6);
 		auto *loads = result.ptrw();
 		std::fill_n(loads, 6, 0.0);
-		for (int64_t i = 0; i < cells.size(); i += 5) {
-			const double x = c[i], y = c[i+1], bottom = c[i+2], top = c[i+3], area = c[i+4];
+		for (int64_t i = 0; i < cells.size(); i += 6) {
+			const double x = c[i], y = c[i+1], bottom = c[i+2], top = c[i+3], area = c[i+4], rise = c[i+5];
 			const double h = s[0] + x * s[1] + y * s[2];
 			const double hb = h + bottom * s[3], ht = h + top * s[3];
 			if (std::max(hb, ht) <= 0.0) continue;
@@ -105,11 +124,15 @@ public:
 			const double vz = w + p * y - q * x - dz * s[7];
 			const double heave = vx * dx + vy * dy + vz * dz;
 			const double up = 998.0 * 9.80665 * area * depth + wet * heave * (690.0 + 260.0 * std::max(0.0, heave));
-			// FLP-01. Limit the planing force to zero positive work at each moving cell.
-			const double k = lift_scale * wet * std::max(0.0, vx);
-			const double ax = -up * dx - wet * vx * (0.9 + resistance * std::abs(vx)) + k * std::min(0.0, vz);
-			const double ay = -up * dy - wet * vy * (95.0 + 110.0 * std::abs(vx) + 420.0 * std::abs(vy));
-			const double az = -up * dz - k * vx;
+			// Pressure acts normal to the bottom and only against entry: no positive work.
+			const double shape = 0.5 + (x - middle) * slope;
+			const double pressure = share * shape * shape;
+			const double entry = vz + rise * vx;
+			const double lift = vx > 0.0 && entry > 0.0
+				? lift_scale * pressure * wet * vx * std::min(entry, 0.30 * vx) : 0.0;
+			const double ax = -up * dx - wet * vx * (0.9 + resistance * std::abs(vx)) - lift * rise;
+			const double ay = -up * dy - wet * vy * (95.0 + 110.0 * pressure * std::abs(vx) + 420.0 * std::abs(vy));
+			const double az = -up * dz - lift;
 			loads[0] += ax;
 			loads[1] += ay;
 			loads[2] += az;

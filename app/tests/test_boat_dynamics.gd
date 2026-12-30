@@ -25,7 +25,7 @@ func _hydrostatics() -> void:
 	# One rectangular prism at x=0.1 m. 50 cm³ submerged with no velocity.
 	var body := PackedFloat64Array([0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0])
 	var plane := PackedFloat64Array([0, 0, 0, 1, 0, 0, 1, 0])
-	var prism := PackedFloat64Array([0.1, 0, 0.005, -0.015, 0.01])
+	var prism := PackedFloat64Array([0.1, 0, 0.005, -0.015, 0.01, 0])
 	var force := 998.0 * 9.80665 * 0.00005
 	var load := Boat.hull_loads(body, plane, prism)
 	_check(absf(load[2] + force) < 1e-12 and absf(load[4] - 0.1 * force) < 1e-12,
@@ -91,7 +91,7 @@ func _passive_work(evaluator: Callable, cells: PackedFloat64Array) -> bool:
 
 func _water_regressions() -> void:
 	var ids := [Session.Design.SPRINT, Session.Design.ELECTRIC, Session.Design.NITRO]
-	var prism := PackedFloat64Array([0,0,0.02,-0.02,0.01])
+	var prism := PackedFloat64Array([0,0,0.02,-0.02,0.01,0])
 	_check(_passive_work(Boat.hull_loads, prism), "single prism cannot propel itself")
 	for id: String in ids:
 		var s := Session.new()
@@ -281,6 +281,48 @@ func _trajectory() -> void:
 	b.free()
 
 
+## RCB-03. Every boat must run bow-up at full throttle, settle without porpoising, slow down
+## when the throttle closes and still answer the helm. Real planing hulls run 2 to 6 degrees bow-up.
+func _running_trim(id: String) -> void:
+	var s := Session.new()
+	if not s.prepare(false, true, id) or not s.arm(0.0, 0.0):
+		_check(false, "prepare running trim " + id)
+		s.free()
+		return
+	# Open water, heading east as in the practice launch.
+	var body := s.sim.state.duplicate()
+	body[2] += Lake.water_height_down(s.lake, 110.0, 105.0) - Lake.water_height_down(s.lake, body[0], body[1])
+	body[0] = 110.0
+	body[1] = 105.0
+	var ok := s.sim.reset(body) and s.arm(0.0, 0.0)
+	var low := INF
+	var high := -INF
+	var total := 0.0
+	for i in 1200:
+		ok = ok and s.tick_once(1.0, 0.0) and s.sim.modes[0] == 0
+		if i >= 960:
+			var pitch := rad_to_deg(Boat.M.q_to_euler(s.sim.state.slice(6, 10))[1])
+			low = minf(low, pitch)
+			high = maxf(high, pitch)
+			total += pitch / 240.0
+	var speed := Boat.M.norm(s.sim.state.slice(3, 6))
+	_check(ok and total > 1.2 and total < 6.0, "%s runs bow-up %.2f deg at %.2f m/s" % [id, total, speed])
+	_check(ok and high - low < 0.5, "%s holds its trim within %.2f deg" % [id, high - low])
+	var heading := 0.0
+	var before: float = Boat.M.q_to_euler(s.sim.state.slice(6, 10))[0]
+	for i in 240:
+		ok = ok and s.tick_once(1.0, 1.0) and s.sim.modes[0] == 0
+		var now: float = Boat.M.q_to_euler(s.sim.state.slice(6, 10))[0]
+		heading += wrapf(now - before, -PI, PI)
+		before = now
+	_check(ok and rad_to_deg(heading) > 35.0, "%s turns %.0f deg in one second of full helm" % [id, rad_to_deg(heading)])
+	for i in 480:
+		ok = ok and s.tick_once(0.0, 0.0) and s.sim.modes[0] == 0
+	var after := Boat.M.norm(s.sim.state.slice(3, 6))
+	_check(ok and after < 0.55 * speed, "%s slows from %.2f to %.2f m/s after the throttle closes" % [id, speed, after])
+	s.free()
+
+
 func _initialize() -> void:
 	_hydrostatics()
 	_heel()
@@ -294,5 +336,7 @@ func _initialize() -> void:
 	_check(absf(medium - fine) < absf(coarse - medium) and absf(coarse - fine) < 1e-6,
 			"calm heave converges at 1, 2 and 4 substeps per tick")
 	_trajectory()
+	for id: String in [Session.Design.SPRINT, Session.Design.ELECTRIC, Session.Design.NITRO]:
+		_running_trim(id)
 	print("boat dynamics failures: ", failures)
 	quit(1 if failures else 0)

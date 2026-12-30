@@ -21,6 +21,7 @@ DEFAULT_VEHICLE = ROOT / "app/data/vehicles/ground/mt8_bisonte.json"
 DEFAULT_COURSE = ROOT / "app/data/ground_vehicle/practice.json"
 ANALYSIS_FORMAT = "openrc-ground-vehicle-analysis"
 ANALYSIS_VERSION = 1
+AIR_DENSITY_KG_M3 = 1.225
 STATE_LAYOUT = (
     "north_m", "east_m", "down_m", "u_m_per_s", "v_m_per_s", "w_m_per_s",
     "qw", "qx", "qy", "qz", "p_rad_per_s", "q_rad_per_s", "r_rad_per_s",
@@ -517,8 +518,21 @@ def _drop_analysis(
     initial_com_ned, initial_com_velocity_ned = _vehicle_system_com_ned(samples[0], vehicle)
     initial_up_m = -initial_com_ned[2]
     initial_velocity_up = -initial_com_velocity_ned[2]
+    # Air drag acts on the sprung body: 0.5 rho CdA |v| v_up, divided by the whole mass that carries it.
+    parameters = vehicle["parameters"]
+    drag_per_mass = 0.0
+    if "drag_area_m2" in parameters:
+        total_mass = q_value_by_unit(parameters, "sprung_mass_kg", "kg") + 4.0 * q_value_by_unit(
+            parameters, "unsprung_mass_kg", "kg"
+        )
+        drag_per_mass = 0.5 * AIR_DENSITY_KG_M3 * q_value_by_unit(parameters, "drag_area_m2", "m^2") / total_mass
+    drag_velocity_up = 0.0
+    drag_height = 0.0
+    previous_drag = 0.0
+    previous_time = float(samples[0]["time_s"])
     residual_height: list[float] = []
     residual_velocity: list[float] = []
+    last_drag_height = 0.0
     last_airborne_time = 0.0
     first_contact_time = None
     for row in samples:
@@ -528,20 +542,28 @@ def _drop_analysis(
             first_contact_time = time_s
             break
         last_airborne_time = time_s
+        velocity = world_velocity(row)
+        drag = drag_per_mass * math.sqrt(sum(component * component for component in velocity)) * velocity[2]
+        step = time_s - previous_time
+        drag_height += step * drag_velocity_up + step * step * (2.0 * previous_drag + drag) / 6.0
+        drag_velocity_up += 0.5 * step * (previous_drag + drag)
+        previous_drag = drag
+        previous_time = time_s
+        last_drag_height = drag_height
         com_ned, com_velocity_ned = _vehicle_system_com_ned(row, vehicle)
-        expected_up = initial_up_m + initial_velocity_up * elapsed_s - 0.5 * gravity * elapsed_s * elapsed_s
+        expected_up = initial_up_m + initial_velocity_up * elapsed_s - 0.5 * gravity * elapsed_s * elapsed_s + drag_height
         actual_up = -com_ned[2]
         actual_velocity_up = -com_velocity_ned[2]
         residual_height.append(abs(actual_up - expected_up))
-        residual_velocity.append(abs(actual_velocity_up - (initial_velocity_up - gravity * elapsed_s)))
+        residual_velocity.append(abs(actual_velocity_up - (initial_velocity_up - gravity * elapsed_s + drag_velocity_up)))
     if first_contact_time is None:
         raise AnalysisError("drop test did not reach tire or hull contact within the recording")
     max_height_error = max(residual_height, default=math.inf)
     max_velocity_error = max(residual_velocity, default=math.inf)
     if max_height_error > 1.0e-4 or max_velocity_error > 1.0e-3:
-        raise AnalysisError("free-flight samples disagree with independent constant-gravity ballistic motion")
+        raise AnalysisError("free-flight samples disagree with independent ballistic motion with air drag")
     last_elapsed_s = last_airborne_time - float(samples[0]["time_s"])
-    expected_delta_up = initial_velocity_up * last_elapsed_s - 0.5 * gravity * last_elapsed_s * last_elapsed_s
+    expected_delta_up = initial_velocity_up * last_elapsed_s - 0.5 * gravity * last_elapsed_s * last_elapsed_s + last_drag_height
     last_row = next(row for row in samples if abs(float(row["time_s"]) - last_airborne_time) < 1.0e-12)
     last_com_ned, _ = _vehicle_system_com_ned(last_row, vehicle)
     actual_delta_up = -last_com_ned[2] - initial_up_m
