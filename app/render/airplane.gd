@@ -13,6 +13,8 @@ const LightingSkins := preload("res://render/lighting/lighting_skins.gd")
 const MegaStickCovering := preload("res://aircraft/mega_stick_covering.gd")
 const TimberVisualLighting := preload("res://aircraft/timber_visual_lighting.gd")
 const TimberVisualDetails := preload("res://aircraft/timber_visual_details.gd")
+const SkinQuality := preload("res://render/skin_quality.gd")
+const A10Visual := preload("res://aircraft/a10_visual.gd")
 const ImpulsoLinkage := preload("res://aircraft/impulso_xl_linkage.gd")
 const ImpulsoCrash := preload("res://aircraft/impulso_xl_crash.gd")
 const ExtraElectricLinkage := preload("res://aircraft/extra_300_electric_linkage.gd")
@@ -205,6 +207,10 @@ static func build(id := STIK_ID, propeller_diameter_m := NAN, expected_presentat
 			airplane.exhausts.append({position = Vector3(anchor.position[0], anchor.position[1], anchor.position[2]),
 				direction = Vector3(anchor.direction[0], anchor.direction[1], anchor.direction[2]),
 				radius_m = float(anchor.radius_m), kind = str(anchor.kind), pump = bool(anchor.get("pump", false))})
+	if family == A10Visual.FAMILY and not A10Visual.bind(airplane, SkinQuality.level()):
+		airplane.root.free()
+		push_error("A-10 paint, fans or crash sections do not match the imported model.")
+		return {}
 	if family == "impulso-xl" and (not ImpulsoLinkage.bind(airplane) or not ImpulsoCrash.bind(airplane)):
 		airplane.root.free()
 		push_error("Impulso XL linkage or crash sections do not match the imported model.")
@@ -501,6 +507,12 @@ static func apply_controls(airplane: Dictionary, rotations: Dictionary, throttle
 static func apply_throttle(airplane: Dictionary, throttle: float) -> void:
 	if airplane.has("controls") and not airplane.get("_finite_glow_visual", false):
 		Controls.set_throttle(airplane.controls, throttle)
+
+
+## The twin jet has no propeller. Its scale fan faces follow the presented spool state.
+static func apply_turbine_fans(airplane: Dictionary, accepted_seconds: float, rpm: float) -> void:
+	if airplane.has("a10_fans"):
+		A10Visual.apply_fans(airplane, accepted_seconds, rpm)
 
 
 ## Render the session's accepted flap angle through the aircraft's existing visual pose.

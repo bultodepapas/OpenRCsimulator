@@ -3,6 +3,8 @@
 extends Node
 
 const Catalog := preload("res://app_state/aircraft_catalog.gd")
+const A10Visual := preload("res://aircraft/a10_visual.gd")
+const SkinQuality := preload("res://render/skin_quality.gd")
 const HX700 := preload("res://aircraft/hx700_model.gd")
 const VehiclePreview := preload("res://ui/home_vehicle_preview.gd")
 const CustomSkin := preload("res://aircraft/custom_skin.gd")
@@ -85,8 +87,7 @@ func warm_vehicle(id: String, paint: String, completed: Callable, paint_known :=
 		return false
 	var paths := PackedStringArray()
 	if part != &"scene":
-		var family := _paint_family(id)
-		paths = VehiclePaint.resource_paths(family, paint) if paint_known else VehiclePaint.common_resource_paths(family)
+		paths = _paint_resources(id, paint, paint_known)
 	var scene := "" if part == &"maps" else home_path_for(id, paint if paint_known else "", not paint_known)
 	if not scene.is_empty():
 		paths.append_array(VehiclePreview.extra_scene_paths(id, paint, not paint_known))
@@ -122,6 +123,14 @@ func cancel_warm(release := false) -> void:
 
 static func _paint_family(id: String) -> String:
 	return Catalog.visual_family(id) if not VehiclePreview.handles(id) else id
+
+
+static func _paint_resources(id: String, paint: String, paint_known: bool) -> PackedStringArray:
+	var family := _paint_family(id)
+	var paths := VehiclePaint.resource_paths(family, paint) if paint_known else VehiclePaint.common_resource_paths(family)
+	if family == A10Visual.FAMILY:
+		paths.append_array(A10Visual.resources(SkinQuality.level()))
+	return paths
 
 
 ## Optional paint inputs may fall back to the normal builder. Its validation and
@@ -161,7 +170,7 @@ func _vehicle_scene_ready(ok: bool, id: String, paint: String, source: String, r
 	if not _vehicle_callback.is_valid() or not ok:
 		_finish_vehicle(ok)
 		return
-	var paths := VehiclePaint.resource_paths(_paint_family(id), paint)
+	var paths := _paint_resources(id, paint, true)
 	if not source.is_empty():
 		paths.append_array(VehiclePreview.extra_scene_paths(id, paint))
 	_dependencies.begin(paths, _paint_ready, true)

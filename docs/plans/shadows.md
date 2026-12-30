@@ -56,6 +56,12 @@ Open **Settings → Graphics → Details** in Home or Pause. Changes preview liv
 - Depth alone is `size² × bytes per depth`. An 8192² atlas is nominally 128 or 256 MiB. This and `applied_global()` describe requested allocation, not measured VRAM.
 - `light_receipts()` reports each registered light's state, veto and distance cap. Headless configuration is not rendered evidence. One process-wide owner changes the atlas, so retained previews cannot overwrite flight.
 
+### Flat ground and grazing views
+
+The [field builder](../../app/render/field.gd) lets the flat near disc and its lighting tiles receive shadows without casting onto themselves. The raised horizon sectors still cast. The [100 m comparison](../research/dynamic-lighting/field-review-2026-12-29.md#flat-ground-shadows) isolates curved shadow bands in the scenery-off view. A lake already disabled those casters on the stock field.
+
+For the next moving comparison, hold the surface, sun and lens fixed and include a raised caster. Inspect the ground away from the caster and the moving shadow beneath it. Repeat with a low sun and a local lamp. Keep the lake setting in the receipt. A zero shadow-draw counter on Compatibility was inconclusive even with a visible test shadow.
+
 ### ShadowCore in Club
 
 Current uses High on the active Forward+ High profile and Medium otherwise. Sizes are pixels per side. They describe enabled work, not a frame rate.

@@ -220,7 +220,7 @@ class WindowsSimulatorTests(unittest.TestCase):
                 (self.attempt / "request.json").write_text(json.dumps(request))
                 self.assertEqual(adapter.main(self.attempt), want)
                 self.assertEqual(json.loads((self.attempt / "verdict.json").read_text())["ok"], want == 0)
-            run.assert_called_once_with(self.attempt)
+            run.assert_called_once_with(self.attempt, part="vr-simulator")
             self.assertEqual(admitted.call_args_list[0].args, ("rendered",))
 
     def test_cold_partition_uses_the_pinned_executable_without_source_or_replay_claims(self):
@@ -383,15 +383,27 @@ class WindowsSimulatorTests(unittest.TestCase):
                            "\nVR_PROBE flight " + json.dumps(flight) + "\n" + self.shutdown_error + "\n")
         return dict(ok=True, complete=True, reason="fixture", log=str(log))
 
-    def run_fixture(self):
+    def run_fixture(self, part=vr.PART):
         (self.attempt / "exit").mkdir()
-        (self.attempt / "templates").mkdir()
+        if part == vr.PART:
+            (self.attempt / "templates").mkdir()
         with patch.object(vr, "require_attempt"), patch.object(vr, "run_checked", self.fake_check), \
                 patch("tools.vr.windows_exit.build"), patch.object(vr, "drive_motion", return_value=[]), \
                 patch.dict(os.environ, OPENRC_GODOT="godot.exe", XR_RUNTIME_JSON="other", OPENRC_VR_MOTION="1"):
-            evidence = vr.run_partition(self.attempt)
+            evidence = vr.run_partition(self.attempt, part=part)
             self.assertEqual(os.environ["XR_RUNTIME_JSON"], "other")
         return evidence
+
+    def test_source_partition_requires_replay_and_stops_before_export(self):
+        self.shutdown_error = ""
+        with patch.object(windows_export, "export") as export:
+            evidence = self.run_fixture("vr-source")
+        export.assert_not_called()
+        self.assertEqual(evidence["partition"], "vr-source")
+        self.assertEqual(evidence["failed"], [])
+        self.assertEqual(evidence["replay"]["rows"], 1201)
+        self.assertNotIn("export", evidence)
+        self.assertNotIn("pilot", evidence)
 
     def test_partition_isolation_and_shutdown_error(self):
         evidence = self.run_fixture()

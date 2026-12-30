@@ -40,12 +40,12 @@ func _press_key(flight: Node, physical_keycode: int) -> void:
 
 func _initialize() -> void:
 	_check("default is the Ugly Stik and it is in the catalog", Catalog.DEFAULT_ID == AirplaneBuilder.STIK_ID and Catalog.has(Catalog.DEFAULT_ID))
-	_check("twenty-two catalog entries, unique IDs", Catalog.ids().size() == 22 and Array(Catalog.ids()).all(func(i): return Catalog.ids().count(i) == 1), str(Catalog.ids()))
-	_check("twenty-one airplane configurations are available to airplane solvers", Catalog.airplane_flyable_ids().size() == 21 and Catalog.airplane_flyable_ids().has(AirplaneBuilder.TIMBER_ID)
+	_check("twenty-three catalog entries, unique IDs", Catalog.ids().size() == 23 and Array(Catalog.ids()).all(func(i): return Catalog.ids().count(i) == 1), str(Catalog.ids()))
+	_check("twenty-two airplane configurations are available to airplane solvers", Catalog.airplane_flyable_ids().size() == 22 and Catalog.airplane_flyable_ids().has(AirplaneBuilder.TIMBER_ID)
 		and Catalog.airplane_flyable_ids().has(AirplaneBuilder.X8_ID))
 	var expected_airplane_families := PackedStringArray([
 		AirplaneBuilder.STIK_ID, "stik-electric-6s", AirplaneBuilder.EXTRA_ID, "extra-300-electric", "impulso-xl", "big-gasser-123", "mega-stick", "mega-stick-low-wing", "mega-stick-forward-sweep", "mega-stick-aft-sweep", "mega-stick-glider", "mega-stick-biplane",
-		"guaro3d-twin-porter", AirplaneBuilder.P51_ID, AirplaneBuilder.CORSAIR_ID, AirplaneBuilder.AVANTI_ID, AirplaneBuilder.TIMBER_ID, AirplaneBuilder.X8_ID,
+		"guaro3d-twin-porter", AirplaneBuilder.P51_ID, AirplaneBuilder.CORSAIR_ID, AirplaneBuilder.AVANTI_ID, "a10-thunderbolt", AirplaneBuilder.TIMBER_ID, AirplaneBuilder.X8_ID,
 	])
 	var airplane_families := Catalog.airplane_visual_families()
 	var all_airplane_families_registered := true
@@ -58,7 +58,7 @@ func _initialize() -> void:
 		and not airplane_families.has("hx-700")
 		and all_airplane_families_registered,
 		str(airplane_families))
-	_check("twenty-two simulated entries include the experimental helicopter", Catalog.flyable_ids().size() == 22 and Catalog.flyable_ids().has("xcell-60-research")
+	_check("twenty-three simulated entries include the experimental helicopter", Catalog.flyable_ids().size() == 23 and Catalog.flyable_ids().has("xcell-60-research")
 		and Catalog.flyable_entries().all(func(e): return e.data != "" and e.status != Catalog.PREVIEW), str(Catalog.flyable_ids()))
 	_check("Extra's finite glow store is exposed to fill selection", Catalog.has_finite_fuel(AirplaneBuilder.EXTRA_ID))
 	var wing_entry: Dictionary = Catalog.entry("moonrunner-x99")
@@ -81,8 +81,8 @@ func _initialize() -> void:
 		and Catalog.entry(AirplaneBuilder.STIK_GLOW_FS64V_ID).status_note.contains("inferred"))
 	_check("unknown ID: no entry, cannot fly", Catalog.entry("nope").is_empty() and not Catalog.can_fly("nope"))
 	_check("step wraps both ways", Catalog.step(Catalog.ids()[-1], 1) == Catalog.ids()[0] and Catalog.step(Catalog.ids()[0], -1) == Catalog.ids()[-1])
-	_check("the airplane render adapter retains its old IDs and adds electric",
-		[AirplaneBuilder.STIK_ID, AirplaneBuilder.STIK_GLOW_61FX_ID, AirplaneBuilder.STIK_GLOW_55AX_ID, AirplaneBuilder.STIK_GLOW_FS64V_ID, "stik-electric-6s", AirplaneBuilder.EXTRA_ID, "extra-300-electric", "impulso-xl", "big-gasser-123", "mega-stick", "mega-stick-low-wing", "mega-stick-forward-sweep", "mega-stick-aft-sweep", "mega-stick-glider", "mega-stick-biplane", "guaro3d-twin-porter", AirplaneBuilder.P51_ID, AirplaneBuilder.CORSAIR_ID, AirplaneBuilder.AVANTI_ID, AirplaneBuilder.TIMBER_ID, AirplaneBuilder.X8_ID] == Array(Catalog.airplane_flyable_ids()))
+	_check("the airplane render adapter follows the full fixed-wing catalog order",
+		[AirplaneBuilder.STIK_ID, AirplaneBuilder.STIK_GLOW_61FX_ID, AirplaneBuilder.STIK_GLOW_55AX_ID, AirplaneBuilder.STIK_GLOW_FS64V_ID, "stik-electric-6s", AirplaneBuilder.EXTRA_ID, "extra-300-electric", "impulso-xl", "big-gasser-123", "mega-stick", "mega-stick-low-wing", "mega-stick-forward-sweep", "mega-stick-aft-sweep", "mega-stick-glider", "mega-stick-biplane", "guaro3d-twin-porter", AirplaneBuilder.P51_ID, AirplaneBuilder.CORSAIR_ID, AirplaneBuilder.AVANTI_ID, "a10-thunderbolt", AirplaneBuilder.TIMBER_ID, AirplaneBuilder.X8_ID] == Array(Catalog.airplane_flyable_ids()))
 	# MGS-16: the Mega Stick shape variants are experimental entries reached through the base's Variants button.
 	var variants_ok := true
 	for variant_id in ["mega-stick-low-wing", "mega-stick-forward-sweep", "mega-stick-aft-sweep", "mega-stick-glider", "mega-stick-biplane"]:

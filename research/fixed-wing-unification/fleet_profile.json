@@ -117,6 +117,25 @@
   "PST"
  ],
  "aircraft": {
+  "a10_thunderbolt": {
+   "present": [
+    "BCY",
+    "CAM",
+    "CMA",
+    "DW",
+    "FC",
+    "FIN",
+    "FLP",
+    "FUEL",
+    "GE",
+    "IND",
+    "RT",
+    "STALL",
+    "WBL",
+    "XF"
+   ],
+   "waivers": {}
+  },
   "battery/extra_300_electric_pack": {
    "present": [
     "BCY",

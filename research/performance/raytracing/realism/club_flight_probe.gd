@@ -23,6 +23,7 @@ class Flight extends "v1_flight_probe.gd".Flight:
 	var display_file := ""
 	var _last_count := 0
 	var _sample_rays := [0, 0, 0]
+	var expected_quality := "high"
 	var _expected_full_rays := [16, 4, 1]
 	var _composite_candidates: Array[MeshInstance3D] = []
 
@@ -222,7 +223,7 @@ class Flight extends "v1_flight_probe.gd".Flight:
 		var flight := _ray_tracing_status()
 		var request: Dictionary = flight.get("admission", {})
 		if request.get("route") != "settings" or request.requested.ray_tracing != requested_mode \
-				or request.requested.ray_tracing_quality != "high" or request.effective_mode != mode:
+				or request.requested.ray_tracing_quality != expected_quality or request.effective_mode != mode:
 			return "Player route mismatch at tick %d: %s" % [tick, request]
 		if mode != requested_mode and "scene_queries_unavailable" not in request.notes:
 			return "Missing official Full fallback note"
@@ -237,9 +238,9 @@ class Flight extends "v1_flight_probe.gd".Flight:
 				return "Off submitted tracing at tick %d" % tick
 		else:
 			if flight.state != "ACTIVE" or not flight.owns_aircraft or _shadow.visible or not flight.scene_confirmed or not flight.scene_live \
-					or not _ray_tracing_session.latched or not request.self_test.passed or request.effective_quality != "high" \
+					or not _ray_tracing_session.latched or not request.self_test.passed or request.effective_quality != expected_quality \
 					or flight.samples != _expected_full_rays[0] or not flight.effect_error.is_empty():
-				return "Unconfirmed High aircraft shadow at tick %d" % tick
+				return "Unconfirmed aircraft shadow at tick %d" % tick
 			if arm == "aircraft":
 				if flight.seam != "composite" or flight.caster_scene.effective != "script" or flight.owned_meshes <= 0:
 					return "Expected the official composite at tick %d" % tick

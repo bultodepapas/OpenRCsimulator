@@ -31,6 +31,7 @@ FAMILIES = {
     "gp-extra-300s-60",
     "extra-300-electric",
     "impulso-xl",
+    "a10-thunderbolt",
     "big-gasser-123",
     "mega-stick",
     "mega-stick-low-wing",
@@ -70,7 +71,7 @@ class AircraftModelManifestTests(unittest.TestCase):
         self.assertEqual(set(self.by_family), FAMILIES)
         self.assertEqual(set(self.manifests), FAMILIES)
         self.assertEqual(self.registry["version"], 2)
-        imported = {"turbo-lumber-evolution", "sebart-avanti-s-a200-p100rx", "f4u-corsair-250", "skywalker-x8", "extra-300-electric", "impulso-xl", "big-gasser-123", "mega-stick"}
+        imported = {"turbo-lumber-evolution", "sebart-avanti-s-a200-p100rx", "f4u-corsair-250", "skywalker-x8", "extra-300-electric", "impulso-xl", "big-gasser-123", "mega-stick", "a10-thunderbolt"}
         imported |= {family for family in FAMILIES if family.startswith("mega-stick-")}
         for family_id, manifest in self.manifests.items():
             self.assertEqual(manifest["version"], 2 if family_id in imported else 1)
@@ -82,6 +83,7 @@ class AircraftModelManifestTests(unittest.TestCase):
             "gp-extra-300s-60": (-0.1088, 0.0, 0.3048, "euler_hinges"),
             "p51d-mustang-120": (0.0, 0.0, 0.6604, "euler_hinges"),
             "sebart-avanti-s-a200-p100rx": (0.0, 0.0, 0.0, "imported_glb"),
+            "a10-thunderbolt": (0.0, 0.0, 0.0, "imported_glb"),
             # R2's measured mesh radius is 0.14032 m (geometry.json), independent of physical propeller sizing.
             "turbo-lumber-evolution": (0.0, 0.0, 0.28064, "imported_glb"),
             # F4U-05: g1.3's three-blade visual propeller; the physical 30x18 is F4U-07 data.
@@ -99,13 +101,27 @@ class AircraftModelManifestTests(unittest.TestCase):
                 self.assertEqual(manifest["bindings"]["rotor"]["authored_diameter_m"], diameter)
                 expected_roles = {"elevon_left", "elevon_right"} if family_id == "skywalker-x8" else (
                     {"aileron_left", "aileron_right", "elevator", "rudder"}
-                    | ({"flap_left", "flap_right"} if family_id in {"sebart-avanti-s-a200-p100rx", "turbo-lumber-evolution", "f4u-corsair-250"} else set()))
+                    | ({"flap_left", "flap_right"} if family_id in {"sebart-avanti-s-a200-p100rx", "turbo-lumber-evolution", "f4u-corsair-250", "a10-thunderbolt"} else set()))
                 self.assertEqual(set(manifest["bindings"]["controls"]), expected_roles)
         avanti = self.manifests["sebart-avanti-s-a200-p100rx"]
         self.assertEqual(
             [(hinge["key"], hinge["node"]) for hinge in avanti["bindings"]["controls"]["elevator"]["hinges"]],
             [("elevator_left", "elevator_left_hinge"), ("elevator_right", "elevator_right_hinge")],
         )
+
+    def test_a10_binds_both_fins_and_all_four_flap_panels(self):
+        model = self.manifests["a10-thunderbolt"]
+        self.assertFalse(model["bindings"]["rotor"]["present"])
+        self.assertEqual(model["construction"]["retraction"]["geometry_ref"], "gear_rig")
+        for role, keys in {
+            "elevator": ["elevator_left", "elevator_right"],
+            "rudder": ["rudder_left", "rudder_right"],
+            "flap_left": ["flap_inner_left", "flap_outer_left"],
+            "flap_right": ["flap_inner_right", "flap_outer_right"],
+        }.items():
+            control = model["bindings"]["controls"][role]
+            self.assertFalse(control["visual_only"])
+            self.assertEqual([hinge["node"] for hinge in control["hinges"]], [key + "_hinge" for key in keys])
 
     def test_timber_bindings_reference_generated_articulations_without_copying_them(self):
         timber = self.manifests["turbo-lumber-evolution"]

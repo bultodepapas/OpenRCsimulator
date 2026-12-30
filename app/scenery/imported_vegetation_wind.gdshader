@@ -39,7 +39,7 @@ void vertex() {
 	float sway = phase_amplitude
 		* normalized_height * normalized_height;
 	VERTEX.xz += direction * sway;
-	if (meadow_grass && openrc_rotor_wash.w > 0.0) {
+	if (meadow_grass && use_alpha_scissor && openrc_rotor_wash.w > 0.0) {
 		vec2 lean = 0.30 * rotor_lean(MODEL_MATRIX, plant_base_y, sim_clock);
 		VERTEX.xz += lean * plant_height * normalized_height * normalized_height;
 		NORMAL.y -= dot(NORMAL.xz, lean) * (2.0 * normalized_height);
@@ -83,8 +83,17 @@ void fragment() {
 		NORMAL_MAP_DEPTH = normal_scale;
 	}
 	if (meadow_grass) {
-		// Thin blades pass light, and stand in a lawn that is lit as level ground. By its own normal, a card turned from
-		// the sun is a black tuft on bright grass.
-		NORMAL = normalize(VIEW_MATRIX[1].xyz);
+		if (use_alpha_scissor) {
+			// One card spans many blades. Its upright face carries the texture, not the lawn slope.
+			NORMAL = normalize(VIEW_MATRIX[1].xyz);
+		} else if (!FRONT_FACING) {
+			// The opaque meshes already have canopy normals. Keep those authored
+			// directions on both sides of the blade as the camera passes it.
+			NORMAL = -NORMAL;
+		}
+		// Keep the colony's dry/lush variation while bringing the saturated
+		// leaf scans closer to the adjacent turf. Compatibility uses display RGB.
+		float value = dot(ALBEDO, vec3(0.2126, 0.7152, 0.0722));
+		ALBEDO = mix(ALBEDO, vec3(value), OUTPUT_IS_SRGB ? 0.30 : 0.17);
 	}
 }

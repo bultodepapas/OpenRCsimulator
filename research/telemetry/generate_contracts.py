@@ -42,7 +42,7 @@ FIXED_WING_VEHICLES = [
     "stik-electric-6s", "gp-extra-300s-60", "extra-300-electric", "impulso-xl", "big-gasser-123", "mega-stick",
     "mega-stick-low-wing", "mega-stick-forward-sweep", "mega-stick-aft-sweep", "mega-stick-glider", "mega-stick-biplane",
     "guaro3d-twin-porter", "p51d-mustang-120",
-    "f4u-corsair-250", "sebart-avanti-s-a200-p100rx",
+    "f4u-corsair-250", "sebart-avanti-s-a200-p100rx", "a10-thunderbolt",
     "turbo-lumber-evolution", "moonrunner-x99",
 ]
 VEHICLES = [

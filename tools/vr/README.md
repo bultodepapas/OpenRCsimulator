@@ -81,7 +81,7 @@ python3 tools/vr/check_stereo.py /path/to/vr-cold/cold --cold
 
 Each result lists the two panel edges in pixels for the left eye, then the right eye. The checker [locates the edges independently](../../docs/research/virtual-reality/2026-12-29-tracking.md#stereo-during-a-20-cm-lean) and requires less than two pixels of error against each eye's own projection and offset. It assumes the stock 1.38 m wide panel at 1.65 m, facing forward. Inspect the background, text and compositor separately.
 
-For a Windows debug export use `--cold` on the attempt's `cold/` directory. Keep `checks/` and the original `simulator/screenshot*` files together. The checker measures the forward panel in the submitted stereo image, then checks that the turn produced a later frame in the same session with two distinct, nonblank eyes and a change in each eye. The flight check separately verifies the direction of the head movement.
+For a Windows debug export use `--cold` on the attempt's `cold/` directory. Keep `checks/` and the original `simulator/screenshot*` files together. The checker measures the forward panel before and after Recenter, then checks that the turn produced a later frame in the same session with two distinct, nonblank eyes and a change in each eye. Older recordings without an `arrival` pair cover only one forward view. The flight check separately verifies the direction of the head movement.
 
 ### Check standing and seated reference spaces
 
@@ -156,11 +156,13 @@ python tools/testqueue/entry.py suite
 
 The queue owns the rendered session. An elevated worker launches OpenXR children with the [standard user helper](../graphics/raytracing/standard_editor.py). Look under the attempt's `vr-simulator` directory for the checked logs, eye PNGs, recording, replay and cold launch report. The source check requires matching 1,200-tick desktop, simulated and rendered flights, a turn away and reacquisition, both eyes, restart, 1,201 exact replay rows on the same backend and clean shutdown.
 
+For a source change on a machine with limited space, set `OPENRC_TEST_PART` to `vr-source` instead. This uses the same flight and exact replay, writes to `vr-source/` and stops before export. It needs no export templates. Retain the source manifest and both eye PNGs. Run [the stereo check](check_stereo.py) on that directory.
+
 If startup stalls, inspect the worker's tick-zero message and `motion.log` for the source run or `cold/bridge.jsonl` for the export. With `session=5 window=false`, OpenXR has focus but the game window does not. The [simulator can activate its preview](https://github.com/elliotttate/OpenXR-Simulator/blob/v1.7.1/src/runtime.cpp#L5662-L5688). For this hold alone, the [managed check](windows_focus.py) can make one [Windows foreground request](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-setforegroundwindow) at startup. It checks the private bridge owner and requires the foreground preview and visible game window to belong to that same process. A request can fail. The probe still waits for real focus and readiness before sending a pose or menu input.
 
 If the hold remains, select the OpenRC game window on the admitted desktop. After timeout, keep the failed receipt and start a new managed attempt. The automated handoff is absent from the pilot launchers and never runs during flight.
 
-The [cold check](windows_cold.py) runs the exported game with a fresh profile. A private, authenticated loopback bridge sends mouse and keyboard events only to the game. Check the camera response to a turn, tilt, lean and reset while tick zero is held. Compare the two side-by-side images in `cold/simulator/screenshot.{pilot,turn}.bmp`. The simulator captures its projection at the requested eye resolution. These images complement the source probe's eye readbacks.
+The [cold check](windows_cold.py) runs the exported game with a fresh profile. A private, authenticated loopback bridge sends mouse and keyboard events only to the game. At tick zero it measures the panel 1.65 m ahead of the pilot, selects Recenter with Down and Enter, then moves back to Start with Up. An initial error above 2 cm fails the check even if Recenter restores the panel. Inspect `cold/simulator/screenshot.{arrival,pilot,turn}.bmp` for the first placement, recovery and turn. These submitted images complement the source probe's eye readbacks.
 
 After at least 24 ticks of flight, the cold test requests [visible without XR focus](https://registry.khronos.org/OpenXR/specs/1.1/man/html/XrSessionState.html) with the desktop still focused. The tick must stay fixed through a premature Enter and focus recovery. A fresh Enter must advance the flight before a final pause and Quit. The Linux test separately exercises window focus and position loss.
 
@@ -178,7 +180,7 @@ $env:OPENRC_TEST_PART = 'vr-cold'
 python tools/testqueue/entry.py suite
 ```
 
-The [validator](windows_candidate.py) checks the hashes, x64 binaries, embedded game identity, DLL pin and license before and after the trial. Look for `partition=vr-cold` in the verdict and `vr-cold/cold/` in the attempt. Require a complete pass, confirmed cleanup and two distinct stereo captures. Keep this result separate from physical headset testing.
+The [validator](windows_candidate.py) checks the hashes, x64 binaries, embedded game identity, DLL pin and license before and after the trial. Look for `partition=vr-cold` in the verdict and `vr-cold/cold/` in the attempt. Require a complete pass, confirmed cleanup and the three stereo captures. Keep this result separate from physical headset testing.
 
 ### Local Windows demo
 

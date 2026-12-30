@@ -60,6 +60,13 @@ const ESSENTIAL = {
 	"f4u-corsair-250": {"wing": ["wing_left", "wing_right", "wing_joiner"], "body": ["fuselage_front", "fuselage_rear"],
 		"tail": ["horizontal_tail", "vertical_tail"], "gear": ["gear_main_left", "gear_main_right", "gear_tail"],
 		"propulsion": ["engine_moki_s250", "engine_mount", "propeller"]},
+	"a10-thunderbolt": {"wing": ["wing_left", "wing_right"],
+		"body": ["fuselage_forward", "canopy", "fuselage_center", "fuselage_aft"],
+		"tail": ["horizontal_tail", "fin_left", "fin_right"],
+		"gear": ["main_gear_left", "main_gear_right", "nose_gear", "pneumatics"],
+		"propulsion": ["turbine_left", "turbine_right", "nacelle_left", "nacelle_right", "fuel_tank", "fuel_plumbing", "fuel_flight"],
+		"electrical": ["radio_and_batteries"],
+		"controls": ["wing_servos_left", "wing_servos_right", "rudder_servo_left", "rudder_servo_right", "elevator_servos", "steering_servo"]},
 	"sebart-avanti-s-a200-p100rx": {"wing": ["wing_left", "wing_right", "wing_joiner"], "body": ["airframe_fuselage"],
 		"tail": ["airframe_tail"], "gear": ["gear_main_left", "gear_main_right", "gear_nose"],
 		"propulsion": ["engine_main", "turbine_accessories", "thrust_tube"]},
@@ -104,6 +111,7 @@ func _initialize() -> void:
 	check("all fixed-wing routes pass explicit financial coverage", _fleet_ok(coverage_by_route))
 	_test_missing_price_controls()
 	_test_avanti_component_rules()
+	_test_a10_nacelles()
 	var dir := ProjectSettings.globalize_path("res://").path_join("../tmp/crash-cost-round3-coverage").simplify_path()
 	var directory_ok := DirAccess.make_dir_recursive_absolute(dir) == OK
 	var path := dir.path_join("ledger-%d.json" % Time.get_ticks_usec())
@@ -453,3 +461,23 @@ func _test_avanti_component_rules() -> void:
 		cases.append({"normal_speed_mps": spec[0], "expected_total_minor": spec[1], "actions": [spec[2], spec[3], spec[4]], "passed": ok})
 		check("Avanti independent component bands at %.1f m/s" % spec[0], ok, {"expected": spec, "total": report.get("total_minor"), "outcomes": outcomes})
 	ledger.routes[id]["independent_component_cases"] = cases
+
+
+func _test_a10_nacelles() -> void:
+	var id := "a10-thunderbolt"
+	var loaded := Catalog.load_for(id)
+	var physical := Aircraft.load_file(Routes.entry(id).data)
+	if not loaded.ok or not physical.ok:
+		return # The fleet admission check above reports the failure.
+	var bindings := Contract.describe(physical.model, true)
+	for side: String in ["left", "right"]:
+		var index := _index(bindings, "hull_probes", "probe_engine_" + side)
+		var serialized := Events.hull_events([{"index": index, "new": true, "depth_m": 0.014,
+			"normal_speed_mps": 37.0}], bindings, PackedStringArray(), 1)
+		var event: Dictionary = serialized.events[0] if serialized.get("ok", false) and not serialized.events.is_empty() else {}
+		var report := _run(Incident.new(), loaded, id, bindings, event)
+		var outcomes: Dictionary = report.get("game_assessment", {}).get("current_outcomes", {})
+		check("A-10 %s contact replaces one nacelle and its own turbine" % side,
+			report.get("complete", false) and report.get("total_minor") == 54750 + 278000
+			and outcomes.size() == 2 and outcomes.get("nacelle_" + side, {}).get("action") == "replace"
+			and outcomes.get("turbine_" + side, {}).get("action") == "replace", outcomes)

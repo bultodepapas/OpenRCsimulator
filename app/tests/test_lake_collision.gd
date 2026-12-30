@@ -25,6 +25,7 @@ func _initialize() -> void:
 	_test_vertical_airborne_reject(lake)
 	_test_water_and_hull_first(lake)
 	_test_water_grazing(lake)
+	_test_calm_chord(lake)
 	_test_bank_policy_and_gear(lake)
 	_test_rotating_wing(lake)
 	_test_prop_disc(lake)
@@ -131,6 +132,29 @@ func _test_water_grazing(lake: Dictionary) -> void:
 		and event.trigger == "water" and event.normal_speed_mps <= 1.0e-8
 		and is_finite(event.surface_down_m),
 		"event=%s speed=%.12f" % [str(event), event.normal_speed_mps if event != null else -1.0])
+
+
+func _test_calm_chord(lake: Dictionary) -> void:
+	var calm := lake.duplicate(true)
+	calm.waves = []
+	var level := float(calm.water_level_down_m)
+	var hull := PackedFloat64Array([0, 0, 0, 0, 1, 0.25])
+	var previous := _state([110.0, 120.0, level - 0.26], [0.0, 0.0, 1.0],
+		M.q_from_euler(0.0, 0.0, 0.0), [0.0, 0.0, 0.0])
+	var candidate := previous.duplicate()
+	candidate[6] = -1.0 # Same attitude, opposite quaternion hemisphere.
+	_check("both probes above calm water stay clear", LakeCollision.first_hit(calm,
+		previous, candidate, hull, {}, 2, 0.02, MASS, _inertia, false) == null)
+	candidate[2] += 0.02
+	var event := LakeCollision.first_hit(calm, previous, candidate, hull, {}, 2, 0.02, MASS, _inertia, false)
+	_check("a clear chord does not hide a later probe entering water", event != null
+		and event.point_index == 1 and event.trigger == "water" and absf(event.time_fraction - 0.5) < 0.001)
+	var refused := LakeCollision.first_hit_sampled(calm, previous, candidate, hull, {}, 2, 0.02,
+		func(_fraction: float) -> Dictionary: return {}, false)
+	_check("the later probe still requires valid mass properties", not refused.ok and refused.event == null)
+	var failure := {}
+	LakeCollision.first_hit(calm, previous, previous, hull, {}, 2, 1.0e308, MASS, _inertia, false, {}, {}, failure)
+	_check("calm water cannot mask a nonfinite sweep time", failure.get("reason") == "lake_sweep_failed")
 
 
 func _test_bank_policy_and_gear(lake: Dictionary) -> void:

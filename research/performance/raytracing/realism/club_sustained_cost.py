@@ -21,6 +21,13 @@ OFFICIAL = {"editor": "9d735a72c1a06bf42379829257b0bf966a6cf0ea507c6d8efa051bcfc
             "template": "afb685959c66c67df9016a5f9d54996d4360b61542cdd6b15410beb2b86aeede"}
 TICKS = 14400
 DRAWS = range(0, TICKS + 1, 4)
+DRAWS_120 = range(0, TICKS + 1, 2)
+
+
+def draw_ticks(cap):
+    # A 240 FPS pass profile is a faster replay of the 60 Hz draws.
+    return DRAWS_120 if cap == 120 else DRAWS
+
 GPU_BUDGET_NS = 2_500_000
 DIGESTS = ("inputs_sha256", "states_sha256", "poses_sha256")
 ARGS = ["--aircraft=jensen-das-ugly-stik-60", "--physics-backend=native", "--rates=full",
@@ -28,10 +35,14 @@ ARGS = ["--aircraft=jensen-das-ugly-stik-60", "--physics-backend=native", "--rat
         "--time-of-day=12:00", "--rt=settings", "--capture", "--t=0"]
 
 
-def durations(r, arm, identity, *, pass_rays=None, cap=60):
+def durations(r, arm, identity, *, pass_rays=None, cap=60, quality="high"):
+    if quality not in ("high", "medium") or (quality == "medium" and (pass_rays or arm == "official_off")):
+        raise ValueError("Unsupported circuit preset or profile variant")
+    profile = PROFILE if quality == "high" else dict(PROFILE, samples=8, ambient_range_m=3)
     profiling = pass_rays is not None
-    if profiling != ("passes" in r) or cap not in ((60, 240) if profiling else (60,)):
+    if profiling != ("passes" in r) or cap not in ((60, 240) if profiling else (60, 120)):
         raise ValueError("Keep instrumented flights separate from sustained timing")
+    draws = draw_ticks(cap)
     backend = r["backend"]["identity"]
     if (r["arm"] != arm or arguments(r) != ARGS or backend["backend"] != "native"
             or backend["binary_sha256"] != identity["dll"]["sha256"]
@@ -41,24 +52,26 @@ def durations(r, arm, identity, *, pass_rays=None, cap=60):
             or r["lighting"]["mode"] != "astronomical" or r["lighting"]["local_seconds"] != 43200
             or not r["sun"] or not r["exposure"] > 0 or r["pilot_seed"] != 20261021
             or r.get("holds") or r.get("samples") or r.get("shadow_review") or r.get("light_trial")
-            or r["ticks"] != TICKS or r["frames"] != len(DRAWS)
+            or r["ticks"] != TICKS or r["frames"] != len(draws) or r.get("step_ticks", 4) != draws.step
             or not r["distance_m"] >= 500 or not r["clearance_m"] > 0
             or any(not re.fullmatch("[0-9a-f]{64}", value) for value in
                    (backend["binary_sha256"], r["engine_sha256"], *(r[k] for k in DIGESTS)))):
         raise ValueError(f"{arm}: wrong build, native backend, scene or circuit")
     mode, seam, rays = ARMS[arm]
     full = mode == "full"
-    if pass_rays is not None:
-        rays = pass_rays
+    if full:
+        rays = pass_rays or [profile["samples"], profile["ambient_samples"], profile["specular_samples"]]
     a = r["admission"]
     if (a["route"] != "settings" or a["requested"]["ray_tracing"] != mode
-            or a["requested"]["ray_tracing_quality"] != "high" or a["effective_mode"] != mode
-            or (full and (a["profile"] != PROFILE or not a["self_test"]["passed"]
-                          or a["effective_quality"] != "high" or not r["traced_field_caster"]
+            or a["requested"]["ray_tracing_quality"] != quality or a["effective_mode"] != mode
+            or (full and (a["profile"] != profile or not a["self_test"]["passed"]
+                          or a["effective_quality"] != quality or not r["traced_field_caster"]
                           or seam not in r["coverage"].values()))
             or (not full and a["reason"] != "off_requested")):
         raise ValueError(f"{arm}: wrong settings or coverage")
     expected = dict(expected_terms(full), light_count=0, lights_matched=0)
+    if full:
+        expected["ambient_range"] = profile["ambient_range_m"]
     if pass_rays is not None and full:
         expected.update(ambient_samples=rays[1], specular_samples=rays[2])
     for tick, draw in zip((0, TICKS), r["draws"], strict=True):
@@ -77,28 +90,28 @@ def durations(r, arm, identity, *, pass_rays=None, cap=60):
             raise ValueError(f"{arm}: invalid ownership or draw at tick {tick}")
     # The first observation precedes warm-up. Extra submissions during warm-up
     # and drain are expected, but fewer than the number of tagged draws is invalid.
-    if full and r["draws"][-1]["count"] - r["draws"][0]["count"] < len(DRAWS):
+    if full and r["draws"][-1]["count"] - r["draws"][0]["count"] < len(draws):
         raise ValueError("Insufficient Full submissions for the circuit")
     timing = r["timing"]
     if (not timing["cache_deferred_first"] or not timing["cache_deferred_last"]
-            or not timing["warmup_us"] >= 10_000_000 or not timing["submission_span_us"] >= 3_600_000_000 // cap - 250_000):
+            or not timing["warmup_us"] >= 10_000_000 or not timing["submission_span_us"] >= (len(draws) - 1) * 1_000_000 // cap - 250_000):
         raise ValueError(f"{arm}: incomplete warm-up, cache deferral or duration")
-    return tagged_intervals(timing["intervals"], DRAWS)
+    return tagged_intervals(timing["intervals"], draws)
 
 
-def stats(ns):
+def stats(ns, draws=DRAWS):
     result = distribution(ns)
-    tick = DRAWS[result.pop("max_sample") - 1]
+    tick = draws[result.pop("max_sample") - 1]
     return dict(max_tick=tick, **{key: value / 1e6 for key, value in result.items()})
 
 
-def excess_windows(delta):
+def excess_windows(delta, draws=DRAWS):
     """Locate consecutive draws above the paired p95 target without filtering any samples."""
     windows = []
-    for tick, cost in zip(DRAWS, delta, strict=True):
+    for tick, cost in zip(draws, delta, strict=True):
         if cost <= GPU_BUDGET_NS:
             continue
-        if not windows or tick != windows[-1]["last_tick"] + DRAWS.step:
+        if not windows or tick != windows[-1]["last_tick"] + draws.step:
             windows.append(dict(first_tick=tick, last_tick=tick, draws=0, peak_tick=tick, peak_ms=0))
         window = windows[-1]
         window["last_tick"] = tick
@@ -155,14 +168,15 @@ def official_control(official, off, reference, identity):
                 patched_minus_official_ms=stats([b - a for a, b in zip(control, trial, strict=True)]))
 
 
-def compare(off, full, identity):
-    control = durations(off, "patched_off", identity)
-    trial = durations(full, "full", identity)
+def compare(off, full, identity, *, quality="high", cap=60):
+    draws = draw_ticks(cap)
+    control = durations(off, "patched_off", identity, quality=quality, cap=cap)
+    trial = durations(full, "full", identity, quality=quality, cap=cap)
     same_circuit(off, full)
     delta = [b - a for a, b in zip(control, trial, strict=True)]
     return dict(pairs=len(control), device=off["device"], preset_decision="inconclusive",
-                interval="root viewport GPU, nearest rank", off_ms=stats(control), full_ms=stats(trial),
-                full_minus_off_ms=stats(delta), over_2_5_ms_windows=excess_windows(delta))
+                interval="root viewport GPU, nearest rank", off_ms=stats(control, draws), full_ms=stats(trial, draws),
+                full_minus_off_ms=stats(delta, draws), over_2_5_ms_windows=excess_windows(delta, draws))
 
 
 def repeat_control(off, repeat, full, identity):
@@ -247,7 +261,7 @@ def clock_ranges(path, report, zone):
     return driver, ranges
 
 
-def power_context(left, right, delta):
+def power_context(left, right, delta, draws=DRAWS):
     """Keep transitions and every draw in the count. Polls cannot establish per-draw clocks."""
     def label(values):
         modes = {(memory, state) for memory, state, _ in values}
@@ -255,7 +269,7 @@ def power_context(left, right, delta):
 
     groups = {}
     windows = []
-    for tick, a, b, cost in zip(DRAWS, left, right, delta, strict=True):
+    for tick, a, b, cost in zip(draws, left, right, delta, strict=True):
         pair = label(a) + " / " + label(b)
         group = groups.setdefault(pair, dict(draws=0, over_2_5_ms=0))
         group["draws"] += 1
@@ -269,14 +283,15 @@ def power_context(left, right, delta):
                 order="Off / Full. Mixed means multiple memory speeds or power states in nearby polls.")
 
 
-def clock_context(root, off, full, offset_minutes, *, off_folder="off", power=False):
+def clock_context(root, off, full, offset_minutes, *, off_folder="off", power=False, cap=60):
     """Describe clock bias around a checked pair without dropping or rescaling any GPU times."""
     zone = timezone(timedelta(minutes=offset_minutes))
     driver, a, left = clock_observations(root / off_folder / "gpu.csv", off, zone, power=power)
     version, b, right = clock_observations(root / "full/gpu.csv", full, zone, power=power)
     if version != driver:
         raise ValueError("Different NVIDIA drivers across arms")
-    control, trial = (tagged_intervals(r["timing"]["intervals"], DRAWS) for r in (off, full))
+    draws = draw_ticks(cap)
+    control, trial = (tagged_intervals(r["timing"]["intervals"], draws) for r in (off, full))
     delta = [y - x for x, y in zip(control, trial, strict=True)]
     peak = delta.index(max(delta))
     groups = {key: dict(draws=0, over_2_5_ms=0) for key in ("off_higher", "full_higher", "overlap")}
@@ -284,13 +299,13 @@ def clock_context(root, off, full, offset_minutes, *, off_folder="off", power=Fa
         group = groups["off_higher" if lo > high else "full_higher" if low > hi else "overlap"]
         group["draws"] += 1
         group["over_2_5_ms"] += int(cost > GPU_BUDGET_NS)
-    window = [dict(tick=DRAWS[i], off_ms=control[i] / 1e6, full_ms=trial[i] / 1e6,
+    window = [dict(tick=draws[i], off_ms=control[i] / 1e6, full_ms=trial[i] / 1e6,
                    off_mhz=a[i], full_mhz=b[i])
               for i in range(max(0, peak - 2), min(len(delta), peak + 3))]
     result = dict(driver=driver, utc_offset_minutes=offset_minutes, sampled_ranges=groups,
                   peak_neighborhood=window, scope="Nearby NVIDIA polls only. No per-draw clock or adjusted cost.")
     if power:
-        result["power"] = power_context(left, right, delta)
+        result["power"] = power_context(left, right, delta, draws)
     return result
 
 
@@ -335,13 +350,13 @@ def check_processes(arms, receipts):
         raise ValueError("Checked processes overlap during GPU measurements")
 
 
-def gpu_receipts(root, arms, *, pass_caps=None, alternating=False):
+def gpu_receipts(root, arms, *, pass_caps=None, alternating=False, cap=60):
     receipts = {}
     ids, paths, executables, bindings = set(), set(), {}, {}
     for name, report in arms.items():
         folder = root / name
         if pass_caps is None:
-            lines, receipt = checked_log(folder, 60)
+            lines, receipt = checked_log(folder, cap)
         else:
             lines, receipt = checked_log(folder, pass_caps[name], gpu_profile=True)
         receipts[name] = receipt
@@ -351,7 +366,7 @@ def gpu_receipts(root, arms, *, pass_caps=None, alternating=False):
         version = "4.8.beta2.official" if name == "official" else "4.8.beta.custom_build"
         suffix = PureWindowsPath(name, "result.json").parts
         if (not lines or not lines[0].startswith(f"Godot Engine v{version}.cafc17a19 ")
-                or lines.count("Club circuit 14400 ticks, 3601 draws") != 1
+                or lines.count(f"Club circuit 14400 ticks, {len(draw_ticks(cap))} draws") != 1
                 or command[command.index("--") + 1:] != report["arguments"]
                 or not target.is_absolute() or target.parts[-len(suffix):] != suffix
                 or not capture or capture in ids or target in paths):
@@ -377,7 +392,7 @@ def gpu_receipts(root, arms, *, pass_caps=None, alternating=False):
     return bindings
 
 
-def alternating_pairs(root, offset_minutes, *, power=False):
+def alternating_pairs(root, offset_minutes, *, power=False, quality="high", cap=60):
     """Measure three independent pairs. No two flights may share a receipt or overlap."""
     names = ("one", "two", "three")
     identity = json.loads((root / "one/identity.json").read_bytes())
@@ -385,7 +400,8 @@ def alternating_pairs(root, offset_minutes, *, power=False):
         raise ValueError("Alternating pairs need a clean full-asset circuit")
     arms = {f"{name}/{mode}": json.loads((root / name / mode / "result.json").read_bytes())
             for name in names for mode in ("off", "full")}
-    gpu_receipts(root, arms, alternating=True)
+    draws = draw_ticks(cap)
+    gpu_receipts(root, arms, alternating=True, cap=cap)
     previous = None
     repeats = {}
     results = []
@@ -396,21 +412,21 @@ def alternating_pairs(root, offset_minutes, *, power=False):
         off, full = arms[name + "/off"], arms[name + "/full"]
         same_circuit(arms["one/off"], off)
         order = sorted(("off", "full"), key=lambda key: arms[f"{name}/{key}"]["start"])
-        pair = compare(off, full, identity)
+        pair = compare(off, full, identity, quality=quality, cap=cap)
         if previous is not None:
             first = arms[name + "/" + order[0]]
             if order == results[-1]["order"] or first["start"] <= previous["end"]:
                 raise ValueError("Expected three chronological pairs with alternating launch order")
             # Reversing launch order also gives an adjacent repeat of each arm.
-            before, after = (tagged_intervals(r["timing"]["intervals"], DRAWS) for r in (previous, first))
-            repeats[order[0]] = stats([abs(x - y) for x, y in zip(before, after, strict=True)])
+            before, after = (tagged_intervals(r["timing"]["intervals"], draws) for r in (previous, first))
+            repeats[order[0]] = stats([abs(x - y) for x, y in zip(before, after, strict=True)], draws)
         previous = arms[name + "/" + order[1]]
-        clocks = clock_context(folder, off, full, offset_minutes, power=power)
+        clocks = clock_context(folder, off, full, offset_minutes, power=power, cap=cap)
         if results and clocks["driver"] != results[0]["clock_context"]["driver"]:
             raise ValueError("Different NVIDIA drivers across pairs")
         results.append(dict(name=name, order=order, clock_context=clocks, **pair))
     costs = [pair["full_minus_off_ms"]["p95"] for pair in results]
-    return dict(pairs=results, paired_p95_ms=costs, adjacent_absolute_change_ms=repeats,
+    return dict(quality=quality, cap=cap, pairs=results, paired_p95_ms=costs, adjacent_absolute_change_ms=repeats,
                 within_gpu_budget=max(costs) <= GPU_BUDGET_NS / 1e6,
                 scope="GPU timing only. Check Off variation, CPU, allocation peaks and presentation separately.")
 
@@ -591,6 +607,8 @@ def main():
     parser.add_argument("--live", type=Path, metavar="ROOT", help="Also check the two live flights under ROOT")
     parser.add_argument("--sync-control", action="store_true", help="Also check live Off with VSync enabled under ROOT/sync_off")
     parser.add_argument("--official", action="store_true", help="Check official/result.json against the patched Off flight")
+    parser.add_argument("--cap", type=int, choices=(60, 120), default=60, help="Expected GPU circuit cadence in frames per second")
+    parser.add_argument("--quality", choices=("high", "medium"), default="high", help="Expected RT preset for a single GPU pair or alternating pairs")
     parser.add_argument("--alternating", action="store_true", help="Read three pairs under one/, two/ and three/")
     parser.add_argument("--repeat-off", action="store_true", help="Check repeat/off/result.json between Off and Full")
     parser.add_argument("--clock-offset-minutes", type=int, help="Read both GPU arms' gpu.csv using local time minus UTC in minutes")
@@ -598,6 +616,8 @@ def main():
     parser.add_argument("--wait-control", action="store_true", help="Read only the two instrumented ten-second Off flights")
     parser.add_argument("--desktop", choices=("liveoff", "livefull"), help="Read a separate 15 s desktop marker run")
     args = parser.parse_args()
+    if (args.quality != "high" or args.cap != 60) and (args.live or args.official or args.repeat_off or args.wait_control or args.desktop):
+        parser.error("Medium and 120 FPS require separate GPU pairs")
     if args.alternating and (args.clock_offset_minutes is None or args.live or args.official or args.repeat_off
                              or args.wait_control or args.desktop):
         parser.error("--alternating requires --clock-offset-minutes and a separate three-pair directory")
@@ -610,7 +630,7 @@ def main():
         parser.error("Run each diagnostic separately from GPU and uninstrumented live timing")
     try:
         if args.alternating:
-            result = alternating_pairs(args.directory, args.clock_offset_minutes, power=args.power_context)
+            result = alternating_pairs(args.directory, args.clock_offset_minutes, power=args.power_context, quality=args.quality, cap=args.cap)
             print(json.dumps(result, indent=2, allow_nan=False))
             return
         if args.desktop:
@@ -634,8 +654,8 @@ def main():
             arms["repeat/off"] = json.loads((args.directory / "repeat/off/result.json").read_bytes())
         if args.official:
             arms["official"] = json.loads((args.directory / "official/result.json").read_bytes())
-        bindings = gpu_receipts(args.directory, arms)
-        result = compare(*reports)
+        bindings = gpu_receipts(args.directory, arms, cap=args.cap)
+        result = compare(*reports, quality=args.quality, cap=args.cap)
         result["gpu_receipt_binding"] = bindings
         if args.repeat_off:
             result["off_repeat"] = repeat_control(arms["off"], arms["repeat/off"], arms["full"], reports[2])
@@ -645,7 +665,7 @@ def main():
             result["official_control"] = official_control(official, reports[0], reference, reports[2])
         if args.clock_offset_minutes is not None:
             result["clock_context"] = clock_context(
-                args.directory, reports[0], reports[1], args.clock_offset_minutes, power=args.power_context)
+                args.directory, reports[0], reports[1], args.clock_offset_minutes, power=args.power_context, cap=args.cap)
             if args.repeat_off:
                 result["off_repeat"]["clock_context"] = clock_context(
                     args.directory, arms["repeat/off"], arms["full"], args.clock_offset_minutes,

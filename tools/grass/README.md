@@ -40,7 +40,11 @@ $env:OPENRC_GRASS_QUALITY = 'enhanced'
 
 Clear the variable (`Remove-Item Env:OPENRC_GRASS_QUALITY`) before launching to restore the current default route, including maintained foreground composition. Unknown values also select that route. No preference or physics data is changed. Freeze Ground detail and Runway meadow in a comparison: Simple suppresses the preview-only photographic ground, while meadow wind and enhanced near-clump wind have independent owners. [Current layers and gates](../../docs/plans/grass-quality.md) · [Dated implementation evidence](../../docs/research/visual-quality-implementation/grass-quality/README.md).
 
-`quality_capture.gd` captures the complete field at fixed views and through a short moving sequence; `quality_compare.py capture` verifies identities, image hashes and repeat controls. `quality_compare.py profile` reduces five alternating baseline/candidate pairs. `material_capture.gd` isolates source material parity under front/back/shadow/local lights and transformed copies; `material_compare.py <manifest.json> --out <new-report.json>` verifies its pixel controls. Both render tools require a native renderer, not `--headless`. Their detailed protocol is in the evidence report.
+`quality_capture.gd` captures the complete field at fixed views and through a short moving sequence. `quality_compare.py capture` verifies identities, image hashes and repeat controls. `quality_compare.py profile` reduces five alternating baseline/candidate pairs.
+
+`material_capture.gd -- --out=<new-directory>` compares static and wind materials at several rotations and scales under front, back, shadow and local light. Both sides use the [same corrected grass meshes](../../docs/plans/grass-quality.md#meadow-lighting). Run `material_compare.py <manifest.json> --out <new-report.json>` for exact calm, repeat, clock and motion controls. Both capture scripts require a renderer. Record failures against the same engine and device with the previous source as a control.
+
+Run [test_imported_vegetation.gd](../../app/tests/test_imported_vegetation.gd) for the separate comparison with the raw import. Run [test_runway_meadow.gd](../../app/tests/test_runway_meadow.gd) with a renderer to include the opposite-face and lights-off checks. The headless run covers layout and material bindings.
 
 The resource audit is read-only and may run headless, with a new output file:
 

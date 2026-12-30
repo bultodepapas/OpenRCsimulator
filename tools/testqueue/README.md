@@ -261,7 +261,7 @@ The [RT wing launcher](../../research/performance/raytracing/realism/README.md#w
 
 Use the [Windows experimental package launcher](../graphics/raytracing/README.md#windows-experimental-package) for `rt-package`. This exclusive suite partition takes no command arguments or additional suite settings. It restores Git history, checks the submitted source and engine pair, exports with the custom editor and verifies a fresh copy. The launcher can also stage the [pinned validation archive](../graphics/raytracing/README.md#check-the-paired-editor-and-portable-copy) for F2 and two direct package captures. The registered engine stays unchanged.
 
-The [Windows VR simulator](../vr/README.md#managed-windows-simulator) uses the exclusive `vr-simulator` suite partition. To check an existing Windows export, use [`vr-cold`](../vr/README.md#check-an-existing-windows-pilot-build). Both accept no arguments or extra settings and keep the OpenXR runtime local to the checked processes. Only the full simulator partition can supply source flight and replay evidence.
+The [Windows VR simulator](../vr/README.md#managed-windows-simulator) uses exclusive suite partitions. Use `vr-source` for the 1,200-tick flight and replay, [`vr-cold`](../vr/README.md#check-an-existing-windows-pilot-build) for an existing export, or `vr-simulator` for the full sequence including a new export. All three accept no arguments or extra settings and keep the OpenXR runtime local to the checked processes. Only the full sequence qualifies for pilot packaging.
 
 For a studio still of one aircraft:
 

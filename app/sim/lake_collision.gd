@@ -128,7 +128,8 @@ static func _first_hit_core(lake: Dictionary, previous: PackedFloat64Array, cand
 	# within max_radius of it. Test both rings before expanding the swept probes.
 	var travel := absf(candidate[RB.POS] - previous[RB.POS]) + absf(candidate[RB.POS + 1] - previous[RB.POS + 1])
 	var reach := travel + max_radius + max_rotation_padding + LakeSurface.CONTACT_EPSILON_M
-	if LakeSurface._signed_polygon_distance(lake.bank_ne_m, previous[RB.POS], previous[RB.POS + 1]) < -reach \
+	var bank_distance := LakeSurface._signed_polygon_distance(lake.bank_ne_m, previous[RB.POS], previous[RB.POS + 1])
+	if bank_distance < -reach \
 			and LakeSurface.shore_distance_validated(lake, previous[RB.POS], previous[RB.POS + 1]) < -reach:
 		return null
 	var shore_bounds: PackedFloat64Array = _polygon_bounds(lake.shoreline_ne_m)
@@ -166,6 +167,21 @@ static func _first_hit_core(lake: Dictionary, previous: PackedFloat64Array, cand
 	var start_time: float = float(tick - 1) * dt
 	var end_time: float = float(tick) * dt
 	var waves: Array = lake.get("waves", [])
+	# Share the interpolated endpoints across probes for a single chord. Even at
+	# 0 and 1 interpolation normalizes the quaternion and chooses its hemisphere.
+	var single := subdivisions == 1
+	var start := PackedFloat64Array()
+	var finish := PackedFloat64Array()
+	var clear_down := -INF
+	if single:
+		start = SceneryCollision.state_at_fraction(previous, candidate, 0.0)
+		finish = SceneryCollision.state_at_fraction(previous, candidate, 1.0)
+		# The entire chord lies in the ball used by the ring reject above.
+		# Keep malformed times and long segments on the validated sweep path.
+		if waves.is_empty() and is_finite(end_time) and reach < MAX_TRANSLATION_STEP_M \
+				and bank_distance > reach and LakeSurface.shore_distance_validated(
+					lake, previous[RB.POS], previous[RB.POS + 1]) > reach:
+			clear_down = float(lake.water_level_down_m) - LakeSurface.CONTACT_EPSILON_M
 	var best: WaterEvent = null
 	var seen: Array[WaterEvent] = []
 	for probe: Dictionary in probes:
@@ -174,8 +190,8 @@ static func _first_hit_core(lake: Dictionary, previous: PackedFloat64Array, cand
 		for segment_index: int in subdivisions:
 			var fraction0: float = float(segment_index) / float(subdivisions)
 			var fraction1: float = float(segment_index + 1) / float(subdivisions)
-			var state0: PackedFloat64Array = SceneryCollision.state_at_fraction(previous, candidate, fraction0)
-			var state1: PackedFloat64Array = SceneryCollision.state_at_fraction(previous, candidate, fraction1)
+			var state0: PackedFloat64Array = start if single else SceneryCollision.state_at_fraction(previous, candidate, fraction0)
+			var state1: PackedFloat64Array = finish if single else SceneryCollision.state_at_fraction(previous, candidate, fraction1)
 			var body_point0: PackedFloat64Array = _probe_body_point(probe, state0)
 			var body_point1: PackedFloat64Array = _probe_body_point(probe, state1)
 			if body_point0.size() != 3 or body_point1.size() != 3:
@@ -193,6 +209,10 @@ static func _first_hit_core(lake: Dictionary, previous: PackedFloat64Array, cand
 			var sweep1: PackedFloat64Array = point1.duplicate()
 			sweep0[2] += rotation_padding
 			sweep1[2] += rotation_padding
+			# The padded chord is linear and the plane is stationary. Leave
+			# equality, waves, shoreline crossings and the crush check unchanged.
+			if sweep0[2] < clear_down and sweep1[2] < clear_down:
+				continue
 			var segment_start_time: float = lerpf(start_time, end_time, fraction0)
 			var segment_end_time: float = lerpf(start_time, end_time, fraction1)
 			var local_hit: Dictionary = LakeSurface.sweep_probe(lake, sweep0, sweep1,

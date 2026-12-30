@@ -24,7 +24,7 @@ func _test_catalog_descriptors() -> void:
 	var expected_ids := ["jensen-das-ugly-stik-60", "stik-glow-61fx-2t", "stik-glow-55ax-2t",
 		"stik-glow-fs64v-4t", "stik-electric-6s", "gp-extra-300s-60", "extra-300-electric", "impulso-xl", "big-gasser-123", "mega-stick", "mega-stick-low-wing", "mega-stick-forward-sweep",
 		"mega-stick-aft-sweep", "mega-stick-glider", "mega-stick-biplane", "guaro3d-twin-porter", "p51d-mustang-120",
-		"f4u-corsair-250", "sebart-avanti-s-a200-p100rx", "turbo-lumber-evolution", "moonrunner-x99"]
+		"f4u-corsair-250", "sebart-avanti-s-a200-p100rx", "a10-thunderbolt", "turbo-lumber-evolution", "moonrunner-x99"]
 	var actual_ids := []
 	for entry: Dictionary in entries: actual_ids.append(str(entry.get("id", "")))
 	expected_ids.sort()

@@ -64,7 +64,7 @@ class StereoTests(unittest.TestCase):
             with Image.open(path) as image:
                 pair.paste(image, (i * 320, 0))
         turn = pair.crop((16, 0, 656, 352))
-        for frame, name in enumerate(("pilot", "turn"), 1):
+        for frame, name in enumerate(("arrival", "pilot", "turn"), 1):
             eyes = [dict(eye=side, viewport=[320 * i, 0, 320, 352]) for i, side in enumerate(("left", "right"))]
             geometry = dict(projection_eyes=eyes, layout="side_by_side", frame_id=frame, session_id="test")
             status = dict(capture_id=name, layer="projection_native", eye="both", width=640, height=352,
@@ -73,9 +73,15 @@ class StereoTests(unittest.TestCase):
             sidecar.write_text(json.dumps(status))
         pilot_file = sim / "screenshot.pilot.bmp"
         turn_file = sim / "screenshot.turn.bmp"
+        arrival_file = sim / "screenshot.arrival.bmp"
+        pair.save(arrival_file)
         pair.save(pilot_file)
         turn.save(turn_file)
         self.assertEqual(verify_cold(self.folder)["pilot"], [[110, 248], [72, 210]])
+        pair.crop((0, 141, 640, 493)).save(arrival_file)
+        with self.assertRaisesRegex(ValueError, "arrival left panel"):
+            verify_cold(self.folder)
+        pair.save(arrival_file)
         for reason, left in [("Blank", Image.new("RGB", (320, 352), "blue")),
                              ("Duplicated", turn.crop((320, 0, 640, 352))),
                              ("Unchanged", pair.crop((0, 0, 320, 352)))]:

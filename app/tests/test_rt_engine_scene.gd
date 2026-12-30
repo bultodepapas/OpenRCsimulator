@@ -414,8 +414,10 @@ func _test_reflection_field() -> void:
 	check("H4a yield removes the reflection mask", controller.marks.is_empty() and controller.index_of(emission, 3, false) >= 0)
 	scene.mark_all([], false)
 	ground.mesh = PlaneMesh.new()
+	ground.cast_shadow = OFF
 	scene.refresh([])
-	check("H4a replacement reapplies the mask", controller.count(emission) == 4)
+	check("H4a replacement reapplies the mask to receive-only turf", controller.count(emission) == 4
+		and scene.marked_nodes() == [ground] and ground.cast_shadow == OFF)
 	camera = Camera3D.new()
 	field.add_child(camera)
 	OS.set_environment("OPENRC_RT_TERRAIN", "clipmap")

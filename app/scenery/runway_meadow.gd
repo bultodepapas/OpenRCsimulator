@@ -25,6 +25,9 @@ const PILOT_FOCUS_M := 26.0 # the fixed pilot view sees this foreground at grazi
 const MAX_SOURCE_TRIANGLES := 160000
 const QUALITY_FRACTION := {"low": 0.3, "balanced": 0.6, "high": 1.0}
 const WIND_ENABLED := true
+# Limit the photographic normals around the meadow's upward lighting normal.
+# Full depth on upright cards turned thin blades black at grazing angles.
+const CARD_NORMAL_DEPTH := 0.28
 const GOLDEN_ANGLE := 2.399963229728653
 const MEMBER_SPACING_M := 0.3
 ## Graphics setting (display.cfg [graphics] runway_meadow); app_state/display_preferences.gd mirrors it.
@@ -60,9 +63,11 @@ const SUBSTITUTES := {
 const HEIGHT_RANGES := {
 	"grass_lolipop_small": Vector2(0.10, 0.32),
 	"grass_lolipop_tall": Vector2(0.22, 0.62),
-	"grass_common_short": Vector2(0.12, 0.26),
-	"grass_common_tall": Vector2(0.24, 0.46),
-	"grass_wispy_tall": Vector2(0.30, 0.52),
+	# Scaling these opaque meshes also widens each blade. Leave the tallest
+	# silhouettes to the fine photographic stems in the same colonies.
+	"grass_common_short": Vector2(0.08, 0.14),
+	"grass_common_tall": Vector2(0.14, 0.22),
+	"grass_wispy_tall": Vector2(0.18, 0.30),
 	"clover_1": Vector2(0.06, 0.13),
 	"polyhaven_flower_empodium_a": Vector2(0.14, 0.30),
 	"flower_3_group": Vector2(0.20, 0.38),
@@ -547,20 +552,27 @@ static func _dryness(north: float, east: float) -> float:
 		+ 0.65 * sin(0.18 * east - 0.71 * north) + 0.45 * sin(0.93 * east - 0.17 * north))
 
 
-## The photographic cards have no vertex colours, so COLOR carries only the instance tint.
+## The photographic cards carry only the instance tint. Opaque clumps also carry occlusion.
 ## Wind materials are duplicated per vegetation root, so this never touches other layers.
 static func _enable_instance_tint(batch: MultiMeshInstance3D) -> void:
-	if batch.multimesh == null or batch.multimesh.mesh == null or not str(batch.name).begins_with("grass_lolipop_"):
+	if batch.multimesh == null or batch.multimesh.mesh == null:
 		return
-	# Meadow cards are below 0.7 m. Pad for 30% lean plus their ambient sway.
-	batch.extra_cull_margin = 0.26
+	var asset_id := str(batch.name).get_slice("_Part_", 0)
+	var card := asset_id.begins_with("grass_lolipop_")
+	if not card and asset_id not in PlantLibrary.GRASS_CLUMPS:
+		return
+	if card:
+		# Meadow cards are below 0.7 m. Pad for 30% lean plus their ambient sway.
+		batch.extra_cull_margin = 0.26
 	var mesh := batch.multimesh.mesh
 	for surface: int in mesh.get_surface_count():
 		var material := mesh.surface_get_material(surface) as ShaderMaterial
 		if material != null:
 			material.set_shader_parameter("meadow_grass", true)
-			material.set_shader_parameter("use_vertex_color", true)
-			material.set_shader_parameter("vertex_color_is_srgb", false)
+			if card:
+				material.set_shader_parameter("normal_scale", CARD_NORMAL_DEPTH)
+				material.set_shader_parameter("use_vertex_color", true)
+				material.set_shader_parameter("vertex_color_is_srgb", false)
 
 
 ## Fewer colonies far from the fixed pilot station (distance-based density, as in Horizon/GoT).

@@ -84,8 +84,13 @@ def verify_cold(folder: Path) -> dict:
     sim = folder / "simulator"
     session, frame = None, 0
     initial = []
-    measured = []
-    for name in ("pilot", "turn"):
+    measured = {}
+    # Older trials saved only the initial and turned views. New trials
+    # preserve the first frame before Recenter can mask a misplaced panel.
+    names = ["pilot", "turn"]
+    if (sim / "screenshot.arrival.bmp").exists() or (sim / "screenshot_status.arrival.json").exists():
+        names.insert(0, "arrival")
+    for name in names:
         status = json.loads((sim / f"screenshot_status.{name}.json").read_text(encoding="utf-8"))
         geo = status["geometry"]
         if (status["capture_id"] != name or status["layer"] != "projection_native" or status["eye"] != "both"
@@ -110,12 +115,13 @@ def verify_cold(folder: Path) -> dict:
                 if pixels in eyes:
                     raise ValueError(f"Duplicated eyes for {name}")
                 eyes.append(pixels)
-                if name == "pilot":
-                    measured.append(panel_edges(image, xr, eye, side))
-                    initial.append(pixels)
+                if name != "turn":
+                    measured.setdefault(name, []).append(panel_edges(image, xr, eye, f"{name} {side}"))
+                    if name == "pilot":
+                        initial.append(pixels)
                 elif pixels == initial[eye]:
                     raise ValueError(f"Unchanged {side} eye after turn")
-    return {"pilot": measured, "both_eyes_changed": True}
+    return {**measured, "both_eyes_changed": True}
 
 
 if __name__ == "__main__":

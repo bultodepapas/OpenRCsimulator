@@ -96,6 +96,7 @@ The **Ugly Stick** is the reference model, and every other aircraft is experimen
 | **[P-51D Mustang 1/4](docs/P51-PLAN.md)** | 2.82 m · 120 cc gasoline | Flaps, retracts and warbird manners |
 | **[F4U-1D Corsair 1/4.5](docs/F4U-PLAN.md)** | 2.78 m · Moki S250 radial | Folding wings, flaps, retracts, tailhook and 13 paint schemes |
 | **[Vantage Jet](docs/AVANTI-S-PLAN.md)** | 2.00 m · JetCat P100-RX turbine | Turbine spool-up, flaps and retracts |
+| **[A-10 Thunderbolt II](research/a10-thunderbolt/README.md)** | 2.78 m · two JetCat P100-RX turbines | A heavy scale jet with four flap panels, retracts and 8 L of fuel |
 | **[Turbo Lumber Evolution](docs/TIMBER-INTEGRATION-PLAN.md)** | 1.55 m · 4S electric | Short takeoffs and landings |
 | **[Twin Porter RC](docs/plans/guaro3d-twin-porter.md)** | 1.60 m · 4S electric twin | Two propellers on a slim utility wing |
 | **[MoonRunner X99](docs/X8-PLAN.md)** | 2.12 m · 6S electric pusher | A flying wing with elevons and a simulated hand launch |

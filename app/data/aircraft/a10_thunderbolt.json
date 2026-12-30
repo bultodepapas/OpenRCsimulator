@@ -1,0 +1,2181 @@
+{
+  "format": "openrc-aircraft v2",
+  "convention_id": "openrc-le-frd-v1",
+  "physical_identity_version": 1,
+  "id": "a10-thunderbolt",
+  "description": "A-10 Thunderbolt II, 1:6.25 RC twin turbine, 21.5 kg dry. Experimental R3 geometry and Skymaster setup estimates. Synchronized twin JetCat P100-RX resultant and paired fuel cells under equal inflow and delivery. No independent engine failure or split speed brakes. No flight identification.",
+  "frames": {
+    "le_frame": "Metres [aft,right,up] from station 455, root leading edge",
+    "body": "FRD about reference CG"
+  },
+  "capabilities": {
+    "controls": "conventional",
+    "gear": "retractable_tricycle",
+    "propulsion_layout": "single_centerline_jet",
+    "energy": "finite_liquid_fuel",
+    "damage": "terminal_hull",
+    "flaps": "simulated"
+  },
+  "reference": {
+    "wing_span": {
+      "value": 2.784,
+      "unit": "m",
+      "kind": "manual",
+      "source": "Skymaster ARF Plus Pro A-10 1:6.25 https://www.skymasterjets.net/A10.pdf p.1 metric span"
+    },
+    "wing_area": {
+      "value": 1.171294414887,
+      "unit": "m2",
+      "kind": "derived",
+      "source": "assets/aircraft/a10-thunderbolt/dimensions.json and surfaces.py, R3 drawing estimates, projected chord integrals including centre section, equivalent taper matches area and lateral centroid"
+    },
+    "planform": "tapered",
+    "root_chord": {
+      "value": 0.518350388983,
+      "unit": "m",
+      "kind": "derived",
+      "source": "assets/aircraft/a10-thunderbolt/dimensions.json and surfaces.py, R3 drawing estimates, projected chord integrals including centre section, equivalent taper matches area and lateral centroid"
+    },
+    "tip_chord": {
+      "value": 0.323096748149,
+      "unit": "m",
+      "kind": "derived",
+      "source": "assets/aircraft/a10-thunderbolt/dimensions.json and surfaces.py, R3 drawing estimates, projected chord integrals including centre section, equivalent taper matches area and lateral centroid"
+    },
+    "mean_chord": {
+      "value": 0.420723568566,
+      "unit": "m",
+      "kind": "derived",
+      "source": "assets/aircraft/a10-thunderbolt/dimensions.json and surfaces.py, R3 drawing estimates, projected chord integrals including centre section, equivalent taper matches area and lateral centroid, S/b"
+    },
+    "aero_reference_point": {
+      "value": [
+        0.142453006524,
+        0.0,
+        0.0
+      ],
+      "unit": "m",
+      "kind": "derived",
+      "source": "assets/aircraft/a10-thunderbolt/dimensions.json and surfaces.py, R3 drawing estimates, projected chord integrals including centre section, equivalent taper matches area and lateral centroid, area-weighted quarter chord"
+    }
+  },
+  "start": {
+    "level_speed": {
+      "value": 33.0,
+      "unit": "m/s",
+      "kind": "estimated",
+      "source": "research/a10-thunderbolt/build_aircraft.py, unmeasured RC installation estimate"
+    }
+  },
+  "balance": {
+    "plan_cg": {
+      "value": [
+        0.1525,
+        0.0,
+        0.059587391512
+      ],
+      "unit": "m",
+      "kind": "derived",
+      "source": "Skymaster ARF Plus Pro A-10 1:6.25 https://www.skymasterjets.net/A10.pdf pp.1,25, virtual allocation for 21.5 kg dry and midpoint 152.5 mm aft of LE, vertical CG from inventory"
+    },
+    "cg_tolerance": {
+      "value": 0.001,
+      "unit": "m",
+      "kind": "estimated",
+      "source": "research/a10-thunderbolt/build_aircraft.py, unmeasured RC installation estimate"
+    },
+    "configuration": "a10-virtual-balanced-empty-cells",
+    "fuel_state": "empty_tanks",
+    "firewall": {
+      "value": [
+        0.544489795918,
+        0.0,
+        0.187020408163
+      ],
+      "unit": "m",
+      "kind": "estimated",
+      "source": "assets/aircraft/a10-thunderbolt/dimensions.json and surfaces.py, R3 drawing estimates, mean forward turbine mount station"
+    }
+  },
+  "fuel_system": {
+    "tanks": [
+      {
+        "id": "main_tank",
+        "fuel": "kerosene_5pct_turbine_oil",
+        "liquid_inventory_id": "fuel_flight",
+        "shell_inventory_id": "fuel_tank",
+        "capacity": {
+          "value": 8.0,
+          "unit": "l",
+          "kind": "borrowed",
+          "source": "Skymaster ARF Plus Pro A-10 1:6.25 https://www.skymasterjets.net/A10.pdf pp.18–19, two cells. Builder reports 4 l each at https://www.rcuniverse.com/forum/rc-jets-120/10316140-skymaster-1-6-a10-build-33.html"
+        },
+        "unusable": {
+          "value": 0.04,
+          "unit": "l",
+          "kind": "estimated",
+          "source": "research/a10-thunderbolt/build_aircraft.py, unmeasured RC installation estimate, 20 ml clunk residue per side"
+        },
+        "pickup": "felt_clunk",
+        "feed": "ecu_pump"
+      }
+    ]
+  },
+  "inventory": [
+    {
+      "id": "wing_left",
+      "name": "left wing, flap pair, aileron, servos and pylons",
+      "mass": {
+        "value": 1.95,
+        "unit": "kg",
+        "kind": "estimated",
+        "source": "research/a10-thunderbolt/build_aircraft.py, unmeasured RC installation estimate"
+      },
+      "position": {
+        "value": [
+          0.208326530612,
+          -0.662857142857,
+          0.028408163265
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "assets/aircraft/a10-thunderbolt/dimensions.json and surfaces.py, R3 drawing estimates, component centroid"
+      },
+      "size": {
+        "value": [
+          0.42,
+          1.25,
+          0.065
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "assets/aircraft/a10-thunderbolt/dimensions.json and surfaces.py, R3 drawing estimates, aligned inertia box"
+      }
+    },
+    {
+      "id": "fin_left",
+      "name": "left fin, rudder and servo",
+      "mass": {
+        "value": 0.39,
+        "unit": "kg",
+        "kind": "estimated",
+        "source": "research/a10-thunderbolt/build_aircraft.py, unmeasured RC installation estimate"
+      },
+      "position": {
+        "value": [
+          1.23812244898,
+          -0.447428571429,
+          0.160979591837
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "assets/aircraft/a10-thunderbolt/dimensions.json and surfaces.py, R3 drawing estimates, component centroid"
+      },
+      "size": {
+        "value": [
+          0.28,
+          0.035,
+          0.46
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "assets/aircraft/a10-thunderbolt/dimensions.json and surfaces.py, R3 drawing estimates, aligned inertia box"
+      }
+    },
+    {
+      "id": "nacelle_left",
+      "name": "left nacelle, mount, dummy fan and pipe",
+      "mass": {
+        "value": 0.66,
+        "unit": "kg",
+        "kind": "estimated",
+        "source": "research/a10-thunderbolt/build_aircraft.py, unmeasured RC installation estimate"
+      },
+      "position": {
+        "value": [
+          0.684163265306,
+          -0.227265306122,
+          0.179918367347
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "assets/aircraft/a10-thunderbolt/dimensions.json and surfaces.py, R3 drawing estimates, component centroid"
+      },
+      "size": {
+        "value": [
+          0.52,
+          0.24,
+          0.24
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "assets/aircraft/a10-thunderbolt/dimensions.json and surfaces.py, R3 drawing estimates, aligned inertia box"
+      }
+    },
+    {
+      "id": "turbine_left",
+      "name": "left JetCat P100-RX",
+      "mass": {
+        "value": 1.08,
+        "unit": "kg",
+        "kind": "borrowed",
+        "source": "app/data/aircraft/sebart_avanti_s_a200.json, engine_main JetCat P100-RX, one per pod"
+      },
+      "position": {
+        "value": [
+          0.665224489796,
+          -0.227265306122,
+          0.181073632653
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "assets/aircraft/a10-thunderbolt/dimensions.json and surfaces.py, R3 drawing estimates, component centroid"
+      },
+      "size": {
+        "value": [
+          0.241,
+          0.097,
+          0.097
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "assets/aircraft/a10-thunderbolt/dimensions.json and surfaces.py, R3 drawing estimates, aligned inertia box"
+      }
+    },
+    {
+      "id": "main_gear_left",
+      "name": "left main retract, wheel, brake and door",
+      "mass": {
+        "value": 0.85,
+        "unit": "kg",
+        "kind": "estimated",
+        "source": "research/a10-thunderbolt/build_aircraft.py, unmeasured RC installation estimate"
+      },
+      "position": {
+        "value": [
+          0.189387755102,
+          -0.423755102041,
+          -0.132571428571
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "assets/aircraft/a10-thunderbolt/dimensions.json and surfaces.py, R3 drawing estimates, component centroid"
+      },
+      "size": {
+        "value": [
+          0.18,
+          0.07,
+          0.28
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "assets/aircraft/a10-thunderbolt/dimensions.json and surfaces.py, R3 drawing estimates, aligned inertia box"
+      }
+    },
+    {
+      "id": "wing_right",
+      "name": "right wing, flap pair, aileron, servos and pylons",
+      "mass": {
+        "value": 1.95,
+        "unit": "kg",
+        "kind": "estimated",
+        "source": "research/a10-thunderbolt/build_aircraft.py, unmeasured RC installation estimate"
+      },
+      "position": {
+        "value": [
+          0.208326530612,
+          0.662857142857,
+          0.028408163265
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "assets/aircraft/a10-thunderbolt/dimensions.json and surfaces.py, R3 drawing estimates, component centroid"
+      },
+      "size": {
+        "value": [
+          0.42,
+          1.25,
+          0.065
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "assets/aircraft/a10-thunderbolt/dimensions.json and surfaces.py, R3 drawing estimates, aligned inertia box"
+      }
+    },
+    {
+      "id": "fin_right",
+      "name": "right fin, rudder and servo",
+      "mass": {
+        "value": 0.39,
+        "unit": "kg",
+        "kind": "estimated",
+        "source": "research/a10-thunderbolt/build_aircraft.py, unmeasured RC installation estimate"
+      },
+      "position": {
+        "value": [
+          1.23812244898,
+          0.447428571429,
+          0.160979591837
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "assets/aircraft/a10-thunderbolt/dimensions.json and surfaces.py, R3 drawing estimates, component centroid"
+      },
+      "size": {
+        "value": [
+          0.28,
+          0.035,
+          0.46
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "assets/aircraft/a10-thunderbolt/dimensions.json and surfaces.py, R3 drawing estimates, aligned inertia box"
+      }
+    },
+    {
+      "id": "nacelle_right",
+      "name": "right nacelle, mount, dummy fan and pipe",
+      "mass": {
+        "value": 0.66,
+        "unit": "kg",
+        "kind": "estimated",
+        "source": "research/a10-thunderbolt/build_aircraft.py, unmeasured RC installation estimate"
+      },
+      "position": {
+        "value": [
+          0.684163265306,
+          0.227265306122,
+          0.179918367347
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "assets/aircraft/a10-thunderbolt/dimensions.json and surfaces.py, R3 drawing estimates, component centroid"
+      },
+      "size": {
+        "value": [
+          0.52,
+          0.24,
+          0.24
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "assets/aircraft/a10-thunderbolt/dimensions.json and surfaces.py, R3 drawing estimates, aligned inertia box"
+      }
+    },
+    {
+      "id": "turbine_right",
+      "name": "right JetCat P100-RX",
+      "mass": {
+        "value": 1.08,
+        "unit": "kg",
+        "kind": "borrowed",
+        "source": "app/data/aircraft/sebart_avanti_s_a200.json, engine_main JetCat P100-RX, one per pod"
+      },
+      "position": {
+        "value": [
+          0.665224489796,
+          0.227265306122,
+          0.181073632653
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "assets/aircraft/a10-thunderbolt/dimensions.json and surfaces.py, R3 drawing estimates, component centroid"
+      },
+      "size": {
+        "value": [
+          0.241,
+          0.097,
+          0.097
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "assets/aircraft/a10-thunderbolt/dimensions.json and surfaces.py, R3 drawing estimates, aligned inertia box"
+      }
+    },
+    {
+      "id": "main_gear_right",
+      "name": "right main retract, wheel, brake and door",
+      "mass": {
+        "value": 0.85,
+        "unit": "kg",
+        "kind": "estimated",
+        "source": "research/a10-thunderbolt/build_aircraft.py, unmeasured RC installation estimate"
+      },
+      "position": {
+        "value": [
+          0.189387755102,
+          0.423755102041,
+          -0.132571428571
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "assets/aircraft/a10-thunderbolt/dimensions.json and surfaces.py, R3 drawing estimates, component centroid"
+      },
+      "size": {
+        "value": [
+          0.18,
+          0.07,
+          0.28
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "assets/aircraft/a10-thunderbolt/dimensions.json and surfaces.py, R3 drawing estimates, aligned inertia box"
+      }
+    },
+    {
+      "id": "fuselage_forward",
+      "name": "forward shell, cockpit and canopy",
+      "mass": {
+        "value": 1.55,
+        "unit": "kg",
+        "kind": "estimated",
+        "source": "research/a10-thunderbolt/build_aircraft.py, unmeasured RC installation estimate"
+      },
+      "position": {
+        "value": [
+          -0.480571428571,
+          0.0,
+          0.108897959184
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "assets/aircraft/a10-thunderbolt/dimensions.json and surfaces.py, R3 drawing estimates, component centroid"
+      },
+      "size": {
+        "value": [
+          0.89,
+          0.21,
+          0.26
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "assets/aircraft/a10-thunderbolt/dimensions.json and surfaces.py, R3 drawing estimates, aligned inertia box"
+      }
+    },
+    {
+      "id": "fuselage_aft",
+      "name": "aft shell and tailcone",
+      "mass": {
+        "value": 1.13,
+        "unit": "kg",
+        "kind": "estimated",
+        "source": "research/a10-thunderbolt/build_aircraft.py, unmeasured RC installation estimate"
+      },
+      "position": {
+        "value": [
+          0.911428571429,
+          0.0,
+          0.073387755102
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "assets/aircraft/a10-thunderbolt/dimensions.json and surfaces.py, R3 drawing estimates, component centroid"
+      },
+      "size": {
+        "value": [
+          0.89,
+          0.16,
+          0.17
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "assets/aircraft/a10-thunderbolt/dimensions.json and surfaces.py, R3 drawing estimates, aligned inertia box"
+      }
+    },
+    {
+      "id": "horizontal_tail",
+      "name": "stabilizer, elevators and servos",
+      "mass": {
+        "value": 0.68,
+        "unit": "kg",
+        "kind": "estimated",
+        "source": "research/a10-thunderbolt/build_aircraft.py, unmeasured RC installation estimate"
+      },
+      "position": {
+        "value": [
+          1.278367346939,
+          0.0,
+          0.061551020408
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "assets/aircraft/a10-thunderbolt/dimensions.json and surfaces.py, R3 drawing estimates, component centroid"
+      },
+      "size": {
+        "value": [
+          0.298285714286,
+          0.894857142857,
+          0.03
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "assets/aircraft/a10-thunderbolt/dimensions.json and surfaces.py, R3 drawing estimates, aligned inertia box"
+      }
+    },
+    {
+      "id": "nose_gear",
+      "name": "nose retract, steering, wheel and doors",
+      "mass": {
+        "value": 0.62,
+        "unit": "kg",
+        "kind": "estimated",
+        "source": "research/a10-thunderbolt/build_aircraft.py, unmeasured RC installation estimate"
+      },
+      "position": {
+        "value": [
+          -0.594204081633,
+          0.052081632653,
+          -0.15387755102
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "assets/aircraft/a10-thunderbolt/dimensions.json and surfaces.py, R3 drawing estimates, component centroid"
+      },
+      "size": {
+        "value": [
+          0.15,
+          0.07,
+          0.28
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "assets/aircraft/a10-thunderbolt/dimensions.json and surfaces.py, R3 drawing estimates, aligned inertia box"
+      }
+    },
+    {
+      "id": "ecu_and_pumps",
+      "name": "dual ECUs, pumps, valves, tubing and full air traps",
+      "mass": {
+        "value": 0.72,
+        "unit": "kg",
+        "kind": "estimated",
+        "source": "research/a10-thunderbolt/build_aircraft.py, unmeasured RC installation estimate"
+      },
+      "position": {
+        "value": [
+          -0.03,
+          0.0,
+          0.045
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "assets/aircraft/a10-thunderbolt/dimensions.json and surfaces.py, R3 drawing estimates, component centroid"
+      },
+      "size": {
+        "value": [
+          0.22,
+          0.15,
+          0.1
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "assets/aircraft/a10-thunderbolt/dimensions.json and surfaces.py, R3 drawing estimates, aligned inertia box"
+      }
+    },
+    {
+      "id": "radio_and_batteries",
+      "name": "receiver, wiring, radio and turbine battery packs",
+      "mass": {
+        "value": 1.18,
+        "unit": "kg",
+        "kind": "estimated",
+        "source": "research/a10-thunderbolt/build_aircraft.py, unmeasured RC installation estimate"
+      },
+      "position": {
+        "value": [
+          -0.76,
+          -0.027364925631,
+          0.061
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "assets/aircraft/a10-thunderbolt/dimensions.json and surfaces.py, R3 drawing estimates, component centroid"
+      },
+      "size": {
+        "value": [
+          0.28,
+          0.12,
+          0.1
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "assets/aircraft/a10-thunderbolt/dimensions.json and surfaces.py, R3 drawing estimates, aligned inertia box"
+      }
+    },
+    {
+      "id": "fuel_tank",
+      "name": "two main cells and fittings",
+      "mass": {
+        "value": 0.48,
+        "unit": "kg",
+        "kind": "estimated",
+        "source": "research/a10-thunderbolt/build_aircraft.py, unmeasured RC installation estimate"
+      },
+      "position": {
+        "value": [
+          0.14,
+          0.0,
+          0.073
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "assets/aircraft/a10-thunderbolt/dimensions.json and surfaces.py, R3 drawing estimates, component centroid"
+      },
+      "size": {
+        "value": [
+          0.35,
+          0.18,
+          0.17
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "assets/aircraft/a10-thunderbolt/dimensions.json and surfaces.py, R3 drawing estimates, aligned inertia box"
+      }
+    },
+    {
+      "id": "fuselage_center",
+      "name": "central shell, saddle, spars, joiners and pneumatics",
+      "mass": {
+        "value": 3.465298191314,
+        "unit": "kg",
+        "kind": "derived",
+        "source": "Skymaster ARF Plus Pro A-10 1:6.25 https://www.skymasterjets.net/A10.pdf pp.1,25, virtual allocation for 21.5 kg dry and midpoint 152.5 mm aft of LE"
+      },
+      "position": {
+        "value": [
+          0.155,
+          0.0,
+          0.072
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "assets/aircraft/a10-thunderbolt/dimensions.json and surfaces.py, R3 drawing estimates, component centroid"
+      },
+      "size": {
+        "value": [
+          0.62,
+          0.23,
+          0.23
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "assets/aircraft/a10-thunderbolt/dimensions.json and surfaces.py, R3 drawing estimates, aligned inertia box"
+      }
+    },
+    {
+      "id": "nose_ballast_virtual",
+      "name": "virtual nose trim ballast",
+      "mass": {
+        "value": 1.814701808686,
+        "unit": "kg",
+        "kind": "derived",
+        "source": "Skymaster ARF Plus Pro A-10 1:6.25 https://www.skymasterjets.net/A10.pdf pp.1,25, virtual allocation for 21.5 kg dry and midpoint 152.5 mm aft of LE"
+      },
+      "position": {
+        "value": [
+          -0.9,
+          0.0,
+          0.03
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "assets/aircraft/a10-thunderbolt/dimensions.json and surfaces.py, R3 drawing estimates, component centroid"
+      },
+      "size": {
+        "value": [
+          0.1,
+          0.075,
+          0.055
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "assets/aircraft/a10-thunderbolt/dimensions.json and surfaces.py, R3 drawing estimates, aligned inertia box"
+      }
+    },
+    {
+      "id": "fuel_flight",
+      "name": "paired main cells, kerosene with 5% oil",
+      "mass": {
+        "value": 3.2407,
+        "unit": "kg",
+        "kind": "derived",
+        "source": "research/a10-thunderbolt/build_aircraft.py, 50% of aggregate nominal capacity times fuel registry blend density"
+      },
+      "position": {
+        "value": [
+          0.14,
+          0.0,
+          0.073
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "assets/aircraft/a10-thunderbolt/dimensions.json and surfaces.py, R3 drawing estimates, component centroid"
+      },
+      "size": {
+        "value": [
+          0.34,
+          0.17,
+          0.16
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "assets/aircraft/a10-thunderbolt/dimensions.json and surfaces.py, R3 drawing estimates, aligned inertia box"
+      },
+      "energy_source": "kerosene"
+    }
+  ],
+  "plausibility": {
+    "mass_range": {
+      "value": [
+        19.0,
+        30.0
+      ],
+      "unit": "kg",
+      "kind": "estimated",
+      "source": "Skymaster ARF Plus Pro A-10 1:6.25 https://www.skymasterjets.net/A10.pdf p.1, allowance through full fuel"
+    },
+    "inertia_reference": {
+      "value": [
+        0.07151,
+        0.08636,
+        0.15364
+      ],
+      "unit": "kg·m2",
+      "kind": "borrowed",
+      "source": "UltraStick25e Jxx Jyy Jzz (1.959 kg, 1.27 m span); compared after scaling by m·b²"
+    }
+  },
+  "controls": {
+    "surface_ids": {
+      "aileron_left": "surface_aileron_left",
+      "aileron_right": "surface_aileron_right",
+      "elevator": "surface_elevator",
+      "rudder": "surface_rudder"
+    },
+    "max_throw": {
+      "aileron": {
+        "value": 13.203526813346,
+        "unit": "deg",
+        "kind": "derived",
+        "source": "Skymaster ARF Plus Pro A-10 1:6.25 https://www.skymasterjets.net/A10.pdf p.25, root travel divided by the R3 hinge arm, converted with asin"
+      },
+      "elevator": {
+        "value": 25.305365742895,
+        "unit": "deg",
+        "kind": "derived",
+        "source": "Skymaster ARF Plus Pro A-10 1:6.25 https://www.skymasterjets.net/A10.pdf p.25, root travel divided by the R3 hinge arm, converted with asin"
+      },
+      "rudder": {
+        "value": 20.480414650068,
+        "unit": "deg",
+        "kind": "derived",
+        "source": "Skymaster ARF Plus Pro A-10 1:6.25 https://www.skymasterjets.net/A10.pdf p.25, root travel divided by the R3 hinge arm, converted with asin"
+      }
+    },
+    "servo_full_throw_time": {
+      "value": 0.14,
+      "unit": "s",
+      "kind": "estimated",
+      "source": "research/a10-thunderbolt/build_aircraft.py, unmeasured RC installation estimate"
+    },
+    "rates": {
+      "normal": {
+        "aileron": {
+          "value": 0.85,
+          "unit": "1",
+          "kind": "estimated",
+          "source": "research/a10-thunderbolt/build_aircraft.py, unmeasured RC installation estimate"
+        },
+        "elevator": {
+          "value": 0.75,
+          "unit": "1",
+          "kind": "estimated",
+          "source": "research/a10-thunderbolt/build_aircraft.py, unmeasured RC installation estimate"
+        },
+        "rudder": {
+          "value": 0.85,
+          "unit": "1",
+          "kind": "estimated",
+          "source": "research/a10-thunderbolt/build_aircraft.py, unmeasured RC installation estimate"
+        },
+        "aileron_expo": {
+          "value": 0.25,
+          "unit": "1",
+          "kind": "estimated",
+          "source": "research/a10-thunderbolt/build_aircraft.py, unmeasured RC installation estimate"
+        },
+        "elevator_expo": {
+          "value": 0.3,
+          "unit": "1",
+          "kind": "estimated",
+          "source": "research/a10-thunderbolt/build_aircraft.py, unmeasured RC installation estimate"
+        },
+        "rudder_expo": {
+          "value": 0.25,
+          "unit": "1",
+          "kind": "estimated",
+          "source": "research/a10-thunderbolt/build_aircraft.py, unmeasured RC installation estimate"
+        }
+      }
+    }
+  },
+  "flaps": {
+    "max_angle_deg": {
+      "value": 40.0,
+      "unit": "deg",
+      "kind": "estimated",
+      "source": "research/a10-thunderbolt/build_aircraft.py, unmeasured RC installation estimate"
+    },
+    "takeoff_angle_deg": {
+      "value": 20.0,
+      "unit": "deg",
+      "kind": "derived",
+      "source": "Skymaster ARF Plus Pro A-10 1:6.25 https://www.skymasterjets.net/A10.pdf p.25, half of estimated landing setting"
+    },
+    "inner_span_m": {
+      "value": 0.168081632653,
+      "unit": "m",
+      "kind": "derived",
+      "source": "assets/aircraft/a10-thunderbolt/dimensions.json and surfaces.py, R3 drawing estimates"
+    },
+    "outer_span_m": {
+      "value": 0.781224489796,
+      "unit": "m",
+      "kind": "derived",
+      "source": "assets/aircraft/a10-thunderbolt/dimensions.json and surfaces.py, R3 drawing estimates"
+    },
+    "hinge_fraction": {
+      "value": 0.61,
+      "unit": "1",
+      "kind": "estimated",
+      "source": "assets/aircraft/a10-thunderbolt/dimensions.json and surfaces.py, R3 drawing estimates, hinge at station 579.8"
+    },
+    "extension_time": {
+      "value": 1.8,
+      "unit": "s",
+      "kind": "estimated",
+      "source": "research/a10-thunderbolt/build_aircraft.py, unmeasured RC installation estimate"
+    },
+    "retraction_time": {
+      "value": 1.8,
+      "unit": "s",
+      "kind": "estimated",
+      "source": "research/a10-thunderbolt/build_aircraft.py, unmeasured RC installation estimate"
+    },
+    "max_speed_mps": {
+      "value": 40.2336,
+      "unit": "m/s",
+      "kind": "derived",
+      "source": "Skymaster ARF Plus Pro A-10 1:6.25 https://www.skymasterjets.net/A10.pdf p.25, 90 mph flap limit"
+    },
+    "elevator_mix_per_flap_fraction": {
+      "value": 0.0,
+      "unit": "1",
+      "kind": "estimated",
+      "source": "research/a10-thunderbolt/build_aircraft.py, unmeasured RC installation estimate"
+    },
+    "effective_angle_limit_deg": {
+      "value": 16.0,
+      "unit": "deg",
+      "kind": "estimated",
+      "source": "research/a10-thunderbolt/build_aircraft.py, unmeasured RC installation estimate"
+    },
+    "profile_drag_coefficient": {
+      "value": 0.16,
+      "unit": "1",
+      "kind": "estimated",
+      "source": "research/a10-thunderbolt/build_aircraft.py, unmeasured RC installation estimate"
+    },
+    "aerodynamic_gain": {
+      "value": 1.0,
+      "unit": "1",
+      "kind": "estimated",
+      "source": "research/a10-thunderbolt/build_aircraft.py, unmeasured RC installation estimate"
+    },
+    "stall_shift_fraction": {
+      "value": 0.45,
+      "unit": "1",
+      "kind": "estimated",
+      "source": "research/a10-thunderbolt/build_aircraft.py, unmeasured RC installation estimate"
+    }
+  },
+  "aero": {
+    "source": "research/a10-thunderbolt/build_aircraft.py, Helmbold finite-wing, tail-volume and strip estimates on R3 geometry, no flight identification",
+    "conventions": {
+      "alpha_beta": "rad",
+      "rates": "p_hat = p·b/(2V), q_hat = q·c/(2V), r_hat = r·b/(2V)",
+      "elevator": "per radian, positive = trailing edge DOWN (dCm/dElev < 0)",
+      "aileron": "per radian per surface, positive = trailing edge DOWN; right and left listed separately",
+      "rudder": "per radian, positive = trailing edge LEFT (dCn/dRud < 0)",
+      "drag": "CD = CD0 + k·(CL - CL_minD)² + sum |dCD/dδ·δ|",
+      "axes": "lift, drag, side force in wind axes; roll, pitch, yaw moments in body axes about the aero reference point"
+    },
+    "coefficients": {
+      "CL0": {
+        "value": 0.150870242137,
+        "unit": "1",
+        "kind": "estimated",
+        "source": "research/a10-thunderbolt/build_aircraft.py, Helmbold finite-wing, tail-volume and strip estimates on R3 geometry, no flight identification"
+      },
+      "CLa": {
+        "value": 4.70572868939,
+        "unit": "1/rad",
+        "kind": "estimated",
+        "source": "research/a10-thunderbolt/build_aircraft.py, Helmbold finite-wing, tail-volume and strip estimates on R3 geometry, no flight identification"
+      },
+      "CLq": {
+        "value": 3.301641842168,
+        "unit": "1/rad",
+        "kind": "estimated",
+        "source": "research/a10-thunderbolt/build_aircraft.py, Helmbold finite-wing, tail-volume and strip estimates on R3 geometry, no flight identification"
+      },
+      "CLde": {
+        "value": 0.287528069973,
+        "unit": "1/rad",
+        "kind": "estimated",
+        "source": "research/a10-thunderbolt/build_aircraft.py, Helmbold finite-wing, tail-volume and strip estimates on R3 geometry, no flight identification"
+      },
+      "CLda_each": {
+        "value": 0.392574295074,
+        "unit": "1/rad",
+        "kind": "estimated",
+        "source": "research/a10-thunderbolt/build_aircraft.py, Helmbold finite-wing, tail-volume and strip estimates on R3 geometry, no flight identification"
+      },
+      "CD0": {
+        "value": 0.045,
+        "unit": "1",
+        "kind": "estimated",
+        "source": "research/a10-thunderbolt/build_aircraft.py, Helmbold finite-wing, tail-volume and strip estimates on R3 geometry, no flight identification"
+      },
+      "CL_minD": {
+        "value": 0.15,
+        "unit": "1",
+        "kind": "estimated",
+        "source": "research/a10-thunderbolt/build_aircraft.py, Helmbold finite-wing, tail-volume and strip estimates on R3 geometry, no flight identification"
+      },
+      "k_induced": {
+        "value": 0.061671304536,
+        "unit": "1",
+        "kind": "estimated",
+        "source": "research/a10-thunderbolt/build_aircraft.py, Helmbold finite-wing, tail-volume and strip estimates on R3 geometry, no flight identification"
+      },
+      "CYb": {
+        "value": -0.592049975522,
+        "unit": "1/rad",
+        "kind": "estimated",
+        "source": "research/a10-thunderbolt/build_aircraft.py, Helmbold finite-wing, tail-volume and strip estimates on R3 geometry, no flight identification"
+      },
+      "CYp": {
+        "value": -0.033571961769,
+        "unit": "1/rad",
+        "kind": "estimated",
+        "source": "research/a10-thunderbolt/build_aircraft.py, Helmbold finite-wing, tail-volume and strip estimates on R3 geometry, no flight identification"
+      },
+      "CYr": {
+        "value": 0.39336637863,
+        "unit": "1/rad",
+        "kind": "estimated",
+        "source": "research/a10-thunderbolt/build_aircraft.py, Helmbold finite-wing, tail-volume and strip estimates on R3 geometry, no flight identification"
+      },
+      "CYdr": {
+        "value": 0.292536962672,
+        "unit": "1/rad",
+        "kind": "estimated",
+        "source": "research/a10-thunderbolt/build_aircraft.py, Helmbold finite-wing, tail-volume and strip estimates on R3 geometry, no flight identification"
+      },
+      "Clb": {
+        "value": -0.101755541011,
+        "unit": "1/rad",
+        "kind": "estimated",
+        "source": "research/a10-thunderbolt/build_aircraft.py, Helmbold finite-wing, tail-volume and strip estimates on R3 geometry, no flight identification"
+      },
+      "Clp": {
+        "value": -0.465451608996,
+        "unit": "1/rad",
+        "kind": "estimated",
+        "source": "research/a10-thunderbolt/build_aircraft.py, Helmbold finite-wing, tail-volume and strip estimates on R3 geometry, no flight identification"
+      },
+      "Clr": {
+        "value": 0.099045387131,
+        "unit": "1/rad",
+        "kind": "estimated",
+        "source": "research/a10-thunderbolt/build_aircraft.py, Helmbold finite-wing, tail-volume and strip estimates on R3 geometry, no flight identification"
+      },
+      "Clda_right": {
+        "value": -0.110155746049,
+        "unit": "1/rad",
+        "kind": "estimated",
+        "source": "research/a10-thunderbolt/build_aircraft.py, Helmbold finite-wing, tail-volume and strip estimates on R3 geometry, no flight identification"
+      },
+      "Clda_left": {
+        "value": 0.110155746049,
+        "unit": "1/rad",
+        "kind": "estimated",
+        "source": "research/a10-thunderbolt/build_aircraft.py, Helmbold finite-wing, tail-volume and strip estimates on R3 geometry, no flight identification"
+      },
+      "Cldr": {
+        "value": 0.015920378921,
+        "unit": "1/rad",
+        "kind": "estimated",
+        "source": "research/a10-thunderbolt/build_aircraft.py, Helmbold finite-wing, tail-volume and strip estimates on R3 geometry, no flight identification"
+      },
+      "Cm0": {
+        "value": -0.022,
+        "unit": "1",
+        "kind": "estimated",
+        "source": "research/a10-thunderbolt/build_aircraft.py, Helmbold finite-wing, tail-volume and strip estimates on R3 geometry, no flight identification"
+      },
+      "Cma": {
+        "value": -0.972046710992,
+        "unit": "1/rad",
+        "kind": "estimated",
+        "source": "research/a10-thunderbolt/build_aircraft.py, Helmbold finite-wing, tail-volume and strip estimates on R3 geometry, no flight identification"
+      },
+      "Cmq": {
+        "value": -8.366078568038,
+        "unit": "1/rad",
+        "kind": "estimated",
+        "source": "research/a10-thunderbolt/build_aircraft.py, Helmbold finite-wing, tail-volume and strip estimates on R3 geometry, no flight identification"
+      },
+      "Cmde": {
+        "value": -0.728571583141,
+        "unit": "1/rad",
+        "kind": "estimated",
+        "source": "research/a10-thunderbolt/build_aircraft.py, Helmbold finite-wing, tail-volume and strip estimates on R3 geometry, no flight identification"
+      },
+      "Cmda_each": {
+        "value": -0.047108915409,
+        "unit": "1/rad",
+        "kind": "estimated",
+        "source": "research/a10-thunderbolt/build_aircraft.py, Helmbold finite-wing, tail-volume and strip estimates on R3 geometry, no flight identification"
+      },
+      "Cnb": {
+        "value": 0.198248796115,
+        "unit": "1/rad",
+        "kind": "estimated",
+        "source": "research/a10-thunderbolt/build_aircraft.py, Helmbold finite-wing, tail-volume and strip estimates on R3 geometry, no flight identification"
+      },
+      "Cnp": {
+        "value": -0.025977403144,
+        "unit": "1/rad",
+        "kind": "estimated",
+        "source": "research/a10-thunderbolt/build_aircraft.py, Helmbold finite-wing, tail-volume and strip estimates on R3 geometry, no flight identification"
+      },
+      "Cnr": {
+        "value": -0.170464608389,
+        "unit": "1/rad",
+        "kind": "estimated",
+        "source": "research/a10-thunderbolt/build_aircraft.py, Helmbold finite-wing, tail-volume and strip estimates on R3 geometry, no flight identification"
+      },
+      "Cnda_right": {
+        "value": 0.0102626856,
+        "unit": "1/rad",
+        "kind": "estimated",
+        "source": "research/a10-thunderbolt/build_aircraft.py, Helmbold finite-wing, tail-volume and strip estimates on R3 geometry, no flight identification"
+      },
+      "Cnda_left": {
+        "value": -0.0102626856,
+        "unit": "1/rad",
+        "kind": "estimated",
+        "source": "research/a10-thunderbolt/build_aircraft.py, Helmbold finite-wing, tail-volume and strip estimates on R3 geometry, no flight identification"
+      },
+      "Cndr": {
+        "value": -0.111896852194,
+        "unit": "1/rad",
+        "kind": "estimated",
+        "source": "research/a10-thunderbolt/build_aircraft.py, Helmbold finite-wing, tail-volume and strip estimates on R3 geometry, no flight identification"
+      },
+      "CDde": {
+        "value": 0.0135,
+        "unit": "1/rad",
+        "kind": "borrowed",
+        "source": "app/data/aircraft/sebart_avanti_s_a200.json, generic control drag"
+      },
+      "CDdr": {
+        "value": 0.0303,
+        "unit": "1/rad",
+        "kind": "borrowed",
+        "source": "app/data/aircraft/sebart_avanti_s_a200.json, generic control drag"
+      },
+      "CDda_each": {
+        "value": 0.0151,
+        "unit": "1/rad",
+        "kind": "borrowed",
+        "source": "app/data/aircraft/sebart_avanti_s_a200.json, generic control drag"
+      }
+    },
+    "surfaces": {
+      "horizontal": {
+        "area": {
+          "value": 0.266923102041,
+          "unit": "m2",
+          "kind": "derived",
+          "source": "assets/aircraft/a10-thunderbolt/dimensions.json and surfaces.py, R3 drawing estimates"
+        },
+        "position": {
+          "value": [
+            1.208530612245,
+            0.0,
+            0.061551020408
+          ],
+          "unit": "m",
+          "kind": "derived",
+          "source": "assets/aircraft/a10-thunderbolt/dimensions.json and surfaces.py, R3 drawing estimates, quarter chord"
+        },
+        "lift_slope": {
+          "value": 1.683352487774,
+          "unit": "1/rad",
+          "kind": "derived",
+          "source": "research/a10-thunderbolt/build_aircraft.py, Helmbold finite-wing, tail-volume and strip estimates on R3 geometry, no flight identification"
+        },
+        "control_effectiveness": {
+          "value": 0.749523222396,
+          "unit": "1",
+          "kind": "derived",
+          "source": "research/a10-thunderbolt/build_aircraft.py, Helmbold finite-wing, tail-volume and strip estimates on R3 geometry, no flight identification"
+        },
+        "incidence": {
+          "value": 0.0,
+          "unit": "rad",
+          "kind": "estimated",
+          "source": "research/a10-thunderbolt/build_aircraft.py, unmeasured RC installation estimate"
+        },
+        "downwash_gradient": {
+          "value": 0.415818643805,
+          "unit": "1",
+          "kind": "derived",
+          "source": "research/a10-thunderbolt/build_aircraft.py, Helmbold finite-wing, tail-volume and strip estimates on R3 geometry, no flight identification"
+        },
+        "elevator_camber_fraction": {
+          "value": 0.6,
+          "unit": "1",
+          "kind": "borrowed",
+          "source": "app/data/aircraft/sebart_avanti_s_a200.json, provisional elevator camber fraction"
+        }
+      },
+      "vertical": {
+        "area": {
+          "value": 0.260377242815,
+          "unit": "m2",
+          "kind": "estimated",
+          "source": "assets/aircraft/a10-thunderbolt/dimensions.json and surfaces.py, R3 drawing estimates, twin fins as a single equivalent surface"
+        },
+        "position": {
+          "value": [
+            1.207346938776,
+            0.0,
+            0.151510204082
+          ],
+          "unit": "m",
+          "kind": "estimated",
+          "source": "assets/aircraft/a10-thunderbolt/dimensions.json and surfaces.py, R3 drawing estimates, equivalent fin quarter chord"
+        },
+        "lift_slope": {
+          "value": 2.331505722716,
+          "unit": "1/rad",
+          "kind": "derived",
+          "source": "research/a10-thunderbolt/build_aircraft.py, Helmbold finite-wing, tail-volume and strip estimates on R3 geometry, no flight identification"
+        },
+        "control_effectiveness": {
+          "value": 0.5644263894,
+          "unit": "1",
+          "kind": "derived",
+          "source": "research/a10-thunderbolt/build_aircraft.py, Helmbold finite-wing, tail-volume and strip estimates on R3 geometry, no flight identification"
+        },
+        "incidence": {
+          "value": 0.0,
+          "unit": "rad",
+          "kind": "estimated",
+          "source": "research/a10-thunderbolt/build_aircraft.py, unmeasured RC installation estimate"
+        }
+      },
+      "wing_aileron_effectiveness": {
+        "value": 0.306336323636,
+        "unit": "1",
+        "kind": "derived",
+        "source": "research/a10-thunderbolt/build_aircraft.py, Helmbold finite-wing, tail-volume and strip estimates on R3 geometry, no flight identification, six-strip calibration"
+      },
+      "wing_section_cm_ac": {
+        "value": -0.022,
+        "unit": "1",
+        "kind": "estimated",
+        "source": "research/a10-thunderbolt/build_aircraft.py, unmeasured RC installation estimate"
+      },
+      "wing_body_cl_beta": {
+        "value": -0.073549243042,
+        "unit": "1/rad",
+        "kind": "derived",
+        "source": "research/a10-thunderbolt/build_aircraft.py, Helmbold finite-wing, tail-volume and strip estimates on R3 geometry, no flight identification"
+      },
+      "body_cy_beta": {
+        "value": -0.073759250344,
+        "unit": "1/rad",
+        "kind": "derived",
+        "source": "research/a10-thunderbolt/build_aircraft.py, Helmbold finite-wing, tail-volume and strip estimates on R3 geometry, no flight identification"
+      },
+      "body_crossflow_area": {
+        "value": 0.52,
+        "unit": "m2",
+        "kind": "estimated",
+        "source": "research/a10-thunderbolt/build_aircraft.py, unmeasured RC installation estimate"
+      },
+      "body_crossflow_position": {
+        "value": [
+          0.082857142857,
+          0.0,
+          0.089959183673
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "assets/aircraft/a10-thunderbolt/dimensions.json and surfaces.py, R3 drawing estimates, projected side centroid"
+      },
+      "attached_limit": {
+        "value": 8.0,
+        "unit": "deg",
+        "kind": "borrowed",
+        "source": "app/data/aircraft/sebart_avanti_s_a200.json, local separated-flow estimates"
+      },
+      "tail_local_limit": {
+        "value": 12.0,
+        "unit": "deg",
+        "kind": "borrowed",
+        "source": "app/data/aircraft/sebart_avanti_s_a200.json, local separated-flow estimates"
+      },
+      "tail_stall_end": {
+        "value": 24.0,
+        "unit": "deg",
+        "kind": "borrowed",
+        "source": "app/data/aircraft/sebart_avanti_s_a200.json, local separated-flow estimates"
+      },
+      "tail_CD0": {
+        "value": 0.012,
+        "unit": "1",
+        "kind": "borrowed",
+        "source": "app/data/aircraft/sebart_avanti_s_a200.json, local separated-flow estimates"
+      },
+      "tail_k": {
+        "value": 0.08,
+        "unit": "1",
+        "kind": "borrowed",
+        "source": "app/data/aircraft/sebart_avanti_s_a200.json, local separated-flow estimates"
+      },
+      "tail_CD90": {
+        "value": 1.2,
+        "unit": "1",
+        "kind": "borrowed",
+        "source": "app/data/aircraft/sebart_avanti_s_a200.json, local separated-flow estimates"
+      }
+    },
+    "reference_coefficients": {
+      "CLadot": {
+        "value": 1.383800221601,
+        "unit": "1/rad",
+        "kind": "derived",
+        "source": "research/a10-thunderbolt/build_aircraft.py, Helmbold finite-wing, tail-volume and strip estimates on R3 geometry, no flight identification"
+      }
+    },
+    "envelope": {
+      "CL_max": {
+        "value": 1.2,
+        "unit": "1",
+        "kind": "estimated",
+        "source": "research/a10-thunderbolt/build_aircraft.py, unmeasured RC installation estimate"
+      },
+      "CL_min": {
+        "value": -0.97,
+        "unit": "1",
+        "kind": "estimated",
+        "source": "research/a10-thunderbolt/build_aircraft.py, unmeasured RC installation estimate"
+      },
+      "stall_blend_width": {
+        "value": 5.0,
+        "unit": "deg",
+        "kind": "estimated",
+        "source": "research/a10-thunderbolt/build_aircraft.py, unmeasured RC installation estimate"
+      },
+      "CD90": {
+        "value": 1.229109086688,
+        "unit": "1",
+        "kind": "derived",
+        "source": "research/a10-thunderbolt/build_aircraft.py, Helmbold finite-wing, tail-volume and strip estimates on R3 geometry, no flight identification, Viterna aspect-ratio estimate"
+      },
+      "sideslip_blend": {
+        "value": [
+          15.0,
+          25.0
+        ],
+        "unit": "deg",
+        "kind": "estimated",
+        "source": "research/a10-thunderbolt/build_aircraft.py, unmeasured RC installation estimate"
+      }
+    },
+    "ground_effect": {
+      "induced_coefficient": {
+        "value": 15.821082,
+        "unit": "1",
+        "kind": "derived",
+        "source": "research/a10-thunderbolt/build_aircraft.py, ground_effect_vlm.py image method, equivalent unswept quarter-chord wing and rectangular stabilizer"
+      },
+      "induced_exponent": {
+        "value": 1.061768,
+        "unit": "1",
+        "kind": "derived",
+        "source": "research/a10-thunderbolt/build_aircraft.py, ground_effect_vlm.py image method, equivalent unswept quarter-chord wing and rectangular stabilizer"
+      },
+      "downwash_coefficient": {
+        "value": 19.403228,
+        "unit": "1",
+        "kind": "derived",
+        "source": "research/a10-thunderbolt/build_aircraft.py, ground_effect_vlm.py image method, equivalent unswept quarter-chord wing and rectangular stabilizer"
+      },
+      "downwash_exponent": {
+        "value": 1.239075,
+        "unit": "1",
+        "kind": "derived",
+        "source": "research/a10-thunderbolt/build_aircraft.py, ground_effect_vlm.py image method, equivalent unswept quarter-chord wing and rectangular stabilizer"
+      }
+    }
+  },
+  "propulsion": {
+    "id": "propulsion_pair",
+    "kind": "turbine",
+    "engine": {
+      "name": "2 × JetCat P100-RX, synchronized equivalent",
+      "spool_integrator": "rk4",
+      "idle_rpm": {
+        "value": 44000.0,
+        "unit": "rpm",
+        "kind": "borrowed",
+        "source": "app/data/aircraft/sebart_avanti_s_a200.json, P100-RX idle_rpm, same shared RPM and ECU response"
+      },
+      "max_rpm": {
+        "value": 154000.0,
+        "unit": "rpm",
+        "kind": "borrowed",
+        "source": "app/data/aircraft/sebart_avanti_s_a200.json, P100-RX max_rpm, same shared RPM and ECU response"
+      },
+      "static_thrust": {
+        "value": [
+          [
+            0,
+            0.0
+          ],
+          [
+            20000,
+            0.342
+          ],
+          [
+            30000,
+            1.216
+          ],
+          [
+            44000,
+            4.014
+          ],
+          [
+            55000,
+            8.052
+          ],
+          [
+            66000,
+            14.222
+          ],
+          [
+            77000,
+            23.004
+          ],
+          [
+            88000,
+            34.894
+          ],
+          [
+            99000,
+            50.39
+          ],
+          [
+            110000,
+            70.002
+          ],
+          [
+            121000,
+            94.244
+          ],
+          [
+            132000,
+            123.64
+          ],
+          [
+            143000,
+            158.714
+          ],
+          [
+            154000,
+            200.0
+          ]
+        ],
+        "unit": "rpm, N",
+        "kind": "derived",
+        "source": "app/data/aircraft/sebart_avanti_s_a200.json, P100-RX static_thrust, sum of two identical engines at common RPM"
+      },
+      "mass_flow": {
+        "value": [
+          [
+            20000,
+            0.05974
+          ],
+          [
+            30000,
+            0.08962
+          ],
+          [
+            44000,
+            0.13142
+          ],
+          [
+            55000,
+            0.16428
+          ],
+          [
+            66000,
+            0.19714
+          ],
+          [
+            77000,
+            0.23
+          ],
+          [
+            88000,
+            0.26286
+          ],
+          [
+            99000,
+            0.29572
+          ],
+          [
+            110000,
+            0.32858
+          ],
+          [
+            121000,
+            0.36142
+          ],
+          [
+            132000,
+            0.39428
+          ],
+          [
+            143000,
+            0.42714
+          ],
+          [
+            154000,
+            0.46
+          ]
+        ],
+        "unit": "rpm, kg/s",
+        "kind": "derived",
+        "source": "app/data/aircraft/sebart_avanti_s_a200.json, P100-RX mass_flow, sum of two identical engines at common RPM"
+      },
+      "fuel_flow": {
+        "value": [
+          [
+            44000,
+            0.002134
+          ],
+          [
+            55000,
+            0.002304
+          ],
+          [
+            66000,
+            0.002564
+          ],
+          [
+            77000,
+            0.002934
+          ],
+          [
+            88000,
+            0.003436
+          ],
+          [
+            99000,
+            0.00409
+          ],
+          [
+            110000,
+            0.004918
+          ],
+          [
+            121000,
+            0.00594
+          ],
+          [
+            132000,
+            0.00718
+          ],
+          [
+            143000,
+            0.008658
+          ],
+          [
+            154000,
+            0.0104
+          ]
+        ],
+        "unit": "rpm, kg/s",
+        "kind": "derived",
+        "source": "app/data/aircraft/sebart_avanti_s_a200.json, P100-RX fuel_flow, sum of two identical engines at common RPM"
+      },
+      "throttle_map": {
+        "value": [
+          [
+            0,
+            44000.0
+          ],
+          [
+            0.005,
+            62809.7
+          ],
+          [
+            0.02,
+            73858.6
+          ],
+          [
+            0.05,
+            84524.3
+          ],
+          [
+            0.1,
+            95057.5
+          ],
+          [
+            0.2,
+            108328.4
+          ],
+          [
+            0.3,
+            117637.6
+          ],
+          [
+            0.4,
+            125048.7
+          ],
+          [
+            0.5,
+            131307.1
+          ],
+          [
+            0.6,
+            136777.6
+          ],
+          [
+            0.7,
+            141669.4
+          ],
+          [
+            0.8,
+            146115.0
+          ],
+          [
+            0.9,
+            150203.8
+          ],
+          [
+            1.0,
+            154000.0
+          ]
+        ],
+        "unit": "1, rpm",
+        "kind": "borrowed",
+        "source": "app/data/aircraft/sebart_avanti_s_a200.json, P100-RX throttle_map, same shared RPM and ECU response"
+      },
+      "accel_limit": {
+        "value": [
+          [
+            44000.0,
+            17600.0
+          ],
+          [
+            154000.0,
+            61600.0
+          ]
+        ],
+        "unit": "rpm, rpm/s",
+        "kind": "borrowed",
+        "source": "app/data/aircraft/sebart_avanti_s_a200.json, P100-RX accel_limit, same shared RPM and ECU response"
+      },
+      "decel_limit": {
+        "value": [
+          [
+            44000.0,
+            26400.0
+          ],
+          [
+            154000.0,
+            92400.0
+          ]
+        ],
+        "unit": "rpm, rpm/s",
+        "kind": "borrowed",
+        "source": "app/data/aircraft/sebart_avanti_s_a200.json, P100-RX decel_limit, same shared RPM and ECU response"
+      },
+      "governor_tau": {
+        "value": 0.4,
+        "unit": "s",
+        "kind": "borrowed",
+        "source": "app/data/aircraft/sebart_avanti_s_a200.json, P100-RX governor_tau, same shared RPM and ECU response"
+      },
+      "installed_factor": {
+        "value": 0.92,
+        "unit": "1",
+        "kind": "borrowed",
+        "source": "app/data/aircraft/sebart_avanti_s_a200.json, P100-RX installed_factor, same shared RPM and ECU response"
+      },
+      "ram_flow": {
+        "value": 5e-06,
+        "unit": "s2/m2",
+        "kind": "borrowed",
+        "source": "app/data/aircraft/sebart_avanti_s_a200.json, P100-RX ram_flow, same shared RPM and ECU response"
+      },
+      "ram_jet": {
+        "value": [
+          [
+            44000.0,
+            1.0
+          ],
+          [
+            154000.0,
+            3.0
+          ]
+        ],
+        "unit": "rpm, 1",
+        "kind": "borrowed",
+        "source": "app/data/aircraft/sebart_avanti_s_a200.json, P100-RX ram_jet, same shared RPM and ECU response"
+      },
+      "rotor_inertia": {
+        "value": 7e-05,
+        "unit": "kg·m2",
+        "kind": "derived",
+        "source": "app/data/aircraft/sebart_avanti_s_a200.json, P100-RX rotor_inertia, sum of two co-rotating shaft inertias"
+      },
+      "rotor_sense": {
+        "value": 1,
+        "unit": "1",
+        "kind": "borrowed",
+        "source": "app/data/aircraft/sebart_avanti_s_a200.json, P100-RX rotor_sense, same shared RPM and ECU response"
+      }
+    },
+    "description": "Symmetric twin P100-RX resultant at the mean pod axis. Equal RPM and inflow, common fuel state, no engine-out.",
+    "thrust_angles": {
+      "value": [
+        5.0,
+        0.0
+      ],
+      "unit": "deg",
+      "kind": "estimated",
+      "source": "Skymaster ARF Plus Pro A-10 1:6.25 https://www.skymasterjets.net/A10.pdf p.18, angled pipe. Upward outlet reported by Mark H in https://www.rcuniverse.com/forum/rc-jets-120/10316140-skymaster-1-6-a10-build-25.html (direction only). Magnitude estimated from simulated runway rotation."
+    },
+    "thrust_line_offset": {
+      "value": [
+        0.836912842616,
+        0.0,
+        0.106500634559
+      ],
+      "unit": "m",
+      "kind": "derived",
+      "source": "assets/aircraft/a10-thunderbolt/runtime_gear.py, R3 geometry relative to reference CG, mean hot outlet"
+    },
+    "intake_offset": {
+      "value": [
+        0.291831209963,
+        0.0,
+        0.130410838641
+      ],
+      "unit": "m",
+      "kind": "derived",
+      "source": "assets/aircraft/a10-thunderbolt/runtime_gear.py, R3 geometry relative to reference CG, mean inlet"
+    },
+    "fuel_consumption": {
+      "law": "turbine_map_v1",
+      "tank_id": "main_tank"
+    }
+  },
+  "landing_gear": {
+    "description": "Pneumatic tricycle retracts with offset steerable nosewheel and braked mains",
+    "contacts": [
+      {
+        "id": "contact_left",
+        "name": "left",
+        "position": {
+          "value": [
+            0.217795918367,
+            -0.435591836735,
+            -0.312489795918
+          ],
+          "unit": "m",
+          "kind": "derived",
+          "source": "assets/aircraft/a10-thunderbolt/runtime_gear.py, estimated tire bottoms mapped from [right, up, aft] to LE"
+        },
+        "retraction_path": {
+          "value": [
+            0.043795918367,
+            -0.435591836735,
+            -0.138489795918,
+            0.044633775926,
+            -0.435591836735,
+            -0.155544778336,
+            0.047139279577,
+            -0.435591836735,
+            -0.172435511949,
+            0.05128829995,
+            -0.435591836735,
+            -0.188999329761,
+            0.05704087971,
+            -0.435591836735,
+            -0.20507671315,
+            0.064341618371,
+            -0.435591836735,
+            -0.220512828126,
+            0.073120205827,
+            -0.435591836735,
+            -0.235159016464,
+            0.083292099482,
+            -0.435591836735,
+            -0.248874227363,
+            0.094759338441,
+            -0.435591836735,
+            -0.261526375845,
+            0.107411486923,
+            -0.435591836735,
+            -0.272993614803,
+            0.121126697822,
+            -0.435591836735,
+            -0.283165508459,
+            0.13577288616,
+            -0.435591836735,
+            -0.291944095915,
+            0.151209001136,
+            -0.435591836735,
+            -0.299244834575,
+            0.167286384525,
+            -0.435591836735,
+            -0.304997414336,
+            0.183850202337,
+            -0.435591836735,
+            -0.309146434709,
+            0.20074093595,
+            -0.435591836735,
+            -0.311651938359,
+            0.217795918367,
+            -0.435591836735,
+            -0.312489795918
+          ],
+          "unit": "m",
+          "kind": "derived",
+          "source": "assets/aircraft/a10-thunderbolt/runtime_gear.py, estimated tire bottoms mapped from [right, up, aft] to LE"
+        },
+        "stiffness": {
+          "value": 5352.646945030157,
+          "unit": "N/m",
+          "kind": "derived",
+          "source": "research/a10-thunderbolt/build_aircraft.py, static reaction shares at reference fill, 21.6 rad/s aggregate spring and 0.30 damping ratio on m/3, AV09 estimate"
+        },
+        "damping": {
+          "value": 126.061048197883,
+          "unit": "N·s/m",
+          "kind": "derived",
+          "source": "research/a10-thunderbolt/build_aircraft.py, static reaction shares at reference fill, 21.6 rad/s aggregate spring and 0.30 damping ratio on m/3, AV09 estimate"
+        },
+        "max_compression": {
+          "value": 0.095,
+          "unit": "m",
+          "kind": "estimated",
+          "source": "research/a10-thunderbolt/build_aircraft.py, unmeasured RC installation estimate, pneumatic gear compliance limit"
+        },
+        "max_steering": {
+          "value": 0.0,
+          "unit": "deg",
+          "kind": "estimated",
+          "source": "research/a10-thunderbolt/build_aircraft.py, unmeasured RC installation estimate"
+        }
+      },
+      {
+        "id": "contact_right",
+        "name": "right",
+        "position": {
+          "value": [
+            0.217795918367,
+            0.435591836735,
+            -0.312489795918
+          ],
+          "unit": "m",
+          "kind": "derived",
+          "source": "assets/aircraft/a10-thunderbolt/runtime_gear.py, estimated tire bottoms mapped from [right, up, aft] to LE"
+        },
+        "retraction_path": {
+          "value": [
+            0.043795918367,
+            0.435591836735,
+            -0.138489795918,
+            0.044633775926,
+            0.435591836735,
+            -0.155544778336,
+            0.047139279577,
+            0.435591836735,
+            -0.172435511949,
+            0.05128829995,
+            0.435591836735,
+            -0.188999329761,
+            0.05704087971,
+            0.435591836735,
+            -0.20507671315,
+            0.064341618371,
+            0.435591836735,
+            -0.220512828126,
+            0.073120205827,
+            0.435591836735,
+            -0.235159016464,
+            0.083292099482,
+            0.435591836735,
+            -0.248874227363,
+            0.094759338441,
+            0.435591836735,
+            -0.261526375845,
+            0.107411486923,
+            0.435591836735,
+            -0.272993614803,
+            0.121126697822,
+            0.435591836735,
+            -0.283165508459,
+            0.13577288616,
+            0.435591836735,
+            -0.291944095915,
+            0.151209001136,
+            0.435591836735,
+            -0.299244834575,
+            0.167286384525,
+            0.435591836735,
+            -0.304997414336,
+            0.183850202337,
+            0.435591836735,
+            -0.309146434709,
+            0.20074093595,
+            0.435591836735,
+            -0.311651938359,
+            0.217795918367,
+            0.435591836735,
+            -0.312489795918
+          ],
+          "unit": "m",
+          "kind": "derived",
+          "source": "assets/aircraft/a10-thunderbolt/runtime_gear.py, estimated tire bottoms mapped from [right, up, aft] to LE"
+        },
+        "stiffness": {
+          "value": 5238.881536124766,
+          "unit": "N/m",
+          "kind": "derived",
+          "source": "research/a10-thunderbolt/build_aircraft.py, static reaction shares at reference fill, 21.6 rad/s aggregate spring and 0.30 damping ratio on m/3, AV09 estimate"
+        },
+        "damping": {
+          "value": 124.714199554406,
+          "unit": "N·s/m",
+          "kind": "derived",
+          "source": "research/a10-thunderbolt/build_aircraft.py, static reaction shares at reference fill, 21.6 rad/s aggregate spring and 0.30 damping ratio on m/3, AV09 estimate"
+        },
+        "max_compression": {
+          "value": 0.095,
+          "unit": "m",
+          "kind": "estimated",
+          "source": "research/a10-thunderbolt/build_aircraft.py, unmeasured RC installation estimate, pneumatic gear compliance limit"
+        },
+        "max_steering": {
+          "value": 0.0,
+          "unit": "deg",
+          "kind": "estimated",
+          "source": "research/a10-thunderbolt/build_aircraft.py, unmeasured RC installation estimate"
+        }
+      },
+      {
+        "id": "contact_nose",
+        "name": "nose",
+        "position": {
+          "value": [
+            -0.594204081633,
+            0.052081632653,
+            -0.312489795918
+          ],
+          "unit": "m",
+          "kind": "derived",
+          "source": "assets/aircraft/a10-thunderbolt/runtime_gear.py, estimated tire bottoms mapped from [right, up, aft] to LE"
+        },
+        "retraction_path": {
+          "value": [
+            -0.806865465592,
+            0.052081632653,
+            -0.035344084519,
+            -0.811984412031,
+            0.052081632653,
+            -0.060021870236,
+            -0.814249468769,
+            0.052081632653,
+            -0.0851229905,
+            -0.813630953503,
+            0.052081632653,
+            -0.110318509138,
+            -0.81013697153,
+            0.052081632653,
+            -0.135278252937,
+            -0.803813309534,
+            0.052081632653,
+            -0.159675138384,
+            -0.794742835577,
+            0.052081632653,
+            -0.183189457909,
+            -0.783044413157,
+            0.052081632653,
+            -0.205513069477,
+            -0.768871343573,
+            0.052081632653,
+            -0.226353434615,
+            -0.752409356992,
+            0.052081632653,
+            -0.245437451969,
+            -0.733874178562,
+            0.052081632653,
+            -0.26251503614,
+            -0.713508701454,
+            0.052081632653,
+            -0.277362394919,
+            -0.691579803879,
+            0.052081632653,
+            -0.289784961952,
+            -0.668374851804,
+            0.052081632653,
+            -0.299619946433,
+            -0.644197933176,
+            0.052081632653,
+            -0.306738466376,
+            -0.619365873022,
+            0.052081632653,
+            -0.311047237552,
+            -0.594204081633,
+            0.052081632653,
+            -0.312489795918
+          ],
+          "unit": "m",
+          "kind": "derived",
+          "source": "assets/aircraft/a10-thunderbolt/runtime_gear.py, estimated tire bottoms mapped from [right, up, aft] to LE"
+        },
+        "stiffness": {
+          "value": 951.492510845079,
+          "unit": "N/m",
+          "kind": "derived",
+          "source": "research/a10-thunderbolt/build_aircraft.py, static reaction shares at reference fill, 21.6 rad/s aggregate spring and 0.30 damping ratio on m/3, AV09 estimate"
+        },
+        "damping": {
+          "value": 53.149514499831,
+          "unit": "N·s/m",
+          "kind": "derived",
+          "source": "research/a10-thunderbolt/build_aircraft.py, static reaction shares at reference fill, 21.6 rad/s aggregate spring and 0.30 damping ratio on m/3, AV09 estimate"
+        },
+        "max_compression": {
+          "value": 0.095,
+          "unit": "m",
+          "kind": "estimated",
+          "source": "research/a10-thunderbolt/build_aircraft.py, unmeasured RC installation estimate, pneumatic gear compliance limit"
+        },
+        "max_steering": {
+          "value": 20.0,
+          "unit": "deg",
+          "kind": "estimated",
+          "source": "research/a10-thunderbolt/build_aircraft.py, unmeasured RC installation estimate"
+        }
+      }
+    ],
+    "rolling_resistance": {
+      "value": 0.03,
+      "unit": "1",
+      "kind": "borrowed",
+      "source": "app/data/aircraft/sebart_avanti_s_a200.json, provisional runway tire coefficients"
+    },
+    "side_friction": {
+      "value": 0.8,
+      "unit": "1",
+      "kind": "borrowed",
+      "source": "app/data/aircraft/sebart_avanti_s_a200.json, provisional runway tire coefficients"
+    },
+    "peak_slip_angle": {
+      "value": 6.0,
+      "unit": "deg",
+      "kind": "borrowed",
+      "source": "app/data/aircraft/sebart_avanti_s_a200.json, provisional runway tire coefficients"
+    },
+    "breakaway_factor": {
+      "value": 1.0,
+      "unit": "1",
+      "kind": "borrowed",
+      "source": "app/data/aircraft/sebart_avanti_s_a200.json, provisional runway tire coefficients"
+    },
+    "retraction": {
+      "extension_time": {
+        "value": 2.5,
+        "unit": "s",
+        "kind": "estimated",
+        "source": "research/a10-thunderbolt/build_aircraft.py, unmeasured RC installation estimate"
+      },
+      "retraction_time": {
+        "value": 2.5,
+        "unit": "s",
+        "kind": "estimated",
+        "source": "research/a10-thunderbolt/build_aircraft.py, unmeasured RC installation estimate"
+      },
+      "drag_area": {
+        "value": 0.027,
+        "unit": "m²",
+        "kind": "estimated",
+        "source": "research/a10-thunderbolt/build_aircraft.py, unmeasured RC installation estimate, exposed wheels, struts and doors"
+      },
+      "drag_center": {
+        "value": [
+          -0.052870748299,
+          0.017360544218,
+          -0.312489795918
+        ],
+        "unit": "m",
+        "kind": "derived",
+        "source": "assets/aircraft/a10-thunderbolt/runtime_gear.py, estimated tire bottoms mapped from [right, up, aft] to LE, mean deployed point"
+      }
+    }
+  },
+  "crash_hull_ids": [
+    "probe_nose",
+    "probe_canopy",
+    "probe_belly_forward",
+    "probe_belly_center",
+    "probe_tail",
+    "probe_wing_left_le",
+    "probe_wing_left_te",
+    "probe_root_left",
+    "probe_stab_left",
+    "probe_fin_left",
+    "probe_engine_left",
+    "probe_wing_right_le",
+    "probe_wing_right_te",
+    "probe_root_right",
+    "probe_stab_right",
+    "probe_fin_right",
+    "probe_engine_right"
+  ],
+  "crash_hull_components": [
+    "nose",
+    "canopy",
+    "belly",
+    "belly",
+    "tail_end",
+    "left_wing_tip",
+    "left_wing_tip",
+    "left_wing_root",
+    "left_stab_tip",
+    "fin_top",
+    "engine",
+    "right_wing_tip",
+    "right_wing_tip",
+    "right_wing_root",
+    "right_stab_tip",
+    "fin_top",
+    "engine"
+  ],
+  "crash_hull": {
+    "value": [
+      [
+        -1.077142857143,
+        -0.013020408163,
+        -0.042612244898
+      ],
+      [
+        -0.556326530612,
+        0.0,
+        0.287869387755
+      ],
+      [
+        -0.688897959184,
+        0.0,
+        -0.059183673469
+      ],
+      [
+        0.142040816327,
+        0.0,
+        -0.108897959184
+      ],
+      [
+        1.474857142857,
+        0.0,
+        0.066285714286
+      ],
+      [
+        0.125469387755,
+        -1.365959183673,
+        0.073387755102
+      ],
+      [
+        0.390612244898,
+        -1.365959183673,
+        0.073387755102
+      ],
+      [
+        -0.047346938776,
+        -0.430857142857,
+        -0.104163265306
+      ],
+      [
+        1.384897959184,
+        -0.447428571429,
+        -0.03787755102
+      ],
+      [
+        1.266530612245,
+        -0.447428571429,
+        0.411918367347
+      ],
+      [
+        0.613142857143,
+        -0.227265306122,
+        0.305387755102
+      ],
+      [
+        0.125469387755,
+        1.365959183673,
+        0.073387755102
+      ],
+      [
+        0.390612244898,
+        1.365959183673,
+        0.073387755102
+      ],
+      [
+        -0.047346938776,
+        0.430857142857,
+        -0.104163265306
+      ],
+      [
+        1.384897959184,
+        0.447428571429,
+        -0.03787755102
+      ],
+      [
+        1.266530612245,
+        0.447428571429,
+        0.411918367347
+      ],
+      [
+        0.613142857143,
+        0.227265306122,
+        0.305387755102
+      ]
+    ],
+    "unit": "m",
+    "kind": "estimated",
+    "source": "assets/aircraft/a10-thunderbolt/dimensions.json and surfaces.py, R3 drawing estimates, body.py muzzle rim and canopy crown, fixed exterior probes"
+  }
+}

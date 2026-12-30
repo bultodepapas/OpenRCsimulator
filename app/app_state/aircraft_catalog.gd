@@ -271,6 +271,16 @@ const ENTRIES := [
 		data = "res://data/aircraft/sebart_avanti_s_a200.json",
 	},
 	{
+		id = "a10-thunderbolt",
+		visual_family = "a10-thunderbolt",
+		name = "A-10 Thunderbolt II",
+		short_name = "A-10 Thunderbolt II",
+		summary = "Scale jet · 2.78 m · Twin JetCat P100-RX turbines",
+		status = EXPERIMENTAL,
+		status_note = "Experimental. The simulator combines thrust from both turbines. Mass distribution and handling are estimates pending flight tests.",
+		data = "res://data/aircraft/a10_thunderbolt.json",
+	},
+	{
 		# TT-06: the author's r1 glTF model (assets/aircraft/turbo-lumber-evolution), inspired by the E-flite Turbo Timber
 		# Evolution. TT-07/08 estimated electric configuration.
 		id = "turbo-lumber-evolution",

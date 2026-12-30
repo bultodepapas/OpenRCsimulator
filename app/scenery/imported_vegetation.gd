@@ -8,6 +8,10 @@ const WIND_SHADER_PATH := "res://scenery/imported_vegetation_wind.gdshader"
 const DEFAULT_WIND_STRENGTH := 0.025
 const TREE_CELL_SIZES_M := [64, 128, 256]
 const TINT_FLOOR := 0.86 # an instance tint darkens a photographed leaf only a little
+# The Quaternius grass bakes a black-to-white occlusion ramp into COLOR_0.
+# Retain some shade between stems without multiplying the base texture by zero.
+const GRASS_ROOT_LIGHT := 0.60
+const GRASS_CLUMPS := ["grass_common_short", "grass_common_tall", "grass_wispy_tall"]
 # L15b-R2 tree-wind variants, keyed by source cull mode and texture repeat.
 const TREE_WIND_SHADER_PATHS := {
 	"double_repeat": "res://scenery/imported_tree_wind.gdshader",
@@ -123,6 +127,7 @@ static func resolve_id(asset_id: String, seed: int = 0) -> String:
 	return selected if _asset_index.has(selected) else ""
 
 
+## Cached render parts, including material corrections and grass vertex shading.
 static func get_parts(asset_id: String) -> Array[Dictionary]:
 	var canonical_id := resolve_id(asset_id, 0)
 	if canonical_id.is_empty():
@@ -679,6 +684,8 @@ static func _part(
 	source_height: float,
 	mesh_instance: MeshInstance3D = null
 ) -> Dictionary:
+	if asset.get("id") in GRASS_CLUMPS and mesh is ArrayMesh:
+		mesh = _grass_occlusion(mesh)
 	var materials: Array[Material] = []
 	for surface_index in range(mesh.get_surface_count()):
 		var material: Material = mesh.surface_get_material(surface_index)
@@ -716,6 +723,36 @@ static func _part(
 		"asset_height": source_height,
 		"grounded_bounds": asset.get("grounded_bounds_m", {}),
 	}
+
+
+## Once per cached asset, before the static, meadow and wind paths diverge.
+## Keep the packed UVs, normals and imported LOD index buffers byte-for-byte.
+static func _grass_occlusion(source: ArrayMesh) -> ArrayMesh:
+	var surfaces: Array = source.get("_surfaces")
+	for surface: Dictionary in surfaces:
+		var format: int = surface.format
+		if not (format & Mesh.ARRAY_FORMAT_COLOR):
+			return source
+		var count: int = surface.vertex_count
+		var stride := RenderingServer.mesh_surface_get_format_attribute_stride(format, count)
+		var offset := RenderingServer.mesh_surface_get_format_offset(format, count, Mesh.ARRAY_COLOR)
+		var bytes: PackedByteArray = surface.attribute_data
+		if offset < 0 or offset + 4 > stride or bytes.size() != count * stride:
+			return source
+		for index in count:
+			var start := index * stride + offset
+			# Only the neutral mask on these three meshes. Preserve any future painted colours.
+			var shade := bytes[start]
+			if bytes[start + 1] != shade or bytes[start + 2] != shade:
+				return source
+			var value := roundi(lerpf(255.0 * GRASS_ROOT_LIGHT, 255.0, shade / 255.0))
+			bytes[start] = value
+			bytes[start + 1] = value
+			bytes[start + 2] = value
+		surface.attribute_data = bytes
+	var result := source.duplicate() as ArrayMesh
+	result.set("_surfaces", surfaces)
+	return result
 
 
 static func _triangle_count(mesh: Mesh) -> int:

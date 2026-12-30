@@ -1,0 +1,160 @@
+{
+  "schema": "openrc-aircraft-model-bindings",
+  "version": 2,
+  "families": [
+    {
+      "family_id": "a10-thunderbolt",
+      "builder": {
+        "script": "res://aircraft/imported_model.gd",
+        "adapter": "imported_glb"
+      },
+      "geometry": {
+        "script": "res://aircraft/a10_geometry.gd",
+        "source": "assets/aircraft/a10-thunderbolt/geometry.json",
+        "revision_path": "revision",
+        "identity_path": "catalog_id",
+        "datum": {
+          "model_z_le": {
+            "path": "datum.model_z_le"
+          },
+          "model_y_thrust": {
+            "path": "datum.model_y_thrust"
+          }
+        }
+      },
+      "asset": {
+        "kind": "imported_glb",
+        "path": "res://assets/aircraft/a10-thunderbolt/a10-thunderbolt.glb",
+        "identity_path": "source_alias"
+      },
+      "bindings": {
+        "controls": {
+          "aileron_left": {
+            "visual_only": false,
+            "hinges": [
+              {
+                "key": "aileron_left",
+                "node": "aileron_left_hinge",
+                "source": "geometry_articulation",
+                "geometry_ref": "articulations.aileron_left_hinge"
+              }
+            ]
+          },
+          "aileron_right": {
+            "visual_only": false,
+            "hinges": [
+              {
+                "key": "aileron_right",
+                "node": "aileron_right_hinge",
+                "source": "geometry_articulation",
+                "geometry_ref": "articulations.aileron_right_hinge"
+              }
+            ]
+          },
+          "elevator": {
+            "visual_only": false,
+            "hinges": [
+              {
+                "key": "elevator_left",
+                "node": "elevator_left_hinge",
+                "source": "geometry_articulation",
+                "geometry_ref": "articulations.elevator_left_hinge"
+              },
+              {
+                "key": "elevator_right",
+                "node": "elevator_right_hinge",
+                "source": "geometry_articulation",
+                "geometry_ref": "articulations.elevator_right_hinge"
+              }
+            ]
+          },
+          "rudder": {
+            "visual_only": false,
+            "hinges": [
+              {
+                "key": "rudder_left",
+                "node": "rudder_left_hinge",
+                "source": "geometry_articulation",
+                "geometry_ref": "articulations.rudder_left_hinge"
+              },
+              {
+                "key": "rudder_right",
+                "node": "rudder_right_hinge",
+                "source": "geometry_articulation",
+                "geometry_ref": "articulations.rudder_right_hinge"
+              }
+            ]
+          },
+          "flap_left": {
+            "visual_only": false,
+            "hinges": [
+              {
+                "key": "flap_inner_left",
+                "node": "flap_inner_left_hinge",
+                "source": "geometry_articulation",
+                "geometry_ref": "articulations.flap_inner_left_hinge"
+              },
+              {
+                "key": "flap_outer_left",
+                "node": "flap_outer_left_hinge",
+                "source": "geometry_articulation",
+                "geometry_ref": "articulations.flap_outer_left_hinge"
+              }
+            ]
+          },
+          "flap_right": {
+            "visual_only": false,
+            "hinges": [
+              {
+                "key": "flap_inner_right",
+                "node": "flap_inner_right_hinge",
+                "source": "geometry_articulation",
+                "geometry_ref": "articulations.flap_inner_right_hinge"
+              },
+              {
+                "key": "flap_outer_right",
+                "node": "flap_outer_right_hinge",
+                "source": "geometry_articulation",
+                "geometry_ref": "articulations.flap_outer_right_hinge"
+              }
+            ]
+          }
+        },
+        "rotor": {
+          "present": false,
+          "node": "propeller",
+          "spin_node": "",
+          "diameter": {
+            "value": 0.0
+          },
+          "source": "none",
+          "geometry_ref": ""
+        },
+        "gear": {
+          "keys": {
+            "left": "left",
+            "right": "right",
+            "nose": "nose",
+            "steering": "steering"
+          }
+        },
+        "crash": {
+          "provider": "gltf_extras",
+          "metadata_script": "",
+          "asset_node": ""
+        }
+      },
+      "authoring_sources": [],
+      "construction": {
+        "version": 1,
+        "hinge_axis": "+X",
+        "rotor": {},
+        "gear": [],
+        "material_grow": [],
+        "retraction": {
+          "geometry_ref": "gear_rig"
+        }
+      }
+    }
+  ]
+}

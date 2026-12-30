@@ -54,6 +54,9 @@ const FITS := {
 		Vector3(720, -246.7, 200), Vector3(900, -192.9, 200), Vector3(1080, -156.9, 200)]},
 	"sebart-avanti-s-a200-p100rx": {scale = 0.74, seats = [
 		Vector3(520, -60.5, 279), Vector3(649, -40.4, 292), Vector3(778, -32.5, 355)]},
+	# Three outboard pylons per side. The shoe corners meet the lip and the centre meets the projecting pad.
+	"a10-thunderbolt": {scale = 0.90, seats = [
+		Vector3(572.9, -140.4, 146.3), Vector3(759.9, -102.5, 164.6), Vector3(935.1, -83.1, 173.8)]},
 	"turbo-lumber-evolution": {scale = 0.53, seats = [
 		Vector3(342, 66.2, 70), Vector3(493, 80.9, 70), Vector3(650, 87, 70)]},
 	"moonrunner-x99": {scale = 0.72, seats = [

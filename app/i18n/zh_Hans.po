@@ -15455,3 +15455,9 @@ msgstr "轻型 3D 特技机 · 1.50 米 · 6S 电动"
 
 msgid "Experimental 3D aerobat. Mass distribution, aerodynamic response and battery losses are estimates pending flight tests."
 msgstr "实验性 3D 特技机。质量分布、气动响应和电池损耗均为估算值，有待飞行测试验证。"
+
+msgid "Scale jet · 2.78 m · Twin JetCat P100-RX turbines"
+msgstr "仿真喷气机 · 2.78 米 · 两台 JetCat P100-RX 涡轮发动机"
+
+msgid "Experimental. The simulator combines thrust from both turbines. Mass distribution and handling are estimates pending flight tests."
+msgstr "实验机型。模拟器将两台涡轮发动机的推力合并计算。质量分布和操纵特性均为估算值，尚待飞行测试验证。"

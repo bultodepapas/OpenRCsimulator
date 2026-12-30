@@ -147,7 +147,7 @@ class RuntimeEconomicsTests(unittest.TestCase):
             self.assertTrue(dossier["missing"], aircraft_id)
             if aircraft_id in {"gp-extra-300s-60", "turbo-lumber-evolution", "p51d-mustang-120", "sebart-avanti-s-a200-p100rx",
                                "f4u-corsair-250", "moonrunner-x99", "stik-electric-6s", "extra-300-electric",
-                               "impulso-xl", "guaro3d-twin-porter", "big-gasser-123", "mega-stick"} or aircraft_id.startswith("mega-stick-"):
+                               "a10-thunderbolt", "impulso-xl", "guaro3d-twin-porter", "big-gasser-123", "mega-stick"} or aircraft_id.startswith("mega-stick-"):
                 continue
             self.assertEqual(dossier["components"], [], aircraft_id)
             self.assertEqual(dossier["propeller_component_id"], "", aircraft_id)
@@ -279,9 +279,22 @@ class RuntimeEconomicsTests(unittest.TestCase):
         self.assertTrue(any("unidentified propeller" in text and "cannot identify" in text
                             for text in profile["assumptions"]))
 
+    def test_a10_separate_turbines_and_virtual_balance(self) -> None:
+        dossier = self.dossiers["a10-thunderbolt"]
+        parts = {part["id"]: part for part in dossier["components"]}
+        for side in ("left", "right"):
+            turbine = "turbine_" + side
+            self.assertEqual(parts[turbine]["quantity"], 1)
+            self.assertEqual(parts[turbine]["physical_inventory_ids"], [turbine])
+            self.assertEqual(parts[turbine]["offer_id"], "jetcat-p100-rx-850100-carf")
+            self.assertEqual(dossier["contact_components"]["probe_engine_" + side],
+                             ["nacelle_" + side, turbine, "ecu_and_pumps"])
+        self.assertFalse(dossier["propeller_component_id"])
+        self.assertEqual([item["id"] for item in dossier["exclusions"]], ["nose_ballast_virtual"])
+
     def test_fleet_part_subtotals_do_not_claim_full_aircraft_prices(self) -> None:
         cases = {"turbo-lumber-evolution": 46587, "p51d-mustang-120": 245671,
-                 "sebart-avanti-s-a200-p100rx": 655912, "moonrunner-x99": 109005}
+                 "sebart-avanti-s-a200-p100rx": 655912, "a10-thunderbolt": 556000, "moonrunner-x99": 109005}
         for aircraft_id, subtotal in cases.items():
             dossier = self.dossiers[aircraft_id]
             self.assertFalse(dossier["complete"])

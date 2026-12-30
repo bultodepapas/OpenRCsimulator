@@ -44,6 +44,16 @@ func _run() -> void:
 
 func _case(s: CountingSession, variant: String) -> void:
 	var spawn := s._water_pose.duplicate()
+	var dry := s._flat_ground_hit_outside_lake(spawn, spawn, 1)
+	_check(dry.impact == null and dry.fraction == INF, variant + " lake owns the whole hull at spawn")
+	var outside := spawn.duplicate()
+	outside[1] = 190.0
+	outside[2] = 1.0
+	var high := spawn.duplicate()
+	high[2] = -10.0
+	dry = s._flat_ground_hit_outside_lake(high, outside, 1)
+	_check(dry.impact != null and dry.fraction > 0.0 and dry.fraction < 1.0,
+			variant + " sweep leaving the bank still hits dry ground")
 	var air := PackedFloat64Array([110, 125, -8, 12, 0, 0, 1, 0, 0, 0, 0, 0, 0])
 	var props: Array[Dictionary] = []
 	# A 1 cm post directly ahead of the left float tip alone. A 5 cm
@@ -76,3 +86,13 @@ func _case(s: CountingSession, variant: String) -> void:
 		s.wet_queries = 0
 		_check(s.prepare_external_tick(command).ok and s.step_external_tick() and s.wet_queries == 1 and
 				s.crash.is_empty(), variant + " restart returns to nonterminal support")
+	# A changed probe can reach dry land even with the datum at the water spawn.
+	var hull: PackedFloat64Array = s.aircraft.model.crash_hull
+	var saved := hull.slice(0, 3)
+	hull[0] = 120.0
+	hull[2] = 1.0
+	var level := PackedFloat64Array([110, 125, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0])
+	dry = s._flat_ground_hit_outside_lake(level, level, 1)
+	_check(dry.impact != null and dry.impact.point_index == 0, variant + " changed hull invalidates prepared reach")
+	for axis in 3:
+		hull[axis] = saved[axis]

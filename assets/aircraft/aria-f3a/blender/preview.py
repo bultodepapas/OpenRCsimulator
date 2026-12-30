@@ -31,8 +31,8 @@ EXTERIOR = {
 }
 MOBILE_OMIT = (
     'Hinge ', 'Rudder hinge', 'Alignment mark', 'Hatch screw', 'Hatch slot',
-    'Strut hex', 'Locknut', 'M2 threaded end', 'Pivot pin', 'Swage collar',
-    'Clevis pivot', 'Ball eye', 'Intake vane', 'Braided rudder aft', 'Fairlead liner',
+    'Strut hex', 'Locknut', 'M2 threaded end', 'Pivot pin',
+    'Clevis pivot', 'Ball eye', 'Intake vane',
     'Flush socket', 'Cowl lock'
 )
 # Metallic and roughness estimates for opaque core glTF PBR. Pigment stays
@@ -125,24 +125,40 @@ def snapshot():
             continue
         used, index = np.unique(t[keep].ravel(), return_inverse=True)
         paint = np.array([indices[s] for s in pigments], np.int32)
+        # The last 56 mm of the panel is a compound radius. A free edge
+        # collapse here can move well beyond the swept leading edge while
+        # still passing a whole-aircraft bounding-box test.
+        protect = np.zeros(len(used), dtype=bool)
+        if '• D-box' in name or '• moving foil' in name:
+            x = abs(world(p[used], pivots[owner])[:, 0])
+            protect = x >= x.max() - .05601
+        if len(used) <= 72 or name.startswith(('Petrol blue canopy', 'Rudder horn',
+                'Braided rudder aft', 'Swage collar', 'Fairlead liner', 'Control horn', 'Pushrod')):
+            protect[:] = True
+        # Tiny disconnected fittings must not vanish when the rest of
+        # their motion batch has reached its protected minimum.
+        protect[p[used].argmin(axis=0)] = True
+        protect[p[used].argmax(axis=0)] = True
         parts[owner].append((mobile_skip(name, group), p[used], index.reshape(-1, 3),
-                             paint[k[keep]], normals[loop[keep]]))
+                             paint[k[keep]], normals[loop[keep]], protect))
     assert parts.keys() == pivots.keys()
     return pivots, palette, parts
 
 
 def combine(parts, mobile):
-    points, faces, colours, normals = [], [], [], []
+    points, faces, colours, normals, protected, bounds = [], [], [], [], [], []
     offset = 0
-    for fine, p, t, pigment, normal in parts:
+    for fine, p, t, pigment, normal, mask in parts:
         if fine and mobile:
             continue
         points.append(p)
         faces.append(t+offset)
         colours.append(pigment)
         normals.append(normal)
+        protected.append(mask)
+        bounds.append((len(p), p.min(axis=0), p.max(axis=0)))
         offset += len(p)
-    return tuple(np.concatenate(v) for v in (points, faces, colours, normals))
+    return (*[np.concatenate(v) for v in (points, faces, colours, normals, protected)], bounds)
 
 
 def anchors(p, t, pigments):
@@ -164,7 +180,7 @@ def anchors(p, t, pigments):
 
 
 def reduce_batch(name, parts, materials, mobile):
-    p, t, pigment, normal = combine(parts, mobile)
+    p, t, pigment, normal, protected, bounds = combine(parts, mobile)
     mesh = bpy.data.meshes.new('Working surface')
     mesh.from_pydata(p.tolist(), [], t.tolist())
     for m in materials:
@@ -174,10 +190,15 @@ def reduce_batch(name, parts, materials, mobile):
     # them on the coarse long triangles makes the specular bands ripple.
     attr = mesh.attributes.new('Surface normal', 'FLOAT_VECTOR', 'CORNER')
     attr.data.foreach_set('vector', normal.astype(np.float32).ravel())
+    # Each source object is a separate island in this batch. Preserve
+    # its identity through simplification to bound each fitting separately.
+    island = mesh.attributes.new('Source island', 'INT', 'POINT')
+    sizes = [size for size, _, _ in bounds]
+    island.data.foreach_set('value', np.repeat(np.arange(len(sizes), dtype=np.int32), sizes))
     tmp = bpy.data.objects.new('Reduce '+name, mesh)
     bpy.context.scene.collection.objects.link(tmp)
     free = tmp.vertex_groups.new(name='Inside paint fields')
-    lock = anchors(p, t, pigment)
+    lock = anchors(p, t, pigment) | protected
     # Protect whole treads. An unconstrained neighbouring collapse can
     # overshoot the floor even when the bottom contact vertex is pinned.
     rubber = next(i for i, tag in enumerate(materials) if tag.name == 'Source rubber')
@@ -186,12 +207,20 @@ def reduce_batch(name, parts, materials, mobile):
     mod = tmp.modifiers.new('Paint-preserving collapse', 'DECIMATE')
     mod.decimate_type = 'COLLAPSE'
     mod.vertex_group = free.name
-    mod.ratio = .16 if mobile else .43
+    # Budget only the free vertices. Counting protected paint lines
+    # against the target can exhaust the entire curved field between them.
+    ratio = .105 if mobile else .365
+    mod.ratio = ratio + (1-ratio)*float(lock.mean())
     mod.use_collapse_triangulate = True
     mesh.update()
     dg = bpy.context.evaluated_depsgraph_get()
     out = tmp.evaluated_get(dg).data
     pts, tri, colour = geometry(out)
+    ids = array(out.attributes['Source island'].data, 'value', 1, np.int32).ravel()
+    assert np.all(ids[tri] == ids[tri[:, :1]])
+    lo = np.array([lower for _, lower, _ in bounds])
+    hi = np.array([upper for _, _, upper in bounds])
+    pts = np.clip(pts, lo[ids], hi[ids]).astype(np.float32)
     corners = array(out.loop_triangles, 'loops', 3, np.int32)
     n = array(out.attributes['Surface normal'].data, 'vector', 3)[corners]
     bpy.data.objects.remove(tmp, do_unlink=True)
@@ -208,6 +237,7 @@ def reduce_batch(name, parts, materials, mobile):
     n /= np.maximum(np.linalg.norm(n, axis=2, keepdims=True), 1.e-10)
     n = np.where((n*face_n[:, None]).sum(axis=2, keepdims=True) > .35, n, face_n[:, None])
     assert valid.any() and np.isfinite(n).all()
+    assert len(np.unique(ids[tri[valid, 0]])) == len(sizes), ('Missing island', name)
     used, index = np.unique(tri[valid].ravel(), return_inverse=True)
     return pts[used], index.reshape(-1, 3), colour[valid], n[valid]
 

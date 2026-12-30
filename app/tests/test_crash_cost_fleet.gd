@@ -16,6 +16,7 @@ const MATERIAL_EXAMPLES := {
 	"impulso-xl": "wood",
 	"turbo-lumber-evolution": "foam",
 	"sebart-avanti-s-a200-p100rx": "composite",
+	"a10-thunderbolt": "composite",
 }
 var checks := 0
 var failures := 0
@@ -77,7 +78,7 @@ func _initialize() -> void:
 			prop.observe(_snapshot(1, [Events.strike_event(strike, 1, Hull.law(), bindings)]), bindings, false)
 			prop.evaluate_pending()
 			_check(id + " prop bill with explicit pending scope", prop.report.get("known_subtotal_minor", 0) > 0 and prop.report.get("errors", []).is_empty())
-	_check("all twenty-one fixed-wing configurations exercised", route_count == 21)
+	_check("all twenty-two fixed-wing configurations exercised", route_count == 22)
 	print("crash cost fleet: %d checks, %d failed" % [checks, failures])
 	quit(1 if failures else 0)
 

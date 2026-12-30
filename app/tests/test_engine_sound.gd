@@ -4,7 +4,7 @@ extends SceneTree
 
 const Sound := preload("res://render/engine_sound.gd")
 const FlightAudio := preload("res://audio/flight_audio.gd")
-# Counts are FlightAudio helper outputs; Vantage Jet's 2 is the fallback for its turbine path.
+# The audio helper falls back to 2 for turbines, which have no propeller.
 const Catalog := preload("res://app_state/aircraft_catalog.gd")
 const EXPECTED_AIRCRAFT_BLADE_COUNTS := {
 	"jensen-das-ugly-stik-60": 2,
@@ -13,6 +13,7 @@ const EXPECTED_AIRCRAFT_BLADE_COUNTS := {
 	"stik-glow-fs64v-4t": 2,
 	"stik-electric-6s": 2,
 	"extra-300-electric": 2,
+	"impulso-xl": 2,
 	"big-gasser-123": 2,
 	"mega-stick": 3, # MGS-D3: 26x12 three-blade
 	"mega-stick-low-wing": 3, # MGS-16 variants keep the installation
@@ -25,6 +26,7 @@ const EXPECTED_AIRCRAFT_BLADE_COUNTS := {
 	"p51d-mustang-120": 4,
 	"f4u-corsair-250": 3,
 	"sebart-avanti-s-a200-p100rx": 2,
+	"a10-thunderbolt": 2,
 	"turbo-lumber-evolution": 3,
 	"moonrunner-x99": 2, # X8-09: APC 12x6E(P) two-blade pusher
 }
@@ -105,8 +107,8 @@ func _initialize() -> void:
 	for aircraft_id: String in EXPECTED_AIRCRAFT_BLADE_COUNTS:
 		var expected_blades: int = int(EXPECTED_AIRCRAFT_BLADE_COUNTS[aircraft_id])
 		var check_label := "FlightAudio helper returns %d for %s" % [expected_blades, aircraft_id]
-		if aircraft_id == "sebart-avanti-s-a200-p100rx":
-			check_label = "Vantage Jet turbine audio helper returns fallback blade count %d" % expected_blades
+		if aircraft_id in ["sebart-avanti-s-a200-p100rx", "a10-thunderbolt"]:
+			check_label = "%s turbine audio helper returns fallback blade count %d" % [aircraft_id, expected_blades]
 		_check(check_label, FlightAudio.propeller_blade_count(aircraft_id) == expected_blades,
 			"actual=%d" % FlightAudio.propeller_blade_count(aircraft_id))
 	var audio_adapter: Node = FlightAudio.new()

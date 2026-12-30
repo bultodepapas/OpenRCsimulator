@@ -211,6 +211,10 @@ class Circuit extends "club_flight_probe.gd".Flight:
 			pass_timer = PassTimer.new()
 			pass_timer.install(_camera)
 			timing = pass_timer
+		# At the player's 120 FPS cap draw twice as often, keeping all 60 s of flight.
+		# Accelerated pass profiling deliberately retains the original 60 Hz tape.
+		var stride := 2 if pass_timer == null and Engine.max_fps == 120 else STRIDE
+		report.step_ticks = stride
 		for tick in TICKS + 1:
 			if tick > 0:
 				var north: float = sim.state[0]
@@ -230,10 +234,10 @@ class Circuit extends "club_flight_probe.gd".Flight:
 				return
 			controls.update(sim.inputs.to_byte_array())
 			states.update(var_to_bytes([sim.state, sim.aux, sim.continuous, sim.modes, sim.last_loads]))
-			if tick % STRIDE != 0:
+			if tick % stride != 0:
 				continue
 			_flush_presentation_observers()
-			_camera_dt = 0.0 if tick == 0 else STRIDE * sim.dt()
+			_camera_dt = 0.0 if tick == 0 else stride * sim.dt()
 			_t = sim.time()
 			var pose := _pose_of(sim.state)
 			_render_pose(pose, session.surfaces(), prop_angle)
@@ -308,13 +312,26 @@ class Pictures extends "club_flight_probe.gd".Flight:
 		return await super(report)
 
 
+# Use the real saved preset. Medium changes both the sun count and ambient range.
+func _preset(scene) -> bool:
+	var quality := OS.get_environment("OPENRC_CLUB_QUALITY")
+	if quality.is_empty() or quality == "high":
+		return true
+	if quality != "medium" or scene.arm not in ["full", "patched_off"] \
+			or not OS.get_environment("OPENRC_CLUB_PASSES").is_empty():
+		return false
+	scene.expected_quality = quality
+	scene._expected_full_rays = [8, 4, 1]
+	return true
+
+
 func _pictures(view: String) -> void:
 	var scene := Pictures.new()
 	var args := scene._user_args()
 	var bank := view == "bank"
 	scene.arm = OS.get_environment("OPENRC_RT_ARM")
 	# V1 checks the installed backend against this argument before recording.
-	if view not in ["bank", "landing"] or scene.arm not in ["full", "patched_off"] \
+	if not _preset(scene) or view not in ["bank", "landing"] or scene.arm not in ["full", "patched_off"] \
 			or args.get("physics-backend") != "native" \
 			or not args.has("capture") or not args.has("out") or args.get("rt") != "settings" \
 			or args.get("view") != ("closeup" if bank else "pilot") \
@@ -327,14 +344,14 @@ func _pictures(view: String) -> void:
 		return
 	scene.mode = "full" if scene.arm == "full" else "off"
 	scene.requested_mode = scene.mode
-	scene.light_trial = "flat_high" if scene.mode == "full" else "flat_off"
+	scene.light_trial = "flat_" + scene.expected_quality if scene.mode == "full" else "flat_off"
 	scene.green_bank = bank
 	scene.landing_direction = "" if bank else "east"
 	scene.display_file = "user://settings.cfg.display"
 	var profile := ConfigFile.new()
 	profile.set_value("meta", "schema", 1)
 	profile.set_value("graphics", "ray_tracing", scene.mode)
-	profile.set_value("graphics", "ray_tracing_quality", "high")
+	profile.set_value("graphics", "ray_tracing_quality", scene.expected_quality)
 	if FileAccess.file_exists(scene.display_file) or profile.save(scene.display_file) != OK:
 		scene.free()
 		get_tree().quit(2)
@@ -351,7 +368,7 @@ func _ready() -> void:
 	var scene := Circuit.new()
 	var args := scene._user_args()
 	scene.arm = OS.get_environment("OPENRC_RT_ARM")
-	if scene.arm not in ["official_off", "patched_off", "full"] or not scene.expected_renderer() \
+	if not _preset(scene) or scene.arm not in ["official_off", "patched_off", "full"] or not scene.expected_renderer() \
 			or args.get("rt") != "settings" \
 			or args.has("capture") == args.has("frametimes") or args.get("physics-backend") != "native" \
 			or args.get("view") != "chase" or OS.get_environment("OPENRC_CLUB_PITS_SEED") != "VQ-RTL" \
@@ -365,7 +382,7 @@ func _ready() -> void:
 	var profile := ConfigFile.new()
 	profile.set_value("meta", "schema", 1)
 	profile.set_value("graphics", "ray_tracing", scene.mode)
-	profile.set_value("graphics", "ray_tracing_quality", "high")
+	profile.set_value("graphics", "ray_tracing_quality", scene.expected_quality)
 	if FileAccess.file_exists(scene.display_file) or profile.save(scene.display_file) != OK:
 		scene.free()
 		get_tree().quit(2)

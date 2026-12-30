@@ -99,8 +99,31 @@ func _round_trip(home: Node3D, id: String, paint: String, share: bool) -> void:
 		else:
 			same_parts = same_parts and _vertices(pa.mesh) == _vertices(pb.mesh)
 	_check(id + " keeps every part, rebinding shared meshes to the new model", same_parts)
+	if id == "extra-300-electric":
+		_check_storage(again.built)
 	live.built.root.free()
 	again.built.root.free()
+
+
+func _check_storage(built: Dictionary) -> void:
+	var key: String = GeometryCache._order.back()
+	var entry: Dictionary = GeometryCache._index[key]
+	var bytes := GeometryCache._read_record(entry)
+	_check("large shadow uses fewer disk bytes than its restored record",
+		entry.bytes < bytes.size() and entry.get("raw_size") == bytes.size())
+	var oversized := entry.duplicate()
+	oversized.raw_size = GeometryCache.RECORD_LIMIT + 1
+	_check("oversized decompression is refused", GeometryCache._read_record(oversized).is_empty())
+	# Recreate the previous release's uncompressed record and four-field index.
+	var file := FileAccess.open(DIRECTORY.path_join(entry.file), FileAccess.WRITE)
+	file.store_buffer(bytes)
+	file.close()
+	var cfg := ConfigFile.new()
+	cfg.set_value("cache", "identity", GeometryCache.identity())
+	cfg.set_value("cache", "entries", [[key, entry.file, bytes.size(), GeometryCache.Descriptor._digest(bytes)]])
+	cfg.save(DIRECTORY.path_join(GeometryCache.INDEX))
+	GeometryCache.clear()
+	_check("previous plain records still restore", GeometryCache.lookup(key, built).get("descriptor_route") == "profile")
 
 
 func _writer_lifecycle(home: Node3D) -> void:

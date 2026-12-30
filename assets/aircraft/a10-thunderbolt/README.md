@@ -1,8 +1,38 @@
-# A-10 Thunderbolt II · RC exterior · Revision 3
+# A-10 Thunderbolt II · RC flight model and R3 exterior
+
+The stock [A-10](../../../app/data/aircraft/a10_thunderbolt.json) uses the R3 exterior at the full 2.784 m RC span. [Physical installation and control limits](../../../research/a10-thunderbolt/build_aircraft.py) and [visual bindings](model-bindings.json) share the wing root datum. The R3 master remains parked and unchanged.
+
+## Build the flight asset
+
+Run [build_runtime.py](build_runtime.py) with the Python bundled in Blender 5.2.2 LTS on a [build host](../../../docs/tools/test-hosts.md). The script uses NumPy and OpenImageIO. Set `BLENDER_PYTHON` to that interpreter and `OUT` to the unpacked R3 delivery or the [generated delivery](#generate-a-new-delivery) below. From this directory, run
+
+```sh
+"$BLENDER_PYTHON" build_runtime.py --source "$OUT/export/A-10.glb"
+"$BLENDER_PYTHON" build_runtime.py --source "$OUT/export/A-10.glb" --check
+```
+
+To reproduce the R3 input directly from the checkout, set `OUT` to an empty scratch directory. Copy the two original high-resolution maps from the runtime package and run the master builder first.
+
+```sh
+mkdir -p "$OUT/textures"
+MAPS=../../../app/assets/aircraft/a10-thunderbolt
+cp "$MAPS/paint.png" "$MAPS/normal.png" "$OUT/textures/"
+blender -b --factory-startup --python-exit-code 1 -P build.py -- "$OUT"
+```
+
+The input must match the R3 export hash recorded in [geometry.json](geometry.json). The generator writes the [runtime scene and maps](../../../app/assets/aircraft/a10-thunderbolt/), the geometry record and its [GDScript copy](../../../app/aircraft/a10_geometry.gd). Keep the import sidecars. They enable Godot's screen-space mesh LODs, shadow meshes, mipmaps and texture compression. Import with the pinned engine, refresh [model and Workshop bindings](../../../docs/aircraft/model-packages.md#regenerate-and-verify) and run [the presentation test](../../../app/tests/test_a10_visual.gd) with the [checked runner](../../../docs/tools/shared.md#one-godot-script).
+
+The packer retains the R3 triangles and painted UVs. Rigid parts sharing the same motion and crash section share a mesh where practical. A small color and metallic-roughness palette combines constant finishes. Glass, cockpit displays and switchable lenses keep their own surfaces. The [instance adapter](../../../app/aircraft/a10_visual.gd) installs one shared Ghost material per aircraft. High uses the original 4096 px maps. Medium uses a 2048 px atlas and a 1024 px normal map. Low uses the 1024 px atlas alone. Home and flight load the selected maps through the same tier lookup.
+
+The two display fans follow the common spool state and the accepted simulation clock. Their apparent rotation is slowed for legibility. They have no thrust or shaft model of their own. Both exhausts start at the R3 hot pipe rims. The internal RC pipes have an estimated 5° upward discharge angle. The [shared installation data](runtime_gear.py) supplies the same angle to the physical generator. The decorative TF34 nacelles retain their R3 shape and slope. The ten R3 control hinges retain their neutral local axes. The two rudders and two elevators move in pairs, and each wing has two flap panels. The landing light rides the nose strut.
+
+[Gear paths](runtime_gear.py) drive both the contact samples and the visual retracts. The runtime asset starts stowed. The mains fold forward with part of each tire exposed. The offset nose gear folds forward past horizontal. Strut compression, nose steering and wheel spin are separate transforms. Door timing and pivot locations are visual estimates. R3 models shallow well liners over closed skins, so the animation hides parts inside those shells during the stroke. It cannot establish internal mechanical clearance.
+
+## Static R3 delivery
 
 Open `source/A-10.blend` in Blender 5.2 LTS and use Material Preview. The two maps are packed. The delivery also contains a standalone `A-10.html` viewer with twelve camera presets, `export/A-10.glb` for import and 38 studio views at 1920 × 1080. The `audits/` folder contains the three English reviews of R2, the briefs, three follow-up notes on the R3 candidate, the R3 response to each finding and a slider comparison of 13 angles. The two checker views and two steering studies are diagnostic renders. Open `Inspection.html` in the unpacked delivery to browse every view. The source scripts are under `source/scripts`.
 
-This is a new visual family candidate, `a10-thunderbolt`, with a closed canopy, parked undercarriage, empty racks and a static twin-turbine installation. It includes cockpit details visible through the glazing. It omits hidden structure, fuel and radio equipment, duct internals behind the display fans and any flight model. The model has no catalog entry, flight calibration, Workshop kit or runtime controller.
+The original `a10-thunderbolt` delivery is a visual study with a closed canopy, parked undercarriage, empty racks and a static twin-turbine installation. It includes cockpit details visible through the glazing. It omits hidden structure, fuel and radio equipment, duct internals behind the display fans and any flight model. The runtime generator adds the flight rig separately.
 
 ## References and scale
 
@@ -28,7 +58,7 @@ blender -b --factory-startup --python-exit-code 1 -P studio.py -- "$OUT" 1920 4 
 
 `paint.py` supersamples the artwork at three times the target width and height. It filters the result to a 4096 × 4096 sRGB base color map and a linear tangent-space normal map. Both use UV0 on `skin`. The fuselage sides and wing panels have separate charts. Fin charts map the same artwork by face direction. The nacelles, sponsons and stabilizers reuse symmetrical areas. Keep directional lettering off mirrored charts. The other materials use Principled constants for paint, glass, tire rubber, metal, cockpit fabrics, lights and instruments. The headbox placard, dial faces, switch legends and polar end charts have independent UV islands. Cut faces, cowl returns and cockpit walls use solid finishes. The two grid views override the paint in memory to check mapping. Port and starboard lenses follow their wings. The lamp on the front strut follows the deployed gear. Light states are static.
 
-## Coordinates and motion
+## Static master coordinates and motion
 
 [dimensions.json](dimensions.json) records the exterior controls. Drawing coordinates are right, aft from the muzzle and up, with a unit of 2,552 / 1,078 mm. The origin D0 of the scene lies on the centreline at station 455 and height zero, on the nominal wing leading-edge datum. Blender uses right +X, nose +Y and up +Z. The GLB uses right +X, up +Y and nose −Z in metres. The root `A10_RC` has identity transform. There is no propeller.
 

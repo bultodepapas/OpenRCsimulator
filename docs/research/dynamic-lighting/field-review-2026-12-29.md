@@ -67,11 +67,52 @@ The [photo correction](../../../app/render/rc_ground_detail.gdshaderinc) adds ba
 
 **Decision.** The 1.60 × 0.22 m noise trial looked smeared along the runway. At 0.94 × 0.085 m the streaks were finer but still regular. The final treatment uses a rotated grid with 0.73 × 0.12 m scale factors and lower amplitude. Its neutral growth multipliers are (0.885, 0.855, 1.0725) at full coverage in linear light. Compatibility applies half the adjustment. Individual patterns filter to their means before the apron fades at 2.5–12 m per pixel. Check that colour transition in a climb. The change is modest. The vertical clumps still stand apart, especially beside the footpath. Compare against the actual [meadow density pattern](../../plans/ground-surface-realism.md#build-the-first-comparison) before adding plants.
 
-**Additional views.** A local copy of the scenery capture reused `runway_west` and `bank_detail` from the [landscape fixture](../../../app/tests/capture_landscape_upgrade.gd). In the west view, a few tall clumps have almost black bases. Isolate imported clumps and meadow cards separately before adjusting root lighting. At the bank the turf grades into soil, but the bright water band and hard shoreline remain conspicuous. The [100 m camera](../../../app/scenery/postcards.gd) faces parked cars with scenery on. Use `--scenery=off` for a surface-only diagnostic and keep both configurations distinct.
+**Additional views.** A local copy of the scenery capture reused `runway_west` and `bank_detail` from the [landscape fixture](../../../app/tests/capture_landscape_upgrade.gd). The west view revealed [black roots in the meadow](#meadow-lighting). At the bank the turf grades into soil, but the bright water band and hard shoreline remain conspicuous. The [100 m camera](../../../app/scenery/postcards.gd) faces parked cars with scenery on. Use `--scenery=off` for a surface-only diagnostic and keep both configurations distinct.
 
 **Small camera shift.** Translate the threshold eye and target 0.02 m north, with identical projection and clock. In the middle-distance crop above, the expected horizontal displacement is 1.24–1.95 pixels on the flat plane. Comparing the shifted RGB values to the earlier row with linear interpolation reduced RMS error from 1.56 to 0.50 levels. This checks world alignment over one step. It cannot establish stability in motion or improvement over the baseline.
 
 **Checks.** The shared include initially used a spatial-only colour-space flag in the canvas probe. Selecting the renderer at compile time restored the probe. The normal [Club sampling check](../../../app/tests/check_grass_sampling.gd) reached Ultra before a 220 s timeout on llvmpipe. The [quick run](../../../tools/ground/README.md#shared-grass-sampling-constants) passed the filter grid, negative controls and all seven 1080p views. Its first six results matched the longer run. Full restored with zero peak difference after Ultra. [Gravel](../../../app/tests/test_landscape_gravel.gd) passed 13 checks and [lake world](../../../app/tests/test_lake_world.gd) passed 53 headless. Check the RC verge in motion, overcast, low sun and native GPU cost separately.
+
+## Flat ground shadows
+
+**VQ-04b.** The long lens exposed curved bands below the fence. Reproduce with `--scenery=off --rc_track=off --ground_detail=full --views=runway_zoom_100` and Automatic shadows, using the setup above. The [camera](../../../app/scenery/postcards.gd) is 1.7 m high with a 10° vertical field of view. Turning scenery off also removes the default lake. Before the fix, that change let the flat surface cast into the directional map. The lake already suppressed those casters. The scenery-off shot therefore exposed a defect specific to the setup. It cannot establish that the stock lake view ever had the same defect.
+
+**Isolation.** The bands survived replacing the terrain albedo and normal with uniform values before grove lighting. They disappeared when only the flat disc and its 18 tiles stopped casting. The [field builder](../../../app/render/field.gd) now checks the vertical extent of the whole inner mesh before tiling. It keeps the far sectors casting, disables casting on the flat disc and passes that setting to the lamp tiles. Neither the unsplit horizon nor independent custom planes take this path.
+
+**Result.** The production PNG matched the isolated receive-only control byte for byte. In x=[280,1640), y=[584,780), 66,459 pixels (24.93%) changed by more than four display levels in at least one channel. No channel darkened. Total draw calls went from 70 to 56 in this view. No hardware timing follows from that count.
+
+**Positive control.** In a local copy of the [capture](../../../app/scenery/capture_views.gd), add a 1 m `BoxMesh` with `SHADOW_CASTING_SETTING_SHADOWS_ONLY` at world (0, 3, 40) before creating the camera. The light direction toward the sun was (−0.5, 0.7071, 0.5). Comparing against the fixed image, the box darkened 2,088 pixels by more than four levels, all in x=[1088,1364), y=[653,663). Both receipts reported zero shadow draw calls. On this configuration that counter alone cannot tell whether the ground receives a shadow.
+
+The [field test](../../../app/tests/test_field_surfaces.gd) failed on empty ground before the fix and passed 35 checks after. [Ground tiles](../../../app/tests/test_ground_tiles.gd) passed 80, [lake world](../../../app/tests/test_lake_world.gd) passed 53 and the [simulated RT engine](../../../app/tests/test_rt_engine_scene.gd) passed 354 including reflection registration on receive-only terrain. Verify moving ground shadows from aircraft and low lights on Forward+ and Mobile. Reflection output still needs the patched GPU build.
+
+## Meadow lighting
+
+**L11a / VQ-02a.** The clump at pixel (392, 829) in `runway_west` is instance 7 of `RunwayMeadow/grass_common_tall_Part_00`. In x=[348,440), y=[764,842), hiding the imported near layer changed zero pixels by more than four levels in any RGB channel. Hiding the meadow changed 1,285. Hiding the three opaque grass species changed 900. The remaining fine stems use photographic cards.
+
+The three [opaque grasses](../../../app/scenery/imported_vegetation.gd) imported locally with 153, 303 and 678 vertices, a neutral black-to-white mask, `vertex_color_use_as_albedo=true` and `vertex_color_is_srgb=false`. Multiplying by black erased the direct light at their roots. Disabling vertex colour also removed the colony tint and produced luminous green blades. Separately, switching off the photographic normal maps reduced black flecks on thin stems but left the broad dark bases. The [meadow lighting plan](../../plans/grass-quality.md#meadow-lighting) describes the retained settings.
+
+**Reproduction.** The working tree for this comparison started at `34e4c1185`. Use the field setup above, High scenery, Full ground, circuit off, `OPENRC_CLUB_PITS_SEED=VQ-RTL`, time 1.5 s and two completed draws per pose. The local [field capture](../../../app/scenery/capture_views.gd) also used `runway_verge`, the [margin, reverse and pilot cameras](../../../tools/trees/quality_capture.gd), and two close views. In north, east, down metres, place the eyes at (18.10, −64.25, −0.61) and (19.92, −58.85, −0.61), both aimed at (19.01, −61.55, −0.15) with a 36° vertical field of view.
+
+| Cumulative change, first close view | Pixels with all RGB channels below 32 in x=[700,1130), y=[345,710) |
+| --- | ---: |
+| Earlier rendering | 7,033 |
+| Retain 60% at the darkest vertex | 3,885 |
+| Set photographic normal depth to 0.28 | 1,469 |
+| Shorten only the broad opaque grasses | 342 |
+| Preserve the authored normal on both faces | 0 |
+| Reduce saturation | 0 |
+
+The crop measures a specific daylight defect. Shorter blades change coverage. A lower count cannot establish better shadow quality. The selected plant fell from 40.7 to 20.1 cm, or 57.4 to 28.3 projected pixels. Sampled roots kept the same horizontal positions to the nearest millimetre across seven views. Draw counts matched. The west view reported 633,010 versus 633,970 primitives. These counts do not measure GPU time.
+
+**Colour control.** On the 9,147 west-view pixels below row 679 that differed from bare turf by more than four levels both before and after, average display RGB went from (101, 126, 27) to (112, 129, 46). With the meadow hidden it was (119, 134, 67). The shader mixes 30% toward neutral on Compatibility and an estimated 17% in linear light. The latter still needs a renderer comparison.
+
+**Lighting control.** The [rendered meadow test](../../../app/tests/test_runway_meadow.gd) samples opposite faces with the same upward normal in a 192 × 96 viewport. Green was 0.557 and 0.000 on the uncorrected control, 0.529 on both corrected faces and zero on both without light. All 97 checks passed. The [mesh test](../../../app/tests/test_imported_vegetation.gd) compares the render copy with the original import, including a painted-mask rejection control.
+
+**Wind preview, separate from the meadow.** The [36-frame material check](../../../tools/grass/README.md#enhanced-grass-preview) at 1280 × 720 with 4× MSAA failed exact calm parity on this renderer. Static versus wind differed at 55, 55, 56 and 55 pixels under front, back, shadow and local light. Repeating with the earlier plant library produced 55, 57, 57 and 58. All four pairs shared the same 55 locations above four levels before and after. Calm clock, repeat, wrap, motion and reversal controls passed. The comparison still requires exact equality.
+
+In temporary front-light controls, two copies with the same static material matched exactly. A shader retaining only the UV transform in its vertex function also matched. Adding a conditional displacement by the zero wind vector reproduced 55 differences. Disabling MSAA on the production case left ten. This narrows the discrepancy to vertex processing and edge coverage on this setup. Repeat the unmodified check on a target GPU before qualifying the preview.
+
+**Next visual check.** Some wide blades still look moulded. The isolated clumps lack a transition into the ground. Test the [same route in motion](../../plans/ground-surface-realism.md#build-the-first-comparison), including shadow, low sun and the meadow switched off. No new contact shadows were added. The shared circuit material rendered in `circuit_bank` with the sculpted figure eight enabled. That single view checks integration only.
 
 ## What changed and what to verify next
 

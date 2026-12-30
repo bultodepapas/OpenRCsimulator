@@ -117,6 +117,7 @@ func _check_airframe(id: String, aircraft: Dictionary) -> void:
 		var name := str(part.name)
 		if not (name.begins_with("wing_left_") or name.begins_with("wing_right_")
 				or name.begins_with("Film_Ala_") or name.begins_with("film_wing_")
+				or (id == "a10-thunderbolt" and name in ["Wing_left", "Wing_right"])
 				or name in ["part_body1_7", "part_body1_14"]):
 			continue
 		if part.mesh == null or name.ends_with("fittings") or name == "film_wing_upper":

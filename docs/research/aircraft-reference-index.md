@@ -14,6 +14,10 @@ The selected airframe is GPMA0236, 64 in. [Current aircraft guide](../EXTRA-300-
 
 The .40 kit, full-size Extra 300L/330 and electric Extra 300 EXP are comparisons, not interchangeable geometry or coefficients. Original downloads/photo/gallery: local only, `references/extra-300/`. [Aircraft tooling investigations](extra-aircraft-tooling/README.md) retain CAD/rigging/material/inspection experiments; a tool survey does not imply adoption.
 
+## Impulso XL
+
+The [airframe guide](../../assets/aircraft/impulso-xl/README.md) lists the Addiction XL V3 geometry and equipment sources. See the [flight and impact report](impulso-xl-2026-12-29.md) for the experimental 6S simulation.
+
 ## Big Gasser
 
 The [v19 Blender inspection](big-gasser/2026-12-16-delivery.md) records the four electric donor finishes, control clearances and geometry used in the [experimental gasoline aircraft plan](../plans/big-gasser.md).

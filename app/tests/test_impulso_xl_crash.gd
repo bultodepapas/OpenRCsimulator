@@ -51,13 +51,18 @@ func _drops() -> void:
 	for drop: Dictionary in [
 		{height = 0.32, sink = 0.8, hit = ""},
 		{height = 0.32, sink = 2.0, forward = 10.0, roll = deg_to_rad(-5.0), hit = ""},
+		{height = 0.32, sink = 6.0, forward = 10.0, roll = deg_to_rad(-5.0), powered = true, hit = "gear_limit"},
 		{height = 0.32, sink = 12.0, hit = "gear_limit"},
 		{height = 0.32, sink = 5.0, forward = 10.0, hit = "gear_limit"},
 		{height = 0.8, sink = 12.0, roll = -PI / 2, hit = "left_wing_tip"},
 		{height = 0.8, sink = 12.0, roll = PI / 2, hit = "right_wing_tip"},
 		{height = 0.52, sink = 25.0, pitch = -PI / 2, hit = "spinner"},
 	]:
+		# Use the airborne trim shaft speed for a powered approach. Runway resets start at rest.
+		flight.start_choice = Flight.START_AIRBORNE if drop.get("powered", false) else Flight.START_RUNWAY
 		flight.reset()
+		if drop.get("powered", false):
+			flight.sim.inputs[3] = 0.1
 		var q := M.q_from_euler(0.0, drop.get("pitch", 0.0), drop.get("roll", 0.0))
 		var v := M.q_rotate(M.q_conj(q), M.v3(drop.get("forward", 0.0), 0, drop.sink))
 		flight.sim.state = RB.make_state(M.v3(0, 0, -drop.height), v, q, M.v3(0, 0, 0))
@@ -76,6 +81,9 @@ func _drops() -> void:
 		if flight.crash.is_empty(): continue
 		var hit: Variant = flight.crash.impact
 		if drop.hit == "gear_limit":
+			if drop.get("powered", false):
+				check("spinning propeller and left wheel first", flight.electrical_state().rpm > 0.0
+					and hit.component_name == "main_left", hit.description())
 			check("main gear exceeds stroke", hit.trigger == "gear_limit" and hit.component_name.begins_with("main")
 				and hit.compression_m > hit.travel_limit_m, hit.description())
 		else:

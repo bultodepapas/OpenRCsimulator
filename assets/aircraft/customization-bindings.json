@@ -3735,6 +3735,265 @@
         "anchors": [],
         "strips": []
       }
+    },
+    {
+      "visual_family": "a10-thunderbolt",
+      "paint_slots": [
+        {
+          "id": "body",
+          "label": "Fuselage",
+          "targets": [
+            {
+              "node_path": "A10_RC/Fuselage",
+              "surface": 0,
+              "kind": "standard_albedo"
+            }
+          ]
+        },
+        {
+          "id": "wing",
+          "label": "Wing",
+          "targets": [
+            {
+              "node_path": "A10_RC/Wing_left",
+              "surface": 0,
+              "kind": "standard_albedo"
+            },
+            {
+              "node_path": "A10_RC/Wing_right",
+              "surface": 0,
+              "kind": "standard_albedo"
+            },
+            {
+              "node_path": "A10_RC/aileron_left_hinge/Aileron_left",
+              "surface": 0,
+              "kind": "standard_albedo"
+            },
+            {
+              "node_path": "A10_RC/aileron_right_hinge/Aileron_right",
+              "surface": 0,
+              "kind": "standard_albedo"
+            },
+            {
+              "node_path": "A10_RC/flap_inner_left_hinge/Flap_Inner_left",
+              "surface": 0,
+              "kind": "standard_albedo"
+            },
+            {
+              "node_path": "A10_RC/flap_inner_right_hinge/Flap_Inner_right",
+              "surface": 0,
+              "kind": "standard_albedo"
+            },
+            {
+              "node_path": "A10_RC/flap_outer_left_hinge/Flap_Outer_left",
+              "surface": 0,
+              "kind": "standard_albedo"
+            },
+            {
+              "node_path": "A10_RC/flap_outer_right_hinge/Flap_Outer_right",
+              "surface": 0,
+              "kind": "standard_albedo"
+            }
+          ]
+        },
+        {
+          "id": "tail",
+          "label": "Tail",
+          "targets": [
+            {
+              "node_path": "A10_RC/Fin_left",
+              "surface": 0,
+              "kind": "standard_albedo"
+            },
+            {
+              "node_path": "A10_RC/Fin_right",
+              "surface": 0,
+              "kind": "standard_albedo"
+            },
+            {
+              "node_path": "A10_RC/Stabilizer_left",
+              "surface": 0,
+              "kind": "standard_albedo"
+            },
+            {
+              "node_path": "A10_RC/Stabilizer_right",
+              "surface": 0,
+              "kind": "standard_albedo"
+            },
+            {
+              "node_path": "A10_RC/elevator_left_hinge/Elevator_left",
+              "surface": 0,
+              "kind": "standard_albedo"
+            },
+            {
+              "node_path": "A10_RC/elevator_right_hinge/Elevator_right",
+              "surface": 0,
+              "kind": "standard_albedo"
+            },
+            {
+              "node_path": "A10_RC/rudder_left_hinge/Rudder_left",
+              "surface": 0,
+              "kind": "standard_albedo"
+            },
+            {
+              "node_path": "A10_RC/rudder_right_hinge/Rudder_right",
+              "surface": 0,
+              "kind": "standard_albedo"
+            }
+          ]
+        },
+        {
+          "id": "nacelles",
+          "label": "Nacelles",
+          "targets": [
+            {
+              "node_path": "A10_RC/TF34_left",
+              "surface": 0,
+              "kind": "standard_albedo"
+            },
+            {
+              "node_path": "A10_RC/TF34_right",
+              "surface": 0,
+              "kind": "standard_albedo"
+            }
+          ]
+        }
+      ],
+      "marking_slots": [],
+      "smoke_slots": [
+        {
+          "id": "show_wing_tip_left",
+          "label": "Left wingtip",
+          "kind": "show",
+          "pair": "wing_tips",
+          "role": "wing_tip_left",
+          "node_path": ".",
+          "position_m": [
+            -1.357,
+            0.067,
+            0.412
+          ],
+          "direction": [
+            0,
+            0,
+            1
+          ],
+          "radius_m": 0.0029,
+          "emissions_preset": "independent_show",
+          "activation_policy": "independent_request",
+          "provenance": "authored"
+        },
+        {
+          "id": "show_wing_tip_right",
+          "label": "Right wingtip",
+          "kind": "show",
+          "pair": "wing_tips",
+          "role": "wing_tip_right",
+          "node_path": ".",
+          "position_m": [
+            1.357,
+            0.067,
+            0.412
+          ],
+          "direction": [
+            0,
+            0,
+            1
+          ],
+          "radius_m": 0.0029,
+          "emissions_preset": "independent_show",
+          "activation_policy": "independent_request",
+          "provenance": "authored"
+        },
+        {
+          "id": "show_tail",
+          "label": "Tail",
+          "kind": "show",
+          "pair": "",
+          "role": "tail",
+          "node_path": ".",
+          "position_m": [
+            0,
+            0.06746939,
+            1.47012245
+          ],
+          "direction": [
+            0,
+            0,
+            1
+          ],
+          "radius_m": 0.0029,
+          "emissions_preset": "independent_show",
+          "activation_policy": "independent_request",
+          "provenance": "authored"
+        }
+      ],
+      "lighting_layout": {
+        "version": 1,
+        "anchors": [
+          {
+            "id": "landing",
+            "node_path": "A10_RC/retract_nose",
+            "position_m": [
+              0,
+              -0.06865306,
+              -0.02035918
+            ],
+            "gear_gated": true
+          },
+          {
+            "id": "nav_left",
+            "node_path": ".",
+            "position_m": [
+              -1.38631837,
+              0.06865306,
+              0.25330612
+            ],
+            "gear_gated": false
+          },
+          {
+            "id": "nav_right",
+            "node_path": ".",
+            "position_m": [
+              1.38631837,
+              0.06865306,
+              0.25330612
+            ],
+            "gear_gated": false
+          },
+          {
+            "id": "nav_tail",
+            "node_path": ".",
+            "position_m": [
+              0,
+              0.06746939,
+              1.47012245
+            ],
+            "gear_gated": false
+          },
+          {
+            "id": "strobe_left",
+            "node_path": ".",
+            "position_m": [
+              -0.44742857,
+              0.40955102,
+              1.21681633
+            ],
+            "gear_gated": false
+          },
+          {
+            "id": "strobe_right",
+            "node_path": ".",
+            "position_m": [
+              0.44742857,
+              0.40955102,
+              1.21681633
+            ],
+            "gear_gated": false
+          }
+        ],
+        "strips": []
+      }
     }
   ]
 }

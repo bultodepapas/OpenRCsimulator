@@ -45,7 +45,7 @@ func _raw_catalog() -> Dictionary:
 
 func _test_all_routes_and_baseline() -> void:
 	var routes: PackedStringArray = AircraftCatalog.ids()
-	_check("all twenty-two technical aircraft routes represented", routes.size() == 22 and routes.has("impulso-xl")
+	_check("all twenty-three technical aircraft routes represented", routes.size() == 23 and routes.has("a10-thunderbolt") and routes.has("impulso-xl")
 		and routes.has("big-gasser-123") and routes.has("mega-stick") and routes.has("mega-stick-biplane") and routes.has("guaro3d-twin-porter") and routes.has("extra-300-electric") and routes.has("stik-electric-6s") and routes.has("stik-glow-61fx-2t")
 		and routes.has("stik-glow-55ax-2t") and routes.has("stik-glow-fs64v-4t"))
 	var loaded_by_id: Dictionary = {}
@@ -134,7 +134,7 @@ func _test_missing_prices_do_not_gate_routes() -> void:
 					if component.unit_minor == null:
 						null_count += 1
 				_check("partial fleet dossier preserves unknown prices " + aircraft_id, null_count > 0)
-	_check("other eighteen fleet routes remain economically incomplete", incomplete_count == 18, str(incomplete_count))
+	_check("other nineteen fleet routes remain economically incomplete", incomplete_count == 19, str(incomplete_count))
 
 
 func _test_rejects_unknown_or_stale_sources() -> void:

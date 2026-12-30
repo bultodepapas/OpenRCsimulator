@@ -48,6 +48,9 @@ const NOSES := {
 	# Corsair shaft centre at the foremost propeller_rotor vertex station of its stock GLBs.
 	"f4u-corsair-250": {sha = "22da1949ed87fdc32907f426e7aea2512b823814f94e5124fb47e6f7759c06ab",
 		station = Vector3(0.0, 0.0, -0.587133)},
+	# A-10 R3 nose_tip at the centre of the decorative muzzle rim.
+	"a10-thunderbolt": {sha = "e5c9f93ad9aa31e077110bb97cbf96bb6f0017df2f88232e33cb454bb6c8eadd",
+		station = Vector3(-0.013020408, -0.042612245, -1.077142857)},
 	# Measured structural probe_nose_tip and nose_spinner_tip, respectively.
 	"sebart-avanti-s-a200-p100rx": {sha = "b2196e4dfe6b5f7077e3ee5bdab6a435331cb68ea11f78cb69f46263bb10a82c",
 		station = Vector3(0.0, -0.015120, -0.938040)},

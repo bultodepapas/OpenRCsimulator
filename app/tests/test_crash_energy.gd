@@ -28,6 +28,7 @@ const CATALOG_AIRPLANE_TAGS := {
 	"p51d-mustang-120": "gasoline",
 	"f4u-corsair-250": "gasoline",
 	"sebart-avanti-s-a200-p100rx": "kerosene",
+	"a10-thunderbolt": "kerosene",
 	"turbo-lumber-evolution": "lipo",
 	"moonrunner-x99": "lipo",
 }

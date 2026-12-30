@@ -55,6 +55,7 @@ func _initialize() -> void:
 	var verge_counts := Vector4i.ZERO # west grass, west total, east clover, east total
 	var close_grass := 0
 	var short_near_pilot := true
+	var opaque_max_m := 0.0
 	var accents_keep_height := true
 	for plant: Dictionary in high:
 		triangles += int(plant.source_triangles)
@@ -70,6 +71,8 @@ func _initialize() -> void:
 			verge_counts.z += int(plant.asset_id == "clover_1")
 			verge_counts.w += 1
 		var height := float(plant.height_m)
+		if plant.asset_id in PlantLibrary.GRASS_CLUMPS:
+			opaque_max_m = maxf(opaque_max_m, height)
 		sized = sized and height > 0.03 and height < 0.7 and is_finite(float(plant.ground_up_m))
 		var source_range: Vector2 = Meadow.HEIGHT_RANGES[plant.asset_id]
 		if str(plant.asset_id).begins_with("grass_"):
@@ -84,6 +87,8 @@ func _initialize() -> void:
 	_check("budget holds", triangles <= Meadow.MAX_SOURCE_TRIANGLES, str(triangles))
 	_check("runway, rotor pad and pilot station stay clear", clear)
 	_check("heights stay within the short-rough envelope", sized)
+	_check("opaque blades leave the tall silhouettes to photographic stems",
+		opaque_max_m > 0.0 and opaque_max_m <= 0.300001, str(opaque_max_m))
 	_check("near-pilot grass uses shorter whole-plant heights", close_grass > 0 and short_near_pilot)
 	_check("flowers and clover retain their source height ranges", accents_keep_height)
 	_check("photographic cards dominate", int(species.get("grass_lolipop_small", 0)) \
@@ -110,7 +115,7 @@ func _initialize() -> void:
 	var root := Meadow.build(field, "low")
 	_check("build creates bounded batches", root.get_child_count() > 0 and root.get_child_count() <= 24,
 		str(root.get_child_count()))
-	var tinted := false
+	var card_species := {}
 	for child: Node in root.get_children():
 		if child is MultiMeshInstance3D:
 			var batch := child as MultiMeshInstance3D
@@ -118,10 +123,29 @@ func _initialize() -> void:
 				batch.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
 			if str(batch.name).begins_with("grass_lolipop_"):
 				var material := batch.multimesh.mesh.surface_get_material(0) as ShaderMaterial
-				tinted = material != null and bool(material.get_shader_parameter("use_vertex_color"))
-	_check("photographic cards use the clump tint", tinted)
+				card_species[str(batch.name).get_slice("_Part_", 0)] = true
+				_check("%s keeps tint and filtered normal detail" % batch.name, material != null
+					and material.get_shader_parameter("meadow_grass") == true
+					and material.get_shader_parameter("use_vertex_color") == true
+					and material.get_shader_parameter("use_normal_texture") == true
+					and material.get_shader_parameter("normal_texture") is Texture2D
+					and is_equal_approx(material.get_shader_parameter("normal_scale"), Meadow.CARD_NORMAL_DEPTH))
+	_check("both photographic grasses are present", card_species.size() == 2)
+	_check("meadow normal depth retains detail below the source strength",
+		Meadow.CARD_NORMAL_DEPTH > 0.0 and Meadow.CARD_NORMAL_DEPTH < 1.0)
+	# A later non-meadow batch must still get the unmodified wind template.
+	var batches := {}
+	PlantLibrary.queue(batches, "grass_lolipop_tall", Transform3D.IDENTITY, 1)
+	var other := PlantLibrary.build(batches, true)
+	var other_card := other.get_child(0) as MultiMeshInstance3D
+	var other_material := other_card.multimesh.mesh.surface_get_material(0) as ShaderMaterial
+	_check("meadow depth stays local to its batches", other_material.get_shader_parameter("meadow_grass") != true
+		and is_equal_approx(other_material.get_shader_parameter("normal_scale"), 1.0))
+	other.free()
 	_check("build joins the live-visibility group", root.is_in_group(Meadow.GROUP))
 	root.free()
+	if DisplayServer.get_name() != "headless":
+		await _test_blade_lighting()
 
 	# Graphics setting: display preferences mirror the module, unknown values fall back to on.
 	_check("display preference levels mirror the module",
@@ -141,6 +165,69 @@ func _initialize() -> void:
 	print("runway meadow checks: %d checks, %d failures; high plants=%d triangles=%d" % [
 		checks, failures, high.size(), triangles])
 	quit(1 if failures > 0 else 0)
+
+
+## Two opposite faces with the same upward canopy normal, as on the opaque clumps.
+## A material without meadow lighting must expose the back-face flip in this fixture.
+func _test_blade_lighting() -> void:
+	var batches := {}
+	PlantLibrary.queue(batches, "grass_common_tall", Transform3D.IDENTITY, 1)
+	var plants := PlantLibrary.build(batches, true)
+	var batch := plants.get_child(0) as MultiMeshInstance3D
+	Meadow._enable_instance_tint(batch)
+	var material := batch.multimesh.mesh.surface_get_material(0) as ShaderMaterial
+	_check("opaque grass uses the canopy normals", material.get_shader_parameter("meadow_grass") == true)
+	plants.free()
+	material.set_shader_parameter("use_albedo_texture", false)
+	material.set_shader_parameter("albedo_color", Color(0.18, 0.42, 0.07))
+	var viewport := SubViewport.new()
+	viewport.size = Vector2i(192, 96)
+	viewport.own_world_3d = true
+	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	root.add_child(viewport)
+	var camera := Camera3D.new()
+	camera.set_orthogonal(1.0, 0.1, 10.0)
+	camera.position.z = 3.0
+	camera.environment = Environment.new()
+	camera.environment.ambient_light_source = Environment.AMBIENT_SOURCE_DISABLED
+	camera.environment.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
+	camera.environment.background_mode = Environment.BG_COLOR
+	camera.environment.background_color = Color.BLACK
+	viewport.add_child(camera)
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees.x = -55.0
+	viewport.add_child(sun)
+	var arrays := QuadMesh.new().surface_get_arrays(0)
+	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+	normals.fill(Vector3.UP)
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	for side in [-1, 1]:
+		var face := MeshInstance3D.new()
+		face.mesh = mesh
+		face.material_override = material
+		face.position.x = side * 0.5
+		face.rotation.y = PI if side == 1 else 0.0
+		viewport.add_child(face)
+	var lit := await _face_samples(viewport)
+	material.set_shader_parameter("meadow_grass", false)
+	var control := await _face_samples(viewport)
+	material.set_shader_parameter("meadow_grass", true)
+	sun.visible = false
+	var dark := await _face_samples(viewport)
+	_check("the control distinguishes the blade faces", absf(control.x - control.y) > 0.10, str(control))
+	_check("both blade faces receive the same sunlight", minf(lit.x, lit.y) > 0.10 and absf(lit.x - lit.y) < 0.01, str(lit))
+	_check("without light neither face glows", maxf(dark.x, dark.y) < 0.01, str(dark))
+	print("blade green, lit / control / dark: ", lit, " / ", control, " / ", dark)
+	viewport.free()
+
+
+func _face_samples(viewport: SubViewport) -> Vector2:
+	for frame in 2:
+		await RenderingServer.frame_post_draw
+	var image := viewport.get_texture().get_image()
+	return Vector2(image.get_pixel(48, 48).g, image.get_pixel(144, 48).g)
 
 
 ## UI-T3: retained layouts are exact, independent copies, bounded, keyed on every input, and reused by build.

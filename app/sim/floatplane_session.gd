@@ -8,6 +8,7 @@ const BoatSession := preload("res://sim/boat/session.gd")
 
 var floats: TwinFloats
 var _first_float_probe := 0
+var _prepared_hull := PackedFloat64Array()
 var _solid_probes := PackedFloat64Array()
 var _contact_radius := INF
 var _water_pose := PackedFloat64Array()
@@ -28,7 +29,8 @@ func prepare_floatplane(variant := "g30") -> bool:
 	if not set_lake_context(water): return false
 	floats = TwinFloats.new()
 	floats.prepare(HeronGeometry, aircraft.model.cg_le, BoatSession.native_evaluator())
-	_solid_probes = aircraft.model.crash_hull.duplicate()
+	_prepared_hull = aircraft.model.crash_hull.duplicate()
+	_solid_probes = _prepared_hull.duplicate()
 	_solid_probes.append_array(floats.keels)
 	_contact_radius = maxf(TwinFloats.RADIUS, _contact_probe_reach())
 	for i in range(0, _solid_probes.size(), 3):
@@ -59,10 +61,23 @@ func _resolve_collision_step_with_lake(previous: PackedFloat64Array, candidate: 
 		next_tick: int, mass_at_fraction: Callable = Callable()) -> PackedFloat64Array:
 	# Every rotated probe stays inside this sphere, and the datum moves
 	# linearly during the sweep. Still test obstacles throughout the flight.
-	if maxf(previous[2], candidate[2]) + _contact_radius < 0.0:
+	if maxf(previous[2], candidate[2]) + _contact_radius < 0.0 and aircraft.model.crash_hull == _prepared_hull:
 		_last_lake_event = null
 		return _resolve_land_and_scenery(previous, candidate, next_tick, mass_at_fraction)
 	return super._resolve_collision_step_with_lake(previous, candidate, next_tick, mass_at_fraction)
+
+
+func _flat_ground_hit_outside_lake(previous: PackedFloat64Array, candidate: PackedFloat64Array,
+		next_tick: int) -> Dictionary:
+	# The lake owns terrain throughout the bank. When the entire rotating
+	# hull stays inside, every flat-ground crossing would be discarded.
+	if floats != null and aircraft.model.crash_hull == _prepared_hull \
+			and SceneryCollision._state_is_valid(previous) and SceneryCollision._state_is_valid(candidate):
+		var travel := absf(candidate[0] - previous[0]) + absf(candidate[1] - previous[1])
+		var reach := travel + _contact_radius + LakeSurface.CONTACT_EPSILON_M
+		if LakeSurface._signed_polygon_distance(_lake.bank_ne_m, previous[0], previous[1]) > reach:
+			return {impact = null, fraction = INF}
+	return super._flat_ground_hit_outside_lake(previous, candidate, next_tick)
 
 
 func reset(preserve_radio_readiness := false) -> void:

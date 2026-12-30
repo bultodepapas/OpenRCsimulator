@@ -25,6 +25,7 @@ const BYTE_LIMIT := 192 * 1024 * 1024
 const PENDING_LIMIT := 8
 ## Larger than the packaged record limit: the Extra 300 EP's casters alone take 11.5 MB.
 const RECORD_LIMIT := 32 * 1024 * 1024
+const COMPRESS_FROM := 64 * 1024
 
 ## Headless runs (tests and tools) never touch the player profile; OPENRC_HOME_GEOMETRY_CACHE=off disables it.
 static var enabled := DisplayServer.get_name() != "headless" and OS.get_environment("OPENRC_HOME_GEOMETRY_CACHE") != "off"
@@ -46,9 +47,17 @@ class RecordWrite extends RefCounted:
 	var bytes: PackedByteArray
 	var digest := ""
 	var size: int
+	var raw_size := 0
 	var task: int
 
 	func write() -> void:
+		# Repeated shadow vertices compress well. Hash the smaller on-disk
+		# representation so a later menu visit also verifies fewer bytes.
+		if bytes.size() >= COMPRESS_FROM:
+			var compressed := bytes.compress(FileAccess.COMPRESSION_ZSTD)
+			if not compressed.is_empty() and compressed.size() < bytes.size():
+				raw_size = bytes.size()
+				bytes = compressed
 		size = bytes.size()
 		_store()
 		# Home may have given way to a flight before the next idle poll.
@@ -155,10 +164,8 @@ static func lookup(key: String, model: Dictionary) -> Dictionary:
 	if entry.is_empty():
 		return {}
 	var start := Time.get_ticks_usec()
-	var path := directory.path_join(str(entry.file))
-	var bytes := FileAccess.get_file_as_bytes(path)
-	if bytes.is_empty() or bytes.size() > RECORD_LIMIT or bytes.size() != int(entry.bytes) \
-			or Descriptor._digest(bytes) != str(entry.sha256):
+	var bytes := _read_record(entry)
+	if bytes.is_empty():
 		_forget(key) # a damaged vertex array can still decode; only the recorded digest proves the bytes
 		return {}
 	var record: Variant = bytes_to_var(bytes) # no objects: a profile file never creates one
@@ -172,6 +179,26 @@ static func lookup(key: String, model: Dictionary) -> Dictionary:
 	geometry.descriptor_route = "profile"
 	geometry.descriptor_lookup_usec = Time.get_ticks_usec() - start
 	return geometry
+
+
+## Four-field index rows are plain records. Compressed rows also give
+## the original length. Bound both allocations before reading or decoding.
+static func _read_record(entry: Dictionary) -> PackedByteArray:
+	var size := int(entry.bytes)
+	var raw_size := int(entry.get("raw_size", 0))
+	if size <= 0 or size > RECORD_LIMIT or (raw_size != 0 and (raw_size <= size or raw_size > RECORD_LIMIT)):
+		return PackedByteArray()
+	var file := FileAccess.open(directory.path_join(str(entry.file)), FileAccess.READ)
+	if file == null or file.get_length() != size:
+		return PackedByteArray()
+	var bytes := file.get_buffer(size)
+	file.close()
+	if bytes.size() != size or Descriptor._digest(bytes) != str(entry.sha256):
+		return PackedByteArray()
+	if raw_size == 0:
+		return bytes
+	var decoded := bytes.decompress(raw_size, FileAccess.COMPRESSION_ZSTD)
+	return decoded if decoded.size() == raw_size else PackedByteArray()
 
 
 ## Queue a live geometry for an idle write. Drops the CPU arrays from the live shape either way.
@@ -252,6 +279,8 @@ static func finish_write() -> bool:
 		DirAccess.remove_absolute(job.temporary)
 		return false
 	_index[job.key] = {file = name, bytes = job.size, sha256 = job.digest}
+	if job.raw_size > 0:
+		_index[job.key].raw_size = job.raw_size
 	_order.append(job.key)
 	_prune()
 	_save_index()
@@ -347,16 +376,24 @@ static func _load() -> void:
 	if not stored is Array or (stored as Array).size() > ENTRY_LIMIT:
 		return
 	for item: Variant in stored:
-		if item is Array and (item as Array).size() == 4 and item[0] is String and item[1] is String \
+		if item is Array and (item as Array).size() in [4, 5] and item[0] is String and item[1] is String \
 				and typeof(item[2]) == TYPE_INT and item[3] is String and str(item[1]).is_valid_filename() and str(item[1]).ends_with(".bin"):
+			if item.size() == 5 and (typeof(item[4]) != TYPE_INT or item[4] <= 0):
+				continue
 			_index[item[0]] = {file = item[1], bytes = item[2], sha256 = item[3]}
+			if item.size() == 5:
+				_index[item[0]].raw_size = item[4]
 			_order.append(item[0])
 
 
 static func _save_index() -> void:
 	var entries := []
 	for key: String in _order:
-		entries.append([key, _index[key].file, _index[key].bytes, _index[key].sha256])
+		var entry: Dictionary = _index[key]
+		var row := [key, entry.file, entry.bytes, entry.sha256]
+		if entry.has("raw_size"):
+			row.append(entry.raw_size)
+		entries.append(row)
 	var cfg := ConfigFile.new()
 	cfg.set_value("cache", "identity", identity())
 	cfg.set_value("cache", "entries", entries)

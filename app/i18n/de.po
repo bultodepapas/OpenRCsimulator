@@ -16400,3 +16400,9 @@ msgstr "Leichtes 3D-Kunstflugmodell · 1,50 m · 6S elektrisch"
 
 msgid "Experimental 3D aerobat. Mass distribution, aerodynamic response and battery losses are estimates pending flight tests."
 msgstr "Experimentelles 3D-Kunstflugmodell. Die Schätzwerte für Massenverteilung, aerodynamisches Verhalten und Akkuverluste müssen noch im Flug überprüft werden."
+
+msgid "Scale jet · 2.78 m · Twin JetCat P100-RX turbines"
+msgstr "Scale-Jet · 2,78 m · Zwei JetCat P100-RX-Turbinen"
+
+msgid "Experimental. The simulator combines thrust from both turbines. Mass distribution and handling are estimates pending flight tests."
+msgstr "Experimentell. Der Simulator fasst den Schub beider Turbinen zusammen. Massenverteilung und Flugverhalten sind Schätzungen, die noch im Flug zu prüfen sind."

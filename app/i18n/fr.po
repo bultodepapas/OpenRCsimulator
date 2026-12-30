@@ -16427,3 +16427,9 @@ msgstr "Avion de voltige 3D léger · 1,50 m · électrique 6S"
 
 msgid "Experimental 3D aerobat. Mass distribution, aerodynamic response and battery losses are estimates pending flight tests."
 msgstr "Avion de voltige 3D expérimental. La répartition des masses, la réponse aérodynamique et les pertes de la batterie restent à confirmer par des essais en vol."
+
+msgid "Scale jet · 2.78 m · Twin JetCat P100-RX turbines"
+msgstr "Jet maquette · 2,78 m · Deux turbines JetCat P100-RX"
+
+msgid "Experimental. The simulator combines thrust from both turbines. Mass distribution and handling are estimates pending flight tests."
+msgstr "Expérimental. Le simulateur combine la poussée des deux turbines. La répartition des masses et le comportement en vol sont des estimations à confirmer par des essais en vol."

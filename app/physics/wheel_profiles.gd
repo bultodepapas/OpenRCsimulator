@@ -11,6 +11,7 @@ const PROFILE_ALIASES := {
 # New aircraft use separate bundled registries to retain legacy file identities.
 # Caller-supplied registry paths never pass through this mapping.
 const PROFILE_FILES := {
+	"a10-thunderbolt": "res://data/ground/a10_thunderbolt/wheel_profiles.json",
 	"extra-300-electric": "res://data/ground/extra_300_electric/wheel_profiles.json",
 	"impulso-xl": "res://data/ground/impulso_xl/wheel_profiles.json",
 	"big-gasser-123": "res://data/ground/big_gasser_123/wheel_profiles.json",

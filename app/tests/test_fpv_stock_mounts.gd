@@ -109,7 +109,7 @@ func _check_station(airplane: Dictionary, mount: Transform3D) -> void:
 				if probe.id == "probe_nose_tip":
 					reference = Vector3(probe.model_position[0], probe.model_position[1], probe.model_position[2])
 					break
-		"turbo-lumber-evolution", "moonrunner-x99", "skywalker-x8":
+		"turbo-lumber-evolution", "moonrunner-x99", "skywalker-x8", "a10-thunderbolt":
 			var vertex: Array = airplane.data.landmarks.nose_spinner_tip.measured if airplane.visual_family == "turbo-lumber-evolution" else airplane.data.landmarks.nose_tip.model_m
 			reference = Vector3(vertex[0], vertex[1], vertex[2])
 		"extra-300-electric", "impulso-xl", "big-gasser-123", "mega-stick", "mega-stick-low-wing", "mega-stick-forward-sweep", "mega-stick-aft-sweep", "mega-stick-glider", "mega-stick-biplane", "guaro3d-twin-porter":
@@ -190,7 +190,7 @@ func _check_installation(id: String) -> void:
 			_check(Airplane.apply_propeller_diameter(airplane, 0.3302), id + ": install 13-inch blades")
 			_check_swept_prop(airplane, mount.origin.z, id + " 13-inch")
 	else:
-		_check(id == "sebart-avanti-s-a200-p100rx", id + ": rotorless Vantage Jet installation")
+		_check(id in ["sebart-avanti-s-a200-p100rx", "a10-thunderbolt"], id + ": rotorless turbine installation")
 	_check_articulation(airplane, mount, id)
 	_check_liveries(airplane, mount.origin.z)
 	var changed := airplane.duplicate()
@@ -203,8 +203,8 @@ func _check_installation(id: String) -> void:
 
 func _run() -> void:
 	var ids := Catalog.airplane_flyable_ids()
-	_check(ids.size() == 21 and ids.has("impulso-xl") and ids.has("guaro3d-twin-porter") and ids.has("extra-300-electric")
-		and ids.has("big-gasser-123") and ids.has("moonrunner-x99") and ids.has("mega-stick") and ids.has("mega-stick-biplane") and not ids.has("skywalker-x8"), "21 distinct catalog airplane configurations")
+	_check(ids.size() == 22 and ids.has("a10-thunderbolt") and ids.has("impulso-xl") and ids.has("guaro3d-twin-porter") and ids.has("extra-300-electric")
+		and ids.has("big-gasser-123") and ids.has("moonrunner-x99") and ids.has("mega-stick") and ids.has("mega-stick-biplane") and not ids.has("skywalker-x8"), "22 distinct catalog airplane configurations")
 	for id: String in ids:
 		_check_installation(id)
 	_check(Catalog.canonical_id("skywalker-x8") == "moonrunner-x99" and Catalog.visual_family("skywalker-x8") == "skywalker-x8",

@@ -4,8 +4,8 @@
   "price_date": "2026-10-25",
   "generated_from": {
     "price_catalog_sha256": "a4b6017efc68b5840d68a4701783f5b8b511d4d85aeb8304104a1dd416c06dea",
-    "aircraft_costing_sha256": "02dd2d6833f78c2ee93e82932706616704bea8e31f493dd4340d6fdb2337f5b1",
-    "aircraft_catalog_sha256": "e2b14efa2bb4b4ac29a0b250cd395aba023d72ad851fc64b4122b92d8a97b1a0",
+    "aircraft_costing_sha256": "2e608f41325f6935aa275f31059f0cb0a4f9444956fa2640b6aaa99cddae716b",
+    "aircraft_catalog_sha256": "bc27facdacce9b38d530775e983ffc7bb31ca6ba0af1600290de1d6aa5bc2264",
     "price_research_components_sha256": "9e4fae3dc663ff8212604790b1c2a3308cc7923f1164d5f71419cd6a77600bdd",
     "price_research_fleet_sha256": "c8b34bac1aabf0ce74a9c696e8bb65c888b39021f50e350b01c67dd46a4a9708"
   },
@@ -14722,6 +14722,525 @@
           "probe_stabilizer_left_tip",
           "probe_stabilizer_right_tip",
           "probe_tail_cone",
+          "probe_wing_left_le",
+          "probe_wing_left_te",
+          "probe_wing_right_le",
+          "probe_wing_right_te"
+        ]
+      }
+    },
+    {
+      "format": "openrc-aircraft-economics v1",
+      "aircraft_id": "a10-thunderbolt",
+      "source_sha256": "89f7257cd74e2fd5106f51f517f0540dd62dc1b6f347446b6065174d27832844",
+      "currency": "USD",
+      "price_date": "2026-10-25",
+      "valuation_kind": "independent_partial_inventory_costing",
+      "components": [
+        {
+          "id": "wing_left",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "wing_left"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Left wing, flap pair, aileron, servos and pylons. No matched installation quote."
+        },
+        {
+          "id": "fin_left",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "fin_left"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Left fin, rudder and servo. No matched installation quote."
+        },
+        {
+          "id": "nacelle_left",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "nacelle_left"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Left nacelle, mount, dummy fan and pipe. No matched installation quote."
+        },
+        {
+          "id": "turbine_left",
+          "quantity": 1,
+          "unit_minor": 278000,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "turbine_left"
+          ],
+          "price_basis": "exact_product_price",
+          "offer_id": "jetcat-p100-rx-850100-carf",
+          "notes": "One JetCat P100-RX, CARF 850100. Box contents and availability for a pair are unconfirmed."
+        },
+        {
+          "id": "main_gear_left",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "main_gear_left"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Left main retract, wheel, brake and door. No matched installation quote."
+        },
+        {
+          "id": "wing_right",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "wing_right"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Right wing, flap pair, aileron, servos and pylons. No matched installation quote."
+        },
+        {
+          "id": "fin_right",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "fin_right"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Right fin, rudder and servo. No matched installation quote."
+        },
+        {
+          "id": "nacelle_right",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "nacelle_right"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Right nacelle, mount, dummy fan and pipe. No matched installation quote."
+        },
+        {
+          "id": "turbine_right",
+          "quantity": 1,
+          "unit_minor": 278000,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "turbine_right"
+          ],
+          "price_basis": "exact_product_price",
+          "offer_id": "jetcat-p100-rx-850100-carf",
+          "notes": "One JetCat P100-RX, CARF 850100. Box contents and availability for a pair are unconfirmed."
+        },
+        {
+          "id": "main_gear_right",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "main_gear_right"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Right main retract, wheel, brake and door. No matched installation quote."
+        },
+        {
+          "id": "fuselage_forward",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "fuselage_forward"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Forward shell, cockpit and canopy. No matched installation quote."
+        },
+        {
+          "id": "fuselage_aft",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "fuselage_aft"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Aft shell and tailcone. No matched installation quote."
+        },
+        {
+          "id": "horizontal_tail",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "horizontal_tail"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Stabilizer, elevators and servos. No matched installation quote."
+        },
+        {
+          "id": "nose_gear",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "nose_gear"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Nose retract, steering, wheel and doors. No matched installation quote."
+        },
+        {
+          "id": "ecu_and_pumps",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "ecu_and_pumps"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Dual ecus, pumps, valves, tubing and full air traps. No matched installation quote."
+        },
+        {
+          "id": "radio_and_batteries",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "radio_and_batteries"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Receiver, wiring, radio and turbine battery packs. No matched installation quote."
+        },
+        {
+          "id": "fuel_tank",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "fuel_tank"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Two main cells and fittings. No matched installation quote."
+        },
+        {
+          "id": "fuselage_center",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "fuselage_center"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Central shell, saddle, spars, joiners and pneumatics. No matched installation quote."
+        },
+        {
+          "id": "fuel_flight",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [
+            "fuel_flight"
+          ],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Paired main cells, kerosene with 5% oil. No matched installation quote."
+        },
+        {
+          "id": "final_assembly_and_commissioning",
+          "quantity": 1,
+          "unit_minor": null,
+          "low_unit_minor": null,
+          "high_unit_minor": null,
+          "physical_inventory_ids": [],
+          "price_basis": "estimated",
+          "offer_id": null,
+          "notes": "Unpriced setup and commissioning labor. No salvage credit."
+        }
+      ],
+      "exclusions": [
+        {
+          "id": "nose_ballast_virtual",
+          "scope": "inventory",
+          "physical_inventory_ids": [
+            "nose_ballast_virtual"
+          ],
+          "reason": "Virtual reference-build balancing mass; it is not a purchasable component."
+        }
+      ],
+      "missing": [
+        "Exact airframe equipment, installation hardware, fuel, radio, controls, gear and labor prices remain unresolved. The two turbines alone do not price a complete model.",
+        "No replacement price for economic component: wing_left.",
+        "No replacement price for economic component: fin_left.",
+        "No replacement price for economic component: nacelle_left.",
+        "No replacement price for economic component: main_gear_left.",
+        "No replacement price for economic component: wing_right.",
+        "No replacement price for economic component: fin_right.",
+        "No replacement price for economic component: nacelle_right.",
+        "No replacement price for economic component: main_gear_right.",
+        "No replacement price for economic component: fuselage_forward.",
+        "No replacement price for economic component: fuselage_aft.",
+        "No replacement price for economic component: horizontal_tail.",
+        "No replacement price for economic component: nose_gear.",
+        "No replacement price for economic component: ecu_and_pumps.",
+        "No replacement price for economic component: radio_and_batteries.",
+        "No replacement price for economic component: fuel_tank.",
+        "No replacement price for economic component: fuselage_center.",
+        "No replacement price for economic component: fuel_flight.",
+        "No replacement price for economic component: final_assembly_and_commissioning."
+      ],
+      "complete": false,
+      "contact_components": {
+        "probe_nose": [
+          "fuselage_forward"
+        ],
+        "probe_canopy": [
+          "fuselage_forward"
+        ],
+        "probe_belly_forward": [
+          "fuselage_forward"
+        ],
+        "probe_belly_center": [
+          "fuselage_center"
+        ],
+        "probe_tail": [
+          "fuselage_aft"
+        ],
+        "probe_wing_left_le": [
+          "wing_left"
+        ],
+        "probe_wing_left_te": [
+          "wing_left"
+        ],
+        "probe_root_left": [
+          "wing_left"
+        ],
+        "probe_stab_left": [
+          "horizontal_tail"
+        ],
+        "probe_fin_left": [
+          "fin_left"
+        ],
+        "probe_engine_left": [
+          "nacelle_left",
+          "turbine_left",
+          "ecu_and_pumps"
+        ],
+        "probe_wing_right_le": [
+          "wing_right"
+        ],
+        "probe_wing_right_te": [
+          "wing_right"
+        ],
+        "probe_root_right": [
+          "wing_right"
+        ],
+        "probe_stab_right": [
+          "horizontal_tail"
+        ],
+        "probe_fin_right": [
+          "fin_right"
+        ],
+        "probe_engine_right": [
+          "nacelle_right",
+          "turbine_right",
+          "ecu_and_pumps"
+        ],
+        "contact_left": [
+          "main_gear_left"
+        ],
+        "contact_right": [
+          "main_gear_right"
+        ],
+        "contact_nose": [
+          "nose_gear"
+        ]
+      },
+      "propeller_component_id": "",
+      "propeller_inspection_ids": [],
+      "physical_signature": {
+        "inventory": {
+          "wing_left": {
+            "name": "left wing, flap pair, aileron, servos and pylons",
+            "mass": 1.95,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "fin_left": {
+            "name": "left fin, rudder and servo",
+            "mass": 0.39,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "nacelle_left": {
+            "name": "left nacelle, mount, dummy fan and pipe",
+            "mass": 0.66,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "turbine_left": {
+            "name": "left JetCat P100-RX",
+            "mass": 1.08,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "main_gear_left": {
+            "name": "left main retract, wheel, brake and door",
+            "mass": 0.85,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "wing_right": {
+            "name": "right wing, flap pair, aileron, servos and pylons",
+            "mass": 1.95,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "fin_right": {
+            "name": "right fin, rudder and servo",
+            "mass": 0.39,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "nacelle_right": {
+            "name": "right nacelle, mount, dummy fan and pipe",
+            "mass": 0.66,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "turbine_right": {
+            "name": "right JetCat P100-RX",
+            "mass": 1.08,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "main_gear_right": {
+            "name": "right main retract, wheel, brake and door",
+            "mass": 0.85,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "fuselage_forward": {
+            "name": "forward shell, cockpit and canopy",
+            "mass": 1.55,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "fuselage_aft": {
+            "name": "aft shell and tailcone",
+            "mass": 1.13,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "horizontal_tail": {
+            "name": "stabilizer, elevators and servos",
+            "mass": 0.68,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "nose_gear": {
+            "name": "nose retract, steering, wheel and doors",
+            "mass": 0.62,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "ecu_and_pumps": {
+            "name": "dual ECUs, pumps, valves, tubing and full air traps",
+            "mass": 0.72,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "radio_and_batteries": {
+            "name": "receiver, wiring, radio and turbine battery packs",
+            "mass": 1.18,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "fuel_tank": {
+            "name": "two main cells and fittings",
+            "mass": 0.48,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "fuselage_center": {
+            "name": "central shell, saddle, spars, joiners and pneumatics",
+            "mass": 3.465298191314,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "nose_ballast_virtual": {
+            "name": "virtual nose trim ballast",
+            "mass": 1.814701808686,
+            "mass_unit": "kg",
+            "energy_source": ""
+          },
+          "fuel_flight": {
+            "name": "paired main cells, kerosene with 5% oil",
+            "mass": 3.2407,
+            "mass_unit": "kg",
+            "energy_source": "kerosene"
+          }
+        },
+        "propulsion": {
+          "id": "propulsion_pair",
+          "kind": "turbine",
+          "propeller": false
+        },
+        "contacts": [
+          "contact_left",
+          "contact_nose",
+          "contact_right",
+          "probe_belly_center",
+          "probe_belly_forward",
+          "probe_canopy",
+          "probe_engine_left",
+          "probe_engine_right",
+          "probe_fin_left",
+          "probe_fin_right",
+          "probe_nose",
+          "probe_root_left",
+          "probe_root_right",
+          "probe_stab_left",
+          "probe_stab_right",
+          "probe_tail",
           "probe_wing_left_le",
           "probe_wing_left_te",
           "probe_wing_right_le",

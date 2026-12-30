@@ -16256,3 +16256,9 @@ msgstr "Лёгкая 3D-пилотажная модель · 1,50 м · элек
 
 msgid "Experimental 3D aerobat. Mass distribution, aerodynamic response and battery losses are estimates pending flight tests."
 msgstr "Экспериментальная 3D-пилотажная модель. Оценки распределения массы, аэродинамических характеристик и потерь в аккумуляторе требуют лётных испытаний."
+
+msgid "Scale jet · 2.78 m · Twin JetCat P100-RX turbines"
+msgstr "Реактивная модель-копия · 2,78 м · Две турбины JetCat P100-RX"
+
+msgid "Experimental. The simulator combines thrust from both turbines. Mass distribution and handling are estimates pending flight tests."
+msgstr "Экспериментальная модель. Симулятор суммирует тягу обеих турбин. Распределение массы и управляемость оценены приблизительно и требуют проверки в полёте."

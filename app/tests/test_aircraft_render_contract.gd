@@ -45,11 +45,12 @@ func _initialize() -> void:
 				check(entry.id + " authored throw " + surface, absf(surfaces[surface] - expected[surface]) < 1e-12)
 				check(entry.id + " aerodynamic sign/unit " + surface, absf(physical[surface] + deg_to_rad(expected[surface])) < 1e-12)
 				var angle: float = deg_to_rad(expected[surface]) * (1.0 if surface == "rudder" else -1.0)
-				# Imported V2 scenes (Vantage Jet, Lumber, F4U Corsair) bind rest-relative hinge records.
+				# Check every physical panel driven by a control, including split tails.
 				if str(airplane.model_manifest.builder.adapter) == "imported_glb":
-					var hinges: Array = ["elevator_left", "elevator_right"] \
-						if entry.id == Builder.AVANTI_ID and surface == "elevator" else [surface]
-					for hinge_name: String in hinges:
+					var bindings: Array = airplane.model_manifest.bindings.controls[surface].hinges
+					check(entry.id + " has hinges for " + surface, not bindings.is_empty())
+					for binding: Dictionary in bindings:
+						var hinge_name: String = binding.key
 						var hinge: Dictionary = airplane.hinges[hinge_name]
 						# Imported hinge-local +X can point either way; app_sign maps
 						# the public surface direction into that authored local basis.
@@ -64,10 +65,11 @@ func _initialize() -> void:
 					var hinge: Node3D = airplane.hinges[surface]
 					var actual: float = hinge.rotation.y if surface == "rudder" else hinge.rotation.x
 					check(entry.id + " actual hinge " + surface, absf(actual - angle) < 1e-6)
-			if entry.id == Builder.AVANTI_ID:
-				for flap: String in ["flap_left", "flap_right"]:
-					var hinge: Dictionary = airplane.hinges[flap]
-					check("inactive flap stays neutral " + flap, hinge.node.basis == hinge.rest)
+			if airplane.model_manifest.builder.adapter == "imported_glb":
+				for control: String in ["flap_left", "flap_right"]:
+					for binding: Dictionary in airplane.model_manifest.bindings.controls.get(control, {}).get("hinges", []):
+						var hinge: Dictionary = airplane.hinges[binding.key]
+						check(entry.id + " inactive flap stays neutral " + binding.key, hinge.node.basis == hinge.rest)
 		airplane.root.free()
 	print("AS render contract: %d checks, %d failures" % [checks, failures])
 	quit(1 if failures else 0)

@@ -6,6 +6,7 @@ const Customization := preload("res://render/aircraft_customization.gd")
 const PresentationSources := preload("res://render/presentation_sources.gd")
 
 const AIRCRAFT := [
+	"a10-thunderbolt",
 	"jensen-das-ugly-stik-60",
 	"gp-extra-300s-60",
 	"p51d-mustang-120",
@@ -42,8 +43,12 @@ func _test_fleet_bindings_and_mounts() -> void:
 			int(bindings.get("version", 0)) == 4 and int(bindings.get("source_proof_version", 0)) == 3
 			and str(bindings.get("presentation_engine_version", "")) == PresentationSources.ENGINE_VERSION_PIN
 			and bindings.get("presentation_sources", []) == PresentationSources.current_records())
-		_check(id + " exposes body, wing and tail paint", _slot_ids(bindings.get("paint_slots", [])) == ["body", "tail", "wing"]
-			or _slot_ids(bindings.get("paint_slots", [])) == ["body", "tail", "wing", "wing_tip"])
+		var slots := _slot_ids(bindings.get("paint_slots", []))
+		if id == "a10-thunderbolt":
+			_check(id + " exposes nacelles separately", slots == ["body", "nacelles", "tail", "wing"])
+		else:
+			_check(id + " exposes body, wing and tail paint", slots == ["body", "tail", "wing"]
+				or slots == ["body", "tail", "wing", "wing_tip"])
 		var paint: Array = []
 		for slot: Dictionary in bindings.get("paint_slots", []):
 			paint.append({"slot": slot.id, "color": "#A13BCCFF", "pattern": "solid", "accent": "none"})

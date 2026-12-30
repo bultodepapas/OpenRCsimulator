@@ -4480,6 +4480,8 @@ func _render_pose(pose: Dictionary, c: Dictionary, prop_angle: float, live_frame
 				_crash_director != null and _crash_director.active and not _airplane.root.visible)
 	_present_aircraft_root(pose, held_stik)
 	_airplane.propeller.rotation.z = prop_angle * float(_airplane.get("propeller_spin_sign", 1.0))
+	if _airplane.has("a10_fans") and session != null and not session.sim.aux.is_empty():
+		AirplaneBuilder.apply_turbine_fans(_airplane, session.sim.time(), float(session.sim.aux[0]))
 	_present_controls(c, held_stik)
 	if session != null and session.flaps_available():
 		AirplaneBuilder.apply_flaps(_airplane, session.flap_angle_deg()) # flap_state()'s angle, without its advisory

@@ -145,6 +145,8 @@ Lessons that change how to inspect aircraft, scenes and rendered evidence. Repor
 
 ## Cameras and presentation
 
+- **Place the VR panel from the adjusted pose.** After Stage recentering, the camera node can retain the previous eye height until another tracker notification. Even a one-shot process callback caught the old pose. Use the XR origin and the adjusted head pose once, then leave the panel in the world. Check both eyes before any manual recenter. [Windows startup and recovery](../research/virtual-reality/2026-12-29-interactive.md#windows-startup-and-focus)
+
 - **Check position separately from rotation.** The pinned engine kept head tracking confidence high with inferred and even unavailable position. Check both valid and tracked bits on a VIEW space, freeze the checkpoint and require a fresh Resume. [OpenXR position-loss trials](../research/virtual-reality/2026-12-29-tracking.md)
 
 - **Recenter twice from different positions.** A first OpenXR recenter can succeed while the next adds physical eye height to the pilot station again. On the pinned engine the render thread can still see the previous reference frame. In Stage, clear that frame before centering again. Check the actual camera after a known lean and on return. [Moving simulator evidence](../research/virtual-reality/2026-12-29-motion.md#repeated-recenter).

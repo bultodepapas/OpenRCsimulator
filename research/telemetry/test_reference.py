@@ -332,7 +332,7 @@ class PayloadTests(unittest.TestCase):
     def test_fixed_wing_counts_require_known_stock_fixed_wing(self):
         # Independently inspected player-selectable fixed-wing catalog IDs at the baseline.
         fixed_wing = ["jensen-das-ugly-stik-60", "stik-electric-6s", "gp-extra-300s-60", "extra-300-electric", "impulso-xl", "big-gasser-123", "guaro3d-twin-porter",
-                      "p51d-mustang-120", "f4u-corsair-250", "sebart-avanti-s-a200-p100rx",
+                      "p51d-mustang-120", "f4u-corsair-250", "sebart-avanti-s-a200-p100rx", "a10-thunderbolt",
                       "turbo-lumber-evolution", "moonrunner-x99"]
         activity = {
             "name": "activity_summary", "seq": 1, "active_seconds": 60,

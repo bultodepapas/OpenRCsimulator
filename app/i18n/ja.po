@@ -15506,3 +15506,9 @@ msgstr "軽量3Dアクロ機 · 1.50 m · 6S電動"
 
 msgid "Experimental 3D aerobat. Mass distribution, aerodynamic response and battery losses are estimates pending flight tests."
 msgstr "実験用3Dアクロ機です。質量分布、空力応答、バッテリー損失は推定値で、飛行試験による確認が必要です。"
+
+msgid "Scale jet · 2.78 m · Twin JetCat P100-RX turbines"
+msgstr "スケールジェット機 · 2.78 m · JetCat P100-RX タービン 2 基"
+
+msgid "Experimental. The simulator combines thrust from both turbines. Mass distribution and handling are estimates pending flight tests."
+msgstr "実験機。シミュレーターでは 2 基のタービンの推力を合算します。質量分布と操縦特性は推定値で、飛行試験による検証が必要です。"

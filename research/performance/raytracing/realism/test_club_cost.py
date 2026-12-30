@@ -98,6 +98,40 @@ class SustainedCost(unittest.TestCase):
         self.assertEqual(result["over_2_5_ms_windows"], [])
         self.assertEqual(result["preset_decision"], "inconclusive")
 
+    def test_120_cap_keeps_the_complete_circuit(self):
+        for arm in (self.off, self.full):
+            arm.update(frames=7201, step_ticks=2)
+            arm["timing"]["intervals"] = [
+                dict(tick=tick, frame=100 + j, begin_ns=1 + j * 8_333_333,
+                     end_ns=4_000_001 + j * 8_333_333 + (j if arm is self.full else 0))
+                for j, tick in enumerate(range(0, 14401, 2))]
+        self.full["draws"][1]["count"] += 3600
+        pair = sustained.compare(self.off, self.full, self.identity, cap=120)
+        self.assertEqual(pair["pairs"], 7201)
+        self.assertEqual(pair["full_minus_off_ms"]["max_tick"], 14400)
+        with self.assertRaises(ValueError):
+            sustained.compare(self.off, self.full, self.identity)
+        self.full["timing"]["submission_span_us"] = 30_000_000
+        with self.assertRaises(ValueError):
+            sustained.compare(self.off, self.full, self.identity, cap=120)
+
+    def test_medium_requires_the_actual_preset_on_both_arms(self):
+        for arm in (self.off, self.full):
+            arm["admission"]["requested"]["ray_tracing_quality"] = "medium"
+        self.full["admission"].update(effective_quality="medium",
+                                      profile=dict(sustained.PROFILE, samples=8, ambient_range_m=3))
+        for draw in self.full["draws"]:
+            draw.update(rays=[8, 4, 1], terms=dict(draw["terms"], ambient_range=3))
+        pair = sustained.compare(self.off, self.full, self.identity, quality="medium")
+        self.assertEqual(pair["pairs"], 3601)
+        with self.assertRaises(ValueError):
+            sustained.compare(self.off, self.full, self.identity)
+        for obj, changes in [(self.off["admission"]["requested"], {"ray_tracing_quality": "high"}),
+                             (self.full["draws"][0], {"rays": [16, 4, 1]}),
+                             (self.full["draws"][-1]["terms"], {"ambient_range": 5})]:
+            with patch.dict(obj, changes), self.assertRaises(ValueError):
+                sustained.compare(self.off, self.full, self.identity, quality="medium")
+
     def test_pass_profile_requires_matching_gpu_boundaries_and_actual_rays(self):
         stages = [dict(tick=s["tick"], frame=s["frame"], club_pre=s["begin_ns"] + 1_000_000,
                        club_post=s["end_ns"] - 500_000) for s in self.full["timing"]["intervals"]]

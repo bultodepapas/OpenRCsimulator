@@ -150,6 +150,17 @@ const _PROFILES := {
 			"contact_tail": [-1.10971510256331, 0.0, 0.128873993592372],
 		},
 	},
+	# A-10 tire contact points at the reference half fill. The nosewheel sits to the right of center.
+	"a10-thunderbolt": {
+		"span_m": 2.784,
+		"main_ids": ["contact_left", "contact_right"],
+		"stop_ids": ["contact_left", "contact_right", "contact_nose"],
+		"points": {
+			"contact_left": [-0.06693325077912188, -0.43559183673469387, 0.3738340593185377],
+			"contact_right": [-0.06693325077912188, 0.43559183673469387, 0.3738340593185377],
+			"contact_nose": [0.7450667492208781, 0.052081632653061226, 0.37383405931853775],
+		},
+	},
 	"sebart-avanti-s-a200-p100rx": {
 		"span_m": 2.0,
 		"main_ids": ["contact_main_left", "contact_main_right"],

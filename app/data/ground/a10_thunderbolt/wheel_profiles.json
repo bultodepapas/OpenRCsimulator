@@ -1,0 +1,92 @@
+{
+  "format": "openrc-wheel-profiles v1",
+  "description": "A-10 scale retracts with independent main brakes.",
+  "profiles": {
+    "a10-thunderbolt": {
+      "description": "Deployed tires from the 1/6.25 exterior. Wheel-only masses and brake torques are estimates.",
+      "contacts": {
+        "left": {
+          "wheel_radius": {
+            "value": 0.079306122,
+            "unit": "m",
+            "kind": "derived",
+            "source": "A-10 R3 dimensions.json wheel tread radius scaled by 2552/1078 mm per drawing unit"
+          },
+          "wheel_inertia": {
+            "value": 0.0008176299,
+            "unit": "kg·m2",
+            "kind": "estimated",
+            "source": "Uniform disk with estimated rotating mass 0.26 kg and R3 tread radius"
+          },
+          "spin_relaxation": {
+            "value": 0.03,
+            "unit": "s",
+            "kind": "borrowed",
+            "source": "GP-02 shared tire relaxation, as on the Avanti"
+          },
+          "brake_torque": {
+            "value": 3.2,
+            "unit": "N·m",
+            "kind": "estimated",
+            "source": "Pneumatic main brake, estimated 40 N tread force per wheel before friction limits"
+          },
+          "brake_availability": "available"
+        },
+        "right": {
+          "wheel_radius": {
+            "value": 0.079306122,
+            "unit": "m",
+            "kind": "derived",
+            "source": "A-10 R3 dimensions.json wheel tread radius scaled by 2552/1078 mm per drawing unit"
+          },
+          "wheel_inertia": {
+            "value": 0.0008176299,
+            "unit": "kg·m2",
+            "kind": "estimated",
+            "source": "Uniform disk with estimated rotating mass 0.26 kg and R3 tread radius"
+          },
+          "spin_relaxation": {
+            "value": 0.03,
+            "unit": "s",
+            "kind": "borrowed",
+            "source": "GP-02 shared tire relaxation, as on the Avanti"
+          },
+          "brake_torque": {
+            "value": 3.2,
+            "unit": "N·m",
+            "kind": "estimated",
+            "source": "Pneumatic main brake, estimated 40 N tread force per wheel before friction limits"
+          },
+          "brake_availability": "available"
+        },
+        "nose": {
+          "wheel_radius": {
+            "value": 0.05444898,
+            "unit": "m",
+            "kind": "derived",
+            "source": "A-10 R3 dimensions.json wheel tread radius scaled by 2552/1078 mm per drawing unit"
+          },
+          "wheel_inertia": {
+            "value": 0.0001556463,
+            "unit": "kg·m2",
+            "kind": "estimated",
+            "source": "Uniform disk with estimated rotating mass 0.105 kg and R3 tread radius"
+          },
+          "spin_relaxation": {
+            "value": 0.03,
+            "unit": "s",
+            "kind": "borrowed",
+            "source": "GP-02 shared tire relaxation, as on the Avanti"
+          },
+          "brake_torque": {
+            "value": 0.0,
+            "unit": "N·m",
+            "kind": "estimated",
+            "source": "Unbraked nose gear"
+          },
+          "brake_availability": "none"
+        }
+      }
+    }
+  }
+}

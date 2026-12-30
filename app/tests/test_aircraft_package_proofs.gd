@@ -52,6 +52,7 @@ func _run_parent() -> void:
 	_check("export includes current and historical MoonRunner families", families.has("moonrunner-x99") and families.has("skywalker-x8"))
 	_check("each export model family is unique", families.count("moonrunner-x99") == 1 and families.count("skywalker-x8") == 1)
 	_check("export includes the electric overlay exactly once", families.count("stik-electric-6s") == 1)
+	_check("export includes the A-10 family exactly once", families.count("a10-thunderbolt") == 1)
 	_check("export includes the Impulso XL family exactly once", families.count("impulso-xl") == 1)
 	_check("export includes the Twin Porter family exactly once", families.count("guaro3d-twin-porter") == 1)
 	var scratch := OS.get_environment("OPENRC_MODEL_PROOF_SCRATCH")

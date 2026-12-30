@@ -16,7 +16,7 @@ func _run() -> void:
 	for fixture: Array in [
 		[Builder.STIK_ID, "wood"], ["gp-extra-300s-60", "wood"],
 		["p51d-mustang-120", "wood"],
-		["moonrunner-x99", "foam"], [Builder.AVANTI_ID, "composite"],
+		["moonrunner-x99", "foam"], [Builder.AVANTI_ID, "composite"], ["a10-thunderbolt", "composite"],
 	]:
 		_exercise(fixture[0], fixture[1])
 	print("CR-09 wing roots: %d checks, %d failed" % [_checks, _failures])
@@ -48,6 +48,17 @@ func _exercise(id: String, construction: String) -> void:
 	scuffs.clear()
 	if id == Builder.STIK_ID:
 		_check("Stik keeps only its authored breaks", authored > 0 and wreck._reveal_nodes.size() == authored)
+	elif id == "a10-thunderbolt":
+		_check("A-10 uses its own section meshes without extra root surfaces",
+			plane.get_meta("premium_crash_parts", false) and wreck._reveal_nodes.size() == authored)
+		var pose := Transform3D(Basis.IDENTITY, Vector3(0, 4, 0))
+		wreck.start(pose, Vector3.DOWN * 10.0, Vector3.ZERO, {"class": 3, "component": "left_wing_tip"})
+		var panels := {}
+		for group: Dictionary in wreck._groups:
+			if group.kind in ["wing_left", "wing_right"]:
+				panels[group.kind] = group.detached
+		_check("A-10 separates only the struck wing", panels == {"wing_left": true, "wing_right": false})
+		wreck.reset()
 	else:
 		_check(id + " single pair of hidden surfaces", wreck._reveal_nodes.size() == authored + 2)
 		_check(id + " leaves the live aircraft untouched", plane.find_child("fracture_wing_left", true, false) == null)

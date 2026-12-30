@@ -71,7 +71,7 @@ func _initialize() -> void:
 		_check("reload " + entry.id, session.reload().begins_with("aircraft reloaded:"))
 		var meta: Dictionary = session.trace_meta()
 		var tail_model := "none" if not session.aircraft.model.surfaces.has("horizontal") else (
-			"split-camber-v1" if entry.id in ["big-gasser-123", "extra-300-electric", "impulso-xl", "f4u-corsair-250", "gp-extra-300s-60", "p51d-mustang-120", "sebart-avanti-s-a200-p100rx", "turbo-lumber-evolution",
+			"split-camber-v1" if entry.id in ["big-gasser-123", "extra-300-electric", "impulso-xl", "f4u-corsair-250", "gp-extra-300s-60", "p51d-mustang-120", "sebart-avanti-s-a200-p100rx", "a10-thunderbolt", "turbo-lumber-evolution",
 				"guaro3d-twin-porter", "jensen-das-ugly-stik-60", "stik-glow-61fx-2t", "stik-glow-55ax-2t", "stik-glow-fs64v-4t", "stik-electric-6s",
 				"mega-stick"] or entry.id.begins_with("mega-stick-") else "effective-angle-v1")
 		_check("%s elevator law" % entry.id, meta.elevator_model == tail_model)
@@ -139,16 +139,16 @@ func _initialize() -> void:
 				meta.propulsion_model == "propeller-shaft-coupled-rk4-v1" and meta.shaft_integrator == "coupled-rk4")
 			_check("%s propeller H-force" % entry.id, meta.propeller_h_force == ("hub-h-force-v1" if entry.id == "big-gasser-123" else "none"))
 			_check("%s slipstream" % entry.id, meta.propwash_model == ("wing-hover-and-tail-v1" if entry.id == "big-gasser-123" else "tail-slipstream-increment-v1"))
-		elif entry.id == "sebart-avanti-s-a200-p100rx":
-			_check("Vantage Jet continuous turbine governor", meta.propulsion_model == Turbine.CONTINUOUS_LAW
+		elif session.aircraft.model.propulsion.get("kind", "") == "turbine":
+			_check("%s continuous turbine governor" % entry.id, meta.propulsion_model == Turbine.CONTINUOUS_LAW
 				and meta.turbine_integrator == "rk4")
-			_check("Vantage Jet no propwash", meta.propwash_model == "none")
+			_check("%s no propwash" % entry.id, meta.propwash_model == "none")
 			if session.flaps_available():
 				var input_layout: Array = JSON.parse_string(meta.input_layout)
-				_check("Vantage Jet flap schema and law are explicit", meta.metadata_schema == "openrc-flight-meta v9"
+				_check("%s flap schema and law are explicit" % entry.id, meta.metadata_schema == "openrc-flight-meta v9"
 					and meta.flap_law == Flaps.LAW
 					and meta.flap_trace_schema == "openrc-flap-trace v1")
-				_check("Vantage Jet flap indices follow gear and the declared input order",
+				_check("%s flap indices follow gear and the declared input order" % entry.id,
 					meta.flap_aux_index == session.flap_aux_index()
 					and meta.flap_input_index == 6
 					and input_layout == ["roll", "pitch", "yaw", "throttle", "gear_down", "wheel_brake", "flaps"]
@@ -158,10 +158,11 @@ func _initialize() -> void:
 			_check("%s has a known electric battery law" % entry.id, ELECTRIC_LAWS.has(battery_kind))
 			_check("%s coupled electric motor" % entry.id, meta.propulsion_model == ELECTRIC_LAWS.get(battery_kind, "")
 				and meta.shaft_integrator == "coupled-rk4")
-			# FWU-34: an electric airplane that declares the segmented tail wake names it, never transported.
-			var electric_washed: bool = not session.aircraft.model.propulsion.get("slipstream", {}).is_empty()
-			_check("%s propwash is named exactly as declared" % entry.id,
-				meta.propwash_model == ("tail-slipstream-increment-v1" if electric_washed else "none"))
+			# A tractor may blow both the inboard wing and the tail, including on electric power.
+			var wake: Dictionary = session.aircraft.model.propulsion.get("slipstream", {})
+			var expected := "wing-hover-and-tail-v1" if wake.has("wing_stations") else (
+				"none" if wake.is_empty() else "tail-slipstream-increment-v1")
+			_check("%s propwash is named exactly as declared" % entry.id, meta.propwash_model == expected)
 		elif glow_profiled:
 			# EX-14c: a glow aircraft may declare the quasi-static tail slipstream (the Extra); it is then named, never transported.
 			var washed: bool = not session.aircraft.model.propulsion.get("slipstream", {}).is_empty()

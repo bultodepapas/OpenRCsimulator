@@ -15045,3 +15045,9 @@ msgstr "Acrobático 3D ligero · 1,50 m · eléctrico 6S"
 
 msgid "Experimental 3D aerobat. Mass distribution, aerodynamic response and battery losses are estimates pending flight tests."
 msgstr "Acrobático 3D experimental. La distribución de masas, la respuesta aerodinámica y las pérdidas de la batería son estimaciones pendientes de pruebas de vuelo."
+
+msgid "Scale jet · 2.78 m · Twin JetCat P100-RX turbines"
+msgstr "Reactor a escala · 2,78 m · Dos turbinas JetCat P100-RX"
+
+msgid "Experimental. The simulator combines thrust from both turbines. Mass distribution and handling are estimates pending flight tests."
+msgstr "Experimental. El simulador combina el empuje de las dos turbinas. La distribución de masas y la respuesta en vuelo son estimaciones pendientes de pruebas de vuelo."

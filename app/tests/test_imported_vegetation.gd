@@ -37,6 +37,7 @@ var _failures := 0
 
 func _initialize() -> void:
 	_test_catalog_and_parts()
+	_test_grass_occlusion()
 	_test_fit_and_aliases()
 	_test_default_sapling_group()
 	_test_batch_build_and_damage()
@@ -155,6 +156,48 @@ func _test_catalog_and_parts() -> void:
 				_check("%s %s: only leaves lose their grazing mirror (LGT-26)" % [asset_id, "foliage" if foliage else "bark"],
 					effective != null and is_equal_approx(effective.metallic_specular,
 						ImportedVegetation.LANDSCAPELAB_FOLIAGE_SPECULAR if foliage else original.metallic_specular))
+
+
+func _test_grass_occlusion() -> void:
+	for id: String in ["grass_common_short", "grass_common_tall", "grass_wispy_tall", "fern_1", "grass_lolipop_tall"]:
+		var asset := ImportedVegetation.get_asset(id)
+		var scene := load(asset.scene) as PackedScene
+		var source := scene.instantiate()
+		var instance := source.find_children("*", "MeshInstance3D", true, false).front() as MeshInstance3D
+		var original := instance.mesh as ArrayMesh
+		var draw := ImportedVegetation.get_parts(id)[0].mesh as ArrayMesh
+		if id in ["fern_1", "grass_lolipop_tall"]:
+			_check(id + " keeps its original mesh", draw == original)
+			source.free()
+			continue
+		var before := original.surface_get_arrays(0)
+		var after := draw.surface_get_arrays(0)
+		var raw: PackedColorArray = before[Mesh.ARRAY_COLOR]
+		var corrected: PackedColorArray = after[Mesh.ARRAY_COLOR]
+		var preserved := raw.size() == corrected.size() and not raw.is_empty()
+		var black := 0
+		var white := 0
+		for i in mini(raw.size(), corrected.size()):
+			black += int(raw[i].r == 0.0)
+			white += int(raw[i].r == 1.0)
+			var expected := lerpf(ImportedVegetation.GRASS_ROOT_LIGHT, 1.0, raw[i].r)
+			preserved = preserved and absf(corrected[i].r - expected) <= 0.5 / 255.0 \
+				and corrected[i].r == corrected[i].g and corrected[i].r == corrected[i].b and corrected[i].a == raw[i].a
+		_check(id + " keeps the source intact and retains a graded root shadow", black > 0 and white > 0 and preserved)
+		after[Mesh.ARRAY_COLOR] = raw
+		_check(id + " changes only RGB, retaining UVs, normals, topology and LODs", before == after
+			and original.get("_surfaces")[0].lods == draw.get("_surfaces")[0].lods
+			and original.surface_get_material(0) == draw.surface_get_material(0))
+		_check(id + " reuses the corrected mesh across fields", draw != original and draw == ImportedVegetation.get_parts(id)[0].mesh)
+		if id == "grass_common_tall":
+			var painted := ArrayMesh.new()
+			var colors := raw.duplicate()
+			colors[-1] = Color.RED
+			before[Mesh.ARRAY_COLOR] = colors
+			painted.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, before)
+			_check("a painted vertex prevents remapping the whole mesh",
+				ImportedVegetation._grass_occlusion(painted) == painted)
+		source.free()
 
 
 func _test_fit_and_aliases() -> void:

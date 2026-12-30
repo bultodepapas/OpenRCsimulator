@@ -345,11 +345,12 @@ static func _advance_build(context: _BuildContext) -> void:
 				context.result.set_meta("lake_error", "; ".join(lake_resolution.errors))
 			context.lake = lake_resolution.lake
 			if not context.lake.is_empty():
-				# A ground plane's optimized opaque shadow pass does not retain its shoreline discard.
-				# It must not cast a solid lid over the excavated bank and bed.
+				# Unsplit fallback geometry must not cast a solid lid over the excavated bank and bed.
 				for surface: Dictionary in context.field.surfaces:
 					if surface.type == "rough":
 						var turf := context.result.get_node(surface.id) as MeshInstance3D
+						if turf.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+							continue
 						turf.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 						for tile: Node in turf.find_children("*_tile_*", "MeshInstance3D", false, false):
 							(tile as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -616,11 +617,14 @@ static func _build_ground_surface(context: _BuildContext, surface: Dictionary) -
 	# retain L5's flat contract. No collision or simulation heights are introduced by this renderer.
 	var far_sectors: Array = []
 	var near_tiles: Array = []
+	var flat_disc := false
 	if surface.type == "rough" and plane.size == Vector2(40000.0, 40000.0):
 		# The near disc stays on this node; far sectors become children below (_add_horizon_sectors).
 		var pieces: Dictionary = Horizon.split_far(HORIZON_NEAR_RADIUS_M, HORIZON_SECTORS)
 		if not pieces.is_empty() and pieces.inner != null:
 			mesh_instance.mesh = pieces.inner
+			# Check the whole disc before tiling. Godot pads zero-height bounds by 0.00001 m.
+			flat_disc = mesh_instance.mesh.get_aabb().size.y < 0.0001
 			far_sectors = pieces.sectors
 			var cut: Dictionary = GroundTiles.split(pieces.inner) if GroundTiles.needed() else {}
 			if not cut.is_empty():
@@ -636,6 +640,10 @@ static func _build_ground_surface(context: _BuildContext, surface: Dictionary) -
 	if not context.materials.has(mesh_instance.material_override):
 		context.materials.append(mesh_instance.material_override as ShaderMaterial)
 	_add_horizon_sectors(mesh_instance, far_sectors)
+	# Children copy the cast setting. Keep the hills casting, then make the flat
+	# disc and its lamp tiles receive-only to prevent shadow bands at grazing angles.
+	if flat_disc:
+		mesh_instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_add_ground_children(mesh_instance, near_tiles, "tile", false)
 	context.result.add_child(mesh_instance)
 

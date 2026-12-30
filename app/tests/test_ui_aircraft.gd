@@ -14,6 +14,7 @@ const PREFS := "user://test_ui_aircraft_settings.cfg"
 const STIK := "jensen-das-ugly-stik-60"
 const EXTRA := "gp-extra-300s-60"
 const AVANTI := "sebart-avanti-s-a200-p100rx"
+const A10 := "a10-thunderbolt"
 const TIMBER := "turbo-lumber-evolution"
 const P51 := "p51d-mustang-120"
 const CORSAIR := "f4u-corsair-250"
@@ -173,6 +174,14 @@ func _run() -> void:
 	_check("Vantage Jet: the backdrop shows it, focus stays on the arrow", app.home_scene.airplane.aircraft_id == AVANTI and ui.focus_name() == "NextAircraft", ui.focus_name())
 	_check("choosing the Vantage Jet never starts a flight", app.flight == null)
 
+	await ui.tap(KEY_ENTER)
+	await _preview(app)
+	_check("A-10 previews the twin turbine with finite fuel and experimental status",
+		home.aircraft_id == A10 and app.home_scene.airplane.aircraft_id == A10
+		and home.aircraft_name_label.text == "A-10 Thunderbolt II"
+		and not home.fly_button.disabled and Catalog.has_finite_fuel(A10)
+		and home.aircraft_status_label.text.begins_with("Experimental"), home.aircraft_id)
+
 	# The Lumber is now the experimental, data-backed electric aircraft (TT-08/10).
 	await ui.tap(KEY_ENTER)
 	await _preview(app)
@@ -235,6 +244,9 @@ func _run() -> void:
 	await ui.tap(KEY_ENTER)
 	await _preview(app)
 	_check("previous again: the Lumber", home.aircraft_id == TIMBER, home.aircraft_id)
+	await ui.tap(KEY_ENTER)
+	await _preview(app)
+	_check("previous again: the A-10", home.aircraft_id == A10, home.aircraft_id)
 	await ui.tap(KEY_ENTER)
 	await _preview(app)
 	_check("previous again: the Vantage Jet", home.aircraft_id == AVANTI, home.aircraft_id)
@@ -365,17 +377,20 @@ func _run() -> void:
 		and app.flight.session.aircraft.model.id == TIMBER)
 	await _close(app)
 
-	# Keep the existing Extra adapter roundtrip alongside the new Lumber session checks.
-	app = await _app()
-	app.set_aircraft(EXTRA)
-	await ui.settle()
-	app.home.fly_button.grab_focus()
-	await ui.tap(KEY_ENTER)
-	await _preview(app)
-	await ui.settle()
-	_check("Fly with the Extra still starts the matching model and physics", app.flight != null and app.flight._airplane.aircraft_id == EXTRA
-		and app.flight.session.aircraft.model.id == EXTRA and app.home == null)
-	await _close(app)
+	# Exercise the electric propeller and twin turbine through the same Home launch.
+	for id: String in [EXTRA, A10]:
+		app = await _app()
+		app.set_aircraft(id)
+		await _preview(app)
+		await ui.settle()
+		app.home.fly_button.grab_focus()
+		await ui.tap(KEY_ENTER)
+		await _preview(app)
+		await ui.settle()
+		_check("Fly starts the matching model and physics for " + id,
+			app.flight != null and app.flight._airplane.aircraft_id == id
+			and app.flight.session.aircraft.model.id == id and app.home == null)
+		await _close(app)
 
 	# A preference naming an aircraft that no longer exists (or the wrong type) falls back to the default.
 	var cfg := ConfigFile.new()
