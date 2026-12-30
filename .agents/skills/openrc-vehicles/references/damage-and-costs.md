@@ -65,8 +65,8 @@ A folding propeller may add a follow-up row for itself. Below its two free limit
 
 | Family | Handling damage | Breakup | Bill |
 | --- | --- | --- | --- |
-| Cars, tracks | `vehicle_damage.gd` cuts drive, and steering on tracks. Energies fit the MT8 | Dents only | None |
-| Boats | `impact.gd`: hull, propeller and rudder | None | None. Percentages only |
+| Cars, tracks | `vehicle_damage.gd` cuts drive, and steering on tracks. Energies fit the MT8 | Dents only | From the damage values, [below](#cars-tracks-and-boats) |
+| Boats | `impact.gd`: hull, propeller and rudder | None | From the damage values, [below](#cars-tracks-and-boats) |
 | Quad | Rotor health scales thrust | Blades and chips | Small preview |
 | Blimp, gliders | Contact ends the flight | Skin deforms, gliders break | Inspection note without a price |
 | Helicopter | Contact ends the flight | Own wreck | Own card with a blade allowance |
@@ -74,7 +74,14 @@ A folding propeller may add a follow-up row for itself. Below its two free limit
 
 Quad, blimp, glider and helicopter bills pin the hash of the vehicle file in `app/data/economy/specialty-aircraft.json` or `xcell-research.json`. `flight_incident.gd` and `rotor_incident.gd` pin the hash of those two files. Renew the first, then the second. **If either is stale the bill disappears and the game says nothing.** Run `test_flight_incident` for the quad and blimp and `test_rotor_incident` for the helicopter. The gliders have no such test.
 
-Whether cars, boats and floatplanes should have a repair cost is an open owner decision. Do not invent one inside another task.
+### Cars, tracks and boats
+
+These keep a damage value from 0 to 1 for each area. Their bill is a function of those values and nothing else, so it cannot charge twice and needs no file hash.
+
+- **Prices and limits:** `app/data/economy/vehicle-costs.json`, edited by hand. Every part lists the damage areas that belong to it, the damage at which it is serviced and at which it is replaced, and both prices. Every area needs at least one part.
+- **Bill:** `app/economy/health_incident.gd` makes the same report an airplane gets. `app/ui/vehicle_bill.gd` shows it on the same card: a notice while moving, the full card after two seconds at rest or when a boat run ends, and the previous bill behind a button after a repair. It ignores replays and scripted runs, and `--accident-report=off` removes it.
+- **New part name:** add it to `COMPONENT_LABELS` in `app/ui/accident_report.gd` and to all eight `.po` files.
+- **Check:** `python3 research/crash-economics/test_vehicle_costs.py`, `test_vehicle_bill`, `test_ui_language`. A new vehicle without prices fails the first.
 
 ## When you test
 

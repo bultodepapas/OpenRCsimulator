@@ -16300,3 +16300,48 @@ msgstr "Jato em escala · 2,78 m · Duas turbinas JetCat P100-RX"
 
 msgid "Experimental. The simulator combines thrust from both turbines. Mass distribution and handling are estimates pending flight tests."
 msgstr "Experimental. O simulador combina o empuxo das duas turbinas. A distribuição de massa e o comportamento em voo são estimativas que ainda precisam de testes de voo."
+
+msgid "Body shell"
+msgstr "Carroceria"
+
+msgid "Chassis plate"
+msgstr "Placa do chassi"
+
+msgid "Suspension arm"
+msgstr "Braço da suspensão"
+
+msgid "Suspension link"
+msgstr "Tirante da suspensão"
+
+msgid "Shock absorber"
+msgstr "Amortecedor"
+
+msgid "Wheel and tire"
+msgstr "Roda com pneu"
+
+msgid "Track suspension"
+msgstr "Suspensão da esteira"
+
+msgid "Rubber track"
+msgstr "Esteira de borracha"
+
+msgid "Drivetrain"
+msgstr "Transmissão"
+
+msgid "Hull"
+msgstr "Casco"
+
+msgid "Propeller shaft"
+msgstr "Eixo da hélice"
+
+msgid "Costs follow the damage the vehicle already shows. They do not predict real failures."
+msgstr "Os custos seguem o dano que o veículo já mostra. Eles não preveem falhas reais."
+
+msgid "Prices compare with similar hobby parts. They are not offers or fit claims."
+msgstr "Os preços se baseiam em peças de modelismo parecidas. Não são ofertas nem garantia de encaixe."
+
+msgid "Water inside the vehicle and hidden damage are not assessed."
+msgstr "A água dentro do veículo e os danos ocultos não são avaliados."
+
+msgid "Contact depth limits follow the airplane: the limits written for the 2.88 kg Ugly Stik 60 are scaled by the cube root of its mass, between 0.75 and 1.5, and by its own structural crash depth."
+msgstr "Os limites de profundidade de contato dependem do avião: os limites definidos para o Ugly Stik 60 de 2,88 kg são ajustados pela raiz cúbica da massa, entre 0,75 e 1,5, e pela profundidade de ruptura da própria estrutura."

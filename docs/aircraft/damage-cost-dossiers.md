@@ -38,6 +38,10 @@ python3 research/crash-economics/audit_game_costs.py
 
 The profile generator refuses a service that costs more than the new part. It also scales the depth limits, which are written for the 2.88 kg Ugly Stik 60, by the size and structure of each airplane. [Damage and costs](../../.agents/skills/openrc-vehicles/references/damage-and-costs.md#rules-for-zones-and-prices) has the rule.
 
+## Cars and boats
+
+Ground vehicles and boats have no contact dossier. Their bill follows the damage values they already show, with prices in [vehicle-costs.json](../../app/data/economy/vehicle-costs.json). [How it works](../../.agents/skills/openrc-vehicles/references/damage-and-costs.md#cars-tracks-and-boats).
+
 ## Preserve price and incident identities
 
 Run the [price upkeep audit](../research/crash-damage-investigations/CR-38a/README.md) with an explicit as-of date when adding or refreshing a dossier. Review each observation date, package contents, approximation and gap. The catalog snapshot date does not refresh an older offer. For a price revision, retain the previous snapshot and run the [snapshot comparison](../research/crash-damage-investigations/CR-38b/README.md). Record product, package, seller and terms. Recheck even recent sale quotes.

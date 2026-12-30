@@ -15461,3 +15461,48 @@ msgstr "仿真喷气机 · 2.78 米 · 两台 JetCat P100-RX 涡轮发动机"
 
 msgid "Experimental. The simulator combines thrust from both turbines. Mass distribution and handling are estimates pending flight tests."
 msgstr "实验机型。模拟器将两台涡轮发动机的推力合并计算。质量分布和操纵特性均为估算值，尚待飞行测试验证。"
+
+msgid "Body shell"
+msgstr "车壳"
+
+msgid "Chassis plate"
+msgstr "底盘护板"
+
+msgid "Suspension arm"
+msgstr "悬挂摆臂"
+
+msgid "Suspension link"
+msgstr "悬挂连杆"
+
+msgid "Shock absorber"
+msgstr "减震器"
+
+msgid "Wheel and tire"
+msgstr "车轮和轮胎"
+
+msgid "Track suspension"
+msgstr "履带悬挂"
+
+msgid "Rubber track"
+msgstr "橡胶履带"
+
+msgid "Drivetrain"
+msgstr "传动系统"
+
+msgid "Hull"
+msgstr "船体"
+
+msgid "Propeller shaft"
+msgstr "螺旋桨轴"
+
+msgid "Costs follow the damage the vehicle already shows. They do not predict real failures."
+msgstr "费用依据模型已经显示的损坏计算，不预测真实故障。"
+
+msgid "Prices compare with similar hobby parts. They are not offers or fit claims."
+msgstr "价格参考类似的模型零件，不是报价，也不保证适配。"
+
+msgid "Water inside the vehicle and hidden damage are not assessed."
+msgstr "不评估模型内部进水和隐藏损坏。"
+
+msgid "Contact depth limits follow the airplane: the limits written for the 2.88 kg Ugly Stik 60 are scaled by the cube root of its mass, between 0.75 and 1.5, and by its own structural crash depth."
+msgstr "接触深度限值随飞机而定：为 2.88 kg 的 Ugly Stik 60 设定的限值，按其质量的立方根（0.75 到 1.5 之间）和自身结构的破坏深度进行缩放。"

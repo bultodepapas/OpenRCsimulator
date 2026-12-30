@@ -42,7 +42,7 @@ These constants fit the MT8. A much lighter, smaller or faster vehicle needs the
 - **Damage:** 180 J destroys a body face and 300 J the drive (`vehicle_damage.gd`). A slow crawler never reaches them.
 - **Air drag:** none. It matters above about 15 m/s.
 - **Energy:** electric cars never run out. Only nitro burns fuel.
-- Damage reduces drive, and steering on tracks. There is no breakup and no repair cost.
+- Damage reduces drive, and steering on tracks. There is no breakup. Repairs cost money: add your vehicle to the [price list](damage-and-costs.md#cars-tracks-and-boats).
 - Crawler and track fields belong to one `drive_configuration`. A nitro crawler is refused.
 
 Steering, checkpoints and events belong to the session. The vehicle ID is `_vehicle_id` there, `id` in the JSON, and absent in the catalog entry.

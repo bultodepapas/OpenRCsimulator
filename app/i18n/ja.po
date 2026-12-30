@@ -15512,3 +15512,48 @@ msgstr "スケールジェット機 · 2.78 m · JetCat P100-RX タービン 2 �
 
 msgid "Experimental. The simulator combines thrust from both turbines. Mass distribution and handling are estimates pending flight tests."
 msgstr "実験機。シミュレーターでは 2 基のタービンの推力を合算します。質量分布と操縦特性は推定値で、飛行試験による検証が必要です。"
+
+msgid "Body shell"
+msgstr "ボディシェル"
+
+msgid "Chassis plate"
+msgstr "シャーシプレート"
+
+msgid "Suspension arm"
+msgstr "サスペンションアーム"
+
+msgid "Suspension link"
+msgstr "サスペンションリンク"
+
+msgid "Shock absorber"
+msgstr "ショックアブソーバー"
+
+msgid "Wheel and tire"
+msgstr "ホイールとタイヤ"
+
+msgid "Track suspension"
+msgstr "履帯サスペンション"
+
+msgid "Rubber track"
+msgstr "ゴム履帯"
+
+msgid "Drivetrain"
+msgstr "駆動系"
+
+msgid "Hull"
+msgstr "船体"
+
+msgid "Propeller shaft"
+msgstr "プロペラシャフト"
+
+msgid "Costs follow the damage the vehicle already shows. They do not predict real failures."
+msgstr "費用は、車両や船にすでに現れている損傷に基づきます。実際の故障を予測するものではありません。"
+
+msgid "Prices compare with similar hobby parts. They are not offers or fit claims."
+msgstr "価格は類似の模型用部品を参考にしています。販売価格の提示や適合の保証ではありません。"
+
+msgid "Water inside the vehicle and hidden damage are not assessed."
+msgstr "内部への浸水と隠れた損傷は評価しません。"
+
+msgid "Contact depth limits follow the airplane: the limits written for the 2.88 kg Ugly Stik 60 are scaled by the cube root of its mass, between 0.75 and 1.5, and by its own structural crash depth."
+msgstr "接触深さの限界は機体によって変わります。2.88 kgのUgly Stik 60用に定めた限界を、質量の立方根(0.75~1.5)と機体構造の破壊深さに応じて調整します。"

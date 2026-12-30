@@ -160,6 +160,10 @@ var _effects: Node3D
 var _nitro_exhaust: CPUParticles3D
 var _wet_effects: Node3D
 var _damage_view: RefCounted
+## Repair bill, as for airplanes. Off with --accident-report=off, in scripted runs and when a caller clears the flag.
+const VehicleBill := preload("res://ui/vehicle_bill.gd")
+var accident_reports_enabled := true
+var _bill: Node
 var _effects_time_s := 0.0
 var enable_course_visual := true
 ## Production shares the aircraft field. Synthetic ramps remain an explicit research/test fixture.
@@ -375,6 +379,7 @@ func prepare_activity() -> void:
 	for spawn: Dictionary in _course.get("spawns", []):
 		if spawn.id == "lake_shore": dashboard.lake_available = true
 	add_child(dashboard)
+	_bill = VehicleBill.create(self, vehicle_id, _vehicle_entry.name, accident_reports_enabled)
 	dashboard.configure_model(_model)
 	if dashboard.tracked:
 		dashboard.independent_tracks.toggled.connect(_set_independent_tracks)
@@ -1126,6 +1131,7 @@ func _process(delta: float) -> void:
 	dashboard.update_snapshot(telemetry, session.paused, session.time_s(), session.recording,
 		_show_diagnostics or mode == 2, _snapshot, _last_controls)
 	dashboard.update_input_status(_controls_ready(_last_controls), _controller_requires_selection, _focused)
+	_update_bill()
 	if visual.travel_outside_art:
 		dashboard.message("Suspension beyond visual travel; see recorded physical state.", "Suspensión fuera del recorrido visual; consulta el estado físico grabado.")
 	var player := _car_audio()
@@ -1139,6 +1145,15 @@ func _process(delta: float) -> void:
 		else:
 			_foley.reset()
 		player.refill()
+
+## The bill reads accepted damage only. The garage hides it and a recovery archives it.
+func _update_bill() -> void:
+	if _bill == null or scripted_controls.is_valid():
+		return
+	_bill.suspend(dashboard.menu_visible)
+	_bill.observe(session.damage_snapshot().slice(0, 10), session.tick, session.time_s(),
+		Vector3(_snapshot[3], _snapshot[4], _snapshot[5]).length(), Vector3(_snapshot[10], _snapshot[11], _snapshot[12]).length())
+
 
 ## One adapter is kept for the scene's lifetime so recovery can track its decisions.
 ## LENS-01: built once the camera and session exist; rebuilt when Settings change during a drive.

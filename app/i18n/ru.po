@@ -16262,3 +16262,48 @@ msgstr "Реактивная модель-копия · 2,78 м · Две тур
 
 msgid "Experimental. The simulator combines thrust from both turbines. Mass distribution and handling are estimates pending flight tests."
 msgstr "Экспериментальная модель. Симулятор суммирует тягу обеих турбин. Распределение массы и управляемость оценены приблизительно и требуют проверки в полёте."
+
+msgid "Body shell"
+msgstr "Кузов"
+
+msgid "Chassis plate"
+msgstr "Плита шасси"
+
+msgid "Suspension arm"
+msgstr "Рычаг подвески"
+
+msgid "Suspension link"
+msgstr "Тяга подвески"
+
+msgid "Shock absorber"
+msgstr "Амортизатор"
+
+msgid "Wheel and tire"
+msgstr "Колесо с шиной"
+
+msgid "Track suspension"
+msgstr "Подвеска гусеницы"
+
+msgid "Rubber track"
+msgstr "Резиновая гусеница"
+
+msgid "Drivetrain"
+msgstr "Трансмиссия"
+
+msgid "Hull"
+msgstr "Корпус лодки"
+
+msgid "Propeller shaft"
+msgstr "Гребной вал"
+
+msgid "Costs follow the damage the vehicle already shows. They do not predict real failures."
+msgstr "Стоимость определяется повреждениями, которые уже видны на модели. Она не предсказывает реальные поломки."
+
+msgid "Prices compare with similar hobby parts. They are not offers or fit claims."
+msgstr "Цены взяты по похожим деталям для моделей. Это не предложения и не гарантия совместимости."
+
+msgid "Water inside the vehicle and hidden damage are not assessed."
+msgstr "Вода внутри модели и скрытые повреждения не оцениваются."
+
+msgid "Contact depth limits follow the airplane: the limits written for the 2.88 kg Ugly Stik 60 are scaled by the cube root of its mass, between 0.75 and 1.5, and by its own structural crash depth."
+msgstr "Пределы глубины контакта зависят от самолёта: пределы, заданные для Ugly Stik 60 массой 2,88 кг, масштабируются по кубическому корню его массы, от 0,75 до 1,5, и по глубине разрушения его собственной конструкции."

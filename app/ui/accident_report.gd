@@ -43,6 +43,22 @@ const COMPONENT_LABELS := {
 	"propeller": "Propeller",
 	"receiver": "Receiver",
 	"receiver_battery": "Receiver battery",
+	"body_shell": "Body shell",
+	"chassis_plate": "Chassis plate",
+	"suspension_arm": "Suspension arm",
+	"suspension_link": "Suspension link",
+	"shock_absorber": "Shock absorber",
+	"wheel": "Wheel and tire",
+	"track_suspension": "Track suspension",
+	"rubber_track": "Rubber track",
+	"drivetrain": "Drivetrain",
+	"motor": "Motor",
+	"engine": "Engine",
+	"fuel_tank": "Fuel tank",
+	"battery": "Battery",
+	"hull": "Hull",
+	"propeller_shaft": "Propeller shaft",
+	"rudder": "Rudder",
 }
 const TIMBER_COMPONENT_LABELS := {
 	"wing_main": "Wing, flaps, ailerons and servos",
@@ -61,6 +77,10 @@ const TIMBER_COMPONENT_LABELS := {
 	"battery_main": "4S 3200 mAh battery",
 }
 
+## Cars and boats: say "vehicle" where the card says "aircraft".
+var vehicle_wording := false
+## Space at the bottom of the screen that belongs to the vehicle's own panel, in pixels.
+var bottom_inset := 0.0
 var _surface: Control
 var _report_panel: PanelContainer
 var _toast_panel: PanelContainer
@@ -666,16 +686,16 @@ func _layout() -> void:
 	_details_scroll.custom_maximum_size.y = details_height
 	_report_panel.size = _report_panel.get_combined_minimum_size()
 	_report_panel.size.x = width
-	var max_height := float(metrics.max_panel_height)
+	var max_height := maxf(0.0, float(metrics.max_panel_height) - bottom_inset)
 	_report_panel.size.y = minf(_report_panel.size.y, max_height)
 	_report_panel.position = Vector2((viewport_size.x - width) * 0.5,
-		maxf(gutter, viewport_size.y - gutter - _report_panel.size.y))
+		maxf(gutter, viewport_size.y - gutter - bottom_inset - _report_panel.size.y))
 	var toast_width := minf(_scaled(470), maxf(0.0, viewport_size.x - gutter * 2.0))
 	_toast_panel.position = Vector2(viewport_size.x - gutter - toast_width, gutter)
 	_toast_panel.size = Vector2(toast_width, _toast_panel.get_combined_minimum_size().y)
 	_restore_button.size = _restore_button.get_combined_minimum_size()
 	_restore_button.position = Vector2((viewport_size.x - _restore_button.size.x) * 0.5,
-		viewport_size.y - gutter - _restore_button.size.y)
+		viewport_size.y - gutter - bottom_inset - _restore_button.size.y)
 
 
 static func layout_metrics(viewport_size: Vector2, ui_scale: float = 1.0) -> Dictionary:
@@ -887,7 +907,7 @@ func _rebuild_details() -> void:
 	if identity.get("aircraft_id") == "xcell-60-research":
 		_add_detail_text(tr("Helicopter") + " · " + _display_identifier(aircraft_name), true)
 	elif aircraft_name != "":
-		_add_detail_text(tr("Aircraft: %s") % _display_identifier(aircraft_name), true)
+		_add_detail_text((tr("Vehicle: %s") if vehicle_wording else tr("Aircraft: %s")) % _display_identifier(aircraft_name), true)
 	var incident_id := str(_report.get("incident_id", identity.get("incident_id", "")))
 	if incident_id != "":
 		_add_detail_text(tr("Incident: %s") % incident_id, true)
