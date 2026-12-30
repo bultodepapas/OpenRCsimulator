@@ -31,6 +31,7 @@ from bem import bem_tables  # noqa: E402
 from rate_moments import rate_moments_at_arp  # noqa: E402
 from roll_damping import weissinger_derivatives  # noqa: E402
 from aileron_effectiveness import derive_effectiveness  # noqa: E402
+from wing_axes import aileron_moments, induced_yaw, level_angle, wing_rates  # noqa: E402
 
 ID = "mega-stick"
 DATA = ROOT / "app/data"
@@ -304,12 +305,10 @@ def aerodynamics(donor, m, mass, cg):
     vx, _, vz = v["position"]["value"]
     yaw = (vx - cg[0]) / SPAN
     coeff = aero["coefficients"]
-    adverse = 0.30 * cl * coeff["Clda_right"]["value"]
     clq, cyr = 2 * ah * arm, -2 * cy * yaw
     cmq, cnr = rate_moments_at_arp(cmq_cg=-2 * ah * arm ** 2, cnr_cg=2 * cy * yaw ** 2 - 0.03, clq=clq, cyr=cyr,
                                    cg_aft_of_arp=cg[0] - ref["aero_reference_point"]["value"][0], chord=chord, span=SPAN)
-    changes = dict(CLq=clq, Cmq=cmq, CYp=2 * cy * (vz - cg[2]) / SPAN, CYr=cyr, Cnr=cnr,
-                   Cnda_right=-adverse, Cnda_left=adverse)
+    changes = dict(CLq=clq, Cmq=cmq, CYp=2 * cy * (vz - cg[2]) / SPAN, CYr=cyr, Cnr=cnr)
     for key, value in changes.items():
         coeff[key] = q(value, coeff[key]["unit"], "derived", AERO + f", wet CG and {SPEED:g} m/s reference")
         if key in ("Cmq", "Cnr"):
@@ -356,6 +355,7 @@ def aerodynamics(donor, m, mass, cg):
         planform_terms(coeff)
         tail_volume_terms(coeff, h, cg, chord)
     aileron_gain(coeff, surfaces)  # every airframe: the Stik's gain belongs to the Stik's wing (test_aileron_regimes)
+    wing_in_body_axes(coeff, cl, cy, v, cg, arp)
     cm0 = coeff["Cm0"]["value"] + CM0_REGIME_STEP.get(ID, 0.0)
     coeff["Cm0"] = q(round(cm0, 5), "1", "derived", AERO + "; Stik Cm0 shifted by the measured local-versus-oracle static "
                      "step at the 20 m/s trim (app/tests/test_regime_consistency.gd)")
@@ -377,6 +377,29 @@ def rate_cross_terms(coeff, cl, cy_fin, v, cg, arp):
                   Cnr=-0.25 * coeff["CD0"]["value"] + 2 * (l_v / SPAN) ** 2 * cy_fin - 0.0013 - dx * cyr / SPAN)
     for key, value in values.items():
         coeff[key] = q(value, coeff[key]["unit"], "derived", rule)
+
+
+def wing_in_body_axes(coeff, cl, cy_fin, v, cg, arp):
+    """FWU-48: turn the wing's stability-axis roll and yaw terms into the body axes of the coefficient table, and take the
+    yaw of uneven lift and of the ailerons from this wing's own lattice (research/aero/wing_axes.py). Runs last, on the final
+    Clp, Clda, CLa and CL0. The fin and body shares stay as they are."""
+    value = {key: coeff[key]["value"] for key in coeff}
+    y1, y2 = SPEC.get("ailerons", AILERONS_HIGH)
+    chord = AREA / SPAN
+    factors = induced_yaw(SPAN, [(0.0, chord), (SPAN / 2, chord)], lambda y: float(y1 <= y <= y2), kappa=0.9,
+                          quarter_chord_sweep_deg=SPEC.get("sweep_deg", 0.0))
+    angle = level_angle(cl, value["CL0"], value["CLa"])
+    z_v = v["position"]["value"][2]
+    fin_roll = 2 * cy_fin * ((z_v - cg[2]) / SPAN) ** 2 + (cg[2] - arp[2]) * value["CYp"] / SPAN
+    before = (value["Clp"] - fin_roll, cl / 4, -cl / 8, -0.25 * value["CD0"])
+    after = wing_rates(angle, cl, factors, clp=before[0], cnr=before[3])
+    why = "; FWU-48: wing share in body axes (research/aero/wing_axes.py)"
+    for key, old, new in zip(("Clp", "Clr", "Cnp", "Cnr"), before, after):
+        coeff[key] = q(value[key] + new - old, coeff[key]["unit"], coeff[key]["kind"], coeff[key]["source"] + why)
+    roll, yaw = aileron_moments(angle, cl, factors, clda=value["Clda_right"])
+    for side, sign in (("right", 1), ("left", -1)):
+        coeff["Clda_" + side] = q(sign * roll, "1/rad", coeff["Clda_" + side]["kind"], coeff["Clda_" + side]["source"] + why)
+        coeff["Cnda_" + side] = q(sign * yaw, "1/rad", "derived", AERO + why + ", induced drag K CL Clda with K from the lattice")
 
 
 def planform_terms(coeff):
