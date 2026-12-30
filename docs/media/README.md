@@ -11,6 +11,21 @@ The [root README](../../README.md) uses three of these four unedited 1280×720 P
 | [Chase](v0614-chase.png) | `chase/t010.0.png` | `49a72a9f50da035d` |
 | [Controls](v0614-controls.png) | `ui-hint-en.png` | `d95c7ab5ec241aa5` |
 
+### Clips for v0.9.0
+
+Made on 2026-12-30 from the Linux package that CI built at `cd422e574`. The v0.9.0 tag has the same game files; it only changes the time limits in `app/test.sh`. Godot 4.8 beta2 ran the package with the Compatibility renderer on a software driver (Mesa llvmpipe) at 1280×720, with Scene detail Extreme, Aircraft detail Full, Skin quality High, Ground and Shadows Ultra and Photographic daylight. The sky is fair-weather cumulus.
+
+A script gave stick inputs to the running simulator at 30 frames per simulated second and placed its own camera, with the interface hidden. The airplanes flew on the GDScript reference physics. The clips play at simulated speed, and the last 8 frames fade into the first 8 so that they loop. The smaller clips were scaled to 800×450, and the Névé clip to 640×360. There are no color or content edits. The clips show appearance only: they are not evidence of flight accuracy or frame rate.
+
+| Clip | View | SHA-256 prefix |
+| --- | --- | --- |
+| [play-manta-lake.webp](play-manta-lake.webp) | Manta 720 Nitro turning on the Club lake, low sun behind; 17:36 | `6d3990dc603bf16d` |
+| [play-heron-takeoff.webp](play-heron-takeoff.webp) | Heron 110 G30 taking off from the Club lake; default daylight | `ebc4d5b9d8ecca51` |
+| [play-manta-buoy.webp](play-manta-buoy.webp) | Manta 720 Nitro from behind, passing the buoys; 17:44 | `9bb644ef32e57588` |
+| [play-a10-turn.webp](play-a10-turn.webp) | A-10 Thunderbolt II, wheels up, in a steep turn over Club field; 17:36 | `d14f881e17dc3899` |
+| [play-impulso-rolls.webp](play-impulso-rolls.webp) | Impulso XL rolling over Club field; 17:20 | `1bda9dff2668e895` |
+| [play-neve-spin.webp](play-neve-spin.webp) | Névé 360 Trail turning on the spot, then driving off; 17:20 | `ec03cf8d568ddf59` |
+
 ### High-detail flight gallery
 
 Captured on 2026-12-22 on native Windows with an RTX 3090, from source `7ddc5a357` and Godot 4.8 beta2. The capture copy set the renderer to Forward+. Window 2560×1440, render scale 1.5, MSAA 8×, with Scene detail Extreme, Aircraft detail Full, Skin quality High, Ground and Shadows Ultra, Photographic daylight and High lens effects.
