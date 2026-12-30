@@ -1,20 +1,22 @@
 """Measure the X-PERC-9 pilot panel in a saved Linux or Windows stereo probe."""
 
 import argparse
+from hashlib import sha256
+from io import BytesIO
 import json
 from pathlib import Path
 import re
-
-import numpy as np
-from PIL import Image
+from statistics import median
 
 
 # Geometry of the fixed, forward-facing start panel in app/ui/vr_pause.gd.
-EDGES_M = np.array([-0.69, 0.69])
+EDGES_M = (-0.69, 0.69)
 DEPTH_M = 1.65
 
 
 def panel_edges(image, xr, eye, label, shift=0.0):
+    from PIL import ImageChops
+
     width, height = map(int, xr["eye_size"])
     if image.size != (width, height):
         raise ValueError(f"Unexpected eye target in {label}")
@@ -23,17 +25,19 @@ def panel_edges(image, xr, eye, label, shift=0.0):
     offset = xr["offsets"]["args"][eye]["args"][9]
     center = (1 - p[8]) * width / 2
     focal = p[0] * width / 2
-    expected = center + focal * (EDGES_M - offset - shift) / DEPTH_M
+    expected = [center + focal * (edge - offset - shift) / DEPTH_M for edge in EDGES_M]
     # Take the median over the central rows so text does not dominate.
     band = image.crop((0, int(height * .42), width, int(height * .58))).convert("RGB")
-    gradient = np.abs(np.diff(np.asarray(band, dtype=np.int16), axis=1)).sum(axis=2)
-    strength = np.median(gradient, axis=0)
+    gradient = ImageChops.difference(band.crop((0, 0, width - 1, band.height)),
+                                     band.crop((1, 0, width, band.height)))
+    pixels = gradient.load()
+    strength = [median(sum(pixels[x, y]) for y in range(band.height)) for x in range(width - 1)]
     mid = width // 2
-    found = np.array([strength[:mid].argmax(), mid + strength[mid:].argmax()])
+    found = [max(side, key=strength.__getitem__) for side in (range(mid), range(mid, width - 1))]
     # The gradient index is the pixel just before a rasterized edge.
-    if not np.all(np.abs(found - expected) < 2):
-        raise ValueError(f"{label} panel edges {found}, expected {expected.round(1)} px")
-    return found.tolist()
+    if not all(abs(x - target) < 2 and strength[x] > 0 for x, target in zip(found, expected)):
+        raise ValueError(f"{label} panel edges {found}, expected {[round(x, 1) for x in expected]} px")
+    return found
 
 
 def diagnostics(log: Path) -> tuple[dict, str]:
@@ -47,6 +51,8 @@ def diagnostics(log: Path) -> tuple[dict, str]:
 
 
 def verify(folder: Path, *, lean: bool = False) -> dict:
+    from PIL import Image
+
     log, = [*folder.glob("check/*/engine.log"), *folder.glob("checks/flight-*/engine.log")]
     xr, text = diagnostics(log)
     results = {}
@@ -72,26 +78,38 @@ def verify(folder: Path, *, lean: bool = False) -> dict:
                 measured.append(panel_edges(image, xr, eye, path.name, shift))
         results[tag] = measured
     if lean:
-        results["leftward_shift_px"] = (np.array(results["vr"]) - results["lean"]).tolist()
+        results["leftward_shift_px"] = [[a - b for a, b in zip(start, end)]
+                                        for start, end in zip(results["vr"], results["lean"])]
     return results
 
 
-def verify_cold(folder: Path) -> dict:
+def verify_cold(folder: Path, *, captures=None) -> dict:
     """Check the projection submitted by the Windows export before and after looking away."""
+    from PIL import Image
+
     log, = folder.glob("checks/cold-*/engine.log")
     xr, _ = diagnostics(log)
     width, height = map(int, xr["eye_size"])
-    sim = folder / "simulator"
+    # Earlier cold trials stored the runtime directly in the attempt profile.
+    # Require one location so mixed evidence cannot mask a bad capture.
+    sim, = [path for path in (folder / "OpenRC Simulator VR/simulator", folder / "simulator") if path.is_dir()]
     session, frame = None, 0
     initial = []
     measured = {}
     # Older trials saved only the initial and turned views. New trials
     # preserve the first frame before Recenter can mask a misplaced panel.
-    names = ["pilot", "turn"]
-    if (sim / "screenshot.arrival.bmp").exists() or (sim / "screenshot_status.arrival.json").exists():
-        names.insert(0, "arrival")
-    for name in names:
-        status = json.loads((sim / f"screenshot_status.{name}.json").read_text(encoding="utf-8"))
+    names = ["arrival", "pilot", "turn"]
+    if captures is not None:
+        if [c["capture"] for c in captures] != names:
+            raise ValueError("Expected arrival, pilot and turn captures in order")
+    elif not (sim / "screenshot.arrival.bmp").exists() and not (sim / "screenshot_status.arrival.json").exists():
+        names = names[1:]
+    for index, name in enumerate(names):
+        sidecar = sim / f"screenshot_status.{name}.json"
+        bitmap = sim / f"screenshot.{name}.bmp"
+        if not sidecar.is_file() or not bitmap.is_file():
+            raise ValueError(f"Missing simulator capture for {name}")
+        status = json.loads(sidecar.read_text(encoding="utf-8"))
         geo = status["geometry"]
         if (status["capture_id"] != name or status["layer"] != "projection_native" or status["eye"] != "both"
                 or geo["layout"] != "side_by_side" or not geo["session_id"]
@@ -99,7 +117,12 @@ def verify_cold(folder: Path) -> dict:
                 or not frame < status["requestFrame"] <= status["capturedFrame"] == geo["frame_id"]):
             raise ValueError(f"Unrelated simulator capture for {name}")
         session, frame = geo["session_id"], geo["frame_id"]
-        with Image.open(sim / f"screenshot.{name}.bmp") as pair:
+        data = bitmap.read_bytes()
+        if captures is not None:
+            record = captures[index]
+            if frame != record["frame"] or sha256(data).hexdigest() != record["sha256"]:
+                raise ValueError(f"Changed simulator capture for {name}")
+        with Image.open(BytesIO(data)) as pair:
             if (pair.format != "BMP" or pair.mode != "RGB" or pair.size != (2 * width, height)
                     or pair.size != (status["width"], status["height"]) or len(geo["projection_eyes"]) != 2):
                 raise ValueError(f"Unexpected stereo target for {name}")

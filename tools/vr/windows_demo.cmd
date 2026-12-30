@@ -3,7 +3,7 @@ rem The portable add-on keeps its own runtime. Only the original development
 rem launcher may use the shared worker's installation.
 setlocal EnableExtensions DisableDelayedExpansion
 cd /d "%~dp0" || exit /b 1
-set "GAME=%~dp0OpenRC Simulator.exe"
+set "GAME=%~dp0OpenRC Simulator VR.exe"
 set "PROFILE=%~dp0pilot-profile"
 set "RUNTIME=%~dp0OpenXR-Simulator-v1.7.1-windows"
 if /i "%~nx0"=="windows_demo.cmd" set "RUNTIME=D:\OpenRC\tools\vr\OpenXR-Simulator-v1.7.1-windows"
@@ -30,16 +30,6 @@ if errorlevel 1 (
     goto failed
 )
 :prepare
-if exist "%PROFILE%\" (
-    if not exist "%PROFILE%\.openrc-vr" goto conflict
-) else (
-    mkdir "%PROFILE%" || goto failed
-    type nul >"%PROFILE%\.openrc-vr" || goto failed
-)
-set "APPDATA=%PROFILE%"
-set "LOCALAPPDATA=%PROFILE%"
-set "TEMP=%PROFILE%"
-set "TMP=%PROFILE%"
 set "OPENRC_TELEMETRY_DISABLE=1"
 set "OPENRC_DEBUG_BRIDGE="
 set "OPENRC_VR_DEMO_LOOK="
@@ -47,19 +37,26 @@ set "SIMXR_DATA_DIR="
 set "SIMXR_AUTOMATION_ONLY="
 set "XR_RUNTIME_JSON="
 if /i "%~1"=="desktop" (
-    "%GAME%"
+    "%GAME%" --xr-mode off --rendering-method gl_compatibility --rendering-driver opengl3 -- --vr-setup
     if errorlevel 1 goto failed
     exit /b 0
 )
 if /i "%~1"=="headset" (
+    if exist "%PROFILE%\" (
+        if not exist "%PROFILE%\.openrc-vr" goto conflict
+    ) else (
+        mkdir "%PROFILE%" || goto failed
+        type nul >"%PROFILE%\.openrc-vr" || goto failed
+    )
     echo Highly experimental. Headset behavior unverified. Using your active OpenXR runtime.
     echo Use desktop mode first to configure a transmitter. Stop if uncomfortable.
-    "%GAME%" --log-file "%PROFILE%\pilot.log" --xr-mode on --rendering-method mobile --rendering-driver vulkan -- --vr-pilot
+    "%GAME%" --log-file "%PROFILE%\pilot.log"
     if errorlevel 1 goto failed
     exit /b 0
 )
 set "XR_RUNTIME_JSON=%RUNTIME%\openxr_simulator.json"
-set "SIMXR_DATA_DIR=%PROFILE%\simulator"
+if not defined APPDATA goto failed
+set "SIMXR_DATA_DIR=%APPDATA%\OpenRC Simulator VR\simulator"
 set "SIMXR_AUTOMATION_ONLY=1"
 set "OPENRC_VR_DEMO_LOOK=1"
 set "OPENRC_SCENE_DETAIL=low"
@@ -77,7 +74,7 @@ if not exist "%SIMXR_DATA_DIR%\settings.json" (
 )
 echo Simulated headset. Right-drag to look, wheel to lean, Home to reset.
 echo Press Enter to fly and Esc to pause.
-"%GAME%" --audio-driver Dummy --resolution 1920x1080 --xr-mode on --rendering-method mobile --rendering-driver vulkan -- --vr-pilot
+"%GAME%" --audio-driver Dummy --resolution 1920x1080
 if errorlevel 1 goto failed
 exit /b 0
 :missing
@@ -87,7 +84,7 @@ goto failed
 :conflict
 echo Existing pilot-profile folder is not an OpenRC VR profile. No changes made.
 :failed
-echo Use the desktop launcher to return to the ordinary menu.
+echo Use VR Setup.cmd to return to the setup menu.
 pause
 exit /b 1
 :usage

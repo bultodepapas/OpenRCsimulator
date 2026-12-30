@@ -473,6 +473,8 @@ func _on_home_stage(stage: String) -> void:
 
 
 func _animate_requested() -> bool:
+	if OS.has_feature(preload("res://app_state/build_info.gd").VR_VARIANT):
+		return false
 	return should_animate(DisplayServer.get_name(), OS.get_cmdline_user_args())
 
 

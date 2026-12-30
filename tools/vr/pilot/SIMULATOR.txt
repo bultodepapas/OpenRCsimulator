@@ -1,23 +1,25 @@
-OpenRC Simulator | Optional headset-free trial
+OpenRC Simulator VR | Optional headset-free trial
 
 Extract the pilot ZIP first. Extract this add-on into that same folder.
-Simulated VR.cmd and OpenRC Simulator.exe must sit side by side.
+Simulated VR.cmd and OpenRC Simulator VR.exe must sit side by side.
 Do not run the simulator's activation tools or change your system runtime.
 
 Double-click Simulated VR.cmd as a standard Windows user. It uses the
 included OpenXR Simulator 1.7.1 runtime for this process, a simulated
 Quest 3 profile, reduced scenery, a small render target and muted audio.
-It shares the private pilot-profile folder with Desktop.cmd. Quit one
-session before launching another. Disconnect radios for keyboard practice.
+It shares calibration with VR Setup.cmd and headset flight. Simulator
+settings live in %APPDATA%\OpenRC Simulator VR\simulator. Quit one session
+before launching another. Disconnect radios for keyboard practice.
 
 Right-drag to turn and tilt your head. Scroll to lean left or right.
 Home resets the physical pose. To restore the runway bearing after a
 rotated recenter, press Home and choose Recenter in the pause panel.
 
+Select the OpenRC game window if startup waits for focus.
 Choose Start flight with Enter. In flight, W adds throttle, Down pulls
 back and Right banks right. Press Esc to pause. Up and Down move through
 the menu. Enter confirms a choice. If focus changes, return to the game
-and choose Resume. Choose Quit to exit. Use Desktop.cmd for recovery.
+and choose Resume. Choose Quit to exit. Use VR Setup.cmd for recovery.
 
 For a file check without launching the game, run this in Command Prompt
 in the extracted folder.

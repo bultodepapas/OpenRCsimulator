@@ -1,7 +1,7 @@
 """Check a private Linux OpenXR flight, focus recovery, shutdown and exact replay."""
 
 import argparse
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 import json
 import os
 from pathlib import Path
@@ -16,6 +16,10 @@ import time
 
 ROOT = Path(__file__).resolve().parents[2]
 MOTION = ROOT / "tools/vr/monado_motion.py"
+if __name__ == "__main__":
+    sys.path.insert(0, str(ROOT))
+from tools.vr import windows_edition
+from tools.vr.flight_match import verify_replay
 
 
 @contextmanager
@@ -160,6 +164,20 @@ def with_position_layer(env, runtime, log, library):
                 OPENRC_VR_POSITION_TEST=str(log.parent.parent / "vr-position-test"))
 
 
+def flight_command(args, out):
+    command = [args.package] if args.package else [args.godot, "--path", "app"]
+    command += ["--audio-driver", "Dummy", "--display-driver", "x11", "--resolution", "1920x1080"]
+    if args.edition:
+        # Overriding XR mode here would hide missing multiview shaders in the preset.
+        log = out / "profile" / windows_edition.PRODUCT / "logs/godot.log"
+    else:
+        command += ["--xr-mode", "on", "--rendering-method", "mobile", "--rendering-driver", "vulkan"]
+        log = out / "profile/godot/app_userdata/OpenRC Simulator/logs/godot.log"
+    command += (["--", "--vr-pilot"] if args.package else
+                ["--script", "res://tests/probe_vr_runtime.gd", "--", "--vr-pilot", "--quick-flight", "--start=runway"])
+    return command, log
+
+
 def run_flight(args, out, runtime, env):
     display = 100 + secrets.randbelow(10000)
     if Path(f"/tmp/.X11-unix/X{display}").exists() or Path(f"/tmp/.X{display}-lock").exists():
@@ -197,13 +215,8 @@ def run_flight(args, out, runtime, env):
     for marker in markers:
         runner.extend(["--require-text", marker])
     runner.append("--")
-    runner.extend([args.package] if args.package else [args.godot, "--path", "app"])
-    runner.extend(["--audio-driver", "Dummy", "--display-driver", "x11",
-                   "--resolution", "1920x1080", "--xr-mode", "on", "--rendering-method", "mobile",
-                   "--rendering-driver", "vulkan"])
-    runner.extend(["--", "--vr-pilot"] if args.package else
-                  ["--script", "res://tests/probe_vr_runtime.gd", "--", "--vr-pilot", "--quick-flight", "--start=runway"])
-    log = out / "profile/godot/app_userdata/OpenRC Simulator/logs/godot.log"
+    command, log = flight_command(args, out)
+    runner.extend(command)
     xvfb = ["Xvfb", f":{display}", "-screen", "0", "1920x1080x24", "-auth", auth, "-nolisten", "tcp", "-noreset"]
     with child(xvfb, out / "xvfb.log", env) as server:
         wait_for(server, Path(f"/tmp/.X11-unix/X{display}").exists, out / "xvfb.log")
@@ -277,15 +290,15 @@ def verify(args, out, env):
     flight = json.loads(summary)
     if (flight["backend"] != args.backend or flight["backend_ok"] is not True or
             flight["accepted_ticks"] != 1200 or flight["native_ticks"] != (1200 if args.backend == "native" else 0)
-            or flight["numeric_sha256"] != args.digest or flight["aircraft_reacquired"] is not True):
+            or flight["numeric_sha256"] != args.digest or flight["aircraft_out_of_view"] is not True
+            or flight["aircraft_reacquired"] is not True):
         raise RuntimeError("Unexpected solver, flight or head movement")
     recording, = (out / "profile").rglob("*.orfl")
+    if args.edition and (out / "profile" / windows_edition.PRODUCT) not in recording.parents:
+        raise RuntimeError("Recording escaped the VR edition profile")
     subprocess.run([sys.executable, "tools/flight_log/flight_log.py", "replay", recording, "--out", out / "replay"],
                    env=dict(env, GODOT=str(args.godot)), check=True)
-    replay = json.loads((out / "replay/replay.json").read_text())
-    if (replay["mode"] != "exact" or replay["status"] != "ok" or not replay["complete"]
-            or replay["rows"] != 1201 or replay["first_tick"] != 0 or replay["final_tick"] != 1200):
-        raise RuntimeError("Exact replay failed")
+    verify_replay(out / "replay/replay.json", recording, args.backend)
     print(f"Matched {args.backend} and 1200 ticks. Focus, shutdown and exact replay passed. Inspect eyes in {out}.")
 
 
@@ -294,6 +307,8 @@ def main():
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--godot", type=Path)
     mode.add_argument("--package", type=Path, help="Cold Linux debug executable with the exit helper")
+    parser.add_argument("--edition", action="store_true",
+                        help="Run the source flight under the separate VR preset in a private copy")
     parser.add_argument("--wrapper", type=Path, default=Path("/usr/lib/x86_64-linux-gnu/libsocket_wrapper.so"))
     parser.add_argument("--digest")
     parser.add_argument("--expect-space", choices=("stage", "local"), help="Reject a silent reference space fallback")
@@ -301,6 +316,8 @@ def main():
     parser.add_argument("--backend", choices=("gdscript_reference", "native"), required=True)
     args = parser.parse_args()
     if args.package:
+        if args.edition:
+            parser.error("--edition requires --godot and a private source copy")
         args.package = args.package.resolve(strict=True)
         if args.digest or args.position_layer or not args.package.with_name("libopenrc_vr_exit.so").is_file():
             parser.error("--package needs its exit library and takes no flight digest or test layer")
@@ -330,7 +347,8 @@ def main():
                       ("XDG_CONFIG_HOME", "config")):
         (out / name).mkdir(mode=0o700)
         env[key] = str(out / name)
-    with tempfile.TemporaryDirectory(prefix="vr-xr-") as folder:
+    preset = windows_edition.staged(ROOT / "app") if args.edition else nullcontext()
+    with preset, tempfile.TemporaryDirectory(prefix="vr-xr-") as folder:
         run_flight(args, out, Path(folder), env.copy())
     verify(args, out, env)
 

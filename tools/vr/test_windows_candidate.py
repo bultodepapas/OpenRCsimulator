@@ -27,11 +27,14 @@ class CandidateTests(unittest.TestCase):
         self.receipt.write_text(json.dumps(self.pilot))
         dll = bytearray(pe(b"bridge"))
         struct.pack_into("<H", dll, 64 + 22, 0x2002)
+        self._install(dll, pilot_source.build_info(self.pilot))
+
+    def _install(self, dll, info):
         exe = embedded([
             (b"native/vr_exit/vr_exit.gdextension", b"res://openrc_vr_exit.dll"),
             (b"native/vr_exit/openrc_vr_exit.dll.sha256", sha256(dll).hexdigest().encode()),
             (b"native/vr_exit/LICENSE.godot-cpp.md", b"license"),
-            (b"build_info.json", json.dumps(pilot_source.build_info(self.pilot)).encode()),
+            (b"build_info.json", json.dumps(info).encode()),
         ])
         self.files = {pilot_kit.EXE: exe, "openrc_vr_exit.dll": dll, "LICENSE.godot-cpp.md": b"license"}
         self.expected = {name: sha256(data).hexdigest() for name, data in self.files.items()}
@@ -45,6 +48,7 @@ class CandidateTests(unittest.TestCase):
         return candidate.verify(self.root, self.kits)
 
     def test_exact_candidate_and_embedded_identity(self):
+        self.assertEqual(pilot_kit.EXE, "OpenRC Simulator VR.exe")
         self.assertEqual(self.verify(), (self.folder / pilot_kit.EXE, self.pilot, self.expected))
         self.pilot["source"]["commit"] = "c" * 40
         self.receipt.write_text(json.dumps(self.pilot))
@@ -58,8 +62,30 @@ class CandidateTests(unittest.TestCase):
             self.pins.write_text(json.dumps(pins))
             with self.subTest(pins=pins), self.assertRaisesRegex(ValueError, "binary pins"):
                 self.verify()
-        self.pins.write_text('{"OpenRC Simulator.exe":"x",' + json.dumps(self.expected)[1:])
+        self.pins.write_text('{' + json.dumps(pilot_kit.EXE) + ':"x",' + json.dumps(self.expected)[1:])
         with self.assertRaisesRegex(ValueError, "duplicate"):
+            self.verify()
+
+    def test_development_export_requires_its_own_inventory_and_exact_pins(self):
+        inventory = self.vr / "edition.json"
+        inventory.write_bytes(b'{"private_dirty":true}')
+        receipt = self.vr / candidate.DEVELOPMENT
+        identity = dict(format=candidate.DEVELOPMENT_FORMAT, snapshot_sha256=sha256(inventory.read_bytes()).hexdigest(),
+                        sha256=self.expected)
+        receipt.write_text(json.dumps(identity))
+        with self.assertRaisesRegex(ValueError, "Ambiguous"):
+            self.verify()
+        self.receipt.unlink()
+        with self.assertRaisesRegex(ValueError, "Unexpected Windows"):
+            self.verify()  # A clean pilot executable cannot pose as a local development build.
+        self._install(self.files["openrc_vr_exit.dll"], dict(dirty=True, variant="openrc_vr_experimental"))
+        with self.assertRaisesRegex(ValueError, "development receipt"):
+            self.verify()
+        identity["sha256"] = self.expected
+        receipt.write_text(json.dumps(identity))
+        self.assertEqual(self.verify(), (self.folder / pilot_kit.EXE, identity, self.expected))
+        inventory.write_bytes(b'{}')
+        with self.assertRaisesRegex(ValueError, "development receipt"):
             self.verify()
 
     def test_extra_file_or_changed_bytes(self):

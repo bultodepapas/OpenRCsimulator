@@ -5,6 +5,7 @@ signal home_requested
 
 const Session := preload("res://sim/floatplane_session.gd")
 const Heron := preload("res://aircraft/heron_110_model.gd")
+const Warmup := preload("res://render/flight_draw_warmup.gd")
 const Wake := preload("res://vehicles/boat/wake_trail.gd")
 const Detail := preload("res://render/scene_detail.gd")
 const PropBlur := preload("res://render/propeller_blur.gd")
@@ -160,6 +161,27 @@ func _fail(message: String) -> void:
 	if session.sim != null:
 		session.sim.set_paused(true)
 	printerr(message)
+
+
+## Draw the first moving surfaces while the loading cover still owns the
+## camera. A partial blur exercises both the fading blades and the disc.
+func prepare_drive_view(ready: Callable) -> Dictionary:
+	if can_process() or not ready.is_valid() or not ready.call() or not camera.is_current() \
+			or not session.sim.paused or session.sim.tick != 0:
+		return {}
+	var rpm := float(session.sim.aux[0])
+	if _blur != null:
+		var passing_hz := (PropBlur.BLUR_START_HZ + PropBlur.BLUR_FULL_HZ) * 0.5
+		_blur.update(60.0 * passing_hz / maxi(1, int(_blur.measured.blades)))
+	_update_wakes(0.0, Vector3.RIGHT * 2.0)
+	var result := await Warmup.settle_flight(self, ready)
+	if is_instance_valid(_blur):
+		_blur.update(rpm)
+	for trail in _wakes:
+		if is_instance_valid(trail):
+			trail.reset_effects()
+	_last_wet_time = -INF
+	return result
 
 
 func _build_field() -> void:

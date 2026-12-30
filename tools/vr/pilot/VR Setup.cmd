@@ -1,8 +1,8 @@
 @echo off
-rem Both shortcuts use this profile. Never forward command-line arguments.
+rem Both shortcuts share the VR edition's user data. Only headset logs go here.
 setlocal EnableExtensions DisableDelayedExpansion
 if not "%~2"=="" exit /b 2
-set "GAME=%~dp0OpenRC Simulator.exe"
+set "GAME=%~dp0OpenRC Simulator VR.exe"
 set "BRIDGE=%~dp0openrc_vr_exit.dll"
 set "PROFILE=%~dp0pilot-profile"
 if /i "%~1"=="check" goto check
@@ -15,16 +15,6 @@ if errorlevel 1 (
     echo Open the shortcut as a standard user without administrator privileges.
     goto failed
 )
-if exist "%PROFILE%\" (
-    if not exist "%PROFILE%\.openrc-vr" goto folder_error
-) else (
-    mkdir "%PROFILE%" || goto folder_error
-    type nul >"%PROFILE%\.openrc-vr" || goto folder_error
-)
-set "APPDATA=%PROFILE%"
-set "LOCALAPPDATA=%PROFILE%"
-set "TEMP=%PROFILE%"
-set "TMP=%PROFILE%"
 set "OPENRC_TELEMETRY_DISABLE=1"
 set "OPENRC_DEBUG_BRIDGE="
 set "OPENRC_VR_DEMO_LOOK="
@@ -32,13 +22,19 @@ set "SIMXR_DATA_DIR="
 set "SIMXR_AUTOMATION_ONLY="
 set "XR_RUNTIME_JSON="
 if /i "%~1"=="headset" goto headset
-"%GAME%"
+"%GAME%" --xr-mode off --rendering-method gl_compatibility --rendering-driver opengl3 -- --vr-setup
 if not "%ERRORLEVEL%"=="0" goto failed
 exit /b 0
 
 :headset
+if exist "%PROFILE%\" (
+    if not exist "%PROFILE%\.openrc-vr" goto folder_error
+) else (
+    mkdir "%PROFILE%" || goto folder_error
+    type nul >"%PROFILE%\.openrc-vr" || goto folder_error
+)
 echo Highly experimental. Headset behavior is unverified. Stop if uncomfortable.
-echo Using the active OpenXR runtime. Choose Desktop.cmd first to set up controls.
+echo Using the active OpenXR runtime. Choose VR Setup.cmd first to set up controls.
 set "RUN=1"
 :next_log
 set "LOG=%PROFILE%\pilot-%RUN%.log"
@@ -47,9 +43,9 @@ if exist "%LOG%" (
     goto next_log
 )
 echo Log file is "%LOG%"
-"%GAME%" --log-file "%LOG%" --xr-mode on --rendering-method mobile --rendering-driver vulkan -- --vr-pilot
+"%GAME%" --log-file "%LOG%"
 if "%ERRORLEVEL%"=="0" exit /b 0
-echo Close the VR session and double-click Desktop.cmd to return to the normal menu.
+echo Close the VR session and double-click VR Setup.cmd to return to the setup menu.
 goto failed
 
 :check

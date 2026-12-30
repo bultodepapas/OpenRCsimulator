@@ -7,6 +7,16 @@ extends RefCounted
 const PATH := "res://build_info.json"
 const FORMAT := "openrc-build v1"
 const RT_VARIANT := "openrc_rt_experimental"
+const VR_VARIANT := "openrc_vr_experimental"
+
+
+## The VR template boots into the pilot station. Only the setup shortcut opens Home.
+static func launch_args(args: PackedStringArray, vr := OS.has_feature(VR_VARIANT)) -> PackedStringArray:
+	if not vr or args.has("--vr-pilot"):
+		return args
+	if args == PackedStringArray(["--vr-setup"]):
+		return PackedStringArray()
+	return PackedStringArray(["--vr-pilot"]) + args
 
 
 ## The running build: { source ("export" | "development"), describe, commit, dirty, commit_date, version (numeric,
@@ -21,12 +31,14 @@ static func current(path := PATH) -> Dictionary:
 			for key in ["describe", "commit", "commit_date"]:
 				info[key] = str(data.get(key, ""))
 			info.dirty = data.get("dirty", false) == true
-			if data.get("variant") == RT_VARIANT:
-				info.variant = RT_VARIANT
+			if data.get("variant") in [RT_VARIANT, VR_VARIANT]:
+				info.variant = data.variant
 	info.parsed = parse_describe(info.describe, numeric)
 	info.label = info.parsed.semver if info.source == "export" else ""
-	if info.has("variant"):
+	if info.get("variant") == RT_VARIANT:
 		info.label += " RT Experimental"
+	elif info.get("variant") == VR_VARIANT:
+		info.label += " VR Experimental"
 	info.godot = Engine.get_version_info().string
 	return info
 

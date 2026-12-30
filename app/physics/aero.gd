@@ -215,8 +215,11 @@ static func _global_loads(s: PackedFloat64Array, air: Dictionary, d: Dictionary,
 			# The oracle's static tail sees the free-air downwash k_ε·CL_free(now); the ground leaves k_ε·σ_ε·CL_ge(now), so the
 			# tail's angle grows by k_ε·(CL_free − σ_ε·CL_ge) on the free slope. The strips' tail law gives the same difference.
 			var ge_tail: Dictionary = model.surfaces.horizontal
-			var wake_free := _wing_lift_coefficient_with(s, air, d, model, PackedFloat64Array(), true)
-			wake_ge = _wing_lift_coefficient_with(s, air, d, model, ge, true)
+			# Both wakes see the same strip velocities, incidence and stall sources.
+			# Only the lift law below depends on the ground factors.
+			var flow := _wing_flow(s, air, d, model)
+			var wake_free := _wing_lift_from_flow(flow, d, model, PackedFloat64Array(), true)
+			wake_ge = _wing_lift_from_flow(flow, d, model, ge, true)
 			wake_ge_known = true
 			var tail_speed := _tail_plane_speed(s, air, model, ge_tail)
 			var tail_cl: float = float(ge_tail.free_slope) * float(ge_tail.area) / S * (
@@ -990,26 +993,18 @@ static func wing_wake_velocity(s: PackedFloat64Array, air: Dictionary, d: Dictio
 
 static func _wing_lift_coefficient_with(s: PackedFloat64Array, air: Dictionary, d: Dictionary, model: Dictionary,
 		ge: PackedFloat64Array, dimensional := false) -> float:
+	return _wing_lift_from_flow(_wing_flow(s, air, d, model), d, model, ge, dimensional)
+
+
+static func _wing_lift_from_flow(wing_flow: Dictionary, d: Dictionary, model: Dictionary,
+		ge: PackedFloat64Array, dimensional: bool) -> float:
 	var ge_active := not ge.is_empty()
-	var p: float = s[RB.RATE]
-	var q: float = s[RB.RATE+1]
-	var r: float = s[RB.RATE+2]
-	var v: PackedFloat64Array = air.v_air
-	var v0: float = v[0]
-	var v2: float = v[2]
 	var a: Dictionary = model.aero
 	var env: Dictionary = model.envelope
 	var surfaces: Dictionary = model.surfaces
-	var cg: PackedFloat64Array = model.cg_le
-	var arp: PackedFloat64Array = model.reference.arp_le
-	var ax: float = -(arp[0]-cg[0]) + 0.0
-	var ay: float = arp[1]-cg[1]
-	var az: float = -(arp[2]-cg[2]) + 0.0
-	var twist: PackedFloat64Array = surfaces.get("station_incidence", PackedFloat64Array())
 	var ys: PackedFloat64Array = env.station_ys
 	var stations := ys.size()
 	var aileron_effect: float = surfaces.wing_aileron_effectiveness
-	var wing_flow := _wing_flow(s, air, d, model)
 	var angles: PackedFloat64Array = wing_flow.angles
 	var plane_speeds: PackedFloat64Array = wing_flow.speeds
 	var source_weights: PackedFloat64Array = wing_flow.sources

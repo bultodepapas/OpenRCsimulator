@@ -180,6 +180,13 @@ function New-OpenRCStartInfo {
                 throw "Missing project.godot in $folder"
             }
             $info.Arguments = ('--path "' + $folder + '" ' + $info.Arguments).TrimEnd()
+        } elseif ([IO.Path]::GetFileName($info.FileName) -eq 'OpenRC Simulator VR.exe') {
+            # The separate export owns its XR settings. Only the setup route overrides them.
+            $info.Arguments = if ($Mode -eq 'Desktop') {
+                '--xr-mode off --rendering-method gl_compatibility --rendering-driver opengl3 -- --vr-setup'
+            } else { '' }
+        } elseif ($Mode -ne 'Desktop') {
+            throw 'Use OpenRC Simulator VR.exe for headset and simulator trials, or specify a source -Project.'
         }
     } elseif ($Launch -or $Project -or $Mode -eq 'Desktop') { throw 'Specify -Exe for the Windows export or Godot editor.' }
 

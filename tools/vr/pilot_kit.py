@@ -10,10 +10,10 @@ from zipfile import ZIP_DEFLATED, ZipFile
 from tools.release import legal_notices
 from tools.testqueue import common
 from tools.vr import pilot_source, pilot_trial, windows_export
+from tools.vr.windows_edition import EXE, PRODUCT
 
 
 HERE = Path(__file__).resolve().parent
-EXE = "OpenRC Simulator.exe"
 BINARIES = (EXE, "openrc_vr_exit.dll", "LICENSE.godot-cpp.md")
 # Same Godot notices as the RT packager, verified against stock cafc17a19,
 # plus the headers from Khronos OpenXR-SDK release-1.1.53.
@@ -52,6 +52,11 @@ def approved_files(job, pilot):
             or checks["replay"]["rows"] != 1201 or checks["export"]["backend"] != checks["backend"]
             or not 0 < checks["export"]["xr_focus_hold_tick"] < checks["export"]["paused_tick"]):
         raise ValueError("Expected the matching pilot export, replay and focus exercise")
+    source = checks.get("stereo", {})
+    cold = checks["export"].get("stereo", {})
+    if (not source.get("vr") or not cold.get("arrival") or not cold.get("pilot")
+            or cold.get("both_eyes_changed") is not True):
+        raise ValueError("Missing source or export stereo checks")
     folder = root / "vr-simulator/windows"
     windows_export.validate(folder / EXE, pilot)
     expected = {name: artifacts[f"vr-simulator/windows/{name}"] for name in BINARIES}
@@ -70,7 +75,7 @@ def extras(dependencies):
         if sha256(data).hexdigest() != expected:
             raise ValueError(f"Unexpected dependency notice {name}")
         files["engine-notices/" + name] = data
-    for name in ("Desktop.cmd", "Experimental VR.cmd", "README.txt"):
+    for name in ("VR Setup.cmd", "Experimental VR.cmd", "README.txt"):
         files[name] = windows_text(HERE / "pilot" / name)
     return files
 
@@ -105,7 +110,8 @@ def package(job, identity: Path, dependencies: Path, target: Path):
         raise ValueError("Wrong source for pilot notices")
     files = extras(dependencies)
     expected.update({name: sha256(data).hexdigest() for name, data in files.items()})
-    build = dict(format="openrc-vr-pilot-v1", warning=LABEL, platform="Windows x86_64 debug",
+    build = dict(format="openrc-vr-pilot-v2", warning=LABEL, platform="Windows x86_64 debug",
+                 product=PRODUCT, executable=EXE, user_data="%APPDATA%\\" + PRODUCT,
                  game=pilot_source.build_info(pilot), game_inputs_sha256=pilot["inputs_sha256"],
                  simulator_backend=backend, sha256=expected)
     info = (json.dumps(build, indent=2, sort_keys=True) + "\n").encode("utf-8")

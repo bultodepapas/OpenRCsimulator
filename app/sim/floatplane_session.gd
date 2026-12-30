@@ -67,6 +67,23 @@ func _resolve_collision_step_with_lake(previous: PackedFloat64Array, candidate: 
 	return super._resolve_collision_step_with_lake(previous, candidate, next_tick, mass_at_fraction)
 
 
+func touches_ground(s: PackedFloat64Array) -> bool:
+	# The pre-tick guard tests solid ground only. Both ring distances can
+	# shrink by at most the probe reach, and the validated bed deepens
+	# monotonically with shoreline inset. Keep water entry on its own sweep.
+	if floats != null and aircraft.get("ok", false) and aircraft.model.crash_hull == _prepared_hull \
+			and SceneryCollision._state_is_valid(s):
+		var reach := _contact_radius + LakeSurface.CONTACT_EPSILON_M
+		var deepest := s[2] + reach
+		if deepest < 0.0:
+			return false
+		var inset := LakeSurface.shore_distance_validated(_lake, s[0], s[1]) - reach
+		if inset > 0.0 and LakeSurface._signed_polygon_distance(_lake.bank_ne_m, s[0], s[1]) > reach \
+				and deepest < float(_lake.water_level_down_m) + LakeSurface._bed_depth(_lake.bed_profile, inset):
+			return false
+	return super.touches_ground(s)
+
+
 func _flat_ground_hit_outside_lake(previous: PackedFloat64Array, candidate: PackedFloat64Array,
 		next_tick: int) -> Dictionary:
 	# The lake owns terrain throughout the bank. When the entire rotating
@@ -131,7 +148,7 @@ func _ground_evaluation(s: PackedFloat64Array, aux: PackedFloat64Array, values: 
 func _ground_up(s: PackedFloat64Array) -> float:
 	var up := super._ground_up(s)
 	if floats == null or not is_finite(up): return up
-	var blend := LakeSurface._blend_fraction(_lake, s[0], s[1])
+	var blend := 1.0 if floats.over_open_water(s, _lake) else LakeSurface._blend_fraction(_lake, s[0], s[1])
 	return lerpf(up, -float(_lake.water_level_down_m), blend)
 
 

@@ -111,6 +111,18 @@ class SustainedCost(unittest.TestCase):
         self.assertEqual(pair["full_minus_off_ms"]["max_tick"], 14400)
         with self.assertRaises(ValueError):
             sustained.compare(self.off, self.full, self.identity)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for name, report in (("off", self.off), ("full", self.full)):
+                (root / name).mkdir()
+                (root / name / "result.json").write_text(json.dumps(report))
+            (root / "identity.json").write_text(json.dumps(self.identity))
+            with patch.object(sys, "argv", ["reader", tmp, "--cap", "120", "--live", tmp]), \
+                    patch.object(sustained, "gpu_receipts", return_value={}), \
+                    patch.object(sustained, "live", side_effect=[{"arm": "off"}, {"arm": "full"}]), \
+                    patch.object(sustained, "check_live_group") as check, patch("builtins.print"):
+                sustained.main()
+                check.assert_called_once_with({"arm": "off"}, {"arm": "full"}, None)
         self.full["timing"]["submission_span_us"] = 30_000_000
         with self.assertRaises(ValueError):
             sustained.compare(self.off, self.full, self.identity, cap=120)
@@ -173,6 +185,12 @@ class SustainedCost(unittest.TestCase):
                     report = dict(source, start=start, end=start + 60)
                     (folder / mode / "result.json").write_text(json.dumps(report))
             self.assertTrue(sustained.alternating_pairs(root, 0)["within_gpu_budget"])
+            (root / "one").rename(root / "replacement")
+            self.assertEqual(sustained.alternating_pairs(root, 0)["pairs"][0]["name"], "replacement")
+            with patch.object(sustained, "clock_context", return_value={
+                    "driver": "621.40", "power": {"display_flags": ["Disabled", "Enabled"]}}):
+                with self.assertRaisesRegex(ValueError, "inactive display"):
+                    sustained.alternating_pairs(root, 0, power=True)
             path = root / "three/full/result.json"
             last = json.loads(path.read_text())
             for draw in last["timing"]["intervals"]:
@@ -404,6 +422,50 @@ class SustainedCost(unittest.TestCase):
                                                    vsync=True, phases=True), (["test"], receipt))
             with self.assertRaises(ValueError):
                 sustained.checked_log(Path(tmp), 120, automatic=True, capture_id="off", vsync=True)
+
+    def test_vulkan_memory_and_presents_share_the_desktop_clock(self):
+        events = ["device,1,52,1000", "chain,2,1,1920,1080,0", "alloc,3,1048576,1048576",
+                  "alloc,4,0,1048576", "free,5,0,1048576"]
+        events.extend(f"present,{i},{i+1},1,0,0" for i in range(10, 15011, 10))
+        events.extend(["free,15015,1048576,0", "end,15016,1048576,2,2,0"])
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "vulkan.csv"
+            content = "\n".join(events)
+            path.write_text(content)
+            summary = sustained.vulkan_summary(path, 52, 1000, 10, 15010, 1500)
+            self.assertEqual(summary["allocations"], 2)
+            self.assertEqual(summary["device_local_allocations"], 1)
+            self.assertEqual(summary["device_local_peak_mib"], 1)
+            self.assertEqual(summary["intervals_ms"]["p95"], 10)
+            self.assertEqual(summary["present_calls"], 1501)
+            for old, new in (("52,1000", "51,1000"), ("52,1000", "52,1200"), ("1080", "720"),
+                             ("\n".join(events[100:110]) + "\n", ""),
+                             ("present,10,11,", "present,10,16000,"),
+                             ("15015,1048576", "15015,0"),
+                             ("15016,1048576", "15016,0"), ("1048576,2,2,0", "1048576,2,2,1"),
+                             ("present,10,11,1,0,0", "present,10,11,1,0,-1")):
+                path.write_text(content.replace(old, new, 1))
+                with self.assertRaises(ValueError):
+                    sustained.vulkan_summary(path, 52, 1000, 10, 15010, 1500)
+
+    def test_swapchain_output_needs_one_report_per_present(self):
+        events = ["device,1,52,1000", "chain,2,1,1920,1080,0", "alloc,3,1024,1024"]
+        for i in range(1, 1502):
+            events += [f"present,{10*i},{10*i+1},1,0,0,{i}", f"output,{10*i+2},1,{i},3,1,{10**7*i},1"]
+        events += ["free,15015,1024,0", "end,15016,1024,1,1,0,1501"]
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "vulkan.csv"
+            def read(rows):
+                path.write_text("\n".join(rows))
+                return sustained.vulkan_summary(path, 52, 1000, 10, 15010, 1500)["first_pixel_out"]
+            result = read(events)
+            self.assertEqual(result["dropped"], 0)
+            self.assertEqual(result["intervals_ms"]["p95"], 10)
+            for index in (5, 6):
+                with self.assertRaises(ValueError):
+                    read(events[:index] + events[index + 1:])
+            events[6] = "output,22,1,2,3,1,0,1"
+            self.assertIsNone(read(events)["dropped"])
 
     def test_desktop_observations_separate_missing_draws_from_observer_loss(self):
         capture = "abcde123-62c9-426d-878a-879aa1acf404"

@@ -145,6 +145,16 @@ func _test_calm_chord(lake: Dictionary) -> void:
 	candidate[6] = -1.0 # Same attitude, opposite quaternion hemisphere.
 	_check("both probes above calm water stay clear", LakeCollision.first_hit(calm,
 		previous, candidate, hull, {}, 2, 0.02, MASS, _inertia, false) == null)
+	# Neither hull point reaches water. Their positions in the tie order still count.
+	var gear := {contacts = [{position = M.v3(0, 0, 0.27), name = "nose"}]}
+	var disc := {hub = M.v3(0.5, 0, 0), axis = M.v3(1, 0, 0), radius = 0.27}
+	var wheel := LakeCollision.first_hit(calm, previous, candidate, hull, gear, 2, 0.02, MASS, _inertia, false, disc)
+	_check("a gear and disc tie keeps the original gear order after clear hull probes",
+		wheel != null and wheel.probe_kind == "gear" and wheel.probe_order == 2)
+	gear.contacts[0].position[2] = 0.2
+	var blade := LakeCollision.first_hit(calm, previous, candidate, hull, gear, 2, 0.02, MASS, _inertia, false, disc)
+	_check("the propeller keeps its order after clear hull and gear probes",
+		blade != null and blade.probe_kind == "propeller" and blade.probe_order == 3)
 	candidate[2] += 0.02
 	var event := LakeCollision.first_hit(calm, previous, candidate, hull, {}, 2, 0.02, MASS, _inertia, false)
 	_check("a clear chord does not hide a later probe entering water", event != null

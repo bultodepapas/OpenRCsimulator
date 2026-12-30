@@ -21,6 +21,13 @@ var half_track: float
 var native: RefCounted
 var evaluator: Callable
 
+# A measured interior distance certifies an open disc of water. Only use
+# this for containment, never for bed depth, sweep timing or bank blending.
+var _shoreline := PackedFloat64Array()
+var _clear_north := 0.0
+var _clear_east := 0.0
+var _clear_radius := 0.0
+
 
 func prepare(geometry: Script, cg_le: PackedFloat64Array, native_hull: RefCounted) -> void:
 	native = native_hull
@@ -64,6 +71,27 @@ func equilibrium(mass: float, lake: Dictionary, north: float, east: float, headi
 	return body
 
 
+func over_open_water(body: PackedFloat64Array, lake: Dictionary) -> bool:
+	# Manhattan distance bounds horizontal travel from above. Leave the
+	# entire float radius plus the contact tolerance inside the disc.
+	return absf(body[0] - _clear_north) + absf(body[1] - _clear_east) < _clear_radius \
+			and _shoreline == lake.get("shoreline_ne_m")
+
+
+## For hull and rudder clipping only. Any value above RADIUS means fully wet
+## coverage in plan view. Vertical immersion still uses each stage's pose.
+func _support_clearance(body: PackedFloat64Array, lake: Dictionary) -> float:
+	if over_open_water(body, lake): return INF
+	var shore := Lake.shore_distance_validated(lake, body[0], body[1])
+	if shore > RADIUS and is_finite(shore):
+		if _shoreline != lake.shoreline_ne_m:
+			_shoreline = lake.shoreline_ne_m.duplicate()
+		_clear_north = body[0]
+		_clear_east = body[1]
+		_clear_radius = shore - RADIUS - Lake.CONTACT_EPSILON_M
+	return shore
+
+
 func _active_cells(body: PackedFloat64Array, lake: Dictionary, shore := NAN) -> PackedFloat64Array:
 	if is_nan(shore): shore = Lake.shore_distance_validated(lake, body[0], body[1])
 	if shore > RADIUS: return cells
@@ -99,7 +127,7 @@ func water_loads(body: PackedFloat64Array, lake: Dictionary, rudder: float) -> P
 			touched = true
 			break
 	if not touched: return PackedFloat64Array()
-	var shore := Lake.shore_distance_validated(lake, body[0], body[1])
+	var shore := _support_clearance(body, lake)
 	if shore < -RADIUS: return PackedFloat64Array()
 	var active := _active_cells(body, lake, shore)
 	var loads := PackedFloat64Array()

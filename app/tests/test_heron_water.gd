@@ -18,6 +18,24 @@ func _initialize() -> void:
 	call_deferred("_run")
 
 
+func _check_open_water(s: Session, water: Dictionary, launch: PackedFloat64Array) -> void:
+	var moving := launch.duplicate()
+	moving[3] = 3.0
+	var floats := Session.TwinFloats.new()
+	floats.prepare(Session.HeronGeometry, s.aircraft.model.cg_le, s.floats.native)
+	var shifted := water.duplicate(true)
+	var exact := floats.water_loads(moving, shifted, 0.2)
+	_check(floats.over_open_water(moving, water) and exact.size() == 6 and
+			floats.water_loads(moving, water, 0.2).to_byte_array() == exact.to_byte_array(),
+			"open water preserves hull and rudder loads")
+	# Move this same polygon in place. Its old identity and center must not
+	# authorize either the ground-effect shortcut or wet blades on dry land.
+	for i in range(0, shifted.shoreline_ne_m.size(), 2):
+		shifted.shoreline_ne_m[i] += 100.0
+	_check(not floats.over_open_water(moving, shifted) and floats.water_loads(moving, shifted, 0.2).is_empty(),
+			"changed shoreline invalidates the open water disc")
+
+
 func _check_blades(floats: Session.TwinFloats, water: Dictionary) -> void:
 	var level: float = water.water_level_down_m
 	var tip := floats.keels.slice(-3)
@@ -96,6 +114,7 @@ func _run() -> void:
 		return
 	var launch: PackedFloat64Array = s.sim.state.duplicate()
 	var water := s.lake_context()
+	_check_open_water(s, water, launch)
 	_check_blades(s.floats, water)
 	_check_sweep(s, water)
 	var force := s.floats.water_loads(launch, water, 0.0)
@@ -120,6 +139,7 @@ func _run() -> void:
 	var near := launch.duplicate()
 	near[1] = 170.0
 	var shore_cells := s.floats._active_cells(near, water)
+	_check(not s.floats.over_open_water(near, water), "long jump to the shore leaves the open water disc")
 	_check(shore_cells.size() > 0 and shore_cells.size() < s.floats.cells.size(), "partial shore clips support")
 	var a := PackedFloat64Array([110, 115, 0.045, 0, 0, 5.68, 1, 0, 0, 0, 0, 0, 0])
 	var b := a.duplicate()

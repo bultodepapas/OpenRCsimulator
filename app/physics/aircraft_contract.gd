@@ -6,20 +6,20 @@ const Modules := preload("res://physics/aircraft_modules.gd")
 const PhysicalIdentity := preload("res://physics/physical_identity.gd")
 const EVIDENCE_FIELDS := ["value", "unit", "kind", "source"]
 const EVIDENCE_KINDS := ["manual", "measured", "borrowed", "estimated", "derived"]
-static var _spec_cache: Dictionary = {}
+static var _rules_by_depth: Dictionary = {}
 static var _path_class_cache: Dictionary = {}
 
 static func validate(raw: Variant) -> PackedStringArray:
 	var issues := PackedStringArray()
-	var spec := _load_spec()
-	if spec.is_empty():
+	var rules := _load_rules()
+	if rules.is_empty():
 		issues.append("Aircraft v2 contract: cannot read %s" % SPEC_PATH)
 		return issues
 	if not raw is Dictionary:
 		issues.append("/: root must be an object")
 		return issues
 	var root: Dictionary = raw
-	_visit(root, PackedStringArray(), spec, root, issues)
+	_visit(root, "/", rules, root, issues)
 	if not issues.is_empty():
 		return issues
 	# AS-07/14: flight and Workshop share capability/law selection. Classification
@@ -33,9 +33,9 @@ static func validate(raw: Variant) -> PackedStringArray:
 	issues.append_array(PhysicalIdentity.validate(root))
 	return issues
 
-static func _load_spec() -> Dictionary:
-	if not _spec_cache.is_empty():
-		return _spec_cache
+static func _load_rules() -> Dictionary:
+	if not _rules_by_depth.is_empty():
+		return _rules_by_depth
 	if not FileAccess.file_exists(SPEC_PATH):
 		return {}
 	var file := FileAccess.open(SPEC_PATH, FileAccess.READ)
@@ -43,16 +43,28 @@ static func _load_spec() -> Dictionary:
 		return {}
 	var parsed: Variant = JSON.parse_string(file.get_as_text())
 	if parsed is Dictionary:
-		_spec_cache = parsed
-	return _spec_cache
+		_rules_by_depth = _index_rules(parsed)
+	return _rules_by_depth
 
-static func _visit(value: Variant, parts: PackedStringArray, spec: Dictionary, root: Dictionary, issues: PackedStringArray) -> void:
-	var path := _path_for(parts)
+# A wildcard consumes exactly one decoded segment. Group by depth without
+# changing declaration order within a family (selectors and first matches).
+static func _index_rules(spec: Dictionary) -> Dictionary:
+	var by_depth := {}
+	for family: String in ["object_rules", "array_rules", "quantity_paths", "string_rules", "enum_paths", "literal_paths"]:
+		for rule in spec.get(family, []):
+			var pattern := String(rule) if family == "quantity_paths" else String(rule.get("path", ""))
+			var parts := _pointer_parts(pattern)
+			var bucket: Dictionary = by_depth.get_or_add(parts.size(), {})
+			var entries: Array = bucket.get_or_add(family, [])
+			entries.append({parts = parts, rule = rule})
+	return by_depth
+
+static func _visit(value: Variant, path: String, rules: Dictionary, root: Dictionary, issues: PackedStringArray) -> void:
 	if value == null:
 		_issue(issues, path, "null values are not supported")
 		return
 
-	var classification := _classify_path(path, spec)
+	var classification := _classify_path(path, rules)
 	if classification["enum_path"]:
 		var allowed: Array = classification["enum_values"]
 		if not allowed.has(value):
@@ -84,9 +96,7 @@ static func _visit(value: Variant, parts: PackedStringArray, spec: Dictionary, r
 			if issues.size() > prior_issue_count:
 				return
 			for key in value.keys():
-				var child_parts := parts.duplicate()
-				child_parts.append(String(key))
-				_visit(value[key], child_parts, spec, root, issues)
+				_visit(value[key], _append_path(path, String(key)), rules, root, issues)
 			return
 		if classification["quantity_path"]:
 			_validate_quantity(value, path, issues)
@@ -103,9 +113,7 @@ static func _visit(value: Variant, parts: PackedStringArray, spec: Dictionary, r
 		if value.size() < minimum:
 			_issue(issues, path, "must contain at least %d item(s)" % minimum)
 		for index in value.size():
-			var child_parts := parts.duplicate()
-			child_parts.append(str(index))
-			_visit(value[index], child_parts, spec, root, issues)
+			_visit(value[index], _append_path(path, str(index)), rules, root, issues)
 		return
 
 	# Wrong primitive types at object, array or quantity paths need a useful
@@ -360,9 +368,11 @@ static func _matches_literal(value: Variant, expected: Variant) -> bool:
 		return false
 	return value == expected
 
-static func _classify_path(path: String, spec: Dictionary) -> Dictionary:
+static func _classify_path(path: String, rules: Dictionary) -> Dictionary:
 	if _path_class_cache.has(path):
 		return _path_class_cache[path]
+	var actual := _pointer_parts(path)
+	var bucket: Dictionary = rules.get(actual.size(), {})
 	var classification := {
 		"object_rules": [],
 		"array_rule": {},
@@ -374,27 +384,30 @@ static func _classify_path(path: String, spec: Dictionary) -> Dictionary:
 		"literal_path": false,
 		"literal_value": null,
 	}
-	for rule in spec.get("object_rules", []):
-		if _path_matches(String(rule.get("path", "")), path):
-			classification["object_rules"].append(rule)
-	for rule in spec.get("array_rules", []):
-		if _path_matches(String(rule.get("path", "")), path):
-			classification["array_rule"] = rule
+	for entry: Dictionary in bucket.get("object_rules", []):
+		if _path_matches(entry.parts, actual):
+			classification["object_rules"].append(entry.rule)
+	for entry: Dictionary in bucket.get("array_rules", []):
+		if _path_matches(entry.parts, actual):
+			classification["array_rule"] = entry.rule
 			break
-	classification["quantity_path"] = _matches_any(path, spec.get("quantity_paths", []))
-	for rule in spec.get("string_rules", []):
-		if _path_matches(String(rule.get("path", "")), path):
+	for entry: Dictionary in bucket.get("quantity_paths", []):
+		if _path_matches(entry.parts, actual):
+			classification["quantity_path"] = true
+			break
+	for entry: Dictionary in bucket.get("string_rules", []):
+		if _path_matches(entry.parts, actual):
 			classification["string_path"] = true
-			classification["string_nonempty"] = classification["string_nonempty"] or bool(rule.get("nonempty", false))
-	for rule in spec.get("enum_paths", []):
-		if _path_matches(String(rule.get("path", "")), path):
+			classification["string_nonempty"] = classification["string_nonempty"] or bool(entry.rule.get("nonempty", false))
+	for entry: Dictionary in bucket.get("enum_paths", []):
+		if _path_matches(entry.parts, actual):
 			classification["enum_path"] = true
-			classification["enum_values"] = rule.get("values", [])
+			classification["enum_values"] = entry.rule.get("values", [])
 			break
-	for rule in spec.get("literal_paths", []):
-		if _path_matches(String(rule.get("path", "")), path):
+	for entry: Dictionary in bucket.get("literal_paths", []):
+		if _path_matches(entry.parts, actual):
 			classification["literal_path"] = true
-			classification["literal_value"] = rule.get("value", null)
+			classification["literal_value"] = entry.rule.get("value", null)
 			break
 	_path_class_cache[path] = classification
 	return classification
@@ -409,15 +422,7 @@ static func _select_object_rule(rules: Array, root: Dictionary) -> Dictionary:
 		return rule
 	return {}
 
-static func _matches_any(path: String, patterns: Array) -> bool:
-	for pattern in patterns:
-		if _path_matches(String(pattern), path):
-			return true
-	return false
-
-static func _path_matches(pattern: String, path: String) -> bool:
-	var wanted := _pointer_parts(pattern)
-	var actual := _pointer_parts(path)
+static func _path_matches(wanted: PackedStringArray, actual: PackedStringArray) -> bool:
 	if wanted.size() != actual.size():
 		return false
 	for index in wanted.size():
@@ -432,14 +437,6 @@ static func _pointer_parts(pointer: String) -> PackedStringArray:
 	var result := PackedStringArray()
 	for part in raw_parts:
 		result.append(String(part).replace("~1", "/").replace("~0", "~"))
-	return result
-
-static func _path_for(parts: PackedStringArray) -> String:
-	if parts.is_empty():
-		return "/"
-	var result := ""
-	for part in parts:
-		result += "/" + String(part).replace("~", "~0").replace("/", "~1")
 	return result
 
 static func _append_path(path: String, key: String) -> String:

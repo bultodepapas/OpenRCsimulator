@@ -1,6 +1,7 @@
 """Compare one native Club circuit pair. Does not grade presentation or qualify a preset."""
 import argparse
 from bisect import bisect_left, bisect_right
+from collections import Counter
 import csv
 from datetime import datetime, timedelta, timezone
 import hashlib
@@ -93,8 +94,10 @@ def durations(r, arm, identity, *, pass_rays=None, cap=60, quality="high"):
     if full and r["draws"][-1]["count"] - r["draws"][0]["count"] < len(draws):
         raise ValueError("Insufficient Full submissions for the circuit")
     timing = r["timing"]
+    expected_span_us = (len(draws) - 1) * 1_000_000 // cap
     if (not timing["cache_deferred_first"] or not timing["cache_deferred_last"]
-            or not timing["warmup_us"] >= 10_000_000 or not timing["submission_span_us"] >= (len(draws) - 1) * 1_000_000 // cap - 250_000):
+            or not timing["warmup_us"] >= 10_000_000
+            or not timing["submission_span_us"] >= expected_span_us - 250_000):
         raise ValueError(f"{arm}: incomplete warm-up, cache deferral or duration")
     return tagged_intervals(timing["intervals"], draws)
 
@@ -325,6 +328,12 @@ def checked_log(folder, cap, *, automatic=False, capture_id=None, vsync=False, p
     seconds = 10 if phases else 15 if desktop else 60
     tail = ["--warmup=10", f"--t={seconds}"] if automatic else ["--capture", "--t=0"]
     command = receipt["command"]
+    if (desktop and len(command) >= 4 and PureWindowsPath(command[0]).name.lower() == "python.exe"
+            and command[1] == "-B" and PureWindowsPath(command[2]).name == "club_standard.py"):
+        if not (folder / "vulkan.csv").is_file():
+            raise ValueError("Missing Vulkan trace from the standard-user diagnostic")
+        command = command[3:]
+        receipt = dict(receipt, command=command)
     prefix = "--frametimes=" if automatic else "--out="
     if (not receipt["ok"] or not receipt["complete"] or receipt["process_exit"] != 0
             or hashlib.sha256(content).hexdigest() != receipt["log_sha256"]
@@ -394,14 +403,17 @@ def gpu_receipts(root, arms, *, pass_caps=None, alternating=False, cap=60):
 
 def alternating_pairs(root, offset_minutes, *, power=False, quality="high", cap=60):
     """Measure three independent pairs. No two flights may share a receipt or overlap."""
-    names = ("one", "two", "three")
-    identity = json.loads((root / "one/identity.json").read_bytes())
+    names = [p.parent.name for p in root.glob("*/identity.json")]
+    if len(names) != 3:
+        raise ValueError("Expected exactly three pair directories with build identities")
+    identity = json.loads((root / names[0] / "identity.json").read_bytes())
     if identity["build"]["dirty"] or identity["omitted"] != []:
         raise ValueError("Alternating pairs need a clean full-asset circuit")
     arms = {f"{name}/{mode}": json.loads((root / name / mode / "result.json").read_bytes())
             for name in names for mode in ("off", "full")}
     draws = draw_ticks(cap)
     gpu_receipts(root, arms, alternating=True, cap=cap)
+    names.sort(key=lambda name: arms[name + "/off"]["start"])
     previous = None
     repeats = {}
     results = []
@@ -410,7 +422,7 @@ def alternating_pairs(root, offset_minutes, *, power=False, quality="high", cap=
         if json.loads((folder / "identity.json").read_bytes()) != identity:
             raise ValueError(f"{name}: different benchmark build")
         off, full = arms[name + "/off"], arms[name + "/full"]
-        same_circuit(arms["one/off"], off)
+        same_circuit(arms[names[0] + "/off"], off)
         order = sorted(("off", "full"), key=lambda key: arms[f"{name}/{key}"]["start"])
         pair = compare(off, full, identity, quality=quality, cap=cap)
         if previous is not None:
@@ -422,6 +434,8 @@ def alternating_pairs(root, offset_minutes, *, power=False, quality="high", cap=
             repeats[order[0]] = stats([abs(x - y) for x, y in zip(before, after, strict=True)], draws)
         previous = arms[name + "/" + order[1]]
         clocks = clock_context(folder, off, full, offset_minutes, power=power, cap=cap)
+        if power and clocks["power"]["display_flags"] != ["Enabled"]:
+            raise ValueError(f"{name}: inactive display during alternating GPU measurement")
         if results and clocks["driver"] != results[0]["clock_context"]["driver"]:
             raise ValueError("Different NVIDIA drivers across pairs")
         results.append(dict(name=name, order=order, clock_context=clocks, **pair))
@@ -462,6 +476,88 @@ def phase_summary(frames):
     return summarize(rows, (25.0,))
 
 
+def vulkan_summary(path, pid, hz, first, last, draw_span):
+    """Use the observed desktop span for presents and the complete device lifetime for allocations."""
+    with path.open(encoding="ascii", newline="") as f:
+        device, *rows, end = csv.reader(f)
+    numbered = len(end) == 7
+    if (len(device) != 4 or len(end) not in (6, 7)
+            or device[0] != "device" or list(map(int, device[2:])) != [pid, hz] or end[0] != "end"
+            or not int(device[1]) < first < last < int(end[1])):
+        raise ValueError("Wrong process, clock or device lifetime")
+    blocks = Counter()
+    current = peak = count = local_count = chain = 0
+    presented = []
+    outputs = {}
+    ordinal = 0
+    for kind, *values in rows:
+        qpc, *data = map(int, values)
+        if not int(device[1]) <= qpc <= int(end[1]):
+            raise ValueError("Event outside device lifetime")
+        if kind in ("alloc", "free"):
+            size, recorded = data
+            sign = 1 if kind == "alloc" else -1
+            count += int(sign > 0)
+            local_count += int(sign > 0 and size > 0)
+            blocks[size] += sign
+            current += sign * size
+            if size < 0 or blocks[size] < 0 or recorded != current:
+                raise ValueError("Invalid allocation history")
+            peak = max(peak, current)
+        elif kind == "chain":
+            generation, width, height, mode = data
+            if generation != chain + 1 or first <= qpc <= last:
+                raise ValueError("Unexpected swapchain transition")
+            chain = generation
+        elif kind == "present":
+            ordinal += 1
+            done, generation, image, status, *ids = data
+            if ids != ([ordinal] if numbered else []):
+                raise ValueError("Non-consecutive present ID")
+            if not chain or generation != chain or not qpc <= done <= int(end[1]) or image < 0 or status:
+                raise ValueError("Invalid or failed present")
+            if first <= qpc <= last:
+                if (width, height) != (1920, 1080):
+                    raise ValueError("Unexpected swapchain size")
+                presented.append((qpc, done, mode, ordinal))
+        elif kind == "output":
+            generation, present_id, domain, clock_id, stamp, complete = data
+            if (not numbered or not chain or generation != chain or not 1 <= present_id <= ordinal
+                    or present_id in outputs or complete != 1 or stamp < 0):
+                raise ValueError("Invalid presentation timing report")
+            outputs[present_id] = (generation, domain, clock_id, stamp)
+        else:
+            raise ValueError("Unknown Vulkan event")
+    if numbered and int(end[-1]) != ordinal:
+        raise ValueError("Missing present records")
+    if +blocks or not peak or list(map(int, end[2:6])) != [peak, count, count, 0]:
+        raise ValueError("Incomplete allocation history")
+    gaps = [(b[0] - a[0]) * 1000 / hz for a, b in zip(presented, presented[1:])]
+    # Present starts and composed IDs can straddle either boundary by one draw.
+    if (abs(len(presented) - draw_span) > 2 or not gaps or min(gaps) <= 0 or sum(gaps) < 13900
+            or len({row[2] for row in presented}) != 1):
+        raise ValueError("Incomplete presentation series")
+    summary = dict(device_local_peak_mib=peak / 2**20, allocations=count, device_local_allocations=local_count,
+                swapchain_mode=presented[0][2], present_calls=len(presented),
+                intervals_ms=distribution(gaps), over_25_ms=sum(t > 25 for t in gaps),
+                numbered=numbered, call_ms=distribution([(b - a) * 1000 / hz for a, b, _, _ in presented]))
+    if outputs:
+        first_id, last_id = presented[0][-1], presented[-1][-1]
+        reports = [outputs.get(i) for i in range(first_id, last_id + 1)]
+        if None in reports or len({r[:3] for r in reports}) != 1:
+            raise ValueError("Missing presentation result or mixed time domains")
+        # A zero stage timestamp means unavailable. It cannot establish a drop.
+        times = [row[-1] for row in reports if row[-1]]
+        intervals = [(b - a) / 1e6 for a, b in zip(times, times[1:])]
+        if not intervals or min(intervals) <= 0 or sum(intervals) < 13900:
+            raise ValueError("Invalid first-pixel output intervals")
+        missing = len(reports) - len(times)
+        summary["first_pixel_out"] = dict(first_id=first_id, last_id=last_id, reported=len(times),
+                unavailable=missing, dropped=None if missing else 0, intervals_ms=distribution(intervals),
+                over_25_ms=sum(t > 25 for t in intervals))
+    return summary
+
+
 def desktop_summary(path, marker, capture_id):
     """Report consecutive marker observations. A missed desktop update makes gaps ambiguous."""
     with path.open(encoding="ascii", newline="") as stream:
@@ -490,11 +586,16 @@ def desktop_summary(path, marker, capture_id):
     if not 14 <= span <= 15.5:
         raise ValueError("Insufficient or inconsistent coverage of the 15 s desktop probe")
     intervals = [(b - a) * 1000 / frequency for a, b in zip(changed, changed[1:])]
-    return dict(observed_draws=len(changed), first_draw=rows[0][-1], last_draw=previous_draw,
+    result = dict(observed_draws=len(changed), first_draw=rows[0][-1], last_draw=previous_draw,
                 unobserved_draws=previous_draw - rows[0][-1] + 1 - len(changed),
                 repeated_updates=len(rows) - len(changed), coalesced_updates=coalesced, seconds=span,
                 changes_per_second=len(intervals) / span, change_ms=distribution(intervals),
                 scope="Desktop image changes only. Unobserved draws include any observer losses.")
+    trace = path.with_name("vulkan.csv")
+    if trace.exists():
+        result["vulkan"] = vulkan_summary(trace, marker["pid"], frequency, changed[0], changed[-1],
+                                          previous_draw - rows[0][-1])
+    return result
 
 
 def live(folder, circuit, *, vsync=False, phases=False, desktop=False):
@@ -609,15 +710,17 @@ def main():
     parser.add_argument("--official", action="store_true", help="Check official/result.json against the patched Off flight")
     parser.add_argument("--cap", type=int, choices=(60, 120), default=60, help="Expected GPU circuit cadence in frames per second")
     parser.add_argument("--quality", choices=("high", "medium"), default="high", help="Expected RT preset for a single GPU pair or alternating pairs")
-    parser.add_argument("--alternating", action="store_true", help="Read three pairs under one/, two/ and three/")
+    parser.add_argument("--alternating", action="store_true", help="Read exactly three pair directories in launch order")
     parser.add_argument("--repeat-off", action="store_true", help="Check repeat/off/result.json between Off and Full")
     parser.add_argument("--clock-offset-minutes", type=int, help="Read both GPU arms' gpu.csv using local time minus UTC in minutes")
     parser.add_argument("--power-context", action="store_true", help="Check extended gpu-raw.csv beside each paired gpu.csv")
     parser.add_argument("--wait-control", action="store_true", help="Read only the two instrumented ten-second Off flights")
     parser.add_argument("--desktop", choices=("liveoff", "livefull"), help="Read a separate 15 s desktop marker run")
     args = parser.parse_args()
-    if (args.quality != "high" or args.cap != 60) and (args.live or args.official or args.repeat_off or args.wait_control or args.desktop):
-        parser.error("Medium and 120 FPS require separate GPU pairs")
+    if args.quality != "high" and args.live:
+        parser.error("Live runs require High")
+    if (args.quality != "high" or args.cap != 60) and (args.official or args.repeat_off or args.wait_control or args.desktop):
+        parser.error("These controls require the standard 60 FPS High circuit")
     if args.alternating and (args.clock_offset_minutes is None or args.live or args.official or args.repeat_off
                              or args.wait_control or args.desktop):
         parser.error("--alternating requires --clock-offset-minutes and a separate three-pair directory")

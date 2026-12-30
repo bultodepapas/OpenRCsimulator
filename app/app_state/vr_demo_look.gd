@@ -17,6 +17,8 @@ var _deadline := 0
 
 static func attach_to(pilot: Node, system: Dictionary) -> Node:
 	var profile := OS.get_environment("APPDATA").replace("\\", "/")
+	if OS.has_feature(preload("res://app_state/build_info.gd").VR_VARIANT):
+		profile = OS.get_user_data_dir().replace("\\", "/")
 	var folder := OS.get_environment("SIMXR_DATA_DIR").replace("\\", "/")
 	if system.get("XRRuntimeName") != "OpenXR Simulator Runtime" \
 			or OS.get_environment("SIMXR_AUTOMATION_ONLY") != "1" \

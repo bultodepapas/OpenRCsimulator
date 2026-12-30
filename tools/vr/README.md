@@ -69,9 +69,29 @@ Use `--wrapper /absolute/path/to/libsocket_wrapper.so` for a nonstandard locatio
 
 Compare `vr-<pid>-<view>.png` with `lean-<pid>-<view>.png` for each eye. A 20 cm right lean should shift the near panel to the left against the distant field before recenter. Check that the panel still has the expected left-to-right disparity. The Linux source check enables `OPENRC_VR_CAPTURE_LEAN=1` for the second pair. Inspect runtime warnings separately.
 
+### Match a separate VR edition
+
+On Linux, use the trusted Windows VR executable and a private, imported copy of its source. Include the repository's top-level `assets/aircraft/` authoring files. Use the same backend in both runs. Keep the private copy outside Git, with its own writable project and preset files and no `override.cfg` or `project.binary`. Skip the manual startup override above.
+
+```sh
+python3 -m tools.vr.flight_match --godot "$(app/get-godot.sh)" \
+  --pack "/path/to/OpenRC Simulator VR.exe" --source "/path/to/private/source"
+```
+
+The [checker](flight_match.py) uses the pinned Linux editor's [`--main-pack` and `--script` options](https://docs.godotengine.org/en/stable/tutorials/editor/command_line_tutorial.html) to read the embedded game data. The [external test](check_edition_pack.gd) checks the VR settings, launch modes and profile before flying the paired takeoff. The checker repeats the pair with the [VR preset](windows_edition.py) in the private copy, [records the VR leg](record_edition.gd), restores the desktop files and verifies exact source replay. Keep the printed backend, digest and evidence directory. Check the build inventory separately. Equal flight data alone cannot identify a build.
+
+To add stereo rendering, run the following in the private copy after the [Monado setup](#automate-the-poses-on-linux). Use the backend and digest printed above.
+
+```sh
+python3 tools/vr/check_monado.py --edition --godot "${godot:?}" \
+  --expect-space stage --backend "${backend:?}" --digest "${digest:?}"
+```
+
+Set `godot` to the pinned Linux editor's absolute path. This source run takes XR and renderer defaults from the VR project settings, uses the separate profile and checks the rendered flight against the same digest. [Measure both saved pairs](#measure-a-saved-stereo-pair) with `--lean`. Neither Linux check starts the Windows process. Use the [Windows cold check](#check-an-existing-windows-pilot-build) for direct launch.
+
 ### Measure a saved stereo pair
 
-On a machine with Python, Pillow and NumPy, run the [offline checker](check_stereo.py) on one source probe directory. Keep its log and `profile` together. The Linux example requires the second pair during the lean. The Windows example checks the initial pair.
+Use Python with Pillow for the [offline checker](check_stereo.py) and the managed Windows worker. Keep the source probe's log and `profile` together. The Linux example requires the second pair during the lean. The Windows example checks the initial pair.
 
 ```sh
 python3 tools/vr/check_stereo.py /path/to/vr-check-1234 --lean
@@ -81,7 +101,9 @@ python3 tools/vr/check_stereo.py /path/to/vr-cold/cold --cold
 
 Each result lists the two panel edges in pixels for the left eye, then the right eye. The checker [locates the edges independently](../../docs/research/virtual-reality/2026-12-29-tracking.md#stereo-during-a-20-cm-lean) and requires less than two pixels of error against each eye's own projection and offset. It assumes the stock 1.38 m wide panel at 1.65 m, facing forward. Inspect the background, text and compositor separately.
 
-For a Windows debug export use `--cold` on the attempt's `cold/` directory. Keep `checks/` and the original `simulator/screenshot*` files together. The checker measures the forward panel before and after Recenter, then checks that the turn produced a later frame in the same session with two distinct, nonblank eyes and a change in each eye. Older recordings without an `arrival` pair cover only one forward view. The flight check separately verifies the direction of the head movement.
+For a Windows debug export use `--cold` on the attempt's `cold/` directory. Keep `checks/` and the original `OpenRC Simulator VR/simulator/screenshot*` files together. The checker measures the forward panel before and after Recenter, then checks that the turn produced a later frame in the same session with two distinct, nonblank eyes and a change in each eye. The flight check separately verifies the direction of the head movement. Offline analysis also accepts older recordings under `simulator/` with only one forward view.
+
+Managed Windows trials measure the images after shutdown. The source check records `stereo.vr`. The export check matches the three ordered frame numbers and bitmap hashes to the live capture records and saves `export.stereo` with `arrival`, `pilot` and `both_eyes_changed`. A missing or incorrect image fails the trial. The [pilot packager](pilot_kit.py) requires both sets of measurements from the same full simulator job.
 
 ### Check standing and seated reference spaces
 
@@ -139,7 +161,7 @@ This menu check uses the reduced scene. Keep the source test for matched input, 
 
 On DEVIL use the exclusive [queue](../testqueue/README.md#parallel-and-exclusive-admission) and the [fixed Windows flight](windows_simulator.py). It uses the open source [OpenXR Simulator 1.7.1](https://github.com/elliotttate/OpenXR-Simulator/releases/tag/v1.7.1). Treat this as a separate runtime from Meta XR Simulator. The editor test drives the [six poses](#verify-headset-motion-and-flight-timing) through the simulator's private `head_pose_command.json` with its Quest 3 profile, 64 mm eye separation and reduced render targets. It never activates a system runtime.
 
-The worker reads the following inputs from `D:\OpenRC\tools\vr`. Use the [configured bulk drive](../../docs/TOOLS.md#scratch-and-caches) for the queue attempt. Keep the staging directory separate from the project.
+Check that the queue worker's Python can run `python -c "from PIL import Image, ImageChops"` before reserving the desktop. The worker reads the following inputs from `D:\OpenRC\tools\vr`. Use the [configured bulk drive](../../docs/TOOLS.md#scratch-and-caches) for the queue attempt. Keep the staging directory separate from the project.
 
 | Input | Source |
 | --- | --- |
@@ -162,7 +184,7 @@ If startup stalls, inspect the worker's tick-zero message and `motion.log` for t
 
 If the hold remains, select the OpenRC game window on the admitted desktop. After timeout, keep the failed receipt and start a new managed attempt. The automated handoff is absent from the pilot launchers and never runs during flight.
 
-The [cold check](windows_cold.py) runs the exported game with a fresh profile. A private, authenticated loopback bridge sends mouse and keyboard events only to the game. At tick zero it measures the panel 1.65 m ahead of the pilot, selects Recenter with Down and Enter, then moves back to Start with Up. An initial error above 2 cm fails the check even if Recenter restores the panel. Inspect `cold/simulator/screenshot.{arrival,pilot,turn}.bmp` for the first placement, recovery and turn. These submitted images complement the source probe's eye readbacks.
+The [cold check](windows_cold.py) starts the VR executable with a fresh profile, dummy audio and a 1920×1080 window. It supplies no renderer, XR or flight flags. The exported defaults must select the pilot station. A private, authenticated loopback bridge sends mouse and keyboard events only to the game. At tick zero it measures the panel 1.65 m ahead of the pilot, selects Recenter with Down and Enter, then moves back to Start with Up. An initial error above 2 cm fails the check even if Recenter restores the panel. Inspect `cold/OpenRC Simulator VR/simulator/screenshot.{arrival,pilot,turn}.bmp` for the first placement, recovery and turn. These submitted images complement the source probe's eye readbacks.
 
 After at least 24 ticks of flight, the cold test requests [visible without XR focus](https://registry.khronos.org/OpenXR/specs/1.1/man/html/XrSessionState.html) with the desktop still focused. The tick must stay fixed through a premature Enter and focus recovery. A fresh Enter must advance the flight before a final pause and Quit. The Linux test separately exercises window focus and position loss.
 
@@ -171,7 +193,7 @@ After at least 24 ticks of flight, the cold test requests [visible without XR fo
 Use `vr-cold` for a private debug export built on another host. It checks the exact executable and companion files with a fresh profile. It skips source import, the 1,200-tick comparison, replay and export. Use the [full simulator job](#managed-windows-simulator) for those checks and for the managed ZIP packager.
 
 1. Verify the private archive against its independently recorded SHA-256. Use the original trusted [source receipt](pilot_source.py). Check that `BUILD.json` matches the receipt's commit and `inputs_sha256` (called `game_inputs_sha256` in the archive).
-2. In the private staging checkout, put the trusted receipt at `tools/vr/pilot-source.json`. Save just the `OpenRC Simulator.exe`, `openrc_vr_exit.dll` and `LICENSE.godot-cpp.md` entries from the `sha256` object of `BUILD.json` as a JSON object in `tools/vr/pilot-binaries.json`. Include both files in the queue snapshot. Keep the original receipt separate.
+2. In the private staging checkout, put the trusted receipt at `tools/vr/pilot-source.json`. Save just the `OpenRC Simulator VR.exe`, `openrc_vr_exit.dll` and `LICENSE.godot-cpp.md` entries from the `sha256` object of `BUILD.json` as a JSON object in `tools/vr/pilot-binaries.json`. Include both files in the queue snapshot. Keep the original receipt separate.
 3. Put only those three files in `D:\OpenRC\tools\vr\kits\<exe-sha256>\`, using the lowercase executable digest as the folder name. Keep them unchanged until the queue finishes. No links, launcher, override or profile belongs there. Use the same pinned simulator archive as the full job.
 4. In a fresh Windows shell in the staging checkout, run the following.
 
@@ -182,11 +204,13 @@ python tools/testqueue/entry.py suite
 
 The [validator](windows_candidate.py) checks the hashes, x64 binaries, embedded game identity, DLL pin and license before and after the trial. Look for `partition=vr-cold` in the verdict and `vr-cold/cold/` in the attempt. Require a complete pass, confirmed cleanup and the three stereo captures. Keep this result separate from physical headset testing.
 
+For a **development cross-export**, use the same three independently verified pins and kit layout. Replace the clean pilot receipt with the exact source inventory `tools/vr/edition.json` and a `tools/vr/vr-development.json` record. The record has three fields. Set `format` to `openrc-vr-development-v1`, `snapshot_sha256` to the lowercase SHA-256 of the inventory bytes, and `sha256` to the same three entries as `pilot-binaries.json`. The executable must identify itself as a dirty VR build. The validator rejects mixed receipts. The verdict records `development` and cannot authorize pilot packaging.
+
 ### Local Windows demo
 
-For a private trial on DEVIL, place [windows_demo.cmd](windows_demo.cmd) beside the Windows-built `OpenRC Simulator.exe` and its matching `openrc_vr_exit.dll`. Keep the simulator manifest and DLL from the verified archive in `D:\OpenRC\tools\vr\OpenXR-Simulator-v1.7.1-windows`. Leave the system runtime alone.
+For a private trial on DEVIL, place [windows_demo.cmd](windows_demo.cmd) beside the Windows-built `OpenRC Simulator VR.exe` and its matching `openrc_vr_exit.dll`. Keep the simulator manifest and DLL from the verified archive in `D:\OpenRC\tools\vr\OpenXR-Simulator-v1.7.1-windows`. Leave the system runtime alone.
 
-Use `windows_demo.cmd check` for a read-only file check. Double-click the command file as a standard user to run the local simulator with reduced scenery and muted audio. Leave the game window focused. Use the keyboard to fly or first configure a transmitter with `windows_demo.cmd desktop`. Desktop and simulation share the private `pilot-profile` folder.
+Use `windows_demo.cmd check` for a read-only file check. Double-click the command file as a standard user to run the local simulator with reduced scenery and muted audio. Leave the game window focused. Use the keyboard to fly or first configure a transmitter with `windows_demo.cmd desktop`. Setup and simulation use the same calibration in `%APPDATA%\OpenRC Simulator VR`.
 
 | Control | Action |
 | --- | --- |
@@ -203,15 +227,15 @@ The [demo input](../../app/app_state/vr_demo_look.gd) runs only for an opted-in 
 
 ### Prepare a private headset trial
 
-**Highly experimental. Headset behavior is unverified.** Extract the [pilot ZIP](#build-the-windows-pilot-zip) into an empty writable folder. Keep the game, matching DLL, notices and launchers together. Read the [pilot guide](pilot/README.txt) first. Run as a standard user and close one session before starting another. The three entry points share a private `pilot-profile` folder and disable product telemetry.
+**Highly experimental. Headset behavior is unverified.** Extract the [pilot ZIP](#build-the-windows-pilot-zip) into an empty writable folder. Keep the game, matching DLL, notices and launchers together. Read the [pilot guide](pilot/README.txt) first. Run as a standard user and close one session before starting another. The VR edition uses `%APPDATA%\OpenRC Simulator VR` for settings and calibration. Numbered logs go in `pilot-profile` beside the executable. The launchers disable product telemetry.
 
 | Launch | Purpose |
 | --- | --- |
-| `Desktop.cmd` | Set up the transmitter, check controls or recover from a failed trial. No headset required. |
+| `VR Setup.cmd` | Set up the transmitter, check controls or recover from a failed trial. No headset required. |
 | `Simulated VR.cmd` | Optional. Extract the [simulator add-on](pilot/SIMULATOR.txt) into the same folder first. Use the [mouse controls](#local-windows-demo) without changing the system runtime. |
 | `Experimental VR.cmd` | Try the active 64-bit PC OpenXR runtime with regular audio. Simulator overrides are cleared. Exit if uncomfortable. |
 
-Add `check` after any launcher name in Command Prompt to check for its files without opening the game. Keep the original command filenames. The developer demo still accepts `windows_demo.cmd desktop` and `windows_demo.cmd headset` and uses the single log `pilot-profile\pilot.log`.
+The executable also starts the headset flight directly without a numbered log. Add `check` after any command file name in Command Prompt to check for its files without opening the game. Keep the original command filenames. The developer demo still accepts `windows_demo.cmd desktop` and `windows_demo.cmd headset` and uses the single log `pilot-profile\pilot.log`.
 
 For each physical trial, make a fresh copy of `PILOT-CARD.md` or use the optional [offline pilot card writer](pilot_trial.py). The experimental launcher uses the first unused numbered log. From the game folder, choose the matching number and run
 
@@ -222,6 +246,12 @@ python pilot_trial.py pilot-profile\pilot-1.log --out trial-1.md
 Use a new output filename for the cold repeat. The writer refuses to overwrite an existing card. With a source checkout, pass the single-session Godot log to `python3 tools/vr/pilot_trial.py`. Exact replay can rotate the original log. Choose the launch containing the `VR_PILOT` markers. The writer includes selected diagnostic fields and event counts. Keep the raw logs private. Fill in the [pilot observations and timing](../../docs/plans/virtual-reality.md#93--first-real-pilot-trial) separately. A simulator card cannot qualify a headset.
 
 ### Build the Windows pilot ZIP
+
+The [VR preset](windows_edition.py) exists only while exporting a private project copy. The tool requires a scratch directory without Git metadata, `override.cfg` or `project.binary`. It preserves the desktop asset filters and restores both original configuration files even if Godot fails. The VR executable uses [OpenXR by default](https://github.com/godotengine/godot/blob/cafc17a19/modules/openxr/openxr_api.cpp#L305-L317), Stage space and Mobile Vulkan. Its [custom user directory](https://github.com/godotengine/godot/blob/cafc17a19/core/os/os.cpp#L336-L352) keeps calibration separate. It ignores desktop renderer overrides and the normal update feed. The VR ZIP needs no desktop installation.
+
+Keep both `xr/openxr/enabled` and [`xr/shaders/enabled`](https://docs.godotengine.org/en/stable/tutorials/xr/setting_up_xr.html) on in the staged project. A source run with `--xr-mode on` can hide a missing shader setting. A direct launch can then report tracking and correct panel coordinates while both eyes are blank. Test the executable without XR flags and check the submitted pixels.
+
+Stage the aircraft authoring inputs alongside `app/`. The export validator reads [model bindings](../../assets/aircraft/model-bindings.json) and the linked geometry files. An import alone can succeed with those inputs missing. Discard any executable from a failed export.
 
 1. From the root of a **clean Git checkout**, use Python 3.10 or newer to run `python -B -m tools.vr.pilot_source PATH_TO_NEW_DIRECTORY`. Keep the [receipt and notices](pilot_source.py) together outside the staged project. They identify the source commit, every file under `app/`, the bridge source and its Windows build script. The receipt is a consistency check. Keep the original on the build host.
 2. In a private Windows staging checkout of that revision, copy just `pilot-source.json` to `tools/vr/pilot-source.json`. Use a fresh project with no imports or installed native binaries. Run the [managed simulator job](#managed-windows-simulator) and keep its ticket. The job checks the game files before import and again before export. It permits the new import cache, missing UID sidecars generated by Godot and the bridge outputs. The simulator override stays out of the export. Without a receipt, ordinary simulator jobs still produce unversioned dirty debug builds.
@@ -236,13 +266,13 @@ Omit `--simulator` to produce just the pilot ZIP. The packager checks the queue 
 
 ## Windows pilot launcher
 
-**Highly experimental. Headset behavior is unverified.** Use [windows.ps1](windows.ps1) from a standard, non-elevated Windows x64 PowerShell session. This manual launcher defaults to Desktop. Without `-Launch` it only checks paths and binary headers. On a shared host follow [session admission](../../docs/tools/test-hosts.md#parallel-work-and-turns) before any launch. The launcher cannot reserve a desktop.
+**Highly experimental. Headset behavior is unverified.** Use [windows.ps1](windows.ps1) from a standard, non-elevated Windows x64 PowerShell session. This manual launcher defaults to Desktop, which opens setup for the VR executable. For source runs it opens the ordinary game. Without `-Launch` it only checks paths and binary headers. On a shared host follow [session admission](../../docs/tools/test-hosts.md#parallel-work-and-turns) before any launch. The launcher cannot reserve a desktop.
 
-1. Use a private Windows export that includes the pilot route, or an [imported checkout](../../docs/TOOLS.md#developer-setup). Keep the package together. Replace the example paths below. Pick a new scratch directory for each test sequence. The launcher redirects the child's profile and temporary files there and disables product telemetry.
+1. Use a private export of OpenRC Simulator VR, or an [imported checkout](../../docs/TOOLS.md#developer-setup). Keep the package together. Replace the example paths below. Pick a new scratch directory for each test sequence. The launcher redirects the child's profile and temporary files there and disables product telemetry.
 2. Start Meta XR Simulator with the Quest 3 profile and follow the [runtime checks](../../docs/research/virtual-reality/headset-free.md#2-establish-the-rendered-path-once). Use the absolute path of its installed manifest. Leave global activation alone.
 
 ```powershell
-$trial = @{ Exe = 'F:\pilot\OpenRC Simulator.exe'; Scratch = 'F:\pilot-check-01' }
+$trial = @{ Exe = 'F:\pilot\OpenRC Simulator VR.exe'; Scratch = 'F:\pilot-check-01' }
 # For source, use this assignment instead after the pinned editor import.
 # $trial = @{ Exe = $GodotWindows; Project = '.\app'; Scratch = 'F:\pilot-check-01' }
 $meta = 'F:\Meta XR Simulator\meta_openxr_simulator.json'

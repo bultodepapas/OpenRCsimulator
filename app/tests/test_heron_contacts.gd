@@ -44,11 +44,16 @@ func _run() -> void:
 
 func _case(s: CountingSession, variant: String) -> void:
 	var spawn := s._water_pose.duplicate()
+	_check(not s.touches_ground(spawn), variant + " solid bed stays clear at the waterline")
+	var submerged := spawn.duplicate()
+	submerged[2] = 6.0
+	_check(s.touches_ground(submerged), variant + " submerged hull reaches the solid bed")
 	var dry := s._flat_ground_hit_outside_lake(spawn, spawn, 1)
 	_check(dry.impact == null and dry.fraction == INF, variant + " lake owns the whole hull at spawn")
 	var outside := spawn.duplicate()
 	outside[1] = 190.0
 	outside[2] = 1.0
+	_check(s.touches_ground(outside), variant + " dry land keeps the flat pre-tick guard")
 	var high := spawn.duplicate()
 	high[2] = -10.0
 	dry = s._flat_ground_hit_outside_lake(high, outside, 1)
@@ -92,6 +97,7 @@ func _case(s: CountingSession, variant: String) -> void:
 	hull[0] = 120.0
 	hull[2] = 1.0
 	var level := PackedFloat64Array([110, 125, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0])
+	_check(s.touches_ground(level), variant + " changed hull invalidates the bed clearance bound")
 	dry = s._flat_ground_hit_outside_lake(level, level, 1)
 	_check(dry.impact != null and dry.impact.point_index == 0, variant + " changed hull invalidates prepared reach")
 	for axis in 3:

@@ -15,7 +15,7 @@ from tools.debug import debugctl
 from tools.godot.run_checked import run_checked
 from tools.testqueue import common
 from . import windows_focus
-from .windows_simulator import COLD_ARGS, EYE_SIZE, standard_command, startup_hold
+from .windows_simulator import COLD_ARGS, COLD_SIMULATOR, EYE_SIZE, standard_command, startup_hold
 
 
 READY = "VR_PILOT ready tick=0"
@@ -159,7 +159,7 @@ def _exercise(job, bridge_log: Path, port: int) -> tuple[int, int, list, dict]:
         initial = call("state", fresh=True)["flight"]
         if initial["tick"] != 0 or not initial["paused"] or initial["radio_connected"]:
             raise RuntimeError("Expected a held keyboard start at tick zero")
-        simulator = bridge_log.parent / "simulator"
+        simulator = bridge_log.parent / COLD_SIMULATOR
         arrival = exercise_panel(call, simulator)
         projections = exercise_look(call, simulator)
         call("key", name="Enter")

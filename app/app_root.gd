@@ -172,7 +172,7 @@ var _trace_discard_button: Button
 var _trace_recording_generation := -1
 
 ## Set before adding the node to change the route or the settings file (tests never touch the player's files).
-var user_args: PackedStringArray = OS.get_cmdline_user_args()
+var user_args: PackedStringArray = BuildInfo.launch_args(OS.get_cmdline_user_args())
 ## Allocated only for the isolated direct OpenXR flight.
 var _vr_pilot: Node
 var preferences_path := Preferences.DEFAULT_PATH
@@ -409,10 +409,16 @@ func _enter_tree() -> void:
 func _ready() -> void:
 	for argument in user_args:
 		if argument.begins_with("--vr-pilot"):
+			if OS.has_feature("template") and OS.has_feature("windows") and not OS.has_feature(BuildInfo.VR_VARIANT):
+				printerr("VR_PILOT refused: use the separate OpenRC Simulator VR edition.")
+				get_tree().quit(ERR_UNAVAILABLE)
+				return
 			_vr_pilot = load("res://app_state/vr_pilot.gd").new()
 			var refusal: String = _vr_pilot.prepare(user_args)
 			if not refusal.is_empty():
-				printerr("VR_PILOT refused: ", refusal, " Launch normally without XR for desktop flight.")
+				var recovery := "Use VR Setup.cmd to configure controls." if OS.has_feature(BuildInfo.VR_VARIANT) \
+					else "Launch normally without XR for desktop flight."
+				printerr("VR_PILOT refused: ", refusal, " ", recovery)
 				_vr_pilot.free()
 				_vr_pilot = null
 				get_tree().quit(ERR_UNAVAILABLE)
@@ -3205,6 +3211,8 @@ func open_settings(from: Control = null, review_gpu := false) -> void:
 
 
 func _can_restart_graphics() -> bool:
+	if OS.has_feature(BuildInfo.VR_VARIANT):
+		return false # Setup uses OpenGL. A normal renderer restart would launch the headset.
 	return has_home and flight == null and ground_vehicle == null and _workshop_screens.is_empty() \
 		and not _exit_request_active
 
@@ -4415,6 +4423,8 @@ func _flush_preferences() -> void:
 ## checks when OPENRC_UPDATE_URL names a source) and only while the preference allows it. Home never waits for it.
 ## One checker serves the whole session: a Home rebuilt after a flight reuses it and its announced release.
 func _start_update_check() -> void:
+	if OS.has_feature(BuildInfo.VR_VARIANT):
+		return # The private setup menu has no release or telemetry channel.
 	_start_telemetry() # TELEM-02: the same once-per-session "Home exists" moment; independent of the update choice
 	if home == null or is_instance_valid(update_checker) or not bool(preferences.get("check_updates", true)):
 		return # no Home (field errors), already running, or the player said no
@@ -4722,6 +4732,8 @@ func _telemetry_context() -> Dictionary:
 
 ## The releases source this run may ask, or "" (a development run without OPENRC_UPDATE_URL, or not http(s)).
 func _update_source_url() -> String:
+	if OS.has_feature(BuildInfo.VR_VARIANT):
+		return ""
 	var url := update_check_url
 	if url == "":
 		url = OS.get_environment("OPENRC_UPDATE_URL")

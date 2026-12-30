@@ -358,6 +358,10 @@ func _test_flight_render(field: Dictionary, track: Dictionary, rects: PackedFloa
 			track_coverage = sample[3]}
 	var dense := View._dirt_mesh(track, dense_road, View.FLIGHT_GRID_STEP_M)
 	_check("flight band pruning preserves every array of the complete road grid", dense.surface_get_arrays(0) == arrays)
+	var shadow := view.get_node_or_null("ReliefShadow") as MeshInstance3D
+	var reference_shadow := View._relief_mesh(track, dense_road)
+	_check("the flight relief caster matches the complete reference grid", shadow != null
+		and reference_shadow != null and shadow.mesh.surface_get_arrays(0) == reference_shadow.surface_get_arrays(0))
 	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 	var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
 	var exact := true

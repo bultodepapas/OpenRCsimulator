@@ -19,6 +19,9 @@ const SOURCE_DIGEST := "res://addons/home_preview_export/source_digest.gd"
 const BUILD_INFO := "res://build_info.json"
 const DIRECTORY := "user://home_preview_geometry"
 const INDEX := "index.cfg"
+# Only the index layout changed. Keep geometry keys valid for plain records
+# and let older readers discard an unfamiliar index as a whole on downgrade.
+const INDEX_SUFFIX := "|zstd-v1"
 const FORMAT := 3
 const ENTRY_LIMIT := 96
 const BYTE_LIMIT := 192 * 1024 * 1024
@@ -365,7 +368,8 @@ static func _load() -> void:
 	var path := directory.path_join(INDEX)
 	if identity().is_empty() or not FileAccess.file_exists(path):
 		return
-	if cfg.load(path) != OK or cfg.get_value("cache", "identity", "") != identity():
+	var stored_identity: Variant = cfg.get_value("cache", "identity", "") if cfg.load(path) == OK else ""
+	if stored_identity != identity() and stored_identity != identity() + INDEX_SUFFIX:
 		# Another build, engine or derivation: its records can never match. Release them.
 		for name in DirAccess.get_files_at(directory):
 			if name.ends_with(".bin") or name.ends_with(".tmp"):
@@ -395,7 +399,7 @@ static func _save_index() -> void:
 			row.append(entry.raw_size)
 		entries.append(row)
 	var cfg := ConfigFile.new()
-	cfg.set_value("cache", "identity", identity())
+	cfg.set_value("cache", "identity", identity() + INDEX_SUFFIX)
 	cfg.set_value("cache", "entries", entries)
 	cfg.save(directory.path_join(INDEX))
 

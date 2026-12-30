@@ -40,9 +40,11 @@ class PilotKitTests(unittest.TestCase):
             (b"native/vr_exit/LICENSE.godot-cpp.md", b"license"),
             (b"build_info.json", json.dumps(pilot_source.build_info(self.pilot)).encode())
         ]))
-        export = dict(backend="gdscript_reference", xr_focus_hold_tick=24, paused_tick=60)
+        edges = [[281, 523], [115, 357]]
+        export = dict(backend="gdscript_reference", xr_focus_hold_tick=24, paused_tick=60,
+                      stereo=dict(arrival=edges, pilot=edges, both_eyes_changed=True))
         evidence = dict(partition="vr-simulator", failed=[], pilot=self.pilot, backend=export["backend"],
-                        export=export, replay=dict(rows=1201))
+                        export=export, replay=dict(rows=1201), stereo=dict(vr=edges))
         verdict = self.root / "verdict.json"
         verdict.write_text(json.dumps(dict(ok=True, complete=True, evidence=evidence)))
         artifacts = {p.relative_to(self.root).as_posix(): sha256(p.read_bytes()).hexdigest()
@@ -65,7 +67,12 @@ class PilotKitTests(unittest.TestCase):
             self.assertEqual(build["game"]["commit"], self.source["commit"])
             self.assertNotIn("private.log", archive.namelist())
             self.assertNotIn("openxr_simulator.dll", archive.namelist())
-            for name in ("Desktop.cmd", "Experimental VR.cmd", "README.txt"):
+            self.assertEqual(build["game"]["variant"], "openrc_vr_experimental")
+            self.assertEqual(build["executable"], "OpenRC Simulator VR.exe")
+            self.assertEqual(build["user_data"], r"%APPDATA%\OpenRC Simulator VR")
+            self.assertNotIn("Desktop.cmd", archive.namelist())
+            self.assertNotIn("OpenRC Simulator.exe", archive.namelist())
+            for name in ("VR Setup.cmd", "Experimental VR.cmd", "README.txt"):
                 self.assertIn(b"\r\n", archive.read(name))
             self.assertIn(b"100 m", archive.read("PILOT-CARD.md"))
             for name, value in build["sha256"].items():
@@ -84,6 +91,20 @@ class PilotKitTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "matching pilot export"):
             self.package()
         self.assertFalse(self.target.exists())
+
+    def test_no_kit_without_the_initial_and_recentered_stereo_checks(self):
+        verdict = self.root / "verdict.json"
+        saved = verdict.read_bytes()
+        for stage, key in (("source", "vr"), ("export", "arrival"), ("export", "pilot"),
+                           ("export", "both_eyes_changed")):
+            result = json.loads(saved)
+            data = result["evidence"]
+            del (data if stage == "source" else data["export"])["stereo"][key]
+            verdict.write_text(json.dumps(result))
+            self.data["artifacts"]["verdict.json"] = sha256(verdict.read_bytes()).hexdigest()
+            with self.subTest(key=key), self.assertRaisesRegex(ValueError, "stereo"):
+                self.package()
+            self.assertFalse(self.target.exists())
 
     def test_no_kit_for_unconfirmed_or_modified_output(self):
         self.sdk.write_bytes(b"other notice")

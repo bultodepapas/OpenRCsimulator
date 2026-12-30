@@ -57,6 +57,24 @@ func _initialize() -> void:
 		experimental.variant == "openrc_rt_experimental" and experimental.label == "0.7.2 RT Experimental"
 		and experimental.parsed.semver == "0.7.2")
 	f = FileAccess.open(TMP, FileAccess.WRITE)
+	f.store_string(JSON.stringify({format = BuildInfo.FORMAT, describe = "v0.7.2", variant = BuildInfo.VR_VARIANT}))
+	f.close()
+	var vr := BuildInfo.current(TMP)
+	_check("VR has its own identity and shares the source version",
+		vr.variant == "openrc_vr_experimental" and vr.label == "0.7.2 VR Experimental" and vr.parsed.semver == "0.7.2")
+	var empty := PackedStringArray()
+	var pilot := PackedStringArray(["--vr-pilot"])
+	var setup := PackedStringArray(["--vr-setup"])
+	_check("desktop startup keeps the original command line",
+		BuildInfo.launch_args(empty, false).is_empty() and BuildInfo.launch_args(setup, false) == setup)
+	_check("VR starts directly with or without the explicit pilot flag",
+		BuildInfo.launch_args(empty, true) == pilot and BuildInfo.launch_args(pilot, true) == pilot)
+	_check("only the standalone setup argument opens Home in VR",
+		BuildInfo.launch_args(setup, true).is_empty() and BuildInfo.launch_args(setup + pilot, true) == setup + pilot)
+	var invalid := BuildInfo.launch_args(setup + PackedStringArray(["--workshop"]), true)
+	_check("conflicting routes are rejected by the VR argument parser",
+		invalid.has("--vr-pilot") and not preload("res://app_state/vr_pilot.gd").argument_error(invalid).is_empty())
+	f = FileAccess.open(TMP, FileAccess.WRITE)
 	f.store_string("{\"format\": \"something else\"}")
 	f.close()
 	_check("a file of another format is ignored (development)", BuildInfo.current(TMP).source == "development")

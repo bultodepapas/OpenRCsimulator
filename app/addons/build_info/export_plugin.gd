@@ -27,8 +27,11 @@ func _export_begin(_features: PackedStringArray, is_debug: bool, _path: String, 
 	}
 	if _features.has(BuildInfo.RT_VARIANT):
 		info.variant = BuildInfo.RT_VARIANT
+	elif _features.has(BuildInfo.VR_VARIANT):
+		info.variant = BuildInfo.VR_VARIANT
 	add_file(BuildInfo.PATH, (JSON.stringify(info, "  ") + "\n").to_utf8_buffer(), false)
-	if is_debug and _features.has("x86_64") and OS.get_environment("OPENRC_VR_PACKAGE_EXIT") == "1":
+	if is_debug and _features.has("x86_64") and OS.get_environment("OPENRC_VR_PACKAGE_EXIT") == "1" \
+			and (not _features.has("windows") or _features.has(BuildInfo.VR_VARIANT)):
 		for platform: String in VrExit.LIBRARIES:
 			if _features.has(platform):
 				_add_vr_exit(VrExit.LIBRARIES[platform])
@@ -37,7 +40,7 @@ func _export_begin(_features: PackedStringArray, is_debug: bool, _path: String, 
 	if not is_debug and not club.is_empty():
 		_add_club(_features, club)
 	# An editor export must not pick up an operator's environment by accident.
-	if not _features.has(BuildInfo.RT_VARIANT) and not is_debug and not info.dirty and OS.get_environment("GITHUB_ACTIONS") == "true" \
+	if not info.has("variant") and not is_debug and not info.dirty and OS.get_environment("GITHUB_ACTIONS") == "true" \
 			and OS.get_environment("OPENRC_TELEMETRY_RELEASE_TAG") == describe:
 		_add_telemetry_release()
 
