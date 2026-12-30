@@ -11,7 +11,7 @@ blender -b -t 1 --factory-startup --python-exit-code 1 --python assets/aircraft/
 sha256sum app/assets/aircraft/heron-110/heron_110.glb
 ```
 
-The generator checks manifold edges, normals, section metadata, dimensions and the reimported mesh set. The FLP-02 GLB has 19 meshes, 2,636 triangles and SHA-256 `ab9fc749b4c15077492ce7e86ab569030132c595ec03d245d0f57fae3bcabf2a`. The [installation adapter](../../../app/aircraft/heron_110_model.gd) scales the propeller and removes the separate exhaust from the E6S in both the Hangar and flight. After [Godot import](../../../docs/tools/shared.md#engine), run [test_heron_110_model.gd](../../../app/tests/test_heron_110_model.gd) with the [checked runner](../../../docs/tools/shared.md#one-godot-script).
+The generator checks manifold edges, normals, section metadata, dimensions and the reimported mesh set. The FLP-02 GLB has 19 meshes, 2,636 triangles and SHA-256 `bb1e12bb1f9e8f8c18b84e8915fc2d672f011d4c77a08fd10695ebaa4e280931`. The [installation adapter](../../../app/aircraft/heron_110_model.gd) scales the propeller and removes the separate exhaust from the E6S in both the Hangar and flight. After [Godot import](../../../docs/tools/shared.md#engine), run [test_heron_110_model.gd](../../../app/tests/test_heron_110_model.gd) with the [checked runner](../../../docs/tools/shared.md#one-godot-script).
 
 ## Stock finishes
 

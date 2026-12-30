@@ -5,13 +5,13 @@ const DATA := {
 	"schema": "openrc-guaro3d-twin-porter-geometry v1",
 	"catalog_id": "guaro3d-twin-porter",
 	"source_alias": "guaro3d_twin_porter",
-	"revision": "gtp-v1-e81250213b99",
+	"revision": "gtp-v1-e5de9f48b8f5",
 	"status": "Experimental RC adaptation; same-RPM aggregate propulsion, estimated physics",
 	"inputs": {
 		"source": "assets/aircraft/guaro3d-twin-porter/source/twin-porter-game-input-r2.glb",
 		"source_sha256": "98d7ba15cb10cbb9a83384addb36c5dff9b4976c892073f721c799247a583168",
 		"original_obj_sha256": "d4834593e89a067e459ec12b512456618d99a2aa576e61f5214853ed564b5135",
-		"glb_sha256": "e81250213b998ff82d6fb03e7d0868cadee4fc70af0fea4d4ea3738dd0909e61"
+		"glb_sha256": "e5de9f48b8f5bc68aa449c2706350738355ce668caeedb455de8f212ccfdf02f"
 	},
 	"units": "m",
 	"axes": {
@@ -26,11 +26,11 @@ const DATA := {
 		"definition": "wing-root LE, selected chord plane; structural height zero at the estimated centerline drive axis"
 	},
 	"scene": {
-		"triangles": 147490,
+		"triangles": 147510,
 		"source_groups": 40,
 		"material_policy": "Original OpenRC ivory/orange/navy finish; missing author MTL is not reconstructed",
 		"uv_policy": "Retained overlapping/repeating CAD UVs; 512px original flat-color paint bases, not a unique atlas",
-		"adaptations": "Exact source overlap removed before reduction; ailerons clipped to |x|>=0.36 m with inboard aft panels and wingtip caps fixed; connected printed tail tire clipped from fixed fork at interior clearance planes"
+		"adaptations": "Exact source overlap removed before reduction; ailerons clipped to |x|>=0.36 m with inboard aft panels and wingtip caps fixed; connected printed tail tire clipped from fixed fork at interior clearance planes; the right propeller repeats the left one, not its mirror image, so both push forward"
 	},
 	"articulations": {
 		"aileron_left_hinge": {
