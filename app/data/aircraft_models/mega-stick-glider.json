@@ -20,17 +20,17 @@
   "root_node": "airplane",
   "source_registry": {
     "path": "assets/aircraft/mega-stick/model-bindings.json",
-    "sha256": "2f41a770ed1bd7a0c5c5f680063271ab278216bf59d47c657e82a7b80adb6b09",
+    "sha256": "0f52b88be2c812bb1fa3d159c59e3d809cf9df50689040ae644d866b9227e970",
     "hash_mode": "lf_text"
   },
   "geometry": {
     "script": "res://aircraft/mega_stick_glider_geometry.gd",
     "source": {
       "path": "assets/aircraft/mega-stick/variants/mega-stick-glider/geometry.json",
-      "sha256": "f35885a98a996f49ad8ce9e23815fbf72b7e46be71dbf77841d927487423c614",
+      "sha256": "1f1ec48548dbca88a036cd63161177ee976e5683e91730016f589c6a1a3c8ec7",
       "hash_mode": "lf_text"
     },
-    "revision": "low-v1-45559cf8d33d",
+    "revision": "low-v1-4fcd4d4b0db7",
     "datum_source": {
       "model_z_le": {
         "value": 0
@@ -43,9 +43,9 @@
   "asset": {
     "kind": "imported_glb",
     "identity": "mega_stick_glider",
-    "revision": "low-v1-45559cf8d33d",
+    "revision": "low-v1-4fcd4d4b0db7",
     "path": "res://assets/aircraft/mega-stick/mega-stick-glider.glb",
-    "sha256": "45559cf8d33d54835ce0fd58fb05b3770adeda88b60081f276bb0a6283ecc7ed"
+    "sha256": "4fcd4d4b0db7f5b5dfe9149aa6e119cf6262dccfd481d153d2e7ba1064a791d4"
   },
   "bindings": {
     "controls": {
@@ -128,7 +128,8 @@
       "keys": {
         "left": "left",
         "right": "right",
-        "tail": "tail"
+        "tail": "tail",
+        "steering": "steering"
       }
     },
     "crash": {
@@ -140,7 +141,7 @@
   "authoring_sources": [
     {
       "path": "assets/aircraft/mega-stick/variants/mega-stick-glider/geometry.json",
-      "sha256": "f35885a98a996f49ad8ce9e23815fbf72b7e46be71dbf77841d927487423c614",
+      "sha256": "1f1ec48548dbca88a036cd63161177ee976e5683e91730016f589c6a1a3c8ec7",
       "hash_mode": "lf_text",
       "role": "geometry"
     }
@@ -160,7 +161,7 @@
     },
     {
       "path": "res://aircraft/mega_stick_glider_geometry.gd",
-      "sha256": "34b330fab56ce4ea7755bffcc781f1e787fe0ad1f43003a61ffe8081f0aacf66",
+      "sha256": "9bbe64e3b4fe054e9154a9991eec55ba4f9813b70e2d4d2810b3cc0e9a2737b6",
       "hash_mode": "lf_text",
       "role": "generated_geometry"
     },
@@ -178,7 +179,7 @@
     },
     {
       "path": "res://assets/aircraft/mega-stick/mega-stick-glider.glb",
-      "sha256": "45559cf8d33d54835ce0fd58fb05b3770adeda88b60081f276bb0a6283ecc7ed",
+      "sha256": "4fcd4d4b0db7f5b5dfe9149aa6e119cf6262dccfd481d153d2e7ba1064a791d4",
       "hash_mode": "raw",
       "role": "imported_asset"
     },
@@ -215,6 +216,12 @@
         "node": "tailwheel_axle",
         "wrapper": "gear_tail_wheel",
         "geometry_ref": "articulations.tailwheel_axle"
+      },
+      {
+        "role": "steering",
+        "node": "tailwheel_steering",
+        "wrapper": "gear_steering",
+        "geometry_ref": "articulations.tailwheel_steering"
       }
     ],
     "material_grow": []

@@ -1,6 +1,6 @@
 """Build the original Heron 110 blockout from FRD measurements in metres."""
 from ast import literal_eval
-from math import cos, sin, tau
+from math import atan2, cos, radians, sin, tau
 from pathlib import Path
 import argparse
 import json
@@ -14,6 +14,7 @@ from mathutils import Vector
 ROOT = Path(__file__).resolve().parents[3]
 TABLE = ROOT / "app/aircraft/heron_110_geometry.gd"
 OUTPUT = ROOT / "app/assets/aircraft/heron-110/heron_110.glb"
+PROPELLER_PITCH = 0.2032  # 8 in, the G30 and N120 propellers
 IVORY, TEAL, ORANGE, GLASS, ALLOY, RUBBER = range(6)
 
 
@@ -145,8 +146,11 @@ def cabin():
     rotor = Part("propeller", "propeller", (.435, 0, .13))
     rotor.loft([[(x, r*cos(tau*j/16), .13 + r*sin(tau*j/16)) for j in range(16)]
                 for x, r in [(.479, .002), (.467, .018), (.445, .028), (.424, .03)]], ORANGE)
+    # The lower blade goes left (clockwise seen from behind), so its left edge leads and sits forward by the pitch.
+    # Towards the hub the angle stops at 35 degrees, where the spinner hides the root.
     for side in (-1, 1):
-        rotor.loft([[(.435 + u, side*(y+v), .13 + side*z)
+        rotor.loft([[(.435 + u*cos(b) - v*sin(b), side*(y + u*sin(b) + v*cos(b)), .13 + side*z)
+                     for b in [min(atan2(PROPELLER_PITCH, tau*z), radians(35))]
                      for u, v in [(-.004, -w), (-.004, w), (.004, w), (.004, -w)]]
                     for z, y, w in [(.014, 0, .008), (.073, .008, .016),
                                     (.199, -.003, .011), (.218, -.005, .009), (.2286, -.006, .004)]],

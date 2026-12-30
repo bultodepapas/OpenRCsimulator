@@ -20,17 +20,17 @@
   "root_node": "airplane",
   "source_registry": {
     "path": "assets/aircraft/mega-stick/model-bindings.json",
-    "sha256": "2f41a770ed1bd7a0c5c5f680063271ab278216bf59d47c657e82a7b80adb6b09",
+    "sha256": "0f52b88be2c812bb1fa3d159c59e3d809cf9df50689040ae644d866b9227e970",
     "hash_mode": "lf_text"
   },
   "geometry": {
     "script": "res://aircraft/mega_stick_aft_sweep_geometry.gd",
     "source": {
       "path": "assets/aircraft/mega-stick/variants/mega-stick-aft-sweep/geometry.json",
-      "sha256": "65d63a21a3a80e1421362eb043ffdd12929ae3235edcb2cb2699ca08c28804a9",
+      "sha256": "95bb95ba025ca6cd075bbc4e7e089ce5ee7a5d18482444c4e153819f7c266bcd",
       "hash_mode": "lf_text"
     },
-    "revision": "low-v1-c40ee1553195",
+    "revision": "low-v1-272349942de4",
     "datum_source": {
       "model_z_le": {
         "value": 0
@@ -43,9 +43,9 @@
   "asset": {
     "kind": "imported_glb",
     "identity": "mega_stick_aft_sweep",
-    "revision": "low-v1-c40ee1553195",
+    "revision": "low-v1-272349942de4",
     "path": "res://assets/aircraft/mega-stick/mega-stick-aft-sweep.glb",
-    "sha256": "c40ee1553195a94e052324dadd049edc2bb540b40f5211fe648838501899bb7a"
+    "sha256": "272349942de479613acfce9c44c8b416d85ef45ba3532f3e532514a0d5500dd3"
   },
   "bindings": {
     "controls": {
@@ -128,7 +128,8 @@
       "keys": {
         "left": "left",
         "right": "right",
-        "tail": "tail"
+        "tail": "tail",
+        "steering": "steering"
       }
     },
     "crash": {
@@ -140,7 +141,7 @@
   "authoring_sources": [
     {
       "path": "assets/aircraft/mega-stick/variants/mega-stick-aft-sweep/geometry.json",
-      "sha256": "65d63a21a3a80e1421362eb043ffdd12929ae3235edcb2cb2699ca08c28804a9",
+      "sha256": "95bb95ba025ca6cd075bbc4e7e089ce5ee7a5d18482444c4e153819f7c266bcd",
       "hash_mode": "lf_text",
       "role": "geometry"
     }
@@ -160,7 +161,7 @@
     },
     {
       "path": "res://aircraft/mega_stick_aft_sweep_geometry.gd",
-      "sha256": "499f8832468a34b9e115f9d7b42c90e1c9d2b73b4e4d6d98fa1cd5e1c98c53c8",
+      "sha256": "ebc94d34bce831be1d9462c4d786b241a98174d780a704b15366c059664e80e9",
       "hash_mode": "lf_text",
       "role": "generated_geometry"
     },
@@ -178,7 +179,7 @@
     },
     {
       "path": "res://assets/aircraft/mega-stick/mega-stick-aft-sweep.glb",
-      "sha256": "c40ee1553195a94e052324dadd049edc2bb540b40f5211fe648838501899bb7a",
+      "sha256": "272349942de479613acfce9c44c8b416d85ef45ba3532f3e532514a0d5500dd3",
       "hash_mode": "raw",
       "role": "imported_asset"
     },
@@ -215,6 +216,12 @@
         "node": "tailwheel_axle",
         "wrapper": "gear_tail_wheel",
         "geometry_ref": "articulations.tailwheel_axle"
+      },
+      {
+        "role": "steering",
+        "node": "tailwheel_steering",
+        "wrapper": "gear_steering",
+        "geometry_ref": "articulations.tailwheel_steering"
       }
     ],
     "material_grow": []

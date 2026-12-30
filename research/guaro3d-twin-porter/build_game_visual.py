@@ -37,6 +37,8 @@ CONTROL = {
     "elevator": ("Body1:29", (0, 44.856796, -109.472572), [-1, 0, 0], -1, 30),
     "rudder": ("Body1:23", (0, 69.49, -93.744710), [0, 1, 0], 1, 30),
 }
+PROPELLER_HUB = {"left": (51.319, 54.439, 95.19), "right": (-51.319, 54.439, 95.19)}
+PROPELLER_AXIS = {"left": (.03423, -.06031, .99759), "right": (-.03423, -.06031, .99759)}
 SECTIONS = {
     "wing_left": [1, 7, 30, 33], "wing_right": [5, 10, 14, 15],
     "horizontal_tail": [21, 22, 29, 32, 38], "vertical_tail": [16, 23, 26],
@@ -121,11 +123,15 @@ def float_accessor(doc, blob, values, kind):
 
 
 def clip(polygon, axis, sign, bound, inside=True):
+    """Keep one side of sign*p[axis] = bound. The axis is a coordinate index or a unit vector."""
+    def along(p):
+        return p[axis] if isinstance(axis, int) else sum(c*n for c, n in zip(p, axis))
+
     result = []
     if not polygon:
         return result
     for a, b in zip(polygon, polygon[1:] + polygon[:1]):
-        da, db = sign*a["POSITION"][axis]-bound, sign*b["POSITION"][axis]-bound
+        da, db = sign*along(a["POSITION"])-bound, sign*along(b["POSITION"])-bound
         ina, inb = (da <= 0, db <= 0) if inside else (da >= 0, db >= 0)
         if ina:
             result.append(a)
@@ -190,6 +196,32 @@ def split_part(doc, blob, node_index, planes, suffix, parent):
     doc["nodes"][parent]["children"].append(index)
 
 
+def same_hand_propeller(doc, blob, left, right):
+    """Draw the right propeller with the left one's blades. The print mirrors them, but both shafts turn clockwise
+    seen from behind (the flight data's one equivalent drive), and a mirrored blade would then push backwards.
+    The left rotor is carried rigidly from its shaft to the right one, which leans outboard the other way."""
+    hub_left, hub_right = (model_point(PROPELLER_HUB[side]) for side in ("left", "right"))
+    a, b = (model_axis(PROPELLER_AXIS[side]) for side in ("left", "right"))
+    v = [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]]
+    c = sum(p*q for p, q in zip(a, b))
+    skew = [[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]]
+    turn = [[(i == j) + skew[i][j] + sum(skew[i][k]*skew[k][j] for k in range(3))/(1+c) for j in range(3)]
+            for i in range(3)]
+
+    def carry(rows, origin, target):
+        return [[sum(turn[i][k]*(row[k]-origin[k]) for k in range(3))+target[i] for i in range(3)] for row in rows]
+
+    primitives = copy.deepcopy(doc["meshes"][doc["nodes"][left]["mesh"]]["primitives"])
+    moved = {}
+    for primitive in primitives:
+        for key, origin, target in (("POSITION", hub_left, hub_right), ("NORMAL", [0]*3, [0]*3)):
+            index = primitive["attributes"][key]
+            if index not in moved:
+                moved[index] = float_accessor(doc, blob, carry(accessor(doc, blob, index), origin, target), "VEC3")
+            primitive["attributes"][key] = moved[index]
+    doc["meshes"][doc["nodes"][right]["mesh"]]["primitives"] = primitives
+
+
 def color_png(color):
     def srgb(v):
         return 12.92*v if v <= .0031308 else 1.055*v**(1/2.4)-.055
@@ -242,13 +274,17 @@ def build():
                 p["indices"] = index_accessor(doc, blob, values)
                 output.append(p)
         mesh["primitives"] = output
+    same_hand_propeller(doc, blob, groups["Body1:9"], groups["Body1:13"])
     # This RC adaptation uses the physical model's outboard aileron region.
     # The print joins the inboard aft panel and tip to it; keep both fixed.
     for group, sign in (("Body1:1", -1), ("Body1:15", 1), ("Body673", 1)):
         split_part(doc, blob, groups[group], [(0, sign, 166*SCALE), (0, -sign, -.36)], "_fixed_aft_panel", root)
     # Deliberately separate the printed tail tire from its connected fork at
     # interior axle/clearance planes; visible geometry remains at its source pose.
-    tail_planes = [(0,1,1.05*SCALE),(0,-1,1.05*SCALE),(1,1,32.6*SCALE),(2,-1,-114.75*SCALE)]
+    # The last plane cuts the corner between the upper two, or a piece of fork outside the tire would spin with it.
+    slant = math.sqrt(.5)
+    tail_planes = [(0,1,1.05*SCALE),(0,-1,1.05*SCALE),(1,1,32.6*SCALE),(2,-1,-114.75*SCALE),
+                   ((0,slant,-slant),1,((29.1584773-118.1871099)*slant+3.44)*SCALE)]
     for group in ("Body1:8", "Body1:27"):
         split_part(doc, blob, groups[group], tail_planes, "_fixed_fork", root)
     # Original OpenRC solid-color images make the retained CAD UVs usable by the
@@ -289,10 +325,10 @@ def build():
         section = "wing_left" if role == "aileron_left" else "wing_right" if role == "aileron_right" else "horizontal_tail" if role == "elevator" else "vertical_tail"
         members = [group]+(["Body673"] if role == "aileron_right" else [])
         pivot(role+"_hinge", members, point, section, axis, sign, travel)
-    for side, group, x in (("left", "Body1:9", 51.319), ("right", "Body1:13", -51.319)):
+    for side, group in (("left", "Body1:9"), ("right", "Body1:13")):
         name = "propeller_"+side+"_spin"
-        pivot(name, [group], (x, 54.439, 95.19), "propeller")
-        articulations[name]["shaft_axis"] = model_axis((.03423 if x > 0 else -.03423, -.06031, .99759))
+        pivot(name, [group], PROPELLER_HUB[side], "propeller")
+        articulations[name]["shaft_axis"] = model_axis(PROPELLER_AXIS[side])
         articulations[name]["positive"] = "OpenRC +Z shaft rotation; both shafts co-rotate under the equivalent-drive assumption"
     pivot("wheel_left_axle", ["Body1:18", "Body1:31"], (32.052244, 6.989315, 51.545961), "gear")
     pivot("wheel_right_axle", ["Body1:36", "Body1:35"], (-32.052244, 6.989315, 51.545961), "gear")
@@ -327,7 +363,7 @@ def build():
         "scene": {"triangles": sum(doc["accessors"][p["indices"]]["count"]//3 for m in doc["meshes"] for p in m["primitives"]),
                   "source_groups": 40, "material_policy": "Original OpenRC ivory/orange/navy finish; missing author MTL is not reconstructed",
                   "uv_policy": "Retained overlapping/repeating CAD UVs; 512px original flat-color paint bases, not a unique atlas",
-                  "adaptations": "Exact source overlap removed before reduction; ailerons clipped to |x|>=0.36 m with inboard aft panels and wingtip caps fixed; connected printed tail tire clipped from fixed fork at interior clearance planes"},
+                  "adaptations": "Exact source overlap removed before reduction; ailerons clipped to |x|>=0.36 m with inboard aft panels and wingtip caps fixed; connected printed tail tire clipped from fixed fork at interior clearance planes; the right propeller repeats the left one, not its mirror image, so both push forward"},
         "articulations": articulations, "propeller_diameter_m": .308494,
         "landmarks": {"nose_tip": {"model_m": nose, "source": "Foremost retained source vertex at neutral articulation"}},
         "physical_limits": "Two visual co-rotating propellers follow one native equivalent drive; no independent thrust or strike positions"}

@@ -27,10 +27,10 @@
     "script": "res://aircraft/guaro3d_twin_porter_geometry.gd",
     "source": {
       "path": "assets/aircraft/guaro3d-twin-porter/geometry.json",
-      "sha256": "a9a741d2e5f9308f0f034b1d2625a7c63805ba0c6351b35a04579f30051f56bf",
+      "sha256": "3a8eb5ee612336fd1beb2c70a8e6e22a144dacfe16b889765b25bf89542c6d83",
       "hash_mode": "lf_text"
     },
-    "revision": "gtp-v1-e81250213b99",
+    "revision": "gtp-v1-e5de9f48b8f5",
     "datum_source": {
       "model_z_le": {
         "value": 0
@@ -43,9 +43,9 @@
   "asset": {
     "kind": "imported_glb",
     "identity": "guaro3d_twin_porter",
-    "revision": "gtp-v1-e81250213b99",
+    "revision": "gtp-v1-e5de9f48b8f5",
     "path": "res://assets/aircraft/guaro3d-twin-porter/guaro3d-twin-porter.glb",
-    "sha256": "e81250213b998ff82d6fb03e7d0868cadee4fc70af0fea4d4ea3738dd0909e61"
+    "sha256": "e5de9f48b8f5bc68aa449c2706350738355ce668caeedb455de8f212ccfdf02f"
   },
   "bindings": {
     "controls": {
@@ -119,7 +119,7 @@
   "authoring_sources": [
     {
       "path": "assets/aircraft/guaro3d-twin-porter/geometry.json",
-      "sha256": "a9a741d2e5f9308f0f034b1d2625a7c63805ba0c6351b35a04579f30051f56bf",
+      "sha256": "3a8eb5ee612336fd1beb2c70a8e6e22a144dacfe16b889765b25bf89542c6d83",
       "hash_mode": "lf_text",
       "role": "geometry"
     }
@@ -127,7 +127,7 @@
   "dependencies": [
     {
       "path": "res://aircraft/guaro3d_twin_porter_geometry.gd",
-      "sha256": "047df1cc64e21dc21c16e5711ae527531cc2f57d04220001f5a8a0f019240a5b",
+      "sha256": "b0b217eef3a04508c3271dc20f7ea3794552ff8f6bcefca507325b4fd40c9204",
       "hash_mode": "lf_text",
       "role": "generated_geometry"
     },
@@ -145,7 +145,7 @@
     },
     {
       "path": "res://assets/aircraft/guaro3d-twin-porter/guaro3d-twin-porter.glb",
-      "sha256": "e81250213b998ff82d6fb03e7d0868cadee4fc70af0fea4d4ea3738dd0909e61",
+      "sha256": "e5de9f48b8f5bc68aa449c2706350738355ce668caeedb455de8f212ccfdf02f",
       "hash_mode": "raw",
       "role": "imported_asset"
     },

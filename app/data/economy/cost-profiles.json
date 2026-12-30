@@ -12,8 +12,8 @@
     "Game purchase availability and compatibility describe this offline cost model; dated merchant stock and physical installation fit are separate evidence."
   ],
   "generated_from": {
-    "source_sha256": "9b2a77426efad7e39885265f15f86504b6d21d5335e5b04c2a63782bd3b3b6ef",
-    "legacy_catalog_sha256": "ee3144552f4ba4ab1fbdff2b9dbb83bb6d605f383b1236af3fdf80d27d829273",
+    "source_sha256": "338cc996a1bd8e94494979c9a19eef0a2c0df3f48fd7c6a70cbdbd48966ecfd1",
+    "legacy_catalog_sha256": "de0e8498dea9f80430ab04a3835d9f6e513ccaee2d3ff54f50317a394adfbb67",
     "generator_sha256": "263b6ef3eb3829e97056ce0bfd525bdab20da7f8f79fb85461ffc8f0eea4c9c8"
   },
   "aircraft": {
@@ -17369,7 +17369,7 @@
         ]
       },
       "source_hashes": [
-        "782b47dd3dbccf160649ca398ca4a433e09016dfc6ab0a1927370e3fc020c26f"
+        "da47f5c65abfeafc4213f4203baba89d01b3c3fce85fb30a12199cd9875cab9d"
       ],
       "construction_class": "wood",
       "propeller_followups": [
@@ -19041,7 +19041,7 @@
         ]
       },
       "source_hashes": [
-        "e7def3e470b89767d8536ebd04a9405b4dea8d02834ab667b38ac1a5a05f776b"
+        "72f4c5769def34fe8335db08d509fedceeb6c1d24b8366e70f114534fa6ce9bc"
       ],
       "construction_class": "wood",
       "propeller_followups": [
