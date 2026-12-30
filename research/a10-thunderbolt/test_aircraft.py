@@ -2,9 +2,11 @@
 
 import json
 import math
+import re
 import unittest
 from pathlib import Path
 
+import build_aircraft
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -96,6 +98,31 @@ class InstallationTests(unittest.TestCase):
         flaps = self.data["flaps"]
         self.assertEqual(flaps["takeoff_angle_deg"]["value"], .5 * flaps["max_angle_deg"]["value"])
         self.assertAlmostEqual(flaps["max_speed_mps"]["value"], 90 * .44704)
+
+    def test_dihedral_effect_follows_the_drawn_wing(self):
+        # The generator repeats two numbers of the Blender source, which cannot be imported without Blender.
+        source = (ROOT / "assets/aircraft/a10-thunderbolt/surfaces.py").read_text(encoding="utf-8")
+        rise = float(re.search(r"dihedral = ([\d.]+)", source)[1])
+        flat = float(re.search(r"r = max\(0, t - (\d+)\)", source)[1])
+        self.assertEqual(build_aircraft.PANEL_RISE, rise)
+        self.assertAlmostEqual(build_aircraft.PANEL_BREAK, flat * 2.552 / 1078)
+        half = 1.392
+        # Untapered strip theory over the outer panels, for the wing's own lift slope of 4.32 per radian.
+        strip = -4.32 * math.atan(rise) * (1 - (build_aircraft.PANEL_BREAK / half)**2) / 4
+        dihedral = self.data["aero"]["surfaces"]["wing_body_cl_beta"]["value"]
+        # Taper and the antisymmetric downwash remove about a third, the low wing a little more.
+        self.assertLess(dihedral, .5 * strip)
+        self.assertGreater(dihedral, .7 * strip)
+
+    def test_stowed_main_tires_are_the_lowest_hull_points(self):
+        hull = dict(zip(self.data["crash_hull_ids"], self.data["crash_hull"]["value"]))
+        for contact in self.data["landing_gear"]["contacts"]:
+            stowed = contact["retraction_path"]["value"][:3]
+            if contact["name"] == "nose":
+                self.assertGreater(stowed[2], min(point[2] for point in hull.values()))
+            else:
+                self.assertEqual(hull["probe_tire_" + contact["name"]], stowed)
+                self.assertEqual(stowed[2], min(point[2] for point in hull.values()))
 
     def test_retraction_and_static_support(self):
         contacts = self.data["landing_gear"]["contacts"]
