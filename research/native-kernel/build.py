@@ -118,6 +118,7 @@ REFERENCE_SOURCES = [
     "app/physics/swirl_loads.gd", "app/physics/wheel_profiles.gd", "app/app_state/aircraft_catalog.gd",
     "app/data/field_loader.gd", "app/data/lake_loader.gd",
     "app/data/fields/default.json", "app/data/fields/lake.json", "app/data/ground/wheel_profiles.json",
+    "app/data/ground/a10_thunderbolt/wheel_profiles.json",
     "app/data/ground/impulso_xl/wheel_profiles.json",
     "app/data/ground/extra_300_electric/wheel_profiles.json",
     "app/data/ground/big_gasser_123/wheel_profiles.json",
@@ -136,6 +137,7 @@ REFERENCE_SOURCES = [
     "app/data/aircraft/stik_glow_fs64v_4t.json", "app/data/aircraft/turbo_lumber_evolution.json",
     "app/data/aircraft/stik_electric_6s.json", "app/data/aircraft/big_gasser_123.json",
     "app/data/aircraft/mega_stick.json", "app/data/aircraft/mega_stick_low_wing.json", "app/data/aircraft/mega_stick_forward_sweep.json", "app/data/aircraft/mega_stick_aft_sweep.json", "app/data/aircraft/mega_stick_glider.json", "app/data/aircraft/mega_stick_biplane.json",
+    "app/data/aircraft/a10_thunderbolt.json",
     "app/data/aircraft/impulso_xl.json", "app/data/aircraft/battery/impulso_xl_pack.json",
     "app/data/aircraft/extra_300_electric.json", "app/data/aircraft/battery/extra_300_electric_pack.json",
     "app/data/aircraft/guaro3d_twin_porter.json", "app/data/aircraft/battery/guaro3d_twin_porter_pack.json",
@@ -257,8 +259,9 @@ WEATHER_PRESETS = {
 }
 FAMILY_WEATHER = {"calm", "gusty", "turbulent", "hot-high", "standard-column", "spatial-gusty-v1",
                   "spatial-thermal-soaring-v2"}
-ELECTRIC_IDS = {"turbo-lumber-evolution", "moonrunner-x99", "extra-300-electric"}
-RETRACTABLE_IDS = {"p51d-mustang-120", "f4u-corsair-250", "sebart-avanti-s-a200-p100rx"}
+ELECTRIC_IDS = {"turbo-lumber-evolution", "moonrunner-x99", "extra-300-electric", "impulso-xl"}
+TURBINE_IDS = {"sebart-avanti-s-a200-p100rx", "a10-thunderbolt"}
+RETRACTABLE_IDS = {"p51d-mustang-120", "f4u-corsair-250"} | TURBINE_IDS
 # MGS: the Mega Stick and its MGS-16 shape variants share the Big Gasser's GP123-class gas installation.
 MEGA_STICK_IDS = {"mega-stick", "mega-stick-low-wing", "mega-stick-forward-sweep", "mega-stick-aft-sweep",
                   "mega-stick-glider", "mega-stick-biplane"}
@@ -553,7 +556,7 @@ def _family_stage_verification(key: str, data: dict, components: dict) -> None:
                      and row["wheel_count"] == (0 if name.startswith("moonrunner-x99/") else 3),
                      "wrong electric state layout: " + name)
         elif family == "liquid":
-            _require(row["family"] == ("turbine" if name.startswith("sebart-") else "gas")
+            _require(row["family"] == ("turbine" if name.split("/")[0] in TURBINE_IDS else "gas")
                      and _positive(row["source_off"]) and _positive(row["gear_down"])
                      and ((_positive(row["gear_partial"]) and _positive(row["gear_up"]))
                           if name.split("/")[0] in RETRACTABLE_IDS else
@@ -572,7 +575,8 @@ def _family_stage_verification(key: str, data: dict, components: dict) -> None:
         _require(components["electric_stage_snapshot_refusal"]["count"] >= 34, "missing electric snapshot guards")
         trajectory_names = {"turbo-lumber-evolution/ideal/calm", "turbo-lumber-evolution/pack/turbulent",
                             "moonrunner-x99/ideal/hot-high", "moonrunner-x99/pack/spatial-thermal-soaring-v2",
-                            "extra-300-electric/ideal/gusty", "extra-300-electric/pack/spatial-gusty-v1"}
+                            "extra-300-electric/ideal/gusty", "extra-300-electric/pack/spatial-gusty-v1",
+                            "impulso-xl/ideal/standard-column", "impulso-xl/pack/gusty"}
         tapes = _named(evidence["trajectories"], trajectory_names)
         _complete_tapes(tapes, "electric_trajectory_tick", components)
         # Event tapes are required separately; nominal exactness cannot establish supervisor behavior.
@@ -1013,8 +1017,8 @@ def _extended_verification(key: str, data: dict, components: dict) -> str:
                  "wrong oracle format")
         coverage = data["coverage"]
         if key == "propeller":
-            ids = ELECTRIC_IDS | (LIQUID_IDS - {"sebart-avanti-s-a200-p100rx"}) | {
-                "jensen-das-ugly-stik-60", "stik-electric-6s", "guaro3d-twin-porter", "impulso-xl"}  # Mega Stick family: in LIQUID_IDS
+            ids = ELECTRIC_IDS | (LIQUID_IDS - TURBINE_IDS) | {
+                "jensen-das-ugly-stik-60", "stik-electric-6s", "guaro3d-twin-porter"}  # Mega Stick family: in LIQUID_IDS
             _require(set(coverage) == {"propeller_" + name for name in ids}, "incomplete propeller catalog")
             accepted = sum(row["states"] for row in coverage.values())
             _require(all(_positive(row["states"], MIN_COMPONENT_STATES) for row in coverage.values()),
@@ -1023,7 +1027,7 @@ def _extended_verification(key: str, data: dict, components: dict) -> str:
                                   "propeller_rotor", "propeller_normal", "propeller_pfactor"), accepted)
             _require(components["propeller_flow_validity"]["count"] >= accepted, "missing propeller validity checks")
             # FWU-44a: every electric aircraft declares stopped_drag; each of its three branches must have been compared.
-            stopped = [coverage["propeller_" + name] for name in ELECTRIC_IDS | {"stik-electric-6s", "guaro3d-twin-porter", "impulso-xl"}]
+            stopped = [coverage["propeller_" + name] for name in ELECTRIC_IDS | {"stik-electric-6s", "guaro3d-twin-porter"}]
             _counts(components, ("propeller_stopped_loads",), sum(row["states"] for row in stopped))
             _require(all(_positive(row.get(branch, 0)) for row in stopped for branch in (
                 "stopped_drag_stopped", "stopped_drag_locked", "stopped_drag_continuation")),
@@ -1057,8 +1061,7 @@ def _extended_verification(key: str, data: dict, components: dict) -> str:
         elif key in {"liquid", "glow"}:
             ids = LIQUID_IDS if key == "liquid" else GLOW_IDS
             rows = _named(data[key + "_cases"], ids)
-            kinds = {"liquid": {"p51d-mustang-120": "gas", "f4u-corsair-250": "gas", "big-gasser-123": "gas",
-                                  "sebart-avanti-s-a200-p100rx": "turbine"} | {name: "gas" for name in MEGA_STICK_IDS},
+            kinds = {"liquid": {name: "turbine" if name in TURBINE_IDS else "gas" for name in LIQUID_IDS},
                      "glow": {name: "glow_4t" if name == "stik-glow-fs64v-4t" else "glow_2t" for name in GLOW_IDS}}[key]
             for name, row in rows.items():
                 _require(_positive(row["states"], MIN_COMPONENT_STATES) and row["family"] == kinds[name]
