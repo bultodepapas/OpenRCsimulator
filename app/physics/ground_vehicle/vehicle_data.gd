@@ -45,6 +45,17 @@ const OPTIONAL_CHASSIS := ESC_FIELDS + TRACK_FIELDS + [
 	"bumper_onset_m",
 	"bumper_linear_n_per_m",
 	"bumper_cubic_n_per_m3",
+	"drag_area_m2",
+	"water_cell_offset_m",
+	"water_cell_radius_m",
+	"water_cell_area_m2",
+	"water_cell_volume_m3",
+	"water_wheel_volume_m3",
+	"water_wheel_spin_drag_n_m_s2",
+	"impact_body_energy_j",
+	"impact_drive_energy_j",
+	"impact_suspension_energy_j",
+	"impact_free_energy_j",
 ]
 const PARAMETER_UNITS := {
 	"track_steer_fraction": "1",
@@ -60,6 +71,17 @@ const PARAMETER_UNITS := {
 	"bumper_onset_m": "m",
 	"bumper_linear_n_per_m": "N/m",
 	"bumper_cubic_n_per_m3": "N/m^3",
+	"drag_area_m2": "m^2",
+	"water_cell_offset_m": "m",
+	"water_cell_radius_m": "m",
+	"water_cell_area_m2": "m^2",
+	"water_cell_volume_m3": "m^3",
+	"water_wheel_volume_m3": "m^3",
+	"water_wheel_spin_drag_n_m_s2": "N m s^2",
+	"impact_body_energy_j": "J",
+	"impact_drive_energy_j": "J",
+	"impact_suspension_energy_j": "J",
+	"impact_free_energy_j": "J",
 	"sprung_mass_kg": "kg",
 	"unsprung_mass_kg": "kg",
 	"sprung_inertia_kg_m2": "kg m^2",
@@ -106,12 +128,14 @@ const PARAMETER_UNITS := {
 const ARRAY_SIZES := {
 	"axle_damping_n_s_per_m": 4,
 	"anti_roll_n_per_m": 2,
+	"water_cell_offset_m": 3,
 	"sprung_inertia_kg_m2": 6,
 	"corner_x_datum_frd_m": 4,
 	"corner_y_datum_frd_m": 4,
 	"corner_z_datum_frd_m": 4,
 }
 const NONNEGATIVE_FIELDS := [
+	"drag_area_m2",
 	"steering_split_at_lock_rad",
 	"bumper_onset_m",
 	"bumper_linear_n_per_m",
@@ -122,6 +146,12 @@ const NONNEGATIVE_FIELDS := [
 	"tire_damping_n_s_per_m",
 	"bump_stop_damping_n_s_per_m",
 	"droop_stop_damping_n_s_per_m",
+]
+## Declared together or not at all, so no vehicle mixes its own values with the MT8 defaults.
+const FIELD_GROUPS := [
+	["water_cell_offset_m", "water_cell_radius_m", "water_cell_area_m2",
+		"water_cell_volume_m3", "water_wheel_volume_m3", "water_wheel_spin_drag_n_m_s2"],
+	["impact_body_energy_j", "impact_drive_energy_j", "impact_suspension_energy_j", "impact_free_energy_j"],
 ]
 const KNOB_KEYS := ["gravity_scale", "grip_scale", "spring_scale", "damper_scale", "ballast_kg", "ballast_height_m"]
 
@@ -575,6 +605,11 @@ static func _validate_values(v: Dictionary, errors: PackedStringArray) -> void:
 			for coefficient: float in v[key]:
 				if coefficient < 0.0:
 					errors.append("parameters.%s must be nonnegative" % key)
+	for group: Array in FIELD_GROUPS:
+		if group.any(func(key: String) -> bool: return v.has(key)) and not v.has_all(group):
+			errors.append("parameters.%s and its companion fields must be declared together" % group[0])
+	if v.has("water_cell_offset_m") and (v.water_cell_offset_m[0] <= 0.0 or v.water_cell_offset_m[1] <= 0.0):
+		errors.append("parameters.water_cell_offset_m needs positive forward and right half spacings")
 	if float(v.get("steering_split_at_lock_rad", 0.0)) * 2.0 >= v.max_steer_angle_rad:
 		errors.append("Inner/outer steering must remain monotonic")
 	if v.has("bumper_onset_m") or v.has("bumper_linear_n_per_m") or v.has("bumper_cubic_n_per_m3"):
