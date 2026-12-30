@@ -17,6 +17,7 @@ on:
       - 'app/render/**'
       - 'app/app_state/**'
       - 'app/data/vehicle_paints.json'
+      - 'app/data/boats/manta_720.gd'
       - 'app/vehicles/glider/glider_visual.gd'
       - 'research/performance/godtest/**'
       - '.github/workflows/godtest-tooling.yml'
