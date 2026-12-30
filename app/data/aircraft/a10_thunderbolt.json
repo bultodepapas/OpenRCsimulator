@@ -984,7 +984,7 @@
         "source": "research/a10-thunderbolt/build_aircraft.py, Helmbold finite-wing, tail-volume and strip estimates on R3 geometry, no flight identification"
       },
       "Clb": {
-        "value": -0.101755541011,
+        "value": -0.086146261545,
         "unit": "1/rad",
         "kind": "estimated",
         "source": "research/a10-thunderbolt/build_aircraft.py, Helmbold finite-wing, tail-volume and strip estimates on R3 geometry, no flight identification"
@@ -1202,10 +1202,10 @@
         "source": "research/a10-thunderbolt/build_aircraft.py, unmeasured RC installation estimate"
       },
       "wing_body_cl_beta": {
-        "value": -0.073549243042,
+        "value": -0.057939963576,
         "unit": "1/rad",
         "kind": "derived",
-        "source": "research/a10-thunderbolt/build_aircraft.py, Helmbold finite-wing, tail-volume and strip estimates on R3 geometry, no flight identification"
+        "source": "research/a10-thunderbolt/build_aircraft.py, Helmbold finite-wing, tail-volume and strip estimates on R3 geometry, no flight identification, outer-panel dihedral with the antisymmetric factor, DATCOM low-wing interference and wing CL term"
       },
       "body_cy_beta": {
         "value": -0.073759250344,
@@ -2065,7 +2065,9 @@
     "probe_root_right",
     "probe_stab_right",
     "probe_fin_right",
-    "probe_engine_right"
+    "probe_engine_right",
+    "probe_tire_left",
+    "probe_tire_right"
   ],
   "crash_hull_components": [
     "nose",
@@ -2084,7 +2086,9 @@
     "right_wing_root",
     "right_stab_tip",
     "fin_top",
-    "engine"
+    "engine",
+    "left_wing_root",
+    "right_wing_root"
   ],
   "crash_hull": {
     "value": [
@@ -2172,6 +2176,16 @@
         0.613142857143,
         0.227265306122,
         0.305387755102
+      ],
+      [
+        0.043795918367,
+        -0.435591836735,
+        -0.138489795918
+      ],
+      [
+        0.043795918367,
+        0.435591836735,
+        -0.138489795918
       ]
     ],
     "unit": "m",
