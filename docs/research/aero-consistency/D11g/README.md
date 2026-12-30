@@ -738,13 +738,13 @@ The three disposable controls of the release renewal passed again.
 ### 2026-12-30 vehicle audit
 
 The [vehicle audit repairs](../../vehicle-fleet-2026-12-30/README.md) rebuilt the
-Stik with the corrected propeller blade, which moves its level trim. Thirteen
+Stik with the corrected propeller blade, which moves its level trim. Fifteen
 physics scripts also changed among the 162 inputs. The three stored rates stay
 the same to four digits: Cmq −8.082, CLq 2.358 and Cnr −0.1376. The unrounded
 values moved by about 0.002% or less. The
 [report](2026-12-30-vehicle-audit/candidate-report.json) holds the inventory,
 and both guards pin
-`11b52b4c3258567f5987937f2f5ca6b3559063c82fb2e721ffc91a1ba72d566d`.
+`1fd1260ebf4312c5244f1584ce9d3a73247381d4657ee88c2337b8f4c36102de`.
 
 The stored text already names the current law, so the historical aircraft pin
 admits nothing here and was left as it was. The updater refused the v0.9.0

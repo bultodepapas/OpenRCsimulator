@@ -67,7 +67,7 @@
 			},
 			{
 				"path": "app/physics/aero.gd",
-				"sha256": "a20b890a29141cd897655d7e8f3ed15e05b099b943edaf9758461fc93826e117"
+				"sha256": "dde8d6a48e1329e485bd1d431662c5e21fb69c82e3c58b3310878adc2689fefe"
 			},
 			{
 				"path": "app/physics/air_data.gd",
@@ -79,7 +79,7 @@
 			},
 			{
 				"path": "app/physics/aircraft_contract.gd",
-				"sha256": "bfcb5a8260f6f338a925d8db1cc30dec72e197b3d319e8ffb3f17519ddb28fd1"
+				"sha256": "7d014809347014ecbea7e9ae099c51e73f8d55c4e794740100e547e8b7ff2fd6"
 			},
 			{
 				"path": "app/physics/aircraft_data.gd",
@@ -647,7 +647,7 @@
 			},
 			{
 				"path": "app/physics/twin_floats.gd",
-				"sha256": "e8a3152e260a8603d85abe34ae202d51dde34f4aa785db5ba403cc45c81092fa"
+				"sha256": "7e757dfb1cd0e679aa6f806006a33d6db6d6990cc909e11002af3231ee102614"
 			},
 			{
 				"path": "app/physics/wash_transport.gd",
@@ -707,7 +707,7 @@
 			},
 			{
 				"path": "research/aero/d11g/derive_rate_derivatives.gd",
-				"sha256": "381c19a179f23ea6f625be249b274eb709ddf8839112f296074883ce356b1dd4"
+				"sha256": "0eb4827814b318b9dd4a1183d06fc9196578da0cc8bac9f18b9fe1ac42cddc85"
 			}
 		]
 	},

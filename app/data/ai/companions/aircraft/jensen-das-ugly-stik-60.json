@@ -15,7 +15,7 @@
     }
   },
   "solver": {
-    "sha256": "c3d63ae02226fdf87b5cb61299aea16be4753e846e79e339038bf05b1e35f22a",
+    "sha256": "2aa956d7f5e880183c40d138c9f8a7b9c20d2cb9a5881c29fea5cab8ee5f8d65",
     "normalization": "utf8-lf"
   },
   "engine_version": "4.8.beta2.official.cafc17a19",
@@ -65,6 +65,6 @@
     "path": "res://data/ai/companions/behavior-manifest.json",
     "format": "openrc-ai-behavior-manifest v1",
     "normalization": "utf8-lf",
-    "sha256": "fa0da30d809a40143b16892136374381d131a54801809bcf4cf8192cdc55f5a7"
+    "sha256": "73dbc788a2fbd731e941156ff7dd1a0bf5c6236bcef1e5f3295b6a78926e051e"
   }
 }

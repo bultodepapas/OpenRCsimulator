@@ -397,3 +397,8 @@ ran with the [source requalification](../AFC-02-R5/source-requalification-2026-1
 which holds the solver change, the suites, the strict shell and restore checks
 and the three-companion Club circuit. The other fourteen behavior pins are
 unchanged.
+
+AppRoot was renewed once more when the VR edition joined. It now refuses the VR
+launch in the normal Windows package, keeps the VR setup menu on OpenGL, and
+gives that menu no update or telemetry channel. None of it touches a companion.
+The manifest, profile, strict shell and strict restore checks passed again.
