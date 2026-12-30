@@ -15,6 +15,9 @@ const DATA_DIR := "res://data/aircraft/"
 ## wing stands above the fin, so its wing-named points are left out of the fin-top comparison.
 const DRAWN_SPAN := {"mega_stick_biplane": 2.06}
 const BIPLANES := ["mega_stick_biplane"]
+## The A-10 carries a fin on each stabilizer tip and two engine nacelles behind the CG. Its data still models one
+## centreline jet, so the drawn layout is named here.
+const TWIN_FIN_AFT_ENGINES := ["a10_thunderbolt"]
 const DATA_ONLY_AIRPLANE_CONFIGS := [
 	{"file": "stik_glow_55ax_2t_apc_13x6.json", "id": "stik-glow-55ax-2t"},
 	{"file": "stik_glow_fs64v_4t_apc_13x6.json", "id": "stik-glow-fs64v-4t"},
@@ -143,6 +146,9 @@ func _fleet_labels(path: String, expected_id: String) -> void:
 	var span := float(DRAWN_SPAN.get(id, model.reference.b))
 	var tailless: bool = model.get("capabilities", {}).get("airframe_layout", "") == "tailless"
 	var pusher: bool = model.get("capabilities", {}).get("propulsion_layout", "") == "single_pusher"
+	var twin: bool = id in TWIN_FIN_AFT_ENGINES
+	var pairs := {"fin_top": [], "engine": []}
+	var stab_y := 0.0
 	var sides_ok := true
 	var tips_ok := true
 	var centre_ok := true
@@ -165,9 +171,13 @@ func _fleet_labels(path: String, expected_id: String) -> void:
 		if tailless and name == "fin_top":
 			if absf(y) < 0.45 * span:
 				tips_ok = false
-		elif CENTRELINE.has(name) and absf(y) > 0.05 * span:
+		elif not (twin and name == "fin_top") and CENTRELINE.has(name) and absf(y) > 0.05 * span:
 			centre_ok = false
-		if pusher and name == "engine":
+		if twin and pairs.has(name):
+			pairs[name].append(Vector3(x, y, z))
+		if name == "right_stab_tip":
+			stab_y = y
+		if (pusher or twin) and name == "engine":
 			if x >= 0.0:
 				fore_aft_ok = false
 		elif TAIL.has(name) and x >= 0.0 or FORWARD.has(name) and x <= 0.0:
@@ -186,6 +196,13 @@ func _fleet_labels(path: String, expected_id: String) -> void:
 	# X8-04: a tailless airframe has no fin; its winglets are wing-tip points of the wing sections.
 	_check("%s fin top is the highest hull point" % id, tailless and not has.has("fin_top") or has.has("fin_top") and fin_z < other_z)
 	_check("%s canopy names sit above and belly names below the CG" % id, vertical_ok)
+	if twin:
+		for name: String in pairs:
+			var pair: Array = pairs[name]
+			_check("%s %s points are a mirrored pair off the centreline" % [id, name], pair.size() == 2
+				and pair[0].is_equal_approx(pair[1] * Vector3(1, -1, 1)) and absf(pair[0].y) > 0.05 * span)
+		_check("%s fins stand on the stabilizer tips" % id, pairs.fin_top.all(
+			func(point: Vector3) -> bool: return absf(absf(point.y) - stab_y) < 0.02 * span))
 	_check("%s names both wing tips" % id, has.has("left_wing_tip") and has.has("right_wing_tip"))
 
 
