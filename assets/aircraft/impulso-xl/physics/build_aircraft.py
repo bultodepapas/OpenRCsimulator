@@ -54,6 +54,7 @@ PROP_MASS = .035
 PROP_R2 = .008
 BELL_AND_SPINNER_J = .00004
 SPEED = 14.
+START_SPEED = 13.  # below the level speed at half throttle for both supplies, so the 50 % start exists
 PI = math.pi
 
 
@@ -443,7 +444,7 @@ def build():
                      configuration="estimated-6s-2600-v1", cg_tolerance=q(.001, "m", SOURCE + " inventory closure tolerance"),
                      firewall=derived(le(122), "m", "drive.py motor cross mount")),
         inventory=inventory(json.loads(pack_bytes)),
-        start=dict(level_speed=q(SPEED, "m/s", SOURCE + " initial level flight near twice estimated stall speed")),
+        start=dict(level_speed=q(START_SPEED, "m/s", SOURCE + " initial level flight near twice estimated stall speed")),
         controls=controls(), aero=aero, propulsion=propulsion(aero["surfaces"]["horizontal"]["downwash_gradient"]["value"]),
         landing_gear=landing_gear(),
         crash_hull=q([p for _, _, p in PROBES], "m", GEOMETRY + " neutral surface probes and lower propeller sweep"),

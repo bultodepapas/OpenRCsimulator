@@ -5806,7 +5806,7 @@
       ],
       "notes": "Film-covered wood structure with carbon reinforcements, four servos and a 6S electric installation. Inspect after contact before determining damage or reuse. Radio transmitter, charger and field equipment excluded.",
       "dossier": {
-        "expected_source_sha256": "1649b09e377116149d1d6df8f1805ffc37a4650a5153dc903a03de008c65e1b1",
+        "expected_source_sha256": "6cd9461bb3fe78f55252b284b0df470f4a5502443477f126d8a5d7d93dfe5a98",
         "lines": [
           {
             "id": "item_wing_main",

@@ -603,7 +603,7 @@
   ],
   "start": {
     "level_speed": {
-      "value": 14.0,
+      "value": 13.0,
       "unit": "m/s",
       "kind": "estimated",
       "source": "assets/aircraft/impulso-xl/physics/build_aircraft.py initial level flight near twice estimated stall speed"
