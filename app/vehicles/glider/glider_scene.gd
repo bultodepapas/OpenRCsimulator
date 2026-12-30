@@ -34,6 +34,9 @@ enum Release { HELD, COUNTDOWN, FLYING }
 
 var lesson := Lesson.GLIDE
 var flight: Flight
+## The name telemetry and the debug tools read on every activity: whatever is flying now.
+var session: Object:
+	get: return tow.pair if tow != null else flight
 var recorder: Log
 var thermal := Thermal.new()
 var countdown := Timer.new()

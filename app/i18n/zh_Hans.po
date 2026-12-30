@@ -15548,3 +15548,159 @@ msgstr "每个龙骨点计入同侧浮筒的费用，并采用机腹的限值。
 
 msgid "A propeller strike checks the engine or motor and its mount. Service allowances exclude labor and do not establish airworthiness."
 msgstr "螺旋桨触碰后需要检查发动机或电机及其安装座。维修价格不含人工，也不证明飞机适合飞行。"
+
+msgid "Giant-scale aerobat · 2.64 m · 123 cc gasoline"
+msgstr "巨型特技机 · 2.64 米 · 123 cc 汽油发动机"
+
+msgid "Ultra Stick airframe · 2.06 m · 123 cc gasoline twin"
+msgstr "Ultra Stick 机体 · 2.06 米 · 123 cc 双缸汽油发动机"
+
+msgid "Ultra Stick airframe, low wing · 2.07 m · 123 cc gasoline twin"
+msgstr "Ultra Stick 机体，低翼 · 2.07 米 · 123 cc 双缸汽油发动机"
+
+msgid "Ultra Stick airframe, 5° forward-swept low wing · 2.07 m · 123 cc twin"
+msgstr "Ultra Stick 机体，5° 前掠低翼 · 2.07 米 · 123 cc 双缸发动机"
+
+msgid "Ultra Stick airframe, 7.5° aft-swept low wing · 2.07 m · 123 cc twin"
+msgstr "Ultra Stick 机体，7.5° 后掠低翼 · 2.07 米 · 123 cc 双缸发动机"
+
+msgid "Ultra Stick airframe, extended high wing · 3.07 m · 123 cc twin"
+msgstr "Ultra Stick 机体，加长高翼 · 3.07 米 · 123 cc 双缸发动机"
+
+msgid "Ultra Stick airframe, biplane · 2.07 m · 123 cc gasoline twin"
+msgstr "Ultra Stick 机体，双翼 · 2.07 米 · 123 cc 双缸汽油发动机"
+
+msgid "High-wing experimental twin · 1.60 m · 4S electric"
+msgstr "高翼双发实验机 · 1.60 米 · 4S 电动"
+
+msgid "Giant-scale warbird · 2.82 m · 120 cc gasoline"
+msgstr "巨型比例战机 · 2.82 米 · 120 cc 汽油发动机"
+
+msgid "X-Cell reference physics · HX-700 visual"
+msgstr "X-Cell 参考物理模型 · HX-700 外观"
+
+msgid "1:10 RC crawler · electric 4WD · optional pickup body"
+msgstr "1:10 遥控攀爬车 · 电动四驱 · 可选皮卡车壳"
+
+msgid "Twin floats · 2.79 m span · 30 cc gasoline"
+msgstr "双浮筒 · 翼展 2.79 米 · 30 cc 汽油发动机"
+
+msgid "Twin floats · 2.79 m span · 1.20 glow"
+msgstr "双浮筒 · 翼展 2.79 米 · 1.20 级 glow 引擎"
+
+msgid "Twin floats · 2.79 m span · 6S electric"
+msgstr "双浮筒 · 翼展 2.79 米 · 6S 电动"
+
+msgid "Experimental floatplane with estimated handling. Single-player only on calm Club lake water."
+msgstr "实验性水上飞机，操控特性为估算值。仅限在俱乐部湖泊的平静水面单人游玩。"
+
+msgid "Experimental finite MAX-61FX glow installation from the NITRO candidate profile; Extra-specific fuel-feed calibration is unavailable, and physical validation is pending."
+msgstr "实验性 MAX-61FX glow 动力配置，燃油有限，采用 NITRO 候选参数；尚无 Extra 专用的供油标定，实物验证仍待完成。"
+
+msgid "Experimental: estimated gasoline aerobat with a 28×10 propeller; mass, handling and propulsion are not flight-validated."
+msgstr "实验性：估算的汽油特技机，配 28×10 螺旋桨；质量、操纵特性和动力均未经飞行验证。"
+
+msgid "Experimental: Ultra Stick 30cc-class airframe with a GP123 twin and 26×12 three-blade; mass, handling and propulsion are estimates, not flight-validated."
+msgstr "实验性：30 cc 级 Ultra Stick 机体，配 GP123 双缸发动机和 26×12 三叶桨；质量、操纵特性和动力均为估算值，未经飞行验证。"
+
+msgid "Experimental shape variant: low wing on wing-mounted electric retracts; mass, handling and propulsion are estimates from the Mega Stick's, not flight-validated."
+msgstr "实验性外形变体：低翼，机翼安装电动收放起落架；质量、操纵特性和动力均根据 Mega Stick 估算，未经飞行验证。"
+
+msgid "Experimental shape variant: 5° forward-swept low wing on retracts; mass, handling and propulsion are estimates from the Mega Stick's, not flight-validated."
+msgstr "实验性外形变体：5° 前掠低翼，配收放起落架；质量、操纵特性和动力均根据 Mega Stick 估算，未经飞行验证。"
+
+msgid "Experimental shape variant: 7.5° aft-swept low wing on retracts; mass, handling and propulsion are estimates from the Mega Stick's, not flight-validated."
+msgstr "实验性外形变体：7.5° 后掠低翼，配收放起落架；质量、操纵特性和动力均根据 Mega Stick 估算，未经飞行验证。"
+
+msgid "Experimental shape variant: extended 3.07 m high wing; mass, handling and propulsion are estimates from the Mega Stick's, not flight-validated."
+msgstr "实验性外形变体：加长至 3.07 米的高翼；质量、操纵特性和动力均根据 Mega Stick 估算，未经飞行验证。"
+
+msgid "Experimental shape variant: biplane (one equivalent wing in the flight model); mass, handling and propulsion are estimates from the Mega Stick's, not flight-validated."
+msgstr "实验性外形变体：双翼机（飞行模型中按一个等效机翼计算）；质量、操纵特性和动力均根据 Mega Stick 估算，未经飞行验证。"
+
+msgid "Experimental RC estimate with combined-power propulsion; no individual engine failures or separate propeller contacts. 3D model by Luis Fernando Corado Granadillo (guaro3d)."
+msgstr "实验性遥控估算模型，两台电机的动力合并计算；不模拟单台电机故障或各螺旋桨的单独触地。3D 模型作者：Luis Fernando Corado Granadillo (guaro3d)。"
+
+msgid "Experimental crawler with estimated tires and gearing. The displayed solid axles follow four independent wheel contacts."
+msgstr "实验性攀爬车，轮胎和齿比为估算值。显示的整体车桥跟随四个独立的车轮接地点。"
+
+msgid "High wing"
+msgstr "高翼"
+
+msgid "Low wing"
+msgstr "低翼"
+
+msgid "5° forward sweep"
+msgstr "5° 前掠"
+
+msgid "7.5° aft sweep"
+msgstr "7.5° 后掠"
+
+msgid "Extended wing"
+msgstr "加长机翼"
+
+msgid "Biplane"
+msgstr "双翼机"
+
+msgid "Airframe"
+msgstr "机体"
+
+msgid "Engine · GP123 + WJ-71"
+msgstr "发动机 · GP123 + WJ-71"
+
+msgid "The floatplane requires the Club lake."
+msgstr "水上飞机需要俱乐部湖泊。"
+
+msgid "Floatplane activity could not be loaded"
+msgstr "无法加载水上飞机活动"
+
+msgid "FPV quad activity could not be loaded"
+msgstr "无法加载 FPV 四轴活动"
+
+msgid "Cannot start the Heron 110."
+msgstr "无法启动 Heron 110。"
+
+msgid "Cannot load the Club field obstacles."
+msgstr "无法加载俱乐部场地的障碍物。"
+
+msgid "Cannot prepare the Heron 110 model, controls or propeller."
+msgstr "无法准备 Heron 110 的模型、舵面或螺旋桨。"
+
+msgid "HERON 110  /  %s     ·     Club Lake     ·     %s\n%.1f m/s     %.1f m above lake     %d%% throttle     %d rpm"
+msgstr "HERON 110  /  %s     ·     俱乐部湖泊     ·     %s\n%.1f m/s     湖面上方 %.1f m     油门 %d%%     %d rpm"
+
+msgid "South bank"
+msgstr "南岸"
+
+msgid "West end"
+msgstr "西端"
+
+msgid "Lower throttle and center sticks"
+msgstr "降低油门并将摇杆回中"
+
+msgid "Space  Fly"
+msgstr "空格  飞行"
+
+msgid "Space  Pause"
+msgstr "空格  暂停"
+
+msgid "Check Controls on Home"
+msgstr "请在主页检查“控制”"
+
+msgid "Reconnect and relaunch"
+msgstr "请重新连接并重新启动"
+
+msgid "C  Camera      P  Pilot      R  Restart"
+msgstr "C  视角      P  飞手位置      R  重新开始"
+
+msgid "Esc  Exit"
+msgstr "Esc  退出"
+
+msgid "Esc  Home"
+msgstr "Esc  主页"
+
+msgid "F6  Cut      F7  Start at idle"
+msgstr "F6  熄火      F7  怠速启动"
+
+msgid "W/S  Throttle      A/D  Rudder      ←/→  Roll      ↓  Nose up      ↑  Nose down"
+msgstr "W/S  油门      A/D  方向舵      ←/→  横滚      ↓  抬头      ↑  低头"

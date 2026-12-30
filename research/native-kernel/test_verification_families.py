@@ -67,7 +67,7 @@ def make_family_stage(family):
                 row.update(battery_size=0 if name.endswith("/ideal") else 11,
                            wheel_count=0 if name.startswith("moonrunner-x99/") else 3)
             elif family == "liquid":
-                row.update(family="turbine" if name.startswith("sebart-") else "gas",
+                row.update(family="turbine" if name.split("/")[0] in builder.TURBINE_IDS else "gas",
                            gear_down=1, gear_partial=1, gear_up=1, source_off=1)
                 if name not in builder.RETRACTABLE_IDS:
                     row.update(gear_down=row["states"], gear_partial=0, gear_up=0)
@@ -83,7 +83,8 @@ def make_family_stage(family):
         comparisons(data, ("electric_stage_snapshot_refusal",), 34)
         nominal = {"turbo-lumber-evolution/ideal/calm", "turbo-lumber-evolution/pack/turbulent",
                    "moonrunner-x99/ideal/hot-high", "moonrunner-x99/pack/spatial-thermal-soaring-v2",
-                   "extra-300-electric/ideal/gusty", "extra-300-electric/pack/spatial-gusty-v1"}
+                   "extra-300-electric/ideal/gusty", "extra-300-electric/pack/spatial-gusty-v1",
+                   "impulso-xl/ideal/standard-column", "impulso-xl/pack/gusty"}
         evidence["trajectories"] = [tape(name) for name in sorted(nominal)]
         events = ({name + "/" + battery + "/rotor-stop-restart" for name in ids for battery in ("ideal", "pack")}
                   | {name + "/pack/" + event for name in ids for event in ("battery-exhaustion", "esc-soft-cut")})
@@ -171,7 +172,7 @@ def make_source(family):
     ids = builder.LIQUID_IDS if family == "liquid" else builder.GLOW_IDS
     rows = []
     for name in sorted(ids):
-        kind = ("turbine" if name.startswith("sebart-") else "gas") if family == "liquid" else (
+        kind = ("turbine" if name in builder.TURBINE_IDS else "gas") if family == "liquid" else (
             "glow_4t" if name == "stik-glow-fs64v-4t" else "glow_2t")
         row = dict(name=name, family=kind, states=1000, resources=1,
                    mass_accepted=900, mass_rejected=100, source_accepted=900, source_rejected=100)
@@ -181,11 +182,12 @@ def make_source(family):
     comparisons(data, (family + "_mass_validity",), len(ids) * 1000)
     comparisons(data, (family + "_mass_values",), len(ids) * 900)
     if family == "liquid":
-        gas = len([name for name in ids if not name.startswith("sebart-")])
+        turbines = len(builder.TURBINE_IDS)
+        gas = len(ids) - turbines
         comparisons(data, ("liquid_gas_laws", "liquid_gas_coupling_validity"), gas * 1000)
         comparisons(data, ("liquid_gas_coupling_values", "liquid_gas_body_derivative"), gas * 900)
-        comparisons(data, ("liquid_turbine_validity",), 1000)
-        comparisons(data, ("liquid_turbine_values",), 900)
+        comparisons(data, ("liquid_turbine_validity",), turbines * 1000)
+        comparisons(data, ("liquid_turbine_values",), turbines * 900)
     else:
         comparisons(data, ("glow_source_validity", "glow_blade_validity", "glow_unit_validity"), 4000)
         comparisons(data, ("glow_source_values", "glow_blade_values", "glow_body_derivative"), 3600)
@@ -247,12 +249,12 @@ def make_other(key):
     data = base(key)
     coverage = data["coverage"]
     if key == "propeller":
-        ids = builder.ELECTRIC_IDS | (builder.LIQUID_IDS - {"sebart-avanti-s-a200-p100rx"}) | {
-            "jensen-das-ugly-stik-60", "stik-electric-6s", "guaro3d-twin-porter", "impulso-xl"}
+        ids = builder.ELECTRIC_IDS | (builder.LIQUID_IDS - builder.TURBINE_IDS) | {
+            "jensen-das-ugly-stik-60", "stik-electric-6s", "guaro3d-twin-porter"}
         coverage.update({"propeller_" + name: {"states": 1000} for name in ids})
         comparisons(data, ("propeller_velocity", "propeller_thrust_torque", "propeller_loads", "propeller_rotor",
                            "propeller_normal", "propeller_pfactor", "propeller_flow_validity"), len(ids) * 1000)
-        stopped = builder.ELECTRIC_IDS | {"stik-electric-6s", "guaro3d-twin-porter", "impulso-xl"}  # FWU-44a
+        stopped = builder.ELECTRIC_IDS | {"stik-electric-6s", "guaro3d-twin-porter"}  # FWU-44a
         for name in stopped:
             coverage["propeller_" + name].update(
                 stopped_drag_stopped=1, stopped_drag_locked=1, stopped_drag_continuation=1)
@@ -290,7 +292,7 @@ def make_other(key):
         hulls = builder.LIQUID_IDS | {"stik-glow-61fx-2t", "gp-extra-300s-60"}
         data["live_hull_cases"] = [dict(name=name, states_per_terrain=1000, valid_mass_samples=1, bank_loaded=1,
             flat_loaded=1, lake_loaded=1, unloaded=1) for name in hulls]
-        comparisons(data, ("gear_pose", "gear_drag", "gear_advance", "gear_wheel_derivative", "gear_wheel_loads"), 3000)
+        comparisons(data, ("gear_pose", "gear_drag", "gear_advance", "gear_wheel_derivative", "gear_wheel_loads"), len(data["gear_cases"]) * 1000)
         comparisons(data, ("gear_actuator_edges", "gear_invalid_pose", "gear_invalid_drag", "gear_invalid_advance"), 1)
         comparisons(data, ("live_hull_status", "live_hull_loads"), len(hulls) * 1000)
     return finish(data)
@@ -443,6 +445,22 @@ class FamilyPromotion(unittest.TestCase):
         for key, data in self.fixtures().items():
             with self.subTest(key=key):
                 self.assertEqual(builder.verification_error(key, data), "")
+
+    def test_every_catalog_airplane_is_mirrored_and_has_an_oracle_family(self):
+        """The A-10 and the Impulso XL flew natively for days without either."""
+        catalog = (builder.ROOT / "app/app_state/aircraft_catalog.gd").read_text(encoding="utf-8")
+        rows = re.findall(r'\bid = "([^"]+)".*?\bdata = "res://([^"]+)"', catalog, re.S)
+        rows = [row for row in rows if row[0] != "xcell-60-research"]
+        self.assertGreater(len(rows), 15)
+        paths = {"app/" + path for _, path in rows} | {
+            "app/" + path for path in re.findall(r'\bbattery_data = "res://([^"]+)"', catalog)}
+        paths |= {"app/data/ground/" + Path(path).stem + "/wheel_profiles.json" for _, path in rows
+                  if (builder.ROOT / "app/data/ground" / Path(path).stem / "wheel_profiles.json").is_file()}
+        self.assertEqual(paths - set(builder.REFERENCE_SOURCES), set())
+        # These three have component coverage only: propeller, spatial wake and the fleet campaign.
+        listed = (builder.ELECTRIC_IDS | builder.LIQUID_IDS | builder.GLOW_IDS
+                  | {"jensen-das-ugly-stik-60", "stik-electric-6s", "guaro3d-twin-porter"})
+        self.assertEqual({name for name, _ in rows}, listed)
 
     def test_all_oracle_runtime_and_data_sources_are_mirrored(self):
         mirrored = set(builder.REFERENCE_SOURCES)

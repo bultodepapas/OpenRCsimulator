@@ -15599,3 +15599,159 @@ msgstr "キールの各点は、同じ側のフロートに費用を計上し、
 
 msgid "A propeller strike checks the engine or motor and its mount. Service allowances exclude labor and do not establish airworthiness."
 msgstr "プロペラが接触した場合は、エンジンまたはモーターとマウントの点検が必要です。整備価格に工賃は含まれず、飛行可能であることを示すものではありません。"
+
+msgid "Giant-scale aerobat · 2.64 m · 123 cc gasoline"
+msgstr "大型アクロ機 · 2.64 m · 123 ccガソリンエンジン"
+
+msgid "Ultra Stick airframe · 2.06 m · 123 cc gasoline twin"
+msgstr "Ultra Stick機体 · 2.06 m · 123 ccガソリン2気筒エンジン"
+
+msgid "Ultra Stick airframe, low wing · 2.07 m · 123 cc gasoline twin"
+msgstr "Ultra Stick機体、低翼 · 2.07 m · 123 ccガソリン2気筒エンジン"
+
+msgid "Ultra Stick airframe, 5° forward-swept low wing · 2.07 m · 123 cc twin"
+msgstr "Ultra Stick機体、前進角5°の低翼 · 2.07 m · 123 cc2気筒エンジン"
+
+msgid "Ultra Stick airframe, 7.5° aft-swept low wing · 2.07 m · 123 cc twin"
+msgstr "Ultra Stick機体、後退角7.5°の低翼 · 2.07 m · 123 cc2気筒エンジン"
+
+msgid "Ultra Stick airframe, extended high wing · 3.07 m · 123 cc twin"
+msgstr "Ultra Stick機体、延長高翼 · 3.07 m · 123 cc2気筒エンジン"
+
+msgid "Ultra Stick airframe, biplane · 2.07 m · 123 cc gasoline twin"
+msgstr "Ultra Stick機体、複葉 · 2.07 m · 123 ccガソリン2気筒エンジン"
+
+msgid "High-wing experimental twin · 1.60 m · 4S electric"
+msgstr "高翼双発実験機 · 1.60 m · 4S電動"
+
+msgid "Giant-scale warbird · 2.82 m · 120 cc gasoline"
+msgstr "大型スケールの戦闘機モデル · 2.82 m · 120 ccガソリンエンジン"
+
+msgid "X-Cell reference physics · HX-700 visual"
+msgstr "X-Cell基準の物理モデル · HX-700の外観"
+
+msgid "1:10 RC crawler · electric 4WD · optional pickup body"
+msgstr "1/10 RCクローラー · 電動4WD · ピックアップボディを選択可能"
+
+msgid "Twin floats · 2.79 m span · 30 cc gasoline"
+msgstr "双フロート · 翼幅 2.79 m · 30 ccガソリンエンジン"
+
+msgid "Twin floats · 2.79 m span · 1.20 glow"
+msgstr "双フロート · 翼幅 2.79 m · 1.20グローエンジン"
+
+msgid "Twin floats · 2.79 m span · 6S electric"
+msgstr "双フロート · 翼幅 2.79 m · 6S電動"
+
+msgid "Experimental floatplane with estimated handling. Single-player only on calm Club lake water."
+msgstr "実験段階の水上機です。操縦特性は推定値です。穏やかなクラブの湖でのシングルプレイ専用です。"
+
+msgid "Experimental finite MAX-61FX glow installation from the NITRO candidate profile; Extra-specific fuel-feed calibration is unavailable, and physical validation is pending."
+msgstr "実験段階：NITRO候補プロファイルに基づくMAX-61FXグローエンジンで、燃料には限りがあります。Extra専用の燃料供給の較正はなく、実機での検証も未完了です。"
+
+msgid "Experimental: estimated gasoline aerobat with a 28×10 propeller; mass, handling and propulsion are not flight-validated."
+msgstr "実験段階：28×10プロペラを装備したガソリンアクロ機の推定モデルです。質量、操縦特性、推進系は飛行検証されていません。"
+
+msgid "Experimental: Ultra Stick 30cc-class airframe with a GP123 twin and 26×12 three-blade; mass, handling and propulsion are estimates, not flight-validated."
+msgstr "実験段階：30 ccクラスのUltra Stick機体にGP123 2気筒エンジンと26×12の3枚プロペラを搭載。質量、操縦特性、推進系は推定値で、飛行検証されていません。"
+
+msgid "Experimental shape variant: low wing on wing-mounted electric retracts; mass, handling and propulsion are estimates from the Mega Stick's, not flight-validated."
+msgstr "実験段階の形状バリエーション：低翼、主翼取り付けの電動引込脚。質量、操縦特性、推進系はMega Stickからの推定値で、飛行検証されていません。"
+
+msgid "Experimental shape variant: 5° forward-swept low wing on retracts; mass, handling and propulsion are estimates from the Mega Stick's, not flight-validated."
+msgstr "実験段階の形状バリエーション：前進角5°の低翼、引込脚。質量、操縦特性、推進系はMega Stickからの推定値で、飛行検証されていません。"
+
+msgid "Experimental shape variant: 7.5° aft-swept low wing on retracts; mass, handling and propulsion are estimates from the Mega Stick's, not flight-validated."
+msgstr "実験段階の形状バリエーション：後退角7.5°の低翼、引込脚。質量、操縦特性、推進系はMega Stickからの推定値で、飛行検証されていません。"
+
+msgid "Experimental shape variant: extended 3.07 m high wing; mass, handling and propulsion are estimates from the Mega Stick's, not flight-validated."
+msgstr "実験段階の形状バリエーション：3.07 mに延長した高翼。質量、操縦特性、推進系はMega Stickからの推定値で、飛行検証されていません。"
+
+msgid "Experimental shape variant: biplane (one equivalent wing in the flight model); mass, handling and propulsion are estimates from the Mega Stick's, not flight-validated."
+msgstr "実験段階の形状バリエーション：複葉機（飛行モデルでは1枚の等価翼）。質量、操縦特性、推進系はMega Stickからの推定値で、飛行検証されていません。"
+
+msgid "Experimental RC estimate with combined-power propulsion; no individual engine failures or separate propeller contacts. 3D model by Luis Fernando Corado Granadillo (guaro3d)."
+msgstr "実験段階のRC推定モデルです。両モーターの出力を合算しており、片側モーターの故障やプロペラごとの接触は再現しません。3Dモデル：Luis Fernando Corado Granadillo（guaro3d）。"
+
+msgid "Experimental crawler with estimated tires and gearing. The displayed solid axles follow four independent wheel contacts."
+msgstr "タイヤとギア比を推定した実験段階のクローラーです。表示されるリジッドアクスルは、独立した4輪の接地に追従します。"
+
+msgid "High wing"
+msgstr "高翼"
+
+msgid "Low wing"
+msgstr "低翼"
+
+msgid "5° forward sweep"
+msgstr "前進角5°"
+
+msgid "7.5° aft sweep"
+msgstr "後退角7.5°"
+
+msgid "Extended wing"
+msgstr "延長翼"
+
+msgid "Biplane"
+msgstr "複葉機"
+
+msgid "Airframe"
+msgstr "機体"
+
+msgid "Engine · GP123 + WJ-71"
+msgstr "エンジン · GP123 + WJ-71"
+
+msgid "The floatplane requires the Club lake."
+msgstr "水上機にはクラブの湖が必要です。"
+
+msgid "Floatplane activity could not be loaded"
+msgstr "水上機の読み込みに失敗しました"
+
+msgid "FPV quad activity could not be loaded"
+msgstr "FPVクアッドの読み込みに失敗しました"
+
+msgid "Cannot start the Heron 110."
+msgstr "Heron 110を開始できません。"
+
+msgid "Cannot load the Club field obstacles."
+msgstr "クラブ飛行場の障害物を読み込めません。"
+
+msgid "Cannot prepare the Heron 110 model, controls or propeller."
+msgstr "Heron 110のモデル、操縦翼面、プロペラを準備できません。"
+
+msgid "HERON 110  /  %s     ·     Club Lake     ·     %s\n%.1f m/s     %.1f m above lake     %d%% throttle     %d rpm"
+msgstr "HERON 110  /  %s     ·     クラブの湖     ·     %s\n%.1f m/s     湖面上 %.1f m     スロットル %d%%     %d rpm"
+
+msgid "South bank"
+msgstr "南岸"
+
+msgid "West end"
+msgstr "西端"
+
+msgid "Lower throttle and center sticks"
+msgstr "スロットルを下げてスティックを中央に戻してください"
+
+msgid "Space  Fly"
+msgstr "スペース  飛行"
+
+msgid "Space  Pause"
+msgstr "スペース  一時停止"
+
+msgid "Check Controls on Home"
+msgstr "ホームの「操作」を確認してください"
+
+msgid "Reconnect and relaunch"
+msgstr "再接続して起動し直してください"
+
+msgid "C  Camera      P  Pilot      R  Restart"
+msgstr "C  カメラ      P  操縦位置      R  リスタート"
+
+msgid "Esc  Exit"
+msgstr "Esc  終了"
+
+msgid "Esc  Home"
+msgstr "Esc  ホーム"
+
+msgid "F6  Cut      F7  Start at idle"
+msgstr "F6  停止      F7  アイドルで始動"
+
+msgid "W/S  Throttle      A/D  Rudder      ←/→  Roll      ↓  Nose up      ↑  Nose down"
+msgstr "W/S  スロットル      A/D  ラダー      ←/→  ロール      ↓  機首上げ      ↑  機首下げ"

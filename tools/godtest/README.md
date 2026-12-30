@@ -40,7 +40,7 @@ machine with no competing GPU work for performance. Rendered campaigns run one a
 
 | Command | Use |
 | --- | --- |
-| `list [--brief] [--family plane\|helicopter\|drone\|car\|airship\|boat]` | List scenarios. |
+| `list [--brief] [--family plane\|helicopter\|drone\|car\|airship\|boat\|glider\|floatplane]` | List scenarios. |
 | `run SCENARIO` | Run one scenario. |
 | `campaign SCENARIO…` | Run up to 32 named scenarios in order, sharing one project snapshot. |
 | `quick` | `smoke`, `helicopter-hover` and `drone-hover`. |
@@ -77,7 +77,7 @@ fixed rosters and phases, so they refuse `--phase` or `--vehicle` overrides; `ca
 
 | Group | Options |
 | --- | --- |
-| Conditions | `--vehicle` (or `--aircraft`), `--start runway\|airborne\|hand_launch\|track`, `--landscape club_field\|green_paradise`, `--rc-track auto\|on\|off`, `--time`, `--weather`, `--sky`, `--seed`; `--paint ID` (`run` only) |
+| Conditions | `--vehicle` (or `--aircraft`), `--start runway\|airborne\|hand_launch\|track\|lake`, `--landscape club_field\|green_paradise`, `--rc-track auto\|on\|off`, `--time`, `--weather`, `--sky`, `--seed`; `--paint ID` (`run` only) |
 | Display | `--headless`, `--resolution` (1920x1080), `--window-mode windowed\|borderless`, `--camera`, `--max-fps` (0 is uncapped), `--vsync-mode` |
 | Rendering | `--rendering-method`, `--rendering-driver`, `--render-thread`, `--scene-detail`, `--render-scale 100\|85\|75\|67\|50`, `--dynamic-resolution-fps`, `--dynamic-resolution-source`, [shadow options](#compare-in-game-shadows) |
 | Graphics policy | `--graphics fixed` (default) keeps the comparison workload; `automatic` uses the product's own choice for this GPU |
@@ -104,7 +104,7 @@ fixed rosters and phases, so they refuse `--phase` or `--vehicle` overrides; `ca
 | `jet-circuit`, `runway-menus` | Avanti right circuit; one tour case with a runway circuit and menus. |
 | `club-circuit` | The flight a player gets by default: the Stik flies around the runway with the [RC car circuit](#rc-car-circuit) installed. |
 | `transitions`, `green-paradise` | Settings and environment changes; a flight at the second landscape. |
-| `porter-pass`, `mustang-pass` | Short airborne flights. |
+| `porter-pass`, `mustang-pass`, `a10-pass` | Short airborne flights. The A-10 is experimental. |
 | [`corsair-fireworks`](#corsair-fireworks) | Check toy releases, sounds, trails, impacts and cleanup on any airplane, the helicopter or the blimp. The Corsair is the default. |
 | `big-gasser-pass`, `mega-stick-pass` | Short airborne flights of **experimental** aircraft. See [Big Gasser flight limits](../../docs/research/big-gasser/2026-12-16-flight.md). |
 | `helicopter-hover`, `drone-hover` | Arm, climb to 1.2 m or 1.5 m, and hold for five simulation seconds. |
@@ -114,6 +114,8 @@ fixed rosters and phases, so they refuse `--phase` or `--vehicle` overrides; `ca
 | `sprint-oval`, `sprint-waves` | Sprint 460 on the Club lake in calm water or waves. |
 | `manta-electric-oval`, `manta-electric-waves` | Manta 720 Electric with the default 5 Ah pack. |
 | `manta-nitro-oval`, `manta-nitro-waves` | Manta 720 Nitro with a full 300 mL tank. |
+| `glider-glide` | The Soaring Trainer glides straight over its own training field. |
+| `heron-taxi` | A Heron 110 taxis straight on the calm Club lake. `--vehicle` selects the G30 (default), N120 or E6S. |
 | `memory`, `soak` | See the commands above. |
 
 Only the stock Stik has takeoff, aerobatic and landing profiles. Pass criteria for the short activities:
@@ -123,6 +125,9 @@ Only the stock Stik has takeoff, aerobatic and landing profiles. Pass criteria f
 - **Drives and cruise:** at least 0.5 m forward at 0.35 m/s or more for `--sample-s` (2–8, default 4) simulation seconds, at
   calm Club Field. Cameras are `chase`, `pilot` and `orbit`. Cars must then stay at 0.30 m/s or less for 60 intervals, upright
   and on their tires. Compare entry speed and surface before comparing braking distances. The cruise needs 1 m of clearance.
+- **`glider-glide`:** the same distance and speed as the cruise, 1 m clear of the ground. Cameras are `pilot` and `closeup`.
+- **`heron-taxi`:** the same distance and speed, rising no more than 0.3 m from rest. Cameras are `pilot` and `chase`. It does not
+  test takeoff or landing. The glider and the Heron need a calm, clear day and run in scenes with their own light and sky.
 - **Ramps:** takeoff, supported landing and at least 0.25 s stopped. A disabled car fails. Check the final damage even when the
   full-throttle run completes.
 - **`blimp-turn`:** within 50 m of the pilot, above 3 m, finishing within 12 m. Event ticks are in `pilot.maneuver`.

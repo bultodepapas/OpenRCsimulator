@@ -64,8 +64,8 @@ Cars, boats, floatplanes, gliders, quads and blimps:
 2. `resource_path` in `app/ui/home_vehicle_preview.gd`. Without it Home freezes while the model loads.
 3. Finishes in `app/data/vehicle_paints.json` and `app/assets/vehicle-paints/`, with the source record.
 4. Telemetry, as for an airplane.
-5. All eight `.po` files, **including the text inside the scene**. Every visible string goes through `tr()`.
-6. God Test: `tools/godtest/catalog.py` and `app/debug/godtest_driver.gd`. A car also needs its own `<name>-drive` scenario.
+5. All eight `.po` files, **including the text inside the scene**. Every visible string goes through `tr()`. `test_vehicle_text` fails when one has no translation.
+6. God Test: `tools/godtest/catalog.py` and `app/debug/godtest_driver.gd`. A car also needs its own `<name>-drive` scenario. A scene that flies an ordinary flight session, like the glider and the Heron, goes in `FLIGHT_ACTIVITIES` and in `FLIGHTS` in `research/performance/godtest/activity_pilot.gd`. `test_vehicle_campaign.py` fails while a vehicle a player can choose is missing.
 7. Tests: `test_home_vehicle_roster` (exact order), `test_telemetry_contract`, `test_vehicle_paint`, `tools/godtest/test_vehicle_campaign.py`.
 
 | Family | Also |
@@ -76,7 +76,7 @@ Cars, boats, floatplanes, gliders, quads and blimps:
 | Quad, blimp | Its own catalog |
 | Glider | One ID is supported. A second one changes roster, Home and `app_root.gd` |
 
-The scene must expose **`vehicle_id`** and **`session`**. Telemetry and the debug bridge look for exactly those names.
+The scene must expose **`vehicle_id`** and **`session`**. Telemetry, God Test and the debug bridge look for exactly those names.
 
 **A new family** also touches every `match` on family in `app_root.gd` and `home.gd`. Search for an existing one, for example `rg -n 'FLOATPLANE|"floatplane"' app`. In `app_root.gd` an unknown family is started as a quad.
 

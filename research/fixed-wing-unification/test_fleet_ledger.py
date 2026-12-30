@@ -305,6 +305,14 @@ class RobustnessTests(LedgerCase):
 
 
 class RealTreeTests(unittest.TestCase):
+    def test_floatplanes_are_in_the_fleet_and_the_committed_profile(self):
+        fleet = dict(LEDGER.load_fleet())
+        profile = json.loads(LEDGER.PROFILE.read_text(encoding="utf-8"))
+        for path in LEDGER.FLOATPLANES.glob("*.json"):
+            name = "floatplanes/" + path.stem
+            self.assertIn(name, fleet)
+            self.assertIn(name, profile["aircraft"])
+
     def test_glider_installations_keep_distinct_requirements(self):
         fleet = dict(LEDGER.load_fleet())
         trainer = fleet["glider/glider_trainer"]

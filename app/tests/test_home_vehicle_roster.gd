@@ -43,6 +43,9 @@ func _run() -> void:
 		and boats.all(func(id: String) -> bool: return Roster.family(id) == Roster.BOAT))
 	_check_boat_setup()
 	_check_manta_paints()
+	var launch := Array(Roster.launch_ids())
+	check("an unknown --vehicle names every id that route accepts", Roster.GroundCatalog.IDS.all(launch.has)
+		and Roster.BOAT_IDS.all(launch.has) and launch.has("heron-110-g30") and not launch.has("rc-blimp-5m"), str(launch))
 	check("technical aircraft stay out of the roster", not ids.has("stik-glow-61fx-2t") and not Roster.has("stik-glow-61fx-2t"))
 	for id: String in ids:
 		var entry := Roster.entry(id)

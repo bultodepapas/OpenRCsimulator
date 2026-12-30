@@ -131,6 +131,29 @@ class ActivityEvidenceTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "forward displacement"):
                     _verify_trajectory(path, {(0, "boat_oval"): phase}, state)
 
+    def test_glider_and_floatplane_bind_model_start_and_motion(self):
+        cases = (("glider-glide", "glider_glide", "glider", "airborne", dict(min_agl_m=80.0), dict(min_agl_m=0.5)),
+                 ("heron-taxi", "floatplane_taxi", "floatplane", "lake", dict(max_rise_m=0.02), dict(max_rise_m=0.4)))
+        for scenario, name, family, start, evidence, bad in cases:
+            with self.subTest(scenario=scenario):
+                manifest = catalog.scenario(scenario, {"sample_s": 2})
+                vehicle, backend = manifest["aircraft"], {"backend": "gdscript_reference"}
+                flight = dict(requested=vehicle, flight=vehicle, model=vehicle, data_sha256="a"*64)
+                identity = dict(camera={"view": manifest["camera"]}, backend=backend, flight_aircraft=flight,
+                                physics=dict(identity=backend, start=start))
+                self.assertEqual(_identity_problem(manifest, identity), "")
+                self.assertTrue(_identity_problem(manifest, dict(identity, physics=dict(identity=backend, start="runway"))))
+                self.assertTrue(_identity_problem(manifest, dict(identity, backend={"backend": "native"})))
+                self.assertTrue(_identity_problem(manifest, dict(identity, flight_aircraft=dict(flight, model="other"))))
+                pilot = dict(profile="experimental-god-activity-v1", phase=name, family=family, phase_start_tick=0,
+                             phase_end_tick=600, tick=600, required_motion_ticks=480, motion_ticks=480, pilot_updates=601,
+                             done=True, failed=False, brake_ticks=0, forward_displacement_m=3, speed_mps=1.5,
+                             peak_speed_mps=1.6, **evidence)
+                phase = dict(name=name, start_tick=0, end_tick=600, pilot=pilot)
+                self.assertTrue(_motion_receipt_valid(phase, manifest))
+                for change in (bad, dict(family="airship"), dict(speed_mps=0.1), dict(motion_ticks=100), dict(done=False)):
+                    self.assertFalse(_motion_receipt_valid(dict(phase, pilot=dict(pilot, **change)), manifest))
+
     def test_ramp_requires_sampled_height_and_braking(self):
         with tempfile.TemporaryDirectory() as work:
             phase = dict(name="car_drive", start_tick=0, end_tick=3600, start_usec=0, end_usec=15000000,

@@ -16375,3 +16375,159 @@ msgstr "Ogni punto della chiglia addebita il galleggiante del proprio lato, con 
 
 msgid "A propeller strike checks the engine or motor and its mount. Service allowances exclude labor and do not establish airworthiness."
 msgstr "Un urto dell’elica richiede il controllo del motore e del suo supporto. I prezzi di servizio non includono la manodopera e non provano l’idoneità al volo."
+
+msgid "Giant-scale aerobat · 2.64 m · 123 cc gasoline"
+msgstr "Acrobatico in grande scala · 2,64 m · motore a benzina 123 cc"
+
+msgid "Ultra Stick airframe · 2.06 m · 123 cc gasoline twin"
+msgstr "Cellula Ultra Stick · 2,06 m · bicilindrico a benzina 123 cc"
+
+msgid "Ultra Stick airframe, low wing · 2.07 m · 123 cc gasoline twin"
+msgstr "Cellula Ultra Stick, ala bassa · 2,07 m · bicilindrico a benzina 123 cc"
+
+msgid "Ultra Stick airframe, 5° forward-swept low wing · 2.07 m · 123 cc twin"
+msgstr "Cellula Ultra Stick, ala bassa con freccia negativa di 5° · 2,07 m · bicilindrico 123 cc"
+
+msgid "Ultra Stick airframe, 7.5° aft-swept low wing · 2.07 m · 123 cc twin"
+msgstr "Cellula Ultra Stick, ala bassa con freccia di 7,5° · 2,07 m · bicilindrico 123 cc"
+
+msgid "Ultra Stick airframe, extended high wing · 3.07 m · 123 cc twin"
+msgstr "Cellula Ultra Stick, ala alta allungata · 3,07 m · bicilindrico 123 cc"
+
+msgid "Ultra Stick airframe, biplane · 2.07 m · 123 cc gasoline twin"
+msgstr "Cellula Ultra Stick, biplano · 2,07 m · bicilindrico a benzina 123 cc"
+
+msgid "High-wing experimental twin · 1.60 m · 4S electric"
+msgstr "Bimotore sperimentale ad ala alta · 1,60 m · elettrico 4S"
+
+msgid "Giant-scale warbird · 2.82 m · 120 cc gasoline"
+msgstr "Warbird in grande scala · 2,82 m · motore a benzina 120 cc"
+
+msgid "X-Cell reference physics · HX-700 visual"
+msgstr "Fisica di riferimento X-Cell · modello visivo HX-700"
+
+msgid "1:10 RC crawler · electric 4WD · optional pickup body"
+msgstr "Crawler RC 1:10 · elettrico 4WD · carrozzeria pick-up opzionale"
+
+msgid "Twin floats · 2.79 m span · 30 cc gasoline"
+msgstr "Due galleggianti · apertura alare 2,79 m · motore a benzina 30 cc"
+
+msgid "Twin floats · 2.79 m span · 1.20 glow"
+msgstr "Due galleggianti · apertura alare 2,79 m · motore glow 1.20"
+
+msgid "Twin floats · 2.79 m span · 6S electric"
+msgstr "Due galleggianti · apertura alare 2,79 m · elettrico 6S"
+
+msgid "Experimental floatplane with estimated handling. Single-player only on calm Club lake water."
+msgstr "Idrovolante sperimentale con comportamento stimato. Solo giocatore singolo, sul lago del club con acqua calma."
+
+msgid "Experimental finite MAX-61FX glow installation from the NITRO candidate profile; Extra-specific fuel-feed calibration is unavailable, and physical validation is pending."
+msgstr "Installazione glow MAX-61FX sperimentale con carburante limitato, dal profilo candidato NITRO; manca una calibrazione dell’alimentazione specifica per l’Extra e la validazione fisica è in sospeso."
+
+msgid "Experimental: estimated gasoline aerobat with a 28×10 propeller; mass, handling and propulsion are not flight-validated."
+msgstr "Sperimentale: acrobatico a benzina stimato con elica 28×10; massa, comportamento e propulsione non sono validati in volo."
+
+msgid "Experimental: Ultra Stick 30cc-class airframe with a GP123 twin and 26×12 three-blade; mass, handling and propulsion are estimates, not flight-validated."
+msgstr "Sperimentale: cellula Ultra Stick classe 30 cc con bicilindrico GP123 ed elica tripala 26×12; massa, comportamento e propulsione sono stime non validate in volo."
+
+msgid "Experimental shape variant: low wing on wing-mounted electric retracts; mass, handling and propulsion are estimates from the Mega Stick's, not flight-validated."
+msgstr "Variante di forma sperimentale: ala bassa con carrello retrattile elettrico montato nell’ala; massa, comportamento e propulsione sono stimati dal Mega Stick, non validati in volo."
+
+msgid "Experimental shape variant: 5° forward-swept low wing on retracts; mass, handling and propulsion are estimates from the Mega Stick's, not flight-validated."
+msgstr "Variante di forma sperimentale: ala bassa con freccia negativa di 5° e carrello retrattile; massa, comportamento e propulsione sono stimati dal Mega Stick, non validati in volo."
+
+msgid "Experimental shape variant: 7.5° aft-swept low wing on retracts; mass, handling and propulsion are estimates from the Mega Stick's, not flight-validated."
+msgstr "Variante di forma sperimentale: ala bassa con freccia di 7,5° e carrello retrattile; massa, comportamento e propulsione sono stimati dal Mega Stick, non validati in volo."
+
+msgid "Experimental shape variant: extended 3.07 m high wing; mass, handling and propulsion are estimates from the Mega Stick's, not flight-validated."
+msgstr "Variante di forma sperimentale: ala alta allungata a 3,07 m; massa, comportamento e propulsione sono stimati dal Mega Stick, non validati in volo."
+
+msgid "Experimental shape variant: biplane (one equivalent wing in the flight model); mass, handling and propulsion are estimates from the Mega Stick's, not flight-validated."
+msgstr "Variante di forma sperimentale: biplano (un’ala equivalente nel modello di volo); massa, comportamento e propulsione sono stimati dal Mega Stick, non validati in volo."
+
+msgid "Experimental RC estimate with combined-power propulsion; no individual engine failures or separate propeller contacts. 3D model by Luis Fernando Corado Granadillo (guaro3d)."
+msgstr "Stima RC sperimentale con propulsione combinata; nessuna avaria di un singolo motore né contatti separati delle eliche. Modello 3D di Luis Fernando Corado Granadillo (guaro3d)."
+
+msgid "Experimental crawler with estimated tires and gearing. The displayed solid axles follow four independent wheel contacts."
+msgstr "Crawler sperimentale con pneumatici e rapporti stimati. Gli assali rigidi visualizzati seguono quattro contatti ruota indipendenti."
+
+msgid "High wing"
+msgstr "Ala alta"
+
+msgid "Low wing"
+msgstr "Ala bassa"
+
+msgid "5° forward sweep"
+msgstr "Freccia negativa di 5°"
+
+msgid "7.5° aft sweep"
+msgstr "Freccia di 7,5°"
+
+msgid "Extended wing"
+msgstr "Ala allungata"
+
+msgid "Biplane"
+msgstr "Biplano"
+
+msgid "Airframe"
+msgstr "Cellula"
+
+msgid "Engine · GP123 + WJ-71"
+msgstr "Motore · GP123 + WJ-71"
+
+msgid "The floatplane requires the Club lake."
+msgstr "L’idrovolante richiede il lago del club."
+
+msgid "Floatplane activity could not be loaded"
+msgstr "Impossibile caricare la sessione dell’idrovolante"
+
+msgid "FPV quad activity could not be loaded"
+msgstr "Impossibile caricare la sessione del quad FPV"
+
+msgid "Cannot start the Heron 110."
+msgstr "Impossibile avviare l’Heron 110."
+
+msgid "Cannot load the Club field obstacles."
+msgstr "Impossibile caricare gli ostacoli del campo del club."
+
+msgid "Cannot prepare the Heron 110 model, controls or propeller."
+msgstr "Impossibile preparare il modello, i comandi o l’elica dell’Heron 110."
+
+msgid "HERON 110  /  %s     ·     Club Lake     ·     %s\n%.1f m/s     %.1f m above lake     %d%% throttle     %d rpm"
+msgstr "HERON 110  /  %s     ·     Lago del club     ·     %s\n%.1f m/s     %.1f m sul lago     %d%% gas     %d giri/min"
+
+msgid "South bank"
+msgstr "Riva sud"
+
+msgid "West end"
+msgstr "Estremità ovest"
+
+msgid "Lower throttle and center sticks"
+msgstr "Riduci il gas e centra gli stick"
+
+msgid "Space  Fly"
+msgstr "Spazio  Vola"
+
+msgid "Space  Pause"
+msgstr "Spazio  Pausa"
+
+msgid "Check Controls on Home"
+msgstr "Controlla Comandi nella Home"
+
+msgid "Reconnect and relaunch"
+msgstr "Ricollega e riavvia"
+
+msgid "C  Camera      P  Pilot      R  Restart"
+msgstr "C  Telecamera      P  Pilota      R  Riavvia"
+
+msgid "Esc  Exit"
+msgstr "Esc  Esci"
+
+msgid "Esc  Home"
+msgstr "Esc  Home"
+
+msgid "F6  Cut      F7  Start at idle"
+msgstr "F6  Spegni      F7  Avvia al minimo"
+
+msgid "W/S  Throttle      A/D  Rudder      ←/→  Roll      ↓  Nose up      ↑  Nose down"
+msgstr "W/S  Gas      A/D  Timone      ←/→  Rollio      ↓  Muso su      ↑  Muso giù"

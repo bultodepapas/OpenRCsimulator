@@ -89,7 +89,7 @@ func _ready() -> void:
 	session.read_raw = Keyboard.read_airplane
 	add_child(session)
 	if not session.prepare_floatplane(variant):
-		_fail("Cannot start Heron 110. " + session.pause_reason)
+		_fail(tr("Cannot start the Heron 110.") + " " + tr(session.pause_reason))
 		return
 	var loaded := FieldLoader.load_from()
 	if not loaded.ok:
@@ -103,17 +103,17 @@ func _ready() -> void:
 	_water_y = -float(lake.water_level_down_m)
 	if enable_world:
 		if not _build_world(lake):
-			_fail("Heron 110 requires the default Club lake.")
+			_fail(tr("The floatplane requires the Club lake."))
 			return
 		var obstacles := Landscapes.collision_world(Landscapes.DEFAULT_ID, _field)
 		if not obstacles.ok or not session.set_collision_world(obstacles.world):
-			_fail("Cannot load Club field obstacles. " + ", ".join(obstacles.errors))
+			_fail(tr("Cannot load the Club field obstacles.") + " " + ", ".join(obstacles.errors))
 			return
 		_obstacles = obstacles.world
 	var propulsion: Dictionary = session.aircraft.model.propulsion
 	visual = Heron.build_installed(session.aircraft.model.id, propulsion, vehicle_skin)
 	if visual.is_empty():
-		_fail("Cannot prepare the Heron 110 model, controls or propeller.")
+		_fail(tr("Cannot prepare the Heron 110 model, controls or propeller."))
 		return
 	add_child(visual.root)
 	if enable_world:
@@ -153,7 +153,7 @@ func _exit_tree() -> void:
 func _fail(message: String) -> void:
 	startup_error = message
 	_readout.text = message
-	_hint.text = "Esc   Exit" if vehicle_id.is_empty() or not has_home else "Esc   Home"
+	_hint.text = _exit_hint()
 	set_process(false)
 	session.set_physics_process(false)
 	session.set_process_input(false)
@@ -418,24 +418,27 @@ func _deposit_wakes(clock: float, velocity: Vector3) -> void:
 
 
 func _update_hud(speed: float, height: float, rpm: float) -> void:
-	var view: String = "Chase" if _following else STATIONS[_station].label
-	_readout.text = "HERON 110  /  %s     ·     Club Lake     ·     %s\n%.1f m/s     %.1f m above lake     %d%% throttle     %d rpm" % [
+	var view: String = tr("Chase") if _following else tr(STATIONS[_station].label)
+	_readout.text = tr("HERON 110  /  %s     ·     Club Lake     ·     %s\n%.1f m/s     %.1f m above lake     %d%% throttle     %d rpm") % [
 		variant.to_upper(), view, speed, height, roundi(session.propulsion_throttle() * 100.0), roundi(rpm)]
 	if session.sim.paused:
-		_readout.text += "\n" + (session.pause_reason if not session.pause_reason.is_empty() else "Paused")
+		_readout.text += "\n" + (tr(session.pause_reason) if not session.pause_reason.is_empty() else tr("Paused"))
 		if session.radio.connected and (not session.radio.armed or (_require_neutral and not session.radio.start_controls_neutral())):
-			_readout.text += "   Lower throttle and center sticks"
-	var action := "Space  Fly" if session.sim.paused else "Space  Pause"
+			_readout.text += "   " + tr("Lower throttle and center sticks")
+	var action := tr("Space  Fly") if session.sim.paused else tr("Space  Pause")
 	if not session.crash.is_empty():
-		action = "Flight ended"
+		action = tr("Flight ended")
 	elif session._controller_lost:
-		action = "Check Controls on Home" if has_home else "Reconnect and relaunch"
-	var exit_label := "Exit" if vehicle_id.is_empty() or not has_home else "Home"
-	_hint.text = "%s      C  Camera      P  Pilot      R  Restart      Esc  %s" % [action, exit_label]
+		action = tr("Check Controls on Home") if has_home else tr("Reconnect and relaunch")
+	_hint.text = "      ".join([action, tr("C  Camera      P  Pilot      R  Restart"), _exit_hint()])
 	if session.glow_is_active() and session.crash.is_empty():
-		_hint.text += "      F6  Cut      F7  Start at idle"
+		_hint.text += "      " + tr("F6  Cut      F7  Start at idle")
 	if session.sim.paused and session.crash.is_empty() and not session.radio.connected and not session._controller_lost:
-		_hint.text += "\nW/S  Throttle      A/D  Rudder      ←/→  Roll      ↓  Nose up      ↑  Nose down"
+		_hint.text += "\n" + tr("W/S  Throttle      A/D  Rudder      ←/→  Roll      ↓  Nose up      ↑  Nose down")
+
+
+func _exit_hint() -> String:
+	return tr("Esc  Exit") if vehicle_id.is_empty() or not has_home else tr("Esc  Home")
 
 
 func _label(layer: CanvasLayer, anchor: int) -> Label:
