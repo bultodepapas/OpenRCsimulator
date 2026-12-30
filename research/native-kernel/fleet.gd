@@ -107,6 +107,8 @@ const RUNWAY_LIVE_CONFIG_V9 := {
 const TRIM_START_REFUSAL := "reset failed: trim: reference-speed trim already requires more than the requested throttle"
 # FWU-01: Linux beta2 paired reset observations. The Twin Porter reaches the
 # attached-angle limit before the throttle comparison. Retain the X8 separately.
+# 2026-12-30: the live configurations of the Twin Porter and MoonRunner carry the lake law "bounded-wave-v3".
+# Renaming only that law in the v0.8.1 sources turns all six old hashes into these.
 const TRIM_START_BOUNDARIES := {
 	"moonrunner-x99": {
 		"weather": "hot-high", "reason": TRIM_START_REFUSAL,
@@ -117,8 +119,8 @@ const TRIM_START_BOUNDARIES := {
 				"frame_sha256": "2142a653f12ad897fd9e4f9b7d9784cf18d3a5932dba994b67380a9f540be39d",
 				"outcome_sha256": "4d159113222bfeb85fbe717cc2393ee8a6a85b7ce5ac1791c4eade5e3dd6de41",
 				"live_config_sha256": {
-					"on": "c697e6adbad739e7a0cff0a71dbc880073c025354dbc0067e174cdea0bced7fa",
-					"off": "b3060af46fbfdc47d2284d278f0bf532903e01a733d24f941b3cfc078e749757",
+					"on": "61b63003cc917f78c459a1838a5c8bbe23f3b46cb54c8d273500d1d5fde4a251",
+					"off": "a953dad4cd50fa12c96e98c70b751f23f404a3b2c4d1bf0362a895a37b2fc7a8",
 				},
 				"config_sha256": {
 					"on": "aa58416413f8a81161b25b56b2db1d2ec333f05e4a6256489b75706c7569e8ba",
@@ -136,8 +138,8 @@ const TRIM_START_BOUNDARIES := {
 				"frame_sha256": "3fd6e0537bdf4ab211550f7c9e3b607600cb2bafccc9a80e515e6bdc1b02966f",
 				"outcome_sha256": "4d159113222bfeb85fbe717cc2393ee8a6a85b7ce5ac1791c4eade5e3dd6de41",
 				"live_config_sha256": {
-					"on": "e693baad48516d6106b70366206832f91d1e3a4617bef22912a408f0284d8c22",
-					"off": "ad58c7919287639b2846d3d0ee6953eaa26b9092604c47eef8eef3f25cba5f9f",
+					"on": "fed4c11128d467c48931ffc6d7874d490e5f305b0e93e4c88983842dd23ff369",
+					"off": "d3b0c07dab4072806950af1c22fbfe67652cdd6c5905dab4fb8704af72334b89",
 				},
 				"config_sha256": {
 					"on": "a6fff2a8a4c55d5fe6c40633887b25abb80b87e529ecd005806d81860ec645f6",
@@ -150,8 +152,8 @@ const TRIM_START_BOUNDARIES := {
 				"frame_sha256": "de27a77f913e83a547b2e3b36ce797893571fbefbbf6d590692880f91caac746",
 				"outcome_sha256": "4d159113222bfeb85fbe717cc2393ee8a6a85b7ce5ac1791c4eade5e3dd6de41",
 				"live_config_sha256": {
-					"on": "818289e6e438e16512846c7c64fee48ced8ed4d7c4bc68eebd7660c380acd7fc",
-					"off": "07e11c2ff26f58d8fb75697c1a42e7cb409967f19d3a82f0d83d53c4c226024a",
+					"on": "82b7a1b6086221acd9b8f3be0d7e7e7ea82c876136cdbed55ce26048a74f64dd",
+					"off": "3174a1dd06d28135c5c96afde9f01647173d099aaca7809c95d23df869e0f215",
 				},
 				"config_sha256": {
 					"on": "7f91c1b933b5f062c9d978ac52a9bfb7991ed37bf686a4632bf94ca21d340029",
