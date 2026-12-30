@@ -9,13 +9,13 @@ Aircraft JSON is generated. Pick the closest case, copy its generator and replac
 | Case | Generator to copy | Watch for |
 | --- | --- | --- |
 | Electric tractor, sport or 3D | `assets/aircraft/impulso-xl/physics/build_aircraft.py` | Best current example. Writes the base file and the finite-battery file |
-| Turbine, flaps, retracts | `research/a10-thunderbolt/build_aircraft.py` | Its dihedral line skips the fleet factor. Use the rule in step 4 |
+| Turbine, flaps, retracts | `research/a10-thunderbolt/build_aircraft.py` | Dihedral only outboard of a flat center section, and stowed tires that take a belly landing |
 | Gasoline with shaft and fuel use | `research/big-gasser/build_aircraft.py` | Also the fullest hover and post-stall set |
 | Glow | `research/glow-engines/build_installations.py` | Stik family only. For another airframe take formulas from `research/extra-300/ex05/derive_physics.py` |
 | Tailless pusher, elevons, hand launch | `research/skywalker-x8/X8-06/derive_physics.py` | The only tailless example |
 | Twin propeller | `research/guaro3d-twin-porter/build_aircraft.py` | Both drives act as one on the centerline |
 | Shape variants of one airframe | `research/mega-stick/build_aircraft.py` | Its hinge chords are wrong on swept wings |
-| Glider | `research/glider-soaring/build_minuet.py` | Its aileron gain is typed by hand. Derive yours |
+| Glider | `research/glider-soaring/build_minuet.py` | Its yaw terms (`Cnr`, `Cnp`, `CYp`) are typed by hand. Derive yours |
 
 Older generators (`ex05`, `p51-05`, `av06`, `F4U-07`) are good sources of formulas and poor models of structure.
 
@@ -34,7 +34,7 @@ Attached flight uses the coefficient table (`Cma`, `Clda`…). Past about 5–8�
    - `surface_roll_damping` with `refer_to_wing` for `Clp`, `rate_moments_at_arp` for `Cmq` and `Cnr`
    - a ground-effect fit for this planform, and downwash from this tail
 5. **Propulsion.** Thrust and power tables for the exact propeller, then thrust angles, normal force, P-factor, slipstream and rotating inertia. Electric adds `stopped_drag` and a finite pack. Combustion adds a tank and fuel flow. A twin jet or twin propeller is one combined installation today, so single-engine failure is not available.
-6. **Gear.** Contacts in the aircraft file. Wheel properties in `app/data/ground/<stem>/wheel_profiles.json`, registered in `app/physics/wheel_profiles.gd`. An unregistered airplane silently gets non-rotating wheels. A stowed wheel must sit above the lowest hull point, or a belly landing ends the flight.
+6. **Gear.** Contacts in the aircraft file. Wheel properties in `app/data/ground/<stem>/wheel_profiles.json`, registered in `app/physics/wheel_profiles.gd`. An unregistered airplane silently gets non-rotating wheels. A fully stowed wheel is airframe and carries nothing. If a tire stays below the skin, add a hull point at its stowed bottom and bill it to the leg.
 7. **Controls.** Full throws in degrees from the true hinge chord, `rates.normal` for a first flight, servo time from the servo's data sheet at the installed voltage. Add `rates.sport.aileron_expo` only when full travel is far above Normal, and compute it for this airplane's own Normal rate.
 8. **Generate and check.** Run the generator, then the same command with `--check`. Add that `--check` to `tools/ci/check-sources.sh`. Then renew the ledger:
 

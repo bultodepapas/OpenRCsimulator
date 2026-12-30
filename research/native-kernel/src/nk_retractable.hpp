@@ -53,13 +53,15 @@ inline bool retractable_pose(const PreparedGear &base, const RetractableModel &m
 	if (!m.enabled || extension == 1.0) { out = base; return true; }
 	if (!retractable_valid_fraction(extension) || m.paths.size() != base.contacts.size()) return false;
 	out = base;
+	// RetractableGear.pose: a wheel in transit has no admitted travel. A stowed one is airframe, left to the hull.
+	const R travel = extension == 0.0 ? R(kInf) : R(0.0);
 	for (std::size_t i = 0; i < out.contacts.size(); ++i) {
 		WheelContact &contact = out.contacts[i];
 		const Vec3 point = retractable_path_point(m.paths[i], extension);
 		for (int axis = 0; axis < 3; ++axis) contact.position[axis] = point[axis];
 		contact.stiffness = 0.0;
 		contact.damping = 0.0;
-		contact.max_compression = 0.0; // RetractableGear.pose: a wheel in transit has no admitted travel
+		contact.max_compression = travel;
 		contact.max_steering = 0.0;
 		contact.anchor_stiffness = 0.0;
 		contact.anchor_damping = 0.0;

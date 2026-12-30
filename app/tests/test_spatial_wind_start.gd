@@ -109,6 +109,8 @@ func _initialize() -> void:
 	# Case 4): zero wind f8762c8a… → 5e163501… by the Stik promotion data (FWU-34); uniform wind 79833b3d… → 4ea2e595…
 	# by that data (its wake also feels today's Dynamics._wake_downwash) plus FWU-38 step 2's blended induced map.
 	# Committed data with step 2 undone reproduces both old pins; the ground_start.gd retry changes neither.
+	# Uniform wind re-pinned 2026-12-30, 4ea2e595… → cfa77eb9…, by the propeller side force of the corrected blade
+	# (da777c943): the older Stik data reproduces the old pin, and the parked position moves 2 µm.
 	var zero: Dictionary = GroundStart.solve(fixture.model, fixture.surfaces, 15.0, -47.0, PI / 2.0,
 		fixture.d, 0.0, 2500.0, 1.225, G)
 	_check("legacy zero-wind no-callback result retains pre-seam bytes",
@@ -116,7 +118,7 @@ func _initialize() -> void:
 	var uniform: Dictionary = GroundStart.solve(fixture.model, fixture.surfaces, 15.0, -47.0, PI / 2.0,
 		fixture.d, 0.0, 2500.0, 1.225, G, PackedFloat64Array([0.7, -1.25, 0.2]), false)
 	_check("legacy uniform-wind no-callback result retains pre-seam bytes",
-		_hash_value(uniform) == "4ea2e595ac69dde405be6b777c4b4ed558a83bac345290c350890751dc56af3e")
+		_hash_value(uniform) == "cfa77eb900927bca0fc4f6634bd2f57019f6fa91f3a3b6831c0c21e25319d9d1")
 
 	for heading in [PI / 2.0, -PI / 2.0]:
 		var run := _solve_with_linear_weather(fixture, heading)

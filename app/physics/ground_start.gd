@@ -295,6 +295,10 @@ static func _capacity_retry(first: Dictionary, rest_state: PackedFloat64Array, g
 	var record := {"first_reason": str(first.get("reason", "")), "first_iterations": int(first.get("iterations", 0)),
 		"bounds": bounds, "accepted": false}
 	diagnostics["capacity_fallback"] = record
+	if not (variable_scales[0] > 0.1):
+		# As in _sharing_fallback: gear below the length floor (the 10 % Workshop Stik) creeps from any start.
+		record["reason"] = "gear below the 0.1 m length floor"
+		return first
 	if not bounds.get("ok", false):
 		return first
 	caps.horizontal = maxf(MAX_HORIZONTAL_START_SHIFT, float(bounds.position_m))

@@ -12,8 +12,8 @@
     "Game purchase availability and compatibility describe this offline cost model; dated merchant stock and physical installation fit are separate evidence."
   ],
   "generated_from": {
-    "source_sha256": "338cc996a1bd8e94494979c9a19eef0a2c0df3f48fd7c6a70cbdbd48966ecfd1",
-    "legacy_catalog_sha256": "de0e8498dea9f80430ab04a3835d9f6e513ccaee2d3ff54f50317a394adfbb67",
+    "source_sha256": "03a3547b2746325ed3b0a201fa6da34ef82fb3d06bf2470ff1d23a465fa1410d",
+    "legacy_catalog_sha256": "b768349088e6037be613de14afa47da026f8a0b798e9619214d6da0e4d4b3d93",
     "generator_sha256": "263b6ef3eb3829e97056ce0bfd525bdab20da7f8f79fb85461ffc8f0eea4c9c8"
   },
   "aircraft": {
@@ -816,7 +816,7 @@
       ],
       "shared_parent_children": {},
       "source_hashes": [
-        "6fe43754d02732cba69e1de33cd013ec36e36ba2a86818d2a429c97244fc62f5"
+        "07e5e219f80abe61d176d2d4b64ba4538844e25f654e7c9bdb0c73c9d43d8908"
       ],
       "construction_class": "wood",
       "propeller_followups": [
@@ -24443,6 +24443,44 @@
           }
         },
         {
+          "source": "hull",
+          "probe_id": "probe_tire_left",
+          "component_ids": [
+            "main_gear_left"
+          ],
+          "response": {
+            "kind": "channel_bands",
+            "channel": "depth_m",
+            "clear_below": 0.012,
+            "replace_at": 0.025,
+            "terminal_replace": true,
+            "middle_action": "repair",
+            "service_minor_by_component": {
+              "main_gear_left": 3500
+            }
+          },
+          "component_responses": {}
+        },
+        {
+          "source": "hull",
+          "probe_id": "probe_tire_right",
+          "component_ids": [
+            "main_gear_right"
+          ],
+          "response": {
+            "kind": "channel_bands",
+            "channel": "depth_m",
+            "clear_below": 0.012,
+            "replace_at": 0.025,
+            "terminal_replace": true,
+            "middle_action": "repair",
+            "service_minor_by_component": {
+              "main_gear_right": 3500
+            }
+          },
+          "component_responses": {}
+        },
+        {
           "source": "gear",
           "probe_id": "contact_left",
           "component_ids": [
@@ -24548,7 +24586,7 @@
         ]
       },
       "source_hashes": [
-        "92ea818bdca430c26ce93f22faa54d9861444648635517ac8af9e53a7edc04ec"
+        "192a04b754dda00cfa9adb2623d7bc1729d4c54b02ada5831f1dba208a2aeda5"
       ],
       "construction_class": "composite",
       "propeller_followups": [],

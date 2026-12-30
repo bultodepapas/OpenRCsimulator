@@ -39,6 +39,10 @@ SPAN = DIMENSIONS["span"]["value"] / 1000
 HALF = SPAN / 2
 TAIL_SPAN = (DRAWING["fin_centers"][1] - DRAWING["fin_centers"][0]) * UNIT
 TAIL_CHORD = 126 * UNIT
+# surfaces.py wing(): flat center section to this station, then this rise per unit of span. The mean rise over
+# the whole half span is 3.9 degrees.
+PANEL_BREAK = 185 * UNIT
+PANEL_RISE = .0992
 
 
 def q(value, unit, kind="estimated", source=EST):
@@ -52,7 +56,7 @@ def le(station, lateral=0., height=0.):
 
 def wing(y):
     """R3 planform through the centre section. Ignore the rounded tip cap."""
-    r = max(0., y / UNIT - 185)
+    r = max(0., (y - PANEL_BREAK) / UNIT)
     lead = .105 * r + 3.8 * min(1., r / 24)
     return lead * UNIT, (204 - .067 * r - lead) * UNIT
 
@@ -210,6 +214,25 @@ def control_gain(cf):
     return .8 * (1 - (th - math.sin(th)) / math.pi)
 
 
+def wing_dihedral_roll(aw, area, ar, cr, ct, cl_ref):
+    """Wing-body rolling moment slope in sideslip, by the terms the P-51 and F4U use.
+
+    The outer panels meet a sideslip with opposite incidence on each side. The flat center section does not.
+    The body above the low wing takes part of that roll away.
+    """
+    gamma = math.atan(PANEL_RISE)
+    dy = HALF / 1200
+    stations = [(i + .5) * dy for i in range(1200)]
+    outer = 2 * dy * sum(y * wing(y)[1] for y in stations if y > PANEL_BREAK)
+    panels = -aw * gamma * outer / (area * SPAN)
+    panels *= antisymmetric_factor(SPAN, [(0., cr), (HALF, ct)], lambda y: float(y > PANEL_BREAK), kappa=.9)
+    # DATCOM wing-body interference from the body section nearest the wing's quarter chord.
+    _, _, bottom, top, _ = min(DRAWING["body"], key=lambda row: abs(row[0] - 455 - 204 / 4))
+    below, depth = ((bottom + top) / 2 - 1) * UNIT, (top - bottom) * UNIT
+    interference = 1.2 * math.sqrt(ar) * below / SPAN * 2 * depth / SPAN
+    return panels + interference - .03 * cl_ref
+
+
 def aerodynamics(donor, ref, mass, cg):
     area, c, cr, ct, arp = (ref[k]["value"] for k in
                             ("wing_area", "mean_chord", "root_chord", "tip_chord", "aero_reference_point"))
@@ -257,7 +280,7 @@ def aerodynamics(donor, ref, mass, cg):
     clp += cyp * (zv + dz) / b
     cross_rate = -2 * cy_v * lv * zv / b**2
     body_cy = -2 * math.pi * .11 * .125 / area
-    wing_clb = -aw * math.radians(3.9) / 4
+    wing_clb = wing_dihedral_roll(aw, area, ar, cr, ct, cl_ref)
     h_arm, v_arm = hpos[0] - arp[0], vpos[0] - arp[0]
     v_z = vpos[2] - arp[2]
     cla, clde = aw + h_share, he * h_share
@@ -287,7 +310,8 @@ def aerodynamics(donor, ref, mass, cg):
             position=q(vpos, "m", "estimated", GEOM + ", equivalent fin quarter chord"),
             lift_slope=q(av, "1/rad", "derived", src), control_effectiveness=q(ve, "1", "derived", src), incidence=q(0., "rad")),
         wing_aileron_effectiveness=q(derive_effectiveness(area, b, cla, h_share, roll, (cr, ct)), "1", "derived", src + ", six-strip calibration"),
-        wing_section_cm_ac=q(cm0, "1"), wing_body_cl_beta=q(wing_clb, "1/rad", "derived", src),
+        wing_section_cm_ac=q(cm0, "1"), wing_body_cl_beta=q(wing_clb, "1/rad", "derived",
+            src + ", outer-panel dihedral with the antisymmetric factor, DATCOM low-wing interference and wing CL term"),
         body_cy_beta=q(body_cy, "1/rad", "derived", src), body_crossflow_area=q(.52, "m2"),
         body_crossflow_position=q(le(490, 0, 38), "m", "estimated", GEOM + ", projected side centroid"))
     for key in ("attached_limit", "tail_local_limit", "tail_stall_end", "tail_CD0", "tail_k", "tail_CD90"):
@@ -313,6 +337,12 @@ def hull():
             ("stab_" + side, side + "_stab_tip", le(1040, sign * 189, -16)),
             ("fin_" + side, "fin_top", le(990, sign * 189, 174)),
             ("engine_" + side, "engine", le(714, sign * 96, 129))]
+    # The stowed main tires stay half exposed below the sponsons, as on the real airplane, and take a gear-up landing.
+    # They slide like the rest of the airframe: the wheels do not roll. The stowed nose tire lies inside the hull.
+    paths = wheel_paths()
+    for side in ("left", "right"):
+        right, up, aft = paths[side]["contact_model"][0]
+        probes.append(("tire_" + side, side + "_wing_root", [aft, right, up]))
     return dict(crash_hull_ids=["probe_" + name for name, _, _ in probes],
                 crash_hull_components=[key for _, key, _ in probes],
                 crash_hull=q([p for _, _, p in probes], "m", "estimated", GEOM + ", body.py muzzle rim and canopy crown, fixed exterior probes"))
