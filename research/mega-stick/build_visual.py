@@ -36,6 +36,9 @@ VARIANTS = (
     ("mega-stick-glider", "glider", "extended high-wing"),
     ("mega-stick-biplane", "biplane", "biplane"),
 )
+# Swept masters: degrees aft. Their pivots stayed spanwise, so the chord is measured across the swept hinge line instead
+# (build_covering.gd turns the drawn surfaces about that same line).
+SWEEP_DEG = {"forward_sweep": -5.0, "aft_sweep": 7.5}
 
 
 def paths(family: str, variant: str) -> dict:
@@ -81,7 +84,7 @@ def read_glb(data: bytes):
     length, kind = struct.unpack_from("<I4s", data, 12)
     if kind != b"JSON":
         raise SystemExit("GLB without JSON chunk")
-    return json.loads(data[20:20 + length])
+    return json.loads(data[20:20 + length]), data[28 + length:]
 
 
 def quat_basis(q):
@@ -111,7 +114,7 @@ def build(family: str, variant: str, title: str):
         raise SystemExit(f"{REPORT}: report is for {report.get('variant')}, not {variant}")
     if report["glb_sha256"] != sha(glb):
         raise SystemExit("runtime GLB does not match its derivation report")
-    doc = read_glb(glb)
+    doc, blob = read_glb(glb)
     nodes = doc["nodes"]
     parent = {c: i for i, n in enumerate(nodes) for c in n.get("children", [])}
     by_name = {}
@@ -154,6 +157,19 @@ def build(family: str, variant: str, title: str):
         return [[min(p[i] + offset[i] for p in corners) for i in range(3)],
                 [max(p[i] + offset[i] for p in corners) for i in range(3)]]
 
+    def swept_chord(name, sweep_deg):
+        """Extent of a wing surface across a hinge line swept by sweep_deg, from its vertices in the model frame."""
+        points = []
+        for primitive in doc["meshes"][nodes[by_name[name]]["mesh"]]["primitives"]:
+            accessor = doc["accessors"][primitive["attributes"]["POSITION"]]
+            view = doc["bufferViews"][accessor["bufferView"]]
+            start, stride = view.get("byteOffset", 0) + accessor.get("byteOffset", 0), view.get("byteStride", 12)
+            points += [list(struct.unpack_from("<3f", blob, start + i * stride)) for i in range(accessor["count"])]
+        points = to_model(name, points)
+        slope = math.tan(math.radians(sweep_deg)) * math.copysign(1.0, sum(p[0] for p in points))
+        aft = [p[2] - p[0] * slope for p in points]
+        return (max(aft) - min(aft)) * math.cos(math.radians(sweep_deg))
+
     def to_model(name, points):
         """Compose the node transforms up to the root."""
         index = by_name[name]
@@ -189,6 +205,9 @@ def build(family: str, variant: str, title: str):
         # The hinge frame's local Y/Z span the chord plane; the chord is the surface's extent
         # perpendicular to the hinge axis (local X).
         chord = max(abs(low[2]), abs(high[2]), abs(low[1]), abs(high[1]))
+        swept = SWEEP_DEG.get(variant) if kind in ("aileron", "flap") else None
+        if swept:
+            chord = swept_chord(mesh, swept)
         up_mm, down_mm = HIGH_RATE_MM[kind]
         travel = [-round(math.degrees(math.asin(min(1.0, down_mm / 1000 / chord))), 1),
                   round(math.degrees(math.asin(min(1.0, up_mm / 1000 / chord))), 1)]
@@ -198,7 +217,8 @@ def build(family: str, variant: str, title: str):
         articulations[name] = record(name, range_deg=travel, app_sign=1, positive=positive,
                                      chord_m=round(chord, 5),
                                      range_source="HAN2365 manual p.27 high-rate throw at the trailing edge, "
-                                                  "converted with the chord measured from the runtime mesh")
+                                                  "converted with the chord measured from the runtime mesh"
+                                                  + (f", across the hinge line swept {swept:g} deg" if swept else ""))
     articulations["propeller_spin"] = record("propeller_spin", positive="CCW viewed from the nose; +X of thrust_frame")
     for _, node in GEAR:
         articulations[node] = record(node)
