@@ -12,14 +12,12 @@ import fnmatch
 import hashlib
 import importlib.util
 import json
-import math
 import os
 from pathlib import Path
 import plistlib
 import re
 import signal
 import subprocess
-import struct
 import sys
 from typing import Any
 
@@ -132,20 +130,6 @@ TRIM_START_CASES = {
         "config_sha256": {True: "c80654d5981a9482218352d937839aceaccf32ae14f1e160817c46f20b624edb",
                           False: "b69b5948fbb8c78e32350796dd734b67cb6cdfe54af512b01790f2950a5bdcb5"}}}},
 }
-# Independent expectations for the observed source-domain boundaries. A report
-# cannot choose its own RK phase, rejection ordinal, or four-stroke feed factor.
-# FS64V hashes identify the real typed trial and context captured on 2026-12-17, renewal 2 (first 2026-10-29)
-# at tick 805 on both backends and hull settings for the stock ideal/gusty runway tape.
-RUNTIME_CASES = {
-    "stik-glow-fs64v-4t": {"tick": 805, "stage_fraction": 0.5, "rejected_stage_calls": 2, "feed_factor": 0.0,
-                            "aircraft_sha256": "62472a3cc6daff8b4d79ecd104011eae8ac0578041955c65595fbac88ac3b929",
-                            "trial_sha256": "d1384a493fc108a408ff1e86edc7f8122d541f5e27988d615327754c04ecd830",
-                            "context_sha256": "4383d90b7569f3d8da4c0a7f16d58bb2ced5aa8a5260a5be0e181990d2de5b38",
-                            "cause_bytes_hex": "00000000000000000000000000000000a59355eb600e90bf442c89836c0a903f"
-                                               "7568783d530e903fc33e12cb9613343f85580189a0cd453f"},
-}
-RUNTIME_CODE = "glow_stopped_reverse_drive"
-RUNTIME_FAULT = "step rejected: RK joint stage evaluation is nonfinite or malformed"
 TERMINAL_TICK = 1640
 TERMINAL_CODE = "scenery_terminal_impact"
 TERMINAL_AIRCRAFT = "7e3bfa65db9c259133345469c8d4846c1716421b4e8d8b30ad66860549f74b82"
@@ -595,12 +579,6 @@ func _initialize() -> void:
                 quit(1)
                 return
             row.expected_refusal_reason = reason
-        elif row.get("expected", "flight") == "runtime-domain-refusal":
-            if script._fleet_runtime_tick(row) < 0:
-                printerr("runtime-domain declaration is not one of the bounded rows")
-                fleet.free()
-                quit(1)
-                return
         elif row.get("expected", "flight") == "physical-terminal":
             if script._fleet_terminal_tick(row) < 0:
                 printerr("physical-terminal declaration is not one of the observed rows")
@@ -738,7 +716,7 @@ def manifest_index(manifest: dict[str, Any]) -> tuple[dict[tuple[Any, ...], dict
         require(key not in index, "duplicate manifest row")
         # Classify independently of supplied expectation, report, or horizon.
         expected = row.get("expected", "flight")
-        require(expected in ("flight", "reference-refusal", "runtime-domain-refusal", "physical-terminal"),
+        require(expected in ("flight", "reference-refusal", "physical-terminal"),
                 "invalid manifest expectation")
         if start_spec(row):
             require(expected == "reference-refusal" and observed_start_boundary(row),
@@ -757,16 +735,10 @@ def manifest_index(manifest: dict[str, Any]) -> tuple[dict[tuple[Any, ...], dict
                 require(trim_start_boundary(row)
                         and row["expected_refusal_reason"] == TRIM_START_CASES[row["aircraft"]]["reason"],
                         "invalid bounded trim-start declaration")
-        elif expected == "runtime-domain-refusal":
-            require(row["vehicle"] == "fixed-wing" and row["aircraft"] in RUNTIME_CASES
-                    and row["battery"] == "ideal" and row["case"] == "runway" and row["weather"] == "gusty"
-                    and type(row.get("expected_runtime_tick")) is int
-                    and row["expected_runtime_tick"] == RUNTIME_CASES[row["aircraft"]]["tick"]
-                    and "expected_refusal_reason" not in row, "invalid bounded runtime-domain declaration")
         elif expected == "physical-terminal":
             require(terminal and type(row.get("expected_terminal_tick")) is int
                     and row["expected_terminal_tick"] == terminal["tick"]
-                    and "expected_refusal_reason" not in row and "expected_runtime_tick" not in row,
+                    and "expected_refusal_reason" not in row,
                     "invalid observed physical-terminal declaration")
         else:
             require("expected_refusal_reason" not in row, "flight row has a refusal reason")
@@ -794,7 +766,7 @@ def macos_manifest_index(manifest: dict[str, Any]) -> tuple[dict[tuple[Any, ...]
         key = row_key(row)
         require(key not in index, "duplicate manifest row")
         require(row.get("expected", "flight") in
-                ("flight", "unqualified", "reference-refusal", "runtime-domain-refusal", "physical-terminal"),
+                ("flight", "unqualified", "reference-refusal", "physical-terminal"),
                 "invalid manifest expectation")
         if row.get("expected") == "reference-refusal":
             require(isinstance(row.get("expected_refusal_reason"), str) and bool(row["expected_refusal_reason"]),
@@ -810,16 +782,12 @@ def macos_pending_reason(row: dict[str, Any]) -> str:
     """No Linux-pinned observation or previously unqualified row establishes a Mac boundary."""
     if row.get("expected") == "unqualified":
         return MOONRUNNER_UNQUALIFIED_REASON
-    runtime = (row.get("aircraft") in RUNTIME_CASES and row.get("vehicle") == "fixed-wing"
-               and row.get("battery") == "ideal" and row.get("case") == "runway" and row.get("weather") == "gusty")
-    if (row.get("expected", "flight") != "flight" or start_spec(row)
-            or terminal_spec(row) or runtime):
+    if (row.get("expected", "flight") != "flight" or start_spec(row) or terminal_spec(row)):
         return "host-specific boundary requires separate Mac qualification"
     return ""
 
 
-def validate_components(report: dict[str, Any], flights: int, refusals: int, runtime_refusals: int = 0,
-                        terminals: int = 0) -> None:
+def validate_components(report: dict[str, Any], flights: int, refusals: int, terminals: int = 0) -> None:
     components = report.get("components")
     require(isinstance(components, dict) and components, "missing oracle comparisons")
     count = 0
@@ -831,7 +799,6 @@ def validate_components(report: dict[str, Any], flights: int, refusals: int, run
     require(report.get("total") == {"compared": count, "identical": count, "mismatched": 0},
             "oracle comparison totals differ")
     for name, expected in (("fleet_pair", flights), ("fleet_reference_refusal", refusals),
-                           ("fleet_runtime_domain_refusal", runtime_refusals),
                            ("fleet_physical_terminal", terminals)):
         require(components.get(name, {}).get("count", 0) == expected, f"wrong {name} comparison count")
 
@@ -960,152 +927,6 @@ def validate_observed_start_proof(row: dict[str, Any], expected: dict[str, Any])
                 for field in ("frame", "config", "outcome", "live_config")), "paired startup identities differ")
 
 
-def decode_runtime_payload(encoded: str, shapes: tuple[int | str, ...]) -> list[Any]:
-    """Decode only the finite Godot Variant types used by the bounded trial evidence."""
-    require(len(encoded) <= 4096, "runtime-domain typed payload exceeds its bound")
-    data = bytes.fromhex(encoded)
-    offset = 0
-
-    def take(fmt: str) -> Any:
-        nonlocal offset
-        size = struct.calcsize(fmt)
-        require(offset + size <= len(data), "runtime-domain typed payload is truncated")
-        value = struct.unpack_from(fmt, data, offset)
-        offset += size
-        return value[0] if len(value) == 1 else value
-
-    require(take("<I") == 28 and take("<I") == len(shapes), "runtime-domain typed array shape differs")
-    values: list[Any] = []
-    for shape in shapes:
-        header = take("<I")
-        if type(shape) is int:
-            require(header == 33 and take("<I") == shape, "runtime-domain packed array shape differs")
-            vector = [take("<d") for _ in range(shape)]
-            require(all(math.isfinite(value) for value in vector), "runtime-domain packed array is nonfinite")
-            values.append(vector)
-        elif shape == "float":
-            require(header in (3, 3 | (1 << 16)), "runtime-domain scalar type differs")
-            value = take("<d" if header & (1 << 16) else "<f")
-            require(math.isfinite(value), "runtime-domain scalar is nonfinite")
-            values.append(value)
-        else:
-            require(shape == "bool" and header == 1, "runtime-domain flag type differs")
-            value = take("<I")
-            require(value in (0, 1), "runtime-domain flag value differs")
-            values.append(bool(value))
-    require(offset == len(data), "runtime-domain typed payload has trailing bytes")
-    return values
-
-
-def validate_runtime_payload(trial_hex: str, context_hex: str, tick: int, stage_fraction: float) -> None:
-    trial = decode_runtime_payload(trial_hex, (13, 22, "float"))
-    context = decode_runtime_payload(context_hex, (14, 4, 5, "float", "float", "float", "bool", "bool"))
-    body, continuous, stage_time = trial
-    norm_sq = body[6] * body[6] + body[7] * body[7] + body[8] * body[8] + body[9] * body[9]
-    tick_time = float(tick) * (1.0 / 240.0)
-    require(math.isfinite(norm_sq) and norm_sq > 1e-24 and continuous[0] == 0.0
-            and continuous[7] == 0.0 and continuous[8] == 2.0 and continuous[18] == 1.0
-            and context[3] == tick_time and stage_time == tick_time + (1.0 / 240.0) * stage_fraction
-            and context[4] == 0.0 and context[5] == 0.0 and context[6] is False and context[7] is False,
-            "runtime-domain typed trial or context differs from the stopped-rotor attempt")
-
-
-def validate_runtime_refusal(row: dict[str, Any], expected: dict[str, Any], guard: dict[str, Any],
-                             warmup: int, samples: int) -> None:
-    tick = expected["expected_runtime_tick"]
-    spec = RUNTIME_CASES[expected["aircraft"]]
-    require(warmup + samples > tick and row.get("status") == "runtime-domain-refused"
-            and row.get("reason") == RUNTIME_CODE and row.get("fingerprint_equal") is False,
-            "unexpected runtime-domain status")
-    for name, requested in (("reference", "gdscript_reference"), ("native", "native")):
-        run = row.get(name)
-        require(isinstance(run, dict) and run.get("complete") is False and run.get("requested") == requested,
-                f"{requested} was incorrectly credited with a complete flight")
-    proof = row.get("runtime_domain")
-    require(isinstance(proof, dict) and proof.get("code") == RUNTIME_CODE and proof.get("origin") == "feed_endpoint",
-            "missing exact runtime-domain branch")
-    for name, value in (("accepted_ticks", tick), ("attempted_tick", tick + 1),
-                        ("requested_ticks", warmup + samples), ("warmup_completed", min(warmup, tick)),
-                        ("samples_completed", max(0, tick - warmup)), ("prefix_boundaries", tick + 1),
-                        ("reference_input_reads", tick + 1), ("native_input_reads", tick + 1)):
-        require(type(proof.get(name)) is int and proof[name] == value, f"runtime-domain {name} differs")
-    for name in ("prefix_equal_every_tick", "terminal_equal", "reference_rollback", "native_rollback",
-                 "reference_owner_retained", "native_owner_retained", "native_covered_every_tick", "trial_equal",
-                 "context_equal", "reference_result_empty"):
-        require(proof.get(name) is True, f"runtime-domain {name} missing")
-    require(hash_string(proof.get("reference_prefix_sha256"))
-            and proof.get("native_prefix_sha256") == proof["reference_prefix_sha256"],
-            "runtime-domain prefix fingerprints differ")
-    reference_end, native_end = proof.get("reference_end"), proof.get("native_end")
-    require(isinstance(reference_end, dict) and reference_end == native_end
-            and type(reference_end.get("tick")) is int and reference_end["tick"] == tick
-            and reference_end.get("fault") == RUNTIME_FAULT and reference_end.get("paused") is True
-            and reference_end.get("crashed") is False and reference_end.get("held") is False,
-            "runtime-domain terminal state differs")
-    identity = proof.get("native_identity")
-    reference_identity = proof.get("reference_identity")
-    require(isinstance(reference_identity, dict) and reference_identity.get("backend") == "gdscript_reference"
-            and hash_string(proof.get("reference_aircraft_sha256"))
-            and proof.get("native_aircraft_sha256") == proof["reference_aircraft_sha256"],
-            "runtime-domain reference owner or aircraft identity differs")
-    require("aircraft_sha256" not in spec or proof["reference_aircraft_sha256"] == spec["aircraft_sha256"],
-            "runtime-domain aircraft differs from the observed fixture")
-    require(isinstance(identity, dict) and identity.get("backend") == "native" and identity.get("abi_version") == 2
-            and identity.get("binary_sha256") == guard["binary_sha256"]
-            and identity.get("source_sha256") == guard["receipt"].get("source_sha256")
-            and identity.get("lock_sha256") == guard["receipt"].get("lock_sha256"),
-            "runtime-domain native identity differs")
-    require(positive_int(proof.get("native_stage_calls"), 4 * tick + spec["rejected_stage_calls"])
-            and positive_int(proof.get("native_context_calls"), tick + 1)
-            and type(proof.get("rejected_stage_calls")) is int
-            and proof["rejected_stage_calls"] == spec["rejected_stage_calls"]
-            and type(proof.get("rejected_context_calls")) is int and proof["rejected_context_calls"] == 1
-            and proof["rejected_stage_calls"] <= proof["native_stage_calls"]
-            and proof["rejected_context_calls"] <= proof["native_context_calls"]
-            and type(proof.get("native_diagnostic_stage_call")) is int
-            and proof.get("native_diagnostic_stage_call") == proof["native_stage_calls"]
-            and type(proof.get("native_diagnostic_context_call")) is int
-            and proof.get("native_diagnostic_context_call") == proof["native_context_calls"],
-            "runtime-domain native coverage or rejecting call is incomplete")
-    for name in ("trial", "context"):
-        encoded, digest = proof.get(name + "_bytes_hex"), proof.get(name + "_sha256")
-        native_encoded, native_digest = proof.get("native_" + name + "_bytes_hex"), proof.get("native_" + name + "_sha256")
-        require(isinstance(encoded, str) and bool(encoded) and len(encoded) <= 4096 and len(encoded) % 2 == 0
-                and re.fullmatch(r"[0-9a-f]+", encoded) is not None and hash_string(digest)
-                and native_encoded == encoded and native_digest == digest
-                and hashlib.sha256(bytes.fromhex(encoded)).hexdigest() == digest,
-                f"runtime-domain typed {name} evidence is malformed")
-        require(name + "_sha256" not in spec or digest == spec[name + "_sha256"],
-                f"runtime-domain typed {name} differs from the observed fixture")
-    validate_runtime_payload(proof["trial_bytes_hex"], proof["context_bytes_hex"], tick, spec["stage_fraction"])
-    reference_cause, native_cause = proof.get("reference_cause"), proof.get("native_cause")
-    require(isinstance(reference_cause, dict) and isinstance(native_cause, dict)
-            and reference_cause.get("code") == native_cause.get("code") == RUNTIME_CODE
-            and reference_cause.get("origin") == native_cause.get("origin") == "feed_endpoint"
-            and type(native_cause.get("feed_factor")) in (int, float)
-            and native_cause["feed_factor"] in (0.0, 2.0),
-            "runtime-domain branch evidence differs")
-    require("feed_factor" not in spec or native_cause["feed_factor"] == spec["feed_factor"],
-            "runtime-domain feed factor differs from the observed branch")
-    fields = ("feed_factor", "rpm", "demand_nm", "friction_nm", "prop_load_torque_nm", "axial_acceleration_rad_s2",
-              "rotor_inertia_kg_m2")
-    for field in fields:
-        left, right = reference_cause.get(field), native_cause.get(field)
-        require(type(left) in (int, float) and type(right) in (int, float)
-                and math.isfinite(left) and math.isfinite(right)
-                and struct.pack("<d", float(left)) == struct.pack("<d", float(right)),
-                f"runtime-domain {field} differs")
-    if "cause_bytes_hex" in spec:
-        require(b"".join(struct.pack("<d", float(reference_cause[field])) for field in fields).hex()
-                == spec["cause_bytes_hex"], "runtime-domain cause differs from the observed fixture")
-    require(reference_cause["rpm"] == 0.0 and reference_cause["friction_nm"] > 0.0
-            and reference_cause["rotor_inertia_kg_m2"] > 0.0
-            and reference_cause["demand_nm"] == -reference_cause["prop_load_torque_nm"]
-                - reference_cause["rotor_inertia_kg_m2"] * reference_cause["axial_acceleration_rad_s2"]
-            and reference_cause["demand_nm"] < -reference_cause["friction_nm"],
-            "runtime-domain finite reverse-demand condition is absent")
-
-
 def validate_physical_terminal(row: dict[str, Any], expected: dict[str, Any], guard: dict[str, Any],
                                warmup: int, samples: int) -> None:
     spec = terminal_spec(expected)
@@ -1181,8 +1002,6 @@ def validate_aircraft_input(row: dict[str, Any], declared: dict[str, Any], input
             and hash_string(inputs.get(path)), f"{declared['aircraft']}: missing catalog input {path}")
     if row["status"] == "pass":
         loaded = row["reference"]["aircraft_sha256"]
-    elif row["status"] == "runtime-domain-refused":
-        loaded = row["runtime_domain"]["reference_aircraft_sha256"]
     elif row["status"] == "physical-terminal":
         loaded = row["physical_terminal"]["aircraft_sha256"]
     elif "startup_proof" in row:
@@ -1200,8 +1019,7 @@ def validate_reports(manifest: dict[str, Any], reports: dict[str, dict[str, Any]
     expected, aircraft = manifest_index(manifest)
     require(isinstance(reports, dict) and set(reports) == set(aircraft), "missing or unexpected aircraft shard")
     seen: set[tuple[Any, ...]] = set()
-    totals = {"declared": len(expected), "flight_passed": 0, "reference_refused": 0,
-              "runtime_refused": 0, "physical_terminal": 0}
+    totals = {"declared": len(expected), "flight_passed": 0, "reference_refused": 0, "physical_terminal": 0}
     baseline: dict[str, Any] | None = None
     for aircraft_id in aircraft:
         report = reports[aircraft_id]
@@ -1267,7 +1085,7 @@ def validate_reports(manifest: dict[str, Any], reports: dict[str, dict[str, Any]
                 and type(scope.get("failed")) is int and scope["failed"] == 0
                 and isinstance(rows, list) and len(rows) == len(shard_keys),
                 f"{aircraft_id}: shard scope is incomplete or incorrect")
-        flights = refusals = runtime_refusals = terminals = 0
+        flights = refusals = terminals = 0
         local: set[tuple[Any, ...]] = set()
         for row in rows:
             key = row_key(row)
@@ -1276,16 +1094,11 @@ def validate_reports(manifest: dict[str, Any], reports: dict[str, dict[str, Any]
             declared = expected[key]
             require(row["default_battery"] == declared["default_battery"]
                     and row.get("expected", "flight") == declared.get("expected", "flight")
-                    and row.get("expected_runtime_tick") == declared.get("expected_runtime_tick")
                     and row.get("expected_terminal_tick") == declared.get("expected_terminal_tick"),
                     f"{aircraft_id}: declared row metadata differs")
             if declared.get("expected", "flight") == "reference-refusal":
                 validate_refusal(row, declared)
                 refusals += 1
-            elif declared.get("expected", "flight") == "runtime-domain-refusal" \
-                    and warmup + samples > declared["expected_runtime_tick"]:
-                validate_runtime_refusal(row, declared, guard, warmup, samples)
-                runtime_refusals += 1
             elif declared.get("expected", "flight") == "physical-terminal" \
                     and warmup + samples >= terminal_attempt(terminal_spec(declared)):
                 validate_physical_terminal(row, declared, guard, warmup, samples)
@@ -1298,13 +1111,11 @@ def validate_reports(manifest: dict[str, Any], reports: dict[str, dict[str, Any]
             seen.add(key)
         require(local == shard_keys and type(scope.get("flight_passed")) is int and scope["flight_passed"] == flights
                 and type(scope.get("reference_refused")) is int and scope["reference_refused"] == refusals
-                and type(scope.get("runtime_refused")) is int and scope["runtime_refused"] == runtime_refusals
                 and type(scope.get("physical_terminal")) is int and scope["physical_terminal"] == terminals,
                 f"{aircraft_id}: incomplete row totals")
-        validate_components(report, flights, refusals, runtime_refusals, terminals)
+        validate_components(report, flights, refusals, terminals)
         totals["flight_passed"] += flights
         totals["reference_refused"] += refusals
-        totals["runtime_refused"] += runtime_refusals
         totals["physical_terminal"] += terminals
     require(seen == set(expected), "aggregate does not cover the exact declared fleet")
     return totals
@@ -1478,9 +1289,9 @@ def _validate_macos_shard(aircraft_id: str, report: dict[str, Any], path: Path,
             and type(scope.get("samples_requested")) is int and scope["samples_requested"] == samples
             and isinstance(rows, list) and len(rows) == len(selected), f"{aircraft_id}: incomplete Mac shard scope")
     indexed: dict[tuple[Any, ...], dict[str, Any]] = {}
-    counts = {"flight_passed": 0, "reference_refused": 0, "runtime_refused": 0, "physical_terminal": 0, "failed": 0}
+    counts = {"flight_passed": 0, "reference_refused": 0, "physical_terminal": 0, "failed": 0}
     status_fields = {"pass": "flight_passed", "reference-refused": "reference_refused",
-                     "runtime-domain-refused": "runtime_refused", "physical-terminal": "physical_terminal", "fail": "failed"}
+                     "physical-terminal": "physical_terminal", "fail": "failed"}
     for row in rows:
         key = row_key(row)
         require(key in selected and key not in indexed and row.get("status") in status_fields,
@@ -1488,7 +1299,6 @@ def _validate_macos_shard(aircraft_id: str, report: dict[str, Any], path: Path,
         declared = expected[key]
         require(row["default_battery"] == declared["default_battery"]
                 and row.get("expected", "flight") == declared.get("expected", "flight")
-                and row.get("expected_runtime_tick") == declared.get("expected_runtime_tick")
                 and row.get("expected_terminal_tick") == declared.get("expected_terminal_tick"),
                 f"{aircraft_id}: declared row metadata differs")
         counts[status_fields[row["status"]]] += 1
@@ -1499,7 +1309,7 @@ def _validate_macos_shard(aircraft_id: str, report: dict[str, Any], path: Path,
     require(isinstance(components, dict) and components, f"{aircraft_id}: oracle comparisons missing")
     require(positive_int(components.get("literals", {}).get("count")), f"{aircraft_id}: literal probe is missing")
     count = identical = 0
-    fleet_components = {"fleet_pair", "fleet_reference_refusal", "fleet_runtime_domain_refusal", "fleet_physical_terminal"}
+    fleet_components = {"fleet_pair", "fleet_reference_refusal", "fleet_physical_terminal"}
     for name, component in components.items():
         require(isinstance(component, dict) and positive_int(component.get("count"))
                 and type(component.get("identical")) is int and 0 <= component["identical"] <= component["count"]
@@ -1914,7 +1724,7 @@ def main() -> int:
                               for name in aircraft}}
         (out / "campaign.json").write_text(json.dumps(result, indent=2, sort_keys=True) + "\n", encoding="utf-8")
         print(f"NK3_FLEET_CAMPAIGN verdict=pass rows={totals['declared']} flights={totals['flight_passed']} "
-              f"reference_refused={totals['reference_refused']} runtime_refused={totals['runtime_refused']} "
+              f"reference_refused={totals['reference_refused']} "
               f"physical_terminal={totals['physical_terminal']} "
               f"evidence={out / 'campaign.json'}", flush=True)
         return 0
