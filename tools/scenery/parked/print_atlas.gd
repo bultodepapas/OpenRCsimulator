@@ -9,8 +9,18 @@ const PANELS := {
 	"big-gasser-123": ["Film_Ala", "Film_Fuselaje", "Film_Estabilizador", "Film_Deriva_Timon"],
 	"f4u-corsair-250": ["paint_wing", "paint_body", "paint_tail", "paint_wing_tip"],
 	"moonrunner-x99": ["x8_livery"],
+	"a10-thunderbolt": ["skin"],
+	"impulso-xl": ["Print • upper", "Print • checks", "Print • tail"],
 	JET: ["paint_wing", "paint_fuselage", "paint_stab", "paint_fin"],
 }
+
+# Long prints that share the tile after the panels above, one half each: material name -> row.
+const STACKS := {
+	"impulso-xl": {"Print • port": 0, "Print • starboard": 1},
+}
+
+# Laminated propellers, which the club repaints leave as wood. hidden_parts.gd drops the rest of this timber.
+const PROPELLER_WOOD := {"impulso-xl": ["birch", "balsa", "oak", "walnut"]}
 
 # Negative tags are opaque finishes. Nonnegative tags identify atlas tiles.
 const SOLID := -1
@@ -18,11 +28,14 @@ const ALLOY := -2
 const GLASS := -3
 const BLADE := -4
 const TYRE := -5
-const GLASS_NAMES := ["Canopy_PETG_Claro", "canopy_glass", "glass", "x8_glass"]
+const GLASS_NAMES := ["Canopy_PETG_Claro", "canopy_glass", "glass", "x8_glass", "smoke"]
 
 var shared_wrap: bool
 var mustang: bool
 var panels: Array
+var stack: Dictionary
+var propeller_wood: Array
+var stacked := {}
 var tiles := {}
 var overrides := {}
 
@@ -30,6 +43,8 @@ func _init(id: String) -> void:
 	shared_wrap = id == "f4u-corsair-250"
 	mustang = id == "p51d-mustang-120"
 	panels = PANELS.get(id, [])
+	stack = STACKS.get(id, {})
+	propeller_wood = PROPELLER_WOOD.get(id, [])
 	if id == JET:
 		# Reuse the registered Élan 35 print on the display jet. Its gear doors
 		# have overlapping wing UVs and use the registry's solid finish.
@@ -42,6 +57,7 @@ func _init(id: String) -> void:
 
 func tile_for(mat: BaseMaterial3D) -> int:
 	var key := mat.resource_name
+	if stack.has(key): return _stack_tile(mat)
 	var panel := panels.find(key)
 	if panel >= 0:
 		# All four Corsair materials already share one UV layout and image.
@@ -59,12 +75,33 @@ func tile_for(mat: BaseMaterial3D) -> int:
 		if mat.albedo_color.to_html(false) == "1a1c20": return TYRE
 		if mat.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED: return GLASS
 	if key in GLASS_NAMES: return GLASS
-	if key in ["Helice_Nylon_Carbono", "naval_blade_paint", "x8_black"]: return BLADE
+	if key in ["Helice_Nylon_Carbono", "naval_blade_paint", "x8_black"] or key in propeller_wood: return BLADE
 	if key in ["Goma", "rubber", "OpenRC Rubber"]: return TYRE
 	return SOLID
 
+func _stack_tile(mat: BaseMaterial3D) -> int:
+	var panel := panels.size()
+	if not stacked.has(mat.resource_name):
+		var img := Stock._small_mip(mat.albedo_texture, 2048)
+		img.clear_mipmaps()
+		img.convert(Image.FORMAT_RGB8)
+		var size := img.get_size()
+		if not tiles.has(panel):
+			tiles[panel] = Image.create_empty(size.x, size.y * stack.size(), false, Image.FORMAT_RGB8)
+		tiles[panel].blit_rect(img, Rect2i(Vector2i.ZERO, size), Vector2i(0, size.y * int(stack[mat.resource_name])))
+		stacked[mat.resource_name] = true
+	return panel
+
+
+## Print coordinates inside the tile. Only a stacked print moves.
+func place(mat: BaseMaterial3D, uv: Vector2) -> Vector2:
+	if mat == null or not stack.has(mat.resource_name): return uv
+	return Vector2(uv.x, (clampf(uv.y, 0.0, 1.0) + float(stack[mat.resource_name])) / stack.size())
+
+
 func save(stem: String) -> bool:
-	if tiles.size() != (1 if shared_wrap else panels.size()): return false
+	if tiles.size() != (1 if shared_wrap else panels.size() + int(not stack.is_empty())): return false
+	if stacked.size() != stack.size(): return false
 	for slot: int in tiles:
 		if tiles[slot].save_png(stem + ".panel%d.png" % slot) != OK: return false
 	return true

@@ -8,6 +8,7 @@ const Catalog = preload("res://app_state/aircraft_catalog.gd")
 
 const Atlas := preload("print_atlas.gd")
 const Finish := preload("sample_finish.gd")
+const HiddenParts := preload("hidden_parts.gd")
 
 func _initialize() -> void:
 	_run.call_deferred()
@@ -55,6 +56,7 @@ func _write(id: String, config: String, scratch: String, paint := "") -> bool:
 	var mesh: ArrayMesh
 	var shift := Vector3.ZERO
 	var info := Parked.info(id, config)
+	var hidden: HiddenParts
 	if id == Catalog.DEFAULT_ID and config == "assembled":
 		# The historical factory snapshot lost both tail surfaces before the Low reducer ran.
 		var snapshot := Fleet.snapshot(id, config, true)
@@ -85,6 +87,9 @@ func _write(id: String, config: String, scratch: String, paint := "") -> bool:
 		info = {size = [box.size.x, box.size.y, box.size.z], collision_parts = snapshot.collision_parts}
 		if snapshot.ground_wheel_contacts.size() == 3:
 			info.ground_wheel_contacts = snapshot.ground_wheel_contacts
+		hidden = HiddenParts.new(id, box, snapshot.ground_pitch_deg)
+		var fans := hidden.record(shift)
+		if not fans.is_empty(): info.fans = fans
 	if mesh == null:
 		return false
 	var stem := scratch.path_join(id + "_" + config + ("_" + paint if not paint.is_empty() else ""))
@@ -98,6 +103,9 @@ func _write(id: String, config: String, scratch: String, paint := "") -> bool:
 		var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 		var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX] if arrays[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range(vertices.size()))
 		var source_material := mesh.surface_get_material(surface)
+		if hidden != null:
+			indices = hidden.keep(source_material, vertices, indices)
+			if indices.is_empty(): continue
 		var finish := PackedColorArray()
 		if source_material is ShaderMaterial:
 			finish = await Finish.colors(self, arrays, source_material)
@@ -147,8 +155,9 @@ func _write(id: String, config: String, scratch: String, paint := "") -> bool:
 				tag = Atlas.ALLOY
 			stream[i*9+5] = color.b
 			if panel >= 0:
-				stream[i*9+6] = uv[i].x
-				stream[i*9+7] = uv[i].y
+				var at := atlas.place(material, uv[i])
+				stream[i*9+6] = at.x
+				stream[i*9+7] = at.y
 			stream[i*9+8] = tag
 		file.store_32(vertices.size())
 		file.store_32(indices.size())

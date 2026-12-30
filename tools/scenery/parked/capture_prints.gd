@@ -18,7 +18,7 @@ func _initialize() -> void:
 
 func _run() -> void:
 	var args := OS.get_cmdline_user_args()
-	if DisplayServer.get_name() == "headless" or args.size() != 1 or not args[0].is_absolute_path() \
+	if DisplayServer.get_name() == "headless" or args.size() not in [1, 2] or not args[0].is_absolute_path() \
 			or not DirAccess.dir_exists_absolute(args[0]) or not DirAccess.get_files_at(args[0]).is_empty():
 		printerr("Use a real renderer and pass the absolute path of an empty output directory.")
 		quit(1)
@@ -43,7 +43,7 @@ func _run() -> void:
 	var count := 0
 	for entry: Dictionary in Models.Catalog.player_entries():
 		var id := str(entry.id)
-		if not Models.supports(id): continue
+		if not Models.supports(id) or (args.size() == 2 and args[1] != "--aircraft=" + id): continue
 		for tier: String in TIERS:
 			item.lod_bias = TIERS[tier]
 			for paint: String in Models.paints(id):
