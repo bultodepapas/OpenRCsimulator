@@ -154,7 +154,8 @@ class SkinKits(unittest.TestCase):
         for family, model in self.models.items():
             with self.subTest(family=family), tempfile.TemporaryDirectory(prefix="openrc-kit-test-") as scratch:
                 if model.get("adapter") != "procedural_skin":
-                    self.assertEqual(hashlib.sha256(local_path(model["source_path"]).read_bytes()).hexdigest(), model["stock_sha256"])
+                    self.assertEqual(hashlib.sha256(local_path(model["source_path"]).read_bytes()).hexdigest(),
+                                     model.get("source_sha256", model["stock_sha256"]))
                 archive_path = local_path(model["kit"])
                 self.assertLessEqual(archive_path.stat().st_size, 100 * 1024 * 1024)
                 with zipfile.ZipFile(archive_path) as archive:

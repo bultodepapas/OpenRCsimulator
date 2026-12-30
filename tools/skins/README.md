@@ -391,7 +391,7 @@ source; Timber additionally binds the visual-detail layer used before mapping.
 Exported applications carry those source proofs and the kit JSON. A changed
 mapping requires regenerating identities, prepared scenes and kits together.
 
-[CustomSkin](../../app/aircraft/custom_skin.gd) accepts exact reviewed identity pairs only. Verify matching targets, transforms, triangles, UVs and materials before extending compatibility. Keep electric and glow Stik packages distinct. See the [Timber LOD proof](../../docs/research/timber-integration/TT-21/lods/README.md) and [prompt findings](../../docs/research/aircraft-skin-prompts-2026-10-28.md).
+[CustomSkin](../../app/aircraft/custom_skin.gd) accepts exact reviewed identity pairs only. Verify matching targets, transforms, triangles, UVs and materials before extending compatibility. Keep electric and glow Stik packages distinct. When a repaired GLB keeps its distributed kit, list the pair in `RETAINED_PAINT` and record the new file as `source_sha256` in the registry. See the [Timber LOD proof](../../docs/research/timber-integration/TT-21/lods/README.md) and [prompt findings](../../docs/research/aircraft-skin-prompts-2026-10-28.md).
 
 ## Evidence
 
