@@ -326,8 +326,10 @@ func _stopped_combustion_lock_and_cutoff() -> void:
 	reverse_state[RB.RATE + 2] = -100.0
 	var before_reverse: PackedByteArray = _dynamic_bits(glide.sim)
 	var reverse_demand: Dictionary = glide._coupled_response(reverse_state, shaft_values, glide.sim.time())
-	_check("stopped engine-off shaft refuses reverse breakaway beyond authored friction",
-		not reverse_demand.get("ok", false) and before_reverse == _dynamic_bits(glide.sim), str(reverse_demand))
+	_check("stopped engine-off shaft stays still beyond its reverse friction",
+		reverse_demand.get("ok", false) and reverse_demand.spin_acceleration == 0.0
+		and reverse_demand.reaction == PackedFloat64Array([0.0, 0.0, 0.0])
+		and before_reverse == _dynamic_bits(glide.sim), str(reverse_demand))
 	var stages: Array[float] = []
 	var real_stage: Callable = glide.sim.model.stage
 	glide.sim.model.stage = func(s: PackedFloat64Array, z: PackedFloat64Array, t: float) -> Dictionary:
