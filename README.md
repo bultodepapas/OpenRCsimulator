@@ -22,19 +22,19 @@
 
 ![Animation: the red Névé 360 Trail spins in place on its two tracks and drives off across the grass](docs/media/play-neve-spin.webp)
 
-[Everything new in this version](https://github.com/bultodepapas/OpenRCsimulator/blob/v0.8.1/docs/releases/v0.8.1.md)
+[Everything new in this version](https://github.com/bultodepapas/OpenRCsimulator/blob/v0.9.0/docs/releases/v0.9.0.md)
 
 ## Download and fly
 
-**v0.8.1 · Early alpha · About 1.4–1.5 GB per platform.** On Windows, choose Setup or the ZIP. If you use a ZIP, extract all of it, keep the files together and launch the simulator. You don’t need to install Godot.
+**v0.9.0 · Early alpha · About 1.5 GB per platform.** On Windows, choose Setup or the ZIP. If you use a ZIP, extract all of it, keep the files together and launch the simulator. You don’t need to install Godot.
 
 | Platform | Download and launch |
 | --- | --- |
-| **Windows · x86_64** | [Download Setup](https://bultodepapas.github.io/OpenRCsimulator/en.html?download=windows-setup&release=v0.8.1&utm_source=github&utm_medium=referral&utm_campaign=readme&utm_content=download_windows_setup#download) · Install or update, with a Start menu shortcut.<br>[Download ZIP](https://bultodepapas.github.io/OpenRCsimulator/en.html?download=windows&release=v0.8.1&utm_source=github&utm_medium=referral&utm_campaign=readme&utm_content=download_windows#download) · Portable. Extract it and open `OpenRC Simulator.exe`. |
-| **Linux · x86_64** | [Download ZIP](https://bultodepapas.github.io/OpenRCsimulator/en.html?download=linux&release=v0.8.1&utm_source=github&utm_medium=referral&utm_campaign=readme&utm_content=download_linux#download) · Run `openrc-simulator.x86_64`. |
-| **macOS · Apple Silicon / Intel** | [Download ZIP](https://bultodepapas.github.io/OpenRCsimulator/en.html?download=macos&release=v0.8.1&utm_source=github&utm_medium=referral&utm_campaign=readme&utm_content=download_macos#download) · [Install the complete folder and open the app](docs/FIRST-LAUNCH.md#install-on-macos). |
+| **Windows · x86_64** | [Download Setup](https://bultodepapas.github.io/OpenRCsimulator/en.html?download=windows-setup&release=v0.9.0&utm_source=github&utm_medium=referral&utm_campaign=readme&utm_content=download_windows_setup#download) · Install or update, with a Start menu shortcut.<br>[Download ZIP](https://bultodepapas.github.io/OpenRCsimulator/en.html?download=windows&release=v0.9.0&utm_source=github&utm_medium=referral&utm_campaign=readme&utm_content=download_windows#download) · Portable. Extract it and open `OpenRC Simulator.exe`. |
+| **Linux · x86_64** | [Download ZIP](https://bultodepapas.github.io/OpenRCsimulator/en.html?download=linux&release=v0.9.0&utm_source=github&utm_medium=referral&utm_campaign=readme&utm_content=download_linux#download) · Run `openrc-simulator.x86_64`. |
+| **macOS · Apple Silicon / Intel** | [Download ZIP](https://bultodepapas.github.io/OpenRCsimulator/en.html?download=macos&release=v0.9.0&utm_source=github&utm_medium=referral&utm_campaign=readme&utm_content=download_macos#download) · [Install the complete folder and open the app](docs/FIRST-LAUNCH.md#install-on-macos). |
 
-[Direct downloads](https://github.com/bultodepapas/OpenRCsimulator/releases/tag/v0.8.1) · [First-launch help](docs/FIRST-LAUNCH.md) · [Latest release](https://github.com/bultodepapas/OpenRCsimulator/releases/latest)
+[Direct downloads](https://github.com/bultodepapas/OpenRCsimulator/releases/tag/v0.9.0) · [First-launch help](docs/FIRST-LAUNCH.md) · [Latest release](https://github.com/bultodepapas/OpenRCsimulator/releases/latest)
 
 This is an early alpha. The handling comes from estimates and published data, not from measured models. If you fly RC in real life, [tell us how your model compares](#help-shape-the-flight-model).
 
@@ -43,9 +43,9 @@ This is an early alpha. The handling comes from estimates and published data, no
 
 Windows offers [Setup or a portable ZIP](docs/FIRST-LAUNCH.md#windows-setup-or-portable-zip) with the same game. Both are unsigned, and so are the other archives. The macOS app is ad-hoc signed and has not been notarized. See the first-launch guide for platform permissions.
 
-[Checksums](https://github.com/bultodepapas/OpenRCsimulator/releases/download/v0.8.1/SHA256SUMS) · [Release manifest](https://github.com/bultodepapas/OpenRCsimulator/releases/download/v0.8.1/release-manifest.json) · [Linux ABI report](https://github.com/bultodepapas/OpenRCsimulator/releases/download/v0.8.1/linux-abi.json) · [Download checks and first launch](docs/FIRST-LAUNCH.md#1-download-and-check) · [Release notes](https://github.com/bultodepapas/OpenRCsimulator/blob/v0.8.1/docs/releases/v0.8.1.md)
+[Checksums](https://github.com/bultodepapas/OpenRCsimulator/releases/download/v0.9.0/SHA256SUMS) · [Release manifest](https://github.com/bultodepapas/OpenRCsimulator/releases/download/v0.9.0/release-manifest.json) · [Linux ABI report](https://github.com/bultodepapas/OpenRCsimulator/releases/download/v0.9.0/linux-abi.json) · [Download checks and first launch](docs/FIRST-LAUNCH.md#1-download-and-check) · [Release notes](https://github.com/bultodepapas/OpenRCsimulator/blob/v0.9.0/docs/releases/v0.9.0.md)
 
-If you use v4.0.2, download v0.8.1 manually. The in-app update notice follows semantic version ordering, and the earlier 4.x number was a mistake.
+If you use v4.0.2, download v0.9.0 manually. The in-app update notice follows semantic version ordering, and the earlier 4.x number was a mistake.
 
 </details>
 
@@ -67,7 +67,7 @@ If you use v4.0.2, download v0.8.1 manually. The in-app update notice follows se
 | **Gamepad** | Mapped pads have a Mode 2 starting layout. Check the displayed bindings and remap buttons as needed. |
 | **Keyboard** | **← / →** roll, **↓ / ↑** pitch, **A / D** steer the rudder and **W / S** adjust throttle. Press **↓** to pull back. |
 
-[Radio setup for this release](https://github.com/bultodepapas/OpenRCsimulator/blob/v0.8.1/docs/FIRST-LAUNCH.md#radio-setup) covers calibration. [Controls, rates, trims and equipment](docs/FIRST-LAUNCH.md#3-fly). Controller compatibility depends on the device, firmware and operating system.
+[Radio setup for this release](https://github.com/bultodepapas/OpenRCsimulator/blob/v0.9.0/docs/FIRST-LAUNCH.md#radio-setup) covers calibration. [Controls, rates, trims and equipment](docs/FIRST-LAUNCH.md#3-fly). Controller compatibility depends on the device, firmware and operating system.
 
 ![The on-screen stick display, keyboard guide and wind indicator at Club field in low evening light](docs/media/v0614-controls.png)
 
