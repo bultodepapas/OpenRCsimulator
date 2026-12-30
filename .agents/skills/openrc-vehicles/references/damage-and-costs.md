@@ -11,7 +11,7 @@ Read the [dossier rules](../../../../docs/aircraft/damage-cost-dossiers.md) and 
 ## Airplane
 
 1. **Hull points** in the generator: both wingtips, both stabilizer tips, fin top, tail, belly, spinner. `crash_hull_ids` choose the part that is billed. `crash_hull_components` choose the part that breaks, from the closed list `HULL_COMPONENTS` in `app/physics/aircraft_data.gd`.
-2. **Stowed wheels** sit above the lowest hull point. A stowed wheel that touches first ends the flight.
+2. **Stowed wheels** are airframe: only the hull points decide a belly landing. `test_belly_landing` fails if a stowed tire hangs below them. Give that tire its own point, as on the A-10.
 3. **Foam or belly landers** need `crash_tolerance`. Without it, a normal belly landing counts as a crash.
 4. **Sections.** Tag every mesh and moving pivot in the GLB with `openrc_section`: `core`, `wing_left`, `wing_right`, `wing_center`, `horizontal_tail`, `vertical_tail`, `engine`, `propeller`, `gear` or `canopy`. Set `bindings.crash.provider` to `gltf_extras`.
 5. **Parts list** in `research/crash-economics/aircraft-costing.json`. Every item of the mass inventory appears exactly once. Pin the hash of the aircraft file.

@@ -6057,7 +6057,7 @@
       ],
       "notes": "Composite 1:6.25 model with two P100-RX turbines, retracts and a common fuel supply. The original finish and installed parts have no verified full-build quote. Excludes virtual ballast, ground transmitter, charger and field tools. Inspect contacted parts before any salvage decision.",
       "dossier": {
-        "expected_source_sha256": "92ea818bdca430c26ce93f22faa54d9861444648635517ac8af9e53a7edc04ec",
+        "expected_source_sha256": "192a04b754dda00cfa9adb2623d7bc1729d4c54b02ada5831f1dba208a2aeda5",
         "lines": [
           {
             "id": "wing_left",
@@ -6295,6 +6295,12 @@
             "nacelle_right",
             "turbine_right",
             "ecu_and_pumps"
+          ],
+          "probe_tire_left": [
+            "main_gear_left"
+          ],
+          "probe_tire_right": [
+            "main_gear_right"
           ],
           "contact_left": [
             "main_gear_left"

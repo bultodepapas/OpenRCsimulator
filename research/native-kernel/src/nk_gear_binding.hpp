@@ -54,7 +54,7 @@ public:
 			for (std::size_t i = 0; i < pose.contacts.size(); ++i) {
 				const WheelContact &c = pose.contacts[i];
 				for (int axis = 0; axis < 3; ++axis) result.push_back(c.position[axis]);
-				result.insert(result.end(), {c.stiffness, c.damping, down ? max_compression_[i] : R(0.0),
+				result.insert(result.end(), {c.stiffness, c.damping, down ? max_compression_[i] : c.max_compression,
 					c.max_steering, c.anchor_stiffness, c.anchor_damping});
 			}
 		} else if (part == 1 && body.size() == 13 && air.size() == 3) {

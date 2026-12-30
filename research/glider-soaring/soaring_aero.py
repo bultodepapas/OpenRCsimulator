@@ -1,6 +1,11 @@
 """Estimated conventional sailplane derivatives. See calibration/README.md for assumptions."""
 
 import math
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "aero"))
+from aileron_effectiveness import derive_effectiveness
 
 
 def configure(data, *, large):
@@ -84,7 +89,13 @@ def configure(data, *, large):
     put(aero["envelope"], "CL_max", 1.24 if large else 1.16)
     put(aero["envelope"], "CL_min", -0.77 if large else -0.79)
     put(aero["envelope"], "stall_blend_width", 5.0)
-    put(surfaces, "wing_aileron_effectiveness", 0.125 if large else 0.14)
+    # The wing strips must give the same roll moment as Clda. Round so that every
+    # platform writes the same bytes.
+    chords = (wing["root_chord"]["value"], wing["tip_chord"]["value"])
+    strip_gain = derive_effectiveness(
+        area, span, cla, tail_slope * share, coeff["Clda_right"]["value"], chords
+    )
+    put(surfaces, "wing_aileron_effectiveness", round(strip_gain, 12), True)
     put(fin, "lift_slope", 2.35 if large else 2.4)
     put(fin, "control_effectiveness", 0.52 if large else 0.55)
     vertical = fin["lift_slope"]["value"] * fin["area"]["value"] / area

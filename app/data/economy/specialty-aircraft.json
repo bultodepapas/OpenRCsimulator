@@ -5,8 +5,8 @@
   "models": {
     "openrc-fpv5-x1": {"name": "OpenRC FPV 5", "source_sha256": "0e42ac90f20218a3a8e0ee789122c8686ead403b856c0c43b54ae5aff6c12b8b"},
     "rc-blimp-5m": {"name": "RC Blimp 5 m", "source_sha256": "6268056da19dc848d0fd290b693978fa968aaa1e9b892328ec6cb337a7a8c624"},
-    "glider_trainer": {"name": "Glider Trainer", "source_sha256": "177028bd4c94b266eb9372e4681fe55ec820f439a3860d13a461a4d45548dec1"},
-    "minuet_e": {"name": "Minuet 42", "source_sha256": "6c4e7bee0899503e5f9d4d77655ab4a90edc41137c8a71232b70742d4966903c"}
+    "glider_trainer": {"name": "Glider Trainer", "source_sha256": "c5e484aa1d9b8c3ffb48a0e74c12b856a2391ea3cd004051cfb854d5281751d9"},
+    "minuet_e": {"name": "Minuet 42", "source_sha256": "c8c271dad60c6c74db85c8bcb7e437651113694ba2b969a605a011efcffa9c33"}
   },
   "fpv_prop_set": {
     "unit_minor": 400,

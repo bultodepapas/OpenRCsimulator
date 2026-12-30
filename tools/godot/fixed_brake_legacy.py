@@ -38,7 +38,7 @@ EXTRA_PRIOR = "0485b9f5713d0f4c7608c027a1ab3dbe2b0d8999820ec0c8548aa452c2f3ecfc"
 EXTRA_FWU_PRIOR = "0f1824940a58aa121bf001ccbf74234c0473a59a607561b0b91ad2b6fc912edf"
 EXTRA_CURRENT = "9252b32313339f24d1fd8f3a3321c46a7644e15be24a2a4163248179b7d05711"
 STIK_PRIOR = "5635e7f7b2a44bdfc7db5ad2646c74654af42944133bc39a91a0908bac887b66"
-STIK_CURRENT = "6fe43754d02732cba69e1de33cd013ec36e36ba2a86818d2a429c97244fc62f5"
+STIK_CURRENT = "07e5e219f80abe61d176d2d4b64ba4538844e25f654e7c9bdb0c73c9d43d8908"
 P51_PRIOR = "45a9b854007e4ceed22f4c8ad8bcff166904ef3bb5c23c87f308174e6b31489c"
 P51_CURRENT = "8674c7a7d0eeb372f221045061c2734d5d0d79cf7e477be5eef092705aec9ffd"
 SESSION_OLD = "2bc02a0f52601a60193c4724c597f47d57b11f5fb0a7a851095fd08c5f29a864"
@@ -827,20 +827,20 @@ def _stik_rows(rows: tuple[tuple[bytes, bytes], ...]) -> bytes:
 
 
 STIK_NORMAL_FORCE_ROWS = (
-    (b'0.0', b'0.0'), (b'0.05', b'0.000102'), (b'0.1', b'0.000338'), (b'0.15', b'0.000734'),
-    (b'0.2', b'0.001306'), (b'0.25', b'0.002064'), (b'0.3', b'0.003012'), (b'0.35', b'0.004153'),
-    (b'0.4', b'0.00543'), (b'0.45', b'0.006761'), (b'0.5', b'0.008185'), (b'0.55', b'0.009661'),
-    (b'0.6', b'0.01122'), (b'0.65', b'0.012841'), (b'0.7', b'0.014472'), (b'0.75', b'0.01611'),
-    (b'0.8', b'0.017662'), (b'0.85', b'0.019124'), (b'0.9', b'0.020487'), (b'0.95', b'0.021723'),
-    (b'1.0', b'0.022803'), (b'1.05', b'0.0237'),
+    (b'0.0', b'0.0'), (b'0.05', b'8.6e-05'), (b'0.1', b'0.00029'), (b'0.15', b'0.000628'),
+    (b'0.2', b'0.001111'), (b'0.25', b'0.001741'), (b'0.3', b'0.00252'), (b'0.35', b'0.003446'),
+    (b'0.4', b'0.004461'), (b'0.45', b'0.005481'), (b'0.5', b'0.006544'), (b'0.55', b'0.007607'),
+    (b'0.6', b'0.008701'), (b'0.65', b'0.009805'), (b'0.7', b'0.010867'), (b'0.75', b'0.011885'),
+    (b'0.8', b'0.012766'), (b'0.85', b'0.013507'), (b'0.9', b'0.014099'), (b'0.95', b'0.014516'),
+    (b'1.0', b'0.01473'), (b'1.05', b'0.014715'),
 )
 STIK_PFACTOR_ROWS = (
-    (b'0.0', b'0.0'), (b'0.05', b'0.000888'), (b'0.1', b'0.001799'), (b'0.15', b'0.002732'),
-    (b'0.2', b'0.003683'), (b'0.25', b'0.004649'), (b'0.3', b'0.005625'), (b'0.35', b'0.006608'),
-    (b'0.4', b'0.007449'), (b'0.45', b'0.008008'), (b'0.5', b'0.008457'), (b'0.55', b'0.008755'),
-    (b'0.6', b'0.009001'), (b'0.65', b'0.009177'), (b'0.7', b'0.009231'), (b'0.75', b'0.009188'),
-    (b'0.8', b'0.008951'), (b'0.85', b'0.008555'), (b'0.9', b'0.008021'), (b'0.95', b'0.007345'),
-    (b'1.0', b'0.006522'), (b'1.05', b'0.005551'),
+    (b'0.0', b'0.0'), (b'0.05', b'0.000881'), (b'0.1', b'0.001761'), (b'0.15', b'0.002636'),
+    (b'0.2', b'0.003507'), (b'0.25', b'0.004369'), (b'0.3', b'0.005219'), (b'0.35', b'0.006055'),
+    (b'0.4', b'0.00673'), (b'0.45', b'0.007104'), (b'0.5', b'0.007352'), (b'0.55', b'0.007432'),
+    (b'0.6', b'0.007445'), (b'0.65', b'0.007376'), (b'0.7', b'0.007173'), (b'0.75', b'0.006861'),
+    (b'0.8', b'0.006346'), (b'0.85', b'0.005663'), (b'0.9', b'0.004835'), (b'0.95', b'0.003857'),
+    (b'1.0', b'0.002728'), (b'1.05', b'0.001446'),
 )
 STIK_FWU_EDITS = (
     ((
@@ -899,7 +899,7 @@ STIK_FWU_EDITS = (
         b'        ],\r\n'
         b'        "unit": "1",\r\n'
         b'        "kind": "derived",\r\n'
-        b'        "source": "FWU-34 (research/glow-engines/stik_witness.py; docs/research/fixed-wing-unification/FWU-stik-family-promotion.md), EX-14c method: McCormick blade-element normal force per rad of disc angle of attack (Selig, AIAA 2010-7938), x rho n2 D4; Ct(J) of this propeller\'s own ct_table (APC 12x6 Sport (LP12060)), solidity 0.0706, section slope and cd0 of the same APC Sport 12x6 blade of app/data/glow/stik_61fx_2t.json; not measured"\r\n'
+        b'        "source": "FWU-34 (research/glow-engines/stik_witness.py; docs/research/fixed-wing-unification/FWU-stik-family-promotion.md), EX-14c method: McCormick blade-element normal force per rad of disc angle of attack (Selig, AIAA 2010-7938), x rho n2 D4; Ct(J) of this propeller\'s own ct_table (APC 12x6 Sport (LP12060)), solidity 0.0517, section slope and cd0 of the same APC Sport 12x6 blade of app/data/glow/stik_61fx_2t.json; not measured"\r\n'
         b'      },\r\n'
         b'      "pfactor_moment": {\r\n'
         b'        "value": [\r\n'
@@ -1087,7 +1087,7 @@ STIK_FWU_EDITS = (
     # The FWU-39/33 round 2 landing (2026-12-17, docs/research/fixed-wing-unification/FWU-stik-round2-landing.md):
     # the fleet rule's CYp, CYr, Clb, Clp, Clr and wing_body_cl_beta (research/glow-engines/stik_witness.py lateral()),
     # D11g's CLq, Cmq (source) and Cnr (research/aero/d11g/apply_rate_derivatives.py --write), and the added
-    # horizontal elevator_camber_fraction 0.5. One exact block per leaf group; these bytes take 6fe43754… back to 9a8c92ae….
+    # horizontal elevator_camber_fraction 0.5. One exact block per leaf group; these bytes take 07e5e219… back to 9a8c92ae….
     # lateral rule: CYp, CYr
     ((
         b'      "CYp": {\r\n'

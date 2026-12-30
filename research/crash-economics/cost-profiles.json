@@ -811,7 +811,7 @@
       ],
       "shared_parent_children": {},
       "source_hashes": [
-        "6fe43754d02732cba69e1de33cd013ec36e36ba2a86818d2a429c97244fc62f5"
+        "07e5e219f80abe61d176d2d4b64ba4538844e25f654e7c9bdb0c73c9d43d8908"
       ],
       "construction_class": "wood",
       "propeller_followups": [
@@ -24438,6 +24438,44 @@
           }
         },
         {
+          "source": "hull",
+          "probe_id": "probe_tire_left",
+          "component_ids": [
+            "main_gear_left"
+          ],
+          "response": {
+            "kind": "channel_bands",
+            "channel": "depth_m",
+            "clear_below": 0.012,
+            "replace_at": 0.025,
+            "terminal_replace": true,
+            "middle_action": "repair",
+            "service_minor_by_component": {
+              "main_gear_left": 3500
+            }
+          },
+          "component_responses": {}
+        },
+        {
+          "source": "hull",
+          "probe_id": "probe_tire_right",
+          "component_ids": [
+            "main_gear_right"
+          ],
+          "response": {
+            "kind": "channel_bands",
+            "channel": "depth_m",
+            "clear_below": 0.012,
+            "replace_at": 0.025,
+            "terminal_replace": true,
+            "middle_action": "repair",
+            "service_minor_by_component": {
+              "main_gear_right": 3500
+            }
+          },
+          "component_responses": {}
+        },
+        {
           "source": "gear",
           "probe_id": "contact_left",
           "component_ids": [
@@ -24543,7 +24581,7 @@
         ]
       },
       "source_hashes": [
-        "92ea818bdca430c26ce93f22faa54d9861444648635517ac8af9e53a7edc04ec"
+        "192a04b754dda00cfa9adb2623d7bc1729d4c54b02ada5831f1dba208a2aeda5"
       ],
       "construction_class": "composite",
       "propeller_followups": [],

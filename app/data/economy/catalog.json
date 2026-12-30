@@ -4,7 +4,7 @@
   "price_date": "2026-10-25",
   "generated_from": {
     "price_catalog_sha256": "a4b6017efc68b5840d68a4701783f5b8b511d4d85aeb8304104a1dd416c06dea",
-    "aircraft_costing_sha256": "b8f2567b7b92d323faaf4257000d50b60b6849e129596d4bf9c70fc08f73ff04",
+    "aircraft_costing_sha256": "229fc87ed8f01e277180840f0aca94d4506382414c136a0627eb259a6a364c9e",
     "aircraft_catalog_sha256": "bc27facdacce9b38d530775e983ffc7bb31ca6ba0af1600290de1d6aa5bc2264",
     "price_research_components_sha256": "9e4fae3dc663ff8212604790b1c2a3308cc7923f1164d5f71419cd6a77600bdd",
     "price_research_fleet_sha256": "c8b34bac1aabf0ce74a9c696e8bb65c888b39021f50e350b01c67dd46a4a9708"
@@ -3608,7 +3608,7 @@
     {
       "format": "openrc-aircraft-economics v1",
       "aircraft_id": "jensen-das-ugly-stik-60",
-      "source_sha256": "6fe43754d02732cba69e1de33cd013ec36e36ba2a86818d2a429c97244fc62f5",
+      "source_sha256": "07e5e219f80abe61d176d2d4b64ba4538844e25f654e7c9bdb0c73c9d43d8908",
       "currency": "USD",
       "price_date": "2026-10-25",
       "valuation_kind": "complete_inventory_coverage_with_cost_estimates",
@@ -14732,7 +14732,7 @@
     {
       "format": "openrc-aircraft-economics v1",
       "aircraft_id": "a10-thunderbolt",
-      "source_sha256": "92ea818bdca430c26ce93f22faa54d9861444648635517ac8af9e53a7edc04ec",
+      "source_sha256": "192a04b754dda00cfa9adb2623d7bc1729d4c54b02ada5831f1dba208a2aeda5",
       "currency": "USD",
       "price_date": "2026-10-25",
       "valuation_kind": "independent_partial_inventory_costing",
@@ -15084,6 +15084,12 @@
           "turbine_right",
           "ecu_and_pumps"
         ],
+        "probe_tire_left": [
+          "main_gear_left"
+        ],
+        "probe_tire_right": [
+          "main_gear_right"
+        ],
         "contact_left": [
           "main_gear_left"
         ],
@@ -15241,6 +15247,8 @@
           "probe_stab_left",
           "probe_stab_right",
           "probe_tail",
+          "probe_tire_left",
+          "probe_tire_right",
           "probe_wing_left_le",
           "probe_wing_left_te",
           "probe_wing_right_le",

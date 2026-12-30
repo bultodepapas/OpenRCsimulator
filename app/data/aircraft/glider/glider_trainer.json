@@ -614,9 +614,9 @@
     },
     "surfaces": {
       "wing_aileron_effectiveness": {
-        "value": 0.14,
+        "value": 0.241187907008,
         "unit": "1",
-        "kind": "estimated",
+        "kind": "derived",
         "source": "SG-03 glider_trainer / research/glider-soaring/soaring_aero.py and calibration/README.md"
       },
       "attached_limit": {
