@@ -1,6 +1,7 @@
 """Exercise family selection and mixed campaigns through the public CLI."""
 import io
 import json
+import re
 from pathlib import Path
 import tempfile
 import unittest
@@ -10,7 +11,66 @@ import catalog
 import godtest
 
 
+APP = Path(__file__).resolve().parents[2] / "app"
+
+
+def home_vehicles() -> set:
+    """Every id a player can choose in Home, read from the app's own two catalogs."""
+    aircraft = (APP / "app_state/aircraft_catalog.gd").read_text(encoding="utf-8")
+    entries = re.findall(r'^\tid = "([^"]+)"|^\t\tid = "([^"]+)"|(player_selectable = false)', aircraft, re.M)
+    ids = []
+    for outer, inner, hidden in entries:
+        if hidden:
+            ids.pop()
+        else:
+            ids.append(outer or inner)
+    roster = (APP / "app_state/vehicle_roster.gd").read_text(encoding="utf-8")
+    activities = roster[roster.index("const ACTIVITIES"):roster.index("\n]\n")]
+    constants = {}
+    for name, path in (("Glider", "vehicles/glider/glider_visual.gd"), ("Manta", "data/boats/manta_720.gd")):
+        for key, value in re.findall(r'^const (\w+) := "([^"]+)"', (APP / path).read_text(encoding="utf-8"), re.M):
+            constants[f"{name}.{key}"] = value
+    constants["BOAT_ID"] = constants["Manta.SPRINT"]
+    for value in re.findall(r"^\t\tid = ([^,]+),", activities, re.M):
+        ids.append(value.strip('"') if value.startswith('"') else constants[value])
+    if len(ids) != len(set(ids)):
+        raise AssertionError("repeated vehicle id")
+    return set(ids)
+
+
 class VehicleCampaignTests(unittest.TestCase):
+    def test_catalog_knows_every_vehicle_a_player_can_choose(self):
+        self.assertEqual(home_vehicles(), set(catalog.VEHICLES))
+        driver = (APP / "debug/godtest_driver.gd").read_text(encoding="utf-8")
+        for vehicle in catalog.FLIGHT_ACTIVITIES:
+            self.assertIn(f'"{vehicle}"', driver)
+
+    def test_every_vehicle_has_a_scenario_that_moves_it(self):
+        for family, vehicles in catalog.FAMILIES.items():
+            for vehicle in vehicles:
+                flown = [name for name, item in catalog.SCENARIOS.items()
+                         if set(item["phases"]) & catalog.PILOT_PHASES and self.accepts(name, vehicle)]
+                self.assertTrue(flown, f"{family} {vehicle}")
+
+    @staticmethod
+    def accepts(name, vehicle):
+        try:
+            catalog.scenario(name, {"aircraft": vehicle})
+        except ValueError:
+            return False
+        return True
+
+    def test_glider_and_floatplane_refuse_settings_they_ignore(self):
+        self.assertEqual(catalog.scenario("heron-taxi", {"aircraft": "heron-110-e6s", "camera": "pilot"})["start"], "lake")
+        self.assertEqual(catalog.scenario("glider-glide", {"camera": "closeup"})["start"], "airborne")
+        for name, change in (("heron-taxi", {"camera": "closeup"}), ("glider-glide", {"camera": "chase"}),
+                             ("heron-taxi", {"start": "airborne"}), ("glider-glide", {"start": "runway"}),
+                             ("glider-glide", {"time": "night"}), ("heron-taxi", {"weather": "gusty"}),
+                             ("heron-taxi", {"require_native": True}), ("glider-glide", {"phases": ["recover"]}),
+                             ("heron-taxi", {"aircraft": catalog.GLIDER}), ("glider-glide", {"sample_s": 9})):
+            with self.subTest(name=name, change=change), self.assertRaises(ValueError):
+                catalog.scenario(name, change)
+
     def test_campaign_index_refuses_duplicated_evidence_even_for_a_repeat(self):
         with tempfile.TemporaryDirectory() as work:
             manifest = catalog.scenario("nitro-drive")

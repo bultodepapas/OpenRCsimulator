@@ -48,7 +48,7 @@ The toys blink one after the other, not all at once. If **Reduce aircraft flashe
 
 | Airplanes | Pod |
 | --- | --- |
-| Ugly Stik family, Extra 300S, Turbo Lumber, P-51D, F4U Corsair, Vantage Jet, Mega Stick (all six), Big Gasser | Yes, at normal size and larger. Each has a minimum size |
+| Ugly Stik family, Extra 300S, Turbo Lumber, P-51D, F4U Corsair, Vantage Jet, Mega Stick (all six), Big Gasser, Impulso XL, A-10 | Yes, at normal size and larger. Each has a minimum size |
 | Extra 300 EP, Twin Porter | No: too little room above the ground |
 | MoonRunner X99 | No: it lands on its belly |
 | Imported and Creator airplanes, helicopters, drones, ground vehicles | No |

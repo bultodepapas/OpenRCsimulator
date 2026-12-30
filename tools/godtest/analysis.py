@@ -1176,6 +1176,7 @@ def report(directory: Path, *, write: bool = True, on_chunk=None) -> dict:
                 pilot = phase["pilot"]
                 outcome = (f"Braked to {pilot['speed_mps']:.2f} m/s" if phase["name"] == "car_drive"
                            else f"{pilot['gates']} gates, {boat_energy_label(pilot)}" if phase["name"] == "boat_oval"
+                           else f"Rose {pilot['max_rise_m']:.2f} m, stayed on the water" if phase["name"] == "floatplane_taxi"
                            else f"Minimum clearance {pilot['min_agl_m']:.2f} m")
                 if phase["name"] == "car_drive" and pilot.get("profile") == DRIVE_PROFILE:
                     outcome += (f" from {pilot['brake_entry_mps']:.2f} m/s over {pilot['braking_distance_m']:.3f} m, "

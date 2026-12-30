@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """FWU fleet ledger: check the inputs for the fixed-wing baseline.
 
-Reads every `openrc-aircraft v2` airplane file under app/data/aircraft and prints
+Reads every `openrc-aircraft v2` airplane file under app/data/aircraft and app/data/floatplanes and prints
 the mechanism matrix and a table of fleet numbers and lateral derivatives.
 It reads authored data only. Presence of a key is not proof of a consumer.
 
@@ -21,6 +21,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 DATA = ROOT / "app" / "data" / "aircraft"
+FLOATPLANES = ROOT / "app" / "data" / "floatplanes"
 PROFILE = Path(__file__).resolve().parent / "fleet_profile.json"
 PROFILE_FORMAT = "openrc-fleet-profile v1"
 RHO = 1.225
@@ -119,8 +120,11 @@ GAP_REASON = "Pending adoption or review"
 
 
 def load_fleet(data_dir=None):
+    """Every airplane as (name, data). Floatplanes keep their folder in the name: floatplanes/heron_110_g30."""
+    if data_dir is None:
+        return load_fleet(DATA) + [("floatplanes/" + stem, data) for stem, data in load_fleet(FLOATPLANES)]
     fleet = []
-    root = Path(data_dir or DATA)
+    root = Path(data_dir)
     for path in sorted(root.rglob("*.json")):
         relative = path.relative_to(root)
         try:
@@ -467,7 +471,7 @@ def main(argv=None):
     parser.add_argument("--report-only", action="store_true", help="with --check: print findings, exit 0")
     mode.add_argument("--write-profile", type=Path, metavar="PATH",
                       help="refresh PATH, retaining applicable waivers and marking new gaps for review")
-    parser.add_argument("--data", type=Path, default=DATA, help="aircraft folder (default app/data/aircraft)")
+    parser.add_argument("--data", type=Path, help="read one folder (default app/data/aircraft and app/data/floatplanes)")
     args = parser.parse_args(argv)
     if args.report_only and not args.check:
         parser.error("--report-only requires --check")

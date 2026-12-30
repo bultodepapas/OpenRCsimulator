@@ -8,9 +8,14 @@ const Preferences := preload("res://app_state/preferences.gd")
 const Glider := preload("res://vehicles/glider/glider_scene.gd")
 const Driver := preload("res://tests/ui_driver.gd")
 const Reader := preload("res://tools/flight_log_cli.gd")
+const DebugBridge := preload("res://debug/debug_bridge.gd")
 const PREFS := "user://test_glider_home.cfg"
 
 var failures := 0
+
+
+class TelemetryOn extends Node:
+	var state := "on"
 
 
 func _initialize() -> void:
@@ -23,8 +28,19 @@ func check(ok: bool, description: String) -> void:
 		failures += 1
 
 
+## What AppRoot would measure for a player who shares telemetry. The stub leaves before the next frame.
+func _telemetry_context(app: AppRoot) -> Dictionary:
+	var stub := TelemetryOn.new()
+	app.telemetry = stub
+	var context: Dictionary = app._telemetry_context()
+	app.telemetry = null
+	stub.free()
+	return context
+
+
 func _run() -> void:
 	var ui := Driver.new(self)
+	var bridge: Node = DebugBridge.new()
 	var app := AppRoot.new()
 	app.name = "AppRoot" # Match the production root used by PipelineCacheGate.
 	app.user_args = PackedStringArray()
@@ -79,6 +95,9 @@ func _run() -> void:
 			if scene.tow != null:
 				await ui.tap(KEY_SPACE)
 				await physics_frame
+				var towed: Dictionary = _telemetry_context(app)
+				check(towed.activity and towed.vehicle == Glider.Visual.ID and towed.simulated_seconds > 0.0
+					and towed.activity_id == scene.tow.pair.get_instance_id(), "telemetry follows the tow: " + str(towed))
 				await ui.tap(KEY_J)
 				await physics_frame
 				await physics_frame
@@ -105,6 +124,14 @@ func _run() -> void:
 			await physics_frame
 			check(scene.lesson == Glider.Lesson.LIFT and scene.flight.sim.tick > 0, "thermal flight advances")
 			check(CacheGate.flight_running(self), "solo flight defers writes")
+			var context: Dictionary = _telemetry_context(app)
+			check(context.activity and context.mode == "flight" and context.vehicle == Glider.Visual.ID
+				and context.simulated_seconds > 0.0 and context.physics_backend not in ["", "not_applicable", "unknown"],
+				"telemetry sees the glider flight: " + str(context))
+			bridge.app = app
+			check(bridge._session() == scene.flight and int(bridge._flight_state(scene.flight).tick) > 0,
+				"debug tools find the glider flight")
+			bridge.app = null
 			var path := scene.recorder.path
 			await ui.tap(KEY_ESCAPE)
 			for frame in 240:
@@ -135,6 +162,7 @@ func _run() -> void:
 			app.home.hide_update()
 			check(app.home.aerotow.launch_choice().is_empty() and Preferences.load_from(PREFS).glider_tow.is_empty(), "remove saved tow")
 			check(app.set_aircraft(saved) and app.home.start_choice == original, "powered aircraft retained its start")
+	bridge.free()
 	await ui.close_app(app)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(PREFS))
 	print("Glider Home failures=", failures)

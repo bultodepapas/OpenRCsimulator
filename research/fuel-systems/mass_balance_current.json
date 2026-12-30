@@ -576,6 +576,212 @@
   },
   {
    "balance_fuel_state": "as_inventory",
+   "catalog_ids": [
+    "heron-110-e6s"
+   ],
+   "cg_range_check": {
+    "plan_cg_x_m": 0.1143,
+    "plan_state": "declared",
+    "status": "not_declared"
+   },
+   "cg_tolerance_m": 0.001,
+   "energy": "pack_ecm",
+   "file": "floatplanes/heron_110_e6s.json",
+   "flags": [
+    "missing_neutral_point",
+    "cg_range_not_declared"
+   ],
+   "fuel_items": [],
+   "id": "heron-110-e6s",
+   "inventory_identity": {
+    "idless_inventory_items": 0,
+    "physical_identity_version": 1
+   },
+   "mac_m": 0.351467,
+   "neutral_donor_items": [],
+   "neutral_point": null,
+   "plan_cg_m": [
+    0.1143,
+    0.0,
+    -0.030065
+   ],
+   "plan_cg_matches_inventory": true,
+   "plan_cg_state": "declared",
+   "states": {
+    "declared": {
+     "cg_m": [
+      0.1143,
+      0.0,
+      -0.030065
+     ],
+     "cg_shift_from_declared_mm": 0.0,
+     "mass_kg": 7.213038
+    }
+   },
+   "variant_kind": "catalog"
+  },
+  {
+   "balance_fuel_state": "as_inventory",
+   "catalog_ids": [
+    "heron-110-g30"
+   ],
+   "cg_range_check": {
+    "plan_cg_x_m": 0.111765,
+    "plan_state": "declared",
+    "status": "not_declared"
+   },
+   "cg_tolerance_m": 0.001,
+   "energy": "finite_liquid_fuel",
+   "file": "floatplanes/heron_110_g30.json",
+   "flags": [
+    "missing_neutral_point",
+    "cg_range_not_declared"
+   ],
+   "fuel_items": [
+    {
+     "energy_source": "gasoline",
+     "id": "fuel_flight",
+     "mass_kg": 0.224356,
+     "position_m": [
+      0.035,
+      0,
+      0
+     ],
+     "size_m": [
+      0.12,
+      0.05,
+      0.05
+     ]
+    }
+   ],
+   "id": "heron-110-g30",
+   "inventory_identity": {
+    "idless_inventory_items": 0,
+    "physical_identity_version": 1
+   },
+   "mac_m": 0.351467,
+   "neutral_donor_items": [],
+   "neutral_point": null,
+   "plan_cg_m": [
+    0.111765,
+    0.0,
+    -0.029973
+   ],
+   "plan_cg_matches_inventory": true,
+   "plan_cg_state": "declared",
+   "states": {
+    "declared": {
+     "cg_m": [
+      0.111765,
+      0.0,
+      -0.029973
+     ],
+     "cg_shift_from_declared_mm": 0.0,
+     "mass_kg": 7.019356
+    },
+    "empty": {
+     "cg_m": [
+      0.1143,
+      0.0,
+      -0.030962
+     ],
+     "cg_shift_from_declared_mm": 2.535,
+     "mass_kg": 6.795
+    },
+    "full": {
+     "cg_m": [
+      0.111765,
+      0.0,
+      -0.029973
+     ],
+     "cg_shift_from_declared_mm": -0.0,
+     "mass_kg": 7.019356
+    }
+   },
+   "variant_kind": "catalog"
+  },
+  {
+   "balance_fuel_state": "as_inventory",
+   "catalog_ids": [
+    "heron-110-n120"
+   ],
+   "cg_range_check": {
+    "plan_cg_x_m": 0.106463,
+    "plan_state": "declared",
+    "status": "not_declared"
+   },
+   "cg_tolerance_m": 0.001,
+   "energy": "finite_glow_fuel",
+   "file": "floatplanes/heron_110_n120.json",
+   "flags": [
+    "missing_neutral_point",
+    "cg_range_not_declared"
+   ],
+   "fuel_items": [
+    {
+     "energy_source": "glow_fuel",
+     "id": "fuel_flight",
+     "mass_kg": 0.29992199999999997,
+     "position_m": [
+      -0.15,
+      0,
+      0
+     ],
+     "size_m": [
+      0.12,
+      0.06,
+      0.05
+     ]
+    }
+   ],
+   "id": "heron-110-n120",
+   "inventory_identity": {
+    "idless_inventory_items": 0,
+    "physical_identity_version": 1
+   },
+   "mac_m": 0.351467,
+   "neutral_donor_items": [],
+   "neutral_point": null,
+   "plan_cg_m": [
+    0.106463,
+    0.0,
+    -0.028713
+   ],
+   "plan_cg_matches_inventory": true,
+   "plan_cg_state": "declared",
+   "states": {
+    "declared": {
+     "cg_m": [
+      0.106463,
+      0.0,
+      -0.028713
+     ],
+     "cg_shift_from_declared_mm": 0.0,
+     "mass_kg": 6.797922
+    },
+    "empty": {
+     "cg_m": [
+      0.1183,
+      0.0,
+      -0.030038
+     ],
+     "cg_shift_from_declared_mm": 11.837,
+     "mass_kg": 6.498
+    },
+    "full": {
+     "cg_m": [
+      0.106463,
+      0.0,
+      -0.028713
+     ],
+     "cg_shift_from_declared_mm": -0.0,
+     "mass_kg": 6.797922
+    }
+   },
+   "variant_kind": "catalog"
+  },
+  {
+   "balance_fuel_state": "as_inventory",
    "catalog_ids": [],
    "cg_range_check": {
     "plan_cg_x_m": 0.08,
@@ -2487,6 +2693,9 @@
    "f4u-corsair-250",
    "gp-extra-300s-60",
    "guaro3d-twin-porter",
+   "heron-110-e6s",
+   "heron-110-g30",
+   "heron-110-n120",
    "impulso-xl",
    "jensen-das-ugly-stik-60",
    "mega-stick",
@@ -2515,6 +2724,9 @@
    "big_gasser_123.json",
    "extra_300_electric.json",
    "f4u_corsair_250.json",
+   "floatplanes/heron_110_e6s.json",
+   "floatplanes/heron_110_g30.json",
+   "floatplanes/heron_110_n120.json",
    "gp_extra_300s_60.json",
    "guaro3d_twin_porter.json",
    "impulso_xl.json",
@@ -2545,6 +2757,9 @@
    "big_gasser_123.json",
    "extra_300_electric.json",
    "f4u_corsair_250.json",
+   "floatplanes/heron_110_e6s.json",
+   "floatplanes/heron_110_g30.json",
+   "floatplanes/heron_110_n120.json",
    "gp_extra_300s_60.json",
    "guaro3d_twin_porter.json",
    "impulso_xl.json",
@@ -2577,6 +2792,9 @@
    "big_gasser_123.json",
    "extra_300_electric.json",
    "f4u_corsair_250.json",
+   "floatplanes/heron_110_e6s.json",
+   "floatplanes/heron_110_g30.json",
+   "floatplanes/heron_110_n120.json",
    "glider/glider_trainer.json",
    "glider/minuet_e.json",
    "gp_extra_300s_60.json",
