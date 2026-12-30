@@ -258,11 +258,12 @@ static func _check_point(n: float, e: float, height: float, radius: float, zone:
 	return ""
 
 
-static func _tree_clash(n: float, e: float, radius: float, trees: PackedVector2Array, clearance: float) -> bool:
-	var p := Vector2(n, e)
+static func _tree_clash(north_offset: float, east_offset: float, radius: float, trees: PackedVector2Array, clearance: float) -> bool:
+	var p := Vector2(north_offset, east_offset)
 	var r: float = radius + clearance
+	var clearance_squared := r * r
 	for t: Vector2 in trees:
-		if p.distance_squared_to(t) < r * r:
+		if p.distance_squared_to(t) < clearance_squared:
 			return true
 	return false
 
@@ -334,7 +335,9 @@ static func _instances(errors: PackedStringArray, path: String, gd: Dictionary, 
 		var height := _prefab_height(chosen)
 		var radius := _prefab_radius(chosen)
 		var err := _check_point(r[0], r[1], height, radius, group.zone, geo, profile)
-		if err.is_empty() and _tree_clash(r[0], r[1], radius, trees, profile.tree_clearance_m):
+		# Treeline positions are pilot-relative. Subtract in float64 before packing the placement into a Vector2.
+		if err.is_empty() and _tree_clash(r[0] - geo.pilot_north, r[1] - geo.pilot_east,
+				radius, trees, profile.tree_clearance_m):
 			err = "within %.1f m of a treeline tree" % profile.tree_clearance_m
 		if not err.is_empty():
 			errors.append("%s[%d] %s at (%.1f, %.1f): %s" % [path, i, chosen, r[0], r[1], err])

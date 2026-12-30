@@ -28,6 +28,7 @@ func _initialize() -> void:
 	_check("load_from reads the same file", Loader.load_from(Loader.DEFAULT_PATH, _field).ok)
 	_check("a missing file is refused", not Loader.load_from("res://data/scenery/missing.json", _field).ok)
 	_mutations()
+	_shifted_treeline()
 	_switch()
 	_layout_current()
 	print("all scenery loader checks passed" if _failures == 0 else "%d scenery loader checks failed" % _failures)
@@ -39,6 +40,28 @@ func _group(id: String) -> Dictionary:
 		if g.id == id:
 			return g
 	return {}
+
+
+func _shifted_treeline() -> void:
+	var raw_field: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(FieldLoader.DEFAULT_PATH))
+	raw_field.erase("flight_cues")
+	raw_field.pilot.north.value = 1000.0
+	raw_field.pilot.east.value = -500.0
+	raw_field.objects[0].positions.value = [[300.0, -40.0, 0.0]]
+	var field := FieldLoader.validate(raw_field)
+	_check("custom field with a shifted pilot validates", field.ok, str(field.errors))
+	if not field.ok:
+		return
+	var layout := _raw.duplicate()
+	var tractor := _group("tractor").duplicate(true)
+	layout.groups = [tractor]
+	tractor.placements.value = [[1300.0, -540.0, 0.0]]
+	var clash := Loader.validate(layout, field.field)
+	_check("prop at the tree's world position is refused", not clash.ok and "treeline tree" in " ".join(clash.errors),
+		str(clash.errors))
+	tractor.placements.value = [[300.0, -40.0, 0.0]]
+	var clear := Loader.validate(layout, field.field)
+	_check("prop at the untranslated tree offset is clear", clear.ok, str(clear.errors))
 
 
 ## Applies `edit` to a deep copy and expects the loader to refuse it with an error containing `needle`.
