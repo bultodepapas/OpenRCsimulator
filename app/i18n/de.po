@@ -891,6 +891,9 @@ msgstr ""
 msgid "Hand launch"
 msgstr "Handstart"
 
+msgid "The wheels cannot hold this airplane still on the runway in these conditions. Choose less wind or start in the air."
+msgstr "Die Räder können dieses Flugzeug unter diesen Bedingungen auf der Piste nicht festhalten. Wähle weniger Wind oder starte in der Luft."
+
 msgid "Could not start flight: %s"
 msgstr "Flug konnte nicht gestartet werden: %s"
 

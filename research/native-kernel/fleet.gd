@@ -23,6 +23,8 @@ const STIK_RUNWAY_REFUSAL := "reset failed: runway start: idle support pose unre
 # Mega Stick forward sweep, the lightest of its family, refuses in the two densest-air presets: its 26x12's idle
 # pull exceeds 0.9 of what its wheels hold.
 const STIK_RUNWAY_REFUSAL_CASES := {
+	# The Impulso XL weighs 2 kg and has large flat sides: 5 m/s from the side needs 1.7 times what its wheels hold.
+	"crosswind": {"impulso-xl": ["ideal", "pack"]},
 	"turbulent": {"mega-stick-forward-sweep": ["ideal"]},
 	"cool-dense": {"mega-stick-forward-sweep": ["ideal"]},
 }
@@ -1060,7 +1062,7 @@ static func _fleet_expected_refusal(row: Dictionary, built: Dictionary) -> bool:
 	return _fleet_is_stik_runway_refusal(row) and built.get("reason") == STIK_RUNWAY_REFUSAL
 
 
-## The declared Stik-family runway refusals (STIK_RUNWAY_REFUSAL_CASES), both contact settings.
+## The declared runway refusals (STIK_RUNWAY_REFUSAL_CASES), both contact settings.
 static func _fleet_is_stik_runway_refusal(row: Dictionary) -> bool:
 	var batteries: Array = STIK_RUNWAY_REFUSAL_CASES.get(str(row.get("weather")), {}).get(str(row.get("aircraft")), [])
 	return row.get("vehicle") == "fixed-wing" and row.get("case") == "runway" \

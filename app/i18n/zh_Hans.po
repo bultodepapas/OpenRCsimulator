@@ -729,6 +729,9 @@ msgstr "迎风手抛起飞，全油门，并已微调至 50% 油门平飞状态�
 msgid "Hand launch"
 msgstr "手抛起飞"
 
+msgid "The wheels cannot hold this airplane still on the runway in these conditions. Choose less wind or start in the air."
+msgstr "在当前条件下，机轮无法让这架飞机在跑道上保持静止。请选择较小的风，或从空中开始。"
+
 msgid "Could not start flight: %s"
 msgstr "无法开始飞行：%s"
 

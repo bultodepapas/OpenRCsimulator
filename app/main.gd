@@ -93,6 +93,7 @@ const LakeWorld = preload("res://render/lake/lake_world.gd")
 const LakeReflection = preload("res://render/lake/lake_reflection.gd")
 const World := preload("res://render/world/world.gd")
 const FieldError = preload("res://ui/field_error.gd")
+const StartErrorText = preload("res://ui/start_error_text.gd")
 const Hud := preload("res://render/hud.gd")
 const FrameSamples := preload("res://render/frame_samples.gd")
 const SceneDetail := preload("res://render/scene_detail.gd")
@@ -1445,6 +1446,8 @@ func _prepare_flight() -> void:
 		return
 	if not _scripted and not session.is_flyable():
 		startup_error = session.start_error if not session.start_error.is_empty() else session.pause_reason
+		printerr("flight start refused: ", startup_error)
+		startup_error = StartErrorText.for_player(startup_error, session.runway_start_outcome)
 		if startup_error.is_empty():
 			startup_error = "Aircraft data or starting condition invalid."
 		set_process(false)

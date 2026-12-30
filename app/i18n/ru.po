@@ -810,6 +810,9 @@ msgstr ""
 msgid "Hand launch"
 msgstr "Запуск с руки"
 
+msgid "The wheels cannot hold this airplane still on the runway in these conditions. Choose less wind or start in the air."
+msgstr "В этих условиях колёса не могут удержать самолёт на полосе. Выберите более слабый ветер или начните полёт в воздухе."
+
 msgid "Could not start flight: %s"
 msgstr "Не удалось начать полёт: %s"
 

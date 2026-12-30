@@ -816,6 +816,9 @@ msgstr "向かい風に向けて全開で手投げし、スロットル50%の水
 msgid "Hand launch"
 msgstr "手投げ"
 
+msgid "The wheels cannot hold this airplane still on the runway in these conditions. Choose less wind or start in the air."
+msgstr "この条件では、車輪だけで機体を滑走路上に止めておけません。風を弱くするか、空中から開始してください。"
+
 msgid "Could not start flight: %s"
 msgstr "フライトを開始できませんでした：%s"
 

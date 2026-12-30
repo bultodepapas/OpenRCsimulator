@@ -465,7 +465,8 @@ func _initialize() -> void:
 			bounded_runway_refusals.append(row)
 		elif row.get("expected") == "reference-refusal" and Fleet._fleet_is_trim_boundary(row):
 			bounded_trim_refusals.append(row)
-	_check(stik_refusals.size() == 4, "only the observed Stik-family runway refusals are marked (Mega Stick forward sweep: turbulent 2, cool-dense 2)")
+	_check(stik_refusals.size() == 8,
+		"only the observed runway refusals are marked (Mega Stick forward sweep: turbulent 2, cool-dense 2; Impulso XL: crosswind 4)")
 	_check(bounded_runway_refusals.is_empty(), "no runway start is a bounded refusal since the friction-sharing fallback")
 	_check(bounded_trim_refusals.size() == 6, "MoonRunner ideal and both Porter supply modes refuse hot-high half power")
 	for row: Dictionary in bounded_trim_refusals:
@@ -501,7 +502,9 @@ func _initialize() -> void:
 	for row: Dictionary in stik_refusals:
 		_check(Fleet._fleet_expected_refusal_pair(row, stik_failure, stik_failure),
 			"the exact matching Stik reset refusal is declared: %s/%s/soft=%s" % [row.aircraft, row.weather, row.soft_hull])
-	var stik_row := stik_refusals[0].duplicate(true)
+	# The Mega Stick has no battery versions, so its row also proves that a battery name cannot be swapped.
+	var stik_row: Dictionary = stik_refusals.filter(func(row: Dictionary) -> bool:
+		return row.aircraft == "mega-stick-forward-sweep")[0].duplicate(true)
 	var altered_row := stik_row.duplicate(true)
 	altered_row.aircraft = "gp-extra-300s-60"
 	_check(not Fleet._fleet_expected_refusal(altered_row, stik_failure), "another aircraft cannot match the Stik refusal")

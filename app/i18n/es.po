@@ -796,6 +796,9 @@ msgstr "Lanzado a mano contra el viento a todo gas, con el trim para vuelo nivel
 msgid "Hand launch"
 msgstr "Lanzamiento a mano"
 
+msgid "The wheels cannot hold this airplane still on the runway in these conditions. Choose less wind or start in the air."
+msgstr "Las ruedas no pueden mantener quieto este avión en la pista en estas condiciones. Elige menos viento o empieza en el aire."
+
 msgid "Could not start flight: %s"
 msgstr "No se pudo iniciar el vuelo: %s"
 

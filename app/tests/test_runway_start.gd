@@ -18,6 +18,7 @@ const Catalog := preload("res://app_state/aircraft_catalog.gd")
 const Trial := preload("res://workshop/trial.gd")
 const Qualification := preload("res://workshop/start_qualification.gd")
 const WindConfig := preload("res://physics/wind_config.gd")
+const StartErrorText := preload("res://ui/start_error_text.gd")
 
 const G := 9.80665
 
@@ -239,6 +240,7 @@ func _friction_sharing(field: Dictionary) -> void:
 		and diagnostics.get("friction_sharing_fallback", {}).get("accepted", false), str(light.start_error))
 	if started:
 		_shared_start_holds("light-tail fixture", light, diagnostics)
+	var light_outcome: Dictionary = light.runway_start_outcome.duplicate(true)
 	light.queue_free()
 	# The same fixture with a quarter of the rolling resistance: every hold together is below the idle pull.
 	source.landing_gear.rolling_resistance.value = float(source.landing_gear.rolling_resistance.value) * 0.25
@@ -250,6 +252,12 @@ func _friction_sharing(field: Dictionary) -> void:
 		and not sharing.get("accepted", true) and str(sharing.get("reason", "")) == "friction needed exceeds capacity"
 		and float(sharing.get("largest_fraction", 0.0)) > 1.0 and not str(sharing.get("binds", "")).is_empty(),
 		"%s; %s at %s" % [weak.start_error, sharing.get("binds", ""), sharing.get("largest_fraction", "")])
+	_check("a player reads plain words, and any other refusal keeps its own",
+		StartErrorText.for_player(weak.start_error, weak.runway_start_outcome) == StartErrorText.CANNOT_HOLD
+		and StartErrorText.for_player("other", {}) == "other" and StartErrorText.for_player("other", light_outcome) == "other")
+	for locale: String in ["de", "es", "fr", "it", "ja", "pt_BR", "ru", "zh_Hans"]:
+		_check("the start message is translated: " + locale,
+			TranslationServer.get_translation_object(locale).get_message(StartErrorText.CANNOT_HOLD) != &"")
 	weak.queue_free()
 	for path in ["user://test_runway_light_tail.json", "user://test_runway_light_tail_weak.json"]:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))

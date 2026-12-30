@@ -897,6 +897,9 @@ msgstr ""
 msgid "Hand launch"
 msgstr "Lancer à la main"
 
+msgid "The wheels cannot hold this airplane still on the runway in these conditions. Choose less wind or start in the air."
+msgstr "Dans ces conditions, les roues ne peuvent pas maintenir cet avion immobile sur la piste. Choisissez moins de vent ou commencez en vol."
+
 msgid "Could not start flight: %s"
 msgstr "Impossible de démarrer le vol : %s"
 
