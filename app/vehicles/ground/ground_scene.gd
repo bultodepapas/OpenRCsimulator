@@ -1164,11 +1164,11 @@ func _start_lens() -> void:
 		"view_provider": _lens_view,
 		"sky_provider": func() -> String: return str(sky_config.get("preset", "classic")),
 		"field": field,
-		"hull": PackedFloat64Array([0.25, 0.0, 0.0, -0.25, 0.0, 0.0, 0.0, 0.18, 0.0, 0.0, -0.18, 0.0]),
+		"hull": strike_outline(_model),
 		"station": PackedFloat64Array([-eye.z, eye.x, -(eye.y - 1.6)]),
 		"eye_height": 1.6,
-		"mass_kg": float(_model.get("mass_kg", 2.5)) if typeof(_model) == TYPE_DICTIONARY else 2.5,
-		"seed": hash(str(_vehicle_entry.get("id", "ground"))),
+		"mass_kg": float(_model.sprung_mass_kg) + 4.0 * float(_model.unsprung_mass_kg),
+		"seed": hash(vehicle_id),
 	})
 	if not ok:
 		_lens.queue_free()
@@ -1176,6 +1176,23 @@ func _start_lens() -> void:
 		return
 	_lens.person_struck.connect(func(_player: bool) -> void:
 		_lens.show_message(tr("The vehicle struck the driver. Keep it away from where you stand.")))
+
+
+## Points on the outside of this vehicle, about its CG: every collision sphere pushed out by its radius, and the
+## front and rear of each tire. The driver strike test sweeps them.
+static func strike_outline(model: Dictionary) -> PackedFloat64Array:
+	var points := PackedFloat64Array()
+	var centers: PackedFloat64Array = model.hull_probe_centers_frd_m
+	for i: int in model.hull_probe_radii_m.size():
+		var radius: float = model.hull_probe_radii_m[i]
+		var x := centers[3 * i]
+		var y := centers[3 * i + 1]
+		points.append_array([x + radius * signf(x), y + radius * signf(y), centers[3 * i + 2]])
+	var axle_down: float = model.cg_height_above_chassis_datum_m + model.wheel_center_rest_below_chassis_datum_m
+	for corner in 4:
+		var x: float = model.corner_x_m[corner]
+		points.append_array([x + float(model.tire_radius_m) * signf(x), model.corner_y_m[corner], axle_down])
+	return points
 
 
 func _lens_view() -> String:
