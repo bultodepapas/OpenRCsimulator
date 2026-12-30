@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode blend_mix, cull_disabled, depth_draw_never, unshaded, world_vertex_coords;
+render_mode blend_mix, cull_disabled, depth_draw_never, diffuse_lambert_wrap, specular_disabled, world_vertex_coords;
 
 // One instance per accepted deposit. Clock and local timestamps freeze on pause.
 uniform bool tunnel_hull = false;
@@ -60,6 +60,7 @@ void vertex() {
 	bubble_flow = vec2(0.0);
 	strength = 0.0;
 	VERTEX = origin;
+	NORMAL = vec3(0.0, 1.0, 0.0); // Foam takes the light of the scene, like the impact spray.
 
 	// Collapse exhausted quads before rasterization, especially the short-lived spray.
 	float life = kind > 2.5 ? 0.155 : (airborne ? 0.42 : 1.8);
@@ -175,5 +176,7 @@ void fragment() {
 		float white = 0.25 * freshness + 0.74 * foam;
 		ALBEDO = mix(vec3(0.10, 0.36, 0.43), vec3(0.89, 0.98, 1.0), white);
 	}
+	ROUGHNESS = 1.0;
+	BACKLIGHT = vec3(0.4);
 	ALPHA = min(1.0, coverage * strength);
 }
