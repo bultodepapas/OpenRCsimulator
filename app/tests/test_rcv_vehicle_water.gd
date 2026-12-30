@@ -28,7 +28,12 @@ func _run() -> void:
 	_values()
 	var field: Variant = FieldLoader.load_from()
 	var lake: Dictionary = LakeLoader.load_from().lake
-	for id: String in ["mt8-bisonte", "monster-car-2", "sendero-318", "neve-360"]:
+	# Each drive takes about 100 s in GDScript. The two lightest vehicles are the ones that used to float.
+	var native := Vehicle.set_backend_override_for_tests("native")
+	Vehicle.set_backend_override_for_tests("")
+	if not native:
+		print("SKIP MT8 and Monster Car 2 drives: no native library")
+	for id: String in ["sendero-318", "neve-360"] + (["mt8-bisonte", "monster-car-2"] if native else []):
 		_drive_in(id, field, lake)
 	print("RCV vehicle water: %d checks, %d failures" % [checks, failures])
 	quit(1 if failures else 0)

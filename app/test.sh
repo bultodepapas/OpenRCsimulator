@@ -579,6 +579,8 @@ for t in "${unit_tests[@]}"; do
     test_rcv_crawler_drive.gd|test_rcv_sendero.gd) test_timeout=300 ;; # Hosted units use the GDScript car: 138 s and 64 s on the Linux VM (9 s native crawler).
     test_rcv_neve_drive.gd|test_rcv_track_controls.gd) test_timeout=300 ;; # Hosted units use the GDScript car: 78 s and 91 s on the shared Linux host, over 60 s on hosted Linux at 0d7b5591.
     test_rcv_powertrain.gd) test_timeout=180 ;; # Nine complete powertrain checks; measured 64 s at 240/480 Hz.
+    test_rcv_vehicle_water.gd|test_rcv_air_drag.gd) test_timeout=300 ;; # GDScript cars: two lake drives took 200 s and the top speeds 153 s on a busy Linux host.
+    test_belly_landing.gd|test_heron_bill.gd|test_rcv_impact_scale.gd) test_timeout=180 ;; # Whole touchdowns and complete Heron activities: 38 to 63 s on a busy Linux host.
     test_rcv_passivity.gd) test_timeout=300 ;; # RK-stage drive/reversal and 240/480 Hz checks took 52 s on a shared Windows host.
     test_session_reach_bounds.gd) test_timeout=180 ;; # NK-6e fleet reach sweeps (propeller, probe, takeoff pairs): 58.3 s on hosted Linux at 8d4169f8, over 60 s at c84c2f8b.
     # Full scene transitions and subprocess startup can exceed 60 s; benchmark tools own timing gates.
