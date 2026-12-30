@@ -54,6 +54,11 @@ POWERTRAIN_ESTIMATES = {
     "initial_fuel_mass_kg": (0.1, "kg"),
     "fuel_specific_consumption_kg_per_j": (6.0e-7, "kg/J"),
 }
+# Engine revolutions per wheel revolution. The supplied differential (3.3077) and
+# gearbox (2.6) make 8.60:1 because the source leaves out the clutch bell and spur
+# gear, which every truck of this class has. The highest gear of the Traxxas T-Maxx
+# 3.3 stands in for the whole train: same engine class, tires and layout.
+TOTAL_GEAR_RATIO = 15.8
 TORQUE_CURVE_RPM = [0, 4000, 8000, 12000, 16000, 20000, 24000, 28000, 32000, 36000, 40000]
 TORQUE_CURVE_NM = [0.0, 0.12, 0.25, 0.37, 0.47, 0.54, 0.58, 0.60, 0.58, 0.43, 0.0]
 
@@ -280,7 +285,8 @@ def build(spec_path: Path, glb_path: Path, collision_path: Path) -> dict[str, An
     ) * math.pi / 180.0
     split = math.radians(max(abs(row["rueda_izq_grados"] - row["rueda_der_grados"]) for row in steer_table) / 2)
     transmission = source["transmision"]
-    gear_ratio = float(transmission["relacion_diferencial"]) * float(transmission["relacion_1a_marcha"])
+    supplied_ratio = float(transmission["relacion_diferencial"]) * float(transmission["relacion_1a_marcha"])
+    gear_ratio = TOTAL_GEAR_RATIO
 
     spec_source = f"{RUNTIME_SPEC_PATH} SHA-256 {spec_hash}"
     model_estimate = source_statement(spec_hash, "mass inventory and inertia are estimated from the supplied Blender geometry/material assumptions")
@@ -352,7 +358,7 @@ def build(spec_path: Path, glb_path: Path, collision_path: Path) -> dict[str, An
     add("droop_stop_stiffness_n_per_m", 10000.0, "N/m", "estimated", "Simulation estimate; no droop-stop force or stiffness measurement was supplied.")
     add("droop_stop_damping_n_s_per_m", 80.0, "N s/m", "estimated", "Simulation estimate; no droop-stop damping test was supplied.")
     peak_wheel_torque = 0.6 * gear_ratio * float(POWERTRAIN_ESTIMATES["gear_efficiency"][0]) / 4.0
-    add("drive_torque_per_wheel_nm", peak_wheel_torque, "N m", "derived", "Derived placeholder from the estimated engine peak torque, source model gear ratio, and estimated gear efficiency; NitroDynamics replaces it each tick with clutch output torque." )
+    add("drive_torque_per_wheel_nm", peak_wheel_torque, "N m", "derived", "Derived placeholder from the estimated engine peak torque, total gear ratio, and estimated gear efficiency; NitroDynamics replaces it each tick with clutch output torque." )
     add("brake_torque_per_wheel_nm", 1.2, "N m", "estimated", "Simulation estimate for four-wheel mechanical braking; the supplied source contains no brake torque or stopping test.")
     add("brake_front_fraction", 0.75, "1", "estimated", "Fixed mechanical brake bias from estimated dynamic front load and RCV-49 disturbed stops. Total capacity unchanged. No brake measurement was supplied.")
     add("reverse_torque_fraction", 0.0, "1", "derived", "The supplied transmission describes a single first gear and no reverse; NitroDynamics disables reverse drive.")
@@ -368,6 +374,17 @@ def build(spec_path: Path, glb_path: Path, collision_path: Path) -> dict[str, An
     add("hull_contact_stiffness_n_per_m", 15000.0, "N/m", "estimated", "Simulation estimate for the shared point-sphere hull contact solver; no chassis contact test was supplied.")
     add("hull_contact_damping_n_s_per_m", 150.0, "N s/m", "estimated", "Simulation estimate; no chassis contact damping test was supplied.")
     add("hull_contact_friction_scale", 0.6, "1", "estimated", "Simulation estimate; no chassis-contact friction test was supplied.")
+    add("drag_area_m2", 0.096, "m^2", "estimated", "Estimated drag coefficient 0.8 for an open truck with large exposed tires times the 0.12 m^2 frontal silhouette of the drawn vehicle, wheels included, rasterized at 1.5 mm. No wind-tunnel or coast-down test exists.")
+    add("water_cell_offset_m", [0.13, 0.08, -0.04], "m", "estimated", "Scaled from the MT8 water estimate so the vehicle displaces the same 0.47 L per kilogram when covered (47% of its weight). No immersion test exists. Cells follow the drawn body, lowered because the thin shell displaces little water. Four body cells: half spacing forward, half spacing right and offset down from the sprung CG.")
+    add("water_cell_radius_m", 0.077, "m", "estimated", "Scaled from the MT8 water estimate so the vehicle displaces the same 0.47 L per kilogram when covered (47% of its weight). No immersion test exists. Same ratio of cell size to displaced volume as the MT8.")
+    add("water_cell_area_m2", 0.0085, "m^2", "estimated", "Scaled from the MT8 water estimate so the vehicle displaces the same 0.47 L per kilogram when covered (47% of its weight). No immersion test exists. Cell area scaled by the drawn body silhouettes.")
+    add("water_cell_volume_m3", 0.00059, "m^3", "estimated", "Scaled from the MT8 water estimate so the vehicle displaces the same 0.47 L per kilogram when covered (47% of its weight). No immersion test exists. The tires take their share first, by radius squared times width.")
+    add("water_wheel_volume_m3", 0.00023, "m^3", "estimated", "Scaled from the MT8 water estimate so the vehicle displaces the same 0.47 L per kilogram when covered (47% of its weight). No immersion test exists. Tire share by radius squared times width.")
+    add("water_wheel_spin_drag_n_m_s2", 7.5e-05, "N m s^2", "estimated", "MT8 estimate scaled by tire radius to the fifth power.")
+    add("impact_body_energy_j", 230.0, "J", "estimated", "MT8 damage estimate scaled by total mass, 7.03 kg against 5.52 kg, so a fall from the same height does the same relative damage. No crash test exists.")
+    add("impact_drive_energy_j", 380.0, "J", "estimated", "MT8 damage estimate scaled by total mass, 7.03 kg against 5.52 kg, so a fall from the same height does the same relative damage. No crash test exists.")
+    add("impact_suspension_energy_j", 25.5, "J", "estimated", "MT8 damage estimate scaled by total mass, 7.03 kg against 5.52 kg, so a fall from the same height does the same relative damage. No crash test exists.")
+    add("impact_free_energy_j", 2.5, "J", "estimated", "MT8 damage estimate scaled by total mass, 7.03 kg against 5.52 kg, so a fall from the same height does the same relative damage. No crash test exists.")
 
     powertrain_parameters: dict[str, Any] = {}
     for name, (value, unit) in POWERTRAIN_ESTIMATES.items():
@@ -390,8 +407,11 @@ def build(spec_path: Path, glb_path: Path, collision_path: Path) -> dict[str, An
     powertrain_parameters["gear_ratio"] = quantity(
         gear_ratio,
         "1",
-        "derived",
-        source_statement(spec_hash, "product of the supplied 3.3077 differential and 2.6 first-gear ratios; the source labels these as adjustable model values, not product specifications"),
+        "borrowed",
+        "Final ratio of the Traxxas T-Maxx 3.3 in its highest gear, 15.8:1, from the manufacturer specification "
+        "(traxxas.com, model 49077-3), a 3.3 cm^3 4WD nitro truck rated above 45 mph. The supplied geometry data gives "
+        f"only the differential and gearbox, {supplied_ratio:.2f}:1 together, and calls them adjustable model values. "
+        f"The difference is a {gear_ratio / supplied_ratio:.2f}:1 clutch bell and spur gear that it does not describe.",
     )
     powertrain_parameters["engine_curve_rpm"] = quantity(
         TORQUE_CURVE_RPM,
