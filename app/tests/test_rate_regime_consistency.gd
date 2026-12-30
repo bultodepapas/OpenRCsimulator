@@ -60,17 +60,14 @@ const FLOORS := { Clp = 0.01, Cnr = 0.01, Cnp = 0.02, Clr = 0.015, CYp = 0.01, C
 ## Documented exceptions (aircraft id → { derivative: allowed |local − oracle| in the derivative's own units }), measured at
 ## each airplane's start speed and trim with a margin of about 15 % (rounded up). The measured pair oracle/local follows each
 ## group. Where a cause is stated it comes from the record; "not established" means it is not.
-## Old wing rule (Mega Sticks, A-10; Cnda also on the Stik family): Cnp = −CL/8, Clr = CL/4 and Cnda = −0.30·CL·Clda are written
-## in stability axes and applied in body axes, and Cnda counts the induced drag twice. The yaw of a steady roll comes out about
-## twice the strips'. FWU-48 (docs/research/fixed-wing-unification/FWU-48-wing-body-axes.md) corrected the other airplanes; these
-## wait for its second round, which must delete their Cnda and CnRoll rows.
+## Stik family, Cnda: the identified value goes with its Cnp below; the pair gives the strips' yaw in a steady roll.
 ## Stik family, Cnp (oracle +0.117, the local wing −0.03…−0.07): the hand-authored oracle keeps the Ultra Stick 25e value, of the
 ## opposite (proverse) sign, whose moment reference is unverified (2026-12-16-oracle-moment-references.md). The FWU-39/33 round 2
 ## landing (docs/research/fixed-wing-unification/FWU-stik-round2-landing.md) keeps it on purpose: alone, the rule's Cnp breaks the
 ## D10-R2 Dutch-roll criterion. With its large Cnda the yaw of a steady roll still agrees with the strips (CnRoll in band).
 ## Glow Stiks, Clr (oracle 0.122 by the rule's CL_ref/4 + fin at 15 m/s, local 0.063–0.070): the oracle's Clr is one constant; the
 ## strips follow CL, which is 0.22–0.26 at the 20 m/s start. At 15 m/s (CL 0.39–0.44) the Stik and the electric Stik agree within 0.77–0.85.
-## Twin Porter and Turbo Lumber (untapered cambered wings at CL 0.60–0.62), Cnp, Cnda and Clr: the strips are the ones off. They
+## Mega Sticks, Twin Porter and Turbo Lumber (untapered wings), Cnp, Cnda and Clr: the strips are the ones off. They
 ## charge every strip the airplane's polar about CL_minD, so uneven lift costs too little induced drag: Cnp and Cnda are both too
 ## negative by amounts that cancel in a steady roll (CnRoll in band). They also give a yawing wing its two-dimensional
 ## CL/3 instead of the measured CL/4. The gap grows with CL and camber. Correcting it is a law change in both backends (FWU-48).
@@ -88,15 +85,17 @@ const EXCEPTIONS := {
 	"stik-glow-55ax-2t": { Cnp = 0.175, Clr = 0.065, Cnda = 0.037 },
 	"stik-glow-fs64v-4t": { Cnp = 0.173, Clr = 0.068, Cnda = 0.036 },
 	"stik-electric-6s": { Cnp = 0.205, Cnda = 0.038 },
-	# Mega Stick and MGS-16 variants, oracle/local: Cnp −0.0445/−0.0683, low wing −0.0441/−0.0685, 5° forward sweep −0.0416/−0.0654,
-	# 7.5° aft sweep −0.0479/−0.0734, extended wing −0.0357/−0.0589. Cnda 0.0060…0.0112/−0.0021…−0.0041. CnRoll −0.057…−0.108/−0.032…−0.053.
-	"mega-stick": { Cnp = 0.027, Cnda = 0.017, CnRoll = 0.060 },
-	"mega-stick-low-wing": { Cnp = 0.028, Cnda = 0.017, CnRoll = 0.061 },
-	"mega-stick-forward-sweep": { Cnp = 0.027, Cnda = 0.017, CnRoll = 0.059 },
-	"mega-stick-aft-sweep": { Cnp = 0.029, Cnda = 0.018, CnRoll = 0.064 },
-	"mega-stick-glider": { Cnp = 0.027, Cnda = 0.011, CnRoll = 0.071 },
-	"mega-stick-biplane": { Cnda = 0.010, CnRoll = 0.030 },
-	"a10-thunderbolt": { Cnda = 0.015, CnRoll = 0.043 }, # 0.0103/−0.0021, −0.0694/−0.0323
+	# Mega Stick and MGS-16 variants, oracle/local: Cnp −0.0444/−0.0683, low wing −0.0442/−0.0685, 5° forward sweep −0.0415/−0.0654,
+	# 7.5° aft sweep −0.0487/−0.0735, extended wing −0.0386/−0.0589, biplane −0.0202/−0.0437. Cnda 0.0017…0.0027/−0.0027…−0.0041.
+	"mega-stick": { Cnp = 0.028, Cnda = 0.007 },
+	"mega-stick-low-wing": { Cnp = 0.028, Cnda = 0.007 },
+	"mega-stick-forward-sweep": { Cnp = 0.028, Cnda = 0.007 },
+	"mega-stick-aft-sweep": { Cnp = 0.029, Cnda = 0.007 },
+	"mega-stick-glider": { Cnp = 0.024 },
+	"mega-stick-biplane": { Cnp = 0.027, Cnda = 0.007 },
+	# A-10: old wing rule (stability axes, induced drag of the ailerons counted twice). FWU-48 deletes this row when its data is
+	# regenerated. Cnda 0.0103/−0.0021, CnRoll −0.0694/−0.0323.
+	"a10-thunderbolt": { Cnda = 0.015, CnRoll = 0.043 },
 	"gp-extra-300s-60": { CLq = 2.79 },
 	# Cnp −0.0634/−0.1081, Cnda −0.0003/−0.0092, Clr 0.1040/0.1449; Turbo Lumber Cnp −0.0708/−0.1092, Cnda 0.0024/−0.0044.
 	"guaro3d-twin-porter": { Cnp = 0.052, Cnda = 0.011, Clr = 0.047, CLq = 1.72 },

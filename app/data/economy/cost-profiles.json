@@ -12,8 +12,8 @@
     "Game purchase availability and compatibility describe this offline cost model; dated merchant stock and physical installation fit are separate evidence."
   ],
   "generated_from": {
-    "source_sha256": "869fdbd06e8ac2f32b1afb4e85b38b46da9e8e4c1d4efa41df0e87163d38d25b",
-    "legacy_catalog_sha256": "56f54ce7aa55ad6facc84689725f01d98ea95a3b8d8cfc21a3ddde375aeba37a",
+    "source_sha256": "584b56af870d3e3cfef6c3c00c6806c385ddca3246277f4c281f2bca7c864b83",
+    "legacy_catalog_sha256": "9e763b57f843ca71f2d1990e5faee7818b68de2f3102514a3e787d22ddd0ccbf",
     "generator_sha256": "263b6ef3eb3829e97056ce0bfd525bdab20da7f8f79fb85461ffc8f0eea4c9c8"
   },
   "aircraft": {
@@ -14025,7 +14025,7 @@
         ]
       },
       "source_hashes": [
-        "7d0c27d7ae56d1402acb4c2f1eb287629811042f4ae5192cebb66c8a8cad416c"
+        "1afbaec4ec849d31875056ad14796411d431edf512e747ae86be63fe45037595"
       ],
       "construction_class": "wood",
       "propeller_followups": [
@@ -15697,7 +15697,7 @@
         ]
       },
       "source_hashes": [
-        "355dcb8b5eaac5752c78cac62edb7f4e5575f7a8686a811d3b319bf304efb03f"
+        "7d4e04ea1e2d09cb84b4ca81001c2b583f19a00c4546225ae595e53cf587ea4a"
       ],
       "construction_class": "wood",
       "propeller_followups": [
@@ -17369,7 +17369,7 @@
         ]
       },
       "source_hashes": [
-        "da47f5c65abfeafc4213f4203baba89d01b3c3fce85fb30a12199cd9875cab9d"
+        "d714124969993247c425f00cf532de4859dd2c0b063deaa2e2a3902a903f5a96"
       ],
       "construction_class": "wood",
       "propeller_followups": [
@@ -19041,7 +19041,7 @@
         ]
       },
       "source_hashes": [
-        "72f4c5769def34fe8335db08d509fedceeb6c1d24b8366e70f114534fa6ce9bc"
+        "3f5fde288f12bf906a0274481e4f5f7160d6b2d02257afcfbb93a7e108f5a109"
       ],
       "construction_class": "wood",
       "propeller_followups": [
@@ -20713,7 +20713,7 @@
         ]
       },
       "source_hashes": [
-        "8dc4a5b335bcde549a635d8793727380d8fef9faab287066bce0b62e1a05cba1"
+        "7e8454928aebf4d72867b716c5d5ca3db0d123e22bcbeceaab7a24b8ad1b503c"
       ],
       "construction_class": "wood",
       "propeller_followups": [
@@ -22752,7 +22752,7 @@
         ]
       },
       "source_hashes": [
-        "3021976953a6d50a3e75efe6e077a770eef0f9e0a4d5d4ead1dc0bb4c6879d52"
+        "98e7d7b02d3e0446ef698adb90d4f8c670ab8817d4e2627c1a6c23fc6ccbf7cf"
       ],
       "construction_class": "wood",
       "propeller_followups": [
