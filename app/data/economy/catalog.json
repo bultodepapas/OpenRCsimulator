@@ -4,7 +4,7 @@
   "price_date": "2026-10-25",
   "generated_from": {
     "price_catalog_sha256": "a4b6017efc68b5840d68a4701783f5b8b511d4d85aeb8304104a1dd416c06dea",
-    "aircraft_costing_sha256": "229fc87ed8f01e277180840f0aca94d4506382414c136a0627eb259a6a364c9e",
+    "aircraft_costing_sha256": "74df98b879344ee4d72b49b72101358194dd8c897c7310dfb6341f352364d526",
     "aircraft_catalog_sha256": "bc27facdacce9b38d530775e983ffc7bb31ca6ba0af1600290de1d6aa5bc2264",
     "price_research_components_sha256": "9e4fae3dc663ff8212604790b1c2a3308cc7923f1164d5f71419cd6a77600bdd",
     "price_research_fleet_sha256": "c8b34bac1aabf0ce74a9c696e8bb65c888b39021f50e350b01c67dd46a4a9708"
@@ -14732,7 +14732,7 @@
     {
       "format": "openrc-aircraft-economics v1",
       "aircraft_id": "a10-thunderbolt",
-      "source_sha256": "192a04b754dda00cfa9adb2623d7bc1729d4c54b02ada5831f1dba208a2aeda5",
+      "source_sha256": "c44efa5078a6d6ad50bc0cbd4d8bfcc6af5a0d143417a883b4c654267e2a8830",
       "currency": "USD",
       "price_date": "2026-10-25",
       "valuation_kind": "independent_partial_inventory_costing",

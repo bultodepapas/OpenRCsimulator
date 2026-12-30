@@ -3,7 +3,7 @@ extends RefCounted
 ## rotor speed and the number of times the menu opens cannot create costs.
 const Preview := preload("res://economy/contact_preview.gd")
 const PROFILE_PATH := "res://data/economy/specialty-aircraft.json"
-const PROFILE_SHA256 := "75fe68e97c89a88ea888bd25d6f6d81f66f87c2a3581eacab266510fe799753f"
+const PROFILE_SHA256 := "e133070a0ef7c212c84730e295a51e16b05c18deaa7986f15e7726b58f12f50c"
 const QUAD := "openrc-fpv5-x1"
 const BLIMP := "rc-blimp-5m"
 static var _profile := Preview.load_profile(PROFILE_PATH, PROFILE_SHA256)

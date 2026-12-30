@@ -12,8 +12,8 @@
     "Game purchase availability and compatibility describe this offline cost model; dated merchant stock and physical installation fit are separate evidence."
   ],
   "generated_from": {
-    "source_sha256": "76d83496a422f3b65b3ba2201701a0f45b09e48784aa8b5fc47e3144da250069",
-    "legacy_catalog_sha256": "8119ab4e606e7226ba8ce27371a39bc45e023f2919bf5a3383f2475b355036ad",
+    "source_sha256": "8fb7e07e8c3845020d41966b9185a026ccfdc10f0dd5fe01b926afd4c35cd716",
+    "legacy_catalog_sha256": "5bb5217e38434b50944db5949e400b0d01bc5a5203f6234a8bcfa7febbe7d2ee",
     "generator_sha256": "263b6ef3eb3829e97056ce0bfd525bdab20da7f8f79fb85461ffc8f0eea4c9c8"
   },
   "aircraft": {
@@ -24586,7 +24586,7 @@
         ]
       },
       "source_hashes": [
-        "192a04b754dda00cfa9adb2623d7bc1729d4c54b02ada5831f1dba208a2aeda5"
+        "c44efa5078a6d6ad50bc0cbd4d8bfcc6af5a0d143417a883b4c654267e2a8830"
       ],
       "construction_class": "composite",
       "propeller_followups": [],
