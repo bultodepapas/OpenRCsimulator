@@ -40,6 +40,6 @@ Targets: float volume at least 2 × displaced volume. Step 5–15 mm behind the 
 
 Tests: `test_heron_110_model`, `test_heron_water`, `test_heron_contacts`, `test_heron_scene`, `test_heron_activity`.
 
-Files in `app/data/floatplanes/` are in the fleet ledger and the mass report. They are outside the regime tests, Workshop and the flight card. **A fleet-wide law change does not reach them by itself.** Run the ledger, and compare both aerodynamic laws by hand.
+Files in `app/data/floatplanes/` are in the fleet ledger and the mass report. The regime tests fly them through the list in `app/tests/regime_aircraft.gd`. They are outside Workshop and the flight card. **A fleet-wide law change does not reach them by itself.** Regenerate the data and run both checks.
 
 Not available yet: wind, waves, retrieval, repair cost, native airframe stage. God Test only taxis (`heron-taxi`): no takeoff or landing.
