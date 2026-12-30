@@ -1,0 +1,26 @@
+Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
+
+aircraft data warning: inertia: Jyy = 0.3692 kg·m2 is 2.02× the scaled UltraStick25e value
+aircraft data warning: inertia: Jyy = 0.3692 kg·m2 is 2.02× the scaled UltraStick25e value
+Flight log REC: /srv/openrc/vehicle-fixes/ground/tmp/afc/crossings/seed-20261020-crossing-right-ai.orfl
+Flight log REC: /srv/openrc/vehicle-fixes/ground/tmp/afc/crossings/seed-20261020-crossing-right-player-coupled.orfl
+Flight log saved: /srv/openrc/vehicle-fixes/ground/tmp/afc/crossings/seed-20261020-crossing-right-ai.orfl (2880 ticks)
+Flight log saved: /srv/openrc/vehicle-fixes/ground/tmp/afc/crossings/seed-20261020-crossing-right-player-coupled.orfl (2880 ticks)
+aircraft data warning: inertia: Jyy = 0.3692 kg·m2 is 2.02× the scaled UltraStick25e value
+Flight log REC: /srv/openrc/vehicle-fixes/ground/tmp/afc/crossings/seed-20261020-crossing-right-player-exogenous.orfl
+Flight log saved: /srv/openrc/vehicle-fixes/ground/tmp/afc/crossings/seed-20261020-crossing-right-player-exogenous.orfl (2880 ticks)
+aircraft data warning: inertia: Jyy = 0.3692 kg·m2 is 2.02× the scaled UltraStick25e value
+aircraft data warning: inertia: Jyy = 0.3692 kg·m2 is 2.02× the scaled UltraStick25e value
+Flight log REC: /srv/openrc/vehicle-fixes/ground/tmp/afc/crossings/seed-20261021-crossing-left-ai.orfl
+Flight log REC: /srv/openrc/vehicle-fixes/ground/tmp/afc/crossings/seed-20261021-crossing-left-player-coupled.orfl
+Flight log saved: /srv/openrc/vehicle-fixes/ground/tmp/afc/crossings/seed-20261021-crossing-left-ai.orfl (2880 ticks)
+Flight log saved: /srv/openrc/vehicle-fixes/ground/tmp/afc/crossings/seed-20261021-crossing-left-player-coupled.orfl (2880 ticks)
+aircraft data warning: inertia: Jyy = 0.3692 kg·m2 is 2.02× the scaled UltraStick25e value
+Flight log REC: /srv/openrc/vehicle-fixes/ground/tmp/afc/crossings/seed-20261021-crossing-left-player-exogenous.orfl
+Flight log saved: /srv/openrc/vehicle-fixes/ground/tmp/afc/crossings/seed-20261021-crossing-left-player-exogenous.orfl (2880 ticks)
+aircraft data warning: inertia: Jyy = 0.3692 kg·m2 is 2.02× the scaled UltraStick25e value
+aircraft data warning: inertia: Jyy = 0.3692 kg·m2 is 2.02× the scaled UltraStick25e value
+COMPANION ENCOUNTER SURVEY REPORT /srv/openrc/vehicle-fixes/ground/tmp/afc/crossings/report.json
+COMPANION ENCOUNTER SURVEY LOGS {"seed-20261020-crossing-right":{"ai":{"path":"/srv/openrc/vehicle-fixes/ground/tmp/afc/crossings/seed-20261020-crossing-right-ai.orfl","rows_written":2881,"sha256":"d10bbebdbd47ef05ccec80cccbbcdbade264b1bedc18888bdd41e23b7b15a44b","stop_error":0,"verified":true},"player":{"path":"/srv/openrc/vehicle-fixes/ground/tmp/afc/crossings/seed-20261020-crossing-right-player-coupled.orfl","rows_written":2881,"sha256":"cc4eeda58cc2559f4340784b2bd5e62eb6f8c72834679396417ff0286129b42b","stop_error":0,"verified":true}},"seed-20261020-crossing-right-exogenous":{"player-exogenous":{"path":"/srv/openrc/vehicle-fixes/ground/tmp/afc/crossings/seed-20261020-crossing-right-player-exogenous.orfl","rows_written":2881,"sha256":"37806235fc27f49ef0341b7b6d1f5d540b3addd0b320f4ab1022232828f15265","stop_error":0,"verified":true}},"seed-20261021-crossing-left":{"ai":{"path":"/srv/openrc/vehicle-fixes/ground/tmp/afc/crossings/seed-20261021-crossing-left-ai.orfl","rows_written":2881,"sha256":"47092c30f74447e9b77a3e2da3da70a91f9f2d2f30958190949e65bcf46b6fac","stop_error":0,"verified":true},"player":{"path":"/srv/openrc/vehicle-fixes/ground/tmp/afc/crossings/seed-20261021-crossing-left-player-coupled.orfl","rows_written":2881,"sha256":"f2b6bd52dee264f85d68ef40d6c16220a3bca44d79f965697bf073aadce0b0c2","stop_error":0,"verified":true}},"seed-20261021-crossing-left-exogenous":{"player-exogenous":{"path":"/srv/openrc/vehicle-fixes/ground/tmp/afc/crossings/seed-20261021-crossing-left-player-exogenous.orfl","rows_written":2881,"sha256":"801593fbd09a8b5a5a0190a7d6856e7f9e48cc30f1042019799fcf01d3960eec","stop_error":0,"verified":true}}}
+COMPANION ENCOUNTER SURVEY VALID_RUNS true DETERMINISTIC_REPEAT true SEPARATION_GATES true
+COMPANION ENCOUNTER SURVEY COMPLETE

@@ -1,0 +1,105 @@
+{
+  "format": "openrc-companion-qualification-tape-transport v1",
+  "method": "gzip, level 9, mtime 0, empty embedded filename; verified decompression against each exact replay source SHA-256",
+  "tapes": [
+    {
+      "path": "docs/research/ai-companions/AFC-02-R5/source-requalification-2026-12-30/tapes/seed-20261020-crossing-right-ai.orfl.gz",
+      "orfl_sha256": "d10bbebdbd47ef05ccec80cccbbcdbade264b1bedc18888bdd41e23b7b15a44b",
+      "stored_sha256": "4045a5fe004dd538c4ca62ec2c0e3a74f81dfe8c1ce7e4f55a11d2a543637614",
+      "orfl_bytes": 7349340,
+      "stored_bytes": 1025748,
+      "rows": 2881,
+      "solver_sha256": "6265b77b718b2befec40d72ab72aa6fc5fa5606199b3df5b0f509a4a6b058419",
+      "csv_sha256": "d952880c6c57dd393c4903479cf6b6e1e5b0687ffaabcee244c85df750a433ac",
+      "report_sha256": "11de082fed73e5ae309694f3cf03514c3b81c5d684a5ee7b5eb21e13bd2a17b8"
+    },
+    {
+      "path": "docs/research/ai-companions/AFC-02-R5/source-requalification-2026-12-30/tapes/seed-20261020-crossing-right-player-coupled.orfl.gz",
+      "orfl_sha256": "cc4eeda58cc2559f4340784b2bd5e62eb6f8c72834679396417ff0286129b42b",
+      "stored_sha256": "d82553b5ad3e268f75f3bd5b6ebfb8ebf1b023b241f8a20d72967a6429a6a862",
+      "orfl_bytes": 7349340,
+      "stored_bytes": 657569,
+      "rows": 2881,
+      "solver_sha256": "6265b77b718b2befec40d72ab72aa6fc5fa5606199b3df5b0f509a4a6b058419",
+      "csv_sha256": "92d0111a8e298538a6f0e1affb0229712e64bfa983095073fd9d4f48ae5aa245",
+      "report_sha256": "863f53107f951bbfc1dcb5029e2f21ff083395b1a8c3b79bb8a21fffcf348d6a"
+    },
+    {
+      "path": "docs/research/ai-companions/AFC-02-R5/source-requalification-2026-12-30/tapes/seed-20261020-crossing-right-player-exogenous.orfl.gz",
+      "orfl_sha256": "37806235fc27f49ef0341b7b6d1f5d540b3addd0b320f4ab1022232828f15265",
+      "stored_sha256": "ee0ba5d28e3a7c08ba01f14646050b75762a50f02a4724225faf2f2faee8a0b2",
+      "orfl_bytes": 7349384,
+      "stored_bytes": 657610,
+      "rows": 2881,
+      "solver_sha256": "6265b77b718b2befec40d72ab72aa6fc5fa5606199b3df5b0f509a4a6b058419",
+      "csv_sha256": "92d0111a8e298538a6f0e1affb0229712e64bfa983095073fd9d4f48ae5aa245",
+      "report_sha256": "c7782ff624645e32ae7bf735a0a09f2aa5a3d1c229ba04268f69a6e4a9ed7003"
+    },
+    {
+      "path": "docs/research/ai-companions/AFC-02-R5/source-requalification-2026-12-30/tapes/seed-20261021-crossing-left-ai.orfl.gz",
+      "orfl_sha256": "47092c30f74447e9b77a3e2da3da70a91f9f2d2f30958190949e65bcf46b6fac",
+      "stored_sha256": "1953dfed0c9f49f48a0f06cbe83da85f289cbdb7a5921d03be67670b70d10a7a",
+      "orfl_bytes": 7349340,
+      "stored_bytes": 1029750,
+      "rows": 2881,
+      "solver_sha256": "6265b77b718b2befec40d72ab72aa6fc5fa5606199b3df5b0f509a4a6b058419",
+      "csv_sha256": "88202276fb7ead495fdab0c35943ba1dc1edf20022ace511a7282e6de29c86fd",
+      "report_sha256": "f63ebdf95d36e7f0957f53d3ed19044bb896bfeac1aad7264bb7407db5e4fbd2"
+    },
+    {
+      "path": "docs/research/ai-companions/AFC-02-R5/source-requalification-2026-12-30/tapes/seed-20261021-crossing-left-player-coupled.orfl.gz",
+      "orfl_sha256": "f2b6bd52dee264f85d68ef40d6c16220a3bca44d79f965697bf073aadce0b0c2",
+      "stored_sha256": "4f603c5468bf2b8709c9e06a25c8b70dd909f90ffd1928a7c9cc6f28f4140f49",
+      "orfl_bytes": 7349340,
+      "stored_bytes": 658909,
+      "rows": 2881,
+      "solver_sha256": "6265b77b718b2befec40d72ab72aa6fc5fa5606199b3df5b0f509a4a6b058419",
+      "csv_sha256": "070b28617acae980475f82a4e76e8bfd7ca15efc4136f50eef57667c2a52d789",
+      "report_sha256": "96e9d156d21ef811e5d5557a62143f5e1d7d73f2a80a266f32b1f4a7571a2399"
+    },
+    {
+      "path": "docs/research/ai-companions/AFC-02-R5/source-requalification-2026-12-30/tapes/seed-20261021-crossing-left-player-exogenous.orfl.gz",
+      "orfl_sha256": "801593fbd09a8b5a5a0190a7d6856e7f9e48cc30f1042019799fcf01d3960eec",
+      "stored_sha256": "6a4404f1cf74c7c48413e439f5a82df398ee45cb05f5b18688bbb71928000b93",
+      "orfl_bytes": 7349380,
+      "stored_bytes": 658937,
+      "rows": 2881,
+      "solver_sha256": "6265b77b718b2befec40d72ab72aa6fc5fa5606199b3df5b0f509a4a6b058419",
+      "csv_sha256": "070b28617acae980475f82a4e76e8bfd7ca15efc4136f50eef57667c2a52d789",
+      "report_sha256": "0e1f176422c54936a66edba121cb53737610763cf7f22747b808fb6594cdd538"
+    },
+    {
+      "path": "docs/research/ai-companions/AFC-02-R5/source-requalification-2026-12-30/tapes/parallel-two-threats-ai.orfl.gz",
+      "orfl_sha256": "3cdb62984903cf4d3f960538c6fc3283656e2426602d6e51f79016d7aa7aeac8",
+      "stored_sha256": "521ff83af728f3b16db2a0a03f45d651229fa9ec6ad7b17c8cb25e9a6252343b",
+      "orfl_bytes": 7349348,
+      "stored_bytes": 1014910,
+      "rows": 2881,
+      "solver_sha256": "6265b77b718b2befec40d72ab72aa6fc5fa5606199b3df5b0f509a4a6b058419",
+      "csv_sha256": "4ba40863e9f93b9a73032aa811b208b7a982d8ce52d2121d641293710f4f5c48",
+      "report_sha256": "21d9b647a91fc640af28940084845888eb512bde1e53c91e6f7518e521a45e2d"
+    },
+    {
+      "path": "docs/research/ai-companions/AFC-02-R5/source-requalification-2026-12-30/tapes/parallel-two-threats-peer.orfl.gz",
+      "orfl_sha256": "1fd95b973342351f9e75b288e37256302ef12998a632f1460e8245c60b4281ec",
+      "stored_sha256": "39ccae836c6d21d3a205de54e42497849800015039814d9b7bc6da60dae7b300",
+      "orfl_bytes": 7349348,
+      "stored_bytes": 655788,
+      "rows": 2881,
+      "solver_sha256": "6265b77b718b2befec40d72ab72aa6fc5fa5606199b3df5b0f509a4a6b058419",
+      "csv_sha256": "cf17535f18b6214004f4f53c1485670d115fabe55d1b1dc2fe2c897412285472",
+      "report_sha256": "f4f78b9b11db774fb580d8f595a863f913c019cff48ff8e2814e72ad4c4fd9e1"
+    },
+    {
+      "path": "docs/research/ai-companions/AFC-02-R5/source-requalification-2026-12-30/tapes/parallel-two-threats-player.orfl.gz",
+      "orfl_sha256": "8f8b3db1bc3ffd589fee53c7f838a7cd4b808979e6335bcc1723bc4a69219315",
+      "stored_sha256": "b57fd6f33cf27c0d274854af314f08f3f879ddb1a065a5a34c7bf8c5496e59e7",
+      "orfl_bytes": 7349348,
+      "stored_bytes": 652594,
+      "rows": 2881,
+      "solver_sha256": "6265b77b718b2befec40d72ab72aa6fc5fa5606199b3df5b0f509a4a6b058419",
+      "csv_sha256": "8eee52beb49c4d3523c92cb6be6ce13886199f83ddc7c506e1ebd0e522869af3",
+      "report_sha256": "90d6f6faf5a8e92a8d7629c9ec6ba6a342442b934467617fa989b9d45479f003"
+    }
+  ]
+}

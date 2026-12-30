@@ -1,0 +1,42 @@
+{
+  "format": "openrc-godot-check v1",
+  "capture_id": "ac9994fb-783f-467d-90aa-17ec1f71a320",
+  "command": [
+    "<repo>/.tools/Godot_v4.8-beta2_linux.x86_64",
+    "--headless",
+    "--path",
+    "app",
+    "--audio-driver",
+    "Dummy",
+    "--script",
+    "<repo>/research/ai-companions/encounter_probe.gd",
+    "--",
+    "--out=<repo>/tmp/afc/parallel"
+  ],
+  "cwd": "<repo>",
+  "started_utc": "2026-12-30T11:24:45.990891+00:00",
+  "label": "companion-parallel",
+  "log": "<repo>/tmp/afc/checks/companion-parallel-r0dzjn24/engine.log",
+  "report": "<repo>/tmp/afc/checks/companion-parallel-r0dzjn24/report.json",
+  "timeout_seconds": 2400.0,
+  "max_log_bytes": 8388608,
+  "warnings_as_errors": false,
+  "required_text": [
+    "COMPANION ENCOUNTER SURVEY COMPLETE"
+  ],
+  "process_exit": 0,
+  "complete": true,
+  "counts": {
+    "error": 0,
+    "warning": 0
+  },
+  "diagnostics": [],
+  "missing_required_text": [],
+  "reason": "passed",
+  "detail": "",
+  "exit_code": 0,
+  "ok": true,
+  "elapsed_seconds": 118.695182,
+  "log_bytes": 3346,
+  "log_sha256": "f88985035be9d517b952642923fdf91f3cbe6f8ac1d3ae4ba9d4cde1a90d6199"
+}

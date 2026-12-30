@@ -1,0 +1,30 @@
+Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
+
+aircraft data warning: inertia: Jyy = 0.3692 kg·m2 is 2.02× the scaled UltraStick25e value
+aircraft data warning: inertia: Jyy = 0.3692 kg·m2 is 2.02× the scaled UltraStick25e value
+aircraft data warning: inertia: Jyy = 0.3692 kg·m2 is 2.02× the scaled UltraStick25e value
+aircraft data warning: inertia: Jyy = 0.3692 kg·m2 is 2.02× the scaled UltraStick25e value
+aircraft data warning: inertia: Jyy = 0.3692 kg·m2 is 2.02× the scaled UltraStick25e value
+aircraft data warning: inertia: Jyy = 0.3692 kg·m2 is 2.02× the scaled UltraStick25e value
+aircraft data warning: inertia: Jyy = 0.3692 kg·m2 is 2.02× the scaled UltraStick25e value
+aircraft data warning: inertia: Jyy = 0.3692 kg·m2 is 2.02× the scaled UltraStick25e value
+aircraft data warning: inertia: Jyy = 0.3692 kg·m2 is 2.02× the scaled UltraStick25e value
+aircraft data warning: inertia: Jyy = 0.3692 kg·m2 is 2.02× the scaled UltraStick25e value
+aircraft data warning: inertia: Jyy = 0.3692 kg·m2 is 2.02× the scaled UltraStick25e value
+aircraft data warning: inertia: Jyy = 0.3692 kg·m2 is 2.02× the scaled UltraStick25e value
+aircraft data warning: inertia: Jyy = 0.3692 kg·m2 is 2.02× the scaled UltraStick25e value
+aircraft data warning: inertia: Jyy = 0.3692 kg·m2 is 2.02× the scaled UltraStick25e value
+aircraft data warning: inertia: Jyy = 0.3692 kg·m2 is 2.02× the scaled UltraStick25e value
+Flight log REC: /srv/openrc/vehicle-fixes/ground/tmp/afc/parallel/parallel-two-threats-ai.orfl
+Flight log REC: /srv/openrc/vehicle-fixes/ground/tmp/afc/parallel/parallel-two-threats-player.orfl
+Flight log REC: /srv/openrc/vehicle-fixes/ground/tmp/afc/parallel/parallel-two-threats-peer.orfl
+Flight log saved: /srv/openrc/vehicle-fixes/ground/tmp/afc/parallel/parallel-two-threats-ai.orfl (2880 ticks)
+Flight log saved: /srv/openrc/vehicle-fixes/ground/tmp/afc/parallel/parallel-two-threats-player.orfl (2880 ticks)
+Flight log saved: /srv/openrc/vehicle-fixes/ground/tmp/afc/parallel/parallel-two-threats-peer.orfl (2880 ticks)
+aircraft data warning: inertia: Jyy = 0.3692 kg·m2 is 2.02× the scaled UltraStick25e value
+aircraft data warning: inertia: Jyy = 0.3692 kg·m2 is 2.02× the scaled UltraStick25e value
+aircraft data warning: inertia: Jyy = 0.3692 kg·m2 is 2.02× the scaled UltraStick25e value
+COMPANION ENCOUNTER SURVEY REPORT /srv/openrc/vehicle-fixes/ground/tmp/afc/parallel/report.json
+COMPANION ENCOUNTER SURVEY LOGS {"seed-20261020-parallel-two-threats":{"ai":{"path":"/srv/openrc/vehicle-fixes/ground/tmp/afc/parallel/parallel-two-threats-ai.orfl","rows_written":2881,"sha256":"3cdb62984903cf4d3f960538c6fc3283656e2426602d6e51f79016d7aa7aeac8","stop_error":0,"verified":true},"peer":{"path":"/srv/openrc/vehicle-fixes/ground/tmp/afc/parallel/parallel-two-threats-peer.orfl","rows_written":2881,"sha256":"1fd95b973342351f9e75b288e37256302ef12998a632f1460e8245c60b4281ec","stop_error":0,"verified":true},"player":{"path":"/srv/openrc/vehicle-fixes/ground/tmp/afc/parallel/parallel-two-threats-player.orfl","rows_written":2881,"sha256":"8f8b3db1bc3ffd589fee53c7f838a7cd4b808979e6335bcc1723bc4a69219315","stop_error":0,"verified":true}}}
+COMPANION ENCOUNTER SURVEY VALID_RUNS true DETERMINISTIC_REPEAT true SEPARATION_GATES false
+COMPANION ENCOUNTER SURVEY COMPLETE

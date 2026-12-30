@@ -4,6 +4,8 @@ Use the [player and developer guide](../../AI-FLIGHT-COMPANIONS.md) for controls
 
 ## Source admission
 
+On December 30 the [source requalification](AFC-02-R5/source-requalification-2026-12-30/README.md) qualified the companions on the vehicle audit repairs at `5d4f95038`, on official Linux Godot 4.8 beta2 with the GDScript reference. The profile now pins solver `c3d63ae0…` and Stik data `07e5e219…`, and nine new tapes are the rebind baseline. The same run renewed the Main and AppRoot pins.
+
 The [21 December keyboard and shell renewal](AFC-02-R6/README.md#2026-12-21-keyboard-and-shell-renewal) covers Main and AppRoot at `6e3dff5e1` with the [existing solver qualification](AFC-02/rebinds/2026-12-21-ed609671-to-a01f740d.json).
 
 On December 19 the H6 math3d routing in `ground_start.gd` (`f72337310`) changed the solver identity again. The [re-bind](AFC-02/rebinds/2026-12-19-9cf835f6-to-eed04c7a.json) found all nine tapes byte-identical, and the profile now pins `eed04c7a…`.
