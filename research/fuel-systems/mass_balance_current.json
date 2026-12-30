@@ -1,6 +1,86 @@
 {
  "aircraft": [
   {
+   "balance_fuel_state": "empty_tanks",
+   "catalog_ids": [
+    "a10-thunderbolt"
+   ],
+   "cg_range_check": {
+    "plan_cg_x_m": 0.1525,
+    "plan_state": "empty",
+    "status": "not_declared"
+   },
+   "cg_tolerance_m": 0.001,
+   "energy": "finite_liquid_fuel",
+   "file": "a10_thunderbolt.json",
+   "flags": [
+    "missing_neutral_point",
+    "cg_range_not_declared"
+   ],
+   "fuel_items": [
+    {
+     "energy_source": "kerosene",
+     "id": "fuel_flight",
+     "mass_kg": 3.2407,
+     "position_m": [
+      0.14,
+      0.0,
+      0.073
+     ],
+     "size_m": [
+      0.34,
+      0.17,
+      0.16
+     ]
+    }
+   ],
+   "id": "a10-thunderbolt",
+   "inventory_identity": {
+    "idless_inventory_items": 0,
+    "physical_identity_version": 1
+   },
+   "mac_m": 0.428275,
+   "neutral_donor_items": [],
+   "neutral_point": null,
+   "plan_cg_m": [
+    0.1525,
+    0.0,
+    0.059587
+   ],
+   "plan_cg_matches_inventory": true,
+   "plan_cg_state": "empty",
+   "states": {
+    "declared": {
+     "cg_m": [
+      0.150863,
+      0.0,
+      0.061344
+     ],
+     "cg_shift_from_declared_mm": 0.0,
+     "mass_kg": 24.7407
+    },
+    "empty": {
+     "cg_m": [
+      0.1525,
+      0.0,
+      0.059587
+     ],
+     "cg_shift_from_declared_mm": 1.637,
+     "mass_kg": 21.5
+    },
+    "full": {
+     "cg_m": [
+      0.149605,
+      0.0,
+      0.062694
+     ],
+     "cg_shift_from_declared_mm": -1.258,
+     "mass_kg": 27.9814
+    }
+   },
+   "variant_kind": "catalog"
+  },
+  {
    "balance_fuel_state": "as_inventory",
    "catalog_ids": [
     "extra-300-electric"
@@ -88,6 +168,52 @@
      ],
      "cg_shift_from_declared_mm": 0.0,
      "mass_kg": 2.0448
+    }
+   },
+   "variant_kind": "catalog"
+  },
+  {
+   "balance_fuel_state": "as_inventory",
+   "catalog_ids": [
+    "impulso-xl"
+   ],
+   "cg_range_check": {
+    "plan_cg_x_m": 0.15,
+    "plan_state": "declared",
+    "status": "not_declared"
+   },
+   "cg_tolerance_m": 0.001,
+   "energy": "pack_ecm",
+   "file": "battery/impulso_xl_pack.json",
+   "flags": [
+    "missing_neutral_point",
+    "cg_range_not_declared"
+   ],
+   "fuel_items": [],
+   "id": "impulso-xl",
+   "inventory_identity": {
+    "idless_inventory_items": 0,
+    "physical_identity_version": 1
+   },
+   "mac_m": 0.456986,
+   "neutral_donor_items": [],
+   "neutral_point": null,
+   "plan_cg_m": [
+    0.15,
+    0.0,
+    -0.005
+   ],
+   "plan_cg_matches_inventory": true,
+   "plan_cg_state": "declared",
+   "states": {
+    "declared": {
+     "cg_m": [
+      0.15,
+      -0.0,
+      -0.005
+     ],
+     "cg_shift_from_declared_mm": 0.0,
+     "mass_kg": 2.08
     }
    },
    "variant_kind": "catalog"
@@ -664,6 +790,52 @@
      ],
      "cg_shift_from_declared_mm": 0.0,
      "mass_kg": 2.0448
+    }
+   },
+   "variant_kind": "catalog"
+  },
+  {
+   "balance_fuel_state": "as_inventory",
+   "catalog_ids": [
+    "impulso-xl"
+   ],
+   "cg_range_check": {
+    "plan_cg_x_m": 0.15,
+    "plan_state": "declared",
+    "status": "not_declared"
+   },
+   "cg_tolerance_m": 0.001,
+   "energy": "fixed_voltage",
+   "file": "impulso_xl.json",
+   "flags": [
+    "missing_neutral_point",
+    "cg_range_not_declared"
+   ],
+   "fuel_items": [],
+   "id": "impulso-xl",
+   "inventory_identity": {
+    "idless_inventory_items": 0,
+    "physical_identity_version": 1
+   },
+   "mac_m": 0.456986,
+   "neutral_donor_items": [],
+   "neutral_point": null,
+   "plan_cg_m": [
+    0.15,
+    0.0,
+    -0.005
+   ],
+   "plan_cg_matches_inventory": true,
+   "plan_cg_state": "declared",
+   "states": {
+    "declared": {
+     "cg_m": [
+      0.15,
+      -0.0,
+      -0.005
+     ],
+     "cg_shift_from_declared_mm": 0.0,
+     "mass_kg": 2.08
     }
    },
    "variant_kind": "catalog"
@@ -2309,11 +2481,13 @@
  ],
  "coverage": {
   "catalog_aircraft_ids": [
+   "a10-thunderbolt",
    "big-gasser-123",
    "extra-300-electric",
    "f4u-corsair-250",
    "gp-extra-300s-60",
    "guaro3d-twin-porter",
+   "impulso-xl",
    "jensen-das-ugly-stik-60",
    "mega-stick",
    "mega-stick-aft-sweep",
@@ -2331,8 +2505,10 @@
    "turbo-lumber-evolution"
   ],
   "catalog_covered_files": [
+   "a10_thunderbolt.json",
    "battery/extra_300_electric_pack.json",
    "battery/guaro3d_twin_porter_pack.json",
+   "battery/impulso_xl_pack.json",
    "battery/moonrunner_x99_6s_pack.json",
    "battery/stik_electric_6s_pack.json",
    "battery/turbo_lumber_evolution_4s_pack.json",
@@ -2341,6 +2517,7 @@
    "f4u_corsair_250.json",
    "gp_extra_300s_60.json",
    "guaro3d_twin_porter.json",
+   "impulso_xl.json",
    "jensen_ugly_stik_60.json",
    "mega_stick.json",
    "mega_stick_aft_sweep.json",
@@ -2358,8 +2535,10 @@
    "turbo_lumber_evolution.json"
   ],
   "catalog_data_files": [
+   "a10_thunderbolt.json",
    "battery/extra_300_electric_pack.json",
    "battery/guaro3d_twin_porter_pack.json",
+   "battery/impulso_xl_pack.json",
    "battery/moonrunner_x99_6s_pack.json",
    "battery/stik_electric_6s_pack.json",
    "battery/turbo_lumber_evolution_4s_pack.json",
@@ -2368,6 +2547,7 @@
    "f4u_corsair_250.json",
    "gp_extra_300s_60.json",
    "guaro3d_twin_porter.json",
+   "impulso_xl.json",
    "jensen_ugly_stik_60.json",
    "mega_stick.json",
    "mega_stick_aft_sweep.json",
@@ -2387,8 +2567,10 @@
   "catalog_missing_files": [],
   "errors": [],
   "reported_airplane_files": [
+   "a10_thunderbolt.json",
    "battery/extra_300_electric_pack.json",
    "battery/guaro3d_twin_porter_pack.json",
+   "battery/impulso_xl_pack.json",
    "battery/moonrunner_x99_6s_pack.json",
    "battery/stik_electric_6s_pack.json",
    "battery/turbo_lumber_evolution_4s_pack.json",
@@ -2399,6 +2581,7 @@
    "glider/minuet_e.json",
    "gp_extra_300s_60.json",
    "guaro3d_twin_porter.json",
+   "impulso_xl.json",
    "jensen_ugly_stik_60.json",
    "mega_stick.json",
    "mega_stick_aft_sweep.json",

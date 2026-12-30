@@ -83,6 +83,10 @@ class SkinKits(unittest.TestCase):
             self.assertNotIn(family, families)
             families.add(family)
         families.add("hx-700")
+        # These fly without a player paint kit so far; test_skin_fleet.gd checks that Home offers none.
+        for family in ("impulso-xl", "a10-thunderbolt"):
+            self.assertIn(family, families)
+            families.remove(family)
         self.assertEqual(set(self.models), families)
 
     def test_generator_clears_active_and_inactive_browser_paths(self):
