@@ -1788,10 +1788,10 @@
           "source": "research/a10-thunderbolt/build_aircraft.py, static reaction shares at reference fill, 21.6 rad/s aggregate spring and 0.30 damping ratio on m/3, AV09 estimate"
         },
         "max_compression": {
-          "value": 0.095,
+          "value": 0.1,
           "unit": "m",
           "kind": "estimated",
-          "source": "research/a10-thunderbolt/build_aircraft.py, unmeasured RC installation estimate, pneumatic gear compliance limit"
+          "source": "research/a10-thunderbolt/build_aircraft.py, unmeasured RC installation estimate, pneumatic gear compliance limit, survives the GP-06c reserve drop"
         },
         "max_steering": {
           "value": 0.0,
@@ -1884,10 +1884,10 @@
           "source": "research/a10-thunderbolt/build_aircraft.py, static reaction shares at reference fill, 21.6 rad/s aggregate spring and 0.30 damping ratio on m/3, AV09 estimate"
         },
         "max_compression": {
-          "value": 0.095,
+          "value": 0.1,
           "unit": "m",
           "kind": "estimated",
-          "source": "research/a10-thunderbolt/build_aircraft.py, unmeasured RC installation estimate, pneumatic gear compliance limit"
+          "source": "research/a10-thunderbolt/build_aircraft.py, unmeasured RC installation estimate, pneumatic gear compliance limit, survives the GP-06c reserve drop"
         },
         "max_steering": {
           "value": 0.0,
@@ -1980,10 +1980,10 @@
           "source": "research/a10-thunderbolt/build_aircraft.py, static reaction shares at reference fill, 21.6 rad/s aggregate spring and 0.30 damping ratio on m/3, AV09 estimate"
         },
         "max_compression": {
-          "value": 0.095,
+          "value": 0.1,
           "unit": "m",
           "kind": "estimated",
-          "source": "research/a10-thunderbolt/build_aircraft.py, unmeasured RC installation estimate, pneumatic gear compliance limit"
+          "source": "research/a10-thunderbolt/build_aircraft.py, unmeasured RC installation estimate, pneumatic gear compliance limit, survives the GP-06c reserve drop"
         },
         "max_steering": {
           "value": 20.0,

@@ -175,7 +175,7 @@ def landing_gear(donor, mass, cg):
             retraction_path=q([x for xyz in path for x in xyz], "m", "derived", src),
             stiffness=q(k, "N/m", "derived", spring),
             damping=q(.6 * math.sqrt(k * mass / 3), "N·s/m", "derived", spring),
-            max_compression=q(.095, "m", "estimated", EST + ", pneumatic gear compliance limit"),
+            max_compression=q(.1, "m", "estimated", EST + ", pneumatic gear compliance limit, survives the GP-06c reserve drop"),
             max_steering=q(20. if key == "nose" else 0., "deg")))
     gear = dict(description="Pneumatic tricycle retracts with offset steerable nosewheel and braked mains", contacts=contacts)
     for key in ("rolling_resistance", "side_friction", "peak_slip_angle", "breakaway_factor"):

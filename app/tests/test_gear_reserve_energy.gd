@@ -87,10 +87,10 @@ static func support_pitch(gear: Dictionary) -> float:
 	var mains := PackedFloat64Array()
 	var other := PackedFloat64Array()
 	for c: Dictionary in gear.contacts:
-		if str(c.name).begins_with("main"):
-			mains = c.position
-		else:
+		if str(c.name) in ["nose", "tail"]:
 			other = c.position
+		else: # "main_left", or plain "left" on the A-10
+			mains = c.position
 	return atan((mains[2] - other[2]) / (mains[0] - other[0]))
 
 
