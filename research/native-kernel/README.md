@@ -441,9 +441,9 @@ The coupled electric sources belong to Turbo Lumber and X8.
 
 | Coverage | Qualified implementation |
 | --- | --- |
-| Ten fixed-wing catalog aircraft, default battery and ideal variants; representative tested Workshop variants | Prepared flaps, wing polars, elevons, propeller axes; capability-based admission after exact oracles, not exhaustive user-authored model qualification |
+| The ten fixed-wing aircraft in the catalog on 28 October 2026, default battery and ideal variants; representative tested Workshop variants | Prepared flaps, wing polars, elevons, propeller axes; capability-based admission after exact oracles, not exhaustive user-authored model qualification |
 | Legacy, coupled electric, finite glow two/four-stroke, liquid combustion and turbine | Same-stage shaft/source rates, batteries, live fuel mass, events and stop projections |
-| X-Cell helicopter | Prepared controls, drive, rotors, skid memory, body derivative on dry terrain; independent vehicle gates |
+| X-Cell helicopter | Prepared controls, drive, rotors, skid memory, body derivative on dry terrain and the validated lake bed; independent vehicle gates |
 | Admitted weather configurations | Stage-time gusts/OU, vertical atmosphere, spatial profiles/modes/thermals and local point flow |
 | Supported start/contact and flight lifecycle | Retractable gear, soft contacts, transported wake, failures, resets, rollback and exact replay |
 | Default delivery | Source-bound fleet qualification, separately classified refusals and terminals, package/replay checks and paired measurements |
@@ -493,8 +493,8 @@ surface/lake/soft-contact setters reprepare at a boundary. Per-tick comparisons 
 changes before stale coefficients can run; they do not serialize, hash or decode the model each tick.
 
 Native checkpoints use an outer `openrc-flight-checkpoint v14` envelope carrying the backend and library identity.
-Helicopter native checkpoints use `openrc-helicopter-checkpoint v9`, retaining the reference v8 physical fields,
-heading-memory law, contact law and lake identity, and adding the backend identity. Versions v1–v7 are explicitly
+Helicopter native checkpoints use `openrc-helicopter-checkpoint v11`, retaining the reference v10 physical fields,
+heading-memory law, contact law and lake identity, and adding the backend identity. Versions v1–v9 are explicitly
 refused. The dry contact law retains its identity. Lake-enabled checkpoints also require the swept-water law.
 The helicopter stage oracle exercises the stock lake on Linux and Windows, including both starts, checkpoint
 continuation, bank and shore samples, low overflight and a water strike. Pass `--option time-lake=true` to

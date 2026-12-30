@@ -139,7 +139,7 @@ python3 research/aircraft-editor/test_descriptor_checkout.py
 
 The checkout test creates and removes disposable Git fixture repositories, including fixture commits, under ignored `.tools/`; it never stages or commits the working repository. It checks LF/CRLF checkouts and generator consistency. A descriptor rejection must be resolved in the owning aircraft/module pipeline; do not weaken assertions or hand-edit generated descriptors.
 
-After source changes, follow the [model → customization → descriptor generation order](AIRCRAFT_CONTRACT.md#model-and-package-contract), then repeat the checks above and review the generated diff. Honor `.gitattributes`: exact aircraft bytes and model-manifest hashes are inputs. Presentation-only changes do not rewrite physical manifests. `test_presentation_sources.gd` checks the exported presentation proof package.
+After source changes, follow the [model → customization → descriptor generation order](AIRCRAFT_CONTRACT.md#model-and-package-contract), then repeat the checks above and review the generated diff. Changed aircraft data also needs the ledger, costs and mass report: follow the [full order](../.agents/skills/openrc-vehicles/references/registration.md#2-generate-in-this-order). Honor `.gitattributes`: exact aircraft bytes and model-manifest hashes are inputs. Presentation-only changes do not rewrite physical manifests. `test_presentation_sources.gd` checks the exported presentation proof package.
 
 `app/test.sh` discovers the focused GDScript suites as part of the full suite. For native Windows, import first using [developer setup](#developer-setup), then run every Workshop suite:
 

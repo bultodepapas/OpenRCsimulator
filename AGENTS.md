@@ -51,6 +51,7 @@ Check the [tool index](docs/tools/README.md) before writing a probe. Open the ma
 | Tests, traces, flight cards, captures or compiler warnings | [openrc-tools](.agents/skills/openrc-tools/SKILL.md) |
 | Drive or debug the running app | [openrc-debug](.agents/skills/openrc-debug/SKILL.md) |
 | Repeatable scenarios and performance tours | [openrc-godtest](.agents/skills/openrc-godtest/SKILL.md) |
+| Build, change or finish any vehicle: aircraft, cars, boats and the rest | [openrc-vehicles](.agents/skills/openrc-vehicles/SKILL.md) |
 | Paints, liveries and material finishes | [openrc-skins](.agents/skills/openrc-skins/SKILL.md) |
 | Blender assets and export | [openrc-blender](.agents/skills/openrc-blender/SKILL.md), before any general Blender skill |
 | Free disk space or delete old leftovers on any machine | [openrc-cleanup](.agents/skills/openrc-cleanup/SKILL.md) |

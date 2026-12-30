@@ -205,7 +205,7 @@ Choosing spatial weather also chooses the point-inflow law, even when the wind i
 | Vehicle | Accepted air | Known limits |
 | --- | --- | --- |
 | Helicopter · [session](../app/sim/helicopter_flight_session.gd) | Mean wind, repeating gusts, uniform custom air | Refuses spatial wind, turbulence and vertical air. One wind sample for the whole rotor. Inflow lag, low-RPM blend and vortex-ring handling are chosen approximations. [Inflow](../app/physics/rotorcraft/inflow.gd) · [dynamic inflow](../app/physics/rotorcraft/dynamic_inflow.gd) · [main rotor](../app/physics/rotorcraft/main_rotor.gd) |
-| FPV quad · [session](../app/sim/multirotor/session.gd) | Calm or steady uniform wind up to 8 m/s | Density affects airframe drag. Rotor thrust and torque ignore density and axial inflow. [Rotor](../app/physics/multirotor/rotor.gd) |
+| FPV quad · [session](../app/sim/multirotor/session.gd) | Calm or steady uniform wind up to 8 m/s | Density affects airframe drag. Rotor thrust and torque follow the air speed at each hub and ignore density. Flights started from Home are always calm. [Rotor](../app/physics/multirotor/rotor.gd) |
 | Airship · [session](../app/sim/airship/session.gd) | Calm or steady uniform wind up to 4 m/s | Density is fixed at release. [Hull law](../app/physics/airship/airship_dynamics.gd) |
 | Ground vehicles · [session](../app/sim/ground_vehicle/session.gd) | None | No aerodynamic wind load |
 

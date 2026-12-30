@@ -22,16 +22,21 @@ Separate whole-build inventory coverage from priced coverage. Completeness needs
 
 ## Generate and verify both runtime records
 
-1. Refresh the [research catalog](../../research/crash-economics/build_catalog.py) when its price inputs change. Edit the [game-profile source](../../research/crash-economics/cost-profiles.json) for changes to damage rules, package choices or allowances. The [runtime generator](../../research/crash-economics/build_runtime.py) produces the legacy catalog, repair recipes and [packaged game-profile companion](../../app/data/economy/cost-profiles.json). Review the catalog and profile diff. Use integer cents for all calculations, normalizing whole-valued JSON amounts at load.
+1. Refresh the [research catalog](../../research/crash-economics/build_catalog.py) after any edit to `aircraft-costing.json`, including a renewed hash. Edit the [game-profile source](../../research/crash-economics/cost-profiles.json) for changes to damage rules, package choices or allowances. The [runtime generator](../../research/crash-economics/build_runtime.py) produces the legacy catalog, repair recipes and [packaged game-profile companion](../../app/data/economy/cost-profiles.json). Review the catalog and profile diff. Use integer cents for all calculations, normalizing whole-valued JSON amounts at load.
 2. The closed legacy catalog validates aircraft route coverage, quantities, disjoint inventory allocations, source hashes, references and declared missing coverage. Its separate historical loader can keep costs after a file-byte change if the reviewed `physical_signature` still agrees on item names, masses, energy sources, contact and propulsion identities. The report discloses that fallback. The generator still requires regeneration. [Legacy loader](../../app/economy/catalog.gd) · [Historical implementation](../research/crash-damage-investigations/CR-29-32/README.md)
 3. Current normal-play assessment requires `openrc-cost-profiles v3`, normalized `local-contact-v2` damage rules and an `openrc-aircraft-economics v2` financial dossier. Pin exact reviewed base and registered-pack hashes. Check parent/child coverage, qualified local source/probe mappings, independent per-target responses, service allowances, price provenance, frozen package contents and DIY/shop labor. Keep sold quantities separate from installed quantities and avoid duplicate mass or charges. Even matching IDs or a legacy signature cannot admit arbitrary physical/geometry drift or a Workshop variant. A missing essential price fails its class and fleet coverage. [Profile validator](../../app/economy/cost_profile.gd) · [CR-40 verification and open release gates](../research/crash-damage-investigations/CR-40/README.md)
 4. Run the commands below from the repository root. Use the [checked runner](../tools/shared.md#one-godot-script) for `test_economy_catalog.gd`, `test_cost_profiles.gd`, `test_crash_cost_fleet.gd` and `test_crash_cost_common_coverage.gd` in `app/tests/`. The last test checks essential groups independently, every declared zone and archive round trips. Include affected incident, transaction and report consumers.
 
 ```sh
+python3 research/crash-economics/build_catalog.py
 python3 research/crash-economics/build_runtime.py
+python3 research/crash-economics/build_catalog.py --check
 python3 research/crash-economics/build_runtime.py --check
 python3 research/crash-economics/test_runtime_data.py
+python3 research/crash-economics/audit_game_costs.py
 ```
+
+The last command counts services that cost more than the new part. It reports them without failing.
 
 ## Preserve price and incident identities
 
