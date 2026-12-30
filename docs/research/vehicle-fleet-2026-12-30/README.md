@@ -38,7 +38,8 @@ It found 33 defects. The owner then asked for all of them to be repaired and lef
 Also repaired:
 
 - The driver-strike box uses each car's real outline and mass.
-- **Stopped propeller.** An electric airplane that rolled very fast with its propeller stopped made the simulation refuse the step and stop. The propeller now stays still and the flight goes on, in both flight backends. With a turning propeller nothing changes
+- **Stopped propeller.** A hard touchdown on one wheel or one float with the engine stopped could make the simulation stop. The shaft law refused to answer when the airframe turned the propeller backwards. It now holds the propeller still in electric, gasoline and glow aircraft, in both flight backends. A normal flight is bit-identical.
+- **Runway start refused.** In a 5 m/s crosswind the 2 kg Impulso XL cannot stand still at idle, and the start is refused. That is the physics. The player used to read the solver's own words and now reads plain ones.
 
 ## Damage and costs
 
