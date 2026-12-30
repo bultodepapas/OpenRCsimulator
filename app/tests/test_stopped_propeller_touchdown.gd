@@ -30,8 +30,8 @@ func _check(label: String, passed: bool, detail := "") -> void:
 func _run() -> void:
 	for bank: float in [-12.0, 12.0]:
 		_heron(bank)
-	# Two electrics that stopped, and a liquid-fuel airplane whose bearing friction is enough by itself.
-	for id: String in ["extra_300_electric", "impulso_xl", "p51d_mustang_120"]:
+	# Two electrics and a gasoline airplane, because each shaft family has its own copy of the rest rule.
+	for id: String in ["extra_300_electric", "impulso_xl", "big_gasser_123"]:
 		for bank: float in [-12.0, 12.0]:
 			_airplane(id, bank, NativeStage.BACKEND_REFERENCE)
 			if NativeStage.library_status().get("ok", false):
@@ -84,8 +84,7 @@ func _airplane(id: String, bank: float, backend: String) -> void:
 	s.sim.state = body
 	s.sim.continuous = values
 	s.resume()
-	_settle(s, "%s, one wheel, bank %.0f, %s" % [id, bank, s.stage_backend_identity().get("backend", backend)],
-		bank < 0.0 and Propulsion.is_electric(s.aircraft.model.propulsion))
+	_settle(s, "%s, one wheel, bank %.0f, %s" % [id, bank, s.stage_backend_identity().get("backend", backend)], bank < 0.0)
 	s.free()
 
 
