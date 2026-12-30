@@ -26,9 +26,9 @@ Read the [dossier rules](../../../../docs/aircraft/damage-cost-dossiers.md) and 
    python3 research/crash-economics/audit_game_costs.py
    ```
 
-   The audit lists services that cost more than a new part. It does not fail. Your vehicle should add none.
-8. **Test:** `test_economy_catalog`, `test_cost_profiles`, `test_crash_cost_fleet`, `test_crash_cost_common_coverage`, `test_crash_sections`, `test_crash_locality`, `test_crash_masses`. Several hold a fleet count or list.
-9. **Try four landings.** No fleet test does this yet.
+   The generator refuses a service that costs more than the new part.
+8. **Test:** `test_economy_catalog`, `test_cost_profiles`, `test_crash_cost_fleet`, `test_crash_cost_common_coverage`, `test_landing_costs`, `test_crash_sections`, `test_crash_locality`, `test_crash_masses`. Several hold a fleet count or list.
+9. **Try four landings.** `test_landing_costs` flies them for the MoonRunner only. Add your belly lander there.
 
    | Case | Expected |
    | --- | --- |
@@ -43,7 +43,7 @@ Read the [dossier rules](../../../../docs/aircraft/damage-cost-dossiers.md) and 
 
 ## Rules for zones and prices
 
-- Bill the part a pilot would point at. The generator checks that a component exists. It cannot tell that a fin was charged to the fuselage.
+- Bill the part a pilot would point at. The generator checks that a component exists. `test_landing_costs` checks that wingtip and tail points bill the wing and the tail.
 - `service_minor` is never above the replacement price. Do not copy it from another airplane.
 - Keep one component per side. A group of two that needs one replacement makes the total unknown.
 - Electronics, battery and tanks have no zone on purpose.
@@ -52,26 +52,48 @@ Read the [dossier rules](../../../../docs/aircraft/damage-cost-dossiers.md) and 
 | Zone | Free below | Replace at |
 | --- | --- | --- |
 | Hull depth | 3 mm | 25 mm, or a hit that ends the flight |
+| Belly of a belly lander | 8 mm | 25 mm |
 | Gear compression | 0.8 | 1.0 |
 | Parts behind a propeller strike | 12 m/s and 6,000 rpm | 45 m/s or 20,000 rpm. Use 10,000 rpm for a large slow propeller |
 | Engine or turbine | 1–6 m/s | 18–40 m/s |
 
-These defaults do not scale with weight. Review them below 1 kg and above 10 kg.
+Use the same depth limits for every size of airplane. The hull spring is normalized by mass, so depth measures vertical speed: about 7.6 mm for each m/s at any weight. The speed that breaks similar structures of one material does not grow with size either. The free depth stays at 3 mm or more, because a resting airplane sinks 2.7 mm.
+
+Only an airplane with its own `crash_depth` gets other limits: `build_profiles.py` multiplies them by that depth over the shared 0.08 m. For the MoonRunner (0.12 m) the belly is free to 12 mm and is replaced at 37.5 mm.
+
+A folding propeller may add a follow-up row for itself. Below its two free limits a strike costs nothing; above them the propeller is replaced.
 
 ## Other families
 
 | Family | Handling damage | Breakup | Bill |
 | --- | --- | --- | --- |
-| Cars, tracks | `vehicle_damage.gd` cuts drive, and steering on tracks. Energies fit the MT8 | Dents only | None |
-| Boats | `impact.gd`: hull, propeller and rudder | None | None. Percentages only |
+| Cars, tracks | `vehicle_damage.gd` cuts drive, and steering on tracks. Energies fit the MT8 | Dents only | From the damage values, [below](#cars-tracks-and-boats) |
+| Boats | `impact.gd`: hull, propeller and rudder | None | From the damage values, [below](#cars-tracks-and-boats) |
 | Quad | Rotor health scales thrust | Blades and chips | Small preview |
 | Blimp, gliders | Contact ends the flight | Skin deforms, gliders break | Inspection note without a price |
 | Helicopter | Contact ends the flight | Own wreck | Own card with a blade allowance |
-| Heron | Contact ends the flight | None | None |
+| Heron | Contact ends the flight | None | Same report as the airplanes, [below](#floatplanes) |
 
 Quad, blimp, glider and helicopter bills pin the hash of the vehicle file in `app/data/economy/specialty-aircraft.json` or `xcell-research.json`. `flight_incident.gd` and `rotor_incident.gd` pin the hash of those two files. Renew the first, then the second. **If either is stale the bill disappears and the game says nothing.** Run `test_flight_incident` for the quad and blimp and `test_rotor_incident` for the helicopter. The gliders have no such test.
 
-Whether cars, boats and floatplanes should have a repair cost is an open owner decision. Do not invent one inside another task.
+### Cars, tracks and boats
+
+These keep a damage value from 0 to 1 for each area. Their bill is a function of those values and nothing else, so it cannot charge twice and needs no file hash.
+
+- **Prices and limits:** `app/data/economy/vehicle-costs.json`, edited by hand. Every part lists the damage areas that belong to it, the damage at which it is serviced and at which it is replaced, and both prices. Every area needs at least one part.
+- **Bill:** `app/economy/health_incident.gd` makes the same report an airplane gets. `app/ui/vehicle_bill.gd` shows it on the same card: a notice while moving, the full card after two seconds at rest or when a boat run ends, and the previous bill behind a button after a repair. It ignores replays and scripted runs, and `--accident-report=off` removes it.
+- **New part name:** add it to `COMPONENT_LABELS` in `app/ui/accident_report.gd` and to all eight `.po` files.
+- **Check:** `python3 research/crash-economics/test_vehicle_costs.py`, `test_vehicle_bill`, `test_ui_language`. A new vehicle without prices fails the first.
+
+### Floatplanes
+
+A floatplane uses the airplane dossier, profile and report. Follow [the airplane steps](#repair-costs-for-an-airplane) with these differences:
+
+- `build_runtime.py` finds every file in `app/data/floatplanes/`. Add the same id and path to `FLOATPLANES` in `app/economy/routes.gd`, because these airplanes are outside the aircraft catalog.
+- The profile needs `float_left`, `float_right` and a zone for `probe_belly`. The float keel points exist only in the running session, so `routes.gd` makes their zones: each bills the float on its side, with the belly limits.
+- A landing that is too hard for the floats is a structural hit and bills one float. Any other part in the water asks for an inspection and shows no price for it.
+- `heron_bill.gd` connects the report to the activity. It has no Pause menu, so "More options" becomes "Return to Home".
+- **Check:** `test_heron_bill`.
 
 ## When you test
 

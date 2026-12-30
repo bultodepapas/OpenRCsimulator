@@ -74,6 +74,12 @@ var _burst: Spray
 var _manual_view := false
 var _subframe := 0
 var _damage: Label
+## Repair bill, as for airplanes. Off with --accident-report=off, in scripted runs and when a caller clears the flag.
+const VehicleBill := preload("res://ui/vehicle_bill.gd")
+const VehicleRoster := preload("res://app_state/vehicle_roster.gd")
+const INCIDENT_CARD_HEIGHT := 196.0
+var accident_reports_enabled := true
+var _bill: Node
 var _throttle := 0.0
 var _steering := 0.0
 var _status: Label
@@ -147,6 +153,7 @@ func prepare_activity() -> void:
 		_burst = Spray.new()
 		add_child(_burst)
 	_build_hud()
+	_bill = VehicleBill.create(self, vehicle_id, VehicleRoster.entry(vehicle_id).name, accident_reports_enabled, INCIDENT_CARD_HEIGHT)
 	_build_course()
 	_sync_lake()
 	if enable_audio:
@@ -526,6 +533,16 @@ func _process(_delta: float) -> void:
 				_immersion, _wet_speed, absf(sim.state[4]))
 	_update_hud(speed, rpm, motor)
 	_update_course(clock)
+	_update_bill(speed)
+
+
+## A replay repeats damage that was already billed, so it adds nothing.
+func _update_bill(speed: float) -> void:
+	if _bill == null or session.replaying or scripted_sticks.is_valid():
+		return
+	var sim := session.sim
+	_bill.observe(sim.aux.slice(Impact.HULL, Impact.SCUFF_X), sim.tick, sim.time(), speed,
+		Vector3(sim.state[10], sim.state[11], sim.state[12]).length(), session.ended())
 
 
 func _update_camera(pos: Vector3, axes: Basis, water_y: float, age: float) -> void:
@@ -593,7 +610,7 @@ func _build_incident(overlay: CanvasLayer) -> void:
 	_incident = CenterContainer.new()
 	overlay.add_child(_incident)
 	_incident.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	_incident.offset_top = -196
+	_incident.offset_top = -INCIDENT_CARD_HEIGHT
 	_incident.offset_bottom = -16
 	_incident.hide()
 	var card := PanelContainer.new()

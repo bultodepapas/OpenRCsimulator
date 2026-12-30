@@ -38,8 +38,8 @@ Keep one float table for Blender and physics, as `app/aircraft/heron_110_geometr
 
 Targets: float volume at least 2 × displaced volume. Step 5–15 mm behind the CG. Deck above water at rest. Propeller clear of the water at level trim and nose-down.
 
-Tests: `test_heron_110_model`, `test_heron_water`, `test_heron_contacts`, `test_heron_scene`, `test_heron_activity`.
+Tests: `test_heron_110_model`, `test_heron_water`, `test_heron_contacts`, `test_heron_scene`, `test_heron_activity`, `test_heron_bill`.
 
 Files in `app/data/floatplanes/` are in the fleet ledger and the mass report. The regime tests fly them through the list in `app/tests/regime_aircraft.gd`. They are outside Workshop and the flight card. **A fleet-wide law change does not reach them by itself.** Regenerate the data and run both checks.
 
-Not available yet: wind, waves, retrieval, repair cost, native airframe stage. God Test only taxis (`heron-taxi`): no takeoff or landing.
+Not available yet: wind, waves, retrieval, native airframe stage. God Test only taxis (`heron-taxi`): no takeoff or landing.

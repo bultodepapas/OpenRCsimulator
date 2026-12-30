@@ -57,6 +57,7 @@ GENERATORS = [
 INVARIANTS = [
     "research/extra-300/ex05/test_physics_invariants.py",
     "research/f4u-corsair/F4U-07/test_physics_invariants.py",
+    "research/crash-economics/test_vehicle_costs.py",
 ]
 SOURCE_COMMANDS = ([(path, "--check") for path in GENERATORS[:8]]
                    + [(path,) for path in INVARIANTS]

@@ -36,10 +36,29 @@ python3 research/crash-economics/test_runtime_data.py
 python3 research/crash-economics/audit_game_costs.py
 ```
 
-The last command counts services that cost more than the new part. It reports them without failing.
+The profile generator refuses a service that costs more than the new part. Depth limits are the same for every size of airplane and change only for one with its own crash depth. [Damage and costs](../../.agents/skills/openrc-vehicles/references/damage-and-costs.md#rules-for-zones-and-prices) has the rule.
+
+## Cars and boats
+
+Ground vehicles and boats have no contact dossier. Their bill follows the damage values they already show, with prices in [vehicle-costs.json](../../app/data/economy/vehicle-costs.json). [How it works](../../.agents/skills/openrc-vehicles/references/damage-and-costs.md#cars-tracks-and-boats).
 
 ## Preserve price and incident identities
 
 Run the [price upkeep audit](../research/crash-damage-investigations/CR-38a/README.md) with an explicit as-of date when adding or refreshing a dossier. Review each observation date, package contents, approximation and gap. The catalog snapshot date does not refresh an older offer. For a price revision, retain the previous snapshot and run the [snapshot comparison](../research/crash-damage-investigations/CR-38b/README.md). Record product, package, seller and terms. Recheck even recent sale quotes.
 
 An offer change cannot change flight physics/replay or reprice a historical incident. A hardware change goes through physical regeneration, mass/CG/inertia, Workshop and conformance checks. Active economic checkpoints pin physical source, catalog, recipes and contact bindings and refuse incompatible refreshes. New reports retain an integrity-checked envelope and active receipt. A replacement-comparison archive records selected costs/unit coverage. Old raw snapshots remain visibly unverified and view-only. Require a positive affected quantity per explicit assessment. Pending total-loss inspection keeps aggregate salvage unknown unless explicitly ineligible. Itemize confirmed reuse credits. [Checkpoint/archive limits](../research/crash-damage-investigations/CR-30c/README.md) · [Salvage and scope](../research/crash-damage-investigations/CR-31h/README.md)
+
+## Heron 110
+
+The three Heron versions share one airframe and differ in engine or motor. All prices are game allowances except two comparisons, seen on 2026-12-30: the float parts add up to the [Hangar 9 HAN6030 1/5 scale float set](https://amainhobbies.com/hangar-9-carbon-cub-15cc-1-5scale-float-set-han6030/p482161) at $269.99 (on backorder), and the G30 engine uses the last list price of a DLE-30, $329.99 (discontinued). Neither is a claim that the part fits.
+
+| Part | Price |
+| --- | --- |
+| Float, each | $100 |
+| Float struts | $39.99 |
+| Water rudder, each | $15 |
+| Wing half, each | $150 |
+| Tail | $90 |
+| Fuselage | $250 |
+
+A water landing is free until the floats meet the water at 3.5 m/s or more. That is the [float law's own limit](../../app/physics/twin_floats.gd); it ends the flight and bills the float that hit first.

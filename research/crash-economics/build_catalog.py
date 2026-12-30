@@ -161,6 +161,7 @@ def build():
     # Validate discovered production routes; no hardcoded count acceptance.
     catalog_source = (ROOT / "app/app_state/aircraft_catalog.gd").read_text(encoding="utf-8")
     actual_ids = set(re.findall(r'^\s*id = "([^"]+)"', catalog_source, re.MULTILINE))
+    actual_ids |= {read(path)["id"] for path in (ROOT / "app/data/floatplanes").glob("*.json")}
     assert fleet_ids == actual_ids, ("Catalog coverage drift", fleet_ids ^ actual_ids)
     inputs = cost["worked_case_inputs"]
     mass = sum(Decimal(str(item["mass"]["value"])) for item in aircraft["inventory"])

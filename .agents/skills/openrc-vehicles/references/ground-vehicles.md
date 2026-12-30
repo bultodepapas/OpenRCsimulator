@@ -42,7 +42,7 @@ The first three are optional parameters. **A file that omits them gets the MT8's
 - **Damage:** `impact_*_energy_j`. The MT8 needs 180 J to destroy a body face and 300 J for the drive. Choose energies your car can reach, then add it to `test_rcv_impact_scale`.
 - **Air drag:** `drag_area_m2`, the frontal area × an estimated coefficient. It sets the top speed above about 15 m/s. `test_rcv_air_drag` checks it.
 - **Energy:** electric cars never run out. Only nitro burns fuel.
-- Damage reduces drive, and steering on tracks. There is no breakup and no repair cost.
+- Damage reduces drive, and steering on tracks. There is no breakup. Repairs cost money: add your vehicle to the [price list](damage-and-costs.md#cars-tracks-and-boats).
 - Crawler and track fields belong to one `drive_configuration`. A nitro crawler is refused.
 
 Steering, checkpoints and events belong to the session. The vehicle ID is `_vehicle_id` there, `id` in the JSON, and absent in the catalog entry.

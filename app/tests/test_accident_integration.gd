@@ -75,7 +75,7 @@ func _run() -> void:
 	check("production prop strike derives a bounded parts-only comparison", comparison.get("status") == "optimal" and comparison.get("total_cost_cents") == 539
 		and comparison.get("coverage_scope") == "replacements_only" and comparison.get("required_unit_ids") == ["propeller:0"])
 	check("modeled observations produce a scoped game estimate", comparison.get("assessment_complete", false)
-		and comparison.get("complete", false) and incident.report.get("total_minor") == 7838
+		and comparison.get("complete", false) and incident.report.get("total_minor") == 6338
 		and incident.report.get("game_assessment", {}).get("basis") == "scenario_assumption")
 	var before_comparison: Dictionary = incident.report.duplicate(true)
 	var authored_option: Dictionary = incident.compare_replacements([{id = "synthetic-discount", coverage_ids = ["propeller:0"],
@@ -85,7 +85,7 @@ func _run() -> void:
 	check("priced part freezes its source and compatibility notes", str(prop_line.get("source_url", "")).begins_with("https://") and prop_line.get("observed_on") == "2026-10-15" and not str(prop_line.get("notes", "")).is_empty())
 	check("local powertrain and wing services retain authored game scope", incident.report.get("complete", false)
 		and _component_line(incident.report, "engine_and_muffler").get("amount_minor") == 2500
-		and _component_line(incident.report, "engine_mount").get("amount_minor") == 2500
+		and _component_line(incident.report, "engine_mount").get("amount_minor") == 1000
 		and _component_line(incident.report, "airframe_wing").get("amount_minor") == 2299
 		and incident.report.game_assessment.current_outcomes.engine_and_muffler.basis == "scenario_assumption")
 	var revision: int = incident.report.get("revision", -1)

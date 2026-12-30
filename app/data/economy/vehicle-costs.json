@@ -1,0 +1,937 @@
+{
+ "format": "openrc-vehicle-costs v1",
+ "currency": "USD",
+ "price_date": "2026-12-30",
+ "assumptions": [
+  "Costs follow the damage the vehicle already shows. They do not predict real failures.",
+  "Prices compare with similar hobby parts. They are not offers or fit claims.",
+  "Water inside the vehicle and hidden damage are not assessed."
+ ],
+ "vehicles": {
+  "mt8-bisonte": {
+   "family": "ground",
+   "parts": [
+    {
+     "id": "body_shell",
+     "groups": [
+      [
+       "front",
+       "rear",
+       "left",
+       "right"
+      ]
+     ],
+     "service_at": 0.28,
+     "replace_at": 0.6,
+     "service_minor": 800,
+     "unit_minor": 6999,
+     "low_unit_minor": 6999,
+     "high_unit_minor": 6999,
+     "price_basis": "price_proxy",
+     "notes": "Regular price of a painted 1/8 body.",
+     "source": {
+      "url": "https://www.amainhobbies.com/arrma-rc-kraton-replacement-parts-cars-trucks/c5435?p=2",
+      "product": "RadianZ 1/8 body, $69.99",
+      "observed_on": "2026-12-30"
+     }
+    },
+    {
+     "id": "chassis_plate",
+     "groups": [
+      [
+       "bottom"
+      ]
+     ],
+     "service_at": 0.28,
+     "replace_at": 0.8,
+     "service_minor": 500,
+     "unit_minor": 899,
+     "low_unit_minor": 899,
+     "high_unit_minor": 899,
+     "price_basis": "price_proxy",
+     "notes": "Skid plate of a 1/8 truck.",
+     "source": {
+      "url": "https://www.amainhobbies.com/arrma-rc-kraton-replacement-parts-cars-trucks/c5435?p=2",
+      "product": "Arrma Kraton skid plate, $8.99",
+      "observed_on": "2026-12-30"
+     }
+    },
+    {
+     "id": "suspension_arm",
+     "groups": [
+      [
+       "front_left"
+      ],
+      [
+       "front_right"
+      ],
+      [
+       "rear_left"
+      ],
+      [
+       "rear_right"
+      ]
+     ],
+     "service_at": 0.28,
+     "replace_at": 0.7,
+     "service_minor": 400,
+     "unit_minor": 700,
+     "low_unit_minor": 700,
+     "high_unit_minor": 700,
+     "price_basis": "price_proxy",
+     "notes": "Half of the pair price of a 1/8 truck.",
+     "source": {
+      "url": "https://www.amainhobbies.com/arrma-rc-kraton-replacement-parts-cars-trucks/c5435?p=2",
+      "product": "Arrma ARA330656 front suspension arms, pair, $13.99",
+      "observed_on": "2026-12-30"
+     }
+    },
+    {
+     "id": "shock_absorber",
+     "groups": [
+      [
+       "front_left"
+      ],
+      [
+       "front_right"
+      ],
+      [
+       "rear_left"
+      ],
+      [
+       "rear_right"
+      ]
+     ],
+     "service_at": null,
+     "replace_at": 0.95,
+     "service_minor": null,
+     "unit_minor": 1500,
+     "low_unit_minor": 1050,
+     "high_unit_minor": 2100,
+     "price_basis": "estimated",
+     "notes": "One shock of a 1/8 truck. Game allowance.",
+     "source": null
+    },
+    {
+     "id": "wheel",
+     "groups": [
+      [
+       "front_left"
+      ],
+      [
+       "front_right"
+      ],
+      [
+       "rear_left"
+      ],
+      [
+       "rear_right"
+      ]
+     ],
+     "service_at": null,
+     "replace_at": 0.95,
+     "service_minor": null,
+     "unit_minor": 2500,
+     "low_unit_minor": 2500,
+     "high_unit_minor": 2500,
+     "price_basis": "price_proxy",
+     "notes": "Half of the pair price of a 1/8 truck.",
+     "source": {
+      "url": "https://www.amainhobbies.com/arrma-rc-kraton-replacement-parts-cars-trucks/c5435?p=2",
+      "product": "Arrma 1/8 pre-mounted tires, pair, $49.99",
+      "observed_on": "2026-12-30"
+     }
+    },
+    {
+     "id": "drivetrain",
+     "groups": [
+      [
+       "drive"
+      ]
+     ],
+     "service_at": 0.1,
+     "replace_at": 0.5,
+     "service_minor": 1000,
+     "unit_minor": 4899,
+     "low_unit_minor": 4899,
+     "high_unit_minor": 4899,
+     "price_basis": "price_proxy",
+     "notes": "Universal drive shafts of a 1/8 truck.",
+     "source": {
+      "url": "https://www.amainhobbies.com/arrma-rc-kraton-replacement-parts-cars-trucks/c5435?p=2",
+      "product": "Arrma Kraton CVD driveshaft set, $48.99",
+      "observed_on": "2026-12-30"
+     }
+    },
+    {
+     "id": "motor",
+     "groups": [
+      [
+       "drive"
+      ]
+     ],
+     "service_at": null,
+     "replace_at": 0.98,
+     "service_minor": null,
+     "unit_minor": 11000,
+     "low_unit_minor": 7699,
+     "high_unit_minor": 15399,
+     "price_basis": "estimated",
+     "notes": "1/8 brushless motor. Game allowance.",
+     "source": null
+    },
+    {
+     "id": "battery",
+     "groups": [
+      [
+       "bottom"
+      ]
+     ],
+     "service_at": null,
+     "replace_at": 0.95,
+     "service_minor": null,
+     "unit_minor": 7999,
+     "low_unit_minor": 7999,
+     "high_unit_minor": 7999,
+     "price_basis": "price_proxy",
+     "notes": "One 3S 5000 mAh pack.",
+     "source": {
+      "url": "https://www.amainhobbies.com/arrma-rc-kraton-replacement-parts-cars-trucks/c5435?p=2",
+      "product": "Spektrum 3S 5000 mAh battery, $79.99",
+      "observed_on": "2026-12-30"
+     }
+    }
+   ]
+  },
+  "monster-car-2": {
+   "family": "ground",
+   "parts": [
+    {
+     "id": "body_shell",
+     "groups": [
+      [
+       "front",
+       "rear",
+       "left",
+       "right"
+      ]
+     ],
+     "service_at": 0.28,
+     "replace_at": 0.6,
+     "service_minor": 800,
+     "unit_minor": 6999,
+     "low_unit_minor": 6999,
+     "high_unit_minor": 6999,
+     "price_basis": "price_proxy",
+     "notes": "Regular price of a painted 1/8 body.",
+     "source": {
+      "url": "https://www.amainhobbies.com/arrma-rc-kraton-replacement-parts-cars-trucks/c5435?p=2",
+      "product": "RadianZ 1/8 body, $69.99",
+      "observed_on": "2026-12-30"
+     }
+    },
+    {
+     "id": "chassis_plate",
+     "groups": [
+      [
+       "bottom"
+      ]
+     ],
+     "service_at": 0.28,
+     "replace_at": 0.8,
+     "service_minor": 500,
+     "unit_minor": 899,
+     "low_unit_minor": 899,
+     "high_unit_minor": 899,
+     "price_basis": "price_proxy",
+     "notes": "Skid plate of a 1/8 truck.",
+     "source": {
+      "url": "https://www.amainhobbies.com/arrma-rc-kraton-replacement-parts-cars-trucks/c5435?p=2",
+      "product": "Arrma Kraton skid plate, $8.99",
+      "observed_on": "2026-12-30"
+     }
+    },
+    {
+     "id": "suspension_arm",
+     "groups": [
+      [
+       "front_left"
+      ],
+      [
+       "front_right"
+      ],
+      [
+       "rear_left"
+      ],
+      [
+       "rear_right"
+      ]
+     ],
+     "service_at": 0.28,
+     "replace_at": 0.7,
+     "service_minor": 400,
+     "unit_minor": 700,
+     "low_unit_minor": 700,
+     "high_unit_minor": 700,
+     "price_basis": "price_proxy",
+     "notes": "Half of the pair price of a 1/8 truck.",
+     "source": {
+      "url": "https://www.amainhobbies.com/arrma-rc-kraton-replacement-parts-cars-trucks/c5435?p=2",
+      "product": "Arrma ARA330656 front suspension arms, pair, $13.99",
+      "observed_on": "2026-12-30"
+     }
+    },
+    {
+     "id": "shock_absorber",
+     "groups": [
+      [
+       "front_left"
+      ],
+      [
+       "front_right"
+      ],
+      [
+       "rear_left"
+      ],
+      [
+       "rear_right"
+      ]
+     ],
+     "service_at": null,
+     "replace_at": 0.95,
+     "service_minor": null,
+     "unit_minor": 1500,
+     "low_unit_minor": 1050,
+     "high_unit_minor": 2100,
+     "price_basis": "estimated",
+     "notes": "One shock of a 1/8 truck. Game allowance.",
+     "source": null
+    },
+    {
+     "id": "wheel",
+     "groups": [
+      [
+       "front_left"
+      ],
+      [
+       "front_right"
+      ],
+      [
+       "rear_left"
+      ],
+      [
+       "rear_right"
+      ]
+     ],
+     "service_at": null,
+     "replace_at": 0.95,
+     "service_minor": null,
+     "unit_minor": 2500,
+     "low_unit_minor": 2500,
+     "high_unit_minor": 2500,
+     "price_basis": "price_proxy",
+     "notes": "Half of the pair price of a 1/8 truck.",
+     "source": {
+      "url": "https://www.amainhobbies.com/arrma-rc-kraton-replacement-parts-cars-trucks/c5435?p=2",
+      "product": "Arrma 1/8 pre-mounted tires, pair, $49.99",
+      "observed_on": "2026-12-30"
+     }
+    },
+    {
+     "id": "drivetrain",
+     "groups": [
+      [
+       "drive"
+      ]
+     ],
+     "service_at": 0.1,
+     "replace_at": 0.5,
+     "service_minor": 1000,
+     "unit_minor": 3500,
+     "low_unit_minor": 2450,
+     "high_unit_minor": 4900,
+     "price_basis": "estimated",
+     "notes": "Gears, clutch parts and drive shafts. Game allowance.",
+     "source": null
+    },
+    {
+     "id": "engine",
+     "groups": [
+      [
+       "drive"
+      ]
+     ],
+     "service_at": null,
+     "replace_at": 0.98,
+     "service_minor": null,
+     "unit_minor": 16000,
+     "low_unit_minor": 11200,
+     "high_unit_minor": 22400,
+     "price_basis": "estimated",
+     "notes": "4.6 cc nitro truck engine. Game allowance.",
+     "source": null
+    },
+    {
+     "id": "fuel_tank",
+     "groups": [
+      [
+       "bottom"
+      ]
+     ],
+     "service_at": null,
+     "replace_at": 0.95,
+     "service_minor": null,
+     "unit_minor": 1500,
+     "low_unit_minor": 1050,
+     "high_unit_minor": 2100,
+     "price_basis": "estimated",
+     "notes": "Nitro fuel tank with cap. Game allowance.",
+     "source": null
+    }
+   ]
+  },
+  "sendero-318": {
+   "family": "ground",
+   "parts": [
+    {
+     "id": "body_shell",
+     "groups": [
+      [
+       "front",
+       "rear",
+       "left",
+       "right"
+      ]
+     ],
+     "service_at": 0.28,
+     "replace_at": 0.6,
+     "service_minor": 800,
+     "unit_minor": 4500,
+     "low_unit_minor": 3150,
+     "high_unit_minor": 6300,
+     "price_basis": "estimated",
+     "notes": "1/10 crawler body. Game allowance.",
+     "source": null
+    },
+    {
+     "id": "chassis_plate",
+     "groups": [
+      [
+       "bottom"
+      ]
+     ],
+     "service_at": 0.28,
+     "replace_at": 0.8,
+     "service_minor": 500,
+     "unit_minor": 2000,
+     "low_unit_minor": 1400,
+     "high_unit_minor": 2800,
+     "price_basis": "estimated",
+     "notes": "Skid plate and rail section. Game allowance.",
+     "source": null
+    },
+    {
+     "id": "suspension_link",
+     "groups": [
+      [
+       "front_left"
+      ],
+      [
+       "front_right"
+      ],
+      [
+       "rear_left"
+      ],
+      [
+       "rear_right"
+      ]
+     ],
+     "service_at": 0.28,
+     "replace_at": 0.7,
+     "service_minor": 400,
+     "unit_minor": 600,
+     "low_unit_minor": 420,
+     "high_unit_minor": 840,
+     "price_basis": "estimated",
+     "notes": "Links and rod ends of one corner. Game allowance.",
+     "source": null
+    },
+    {
+     "id": "shock_absorber",
+     "groups": [
+      [
+       "front_left"
+      ],
+      [
+       "front_right"
+      ],
+      [
+       "rear_left"
+      ],
+      [
+       "rear_right"
+      ]
+     ],
+     "service_at": null,
+     "replace_at": 0.95,
+     "service_minor": null,
+     "unit_minor": 1250,
+     "low_unit_minor": 1250,
+     "high_unit_minor": 1250,
+     "price_basis": "price_proxy",
+     "notes": "One of a set of four crawler shocks.",
+     "source": {
+      "url": "https://horizonhobby.com/featured-product-guides/axial-scx10-iii-rc-trucks/scx10-iii-hop-ups",
+      "product": "Axial SCX10 III shock set, $49.99",
+      "observed_on": "2026-12-30"
+     }
+    },
+    {
+     "id": "wheel",
+     "groups": [
+      [
+       "front_left"
+      ],
+      [
+       "front_right"
+      ],
+      [
+       "rear_left"
+      ],
+      [
+       "rear_right"
+      ]
+     ],
+     "service_at": null,
+     "replace_at": 0.95,
+     "service_minor": null,
+     "unit_minor": 1200,
+     "low_unit_minor": 840,
+     "high_unit_minor": 1680,
+     "price_basis": "estimated",
+     "notes": "Crawler tire on its wheel. Game allowance.",
+     "source": null
+    },
+    {
+     "id": "drivetrain",
+     "groups": [
+      [
+       "drive"
+      ]
+     ],
+     "service_at": 0.1,
+     "replace_at": 0.5,
+     "service_minor": 600,
+     "unit_minor": 2388,
+     "low_unit_minor": 2388,
+     "high_unit_minor": 2388,
+     "price_basis": "price_proxy",
+     "notes": "Crawler drive shaft.",
+     "source": {
+      "url": "https://horizonhobby.com/featured-product-guides/axial-scx10-iii-rc-trucks/scx10-iii-hop-ups",
+      "product": "Axial SCX10 III CV shaft, $23.88",
+      "observed_on": "2026-12-30"
+     }
+    },
+    {
+     "id": "motor",
+     "groups": [
+      [
+       "drive"
+      ]
+     ],
+     "service_at": null,
+     "replace_at": 0.98,
+     "service_minor": null,
+     "unit_minor": 1999,
+     "low_unit_minor": 1999,
+     "high_unit_minor": 1999,
+     "price_basis": "price_proxy",
+     "notes": "Brushed crawler motor.",
+     "source": {
+      "url": "https://horizonhobby.com/featured-product-guides/axial-scx10-iii-rc-trucks/scx10-iii-hop-ups",
+      "product": "Brushed crawler motor, $19.99",
+      "observed_on": "2026-12-30"
+     }
+    },
+    {
+     "id": "battery",
+     "groups": [
+      [
+       "bottom"
+      ]
+     ],
+     "service_at": null,
+     "replace_at": 0.95,
+     "service_minor": null,
+     "unit_minor": 3500,
+     "low_unit_minor": 2450,
+     "high_unit_minor": 4900,
+     "price_basis": "estimated",
+     "notes": "2S crawler pack. Game allowance.",
+     "source": null
+    }
+   ]
+  },
+  "neve-360": {
+   "family": "ground",
+   "parts": [
+    {
+     "id": "body_shell",
+     "groups": [
+      [
+       "front",
+       "rear",
+       "left",
+       "right"
+      ]
+     ],
+     "service_at": 0.28,
+     "replace_at": 0.6,
+     "service_minor": 800,
+     "unit_minor": 5000,
+     "low_unit_minor": 3500,
+     "high_unit_minor": 7000,
+     "price_basis": "estimated",
+     "notes": "Painted cab and deck. Game allowance.",
+     "source": null
+    },
+    {
+     "id": "chassis_plate",
+     "groups": [
+      [
+       "bottom"
+      ]
+     ],
+     "service_at": 0.28,
+     "replace_at": 0.8,
+     "service_minor": 500,
+     "unit_minor": 2500,
+     "low_unit_minor": 1750,
+     "high_unit_minor": 3500,
+     "price_basis": "estimated",
+     "notes": "Chassis tub section. Game allowance.",
+     "source": null
+    },
+    {
+     "id": "track_suspension",
+     "groups": [
+      [
+       "front_left",
+       "rear_left"
+      ],
+      [
+       "front_right",
+       "rear_right"
+      ]
+     ],
+     "service_at": 0.28,
+     "replace_at": 0.7,
+     "service_minor": 400,
+     "unit_minor": 1500,
+     "low_unit_minor": 1050,
+     "high_unit_minor": 2100,
+     "price_basis": "estimated",
+     "notes": "Road wheels and arms of one side. Game allowance.",
+     "source": null
+    },
+    {
+     "id": "rubber_track",
+     "groups": [
+      [
+       "front_left",
+       "rear_left"
+      ],
+      [
+       "front_right",
+       "rear_right"
+      ]
+     ],
+     "service_at": null,
+     "replace_at": 0.95,
+     "service_minor": null,
+     "unit_minor": 1500,
+     "low_unit_minor": 1050,
+     "high_unit_minor": 2100,
+     "price_basis": "estimated",
+     "notes": "One rubber track. Game allowance.",
+     "source": null
+    },
+    {
+     "id": "drivetrain",
+     "groups": [
+      [
+       "drive"
+      ]
+     ],
+     "service_at": 0.1,
+     "replace_at": 0.5,
+     "service_minor": 600,
+     "unit_minor": 2000,
+     "low_unit_minor": 1400,
+     "high_unit_minor": 2800,
+     "price_basis": "estimated",
+     "notes": "Sprockets and gearboxes. Game allowance.",
+     "source": null
+    },
+    {
+     "id": "motor",
+     "groups": [
+      [
+       "drive"
+      ]
+     ],
+     "service_at": null,
+     "replace_at": 0.98,
+     "service_minor": null,
+     "unit_minor": 5000,
+     "low_unit_minor": 3500,
+     "high_unit_minor": 7000,
+     "price_basis": "estimated",
+     "notes": "Both track motors. Game allowance.",
+     "source": null
+    },
+    {
+     "id": "battery",
+     "groups": [
+      [
+       "bottom"
+      ]
+     ],
+     "service_at": null,
+     "replace_at": 0.95,
+     "service_minor": null,
+     "unit_minor": 3000,
+     "low_unit_minor": 2100,
+     "high_unit_minor": 4200,
+     "price_basis": "estimated",
+     "notes": "2S pack. Game allowance.",
+     "source": null
+    }
+   ]
+  },
+  "openrc-speedboat-460": {
+   "family": "boat",
+   "parts": [
+    {
+     "id": "hull",
+     "groups": [
+      [
+       "hull"
+      ]
+     ],
+     "service_at": 0.08,
+     "replace_at": 0.75,
+     "service_minor": 500,
+     "unit_minor": 7199,
+     "low_unit_minor": 7199,
+     "high_unit_minor": 7199,
+     "price_basis": "price_proxy",
+     "notes": "Hull and canopy of a boat of the same length.",
+     "source": {
+      "url": "https://www.horizonhobby.com/product/hull-and-canopy-recoil-18/PRB-1150.html",
+      "product": "Pro Boat Recoil 18 hull and canopy PRB-1150, $71.99",
+      "observed_on": "2026-12-30"
+     }
+    },
+    {
+     "id": "propeller",
+     "groups": [
+      [
+       "propeller"
+      ]
+     ],
+     "service_at": 0.1,
+     "replace_at": 0.35,
+     "service_minor": 100,
+     "unit_minor": 500,
+     "low_unit_minor": 350,
+     "high_unit_minor": 700,
+     "price_basis": "estimated",
+     "notes": "28 mm propeller. Game allowance.",
+     "source": null
+    },
+    {
+     "id": "propeller_shaft",
+     "groups": [
+      [
+       "propeller"
+      ]
+     ],
+     "service_at": null,
+     "replace_at": 0.9,
+     "service_minor": null,
+     "unit_minor": 1500,
+     "low_unit_minor": 1050,
+     "high_unit_minor": 2100,
+     "price_basis": "estimated",
+     "notes": "Flexible shaft and stub. Game allowance.",
+     "source": null
+    },
+    {
+     "id": "rudder",
+     "groups": [
+      [
+       "rudder"
+      ]
+     ],
+     "service_at": 0.15,
+     "replace_at": 0.6,
+     "service_minor": 200,
+     "unit_minor": 1500,
+     "low_unit_minor": 1050,
+     "high_unit_minor": 2100,
+     "price_basis": "estimated",
+     "notes": "Rudder with its bracket. Game allowance.",
+     "source": null
+    }
+   ]
+  },
+  "openrc-manta-720-electric": {
+   "family": "boat",
+   "parts": [
+    {
+     "id": "hull",
+     "groups": [
+      [
+       "hull"
+      ]
+     ],
+     "service_at": 0.08,
+     "replace_at": 0.75,
+     "service_minor": 1000,
+     "unit_minor": 14000,
+     "low_unit_minor": 9800,
+     "high_unit_minor": 19600,
+     "price_basis": "estimated",
+     "notes": "Painted 72 cm catamaran hull with canopy. Game allowance.",
+     "source": null
+    },
+    {
+     "id": "propeller",
+     "groups": [
+      [
+       "propeller"
+      ]
+     ],
+     "service_at": 0.1,
+     "replace_at": 0.35,
+     "service_minor": 100,
+     "unit_minor": 900,
+     "low_unit_minor": 630,
+     "high_unit_minor": 1260,
+     "price_basis": "estimated",
+     "notes": "44 mm metal propeller. Game allowance.",
+     "source": null
+    },
+    {
+     "id": "propeller_shaft",
+     "groups": [
+      [
+       "propeller"
+      ]
+     ],
+     "service_at": null,
+     "replace_at": 0.9,
+     "service_minor": null,
+     "unit_minor": 2000,
+     "low_unit_minor": 1400,
+     "high_unit_minor": 2800,
+     "price_basis": "estimated",
+     "notes": "Flexible shaft, stub and strut. Game allowance.",
+     "source": null
+    },
+    {
+     "id": "rudder",
+     "groups": [
+      [
+       "rudder"
+      ]
+     ],
+     "service_at": 0.15,
+     "replace_at": 0.6,
+     "service_minor": 200,
+     "unit_minor": 3000,
+     "low_unit_minor": 2100,
+     "high_unit_minor": 4200,
+     "price_basis": "estimated",
+     "notes": "Rudder with its bracket. Game allowance.",
+     "source": null
+    }
+   ]
+  },
+  "openrc-manta-720-nitro": {
+   "family": "boat",
+   "parts": [
+    {
+     "id": "hull",
+     "groups": [
+      [
+       "hull"
+      ]
+     ],
+     "service_at": 0.08,
+     "replace_at": 0.75,
+     "service_minor": 1000,
+     "unit_minor": 14000,
+     "low_unit_minor": 9800,
+     "high_unit_minor": 19600,
+     "price_basis": "estimated",
+     "notes": "Painted 72 cm catamaran hull with canopy. Game allowance.",
+     "source": null
+    },
+    {
+     "id": "propeller",
+     "groups": [
+      [
+       "propeller"
+      ]
+     ],
+     "service_at": 0.1,
+     "replace_at": 0.35,
+     "service_minor": 100,
+     "unit_minor": 900,
+     "low_unit_minor": 630,
+     "high_unit_minor": 1260,
+     "price_basis": "estimated",
+     "notes": "44 mm metal propeller. Game allowance.",
+     "source": null
+    },
+    {
+     "id": "propeller_shaft",
+     "groups": [
+      [
+       "propeller"
+      ]
+     ],
+     "service_at": null,
+     "replace_at": 0.9,
+     "service_minor": null,
+     "unit_minor": 2000,
+     "low_unit_minor": 1400,
+     "high_unit_minor": 2800,
+     "price_basis": "estimated",
+     "notes": "Flexible shaft, stub and strut. Game allowance.",
+     "source": null
+    },
+    {
+     "id": "rudder",
+     "groups": [
+      [
+       "rudder"
+      ]
+     ],
+     "service_at": 0.15,
+     "replace_at": 0.6,
+     "service_minor": 200,
+     "unit_minor": 3000,
+     "low_unit_minor": 2100,
+     "high_unit_minor": 4200,
+     "price_basis": "estimated",
+     "notes": "Rudder with its bracket. Game allowance.",
+     "source": null
+    }
+   ]
+  }
+ }
+}

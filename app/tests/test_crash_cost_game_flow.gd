@@ -78,6 +78,8 @@ func _initialize() -> void:
 			check(id + " no fabricated propeller", bindings.get("rotor_disc", {}).is_empty())
 		else:
 			var prop := _owner(loaded, id)
+			# A folding propeller survives a slow touch: its gentle strike is free.
+			var folds: bool = loaded.damage_profile.propeller_followups.any(func(row: Dictionary) -> bool: return row.component_id == prop_id)
 			var strike := {"tick": 1, "rpm": 4000.0, "point_ned": M.v3(0, 0, 0), "velocity_ned": M.v3(10, 0, 0)}
 			prop.observe(_packet(1, [Events.strike_event(strike, 1, Hull.law(), bindings)]), bindings, false)
 			prop.evaluate_pending()
@@ -88,9 +90,11 @@ func _initialize() -> void:
 			medium.observe(_packet(1, [Events.strike_event(strike, 1, Hull.law(), bindings)]), bindings, false)
 			medium.evaluate_pending()
 			var services := 0
-			for follow: Dictionary in loaded.damage_profile.propeller_followups: services += int(follow.service_minor)
+			for follow: Dictionary in loaded.damage_profile.propeller_followups:
+				if follow.component_id != prop_id:
+					services += int(follow.service_minor)
 			if _quantity(loaded.dossier, prop_id) == 1:
-				check(id + " gentle prop checks resolve automatically", prop.report.get("complete", false) and prop.report.get("total_minor") == price)
+				check(id + " gentle prop checks resolve automatically", (not prop.has_damage() if folds else prop.report.get("complete", false) and prop.report.get("total_minor") == price))
 				check(id + " medium prop service scope reconciles", medium.report.get("complete", false) and medium.report.get("total_minor") == price + services)
 			else:
 				# GTP-03: one virtual rotor stands for two physical propellers, so a strike cannot say which one broke.
