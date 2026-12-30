@@ -246,10 +246,10 @@
       "source": "Simulation estimate; no droop-stop damping test was supplied."
     },
     "drive_torque_per_wheel_nm": {
-      "value": 1.05780246,
+      "value": 1.9434,
       "unit": "N m",
       "kind": "derived",
-      "source": "Derived placeholder from the estimated engine peak torque, source model gear ratio, and estimated gear efficiency; NitroDynamics replaces it each tick with clutch output torque."
+      "source": "Derived placeholder from the estimated engine peak torque, total gear ratio, and estimated gear efficiency; NitroDynamics replaces it each tick with clutch output torque."
     },
     "brake_torque_per_wheel_nm": {
       "value": 1.2,
@@ -378,6 +378,76 @@
       "unit": "1",
       "kind": "estimated",
       "source": "Simulation estimate; no chassis-contact friction test was supplied."
+    },
+    "drag_area_m2": {
+      "value": 0.096,
+      "unit": "m^2",
+      "kind": "estimated",
+      "source": "Estimated drag coefficient 0.8 for an open truck with large exposed tires times the 0.12 m^2 frontal silhouette of the drawn vehicle, wheels included, rasterized at 1.5 mm. No wind-tunnel or coast-down test exists."
+    },
+    "water_cell_offset_m": {
+      "value": [
+        0.13,
+        0.08,
+        -0.04
+      ],
+      "unit": "m",
+      "kind": "estimated",
+      "source": "Scaled from the MT8 water estimate so the vehicle displaces the same 0.47 L per kilogram when covered (47% of its weight). No immersion test exists. Cells follow the drawn body, lowered because the thin shell displaces little water. Four body cells: half spacing forward, half spacing right and offset down from the sprung CG."
+    },
+    "water_cell_radius_m": {
+      "value": 0.077,
+      "unit": "m",
+      "kind": "estimated",
+      "source": "Scaled from the MT8 water estimate so the vehicle displaces the same 0.47 L per kilogram when covered (47% of its weight). No immersion test exists. Same ratio of cell size to displaced volume as the MT8."
+    },
+    "water_cell_area_m2": {
+      "value": 0.0085,
+      "unit": "m^2",
+      "kind": "estimated",
+      "source": "Scaled from the MT8 water estimate so the vehicle displaces the same 0.47 L per kilogram when covered (47% of its weight). No immersion test exists. Cell area scaled by the drawn body silhouettes."
+    },
+    "water_cell_volume_m3": {
+      "value": 0.00059,
+      "unit": "m^3",
+      "kind": "estimated",
+      "source": "Scaled from the MT8 water estimate so the vehicle displaces the same 0.47 L per kilogram when covered (47% of its weight). No immersion test exists. The tires take their share first, by radius squared times width."
+    },
+    "water_wheel_volume_m3": {
+      "value": 0.00023,
+      "unit": "m^3",
+      "kind": "estimated",
+      "source": "Scaled from the MT8 water estimate so the vehicle displaces the same 0.47 L per kilogram when covered (47% of its weight). No immersion test exists. Tire share by radius squared times width."
+    },
+    "water_wheel_spin_drag_n_m_s2": {
+      "value": 7.5e-05,
+      "unit": "N m s^2",
+      "kind": "estimated",
+      "source": "MT8 estimate scaled by tire radius to the fifth power."
+    },
+    "impact_body_energy_j": {
+      "value": 230.0,
+      "unit": "J",
+      "kind": "estimated",
+      "source": "MT8 damage estimate scaled by total mass, 7.03 kg against 5.52 kg, so a fall from the same height does the same relative damage. No crash test exists."
+    },
+    "impact_drive_energy_j": {
+      "value": 380.0,
+      "unit": "J",
+      "kind": "estimated",
+      "source": "MT8 damage estimate scaled by total mass, 7.03 kg against 5.52 kg, so a fall from the same height does the same relative damage. No crash test exists."
+    },
+    "impact_suspension_energy_j": {
+      "value": 25.5,
+      "unit": "J",
+      "kind": "estimated",
+      "source": "MT8 damage estimate scaled by total mass, 7.03 kg against 5.52 kg, so a fall from the same height does the same relative damage. No crash test exists."
+    },
+    "impact_free_energy_j": {
+      "value": 2.5,
+      "unit": "J",
+      "kind": "estimated",
+      "source": "MT8 damage estimate scaled by total mass, 7.03 kg against 5.52 kg, so a fall from the same height does the same relative damage. No crash test exists."
     }
   },
   "powertrain": {
@@ -474,10 +544,10 @@
         "source": "Simulation estimate for a generic 4.6 cm^3 single-cylinder nitro engine and centrifugal clutch; the supplied source contains no engine manufacturer, measured RPM curve, clutch map, or fuel-consumption test."
       },
       "gear_ratio": {
-        "value": 8.60002,
+        "value": 15.8,
         "unit": "1",
-        "kind": "derived",
-        "source": "Derived from supplied estimated geometry data SHA-256 510c3c822d4896174e26de930626b8abd6e3b232fd337c3348d7556fdc769ad0; product of the supplied 3.3077 differential and 2.6 first-gear ratios; the source labels these as adjustable model values, not product specifications. The source is a model-based estimate, not a physical measurement."
+        "kind": "borrowed",
+        "source": "Final ratio of the Traxxas T-Maxx 3.3 in its highest gear, 15.8:1, from the manufacturer specification (traxxas.com, model 49077-3), a 3.3 cm^3 4WD nitro truck rated above 45 mph. The supplied geometry data gives only the differential and gearbox, 8.60:1 together, and calls them adjustable model values. The difference is a 1.84:1 clutch bell and spur gear that it does not describe."
       },
       "engine_curve_rpm": {
         "value": [

@@ -394,6 +394,76 @@
       "unit": "1",
       "kind": "estimated",
       "source": "Névé R4 four-bogie simulation estimate pending instrumented tests."
+    },
+    "drag_area_m2": {
+      "value": 0.036,
+      "unit": "m^2",
+      "kind": "estimated",
+      "source": "Estimated drag coefficient 0.9 for an upright cab over two belts times the 0.04 m^2 frontal silhouette of the drawn vehicle, wheels included, rasterized at 1.5 mm. No wind-tunnel or coast-down test exists."
+    },
+    "water_cell_offset_m": {
+      "value": [
+        0.07,
+        0.053,
+        -0.04
+      ],
+      "unit": "m",
+      "kind": "estimated",
+      "source": "Scaled from the MT8 water estimate so the vehicle displaces the same 0.47 L per kilogram when covered (47% of its weight). No immersion test exists. Cells span the drawn body and cab. Four body cells: half spacing forward, half spacing right and offset down from the sprung CG."
+    },
+    "water_cell_radius_m": {
+      "value": 0.06,
+      "unit": "m",
+      "kind": "estimated",
+      "source": "Scaled from the MT8 water estimate so the vehicle displaces the same 0.47 L per kilogram when covered (47% of its weight). No immersion test exists. Same ratio of cell size to displaced volume as the MT8."
+    },
+    "water_cell_area_m2": {
+      "value": 0.0032,
+      "unit": "m^2",
+      "kind": "estimated",
+      "source": "Scaled from the MT8 water estimate so the vehicle displaces the same 0.47 L per kilogram when covered (47% of its weight). No immersion test exists. Cell area scaled by the drawn body silhouettes."
+    },
+    "water_cell_volume_m3": {
+      "value": 0.00028,
+      "unit": "m^3",
+      "kind": "estimated",
+      "source": "Scaled from the MT8 water estimate so the vehicle displaces the same 0.47 L per kilogram when covered (47% of its weight). No immersion test exists. The belts and rollers take 0.4 L first."
+    },
+    "water_wheel_volume_m3": {
+      "value": 0.0001,
+      "unit": "m^3",
+      "kind": "estimated",
+      "source": "Scaled from the MT8 water estimate so the vehicle displaces the same 0.47 L per kilogram when covered (47% of its weight). No immersion test exists. One quarter of the belts and rollers."
+    },
+    "water_wheel_spin_drag_n_m_s2": {
+      "value": 1e-06,
+      "unit": "N m s^2",
+      "kind": "estimated",
+      "source": "Estimated water friction on one quarter of a belt, moving at the drive roller radius."
+    },
+    "impact_body_energy_j": {
+      "value": 60.0,
+      "unit": "J",
+      "kind": "estimated",
+      "source": "Gameplay estimate for a small tracked vehicle with a tall cab. Chosen so a full-speed wall hit marks it clearly. Suspension scaled from the MT8 by total mass. No crash test exists."
+    },
+    "impact_drive_energy_j": {
+      "value": 120.0,
+      "unit": "J",
+      "kind": "estimated",
+      "source": "Gameplay estimate for a small tracked vehicle with a tall cab. Chosen so a full-speed wall hit marks it clearly. Suspension scaled from the MT8 by total mass. No crash test exists."
+    },
+    "impact_suspension_energy_j": {
+      "value": 11.6,
+      "unit": "J",
+      "kind": "estimated",
+      "source": "Gameplay estimate for a small tracked vehicle with a tall cab. Chosen so a full-speed wall hit marks it clearly. Suspension scaled from the MT8 by total mass. No crash test exists."
+    },
+    "impact_free_energy_j": {
+      "value": 0.9,
+      "unit": "J",
+      "kind": "estimated",
+      "source": "Gameplay estimate for a small tracked vehicle with a tall cab. Chosen so a full-speed wall hit marks it clearly. Suspension scaled from the MT8 by total mass. No crash test exists."
     }
   }
 }
