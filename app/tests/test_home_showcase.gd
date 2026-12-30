@@ -445,6 +445,11 @@ func run() -> void:
 		check(on_bench(scene) and is_equal_approx((model * bounds).position.y, bench.position.y + Bench.HEIGHT),
 			id + " touches the deck without a gap or penetration")
 		check(pit_lap(scene, app.home.showcase_area()), id + " stays framed for a full lap above the deck")
+		if id == "neve-360": # Home may draw any of its bodies, and the lowest is under 19 cm tall.
+			for body: String in ["veloce_gt", "apex_86", "khepri", "glacier"]:
+				check(scene.show_aircraft(id, body) and pit_lap(scene, app.home.showcase_area()),
+					id + " " + body + " stays framed for a full lap above the deck")
+			check(scene.show_aircraft(id, app.home.livery_id), id + " returns to the chosen body")
 		if out != "": await capture(out, id)
 	await select_vehicle(app, driver, "rc-blimp-5m")
 	check(not bench.visible and scene.camera.position.z < -9.0, "the oversized blimp stays on the runway")

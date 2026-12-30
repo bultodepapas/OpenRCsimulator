@@ -278,7 +278,8 @@ func _frame_aircraft() -> void:
 		camera.keep_aspect = Camera3D.KEEP_HEIGHT
 		if _bench != null and _bench.visible:
 			# The orbit keeps the eye two near-plane distances above the deck, even for a 5 cm quad.
-			camera.near = clampf(_presentation.bounds.size.y * 0.5, 0.03, Spec.CAMERA.near)
+			# A quarter of the height puts that limit at the middle of a low model, which every shot looks down on.
+			camera.near = clampf(_presentation.bounds.size.y * 0.25, 0.03, Spec.CAMERA.near)
 			if _source_landscape == "club_field":
 				azimuth = 101.0 # Look down the shelter row with the flight line beyond the wing.
 			showcase.set_pit(Workbench.camera_area(_source_landscape), _bench.position.y + Workbench.HEIGHT)
